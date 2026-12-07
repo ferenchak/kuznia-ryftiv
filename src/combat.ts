@@ -6,7 +6,7 @@
 //  - Read the intent and answer it: guard before a heavy blow, jam a charge, pierce through a guard, heal when low.
 import { CLASSES, COMMON_HERO, type HeroClass, type Rarity } from './data';
 
-export interface Fighter { cls: HeroClass; hid?: string; name: string; power: number; rarity: Rarity }
+export interface Fighter { cls: HeroClass; hid?: string; name: string; power: number; rarity: number }
 type Kind = 'beast' | 'golem' | 'wraith';
 type Intent = 'strike' | 'guard' | 'charge' | 'heavy' | 'drain';
 

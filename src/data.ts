@@ -16,6 +16,10 @@ export const ELEMENTS: Record<El, { name: string; color: string; prop: string; g
 
 export const RARITY = ['Common', 'Rare', 'Epic', 'Legendary'] as const;
 export const RARITY_COLOR = ['#9aa3b8', '#3fb6ff', '#c06bff', '#ffd166'];
+// Hero tiers. Any of the twenty heroes can come out of a chest at any tier: same person, richer card.
+export type Tier = 0 | 1 | 2 | 3 | 4;
+export const TIER = ['Common', 'Uncommon', 'Rare', 'Mythic', 'Legendary'] as const;
+export const TIER_COLOR = ['#aab3c2', '#4fc27a', '#3f9cff', '#a764ff', '#f0b43c'];
 
 export interface Recipe { key: string; name: string; slot: 'weapon' | 'armor' | 'amulet' | 'tool'; base: number; icon: number }
 
@@ -73,9 +77,9 @@ export const CLASSES: Record<HeroClass, { name: string; color: string; skill: st
     bio: 'Former miner. His clockwork spider sees in the dark better than anyone. The only thing he fears is open sky.' },
 };
 
-// Twenty named heroes. Each one has a fixed trade and rarity; a chest rolls the rarity from the public pool,
-// then one of the heroes of that rarity. Art lives at /art/v3/h-<id>.webp.
-export interface HeroDef { id: string; cls: HeroClass; name: string; rarity: Rarity; line: string }
+// Twenty named heroes, each with a fixed trade. A chest rolls the tier from the public pool,
+// then a hero: the first seven turn up most often, the last three least. Art lives at /art/v3/h-<id>.webp.
+export interface HeroDef { id: string; cls: HeroClass; name: string; rarity: Rarity; line: string } // rarity: how often this hero turns up in chests
 export const HEROES: HeroDef[] = [
   { id: 'bor', cls: 'smith', rarity: 0, name: 'Bor Anvilson', line: 'Lost an arm to the first ore that fell. Forged a better one from the second.' },
   { id: 'lira', cls: 'hacker', rarity: 0, name: 'Lira Null', line: 'Scrapyard kid. Talks to humming stone slates and gets paid up front.' },
@@ -165,7 +169,7 @@ export const ENCOUNTERS: Encounter[] = [
 export const FAQ: [string, string][] = [
   ['What is Riftforge?', 'A crafting game set in a dark world under a cracked sky. You build a squad, raid rifts for ore, forge items in a smelting mini-game and discover recipes. Whoever forges a recipe first is written into the Book forever.'],
   ['How much does it cost?', 'Playing is free. Only chest keys cost money: 1 SOL per key, at most 10 per wallet, 10,000 keys in total.'],
-  ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. Heroes come from a fixed public pool of 10,000: 8,000 Common, 1,700 Rare, 270 Epic and only 30 Legendary. Once a rarity runs out, it is gone. A recipe scroll drops 8% of the time.'],
+  ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. Heroes come from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the twenty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
   ['Why can keys be sold but chests cannot?', 'Chests are bound to the player\'s wallet so bots cannot hoard them. A key is a regular token: you can transfer or resell it.'],
   ['How is randomness handled?', 'In the live game the chest result comes from verifiable on-chain randomness (VRF), so anyone can check that the odds are not rigged. This prototype uses the browser\'s random generator.'],
   ['How does co-op work in raids?', 'In the tunnels you can meet another squad. You can join forces, trade, or pass by. In the alpha these are other players\' squads; in this prototype they are Guild squads.'],
@@ -177,7 +181,7 @@ export const FAQ: [string, string][] = [
 
 // Chest hero pool: a fixed, published supply per rarity (10,000 heroes for 10,000 chests).
 // The contract draws from what is left with VRF, so there will never be more than 30 legendaries.
-export const HERO_POOL = [8000, 1700, 270, 30];
+export const HERO_POOL = [6000, 2500, 1200, 270, 30];
 export const CHEST_ODDS = { hero: HERO_POOL.map(n => n / 100), recipeScroll: 8 };
 // Raid ore rarity, per piece: 74% / 22% / 3.7% / 0.3%.
 export const ORE_ODDS = [0.74, 0.96, 0.997];

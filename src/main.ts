@@ -1,7 +1,7 @@
 import './style.css';
 import {
   ALLY_SQUADS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
-  RARITY, RARITY_COLOR, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, type Effect, type El, type HeroClass, type Rarity, type Rift,
+  RARITY, RARITY_COLOR, TIER, TIER_COLOR, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
 } from './data';
 import { elementIcon } from './art';
 import { connectWallet, devnetBalance, disconnectWallet, shortAddr } from './wallet';
@@ -14,20 +14,22 @@ const ART = (n: string) => `/art/v3/${n}.webp${n.startsWith('h-') ? '?r=4' : ''}
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
 const heroArt = (h: { cls: HeroClass; hid?: string }, sm = true) => `h-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
+const heroCut = (h: { cls: HeroClass; hid?: string }, sm = true) => `c-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
 const itemImg = (icon: number, cls = '') => img(`item-${icon}-sm`, cls);
 
-function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Rarity }, power: number, extra = '') {
+// Collectible hero card. Same painted hero on every tier; the tier changes the backdrop, frame and small details.
+function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier }, power: number, extra = '') {
   const c = CLASSES[h.cls];
-  return `<div class="hcard r${h.rarity} ${extra}" style="--cc:${c.color};--rc:${RARITY_COLOR[h.rarity]}">
-    <div class="hc-bg"></div>${img(heroArt(h), 'hc-art', h.name)}
-    <div class="hc-glare"></div>
-    <div class="hc-top"><span class="hc-pow">${power}</span><span class="hc-gems">${'<i></i>'.repeat(h.rarity + 1)}</span></div>
-    <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}</small><em>${RARITY[h.rarity]}</em></div>
+  return `<div class="hcard t${h.rarity} ${extra}" style="--cc:${c.color};--tc:${TIER_COLOR[h.rarity]}">
+    <div class="hc-bg"></div>${img(heroCut(h), 'hc-art', h.name)}
+    <div class="hc-frame"></div>
+    <div class="hc-top"><span class="hc-pow" title="Power">${power}</span><span class="hc-gems" aria-label="${TIER[h.rarity]}">${'<i></i>'.repeat(h.rarity + 1)}</span></div>
+    <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}</small><em>${TIER[h.rarity]}</em></div>
   </div>`;
 }
 
 // ---------- state ----------
-interface Hero { id: string; hid?: string; cls: HeroClass; name: string; rarity: Rarity; base: number; itemId?: string }
+interface Hero { id: string; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string }
 interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number }
 interface Raid {
   rift: string; ends: number; power: number; total: number;
@@ -40,7 +42,7 @@ interface State {
   v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
   heroes: Hero[]; items: Item[]; found: Record<string, { by: string; at: number }>; scrolls: string[];
   chests: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
-  raid: Raid | null; flags: Record<string, boolean | number>; seenCh: string[]; pool: number[]; intro: boolean;
+  raid: Raid | null; flags: Record<string, boolean | number>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
 }
 
 const KEY = 'riftforge-state-v3';
@@ -57,7 +59,7 @@ function fresh(): State {
       { id: uidGen(), hid: 'wren', cls: 'hunter', name: 'Wren Greycoat', rarity: 0, base: 10 },
     ],
     items: [], found: {}, scrolls: [], chests: 0, betaChest: false, keys: 0, keysBought: 0, legendSerial: 0,
-    raid: null, flags: {}, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
+    raid: null, flags: { tiers: true }, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
   };
 }
 let S: State = (() => {
@@ -72,6 +74,20 @@ for (const h of S.heroes) {
   if (!d) continue;
   h.hid = d.id; h.name = d.name;
 }
+// Saves from before the five hero tiers: Common stays, Rare/Epic/Legendary move up one step; the pool restarts.
+if (!S.flags.tiers) {
+  for (const h of S.heroes) h.rarity = ([0, 2, 3, 4][h.rarity] ?? 0) as Tier;
+  S.pool = [...HERO_POOL]; S.flags.tiers = true;
+}
+// ---------- progression ----------
+const XP_FOR = { forge: 20, recipe: 60, raid: 40, chest: 30, win: 25 } as const;
+const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
+const levelProgress = () => { const l = level(), a = (l - 1) ** 2 * 40, b = l ** 2 * 40; return ((S.xp ?? 0) - a) / (b - a); };
+const guildName = () => S.guild || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild');
+function gainXp(kind: keyof typeof XP_FOR) {
+  const before = level(); S.xp = (S.xp ?? 0) + XP_FOR[kind];
+  if (level() > before) setTimeout(() => toast(`Guild level ${level()}. New rifts and better odds at the forge.`, 'epic'), 600);
+}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ } };
 
 const heroPower = (h: Hero) => h.base + (S.items.find(i => i.id === h.itemId)?.power ?? 0);
@@ -83,10 +99,14 @@ const playerName = () => (S.wallet ? shortAddr(S.wallet) : 'You');
 const oreRarity = (boost: number): Rarity => { const x = rnd(); return x < ORE_ODDS[0] - boost * 4 ? 0 : x < ORE_ODDS[1] - boost ? 1 : x < ORE_ODDS[2] - boost / 10 ? 2 : 3; };
 
 // ---------- shell ----------
-type Tab = 'map' | 'forge' | 'squad' | 'chests' | 'book' | 'story' | 'faq';
-const TABS: Tab[] = ['map', 'forge', 'squad', 'chests', 'book', 'story', 'faq'];
-const TAB_NAME: Record<Tab, string> = { map: 'Map', forge: 'Forge', squad: 'Squad', chests: 'Chests', book: 'Book', story: 'Story', faq: 'FAQ' };
+type Tab = 'home' | 'map' | 'forge' | 'squad' | 'chests' | 'book' | 'story' | 'faq' | 'profile';
+const TABS: Tab[] = ['home', 'forge', 'map', 'squad', 'chests', 'book', 'story', 'faq', 'profile'];
+// The phone bar holds the core loop; the rest is reached from Home.
+const PHONE_TABS: Tab[] = ['home', 'forge', 'map', 'squad', 'chests'];
+const TAB_NAME: Record<Tab, string> = { home: 'Home', map: 'Raids', forge: 'Forge', squad: 'Heroes', chests: 'Vault', book: 'Book', story: 'Story', faq: 'Help', profile: 'Profile' };
 const TAB_ICON: Record<Tab, string> = {
+  home: '<path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/>',
+  profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
   forge: '<path d="M4 15h11l3-4H8L6 8H3zM9 15v5m6-5v5M7 20h10"/>',
   squad: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c1-4 4-6 6-6s5 2 6 6M10 20c1-4 4-6 6-6s5 2 6 6"/>',
@@ -103,7 +123,7 @@ const ICON = {
   mute: '<path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/>',
   sword: '<path d="M14 4h6v6L9 21l-6-6zM5 13l6 6"/>',
 };
-let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.slice(1) as Tab) : 'map';
+let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.slice(1) as Tab) : 'home';
 let crucible: string[] = [];
 let useHeart = false;
 let openRift: string | null = null;
@@ -147,11 +167,16 @@ function go(t: Tab) {
 }
 
 function render() {
-  const dot = (t: Tab) => (t === 'map' && (raidAlert() || raidDone())) || (t === 'story' && S.seenCh.length > +(S.flags.readCh ?? 1)) || (t === 'chests' && S.chests > 0 && S.keys > 0) ? '<b class="dot"></b>' : '';
-  const nav = TABS.map(t => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}" aria-label="${TAB_NAME[t]}">${svg(TAB_ICON[t])}<span>${TAB_NAME[t]}</span>${dot(t)}</button>`).join('');
+  const dot = (t: Tab) => ((t === 'map' || t === 'home') && (raidAlert() || raidDone())) || (t === 'story' && S.seenCh.length > +(S.flags.readCh ?? 1)) || (t === 'chests' && S.chests > 0 && S.keys > 0) ? '<b class="dot"></b>' : '';
+  const navBtn = (t: Tab) => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}" aria-label="${TAB_NAME[t]}">${svg(TAB_ICON[t])}<span>${TAB_NAME[t]}</span>${dot(t)}</button>`;
+  const nav = TABS.filter(t => t !== 'profile').map(navBtn).join('');
+  const lead = top3()[0];
   app.innerHTML = `
   <header class="hud">
-    <a class="brand" href="#map" data-tab="map">${img('logo-sm', 'logo', 'Riftforge')}<span class="word">Riftforge</span></a>
+    <a class="brand" href="#home" data-tab="home">${img('logo-sm', 'logo', 'Riftforge')}<span class="word">Riftforge</span></a>
+    <button class="profile-chip" data-tab="profile" aria-label="Profile: level ${level()}">
+      <span class="pc-ava t${lead?.rarity ?? 0}">${lead ? img(heroArt(lead), '', '') : ''}<b>${level()}</b></span>
+      <span class="pc-txt"><b>${guildName()}</b><span class="pc-xp"><i style="width:${levelProgress() * 100}%"></i></span></span></button>
     <div class="res">
       <span class="chip" title="Gold"><i class="coin"></i><b id="gold">${lastGold}</b></span>
       <span class="chip" title="Rift Hearts">${img('heart-sm', 'chip-ic')}<b>${S.hearts}</b></span>
@@ -165,8 +190,8 @@ function render() {
     </div>
   </header>
   <nav class="rail">${nav}</nav>
-  <main class="view v-${tab}">${{ map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView }[tab]()}</main>
-  <nav class="bottombar">${nav}</nav>`;
+  <main class="view v-${tab}">${{ home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView }[tab]()}</main>
+  <nav class="bottombar">${PHONE_TABS.map(navBtn).join('')}</nav>`;
   bind();
   if (S.gold !== lastGold) countUp(document.getElementById('gold')!, lastGold, S.gold);
   lastGold = S.gold;
@@ -182,6 +207,98 @@ function countUp(el: HTMLElement, from: number, to: number) {
 }
 
 const head = (kicker: string, title: string, sub = '') => `<div class="vhead"><small class="kicker">${kicker}</small><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>`;
+
+// ---------- home ----------
+// Worth of a hero card in guild gold, by tier. Shown as collection value, used later by the market.
+const TIER_VALUE = [20, 60, 180, 600, 2500];
+let showIdx = 0;
+interface Step { text: string; sub: string; tab: Tab }
+function nextStep(): Step {
+  const r = S.raid, rift = r ? RIFTS.find(x => x.id === r.rift) : undefined;
+  const matCount = Object.values(S.mats).reduce((a, b) => a + b, 0);
+  if (r && fightAlert()) return { text: 'Fight the guardian', sub: `It blocks the road in ${rift?.name}. Your squad is waiting.`, tab: 'map' };
+  if (r && evAlert()) return { text: 'Decide on the road', sub: `Your squad stopped in ${rift?.name}. Something needs you.`, tab: 'map' };
+  if (r && raidDone()) return { text: 'Collect the haul', sub: `The squad is back from ${rift?.name} with ore.`, tab: 'map' };
+  if (!S.items.length && matCount >= 2) return { text: 'Forge your first item', sub: 'Drop two materials in the furnace and strike the metal three times.', tab: 'forge' };
+  if (r) return { text: 'Squad on the road', sub: `${Math.max(0, Math.ceil((r.ends - Date.now()) / 1000))} seconds left in ${rift?.name}.`, tab: 'map' };
+  if (!S.flags.raid) return { text: 'Send your squad into a rift', sub: 'Raids bring back ore, gold and stories.', tab: 'map' };
+  if (S.chests && S.keys) return { text: 'Open your chest', sub: 'A new hero, a Rift Heart and rare ore are inside.', tab: 'chests' };
+  if (!S.betaChest && S.items.length) return { text: 'Claim your tester chest', sub: 'The Guild gives one chest to everyone who has forged.', tab: 'chests' };
+  if (S.chests && !S.keys) return { text: 'Get a key for your chest', sub: 'Every chest needs one key to open.', tab: 'chests' };
+  if (matCount >= 2) return { text: 'Forge with your ore', sub: `${matCount} materials wait in the storehouse.`, tab: 'forge' };
+  return { text: 'Raid a farther rift', sub: 'Stronger gear opens rifts with rarer ore.', tab: 'map' };
+}
+function homeView() {
+  const heroes = S.heroes.slice().sort((a, b) => b.rarity - a.rarity || heroPower(b) - heroPower(a));
+  showIdx = (showIdx + heroes.length) % heroes.length;
+  const h = heroes[showIdx], st = nextStep(), r = S.raid;
+  const matCount = Object.values(S.mats).reduce((a, b) => a + b, 0);
+  const station = (t: Tab, art: string, title: string, line: string, alert = false) =>
+    `<button class="station ${alert ? 'alert' : ''}" data-tab="${t}"><span class="st-art">${img(art, '', '')}</span><span class="st-txt"><b>${title}</b><small>${line}</small></span></button>`;
+  return `<section class="hub">
+    <div class="hall">
+      <div class="stations left">
+        ${station('forge', 'forge-sm', 'Forge', matCount ? `${matCount} materials ready` : 'Storehouse is empty')}
+        ${station('map', 'map', 'Raids', r ? (raidAlert() ? 'Your squad needs you' : raidDone() ? 'Haul ready' : 'Squad on the road') : `${RIFTS.filter(x => squadPower() >= x.minPower).length} of ${RIFTS.length} rifts open`, raidAlert() || raidDone())}
+      </div>
+      <div class="showcase t${h.rarity}" style="--tc:${TIER_COLOR[h.rarity]}">
+        <div class="sc-glow"></div>${img(heroCut(h, false), 'sc-art', h.name)}<div class="sc-plinth"></div>
+        <div class="sc-info"><em>${TIER[h.rarity]} ${CLASSES[h.cls].name.toLowerCase()}</em><h1>${h.name}</h1>
+          <span class="sc-stats"><span>Power <b>${heroPower(h)}</b></span><span>Worth <b>${TIER_VALUE[h.rarity]}</b> gold</span></span></div>
+        ${heroes.length > 1 ? `<button class="iconbtn sc-prev" id="sc-prev" aria-label="Previous hero">${svg('<path d="M15 5l-7 7 7 7"/>', 20)}</button>
+        <button class="iconbtn sc-next" id="sc-next" aria-label="Next hero">${svg('<path d="M9 5l7 7-7 7"/>', 20)}</button>
+        <span class="sc-count">${showIdx + 1} of ${heroes.length}</span>` : ''}
+      </div>
+      <div class="stations right">
+        ${station('squad', heroArt(top3()[0] ?? h), 'Heroes', `${S.heroes.length} heroes, squad power ${squadPower()}`)}
+        ${station('chests', 'chest-sm', 'Vault', `${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.keys} ${S.keys === 1 ? 'key' : 'keys'}`, !!(S.chests && S.keys))}
+      </div>
+    </div>
+    <button class="nextstep" data-tab="${st.tab}"><span class="ns-txt"><small>Next step</small><b>${st.text}</b><span>${st.sub}</span></span>${svg('<path d="M9 5l7 7-7 7"/>', 26)}</button>
+    <nav class="home-more" aria-label="More">
+      <button data-tab="book">${svg(TAB_ICON.book, 18)}Book of recipes</button>
+      <button data-tab="story">${svg(TAB_ICON.story, 18)}Story</button>
+      <button data-tab="faq">${svg(TAB_ICON.faq, 18)}Help</button>
+    </nav>
+  </section>`;
+}
+
+// ---------- profile ----------
+function profileView() {
+  const value = S.heroes.reduce((a, h) => a + TIER_VALUE[h.rarity], 0) + S.items.reduce((a, i) => a + Math.round(i.power * (1 + i.rarity)), 0);
+  const firsts = Object.values(S.found).filter(f => f.by === playerName()).length;
+  const best = S.heroes.reduce<number>((a, h) => Math.max(a, h.rarity), 0) as Tier;
+  const owned = new Set(S.heroes.map(h => h.hid)).size;
+  const stat = (n: string | number, l: string) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`;
+  return `${head('Your guild', guildName(), 'Everything you build is written here: your level, your collection and the recipes that carry your name.')}
+  <section class="profile">
+    <div class="box lvl">
+      <div class="lvl-ring" style="--p:${levelProgress()}"><b>${level()}</b><small>Level</small></div>
+      <div><h3>Guild level ${level()}</h3><p class="muted">${(S.xp ?? 0)} XP. Forging, raids, beaten guardians and chests all add XP. Higher levels open farther rifts sooner.</p>
+      <label class="rename"><span>Guild name</span><input id="gname" maxlength="24" value="${(S.guild ?? '').replace(/"/g, '&quot;')}" placeholder="${guildName()}"></label></div>
+    </div>
+    <div class="stats">
+      ${stat(value.toLocaleString('en'), 'Collection worth, gold')}
+      ${stat(`${owned}/${HEROES.length}`, 'Heroes found')}
+      ${stat(TIER[best], 'Best tier')}
+      ${stat(S.items.length, 'Items forged')}
+      ${stat(firsts, 'Recipes in your name')}
+      ${stat(+(S.flags.raids ?? 0), 'Raids finished')}
+    </div>
+    <div class="box why"><h3>What you play for</h3>
+      <ul>
+        <li><b>Your name in the Book.</b> The first player to forge a recipe is written into it for good.</li>
+        <li><b>A collection that is scarce.</b> Only 30 Legendary heroes will ever exist. Every card shows its tier.</li>
+        <li><b>Keys and trading.</b> Keys and heroes can be traded in the market. Chests stay bound to you.</li>
+      </ul>
+      <p class="muted">This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.</p></div>
+    <div class="box wallet-box"><h3>Wallet</h3>
+      ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on devnet.</p>` : '<p class="muted">Connect Phantom to sign trades and see your devnet balance. On a phone, the game opens inside the Phantom app.</p>'}
+      <button class="btn ${S.wallet ? 'ghost' : 'primary'}" id="wallet2">${S.wallet ? 'Disconnect' : 'Connect wallet'}</button></div>
+    <div class="box"><h3>Settings</h3>
+      <button class="btn ghost" id="mute2">${svg(isMuted() ? ICON.mute : ICON.sound, 18)}${isMuted() ? 'Sound is off' : 'Sound is on'}</button></div>
+  </section>`;
+}
 
 // ---------- map ----------
 function mapView() {
@@ -317,7 +434,7 @@ async function startClash() {
   clashing = false;
   const g = GUARDIANS[rift.id]?.name ?? 'The guardian';
   if (!res.win && res.retreat && !res.rounds) toast('The fight was interrupted, so the squad fell back.', 'warn');
-  if (res.win) { r.mods.rare += 1; r.mods.gold += 15 + rift.minPower / 5; r.mods.loot += 1; r.log.push(`<b>${g}.</b> Beaten in ${res.rounds} rounds. Its hoard is yours.`); }
+  if (res.win) { gainXp('win'); r.mods.rare += 1; r.mods.gold += 15 + rift.minPower / 5; r.mods.loot += 1; r.log.push(`<b>${g}.</b> Beaten in ${res.rounds} rounds. Its hoard is yours.`); }
   else { r.mods.loot -= 2; r.wound = true; r.log.push(`<b>${g}.</b> ${res.retreat ? 'The squad retreated' : 'The squad was beaten back'} and lost part of the haul.`); }
   r.ends = Date.now() + Math.max(1500, r.fight.paused ?? 0);
   r.fight.done = true; r.fight.win = res.win; delete r.fight.paused;
@@ -347,8 +464,9 @@ function loot() {
   }
   const gold = 10 + Math.floor(rnd() * 15) + r.mods.gold; S.gold += gold;
   const shared = r.ally !== undefined;
+  gainXp('raid');
   track('raid_finished', { rift: rift.id, items: got.length, shared });
-  S.flags.raid = true; S.raid = null; openRift = null; save(); buzz([30, 30, 80]); sfx('loot');
+  S.flags.raid = true; S.flags.raids = +(S.flags.raids ?? 0) + 1; S.raid = null; openRift = null; save(); buzz([30, 30, 80]); sfx('loot');
   const m = modal(`<div class="panel haul"><small class="kicker">${rift.name}</small><h2>The haul${shared ? ', shared with allies' : ''}</h2>
     <div class="haul-grid">${got.map(([el, rar], i) => `<span class="htile r${rar}" style="--i:${i};--rc:${RARITY_COLOR[rar]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[rar]}</em></span>`).join('')}
     <span class="htile gold" style="--i:${got.length}"><i class="coin big"></i><small>+${gold} gold</small></span></div>
@@ -460,6 +578,7 @@ async function smeltInner() {
   const uniq = [...new Set(els)];
   const props = uniq.map(e => `${ELEMENTS[e].prop} +${Math.round(power / uniq.length / 2) + rarity}`);
   const first = !S.found[rec.key];
+  gainXp(first ? 'recipe' : 'forge');
   if (first) { S.found[rec.key] = { by: playerName(), at: Date.now() }; track('recipe_discovered', { recipe: rec.key, rarity }); }
   S.items.push({ id: uidGen(), name: rec.name, slot: rec.slot, rarity, quality, power, props, by: playerName(), serial, icon: rec.icon });
   useHeart = false; save(); render(); sfx(serial || first ? 'epic' : 'good');
@@ -495,7 +614,7 @@ function chestsView() {
         <div class="meter"><div style="width:${S.keysBought / KEY_LIMIT_PER_WALLET * 100}%"></div></div>
         <small class="muted">You own ${S.keysBought} of ${KEY_LIMIT_PER_WALLET}. Left in this prototype: ${left.toLocaleString('en')}</small></div>
       <div class="box"><h3>Hero pool</h3>
-        <div class="pool">${HERO_POOL.map((n, i) => `<div class="prow" style="--rc:${RARITY_COLOR[i]}"><b>${RARITY[i]}</b><span class="pbar"><i style="width:${S.pool[i] / n * 100}%"></i></span><small>${S.pool[i].toLocaleString('en')} / ${n.toLocaleString('en')}</small><em>${poolLeft ? (S.pool[i] / poolLeft * 100).toFixed(2) : 0}%</em></div>`).join('')}</div>
+        <div class="pool">${HERO_POOL.map((n, i) => `<div class="prow" style="--rc:${TIER_COLOR[i]}"><b>${TIER[i]}</b><span class="pbar"><i style="width:${S.pool[i] / n * 100}%"></i></span><small>${S.pool[i].toLocaleString('en')} / ${n.toLocaleString('en')}</small><em>${poolLeft ? (S.pool[i] / poolLeft * 100).toFixed(2) : 0}%</em></div>`).join('')}</div>
         <p class="muted">Only 30 Legendary heroes will ever exist. Recipe scroll: ${CHEST_ODDS.recipeScroll}% per chest. The live game draws with on-chain VRF.</p></div>
     </div>
   </section>`;
@@ -510,18 +629,21 @@ async function openChestInner() {
   if (!S.chests || !S.keys) return;
   S.chests--; S.keys--;
   const total = S.pool.reduce((a, b) => a + b, 0);
-  let x = rnd() * total, rar: Rarity = 0;
-  for (let i = 3; i >= 0; i--) { if (x < S.pool[i]) { rar = i as Rarity; break; } x -= S.pool[i]; }
+  let x = rnd() * total, rar: Tier = 0;
+  for (let i = 4; i >= 0; i--) { if (x < S.pool[i]) { rar = i as Tier; break; } x -= S.pool[i]; }
   S.pool[rar] = Math.max(0, S.pool[rar] - 1);
+  gainXp('chest');
   track('chest_opened', { rarity: rar });
   const stage = document.getElementById('chestart')!;
   stage.classList.add('opening'); buzz([40, 60, 40, 60, 120]); sfx('chest');
-  setTimeout(() => fx.then(m => m.burst(stage, [0x4fd6c8, 0x3fb6ff, 0xc06bff, 0xffd166][rar])).catch(() => {}), 700);
+  setTimeout(() => fx.then(m => m.burst(stage, [0xaab3c2, 0x4fc27a, 0x3f9cff, 0xa764ff, 0xf0b43c][rar])).catch(() => {}), 700);
   await new Promise(r => setTimeout(r, 1700));
   S.hearts++; S.flags.chest = true;
-  const def = pick(HEROES.filter(x => x.rarity === rar));
+  // The common seven turn up most, the three oldest legends least: weights 6 / 3 / 2 / 1 by roster group.
+  const def = (() => { const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]); let y = rnd() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < HEROES.length; i++) { if (y < w[i]) return HEROES[i]; y -= w[i]; } return HEROES[0]; })();
   const cls = def.cls;
-  const hero: Hero = { id: uidGen(), hid: def.id, cls, name: def.name, rarity: rar, base: 10 + rar * 8 + Math.floor(rnd() * 4) };
+  const hero: Hero = { id: uidGen(), hid: def.id, cls, name: def.name, rarity: rar, base: 10 + rar * 6 + def.rarity * 2 + Math.floor(rnd() * 4) };
   S.heroes.push(hero);
   const mats: [El, Rarity][] = [];
   for (let i = 0; i < 3; i++) { const el = pick(Object.keys(ELEMENTS) as El[]); const r: Rarity = rnd() < 0.1 ? 2 : 1; addMat(el, r); mats.push([el, r]); }
@@ -530,9 +652,9 @@ async function openChestInner() {
     const hidden = RECIPES.filter(r => !S.found[r.key] && !S.scrolls.includes(r.key));
     if (hidden.length) { const r = pick(hidden); S.scrolls.push(r.key); scroll = r.name; }
   }
-  save(); sfx(rar >= 2 ? 'epic' : 'good');
-  const m = modal(`<div class="panel reveal r${hero.rarity}" style="--rc:${RARITY_COLOR[rar]}"><div class="rays"></div>
-    <small class="kicker">${hero.rarity >= 2 ? `${RARITY[hero.rarity]} hero` : 'From the chest'}</small>
+  save(); sfx(rar >= 3 ? 'epic' : 'good');
+  const m = modal(`<div class="panel reveal t${hero.rarity}" style="--rc:${TIER_COLOR[rar]}"><div class="rays"></div>
+    <small class="kicker">${TIER[hero.rarity]} ${def.name.split(',')[0]}</small>
     <div class="revealrow"><div class="flip">${cardHTML(hero, hero.base, 'big')}</div>
     <div class="loot"><p class="bio">${def.line}</p>
       <div class="haul-grid sm"><span class="htile" style="--i:0">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span>
@@ -545,7 +667,7 @@ async function openChestInner() {
 // ---------- squad ----------
 function squadView() {
   const t3 = new Set(top3().map(h => h.id));
-  return `${head('Your people', 'Squad', 'The three strongest go on raids. Gear from the forge adds power and opens farther rifts. Some road events need a specific class.')}
+  return `${head('Your people', 'Heroes', 'The three strongest go on raids. Gear from the forge adds power and opens farther rifts. Some road events need a specific class.')}
   <section class="squad">${S.heroes.slice().sort((a, b) => heroPower(b) - heroPower(a)).map((h, i) => {
     const it = S.items.find(x => x.id === h.itemId);
     const free = S.items.filter(x => !S.heroes.some(o => o.itemId === x.id) || x.id === h.itemId);
@@ -556,11 +678,12 @@ function squadView() {
       ${free.map(x => `<option value="${x.id}" ${x.id === it?.id ? 'selected' : ''}>${x.name}${x.serial ? ' #' + x.serial : ''} (+${x.power})</option>`).join('')}</select></label></div>`;
   }).join('')}</section>
   <section class="box dossier"><h3>Guild roster <span>${S.heroes.filter((h, i, all) => all.findIndex(o => o.hid === h.hid) === i).length}/${HEROES.length}</span></h3>
-    <p class="dos-note">Twenty heroes answer the forge. Commons join first; rarer ones only come out of chests.</p>
+    <p class="dos-note">Twenty heroes answer the forge. Any of them can come out of a chest at any tier, from Common to Legendary. Each card shows your best copy.</p>
     <ul class="roster">${HEROES.map(d => {
-      const have = S.heroes.some(h => h.hid === d.id);
-      return `<li class="ros ${have ? '' : 'locked'}" style="--cc:${CLASSES[d.cls].color};--rc:${RARITY_COLOR[d.rarity]}">${img(`h-${d.id}-sm`, 'ros-art', have ? d.name : '')}
-        <b>${have ? d.name : 'Unknown'}</b><small>${RARITY[d.rarity]} ${CLASSES[d.cls].name.toLowerCase()}</small>${have ? `<p>${d.line}</p>` : ''}</li>`;
+      const mine = S.heroes.filter(h => h.hid === d.id), have = mine.length > 0;
+      const best = have ? Math.max(...mine.map(h => h.rarity)) as Tier : 0;
+      return `<li class="ros t${best} ${have ? '' : 'locked'}" style="--cc:${CLASSES[d.cls].color};--tc:${TIER_COLOR[best]}"><span class="ros-bg">${img(`c-${d.id}-sm`, 'ros-art', have ? d.name : '')}</span>
+        <b>${have ? d.name : 'Not found yet'}</b><small>${CLASSES[d.cls].name}${have ? `, best: <em>${TIER[best]}</em>` : ''}</small>${have ? `<p>${d.line}</p>` : ''}</li>`;
     }).join('')}</ul></section>`;
 }
 
@@ -718,6 +841,12 @@ function bind() {
     if (a) { S.wallet = a; save(); render(); track('wallet_connected'); toast(`Wallet connected: ${shortAddr(a)}`); }
     else toast('Phantom not found. Install the extension, or open the game inside the Phantom app.', 'warn');
   };
+  document.getElementById('wallet2')?.addEventListener('click', () => document.getElementById('wallet')!.click());
+  document.getElementById('mute2')?.addEventListener('click', () => { setMuted(!isMuted()); render(); });
+  document.getElementById('sc-prev')?.addEventListener('click', () => { showIdx--; sfx('tap'); render(); });
+  document.getElementById('sc-next')?.addEventListener('click', () => { showIdx++; sfx('tap'); render(); });
+  const gname = document.getElementById('gname') as HTMLInputElement | null;
+  if (gname) gname.onchange = () => { S.guild = gname.value.trim().slice(0, 24) || undefined; save(); render(); };
   document.getElementById('mute')!.onclick = () => { setMuted(!isMuted()); render(); };
   document.getElementById('install')?.addEventListener('click', () => { installEvt?.prompt(); installEvt = null; render(); });
   app.querySelectorAll<HTMLButtonElement>('[data-mat]').forEach(b => b.onclick = () => {
