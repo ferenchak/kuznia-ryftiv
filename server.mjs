@@ -38,14 +38,24 @@ async function cutout(sharp, input) {
   return sharp(data, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer();
 }
 
+const UPLOADS = join(ART_DIR, 'uploads');
+const artWidth = name => name.startsWith('hero') ? 760 : name.startsWith('enc') || name === 'map' ? 1400 : 900;
+let artCfg = null;
+let writeArt = null;
+
 async function syncArt() {
-  const cfg = JSON.parse(await readFile(process.env.ART_SOURCES || join(process.cwd(), 'art-sources.json'), 'utf8'));
+  const cfg = artCfg = JSON.parse(await readFile(process.env.ART_SOURCES || join(process.cwd(), 'art-sources.json'), 'utf8'));
   const dir = join(ART_DIR, cfg.version);
-  await mkdir(dir, { recursive: true });
+  await mkdir(dir, { recursive: true }); await mkdir(UPLOADS, { recursive: true });
   const sharp = (await import('sharp')).default;
   const cut = new Set(cfg.cutout || []);
-  const fetchBuf = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return Buffer.from(await r.arrayBuffer()); };
-  const write = async (name, buf, wide, alpha) => {
+  // An uploaded source (art made by hand in Gemini etc., see /api/art) wins over the URL in art-sources.json.
+  const fetchBuf = async (url, name) => {
+    const up = name && join(UPLOADS, `${name}.img`);
+    if (up && existsSync(up)) return readFile(up);
+    const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return Buffer.from(await r.arrayBuffer());
+  };
+  const write = writeArt = async (name, buf, wide, alpha) => {
     let src = alpha ? await cutout(sharp, buf) : buf;
     if (alpha) src = await sharp(src).trim({ threshold: 10 }).extend({ top: 8, bottom: 8, left: 8, right: 8, background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
     await sharp(src).resize({ width: wide, withoutEnlargement: true }).webp({ quality: 82, alphaQuality: 90 }).toFile(join(dir, `${name}.webp`));
@@ -54,8 +64,7 @@ async function syncArt() {
   for (const [name, url] of Object.entries(cfg.items)) {
     if (existsSync(join(dir, `${name}.webp`))) continue;
     try {
-      const wide = name.startsWith('hero') ? 760 : name.startsWith('enc') || name === 'map' ? 1400 : 900;
-      await write(name, await fetchBuf(url), wide, cut.has(name));
+      await write(name, await fetchBuf(url, name), artWidth(name), cut.has(name));
       console.log(`art ${name}: ready`);
     } catch (e) { console.warn(`art ${name}: ${e.message}`); }
   }
@@ -88,6 +97,22 @@ createServer(async (req, res) => {
   try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400).end('Bad request'); return; }
   try {
     if (url === '/health') { res.writeHead(200).end('ok'); return; }
+    // Art upload for images made outside the pipeline (e.g. Gemini in the owner's browser).
+    // Off unless UPLOAD_TOKEN is set; the name must already exist in art-sources.json.
+    if (url.startsWith('/api/art/')) {
+      if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'x-upload-token, content-type', 'access-control-allow-methods': 'POST' }).end(); return; }
+      const name = url.slice(9);
+      const token = process.env.UPLOAD_TOKEN;
+      if (req.method !== 'POST' || !token || req.headers['x-upload-token'] !== token || !artCfg?.items?.[name] || !writeArt) { res.writeHead(403).end(); return; }
+      const chunks = []; let size = 0;
+      for await (const c of req) { size += c.length; if (size > 8e6) { res.writeHead(413).end(); return; } chunks.push(c); }
+      const buf = Buffer.concat(chunks);
+      const { writeFile } = await import('node:fs/promises');
+      await writeFile(join(UPLOADS, `${name}.img`), buf);
+      await writeArt(name, buf, artWidth(name), (artCfg.cutout || []).includes(name));
+      console.log(`art ${name}: replaced by upload (${buf.length} bytes)`);
+      res.writeHead(200, { 'access-control-allow-origin': '*' }).end('ok'); return;
+    }
     if (url.startsWith('/art/')) {
       const f = normalize(join(ART_DIR, url.slice(5)));
       if (!f.startsWith(ART_DIR + sep) || !existsSync(f)) { res.writeHead(404).end(); return; }

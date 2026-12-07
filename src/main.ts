@@ -9,7 +9,7 @@ import { sfx, setMuted, isMuted } from './sound';
 import { track } from './analytics';
 
 // ---------- art ----------
-const ART = (n: string) => `/art/v3/${n}.webp`;
+const ART = (n: string) => `/art/v3/${n}.webp${n.startsWith('hero') ? '?r=2' : ''}`;
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
 const itemImg = (icon: number, cls = '') => img(`item-${icon}-sm`, cls);
