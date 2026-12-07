@@ -5,6 +5,7 @@ import {
 } from './data';
 import { elementIcon } from './art';
 import { connectWallet, devnetBalance, disconnectWallet, shortAddr } from './wallet';
+import { buyKeyOnDevnet, DEVNET_KEY_PRICE, explorerTx, signText } from './chain';
 import { sfx, setMuted, isMuted } from './sound';
 import { track } from './analytics';
 import { clash, GUARDIANS } from './combat';
@@ -24,7 +25,7 @@ function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier 
     <div class="hc-bg"></div>${img(heroCut(h), 'hc-art', h.name)}
     <div class="hc-frame"></div>
     <div class="hc-top"><span class="hc-pow" title="Power">${power}</span><span class="hc-gems" aria-label="${TIER[h.rarity]}">${'<i></i>'.repeat(h.rarity + 1)}</span></div>
-    <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}</small><em>${TIER[h.rarity]}</em></div>
+    <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}<em>${TIER[h.rarity]}</em></small></div>
   </div>`;
 }
 
@@ -38,11 +39,13 @@ interface Raid {
   fight?: { at: number; done: boolean; paused?: number; win?: boolean; started?: boolean };
   ally?: number; wound?: boolean; log: string[];
 }
+interface Listing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
 interface State {
   v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
   heroes: Hero[]; items: Item[]; found: Record<string, { by: string; at: number }>; scrolls: string[];
   chests: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
   raid: Raid | null; flags: Record<string, boolean | number>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
+  listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
 }
 
 const KEY = 'riftforge-state-v3';
@@ -99,13 +102,14 @@ const playerName = () => (S.wallet ? shortAddr(S.wallet) : 'You');
 const oreRarity = (boost: number): Rarity => { const x = rnd(); return x < ORE_ODDS[0] - boost * 4 ? 0 : x < ORE_ODDS[1] - boost ? 1 : x < ORE_ODDS[2] - boost / 10 ? 2 : 3; };
 
 // ---------- shell ----------
-type Tab = 'home' | 'map' | 'forge' | 'squad' | 'chests' | 'book' | 'story' | 'faq' | 'profile';
-const TABS: Tab[] = ['home', 'forge', 'map', 'squad', 'chests', 'book', 'story', 'faq', 'profile'];
+type Tab = 'home' | 'map' | 'forge' | 'squad' | 'chests' | 'market' | 'book' | 'story' | 'faq' | 'profile';
+const TABS: Tab[] = ['home', 'forge', 'map', 'squad', 'chests', 'market', 'book', 'story', 'faq', 'profile'];
 // The phone bar holds the core loop; the rest is reached from Home.
 const PHONE_TABS: Tab[] = ['home', 'forge', 'map', 'squad', 'chests'];
-const TAB_NAME: Record<Tab, string> = { home: 'Home', map: 'Raids', forge: 'Forge', squad: 'Heroes', chests: 'Vault', book: 'Book', story: 'Story', faq: 'Help', profile: 'Profile' };
+const TAB_NAME: Record<Tab, string> = { home: 'Home', map: 'Raids', forge: 'Forge', squad: 'Heroes', chests: 'Vault', market: 'Market', book: 'Book', story: 'Story', faq: 'Help', profile: 'Profile' };
 const TAB_ICON: Record<Tab, string> = {
   home: '<path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/>',
+  market: '<path d="M4 9l2-5h12l2 5M4 9h16v11H4zM4 9c0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0M10 20v-5h4v5"/>',
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
   forge: '<path d="M4 15h11l3-4H8L6 8H3zM9 15v5m6-5v5M7 20h10"/>',
@@ -190,7 +194,7 @@ function render() {
     </div>
   </header>
   <nav class="rail">${nav}</nav>
-  <main class="view v-${tab}">${{ home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView }[tab]()}</main>
+  <main class="view v-${tab}">${{ market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView }[tab]()}</main>
   <nav class="bottombar">${PHONE_TABS.map(navBtn).join('')}</nav>`;
   bind();
   if (S.gold !== lastGold) countUp(document.getElementById('gold')!, lastGold, S.gold);
@@ -255,12 +259,82 @@ function homeView() {
       </div>
     </div>
     <button class="nextstep" data-tab="${st.tab}"><span class="ns-txt"><small>Next step</small><b>${st.text}</b><span>${st.sub}</span></span>${svg('<path d="M9 5l7 7-7 7"/>', 26)}</button>
+    <button class="mk-banner" data-tab="market">${svg(TAB_ICON.market, 26)}<span><b>Market</b><small>${offers().length} hero offers today${(S.listings ?? []).length ? `, ${S.listings!.length} of yours listed` : ''}</small></span>${svg('<path d="M9 5l7 7-7 7"/>', 20)}</button>
     <nav class="home-more" aria-label="More">
       <button data-tab="book">${svg(TAB_ICON.book, 18)}Book of recipes</button>
       <button data-tab="story">${svg(TAB_ICON.story, 18)}Story</button>
       <button data-tab="faq">${svg(TAB_ICON.faq, 18)}Help</button>
     </nav>
   </section>`;
+}
+
+// Training is the steady gold sink: each point costs more than the last.
+const trainCost = (h: Hero) => 10 + (h.base - 8) * 6;
+
+// ---------- market ----------
+// Guild gold economy: offers from other guilds refresh daily; your listings sell when the price is fair.
+// A 5% market fee leaves the economy for good, so gold keeps its worth.
+const MARKET_FEE = 0.05;
+const heroValue = (h: { rarity: number; base: number }) => TIER_VALUE[h.rarity] + h.base * 2;
+const itemValue = (i: Item) => Math.round(i.power * (1 + i.rarity) * 2);
+const GUILDS = ['Ashen Lanterns', 'Copper Choir', 'The Ninth Gate', 'Saltmarsh Wardens', 'Hollow Bell Company', 'Grey Ferrymen'];
+interface Offer { id: string; hero: Hero; price: number; guild: string }
+function dayKey() { return new Date().toISOString().slice(0, 10); }
+function seeded(seed: string) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 2 ** 32; }; }
+function offers(): Offer[] {
+  const r = seeded('offers-' + dayKey());
+  const tierOf = () => { const x = r(); return (x < .5 ? 0 : x < .78 ? 1 : x < .93 ? 2 : x < .99 ? 3 : 4) as Tier; };
+  return Array.from({ length: 8 }, (_, i) => {
+    const d = HEROES[Math.floor(r() * HEROES.length)], t = tierOf();
+    const hero: Hero = { id: `o${i}-${dayKey()}`, hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4) };
+    return { id: hero.id, hero, guild: GUILDS[Math.floor(r() * GUILDS.length)], price: Math.round(heroValue(hero) * (0.9 + r() * 0.5)) };
+  }).filter(o => !(S.bought ?? []).includes(o.id));
+}
+// When a fair listing finds a buyer: a fair price sells in about half a minute, a greedy one takes longer or never sells.
+function saleDelay(price: number, value: number) { const k = price / value; return k > 2.2 ? Infinity : 20_000 * k ** 3 * (0.7 + rnd() * 0.6); }
+function settleSales() {
+  let sold = 0;
+  for (const l of S.listings ?? []) {
+    if (Date.now() < l.sellAt) continue;
+    const net = Math.floor(l.price * (1 - MARKET_FEE));
+    if (l.kind === 'hero') S.heroes = S.heroes.filter(h => h.id !== l.ref); else { S.items = S.items.filter(i => i.id !== l.ref); S.heroes.forEach(h => { if (h.itemId === l.ref) h.itemId = undefined; }); }
+    S.gold += net; sold++;
+    (S.trades ??= []).unshift({ at: Date.now(), text: `Sold for ${l.price} gold (you got ${net} after the 5% fee).`, sig: l.sig });
+    toast(`Sold on the market: +${net} gold`, 'epic');
+  }
+  if (sold) { S.listings = (S.listings ?? []).filter(l => Date.now() < l.sellAt); save(); }
+  return sold;
+}
+const listed = (id: string) => (S.listings ?? []).some(l => l.ref === id);
+function marketView() {
+  const of = offers(), mine = S.listings ?? [];
+  const heroesForSale = S.heroes.filter(h => !listed(h.id) && !top3().some(t => t.id === h.id));
+  const itemsForSale = S.items.filter(i => !listed(i.id) && !S.heroes.some(h => h.itemId === i.id));
+  return `${head('Trading floor', 'Market', 'Buy heroes from other guilds, sell what you do not need, and buy keys with a signed devnet transaction. Every sale pays a 5% fee that leaves the game.')}
+  <section class="market">
+    <div class="box mk-keys"><div class="mk-keyart">${img('key-sm', '', 'Key')}</div>
+      <div><h3>Chest keys</h3><p class="muted">At launch a key costs 1 SOL. On devnet you can try the real flow now: your wallet signs a ${DEVNET_KEY_PRICE} devnet SOL payment and the key is yours. Devnet SOL is free test money.</p>
+      <div class="mk-row"><button class="btn primary" id="buykey-chain" ${S.keysBought >= KEY_LIMIT_PER_WALLET ? 'disabled' : ''}>${S.wallet ? `Buy a key for ${DEVNET_KEY_PRICE} devnet SOL` : 'Connect wallet to buy a key'}</button>
+      <a class="btn ghost" href="https://faucet.solana.com" target="_blank" rel="noopener">Get free devnet SOL</a>
+      ${S.flags.freeKey ? '' : '<button class="btn ghost" id="freekey">Take one free tester key</button>'}</div>
+      <small class="muted">You own ${S.keysBought} of ${KEY_LIMIT_PER_WALLET} keys allowed per wallet.</small></div></div>
+    <div class="box"><h3>Offers from other guilds <span>New every day</span></h3>
+      <div class="offers">${of.length ? of.map(o => `<div class="offer">${cardHTML(o.hero, o.hero.base, 'mini')}
+        <div class="of-meta"><small>${o.guild}</small><b>${o.price} gold</b>
+        <button class="btn sm ${S.gold >= o.price ? 'primary' : ''}" data-buy="${o.id}" ${S.gold >= o.price ? '' : 'disabled'}>${S.gold >= o.price ? 'Buy' : `Need ${o.price - S.gold} more gold`}</button></div></div>`).join('') : '<p class="muted">You bought every offer today. New ones arrive tomorrow.</p>'}</div></div>
+    <div class="box"><h3>Sell <span>Your raid squad stays home</span></h3>
+      ${mine.length ? `<div class="mylist">${mine.map(l => { const h = S.heroes.find(x => x.id === l.ref), it = S.items.find(x => x.id === l.ref);
+        return `<div class="myl"><b>${h ? `${TIER[h.rarity]} ${h.name}` : it?.name ?? 'Sold'}</b><span>${l.price} gold</span><small>${l.sellAt === Infinity || l.sellAt > Date.now() + 3e5 ? 'Priced high. It may not sell.' : 'Waiting for a buyer'}${l.sig ? ', signed' : ''}</small><button class="t-link" data-unlist="${l.id}">Take back</button></div>`; }).join('')}</div>` : ''}
+      <div class="sellgrid">${heroesForSale.map(h => sellRow(h.id, `${TIER[h.rarity]} ${h.name}`, heroValue(h), heroArt(h), h.rarity)).join('')}
+      ${itemsForSale.map(i => sellRow(i.id, i.name, itemValue(i), `item-${i.icon}-sm`, -1)).join('')}</div>
+      ${heroesForSale.length + itemsForSale.length ? '' : '<p class="muted">Nothing to sell yet. Heroes outside your raid squad and gear nobody wears can be sold here.</p>'}</div>
+    ${(S.trades ?? []).length ? `<div class="box"><h3>Your trades</h3><div class="trades">${S.trades!.slice(0, 8).map(t => `<p>${t.text}${t.sig && !t.sig.startsWith('msg:') ? ` <a href="${explorerTx(t.sig)}" target="_blank" rel="noopener">View on explorer</a>` : t.sig ? ' Signed by your wallet.' : ''}</p>`).join('')}</div></div>` : ''}
+  </section>`;
+}
+function sellRow(id: string, name: string, value: number, art: string, tier: number) {
+  return `<form class="sellrow ${tier >= 0 ? `t${tier}` : ''}" data-sell="${id}"><span class="sr-art">${img(art, '', '')}</span>
+    <span class="sr-txt"><b>${name}</b><small>Fair price about ${value} gold</small></span>
+    <input type="number" min="1" max="99999" value="${value}" aria-label="Price in gold for ${name}"><button class="btn sm">List</button></form>`;
 }
 
 // ---------- profile ----------
@@ -610,7 +684,7 @@ function chestsView() {
     <div class="side">
       <div class="box"><h3>Keys</h3>
         <p class="muted">1 SOL each, up to ${KEY_LIMIT_PER_WALLET} per wallet, ${TOTAL_KEYS.toLocaleString('en')} in total. Keys can be traded; chests are bound to you.</p>
-        <button class="btn primary" id="buykey" ${S.keysBought >= KEY_LIMIT_PER_WALLET ? 'disabled' : ''}>Buy a key for 1 SOL <small>(simulated)</small></button>
+        <button class="btn primary" data-tab="market">Get a key in the Market</button>
         <div class="meter"><div style="width:${S.keysBought / KEY_LIMIT_PER_WALLET * 100}%"></div></div>
         <small class="muted">You own ${S.keysBought} of ${KEY_LIMIT_PER_WALLET}. Left in this prototype: ${left.toLocaleString('en')}</small></div>
       <div class="box"><h3>Hero pool</h3>
@@ -674,6 +748,7 @@ function squadView() {
     return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${cardHTML(h, heroPower(h))}
       ${t3.has(h.id) ? '<span class="badge">Raid squad</span>' : ''}
       <small class="skill">${CLASSES[h.cls].skill}</small>
+      <button class="btn sm train" data-train="${h.id}" ${S.gold >= trainCost(h) ? '' : 'disabled'}>Train +1 power <small>${trainCost(h)} gold</small></button>
       <label class="equip">${it ? itemImg(it.icon, 'eq-ic') : '<span class="eq-empty"></span>'}<select data-equip="${h.id}"><option value="">No gear</option>
       ${free.map(x => `<option value="${x.id}" ${x.id === it?.id ? 'selected' : ''}>${x.name}${x.serial ? ' #' + x.serial : ''} (+${x.power})</option>`).join('')}</select></label></div>`;
   }).join('')}</section>
@@ -842,6 +917,43 @@ function bind() {
     else toast('Phantom not found. Install the extension, or open the game inside the Phantom app.', 'warn');
   };
   document.getElementById('wallet2')?.addEventListener('click', () => document.getElementById('wallet')!.click());
+  app.querySelectorAll<HTMLButtonElement>('[data-buy]').forEach(b => b.onclick = () => {
+    const o = offers().find(x => x.id === b.dataset.buy); if (!o || S.gold < o.price) return;
+    S.gold -= o.price; S.heroes.push({ ...o.hero, id: uidGen() }); (S.bought ??= []).push(o.id);
+    (S.trades ??= []).unshift({ at: Date.now(), text: `Bought ${TIER[o.hero.rarity]} ${o.hero.name} from ${o.guild} for ${o.price} gold.` });
+    save(); sfx('coin'); render(); toast(`${o.hero.name} joined your guild.`, 'epic');
+  });
+  app.querySelectorAll<HTMLFormElement>('[data-sell]').forEach(f => f.onsubmit = async e => {
+    e.preventDefault();
+    const id = f.dataset.sell!, price = Math.max(1, Math.round(+(f.querySelector('input') as HTMLInputElement).value || 0));
+    const h = S.heroes.find(x => x.id === id), it = S.items.find(x => x.id === id);
+    if (!h && !it) return;
+    const value = h ? heroValue(h) : itemValue(it!);
+    let sig: string | undefined;
+    if (S.wallet) {
+      try { sig = 'msg:' + await signText(`Riftforge listing\n${h ? `${TIER[h.rarity]} ${h.name}` : it!.name}\nPrice: ${price} gold\nWallet: ${S.wallet}\nDevnet prototype, no funds move.`); }
+      catch { toast('Listing not signed. It was not listed.', 'warn'); return; }
+    }
+    (S.listings ??= []).push({ id: uidGen(), kind: h ? 'hero' : 'item', ref: id, price, at: Date.now(), sellAt: Date.now() + saleDelay(price, value), sig });
+    save(); sfx('tap'); render(); toast(sig ? 'Listed and signed by your wallet.' : 'Listed. Connect a wallet to sign listings.');
+  });
+  app.querySelectorAll<HTMLButtonElement>('[data-unlist]').forEach(b => b.onclick = () => { S.listings = (S.listings ?? []).filter(l => l.id !== b.dataset.unlist); save(); render(); });
+  document.getElementById('buykey-chain')?.addEventListener('click', async e => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    if (!S.wallet) { document.getElementById('wallet')?.click(); return; }
+    if (S.keysBought >= KEY_LIMIT_PER_WALLET) return;
+    btn.disabled = true; btn.textContent = 'Waiting for your wallet…';
+    try {
+      const sig = await buyKeyOnDevnet(S.wallet);
+      S.keysBought++; S.keys++; (S.trades ??= []).unshift({ at: Date.now(), text: `Bought a chest key for ${DEVNET_KEY_PRICE} devnet SOL.`, sig });
+      save(); sfx('coin'); track('key_bought', { chain: 'devnet' }); render(); toast('Key bought on devnet. Open your chest in the Vault.', 'epic');
+    } catch (err) { btn.disabled = false; render(); toast((err as Error).message?.slice(0, 140) || 'The payment was not signed.', 'warn'); }
+  });
+  app.querySelectorAll<HTMLButtonElement>('[data-train]').forEach(b => b.onclick = () => {
+    const h = S.heroes.find(x => x.id === b.dataset.train); if (!h || S.gold < trainCost(h)) return;
+    S.gold -= trainCost(h); h.base++; save(); sfx('equip'); render();
+  });
+  document.getElementById('freekey')?.addEventListener('click', () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.keys++; save(); sfx('coin'); render(); toast('A tester key is in your Vault.'); });
   document.getElementById('mute2')?.addEventListener('click', () => { setMuted(!isMuted()); render(); });
   document.getElementById('sc-prev')?.addEventListener('click', () => { showIdx--; sfx('tap'); render(); });
   document.getElementById('sc-next')?.addEventListener('click', () => { showIdx++; sfx('tap'); render(); });
@@ -866,10 +978,6 @@ function bind() {
   document.getElementById('open')?.addEventListener('click', openChest);
   mountChest3d();
   document.getElementById('claim')?.addEventListener('click', () => { S.betaChest = true; S.chests++; save(); sfx('good'); render(); toast('Beta tester chest claimed. You need a key to open it.'); });
-  document.getElementById('buykey')?.addEventListener('click', () => {
-    if (S.keysBought >= KEY_LIMIT_PER_WALLET) return;
-    S.keysBought++; S.keys++; save(); sfx('coin'); render(); toast(S.wallet ? 'Key received (simulated, no SOL charged).' : 'Key received in guest mode (simulated). In the live game keys are bought from your wallet.');
-  });
   app.querySelectorAll<HTMLSelectElement>('[data-equip]').forEach(s => s.onchange = () => {
     const h = S.heroes.find(x => x.id === s.dataset.equip)!; h.itemId = s.value || undefined; save(); sfx('equip'); render();
   });
@@ -879,6 +987,7 @@ const fx = import('./fx');
 render();
 intro();
 window.setInterval(tick, 250);
+window.setInterval(() => { if ((S.listings ?? []).length && settleSales() && !document.querySelector('.modal, .title, .tale')) render(); }, 2000);
 fx.then(m => m.initSky()).catch(() => { /* WebGL unavailable */ });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

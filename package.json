@@ -16,7 +16,9 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@solana/web3.js": "^1.99.0",
     "@types/three": "^0.187.0",
+    "bs58": "^6.0.0",
     "sharp": "^0.33.5",
     "three": "^0.187.0"
   }
