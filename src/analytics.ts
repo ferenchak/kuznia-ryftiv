@@ -1,7 +1,8 @@
 // Product analytics for the core loop (PostHog capture API).
-// Off unless VITE_POSTHOG_KEY is set at build time. No wallet addresses or personal data:
+// VITE_POSTHOG_KEY overrides the built-in public key. No wallet addresses or personal data:
 // the id is a random value made in this browser, and properties carry game facts only.
-const KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
+// Public project key (PostHog project 388134, EU). Safe to ship: it can only send events.
+const KEY = (import.meta.env.VITE_POSTHOG_KEY as string | undefined) || 'phc_ufMjRBCSCYhCBgTJC78VQA8aPCjQ3cZib74c7BHnY8Md';
 const HOST = (import.meta.env.VITE_POSTHOG_HOST as string | undefined) || 'https://eu.i.posthog.com';
 
 function anonId(): string {

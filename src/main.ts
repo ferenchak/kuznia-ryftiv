@@ -125,7 +125,8 @@ const raidDone = () => !!S.raid && !raidAlert() && Date.now() >= S.raid.ends;
 
 function go(t: Tab) {
   if (t === tab) return;
-  tab = t; openRift = null; history.replaceState(null, '', '#' + t); sfx('tap'); track('tab_viewed', { tab: t });
+  tab = t; openRift = null; history.replaceState(null, '', '#' + t);
+  if (t === 'story') { S.flags.readCh = S.seenCh.length; save(); } sfx('tap'); track('tab_viewed', { tab: t });
   const doc = document as Document & { startViewTransition?: (cb: () => void) => void };
   if (doc.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) doc.startViewTransition(() => render());
   else render();
@@ -238,7 +239,7 @@ function tick() {
     return;
   }
   if (raidAlert()) return;
-  const k = Math.min(1, 1 - (r.ends - Date.now()) / r.total);
+  const k = Math.max(0, Math.min(1, 1 - (r.ends - Date.now()) / r.total));
   const el = document.getElementById('prog'); if (el) el.style.width = `${k * 100}%`;
   document.querySelectorAll<SVGCircleElement>('.node.active .ring circle').forEach(c => { c.style.strokeDashoffset = String(100 - k * 100); });
   if (k >= 1 && tab === 'map' && document.querySelector('#loot[disabled]')) render();
@@ -378,7 +379,13 @@ function smeltGame(): Promise<number> {
   });
 }
 
+let busy = false;
 async function smelt() {
+  if (busy || crucible.length < 2) return;
+  busy = true;
+  try { await smeltInner(); } finally { busy = false; }
+}
+async function smeltInner() {
   const els = crucible.map(k => k.split(':')[0] as El);
   const rars: number[] = crucible.map(k => +k.split(':')[1]);
   track('forge_started', { materials: crucible.length, heart: useHeart });
@@ -446,6 +453,11 @@ function chestsView() {
 }
 
 async function openChest() {
+  if (busy) return;
+  busy = true;
+  try { await openChestInner(); } finally { busy = false; }
+}
+async function openChestInner() {
   if (!S.chests || !S.keys) return;
   S.chests--; S.keys--;
   const total = S.pool.reduce((a, b) => a + b, 0);
@@ -532,11 +544,24 @@ function faqView() {
 }
 
 // ---------- modal / intro ----------
+// Modals are real dialogs: the page behind is inert, focus moves inside and comes back on close.
+// This also stops a second Enter on the button behind from starting the same action twice.
 function modal(html: string) {
   const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = html;
-  document.body.appendChild(m); bindArt(m); return m;
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+  const prev = document.activeElement as HTMLElement | null;
+  (m as HTMLElement & { _prev?: HTMLElement | null })._prev = prev;
+  app.inert = true; document.body.appendChild(m); bindArt(m);
+  requestAnimationFrame(() => (m.querySelector<HTMLElement>('button:not(:disabled)') ?? m).focus());
+  return m;
 }
-function closeModal(m: HTMLElement) { m.classList.add('closing'); setTimeout(() => m.remove(), 220); }
+function closeModal(m: HTMLElement) {
+  m.classList.add('closing');
+  setTimeout(() => {
+    m.remove();
+    if (!document.querySelector('.modal')) { app.inert = false; (m as HTMLElement & { _prev?: HTMLElement | null })._prev?.focus?.(); }
+  }, 220);
+}
 
 function intro() {
   if (S.intro) return;

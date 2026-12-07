@@ -4,7 +4,7 @@
 import { createServer } from 'node:http';
 import { readFile, stat, mkdir, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 
 const root = join(process.cwd(), 'dist');
 const ART_DIR = process.env.ART_DIR || (existsSync('/data') ? '/data/art' : join(process.cwd(), '.art'));
@@ -49,7 +49,7 @@ async function syncArt() {
     let src = alpha ? await cutout(sharp, buf) : buf;
     if (alpha) src = await sharp(src).trim({ threshold: 10 }).extend({ top: 8, bottom: 8, left: 8, right: 8, background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
     await sharp(src).resize({ width: wide, withoutEnlargement: true }).webp({ quality: 82, alphaQuality: 90 }).toFile(join(dir, `${name}.webp`));
-    await sharp(src).resize({ width: Math.round(wide / 2) }).webp({ quality: 78, alphaQuality: 90 }).toFile(join(dir, `${name}-sm.webp`));
+    await sharp(src).resize({ width: Math.round(wide / 2), withoutEnlargement: true }).webp({ quality: 78, alphaQuality: 90 }).toFile(join(dir, `${name}-sm.webp`));
   };
   for (const [name, url] of Object.entries(cfg.items)) {
     if (existsSync(join(dir, `${name}.webp`))) continue;
@@ -84,20 +84,21 @@ async function send(res, file, longCache) {
 }
 
 createServer(async (req, res) => {
-  const url = decodeURIComponent((req.url || '/').split('?')[0]);
+  let url;
+  try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400).end('Bad request'); return; }
   try {
     if (url === '/health') { res.writeHead(200).end('ok'); return; }
     if (url.startsWith('/art/')) {
       const f = normalize(join(ART_DIR, url.slice(5)));
-      if (!f.startsWith(ART_DIR) || !existsSync(f)) { res.writeHead(404).end(); return; }
+      if (!f.startsWith(ART_DIR + sep) || !existsSync(f)) { res.writeHead(404).end(); return; }
       await send(res, f, true); return;
     }
     let file = normalize(join(root, url));
-    if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+    if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
     try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); } catch { file = join(root, 'index.html'); }
     await send(res, file, url.startsWith('/assets/'));
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
-  console.log('Riftforge listening on', process.env.PORT || 3000, '· art:', ART_DIR);
+  console.log('Riftforge listening on', process.env.PORT || 3000, 'art:', ART_DIR);
   syncArt().catch(e => console.error('syncArt', e));
 });
