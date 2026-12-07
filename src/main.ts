@@ -11,7 +11,8 @@ import { track } from './analytics';
 import { clash, GUARDIANS } from './combat';
 
 // ---------- art ----------
-const ART = (n: string) => `/art/v3/${n}.webp${n.startsWith('h-') ? '?r=4' : ''}`;
+// Art that was redrawn after launch carries a revision so browsers drop the cached copy.
+const ART = (n: string) => `/art/v3/${n}.webp${/^(h-|c-|key-|story-)/.test(n) ? '?r=5' : ''}`;
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
 const heroArt = (h: { cls: HeroClass; hid?: string }, sm = true) => `h-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
@@ -190,10 +191,10 @@ function renderInner() {
       <span class="pc-ava t${lead?.rarity ?? 0}">${lead ? img(heroArt(lead), '', '') : ''}<b>${level()}</b></span>
       <span class="pc-txt"><b>${guildName()}</b><span class="pc-xp"><i style="width:${levelProgress() * 100}%"></i></span></span></button>
     <div class="res">
-      <span class="chip" title="Gold"><i class="coin"></i><b id="gold">${lastGold}</b></span>
-      <span class="chip" title="Rift Hearts">${img('heart-sm', 'chip-ic')}<b>${S.hearts}</b></span>
-      <span class="chip" title="Keys">${img('key-sm', 'chip-ic')}<b>${S.keys}</b></span>
-      <span class="chip power" title="Squad power">${svg(ICON.sword, 16)}<b>${squadPower()}</b></span>
+      <button class="chip" title="Gold: earned in raids and sales, spent in the market and on training"><i class="coin"></i><b id="gold">${lastGold}</b><small>gold</small></button>
+      <button class="chip" title="Rift Hearts: one in every chest, needed for Legendary gear">${img('heart-sm', 'chip-ic')}<b>${S.hearts}</b><small>hearts</small></button>
+      <button class="chip" title="Keys: each one opens a chest">${img('key-sm', 'chip-ic')}<b>${S.keys}</b><small>keys</small></button>
+      <button class="chip power" title="Squad power: your three strongest heroes together">${svg(ICON.sword, 16)}<b>${squadPower()}</b><small>power</small></button>
     </div>
     <div class="hud-r">
       <button class="iconbtn" id="mute" aria-label="Sound">${svg(isMuted() ? ICON.mute : ICON.sound, 18)}</button>
@@ -569,9 +570,19 @@ function forgeView() {
   const els = crucible.map(c => c.split(':')[0] as El);
   const match = els.length >= 2 ? RECIPES.find(r => r.key === recipeKey(els)) : undefined;
   const hint = els.length < 2 ? 'Add at least two materials from the storehouse.' : match && (S.found[match.key] || S.scrolls.includes(match.key)) ? `This makes: <b>${match.name}</b>` : 'Unknown mix. It may be a new recipe, or slag.';
+  // One-tap mixes: recipes you already know (or hold a scroll for) that the storehouse can fill right now.
+  const bestOf = (el: string, used: string[]) => Object.keys(S.mats).filter(m => m.startsWith(el + ':') && S.mats[m] - used.filter(u => u === m).length > 0).sort((a, b) => +b.split(':')[1] - +a.split(':')[1])[0];
+  const quick = RECIPES.filter(r => S.found[r.key] || S.scrolls.includes(r.key) || (!S.items.length && r.icon === 0)).map(r => {
+    const used: string[] = []; for (const el of r.key.split('+')) { const m = bestOf(el, used); if (!m) return null; used.push(m); } return { r, used };
+  }).filter(Boolean) as { r: (typeof RECIPES)[number]; used: string[] }[];
+  const step = crucible.length < 2 ? 1 : 2;
   return `${head('Your forge', 'The Furnace', 'Combine 2–4 materials, then strike the metal three times. The right mix reveals a recipe, and your name stays on it.')}
+  <ol class="fsteps"><li class="${step === 1 ? 'on' : 'done'}"><b>Pick 2 to 4 materials</b><small>Tap them in the storehouse</small></li>
+    <li class="${step === 2 ? 'on' : ''}"><b>Smelt</b><small>Press the orange button</small></li>
+    <li><b>Strike three times</b><small>Hit when the marker is in the glow</small></li></ol>
   <section class="forge">
     <div class="stage">
+      ${quick.length ? `<div class="quick"><small>${S.items.length ? 'Recipes you know' : 'Try this first'}</small>${quick.slice(0, 6).map(q => `<button class="qbtn" data-quick="${q.used.join(',')}">${itemImg(q.r.icon)}<span>${q.r.name}<small>${q.r.key.split('+').map(e => ELEMENTS[e as El].name).join(' + ')}</small></span></button>`).join('')}</div>` : ''}
       <div class="stage-art">${img('forge', '', 'Forge')}</div>
       <div class="slots">${slots}</div>
       <p class="mixhint">${hint}</p>
@@ -862,7 +873,7 @@ function intro() {
     <section class="t-guild" id="t-guild" aria-labelledby="t-gh">
       <h2 id="t-gh">Seven trades, one squad</h2>
       <p class="t-sub">Every hero comes from a chest. The three strongest go on each raid, and some roads only open for the right trade.</p>
-      <ul class="t-line">${cls.map(c => `<li style="--cc:${CLASSES[c].color}"><span class="t-arch">${img(heroArt({ cls: c }, false), '', '')}</span><b>${CLASSES[c].name}</b><small>${CLASSES[c].skill}</small></li>`).join('')}</ul>
+      <ul class="t-line">${cls.map(c => `<li style="--cc:${CLASSES[c].color}"><span class="t-arch">${img(heroCut({ cls: c }, false), '', '')}</span><b>${CLASSES[c].name}</b><small>${CLASSES[c].skill}</small></li>`).join('')}</ul>
       <button class="btn primary big" id="t-go2">${back ? 'Return to the forge' : 'Play'}</button>
     </section>`, 'Riftforge');
   requestAnimationFrame(() => t.querySelector<HTMLElement>('#t-go')?.focus({ preventScroll: true }));
@@ -966,6 +977,8 @@ function bind() {
     S.gold -= trainCost(h); h.base++; save(); sfx('equip'); render();
   });
   document.getElementById('freekey')?.addEventListener('click', () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.keys++; save(); sfx('coin'); render(); toast('A tester key is in your Vault.'); });
+  app.querySelectorAll<HTMLButtonElement>('[data-quick]').forEach(b => b.onclick = () => { crucible = b.dataset.quick!.split(','); sfx('tap'); render(); });
+  app.querySelectorAll<HTMLButtonElement>('.res .chip').forEach(c => c.onclick = () => toast(c.title));
   document.getElementById('mute2')?.addEventListener('click', () => { setMuted(!isMuted()); render(); });
   document.getElementById('sc-prev')?.addEventListener('click', () => { showIdx--; sfx('tap'); render(); });
   document.getElementById('sc-next')?.addEventListener('click', () => { showIdx++; sfx('tap'); render(); });
