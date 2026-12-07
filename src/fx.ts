@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobile = matchMedia('(max-width: 820px)').matches;
-const PALETTE = [0x9945ff, 0x14f195, 0xff9f43, 0xc06bff, 0x7ee0a8];
+const PALETTE = [0xff7a2f, 0xffb24a, 0xff9f43, 0x4fd6c8, 0xece4d4];
 
 function sprite(): THREE.Texture {
   const c = document.createElement('canvas'); c.width = c.height = 64;
