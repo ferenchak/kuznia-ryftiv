@@ -19,6 +19,8 @@ async function cutout(sharp, input) {
   const { width: w, height: h } = info;
   const px = (x, y) => (y * w + x) * 4;
   const corners = [[2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3]].map(([x, y]) => px(x, y));
+  // Already cut out (transparent corners, e.g. rembg): keep the upload's own alpha.
+  if (corners.every(i => data[i + 3] < 10)) return sharp(input).png().toBuffer();
   const bg = [0, 1, 2].map(c => corners.reduce((a, i) => a + data[i + c], 0) / 4);
   const dist = i => Math.hypot(data[i] - bg[0], data[i + 1] - bg[1], data[i + 2] - bg[2]);
   const HARD = 20, SOFT = 46;
