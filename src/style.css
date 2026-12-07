@@ -515,3 +515,64 @@ select option { background: var(--surf); }
 .chest-stage.has3d .chest-img { display: none; }
 .chest-stage .model3d { z-index: 1; }
 .chest-stage.opening.has3d .model3d { animation: rattle .12s 8; }
+
+/* ---------- title screen and story ----------
+   The one big moment of the game's front door: the key art slowly settles while the wordmark burns in.
+   Everything else on the title is still. The story crossfades only when the player presses Next. */
+.title, .tale { position: fixed; inset: 0; z-index: 40; background: var(--bg); transition: opacity .4s var(--ease); }
+.title.closing, .tale.closing { opacity: 0; pointer-events: none; }
+.title { overflow-y: auto; overscroll-behavior: contain; }
+.t-hero { position: relative; min-height: 100svh; display: flex; align-items: flex-end; padding: clamp(24px, 6vw, 88px); isolation: isolate; overflow: hidden; }
+.t-art, .t-art img { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.t-art img { object-fit: cover; object-position: 50% 60%; animation: t-settle 2.6s var(--ease) both; }
+.t-hero::before { content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, #12161df0 0%, #12161d99 34%, transparent 62%), linear-gradient(0deg, var(--bg) 0%, transparent 32%); }
+.t-copy { max-width: 560px; }
+.t-word { margin: 0; font: 800 clamp(72px, 12vw, 176px)/.82 var(--display); color: var(--bone); letter-spacing: -.01em;
+  text-shadow: 0 0 2px #ffb24a, 0 0 36px #ff7a2f66, 0 6px 30px #000c; animation: t-burn 1.8s .3s var(--ease) both; }
+.t-word span { display: block; padding-left: .42em; }
+.t-copy p { margin: 22px 0 0; max-width: 40ch; font-size: clamp(16px, 1.6vw, 19px); line-height: 1.55; color: #d7d0c2; text-shadow: 0 2px 12px #000c; }
+.t-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 28px; }
+.title .btn.big { width: auto; min-height: 56px; padding: 0 34px; font-size: 17px; font-weight: 600; }
+.t-link { background: none; border: 0; padding: 8px 2px; color: var(--bone); cursor: pointer; text-decoration: underline; text-decoration-color: #ece4d466; text-underline-offset: 4px; }
+.t-link:hover { text-decoration-color: var(--bone); }
+.t-more { position: absolute; right: clamp(24px, 6vw, 88px); bottom: clamp(24px, 6vw, 88px); color: var(--muted); font-size: 14px; text-decoration: none; border-bottom: 1px solid var(--line2); padding-bottom: 2px; }
+.t-more:hover { color: var(--bone); }
+.t-guild { padding: clamp(48px, 8vw, 110px) clamp(24px, 6vw, 88px) clamp(56px, 8vw, 110px); text-align: center; }
+.t-guild h2 { margin: 0; font: 700 clamp(40px, 5vw, 64px)/1 var(--display); }
+.t-sub { margin: 14px auto 0; max-width: 56ch; color: var(--muted); }
+.t-line { list-style: none; margin: 44px auto 48px; padding: 0; max-width: 1320px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(10px, 1.4vw, 22px); }
+.t-line li { text-align: center; }
+.t-arch { display: block; aspect-ratio: 3 / 4.4; border-radius: 999px 999px 14px 14px; overflow: hidden; background: var(--surf);
+  border: 1.5px solid color-mix(in srgb, var(--cc) 55%, var(--line)); box-shadow: inset 0 -40px 50px -30px color-mix(in srgb, var(--cc) 40%, transparent); }
+.t-arch img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; transform: scale(1.12); }
+.t-line b { display: block; margin-top: 12px; font: 700 clamp(20px, 1.8vw, 26px)/1 var(--display); color: var(--cc); }
+.t-line small { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.title :focus-visible, .tale :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+
+.tale { display: grid; overflow: hidden; }
+.tale-p { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity .9s var(--ease); }
+.tale-p.on { opacity: 1; }
+.tale-p img { width: 100%; height: 100%; object-fit: cover; }
+.tale::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, #12161df5 0%, #12161daa 26%, transparent 52%); }
+.tale-cap { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 0 clamp(24px, 6vw, 88px) clamp(24px, 5vw, 64px); display: grid; gap: 22px; max-width: 1100px; }
+.tale-cap p { margin: 0; max-width: 46ch; font: 500 clamp(19px, 2.2vw, 28px)/1.4 var(--ui); color: var(--bone); text-shadow: 0 2px 14px #000; }
+.tale-nav { display: flex; align-items: center; gap: 18px; }
+.tale-dots { display: flex; gap: 6px; margin-right: auto; }
+.tale-dots i { width: 26px; height: 3px; border-radius: 2px; background: #ece4d433; }
+.tale-dots i.on { background: var(--green); }
+@keyframes t-settle { from { transform: scale(1.08); filter: brightness(.4); } to { transform: none; filter: none; } }
+@keyframes t-burn { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: none; } }
+
+@media (max-width: 820px) {
+  .t-hero { align-items: flex-end; padding-bottom: 72px; }
+  .t-hero::before { background: linear-gradient(0deg, var(--bg) 4%, #12161dd9 34%, transparent 62%), linear-gradient(180deg, #12161d99, transparent 20%); }
+  .t-art img { object-position: 50% 40%; }
+  .t-word { font-size: clamp(64px, 19vw, 110px); }
+  .t-cta .btn.big, .t-guild .btn.big { width: 100%; }
+  .t-more { left: 50%; right: auto; bottom: 24px; transform: translateX(-50%); }
+  .t-line { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 24px; margin: 32px -24px 36px; padding: 0 24px 8px; gap: 12px; text-align: left; }
+  .t-line li { flex: 0 0 46%; scroll-snap-align: start; }
+  .tale-p img { object-position: 50% 50%; }
+  .tale-cap p { font-size: 18px; }
+}

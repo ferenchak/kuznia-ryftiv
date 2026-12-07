@@ -10,7 +10,7 @@ import { track } from './analytics';
 import { clash, GUARDIANS } from './combat';
 
 // ---------- art ----------
-const ART = (n: string) => `/art/v3/${n}.webp${n.startsWith('hero') ? '?r=2' : ''}`;
+const ART = (n: string) => `/art/v3/${n}.webp${n.startsWith('hero') ? '?r=3' : ''}`;
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
 const itemImg = (icon: number, cls = '') => img(`item-${icon}-sm`, cls);
@@ -603,13 +603,69 @@ function closeModal(m: HTMLElement) {
   }, 220);
 }
 
+// The title screen opens every new session: full-bleed key art, the wordmark, one button, then the seven trades.
+// First-time players then see the three-picture story before the map.
+const TALE: { art: string; text: string }[] = [
+  { art: 'story-1', text: 'Seven years ago the sky over the Borderlands split like river ice. No thunder. Just cold teal light, and the sound of iron falling.' },
+  { art: 'story-2', text: 'What fell was rift ore. It never rusts, and it remembers who forged it. Other things came through after it, and they still guard the rifts.' },
+  { art: 'story-3', text: 'So the towns send squads into the rifts and keep their forges burning all night. Yours is lit. Raid a rift, forge what you bring back, and equip your squad to go farther.' },
+];
+function shell(cls: string, html: string) {
+  const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  app.inert = true; document.body.appendChild(el); bindArt(el);
+  return el;
+}
+function leave(el: HTMLElement) {
+  el.classList.add('closing');
+  setTimeout(() => { el.remove(); if (!document.querySelector('.modal, .title, .tale')) app.inert = false; }, 400);
+}
 function intro() {
-  if (S.intro) return;
-  const m = modal(`<div class="panel introbox">${img('logo', 'intro-logo')}<small class="kicker">Chapter 1</small><h2>${CHAPTERS[0].title}</h2>
-    ${CHAPTERS[0].text.map(p => `<p>${p}</p>`).join('')}
-    <ol class="steps"><li><b>Raid</b> a rift on the Map</li><li><b>Forge</b> what you bring back</li><li><b>Equip</b> your squad and go farther</li></ol>
-    <button class="btn primary big" id="begin">Light the forge</button></div>`);
-  m.querySelector('#begin')!.addEventListener('click', () => { S.intro = true; save(); closeModal(m); sfx('go'); });
+  try { if (sessionStorage.getItem('rf-title')) return; sessionStorage.setItem('rf-title', '1'); } catch { /* no session storage */ }
+  const back = S.intro;
+  const cls = Object.keys(CLASSES) as HeroClass[];
+  const t = shell('title', `
+    <section class="t-hero">
+      <picture class="t-art"><source media="(max-aspect-ratio: 4/5)" srcset="${ART('key-tall')}">${img('key-wide', '', 'Seven heroes on a ridge, facing a giant rift in the night sky')}</picture>
+      <div class="t-copy">
+        <h1 class="t-word" aria-label="Riftforge">Rift<span>forge</span></h1>
+        <p>The sky cracked open over the Borderlands. What falls through is worth forging, if your squad comes back.</p>
+        <div class="t-cta"><button class="btn primary big" id="t-go">${back ? 'Return to the forge' : 'Play'}</button>
+        ${back ? '<button class="t-link" id="t-tale">Watch the story</button>' : ''}</div>
+      </div>
+      <a class="t-more" href="#t-guild">Meet the guild</a>
+    </section>
+    <section class="t-guild" id="t-guild" aria-labelledby="t-gh">
+      <h2 id="t-gh">Seven trades, one squad</h2>
+      <p class="t-sub">Every hero comes from a chest. The three strongest go on each raid, and some roads only open for the right trade.</p>
+      <ul class="t-line">${cls.map(c => `<li style="--cc:${CLASSES[c].color}"><span class="t-arch">${img(`hero-${c}`, '', '')}</span><b>${CLASSES[c].name}</b><small>${CLASSES[c].skill}</small></li>`).join('')}</ul>
+      <button class="btn primary big" id="t-go2">${back ? 'Return to the forge' : 'Play'}</button>
+    </section>`);
+  requestAnimationFrame(() => t.querySelector<HTMLElement>('#t-go')?.focus({ preventScroll: true }));
+  const go = () => { sfx('go'); track('title_start', { returning: back }); leave(t); if (!back) tale(); };
+  t.querySelector('#t-go')!.addEventListener('click', go);
+  t.querySelector('#t-go2')!.addEventListener('click', go);
+  t.querySelector('#t-tale')?.addEventListener('click', () => { leave(t); tale(); });
+  t.querySelector<HTMLAnchorElement>('.t-more')!.onclick = e => { e.preventDefault(); t.querySelector('#t-guild')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+}
+function tale() {
+  let i = 0;
+  const el = shell('tale', `${TALE.map((p, k) => `<figure class="tale-p ${k ? '' : 'on'}" aria-hidden="${k ? 'true' : 'false'}">${img(p.art, '', '')}</figure>`).join('')}
+    <div class="tale-cap"><p id="tale-txt" aria-live="polite">${TALE[0].text}</p>
+      <div class="tale-nav"><span class="tale-dots">${TALE.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</span>
+      <button class="t-link" id="tale-skip">Skip</button><button class="btn primary" id="tale-next">Next</button></div></div>`);
+  const next = el.querySelector<HTMLButtonElement>('#tale-next')!;
+  requestAnimationFrame(() => next.focus());
+  const done = () => { S.intro = true; save(); leave(el); sfx('go'); };
+  next.onclick = () => {
+    if (i === TALE.length - 1) { done(); return; }
+    i++; sfx('tap');
+    el.querySelectorAll('.tale-p').forEach((f, k) => { f.classList.toggle('on', k === i); f.setAttribute('aria-hidden', String(k !== i)); });
+    el.querySelectorAll('.tale-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
+    el.querySelector('#tale-txt')!.textContent = TALE[i].text;
+    if (i === TALE.length - 1) next.textContent = 'Light the forge';
+  };
+  el.querySelector<HTMLButtonElement>('#tale-skip')!.onclick = done;
 }
 
 // ---------- effects ----------

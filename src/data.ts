@@ -87,7 +87,7 @@ export const HERO_NAMES: Record<HeroClass, string[]> = {
 export interface Chapter { id: string; title: string; unlock: string; text: string[] }
 export const CHAPTERS: Chapter[] = [
   { id: 'night', title: 'The Night the Sky Cracked', unlock: 'from the start', text: [
-    'Seven years ago the sky over the Borderlands split like river ice in spring. No thunder. Just green light, and a silence in which you could hear iron falling.',
+    'Seven years ago the sky over the Borderlands split like river ice in spring. No thunder. Just cold teal light, and a silence in which you could hear iron falling.',
     'The fragments that fell that night were named rift ore. It never rusts, holds heat for weeks, and if you strike it right, it remembers who forged it.',
     'The towns that survived live off the ore. Squads go into the rifts, forges burn all night, and the Guild writes every new alloy in its Book, with the name of whoever made it first.' ] },
   { id: 'firstcraft', title: 'First Smelt', unlock: 'forge your first item', text: [
