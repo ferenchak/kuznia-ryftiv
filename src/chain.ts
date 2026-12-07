@@ -20,6 +20,9 @@ export async function buyKeyOnDevnet(owner: string): Promise<string> {
   if (!p?.signTransaction) throw new Error('Open the game in Phantom to sign.');
   const { Connection, PublicKey, SystemProgram, Transaction, LAMPORTS_PER_SOL } = await import('@solana/web3.js');
   const conn = new Connection(RPC, 'confirmed');
+  // Refuse to sign unless the RPC really is devnet.
+  if (await conn.getGenesisHash() !== 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG') throw new Error('The game is not connected to devnet. Nothing was signed.');
+  if (p.publicKey && p.publicKey.toString() !== owner) throw new Error('Your wallet switched accounts. Reconnect it and try again.');
   const from = new PublicKey(owner);
   const bal = await conn.getBalance(from);
   if (bal < DEVNET_KEY_PRICE * LAMPORTS_PER_SOL + 10_000) throw new Error('Not enough devnet SOL. Get free devnet SOL from the faucet, then try again.');
@@ -28,7 +31,8 @@ export async function buyKeyOnDevnet(owner: string): Promise<string> {
     .add(SystemProgram.transfer({ fromPubkey: from, toPubkey: new PublicKey(INCINERATOR), lamports: Math.round(DEVNET_KEY_PRICE * LAMPORTS_PER_SOL) }));
   const signed = await p.signTransaction(tx);
   const sig = await conn.sendRawTransaction(signed.serialize());
-  await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
+  // The payment is sent; a slow confirmation must not cost the player the key.
+  try { await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed'); } catch { /* confirmed later on the explorer */ }
   return sig;
 }
 

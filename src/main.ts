@@ -24,7 +24,7 @@ function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier 
   return `<div class="hcard t${h.rarity} ${extra}" style="--cc:${c.color};--tc:${TIER_COLOR[h.rarity]}">
     <div class="hc-bg"></div>${img(heroCut(h), 'hc-art', h.name)}
     <div class="hc-frame"></div>
-    <div class="hc-top"><span class="hc-pow" title="Power">${power}</span><span class="hc-gems" aria-label="${TIER[h.rarity]}">${'<i></i>'.repeat(h.rarity + 1)}</span></div>
+    <div class="hc-top"><span class="hc-pow" title="Power">${power}</span><span class="hc-gems" aria-hidden="true">${'<i></i>'.repeat(h.rarity + 1)}</span></div>
     <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}<em>${TIER[h.rarity]}</em></small></div>
   </div>`;
 }
@@ -78,6 +78,7 @@ for (const h of S.heroes) {
   h.hid = d.id; h.name = d.name;
 }
 // Saves from before the five hero tiers: Common stays, Rare/Epic/Legendary move up one step; the pool restarts.
+S.flags ??= {};
 if (!S.flags.tiers) {
   for (const h of S.heroes) h.rarity = ([0, 2, 3, 4][h.rarity] ?? 0) as Tier;
   S.pool = [...HERO_POOL]; S.flags.tiers = true;
@@ -86,7 +87,8 @@ if (!S.flags.tiers) {
 const XP_FOR = { forge: 20, recipe: 60, raid: 40, chest: 30, win: 25 } as const;
 const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
 const levelProgress = () => { const l = level(), a = (l - 1) ** 2 * 40, b = l ** 2 * 40; return ((S.xp ?? 0) - a) / (b - a); };
-const guildName = () => S.guild || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild');
+const esc = (t: string) => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const guildName = () => esc(S.guild || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild'));
 function gainXp(kind: keyof typeof XP_FOR) {
   const before = level(); S.xp = (S.xp ?? 0) + XP_FOR[kind];
   if (level() > before) setTimeout(() => toast(`Guild level ${level()}. New rifts and better odds at the forge.`, 'epic'), 600);
@@ -94,7 +96,7 @@ function gainXp(kind: keyof typeof XP_FOR) {
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ } };
 
 const heroPower = (h: Hero) => h.base + (S.items.find(i => i.id === h.itemId)?.power ?? 0);
-const top3 = () => S.heroes.slice().sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
+const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === h.id)).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
 const squadPower = () => top3().reduce((a, h) => a + heroPower(h), 0);
 const squadHas = (c: HeroClass) => top3().some(h => h.cls === c);
 const addMat = (el: El, r: Rarity, n = 1) => { const k = `${el}:${r}`; S.mats[k] = (S.mats[k] ?? 0) + n; };
@@ -171,6 +173,12 @@ function go(t: Tab) {
 }
 
 function render() {
+  const ae = document.activeElement as HTMLElement | null;
+  const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-mat', 'data-rift'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
+  renderInner();
+  if (key) { try { app.querySelector<HTMLElement>(key)?.focus({ preventScroll: true }); } catch { /* selector */ } }
+}
+function renderInner() {
   const dot = (t: Tab) => ((t === 'map' || t === 'home') && (raidAlert() || raidDone())) || (t === 'story' && S.seenCh.length > +(S.flags.readCh ?? 1)) || (t === 'chests' && S.chests > 0 && S.keys > 0) ? '<b class="dot"></b>' : '';
   const navBtn = (t: Tab) => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}" aria-label="${TAB_NAME[t]}">${svg(TAB_ICON[t])}<span>${TAB_NAME[t]}</span>${dot(t)}</button>`;
   const nav = TABS.filter(t => t !== 'profile').map(navBtn).join('');
@@ -178,7 +186,7 @@ function render() {
   app.innerHTML = `
   <header class="hud">
     <a class="brand" href="#home" data-tab="home">${img('logo-sm', 'logo', 'Riftforge')}<span class="word">Riftforge</span></a>
-    <button class="profile-chip" data-tab="profile" aria-label="Profile: level ${level()}">
+    <button class="profile-chip" data-tab="profile" aria-label="${guildName()}, level ${level()}. Open profile">
       <span class="pc-ava t${lead?.rarity ?? 0}">${lead ? img(heroArt(lead), '', '') : ''}<b>${level()}</b></span>
       <span class="pc-txt"><b>${guildName()}</b><span class="pc-xp"><i style="width:${levelProgress() * 100}%"></i></span></span></button>
     <div class="res">
@@ -282,6 +290,7 @@ interface Offer { id: string; hero: Hero; price: number; guild: string }
 function dayKey() { return new Date().toISOString().slice(0, 10); }
 function seeded(seed: string) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 2 ** 32; }; }
 function offers(): Offer[] {
+  if (S.bought?.some(b => !b.endsWith(dayKey()))) S.bought = S.bought.filter(b => b.endsWith(dayKey()));
   const r = seeded('offers-' + dayKey());
   const tierOf = () => { const x = r(); return (x < .5 ? 0 : x < .78 ? 1 : x < .93 ? 2 : x < .99 ? 3 : 4) as Tier; };
   return Array.from({ length: 8 }, (_, i) => {
@@ -291,18 +300,19 @@ function offers(): Offer[] {
   }).filter(o => !(S.bought ?? []).includes(o.id));
 }
 // When a fair listing finds a buyer: a fair price sells in about half a minute, a greedy one takes longer or never sells.
-function saleDelay(price: number, value: number) { const k = price / value; return k > 2.2 ? Infinity : 20_000 * k ** 3 * (0.7 + rnd() * 0.6); }
+// 0 means nobody will buy at this price (kept as 0, not Infinity, so it survives JSON).
+function saleDelay(price: number, value: number) { const k = price / value; return k > 2.2 ? 0 : Math.max(1, 20_000 * k ** 3 * (0.7 + rnd() * 0.6)); }
 function settleSales() {
   let sold = 0;
   for (const l of S.listings ?? []) {
-    if (Date.now() < l.sellAt) continue;
+    if (!l.sellAt || Date.now() < l.sellAt) continue;
     const net = Math.floor(l.price * (1 - MARKET_FEE));
     if (l.kind === 'hero') S.heroes = S.heroes.filter(h => h.id !== l.ref); else { S.items = S.items.filter(i => i.id !== l.ref); S.heroes.forEach(h => { if (h.itemId === l.ref) h.itemId = undefined; }); }
     S.gold += net; sold++;
     (S.trades ??= []).unshift({ at: Date.now(), text: `Sold for ${l.price} gold (you got ${net} after the 5% fee).`, sig: l.sig });
     toast(`Sold on the market: +${net} gold`, 'epic');
   }
-  if (sold) { S.listings = (S.listings ?? []).filter(l => Date.now() < l.sellAt); save(); }
+  if (sold) { S.listings = (S.listings ?? []).filter(l => !l.sellAt || Date.now() < l.sellAt); save(); }
   return sold;
 }
 const listed = (id: string) => (S.listings ?? []).some(l => l.ref === id);
@@ -324,7 +334,7 @@ function marketView() {
         <button class="btn sm ${S.gold >= o.price ? 'primary' : ''}" data-buy="${o.id}" ${S.gold >= o.price ? '' : 'disabled'}>${S.gold >= o.price ? 'Buy' : `Need ${o.price - S.gold} more gold`}</button></div></div>`).join('') : '<p class="muted">You bought every offer today. New ones arrive tomorrow.</p>'}</div></div>
     <div class="box"><h3>Sell <span>Your raid squad stays home</span></h3>
       ${mine.length ? `<div class="mylist">${mine.map(l => { const h = S.heroes.find(x => x.id === l.ref), it = S.items.find(x => x.id === l.ref);
-        return `<div class="myl"><b>${h ? `${TIER[h.rarity]} ${h.name}` : it?.name ?? 'Sold'}</b><span>${l.price} gold</span><small>${l.sellAt === Infinity || l.sellAt > Date.now() + 3e5 ? 'Priced high. It may not sell.' : 'Waiting for a buyer'}${l.sig ? ', signed' : ''}</small><button class="t-link" data-unlist="${l.id}">Take back</button></div>`; }).join('')}</div>` : ''}
+        return `<div class="myl"><b>${h ? `${TIER[h.rarity]} ${h.name}` : it?.name ?? 'Sold'}</b><span>${l.price} gold</span><small>${!l.sellAt ? 'Priced too high. Nobody will buy at this price.' : l.sellAt > Date.now() + 3e5 ? 'Priced high. It may not sell.' : 'Waiting for a buyer'}${l.sig ? ', signed' : ''}</small><button class="t-link" data-unlist="${l.id}">Take back</button></div>`; }).join('')}</div>` : ''}
       <div class="sellgrid">${heroesForSale.map(h => sellRow(h.id, `${TIER[h.rarity]} ${h.name}`, heroValue(h), heroArt(h), h.rarity)).join('')}
       ${itemsForSale.map(i => sellRow(i.id, i.name, itemValue(i), `item-${i.icon}-sm`, -1)).join('')}</div>
       ${heroesForSale.length + itemsForSale.length ? '' : '<p class="muted">Nothing to sell yet. Heroes outside your raid squad and gear nobody wears can be sold here.</p>'}</div>
@@ -349,7 +359,7 @@ function profileView() {
     <div class="box lvl">
       <div class="lvl-ring" style="--p:${levelProgress()}"><b>${level()}</b><small>Level</small></div>
       <div><h3>Guild level ${level()}</h3><p class="muted">${(S.xp ?? 0)} XP. Forging, raids, beaten guardians and chests all add XP. Higher levels open farther rifts sooner.</p>
-      <label class="rename"><span>Guild name</span><input id="gname" maxlength="24" value="${(S.guild ?? '').replace(/"/g, '&quot;')}" placeholder="${guildName()}"></label></div>
+      <label class="rename"><span>Guild name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label></div>
     </div>
     <div class="stats">
       ${stat(value.toLocaleString('en'), 'Collection worth, gold')}
@@ -744,7 +754,7 @@ function squadView() {
   return `${head('Your people', 'Heroes', 'The three strongest go on raids. Gear from the forge adds power and opens farther rifts. Some road events need a specific class.')}
   <section class="squad">${S.heroes.slice().sort((a, b) => heroPower(b) - heroPower(a)).map((h, i) => {
     const it = S.items.find(x => x.id === h.itemId);
-    const free = S.items.filter(x => !S.heroes.some(o => o.itemId === x.id) || x.id === h.itemId);
+    const free = S.items.filter(x => (!S.heroes.some(o => o.itemId === x.id) || x.id === h.itemId) && !(S.listings ?? []).some(l => l.ref === x.id));
     return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${cardHTML(h, heroPower(h))}
       ${t3.has(h.id) ? '<span class="badge">Raid squad</span>' : ''}
       <small class="skill">${CLASSES[h.cls].skill}</small>
@@ -927,14 +937,16 @@ function bind() {
     e.preventDefault();
     const id = f.dataset.sell!, price = Math.max(1, Math.round(+(f.querySelector('input') as HTMLInputElement).value || 0));
     const h = S.heroes.find(x => x.id === id), it = S.items.find(x => x.id === id);
-    if (!h && !it) return;
+    if ((!h && !it) || listed(id)) return;
+    f.querySelector('button')!.disabled = true;
     const value = h ? heroValue(h) : itemValue(it!);
     let sig: string | undefined;
     if (S.wallet) {
       try { sig = 'msg:' + await signText(`Riftforge listing\n${h ? `${TIER[h.rarity]} ${h.name}` : it!.name}\nPrice: ${price} gold\nWallet: ${S.wallet}\nDevnet prototype, no funds move.`); }
-      catch { toast('Listing not signed. It was not listed.', 'warn'); return; }
+      catch { toast('Listing not signed. It was not listed.', 'warn'); render(); return; }
     }
-    (S.listings ??= []).push({ id: uidGen(), kind: h ? 'hero' : 'item', ref: id, price, at: Date.now(), sellAt: Date.now() + saleDelay(price, value), sig });
+    if (listed(id)) return;
+    (S.listings ??= []).push({ id: uidGen(), kind: h ? 'hero' : 'item', ref: id, price, at: Date.now(), sellAt: (d => d ? Date.now() + d : 0)(saleDelay(price, value)), sig });
     save(); sfx('tap'); render(); toast(sig ? 'Listed and signed by your wallet.' : 'Listed. Connect a wallet to sign listings.');
   });
   app.querySelectorAll<HTMLButtonElement>('[data-unlist]').forEach(b => b.onclick = () => { S.listings = (S.listings ?? []).filter(l => l.id !== b.dataset.unlist); save(); render(); });
