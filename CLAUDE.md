@@ -47,6 +47,19 @@ Use what is connected; if a tool fails, try another route before saying it is un
 ### Promotion (when the game is ready to show)
 - **Canva**: social posts and banners. **OpusClip**: cut a trailer into shorts (needs Pro plan). **Gamma**: pitch deck if needed.
 
+### Gamedev skills (`.claude/skills/`, from gamedev-skills/awesome-gamedev-agent-skills, Apache-2.0, see LICENSE/NOTICE there)
+Only these eight were installed, after reading each file (they are Markdown only, no scripts). The repo pins three.js 0.187, the same version the three.js skills target.
+- `router`: at the start of a new kind of game task, to pick which of the skills below to read. Only these eight are installed here; ignore any other skill it names (Godot, Unity, genres and so on).
+- `threejs-scene-setup`: changes to the renderer, camera, resize or render loop (`src/scene3d.ts`, `src/fx.ts`).
+- `threejs-materials-lighting`: light rig, toon materials, shadows, colour space (`src/scene3d.ts`, arena).
+- `threejs-gltf-loading`: Meshy GLB models, decoders, animation clips (`src/model3d.ts`). Use its `gltf-transform validate/optimize` check on each new model.
+- `game-feel`: feedback on the main moments (forge strike, clash hits, chest opening): hit-stop, easing, small shakes.
+- `game-ui-ux`: HUD, combat panel, menus, safe areas, focus order and accessibility minimums.
+- `audio-design`: sound buses, volume in decibels, ducking, variation; use with the ElevenLabs work and `src/sound.ts`.
+- `performance-optimization`: frame-rate problems; measure first (Chrome performance panel, `renderer.info`), fix the one bottleneck.
+
+Where a skill disagrees with frontend-design or the Design work rules above, frontend-design wins. In practice: `game-feel` juice goes only on the one main moment of a screen (no shake or bounce on everything), `game-ui-ux` keeps the sentence-case labels and the palette from `style.css`, and every effect respects reduced motion.
+
 ### Not for this game
 Unity and Unreal plugins: desktop engines, a browser game would need a full rewrite. Keep them for the Steam game. Business, sales and marketing plugins are not part of development.
 
