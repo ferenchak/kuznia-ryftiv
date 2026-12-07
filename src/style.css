@@ -119,7 +119,7 @@ small.muted { display: block; font-size: 12px; margin-top: 8px; }
 .mapwrap.with-sheet { grid-template-columns: minmax(0, 1fr) 380px; }
 .map { position: relative; aspect-ratio: 16 / 10; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: radial-gradient(ellipse at 60% 40%, #1d232d, #12161d 70%);
   box-shadow: inset 0 0 120px #000a; }
-.map-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55 !important; filter: saturate(.8); }
+.map-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .9 !important; }
 .map img.map-bg:not(.ok) { opacity: 0 !important; }
 .path { position: absolute; inset: 0; width: 100%; height: 100%; }
 .path polyline { fill: none; stroke: #ece6d855; stroke-width: .35; stroke-dasharray: 1 1.2; vector-effect: non-scaling-stroke; stroke-width: 2px; stroke-dasharray: 2 8; stroke-linecap: round; }

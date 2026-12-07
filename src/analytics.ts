@@ -12,7 +12,7 @@ function anonId(): string {
 }
 
 export function track(event: string, properties: Record<string, string | number | boolean> = {}) {
-  if (!KEY) return;
+  if (!KEY || new URLSearchParams(location.search).has('slot')) return; // test saves are not players
   try {
     const body = JSON.stringify({ api_key: KEY, event, distinct_id: anonId(), properties: { ...properties, $current_url: location.origin + location.pathname } });
     if (!navigator.sendBeacon?.(`${HOST}/i/v0/e/`, new Blob([body], { type: 'text/plain' }))) {

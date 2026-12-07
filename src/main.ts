@@ -49,7 +49,9 @@ interface State {
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
 }
 
-const KEY = 'riftforge-state-v3';
+// ?slot=<name> keeps a separate save (for test runs and screenshots) without touching the main one.
+const SLOT = new URLSearchParams(location.search).get('slot')?.replace(/[^a-z0-9-]/gi, '').slice(0, 20);
+const KEY = 'riftforge-state-v3' + (SLOT ? ':' + SLOT : '');
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
 const uidGen = () => Math.random().toString(36).slice(2, 9);
