@@ -1,6 +1,6 @@
 import './style.css';
 import {
-  ALLY_SQUADS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HERO_NAMES, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
+  ALLY_SQUADS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
   RARITY, RARITY_COLOR, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, type Effect, type El, type HeroClass, type Rarity, type Rift,
 } from './data';
 import { elementIcon } from './art';
@@ -10,15 +10,16 @@ import { track } from './analytics';
 import { clash, GUARDIANS } from './combat';
 
 // ---------- art ----------
-const ART = (n: string) => `/art/v3/${n}.webp${n.startsWith('hero') ? '?r=3' : ''}`;
+const ART = (n: string) => `/art/v3/${n}.webp${n.startsWith('h-') ? '?r=4' : ''}`;
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
+const heroArt = (h: { cls: HeroClass; hid?: string }, sm = true) => `h-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
 const itemImg = (icon: number, cls = '') => img(`item-${icon}-sm`, cls);
 
-function cardHTML(h: { cls: HeroClass; name: string; rarity: Rarity }, power: number, extra = '') {
+function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Rarity }, power: number, extra = '') {
   const c = CLASSES[h.cls];
   return `<div class="hcard r${h.rarity} ${extra}" style="--cc:${c.color};--rc:${RARITY_COLOR[h.rarity]}">
-    <div class="hc-bg"></div>${img(`hero-${h.cls}-sm`, 'hc-art', c.name)}
+    <div class="hc-bg"></div>${img(heroArt(h), 'hc-art', h.name)}
     <div class="hc-glare"></div>
     <div class="hc-top"><span class="hc-pow">${power}</span><span class="hc-gems">${'<i></i>'.repeat(h.rarity + 1)}</span></div>
     <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}</small><em>${RARITY[h.rarity]}</em></div>
@@ -26,7 +27,7 @@ function cardHTML(h: { cls: HeroClass; name: string; rarity: Rarity }, power: nu
 }
 
 // ---------- state ----------
-interface Hero { id: string; cls: HeroClass; name: string; rarity: Rarity; base: number; itemId?: string }
+interface Hero { id: string; hid?: string; cls: HeroClass; name: string; rarity: Rarity; base: number; itemId?: string }
 interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number }
 interface Raid {
   rift: string; ends: number; power: number; total: number;
@@ -51,9 +52,9 @@ function fresh(): State {
   return {
     v: 3, wallet: null, gold: 50, mats: { 'iron:0': 3, 'ash:0': 2, 'crystal:0': 2, 'copper:0': 1 }, hearts: 0,
     heroes: [
-      { id: uidGen(), cls: 'smith', name: 'Bor Anvilson', rarity: 0, base: 10 },
-      { id: uidGen(), cls: 'hacker', name: 'Lira Null', rarity: 0, base: 10 },
-      { id: uidGen(), cls: 'hunter', name: 'Wren Greycoat', rarity: 0, base: 10 },
+      { id: uidGen(), hid: 'bor', cls: 'smith', name: 'Bor Anvilson', rarity: 0, base: 10 },
+      { id: uidGen(), hid: 'lira', cls: 'hacker', name: 'Lira Null', rarity: 0, base: 10 },
+      { id: uidGen(), hid: 'wren', cls: 'hunter', name: 'Wren Greycoat', rarity: 0, base: 10 },
     ],
     items: [], found: {}, scrolls: [], chests: 0, betaChest: false, keys: 0, keysBought: 0, legendSerial: 0,
     raid: null, flags: {}, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
@@ -63,6 +64,14 @@ let S: State = (() => {
   try { const s = JSON.parse(localStorage.getItem(KEY) || ''); if (s?.v === 3) return s; } catch { /* new state */ }
   return fresh();
 })();
+// Saves from before the 20-hero roster: give each hero the closest roster entry of its own trade. Trade, rarity and power stay as saved.
+for (const h of S.heroes) {
+  if (h.hid) continue;
+  const same = HEROES.filter(x => x.cls === h.cls).sort((x, y) => Math.abs(x.rarity - h.rarity) - Math.abs(y.rarity - h.rarity));
+  const d = same.find(x => x.name.startsWith(h.name)) ?? same[0];
+  if (!d) continue;
+  h.hid = d.id; h.name = d.name;
+}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ } };
 
 const heroPower = (h: Hero) => h.base + (S.items.find(i => i.id === h.itemId)?.power ?? 0);
@@ -204,8 +213,8 @@ function riftSheet(x: Rift) {
   const here = r?.rift === x.id;
   const ally = here && r?.ally !== undefined ? ALLY_SQUADS[r.ally] : null;
   const locked = p < x.minPower;
-  const squad = top3().map(h => `<span class="ava" style="--cc:${CLASSES[h.cls].color}">${img(`hero-${h.cls}-sm`, '', h.name)}</span>`).join('')
-    + (ally ? `<span class="plus">+</span>${ally.heroes.map(c => `<span class="ava ally" style="--cc:${CLASSES[c].color}">${img(`hero-${c}-sm`)}</span>`).join('')}` : '');
+  const squad = top3().map(h => `<span class="ava" style="--cc:${CLASSES[h.cls].color}">${img(heroArt(h), '', h.name)}</span>`).join('')
+    + (ally ? `<span class="plus">+</span>${ally.heroes.map(c => `<span class="ava ally" style="--cc:${CLASSES[c].color}">${img(heroArt({ cls: c }))}</span>`).join('')}` : '');
   return `<aside class="sheet">
     <button class="iconbtn close" id="closesheet" aria-label="Close">${svg(ICON.close, 18)}</button>
     <div class="sheet-art">${img(`rift-${x.id}`, '', x.name)}</div>
@@ -303,7 +312,7 @@ async function startClash() {
   const rift = RIFTS.find(x => x.id === r.rift)!;
   clashing = true;
   // A fight left by reloading the page counts as a retreat, so a reload never resets a losing fight.
-  const res = r.fight.started ? { win: false, rounds: 0, retreat: true } : (r.fight.started = true, save(), await clash(rift, top3().map(h => ({ cls: h.cls, name: h.name, power: heroPower(h), rarity: h.rarity })),
+  const res = r.fight.started ? { win: false, rounds: 0, retreat: true } : (r.fight.started = true, save(), await clash(rift, top3().map(h => ({ cls: h.cls, hid: h.hid, name: h.name, power: heroPower(h), rarity: h.rarity })),
     { modal, closeModal, img, sfx, buzz, track, rnd }));
   clashing = false;
   const g = GUARDIANS[rift.id]?.name ?? 'The guardian';
@@ -510,8 +519,9 @@ async function openChestInner() {
   setTimeout(() => fx.then(m => m.burst(stage, [0x4fd6c8, 0x3fb6ff, 0xc06bff, 0xffd166][rar])).catch(() => {}), 700);
   await new Promise(r => setTimeout(r, 1700));
   S.hearts++; S.flags.chest = true;
-  const cls = pick(Object.keys(CLASSES) as HeroClass[]);
-  const hero: Hero = { id: uidGen(), cls, name: pick(HERO_NAMES[cls]), rarity: rar, base: 10 + rar * 8 + Math.floor(rnd() * 4) };
+  const def = pick(HEROES.filter(x => x.rarity === rar));
+  const cls = def.cls;
+  const hero: Hero = { id: uidGen(), hid: def.id, cls, name: def.name, rarity: rar, base: 10 + rar * 8 + Math.floor(rnd() * 4) };
   S.heroes.push(hero);
   const mats: [El, Rarity][] = [];
   for (let i = 0; i < 3; i++) { const el = pick(Object.keys(ELEMENTS) as El[]); const r: Rarity = rnd() < 0.1 ? 2 : 1; addMat(el, r); mats.push([el, r]); }
@@ -524,7 +534,7 @@ async function openChestInner() {
   const m = modal(`<div class="panel reveal r${hero.rarity}" style="--rc:${RARITY_COLOR[rar]}"><div class="rays"></div>
     <small class="kicker">${hero.rarity >= 2 ? `${RARITY[hero.rarity]} hero` : 'From the chest'}</small>
     <div class="revealrow"><div class="flip">${cardHTML(hero, hero.base, 'big')}</div>
-    <div class="loot"><p class="bio">${CLASSES[cls].bio}</p>
+    <div class="loot"><p class="bio">${def.line}</p>
       <div class="haul-grid sm"><span class="htile" style="--i:0">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span>
       ${mats.map(([el, r], i) => `<span class="htile r${r}" style="--i:${i + 1};--rc:${RARITY_COLOR[r]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[r]}</em></span>`).join('')}</div>
       ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}</div></div>
@@ -534,7 +544,6 @@ async function openChestInner() {
 
 // ---------- squad ----------
 function squadView() {
-  const owned = new Set(S.heroes.map(h => h.cls));
   const t3 = new Set(top3().map(h => h.id));
   return `${head('Your people', 'Squad', 'The three strongest go on raids. Gear from the forge adds power and opens farther rifts. Some road events need a specific class.')}
   <section class="squad">${S.heroes.slice().sort((a, b) => heroPower(b) - heroPower(a)).map((h, i) => {
@@ -546,10 +555,13 @@ function squadView() {
       <label class="equip">${it ? itemImg(it.icon, 'eq-ic') : '<span class="eq-empty"></span>'}<select data-equip="${h.id}"><option value="">No gear</option>
       ${free.map(x => `<option value="${x.id}" ${x.id === it?.id ? 'selected' : ''}>${x.name}${x.serial ? ' #' + x.serial : ''} (+${x.power})</option>`).join('')}</select></label></div>`;
   }).join('')}</section>
-  <section class="box dossier"><h3>Guild dossiers <span>${owned.size}/${Object.keys(CLASSES).length}</span></h3>
-    <div class="dossiers">${(Object.keys(CLASSES) as HeroClass[]).map((c, i) => `
-      <div class="dos ${owned.has(c) ? '' : 'locked'}" style="--cc:${CLASSES[c].color};--i:${i}">${img(`hero-${c}-sm`, 'dos-art')}
-        <div><b>${CLASSES[c].name}</b><small>${CLASSES[c].skill}</small><p>${owned.has(c) ? CLASSES[c].bio : 'Not in your squad yet. Heroes of this class come from chests.'}</p></div></div>`).join('')}</div></section>`;
+  <section class="box dossier"><h3>Guild roster <span>${S.heroes.filter((h, i, all) => all.findIndex(o => o.hid === h.hid) === i).length}/${HEROES.length}</span></h3>
+    <p class="dos-note">Twenty heroes answer the forge. Commons join first; rarer ones only come out of chests.</p>
+    <ul class="roster">${HEROES.map(d => {
+      const have = S.heroes.some(h => h.hid === d.id);
+      return `<li class="ros ${have ? '' : 'locked'}" style="--cc:${CLASSES[d.cls].color};--rc:${RARITY_COLOR[d.rarity]}">${img(`h-${d.id}-sm`, 'ros-art', have ? d.name : '')}
+        <b>${have ? d.name : 'Unknown'}</b><small>${RARITY[d.rarity]} ${CLASSES[d.cls].name.toLowerCase()}</small>${have ? `<p>${d.line}</p>` : ''}</li>`;
+    }).join('')}</ul></section>`;
 }
 
 // ---------- book ----------
@@ -642,7 +654,7 @@ function intro() {
     <section class="t-guild" id="t-guild" aria-labelledby="t-gh">
       <h2 id="t-gh">Seven trades, one squad</h2>
       <p class="t-sub">Every hero comes from a chest. The three strongest go on each raid, and some roads only open for the right trade.</p>
-      <ul class="t-line">${cls.map(c => `<li style="--cc:${CLASSES[c].color}"><span class="t-arch">${img(`hero-${c}`, '', '')}</span><b>${CLASSES[c].name}</b><small>${CLASSES[c].skill}</small></li>`).join('')}</ul>
+      <ul class="t-line">${cls.map(c => `<li style="--cc:${CLASSES[c].color}"><span class="t-arch">${img(heroArt({ cls: c }, false), '', '')}</span><b>${CLASSES[c].name}</b><small>${CLASSES[c].skill}</small></li>`).join('')}</ul>
       <button class="btn primary big" id="t-go2">${back ? 'Return to the forge' : 'Play'}</button>
     </section>`, 'Riftforge');
   requestAnimationFrame(() => t.querySelector<HTMLElement>('#t-go')?.focus({ preventScroll: true }));
