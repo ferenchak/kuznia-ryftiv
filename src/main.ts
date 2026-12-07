@@ -10,7 +10,7 @@ import { track } from './analytics';
 import { clash, GUARDIANS } from './combat';
 
 // ---------- art ----------
-const ART = (n: string) => `/art/v3/${n}.webp${n.startsWith('hero') ? '?r=3' : ''}`;
+const ART = (n: string) => `/art/v3/${n}.webp${n.startsWith('h-') ? '?r=4' : ''}`;
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
 const heroArt = (h: { cls: HeroClass; hid?: string }, sm = true) => `h-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
@@ -64,11 +64,13 @@ let S: State = (() => {
   try { const s = JSON.parse(localStorage.getItem(KEY) || ''); if (s?.v === 3) return s; } catch { /* new state */ }
   return fresh();
 })();
-// Saves from before the 20-hero roster: give each hero the roster entry of the same rarity, same trade if there is one.
+// Saves from before the 20-hero roster: give each hero the closest roster entry of its own trade. Trade, rarity and power stay as saved.
 for (const h of S.heroes) {
   if (h.hid) continue;
-  const d = HEROES.find(x => x.rarity === h.rarity && x.name.startsWith(h.name)) ?? HEROES.find(x => x.rarity === h.rarity && x.cls === h.cls) ?? HEROES.find(x => x.rarity === h.rarity)!;
-  h.hid = d.id; h.name = d.name; h.cls = d.cls;
+  const same = HEROES.filter(x => x.cls === h.cls).sort((x, y) => Math.abs(x.rarity - h.rarity) - Math.abs(y.rarity - h.rarity));
+  const d = same.find(x => x.name.startsWith(h.name)) ?? same[0];
+  if (!d) continue;
+  h.hid = d.id; h.name = d.name;
 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ } };
 
