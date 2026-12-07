@@ -31,6 +31,10 @@ Use what is connected; if a tool fails, try another route before saying it is un
 
 ### Game content
 - **Meshy** plugin (`meshy-3d-agent:meshy-3d-generation`): 3D heroes, chests, ore, weapons as GLB with textures, rigging and animation for the Three.js layer. Paid credits: batch requests and confirm the batch with the owner. Keep models small (target < 2 MB GLB, compressed textures) and lazy-load them like Three.js.
+- **3D models in the game**: always mount GLBs with `mountModel()` from `src/model3d.ts`. It recentres every model on its own vertical axis, stands it on the floor, scales it to a common size, frames the camera from the bounding sphere and plays rigged animations, so models rotate around their centre and never drift or get cropped. Never position raw GLB scenes by hand.
+  Meshy export rules: GLB, PBR textures, target ≤ 30k triangles for heroes and ≤ 10k for items, textures ≤ 2K, compress with meshopt (`npx gltfpack -cc -tc`) before committing. Put files in `public/models/<kind>/<id>.glb`. Check each model in the stage (turntable + drag) on desktop and mobile before using it.
+  Network note: Claude's cloud workspace and the Mac VM cannot reach meshy.ai (egress allowlist). Run the Meshy CLI in a Railway fork sandbox, or ask the owner to add meshy.ai to the allowlist.
+- **2D art (Nano Banana Pro)**: generate through Google AI Studio / Gemini in the owner's Chrome (uses his Google AI subscription), or through Meshy's text-to-image (nano-banana-pro, 9 credits). Keep a fixed style prompt per category so heroes look like one set.
 - **ElevenLabs MCP**: narrator voice for Story chapters and road events, UI and forge sound effects. Paid: confirm volume first. Store audio as compressed files, respect a mute toggle, never autoplay with sound.
 - Art pipeline stays as is: sources in `art-sources.json`, converted to WebP by `server.mjs`.
 

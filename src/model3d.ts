@@ -1,0 +1,130 @@
+// 3D model stage for GLB assets (Meshy exports). Lazy-loaded like fx.ts.
+// Every model is normalised the same way, so any GLB behaves correctly whatever its origin, scale or axis:
+//   1. Pivot: the model is wrapped in a pivot group and shifted so its bounding-box centre sits on the
+//      vertical axis (x = z = 0) and its lowest point sits on the floor (y = 0). Rotation then turns it
+//      around its own centre, never around a corner or a far-away origin.
+//   2. Scale: the largest dimension is scaled to `size` world units, so a sword and a chest fill the frame alike.
+//   3. Camera: framed from the bounding sphere, so nothing is cropped at any aspect ratio.
+//   4. Animation: clips baked in by Meshy rigging/animation play through an AnimationMixer.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+
+export interface StageOptions {
+  size?: number;          // largest dimension after normalising, in world units (default 2)
+  spin?: number;          // turntable speed in radians per second; 0 = still (default 0.5)
+  drag?: boolean;         // let the player rotate the model by dragging (default true)
+  clip?: string | number; // animation clip to play by name or index (default first clip, if any)
+  tilt?: number;          // camera elevation in radians (default 0.18)
+}
+
+export interface Stage { dispose(): void; pivot: THREE.Group; }
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const cache = new Map<string, Promise<THREE.Group>>();
+
+function load(url: string): Promise<THREE.Group> {
+  if (!cache.has(url)) cache.set(url, loader.loadAsync(url).then(g => {
+    (g.scene as any).userData.clips = g.animations;
+    return g.scene;
+  }));
+  return cache.get(url)!;
+}
+
+/** Wrap `object` in a pivot so it is centred on the vertical axis, stands on y = 0 and has its largest side = size. */
+export function normalise(object: THREE.Object3D, size = 2): THREE.Group {
+  // Measure in the space of the future pivot: detach first so the box is not skewed by an old parent's transform.
+  object.removeFromParent();
+  object.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(object, true);
+  const dims = box.getSize(new THREE.Vector3());
+  const centre = box.getCenter(new THREE.Vector3());
+  const scale = size / Math.max(dims.x, dims.y, dims.z, 1e-6);
+  object.position.sub(new THREE.Vector3(centre.x, box.min.y, centre.z));
+  const pivot = new THREE.Group();
+  pivot.add(object);
+  pivot.scale.setScalar(scale);
+  return pivot;
+}
+
+/** Render the GLB at `url` into `host`. Falls back silently (host keeps its 2D art) if WebGL or the file fails. */
+export async function mountModel(host: HTMLElement, url: string, opt: StageOptions = {}): Promise<Stage | null> {
+  const { size = 2, spin = 0.5, drag = true, clip, tilt = 0.18 } = opt;
+  let source: THREE.Group;
+  try { source = await load(url); } catch { return null; }
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'model3d';
+  let renderer: THREE.WebGLRenderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch { return null; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  host.appendChild(canvas);
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xd8cfe8, 0x1a0f2c, 1.2));
+  const key = new THREE.DirectionalLight(0xffe2b0, 2.2); key.position.set(3, 5, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x14f195, 1.4); rim.position.set(-4, 2, -3); scene.add(rim);
+
+  // Clone so the cached original stays untouched. SkeletonUtils rebinds bones, so rigged Meshy characters animate correctly.
+  const model = cloneSkinned(source) as THREE.Group;
+  const pivot = normalise(model, size);
+  scene.add(pivot);
+
+  // Frame from the bounding sphere of the normalised model.
+  const sphere = new THREE.Box3().setFromObject(pivot).getBoundingSphere(new THREE.Sphere());
+  const cam = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
+  const view = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)); // unit direction from the centre to the camera
+
+  const clips: THREE.AnimationClip[] = (source as any).userData.clips ?? [];
+  const mixer = clips.length ? new THREE.AnimationMixer(model) : null;
+  const chosen = typeof clip === 'string' ? THREE.AnimationClip.findByName(clips, clip) : clips[clip ?? 0];
+  if (mixer && chosen && !reduced) mixer.clipAction(chosen).play();
+
+  const resize = () => {
+    const w = host.clientWidth || 1, h = host.clientHeight || 1;
+    renderer.setSize(w, h, false); cam.aspect = w / h;
+    // Fit the sphere into the narrower of the vertical and horizontal half-angles (portrait frames are width-limited).
+    const vHalf = THREE.MathUtils.degToRad(cam.fov / 2);
+    const half = Math.min(vHalf, Math.atan(Math.tan(vHalf) * cam.aspect));
+    const dist = sphere.radius / Math.sin(half) * 1.1;
+    cam.position.copy(sphere.center).addScaledVector(view, dist);
+    cam.lookAt(sphere.center); cam.updateProjectionMatrix();
+  };
+  const ro = new ResizeObserver(resize); ro.observe(host); resize();
+
+  let dragging = false, lastX = 0, velocity = 0;
+  const down = (e: PointerEvent) => { dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); };
+  const move = (e: PointerEvent) => { if (!dragging) return; const dx = (e.clientX - lastX) * 0.01; lastX = e.clientX; pivot.rotation.y += dx; velocity = dx * 60; };
+  const up = () => { dragging = false; };
+  if (drag) { canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); canvas.style.touchAction = 'pan-y'; }
+
+  const clock = new THREE.Clock();
+  let alive = true, visible = true;
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); io.observe(host);
+  renderer.setAnimationLoop(() => {
+    if (!alive || !visible || document.hidden) return;
+    const dt = Math.min(clock.getDelta(), 0.05);
+    if (!dragging) {
+      velocity *= 0.92;
+      pivot.rotation.y += (reduced ? 0 : spin) * dt + velocity * dt;
+    }
+    mixer?.update(dt);
+    renderer.render(scene, cam);
+  });
+
+  return {
+    pivot,
+    dispose() {
+      alive = false; renderer.setAnimationLoop(null); ro.disconnect(); io.disconnect();
+      canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      mixer?.stopAllAction(); mixer?.uncacheRoot(model);
+      model.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
+      renderer.dispose(); canvas.remove();
+    },
+  };
+}
