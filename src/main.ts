@@ -243,6 +243,7 @@ async function smelt() {
   if (first) S.found[rec.key] = { by: playerName(), at: Date.now() };
   S.items.push({ id: uidGen(), name: rec.name, slot: rec.slot, rarity, quality, power, props, by: playerName(), serial, color: ELEMENTS[uniq[0]].color });
   useHeart = false; save(); render();
+  if (serial) { fx.then(m => m.burst(document.querySelector('.crucible') as HTMLElement, 0xffd166)).catch(() => {}); }
   if (serial) toast(`LEGENDARY ${rec.name} #${serial}! Your name is engraved on it forever.`, 'epic');
   else if (first) toast(`New recipe: "${rec.name}". You discovered it first.`, 'epic');
   else toast(`Forged: ${rec.name}, quality ${quality}.`);
@@ -389,14 +390,16 @@ function chestsView() {
 async function openChest() {
   if (!S.chests || !S.keys) return;
   S.chests--; S.keys--;
-  document.getElementById('chestart')!.classList.add('opening'); buzz([40, 60, 40, 60, 120]);
-  await new Promise(r => setTimeout(r, 1700));
-  S.hearts++; S.flags.chest = true;
   // Draw from the fixed pool, weighted by what is left.
   const total = S.pool.reduce((a, b) => a + b, 0);
   let x = rnd() * total, rar: Rarity = 0;
   for (let i = 3; i >= 0; i--) { if (x < S.pool[i]) { rar = i as Rarity; break; } x -= S.pool[i]; }
   S.pool[rar] = Math.max(0, S.pool[rar] - 1);
+  const stage = document.getElementById('chestart')!;
+  stage.classList.add('opening'); buzz([40, 60, 40, 60, 120]);
+  setTimeout(() => fx.then(m => m.burst(stage, [0x14f195, 0x3fb6ff, 0xc06bff, 0xffd166][rar])).catch(() => {}), 700);
+  await new Promise(r => setTimeout(r, 1700));
+  S.hearts++; S.flags.chest = true;
   const cls = pick(Object.keys(CLASSES) as HeroClass[]);
   const hero: Hero = { id: uidGen(), cls, name: pick(HERO_NAMES[cls]), rarity: rar, base: 10 + rar * 8 + Math.floor(rnd() * 4) };
   S.heroes.push(hero);
@@ -536,8 +539,10 @@ function bind() {
   });
 }
 
+const fx = import('./fx');
 render();
 intro();
+fx.then(m => m.initSky()).catch(() => { /* WebGL unavailable: static backdrop stays */ });
 window.setInterval(tick, 250);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
