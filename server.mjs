@@ -39,7 +39,7 @@ async function cutout(sharp, input) {
 }
 
 const UPLOADS = join(ART_DIR, 'uploads');
-const artWidth = name => name.startsWith('hero') || name.startsWith('h-') ? 760 : name === 'key-tall' ? 1100 : name.startsWith('key-') || name.startsWith('story') ? 2000 : name.startsWith('enc') || name === 'map' ? 1400 : 900;
+const artWidth = name => name.startsWith('hero') || name.startsWith('h-') || name.startsWith('c-') ? 760 : name === 'key-tall' ? 1440 : name.startsWith('key-') ? 2560 : name.startsWith('story') ? 2000 : name.startsWith('enc') || name === 'map' ? 1400 : 900;
 let artCfg = null;
 let writeArt = null;
 
@@ -58,7 +58,8 @@ async function syncArt() {
   const write = writeArt = async (name, buf, wide, alpha) => {
     let src = alpha ? await cutout(sharp, buf) : buf;
     if (alpha) src = await sharp(src).trim({ threshold: 10 }).extend({ top: 8, bottom: 8, left: 8, right: 8, background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
-    await sharp(src).resize({ width: wide, withoutEnlargement: true }).webp({ quality: 82, alphaQuality: 90 }).toFile(join(dir, `${name}.webp`));
+    const q = /^(key|story)/.test(name) ? 88 : 82;
+    await sharp(src).resize({ width: wide, withoutEnlargement: true }).webp({ quality: q, alphaQuality: 90 }).toFile(join(dir, `${name}.webp`));
     await sharp(src).resize({ width: Math.round(wide / 2), withoutEnlargement: true }).webp({ quality: 78, alphaQuality: 90 }).toFile(join(dir, `${name}-sm.webp`));
   };
   for (const [name, url] of Object.entries(cfg.items)) {
@@ -112,6 +113,12 @@ createServer(async (req, res) => {
       await writeArt(name, buf, artWidth(name), (artCfg.cutout || []).includes(name));
       console.log(`art ${name}: replaced by upload (${buf.length} bytes)`);
       res.writeHead(200, { 'access-control-allow-origin': '*' }).end('ok'); return;
+    }
+    // The original upload behind an art slot, for re-processing (upscale, cutout). Same token as uploads.
+    if (url.startsWith('/api/art-src/')) {
+      const name = url.slice(13), token = process.env.UPLOAD_TOKEN, f = join(UPLOADS, `${name}.img`);
+      if (!token || req.headers['x-upload-token'] !== token || !artCfg?.items?.[name] || !existsSync(f)) { res.writeHead(404).end(); return; }
+      res.writeHead(200, { 'content-type': 'application/octet-stream' }).end(await readFile(f)); return;
     }
     if (url.startsWith('/art/')) {
       const f = normalize(join(ART_DIR, url.slice(5)));
