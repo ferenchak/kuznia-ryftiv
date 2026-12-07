@@ -446,3 +446,7 @@ select option { background: var(--surf); }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* 3D model stage (src/model3d.ts) */
+.model3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.model3d:active { cursor: grabbing; }
