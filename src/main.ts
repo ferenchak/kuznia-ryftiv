@@ -6,6 +6,21 @@ import {
 import { chestSvg, elementIcon, heartSvg, heroCard, itemIcon, keySvg, riftBackdrop } from './art';
 import { connectWallet, devnetBalance, disconnectWallet, shortAddr } from './wallet';
 
+// ---------- ілюстрації ----------
+const ART = (n: string) => `/art/${n}.webp`;
+const img = (n: string, cls = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="" decoding="async">`;
+
+function cardHTML(h: { cls: HeroClass; name: string; rarity: Rarity }, power: number, extra = '') {
+  return `<div class="hcard r${h.rarity} ${extra}" style="--cc:${CLASSES[h.cls].color};--rc:${RARITY_COLOR[h.rarity]}">
+    <div class="hc-fallback">${heroCard(h.cls, h.name, h.rarity, power)}</div>
+    ${img(`hero-${h.cls}-sm`, 'hc-art')}
+    <div class="hc-shade"></div><div class="hc-frame"></div><div class="hc-glare"></div>
+    <div class="hc-pow">${power}</div>
+    <div class="hc-gems">${'<i></i>'.repeat(h.rarity + 1)}</div>
+    <div class="hc-plate"><b>${h.name}</b><small>${CLASSES[h.cls].name} · ${RARITY[h.rarity].toLowerCase()}</small></div>
+  </div>`;
+}
+
 // ---------- стан ----------
 interface Hero { id: string; cls: HeroClass; name: string; rarity: Rarity; base: number; itemId?: string }
 interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; color: string }
@@ -60,21 +75,24 @@ function toast(msg: string, kind: 'ok' | 'warn' | 'epic' = 'ok') {
 
 function render() {
   app.innerHTML = `
-  <header class="top">
-    <div class="brand"><span class="sigil"></span><div><h1>Кузня Рифтів</h1><small>прототип · Solana devnet</small></div></div>
-    <div class="res">
-      <span title="Золото">◈ ${S.gold}</span>
-      <span title="Серця рифту">${heartSvg().replace('width="44" height="44"', 'width="18" height="18"')} ${S.hearts}</span>
-      <span title="Сила загону">⚔ ${squadPower()}</span>
-      ${S.wallet
-        ? `<button class="btn ghost" id="wallet">${shortAddr(S.wallet)} <em id="bal"></em></button>`
-        : `<button class="btn neon" id="wallet">Під'єднати Phantom</button>`}
+  <header class="hero">
+    ${img('keyart', 'hero-bg')}
+    <div class="hero-in">
+      <div class="brand"><span class="sigil"></span><div><h1>Кузня Рифтів</h1><p>Небо тріснуло. Куй те, чого ще не було.</p></div></div>
+      <div class="res">
+        <span class="pill" title="Золото"><i class="coin"></i>${S.gold}</span>
+        <span class="pill" title="Серця рифту">${img('heart', 'pill-ic')}${S.hearts}</span>
+        <span class="pill" title="Сила загону"><i class="sword"></i>${squadPower()}</span>
+        ${S.wallet
+          ? `<button class="btn ghost" id="wallet">${shortAddr(S.wallet)} <em id="bal"></em></button>`
+          : `<button class="btn neon" id="wallet">Під'єднати Phantom</button>`}
+      </div>
     </div>
+    <nav class="tabs">
+      ${TABS.map(t =>
+        `<button data-tab="${t}" class="${t === tab ? 'on' : ''}">${{ forge: 'Кузня', rifts: 'Рифти', chests: 'Сундуки', squad: 'Загін', book: 'Книга рецептів' }[t]}</button>`).join('')}
+    </nav>
   </header>
-  <nav class="tabs">
-    ${(['forge', 'rifts', 'chests', 'squad', 'book'] as Tab[]).map(t =>
-      `<button data-tab="${t}" class="${t === tab ? 'on' : ''}">${{ forge: 'Кузня', rifts: 'Рифти', chests: 'Сундуки', squad: 'Загін', book: 'Книга рецептів' }[t]}</button>`).join('')}
-  </nav>
   <main>${{ forge: forgeView, rifts: riftsView, chests: chestsView, squad: squadView, book: bookView }[tab]()}</main>
   <footer>Прототип: прогрес зберігається в браузері, ключі симульовані. У грі рейди тривають години, тут — секунди.</footer>`;
   bind();
@@ -96,6 +114,7 @@ function forgeView() {
   return `
   <section class="forge">
     <div class="panel crucible">
+      ${img('forge', 'scene')}<div class="scene-shade"></div>
       <h2>Горно</h2>
       <p class="hint">Покладіть 2–4 матеріали. Правильна комбінація відкриває рецепт — і ваше ім'я лишається на ньому.</p>
       <div class="anvil">${slots}</div>
@@ -125,10 +144,10 @@ function smeltGame(): Promise<number> {
     const speed = 0.9 + rnd() * 0.6;
     const m = document.createElement('div');
     m.className = 'modal';
-    m.innerHTML = `<div class="panel smelt"><h2>Плавка</h2><p class="hint">Бийте, коли стрілка в зоні жару. Три удари — три шанси.</p>
+    m.innerHTML = `<div class="panel smelt">${img('forge', 'scene')}<div class="scene-shade"></div><h2>Плавка</h2><p class="hint">Бийте, коли стрілка в зоні жару. Три удари — три шанси.</p>
       <div class="bar"><div class="zone" style="left:${zoneStart}%;width:${zone}%"></div><div class="needle"></div></div>
       <div class="hits"><i></i><i></i><i></i></div><button class="btn neon big" id="hit">Удар! (пробіл)</button></div>`;
-    document.body.appendChild(m);
+    document.body.appendChild(m); bindArt(m);
     const needle = m.querySelector<HTMLDivElement>('.needle')!;
     const hits: number[] = []; let t0 = performance.now(), pos = 0, raf = 0;
     const loop = (t: number) => { pos = 50 + 50 * Math.sin((t - t0) / 1000 * Math.PI * speed); needle.style.left = pos + '%'; raf = requestAnimationFrame(loop); };
@@ -139,6 +158,7 @@ function smeltGame(): Promise<number> {
       hits.push(Math.round(score));
       const dot = m.querySelectorAll('.hits i')[hits.length - 1] as HTMLElement;
       dot.textContent = String(Math.round(score)); dot.className = score >= 80 ? 'good' : score >= 50 ? 'mid' : 'bad';
+      spark(m.querySelector('.bar') as HTMLElement, pos, score);
       m.querySelector('.panel')!.classList.remove('shake'); void (m.querySelector('.panel') as HTMLElement).offsetWidth; m.querySelector('.panel')!.classList.add('shake');
       if (hits.length === 3) {
         cancelAnimationFrame(raf); window.removeEventListener('keydown', key);
@@ -190,12 +210,13 @@ function riftsView() {
   const r = S.raid, rift = r && RIFTS.find(x => x.id === r.rift);
   const now = Date.now();
   return `<section class="rifts">
-    ${r && rift ? `<div class="panel raid-on"><h2>Загін у рифті «${rift.name}»</h2>
+    ${r && rift ? `<div class="panel raid-on">${img('rift-' + rift.id, 'scene')}<div class="scene-shade"></div><h2>Загін у рифті «${rift.name}»</h2>
+       <div class="raid-squad">${S.heroes.slice().sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3).map(h => cardHTML(h, heroPower(h), 'mini')).join('')}</div>
        <div class="progress"><div id="prog"></div></div>
        <button class="btn neon big" id="loot" ${now >= r.ends ? '' : 'disabled'}>${now >= r.ends ? 'Забрати здобич' : 'Загін у поході…'}</button></div>` : ''}
     <div class="riftlist">${RIFTS.map(x => `
       <div class="panel rift ${p < x.minPower ? 'locked' : ''}">
-        <h2>${x.name}</h2><p class="hint">${x.lore}</p>
+        <div class="rift-art">${img('rift-' + x.id)}<h2>${x.name}</h2></div><p class="hint">${x.lore}</p>
         <div class="els">${x.els.map(e => `<span style="color:${ELEMENTS[e].color}">${ELEMENTS[e].name}</span>`).join(' · ')}</div>
         <small>Похід: ${x.seconds} с у прототипі · потрібна сила ${x.minPower}</small>
         <button class="btn ${p < x.minPower ? 'ghost' : 'neon'}" data-rift="${x.id}" ${r || p < x.minPower ? 'disabled' : ''}>${p < x.minPower ? `Сила ${p}/${x.minPower}` : 'Відправити загін'}</button>
@@ -232,8 +253,8 @@ function chestsView() {
   const left = TOTAL_KEYS - S.keysBought;
   return `<section class="chests">
     <div class="panel chestbox">
-      <div id="chestart">${chestSvg()}</div>
-      <div class="counts"><span>Сундуки: <b>${S.chests}</b></span><span>${keySvg()} Ключі: <b>${S.keys}</b></span></div>
+      <div id="chestart" class="chest-stage"><div class="chest-fallback">${chestSvg()}</div>${img('chest', 'chest-img')}<div class="burst"></div></div>
+      <div class="counts"><span class="pill big">Сундуки <b>${S.chests}</b></span><span class="pill big">${img('key', 'pill-ic')}Ключі <b>${S.keys}</b></span></div>
       <button class="btn neon big" id="open" ${S.chests && S.keys ? '' : 'disabled'}>Відкрити сундук ключем</button>
       ${S.betaChest ? '' : `<button class="btn ghost" id="claim">Отримати подарунковий сундук бета-тестера</button>`}
       <p class="hint">Сундук прив'язаний до гаманця і не продається. Ключ можна перепродати.</p>
@@ -255,8 +276,8 @@ async function openChest() {
   if (!S.chests || !S.keys) return;
   S.chests--; S.keys--;
   const art = document.getElementById('chestart')!;
-  art.innerHTML = chestSvg(true);
-  await new Promise(r => setTimeout(r, 1400));
+  art.classList.add('opening');
+  await new Promise(r => setTimeout(r, 1700));
   S.hearts++;
   const x = rnd() * 100; const h = CHEST_ODDS.hero;
   const rar: Rarity = x < h[3] ? 3 : x < h[3] + h[2] ? 2 : x < h[3] + h[2] + h[1] ? 1 : 0;
@@ -272,11 +293,11 @@ async function openChest() {
   }
   save();
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="panel reveal"><h2>Із сундука</h2>
-    <div class="revealrow"><div class="flip">${heroCard(hero.cls, hero.name, hero.rarity, hero.base)}</div>
-    <div class="loot">${heartSvg()}<p><b>Серце рифту</b></p><p>${mats.join('<br>')}</p>${scroll ? `<p class="epic">Сувій рецепта: «${scroll}»</p>` : ''}</div></div>
+  m.innerHTML = `<div class="panel reveal r${hero.rarity}"><div class="rays"></div><h2>${hero.rarity >= 2 ? RARITY[hero.rarity] + '!' : 'Із сундука'}</h2>
+    <div class="revealrow"><div class="flip">${cardHTML(hero, hero.base, 'big')}</div>
+    <div class="loot"><div class="heart-ic">${heartSvg()}${img('heart', 'heart-img')}</div><p><b>Серце рифту</b></p><p>${mats.join('<br>')}</p>${scroll ? `<p class="epic">Сувій рецепта: «${scroll}»</p>` : ''}</div></div>
     <button class="btn neon big" id="ok">Забрати</button></div>`;
-  document.body.appendChild(m);
+  document.body.appendChild(m); bindArt(m);
   m.querySelector('#ok')!.addEventListener('click', () => { m.remove(); render(); });
 }
 
@@ -285,7 +306,7 @@ function squadView() {
   return `<section class="squad">${S.heroes.map(h => {
     const it = S.items.find(i => i.id === h.itemId);
     const free = S.items.filter(i => !S.heroes.some(o => o.itemId === i.id) || i.id === h.itemId);
-    return `<div class="herobox">${heroCard(h.cls, h.name, h.rarity, heroPower(h))}
+    return `<div class="herobox">${cardHTML(h, heroPower(h))}
       <select data-equip="${h.id}"><option value="">— без спорядження —</option>
       ${free.map(i => `<option value="${i.id}" ${i.id === it?.id ? 'selected' : ''}>${i.name}${i.serial ? ' №' + i.serial : ''} (+${i.power})</option>`).join('')}</select></div>`;
   }).join('')}</section><p class="hint center">У похід ідуть троє найсильніших. Спорядження з кузні додає силу — і відкриває дальші рифти.</p>`;
@@ -305,8 +326,31 @@ function bookView() {
     }).join('')}</div></section>`;
 }
 
+// ---------- ефекти ----------
+function bindArt(scope: ParentNode = document) {
+  scope.querySelectorAll<HTMLImageElement>('img[data-art]').forEach(i => {
+    const fail = () => { i.remove(); };
+    if (i.complete && i.naturalWidth === 0) fail(); else { i.onerror = fail; i.onload = () => i.classList.add('ok'); if (i.complete) i.classList.add('ok'); }
+  });
+  scope.querySelectorAll<HTMLElement>('.hcard:not(.mini)').forEach(c => {
+    c.onpointermove = e => { const r = c.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      c.style.setProperty('--rx', `${-y * 12}deg`); c.style.setProperty('--ry', `${x * 14}deg`); c.style.setProperty('--gx', `${(x + .5) * 100}%`); c.style.setProperty('--gy', `${(y + .5) * 100}%`); };
+    c.onpointerleave = () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); };
+  });
+}
+
+function spark(bar: HTMLElement, pos: number, score: number) {
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement('i'); s.className = 'spark';
+    s.style.left = pos + '%'; s.style.setProperty('--dx', `${(rnd() - .5) * 160}px`); s.style.setProperty('--dy', `${-40 - rnd() * 90}px`);
+    s.style.background = score >= 80 ? '#14f195' : score >= 50 ? '#ff9f43' : '#ff4d6d';
+    bar.appendChild(s); setTimeout(() => s.remove(), 700);
+  }
+}
+
 // ---------- події ----------
 function bind() {
+  bindArt(app);
   app.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab as Tab; history.replaceState(null, '', '#' + tab); render(); });
   document.getElementById('wallet')!.onclick = async () => {
     if (S.wallet) { await disconnectWallet(); S.wallet = null; save(); render(); return; }
