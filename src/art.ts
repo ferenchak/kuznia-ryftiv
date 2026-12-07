@@ -62,7 +62,7 @@ export function heroCard(cls: HeroClass, name: string, rarity: Rarity, power: nu
   return `<svg class="card r${rarity}" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
   <defs>${hatch(h)}${glow(g)}
     <radialGradient id="${bg}" cx="50%" cy="38%" r="60%"><stop offset="0" stop-color="${c}" stop-opacity="0.35"/><stop offset="1" stop-color="#0b0910" stop-opacity="0"/></radialGradient>
-    <linearGradient id="${sol}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9945ff"/><stop offset="1" stop-color="#14f195"/></linearGradient>
+    <linearGradient id="${sol}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a2f"/><stop offset="1" stop-color="#4fd6c8"/></linearGradient>
   </defs>
   <rect width="200" height="300" rx="10" fill="#120f18"/>
   <rect width="200" height="300" rx="10" fill="url(#${h})"/>
@@ -74,7 +74,7 @@ export function heroCard(cls: HeroClass, name: string, rarity: Rarity, power: nu
   <path d="M6 30 L30 6 M170 6 L194 30 M6 270 L30 294 M170 294 L194 270" stroke="#c9a86a" stroke-width="1.2"/>
   <rect x="18" y="228" width="164" height="42" rx="4" fill="#0b0910" stroke="#c9a86a" stroke-width="0.8"/>
   <text x="100" y="246" text-anchor="middle" class="t-name">${name}</text>
-  <text x="100" y="262" text-anchor="middle" class="t-sub" fill="${c}">${CLASSES[cls].name} · power ${power}</text>
+  <text x="100" y="262" text-anchor="middle" class="t-sub" fill="${c}">${CLASSES[cls].name}, power ${power}</text>
   <circle cx="30" cy="30" r="14" fill="#0b0910" stroke="${rc}" stroke-width="1.2" filter="url(#${g})"/>
   <text x="30" y="35" text-anchor="middle" class="t-pow" fill="${rc}">${power}</text>
   ${gems}
@@ -94,7 +94,7 @@ export function chestSvg(open = false): string {
   const g = id('g'), h = id('h'), sol = id('s');
   return `<svg class="chest ${open ? 'open' : ''}" viewBox="0 0 220 180">
   <defs>${glow(g, 3)}${hatch(h, '#d8cfb8', 30, 2.6, 0.25)}
-    <linearGradient id="${sol}" x1="0" x2="1"><stop offset="0" stop-color="#9945ff"/><stop offset="1" stop-color="#14f195"/></linearGradient></defs>
+    <linearGradient id="${sol}" x1="0" x2="1"><stop offset="0" stop-color="#ff7a2f"/><stop offset="1" stop-color="#4fd6c8"/></linearGradient></defs>
   <ellipse cx="110" cy="160" rx="90" ry="10" fill="url(#${sol})" opacity="0.35" filter="url(#${g})"/>
   <g class="lid"><path d="M28 70 Q110 10 192 70 L192 84 L28 84 Z" fill="#1a1522" stroke="#c9a86a" stroke-width="2"/>
     <path d="M28 70 Q110 10 192 70 L192 84 L28 84 Z" fill="url(#${h})"/>
@@ -103,7 +103,7 @@ export function chestSvg(open = false): string {
   <rect x="28" y="84" width="164" height="70" fill="url(#${h})"/>
   <path d="M48 84 V154 M172 84 V154" stroke="#c9a86a" stroke-width="2"/>
   <rect x="96" y="92" width="28" height="34" rx="4" fill="#0b0910" stroke="url(#${sol})" stroke-width="2" filter="url(#${g})"/>
-  <circle cx="110" cy="106" r="4" fill="#14f195" filter="url(#${g})"/><path d="M110 108 L110 118" stroke="#14f195" stroke-width="3"/>
+  <circle cx="110" cy="106" r="4" fill="#4fd6c8" filter="url(#${g})"/><path d="M110 108 L110 118" stroke="#4fd6c8" stroke-width="3"/>
   <g class="beam" opacity="0"><path d="M60 84 L110 -40 L160 84 Z" fill="url(#${sol})" opacity="0.5" filter="url(#${g})"/></g>
 </svg>`;
 }
@@ -111,7 +111,7 @@ export function chestSvg(open = false): string {
 export function keySvg(): string {
   const g = id('g'), sol = id('s');
   return `<svg class="key" viewBox="0 0 120 48"><defs>${glow(g, 1.6)}
-   <linearGradient id="${sol}" x1="0" x2="1"><stop offset="0" stop-color="#9945ff"/><stop offset="1" stop-color="#14f195"/></linearGradient></defs>
+   <linearGradient id="${sol}" x1="0" x2="1"><stop offset="0" stop-color="#ff7a2f"/><stop offset="1" stop-color="#4fd6c8"/></linearGradient></defs>
    <g filter="url(#${g})" stroke="url(#${sol})" stroke-width="3" fill="none">
    <circle cx="22" cy="24" r="14"/><circle cx="22" cy="24" r="6"/><path d="M36 24 H110 M92 24 V36 M102 24 V32"/></g></svg>`;
 }
@@ -119,8 +119,8 @@ export function keySvg(): string {
 export function heartSvg(): string {
   const g = id('g');
   return `<svg class="heart" viewBox="0 0 24 24" width="44" height="44"><defs>${glow(g, 1.2)}</defs>
-  <path d="M12 21 C3 14 2 8 6 5 C9 3 11 5 12 7 C13 5 15 3 18 5 C22 8 21 14 12 21 Z" fill="#0b0910" stroke="#14f195" stroke-width="1.2" filter="url(#${g})"/>
-  <path d="M12 8 L10 13 L13 13 L11 18" stroke="#9945ff" stroke-width="1.2" fill="none" filter="url(#${g})"/></svg>`;
+  <path d="M12 21 C3 14 2 8 6 5 C9 3 11 5 12 7 C13 5 15 3 18 5 C22 8 21 14 12 21 Z" fill="#0b0910" stroke="#4fd6c8" stroke-width="1.2" filter="url(#${g})"/>
+  <path d="M12 8 L10 13 L13 13 L11 18" stroke="#ff7a2f" stroke-width="1.2" fill="none" filter="url(#${g})"/></svg>`;
 }
 
 export function itemIcon(slot: string, rarity: Rarity, color: string): string {
@@ -137,7 +137,7 @@ export function riftBackdrop(): string {
   const g = id('g'), h = id('h'), sol = id('s');
   return `<svg class="backdrop" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
   <defs>${glow(g, 6)}${hatch(h, '#d8cfb8', 20, 5, 0.06)}
-   <linearGradient id="${sol}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9945ff"/><stop offset="1" stop-color="#14f195"/></linearGradient></defs>
+   <linearGradient id="${sol}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a2f"/><stop offset="1" stop-color="#4fd6c8"/></linearGradient></defs>
   <rect width="1200" height="800" fill="#07060b"/><rect width="1200" height="800" fill="url(#${h})"/>
   ${[180, 260, 340, 420].map(r => `<circle cx="900" cy="140" r="${r}" fill="none" stroke="#d8cfb8" stroke-opacity="0.05"/>`).join('')}
   <path class="rift" d="M760 -10 L820 120 L790 160 L870 290 L840 330 L930 520 L900 560 L980 820" stroke="url(#${sol})" stroke-width="3" fill="none" filter="url(#${g})"/>

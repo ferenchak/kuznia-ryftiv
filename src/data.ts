@@ -1,6 +1,6 @@
 // Game data for the Riftforge prototype.
 
-export type El = 'iron' | 'crystal' | 'ash' | 'ether' | 'bone';
+export type El = 'iron' | 'crystal' | 'ash' | 'ether' | 'bone' | 'copper' | 'thread' | 'pearl';
 export type Rarity = 0 | 1 | 2 | 3;
 
 export const ELEMENTS: Record<El, { name: string; color: string; prop: string; glyph: string }> = {
@@ -9,50 +9,49 @@ export const ELEMENTS: Record<El, { name: string; color: string; prop: string; g
   ash: { name: 'Ash', color: '#ff4d6d', prop: 'Heat', glyph: 'M12 2 C16 8 20 11 12 22 C4 11 8 8 12 2 Z' },
   ether: { name: 'Ether', color: '#9945ff', prop: 'Luck', glyph: 'M12 2 A10 10 0 1 0 12.01 2 M12 7 A5 5 0 1 1 11.99 7' },
   bone: { name: 'Rift Bone', color: '#e8e2cf', prop: 'Speed', glyph: 'M6 4 L18 4 L14 12 L18 20 L6 20 L10 12 Z' },
+  copper: { name: 'Copper', color: '#e07b4a', prop: 'Craft', glyph: 'M12 3 A9 9 0 1 0 12.01 3 Z' },
+  thread: { name: 'Silver Thread', color: '#c9d1e0', prop: 'Grace', glyph: 'M4 12 Q12 2 20 12 Q12 22 4 12 Z' },
+  pearl: { name: 'Tide Pearl', color: '#4fd6c8', prop: 'Calm', glyph: 'M12 5 A7 7 0 1 0 12.01 5 Z' },
 };
 
 export const RARITY = ['Common', 'Rare', 'Epic', 'Legendary'] as const;
-export const RARITY_COLOR = ['#8a8f98', '#3fb6ff', '#c06bff', '#ffd166'];
+export const RARITY_COLOR = ['#9aa3b8', '#3fb6ff', '#c06bff', '#ffd166'];
 
-export interface Recipe {
-  key: string; // sorted elements joined with +
-  name: string;
-  slot: 'weapon' | 'armor' | 'amulet';
-  base: number;
-}
+export interface Recipe { key: string; name: string; slot: 'weapon' | 'armor' | 'amulet' | 'tool'; base: number; icon: number }
 
 const k = (...e: El[]) => [...e].sort().join('+');
 
 export const RECIPES: Recipe[] = [
-  { key: k('iron', 'ash'), name: 'Emberblade', slot: 'weapon', base: 12 },
-  { key: k('iron', 'crystal'), name: 'Echo Shield', slot: 'armor', base: 11 },
-  { key: k('ether', 'crystal'), name: 'Signal Amulet', slot: 'amulet', base: 10 },
-  { key: k('bone', 'ash'), name: 'Ash Mask', slot: 'armor', base: 13 },
-  { key: k('ash', 'ether'), name: 'Neon Dagger', slot: 'weapon', base: 14 },
-  { key: k('iron', 'bone'), name: 'Bone Cuirass', slot: 'armor', base: 15 },
-  { key: k('iron', 'iron', 'ether'), name: 'Rune Hammer', slot: 'weapon', base: 20 },
-  { key: k('crystal', 'ether', 'bone'), name: 'Eye of the Rift', slot: 'amulet', base: 22 },
-  { key: k('crystal', 'crystal', 'ash'), name: 'Storm Prism', slot: 'amulet', base: 21 },
-  { key: k('bone', 'bone', 'iron'), name: 'Titan Spine', slot: 'armor', base: 24 },
-  { key: k('ether', 'ether', 'bone', 'ash'), name: 'Crown of the Void', slot: 'amulet', base: 32 },
-  { key: k('iron', 'ash', 'crystal', 'ether'), name: 'Heartcleaver', slot: 'weapon', base: 34 },
+  { key: k('iron', 'ash'), name: 'Emberblade', slot: 'weapon', base: 12, icon: 0 },
+  { key: k('iron', 'crystal'), name: 'Echo Shield', slot: 'armor', base: 11, icon: 1 },
+  { key: k('ether', 'crystal'), name: 'Signal Amulet', slot: 'amulet', base: 10, icon: 2 },
+  { key: k('bone', 'ash'), name: 'Ash Mask', slot: 'armor', base: 13, icon: 3 },
+  { key: k('ash', 'ether'), name: 'Neon Dagger', slot: 'weapon', base: 14, icon: 4 },
+  { key: k('iron', 'bone'), name: 'Bone Cuirass', slot: 'armor', base: 15, icon: 5 },
+  { key: k('iron', 'iron', 'ether'), name: 'Rune Hammer', slot: 'weapon', base: 20, icon: 6 },
+  { key: k('crystal', 'ether', 'bone'), name: 'Eye of the Rift', slot: 'amulet', base: 22, icon: 7 },
+  { key: k('crystal', 'crystal', 'ash'), name: 'Storm Prism', slot: 'amulet', base: 21, icon: 8 },
+  { key: k('bone', 'bone', 'iron'), name: 'Titan Spine', slot: 'armor', base: 24, icon: 9 },
+  { key: k('ether', 'ether', 'bone', 'ash'), name: 'Crown of the Void', slot: 'amulet', base: 32, icon: 10 },
+  { key: k('iron', 'ash', 'crystal', 'ether'), name: 'Heartcleaver', slot: 'weapon', base: 34, icon: 11 },
+  { key: k('copper', 'bone'), name: 'Copper Crossbow', slot: 'weapon', base: 16, icon: 12 },
+  { key: k('copper', 'pearl'), name: 'Deep Lantern', slot: 'tool', base: 18, icon: 13 },
+  { key: k('thread', 'iron', 'copper'), name: 'Silverweave Gauntlet', slot: 'armor', base: 23, icon: 14 },
+  { key: k('pearl', 'ether', 'thread'), name: 'Tide Ring', slot: 'amulet', base: 26, icon: 15 },
 ];
 
 export const recipeKey = (els: El[]) => k(...els);
 
-export interface Rift {
-  id: string;
-  name: string;
-  lore: string;
-  els: El[];
-  seconds: number; // seconds in the prototype, hours in the game
-  minPower: number;
-}
+export interface Rift { id: string; name: string; lore: string; els: El[]; seconds: number; minPower: number; boost: number; x: number; y: number }
 
+// x / y: position on the world map, in percent.
 export const RIFTS: Rift[] = [
-  { id: 'rust', name: 'Rust Wastes', lore: 'A graveyard of old war machines, buried in red dust.', els: ['iron', 'ash'], seconds: 20, minPower: 0 },
-  { id: 'prism', name: 'Crystal Fault', lore: 'Where the crack touched the ground, green crystal grew.', els: ['crystal', 'ether'], seconds: 40, minPower: 40 },
-  { id: 'spire', name: 'Bone Spire', lore: 'The spine of a dead titan, piercing the storm clouds.', els: ['bone', 'ether', 'ash'], seconds: 90, minPower: 90 },
+  { id: 'rust', name: 'Rust Wastes', lore: 'A graveyard of old war machines, buried in red dust.', els: ['iron', 'ash', 'copper'], seconds: 20, minPower: 0, boost: 0, x: 18, y: 62 },
+  { id: 'prism', name: 'Crystal Fault', lore: 'Where the crack touched the ground, green crystal grew.', els: ['crystal', 'ether', 'bone'], seconds: 35, minPower: 40, boost: 0.01, x: 36, y: 34 },
+  { id: 'bell', name: 'Drowned Bell', lore: 'A flooded chapel. The bell still rings when no one touches it.', els: ['pearl', 'crystal', 'copper'], seconds: 50, minPower: 70, boost: 0.02, x: 52, y: 66 },
+  { id: 'hollow', name: 'Clockwork Hollow', lore: 'An old mine where the gears never stopped turning.', els: ['thread', 'iron', 'bone'], seconds: 60, minPower: 100, boost: 0.03, x: 66, y: 30 },
+  { id: 'spire', name: 'Bone Spire', lore: 'The spine of a dead titan, piercing the storm clouds.', els: ['bone', 'ether', 'ash'], seconds: 75, minPower: 140, boost: 0.04, x: 80, y: 60 },
+  { id: 'crack', name: 'The Crack', lore: 'The wound in the sky, close enough to touch.', els: ['ether', 'pearl', 'thread'], seconds: 90, minPower: 200, boost: 0.06, x: 90, y: 22 },
 ];
 
 export type HeroClass = 'smith' | 'hacker' | 'hunter' | 'oracle' | 'warden' | 'medic' | 'scout';
@@ -106,7 +105,7 @@ export const CHAPTERS: Chapter[] = [
   { id: 'prism', title: 'Crystal Fault', unlock: 'reach squad power 40', text: [
     'Where the Crack touched the earth, crystal grew. It glows green and sings when a living person walks past.',
     'They say Mother Eos lost her sight here. She tells it differently: that here she saw for the first time.' ] },
-  { id: 'spire', title: 'Bone Spire', unlock: 'reach squad power 90', text: [
+  { id: 'spire', title: 'Bone Spire', unlock: 'reach squad power 140', text: [
     'The sky above the Spire is never clear. It is the spine of the creature that fell from the Crack first. Scavengers build bridges and huts on its ribs.',
     'Whoever reaches the top sees the Crack up close. None of them talk about what is there. But they forge differently afterwards.' ] },
 ];
@@ -139,6 +138,10 @@ export const ENCOUNTERS: Encounter[] = [
     { label: 'Dig through the rubble', ok: { time: 0.35 }, okText: 'You dig out. Exhausted, but with everything you carried.' },
     { label: 'Scout finds a side passage', need: 'scout', ok: { rare: 2, time: -0.15 }, okText: 'The spider finds an old shaft, and a vein of crystal in it.' },
     { label: 'Squeeze through the gap', power: 25, ok: { rare: 1, loot: 1 }, okText: 'You make it through. Behind the gap: a deposit of ore.', fail: { wound: true, loot: -1 }, failText: 'The gap caves in. You have to leave part of the haul behind.' } ] },
+  { id: 'bell', art: 'enc-bell', title: 'The Bell Below', text: 'A flooded hall. A huge bronze bell hangs just above the water, and something under the surface is listening.', choices: [
+    { label: 'Ring the bell', power: 45, ok: { rare: 2, gold: 20 }, okText: 'The water drains for a moment and shows a hoard of pearls.', fail: { wound: true, time: 0.25 }, failText: 'Something answers the bell from below. You run.' },
+    { label: 'Oracle listens to the water', need: 'oracle', ok: { rare: 2, scroll: true }, okText: 'She hears where the old offerings lie, and a sealed scroll among them.' },
+    { label: 'Walk past quietly', ok: {}, okText: 'You keep to the walkway. The bell stays silent.' } ] },
 ];
 
 // ---------- FAQ ----------

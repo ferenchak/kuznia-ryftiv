@@ -1,29 +1,88 @@
 {
-  "version": "v2",
+  "version": "v3",
   "items": {
-    "hero-smith": "https://www.figma.com/api/mcp/asset/ca20e389-3630-409b-9cff-fd70d48caabb.png",
-    "hero-hacker": "https://www.figma.com/api/mcp/asset/3d399dc1-55a9-4ed1-8979-e42d376af298.png",
-    "hero-hunter": "https://www.figma.com/api/mcp/asset/e1583638-84ec-4b16-b722-45c71aed090d.png",
-    "hero-oracle": "https://www.figma.com/api/mcp/asset/c0177dfd-4c86-45f1-9d83-582acffadd13.png",
-    "hero-warden": "https://www.figma.com/api/mcp/asset/a8eb20dd-74b1-4cc4-bab8-c3955d08f344.png",
-    "hero-medic": "https://www.figma.com/api/mcp/asset/498b81bc-3390-4e92-96bd-d551904adb8c.png",
-    "hero-scout": "https://www.figma.com/api/mcp/asset/39026721-3a06-4155-ad47-1ea32a194f93.png",
-    "chest": "https://www.figma.com/api/mcp/asset/9ee1d50a-cc75-4458-a233-359038c3086b.png",
-    "key": "https://www.figma.com/api/mcp/asset/d8a4ead0-5ab8-4fcf-807c-ee7b85386c5b.png",
-    "heart": "https://www.figma.com/api/mcp/asset/6fb23b92-33fa-4ae1-b57c-3d87e7e798ca.png",
-    "forge": "https://www.figma.com/api/mcp/asset/4788a7a4-ca30-48f6-9f01-8b88fe4ddc13.png",
-    "keyart": "https://www.figma.com/api/mcp/asset/f6533c1d-af89-456b-b1f9-5ac7fa6245c1.png",
-    "rift-rust": "https://www.figma.com/api/mcp/asset/deca5ab0-a6f8-4ec2-a4b1-13769fe789bb.png",
-    "rift-prism": "https://www.figma.com/api/mcp/asset/a26d845f-4b4b-47e7-a3d0-328b82c10dfd.png",
-    "rift-spire": "https://www.figma.com/api/mcp/asset/b56a94a3-26f2-4f39-8c80-72ce759aecd1.png",
-    "enc-squad": "https://www.figma.com/api/mcp/asset/0b8fd3ff-c444-4218-9bad-ce37d31838c9.png",
-    "enc-beast": "https://www.figma.com/api/mcp/asset/8d90230c-f886-4273-a91e-78274d59fa16.png",
-    "enc-stranger": "https://www.figma.com/api/mcp/asset/55bd0d64-2d8d-4f77-b6a9-d6f4a37c8ea1.png",
-    "enc-cavein": "https://www.figma.com/api/mcp/asset/d5eb7315-8ec8-4a70-9fae-f8ed73654f37.png",
-    "mat-iron": "https://www.figma.com/api/mcp/asset/28020867-7da3-4b15-aa2d-f6ca2f6c0e0d.png",
-    "mat-crystal": "https://www.figma.com/api/mcp/asset/fc2a1704-1157-4206-949e-0804163fa35f.png",
-    "mat-ash": "https://www.figma.com/api/mcp/asset/c60ce38c-250e-4b7a-956d-8cb457f25b7e.png",
-    "mat-ether": "https://www.figma.com/api/mcp/asset/a074b825-666f-470b-9980-b8561be67b32.png",
-    "mat-bone": "https://www.figma.com/api/mcp/asset/4945f56d-651e-4ca2-a3b1-03d5fdb77a4b.png"
-  }
+    "hero-smith": "https://www.figma.com/api/mcp/asset/bc38adef-f769-460e-8df6-1c3e66f9f2c7.png",
+    "hero-hacker": "https://www.figma.com/api/mcp/asset/355681c8-a0af-44ce-ac56-2b5122c4d564.png",
+    "hero-hunter": "https://www.figma.com/api/mcp/asset/2889e812-0e9a-4ca7-a671-2e4c59e970cf.png",
+    "hero-oracle": "https://www.figma.com/api/mcp/asset/b0f043ae-2496-45f8-8b1c-3996df65c945.png",
+    "hero-warden": "https://www.figma.com/api/mcp/asset/f57946fa-422d-418b-b35e-e2516e4eb3e5.png",
+    "hero-medic": "https://www.figma.com/api/mcp/asset/e8ea9bb4-3b8d-4c6f-a63b-890e34923969.png",
+    "hero-scout": "https://www.figma.com/api/mcp/asset/e387d2f2-a118-43c7-b5e8-bd9370c0136a.png",
+    "logo": "https://www.figma.com/api/mcp/asset/4a0a4efa-e640-413e-80a2-bce31cdb871d.png",
+    "map": "https://www.figma.com/api/mcp/asset/560b5a3f-91b4-4593-bc92-4097d7cd0d4c.png",
+    "rift-rust": "https://www.figma.com/api/mcp/asset/11eaabc2-41c3-4afc-960a-c566fb94a0e7.png",
+    "rift-prism": "https://www.figma.com/api/mcp/asset/1e57395f-b110-4604-93ea-dfaa6140328a.png",
+    "rift-bell": "https://www.figma.com/api/mcp/asset/b8adba75-08bf-4957-b7bf-d10515a410ed.png",
+    "rift-hollow": "https://www.figma.com/api/mcp/asset/7d6572ea-c467-46c6-b6f5-89be7304fee6.png",
+    "rift-spire": "https://www.figma.com/api/mcp/asset/e3f4bd29-8b17-46f1-afc4-b16ba3d7d44e.png",
+    "rift-crack": "https://www.figma.com/api/mcp/asset/b2db3c94-bdd8-4349-8eb3-761dac8ec5c8.png",
+    "forge": "https://www.figma.com/api/mcp/asset/b857713d-9521-4004-958e-7e1ed1c252e5.png",
+    "chest": "https://www.figma.com/api/mcp/asset/1ee341e5-d76e-409a-a21d-f4a3cfa9df91.png",
+    "enc-squad": "https://www.figma.com/api/mcp/asset/eb9c6a06-5d26-4c76-a22c-26a32793b86c.png",
+    "enc-beast": "https://www.figma.com/api/mcp/asset/fac7a4aa-a514-4eea-801a-8dc983b5b308.png",
+    "enc-stranger": "https://www.figma.com/api/mcp/asset/84774ae2-9f8e-4312-bd70-f67e885a03b4.png",
+    "enc-cavein": "https://www.figma.com/api/mcp/asset/28915eaa-0f6b-4938-91ef-c25f43c06305.png",
+    "enc-bell": "https://www.figma.com/api/mcp/asset/a4cf918c-6441-4c31-a533-4a8894bcce81.png"
+  },
+  "sheets": {
+    "keyheart": {
+      "url": "https://www.figma.com/api/mcp/asset/7c52e4db-102a-4593-9f08-f002ef5becad.png",
+      "cols": 2,
+      "rows": 1,
+      "names": [
+        "key",
+        "heart"
+      ]
+    },
+    "items": {
+      "url": "https://www.figma.com/api/mcp/asset/fef07c52-0746-47f8-8420-09e58b2489cd.png",
+      "cols": 4,
+      "rows": 4,
+      "names": [
+        "item-0",
+        "item-1",
+        "item-2",
+        "item-3",
+        "item-4",
+        "item-5",
+        "item-6",
+        "item-7",
+        "item-8",
+        "item-9",
+        "item-10",
+        "item-11",
+        "item-12",
+        "item-13",
+        "item-14",
+        "item-15"
+      ]
+    },
+    "mats": {
+      "url": "https://www.figma.com/api/mcp/asset/75605222-12a9-4d48-9710-8a0cbeeb0448.png",
+      "cols": 3,
+      "rows": 3,
+      "names": [
+        "mat-iron",
+        "mat-crystal",
+        "mat-ash",
+        "mat-ether",
+        "mat-bone",
+        "mat-copper",
+        "mat-obsidian",
+        "mat-thread",
+        "mat-pearl"
+      ]
+    }
+  },
+  "cutout": [
+    "logo",
+    "chest",
+    "rift-rust",
+    "rift-prism",
+    "rift-bell",
+    "rift-hollow",
+    "rift-spire",
+    "rift-crack",
+    "forge"
+  ]
 }
