@@ -34,7 +34,7 @@ function fresh(): State {
   };
 }
 let S: State = (() => { try { const s = JSON.parse(localStorage.getItem(KEY) || ''); if (s?.v === 1) return s; } catch { /* новий стан */ } return fresh(); })();
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* сховище недоступне */ } };
 
 const heroPower = (h: Hero) => h.base + (S.items.find(i => i.id === h.itemId)?.power ?? 0);
 const squadPower = () => S.heroes.map(heroPower).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0);
@@ -331,9 +331,8 @@ function bind() {
   document.getElementById('open')?.addEventListener('click', openChest);
   document.getElementById('claim')?.addEventListener('click', () => { S.betaChest = true; S.chests++; save(); render(); toast('Подарунковий сундук бета-тестера отримано.'); });
   document.getElementById('buykey')?.addEventListener('click', () => {
-    if (!S.wallet) { toast("Спершу під'єднайте гаманець.", 'warn'); return; }
     if (S.keysBought >= KEY_LIMIT_PER_WALLET) return;
-    S.keysBought++; S.keys++; save(); render(); toast('Ключ отримано (симуляція, SOL не списано).');
+    S.keysBought++; S.keys++; save(); render(); toast(S.wallet ? 'Ключ отримано (симуляція, SOL не списано).' : 'Ключ отримано в гостьовому режимі (симуляція). У грі ключ купується з гаманця.');
   });
   app.querySelectorAll<HTMLSelectElement>('[data-equip]').forEach(s => s.onchange = () => {
     const h = S.heroes.find(x => x.id === s.dataset.equip)!; h.itemId = s.value || undefined; save(); render();
@@ -344,4 +343,4 @@ render();
 ticker = window.setInterval(tick, 250);
 void ticker;
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
