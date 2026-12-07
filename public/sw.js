@@ -1,4 +1,4 @@
-// Простий service worker для PWA/TWA: кешуємо оболонку, мережа — в пріоритеті.
+// Simple service worker for PWA/TWA: network first, cached shell as fallback.
 const C = 'kuznia-v1';
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(['/', '/icon.svg', '/manifest.webmanifest']))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

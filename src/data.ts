@@ -1,41 +1,41 @@
-// Ігрові дані прототипу «Кузня Рифтів».
+// Game data for the Riftforge prototype.
 
 export type El = 'iron' | 'crystal' | 'ash' | 'ether' | 'bone';
 export type Rarity = 0 | 1 | 2 | 3;
 
 export const ELEMENTS: Record<El, { name: string; color: string; prop: string; glyph: string }> = {
-  iron: { name: 'Залізо', color: '#ff9f43', prop: 'Міць', glyph: 'M12 3 L21 12 L12 21 L3 12 Z' },
-  crystal: { name: 'Кристал', color: '#14f195', prop: 'Щит', glyph: 'M12 2 L19 9 L12 22 L5 9 Z' },
-  ash: { name: 'Попіл', color: '#ff4d6d', prop: 'Жар', glyph: 'M12 2 C16 8 20 11 12 22 C4 11 8 8 12 2 Z' },
-  ether: { name: 'Ефір', color: '#9945ff', prop: 'Удача', glyph: 'M12 2 A10 10 0 1 0 12.01 2 M12 7 A5 5 0 1 1 11.99 7' },
-  bone: { name: 'Кістка рифту', color: '#e8e2cf', prop: 'Швидкість', glyph: 'M6 4 L18 4 L14 12 L18 20 L6 20 L10 12 Z' },
+  iron: { name: 'Iron', color: '#ff9f43', prop: 'Might', glyph: 'M12 3 L21 12 L12 21 L3 12 Z' },
+  crystal: { name: 'Crystal', color: '#14f195', prop: 'Ward', glyph: 'M12 2 L19 9 L12 22 L5 9 Z' },
+  ash: { name: 'Ash', color: '#ff4d6d', prop: 'Heat', glyph: 'M12 2 C16 8 20 11 12 22 C4 11 8 8 12 2 Z' },
+  ether: { name: 'Ether', color: '#9945ff', prop: 'Luck', glyph: 'M12 2 A10 10 0 1 0 12.01 2 M12 7 A5 5 0 1 1 11.99 7' },
+  bone: { name: 'Rift Bone', color: '#e8e2cf', prop: 'Speed', glyph: 'M6 4 L18 4 L14 12 L18 20 L6 20 L10 12 Z' },
 };
 
-export const RARITY = ['Звичайний', 'Рідкісний', 'Епічний', 'Легендарний'] as const;
+export const RARITY = ['Common', 'Rare', 'Epic', 'Legendary'] as const;
 export const RARITY_COLOR = ['#8a8f98', '#3fb6ff', '#c06bff', '#ffd166'];
 
 export interface Recipe {
-  key: string; // відсортовані стихії через +
+  key: string; // sorted elements joined with +
   name: string;
-  slot: 'зброя' | 'броня' | 'амулет';
+  slot: 'weapon' | 'armor' | 'amulet';
   base: number;
 }
 
 const k = (...e: El[]) => [...e].sort().join('+');
 
 export const RECIPES: Recipe[] = [
-  { key: k('iron', 'ash'), name: 'Клинок жару', slot: 'зброя', base: 12 },
-  { key: k('iron', 'crystal'), name: 'Щит відлуння', slot: 'броня', base: 11 },
-  { key: k('ether', 'crystal'), name: 'Амулет сигналу', slot: 'амулет', base: 10 },
-  { key: k('bone', 'ash'), name: 'Маска попелу', slot: 'броня', base: 13 },
-  { key: k('ash', 'ether'), name: 'Неоновий кинджал', slot: 'зброя', base: 14 },
-  { key: k('iron', 'bone'), name: 'Кістяна кіраса', slot: 'броня', base: 15 },
-  { key: k('iron', 'iron', 'ether'), name: 'Рунний молот', slot: 'зброя', base: 20 },
-  { key: k('crystal', 'ether', 'bone'), name: 'Око рифту', slot: 'амулет', base: 22 },
-  { key: k('crystal', 'crystal', 'ash'), name: 'Призма бурі', slot: 'амулет', base: 21 },
-  { key: k('bone', 'bone', 'iron'), name: 'Хребет титана', slot: 'броня', base: 24 },
-  { key: k('ether', 'ether', 'bone', 'ash'), name: 'Вінець пустки', slot: 'амулет', base: 32 },
-  { key: k('iron', 'ash', 'crystal', 'ether'), name: 'Серцеріз', slot: 'зброя', base: 34 },
+  { key: k('iron', 'ash'), name: 'Emberblade', slot: 'weapon', base: 12 },
+  { key: k('iron', 'crystal'), name: 'Echo Shield', slot: 'armor', base: 11 },
+  { key: k('ether', 'crystal'), name: 'Signal Amulet', slot: 'amulet', base: 10 },
+  { key: k('bone', 'ash'), name: 'Ash Mask', slot: 'armor', base: 13 },
+  { key: k('ash', 'ether'), name: 'Neon Dagger', slot: 'weapon', base: 14 },
+  { key: k('iron', 'bone'), name: 'Bone Cuirass', slot: 'armor', base: 15 },
+  { key: k('iron', 'iron', 'ether'), name: 'Rune Hammer', slot: 'weapon', base: 20 },
+  { key: k('crystal', 'ether', 'bone'), name: 'Eye of the Rift', slot: 'amulet', base: 22 },
+  { key: k('crystal', 'crystal', 'ash'), name: 'Storm Prism', slot: 'amulet', base: 21 },
+  { key: k('bone', 'bone', 'iron'), name: 'Titan Spine', slot: 'armor', base: 24 },
+  { key: k('ether', 'ether', 'bone', 'ash'), name: 'Crown of the Void', slot: 'amulet', base: 32 },
+  { key: k('iron', 'ash', 'crystal', 'ether'), name: 'Heartcleaver', slot: 'weapon', base: 34 },
 ];
 
 export const recipeKey = (els: El[]) => k(...els);
@@ -45,36 +45,122 @@ export interface Rift {
   name: string;
   lore: string;
   els: El[];
-  seconds: number; // у прототипі — секунди, у грі — години
+  seconds: number; // seconds in the prototype, hours in the game
   minPower: number;
 }
 
 export const RIFTS: Rift[] = [
-  { id: 'rust', name: 'Іржаві Пустки', lore: 'Розбиті вежі, де ще жевріє залізо.', els: ['iron', 'ash'], seconds: 15, minPower: 0 },
-  { id: 'prism', name: 'Кришталевий Розлом', lore: 'Небо тут тріснуло, як скло, і світиться зеленим.', els: ['crystal', 'ether'], seconds: 40, minPower: 40 },
-  { id: 'spire', name: 'Кістяний Шпиль', lore: 'Хребет мертвого титана, що пронизує хмари.', els: ['bone', 'ether', 'ash'], seconds: 90, minPower: 90 },
+  { id: 'rust', name: 'Rust Wastes', lore: 'A graveyard of old war machines, buried in red dust.', els: ['iron', 'ash'], seconds: 20, minPower: 0 },
+  { id: 'prism', name: 'Crystal Fault', lore: 'Where the crack touched the ground, green crystal grew.', els: ['crystal', 'ether'], seconds: 40, minPower: 40 },
+  { id: 'spire', name: 'Bone Spire', lore: 'The spine of a dead titan, piercing the storm clouds.', els: ['bone', 'ether', 'ash'], seconds: 90, minPower: 90 },
 ];
 
-export type HeroClass = 'smith' | 'hacker' | 'hunter' | 'oracle' | 'warden';
+export type HeroClass = 'smith' | 'hacker' | 'hunter' | 'oracle' | 'warden' | 'medic' | 'scout';
 
-export const CLASSES: Record<HeroClass, { name: string; color: string }> = {
-  smith: { name: 'Коваль', color: '#ff9f43' },
-  hacker: { name: 'Рунний хакер', color: '#14f195' },
-  hunter: { name: 'Мисливець рифтів', color: '#ff4d6d' },
-  oracle: { name: 'Оракул', color: '#9945ff' },
-  warden: { name: 'Вартовий', color: '#e8e2cf' },
+export const CLASSES: Record<HeroClass, { name: string; color: string; skill: string; bio: string }> = {
+  smith: { name: 'Smith', color: '#ff9f43', skill: 'Repairs gear on the road',
+    bio: 'Ran a forge by the old bridge before the Crack. Now he forges what falls from the sky, and hates being called a hero.' },
+  hacker: { name: 'Rune Hacker', color: '#14f195', skill: 'Reads runes and old locks',
+    bio: 'Grew up on the scrapyard outside town. Learned to talk to fragments that still hum with signal. Gets paid up front.' },
+  hunter: { name: 'Hunter', color: '#ff4d6d', skill: 'Takes down rift beasts',
+    bio: 'Hunted wolves for thirty years, and the things crawling out of the Crack for seven. Says the difference is smaller than you think.' },
+  oracle: { name: 'Oracle', color: '#9945ff', skill: 'Sees traps before they spring',
+    bio: 'Went blind the night the sky cracked. Since then she hears rift ore singing, and she is rarely wrong.' },
+  warden: { name: 'Warden', color: '#e8e2cf', skill: 'Holds the line under fire',
+    bio: 'Used to guard the city gate. The gate is gone; the habit of standing first is not.' },
+  medic: { name: 'Field Medic', color: '#7ee0a8', skill: 'Saves the wounded, even strangers',
+    bio: 'Stitches wounds with green salve made from rift crystal. Never asks which squad the wounded came from.' },
+  scout: { name: 'Tunnel Scout', color: '#ffb347', skill: 'Finds side passages',
+    bio: 'Former miner. His clockwork spider sees in the dark better than anyone. The only thing he fears is open sky.' },
 };
 
 export const HERO_NAMES: Record<HeroClass, string[]> = {
-  smith: ['Ірта Попеляста', 'Бор Ковадло', 'Сельма Іскра'],
-  hacker: ['Вен Сигнал', 'Ліра Нуль', 'Дакс Шифр'],
-  hunter: ['Мара Кістяна', 'Ґрім Тінь', 'Яра Розлом'],
-  oracle: ['Еос Відлуння', 'Нікта Пустка', 'Ольх Провидець'],
-  warden: ['Тор Мур', 'Агна Брама', 'Кейл Щит'],
+  smith: ['Bor Anvilson', 'Hnat Soot', 'Ostap Hammerhand'],
+  hacker: ['Lira Null', 'Vira Cipher', 'Mia Signal'],
+  hunter: ['Grim Greycoat', 'Danko Rift', 'Old Wolf'],
+  oracle: ['Mother Eos', 'Nyx Hollow', 'Old Alder'],
+  warden: ['Tor Wall', 'Kael Shield', 'Bohdan Gate'],
+  medic: ['Olena Bandage', 'Ruzha Salve', 'Marta Stitch'],
+  scout: ['Pylyp Lamp', 'Sava Burrow', 'Yarko Rope'],
 };
 
-// Шанси сундука — публікуються і фіксуються в контракті.
-export const CHEST_ODDS = { hero: [60, 28, 10, 2], recipeScroll: 15 };
+// ---------- story ----------
+export interface Chapter { id: string; title: string; unlock: string; text: string[] }
+export const CHAPTERS: Chapter[] = [
+  { id: 'night', title: 'The Night the Sky Cracked', unlock: 'from the start', text: [
+    'Seven years ago the sky over the Borderlands split like river ice in spring. No thunder. Just green light, and a silence in which you could hear iron falling.',
+    'The fragments that fell that night were named rift ore. It never rusts, holds heat for weeks, and if you strike it right, it remembers who forged it.',
+    'The towns that survived live off the ore. Squads go into the rifts, forges burn all night, and the Guild writes every new alloy in its Book, with the name of whoever made it first.' ] },
+  { id: 'firstcraft', title: 'First Smelt', unlock: 'forge your first item', text: [
+    'Old Bor says ore hates being rushed. Three strikes: the first wakes the metal, the second teaches it a shape, the third decides whether it trusts you.',
+    'Your first piece came out a little crooked. The Guild recorded it anyway. Here every object has a history, even the bad ones.' ] },
+  { id: 'firstraid', title: 'Rust Wastes', unlock: 'come back from your first raid', text: [
+    'The Wastes are a graveyard of war machines buried in dust. The ore is plain, but nobody shoots you in the back.',
+    'The squad came back tired and pleased. Lira brought a rune fragment and said it was still "talking". Nobody asked what it said.' ] },
+  { id: 'lanterns', title: 'Strange Lanterns', unlock: 'meet another squad in the tunnels', text: [
+    'You are not alone in the tunnels under the Wastes. Other squads, other forges, their own debts and their own dead.',
+    'Some share water, some cut ropes. The Guild does not judge: the Book records only alloys. But people remember who did what in the dark.' ] },
+  { id: 'heart', title: 'The Rift Heart', unlock: 'open your first chest', text: [
+    'Every Guild chest holds a Heart: a clot of ore that beats like something alive. Without one, no legendary piece can be forged.',
+    'Chests are given only to those who have already stood at a forge, and they cannot be sold. Keys are another matter: they are cut in the workshop on the bridge, and there are exactly ten thousand.' ] },
+  { id: 'prism', title: 'Crystal Fault', unlock: 'reach squad power 40', text: [
+    'Where the Crack touched the earth, crystal grew. It glows green and sings when a living person walks past.',
+    'They say Mother Eos lost her sight here. She tells it differently: that here she saw for the first time.' ] },
+  { id: 'spire', title: 'Bone Spire', unlock: 'reach squad power 90', text: [
+    'The sky above the Spire is never clear. It is the spine of the creature that fell from the Crack first. Scavengers build bridges and huts on its ribs.',
+    'Whoever reaches the top sees the Crack up close. None of them talk about what is there. But they forge differently afterwards.' ] },
+];
+
+// ---------- raid events ----------
+export type Effect = { loot?: number; gold?: number; time?: number; rare?: number; scroll?: boolean; ally?: boolean; end?: boolean; wound?: boolean };
+export interface Choice { label: string; need?: HeroClass; power?: number; cost?: number; ok: Effect; okText: string; fail?: Effect; failText?: string }
+export interface Encounter { id: string; art: string; title: string; text: string; choices: Choice[] }
+
+export const ALLY_SQUADS = [
+  { guild: 'Grey Lanterns', lead: 'Yara Rift', heroes: ['hunter', 'warden'] as HeroClass[] },
+  { guild: 'Copper Bridge Forge', lead: 'Selma Spark', heroes: ['smith', 'medic'] as HeroClass[] },
+  { guild: 'Lower Level Crew', lead: 'Dax Cipher', heroes: ['hacker', 'scout'] as HeroClass[] },
+];
+
+export const ENCOUNTERS: Encounter[] = [
+  { id: 'squad', art: 'enc-squad', title: 'Strange Lanterns', text: 'Light ahead in the tunnel. Another squad, four of them, weapons ready. They have seen you too.', choices: [
+    { label: 'Join forces', ok: { ally: true, loot: 2 }, okText: 'The squads move on together. Loot is split evenly, but there is more of it.' },
+    { label: 'Trade 10 gold for their map', cost: 10, ok: { rare: 1, time: -0.2 }, okText: 'The map is real: a shorter path and a vein of rare ore.' },
+    { label: 'Pass each other in silence', ok: {}, okText: 'The lanterns vanish around the bend. Everyone keeps what is theirs.' } ] },
+  { id: 'beast', art: 'enc-beast', title: 'Beast from the Crack', text: 'Something like a wolf with a crystal spine crawls out of a fissure in the wall. It is hungry.', choices: [
+    { label: 'Fight', power: 35, ok: { rare: 2, loot: 1 }, okText: 'The beast falls. You chip rare crystal from its spine.', fail: { wound: true, time: 0.3 }, failText: 'The beast escapes and the squad licks its wounds. The raid will take longer.' },
+    { label: 'Hunter sets an ambush', need: 'hunter', ok: { rare: 3 }, okText: 'The hunter knew where to strike. Clean, no losses.' },
+    { label: 'Take the long way round', ok: { time: 0.25 }, okText: 'You go around. Slower, but everyone is whole.' } ] },
+  { id: 'stranger', art: 'enc-stranger', title: 'A Lone Campfire', text: 'A wounded man sits by a fire. Beside him, a crate leaking light through its seams. He asks for water.', choices: [
+    { label: 'Help him', ok: { gold: 15, scroll: true }, okText: 'He turns out to be a Guild scribe. As thanks he hands you a recipe scroll.' },
+    { label: 'Medic dresses his wounds', need: 'medic', ok: { gold: 25, scroll: true, rare: 1 }, okText: 'The medic saves his leg. He gives you the scroll and his own stash of ore.' },
+    { label: 'Take the crate', ok: { loot: 2 }, okText: 'The crate is heavy and full of ore. The man watches you go in silence. People will remember.' } ] },
+  { id: 'cavein', art: 'enc-cavein', title: 'Cave-in', text: 'The tunnel ceiling collapses right behind you. Dust, silence, and a narrow gap breathing cold air and green light.', choices: [
+    { label: 'Dig through the rubble', ok: { time: 0.35 }, okText: 'You dig out. Exhausted, but with everything you carried.' },
+    { label: 'Scout finds a side passage', need: 'scout', ok: { rare: 2, time: -0.15 }, okText: 'The spider finds an old shaft, and a vein of crystal in it.' },
+    { label: 'Squeeze through the gap', power: 25, ok: { rare: 1, loot: 1 }, okText: 'You make it through. Behind the gap: a deposit of ore.', fail: { wound: true, loot: -1 }, failText: 'The gap caves in. You have to leave part of the haul behind.' } ] },
+];
+
+// ---------- FAQ ----------
+export const FAQ: [string, string][] = [
+  ['What is Riftforge?', 'A crafting game set in a dark world under a cracked sky. You build a squad, raid rifts for ore, forge items in a smelting mini-game and discover recipes. Whoever forges a recipe first is written into the Book forever.'],
+  ['How much does it cost?', 'Playing is free. Only chest keys cost money: 1 SOL per key, at most 10 per wallet, 10,000 keys in total.'],
+  ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. Heroes come from a fixed public pool of 10,000: 8,000 Common, 1,700 Rare, 270 Epic and only 30 Legendary. Once a rarity runs out, it is gone. A recipe scroll drops 8% of the time.'],
+  ['Why can keys be sold but chests cannot?', 'Chests are bound to the player\'s wallet so bots cannot hoard them. A key is a regular token: you can transfer or resell it.'],
+  ['How is randomness handled?', 'In the live game the chest result comes from verifiable on-chain randomness (VRF), so anyone can check that the odds are not rigged. This prototype uses the browser\'s random generator.'],
+  ['How does co-op work in raids?', 'In the tunnels you can meet another squad. You can join forces, trade, or pass by. In the alpha these are other players\' squads; in this prototype they are Guild squads.'],
+  ['Can I make money?', 'The game does not promise any profit. Keys and items can lose value. Only spend what you are ready to lose.'],
+  ['Can I play on my phone?', 'Yes. Open the site in the Phantom app browser, or add the game to your home screen with the Install button. An Android version for the Solana dApp Store is in progress.'],
+  ['Is my progress saved?', 'In the prototype your progress lives in your browser. After launch, items, heroes and recipes will live on-chain.'],
+  ['Is this mainnet?', 'No. This is a prototype. Your wallet only connects to show your devnet balance. No real SOL is ever charged.'],
+];
+
+// Chest hero pool: a fixed, published supply per rarity (10,000 heroes for 10,000 chests).
+// The contract draws from what is left with VRF, so there will never be more than 30 legendaries.
+export const HERO_POOL = [8000, 1700, 270, 30];
+export const CHEST_ODDS = { hero: HERO_POOL.map(n => n / 100), recipeScroll: 8 };
+// Raid ore rarity, per piece: 74% / 22% / 3.7% / 0.3%.
+export const ORE_ODDS = [0.74, 0.96, 0.997];
 export const TOTAL_CHESTS = 10_000;
 export const TOTAL_KEYS = 10_000;
 export const KEY_LIMIT_PER_WALLET = 10;

@@ -1,4 +1,4 @@
-// Процедурний 2D-арт: чорнильна гравюра + неонові руни.
+// Procedural fallback art: ink engraving + neon runes.
 import { CLASSES, ELEMENTS, RARITY_COLOR, type El, type HeroClass, type Rarity } from './data';
 
 let uid = 0;
@@ -12,7 +12,7 @@ const glow = (fid: string, sd = 2.2) =>
   `<filter id="${fid}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${sd}" result="b"/>
    <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
 
-// Руна-коло: зовнішнє кільце з «гліфами»-рисками.
+// Rune ring: outer circle with glyph ticks.
 function runeRing(cx: number, cy: number, r: number, color: string, f: string, spin = true) {
   const ticks = Array.from({ length: 24 }, (_, i) => {
     const a = (i / 24) * Math.PI * 2;
@@ -23,7 +23,7 @@ function runeRing(cx: number, cy: number, r: number, color: string, f: string, s
     <circle cx="${cx}" cy="${cy}" r="${r}"/><circle cx="${cx}" cy="${cy}" r="${r - 10}" stroke-dasharray="2 5"/>${ticks}</g>`;
 }
 
-// Силуети класів: прості, але характерні.
+// Class silhouettes: simple but readable.
 function silhouette(cls: HeroClass, color: string, f: string) {
   const ink = '#0b0910';
   const body: Record<HeroClass, string> = {
@@ -42,6 +42,12 @@ function silhouette(cls: HeroClass, color: string, f: string) {
     warden: `<path d="M52 250 L58 178 Q100 160 142 178 L148 250 Z" fill="${ink}"/>
             <path d="M74 150 L72 96 Q100 80 128 96 L126 150 Q100 168 74 150 Z" fill="${ink}"/>
             <path d="M40 170 L72 160 L72 236 L40 226 Z" fill="${ink}" stroke="${color}" stroke-width="0.8"/>`,
+    medic: `<path d="M54 250 Q60 176 100 166 Q140 176 146 250 Z" fill="${ink}"/>
+            <path d="M74 132 Q72 88 100 84 Q128 88 126 132 Q120 158 100 162 Q80 158 74 132 Z" fill="${ink}"/>
+            <path d="M96 196 h8 v10 h10 v8 h-10 v10 h-8 v-10 h-10 v-8 h10 Z" fill="${color}" filter="url(#${f})"/>`,
+    scout: `<path d="M58 250 Q62 180 100 170 Q138 180 142 250 Z" fill="${ink}"/>
+            <path d="M72 136 Q70 92 100 88 Q130 92 128 136 Q120 160 100 164 Q80 160 72 136 Z" fill="${ink}"/>
+            <circle cx="100" cy="86" r="7" fill="${color}" filter="url(#${f})"/>`,
   };
   const eyes = cls === 'hacker' ? '' :
     `<circle cx="90" cy="124" r="2.4" fill="${color}" filter="url(#${f})"/><circle cx="110" cy="124" r="2.4" fill="${color}" filter="url(#${f})"/>`;
@@ -68,7 +74,7 @@ export function heroCard(cls: HeroClass, name: string, rarity: Rarity, power: nu
   <path d="M6 30 L30 6 M170 6 L194 30 M6 270 L30 294 M170 294 L194 270" stroke="#c9a86a" stroke-width="1.2"/>
   <rect x="18" y="228" width="164" height="42" rx="4" fill="#0b0910" stroke="#c9a86a" stroke-width="0.8"/>
   <text x="100" y="246" text-anchor="middle" class="t-name">${name}</text>
-  <text x="100" y="262" text-anchor="middle" class="t-sub" fill="${c}">${CLASSES[cls].name} · сила ${power}</text>
+  <text x="100" y="262" text-anchor="middle" class="t-sub" fill="${c}">${CLASSES[cls].name} · power ${power}</text>
   <circle cx="30" cy="30" r="14" fill="#0b0910" stroke="${rc}" stroke-width="1.2" filter="url(#${g})"/>
   <text x="30" y="35" text-anchor="middle" class="t-pow" fill="${rc}">${power}</text>
   ${gems}
@@ -119,14 +125,14 @@ export function heartSvg(): string {
 
 export function itemIcon(slot: string, rarity: Rarity, color: string): string {
   const g = id('g');
-  const shape = slot === 'зброя' ? 'M5 19 L17 7 L19 5 L19 7 L7 19 Z M4 16 L8 20' :
-    slot === 'броня' ? 'M6 4 L12 6 L18 4 L18 12 Q18 18 12 21 Q6 18 6 12 Z' : 'M12 3 L14 10 L21 12 L14 14 L12 21 L10 14 L3 12 L10 10 Z';
+  const shape = slot === 'weapon' ? 'M5 19 L17 7 L19 5 L19 7 L7 19 Z M4 16 L8 20' :
+    slot === 'armor' ? 'M6 4 L12 6 L18 4 L18 12 Q18 18 12 21 Q6 18 6 12 Z' : 'M12 3 L14 10 L21 12 L14 14 L12 21 L10 14 L3 12 L10 10 Z';
   return `<svg width="44" height="44" viewBox="0 0 24 24"><defs>${glow(g, 0.9)}</defs>
   <circle cx="12" cy="12" r="11" fill="#0b0910" stroke="${RARITY_COLOR[rarity]}" stroke-width="0.9"/>
   <path d="${shape}" fill="none" stroke="${color}" stroke-width="1.3" filter="url(#${g})" transform="translate(2.4 2.4) scale(0.8)"/></svg>`;
 }
 
-// Фон: гравюра неба з тріщиною-рифтом.
+// Backdrop: engraved sky with the rift crack.
 export function riftBackdrop(): string {
   const g = id('g'), h = id('h'), sol = id('s');
   return `<svg class="backdrop" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">

@@ -1,6 +1,6 @@
-// Сервер гри для Railway: віддає зібраний клієнт і ілюстрації.
-// Ілюстрації один раз завантажуються з art-sources.json, стискаються у WebP
-// і зберігаються на постійному диску (ART_DIR, том Railway /data).
+// Riftforge server for Railway: serves the built client and the illustrations.
+// Art is downloaded once from art-sources.json, compressed to WebP
+// and kept on the persistent disk (ART_DIR, Railway volume /data).
 import { createServer } from 'node:http';
 import { readFile, stat, mkdir, writeFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -14,26 +14,31 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 
 async function syncArt() {
   await mkdir(ART_DIR, { recursive: true });
-  const sources = JSON.parse(await readFile(join(process.cwd(), 'art-sources.json'), 'utf8'));
+  const cfg = JSON.parse(await readFile(join(process.cwd(), 'art-sources.json'), 'utf8'));
+  const dir = join(ART_DIR, cfg.version);
+  await mkdir(dir, { recursive: true });
+  const sources = cfg.items;
   let sharp = null;
-  try { sharp = (await import('sharp')).default; } catch { console.warn('sharp недоступний — зберігаю PNG як є'); }
+  try { sharp = (await import('sharp')).default; } catch { console.warn('sharp unavailable, storing PNG as is'); }
   for (const [name, url] of Object.entries(sources)) {
-    const out = join(ART_DIR, `${name}.webp`);
+    const out = join(dir, `${name}.webp`);
     if (existsSync(out)) continue;
     try {
       const r = await fetch(url);
-      if (!r.ok) { console.warn(`арт ${name}: HTTP ${r.status}`); continue; }
+      if (!r.ok) { console.warn(`art ${name}: HTTP ${r.status}`); continue; }
       const buf = Buffer.from(await r.arrayBuffer());
-      await writeFile(join(ART_DIR, `${name}.png`), buf);
+      
       if (sharp) {
-        const wide = name.startsWith('hero') ? 760 : name === 'chest' || name === 'key' || name === 'heart' ? 640 : 1600;
+        const obj = /^(chest|key|heart|mat-)/.test(name);
+        const wide = name.startsWith('hero') ? 760 : obj ? 640 : 1600;
         await sharp(buf).resize({ width: wide, withoutEnlargement: true }).webp({ quality: 80 }).toFile(out);
-        if (name.startsWith('hero')) await sharp(buf).resize({ width: 380 }).webp({ quality: 78 }).toFile(join(ART_DIR, `${name}-sm.webp`));
+        if (obj) await sharp(buf).resize({ width: 160 }).webp({ quality: 78 }).toFile(join(dir, `${name}-sm.webp`));
+        if (name.startsWith('hero')) await sharp(buf).resize({ width: 380 }).webp({ quality: 78 }).toFile(join(dir, `${name}-sm.webp`));
       } else await writeFile(out, buf);
-      console.log(`арт ${name}: готово`);
-    } catch (e) { console.warn(`арт ${name}: ${e.message}`); }
+      console.log(`art ${name}: ready`);
+    } catch (e) { console.warn(`art ${name}: ${e.message}`); }
   }
-  console.log('арт у сховищі:', (await readdir(ART_DIR)).length, 'файлів');
+  console.log('art in storage:', (await readdir(dir)).length, 'files', cfg.version);
 }
 
 async function send(res, file, longCache) {
@@ -50,7 +55,7 @@ createServer(async (req, res) => {
     if (url.startsWith('/art/')) {
       const f = normalize(join(ART_DIR, url.slice(5)));
       if (!f.startsWith(ART_DIR) || !existsSync(f)) { res.writeHead(404).end(); return; }
-      await send(res, f, false); return;
+      await send(res, f, true); return;
     }
     let file = normalize(join(root, url));
     if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
@@ -58,6 +63,6 @@ createServer(async (req, res) => {
     await send(res, file, url.startsWith('/assets/'));
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
-  console.log('Кузня Рифтів слухає порт', process.env.PORT || 3000, '· арт:', ART_DIR);
+  console.log('Riftforge listening on', process.env.PORT || 3000, '· art:', ART_DIR);
   syncArt().catch(e => console.error('syncArt', e));
 });

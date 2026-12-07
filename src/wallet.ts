@@ -1,4 +1,4 @@
-// Під'єднання Phantom без сторонніх бібліотек. Мережа — devnet.
+// Phantom connection without third-party libraries. Network: devnet.
 interface PhantomProvider {
   isPhantom?: boolean;
   connect(): Promise<{ publicKey: { toString(): string } }>;
@@ -13,7 +13,7 @@ const provider = () => window.phantom?.solana ?? (window.solana?.isPhantom ? win
 export async function connectWallet(): Promise<string | null> {
   const p = provider();
   if (!p) {
-    // На мобільному відкриваємо гру всередині браузера Phantom.
+    // On mobile, reopen the game inside the Phantom in-app browser.
     if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
       location.href = `https://phantom.app/ul/browse/${encodeURIComponent(location.href)}?ref=${encodeURIComponent(location.origin)}`;
     }
@@ -22,7 +22,7 @@ export async function connectWallet(): Promise<string | null> {
   try { return (await p.connect()).publicKey.toString(); } catch { return null; }
 }
 
-export async function disconnectWallet() { try { await provider()?.disconnect(); } catch { /* ігноруємо */ } }
+export async function disconnectWallet() { try { await provider()?.disconnect(); } catch { /* ignore */ } }
 
 export async function devnetBalance(addr: string): Promise<number | null> {
   try {

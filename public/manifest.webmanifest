@@ -1,7 +1,7 @@
 {
-  "name": "Кузня Рифтів",
-  "short_name": "Кузня",
-  "description": "2D-гра про крафт на Solana",
+  "name": "Riftforge",
+  "short_name": "Riftforge",
+  "description": "A dark-fantasy crafting game on Solana",
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",
