@@ -6,7 +6,7 @@
 //  - Read the intent and answer it: guard before a heavy blow, jam a charge, pierce through a guard, heal when low.
 import { CLASSES, type HeroClass, type Rarity } from './data';
 
-export interface Fighter { cls: HeroClass; name: string; power: number; rarity: Rarity }
+export interface Fighter { cls: HeroClass; hid?: string; name: string; power: number; rarity: Rarity }
 type Kind = 'beast' | 'golem' | 'wraith';
 type Intent = 'strike' | 'guard' | 'charge' | 'heavy' | 'drain';
 
@@ -74,7 +74,7 @@ export function clash(rift: { id: string; name: string; minPower: number }, squa
         <div class="intent" id="intent" aria-live="polite"></div></div>
       <div class="hpbar foe-bar"><i id="ehp"></i><span id="ehpt"></span></div>
       <div class="skills" id="skills">${squad.map((h, i) => `<button class="skill" data-i="${i}" style="--cc:${CLASSES[h.cls].color}">
-        ${d.img(`hero-${h.cls}-sm`, 'skill-art', h.name)}<span><b>${SKILLS[h.cls].name}</b><small>${h.name}</small><em>${SKILLS[h.cls].text}</em></span></button>`).join('')}</div>
+        ${d.img(`h-${h.hid ?? 'bor'}-sm`, 'skill-art', h.name)}<span><b>${SKILLS[h.cls].name}</b><small>${h.name}</small><em>${SKILLS[h.cls].text}</em></span></button>`).join('')}</div>
       <div class="hpbar squad-bar"><i id="hp"></i><span id="hpt"></span></div>
       <div class="clash-foot"><p class="clash-log" id="clog" aria-live="polite">Round 1. Read its intent, then pick who acts.</p><button class="btn ghost sm" id="retreat">Retreat</button></div>
     </div></div>`);

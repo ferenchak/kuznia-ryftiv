@@ -73,15 +73,32 @@ export const CLASSES: Record<HeroClass, { name: string; color: string; skill: st
     bio: 'Former miner. His clockwork spider sees in the dark better than anyone. The only thing he fears is open sky.' },
 };
 
-export const HERO_NAMES: Record<HeroClass, string[]> = {
-  smith: ['Bor Anvilson', 'Hnat Soot', 'Ostap Hammerhand'],
-  hacker: ['Lira Null', 'Vira Cipher', 'Mia Signal'],
-  hunter: ['Wren Greycoat', 'Danka Rift', 'Old Vixen'],
-  oracle: ['Mother Eos', 'Nyx Hollow', 'Old Alder'],
-  warden: ['Tor Wall', 'Kael Shield', 'Bohdan Gate'],
-  medic: ['Olena Bandage', 'Ruzha Salve', 'Marta Stitch'],
-  scout: ['Pylyp Lamp', 'Sava Burrow', 'Yarko Rope'],
-};
+// Twenty named heroes. Each one has a fixed trade and rarity; a chest rolls the rarity from the public pool,
+// then one of the heroes of that rarity. Art lives at /art/v3/h-<id>.webp.
+export interface HeroDef { id: string; cls: HeroClass; name: string; rarity: Rarity; line: string }
+export const HEROES: HeroDef[] = [
+  { id: 'bor', cls: 'smith', rarity: 0, name: 'Bor Anvilson', line: 'Lost an arm to the first ore that fell. Forged a better one from the second.' },
+  { id: 'lira', cls: 'hacker', rarity: 0, name: 'Lira Null', line: 'Scrapyard kid. Talks to humming stone slates and gets paid up front.' },
+  { id: 'wren', cls: 'hunter', rarity: 0, name: 'Wren Greycoat', line: 'Thirty years of wolves, seven of rift beasts. Says the difference is smaller than you think.' },
+  { id: 'eos', cls: 'oracle', rarity: 0, name: 'Mother Eos', line: 'Went blind the night the sky cracked. Now she hears the ore singing.' },
+  { id: 'tor', cls: 'warden', rarity: 0, name: 'Tor Wall', line: 'The city gate fell. He carried its door home and never put it down.' },
+  { id: 'olena', cls: 'medic', rarity: 0, name: 'Olena Bandage', line: 'Never asks which squad the wounded came from.' },
+  { id: 'pylyp', cls: 'scout', rarity: 0, name: 'Pylyp Lamp', line: 'Former miner. His clockwork spider sees in the dark better than he does.' },
+  { id: 'hnat', cls: 'smith', rarity: 1, name: 'Hnat Soot', line: 'Swept chimneys until the chimneys started glowing. Works the chain hot.' },
+  { id: 'danka', cls: 'hunter', rarity: 1, name: 'Danka Rift', line: 'Raised a rift-wolf pup from a crystal egg. It bites everyone but her.' },
+  { id: 'bohdan', cls: 'warden', rarity: 1, name: 'Bohdan Gate', line: 'Pulled the drowned bell out of the chapel alone. It still rings when he blocks.' },
+  { id: 'ruzha', cls: 'medic', rarity: 1, name: 'Ruzha Salve', line: 'Her bees drink rift light and make a honey that closes wounds.' },
+  { id: 'sava', cls: 'scout', rarity: 1, name: 'Sava Burrow', line: 'Maps every tunnel twice: once in chalk, once from memory.' },
+  { id: 'mia', cls: 'hacker', rarity: 1, name: 'Mia Signal', line: 'Built a radio from a church spire. Broadcasts runes the rifts answer to.' },
+  { id: 'nyx', cls: 'oracle', rarity: 2, name: 'Nyx Hollow', line: 'Three eyes of crystal watch three futures. She picks the least bad one.' },
+  { id: 'vixen', cls: 'hunter', rarity: 2, name: 'Old Vixen', line: 'Hunts with a harpoon gun and a fox skull for luck. The luck is for the fox.' },
+  { id: 'ostap', cls: 'smith', rarity: 2, name: 'Ostap Hammerhand', line: 'Traded both hands for hammers. Never once regretted it out loud.' },
+  { id: 'marta', cls: 'medic', rarity: 2, name: 'Marta Stitch', line: 'Sews wounds shut with thread spun from rift light. Her lantern mask never goes out.' },
+  { id: 'kael', cls: 'warden', rarity: 3, name: 'Kael, the Last Gate', line: 'The crystal grew into his armour and he let it. He carries what is left of the capital on his back.' },
+  { id: 'vira', cls: 'hacker', rarity: 3, name: 'Vira Cipher, the Unwritten', line: 'Rewrote one rune too many and became part of the script. She floats now.' },
+  { id: 'alder', cls: 'oracle', rarity: 3, name: 'Old Alder, Root of the Crack', line: 'The oak that grew where the first shard fell. His heart is the shard.' },
+];
+export const COMMON_HERO: Record<HeroClass, string> = { smith: 'bor', hacker: 'lira', hunter: 'wren', oracle: 'eos', warden: 'tor', medic: 'olena', scout: 'pylyp' };
 
 // ---------- story ----------
 export interface Chapter { id: string; title: string; unlock: string; text: string[] }

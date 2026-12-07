@@ -313,14 +313,15 @@ small.muted { display: block; font-size: 12px; margin-top: 8px; }
 .eq-empty { width: 34px; height: 34px; border-radius: 8px; border: 1px dashed var(--line2); flex: none; }
 select { flex: 1; width: 100%; min-height: 36px; border: 0; background: transparent; color: var(--bone); font: 500 13px var(--ui); cursor: pointer; }
 select option { background: var(--surf); }
-.dossiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-.dos { display: flex; gap: 14px; align-items: flex-start; padding: 10px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--line); }
-.dos-art { width: 74px; height: 92px; object-fit: cover; object-position: 50% 10%; border-radius: 10px; flex: none; border: 1.5px solid var(--cc); background: var(--surf2); }
-.dos b { font: 700 19px var(--display); color: var(--cc); }
-.dos small { display: block; font-size: 11px; color: var(--muted); }
-.dos p { margin: 4px 0 0; font-size: 13px; color: #c3cadd; }
-.dos.locked .dos-art { filter: grayscale(1) brightness(.3); }
-.dos.locked b { color: var(--muted); }
+.dos-note { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+.roster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.ros { background: var(--bg2); border: 1px solid color-mix(in srgb, var(--rc) 40%, var(--line)); border-radius: 12px; padding: 8px 8px 10px; }
+.ros-art { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--surf2); }
+.ros b { display: block; margin-top: 8px; font: 700 17px/1.15 var(--display); color: var(--cc); }
+.ros small { display: block; font-size: 12px; color: var(--muted); }
+.ros p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; color: #c3cadd; }
+.ros.locked .ros-art { filter: grayscale(1) brightness(.22) blur(3px); }
+.ros.locked b { color: var(--muted); }
 
 /* ---------- chests ---------- */
 .vault { display: flex; flex-direction: column; gap: 14px; align-items: center; padding: 18px; border-radius: 20px; border: 1px solid var(--line);
@@ -415,7 +416,7 @@ select option { background: var(--surf); }
   .squad { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .hcard { width: 100%; } .hcard.big { width: 210px; }
   .hc-plate b { font-size: 17px; }
-  .dossiers { grid-template-columns: minmax(0, 1fr); }
+  .roster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .panel { padding: 18px; }
   .enc-body { padding: 0 16px 18px; }
   .choice { flex-direction: column; align-items: flex-start; }
