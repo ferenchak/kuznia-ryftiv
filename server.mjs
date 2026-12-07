@@ -39,7 +39,7 @@ async function cutout(sharp, input) {
 }
 
 const UPLOADS = join(ART_DIR, 'uploads');
-const artWidth = name => name.startsWith('hero') ? 760 : name === 'key-tall' ? 1100 : name.startsWith('key-') || name.startsWith('story') ? 2000 : name.startsWith('enc') || name === 'map' ? 1400 : 900;
+const artWidth = name => name.startsWith('hero') || name.startsWith('h-') ? 760 : name === 'key-tall' ? 1100 : name.startsWith('key-') || name.startsWith('story') ? 2000 : name.startsWith('enc') || name === 'map' ? 1400 : 900;
 let artCfg = null;
 let writeArt = null;
 
