@@ -7,6 +7,7 @@ import { elementIcon } from './art';
 import { connectWallet, devnetBalance, disconnectWallet, shortAddr } from './wallet';
 import { sfx, setMuted, isMuted } from './sound';
 import { track } from './analytics';
+import { clash, GUARDIANS } from './combat';
 
 // ---------- art ----------
 const ART = (n: string) => `/art/v3/${n}.webp${n.startsWith('hero') ? '?r=2' : ''}`;
@@ -31,6 +32,7 @@ interface Raid {
   rift: string; ends: number; power: number; total: number;
   ev?: { id: string; at: number; done: boolean; paused?: number };
   mods: { loot: number; gold: number; rare: number; scroll?: boolean };
+  fight?: { at: number; done: boolean; paused?: number; win?: boolean };
   ally?: number; wound?: boolean; log: string[];
 }
 interface State {
@@ -120,7 +122,9 @@ function checkChapters() {
   S.seenCh.push(...nu.map(c => c.id)); save();
   setTimeout(() => toast(`New chapter: "${nu[0].title}". Open Story to read it.`, 'epic'), 900);
 }
-const raidAlert = () => !!(S.raid?.ev && !S.raid.ev.done && S.raid.ev.paused !== undefined);
+const evAlert = () => !!(S.raid?.ev && !S.raid.ev.done && S.raid.ev.paused !== undefined);
+const fightAlert = () => !!(S.raid?.fight && !S.raid.fight.done && S.raid.fight.paused !== undefined);
+const raidAlert = () => evAlert() || fightAlert();
 const raidDone = () => !!S.raid && !raidAlert() && Date.now() >= S.raid.ends;
 
 function go(t: Tab) {
@@ -209,11 +213,12 @@ function riftSheet(x: Rift) {
       <small class="kicker meta"><span>${x.minPower ? `Needs ${x.minPower} power` : 'Starter rift'}</span><span>${x.seconds}s raid</span></small>
       <h2>${x.name}</h2><p class="lore">${x.lore}</p>
       <div class="drops">${x.els.map(e => `<span class="drop">${matImg(e)}<small>${ELEMENTS[e].name}</small></span>`).join('')}</div>
+      <p class="guardian-line">Guardian: <b>${GUARDIANS[x.id]?.name ?? 'unknown'}</b>. You fight it near the end of the raid.</p>
       <div class="squadrow">${squad}<span class="sp">Squad power <b>${p}</b></span></div>
       ${ally ? `<p class="allyname">Travelling with ${ally.guild}, led by ${ally.lead}</p>` : ''}
       ${here && r ? `
         <div class="progress ${raidAlert() ? 'paused' : ''}"><div id="prog"></div></div>
-        ${raidAlert() ? `<button class="btn primary big pulse" id="event">Something on the road. Decide</button>`
+        ${fightAlert() ? `<button class="btn primary big pulse" id="fight">The guardian blocks the way. Fight</button>` : evAlert() ? `<button class="btn primary big pulse" id="event">Something on the road. Decide</button>`
           : `<button class="btn primary big" id="loot" ${raidDone() ? '' : 'disabled'}>${raidDone() ? 'Collect the haul' : 'Squad on the road…'}</button>`}
         <div class="journal">${r.log.map(l => `<p>${l}</p>`).join('')}</div>`
       : `<button class="btn primary big" id="send" data-go="${x.id}" ${r || locked ? 'disabled' : ''}>${locked ? `Need squad power ${x.minPower}` : r ? 'Squad is busy' : 'Send the squad'}</button>`}
@@ -226,7 +231,7 @@ function startRaid(id: string) {
   const pool = ENCOUNTERS.filter(e => e.id !== 'bell' || ['bell', 'hollow', 'crack'].includes(x.id));
   const ev = pick(pool);
   S.raid = { rift: x.id, ends: Date.now() + total, total, power: squadPower(), mods: { loot: 0, gold: 0, rare: 0 },
-    ev: { id: ev.id, at: 0.35 + rnd() * 0.2, done: false }, log: [`The squad heads into ${x.name}: ${top3().map(h => h.name).join(', ')}.`] };
+    ev: { id: ev.id, at: 0.3 + rnd() * 0.15, done: false }, fight: { at: 0.72 + rnd() * 0.1, done: false }, log: [`The squad heads into ${x.name}: ${top3().map(h => h.name).join(', ')}.`] };
   openRift = x.id; save(); render(); buzz(30); sfx('go'); track('raid_started', { rift: x.id });
 }
 
@@ -239,6 +244,13 @@ function tick() {
     return;
   }
   if (raidAlert()) return;
+  const f = r.fight;
+  if (f && !f.done && f.paused === undefined && (!r.ev || r.ev.done) && 1 - (r.ends - Date.now()) / r.total >= f.at) {
+    f.paused = Math.max(0, r.ends - Date.now()); save(); buzz([60, 40, 60]); sfx('alert');
+    render();
+    if (tab === 'map') startClash(); else toast('The rift guardian blocks the way. Open the Map to fight.', 'warn');
+    return;
+  }
   const k = Math.max(0, Math.min(1, 1 - (r.ends - Date.now()) / r.total));
   const el = document.getElementById('prog'); if (el) el.style.width = `${k * 100}%`;
   document.querySelectorAll<SVGCircleElement>('.node.active .ring circle').forEach(c => { c.style.strokeDashoffset = String(100 - k * 100); });
@@ -273,6 +285,22 @@ function showEncounter() {
       ${gains.length ? `<div class="gains">${gains.map((g, i) => `<span style="--i:${i}">${g}</span>`).join('')}</div>` : ''}<button class="btn primary big" id="go">Continue</button>`;
     m.querySelector('#go')!.addEventListener('click', () => { closeModal(m); render(); });
   });
+}
+
+let clashing = false;
+async function startClash() {
+  const r = S.raid; if (!r?.fight || r.fight.done || clashing || document.querySelector('.modal')) return;
+  const rift = RIFTS.find(x => x.id === r.rift)!;
+  clashing = true;
+  const res = await clash(rift, top3().map(h => ({ cls: h.cls, name: h.name, power: heroPower(h), rarity: h.rarity })),
+    { modal, closeModal, img, sfx, buzz, track, rnd });
+  clashing = false;
+  const g = GUARDIANS[rift.id]?.name ?? 'The guardian';
+  if (res.win) { r.mods.rare += 1; r.mods.gold += 15 + rift.minPower / 5; r.mods.loot += 1; r.log.push(`<b>${g}.</b> Beaten in ${res.rounds} rounds. Its hoard is yours.`); }
+  else { r.mods.loot -= 2; r.wound = true; r.log.push(`<b>${g}.</b> ${res.retreat ? 'The squad retreated' : 'The squad was beaten back'} and lost part of the haul.`); }
+  r.ends = Date.now() + Math.max(1500, r.fight.paused ?? 0);
+  r.fight.done = true; r.fight.win = res.win; delete r.fight.paused;
+  save(); render();
 }
 
 function applyEffect(e: Effect, evId: string) {
@@ -618,6 +646,7 @@ function bind() {
   document.getElementById('closesheet')?.addEventListener('click', () => { openRift = ''; render(); });
   document.getElementById('send')?.addEventListener('click', e => startRaid((e.currentTarget as HTMLElement).dataset.go!));
   document.getElementById('event')?.addEventListener('click', showEncounter);
+  document.getElementById('fight')?.addEventListener('click', startClash);
   document.getElementById('loot')?.addEventListener('click', loot);
   document.getElementById('open')?.addEventListener('click', openChest);
   document.getElementById('claim')?.addEventListener('click', () => { S.betaChest = true; S.chests++; save(); sfx('good'); render(); toast('Beta tester chest claimed. You need a key to open it.'); });
