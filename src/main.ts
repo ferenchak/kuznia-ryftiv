@@ -236,7 +236,7 @@ function startRaid(id: string) {
 }
 
 function tick() {
-  const r = S.raid; if (!r) return;
+  const r = S.raid; if (!r || document.querySelector('.title, .tale')) return; // road events wait until the front door closes
   if (r.ev && !r.ev.done && r.ev.paused === undefined && 1 - (r.ends - Date.now()) / r.total >= r.ev.at) {
     r.ev.paused = Math.max(0, r.ends - Date.now()); save(); buzz([60, 40, 60]); sfx('alert');
     render();
@@ -599,7 +599,7 @@ function closeModal(m: HTMLElement) {
   m.classList.add('closing');
   setTimeout(() => {
     m.remove();
-    if (!document.querySelector('.modal')) { app.inert = false; (m as HTMLElement & { _prev?: HTMLElement | null })._prev?.focus?.(); }
+    if (!document.querySelector('.modal, .title, .tale')) { app.inert = false; (m as HTMLElement & { _prev?: HTMLElement | null })._prev?.focus?.(); }
   }, 220);
 }
 
@@ -610,18 +610,22 @@ const TALE: { art: string; text: string }[] = [
   { art: 'story-2', text: 'What fell was rift ore. It never rusts, and it remembers who forged it. Other things came through after it, and they still guard the rifts.' },
   { art: 'story-3', text: 'So the towns send squads into the rifts and keep their forges burning all night. Yours is lit. Raid a rift, forge what you bring back, and equip your squad to go farther.' },
 ];
-function shell(cls: string, html: string) {
+function shell(cls: string, html: string, label: string) {
   const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
-  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', label);
   app.inert = true; document.body.appendChild(el); bindArt(el);
   return el;
 }
 function leave(el: HTMLElement) {
   el.classList.add('closing');
-  setTimeout(() => { el.remove(); if (!document.querySelector('.modal, .title, .tale')) app.inert = false; }, 400);
+  setTimeout(() => {
+    el.remove();
+    if (document.querySelector('.modal, .title, .tale')) return;
+    app.inert = false; app.querySelector<HTMLElement>('.rail .on, .bottombar .on')?.focus({ preventScroll: true });
+  }, 400);
 }
 function intro() {
-  try { if (sessionStorage.getItem('rf-title')) return; sessionStorage.setItem('rf-title', '1'); } catch { /* no session storage */ }
+  try { if (sessionStorage.getItem('rf-title')) { if (!S.intro) tale(); return; } sessionStorage.setItem('rf-title', '1'); } catch { /* no session storage */ }
   const back = S.intro;
   const cls = Object.keys(CLASSES) as HeroClass[];
   const t = shell('title', `
@@ -640,12 +644,13 @@ function intro() {
       <p class="t-sub">Every hero comes from a chest. The three strongest go on each raid, and some roads only open for the right trade.</p>
       <ul class="t-line">${cls.map(c => `<li style="--cc:${CLASSES[c].color}"><span class="t-arch">${img(`hero-${c}`, '', '')}</span><b>${CLASSES[c].name}</b><small>${CLASSES[c].skill}</small></li>`).join('')}</ul>
       <button class="btn primary big" id="t-go2">${back ? 'Return to the forge' : 'Play'}</button>
-    </section>`);
+    </section>`, 'Riftforge');
   requestAnimationFrame(() => t.querySelector<HTMLElement>('#t-go')?.focus({ preventScroll: true }));
-  const go = () => { sfx('go'); track('title_start', { returning: back }); leave(t); if (!back) tale(); };
+  let started = false;
+  const go = () => { if (started) return; started = true; sfx('go'); leave(t); if (!back) tale(); };
   t.querySelector('#t-go')!.addEventListener('click', go);
   t.querySelector('#t-go2')!.addEventListener('click', go);
-  t.querySelector('#t-tale')?.addEventListener('click', () => { leave(t); tale(); });
+  t.querySelector('#t-tale')?.addEventListener('click', () => { if (started) return; started = true; leave(t); tale(); });
   t.querySelector<HTMLAnchorElement>('.t-more')!.onclick = e => { e.preventDefault(); t.querySelector('#t-guild')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 }
 function tale() {
@@ -653,10 +658,11 @@ function tale() {
   const el = shell('tale', `${TALE.map((p, k) => `<figure class="tale-p ${k ? '' : 'on'}" aria-hidden="${k ? 'true' : 'false'}">${img(p.art, '', '')}</figure>`).join('')}
     <div class="tale-cap"><p id="tale-txt" aria-live="polite">${TALE[0].text}</p>
       <div class="tale-nav"><span class="tale-dots">${TALE.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</span>
-      <button class="t-link" id="tale-skip">Skip</button><button class="btn primary" id="tale-next">Next</button></div></div>`);
+      <button class="t-link" id="tale-skip">Skip</button><button class="btn primary" id="tale-next">Next</button></div></div>`, 'The story');
   const next = el.querySelector<HTMLButtonElement>('#tale-next')!;
   requestAnimationFrame(() => next.focus());
-  const done = () => { S.intro = true; save(); leave(el); sfx('go'); };
+  let over = false;
+  const done = () => { if (over) return; over = true; S.intro = true; save(); leave(el); sfx('go'); };
   next.onclick = () => {
     if (i === TALE.length - 1) { done(); return; }
     i++; sfx('tap');
