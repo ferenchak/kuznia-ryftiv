@@ -512,3 +512,6 @@ select option { background: var(--surf); }
   .intent { padding: 6px 10px; }
   .intent { align-items: flex-start; text-align: left; max-width: none; width: 100%; }
 }
+.chest-stage.has3d .chest-img { display: none; }
+.chest-stage .model3d { z-index: 1; }
+.chest-stage.opening.has3d .model3d { animation: rattle .12s 8; }

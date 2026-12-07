@@ -287,6 +287,16 @@ function showEncounter() {
   });
 }
 
+// The vault chest is a Meshy model on the shared 3D stage; the 2D picture stays if WebGL or the file is missing.
+let chest3d: { dispose(): void } | null = null;
+function mountChest3d() {
+  chest3d?.dispose(); chest3d = null;
+  const host = document.getElementById('chestart'); if (!host) return;
+  import('./model3d').then(m => m.mountModel(host, '/models/chest/rift-chest.glb', { size: 2, spin: 0.35, tilt: 0.32 }))
+    .then(st => { if (!st) return; if (!host.isConnected) { st.dispose(); return; } chest3d = st; host.classList.add('has3d'); })
+    .catch(() => { /* keep the picture */ });
+}
+
 let clashing = false;
 async function startClash() {
   const r = S.raid; if (!r?.fight || r.fight.done || clashing || document.querySelector('.modal')) return;
@@ -651,6 +661,7 @@ function bind() {
   document.getElementById('fight')?.addEventListener('click', startClash);
   document.getElementById('loot')?.addEventListener('click', loot);
   document.getElementById('open')?.addEventListener('click', openChest);
+  mountChest3d();
   document.getElementById('claim')?.addEventListener('click', () => { S.betaChest = true; S.chests++; save(); sfx('good'); render(); toast('Beta tester chest claimed. You need a key to open it.'); });
   document.getElementById('buykey')?.addEventListener('click', () => {
     if (S.keysBought >= KEY_LIMIT_PER_WALLET) return;

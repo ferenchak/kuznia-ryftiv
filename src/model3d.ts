@@ -7,6 +7,7 @@
 //   3. Camera: framed from the bounding sphere, so nothing is cropped at any aspect ratio.
 //   4. Animation: clips baked in by Meshy rigging/animation play through an AnimationMixer.
 import * as THREE from 'three';
+import { PAL } from './scene3d';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -65,9 +66,10 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   host.appendChild(canvas);
 
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xd8cfe8, 0x1a0f2c, 1.2));
-  const key = new THREE.DirectionalLight(0xffe2b0, 2.2); key.position.set(3, 5, 4); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x14f195, 1.4); rim.position.set(-4, 2, -3); scene.add(rim);
+  // Same light rig as scene3d.ts (cool fill, warm forge key from the upper left, rift-teal rim), so models match the arena.
+  scene.add(new THREE.HemisphereLight(0x8a96a8, PAL.slate, 1.3));
+  const key = new THREE.DirectionalLight(0xffd2a8, 2.4); key.position.set(-4, 6, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(PAL.tide, 1.6); rim.position.set(3, 3, -5); scene.add(rim);
 
   // Clone so the cached original stays untouched. SkeletonUtils rebinds bones, so rigged Meshy characters animate correctly.
   const model = cloneSkinned(source) as THREE.Group;
@@ -124,7 +126,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       mixer?.stopAllAction(); mixer?.uncacheRoot(model);
       model.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
-      renderer.dispose(); canvas.remove();
+      renderer.forceContextLoss(); renderer.dispose(); canvas.remove();
     },
   };
 }
