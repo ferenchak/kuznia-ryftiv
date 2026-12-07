@@ -59,11 +59,11 @@ export type HeroClass = 'smith' | 'hacker' | 'hunter' | 'oracle' | 'warden' | 'm
 export const CLASSES: Record<HeroClass, { name: string; color: string; skill: string; bio: string }> = {
   smith: { name: 'Smith', color: '#ff9f43', skill: 'Repairs gear on the road',
     bio: 'Ran a forge by the old bridge before the Crack. Now he forges what falls from the sky, and hates being called a hero.' },
-  hacker: { name: 'Rune Hacker', color: '#14f195', skill: 'Reads runes and old locks',
+  hacker: { name: 'Rune Hacker', color: '#4fd6c8', skill: 'Reads runes and old locks',
     bio: 'Grew up on the scrapyard outside town. Learned to talk to fragments that still hum with signal. Gets paid up front.' },
-  hunter: { name: 'Hunter', color: '#ff4d6d', skill: 'Takes down rift beasts',
+  hunter: { name: 'Hunter', color: '#d9604c', skill: 'Takes down rift beasts',
     bio: 'Hunted wolves for thirty years, and the things crawling out of the Crack for seven. Says the difference is smaller than you think.' },
-  oracle: { name: 'Oracle', color: '#9945ff', skill: 'Sees traps before they spring',
+  oracle: { name: 'Oracle', color: '#a58bd6', skill: 'Sees traps before they spring',
     bio: 'Went blind the night the sky cracked. Since then she hears rift ore singing, and she is rarely wrong.' },
   warden: { name: 'Warden', color: '#e8e2cf', skill: 'Holds the line under fire',
     bio: 'Used to guard the city gate. The gate is gone; the habit of standing first is not.' },
@@ -76,7 +76,7 @@ export const CLASSES: Record<HeroClass, { name: string; color: string; skill: st
 export const HERO_NAMES: Record<HeroClass, string[]> = {
   smith: ['Bor Anvilson', 'Hnat Soot', 'Ostap Hammerhand'],
   hacker: ['Lira Null', 'Vira Cipher', 'Mia Signal'],
-  hunter: ['Grim Greycoat', 'Danko Rift', 'Old Wolf'],
+  hunter: ['Wren Greycoat', 'Danka Rift', 'Old Vixen'],
   oracle: ['Mother Eos', 'Nyx Hollow', 'Old Alder'],
   warden: ['Tor Wall', 'Kael Shield', 'Bohdan Gate'],
   medic: ['Olena Bandage', 'Ruzha Salve', 'Marta Stitch'],
