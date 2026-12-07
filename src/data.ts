@@ -76,7 +76,7 @@ export const CLASSES: Record<HeroClass, { name: string; color: string; skill: st
 export const HERO_NAMES: Record<HeroClass, string[]> = {
   smith: ['Bor Anvilson', 'Hnat Soot', 'Ostap Hammerhand'],
   hacker: ['Lira Null', 'Vira Cipher', 'Mia Signal'],
-  hunter: ['Grim Greycoat', 'Danko Rift', 'Old Wolf'],
+  hunter: ['Wren Greycoat', 'Danka Rift', 'Old Vixen'],
   oracle: ['Mother Eos', 'Nyx Hollow', 'Old Alder'],
   warden: ['Tor Wall', 'Kael Shield', 'Bohdan Gate'],
   medic: ['Olena Bandage', 'Ruzha Salve', 'Marta Stitch'],

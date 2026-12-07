@@ -499,7 +499,7 @@ select option { background: var(--surf); }
 .clash-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .clash-log { margin: 0; font-size: 14px; color: #cfd3da; flex: 1 1 260px; min-height: 2.6em; }
 @media (max-width: 820px) {
-  .arena { aspect-ratio: 16 / 8; }
+  .arena { aspect-ratio: 16 / 6.5; }
   .foe .kicker { display: none; }
   .foe h2 { font-size: 24px; }
   .intent { flex-direction: row; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }

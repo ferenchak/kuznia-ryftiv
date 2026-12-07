@@ -25,7 +25,7 @@ function hero(cls: HeroClass): THREE.Group {
     case 'hunter': tool = part(new THREE.BoxGeometry(0.5, 0.06, 0.06), 0x7a5a3a); tool.position.set(0.2, 0.95, -0.22); tool.rotation.z = 0.5; break;
     default: tool = part(new THREE.SphereGeometry(0.08, 8, 6), PAL.heat2, 0.9); tool.position.set(0, 1.28, 0.18);
   }
-  g.add(tool);
+  tool.scale.multiplyScalar(1.5); g.add(tool);
   return g;
 }
 

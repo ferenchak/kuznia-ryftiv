@@ -32,7 +32,7 @@ interface Raid {
   rift: string; ends: number; power: number; total: number;
   ev?: { id: string; at: number; done: boolean; paused?: number };
   mods: { loot: number; gold: number; rare: number; scroll?: boolean };
-  fight?: { at: number; done: boolean; paused?: number; win?: boolean };
+  fight?: { at: number; done: boolean; paused?: number; win?: boolean; started?: boolean };
   ally?: number; wound?: boolean; log: string[];
 }
 interface State {
@@ -53,7 +53,7 @@ function fresh(): State {
     heroes: [
       { id: uidGen(), cls: 'smith', name: 'Bor Anvilson', rarity: 0, base: 10 },
       { id: uidGen(), cls: 'hacker', name: 'Lira Null', rarity: 0, base: 10 },
-      { id: uidGen(), cls: 'hunter', name: 'Grim Greycoat', rarity: 0, base: 10 },
+      { id: uidGen(), cls: 'hunter', name: 'Wren Greycoat', rarity: 0, base: 10 },
     ],
     items: [], found: {}, scrolls: [], chests: 0, betaChest: false, keys: 0, keysBought: 0, legendSerial: 0,
     raid: null, flags: {}, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
@@ -292,10 +292,12 @@ async function startClash() {
   const r = S.raid; if (!r?.fight || r.fight.done || clashing || document.querySelector('.modal')) return;
   const rift = RIFTS.find(x => x.id === r.rift)!;
   clashing = true;
-  const res = await clash(rift, top3().map(h => ({ cls: h.cls, name: h.name, power: heroPower(h), rarity: h.rarity })),
-    { modal, closeModal, img, sfx, buzz, track, rnd });
+  // A fight left by reloading the page counts as a retreat, so a reload never resets a losing fight.
+  const res = r.fight.started ? { win: false, rounds: 0, retreat: true } : (r.fight.started = true, save(), await clash(rift, top3().map(h => ({ cls: h.cls, name: h.name, power: heroPower(h), rarity: h.rarity })),
+    { modal, closeModal, img, sfx, buzz, track, rnd }));
   clashing = false;
   const g = GUARDIANS[rift.id]?.name ?? 'The guardian';
+  if (!res.win && res.retreat && !res.rounds) toast('The fight was interrupted, so the squad fell back.', 'warn');
   if (res.win) { r.mods.rare += 1; r.mods.gold += 15 + rift.minPower / 5; r.mods.loot += 1; r.log.push(`<b>${g}.</b> Beaten in ${res.rounds} rounds. Its hoard is yours.`); }
   else { r.mods.loot -= 2; r.wound = true; r.log.push(`<b>${g}.</b> ${res.retreat ? 'The squad retreated' : 'The squad was beaten back'} and lost part of the haul.`); }
   r.ends = Date.now() + Math.max(1500, r.fight.paused ?? 0);

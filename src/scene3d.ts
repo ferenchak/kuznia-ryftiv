@@ -97,7 +97,7 @@ export function createStage(host: HTMLElement, opt: { cam?: [number, number, num
     dispose() {
       alive = false; cancelAnimationFrame(raf); ro.disconnect();
       scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry?.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x !== inkMat && x?.dispose()); } });
-      renderer.dispose(); canvas.remove();
+      renderer.forceContextLoss(); renderer.dispose(); canvas.remove();
     },
   };
 }
