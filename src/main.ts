@@ -20,12 +20,13 @@ const heroCut = (h: { cls: HeroClass; hid?: string }, sm = true) => `c-${h.hid ?
 const itemImg = (icon: number, cls = '') => img(`item-${icon}-sm`, cls);
 
 // Collectible hero card. Same painted hero on every tier; the tier changes the backdrop, frame and small details.
-function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier }, power: number, extra = '') {
+function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier; src?: string; serial?: number }, power: number, extra = '') {
   const c = CLASSES[h.cls];
   return `<div class="hcard t${h.rarity} ${extra}" style="--cc:${c.color};--tc:${TIER_COLOR[h.rarity]}">
     <div class="hc-bg"></div>${img(heroCut(h), 'hc-art', h.name)}
     <div class="hc-frame"></div>
     <div class="hc-top"><span class="hc-pow" title="Power">${power}</span><span class="hc-gems" aria-hidden="true">${'<i></i>'.repeat(h.rarity + 1)}</span></div>
+    ${h.src === 'pool' && h.serial ? `<span class="hc-src pool" title="From the fixed pool">#${h.serial} of ${HERO_POOL[h.rarity].toLocaleString('en')}</span>` : h.src === 'guild' ? '<span class="hc-src" title="From a Guild chest: bound, not from the fixed pool">Guild</span>' : ''}
     <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}<em>${TIER[h.rarity]}</em></small></div>
   </div>`;
 }
@@ -68,7 +69,7 @@ function fresh(): State {
       { id: uidGen(), hid: 'wren', cls: 'hunter', name: 'Wren Greycoat', rarity: 0, base: 10 },
     ],
     items: [], found: {}, scrolls: [], chests: 0, betaChest: false, keys: 0, keysBought: 0, legendSerial: 0,
-    raid: null, flags: { tiers: true }, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
+    raid: null, flags: { tiers: true, pool2: true }, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
   };
 }
 let S: State = (() => {
@@ -88,6 +89,12 @@ S.flags ??= {};
 if (!S.flags.tiers) {
   for (const h of S.heroes) h.rarity = ([0, 2, 3, 4][h.rarity] ?? 0) as Tier;
   S.pool = [...HERO_POOL]; S.flags.tiers = true;
+}
+// Saves from before the Guild/pool split: the pool counts only heroes drawn with bought keys.
+if (!S.flags.pool2) {
+  S.pool = HERO_POOL.map((n, t) => n - S.heroes.filter(h => h.src === 'pool' && h.rarity === t).length);
+  for (const h of S.heroes) if (h.src !== 'pool') delete h.serial;
+  S.flags.pool2 = true;
 }
 // Saves from before gear slots: the one item a hero wore moves into its own slot.
 for (const h of S.heroes) {
@@ -220,7 +227,7 @@ function render() {
   if (key) { try { app.querySelector<HTMLElement>(key)?.focus({ preventScroll: true }); } catch { /* selector */ } }
 }
 function renderInner() {
-  const dot = (t: Tab) => ((t === 'map' || t === 'home') && (raidAlert() || raidDone())) || (t === 'story' && S.seenCh.length > +(S.flags.readCh ?? 1)) || (t === 'chests' && S.chests > 0 && keyCount() > 0) ? '<b class="dot"></b>' : '';
+  const dot = (t: Tab) => ((t === 'map' || t === 'home') && (raidAlert() || raidDone())) || (t === 'story' && S.seenCh.length > +(S.flags.readCh ?? 1)) || (t === 'chests' && ((S.chests > 0 && (S.bkeys ?? 0) > 0) || S.keys > 0)) ? '<b class="dot"></b>' : '';
   const navBtn = (t: Tab) => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}" aria-label="${TAB_NAME[t]}">${svg(TAB_ICON[t])}<span>${TAB_NAME[t]}</span>${dot(t)}</button>`;
   const nav = TABS.filter(t => t !== 'profile').map(navBtn).join('');
   const lead = top3()[0];
@@ -276,7 +283,7 @@ function nextStep(): Step {
   if (!S.items.length && matCount >= 2) return { text: 'Forge your first item', sub: 'Drop two materials in the furnace and strike the metal three times.', tab: 'forge' };
   if (r) return { text: 'Squad on the road', sub: `${Math.max(0, Math.ceil((r.ends - Date.now()) / 1000))} seconds left in ${rift?.name}.`, tab: 'map' };
   if (!S.flags.raid) return { text: 'Send your squad into a rift', sub: 'Raids bring back ore, gold and stories.', tab: 'map' };
-  if (S.chests && keyCount()) return { text: 'Open your chest', sub: 'A new hero, a Rift Heart and rare ore are inside.', tab: 'chests' };
+  if ((S.chests && S.bkeys) || S.keys) return { text: 'Open your chest', sub: 'A new hero, a Rift Heart and rare ore are inside.', tab: 'chests' };
   if (!S.betaChest && S.items.length) return { text: 'Claim your tester chest', sub: 'The Guild gives one chest to everyone who has forged.', tab: 'chests' };
   if (S.chests && !keyCount()) return { text: 'Get a key for your chest', sub: S.flags.freeKey ? 'Guild keys come with each guild level and with today\'s tasks.' : 'Take a free tester key in the Vault.', tab: 'chests' };
   if (matCount >= 2) return { text: 'Forge with your ore', sub: `${matCount} materials wait in the storehouse.`, tab: 'forge' };
@@ -322,7 +329,7 @@ function homeView() {
 function todayHTML() {
   const d = rollDay(), all = dailyAllDone();
   return `<div class="today box"><div class="td-streak"><h3>Day ${d.streak} of 7</h3>
-      <ol class="dots">${[1, 2, 3, 4, 5, 6, 7].map(i => `<li class="${i < d.streak || (i === d.streak && d.gift) ? 'got' : i === d.streak ? 'now' : ''}" title="Day ${i}: ${STREAK_GIFT(i)}">${i === 7 ? img('key-sm', 'chip-ic', 'Key') : i}</li>`).join('')}</ol>
+      <ol class="dots">${[1, 2, 3, 4, 5, 6, 7].map(i => `<li class="${i < d.streak || (i === d.streak && d.gift) ? 'got' : i === d.streak ? 'now' : ''}" title="Day ${i}: ${STREAK_GIFT(i)}">${i === 7 ? img('key-sm', 'chip-ic', 'Key') : i}</li>`).join('')}</ol><small class="d7">Day 7: a Guild key</small>
       ${d.gift ? `<small class="muted">Come back tomorrow for ${STREAK_GIFT(d.streak % 7 + 1)}. Day 7 brings a Guild key.</small>` : `<button class="btn gift sm" id="dgift">Take today's gift: ${STREAK_GIFT(d.streak)}</button>`}</div>
     <div class="td-tasks"><h3>Today's tasks</h3><ul>${DAILY_TASKS.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0); return `<li class="${n >= t.n ? 'ok' : ''}"><span>${t.t}</span><b>${n}/${t.n}</b></li>`; }).join('')}</ul>
       ${d.paid ? '<small class="muted">Done for today. New tasks tomorrow.</small>' : `<button class="btn ${all ? 'primary' : 'ghost'} sm" id="dpay" ${all ? '' : 'disabled'}>${all ? 'Claim a Guild key and 60 gold' : 'Reward: a Guild key and 60 gold'}</button>`}</div></div>`;
@@ -393,7 +400,7 @@ function marketView() {
       <div class="mk-row"><button class="btn primary" id="buykey-chain" ${S.keysBought >= KEY_LIMIT_PER_WALLET ? 'disabled' : ''}>${S.wallet ? `Buy a key for ${DEVNET_KEY_PRICE} devnet SOL` : 'Connect wallet to buy a key'}</button>
       <a class="btn ghost" href="https://faucet.solana.com" target="_blank" rel="noopener">Get free devnet SOL</a>
 </div>
-      <small class="muted">You own ${S.keysBought} of ${KEY_LIMIT_PER_WALLET} keys allowed per wallet.</small></div></div>
+      <small class="muted">You bought ${S.keysBought} of ${KEY_LIMIT_PER_WALLET}. Today the cap is counted in this browser; at launch the mint enforces it per wallet.</small></div></div>
     <div class="box"><h3>Offers from other guilds <span>New every day</span></h3>
       <p class="muted mk-note">Guilds sell Common to Rare heroes for gold. Mythic and Legendary heroes only come out of chests, from the fixed pool.</p>
       <div class="offers">${of.length ? of.map(o => `<div class="offer">${cardHTML(o.hero, o.hero.base, 'mini')}
@@ -761,14 +768,14 @@ async function smeltInner() {
 // ---------- chests ----------
 function chestsView() {
   const poolLeft = S.pool.reduce((a, b) => a + b, 0);
-  return `${head('Guild vault', 'Chests', 'Every chest holds a Rift Heart, rare materials and one hero from a fixed public pool.')}
+  return `${head('Guild vault', 'Chests', 'Every chest holds a Rift Heart, rare materials and one hero. Guild keys open Common to Rare; bought keys draw from the fixed pool.')}
   <section class="chests">
     <div class="vault">
       <div id="chestart" class="chest-stage"><div class="plinth"></div>${img('chest', 'chest-img', 'Chest')}<div class="burst"></div></div>
       <div class="counts"><span class="chip lg">Chests <b>${S.chests}</b></span><span class="chip lg" title="Guild keys are earned in play and bound to you">${img('key-sm', 'chip-ic')}Guild keys <b>${S.bkeys ?? 0}</b></span><span class="chip lg" title="Bought keys can be traded at launch">${img('key-sm', 'chip-ic')}Bought keys <b>${S.keys}</b></span></div>
-      ${!S.chests ? '<button class="btn primary big" disabled>No chest yet</button>' : !keyCount() ? '<button class="btn primary big" disabled>You need a key</button>' : `<div class="openrow">
-        ${S.bkeys ? '<button class="btn primary big" id="open">Open with a Guild key<small>Common to Rare</small></button>' : ''}
-        ${S.keys && S.pool.some(n => n > 0) ? '<button class="btn primary big" id="open-paid">Open with a bought key<small>Fixed pool, up to Legendary</small></button>' : ''}</div>`}
+      ${!(S.chests && S.bkeys) && !S.keys ? `<button class="btn primary big" disabled>${!S.chests ? 'No chest yet' : 'You need a key'}</button>` : `<div class="openrow">
+        ${S.bkeys && S.chests ? '<button class="btn primary big" id="open">Open with a Guild key<small>Common to Rare</small></button>' : ''}
+        ${S.keys && S.pool.some(n => n > 0) ? '<button class="btn primary big" id="open-paid">Open a bought chest<small>Fixed pool, up to Legendary</small></button>' : ''}</div>`}
       ${S.flags.freeKey ? '' : '<button class="btn ghost" id="freekey">Take one free tester key</button>'}
       <p class="muted vault-how">Chests come from beaten guardians: the first win over each one always leaves a chest. Guild keys come with every guild level and with today's tasks, and open a Guild chest: Common ${GUILD_ODDS[0]}%, Uncommon ${GUILD_ODDS[1]}%, Rare ${GUILD_ODDS[2]}%. Only bought keys draw from the fixed pool.</p>
       ${S.betaChest ? '' : S.items.length ? `<button class="btn ghost" id="claim">Claim your beta tester chest</button>`
@@ -776,7 +783,7 @@ function chestsView() {
     </div>
     <div class="side">
       <div class="box"><h3>Keys</h3>
-        <p class="muted">At launch: 1 SOL each, up to ${KEY_LIMIT_PER_WALLET} per wallet, ${TOTAL_KEYS.toLocaleString('en')} in total. Only a bought key draws from the fixed pool below, the one place Mythic and Legendary heroes come from. Bought keys can be traded. No resale value is promised.</p>
+        <p class="muted">At launch: 1 SOL each, up to ${KEY_LIMIT_PER_WALLET} per wallet, ${TOTAL_KEYS.toLocaleString('en')} in total. A bought key comes with its own chest and draws from the fixed pool below, the one place Mythic and Legendary heroes come from. Bought keys can be traded. No resale value is promised.</p>
         <button class="btn ${keyCount() ? 'ghost' : 'primary'}" data-tab="market">Get a key in the Market</button>
         <div class="meter"><div style="width:${S.keysBought / KEY_LIMIT_PER_WALLET * 100}%"></div></div>
         <small class="muted">You bought ${S.keysBought} of ${KEY_LIMIT_PER_WALLET}. Today this cap is counted in this browser; at launch the mint enforces it per wallet. Keys left at launch: ${TOTAL_KEYS.toLocaleString('en')}.</small></div>
@@ -805,8 +812,9 @@ async function openChest(paid = false) {
   try { await openChestInner(paid); } finally { busy = false; }
 }
 async function openChestInner(paid = false) {
-  if (!S.chests || !(paid ? S.keys : S.bkeys)) return;
-  S.chests--; if (paid) S.keys--; else S.bkeys!--;
+  // A bought key comes with its own chest; a Guild key opens a chest won from a guardian.
+  if (paid ? !S.keys : !S.chests || !S.bkeys) return;
+  if (paid) S.keys--; else { S.chests--; S.bkeys!--; }
   let rar: Tier = 0, serial: number | undefined;
   if (paid) {
     // Bought key: the fixed public pool. Each hero taken from it gets its serial within its tier.
@@ -948,7 +956,8 @@ function squadView() {
       ${!onExped(h.id) && S.heroes.some(o => o.hid === h.hid && o.id !== h.id && !t3.has(o.id) && !listed(o.id) && !onExped(o.id) && o.rarity <= h.rarity && !(o.rarity >= 3 && o.serial)) && (t3.has(h.id) || S.heroes.filter(o => o.hid === h.hid).sort((a, b) => b.rarity - a.rarity || b.base - a.base)[0].id === h.id) ? `<button class="btn sm ghost" data-fuse="${h.id}">Fuse a duplicate copy</button>` : ''}
       ${onExped(h.id) ? '<span class="badge exb">On expedition</span>' : ''}</div>`;
   }).join('')}</section>
-  <section class="box dossier"><h3>Guild roster <span>${S.heroes.filter((h, i, all) => all.findIndex(o => o.hid === h.hid) === i).length}/${HEROES.length}</span></h3>
+  <section class="box dossier"><h3>Guild roster <span>${found()}/${HEROES.length} found</span></h3>
+    <div class="meter"><div style="width:${found() / HEROES.length * 100}%"></div></div>
     <p class="dos-note">${nextMs ? `Find ${nextMs[0]} different heroes for ${nextMs[1]}. ` : 'All twenty found. '}Twenty heroes answer the forge. Any of them can come out of a chest at any tier, from Common to Legendary. Each card shows your best copy.</p>
     <ul class="roster">${HEROES.map(d => {
       const mine = S.heroes.filter(h => h.hid === d.id), have = mine.length > 0;
@@ -1186,7 +1195,7 @@ function bind() {
   document.getElementById('open-paid')?.addEventListener('click', () => openChest(true));
   document.getElementById('claim')?.addEventListener('click', () => { S.betaChest = true; S.chests++; save(); sfx('good'); render(); toast('Beta tester chest claimed. You need a key to open it.'); });
   app.querySelectorAll<HTMLButtonElement>('[data-gear]').forEach(b => b.onclick = () => { const [hid, slot] = b.dataset.gear!.split(':'); gearPicker(hid, slot); });
-  app.querySelectorAll<HTMLButtonElement>('[data-fuse]').forEach(b => b.onclick = () => fuse(b.dataset.fuse!));
+  app.querySelectorAll<HTMLButtonElement>('[data-fuse]').forEach(b => b.onclick = () => { if (b.dataset.armed) return fuse(b.dataset.fuse!); b.dataset.armed = '1'; b.textContent = 'Tap again: the weaker copy is used up'; b.classList.add('primary'); });
   document.getElementById('autoeq')?.addEventListener('click', autoEquip);
   document.getElementById('exped-go')?.addEventListener('click', startExped);
   document.getElementById('exped-take')?.addEventListener('click', takeExped);
@@ -1200,3 +1209,7 @@ window.setInterval(() => { if ((S.listings ?? []).length && settleSales() && !do
 fx.then(m => m.initSky()).catch(() => { /* WebGL unavailable */ });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+// One event per visit, so D1/D7 retention counts players who only look at Home.
+S.flags.firstDay ??= dayKey();
+track('app_opened', { streak: rollDay().streak, days_since_first: Math.round((Date.parse(dayKey()) - Date.parse(String(S.flags.firstDay))) / 864e5), level: level() });
