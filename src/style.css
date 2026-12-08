@@ -1571,17 +1571,45 @@ body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .penn
 .m3d.ready > img { opacity: 0; transition: opacity .3s; }
 .hp-art3d { width: 120px; height: 150px; }
 .herobox { position: relative; }
-.hc-wrap { position: relative; }
-.h3d-btn { position: absolute; top: 40px; right: 8px; z-index: 3; min-width: 44px; height: 32px; padding: 0 10px; border-radius: 16px; border: 2px solid var(--iron-d);
+.hcard .h3d-btn { position: absolute; left: 50%; bottom: 62px; translate: -50% 0; z-index: 3; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 22px; white-space: nowrap; border: 2px solid var(--iron-d);
   background: linear-gradient(180deg, #4ff0dc, #22b8a6); color: #0c2a27; font: 800 13px var(--ui); cursor: pointer; box-shadow: 0 2px 0 var(--iron-d); }
-.h3d-btn:focus-visible, .sc-moves button:focus-visible { outline: 3px solid #ffc247; outline-offset: 2px; }
-.showcase { width: min(440px, 94vw); padding: 18px 18px 20px; text-align: center; background: radial-gradient(120% 80% at 50% 30%, color-mix(in srgb, var(--tc) 30%, #2d1f55), #160f2e); border: 2px solid var(--iron-d); box-shadow: inset 0 0 0 2px var(--tc); }
-.sc-stage { height: min(52vh, 420px); margin: 4px 0 8px; }
-.sc-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 92%; }
-.sc-plinth { position: absolute; left: 22%; right: 22%; bottom: 8%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, #ff9a4a66, #3ee6d022 60%, transparent); z-index: -1; }
-.showcase h3 { font: 700 26px/1 var(--display); margin: 0 0 4px; color: #f3ead8; }
-.sc-sub { margin: 0 0 12px; color: #c9bfe0; font-size: 13px; }
-.sc-moves { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-.sc-moves button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 2px solid var(--iron-d); background: #2c1f52; color: #f3ead8; font: 700 14px var(--ui); cursor: pointer; }
-.sc-moves button.on { background: linear-gradient(180deg, #ffd15c, #ff7a2f); color: #1a0f06; }
+.h3d-btn:focus-visible, .hst-moves button:focus-visible { outline: 3px solid #ffc247; outline-offset: 2px; }
+.hero-stage { width: min(440px, 94vw); padding: 18px 18px 20px; text-align: center; background: radial-gradient(120% 80% at 50% 30%, color-mix(in srgb, var(--tc) 30%, #2d1f55), #160f2e); border: 2px solid var(--iron-d); box-shadow: inset 0 0 0 2px var(--tc); }
+.hst-stage { height: min(52vh, 420px); margin: 4px 0 8px; }
+.hst-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 92%; }
+.hst-plinth { position: absolute; left: 22%; right: 22%; bottom: 8%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--cc) 55%, transparent), transparent); z-index: 0; }
+.hst-stage > canvas.model3d { z-index: 1; }
+.hero-stage h3 { font: 700 26px/1 var(--display); margin: 0 0 4px; color: #f3ead8; }
+.hst-sub { margin: 0 0 12px; color: #c9bfe0; font-size: 13px; }
+.hst-moves { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (max-width: 420px) { .hst-moves { grid-template-columns: repeat(2, 1fr); } }
+.hst-moves button:disabled { opacity: .5; cursor: default; }
+.hst-sub .hst-tier { display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--tc); color: #160f2e; font-weight: 700; }
+.hst-sub b { color: #3ee6d0; }
+.hst-hint { margin: 10px 0 0; color: #a99cc8; font-size: 12px; }
+.hst-moves button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 2px solid var(--iron-d); background: #2c1f52; color: #f3ead8; font: 700 14px var(--ui); cursor: pointer; }
+.hst-moves button.on { background: linear-gradient(180deg, #ffd15c, #ff7a2f); color: #1a0f06; }
 @media (prefers-reduced-motion: reduce) { .m3d > canvas.model3d, .m3d.ready > img { transition: none; } }
+
+/* v9 desktop delve: the room is narrow, so the free sides carry the run's state. Hidden where there is no room for them. */
+.holdrun:has(.hr-side) { grid-template-columns: 1fr auto 1fr; }
+.holdrun:has(.hr-side) .hr-stage { grid-column: 2; grid-row: 1; }
+.hr-side { grid-row: 1; align-self: start; margin-top: 96px; width: min(250px, calc(100% - 28px)); max-height: 86dvh; overflow: auto; padding: 16px; border-radius: 14px;
+  background: #1d1540e6; border: 2px solid #0b0f15; box-shadow: inset 0 0 0 1px #ffffff14; color: #f3ead8; font: 14px/1.35 var(--ui); }
+.hr-side.l { grid-column: 1; justify-self: end; margin-right: 16px; }
+.hr-side.r { grid-column: 3; justify-self: start; margin-left: 16px; }
+.hr-side h3 { font: 700 22px/1.1 var(--display); margin: 0 0 8px; }
+.hr-side h4 { font: 700 15px var(--ui); margin: 14px 0 6px; color: #c9bfe0; }
+.hs-sp { margin: 0; color: #d9d0ec; font-size: 13px; } .hs-sp b { display: block; color: #3ee6d0; font-size: 14px; }
+.hs-pw { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.hs-pw li { display: grid; grid-template-columns: 36px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; }
+.hs-pw li.none { display: block; color: #a99cc8; font-size: 13px; }
+.hs-pw .hr-ic { grid-row: span 2; width: 36px; aspect-ratio: 1; border-radius: 8px; background-size: 400% 400%; background-repeat: no-repeat; }
+.hs-pw b { font-size: 13px; } .hs-pw small { color: #ffc247; font-size: 12px; }
+.hs-floor { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.hs-floor li { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 8px; color: #a99cc8; }
+.hs-floor li i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #6b5f92; flex: none; }
+.hs-floor li.rest i { border-color: #ffd27a; } .hs-floor li.boss i { border-color: #ff6b5b; width: 14px; height: 14px; }
+.hs-floor li.done { color: #7d72a3; } .hs-floor li.done i { background: #3ee6d0; border-color: #3ee6d0; }
+.hs-floor li.now { background: #3ee6d022; color: #f3ead8; font-weight: 700; } .hs-floor li.now i { background: #ffc247; border-color: #ffc247; box-shadow: 0 0 10px #ffc247; }
+@media (max-width: 1099px), (orientation: portrait) { .hr-side { display: none; } .holdrun:has(.hr-side) { grid-template-columns: 1fr; } .holdrun:has(.hr-side) .hr-stage { grid-column: 1; } }

@@ -93,7 +93,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // The arena is 720 wide; on tall phones it grows taller so it fills the screen instead of leaving bars.
     // Phones see a closer camera (600 wide) so the hero and foes read at thumb size; wide screens see more of the field.
     const portrait = innerWidth < innerHeight;
-    W = portrait ? 600 : Math.round(Math.min(1500, Math.max(1000, 820 * innerWidth / innerHeight))); H = portrait ? Math.round(Math.min(1400, Math.max(980, 600 * innerHeight / innerWidth))) : 820;
+    W = portrait ? 600 : o.mode === 'delve' && innerWidth >= 1100 ? 960 : Math.round(Math.min(1500, Math.max(1000, 820 * innerWidth / innerHeight))); H = portrait ? Math.round(Math.min(1400, Math.max(980, 600 * innerHeight / innerWidth))) : 820;
     const root = document.createElement('div');
     root.className = 'holdrun';
     root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Hold the Rift');
@@ -103,7 +103,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         <button class="hr-pause" aria-label="Pause">II</button></div>
       <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>${o.hero.sp.name}</span></button>
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
-      <p class="hr-hint">${o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still and your hero attacks. Clear the room, then take the door at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p></div>`;
+      <p class="hr-hint">${o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still and your hero attacks. Clear the room, then take the door at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p></div>${o.mode === 'delve' && !portrait ? `
+      <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p><h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
+      <aside class="hr-side r" aria-label="Floor"><h3>Depth ${o.depth}</h3><ol class="hs-floor">${Array.from({ length: 10 }, (_, i) => `<li data-r="${i + 1}" class="${i === 9 ? 'boss' : (i === 2 || i === 6) && !o.tutorial ? 'rest' : ''}"><i></i><span>${i === 9 ? 'Guardian' : (i === 2 || i === 6) && !o.tutorial ? 'Forge spirit' : `Room ${i + 1}`}</span></li>`).join('')}</ol></aside>` : ''}`;
     document.body.appendChild(root);
     document.documentElement.classList.add('in-run');
     const cv = root.querySelector('canvas')!, ctx = cv.getContext('2d')!;
@@ -218,7 +220,15 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         addFx(k === 'boss' ? WW / 2 : x, k === 'boss' ? 220 : y, 44, '#3fe6d0', 0.9, true);
       }
     }
+    // Desktop side panels: the powers picked so far, and the floor's ten rooms with the current one lit.
+    function sidePowers() {
+      const ul = root.querySelector('.hs-pw'); if (!ul) return;
+      ul.innerHTML = Object.keys(lv).map(id => { const c = CARDS.find(x => x.id === id)!, ix = CARDS.indexOf(c), cell = ix % 16, sheet = o.iconArt ? o.iconArt(ix < 16 ? 1 : 2) : '';
+        return `<li>${sheet ? `<span class="hr-ic" style="background-image:url(${sheet});background-position:${(cell % 4) * 100 / 3}% ${Math.floor(cell / 4) * 100 / 3}%"></span>` : ''}<b>${c.name}</b><small>Level ${lv[id]} of 5</small></li>`; }).join('');
+    }
+    function sideFloor() { root.querySelectorAll<HTMLElement>('.hs-floor li').forEach(li => { const r = +li.dataset.r!; li.classList.toggle('done', r < room); li.classList.toggle('now', r === room); if (r === room) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); }); }
     function enterRoom() {
+      sideFloor();
       rest = (room === 3 || room === 7) && !o.tutorial; restUsed = false;
       layoutRoom(); roomOpen = rest; shots.length = 0; zones.length = 0;
       P.x = WW / 2; P.y = WH - 140; cam.y = WH - H;
@@ -439,7 +449,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       over.querySelectorAll<HTMLButtonElement>('.hr-card').forEach(b => b.onclick = () => {
         if (performance.now() - openedAt < 300) return;
         const { c, r } = rolled[+b.dataset.i!];
-        lv[c.id] = (lv[c.id] ?? 0) + 1; val[c.id] = v(c.id) + c.base * RAR[r].m; picks.push(c.id);
+        lv[c.id] = (lv[c.id] ?? 0) + 1; val[c.id] = v(c.id) + c.base * RAR[r].m; picks.push(c.id); sidePowers();
         if (c.id === 'hide') { const k = P.hp / P.max; P.max = (100 + 4 * h.power) * h.hpMul * o.hero.startHp * (1 + v('hide')); P.hp = P.max * k; }
         over.hidden = true; over.innerHTML = ''; paused = false; restOffer = false; last = performance.now();
       });

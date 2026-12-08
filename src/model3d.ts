@@ -88,10 +88,14 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   let curAct: THREE.AnimationAction | null = null;
   const play = (name: string) => {
     const c = THREE.AnimationClip.findByName(clips, name); if (!mixer || !c) return;
-    const a = mixer.clipAction(c); if (a === curAct) { a.reset().play(); return; }
+    const a = mixer.clipAction(c);
+    // Strikes and cheers play once and settle back into the idle; idle and run loop.
+    if (!/idle|run|walk/i.test(name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+    if (a === curAct) { a.reset().play(); return; }
     a.reset().play(); if (curAct) curAct.crossFadeTo(a, 0.2, false); curAct = a;
   };
   if (mixer && chosen && !reduced) { curAct = mixer.clipAction(chosen); curAct.play(); }
+  mixer?.addEventListener('finished', e => { if (e.action === curAct && chosen) play(chosen.name); });
 
   const resize = () => {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;

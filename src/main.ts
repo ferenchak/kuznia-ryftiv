@@ -592,10 +592,11 @@ const HERO3D: HeroClass[] = ['smith', 'hacker', 'hunter', 'oracle', 'warden', 'm
 const heroModel = (h: { cls: HeroClass; hid?: string }) => HERO3D.includes(h.cls) && (h.hid ?? COMMON_HERO[h.cls]) === COMMON_HERO[h.cls] ? `/models/heroes/${h.cls}.glb?v=2` : undefined;
 // Mounts a turning 3D model into host; closeModal disposes it. Resolves null if WebGL or the file fails (the painting stays).
 async function stage3d(host: HTMLElement, url: string, opt: import('./model3d').StageOptions) {
+  if (!host) return null;
   const { mountModel } = await import('./model3d');
   const st = await mountModel(host, url, opt);
   if (!st) return null;
-  if (!host.isConnected) { st.dispose(); return null; }
+  if (!host.isConnected || host.closest('.closing')) { st.dispose(); return null; }
   (host as HTMLElement & { _stage?: typeof st })._stage = st; host.classList.add('ready');
   return st;
 }
@@ -604,16 +605,18 @@ const dropStages = (root: ParentNode) => root.querySelectorAll<HTMLElement & { _
 function heroShowcase(h: Hero) {
   const url = heroModel(h); if (!url) return;
   const MOVES: [string, string][] = [['idle', 'Stand'], ['run', 'Run'], ['attack', KIT[h.cls].atk.split(/[ ,.]/)[0] || 'Strike'], ['victory', 'Cheer']];
-  const m = modal(`<div class="panel showcase t${h.rarity}" style="--tc:${TIER_COLOR[h.rarity]};--cc:${CLASSES[h.cls].color}"><button class="iconbtn x" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="sc-stage m3d">${img(heroCut(h), 'sc-art', '')}<span class="sc-plinth" aria-hidden="true"></span></div>
-    <h3>${h.name.split(',')[0]}</h3><p class="sc-sub">${CLASSES[h.cls].name}. Drag to turn.</p>
-    <div class="sc-moves" role="group" aria-label="Moves">${MOVES.map(([k, l], i) => `<button class="${i ? '' : 'on'}" data-mv="${k}" aria-pressed="${!i}">${l}</button>`).join('')}</div></div>`);
+  const m = modal(`<div class="panel hero-stage t${h.rarity}" style="--tc:${TIER_COLOR[h.rarity]};--cc:${CLASSES[h.cls].color}"><button class="iconbtn x" aria-label="Close">${svg(ICON.close, 18)}</button>
+    <div class="hst-stage m3d">${img(heroCut(h), 'hst-art', '')}<span class="hst-plinth" aria-hidden="true"></span></div>
+    <h3>${h.name.split(',')[0]}</h3><p class="hst-sub"><span class="hst-tier">${TIER[h.rarity]}</span> ${CLASSES[h.cls].name}, power ${heroPower(h)}. <b>${powerOf(h).name}</b></p>
+    <div class="hst-moves" role="group" aria-label="Moves">${MOVES.map(([k, l], i) => `<button class="${i ? '' : 'on'}" data-mv="${k}" aria-pressed="${!i}" disabled>${l}</button>`).join('')}</div><p class="hst-hint">Drag the hero to turn.</p></div>`);
   m.querySelector('.x')!.addEventListener('click', () => closeModal(m));
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
-  const host = m.querySelector<HTMLElement>('.sc-stage')!;
-  stage3d(host, url, { clip: 'idle', spin: 0.35, tilt: 0.1, zoom: 1.25 }).then(st => {
+  const host = m.querySelector<HTMLElement>('.hst-stage')!;
+  stage3d(host, url, { clip: 'idle', spin: 0.35, tilt: 0.06, zoom: 1.55 }).then(st => {
+    if (!st) { m.querySelector('.hst-moves')?.remove(); m.querySelector('.hst-hint')?.remove(); return; }
+    m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.disabled = false);
     m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.onclick = () => {
-      st?.play(b.dataset.mv!);
+      st.play(b.dataset.mv!);
       m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); });
     });
   });
@@ -1358,7 +1361,7 @@ function squadView() {
       const free = S.items.filter(x => x.slot === slot && (!worn(x.id) || x.id === it?.id) && !listed(x.id));
       return `<button ${onExped(h.id) ? 'disabled' : ''} class="gslot ${it ? 'on' : ''} ${!it && free.length ? 'can' : ''}" data-gear="${h.id}:${slot}" aria-label="${slot} for ${h.name}: ${it ? it.name : 'empty'}">${it ? itemImg(it.icon, 'eq-ic') : `<span class="eq-empty">${free.length ? '+' : ''}</span>`}<span><small>${slot[0].toUpperCase() + slot.slice(1)}</small><b>${it ? `+${it.power}` : free.length ? `${free.length} free` : 'None'}</b></span></button>`;
     }).join('');
-    return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${heroModel(h) ? `<div class="hc-wrap">${cardHTML(h, heroPower(h))}<button class="h3d-btn" data-h3d="${h.id}" aria-label="See ${h.name} in 3D">3D</button></div>` : cardHTML(h, heroPower(h))}
+    return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${heroModel(h) ? cardHTML(h, heroPower(h)).replace(/<\/div>\s*$/, `<button class="h3d-btn" data-h3d="${h.id}" aria-label="View ${h.name} in 3D">View in 3D</button></div>`) : cardHTML(h, heroPower(h))}
       ${t3.has(h.id) ? '<span class="sq-badge">Raid squad</span>' : ''}
       ${superHTML(h)}
       ${levelHTML(h)}
