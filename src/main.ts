@@ -50,6 +50,7 @@ interface State {
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
   bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
   dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
+  avatar?: string; crest?: [number, number];
   hold?: { depth: number; best: Record<number, number>; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[] };
 }
 // One day of play: a login streak (gift once a day) and three small tasks that pay a Guild key.
@@ -202,7 +203,7 @@ function toast(msg: string, kind: 'ok' | 'warn' | 'epic' = 'ok') {
 
 const chapterOpen = (id: string) => ({
   night: true, firstcraft: S.items.length > 0, firstraid: !!S.flags.raid, lanterns: !!S.flags.squad,
-  heart: !!S.flags.chest, prism: squadPower() >= 40, spire: squadPower() >= 140,
+  heart: !!S.flags.chest, prism: squadPower() >= 40, spire: squadPower() >= 140, well: (S.bld?.keep ?? 0) >= 6,
 } as Record<string, boolean>)[id];
 function checkChapters() {
   const nu = CHAPTERS.filter(c => chapterOpen(c.id) && !S.seenCh.includes(c.id));
@@ -235,17 +236,17 @@ function render() {
 function renderInner() {
   refreshCharges();
   const dot = (t: Tab) => ((t === 'map') && (raidAlert() || raidDone())) || (t === 'chests' && ((S.chests > 0 && (S.bkeys ?? 0) > 0) || S.keys > 0)) ? '<b class="dot"></b>' : '';
-  const dockBtn = (t: Tab, label = TAB_NAME[t]) => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''}>${svg(TAB_ICON[t], 24)}<span>${label}</span>${dot(t)}</button>`;
+  const dockBtn = (t: Tab, label = TAB_NAME[t]) => `<button data-tab="${t}" class="${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''}>${img(DOCK_IC[t] ?? 'ic-riftside', 'dk-ic', '')}<span>${label}</span>${dot(t)}</button>`;
   const lead = top3()[0];
   const c = S.charges!;
   app.innerHTML = `
   <header class="hud">
     <button class="profile-chip" data-tab="profile" aria-label="${guildName()}, guild level ${level()}. Open profile">
-      <span class="pc-ava t${lead?.rarity ?? 0}" style="--p:${levelProgress() * 100}">${lead ? img(heroArt(lead), '', '') : ''}<b>${level()}</b></span>
+      <span class="pc-ava fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(lead)}<b>${level()}</b></span>
       <span class="pc-txt"><b>${guildName()}</b><small>Guild level ${level()}</small></span></button>
     <div class="res">
-      <button class="chip" data-info="gold" aria-label="${S.gold} gold"><i class="coin"></i><b id="gold">${lastGold}</b></button>
-      <button class="chip" data-info="dust" aria-label="${S.dust ?? 0} Rift Dust"><i class="dust"></i><b>${S.dust ?? 0}</b></button>
+      <button class="chip" data-info="gold" aria-label="${S.gold} gold">${img('ic-gold-sm', 'chip-ic big', '')}<b id="gold">${lastGold}</b></button>
+      <button class="chip" data-info="dust" aria-label="${S.dust ?? 0} Rift Dust">${img('ic-dust-sm', 'chip-ic big', '')}<b>${S.dust ?? 0}</b></button>
       <button class="chip" data-info="keys" aria-label="${S.bkeys ?? 0} Guild keys">${img('key-sm', 'chip-ic')}<b>${S.bkeys ?? 0}</b></button>
       ${S.keys ? `<button class="chip bought" data-info="bought" aria-label="${S.keys} bought keys">${img('key-sm', 'chip-ic')}<b>${S.keys}</b><small>bought</small></button>` : ''}
     </div>
@@ -255,10 +256,11 @@ function renderInner() {
       ${S.wallet ? `<button class="btn ghost sm" id="wallet">${shortAddr(S.wallet)} <em id="bal"></em></button>` : `<button class="btn sm teal" id="wallet" aria-label="Connect wallet">${svg('<path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H3zM3 7l13-4v4M16 13h.01"/>', 18)}<span>Connect wallet</span></button>`}
     </div>
   </header>
+  ${VIEW_BG[tab] ? `<div class="view-bg" aria-hidden="true">${img(VIEW_BG[tab]!, '', '')}</div>` : ''}
   <main class="view v-${tab}">${tab === 'home' ? '' : `<button class="back" data-tab="home">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}Riftside</button>`}${{ market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView }[tab]()}</main>
   <nav class="dock ${tab === 'home' ? '' : 'alt'}" aria-label="Main">${dockBtn('home', 'Riftside')}${dockBtn('squad')}
-    <button class="hold-btn" id="hold" aria-label="Hold the Rift, ${c.n} of ${maxCharges()} charges"><span class="hb-ring">${svg('<path d="M12 2l2 6-2 3 3 4-3 7M12 2l-2 6 2 3-3 4 3 7"/>', 30)}</span><b>Hold the Rift</b><small>${c.n}/${maxCharges()}</small></button>
-    ${dockBtn('forge')}${dockBtn('map')}</nav>`;
+    <button class="hold-btn" id="hold" aria-label="Hold the Rift, ${c.n} of ${maxCharges()} charges"><span class="hb-ring">${img('ic-hold-sm', 'hb-ic', '')}</span><b>Hold the Rift</b><span class="pips" aria-hidden="true">${Array.from({ length: maxCharges() }, (_, i) => `<i class="${i < c.n ? 'on' : ''}"></i>`).join('')}</span></button>
+    ${dockBtn('forge')}${dockBtn('chests', 'Vault')}</nav>`;
   bind();
   if (S.gold !== lastGold) countUp(document.getElementById('gold')!, lastGold, S.gold);
   lastGold = S.gold;
@@ -311,7 +313,7 @@ const PLOTS: Record<BId | 'market' | 'plot', { t: [number, number]; w: [number, 
   tower: { t: [81, 41], w: [84, 40] }, gate: { t: [15, 54], w: [17, 44] }, sluice: { t: [80, 54], w: [33, 72] },
   market: { t: [33, 68], w: [76, 72] }, plot: { t: [67, 68], w: [50, 79] },
 };
-const VAULT_POS = { t: [50, 52], w: [50, 60] };
+const VAULT_POS = { t: [50, 47], w: [50, 58] };
 const bl = (id: BId) => S.bld![id] ?? 0;
 const bDef = (id: BId) => BUILDINGS.find(b => b.id === id)!;
 const builders = () => (bl('keep') >= 5 ? 2 : 1);
@@ -330,6 +332,77 @@ const fmtTime = (ms: number) => { const s = Math.ceil(ms / 1000); return s >= 36
 function oreHave(el: El, r: Rarity) { let n = 0; for (let x = r; x <= 3; x++) n += S.mats[`${el}:${x}`] ?? 0; return n; }
 function takeOre(el: El, r: Rarity, n: number) { for (let x = r; x <= 3 && n > 0; x++) { const k = `${el}:${x}`, t = Math.min(n, S.mats[k] ?? 0); S.mats[k] = (S.mats[k] ?? 0) - t; if (!S.mats[k]) delete S.mats[k]; n -= t; } }
 interface Gate { ok: boolean; why: string }
+// ---------- v6: identity, building stages ----------
+const DOCK_IC: Partial<Record<Tab, string>> = { home: 'ic-riftside-sm', squad: 'ic-heroes-sm', forge: 'ic-forge-sm', chests: 'ic-vault-sm', map: 'ic-raids-sm' };
+const VIEW_BG: Partial<Record<Tab, string>> = { squad: 'bg-heroes', forge: 'bg-forge', chests: 'bg-vault', market: 'bg-market', profile: 'bg-guild', book: 'bg-guild', story: 'bg-guild', faq: 'bg-guild', map: 'bg-guild' };
+const AVATARS = Array.from({ length: 12 }, (_, i) => `av-${i + 1}`);
+const CRESTS = [
+  '<path d="M7 5h10l-2 5H9zM11 10h2v9h-2z"/>', '<path d="M12 3l5 7-5 11-5-11z"/>', '<path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/>',
+  '<path d="M5 19l2-9-3-5 5 2 3-3 3 3 5-2-3 5 2 9-7-4z"/>', '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M21 12v3"/>', '<path d="M4 9h12l4 3H8l-4 5zM9 17h6v3H9z"/>',
+];
+const CREST_COL = ['#3ee6d0', '#ff7a2f', '#f3ead8', '#b48cff'];
+const crest = () => S.crest ?? [0, 0];
+const frameTier = () => { const l = level(); return l >= 20 ? 3 : l >= 10 ? 2 : l >= 5 ? 1 : 0; };
+const FRAME_NAME = ['Iron', 'Copper', 'Rift crystal', 'Gold'];
+const FRAME_AT = [1, 5, 10, 20];
+function avatarImg(lead?: Hero) {
+  const a = S.avatar;
+  if (a?.startsWith('h:')) { const h = S.heroes.find(x => x.id === a.slice(2)); if (h) return img(heroArt(h), 'ava-hero', ''); }
+  if (a && AVATARS.includes(a)) return img(`${a}-sm`, '', '');
+  return lead ? img(heroArt(lead), 'ava-hero', '') : img('av-1-sm', '', '');
+}
+const stageOf = (l: number) => l >= 7 ? 3 : l >= 4 ? 2 : 1;
+const STAGE_NAME: Record<BId, string[]> = {
+  keep: ['a watch keep', 'a walled keep', 'a crystal citadel'], furnace: ['an open hearth', 'a smithy', 'a foundry'],
+  hall: ['a longhouse', 'a banner hall', 'a hall of statues'], tower: ['a lookout', 'a bell tower', 'a beacon spire'],
+  gate: ['a timber arch', 'an expedition gate', 'a gatehouse'], sluice: ['a single channel', 'a water-wheel sluice', 'a wash-house'],
+};
+const marketStage = () => { const l = level(); return l >= 15 ? 3 : l >= 6 ? 2 : 1; };
+// Every level shows: the stage art swaps at 4 and 7, the building grows a little inside a stage, and pennants in your crest colour fill the plot curb.
+function bldArt(id: BId, l: number) {
+  const s = stageOf(l), k = l - [0, 1, 4, 7][s], scale = [0.9, 0.95, 1, 1.03][Math.min(3, k)];
+  const flags = [[13, 80], [87, 80], [27, 93], [73, 93]].slice(0, Math.min(4, k + 1))
+    .map(([x, y]) => `<svg class="pennant" viewBox="0 0 14 26" style="left:${x}%;top:${y}%"><path d="M1.5 26V1" stroke="#3a2a1a" stroke-width="2"/><path d="M2.5 2h10l-3 4 3 4h-10z" fill="${CREST_COL[crest()[1]]}" stroke="#160f2e" stroke-width="1"/></svg>`).join('');
+  return `<span class="b-wrap ${l >= B_MAX ? 'max' : ''}" style="--bs:${scale}">${img(`b-${id}-${s}-sm`, 'b-art', '')}</span>${flags}`;
+}
+const SCAFFOLD = `<svg class="scaffold" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#7a5230" stroke-width="2.6" stroke-linecap="round"><path d="M22 86V30M78 86V30M38 92V24M62 92V24"/><path d="M18 46h64M18 64h64M30 30h44"/></g><g stroke="#d9b98a" stroke-width="1" opacity=".8"><path d="M22 46l16 18M62 46l16 18M38 30l24 16"/></g><path d="M62 24V10h14" stroke="#4a3220" stroke-width="2.4" fill="none"/><path d="M76 10v12" stroke="#d9b98a" stroke-width="1"/><rect x="73" y="22" width="6" height="5" fill="#8a6a40"/></svg><span class="spark s1"></span><span class="spark s2"></span>`;
+const HORDIY_LINES = () => {
+  const k = bl('keep');
+  if (k >= 6) return ['The plot is yours now. Mind the hum.', 'Read "The Listening Well" in Story before you build on it.'];
+  const best = (Object.keys(S.bld ?? {}) as BId[]).filter(i => bl(i) >= 7)[0] ?? (Object.keys(S.bld ?? {}) as BId[]).filter(i => bl(i) >= 4)[0];
+  if (best) return [`Your ${bDef(best).name} is ${STAGE_NAME[best][stageOf(bl(best)) - 1]} now. It shows.`, `This plot waits for Keep level 6. I measure it every morning.`];
+  return ['The Rift listens to your hammers. Build, and it answers.', 'Raise the Keep and the other plots open. This one waits for Keep level 6.'];
+};
+function hordiy() {
+  const [a, b] = HORDIY_LINES();
+  const m = modal(`<div class="panel npc-card"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>${img('npc-hordiy-sm', 'npc-art', '')}<div><h2>Hordiy the Surveyor</h2><p>${a}</p><p class="muted">${b}</p>${bl('keep') >= 6 ? '<button class="btn teal" data-tab="story" id="h-story">Read the chapter</button>' : ''}</div></div>`);
+  const close = () => closeModal(m);
+  m.querySelector('#hx')!.addEventListener('click', close);
+  m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
+  m.querySelector('#h-story')?.addEventListener('click', () => { close(); go('story'); });
+}
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The hub's one main moment: a building finishes, the scaffold falls, the new art settles, a ribbon names the level.
+function levelUpMoment(id: BId, oldSrc: string, stageUp: boolean) {
+  const el = app.querySelector<HTMLElement>(`.bld[data-b="${id}"]`); if (!el) return;
+  const l = bl(id);
+  const ribbon = document.createElement('div'); ribbon.className = 'lv-ribbon'; ribbon.innerHTML = `<b>${bDef(id).name}</b><span>Level ${l}</span>`;
+  if (reduced()) { el.appendChild(ribbon); setTimeout(() => ribbon.remove(), 2200); return; }
+  const scene = el.closest('.scene') as HTMLElement | null;
+  scene?.classList.add('dim'); el.classList.add('lvlup', ...(stageUp ? ['stage-up'] : []));
+  const old = document.createElement('img'); old.src = oldSrc; old.className = 'b-old'; el.querySelector('.b-wrap')?.appendChild(old);
+  const fx = document.createElement('div'); fx.className = 'lv-fx';
+  fx.innerHTML = `<i class="wave"></i>${stageUp ? '<i class="wave w2"></i>' : ''}${Array.from({ length: 16 }, (_, i) => `<i class="dust-p" style="--a:${i * 22.5}deg;--d:${30 + (i % 4) * 9}px"></i>`).join('')}${Array.from({ length: 22 }, (_, i) => `<i class="ember-p ${i % 2 ? 't' : ''}" style="--x:${8 + (i * 41) % 84}%;--dl:${(i % 6) * 70}ms;--h:${60 + (i * 17) % 70}px"></i>`).join('')}`;
+  el.appendChild(fx); el.appendChild(ribbon);
+  setTimeout(() => { scene?.classList.remove('dim'); }, 1700);
+  setTimeout(() => { el.classList.remove('lvlup', 'stage-up'); fx.remove(); old.remove(); ribbon.remove(); if (stageUp) toast(`The ${bDef(id).name} is ${STAGE_NAME[id][stageOf(l) - 1]} now.`, 'epic'); }, 2300);
+}
+function finishWithMoment(id: BId) {
+  const before = bl(id), oldSrc = ART(`b-${id}-${stageOf(Math.max(1, before))}-sm`);
+  finishBuild(id, !reduced()); render();
+  if (bl(id) > before) levelUpMoment(id, before ? oldSrc : ART('ui-plot-open-sm'), stageOf(bl(id)) !== stageOf(Math.max(1, before)) || !before);
+}
+
 function upgradeGate(id: BId): Gate {
   const l = bl(id), d = bDef(id), next = l + 1, ore = bOre(next);
   if (l >= B_MAX) return { ok: false, why: 'Highest level reached.' };
@@ -351,12 +424,12 @@ function upgrade(id: BId) {
   S.builds!.push({ id, ends: Date.now() + bTime(id, next) });
   save(); sfx('equip'); track('building_started', { building: id, level: next });
 }
-function finishBuild(id: BId) {
+function finishBuild(id: BId, quiet = false) {
   const b = building(id); if (!b || Date.now() < b.ends) return;
   S.builds = S.builds!.filter(x => x !== b); S.bld![id] = bl(id) + 1;
   if (id === 'sluice' && bl(id) === 1) S.sluiceAt = Date.now();
   save(); sfx('good'); track('building_upgraded', { building: id, level: bl(id) });
-  toast(`${bDef(id).name} reached level ${bl(id)}.`, 'epic');
+  if (!quiet) toast(`${bDef(id).name} reached level ${bl(id)}.`, 'epic');
 }
 // The Ore Sluice fills while you are away, up to 8 hours.
 function sluiceStore() {
@@ -395,7 +468,7 @@ function buildingSheet(id: BId) {
   m.querySelector('#bx')!.addEventListener('click', close);
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
   m.querySelector('#b-up')?.addEventListener('click', () => { upgrade(id); close(); render(); });
-  m.querySelector('#b-collect')?.addEventListener('click', () => { finishBuild(id); close(); render(); });
+  m.querySelector('#b-collect')?.addEventListener('click', () => { close(); finishWithMoment(id); });
   m.querySelector('#sluice-take')?.addEventListener('click', () => { takeSluice(); close(); render(); });
   m.querySelector('#b-go')?.addEventListener('click', () => { close(); if (d.go === 'hold') holdStart(); else go(d.go as Tab); });
 }
@@ -409,31 +482,33 @@ function homeView() {
     const d = bDef(id), l = bl(id), b = building(id), g = upgradeGate(id);
     const locked = !l && bl('keep') < d.opens;
     const tag = b ? (Date.now() >= b.ends ? '<span class="btag ready">Ready</span>' : `<span class="btag timer" data-ends="${b.ends}">${fmtTime(b.ends - Date.now())}</span>`)
+      : id === 'gate' && S.raid ? (raidAlert() ? '<span class="btag alert">Event</span>' : raidDone() ? '<span class="btag ready">Haul ready</span>' : '<span class="btag timer-static">On a raid</span>')
       : id === 'sluice' && l && sluiceStore().ore ? '<span class="btag ready">Collect</span>' : g.ok ? '<span class="btag up" aria-hidden="true">↑</span>' : '';
-    return `<button class="bld ${l ? '' : 'empty'} ${locked ? 'locked' : ''} ${ring === id ? 'ring' : ''}" data-b="${id}" style="${pos(PLOTS[id])}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep ${d.opens}` : 'ready to build'}">
-      ${l ? img(`b-${id}-sm`, 'b-art', '') : '<span class="b-plot"></span>'}
-      <span class="plaque"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : locked ? `<small>Keep ${d.opens}</small>` : '<small>Build</small>'}</span>${tag}</button>`;
+    return `<button class="bld ${l ? '' : 'empty'} ${locked ? 'locked' : ''} ${b ? 'building' : ''} ${ring === id ? 'ring' : ''}" data-b="${id}" style="${pos(PLOTS[id])}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep ${d.opens}` : 'ready to build'}${id === 'gate' && l ? '. Opens the raid map' : ''}">
+      ${l ? bldArt(id, l) : img(locked ? 'ui-plot-locked-sm' : 'ui-plot-open-sm', 'b-art plot', '')}${b ? SCAFFOLD : ''}
+      <span class="plaque ${l >= B_MAX ? 'max' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : locked ? `<small class="lock">${svg(ICON.lock, 11)}Keep ${d.opens}</small>` : '<small>Build</small>'}</span>${tag}</button>`;
   };
   const lead = top3()[0] ?? S.heroes[0];
   const canOpen = (S.chests > 0 && (S.bkeys ?? 0) > 0) || (S.keys > 0 && S.pool.some(n => n > 0));
   const d = rollDay(), taskBadge = (!d.paid && dailyAllDone() ? 1 : 0), giftBadge = d.gift ? 0 : 1;
-  const quick = (id: string, label: string, icon: string, badge = 0, tabT?: Tab) =>
-    `<button class="qb" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}">${svg(icon, 22)}<span>${label}</span>${badge ? `<b class="badge">${badge}</b>` : ''}</button>`;
+  const nudge = giftBadge ? 'gift' : taskBadge ? 'tasks' : '';
+  const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab) =>
+    `<button class="qb ${badge ? 'has' : ''} ${nudge && art === `ic-${nudge}` ? 'nudge' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? ', new' : ''}"><span class="qb-sock">${img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? `<b class="badge">${badge}</b>` : ''}</button>`;
   return `<section class="riftside">
     <div class="scene">
-      ${img('hub-tall', 'scene-bg tall', '')}${img('hub-wide', 'scene-bg wide', '')}
+      ${img('hub-tall', 'scene-bg tall', '')}${img('hub-wide', 'scene-bg wide', '')}<span class="rift-breath" aria-hidden="true"></span>
       ${(['keep', 'hall', 'tower', 'sluice'] as BId[]).map(bBtn).join('')}
-      <button class="bld" data-tab="market" style="${pos(PLOTS.market)}" aria-label="Market">${img('b-market-sm', 'b-art', '')}<span class="plaque"><b>Market</b></span></button>
+      <button class="bld" data-tab="market" style="${pos(PLOTS.market)}" aria-label="Market">${img(`b-market-${marketStage()}-sm`, 'b-art', '')}<span class="plaque"><b>Market</b></span></button>
       ${(['gate', 'furnace'] as BId[]).map(bBtn).join('')}
-      <div class="bld empty locked" style="${pos(PLOTS.plot)}" aria-hidden="true"><span class="b-plot"></span><span class="plaque"><b>Empty plot</b><small>Keep 6</small></span></div>
+      <button class="bld empty ${bl('keep') >= 6 ? '' : 'locked'} npc-plot" id="hordiy" style="${pos(PLOTS.plot)}" aria-label="Hordiy the Surveyor, on the last plot">${img(bl('keep') >= 6 ? 'ui-plot-open-sm' : 'ui-plot-locked-sm', 'b-art plot', '')}${img('npc-hordiy-sm', 'npc', '')}<span class="plaque"><b>${bl('keep') >= 6 ? 'Listening Well' : 'Last plot'}</b><small>${bl('keep') >= 6 ? 'soon' : 'Keep 6'}</small></span></button>
       <div class="vault-spot ${ring === 'vault' ? 'ring' : ''}" style="${pos(VAULT_POS)}">
         <div id="chestart" class="chest-stage hub-chest"><div class="plinth"></div>${img('chest-sm', 'chest-img', 'Chest')}<div class="burst"></div></div>
         <div class="vault-plate"><div class="vp-counts"><span>${img('chest-sm', 'chip-ic', '')}<b>${S.chests}</b> ${S.chests === 1 ? 'chest' : 'chests'}</span><span>${img('key-sm', 'chip-ic', '')}<b>${S.bkeys ?? 0}</b> ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}</span>${S.keys ? `<span class="vp-bought">${img('key-sm', 'chip-ic', '')}<b>${S.keys}</b> bought</span>` : ''}</div>
           ${canOpen ? `<button class="btn primary sm" id="hub-open">Open chest</button>` : `<button class="btn ghost sm" data-tab="chests">${S.chests ? 'Needs a key' : 'Vault'}</button>`}</div>
       </div>
     </div>
-    <div class="hubq left">${quick('q-tasks', 'Tasks', '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', taskBadge)}${quick('q-gift', 'Gift', '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', giftBadge)}${quick('', 'Story', TAB_ICON.story, S.seenCh.length > +(S.flags.readCh ?? 1) ? 1 : 0, 'story')}</div>
-    <div class="hubq right">${quick('', 'Market', TAB_ICON.market, 0, 'market')}${quick('', 'Book', TAB_ICON.book, 0, 'book')}${quick('', 'Help', TAB_ICON.faq, 0, 'faq')}</div>
+    <div class="hubq left">${quick('q-tasks', 'Tasks', 'ic-tasks', taskBadge)}${quick('q-gift', 'Gift', 'ic-gift', giftBadge)}${quick('', 'Story', 'ic-story', S.seenCh.length > +(S.flags.readCh ?? 1) ? 1 : 0, 'story')}</div>
+    <div class="hubq right">${quick('', 'Market', 'ic-market', 0, 'market')}${quick('', 'Book', 'ic-book', 0, 'book')}${quick('', 'Help', 'ic-help', 0, 'faq')}</div>
     <button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>
   </section>`;
@@ -687,10 +762,22 @@ function profileView() {
   const stat = (n: string | number, l: string) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`;
   return `${head('Your guild', guildName(), 'Everything you build is written here: your level, your collection and the recipes that carry your name.')}
   <section class="profile">
-    <div class="box lvl">
-      <div class="lvl-ring" style="--p:${levelProgress()}"><b>${level()}</b><small>Level</small></div>
-      <div><h3>Guild level ${level()}</h3><p class="muted">${(S.xp ?? 0)} XP. Forging, raids, beaten guardians and chests all add XP. Higher levels open farther rifts sooner.</p>
-      <label class="rename"><span>Guild name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label></div>
+    <div class="box ident">
+      <div class="id-top"><span class="pc-ava big fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(top3()[0])}<b>${level()}</b></span>
+        <div class="id-name"><label class="rename"><span class="sr">Guild name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
+          <p class="id-lv">Guild level ${level()}<span>${S.xp ?? 0} XP</span></p><div class="xpbar"><i style="width:${levelProgress() * 100}%"></i></div></div>
+        <span class="crest-big" style="--cc:${CREST_COL[crest()[1]]}">${svg(CRESTS[crest()[0]], 30)}</span></div>
+      <p class="muted">Forging, raids, beaten guardians and chests all add XP. Higher levels open farther rifts sooner and change your portrait frame.</p>
+      <h3>Portrait</h3>
+      <div class="ava-grid">${AVATARS.map(a => `<button class="ava-pick ${S.avatar === a || (!S.avatar && a === 'av-1' && false) ? 'on' : ''}" data-ava="${a}" aria-label="Guild master portrait ${a.slice(3)}" aria-pressed="${S.avatar === a}">${img(`${a}-sm`, '', '')}</button>`).join('')}</div>
+      <h3>Your heroes</h3>
+      <div class="ava-grid heroes">${[...new Map(S.heroes.map(h => [h.hid ?? h.cls, h])).values()].map(h => `<button class="ava-pick t${h.rarity} ${S.avatar === 'h:' + h.id ? 'on' : ''}" data-ava="h:${h.id}" aria-label="${h.name}" aria-pressed="${S.avatar === 'h:' + h.id}">${img(heroArt(h), 'ava-hero', '')}</button>`).join('')}</div>
+      <h3>Frame</h3>
+      <div class="frames">${FRAME_NAME.map((n, i) => `<span class="frame-chip fr-${i} ${i === frameTier() ? 'on' : i > frameTier() ? 'next' : ''}"><i></i>${n}<small>${i > frameTier() ? `at level ${FRAME_AT[i]}` : i === frameTier() ? 'yours' : ''}</small></span>`).join('')}</div>
+      <h3>Crest</h3>
+      <p class="muted">Your crest colour flies on the pennants of every building in the Riftside.</p>
+      <div class="crest-row">${CRESTS.map((c, i) => `<button class="crest-pick ${crest()[0] === i ? 'on' : ''}" data-crest="e:${i}" aria-label="Crest ${i + 1}" aria-pressed="${crest()[0] === i}" style="--cc:${CREST_COL[crest()[1]]}">${svg(c, 24)}</button>`).join('')}</div>
+      <div class="crest-row">${CREST_COL.map((c, i) => `<button class="col-pick ${crest()[1] === i ? 'on' : ''}" data-crest="c:${i}" aria-label="${['Teal', 'Ember', 'Bone', 'Violet'][i]}" aria-pressed="${crest()[1] === i}" style="--cc:${c}"></button>`).join('')}</div>
     </div>
     <div class="stats">
       ${stat(value.toLocaleString('en'), 'Collection value, gold')}
@@ -731,7 +818,9 @@ function mapView() {
     </button>`;
   }).join('');
   const sel = openRift === '' ? null : openRift ?? r?.rift;
+  const gl = bl('gate');
   return `${head('The Marches', 'Rift Map', 'Pick a rift. Your three strongest heroes go. Every raid meets something on the road.')}
+  <div class="gate-strip">${img(`b-gate-${stageOf(Math.max(1, gl))}-sm`, 'gs-art', '')}<div><b>Raid Gate, level ${gl}</b><small>${gl ? `Raids ${4 * gl}% faster.` : 'Build it on the Riftside.'}</small></div><button class="btn sm" id="gate-up">${building('gate') ? 'Building' : 'Upgrade'}</button></div>
   ${expedHTML()}
   <section class="mapwrap ${sel ? 'with-sheet' : ''}">
     <div class="map">
@@ -1219,7 +1308,7 @@ function squadView() {
       return `<button ${onExped(h.id) ? 'disabled' : ''} class="gslot ${it ? 'on' : ''} ${!it && free.length ? 'can' : ''}" data-gear="${h.id}:${slot}" aria-label="${slot} for ${h.name}: ${it ? it.name : 'empty'}">${it ? itemImg(it.icon, 'eq-ic') : `<span class="eq-empty">${free.length ? '+' : ''}</span>`}<span><small>${slot[0].toUpperCase() + slot.slice(1)}</small><b>${it ? `+${it.power}` : free.length ? `${free.length} free` : 'None'}</b></span></button>`;
     }).join('');
     return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${cardHTML(h, heroPower(h))}
-      ${t3.has(h.id) ? '<span class="badge">Raid squad</span>' : ''}
+      ${t3.has(h.id) ? '<span class="sq-badge">Raid squad</span>' : ''}
       ${superHTML(h)}
       ${levelHTML(h)}
       <div class="gear">${gearSel}</div>
@@ -1440,7 +1529,16 @@ function bind() {
   app.querySelectorAll<HTMLButtonElement>('[data-quick]').forEach(b => b.onclick = () => { crucible = b.dataset.quick!.split(','); sfx('tap'); render(); });
   app.querySelectorAll<HTMLButtonElement>('.res .chip').forEach(c => c.onclick = () => toast(INFO[c.dataset.info as keyof typeof INFO]));
   document.getElementById('hold')?.addEventListener('click', holdStart);
-  app.querySelectorAll<HTMLButtonElement>('[data-b]').forEach(b => b.onclick = () => { sfx('tap'); buildingSheet(b.dataset.b as BId); });
+  app.querySelectorAll<HTMLButtonElement>('[data-b]').forEach(b => b.onclick = () => {
+    const id = b.dataset.b as BId, job = building(id); sfx('tap');
+    if (b.classList.contains('bld') && job && Date.now() >= job.ends) { finishWithMoment(id); return; }
+    if (b.classList.contains('bld') && id === 'gate' && bl('gate') && !job) { go('map'); return; }
+    buildingSheet(id);
+  });
+  document.getElementById('hordiy')?.addEventListener('click', () => { sfx('tap'); hordiy(); });
+  document.getElementById('gate-up')?.addEventListener('click', () => buildingSheet('gate'));
+  app.querySelectorAll<HTMLButtonElement>('[data-ava]').forEach(b => b.onclick = () => { S.avatar = b.dataset.ava; save(); sfx('equip'); render(); });
+  app.querySelectorAll<HTMLButtonElement>('[data-crest]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.crest!.split(':'); const c = crest(); S.crest = k === 'e' ? [+v, c[1]] : [c[0], +v]; save(); sfx('tap'); render(); });
   document.getElementById('hub-open')?.addEventListener('click', () => { if (S.chests && S.bkeys) openChest(false); else if (S.keys && S.pool.some(n => n > 0)) openChest(true); else go('chests'); });
   document.getElementById('q-tasks')?.addEventListener('click', tasksSheet);
   document.getElementById('q-gift')?.addEventListener('click', () => { if (rollDay().gift) tasksSheet(); else { claimGift(); render(); } });

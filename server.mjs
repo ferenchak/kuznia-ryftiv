@@ -41,7 +41,7 @@ async function cutout(sharp, input) {
 }
 
 const UPLOADS = join(ART_DIR, 'uploads');
-const artWidth = name => name.startsWith('hub-') ? 2048 : name === 'arena' ? 1600 : name.startsWith('enemy-') ? 360 : name.startsWith('hero') || name.startsWith('h-') || name.startsWith('c-') ? 760 : name === 'key-tall' ? 1440 : name.startsWith('key-') ? 2560 : name.startsWith('story') ? 2000 : name.startsWith('enc') || name === 'map' ? 1400 : 900;
+const artWidth = name => name.startsWith('bg-') ? 1600 : name.startsWith('ic-') ? 256 : name.startsWith('av-') ? 320 : name.startsWith('hub-') ? 2048 : name === 'arena' ? 1600 : name.startsWith('enemy-') ? 360 : name.startsWith('hero') || name.startsWith('h-') || name.startsWith('c-') ? 760 : name === 'key-tall' ? 1440 : name.startsWith('key-') ? 2560 : name.startsWith('story') ? 2000 : name.startsWith('enc') || name === 'map' ? 1400 : 900;
 let artCfg = null;
 let writeArt = null;
 

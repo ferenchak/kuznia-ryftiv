@@ -154,6 +154,10 @@ export const CHAPTERS: Chapter[] = [
   { id: 'spire', title: 'Bone Spire', unlock: 'reach squad power 140', text: [
     'The sky above the Spire is never clear. It is the spine of the creature that fell from the Crack first. Scavengers build bridges and huts on its ribs.',
     'Whoever reaches the top sees the Crack up close. None of them talk about what is there. But they forge differently afterwards.' ] },
+  { id: 'well', title: 'The Listening Well', unlock: 'raise the Keep to level 6', text: [
+    'Hordiy the Surveyor has measured every stone of the Riftside twice. The last plot, the one he never lets anyone build on, sits over a well older than the town.',
+    'On quiet nights the well hums. Not water: a low note, the same pitch the Crack makes before a surge. Hordiy keeps a notebook of the dates. The hum always comes a day early.',
+    '"Build on it, and whoever lives there will hear the Rift before it moves," he says, and hands you the key to the plot. "Just do not answer it."' ] },
 ];
 
 // ---------- raid events ----------
