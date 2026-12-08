@@ -42,7 +42,12 @@ export const RECIPES: Recipe[] = [
   { key: k('copper', 'pearl'), name: 'Deep Lantern', slot: 'tool', base: 18, icon: 13 },
   { key: k('thread', 'iron', 'copper'), name: 'Silverweave Gauntlet', slot: 'armor', base: 23, icon: 14 },
   { key: k('pearl', 'ether', 'thread'), name: 'Tide Ring', slot: 'amulet', base: 26, icon: 15 },
+  { key: k('copper', 'iron'), name: 'Tinker Tongs', slot: 'tool', base: 11, icon: 6 },
+  { key: k('copper', 'ash'), name: 'Ember Bellows', slot: 'tool', base: 12, icon: 13 },
 ];
+// Guild chests (from guardians, Guild keys and the tester key) draw from an open table: Common to Rare only.
+// They never touch the fixed 10,000 pool, which is kept for keys bought at launch.
+export const GUILD_ODDS = [70, 24, 6];
 
 export const recipeKey = (els: El[]) => k(...els);
 
@@ -187,10 +192,10 @@ export const ENCOUNTERS: Encounter[] = [
 
 // ---------- FAQ ----------
 export const FAQ: [string, string][] = [
-  ['What is Riftforge?', 'A crafting game set in a dark world under a cracked sky. You build a squad, raid rifts for ore, forge items in a smelting mini-game and discover recipes. Whoever forges a recipe first is written into the Book forever.'],
+  ['What is Riftforge?', 'A crafting game set in a dark world under a cracked sky. You build a squad, raid rifts for ore, forge items in a smelting mini-game and discover recipes. Whoever forges a recipe first is written into the Book. In this prototype the Book lives in your browser; at launch first forgers are recorded on-chain.'],
   ['How much does it cost?', 'Playing is free. Beaten guardians leave chests, and Guild keys come with every guild level and with the daily tasks. At launch you can also buy keys: 1 SOL per key, at most 10 per wallet, 10,000 keys in total.'],
   ['What is gold for?', 'Gold is the game\'s own currency. You earn it on raids, from guardians, daily gifts and sales, and spend it on training, market heroes and road events. Gold is never paid out in SOL.'],
-  ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. Heroes come from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the twenty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
+  ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. A chest opened with a Guild key (earned in play) gives a Common, Uncommon or Rare hero: 70%, 24% and 6%. A chest opened with a bought key draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the twenty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
   ['Why can keys be sold but chests cannot?', 'Chests are bound to the player\'s wallet so bots cannot hoard them. A key is a regular token: you can transfer or resell it.'],
   ['How is randomness handled?', 'In the live game the chest result comes from verifiable on-chain randomness (VRF), so anyone can check that the odds are not rigged. This prototype uses the browser\'s random generator.'],
   ['How does co-op work in raids?', 'In the tunnels you can meet another squad. You can join forces, trade, or pass by. In the alpha these are other players\' squads; in this prototype they are Guild squads.'],

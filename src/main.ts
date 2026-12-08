@@ -1,6 +1,6 @@
 import './style.css';
 import {
-  ALLY_SQUADS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
+  ALLY_SQUADS, GUILD_ODDS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
   RARITY, RARITY_COLOR, TIER, TIER_COLOR, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
 } from './data';
 import { elementIcon } from './art';
@@ -31,7 +31,7 @@ function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier 
 }
 
 // ---------- state ----------
-interface Hero { id: string; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string> }
+interface Hero { id: string; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number }
 interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number }
 interface Raid {
   rift: string; ends: number; power: number; total: number;
@@ -47,7 +47,7 @@ interface State {
   chests: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
   raid: Raid | null; flags: Record<string, boolean | number | string>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
-  bkeys?: number; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
+  bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
 }
 // One day of play: a login streak (gift once a day) and three small tasks that pay a Guild key.
 interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean }
@@ -135,7 +135,8 @@ const SLOTS = ['weapon', 'armor', 'amulet', 'tool'] as const;
 const gearIds = (h: Hero) => Object.values(h.gear ?? {});
 const worn = (id: string) => S.heroes.some(h => gearIds(h).includes(id));
 const heroPower = (h: Hero) => h.base + gearIds(h).reduce((a, id) => a + (S.items.find(i => i.id === id)?.power ?? 0), 0);
-const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === h.id)).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
+const onExped = (id: string) => !!S.exped?.heroes.includes(id);
+const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === h.id) && !onExped(h.id)).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
 const squadPower = () => top3().reduce((a, h) => a + heroPower(h), 0);
 const squadHas = (c: HeroClass) => top3().some(h => h.cls === c);
 const addMat = (el: El, r: Rarity, n = 1) => { const k = `${el}:${r}`; S.mats[k] = (S.mats[k] ?? 0) + n; };
@@ -231,7 +232,7 @@ function renderInner() {
     <div class="res">
       <button class="chip" title="Gold: earned in raids and sales, spent in the market and on training"><i class="coin"></i><b id="gold">${lastGold}</b><small>gold</small></button>
       <button class="chip" title="Rift Hearts: one in every chest, needed for Legendary gear">${img('heart-sm', 'chip-ic')}<b>${S.hearts}</b><small>hearts</small></button>
-      <button class="chip" title="Keys: each one opens a chest">${img('key-sm', 'chip-ic')}<b>${keyCount()}</b><small>keys</small></button>
+      <button class="chip" title="Keys: each one opens a chest">${img('key-sm', 'chip-ic')}<b>${keyCount()}</b><small>${keyCount() === 1 ? 'key' : 'keys'}</small></button>
       <button class="chip power" title="Squad power: your three strongest heroes together">${svg(ICON.sword, 16)}<b>${squadPower()}</b><small>power</small></button>
     </div>
     <div class="hud-r">
@@ -270,6 +271,7 @@ function nextStep(): Step {
   if (r && fightAlert()) return { text: 'Fight the guardian', sub: `It blocks the road in ${rift?.name}. Your squad is waiting.`, tab: 'map' };
   if (r && evAlert()) return { text: 'Decide on the road', sub: `Your squad stopped in ${rift?.name}. Something needs you.`, tab: 'map' };
   if (r && raidDone()) return { text: 'Collect the haul', sub: `The squad is back from ${rift?.name} with ore.`, tab: 'map' };
+  if (S.exped && Date.now() >= S.exped.ends) return { text: 'Collect the expedition', sub: 'Your heroes are back from the far rifts with ore and gold.', tab: 'map' };
   if (!S.items.length && matCount >= 2) return { text: 'Forge your first item', sub: 'Drop two materials in the furnace and strike the metal three times.', tab: 'forge' };
   if (r) return { text: 'Squad on the road', sub: `${Math.max(0, Math.ceil((r.ends - Date.now()) / 1000))} seconds left in ${rift?.name}.`, tab: 'map' };
   if (!S.flags.raid) return { text: 'Send your squad into a rift', sub: 'Raids bring back ore, gold and stories.', tab: 'map' };
@@ -320,7 +322,7 @@ function todayHTML() {
   const d = rollDay(), all = dailyAllDone();
   return `<div class="today box"><div class="td-streak"><h3>Day ${d.streak} of 7</h3>
       <ol class="dots">${[1, 2, 3, 4, 5, 6, 7].map(i => `<li class="${i < d.streak || (i === d.streak && d.gift) ? 'got' : i === d.streak ? 'now' : ''}" title="Day ${i}: ${STREAK_GIFT(i)}">${i === 7 ? img('key-sm', 'chip-ic', 'Key') : i}</li>`).join('')}</ol>
-      ${d.gift ? `<small class="muted">Come back tomorrow for ${STREAK_GIFT(d.streak % 7 + 1)}.</small>` : `<button class="btn primary sm" id="dgift">Take today's gift: ${STREAK_GIFT(d.streak)}</button>`}</div>
+      ${d.gift ? `<small class="muted">Come back tomorrow for ${STREAK_GIFT(d.streak % 7 + 1)}. Day 7 brings a Guild key.</small>` : `<button class="btn gift sm" id="dgift">Take today's gift: ${STREAK_GIFT(d.streak)}</button>`}</div>
     <div class="td-tasks"><h3>Today's tasks</h3><ul>${DAILY_TASKS.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0); return `<li class="${n >= t.n ? 'ok' : ''}"><span>${t.t}</span><b>${n}/${t.n}</b></li>`; }).join('')}</ul>
       ${d.paid ? '<small class="muted">Done for today. New tasks tomorrow.</small>' : `<button class="btn ${all ? 'primary' : 'ghost'} sm" id="dpay" ${all ? '' : 'disabled'}>${all ? 'Claim a Guild key and 60 gold' : 'Reward: a Guild key and 60 gold'}</button>`}</div></div>`;
 }
@@ -346,7 +348,7 @@ function offers(): Offer[] {
   const deck = HEROES.map(d => ({ d, k: r() })).sort((a, b) => a.k - b.k).map(x => x.d);
   return Array.from({ length: 8 }, (_, i) => {
     const d = deck[i], t = tierOf();
-    const hero: Hero = { id: `o${i}-${dayKey()}`, hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4) };
+    const hero: Hero = { id: `o${i}-${dayKey()}`, src: 'market', hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4) };
     return { id: hero.id, hero, guild: GUILDS[Math.floor(r() * GUILDS.length)], price: Math.round(heroValue(hero) * (1.05 + r() * 0.45)) };
   }).filter(o => !(S.bought ?? []).includes(o.id));
 }
@@ -366,6 +368,7 @@ function settleSales() {
     if (!value || l.price > EXCH_CAP * value) { l.sellAt = 0; continue; } // listed under older, looser rules
     // Over today's budget: wait for tomorrow. The first sale of a day always goes through, so a Legendary can still sell.
     if (l.price > exchLeft() && S.exch?.day === dayKey() && S.exch.spent > 0) continue;
+    track('exchange_sale', { kind: l.kind, tier: h?.rarity ?? -1, gold: l.price });
     if (S.exch?.day !== dayKey()) S.exch = { day: dayKey(), spent: 0 };
     S.exch.spent += l.price; l.sellAt = -1;
     const net = Math.floor(l.price * (1 - MARKET_FEE));
@@ -380,7 +383,7 @@ function settleSales() {
 const listed = (id: string) => (S.listings ?? []).some(l => l.ref === id);
 function marketView() {
   const of = offers(), mine = S.listings ?? [];
-  const heroesForSale = S.heroes.filter(h => !listed(h.id) && !top3().some(t => t.id === h.id));
+  const heroesForSale = S.heroes.filter(h => !listed(h.id) && !top3().some(t => t.id === h.id) && !onExped(h.id) && h.rarity <= 2);
   const itemsForSale = S.items.filter(i => !listed(i.id) && !worn(i.id));
   return `${head('Trading floor', 'Market', 'Buy heroes from other guilds, sell what you do not need to the Guild Exchange, and buy keys with a signed devnet transaction.')}
   <section class="market">
@@ -396,7 +399,7 @@ function marketView() {
         <div class="of-meta"><small>${o.guild}</small><b>${o.price} gold</b>
         <button class="btn sm ${S.gold >= o.price ? 'primary' : ''}" data-buy="${o.id}" ${S.gold >= o.price ? '' : 'disabled'}>${S.gold >= o.price ? 'Buy' : `Need ${o.price - S.gold} more gold`}</button></div></div>`).join('') : '<p class="muted">You bought every offer today. New ones arrive tomorrow.</p>'}</div></div>
     <div class="box"><h3>Sell <span>Your raid squad stays home</span></h3>
-      <p class="muted mk-note">On devnet the Guild Exchange buys listings priced up to 1.1 times their fair value, with ${exchLeft().toLocaleString('en')} of ${exchBudget().toLocaleString('en')} gold left today. It keeps a 5% fee. At launch, listings sell to other players.</p>
+      <p class="muted mk-note">On devnet the Guild Exchange buys listings priced up to 1.1 times their fair value, with ${exchLeft().toLocaleString('en')} of ${exchBudget().toLocaleString('en')} gold left today. It keeps a 5% fee. Mythic and Legendary heroes are not sold to the Exchange: at launch they trade between players.</p>
       ${mine.length ? `<div class="mylist">${mine.map(l => { const h = S.heroes.find(x => x.id === l.ref), it = S.items.find(x => x.id === l.ref);
         return `<div class="myl"><b>${h ? `${TIER[h.rarity]} ${h.name}` : it?.name ?? 'Sold'}</b><span>${l.price} gold</span><small>${!l.sellAt ? 'Priced above 1.1 times fair value. The Exchange will not buy it.' : l.sellAt > Date.now() + 3e5 ? 'Priced high. It may not sell.' : 'Waiting for a buyer'}${l.sig ? ', signed' : ''}</small><button class="t-link" data-unlist="${l.id}">Take back</button></div>`; }).join('')}</div>` : ''}
       <div class="sellgrid">${heroesForSale.map(h => sellRow(h.id, `${TIER[h.rarity]} ${h.name}`, heroValue(h), heroArt(h), h.rarity)).join('')}
@@ -465,6 +468,7 @@ function mapView() {
   }).join('');
   const sel = openRift === '' ? null : openRift ?? r?.rift;
   return `${head('The Borderlands', 'Rift Map', 'Pick a rift. Your three strongest heroes go. Every raid meets something on the road.')}
+  ${expedHTML()}
   <section class="mapwrap ${sel ? 'with-sheet' : ''}">
     <div class="map">
       ${img('map', 'map-bg')}
@@ -490,7 +494,7 @@ function riftSheet(x: Rift) {
       <small class="kicker meta"><span>${x.minPower ? `Needs ${x.minPower} power` : 'Starter rift'}</span><span>${x.seconds}s raid</span></small>
       <h2>${x.name}</h2><p class="lore">${x.lore}</p>
       <div class="drops">${x.els.map(e => `<span class="drop">${matImg(e)}<small>${ELEMENTS[e].name}</small></span>`).join('')}</div>
-      <p class="guardian-line">Guardian: <b>${GUARDIANS[x.id]?.name ?? 'unknown'}</b>. You fight it near the end of the raid.</p>
+      <p class="guardian-line">Guardian: <b>${GUARDIANS[x.id]?.name ?? 'unknown'}</b>. You fight it near the end of the raid. Chest if you win: ${S.flags[`won-${x.id}`] ? '1 in 4' : 'guaranteed the first time'}.</p>
       <div class="squadrow">${squad}<span class="sp">Squad power <b>${p}</b></span></div>
       ${ally ? `<p class="allyname">Travelling with ${ally.guild}, led by ${ally.lead}</p>` : ''}
       ${here && r ? `
@@ -720,7 +724,8 @@ async function smeltInner() {
   if (!rec) {
     const [el, r] = pick(used).split(':');
     addMat(el as El, +r as Rarity); S.gold += 5;
-    const near = RECIPES.filter(r => !S.found[r.key]).map(r => r.key.split('+').filter(e => els.includes(e as El)).length).sort((a, b) => b - a)[0] ?? 0;
+    const placed = [...new Set(els)];
+    const near = RECIPES.filter(r => !S.found[r.key]).map(r => placed.filter(e => r.key.split('+').includes(e)).length).sort((a, b) => b - a)[0] ?? 0;
     sfx('bad'); useHeart = false; save(); render();
     toast(`Slag. The metal would not fuse; one piece was recovered. ${near >= 2 ? `The furnace hums: ${near} of these elements belong together in a recipe nobody has forged yet.` : 'None of these pairs belong together. Try other elements.'}`, 'warn');
     return;
@@ -753,26 +758,27 @@ async function smeltInner() {
 
 // ---------- chests ----------
 function chestsView() {
-  const left = TOTAL_KEYS - S.keysBought;
   const poolLeft = S.pool.reduce((a, b) => a + b, 0);
   return `${head('Guild vault', 'Chests', 'Every chest holds a Rift Heart, rare materials and one hero from a fixed public pool.')}
   <section class="chests">
     <div class="vault">
       <div id="chestart" class="chest-stage"><div class="plinth"></div>${img('chest', 'chest-img', 'Chest')}<div class="burst"></div></div>
       <div class="counts"><span class="chip lg">Chests <b>${S.chests}</b></span><span class="chip lg" title="Guild keys are earned in play and bound to you">${img('key-sm', 'chip-ic')}Guild keys <b>${S.bkeys ?? 0}</b></span><span class="chip lg" title="Bought keys can be traded at launch">${img('key-sm', 'chip-ic')}Bought keys <b>${S.keys}</b></span></div>
-      <button class="btn primary big" id="open" ${S.chests && keyCount() ? '' : 'disabled'}>${!S.chests ? 'No chest yet' : !keyCount() ? 'You need a key' : S.bkeys ? 'Open with a Guild key' : 'Open with a key'}</button>
+      ${!S.chests ? '<button class="btn primary big" disabled>No chest yet</button>' : !keyCount() ? '<button class="btn primary big" disabled>You need a key</button>' : `<div class="openrow">
+        ${S.bkeys ? '<button class="btn primary big" id="open">Open with a Guild key<small>Common to Rare</small></button>' : ''}
+        ${S.keys ? '<button class="btn primary big" id="open-paid">Open with a bought key<small>Fixed pool, up to Legendary</small></button>' : ''}</div>`}
       ${S.flags.freeKey ? '' : '<button class="btn ghost" id="freekey">Take one free tester key</button>'}
-      <p class="muted vault-how">Chests come from beaten guardians: the first win over each one always leaves a chest. Guild keys come with every guild level and with today's tasks.</p>
+      <p class="muted vault-how">Chests come from beaten guardians: the first win over each one always leaves a chest. Guild keys come with every guild level and with today's tasks, and open a Guild chest: Common ${GUILD_ODDS[0]}%, Uncommon ${GUILD_ODDS[1]}%, Rare ${GUILD_ODDS[2]}%. Only bought keys draw from the fixed pool.</p>
       ${S.betaChest ? '' : S.items.length ? `<button class="btn ghost" id="claim">Claim your beta tester chest</button>`
         : `<p class="muted">The Guild gives a chest only to those who have stood at a forge. Forge your first item to claim one.</p>`}
     </div>
     <div class="side">
       <div class="box"><h3>Keys</h3>
-        <p class="muted">At launch: 1 SOL each, up to ${KEY_LIMIT_PER_WALLET} per wallet, ${TOTAL_KEYS.toLocaleString('en')} in total. A bought key opens the same chest as a Guild key; it can also be traded. No resale value is promised.</p>
-        <button class="btn primary" data-tab="market">Get a key in the Market</button>
+        <p class="muted">At launch: 1 SOL each, up to ${KEY_LIMIT_PER_WALLET} per wallet, ${TOTAL_KEYS.toLocaleString('en')} in total. Only a bought key draws from the fixed pool below, the one place Mythic and Legendary heroes come from. Bought keys can be traded. No resale value is promised.</p>
+        <button class="btn ${keyCount() ? 'ghost' : 'primary'}" data-tab="market">Get a key in the Market</button>
         <div class="meter"><div style="width:${S.keysBought / KEY_LIMIT_PER_WALLET * 100}%"></div></div>
-        <small class="muted">You own ${S.keysBought} of ${KEY_LIMIT_PER_WALLET}. Left in this prototype: ${left.toLocaleString('en')}</small></div>
-      <div class="box"><h3>Hero pool</h3>
+        <small class="muted">You bought ${S.keysBought} of ${KEY_LIMIT_PER_WALLET}. Today this cap is counted in this browser; at launch the mint enforces it per wallet. Keys left at launch: ${TOTAL_KEYS.toLocaleString('en')}.</small></div>
+      <div class="box"><h3>Fixed hero pool <span>Bought keys only</span></h3>
         <div class="pool">${HERO_POOL.map((n, i) => `<div class="prow" style="--rc:${TIER_COLOR[i]}"><b>${TIER[i]}</b><span class="pbar"><i style="width:${S.pool[i] / n * 100}%"></i></span><small>${S.pool[i].toLocaleString('en')} / ${n.toLocaleString('en')}</small><em>${poolLeft ? (S.pool[i] / poolLeft * 100).toFixed(2) : 0}%</em></div>`).join('')}</div>
         <p class="muted">Only 30 Legendary heroes will ever exist, and only chests give Mythic and Legendary heroes. Recipe scroll: ${CHEST_ODDS.recipeScroll}% per chest. The live game draws with on-chain VRF.</p>
         <details class="odds"><summary>Odds for each hero</summary>${oddsTable()}</details></div>
@@ -786,25 +792,32 @@ function chestsView() {
 // How many of each hero, at each tier, the 10,000 chests hold on average: tier pool times the hero's share of the roster weights.
 function oddsTable() {
   const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]), sum = w.reduce((a, b) => a + b, 0);
-  const f = (n: number) => n >= 10 ? Math.round(n).toLocaleString('en') : n.toFixed(1);
-  return `<p class="muted">Expected number of each hero in all 10,000 chests.</p><div class="otable" role="table"><div class="orow oh" role="row"><span role="columnheader">Hero</span>${TIER.map((t, i) => `<span role="columnheader" style="color:${TIER_COLOR[i]}">${t}</span>`).join('')}</div>
+  const f = (n: number) => { const p = n / 100; return p >= 1 ? p.toFixed(1) + '%' : p >= 0.01 ? p.toFixed(2) + '%' : p.toFixed(3) + '%'; };
+  return `<p class="muted">Chance per bought-key chest of each hero at each tier.</p><div class="otable" role="table"><div class="orow oh" role="row"><span role="columnheader">Hero</span>${TIER.map((t, i) => `<span role="columnheader" style="color:${TIER_COLOR[i]}">${t}</span>`).join('')}</div>
     ${HEROES.map((d, j) => `<div class="orow" role="row"><span role="cell">${d.name.split(',')[0]}</span>${HERO_POOL.map(n => `<span role="cell">${f(n * w[j] / sum)}</span>`).join('')}</div>`).join('')}</div>`;
 }
 
-async function openChest() {
+async function openChest(paid = false) {
   if (busy) return;
   busy = true;
-  try { await openChestInner(); } finally { busy = false; }
+  try { await openChestInner(paid); } finally { busy = false; }
 }
-async function openChestInner() {
-  if (!S.chests || !keyCount()) return;
-  S.chests--; if (S.bkeys) S.bkeys--; else S.keys--;
-  const total = S.pool.reduce((a, b) => a + b, 0);
-  let x = rnd() * total, rar: Tier = 0;
-  for (let i = 4; i >= 0; i--) { if (x < S.pool[i]) { rar = i as Tier; break; } x -= S.pool[i]; }
-  S.pool[rar] = Math.max(0, S.pool[rar] - 1);
+async function openChestInner(paid = false) {
+  if (!S.chests || !(paid ? S.keys : S.bkeys)) return;
+  S.chests--; if (paid) S.keys--; else S.bkeys!--;
+  let rar: Tier = 0, serial: number | undefined;
+  if (paid) {
+    // Bought key: the fixed public pool. Each hero taken from it gets its serial within its tier.
+    const total = S.pool.reduce((a, b) => a + b, 0);
+    let x = rnd() * total;
+    for (let i = 4; i >= 0; i--) { if (x < S.pool[i]) { rar = i as Tier; break; } x -= S.pool[i]; }
+    S.pool[rar] = Math.max(0, S.pool[rar] - 1); serial = HERO_POOL[rar] - S.pool[rar];
+  } else {
+    let x = rnd() * 100; rar = 0;
+    for (let i = 0; i < GUILD_ODDS.length; i++) { if (x < GUILD_ODDS[i]) { rar = i as Tier; break; } x -= GUILD_ODDS[i]; }
+  }
   gainXp('chest');
-  track('chest_opened', { rarity: rar });
+  track('chest_opened', { rarity: rar, key_type: paid ? 'bought' : 'guild' });
   const stage = document.getElementById('chestart')!;
   stage.classList.add('opening'); buzz([40, 60, 40, 60, 120]); sfx('chest');
   setTimeout(() => fx.then(m => m.burst(stage, [0xaab3c2, 0x4fc27a, 0x3f9cff, 0xa764ff, 0xf0b43c][rar])).catch(() => {}), 700);
@@ -814,8 +827,8 @@ async function openChestInner() {
   const def = (() => { const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]); let y = rnd() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < HEROES.length; i++) { if (y < w[i]) return HEROES[i]; y -= w[i]; } return HEROES[0]; })();
   const cls = def.cls;
-  const hero: Hero = { id: uidGen(), hid: def.id, cls, name: def.name, rarity: rar, base: 10 + rar * 6 + def.rarity * 2 + Math.floor(rnd() * 4) };
-  S.heroes.push(hero);
+  const hero: Hero = { id: uidGen(), hid: def.id, cls, name: def.name, rarity: rar, base: 10 + rar * 6 + def.rarity * 2 + Math.floor(rnd() * 4), src: paid ? 'pool' : 'guild', serial };
+  S.heroes.push(hero); milestones();
   const mats: [El, Rarity][] = [];
   for (let i = 0; i < 3; i++) { const el = pick(Object.keys(ELEMENTS) as El[]); const r: Rarity = rnd() < 0.1 ? 2 : 1; addMat(el, r); mats.push([el, r]); }
   let scroll = '';
@@ -825,7 +838,7 @@ async function openChestInner() {
   }
   save(); sfx(rar >= 3 ? 'epic' : 'good');
   const m = modal(`<div class="panel reveal t${hero.rarity}" style="--rc:${TIER_COLOR[rar]}"><div class="rays"></div>
-    <small class="kicker">${TIER[hero.rarity]} ${def.name.split(',')[0]}</small>
+    <small class="kicker">${TIER[hero.rarity]} ${def.name.split(',')[0]}${serial ? `, ${serial.toLocaleString('en')} of ${HERO_POOL[rar].toLocaleString('en')}` : ', Guild chest'}</small>
     <div class="revealrow"><div class="flip">${cardHTML(hero, hero.base, 'big')}</div>
     <div class="loot"><p class="bio">${def.line}</p>
       <div class="haul-grid sm"><span class="htile" style="--i:0">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span>
@@ -836,24 +849,105 @@ async function openChestInner() {
 }
 
 // ---------- squad ----------
+// Collection milestones: distinct heroes found pay out once each.
+const MILESTONES: [number, string, () => void][] = [
+  [5, 'a Guild key', () => { S.bkeys = (S.bkeys ?? 0) + 1; }],
+  [10, 'a Guild key and 200 gold', () => { S.bkeys = (S.bkeys ?? 0) + 1; S.gold += 200; }],
+  [15, 'two Guild keys', () => { S.bkeys = (S.bkeys ?? 0) + 2; }],
+  [20, '500 gold and the title Keeper of the Twenty', () => { S.gold += 500; S.flags.keeper = true; }],
+];
+const found = () => new Set(S.heroes.map(h => h.hid)).size;
+function milestones() {
+  for (const [n, what, pay] of MILESTONES) {
+    if (found() < n || S.flags[`ms-${n}`]) continue;
+    S.flags[`ms-${n}`] = true; pay(); track('collection_milestone', { heroes: n });
+    setTimeout(() => toast(`${n} heroes found: ${what}.`, 'epic'), 2400);
+  }
+}
+
+// Expedition: heroes outside the raid squad go out for four hours and come back with ore and gold.
+const EXPED_MS = 4 * 3600_000;
+const bench = () => { const t = new Set(top3().map(h => h.id)); return S.heroes.filter(h => !t.has(h.id) && !listed(h.id) && !onExped(h.id)); };
+function expedHTML() {
+  const e = S.exped;
+  if (e) {
+    const left = e.ends - Date.now();
+    return `<div class="box exped"><div><h3>Expedition</h3><p class="muted">${e.heroes.length} ${e.heroes.length === 1 ? 'hero is' : 'heroes are'} out in the far rifts, power ${e.power}.</p></div>
+      ${left > 0 ? `<span class="ex-time">Back in ${Math.floor(left / 3600_000)} h ${Math.ceil(left % 3600_000 / 60_000)} min</span>` : '<button class="btn primary" id="exped-take">Collect the expedition</button>'}</div>`;
+  }
+  const b = bench(), p = b.reduce((a, h) => a + heroPower(h), 0);
+  return `<div class="box exped"><div><h3>Expedition</h3><p class="muted">${b.length ? `Send the ${b.length} ${b.length === 1 ? 'hero' : 'heroes'} outside your raid squad away for 4 hours. They bring back about ${4 + Math.floor(p / 15)} pieces of ore and ${40 + p} gold while you are gone.` : 'Heroes outside your raid squad can go on a 4 hour expedition. Find a fourth hero in a chest.'}</p></div>
+    <button class="btn ${b.length ? 'primary' : 'ghost'}" id="exped-go" ${b.length ? '' : 'disabled'}>Send for 4 hours</button></div>`;
+}
+function startExped() {
+  const b = bench(); if (!b.length || S.exped) return;
+  S.exped = { ends: Date.now() + EXPED_MS, heroes: b.map(h => h.id), power: b.reduce((a, h) => a + heroPower(h), 0) };
+  track('expedition_started', { heroes: b.length }); save(); sfx('good'); render(); toast('The expedition sets out. Come back in 4 hours.');
+}
+function takeExped() {
+  const e = S.exped; if (!e || Date.now() < e.ends) return;
+  const open = RIFTS.filter(x => squadPower() >= x.minPower), els = [...new Set(open.flatMap(x => x.els))];
+  const got: [El, Rarity][] = [];
+  for (let i = 0; i < 4 + Math.floor(e.power / 15); i++) { const el = pick(els); const r = oreRarity(0.02); addMat(el, r); got.push([el, r]); }
+  const gold = 40 + e.power; S.gold += gold; S.exped = undefined;
+  track('expedition_finished', { items: got.length }); save(); sfx('loot');
+  const m = modal(`<div class="panel haul"><small class="kicker">Expedition</small><h2>Back from the far rifts</h2>
+    <div class="haul-grid">${got.map(([el, rar], i) => `<span class="htile r${rar}" style="--i:${i};--rc:${RARITY_COLOR[rar]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[rar]}</em></span>`).join('')}
+    <span class="htile gold" style="--i:${got.length}"><i class="coin big"></i><small>+${gold} gold</small></span></div><button class="btn primary big" id="ok">Take it to the forge</button></div>`);
+  m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); go('forge'); render(); });
+}
+
+// Gear: the best free item for each slot goes to the strongest heroes first.
+function autoEquip() {
+  for (const h of top3()) for (const slot of SLOTS) {
+    const cur = S.items.find(i => i.id === h.gear?.[slot]);
+    const best = S.items.filter(i => i.slot === slot && !worn(i.id) && !listed(i.id)).sort((a, b) => b.power - a.power)[0];
+    if (best && (!cur || best.power > cur.power)) (h.gear ??= {})[slot] = best.id;
+  }
+  save(); sfx('equip'); render(); toast('Your raid squad wears the best gear you have.');
+}
+function gearPicker(hid: string, slot: string) {
+  const h = S.heroes.find(x => x.id === hid); if (!h) return;
+  const cur = h.gear?.[slot];
+  const free = S.items.filter(x => x.slot === slot && (!worn(x.id) || x.id === cur) && !listed(x.id)).sort((a, b) => b.power - a.power);
+  const m = modal(`<div class="panel picker"><small class="kicker">${h.name}</small><h2>${slot[0].toUpperCase() + slot.slice(1)}</h2>
+    <div class="pick-list">${free.map(x => `<button class="pick ${x.id === cur ? 'on' : ''}" data-pick="${x.id}" style="--rc:${RARITY_COLOR[x.rarity]}">${itemImg(x.icon, 'eq-ic')}<span><b>${x.name}${x.serial ? ' #' + x.serial : ''}</b><small>+${x.power} power, ${RARITY[x.rarity]}</small></span></button>`).join('') || `<p class="muted">No free ${slot} yet. Forge one: the Book shows which mixes make a ${slot}.</p>`}
+    ${cur ? '<button class="pick none" data-pick="">Take it off</button>' : ''}</div><button class="btn ghost" id="ok">Close</button></div>`);
+  m.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => {
+    h.gear ??= {}; if (b.dataset.pick) h.gear[slot] = b.dataset.pick; else delete h.gear[slot];
+    closeModal(m); save(); sfx('equip'); render();
+  });
+  m.querySelector('#ok')!.addEventListener('click', () => closeModal(m));
+}
+function fuse(keepId: string) {
+  const keep = S.heroes.find(h => h.id === keepId); if (!keep) return;
+  const t = new Set(top3().map(h => h.id));
+  const dup = S.heroes.filter(h => h.hid === keep.hid && h.id !== keep.id && !t.has(h.id) && !listed(h.id) && !onExped(h.id)).sort((a, b) => a.rarity - b.rarity || a.base - b.base)[0];
+  if (!dup) return;
+  S.heroes = S.heroes.filter(h => h.id !== dup.id); keep.base += 3 + dup.rarity * 2;
+  track('hero_fused', { tier: dup.rarity }); save(); sfx('good'); render(); toast(`${keep.name} took in a copy: +${3 + dup.rarity * 2} power.`, 'epic');
+}
+
 function squadView() {
   const t3 = new Set(top3().map(h => h.id));
-  return `${head('Your people', 'Heroes', 'The three strongest go on raids. Each hero wears four pieces of gear: weapon, armor, amulet and tool. Gear adds power and opens farther rifts. Some road events need a specific class.')}
+  const nextMs = MILESTONES.find(([n]) => found() < n);
+  return `${head('Your people', 'Heroes', 'The three strongest go on raids. Each hero wears four pieces of gear: weapon, armor, amulet and tool. Gear adds power and opens farther rifts. Some road events need a specific class.')}${S.items.length ? '<div class="sq-tools"><button class="btn ghost sm" id="autoeq">Equip the best gear on the raid squad</button></div>' : ''}
   <section class="squad">${S.heroes.slice().sort((a, b) => heroPower(b) - heroPower(a)).map((h, i) => {
     const gearSel = SLOTS.map(slot => {
       const it = S.items.find(x => x.id === h.gear?.[slot]);
       const free = S.items.filter(x => x.slot === slot && (!worn(x.id) || x.id === it?.id) && !listed(x.id));
-      return `<label class="equip">${it ? itemImg(it.icon, 'eq-ic') : '<span class="eq-empty"></span>'}<select data-equip="${h.id}:${slot}" aria-label="${slot} for ${h.name}"><option value="">${slot[0].toUpperCase() + slot.slice(1)}: none</option>
-        ${free.map(x => `<option value="${x.id}" ${x.id === it?.id ? 'selected' : ''}>${x.name}${x.serial ? ' #' + x.serial : ''} (+${x.power})</option>`).join('')}</select></label>`;
+      return `<button class="gslot ${it ? 'on' : ''} ${!it && free.length ? 'can' : ''}" data-gear="${h.id}:${slot}" aria-label="${slot} for ${h.name}: ${it ? it.name : 'empty'}">${it ? itemImg(it.icon, 'eq-ic') : `<span class="eq-empty">${free.length ? '+' : ''}</span>`}<span><small>${slot[0].toUpperCase() + slot.slice(1)}</small><b>${it ? `+${it.power}` : free.length ? `${free.length} free` : 'None'}</b></span></button>`;
     }).join('');
     return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${cardHTML(h, heroPower(h))}
       ${t3.has(h.id) ? '<span class="badge">Raid squad</span>' : ''}
       <small class="skill">${CLASSES[h.cls].skill}</small>
       <button class="btn sm train" data-train="${h.id}" ${S.gold >= trainCost(h) ? '' : 'disabled'}>Train +1 power <small>${trainCost(h)} gold</small></button>
-      <div class="gear">${gearSel}</div></div>`;
+      <div class="gear">${gearSel}</div>
+      ${S.heroes.some(o => o.hid === h.hid && o.id !== h.id && !t3.has(o.id) && !listed(o.id) && !onExped(o.id)) && (t3.has(h.id) || S.heroes.filter(o => o.hid === h.hid).sort((a, b) => b.rarity - a.rarity || b.base - a.base)[0].id === h.id) ? `<button class="btn sm ghost" data-fuse="${h.id}">Fuse a duplicate copy</button>` : ''}
+      ${onExped(h.id) ? '<span class="badge exb">On expedition</span>' : ''}</div>`;
   }).join('')}</section>
   <section class="box dossier"><h3>Guild roster <span>${S.heroes.filter((h, i, all) => all.findIndex(o => o.hid === h.hid) === i).length}/${HEROES.length}</span></h3>
-    <p class="dos-note">Twenty heroes answer the forge. Any of them can come out of a chest at any tier, from Common to Legendary. Each card shows your best copy.</p>
+    <p class="dos-note">${nextMs ? `Find ${nextMs[0]} different heroes for ${nextMs[1]}. ` : 'All twenty found. '}Twenty heroes answer the forge. Any of them can come out of a chest at any tier, from Common to Legendary. Each card shows your best copy.</p>
     <ul class="roster">${HEROES.map(d => {
       const mine = S.heroes.filter(h => h.hid === d.id), have = mine.length > 0;
       const best = have ? Math.max(...mine.map(h => h.rarity)) as Tier : 0;
@@ -1057,9 +1151,9 @@ function bind() {
   });
   document.getElementById('dgift')?.addEventListener('click', () => { const d = rollDay(); if (d.gift) return; d.gift = true;
     if (d.streak === 7) S.bkeys = (S.bkeys ?? 0) + 1; else S.gold += 15 * d.streak;
-    save(); sfx('coin'); render(); toast(`Day ${d.streak} gift: ${STREAK_GIFT(d.streak)}.`, d.streak === 7 ? 'epic' : 'ok'); });
+    track('daily_gift_claimed', { streak: d.streak }); save(); sfx('coin'); render(); toast(`Day ${d.streak} gift: ${STREAK_GIFT(d.streak)}.`, d.streak === 7 ? 'epic' : 'ok'); });
   document.getElementById('dpay')?.addEventListener('click', () => { const d = rollDay(); if (d.paid || !dailyAllDone()) return; d.paid = true;
-    S.bkeys = (S.bkeys ?? 0) + 1; S.gold += 60; save(); sfx('good'); render(); toast('Tasks done: a Guild key and 60 gold.', 'epic'); });
+    S.bkeys = (S.bkeys ?? 0) + 1; S.gold += 60; track('daily_tasks_paid'); save(); sfx('good'); render(); toast('Tasks done: a Guild key and 60 gold.', 'epic'); });
   document.getElementById('freekey')?.addEventListener('click', () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.bkeys = (S.bkeys ?? 0) + 1; save(); sfx('coin'); render(); toast('A tester key is in your Vault. It is bound to you.'); });
   app.querySelectorAll<HTMLButtonElement>('[data-quick]').forEach(b => b.onclick = () => { crucible = b.dataset.quick!.split(','); sfx('tap'); render(); });
   app.querySelectorAll<HTMLButtonElement>('.res .chip').forEach(c => c.onclick = () => toast(c.title));
@@ -1084,12 +1178,14 @@ function bind() {
   document.getElementById('event')?.addEventListener('click', showEncounter);
   document.getElementById('fight')?.addEventListener('click', startClash);
   document.getElementById('loot')?.addEventListener('click', loot);
-  document.getElementById('open')?.addEventListener('click', openChest);
+  document.getElementById('open')?.addEventListener('click', () => openChest(false));
+  document.getElementById('open-paid')?.addEventListener('click', () => openChest(true));
   document.getElementById('claim')?.addEventListener('click', () => { S.betaChest = true; S.chests++; save(); sfx('good'); render(); toast('Beta tester chest claimed. You need a key to open it.'); });
-  app.querySelectorAll<HTMLSelectElement>('[data-equip]').forEach(s => s.onchange = () => {
-    const [hid, slot] = s.dataset.equip!.split(':'); const h = S.heroes.find(x => x.id === hid)!;
-    h.gear ??= {}; if (s.value) h.gear[slot] = s.value; else delete h.gear[slot]; save(); sfx('equip'); render();
-  });
+  app.querySelectorAll<HTMLButtonElement>('[data-gear]').forEach(b => b.onclick = () => { const [hid, slot] = b.dataset.gear!.split(':'); gearPicker(hid, slot); });
+  app.querySelectorAll<HTMLButtonElement>('[data-fuse]').forEach(b => b.onclick = () => fuse(b.dataset.fuse!));
+  document.getElementById('autoeq')?.addEventListener('click', autoEquip);
+  document.getElementById('exped-go')?.addEventListener('click', startExped);
+  document.getElementById('exped-take')?.addEventListener('click', takeExped);
 }
 
 const fx = import('./fx');
