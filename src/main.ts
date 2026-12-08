@@ -296,8 +296,10 @@ function offers(): Offer[] {
   if (S.bought?.some(b => !b.endsWith(dayKey()))) S.bought = S.bought.filter(b => b.endsWith(dayKey()));
   const r = seeded('offers-' + dayKey());
   const tierOf = () => { const x = r(); return (x < .5 ? 0 : x < .78 ? 1 : x < .93 ? 2 : x < .99 ? 3 : 4) as Tier; };
+  // Eight different heroes a day: shuffle the roster with the day's seed and take the first eight.
+  const deck = HEROES.map(d => ({ d, k: r() })).sort((a, b) => a.k - b.k).map(x => x.d);
   return Array.from({ length: 8 }, (_, i) => {
-    const d = HEROES[Math.floor(r() * HEROES.length)], t = tierOf();
+    const d = deck[i], t = tierOf();
     const hero: Hero = { id: `o${i}-${dayKey()}`, hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4) };
     return { id: hero.id, hero, guild: GUILDS[Math.floor(r() * GUILDS.length)], price: Math.round(heroValue(hero) * (0.9 + r() * 0.5)) };
   }).filter(o => !(S.bought ?? []).includes(o.id));
@@ -498,16 +500,6 @@ function showEncounter() {
       ${gains.length ? `<div class="gains">${gains.map((g, i) => `<span style="--i:${i}">${g}</span>`).join('')}</div>` : ''}<button class="btn primary big" id="go">Continue</button>`;
     m.querySelector('#go')!.addEventListener('click', () => { closeModal(m); render(); });
   });
-}
-
-// The vault chest is a Meshy model on the shared 3D stage; the 2D picture stays if WebGL or the file is missing.
-let chest3d: { dispose(): void } | null = null;
-function mountChest3d() {
-  chest3d?.dispose(); chest3d = null;
-  const host = document.getElementById('chestart'); if (!host) return;
-  import('./model3d').then(m => m.mountModel(host, '/models/chest/rift-chest.glb', { size: 2, spin: 0.35, tilt: 0.32 }))
-    .then(st => { if (!st) return; if (!host.isConnected) { st.dispose(); return; } chest3d = st; host.classList.add('has3d'); })
-    .catch(() => { /* keep the picture */ });
 }
 
 let clashing = false;
@@ -1003,7 +995,6 @@ function bind() {
   document.getElementById('fight')?.addEventListener('click', startClash);
   document.getElementById('loot')?.addEventListener('click', loot);
   document.getElementById('open')?.addEventListener('click', openChest);
-  mountChest3d();
   document.getElementById('claim')?.addEventListener('click', () => { S.betaChest = true; S.chests++; save(); sfx('good'); render(); toast('Beta tester chest claimed. You need a key to open it.'); });
   app.querySelectorAll<HTMLSelectElement>('[data-equip]').forEach(s => s.onchange = () => {
     const h = S.heroes.find(x => x.id === s.dataset.equip)!; h.itemId = s.value || undefined; save(); sfx('equip'); render();
