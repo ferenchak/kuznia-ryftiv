@@ -49,7 +49,7 @@ interface State {
   raid: Raid | null; flags: Record<string, boolean | number | string>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
   bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
-  dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
+  dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
   avatar?: string; crest?: [number, number];
   hold?: { depth: number; best: Record<number, number>; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[] };
 }
@@ -366,6 +366,12 @@ function bldArt(id: BId, l: number) {
   return `<span class="b-wrap ${l >= B_MAX ? 'max' : ''}" style="--bs:${scale}">${img(`b-${id}-${s}-sm`, 'b-art', '')}</span>${flags}`;
 }
 const SCAFFOLD = `<svg class="scaffold" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#7a5230" stroke-width="2.6" stroke-linecap="round"><path d="M22 86V30M78 86V30M38 92V24M62 92V24"/><path d="M18 46h64M18 64h64M30 30h44"/></g><g stroke="#d9b98a" stroke-width="1" opacity=".8"><path d="M22 46l16 18M62 46l16 18M38 30l24 16"/></g><path d="M62 24V10h14" stroke="#4a3220" stroke-width="2.4" fill="none"/><path d="M76 10v12" stroke="#d9b98a" stroke-width="1"/><rect x="73" y="22" width="6" height="5" fill="#8a6a40"/></svg><span class="spark s1"></span><span class="spark s2"></span>`;
+// Under construction: a builder's hammer keeps striking, dust puffs rise, and a progress bar with the time left floats above.
+const BUILDER = `<span class="builder" aria-hidden="true"><svg class="hammer" viewBox="0 0 40 40"><path d="M20 22l12 12" stroke="#6b4a2b" stroke-width="4" stroke-linecap="round"/><path d="M9 8l9-3 8 8-3 9z" fill="#9aa3b5" stroke="#160f2e" stroke-width="2" stroke-linejoin="round"/></svg><i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i></span>`;
+function buildBar(b: { ends: number; starts?: number; id: BId }) {
+  const total = b.starts ? b.ends - b.starts : bTime(b.id, bl(b.id) + 1), pct = Math.max(2, Math.min(100, 100 * (1 - (b.ends - Date.now()) / total)));
+  return `<span class="btag timer cbar" data-ends="${b.ends}" data-total="${total}"><i style="width:${pct}%"></i><b>${fmtTime(b.ends - Date.now())}</b></span>`;
+}
 const HORDIY_LINES = () => {
   const k = bl('keep');
   if (k >= 6) return ['The plot is yours now. Mind the hum.', 'Read "The Listening Well" in Story before you build on it.'];
@@ -421,7 +427,7 @@ function upgrade(id: BId) {
   S.gold -= bGold(id, next); S.dust = (S.dust ?? 0) - bDust(id, next);
   if (ore) takeOre(d.el, ore[0], ore[1]);
   if (id === 'sluice' && sluiceStore().ore) takeSluice();
-  S.builds!.push({ id, ends: Date.now() + bTime(id, next) });
+  S.builds!.push({ id, starts: Date.now(), ends: Date.now() + bTime(id, next) });
   save(); sfx('equip'); track('building_started', { building: id, level: next });
 }
 function finishBuild(id: BId, quiet = false) {
@@ -453,7 +459,10 @@ function buildingSheet(id: BId) {
   const d = bDef(id), l = bl(id), g = upgradeGate(id), next = l + 1, ore = bOre(next), b = building(id);
   const st = id === 'sluice' ? sluiceStore() : null;
   const m = modal(`<div class="panel bsheet"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="bs-head">${img(`b-${id}-sm`, 'bs-art', '')}<div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}</p></div></div>
+    <div class="bs-head"><div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}</p></div></div>
+    <div class="bs-evo">${l ? `<figure>${img(`b-${id}-${stageOf(l)}-sm`, 'bs-art', '')}<figcaption>Level ${l}</figcaption></figure>` : `<figure>${img('ui-plot-open-sm', 'bs-art', '')}<figcaption>Empty plot</figcaption></figure>`}
+      ${l < B_MAX ? `<span class="bs-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span>
+      <figure class="next ${!l || stageOf(next) > stageOf(l) ? 'new-look' : ''}">${img(`b-${id}-${stageOf(next)}-sm`, 'bs-art', '')}<figcaption>${!l ? 'Built' : stageOf(next) > stageOf(l) ? `New look at level ${next}` : `Level ${next}, grows larger`}</figcaption></figure>` : ''}</div>
     <p>${d.what}</p>
     <div class="bs-now">${l ? `<div><small>Now</small><p>${d.effect(l)}</p></div>` : ''}${l < B_MAX ? `<div><small>${l ? `At level ${next}` : 'Once built'}</small><p>${d.effect(next)}</p></div>` : ''}</div>
     ${st ? `<div class="bs-store"><span>Stored: <b>${st.ore}</b> ore and <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}
@@ -482,11 +491,11 @@ function homeView() {
     const d = bDef(id), l = bl(id), b = building(id), g = upgradeGate(id);
     const locked = !l && bl('keep') < d.opens;
     const tag = id === 'gate' && S.raid && (raidAlert() || raidDone()) ? (raidAlert() ? '<span class="btag alert">Event</span>' : '<span class="btag ready">Haul ready</span>')
-      : b ? (Date.now() >= b.ends ? '<span class="btag ready">Ready</span>' : `<span class="btag timer" data-ends="${b.ends}">${fmtTime(b.ends - Date.now())}</span>`)
+      : b ? (Date.now() >= b.ends ? '<span class="btag ready done-check"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Tap</span>' : buildBar(b))
       : id === 'gate' && S.raid ? (raidAlert() ? '<span class="btag alert">Event</span>' : raidDone() ? '<span class="btag ready">Haul ready</span>' : '<span class="btag timer-static">On a raid</span>')
       : id === 'sluice' && l && sluiceStore().ore ? '<span class="btag ready">Collect</span>' : g.ok ? '<span class="btag up" aria-hidden="true">↑</span>' : '';
     return `<button class="bld ${l ? '' : 'empty'} ${locked ? 'locked' : ''} ${b ? 'building' : ''} ${ring === id ? 'ring' : ''}" data-b="${id}" style="${pos(PLOTS[id])}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep ${d.opens}` : 'ready to build'}${id === 'gate' && l ? '. Opens the raid map' : ''}">
-      ${l ? bldArt(id, l) : img(locked ? 'ui-plot-locked-sm' : 'ui-plot-open-sm', 'b-art plot', '')}${b ? SCAFFOLD : ''}
+      ${l ? bldArt(id, l) : img(locked ? 'ui-plot-locked-sm' : 'ui-plot-open-sm', 'b-art plot', '')}${b ? SCAFFOLD + (Date.now() < b.ends ? BUILDER : '') : ''}
       <span class="plaque ${l >= B_MAX ? 'max' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : locked ? `<small class="lock">${svg(ICON.lock, 11)}Keep ${d.opens}</small>` : '<small>Build</small>'}</span>${tag}</button>`;
   };
   const lead = top3()[0] ?? S.heroes[0];
@@ -874,7 +883,7 @@ function startRaid(id: string) {
 }
 
 function tick() {
-  document.querySelectorAll<HTMLElement>('.btag.timer').forEach(e => { const left = +e.dataset.ends! - Date.now(); if (left <= 0 && !document.querySelector('.modal')) render(); else e.textContent = fmtTime(Math.max(0, left)); });
+  document.querySelectorAll<HTMLElement>('.btag.timer').forEach(e => { const left = +e.dataset.ends! - Date.now(); if (left <= 0 && !document.querySelector('.modal')) render(); else if (e.classList.contains('cbar')) { e.querySelector('b')!.textContent = fmtTime(Math.max(0, left)); e.querySelector('i')!.style.width = `${Math.max(2, Math.min(100, 100 * (1 - left / +e.dataset.total!)))}%`; } else e.textContent = fmtTime(Math.max(0, left)); });
   if (S.exped && !S.flags.exReady && Date.now() >= S.exped.ends) { S.flags.exReady = true; render(); toast('The expedition is back. Tap the Raid Gate on the Riftside.', 'epic'); }
   const r = S.raid; if (!r || document.querySelector('.title, .tale, .holdrun')) return; // road events wait until the front door closes
   if (r.ev && !r.ev.done && r.ev.paused === undefined && 1 - (r.ends - Date.now()) / r.total >= r.ev.at) {
