@@ -1609,7 +1609,7 @@ body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .penn
 .hs-floor { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .hs-floor li { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 8px; color: #a7afbd; }
 .hs-floor li i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #6b5f92; flex: none; }
-.hs-floor li.rest i { border-color: #ffd27a; } .hs-floor li.boss i { border-color: #ff6b5b; width: 14px; height: 14px; }
+.hs-floor li.rest i { border-color: #ffd27a; } .hs-floor li.treasure i { border-color: #ffc247; } .hs-floor li.elite i { border-color: #b48cff; } .hs-floor li.boss i { border-color: #ff6b5b; width: 14px; height: 14px; }
 .hs-floor li.done { color: #7d72a3; } .hs-floor li.done i { background: #3fe6ff; border-color: #3fe6ff; }
 .hs-floor li.now { background: #3fe6ff22; color: #f3ead8; font-weight: 700; } .hs-floor li.now i { background: #ffc247; border-color: #ffc247; box-shadow: 0 0 10px #ffc247; }
 @media (max-width: 1099px), (orientation: portrait) { .hr-side { display: none; } .holdrun:has(.hr-side) { grid-template-columns: 1fr; } .holdrun:has(.hr-side) .hr-stage { grid-column: 1; } }
@@ -1683,7 +1683,7 @@ body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .penn
 /* v12 run: the floor's ten rooms as a strip under the stats (Archero-like wave progress) */
 .hr-rooms { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin: 0; padding: 0; list-style: none; max-width: 320px; }
 .hr-rooms li { height: 6px; border-radius: 3px; background: #ffffff22; }
-.hr-rooms li.rest { background: #ffd27a44; } .hr-rooms li.warden { background: #b48cff55; } .hr-rooms li.boss { background: #ff6b5b55; }
+.hr-rooms li.rest { background: #ffd27a44; } .hr-rooms li.elite { background: #b48cff55; } .hr-rooms li.treasure { background: #ffc24766; } .hr-rooms li.boss { background: #ff6b5b55; }
 .hr-rooms li.done { background: #3fe6ff; } .hr-rooms li.now { background: #fff; box-shadow: 0 0 6px #3fe6ff; }
 .hr-cards .hr-heal, .hr-cards .hr-walk { margin-top: 10px; }
 .riftv { padding-bottom: 56px; }
@@ -1697,3 +1697,126 @@ body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .penn
 .rt-chest { min-height: 48px; }
 .rt-chest img { filter: brightness(.85); }
 @media (min-width: 1100px) { .rv-hero { bottom: 6%; width: min(52%, 320px); } }
+
+/* =====================================================================
+   v13 home. Palette kept from v6/v12: night #0b0d14, ink #1b2330, plate #2a3443, rift teal #4fd6c8 (progress),
+   flame #ffc247 (ready, money), guardian red #d63a4f (boss, claim badge). Grenze Gotisch for titles, Sora for the rest.
+   One moment per screen: the Rift keeps the descend; the result screen reveals its tiles and sends the loot to the top bar.
+   ===================================================================== */
+/* Top bar: charges pill and keys */
+.hud .chip.chg { gap: 6px; padding: 0 10px 0 8px; }
+.hud .chip.chg svg { color: #ffc247; flex: none; }
+.chg-n { display: grid; line-height: 1.05; text-align: left; }
+.chg-n b { font: 700 14px var(--ui); color: #f8fafc; }
+.hud .chip .chg-n small { display: block; font: 600 10px var(--ui); color: #4fd6c8; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .hud-r #wallet, .hud-r #wallet.teal { width: 44px; min-width: 44px; padding: 0; justify-content: center; background: #2a3443; border: 2px solid #4fd6c8; color: #4fd6c8; box-shadow: none; text-shadow: none; }
+  .hud-r #wallet span { display: none; }
+  .view { padding-bottom: calc(112px + var(--safe-b)); }
+}
+
+/* Dock: only the active tab shows its label; locked tabs stay in place as dim locks */
+.dock > button:not(.hold-btn) { justify-content: center; }
+.dock > button:not(.hold-btn):not(.on) > span { display: none; }
+.hold-btn:not(.on) > b { display: none; }
+.hold-btn:not(.on) .pips { margin-top: 8px; }
+.dock > button.locked { color: #8691a0; opacity: .5; cursor: not-allowed; }
+.dock > button.locked svg { stroke: currentColor; }
+@media (min-width: 1100px) { .dock > button:not(.hold-btn) .dk-ic { width: 52px; height: 52px; } }
+
+/* The Rift: chapter card */
+.rv-card { border-color: #2a3443; }
+.rv-hero { bottom: 8%; height: 84%; width: auto; aspect-ratio: 3 / 4; max-width: 92%; background: none; }
+.rv-hero .rv-cut { inset: 0; width: 100%; height: 100%; object-position: 50% 100%; }
+.rv-hero::before { content: ''; position: absolute; left: 25%; width: 50%; bottom: -2.5%; height: 6%; border-radius: 50%; background: radial-gradient(closest-side, #00000080, #00000000); pointer-events: none; }
+.rv-light { position: absolute; z-index: 1; left: 50%; bottom: 0; width: 90%; height: 34%; translate: -50% 0; pointer-events: none; background: radial-gradient(50% 50% at 50% 70%, #4fd6c82e, #4fd6c800); }
+.rv-card::after { background: linear-gradient(180deg, #0b0d1466 0%, transparent 22%, transparent 70%, #0b0d1499 100%); }
+.rv-pow { top: 12px; bottom: auto; left: 12px; flex-direction: column; align-items: flex-start; gap: 0; padding: 6px 12px; }
+.rv-pn { font: 600 13px var(--ui); color: var(--bone); }
+.rv-pv { display: flex; gap: 8px; align-items: baseline; }
+.rv-pv b { font: 700 18px var(--ui); color: #ffc247; }
+.rv-pv small { font: 500 12px var(--ui); color: #a9b0bd; }
+.rv-pow.low .rv-pv b { color: #ff6b7f; }
+@media (min-width: 1100px) { .rv-hero { bottom: 8%; width: auto; height: 84%; } }
+
+/* The Rift: chest track, one 10px bar with chests sitting on it and the guardian pip at the end */
+.rv-track { padding: 0 6px; }
+.rt-rail { position: relative; height: 58px; margin: 0 10px 0 0; }
+.rt-bar { position: absolute; left: 0; right: 0; bottom: 4px; display: block; height: 10px; border-radius: 5px; background: #1b2330; box-shadow: inset 0 1px 2px #000c, 0 0 0 1px #2a3443; }
+.rt-bar > i { display: block; position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: #4fd6c8; box-shadow: 0 0 8px #4fd6c866; }
+.rt-boss { position: absolute; right: -8px; bottom: 1px; width: 16px; height: 16px; border-radius: 50%; background: #d63a4f; border: 2px solid #0b0d14; }
+.rt-chest { position: absolute; top: auto; bottom: 12px; left: calc(var(--x) - 22px); width: 44px; height: 44px; min-height: 0; padding: 0; display: grid; place-items: end center; }
+.rt-chest.r3 { --x: 30%; } .rt-chest.r6 { --x: 60%; } .rt-chest.r10 { --x: calc(100% - 30px); }
+.rt-chest img, .rt-chest.ready img { width: 40px; height: 40px; object-fit: contain; animation: none; filter: grayscale(.6) brightness(.7); }
+.rt-chest.ready img { filter: drop-shadow(0 0 5px #ffc247) drop-shadow(0 0 14px #ffc247aa); }
+.rt-chest.done img { filter: grayscale(1) brightness(.4); }
+.rt-chest:focus-visible { outline: 3px solid #4fd6c8; outline-offset: 2px; border-radius: 8px; }
+.rt-best { margin: 8px 0 0; }
+@media (prefers-reduced-motion: no-preference) { .rt-chest.pop img { animation: rt-pop .6s var(--ease) forwards; } }
+
+/* The Rift: actions */
+.rv-patrol { justify-content: flex-start; }
+#rv-collect { border: 2px solid #ffc247; background: #2a3443; }
+#rv-collect b { color: #ffc247; }
+#rv-collect small { color: var(--bone); }
+.rv-more { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.rv-mode:disabled { opacity: .45; cursor: not-allowed; }
+.rv-mode svg { color: #ffc247; }
+.hp-mode[hidden] { display: none; }
+
+/* Desktop: the floor painting blurred behind the column; the chapter card at 4:3 */
+.rv-backdrop { display: none; }
+@media (min-width: 1100px) {
+  .rv-backdrop { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .rv-backdrop img { width: 100%; height: 100%; object-fit: cover; filter: blur(24px); transform: scale(1.12); }
+  .rv-backdrop::after { content: ''; position: absolute; inset: 0; background: #0b0d14bf; }
+  .riftv { max-width: min(640px, calc((100dvh - 500px) * 4 / 3)); min-width: 420px; min-height: 0; }
+  .rv-card { flex: none; aspect-ratio: 4 / 3; min-height: 0; }
+}
+
+/* Town: three shortcuts, a red dot only when something can be claimed */
+.qb .badge.claim { top: -2px; right: 2px; left: auto; transform: none; min-width: 0; width: 14px; height: 14px; padding: 0; border-radius: 50%; background: #d63a4f; border: 2px solid #0b0d14; }
+.qb.has .qb-ic { filter: drop-shadow(0 3px 2px #000a); }
+
+/* Forge: one coach line for the current step */
+.fcoach { margin: -6px 0 14px; padding: 10px 14px; max-width: 560px; border-radius: 12px; background: #0b0d14cc; border-left: 3px solid #ff7a2f; font: 600 14px/1.4 var(--ui); color: var(--bone); }
+
+/* Run result */
+.holdres h2 { font-size: 40px; line-height: 1.05; }
+.holdres h2.best { color: #ffc247; }
+.hr-rec { margin: 0; color: #ffc247; font: 700 14px var(--ui); }
+.holdres .htile { border-top: 3px solid var(--rc, #3a4252); animation: none; }
+.holdres .htile.gold { --rc: #ffc247; } .holdres .htile.tdust { --rc: #4fd6c8; }
+.holdres .htile.r2, .holdres .htile.r3 { box-shadow: none; }
+@media (prefers-reduced-motion: no-preference) { .holdres .htile { animation: v13-tile .32s var(--ease) both; animation-delay: calc(var(--i) * 60ms + 120ms); } }
+@keyframes v13-tile { from { opacity: 0; transform: translateY(8px) scale(.94); } }
+.hr-note { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.hr-note.epic { color: #4fd6c8; font-weight: 600; }
+.hr-tip { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: #0b0d14; border: 1px solid #3a4252; text-align: left; }
+.hr-tip p { margin: 0; font-size: 14px; }
+.fly-loot { position: fixed; z-index: 300; width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
+.hud .chip.keys { gap: 6px; padding: 0 10px 0 8px; }
+.hud .chip.keys svg { color: #ffc247; flex: none; }
+.rt-chest.done::after { content: ''; position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #0b0d14;
+  background: #4fd6c8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b0d14' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / 10px no-repeat; }
+/* v13 fixes: a "Raise power" link when the hero is under the floor's recommended power; ore pips on the result. */
+.rv-raise { margin-top: 4px; padding: 4px 0; min-height: 28px; border: 0; background: none; color: #4fd6c8; font: 600 13px var(--ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rv-raise:hover { color: #7cf3e4; }
+.rv-raise:focus-visible { outline: 2px solid #3fd6f0; outline-offset: 2px; border-radius: 4px; }
+.htile .pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 72px; margin-top: 3px; }
+.htile .pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 0 1px #0b0d14; }
+.hud .chip.bought { gap: 6px; padding: 0 10px 0 8px; }
+.hud .chip.bought svg { color: #c9a6ff; flex: none; }
+.htile .kicon { display: grid; place-items: center; color: #ffc247; }
+
+/* v13 dock: Town (the base) is the centre button, the Rift battle screen is a side tab. The Rift in the town painting opens it too. */
+.hub-rift { position: absolute; z-index: 4; right: 12px; bottom: calc(var(--dock-h) + var(--safe-b) + 34px); display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 16px 6px 8px; border: 0; border-radius: 16px; background: linear-gradient(#ffb04a, #ff7a2f); box-shadow: 0 4px 0 var(--heat-lip, #a8471a), 0 0 0 2px #0b0d14; color: #1a0e05; font: 700 16px var(--ui); text-align: left; cursor: pointer; }
+.hub-rift .hr-ic { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 2px #0007); }
+.hub-rift span { display: flex; flex-direction: column; line-height: 1.15; }
+.hub-rift small { font: 600 12px var(--ui); opacity: .8; }
+.hub-rift:active { translate: 0 3px; box-shadow: 0 1px 0 var(--heat-lip, #a8471a), 0 0 0 2px #0b0d14; }
+.hub-rift:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 3px; }
+.riftside:has(.guide) .guide { bottom: calc(var(--dock-h) + var(--safe-b) + 104px); }
+@media (min-width: 760px) { .hub-rift { right: 24px; bottom: calc(var(--dock-h) + 24px); } .riftside:has(.guide) .guide { bottom: calc(var(--dock-h) + 24px); } }
+.hold-btn .hb-ic { object-fit: contain; }
+.hold-btn.on > b { margin-top: 3px; }
