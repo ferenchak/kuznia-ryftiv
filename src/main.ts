@@ -12,7 +12,7 @@ import { clash, GUARDIANS } from './combat';
 
 // ---------- art ----------
 // Art that was redrawn after launch carries a revision so browsers drop the cached copy.
-const ART = (n: string) => `/art/v3/${n}.webp${/^(h-|c-|key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^(av-|enemy-|rp-)/.test(n) ? '?r=7' : ''}`;
+const ART = (n: string) => `/art/v3/${n}.webp${/^hub-/.test(n) ? '?r=8' : /^(h-|c-|key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^(av-|enemy-|rp-)/.test(n) ? '?r=7' : ''}`;
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
 const heroArt = (h: { cls: HeroClass; hid?: string }, sm = true) => `h-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
@@ -51,7 +51,7 @@ interface State {
   bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
   dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
   avatar?: string; crest?: [number, number];
-  hold?: { depth: number; best: Record<number, number>; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[] };
+  hold?: { depth: number; best: Record<number, number>; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' };
 }
 // One day of play: a login streak (gift once a day) and three small tasks that pay a Guild key.
 interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean }
@@ -231,6 +231,7 @@ function render() {
   const ae = document.activeElement as HTMLElement | null;
   const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-mat', 'data-rift'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
   renderInner();
+  if (tab === 'home') startAmbient();
   if (key) { try { app.querySelector<HTMLElement>(key)?.focus({ preventScroll: true }); } catch { /* selector */ } }
 }
 function renderInner() {
@@ -259,7 +260,7 @@ function renderInner() {
   ${VIEW_BG[tab] ? `<div class="view-bg" aria-hidden="true">${img(VIEW_BG[tab]!, '', '')}</div>` : ''}
   <main class="view v-${tab}">${tab === 'home' ? '' : `<button class="back" data-tab="home">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}Riftside</button>`}${{ market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView }[tab]()}</main>
   <nav class="dock ${tab === 'home' ? '' : 'alt'}" aria-label="Main">${dockBtn('home', 'Riftside')}${dockBtn('squad')}
-    <button class="hold-btn" id="hold" aria-label="Hold the Rift, ${c.n} of ${maxCharges()} charges"><span class="hb-ring">${img('ic-hold-sm', 'hb-ic', '')}</span><b>Hold the Rift</b><span class="pips" aria-hidden="true">${Array.from({ length: maxCharges() }, (_, i) => `<i class="${i < c.n ? 'on' : ''}"></i>`).join('')}</span></button>
+    <button class="hold-btn" id="hold" aria-label="Into the rift, ${c.n} of ${maxCharges()} charges"><span class="hb-ring">${img('ic-hold-sm', 'hb-ic', '')}</span><b>Into the rift</b><span class="pips" aria-hidden="true">${Array.from({ length: maxCharges() }, (_, i) => `<i class="${i < c.n ? 'on' : ''}"></i>`).join('')}</span></button>
     ${dockBtn('forge')}${dockBtn('chests', 'Vault')}</nav>`;
   bind();
   if (S.gold !== lastGold) countUp(document.getElementById('gold')!, lastGold, S.gold);
@@ -308,12 +309,14 @@ function nextStep(): Step {
 
 // ---------- the Riftside ----------
 // Buildings stand on eight plots around the Rift. Positions are percent of the painted scene: t = phone portrait, w = wide.
+// v8 town: the Keep stands on the raised plaza in the centre; eight plots ring it. Percent of the painted scene: t = phone portrait, w = wide.
 const PLOTS: Record<BId | 'market' | 'plot', { t: [number, number]; w: [number, number] }> = {
-  keep: { t: [35, 30], w: [50, 17] }, hall: { t: [65, 30], w: [72, 24] }, furnace: { t: [18, 41], w: [30, 24] },
-  tower: { t: [81, 41], w: [84, 40] }, gate: { t: [15, 54], w: [17, 44] }, sluice: { t: [80, 54], w: [33, 72] },
-  market: { t: [33, 68], w: [76, 72] }, plot: { t: [67, 68], w: [52, 72] },
+  keep: { t: [50, 49], w: [50, 47] }, furnace: { t: [50, 30], w: [40, 18] }, hall: { t: [78, 35], w: [58, 18] },
+  tower: { t: [86, 49], w: [77, 41] }, gate: { t: [21, 35], w: [26, 34] }, sluice: { t: [79, 61], w: [76, 62] },
+  market: { t: [50, 71], w: [61, 79] }, plot: { t: [20, 61], w: [42, 79] },
 };
-const VAULT_POS = { t: [50, 47], w: [50, 50] };
+// The vault is a side bonus on its own small plot, not the centre of the town.
+const VAULT_POS = { t: [13, 49], w: [25, 57] };
 const bl = (id: BId) => S.bld![id] ?? 0;
 const bDef = (id: BId) => BUILDINGS.find(b => b.id === id)!;
 const builders = () => (bl('keep') >= 5 ? 2 : 1);
@@ -494,7 +497,7 @@ function homeView() {
       : b ? (Date.now() >= b.ends ? '<span class="btag ready done-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Tap</span>' : buildBar(b))
       : id === 'gate' && S.raid ? (raidAlert() ? '<span class="btag alert">Event</span>' : raidDone() ? '<span class="btag ready">Haul ready</span>' : '<span class="btag timer-static">On a raid</span>')
       : id === 'sluice' && l && sluiceStore().ore ? '<span class="btag ready">Collect</span>' : g.ok ? '<span class="btag up" aria-hidden="true">↑</span>' : '';
-    return `<button class="bld ${l ? '' : 'empty'} ${locked ? 'locked' : ''} ${b ? 'building' : ''} ${ring === id ? 'ring' : ''}" data-b="${id}" style="${pos(PLOTS[id])}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep ${d.opens}` : 'ready to build'}${b ? (Date.now() >= b.ends ? ', upgrade ready to finish' : `, upgrading, ${fmtTime(b.ends - Date.now())} left`) : ''}${id === 'gate' && l ? '. Opens the raid map' : ''}">
+    return `<button class="bld ${id === 'keep' ? 'centre' : ''} ${l ? '' : 'empty'} ${locked ? 'locked' : ''} ${b ? 'building' : ''} ${ring === id ? 'ring' : ''}" data-b="${id}" style="${pos(PLOTS[id])}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep ${d.opens}` : 'ready to build'}${b ? (Date.now() >= b.ends ? ', upgrade ready to finish' : `, upgrading, ${fmtTime(b.ends - Date.now())} left`) : ''}${id === 'gate' && l ? '. Opens the raid map' : ''}">
       ${b && Date.now() >= b.ends ? `<span class="b-ghost">${bldArt(id, l + 1)}</span>` : l ? bldArt(id, l) : img(locked ? 'ui-plot-locked-sm' : 'ui-plot-open-sm', 'b-art plot', '')}${b && Date.now() < b.ends ? SCAFFOLD + BUILDER : ''}
       <span class="plaque ${l >= B_MAX ? 'max' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : locked ? `<small class="lock">${svg(ICON.lock, 11)}Keep ${d.opens}</small>` : '<small>Build</small>'}</span>${tag}</button>`;
   };
@@ -556,52 +559,56 @@ function holdStart() {
   if (!pool.length) { toast('All your heroes are away. Wait for the expedition.', 'warn'); return; }
   let sel = pool.find(h => h.id === hs.last) ?? pool[0], depth = Math.min(hs.depth, Math.max(1, +(S.flags.lastDepth ?? hs.depth)));
   const first = !hs.runs;
+  let mode: 'delve' | 'hold' = hs.mode ?? 'delve';
   const draw = () => {
     const p = powerOf(sel);
     m.innerHTML = `<div class="panel holdpick"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>
-      <h2>Hold the Rift</h2>
-      <p class="hp-lead">Something climbs out of the crack. Hold it with one hero for as long as you can. You always fall in the end, and you keep everything you picked up.</p>
+      <div class="hp-mode" role="radiogroup" aria-label="Mode"><button role="radio" class="${mode === 'delve' ? 'on' : ''}" aria-checked="${mode === 'delve'}" data-m="delve"><b>Rift delve</b><small>Room by room, a guardian on the 10th</small></button><button role="radio" class="${mode === 'hold' ? 'on' : ''}" aria-checked="${mode === 'hold'}" data-m="hold"><b>Hold the Rift</b><small>Open field, endless</small></button></div>
+      <p class="hp-lead">${mode === 'delve' ? 'Go down through the rift one room at a time. Stand still to attack, move to dodge. Clear a room and the gate opens. Ten rooms make a floor.' : 'Something climbs out of the crack. Hold it with one hero for as long as you can. You always fall in the end, and you keep everything you picked up.'}</p>
       <div class="hp-sel t${sel.rarity}" style="--tc:${TIER_COLOR[sel.rarity]}">${img(heroCut(sel), 'hp-art', '')}
         <div><h3>${sel.name.split(',')[0]}</h3><p class="meta"><span>${TIER[sel.rarity]}</span><span>${CLASSES[sel.cls].name}</span><span>Power ${heroPower(sel)}</span></p>
         <p class="hp-stats"><span>Health <b>${heroHp(sel)}</b></span><span>Attack <b>${heroAtk(sel)}</b></span></p>
         <p class="hp-sp"><b>${p.name}</b> ${p.text} <small>Every ${Math.max(3, p.cd - sel.rarity)} s.</small></p><p class="hp-atk">${KIT[sel.cls].atk}. ${p.passive}.</p></div></div>
       <div class="hp-row" role="listbox" aria-label="Hero">${pool.slice(0, 12).map(h => `<button class="hp-h t${h.rarity} ${h === sel ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${heroPower(h)}" aria-selected="${h === sel}">${img(heroArt(h), '', '')}<b>${heroPower(h)}</b></button>`).join('')}</div>
       ${first ? '' : `<div class="hp-depth"><span>Depth</span>${Array.from({ length: Math.min(10, hs.depth) }, (_, i) => `<button class="dbtn ${i + 1 === depth ? 'on' : ''}" data-d="${i + 1}" aria-pressed="${i + 1 === depth}">${i + 1}</button>`).join('')}
-        <small>${hs.depth < 10 ? `Hold 4:00 at depth ${hs.depth} to open depth ${hs.depth + 1}.` : 'All depths open.'} Deeper: more gold and dust, rarer ore.</small></div>`}
+        <small>${hs.depth < 10 ? `Clear a floor (or hold 4:00) at depth ${hs.depth} to open depth ${hs.depth + 1}.` : 'All depths open.'} Deeper: more gold and dust, rarer ore.</small></div>`}
       <div class="hp-go"><span class="charges">${Array.from({ length: maxCharges() }, (_, i) => `<i class="${i < c.n ? 'on' : ''}"></i>`).join('')}<small>${c.n} of ${maxCharges()} charges${c.n < maxCharges() ? `, next in ${fmtTime(nextCharge())}` : ''}</small></span>
-        <button class="btn primary big" id="hgo">${c.n || first ? 'Hold the Rift' : 'Practise (no rewards)'}</button></div></div>`;
+        <button class="btn primary big" id="hgo">${c.n || first ? (mode === 'delve' ? 'Enter the rift' : 'Hold the Rift') : 'Practise (no rewards)'}</button></div></div>`;
     bindArt(m);
     m.querySelector('#hx')!.addEventListener('click', () => closeModal(m));
     m.querySelectorAll<HTMLButtonElement>('[data-h]').forEach(b => b.onclick = () => { sel = pool.find(h => h.id === b.dataset.h)!; draw(); m.querySelector<HTMLElement>(`[data-h="${sel.id}"]`)?.focus(); });
+    m.querySelectorAll<HTMLButtonElement>('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m as 'delve' | 'hold'; hs.mode = mode; draw(); m.querySelector<HTMLElement>(`[data-m="${mode}"]`)?.focus(); });
     m.querySelectorAll<HTMLButtonElement>('[data-d]').forEach(b => b.onclick = () => { depth = +b.dataset.d!; draw(); m.querySelector<HTMLElement>(`[data-d="${depth}"]`)?.focus(); });
-    m.querySelector('#hgo')!.addEventListener('click', () => { closeModal(m); holdRun(sel, first ? 1 : depth, !c.n && !first, first); });
+    m.querySelector('#hgo')!.addEventListener('click', () => { closeModal(m); holdRun(sel, first ? 1 : depth, !c.n && !first, first, mode); });
   };
   const m = modal(''); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
   draw(); requestAnimationFrame(() => m.querySelector<HTMLElement>('#hgo')?.focus());
 }
 let holdRunning = false;
-async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean) {
+async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: 'delve' | 'hold' = 'delve') {
   if (holdRunning) return;
   holdRunning = true;
-  try { await holdRunInner(h, depth, practice, tutorial); } finally { holdRunning = false; }
+  try { await holdRunInner(h, depth, practice, tutorial, mode); } finally { holdRunning = false; }
 }
-async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean) {
+async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: 'delve' | 'hold') {
   const hs = holdState();
   app.inert = true;
   if (!practice && !tutorial) { refreshCharges(); if (S.charges!.n <= 0) return; if (S.charges!.n >= maxCharges()) S.charges!.at = Date.now(); S.charges!.n--; }
   hs.last = h.id; S.flags.lastDepth = depth; save();
-  track('hold_started', { depth, hero: h.hid ?? h.cls, practice });
+  track('hold_started', { depth, hero: h.hid ?? h.cls, practice, mode });
   sfx('tap');
   const { runRift } = await import('./rift');
   app.inert = true;
   const r = await runRift({
     hero: { name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: 1 + bl('tower') / 100 },
-    depth, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`),
+    depth, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode,
   });
   app.inert = false;
-  holdResult(h, depth, practice, tutorial, r);
+  // A delve is scored by rooms: a cleared floor counts like 5:00 held, each room like 24 s.
+  if (mode === 'delve') track('delve_finished', { depth, rooms: r.rooms, cleared: r.floorCleared, seconds: r.seconds, kills: r.kills });
+  holdResult(h, depth, practice, tutorial, mode === 'delve' ? { ...r, seconds: r.floorCleared ? 300 : r.rooms * 24 } : r, mode);
 }
-function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean, r: import('./rift').RunResult) {
+function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean, r: import('./rift').RunResult, mode: 'delve' | 'hold' = 'hold') {
   const hs = holdState(), mult = 1 + 0.25 * (depth - 1);
   const best = hs.best[depth] ?? 0, record = r.seconds > best;
   if (record) hs.best[depth] = r.seconds;
@@ -632,7 +639,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const hall = bl('hall'), canHall = upgradeGate('hall').ok, forgeable = Object.values(S.mats).reduce((a, b) => a + b, 0) >= 2;
   const advice = ore.length ? `${ore.length} ore for the Furnace.` : '';
   const advice2 = canHall ? `Your Hall of Oaths can ${hall ? 'upgrade' : 'be built'}.` : (upgradeGate('keep').ok ? 'Your Keep can upgrade.' : '');
-  const m = modal(`<div class="panel holdres"><h2>${fmtSec(r.seconds)} held</h2>
+  const m = modal(`<div class="panel holdres"><h2>${mode === 'delve' ? (r.floorCleared ? 'Floor cleared' : `${r.rooms} ${r.rooms === 1 ? 'room' : 'rooms'} cleared`) : `${fmtSec(r.seconds)} held`}</h2>
     <p class="meta"><span>${r.kills} enemies down</span><span>Level ${r.level}</span><span>Depth ${depth}</span>${record && best ? '<span class="rec">New best</span>' : ''}</p>
     ${practice ? '<p class="muted">Practice run: no rewards. A charge comes back every ' + (90 - 3 * bl('tower')) + ' minutes.</p>' : `<div class="haul-grid">
       <span class="htile gold"><i class="coin big"></i><small>+${gold} gold</small></span>
@@ -1604,3 +1611,61 @@ track('app_opened', { streak: rollDay().streak, days_since_first: Math.round((Da
   const el = all[Math.floor(Math.random() * all.length)]; if (!el) return;
   el.classList.add('tick'); setTimeout(() => el.classList.remove('tick'), 1600);
 })();
+
+// The town breathes: motes rise from the rift, lanterns flicker, the Furnace smokes, fireflies drift, and the scene tilts a little with the pointer.
+// eslint-disable-next-line no-var
+var AMB = {
+  w: { rift: [82, 19], lanterns: [[45, 30], [54, 30], [38, 40], [62, 40], [45, 56], [55, 56]] },
+  t: { rift: [50, 17], lanterns: [[45, 40], [55, 40], [33, 46], [67, 46], [33, 51], [67, 51], [45, 56], [55, 56]] },
+};
+// eslint-disable-next-line no-var
+var ambStop: (() => void) | null = null;
+function startAmbient() {
+  ambStop?.(); ambStop = null;
+  if (!AMB) { setTimeout(startAmbient, 0); return; }
+  const scene = document.querySelector<HTMLElement>('.riftside .scene'); if (!scene || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas'); cv.className = 'amb'; cv.setAttribute('aria-hidden', 'true'); scene.appendChild(cv);
+  const ctx = cv.getContext('2d')!; let raf = 0, alive = true;
+  const wide = () => matchMedia('(orientation: landscape) and (min-width: 760px)').matches;
+  const motes: { x: number; y: number; vy: number; vx: number; life: number; t: number; k: 'mote' | 'smoke' | 'fly' }[] = [];
+  let last = performance.now(), acc = 0;
+  const frame = (now: number) => {
+    if (!alive || !cv.isConnected) return;
+    raf = requestAnimationFrame(frame);
+    if (document.hidden || document.querySelector('.modal, .holdrun')) { last = now; return; }
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+    const W = cv.width, H = cv.height, L = wide() ? AMB.w : AMB.t, f = PLOTS.furnace[wide() ? 'w' : 't'];
+    acc += dt;
+    while (acc > 0.12) {
+      acc -= 0.12;
+      if (motes.length < 70) motes.push({ k: 'mote', x: (L.rift[0] + (Math.random() - 0.5) * 6) / 100 * W, y: L.rift[1] / 100 * H, vx: (Math.random() - 0.5) * 6, vy: -(14 + Math.random() * 18), life: 2.5 + Math.random() * 2, t: 0 });
+      if (bl('furnace') && Math.random() < 0.45) motes.push({ k: 'smoke', x: (f[0] - 2) / 100 * W, y: (f[1] - 13) / 100 * H, vx: 4 + Math.random() * 4, vy: -(10 + Math.random() * 6), life: 3.2, t: 0 });
+      if (Math.random() < 0.08) motes.push({ k: 'fly', x: Math.random() * W, y: (0.3 + Math.random() * 0.6) * H, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 8, life: 4 + Math.random() * 3, t: 0 });
+    }
+    ctx.clearRect(0, 0, W, H);
+    const k = W / 1000;
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [lx, ly] of L.lanterns) {
+      const fl = 0.55 + 0.25 * Math.sin(now / 120 + lx) + 0.1 * Math.sin(now / 47 + ly);
+      const g = ctx.createRadialGradient(lx / 100 * W, ly / 100 * H, 0, lx / 100 * W, ly / 100 * H, 34 * k + 10); g.addColorStop(0, `rgba(255,190,90,${0.45 * fl})`); g.addColorStop(1, 'rgba(255,150,50,0)');
+      ctx.fillStyle = g; ctx.fillRect(lx / 100 * W - 60 * k - 10, ly / 100 * H - 60 * k - 10, 120 * k + 20, 120 * k + 20);
+    }
+    for (let i = motes.length - 1; i >= 0; i--) {
+      const m = motes[i]; m.t += dt; m.x += m.vx * dt * k * 2; m.y += m.vy * dt * k * 2;
+      if (m.k === 'fly') { m.vx += (Math.random() - 0.5) * 20 * dt; m.vy += (Math.random() - 0.5) * 20 * dt; }
+      const a = Math.min(1, m.t * 2) * Math.max(0, 1 - m.t / m.life);
+      if (m.k === 'smoke') { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(70,60,80,${0.28 * a})`; ctx.beginPath(); ctx.arc(m.x, m.y, (5 + m.t * 7) * k + 2, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'lighter'; }
+      else { ctx.fillStyle = m.k === 'mote' ? `rgba(110,255,232,${0.85 * a})` : `rgba(255,230,140,${0.8 * a * (0.5 + 0.5 * Math.sin(m.t * 6))})`; ctx.beginPath(); ctx.arc(m.x, m.y, (m.k === 'mote' ? 2.2 : 1.8) * k + 0.8, 0, 7); ctx.fill(); }
+      if (m.t >= m.life) motes.splice(i, 1);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  };
+  raf = requestAnimationFrame(frame);
+  // a slight tilt with the pointer gives the painted town some depth
+  const rs = document.querySelector<HTMLElement>('.riftside')!;
+  const onMove = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const r = rs.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; scene.style.setProperty('--tx', String(x)); scene.style.setProperty('--ty', String(y)); };
+  rs.addEventListener('pointermove', onMove);
+  ambStop = () => { alive = false; cancelAnimationFrame(raf); rs.removeEventListener('pointermove', onMove); };
+}

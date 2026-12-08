@@ -6,13 +6,15 @@ export interface RunHero {
   name: string; cls: string; art: string; tier: number; power: number; hpMul: number; spdMul: number; sp: Power; startHp: number;
 }
 export interface RunOpts { hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string; arenaArt: string;
-  groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string }
-export interface RunResult { seconds: number; kills: number; ore: number; bosses: number; hearts: number; gkeys: number; level: number; picks: string[]; left: boolean }
+  groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string;
+  /** delve: closed rooms one after another, 10 to a floor, a guardian in the 10th. hold: the endless open field. */
+  mode?: 'hold' | 'delve' }
+export interface RunResult { rooms: number; floorCleared: boolean; seconds: number; kills: number; ore: number; bosses: number; hearts: number; gkeys: number; level: number; picks: string[]; left: boolean }
 
 let W = 720, H = 1280;
 // The run is an open field much larger than the screen; the camera follows the hero.
-const WW = 2600, WH = 2600;
-const RIFT = { x: WW / 2, y: WH / 2 };
+let WW = 2600, WH = 2600;
+let RIFT = { x: WW / 2, y: WH / 2 };
 const RIFT_PATH = [[-180, 4], [-120, -12], [-70, 6], [-20, -9], [30, 7], [85, -5], [135, 9], [185, -2]];
 const rmq = matchMedia('(prefers-reduced-motion: reduce)');
 let rmOn = rmq.matches; rmq.addEventListener?.('change', e => { rmOn = e.matches; });
@@ -74,7 +76,7 @@ const ENEMIES: Record<string, EDef> = {
   brute: { w: 1, hp: 170, dmg: 20, spd: 45, r: 48, art: 11, elite: true, at: 150 },
   boss: { hp: 400, dmg: 25, spd: 60, r: 52, art: 7, elite: true, boss: true, at: 9999 },
 };
-interface Enemy { k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; touch?: number; chargeT?: number; pop?: number }
+interface Enemy { k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number }
 interface Shot { kind?: 'arrow' | 'bolt' | 'zap' | 'orb'; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
 interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key'; v: number; t: number }
 interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; kind?: 'slash' | 'spark' | 'dust' | 'bolt' | 'poof'; a?: number; arc?: number; vx?: number; vy?: number }
@@ -84,6 +86,8 @@ interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | '
 
 export function runRift(o: RunOpts): Promise<RunResult> {
   return new Promise(resolve => {
+    const delve = o.mode === 'delve';
+    if (delve) { WW = 760; WH = 1150; } else { WW = 2600; WH = 2600; } RIFT = { x: WW / 2, y: WH / 2 };
     // The arena is 720 wide; on tall phones it grows taller so it fills the screen instead of leaving bars.
     // Phones see a closer camera (600 wide) so the hero and foes read at thumb size; wide screens see more of the field.
     const portrait = innerWidth < innerHeight;
@@ -97,7 +101,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         <button class="hr-pause" aria-label="Pause">II</button></div>
       <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>${o.hero.sp.name}</span></button>
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
-      <p class="hr-hint">${o.tutorial ? 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.' : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p></div>`;
+      <p class="hr-hint">${o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still and your hero attacks. Clear the room, then take the door at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p></div>`;
     document.body.appendChild(root);
     document.documentElement.classList.add('in-run');
     const cv = root.querySelector('canvas')!, ctx = cv.getContext('2d')!;
@@ -136,7 +140,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // hero
     const h = o.hero, tier = h.tier;
     const P = {
-      x: RIFT.x, y: RIFT.y + 520, r: 28, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp, hp: 0, atk: 10 + 0.6 * h.power, face: 0, inv: 0,
+      x: RIFT.x, y: delve ? WH - 140 : RIFT.y + 520, r: 28, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp, hp: 0, atk: 10 + 0.6 * h.power, face: 0, inv: 0,
       vx: 0, vy: 0, mx: 0, my: -1, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
     };
     P.hp = P.max;
@@ -162,18 +166,77 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const enemies: Enemy[] = [], shots: Shot[] = [], drops: Drop[] = [], fxs: Fx[] = [], zones: Zone[] = [], allies: Ally[] = [];
     let rerolls = 0;
     const MAXE = 140;
-    const cam = { x: P.x - W / 2, y: P.y - H / 2 };
+    const cam = { x: WW <= W ? (WW - W) / 2 : P.x - W / 2, y: WH <= H ? WH - H : Math.max(0, Math.min(WH - H, P.y - H / 2)) };
     // Scattered rocks, crystals and ruins: they block feet (not wings) and give the field landmarks.
     const props: Prop[] = [];
-    for (let i = 0; props.length < 46 && i < 400; i++) {
+    for (let i = 0; !delve && props.length < 46 && i < 400; i++) {
       const x = 120 + rnd0() * (WW - 240), y = 120 + rnd0() * (WH - 240), art = Math.floor(rnd0() * 6), s = 0.8 + rnd0() * 0.5;
       if (Math.hypot(x - RIFT.x, y - RIFT.y) < 420) continue;
       if (props.some(q => Math.hypot(q.x - x, q.y - y) < 260)) continue;
       props.push({ x, y, art, s, r: (art === 0 ? 62 : art === 5 ? 34 : 40) * s });
     }
+    const pushOutDecl = 0; void pushOutDecl;
     const pushOut = (o2: { x: number; y: number }, r: number) => { for (const q of props) { const dx = o2.x - q.x, dy = o2.y - q.y, d = Math.hypot(dx, dy), m = q.r + r; if (d < m && d > 0.01) { o2.x = q.x + dx / d * m; o2.y = q.y + dy / d * m; } } };
 
     function rnd0() { return Math.random(); }
+    // ---------- delve: rooms ----------
+    let restOffer = false;
+    let room = 1, roomOpen = false, waves: string[][] = [], floorDone = false, fade = 0, rest = false, restUsed = false;
+    const DOOR = { x: WW / 2, y: 40, w: 150 };
+    function vt() { return delve ? (room - 1) * 14 + (o.depth - 1) * 40 : t; }
+    function layoutRoom() {
+      props.length = 0;
+      const n = rest ? 1 : 2 + Math.floor(rnd0() * 3);
+      if (rest) props.push({ x: WW / 2, y: WH * 0.45, r: 42, art: 4, s: 1.1 });
+      for (let i = 0; props.length < n && i < 60; i++) {
+        const x = 140 + rnd0() * (WW - 280), y = 260 + rnd0() * (WH - 560), art = [0, 1, 3, 5][Math.floor(rnd0() * 4)], s = 0.8 + rnd0() * 0.3;
+        if (props.some(q => Math.hypot(q.x - x, q.y - y) < 220)) continue;
+        props.push({ x, y, art, s, r: (art === 0 ? 58 : 36) * s });
+      }
+    }
+    function roomWaves(): string[][] {
+      if (room === 10) return [['boss', 'shard', 'shard', 'shard']];
+      const vt0 = vt(), kinds = Object.keys(ENEMIES).filter(k => !ENEMIES[k].boss && ENEMIES[k].at <= vt0 + 20);
+      const pickK = () => { const ws = kinds.reduce((a, k) => a + (ENEMIES[k].w ?? 1), 0); let x = rnd0() * ws; for (const k of kinds) { x -= ENEMIES[k].w ?? 1; if (x < 0) return k; } return kinds[0]; };
+      const count = o.tutorial && room === 1 ? 3 : 4 + Math.floor(room * 1.2 + (o.depth - 1));
+      const w: string[][] = [Array.from({ length: count }, pickK)];
+      if (room >= 4) w.push(Array.from({ length: Math.ceil(count * 0.6) }, pickK));
+      if (room === 5 || room === 8) w[w.length - 1].push(kinds.includes('brute') ? 'brute' : 'husk');
+      return w;
+    }
+    function spawnWave(list: string[]) {
+      for (const k of list) {
+        let x = 0, y = 0;
+        for (let i = 0; i < 20; i++) { x = 90 + rnd0() * (WW - 180); y = 120 + rnd0() * (WH * 0.55); if (Math.hypot(x - P.x, y - P.y) > 320 && !props.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 40)) break; }
+        spawn(k, k === 'boss' ? WW / 2 : x, k === 'boss' ? 220 : y);
+        const e = enemies[enemies.length - 1]; if (e) { e.stun = 0.9; e.emerge = 0.9; }
+        addFx(k === 'boss' ? WW / 2 : x, k === 'boss' ? 220 : y, 44, '#3fe6d0', 0.9, true);
+      }
+    }
+    function enterRoom() {
+      rest = (room === 3 || room === 7) && !o.tutorial; restUsed = false;
+      layoutRoom(); roomOpen = rest; shots.length = 0; zones.length = 0;
+      P.x = WW / 2; P.y = WH - 140; cam.y = WH - H;
+      waves = rest ? [] : roomWaves();
+      if (waves.length) spawnWave(waves.shift()!);
+      if (rest) addFx(WW / 2, WH * 0.45 - 90, 0, '#ffd27a', 2.4, false, 'A forge spirit rests here');
+      if (room === 10) { addFx(WW / 2, 160, 0, '#ff6b5b', 2.4, false, 'The guardian wakes'); surgeT = 2; }
+    }
+    function delveTick(dt: number) {
+      if (fade > 0) { fade -= dt; if (fade <= 0.2 && fade + dt > 0.2) { room++; enterRoom(); } return; }
+      if (rest && !restUsed && Math.hypot(P.x - WW / 2, P.y - WH * 0.45) < 90) { restUsed = true; restOffer = true; addFx(WW / 2, WH * 0.45, 120, '#ffd27a', 0.6, true); pendingOffer = true; }
+      const alive = enemies.some(e => !e.dead);
+      if (!roomOpen && !alive) {
+        if (waves.length) spawnWave(waves.shift()!);
+        else {
+          roomOpen = true; for (const d of drops) d.t = -1;
+          if (room === 10) { floorDone = true; addFx(P.x, P.y - 90, 0, '#ffd27a', 1.6, false, 'Floor cleared'); setTimeout(() => finish(true), 1400); return; }
+          addFx(P.x, P.y - 90, 0, '#7cf3d4', 1.2, false, 'Room clear');
+        }
+      }
+      root.dataset.room = String(room); root.dataset.open = roomOpen ? '1' : '';
+      if (roomOpen && P.y < DOOR.y + 70 && Math.abs(P.x - DOOR.x) < DOOR.w / 2) fade = 0.4;
+    }
     // ---------- input ----------
     const keys = new Set<string>();
     const onKey = (e: KeyboardEvent) => {
@@ -273,7 +336,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           if (!(x > cam.x - 30 && x < cam.x + W + 30 && y > cam.y - 30 && y < cam.y + H + 30)) break;
         }
       }
-      const hp = d.hp * Math.pow(1 + t / 40, 1.5) * depthHp * (o.tutorial ? 0.5 : 1);
+      const hp = d.hp * Math.pow(1 + vt() / 40, 1.5) * depthHp * (o.tutorial ? 0.5 : 1);
       enemies.push({ k, d, x: x!, y: y!, hp, max: hp, slow: 0, stun: 0, hitCd: 0, t: rnd() * 6, poison: 0, poisonT: 0, fuse: 0 });
     }
     function shakeIt(n: number) { if (!reduced()) shake = Math.max(shake, n); }
@@ -362,7 +425,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const rolled = chosen.map(c => { let x = rnd() * 100, r = 0; for (; r < 3; r++) { if (x < RAR[r].w) break; x -= RAR[r].w; } return { c, r }; });
       jId = -1; jdx = jdy = 0; joy.hidden = true; const openedAt = performance.now();
       over.hidden = false;
-      over.innerHTML = `<div class="hr-cards"><h2>Level ${level}</h2><p>Pick one. It lasts this run.</p><div class="hr-row">${rolled.map(({ c, r }, i) => {
+      over.innerHTML = `<div class="hr-cards"><h2>${restOffer ? 'The forge spirit' : `Level ${level}`}</h2><p>${restOffer ? 'A gift for the road. Pick one.' : 'Pick one. It lasts this run.'}</p><div class="hr-row">${rolled.map(({ c, r }, i) => {
         const now = lv[c.id] ?? 0, add = c.base * RAR[r].m;
         const ix = CARDS.indexOf(c), cell = ix % 16, sheet = o.iconArt ? o.iconArt(ix < 16 ? 1 : 2) : '';
         const icon = sheet ? `<span class="hr-ic" aria-hidden="true" style="background-image:url(${sheet});background-position:${(cell % 4) * 100 / 3}% ${Math.floor(cell / 4) * 100 / 3}%"></span>` : '';
@@ -373,7 +436,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const { c, r } = rolled[+b.dataset.i!];
         lv[c.id] = (lv[c.id] ?? 0) + 1; val[c.id] = v(c.id) + c.base * RAR[r].m; picks.push(c.id);
         if (c.id === 'hide') { const k = P.hp / P.max; P.max = (100 + 4 * h.power) * h.hpMul * o.hero.startHp * (1 + v('hide')); P.hp = P.max * k; }
-        over.hidden = true; over.innerHTML = ''; paused = false; last = performance.now();
+        over.hidden = true; over.innerHTML = ''; paused = false; restOffer = false; last = performance.now();
       });
       over.querySelector('.hr-reroll')?.addEventListener('click', () => { rerolls--; offer(); });
       requestAnimationFrame(() => over.querySelector<HTMLElement>('.hr-card')?.focus());
@@ -399,7 +462,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); document.removeEventListener('visibilitychange', onVis);
       setTimeout(() => {
         root.remove(); document.documentElement.classList.remove('in-run');
-        resolve({ seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left });
+        resolve({ rooms: room - (floorDone ? 0 : 1), floorCleared: floorDone, seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left });
       }, left ? 0 : reduced() ? 300 : 900);
       if (!left) { over.hidden = false; over.innerHTML = `<div class="hr-fall"><h2>The Rift pushes you back</h2><p>${fmt(t)} held</p></div>`; }
     }
@@ -425,33 +488,36 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
       if (ml > 0.1) { P.mx = mx; P.my = my; }
       const sp = st.speed();
-      P.x = clamp(P.x + mx * sp * dt, 40, WW - 40); P.y = clamp(P.y + my * sp * dt, 40, WH - 40);
+      P.x = clamp(P.x + mx * sp * dt, 40, WW - 40); P.y = clamp(P.y + my * sp * dt, delve && !(roomOpen && Math.abs(P.x - WW / 2) < 75) ? 110 : 40, WH - 40);
       pushOut(P, P.r); P.x = clamp(P.x, 40, WW - 40); P.y = clamp(P.y, 40, WH - 40);
       const wasPh = P.ph; P.moving = ml > 0.1;
       if (P.moving) { P.ph += dt * sp / 34; if (mx < -0.1) P.flip = -1; else if (mx > 0.1) P.flip = 1;
         if (Math.floor(wasPh / Math.PI) !== Math.floor(P.ph / Math.PI) && fxs.length < 150) fxs.push({ kind: 'dust', x: P.x - mx * 14, y: P.y + 24, r: 10, t: 0, life: 0.45, col: '#d8c7a0', vx: -mx * 30, vy: -10 }); }
       P.lunge = Math.max(0, P.lunge - dt);
-      const lead = P.moving ? 70 : 0; cam.x += (clamp(P.x + P.mx * lead - W / 2, 0, WW - W) - cam.x) * Math.min(1, dt * 6); cam.y += (clamp(P.y + P.my * lead - H / 2, 0, WH - H) - cam.y) * Math.min(1, dt * 6);
+      const lead = P.moving ? 70 : 0; // A room smaller than the screen sits centred across and bottom-aligned, leaving the top for the HUD.
+      const camT = (p0: number, view: number, world: number, bottom = false) => world <= view ? (bottom ? world - view : (world - view) / 2) : clamp(p0 - view / 2, bottom ? -150 : 0, world - view);
+      cam.x += (camT(P.x + P.mx * lead, W, WW) - cam.x) * Math.min(1, dt * 6); cam.y += (camT(P.y + P.my * lead, H, WH, delve) - cam.y) * Math.min(1, dt * 6);
       P.inv -= dt; P.spT -= dt; P.buffT -= dt; P.shieldT -= dt; P.orbT -= dt;
       if (P.buffT <= 0) P.buffK = '';
       if (v('regen')) P.hp = Math.min(P.max, P.hp + P.max * v('regen') * dt);
       if (h.sp.passive.startsWith('+1 health')) P.hp = Math.min(P.max, P.hp + dt);
 
       // spawning
-      const surge = t >= 180 && (t - 180) % 60 < 6;
-      spawnAcc += (0.8 + 0.06 * t) * (surge ? 3 : 1) * dt;
+      if (delve) delveTick(dt);
+      const surge = !delve && t >= 180 && (t - 180) % 60 < 6;
+      if (!delve) spawnAcc += (0.8 + 0.06 * t) * (surge ? 3 : 1) * dt;
       const kinds = Object.keys(ENEMIES).filter(k => ENEMIES[k].at * (o.tutorial ? 1.5 : 1) <= t), wsum = kinds.reduce((a, k) => a + (ENEMIES[k].w ?? 1), 0);
       while (spawnAcc >= 1) { spawnAcc--; let x = rnd() * wsum, k = kinds[0]; for (const c of kinds) { x -= ENEMIES[c].w ?? 1; if (x < 0) { k = c; break; } } spawn(k); }
-      if (t >= nextBoss) { nextBoss += 60; const a = rnd() * Math.PI * 2; const br = Math.hypot(W, H) / 2 + 140; spawn('boss', clamp(cam.x + W / 2 + Math.cos(a) * br, 60, WW - 60), clamp(cam.y + H / 2 + Math.sin(a) * br, 60, WH - 60)); surgeT = 2; }
+      if (!delve && t >= nextBoss) { nextBoss += 60; const a = rnd() * Math.PI * 2; const br = Math.hypot(W, H) / 2 + 140; spawn('boss', clamp(cam.x + W / 2 + Math.cos(a) * br, 60, WW - 60), clamp(cam.y + H / 2 + Math.sin(a) * br, 60, WH - 60)); surgeT = 2; }
       packT -= dt; if (t > 20 && packT < -12 - rnd() * 10) { packT = 3; packA = rnd() * Math.PI * 2; }
       surgeT -= dt;
-      const eDmg = (1 + t / 90) * depthDmg * (t > 360 ? Math.pow(1.1, Math.floor((t - 360) / 10)) : 1) * (o.tutorial ? 0.4 : 1);
+      const eDmg = (1 + vt() / 90) * depthDmg * (!delve && t > 360 ? Math.pow(1.1, Math.floor((t - 360) / 10)) : 1) * (o.tutorial ? 0.4 : 1);
 
       // auto-attack by trade
       P.atkT -= dt * st.aspd();
       const A = P.atk * st.dmg();
-      const tgt = nearest(P.x, P.y, 560 * st.area());
-      if (P.atkT <= 0 && (tgt || h.cls === 'oracle')) {
+      const tgt = nearest(P.x, P.y, delve ? 2000 : 560 * st.area());
+      if (P.atkT <= 0 && (tgt || h.cls === 'oracle') && !(delve && P.moving)) {
         const extra = st.proj(), hits = P.buffK === 'dmg' && h.sp.v === 2 ? 2 : 1;
         for (let rep = 0; rep < hits; rep++) {
           const a0 = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : 0;
@@ -521,12 +587,12 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // enemies
       for (const e of enemies) {
         if (e.dead) continue;
-        e.t += dt; e.hitCd -= dt; e.hitFlash = Math.max(0, (e.hitFlash ?? 0) - dt);
+        e.t += dt; e.hitCd -= dt; if (e.emerge) e.emerge = Math.max(0, e.emerge - dt); e.hitFlash = Math.max(0, (e.hitFlash ?? 0) - dt);
         if (e.poisonT > 0) { e.poisonT -= dt; e.hp -= e.poison * dt; if (e.hp <= 0) { kill(e); continue; } }
         if (e.stun > 0) { e.stun -= dt; continue; }
         const slowK = e.slow > 0 ? 0.4 : 1; e.slow -= dt;
         const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
-        let spd = e.d.spd * slowK * (1 + Math.min(0.6, t / 600));
+        let spd = e.d.spd * slowK * (1 + Math.min(0.6, vt() / 600));
         let ux = dx / d, uy = dy / d;
         if (e.k === 'hound') { const z = Math.sin(e.t * 6) * 0.7; ux += -uy * z; uy += ux * z; if (d < 140) spd *= 1.8; }
         if (e.k === 'sling') { if (d < 260) { ux = -ux; uy = -uy; } else if (d < 320) spd = 0; if (e.t > 2.5) { e.t = 0; const a = Math.atan2(dy, dx); const ss = 230 * (h.sp.passive.startsWith('Enemy shots') ? 0.85 : 1); shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * ss, vy: Math.sin(a) * ss, r: 10, life: 4, foe: true, dmg: e.d.dmg * eDmg, col: '#ff6b5b' }); } }
@@ -568,7 +634,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // light separation so swarms do not stack into one dot
       for (let i = 0; i < enemies.length; i += 2) { const a = enemies[i], b = enemies[(i + 7) % enemies.length]; if (!b || a === b) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.d.r + b.d.r; if (d < m) { const k = (m - d) / 2 / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } }
       // Foes left far behind come back around just off screen, so the field never fills with stragglers.
-      for (const e of enemies) if (!e.d.boss && !e.dead && Math.abs(e.x - P.x) > W * 1.4 + 200 || !e.d.boss && !e.dead && Math.abs(e.y - P.y) > H * 1.4 + 200) {
+      if (!delve) for (const e of enemies) if (!e.d.boss && !e.dead && Math.abs(e.x - P.x) > W * 1.4 + 200 || !e.d.boss && !e.dead && Math.abs(e.y - P.y) > H * 1.4 + 200) {
         const a = Math.atan2(P.y - e.y, P.x - e.x) + Math.PI + (rnd() - 0.5), rr = Math.hypot(W, H) / 2 + 60;
         e.x = clamp(cam.x + W / 2 - Math.cos(a) * rr, 30, WW - 30); e.y = clamp(cam.y + H / 2 - Math.sin(a) * rr, 30, WH - 30);
       }
@@ -600,7 +666,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // HUD
       hpBar.style.width = `${Math.max(0, P.hp / P.max) * 100}%`; hpTxt.textContent = `${Math.max(0, Math.ceil(P.hp))}`;
       xpBar.style.width = `${Math.min(1, xp / need) * 100}%`;
-      tEl.textContent = fmt(t); kEl.textContent = `${kills} kills`; oEl.textContent = `${ore} ore`; lvEl.textContent = `Level ${level}`;
+      tEl.textContent = delve ? `Room ${Math.min(10, room)} of 10` : fmt(t); kEl.textContent = `${kills} kills`; oEl.textContent = `${ore} ore`; lvEl.textContent = `Level ${level}`;
       const k = Math.max(0, P.spT) / st.cd();
       supRing.style.strokeDashoffset = String(113 * k); supBtn.classList.toggle('ready', P.spT <= 0);
       if (t > 6) hint.classList.add('gone');
@@ -615,7 +681,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (groundPat) { ctx.fillStyle = groundPat; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
       else { ctx.fillStyle = '#5a4a3a'; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
       // the Rift at the centre of the field: a glowing crack that breathes
-      if (vis(RIFT.x, RIFT.y, 320)) {
+      if (!delve && vis(RIFT.x, RIFT.y, 320)) {
         const pulse = reduced() ? 0.7 : 0.6 + 0.25 * Math.sin(t * 2);
         stamp(G.teal, RIFT.x, RIFT.y, 170, 0.22 * pulse);
         const lens = (k: number) => { ctx.beginPath(); RIFT_PATH.forEach(([x, y], i) => { const w = Math.sin(i / (RIFT_PATH.length - 1) * Math.PI) * 26 * k; i ? ctx.lineTo(RIFT.x + x, RIFT.y + y - w) : ctx.moveTo(RIFT.x + x, RIFT.y + y); });
@@ -625,7 +691,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       }
       // edges of the field: dark cliffs fade in so the border reads as a wall
       const edge = (x: number, y: number, w: number, hh: number, x2: number, y2: number) => { const g = ctx.createLinearGradient(x, y, x2, y2); g.addColorStop(0, 'rgba(22,15,46,.95)'); g.addColorStop(1, 'rgba(22,15,46,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, hh); };
-      if (cam.x < 80) edge(0, cam.y, 80, H, 80, cam.y); if (cam.y < 80) edge(cam.x, 0, W, 80, cam.x, 80);
+      if (delve) drawRoom();
+      else if (cam.x < 80) edge(0, cam.y, 80, H, 80, cam.y); if (cam.y < 80) edge(cam.x, 0, W, 80, cam.x, 80);
       if (cam.x + W > WW - 80) edge(WW - 80, cam.y, 80, H, WW - 80, cam.y); if (cam.y + H > WH - 80) edge(cam.x, WH - 80, W, 80, cam.x, WH - 80);
       // ground effects: fire trail, power zones
       for (const z of zones) {
@@ -740,6 +807,29 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (hurtT > 0) { ctx.fillStyle = `rgba(220,30,40,${Math.min(0.35, hurtT * 2)})`; ctx.fillRect(0, 0, W, 10); ctx.fillRect(0, H - 10, W, 10); ctx.fillRect(0, 0, 10, H); ctx.fillRect(W - 10, 0, 10, H); }
       if (P.hp < P.max * 0.3) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.7); g.addColorStop(0, 'rgba(255,40,40,0)'); g.addColorStop(1, `rgba(200,20,30,${0.35 + (reduced() ? 0 : 0.1 * Math.sin(t * 6))})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       if (surgeT > 0) { ctx.fillStyle = `rgba(255,107,91,${Math.min(0.25, surgeT / 8)})`; ctx.fillRect(0, 0, W, 8); }
+      if (fade > 0) { ctx.fillStyle = `rgba(14,9,32,${Math.min(1, (0.4 - Math.abs(fade - 0.2)) / 0.2)})`; ctx.fillRect(0, 0, W, H); }
+    }
+    // The room: dark stone walls around a floor, a gate in the top wall that opens when the room is clear.
+    function drawRoom() {
+      ctx.fillStyle = '#0e0920';
+      if (cam.x < 0) ctx.fillRect(cam.x - 2, cam.y - 2, -cam.x + 2, H + 4);
+      if (cam.x + W > WW) ctx.fillRect(WW, cam.y - 2, cam.x + W - WW + 2, H + 4);
+      if (cam.y < 0) ctx.fillRect(cam.x - 2, cam.y - 2, W + 4, -cam.y + 2);
+      if (cam.y + H > WH) ctx.fillRect(cam.x - 2, WH, W + 4, cam.y + H - WH + 2);
+      const wall = (x: number, y: number, w: number, hh: number) => { ctx.fillStyle = '#2b2140'; ctx.fillRect(x, y, w, hh); ctx.fillStyle = '#3a2d55';
+        for (let yy = y; yy < y + hh; yy += 26) for (let xx = x + ((yy / 26) % 2 ? 13 : 0); xx < x + w; xx += 52) ctx.fillRect(xx + 2, yy + 2, Math.min(48, x + w - xx - 2), 22); };
+      wall(0, 0, DOOR.x - DOOR.w / 2, 96); wall(DOOR.x + DOOR.w / 2, 0, WW - DOOR.x - DOOR.w / 2, 96);
+      wall(0, 96, 26, WH - 96); wall(WW - 26, 96, 26, WH - 96); wall(0, WH - 26, WW, 26);
+      ctx.fillStyle = 'rgba(14,9,32,.45)'; ctx.fillRect(26, 96, WW - 52, 18);
+      // the gate
+      const gx = DOOR.x - DOOR.w / 2;
+      ctx.fillStyle = roomOpen ? '#0b2a2a' : '#140d24'; ctx.fillRect(gx, 0, DOOR.w, 96);
+      if (roomOpen) {
+        const pulse = reduced() ? 0.8 : 0.65 + 0.25 * Math.sin(t * 4);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.teal, DOOR.x, 60, 110, 0.6 * pulse); stamp(G.teal, DOOR.x, 40, 60, 0.9); ctx.restore();
+        ctx.fillStyle = '#7cf3d4'; ctx.beginPath(); const ay = 130 + (reduced() ? 0 : Math.sin(t * 5) * 6); ctx.moveTo(DOOR.x, ay - 22); ctx.lineTo(DOOR.x + 18, ay); ctx.lineTo(DOOR.x - 18, ay); ctx.closePath(); ctx.fill();
+      } else { ctx.strokeStyle = '#6b5a8a'; ctx.lineWidth = 6; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(gx + i * DOOR.w / 5, 4); ctx.lineTo(gx + i * DOOR.w / 5, 96); ctx.stroke(); } }
+      ctx.strokeStyle = '#160f2e'; ctx.lineWidth = 8; ctx.strokeRect(gx, -4, DOOR.w, 100);
     }
     function drawFoe(e: Enemy) {
       const im = eImg[e.d.art], s = e.d.r * 2.6, fly = e.d.fly;
@@ -755,7 +845,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const still = reduced() || e.stun > 0, step = still ? 0 : Math.sin(e.t * (fly ? 6 : 9) + e.max);
         ctx.save(); ctx.translate(e.x, e.y - hover); ctx.scale(flip, 1); ctx.rotate(fly ? step * 0.05 : step * 0.09);
         ctx.scale(1 + (fly ? 0 : Math.abs(step) * 0.04), 1 - (fly ? 0 : Math.abs(step) * 0.05));
-        if (e.stun > 0) ctx.globalAlpha = 0.7;
+        if (e.emerge) { const k = 1 - e.emerge / 0.9; ctx.globalAlpha = k; ctx.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); } else if (e.stun > 0) ctx.globalAlpha = 0.7;
         if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / 0.14); ctx.scale(0.3 + k * 0.9, 0.3 + k * 0.9); }
         ctx.drawImage(im, -s / 2, -s * ar / 2 - e.d.r * 0.3, s, s * ar);
         const fl = e.dead ? 0.9 : Math.min(1, (e.hitFlash ?? 0) / 0.1) * 0.75;
@@ -784,6 +874,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       } else { ctx.fillStyle = '#f26a1b'; ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 7); ctx.fill(); }
     }
     (P as unknown as { motes: unknown[] }).motes = [];
+    if (delve) enterRoom();
     requestAnimationFrame(step);
     requestAnimationFrame(() => supBtn.focus({ preventScroll: true }));
   });
