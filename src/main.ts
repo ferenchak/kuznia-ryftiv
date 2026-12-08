@@ -12,7 +12,7 @@ import { clash, GUARDIANS } from './combat';
 
 // ---------- art ----------
 // Art that was redrawn after launch carries a revision so browsers drop the cached copy.
-const ART = (n: string) => `/art/v3/${n}.webp${/^hub-/.test(n) ? '?r=8' : /^(h-|c-|key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^(av-|enemy-|rp-)/.test(n) ? '?r=7' : ''}`;
+const ART = (n: string) => `/art/v3/${n}.webp${/^hub-/.test(n) ? '?r=8' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^(av-|enemy-|rp-)/.test(n) ? '?r=7' : ''}`;
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
 const heroArt = (h: { cls: HeroClass; hid?: string }, sm = true) => `h-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
