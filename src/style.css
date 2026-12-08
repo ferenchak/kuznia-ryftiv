@@ -788,3 +788,47 @@ select option { background: var(--surf); }
 }
 .res .chip { cursor: pointer; color: var(--bone); }
 .res .chip.power { color: var(--green); }
+
+/* ---------- daily: streak and tasks (home) ---------- */
+.today { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.today h3 { margin: 0 0 10px; font: 600 15px var(--ui); }
+.today .btn.sm { margin-top: 10px; }
+.dots { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dots li { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--bg2); border: 1px solid var(--line); color: var(--dim); font: 600 13px var(--ui); }
+.dots li.got { background: #0f8f8418; border-color: var(--green); color: var(--green); }
+.dots li.now { border: 2px solid var(--heat); color: var(--heat); }
+.dots .chip-ic { width: 18px; height: 18px; }
+.td-tasks ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.td-tasks li { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 10px; background: var(--bg2); font-size: 14px; }
+.td-tasks li b { font-variant-numeric: tabular-nums; color: var(--muted); }
+.td-tasks li.ok { background: #0f8f8414; color: var(--green); }
+.td-tasks li.ok b { color: var(--green); }
+
+/* ---------- ledger, market notes, vault ---------- */
+.lg-row { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.lg-row span { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); }
+.lg-row b { font: 700 22px var(--ui); color: var(--bone); font-variant-numeric: tabular-nums; }
+.lg-row b.in { color: var(--green); }
+.lg-row b.out { color: var(--red); }
+.mk-note { margin: -4px 0 12px; font-size: 13px; }
+.vault-how { max-width: 380px; text-align: center; font-size: 13px; margin: 4px auto 0; }
+.counts { flex-wrap: wrap; justify-content: center; }
+.own p { font-size: 14px; margin: 0 0 8px; color: var(--text2); }
+.odds summary { cursor: pointer; font-weight: 600; margin-top: 10px; }
+.otable { display: grid; font-size: 12px; font-variant-numeric: tabular-nums; max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.orow { display: grid; grid-template-columns: 1.6fr repeat(5, 1fr); gap: 4px; padding: 5px 10px; border-bottom: 1px solid var(--line); }
+.orow span:not(:first-child) { text-align: right; }
+.orow.oh { position: sticky; top: 0; background: var(--surf2); font-weight: 600; }
+
+@media (max-width: 820px) {
+  .today { grid-template-columns: 1fr; gap: 16px; }
+  .hub .nextstep { order: 0; }
+  .hub .today { order: 2; }
+  .hub .showcase { min-height: 340px; }
+  .forge .side { display: contents; }
+  .forge { display: flex; flex-direction: column; }
+  .forge .store { order: -1; }
+  .forge .stage { order: 0; }
+  .forge .forged { order: 1; }
+  .stage-art { height: 150px; }
+}

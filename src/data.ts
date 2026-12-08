@@ -168,7 +168,8 @@ export const ENCOUNTERS: Encounter[] = [
 // ---------- FAQ ----------
 export const FAQ: [string, string][] = [
   ['What is Riftforge?', 'A crafting game set in a dark world under a cracked sky. You build a squad, raid rifts for ore, forge items in a smelting mini-game and discover recipes. Whoever forges a recipe first is written into the Book forever.'],
-  ['How much does it cost?', 'Playing is free. Only chest keys cost money: 1 SOL per key, at most 10 per wallet, 10,000 keys in total.'],
+  ['How much does it cost?', 'Playing is free. Beaten guardians leave chests, and Guild keys come with every guild level and with the daily tasks. At launch you can also buy keys: 1 SOL per key, at most 10 per wallet, 10,000 keys in total.'],
+  ['What is gold for?', 'Gold is the game\'s own currency. You earn it on raids, from guardians, daily gifts and sales, and spend it on training, market heroes and road events. Gold is never paid out in SOL.'],
   ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. Heroes come from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the twenty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
   ['Why can keys be sold but chests cannot?', 'Chests are bound to the player\'s wallet so bots cannot hoard them. A key is a regular token: you can transfer or resell it.'],
   ['How is randomness handled?', 'In the live game the chest result comes from verifiable on-chain randomness (VRF), so anyone can check that the odds are not rigged. This prototype uses the browser\'s random generator.'],
@@ -176,7 +177,7 @@ export const FAQ: [string, string][] = [
   ['Can I make money?', 'The game does not promise any profit. Keys and items can lose value. Only spend what you are ready to lose.'],
   ['Can I play on my phone?', 'Yes. Open the site in the Phantom app browser, or add the game to your home screen with the Install button. An Android version for the Solana dApp Store is in progress.'],
   ['Is my progress saved?', 'In the prototype your progress lives in your browser. After launch, items, heroes and recipes will live on-chain.'],
-  ['Is this mainnet?', 'No. This is a prototype. Your wallet only connects to show your devnet balance. No real SOL is ever charged.'],
+  ['Is this mainnet?', 'No. This is a devnet prototype. Your wallet signs devnet transactions only: a key costs 0.01 devnet SOL, which is free test money and goes to the Solana incinerator. No real SOL is ever charged.'],
 ];
 
 // Chest hero pool: a fixed, published supply per rarity (10,000 heroes for 10,000 chests).
