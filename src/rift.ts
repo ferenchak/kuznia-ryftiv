@@ -8,7 +8,9 @@ export interface RunHero {
 export interface RunOpts { hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string; arenaArt: string;
   groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string;
   /** delve: closed rooms one after another, 10 to a floor, a guardian in the 10th. hold: the endless open field. */
-  mode?: 'hold' | 'delve' }
+  mode?: 'hold' | 'delve';
+  /** A rigged GLB with run, idle and attack clips; when it loads, it replaces the painted hero in the run. */
+  heroModel?: string }
 export interface RunResult { rooms: number; floorCleared: boolean; seconds: number; kills: number; ore: number; bosses: number; hearts: number; gkeys: number; level: number; picks: string[]; left: boolean }
 
 let W = 720, H = 1280;
@@ -116,6 +118,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const heroImg = load(o.hero.art), bg = load(o.arenaArt);
     const eImg = Array.from({ length: 14 }, (_, i) => load(o.enemyArt(i)));
     const pImg = Array.from({ length: 6 }, (_, i) => load(o.propArt ? o.propArt(i) : ''));
+    // The animated 3D hero, when there is one.
+    let rig: import('./hero3d').HeroRig | null = null, atkFlag = false, frameDt = 0;
+    if (o.heroModel) import('./hero3d').then(m => m.heroRig(o.heroModel!)).then(r => { if (ended) r?.dispose(); else rig = r; }).catch(() => {});
     // White silhouettes of each foe, made once, for the hit flash (works the same on every browser).
     const sil: (HTMLCanvasElement | null)[] = [];
     const silOf = (i: number) => { if (sil[i] !== undefined) return sil[i]; const im = eImg[i]; if (!im.complete || !im.naturalWidth) return null;
@@ -460,6 +465,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     function finish(left: boolean) {
       if (ended) return; ended = true;
       removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); document.removeEventListener('visibilitychange', onVis);
+      setTimeout(() => rig?.dispose(), 1200);
       setTimeout(() => {
         root.remove(); document.documentElement.classList.remove('in-run');
         resolve({ rooms: room - (floorDone ? 0 : 1), floorCleared: floorDone, seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left });
@@ -471,7 +477,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     let last = performance.now();
     const step = (now: number) => {
       if (!root.isConnected) return;
-      let dt = Math.min(0.05, (now - last) / 1000); last = now;
+      let dt = Math.min(0.05, (now - last) / 1000); last = now; frameDt = ended ? 0 : dt;
       if (stopT > 0) { stopT -= dt; dt = 0; }
       else if (pendingOffer && !ended) { pendingOffer = false; offer(); }
       if (!paused && !ended && dt > 0) update(dt);
@@ -529,7 +535,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
               if (Math.abs(da) < arc) hit(e, A * (h.cls === 'warden' ? 0.9 : 1.1), { kb: h.cls === 'warden' ? 26 : 8, fromX: P.x, fromY: P.y });
             }
             if (fxs.length < 150) fxs.push({ kind: 'slash', x: P.x, y: P.y - 10, r: rr, a: a0, arc, t: 0, life: 0.24, col: h.cls === 'smith' ? '#ffb35c' : '#e6eefa' }); P.lunge = 0.14;
-            P.face = a0; P.atkT = h.cls === 'smith' ? 0.85 : 0.95;
+            P.face = a0; atkFlag = true; P.atkT = h.cls === 'smith' ? 0.85 : 0.95;
           } else if (h.cls !== 'oracle') {
             const n = (h.cls === 'scout' ? 2 : 1) + extra, spread = 0.18;
             for (let i = 0; i < n; i++) {
@@ -538,7 +544,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
                 dmg: A * (h.cls === 'hunter' ? 1.1 : h.cls === 'scout' ? 0.5 : h.cls === 'medic' ? 0.8 : 0.9), chain: h.cls === 'hacker' ? 1 + (h.sp.passive.startsWith('+1 chain') ? 1 : 0) : 0,
                 splash: h.cls === 'medic' ? 70 : 0, pierce: 0, hit: new Set(), col: { hunter: '#f3e2bf', scout: '#e8eef5', medic: '#7ee0a8', hacker: '#3fd9c8' }[h.cls] ?? '#fff' });
             }
-            P.face = a0; P.lunge = 0.1; P.atkT = h.cls === 'scout' ? 0.45 : h.cls === 'hunter' ? 0.7 : 0.8;
+            P.face = a0; P.lunge = 0.1; atkFlag = true; P.atkT = h.cls === 'scout' ? 0.45 : h.cls === 'hunter' ? 0.7 : 0.8;
           }
         }
       }
@@ -865,7 +871,12 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const lx = P.lunge > 0 ? Math.cos(P.face) * 10 * (P.lunge / 0.14) : 0, ly = P.lunge > 0 ? Math.sin(P.face) * 6 * (P.lunge / 0.14) : 0;
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 26, 30 - bob * 0.8, 10 - bob * 0.25, 0, 0, 7); ctx.fill();
       if (P.shieldT > 0 || P.shieldHits > 0 || (P.buffK === 'guard' && P.buffT > 0)) { ctx.strokeStyle = '#3fd9c8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x, P.y - 30, 56, 0, 7); ctx.stroke(); }
-      if (heroImg.complete && heroImg.naturalWidth) {
+      if (rig) {
+        const S2 = 210, yaw = P.moving ? Math.atan2(P.mx, P.my) : Math.atan2(Math.cos(P.face), Math.sin(P.face));
+        rig.step(frameDt, P.moving, yaw, atkFlag); atkFlag = false;
+        if (P.inv > 0 && Math.floor(t * 20) % 2) ctx.globalAlpha = 0.55;
+        ctx.drawImage(rig.canvas, P.x + lx - S2 / 2, P.y + 30 + ly - S2 * 0.86, S2, S2); ctx.globalAlpha = 1;
+      } else if (heroImg.complete && heroImg.naturalWidth) {
         const hh = 118, ww = hh * heroImg.naturalWidth / heroImg.naturalHeight;
         const face = P.moving ? P.flip : (Math.cos(P.face) < 0 ? -1 : 1);
         ctx.save(); ctx.translate(P.x + lx, P.y + 28 - bob + ly); ctx.rotate(lean); ctx.scale(face / sq, sq);

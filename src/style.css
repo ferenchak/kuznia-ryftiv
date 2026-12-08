@@ -1551,3 +1551,14 @@ body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .penn
 .scene { transform: rotateX(calc(var(--ty, 0) * -3deg)) rotateY(calc(var(--tx, 0) * 4deg)); transition: transform .6s cubic-bezier(.2, .7, .2, 1); transform-style: preserve-3d; }
 .scene .bld, .scene .vault-spot { transform: translateZ(18px); }
 @media (prefers-reduced-motion: reduce) { .scene { transform: none; } }
+
+/* v8 living portraits: the guild master breathes (a slow shift of the crop) and forge light flickers across the face.
+   Only the profile portrait moves; everything else on the hub stays still. */
+.pc-ava img { animation: breathe 5.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.pc-ava::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle at 28% 62%, #ff9a4a55, transparent 55%), radial-gradient(circle at 78% 30%, #3ee6d033, transparent 50%);
+  mix-blend-mode: screen; animation: firelight 3.7s steps(1, end) infinite, firefade 3.7s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.035) translateY(-1px); } }
+@keyframes firefade { 0%, 100% { opacity: .55; } 18% { opacity: .9; } 22% { opacity: .6; } 47% { opacity: 1; } 63% { opacity: .7; } 80% { opacity: .95; } }
+@keyframes firelight { 0% { filter: none; } 50% { filter: brightness(1.15); } }
+@media (prefers-reduced-motion: reduce) { .pc-ava img, .pc-ava::before { animation: none; } }

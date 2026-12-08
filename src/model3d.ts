@@ -26,7 +26,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<THREE.Group>>();
 
-function load(url: string): Promise<THREE.Group> {
+export function load(url: string): Promise<THREE.Group> {
   if (!cache.has(url)) cache.set(url, loader.loadAsync(url).then(g => {
     (g.scene as any).userData.clips = g.animations;
     return g.scene;
