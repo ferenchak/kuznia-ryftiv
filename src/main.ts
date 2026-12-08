@@ -97,19 +97,22 @@ const esc = (t: string) => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 const guildName = () => esc(S.guild || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild'));
 function gainXp(kind: keyof typeof XP_FOR) {
   const before = level(); S.xp = (S.xp ?? 0) + XP_FOR[kind];
-  const d = rollDay(); d.done[kind] = (d.done[kind] ?? 0) + 1;
+  const d = rollDay(), k = kind === 'recipe' ? 'forge' : kind; d.done[k] = (d.done[k] ?? 0) + 1;
   if (level() > before) { S.bkeys = (S.bkeys ?? 0) + 1; setTimeout(() => toast(`Guild level ${level()}. The Guild sends you a key for your Vault.`, 'epic'), 600); }
 }
 // Keys you hold: bought keys (tradeable at launch) plus Guild keys earned in play (bound to you).
 const keyCount = () => S.keys + (S.bkeys ?? 0);
 const DAILY_TASKS = [{ k: 'forge', n: 2, t: 'Forge 2 items' }, { k: 'raid', n: 3, t: 'Finish 3 raids' }, { k: 'win', n: 1, t: 'Beat a guardian' }] as const;
 const STREAK_GIFT = (day: number) => day === 7 ? 'a Guild key' : `${15 * day} gold`;
-function dayKey() { return new Date().toISOString().slice(0, 10); }
+// Days turn at the player's local midnight.
+const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function dayKey() { return localDay(Date.now()); }
 function rollDay(): Daily {
   const today = dayKey(), d = S.daily;
   if (d?.day === today) return d;
-  const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-  return S.daily = { day: today, streak: d?.day === y ? d.streak % 7 + 1 : 1, gift: false, done: {}, paid: false };
+  const y = localDay(Date.now() - 864e5);
+  S.daily = { day: today, streak: d?.day === y ? d.streak % 7 + 1 : 1, gift: false, done: {}, paid: false };
+  save(); return S.daily;
 }
 const dailyAllDone = () => DAILY_TASKS.every(t => (rollDay().done[t.k] ?? 0) >= t.n);
 // Every gold change is counted in today's ledger, so the profile can show what came in and what went out.
@@ -273,6 +276,7 @@ function homeView() {
   const station = (t: Tab, art: string, title: string, line: string, alert = false) =>
     `<button class="station ${alert ? 'alert' : ''}" data-tab="${t}"><span class="st-art">${img(art, '', '')}</span><span class="st-txt"><b>${title}</b><small>${line}</small></span></button>`;
   return `<section class="hub">
+    <button class="nextstep" data-tab="${st.tab}"><span class="ns-txt"><small>Next step</small><b>${st.text}</b><span>${st.sub}</span></span>${svg('<path d="M9 5l7 7-7 7"/>', 26)}</button>
     <div class="hall">
       <div class="stations left">
         ${station('forge', 'forge-sm', 'Forge', matCount ? `${matCount} materials ready` : 'Storehouse is empty')}
@@ -291,7 +295,6 @@ function homeView() {
         ${station('chests', 'chest-sm', 'Vault', `${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${keyCount()} ${keyCount() === 1 ? 'key' : 'keys'}`, !!(S.chests && keyCount()))}
       </div>
     </div>
-    <button class="nextstep" data-tab="${st.tab}"><span class="ns-txt"><small>Next step</small><b>${st.text}</b><span>${st.sub}</span></span>${svg('<path d="M9 5l7 7-7 7"/>', 26)}</button>
     ${todayHTML()}
     <button class="mk-banner" data-tab="market">${svg(TAB_ICON.market, 26)}<span><b>Market</b><small>${offers().length} hero offers today${(S.listings ?? []).length ? `, ${S.listings!.length} of yours listed` : ''}</small></span>${svg('<path d="M9 5l7 7-7 7"/>', 20)}</button>
     <nav class="home-more" aria-label="More">
@@ -333,19 +336,25 @@ function offers(): Offer[] {
   return Array.from({ length: 8 }, (_, i) => {
     const d = deck[i], t = tierOf();
     const hero: Hero = { id: `o${i}-${dayKey()}`, hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4) };
-    return { id: hero.id, hero, guild: GUILDS[Math.floor(r() * GUILDS.length)], price: Math.round(heroValue(hero) * (0.9 + r() * 0.5)) };
+    return { id: hero.id, hero, guild: GUILDS[Math.floor(r() * GUILDS.length)], price: Math.round(heroValue(hero) * (1.05 + r() * 0.45)) };
   }).filter(o => !(S.bought ?? []).includes(o.id));
 }
 // When a fair listing finds a buyer: a fair price sells in about half a minute, a greedy one takes longer or never sells.
 // 0 means nobody will buy at this price (kept as 0, not Infinity, so it survives JSON).
+// The Exchange pays at most 1.1 times fair value, below the cheapest guild offer (1.05), so buying to resell never pays.
+const EXCH_CAP = 1.1;
 const exchBudget = () => 200 + 100 * level();
 const exchLeft = () => exchBudget() - (S.exch?.day === dayKey() ? S.exch.spent : 0);
-function saleDelay(price: number, value: number) { const k = price / value; return k > 1.5 ? 0 : Math.max(1, 20_000 * k ** 3 * (0.7 + rnd() * 0.6)); }
+function saleDelay(price: number, value: number) { const k = price / value; return k > EXCH_CAP ? 0 : Math.max(1, 20_000 * k ** 3 * (0.7 + rnd() * 0.6)); }
 function settleSales() {
   let sold = 0;
   for (const l of S.listings ?? []) {
     if (!l.sellAt || Date.now() < l.sellAt) continue;
-    if (l.price > exchLeft()) continue; // the Exchange has spent today's budget: the listing waits for tomorrow
+    const h = S.heroes.find(x => x.id === l.ref), it = S.items.find(x => x.id === l.ref);
+    const value = h ? heroValue(h) : it ? itemValue(it) : 0;
+    if (!value || l.price > EXCH_CAP * value) { l.sellAt = 0; continue; } // listed under older, looser rules
+    // Over today's budget: wait for tomorrow. The first sale of a day always goes through, so a Legendary can still sell.
+    if (l.price > exchLeft() && S.exch?.day === dayKey() && S.exch.spent > 0) continue;
     if (S.exch?.day !== dayKey()) S.exch = { day: dayKey(), spent: 0 };
     S.exch.spent += l.price; l.sellAt = -1;
     const net = Math.floor(l.price * (1 - MARKET_FEE));
@@ -376,9 +385,9 @@ function marketView() {
         <div class="of-meta"><small>${o.guild}</small><b>${o.price} gold</b>
         <button class="btn sm ${S.gold >= o.price ? 'primary' : ''}" data-buy="${o.id}" ${S.gold >= o.price ? '' : 'disabled'}>${S.gold >= o.price ? 'Buy' : `Need ${o.price - S.gold} more gold`}</button></div></div>`).join('') : '<p class="muted">You bought every offer today. New ones arrive tomorrow.</p>'}</div></div>
     <div class="box"><h3>Sell <span>Your raid squad stays home</span></h3>
-      <p class="muted mk-note">On devnet the Guild Exchange buys listings priced up to 1.5 times their fair value, with ${exchLeft().toLocaleString('en')} of ${exchBudget().toLocaleString('en')} gold left today. It keeps a 5% fee. At launch, listings sell to other players.</p>
+      <p class="muted mk-note">On devnet the Guild Exchange buys listings priced up to 1.1 times their fair value, with ${exchLeft().toLocaleString('en')} of ${exchBudget().toLocaleString('en')} gold left today. It keeps a 5% fee. At launch, listings sell to other players.</p>
       ${mine.length ? `<div class="mylist">${mine.map(l => { const h = S.heroes.find(x => x.id === l.ref), it = S.items.find(x => x.id === l.ref);
-        return `<div class="myl"><b>${h ? `${TIER[h.rarity]} ${h.name}` : it?.name ?? 'Sold'}</b><span>${l.price} gold</span><small>${!l.sellAt ? 'Priced above 1.5 times fair value. The Exchange will not buy it.' : l.sellAt > Date.now() + 3e5 ? 'Priced high. It may not sell.' : 'Waiting for a buyer'}${l.sig ? ', signed' : ''}</small><button class="t-link" data-unlist="${l.id}">Take back</button></div>`; }).join('')}</div>` : ''}
+        return `<div class="myl"><b>${h ? `${TIER[h.rarity]} ${h.name}` : it?.name ?? 'Sold'}</b><span>${l.price} gold</span><small>${!l.sellAt ? 'Priced above 1.1 times fair value. The Exchange will not buy it.' : l.sellAt > Date.now() + 3e5 ? 'Priced high. It may not sell.' : 'Waiting for a buyer'}${l.sig ? ', signed' : ''}</small><button class="t-link" data-unlist="${l.id}">Take back</button></div>`; }).join('')}</div>` : ''}
       <div class="sellgrid">${heroesForSale.map(h => sellRow(h.id, `${TIER[h.rarity]} ${h.name}`, heroValue(h), heroArt(h), h.rarity)).join('')}
       ${itemsForSale.map(i => sellRow(i.id, i.name, itemValue(i), `item-${i.icon}-sm`, -1)).join('')}</div>
       ${heroesForSale.length + itemsForSale.length ? '' : '<p class="muted">Nothing to sell yet. Heroes outside your raid squad and gear nobody wears can be sold here.</p>'}</div>
