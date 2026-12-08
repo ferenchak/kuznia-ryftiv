@@ -4,6 +4,7 @@ import {
   RARITY, RARITY_COLOR, TIER, TIER_COLOR, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
 } from './data';
 import { elementIcon } from './art';
+import { FACE } from './avatars';
 import { connectWallet, devnetBalance, disconnectWallet, shortAddr } from './wallet';
 import { buyKeyOnDevnet, DEVNET_KEY_PRICE, explorerTx, signText } from './chain';
 import { sfx, setMuted, isMuted } from './sound';
@@ -378,7 +379,6 @@ interface Gate { ok: boolean; why: string }
 const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'ic-hold-sm', home: 'ic-riftside-sm', squad: 'ic-heroes-sm', forge: 'ic-forge-sm', chests: 'ic-vault-sm', map: 'ic-raids-sm' };
 const DOCK_TABS: Tab[] = ['rift', 'home', 'squad', 'forge', 'chests'];
 const VIEW_BG: Partial<Record<Tab, string>> = { squad: 'bg-heroes', forge: 'bg-forge', chests: 'bg-vault', market: 'bg-market', profile: 'bg-guild', book: 'bg-guild', story: 'bg-guild', faq: 'bg-guild', map: 'map' };
-const AVATARS = Array.from({ length: 12 }, (_, i) => `av-${i + 1}`);
 const CRESTS = [
   '<path d="M7 5h10l-2 5H9zM11 10h2v9h-2z"/>', '<path d="M12 3l5 7-5 11-5-11z"/>', '<path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/>',
   '<path d="M5 19l2-9-3-5 5 2 3-3 3 3 5-2-3 5 2 9-7-4z"/>', '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M21 12v3"/>', '<path d="M4 9h12l4 3H8l-4 5zM9 17h6v3H9z"/>',
@@ -388,11 +388,16 @@ const crest = () => S.crest ?? [0, 0];
 const frameTier = () => { const l = level(); return l >= 20 ? 3 : l >= 10 ? 2 : l >= 5 ? 1 : 0; };
 const FRAME_NAME = ['Iron', 'Copper', 'Rift crystal', 'Gold'];
 const FRAME_AT = [1, 5, 10, 20];
+// A hero's face for avatars: the cut-out art cropped to head and shoulders (FACE in avatars.ts).
+function heroFace(h?: { cls: HeroClass; hid?: string }) {
+  const id = h ? h.hid ?? COMMON_HERO[h.cls] : 'bor', f = FACE[id] ?? [180, -40, -8];
+  return `<span class="ava-face">${img(`c-${id}-sm`, '', '').replace('<img ', `<img style="width:${f[0]}%;left:${f[1]}%;top:${f[2]}%" `)}</span>`;
+}
+// The guild master's portrait is a hero: the one picked in the profile, else the strongest hero.
 function avatarImg(lead?: Hero) {
   const a = S.avatar;
-  if (a?.startsWith('h:')) { const h = S.heroes.find(x => x.id === a.slice(2)); if (h) return img(heroArt(h), 'ava-hero', ''); }
-  if (a && AVATARS.includes(a)) return img(`${a}-sm`, '', '');
-  return img('av-1-sm', '', '');
+  const h = a?.startsWith('h:') ? S.heroes.find(x => x.id === a.slice(2)) : undefined;
+  return heroFace(h ?? lead ?? S.heroes[0]);
 }
 const stageOf = (l: number) => l >= 7 ? 3 : l >= 4 ? 2 : 1;
 const STAGE_NAME: Record<BId, string[]> = {
@@ -1070,9 +1075,7 @@ function profileView() {
         <span class="crest-big" style="--cc:${CREST_COL[crest()[1]]}">${svg(CRESTS[crest()[0]], 30)}</span></div>
       <p class="muted">Play to level up. Higher levels open farther rifts.</p>
       <h3>Portrait</h3>
-      <div class="ava-grid">${AVATARS.map(a => `<button class="ava-pick ${S.avatar === a || (!S.avatar && a === 'av-1') ? 'on' : ''}" data-ava="${a}" aria-label="Guild master portrait ${a.slice(3)}" aria-pressed="${S.avatar === a}">${img(`${a}-sm`, '', '')}</button>`).join('')}</div>
-      <h3>Your heroes</h3>
-      <div class="ava-grid heroes">${[...new Map([...S.heroes].sort((a, b) => +(S.avatar === 'h:' + a.id) - +(S.avatar === 'h:' + b.id)).map(h => [h.hid ?? h.cls, h])).values()].map(h => `<button class="ava-pick t${h.rarity} ${S.avatar === 'h:' + h.id ? 'on' : ''}" data-ava="h:${h.id}" aria-label="${h.name}" aria-pressed="${S.avatar === 'h:' + h.id}">${img(heroArt(h), 'ava-hero', '')}</button>`).join('')}</div>
+      <div class="ava-grid heroes">${[...new Map([...S.heroes].sort((a, b) => +(S.avatar === 'h:' + a.id) - +(S.avatar === 'h:' + b.id)).map(h => [h.hid ?? h.cls, h])).values()].map(h => `<button class="ava-pick t${h.rarity} ${S.avatar === 'h:' + h.id ? 'on' : ''}" data-ava="h:${h.id}" aria-label="${h.name}" aria-pressed="${S.avatar === 'h:' + h.id}">${heroFace(h)}</button>`).join('')}</div>
       <h3>Frame</h3>
       <div class="frames">${FRAME_NAME.map((n, i) => `<span class="frame-chip fr-${i} ${i === frameTier() ? 'on' : i > frameTier() ? 'next' : ''}"><i></i>${n}<small>${i > frameTier() ? `at level ${FRAME_AT[i]}` : i === frameTier() ? 'yours' : ''}</small></span>`).join('')}</div>
       <h3>Crest</h3>

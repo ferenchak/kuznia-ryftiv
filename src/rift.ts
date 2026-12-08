@@ -1215,10 +1215,34 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const slam = room === 10 && introT > 0 && !reduced() ? Math.min(1, (1.2 - introT) / 0.25) ** 2 : 1;
       if (lift < 1) { const bot = 14 + (FB - lift * (FB - 14) - 14) * slam; ctx.strokeStyle = '#8a7440'; ctx.lineWidth = 6; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(gx + i * DOOR.w / 5, 14); ctx.lineTo(gx + i * DOOR.w / 5, bot); ctx.stroke(); } }
     }
+    // v14 shadows with volume: each figure casts its own silhouette onto the floor, skewed away from the forge light
+    // (upper left), so the shadow moves with every step, swing and hop. A soft contact shadow grounds the feet.
+    const shCan = document.createElement('canvas'), shCtx = shCan.getContext('2d')!, shCache = new Map<CanvasImageSource, HTMLCanvasElement>();
+    function silhouette(src: CanvasImageSource, w: number, h: number, live: boolean) {
+      const nat = src as HTMLImageElement, W = Math.max(1, Math.ceil(live ? w : nat.naturalWidth || w)), H = Math.max(1, Math.ceil(live ? h : nat.naturalHeight || h));
+      let c = live ? shCan : shCache.get(src);
+      if (c && !live) return c;
+      if (!c) { c = document.createElement('canvas'); shCache.set(src, c); }
+      c.width = W; c.height = H; const x = c === shCan ? shCtx : c.getContext('2d')!;
+      x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; x.drawImage(src, 0, 0, W, H);
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = '#05060a'; x.fillRect(0, 0, W, H); return c;
+    }
+    // The contact shadow is one soft disc rendered once and stretched, not a new gradient per figure per frame.
+    const blob = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.6, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })();
+    function contact(x: number, y: number, rx: number, ry: number, a: number) { ctx.globalAlpha = a; ctx.drawImage(blob, x - rx, y - ry, rx * 2, ry * 2); ctx.globalAlpha = 1; }
+    /** src drawn w x h with its feet at footY (fraction of h from the top); gx, gy is the ground point under the feet. */
+    function castShadow(src: CanvasImageSource, gx: number, gy: number, w: number, h: number, foot: number, lift: number, flip: number, live = false) {
+      const sil = silhouette(src, w, h, live), fade = Math.max(0.25, 1 - lift / 60);
+      ctx.save(); ctx.translate(gx + lift * 0.35, gy + lift * 0.2);
+      ctx.transform(1, 0, -0.5, -0.4, 0, 0); ctx.scale(flip, 1);
+      ctx.globalAlpha = 0.36 * fade; ctx.drawImage(sil, -w / 2, -h * foot, w, h);
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
     function drawFoe(e: Enemy) {
       const im = eImg[e.d.art], s = e.d.r * 3.1 * (e.d.boss ? 1.28 : 1), fly = e.d.fly;
       const hover = fly ? 26 + (reduced() ? 0 : Math.sin(e.t * 5 + e.max) * 6) : 0;
-      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.d.r * 0.8, e.d.r * (fly ? 0.7 : 1), e.d.r * 0.32, 0, 0, 7); ctx.fill();
+      contact(e.x, e.y + e.d.r * 0.8, e.d.r * (fly ? 0.75 : 1.1) * (fly ? 0.8 : 1), e.d.r * 0.36, fly ? 0.3 : 0.55);
       // Role reads from the solid rim colour on the sprite; elites also stand in a gold ring.
       if (!e.dead && e.d.elite) { ctx.strokeStyle = '#ffc247'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.d.r * 0.8, e.d.r * 1.1, e.d.r * 0.4, 0, 0, 7); ctx.stroke(); }
       if (e.fuse && (e.k === 'wisp' || e.k === 'jelly')) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
@@ -1232,6 +1256,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const flip = g.fx >= 0 ? Math.max(0.15, g.fx) : Math.min(-0.15, g.fx), ar = im.naturalHeight / im.naturalWidth;
         const still = reduced() || e.stun > 0, step = still ? 0 : Math.sin(g.gp) * g.gs, breathe = still ? 0 : Math.sin(e.t * 2.4 + e.max) * (1 - g.gs);
         const hop = fly ? 0 : Math.abs(step) * 7;
+        if (!e.emerge && !e.dead) { const sh = s * ar; castShadow(im, e.x, e.y + e.d.r * 0.8, s, sh, Math.min(1, (sh / 2 + e.d.r * 1.1) / sh), hover + hop, flip); }
         ctx.save(); ctx.translate(e.x, e.y - hover - hop); ctx.scale(flip, 1); ctx.rotate((fly ? step * 0.05 : step * 0.07) + g.gs * 0.08);
         // landing squash at the bottom of each step, a slow breath when standing
         const land = fly ? 0 : Math.max(0, 1 - Math.abs(step) * 3) * g.gs;
@@ -1279,7 +1304,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const lean = run ? Math.sin(ph) * 0.07 + (P.flip * 0.1) : 0;
       const sq = run ? 1 - Math.abs(Math.cos(ph)) * 0.07 : 1 + (still ? 0 : Math.sin(t * 2.6) * 0.012);
       const lx = P.lunge > 0 ? Math.cos(P.face) * 10 * (P.lunge / 0.14) : 0, ly = P.lunge > 0 ? Math.sin(P.face) * 6 * (P.lunge / 0.14) : 0;
-      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 26, 30 - bob * 0.8, 10 - bob * 0.25, 0, 0, 7); ctx.fill();
+      contact(P.x, P.y + 26, 34 - bob * 0.8, 12 - bob * 0.25, 0.4);
+      if (!rig && heroImg.complete && heroImg.naturalWidth) { const hh = 118, ww = hh * heroImg.naturalWidth / heroImg.naturalHeight; castShadow(heroImg, P.x + lx, P.y + 26 + ly, ww, hh, 1, bob, P.moving ? P.flip : (Math.cos(P.face) < 0 ? -1 : 1)); }
       // v13: the hero stands in a teal ring, so they are found at a glance in a crowd.
       ctx.strokeStyle = 'rgba(63,230,208,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(P.x, P.y + 26, 34, 13, 0, 0, 7); ctx.stroke();
       if (P.shieldT > 0 || P.shieldHits > 0 || (P.buffK === 'guard' && P.buffT > 0)) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x, P.y - 30, 56, 0, 7); ctx.stroke(); }
@@ -1287,6 +1313,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         // Sized so the hero stands about as tall as a common foe, as in the genre.
         const S2 = 172, yaw = P.moving ? Math.atan2(P.mx, P.my) : Math.atan2(Math.cos(P.face), Math.sin(P.face));
         rig.step(frameDt, P.moving, yaw, atkFlag, P.pace); atkFlag = false;
+        castShadow(rig.canvas, P.x + lx, P.y + 26 + ly, S2, S2, 0.86, 0, 1, true);
         if (P.inv > 0 && Math.floor(t * 20) % 2) ctx.globalAlpha = 0.55;
         outlined(rig.canvas, P.x + lx - S2 / 2, P.y + 30 + ly - S2 * 0.86, S2, S2); ctx.globalAlpha = 1;
       } else if (heroImg.complete && heroImg.naturalWidth) {

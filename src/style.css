@@ -1820,3 +1820,30 @@ body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .penn
 @media (min-width: 760px) { .hub-rift { right: 24px; bottom: calc(var(--dock-h) + 24px); } .riftside:has(.guide) .guide { bottom: calc(var(--dock-h) + 24px); } }
 .hold-btn .hb-ic { object-fit: contain; }
 .hold-btn.on > b { margin-top: 3px; }
+
+/* v14 type with volume: display headings are cast brass (a bone-to-brass fill, an extruded bevel and a cast shadow),
+   big buttons and counters carry a pressed-in label. Filters, not text-shadow, so gradient text keeps its depth. */
+:root { --brass-fill: linear-gradient(180deg, #fff6dd 0%, #f2d79a 38%, #c99a4b 62%, #f6dfa6 100%);
+  --brass-depth: drop-shadow(0 1px 0 #7a5a24) drop-shadow(0 1px 0 #4a3514) drop-shadow(0 2px 0 #1c1409) drop-shadow(0 4px 6px #000a); }
+h1, h2, .vhead h1, .rv-name h1, .t-word, .t-guild h2, .hc-plate b, .ros b, .recipe b, .bs-head h2, .hr-bossname, .hr-bossintro b {
+  background: var(--brass-fill); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: #f2d79a;
+  filter: var(--brass-depth); }
+.plaque b, .hub-rift b, .hold-btn b, .dock > button > span { text-shadow: 0 1px 0 #0b0d14, 0 2px 0 #0b0d14, 0 3px 4px #000c; }
+.btn.primary, .btn.big, .rv-start { font-weight: 800; text-shadow: 0 1px 0 #ffd5a1, 0 -1px 0 #8a3510, 0 2px 0 #8a351099; letter-spacing: .005em; }
+.btn.primary small, .rv-start small { text-shadow: none; }
+.chip b, .pc-txt b, .hr-lv, .rt-chest b { text-shadow: 0 1px 0 #000, 0 2px 0 #0008, 0 0 8px #0006; }
+@media (forced-colors: active) { h1, h2, .vhead h1, .rv-name h1, .hc-plate b, .ros b, .recipe b { -webkit-text-fill-color: currentColor; background: none; filter: none; } }
+
+/* v14 avatars: a hero's head and shoulders, cropped from the cut-out art. */
+.ava-face { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 28%, #4a5568 0%, #262d3a 55%, #11141c 100%); box-shadow: inset 0 -6px 10px #0008, inset 0 2px 0 #ffffff1a; }
+.pc-ava .ava-face img, .ava-pick .ava-face img, .ava-face img { position: absolute; max-width: none; height: auto; border-radius: 0; object-fit: fill; background: none; padding: 0; }
+.ava-pick .ava-face { aspect-ratio: 1; }
+/* v14 review fixes */
+.t-word { text-shadow: none; }
+:root { --brass-depth-sm: drop-shadow(0 1px 0 #4a3514) drop-shadow(0 2px 2px #000b); }
+.hc-plate b, .ros b, .recipe b { filter: var(--brass-depth-sm); }
+.t4 .hc-plate b { background: none; -webkit-text-fill-color: #3a2608; filter: none; }
+@media (forced-colors: active) { h1, h2, .vhead h1, .rv-name h1, .t-word, .t-guild h2, .hc-plate b, .ros b, .recipe b, .bs-head h2, .hr-bossname, .hr-bossintro b { -webkit-text-fill-color: CanvasText; color: CanvasText; background: none; filter: none; } }
+.pc-ava img, .pc-ava .ava-face img { animation: none; }
+.pc-ava .ava-face { animation: breathe 5.2s ease-in-out infinite; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: reduce) { .pc-ava .ava-face { animation: none; } }
