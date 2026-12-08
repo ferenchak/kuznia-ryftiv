@@ -895,3 +895,4 @@ select option { background: var(--surf); }
   .train { flex-direction: column; gap: 0; line-height: 1.2; padding-top: 4px; padding-bottom: 4px; }
   .dots { gap: 4px; }
 }
+@media (max-width: 820px) { .squad .hc-plate small { font-size: 10.5px; gap: 4px; } .node[style*="left:90%"] .node-tag { transform: translateX(-28%); } }
