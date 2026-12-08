@@ -1617,3 +1617,11 @@ body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .penn
 .hcard .hc-art { top: 7%; height: 64%; object-position: 50% 100%; }
 .hcard .h3d-btn { left: auto; right: 8px; bottom: auto; top: 44px; translate: none; }
 .hcard .h3d-btn { min-width: 44px; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 12px; top: 40px; }
+
+/* v11 review fixes: plaques stay readable and inside the map on phones, HP number passes contrast,
+   old warm painted icons sit closer to the gunmetal palette. */
+.plaque b { font: 700 14px/1.1 var(--ui); letter-spacing: .01em; }
+.plaque { max-width: 46vw; }
+@media (max-width: 520px) { .riftside .bld .plaque small { font-size: 0; gap: 0; padding-right: 2px; } .riftside .bld .plaque small svg { width: 12px; height: 12px; } }
+.hr-hp i { background: linear-gradient(180deg, #c8323f, #8e1f2c); }
+.qb-ic, .dock img { filter: saturate(.75) brightness(.95) sepia(.12) drop-shadow(0 3px 2px #000a); }

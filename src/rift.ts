@@ -698,6 +698,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
       // ground
       if (groundPat) { ctx.fillStyle = groundPat; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
+      // calm the deck under the fight so violet foes read against it
+      if (groundPat && delve) { ctx.fillStyle = 'rgba(11,13,20,.3)'; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
       else { ctx.fillStyle = '#5a4a3a'; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
       // the Rift at the centre of the field: a glowing crack that breathes
       if (!delve && vis(RIFT.x, RIFT.y, 320)) {
