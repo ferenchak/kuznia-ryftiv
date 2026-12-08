@@ -67,7 +67,25 @@
     "c-marta": "https://www.figma.com/api/mcp/asset/b857713d-9521-4004-958e-7e1ed1c252e5.png",
     "c-kael": "https://www.figma.com/api/mcp/asset/b857713d-9521-4004-958e-7e1ed1c252e5.png",
     "c-vira": "https://www.figma.com/api/mcp/asset/b857713d-9521-4004-958e-7e1ed1c252e5.png",
-    "c-alder": "https://www.figma.com/api/mcp/asset/b857713d-9521-4004-958e-7e1ed1c252e5.png"
+    "c-alder": "https://www.figma.com/api/mcp/asset/b857713d-9521-4004-958e-7e1ed1c252e5.png",
+    "hub-tall": "https://www.figma.com/api/mcp/asset/169c26af-9c6a-49fb-baaf-0de08903eed1.png",
+    "hub-wide": "https://www.figma.com/api/mcp/asset/83358645-fe8d-408d-8384-df3b3d8385fd.png",
+    "b-keep": "https://www.figma.com/api/mcp/asset/24c7902b-27b7-4179-abe9-f571397dcd64.png",
+    "b-furnace": "https://www.figma.com/api/mcp/asset/2de8abea-6140-48d7-81fa-de6777b63944.png",
+    "b-hall": "https://www.figma.com/api/mcp/asset/c70c3932-2177-453a-be16-45984e225ea4.png",
+    "b-tower": "https://www.figma.com/api/mcp/asset/912d1051-9dec-4aa1-a301-ffdaab58cce1.png",
+    "b-sluice": "https://www.figma.com/api/mcp/asset/d0a40575-7c3f-499e-921d-919ea3f5714b.png",
+    "b-gate": "https://www.figma.com/api/mcp/asset/773708bb-fb4a-4118-ae11-c1ef56316dfa.png",
+    "b-market": "https://www.figma.com/api/mcp/asset/c3b307e6-8c0c-4f2d-b1f0-66b6db1a91d4.png",
+    "arena": "https://www.figma.com/api/mcp/asset/fbd8d38c-bdbc-4090-950f-08139da51994.png",
+    "enemy-0": "https://www.figma.com/api/mcp/asset/94eb1c8e-bd7a-42d3-8b8b-2e8de1a8180c.png",
+    "enemy-1": "https://www.figma.com/api/mcp/asset/94eb1c8e-bd7a-42d3-8b8b-2e8de1a8180c.png",
+    "enemy-2": "https://www.figma.com/api/mcp/asset/94eb1c8e-bd7a-42d3-8b8b-2e8de1a8180c.png",
+    "enemy-3": "https://www.figma.com/api/mcp/asset/94eb1c8e-bd7a-42d3-8b8b-2e8de1a8180c.png",
+    "enemy-4": "https://www.figma.com/api/mcp/asset/94eb1c8e-bd7a-42d3-8b8b-2e8de1a8180c.png",
+    "enemy-5": "https://www.figma.com/api/mcp/asset/94eb1c8e-bd7a-42d3-8b8b-2e8de1a8180c.png",
+    "enemy-6": "https://www.figma.com/api/mcp/asset/94eb1c8e-bd7a-42d3-8b8b-2e8de1a8180c.png",
+    "enemy-7": "https://www.figma.com/api/mcp/asset/94eb1c8e-bd7a-42d3-8b8b-2e8de1a8180c.png"
   },
   "sheets": {
     "keyheart": {
@@ -128,6 +146,21 @@
     "rift-hollow",
     "rift-spire",
     "rift-crack",
-    "forge"
+    "forge",
+    "b-keep",
+    "b-furnace",
+    "b-hall",
+    "b-tower",
+    "b-sluice",
+    "b-gate",
+    "b-market",
+    "enemy-0",
+    "enemy-1",
+    "enemy-2",
+    "enemy-3",
+    "enemy-4",
+    "enemy-5",
+    "enemy-6",
+    "enemy-7"
   ]
 }

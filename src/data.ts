@@ -99,7 +99,7 @@ export const HEROES: HeroDef[] = [
   { id: 'ruzha', cls: 'medic', rarity: 1, name: 'Ruzha Salve', line: 'Her bees drink rift light and make a honey that closes wounds.' },
   { id: 'sava', cls: 'scout', rarity: 1, name: 'Sava Burrow', line: 'Maps every tunnel twice: once in chalk, once from memory.' },
   { id: 'mia', cls: 'hacker', rarity: 1, name: 'Mia Signal', line: 'Built a radio from a church spire. Broadcasts runes the rifts answer to.' },
-  { id: 'nyx', cls: 'oracle', rarity: 2, name: 'Nyx Hollow', line: 'Three eyes of crystal watch three futures. She picks the least bad one.' },
+  { id: 'nyx', cls: 'oracle', rarity: 2, name: 'Nyra Hollow', line: 'Three eyes of crystal watch three futures. She picks the least bad one.' },
   { id: 'vixen', cls: 'hunter', rarity: 2, name: 'Old Vixen', line: 'Hunts with a harpoon gun and a fox skull for luck. The luck is for the fox.' },
   { id: 'ostap', cls: 'smith', rarity: 2, name: 'Ostap Hammerhand', line: 'Traded both hands for hammers. Never once regretted it out loud.' },
   { id: 'marta', cls: 'medic', rarity: 2, name: 'Marta Stitch', line: 'Sews wounds shut with thread spun from rift light. Her lantern mask never goes out.' },
@@ -113,7 +113,7 @@ export const COMMON_HERO: Record<HeroClass, string> = { smith: 'bor', hacker: 'l
 export interface Chapter { id: string; title: string; unlock: string; text: string[] }
 export const CHAPTERS: Chapter[] = [
   { id: 'night', title: 'The Night the Sky Cracked', unlock: 'from the start', text: [
-    'Seven years ago the sky over the Borderlands split like river ice in spring. No thunder. Just cold teal light, and a silence in which you could hear iron falling.',
+    'Seven years ago the sky over the Marches split like river ice in spring. No thunder. Just cold teal light, and a silence in which you could hear iron falling.',
     'The fragments that fell that night were named rift ore. It never rusts, holds heat for weeks, and if you strike it right, it remembers who forged it.',
     'The towns that survived live off the ore. Squads go into the rifts, forges burn all night, and the Guild writes every new alloy in its Book, with the name of whoever made it first.' ] },
   { id: 'firstcraft', title: 'First Smelt', unlock: 'forge your first item', text: [
@@ -214,3 +214,56 @@ export const ORE_ODDS = [0.74, 0.96, 0.997];
 export const TOTAL_CHESTS = 10_000;
 export const TOTAL_KEYS = 10_000;
 export const KEY_LIMIT_PER_WALLET = 10;
+
+// ---------- the Riftside: buildings around the Rift ----------
+// The Keep gates every other building: nothing can pass the Keep's level.
+export type BId = 'keep' | 'furnace' | 'hall' | 'tower' | 'sluice' | 'gate';
+export interface BDef { id: BId; name: string; el: El; what: string; opens: number; go?: string; effect: (l: number) => string }
+export const BUILDINGS: BDef[] = [
+  { id: 'keep', name: 'Riftwatch Keep', el: 'iron', opens: 0, what: 'The heart of the Riftside. Every building can rise only as high as the Keep.',
+    effect: l => l >= 5 ? 'Buildings up to level ' + l + '. Two builders work at once.' : 'Buildings up to level ' + l + '.' },
+  { id: 'furnace', name: 'Furnace', el: 'iron', opens: 1, go: 'forge', what: 'Forge gear from ore. Gear is the only way your heroes start every run and raid stronger.',
+    effect: l => 'Strike window +' + (3 * l) + '%. ' + (l >= 4 ? 'Four crucible slots.' : 'Three crucible slots.') },
+  { id: 'hall', name: 'Hall of Oaths', el: 'crystal', opens: 2, go: 'squad', what: 'Where heroes train. Each level lets your heroes grow three levels higher.',
+    effect: l => 'Hero levels up to ' + Math.max(3, 3 * l) + '.' },
+  { id: 'tower', name: 'Wardtower', el: 'bone', opens: 2, go: 'hold', what: 'Watches the Rift. More charges to hold it, and they come back faster.',
+    effect: l => (5 + Math.floor(l / 3)) + ' Rift charges, one every ' + (90 - 3 * l) + ' min. Runs start with +' + l + '% health.' },
+  { id: 'gate', name: 'Raid Gate', el: 'thread', opens: 1, go: 'map', what: 'Sends squads into far rifts for their own ore and guardian chests.',
+    effect: l => 'Raids ' + (4 * l) + '% faster.' + (l >= 5 ? ' Expeditions bring extra ore.' : '') },
+  { id: 'sluice', name: 'Ore Sluice', el: 'copper', opens: 4, what: 'Washes ore and gold out of the Rift silt while you are away. Stores 8 hours.',
+    effect: l => (l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4) + ' ore and ' + (5 * l) + ' gold an hour.' },
+];
+export const B_MAX = 10;
+export const bGold = (id: BId, l: number) => (id === 'keep' ? 100 : 40) * l * l;
+export const bDust = (id: BId, l: number) => (id === 'keep' ? 20 : 10) * l;
+// Ore for level l: common for 2-3, rare for 4-6, epic for 7-9, legendary for 10.
+export const bOre = (l: number): [Rarity, number] | null => l <= 1 ? null : l <= 3 ? [0, 3] : l <= 6 ? [1, 2] : l <= 9 ? [2, 2] : [3, 1];
+const KEEP_MIN = [0, 0.5, 1, 2, 3, 5, 8, 12, 15, 20, 30];
+export const bTime = (id: BId, l: number) => Math.round((id === 'keep' ? KEEP_MIN[l] : Math.max(0.5, KEEP_MIN[l] / 2)) * 60_000);
+
+// ---------- superpowers ----------
+// Every superpower is data over a few effect kinds, so forty heroes do not need forty pieces of code.
+export type PKind = 'burst' | 'cone' | 'fan' | 'zone' | 'summon' | 'shield' | 'control' | 'dash' | 'heal' | 'buff';
+export interface Power { name: string; text: string; cd: number; kind: PKind; v: number; r?: number; t?: number; n?: number; passive: string }
+export const POWERS: Record<string, Power> = {
+  bor: { name: 'Second Arm', text: 'Slam the ground: 300% damage around you, stuns for 1.5 s.', cd: 14, kind: 'burst', v: 3, r: 150, t: 1.5, passive: 'Gear power +10%' },
+  hnat: { name: 'Chimney Blaze', text: 'Leave a trail of fire for 6 s, 40% damage a second.', cd: 16, kind: 'zone', v: 0.4, r: 70, t: 6, passive: 'Burn damage +20%' },
+  ostap: { name: 'Twin Hammers', text: 'Every attack hits twice for 8 s.', cd: 20, kind: 'buff', v: 2, t: 8, passive: '+15% damage to elites' },
+  lira: { name: 'Overclock', text: 'A bolt chains through 6 enemies for 200%.', cd: 12, kind: 'fan', v: 2, n: 6, passive: '+1 chain on attacks' },
+  mia: { name: 'Signal Jam', text: 'Slow every enemy within 6 m by 60% for 4 s.', cd: 15, kind: 'control', v: 0.6, r: 260, t: 4, passive: 'Enemy shots 15% slower' },
+  vira: { name: 'Rewrite', text: 'Erase up to 8 enemies into glyphs that burst for 250%.', cd: 26, kind: 'burst', v: 2.5, r: 330, n: 8, passive: 'One free card reroll per run' },
+  wren: { name: 'Volley', text: '12 arrows in a fan, 120% each.', cd: 12, kind: 'fan', v: 1.2, n: 12, passive: '+15% crit chance' },
+  danka: { name: 'Wolf Call', text: 'Her wolf fights for 10 s, biting for 80% twice a second.', cd: 20, kind: 'summon', v: 0.8, t: 10, n: 1, passive: 'Summons last 30% longer' },
+  vixen: { name: 'Harpoon', text: 'A harpoon line hits for 500% and drags survivors.', cd: 15, kind: 'cone', v: 5, r: 420, passive: 'Rare drop chance +5%' },
+  eos: { name: 'Hear the Ore', text: 'Pull every drop to you and gain 25% more XP for 10 s.', cd: 18, kind: 'buff', v: 1.25, t: 10, passive: 'Ore drops +10%' },
+  nyx: { name: 'Foresight', text: 'Dodge the next 3 hits; each dodge hits back for 150%.', cd: 18, kind: 'shield', v: 3, passive: '5% chance to dodge' },
+  alder: { name: 'Rootgrip', text: 'Root every enemy on screen for 3 s and heal 25%.', cd: 28, kind: 'control', v: 1, r: 9999, t: 3, passive: 'Revive once a run at 40%' },
+  tor: { name: 'Door Wall', text: 'A shield that takes 6 s of hits without a scratch.', cd: 16, kind: 'shield', v: 99, t: 6, passive: 'Health +20%' },
+  bohdan: { name: 'Bell Toll', text: 'Stun all within 5 m for 2 s and deal 150%.', cd: 14, kind: 'burst', v: 1.5, r: 220, t: 2, passive: 'Reflect 10% of damage taken' },
+  kael: { name: 'Last Stand', text: 'Take 70% less damage and reflect 50% for 8 s.', cd: 24, kind: 'buff', v: 0.3, t: 8, passive: 'Health +40%' },
+  olena: { name: 'Field Dressing', text: 'Heal 35% of your health over 3 s.', cd: 18, kind: 'heal', v: 0.35, t: 3, passive: '+1 health a second' },
+  ruzha: { name: 'Bee Swarm', text: 'Bees sting 3 enemies for 50% a second for 8 s.', cd: 20, kind: 'summon', v: 0.5, t: 8, n: 3, passive: 'Heal pickups +30%' },
+  marta: { name: 'Lightstitch', text: 'Stitch 5 enemies together; a hit on one hits all, 6 s.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
+  pylyp: { name: 'Spider Drone', text: 'His spider gathers drops and shoots for 60% for 15 s.', cd: 20, kind: 'summon', v: 0.6, t: 15, n: 1, passive: 'Pickup radius +40%' },
+  sava: { name: 'Chalk Dash', text: 'Dash 6 m and leave 3 marks that explode for 200%.', cd: 10, kind: 'dash', v: 2, r: 240, passive: 'Speed +10%' },
+};

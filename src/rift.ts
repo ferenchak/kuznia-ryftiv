@@ -1,0 +1,559 @@
+// Hold the Rift: an endless defense on Canvas 2D. One hero, waves out of the crack, harder every second.
+// The run always ends in defeat; everything picked up is kept. main.ts turns the result into gold, dust and ore.
+import type { Power } from './data';
+
+export interface RunHero {
+  name: string; cls: string; art: string; tier: number; power: number; hpMul: number; spdMul: number; sp: Power; startHp: number;
+}
+export interface RunOpts { hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string; arenaArt: string }
+export interface RunResult { seconds: number; kills: number; ore: number; bosses: number; hearts: number; gkeys: number; level: number; picks: string[]; left: boolean }
+
+let W = 720, H = 1280;
+const RIFT = { x: 360, y: 90 };
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- power-ups ----------
+type Fam = 'Blade' | 'Ward' | 'Rift' | 'Fortune';
+interface Card { id: string; name: string; fam: Fam; text: (v: number) => string; base: number }
+const CARDS: Card[] = [
+  { id: 'whet', name: 'Whetstone', fam: 'Blade', base: 0.15, text: v => `+${pc(v)} damage` },
+  { id: 'quick', name: 'Quick hands', fam: 'Blade', base: 0.12, text: v => `+${pc(v)} attack speed` },
+  { id: 'split', name: 'Split shot', fam: 'Blade', base: 1, text: v => `+${Math.round(v)} projectile or swing` },
+  { id: 'keen', name: 'Keen edge', fam: 'Blade', base: 0.08, text: v => `+${pc(v)} crit chance, crits deal double` },
+  { id: 'reach', name: 'Long reach', fam: 'Blade', base: 0.15, text: v => `+${pc(v)} range and area` },
+  { id: 'exec', name: 'Executioner', fam: 'Blade', base: 0.06, text: v => `Finish non-elites under ${pc(v)} health` },
+  { id: 'fury', name: 'Bloodied fury', fam: 'Blade', base: 0.5, text: v => `+${pc(v / 100)} damage per 1% health missing` },
+  { id: 'hide', name: 'Thick hide', fam: 'Ward', base: 0.15, text: v => `+${pc(v)} max health` },
+  { id: 'regen', name: 'Regrowth', fam: 'Ward', base: 0.008, text: v => `Heal ${(v * 100).toFixed(1)}% a second` },
+  { id: 'iron', name: 'Iron skin', fam: 'Ward', base: 0.08, text: v => `${pc(v)} less damage taken` },
+  { id: 'thorns', name: 'Thorns', fam: 'Ward', base: 0.3, text: v => `Reflect ${pc(v)} of contact damage` },
+  { id: 'wind', name: 'Second wind', fam: 'Ward', base: 1, text: () => 'Come back once at 30% health' },
+  { id: 'fleet', name: 'Fleet foot', fam: 'Ward', base: 0.1, text: v => `+${pc(v)} move speed` },
+  { id: 'orb', name: 'Guard orb', fam: 'Ward', base: 1, text: v => `Block one hit every ${Math.max(1.5, 4 - (v - 1) * 0.5).toFixed(1)} s` },
+  { id: 'ember', name: 'Ember trail', fam: 'Rift', base: 0.25, text: v => `Your steps burn the ground for ${pc(v)} a second` },
+  { id: 'spark', name: 'Chain spark', fam: 'Rift', base: 0.1, text: v => `${pc(v)} of hits jump to 3 more enemies` },
+  { id: 'frost', name: 'Frost shard', fam: 'Rift', base: 0.15, text: v => `${pc(v)} chance to freeze for 1 s` },
+  { id: 'shards', name: 'Orbit shards', fam: 'Rift', base: 2, text: v => `${Math.round(v)} shards circle you for 40%` },
+  { id: 'nova', name: 'Rift nova', fam: 'Rift', base: 1.2, text: v => `Every 6 s, ${pc(v)} around you` },
+  { id: 'thunder', name: 'Thunder call', fam: 'Rift', base: 2, text: v => `Every 3 s, ${pc(v)} on a random enemy` },
+  { id: 'venom', name: 'Venom', fam: 'Rift', base: 0.1, text: v => `Hits poison for ${pc(v)} a second` },
+  { id: 'magnet', name: 'Magnet', fam: 'Fortune', base: 0.35, text: v => `+${pc(v)} pickup radius` },
+  { id: 'scholar', name: 'Scholar', fam: 'Fortune', base: 0.15, text: v => `+${pc(v)} experience` },
+  { id: 'prosp', name: 'Prospector', fam: 'Fortune', base: 0.12, text: v => `+${pc(v)} ore drop chance` },
+  { id: 'lucky', name: 'Lucky star', fam: 'Fortune', base: 0.25, text: v => `Rare drops x${(1 + v).toFixed(2)}` },
+  { id: 'calm', name: 'Calm mind', fam: 'Fortune', base: 0.1, text: v => `Superpower ${pc(v)} faster` },
+  { id: 'hearty', name: 'Hearty', fam: 'Fortune', base: 0.08, text: v => `Heal ${pc(v)} on each level-up` },
+  { id: 'goldt', name: 'Gold tooth', fam: 'Fortune', base: 0.1, text: v => `+${pc(v)} gold` },
+];
+export const CARD_COUNT = CARDS.length;
+const pc = (v: number) => `${Math.round(v * 100)}%`;
+const RAR = [{ n: 'Common', m: 1, w: 60 }, { n: 'Rare', m: 1.5, w: 28 }, { n: 'Epic', m: 2, w: 10 }, { n: 'Rift-touched', m: 3, w: 2 }];
+const FAM_COL: Record<Fam, string> = { Blade: '#e2562a', Ward: '#3f8fd9', Rift: '#14a596', Fortune: '#c4901f' };
+
+// ---------- enemies ----------
+interface EDef { hp: number; dmg: number; spd: number; r: number; art: number; w?: number; elite?: boolean; boss?: boolean; at: number }
+const ENEMIES: Record<string, EDef> = {
+  shard: { w: 10, hp: 10, dmg: 5, spd: 95, r: 22, art: 0, at: 0 },
+  hound: { w: 5, hp: 8, dmg: 6, spd: 175, r: 24, art: 1, at: 20 },
+  husk: { w: 2, hp: 60, dmg: 12, spd: 55, r: 34, art: 2, elite: true, at: 45 },
+  sling: { w: 3, hp: 18, dmg: 8, spd: 80, r: 24, art: 3, at: 75 },
+  geode: { w: 2, hp: 30, dmg: 7, spd: 70, r: 26, art: 4, elite: true, at: 105 },
+  wisp: { w: 3, hp: 12, dmg: 15, spd: 125, r: 22, art: 5, at: 135 },
+  shield: { w: 2, hp: 45, dmg: 10, spd: 60, r: 30, art: 6, elite: true, at: 165 },
+  boss: { hp: 400, dmg: 25, spd: 60, r: 52, art: 7, elite: true, boss: true, at: 9999 },
+};
+interface Enemy { k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; touch?: number; chargeT?: number }
+interface Shot { x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
+interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key'; v: number; t: number }
+interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string }
+interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?: number; heal?: number }
+interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' }
+
+export function runRift(o: RunOpts): Promise<RunResult> {
+  return new Promise(resolve => {
+    // The arena is 720 wide; on tall phones it grows taller so it fills the screen instead of leaving bars.
+    W = 720; H = innerWidth < innerHeight ? Math.round(Math.min(1600, Math.max(1180, 720 * innerHeight / innerWidth))) : 1280;
+    const root = document.createElement('div');
+    root.className = 'holdrun';
+    root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Hold the Rift');
+    root.innerHTML = `<div class="hr-stage" style="aspect-ratio:${W} / ${H}"><canvas width="${W}" height="${H}"></canvas>
+      <div class="hr-top"><div class="hr-hp"><i></i><span></span></div><div class="hr-xp"><i></i></div>
+        <div class="hr-stats"><b class="hr-time">0:00</b><span class="hr-kills">0 kills</span><span class="hr-ore">0 ore</span></div>
+        <button class="hr-pause" aria-label="Pause">II</button></div>
+      <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><span>${o.hero.sp.name}</span></button>
+      <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
+      <p class="hr-hint">${o.tutorial ? 'Drag anywhere to move. Your hero attacks on their own.' : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p></div>`;
+    document.body.appendChild(root);
+    document.documentElement.classList.add('in-run');
+    const cv = root.querySelector('canvas')!, ctx = cv.getContext('2d')!;
+    const hpBar = root.querySelector<HTMLElement>('.hr-hp i')!, hpTxt = root.querySelector<HTMLElement>('.hr-hp span')!, xpBar = root.querySelector<HTMLElement>('.hr-xp i')!;
+    const tEl = root.querySelector<HTMLElement>('.hr-time')!, kEl = root.querySelector<HTMLElement>('.hr-kills')!, oEl = root.querySelector<HTMLElement>('.hr-ore')!;
+    const supBtn = root.querySelector<HTMLButtonElement>('.hr-super')!, supRing = root.querySelector<SVGCircleElement>('.cd')!;
+    const over = root.querySelector<HTMLElement>('.hr-over')!, joy = root.querySelector<HTMLElement>('.hr-joy')!, hint = root.querySelector<HTMLElement>('.hr-hint')!;
+
+    // art
+    const load = (src: string) => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
+    const heroImg = load(o.hero.art), bg = load(o.arenaArt);
+    const eImg = [0, 1, 2, 3, 4, 5, 6, 7].map(i => load(o.enemyArt(i)));
+
+    // hero
+    const h = o.hero, tier = h.tier;
+    const P = {
+      x: W / 2, y: H * 0.62, r: 28, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp, hp: 0, atk: 10 + 0.6 * h.power, face: 0, inv: 0,
+      vx: 0, vy: 0, mx: 0, my: -1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
+    };
+    P.hp = P.max;
+    const lv: Record<string, number> = {}, val: Record<string, number> = {};
+    const v = (id: string) => val[id] ?? 0;
+    const st = {
+      dmg: () => (1 + v('whet')) * (1 + v('fury') * Math.max(0, (1 - P.hp / P.max) * 100) / 100) * (P.buffK === 'dmg' && P.buffT > 0 ? 1.5 : 1),
+      aspd: () => 1 + v('quick'), proj: () => Math.round(v('split')), crit: () => 0.05 + v('keen'), area: () => 1 + v('reach'),
+      armor: () => Math.min(0.6, v('iron')), speed: () => 260 * h.spdMul * (1 + v('fleet')) * (P.buffK === 'speed' && P.buffT > 0 ? 1.3 : 1),
+      magnet: () => 90 * (1 + v('magnet')), xp: () => 1 + v('scholar'), cd: () => Math.max(3, (h.sp.cd - tier) * (1 - Math.min(0.5, v('calm')))),
+      spMul: () => 1 + 0.15 * tier,
+    };
+    const depthHp = 1 + 0.35 * Math.max(0, o.depth - 1), depthDmg = 1 + 0.2 * Math.max(0, o.depth - 1);
+
+    let t = 0, kills = 0, ore = 0, bosses = 0, hearts = 0, gkeys = 0, level = 1, xp = 0, need = 9, paused = false, ended = false, spawnAcc = 0, nextBoss = 60, surgeT = 0, shake = 0, stopT = 0;
+    const picks: string[] = [];
+    const enemies: Enemy[] = [], shots: Shot[] = [], drops: Drop[] = [], fxs: Fx[] = [], zones: Zone[] = [], allies: Ally[] = [];
+    let rerolls = 0;
+    const MAXE = 140;
+
+    // ---------- input ----------
+    const keys = new Set<string>();
+    const onKey = (e: KeyboardEvent) => {
+      if (ended) return;
+      const k = e.key.toLowerCase();
+      if (e.type === 'keydown') {
+        if (k === 'escape' || k === 'p') { e.preventDefault(); togglePause(); return; }
+        if (k === ' ' && !paused) { e.preventDefault(); useSuper(); return; }
+        if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { e.preventDefault(); keys.add(k); }
+      } else keys.delete(k);
+    };
+    addEventListener('keydown', onKey); addEventListener('keyup', onKey);
+    let jId = -1, jx = 0, jy = 0, jdx = 0, jdy = 0;
+    const stage = root.querySelector<HTMLElement>('.hr-stage')!;
+    stage.addEventListener('pointerdown', e => {
+      if ((e.target as HTMLElement).closest('button, .hr-over')) return;
+      jId = e.pointerId; jx = e.clientX; jy = e.clientY; jdx = jdy = 0;
+      joy.hidden = false; joy.style.left = jx + 'px'; joy.style.top = jy + 'px'; hint.classList.add('gone');
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', e => {
+      if (e.pointerId !== jId) return;
+      const dx = e.clientX - jx, dy = e.clientY - jy, d = Math.hypot(dx, dy), m = Math.min(1, d / 50);
+      jdx = d ? dx / d * m : 0; jdy = d ? dy / d * m : 0;
+      (joy.firstElementChild as HTMLElement).style.transform = `translate(${jdx * 34}px, ${jdy * 34}px)`;
+    });
+    const endJoy = (e: PointerEvent) => { if (e.pointerId !== jId) return; jId = -1; jdx = jdy = 0; joy.hidden = true; };
+    stage.addEventListener('pointerup', endJoy); stage.addEventListener('pointercancel', endJoy);
+    supBtn.addEventListener('click', () => useSuper());
+    root.querySelector('.hr-pause')!.addEventListener('click', () => togglePause());
+    const onVis = () => { if (document.hidden && !paused && !ended) togglePause(); };
+    document.addEventListener('visibilitychange', onVis);
+
+    // ---------- helpers ----------
+    const rnd = Math.random;
+    const dist2 = (a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+    const nearest = (x: number, y: number, max = 1e9, skip?: Set<Enemy>) => {
+      let best: Enemy | null = null, bd = max * max;
+      for (const e of enemies) { if (e.dead || skip?.has(e)) continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; best = e; } }
+      return best;
+    };
+    const addFx = (x: number, y: number, r: number, col: string, life = 0.35, ring = false, text?: string) => { if (fxs.length < 160) fxs.push({ x, y, r, t: 0, life, col, ring, text }); };
+
+    function hit(e: Enemy, dmg: number, opts: { kb?: number; fromX?: number; fromY?: number; noProc?: boolean } = {}) {
+      if (e.dead) return;
+      let d = dmg;
+      if (e.k === 'shield' && opts.fromX !== undefined) {
+        // The slab shield blocks most of what comes from the front.
+        const fx = Math.sign(P.x - e.x), fy = Math.sign(P.y - e.y), ax = opts.fromX - e.x, ay = opts.fromY! - e.y;
+        if (fx * ax + fy * ay > 0) d *= 0.2;
+      }
+      const crit = rnd() < st.crit(); if (crit) d *= 2;
+      e.hp -= d; e.hitFlash = 0.08;
+      if (crit && fxs.length < 120) addFx(e.x, e.y - e.d.r, 0, '#fff', 0.4, false, String(Math.round(d)));
+      if (opts.kb) { const a = Math.atan2(e.y - P.y, e.x - P.x); e.x += Math.cos(a) * opts.kb; e.y += Math.sin(a) * opts.kb; }
+      if (!opts.noProc) {
+        if (v('frost') && rnd() < v('frost')) e.stun = Math.max(e.stun, 1);
+        if (v('venom')) { e.poison = Math.max(e.poison, v('venom') * P.atk); e.poisonT = 3; }
+        if (v('spark') && rnd() < v('spark')) {
+          const seen = new Set([e]); let from: Enemy = e;
+          for (let i = 0; i < 3; i++) { const n = nearest(from.x, from.y, 200, seen); if (!n) break; seen.add(n); addFx((from.x + n.x) / 2, (from.y + n.y) / 2, 6, '#3fd9c8', 0.2); hit(n, dmg * 0.6, { noProc: true }); from = n; }
+        }
+        if (h.cls === 'medic') P.hp = Math.min(P.max, P.hp + 1);
+      }
+      if (v('exec') && !e.d.elite && e.hp > 0 && e.hp < e.max * v('exec')) e.hp = 0;
+      if (e.hp <= 0) kill(e);
+    }
+    function kill(e: Enemy) {
+      e.dead = true; kills++;
+      const luck = 1 + v('lucky');
+      drops.push({ x: e.x, y: e.y, k: 'xp', v: e.d.boss ? 25 : e.d.elite ? 4 : 1, t: 0 });
+      const oreCh = (e.d.boss ? 1 : e.d.elite ? 0.05 : 0.003) * (1 + v('prosp')) * (o.tutorial && e.d.boss ? 3 : 1);
+      if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < oreCh) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0 });
+      if (rnd() < 0.015) drops.push({ x: e.x - 12, y: e.y, k: 'heal', v: 0.15, t: 0 });
+      if (e.d.boss) {
+        bosses++; shakeIt(10);
+        if (!o.practice && hearts < o.heartsLeft && rnd() < 0.01 * luck) drops.push({ x: e.x, y: e.y + 20, k: 'heart', v: 1, t: 0 });
+        if (!o.practice && gkeys < o.keysLeft && rnd() < 0.005 * luck) drops.push({ x: e.x - 20, y: e.y + 20, k: 'key', v: 1, t: 0 });
+      }
+      if (e.k === 'geode') for (let i = 0; i < 3; i++) spawn('shard', e.x + (rnd() - 0.5) * 40, e.y + (rnd() - 0.5) * 40);
+      addFx(e.x, e.y, e.d.r * 1.2, e.d.boss ? '#3fd9c8' : '#9fe9df', 0.3, true);
+    }
+    function spawn(k: string, x?: number, y?: number) {
+      if (enemies.length >= MAXE && !ENEMIES[k].boss) return;
+      const d = ENEMIES[k];
+      if (x === undefined) {
+        // The Rift at the top; side cracks from 1:30, a bottom crack from 3:00.
+        const holes = [[RIFT.x + (rnd() - 0.5) * 300, RIFT.y + 20]];
+        if (t > 90) holes.push([-20, 400 + rnd() * 500], [W + 20, 400 + rnd() * 500]);
+        if (t > 180) holes.push([200 + rnd() * 320, H + 20]);
+        [x, y] = holes[Math.floor(rnd() * holes.length)];
+      }
+      const hp = d.hp * Math.pow(1 + t / 40, 1.5) * depthHp * (o.tutorial ? 0.5 : 1);
+      enemies.push({ k, d, x, y: y!, hp, max: hp, slow: 0, stun: 0, hitCd: 0, t: rnd() * 6, poison: 0, poisonT: 0, fuse: 0 });
+    }
+    function shakeIt(n: number) { if (!reduced()) shake = Math.max(shake, n); }
+    function hurt(dmg: number, src?: Enemy) {
+      if (P.inv > 0 || ended) return;
+      if (P.shieldHits > 0 || P.shieldT > 0) {
+        if (P.shieldHits > 0) { P.shieldHits--; if (h.sp.kind === 'shield' && src) hit(src, P.atk * 1.5 * st.spMul()); }
+        addFx(P.x, P.y, 44, '#3fd9c8', 0.25, true); P.inv = 0.2; return;
+      }
+      if (v('orb') && P.orbT <= 0) { P.orbT = Math.max(1.5, 4 - (v('orb') - 1) * 0.5); addFx(P.x, P.y, 40, '#3f8fd9', 0.3, true); P.inv = 0.2; return; }
+      let d = dmg * (1 - st.armor());
+      if (P.buffK === 'guard' && P.buffT > 0) { d *= h.sp.v; if (src) hit(src, dmg * 0.5); }
+      P.hp -= d; P.inv = 0.35;
+      if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });
+      if (P.hp <= 0) {
+        if (v('wind') && !P.revived) { P.revived = true; P.hp = P.max * 0.3; P.inv = 2; addFx(P.x, P.y, 120, '#3fd9c8', 0.6, true); return; }
+        finish(false);
+      }
+    }
+
+    // ---------- superpower ----------
+    function useSuper() {
+      if (paused || ended || P.spT > 0) return;
+      const sp = h.sp, m = st.spMul(), A = P.atk * m, r = (sp.r ?? 200) * st.area();
+      P.spT = st.cd();
+      const ang = Math.atan2(P.my, P.mx);
+      switch (sp.kind) {
+        case 'burst': {
+          let n = 0;
+          for (const e of [...enemies].sort((a, b) => dist2(a, P) - dist2(b, P))) {
+            if (e.dead || dist2(e, P) > r * r) continue; if (sp.n && n++ >= sp.n) break;
+            if (sp.t) e.stun = Math.max(e.stun, sp.t); hit(e, A * sp.v, { kb: 30 });
+          }
+          addFx(P.x, P.y, r, '#ff9a3c', 0.45, true); shakeIt(8); break;
+        }
+        case 'fan': {
+          const n = sp.n ?? 8, tgt = nearest(P.x, P.y), a0 = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : ang;
+          for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * (n > 6 ? 0.16 : 0.35); shots.push({ x: P.x, y: P.y, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, dmg: A * sp.v, r: 12, life: 1.2, pierce: 2, hit: new Set(), col: '#ffd27a' }); }
+          break;
+        }
+        case 'cone': {
+          const tgt = nearest(P.x, P.y), a = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : ang;
+          shots.push({ x: P.x, y: P.y, vx: Math.cos(a) * 1100, vy: Math.sin(a) * 1100, dmg: A * sp.v, r: 26, life: 0.6, pierce: 99, hit: new Set(), col: '#ffe0b0' });
+          break;
+        }
+        case 'zone': zones.push({ x: P.x, y: P.y, r, dps: A * sp.v, t: sp.t ?? 6, slow: sp.r && sp.r < 100 ? 0 : 0.3 }); if (sp.r && sp.r < 100) P.buffK = 'trail', P.buffT = sp.t ?? 6; break;
+        case 'control': for (const e of enemies) if (dist2(e, P) < r * r) { if (sp.v >= 1) e.stun = Math.max(e.stun, sp.t ?? 2); else e.slow = Math.max(e.slow, sp.t ?? 3); }
+          if (sp.r && sp.r > 5000) P.hp = Math.min(P.max, P.hp + P.max * 0.25);
+          addFx(P.x, P.y, Math.min(r, 700), '#3fd9c8', 0.6, true); break;
+        case 'summon': for (let i = 0; i < (sp.n ?? 1); i++) allies.push({ t: (sp.t ?? 10) * (h.sp.passive.includes('Summons') ? 1.3 : 1), a: i * 2.1, dmg: A * sp.v, cd: 0, kind: h.cls === 'medic' ? 'bee' : h.cls === 'scout' ? 'drone' : 'wolf' }); break;
+        case 'shield': if (sp.t) P.shieldT = sp.t; else P.shieldHits = sp.v; break;
+        case 'heal': P.hp = Math.min(P.max, P.hp + P.max * sp.v * m); addFx(P.x, P.y, 80, '#7ee0a8', 0.6, true); break;
+        case 'buff': P.buffT = sp.t ?? 8; P.buffK = sp.v < 1 ? 'guard' : sp.v > 1.2 && sp.v < 1.3 ? 'pull' : 'dmg';
+          if (P.buffK === 'pull') for (const d of drops) d.t = -1; break;
+        case 'dash': {
+          const len = r; const x0 = P.x, y0 = P.y;
+          P.x = clamp(P.x + Math.cos(ang) * len, 30, W - 30); P.y = clamp(P.y + Math.sin(ang) * len, 140, H - 40); P.inv = 0.4;
+          for (let i = 1; i <= 3; i++) { const x = x0 + (P.x - x0) * i / 3, y = y0 + (P.y - y0) * i / 3; zones.push({ x, y, r: 80, dps: 0, t: 0.6 }); setTimeout(() => { for (const e of enemies) if ((e.x - x) ** 2 + (e.y - y) ** 2 < 100 * 100) hit(e, A * sp.v); addFx(x, y, 100, '#ff9a3c', 0.35, true); }, 600); }
+          break;
+        }
+      }
+      supBtn.classList.add('used');
+    }
+    const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+
+    // ---------- level-up ----------
+    function levelUp() {
+      level++; xp -= need; need = Math.round(5 + 4 * Math.pow(level, 1.3));
+      if (v('hearty')) P.hp = Math.min(P.max, P.hp + P.max * v('hearty'));
+      stopT = reduced() ? 0 : 0.08;
+      setTimeout(() => offer(), reduced() ? 0 : 90);
+    }
+    function offer() {
+      paused = true;
+      const pool = CARDS.filter(c => (lv[c.id] ?? 0) < 5 && !(c.id === 'wind' && lv.wind));
+      const chosen: Card[] = [];
+      while (chosen.length < 3 && pool.length) chosen.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+      const rolled = chosen.map(c => { let x = rnd() * 100, r = 0; for (; r < 3; r++) { if (x < RAR[r].w) break; x -= RAR[r].w; } return { c, r }; });
+      over.hidden = false;
+      over.innerHTML = `<div class="hr-cards"><h2>Level ${level}</h2><p>Pick one. It lasts this run.</p><div class="hr-row">${rolled.map(({ c, r }, i) => {
+        const now = lv[c.id] ?? 0, add = c.base * RAR[r].m;
+        return `<button class="hr-card r${r}" data-i="${i}" style="--fc:${FAM_COL[c.fam]}"><small>${c.fam}</small><b>${c.name}</b><span>${c.text(v(c.id) + add)}</span><em>${RAR[r].n}</em><i>${'●'.repeat(now + 1)}${'○'.repeat(4 - now)}</i></button>`;
+      }).join('')}</div>${rerolls > 0 ? `<button class="btn ghost sm hr-reroll">Reroll (${rerolls})</button>` : ''}</div>`;
+      over.querySelectorAll<HTMLButtonElement>('.hr-card').forEach(b => b.onclick = () => {
+        const { c, r } = rolled[+b.dataset.i!];
+        lv[c.id] = (lv[c.id] ?? 0) + 1; val[c.id] = v(c.id) + c.base * RAR[r].m; picks.push(c.id);
+        if (c.id === 'hide') { const k = P.hp / P.max; P.max = (100 + 4 * h.power) * h.hpMul * o.hero.startHp * (1 + v('hide')); P.hp = P.max * k; }
+        over.hidden = true; over.innerHTML = ''; paused = false; last = performance.now();
+      });
+      over.querySelector('.hr-reroll')?.addEventListener('click', () => { rerolls--; offer(); });
+      requestAnimationFrame(() => over.querySelector<HTMLElement>('.hr-card')?.focus());
+    }
+    if (h.sp.passive.startsWith('One free card reroll')) rerolls++;
+
+    function togglePause() {
+      if (ended || (!over.hidden && !over.querySelector('.hr-pausebox'))) return;
+      paused = !paused;
+      if (paused) {
+        over.hidden = false;
+        over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${fmt(t)} held. ${kills} enemies down. ${ore} ore picked up.</p>
+          <button class="btn primary big" id="hr-resume">Keep holding</button><button class="btn ghost" id="hr-leave">Leave with what you carry</button></div>`;
+        over.querySelector('#hr-resume')!.addEventListener('click', () => togglePause());
+        over.querySelector('#hr-leave')!.addEventListener('click', () => finish(true));
+        requestAnimationFrame(() => over.querySelector<HTMLElement>('#hr-resume')?.focus());
+      } else { over.hidden = true; over.innerHTML = ''; last = performance.now(); }
+    }
+    const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+    function finish(left: boolean) {
+      if (ended) return; ended = true;
+      removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); document.removeEventListener('visibilitychange', onVis);
+      setTimeout(() => {
+        root.remove(); document.documentElement.classList.remove('in-run');
+        resolve({ seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left });
+      }, left ? 0 : reduced() ? 300 : 900);
+      if (!left) { over.hidden = false; over.innerHTML = `<div class="hr-fall"><h2>The Rift pushes you back</h2><p>${fmt(t)} held</p></div>`; }
+    }
+
+    // ---------- loop ----------
+    let last = performance.now();
+    const step = (now: number) => {
+      if (!root.isConnected) return;
+      let dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (stopT > 0) { stopT -= dt; dt = 0; }
+      if (!paused && !ended && dt > 0) update(dt);
+      draw();
+      requestAnimationFrame(step);
+    };
+
+    function update(dt: number) {
+      t += dt;
+      // movement
+      let mx = jdx, my = jdy;
+      if (keys.has('a') || keys.has('arrowleft')) mx -= 1; if (keys.has('d') || keys.has('arrowright')) mx += 1;
+      if (keys.has('w') || keys.has('arrowup')) my -= 1; if (keys.has('s') || keys.has('arrowdown')) my += 1;
+      const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+      if (ml > 0.1) { P.mx = mx; P.my = my; }
+      const sp = st.speed();
+      P.x = clamp(P.x + mx * sp * dt, 30, W - 30); P.y = clamp(P.y + my * sp * dt, 150, H - 40);
+      P.inv -= dt; P.spT -= dt; P.buffT -= dt; P.shieldT -= dt; P.orbT -= dt;
+      if (P.buffT <= 0) P.buffK = '';
+      if (v('regen')) P.hp = Math.min(P.max, P.hp + P.max * v('regen') * dt);
+      if (h.sp.passive.startsWith('+1 health')) P.hp = Math.min(P.max, P.hp + dt);
+
+      // spawning
+      const surge = t >= 180 && (t - 180) % 60 < 6;
+      spawnAcc += (0.8 + 0.06 * t) * (surge ? 3 : 1) * dt;
+      const kinds = Object.keys(ENEMIES).filter(k => ENEMIES[k].at * (o.tutorial ? 1.5 : 1) <= t), wsum = kinds.reduce((a, k) => a + (ENEMIES[k].w ?? 1), 0);
+      while (spawnAcc >= 1) { spawnAcc--; let x = rnd() * wsum, k = kinds[0]; for (const c of kinds) { x -= ENEMIES[c].w ?? 1; if (x < 0) { k = c; break; } } spawn(k); }
+      if (t >= nextBoss) { nextBoss += 60; spawn('boss', RIFT.x, RIFT.y + 30); surgeT = 2; }
+      surgeT -= dt;
+      const eDmg = (1 + t / 90) * depthDmg * (t > 360 ? Math.pow(1.1, Math.floor((t - 360) / 10)) : 1) * (o.tutorial ? 0.4 : 1);
+
+      // auto-attack by trade
+      P.atkT -= dt * st.aspd();
+      const A = P.atk * st.dmg();
+      const tgt = nearest(P.x, P.y, 560 * st.area());
+      if (P.atkT <= 0 && (tgt || h.cls === 'oracle')) {
+        const extra = st.proj(), hits = P.buffK === 'dmg' && h.sp.v === 2 ? 2 : 1;
+        for (let rep = 0; rep < hits; rep++) {
+          const a0 = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : 0;
+          if (h.cls === 'smith' || h.cls === 'warden') {
+            const rr = (h.cls === 'smith' ? 125 : 145) * st.area(), arc = (h.cls === 'smith' ? 1.3 : 1.0) + extra * 0.3;
+            for (const e of enemies) {
+              if (e.dead) continue; const d2 = dist2(e, P); if (d2 > (rr + e.d.r) ** 2) continue;
+              let da = Math.atan2(e.y - P.y, e.x - P.x) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
+              if (Math.abs(da) < arc) hit(e, A * (h.cls === 'warden' ? 0.9 : 1.1), { kb: h.cls === 'warden' ? 26 : 8, fromX: P.x, fromY: P.y });
+            }
+            addFx(P.x, P.y, rr, h.cls === 'smith' ? '#ff9a3c' : '#cfd8e6', 0.18, false);
+            P.face = a0; P.atkT = h.cls === 'smith' ? 0.85 : 0.95;
+          } else if (h.cls !== 'oracle') {
+            const n = (h.cls === 'scout' ? 2 : 1) + extra, spread = 0.18;
+            for (let i = 0; i < n; i++) {
+              const a = a0 + (i - (n - 1) / 2) * spread, sp2 = h.cls === 'hunter' ? 780 : h.cls === 'scout' ? 820 : h.cls === 'medic' ? 520 : 640;
+              shots.push({ x: P.x, y: P.y - 10, vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2, r: h.cls === 'medic' ? 12 : 9, life: 0.9,
+                dmg: A * (h.cls === 'hunter' ? 1.1 : h.cls === 'scout' ? 0.5 : h.cls === 'medic' ? 0.8 : 0.9), chain: h.cls === 'hacker' ? 1 + (h.sp.passive.startsWith('+1 chain') ? 1 : 0) : 0,
+                splash: h.cls === 'medic' ? 70 : 0, pierce: 0, hit: new Set(), col: { hunter: '#f3e2bf', scout: '#e8eef5', medic: '#7ee0a8', hacker: '#3fd9c8' }[h.cls] ?? '#fff' });
+            }
+            P.face = a0; P.atkT = h.cls === 'scout' ? 0.45 : h.cls === 'hunter' ? 0.7 : 0.8;
+          }
+        }
+      }
+      // orbiting motes (oracle) and orbit shards
+      const motes: { x: number; y: number; dmg: number }[] = [];
+      const nm = (h.cls === 'oracle' ? 2 + st.proj() : 0), ns = Math.round(v('shards'));
+      for (let i = 0; i < nm; i++) { const a = t * 3 + i * Math.PI * 2 / nm; motes.push({ x: P.x + Math.cos(a) * 95 * st.area(), y: P.y + Math.sin(a) * 95 * st.area(), dmg: A * 0.7 }); }
+      for (let i = 0; i < ns; i++) { const a = -t * 2.4 + i * Math.PI * 2 / ns; motes.push({ x: P.x + Math.cos(a) * 140, y: P.y + Math.sin(a) * 140, dmg: P.atk * 0.4 * st.dmg() }); }
+      for (const m of motes) for (const e of enemies) if (!e.dead && e.hitCd <= 0 && dist2(e, m) < (e.d.r + 16) ** 2) { e.hitCd = 0.45; hit(e, m.dmg); }
+      (P as unknown as { motes: typeof motes }).motes = motes;
+      // timed powers
+      if (v('nova')) { P.novaT -= dt; if (P.novaT <= 0) { P.novaT = 6; for (const e of enemies) if (dist2(e, P) < 170 * 170 * st.area()) hit(e, P.atk * v('nova') * st.dmg()); addFx(P.x, P.y, 170 * Math.sqrt(st.area()), '#14a596', 0.4, true); } }
+      if (v('thunder')) { P.thunderT -= dt; if (P.thunderT <= 0 && enemies.length) { P.thunderT = 3; const e = enemies[Math.floor(rnd() * enemies.length)]; if (!e.dead) { hit(e, P.atk * v('thunder') * st.dmg()); addFx(e.x, e.y, 46, '#bfe9ff', 0.3, true); } } }
+      if (v('ember') || P.buffK === 'trail') { P.emberT -= dt; if (P.emberT <= 0) { P.emberT = 0.3; zones.push({ x: P.x, y: P.y, r: 44, dps: P.atk * (v('ember') + (P.buffK === 'trail' ? h.sp.v * st.spMul() : 0)), t: 2.5 }); } }
+
+      // allies from superpowers
+      for (const al of allies) {
+        al.t -= dt; al.a += dt * 2; al.cd -= dt;
+        const ax = P.x + Math.cos(al.a) * 70, ay = P.y + Math.sin(al.a) * 70;
+        if (al.cd <= 0) { const e = nearest(ax, ay, 320); if (e) { al.cd = al.kind === 'wolf' ? 0.5 : 1; hit(e, al.dmg); addFx(e.x, e.y, 18, al.kind === 'bee' ? '#ffd36b' : '#cfd8e6', 0.2); } }
+        if (al.kind === 'drone') for (const d of drops) if (dist2(d, P) < 600 * 600) d.t = -1;
+      }
+      for (let i = allies.length - 1; i >= 0; i--) if (allies[i].t <= 0) allies.splice(i, 1);
+      // zones
+      for (const z of zones) { z.t -= dt; if (z.dps) for (const e of enemies) if (!e.dead && dist2(e, z) < (z.r + e.d.r) ** 2) { e.hp -= z.dps * dt * (h.sp.passive.startsWith('Burn') ? 1.2 : 1); if (z.slow) e.slow = Math.max(e.slow, 0.2); if (e.hp <= 0) kill(e); } }
+      for (let i = zones.length - 1; i >= 0; i--) if (zones[i].t <= 0) zones.splice(i, 1);
+
+      // shots
+      for (const s of shots) {
+        s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+        if (s.foe) { if (dist2(s, P) < (P.r + s.r) ** 2) { hurt(s.dmg); s.life = 0; } continue; }
+        for (const e of enemies) {
+          if (e.dead || s.hit!.has(e) || dist2(s, e) > (s.r + e.d.r) ** 2) continue;
+          s.hit!.add(e); hit(e, s.dmg, { fromX: s.x - s.vx * 0.05, fromY: s.y - s.vy * 0.05 });
+          if (s.splash) { for (const o2 of enemies) if (o2 !== e && dist2(o2, s) < s.splash ** 2) hit(o2, s.dmg * 0.6, { noProc: true }); addFx(s.x, s.y, s.splash, '#7ee0a8', 0.25, true); }
+          if (s.chain && s.chain > 0) { const n = nearest(e.x, e.y, 220, s.hit); if (n) { const a = Math.atan2(n.y - e.y, n.x - e.x); s.x = e.x; s.y = e.y; s.vx = Math.cos(a) * 640; s.vy = Math.sin(a) * 640; s.chain--; s.life = 0.5; break; } }
+          if ((s.pierce ?? 0) > 0) { s.pierce!--; continue; }
+          s.life = 0; break;
+        }
+      }
+      for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; if (s.life <= 0 || s.x < -40 || s.x > W + 40 || s.y < -40 || s.y > H + 40) shots.splice(i, 1); }
+
+      // enemies
+      for (const e of enemies) {
+        if (e.dead) continue;
+        e.t += dt; e.hitCd -= dt; e.hitFlash = Math.max(0, (e.hitFlash ?? 0) - dt);
+        if (e.poisonT > 0) { e.poisonT -= dt; e.hp -= e.poison * dt; if (e.hp <= 0) { kill(e); continue; } }
+        if (e.stun > 0) { e.stun -= dt; continue; }
+        const slowK = e.slow > 0 ? 0.4 : 1; e.slow -= dt;
+        const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+        let spd = e.d.spd * slowK * (1 + Math.min(0.6, t / 600));
+        let ux = dx / d, uy = dy / d;
+        if (e.k === 'hound') { const z = Math.sin(e.t * 6) * 0.7; ux += -uy * z; uy += ux * z; if (d < 140) spd *= 1.8; }
+        if (e.k === 'sling') { if (d < 260) { ux = -ux; uy = -uy; } else if (d < 320) spd = 0; if (e.t > 2.5) { e.t = 0; const a = Math.atan2(dy, dx); shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * 230 * (h.sp.passive.startsWith('Enemy shots') ? 0.85 : 1), vy: Math.sin(a) * 230, r: 10, life: 4, foe: true, dmg: e.d.dmg * eDmg, col: '#ff6b5b' }); } }
+        if (e.k === 'wisp') { if (d < 70 && !e.fuse) e.fuse = 0.8; if (e.fuse) { e.fuse -= dt; spd *= 0.2; if (e.fuse <= 0) { if (d < 90) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 90, '#3fd9c8', 0.4, true); e.dead = true; continue; } } }
+        if (e.d.boss) {
+          // Bosses show their intent for a second (ring), then act: slam, summon or charge.
+          e.intentT = (e.intentT ?? 3) - dt;
+          if (e.chargeT && e.chargeT > 0) { e.chargeT -= dt; ux = e.vx!; uy = e.vy!; spd = 520; }
+          else if (!e.intent && e.intentT <= 0) { e.intent = ['charge', 'slam', 'summon'][Math.floor(rnd() * 3)]; e.intentT = 1; e.vx = ux; e.vy = uy; }
+          else if (e.intent && e.intentT <= 0) {
+            if (e.intent === 'slam') { if (d < 190) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 190, '#ff6b5b', 0.4, true); shakeIt(6); }
+            if (e.intent === 'summon') for (let i = 0; i < 5; i++) spawn('shard', e.x + (rnd() - 0.5) * 120, e.y + (rnd() - 0.5) * 120);
+            if (e.intent === 'charge') e.chargeT = 0.6;
+            e.intent = undefined; e.intentT = 3.5;
+          }
+          if (e.intent) spd = 0;
+        }
+        e.x += ux * spd * dt; e.y += uy * spd * dt;
+        e.x = clamp(e.x, -30, W + 30); e.y = clamp(e.y, -30, H + 30);
+        if (d < P.r + e.d.r && e.k !== 'wisp') { if ((e.touch ?? 0) <= t) { hurt(e.d.dmg * eDmg, e); e.touch = t + 0.8; } const push = (P.r + e.d.r - d); e.x -= dx / d * push; e.y -= dy / d * push; }
+      }
+      // light separation so swarms do not stack into one dot
+      for (let i = 0; i < enemies.length; i += 2) { const a = enemies[i], b = enemies[(i + 7) % enemies.length]; if (!b || a === b) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.d.r + b.d.r; if (d < m) { const k = (m - d) / 2 / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } }
+      for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].dead) enemies.splice(i, 1);
+
+      // drops
+      const mag = st.magnet();
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i], dd = Math.sqrt(dist2(d, P));
+        if (d.t >= 0) d.t += dt;
+        if (dd < mag || d.t < 0) { const k = Math.min(1, dt * 12); d.x += (P.x - d.x) * k; d.y += (P.y - d.y) * k; }
+        if (dd < P.r + 10) {
+          if (d.k === 'xp') { xp += d.v * st.xp() * (P.buffK === 'pull' ? 1.25 : 1); }
+          else if (d.k === 'ore') { ore++; addFx(P.x, P.y - 40, 0, '#ffd27a', 0.8, false, '+1 ore'); }
+          else if (d.k === 'heal') P.hp = Math.min(P.max, P.hp + P.max * d.v);
+          else if (d.k === 'heart') { hearts++; addFx(P.x, P.y - 40, 0, '#ff8fa3', 1.2, false, 'Rift Heart'); }
+          else if (d.k === 'key') { gkeys++; addFx(P.x, P.y - 40, 0, '#ffd27a', 1.2, false, 'Guild key'); }
+          drops.splice(i, 1);
+        }
+      }
+      if (drops.length > 260) drops.splice(0, drops.length - 260);
+      while (xp >= need && !paused) { levelUp(); break; }
+      for (const f of fxs) f.t += dt;
+      for (let i = fxs.length - 1; i >= 0; i--) if (fxs[i].t >= fxs[i].life) fxs.splice(i, 1);
+      shake *= 0.86;
+      // HUD
+      hpBar.style.width = `${Math.max(0, P.hp / P.max) * 100}%`; hpTxt.textContent = `${Math.max(0, Math.ceil(P.hp))}`;
+      xpBar.style.width = `${Math.min(1, xp / need) * 100}%`;
+      tEl.textContent = fmt(t); kEl.textContent = `${kills} kills`; oEl.textContent = `${ore} ore`;
+      const k = Math.max(0, P.spT) / st.cd();
+      supRing.style.strokeDashoffset = String(113 * k); supBtn.classList.toggle('ready', P.spT <= 0);
+      if (t > 6) hint.classList.add('gone');
+    }
+
+    function draw() {
+      ctx.save();
+      if (shake > 0.5) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      if (bg.complete && bg.naturalWidth) { const k = Math.max(W / bg.naturalWidth, H / bg.naturalHeight), bw = bg.naturalWidth * k, bh = bg.naturalHeight * k; ctx.drawImage(bg, (W - bw) / 2, 0, bw, bh); } else { ctx.fillStyle = '#3b4650'; ctx.fillRect(0, 0, W, H); }
+      // zones
+      for (const z of zones) { ctx.fillStyle = z.dps ? 'rgba(255,122,47,.22)' : 'rgba(63,217,200,.18)'; ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, 7); ctx.fill(); }
+      // drops
+      for (const d of drops) {
+        ctx.fillStyle = d.k === 'xp' ? '#3fd9c8' : d.k === 'ore' ? '#ffb347' : d.k === 'heal' ? '#7ee0a8' : d.k === 'heart' ? '#ff6b8a' : '#ffd27a';
+        const r = d.k === 'xp' ? (d.v > 3 ? 8 : 5) : 11;
+        ctx.beginPath(); ctx.moveTo(d.x, d.y - r); ctx.lineTo(d.x + r * 0.8, d.y); ctx.lineTo(d.x, d.y + r); ctx.lineTo(d.x - r * 0.8, d.y); ctx.closePath(); ctx.fill();
+        if (d.k !== 'xp') { ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 2; ctx.stroke(); }
+      }
+      // enemies
+      for (const e of enemies) {
+        const im = eImg[e.d.art], s = e.d.r * 2.6;
+        ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.d.r * 0.8, e.d.r, e.d.r * 0.35, 0, 0, 7); ctx.fill();
+        if (e.intent) { ctx.strokeStyle = e.intent === 'slam' ? '#ff6b5b' : '#ffd27a'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]); ctx.beginPath(); ctx.arc(e.x, e.y, e.intent === 'slam' ? 190 : e.d.r + 16, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+        if (e.fuse) { ctx.strokeStyle = '#3fd9c8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * (1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
+        if (im.complete && im.naturalWidth) {
+          const flip = P.x < e.x ? -1 : 1, ar = im.naturalHeight / im.naturalWidth;
+          ctx.save(); ctx.translate(e.x, e.y); ctx.scale(flip, 1);
+          if (e.stun > 0) ctx.globalAlpha = 0.7;
+          ctx.drawImage(im, -s / 2, -s * ar / 2 - e.d.r * 0.3, s, s * ar);
+          if ((e.hitFlash ?? 0) > 0) { ctx.globalCompositeOperation = 'source-atop'; }
+          ctx.restore();
+        } else { ctx.fillStyle = '#2f8f86'; ctx.beginPath(); ctx.arc(e.x, e.y, e.d.r, 0, 7); ctx.fill(); }
+        if (e.d.elite && e.hp < e.max) { ctx.fillStyle = '#1b2330'; ctx.fillRect(e.x - e.d.r, e.y - e.d.r * 1.6, e.d.r * 2, 6); ctx.fillStyle = e.d.boss ? '#ff6b5b' : '#f3e2bf'; ctx.fillRect(e.x - e.d.r, e.y - e.d.r * 1.6, e.d.r * 2 * Math.max(0, e.hp / e.max), 6); }
+        if (e.stun > 0) { ctx.strokeStyle = '#bfe9ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y - e.d.r * 1.3, 8, 0, 7); ctx.stroke(); }
+      }
+      // allies
+      for (const al of allies) { const ax = P.x + Math.cos(al.a) * 70, ay = P.y + Math.sin(al.a) * 70; ctx.fillStyle = al.kind === 'bee' ? '#ffd36b' : al.kind === 'drone' ? '#cfd8e6' : '#9aa7b8'; ctx.beginPath(); ctx.arc(ax, ay, al.kind === 'bee' ? 7 : 14, 0, 7); ctx.fill(); ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 2; ctx.stroke(); }
+      // hero
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 26, 30, 10, 0, 0, 7); ctx.fill();
+      if (P.shieldT > 0 || P.shieldHits > 0 || (P.buffK === 'guard' && P.buffT > 0)) { ctx.strokeStyle = '#3fd9c8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x, P.y - 10, 50, 0, 7); ctx.stroke(); }
+      if (heroImg.complete && heroImg.naturalWidth) {
+        const hh = 112, ww = hh * heroImg.naturalWidth / heroImg.naturalHeight;
+        ctx.save(); ctx.translate(P.x, P.y); if (P.mx < -0.1) ctx.scale(-1, 1);
+        if (P.inv > 0 && Math.floor(t * 20) % 2) ctx.globalAlpha = 0.55;
+        ctx.drawImage(heroImg, -ww / 2, -hh + 28, ww, hh); ctx.restore();
+      } else { ctx.fillStyle = '#f26a1b'; ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 7); ctx.fill(); }
+      for (const m of ((P as unknown as { motes?: { x: number; y: number }[] }).motes ?? [])) { ctx.fillStyle = '#bfa6ff'; ctx.beginPath(); ctx.arc(m.x, m.y, 10, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
+      // shots
+      for (const s of shots) { ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * (s.foe ? 1 : 0.7), 0, 7); ctx.fill(); if (s.foe) { ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 2; ctx.stroke(); } }
+      // effects
+      for (const f of fxs) {
+        const k = f.t / f.life;
+        if (f.text) { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.col; ctx.font = '700 26px Sora, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y - k * 40); ctx.fillText(f.text, f.x, f.y - k * 40); ctx.globalAlpha = 1; continue; }
+        ctx.globalAlpha = (1 - k) * 0.8; ctx.strokeStyle = f.col; ctx.fillStyle = f.col; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (f.ring ? 0.4 + k * 0.6 : 1), 0, 7); if (f.ring) ctx.stroke(); else { ctx.globalAlpha = (1 - k) * 0.25; ctx.fill(); }
+        ctx.globalAlpha = 1;
+      }
+      if (surgeT > 0) { ctx.fillStyle = `rgba(255,107,91,${Math.min(0.25, surgeT / 8)})`; ctx.fillRect(0, 0, W, 8); }
+      ctx.restore();
+    }
+    (P as unknown as { motes: unknown[] }).motes = [];
+    requestAnimationFrame(step);
+    requestAnimationFrame(() => supBtn.focus({ preventScroll: true }));
+  });
+}
