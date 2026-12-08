@@ -7,7 +7,7 @@ import { PAL } from './scene3d';
 
 export interface HeroRig { canvas: HTMLCanvasElement; step(dt: number, moving: boolean, yaw: number, attack: boolean): void; dispose(): void }
 
-export async function heroRig(url: string, px = 256): Promise<HeroRig | null> {
+export async function heroRig(url: string, px = 320): Promise<HeroRig | null> {
   let source: THREE.Group;
   try { source = await load(url); } catch { return null; }
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = px;
@@ -32,7 +32,9 @@ export async function heroRig(url: string, px = 256): Promise<HeroRig | null> {
   const acts = { idle, run, attack };
   const action = (c?: THREE.AnimationClip) => c ? mixer.clipAction(c) : null;
   const A = { idle: action(acts.idle), run: action(acts.run), attack: action(acts.attack) };
-  if (A.attack) { A.attack.setLoop(THREE.LoopOnce, 1); A.attack.clampWhenFinished = false; }
+  // Library attacks run 2-3 s; the run swings every ~0.5 s, so the whole strike is sped up to fit ATK seconds.
+  const ATK = 0.55;
+  if (A.attack) { A.attack.setLoop(THREE.LoopOnce, 1); A.attack.clampWhenFinished = false; A.attack.timeScale = Math.max(1, A.attack.getClip().duration / ATK); }
   let cur: THREE.AnimationAction | null = null;
   const play = (a: THREE.AnimationAction | null, fade = 0.15) => { if (!a || a === cur) return; a.reset().play(); if (cur) cur.crossFadeTo(a, fade, false); cur = a; };
   play(A.idle ?? A.run, 0);
@@ -40,7 +42,7 @@ export async function heroRig(url: string, px = 256): Promise<HeroRig | null> {
   return {
     canvas,
     step(dt, moving, yaw, attack) {
-      if (attack && A.attack) { atkT = Math.min(0.45, A.attack.getClip().duration); if (cur === A.attack) A.attack.reset().play(); else play(A.attack, 0.08); }
+      if (attack && A.attack) { atkT = ATK; if (cur === A.attack) A.attack.reset().play(); else play(A.attack, 0.08); }
       atkT -= dt;
       if (atkT <= 0) play(moving ? A.run : (A.idle ?? A.run));
       let d = yaw - yawNow; d = Math.atan2(Math.sin(d), Math.cos(d)); yawNow += d * Math.min(1, dt * 14);

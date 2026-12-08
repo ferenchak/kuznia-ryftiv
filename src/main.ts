@@ -585,7 +585,7 @@ function holdStart() {
   draw(); requestAnimationFrame(() => m.querySelector<HTMLElement>('#hgo')?.focus());
 }
 // Classes that have a rigged 3D model in public/models/heroes (Meshy, with idle, run and attack clips).
-const HERO3D: HeroClass[] = [];
+const HERO3D: HeroClass[] = ['smith', 'hacker', 'hunter', 'oracle', 'warden', 'medic', 'scout'];
 let holdRunning = false;
 async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: 'delve' | 'hold' = 'delve') {
   if (holdRunning) return;
