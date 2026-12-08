@@ -129,19 +129,21 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d')!; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); return (sil[i] = c); };
     // Soft glows drawn once and stamped, instead of building gradients for every object every frame.
     const glow = (col: string) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!; const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; };
-    const G = { fire: glow('rgba(255,150,50,.9)'), teal: glow('rgba(63,230,208,.9)'), gold: glow('rgba(255,210,122,.9)'), red: glow('rgba(255,107,91,.9)'), green: glow('rgba(126,224,168,.9)'), pink: glow('rgba(255,107,138,.9)'), violet: glow('rgba(191,166,255,.9)') };
+    const G = { warp: glow('rgba(155,92,255,.85)'), fire: glow('rgba(255,150,50,.9)'), teal: glow('rgba(63,230,208,.9)'), gold: glow('rgba(255,210,122,.9)'), red: glow('rgba(255,107,91,.9)'), green: glow('rgba(126,224,168,.9)'), pink: glow('rgba(255,107,138,.9)'), violet: glow('rgba(191,166,255,.9)') };
     const stamp = (c: HTMLCanvasElement, x: number, y: number, r: number, a = 1) => { ctx.globalAlpha = a; ctx.drawImage(c, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; };
     // Ground: the painted tile is mirrored into a 2x2 block so its edges always meet.
     let groundPat: CanvasPattern | null = null;
     if (o.groundArt) { const g = load(o.groundArt); g.onload = () => {
       // Seamless without mirroring: the tile is laid over a half-shifted copy of itself with soft edges.
       const s = 560, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d')!;
+      // The v11 deck plating is busy: calm it so foes and shots read first.
+      x.filter = 'saturate(.7) contrast(.8) brightness(.72)';
       for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) x.drawImage(g, s / 2 + dx * s, s / 2 + dy * s, s, s);
       const m = document.createElement('canvas'); m.width = m.height = s; const mx = m.getContext('2d')!;
       mx.drawImage(g, 0, 0, s, s); mx.globalCompositeOperation = 'destination-in';
       const rg = mx.createRadialGradient(s / 2, s / 2, s * 0.22, s / 2, s / 2, s * 0.5); rg.addColorStop(0, '#000'); rg.addColorStop(1, 'rgba(0,0,0,0)');
-      mx.fillStyle = rg; mx.fillRect(0, 0, s, s); x.drawImage(m, 0, 0);
-      x.fillStyle = 'rgba(40,24,60,.18)'; x.fillRect(0, 0, s, s);
+      mx.fillStyle = rg; mx.fillRect(0, 0, s, s); x.drawImage(m, 0, 0); x.filter = 'none';
+      x.fillStyle = 'rgba(17,20,28,.22)'; x.fillRect(0, 0, s, s);
       groundPat = ctx.createPattern(c, 'repeat'); }; }
 
     // hero
@@ -314,7 +316,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (v('venom')) { e.poison = Math.max(e.poison, v('venom') * P.atk); e.poisonT = 3; }
         if (v('spark') && rnd() < v('spark')) {
           const seen = new Set([e]); let from: Enemy = e;
-          for (let i = 0; i < 3; i++) { const n = nearest(from.x, from.y, 200, seen); if (!n) break; seen.add(n); addFx((from.x + n.x) / 2, (from.y + n.y) / 2, 6, '#3fd9c8', 0.2); hit(n, dmg * 0.6, { noProc: true }); from = n; }
+          for (let i = 0; i < 3; i++) { const n = nearest(from.x, from.y, 200, seen); if (!n) break; seen.add(n); addFx((from.x + n.x) / 2, (from.y + n.y) / 2, 6, '#3fd6f0', 0.2); hit(n, dmg * 0.6, { noProc: true }); from = n; }
         }
         if (h.cls === 'medic') P.hp = Math.min(P.max, P.hp + 1);
       }
@@ -335,8 +337,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (!o.practice && gkeys + drops.filter(x => x.k === 'key').length < o.keysLeft && rnd() < 0.005 * luck) drops.push({ x: e.x - 20, y: e.y + 20, k: 'key', v: 1, t: 0 });
       }
       if (e.k === 'geode') for (let i = 0; i < 3; i++) spawn('shard', e.x + (rnd() - 0.5) * 40, e.y + (rnd() - 0.5) * 40);
-      addFx(e.x, e.y, e.d.r * 1.2, e.d.boss ? '#3fd9c8' : '#9fe9df', 0.3, true);
-      if (fxs.length < 140) for (let i = 0; i < 6; i++) { const a = rnd() * 6.28, sp = 40 + rnd() * 90; fxs.push({ kind: 'poof', x: e.x, y: e.y, r: e.d.r * 0.35, t: 0, life: 0.5, col: '#cfc4dd', vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30 }); }
+      addFx(e.x, e.y, e.d.r * 1.2, e.d.boss ? '#3fd6f0' : '#9fe9df', 0.3, true);
+      if (fxs.length < 140) for (let i = 0; i < 6; i++) { const a = rnd() * 6.28, sp = 40 + rnd() * 90; fxs.push({ kind: 'poof', x: e.x, y: e.y, r: e.d.r * 0.35, t: 0, life: 0.5, col: i % 2 ? '#b98cff' : '#cfc4dd', vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30 }); }
     }
     function spawn(k: string, x?: number, y?: number) {
       if (enemies.length >= MAXE && !ENEMIES[k].boss) return;
@@ -359,7 +361,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (P.inv > 0 || ended) return;
       if (P.shieldHits > 0 || P.shieldT > 0) {
         if (P.shieldHits > 0) { P.shieldHits--; if (h.sp.kind === 'shield' && src) hit(src, P.atk * 1.5 * st.spMul()); }
-        addFx(P.x, P.y, 44, '#3fd9c8', 0.25, true); P.inv = 0.2; return;
+        addFx(P.x, P.y, 44, '#3fd6f0', 0.25, true); P.inv = 0.2; return;
       }
       if (v('orb') && P.orbT <= 0) { P.orbT = Math.max(1.5, 4 - (v('orb') - 1) * 0.5); addFx(P.x, P.y, 40, '#3f8fd9', 0.3, true); P.inv = 0.2; return; }
       if (PAS.dodge && rnd() < PAS.dodge) { addFx(P.x, P.y - 50, 0, '#bfa6ff', 0.6, false, 'Dodge'); P.inv = 0.2; return; }
@@ -371,7 +373,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (src) { const a = Math.atan2(P.y - src.y, P.x - src.x); P.x = clamp(P.x + Math.cos(a) * 14, 40, WW - 40); P.y = clamp(P.y + Math.sin(a) * 14, 40, WH - 40); }
       if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });
       if (P.hp <= 0) {
-        if ((v('wind') || PAS.revive) && !P.revived) { P.revived = true; P.hp = P.max * (PAS.revive && !v('wind') ? 0.4 : 0.3); P.inv = 2; addFx(P.x, P.y, 120, '#3fd9c8', 0.6, true); return; }
+        if ((v('wind') || PAS.revive) && !P.revived) { P.revived = true; P.hp = P.max * (PAS.revive && !v('wind') ? 0.4 : 0.3); P.inv = 2; addFx(P.x, P.y, 120, '#3fd6f0', 0.6, true); return; }
         finish(false);
       }
     }
@@ -404,7 +406,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         case 'zone': zones.push({ t0: sp.t ?? 6, x: P.x, y: P.y, r, dps: A * sp.v, t: sp.t ?? 6, slow: sp.r && sp.r < 100 ? 0 : 0.3 }); if (sp.r && sp.r < 100) P.buffK = 'trail', P.buffT = sp.t ?? 6; break;
         case 'control': for (const e of enemies) if (dist2(e, P) < r * r) { if (sp.v >= 1) e.stun = Math.max(e.stun, sp.t ?? 2); else e.slow = Math.max(e.slow, sp.t ?? 3); }
           if (sp.r && sp.r > 5000) P.hp = Math.min(P.max, P.hp + P.max * 0.25);
-          addFx(P.x, P.y, Math.min(r, 700), '#3fd9c8', 0.6, true); break;
+          addFx(P.x, P.y, Math.min(r, 700), '#3fd6f0', 0.6, true); break;
         case 'summon': for (let i = 0; i < (sp.n ?? 1); i++) allies.push({ t: (sp.t ?? 10) * (h.sp.passive.includes('Summons') ? 1.3 : 1), a: i * 2.1, dmg: A * sp.v, cd: 0, kind: h.cls === 'medic' ? 'bee' : h.cls === 'scout' ? 'drone' : 'wolf' }); break;
         case 'shield': if (sp.t) P.shieldT = sp.t; else P.shieldHits = sp.v; break;
         case 'heal': P.hp = Math.min(P.max, P.hp + P.max * sp.v * m); addFx(P.x, P.y, 80, '#7ee0a8', 0.6, true); break;
@@ -553,7 +555,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
               const a = a0 + (i - (n - 1) / 2) * spread, sp2 = h.cls === 'hunter' ? 780 : h.cls === 'scout' ? 820 : h.cls === 'medic' ? 520 : 640;
               shots.push({ kind: h.cls === 'hunter' || h.cls === 'scout' ? 'arrow' : h.cls === 'hacker' ? 'zap' : 'bolt', x: P.x + Math.cos(a) * 26, y: P.y - 34 + Math.sin(a) * 26, vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2, r: h.cls === 'medic' ? 12 : 9, life: 0.9,
                 dmg: A * (h.cls === 'hunter' ? 1.1 : h.cls === 'scout' ? 0.5 : h.cls === 'medic' ? 0.8 : 0.9), chain: h.cls === 'hacker' ? 1 + (h.sp.passive.startsWith('+1 chain') ? 1 : 0) : 0,
-                splash: h.cls === 'medic' ? 70 : 0, pierce: 0, hit: new Set(), col: { hunter: '#f3e2bf', scout: '#e8eef5', medic: '#7ee0a8', hacker: '#3fd9c8' }[h.cls] ?? '#fff' });
+                splash: h.cls === 'medic' ? 70 : 0, pierce: 0, hit: new Set(), col: { hunter: '#f3e2bf', scout: '#e8eef5', medic: '#7ee0a8', hacker: '#3fd6f0' }[h.cls] ?? '#fff' });
             }
             P.face = a0; P.lunge = 0.1; atkFlag = true; P.atkT = h.cls === 'scout' ? 0.45 : h.cls === 'hunter' ? 0.7 : 0.8;
           }
@@ -630,7 +632,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         }
         if (e.k === 'serpent') { if (d < 280) { ux = -ux; uy = -uy; } else if (d < 360) spd = 0; if (e.t > 3) { e.t = 0; const a = Math.atan2(dy, dx); for (const da of [-0.25, 0, 0.25]) shots.push({ x: e.x, y: e.y, vx: Math.cos(a + da) * 210, vy: Math.sin(a + da) * 210, r: 9, life: 4, foe: true, dmg: e.d.dmg * eDmg, col: '#7ef0c8' }); } }
         if (e.k === 'jelly') { if (d < 70 && !e.fuse) e.fuse = 0.9; if (e.fuse) { e.fuse -= dt; spd *= 0.1; if (e.fuse <= 0) { if (d < 100) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 100, '#5fe8ff', 0.45, true); e.dead = true; continue; } } }
-        if (e.k === 'wisp') { if (d < 70 && !e.fuse) e.fuse = 0.8; if (e.fuse) { e.fuse -= dt; spd *= 0.2; if (e.fuse <= 0) { if (d < 90) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 90, '#3fd9c8', 0.4, true); e.dead = true; continue; } } }
+        if (e.k === 'wisp') { if (d < 70 && !e.fuse) e.fuse = 0.8; if (e.fuse) { e.fuse -= dt; spd *= 0.2; if (e.fuse <= 0) { if (d < 90) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 90, '#3fd6f0', 0.4, true); e.dead = true; continue; } } }
         if (e.d.boss) {
           // Bosses show their intent for a second (ring), then act: slam, summon or charge.
           e.intentT = (e.intentT ?? 3) - dt;
@@ -707,7 +709,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.shadowColor = '#3fe6d0'; ctx.shadowBlur = 14; ctx.fillStyle = `rgba(60,200,190,${0.15 + 0.12 * pulse})`; lens(0.75); ctx.fill(); ctx.shadowBlur = 0; ctx.restore();
       }
       // edges of the field: dark cliffs fade in so the border reads as a wall
-      const edge = (x: number, y: number, w: number, hh: number, x2: number, y2: number) => { const g = ctx.createLinearGradient(x, y, x2, y2); g.addColorStop(0, 'rgba(22,15,46,.95)'); g.addColorStop(1, 'rgba(22,15,46,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, hh); };
+      const edge = (x: number, y: number, w: number, hh: number, x2: number, y2: number) => { const g = ctx.createLinearGradient(x, y, x2, y2); g.addColorStop(0, 'rgba(17,20,28,.95)'); g.addColorStop(1, 'rgba(17,20,28,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, hh); };
       if (delve) drawRoom();
       else {
         if (cam.x < 80) edge(0, cam.y, 80, H, 80, cam.y); if (cam.y < 80) edge(cam.x, 0, W, 80, cam.x, 80);
@@ -826,29 +828,35 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (hurtT > 0) { ctx.fillStyle = `rgba(220,30,40,${Math.min(0.35, hurtT * 2)})`; ctx.fillRect(0, 0, W, 10); ctx.fillRect(0, H - 10, W, 10); ctx.fillRect(0, 0, 10, H); ctx.fillRect(W - 10, 0, 10, H); }
       if (P.hp < P.max * 0.3) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.7); g.addColorStop(0, 'rgba(255,40,40,0)'); g.addColorStop(1, `rgba(200,20,30,${0.35 + (reduced() ? 0 : 0.1 * Math.sin(t * 6))})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       if (surgeT > 0) { ctx.fillStyle = `rgba(255,107,91,${Math.min(0.25, surgeT / 8)})`; ctx.fillRect(0, 0, W, 8); }
-      if (fade > 0) { ctx.fillStyle = `rgba(14,9,32,${Math.min(1, (0.4 - Math.abs(fade - 0.2)) / 0.2)})`; ctx.fillRect(0, 0, W, H); }
+      if (fade > 0) { ctx.fillStyle = `rgba(11,13,20,${Math.min(1, (0.4 - Math.abs(fade - 0.2)) / 0.2)})`; ctx.fillRect(0, 0, W, H); }
     }
     // The room: dark stone walls around a floor, a gate in the top wall that opens when the room is clear.
     function drawRoom() {
-      ctx.fillStyle = '#0e0920';
+      ctx.fillStyle = '#0b0d14';
       if (cam.x < 0) ctx.fillRect(cam.x - 2, cam.y - 2, -cam.x + 2, H + 4);
       if (cam.x + W > WW) ctx.fillRect(WW, cam.y - 2, cam.x + W - WW + 2, H + 4);
       if (cam.y < 0) ctx.fillRect(cam.x - 2, cam.y - 2, W + 4, -cam.y + 2);
       if (cam.y + H > WH) ctx.fillRect(cam.x - 2, WH, W + 4, cam.y + H - WH + 2);
-      const wall = (x: number, y: number, w: number, hh: number) => { ctx.fillStyle = '#2b2140'; ctx.fillRect(x, y, w, hh); ctx.fillStyle = '#3a2d55';
-        for (let yy = y; yy < y + hh; yy += 26) for (let xx = x + ((yy / 26) % 2 ? 13 : 0); xx < x + w; xx += 52) ctx.fillRect(xx + 2, yy + 2, Math.min(48, x + w - xx - 2), 22); };
+      // v11: gunmetal hull plates with brass rivets instead of purple brick.
+      const wall = (x: number, y: number, w: number, hh: number) => { ctx.fillStyle = '#161a23'; ctx.fillRect(x, y, w, hh);
+        for (let yy = y; yy < y + hh; yy += 48) for (let xx = x + ((yy / 48) % 2 ? 36 : 0); xx < x + w; xx += 72) {
+          const pw = Math.min(68, x + w - xx - 2), ph = Math.min(44, y + hh - yy - 2); if (pw < 4 || ph < 4) continue;
+          ctx.fillStyle = '#2a313e'; ctx.fillRect(xx + 2, yy + 2, pw, ph); ctx.fillStyle = '#3a4252'; ctx.fillRect(xx + 2, yy + 2, pw, 3);
+          ctx.fillStyle = '#9c7e3c'; if (pw > 20 && ph > 20) { ctx.fillRect(xx + 6, yy + 6, 3, 3); ctx.fillRect(xx + pw - 5, yy + 6, 3, 3); } } };
       wall(0, 0, DOOR.x - DOOR.w / 2, 96); wall(DOOR.x + DOOR.w / 2, 0, WW - DOOR.x - DOOR.w / 2, 96);
       wall(0, 96, 26, WH - 96); wall(WW - 26, 96, 26, WH - 96); wall(0, WH - 26, WW, 26);
-      ctx.fillStyle = 'rgba(14,9,32,.45)'; ctx.fillRect(26, 96, WW - 52, 18);
+      ctx.fillStyle = 'rgba(8,10,16,.5)'; ctx.fillRect(26, 96, WW - 52, 18);
+      // a thin rune-cyan seam where wall meets deck
+      ctx.fillStyle = 'rgba(63,230,255,.35)'; ctx.fillRect(26, 96, WW - 52, 2); ctx.fillRect(24, 96, 2, WH - 122); ctx.fillRect(WW - 26, 96, 2, WH - 122); ctx.fillRect(26, WH - 28, WW - 52, 2);
       // the gate
       const gx = DOOR.x - DOOR.w / 2;
-      ctx.fillStyle = roomOpen ? '#0b2a2a' : '#140d24'; ctx.fillRect(gx, 0, DOOR.w, 96);
+      ctx.fillStyle = roomOpen ? '#0b2a2a' : '#0e1119'; ctx.fillRect(gx, 0, DOOR.w, 96);
       if (roomOpen) {
         const pulse = reduced() ? 0.8 : 0.65 + 0.25 * Math.sin(t * 4);
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.teal, DOOR.x, 60, 110, 0.6 * pulse); stamp(G.teal, DOOR.x, 40, 60, 0.9); ctx.restore();
         ctx.fillStyle = '#7cf3d4'; ctx.beginPath(); const ay = 130 + (reduced() ? 0 : Math.sin(t * 5) * 6); ctx.moveTo(DOOR.x, ay - 22); ctx.lineTo(DOOR.x + 18, ay); ctx.lineTo(DOOR.x - 18, ay); ctx.closePath(); ctx.fill();
-      } else { ctx.strokeStyle = '#6b5a8a'; ctx.lineWidth = 6; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(gx + i * DOOR.w / 5, 4); ctx.lineTo(gx + i * DOOR.w / 5, 96); ctx.stroke(); } }
-      ctx.strokeStyle = '#160f2e'; ctx.lineWidth = 8; ctx.strokeRect(gx, -4, DOOR.w, 100);
+      } else { ctx.strokeStyle = '#8a7440'; ctx.lineWidth = 6; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(gx + i * DOOR.w / 5, 4); ctx.lineTo(gx + i * DOOR.w / 5, 96); ctx.stroke(); } }
+      ctx.strokeStyle = '#3a4252'; ctx.lineWidth = 8; ctx.strokeRect(gx, -4, DOOR.w, 100);
     }
     function drawFoe(e: Enemy) {
       const im = eImg[e.d.art], s = e.d.r * 2.6, fly = e.d.fly;
@@ -857,13 +865,19 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (e.intent) { ctx.strokeStyle = e.intent === 'slam' ? '#ff6b5b' : '#ffd27a'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]); ctx.beginPath();
         if (e.intent === 'charge' && e.vx !== undefined) { ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + e.vx * 240, e.y + e.vy! * 240); } else ctx.arc(e.x, e.y, e.intent === 'slam' ? (e.d.boss ? 190 : 140) : e.d.r + 16, 0, 7);
         ctx.stroke(); ctx.setLineDash([]); }
-      if (e.fuse && (e.k === 'wisp' || e.k === 'jelly')) { ctx.strokeStyle = '#3fd9c8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
+      if (e.fuse && (e.k === 'wisp' || e.k === 'jelly')) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
       if (im.complete && im.naturalWidth) {
         const flip = P.x < e.x ? -1 : 1, ar = im.naturalHeight / im.naturalWidth;
         // Walkers waddle, fliers bob, everything squashes a little with its step.
         const still = reduced() || e.stun > 0, step = still ? 0 : Math.sin(e.t * (fly ? 6 : 9) + e.max);
+        // Warp underglow: every foe carries the enemy violet, breathing slowly; elites glow wider.
+        if (!e.dead) { ctx.globalCompositeOperation = 'lighter'; stamp(G.warp, e.x, e.y + e.d.r * 0.5 - hover * 0.3, e.d.r * (e.d.elite ? 1.5 : 1.15), 0.32 + (still ? 0 : Math.sin(e.t * 2.2 + e.max) * 0.1)); ctx.globalCompositeOperation = 'source-over'; }
         ctx.save(); ctx.translate(e.x, e.y - hover); ctx.scale(flip, 1); ctx.rotate(fly ? step * 0.05 : step * 0.09);
         ctx.scale(1 + (fly ? 0 : Math.abs(step) * 0.04), 1 - (fly ? 0 : Math.abs(step) * 0.05));
+        // Tells and reactions: a wind-up crouches and trembles, a leap or charge stretches along the move, a hit squashes back.
+        if (!still && e.intent) { const k = Math.min(1, 1 - (e.intentT ?? 0) / 0.8); ctx.translate(Math.sin(e.t * 60) * 2 * k, 0); ctx.scale(1 + 0.12 * k, 1 - 0.12 * k); }
+        if (!still && ((e.k === 'spider' && (e.fuse ?? 0) > 0) || (e.chargeT ?? 0) > 0)) ctx.scale(1.18, 0.86);
+        if (!still && (e.hitFlash ?? 0) > 0) { const k = (e.hitFlash ?? 0) / 0.12; ctx.scale(1 - 0.1 * k, 1 + 0.06 * k); }
         if (e.emerge) { const k = 1 - e.emerge / 0.9; ctx.globalAlpha = k; ctx.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); } else if (e.stun > 0) ctx.globalAlpha = 0.7;
         if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / 0.14); ctx.scale(0.3 + k * 0.9, 0.3 + k * 0.9); }
         ctx.drawImage(im, -s / 2, -s * ar / 2 - e.d.r * 0.3, s, s * ar);
@@ -883,7 +897,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const sq = run ? 1 - Math.abs(Math.cos(ph)) * 0.07 : 1 + (still ? 0 : Math.sin(t * 2.6) * 0.012);
       const lx = P.lunge > 0 ? Math.cos(P.face) * 10 * (P.lunge / 0.14) : 0, ly = P.lunge > 0 ? Math.sin(P.face) * 6 * (P.lunge / 0.14) : 0;
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 26, 30 - bob * 0.8, 10 - bob * 0.25, 0, 0, 7); ctx.fill();
-      if (P.shieldT > 0 || P.shieldHits > 0 || (P.buffK === 'guard' && P.buffT > 0)) { ctx.strokeStyle = '#3fd9c8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x, P.y - 30, 56, 0, 7); ctx.stroke(); }
+      if (P.shieldT > 0 || P.shieldHits > 0 || (P.buffK === 'guard' && P.buffT > 0)) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x, P.y - 30, 56, 0, 7); ctx.stroke(); }
       if (rig) {
         // Sized so the hero stands about as tall as a common foe, as in the genre.
         const S2 = 150, yaw = P.moving ? Math.atan2(P.mx, P.my) : Math.atan2(Math.cos(P.face), Math.sin(P.face));

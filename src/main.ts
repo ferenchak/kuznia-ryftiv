@@ -12,7 +12,7 @@ import { clash, GUARDIANS } from './combat';
 
 // ---------- art ----------
 // Art that was redrawn after launch carries a revision so browsers drop the cached copy.
-const ART = (n: string) => `/art/v3/${n}.webp${/^hub-/.test(n) ? '?r=8' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^(av-|enemy-|rp-)/.test(n) ? '?r=7' : ''}`;
+const ART = (n: string) => `/art/v3/${n}.webp${/^(hub-|b-|enemy-|rp-|rg-|key-|story-|forge|chest|arena|npc-|ui-plot)/.test(n) ? '?r=11' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^av-/.test(n) ? '?r=7' : ''}`;
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
 const heroArt = (h: { cls: HeroClass; hid?: string }, sm = true) => `h-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
@@ -312,7 +312,7 @@ function nextStep(): Step {
 // v8 town: the Keep stands on the raised plaza in the centre; eight plots ring it. Percent of the painted scene: t = phone portrait, w = wide.
 const PLOTS: Record<BId | 'market' | 'plot', { t: [number, number]; w: [number, number] }> = {
   keep: { t: [50, 49], w: [50, 47] }, furnace: { t: [50, 30], w: [40, 18] }, hall: { t: [78, 35], w: [58, 18] },
-  tower: { t: [86, 49], w: [77, 41] }, gate: { t: [21, 35], w: [26, 34] }, sluice: { t: [79, 61], w: [76, 62] },
+  tower: { t: [82, 49], w: [77, 41] }, gate: { t: [21, 35], w: [26, 34] }, sluice: { t: [79, 61], w: [76, 62] },
   market: { t: [50, 71], w: [61, 79] }, plot: { t: [20, 61], w: [42, 79] },
 };
 // The vault is a side bonus on its own small plot, not the centre of the town.
@@ -343,7 +343,7 @@ const CRESTS = [
   '<path d="M7 5h10l-2 5H9zM11 10h2v9h-2z"/>', '<path d="M12 3l5 7-5 11-5-11z"/>', '<path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/>',
   '<path d="M5 19l2-9-3-5 5 2 3-3 3 3 5-2-3 5 2 9-7-4z"/>', '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M21 12v3"/>', '<path d="M4 9h12l4 3H8l-4 5zM9 17h6v3H9z"/>',
 ];
-const CREST_COL = ['#3ee6d0', '#ff7a2f', '#f3ead8', '#b48cff'];
+const CREST_COL = ['#3fe6ff', '#ff7a2f', '#f3ead8', '#b48cff'];
 const crest = () => S.crest ?? [0, 0];
 const frameTier = () => { const l = level(); return l >= 20 ? 3 : l >= 10 ? 2 : l >= 5 ? 1 : 0; };
 const FRAME_NAME = ['Iron', 'Copper', 'Rift crystal', 'Gold'];
@@ -365,12 +365,12 @@ const marketStage = () => { const l = level(); return l >= 15 ? 3 : l >= 6 ? 2 :
 function bldArt(id: BId, l: number) {
   const s = stageOf(l), k = l - [0, 1, 4, 7][s], scale = [0.9, 0.95, 1, 1.03][Math.min(3, k)];
   const flags = [[13, 80], [87, 80], [27, 93], [73, 93]].slice(0, Math.min(4, k + 1))
-    .map(([x, y]) => `<svg class="pennant" viewBox="0 0 14 26" style="left:${x}%;top:${y}%"><path d="M1.5 26V1" stroke="#3a2a1a" stroke-width="2"/><path d="M2.5 2h10l-3 4 3 4h-10z" fill="${CREST_COL[crest()[1]]}" stroke="#160f2e" stroke-width="1"/></svg>`).join('');
+    .map(([x, y]) => `<svg class="pennant" viewBox="0 0 14 26" style="left:${x}%;top:${y}%"><path d="M1.5 26V1" stroke="#3a2a1a" stroke-width="2"/><path d="M2.5 2h10l-3 4 3 4h-10z" fill="${CREST_COL[crest()[1]]}" stroke="#11141c" stroke-width="1"/></svg>`).join('');
   return `<span class="b-wrap ${l >= B_MAX ? 'max' : ''}" style="--bs:${scale}">${img(`b-${id}-${s}-sm`, 'b-art', '')}</span>${flags}`;
 }
 const SCAFFOLD = `<svg class="scaffold" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#7a5230" stroke-width="2.6" stroke-linecap="round"><path d="M22 86V30M78 86V30M38 92V24M62 92V24"/><path d="M18 46h64M18 64h64M30 30h44"/></g><g stroke="#d9b98a" stroke-width="1" opacity=".8"><path d="M22 46l16 18M62 46l16 18M38 30l24 16"/></g><path d="M62 24V10h14" stroke="#4a3220" stroke-width="2.4" fill="none"/><path d="M76 10v12" stroke="#d9b98a" stroke-width="1"/><rect x="73" y="22" width="6" height="5" fill="#8a6a40"/></svg><span class="spark s1"></span><span class="spark s2"></span>`;
 // Under construction: a builder's hammer keeps striking, dust puffs rise, and a progress bar with the time left floats above.
-const BUILDER = `<span class="builder" aria-hidden="true"><svg class="hammer" viewBox="0 0 40 40"><path d="M20 22l12 12" stroke="#6b4a2b" stroke-width="4" stroke-linecap="round"/><path d="M9 8l9-3 8 8-3 9z" fill="#9aa3b5" stroke="#160f2e" stroke-width="2" stroke-linejoin="round"/></svg><i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i></span>`;
+const BUILDER = `<span class="builder" aria-hidden="true"><svg class="hammer" viewBox="0 0 40 40"><path d="M20 22l12 12" stroke="#6b4a2b" stroke-width="4" stroke-linecap="round"/><path d="M9 8l9-3 8 8-3 9z" fill="#9aa3b5" stroke="#11141c" stroke-width="2" stroke-linejoin="round"/></svg><i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i></span>`;
 function buildBar(b: { ends: number; starts?: number; id: BId }) {
   const total = Math.max(1, b.starts ? b.ends - b.starts : bTime(b.id, bl(b.id) + 1)), pct = Math.max(2, Math.min(100, 100 * (1 - (b.ends - Date.now()) / total)));
   return `<span class="btag timer cbar" aria-hidden="true" data-ends="${b.ends}" data-total="${total}"><i style="width:${pct}%"></i><b>${fmtTime(b.ends - Date.now())}</b></span>`;
