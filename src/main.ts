@@ -369,8 +369,8 @@ const SCAFFOLD = `<svg class="scaffold" viewBox="0 0 100 100" aria-hidden="true"
 // Under construction: a builder's hammer keeps striking, dust puffs rise, and a progress bar with the time left floats above.
 const BUILDER = `<span class="builder" aria-hidden="true"><svg class="hammer" viewBox="0 0 40 40"><path d="M20 22l12 12" stroke="#6b4a2b" stroke-width="4" stroke-linecap="round"/><path d="M9 8l9-3 8 8-3 9z" fill="#9aa3b5" stroke="#160f2e" stroke-width="2" stroke-linejoin="round"/></svg><i class="puff p1"></i><i class="puff p2"></i><i class="puff p3"></i></span>`;
 function buildBar(b: { ends: number; starts?: number; id: BId }) {
-  const total = b.starts ? b.ends - b.starts : bTime(b.id, bl(b.id) + 1), pct = Math.max(2, Math.min(100, 100 * (1 - (b.ends - Date.now()) / total)));
-  return `<span class="btag timer cbar" data-ends="${b.ends}" data-total="${total}"><i style="width:${pct}%"></i><b>${fmtTime(b.ends - Date.now())}</b></span>`;
+  const total = Math.max(1, b.starts ? b.ends - b.starts : bTime(b.id, bl(b.id) + 1)), pct = Math.max(2, Math.min(100, 100 * (1 - (b.ends - Date.now()) / total)));
+  return `<span class="btag timer cbar" aria-hidden="true" data-ends="${b.ends}" data-total="${total}"><i style="width:${pct}%"></i><b>${fmtTime(b.ends - Date.now())}</b></span>`;
 }
 const HORDIY_LINES = () => {
   const k = bl('keep');
@@ -491,11 +491,11 @@ function homeView() {
     const d = bDef(id), l = bl(id), b = building(id), g = upgradeGate(id);
     const locked = !l && bl('keep') < d.opens;
     const tag = id === 'gate' && S.raid && (raidAlert() || raidDone()) ? (raidAlert() ? '<span class="btag alert">Event</span>' : '<span class="btag ready">Haul ready</span>')
-      : b ? (Date.now() >= b.ends ? '<span class="btag ready done-check"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Tap</span>' : buildBar(b))
+      : b ? (Date.now() >= b.ends ? '<span class="btag ready done-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Tap</span>' : buildBar(b))
       : id === 'gate' && S.raid ? (raidAlert() ? '<span class="btag alert">Event</span>' : raidDone() ? '<span class="btag ready">Haul ready</span>' : '<span class="btag timer-static">On a raid</span>')
       : id === 'sluice' && l && sluiceStore().ore ? '<span class="btag ready">Collect</span>' : g.ok ? '<span class="btag up" aria-hidden="true">↑</span>' : '';
-    return `<button class="bld ${l ? '' : 'empty'} ${locked ? 'locked' : ''} ${b ? 'building' : ''} ${ring === id ? 'ring' : ''}" data-b="${id}" style="${pos(PLOTS[id])}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep ${d.opens}` : 'ready to build'}${id === 'gate' && l ? '. Opens the raid map' : ''}">
-      ${l ? bldArt(id, l) : img(locked ? 'ui-plot-locked-sm' : 'ui-plot-open-sm', 'b-art plot', '')}${b ? SCAFFOLD + (Date.now() < b.ends ? BUILDER : '') : ''}
+    return `<button class="bld ${l ? '' : 'empty'} ${locked ? 'locked' : ''} ${b ? 'building' : ''} ${ring === id ? 'ring' : ''}" data-b="${id}" style="${pos(PLOTS[id])}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep ${d.opens}` : 'ready to build'}${b ? (Date.now() >= b.ends ? ', upgrade ready to finish' : `, upgrading, ${fmtTime(b.ends - Date.now())} left`) : ''}${id === 'gate' && l ? '. Opens the raid map' : ''}">
+      ${b && Date.now() >= b.ends ? `<span class="b-ghost">${bldArt(id, l + 1)}</span>` : l ? bldArt(id, l) : img(locked ? 'ui-plot-locked-sm' : 'ui-plot-open-sm', 'b-art plot', '')}${b && Date.now() < b.ends ? SCAFFOLD + BUILDER : ''}
       <span class="plaque ${l >= B_MAX ? 'max' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : locked ? `<small class="lock">${svg(ICON.lock, 11)}Keep ${d.opens}</small>` : '<small>Build</small>'}</span>${tag}</button>`;
   };
   const lead = top3()[0] ?? S.heroes[0];
@@ -1596,3 +1596,11 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').ca
 // One event per visit, so D1/D7 retention counts players who only look at Home.
 S.flags.firstDay ??= dayKey();
 track('app_opened', { streak: rollDay().streak, days_since_first: Math.round((Date.parse(dayKey()) - Date.parse(String(S.flags.firstDay))) / 864e5), level: level() });
+// Life tick: every few seconds one object in the Riftside does one small thing, so the town feels alive without everything moving at once.
+(function lifeTick() {
+  setTimeout(lifeTick, 4000 + Math.random() * 4000);
+  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.modal, .scene.dim, .holdrun')) return;
+  const all = [...document.querySelectorAll<HTMLElement>('.riftside .qb, .riftside .bld:has(.pennant)')];
+  const el = all[Math.floor(Math.random() * all.length)]; if (!el) return;
+  el.classList.add('tick'); setTimeout(() => el.classList.remove('tick'), 1600);
+})();

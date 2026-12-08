@@ -1504,3 +1504,21 @@ html:has(.modal) .rift-breath, html:has(.modal) .qb.nudge .qb-ic, html:has(.moda
 @keyframes flutter { 0%, 100% { transform: skewY(0) scaleX(1); } 50% { transform: skewY(8deg) scaleX(.88); } }
 body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .pennant path { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .builder .hammer, .builder .puff, .btag.done-check, .qb .qb-ic, .pennant path:last-child { animation: none; } }
+@media (orientation: landscape) and (min-width: 760px) { html:has(.v-home) { overflow: hidden; } #app:has(.v-home) { padding-bottom: 0; } .riftside { height: calc(100dvh - var(--hud-h) - 3px - var(--safe-t)); min-height: 0; } }
+/* v7 review: ready shows the next look waiting (ghosted, no scaffold) with a teal badge that pops once; the bar is compact and readable. */
+.b-ghost { position: absolute; inset: 0; opacity: .72; filter: saturate(.7) brightness(1.1); }
+.b-ghost .b-wrap { inset: 0; }
+.btag.done-check { background: linear-gradient(180deg, #5ff0d6, #1fae96); color: #0b2a25; border-color: #0b3a33; box-shadow: 0 3px 0 #0b3a33, 0 0 14px #3ee6d088; animation: readyPop .6s cubic-bezier(.3, 1.6, .5, 1) both; top: auto; bottom: 30%; }
+@keyframes readyPop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.btag.cbar { width: 96px; min-width: 0; top: auto; bottom: 30%; background: #160f2e; }
+.btag.cbar i { background: #1f6f62; border-top: 3px solid #7cf3d4; border-right: 0; transition: width .25s linear; }
+.builder { left: 50%; top: 6%; width: 34%; }
+.builder .hammer { animation-duration: 1.4s; }
+.builder .puff { animation-duration: 1.4s; animation-delay: 1s; } .builder .puff.p2 { animation-delay: 1.03s; } .builder .puff.p3 { display: none; }
+/* Life tick: instead of everything moving at once, one object at a time does one small thing. */
+.qb .qb-ic { animation: none; }
+.qb.tick .qb-ic { animation: qbTick 1.1s ease-in-out; }
+@keyframes qbTick { 0%, 100% { transform: translateY(0) rotate(0); } 20% { transform: translateY(-5px) rotate(-6deg); } 45% { transform: translateY(0) rotate(4deg); } 65% { transform: rotate(-2deg); } }
+.pennant path:last-child { animation: none; }
+.bld.tick .pennant path:last-child { animation: flutter .5s ease-in-out 3; }
+@media (prefers-reduced-motion: reduce) { .qb.tick .qb-ic, .bld.tick .pennant path:last-child, .btag.done-check { animation: none; } }
