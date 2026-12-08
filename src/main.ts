@@ -313,7 +313,7 @@ const PLOTS: Record<BId | 'market' | 'plot', { t: [number, number]; w: [number, 
   tower: { t: [81, 41], w: [84, 40] }, gate: { t: [15, 54], w: [17, 44] }, sluice: { t: [80, 54], w: [33, 72] },
   market: { t: [33, 68], w: [76, 72] }, plot: { t: [67, 68], w: [52, 72] },
 };
-const VAULT_POS = { t: [50, 47], w: [50, 58] };
+const VAULT_POS = { t: [50, 47], w: [50, 50] };
 const bl = (id: BId) => S.bld![id] ?? 0;
 const bDef = (id: BId) => BUILDINGS.find(b => b.id === id)!;
 const builders = () => (bl('keep') >= 5 ? 2 : 1);

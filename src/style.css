@@ -1457,3 +1457,4 @@ body { background: radial-gradient(900px 500px at 85% -10%, #ff7a2f22, transpare
 html:has(.modal) .rift-breath, html:has(.modal) .qb.nudge .qb-ic, html:has(.modal) .spark { animation-play-state: paused; }
 .btn:focus-visible, button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible { outline-color: #3ee6d0; }
 .scene::before { z-index: auto; }
+@media (orientation: landscape) and (min-width: 760px) { .vault-spot { width: 12%; } }
