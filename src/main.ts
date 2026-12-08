@@ -331,8 +331,8 @@ function todayHTML() {
   return `<div class="today box"><div class="td-streak"><h3>Day ${d.streak} of 7</h3>
       <ol class="dots">${[1, 2, 3, 4, 5, 6, 7].map(i => `<li class="${i < d.streak || (i === d.streak && d.gift) ? 'got' : i === d.streak ? 'now' : ''}" title="Day ${i}: ${STREAK_GIFT(i)}">${i === 7 ? img('key-sm', 'chip-ic', 'Key') : i}</li>`).join('')}</ol><small class="d7">Day 7: a Guild key</small>
       ${d.gift ? `<small class="muted">Come back tomorrow for ${STREAK_GIFT(d.streak % 7 + 1)}. Day 7 brings a Guild key.</small>` : `<button class="btn gift sm" id="dgift">Take today's gift: ${STREAK_GIFT(d.streak)}</button>`}</div>
-    <div class="td-tasks"><h3>Today's tasks</h3><ul>${DAILY_TASKS.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0); return `<li class="${n >= t.n ? 'ok' : ''}"><span>${t.t}</span><b>${n}/${t.n}</b></li>`; }).join('')}</ul>
-      ${d.paid ? '<small class="muted">Done for today. New tasks tomorrow.</small>' : `<button class="btn ${all ? 'primary' : 'ghost'} sm" id="dpay" ${all ? '' : 'disabled'}>${all ? 'Claim a Guild key and 60 gold' : 'Reward: a Guild key and 60 gold'}</button>`}</div></div>`;
+    <div class="td-tasks"><h3>Today's tasks</h3><ul>${DAILY_TASKS.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0); return `<li class="${n >= t.n ? 'ok' : ''}"><span>${n >= t.n ? '✓ ' : ''}${t.t}</span><b>${n}/${t.n}</b></li>`; }).join('')}</ul>
+      ${d.paid ? '<small class="muted">Done for today. New tasks tomorrow.</small>' : (all ? '<button class="btn primary sm" id="dpay">Claim a Guild key and 60 gold</button>' : '<small class="muted">All three pay a Guild key and 60 gold.</small>')}</div></div>`;
 }
 
 // Training is the steady gold sink: each point costs more than the last.
