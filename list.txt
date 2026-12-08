@@ -1,0 +1,44 @@
+rg-ground|G|Seamless top-down floor texture tile for a dungeon room seen from above: dark gunmetal deck plating mixed with worn gothic flagstones, thin cyan neon seams between plates, a few faint violet rune glyphs, small bolts and grates. Even soft lighting, no objects, no characters, no shadows of objects.
+rp-0|P|a prop object
+rp-1|P|a prop object
+rp-2|P|a prop object
+rp-3|P|a prop object
+rp-4|P|a prop object
+rp-5|P|a prop object
+enemy-0|E|small crystal crawler
+enemy-1|E|fast rift hound
+enemy-2|E|slow hulking husk
+enemy-3|E|ranged slinger
+enemy-4|E|rock golem
+enemy-5|E|floating wisp that explodes
+enemy-6|E|shield bearer
+enemy-7|E|the floor guardian boss, bigger and more ornate
+enemy-8|E|armoured charging beetle
+enemy-9|E|small flying imp
+enemy-10|E|leaping spider
+enemy-11|E|huge brute
+enemy-12|E|spitting serpent
+enemy-13|E|floating jelly
+b-keep-1|B|building level 1
+b-keep-2|B|building level 2
+b-keep-3|B|building level 3
+b-furnace-1|B|building level 1
+b-furnace-2|B|building level 2
+b-furnace-3|B|building level 3
+b-hall-1|B|building level 1
+b-hall-2|B|building level 2
+b-hall-3|B|building level 3
+b-tower-1|B|building level 1
+b-tower-2|B|building level 2
+b-tower-3|B|building level 3
+b-gate-1|B|building level 1
+b-gate-2|B|building level 2
+b-gate-3|B|building level 3
+b-sluice-1|B|building level 1
+b-sluice-2|B|building level 2
+b-sluice-3|B|building level 3
+b-market-1|B|building level 1
+b-market-2|B|building level 2
+b-market-3|B|building level 3
+hub-tall|H|portrait
+hub-wide|H|landscape
