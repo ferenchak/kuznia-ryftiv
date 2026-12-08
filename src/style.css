@@ -974,7 +974,7 @@ select option { background: var(--surf); }
 /* ---------- the Riftside scene ---------- */
 .view.v-home { padding: 0; max-width: none; display: flex; }
 #app:has(.v-home) { padding-bottom: 0; }
-.riftside { position: relative; flex: 1; min-height: calc(100dvh - var(--hud-h) - var(--safe-t)); overflow: hidden; container-type: size; background: #6f8b55; }
+.riftside { position: relative; flex: 1; min-height: calc(100dvh - var(--hud-h) - 3px - var(--safe-t)); overflow: hidden; container-type: size; background: #6f8b55; }
 .scene { position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 768 / 1376; width: max(100cqw, 100cqh * 768 / 1376); }
 .scene-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .scene-bg.wide { display: none; }
@@ -1006,8 +1006,8 @@ select option { background: var(--surf); }
 .vault-plate .chip-ic { width: 18px; height: 18px; }
 .vault-plate .btn.sm { min-height: 36px; padding: 0 14px; }
 
-.quick { position: absolute; z-index: 3; top: 12px; display: flex; flex-direction: column; gap: 10px; }
-.quick.left { left: 10px; } .quick.right { right: 10px; }
+.hubq { position: absolute; z-index: 3; top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.hubq.left { left: 10px; } .hubq.right { right: 10px; }
 .qb { position: relative; width: 52px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 4px 0; border-radius: 14px;
   border: var(--frame); background: var(--surf); color: var(--bone); box-shadow: var(--lift); cursor: pointer; font: 600 10px var(--ui); }
 .qb svg { width: 22px; height: 22px; }
@@ -1027,7 +1027,9 @@ select option { background: var(--surf); }
   .bld, .vault-spot { --x: var(--xw); --y: var(--yw); }
   .bld { width: 15%; }
   .vault-spot { width: 17%; }
-  .quick { top: 50%; translate: 0 -50%; } .quick.left { left: 16px; } .quick.right { right: 16px; }
+  .hubq { top: 50%; translate: 0 -50%; } .hubq.left { left: 16px; } .hubq.right { right: 16px; }
+  #app:has(.v-home) { padding-bottom: calc(var(--dock-h) + var(--safe-b)); background: var(--slate); }
+  .riftside { min-height: calc(100dvh - var(--hud-h) - 3px - var(--safe-t) - var(--dock-h) - var(--safe-b)); }
   .guide { left: 16px; bottom: 16px; }
   .riftside { --dock-gap: 0; }
   .g-hero { width: 96px; height: 124px; }
@@ -1174,4 +1176,27 @@ html.in-run, html.in-run body { overflow: hidden; }
   .herobox { position: relative; }
   .herobox > .badge:not(.exb) { position: absolute; top: -10px; left: 10px; z-index: 2; }
   .herobox > .gear { width: 100%; grid-template-columns: 1fr 1fr; }
+}
+
+/* review round: chest panel, disabled primary, dock off the hub, touch sizes */
+.vault-plate { flex-direction: column; gap: 6px; padding: 8px; min-width: 140px; }
+.vp-counts { display: flex; gap: 10px; font-size: 12px; }
+.vp-counts b { font-size: 15px; margin-right: 1px; }
+.vault-plate .btn.sm { width: 100%; min-height: 44px; font-size: 14px; }
+.btn.primary:disabled { background: var(--surf); color: var(--muted); border-color: var(--line2); box-shadow: 0 3px 0 var(--line2); filter: none; opacity: 1; }
+.dock.alt .hb-ring { background: #3b4657; color: #ff8a3d; box-shadow: 0 5px 0 #1b2330, 0 5px 0 3px #1b2330; }
+.view { padding-bottom: calc(var(--dock-h) + var(--safe-b) + 40px); }
+.hud .chip { height: 44px; }
+.hud .iconbtn, .hud-r .btn.sm { min-height: 44px; height: 44px; }
+.btn.sm { min-height: 44px; }
+.hr-stage { border-left: 3px solid #0b0f15; border-right: 3px solid #0b0f15; }
+.holdrun { background: radial-gradient(circle at 50% 30%, #2a3443, #12161d); }
+.hr-super svg.ic { position: absolute; top: 22px; left: 50%; translate: -50% 0; width: 36px; height: 36px; background: none; border: 0; transform: none; color: #fff; }
+.hr-super { position: absolute; }
+@media (max-width: 520px) { .hud .chip { height: 40px; } .herobox .gslot small { display: block !important; } }
+@media (max-width: 520px) {
+  .herobox > .badge:not(.exb) { top: auto; bottom: auto; left: 69px; translate: -50% 0; top: -8px; white-space: nowrap; }
+  .herobox > .hcard { width: 138px !important; }
+  .herobox { grid-template-columns: 138px minmax(0, 1fr); }
+  .herobox .hc-plate small { font-size: 10px; gap: 4px; }
 }

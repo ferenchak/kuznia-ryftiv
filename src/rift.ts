@@ -66,7 +66,7 @@ interface Enemy { k: string; d: EDef; x: number; y: number; hp: number; max: num
 interface Shot { x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
 interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key'; v: number; t: number }
 interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string }
-interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?: number; heal?: number }
+interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?: number; heal?: number; boom?: number }
 interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' }
 
 export function runRift(o: RunOpts): Promise<RunResult> {
@@ -78,15 +78,16 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Hold the Rift');
     root.innerHTML = `<div class="hr-stage" style="aspect-ratio:${W} / ${H}"><canvas width="${W}" height="${H}"></canvas>
       <div class="hr-top"><div class="hr-hp"><i></i><span></span></div><div class="hr-xp"><i></i></div>
-        <div class="hr-stats"><b class="hr-time">0:00</b><span class="hr-kills">0 kills</span><span class="hr-ore">0 ore</span></div>
+        <div class="hr-stats"><b class="hr-time">0:00</b><span class="hr-kills">0 kills</span><span class="hr-ore">0 ore</span><span class="hr-lv">Level 1</span></div>
         <button class="hr-pause" aria-label="Pause">II</button></div>
-      <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><span>${o.hero.sp.name}</span></button>
+      <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>${o.hero.sp.name}</span></button>
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
       <p class="hr-hint">${o.tutorial ? 'Drag anywhere to move. Your hero attacks on their own.' : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p></div>`;
     document.body.appendChild(root);
     document.documentElement.classList.add('in-run');
     const cv = root.querySelector('canvas')!, ctx = cv.getContext('2d')!;
     const hpBar = root.querySelector<HTMLElement>('.hr-hp i')!, hpTxt = root.querySelector<HTMLElement>('.hr-hp span')!, xpBar = root.querySelector<HTMLElement>('.hr-xp i')!;
+    const lvEl = root.querySelector<HTMLElement>('.hr-lv')!;
     const tEl = root.querySelector<HTMLElement>('.hr-time')!, kEl = root.querySelector<HTMLElement>('.hr-kills')!, oEl = root.querySelector<HTMLElement>('.hr-ore')!;
     const supBtn = root.querySelector<HTMLButtonElement>('.hr-super')!, supRing = root.querySelector<SVGCircleElement>('.cd')!;
     const over = root.querySelector<HTMLElement>('.hr-over')!, joy = root.querySelector<HTMLElement>('.hr-joy')!, hint = root.querySelector<HTMLElement>('.hr-hint')!;
@@ -107,13 +108,18 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const v = (id: string) => val[id] ?? 0;
     const st = {
       dmg: () => (1 + v('whet')) * (1 + v('fury') * Math.max(0, (1 - P.hp / P.max) * 100) / 100) * (P.buffK === 'dmg' && P.buffT > 0 ? 1.5 : 1),
-      aspd: () => 1 + v('quick'), proj: () => Math.round(v('split')), crit: () => 0.05 + v('keen'), area: () => 1 + v('reach'),
-      armor: () => Math.min(0.6, v('iron')), speed: () => 260 * h.spdMul * (1 + v('fleet')) * (P.buffK === 'speed' && P.buffT > 0 ? 1.3 : 1),
-      magnet: () => 90 * (1 + v('magnet')), xp: () => 1 + v('scholar'), cd: () => Math.max(3, (h.sp.cd - tier) * (1 - Math.min(0.5, v('calm')))),
+      aspd: () => 1 + v('quick'), proj: () => Math.round(v('split')), crit: () => 0.05 + v('keen') + PAS.crit, area: () => 1 + v('reach'),
+      armor: () => Math.min(0.6, v('iron')), speed: () => 260 * h.spdMul * (1 + v('fleet') + PAS.speed) * (P.buffK === 'speed' && P.buffT > 0 ? 1.3 : 1),
+      magnet: () => 90 * (1 + v('magnet') + PAS.pickup), xp: () => 1 + v('scholar'), cd: () => Math.max(3, (h.sp.cd - tier) * (1 - Math.min(0.5, v('calm')))),
       spMul: () => 1 + 0.15 * tier,
     };
+    // Passives that matter in a run, read from the hero's passive line.
+    const pv = (re: RegExp) => { const m = h.sp.passive.match(re); return m ? +m[1] / 100 : 0; };
+    const PAS = { crit: pv(/^\+(\d+)% crit/), speed: pv(/^Speed \+(\d+)%/), pickup: pv(/^Pickup radius \+(\d+)%/), heal: pv(/^Heal pickups \+(\d+)%/), dodge: pv(/^(\d+)% chance to dodge/),
+      reflect: pv(/^Reflect (\d+)% of damage/), elite: pv(/^\+(\d+)% damage to elites/), ore: pv(/^Ore drops \+(\d+)%/), rare: pv(/^Rare drop chance \+(\d+)%/), revive: /^Revive once/.test(h.sp.passive) };
     const depthHp = 1 + 0.35 * Math.max(0, o.depth - 1), depthDmg = 1 + 0.2 * Math.max(0, o.depth - 1);
 
+    let pendingOffer = false;
     let t = 0, kills = 0, ore = 0, bosses = 0, hearts = 0, gkeys = 0, level = 1, xp = 0, need = 9, paused = false, ended = false, spawnAcc = 0, nextBoss = 60, surgeT = 0, shake = 0, stopT = 0;
     const picks: string[] = [];
     const enemies: Enemy[] = [], shots: Shot[] = [], drops: Drop[] = [], fxs: Fx[] = [], zones: Zone[] = [], allies: Ally[] = [];
@@ -171,6 +177,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const fx = Math.sign(P.x - e.x), fy = Math.sign(P.y - e.y), ax = opts.fromX - e.x, ay = opts.fromY! - e.y;
         if (fx * ax + fy * ay > 0) d *= 0.2;
       }
+      if (e.d.elite) d *= 1 + PAS.elite;
       const crit = rnd() < st.crit(); if (crit) d *= 2;
       e.hp -= d; e.hitFlash = 0.08;
       if (crit && fxs.length < 120) addFx(e.x, e.y - e.d.r, 0, '#fff', 0.4, false, String(Math.round(d)));
@@ -189,15 +196,15 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     }
     function kill(e: Enemy) {
       e.dead = true; kills++;
-      const luck = 1 + v('lucky');
+      const luck = (1 + v('lucky')) * (1 + PAS.rare);
       drops.push({ x: e.x, y: e.y, k: 'xp', v: e.d.boss ? 25 : e.d.elite ? 4 : 1, t: 0 });
-      const oreCh = (e.d.boss ? 1 : e.d.elite ? 0.05 : 0.003) * (1 + v('prosp')) * (o.tutorial && e.d.boss ? 3 : 1);
+      const oreCh = (e.d.boss ? 1 : e.d.elite ? 0.05 : 0.003) * (1 + v('prosp') + PAS.ore) * (o.tutorial && e.d.boss ? 3 : 1);
       if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < oreCh) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0 });
       if (rnd() < 0.015) drops.push({ x: e.x - 12, y: e.y, k: 'heal', v: 0.15, t: 0 });
       if (e.d.boss) {
         bosses++; shakeIt(10);
-        if (!o.practice && hearts < o.heartsLeft && rnd() < 0.01 * luck) drops.push({ x: e.x, y: e.y + 20, k: 'heart', v: 1, t: 0 });
-        if (!o.practice && gkeys < o.keysLeft && rnd() < 0.005 * luck) drops.push({ x: e.x - 20, y: e.y + 20, k: 'key', v: 1, t: 0 });
+        if (!o.practice && hearts + drops.filter(x => x.k === 'heart').length < o.heartsLeft && rnd() < 0.01 * luck) drops.push({ x: e.x, y: e.y + 20, k: 'heart', v: 1, t: 0 });
+        if (!o.practice && gkeys + drops.filter(x => x.k === 'key').length < o.keysLeft && rnd() < 0.005 * luck) drops.push({ x: e.x - 20, y: e.y + 20, k: 'key', v: 1, t: 0 });
       }
       if (e.k === 'geode') for (let i = 0; i < 3; i++) spawn('shard', e.x + (rnd() - 0.5) * 40, e.y + (rnd() - 0.5) * 40);
       addFx(e.x, e.y, e.d.r * 1.2, e.d.boss ? '#3fd9c8' : '#9fe9df', 0.3, true);
@@ -223,12 +230,14 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         addFx(P.x, P.y, 44, '#3fd9c8', 0.25, true); P.inv = 0.2; return;
       }
       if (v('orb') && P.orbT <= 0) { P.orbT = Math.max(1.5, 4 - (v('orb') - 1) * 0.5); addFx(P.x, P.y, 40, '#3f8fd9', 0.3, true); P.inv = 0.2; return; }
+      if (PAS.dodge && rnd() < PAS.dodge) { addFx(P.x, P.y - 50, 0, '#bfa6ff', 0.6, false, 'Dodge'); P.inv = 0.2; return; }
       let d = dmg * (1 - st.armor());
+      if (src && PAS.reflect) hit(src, dmg * PAS.reflect, { noProc: true });
       if (P.buffK === 'guard' && P.buffT > 0) { d *= h.sp.v; if (src) hit(src, dmg * 0.5); }
       P.hp -= d; P.inv = 0.35;
       if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });
       if (P.hp <= 0) {
-        if (v('wind') && !P.revived) { P.revived = true; P.hp = P.max * 0.3; P.inv = 2; addFx(P.x, P.y, 120, '#3fd9c8', 0.6, true); return; }
+        if ((v('wind') || PAS.revive) && !P.revived) { P.revived = true; P.hp = P.max * (PAS.revive && !v('wind') ? 0.4 : 0.3); P.inv = 2; addFx(P.x, P.y, 120, '#3fd9c8', 0.6, true); return; }
         finish(false);
       }
     }
@@ -270,7 +279,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         case 'dash': {
           const len = r; const x0 = P.x, y0 = P.y;
           P.x = clamp(P.x + Math.cos(ang) * len, 30, W - 30); P.y = clamp(P.y + Math.sin(ang) * len, 140, H - 40); P.inv = 0.4;
-          for (let i = 1; i <= 3; i++) { const x = x0 + (P.x - x0) * i / 3, y = y0 + (P.y - y0) * i / 3; zones.push({ x, y, r: 80, dps: 0, t: 0.6 }); setTimeout(() => { for (const e of enemies) if ((e.x - x) ** 2 + (e.y - y) ** 2 < 100 * 100) hit(e, A * sp.v); addFx(x, y, 100, '#ff9a3c', 0.35, true); }, 600); }
+          for (let i = 1; i <= 3; i++) { const x = x0 + (P.x - x0) * i / 3, y = y0 + (P.y - y0) * i / 3; zones.push({ x, y, r: 80, dps: 0, t: 0.6, boom: A * sp.v }); }
           break;
         }
       }
@@ -283,9 +292,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       level++; xp -= need; need = Math.round(5 + 4 * Math.pow(level, 1.3));
       if (v('hearty')) P.hp = Math.min(P.max, P.hp + P.max * v('hearty'));
       stopT = reduced() ? 0 : 0.08;
-      setTimeout(() => offer(), reduced() ? 0 : 90);
+      pendingOffer = true;
     }
     function offer() {
+      if (ended) return;
       paused = true;
       const pool = CARDS.filter(c => (lv[c.id] ?? 0) < 5 && !(c.id === 'wind' && lv.wind));
       const chosen: Card[] = [];
@@ -337,6 +347,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (!root.isConnected) return;
       let dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (stopT > 0) { stopT -= dt; dt = 0; }
+      else if (pendingOffer && !ended) { pendingOffer = false; offer(); }
       if (!paused && !ended && dt > 0) update(dt);
       draw();
       requestAnimationFrame(step);
@@ -417,7 +428,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       for (let i = allies.length - 1; i >= 0; i--) if (allies[i].t <= 0) allies.splice(i, 1);
       // zones
       for (const z of zones) { z.t -= dt; if (z.dps) for (const e of enemies) if (!e.dead && dist2(e, z) < (z.r + e.d.r) ** 2) { e.hp -= z.dps * dt * (h.sp.passive.startsWith('Burn') ? 1.2 : 1); if (z.slow) e.slow = Math.max(e.slow, 0.2); if (e.hp <= 0) kill(e); } }
-      for (let i = zones.length - 1; i >= 0; i--) if (zones[i].t <= 0) zones.splice(i, 1);
+      for (let i = zones.length - 1; i >= 0; i--) if (zones[i].t <= 0) {
+        const z = zones[i]; zones.splice(i, 1);
+        if (z.boom) { for (const e of enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 < 100 * 100) hit(e, z.boom); addFx(z.x, z.y, 100, '#ff9a3c', 0.35, true); }
+      }
 
       // shots
       for (const s of shots) {
@@ -445,7 +459,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         let spd = e.d.spd * slowK * (1 + Math.min(0.6, t / 600));
         let ux = dx / d, uy = dy / d;
         if (e.k === 'hound') { const z = Math.sin(e.t * 6) * 0.7; ux += -uy * z; uy += ux * z; if (d < 140) spd *= 1.8; }
-        if (e.k === 'sling') { if (d < 260) { ux = -ux; uy = -uy; } else if (d < 320) spd = 0; if (e.t > 2.5) { e.t = 0; const a = Math.atan2(dy, dx); shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * 230 * (h.sp.passive.startsWith('Enemy shots') ? 0.85 : 1), vy: Math.sin(a) * 230, r: 10, life: 4, foe: true, dmg: e.d.dmg * eDmg, col: '#ff6b5b' }); } }
+        if (e.k === 'sling') { if (d < 260) { ux = -ux; uy = -uy; } else if (d < 320) spd = 0; if (e.t > 2.5) { e.t = 0; const a = Math.atan2(dy, dx); const ss = 230 * (h.sp.passive.startsWith('Enemy shots') ? 0.85 : 1); shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * ss, vy: Math.sin(a) * ss, r: 10, life: 4, foe: true, dmg: e.d.dmg * eDmg, col: '#ff6b5b' }); } }
         if (e.k === 'wisp') { if (d < 70 && !e.fuse) e.fuse = 0.8; if (e.fuse) { e.fuse -= dt; spd *= 0.2; if (e.fuse <= 0) { if (d < 90) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 90, '#3fd9c8', 0.4, true); e.dead = true; continue; } } }
         if (e.d.boss) {
           // Bosses show their intent for a second (ring), then act: slam, summon or charge.
@@ -477,21 +491,21 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (dd < P.r + 10) {
           if (d.k === 'xp') { xp += d.v * st.xp() * (P.buffK === 'pull' ? 1.25 : 1); }
           else if (d.k === 'ore') { ore++; addFx(P.x, P.y - 40, 0, '#ffd27a', 0.8, false, '+1 ore'); }
-          else if (d.k === 'heal') P.hp = Math.min(P.max, P.hp + P.max * d.v);
+          else if (d.k === 'heal') P.hp = Math.min(P.max, P.hp + P.max * d.v * (1 + PAS.heal));
           else if (d.k === 'heart') { hearts++; addFx(P.x, P.y - 40, 0, '#ff8fa3', 1.2, false, 'Rift Heart'); }
           else if (d.k === 'key') { gkeys++; addFx(P.x, P.y - 40, 0, '#ffd27a', 1.2, false, 'Guild key'); }
           drops.splice(i, 1);
         }
       }
-      if (drops.length > 260) drops.splice(0, drops.length - 260);
-      while (xp >= need && !paused) { levelUp(); break; }
+      if (drops.length > 260) { const i = drops.findIndex(x => x.k === 'xp'); if (i >= 0) drops.splice(i, 1); }
+      if (xp >= need && !paused && !pendingOffer) levelUp();
       for (const f of fxs) f.t += dt;
       for (let i = fxs.length - 1; i >= 0; i--) if (fxs[i].t >= fxs[i].life) fxs.splice(i, 1);
       shake *= 0.86;
       // HUD
       hpBar.style.width = `${Math.max(0, P.hp / P.max) * 100}%`; hpTxt.textContent = `${Math.max(0, Math.ceil(P.hp))}`;
       xpBar.style.width = `${Math.min(1, xp / need) * 100}%`;
-      tEl.textContent = fmt(t); kEl.textContent = `${kills} kills`; oEl.textContent = `${ore} ore`;
+      tEl.textContent = fmt(t); kEl.textContent = `${kills} kills`; oEl.textContent = `${ore} ore`; lvEl.textContent = `Level ${level}`;
       const k = Math.max(0, P.spT) / st.cd();
       supRing.style.strokeDashoffset = String(113 * k); supBtn.classList.toggle('ready', P.spT <= 0);
       if (t > 6) hint.classList.add('gone');

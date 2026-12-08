@@ -147,7 +147,7 @@ const save = () => {
 const SLOTS = ['weapon', 'armor', 'amulet', 'tool'] as const;
 const gearIds = (h: Hero) => Object.values(h.gear ?? {});
 const worn = (id: string) => S.heroes.some(h => gearIds(h).includes(id));
-const heroPower = (h: Hero) => h.base + 2 * ((h.lvl ?? 1) - 1) + gearIds(h).reduce((a, id) => a + (S.items.find(i => i.id === id)?.power ?? 0), 0);
+const heroPower = (h: Hero) => h.base + 2 * ((h.lvl ?? 1) - 1) + Math.round(gearIds(h).reduce((a, id) => a + (S.items.find(i => i.id === id)?.power ?? 0), 0) * (h.hid === 'bor' ? 1.1 : 1));
 const onExped = (id: string) => !!S.exped?.heroes.includes(id);
 const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === h.id) && !onExped(h.id)).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
 const squadPower = () => top3().reduce((a, h) => a + heroPower(h), 0);
@@ -256,7 +256,7 @@ function renderInner() {
     </div>
   </header>
   <main class="view v-${tab}">${tab === 'home' ? '' : `<button class="back" data-tab="home">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}Riftside</button>`}${{ market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView }[tab]()}</main>
-  <nav class="dock" aria-label="Main">${dockBtn('home', 'Riftside')}${dockBtn('squad')}
+  <nav class="dock ${tab === 'home' ? '' : 'alt'}" aria-label="Main">${dockBtn('home', 'Riftside')}${dockBtn('squad')}
     <button class="hold-btn" id="hold" aria-label="Hold the Rift, ${c.n} of ${maxCharges()} charges"><span class="hb-ring">${svg('<path d="M12 2l2 6-2 3 3 4-3 7M12 2l-2 6 2 3-3 4 3 7"/>', 30)}</span><b>Hold the Rift</b><small>${c.n}/${maxCharges()}</small></button>
     ${dockBtn('forge')}${dockBtn('map')}</nav>`;
   bind();
@@ -347,6 +347,7 @@ function upgrade(id: BId) {
   const next = bl(id) + 1, ore = bOre(next), d = bDef(id);
   S.gold -= bGold(id, next); S.dust = (S.dust ?? 0) - bDust(id, next);
   if (ore) takeOre(d.el, ore[0], ore[1]);
+  if (id === 'sluice' && sluiceStore().ore) takeSluice();
   S.builds!.push({ id, ends: Date.now() + bTime(id, next) });
   save(); sfx('equip'); track('building_started', { building: id, level: next });
 }
@@ -363,10 +364,16 @@ function sluiceStore() {
   const h = Math.min(8, (Date.now() - S.sluiceAt) / 3600_000), per = l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4;
   return { ore: Math.floor(h * per), gold: Math.floor(h * 5 * l) };
 }
+// Collecting moves the clock forward only by the whole ore taken, so partial progress is kept.
+function settleSluice(ore: number) {
+  const l = bl('sluice'), per = l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4;
+  const start = Math.max(S.sluiceAt!, Date.now() - 8 * 3600_000);
+  S.sluiceAt = Math.min(Date.now(), start + ore / per * 3600_000);
+}
 function takeSluice() {
-  const st = sluiceStore(); if (!st.ore && !st.gold) return;
+  const st = sluiceStore(); if (!st.ore) return;
   for (let i = 0; i < st.ore; i++) addMat(pick(Object.keys(ELEMENTS) as El[]), rnd() < 0.05 + 0.02 * bl('sluice') ? 1 : 0);
-  S.gold += st.gold; S.sluiceAt = Date.now(); save(); sfx('coin');
+  S.gold += st.gold; settleSluice(st.ore); save(); sfx('coin');
   toast(`The Sluice gave ${st.ore} ore and ${st.gold} gold.`);
 }
 function buildingSheet(id: BId) {
@@ -376,7 +383,7 @@ function buildingSheet(id: BId) {
     <div class="bs-head">${img(`b-${id}-sm`, 'bs-art', '')}<div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}</p></div></div>
     <p>${d.what}</p>
     <div class="bs-now">${l ? `<div><small>Now</small><p>${d.effect(l)}</p></div>` : ''}${l < B_MAX ? `<div><small>${l ? `At level ${next}` : 'Once built'}</small><p>${d.effect(next)}</p></div>` : ''}</div>
-    ${st ? `<div class="bs-store"><span>Stored: <b>${st.ore}</b> ore and <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore || st.gold ? '' : 'disabled'}>Collect</button></div>` : ''}
+    ${st ? `<div class="bs-store"><span>Stored: <b>${st.ore}</b> ore and <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}
     ${b ? `<p class="bs-timer">Building: ${Date.now() >= b.ends ? 'ready' : fmtTime(b.ends - Date.now()) + ' left'}</p>` : l < B_MAX ? `<div class="bs-cost"><span class="cost ${S.gold >= bGold(id, next) ? '' : 'short'}"><i class="coin"></i><b>${bGold(id, next)}</b> gold</span>
       <span class="cost ${(S.dust ?? 0) >= bDust(id, next) ? '' : 'short'}"><i class="dust"></i><b>${bDust(id, next)}</b> dust</span>
       ${ore ? `<span class="cost ${oreHave(d.el, ore[0]) >= ore[1] ? '' : 'short'}">${matImg(d.el)}<b>${ore[1]}</b> ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[d.el].name.toLowerCase()}</span>` : ''}
@@ -408,24 +415,25 @@ function homeView() {
       <span class="plaque"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : locked ? `<small>Keep ${d.opens}</small>` : '<small>Build</small>'}</span>${tag}</button>`;
   };
   const lead = top3()[0] ?? S.heroes[0];
-  const canOpen = (S.chests > 0 && (S.bkeys ?? 0) > 0) || S.keys > 0;
+  const canOpen = (S.chests > 0 && (S.bkeys ?? 0) > 0) || (S.keys > 0 && S.pool.some(n => n > 0));
   const d = rollDay(), taskBadge = (!d.paid && dailyAllDone() ? 1 : 0), giftBadge = d.gift ? 0 : 1;
   const quick = (id: string, label: string, icon: string, badge = 0, tabT?: Tab) =>
     `<button class="qb" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}">${svg(icon, 22)}<span>${label}</span>${badge ? `<b class="badge">${badge}</b>` : ''}</button>`;
   return `<section class="riftside">
     <div class="scene">
       ${img('hub-tall', 'scene-bg tall', '')}${img('hub-wide', 'scene-bg wide', '')}
-      ${(['keep', 'hall', 'furnace', 'tower', 'gate', 'sluice'] as BId[]).map(bBtn).join('')}
+      ${(['keep', 'hall', 'tower', 'sluice'] as BId[]).map(bBtn).join('')}
       <button class="bld" data-tab="market" style="${pos(PLOTS.market)}" aria-label="Market">${img('b-market-sm', 'b-art', '')}<span class="plaque"><b>Market</b></span></button>
+      ${(['gate', 'furnace'] as BId[]).map(bBtn).join('')}
       <div class="bld empty locked" style="${pos(PLOTS.plot)}" aria-hidden="true"><span class="b-plot"></span><span class="plaque"><b>Empty plot</b><small>Keep 6</small></span></div>
       <div class="vault-spot ${ring === 'vault' ? 'ring' : ''}" style="${pos(VAULT_POS)}">
         <div id="chestart" class="chest-stage hub-chest"><div class="plinth"></div>${img('chest-sm', 'chest-img', 'Chest')}<div class="burst"></div></div>
-        <div class="vault-plate"><span aria-label="${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}">${img('chest-sm', 'chip-ic', '')}<b>${S.chests}</b></span><span aria-label="${S.bkeys ?? 0} Guild keys">${img('key-sm', 'chip-ic', '')}<b>${S.bkeys ?? 0}</b></span>${S.keys ? `<span class="vp-bought" aria-label="${S.keys} bought keys">${img('key-sm', 'chip-ic', '')}<b>${S.keys}</b></span>` : ''}
-          ${canOpen ? `<button class="btn teal sm" id="hub-open">Open</button>` : `<button class="btn ghost sm" data-tab="chests">Vault</button>`}</div>
+        <div class="vault-plate"><div class="vp-counts"><span>${img('chest-sm', 'chip-ic', '')}<b>${S.chests}</b> ${S.chests === 1 ? 'chest' : 'chests'}</span><span>${img('key-sm', 'chip-ic', '')}<b>${S.bkeys ?? 0}</b> ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}</span>${S.keys ? `<span class="vp-bought">${img('key-sm', 'chip-ic', '')}<b>${S.keys}</b> bought</span>` : ''}</div>
+          ${canOpen ? `<button class="btn primary sm" id="hub-open">Open chest</button>` : `<button class="btn ghost sm" data-tab="chests">${S.chests ? 'Needs a key' : 'Vault'}</button>`}</div>
       </div>
     </div>
-    <div class="quick left">${quick('q-tasks', 'Tasks', '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', taskBadge)}${quick('q-gift', 'Gift', '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', giftBadge)}${quick('', 'Story', TAB_ICON.story, S.seenCh.length > +(S.flags.readCh ?? 1) ? 1 : 0, 'story')}</div>
-    <div class="quick right">${quick('', 'Market', TAB_ICON.market, 0, 'market')}${quick('', 'Book', TAB_ICON.book, 0, 'book')}${quick('', 'Help', TAB_ICON.faq, 0, 'faq')}</div>
+    <div class="hubq left">${quick('q-tasks', 'Tasks', '<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>', taskBadge)}${quick('q-gift', 'Gift', '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', giftBadge)}${quick('', 'Story', TAB_ICON.story, S.seenCh.length > +(S.flags.readCh ?? 1) ? 1 : 0, 'story')}</div>
+    <div class="hubq right">${quick('', 'Market', TAB_ICON.market, 0, 'market')}${quick('', 'Book', TAB_ICON.book, 0, 'book')}${quick('', 'Help', TAB_ICON.faq, 0, 'faq')}</div>
     <button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>
   </section>`;
@@ -456,6 +464,7 @@ const heroHp = (h: Hero) => Math.round((100 + 4 * heroPower(h)) * KIT[h.cls].hp)
 const heroAtk = (h: Hero) => Math.round(10 + 0.6 * heroPower(h));
 const powerOf = (h: Hero) => POWERS[h.hid ?? COMMON_HERO[h.cls]] ?? POWERS[COMMON_HERO[h.cls]];
 function holdStart() {
+  if (holdRunning || document.querySelector('.holdpick')) return;
   refreshCharges();
   const hs = holdState(), c = S.charges!;
   const pool = S.heroes.filter(h => !onExped(h.id) && !listed(h.id)).sort((a, b) => heroPower(b) - heroPower(a));
@@ -485,8 +494,15 @@ function holdStart() {
   const m = modal(''); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
   draw(); requestAnimationFrame(() => m.querySelector<HTMLElement>('#hgo')?.focus());
 }
+let holdRunning = false;
 async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean) {
+  if (holdRunning) return;
+  holdRunning = true;
+  try { await holdRunInner(h, depth, practice, tutorial); } finally { holdRunning = false; }
+}
+async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean) {
   const hs = holdState();
+  app.inert = true;
   if (!practice && !tutorial) { refreshCharges(); if (S.charges!.n <= 0) return; if (S.charges!.n >= maxCharges()) S.charges!.at = Date.now(); S.charges!.n--; }
   hs.last = h.id; S.flags.lastDepth = depth; save();
   track('hold_started', { depth, hero: h.hid ?? h.cls, practice });
@@ -519,7 +535,8 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
       const x = rnd(), rr: Rarity = x < 0.74 - 0.01 * (depth - 1) ? 0 : x < 0.96 ? 1 : x < 0.997 ? 2 : 3;
       addMat(el, rr); ore.push([el, rr]);
     }
-    S.gold += gold; S.dust = (S.dust ?? 0) + dust; S.hearts += r.hearts; hs.hearts += r.hearts; S.bkeys = (S.bkeys ?? 0) + r.gkeys; hs.keys += r.gkeys;
+    S.gold += gold; S.dust = (S.dust ?? 0) + dust; r.hearts = Math.max(0, Math.min(r.hearts, 2 - hs.hearts)); r.gkeys = Math.max(0, Math.min(r.gkeys, 1 - hs.keys));
+    S.hearts += r.hearts; hs.hearts += r.hearts; S.bkeys = (S.bkeys ?? 0) + r.gkeys; hs.keys += r.gkeys;
     S.xp = (S.xp ?? 0) + 10 + Math.floor(r.seconds / 6);
     if (r.seconds >= 240 && depth === hs.depth && hs.depth < 10) { hs.depth++; opened = hs.depth; }
     if (r.seconds >= 300 && !(hs.c5 ??= []).includes(depth)) { hs.c5.push(depth); S.chests++; chest = true; }
@@ -769,7 +786,7 @@ function startRaid(id: string) {
 function tick() {
   document.querySelectorAll<HTMLElement>('.btag.timer').forEach(e => { const left = +e.dataset.ends! - Date.now(); if (left <= 0 && !document.querySelector('.modal')) render(); else e.textContent = fmtTime(Math.max(0, left)); });
   if (S.exped && !S.flags.exReady && Date.now() >= S.exped.ends) { S.flags.exReady = true; render(); toast('The expedition is back. Collect it on the Raids map.', 'epic'); }
-  const r = S.raid; if (!r || document.querySelector('.title, .tale')) return; // road events wait until the front door closes
+  const r = S.raid; if (!r || document.querySelector('.title, .tale, .holdrun')) return; // road events wait until the front door closes
   if (r.ev && !r.ev.done && r.ev.paused === undefined && 1 - (r.ends - Date.now()) / r.total >= r.ev.at) {
     r.ev.paused = Math.max(0, r.ends - Date.now()); save(); buzz([60, 40, 60]); sfx('alert');
     render();
@@ -928,7 +945,7 @@ function itemTile(i: Item) {
 
 function smeltGame(): Promise<number> {
   return new Promise(resolve => {
-    const zone = 18 + rnd() * 12, zoneStart = 10 + rnd() * (80 - zone);
+    const zone = (18 + rnd() * 12) * (1 + 0.03 * (S.bld?.furnace ?? 1)), zoneStart = 10 + rnd() * (80 - zone);
     const speed = 0.9 + rnd() * 0.6;
     const m = modal(`<div class="panel smelt"><small class="kicker">Smelting</small><h2>Strike in the heat zone</h2>
       <div class="bar"><div class="zone" style="left:${zoneStart}%;width:${zone}%"></div><div class="needle"></div></div>
@@ -1265,7 +1282,7 @@ function closeModal(m: HTMLElement) {
   m.classList.add('closing');
   setTimeout(() => {
     m.remove();
-    if (!document.querySelector('.modal, .title, .tale')) { app.inert = false; (m as HTMLElement & { _prev?: HTMLElement | null })._prev?.focus?.(); }
+    if (!document.querySelector('.modal, .title, .tale, .holdrun')) { app.inert = false; (m as HTMLElement & { _prev?: HTMLElement | null })._prev?.focus?.(); }
   }, 220);
 }
 
@@ -1422,7 +1439,7 @@ function bind() {
   app.querySelectorAll<HTMLButtonElement>('.res .chip').forEach(c => c.onclick = () => toast(INFO[c.dataset.info as keyof typeof INFO]));
   document.getElementById('hold')?.addEventListener('click', holdStart);
   app.querySelectorAll<HTMLButtonElement>('[data-b]').forEach(b => b.onclick = () => { sfx('tap'); buildingSheet(b.dataset.b as BId); });
-  document.getElementById('hub-open')?.addEventListener('click', () => openChest(!(S.chests && S.bkeys)));
+  document.getElementById('hub-open')?.addEventListener('click', () => { if (S.chests && S.bkeys) openChest(false); else if (S.keys && S.pool.some(n => n > 0)) openChest(true); else go('chests'); });
   document.getElementById('q-tasks')?.addEventListener('click', tasksSheet);
   document.getElementById('q-gift')?.addEventListener('click', () => { if (rollDay().gift) tasksSheet(); else { claimGift(); render(); } });
   document.getElementById('guide')?.addEventListener('click', () => { const st = nextStep(); if (st.tab === 'hold') holdStart(); else if (st.ring === 'tasks') tasksSheet(); else if (st.ring) buildingSheet(st.ring as BId); else go(st.tab as Tab); });
