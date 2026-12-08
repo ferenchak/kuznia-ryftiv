@@ -99,13 +99,13 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Hold the Rift');
     root.innerHTML = `<div class="hr-stage" style="aspect-ratio:${W} / ${H}"><canvas width="${W}" height="${H}"></canvas>
       <div class="hr-top"><div class="hr-hp"><i></i><span></span></div><div class="hr-xp"><i></i></div>
-        <div class="hr-stats"><b class="hr-time">0:00</b><span class="hr-kills">0 kills</span><span class="hr-ore">0 ore</span><span class="hr-lv">Level 1</span></div>
+        <div class="hr-stats"><b class="hr-time">0:00</b><span class="hr-kills">0 kills</span><span class="hr-ore">0 ore</span><span class="hr-lv">Level 1</span></div>${o.mode === 'delve' ? `<ol class="hr-rooms" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<li data-r="${i + 1}" class="${i === 9 ? 'boss' : (i === 2 || i === 6) && !o.tutorial ? 'rest' : i === 4 && !o.tutorial ? 'warden' : ''}"></li>`).join('')}</ol>` : ''}
         <button class="hr-pause" aria-label="Pause">II</button></div>
       <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>${o.hero.sp.name}</span></button>
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
       <p class="hr-hint">${o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still and your hero attacks. Clear the room, then take the door at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p></div>${o.mode === 'delve' && !portrait ? `
       <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p><h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
-      <aside class="hr-side r" aria-label="Floor"><h3>Depth ${o.depth}</h3><ol class="hs-floor">${Array.from({ length: 10 }, (_, i) => `<li data-r="${i + 1}" class="${i === 9 ? 'boss' : (i === 2 || i === 6) && !o.tutorial ? 'rest' : ''}"><i></i><span>${i === 9 ? 'Guardian' : (i === 2 || i === 6) && !o.tutorial ? 'Forge spirit' : `Room ${i + 1}`}</span></li>`).join('')}</ol></aside>` : ''}`;
+      <aside class="hr-side r" aria-label="Floor"><h3>Depth ${o.depth}</h3><ol class="hs-floor">${Array.from({ length: 10 }, (_, i) => `<li data-r="${i + 1}" class="${i === 9 ? 'boss' : (i === 2 || i === 6) && !o.tutorial ? 'rest' : ''}"><i></i><span>${i === 9 ? 'Guardian' : (i === 2 || i === 6) && !o.tutorial ? 'Forge spirit' : i === 4 && !o.tutorial ? 'Warden, then the broker' : `Room ${i + 1}`}</span></li>`).join('')}</ol></aside>` : ''}`;
     document.body.appendChild(root);
     document.documentElement.classList.add('in-run');
     const cv = root.querySelector('canvas')!, ctx = cv.getContext('2d')!;
@@ -134,16 +134,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // Ground: the painted tile is mirrored into a 2x2 block so its edges always meet.
     let groundPat: CanvasPattern | null = null;
     if (o.groundArt) { const g = load(o.groundArt); g.onload = () => {
-      // Seamless without mirroring: the tile is laid over a half-shifted copy of itself with soft edges.
-      const s = 560, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d')!;
-      // The v11 deck plating is busy: calm it so foes and shots read first.
-      x.filter = 'saturate(.7) contrast(.8) brightness(.72)';
-      for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) x.drawImage(g, s / 2 + dx * s, s / 2 + dy * s, s, s);
-      const m = document.createElement('canvas'); m.width = m.height = s; const mx = m.getContext('2d')!;
-      mx.drawImage(g, 0, 0, s, s); mx.globalCompositeOperation = 'destination-in';
-      const rg = mx.createRadialGradient(s / 2, s / 2, s * 0.22, s / 2, s / 2, s * 0.5); rg.addColorStop(0, '#000'); rg.addColorStop(1, 'rgba(0,0,0,0)');
-      mx.fillStyle = rg; mx.fillRect(0, 0, s, s); x.drawImage(m, 0, 0); x.filter = 'none';
-      x.fillStyle = 'rgba(17,20,28,.22)'; x.fillRect(0, 0, s, s);
+      // v12: the deck tile is truly seamless (a plate grid), so it repeats as is, darkened to sit under the fight.
+      const s = 512, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d')!;
+      x.filter = 'saturate(.85) contrast(.9) brightness(.7)'; x.drawImage(g, 0, 0, s, s); x.filter = 'none';
+      x.fillStyle = 'rgba(17,20,28,.15)'; x.fillRect(0, 0, s, s);
       groundPat = ctx.createPattern(c, 'repeat'); }; }
 
     // hero
@@ -189,9 +183,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
 
     function rnd0() { return Math.random(); }
     // ---------- delve: rooms ----------
-    let restOffer = false;
+    let restOffer = false, brokerOffer = false, broker = false, brokerUsed = false;
     let room = 1, roomOpen = false, waves: string[][] = [], floorDone = false, fade = 0, rest = false, restUsed = false;
     const DOOR = { x: WW / 2, y: 40, w: 150 };
+    const ROOM_TOP = 150; // the foot of the far wall: the deck starts here
     function vt() { return delve ? (room - 1) * 14 + (o.depth - 1) * 40 : t; }
     function layoutRoom() {
       props.length = 0;
@@ -216,7 +211,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     function spawnWave(list: string[]) {
       for (const k of list) {
         let x = 0, y = 0;
-        for (let i = 0; i < 20; i++) { x = 90 + rnd0() * (WW - 180); y = 120 + rnd0() * (WH * 0.55); if (Math.hypot(x - P.x, y - P.y) > 320 && !props.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 40)) break; }
+        for (let i = 0; i < 20; i++) { x = 90 + rnd0() * (WW - 180); y = ROOM_TOP + 50 + rnd0() * (WH * 0.5); if (Math.hypot(x - P.x, y - P.y) > 320 && !props.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 40)) break; }
         const n0 = enemies.length; spawn(k, k === 'boss' ? WW / 2 : x, k === 'boss' ? 220 : y);
         const e = enemies.length > n0 ? enemies[enemies.length - 1] : null; if (e) { e.stun = 0.9; e.emerge = 0.9; }
         addFx(k === 'boss' ? WW / 2 : x, k === 'boss' ? 220 : y, 44, '#3fe6d0', 0.9, true);
@@ -228,10 +223,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       ul.innerHTML = Object.keys(lv).map(id => { const c = CARDS.find(x => x.id === id)!, ix = CARDS.indexOf(c), cell = ix % 16, sheet = o.iconArt ? o.iconArt(ix < 16 ? 1 : 2) : '';
         return `<li>${sheet ? `<span class="hr-ic" style="background-image:url(${sheet});background-position:${(cell % 4) * 100 / 3}% ${Math.floor(cell / 4) * 100 / 3}%"></span>` : ''}<b>${c.name}</b><small>Level ${lv[id]} of 5</small></li>`; }).join('');
     }
-    function sideFloor() { root.querySelectorAll<HTMLElement>('.hs-floor li').forEach(li => { const r = +li.dataset.r!; li.classList.toggle('done', r < room); li.classList.toggle('now', r === room); if (r === room) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); }); }
+    function sideFloor() { root.querySelectorAll<HTMLElement>('.hs-floor li, .hr-rooms li').forEach(li => { const r = +li.dataset.r!; li.classList.toggle('done', r < room); li.classList.toggle('now', r === room); if (r === room) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); }); }
     function enterRoom() {
       sideFloor();
-      rest = (room === 3 || room === 7) && !o.tutorial; restUsed = false;
+      rest = (room === 3 || room === 7) && !o.tutorial; restUsed = false; broker = false; brokerUsed = false;
       layoutRoom(); roomOpen = rest; shots.length = 0; zones.length = 0;
       P.x = WW / 2; P.y = WH - 140; cam.y = WH - H;
       waves = rest ? [] : roomWaves();
@@ -241,6 +236,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     }
     function delveTick(dt: number) {
       if (fade > 0) { fade -= dt; if (fade <= 0.2 && fade + dt > 0.2) { room++; enterRoom(); } return; }
+      if (broker && !brokerUsed && Math.hypot(P.x - WW / 2, P.y - WH * 0.45) < 90) { brokerUsed = true; brokerOffer = true; addFx(WW / 2, WH * 0.45, 120, '#b48cff', 0.6, true); pendingOffer++; }
       if (rest && !restUsed && Math.hypot(P.x - WW / 2, P.y - WH * 0.45) < 90) { restUsed = true; restOffer = true; addFx(WW / 2, WH * 0.45, 120, "#ffd27a", 0.6, true); pendingOffer++; }
       const alive = enemies.some(e => !e.dead);
       if (!roomOpen && !alive && !floorDone) {
@@ -249,6 +245,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           for (const d of drops) d.t = -1;
           if (room === 10) { floorDone = true; rig?.cheer(); addFx(P.x, P.y - 90, 0, '#ffd27a', 1.6, false, 'Floor cleared'); setTimeout(() => finish(true), 1400); return; }
           roomOpen = true; rig?.cheer(); addFx(P.x, P.y - 90, 0, '#7cf3d4', 1.2, false, 'Room clear');
+          // After the warden of room 5 a warp broker appears: a power for part of your health, or walk past.
+          if (room === 5 && !o.tutorial) { broker = true; addFx(WW / 2, WH * 0.45 - 90, 0, '#b48cff', 2.4, false, 'A warp broker waits'); }
         }
       }
       root.dataset.room = String(room); root.dataset.open = roomOpen ? '1' : ''; root.dataset.hx = String(Math.round(P.x - DOOR.x));
@@ -442,19 +440,23 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const rolled = chosen.map(c => { let x = rnd() * 100, r = 0; for (; r < 3; r++) { if (x < RAR[r].w) break; x -= RAR[r].w; } return { c, r }; });
       jId = -1; jdx = jdy = 0; joy.hidden = true; const openedAt = performance.now();
       over.hidden = false;
-      over.innerHTML = `<div class="hr-cards"><h2>${restOffer ? 'The forge spirit' : `Level ${level}`}</h2><p>${restOffer ? 'A gift for the road. Pick one.' : 'Pick one. It lasts this run.'}</p><div class="hr-row">${rolled.map(({ c, r }, i) => {
+      over.innerHTML = `<div class="hr-cards"><h2>${brokerOffer ? 'The warp broker' : restOffer ? 'The forge spirit' : `Level ${level}`}</h2><p>${brokerOffer ? 'A power for 15% of your max health.' : restOffer ? 'Pick a power, or heal.' : 'Pick one. It lasts this run.'}</p><div class="hr-row">${rolled.map(({ c, r }, i) => {
         const now = lv[c.id] ?? 0, add = c.base * RAR[r].m;
         const ix = CARDS.indexOf(c), cell = ix % 16, sheet = o.iconArt ? o.iconArt(ix < 16 ? 1 : 2) : '';
         const icon = sheet ? `<span class="hr-ic" aria-hidden="true" style="background-image:url(${sheet});background-position:${(cell % 4) * 100 / 3}% ${Math.floor(cell / 4) * 100 / 3}%"></span>` : '';
         return `<button class="hr-card r${r}" data-i="${i}" style="--fc:${FAM_COL[c.fam]}">${icon}<small>${c.fam}</small><b>${c.name}</b><span>${c.text(v(c.id) + add)}</span><em>${RAR[r].n}</em><i>${'●'.repeat(now + 1)}${'○'.repeat(4 - now)}</i></button>`;
-      }).join('')}</div>${rerolls > 0 ? `<button class="btn ghost sm hr-reroll">Reroll (${rerolls})</button>` : ''}</div>`;
+      }).join('')}</div>${restOffer ? '<button class="btn ghost hr-heal">Heal 40% instead</button>' : ''}${brokerOffer ? '<button class="btn ghost hr-walk">Walk past</button>' : ''}${rerolls > 0 && !brokerOffer ? `<button class="btn ghost sm hr-reroll">Reroll (${rerolls})</button>` : ''}</div>`;
       over.querySelectorAll<HTMLButtonElement>('.hr-card').forEach(b => b.onclick = () => {
         if (performance.now() - openedAt < 300) return;
         const { c, r } = rolled[+b.dataset.i!];
         lv[c.id] = (lv[c.id] ?? 0) + 1; val[c.id] = v(c.id) + c.base * RAR[r].m; picks.push(c.id); sidePowers();
+        if (brokerOffer) { P.max *= 0.85; P.hp = Math.min(P.hp, P.max); addFx(P.x, P.y - 40, 0, '#b48cff', 1.2, false, '-15% health'); }
         if (c.id === 'hide') { const k = P.hp / P.max; P.max = (100 + 4 * h.power) * h.hpMul * o.hero.startHp * (1 + v('hide')); P.hp = P.max * k; }
-        over.hidden = true; over.innerHTML = ''; paused = false; restOffer = false; last = performance.now();
+        over.hidden = true; over.innerHTML = ''; paused = false; restOffer = false; brokerOffer = false; last = performance.now();
       });
+      const close = () => { over.hidden = true; over.innerHTML = ''; paused = false; restOffer = false; brokerOffer = false; last = performance.now(); };
+      over.querySelector('.hr-heal')?.addEventListener('click', () => { if (performance.now() - openedAt < 300) return; P.hp = Math.min(P.max, P.hp + P.max * 0.4); addFx(P.x, P.y - 40, 90, '#7ee0a8', 0.6, true); close(); });
+      over.querySelector('.hr-walk')?.addEventListener('click', () => { if (performance.now() - openedAt < 300) return; close(); });
       over.querySelector('.hr-reroll')?.addEventListener('click', () => { rerolls--; offer(); });
       requestAnimationFrame(() => over.querySelector<HTMLElement>('.hr-card')?.focus());
     }
@@ -507,7 +509,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
       if (ml > 0.1) { P.mx = mx; P.my = my; }
       const sp = st.speed();
-      P.x = clamp(P.x + mx * sp * dt, 40, WW - 40); P.y = clamp(P.y + my * sp * dt, delve && !(roomOpen && Math.abs(P.x - WW / 2) < 75) ? 110 : 40, WH - 40);
+      P.x = clamp(P.x + mx * sp * dt, delve ? 60 : 40, delve ? WW - 60 : WW - 40); P.y = clamp(P.y + my * sp * dt, delve && !(roomOpen && Math.abs(P.x - WW / 2) < 75) ? ROOM_TOP + 14 : 40, delve ? WH - 60 : WH - 40);
       pushOut(P, P.r); P.x = clamp(P.x, 40, WW - 40); P.y = clamp(P.y, 40, WH - 40);
       const wasPh = P.ph; P.moving = ml > 0.1; P.pace = Math.min(1, ml);
       if (P.moving) { P.ph += dt * sp / 34; if (mx < -0.1) P.flip = -1; else if (mx > 0.1) P.flip = 1;
@@ -699,7 +701,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // ground
       if (groundPat) { ctx.fillStyle = groundPat; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
       // calm the deck under the fight so violet foes read against it
-      if (groundPat && delve) { ctx.fillStyle = 'rgba(11,13,20,.3)'; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
+      if (groundPat && delve) { ctx.fillStyle = 'rgba(11,13,20,.18)'; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
       else { ctx.fillStyle = '#5a4a3a'; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
       // the Rift at the centre of the field: a glowing crack that breathes
       if (!delve && vis(RIFT.x, RIFT.y, 320)) {
@@ -713,6 +715,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // edges of the field: dark cliffs fade in so the border reads as a wall
       const edge = (x: number, y: number, w: number, hh: number, x2: number, y2: number) => { const g = ctx.createLinearGradient(x, y, x2, y2); g.addColorStop(0, 'rgba(17,20,28,.95)'); g.addColorStop(1, 'rgba(17,20,28,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, hh); };
       if (delve) drawRoom();
+      if (delve && broker && !brokerUsed) { const bx = WW / 2, by = WH * 0.45, pu = reduced() ? 0.8 : 0.7 + 0.2 * Math.sin(t * 3);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.warp, bx, by, 90, 0.7 * pu); stamp(G.warp, bx, by - 40, 46, 0.9); ctx.restore();
+        ctx.fillStyle = '#1c1530'; ctx.beginPath(); ctx.moveTo(bx, by - 90); ctx.quadraticCurveTo(bx + 34, by - 30, bx + 26, by + 10); ctx.lineTo(bx - 26, by + 10); ctx.quadraticCurveTo(bx - 34, by - 30, bx, by - 90); ctx.fill();
+        ctx.strokeStyle = '#b48cff'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#e6d6ff'; ctx.fillRect(bx - 12, by - 56, 6, 4); ctx.fillRect(bx + 6, by - 56, 6, 4); }
       else {
         if (cam.x < 80) edge(0, cam.y, 80, H, 80, cam.y); if (cam.y < 80) edge(cam.x, 0, W, 80, cam.x, 80);
         if (cam.x + W > WW - 80) edge(WW - 80, cam.y, 80, H, WW - 80, cam.y); if (cam.y + H > WH - 80) edge(cam.x, WH - 80, W, 80, cam.x, WH - 80);
@@ -839,29 +845,52 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (cam.x + W > WW) ctx.fillRect(WW, cam.y - 2, cam.x + W - WW + 2, H + 4);
       if (cam.y < 0) ctx.fillRect(cam.x - 2, cam.y - 2, W + 4, -cam.y + 2);
       if (cam.y + H > WH) ctx.fillRect(cam.x - 2, WH, W + 4, cam.y + H - WH + 2);
-      // v11: gunmetal hull plates with brass rivets instead of purple brick.
-      const wall = (x: number, y: number, w: number, hh: number) => { ctx.fillStyle = '#161a23'; ctx.fillRect(x, y, w, hh);
-        for (let yy = y; yy < y + hh; yy += 48) for (let xx = x + ((yy / 48) % 2 ? 36 : 0); xx < x + w; xx += 72) {
-          const pw = Math.min(68, x + w - xx - 2), ph = Math.min(44, y + hh - yy - 2); if (pw < 4 || ph < 4) continue;
-          ctx.fillStyle = '#2a313e'; ctx.fillRect(xx + 2, yy + 2, pw, ph); ctx.fillStyle = '#3a4252'; ctx.fillRect(xx + 2, yy + 2, pw, 3);
-          ctx.fillStyle = '#9c7e3c'; if (pw > 20 && ph > 20) { ctx.fillRect(xx + 6, yy + 6, 3, 3); ctx.fillRect(xx + pw - 5, yy + 6, 3, 3); } } };
-      wall(0, 0, DOOR.x - DOOR.w / 2, 96); wall(DOOR.x + DOOR.w / 2, 0, WW - DOOR.x - DOOR.w / 2, 96);
-      wall(0, 96, 26, WH - 96); wall(WW - 26, 96, 26, WH - 96); wall(0, WH - 26, WW, 26);
-      ctx.fillStyle = 'rgba(8,10,16,.5)'; ctx.fillRect(26, 96, WW - 52, 18);
-      // a thin rune-cyan seam where wall meets deck
-      ctx.fillStyle = 'rgba(63,230,255,.35)'; ctx.fillRect(26, 96, WW - 52, 2); ctx.fillRect(24, 96, 2, WH - 122); ctx.fillRect(WW - 26, 96, 2, WH - 122); ctx.fillRect(26, WH - 28, WW - 52, 2);
-      // the gate
-      const gx = DOOR.x - DOOR.w / 2;
-      ctx.fillStyle = roomOpen ? '#0b2a2a' : '#0e1119'; ctx.fillRect(gx, 0, DOOR.w, 96);
+      // v12: the room has volume. The camera looks down from the south, so the far wall shows a tall face,
+      // the side walls show their tops and a sliver of inner face, and the near wall is a low ledge.
+      const CAP = 28, FB = ROOM_TOP, SW = 34, gx = DOOR.x - DOOR.w / 2, gr = DOOR.x + DOOR.w / 2;
+      const plates = (x: number, y: number, w: number, hh: number, a: string, b: string) => { ctx.fillStyle = a; ctx.fillRect(x, y, w, hh);
+        for (let yy = y; yy < y + hh; yy += 40) for (let xx = x + ((Math.round(yy / 40)) % 2 ? 30 : 0); xx < x + w; xx += 60) {
+          const pw = Math.min(56, x + w - xx - 2), ph = Math.min(36, y + hh - yy - 2); if (pw < 4 || ph < 4) continue;
+          ctx.fillStyle = b; ctx.fillRect(xx + 2, yy + 2, pw, ph); ctx.fillStyle = '#ffffff10'; ctx.fillRect(xx + 2, yy + 2, pw, 2); } };
+      // floor shading: ambient occlusion where the deck meets the walls
+      const ao = (x: number, y: number, w: number, hh: number, x2: number, y2: number, a: number) => { const g = ctx.createLinearGradient(x, y, x2, y2); g.addColorStop(0, `rgba(5,7,12,${a})`); g.addColorStop(1, 'rgba(5,7,12,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, hh); };
+      ao(SW, FB, WW - 2 * SW, 90, SW, FB + 90, 0.75); ao(SW, FB, 70, WH - FB, SW + 70, FB, 0.6); ao(WW - SW - 70, FB, 70, WH - FB, WW - SW, FB, 0.6); ao(SW, WH - 30 - 50, WW - 2 * SW, 50, SW, WH - 30, 0.55);
+      // the far wall: a tall gothic face with recessed arches lit by rune light
+      const face = (x0: number, x1: number) => {
+        if (x1 - x0 < 4) return;
+        const g = ctx.createLinearGradient(0, CAP, 0, FB); g.addColorStop(0, '#2b3240'); g.addColorStop(1, '#161a23'); ctx.fillStyle = g; ctx.fillRect(x0, CAP, x1 - x0, FB - CAP);
+        for (let ax = x0 + 26; ax + 60 < x1; ax += 96) {
+          ctx.fillStyle = '#0d1017'; ctx.beginPath(); ctx.moveTo(ax, FB - 14); ctx.lineTo(ax, CAP + 46); ctx.quadraticCurveTo(ax + 30, CAP + 4, ax + 60, CAP + 46); ctx.lineTo(ax + 60, FB - 14); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#9c7e3c'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.teal, ax + 30, CAP + 64, 34, 0.35 + (reduced() ? 0 : 0.1 * Math.sin(t * 1.7 + ax))); ctx.restore();
+          ctx.fillStyle = '#3fe6ff'; ctx.fillRect(ax + 28, CAP + 40, 4, 34);
+          ctx.fillStyle = '#3a4252'; ctx.fillRect(ax + 66, CAP + 6, 22, FB - CAP - 10); ctx.fillStyle = '#ffffff12'; ctx.fillRect(ax + 66, CAP + 6, 4, FB - CAP - 10);
+        }
+        ctx.fillStyle = '#9c7e3c'; ctx.fillRect(x0, FB - 8, x1 - x0, 4); ctx.fillStyle = '#0b0d14'; ctx.fillRect(x0, FB - 4, x1 - x0, 4);
+      };
+      face(SW, gx); face(gr, WW - SW);
+      plates(0, 0, gx, CAP, '#1a1f29', '#323a49'); plates(gr, 0, WW - gr, CAP, '#1a1f29', '#323a49');
+      // side walls: tops plus a thin inner face that leans toward the camera
+      for (const [x, dir] of [[0, 1], [WW - SW, -1]] as [number, number][]) {
+        plates(x, CAP, SW, WH - CAP, '#1a1f29', '#2c3341');
+        const fx = dir > 0 ? SW : WW - SW - 12, g = ctx.createLinearGradient(fx, 0, fx + 12, 0);
+        g.addColorStop(0, dir > 0 ? '#202632' : '#0e1118'); g.addColorStop(1, dir > 0 ? '#0e1118' : '#202632'); ctx.fillStyle = g; ctx.fillRect(fx, FB, 12, WH - FB - 30);
+        for (let y = FB + 120; y < WH - 80; y += 220) { ctx.fillStyle = '#9c7e3c'; ctx.fillRect(x + 8, y, SW - 16, 6); ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.teal, x + SW / 2, y + 3, 18, 0.5); ctx.restore(); }
+      }
+      // the near wall: a low ledge with a brass lip
+      plates(0, WH - 30, WW, 30, '#1a1f29', '#2c3341'); ctx.fillStyle = '#9c7e3c'; ctx.fillRect(SW, WH - 32, WW - 2 * SW, 3);
+      ctx.fillStyle = 'rgba(63,230,255,.3)'; ctx.fillRect(SW, FB, WW - 2 * SW, 2);
+      // the gate: an arch cut through the far wall
+      ctx.fillStyle = roomOpen ? '#0b2a2a' : '#0b0d14'; ctx.beginPath(); ctx.moveTo(gx, FB); ctx.lineTo(gx, CAP + 30); ctx.quadraticCurveTo(DOOR.x, -24, gr, CAP + 30); ctx.lineTo(gr, FB); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#c9a04a'; ctx.lineWidth = 5; ctx.stroke();
       if (roomOpen) {
         const pulse = reduced() ? 0.8 : 0.65 + 0.25 * Math.sin(t * 4);
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.teal, DOOR.x, 60, 110, 0.6 * pulse); stamp(G.teal, DOOR.x, 40, 60, 0.9); ctx.restore();
-        ctx.fillStyle = '#7cf3d4'; ctx.beginPath(); const ay = 130 + (reduced() ? 0 : Math.sin(t * 5) * 6); ctx.moveTo(DOOR.x, ay - 22); ctx.lineTo(DOOR.x + 18, ay); ctx.lineTo(DOOR.x - 18, ay); ctx.closePath(); ctx.fill();
-      } else { ctx.strokeStyle = '#8a7440'; ctx.lineWidth = 6; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(gx + i * DOOR.w / 5, 4); ctx.lineTo(gx + i * DOOR.w / 5, 96); ctx.stroke(); } }
-      ctx.strokeStyle = '#3a4252'; ctx.lineWidth = 8; ctx.strokeRect(gx, -4, DOOR.w, 100);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.teal, DOOR.x, 80, 120, 0.6 * pulse); stamp(G.teal, DOOR.x, 60, 70, 0.9); ctx.restore();
+        ctx.fillStyle = '#7cf3d4'; ctx.beginPath(); const ay = FB + 40 + (reduced() ? 0 : Math.sin(t * 5) * 6); ctx.moveTo(DOOR.x, ay - 22); ctx.lineTo(DOOR.x + 18, ay); ctx.lineTo(DOOR.x - 18, ay); ctx.closePath(); ctx.fill();
+      } else { ctx.strokeStyle = '#8a7440'; ctx.lineWidth = 6; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(gx + i * DOOR.w / 5, 14); ctx.lineTo(gx + i * DOOR.w / 5, FB); ctx.stroke(); } }
     }
     function drawFoe(e: Enemy) {
-      const im = eImg[e.d.art], s = e.d.r * 2.6, fly = e.d.fly;
+      const im = eImg[e.d.art], s = e.d.r * 3.1, fly = e.d.fly;
       const hover = fly ? 26 + (reduced() ? 0 : Math.sin(e.t * 5 + e.max) * 6) : 0;
       ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.d.r * 0.8, e.d.r * (fly ? 0.7 : 1), e.d.r * 0.32, 0, 0, 7); ctx.fill();
       if (e.intent) { ctx.strokeStyle = e.intent === 'slam' ? '#ff6b5b' : '#ffd27a'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]); ctx.beginPath();
@@ -869,13 +898,21 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         ctx.stroke(); ctx.setLineDash([]); }
       if (e.fuse && (e.k === 'wisp' || e.k === 'jelly')) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
       if (im.complete && im.naturalWidth) {
-        const flip = P.x < e.x ? -1 : 1, ar = im.naturalHeight / im.naturalWidth;
-        // Walkers waddle, fliers bob, everything squashes a little with its step.
-        const still = reduced() || e.stun > 0, step = still ? 0 : Math.sin(e.t * (fly ? 6 : 9) + e.max);
+        // v12 gait: the step follows the distance walked, not the clock, so a foe that stops stands still,
+        // and it faces the way it moves (turning smoothly), not always the hero.
+        const g = e as Enemy & { gx?: number; gy?: number; gp?: number; gs?: number; fx?: number };
+        const moved = g.gx === undefined ? 0 : Math.hypot(e.x - g.gx, e.y - g.gy!), dirx = g.gx === undefined ? 0 : e.x - g.gx;
+        g.gx = e.x; g.gy = e.y; g.gp = (g.gp ?? e.max) + moved * (fly ? 0.05 : 0.11); g.gs = (g.gs ?? 0) * 0.85 + Math.min(1, moved / 3) * 0.15;
+        g.fx = (g.fx ?? (P.x < e.x ? -1 : 1)); if (Math.abs(dirx) > 0.4) g.fx += (Math.sign(dirx) - g.fx) * 0.25; else if (!moved) g.fx += ((P.x < e.x ? -1 : 1) - g.fx) * 0.05;
+        const flip = g.fx >= 0 ? Math.max(0.15, g.fx) : Math.min(-0.15, g.fx), ar = im.naturalHeight / im.naturalWidth;
+        const still = reduced() || e.stun > 0, step = still ? 0 : Math.sin(g.gp) * g.gs, breathe = still ? 0 : Math.sin(e.t * 2.4 + e.max) * (1 - g.gs);
+        const hop = fly ? 0 : Math.abs(step) * 7;
         // Warp underglow: every foe carries the enemy violet, breathing slowly; elites glow wider.
         if (!e.dead) { ctx.globalCompositeOperation = 'lighter'; stamp(G.warp, e.x, e.y + e.d.r * 0.5 - hover * 0.3, e.d.r * (e.d.elite ? 1.5 : 1.15), 0.32 + (still ? 0 : Math.sin(e.t * 2.2 + e.max) * 0.1)); ctx.globalCompositeOperation = 'source-over'; }
-        ctx.save(); ctx.translate(e.x, e.y - hover); ctx.scale(flip, 1); ctx.rotate(fly ? step * 0.05 : step * 0.09);
-        ctx.scale(1 + (fly ? 0 : Math.abs(step) * 0.04), 1 - (fly ? 0 : Math.abs(step) * 0.05));
+        ctx.save(); ctx.translate(e.x, e.y - hover - hop); ctx.scale(flip, 1); ctx.rotate((fly ? step * 0.05 : step * 0.07) + g.gs * 0.08);
+        // landing squash at the bottom of each step, a slow breath when standing
+        const land = fly ? 0 : Math.max(0, 1 - Math.abs(step) * 3) * g.gs;
+        ctx.scale(1 + land * 0.06 + breathe * 0.015, 1 - land * 0.07 + breathe * 0.02);
         // Tells and reactions: a wind-up crouches and trembles, a leap or charge stretches along the move, a hit squashes back.
         if (!still && e.intent) { const k = Math.min(1, 1 - (e.intentT ?? 0) / 0.8); ctx.translate(Math.sin(e.t * 60) * 2 * k, 0); ctx.scale(1 + 0.12 * k, 1 - 0.12 * k); }
         if (!still && ((e.k === 'spider' && (e.fuse ?? 0) > 0) || (e.chargeT ?? 0) > 0)) ctx.scale(1.18, 0.86);
@@ -902,7 +939,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (P.shieldT > 0 || P.shieldHits > 0 || (P.buffK === 'guard' && P.buffT > 0)) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x, P.y - 30, 56, 0, 7); ctx.stroke(); }
       if (rig) {
         // Sized so the hero stands about as tall as a common foe, as in the genre.
-        const S2 = 150, yaw = P.moving ? Math.atan2(P.mx, P.my) : Math.atan2(Math.cos(P.face), Math.sin(P.face));
+        const S2 = 172, yaw = P.moving ? Math.atan2(P.mx, P.my) : Math.atan2(Math.cos(P.face), Math.sin(P.face));
         rig.step(frameDt, P.moving, yaw, atkFlag, P.pace); atkFlag = false;
         if (P.inv > 0 && Math.floor(t * 20) % 2) ctx.globalAlpha = 0.55;
         ctx.drawImage(rig.canvas, P.x + lx - S2 / 2, P.y + 30 + ly - S2 * 0.86, S2, S2); ctx.globalAlpha = 1;
