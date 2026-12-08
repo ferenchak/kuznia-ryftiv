@@ -1469,3 +1469,7 @@ html:has(.modal) .rift-breath, html:has(.modal) .qb.nudge .qb-ic, html:has(.moda
 }
 .riftside { height: calc(100dvh - var(--hud-h) - 3px - var(--safe-t)); }
 @media (orientation: landscape) and (min-width: 760px) { .guide { bottom: calc(var(--dock-h) + 16px); } .hubq { top: 12px; translate: none; } }
+/* v7: power cards carry a painted icon from the two 4x4 icon sheets */
+.hr-card .hr-ic { flex: none; width: 72px; aspect-ratio: 1; border-radius: 14px; background-size: 400% 400%; background-repeat: no-repeat; box-shadow: 0 0 0 2px #0b0f15, 0 6px 14px #0008; }
+.hr-card span.hr-ic { flex: none; }
+@media (max-width: 480px) { .hr-card .hr-ic { width: 56px; } .hr-card { min-height: 0; } }
