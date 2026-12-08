@@ -589,7 +589,7 @@ function holdStart() {
 // Classes that have a rigged 3D model in public/models/heroes (Meshy, with idle, run and attack clips).
 const HERO3D: HeroClass[] = ['smith', 'hacker', 'hunter', 'oracle', 'warden', 'medic', 'scout'];
 // Only the class's own painted hero has a model so far; other heroes of that class keep their painting.
-const heroModel = (h: { cls: HeroClass; hid?: string }) => HERO3D.includes(h.cls) && (h.hid ?? COMMON_HERO[h.cls]) === COMMON_HERO[h.cls] ? `/models/heroes/${h.cls}.glb?v=2` : undefined;
+const heroModel = (h: { cls: HeroClass; hid?: string }) => HERO3D.includes(h.cls) && (h.hid ?? COMMON_HERO[h.cls]) === COMMON_HERO[h.cls] ? `/models/heroes/${h.cls}.glb?v=3` : undefined;
 // Mounts a turning 3D model into host; closeModal disposes it. Resolves null if WebGL or the file fails (the painting stays).
 async function stage3d(host: HTMLElement, url: string, opt: import('./model3d').StageOptions) {
   if (!host) return null;

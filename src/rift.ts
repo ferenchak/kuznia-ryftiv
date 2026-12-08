@@ -148,7 +148,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const h = o.hero, tier = h.tier;
     const P = {
       x: RIFT.x, y: delve ? WH - 140 : RIFT.y + 520, r: 28, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp, hp: 0, atk: 10 + 0.6 * h.power, face: 0, inv: 0,
-      vx: 0, vy: 0, mx: 0, my: -1, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
+      vx: 0, vy: 0, mx: 0, my: -1, pace: 0, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
     };
     P.hp = P.max;
     const lv: Record<string, number> = {}, val: Record<string, number> = {};
@@ -507,7 +507,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const sp = st.speed();
       P.x = clamp(P.x + mx * sp * dt, 40, WW - 40); P.y = clamp(P.y + my * sp * dt, delve && !(roomOpen && Math.abs(P.x - WW / 2) < 75) ? 110 : 40, WH - 40);
       pushOut(P, P.r); P.x = clamp(P.x, 40, WW - 40); P.y = clamp(P.y, 40, WH - 40);
-      const wasPh = P.ph; P.moving = ml > 0.1;
+      const wasPh = P.ph; P.moving = ml > 0.1; P.pace = Math.min(1, ml);
       if (P.moving) { P.ph += dt * sp / 34; if (mx < -0.1) P.flip = -1; else if (mx > 0.1) P.flip = 1;
         if (Math.floor(wasPh / Math.PI) !== Math.floor(P.ph / Math.PI) && fxs.length < 150) fxs.push({ kind: 'dust', x: P.x - mx * 14, y: P.y + 24, r: 10, t: 0, life: 0.45, col: '#d8c7a0', vx: -mx * 30, vy: -10 }); }
       P.lunge = Math.max(0, P.lunge - dt);
@@ -885,8 +885,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 26, 30 - bob * 0.8, 10 - bob * 0.25, 0, 0, 7); ctx.fill();
       if (P.shieldT > 0 || P.shieldHits > 0 || (P.buffK === 'guard' && P.buffT > 0)) { ctx.strokeStyle = '#3fd9c8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x, P.y - 30, 56, 0, 7); ctx.stroke(); }
       if (rig) {
-        const S2 = 210, yaw = P.moving ? Math.atan2(P.mx, P.my) : Math.atan2(Math.cos(P.face), Math.sin(P.face));
-        rig.step(frameDt, P.moving, yaw, atkFlag); atkFlag = false;
+        // Sized so the hero stands about as tall as a common foe, as in the genre.
+        const S2 = 150, yaw = P.moving ? Math.atan2(P.mx, P.my) : Math.atan2(Math.cos(P.face), Math.sin(P.face));
+        rig.step(frameDt, P.moving, yaw, atkFlag, P.pace); atkFlag = false;
         if (P.inv > 0 && Math.floor(t * 20) % 2) ctx.globalAlpha = 0.55;
         ctx.drawImage(rig.canvas, P.x + lx - S2 / 2, P.y + 30 + ly - S2 * 0.86, S2, S2); ctx.globalAlpha = 1;
       } else if (heroImg.complete && heroImg.naturalWidth) {

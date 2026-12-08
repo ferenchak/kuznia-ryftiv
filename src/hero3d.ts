@@ -5,7 +5,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { load, normalise } from './model3d';
 import { PAL } from './scene3d';
 
-export interface HeroRig { canvas: HTMLCanvasElement; step(dt: number, moving: boolean, yaw: number, attack: boolean): void; hit(): void; cheer(): void; dispose(): void }
+export interface HeroRig { canvas: HTMLCanvasElement; step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number): void; hit(): void; cheer(): void; dispose(): void }
 
 export async function heroRig(url: string, px = 320): Promise<HeroRig | null> {
   let source: THREE.Group;
@@ -30,10 +30,10 @@ export async function heroRig(url: string, px = 320): Promise<HeroRig | null> {
   const find = (re: RegExp) => { const c = clips.find(x => !used.has(x) && re.test(x.name)) ?? clips.find(x => !used.has(x)); if (c) used.add(c); return c; };
   const run = find(/run|jog|walk/i), idle = find(/idle|stand|breath/i), attack = find(/attack|slash|swing|punch|shoot|hit/i);
   const named = (re: RegExp) => clips.find(x => !used.has(x) && re.test(x.name));
-  const hitC = named(/hit|react/i), winC = named(/victory|cheer/i);
+  const hitC = named(/hit|react/i), winC = named(/victory|cheer/i), walkC = named(/walk/i);
   const acts = { idle, run, attack };
   const action = (c?: THREE.AnimationClip) => c ? mixer.clipAction(c) : null;
-  const A = { idle: action(acts.idle), run: action(acts.run), attack: action(acts.attack), hit: action(hitC), win: action(winC) };
+  const A = { idle: action(acts.idle), run: action(acts.run), attack: action(acts.attack), hit: action(hitC), win: action(winC), walk: action(walkC) };
   for (const a of [A.hit, A.win]) if (a) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
   if (A.hit) A.hit.timeScale = Math.max(1, A.hit.getClip().duration / 0.45);
   // Library attacks run 2-3 s; the run swings every ~0.5 s, so the whole strike is sped up to fit ATK seconds.
@@ -45,12 +45,15 @@ export async function heroRig(url: string, px = 320): Promise<HeroRig | null> {
   let yawNow = 0, atkT = 0, winT = 0;
   return {
     canvas,
-    step(dt, moving, yaw, attack) {
+    step(dt, moving, yaw, attack, pace = 1) {
+      // A light push on the stick walks, a full push runs; the stride speeds up with the push so feet don't skate.
+      const gait = moving && A.walk && pace < 0.55 ? A.walk : A.run;
+      if (gait) gait.timeScale = gait === A.walk ? 0.75 + pace : 0.8 + 0.35 * pace;
       if (attack && A.attack) { atkT = ATK; winT = 0; if (cur === A.attack) A.attack.reset().play(); else play(A.attack, 0.08); }
       atkT -= dt; winT -= dt;
       if (moving) winT = 0;
       // Any finished one-shot (clamped on its last frame) hands back to run or idle.
-      if (atkT <= 0 && (winT <= 0 || (cur && !cur.isRunning()))) play(moving ? A.run : (A.idle ?? A.run));
+      if (atkT <= 0 && (winT <= 0 || (cur && !cur.isRunning()))) play(moving ? gait : (A.idle ?? A.run));
       let d = yaw - yawNow; d = Math.atan2(Math.sin(d), Math.cos(d)); yawNow += d * Math.min(1, dt * 14);
       pivot.rotation.y = yawNow;
       mixer.update(dt);
