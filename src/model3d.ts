@@ -18,9 +18,10 @@ export interface StageOptions {
   drag?: boolean;         // let the player rotate the model by dragging (default true)
   clip?: string | number; // animation clip to play by name or index (default first clip, if any)
   tilt?: number;          // camera elevation in radians (default 0.18)
+  zoom?: number;          // >1 moves the camera closer than the bounding-sphere fit (default 1)
 }
 
-export interface Stage { dispose(): void; pivot: THREE.Group; }
+export interface Stage { dispose(): void; pivot: THREE.Group; play(name: string): void; clips: string[] }
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -52,7 +53,7 @@ export function normalise(object: THREE.Object3D, size = 2): THREE.Group {
 
 /** Render the GLB at `url` into `host`. Falls back silently (host keeps its 2D art) if WebGL or the file fails. */
 export async function mountModel(host: HTMLElement, url: string, opt: StageOptions = {}): Promise<Stage | null> {
-  const { size = 2, spin = 0.5, drag = true, clip, tilt = 0.18 } = opt;
+  const { size = 2, spin = 0.5, drag = true, clip, tilt = 0.18, zoom = 1 } = opt;
   let source: THREE.Group;
   try { source = await load(url); } catch { return null; }
 
@@ -84,7 +85,13 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   const clips: THREE.AnimationClip[] = (source as any).userData.clips ?? [];
   const mixer = clips.length ? new THREE.AnimationMixer(model) : null;
   const chosen = typeof clip === 'string' ? THREE.AnimationClip.findByName(clips, clip) : clips[clip ?? 0];
-  if (mixer && chosen && !reduced) mixer.clipAction(chosen).play();
+  let curAct: THREE.AnimationAction | null = null;
+  const play = (name: string) => {
+    const c = THREE.AnimationClip.findByName(clips, name); if (!mixer || !c) return;
+    const a = mixer.clipAction(c); if (a === curAct) { a.reset().play(); return; }
+    a.reset().play(); if (curAct) curAct.crossFadeTo(a, 0.2, false); curAct = a;
+  };
+  if (mixer && chosen && !reduced) { curAct = mixer.clipAction(chosen); curAct.play(); }
 
   const resize = () => {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
@@ -92,7 +99,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
     // Fit the sphere into the narrower of the vertical and horizontal half-angles (portrait frames are width-limited).
     const vHalf = THREE.MathUtils.degToRad(cam.fov / 2);
     const half = Math.min(vHalf, Math.atan(Math.tan(vHalf) * cam.aspect));
-    const dist = sphere.radius / Math.sin(half) * 1.1;
+    const dist = sphere.radius / Math.sin(half) * 1.1 / zoom;
     cam.position.copy(sphere.center).addScaledVector(view, dist);
     cam.lookAt(sphere.center); cam.updateProjectionMatrix();
   };
@@ -119,7 +126,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   });
 
   return {
-    pivot,
+    pivot, play, clips: clips.map(c => c.name),
     dispose() {
       alive = false; renderer.setAnimationLoop(null); ro.disconnect(); io.disconnect();
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);

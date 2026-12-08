@@ -235,8 +235,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (waves.length) spawnWave(waves.shift()!);
         else {
           for (const d of drops) d.t = -1;
-          if (room === 10) { floorDone = true; addFx(P.x, P.y - 90, 0, '#ffd27a', 1.6, false, 'Floor cleared'); setTimeout(() => finish(true), 1400); return; }
-          roomOpen = true; addFx(P.x, P.y - 90, 0, '#7cf3d4', 1.2, false, 'Room clear');
+          if (room === 10) { floorDone = true; rig?.cheer(); addFx(P.x, P.y - 90, 0, '#ffd27a', 1.6, false, 'Floor cleared'); setTimeout(() => finish(true), 1400); return; }
+          roomOpen = true; rig?.cheer(); addFx(P.x, P.y - 90, 0, '#7cf3d4', 1.2, false, 'Room clear');
         }
       }
       root.dataset.room = String(room); root.dataset.open = roomOpen ? '1' : ''; root.dataset.hx = String(Math.round(P.x - DOOR.x));
@@ -356,7 +356,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       let d = dmg * (1 - st.armor());
       if (src && PAS.reflect) hit(src, dmg * PAS.reflect, { noProc: true });
       if (P.buffK === 'guard' && P.buffT > 0) { d *= h.sp.v; if (src) hit(src, dmg * 0.5); }
-      P.hp -= d; P.inv = 0.35; hurtT = 0.18; shakeIt(3);
+      P.hp -= d; P.inv = 0.35; hurtT = 0.18; shakeIt(3); rig?.hit();
       if (fxs.length < 150) fxs.push({ x: P.x, y: P.y - 70, r: 0, t: 0, life: 0.6, col: '#ff6b6b', text: `-${Math.round(d)}` });
       if (src) { const a = Math.atan2(P.y - src.y, P.x - src.x); P.x = clamp(P.x + Math.cos(a) * 14, 40, WW - 40); P.y = clamp(P.y + Math.sin(a) * 14, 40, WH - 40); }
       if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });

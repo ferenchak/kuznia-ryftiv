@@ -562,10 +562,11 @@ function holdStart() {
   let mode: 'delve' | 'hold' = hs.mode ?? 'delve';
   const draw = () => {
     const p = powerOf(sel);
+    if (m) dropStages(m);
     m.innerHTML = `<div class="panel holdpick"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>
       <div class="hp-mode" role="radiogroup" aria-label="Mode"><button role="radio" class="${mode === 'delve' ? 'on' : ''}" aria-checked="${mode === 'delve'}" data-m="delve"><b>Rift delve</b><small>Room by room, a guardian on the 10th</small></button><button role="radio" class="${mode === 'hold' ? 'on' : ''}" aria-checked="${mode === 'hold'}" data-m="hold"><b>Hold the Rift</b><small>Open field, endless</small></button></div>
       <p class="hp-lead">${mode === 'delve' ? 'Go down through the rift one room at a time. Stand still to attack, move to dodge. Clear a room and the gate opens. Ten rooms make a floor.' : 'Something climbs out of the crack. Hold it with one hero for as long as you can. You always fall in the end, and you keep everything you picked up.'}</p>
-      <div class="hp-sel t${sel.rarity}" style="--tc:${TIER_COLOR[sel.rarity]}">${img(heroCut(sel), 'hp-art', '')}
+      <div class="hp-sel t${sel.rarity}" style="--tc:${TIER_COLOR[sel.rarity]}"><span class="hp-art3d m3d">${img(heroCut(sel), 'hp-art', '')}</span>
         <div><h3>${sel.name.split(',')[0]}</h3><p class="meta"><span>${TIER[sel.rarity]}</span><span>${CLASSES[sel.cls].name}</span><span>Power ${heroPower(sel)}</span></p>
         <p class="hp-stats"><span>Health <b>${heroHp(sel)}</b></span><span>Attack <b>${heroAtk(sel)}</b></span></p>
         <p class="hp-sp"><b>${p.name}</b> ${p.text} <small>Every ${Math.max(3, p.cd - sel.rarity)} s.</small></p><p class="hp-atk">${KIT[sel.cls].atk}. ${p.passive}.</p></div></div>
@@ -575,6 +576,7 @@ function holdStart() {
       <div class="hp-go"><span class="charges">${Array.from({ length: maxCharges() }, (_, i) => `<i class="${i < c.n ? 'on' : ''}"></i>`).join('')}<small>${c.n} of ${maxCharges()} charges${c.n < maxCharges() ? `, next in ${fmtTime(nextCharge())}` : ''}</small></span>
         <button class="btn primary big" id="hgo">${c.n || first ? (mode === 'delve' ? 'Enter the rift' : 'Hold the Rift') : 'Practise (no rewards)'}</button></div></div>`;
     bindArt(m);
+    const mu = heroModel(sel); if (mu) stage3d(m.querySelector<HTMLElement>('.hp-art3d')!, mu, { clip: 'idle', spin: 0.4, drag: false, tilt: 0.1, zoom: 1.45 });
     m.querySelector('#hx')!.addEventListener('click', () => closeModal(m));
     m.querySelectorAll<HTMLButtonElement>('[data-h]').forEach(b => b.onclick = () => { sel = pool.find(h => h.id === b.dataset.h)!; draw(); m.querySelector<HTMLElement>(`[data-h="${sel.id}"]`)?.focus(); });
     m.querySelectorAll<HTMLButtonElement>('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m as 'delve' | 'hold'; hs.mode = mode; draw(); m.querySelector<HTMLElement>(`[data-m="${mode}"]`)?.focus(); });
@@ -586,6 +588,36 @@ function holdStart() {
 }
 // Classes that have a rigged 3D model in public/models/heroes (Meshy, with idle, run and attack clips).
 const HERO3D: HeroClass[] = ['smith', 'hacker', 'hunter', 'oracle', 'warden', 'medic', 'scout'];
+// Only the class's own painted hero has a model so far; other heroes of that class keep their painting.
+const heroModel = (h: { cls: HeroClass; hid?: string }) => HERO3D.includes(h.cls) && (h.hid ?? COMMON_HERO[h.cls]) === COMMON_HERO[h.cls] ? `/models/heroes/${h.cls}.glb?v=2` : undefined;
+// Mounts a turning 3D model into host; closeModal disposes it. Resolves null if WebGL or the file fails (the painting stays).
+async function stage3d(host: HTMLElement, url: string, opt: import('./model3d').StageOptions) {
+  const { mountModel } = await import('./model3d');
+  const st = await mountModel(host, url, opt);
+  if (!st) return null;
+  if (!host.isConnected) { st.dispose(); return null; }
+  (host as HTMLElement & { _stage?: typeof st })._stage = st; host.classList.add('ready');
+  return st;
+}
+const dropStages = (root: ParentNode) => root.querySelectorAll<HTMLElement & { _stage?: { dispose(): void } }>('.m3d').forEach(e => { e._stage?.dispose(); e._stage = undefined; });
+// The hero showcase: the 3D hero turns on a forge plinth; the buttons play its moves.
+function heroShowcase(h: Hero) {
+  const url = heroModel(h); if (!url) return;
+  const MOVES: [string, string][] = [['idle', 'Stand'], ['run', 'Run'], ['attack', KIT[h.cls].atk.split(/[ ,.]/)[0] || 'Strike'], ['victory', 'Cheer']];
+  const m = modal(`<div class="panel showcase t${h.rarity}" style="--tc:${TIER_COLOR[h.rarity]};--cc:${CLASSES[h.cls].color}"><button class="iconbtn x" aria-label="Close">${svg(ICON.close, 18)}</button>
+    <div class="sc-stage m3d">${img(heroCut(h), 'sc-art', '')}<span class="sc-plinth" aria-hidden="true"></span></div>
+    <h3>${h.name.split(',')[0]}</h3><p class="sc-sub">${CLASSES[h.cls].name}. Drag to turn.</p>
+    <div class="sc-moves" role="group" aria-label="Moves">${MOVES.map(([k, l], i) => `<button class="${i ? '' : 'on'}" data-mv="${k}" aria-pressed="${!i}">${l}</button>`).join('')}</div></div>`);
+  m.querySelector('.x')!.addEventListener('click', () => closeModal(m));
+  m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
+  const host = m.querySelector<HTMLElement>('.sc-stage')!;
+  stage3d(host, url, { clip: 'idle', spin: 0.35, tilt: 0.1, zoom: 1.25 }).then(st => {
+    m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.onclick = () => {
+      st?.play(b.dataset.mv!);
+      m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); });
+    });
+  });
+}
 let holdRunning = false;
 async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: 'delve' | 'hold' = 'delve') {
   if (holdRunning) return;
@@ -603,7 +635,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   app.inert = true;
   const r = await runRift({
     hero: { name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: 1 + bl('tower') / 100 },
-    depth, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode, heroModel: HERO3D.includes(h.cls) ? `/models/heroes/${h.cls}.glb?v=1` : undefined,
+    depth, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode, heroModel: heroModel(h),
   });
   app.inert = false;
   // A delve is scored by rooms: a cleared floor counts like 5:00 held, each room like 24 s.
@@ -1326,7 +1358,7 @@ function squadView() {
       const free = S.items.filter(x => x.slot === slot && (!worn(x.id) || x.id === it?.id) && !listed(x.id));
       return `<button ${onExped(h.id) ? 'disabled' : ''} class="gslot ${it ? 'on' : ''} ${!it && free.length ? 'can' : ''}" data-gear="${h.id}:${slot}" aria-label="${slot} for ${h.name}: ${it ? it.name : 'empty'}">${it ? itemImg(it.icon, 'eq-ic') : `<span class="eq-empty">${free.length ? '+' : ''}</span>`}<span><small>${slot[0].toUpperCase() + slot.slice(1)}</small><b>${it ? `+${it.power}` : free.length ? `${free.length} free` : 'None'}</b></span></button>`;
     }).join('');
-    return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${cardHTML(h, heroPower(h))}
+    return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${heroModel(h) ? `<div class="hc-wrap">${cardHTML(h, heroPower(h))}<button class="h3d-btn" data-h3d="${h.id}" aria-label="See ${h.name} in 3D">3D</button></div>` : cardHTML(h, heroPower(h))}
       ${t3.has(h.id) ? '<span class="sq-badge">Raid squad</span>' : ''}
       ${superHTML(h)}
       ${levelHTML(h)}
@@ -1389,6 +1421,7 @@ function modal(html: string) {
   return m;
 }
 function closeModal(m: HTMLElement) {
+  dropStages(m);
   m.classList.add('closing');
   setTimeout(() => {
     m.remove();
@@ -1587,6 +1620,7 @@ function bind() {
   document.getElementById('open-paid')?.addEventListener('click', () => openChest(true));
   document.getElementById('claim')?.addEventListener('click', () => { S.betaChest = true; S.chests++; save(); sfx('good'); render(); toast('Beta tester chest claimed. You need a key to open it.'); });
   app.querySelectorAll<HTMLButtonElement>('[data-gear]').forEach(b => b.onclick = () => { const [hid, slot] = b.dataset.gear!.split(':'); gearPicker(hid, slot); });
+  app.querySelectorAll<HTMLButtonElement>('[data-h3d]').forEach(b => b.onclick = () => { const h = S.heroes.find(x => x.id === b.dataset.h3d); if (h) heroShowcase(h); });
   app.querySelectorAll<HTMLButtonElement>('[data-fuse]').forEach(b => b.onclick = () => { if (b.dataset.armed) return fuse(b.dataset.fuse!); b.dataset.armed = '1'; b.textContent = 'Tap again: the weaker copy is used up'; b.classList.add('primary'); });
   document.getElementById('autoeq')?.addEventListener('click', autoEquip);
   document.getElementById('exped-go')?.addEventListener('click', startExped);
