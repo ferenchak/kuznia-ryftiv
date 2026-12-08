@@ -1622,14 +1622,17 @@ var AMB = {
 };
 // eslint-disable-next-line no-var
 var ambStop: (() => void) | null = null;
+// eslint-disable-next-line no-var
+var AMB_MOTES: { x: number; y: number; vy: number; vx: number; life: number; t: number; k: 'mote' | 'smoke' | 'fly' }[] | undefined;
 function startAmbient() {
   ambStop?.(); ambStop = null;
   if (!AMB) { setTimeout(startAmbient, 0); return; }
   const scene = document.querySelector<HTMLElement>('.riftside .scene'); if (!scene || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cv = document.createElement('canvas'); cv.className = 'amb'; cv.setAttribute('aria-hidden', 'true'); scene.appendChild(cv);
   const ctx = cv.getContext('2d')!; let raf = 0, alive = true;
-  const wide = () => matchMedia('(orientation: landscape) and (min-width: 760px)').matches;
-  const motes: { x: number; y: number; vy: number; vx: number; life: number; t: number; k: 'mote' | 'smoke' | 'fly' }[] = [];
+  const mq = matchMedia('(orientation: landscape) and (min-width: 760px)'), wide = () => mq.matches;
+  // Motes live across re-renders so the town doesn't visibly restart its smoke when the hub refreshes.
+  const motes = (AMB_MOTES ??= []);
   let last = performance.now(), acc = 0;
   const frame = (now: number) => {
     if (!alive || !cv.isConnected) return;
@@ -1637,7 +1640,7 @@ function startAmbient() {
     if (document.hidden || document.querySelector('.modal, .holdrun')) { last = now; return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-    if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+    if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
     const W = cv.width, H = cv.height, L = wide() ? AMB.w : AMB.t, f = PLOTS.furnace[wide() ? 'w' : 't'];
     acc += dt;
     while (acc > 0.12) {

@@ -25,10 +25,11 @@ export async function heroRig(url: string, px = 256): Promise<HeroRig | null> {
   const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 50); cam.position.set(0, 4.6, 3.4); cam.lookAt(0, 0.85, 0);
   const clips = ((source as unknown as { userData: { clips?: THREE.AnimationClip[] } }).userData.clips) ?? [];
   const mixer = new THREE.AnimationMixer(model);
-  const find = (re: RegExp, i: number) => clips.find(c => re.test(c.name)) ?? clips[i] ?? clips[0];
-  const acts = {
-    idle: find(/idle|stand|breath/i, 0), run: find(/run|walk|jog/i, 1), attack: find(/attack|slash|swing|punch|shoot/i, 2),
-  };
+  // Pick each clip by name; a fallback never reuses a clip already taken, so attack can't turn idle into a one-shot.
+  const used = new Set<THREE.AnimationClip>();
+  const find = (re: RegExp) => { const c = clips.find(x => !used.has(x) && re.test(x.name)) ?? clips.find(x => !used.has(x)); if (c) used.add(c); return c; };
+  const run = find(/run|jog|walk/i), idle = find(/idle|stand|breath/i), attack = find(/attack|slash|swing|punch|shoot|hit/i);
+  const acts = { idle, run, attack };
   const action = (c?: THREE.AnimationClip) => c ? mixer.clipAction(c) : null;
   const A = { idle: action(acts.idle), run: action(acts.run), attack: action(acts.attack) };
   if (A.attack) { A.attack.setLoop(THREE.LoopOnce, 1); A.attack.clampWhenFinished = false; }
@@ -39,14 +40,14 @@ export async function heroRig(url: string, px = 256): Promise<HeroRig | null> {
   return {
     canvas,
     step(dt, moving, yaw, attack) {
-      if (attack && A.attack) { atkT = Math.min(0.45, A.attack.getClip().duration); play(A.attack, 0.08); }
+      if (attack && A.attack) { atkT = Math.min(0.45, A.attack.getClip().duration); if (cur === A.attack) A.attack.reset().play(); else play(A.attack, 0.08); }
       atkT -= dt;
-      if (atkT <= 0) play(moving ? A.run : A.idle);
+      if (atkT <= 0) play(moving ? A.run : (A.idle ?? A.run));
       let d = yaw - yawNow; d = Math.atan2(Math.sin(d), Math.cos(d)); yawNow += d * Math.min(1, dt * 14);
       pivot.rotation.y = yawNow;
       mixer.update(dt);
       renderer.render(scene, cam);
     },
-    dispose() { mixer.stopAllAction(); renderer.dispose(); },
+    dispose() { mixer.stopAllAction(); mixer.uncacheRoot(model); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }

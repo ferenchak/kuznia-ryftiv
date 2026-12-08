@@ -164,7 +164,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       reflect: pv(/^Reflect (\d+)% of damage/), elite: pv(/^\+(\d+)% damage to elites/), ore: pv(/^Ore drops \+(\d+)%/), rare: pv(/^Rare drop chance \+(\d+)%/), revive: /^Revive once/.test(h.sp.passive) };
     const depthHp = 1 + 0.35 * Math.max(0, o.depth - 1), depthDmg = 1 + 0.2 * Math.max(0, o.depth - 1);
 
-    let pendingOffer = false;
+    let pendingOffer = 0;
     let packT = 0, packA = 0, hurtT = 0;
     let t = 0, kills = 0, ore = 0, bosses = 0, hearts = 0, gkeys = 0, level = 1, xp = 0, need = 9, paused = false, ended = false, spawnAcc = 0, nextBoss = 60, surgeT = 0, shake = 0, stopT = 0;
     const picks: string[] = [];
@@ -213,8 +213,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       for (const k of list) {
         let x = 0, y = 0;
         for (let i = 0; i < 20; i++) { x = 90 + rnd0() * (WW - 180); y = 120 + rnd0() * (WH * 0.55); if (Math.hypot(x - P.x, y - P.y) > 320 && !props.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 40)) break; }
-        spawn(k, k === 'boss' ? WW / 2 : x, k === 'boss' ? 220 : y);
-        const e = enemies[enemies.length - 1]; if (e) { e.stun = 0.9; e.emerge = 0.9; }
+        const n0 = enemies.length; spawn(k, k === 'boss' ? WW / 2 : x, k === 'boss' ? 220 : y);
+        const e = enemies.length > n0 ? enemies[enemies.length - 1] : null; if (e) { e.stun = 0.9; e.emerge = 0.9; }
         addFx(k === 'boss' ? WW / 2 : x, k === 'boss' ? 220 : y, 44, '#3fe6d0', 0.9, true);
       }
     }
@@ -229,18 +229,18 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     }
     function delveTick(dt: number) {
       if (fade > 0) { fade -= dt; if (fade <= 0.2 && fade + dt > 0.2) { room++; enterRoom(); } return; }
-      if (rest && !restUsed && Math.hypot(P.x - WW / 2, P.y - WH * 0.45) < 90) { restUsed = true; restOffer = true; addFx(WW / 2, WH * 0.45, 120, '#ffd27a', 0.6, true); pendingOffer = true; }
+      if (rest && !restUsed && Math.hypot(P.x - WW / 2, P.y - WH * 0.45) < 90) { restUsed = true; restOffer = true; addFx(WW / 2, WH * 0.45, 120, "#ffd27a", 0.6, true); pendingOffer++; }
       const alive = enemies.some(e => !e.dead);
-      if (!roomOpen && !alive) {
+      if (!roomOpen && !alive && !floorDone) {
         if (waves.length) spawnWave(waves.shift()!);
         else {
-          roomOpen = true; for (const d of drops) d.t = -1;
+          for (const d of drops) d.t = -1;
           if (room === 10) { floorDone = true; addFx(P.x, P.y - 90, 0, '#ffd27a', 1.6, false, 'Floor cleared'); setTimeout(() => finish(true), 1400); return; }
-          addFx(P.x, P.y - 90, 0, '#7cf3d4', 1.2, false, 'Room clear');
+          roomOpen = true; addFx(P.x, P.y - 90, 0, '#7cf3d4', 1.2, false, 'Room clear');
         }
       }
-      root.dataset.room = String(room); root.dataset.open = roomOpen ? '1' : '';
-      if (roomOpen && P.y < DOOR.y + 70 && Math.abs(P.x - DOOR.x) < DOOR.w / 2) fade = 0.4;
+      root.dataset.room = String(room); root.dataset.open = roomOpen ? '1' : ''; root.dataset.hx = String(Math.round(P.x - DOOR.x));
+      if (roomOpen && room < 10 && P.y < DOOR.y + 70 && Math.abs(P.x - DOOR.x) < DOOR.w / 2 + 40) fade = 0.4;
     }
     // ---------- input ----------
     const keys = new Set<string>();
@@ -416,7 +416,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       level++; xp -= need; need = Math.round(5 + 4 * Math.pow(level, 1.3));
       if (v('hearty')) P.hp = Math.min(P.max, P.hp + P.max * v('hearty'));
       stopT = reduced() ? 0 : 0.3;
-      pendingOffer = true;
+      pendingOffer++;
       addFx(P.x, P.y - 30, 150, '#ffd27a', 0.5, true); addFx(P.x, P.y - 30, 90, '#fff4c2', 0.35, true);
       // Every level-up pulls in all the loot on screen, so the player never has to fight their way to it.
       for (const d of drops) if (d.x > cam.x - 40 && d.x < cam.x + W + 40 && d.y > cam.y - 40 && d.y < cam.y + H + 40) d.t = -1;
@@ -477,9 +477,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     let last = performance.now();
     const step = (now: number) => {
       if (!root.isConnected) return;
-      let dt = Math.min(0.05, (now - last) / 1000); last = now; frameDt = ended ? 0 : dt;
+      let dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (stopT > 0) { stopT -= dt; dt = 0; }
-      else if (pendingOffer && !ended) { pendingOffer = false; offer(); }
+      else if (pendingOffer > 0 && !ended && !paused) { pendingOffer--; offer(); }
+      frameDt = ended || paused ? 0 : dt;
       if (!paused && !ended && dt > 0) update(dt);
       draw();
       requestAnimationFrame(step);
@@ -698,8 +699,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // edges of the field: dark cliffs fade in so the border reads as a wall
       const edge = (x: number, y: number, w: number, hh: number, x2: number, y2: number) => { const g = ctx.createLinearGradient(x, y, x2, y2); g.addColorStop(0, 'rgba(22,15,46,.95)'); g.addColorStop(1, 'rgba(22,15,46,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, hh); };
       if (delve) drawRoom();
-      else if (cam.x < 80) edge(0, cam.y, 80, H, 80, cam.y); if (cam.y < 80) edge(cam.x, 0, W, 80, cam.x, 80);
-      if (cam.x + W > WW - 80) edge(WW - 80, cam.y, 80, H, WW - 80, cam.y); if (cam.y + H > WH - 80) edge(cam.x, WH - 80, W, 80, cam.x, WH - 80);
+      else {
+        if (cam.x < 80) edge(0, cam.y, 80, H, 80, cam.y); if (cam.y < 80) edge(cam.x, 0, W, 80, cam.x, 80);
+        if (cam.x + W > WW - 80) edge(WW - 80, cam.y, 80, H, WW - 80, cam.y); if (cam.y + H > WH - 80) edge(cam.x, WH - 80, W, 80, cam.x, WH - 80);
+      }
       // ground effects: fire trail, power zones
       for (const z of zones) {
         if (!vis(z.x, z.y)) continue;
