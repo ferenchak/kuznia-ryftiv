@@ -183,7 +183,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
 
     function rnd0() { return Math.random(); }
     // ---------- delve: rooms ----------
-    let restOffer = false, brokerOffer = false, broker = false, brokerUsed = false;
+    let maxMul = 1, restOffer = false, brokerOffer = false, broker = false, brokerUsed = false;
     let room = 1, roomOpen = false, waves: string[][] = [], floorDone = false, fade = 0, rest = false, restUsed = false;
     const DOOR = { x: WW / 2, y: 40, w: 150 };
     const ROOM_TOP = 150; // the foot of the far wall: the deck starts here
@@ -450,8 +450,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (performance.now() - openedAt < 300) return;
         const { c, r } = rolled[+b.dataset.i!];
         lv[c.id] = (lv[c.id] ?? 0) + 1; val[c.id] = v(c.id) + c.base * RAR[r].m; picks.push(c.id); sidePowers();
-        if (brokerOffer) { P.max *= 0.85; P.hp = Math.min(P.hp, P.max); addFx(P.x, P.y - 40, 0, '#b48cff', 1.2, false, '-15% health'); }
-        if (c.id === 'hide') { const k = P.hp / P.max; P.max = (100 + 4 * h.power) * h.hpMul * o.hero.startHp * (1 + v('hide')); P.hp = P.max * k; }
+        if (brokerOffer) { maxMul *= 0.85; P.max *= 0.85; P.hp = Math.min(P.hp, P.max); addFx(P.x, P.y - 40, 0, '#b48cff', 1.2, false, '-15% health'); }
+        if (c.id === 'hide') { const k = P.hp / P.max; P.max = (100 + 4 * h.power) * h.hpMul * o.hero.startHp * (1 + v('hide')) * maxMul; P.hp = P.max * k; }
         over.hidden = true; over.innerHTML = ''; paused = false; restOffer = false; brokerOffer = false; last = performance.now();
       });
       const close = () => { over.hidden = true; over.innerHTML = ''; paused = false; restOffer = false; brokerOffer = false; last = performance.now(); };
@@ -649,13 +649,13 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           if (e.intent) spd = 0;
         }
         e.x += ux * spd * dt; e.y += uy * spd * dt;
-        e.x = clamp(e.x, 20, WW - 20); e.y = clamp(e.y, 20, WH - 20); if (!e.d.fly) { const ox = e.x, oy = e.y; pushOut(e, e.d.r * 0.7); if (ox !== e.x || oy !== e.y) { e.x += -uy * spd * dt * 0.8; e.y += ux * spd * dt * 0.8; } }
+        e.x = clamp(e.x, delve ? 56 : 20, delve ? WW - 56 : WW - 20); e.y = clamp(e.y, delve ? ROOM_TOP + 10 : 20, delve ? WH - 50 : WH - 20); if (!e.d.fly) { const ox = e.x, oy = e.y; pushOut(e, e.d.r * 0.7); if (ox !== e.x || oy !== e.y) { e.x += -uy * spd * dt * 0.8; e.y += ux * spd * dt * 0.8; } }
         if (d < P.r + e.d.r && e.k !== 'wisp' && e.k !== 'jelly') { if ((e.touch ?? 0) <= t) { hurt(e.d.dmg * eDmg, e); e.touch = t + 0.8; } const push = (P.r + e.d.r - d); e.x -= dx / d * push; e.y -= dy / d * push; }
       }
       // light separation so swarms do not stack into one dot
       for (let i = 0; i < enemies.length; i += 2) { const a = enemies[i], b = enemies[(i + 7) % enemies.length]; if (!b || a === b) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.d.r + b.d.r; if (d < m) { const k = (m - d) / 2 / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } }
       // Foes left far behind come back around just off screen, so the field never fills with stragglers.
-      if (!delve) for (const e of enemies) if (!e.d.boss && !e.dead && Math.abs(e.x - P.x) > W * 1.4 + 200 || !e.d.boss && !e.dead && Math.abs(e.y - P.y) > H * 1.4 + 200) {
+      if (!delve) for (const e of enemies) if (!e.d.boss && !e.dead && (Math.abs(e.x - P.x) > W * 1.4 + 200 || Math.abs(e.y - P.y) > H * 1.4 + 200)) {
         const a = Math.atan2(P.y - e.y, P.x - e.x) + Math.PI + (rnd() - 0.5), rr = Math.hypot(W, H) / 2 + 60;
         e.x = clamp(cam.x + W / 2 - Math.cos(a) * rr, 30, WW - 30); e.y = clamp(cam.y + H / 2 - Math.sin(a) * rr, 30, WH - 30);
       }

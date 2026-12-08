@@ -29,6 +29,17 @@ const cache = new Map<string, Promise<THREE.Group>>();
 
 export function load(url: string): Promise<THREE.Group> {
   if (!cache.has(url)) cache.set(url, loader.loadAsync(url).then(g => {
+    // Meshy idle and victory clips turn the hips around the vertical axis over time, so a still hero
+    // slowly faces away from the camera. Keep the hips' lean and sway but hold their heading at the first frame.
+    const q = new THREE.Quaternion(), e = new THREE.Euler();
+    for (const c of g.animations) if (/^(idle|victory)$/.test(c.name)) for (const t of c.tracks) {
+      if (!/hips\.quaternion$/i.test(t.name)) continue;
+      const v = t.values; let y0: number | null = null;
+      for (let i = 0; i < v.length; i += 4) {
+        q.set(v[i], v[i + 1], v[i + 2], v[i + 3]); e.setFromQuaternion(q, 'YXZ');
+        if (y0 === null) y0 = e.y; e.y = y0; q.setFromEuler(e); v[i] = q.x; v[i + 1] = q.y; v[i + 2] = q.z; v[i + 3] = q.w;
+      }
+    }
     (g.scene as any).userData.clips = g.animations;
     return g.scene;
   }));

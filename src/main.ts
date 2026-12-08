@@ -537,9 +537,9 @@ const MS = (d: number) => [{ at: 5, gold: 40 + 20 * d, dust: 8 + 4 * d }, { at: 
 const PATROL_MAX = 8 * 3600_000;
 const patrolRate = () => { const d = Math.max(1, holdState().depth); return { gold: 12 + 6 * d, dust: 2 + d }; }; // per hour
 function patrolHaul() {
-  const hs = holdState(); if (!hs.runs) return { gold: 0, dust: 0, ms: 0 };
-  hs.patrol ??= Date.now();
-  const ms = Math.min(PATROL_MAX, Date.now() - hs.patrol), r = patrolRate();
+  const hs = holdState(); if (hs.patrol === undefined) return { gold: 0, dust: 0, ms: 0 };
+  if (hs.patrol > Date.now()) hs.patrol = Date.now();
+  const ms = Math.max(0, Math.min(PATROL_MAX, Date.now() - hs.patrol)), r = patrolRate();
   return { gold: Math.floor(r.gold * ms / 3600_000), dust: Math.floor(r.dust * ms / 3600_000), ms };
 }
 let viewDepth = 0;
@@ -553,7 +553,7 @@ function riftView() {
   const hero = pool.find(h => h.id === hs.last) ?? pool[0];
   const ph = patrolHaul(), first = !hs.runs;
   const chest = (m: { at: number }) => { const id = `${d}:${m.at}`, done = got.includes(id), ready = !done && best >= m.at;
-    return `<button class="rt-chest ${done ? 'done' : ready ? 'ready' : ''}" data-ms="${id}" style="--at:${m.at * 10}%" ${ready ? '' : 'aria-disabled="true"'} aria-label="${done ? 'Claimed' : ready ? 'Claim' : 'Reach'} room ${m.at} chest">${img('chest-sm', '', '')}<small>${m.at === 10 ? 'Floor' : `Room ${m.at}`}</small></button>`; };
+    return `<button class="rt-chest ${done ? 'done' : ready ? 'ready' : ''}" data-ms="${id}" style="--at:${m.at * 10}%" ${ready ? '' : 'aria-disabled="true"'} aria-label="${done ? 'Claimed' : ready ? 'Claim' : 'Reach'} room ${m.at} chest">${img('chest-sm', '', '')}<small>Room ${m.at}</small></button>`; };
   return `<section class="riftv">
     <div class="rv-floor">
       <button class="iconbtn rv-arrow" data-fl="-1" ${d <= 1 ? 'disabled' : ''} aria-label="Previous floor">${svg('<path d="M15 5l-7 7 7 7"/>', 20)}</button>
@@ -562,20 +562,20 @@ function riftView() {
     </div>
     <div class="rv-card">
       ${img(floorArt(d), 'rv-art', '')}
-      <button class="rv-mode" id="rv-mode">${svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', 16)}Endless: Hold the Rift</button>
+
       <button class="rv-hero m3d" id="rv-hero" aria-label="${hero ? `${hero.name}, power ${heroPower(hero)}. Change hero` : 'Heroes'}">${hero ? img(heroCut(hero), 'rv-cut', '') : ''}</button>
       ${hero ? `<span class="rv-pow">${hero.name.split(',')[0]}<b>${heroPower(hero)}</b></span>` : ''}
     </div>
     <div class="rv-track" aria-label="Best: room ${best} of 10">
       <div class="rt-bar"><i style="width:${best * 10}%"></i>${Array.from({ length: 10 }, (_, i) => `<b class="${i < best ? 'on' : ''} ${i === 9 ? 'boss' : ''}"></b>`).join('')}</div>
       ${ms.map(chest).join('')}
-      <p class="rt-best">${best ? (best >= 10 ? 'Floor cleared' : `Best: room ${best} of 10`) : 'Not entered yet'}</p>
+      <p class="rt-best">${best >= 10 ? 'Floor cleared' : best >= 5 ? `Best: room ${best}. Reach room 10 for the next chest.` : best ? `Best: room ${best}. Reach room 5 for a chest.` : 'Reach room 5 for a chest.'}</p>
     </div>
     <div class="rv-go">
-      ${first ? '<span></span>' : `<button class="rv-patrol ${ph.gold ? 'ready' : ''}" id="rv-patrol" aria-label="Patrol: ${ph.gold} gold and ${ph.dust} dust waiting">${img('ic-hold-sm', '', '')}<span><b>Patrol</b><small>+${ph.gold} gold, +${ph.dust} dust</small></span></button>`}
+      ${first ? '' : `<button class="rv-patrol ${ph.gold ? 'ready' : ''}" id="rv-patrol" aria-label="Patrol: ${ph.gold} gold and ${ph.dust} dust waiting">${img('ic-hold-sm', '', '')}<span><b>Patrol</b><small>+${ph.gold} gold, +${ph.dust} dust</small></span></button>`}
       <button class="btn primary big rv-start" id="rv-start">${first ? 'Start' : c.n ? 'Start' : 'Practise'}<small>${first ? 'First run is free' : c.n ? `1 charge, ${c.n} of ${maxCharges()} left` : `No rewards, next charge in ${fmtTime(nextCharge())}`}</small></button>
     </div>
-
+    <button class="rv-mode" id="rv-mode">${svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', 16)}Switch to Endless</button>
   </section>`;
 }
 function riftStart() {
@@ -621,6 +621,8 @@ function holdState() {
   const h = (S.hold ??= { depth: 1, best: {}, day: '', gold: 0, week: '', hearts: 0, keys: 0, runs: 0 });
   if (h.day !== dayKey()) { h.day = dayKey(); h.gold = 0; }
   if (h.week !== weekKey()) { h.week = weekKey(); h.hearts = 0; h.keys = 0; }
+  // Saves from before floors had a best room: every floor below the open one counts as cleared.
+  if (!h.rooms) { h.rooms = {}; for (let d = 1; d < h.depth; d++) h.rooms[d] = 10; }
   return h;
 }
 const heroHp = (h: Hero) => Math.round((100 + 4 * heroPower(h)) * KIT[h.cls].hp);
@@ -1673,7 +1675,7 @@ function bind() {
   app.querySelectorAll<HTMLButtonElement>('[data-fl]').forEach(b => b.onclick = () => { viewDepth = Math.max(1, Math.min(holdState().depth, viewDepth + +b.dataset.fl!)); S.flags.lastDepth = viewDepth; sfx('tap'); render(); });
   app.querySelectorAll<HTMLButtonElement>('[data-ms]').forEach(b => b.onclick = () => claimMilestone(b.dataset.ms!));
   document.getElementById('rv-patrol')?.addEventListener('click', () => { const p = patrolHaul(); if (!p.gold && !p.dust) { toast('Patrol is out. Gold and dust gather for up to 8 hours.'); return; } S.gold += p.gold; S.dust = (S.dust ?? 0) + p.dust; holdState().patrol = Date.now(); save(); sfx('coin'); render(); toast(`Patrol back: +${p.gold} gold, +${p.dust} dust`); });
-  { const host = app.querySelector<HTMLElement>('#rv-hero'), hs = holdState(); const hero = S.heroes.filter(h => !onExped(h.id) && !listed(h.id)).sort((a, b) => heroPower(b) - heroPower(a)).find(h => h.id === hs.last) ?? top3()[0]; const mu = hero && heroModel(hero); if (host && mu) stage3d(host, mu, { clip: 'idle', spin: 0, drag: false, tilt: 0.12, zoom: 2.1 }).then(st => { if (st) st.pivot.rotation.y = RV_YAW; }); }
+  { const host = app.querySelector<HTMLElement>('#rv-hero'), hs = holdState(); const hero = S.heroes.filter(h => !onExped(h.id) && !listed(h.id)).sort((a, b) => heroPower(b) - heroPower(a)).find(h => h.id === hs.last) ?? S.heroes.filter(h => !onExped(h.id) && !listed(h.id)).sort((a, b) => heroPower(b) - heroPower(a))[0]; const mu = hero && heroModel(hero); if (host && mu) stage3d(host, mu, { clip: 'idle', spin: 0, drag: false, tilt: 0.12, zoom: 2.1 }).then(st => { if (st) st.pivot.rotation.y = RV_YAW; }); }
   document.getElementById('gate-up')?.addEventListener('click', () => buildingSheet('gate'));
   app.querySelectorAll<HTMLButtonElement>('[data-ava]').forEach(b => b.onclick = () => { S.avatar = b.dataset.ava; save(); sfx('equip'); render(); });
   app.querySelectorAll<HTMLButtonElement>('[data-crest]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.crest!.split(':'); const c = crest(); S.crest = k === 'e' ? [+v, c[1]] : [c[0], +v]; save(); sfx('tap'); render(); });

@@ -1675,7 +1675,7 @@ body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .penn
 .hold-btn.on .hb-ring { box-shadow: 0 0 0 3px #3fe6ff, 0 0 24px #3fe6ff88; }
 @media (prefers-reduced-motion: reduce) { .rt-chest.ready img, .rt-chest.pop img { animation: none; } }
 @media (min-width: 1100px) { .riftv { max-width: 760px; } .rv-card { min-height: 420px; } }
-.rv-card .rv-mode { position: absolute; z-index: 3; top: 10px; right: 10px; background: #0b0d14cc; color: var(--bone); }
+
 .rv-track { padding-top: 46px; }
 .rt-chest { top: 0; }
 .rt-chest[style*="100%"] { left: auto; right: -2px; }
@@ -1686,3 +1686,14 @@ body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .penn
 .hr-rooms li.rest { background: #ffd27a44; } .hr-rooms li.warden { background: #b48cff55; } .hr-rooms li.boss { background: #ff6b5b55; }
 .hr-rooms li.done { background: #3fe6ff; } .hr-rooms li.now { background: #fff; box-shadow: 0 0 6px #3fe6ff; }
 .hr-cards .hr-heal, .hr-cards .hr-walk { margin-top: 10px; }
+.riftv { padding-bottom: 56px; }
+.rv-go > .rv-start:only-child { grid-column: 1 / -1; }
+.rt-chest { min-height: 48px; }
+.rt-chest img { filter: brightness(.85); }
+.rv-mode { position: static; }
+@media (min-width: 1100px) { .rv-hero { bottom: 6%; width: min(52%, 320px); } }
+.riftv { padding-bottom: 56px; }
+.rv-go > .rv-start:only-child { grid-column: 1 / -1; }
+.rt-chest { min-height: 48px; }
+.rt-chest img { filter: brightness(.85); }
+@media (min-width: 1100px) { .rv-hero { bottom: 6%; width: min(52%, 320px); } }
