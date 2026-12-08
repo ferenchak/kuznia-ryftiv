@@ -831,3 +831,9 @@ select option { background: var(--surf); }
   .forge .forged { order: 1; }
   .stage-art { height: 150px; }
 }
+
+/* four gear slots under each hero card */
+.gear { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; max-width: 230px; }
+.gear .equip { padding: 4px; gap: 4px; border-radius: 10px; min-width: 0; }
+.gear .eq-ic, .gear .eq-empty { width: 24px; height: 24px; }
+.gear select { min-height: 32px; font-size: 11.5px; min-width: 0; text-overflow: ellipsis; }

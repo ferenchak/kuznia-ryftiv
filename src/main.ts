@@ -31,7 +31,7 @@ function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier 
 }
 
 // ---------- state ----------
-interface Hero { id: string; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string }
+interface Hero { id: string; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string> }
 interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number }
 interface Raid {
   rift: string; ends: number; power: number; total: number;
@@ -45,7 +45,7 @@ interface State {
   v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
   heroes: Hero[]; items: Item[]; found: Record<string, { by: string; at: number }>; scrolls: string[];
   chests: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
-  raid: Raid | null; flags: Record<string, boolean | number>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
+  raid: Raid | null; flags: Record<string, boolean | number | string>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
   bkeys?: number; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
 }
@@ -89,6 +89,13 @@ if (!S.flags.tiers) {
   for (const h of S.heroes) h.rarity = ([0, 2, 3, 4][h.rarity] ?? 0) as Tier;
   S.pool = [...HERO_POOL]; S.flags.tiers = true;
 }
+// Saves from before gear slots: the one item a hero wore moves into its own slot.
+for (const h of S.heroes) {
+  if (!h.itemId) continue;
+  const it = S.items.find(i => i.id === h.itemId);
+  if (it) (h.gear ??= {})[it.slot] = it.id;
+  delete h.itemId;
+}
 // ---------- progression ----------
 const XP_FOR = { forge: 20, recipe: 60, raid: 40, chest: 30, win: 25 } as const;
 const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
@@ -123,7 +130,11 @@ const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ }
 };
 
-const heroPower = (h: Hero) => h.base + (S.items.find(i => i.id === h.itemId)?.power ?? 0);
+// Four gear slots per hero: weapon, armor, amulet and tool. Each worn item adds its power.
+const SLOTS = ['weapon', 'armor', 'amulet', 'tool'] as const;
+const gearIds = (h: Hero) => Object.values(h.gear ?? {});
+const worn = (id: string) => S.heroes.some(h => gearIds(h).includes(id));
+const heroPower = (h: Hero) => h.base + gearIds(h).reduce((a, id) => a + (S.items.find(i => i.id === id)?.power ?? 0), 0);
 const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === h.id)).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
 const squadPower = () => top3().reduce((a, h) => a + heroPower(h), 0);
 const squadHas = (c: HeroClass) => top3().some(h => h.cls === c);
@@ -358,7 +369,7 @@ function settleSales() {
     if (S.exch?.day !== dayKey()) S.exch = { day: dayKey(), spent: 0 };
     S.exch.spent += l.price; l.sellAt = -1;
     const net = Math.floor(l.price * (1 - MARKET_FEE));
-    if (l.kind === 'hero') S.heroes = S.heroes.filter(h => h.id !== l.ref); else { S.items = S.items.filter(i => i.id !== l.ref); S.heroes.forEach(h => { if (h.itemId === l.ref) h.itemId = undefined; }); }
+    if (l.kind === 'hero') S.heroes = S.heroes.filter(h => h.id !== l.ref); else { S.items = S.items.filter(i => i.id !== l.ref); S.heroes.forEach(h => { for (const k in h.gear ?? {}) if (h.gear![k] === l.ref) delete h.gear![k]; }); }
     S.gold += net; sold++;
     (S.trades ??= []).unshift({ at: Date.now(), text: `Sold for ${l.price} gold (you got ${net} after the 5% fee).`, sig: l.sig });
     toast(`Sold on the market: +${net} gold`, 'epic');
@@ -370,7 +381,7 @@ const listed = (id: string) => (S.listings ?? []).some(l => l.ref === id);
 function marketView() {
   const of = offers(), mine = S.listings ?? [];
   const heroesForSale = S.heroes.filter(h => !listed(h.id) && !top3().some(t => t.id === h.id));
-  const itemsForSale = S.items.filter(i => !listed(i.id) && !S.heroes.some(h => h.itemId === i.id));
+  const itemsForSale = S.items.filter(i => !listed(i.id) && !worn(i.id));
   return `${head('Trading floor', 'Market', 'Buy heroes from other guilds, sell what you do not need to the Guild Exchange, and buy keys with a signed devnet transaction.')}
   <section class="market">
     <div class="box mk-keys"><div class="mk-keyart">${img('key-sm', '', 'Key')}</div>
@@ -494,8 +505,11 @@ function riftSheet(x: Rift) {
 function startRaid(id: string) {
   const x = RIFTS.find(r => r.id === id)!;
   const total = x.seconds * 1000;
-  const pool = ENCOUNTERS.filter(e => e.id !== 'bell' || ['bell', 'hollow', 'crack'].includes(x.id));
+  // Never the same road event as one of the last three raids.
+  const recent = String(S.flags.lastEv ?? '').split(',');
+  const pool = ENCOUNTERS.filter(e => (e.id !== 'bell' || ['bell', 'hollow', 'crack'].includes(x.id)) && (e.id !== 'gears' || x.id !== 'rust') && !recent.includes(e.id));
   const ev = pick(pool);
+  S.flags.lastEv = [ev.id, ...recent].slice(0, 3).join(',');
   S.raid = { rift: x.id, ends: Date.now() + total, total, power: squadPower(), mods: { loot: 0, gold: 0, rare: 0 },
     ev: { id: ev.id, at: 0.3 + rnd() * 0.15, done: false }, fight: { at: 0.72 + rnd() * 0.1, done: false }, log: [`The squad heads into ${x.name}: ${top3().map(h => h.name).join(', ')}.`] };
   openRift = x.id; save(); render(); buzz(30); sfx('go'); track('raid_started', { rift: x.id });
@@ -708,7 +722,7 @@ async function smeltInner() {
     addMat(el as El, +r as Rarity); S.gold += 5;
     const near = RECIPES.filter(r => !S.found[r.key]).map(r => r.key.split('+').filter(e => els.includes(e as El)).length).sort((a, b) => b - a)[0] ?? 0;
     sfx('bad'); useHeart = false; save(); render();
-    toast(`Slag. The metal would not fuse; one piece was recovered. ${near >= 2 ? 'The furnace hums: you are close to a recipe.' : 'Try other elements.'}`, 'warn');
+    toast(`Slag. The metal would not fuse; one piece was recovered. ${near >= 2 ? `The furnace hums: ${near} of these elements belong together in a recipe nobody has forged yet.` : 'None of these pairs belong together. Try other elements.'}`, 'warn');
     return;
   }
   let rarity = Math.min(2, Math.floor((rars.reduce((a, b) => a + b, 0) / rars.length) + (quality >= 90 ? 0.5 : 0))) as Rarity;
@@ -824,16 +838,19 @@ async function openChestInner() {
 // ---------- squad ----------
 function squadView() {
   const t3 = new Set(top3().map(h => h.id));
-  return `${head('Your people', 'Heroes', 'The three strongest go on raids. Gear from the forge adds power and opens farther rifts. Some road events need a specific class.')}
+  return `${head('Your people', 'Heroes', 'The three strongest go on raids. Each hero wears four pieces of gear: weapon, armor, amulet and tool. Gear adds power and opens farther rifts. Some road events need a specific class.')}
   <section class="squad">${S.heroes.slice().sort((a, b) => heroPower(b) - heroPower(a)).map((h, i) => {
-    const it = S.items.find(x => x.id === h.itemId);
-    const free = S.items.filter(x => (!S.heroes.some(o => o.itemId === x.id) || x.id === h.itemId) && !(S.listings ?? []).some(l => l.ref === x.id));
+    const gearSel = SLOTS.map(slot => {
+      const it = S.items.find(x => x.id === h.gear?.[slot]);
+      const free = S.items.filter(x => x.slot === slot && (!worn(x.id) || x.id === it?.id) && !listed(x.id));
+      return `<label class="equip">${it ? itemImg(it.icon, 'eq-ic') : '<span class="eq-empty"></span>'}<select data-equip="${h.id}:${slot}" aria-label="${slot} for ${h.name}"><option value="">${slot[0].toUpperCase() + slot.slice(1)}: none</option>
+        ${free.map(x => `<option value="${x.id}" ${x.id === it?.id ? 'selected' : ''}>${x.name}${x.serial ? ' #' + x.serial : ''} (+${x.power})</option>`).join('')}</select></label>`;
+    }).join('');
     return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${cardHTML(h, heroPower(h))}
       ${t3.has(h.id) ? '<span class="badge">Raid squad</span>' : ''}
       <small class="skill">${CLASSES[h.cls].skill}</small>
       <button class="btn sm train" data-train="${h.id}" ${S.gold >= trainCost(h) ? '' : 'disabled'}>Train +1 power <small>${trainCost(h)} gold</small></button>
-      <label class="equip">${it ? itemImg(it.icon, 'eq-ic') : '<span class="eq-empty"></span>'}<select data-equip="${h.id}"><option value="">No gear</option>
-      ${free.map(x => `<option value="${x.id}" ${x.id === it?.id ? 'selected' : ''}>${x.name}${x.serial ? ' #' + x.serial : ''} (+${x.power})</option>`).join('')}</select></label></div>`;
+      <div class="gear">${gearSel}</div></div>`;
   }).join('')}</section>
   <section class="box dossier"><h3>Guild roster <span>${S.heroes.filter((h, i, all) => all.findIndex(o => o.hid === h.hid) === i).length}/${HEROES.length}</span></h3>
     <p class="dos-note">Twenty heroes answer the forge. Any of them can come out of a chest at any tier, from Common to Legendary. Each card shows your best copy.</p>
@@ -1070,7 +1087,8 @@ function bind() {
   document.getElementById('open')?.addEventListener('click', openChest);
   document.getElementById('claim')?.addEventListener('click', () => { S.betaChest = true; S.chests++; save(); sfx('good'); render(); toast('Beta tester chest claimed. You need a key to open it.'); });
   app.querySelectorAll<HTMLSelectElement>('[data-equip]').forEach(s => s.onchange = () => {
-    const h = S.heroes.find(x => x.id === s.dataset.equip)!; h.itemId = s.value || undefined; save(); sfx('equip'); render();
+    const [hid, slot] = s.dataset.equip!.split(':'); const h = S.heroes.find(x => x.id === hid)!;
+    h.gear ??= {}; if (s.value) h.gear[slot] = s.value; else delete h.gear[slot]; save(); sfx('equip'); render();
   });
 }
 
