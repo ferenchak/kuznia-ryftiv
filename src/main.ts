@@ -576,7 +576,7 @@ function holdStart() {
       <div class="hp-go"><span class="charges">${Array.from({ length: maxCharges() }, (_, i) => `<i class="${i < c.n ? 'on' : ''}"></i>`).join('')}<small>${c.n} of ${maxCharges()} charges${c.n < maxCharges() ? `, next in ${fmtTime(nextCharge())}` : ''}</small></span>
         <button class="btn primary big" id="hgo">${c.n || first ? (mode === 'delve' ? 'Enter the rift' : 'Hold the Rift') : 'Practise (no rewards)'}</button></div></div>`;
     bindArt(m);
-    const mu = heroModel(sel); if (mu) stage3d(m.querySelector<HTMLElement>('.hp-art3d')!, mu, { clip: 'idle', spin: 0.4, drag: false, tilt: 0.1, zoom: 1.45 });
+    const mu = heroModel(sel); if (mu) stage3d(m.querySelector<HTMLElement>('.hp-art3d')!, mu, { clip: 'idle', spin: 0.4, drag: false, tilt: 0.1, zoom: 2.2 });
     m.querySelector('#hx')!.addEventListener('click', () => closeModal(m));
     m.querySelectorAll<HTMLButtonElement>('[data-h]').forEach(b => b.onclick = () => { sel = pool.find(h => h.id === b.dataset.h)!; draw(); m.querySelector<HTMLElement>(`[data-h="${sel.id}"]`)?.focus(); });
     m.querySelectorAll<HTMLButtonElement>('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m as 'delve' | 'hold'; hs.mode = mode; draw(); m.querySelector<HTMLElement>(`[data-m="${mode}"]`)?.focus(); });
@@ -612,7 +612,7 @@ function heroShowcase(h: Hero) {
   m.querySelector('.x')!.addEventListener('click', () => closeModal(m));
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
   const host = m.querySelector<HTMLElement>('.hst-stage')!;
-  stage3d(host, url, { clip: 'idle', spin: 0.35, tilt: 0.06, zoom: 1.55 }).then(st => {
+  stage3d(host, url, { clip: 'idle', spin: 0.35, tilt: 0.06, zoom: 1.85 }).then(st => {
     if (!st) { m.querySelector('.hst-moves')?.remove(); m.querySelector('.hst-hint')?.remove(); return; }
     m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.disabled = false);
     m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.onclick = () => {
@@ -1361,7 +1361,7 @@ function squadView() {
       const free = S.items.filter(x => x.slot === slot && (!worn(x.id) || x.id === it?.id) && !listed(x.id));
       return `<button ${onExped(h.id) ? 'disabled' : ''} class="gslot ${it ? 'on' : ''} ${!it && free.length ? 'can' : ''}" data-gear="${h.id}:${slot}" aria-label="${slot} for ${h.name}: ${it ? it.name : 'empty'}">${it ? itemImg(it.icon, 'eq-ic') : `<span class="eq-empty">${free.length ? '+' : ''}</span>`}<span><small>${slot[0].toUpperCase() + slot.slice(1)}</small><b>${it ? `+${it.power}` : free.length ? `${free.length} free` : 'None'}</b></span></button>`;
     }).join('');
-    return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${heroModel(h) ? cardHTML(h, heroPower(h)).replace(/<\/div>\s*$/, `<button class="h3d-btn" data-h3d="${h.id}" aria-label="View ${h.name} in 3D">View in 3D</button></div>`) : cardHTML(h, heroPower(h))}
+    return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${heroModel(h) ? cardHTML(h, heroPower(h)).replace(/<\/div>\s*$/, `<button class="h3d-btn" data-h3d="${h.id}" aria-label="View ${h.name} in 3D">3D</button></div>`) : cardHTML(h, heroPower(h))}
       ${t3.has(h.id) ? '<span class="sq-badge">Raid squad</span>' : ''}
       ${superHTML(h)}
       ${levelHTML(h)}

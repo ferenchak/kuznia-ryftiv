@@ -1613,3 +1613,7 @@ body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .penn
 .hs-floor li.done { color: #7d72a3; } .hs-floor li.done i { background: #3ee6d0; border-color: #3ee6d0; }
 .hs-floor li.now { background: #3ee6d022; color: #f3ead8; font-weight: 700; } .hs-floor li.now i { background: #ffc247; border-color: #ffc247; box-shadow: 0 0 10px #ffc247; }
 @media (max-width: 1099px), (orientation: portrait) { .hr-side { display: none; } .holdrun:has(.hr-side) { grid-template-columns: 1fr; } .holdrun:has(.hr-side) .hr-stage { grid-column: 1; } }
+/* v10 hero art: full-figure cutouts with margin, so the figure stands above the name plate instead of behind it. */
+.hcard .hc-art { top: 7%; height: 64%; object-position: 50% 100%; }
+.hcard .h3d-btn { left: auto; right: 8px; bottom: auto; top: 44px; translate: none; }
+.hcard .h3d-btn { min-width: 44px; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 12px; top: 40px; }
