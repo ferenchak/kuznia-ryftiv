@@ -308,8 +308,8 @@ function nextStep(): Step {
 // Buildings stand on eight plots around the Rift. Positions are percent of the painted scene: t = phone portrait, w = wide.
 const PLOTS: Record<BId | 'market' | 'plot', { t: [number, number]; w: [number, number] }> = {
   keep: { t: [35, 30], w: [50, 17] }, hall: { t: [65, 30], w: [72, 24] }, furnace: { t: [18, 41], w: [30, 24] },
-  tower: { t: [81, 41], w: [83, 44] }, gate: { t: [15, 54], w: [17, 44] }, sluice: { t: [80, 54], w: [25, 68] },
-  market: { t: [33, 68], w: [77, 68] }, plot: { t: [67, 68], w: [50, 79] },
+  tower: { t: [81, 41], w: [84, 40] }, gate: { t: [15, 54], w: [17, 44] }, sluice: { t: [80, 54], w: [33, 72] },
+  market: { t: [33, 68], w: [76, 72] }, plot: { t: [67, 68], w: [50, 79] },
 };
 const VAULT_POS = { t: [50, 52], w: [50, 60] };
 const bl = (id: BId) => S.bld![id] ?? 0;

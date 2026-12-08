@@ -1200,3 +1200,5 @@ html.in-run, html.in-run body { overflow: hidden; }
   .herobox { grid-template-columns: 138px minmax(0, 1fr); }
   .herobox .hc-plate small { font-size: 10px; gap: 4px; }
 }
+/* Install sits on the slate HUD: outline it in bone instead of the light ghost fill. */
+.hud .btn.ghost { background: transparent; color: var(--bone, #e9e4d8); border-color: rgba(233, 228, 216, .45); box-shadow: none; }
