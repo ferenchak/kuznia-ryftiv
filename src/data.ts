@@ -16,7 +16,7 @@ export const ELEMENTS: Record<El, { name: string; color: string; prop: string; g
 
 export const RARITY = ['Common', 'Rare', 'Epic', 'Legendary'] as const;
 export const RARITY_COLOR = ['#9aa3b8', '#3fb6ff', '#c06bff', '#ffd166'];
-// Hero tiers. Any of the twenty heroes can come out of a chest at any tier: same person, richer card.
+// Hero tiers. Any of the forty heroes can come out of a chest at any tier: same person, richer card.
 export type Tier = 0 | 1 | 2 | 3 | 4;
 export const TIER = ['Common', 'Uncommon', 'Rare', 'Mythic', 'Legendary'] as const;
 export const TIER_COLOR = ['#aab3c2', '#4fc27a', '#3f9cff', '#a764ff', '#f0b43c'];
@@ -82,7 +82,7 @@ export const CLASSES: Record<HeroClass, { name: string; color: string; skill: st
     bio: 'Former miner. His clockwork spider sees in the dark better than anyone. The only thing he fears is open sky.' },
 };
 
-// Twenty named heroes, each with a fixed trade. A chest rolls the tier from the public pool,
+// Forty named heroes, each with a fixed trade. A chest rolls the tier from the public pool,
 // then a hero: the first seven turn up most often, the last three least. Art lives at /art/v3/h-<id>.webp.
 export interface HeroDef { id: string; cls: HeroClass; name: string; rarity: Rarity; line: string } // rarity: how often this hero turns up in chests
 export const HEROES: HeroDef[] = [
@@ -105,6 +105,26 @@ export const HEROES: HeroDef[] = [
   { id: 'marta', cls: 'medic', rarity: 2, name: 'Marta Stitch', line: 'Sews wounds shut with thread spun from rift light. Her lantern mask never goes out.' },
   { id: 'kael', cls: 'warden', rarity: 3, name: 'Kael, the Last Gate', line: 'The crystal grew into his armour and he let it. He carries what is left of the capital on his back.' },
   { id: 'vira', cls: 'hacker', rarity: 3, name: 'Vira Cipher, the Unwritten', line: 'Rewrote one rune too many and became part of the script. She floats now.' },
+  { id: 'yevka', cls: 'smith', rarity: 1, name: 'Yevka Bellows', line: 'Sang in the choir until the choir hall burned. Now she blows the forge by breath and sings while it roars.' },
+  { id: 'taras', cls: 'smith', rarity: 2, name: 'Taras Quench', line: 'Tempers blades in rift water. The steel comes out cold enough to stop a charge.' },
+  { id: 'zoryana', cls: 'smith', rarity: 3, name: 'Zoryana Starcatcher', line: 'Caught a falling shard bare-handed the night of the Crack. Her hand still glows.' },
+  { id: 'kit', cls: 'hacker', rarity: 0, name: 'Kit Wirecut', line: 'Trap-wire tinkerer from the lower town. Every pocket holds something that bites.' },
+  { id: 'myron', cls: 'hacker', rarity: 1, name: 'Myron Static', line: 'Lineman struck by teal lightning, twice. The third time, the lightning asked his permission.' },
+  { id: 'lesya', cls: 'hacker', rarity: 2, name: 'Lesya Glyph', line: 'Scribe who writes runes on enemies. They read them, then they stop moving.' },
+  { id: 'yarko', cls: 'hunter', rarity: 1, name: 'Yarko Snare', line: 'Trapper who counts every step. He knows where you will put your foot.' },
+  { id: 'bila', cls: 'hunter', rarity: 2, name: 'Bila the Owl', line: 'Night archer in a cloak of white feathers. She never misses twice.' },
+  { id: 'vovk', cls: 'hunter', rarity: 3, name: 'Vovk, Grey Pack', line: 'Leads three wolves that were never tamed. They simply agree with him.' },
+  { id: 'zina', cls: 'oracle', rarity: 1, name: 'Zina Tealeaf', line: 'Reads futures in rift tea. The leaves are rarely kind, and never wrong.' },
+  { id: 'iryna', cls: 'oracle', rarity: 2, name: 'Iryna Mirror', line: 'Carries a shard that shows another her. The other one fights back.' },
+  { id: 'svit', cls: 'oracle', rarity: 3, name: 'Little Svit', line: 'A child who has glowed since the night of the Crack. The dark keeps its distance.' },
+  { id: 'stepan', cls: 'warden', rarity: 0, name: 'Stepan Millstone', line: 'Miller who rolls his stone into fights. Flour first, questions later.' },
+  { id: 'halyna', cls: 'warden', rarity: 2, name: 'Halyna Palisade', line: 'Built a wall around her village, then stood on it for a week.' },
+  { id: 'fedir', cls: 'medic', rarity: 0, name: 'Fedir Splint', line: 'Bonesetter with a cart of planks. He has never lost a leg he could reach.' },
+  { id: 'lada', cls: 'medic', rarity: 1, name: 'Lada Moss', line: 'Grows healing moss in the ruins. It grows on her, too.' },
+  { id: 'ivo', cls: 'scout', rarity: 0, name: 'Ivo Rope', line: 'Climber, never without a hook. If there is a ledge, he is already on it.' },
+  { id: 'orysia', cls: 'scout', rarity: 1, name: 'Orysia Chalk', line: 'Smuggler with a smoke lantern. Nobody has ever seen her leave.' },
+  { id: 'mykyta', cls: 'scout', rarity: 2, name: 'Mykyta Mole', line: 'Digs faster than he walks. Comes up where you least want him.' },
+  { id: 'oles', cls: 'scout', rarity: 3, name: 'Oles Nightwalk', line: 'Walked the Crack\'s edge and came back quiet. Shadows step aside for him.' },
   { id: 'alder', cls: 'oracle', rarity: 3, name: 'Old Alder, Root of the Crack', line: 'The oak that grew where the first shard fell. His heart is the shard.' },
 ];
 export const COMMON_HERO: Record<HeroClass, string> = { smith: 'bor', hacker: 'lira', hunter: 'wren', oracle: 'eos', warden: 'tor', medic: 'olena', scout: 'pylyp' };
@@ -195,7 +215,7 @@ export const FAQ: [string, string][] = [
   ['What is Riftforge?', 'A crafting game set in a dark world under a cracked sky. You build a squad, raid rifts for ore, forge items in a smelting mini-game and discover recipes. Whoever forges a recipe first is written into the Book. In this prototype the Book lives in your browser; at launch first forgers are recorded on-chain.'],
   ['How much does it cost?', 'Playing is free. Beaten guardians leave chests, and Guild keys come with every guild level and with the daily tasks. At launch you can also buy keys: 1 SOL per key, at most 10 per wallet, 10,000 keys in total.'],
   ['What is gold for?', 'Gold is the game\'s own currency. You earn it on raids, from guardians, daily gifts and sales, and spend it on training, market heroes and road events. Gold is never paid out in SOL.'],
-  ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. A chest opened with a Guild key (earned in play) gives a Common, Uncommon or Rare hero: 70%, 24% and 6%. A chest opened with a bought key draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the twenty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
+  ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. A chest opened with a Guild key (earned in play) gives a Common, Uncommon or Rare hero: 70%, 24% and 6%. A chest opened with a bought key draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the forty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
   ['Why can keys be sold but chests cannot?', 'Chests are bound to the player\'s wallet so bots cannot hoard them. A key is a regular token: you can transfer or resell it.'],
   ['How is randomness handled?', 'In the live game the chest result comes from verifiable on-chain randomness (VRF), so anyone can check that the odds are not rigged. This prototype uses the browser\'s random generator.'],
   ['How does co-op work in raids?', 'In the tunnels you can meet another squad. You can join forces, trade, or pass by. In the alpha these are other players\' squads; in this prototype they are Guild squads.'],
@@ -265,5 +285,25 @@ export const POWERS: Record<string, Power> = {
   ruzha: { name: 'Bee Swarm', text: 'Bees sting 3 enemies for 50% a second for 8 s.', cd: 20, kind: 'summon', v: 0.5, t: 8, n: 3, passive: 'Heal pickups +30%' },
   marta: { name: 'Lightstitch', text: 'Stitch 5 enemies together; a hit on one hits all, 6 s.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
   pylyp: { name: 'Spider Drone', text: 'His spider gathers drops and shoots for 60% for 15 s.', cd: 20, kind: 'summon', v: 0.6, t: 15, n: 1, passive: 'Pickup radius +40%' },
+  yevka: { name: 'Bellows Blast', text: 'A cone of forge wind: 150% damage, pushes enemies back.', cd: 12, kind: 'burst', v: 1.5, r: 200, passive: 'Strike zone in the Furnace +5%' },
+  taras: { name: 'Quench', text: 'Freeze every enemy on screen for 2.5 s.', cd: 22, kind: 'control', v: 1, r: 9000, t: 2.5, passive: 'Frozen enemies drop ore 10% more' },
+  zoryana: { name: 'Shardfall', text: '5 falling shards, 400% each.', cd: 25, kind: 'fan', v: 4, n: 5, passive: 'Her gear counts 20% stronger' },
+  kit: { name: 'Wire Mines', text: 'Drop 4 mines that burst for 250%.', cd: 14, kind: 'dash', v: 2.5, r: 160, passive: 'Pickup radius +15%' },
+  myron: { name: 'Live Wire', text: 'An aura of lightning, 60% a second for 6 s.', cd: 18, kind: 'zone', v: 0.6, r: 170, t: 6, passive: '+10% crit chance' },
+  lesya: { name: 'Glyph Lock', text: 'Lock every enemy near you in runes for 3 s.', cd: 16, kind: 'control', v: 1, r: 260, t: 3, passive: '+20% damage to elites' },
+  yarko: { name: 'Snare Field', text: 'Root enemies within 5 m for 3 s.', cd: 16, kind: 'control', v: 1, r: 230, t: 3, passive: 'Speed +10%' },
+  bila: { name: 'Owl Sight', text: 'Every hit lands 50% harder for 8 s.', cd: 22, kind: 'buff', v: 1.5, t: 8, passive: '+15% crit chance' },
+  vovk: { name: 'Pack Howl', text: 'Three wolves fight for 12 s, 100% bites.', cd: 26, kind: 'summon', v: 1, t: 12, n: 3, passive: 'Summons last 30% longer' },
+  zina: { name: 'Dark Leaves', text: 'Enemies near you take 30% a second for 8 s and slow down.', cd: 16, kind: 'zone', v: 0.3, r: 220, t: 8, passive: 'One free card reroll per run' },
+  iryna: { name: 'Mirror Twin', text: 'Her reflection attacks beside her for 8 s.', cd: 20, kind: 'summon', v: 0.6, t: 8, n: 1, passive: 'Superpower comes back 8% faster' },
+  svit: { name: 'Lantern Bloom', text: '600% to every enemy on screen.', cd: 30, kind: 'burst', v: 6, r: 9000, passive: 'Heal pickups +30%' },
+  stepan: { name: 'Millstone', text: 'Roll a millstone through a line: 300%.', cd: 12, kind: 'cone', v: 3, r: 420, passive: 'Health +20%' },
+  halyna: { name: 'Palisade', text: 'A wall of stakes stops every hit for 5 s.', cd: 20, kind: 'shield', v: 99, t: 5, passive: 'Health +30%' },
+  fedir: { name: 'Splint Up', text: 'Heal 25% and move 30% faster for 8 s.', cd: 15, kind: 'heal', v: 0.25, t: 8, passive: '+1 health a second' },
+  lada: { name: 'Moss Bed', text: 'A moss patch slows enemies and burns them 40% a second.', cd: 22, kind: 'zone', v: 0.4, r: 200, t: 8, passive: 'Heal pickups +50%' },
+  ivo: { name: 'Grapple', text: 'Dash 6 m with a hook; three bursts of 250%.', cd: 9, kind: 'dash', v: 2.5, r: 240, passive: 'Speed +10%' },
+  orysia: { name: 'Smoke Lantern', text: 'Smoke hides you: dodge the next 4 hits.', cd: 16, kind: 'shield', v: 4, passive: '8% chance to dodge' },
+  mykyta: { name: 'Tunnel', text: 'Burrow and erupt: 350% around you, stun 1 s.', cd: 18, kind: 'burst', v: 3.5, r: 160, t: 1, passive: 'Ore drops +15%' },
+  oles: { name: 'Nightwalk', text: 'A shadow strike: 12 blades, 150% each.', cd: 22, kind: 'fan', v: 1.5, n: 12, passive: '+10% crit chance' },
   sava: { name: 'Chalk Dash', text: 'Dash 6 m and leave 3 marks that explode for 200%.', cd: 10, kind: 'dash', v: 2, r: 240, passive: 'Speed +10%' },
 };

@@ -1123,6 +1123,8 @@ const MILESTONES: [number, string, () => void][] = [
   [10, 'a Guild key and 200 gold', () => { S.bkeys = (S.bkeys ?? 0) + 1; S.gold += 200; }],
   [15, 'two Guild keys', () => { S.bkeys = (S.bkeys ?? 0) + 2; }],
   [20, '500 gold and the title Keeper of the Twenty', () => { S.gold += 500; S.flags.keeper = true; }],
+  [30, 'two Guild keys and 800 gold', () => { S.bkeys = (S.bkeys ?? 0) + 2; S.gold += 800; }],
+  [40, '1,500 gold and the title Keeper of the Forty', () => { S.gold += 1500; S.flags.keeper40 = true; }],
 ];
 const found = () => new Set(S.heroes.filter(h => h.src !== 'market').map(h => h.hid)).size; // heroes bought for gold do not count
 function milestones() {
@@ -1226,7 +1228,7 @@ function squadView() {
   }).join('')}</section>
   <section class="box dossier"><h3>Guild roster <span>${found()}/${HEROES.length} found</span></h3>
     <div class="meter"><div style="width:${found() / HEROES.length * 100}%"></div></div>
-    <p class="dos-note">${nextMs ? `Find ${nextMs[0]} different heroes for ${nextMs[1]}. ` : 'All twenty found. '}Twenty heroes answer the forge. Any of them can come out of a chest at any tier, from Common to Legendary. Each card shows your best copy.</p>
+    <p class="dos-note">${nextMs ? `Find ${nextMs[0]} different heroes for ${nextMs[1]}. ` : 'All forty found. '}Forty heroes answer the forge. Any of them can come out of a chest at any tier, from Common to Legendary. Each card shows your best copy.</p>
     <ul class="roster">${HEROES.map(d => {
       const mine = S.heroes.filter(h => h.hid === d.id), have = mine.length > 0;
       const best = have ? Math.max(...mine.map(h => h.rarity)) as Tier : 0;
