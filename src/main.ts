@@ -213,6 +213,7 @@ function go(t: Tab) {
 }
 
 function render() {
+  milestones();
   const ae = document.activeElement as HTMLElement | null;
   const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-mat', 'data-rift'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
   renderInner();
@@ -365,7 +366,7 @@ function settleSales() {
     if (!l.sellAt || Date.now() < l.sellAt) continue;
     const h = S.heroes.find(x => x.id === l.ref), it = S.items.find(x => x.id === l.ref);
     const value = h ? heroValue(h) : it ? itemValue(it) : 0;
-    if (!value || l.price > EXCH_CAP * value) { l.sellAt = 0; continue; } // listed under older, looser rules
+    if (!value || l.price > EXCH_CAP * value || (h && h.rarity > 2)) { l.sellAt = 0; continue; } // listed under older, looser rules
     // Over today's budget: wait for tomorrow. The first sale of a day always goes through, so a Legendary can still sell.
     if (l.price > exchLeft() && S.exch?.day === dayKey() && S.exch.spent > 0) continue;
     track('exchange_sale', { kind: l.kind, tier: h?.rarity ?? -1, gold: l.price });
@@ -520,6 +521,7 @@ function startRaid(id: string) {
 }
 
 function tick() {
+  if (S.exped && !S.flags.exReady && Date.now() >= S.exped.ends) { S.flags.exReady = true; render(); toast('The expedition is back. Collect it on the Raids map.', 'epic'); }
   const r = S.raid; if (!r || document.querySelector('.title, .tale')) return; // road events wait until the front door closes
   if (r.ev && !r.ev.done && r.ev.paused === undefined && 1 - (r.ends - Date.now()) / r.total >= r.ev.at) {
     r.ev.paused = Math.max(0, r.ends - Date.now()); save(); buzz([60, 40, 60]); sfx('alert');
@@ -766,7 +768,7 @@ function chestsView() {
       <div class="counts"><span class="chip lg">Chests <b>${S.chests}</b></span><span class="chip lg" title="Guild keys are earned in play and bound to you">${img('key-sm', 'chip-ic')}Guild keys <b>${S.bkeys ?? 0}</b></span><span class="chip lg" title="Bought keys can be traded at launch">${img('key-sm', 'chip-ic')}Bought keys <b>${S.keys}</b></span></div>
       ${!S.chests ? '<button class="btn primary big" disabled>No chest yet</button>' : !keyCount() ? '<button class="btn primary big" disabled>You need a key</button>' : `<div class="openrow">
         ${S.bkeys ? '<button class="btn primary big" id="open">Open with a Guild key<small>Common to Rare</small></button>' : ''}
-        ${S.keys ? '<button class="btn primary big" id="open-paid">Open with a bought key<small>Fixed pool, up to Legendary</small></button>' : ''}</div>`}
+        ${S.keys && S.pool.some(n => n > 0) ? '<button class="btn primary big" id="open-paid">Open with a bought key<small>Fixed pool, up to Legendary</small></button>' : ''}</div>`}
       ${S.flags.freeKey ? '' : '<button class="btn ghost" id="freekey">Take one free tester key</button>'}
       <p class="muted vault-how">Chests come from beaten guardians: the first win over each one always leaves a chest. Guild keys come with every guild level and with today's tasks, and open a Guild chest: Common ${GUILD_ODDS[0]}%, Uncommon ${GUILD_ODDS[1]}%, Rare ${GUILD_ODDS[2]}%. Only bought keys draw from the fixed pool.</p>
       ${S.betaChest ? '' : S.items.length ? `<button class="btn ghost" id="claim">Claim your beta tester chest</button>`
@@ -856,12 +858,12 @@ const MILESTONES: [number, string, () => void][] = [
   [15, 'two Guild keys', () => { S.bkeys = (S.bkeys ?? 0) + 2; }],
   [20, '500 gold and the title Keeper of the Twenty', () => { S.gold += 500; S.flags.keeper = true; }],
 ];
-const found = () => new Set(S.heroes.map(h => h.hid)).size;
+const found = () => new Set(S.heroes.filter(h => h.src !== 'market').map(h => h.hid)).size; // heroes bought for gold do not count
 function milestones() {
   for (const [n, what, pay] of MILESTONES) {
     if (found() < n || S.flags[`ms-${n}`]) continue;
     S.flags[`ms-${n}`] = true; pay(); track('collection_milestone', { heroes: n });
-    setTimeout(() => toast(`${n} heroes found: ${what}.`, 'epic'), 2400);
+    setTimeout(() => toast(`${n} heroes found: ${what}.`, 'epic'), 2400); save();
   }
 }
 
@@ -873,7 +875,7 @@ function expedHTML() {
   if (e) {
     const left = e.ends - Date.now();
     return `<div class="box exped"><div><h3>Expedition</h3><p class="muted">${e.heroes.length} ${e.heroes.length === 1 ? 'hero is' : 'heroes are'} out in the far rifts, power ${e.power}.</p></div>
-      ${left > 0 ? `<span class="ex-time">Back in ${Math.floor(left / 3600_000)} h ${Math.ceil(left % 3600_000 / 60_000)} min</span>` : '<button class="btn primary" id="exped-take">Collect the expedition</button>'}</div>`;
+      ${left > 0 ? `<span class="ex-time">Back in ${Math.floor(left / 3600_000)} h ${Math.floor(left % 3600_000 / 60_000)} min</span>` : '<button class="btn primary" id="exped-take">Collect the expedition</button>'}</div>`;
   }
   const b = bench(), p = b.reduce((a, h) => a + heroPower(h), 0);
   return `<div class="box exped"><div><h3>Expedition</h3><p class="muted">${b.length ? `Send the ${b.length} ${b.length === 1 ? 'hero' : 'heroes'} outside your raid squad away for 4 hours. They bring back about ${4 + Math.floor(p / 15)} pieces of ore and ${40 + p} gold while you are gone.` : 'Heroes outside your raid squad can go on a 4 hour expedition. Find a fourth hero in a chest.'}</p></div>
@@ -881,7 +883,7 @@ function expedHTML() {
 }
 function startExped() {
   const b = bench(); if (!b.length || S.exped) return;
-  S.exped = { ends: Date.now() + EXPED_MS, heroes: b.map(h => h.id), power: b.reduce((a, h) => a + heroPower(h), 0) };
+  S.flags.exReady = false; S.exped = { ends: Date.now() + EXPED_MS, heroes: b.map(h => h.id), power: b.reduce((a, h) => a + heroPower(h), 0) };
   track('expedition_started', { heroes: b.length }); save(); sfx('good'); render(); toast('The expedition sets out. Come back in 4 hours.');
 }
 function takeExped() {
@@ -889,7 +891,7 @@ function takeExped() {
   const open = RIFTS.filter(x => squadPower() >= x.minPower), els = [...new Set(open.flatMap(x => x.els))];
   const got: [El, Rarity][] = [];
   for (let i = 0; i < 4 + Math.floor(e.power / 15); i++) { const el = pick(els); const r = oreRarity(0.02); addMat(el, r); got.push([el, r]); }
-  const gold = 40 + e.power; S.gold += gold; S.exped = undefined;
+  const gold = 40 + e.power; S.gold += gold; S.exped = undefined; S.flags.exReady = false;
   track('expedition_finished', { items: got.length }); save(); sfx('loot');
   const m = modal(`<div class="panel haul"><small class="kicker">Expedition</small><h2>Back from the far rifts</h2>
     <div class="haul-grid">${got.map(([el, rar], i) => `<span class="htile r${rar}" style="--i:${i};--rc:${RARITY_COLOR[rar]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[rar]}</em></span>`).join('')}
@@ -907,7 +909,7 @@ function autoEquip() {
   save(); sfx('equip'); render(); toast('Your raid squad wears the best gear you have.');
 }
 function gearPicker(hid: string, slot: string) {
-  const h = S.heroes.find(x => x.id === hid); if (!h) return;
+  const h = S.heroes.find(x => x.id === hid); if (!h || onExped(h.id)) return;
   const cur = h.gear?.[slot];
   const free = S.items.filter(x => x.slot === slot && (!worn(x.id) || x.id === cur) && !listed(x.id)).sort((a, b) => b.power - a.power);
   const m = modal(`<div class="panel picker"><small class="kicker">${h.name}</small><h2>${slot[0].toUpperCase() + slot.slice(1)}</h2>
@@ -920,9 +922,9 @@ function gearPicker(hid: string, slot: string) {
   m.querySelector('#ok')!.addEventListener('click', () => closeModal(m));
 }
 function fuse(keepId: string) {
-  const keep = S.heroes.find(h => h.id === keepId); if (!keep) return;
+  const keep = S.heroes.find(h => h.id === keepId); if (!keep || onExped(keep.id)) return;
   const t = new Set(top3().map(h => h.id));
-  const dup = S.heroes.filter(h => h.hid === keep.hid && h.id !== keep.id && !t.has(h.id) && !listed(h.id) && !onExped(h.id)).sort((a, b) => a.rarity - b.rarity || a.base - b.base)[0];
+  const dup = S.heroes.filter(h => h.hid === keep.hid && h.id !== keep.id && !t.has(h.id) && !listed(h.id) && !onExped(h.id) && h.rarity <= keep.rarity && !(h.rarity >= 3 && h.serial)).sort((a, b) => a.rarity - b.rarity || a.base - b.base)[0];
   if (!dup) return;
   S.heroes = S.heroes.filter(h => h.id !== dup.id); keep.base += 3 + dup.rarity * 2;
   track('hero_fused', { tier: dup.rarity }); save(); sfx('good'); render(); toast(`${keep.name} took in a copy: +${3 + dup.rarity * 2} power.`, 'epic');
@@ -936,14 +938,14 @@ function squadView() {
     const gearSel = SLOTS.map(slot => {
       const it = S.items.find(x => x.id === h.gear?.[slot]);
       const free = S.items.filter(x => x.slot === slot && (!worn(x.id) || x.id === it?.id) && !listed(x.id));
-      return `<button class="gslot ${it ? 'on' : ''} ${!it && free.length ? 'can' : ''}" data-gear="${h.id}:${slot}" aria-label="${slot} for ${h.name}: ${it ? it.name : 'empty'}">${it ? itemImg(it.icon, 'eq-ic') : `<span class="eq-empty">${free.length ? '+' : ''}</span>`}<span><small>${slot[0].toUpperCase() + slot.slice(1)}</small><b>${it ? `+${it.power}` : free.length ? `${free.length} free` : 'None'}</b></span></button>`;
+      return `<button ${onExped(h.id) ? 'disabled' : ''} class="gslot ${it ? 'on' : ''} ${!it && free.length ? 'can' : ''}" data-gear="${h.id}:${slot}" aria-label="${slot} for ${h.name}: ${it ? it.name : 'empty'}">${it ? itemImg(it.icon, 'eq-ic') : `<span class="eq-empty">${free.length ? '+' : ''}</span>`}<span><small>${slot[0].toUpperCase() + slot.slice(1)}</small><b>${it ? `+${it.power}` : free.length ? `${free.length} free` : 'None'}</b></span></button>`;
     }).join('');
     return `<div class="herobox ${t3.has(h.id) ? 'active' : ''}" style="--i:${i}">${cardHTML(h, heroPower(h))}
       ${t3.has(h.id) ? '<span class="badge">Raid squad</span>' : ''}
       <small class="skill">${CLASSES[h.cls].skill}</small>
       <button class="btn sm train" data-train="${h.id}" ${S.gold >= trainCost(h) ? '' : 'disabled'}>Train +1 power <small>${trainCost(h)} gold</small></button>
       <div class="gear">${gearSel}</div>
-      ${S.heroes.some(o => o.hid === h.hid && o.id !== h.id && !t3.has(o.id) && !listed(o.id) && !onExped(o.id)) && (t3.has(h.id) || S.heroes.filter(o => o.hid === h.hid).sort((a, b) => b.rarity - a.rarity || b.base - a.base)[0].id === h.id) ? `<button class="btn sm ghost" data-fuse="${h.id}">Fuse a duplicate copy</button>` : ''}
+      ${!onExped(h.id) && S.heroes.some(o => o.hid === h.hid && o.id !== h.id && !t3.has(o.id) && !listed(o.id) && !onExped(o.id) && o.rarity <= h.rarity && !(o.rarity >= 3 && o.serial)) && (t3.has(h.id) || S.heroes.filter(o => o.hid === h.hid).sort((a, b) => b.rarity - a.rarity || b.base - a.base)[0].id === h.id) ? `<button class="btn sm ghost" data-fuse="${h.id}">Fuse a duplicate copy</button>` : ''}
       ${onExped(h.id) ? '<span class="badge exb">On expedition</span>' : ''}</div>`;
   }).join('')}</section>
   <section class="box dossier"><h3>Guild roster <span>${S.heroes.filter((h, i, all) => all.findIndex(o => o.hid === h.hid) === i).length}/${HEROES.length}</span></h3>
@@ -1122,6 +1124,8 @@ function bind() {
     const id = f.dataset.sell!, price = Math.max(1, Math.round(+(f.querySelector('input') as HTMLInputElement).value || 0));
     const h = S.heroes.find(x => x.id === id), it = S.items.find(x => x.id === id);
     if ((!h && !it) || listed(id)) return;
+    if (h && (h.rarity > 2 || onExped(h.id) || top3().some(t => t.id === h.id))) return;
+    if (it && worn(it.id)) return;
     f.querySelector('button')!.disabled = true;
     const value = h ? heroValue(h) : itemValue(it!);
     let sig: string | undefined;
