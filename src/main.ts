@@ -496,6 +496,7 @@ function homeView() {
   const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab) =>
     `<button class="qb ${badge ? 'has' : ''} ${nudge && art === `ic-${nudge}` ? 'nudge' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? ', new' : ''}"><span class="qb-sock">${img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? `<b class="badge">${badge}</b>` : ''}</button>`;
   return `<section class="riftside">
+    ${img('hub-tall', 'scene-fill tall', '')}${img('hub-wide', 'scene-fill wide', '')}
     <div class="scene">
       ${img('hub-tall', 'scene-bg tall', '')}${img('hub-wide', 'scene-bg wide', '')}<span class="rift-breath" aria-hidden="true"></span>
       ${(['keep', 'hall', 'tower', 'sluice'] as BId[]).map(bBtn).join('')}

@@ -1458,3 +1458,14 @@ html:has(.modal) .rift-breath, html:has(.modal) .qb.nudge .qb-ic, html:has(.moda
 .btn:focus-visible, button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible { outline-color: #3ee6d0; }
 .scene::before { z-index: auto; }
 @media (orientation: landscape) and (min-width: 760px) { .vault-spot { width: 12%; } }
+
+/* v7: the whole painted Riftside always fits (contain, not cover), above the dock; the margins show a soft blurred copy. */
+.scene { top: calc((100cqh - var(--dock-h) - var(--safe-b, 0px)) / 2); width: min(100cqw, (100cqh - var(--dock-h) - var(--safe-b, 0px)) * 768 / 1376); }
+.scene-fill { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(22px) brightness(.5) saturate(1.1); pointer-events: none; }
+.scene-fill.wide { display: none; }
+@media (orientation: landscape) and (min-width: 760px) {
+  .scene { width: min(100cqw, (100cqh - var(--dock-h) - var(--safe-b, 0px)) * 1376 / 768); }
+  .scene-fill.tall { display: none; } .scene-fill.wide { display: block; }
+}
+.riftside { height: calc(100dvh - var(--hud-h) - 3px - var(--safe-t)); }
+@media (orientation: landscape) and (min-width: 760px) { .guide { bottom: calc(var(--dock-h) + 16px); } .hubq { top: 12px; translate: none; } }
