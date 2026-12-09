@@ -2,6 +2,7 @@ import './style.css';
 import {
   ALLY_SQUADS, GUILD_ODDS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
   RARITY, RARITY_COLOR, TIER, TIER_COLOR, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
+  LAND,
 } from './data';
 import { elementIcon } from './art';
 import { FACE } from './avatars';
@@ -117,7 +118,7 @@ if (!S.flags.pool2) {
   S.flags.pool2 = true;
 }
 // Saves from before the Riftside: the Keep, Furnace and Raid Gate stand at level 1, the rest are empty plots.
-S.bld ??= { keep: 1, furnace: 1, gate: 1, hall: 0, tower: 0, sluice: 0 };
+S.bld ??= { keep: 1, furnace: 1, gate: 1, hall: 0, tower: 0, sluice: 0 } as Record<BId, number>;
 S.dust ??= 60; S.builds ??= []; // v16: charges turn into energy on the first refreshEnergy() (energy.ts)
 // Saves from before gear slots: the one item a hero wore moves into its own slot.
 for (const h of S.heroes) {
@@ -354,7 +355,7 @@ function nextStep(): Step {
   if (rollDay().paid === false && dailyAllDone()) return { text: 'Claim today\'s reward', sub: 'All three tasks are done: a Guild key and 60 gold.', tab: 'home', ring: 'tasks' };
   if (raidsReady()) return { text: 'Raiders are back', sub: 'Tap the Raid Gate to collect their haul.', tab: 'home', ring: 'gate' };
   if (energy() >= energyCap()) return { text: 'The Rift is restless', sub: `Energy is full at ${energyCap()}. Start a run before it goes to waste.`, tab: 'hold' };
-  const up = (['keep', 'hall', 'furnace', 'tower', 'gate', 'sluice'] as BId[]).find(id => upgradeGate(id).ok);
+  const up = (['keep', 'hall', 'furnace', 'tower', 'gate', 'sluice', ...landIds()] as BId[]).find(id => upgradeGate(id).ok);
   if (up) return { text: `${bl(up) ? 'Upgrade' : 'Build'} the ${bDef(up).name.replace('Riftwatch ', '')}`, sub: bDef(up).effect(bl(up) + 1), tab: 'home', ring: up };
   if (r) return { text: 'Squad on the road', sub: `${Math.max(0, Math.ceil((r.ends - Date.now()) / 1000))} seconds left in ${rift?.name}.`, tab: 'map' };
   if (!S.flags.raid) return { text: 'Send a squad into a rift', sub: 'Raids bring back one rift\'s own ore and guardian chests.', tab: 'map' };
@@ -370,6 +371,8 @@ const PLOTS: Record<BId | 'market' | 'plot', { t: [number, number]; w: [number, 
   keep: { t: [50, 49], w: [50, 47] }, furnace: { t: [50, 30], w: [40, 18] }, hall: { t: [78, 35], w: [58, 18] },
   tower: { t: [82, 49], w: [77, 41] }, gate: { t: [21, 35], w: [26, 34] }, sluice: { t: [79, 61], w: [76, 62] },
   market: { t: [50, 71], w: [61, 79] }, plot: { t: [20, 61], w: [42, 79] },
+  // v16 land: the painted (flat) hub has no room for it, so these sit along the lower edge
+  armory: { t: [22, 84], w: [12, 80] }, shrine: { t: [78, 84], w: [88, 80] }, workshop: { t: [36, 92], w: [24, 90] }, beacon: { t: [64, 92], w: [76, 90] },
 };
 // The vault is a side bonus on its own small plot, not the centre of the town.
 const VAULT_POS = { t: [13, 49], w: [25, 57] };
@@ -412,6 +415,8 @@ const STAGE_NAME: Record<BId, string[]> = {
   keep: ['a watch keep', 'a walled keep', 'a crystal citadel'], furnace: ['an open hearth', 'a smithy', 'a foundry'],
   hall: ['a longhouse', 'a banner hall', 'a hall of statues'], tower: ['a lookout', 'a bell tower', 'a beacon spire'],
   gate: ['a timber arch', 'an expedition gate', 'a gatehouse'], sluice: ['a single channel', 'a water-wheel sluice', 'a wash-house'],
+  armory: ['a weapon store', 'an arsenal', 'a fortified arsenal'], shrine: ['a spirit altar', 'a spirit chapel', 'a spirit cathedral'],
+  workshop: ['a rune bench', 'a rune workshop', 'a rune manufactory'], beacon: ['a lamp post', 'a lighthouse', 'a beacon spire'],
 };
 const marketStage = () => { const l = level(); return l >= 15 ? 3 : l >= 6 ? 2 : 1; };
 // Every level shows: the stage art swaps at 4 and 7, the building grows a little inside a stage, and pennants in your crest colour fill the plot curb.
@@ -613,7 +618,7 @@ function homeView() {
     };
     return `<section class="riftside t3on">
     <div class="t3" id="t3"><div class="t3-labels">
-      ${(['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice'] as BId[]).map(tBtn).join('')}
+      ${(['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).map(tBtn).join('')}
       <div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>
       <div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Hordiy the Surveyor, on the last plot"><span class="plaque ${bl('keep') >= 6 ? '' : 'npc'}"><b>${bl('keep') >= 6 ? 'Listening Well' : 'Hordiy'}</b></span></button></div>
       <div class="t3l t3-vault" data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
@@ -627,7 +632,7 @@ function homeView() {
     ${img('hub-tall', 'scene-fill tall', '')}${img('hub-wide', 'scene-fill wide', '')}
     <div class="scene">
       ${img('hub-tall', 'scene-bg tall', '')}${img('hub-wide', 'scene-bg wide', '')}<span class="rift-breath" aria-hidden="true"></span>
-      ${(['keep', 'hall', 'tower', 'sluice'] as BId[]).map(bBtn).join('')}
+      ${(['keep', 'hall', 'tower', 'sluice', ...landIds()] as BId[]).map(bBtn).join('')}
       <button class="bld" data-tab="market" style="${pos(PLOTS.market)}" aria-label="Market">${img(`b-market-${marketStage()}-sm`, 'b-art', '')}<span class="plaque"><b>Market</b></span></button>
       ${(['gate', 'furnace'] as BId[]).map(bBtn).join('')}
       <button class="bld empty ${bl('keep') >= 6 ? '' : 'locked'} npc-plot" id="hordiy" style="${pos(PLOTS.plot)}" aria-label="Hordiy the Surveyor, on the last plot">${img(bl('keep') >= 6 ? 'ui-plot-open-sm' : 'ui-plot-locked-sm', 'b-art plot', '')}${img('npc-hordiy-sm', 'npc', '')}${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : ''}</button>
@@ -650,19 +655,36 @@ function use3d() { return !town3dFailed && !new URLSearchParams(location.search)
 const stageScale = (l: number) => { const s = stageOf(l), k = l - [0, 1, 4, 7][s]; return [1, 1.12, 1.24][s - 1] * [0.92, 0.96, 1, 1.03][Math.min(3, k)]; };
 function townPlots(): import('./town3d').TownPlot[] {
   const st = nextStep(), ring = st.ring ?? STEP_TARGET[st.tab];
-  const out: import('./town3d').TownPlot[] = (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice'] as BId[]).map(id => {
+  const seen = +(S.flags.land ?? 0), fresh = new Set(LAND.slice(seen, landStage()).flatMap(x => x.ids));
+  const out: import('./town3d').TownPlot[] = (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).map(id => {
     const l = bl(id), b = building(id), ready = !!b && Date.now() >= b.ends, lv = ready ? l + 1 : l, locked = !l && !b && bl('keep') < bDef(id).opens;
     return { key: id, kind: id === 'keep' ? 'big' : 'bld', art: lv ? ART(`b-${id}-${stageOf(lv)}-sm`) : undefined, scale: lv ? stageScale(lv) : 1,
-      state: locked ? 'locked' : b ? (ready ? 'ready' : 'building') : l ? 'built' : 'empty', ring: ring === id };
+      state: locked ? 'locked' : b ? (ready ? 'ready' : 'building') : l ? 'built' : 'empty', ring: ring === id, fresh: fresh.has(id) };
   });
   out.push({ key: 'market', kind: 'bld', art: ART(`b-market-${marketStage()}-sm`), scale: [1, 1.12, 1.24][marketStage() - 1], state: 'built' });
   out.push({ key: 'plot', kind: 'npc', art: ART('npc-hordiy-sm'), state: bl('keep') >= 6 ? 'empty' : 'locked' });
   out.push({ key: 'vault', kind: 'chest', art: ART('chest-sm'), state: 'built', ring: ring === 'vault' });
   return out;
 }
+// v16: the island grows. Keep 3 and Keep 5 each raise new land with two buildings; the first Town visit after
+// that eases the camera out over the new ground, then Hordiy says what the land is for.
+const landStage = () => LAND.filter(x => bl('keep') >= x.keep).length;
+function landIds(): BId[] { return LAND.slice(0, landStage()).flatMap(x => x.ids); }
+function landSeen() {
+  const seen = +(S.flags.land ?? 0), now = landStage(); if (now <= seen) return;
+  S.flags.land = now; save();
+  const x = LAND[now - 1];
+  setTimeout(() => {
+    if (tab !== 'home' || document.querySelector('.modal')) return;
+    const m = modal(`<div class="panel npc-card land-card"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>${img('npc-hordiy-sm', 'npc-art', '')}<div><h2>${x.name}</h2><p>${x.line}</p><button class="btn heat" id="land-ok">Build there</button></div></div>`);
+    const close = () => closeModal(m);
+    m.querySelector('#hx')?.addEventListener('click', close);
+    m.querySelector('#land-ok')?.addEventListener('click', () => { close(); setTimeout(() => app.querySelector<HTMLElement>(`[data-b="${x.ids[0]}"]`)?.click(), 260); });
+  }, reduced() ? 300 : 2600);
+}
 function mountTown() {
   const host = app.querySelector<HTMLElement>('#t3'); if (!host) return;
-  if (town3d) { town3d.attach(host); town3d.update(townPlots()); return; }
+  if (town3d) { town3d.attach(host); town3d.update(townPlots()); landSeen(); return; }
   if (town3dLoading) return;
   town3dLoading = true;
   const fail = () => { town3dFailed = true; town3d?.dispose(); town3d = null; if (tab === 'home') render(); };
@@ -732,8 +754,10 @@ function riftView() {
   const pool = S.heroes.filter(h => !onExped(h.id) && !listed(h.id)).sort((a, b) => heroPower(b) - heroPower(a));
   const hero = pool.find(h => h.id === hs.last) ?? pool[0];
   const first = !hs.runs, col = collectables(), ph = col.ph, rec = recPower(d), pw = hero ? heroPower(hero) : 0;
+  // v16: chests sit evenly along the rail (rooms 5 and 10 would touch at a true scale); the fill follows the same steps
+  const railAt = (r: number) => { let a = 0, pa = 0; for (let i = 0; i < ms.length; i++) { const b = ms[i].at, pb = (i + 1) / ms.length * 100; if (r <= b) return pa + (pb - pa) * (r - a) / Math.max(1, b - a); a = b; pa = pb; } return 100; };
   const chest = (m: Ms) => { const id = `${d}:${m.at}`, done = got.includes(id), ready = !done && best >= m.at;
-    return `<button class="rt-chest r${m.at} ${done ? 'done' : ready ? 'ready' : ''}" style="--at:${m.at / F * 100}%" data-ms="${id}" ${ready ? '' : 'aria-disabled="true"'} aria-label="Room ${m.at} chest, ${msWhat(m)}. ${done ? 'Claimed' : ready ? 'Tap to claim' : `Reach room ${m.at}`}">${img('chest-sm', '', '')}</button>`; };
+    return `<button class="rt-chest r${m.at} ${done ? 'done' : ready ? 'ready' : ''}" style="--at:${railAt(m.at)}%" data-ms="${id}" ${ready ? '' : 'aria-disabled="true"'} aria-label="Room ${m.at} chest, ${msWhat(m)}. ${done ? 'Claimed' : ready ? 'Tap to claim' : `Reach room ${m.at}`}">${img('chest-sm', '', '')}</button>`; };
   const next = ms.find(m => best < m.at);
   const extra = [col.ms.length && `${col.ms.length} ${col.ms.length === 1 ? 'chest' : 'chests'}`, col.builds.length && `${col.builds.length} ${col.builds.length === 1 ? 'build' : 'builds'}`, (col.raid || col.qr) && 'raid haul', col.exped && 'expedition'].filter(Boolean) as string[];
   const gather = col.any && (extra.length > 0 || ph.gold > 0);
@@ -752,7 +776,7 @@ function riftView() {
       ${hero ? `<span class="rv-pow ${pw < rec ? 'low' : ''}"><span class="rv-pn">${hero.name.split(',')[0]}</span><span class="rv-pv"><b title="Hero power">${pw}</b><small>Recommended ${rec}</small></span>${pw < rec && isOpen('squad') ? '<button class="rv-raise" data-tab="squad">Raise power</button>' : ''}</span>` : ''}
     </div>
     <div class="rv-track">
-      <div class="rt-rail t50"><span class="rt-fill" aria-hidden="true"><i style="width:${Math.min(100, best / F * 100)}%"></i></span><span class="rt-boss" aria-hidden="true"></span>${ms.map(chest).join('')}</div>
+      <div class="rt-rail t50"><span class="rt-fill" aria-hidden="true"><i style="width:${Math.min(100, railAt(best))}%"></i></span><span class="rt-boss" aria-hidden="true"></span>${ms.map(chest).join('')}</div>
       <p class="rt-best">${best >= F ? 'Floor cleared' : best ? `Best: room ${best} of ${F}. Next chest at room ${next!.at}.` : `Next chest at room ${ms[0].at}.`}</p>
     </div>
     <div class="rv-go">
@@ -947,8 +971,9 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   const { runRift } = await import('./rift');
   app.inert = true;
   const r = await runRift({
-    hero: { name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + bl('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul, crit: heroStats(h).crit },
-    goldMul: (1 + 0.25 * (depth - 1)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')), depth, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode, heroModel: heroModel(h),
+    hero: { name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + bl('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * bl('armory')), crit: heroStats(h).crit },
+    goldMul: (1 + 0.25 * (depth - 1)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * bl('beacon')), depth,
+    town: { spiritHeal: 0.04 * bl('shrine'), revive: bl('shrine') >= 3 ? 0.2 + 0.02 * bl('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode, heroModel: heroModel(h),
     floorArt: ART(`${floorArt((depth - 1) % FLOORS.length + 1)}-sm`), chestModel: '/models/chest/rift-chest.glb',
   });
   app.inert = false;

@@ -12,7 +12,7 @@ const NAMES = ['Ashen Lanterns', 'Copper Choir', 'The Ninth Gate', 'Saltmarsh Wa
 // Two layouts: a wide map for the desktop stage and tablets, a tall one for phones.
 const SPOTS: [number, number][] = [[22, 18], [74, 14], [88, 44], [80, 80], [46, 88], [16, 76], [10, 44], [48, 10]];
 const SPOTS_TALL: [number, number][] = [[24, 9], [76, 11], [84, 31], [82, 69], [34, 91], [17, 69], [16, 30], [72, 90]];
-const IDS: BId[] = ['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice'];
+const IDS: BId[] = ['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', 'armory', 'shrine', 'workshop', 'beacon'];
 const stage = (l: number) => (l >= 7 ? 3 : l >= 4 ? 2 : 1);
 
 interface Base { name: string; you: boolean; level: number; power: number; bld: Record<BId, number>; hue: number; x: number; y: number; xt: number; yt: number; size: number }
@@ -24,7 +24,7 @@ function bases(): Base[] {
     const r = G.seeded('base-' + name);
     const level = Math.max(1, L + Math.round((r() - 0.4) * 8));
     const keep = Math.min(10, 1 + Math.floor(level / 2.2));
-    const bld = Object.fromEntries(IDS.map(id => [id, id === 'keep' ? keep : Math.max(0, keep - Math.floor(r() * 3) - (id === 'sluice' && keep < 4 ? 9 : 0))])) as Record<BId, number>;
+    const bld = Object.fromEntries(IDS.map(id => [id, id === 'keep' ? keep : Math.max(0, keep - Math.floor(r() * 3) - (keep < (BUILDINGS.find(d => d.id === id)?.opens ?? 0) ? 99 : 0))])) as Record<BId, number>;
     return { name, you: false, level, bld, power: Math.round(25 + 14 * level + r() * 30), hue: Math.floor(r() * 360), x: SPOTS[i][0], y: SPOTS[i][1], xt: SPOTS_TALL[i][0], yt: SPOTS_TALL[i][1], size: 0.78 + Math.min(0.3, level / 40) };
   })];
 }

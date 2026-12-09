@@ -241,7 +241,7 @@ export const KEY_LIMIT_PER_WALLET = 10;
 
 // ---------- the Riftside: buildings around the Rift ----------
 // The Keep gates every other building: nothing can pass the Keep's level.
-export type BId = 'keep' | 'furnace' | 'hall' | 'tower' | 'sluice' | 'gate';
+export type BId = 'keep' | 'furnace' | 'hall' | 'tower' | 'sluice' | 'gate' | 'armory' | 'shrine' | 'workshop' | 'beacon';
 export interface BDef { id: BId; name: string; el: El; what: string; opens: number; go?: string; effect: (l: number) => string }
 export const BUILDINGS: BDef[] = [
   { id: 'keep', name: 'Riftwatch Keep', el: 'iron', opens: 0, what: 'The heart of the Riftside. Every building can rise only as high as the Keep.',
@@ -256,8 +256,22 @@ export const BUILDINGS: BDef[] = [
     effect: l => 'Raids ' + (4 * l) + '% faster.' },
   { id: 'sluice', name: 'Ore Sluice', el: 'copper', opens: 4, what: 'Washes ore and gold out of the Rift silt while you are away. Stores 8 hours.',
     effect: l => (l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4) + ' ore and ' + (5 * l) + ' gold an hour.' },
+  // v16: buildings on the land the Rift gives back (Keep 3: the south shelf, Keep 5: the far ledge)
+  { id: 'armory', name: 'Armory', el: 'iron', opens: 3, what: 'Every hero hits harder in the Rift.',
+    effect: l => '+' + (3 * l) + '% attack in runs' },
+  { id: 'shrine', name: 'Spirit Shrine', el: 'crystal', opens: 3, what: 'Forge spirits heal more. From level 3, one revive a run.',
+    effect: l => '+' + (4 * l) + '% spirit healing' + (l >= 3 ? ', revive at ' + (20 + 2 * l) + '% health' : '') },
+  { id: 'workshop', name: 'Rune Workshop', el: 'thread', opens: 5, what: 'Rerolls for power offers in every run.',
+    effect: l => (1 + Math.floor((l - 1) / 3)) + ' extra reroll' + (l >= 4 ? 's' : '') + ' a run' },
+  { id: 'beacon', name: 'Sky Beacon', el: 'copper', opens: 5, what: 'Guides more gold home from the Rift.',
+    effect: l => '+' + (4 * l) + '% gold from rooms' },
 ];
 export const B_MAX = 10;
+/** v16: the island grows with the Keep. Each step raises new land with its own buildings. */
+export const LAND: { keep: number; ids: BId[]; name: string; line: string }[] = [
+  { keep: 3, ids: ['armory', 'shrine'], name: 'The south shelf', line: 'The Rift gave back a shelf of stone. Hordiy has already staked out an armory and a shrine.' },
+  { keep: 5, ids: ['workshop', 'beacon'], name: 'The far ledge', line: 'The island pulled a far ledge out of the mist. Room for a workshop and a beacon to guide the gold home.' },
+];
 export const bGold = (id: BId, l: number) => (id === 'keep' ? 100 : 40) * l * l;
 export const bDust = (id: BId, l: number) => (id === 'keep' ? 20 : 10) * l;
 // Ore for level l: common for 2-3, rare for 4-6, epic for 7-9, legendary for 10.

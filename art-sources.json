@@ -209,7 +209,19 @@
     "enemy-14": "https://www.figma.com/api/mcp/asset/7fe365cb-ed8c-4109-831b-e0eb9720e8e9.png",
     "enemy-15": "https://www.figma.com/api/mcp/asset/1d85b530-d057-42d6-833b-c8c4e022a862.png",
     "enemy-16": "https://www.figma.com/api/mcp/asset/9c153b7c-f407-4a77-bf23-d21b7266b485.png",
-    "enemy-17": "https://www.figma.com/api/mcp/asset/d2e0956c-8d76-44cf-9854-487f6b63b988.png"
+    "enemy-17": "https://www.figma.com/api/mcp/asset/d2e0956c-8d76-44cf-9854-487f6b63b988.png",
+    "b-armory-1": "https://www.figma.com/api/mcp/asset/bceb537f-4a86-4cee-9e83-f9d21bffb45c.png",
+    "b-armory-2": "https://www.figma.com/api/mcp/asset/562ab0f6-956e-42ce-b8d5-30a801c4c950.png",
+    "b-armory-3": "https://www.figma.com/api/mcp/asset/2459e7d6-7c21-4486-9787-9f2f4b0dfbdb.png",
+    "b-shrine-1": "https://www.figma.com/api/mcp/asset/c8f3ed43-a0ff-430b-b861-1b5cdfd05727.png",
+    "b-shrine-2": "https://www.figma.com/api/mcp/asset/57a8cc79-614d-4353-9032-6a6915d822a6.png",
+    "b-shrine-3": "https://www.figma.com/api/mcp/asset/7452e438-54f1-44ee-a13d-b6001504030d.png",
+    "b-workshop-1": "https://www.figma.com/api/mcp/asset/70a5616f-1cc6-465b-9cee-0bdaca3210dc.png",
+    "b-workshop-2": "https://www.figma.com/api/mcp/asset/2c6879f0-df99-48b3-97da-4ef4f0a57ad4.png",
+    "b-workshop-3": "https://www.figma.com/api/mcp/asset/d67c8071-afdd-4d3a-9683-e77071f0814b.png",
+    "b-beacon-1": "https://www.figma.com/api/mcp/asset/3db1d862-0357-4204-a0dd-43067acb3d11.png",
+    "b-beacon-2": "https://www.figma.com/api/mcp/asset/18a25e84-afd0-4134-b643-499c00aa6327.png",
+    "b-beacon-3": "https://www.figma.com/api/mcp/asset/60ca647f-ef30-452e-b8d4-3164a5a81208.png"
   },
   "sheets": {
     "keyheart": {
@@ -347,6 +359,18 @@
     "enemy-14",
     "enemy-15",
     "enemy-16",
-    "enemy-17"
+    "enemy-17",
+    "b-armory-1",
+    "b-armory-2",
+    "b-armory-3",
+    "b-shrine-1",
+    "b-shrine-2",
+    "b-shrine-3",
+    "b-workshop-1",
+    "b-workshop-2",
+    "b-workshop-3",
+    "b-beacon-1",
+    "b-beacon-2",
+    "b-beacon-3"
   ]
 }

@@ -83,7 +83,10 @@ const SHORT: Partial<Record<BId, (l: number) => [string, string]>> = {
   hall: l => [String(Math.max(3, 3 * l)), 'hero level cap'],
   tower: l => [String(20 + 2 * l), 'energy cap'],
   gate: l => [String(raidSlots(l)), l >= 1 ? `raid ${raidSlots(l) === 1 ? 'slot' : 'slots'}, ${4 * l}% faster` : 'raid slots'],
-  sluice: l => [`${l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4}`, `ore and ${5 * l} gold an hour`],
+  sluice: l => [`${l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4}`, `ore and ${5 * l} gold an hour`],  armory: l => [`+${3 * l}%`, 'attack in runs'],
+  shrine: l => [`+${4 * l}%`, l >= 3 ? `spirit healing, revive at ${20 + 2 * l}%` : 'spirit healing'],
+  workshop: l => [String(l ? 1 + Math.floor((l - 1) / 3) : 0), 'extra rerolls a run'],
+  beacon: l => [`+${4 * l}%`, 'gold from rooms'],
 };
 export const raidSlots = (gateLevel: number) => gateLevel <= 0 ? 0 : Math.min(4, 1 + Math.floor(gateLevel / 3));
 /** "3% → 6% wider strike zone". Buildings without a short form fall back to data.ts. */
@@ -103,6 +106,10 @@ export const BUILD_WHAT: Partial<Record<BId, string>> = {
   tower: 'Holds more energy for runs. Runs start with more health.',
   gate: 'Sends heroes on raids for ore and gold.',
   sluice: 'Washes ore and gold out of the silt while you are away.',
+  armory: 'Every hero hits harder in the Rift.',
+  shrine: 'Forge spirits heal more. From level 3, one revive a run.',
+  workshop: 'Rerolls for power offers in every run.',
+  beacon: 'Guides more gold home from the Rift.',
 };
 
 /** Guild talent level (account-wide upgrades, see upgrades.ts). */

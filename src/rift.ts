@@ -9,10 +9,13 @@ export interface RunHero {
   /** v16 upgrades: attack multiplier and extra crit chance (0.03 = +3%) from the hero's stat steps. */
   atkMul?: number; crit?: number;
 }
+/** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
+export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
 export interface RunOpts { hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string; arenaArt: string;
   groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string;
   /** delve: closed rooms one after another, ROOMS to a floor (10 in the tutorial), a guardian in the last. hold: the endless open field. */
   mode?: 'hold' | 'delve';
+  town?: RunTown;
   /** A rigged GLB with run, idle and attack clips; when it loads, it replaces the painted hero in the run. */
   heroModel?: string;
   /** delve: the depth's gold multiplier, so the gold in the HUD is the gold that is paid. */
@@ -728,6 +731,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });
       if (P.hp <= 0) {
         if ((v('wind') || PAS.revive) && !P.revived) { P.revived = true; P.hp = P.max * (PAS.revive && !v('wind') ? 0.4 : 0.3); P.inv = 2; addFx(P.x, P.y, 120, '#3fd6f0', 0.6, true); return; }
+        if ((o.town?.revive ?? 0) > 0 && !shrineUsed) { shrineUsed = true; P.hp = P.max * o.town!.revive!; P.inv = 2; addFx(P.x, P.y, 140, '#3fe6ff', 0.7, true); addFx(P.x, P.y - 90, 0, '#3fe6ff', 2, false, 'The shrine holds you'); return; }
         finish(false);
       }
     }
@@ -913,7 +917,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // v13 fair draws: the first offer holds a damage card and one that suits the hero; owned cards come up twice as often;
     // after three offers with nothing Rare or better the next one has one; one free reroll a floor.
     const CLASS_CARD: Record<string, string> = { smith: 'reach', warden: 'thorns', hunter: 'keen', scout: 'quick', medic: 'regen', hacker: 'spark', oracle: 'shards' };
-    let picksN = 0, dry = 0, freeReroll = 1;
+    let shrineUsed = false;
+    let picksN = 0, dry = 0, freeReroll = 1 + (o.town?.rerolls ?? 0);
     const rollR = (min = 0) => { const tot = RAR.slice(min).reduce((a, b) => a + b.w, 0); let x = rnd() * tot, r = min; for (; r < 3; r++) { if (x < RAR[r].w) break; x -= RAR[r].w; } return r; };
     const canTake = (c: Card) => (lv[c.id] ?? 0) < 5 && !(c.id === 'wind' && lv.wind);
     const wpick = (skip: Card[]) => { const pool = CARDS.filter(c => canTake(c) && !skip.includes(c)); if (!pool.length) return null;
@@ -947,7 +952,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           <button class="hr-card r0 hr-heal" style="--fc:${FAM_COL.Ward}"><small>${hurtNow ? 'Rest' : 'Harden'}</small><b>${hurtNow ? 'Heal 40%' : '+10% max health'}</b><span>${hurtNow ? 'Get back 40% of your max health.' : 'Your max health rises by 10% for this run.'}</span></button>
           ${up ? `<button class="hr-card r1 hr-up" style="--fc:${FAM_COL[up.fam]}">${iconOf(up)}<small>${up.fam}</small><b>${up.name}</b><span>${cardText(up, add)}</span><em>${now ? `Level ${now + 1}` : 'New power'}</em><i>${dots(now)}</i></button>` : ''}</div></div>`;
         over.querySelector('.hr-heal')!.addEventListener('click', () => { if (early()) return;
-          if (hurtNow) P.hp = Math.min(P.max, P.hp + P.max * 0.4); else { maxMul *= 1.1; const add2 = P.max * 0.1; P.max += add2; P.hp += add2; }
+          if (hurtNow) P.hp = Math.min(P.max, P.hp + P.max * 0.4 * (1 + (o.town?.spiritHeal ?? 0))); else { maxMul *= 1.1; const add2 = P.max * 0.1; P.max += add2; P.hp += add2; }
           addFx(P.x, P.y - 40, 90, '#7ee0a8', 0.6, true); close(); });
         over.querySelector('.hr-up')?.addEventListener('click', () => { if (early() || !up) return; applyCard(up, add); close(); });
         requestAnimationFrame(() => over.querySelector<HTMLElement>('.hr-card')?.focus());

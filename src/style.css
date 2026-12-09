@@ -1998,3 +1998,13 @@ html.in-stage .dock { grid-template-columns: repeat(5, minmax(0, 116px)); }
 .hr-super:focus { outline: none; }
 .hr-super:focus-visible { outline: none; }
 .hr-super:focus-visible svg:not(.ic) { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 50%; }
+
+/* v16 dock: the art stays inside its brass plate (it used to spill over the rim and the label), every plate sits on
+   one baseline, and only the lit plate lifts. */
+.dock > button.dk .dk-plate { overflow: hidden; isolation: isolate; }
+.dock > button.dk .dk-ic { width: 92%; height: 92%; object-fit: contain; border-radius: 50%; }
+.dock > button.dk.on .dk-ic { width: 96%; height: 96%; }
+.dk-ic[src*="ic-riftside-sm"] { translate: 4% 4%; scale: 1.12; }
+.dk-ic[src*="ic-hold-sm"] { scale: 1.08; }
+.dock > button.dk > span { line-height: 14px; min-height: 14px; white-space: nowrap; }
+.dock > button.dk { justify-content: flex-end; }

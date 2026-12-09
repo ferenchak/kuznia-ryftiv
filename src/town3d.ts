@@ -14,7 +14,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 export type PlotState = 'built' | 'empty' | 'locked' | 'building' | 'ready';
 export type PlotKind = 'big' | 'bld' | 'chest' | 'npc';
-export interface TownPlot { key: string; kind: PlotKind; art?: string; scale?: number; state: PlotState; ring?: boolean }
+export interface TownPlot { key: string; kind: PlotKind; art?: string; scale?: number; state: PlotState; ring?: boolean;
+  /** v16: this plot's land has just risen: the island eases out to show it. */
+  fresh?: boolean }
 export interface TownOpts { onPick(key: string): void; reduced(): boolean; onFail(): void }
 export interface Town {
   /** Move the canvas into a freshly rendered host (main.ts re-renders the view often) and re-read its labels. */
@@ -40,14 +42,19 @@ type Spot = [number, number];
 type LayoutName = 'tall' | 'wide';
 const LAYOUTS: Record<LayoutName, Record<string, Spot>> = {
   tall: { rift: [0, 12.2], furnace: [-2.5, 9.1], hall: [2.5, 9.1], keep: [0, 4.6], gate: [-3.0, 2.1], tower: [3.0, 2.1],
-    vault: [-2.1, -2.7], sluice: [2.4, -2.2], plot: [-2.4, -6.7], market: [2.2, -6.6] },
+    vault: [-2.1, -2.7], sluice: [2.4, -2.2], plot: [-2.4, -6.7], market: [2.2, -6.6],
+    // v16: land the Rift gives back as the Keep grows (main.ts sends these plots only once their land is open)
+    armory: [-2.5, -10.9], shrine: [2.5, -10.8], workshop: [-2.6, -15.0], beacon: [2.6, -14.9] },
   wide: { rift: [0, 9.0], furnace: [-3.6, 6.2], hall: [3.6, 6.2], keep: [0, 3.2], gate: [-7.0, 3.0], tower: [7.0, 3.0],
-    vault: [-3.8, 0.1], sluice: [3.9, -0.1], plot: [-6.6, -1.9], market: [6.6, -1.9] },
+    vault: [-3.8, 0.1], sluice: [3.9, -0.1], plot: [-6.6, -1.9], market: [6.6, -1.9],
+    armory: [-10.4, 3.4], shrine: [10.4, 3.4], workshop: [-10.2, -1.6], beacon: [10.2, -1.6] },
 };
 const KIND: Record<LayoutName, Record<PlotKind, { ws: number; pr: number }>> = {
   tall: { big: { ws: 2.75, pr: 1.55 }, bld: { ws: 2.15, pr: 1.25 }, chest: { ws: 1.2, pr: 0.9 }, npc: { ws: 1.0, pr: 1.05 } },
   wide: { big: { ws: 3.0, pr: 1.75 }, bld: { ws: 2.3, pr: 1.38 }, chest: { ws: 1.3, pr: 0.95 }, npc: { ws: 1.1, pr: 1.15 } },
 };
+/** Plots that stand on the first island; the rest appear with the land they stand on. */
+const BASE = new Set(['keep', 'furnace', 'hall', 'gate', 'tower', 'vault', 'sluice', 'plot', 'market']);
 const KIND_OF: Record<string, PlotKind> = { keep: 'big', vault: 'chest', plot: 'npc' };
 
 // Screen-aligned ground coordinates (sx right, sy away from the camera) to world.
@@ -195,18 +202,20 @@ export function createTown(opts: TownOpts): Town | null {
   }));
 
   let layout: LayoutName | null = null;
+  let baseCh = 1, panTop = false, panBottom = false;
   let content = { u0: 0, u1: 1, v0: 0, v1: 1 }, scale = 40, zoom = 1, pan = { u: 0, v: 0 }, centre = { u: 0, v: 0 };
   let aw = 1, ah = 1;
   let hostEl: HTMLElement | null = null, labels = new Map<string, HTMLElement>(), W0 = 1, H0 = 1;
   const plots = new Map<string, PlotObj>();
   let lastPlots: TownPlot[] = [];
+  let landKeys = new Set<string>();
 
   // ---------- the island ----------
   function buildWorld(name: LayoutName) {
     world.traverse(o => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); if (m.material && !shared.has(m.material as THREE.Material)) (m.material as THREE.Material).dispose(); });
     world.clear();
     const L = LAYOUTS[name], K = KIND[name], R = rng(name === 'tall' ? 11 : 23);
-    const keys = Object.keys(L).filter(k => k !== 'rift');
+    const keys = Object.keys(L).filter(k => k !== 'rift' && (BASE.has(k) || landKeys.has(k)));
     const prOf = (k: string) => K[KIND_OF[k] ?? 'bld'].pr;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const k of keys) { const [sx, sy] = L[k], r = prOf(k) + 0.35; x0 = Math.min(x0, sx - r); x1 = Math.max(x1, sx + r); y0 = Math.min(y0, sy - r); y1 = Math.max(y1, sy + r); }
@@ -402,6 +411,9 @@ export function createTown(opts: TownOpts): Town | null {
     // What the camera frames: the island top, a little cliff below, sprite heights above the back rows.
     const tall = name === 'tall' ? 2.4 : 2.7;
     content = { u0: x0 - 0.5, u1: x1 + 0.5, v0: (y0 - 0.3) * SP - 0.9, v1: Math.max(...keys.map(k => L[k][1] * SP + tall), rift[1] * SP + 1.5) };
+    // v16: on a phone the grown island keeps the first island's scale and runs below the view (drag to see it)
+    const yb = Math.min(...keys.filter(k => BASE.has(k)).map(k => L[k][1] - prOf(k) - 0.35));
+    baseCh = content.v1 - ((yb - 0.3) * SP - 0.9); panTop = true;
     centre = { u: (content.u0 + content.u1) / 2, v: (content.v0 + content.v1) / 2 };
     pan = { u: 0, v: 0 }; zoom = 1;
     shadowDirty();
@@ -503,12 +515,13 @@ export function createTown(opts: TownOpts): Town | null {
     const ins = insets(); aw = Math.max(80, W0 - ins.l - ins.r); ah = Math.max(80, H0 - ins.t - ins.b);
     // Wide screens see the whole island. On a phone the island fills the width and may run taller than the free
     // area (a drag shows the rest), like the bases of other base builders.
-    scale = layout === 'tall' ? Math.min(aw / (content.u1 - content.u0), 1.3 * ah / (content.v1 - content.v0)) : Math.min(aw / (content.u1 - content.u0), ah / (content.v1 - content.v0));
+    scale = layout === 'tall' ? Math.min(aw / (content.u1 - content.u0), 1.3 * ah / Math.min(content.v1 - content.v0, baseCh)) : Math.min(aw / (content.u1 - content.u0), ah / (content.v1 - content.v0));
     // centre of the free area, relative to the canvas centre, in px (down and right positive)
     const ox = (ins.l - ins.r) / 2, oy = (ins.t - ins.b) / 2;
     centre = { u: (content.u0 + content.u1) / 2 - ox / scale, v: (content.v0 + content.v1) / 2 + oy / scale };
     const hw = W0 / 2 / scale, hh = H0 / 2 / scale;
     Object.assign(camera, { left: -hw, right: hw, top: hh, bottom: -hh });
+    if (panTop || panBottom) { const over = Math.max(0, ((content.v1 - content.v0) - ah / scale) / 2); pan.v = panBottom ? -over : over; panTop = panBottom = false; clampPan(); }
     applyView();
   }
   function clampPan() {
@@ -680,11 +693,12 @@ export function createTown(opts: TownOpts): Town | null {
     const name: LayoutName = w / h >= 1.1 ? 'wide' : 'tall';
     if (w !== W0 || h !== H0 || !layout) renderer.setSize(w, h, false);
     W0 = w; H0 = h;
-    if (name !== layout) { layout = name; buildWorld(name); for (const p of lastPlots) buildPlot(p); }
+    if (name !== layout) { layout = name; buildWorld(name); for (const p of lastPlots) { clearPlotKey(p.key); buildPlot(p); } }
     fit(); invalidate();
   }
 
-  return {
+  function clearPlotKey(k: string) { const o = plots.get(k); if (o) { clearPlot(o); plots.delete(k); } }
+  const api: Town = {
     attach(host) {
       if (hostEl !== host) {
         ro.disconnect(); hostEl = host; host.prepend(canvas); ro.observe(host);
@@ -701,6 +715,28 @@ export function createTown(opts: TownOpts): Town | null {
     update(list) {
       lastPlots = list;
       let changed = false;
+      // v16: the island grows. New land: rebuild the terrain around every open plot, then ease the camera out
+      // from the old island to the new one while the new plots ring out.
+      const land = new Set(list.map(p => p.key).filter(k => !BASE.has(k)));
+      if ([...land].some(k => !landKeys.has(k)) || land.size !== landKeys.size) {
+        const grew = list.filter(p => p.fresh && !landKeys.has(p.key)).map(p => p.key), was = { ...content }, first = false;
+        landKeys = land;
+        if (layout) {
+          buildWorld(layout); for (const p of list) { clearPlotKey(p.key); buildPlot(p); }
+          const now = { ...content };
+          if (grew.length && !first && !opts.reduced() && was.u1 > was.u0) {
+            content = { ...was }; fit();
+            flashes.push({ m: new THREE.Object3D(), t0: performance.now() + 200, dur: 1600, step: k => {
+              const e = Math.max(0, k), q = e < 0.5 ? 4 * e ** 3 : 1 - (-2 * e + 2) ** 3 / 2;
+              content = { u0: was.u0 + (now.u0 - was.u0) * q, u1: was.u1 + (now.u1 - was.u1) * q, v0: was.v0 + (now.v0 - was.v0) * q, v1: was.v1 + (now.v1 - was.v1) * q };
+              if (e >= 1) panBottom = true;
+              fit(); syncLabels();
+            } });
+          } else fit();
+          for (const k of grew) setTimeout(() => api.levelUp(k, true), opts.reduced() ? 0 : 900);
+          changed = true;
+        }
+      }
       for (const p of list) { const o = plots.get(p.key); if (!o || o.sig !== sigOf(p)) { buildPlot(p); changed = true; } }
       for (const k of [...plots.keys()]) if (!list.some(p => p.key === k)) { clearPlot(plots.get(k)!); plots.delete(k); changed = true; }
       if (changed) shadowDirty();
@@ -745,4 +781,5 @@ export function createTown(opts: TownOpts): Town | null {
       delete (window as unknown as { __town3d?: unknown }).__town3d;
     },
   };
+  return api;
 }
