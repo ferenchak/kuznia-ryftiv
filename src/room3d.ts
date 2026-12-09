@@ -95,14 +95,18 @@ const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147
 /** Non-indexed geometry builder with flat normals, world-planar UVs (one texture tile = T units) and vertex colours. */
 class Geo {
   p: number[] = []; uv: number[] = []; c: number[] = [];
+  /** Added to every uv from now on (v17: each floor plate shows its own patch of the stone texture). */
+  du = 0; dv = 0;
+  /** Multiplies the shade from now on (v17: each floor slab a slightly different tone). */
+  mul = 1;
   constructor(private T: number, private shade: (x: number, y: number, z: number) => number, private ox = 0, private oz = 0) {}
   tri(a: number[], b: number[], c: number[]) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     const nx = Math.abs(uy * vz - uz * vy), ny = Math.abs(uz * vx - ux * vz), nz = Math.abs(ux * vy - uy * vx);
     for (const q of [a, b, c]) {
       this.p.push(q[0], q[1], q[2]);
-      const u = (q[0] - this.ox) / this.T, w = (q[2] - this.oz) / this.T; if (ny >= nx && ny >= nz) this.uv.push(u, -w); else if (nz >= nx) this.uv.push(u, q[1] / this.T); else this.uv.push(w, q[1] / this.T);
-      const k = this.shade(q[0], q[1], q[2]); this.c.push(k, k, k);
+      const u = (q[0] - this.ox) / this.T, w = (q[2] - this.oz) / this.T; if (ny >= nx && ny >= nz) this.uv.push(u + this.du, -w + this.dv); else if (nz >= nx) this.uv.push(u + this.du, q[1] / this.T + this.dv); else this.uv.push(w + this.du, q[1] / this.T + this.dv);
+      const k = this.shade(q[0], q[1], q[2]) * this.mul; this.c.push(k, k, k);
     }
   }
   /** a b c d counter-clockwise seen from the front. */
@@ -203,6 +207,10 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   renderer.setClearColor(0x161a24, 1);
 
   const [groundIm, floorIm] = await Promise.all([img(o.ground), o.floorArt ? img(o.floorArt).catch(() => null) : Promise.resolve(null)]).catch(() => [null, null] as const);
+  // v17: stylized stone from Poly Haven CC0 scans (art-src/weapons/textures.py): grey albedo with the scan's AO, tinted
+  // by the material colour, and its normal map. Any that fails to load leaves the painted ground in its place.
+  const RUN_TEX = '/tex/run/', RUN_V = 1;
+  const [floorD, floorN, wallDi, wallNi] = await Promise.all(['floor_d', 'floor_n', 'wall_d', 'wall_n'].map(n => img(`${RUN_TEX}${n}.webp?v=${RUN_V}`).catch(() => null)));
   if (!groundIm) { renderer.dispose(); return null; }
   const pal = paletteOf(floorIm);
 
@@ -235,14 +243,27 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     const x = c.getContext('2d')!; x.drawImage(groundIm, 0, 0); x.globalCompositeOperation = 'lighten'; x.fillStyle = '#4a515e'; x.fillRect(0, 0, c.width, c.height); return c; } catch { return groundIm; } })();
   const tex = new THREE.Texture(groundLift); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); tex.needsUpdate = true;
   const nrm = normalFrom(groundIm);
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const runTex = (im: HTMLImageElement | null, srgb: boolean, rep: number) => {
+    if (!im) return null; const t = new THREE.Texture(im); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rep, rep); t.anisotropy = aniso; t.needsUpdate = true; return t;
+  };
+  // The floor's slabs show half a tile of slate each (plates are a quarter tile: the stone's grain reads at plate scale);
+  // the wall courses are cut a little larger than the scan so a block is about a third of the hero's height.
+  const tFloor = runTex(floorD, true, 0.5), tFloorN = runTex(floorN, false, 0.5), tWall = runTex(wallDi, true, 0.62), tWallN = runTex(wallNi, false, 0.62);
+  const tStone = runTex(floorD, true, 1), tStoneN = runTex(floorN, false, 1);
+  const runTexs = [tFloor, tFloorN, tWall, tWallN, tStone, tStoneN].filter(t => !!t) as THREE.Texture[];
   // Light blue-grey stone plates: the painting's own texture, lifted, so the floor reads as a solid lit surface.
-  const floorCol = pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1), wallCol = pal.tint.clone().multiply(new THREE.Color(0x9aa4ba)).multiplyScalar(1.1);
-  const mFloor = new THREE.MeshStandardMaterial({ map: tex, normalMap: nrm, normalScale: new THREE.Vector2(1.1, 1.1), color: floorCol, roughness: 0.55, metalness: 0.15, vertexColors: true });
-  const mWall = new THREE.MeshStandardMaterial({ map: tex, normalMap: nrm, normalScale: new THREE.Vector2(0.8, 0.8), color: wallCol, roughness: 0.7, metalness: 0.15, vertexColors: true });
+  // v17: slate slabs (#8e96a8 family) on the deck, gunmetal ashlar (#3a4252 lifted) on the walls; the depth's own tint
+  // still leans both a little.
+  const floorCol = tFloor ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.9).multiply(new THREE.Color(0x6c768e)) : pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1);
+  const wallCol = tWall ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.9).multiply(new THREE.Color(0x7c879c)) : pal.tint.clone().multiply(new THREE.Color(0x9aa4ba)).multiplyScalar(1.1);
+  const mFloor = new THREE.MeshStandardMaterial({ map: tFloor ?? tex, normalMap: tFloorN ?? nrm, normalScale: new THREE.Vector2(1.1, 1.1).multiplyScalar(tFloorN ? 1.3 : 1), color: floorCol, roughness: tFloor ? 0.7 : 0.55, metalness: tFloor ? 0.05 : 0.15, vertexColors: true });
+  const mWall = new THREE.MeshStandardMaterial({ map: tWall ?? tex, normalMap: tWallN ?? nrm, normalScale: new THREE.Vector2(0.8, 0.8).multiplyScalar(tWallN ? 1.2 : 1), color: wallCol, roughness: tWall ? 0.8 : 0.7, metalness: tWall ? 0.05 : 0.15, vertexColors: true });
   // Brass reads as metal only with something to reflect: its own env map at full strength (the scene's is dimmed to 0.35).
   const mBrass = new THREE.MeshStandardMaterial({ color: PALETTE.brass, roughness: 0.35, metalness: 0.8, vertexColors: true, envMap: envRT.texture, envMapIntensity: 1.1 });
   const mRune = new THREE.MeshBasicMaterial({ color: pal.accent.clone().multiplyScalar(1.6), toneMapped: false });
-  const mStone = new THREE.MeshStandardMaterial({ map: tex, normalMap: nrm, color: pal.tint.clone().multiply(new THREE.Color(0xc4ccdc)), roughness: 0.6, metalness: 0.3, vertexColors: true });
+  const mStone = new THREE.MeshStandardMaterial({ map: tStone ?? tex, normalMap: tStoneN ?? nrm, color: tStone ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.9).multiply(new THREE.Color(0x6a7488)) : pal.tint.clone().multiply(new THREE.Color(0xc4ccdc)), roughness: tStone ? 0.5 : 0.6, metalness: 0.3, vertexColors: true });
   const mDark = new THREE.MeshStandardMaterial({ color: 0x10131c, roughness: 0.9, metalness: 0 });
   const mGlow = new THREE.MeshStandardMaterial({ color: 0x0a0c12, emissive: pal.accent, emissiveIntensity: 0.1, roughness: 1 });
   const mGateGlow = new THREE.MeshStandardMaterial({ color: 0x05060a, emissive: pal.accent, emissiveIntensity: 0, roughness: 1 });
@@ -261,7 +282,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     return pool * ao * (1 + 0.42 * (1 - smooth(0.006, 0.03, _y)));
   };
   // Walls fade to the void as they rise, so the top of a tall phone screen is dark under the HUD.
-  const shadeWall = (_x: number, y: number) => 0.3 + 0.7 * (1 - smooth(2.2, 7.5, y)) * (0.8 + 0.2 * smooth(0, 0.6, y));
+  // v17: and they sink into shadow outside the room's sides (the broad wall tops beyond the side walls stay quiet).
+  const shadeWall = (x: number, y: number) => (0.3 + 0.7 * (1 - smooth(2.2, 7.5, y)) * (0.8 + 0.2 * smooth(0, 0.6, y))) * (1 - 0.88 * smooth(0, 1.4, Math.max(xL - 0.45 - x, x - xR - 0.45)));
   const T = (X(WW - 34) - X(34)) / 2; // one painted tile = four plates; the deck is two tiles wide
 
   // ---------- floor: plates with bevels and a little height and tilt each ----------
@@ -271,6 +293,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     for (let z = z0; z < z1 - 0.02; z += plate) for (let x = x0; x < x1 - 0.02; x += plate) {
       const a = x + gap, b = Math.min(x1, x + plate) - gap, c = z + gap, d = Math.min(z1, z + plate) - gap;
       const h = 0.03 + rnd() * 0.05, tx = (rnd() - 0.5) * 0.07, tz = (rnd() - 0.5) * 0.07, mx = (a + b) / 2, mz = (c + d) / 2;
+      // its own patch of the stone (a hash of the plate's place, so the heights' random sequence is unchanged)
+      const hs = Math.sin(mx * 12.9898 + mz * 78.233) * 43758.5453; floor.du = hs - Math.floor(hs); floor.dv = (hs * 7.31) - Math.floor(hs * 7.31); if (tFloor) floor.mul = 0.8 + 0.28 * ((hs * 3.7) - Math.floor(hs * 3.7));
       const y = (px: number, pz: number) => h + tx * (px - mx) + tz * (pz - mz);
       const ia = a + bev, ib = b - bev, ic = c + bev, id = d - bev, lo = 0.006;
       const T0 = [ia, y(ia, id), id], T1 = [ib, y(ib, id), id], T2 = [ib, y(ib, ic), ic], T3 = [ia, y(ia, ic), ic];
@@ -313,8 +337,10 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   for (const side of [-1, 1]) {
     const xi = side < 0 ? xL : xR, xt = side < 0 ? X(10) : X(WW - 10), xo = side < 0 ? XL : XR;
     // Inner face leans back as it rises (a battered wall), so the fixed camera sees it; then the top and the near end.
-    if (side < 0) { wallBits.quad([xi, 0, zB], [xi, 0, zA], [xt, Hs, zA], [xt, Hs, zB]); wallBits.quad([xo, Hs, zB], [xt, Hs, zB], [xt, Hs, zA], [xo, Hs, zA]); wallBits.quad([xo, 0, zB], [xi, 0, zB], [xt, Hs, zB], [xo, Hs, zB]); }
-    else { wallBits.quad([xt, Hs, zB], [xt, Hs, zA], [xi, 0, zA], [xi, 0, zB]); wallBits.quad([xt, Hs, zB], [xo, Hs, zB], [xo, Hs, zA], [xt, Hs, zA]); wallBits.quad([xi, 0, zB], [xo, 0, zB], [xo, Hs, zB], [xt, Hs, zB]); }
+    if (side < 0) { wallBits.quad([xi, 0, zB], [xi, 0, zA], [xt, Hs, zA], [xt, Hs, zB]); wallBits.quad([xo, 0, zB], [xi, 0, zB], [xt, Hs, zB], [xo, Hs, zB]); }
+    else { wallBits.quad([xt, Hs, zB], [xt, Hs, zA], [xi, 0, zA], [xi, 0, zB]); wallBits.quad([xi, 0, zB], [xo, 0, zB], [xo, Hs, zB], [xt, Hs, zB]); }
+    // The broad top out to the room's edge, in strips so its vertex shade can sink into shadow away from the room.
+    { const lo = Math.min(xo, xt), hi = Math.max(xo, xt), n = 8; for (let k = 0; k < n; k++) { const a = lo + (hi - lo) * k / n, b = lo + (hi - lo) * (k + 1) / n; wallBits.quad([a, Hs, zB], [b, Hs, zB], [b, Hs, zA], [a, Hs, zA]); } }
     capBits.box(xt - 0.07, xt + 0.07, Hs - 0.02, Hs + 0.05, zA, zB - 0.02);
     brassBits.box(xt - side * 0.07 - 0.012, xt - side * 0.07 + 0.012, Hs - 0.03, Hs + 0.035, zA, zB - 0.02); // the brass edge on the room side
     for (const gy of [330, 560, 790, 1020]) {
@@ -755,7 +781,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
     hit() { actor?.hit(); }, cheer() { actor?.cheer(); },
-    debug: () => ({ dist, fz, zLo, zHi, inset, pos: camera.position.toArray(), aspect }),
+    debug: () => ({ dist, fz, zLo, zHi, inset, pos: camera.position.toArray(), aspect, scene, camera }),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms: +ms.toFixed(2) }),
     dispose() {
       if (disposed) return; disposed = true;
@@ -763,7 +789,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
       for (const m of mats) m.dispose(); for (const r of [...foeRecs.values(), ...freeRecs]) { r.mat.dispose(); r.depth.dispose(); r.ringMat.dispose(); } foeGeo.dispose(); starTex.dispose(); chasmGeo.dispose(); edgeGeo.dispose();
       for (const t of tells) (t.material as THREE.Material).dispose(); decalMat.dispose();
-      for (const m of foeTex.values()) for (const v of m.values()) v.tex.dispose(); for (const v of muted.values()) v.tex.dispose(); tex.dispose(); nrm.dispose(); envRT.dispose();
+      for (const m of foeTex.values()) for (const v of m.values()) v.tex.dispose(); for (const v of muted.values()) v.tex.dispose(); tex.dispose(); nrm.dispose(); for (const t of runTexs) t.dispose(); envRT.dispose();
       // A lost context keeps its listeners until it is restored (see onRestored); a live one is released now.
       if (!lost) { canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored); }
       renderer.dispose(); if (!lost) renderer.forceContextLoss(); canvas.remove();

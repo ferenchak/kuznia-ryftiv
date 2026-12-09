@@ -673,17 +673,23 @@ function townPlots(): import('./town3d').TownPlot[] {
 // that eases the camera out over the new ground, then Hordiy says what the land is for.
 const landStage = () => LAND.filter(x => bl('keep') >= x.keep).length;
 function landIds(): BId[] { return LAND.slice(0, landStage()).flatMap(x => x.ids); }
+// v17: the card waits its turn: it opens only when no other window is up (the coach bar hides while it is open, see
+// v16fix.css), and the land counts as seen only once the card has really been shown.
+let landPending = false;
 function landSeen() {
-  const seen = +(S.flags.land ?? 0), now = landStage(); if (now <= seen) return;
-  S.flags.land = now; save();
+  const seen = +(S.flags.land ?? 0), now = landStage(); if (now <= seen || landPending) return;
+  landPending = true;
   const x = LAND[now - 1];
-  setTimeout(() => {
-    if (tab !== 'home' || document.querySelector('.modal')) return;
+  const show = (n: number) => {
+    if (tab !== 'home') { landPending = false; return; }
+    if (document.querySelector('.modal')) { if (n < 40) setTimeout(() => show(n + 1), 1500); else landPending = false; return; }
+    landPending = false; S.flags.land = now; save();
     const m = modal(`<div class="panel npc-card land-card"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>${img('npc-hordiy-sm', 'npc-art', '')}<div><h2>${x.name}</h2><p>${x.line}</p><button class="btn heat" id="land-ok">Build there</button></div></div>`);
     const close = () => closeModal(m);
     m.querySelector('#hx')?.addEventListener('click', close);
     m.querySelector('#land-ok')?.addEventListener('click', () => { close(); setTimeout(() => app.querySelector<HTMLElement>(`[data-b="${x.ids[0]}"]`)?.click(), 260); });
-  }, reduced() ? 300 : 2600);
+  };
+  setTimeout(() => show(0), reduced() ? 300 : 2600);
 }
 function mountTown() {
   const host = app.querySelector<HTMLElement>('#t3'); if (!host) return;

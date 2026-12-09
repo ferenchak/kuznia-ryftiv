@@ -10,6 +10,7 @@ import bpy, bmesh
 from mathutils import Vector, Matrix
 from lib import (reset, mk, T, R, S, lathe, torus, band, wrap, prof, box, tube, seg_box, merge, trace, disc, dome,
                  apply_all, join, tris, PARTS, G2B, PI, _catmull)
+from bake import bake
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 RAW = '/tmp/weapons-raw'
@@ -359,6 +360,7 @@ def build(name):
         a = join(arrow, 'arrow')
         a.location = G2B @ Vector(info['nock'])
         out.append(a)
+    bake(out, skip=[o for o in out if o and o.name.split('.')[0] in ('rune', 'crystal', 'glass', 'string')])  # glowing and clear parts need neither
     # clean every part: merge coincident verts (keeps custom normals), report triangles
     n = sum(tris(o) for o in out)
     zs = []
@@ -371,10 +373,10 @@ def build(name):
     info['parts'] = sorted(o.name for o in out)
     raw = os.path.join(RAW, name + '.glb')
     bpy.ops.export_scene.gltf(filepath=raw, export_format='GLB', export_apply=True, export_yup=True, use_selection=False,
-                              export_texcoords=False, export_normals=True, export_materials='EXPORT', export_cameras=False, export_lights=False)
+                              export_texcoords=True, export_normals=True, export_materials='EXPORT', export_vertex_color='ACTIVE', export_cameras=False, export_lights=False)
     dst = os.path.join(OUT, name + '.glb')
     subprocess.run(['npx', '--yes', '@gltf-transform/cli@4', 'optimize', raw, dst, '--compress', 'meshopt', '--palette', 'false',
-                    '--join', 'false', '--flatten', 'false', '--instance', 'false', '--simplify', 'false', '--texture-compress', 'false'],
+                    '--join', 'false', '--flatten', 'false', '--prune-attributes', 'false', '--instance', 'false', '--simplify', 'false', '--texture-compress', 'false'],
                    check=True, stdout=subprocess.DEVNULL)
     info['bytes'] = os.path.getsize(dst)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(RAW, name + '.blend'))

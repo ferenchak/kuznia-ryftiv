@@ -274,3 +274,29 @@
 /* ---------- 16. Minisol: one violet gem everywhere ---------- */
 .rg-lore { margin: 6px 0 4px; font: italic 500 14px/1.45 var(--ui); color: #d9ccff; max-width: 46ch; }
 .mk16-pr.glass .mk16-pi .rg-ic { filter: drop-shadow(0 0 6px #9b5cff88); }
+
+/* ---------- 18. v17 Town: plaques that would collide hide, the coach docks on phones, safe areas ---------- */
+.t3l.hid { opacity: 0; transition: opacity .15s; }
+.t3l.hid .tb { pointer-events: none; }
+.t3l.hid:focus-within { opacity: 1; }
+.t3l.hid:focus-within .tb { pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .t3l.hid { transition: none; } }
+/* Hordiy's land card and the coach never share the screen: the coach waits while the card is open */
+body:has(.land-card) .guide { visibility: hidden; }
+.guide:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 3px; border-radius: 14px; }
+.dock { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+.hub-rift { right: max(12px, env(safe-area-inset-right)); }
+/* phones: the coach is a bar docked just above the dock, the Enter the Rift button sits above it, and the island fits
+   in what is left (town3d reads --t3-bottom) */
+@media (max-width: 759px) {
+  .riftside .guide, .riftside:has(.guide) .guide { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(var(--dock-h) + var(--safe-b) + 8px);
+    max-width: none; min-height: 56px; align-items: center; gap: 10px; padding: 4px 36px 4px 6px; border-radius: 14px; background: var(--surf); border: var(--frame); box-shadow: var(--lift); }
+  .riftside .guide::after { content: ''; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; border-right: 2px solid #c99a4b; border-top: 2px solid #c99a4b; rotate: 45deg; translate: 0 -50%; }
+  .riftside .guide .g-hero { width: 40px; height: 48px; filter: none; }
+  .riftside .guide .bubble { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; min-width: 0; }
+  .riftside .guide .bubble::before { content: none; }
+  .riftside .guide .bubble b { font-size: 14px; }
+  .riftside:has(.guide) .hub-rift { bottom: calc(var(--dock-h) + var(--safe-b) + 76px); }
+  .riftside:has(.guide) .t3 { --t3-bottom: 206px; }
+}
+.t3 .plaque { max-width: none; }

@@ -1,8 +1,9 @@
 // v15 Town in 3D: an isometric base on a floating island, lazy-loaded from main.ts (homeView).
 // One WebGLRenderer, one orthographic camera at a fixed iso angle (PITCH down, 45° yaw). Drag pans, wheel and pinch zoom
 // within bounds, a tap picks a plot (alpha-tested raycast on the art, then the platform under the pointer).
-// World: a stepped stone island with moss, paved plaza tiles with relief (one instanced mesh), sandstone paths,
-// rocks, lamps, raised platforms for every plot and the Rift as a glowing crack at the back with rising motes.
+// World (v17): a stepped rock island under one textured ground (grass, slate cobble paths, dug earth, mixed by a painted
+// mask), low stone footings under buildings, building sites on open plots, Poly Haven props as InstancedMeshes, lamps
+// and the Rift as a glowing crack at the back with rising motes.
 // Buildings are the painted b-<id>-<stage>-sm cut-outs as camera-facing billboards. In an orthographic view a billboard
 // can slide toward the camera without changing size or place on screen, so each one is pushed forward by SHIFT and never
 // cuts into its own platform. An upright twin of each billboard (layer 1, seen only by the shadow camera) casts the shadow.
@@ -11,6 +12,8 @@
 // HTML labels (plaques, timers, the vault button) live in main.ts; this module only moves them to their plots.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 export type PlotState = 'built' | 'empty' | 'locked' | 'building' | 'ready';
 export type PlotKind = 'big' | 'bld' | 'chest' | 'npc';
@@ -28,7 +31,7 @@ export interface Town {
 }
 
 const PITCH = 33 * Math.PI / 180, SP = Math.sin(PITCH), CP = Math.cos(PITCH), SQ = Math.SQRT1_2;
-const PH = 0.42;          // platform top above the ground
+const PH = 0.14;          // v17: footing top above the ground (a low slab, no drum)
 const SHIFT = 1.7;        // billboards slide this far toward the camera
 const ART_RATIO = 0.46;   // the painted base discs are drawn as ellipses this flat
 // Additive glow that leaves the canvas alpha alone, so glows over the transparent sky add light instead of painting black.
@@ -140,9 +143,99 @@ void main(){ vec3 p=position; float a=1.;
   vC=aC; vA=a; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); gl_PointSize=aS*uPx; }`;
 const PTS_FS = `varying vec3 vC; varying float vA; void main(){ vec2 d=gl_PointCoord-.5; float r=length(d)*2.; float g=pow(max(0.,1.-r),2.2); gl_FragColor=vec4(vC*g*vA,1.); }`;
 
+// ---------- v17 environment: Poly Haven (CC0) textures and props, reworked toward the palette (art-src/town) ----------
+// The island draws at once with flat palette colours and procedural stand-ins; the textures (public/tex/town) and the
+// props GLB (public/models/town/props.glb) swap in when they arrive. A missing file leaves the stand-in.
+type TexName = 'grass' | 'grass2' | 'path' | 'path_n' | 'dirt' | 'cliff' | 'wood' | 'metal';
+const TEX_NAMES: TexName[] = ['grass', 'grass2', 'path', 'path_n', 'dirt', 'cliff', 'wood', 'metal'];
+// stand-in colours: about the mean of each texture, so nothing jumps when it arrives
+const TEX_FLAT: Record<TexName, number> = { grass: 0x627a52, grass2: 0x58683f, path: 0x878d9c, path_n: 0x8080ff, dirt: 0x6a5c50, cliff: 0x7a8090, wood: 0x6b5646, metal: 0x4e5666 };
+const texCache = new Map<TexName, Promise<THREE.Texture>>();
+function loadTex(n: TexName) {
+  if (!texCache.has(n)) texCache.set(n, new THREE.TextureLoader().loadAsync(`/tex/town/${n}.webp?v=1`).then(t => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = n.endsWith('_n') ? THREE.NoColorSpace : THREE.SRGBColorSpace; return t;
+  }));
+  return texCache.get(n)!;
+}
+interface Part { geo: THREE.BufferGeometry; mat: THREE.Material; local: THREE.Matrix4 }
+let propsP: Promise<Map<string, Part[]>> | null = null;
+function loadProps() {
+  propsP ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/town/props.glb?v=1').then(g => {
+    const out = new Map<string, Part[]>();
+    g.scene.updateMatrixWorld(true);
+    for (const node of g.scene.children) {
+      const parts: Part[] = [];
+      node.traverse(c => {
+        const m = c as THREE.Mesh; if (!m.isMesh) return;
+        const mat = m.material as THREE.MeshStandardMaterial;
+        if (mat.map) mat.map.anisotropy = 4;
+        // grass cards: alpha cut-out instead of blending, so tufts need no sorting and write depth
+        if (mat.transparent) { mat.transparent = false; mat.alphaTest = 0.5; mat.side = THREE.DoubleSide; }
+        // grass cards lit like the ground under them (normals up), so a tuft reads as grass and not as a dark weed
+        if (/^(tuft|fern)/.test(mat.name)) { mat.color.setScalar(1.25); const n = m.geometry.getAttribute('normal'); if (n) { for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); n.needsUpdate = true; } }
+        if (mat.name === 'stone') mat.color.setScalar(1.2);
+        if (mat.name === 'lantern_glow') { mat.color.set(0xffb35a); mat.emissive.set(0xffb35a); mat.emissiveIntensity = 1.4; }
+        parts.push({ geo: m.geometry, mat, local: m.matrixWorld.clone() });
+      });
+      out.set(node.name, parts);
+    }
+    return out;
+  });
+  return propsP;
+}
+/** One prop placement: a world matrix and an optional tint (multiplied into the material colour). */
+interface Inst { m: THREE.Matrix4; c?: THREE.Color }
+// Ground: one textured top for the whole island. A mask (R path, G dug earth, B distance from the rim, A contact shade)
+// mixes grass, slate cobble and earth; the path edge breaks along the cobbles, the grass darkens to earth at the rim.
+const GROUND_HEAD = `uniform sampler2D tGrass, tGrass2, tPath, tPathN, tDirt, tMask; uniform vec4 uBox; varying vec3 vWP; float gPath = 0.;
+float gH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gH(i), gH(i + vec2(1, 0)), f.x), mix(gH(i + vec2(0, 1)), gH(i + vec2(1, 1)), f.x), f.y); }
+`;
+const GROUND_MAP = `{
+  vec2 wuv = vWP.xz;
+  vec4 mk = texture2D(tMask, (wuv - uBox.xy) * uBox.zw);
+  float nv = gN(wuv * .5) * .65 + gN(wuv * 1.6 + 7.) * .35;
+  vec3 grass = mix(texture2D(tGrass, wuv * .28).rgb, texture2D(tGrass2, wuv * .21 + .37).rgb, smoothstep(.4, .7, nv) * .55);
+  vec3 dirt = texture2D(tDirt, wuv * .42).rgb;
+  vec3 col = mix(dirt * vec3(.62, .64, .7), grass * vec3(1.22, 1.36, 1.18) * (1. + .22 * nv), smoothstep(.03, .9, mk.b));
+  col = mix(col, dirt * vec3(1.45, 1.38, 1.3), smoothstep(.38, .62, mk.g + (nv - .5) * .4));
+  vec3 pt = texture2D(tPath, wuv * .5).rgb;
+  gPath = smoothstep(.42, .6, mk.r + (dot(pt, vec3(.3, .59, .11)) - .22) * 1.2) * smoothstep(.1, .45, mk.b);
+  col = mix(col, pt * 1.25, gPath);
+  diffuseColor.rgb *= col * (1. - .5 * mk.a);
+}`;
+const GROUND_NOR = `if (gPath > .01) { vec3 pn = texture2D(tPathN, vWP.xz * .5).xyz * 2. - 1.; pn.xy *= gPath; normal = normalize((viewMatrix * vec4(normalize(vec3(pn.x, pn.z, pn.y)), 0.)).xyz); }`;
+// Cliffs: the rock texture projected from three sides (the cliff mesh has no usable UVs), over the tier colours.
+const CLIFF_HEAD = `uniform sampler2D tCliff; varying vec3 vWP; varying vec3 vWN;\n`;
+const CLIFF_MAP = `{ vec3 bw = pow(abs(normalize(vWN)), vec3(4.)); bw /= bw.x + bw.y + bw.z;
+  vec3 tc = texture2D(tCliff, vWP.zy * .3).rgb * bw.x + texture2D(tCliff, vWP.xz * .3).rgb * bw.y + texture2D(tCliff, vWP.xy * .3).rgb * bw.z;
+  diffuseColor.rgb *= tc * 4.6; }`;
+const WP_VS = (n: boolean) => `#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;${n ? '\nvWN = normalize(mat3(modelMatrix) * objectNormal);' : ''}`;
+
+// Building sites: what lies ready on each open plot, by building (props from the GLB or stand-in boxes).
+// [prop, du, dv (screen-aligned offsets from the pile's corner), turn, scale or box size, lift]
+type PileItem = [string, number, number, number, number | [number, number, number], number?];
+const PLANKS: PileItem[] = [['box_wood', 0.42, -0.04, 0.75, [0.62, 0.035, 0.11]], ['box_wood', 0.43, -0.02, 0.72, [0.6, 0.035, 0.11], 0.035], ['box_wood', 0.41, -0.06, 0.8, [0.56, 0.035, 0.1], 0.07]];
+const BLOCKS: PileItem[] = [['box_stone', 0, 0, 0.12, [0.3, 0.13, 0.3]], ['box_stone', 0.02, 0.01, 0.55, [0.25, 0.12, 0.25], 0.13], ['box_stone', 0.03, 0.01, 0.2, [0.19, 0.11, 0.19], 0.25]];
+const PILES: Record<string, PileItem[]> = {
+  armory: [['crate', 0, 0, 0.4, 0.5], ['crate', 0.02, 0.01, 0.15, 0.42, 0.175], ['box_metal', 0.44, -0.1, 0.7, [0.36, 0.03, 0.26]], ['box_metal', 0.45, -0.08, 0.62, [0.34, 0.03, 0.24], 0.03], ['box_metal', 0.43, -0.11, 0.82, [0.3, 0.03, 0.22], 0.06]],
+  shrine: [['stone', 0, 0, 0, 2.4], ['stone', 0.15, 0.06, 1, 1.9], ['stone', -0.1, 0.11, 2, 1.7], ['rock_c', 0.12, 0.16, 0.5, 0.15], ['lantern', 0.36, -0.12, 0.3, 0.62]],
+  workshop: [['toolchest', 0, 0, 0.5, 0.48], ...PLANKS],
+  beacon: [...BLOCKS, ['box_brass', 0.38, -0.1, 0.6, [0.18, 0.05, 0.08]], ['box_brass', 0.4, -0.05, 0.6, [0.18, 0.05, 0.08]], ['box_brass', 0.39, -0.075, 0.62, [0.18, 0.05, 0.08], 0.05]],
+  gate: [['barrel', 0, 0, 0.3, 0.42], ['barrel', 0.36, 0.05, 1.2, 0.38], ['crate', 0.22, -0.26, 0.9, 0.42]],
+  furnace: [['firepit', 0, 0, 0, 0.32], ['box_stone', 0.42, -0.08, 0.3, [0.28, 0.12, 0.2]], ['box_stone', 0.44, -0.05, 0.9, [0.26, 0.11, 0.18], 0.12]],
+  hall: [['crate', 0, 0, 0.2, 0.48], ...PLANKS],
+  tower: [...BLOCKS, ['lantern', 0.34, -0.12, 0.2, 0.6]],
+  sluice: [['barrel', 0, 0, 0.2, 0.42], ...PLANKS],
+  market: [['crate', 0, 0, 0.3, 0.46], ['barrel', 0.34, 0.02, 0.5, 0.4]],
+  keep: BLOCKS,
+};
+const NOCAST = new Set(['tuft', 'tuft_tall', 'fern', 'string', 'stone']);
 interface PlotObj {
   key: string; p: TownPlot; sig: string; top: THREE.Vector3; pr: number; ws: number;
   sprite?: THREE.Mesh; caster?: THREE.Mesh; extra: THREE.Object3D[]; art?: Art; ring?: THREE.Mesh;
+  /** v17: instanced props on this plot (stones, stakes, the material pile); footed: stands on a footing */
+  decor: Map<string, Inst[]>; footed: boolean;
   anim?: { t0: number; dur: number; kind: 'drop' | 'tap' }; base?: THREE.Vector3; hs: number; topY: number; sbY: number;
 }
 
@@ -201,6 +294,162 @@ export function createTown(opts: TownOpts): Town | null {
     for (let i = 0; i < 14; i++) { const x = 40 + R() * 176, y = 52 + R() * 36, r = 22 + R() * 30; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, '#ffffffd0'); q.addColorStop(1, '#ffffff00'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
   }));
 
+  // ---------- v17 environment materials ----------
+  const flat = (hex: number, lin: boolean) => { const t = new THREE.DataTexture(new Uint8Array([hex >> 16 & 255, hex >> 8 & 255, hex & 255, 255]), 1, 1); t.colorSpace = lin ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return track(t); };
+  const texU = Object.fromEntries(TEX_NAMES.map(n => [n, { value: flat(TEX_FLAT[n], n.endsWith('_n')) as THREE.Texture }])) as Record<TexName, { value: THREE.Texture }>;
+  const MN = 512, maskData = new Uint8Array(MN * MN * 4);
+  const maskTex = track(new THREE.DataTexture(maskData, MN, MN)); maskTex.magFilter = maskTex.minFilter = THREE.LinearFilter; maskTex.needsUpdate = true;
+  const uBox = { value: new THREE.Vector4(0, 0, 1, 1) };
+  const groundMat = track(new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 }));
+  groundMat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { tGrass: texU.grass, tGrass2: texU.grass2, tPath: texU.path, tPathN: texU.path_n, tDirt: texU.dirt, tMask: { value: maskTex }, uBox });
+    sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', WP_VS(false));
+    sh.fragmentShader = GROUND_HEAD + sh.fragmentShader.replace('#include <map_fragment>', GROUND_MAP).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + GROUND_NOR);
+  };
+  const cliffMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true }));
+  cliffMat.onBeforeCompile = sh => {
+    sh.uniforms.tCliff = texU.cliff;
+    sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', WP_VS(true));
+    sh.fragmentShader = CLIFF_HEAD + sh.fragmentShader.replace('#include <map_fragment>', CLIFF_MAP);
+  };
+  // footings: dressed slate with a cobble top; stand-in boxes for timber, cut stone, sheet iron, brass and string
+  const footMat = track(new THREE.MeshStandardMaterial({ map: texU.path.value, normalMap: texU.path_n.value, normalScale: new THREE.Vector2(0.7, 0.7), color: 0xc8cedb, roughness: 0.9 }));
+  const blockMat = track(new THREE.MeshStandardMaterial({ map: texU.cliff.value, color: new THREE.Color(3.4, 3.4, 3.6), roughness: 0.92 }));
+  const woodMat = track(new THREE.MeshStandardMaterial({ map: texU.wood.value, roughness: 0.85 }));
+  const metalMat = track(new THREE.MeshStandardMaterial({ map: texU.metal.value, roughness: 0.5, metalness: 0.5 }));
+  const stringMat = track(new THREE.MeshStandardMaterial({ color: 0xe6dcc0, roughness: 0.8 }));
+  const ringMat = track(new THREE.MeshBasicMaterial({ color: 0xe0b060, toneMapped: false, transparent: true, opacity: 0.85, depthWrite: false }));
+  [groundMat, cliffMat, footMat, blockMat, woodMat, metalMat, stringMat, ringMat].forEach(m => shared.add(m));
+  for (const n of TEX_NAMES) loadTex(n).then(t => {
+    if (!alive) return;
+    texU[n].value = t;
+    if (n === 'path') footMat.map = t; if (n === 'path_n') footMat.normalMap = t; if (n === 'cliff') blockMat.map = t;
+    if (n === 'wood') woodMat.map = t; if (n === 'metal') metalMat.map = t;
+    shadowDirty();
+  }).catch(() => { /* the flat colour stays */ });
+
+  // ---------- v17 props: one InstancedMesh per prop part for the whole island ----------
+  const unitBox = track(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0));
+  const unitCyl = track(new THREE.CylinderGeometry(0.5, 0.5, 1, 12).translate(0, 0.5, 0));
+  const unitRock = track((() => { const g = new THREE.DodecahedronGeometry(0.5, 0), p = g.getAttribute('position') as THREE.BufferAttribute, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(0.85 + 0.3 * hash3(v.x * 5, v.y * 5, v.z * 5)); p.setXYZ(i, v.x, v.y + 0.5, v.z); }
+    g.computeVertexNormals(); return g; })());
+  const sc = (x: number, y: number, z: number) => new THREE.Matrix4().makeScale(x, y, z);
+  const I4 = new THREE.Matrix4();
+  const STAND: Record<string, Part[]> = {
+    box_wood: [{ geo: unitBox, mat: woodMat, local: I4 }], box_stone: [{ geo: unitBox, mat: blockMat, local: I4 }], box_metal: [{ geo: unitBox, mat: metalMat, local: I4 }],
+    box_brass: [{ geo: unitBox, mat: brassMat, local: I4 }], string: [{ geo: unitBox, mat: stringMat, local: I4 }],
+    crate: [{ geo: unitBox, mat: woodMat, local: sc(0.82, 0.35, 0.41) }], barrel: [{ geo: unitCyl, mat: woodMat, local: sc(0.74, 0.91, 0.74) }],
+    lantern: [{ geo: unitBox, mat: woodMat, local: sc(0.2, 0.42, 0.2) }], toolchest: [{ geo: unitBox, mat: metalMat, local: sc(0.69, 0.45, 0.41) }],
+    firepit: [{ geo: unitCyl, mat: blockMat, local: sc(1.3, 0.3, 1.3) }], stone: [{ geo: unitRock, mat: blockMat, local: sc(0.15, 0.08, 0.12) }],
+    rock_a: [{ geo: unitRock, mat: blockMat, local: sc(2.1, 1.1, 2) }], rock_b: [{ geo: unitRock, mat: blockMat, local: sc(2.1, 1.7, 2) }],
+    rock_c: [{ geo: unitRock, mat: blockMat, local: sc(1.2, 0.5, 1) }], rock_d: [{ geo: unitRock, mat: blockMat, local: sc(2.2, 0.75, 1.5) }],
+  };
+  let glb: Map<string, Part[]> | null = null;
+  loadProps().then(m => { if (!alive) return; glb = m; envDirty = true; invalidate(); }).catch(() => { /* stand-ins stay */ });
+  const decorG = new THREE.Group(); scene.add(decorG);
+  let worldDecor = new Map<string, Inst[]>(), decorMeshes: THREE.InstancedMesh[] = [], envDirty = true;
+  const E3 = new THREE.Euler(), Q4 = new THREE.Quaternion(), V3 = new THREE.Vector3(), S3 = new THREE.Vector3();
+  /** Place a prop at world (x, z): turn about Y, uniform scale or box size, lift, small tilt, tint. */
+  function put(into: Map<string, Inst[]>, name: string, x: number, z: number, o: { y?: number; rot?: number; s?: number | [number, number, number]; tilt?: number; c?: number } = {}) {
+    const s = o.s ?? 1; if (typeof s === 'number') S3.setScalar(s); else S3.set(...s);
+    E3.set(o.tilt ?? 0, o.rot ?? 0, (o.tilt ?? 0) * 0.7); Q4.setFromEuler(E3);
+    let list = into.get(name); if (!list) into.set(name, list = []);
+    list.push({ m: new THREE.Matrix4().compose(V3.set(x, o.y ?? 0, z), Q4, S3), c: o.c === undefined ? undefined : col(o.c) });
+  }
+  function rebuildDecor() {
+    for (const m of decorMeshes) { decorG.remove(m); m.dispose(); }
+    decorMeshes = [];
+    const all = new Map<string, Inst[]>();
+    const add = (src: Map<string, Inst[]>) => { for (const [k, v] of src) { const l = all.get(k); if (l) l.push(...v); else all.set(k, [...v]); } };
+    add(worldDecor); for (const o of plots.values()) add(o.decor);
+    const tm = new THREE.Matrix4(), white = new THREE.Color(1, 1, 1);
+    for (const [name, list] of all) {
+      const parts = glb?.get(name) ?? STAND[name]; if (!parts || !list.length) continue;
+      const tinted = list.some(i => i.c);
+      for (const part of parts) {
+        const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
+        list.forEach((it, i) => { im.setMatrixAt(i, tm.multiplyMatrices(it.m, part.local)); if (tinted) im.setColorAt(i, it.c ?? white); });
+        im.castShadow = !NOCAST.has(name); im.receiveShadow = true; im.computeBoundingSphere();
+        decorG.add(im); decorMeshes.push(im);
+      }
+    }
+  }
+  // The ground mask, painted on a 2D canvas in island coordinates and packed into one RGBA texture.
+  const mc = document.createElement('canvas'); mc.width = mc.height = MN;
+  const mg = mc.getContext('2d', { willReadFrequently: true })!;
+  interface Ground { L: Record<string, Spot>; keys: string[]; outline: THREE.Vector2[]; rift: Spot; RL: number; prOf(k: string): number; x0: number; z0: number; size: number; vertical: boolean; branch: Record<string, [Spot, Spot]> }
+  let gi: Ground | null = null;
+  function paintGround() {
+    if (!gi) return;
+    const { L, keys, outline, rift, RL, prOf, x0, z0, size, vertical, branch } = gi, k = MN / size, kp = L.keep;
+    const P = (sx: number, sy: number) => { const w = W(sx, sy); return [(w.x - x0) * k, (w.z - z0) * k] as const; };
+    const state = (key: string) => plots.get(key)?.p.state;
+    const footed = (key: string) => !!plots.get(key)?.footed;
+    const layer = (draw: () => void) => {
+      mg.setTransform(1, 0, 0, 1, 0, 0); mg.globalAlpha = 1; mg.globalCompositeOperation = 'source-over'; mg.filter = 'none';
+      mg.fillStyle = '#000'; mg.fillRect(0, 0, MN, MN); mg.fillStyle = mg.strokeStyle = '#fff'; draw(); return mg.getImageData(0, 0, MN, MN).data;
+    };
+    const poly = (pts: (readonly [number, number])[]) => { mg.beginPath(); pts.forEach(([x, y], i) => i ? mg.lineTo(x, y) : mg.moveTo(x, y)); mg.closePath(); };
+    // R: slate paths. A spine through the Keep (to the Rift and along the plots) and one branch to every plot that is not locked.
+    const open = keys.filter(key => key !== 'keep' && state(key) !== 'locked' && plots.get(key)?.p.kind !== 'npc');
+    const segs: [Spot, Spot][] = open.map(key => branch[key]);
+    const js = open.map(key => branch[key][0]);
+    if (vertical) { const lo = Math.min(kp[1], ...js.map(j => j[1])); segs.push([[kp[0], rift[1] - 0.95], [kp[0], lo]]); }
+    else { const xs = js.map(j => j[0]); segs.push([[Math.min(kp[0], ...xs), kp[1]], [Math.max(kp[0], ...xs), kp[1]]], [kp, [rift[0], rift[1] - 0.95]]); }
+    const path = layer(() => {
+      mg.lineCap = mg.lineJoin = 'round';
+      for (const [w, a] of [[1.0, 0.3], [0.72, 1]] as const) {
+        mg.globalAlpha = a; mg.lineWidth = w * k;
+        for (const [p0, p1] of segs) { mg.beginPath(); mg.moveTo(...P(...p0)); mg.lineTo(...P(...p1)); mg.stroke(); }
+        mg.beginPath(); mg.arc(...P(...kp), (prOf('keep') + 0.42 + (w - 0.72) * 0.4) * k, 0, 7); mg.fill();
+      }
+    });
+    // G: dug earth on open building sites, an irregular square a little larger than the string line
+    const dirt = layer(() => {
+      for (const key of open) {
+        if (footed(key) || plots.get(key)?.p.kind === 'chest') continue;
+        const w = W(...L[key]), h = prOf(key) * 0.9, R = rng(key.length * 97 + key.charCodeAt(0));
+        for (const [g, a] of [[1.12, 0.45], [1, 1]] as const) {
+          mg.globalAlpha = a; const pts: [number, number][] = [];
+          for (let i = 0; i < 16; i++) { const t = i / 16 * 4, e = Math.floor(t), f = t - e, cx = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+            const a0 = cx[e], a1 = cx[(e + 1) % 4], j = 1 + (R() - 0.5) * 0.12;
+            pts.push([(w.x + (a0[0] + (a1[0] - a0[0]) * f) * h * g * j - x0) * k, (w.z + (a0[1] + (a1[1] - a0[1]) * f) * h * g * j - z0) * k]); }
+          poly(pts); mg.fill();
+        }
+      }
+    });
+    // B: distance from the rim (the grass darkens toward the cliff edge)
+    const inner = layer(() => {
+      poly(outline.map(p => P(p.x, p.y))); mg.fill();
+      mg.strokeStyle = '#000'; mg.lineJoin = 'round';
+      for (const [w, a] of [[1.8, 0.22], [1.1, 0.35], [0.5, 0.55]] as const) { mg.globalAlpha = a; mg.lineWidth = w * k; poly(outline.map(p => P(p.x, p.y))); mg.stroke(); }
+    });
+    // A: contact shade where the footings meet the grass, and the scorched ground along the Rift
+    const ao = layer(() => {
+      for (const key of keys) {
+        if (!footed(key)) continue;
+        const [x, y] = P(...L[key]), pr = prOf(key) * k, g = mg.createRadialGradient(x, y, pr * 0.85, x, y, pr + 0.65 * k);
+        g.addColorStop(0, '#ffffffa0'); g.addColorStop(0.3, '#ffffff50'); g.addColorStop(1, '#ffffff00');
+        mg.fillStyle = g; mg.beginPath(); mg.arc(x, y, pr + 0.65 * k, 0, 7); mg.fill();
+      }
+      const [rx, ry] = P(...rift); mg.save(); mg.translate(rx, ry); mg.rotate(-Math.PI / 4); mg.scale((RL / 2 + 1.2) * k, 1.5 * k);
+      const g = mg.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#ffffff90'); g.addColorStop(1, '#ffffff00'); mg.fillStyle = g; mg.beginPath(); mg.arc(0, 0, 1, 0, 7); mg.fill(); mg.restore();
+    });
+    for (let i = 0, n = MN * MN * 4; i < n; i += 4) { maskData[i] = path[i]; maskData[i + 1] = dirt[i]; maskData[i + 2] = inner[i]; maskData[i + 3] = ao[i]; }
+    maskTex.needsUpdate = true;
+  }
+  // Brass ring: the hover / keyboard-focus highlight (one ring, moved to the plot under the pointer).
+  const hoverRing = new THREE.Mesh(track(new THREE.TorusGeometry(1, 0.03, 6, 72).rotateX(Math.PI / 2)), ringMat);
+  hoverRing.visible = false; hoverRing.renderOrder = 1; scene.add(hoverRing);
+  let hoverKey: string | null = null;
+  function setHover(key: string | null) {
+    if (key === hoverKey) return; hoverKey = key;
+    const o = key ? plots.get(key) : undefined;
+    hoverRing.visible = !!o && !o.ring;
+    if (o) { hoverRing.position.set(o.top.x, 0.04, o.top.z); hoverRing.scale.setScalar(o.pr + 0.22); }
+    invalidate();
+  }
   let layout: LayoutName | null = null;
   let baseCh = 1, panTop = false, panBottom = false;
   let content = { u0: 0, u1: 1, v0: 0, v1: 1 }, scale = 40, zoom = 1, pan = { u: 0, v: 0 }, centre = { u: 0, v: 0 };
@@ -230,7 +479,7 @@ export function createTown(opts: TownOpts): Town | null {
     }
     const ctrW = W(cx, cy);
 
-    // Terrain: four tiers, each narrower and deeper, jittered into crags. One mesh, vertex colours.
+    // Terrain: four tiers, each narrower and deeper, jittered into crags; rock texture projected over tier colours.
     const tiers: THREE.BufferGeometry[] = [];
     const tierDef: [number, number, number][] = [[1, 0, 1.4], [0.9, -1.2, 2.2], [0.7, -3.2, 2.4], [0.42, -5.4, 2.6]];
     for (const [k, top, depth] of tierDef) {
@@ -249,96 +498,81 @@ export function createTown(opts: TownOpts): Town | null {
       }
       tiers.push(paint(g, (p, n, c) => {
         const r = noise3(p.x * 1.3, p.y * 1.3, p.z * 1.3);
-        // moss only in patches; between them worn grey earth, so green is an accent and not a lawn
-        if (n.y > 0.55 && p.y > -0.35) { const m = THREE.MathUtils.smoothstep(noise3(p.x * 0.33 + 4, 7, p.z * 0.33), 0.38, 0.62);
-          c.copy(col(0x646670)).lerp(col(PAL.moss), m).multiplyScalar(0.86 + 0.28 * r).lerp(col(PAL.mossHi), 0.25 * m * noise3(p.x * 0.4, 3, p.z * 0.4)); }
-        else if (p.y > -0.5) c.copy(col(PAL.earth)).multiplyScalar(0.9 + 0.2 * r);
-        else { const t = Math.min(1, -p.y / 8); c.copy(col(PAL.rockHi)).lerp(col(PAL.rockLo), t).multiplyScalar(0.82 + 0.3 * r + 0.06 * Math.sin(p.y * 5.5)); }
+        // the lip under the grass: dark earth with a little moss; then slate rock darkening into the depths
+        if (n.y > 0.55 && p.y > -0.35) c.copy(col(0x4a4c40)).lerp(col(PAL.moss), 0.25 * r);
+        else if (p.y > -0.45) c.copy(col(0x5b5450)).multiplyScalar(0.85 + 0.2 * r);
+        else { const t = Math.min(1, -p.y / 8); c.copy(col(0x8a90a2)).lerp(col(0x2c3240), t).multiplyScalar(0.85 + 0.25 * r + 0.05 * Math.sin(p.y * 5.5)); }
       }));
     }
-    const terrain = new THREE.Mesh(mergeGeometries(tiers), vcStd); terrain.receiveShadow = true; world.add(terrain);
+    const terrain = new THREE.Mesh(mergeGeometries(tiers), cliffMat); terrain.receiveShadow = true; world.add(terrain);
+    // One ground top for the whole island (grass, paths and earth come from the mask, see paintGround).
+    const gshape = new THREE.Shape(outline.map(p => { const w = W(p.x, p.y); return new THREE.Vector2(w.x, -w.z); }));
+    const ground = new THREE.Mesh(new THREE.ShapeGeometry(gshape, 1).rotateX(-Math.PI / 2).translate(0, 0.012, 0), groundMat); ground.receiveShadow = true; world.add(ground);
+    const wpts = outline.map(p => W(p.x, p.y)), gx0 = Math.min(...wpts.map(p => p.x)), gz0 = Math.min(...wpts.map(p => p.z));
+    const gsize = Math.max(Math.max(...wpts.map(p => p.x)) - gx0, Math.max(...wpts.map(p => p.z)) - gz0) + 0.4;
+    uBox.value.set(gx0 - 0.2, gz0 - 0.2, 1 / gsize, 1 / gsize);
 
-    // Paths from the Keep to every plot and to the Rift, plus the front stairs.
-    const kp = L.keep, segs: [Spot, Spot][] = keys.filter(k => k !== 'keep').map(k => [kp, L[k]] as [Spot, Spot]);
-    segs.push([kp, [rift[0], rift[1] - 0.8]], [kp, [kp[0], y0 - 1.2]]);
-    if (name === 'wide') segs.push([L.gate, L.plot], [L.tower, L.market]);
+    // Paths: a spine through the Keep (vertical on a phone, along the row on a wide screen), a short branch to each plot.
+    const kp = L.keep, vertical = name === 'tall', branch: Record<string, [Spot, Spot]> = {};
+    for (const k of keys) if (k !== 'keep') {
+      const [px, py] = L[k], pr = prOf(k), d = vertical ? Math.sign(px - kp[0]) || 1 : Math.sign(py - kp[1]) || 1;
+      branch[k] = vertical ? [[kp[0], py], [px - d * pr * 0.82, py]] : [[px, kp[1]], [px, py - d * pr * 0.82]];
+    }
+    gi = { L, keys, outline, rift, RL, prOf, x0: gx0 - 0.2, z0: gz0 - 0.2, size: gsize, vertical, branch };
+    const segs: [Spot, Spot][] = Object.values(branch);
+    if (vertical) segs.push([[kp[0], rift[1] - 0.95], [kp[0], Math.min(...keys.map(k => L[k][1]))]]);
+    else segs.push([[x0, kp[1]], [x1, kp[1]]], [kp, rift]);
     const crackHit = (sx: number, sy: number) => Math.abs(sx - rift[0]) < RL / 2 + 0.6 && Math.abs(sy - rift[1]) < 1.15;
-    const inner = outline.map(p => new THREE.Vector2(cx + (p.x - cx) * 0.93, cy + (p.y - cy) * 0.93));
-    // Paving: one instanced mesh of slabs with a little height and tilt each, so the plaza has relief.
-    const cells: { m: THREE.Matrix4; c: THREE.Color }[] = [];
-    const wx0 = Math.min(...outline.map(p => W(p.x, p.y).x)), wx1 = Math.max(...outline.map(p => W(p.x, p.y).x));
-    const wz0 = Math.min(...outline.map(p => W(p.x, p.y).z)), wz1 = Math.max(...outline.map(p => W(p.x, p.y).z));
-    const q = new THREE.Quaternion(), e = new THREE.Euler(), s1 = new THREE.Vector3(1, 1, 1);
-    for (let x = Math.floor(wx0 / 0.5) * 0.5; x <= wx1; x += 0.5) for (let z = Math.floor(wz0 / 0.5) * 0.5; z <= wz1; z += 0.5) {
-      const sx = (x - z) * SQ, sy = -(x + z) * SQ;
-      if (!inPoly(inner, sx, sy) || crackHit(sx, sy)) continue;
-      const dPath = Math.min(...segs.map(([a, b]) => segDist(sx, sy, a, b)));
-      const dPlot = Math.min(...keys.map(k => Math.hypot(sx - L[k][0], sy - L[k][1]) - prOf(k)));
-      const nx = (sx - cx) / ax, ny = (sy - cy) / ay, rr = Math.hypot(nx, ny), h = hash3(x, 1, z);
-      const isPath = dPath < 0.6, isPlaza = dPlot < 0.75 || (rr < 0.5 && h > 0.25);
-      if (!isPath && !isPlaza) continue;
-      if (h < 0.04) continue; // a missing slab here and there
-      e.set((hash3(x, 2, z) - 0.5) * 0.06, (hash3(x, 5, z) - 0.5) * 0.05, (hash3(x, 3, z) - 0.5) * 0.06); q.setFromEuler(e);
-      const m = new THREE.Matrix4().compose(new THREE.Vector3(x, 0.05 + hash3(x, 4, z) * 0.035, z), q, s1);
-      // worn flagstone: each slab ±8% in value around one stone colour, no chequer of two hues
-      const c = col(isPath ? PAL.path : PAL.plaza).multiplyScalar(0.92 + 0.16 * hash3(x, isPath ? 6 : 7, z));
-      const dr = Math.hypot(sx - rift[0], sy - rift[1]); if (dr < 4) c.lerp(col(0x7c6aa8), 0.3 * (1 - dr / 4));
-      cells.push({ m, c });
-    }
-    const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.47, 0.11, 0.47), new THREE.MeshStandardMaterial({ roughness: 0.82 }), cells.length);
-    cells.forEach((k, i) => { tiles.setMatrixAt(i, k.m); tiles.setColorAt(i, k.c); });
-    tiles.receiveShadow = true; world.add(tiles);
+    const inner = outline.map(p => new THREE.Vector2(cx + (p.x - cx) * 0.9, cy + (p.y - cy) * 0.9));
+    const dPlot = (sx: number, sy: number) => Math.min(...keys.map(k => Math.hypot(sx - L[k][0], sy - L[k][1]) - prOf(k)));
+    const dPath = (sx: number, sy: number) => Math.min(...segs.map(([a, b]) => segDist(sx, sy, a, b)));
+    const free = (sx: number, sy: number, plot: number, path: number) => inPoly(inner, sx, sy) && !crackHit(sx, sy) && dPlot(sx, sy) > plot && dPath(sx, sy) > path;
 
-    // Platforms: a low step with buttress blocks and a raised drum; a brass rim; a rune ring of rift light.
-    const plat: THREE.BufferGeometry[] = [], brass: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [], props: THREE.BufferGeometry[] = [];
+    // Decor, sparse: moss rocks along the rim with a tuft or a fern at their foot, grass tufts and pebbles between plots.
+    const deco = new Map<string, Inst[]>();
+    const at = (n: string, sx: number, sy: number, o: Parameters<typeof put>[4] = {}) => { const w = W(sx, sy); put(deco, n, w.x, w.z, o); };
+    const ROCKS = ['rock_a', 'rock_b', 'rock_c', 'rock_d'];
+    for (let i = 0, tries = 0; i < (vertical ? 9 : 11) && tries < 300; tries++) {
+      const t = R() * Math.PI * 2, kk = 0.8 + R() * 0.12, o = outline[Math.floor(t / (Math.PI * 2) * outline.length) % outline.length];
+      const sx = cx + (o.x - cx) * kk, sy = cy + (o.y - cy) * kk;
+      if (!inPoly(outline, sx, sy) || crackHit(sx, sy) || dPlot(sx, sy) < 0.45 || dPath(sx, sy) < 0.7) continue;
+      const s = 0.13 + R() * 0.15;
+      at(ROCKS[i % 4], sx, sy, { s, rot: R() * 6.3, y: -0.06, c: 0xdfe2ea });
+      const fern = R() > 0.6; at(fern ? 'fern' : 'tuft', sx + 0.32, sy - 0.18, { s: fern ? 0.5 + R() * 0.15 : 1.4 + R() * 0.4, rot: R() * 6.3 });
+      if (R() < 0.5) at('stone', sx - 0.35, sy - 0.12, { s: 1.6 + R(), rot: R() * 6.3 });
+      i++;
+    }
+    for (let i = 0, tries = 0; i < (vertical ? 10 : 14) && tries < 400; tries++) {
+      const sx = x0 + R() * (x1 - x0), sy = y0 - 0.6 + R() * (y1 - y0 + 0.6);
+      if (!free(sx, sy, 0.3, 0.6)) continue;
+      const n = 1 + Math.floor(R() * 3);
+      for (let j = 0; j < n; j++) at(j === 2 ? 'tuft_tall' : 'tuft', sx + (R() - 0.5) * 0.4, sy + (R() - 0.5) * 0.3, { s: 1.5 + R() * 0.6, rot: R() * 6.3 });
+      i++;
+    }
+    for (let i = 0, tries = 0; i < 5 && tries < 300; tries++) {
+      const sx = x0 + R() * (x1 - x0), sy = y0 + R() * (y1 - y0);
+      if (!free(sx, sy, 0.2, 0.55)) continue;
+      at('stone', sx, sy, { s: 1.2 + R() * 1.2, rot: R() * 6.3, y: -0.01 }); i++;
+    }
+
+    // Lamps at a few path junctions near the Keep.
+    const glow: THREE.BufferGeometry[] = [], props: THREE.BufferGeometry[] = [];
     const halo: { p: THREE.Vector3; c: THREE.Color; s: number }[] = [];
-    for (const k of keys) {
-      const w = W(...L[k]), pr = prOf(k);
-      const step = new THREE.CylinderGeometry(pr + 0.26, pr + 0.36, 0.24, 40); step.translate(w.x, 0.12, w.z);
-      plat.push(paint(step, (p, n, c) => c.copy(col(n.y > 0.5 ? PAL.gun : PAL.side)).multiplyScalar(0.9 + 0.15 * hash3(p.x, p.y, p.z))));
-      const drum = new THREE.CylinderGeometry(pr, pr + 0.05, PH, 40); drum.translate(w.x, PH / 2, w.z);
-      plat.push(paint(drum, (p, n, c) => {
-        // dark cobble top, so the painted stone base of the art blends into it instead of sitting on a pale disc
-        if (n.y > 0.5) { const r = Math.hypot(p.x - w.x, p.z - w.z) / pr; c.copy(col(PAL.cobble)).multiplyScalar(0.9 + 0.08 * Math.cos(r * 9) + 0.08 * hash3(p.x * 4, 1, p.z * 4)); }
-        else c.copy(col(PAL.side)).multiplyScalar(0.92 + 0.12 * Math.sin(Math.atan2(p.z - w.z, p.x - w.x) * 12));
-      }));
-      for (let i = 0; i < 8; i++) {
-        const a = i / 8 * Math.PI * 2 + Math.PI / 8, b = new THREE.BoxGeometry(0.2, 0.34, 0.26);
-        b.rotateY(-a); b.translate(w.x + Math.cos(a) * (pr + 0.12), 0.17, w.z + Math.sin(a) * (pr + 0.12));
-        plat.push(paint(b, solid(PAL.step, 0.1, i)));
-      }
-      const rim = new THREE.TorusGeometry(pr + 0.005, 0.035, 5, 48); rim.rotateX(Math.PI / 2); rim.translate(w.x, PH, w.z); brass.push(paint(rim, solid(0xffffff)));
-    }
-    const platMesh = new THREE.Mesh(mergeGeometries(plat), vcSmooth); platMesh.castShadow = platMesh.receiveShadow = true; world.add(platMesh);
-    const brassMesh = new THREE.Mesh(mergeGeometries(brass), brassMat); world.add(brassMesh);
-
-    // Lamps along the paths, rocks near the rim and around the crack, rift crystals.
     const lampSpots: Spot[] = [];
-    for (const [a, b] of segs.slice(0, keys.length - 1)) {
-      const t = 0.5, px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t, len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      const ox = -(b[1] - a[1]) / len * 0.75, oy = (b[0] - a[0]) / len * 0.75;
-      const sx = px + ox, sy = py + oy;
-      if (Math.min(...keys.map(k => Math.hypot(sx - L[k][0], sy - L[k][1]) - prOf(k))) > 0.8 && !crackHit(sx, sy)) lampSpots.push([sx, sy]);
+    const juncs = Object.entries(branch).map(([k, [j, e]]) => ({ k, j, d: vertical ? Math.sign(e[0] - j[0]) : Math.sign(e[1] - j[1]) }))
+      .sort((a, b) => Math.hypot(a.j[0] - kp[0], a.j[1] - kp[1]) - Math.hypot(b.j[0] - kp[0], b.j[1] - kp[1]));
+    for (const { j, d } of juncs) {
+      if (lampSpots.length >= 4) break;
+      const s: Spot = vertical ? [j[0] - d * 0.72, j[1] + 0.55] : [j[0] + 0.55, j[1] - d * 0.72];
+      if (dPlot(...s) > 0.35 && !crackHit(...s) && lampSpots.every(q => Math.hypot(q[0] - s[0], q[1] - s[1]) > 2.5)) lampSpots.push(s);
     }
     for (const [sx, sy] of lampSpots) {
       const w = W(sx, sy);
-      const post = new THREE.CylinderGeometry(0.05, 0.075, 1.25, 6); post.translate(w.x, 0.62, w.z); props.push(paint(post, solid(PAL.gun, 0.1)));
-      const foot = new THREE.CylinderGeometry(0.14, 0.17, 0.12, 6); foot.translate(w.x, 0.06, w.z); props.push(paint(foot, solid(PAL.gun)));
-      const cap = new THREE.ConeGeometry(0.17, 0.22, 4); cap.translate(w.x, 1.5, w.z); props.push(paint(cap, solid(PAL.brass)));
-      const head = new THREE.BoxGeometry(0.2, 0.24, 0.2); head.translate(w.x, 1.29, w.z); glow.push(paint(head, solid(0xffd38a)));
-      halo.push({ p: new THREE.Vector3(w.x, 1.3, w.z), c: col(0xffb85a).multiplyScalar(0.9), s: 2.6 });
-    }
-    const rockAt = (sx: number, sy: number, r: number, seed: number, tint = 0x6d7384) => {
-      const w = W(sx, sy), g = new THREE.DodecahedronGeometry(r, 0), pos = g.getAttribute('position') as THREE.BufferAttribute, v = new THREE.Vector3();
-      for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); v.multiplyScalar(0.8 + 0.4 * hash3(v.x * 5 + seed, v.y * 5, v.z * 5)); pos.setXYZ(i, v.x, v.y * 0.7, v.z); }
-      g.rotateY(seed); g.translate(w.x, r * 0.25, w.z);
-      props.push(paint(g, (p, n, c) => c.copy(col(tint)).multiplyScalar(0.75 + 0.35 * Math.max(0, n.y) + 0.1 * hash3(p.x, p.y, p.z))));
-    };
-    for (let i = 0, tries = 0; i < 16 && tries < 400; tries++) {
-      const t = R() * Math.PI * 2, k = 0.78 + R() * 0.16, o = outline[Math.floor(t / (Math.PI * 2) * outline.length) % outline.length];
-      const sx = cx + (o.x - cx) * k, sy = cy + (o.y - cy) * k;
-      if (Math.min(...keys.map(kk => Math.hypot(sx - L[kk][0], sy - L[kk][1]) - prOf(kk))) < 0.7 || Math.min(...segs.map(([a, b]) => segDist(sx, sy, a, b))) < 0.8 || crackHit(sx, sy)) continue;
-      rockAt(sx, sy, 0.22 + R() * 0.38, i); if (R() < 0.5) rockAt(sx + 0.45, sy - 0.2, 0.15 + R() * 0.15, i + 50); i++;
+      const post = new THREE.CylinderGeometry(0.045, 0.065, 1.15, 6); post.translate(w.x, 0.57, w.z); props.push(paint(post, solid(PAL.gun, 0.1)));
+      const foot = new THREE.CylinderGeometry(0.12, 0.15, 0.1, 6); foot.translate(w.x, 0.05, w.z); props.push(paint(foot, solid(PAL.gun)));
+      const cap = new THREE.ConeGeometry(0.15, 0.2, 4); cap.translate(w.x, 1.38, w.z); props.push(paint(cap, solid(PAL.brass)));
+      const head = new THREE.BoxGeometry(0.17, 0.21, 0.17); head.translate(w.x, 1.19, w.z); glow.push(paint(head, solid(0xffd38a)));
+      halo.push({ p: new THREE.Vector3(w.x, 1.2, w.z), c: col(0xffb85a).multiplyScalar(0.7), s: 2.2 });
     }
     // The Rift: a jagged crack, broken rock along its lips, crystals, a pool of light, a faint pillar and rising motes.
     const crackPos: number[] = [], crackE: number[] = [], crackIdx: number[] = [];
@@ -349,7 +583,7 @@ export function createTown(opts: TownOpts): Town | null {
         const nx = -dy / l * wid[i], ny = dx / l * wid[i];
         // five rows across: scorched lip, glowing edge, white-hot core, glowing edge, scorched lip
         const ux = nx / wid[i], uy = ny / wid[i], lip = wid[i] * (1.8 + 0.5 * hash3(sx, sy, 1)) + 0.18;
-        for (const [o, e] of [[lip, 2], [wid[i], 1], [0, 0], [-wid[i], 1], [-lip, 2]] as const) { const w = W(sx + ux * o, sy + uy * o, e === 2 ? 0.02 : 0.035); crackPos.push(w.x, w.y, w.z); crackE.push(e); }
+        for (const [o, e] of [[lip, 2], [wid[i], 1], [0, 0], [-wid[i], 1], [-lip, 2]] as const) { const w = W(sx + ux * o, sy + uy * o, e === 2 ? 0.03 : 0.045); crackPos.push(w.x, w.y, w.z); crackE.push(e); }
         if (i) { const j = base + i * 5, p = j - 5; for (let r = 0; r < 4; r++) crackIdx.push(p + r, j + r, p + r + 1, p + r + 1, j + r, j + r + 1); }
       });
     };
@@ -363,7 +597,7 @@ export function createTown(opts: TownOpts): Town | null {
     }
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(crackPos, 3)); cg.setAttribute('aE', new THREE.Float32BufferAttribute(crackE, 1)); cg.setIndex(crackIdx);
     world.add(new THREE.Mesh(cg, crackMat));
-    spine.forEach(([sx, sy], i) => { if (i % 2 || i === 0 || i === N) return; const s = (R() < 0.5 ? 1 : -1) * (wid[i] + 0.25); rockAt(sx + R() * 0.2, sy + s, 0.14 + R() * 0.18, i + 90, 0x55596e); });
+    spine.forEach(([sx, sy], i) => { if (i % 2 || i === 0 || i === N) return; const s = (R() < 0.5 ? 1 : -1) * (wid[i] + 0.28); at(i % 4 ? 'rock_c' : 'rock_d', sx + R() * 0.2, sy + s, { s: 0.08 + R() * 0.07, rot: R() * 6.3, y: -0.03, c: 0x8a8ea0 }); });
     for (let i = 0; i < 9; i++) {
       const t = R(), sx = rift[0] + (t - 0.5) * RL * 1.05, sy = rift[1] + (R() < 0.5 ? 1 : -1) * (0.75 + R() * 0.5), w = W(sx, sy), h = 0.35 + R() * 0.55;
       const g = new THREE.ConeGeometry(0.09 + R() * 0.07, h, 5); g.rotateZ((R() - 0.5) * 0.6); g.rotateX((R() - 0.5) * 0.6); g.translate(w.x, h / 2, w.z);
@@ -389,7 +623,7 @@ export function createTown(opts: TownOpts): Town | null {
     pg.setAttribute('aC', new THREE.Float32BufferAttribute(pc, 3)); pg.setAttribute('aS', new THREE.Float32BufferAttribute(ps, 1));
     const points = new THREE.Points(pg, ptsMat); points.frustumCulled = false; points.renderOrder = 5; world.add(points);
 
-    const propMesh = new THREE.Mesh(mergeGeometries(props), vcStd); propMesh.castShadow = propMesh.receiveShadow = true; world.add(propMesh);
+    if (props.length) { const propMesh = new THREE.Mesh(mergeGeometries(props), vcStd); propMesh.castShadow = propMesh.receiveShadow = true; world.add(propMesh); }
     world.add(new THREE.Mesh(mergeGeometries(glow), glowMat));
 
     // Clouds drifting far below the island, so the cliffs fall away into evening air.
@@ -404,7 +638,7 @@ export function createTown(opts: TownOpts): Town | null {
 
     // Sun and its shadow box fitted to the island.
     const span = Math.max(x1 - x0, y1 - y0) / 2 + 3;
-    sun.target.position.copy(ctrW); sun.position.copy(ctrW).add(W(-8, 4.5, 7));
+    sun.target.position.copy(ctrW); sun.position.copy(ctrW).add(W(-7, 4, 11));   // v17: higher sun, shorter shadows across the grass
     Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: 50 });
     sun.shadow.camera.updateProjectionMatrix();
 
@@ -416,6 +650,7 @@ export function createTown(opts: TownOpts): Town | null {
     baseCh = content.v1 - ((yb - 0.3) * SP - 0.9); panTop = true;
     centre = { u: (content.u0 + content.u1) / 2, v: (content.v0 + content.v1) / 2 };
     pan = { u: 0, v: 0 }; zoom = 1;
+    worldDecor = deco; envDirty = true;
     shadowDirty();
   }
 
@@ -423,56 +658,76 @@ export function createTown(opts: TownOpts): Town | null {
   const sigOf = (p: TownPlot) => `${p.kind}|${p.art ?? ''}|${(p.scale ?? 1).toFixed(3)}|${p.state}|${p.ring ? 1 : 0}`;
   function clearPlot(o: PlotObj) {
     for (const x of [o.sprite, o.caster, o.ring, ...o.extra]) if (x) { plotsG.remove(x); x.traverse(c => { const m = c as THREE.Mesh; if (m.geometry) m.geometry.dispose(); if (m.material && !shared.has(m.material as THREE.Material)) (m.material as THREE.Material).dispose(); }); }
-    o.sprite = o.caster = o.ring = undefined; o.extra = []; o.art = undefined;
+    o.sprite = o.caster = o.ring = undefined; o.extra = []; o.art = undefined; o.decor = new Map(); envDirty = true;
   }
   function buildPlot(p: TownPlot) {
     if (!layout) return;
     const L = LAYOUTS[layout], spot = L[p.key]; if (!spot) return;
     const K = KIND[layout][p.kind];
     let o = plots.get(p.key);
-    if (!o) { o = { key: p.key, p, sig: '', top: new THREE.Vector3(), pr: K.pr, ws: K.ws, extra: [], hs: 0, topY: 0, sbY: 0 }; plots.set(p.key, o); }
+    if (!o) { o = { key: p.key, p, sig: '', top: new THREE.Vector3(), pr: K.pr, ws: K.ws, extra: [], decor: new Map(), footed: false, hs: 0, topY: 0, sbY: 0 }; plots.set(p.key, o); }
     clearPlot(o);
-    o.p = p; o.sig = sigOf(p); o.pr = K.pr; o.ws = K.ws * (p.scale ?? 1); o.top = W(...spot, PH);
-    const w = o.top;
-    // Empty plot: stacked stone and timber wait for the builder. Locked: a violet seal over the drum.
-    if (p.state === 'empty' || p.state === 'locked' || (p.state === 'building' && !p.art)) {
-      const parts: THREE.BufferGeometry[] = [];
-      if (p.state === 'locked') {
-        const seal = new THREE.RingGeometry(o.pr * 0.45, o.pr * 0.62, 6, 1); seal.rotateX(-Math.PI / 2); seal.rotateY(Math.PI / 6); seal.translate(w.x, PH + 0.012, w.z);
-        const m = new THREE.Mesh(seal, new THREE.MeshBasicMaterial({ color: 0xb48cff, toneMapped: false, transparent: true, opacity: 0.85 })); plotsG.add(m); o.extra.push(m);
-        // four ward stones hold the seal; their tips glow (npc plots keep only the seal, Hordiy sits on it)
-        const tips: THREE.BufferGeometry[] = [];
-        if (p.kind !== 'npc') for (let i = 0; i < 4; i++) {
-          const a = i / 4 * Math.PI * 2 + Math.PI / 4, x = w.x + Math.cos(a) * o.pr * 0.78, z = w.z + Math.sin(a) * o.pr * 0.78;
-          const g = new THREE.CylinderGeometry(0.08, 0.12, 0.42, 4); g.rotateY(Math.PI / 4); g.translate(x, PH + 0.21, z); parts.push(paint(g, solid(PAL.rockHi, 0.12, i)));
-          const t = new THREE.OctahedronGeometry(0.09); t.scale(1, 1.6, 1); t.translate(x, PH + 0.54, z); tips.push(paint(t, solid(0xc7a4ff)));
+    // v17: a standing building rests on a low dressed-stone footing that meets the grass; an open plot is a building site
+    // dug into the ground; a locked plot is grass with a few stones.
+    const footed = p.kind === 'chest' || p.state === 'built' || p.state === 'ready' || p.state === 'building';
+    const site = !footed && p.state !== 'locked' && p.kind !== 'npc';
+    o.p = p; o.sig = sigOf(p); o.pr = K.pr; o.ws = K.ws * (p.scale ?? 1); o.footed = footed; o.top = W(...spot, footed ? PH : 0.02);
+    const w = o.top, pr = o.pr, R = rng([...p.key].reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
+    const d = o.decor, put2 = (n: string, x: number, z: number, q: Parameters<typeof put>[4] = {}) => put(d, n, w.x + x, w.z + z, q);
+    if (footed) {
+      // Footing: a low slab with a bevelled lip that flares into the ground; a cobble top under the painted base.
+      const r = pr, lathe = new THREE.LatheGeometry([new THREE.Vector2(r + 0.1, -0.03), new THREE.Vector2(r + 0.06, 0.03), new THREE.Vector2(r + 0.01, PH - 0.035), new THREE.Vector2(r - 0.035, PH)], 56);
+      const luv = lathe.getAttribute('uv') as THREE.BufferAttribute;
+      for (let i = 0; i < luv.count; i++) luv.setXY(i, luv.getX(i) * Math.PI * 2 * r * 0.5, luv.getY(i) * 0.12);
+      const top = new THREE.CircleGeometry(r - 0.035, 56).rotateX(-Math.PI / 2).translate(0, PH, 0);
+      const tp = top.getAttribute('position') as THREE.BufferAttribute, tuv = top.getAttribute('uv') as THREE.BufferAttribute;
+      for (let i = 0; i < tuv.count; i++) tuv.setXY(i, tp.getX(i) * 0.5, tp.getZ(i) * 0.5);
+      const m = new THREE.Mesh(mergeGeometries([lathe, top]), footMat); m.position.set(w.x, 0, w.z); m.receiveShadow = true; m.castShadow = true;
+      plotsG.add(m); o.extra.push(m);
+      // loose stones and a tuft or two where the lip meets the grass
+      for (let i = 0; i < 4; i++) { const a = R() * Math.PI * 2, rr = r + 0.1 + R() * 0.12; put2('stone', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.2 + R() * 1.1, rot: R() * 6.3, y: -0.01 }); }
+      for (let i = 0; i < 2; i++) { const a = R() * Math.PI * 2, rr = r + 0.18 + R() * 0.1; put2(i ? 'tuft' : 'tuft_tall', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.3 + R() * 0.4, rot: R() * 6.3 }); }
+    } else if (site) {
+      // Building site: corner stakes and a string line around the dug square, the first course of stones laid along the
+      // two back edges, and the materials for this building stacked on the outer side.
+      const h = pr * 0.8, cs: [number, number][] = [[-h, -h], [h, -h], [h, h], [-h, h]];
+      cs.forEach(([x, z], i) => put2('box_wood', x, z, { s: [0.055, 0.4, 0.055], rot: R(), tilt: (R() - 0.5) * 0.1 + (i === 2 ? 0.05 : 0) }));
+      cs.forEach(([x, z], i) => { const [x2, z2] = cs[(i + 1) % 4], dx = x2 - x, dz = z2 - z; put2('string', (x + x2) / 2, (z + z2) / 2, { y: 0.3, s: [Math.hypot(dx, dz), 0.012, 0.012], rot: Math.atan2(-dz, dx) }); });
+      const lay = (ax: number, az: number, bx: number, bz: number, n: number) => {
+        const len = Math.hypot(bx - ax, bz - az), rot = Math.atan2(-(bz - az), bx - ax);
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5) * 0.31 / len; if (t > 0.78) break;
+          put2('box_stone', ax + (bx - ax) * t, az + (bz - az) * t, { s: [0.29, 0.11 + R() * 0.03, 0.17], rot: rot + (R() - 0.5) * 0.08, c: 0xffffff - Math.floor(R() * 24) * 0x010101 });
+          if (i < 2) put2('box_stone', ax + (bx - ax) * t, az + (bz - az) * t, { y: 0.13, s: [0.28, 0.11, 0.16], rot: rot + (R() - 0.5) * 0.1 });
         }
-        if (tips.length) { const tm = new THREE.Mesh(mergeGeometries(tips), glowMat); plotsG.add(tm); o.extra.push(tm); }
-      } else if (p.kind !== 'npc') {
-        // v17: an open plot is already a building site for its own building: a laid stone footing, corner stakes with
-        // brass caps and a string line, a stack of cut stone, and a faint ghost of what will stand there.
-        const slab = new THREE.CylinderGeometry(o.pr * 0.74, o.pr * 0.78, 0.1, 6); slab.rotateY(Math.PI / 6); slab.translate(w.x, PH + 0.05, w.z); parts.push(paint(slab, solid(PAL.plaza, 0.1, 3)));
-        const inner = new THREE.CylinderGeometry(o.pr * 0.6, o.pr * 0.6, 0.12, 6); inner.rotateY(Math.PI / 6); inner.translate(w.x, PH + 0.06, w.z); parts.push(paint(inner, solid(PAL.stone, 0.12, 5)));
-        for (let i = 0; i < 6; i++) {
-          const a = i / 6 * Math.PI * 2, x = w.x + Math.cos(a) * o.pr * 0.76, z = w.z + Math.sin(a) * o.pr * 0.76;
-          const st = new THREE.BoxGeometry(0.07, 0.5, 0.07); st.translate(x, PH + 0.25, z); parts.push(paint(st, solid(PAL.wood, 0.1, i)));
-          const cap = new THREE.BoxGeometry(0.11, 0.06, 0.11); cap.translate(x, PH + 0.52, z); parts.push(paint(cap, solid(PAL.brass)));
-        }
-        const stack = (sx: number, sy: number, n: number) => { const v = W(sx, sy); for (let k = 0; k < n; k++) { const g = new THREE.BoxGeometry(0.34, 0.16, 0.22); g.rotateY(0.3 * k); g.translate(w.x + v.x, PH + 0.12 + 0.16 * k + 0.08, w.z + v.z); parts.push(paint(g, solid(PAL.rockHi, 0.12, k))); } };
-        stack(o.pr * 0.32, -o.pr * 0.28, 2); stack(-o.pr * 0.36, -o.pr * 0.2, 1);
-        const line = new THREE.RingGeometry(o.pr * 0.755, o.pr * 0.77, 6, 1); line.rotateX(-Math.PI / 2); line.rotateY(Math.PI / 6); line.translate(w.x, PH + 0.46, w.z);
-        const m = new THREE.Mesh(line, new THREE.MeshBasicMaterial({ color: PAL.cyan, toneMapped: false, transparent: true, opacity: 0.5 })); plotsG.add(m); o.extra.push(m);
+      };
+      const ii = h - 0.1; lay(-ii, -ii, ii, -ii, 8); lay(-ii, -ii, -ii, ii, 8);
+      const side = spot[0] < (L.keep[0]) ? -1 : 1, an = W(side * pr * 0.62, -pr * 0.12);
+      for (const [n, du, dv, rot, s, y] of PILES[p.key] ?? BLOCKS) {
+        const q = W(du * side, dv);
+        const k = 1.5; put2(n, an.x + q.x * k, an.z + q.z * k, { rot: rot * side + Math.PI / 4, s: typeof s === 'number' ? s * k : [s[0] * k, s[1] * k, s[2] * k], y: (y ?? 0) * k });
       }
-      if (parts.length) { const m = new THREE.Mesh(mergeGeometries(parts), vcStd); m.castShadow = true; plotsG.add(m); o.extra.push(m); }
+      put2('tuft', side * 0.2 + (R() - 0.5) * 0.3, h + 0.25, { s: 1.4, rot: R() * 6.3 });
+    } else {
+      // Locked (or Hordiy's plot): grass, a few loose stones, nothing that glows.
+      for (let i = 0; i < 3; i++) { const a = R() * Math.PI * 2, rr = pr * (0.45 + R() * 0.45); put2('stone', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.3 + R() * 1.3, rot: R() * 6.3, y: -0.01 }); }
+      if (p.kind !== 'npc') { const a = R() * Math.PI * 2; put2('rock_c', Math.cos(a) * pr * 0.5, Math.sin(a) * pr * 0.5, { s: 0.13 + R() * 0.05, rot: R() * 6.3, y: -0.04, c: 0xdfe2ea }); }
+      for (let i = 0; i < 2; i++) { const a = R() * Math.PI * 2, rr = pr * (0.3 + R() * 0.6); put2('tuft', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.2 + R() * 0.4, rot: R() * 6.3 }); }
     }
-    // One state ring, only when there is something to act on: ready (rift cyan) or upgrading (ember).
-    if (p.state === 'ready' || p.state === 'building') {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(o.pr + 0.42, 0.06, 4, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: p.state === 'ready' ? PAL.cyan : PAL.ember, toneMapped: false, transparent: true, opacity: 0.6 }));
-      ring.position.set(w.x, 0.27, w.z); plotsG.add(ring); o.ring = ring;
+    // A brass ring when there is something to take (a finished upgrade); hover and keyboard focus use the same ring.
+    if (p.state === 'ready') {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(pr + 0.22, 0.035, 6, 72).rotateX(Math.PI / 2), ringMat);
+      ring.position.set(w.x, 0.04, w.z); ring.renderOrder = 1; plotsG.add(ring); o.ring = ring;
     }
+    envDirty = true;
     if (p.art) {
       const sig = o.sig, url = p.art;
-      loadArt(url).then(a => { const cur = plots.get(p.key); if (cur && cur.sig === sig) { placeSprite(cur, a); syncLabels(); shadowDirty(); invalidate(); } }).catch(() => { /* art missing: the platform stays */ });
+      loadArt(url).then(a => { const cur = plots.get(p.key); if (cur && cur.sig === sig) { placeSprite(cur, a); syncLabels(); shadowDirty(); invalidate(); } }).catch(() => {
+        // art missing: never an empty slab; the building's materials wait stacked on the footing
+        const cur = plots.get(p.key); if (!cur || cur.sig !== sig || !cur.footed) return;
+        for (const [n, du, dv, rot, s, y] of PILES[p.key] ?? BLOCKS) { const q = W(du - 0.2, dv); put(cur.decor, n, w.x + q.x * 1.4, w.z + q.z * 1.4, { rot: rot + Math.PI / 4, s: typeof s === 'number' ? s * 1.4 : [s[0] * 1.4, s[1] * 1.4, s[2] * 1.4], y: PH + (y ?? 0) * 1.4 }); }
+        envDirty = true; invalidate();
+      });
     }
   }
   function placeSprite(o: PlotObj, a: Art) {
@@ -481,8 +736,8 @@ export function createTown(opts: TownOpts): Town | null {
     const rs = disc ? (bb.r - bb.l) * ws / 2 : 0;
     const yBottom = hs / 2 - bb.b * hs;                                   // alpha bottom, in plane units from its centre
     const cv = (disc ? -rs * ART_RATIO : -0.12) - yBottom, cu = -((bb.l + bb.r) / 2 - 0.5) * ws;
-    const building = o.p.state === 'building', ghost = o.p.state === 'empty' && o.p.kind === 'bld';
-    const mat = new THREE.MeshBasicMaterial({ map: a.tex, transparent: true, alphaTest: 0.04, toneMapped: false, depthWrite: !ghost, opacity: ghost ? 0.3 : 1, color: ghost ? new THREE.Color(0.55, 0.85, 1) : building ? new THREE.Color(0.8, 0.8, 0.86) : new THREE.Color(1.12, 1.12, 1.12) });
+    const building = o.p.state === 'building', ghost = o.p.state === 'empty' && o.p.kind === 'bld' && !o.footed;
+    const mat = new THREE.MeshBasicMaterial({ map: a.tex, transparent: true, alphaTest: 0.04, toneMapped: false, depthWrite: !ghost, opacity: ghost ? 0.32 : 1, color: ghost ? new THREE.Color(0.78, 0.88, 1) : building ? new THREE.Color(0.8, 0.8, 0.86) : new THREE.Color(1.12, 1.12, 1.12) });
     const sprite = new THREE.Mesh(new THREE.PlaneGeometry(ws, hs), mat);
     o.base = o.top.clone().addScaledVector(UP, cv).addScaledVector(RIGHT, cu).addScaledVector(TOCAM, SHIFT);
     sprite.position.copy(o.base); sprite.quaternion.copy(camera.quaternion); sprite.renderOrder = 2;
@@ -500,13 +755,13 @@ export function createTown(opts: TownOpts): Town | null {
     // Soft ink contact shadow on the drum top, a little wider than the art's footprint, so the building sits in the stone.
     const fr = Math.max(disc ? rs : cw * 0.45, o.pr * 0.7) * 1.1;
     const contact = new THREE.Mesh(new THREE.CircleGeometry(fr, 40).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ map: glowTex, color: PAL.ink, transparent: true, opacity: ghost ? 0 : 0.45, depthWrite: false, toneMapped: false }));
-    contact.position.set(o.top.x, PH + 0.012, o.top.z); contact.renderOrder = 1; plotsG.add(contact); o.extra.push(contact);
+      new THREE.MeshBasicMaterial({ map: glowTex, color: PAL.ink, transparent: true, opacity: ghost ? 0 : o.footed ? 0.4 : 0.3, depthWrite: false, toneMapped: false }));
+    contact.position.set(o.top.x, o.top.y + 0.012, o.top.z); contact.renderOrder = 1; plotsG.add(contact); o.extra.push(contact);
     // Construction: timber scaffold, the back poles behind the art, the front poles in front of it.
     if (building) {
       const back: THREE.BufferGeometry[] = [], front: THREE.BufferGeometry[] = [], H = h * 0.82, r = Math.min(o.pr * 0.8, cw * 0.42);
-      const pole = (sx: number, sy: number, arr: THREE.BufferGeometry[]) => { const v = W(sx, sy); const g = new THREE.BoxGeometry(0.07, H, 0.07); g.translate(o.top.x + v.x, PH + H / 2, o.top.z + v.z); arr.push(paint(g, solid(PAL.iron, 0.12, sx))); };
-      const beam = (sy: number, y: number, arr: THREE.BufferGeometry[]) => { const v = W(0, sy); const g = new THREE.BoxGeometry(r * 2.1, 0.06, 0.06); g.rotateY(Math.PI / 4); g.translate(o.top.x + v.x, PH + y, o.top.z + v.z); arr.push(paint(g, solid(PAL.iron, 0.12, y)));
+      const pole = (sx: number, sy: number, arr: THREE.BufferGeometry[]) => { const v = W(sx, sy); const g = new THREE.BoxGeometry(0.07, H, 0.07); g.translate(o.top.x + v.x, PH + H / 2, o.top.z + v.z); arr.push(paint(g, solid(PAL.wood, 0.12, sx))); };
+      const beam = (sy: number, y: number, arr: THREE.BufferGeometry[]) => { const v = W(0, sy); const g = new THREE.BoxGeometry(r * 2.1, 0.06, 0.06); g.rotateY(Math.PI / 4); g.translate(o.top.x + v.x, PH + y, o.top.z + v.z); arr.push(paint(g, solid(PAL.wood, 0.12, y)));
         for (const e of [-1, 1]) { const j = new THREE.BoxGeometry(0.11, 0.11, 0.11); j.translate(o.top.x + v.x + e * r * SQ, PH + y, o.top.z + v.z - e * r * SQ); arr.push(paint(j, solid(PAL.brass))); } };
       pole(-r, r * 0.6, back); pole(r, r * 0.6, back); beam(r * 0.6, H * 0.5, back); beam(r * 0.6, H * 0.85, back);
       pole(-r, -r * 0.6, front); pole(r, -r * 0.6, front); beam(-r * 0.6, H * 0.35, front); beam(-r * 0.6, H * 0.7, front);
@@ -567,17 +822,44 @@ export function createTown(opts: TownOpts): Town | null {
       el.classList.toggle('off', x < -60 || x > W0 + 60 || y < -40 || y > H0 + 80);
       el.dataset.y = String(Math.round(y)); el.dataset.x = String(Math.round(x));
     }
-    // Plaques are a fixed size while the island scales, so on small screens a plaque or its timer can land on the
-    // plaque of the row behind. Walk the rows from back to front and push a colliding plaque down a little.
+    // Plaques are a fixed size while the island scales, so on small screens a plaque or its timer can land on another
+    // plaque, on the HUD, on the coach bar or on a building that stands in front. v17: place them by importance (something
+    // to take, then built, then open sites, then locked plots), front rows first; a plaque that still collides after a
+    // small push is hidden (it stays focusable, and a tap on the island still opens its plot).
+    const rank = (el: HTMLElement) => el.querySelector('.has-take, .btag') ? 3 : el.querySelector('.plaque.lock') ? 0 : el.querySelector('.plaque small') ? 1 : 2;
+    const hit = (a: DOMRect, b: DOMRect, m = 2) => a.left < b.right - m && a.right > b.left + m && a.top < b.bottom - m && a.bottom > b.top + m;
+    const cv = canvas.getBoundingClientRect();
+    const blockers = [...document.querySelectorAll<HTMLElement>('.hud, .hubq, .hub-rift, .guide, .dock')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+    // the painted art of each plot, in page pixels, with how near it stands (larger y: nearer the camera)
+    const arts: { key: string; r: DOMRect; y: number }[] = [];
+    for (const o of plots.values()) {
+      if (!o.sprite || !o.art || (o.sprite.material as THREE.MeshBasicMaterial).opacity < 0.9) continue;
+      const bb = o.art.bb, p = o.sprite.position, hs = o.hs, ws = o.ws;
+      const [ax, ay] = toPx(p.clone().addScaledVector(RIGHT, -ws / 2 + bb.l * ws).addScaledVector(UP, hs / 2 - bb.t * hs));
+      const [bx, by] = toPx(p.clone().addScaledVector(RIGHT, -ws / 2 + bb.r * ws).addScaledVector(UP, hs / 2 - bb.b * hs));
+      arts.push({ key: o.key, r: new DOMRect(cv.left + ax, cv.top + ay, bx - ax, by - ay), y: by });
+    }
     const boxes: DOMRect[] = [];
-    const rows = [...labels.values()].filter(el => !el.classList.contains('off')).sort((a, b) => +a.dataset.y! - +b.dataset.y!);
+    const rows = [...labels.values()].filter(el => !el.classList.contains('off')).sort((a, b) => rank(b) - rank(a) || +b.dataset.y! - +a.dataset.y!);
+    for (const el of labels.values()) if (el.classList.contains('off')) el.classList.remove('hid');
     for (const el of rows) {
       const parts = [...el.querySelectorAll<HTMLElement>(':scope > .tb, :scope > .tb > .btag')].map(e => e.getBoundingClientRect());
       if (!parts.length) continue;
-      let l = Math.min(...parts.map(r => r.left)), r = Math.max(...parts.map(r => r.right)), t = Math.min(...parts.map(r => r.top)), b = Math.max(...parts.map(r => r.bottom)), dy = 0;
-      for (const o of boxes) if (l < o.right - 2 && r > o.left + 2 && t + dy < o.bottom + 2 && b + dy > o.top) dy = Math.max(dy, o.bottom + 3 - t);
-      if (dy > 0 && dy < 48) { el.style.transform = `translate3d(${el.dataset.x}px,${+el.dataset.y! + Math.round(dy)}px,0)`; t += dy; b += dy; }
-      boxes.push(new DOMRect(l, t, r - l, b - t));
+      const l0 = Math.min(...parts.map(r => r.left)), r0 = Math.max(...parts.map(r => r.right)), t = Math.min(...parts.map(r => r.top)), b = Math.max(...parts.map(r => r.bottom));
+      // keep the whole plaque on the canvas (a plot at the very edge would cut its name)
+      const dx = Math.max(0, cv.left + 4 - l0) - Math.max(0, r0 - (cv.right - 4)), l = l0 + dx, r = r0 + dx;
+      const box = (dy: number) => new DOMRect(l, t + dy, r - l, b - t);
+      const free = (bx: DOMRect) => !boxes.some(o => hit(bx, o, 5)) && !blockers.some(o => hit(bx, o, 0));
+      let dy = 0, blocked = false;
+      if (!free(box(0))) { const o = boxes.find(o => hit(box(0), o, 5)); if (o) dy = o.bottom + 3 - t; else blocked = true; }
+      const k = rank(el), y = +el.dataset.y!;
+      // a back plot's open or locked plaque over a building that stands in front of it reads as clutter: hide it
+      const covered = k < 2 && arts.some(a => a.key !== el.dataset.pick && a.y > y + 8 && (() => { const i = box(0), w = Math.min(i.right, a.r.right) - Math.max(i.left, a.r.left), h = Math.min(i.bottom, a.r.bottom) - Math.max(i.top, a.r.top); return w > 0 && h > 0 && w * h > 0.35 * i.width * i.height; })());
+      const ok = !covered && !blocked && (dy === 0 || (dy < 40 && free(box(dy))));
+      el.classList.toggle('hid', !ok);
+      if (!ok) continue;
+      if (dy || dx) el.style.transform = `translate3d(${+el.dataset.x! + Math.round(dx)}px,${y + Math.round(dy)}px,0)`;
+      boxes.push(box(dy));
     }
   }
 
@@ -598,6 +880,7 @@ export function createTown(opts: TownOpts): Town | null {
     if (needs || active || (amb && now - lastAmb >= 1000 / 24)) {
       needs = false; lastAmb = now;
       if (!reduced) uT.value = now / 1000;
+      if (envDirty) { envDirty = false; paintGround(); rebuildDecor(); renderer.shadowMap.needsUpdate = true; }
       step(now, reduced);
       if (labelsDirty) syncLabels();
       renderer.render(scene, camera);
@@ -606,7 +889,8 @@ export function createTown(opts: TownOpts): Town | null {
     if (active || amb) raf = requestAnimationFrame(frame);
   }
   function step(now: number, reduced: boolean) {
-    for (const o of plots.values()) if (o.ring) (o.ring.material as THREE.MeshBasicMaterial).opacity = reduced ? 0.6 : 0.5 + 0.12 * Math.sin(now / 420);
+    // the brass ring breathes slowly on a ready plot (steady with reduced motion)
+    ringMat.opacity = reduced || ![...plots.values()].some(o => o.ring) ? 0.85 : 0.62 + 0.23 * Math.sin(now / 520);
     for (const o of [...anims]) {
       if (!o.sprite || !o.base || !o.anim) { anims.delete(o); continue; }
       const k = Math.min(1, (now - o.anim.t0) / o.anim.dur);
@@ -646,7 +930,7 @@ export function createTown(opts: TownOpts): Town | null {
   });
   canvas.addEventListener('pointermove', e => {
     const r = rect(), p = ptrs.get(e.pointerId);
-    if (!p) { if (e.pointerType === 'mouse') canvas.style.cursor = pick(e.clientX - r.left, e.clientY - r.top) ? 'pointer' : ''; return; }
+    if (!p) { if (e.pointerType === 'mouse') { const k = pick(e.clientX - r.left, e.clientY - r.top); canvas.style.cursor = k ? 'pointer' : ''; setHover(k); } return; }
     const nx = e.clientX - r.left, ny = e.clientY - r.top;
     if (ptrs.size === 1) {
       moved = Math.max(moved, Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y));
@@ -667,6 +951,7 @@ export function createTown(opts: TownOpts): Town | null {
     }
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('pointerleave', () => setHover(null));
   canvas.addEventListener('wheel', e => { e.preventDefault(); const r = rect(); zoomAt(zoom * Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   canvas.addEventListener('dblclick', e => e.preventDefault());
 
@@ -715,9 +1000,10 @@ export function createTown(opts: TownOpts): Town | null {
         // focus on a label that sits outside the view pans the island to it
         host.addEventListener('focusin', e => {
           const el = (e.target as HTMLElement).closest<HTMLElement>('[data-pick]'), o = el && plots.get(el.dataset.pick!);
-          if (!o) return; const [x, y] = toPx(o.top);
+          if (!o) return; setHover(o.key); const [x, y] = toPx(o.top);
           if (x < 40 || x > W0 - 40 || y < 60 || y > H0 - 120) { pan.u += (x - W0 / 2) / (scale * zoom); pan.v -= (y - H0 / 2) / (scale * zoom); applyView(); invalidate(); }
         });
+        host.addEventListener('focusout', () => setHover(null));
       }
       labels = new Map([...host.querySelectorAll<HTMLElement>('[data-pick]')].map(el => [el.dataset.pick!, el]));
       resize(); syncLabels(); host.classList.add('ready'); invalidate();
@@ -759,7 +1045,7 @@ export function createTown(opts: TownOpts): Town | null {
         if (!reduced && o.sprite) { o.anim = { t0: performance.now(), dur: 750, kind: 'drop' }; anims.add(o); }
         // A ring of light and dust runs out over the plaza from the platform.
         const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: stageUp ? 0xffd15c : 0xfff0c8, transparent: true, toneMapped: false, depthWrite: false, ...ADD }));
-        ring.position.set(o.top.x, 0.3, o.top.z); scene.add(ring);
+        ring.position.set(o.top.x, 0.06, o.top.z); scene.add(ring);
         const t0 = performance.now() + (reduced ? 0 : 230);
         flashes.push({ m: ring, t0, dur: reduced ? 400 : 900, step: k => { const kk = Math.max(0, k); ring.scale.setScalar(o.pr * (1 + kk * (stageUp ? 2.2 : 1.5))); (ring.material as THREE.MeshBasicMaterial).opacity = kk <= 0 ? 0 : (1 - kk) ** 1.5; } });
         if (!reduced) {
@@ -781,6 +1067,10 @@ export function createTown(opts: TownOpts): Town | null {
       for (const f of flashes) f.m.traverse(c => { const m = c as THREE.Mesh; m.geometry?.dispose(); (m.material as THREE.Material)?.dispose(); });
       flashes.length = 0;
       world.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose(); });
+      for (const m of decorMeshes) m.dispose();
+      // GLB props and ground textures stay cached for the next Town; only their GPU copies go.
+      glb?.forEach(parts => parts.forEach(pt => { pt.geo.dispose(); const mm = pt.mat as THREE.MeshStandardMaterial; mm.map?.dispose(); mm.normalMap?.dispose(); mm.dispose(); }));
+      for (const t of texCache.values()) t.then(x => x.dispose(), () => {});
       disposables.forEach(d => d.dispose());
       // The cached plot art stays in memory for the next Town; only its GPU copy goes (it uploads again on first use).
       for (const a of artCache.values()) a.then(x => x.tex.dispose(), () => {});

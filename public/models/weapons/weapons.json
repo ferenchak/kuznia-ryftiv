@@ -18,7 +18,7 @@
    "metal",
    "rune"
   ],
-  "bytes": 34224
+  "bytes": 97828
  },
  "pistol": {
   "tip": [
@@ -34,7 +34,7 @@
    "metal",
    "rune"
   ],
-  "bytes": 17900
+  "bytes": 42860
  },
  "hammer": {
   "tip": [
@@ -55,7 +55,7 @@
    "metal",
    "rune"
   ],
-  "bytes": 41672
+  "bytes": 125184
  },
  "blade": {
   "tip": [
@@ -72,7 +72,7 @@
    "rune",
    "steel"
   ],
-  "bytes": 20604
+  "bytes": 50420
  },
  "shield": {
   "tip": [
@@ -88,7 +88,7 @@
    "metal",
    "rune"
   ],
-  "bytes": 24536
+  "bytes": 55448
  },
  "staff": {
   "tip": [
@@ -110,7 +110,7 @@
    "metal",
    "rune"
   ],
-  "bytes": 38440
+  "bytes": 110892
  },
  "injector": {
   "tip": [
@@ -128,7 +128,7 @@
    "rune",
    "steel"
   ],
-  "bytes": 29368
+  "bytes": 85104
  },
  "bow": {
   "tip": [
@@ -163,6 +163,6 @@
    "rune",
    "string"
   ],
-  "bytes": 31284
+  "bytes": 62872
  }
 }

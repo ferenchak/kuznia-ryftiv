@@ -72,7 +72,8 @@ export function trimHero(model: THREE.Object3D, tier: number): () => void {
 
 // ---------- shared kit: geometries (all tiers) and materials (per tier), made once, released with the last armed hero ----------
 type Mats = Record<'metal' | 'brass' | 'dark' | 'wood' | 'steel' | 'rune' | 'crystal' | 'salve' | 'glass' | 'string', THREE.Material>;
-interface Kit { geo: Map<string, THREE.BufferGeometry>; mats: Map<number, Mats>; flash: THREE.Texture }
+type KitTex = Record<'metalN' | 'metalR' | 'brassR' | 'leatherN', THREE.Texture>;
+interface Kit { geo: Map<string, THREE.BufferGeometry>; mats: Map<number, Mats>; flash: THREE.Texture; tex?: KitTex }
 let kit: Kit | null = null, refs = 0;
 /** The muzzle-flash sprite: a hot core with four soft spikes, white on transparent (tinted by its material). */
 const flashTexture = () => {
@@ -84,8 +85,51 @@ const flashTexture = () => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 };
 const getKit = (): Kit => kit ??= { geo: new Map(), mats: new Map(), flash: flashTexture() };
-const matsFor = (tier: number): Mats => {
-  const k = getKit(); const have = k.mats.get(tier); if (have) return have;
+// v17: shared tiling detail for the authored weapons (public/tex/run, made by art-src/weapons/textures.py from Poly Haven
+// CC0 scans): a pitted wear normal and a roughness map for gunmetal and steel, brushed roughness for brass, leather grain.
+// The GLB's UVs are box-projected over (-3..3) arm lengths, so a repeat of 18 is three tiles per arm length.
+const KIT_TEX = '/tex/run/', KIT_TEX_V = 1;
+const kitTex = (): KitTex => {
+  const k = getKit(); if (k.tex) return k.tex;
+  const L = new THREE.TextureLoader();
+  const t = (name: string, rep: number, flat: string) => {
+    const x = L.load(`${KIT_TEX}${name}.webp?v=${KIT_TEX_V}`, undefined, undefined, () => {
+      // missing file: a flat 1 px stand-in (neutral normal or full roughness), so the shader never samples nothing
+      const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d')!; g.fillStyle = flat; g.fillRect(0, 0, 1, 1); (x as THREE.Texture<unknown>).image = c; x.needsUpdate = true;
+    });
+    x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rep, rep); x.colorSpace = THREE.NoColorSpace; x.anisotropy = 4; return x;
+  };
+  return k.tex = { metalN: t('metal_n', 18, '#8080ff'), metalR: t('metal_r', 12, '#ffffff'), brassR: t('brass_r', 10, '#ffffff'), leatherN: t('leather_n', 14, '#8080ff') };
+};
+/** A kit material for the authored GLB weapons: the mesh's baked COLOR_0 (R ambient occlusion, G edge wear; see
+ *  art-src/weapons/bake.py) darkens the crevices and lifts the worn edges toward a paler, smoother version of the
+ *  tier's colour, so the bake follows every tier swap; plus the tiling detail maps. */
+const worn = (base: THREE.MeshStandardMaterial, o: { normal?: THREE.Texture; ns?: number; rough?: THREE.Texture; wear: number; lift: number }) => {
+  const m = base.clone(); m.vertexColors = true;
+  if (o.normal) { m.normalMap = o.normal; m.normalScale.setScalar(o.ns ?? 1); }
+  if (o.rough) m.roughnessMap = o.rough;
+  const wc = { value: base.color.clone().lerp(new THREE.Color(0xf2f4f8), o.lift) }, wk = { value: o.wear };
+  m.onBeforeCompile = sh => {
+    sh.uniforms.wearCol = wc; sh.uniforms.wearK = wk;
+    sh.fragmentShader = 'uniform vec3 wearCol;\nuniform float wearK;\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', 'float kAo = vColor.r, kWear = vColor.g * wearK;\n\tdiffuseColor.rgb = mix(diffuseColor.rgb, wearCol, kWear);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix(roughnessFactor, roughnessFactor * 0.55, kWear);')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\treflectedLight.indirectDiffuse *= kAo; reflectedLight.indirectSpecular *= kAo;\n\treflectedLight.directDiffuse *= mix(1.0, kAo, 0.6); reflectedLight.directSpecular *= mix(1.0, kAo, 0.8);');
+  };
+  m.customProgramCacheKey = () => 'kitWorn'; return m;
+};
+const matsFor = (tier: number, glb = false): Mats => {
+  const k = getKit(), key = tier + (glb ? 10 : 0); const have = k.mats.get(key); if (have) return have;
+  if (glb) {
+    const P = matsFor(tier), T = kitTex();
+    const g: Mats = { ...P,
+      metal: worn(P.metal as THREE.MeshStandardMaterial, { normal: T.metalN, ns: 0.6, rough: T.metalR, wear: 0.9, lift: tier === 4 ? 0.3 : 0.42 }),
+      steel: worn(P.steel as THREE.MeshStandardMaterial, { normal: T.metalN, ns: 0.4, rough: T.metalR, wear: 0.6, lift: 0.5 }),
+      brass: worn(P.brass as THREE.MeshStandardMaterial, { rough: T.brassR, wear: 0.75, lift: 0.4 }),
+      dark: worn(P.dark as THREE.MeshStandardMaterial, { normal: T.leatherN, ns: 1, wear: 0.5, lift: 0.18 }),
+    };
+    k.mats.set(key, g); return g;
+  }
   const std = (color: number, metalness: number, roughness: number, emissive = 0, emissiveIntensity = 0, extra: THREE.MeshStandardMaterialParameters = {}) =>
     new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive, emissiveIntensity, ...extra });
   const rune = TIER_RUNE[tier], gold = tier === 4;
@@ -101,7 +145,7 @@ const matsFor = (tier: number): Mats => {
     glass: std(0xd8f4ff, 0, 0.05, 0, 0, { transparent: true, opacity: 0.32, depthWrite: false }),
     string: new THREE.MeshBasicMaterial({ color: 0xeaf4ff }),
   };
-  k.mats.set(tier, m); return m;
+  k.mats.set(key, m); return m;
 };
 const geo = (key: string, make: () => THREE.BufferGeometry) => { const k = getKit(); let g = k.geo.get(key); if (!g) k.geo.set(key, g = make()); return g; };
 /** Turned along +Z: pts are [radius, z], from one end of the axis to the other. */
@@ -137,8 +181,9 @@ function part(parent: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material
 // where the other hand holds. A Meshy GLB can replace a built weapon if it keeps that frame (grip at the origin, +Z forward).
 interface Built { g: THREE.Group; tip: THREE.Vector3; sup?: THREE.Vector3; k: THREE.Vector3; str?: [THREE.Vector3, THREE.Vector3]; nock?: THREE.Vector3 }
 // Uniform size per weapon on top of the arm-length unit: chibi heroes have big hands and heads, so weapons are drawn a
-// little larger than life to read at the run camera's distance.
-const SIZE: Record<string, number> = { rifle: 1.0, pistol: 1.6, hammer: 1.0, blade: 1.05, shield: 1.2, staff: 1.05, injector: 1.7, bow: 1.4 };
+// little larger than life to read at the run camera's distance. v17: the pistol is sized to the hand (the authored GLB
+// is longer than the old procedural one: 0.9 x 0.79 is about 0.7 arm lengths).
+const SIZE: Record<string, number> = { rifle: 1.0, pistol: 0.9, hammer: 1.0, blade: 1.05, shield: 1.05, staff: 1.05, injector: 1.7, bow: 1.4 };
 function build(kind: WeaponKind | 'pistol' | 'shield', M: Mats): Built {
   const b = build0(kind, M); b.k.setScalar(SIZE[kind] ?? 1); return b;
 }
@@ -277,7 +322,7 @@ function arrowOf(M: Mats) {
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] }
-const GLB_V = 1;
+const GLB_V = 2;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: GlbName) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -346,7 +391,7 @@ const CARRY: Record<WeaponKind, Pose> = {
   rifle: P({ m: [0.45, 0.3, -0.62], mp: [-0.3, 0.8, -1], d: [1, -0.35, -0.45], up: [0, 0, 1], wo: 1, sup: 1, op: [-0.2, -0.8, -1] }),
   pistols: P({ m: [0.32, 0.5, -0.68], d: [1, 0.1, -0.75], o: [0.32, -0.5, -0.68], wo: 1, d2: [1, -0.1, -0.75] }),
   hammer: P({ m: [0.25, 0.5, -0.3], d: [-0.6, 0.12, 0.8], up: null }), // resting on the right shoulder, head behind
-  blade: P({ m: [0.35, 0.5, -0.6], d: [0.75, 0.15, 0.65], up: [0, 1, 0], o: [0.4, -0.42, -0.45], op: [-0.2, -1, -0.6], wo: 1, d2: [1, -0.45, 0], up2: [0, 0, 1] }),
+  blade: P({ m: [0.35, 0.5, -0.6], d: [0.75, 0.15, 0.65], up: [0, 1, 0], o: [0.42, -0.5, -0.6], op: [-0.2, -1, -0.6], wo: 1, d2: [1, -0.45, 0], up2: [0, 0, 1] }), // v17: shield low, the helmet clear
   staff: P({ m: [0.3, 0.55, -0.55], d: [0.08, 0.05, 1], up: null }),
   injector: P({ m: [0.35, 0.45, -0.62], d: [1, 0.12, -0.6] }),
   bow: P({ m: [0.3, -0.48, -0.62], mp: [-0.3, -0.8, -1], d: [1, 0, -0.25], up: [0.35, -0.1, 1], o: [0.3, 0.45, -0.6] }),
@@ -356,7 +401,7 @@ const AIM: Record<WeaponKind, Pose> = {
   rifle: P({ m: [0.38, 0.14, -0.14], mp: [-0.3, 0.9, -0.7], d: [1, 0, 0], up: [0, 0, 1], wo: 1, sup: 1, op: [-0.1, -0.7, -1], st: -0.5 }),
   pistols: P({ m: [0.8, 0.32, -0.2], mp: [-0.2, 0.8, -1], d: [1, 0, 0], o: [0.8, -0.32, -0.2], op: [-0.2, -0.8, -1], wo: 1, d2: [1, 0, 0] }),
   hammer: P({ m: [0.5, 0.3, -0.45], d: [0.75, 0.05, 0.62], up: null, wo: 1, sup: 1, op: [-0.2, -0.8, -1] }),
-  blade: P({ m: [0.5, 0.42, -0.35], d: [0.8, -0.05, 0.6], up: [0, 1, 0], o: [0.58, -0.22, -0.2], op: [-0.2, -1, -0.5], wo: 1, d2: [1, 0, 0], up2: [0, 0, 1] }),
+  blade: P({ m: [0.5, 0.42, -0.35], d: [0.8, -0.05, 0.6], up: [0, 1, 0], o: [0.6, -0.32, -0.5], op: [-0.2, -1, -0.5], wo: 1, d2: [1, 0, 0], up2: [0, 0, 1] }), // guard below the eyes
   staff: P({ m: [0.75, 0.3, -0.05], d: [0.92, 0, 0.38], up: null, wo: 0.8, sup: 1 }), // levelled at the foe, crystal first
   injector: P({ m: [0.8, 0.3, -0.2], d: [1, 0, 0.3] }),
   bow: P({ m: [1.28, -0.18, 0.04], mp: [-0.2, -1, -0.4], d: [1, 0, 0], up: [0, 0.15, 1], o: [0.3, 0.1, 0.1], op: [-0.4, 1, -0.2], wo: 1, sup: 1, st: -0.8 }),
@@ -432,7 +477,7 @@ const STOWED: Record<string, (x: number, y: number, z: number) => boolean> = {
   smith: (x, y, z) => (y > 1.56 && x > 0.24 && z < 0) || (x > 0.55 && y > 1.45 && z < -0.05) || (z < -0.16 && y > 1.45 && x > 0.1) || (z < -0.14 && segD(x, y, 0.47, 1.55, -0.17, 0.72) < 0.07),
   oracle: (x, y, z) => (x > 0.3 && y > 1.55 && z < 0.05) || (z < -0.15 && segD(x, y, 0.4, 1.62, -0.62, 0.18) < 0.07),
   medic: (x, y, z) => z < -0.12 && segD(x, y, 0.76, 2.12, -0.5, 0.62) < 0.1,
-  warden: (x, y, z) => z < -0.19 || (y > 1.66 && z < 0) || (Math.abs(x) > 0.27 && z < -0.12 && y > 0.4),
+  warden: (x, y, z) => z < -0.19 || (y > 1.66 && z < 0) || (Math.abs(x) > 0.27 && z < -0.12 && y > 0.4) || (Math.abs(x) > 0.16 && y > 1.48 && z < -0.13), // v17: the last, the two strap posts that stood up behind the shoulders
 };
 function stow(model: THREE.Object3D, root: THREE.Object3D, cls: string) {
   const inside = STOWED[cls]; if (!inside) return;
@@ -473,7 +518,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const reduced = opts.reduced ?? (() => false);
 
   // The weapons, children of the model root; their transforms are written in world space each frame from the hand.
-  const M = matsFor(Math.max(0, Math.min(4, Math.round(opts.tier ?? 0))));
+  const tierN = Math.max(0, Math.min(4, Math.round(opts.tier ?? 0))), M = matsFor(tierN);
   const main = build(kind === 'pistols' ? 'pistol' : kind, M), second = kind === 'pistols' ? build('pistol', M) : kind === 'blade' ? build('shield', M) : null;
   root.add(main.g); if (second) root.add(second.g);
   // The bow's string (two thin bars from the tips to the nock) and the nocked arrow.
@@ -489,7 +534,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const glbName = (kind === 'pistols' ? 'pistol' : kind) as GlbName;
   const take = (b: Built, name: GlbName) => glbWeapon(name).then(({ scene, meta }) => {
     if (dead) return;
-    const w = adopt(b, scene, meta, M);
+    const w = adopt(b, scene, meta, matsFor(tierN, true));
     for (const f of flashes) if (f.parent === b.g) { f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.2)); f.updateMatrix(); }
     if (b !== main || kind !== 'bow') return;
     str = []; arrow = null;
@@ -642,7 +687,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     },
     dispose() {
       dead = true; main.g.removeFromParent(); second?.g.removeFromParent(); flashMat.dispose(); glbStr?.geometry.dispose();
-      if (--refs <= 0 && kit) { refs = 0; for (const g of kit.geo.values()) g.dispose(); for (const ms of kit.mats.values()) for (const m of Object.values(ms)) m.dispose(); kit.flash.dispose(); kit = null; }
+      if (--refs <= 0 && kit) { refs = 0; for (const g of kit.geo.values()) g.dispose(); const seen = new Set<THREE.Material>(); for (const ms of kit.mats.values()) for (const m of Object.values(ms)) if (!seen.has(m)) { seen.add(m); m.dispose(); } kit.flash.dispose(); if (kit.tex) for (const t of Object.values(kit.tex)) t.dispose(); kit = null; }
     },
   };
 }
