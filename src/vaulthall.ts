@@ -9,6 +9,8 @@ import { closeBtn, limg, sheet } from './grid';
 
 export function vaultView() {
   const S = G.S, bk = S.bkeys ?? 0, canGuild = S.chests > 0 && bk > 0, canPaid = S.keys > 0 && S.pool.some(n => n > 0);
+  // the tester extras sit in a small disclosure, so the hall keeps two buttons and one link
+  const dev = `${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free tester key</button>'}${!S.betaChest && S.items.length ? '<button class="btn sm" id="claim">Claim beta chest</button>' : ''}`;
   const count = (n: number, label: string, cls: string) => `<span class="vh16-c ${cls} ${n ? '' : 'zero'}"><b>${n}</b>${label}</span>`;
   return `<section class="vh16" aria-labelledby="vh16-t">
     <div class="vh16-hall" aria-hidden="true">${limg('bg-vault', 'vh16-bg', '')}<span class="vh16-vig"></span>
@@ -22,12 +24,11 @@ export function vaultView() {
       <div class="vh16-counts">${count(S.chests, S.chests === 1 ? 'chest' : 'chests', 'ch')}${count(bk, bk === 1 ? 'Guild key' : 'Guild keys', 'gk')}${count(S.keys, S.keys === 1 ? 'bought key' : 'bought keys', 'bk')}</div>
       ${canGuild || canPaid ? `<div class="vh16-open">${canGuild ? `<button class="btn primary big" id="open">Open chest<small>Up to Rare</small></button>` : ''}
         ${canPaid ? `<button class="btn ${canGuild ? '' : 'primary'} big" id="open-paid">${canGuild ? 'Bought chest' : 'Open bought chest'}<small>Up to Legendary</small></button>` : ''}</div>`
-        : `<p class="vh16-why">${!S.chests && !S.keys ? 'No chest yet. Guardians in the Rift drop them.' : 'You need a key. Guild keys come from tasks and milestones.'}</p>`}
+        : `<p class="vh16-why">${!S.chests && !S.keys ? 'No chest yet. Guardians in the Rift drop them.' : 'You need a key. Earn Guild keys from daily tasks and guild levels.'}</p>`}
       <div class="vh16-more">
-        ${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free tester key</button>'}
-        ${!S.betaChest && S.items.length ? '<button class="btn sm" id="claim">Claim beta chest</button>' : ''}
-        <button class="btn sm ghost" id="vh-odds">Odds and keys</button>
-        ${canPaid || S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="btn sm ghost" data-tab="market">Get a key</button>'}
+        <button class="vh16-link" id="vh-odds">Odds and keys</button>
+        ${canPaid || S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Get a key</button>'}
+        ${dev ? `<details class="vh16-dev"><summary>Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
       </div>
     </div>
   </section>`;

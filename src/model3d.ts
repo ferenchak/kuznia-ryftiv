@@ -12,7 +12,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { armHero, classFromUrl, type Armed } from './weapons3d';
+import { armHero, classFromUrl, tierFromUrl, trimHero, type Armed } from './weapons3d';
 
 export interface StageOptions {
   size?: number;          // largest dimension after normalising, in world units (default 2)
@@ -31,7 +31,10 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<THREE.Group>>();
 
+/** The file behind a model url: a hero's tier (`t=`, v17) only changes how it is dressed, so all tiers share one load. */
+const fileOf = (url: string) => url.replace(/([?&])t=\d+&?/, '$1').replace(/[?&]$/, '');
 export function load(url: string): Promise<THREE.Group> {
+  url = fileOf(url);
   if (!cache.has(url)) cache.set(url, loader.loadAsync(url).then(g => {
     // Meshy idle and victory clips turn the hips around the vertical axis over time, so a still hero
     // slowly faces away from the camera. Keep the hips' lean and sway but hold their heading at the first frame.
@@ -92,9 +95,10 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
     scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x3a4252, 1.1));
     scene.add(new THREE.AmbientLight(0xffffff, 0.45));
     const fill = new THREE.DirectionalLight(0xfff1e0, 1.5); fill.position.set(1.5, 2.5, 6); scene.add(fill);
-    // Metal armour reads black without something to reflect: a soft studio room, generated once per stage.
-    try { const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environment = env; scene.environmentIntensity = 0.55; } catch { /* no PMREM */ }
   }
+  // Metal armour and the weapons' gunmetal read black without something to reflect: a soft studio room, made once per
+  // stage (brighter on the showcase cards).
+  try { const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environment = env; scene.environmentIntensity = bright ? 0.55 : 0.35; } catch { /* no PMREM */ }
 
   // Clone so the cached original stays untouched. SkeletonUtils rebinds bones, so rigged Meshy characters animate correctly.
   const model = cloneSkinned(source) as THREE.Group;
@@ -113,7 +117,9 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   // v17: a rigged hero holds its class weapon (weapons3d.ts), added after framing so the hero keeps its place in the frame.
   // Its "attack" is the weapon's own strike (the clip's empty-handed swing is not played) and "victory" raises the weapon.
   let armed: Armed | null = null;
-  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced });
+  // v17: every hero of a class shares its model; the tier shows as a rim of tier colour and the weapon's metal and runes.
+  const tier = tierFromUrl(url), untrim = trimHero(model, tier);
+  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier });
   const play = (name: string) => {
     if (armed && /attack/i.test(name)) { armed.attack(); armed.cheer(false); return; }
     armed?.cheer(/victory|cheer/i.test(name));
@@ -166,7 +172,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       alive = false; renderer.setAnimationLoop(null); ro.disconnect(); io.disconnect();
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);
       removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-      armed?.dispose(); mixer?.stopAllAction(); mixer?.uncacheRoot(model);
+      armed?.dispose(); untrim(); mixer?.stopAllAction(); mixer?.uncacheRoot(model);
       model.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       env?.dispose(); renderer.forceContextLoss(); renderer.dispose(); canvas.remove();
     },

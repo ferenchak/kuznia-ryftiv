@@ -11,8 +11,8 @@ export interface PremiumPack { id: 'pouch' | 'cluster' | 'geode'; name: string; 
 /** Devnet prices. Devnet SOL is free test money and goes to the incinerator. */
 export const PREMIUM_PACKS: PremiumPack[] = [
   { id: 'pouch', name: 'Pouch', glass: 60, sol: 0.01 },
-  { id: 'cluster', name: 'Cluster', glass: 300, sol: 0.04 },
-  { id: 'geode', name: 'Geode', glass: 1000, sol: 0.1 },
+  { id: 'cluster', name: 'Jar', glass: 300, sol: 0.04 },
+  { id: 'geode', name: 'Lantern', glass: 1000, sol: 0.1 },
 ];
 export const glassBalance = () => cx().S().glass ?? 0;
 /** Gifts and milestones. */
@@ -51,7 +51,8 @@ export function premiumSheet() {
     const S = cx().S(), last = (S.trades ?? []).find(t => t.text.includes('Minisol') && t.sig);
     return `<div class="ec-body">
       <p class="rg-bal">${glassIcon(30)}<b>${fmtN(glassBalance())}</b></p>
-      <p class="ec-line">Finish buildings now, refill energy, train heroes past the Hall and upgrade gear. Bound to you: it can't be sold or traded.</p>
+      <p class="rg-lore">Beads of the Crack's first light, cooled to glass. Each burns like a little sun.</p>
+      <p class="ec-line">Hurry builds, refill energy, train past the Hall, upgrade gear. Bound to you.</p>
       <ul class="rg-packs">${PREMIUM_PACKS.map(p => `<li><span class="rg-pk">${glassIcon(22)}<b>${p.glass.toLocaleString('en')}</b><small>${p.name}</small></span>
         <button class="btn sm ${S.wallet ? 'primary' : ''}" data-pack="${p.id}">${S.wallet ? `${p.sol} devnet SOL` : 'Connect wallet'}</button></li>`).join('')}</ul>
       <p class="ec-fine">Devnet only: free test SOL, burned on payment. Also from gifts: daily gift, level-ups, floor clears.</p>

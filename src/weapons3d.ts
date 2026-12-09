@@ -8,11 +8,14 @@
 // shoot while running. Positions are written in arm lengths (L) around the middle of the shoulders, in an aim frame
 // (F toward the target, R the hero's right, U up), so the same poses fit every model whatever its scale or proportions.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { TIER_COLOR } from './data';
 
 export type WeaponKind = 'bow' | 'rifle' | 'pistols' | 'hammer' | 'blade' | 'staff' | 'injector';
 export const CLASS_WEAPON: Record<string, WeaponKind> = { hunter: 'bow', hacker: 'rifle', scout: 'pistols', smith: 'hammer', warden: 'blade', oracle: 'staff', medic: 'injector' };
 /** Seconds from the start of an attack to its release or impact (the string let go, the first shot, the hammer landing). */
-export const WEAPON_STRIKE: Record<WeaponKind, number> = { bow: 0.22, rifle: 0.12, pistols: 0.1, hammer: 0.24, blade: 0.17, staff: 0.2, injector: 0.15 };
+export const WEAPON_STRIKE: Record<WeaponKind, number> = { bow: 0.3, rifle: 0.12, pistols: 0.1, hammer: 0.24, blade: 0.17, staff: 0.2, injector: 0.15 };
 /** Further shots after the first, in seconds after it: the rifle's burst and the left pistol. */
 export const WEAPON_FOLLOW: Record<WeaponKind, number[]> = { bow: [], rifle: [0.08, 0.16], pistols: [0.07], hammer: [], blade: [], staff: [], injector: [] };
 
@@ -36,123 +39,232 @@ export interface Armed {
   dispose(): void;
 }
 
-// ---------- shared kit: geometries and materials, made once, released when the last armed hero goes ----------
-interface Kit { geo: Map<string, THREE.BufferGeometry>; mat: Record<string, THREE.Material> }
-let kit: Kit | null = null, refs = 0;
-const getKit = (): Kit => {
-  if (kit) return kit;
-  const std = (color: number, metal: number, rough: number, emissive = 0, ei = 0) => new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough, emissive, emissiveIntensity: ei, flatShading: true });
-  kit = {
-    geo: new Map(),
-    mat: {
-      gun: std(0x3a4252, 0.7, 0.42), brass: std(0xc99a4b, 0.8, 0.32), dark: std(0x1d222c, 0.3, 0.7), wood: std(0x6b4a2b, 0.1, 0.75),
-      cyan: std(0x3fe6ff, 0.1, 0.3, 0x3fe6ff, 1.6), violet: std(0x9b5cff, 0.2, 0.25, 0x9b5cff, 1.5), ember: std(0xffb35a, 0.2, 0.4, 0xffb35a, 1.2),
-      green: std(0x7ee0a8, 0.1, 0.2, 0x3fbf7a, 1.1), steel: std(0xcfd8e4, 0.85, 0.25),
-      string: new THREE.MeshBasicMaterial({ color: 0xbff6ff }),
-    },
+// ---------- tiers ----------
+/** Hero tier from a model url such as /models/heroes/hunter.glb?v=3&t=4 (data.ts TIER: 0 Common .. 4 Legendary). */
+export const tierFromUrl = (url: string) => { const m = /[?&]t=(\d)/.exec(url); return m ? Math.max(0, Math.min(4, +m[1])) : 0; };
+// Per tier: the weapon's body metal, its rune colour and how bright the runes burn. Common is plain gunmetal with cyan
+// runes; Uncommon moss-green runes, Rare blue, Mythic violet; Legendary gilds the metal and its runes glow gold.
+const TIER_METAL = [0x3a4252, 0x3b4842, 0x33486a, 0x3f3366, 0xa47a2c];
+export const TIER_RUNE = [0x3fe6ff, 0x7fd36a, 0x3f9cff, 0x9b5cff, 0xffc247];
+const TIER_RUNE_I = [1.2, 1.2, 1.3, 1.4, 1.9];
+
+/** v17: the hero's tier as a rim of light in the tier colour (data.ts TIER_COLOR) round its silhouette, with a faint
+ *  even glow; Common has none. The GLB's materials are shared by every clone, so this hero gets its own copies;
+ *  returns their disposer. */
+export function trimHero(model: THREE.Object3D, tier: number): () => void {
+  if (!(tier > 0)) return () => {};
+  const col = new THREE.Color(TIER_COLOR[tier] ?? '#ffffff'), made = new Map<THREE.Material, THREE.Material>();
+  const swap = (x: THREE.Material) => {
+    const s = x as THREE.MeshStandardMaterial; if (!s.isMeshStandardMaterial) return x;
+    let c = made.get(x) as THREE.MeshStandardMaterial | undefined;
+    if (!c) {
+      c = s.clone(); const u = { value: col.clone().multiplyScalar(0.36) };
+      c.onBeforeCompile = sh => { sh.uniforms.rimCol = u; sh.fragmentShader = 'uniform vec3 rimCol;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += rimCol * (0.04 + pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0));'); };
+      c.customProgramCacheKey = () => 'tierRim'; made.set(x, c);
+    }
+    return c;
   };
-  return kit;
+  model.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || o.userData.fx) return; m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material); });
+  return () => made.forEach(m => m.dispose());
+}
+
+// ---------- shared kit: geometries (all tiers) and materials (per tier), made once, released with the last armed hero ----------
+type Mats = Record<'metal' | 'brass' | 'dark' | 'wood' | 'steel' | 'rune' | 'crystal' | 'salve' | 'glass' | 'string', THREE.Material>;
+interface Kit { geo: Map<string, THREE.BufferGeometry>; mats: Map<number, Mats>; flash: THREE.Texture }
+let kit: Kit | null = null, refs = 0;
+/** The muzzle-flash sprite: a hot core with four soft spikes, white on transparent (tinted by its material). */
+const flashTexture = () => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!;
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, '#fff'); g.addColorStop(0.25, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(255,255,255,.55)';
+  for (let i = 0; i < 4; i++) { x.save(); x.translate(32, 32); x.rotate(i * Math.PI / 2 + Math.PI / 4 * (i % 2) * 0); x.beginPath(); x.moveTo(-3, 0); x.lineTo(0, -31); x.lineTo(3, 0); x.closePath(); x.fill(); x.restore(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 };
-const box = (w: number, h: number, d: number) => { const k = getKit(), key = `b${w},${h},${d}`; let g = k.geo.get(key); if (!g) k.geo.set(key, g = new THREE.BoxGeometry(w, h, d)); return g; };
-/** A cylinder along +Z (radius top/bottom at +Z/-Z), centred. */
-const cyl = (r0: number, r1: number, len: number, seg = 6) => { const k = getKit(), key = `c${r0},${r1},${len},${seg}`; let g = k.geo.get(key); if (!g) { g = new THREE.CylinderGeometry(r1, r0, len, seg); g.rotateX(Math.PI / 2); k.geo.set(key, g); } return g; };
-const oct = (r: number) => { const k = getKit(), key = `o${r}`; let g = k.geo.get(key); if (!g) k.geo.set(key, g = new THREE.OctahedronGeometry(r, 0)); return g; };
+const getKit = (): Kit => kit ??= { geo: new Map(), mats: new Map(), flash: flashTexture() };
+const matsFor = (tier: number): Mats => {
+  const k = getKit(); const have = k.mats.get(tier); if (have) return have;
+  const std = (color: number, metalness: number, roughness: number, emissive = 0, emissiveIntensity = 0, extra: THREE.MeshStandardMaterialParameters = {}) =>
+    new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive, emissiveIntensity, ...extra });
+  const rune = TIER_RUNE[tier], gold = tier === 4;
+  const m: Mats = {
+    metal: std(TIER_METAL[tier], gold ? 0.85 : 0.7, gold ? 0.32 : 0.45, gold ? 0x5a3c08 : 0, gold ? 0.5 : 0),
+    brass: std(0xc99a4b, 0.8, 0.35),
+    dark: std(0x2a2622, 0.15, 0.75), // leather wraps and grips
+    wood: std(0x6e4b2c, 0.05, 0.7),
+    steel: std(0xd8e0ea, 0.85, 0.26),
+    rune: std(rune, 0.1, 0.35, rune, TIER_RUNE_I[tier], { toneMapped: false }),
+    crystal: std(rune, 0.1, 0.12, rune, 0.55 * TIER_RUNE_I[tier], { transparent: true, opacity: 0.92 }),
+    salve: std(0x7ee0a8, 0, 0.2, 0x3fbf7a, 1.2, { toneMapped: false }),
+    glass: std(0xd8f4ff, 0, 0.05, 0, 0, { transparent: true, opacity: 0.32, depthWrite: false }),
+    string: new THREE.MeshBasicMaterial({ color: 0xeaf4ff }),
+  };
+  k.mats.set(tier, m); return m;
+};
+const geo = (key: string, make: () => THREE.BufferGeometry) => { const k = getKit(); let g = k.geo.get(key); if (!g) k.geo.set(key, g = make()); return g; };
+/** Turned along +Z: pts are [radius, z], from one end of the axis to the other. */
+const lathe = (key: string, pts: [number, number][], seg = 16) => geo('l' + key, () => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), seg).rotateX(Math.PI / 2));
+/** Turned along +Y (a hammer head, a flask): pts are [radius, y]. */
+const latheY = (key: string, pts: [number, number][], seg = 16) => geo('y' + key, () => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg));
+/** A side profile (x forward along +Z, y up) extruded to thickness w across X, its edges rounded by a bevel. */
+const prof = (key: string, pts: [number, number][], w: number, bev = 0.014) => geo('p' + key, () => {
+  const d = Math.max(0.002, w - 2 * bev);
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: d, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 10 });
+  g.translate(0, 0, -d / 2).rotateY(-Math.PI / 2); return toCreasedNormals(g, 0.7);
+});
+/** A top-down profile (x forward along +Z, y across X) extruded to thickness w along Y: blades and guards that lie flat. */
+const flat = (key: string, pts: [number, number][], w: number, bev = 0.008) => geo('f' + key, () => prof('_' + key, pts, w, bev).clone().rotateZ(Math.PI / 2));
+/** A tapering tube along a smooth curve (bow limbs, cage prongs): radius r0 at the start to r1 at the end. */
+const limb = (key: string, pts: THREE.Vector3[], r0: number, r1: number, seg = 24, rad = 8) => geo('t' + key, () => {
+  const c = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(c, seg, 1, rad, false), p = g.attributes.position, o = new THREE.Vector3(), q = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) { c.getPointAt(i / seg, o); const r = r0 + (r1 - r0) * i / seg; for (let j = 0; j <= rad; j++) { const n = i * (rad + 1) + j; q.fromBufferAttribute(p, n).sub(o).multiplyScalar(r).add(o); p.setXYZ(n, q.x, q.y, q.z); } }
+  return g;
+});
+const rbox = (w: number, h: number, d: number, r = Math.min(w, h, d) * 0.35) => geo(`r${w},${h},${d},${r}`, () => new RoundedBoxGeometry(w, h, d, 2, r));
+/** A ring around +Z (radius, tube). */
+const ring = (r: number, tube: number) => geo(`o${r},${tube}`, () => new THREE.TorusGeometry(r, tube, 8, 28));
+const rod = () => geo('rod', () => new THREE.CylinderGeometry(1, 1, 1, 6)); // unit cylinder along Y, for the bow string
 
-function part(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: string, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
-  const m = new THREE.Mesh(geo, getKit().mat[mat]); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(sx, sy, sz);
-  m.castShadow = true; m.frustumCulled = false; parent.add(m); return m;
+function part(parent: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz);
+  o.castShadow = true; o.frustumCulled = false; parent.add(o); return o;
 }
 
-// Each weapon is built in its own frame: the grip at the origin, +Z forward (barrel, blade, shaft, arrow), +Y up.
-// One unit is one arm length, so the same weapon fits any hero. `tip` is the muzzle point, `sup` where the other hand holds.
-interface Built { g: THREE.Group; tip: THREE.Vector3; sup?: THREE.Vector3; k: THREE.Vector3 }
-// Chibi heroes have big hands: weapons are drawn chunkier than real ones (per-axis scale of the weapon frame).
-const BULK: Record<string, [number, number, number]> = { rifle: [2.2, 2.2, 1.6], pistol: [2.6, 2.6, 2.2], hammer: [1.8, 1.7, 1.35], blade: [1.7, 1.9, 1.4], shield: [1.5, 1.5, 1.5], staff: [1.9, 1.9, 1.15], injector: [2.5, 2.5, 2.0], bow: [1.9, 1.6, 1.5] };
-function build(kind: WeaponKind | 'pistol' | 'shield'): Built {
-  const b = build0(kind); b.k.fromArray(BULK[kind] ?? [1, 1, 1]); return b;
+// Each weapon is built in its own frame: the grip at the origin (where the hand closes), +Z forward (barrel, blade,
+// shaft, arrow), +Y up. One unit is one arm length, so the same weapon fits any hero. `tip` is the muzzle point, `sup`
+// where the other hand holds. A Meshy GLB can replace a built weapon if it keeps that frame (grip at the origin, +Z forward).
+interface Built { g: THREE.Group; tip: THREE.Vector3; sup?: THREE.Vector3; k: THREE.Vector3; str?: [THREE.Vector3, THREE.Vector3]; nock?: THREE.Vector3 }
+// Uniform size per weapon on top of the arm-length unit: chibi heroes have big hands and heads, so weapons are drawn a
+// little larger than life to read at the run camera's distance.
+const SIZE: Record<string, number> = { rifle: 1.0, pistol: 1.6, hammer: 1.0, blade: 1.05, shield: 1.2, staff: 1.05, injector: 1.7, bow: 1.4 };
+function build(kind: WeaponKind | 'pistol' | 'shield', M: Mats): Built {
+  const b = build0(kind, M); b.k.setScalar(SIZE[kind] ?? 1); return b;
 }
-function build0(kind: WeaponKind | 'pistol' | 'shield'): Built {
+function build0(kind: WeaponKind | 'pistol' | 'shield', M: Mats): Built {
   const g = new THREE.Group(); g.matrixAutoUpdate = false; const k = new THREE.Vector3(1, 1, 1);
+  // Parts are laid out in a design frame and shifted so the grip lands on the origin.
+  const body = new THREE.Group(); g.add(body);
+  const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).add(body.position);
   switch (kind) {
     case 'rifle': {
-      part(g, box(0.1, 0.15, 0.34), 'gun', 0, -0.03, -0.24); // stock
-      part(g, box(0.12, 0.15, 0.46), 'gun', 0, 0.03, 0.14); // receiver
-      part(g, box(0.125, 0.025, 0.34), 'cyan', 0, 0.11, 0.14); // rune strip along the top
-      part(g, box(0.105, 0.09, 0.28), 'brass', 0, -0.01, 0.48); // handguard
-      part(g, cyl(0.035, 0.035, 0.42), 'gun', 0, 0.05, 0.75); // barrel
-      part(g, cyl(0.055, 0.055, 0.05), 'cyan', 0, 0.05, 0.92); // muzzle rune ring
-      part(g, box(0.07, 0.2, 0.09), 'brass', 0, -0.15, 0.16, 0.25); // magazine
-      part(g, box(0.065, 0.15, 0.07), 'dark', 0, -0.1, -0.03, -0.3); // grip
-      return { g, k, tip: new THREE.Vector3(0, 0.05, 0.97), sup: new THREE.Vector3(0, -0.06, 0.46) };
+      body.position.set(0, 0.13, 0.03);
+      // Stock, receiver and the drop of the butt in one bevelled profile; the pistol grip and a curved magazine under it.
+      part(body, prof('rifle', [[-0.66, -0.2], [-0.18, -0.05], [0.52, -0.05], [0.54, 0.0], [0.54, 0.12], [0.46, 0.17], [-0.1, 0.17], [-0.2, 0.1], [-0.62, 0.1], [-0.68, 0.02]], 0.13), M.metal);
+      part(body, prof('rgrip', [[-0.06, -0.04], [0.06, -0.04], [0.0, -0.26], [-0.12, -0.26]], 0.095), M.dark);
+      part(body, prof('rmag', [[0.14, -0.04], [0.29, -0.04], [0.31, -0.3], [0.17, -0.33]], 0.085), M.metal);
+      part(body, rbox(0.092, 0.05, 0.1), M.brass, 0, -0.24, 0.235, -0.1); // magazine base plate
+      part(body, ring(0.05, 0.011), M.brass, 0, -0.08, 0.05, 0, Math.PI / 2, 0, 1, 1, 1); // trigger guard
+      // Barrel shroud (turned, with brass bands and a rune vent on top), the barrel and a muzzle brake.
+      part(body, lathe('rshroud', [[0, 0.5], [0.085, 0.5], [0.085, 0.56], [0.072, 0.6], [0.072, 1.06], [0.08, 1.09], [0.06, 1.13], [0, 1.13]]), M.metal, 0, 0.07, 0);
+      part(body, ring(0.075, 0.013), M.brass, 0, 0.07, 0.64); part(body, ring(0.075, 0.013), M.brass, 0, 0.07, 1.0);
+      part(body, rbox(0.03, 0.014, 0.36), M.rune, 0, 0.145, 0.82);
+      part(body, lathe('rbarrel', [[0, 1.12], [0.032, 1.12], [0.03, 1.32], [0, 1.32]], 10), M.metal, 0, 0.07, 0);
+      part(body, lathe('rbrake', [[0, 1.3], [0.052, 1.3], [0.058, 1.34], [0.052, 1.41], [0.036, 1.43], [0, 1.43]], 12), M.brass, 0, 0.07, 0);
+      part(body, ring(0.058, 0.01), M.rune, 0, 0.07, 1.36);
+      // Rune strips along both sides of the receiver, a brass sight and a rune inlay in the stock.
+      for (const s of [1, -1]) { part(body, rbox(0.012, 0.03, 0.5), M.rune, s * 0.072, 0.07, 0.18); part(body, rbox(0.012, 0.025, 0.26), M.rune, s * 0.072, 0.0, -0.42, 0.28); }
+      part(body, rbox(0.05, 0.06, 0.16), M.brass, 0, 0.21, 0.16);
+      return { g, k, tip: at(0, 0.07, 1.46), sup: at(0, 0.0, 0.78) };
     }
     case 'pistol': {
-      part(g, box(0.07, 0.1, 0.34), 'gun', 0, 0.04, 0.12); // slide
-      part(g, box(0.075, 0.02, 0.26), 'brass', 0, 0.1, 0.1); // brass rib
-      part(g, cyl(0.028, 0.028, 0.1), 'cyan', 0, 0.05, 0.31); // rune muzzle
-      part(g, box(0.06, 0.15, 0.07), 'dark', 0, -0.06, -0.01, -0.3); // grip
-      return { g, k, tip: new THREE.Vector3(0, 0.05, 0.37) };
+      body.position.set(0, 0.12, 0.07);
+      part(body, prof('pslide', [[-0.1, 0.0], [0.5, 0.0], [0.52, 0.03], [0.52, 0.12], [0.48, 0.145], [-0.08, 0.145], [-0.12, 0.1]], 0.095), M.metal);
+      part(body, prof('pgrip', [[-0.08, 0.005], [0.12, 0.005], [0.12, -0.03], [0.02, -0.03], [-0.02, -0.26], [-0.15, -0.26], [-0.1, -0.02]], 0.085), M.dark);
+      part(body, ring(0.045, 0.01), M.brass, 0, -0.06, 0.05, 0, Math.PI / 2, 0);
+      for (const s of [1, -1]) part(body, rbox(0.012, 0.028, 0.44), M.rune, s * 0.05, 0.085, 0.22);
+      part(body, lathe('pmuz', [[0, 0.5], [0.04, 0.5], [0.044, 0.56], [0.034, 0.6], [0, 0.6]], 12), M.brass, 0, 0.07, 0);
+      part(body, ring(0.043, 0.009), M.rune, 0, 0.07, 0.56);
+      part(body, rbox(0.04, 0.05, 0.05), M.brass, 0, 0.14, -0.1, 0.4); // hammer spur
+      return { g, k, tip: at(0, 0.07, 0.62) };
     }
     case 'hammer': {
-      part(g, cyl(0.035, 0.035, 1.3), 'wood', 0, 0, 0.35); // haft, from the pommel (-0.3) to the head (1.0)
-      part(g, box(0.09, 0.09, 0.08), 'brass', 0, 0, -0.32); // pommel
-      part(g, box(0.07, 0.07, 0.25), 'dark', 0, 0, 0.0); // leather wrap at the grip
-      part(g, box(0.3, 0.52, 0.32), 'gun', 0, 0, 1.08); // head: striking faces along +-Y
-      part(g, box(0.32, 0.08, 0.34), 'brass', 0, 0.2, 1.08); // brass bands
-      part(g, box(0.32, 0.08, 0.34), 'brass', 0, -0.2, 1.08);
-      part(g, box(0.305, 0.06, 0.2), 'ember', 0, 0, 1.08); // ember rune core
-      return { g, k, tip: new THREE.Vector3(0, 0, 1.08), sup: new THREE.Vector3(0, 0, -0.2) };
+      // A long two-handed haft (wood, leather at the grip, brass ferrules) and a turned octagonal head across it:
+      // two flared striking faces with brass bands, a burning rune ring at its waist and a spike on top.
+      part(g, lathe('hhaft', [[0, -0.36], [0.04, -0.36], [0.038, 1.42], [0, 1.42]], 10), M.wood);
+      part(g, lathe('hwrap', [[0, -0.2], [0.05, -0.2], [0.05, 0.36], [0, 0.36]], 10), M.dark);
+      part(g, lathe('hpommel', [[0, -0.5], [0.05, -0.48], [0.075, -0.42], [0.06, -0.35], [0, -0.35]], 10), M.brass);
+      part(g, ring(0.046, 0.012), M.brass, 0, 0, 0.62); part(g, ring(0.044, 0.012), M.brass, 0, 0, 1.0);
+      part(g, lathe('hsock', [[0, 1.3], [0.05, 1.3], [0.075, 1.4], [0.07, 1.45], [0, 1.45]], 8), M.brass);
+      const head = new THREE.Group(); head.position.set(0, 0, 1.6); g.add(head);
+      part(head, latheY('hhead', [[0, -0.34], [0.17, -0.34], [0.2, -0.3], [0.2, -0.2], [0.15, -0.12], [0.145, 0], [0.15, 0.12], [0.2, 0.2], [0.2, 0.3], [0.17, 0.34], [0, 0.34]], 8), M.metal, 0, 0, 0, 0, Math.PI / 8, 0);
+      for (const y of [-0.25, 0.25]) part(head, ring(0.205, 0.024), M.brass, 0, y, 0, Math.PI / 2);
+      part(head, ring(0.15, 0.022), M.rune, 0, 0, 0, Math.PI / 2);
+      part(head, lathe('hspike', [[0, 0.12], [0.08, 0.12], [0.05, 0.22], [0, 0.36]], 8), M.metal);
+      return { g, k, tip: new THREE.Vector3(0, 0, 1.6), sup: new THREE.Vector3(0, 0, 0.55) };
     }
     case 'blade': {
-      part(g, box(0.05, 0.05, 0.22), 'dark', 0, 0, -0.02); // grip
-      part(g, box(0.08, 0.08, 0.06), 'brass', 0, 0, -0.15); // pommel
-      part(g, box(0.34, 0.06, 0.06), 'brass', 0, 0, 0.12); // cross guard
-      part(g, box(0.13, 0.025, 0.86), 'steel', 0, 0, 0.58); // blade, flat in the X-Z plane
-      part(g, box(0.035, 0.03, 0.7), 'cyan', 0, 0, 0.52); // rune fuller
-      part(g, box(0.09, 0.025, 0.1), 'steel', 0, 0, 1.04, 0, Math.PI / 4, 0, 1, 1, 1); // point
-      return { g, k, tip: new THREE.Vector3(0, 0, 1.05) };
+      // The blade lies flat in the X-Z plane (its broad face up when held level), a rune fuller down both faces.
+      part(g, flat('bblade', [[0.13, -0.075], [1.15, -0.068], [1.44, 0], [1.15, 0.068], [0.13, 0.075]], 0.03), M.steel);
+      part(g, rbox(0.03, 0.052, 0.86, 0.01), M.rune, 0, 0, 0.64);
+      part(g, flat('bguard', [[0.05, -0.27], [0.12, -0.3], [0.16, -0.22], [0.13, 0], [0.16, 0.22], [0.12, 0.3], [0.05, 0.27], [0.08, 0]], 0.08, 0.012), M.brass);
+      part(g, lathe('bgrip', [[0, -0.2], [0.048, -0.2], [0.042, 0.07], [0, 0.07]], 10), M.dark);
+      part(g, lathe('bpommel', [[0, -0.34], [0.05, -0.32], [0.07, -0.26], [0.05, -0.2], [0, -0.2]], 10), M.brass);
+      return { g, k, tip: new THREE.Vector3(0, 0, 1.44) };
     }
     case 'shield': {
-      // Worn on the forearm: +Z is the face (toward the foe), +Y up.
-      part(g, cyl(0.42, 0.42, 0.06, 8), 'gun', 0, 0, 0.08, 0, 0, Math.PI / 8);
-      part(g, cyl(0.45, 0.45, 0.04, 8), 'brass', 0, 0, 0.05, 0, 0, Math.PI / 8);
-      part(g, cyl(0.12, 0.16, 0.06, 8), 'brass', 0, 0, 0.13, 0, 0, Math.PI / 8); // boss
-      part(g, box(0.05, 0.62, 0.02), 'cyan', 0, 0, 0.115); // rune cross
-      part(g, box(0.62, 0.05, 0.02), 'cyan', 0, 0, 0.115);
-      return { g, k, tip: new THREE.Vector3(0, 0, 0.2) };
+      // Worn on the forearm: +Z is the face (toward the foe), +Y up. A domed round shield, brass rim and boss, a rune ring.
+      part(g, lathe('sdome', [[0, 0.16], [0.2, 0.145], [0.38, 0.1], [0.48, 0.05], [0.52, 0.0], [0.5, -0.02], [0, -0.02]], 28), M.metal);
+      part(g, ring(0.505, 0.035), M.brass, 0, 0, 0.02);
+      part(g, ring(0.3, 0.02), M.rune, 0, 0, 0.12);
+      part(g, lathe('sboss', [[0, 0.25], [0.06, 0.24], [0.11, 0.19], [0.13, 0.13], [0, 0.13]], 16), M.brass);
+      return { g, k, tip: new THREE.Vector3(0, 0, 0.25) };
     }
     case 'staff': {
-      part(g, cyl(0.035, 0.03, 2.3), 'wood', 0, 0, 0.05); // shaft, -1.1 .. 1.2
-      part(g, cyl(0.05, 0.05, 0.12), 'brass', 0, 0, -1.12); // foot
-      part(g, box(0.07, 0.07, 0.24), 'dark', 0, 0, 0.0); // wrap
-      part(g, cyl(0.06, 0.1, 0.12), 'brass', 0, 0, 1.22); // crown
-      part(g, oct(0.2), 'violet', 0, 0, 1.46, 0, 0, 0, 0.8, 0.8, 1.35); // crystal head
-      part(g, box(0.03, 0.03, 0.3), 'brass', 0.1, 0, 1.36, 0, 0.35); // prongs
-      part(g, box(0.03, 0.03, 0.3), 'brass', -0.1, 0, 1.36, 0, -0.35);
-      return { g, k, tip: new THREE.Vector3(0, 0, 1.5), sup: new THREE.Vector3(0, 0, -0.45) };
+      part(g, lathe('sshaft', [[0, -1.18], [0.036, -1.18], [0.03, 1.36], [0, 1.36]], 10), M.wood);
+      part(g, lathe('sfoot', [[0, -1.3], [0.03, -1.3], [0.05, -1.2], [0.045, -1.12], [0, -1.12]], 10), M.brass);
+      part(g, lathe('swrap', [[0, -0.14], [0.046, -0.14], [0.046, 0.22], [0, 0.22]], 10), M.dark);
+      for (const z of [-0.6, 0.5, 1.0]) part(g, ring(0.04, 0.011), M.brass, 0, 0, z);
+      part(g, lathe('scollar', [[0, 1.3], [0.045, 1.3], [0.085, 1.42], [0.07, 1.46], [0, 1.46]], 12), M.brass);
+      // The crystal (six-sided, burning in the tier's rune colour) inside a cage of three curved brass prongs.
+      part(g, lathe('scrystal', [[0, 1.46], [0.1, 1.58], [0.11, 1.74], [0, 1.98]], 6), M.crystal);
+      for (let i = 0; i < 3; i++) {
+        const P = (r: number, z: number) => new THREE.Vector3(r, 0, z);
+        part(g, limb('sprong', [P(0.075, 1.42), P(0.17, 1.58), P(0.16, 1.8), P(0.04, 2.0)], 0.02, 0.014, 16, 6), M.brass, 0, 0, 0, 0, 0, i * Math.PI * 2 / 3 + Math.PI / 6);
+      }
+      part(g, lathe('scap', [[0, 1.98], [0.045, 1.99], [0, 2.07]], 8), M.brass);
+      return { g, k, tip: new THREE.Vector3(0, 0, 1.72), sup: new THREE.Vector3(0, 0, -0.45) };
     }
     case 'injector': {
-      part(g, cyl(0.06, 0.06, 0.42), 'gun', 0, 0.04, 0.16); // barrel
-      part(g, cyl(0.075, 0.075, 0.05), 'brass', 0, 0.04, 0.38); // muzzle collar
-      part(g, cyl(0.055, 0.055, 0.22), 'green', 0, 0.15, 0.1); // salve flask on top
-      part(g, cyl(0.03, 0.03, 0.06), 'brass', 0, 0.15, 0.24);
-      part(g, box(0.065, 0.16, 0.07), 'dark', 0, -0.07, -0.01, -0.3); // grip
-      part(g, box(0.06, 0.02, 0.3), 'cyan', 0, -0.015, 0.16); // rune line
-      return { g, k, tip: new THREE.Vector3(0, 0.04, 0.42) };
+      body.position.set(0, 0.12, 0.07);
+      part(body, prof('igrip', [[-0.08, 0.0], [0.08, 0.0], [0.02, -0.26], [-0.12, -0.26]], 0.085), M.dark);
+      part(body, lathe('ibody', [[0, -0.14], [0.07, -0.14], [0.085, -0.06], [0.085, 0.34], [0.065, 0.42], [0, 0.42]], 14), M.metal, 0, 0.07, 0);
+      part(body, ring(0.087, 0.014), M.brass, 0, 0.07, 0.04); part(body, ring(0.087, 0.014), M.brass, 0, 0.07, 0.3);
+      for (const s of [1, -1]) part(body, rbox(0.012, 0.026, 0.22), M.rune, s * 0.088, 0.07, 0.17);
+      part(body, lathe('inoz', [[0, 0.42], [0.045, 0.42], [0.03, 0.55], [0.012, 0.64], [0, 0.66]], 12), M.brass, 0, 0.07, 0);
+      // A glass flask of green salve on top, brass at its neck.
+      const fl = new THREE.Group(); fl.position.set(0, 0.14, 0.12); body.add(fl);
+      part(fl, latheY('iflask', [[0, 0], [0.075, 0.01], [0.095, 0.07], [0.075, 0.14], [0.036, 0.17], [0.036, 0.23], [0, 0.23]], 14), M.glass);
+      part(fl, latheY('isalve', [[0, 0.012], [0.066, 0.02], [0.082, 0.07], [0.066, 0.12], [0, 0.12]], 14), M.salve);
+      part(fl, ring(0.04, 0.012), M.brass, 0, 0.21, 0, Math.PI / 2);
+      return { g, k, tip: at(0, 0.07, 0.66) };
     }
     case 'bow': {
-      // A recurve in the Y-Z plane, held at the middle; the tips curve toward the archer (-Z). The string is drawn separately.
-      const segs: [number, number][] = [[0, 0.02], [0.2, 0.04], [0.42, 0.0], [0.6, -0.1], [0.74, -0.2], [0.8, -0.16]];
-      for (const s of [1, -1]) for (let i = 0; i < segs.length - 1; i++) {
-        const [y0, z0] = segs[i], [y1, z1] = segs[i + 1], len = Math.hypot(y1 - y0, z1 - z0);
-        part(g, box(0.05, len + 0.02, i === 0 ? 0.08 : 0.055), i < 2 ? 'gun' : 'wood', 0, s * (y0 + y1) / 2, (z0 + z1) / 2, -Math.atan2(z1 - z0, y1 - y0) * s);
+      // A recurve in the Y-Z plane, held at the riser: each limb sweeps back toward the archer (-Z) and its tip curls
+      // forward again. Gunmetal limbs taper from the riser to brass tips; rune nodes sit on the limbs' faces.
+      for (const s of [1, -1]) {
+        const P = (y: number, z: number) => new THREE.Vector3(0, s * y, z);
+        part(g, limb(s > 0 ? 'bu' : 'bd', [P(0.12, 0.02), P(0.4, -0.01), P(0.68, -0.1), P(0.9, -0.2), P(1.02, -0.17), P(1.08, -0.08)], 0.06, 0.022), M.metal);
+        // A rune line down the belly of each limb: the bow's shape stays readable against a dark floor.
+        part(g, limb(s > 0 ? 'bru' : 'brd', [P(0.2, 0.055), P(0.42, 0.04), P(0.68, -0.05), P(0.88, -0.14)], 0.016, 0.01, 16, 5), M.rune);
+        part(g, rbox(0.05, 0.06, 0.05, 0.02), M.brass, 0, s * 1.08, -0.08);
       }
-      part(g, box(0.065, 0.2, 0.09), 'dark', 0, 0, 0.0); // grip
-      part(g, box(0.06, 0.06, 0.06), 'cyan', 0, 0.42, 0.0); part(g, box(0.06, 0.06, 0.06), 'cyan', 0, -0.42, 0.0); // rune nodes
-      part(g, box(0.05, 0.05, 0.05), 'brass', 0, 0.8, -0.16); part(g, box(0.05, 0.05, 0.05), 'brass', 0, -0.8, -0.16); // tips
-      return { g, k, tip: new THREE.Vector3(0, 0.02, 0.12) };
+      part(g, prof('briser', [[-0.06, -0.2], [0.03, -0.22], [0.07, -0.12], [0.05, 0.0], [0.07, 0.12], [0.03, 0.22], [-0.06, 0.2], [-0.04, 0.0]], 0.075), M.dark);
+      for (const y of [-0.15, 0.15]) part(g, rbox(0.085, 0.03, 0.1), M.brass, 0, y, 0.0);
+      part(g, rbox(0.04, 0.02, 0.05), M.brass, 0.045, 0.05, 0.04); // arrow rest
+      return { g, k, tip: new THREE.Vector3(0, 0.05, 0.12), str: [new THREE.Vector3(0, 1.07, -0.1), new THREE.Vector3(0, -1.07, -0.1)], nock: new THREE.Vector3(0, 0.05, -0.1) };
     }
   }
   return { g, k, tip: new THREE.Vector3() };
+}
+/** The bow's arrow, its nock at the origin, pointing +Z: shaft, steel head, fletching in the rune colour. */
+function arrowOf(M: Mats) {
+  const a = new THREE.Group();
+  part(a, lathe('ashaft', [[0, 0], [0.02, 0], [0.02, 0.98], [0, 0.98]], 6), M.brass);
+  part(a, lathe('ahead', [[0, 0.95], [0.055, 0.97], [0.04, 1.03], [0, 1.16]], 6), M.steel);
+  for (let i = 0; i < 3; i++) part(a, prof('afl', [[0.04, 0], [0.24, 0], [0.21, 0.065], [0.06, 0.07]], 0.008, 0.002), M.rune, 0, 0, 0, 0, 0, i * Math.PI * 2 / 3);
+  part(a, lathe('anock', [[0, -0.03], [0.02, -0.02], [0.02, 0.02], [0, 0.02]], 6), M.brass);
+  return a;
 }
 
 // ---------- poses ----------
@@ -194,9 +306,9 @@ const AIM: Record<WeaponKind, Pose> = {
   pistols: P({ m: [0.8, 0.32, -0.2], mp: [-0.2, 0.8, -1], d: [1, 0, 0], o: [0.8, -0.32, -0.2], op: [-0.2, -0.8, -1], wo: 1, d2: [1, 0, 0] }),
   hammer: P({ m: [0.5, 0.3, -0.45], d: [0.75, 0.05, 0.62], up: null, wo: 1, sup: 1, op: [-0.2, -0.8, -1] }),
   blade: P({ m: [0.5, 0.42, -0.35], d: [0.8, -0.05, 0.6], up: [0, 1, 0], o: [0.58, -0.22, -0.2], op: [-0.2, -1, -0.5], wo: 1, d2: [1, 0, 0], up2: [0, 0, 1] }),
-  staff: P({ m: [0.7, 0.3, -0.05], d: [0.75, 0, 0.66], up: null, wo: 0.8, sup: 1 }),
+  staff: P({ m: [0.75, 0.3, -0.05], d: [0.92, 0, 0.38], up: null, wo: 0.8, sup: 1 }), // levelled at the foe, crystal first
   injector: P({ m: [0.8, 0.3, -0.2], d: [1, 0, 0.3] }),
-  bow: P({ m: [1.28, -0.18, 0.04], mp: [-0.2, -1, -0.4], d: [1, 0, 0], up: [0, 0.22, 1], o: [0.3, 0.1, 0.1], op: [-0.4, 1, -0.2], wo: 1, sup: 1, st: -0.8 }),
+  bow: P({ m: [1.28, -0.18, 0.04], mp: [-0.2, -1, -0.4], d: [1, 0, 0], up: [0, 0.15, 1], o: [0.3, 0.1, 0.1], op: [-0.4, 1, -0.2], wo: 1, sup: 1, st: -0.8 }),
 };
 const CHEER: Record<WeaponKind, Pose> = Object.fromEntries((Object.keys(CARRY) as WeaponKind[]).map(k => [k, {
   ...CARRY[k], ...(k === 'bow' ? { m: [0.2, -0.35, 0.85] as C, d: [0.3, 0, 0.3] as C, up: [0, -0.3, 1] as C } : { m: [0.15, 0.4, 0.85] as C, d: [0.15, 0.1, 1] as C, up: k === 'hammer' || k === 'staff' ? null : [1, 0, 0] as C }),
@@ -208,9 +320,9 @@ function attackPose(k: WeaponKind, t: number): Pose {
   const S = WEAPON_STRIKE[k];
   switch (k) {
     case 'rifle': {
-      // Up to the shoulder in 0.1 s, then a three-shot burst; each shot kicks the muzzle up and the stock back.
+      // Up to the shoulder in 0.1 s, then a three-shot burst; each shot kicks the muzzle up (~4 degrees) and the stock back.
       const kk = kickAt(t, S) + kickAt(t, S + 0.08) + kickAt(t, S + 0.16), a = AIM.rifle;
-      return { ...a, m: [a.m[0] - 0.07 * kk, a.m[1], a.m[2] + 0.02 * kk], d: [1, 0, 0.16 * kk] };
+      return { ...a, m: [a.m[0] - 0.07 * kk, a.m[1], a.m[2] + 0.02 * kk], d: [1, 0, Math.min(0.07, 0.07 * kk)] }; // ~4 degrees of kick a shot
     }
     case 'pistols': {
       // Right then left, each arm punching forward with its shot and kicking up.
@@ -222,11 +334,11 @@ function attackPose(k: WeaponKind, t: number): Pose {
       return { ...a, m: [a.m[0] - 0.1 * kq, a.m[1], a.m[2] + 0.05 * kq], d: [1, 0, 0.3 + 0.6 * kq] };
     }
     case 'staff': {
-      // Raised high (0.1 s), then thrust at the foe; the bolt leaves the crystal at the end of the thrust.
-      const up = P({ m: [0.22, 0.45, 0.42], d: [0.25, 0.05, 1], up: null, mp: [-0.2, 1, -0.2], wo: 0, sup: 1 });
+      // Drawn back to the shoulder (0.07 s), then thrust at the foe; the bolt leaves the crystal at the end of the thrust.
+      const up = P({ m: [0.12, 0.42, 0.12], d: [0.85, 0.05, 0.52], up: null, mp: [-0.2, 1, -0.2], wo: 0.8, sup: 1 }); // drawn back at the shoulder, crystal up
       const th = P({ m: [0.88, 0.22, 0.02], d: [1, 0, 0.42], up: null, wo: 0.85, sup: 1 });
-      if (t < 0.1) return mix(AIM.staff, up, easeOut(t / 0.1));
-      if (t < S) return mix(up, th, easeIn((t - 0.1) / (S - 0.1)));
+      if (t < 0.07) return mix(AIM.staff, up, easeOut(t / 0.07));
+      if (t < S) return mix(up, th, ease((t - 0.07) / (S - 0.07)));
       return mix(th, AIM.staff, ease((t - S - 0.12) / 0.2));
     }
     case 'hammer': {
@@ -247,7 +359,7 @@ function attackPose(k: WeaponKind, t: number): Pose {
     }
     case 'bow': {
       // Bow arm up toward the target (0.08 s), the right hand draws the string to the cheek, looses at S, follows through.
-      const a = AIM.bow, draw = t < S ? ease((t - 0.03) / (S - 0.05)) : 0;
+      const a = AIM.bow, draw = t < S ? ease((t - 0.03) / 0.15) : 0; // drawn by 0.18 s, held full (arrow on the string) to the release
       const anchor: C = [0.28, 0.06, 0.16], after: C = [0.05, 0.3, 0.2];
       let o: C = anchor, sup = 1 - draw;
       if (t >= S) { o = lerpC(anchor, after, ease((t - S) / 0.08)); sup = ease((t - S - 0.25) / 0.25); }
@@ -292,9 +404,9 @@ function stow(model: THREE.Object3D, root: THREE.Object3D, cls: string) {
 
 // ---------- the rig ----------
 const V = () => new THREE.Vector3();
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 
-export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { reduced?: () => boolean; debug?: boolean } = {}): Armed | null {
+export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number } = {}): Armed | null {
   const kind = cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
   const bones: THREE.Object3D[] = []; model.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o); });
   const find = (...res: RegExp[]) => { for (const re of res) { const b = bones.find(o => re.test(o.name.replace(/^mixamorig:?/i, ''))); if (b) return b; } return undefined; };
@@ -310,22 +422,27 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const reduced = opts.reduced ?? (() => false);
 
   // The weapons, children of the model root; their transforms are written in world space each frame from the hand.
-  const main = build(kind === 'pistols' ? 'pistol' : kind), second = kind === 'pistols' ? build('pistol') : kind === 'blade' ? build('shield') : null;
+  const M = matsFor(Math.max(0, Math.min(4, Math.round(opts.tier ?? 0))));
+  const main = build(kind === 'pistols' ? 'pistol' : kind, M), second = kind === 'pistols' ? build('pistol', M) : kind === 'blade' ? build('shield', M) : null;
   root.add(main.g); if (second) root.add(second.g);
   // The bow's string (two thin bars from the tips to the nock) and the nocked arrow.
   let str: THREE.Mesh[] = [], arrow: THREE.Group | null = null;
   if (kind === 'bow') {
-    str = [0, 1].map(() => { const m = new THREE.Mesh(box(1, 1, 1), getKit().mat.string); m.frustumCulled = false; main.g.add(m); return m; });
-    arrow = new THREE.Group(); main.g.add(arrow);
-    part(arrow, box(0.025, 0.025, 0.9), 'wood', 0, 0, 0.45); part(arrow, oct(0.045), 'steel', 0, 0, 0.92, 0, 0, 0, 1, 1, 1.8); part(arrow, box(0.01, 0.07, 0.14), 'brass', 0, 0, 0.08);
+    str = [0, 1].map(() => { const m = new THREE.Mesh(rod(), M.string); m.frustumCulled = false; main.g.add(m); return m; });
+    arrow = arrowOf(M); main.g.add(arrow);
     arrow.visible = false;
   }
   // Muzzle flashes: a small additive star at each muzzle, shown for a few frames per shot (never with reduced motion).
   const flashCol = kind === 'rifle' ? 0x9ff4ff : kind === 'staff' ? 0xd2b8ff : kind === 'injector' ? 0xbff5d6 : 0xffd8a0;
-  const flashMat = new THREE.MeshBasicMaterial({ color: flashCol, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const flashMat = new THREE.MeshBasicMaterial({ color: flashCol, map: getKit().flash, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  // A sprite flash: two crossed quads stretched along the barrel and one facing it, so it reads from any side.
+  const quad = geo('flq', () => new THREE.PlaneGeometry(1, 1));
   const flashes = [main, second].filter((b): b is Built => !!b && kind !== 'blade' && kind !== 'hammer' && kind !== 'bow').map(b => {
-    const f = new THREE.Mesh(oct(0.12), flashMat); f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.08)); f.scale.set(1, 1, 2.2); f.visible = false; f.frustumCulled = false;
-    f.userData.fx = true; f.castShadow = false; b.g.add(f); return f;
+    const f = new THREE.Group(); f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.2)); f.visible = false; f.userData.fx = true;
+    for (const [ry, rz, sx, sy] of [[Math.PI / 2, 0, 0.55, 0.3], [Math.PI / 2, Math.PI / 2, 0.55, 0.3], [0, 0, 0.4, 0.4]]) {
+      const q = new THREE.Mesh(quad, flashMat); q.rotation.set(0, ry, rz, 'ZYX'); q.scale.set(sx, sy, 1); q.frustumCulled = false; q.castShadow = false; q.userData.fx = true; f.add(q);
+    }
+    b.g.add(f); return f;
   });
 
   let t = 99, wA = 0, hold = 0, cheerOn = false, wC = 0, twist = 0;
@@ -403,6 +520,9 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       ik(mUp, mLo, mHand, pt(pose.m, tgt), dir(pose.mp, pole), 1);
       dir(pose.d, d1);
       if (pose.up) dir(pose.up, u1); else u1.crossVectors(d1, v.R).normalize();
+      // The drawn bow leans its top away from the camera (world -Z in the run and on the stages): seen from the run's
+      // high camera a bow standing upright beside the hero, or canted toward the lens, shrinks to a line.
+      if (bow) u1.z -= 0.65 * wA;
       place(main, mHand, mLo, d1, u1);
       // Off hand: on the weapon (support point), or its own target (shield, second pistol, bow string).
       if (pose.wo > 0.001) {
@@ -414,14 +534,15 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (second) place(second, B.lHand!, B.lFore!, dir(pose.d2, d1), dir(pose.up2, u1));
       // The bow string: straight between the tips, or pulled to the drawing hand; the arrow sits on it while drawing.
       if (bow) {
-        const nock = sp.set(0, 0, -0.16);
+        const nock = sp.copy(main.nock!);
         if (pose.draw > 0.01) { m5.copy(main.g.matrixWorld).invert(); nock.lerp(oHand.getWorldPosition(v.q).applyMatrix4(m5), Math.min(1, pose.draw * 1.4)); nock.x = 0; }
         for (let i = 0; i < 2; i++) {
-          const tip = v.q.set(0, i ? -0.8 : 0.8, -0.16), m = str[i], len = tip.distanceTo(nock);
-          m.position.addVectors(tip, nock).multiplyScalar(0.5); m.scale.set(0.014, len, 0.014);
+          const tip = v.q.copy(main.str![i]), m = str[i], len = tip.distanceTo(nock);
+          m.position.addVectors(tip, nock).multiplyScalar(0.5); m.scale.set(0.009, len, 0.009);
           m.quaternion.setFromUnitVectors(UP, v.w.subVectors(tip, nock).normalize());
         }
-        if (arrow) { arrow.visible = hold > 0 && t < S && t > 0.02; arrow.position.copy(nock); arrow.updateMatrixWorld(true); }
+        // The arrow sits on the string from the nock while it is drawn; at the release it leaves (the game's shot flies on).
+        if (arrow) { arrow.visible = hold > 0 && t < S && t > 0.02; arrow.position.copy(nock); arrow.quaternion.setFromUnitVectors(FWD, v.w.copy(main.tip).sub(nock).normalize()); arrow.updateMatrixWorld(true); }
         for (const m of str) m.updateMatrixWorld(true);
       }
       // Flashes: a few frames per shot, alternating muzzles for the pistols.
@@ -429,7 +550,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
         let on = false;
         if (!red) for (let j = 0; j < shots.length; j++) { if (kind === 'pistols' && j % 2 !== i) continue; const a = t - shots[j]; if (a >= 0 && a < 0.05) on = true; }
         const f = flashes[i]; f.visible = on;
-        if (on) { const s = 0.8 + Math.random() * 0.5; f.scale.set(s, s, 2.2 * s); f.rotation.z = Math.random() * 3; f.updateMatrix(); f.updateMatrixWorld(true); }
+        if (on) { const s = 0.85 + Math.random() * 0.4; f.scale.setScalar(s); f.rotation.z = Math.random() * 3; f.updateMatrix(); f.updateMatrixWorld(true); }
       }
     },
     muzzle(out, i = 0) {
@@ -438,7 +559,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     },
     dispose() {
       main.g.removeFromParent(); second?.g.removeFromParent(); flashMat.dispose();
-      if (--refs <= 0 && kit) { refs = 0; for (const g of kit.geo.values()) g.dispose(); for (const m of Object.values(kit.mat)) m.dispose(); kit = null; }
+      if (--refs <= 0 && kit) { refs = 0; for (const g of kit.geo.values()) g.dispose(); for (const ms of kit.mats.values()) for (const m of Object.values(ms)) m.dispose(); kit.flash.dispose(); kit = null; }
     },
   };
 }

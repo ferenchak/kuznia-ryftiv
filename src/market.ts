@@ -4,8 +4,9 @@
 // chests and Guild keys are bound and never listed; the Exchange pays at most 1.1x fair value, below the cheapest
 // offer (1.05x), so buying to resell never pays; gold never turns into SOL.
 import { G, type CHero, type CItem, type CListing } from './ctx';
-import { CLASSES, ELEMENTS, HEROES, KEY_LIMIT_PER_WALLET, RARITY, RARITY_COLOR, RECIPES, TIER, TIER_COLOR, type El, type HeroClass, type Rarity, type Tier } from './data';
+import { CLASSES, ELEMENTS, HEROES, HERO_POOL, KEY_LIMIT_PER_WALLET, RARITY, RARITY_COLOR, RECIPES, TIER, TIER_COLOR, type El, type HeroClass, type Rarity, type Tier } from './data';
 import { DEVNET_KEY_PRICE, signText } from './chain';
+import { glassIcon } from './econ';
 import { sfx } from './sound';
 import { track } from './analytics';
 import { bindFilters, chipsHTML, closeBtn, coin, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
@@ -87,7 +88,7 @@ export function marketView() {
   const pk = premium && typeof premium.premiumSheet === 'function';
   const bal = pk && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;
   const glassTile = pk ? `<button class="mk16-pr glass" id="mk-glass" aria-label="Minisol, you have ${bal}. Buy more">
-    <span class="mk16-pi">${glyph('glass')}</span><span class="mk16-pt"><b>Minisol</b><small>You have ${bal.toLocaleString('en')}</small></span>${chev}</button>` : '';
+    <span class="mk16-pi">${glassIcon(28)}</span><span class="mk16-pt"><b>Minisol</b><small>You have ${bal.toLocaleString('en')}</small></span>${chev}</button>` : '';
   const catOpts: [string, string][] = [['all', 'All'], ['hero', 'Heroes'], ['gear', 'Gear'], ['keys', 'Keys']];
   const mine = (S.listings ?? []).length;
   const keysOnly = F.cat === 'keys';
@@ -100,7 +101,7 @@ export function marketView() {
     <p class="mk16-note">Devnet test: keys cost free test SOL, ${S.keysBought} of ${KEY_LIMIT_PER_WALLET} bought. <a href="https://faucet.solana.com" target="_blank" rel="noopener">Get devnet SOL</a></p>` : `<p class="mk16-note">The Guild Exchange pays up to 1.1x fair value: ${G.exchLeft().toLocaleString('en')} gold left today, 5% fee.</p>`}
     <div class="mk16-bar">${segHTML('mkc', F.mode === 'sell' ? catOpts.slice(0, 3) : catOpts, F.cat, 'Category')}
       ${keysOnly ? '' : `<button class="mk16-fbtn ${nf ? 'on' : ''}" id="mk-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>`}</div>
-    ${keysOnly ? '' : `<p class="mk16-stats" aria-live="polite"><span>${shown.length} ${F.mode === 'browse' ? 'listed' : shown.length === 1 ? 'item' : 'items'}</span>${shown.length ? `<span>${F.mode === 'browse' ? 'Floor' : 'From'} ${coin(floor)}</span>` : ''}${nf ? '<button class="mk16-clear" id="mk-clear">Clear filters</button>' : ''}</p>`}
+    ${keysOnly ? '' : `<p class="mk16-stats" aria-live="polite"><span>${shown.length} ${F.mode === 'browse' ? 'listed' : shown.length === 1 ? 'item' : 'items'}</span>${shown.length ? `<span>From ${coin(floor)}</span>` : ''}${nf ? '<button class="mk16-clear" id="mk-clear">Clear filters</button>' : ''}</p>`}
     ${keysOnly ? `<p class="g16-empty">Keys are sold above. Guild keys you earn are bound to you and are not listed.</p>`
       : gridHTML(shown.map(F.mode === 'browse' ? browseTile : sellTile), F.mode === 'browse' ? 'Listings' : 'Your listings and things to sell',
         F.mode === 'browse' ? (all.length ? 'Nothing matches these filters.' : 'You bought every offer today. New ones come tomorrow.') : 'Nothing to sell yet. Heroes outside your raid squad and gear nobody wears can be sold.')}
@@ -133,10 +134,23 @@ function filterSheet() {
 }
 const clearFilters = () => { F.tiers.clear(); F.cls = 'all'; F.sort = 'new'; F.min = 0; F.max = 0; };
 
+// A listing's last sale: what the same piece last went for between the guilds, near its fair value (seeded per listing,
+// so it holds still all day). Shown small under the price, so a cheap or dear offer reads at a glance.
+function lastSale(l: L) {
+  const fair = l.hero ? G.heroValue(l.hero) : l.item ? G.itemValue(l.item) : l.price;
+  return Math.max(1, Math.round(fair * (1 + G.seeded('last-' + l.id)() * 0.42)));
+}
+const serialOf = (l: L) => { const h = l.hero as (CHero & { serial?: number; src?: string }) | undefined; return h?.serial && h.src === 'pool' ? `#${h.serial}/${HERO_POOL[h.rarity] ?? ''}` : ''; };
+const sellerShort = (s: string) => s === 'You' ? 'You' : s ? s : 'Guild';
+function cues(l: L) {
+  const sn = serialOf(l);
+  return `<span class="mk-rar" style="--tc:${l.tc}">${l.rname}</span>${sn ? `<span class="mk-ser">${sn}</span>` : ''}`;
+}
 function browseTile(l: L): Tile {
-  const can = G.S.gold >= l.price;
-  return { open: `data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${l.price} gold, from ${l.seller}`, art: l.art, name: l.name.split(',')[0], tc: l.tc, cls: l.kind,
-    foot: `<div class="gt-foot">${coin(l.price)}<button class="b16" data-buyl="${l.id}" ${can ? '' : 'disabled'} aria-label="Buy ${esc(l.name)} for ${l.price} gold${can ? '' : `, you need ${l.price - G.S.gold} more`}">Buy</button></div>` };
+  const can = G.S.gold >= l.price, last = lastSale(l);
+  return { open: `data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${l.price} gold, last sold for ${last}, from ${sellerShort(l.seller)}`, art: l.art, name: esc(l.name.split(',')[0]), tc: l.tc, cls: `${l.kind} mk`,
+    fact: esc(sellerShort(l.seller)), mark: cues(l),
+    foot: `<div class="gt-foot"><span class="mk-pp">${coin(l.price)}<small>Last ${last.toLocaleString('en')}</small></span><button class="b16" data-buyl="${l.id}" ${can ? '' : 'disabled'} aria-label="Buy ${esc(l.name)} for ${l.price} gold${can ? '' : `, you need ${l.price - G.S.gold} more`}">Buy</button></div>` };
 }
 // Sell mode: your listings first (with their state), then what can be listed.
 type SellT = L & { l?: CListing };
@@ -146,8 +160,8 @@ function sellTiles(): SellT[] {
 }
 function sellTile(l: SellT): Tile {
   const state = l.l ? (!l.l.sellAt ? 'Will not sell' : 'Listed') : '';
-  return { open: `data-sel="${l.id}"`, label: `${l.rname} ${l.name}${l.l ? `, listed for ${l.price} gold` : `, fair price about ${l.price} gold`}`, art: l.art, name: l.name.split(',')[0], tc: l.tc, cls: l.kind,
-    mark: l.l ? `<span class="gt-tag ${l.l.sellAt ? '' : 'warn'}">${state}</span>` : '',
+  return { open: `data-sel="${l.id}"`, label: `${l.rname} ${l.name}${l.l ? `, listed for ${l.price} gold` : `, fair price about ${l.price} gold`}`, art: l.art, name: esc(l.name.split(',')[0]), tc: l.tc, cls: `${l.kind} mk`,
+    mark: `${cues(l)}${l.l ? `<span class="gt-tag st ${l.l.sellAt ? '' : 'warn'}">${state}</span>` : ''}`,
     foot: `<div class="gt-foot">${coin(l.price)}<span class="gt-hint">${l.l ? 'Yours' : 'Fair'}</span></div>` };
 }
 

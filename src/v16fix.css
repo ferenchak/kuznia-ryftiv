@@ -79,7 +79,7 @@
 .b16 { min-height: 36px; }
 .c16, .sel16 select { min-height: 38px; }
 .seg16 { padding: 2px; }
-.seg16 button { min-height: 44px; }
+.seg16 button { min-height: 44px; min-width: 44px; }
 .mk16-note a { display: inline-block; padding: 4px 0; }
 /* one ambient motion in town: the rift crack. The quick buttons and the portrait stay still. */
 .qb .qb-ic, .hubq .qb .qb-ic { animation: none; }
@@ -186,3 +186,91 @@
 .vh16-title { left: 14px; top: 22px; font: 700 clamp(34px, 4.4vw, 52px)/1 var(--display); }
 @media (max-width: 820px) { .vh16-title { font-size: 36px; } }
 @media (min-width: 700px) { .vh16-title { left: max(14px, calc((100% - 1320px) / 2 + 26px)); } }
+
+/* ================= v17 review pass (art director round 1) ================= */
+
+/* ---------- 11. grid tiles: names on two lines, quantity as a corner badge ---------- */
+.gt-txt { align-items: flex-start; }
+.gt-txt b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.5em; overflow-wrap: break-word; hyphens: auto; }
+/* the name gets the full width of the tile, the level or power sits under it */
+.gt .gt-txt { flex-direction: column; gap: 0; }
+.gt .gt-txt small:empty { display: none; }
+.gt-txt small { padding-top: 1px; }
+.gt-n { top: 6px; right: 6px; bottom: auto; min-width: 24px; padding: 2px 7px; border-radius: 999px; background: #141824f0;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc, #8e96a8) 70%, #141824); font-size: 12.5px; }
+/* chip rows that scroll fade at the right edge, and the last chip can scroll clear of the fade */
+.f16-row.fade, .f16-row:has(.chips16) { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 36px), transparent); padding-right: 36px; }
+
+/* ---------- 12. gear without art: a rarity-gradient tile; ore: a cut gem plate in its rarity colour ---------- */
+.gt.inv.gear .gt-art, .gt.inv.keys .gt-art, .gt.inv.other .gt-art, .gt.item .gt-art, .sh16-art.gear, .sh16-art.k-item {
+  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--tc) 42%, #3a4252) 0%, color-mix(in srgb, var(--tc) 16%, #1c2130) 55%, #141824 100%); }
+.gt.inv.gear .g16-gl, .gt.inv.keys .g16-gl, .gt.inv.other .g16-gl, .gt.item .g16-gl, .sh16-art.gear .g16-gl, .sh16-art.k-item .g16-gl { opacity: .9; color: color-mix(in srgb, var(--tc) 55%, #fff); filter: drop-shadow(0 2px 0 #0008); }
+.gt.inv.gear .g16-gl svg, .gt.inv.keys .g16-gl svg, .gt.inv.other .g16-gl svg, .gt.item .g16-gl svg { width: 38%; height: 38%; stroke-width: 1.5; }
+.g16-gem { position: absolute; left: 50%; top: 50%; width: 52%; aspect-ratio: 1; translate: -50% -50%; rotate: 45deg; border-radius: 18%;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 45%, #fff) 0%, var(--tc) 38%, color-mix(in srgb, var(--tc) 60%, #141824) 100%);
+  box-shadow: inset 2px 2px 0 #ffffff70, inset -3px -3px 0 #00000060, inset 0 0 0 1px #ffffff2e, 0 0 0 2px #141824, 0 8px 14px #000b, 0 0 18px color-mix(in srgb, var(--tc) 35%, transparent); }
+.g16-gem::after { content: ''; position: absolute; inset: 12%; border-radius: 14%; background: linear-gradient(135deg, #ffffff38, transparent 45%); pointer-events: none; }
+.g16-gem .g16-gl.el { inset: 0; rotate: -45deg; opacity: 1; }
+.g16-gem .g16-gl.el svg { width: 78%; height: 78%; }
+.g16-gem .g16-gl.el svg circle { fill: #141824cc; stroke: #00000080; }
+.gt.inv.ore .gt-art { background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--tc) 22%, #262c39), #141824 78%); }
+.sh16-art .g16-gem { width: 56%; }
+
+/* ---------- 13. heroes: one row of controls, Filters in a sheet like the Market ---------- */
+.hg16-bar .f16-row { flex-wrap: nowrap; justify-content: flex-start; }
+.hg16-bar .seg16 { flex: none; margin: 0; }
+.hg16-bar .mk16-fbtn { margin: 0; }
+.hg16-bar .hg16-eq { margin: 0 0 0 auto; flex: none; min-height: 44px; }
+@media (max-width: 420px) { .hg16-bar .f16-row { flex-wrap: wrap; } .hg16-bar .hg16-eq { margin-left: 0; } }
+/* upgrade pips: unfilled segments one neutral tone, filled violet */
+.hu-pips i, .hu-pips i.gl:not(.on) { background: #2a3140; }
+.hu-pips i.on { background: #9b5cff; box-shadow: 0 0 6px #9b5cff66; }
+
+/* ---------- 14. market tiles: rarity tag, serial, seller, last sale, a 44px Buy ---------- */
+.gt.mk .gt-txt { flex-direction: column; gap: 1px; }
+.gt.mk .gt-txt b { min-height: 0; }
+.gt.mk .gt-txt small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.mk-rar { position: absolute; left: 6px; top: 6px; padding: 2px 7px; border-radius: 6px; background: #141824eb; font: 700 12px/1.4 var(--ui);
+  color: color-mix(in srgb, var(--tc) 75%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc) 60%, transparent); }
+.mk-ser { position: absolute; right: 6px; top: 6px; padding: 2px 6px; border-radius: 6px; background: #141824eb; color: #f2d79a; font: 700 12px/1.4 var(--ui); font-variant-numeric: tabular-nums; }
+.gt.mk .gt-tag.st { top: auto; bottom: 6px; }
+.gt.mk .gt-sq { top: 32px; }
+.mk-pp { display: grid; gap: 1px; min-width: 0; }
+.mk-pp small { font: 500 12px var(--ui); color: #8e96a8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.b16 { min-height: 44px; min-width: 52px; }
+
+/* ---------- 15. Vault: the chest sits on carved stone, two buttons and one link ---------- */
+.vh16 .vh16-chest .chest-img { margin-bottom: 10.5%; }
+.vh16-ring { background:
+    radial-gradient(ellipse 44% 34% at 50% 44%, #000000c4 0%, #00000070 48%, transparent 76%) padding-box,
+    radial-gradient(ellipse at 50% 40%, #59607a 0%, #3a4252 52%, #232937 100%) padding-box,
+    linear-gradient(160deg, #f3d892 0%, #b88a38 42%, #6b4c1b 78%, #c9a24a 100%) border-box; }
+/* the drum: carved stone flutes, lit from the left, a brass band under the lip and a darker foot */
+.vh16-stone { background:
+    linear-gradient(180deg, transparent 0 50%, #e0b866 50% 53%, #c99a4b 53% 58%, #6b4c1b 58% 61%, transparent 61%),
+    linear-gradient(180deg, transparent 0 84%, #0e1118b3 84%),
+    repeating-linear-gradient(90deg, #ffffff22 0 2px, transparent 2px 7%, #00000055 7% calc(7% + 3px), transparent calc(7% + 3px) 10%),
+    linear-gradient(90deg, #171c28 0%, #3a4252 24%, #6a7288 46%, #4a5366 62%, #262c39 86%, #141824 100%); }
+.vh16-more { align-items: center; gap: 4px 18px; }
+.vh16-link { position: relative; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #e6bd73; font: 600 14px var(--ui); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #c99a4b88; cursor: pointer; }
+.vh16-link:hover { color: #ffd89a; }
+.vh16-link:focus-visible, .vh16-dev summary:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 6px; }
+.vh16-dev { display: flex; flex-direction: column; align-items: center; }
+.vh16-dev[open] { flex-basis: 100%; }
+.vh16-dev summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: #8e96a8; font: 600 13px var(--ui); cursor: pointer; list-style: none; }
+.vh16-dev summary::-webkit-details-marker { display: none; }
+.vh16-dev summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: -45deg; transition: rotate .2s; }
+.vh16-dev[open] summary::before { rotate: 45deg; }
+.vh16-devb { flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.vh16-devb .btn { margin: 0; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .vh16-dev summary::before { transition: none; } }
+
+/* ---------- 17. 44px targets ---------- */
+.t-more { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+.mk16-note a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
+.mk16-note a::before { content: none; }
+.mk16-note { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; margin-top: 2px; margin-bottom: 2px; }
+
+/* ---------- 16. Minisol: one violet gem everywhere ---------- */
+.rg-lore { margin: 6px 0 4px; font: italic 500 14px/1.45 var(--ui); color: #d9ccff; max-width: 46ch; }
+.mk16-pr.glass .mk16-pi .rg-ic { filter: drop-shadow(0 0 6px #9b5cff88); }

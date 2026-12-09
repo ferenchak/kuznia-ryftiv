@@ -23,7 +23,9 @@ export interface RunOpts { hero: RunHero; depth: number; practice: boolean; hear
   /** delve: the floor's painting (fl-<depth>); the 3D room takes its tint and accent from it. */
   floorArt?: string;
   /** delve: the treasure cache as a GLB, shown in the 3D room. */
-  chestModel?: string }
+  chestModel?: string;
+  /** delve: the floor's name (FLOORS[depth - 1] in main.ts), for the guardian's card; default `Floor <depth>`. */
+  floorName?: string }
 export interface RunResult { rooms: number; floorCleared: boolean; seconds: number; kills: number; ore: number; bosses: number; hearts: number; gkeys: number; level: number; picks: string[]; left: boolean;
   /** delve: gold banked from cleared rooms (room-clear piles and treasure chests). */
   bankGold?: number;
@@ -37,7 +39,9 @@ import { floorRooms, roomKind } from './rooms';
 export { ROOMS, floorRooms, roomKind } from './rooms';
 /** v16 room types that change how a room plays (layout, floor, light or how foes arrive). */
 export type RoomType = '' | 'pillars' | 'bridge' | 'spikes' | 'dark' | 'ambush' | 'crystal';
-const TYPE_NAME: Record<RoomType, string> = { '': '', pillars: 'Pillar hall', bridge: 'Bridge over the void', spikes: 'Spike traps', dark: 'Dark room', ambush: 'Ambush', crystal: 'Crystal cave' };
+const TYPE_NAME: Record<RoomType, string> = { '': '', pillars: 'Pillar hall', bridge: 'Rift bridge', spikes: 'Spike floor', dark: 'Lightless room', ambush: 'Ambush', crystal: 'Crystal cave' };
+/** One line under the room's name when it opens: how the room plays. */
+const TYPE_TIP: Record<RoomType, string> = { '': '', pillars: 'Use the pillars as cover.', bridge: 'Stay on the span.', spikes: 'Step off when the plates glow.', dark: 'Foes show only near your light.', ambush: 'Three waves from the sides.', crystal: 'Break the crystals for ore.' };
 
 let W = 720, H = 1280;
 /** A WebGL context can be made here (checked once, then released). */
@@ -153,9 +157,12 @@ type BossAtk = 'slam' | 'summon' | 'charge' | 'volley' | 'ring';
 interface Guardian { name: string; art: number; r: number; filter: string; seq: BossAtk[]; extra: BossAtk }
 // v16: mini-guardians stand in rooms 10, 20, 30 and 40: the guardians' figures at lower health, with an escort.
 const MINIS = ['Breach sentry', 'Geode brood', 'Carapace knight', 'Hollow herald'];
+/** A line under each guardian's and mini-guardian's name on its entrance card (same order as BOSSES and MINIS). */
+const BOSS_LINE = ['It held the city gate. Now it holds the way down.', 'She grows her children in stone. Break the shells first.', 'Its shell turns blades. Strike when it charges past.', 'Empty armour, full of the Rift. It never tires.'];
+const MINI_LINE = ["The Breachguard's sentry. It reports every step you take.", "Mother Geode's children. Crack them before they hatch more.", 'Sworn to the Tyrant. Its charge runs in a lane: step aside.', 'It announces the Colossus. Silence it.'];
 const BOSSES: Guardian[] = [
   // v14: each guardian has its own painted figure (enemy-14..17), drawn in the same style as the heroes.
-  { name: 'The Breach Warden', art: 14, r: 52, filter: 'none', seq: ['slam', 'summon', 'charge'], extra: 'ring' },
+  { name: 'The Breachguard', art: 14, r: 52, filter: 'none', seq: ['slam', 'summon', 'charge'], extra: 'ring' },
   { name: 'Mother Geode', art: 15, r: 58, filter: 'none', seq: ['volley', 'slam', 'summon'], extra: 'charge' },
   { name: 'The Carapace Tyrant', art: 16, r: 60, filter: 'none', seq: ['charge', 'charge', 'slam'], extra: 'volley' },
   { name: 'The Hollow Colossus', art: 17, r: 64, filter: 'none', seq: ['slam', 'volley', 'charge'], extra: 'summon' },
@@ -215,7 +222,7 @@ interface Enemy { k: string; d: EDef; x: number; y: number; hp: number; max: num
   tellD?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number }
 interface Shot { kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
 interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key' | 'gold'; v: number; t: number; g?: boolean; fl?: number; fx0?: number; fy0?: number }
-interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; kind?: 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
+interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; /** a label on an ink plate, with an optional tip line under it */ plate?: boolean; sub?: string; kind?: 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
 interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?: number; heal?: number; boom?: number; fire?: boolean; t0?: number }
 interface Prop { x: number; y: number; r: number; art: number; s: number; block?: boolean; /** a crystal that breaks */ hp?: number; max?: number; hitT?: number }
 interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' }
@@ -268,12 +275,12 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         <div class="hr-xpw"><b class="hr-lv">Lv 1</b><span class="hr-hpn" role="img" aria-label="Health"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14S2 10 2 5.5A3 3 0 018 4a3 3 0 016 1.5C14 10 8 14 8 14z"/></svg><b aria-hidden="true"></b></span><div class="hr-xp"><i></i></div></div>
         <div class="hr-stats">${o.mode === 'delve' ? '' : '<b class="hr-time">0:00</b>'}${o.mode === 'delve' ? '<span class="hr-gold" role="img" aria-label="0 gold banked"><i class="hr-coin" aria-hidden="true"></i><b aria-hidden="true">0</b></span>' : ''}<span class="hr-ore" role="img" aria-label="0 ore"><svg class="hr-gem" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 5-6 9-6-9z"/><path d="M2 6h12M8 1L5.5 6 8 15l2.5-9z" fill="none"/></svg><b aria-hidden="true">0</b></span></div>${o.mode === 'delve' ? `<div class="hr-roomw"><ol class="hr-rooms" aria-hidden="true">${stripHtml(0)}</ol><b class="hr-rn">1/${LAST}</b></div>` : ''}
         <div class="hr-boss" hidden><b></b><div><i></i></div></div></div>
-      <div class="hr-bossintro" hidden aria-live="polite"><small>Guardian of depth ${o.depth}</small><b></b></div>
+      <div class="hr-bossintro" hidden aria-live="polite" style="animation-duration:2.6s"><small>Guardian of ${o.floorName ?? `Floor ${o.depth}`}</small><b></b><span class="hr-bossline" style="display:block;max-width:30ch;margin:6px auto 0;font:500 13px/1.35 var(--ui);color:#d9d2c3;text-wrap:balance"></span></div>
       <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>${o.hero.sp.name}</span></button>
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
       <p class="hr-hint">${o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still and your hero attacks. Clear the room, then take the door at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p></div>${o.mode === 'delve' && !portrait ? `
       <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p><h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
-      <aside class="hr-side r" aria-label="Floor"><h3>Depth ${o.depth}</h3><p class="hs-dec">Rooms 1 to ${Math.min(10, LAST)} of ${LAST}</p><ol class="hs-floor">${sideHtml(0)}</ol></aside>` : ''}`;
+      <aside class="hr-side r" aria-label="Floor"><h3>Floor ${o.depth}</h3><p class="hs-dec">Rooms 1 to ${Math.min(10, LAST)} of ${LAST}</p><ol class="hs-floor">${sideHtml(0)}</ol></aside>` : ''}`;
     document.body.appendChild(root);
     document.documentElement.classList.add('in-run');
     const cv = root.querySelector('canvas')!, ctx = cv.getContext('2d')!;
@@ -398,7 +405,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     let maxMul = 1, restOffer = false, brokerOffer = false, broker = false, brokerUsed = false;
     let room = 1, roomOpen = false, waves: string[][] = [], floorDone = false, fade = 0, rest = false, restUsed = false;
     // v13: loot at risk. Gold piles drop on each clear and are banked; dying loses what the current room gave.
-    let bankGold = 0, oreRooms = 0, clearT = 9, treasure = false, chestOpen = false, tickAt = 0, bossN = 0, introT = 0, landed = true;
+    let bankGold = 0, oreRooms = 0, clearT = 9, treasure = false, chestOpen = false, tickAt = 0, bossN = 0, introT = 0, cardT = 0, landed = true;
     let snap = { ore: 0, hearts: 0, gkeys: 0, oreRooms: 0 };
     const lastKill = { x: 0, y: 0 };
     const heroH = () => rig || r3?.hasModel ? 148 : 118;
@@ -518,15 +525,18 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       supBtn.classList.toggle('nolabel', room > 1);
       waves = rest || treasure ? [] : roomWaves();
       if (waves.length) spawnWave(waves.shift()!);
-      if (rest) addFx(SPOT.x, SPOT.y - 90, 0, '#ffd27a', 2.4, false, 'A forge spirit rests here');
-      if (treasure) addFx(SPOT.x, SPOT.y - 80, 0, '#ffc247', 2.4, false, 'A treasure cache');
-      if (rt) addFx(WW / 2, WH - 260, 0, rt === 'dark' ? '#bfc6d6' : '#7cf3d4', 2, false, TYPE_NAME[rt]);
+      if (rest) plate(SPOT.x, SPOT.y - 90, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
+      if (treasure) plate(SPOT.x, SPOT.y - 80, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
+      if (rt) plate(WW / 2, WH - 260, rt === 'dark' ? '#bfc6d6' : '#7cf3d4', TYPE_NAME[rt], TYPE_TIP[rt]);
       if (isBigRoom()) {
         // The guardian's entrance, 1.2 s: the gate slams shut, its name card shows, the camera nudges toward it.
         // With reduced motion only the name card shows. Foes stand still until it is over.
         const mini = kindOf(room) === 'mini';
-        introT = 1.2; surgeT = 2; introEl.querySelector('b')!.textContent = mini ? MINIS[(o.depth + decade) % MINIS.length] : BOSSES[(o.depth - 1) % BOSSES.length].name;
-        introEl.querySelector('small')!.textContent = mini ? `Mini-guardian of room ${room}` : `Guardian of depth ${o.depth}`; introEl.hidden = false;
+        const gi = mini ? (o.depth + decade) % MINIS.length : (o.depth - 1) % BOSSES.length;
+        // The card stays up longer than the 1.2 s entrance (2.6 s) so its third line can be read.
+        introT = 1.2; cardT = 2.6; surgeT = 2; introEl.querySelector('b')!.textContent = mini ? MINIS[gi] : BOSSES[gi].name;
+        introEl.querySelector('small')!.textContent = mini ? `Mini-guardian, room ${room}` : `Guardian of ${o.floorName ?? `Floor ${o.depth}`}`;
+        introEl.querySelector('.hr-bossline')!.textContent = mini ? MINI_LINE[gi] : BOSS_LINE[gi]; introEl.hidden = false;
         if (!reduced()) { shakeIt(mini ? 4 : 7); sfx('chest'); }
       }
     }
@@ -557,7 +567,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (rest && !restUsed && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { restUsed = true; restOffer = true; addFx(SPOT.x, SPOT.y, 120, "#ffd27a", 0.6, true); pendingOffer++; }
       if (treasure && !chestOpen && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { chestOpen = true; sfx('chest'); roomClear('Cache opened', SPOT.x, SPOT.y - 10); }
       if (roomOpen) clearT += dt;
-      if (introT > 0) { introT -= dt; if (introT <= 0) introEl.hidden = true; }
+      if (introT > 0) introT -= dt;
+      if (cardT > 0) { cardT -= dt; if (cardT <= 0) introEl.hidden = true; }
       // Spike traps bite while the room is shut: the hero standing on a plate when its spikes come up takes a hit.
       if (traps.length && !roomOpen && roomT > 2) for (const tr of traps) {
         const ph = (roomT + tr.off) % TRAP_P;
@@ -573,11 +584,11 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (!roomOpen && rt === 'ambush' && waves.length && (alive <= 2 || waveT > 7)) spawnWave(waves.shift()!);
       if (!roomOpen && !alive && !floorDone && !treasure) {
         if (waves.length) spawnWave(waves.shift()!);
-        else if (room >= LAST) { floorDone = true; roomClear('Floor cleared', lastKill.x, lastKill.y); return; }
+        else if (room >= LAST) { floorDone = true; roomClear('Floor cleared', lastKill.x, lastKill.y); if (kindOf(room) === 'boss') plate(WW / 2, ROOM_TOP + 230, '#ffc247', 'The guardian falls.', 'The way down is open.'); return; }
         else {
           roomClear('Room clear', lastKill.x, lastKill.y);
           // After the elites of rooms 15 and 35 a warp broker appears: a power for part of your health, or walk past.
-          if (brokerAfter(room)) { broker = true; addFx(SPOT.x, SPOT.y - 90, 0, '#b48cff', 2.4, false, 'A warp broker waits'); }
+          if (brokerAfter(room)) { broker = true; plate(SPOT.x, SPOT.y - 90, '#b48cff', 'The pale broker waits'); }
         }
       }
       root.dataset.room = String(room); root.dataset.open = roomOpen ? '1' : ''; root.dataset.hx = String(Math.round(P.x - DOOR.x)); root.dataset.hy = String(Math.round(P.y));
@@ -626,6 +637,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       return best;
     };
     const addFx = (x: number, y: number, r: number, col: string, life = 0.35, ring = false, text?: string) => { if (fxs.length < 160) fxs.push({ x, y, r, t: 0, life, col, ring, text }); };
+    /** A room's name (and a one-line tip) on an ink plate with a brass hairline, so it reads over the busy floor. */
+    const plate = (x: number, y: number, col: string, text: string, sub?: string) => { if (fxs.length < 160) fxs.push({ x, y, r: 0, t: 0, life: sub ? 3.4 : 2.4, col, text, sub, plate: true }); };
 
     /** col: the colour of the sparks, matched to the weapon that struck. */
     function hit(e: Enemy, dmg: number, opts: { kb?: number; fromX?: number; fromY?: number; noProc?: boolean; col?: string } = {}) {
@@ -986,7 +999,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (dry >= 3 && rolled.length && !rolled.some(x => x.r >= 1)) rolled[Math.floor(rnd() * rolled.length)].r = rollR(1);
       }
       const canRe = !brokerOffer && (freeReroll > 0 || rerolls > 0);
-      over.innerHTML = `<div class="hr-cards"><h2>${brokerOffer ? 'The warp broker' : `Level ${level}`}</h2><p>${brokerOffer ? 'A strong power for 15% of your max health.' : 'Pick one. It lasts this run.'}</p><div class="hr-row">${rolled.map(({ c, r }, i) => {
+      over.innerHTML = `<div class="hr-cards"><h2>${brokerOffer ? 'The pale broker' : `Level ${level}`}</h2><p>${brokerOffer ? 'He trades power for blood: 15% of your max health.' : 'Pick one. It lasts this run.'}</p><div class="hr-row">${rolled.map(({ c, r }, i) => {
         const now = lv[c.id] ?? 0, add = c.base * RAR[r].m;
         return `<button class="hr-card r${r}" data-i="${i}" style="--fc:${FAM_COL[c.fam]}">${iconOf(c)}<small>${c.fam}</small><b>${c.name}</b><span>${cardText(c, add)}</span><em>${RAR[r].n}</em><i>${dots(now)}</i></button>`;
       }).join('')}</div>${brokerOffer ? '<button class="btn ghost hr-walk">Walk past</button>' : ''}${canRe ? `<button class="btn ghost sm hr-reroll">${freeReroll > 0 ? 'Reroll for free' : `Reroll (${rerolls} left)`}</button>` : ''}</div>`;
@@ -1010,7 +1023,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (paused) {
         over.hidden = false;
         over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${delve ? `Room ${Math.min(LAST, room)} of ${LAST}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.` : `${fmt(t)} held. ${kills} enemies down. ${ore} ore picked up.`}</p>
-          <button class="btn primary big" id="hr-resume">Keep holding</button><button class="btn ghost" id="hr-leave">Leave with what you carry</button></div>`;
+          <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">Leave with loot</button></div>`;
         over.querySelector('#hr-resume')!.addEventListener('click', () => togglePause());
         over.querySelector('#hr-leave')!.addEventListener('click', () => finish(true));
         requestAnimationFrame(() => over.querySelector<HTMLElement>('#hr-resume')?.focus());
@@ -1526,6 +1539,23 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           ctx.save(); ctx.globalAlpha = k < 0.55 ? 1 : Math.max(0, 1 - (k - 0.55) / 0.45); ctx.translate(f.x, f.y - (rm ? 0 : k * 30)); ctx.scale(pop, pop);
           ctx.font = `700 ${Math.round((f.crit ? 22 : 16) * pxK)}px Sora, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b0d14'; ctx.lineWidth = f.crit ? 5 : 4;
           ctx.strokeText(txt, 0, 0); ctx.fillStyle = f.crit ? '#ffc247' : '#fff'; ctx.fillText(txt, 0, 0); ctx.restore(); continue;
+        }
+        if (f.plate && f.text) {
+          // Screen-sized: 17 px name, 13 px tip (CSS px), held still, fading in and out (no drift).
+          const q = scr(f.x, f.y), u = pxK, fade = Math.min(1, f.t / 0.15, (f.life - f.t) / 0.4);
+          ctx.save(); if (d3now) ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalAlpha = Math.max(0, fade); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+          const f1 = `700 ${Math.round(17 * u)}px Sora, sans-serif`, f2 = `500 ${Math.round(13 * u)}px Sora, sans-serif`;
+          ctx.font = f1; const w1 = ctx.measureText(f.text).width; ctx.font = f2; const w2 = f.sub ? ctx.measureText(f.sub).width : 0;
+          const pw = Math.max(w1, w2) + 28 * u, ph = (f.sub ? 50 : 32) * u, c = 5 * u;
+          const cx = d3now ? Math.max(pw / 2 + 8 * u, Math.min(W - pw / 2 - 8 * u, q.x)) : q.x, x0 = cx - pw / 2, y0 = q.y - ph / 2;
+          // A plate with clipped corners: ink at 70%, a brass hairline round it.
+          ctx.beginPath(); ctx.moveTo(x0 + c, y0); ctx.lineTo(x0 + pw - c, y0); ctx.lineTo(x0 + pw, y0 + c); ctx.lineTo(x0 + pw, y0 + ph - c); ctx.lineTo(x0 + pw - c, y0 + ph);
+          ctx.lineTo(x0 + c, y0 + ph); ctx.lineTo(x0, y0 + ph - c); ctx.lineTo(x0, y0 + c); ctx.closePath();
+          ctx.fillStyle = 'rgba(16, 19, 28, 0.7)'; ctx.fill(); ctx.lineWidth = Math.max(1, u); ctx.strokeStyle = '#c99a4b'; ctx.stroke();
+          ctx.font = f1; ctx.fillStyle = f.col; ctx.fillText(f.text, cx, y0 + 22 * u);
+          if (f.sub) { ctx.font = f2; ctx.fillStyle = '#e4ddd0'; ctx.fillText(f.sub, cx, y0 + 40 * u); }
+          ctx.restore(); continue;
         }
         if (f.text) { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.col; ctx.font = '700 26px Sora, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y - k * 40); ctx.fillText(f.text, f.x, f.y - k * 40); ctx.globalAlpha = 1; continue; }
         if (f.kind === 'shock') {

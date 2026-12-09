@@ -229,7 +229,11 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const pmrem = new THREE.PMREMGenerator(renderer); const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; scene.environmentIntensity = 0.35; pmrem.dispose();
 
   // ---------- materials (shared) ----------
-  const tex = new THREE.Texture(groundIm); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); tex.needsUpdate = true;
+  // v17: the painting's near-black grout is lifted toward the plates (about 30% less contrast), so the floor reads as
+  // stone plates and not as a black grid drawn over the room. The normal map still comes from the original.
+  const groundLift = (() => { try { const c = document.createElement('canvas'); c.width = groundIm.naturalWidth || groundIm.width; c.height = groundIm.naturalHeight || groundIm.height;
+    const x = c.getContext('2d')!; x.drawImage(groundIm, 0, 0); x.globalCompositeOperation = 'lighten'; x.fillStyle = '#4a515e'; x.fillRect(0, 0, c.width, c.height); return c; } catch { return groundIm; } })();
+  const tex = new THREE.Texture(groundLift); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); tex.needsUpdate = true;
   const nrm = normalFrom(groundIm);
   // Light blue-grey stone plates: the painting's own texture, lifted, so the floor reads as a solid lit surface.
   const floorCol = pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1), wallCol = pal.tint.clone().multiply(new THREE.Color(0x9aa4ba)).multiplyScalar(1.1);
@@ -242,15 +246,19 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const mDark = new THREE.MeshStandardMaterial({ color: 0x10131c, roughness: 0.9, metalness: 0 });
   const mGlow = new THREE.MeshStandardMaterial({ color: 0x0a0c12, emissive: pal.accent, emissiveIntensity: 0.1, roughness: 1 });
   const mGateGlow = new THREE.MeshStandardMaterial({ color: 0x05060a, emissive: pal.accent, emissiveIntensity: 0, roughness: 1 });
-  const mVoid = new THREE.MeshBasicMaterial({ color: 0x232936 });
-  const mats: THREE.Material[] = [mStone, mFloor, mWall, mBrass, mRune, mDark, mGlow, mGateGlow, mVoid];
+  const mVoid = new THREE.MeshBasicMaterial({ color: 0x2f3644 });
+  // v17: wall caps and copings in gunmetal (a brass strip along their edge), so they don't read as flat cream boxes.
+  const mCap = new THREE.MeshStandardMaterial({ color: PALETTE.steel, roughness: 0.42, metalness: 0.7, vertexColors: true, envMap: envRT.texture, envMapIntensity: 0.9 });
+  const mats: THREE.Material[] = [mStone, mFloor, mWall, mBrass, mRune, mDark, mGlow, mGateGlow, mVoid, mCap];
 
   // Light pooled in the middle of the deck, darker toward the walls (baked into vertex colours, no extra lights).
   const cx = X(WW / 2), cz = Z((FB + WH) / 2 + 60);
   const shadeFloor = (x: number, _y: number, z: number) => {
     const pool = 0.9 + 0.2 * Math.exp(-(((x - cx) / 3.4) ** 2 + ((z - cz) / 7) ** 2));
     const ao = (0.62 + 0.38 * smooth(0, 0.7, x - xL)) * (0.62 + 0.38 * smooth(0, 0.7, xR - x)) * (0.6 + 0.4 * smooth(0, 1.1, z - zF)) * (0.75 + 0.25 * smooth(0, 0.6, zN - z));
-    return pool * ao;
+    // v17: the bevels between plates are lifted toward the plate tops (about 30% less contrast), so the joints read as
+    // joints in the stone and not as a black grid drawn over the floor.
+    return pool * ao * (1 + 0.42 * (1 - smooth(0.006, 0.03, _y)));
   };
   // Walls fade to the void as they rise, so the top of a tall phone screen is dark under the HUD.
   const shadeWall = (_x: number, y: number) => 0.3 + 0.7 * (1 - smooth(2.2, 7.5, y)) * (0.8 + 0.2 * smooth(0, 0.6, y));
@@ -285,7 +293,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const shadeW = (x: number, y: number) => shadeWall(x, y);
   const wallGeo = conform(new THREE.ExtrudeGeometry(shape, { depth: wallD, bevelEnabled: true, bevelThickness: bevT, bevelSize: bevT, bevelSegments: 1, curveSegments: 10 }), 1 / T, shadeW, new THREE.Matrix4().makeTranslation(0, 0, wallFront - wallD - bevT));
   // Pilasters, a brass string course, plinths and the rune strip where the deck meets the wall.
-  const wallBits = new Geo(T, shadeW), brassBits = new Geo(T, shadeW), runeBits = new Geo(T, () => 1), glowBits = new Geo(T, () => 1), darkBits = new Geo(T, () => 1);
+  const wallBits = new Geo(T, shadeW), brassBits = new Geo(T, shadeW), capBits = new Geo(T, shadeW), runeBits = new Geo(T, () => 1), glowBits = new Geo(T, () => 1), darkBits = new Geo(T, () => 1);
   const pil = [X(48), X(160), X(270), X(WW - 270), X(WW - 160), X(WW - 48)];
   const farBits = new Geo(T, shadeW);
   const farBrass = new Geo(T, shadeW);
@@ -307,23 +315,26 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     // Inner face leans back as it rises (a battered wall), so the fixed camera sees it; then the top and the near end.
     if (side < 0) { wallBits.quad([xi, 0, zB], [xi, 0, zA], [xt, Hs, zA], [xt, Hs, zB]); wallBits.quad([xo, Hs, zB], [xt, Hs, zB], [xt, Hs, zA], [xo, Hs, zA]); wallBits.quad([xo, 0, zB], [xi, 0, zB], [xt, Hs, zB], [xo, Hs, zB]); }
     else { wallBits.quad([xt, Hs, zB], [xt, Hs, zA], [xi, 0, zA], [xi, 0, zB]); wallBits.quad([xt, Hs, zB], [xo, Hs, zB], [xo, Hs, zA], [xt, Hs, zA]); wallBits.quad([xi, 0, zB], [xo, 0, zB], [xo, Hs, zB], [xt, Hs, zB]); }
-    brassBits.box(xt - 0.06, xt + 0.06, Hs - 0.03, Hs + 0.04, zA, zB - 0.02);
+    capBits.box(xt - 0.07, xt + 0.07, Hs - 0.02, Hs + 0.05, zA, zB - 0.02);
+    brassBits.box(xt - side * 0.07 - 0.012, xt - side * 0.07 + 0.012, Hs - 0.03, Hs + 0.035, zA, zB - 0.02); // the brass edge on the room side
     for (const gy of [330, 560, 790, 1020]) {
       const z = Z(gy), bx = side < 0 ? [X(4), X(54)] : [X(WW - 54), X(WW - 4)];
       wallBits.box(bx[0], bx[1], 0, Hs + 0.22, z - 0.14, z + 0.14);
-      brassBits.box(bx[0] - 0.03, bx[1] + 0.03, Hs + 0.22, Hs + 0.3, z - 0.17, z + 0.17);
+      capBits.box(bx[0] - 0.03, bx[1] + 0.03, Hs + 0.24, Hs + 0.32, z - 0.17, z + 0.17);
+      brassBits.box(bx[0] - 0.035, bx[1] + 0.035, Hs + 0.215, Hs + 0.245, z - 0.175, z + 0.175); // brass strip under the cap
       brassBits.box(bx[0] - 0.02, bx[1] + 0.02, 0, 0.08, z - 0.16, z + 0.16);
       const lx = (bx[0] + bx[1]) / 2; runeBits.box(lx - 0.05, lx + 0.05, 0.45, 0.78, z + 0.14, z + 0.155);
     }
   }
   // ---------- near ledge, passage behind the gate ----------
-  wallBits.box(XL, XR, 0, 0.38, zN, Z(WH) + 2.5); brassBits.box(XL, XR, 0.36, 0.42, zN - 0.02, zN + 0.05);
+  wallBits.box(XL, XR, 0, 0.38, zN, Z(WH) + 2.5); capBits.box(XL, XR, 0.37, 0.42, zN - 0.02, zN + 0.3); brassBits.box(XL, XR, 0.355, 0.385, zN - 0.035, zN - 0.005);
   darkBits.box(gx0 - 0.3, gx1 + 0.3, 0, 3.2, Z(-170) - 0.1, Z(-170));
   const passageGlow = new Geo(T, () => 1); passageGlow.box(gx0, gx1, 0, 2.95, Z(-168), Z(-166));
   const merged = (parts: THREE.BufferGeometry[], m: THREE.Material, cast = true, recv = true) => { const g = mergeGeometries(parts, false)!; const mesh = new THREE.Mesh(g, m); mesh.castShadow = cast; mesh.receiveShadow = recv; scene.add(mesh); parts.forEach(p => p !== g && p.dispose()); return mesh; };
   merged([wallGeo, farBits.geometry()], mWall, false); // the tall far wall would shade half the deck; it only receives
   merged([wallBits.geometry()], mWall);
   merged([brassBits.geometry()], mBrass);
+  merged([capBits.geometry()], mCap);
   merged([farBrass.geometry(), gateTrim], mBrass, false);
   // The far wall only shades the deck at its foot: an unseen low slab casts that band, so the tall face never darkens half the room.
   { const sh = new THREE.Mesh(new THREE.BoxGeometry(XR - XL, 1.3, 0.3).translate((XL + XR) / 2, 0.65, wallFront - 0.2), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); sh.castShadow = true; scene.add(sh); mats.push(sh.material as THREE.Material); }
@@ -613,14 +624,18 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   }
 
   // ---------- the hero ----------
-  const HERO_PX = 175; // height of the hero in game px: a little taller than a common foe, about 0.28 of the room's width
+  // Height of the hero's body in game px. v17: the body alone is measured now (the held weapon used to count, which
+  // shrank heroes with tall weapons to ~7% of a phone screen); 140 with the closer phone camera puts the hero at about
+  // an eighth of the screen's height, as in the genre, about one common foe and a half tall.
+  const HERO_PX = 140;
   let actor: HeroActor | null = null;
   const heroHold = new THREE.Group(); scene.add(heroHold);
   const heroEmissive: { m: THREE.MeshStandardMaterial; e: THREE.Color }[] = [];
   if (o.heroModel) actor = await Promise.race([heroActor(o.heroModel, 2), new Promise<null>(r => setTimeout(() => r(null), 8000))]).catch(() => null);
   if (actor) {
     heroHold.add(actor.root); actor.root.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(actor.root, true), hgt = Math.max(0.1, box.max.y - box.min.y);
+    // The body alone sets the size (v17: the held weapon, a child of the root, would make heroes with tall weapons small).
+    const box = new THREE.Box3().setFromObject(actor.model, true), hgt = Math.max(0.1, box.max.y - box.min.y);
     heroHold.scale.setScalar(H(HERO_PX) / hgt);
     // Readable among everything: a cool rim light, and where a wall or prop hides the hero a flat cyan silhouette
     // drawn through it (depth test reversed, drawn before the hero writes its own depth, stencil so it blends once).
@@ -665,10 +680,14 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     // Room width shown at the focus (portrait), or room depth shown (wide); whichever puts the camera farther.
     const dW = X(WW - 40) / (2 * TF * aspect), dH = (Z(1050) * SP) / (2 * TF);
     dist = Math.max(dW, dH);
+    // v17: on a phone the camera comes in a tenth closer (with HERO_PX the hero stands at about an eighth of the screen's
+    // height, as in the genre); the view then pans across the room with the hero (frame()), so both side walls stay reachable.
+    if (aspect < 1) dist *= 0.9;
     // Far: the top of the gate arch sits just under the HUD. Near: the ledge sits on the bottom edge.
     zLo = zF - solveDz(3.1, 1 - 2 * inset - 0.02); zHi = (zN + 0.5) - solveDz(0.4, -1);
   };
-  const placeCam = () => { camera.position.set(cxW, dist * SP, fz + dist * CP); camera.updateMatrixWorld(); camPos.copy(camera.position); };
+  let camX = cxW;
+  const placeCam = () => { camera.position.set(camX, dist * SP, fz + dist * CP); camera.updateMatrixWorld(); camPos.copy(camera.position); };
   let w0 = 0, h0 = 0;
   const resize = () => { const r = o.stage.getBoundingClientRect(); const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); if (w !== w0 || h !== h0) { w0 = w; h0 = h; renderer.setSize(w, h, false); fitAt = -1; } };
   const ro = new ResizeObserver(resize); ro.observe(o.stage); resize();
@@ -691,10 +710,13 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       // The hero sits a little below the middle, so more of the room ahead shows.
       const ahead = groundDz(-0.16), want = zLo <= zHi ? Math.max(zLo, Math.min(zHi, Z(gy) - ahead)) : zHi;
       fz = snap ? want : fz + (want - fz) * Math.min(1, dt * 5);
+      // Across: follow the hero only as far as keeps the room's side walls at the screen's edges.
+      const slack = Math.max(0, X(WW) / 2 + 0.25 - dist * TF * aspect), wx = Math.max(cxW - slack, Math.min(cxW + slack, heroHold.position.x || cxW));
+      camX = snap ? wx : camX + (wx - camX) * Math.min(1, dt * 5);
       placeCam();
       // The ground in view, for the game's culling: from the top edge (widest) to the bottom edge.
       const top = groundDz(1), bot = groundDz(-1), half = (dist - top * CP) * TF * aspect;
-      out.x = (cxW - half) * U; out.w = 2 * half * U; out.y = (fz + top) * U * S; out.h = (bot - top) * U * S;
+      out.x = (camX - half) * U; out.w = 2 * half * U; out.y = (fz + top) * U * S; out.h = (bot - top) * U * S;
     },
     begin(shx, shy) {
       camera.aspect = aspect; camera.updateProjectionMatrix();

@@ -40,15 +40,15 @@ export const cx = () => C;
 export const svg = (d: string, s = 22) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const BOLT = '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>';
 export const CLOSE = '<path d="M6 6l12 12M18 6L6 18"/>';
-/** Minisol: a cut crystal, cyan face to violet face. Inline so it never waits on art. */
-export const glassIcon = (s = 18) => `<svg class="rg-ic" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M12 1.5l7.5 6.2-7.5 14.8L4.5 7.7z" fill="#7c4ddb"/><path d="M12 1.5l7.5 6.2H12z" fill="#b99cff"/><path d="M12 1.5L4.5 7.7H12z" fill="#5ee9ff"/><path d="M4.5 7.7H12v14.8z" fill="#21b6d8"/><path d="M12 7.7h7.5L12 22.5z" fill="#6a3cc9"/><path d="M12 1.5l7.5 6.2-7.5 14.8L4.5 7.7z" fill="none" stroke="#0e1420" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+/** Minisol: one violet (#9b5cff) cut gem, the same everywhere (top bar, market, costs, packs). Inline so it never waits on art. */
+export const glassIcon = (s = 18) => `<svg class="rg-ic" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M12 1.5l7.5 6.2-7.5 14.8L4.5 7.7z" fill="#9b5cff"/><path d="M12 1.5l7.5 6.2H12z" fill="#c7a6ff"/><path d="M12 1.5L4.5 7.7H12z" fill="#e3d3ff"/><path d="M4.5 7.7H12v14.8z" fill="#8447f2"/><path d="M12 7.7h7.5L12 22.5z" fill="#5f2cc0"/><path d="M12 1.5l7.5 6.2-7.5 14.8L4.5 7.7z" fill="none" stroke="#0e1420" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.6 5.2l1.2-.9" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></svg>`;
 export const boltIcon = (s = 16) => `<svg class="en-ic" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#ffc247" stroke="#0e1420" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 
 /** Compact numbers for the top bar: 980, 1.2k, 12k, 1.4M. */
 export const fmtN = (n: number) => { n = Math.floor(n); const a = Math.abs(n); return a < 1000 ? String(n) : a < 10_000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : a < 1e6 ? `${Math.floor(n / 1000)}k` : `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M`; };
 export const fmtClock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = (n: number) => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(x)}` : `${m}:${p(x)}`; };
 /** "24 min", "1 h 5 min", "40 s". */
-export const fmtLeft = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)} h${s % 3600 >= 60 ? ` ${Math.floor(s % 3600 / 60)} min` : ''}` : s >= 60 ? `${Math.ceil(s / 60)} min` : `${s} s`; };
+export const fmtLeft = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)}\u00a0h${s % 3600 >= 60 ? ` ${Math.floor(s % 3600 / 60)}\u00a0min` : ''}` : s >= 60 ? `${Math.ceil(s / 60)}\u00a0min` : `${s}\u00a0s`; };
 
 export interface Reward { gold?: number; dust?: number; energy?: number; glass?: number; key?: number; ore?: number }
 /** One row of cost or reward chips. `have` marks a cost the player cannot pay yet. */
@@ -100,7 +100,7 @@ export function effectLine(id: BId, l: number, next: number | null) {
 }
 /** One line for what a building is for. */
 export const BUILD_WHAT: Partial<Record<BId, string>> = {
-  keep: 'Every building can rise only as high as the Keep.',
+  keep: 'No building rises above the Keep. It pulls new land from the Rift.',
   furnace: 'Forge gear from ore.',
   hall: 'Heroes train here.',
   tower: 'Holds more energy for runs. Runs start with more health.',
@@ -108,7 +108,7 @@ export const BUILD_WHAT: Partial<Record<BId, string>> = {
   sluice: 'Washes ore and gold out of the silt while you are away.',
   armory: 'Every hero hits harder in the Rift.',
   shrine: 'Forge spirits heal more. From level 3, one revive a run.',
-  workshop: 'Rerolls for power offers in every run.',
+  workshop: 'Lets you reroll power offers in runs.',
   beacon: 'Guides more gold home from the Rift.',
 };
 

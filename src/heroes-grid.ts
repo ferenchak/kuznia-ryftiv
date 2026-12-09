@@ -40,11 +40,35 @@ function heroesSide(found: number) {
   ];
   const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
   const tierOpts = TIER.map((t, i) => [String(i), t, TIER_COLOR[i]] as [string, string, string]).filter(([v]) => S.heroes.some(h => String(h.rarity) === v));
-  return `<div class="f16">
-      <div class="f16-row">${segHTML('hshow', [['all', `All ${HEROES.length}`], ['owned', `Found ${found}`]], F.show, 'Show')}${selectHTML('h-sort', [['power', 'Strongest'], ['tier', 'Rarest'], ['level', 'Level'], ['name', 'Name']], F.sort, 'Sort')}</div>
-      <div class="f16-row">${chipsHTML('ht', tierOpts, F.tiers, 'Rarity')}${selectHTML('h-cls', cls, F.cls, 'Class')}</div></div>
-    <div class="hg16-tools">${S.items.length ? '<button class="btn sm" id="autoeq">Equip best gear</button>' : ''}${G.expedHTML()}</div>
+  void tierOpts; void cls; // they live in the filter sheet (heroFilters)
+  const nf = nHeroFilters();
+  // One row of controls above the grid: what to show, the filter sheet (rarity, class, sort), and auto-equip.
+  // The expedition lives with the raids (Raids screen), not here.
+  return `<div class="f16 hg16-bar"><div class="f16-row">${segHTML('hshow', [['all', `All ${HEROES.length}`], ['owned', `Found ${found}`]], F.show, 'Show')}
+      <button class="mk16-fbtn ${nf ? 'on' : ''}" id="hg-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>
+      ${S.items.length ? '<button class="btn sm hg16-eq" id="autoeq">Equip best gear</button>' : ''}</div></div>
     ${gridHTML(tiles, 'Heroes', 'No hero matches these filters.')}`;
+}
+
+const nHeroFilters = () => F.tiers.size + (F.cls !== 'all' ? 1 : 0) + (F.sort !== 'power' ? 1 : 0);
+function heroFilters() {
+  sheet('mkf', () => {
+    const S = G.S;
+    const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
+    const tierOpts = TIER.map((t, i) => [String(i), t, TIER_COLOR[i]] as [string, string, string]).filter(([v]) => S.heroes.some(h => String(h.rarity) === v));
+    const n = S.heroes.filter(h => (!F.tiers.size || F.tiers.has(String(h.rarity))) && (F.cls === 'all' || h.cls === F.cls)).length;
+    return `${closeBtn()}<div class="sh16-body mkf"><h2>Filters</h2>
+      <fieldset><legend>Rarity</legend>${chipsHTML('ht', tierOpts, F.tiers, 'Rarity')}</fieldset>
+      <div class="mkf-two"><fieldset><legend>Class</legend>${selectHTML('h-cls', cls, F.cls, 'Class')}</fieldset>
+        <fieldset><legend>Sort</legend>${selectHTML('h-sort', [['power', 'Strongest'], ['tier', 'Rarest'], ['level', 'Level'], ['name', 'Name']], F.sort, 'Sort')}</fieldset></div>
+      <div class="sh16-act row"><button class="btn" data-act="reset" ${nHeroFilters() ? '' : 'disabled'}>Clear</button><button class="btn primary" data-close>Show ${n} ${n === 1 ? 'hero' : 'heroes'}</button></div></div>`;
+  }, m => {
+    bindFilters(m, (_k, id, v) => {
+      if (id === 'ht') toggle(F.tiers, v); else if (id === 'h-cls') F.cls = v; else if (id === 'h-sort') F.sort = v; else return;
+      sfx('tap'); G.render();
+    });
+    m.querySelector<HTMLButtonElement>('[data-act="reset"]')?.addEventListener('click', () => { F.tiers.clear(); F.cls = 'all'; F.sort = 'power'; sfx('tap'); G.render(); });
+  });
 }
 
 // ---------- hero card ----------
@@ -138,6 +162,7 @@ export function bindHeroes(app: HTMLElement) {
     else if (!invFilter(id, v)) return;
     sfx('tap'); G.render();
   });
+  document.getElementById('hg-filt')?.addEventListener('click', () => { sfx('tap'); heroFilters(); });
   app.querySelectorAll<HTMLButtonElement>('[data-hero]').forEach(b => b.onclick = () => { sfx('tap'); openHero(b.dataset.hero!); });
   app.querySelectorAll<HTMLButtonElement>('[data-lock]').forEach(b => b.onclick = () => { sfx('tap'); openLocked(b.dataset.lock!); });
   bindInventory(app);

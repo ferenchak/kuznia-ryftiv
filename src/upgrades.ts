@@ -102,7 +102,7 @@ export const TALENTS: { id: string; name: string; v: (l: number) => string; unit
   { id: 'dust', name: 'Dust sieve', v: l => `+${6 * l}%`, unit: 'dust from runs' },
   { id: 'regen', name: 'Quick breath', v: l => fmtMinSec(12 * 60 - 30 * l), unit: 'per energy point' },
   { id: 'cap', name: 'Deep reserves', v: l => `+${l}`, unit: 'energy cap' },
-  { id: 'patrol', name: 'Long watch', v: l => `${12 + l} h`, unit: 'of patrol' },
+  { id: 'patrol', name: 'Long watch', v: l => `${12 + l}\u00a0h`, unit: 'of patrol' },
   { id: 'raid', name: 'Sure roads', v: l => `+${8 * l}%`, unit: 'raid gold and dust' },
 ];
 const talentFx = (d: (typeof TALENTS)[number], l: number) => `${d.v(l)} ${d.unit}`;

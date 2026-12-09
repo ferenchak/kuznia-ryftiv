@@ -1,12 +1,12 @@
 // v17: the Rift main screen. Ten tunnels in a row, one in front of the hero; swipe or the arrows to walk the row.
-// Side columns of round buttons (patrol, quick patrol, gifts on the left; endless, raids, tasks on the right),
+// Side columns of round buttons (patrol, quick patrol, tasks on the left; endless and raids on the right; gifts live in Town),
 // the floor's chest rail and the Start button below. main.ts builds the model (all game state lives there);
 // this file only draws it and wires the taps, so switching tunnels never re-renders the screen or the 3D hero.
 import './v17rift.css';
 
 export interface RsChest { id: string; at: number; what: string; state: 'done' | 'ready' | ''; pos: number }
 export interface RsFloor {
-  d: number; name: string; art: string; best: number; rooms: number; rec: number; fill: number; chests: RsChest[];
+  d: number; name: string; line?: string; art: string; best: number; rooms: number; rec: number; fill: number; chests: RsChest[];
   locked: boolean; lock: string; // why it is locked, in one sentence
 }
 export interface RsSide { key: string; label: string; aria: string; icon: string; badge?: boolean; ring?: number; ember?: boolean }
@@ -26,17 +26,20 @@ export interface RsActions {
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 function info(f: RsFloor, first: boolean) {
-  const best = f.locked ? 'Locked' : f.best >= f.rooms ? `Cleared, all ${f.rooms} rooms` : f.best ? `Best: room ${f.best} of ${f.rooms}` : first ? 'Your first delve' : 'Not entered yet';
-  return `<p class="rs-no">Floor ${f.d}</p><h1 class="rs-name">${esc(f.name)}</h1><p class="rs-best ${f.locked ? 'lk' : ''}">${best}</p>`;
+  const best = f.locked ? 'Locked' : first ? 'Ten rooms. A guardian waits in the last.' : f.best >= f.rooms ? `Cleared, all ${f.rooms} rooms` : f.best ? `Best: room ${f.best} of ${f.rooms}` : 'Not entered yet';
+  return `<p class="rs-no">Floor ${f.d}</p><h1 class="rs-name">${esc(f.name)}</h1>${f.line && !first ? `<p class="rs-line">${esc(f.line)}</p>` : ''}<p class="rs-best ${f.locked ? 'lk' : ''}">${best}</p>`;
 }
 function pow(m: RsModel, f: RsFloor) {
   const h = m.hero; if (!h) return '';
   const low = h.power < f.rec;
-  return `<span class="rs-pow ${low ? 'low' : ''}" aria-label="${esc(h.name)}, power ${h.power}, recommended ${f.rec}"><span class="rs-pn">${esc(h.name)}</span><span class="rs-pv"><b>${h.power}</b><small>of ${f.rec}</small></span></span>${low && m.canRaise ? '<button class="rs-raise" data-rs-raise>Raise power</button>' : ''}`;
+  return `<span class="rs-pow ${low ? 'low' : ''}" role="group" aria-label="${esc(h.name)}: power ${h.power}, advised ${f.rec}"><span class="rs-pn">${esc(h.name)}</span><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Advised <b>${f.rec}</b></span></span>${low && m.canRaise ? '<button class="rs-raise" data-rs-raise>Raise power</button>' : ''}`;
 }
-function rail(f: RsFloor, d: RsDeps) {
+// The ten-room first run can only reach the chests at rooms 5 and 10: the rail shows those two, at half and full.
+function rail(f: RsFloor, d: RsDeps, first = false) {
   if (f.locked) return '';
-  return `<div class="rs-rail"><span class="rs-fill" aria-hidden="true"><i style="width:${f.fill}%"></i></span>${f.chests.map(c =>
+  const chests = first ? f.chests.filter(c => c.at <= 10).map(c => ({ ...c, pos: c.at * 10 })) : f.chests;
+  const fill = first ? Math.min(100, f.best * 10) : f.fill;
+  return `<div class="rs-rail ${first ? 'short' : ''}"><span class="rs-fill" aria-hidden="true"><i style="width:${fill}%"></i></span>${chests.map(c =>
     `<button class="rs-chest ${c.state}" style="--at:${c.pos}%" data-ms="${c.id}" ${c.state === 'ready' ? '' : 'aria-disabled="true"'} aria-label="Room ${c.at} chest, ${esc(c.what)}. ${c.state === 'done' ? 'Claimed' : c.state === 'ready' ? 'Tap to claim' : `Reach room ${c.at}`}">${d.chest}</button>`).join('')}</div>`;
 }
 function go(m: RsModel, f: RsFloor, d: RsDeps) {
@@ -48,8 +51,9 @@ function go(m: RsModel, f: RsFloor, d: RsDeps) {
 }
 function tunnel(f: RsFloor, i: number, cur: number, d: RsDeps) {
   return `<div class="rs-slide ${i === cur ? 'on' : Math.abs(i - cur) > 1 ? 'far' : ''} ${f.locked ? 'locked' : ''}" data-i="${i}" aria-hidden="${i !== cur}">
+    <span class="rs-spill" aria-hidden="true"></span>
     <div class="rs-mouth"><img class="rs-far" src="${f.art}" alt="" decoding="async" draggable="false" ${Math.abs(i - cur) > 2 ? 'loading="lazy"' : ''}>
-      <span class="rs-glow"></span><span class="rs-rib r3"></span><span class="rs-rib r2"></span><span class="rs-rib r1"></span><span class="rs-shade"></span></div>
+      <span class="rs-glow"></span><span class="rs-fog f2"></span><span class="rs-rib r3"></span><span class="rs-rib r2"></span><span class="rs-fog f1"></span><span class="rs-rib r1"></span><span class="rs-shade"></span><span class="rs-rim"></span></div>
     ${f.locked ? `<span class="rs-lock">${d.svg(d.lock, 26)}<small>${esc(f.lock)}</small></span>` : ''}
   </div>`;
 }
@@ -63,9 +67,9 @@ export function riftScreen(m: RsModel, d: RsDeps) {
   const f = m.floors[m.cur], many = m.floors.length > 1;
   return `<section class="rs ${m.first ? 'first' : ''}" style="--n:${m.floors.length}" aria-roledescription="Rift tunnels">
     <header class="rs-info" aria-live="polite">${info(f, m.first)}</header>
-    ${m.left.length ? `<nav class="rs-side l" aria-label="Patrol and gifts">${m.left.map(side).join('')}</nav>` : ''}
+    ${m.left.length ? `<nav class="rs-side l" aria-label="Patrol and tasks">${m.left.map(side).join('')}</nav>` : ''}
     ${m.right.length ? `<nav class="rs-side r" aria-label="Modes and tasks">${m.right.map(side).join('')}</nav>` : ''}
-    <div class="rs-stage"><div class="rs-in">
+    <div class="rs-stage"><div class="rs-back" aria-hidden="true"><img src="${f.art}" alt="" decoding="async" draggable="false"></div><div class="rs-in">
       <div class="rs-strip" style="--i:${m.cur}">${m.floors.map((x, i) => tunnel(x, i, m.cur, d)).join('')}</div>
       <span class="rs-ledge" aria-hidden="true"></span>
       <button class="rs-hero m3d" id="rv-hero" aria-label="${m.hero ? `${esc(m.hero.name)}, power ${m.hero.power}. Change hero` : 'Heroes'}">${m.hero?.cut ?? ''}</button>
@@ -73,7 +77,7 @@ export function riftScreen(m: RsModel, d: RsDeps) {
       <button class="rs-arrow r" data-rs-step="1" aria-label="Next floor" ${m.cur >= m.floors.length - 1 ? 'disabled' : ''}>${d.svg('<path d="M9 5l7 7-7 7"/>', 22)}</button>` : ''}
       <div class="rs-powrow">${pow(m, f)}</div>
     </div></div>
-    <div class="rs-track">${rail(f, d)}</div>
+    <div class="rs-track">${rail(f, d, m.first)}</div>
     <div class="rs-go">${go(m, f, d)}</div>
   </section>`;
 }
@@ -91,7 +95,8 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
     strip.querySelectorAll<HTMLElement>('.rs-slide').forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('far', Math.abs(k - i) > 1); s.setAttribute('aria-hidden', String(k !== i)); });
     sec.querySelector('.rs-info')!.innerHTML = info(f, m.first);
     sec.querySelector('.rs-powrow')!.innerHTML = pow(m, f);
-    sec.querySelector('.rs-track')!.innerHTML = rail(f, d);
+    sec.querySelector('.rs-track')!.innerHTML = rail(f, d, m.first);
+    const back = sec.querySelector<HTMLImageElement>('.rs-back img'); if (back) back.src = f.art;
     sec.querySelector('.rs-go')!.innerHTML = go(m, f, d);
     a.art(sec.querySelector('.rs-track')!);
     sec.querySelectorAll<HTMLButtonElement>('[data-rs-step]').forEach(b => b.disabled = +b.dataset.rsStep! < 0 ? i <= 0 : i >= m.floors.length - 1);

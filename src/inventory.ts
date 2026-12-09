@@ -18,15 +18,18 @@ type Kind = 'gear' | 'ore' | 'keys' | 'other';
 interface Entry { key: string; kind: Kind; name: string; rname: string; rank: number; tc: string; n: number; art: string; fact?: string; mark?: string; at: number }
 
 const NEUTRAL = TIER_COLOR[0];
+/** A saved rarity outside the table (an old save, a debug item) shows as the nearest real one, never "undefined". */
+const rk = (r: number) => Math.max(0, Math.min(RARITY.length - 1, Math.round(+r || 0)));
 function entries(): Entry[] {
   const S = G.S, out: Entry[] = [];
-  S.items.forEach((i, at) => out.push({ key: `it:${i.id}`, kind: 'gear', name: i.name, rname: RARITY[i.rarity], rank: i.rarity, tc: RARITY_COLOR[i.rarity], n: 1, at,
+  S.items.forEach((i, at) => out.push({ key: `it:${i.id}`, kind: 'gear', name: i.name, rname: RARITY[rk(i.rarity)], rank: rk(i.rarity), tc: RARITY_COLOR[rk(i.rarity)], n: 1, at,
     art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, fact: `+${i.power}`,
     mark: G.worn(i.id) ? '<span class="gt-tag on">Worn</span>' : G.listed(i.id) ? '<span class="gt-tag">Listed</span>' : '' }));
   Object.entries(S.mats).filter(([, n]) => n > 0).forEach(([k, n]) => {
     const [el, r] = k.split(':') as [El, string];
-    out.push({ key: `ore:${k}`, kind: 'ore', name: ELEMENTS[el].name, rname: RARITY[+r], rank: +r, tc: RARITY_COLOR[+r], n, at: -1,
-      art: `<span class="g16-gl el" style="--ec:${ELEMENTS[el].color}" aria-hidden="true">${elementIcon(el, 0, 40)}</span>${limg(`mat-${el}-sm`, 'g16-item', '')}` });
+    if (!ELEMENTS[el]) return;
+    out.push({ key: `ore:${k}`, kind: 'ore', name: ELEMENTS[el].name, rname: RARITY[rk(+r)], rank: rk(+r), tc: RARITY_COLOR[rk(+r)], n, at: -1,
+      art: `<span class="g16-gem" aria-hidden="true"><span class="g16-gl el" style="--ec:${ELEMENTS[el].color}">${elementIcon(el, 0, 40)}</span></span>${limg(`mat-${el}-sm`, 'g16-item', '')}` });
   });
   if (S.dust) out.push({ key: 'dust', kind: 'ore', name: 'Rift Dust', rname: RARITY[0], rank: 0, tc: NEUTRAL, n: S.dust, at: -2, art: `${glyph('dust')}${limg('ic-dust-sm', 'g16-item', '')}` });
   if (S.hearts) out.push({ key: 'heart', kind: 'other', name: 'Rift Heart', rname: RARITY[2], rank: 2, tc: RARITY_COLOR[2], n: S.hearts, at: -3, art: `${glyph('heart')}${limg('heart-sm', 'g16-item', '')}` });
@@ -44,8 +47,8 @@ export function inventoryView() {
   const ranks = [...new Set(all.filter(e => F.kind === 'all' || e.kind === F.kind).map(e => e.rank))].sort();
   const tiles: Tile[] = shown.map(e => ({ open: `data-inv="${e.key}"`, label: `${e.name}${e.n > 1 ? `, ${e.n}` : ''}, ${e.rname}`, art: e.art, name: esc(e.name), tc: e.tc, cls: `inv ${e.kind}`,
     fact: e.fact, mark: `${e.mark ?? ''}${e.n > 1 ? `<span class="gt-n">${e.n > 999 ? Math.floor(e.n / 1000) + 'k' : e.n}</span>` : ''}` }));
-  return `<div class="f16"><div class="f16-row">${segHTML('ik', [['all', 'All'], ['gear', 'Gear'], ['ore', 'Ore'], ['keys', 'Keys'], ['other', 'Other']], F.kind, 'Kind')}${selectHTML('i-sort', [['rarity', 'Rarest'], ['new', 'Newest'], ['name', 'Name']], F.sort, 'Sort')}</div>
-    <div class="f16-row">${chipsHTML('ir', ranks.map(r => [RARITY[r], RARITY[r], RARITY_COLOR[r]] as [string, string, string]), F.tiers, 'Rarity')}</div></div>
+  return `<div class="f16"><div class="f16-row">${segHTML('ik', [['all', 'All'], ['gear', 'Gear'], ['ore', 'Ore'], ['keys', 'Keys'], ['other', 'Other']], F.kind, 'Kind')}</div>
+    <div class="f16-row fade">${selectHTML('i-sort', [['rarity', 'Rarest'], ['new', 'Newest'], ['name', 'Name']], F.sort, 'Sort')}${chipsHTML('ir', ranks.map(r => [RARITY[r], RARITY[r], RARITY_COLOR[r]] as [string, string, string]), F.tiers, 'Rarity')}</div></div>
     ${gridHTML(tiles, 'Inventory', F.kind === 'all' && !F.tiers.size ? 'Empty. Runs in the Rift bring back ore and chests.' : 'Nothing here with these filters.')}`;
 }
 /** Filter ids owned by the inventory; returns false for ids it does not know. */
@@ -71,7 +74,7 @@ function openEntry(key: string) {
   if (key.startsWith('it:')) return openItem(key.slice(3));
   const e0 = entries().find(e => e.key === key); if (!e0) return;
   const kind = key.startsWith('ore:') ? 'ore' : key.startsWith('scroll:') ? 'scroll' : key;
-  const go: Record<string, [string, string]> = { ore: ['Go to the Forge', 'forge'], dust: ['Level up heroes', 'squad'], heart: ['Go to the Forge', 'forge'], scroll: ['Open the Book', 'book'], bkey: ['Open a chest', 'chests'], key: ['Open a chest', 'chests'], chest: ['Open in the Vault', 'chests'] };
+  const go: Record<string, [string, string]> = { ore: ['Open the Forge', 'forge'], dust: ['Level up heroes', 'squad'], heart: ['Open the Forge', 'forge'], scroll: ['Open the Book', 'book'], bkey: ['Open a chest', 'chests'], key: ['Open a chest', 'chests'], chest: ['Open in the Vault', 'chests'] };
   sheet('inv', () => {
     const e = entries().find(x => x.key === key) ?? { ...e0, n: 0 };
     return `${closeBtn()}<div class="sh16-art small" style="--tc:${e.tc}">${e.art}</div>
@@ -86,9 +89,10 @@ function openItem(id: string) {
   const body = () => {
     const i = S.items.find(x => x.id === id); if (!i) return `${closeBtn()}<p class="g16-empty">Sold.</p>`;
     const wearer = S.heroes.find(h => Object.values(h.gear ?? {}).includes(i.id)), lst = G.listed(i.id);
-    return `${closeBtn()}<div class="sh16-art small" style="--tc:${RARITY_COLOR[i.rarity]}">${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}</div>
+    const r = rk(i.rarity);
+    return `${closeBtn()}<div class="sh16-art small gear" style="--tc:${RARITY_COLOR[r]}">${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}</div>
     <div class="sh16-body"><h2>${esc(i.name)}${(i as CItem & { plus?: number }).plus ? ` +${(i as CItem & { plus?: number }).plus}` : ''}</h2>
-    <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[i.rarity]}">${RARITY[i.rarity]}</span><span>${i.slot[0].toUpperCase() + i.slot.slice(1)}</span><span>Power <b>+${i.power}</b></span><span>Quality ${i.quality}</span></p>
+    <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[r]}">${RARITY[r]}</span><span>${i.slot[0].toUpperCase() + i.slot.slice(1)}</span><span>Power <b>+${i.power}</b></span><span>Quality ${i.quality}</span></p>
     ${i.props.length ? `<p class="sh16-line">${i.props.map(esc).join(', ')}</p>` : ''}
     <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : `Forged by ${esc(i.by)}`) : 'Forged in your Furnace'}${wearer ? `. Worn by ${esc(wearer.name.split(',')[0])}` : ''}${lst ? '. Listed for sale' : ''}</p></div>
     <div class="sh16-act row">${wearer ? '<button class="btn" data-act="off">Take off</button>' : ''}<button class="btn primary" data-act="equip" ${lst ? 'disabled' : ''}>${wearer ? 'Give to another hero' : 'Equip'}</button>

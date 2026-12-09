@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { load, normalise } from './model3d';
 import { PAL } from './scene3d';
-import { armHero, classFromUrl } from './weapons3d';
+import { armHero, classFromUrl, tierFromUrl, trimHero } from './weapons3d';
 
 export interface HeroRig { canvas: HTMLCanvasElement; step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number, aimYaw?: number): void; hit(): void; cheer(): void; dispose(): void; strikeAt: number }
 /** The rigged hero without a renderer, for a scene of its own (room3d.ts) or the offscreen view below. */
@@ -54,7 +54,9 @@ export async function heroActor(url: string, size = 2, cls?: string): Promise<He
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   // v17: the class weapon in the hands, and the upper-body poses that use it (weapons3d.ts). With it the attack clip
   // (a generic library swing, often an empty-handed wave) is not played: the arms draw, aim and fire procedurally.
-  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { reduced: () => reduced.matches, debug: location.search.includes('debug3d') });
+  // The hero's tier (the url's t=) shows as a rim of tier colour on the body and the weapon's metal and runes.
+  const tier = tierFromUrl(url), untrim = trimHero(model, tier);
+  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier });
   const mixer = new THREE.AnimationMixer(model);
   // Pick each clip by name; a fallback never reuses a clip already taken, so attack can't turn idle into a one-shot.
   const used = new Set<THREE.AnimationClip>();
@@ -157,6 +159,6 @@ export async function heroActor(url: string, size = 2, cls?: string): Promise<He
     // A short flinch that never cuts off a swing; the victory cheer plays once the room is clear, until the hero moves.
     hit() { if (A.hit && atkT <= 0) { atkT = 0.4; winT = 0; A.hit.reset(); play(A.hit, 0.05); } },
     cheer() { if (A.win) { winT = Math.min(2.4, A.win.getClip().duration); A.win.reset(); play(A.win, 0.2); } },
-    dispose() { armed?.dispose(); mixer.stopAllAction(); mixer.uncacheRoot(model); pivot.removeFromParent(); },
+    dispose() { armed?.dispose(); untrim(); mixer.stopAllAction(); mixer.uncacheRoot(model); pivot.removeFromParent(); },
   };
 }

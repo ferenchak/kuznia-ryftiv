@@ -14,7 +14,7 @@ export const GUARDIANS: Record<string, { name: string; kind: Kind }> = {
   rust: { name: 'Scrap Hound', kind: 'beast' },
   prism: { name: 'Prism Golem', kind: 'golem' },
   bell: { name: 'The Drowned Toll', kind: 'wraith' },
-  hollow: { name: 'Clockwork Warden', kind: 'golem' },
+  hollow: { name: 'The Clockwork Jailer', kind: 'golem' },
   spire: { name: 'Bone Choir', kind: 'wraith' },
   crack: { name: 'The First Wound', kind: 'beast' },
 };

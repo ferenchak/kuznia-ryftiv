@@ -30,7 +30,7 @@ export const RECIPES: Recipe[] = [
   { key: k('iron', 'crystal'), name: 'Echo Shield', slot: 'armor', base: 11, icon: 1 },
   { key: k('ether', 'crystal'), name: 'Signal Amulet', slot: 'amulet', base: 10, icon: 2 },
   { key: k('bone', 'ash'), name: 'Ash Mask', slot: 'armor', base: 13, icon: 3 },
-  { key: k('ash', 'ether'), name: 'Neon Dagger', slot: 'weapon', base: 14, icon: 4 },
+  { key: k('ash', 'ether'), name: 'Ghostfire Dagger', slot: 'weapon', base: 14, icon: 4 },
   { key: k('iron', 'bone'), name: 'Bone Cuirass', slot: 'armor', base: 15, icon: 5 },
   { key: k('iron', 'iron', 'ether'), name: 'Rune Hammer', slot: 'weapon', base: 20, icon: 6 },
   { key: k('crystal', 'ether', 'bone'), name: 'Eye of the Rift', slot: 'amulet', base: 22, icon: 7 },
@@ -94,12 +94,12 @@ export const HEROES: HeroDef[] = [
   { id: 'olena', cls: 'medic', rarity: 0, name: 'Olena Bandage', line: 'Never asks which squad the wounded came from.' },
   { id: 'pylyp', cls: 'scout', rarity: 0, name: 'Pylyp Lamp', line: 'Former miner. His clockwork spider sees in the dark better than he does.' },
   { id: 'hnat', cls: 'smith', rarity: 1, name: 'Hnat Soot', line: 'Swept chimneys until the chimneys started glowing. Works the chain hot.' },
-  { id: 'danka', cls: 'hunter', rarity: 1, name: 'Danka Rift', line: 'Raised a rift-wolf pup from a crystal egg. It bites everyone but her.' },
-  { id: 'bohdan', cls: 'warden', rarity: 1, name: 'Bohdan Gate', line: 'Pulled the drowned bell out of the chapel alone. It still rings when he blocks.' },
+  { id: 'danka', cls: 'hunter', rarity: 1, name: 'Danka Fang', line: 'Raised a rift-wolf pup from a crystal egg. It bites everyone but her.' },
+  { id: 'bohdan', cls: 'warden', rarity: 1, name: 'Bohdan Bell', line: 'Pulled the drowned bell out of the chapel alone. It still rings when he blocks.' },
   { id: 'ruzha', cls: 'medic', rarity: 1, name: 'Ruzha Salve', line: 'Her bees drink rift light and make a honey that closes wounds.' },
   { id: 'sava', cls: 'scout', rarity: 1, name: 'Sava Burrow', line: 'Maps every tunnel twice: once in chalk, once from memory.' },
   { id: 'mia', cls: 'hacker', rarity: 1, name: 'Mia Signal', line: 'Built a radio from a church spire. Broadcasts runes the rifts answer to.' },
-  { id: 'nyx', cls: 'oracle', rarity: 2, name: 'Nyra Hollow', line: 'Three eyes of crystal watch three futures. She picks the least bad one.' },
+  { id: 'nyx', cls: 'oracle', rarity: 2, name: 'Nyra Threefold', line: 'Three eyes of crystal watch three futures. She picks the least bad one.' },
   { id: 'vixen', cls: 'hunter', rarity: 2, name: 'Old Vixen', line: 'Hunts with a harpoon gun and a fox skull for luck. The luck is for the fox.' },
   { id: 'ostap', cls: 'smith', rarity: 2, name: 'Ostap Hammerhand', line: 'Traded both hands for hammers. Never once regretted it out loud.' },
   { id: 'marta', cls: 'medic', rarity: 2, name: 'Marta Stitch', line: 'Sews wounds shut with thread spun from rift light. Her lantern mask never goes out.' },
@@ -132,22 +132,29 @@ export const COMMON_HERO: Record<HeroClass, string> = { smith: 'bor', hacker: 'l
 // ---------- story ----------
 export interface Chapter { id: string; title: string; unlock: string; text: string[] }
 export const CHAPTERS: Chapter[] = [
-  { id: 'night', title: 'The Night the Sky Cracked', unlock: 'from the start', text: [
+  { id: 'night', title: 'The night the sky cracked', unlock: 'from the start', text: [
     'Seven years ago the sky over the Marches split like river ice in spring. No thunder. Just cold teal light, and a silence in which you could hear iron falling.',
     'The fragments that fell that night were named rift ore. It never rusts, holds heat for weeks, and if you strike it right, it remembers who forged it.',
     'The towns that survived live off the ore. Squads go into the rifts, forges burn all night, and the Guild writes every new alloy in its Book, with the name of whoever made it first.' ] },
-  { id: 'firstcraft', title: 'First Smelt', unlock: 'forge your first item', text: [
+  { id: 'edge', title: 'The Rift under the town', unlock: 'clear your first ten rooms', text: [
+    'The Crack is in the sky. The Rift is its shadow on the ground: a hole where the old capital stood.',
+    'The capital went down floor by floor, and each floor kept something: a nave, a foundry, its saints.',
+    'The guardians came through with the ore. They keep the floors the way dogs keep a yard. Beat one and the way down opens.' ] },
+  { id: 'firstcraft', title: 'First smelt', unlock: 'forge your first item', text: [
     'Old Bor says ore hates being rushed. Three strikes: the first wakes the metal, the second teaches it a shape, the third decides whether it trusts you.',
     'Your first piece came out a little crooked. The Guild recorded it anyway. Here every object has a history, even the bad ones.' ] },
   { id: 'firstraid', title: 'Rust Wastes', unlock: 'come back from your first raid', text: [
     'The Wastes are a graveyard of war machines buried in dust. The ore is plain, but nobody shoots you in the back.',
     'The squad came back tired and pleased. Lira brought a rune fragment and said it was still "talking". Nobody asked what it said.' ] },
-  { id: 'lanterns', title: 'Strange Lanterns', unlock: 'meet another squad in the tunnels', text: [
+  { id: 'lanterns', title: 'Strange lanterns', unlock: 'meet another squad in the tunnels', text: [
     'You are not alone in the tunnels under the Wastes. Other squads, other forges, their own debts and their own dead.',
     'Some share water, some cut ropes. The Guild does not judge: the Book records only alloys. But people remember who did what in the dark.' ] },
   { id: 'heart', title: 'The Rift Heart', unlock: 'open your first chest', text: [
     'Every Guild chest holds a Heart: a clot of ore that beats like something alive. Without one, no legendary piece can be forged.',
     'Chests are given only to those who have already stood at a forge, and they cannot be sold. Keys are another matter: they are cut in the workshop on the bridge, and there are exactly ten thousand.' ] },
+  { id: 'ground', title: 'Ground given back', unlock: 'raise the Keep to level 3', text: [
+    'Riftwatch Keep was built to watch. Hordiy built it to hold: chains sunk deep into the Rift\'s edge.',
+    'Every level drives them deeper, and every time the Rift lets go of a little of what it swallowed. Stone first. Hordiy hopes for streets.' ] },
   { id: 'prism', title: 'Crystal Fault', unlock: 'reach squad power 40', text: [
     'Where the Crack touched the earth, crystal grew. It glows green and sings when a living person walks past.',
     'They say Mother Eos lost her sight here. She tells it differently: that here she saw for the first time.' ] },
@@ -155,9 +162,12 @@ export const CHAPTERS: Chapter[] = [
     'The sky above the Spire is never clear. It is the spine of the creature that fell from the Crack first. Scavengers build bridges and huts on its ribs.',
     'Whoever reaches the top sees the Crack up close. None of them talk about what is there. But they forge differently afterwards.' ] },
   { id: 'well', title: 'The Listening Well', unlock: 'raise the Keep to level 6', text: [
-    'Hordiy the Surveyor has measured every stone of the Riftside twice. The last plot, the one he never lets anyone build on, sits over a well older than the town.',
+    'Hordiy the Surveyor has measured every stone of the town twice. The last plot, the one he never lets anyone build on, sits over a well older than the town.',
     'On quiet nights the well hums. Not water: a low note, the same pitch the Crack makes before a surge. Hordiy keeps a notebook of the dates. The hum always comes a day early.',
     '"Build on it, and whoever lives there will hear the Rift before it moves," he says, and hands you the key to the plot. "Just do not answer it."' ] },
+  { id: 'bottom', title: 'The heart beneath', unlock: 'open floor 10', text: [
+    'At the bottom, the Rift beats. Every Heart from every chest beats in time with it.',
+    'Some say if it stops, the Crack will close. Others say the capital will come back up. Nobody knows which would be worse.' ] },
 ];
 
 // ---------- raid events ----------
@@ -172,7 +182,7 @@ export const ALLY_SQUADS = [
 ];
 
 export const ENCOUNTERS: Encounter[] = [
-  { id: 'squad', art: 'enc-squad', title: 'Strange Lanterns', text: 'Light ahead in the tunnel. Another squad, four of them, weapons ready. They have seen you too.', choices: [
+  { id: 'squad', art: 'enc-squad', title: 'Strange lanterns', text: 'Light ahead in the tunnel. Another squad, four of them, weapons ready. They have seen you too.', choices: [
     { label: 'Join forces', ok: { ally: true, loot: 2 }, okText: 'The squads move on together. Loot is split evenly, but there is more of it.' },
     { label: 'Trade 10 gold for their map', cost: 10, ok: { rare: 1, time: -0.2 }, okText: 'The map is real: a shorter path and a vein of rare ore.' },
     { label: 'Pass each other in silence', ok: {}, okText: 'The lanterns vanish around the bend. Everyone keeps what is theirs.' } ] },
@@ -216,7 +226,9 @@ export const ENCOUNTERS: Encounter[] = [
 
 // ---------- FAQ ----------
 export const FAQ: [string, string][] = [
-  ['What is Riftforge?', 'A crafting game set in a dark world under a cracked sky. You build a squad, raid rifts for ore, forge items in a smelting mini-game and discover recipes. Whoever forges a recipe first is written into the Book. In this prototype the Book lives in your browser; at launch first forgers are recorded on-chain.'],
+  ['What is Riftforge?', 'A forge-and-delve game under a cracked sky. Take a hero down the Rift, bring back ore, forge gear and grow your town. Whoever forges a recipe first is written into the Book. In this prototype the Book lives in your browser; at launch first forgers are recorded on-chain.'],
+  ['What is the Rift?', 'The Crack is the wound in the sky. The Rift is the hole beneath it, where the old capital fell. Each floor is one layer of that city.'],
+  ['What is Minisol?', 'Little suns: beads of rift light cooled to glass. They hurry builds, refill energy and upgrade heroes and gear. Get them from gifts, floor chests or devnet SOL. Bound to you, never sold.'],
   ['How much does it cost?', 'Playing is free. Beaten guardians leave chests, and Guild keys come with every guild level and with the daily tasks. At launch you can also buy keys: 1 SOL per key, at most 10 per wallet, 10,000 keys in total.'],
   ['What is gold for?', 'Gold is the game\'s own currency. You earn it on raids, from guardians, daily gifts and sales, and spend it on training, market heroes and road events. Gold is never paid out in SOL.'],
   ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. A chest opened with a Guild key (earned in play) gives a Common, Uncommon or Rare hero: 70%, 24% and 6%. A chest opened with a bought key draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the forty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
@@ -244,7 +256,7 @@ export const KEY_LIMIT_PER_WALLET = 10;
 export type BId = 'keep' | 'furnace' | 'hall' | 'tower' | 'sluice' | 'gate' | 'armory' | 'shrine' | 'workshop' | 'beacon';
 export interface BDef { id: BId; name: string; el: El; what: string; opens: number; go?: string; effect: (l: number) => string }
 export const BUILDINGS: BDef[] = [
-  { id: 'keep', name: 'Riftwatch Keep', el: 'iron', opens: 0, what: 'The heart of the Riftside. Every building can rise only as high as the Keep.',
+  { id: 'keep', name: 'Riftwatch Keep', el: 'iron', opens: 0, what: 'Its chains hold your island to the Rift. No building rises above the Keep.',
     effect: l => l >= 5 ? 'Buildings up to level ' + l + '. Two builders work at once.' : 'Buildings up to level ' + l + '.' },
   { id: 'furnace', name: 'Furnace', el: 'iron', opens: 1, go: 'forge', what: 'Forge gear from ore. Gear is the only way your heroes start every run and raid stronger.',
     effect: l => 'The strike zone is ' + (3 * l) + '% wider, so good strikes come easier.' },
@@ -261,7 +273,7 @@ export const BUILDINGS: BDef[] = [
     effect: l => '+' + (3 * l) + '% attack in runs' },
   { id: 'shrine', name: 'Spirit Shrine', el: 'crystal', opens: 3, what: 'Forge spirits heal more. From level 3, one revive a run.',
     effect: l => '+' + (4 * l) + '% spirit healing' + (l >= 3 ? ', revive at ' + (20 + 2 * l) + '% health' : '') },
-  { id: 'workshop', name: 'Rune Workshop', el: 'thread', opens: 5, what: 'Rerolls for power offers in every run.',
+  { id: 'workshop', name: 'Rune Workshop', el: 'thread', opens: 5, what: 'Lets you reroll power offers in runs.',
     effect: l => (1 + Math.floor((l - 1) / 3)) + ' extra reroll' + (l >= 4 ? 's' : '') + ' a run' },
   { id: 'beacon', name: 'Sky Beacon', el: 'copper', opens: 5, what: 'Guides more gold home from the Rift.',
     effect: l => '+' + (4 * l) + '% gold from rooms' },
@@ -269,8 +281,8 @@ export const BUILDINGS: BDef[] = [
 export const B_MAX = 10;
 /** v16: the island grows with the Keep. Each step raises new land with its own buildings. */
 export const LAND: { keep: number; ids: BId[]; name: string; line: string }[] = [
-  { keep: 3, ids: ['armory', 'shrine'], name: 'The south shelf', line: 'The Rift gave back a shelf of stone. Hordiy has already staked out an armory and a shrine.' },
-  { keep: 5, ids: ['workshop', 'beacon'], name: 'The far ledge', line: 'The island pulled a far ledge out of the mist. Room for a workshop and a beacon to guide the gold home.' },
+  { keep: 3, ids: ['armory', 'shrine'], name: 'The south shelf', line: '"The Keep held, so the Rift let go. A stone shelf: room for an armory and a shrine."' },
+  { keep: 5, ids: ['workshop', 'beacon'], name: 'The far ledge', line: '"Another ledge out of the mist. A workshop here, a beacon to guide the gold home."' },
 ];
 export const bGold = (id: BId, l: number) => (id === 'keep' ? 100 : 40) * l * l;
 export const bDust = (id: BId, l: number) => (id === 'keep' ? 20 : 10) * l;
@@ -284,44 +296,44 @@ export const bTime = (id: BId, l: number) => Math.round((id === 'keep' ? KEEP_MI
 export type PKind = 'burst' | 'cone' | 'fan' | 'zone' | 'summon' | 'shield' | 'control' | 'dash' | 'heal' | 'buff';
 export interface Power { name: string; text: string; cd: number; kind: PKind; v: number; r?: number; t?: number; n?: number; passive: string }
 export const POWERS: Record<string, Power> = {
-  bor: { name: 'Second Arm', text: 'Slam the ground: 300% damage around you, stuns for 1.5 s.', cd: 14, kind: 'burst', v: 3, r: 150, t: 1.5, passive: 'Gear power +10%' },
-  hnat: { name: 'Chimney Blaze', text: 'Leave a trail of fire for 6 s, 40% damage a second.', cd: 16, kind: 'zone', v: 0.4, r: 70, t: 6, passive: 'Burn damage +20%' },
-  ostap: { name: 'Twin Hammers', text: 'Every attack hits twice for 8 s.', cd: 20, kind: 'buff', v: 2, t: 8, passive: '+15% damage to elites' },
+  bor: { name: 'Second Arm', text: 'Slam the ground: 300% damage around you, stuns for 1.5\u00a0s.', cd: 14, kind: 'burst', v: 3, r: 150, t: 1.5, passive: 'Gear power +10%' },
+  hnat: { name: 'Chimney Blaze', text: 'Leave a trail of fire for 6\u00a0s, 40% damage a second.', cd: 16, kind: 'zone', v: 0.4, r: 70, t: 6, passive: 'Burn damage +20%' },
+  ostap: { name: 'Twin Hammers', text: 'Every attack hits twice for 8\u00a0s.', cd: 20, kind: 'buff', v: 2, t: 8, passive: '+15% damage to elites' },
   lira: { name: 'Overclock', text: 'A bolt chains through 6 enemies for 200%.', cd: 12, kind: 'fan', v: 2, n: 6, passive: '+1 chain on attacks' },
-  mia: { name: 'Signal Jam', text: 'Slow every enemy within 6 m by 60% for 4 s.', cd: 15, kind: 'control', v: 0.6, r: 260, t: 4, passive: 'Enemy shots 15% slower' },
+  mia: { name: 'Signal Jam', text: 'Slow every enemy within 6\u00a0m by 60% for 4\u00a0s.', cd: 15, kind: 'control', v: 0.6, r: 260, t: 4, passive: 'Enemy shots 15% slower' },
   vira: { name: 'Rewrite', text: 'Erase up to 8 enemies into glyphs that burst for 250%.', cd: 26, kind: 'burst', v: 2.5, r: 330, n: 8, passive: 'One free card reroll per run' },
   wren: { name: 'Volley', text: '12 arrows in a fan, 120% each.', cd: 12, kind: 'fan', v: 1.2, n: 12, passive: '+15% crit chance' },
-  danka: { name: 'Wolf Call', text: 'Her wolf fights for 10 s, biting for 80% twice a second.', cd: 20, kind: 'summon', v: 0.8, t: 10, n: 1, passive: 'Summons last 30% longer' },
+  danka: { name: 'Wolf Call', text: 'Her wolf fights for 10\u00a0s, biting for 80% twice a second.', cd: 20, kind: 'summon', v: 0.8, t: 10, n: 1, passive: 'Summons last 30% longer' },
   vixen: { name: 'Harpoon', text: 'A harpoon line hits for 500% and drags survivors.', cd: 15, kind: 'cone', v: 5, r: 420, passive: 'Rare drop chance +5%' },
-  eos: { name: 'Hear the Ore', text: 'Pull every drop to you and gain 25% more XP for 10 s.', cd: 18, kind: 'buff', v: 1.25, t: 10, passive: 'Ore drops +10%' },
+  eos: { name: 'Hear the Ore', text: 'Pull every drop to you and gain 25% more XP for 10\u00a0s.', cd: 18, kind: 'buff', v: 1.25, t: 10, passive: 'Ore drops +10%' },
   nyx: { name: 'Foresight', text: 'Dodge the next 3 hits; each dodge hits back for 150%.', cd: 18, kind: 'shield', v: 3, passive: '5% chance to dodge' },
-  alder: { name: 'Rootgrip', text: 'Root every enemy on screen for 3 s and heal 25%.', cd: 28, kind: 'control', v: 1, r: 9999, t: 3, passive: 'Revive once a run at 40%' },
-  tor: { name: 'Door Wall', text: 'A shield that takes 6 s of hits without a scratch.', cd: 16, kind: 'shield', v: 99, t: 6, passive: 'Health +20%' },
-  bohdan: { name: 'Bell Toll', text: 'Stun all within 5 m for 2 s and deal 150%.', cd: 14, kind: 'burst', v: 1.5, r: 220, t: 2, passive: 'Reflect 10% of damage taken' },
-  kael: { name: 'Last Stand', text: 'Take 70% less damage and reflect 50% for 8 s.', cd: 24, kind: 'buff', v: 0.3, t: 8, passive: 'Health +40%' },
-  olena: { name: 'Field Dressing', text: 'Heal 35% of your health over 3 s.', cd: 18, kind: 'heal', v: 0.35, t: 3, passive: '+1 health a second' },
-  ruzha: { name: 'Bee Swarm', text: 'Bees sting 3 enemies for 50% a second for 8 s.', cd: 20, kind: 'summon', v: 0.5, t: 8, n: 3, passive: 'Heal pickups +30%' },
-  marta: { name: 'Lightstitch', text: 'Stitch 5 enemies together; a hit on one hits all, 6 s.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
-  pylyp: { name: 'Spider Drone', text: 'His spider gathers drops and shoots for 60% for 15 s.', cd: 20, kind: 'summon', v: 0.6, t: 15, n: 1, passive: 'Pickup radius +40%' },
+  alder: { name: 'Rootgrip', text: 'Root every enemy on screen for 3\u00a0s and heal 25%.', cd: 28, kind: 'control', v: 1, r: 9999, t: 3, passive: 'Revive once a run at 40%' },
+  tor: { name: 'Door Wall', text: 'A shield that takes 6\u00a0s of hits without a scratch.', cd: 16, kind: 'shield', v: 99, t: 6, passive: 'Health +20%' },
+  bohdan: { name: 'Bell Toll', text: 'Stun all within 5\u00a0m for 2\u00a0s and deal 150%.', cd: 14, kind: 'burst', v: 1.5, r: 220, t: 2, passive: 'Reflect 10% of damage taken' },
+  kael: { name: 'Last Stand', text: 'Take 70% less damage and reflect 50% for 8\u00a0s.', cd: 24, kind: 'buff', v: 0.3, t: 8, passive: 'Health +40%' },
+  olena: { name: 'Field Dressing', text: 'Heal 35% of your health over 3\u00a0s.', cd: 18, kind: 'heal', v: 0.35, t: 3, passive: '+1 health a second' },
+  ruzha: { name: 'Bee Swarm', text: 'Bees sting 3 enemies for 50% a second for 8\u00a0s.', cd: 20, kind: 'summon', v: 0.5, t: 8, n: 3, passive: 'Heal pickups +30%' },
+  marta: { name: 'Lightstitch', text: 'Stitch 5 enemies together; a hit on one hits all, 6\u00a0s.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
+  pylyp: { name: 'Spider Drone', text: 'His spider gathers drops and shoots for 60% for 15\u00a0s.', cd: 20, kind: 'summon', v: 0.6, t: 15, n: 1, passive: 'Pickup radius +40%' },
   yevka: { name: 'Bellows Blast', text: 'A cone of forge wind: 150% damage, pushes enemies back.', cd: 12, kind: 'burst', v: 1.5, r: 200, passive: 'Strike zone in the Furnace +5%' },
-  taras: { name: 'Quench', text: 'Freeze every enemy on screen for 2.5 s.', cd: 22, kind: 'control', v: 1, r: 9000, t: 2.5, passive: 'Frozen enemies drop ore 10% more' },
+  taras: { name: 'Quench', text: 'Freeze every enemy on screen for 2.5\u00a0s.', cd: 22, kind: 'control', v: 1, r: 9000, t: 2.5, passive: 'Frozen enemies drop ore 10% more' },
   zoryana: { name: 'Shardfall', text: '5 falling shards, 400% each.', cd: 25, kind: 'fan', v: 4, n: 5, passive: 'Her gear counts 20% stronger' },
   kit: { name: 'Wire Mines', text: 'Drop 4 mines that burst for 250%.', cd: 14, kind: 'dash', v: 2.5, r: 160, passive: 'Pickup radius +15%' },
-  myron: { name: 'Live Wire', text: 'An aura of lightning, 60% a second for 6 s.', cd: 18, kind: 'zone', v: 0.6, r: 170, t: 6, passive: '+10% crit chance' },
-  lesya: { name: 'Glyph Lock', text: 'Lock every enemy near you in runes for 3 s.', cd: 16, kind: 'control', v: 1, r: 260, t: 3, passive: '+20% damage to elites' },
-  yarko: { name: 'Snare Field', text: 'Root enemies within 5 m for 3 s.', cd: 16, kind: 'control', v: 1, r: 230, t: 3, passive: 'Speed +10%' },
-  bila: { name: 'Owl Sight', text: 'Every hit lands 50% harder for 8 s.', cd: 22, kind: 'buff', v: 1.5, t: 8, passive: '+15% crit chance' },
-  vovk: { name: 'Pack Howl', text: 'Three wolves fight for 12 s, 100% bites.', cd: 26, kind: 'summon', v: 1, t: 12, n: 3, passive: 'Summons last 30% longer' },
-  zina: { name: 'Dark Leaves', text: 'Enemies near you take 30% a second for 8 s and slow down.', cd: 16, kind: 'zone', v: 0.3, r: 220, t: 8, passive: 'One free card reroll per run' },
-  iryna: { name: 'Mirror Twin', text: 'Her reflection attacks beside her for 8 s.', cd: 20, kind: 'summon', v: 0.6, t: 8, n: 1, passive: 'Superpower comes back 8% faster' },
+  myron: { name: 'Live Wire', text: 'An aura of lightning, 60% a second for 6\u00a0s.', cd: 18, kind: 'zone', v: 0.6, r: 170, t: 6, passive: '+10% crit chance' },
+  lesya: { name: 'Glyph Lock', text: 'Lock every enemy near you in runes for 3\u00a0s.', cd: 16, kind: 'control', v: 1, r: 260, t: 3, passive: '+20% damage to elites' },
+  yarko: { name: 'Snare Field', text: 'Root enemies within 5\u00a0m for 3\u00a0s.', cd: 16, kind: 'control', v: 1, r: 230, t: 3, passive: 'Speed +10%' },
+  bila: { name: 'Owl Sight', text: 'Every hit lands 50% harder for 8\u00a0s.', cd: 22, kind: 'buff', v: 1.5, t: 8, passive: '+15% crit chance' },
+  vovk: { name: 'Pack Howl', text: 'Three wolves fight for 12\u00a0s, 100% bites.', cd: 26, kind: 'summon', v: 1, t: 12, n: 3, passive: 'Summons last 30% longer' },
+  zina: { name: 'Dark Leaves', text: 'Enemies near you take 30% a second for 8\u00a0s and slow down.', cd: 16, kind: 'zone', v: 0.3, r: 220, t: 8, passive: 'One free card reroll per run' },
+  iryna: { name: 'Mirror Twin', text: 'Her reflection attacks beside her for 8\u00a0s.', cd: 20, kind: 'summon', v: 0.6, t: 8, n: 1, passive: 'Superpower comes back 8% faster' },
   svit: { name: 'Lantern Bloom', text: '600% to every enemy on screen.', cd: 30, kind: 'burst', v: 6, r: 9000, passive: 'Heal pickups +30%' },
   stepan: { name: 'Millstone', text: 'Roll a millstone through a line: 300%.', cd: 12, kind: 'cone', v: 3, r: 420, passive: 'Health +20%' },
-  halyna: { name: 'Palisade', text: 'A wall of stakes stops every hit for 5 s.', cd: 20, kind: 'shield', v: 99, t: 5, passive: 'Health +30%' },
-  fedir: { name: 'Splint Up', text: 'Heal 25% and move 30% faster for 8 s.', cd: 15, kind: 'heal', v: 0.25, t: 8, passive: '+1 health a second' },
+  halyna: { name: 'Palisade', text: 'A wall of stakes stops every hit for 5\u00a0s.', cd: 20, kind: 'shield', v: 99, t: 5, passive: 'Health +30%' },
+  fedir: { name: 'Splint Up', text: 'Heal 25% and move 30% faster for 8\u00a0s.', cd: 15, kind: 'heal', v: 0.25, t: 8, passive: '+1 health a second' },
   lada: { name: 'Moss Bed', text: 'A moss patch slows enemies and burns them 40% a second.', cd: 22, kind: 'zone', v: 0.4, r: 200, t: 8, passive: 'Heal pickups +50%' },
-  ivo: { name: 'Grapple', text: 'Dash 6 m with a hook; three bursts of 250%.', cd: 9, kind: 'dash', v: 2.5, r: 240, passive: 'Speed +10%' },
+  ivo: { name: 'Grapple', text: 'Dash 6\u00a0m with a hook; three bursts of 250%.', cd: 9, kind: 'dash', v: 2.5, r: 240, passive: 'Speed +10%' },
   orysia: { name: 'Smoke Lantern', text: 'Smoke hides you: dodge the next 4 hits.', cd: 16, kind: 'shield', v: 4, passive: '8% chance to dodge' },
-  mykyta: { name: 'Tunnel', text: 'Burrow and erupt: 350% around you, stun 1 s.', cd: 18, kind: 'burst', v: 3.5, r: 160, t: 1, passive: 'Ore drops +15%' },
+  mykyta: { name: 'Tunnel', text: 'Burrow and erupt: 350% around you, stun 1\u00a0s.', cd: 18, kind: 'burst', v: 3.5, r: 160, t: 1, passive: 'Ore drops +15%' },
   oles: { name: 'Nightwalk', text: 'A shadow strike: 12 blades, 150% each.', cd: 22, kind: 'fan', v: 1.5, n: 12, passive: '+10% crit chance' },
-  sava: { name: 'Chalk Dash', text: 'Dash 6 m and leave 3 marks that explode for 200%.', cd: 10, kind: 'dash', v: 2, r: 240, passive: 'Speed +10%' },
+  sava: { name: 'Chalk Dash', text: 'Dash 6\u00a0m and leave 3 marks that explode for 200%.', cd: 10, kind: 'dash', v: 2, r: 240, passive: 'Speed +10%' },
 };
