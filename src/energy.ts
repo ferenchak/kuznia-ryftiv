@@ -7,7 +7,7 @@ import { track } from './analytics';
 export const RUN_COST = 5;
 export const ENERGY_BASE = 20;
 export const REGEN_MIN = 12;
-/** Riftglass refill: +20 energy. The price rises by 10 with each refill on the same day, up to 50. */
+/** Minisol refill: +20 energy. The price rises by 10 with each refill on the same day, up to 50. */
 export const REFILL_ENERGY = 20;
 export const refillPrice = () => { const g = cx().S().gifts, n = g?.refill?.day === cx().dayKey() ? g.refill.n : 0; return Math.min(50, 10 + 10 * n); };
 
@@ -68,7 +68,7 @@ export async function energySheet(opts: { practise?: () => void } = {}) {
       <p class="ec-line">${n >= RUN_COST ? `Enough for ${Math.floor(n / RUN_COST)} ${Math.floor(n / RUN_COST) === 1 ? 'run' : 'runs'}.` : `Next run in ${fmtLeft(wait)}.`} A run costs ${RUN_COST}. One point every ${Math.round(regenMs() / 60000)} min${n >= cap ? ', paused while full' : ''}.</p>
       <ul class="ec-rows">
         ${gifts ? `<li><span class="ec-what"><b>Gifts</b>${chips({ energy: gifts })}</span><button class="btn sm primary" data-gifts>Open gifts</button></li>` : ''}
-        <li><span class="ec-what"><b>Refill</b>${chips({ energy: REFILL_ENERGY })}</span><button class="btn sm ${glassBalance() >= price ? 'teal' : ''}" data-refill>${glassBalance() >= price ? `${glassIcon(16)}${price}` : `Get Riftglass`}</button></li>
+        <li><span class="ec-what"><b>Refill</b>${chips({ energy: REFILL_ENERGY })}</span><button class="btn sm ${glassBalance() >= price ? 'teal' : ''}" data-refill>${glassBalance() >= price ? `${glassIcon(16)}${price}` : `Get Minisol`}</button></li>
       </ul>
       ${opts.practise && n < RUN_COST ? '<button class="ec-link" data-practise>Practise without rewards</button>' : ''}</div>`;
   };

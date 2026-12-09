@@ -449,9 +449,19 @@ export function createTown(opts: TownOpts): Town | null {
         }
         if (tips.length) { const tm = new THREE.Mesh(mergeGeometries(tips), glowMat); plotsG.add(tm); o.extra.push(tm); }
       } else if (p.kind !== 'npc') {
-        // v16: an open plot is a cyan foundation outline under a faint ghost of what can stand there (no grey crates)
-        const seal = new THREE.RingGeometry(o.pr * 0.7, o.pr * 0.76, 6, 1); seal.rotateX(-Math.PI / 2); seal.rotateY(Math.PI / 6); seal.translate(w.x, PH + 0.012, w.z);
-        const m = new THREE.Mesh(seal, new THREE.MeshBasicMaterial({ color: PAL.cyan, toneMapped: false, transparent: true, opacity: 0.55 })); plotsG.add(m); o.extra.push(m);
+        // v17: an open plot is already a building site for its own building: a laid stone footing, corner stakes with
+        // brass caps and a string line, a stack of cut stone, and a faint ghost of what will stand there.
+        const slab = new THREE.CylinderGeometry(o.pr * 0.74, o.pr * 0.78, 0.1, 6); slab.rotateY(Math.PI / 6); slab.translate(w.x, PH + 0.05, w.z); parts.push(paint(slab, solid(PAL.plaza, 0.1, 3)));
+        const inner = new THREE.CylinderGeometry(o.pr * 0.6, o.pr * 0.6, 0.12, 6); inner.rotateY(Math.PI / 6); inner.translate(w.x, PH + 0.06, w.z); parts.push(paint(inner, solid(PAL.stone, 0.12, 5)));
+        for (let i = 0; i < 6; i++) {
+          const a = i / 6 * Math.PI * 2, x = w.x + Math.cos(a) * o.pr * 0.76, z = w.z + Math.sin(a) * o.pr * 0.76;
+          const st = new THREE.BoxGeometry(0.07, 0.5, 0.07); st.translate(x, PH + 0.25, z); parts.push(paint(st, solid(PAL.wood, 0.1, i)));
+          const cap = new THREE.BoxGeometry(0.11, 0.06, 0.11); cap.translate(x, PH + 0.52, z); parts.push(paint(cap, solid(PAL.brass)));
+        }
+        const stack = (sx: number, sy: number, n: number) => { const v = W(sx, sy); for (let k = 0; k < n; k++) { const g = new THREE.BoxGeometry(0.34, 0.16, 0.22); g.rotateY(0.3 * k); g.translate(w.x + v.x, PH + 0.12 + 0.16 * k + 0.08, w.z + v.z); parts.push(paint(g, solid(PAL.rockHi, 0.12, k))); } };
+        stack(o.pr * 0.32, -o.pr * 0.28, 2); stack(-o.pr * 0.36, -o.pr * 0.2, 1);
+        const line = new THREE.RingGeometry(o.pr * 0.755, o.pr * 0.77, 6, 1); line.rotateX(-Math.PI / 2); line.rotateY(Math.PI / 6); line.translate(w.x, PH + 0.46, w.z);
+        const m = new THREE.Mesh(line, new THREE.MeshBasicMaterial({ color: PAL.cyan, toneMapped: false, transparent: true, opacity: 0.5 })); plotsG.add(m); o.extra.push(m);
       }
       if (parts.length) { const m = new THREE.Mesh(mergeGeometries(parts), vcStd); m.castShadow = true; plotsG.add(m); o.extra.push(m); }
     }

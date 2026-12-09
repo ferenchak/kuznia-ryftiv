@@ -1,0 +1,137 @@
+// v17: the Rift main screen. Ten tunnels in a row, one in front of the hero; swipe or the arrows to walk the row.
+// Side columns of round buttons (patrol, quick patrol, gifts on the left; endless, raids, tasks on the right),
+// the floor's chest rail and the Start button below. main.ts builds the model (all game state lives there);
+// this file only draws it and wires the taps, so switching tunnels never re-renders the screen or the 3D hero.
+import './v17rift.css';
+
+export interface RsChest { id: string; at: number; what: string; state: 'done' | 'ready' | ''; pos: number }
+export interface RsFloor {
+  d: number; name: string; art: string; best: number; rooms: number; rec: number; fill: number; chests: RsChest[];
+  locked: boolean; lock: string; // why it is locked, in one sentence
+}
+export interface RsSide { key: string; label: string; aria: string; icon: string; badge?: boolean; ring?: number; ember?: boolean }
+export interface RsModel {
+  floors: RsFloor[]; cur: number; first: boolean;
+  hero?: { name: string; power: number; cut: string };
+  canRaise: boolean;
+  start: { afford: boolean; cost: number; wait: string };
+  left: RsSide[]; right: RsSide[];
+}
+export interface RsDeps { svg: (d: string, s?: number) => string; lock: string; bolt: string; chest: string }
+export interface RsActions {
+  floor(d: number): void; start(): void; hero(): void; claim(id: string): void; raise(): void;
+  side(key: string): void; locked(msg: string): void; mountHero(host: HTMLElement): void; art(scope: ParentNode): void;
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+function info(f: RsFloor, first: boolean) {
+  const best = f.locked ? 'Locked' : f.best >= f.rooms ? `Cleared, all ${f.rooms} rooms` : f.best ? `Best: room ${f.best} of ${f.rooms}` : first ? 'Your first delve' : 'Not entered yet';
+  return `<p class="rs-no">Floor ${f.d}</p><h1 class="rs-name">${esc(f.name)}</h1><p class="rs-best ${f.locked ? 'lk' : ''}">${best}</p>`;
+}
+function pow(m: RsModel, f: RsFloor) {
+  const h = m.hero; if (!h) return '';
+  const low = h.power < f.rec;
+  return `<span class="rs-pow ${low ? 'low' : ''}" aria-label="${esc(h.name)}, power ${h.power}, recommended ${f.rec}"><span class="rs-pn">${esc(h.name)}</span><span class="rs-pv"><b>${h.power}</b><small>of ${f.rec}</small></span></span>${low && m.canRaise ? '<button class="rs-raise" data-rs-raise>Raise power</button>' : ''}`;
+}
+function rail(f: RsFloor, d: RsDeps) {
+  if (f.locked) return '';
+  return `<div class="rs-rail"><span class="rs-fill" aria-hidden="true"><i style="width:${f.fill}%"></i></span>${f.chests.map(c =>
+    `<button class="rs-chest ${c.state}" style="--at:${c.pos}%" data-ms="${c.id}" ${c.state === 'ready' ? '' : 'aria-disabled="true"'} aria-label="Room ${c.at} chest, ${esc(c.what)}. ${c.state === 'done' ? 'Claimed' : c.state === 'ready' ? 'Tap to claim' : `Reach room ${c.at}`}">${d.chest}</button>`).join('')}</div>`;
+}
+function go(m: RsModel, f: RsFloor, d: RsDeps) {
+  const bolt = `<span class="rs-cost">${d.bolt}${m.start.cost}</span>`;
+  if (f.locked) return `<button class="btn secondary big rs-start lk" id="rs-start" aria-disabled="true" aria-label="Locked. ${esc(f.lock)}">${d.svg(d.lock, 20)}Locked</button>`;
+  if (m.first) return `<button class="btn primary big rs-start" id="rs-start" aria-label="Start. The first run is free">Start<small>First run is free</small></button>`;
+  if (m.start.afford) return `<button class="btn primary big rs-start" id="rs-start" aria-label="Start. Costs ${m.start.cost} energy">Start${bolt}</button>`;
+  return `<button class="btn secondary big rs-start wait" id="rs-start" aria-label="Not enough energy: ${m.start.cost} in ${m.start.wait}. Refill">Refill<small>${m.start.cost} energy in ${m.start.wait}</small></button>`;
+}
+function tunnel(f: RsFloor, i: number, cur: number, d: RsDeps) {
+  return `<div class="rs-slide ${i === cur ? 'on' : Math.abs(i - cur) > 1 ? 'far' : ''} ${f.locked ? 'locked' : ''}" data-i="${i}" aria-hidden="${i !== cur}">
+    <div class="rs-mouth"><img class="rs-far" src="${f.art}" alt="" decoding="async" draggable="false" ${Math.abs(i - cur) > 2 ? 'loading="lazy"' : ''}>
+      <span class="rs-glow"></span><span class="rs-rib r3"></span><span class="rs-rib r2"></span><span class="rs-rib r1"></span><span class="rs-shade"></span></div>
+    ${f.locked ? `<span class="rs-lock">${d.svg(d.lock, 26)}<small>${esc(f.lock)}</small></span>` : ''}
+  </div>`;
+}
+function side(s: RsSide) {
+  return `<button class="rs-sb ${s.ember ? 'ember' : ''}" data-rs-side="${s.key}" aria-label="${esc(s.aria)}">
+    <span class="rs-disc" ${s.ring !== undefined ? `style="--ring:${Math.round(s.ring * 100)}%"` : ''}>${s.ring !== undefined ? '<i class="rs-ring" aria-hidden="true"></i>' : ''}${s.icon}</span>
+    <span class="rs-sl">${s.label}</span>${s.badge ? '<b class="rs-dot" aria-hidden="true"></b>' : ''}</button>`;
+}
+
+export function riftScreen(m: RsModel, d: RsDeps) {
+  const f = m.floors[m.cur], many = m.floors.length > 1;
+  return `<section class="rs ${m.first ? 'first' : ''}" style="--n:${m.floors.length}" aria-roledescription="Rift tunnels">
+    <header class="rs-info" aria-live="polite">${info(f, m.first)}</header>
+    ${m.left.length ? `<nav class="rs-side l" aria-label="Patrol and gifts">${m.left.map(side).join('')}</nav>` : ''}
+    ${m.right.length ? `<nav class="rs-side r" aria-label="Modes and tasks">${m.right.map(side).join('')}</nav>` : ''}
+    <div class="rs-stage"><div class="rs-in">
+      <div class="rs-strip" style="--i:${m.cur}">${m.floors.map((x, i) => tunnel(x, i, m.cur, d)).join('')}</div>
+      <span class="rs-ledge" aria-hidden="true"></span>
+      <button class="rs-hero m3d" id="rv-hero" aria-label="${m.hero ? `${esc(m.hero.name)}, power ${m.hero.power}. Change hero` : 'Heroes'}">${m.hero?.cut ?? ''}</button>
+      ${many ? `<button class="rs-arrow l" data-rs-step="-1" aria-label="Previous floor" ${m.cur <= 0 ? 'disabled' : ''}>${d.svg('<path d="M15 5l-7 7 7 7"/>', 22)}</button>
+      <button class="rs-arrow r" data-rs-step="1" aria-label="Next floor" ${m.cur >= m.floors.length - 1 ? 'disabled' : ''}>${d.svg('<path d="M9 5l7 7-7 7"/>', 22)}</button>` : ''}
+      <div class="rs-powrow">${pow(m, f)}</div>
+    </div></div>
+    <div class="rs-track">${rail(f, d)}</div>
+    <div class="rs-go">${go(m, f, d)}</div>
+  </section>`;
+}
+
+export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) {
+  const sec = root.querySelector<HTMLElement>('.rs'); if (!sec) return;
+  const strip = sec.querySelector<HTMLElement>('.rs-strip')!, stage = sec.querySelector<HTMLElement>('.rs-stage')!;
+  const hero = sec.querySelector<HTMLElement>('#rv-hero');
+  if (hero) a.mountHero(hero);
+  let cur = m.cur;
+  const show = (i: number) => {
+    i = Math.max(0, Math.min(m.floors.length - 1, i)); if (i === cur) { strip.style.setProperty('--dx', '0px'); return; }
+    cur = i; const f = m.floors[i];
+    strip.style.setProperty('--i', String(i)); strip.style.setProperty('--dx', '0px');
+    strip.querySelectorAll<HTMLElement>('.rs-slide').forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('far', Math.abs(k - i) > 1); s.setAttribute('aria-hidden', String(k !== i)); });
+    sec.querySelector('.rs-info')!.innerHTML = info(f, m.first);
+    sec.querySelector('.rs-powrow')!.innerHTML = pow(m, f);
+    sec.querySelector('.rs-track')!.innerHTML = rail(f, d);
+    sec.querySelector('.rs-go')!.innerHTML = go(m, f, d);
+    a.art(sec.querySelector('.rs-track')!);
+    sec.querySelectorAll<HTMLButtonElement>('[data-rs-step]').forEach(b => b.disabled = +b.dataset.rsStep! < 0 ? i <= 0 : i >= m.floors.length - 1);
+    a.floor(f.d);
+  };
+  // one delegated listener: the parts below the tunnel are redrawn on every switch
+  let swiped = false;
+  sec.addEventListener('click', e => {
+    if (swiped) { swiped = false; e.preventDefault(); e.stopPropagation(); return; }
+    const t = e.target as HTMLElement, f = m.floors[cur];
+    const step = t.closest<HTMLElement>('[data-rs-step]'); if (step) { show(cur + +step.dataset.rsStep!); return; }
+    const ch = t.closest<HTMLElement>('[data-ms]'); if (ch) { if (ch.classList.contains('ready')) a.claim(ch.dataset.ms!); return; }
+    if (t.closest('[data-rs-raise]')) { a.raise(); return; }
+    const sb = t.closest<HTMLElement>('[data-rs-side]'); if (sb) { a.side(sb.dataset.rsSide!); return; }
+    if (t.closest('#rs-start')) { if (f.locked) a.locked(f.lock); else a.start(); return; }
+    if (t.closest('#rv-hero')) { a.hero(); return; }
+    // a tap on a neighbouring tunnel walks to it
+    const sl = t.closest<HTMLElement>('.rs-slide'); if (sl && !sl.classList.contains('on')) show(+sl.dataset.i!);
+  }, true);
+  sec.addEventListener('keydown', e => {
+    if ((e.target as HTMLElement).closest('input, select, textarea')) return;
+    if (e.key === 'ArrowLeft') { show(cur - 1); e.preventDefault(); } else if (e.key === 'ArrowRight') { show(cur + 1); e.preventDefault(); }
+  });
+  // swipe: the strip follows the finger, and past a third of a tunnel it walks one step
+  if (m.floors.length < 2) return;
+  let x0 = 0, y0 = 0, id = -1, horiz: boolean | null = null;
+  stage.addEventListener('pointerdown', e => { if (e.button) return; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; horiz = null; });
+  stage.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (horiz === null && Math.hypot(dx, dy) > 8) { horiz = Math.abs(dx) > Math.abs(dy); if (horiz) { strip.classList.add('drag'); stage.setPointerCapture(id); } }
+    if (horiz) strip.style.setProperty('--dx', `${dx}px`);
+  });
+  const end = (e: PointerEvent) => {
+    if (e.pointerId !== id) return; id = -1; strip.classList.remove('drag');
+    if (!horiz) return;
+    const dx = e.clientX - x0, w = strip.querySelector<HTMLElement>('.rs-slide')!.offsetWidth;
+    swiped = Math.abs(dx) > 8;
+    if (Math.abs(dx) > Math.min(70, w / 3)) show(cur + (dx < 0 ? 1 : -1)); else strip.style.setProperty('--dx', '0px');
+    setTimeout(() => { swiped = false; }, 50);
+  };
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+}

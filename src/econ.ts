@@ -9,7 +9,7 @@ export type Stat = 'atk' | 'hp' | 'crit';
 export interface EconState {
   /** Archero-style energy: n can sit above the cap when it came from gifts. */
   energy?: Energy;
-  /** Riftglass: bought on devnet or given as gifts. Bound to the player: never sold, listed, traded or converted. */
+  /** Minisol: bought on devnet or given as gifts. Bound to the player: never sold, listed, traded or converted. */
   glass?: number; glassBought?: number;
   talents?: Record<string, number>;
   gifts?: { free?: number; freeN?: number; lv?: number; got?: string[]; refill?: { day: string; n: number } };
@@ -40,7 +40,7 @@ export const cx = () => C;
 export const svg = (d: string, s = 22) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const BOLT = '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>';
 export const CLOSE = '<path d="M6 6l12 12M18 6L6 18"/>';
-/** Riftglass: a cut crystal, cyan face to violet face. Inline so it never waits on art. */
+/** Minisol: a cut crystal, cyan face to violet face. Inline so it never waits on art. */
 export const glassIcon = (s = 18) => `<svg class="rg-ic" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M12 1.5l7.5 6.2-7.5 14.8L4.5 7.7z" fill="#7c4ddb"/><path d="M12 1.5l7.5 6.2H12z" fill="#b99cff"/><path d="M12 1.5L4.5 7.7H12z" fill="#5ee9ff"/><path d="M4.5 7.7H12v14.8z" fill="#21b6d8"/><path d="M12 7.7h7.5L12 22.5z" fill="#6a3cc9"/><path d="M12 1.5l7.5 6.2-7.5 14.8L4.5 7.7z" fill="none" stroke="#0e1420" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
 export const boltIcon = (s = 16) => `<svg class="en-ic" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#ffc247" stroke="#0e1420" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 
@@ -58,7 +58,7 @@ export function chips(r: Reward, have?: Partial<Record<keyof Reward, number>>) {
     const short = have && (have[k] ?? 0) < n;
     return `<span class="ec-chip ${short ? 'short' : ''}" aria-label="${n} ${label}${short ? ', not enough' : ''}">${ic}<b>${fmtN(n)}</b></span>`;
   };
-  return `<span class="ec-chips">${one('gold', '<i class="coin"></i>', 'gold')}${one('dust', '<i class="dust"></i>', 'dust')}${one('energy', boltIcon(15), 'energy')}${one('glass', glassIcon(15), 'Riftglass')}${one('key', svg('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>', 15), r.key === 1 ? 'Guild key' : 'Guild keys')}${one('ore', svg('<path d="M12 3l7 6-7 12-7-12z"/>', 15), 'Rare ore')}</span>`;
+  return `<span class="ec-chips">${one('gold', '<i class="coin"></i>', 'gold')}${one('dust', '<i class="dust"></i>', 'dust')}${one('energy', boltIcon(15), 'energy')}${one('glass', glassIcon(15), 'Minisol')}${one('key', svg('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>', 15), r.key === 1 ? 'Guild key' : 'Guild keys')}${one('ore', svg('<path d="M12 3l7 6-7 12-7-12z"/>', 15), 'Rare ore')}</span>`;
 }
 /** A modal sheet with a close button; Escape closes it. */
 export function sheet(cls: string, title: string, body: string) {

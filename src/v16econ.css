@@ -1,7 +1,7 @@
 /* =====================================================================
-   v16 economy: energy, Riftglass, upgrades, gifts, sent raids, compact building sheet.
+   v16 economy: energy, Minisol, upgrades, gifts, sent raids, compact building sheet.
    Keeps the night hall from style.css: iron plates, bone text #f3ead8, flame #ffc247 (energy, ready),
-   rift teal #3fe6ff (progress). Riftglass owns cyan-to-violet (#5ee9ff → #7c4ddb) and nothing else uses it.
+   rift teal #3fe6ff (progress). Minisol owns cyan-to-violet (#5ee9ff → #7c4ddb) and nothing else uses it.
    Costs are chips, never sentences; a chip the player can't pay turns red. One main button per sheet.
    No idle motion here: the only movement answers a tap.
    ===================================================================== */
@@ -91,7 +91,7 @@
 .holdpick .en-line { display: flex; align-items: center; gap: 6px; }
 .holdpick .en-line b { font: 700 15px var(--ui); color: var(--bone); }
 
-/* ---------- Riftglass ---------- */
+/* ---------- Minisol ---------- */
 .rg-bal { margin: 0; display: flex; align-items: center; gap: 8px; }
 .rg-bal b { font: 800 32px/1 var(--ui); color: #e6dcff; font-variant-numeric: tabular-nums; }
 .rg-packs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

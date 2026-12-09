@@ -1,4 +1,4 @@
-// v16 Riftglass: the premium currency. Bought with a signed devnet SOL payment (same flow as a key),
+// v16 Minisol: the premium currency. Bought with a signed devnet SOL payment (same flow as a key),
 // or given as gifts. It is bound to the player: it cannot be sold, listed, traded, or turned into SOL or gold.
 // It is spent only on upgrades: finishing a building now, energy refills, hero steps past the Hall's cap, gear upgrades.
 import { cx, sheet, redraw, glassIcon, fmtN, chips } from './econ';
@@ -6,7 +6,7 @@ import { payOnDevnet, explorerTx } from './chain';
 import { sfx } from './sound';
 import { track } from './analytics';
 
-export const PREMIUM_NAME = 'Riftglass';
+export const PREMIUM_NAME = 'Minisol';
 export interface PremiumPack { id: 'pouch' | 'cluster' | 'geode'; name: string; glass: number; sol: number }
 /** Devnet prices. Devnet SOL is free test money and goes to the incinerator. */
 export const PREMIUM_PACKS: PremiumPack[] = [
@@ -23,18 +23,18 @@ export function spendGlass(n: number, what: string) {
   S.glass = (S.glass ?? 0) - n; track('premium_spent', { amount: n, what }); return true;
 }
 let buying = false;
-/** Buys one pack: the wallet signs a devnet payment, then the Riftglass is added. Resolves true on success. */
+/** Buys one pack: the wallet signs a devnet payment, then the Minisol is added. Resolves true on success. */
 export async function buyPremiumPack(id: PremiumPack['id']): Promise<boolean> {
   const p = PREMIUM_PACKS.find(x => x.id === id), S = cx().S();
   if (!p || buying) return false;
-  if (!S.wallet) { cx().toast('Connect a wallet to buy Riftglass on devnet.', 'warn'); return false; }
+  if (!S.wallet) { cx().toast('Connect a wallet to buy Minisol on devnet.', 'warn'); return false; }
   buying = true;
   try {
     const sig = await payOnDevnet(S.wallet, p.sol);
     S.glass = (S.glass ?? 0) + p.glass; S.glassBought = (S.glassBought ?? 0) + p.glass;
-    (S.trades ??= []).unshift({ at: Date.now(), text: `Bought ${p.glass} Riftglass for ${p.sol} devnet SOL.`, sig });
+    (S.trades ??= []).unshift({ at: Date.now(), text: `Bought ${p.glass} Minisol for ${p.sol} devnet SOL.`, sig });
     cx().save(); sfx('coin'); track('premium_bought', { pack: p.id, chain: 'devnet' });
-    cx().toast(`+${p.glass} Riftglass`, 'epic'); cx().render();
+    cx().toast(`+${p.glass} Minisol`, 'epic'); cx().render();
     return true;
   } catch (err) {
     cx().toast((err as Error).message?.slice(0, 140) || 'The payment was not signed.', 'warn');
@@ -43,12 +43,12 @@ export async function buyPremiumPack(id: PremiumPack['id']): Promise<boolean> {
 }
 
 // ---------- top bar ----------
-export const glassPill = () => `<button class="chip rg-chip" data-glass aria-label="${glassBalance()} Riftglass. Get more">${glassIcon(18)}<b>${fmtN(glassBalance())}</b></button>`;
+export const glassPill = () => `<button class="chip rg-chip" data-glass aria-label="${glassBalance()} Minisol. Get more">${glassIcon(18)}<b>${fmtN(glassBalance())}</b></button>`;
 
-// ---------- the Riftglass sheet ----------
+// ---------- the Minisol sheet ----------
 export function premiumSheet() {
   const body = () => {
-    const S = cx().S(), last = (S.trades ?? []).find(t => t.text.includes('Riftglass') && t.sig);
+    const S = cx().S(), last = (S.trades ?? []).find(t => t.text.includes('Minisol') && t.sig);
     return `<div class="ec-body">
       <p class="rg-bal">${glassIcon(30)}<b>${fmtN(glassBalance())}</b></p>
       <p class="ec-line">Finish buildings now, refill energy, train heroes past the Hall and upgrade gear. Bound to you: it can't be sold or traded.</p>
@@ -68,5 +68,5 @@ export function premiumSheet() {
   });
   bindAll();
 }
-/** A Riftglass price as a chip (for upgrade buttons). */
+/** A Minisol price as a chip (for upgrade buttons). */
 export const glassCost = (n: number) => chips({ glass: n }, { glass: glassBalance() });

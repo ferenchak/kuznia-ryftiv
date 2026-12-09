@@ -213,7 +213,7 @@ function procLayout(rnd: () => number): LayoutItem[] {
 interface Enemy { k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
   /** v16 attack state: tell length, recovery left (open to +25% damage), time to the next attack, lunge already hit, spit recoil. */
   tellD?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number }
-interface Shot { kind?: 'arrow' | 'bolt' | 'knife' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
+interface Shot { kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
 interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key' | 'gold'; v: number; t: number; g?: boolean; fl?: number; fx0?: number; fy0?: number }
 interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; kind?: 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
 interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?: number; heal?: number; boom?: number; fire?: boolean; t0?: number }
@@ -749,9 +749,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     let pend: Pend | null = null;
     const later: { t: number; f: () => void }[] = [];
     const hv = { x: 0, y: 0, h: 0 };
-    /** Where a shot leaves: the weapon hand of the 3D hero (projected to the ground plus a height), else a hand's reach ahead. */
-    function handPos(a: number) {
-      if (r3 && r3.heroHand(hv) && Math.hypot(hv.x - P.x, hv.y - (P.y + 28)) < 120) return { x: hv.x, y: hv.y, h: hv.h };
+    /** Where shot i leaves: v17, the muzzle of the 3D hero's weapon (projected to the ground plus a height: the rifle's
+     *  muzzle, the bow, the staff's crystal, the injector; the scout's odd shots from the left pistol), else a hand's reach ahead. */
+    function handPos(a: number, i = 0) {
+      if (r3 && r3.heroHand(hv, i) && Math.hypot(hv.x - P.x, hv.y - (P.y + 28)) < 140) return { x: hv.x, y: hv.y, h: hv.h };
       return { x: P.x + Math.cos(a) * 26, y: P.y + 10 + Math.sin(a) * 10, h: 40 };
     }
     const sparks = (x: number, y: number, col: string, n: number, sp0 = 120) => { if (fxs.length > 150) return; for (let i = 0; i < n; i++) { const a = rnd() * 6.28, sp = sp0 + rnd() * 200; fxs.push({ kind: 'spark', x, y, r: 3, t: 0, life: 0.28, col, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7 }); } };
@@ -831,20 +832,33 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           P.lunge = 0.12;
         } else {
           const from = handPos(a0);
-          const fire = (a: number, mul: number) => {
-            if (h.cls === 'hacker') { beam(from, a, A * mul * 0.9, 1 + (h.sp.passive.startsWith('+1 chain') ? 1 : 0) + Math.round(v('glance'))); return; }
-            const k: Shot['kind'] = h.cls === 'hunter' ? 'arrow' : h.cls === 'scout' ? 'knife' : h.cls === 'medic' ? 'flask' : h.cls === 'oracle' ? 'orb' : 'bolt';
+          const fire = (a: number, mul: number, src = from) => {
+            if (h.cls === 'hacker') { beam(src, a, A * mul * 0.9, 1 + (h.sp.passive.startsWith('+1 chain') ? 1 : 0) + Math.round(v('glance'))); return; }
+            const k: Shot['kind'] = h.cls === 'hunter' ? 'arrow' : h.cls === 'scout' ? 'bullet' : h.cls === 'medic' ? 'flask' : h.cls === 'oracle' ? 'orb' : 'bolt';
             const sp2 = { hunter: 780, scout: 820, medic: 520, oracle: 600 }[h.cls] ?? 640;
             // The flask is lobbed to where the target stands and bursts there.
-            const dist = aim ? Math.hypot(aim.x - from.x, aim.y - from.y) : 400, life0 = k === 'flask' ? Math.max(0.25, Math.min(0.95, dist / sp2)) : 0.9;
-            shots.push({ kind: k, x: from.x, y: from.y, h: from.h, h0: from.h, life0, land: k === 'flask', vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2, r: k === 'flask' ? 12 : 9, life: life0,
+            const dist = aim ? Math.hypot(aim.x - src.x, aim.y - src.y) : 400, life0 = k === 'flask' ? Math.max(0.25, Math.min(0.95, dist / sp2)) : 0.9;
+            shots.push({ kind: k, x: src.x, y: src.y, h: src.h, h0: src.h, life0, land: k === 'flask', vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2, r: k === 'flask' ? 12 : 9, life: life0,
               dmg: A * mul * ({ hunter: 1.1, scout: 0.5, medic: 0.8, oracle: 0.6 }[h.cls] ?? 0.9), chain: Math.round(v('glance')),
               splash: k === 'flask' ? 70 : 0, pierce: 0, hit: new Set(), col: wcol });
           };
           const n = (h.cls === 'scout' ? 2 : 1) + extra, spread = h.cls === 'scout' ? 0.12 : 0.18;
           // aimed from the hand, not the body, so a beam or a bolt runs true to the target
           const aH = aim ? Math.atan2(aim.y - from.y, aim.x - from.x) : a0;
-          for (let i = 0; i < n; i++) fire(aH + (i - (n - 1) / 2) * spread, 1);
+          // v17: the scout's twin pistols fire one after the other (right, then left 0.07 s later, as the pose kicks);
+          // each shot leaves its own muzzle, aimed from there.
+          if (h.cls === 'scout') for (let i = 0; i < n; i++) {
+            const off = (i - (n - 1) / 2) * spread, go = () => { const src = handPos(a0, i); const at = aim && (!tg || !tg.dead) ? Math.atan2(aim.y - src.y, aim.x - src.x) : a0; fire(at + off, 1, src); };
+            if (i % 2 && !reduced()) later.push({ t: 0.07, f: go }); else go();
+          }
+          else for (let i = 0; i < n; i++) fire(aH + (i - (n - 1) / 2) * spread, 1);
+          // v17: the rune rifle fires a three-shot burst; the first carries the damage, the two after it are tracers from
+          // the muzzle (timed with the rifle's recoil and flash), toward the same foe. None with reduced motion.
+          if (h.cls === 'hacker' && !reduced()) for (const dt2 of [0.08, 0.16]) later.push({ t: dt2, f: () => {
+            if (ended || fxs.length >= 160) return; const src = handPos(a0); const e2 = tg && !tg.dead ? tg : null;
+            const ex = e2 ? e2.x : src.x + Math.cos(aH) * 420, ey = e2 ? e2.y : src.y + Math.sin(aH) * 420;
+            fxs.push({ kind: 'beam', x: src.x, y: src.y, h: src.h, x2: ex + (rnd() - 0.5) * 16, y2: ey + (rnd() - 0.5) * 10, h2: e2 ? 46 : src.h * 0.8, r: 0, t: 0, life: 0.14, col: wcol });
+          } });
           // The oracle's motes already take Flanking brands and Backbiter; for the others they add side and back shots.
           if (h.cls !== 'oracle') { if (v('flank')) { fire(a0 - Math.PI / 2, v('flank')); fire(a0 + Math.PI / 2, v('flank')); } if (v('rear')) fire(a0 + Math.PI, v('rear')); }
           P.lunge = 0.08;
@@ -1472,6 +1486,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(10, 0); ctx.stroke();
           ctx.fillStyle = '#e8eef5'; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(8, -5); ctx.lineTo(8, 5); ctx.closePath(); ctx.fill();
           ctx.fillStyle = '#c99a4b'; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(-24, -5); ctx.lineTo(-12, 0); ctx.lineTo(-24, 5); ctx.closePath(); ctx.fill();
+        } else if (s.kind === 'bullet') {
+          // v17: a pistol round: a hot brass core with a short pale tracer
+          ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55; ctx.strokeStyle = '#ffd8a0'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-46 * tl, 0); ctx.lineTo(-4, 0); ctx.stroke();
+          ctx.globalAlpha = 1; ctx.fillStyle = '#fff4dc'; ctx.beginPath(); ctx.ellipse(0, 0, 7, 3.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c99a4b'; ctx.beginPath(); ctx.ellipse(-3, 0, 4, 2.5, 0, 0, 7); ctx.fill();
         } else if (s.kind === 'knife') {
           // a thrown dagger: a steel blade with a short pale streak
           ctx.globalAlpha = 0.6; ctx.strokeStyle = s.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-56 * tl, 0); ctx.lineTo(-8, 0); ctx.stroke(); ctx.globalAlpha = 1; ctx.scale(1.5, 1.5);
@@ -1836,7 +1854,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const fx = P.moving && !pend ? P.mx : Math.cos(P.face), fy = P.moving && !pend ? P.my : Math.sin(P.face);
         const gsp = Math.hypot(P.vx, P.vy), mv = P.moving || gsp > 40;
         // The run clip plays at the hero's real ground speed; a footfall it reports kicks up a small puff of dust.
-        if (r3.hero(P.x + lx, P.y + 28 + ly, mv && gsp > 1 ? P.vx / gsp : fx, mv && gsp > 1 ? P.vy / gsp : fy, mv, atkFlag, P.pace, frameDt, P.inv > 0 && (reduced() || Math.floor(t * 20) % 2 === 1), P.vx, P.vy) && frameDt > 0)
+        if (r3.hero(P.x + lx, P.y + 28 + ly, mv && gsp > 1 ? P.vx / gsp : fx, mv && gsp > 1 ? P.vy / gsp : fy, mv, atkFlag, P.pace, frameDt, P.inv > 0 && (reduced() || Math.floor(t * 20) % 2 === 1), P.vx, P.vy, Math.cos(P.face), Math.sin(P.face)) && frameDt > 0)
           puff(P.x + (rnd() - 0.5) * 16, P.y + 30, -P.vx / Math.max(1, gsp), -P.vy / Math.max(1, gsp));
         atkFlag = false;
         at(P.x, P.y + 28, r3.heroPx * 0.5);
@@ -1853,7 +1871,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (rig) {
         // Sized so the hero stands about as tall as a common foe, as in the genre.
         const S2 = 172, yaw = P.moving ? Math.atan2(P.mx, P.my) : Math.atan2(Math.cos(P.face), Math.sin(P.face));
-        rig.step(frameDt, P.moving, yaw, atkFlag, P.pace); atkFlag = false;
+        rig.step(frameDt, P.moving, yaw, atkFlag, P.pace, Math.atan2(Math.cos(P.face), Math.sin(P.face))); atkFlag = false;
         castShadow(rig.canvas, P.x + lx, P.y + 26 + ly, S2, S2, 0.86, 0, 1, true);
         if (P.inv > 0 && Math.floor(t * 20) % 2) ctx.globalAlpha = 0.55;
         outlined(rig.canvas, P.x + lx - S2 / 2, P.y + 30 + ly - S2 * 0.86, S2, S2); ctx.globalAlpha = 1;

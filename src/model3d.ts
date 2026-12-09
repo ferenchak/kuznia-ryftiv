@@ -12,6 +12,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { armHero, classFromUrl, type Armed } from './weapons3d';
 
 export interface StageOptions {
   size?: number;          // largest dimension after normalising, in world units (default 2)
@@ -21,9 +22,10 @@ export interface StageOptions {
   tilt?: number;          // camera elevation in radians (default 0.18)
   zoom?: number;          // >1 moves the camera closer than the bounding-sphere fit (default 1)
   bright?: boolean;       // showcase light: stronger sky fill and a soft front fill, for cards on a dark backdrop
+  weapon?: string | false; // v17: class whose weapon the hero holds (default: from a /models/heroes/<class>.glb url); false = none
 }
 
-export interface Stage { dispose(): void; pivot: THREE.Group; play(name: string): void; clips: string[] }
+export interface Stage { dispose(): void; pivot: THREE.Group; play(name: string): void; clips: string[]; /** v17: the class weapon in the hero's hands, if any. */ weapon: Armed | null }
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -66,7 +68,7 @@ export function normalise(object: THREE.Object3D, size = 2): THREE.Group {
 
 /** Render the GLB at `url` into `host`. Falls back silently (host keeps its 2D art) if WebGL or the file fails. */
 export async function mountModel(host: HTMLElement, url: string, opt: StageOptions = {}): Promise<Stage | null> {
-  const { size = 2, spin = 0.5, drag = true, clip, tilt = 0.18, zoom = 1, bright = false } = opt;
+  const { size = 2, spin = 0.5, drag = true, clip, tilt = 0.18, zoom = 1, bright = false, weapon } = opt;
   let source: THREE.Group;
   try { source = await load(url); } catch { return null; }
 
@@ -108,7 +110,13 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   const mixer = clips.length ? new THREE.AnimationMixer(model) : null;
   const chosen = typeof clip === 'string' ? THREE.AnimationClip.findByName(clips, clip) : clips[clip ?? 0];
   let curAct: THREE.AnimationAction | null = null;
+  // v17: a rigged hero holds its class weapon (weapons3d.ts), added after framing so the hero keeps its place in the frame.
+  // Its "attack" is the weapon's own strike (the clip's empty-handed swing is not played) and "victory" raises the weapon.
+  let armed: Armed | null = null;
+  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced });
   const play = (name: string) => {
+    if (armed && /attack/i.test(name)) { armed.attack(); armed.cheer(false); return; }
+    armed?.cheer(/victory|cheer/i.test(name));
     const c = THREE.AnimationClip.findByName(clips, name); if (!mixer || !c) return;
     const a = mixer.clipAction(c);
     // Strikes and cheers play once and settle back into the idle; idle and run loop.
@@ -148,16 +156,17 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       pivot.rotation.y += (reduced ? 0 : spin) * dt + velocity * dt;
     }
     mixer?.update(dt);
+    armed?.update(dt);
     renderer.render(scene, cam);
   });
 
   return {
-    pivot, play, clips: clips.map(c => c.name),
+    pivot, play, clips: clips.map(c => c.name), weapon: armed,
     dispose() {
       alive = false; renderer.setAnimationLoop(null); ro.disconnect(); io.disconnect();
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);
       removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-      mixer?.stopAllAction(); mixer?.uncacheRoot(model);
+      armed?.dispose(); mixer?.stopAllAction(); mixer?.uncacheRoot(model);
       model.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       env?.dispose(); renderer.forceContextLoss(); renderer.dispose(); canvas.remove();
     },

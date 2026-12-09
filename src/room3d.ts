@@ -64,12 +64,14 @@ export interface Room3D {
   /** A mark on the floor: shape 0 = disc (len, wid radii), 1 = lane from x, y along a (len, width). k = how full (0..1),
    *  col its colour (tells: red; summons: violet; trap warnings: ember). */
   tell(shape: 0 | 1, x: number, y: number, a: number, len: number, wid: number, k: number, col: string): void;
-  /** Feet at game point (x, y), facing game direction (dx, dy), moving at (vx, vy) game px/s. True on a footfall. */
-  hero(x: number, y: number, dx: number, dy: number, moving: boolean, attack: boolean, pace: number, dt: number, flash: boolean, vx?: number, vy?: number): boolean;
+  /** Feet at game point (x, y), facing game direction (dx, dy), moving at (vx, vy) game px/s. True on a footfall.
+   *  (ax, ay), v17: the game direction the weapon aims at; while it is up the torso turns to it over the running legs. */
+  hero(x: number, y: number, dx: number, dy: number, moving: boolean, attack: boolean, pace: number, dt: number, flash: boolean, vx?: number, vy?: number, ax?: number, ay?: number): boolean;
   /** Seconds from the start of the hero's swing to its strike frame (from the model's attack clip). */
   heroStrike: number;
-  /** The hero's weapon hand: ground point (x, y) under it and its height h, in game px. False without a model. */
-  heroHand(out: { x: number; y: number; h: number }): boolean;
+  /** Where shot i leaves the hero's weapon (v17: the muzzle, bow, crystal or blade tip; the scout's odd shots from the
+   *  left pistol): ground point (x, y) under it and its height h, in game px. False without a model. */
+  heroHand(out: { x: number; y: number; h: number }, i?: number): boolean;
   /** v16: the room's look for a decade of the floor (0..4): floor tint, wall trim, rune and light colour. dark: a dark room. */
   theme(decade: number, dark: boolean): void;
   /** v16: a bridge over the void: only |x - centre| < half game px is floor (0: the whole room). */
@@ -627,6 +629,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     mats.push(xray);
     const skinned: THREE.SkinnedMesh[] = []; actor.root.traverse(c => { const s = c as THREE.SkinnedMesh; if (s.isSkinnedMesh || (c as THREE.Mesh).isMesh) skinned.push(s); });
     for (const s of skinned) {
+      if (s.userData.fx) continue; // a weapon's muzzle flash: no shadow, no x-ray
       s.castShadow = true; s.receiveShadow = false; s.frustumCulled = false; s.renderOrder = 6;
       for (const m of ([] as THREE.Material[]).concat(s.material)) { const sm2 = m as THREE.MeshStandardMaterial; if (sm2.isMeshStandardMaterial) { heroEmissive.push({ m: sm2, e: sm2.emissive.clone() }); sm2.envMapIntensity = 1.4; } }
       if (!s.isSkinnedMesh) continue;
@@ -678,9 +681,9 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     canvas, heroPx, foeK: FOE_K, hasModel: !!actor, get hasChest() { return chest !== null; },
     setRoom, foe, tell, theme, bridge,
     heroStrike: actor ? actor.strikeAt : 0.14,
-    heroHand(out) {
+    heroHand(out, i = 0) {
       if (!actor) return false;
-      actor.hand(handV);
+      actor.hand(handV, i);
       out.x = handV.x * U; out.y = handV.z * U * S; out.h = Math.max(20, heightPx(handV.y - 0.045)); return true;
     },
     frame(gy, dt, snap, out) {
@@ -705,12 +708,12 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       out.x = ((pvE[0] * x + pvE[4] * y + pvE[8] * z + pvE[12]) / w + 1) * 0.5 * o.W; out.y = (1 - (pvE[1] * x + pvE[5] * y + pvE[9] * z + pvE[13]) / w) * 0.5 * o.H;
       out.k = pvE[0] / w * 0.5 * o.W / U;
     },
-    hero(x, y, dx, dy, moving, attack, pace, dt, flash, vx = 0, vy = 0) {
+    hero(x, y, dx, dy, moving, attack, pace, dt, flash, vx = 0, vy = 0, ax, ay) {
       heroHold.position.set(X(x), 0.045, Z(y)); blob(X(x), Z(y), H(HERO_PX) * 0.2, 0.7);
       if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (flash) h.m.emissive.setRGB(0.16, 0.16, 0.16); else h.m.emissive.copy(h.e); } }
       // The game's directions live on the screen; on the floor a step down the screen is 1 / sin(TILT) longer.
       // The ground speed goes to the actor in its own units, so the gait clip runs at the speed its feet move.
-      if (actor) return actor.step(dt, moving, Math.atan2(dx, dy / S), attack, pace, Math.hypot(vx / U, vy / (U * S)) / heroHold.scale.x);
+      if (actor) return actor.step(dt, moving, Math.atan2(dx, dy / S), attack, pace, Math.hypot(vx / U, vy / (U * S)) / heroHold.scale.x, ax === undefined || ay === undefined ? undefined : Math.atan2(ax, ay / S));
       if (Math.abs(dx) > 0.2) heroHold.scale.x = dx < 0 ? -1 : 1;
       return false;
     },

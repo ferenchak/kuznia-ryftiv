@@ -17,7 +17,7 @@ export const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig
 
 export const buyKeyOnDevnet = (owner: string) => payOnDevnet(owner, DEVNET_KEY_PRICE);
 
-// A signed devnet payment of `sol` to the incinerator (keys, Riftglass packs). Devnet only: refuses any other cluster.
+// A signed devnet payment of `sol` to the incinerator (keys, Minisol packs). Devnet only: refuses any other cluster.
 export async function payOnDevnet(owner: string, sol: number): Promise<string> {
   if (!(sol > 0 && sol <= 1)) throw new Error('Invalid devnet price.');
   const p = provider();

@@ -1,6 +1,6 @@
 // v16 gifts: always something to collect. A daily gift on a 7-day ladder, a free gift every 4 hours, a gift for
 // every guild level, a gift for the first clear of each floor, and the daily tasks. Gifts give gold, dust, energy,
-// Riftglass, Rare ore and Guild keys (Common to Rare chests): never anything only bought keys can give.
+// Minisol, Rare ore and Guild keys (Common to Rare chests): never anything only bought keys can give.
 import { cx, sheet, redraw, chips, fmtClock, type Reward } from './econ';
 import { addEnergy } from './energy';
 import { grantGlass } from './premium';
@@ -58,7 +58,7 @@ export function claimAll() {
   if (n) { cx().save(); sfx('good'); track('gifts_claim_all', { gifts: n }); }
   return { n, r };
 }
-const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} dust`, r.energy && `+${r.energy} energy`, r.glass && `+${r.glass} Riftglass`, r.key && `+${r.key} Guild key`, r.ore && `+${r.ore} Rare ore`].filter(Boolean).join(', ');
+const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} dust`, r.energy && `+${r.energy} energy`, r.glass && `+${r.glass} Minisol`, r.key && `+${r.key} Guild key`, r.ore && `+${r.ore} Rare ore`].filter(Boolean).join(', ');
 
 // ---------- the gift sheet ----------
 export function giftSheet() {

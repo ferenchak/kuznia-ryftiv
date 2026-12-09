@@ -1,7 +1,7 @@
 // v16 upgrades: many small paths with visible progress.
 //  - Hero stats: attack, health and crit, ten steps each, gold and dust. The Hall of Oaths sets how many steps
-//    gold can buy (2 + Hall level); a step past that costs Riftglass on top.
-//  - Gear: +1 to +10 on any forged item, dust and ore of the item's element (Riftglass can stand in for missing ore).
+//    gold can buy (2 + Hall level); a step past that costs Minisol on top.
+//  - Gear: +1 to +10 on any forged item, dust and ore of the item's element (Minisol can stand in for missing ore).
 //  - Guild talents: account-wide, gold and dust, a talent can't pass the guild level.
 import { cx, sheet, redraw, chips, talent, type EHero, type EItem, type Stat } from './econ';
 import { glassBalance, spendGlass, premiumSheet } from './premium';
@@ -19,7 +19,7 @@ export const STATS: Record<Stat, { name: string; per: number; unit: string }> = 
 /** Steps gold can buy, set by the Hall of Oaths. */
 export const stepCap = () => Math.min(STEP_MAX, 2 + cx().bl('hall'));
 export const stepCost = (next: number) => ({ gold: 30 * next * next, dust: 5 * next });
-/** Riftglass for a step past the Hall's cap. */
+/** Minisol for a step past the Hall's cap. */
 export const stepGlass = (next: number) => 20 + 5 * next;
 /** What the steps add in a run, and the power they show on the card (+1 a step). */
 export function heroStats(h: EHero) {
@@ -30,12 +30,12 @@ function stepCheck(h: EHero, s: Stat) {
   const S = cx().S(), cur = h.up?.[s] ?? 0, next = cur + 1, cost = stepCost(next), past = next > stepCap();
   if (cur >= STEP_MAX) return { ok: false, why: 'Max', next, cost, glass: 0 };
   const glass = past ? stepGlass(next) : 0;
-  const why = cx().busy(h.id) ? 'Away' : S.gold < cost.gold ? 'Need gold' : (S.dust ?? 0) < cost.dust ? 'Need dust' : glass > glassBalance() ? 'Need Riftglass' : '';
+  const why = cx().busy(h.id) ? 'Away' : S.gold < cost.gold ? 'Need gold' : (S.dust ?? 0) < cost.dust ? 'Need dust' : glass > glassBalance() ? 'Need Minisol' : '';
   return { ok: !why, why, next, cost, glass };
 }
 export function buyStep(h: EHero, s: Stat) {
   const S = cx().S(), c = stepCheck(h, s);
-  if (!c.ok) { if (c.why === 'Need Riftglass') premiumSheet(); return false; }
+  if (!c.ok) { if (c.why === 'Need Minisol') premiumSheet(); return false; }
   if (c.glass && !spendGlass(c.glass, 'hero_step')) return false;
   S.gold -= c.cost.gold; S.dust = (S.dust ?? 0) - c.cost.dust;
   (h.up ??= {})[s] = c.next; cx().save(); sfx('equip'); track('hero_stat_up', { stat: s, step: c.next, glass: c.glass });
@@ -57,7 +57,7 @@ export function bindHeroUpgrades(root: ParentNode, h: EHero, rerender: () => voi
   root.querySelectorAll<HTMLButtonElement>(`[data-hu="${h.id}"] [data-hu-buy]`).forEach(b => b.onclick = () => {
     const s = b.dataset.huBuy as Stat;
     if (buyStep(h, s)) { cx().toast(`${h.name.split(',')[0]}: ${STATS[s].name.toLowerCase()} +${(h.up![s] ?? 0) * STATS[s].per}%`); rerender(); }
-    else { const c = stepCheck(h, s); if (c.why && c.why !== 'Need Riftglass') cx().toast(c.why === 'Need gold' ? `Needs ${c.cost.gold - cx().S().gold} more gold.` : c.why === 'Need dust' ? `Needs ${c.cost.dust - (cx().S().dust ?? 0)} more dust.` : c.why, 'warn'); }
+    else { const c = stepCheck(h, s); if (c.why && c.why !== 'Need Minisol') cx().toast(c.why === 'Need gold' ? `Needs ${c.cost.gold - cx().S().gold} more gold.` : c.why === 'Need dust' ? `Needs ${c.cost.dust - (cx().S().dust ?? 0)} more dust.` : c.why, 'warn'); }
   });
 }
 
@@ -70,18 +70,18 @@ export function gearCost(it: EItem) {
   const next = (it.plus ?? 0) + 1;
   return { next, dust: 6 + 6 * next, el: itemEl(it), r: (next <= 5 ? 0 : 1) as Rarity, ore: 1 + Math.floor(next / 3) };
 }
-/** Riftglass per missing piece of ore. */
+/** Minisol per missing piece of ore. */
 export const ORE_GLASS = 8;
 export function gearCheck(it: EItem) {
   const S = cx().S(), c = gearCost(it), have = cx().oreHave(c.el, c.r), miss = Math.max(0, c.ore - have);
   if ((it.plus ?? 0) >= PLUS_MAX) return { ...c, ok: false, why: 'Max', miss, glass: 0 };
   const glass = miss * ORE_GLASS;
-  const why = (S.dust ?? 0) < c.dust ? 'Need dust' : glass > glassBalance() ? 'Need Riftglass' : '';
+  const why = (S.dust ?? 0) < c.dust ? 'Need dust' : glass > glassBalance() ? 'Need Minisol' : '';
   return { ...c, ok: !why, why, miss, glass };
 }
 export function upgradeGear(it: EItem) {
   const S = cx().S(), c = gearCheck(it);
-  if (!c.ok) { if (c.why === 'Need Riftglass') premiumSheet(); else if (c.why === 'Need dust') cx().toast(`Needs ${c.dust - (S.dust ?? 0)} more dust.`, 'warn'); return false; }
+  if (!c.ok) { if (c.why === 'Need Minisol') premiumSheet(); else if (c.why === 'Need dust') cx().toast(`Needs ${c.dust - (S.dust ?? 0)} more dust.`, 'warn'); return false; }
   if (c.glass && !spendGlass(c.glass, 'gear_upgrade')) return false;
   S.dust = (S.dust ?? 0) - c.dust; cx().takeOre(c.el, c.r, c.ore - c.miss);
   it.plus = c.next; cx().save(); sfx('equip'); track('gear_upgraded', { plus: c.next, glass: c.glass });
@@ -137,7 +137,7 @@ export function upgradesSheet(start: UTab = 'heroes', heroId?: string) {
     const seg = (k: UTab, l: string) => `<button role="tab" class="${t === k ? 'on' : ''}" aria-selected="${t === k}" data-ut="${k}">${l}</button>`;
     const inner = t === 'heroes' ? (h ? `<div class="up-heroes" role="listbox" aria-label="Hero">${heroes.slice(0, 16).map(x => `<button role="option" class="up-h ${x.id === hid ? 'on' : ''}" aria-selected="${x.id === hid}" data-uh="${x.id}" aria-label="${x.name}, power ${cx().heroPower(x)}">${cx().img(cx().heroArt(x), '', '')}<b>${cx().heroPower(x)}</b></button>`).join('')}</div>
         <p class="up-who"><b>${h.name.split(',')[0]}</b> power ${cx().heroPower(h)}</p>${heroUpgradeBlock(h)}` : '<p class="ec-line">No heroes yet.</p>')
-      : t === 'gear' ? (S.items.length ? `<ul class="gu-list">${[...S.items].sort((a, b) => itemPower(b) - itemPower(a)).map(gearRow).join('')}</ul><p class="hu-note">Each level adds 8% of the item's power. Missing ore can be paid with Riftglass, ${ORE_GLASS} a piece.</p>` : '<p class="ec-line">Forge gear at the Furnace first.</p>')
+      : t === 'gear' ? (S.items.length ? `<ul class="gu-list">${[...S.items].sort((a, b) => itemPower(b) - itemPower(a)).map(gearRow).join('')}</ul><p class="hu-note">Each level adds 8% of the item's power. Missing ore can be paid with Minisol, ${ORE_GLASS} a piece.</p>` : '<p class="ec-line">Forge gear at the Furnace first.</p>')
       : `<ul class="tl-list">${TALENTS.map(talentRow).join('')}</ul>`;
     return `<div class="ec-body"><div class="up-seg" role="tablist" aria-label="Upgrades">${seg('heroes', 'Heroes')}${seg('gear', 'Gear')}${seg('talents', 'Talents')}</div>${inner}</div>`;
   };

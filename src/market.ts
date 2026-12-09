@@ -10,7 +10,7 @@ import { sfx } from './sound';
 import { track } from './analytics';
 import { bindFilters, chipsHTML, closeBtn, coin, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 
-// Riftglass (premium.ts, the economy engineer's file) is optional at build time: if it exists, its pack sheet gets a tile.
+// Minisol (premium.ts, the economy engineer's file) is optional at build time: if it exists, its pack sheet gets a tile.
 const premiumMod = import.meta.glob('./premium.ts') as Record<string, () => Promise<Record<string, unknown>>>;
 let premium: Record<string, unknown> | null = null;
 for (const k in premiumMod) premiumMod[k]().then(m => { premium = m; if (location.hash === '#market') G.render(); }).catch(() => {});
@@ -86,8 +86,8 @@ export function marketView() {
     <span class="mk16-pt"><b>Chest key</b><small class="act">${capLeft > 0 ? '<i class="sol-ic" aria-hidden="true"></i>' : ''}${keyAct}</small></span>${chev}</button>`;
   const pk = premium && typeof premium.premiumSheet === 'function';
   const bal = pk && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;
-  const glassTile = pk ? `<button class="mk16-pr glass" id="mk-glass" aria-label="Riftglass, you have ${bal}. Buy more">
-    <span class="mk16-pi">${glyph('glass')}</span><span class="mk16-pt"><b>Riftglass</b><small>You have ${bal.toLocaleString('en')}</small></span>${chev}</button>` : '';
+  const glassTile = pk ? `<button class="mk16-pr glass" id="mk-glass" aria-label="Minisol, you have ${bal}. Buy more">
+    <span class="mk16-pi">${glyph('glass')}</span><span class="mk16-pt"><b>Minisol</b><small>You have ${bal.toLocaleString('en')}</small></span>${chev}</button>` : '';
   const catOpts: [string, string][] = [['all', 'All'], ['hero', 'Heroes'], ['gear', 'Gear'], ['keys', 'Keys']];
   const mine = (S.listings ?? []).length;
   const keysOnly = F.cat === 'keys';
