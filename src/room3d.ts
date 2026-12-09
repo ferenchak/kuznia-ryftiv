@@ -1,8 +1,9 @@
 // The delve room in real 3D, under the 2D canvas of rift.ts. Lazy-loaded like hero3d.ts.
-// One fixed orthographic camera tilted down by TILT, so the floor maps affinely to the screen. The world is laid out so
-// that a ground point (gx, gy) of the game lands on exactly the screen pixel the 2D canvas uses for it:
-//   world X = gx / U, world Z = gy / (U * sin TILT), heights show at h * cos TILT * U px.
-// The 2D layer keeps its own transform (translate by the camera), so shots, numbers and pickups line up with no change.
+// The world is laid out so that a ground point (gx, gy) of the game is world X = gx / U, Z = gy / (U * sin TILT), and a
+// height of h game px is h / (cos TILT * U) world units: seen from TILT, game px read as screen px.
+// v15b: a narrow perspective camera close to the action (as in the genre) follows the hero along the room's length and
+// shows its full width. The 2D layer no longer maps affinely: rift.ts asks proj() for each object's screen point and
+// local scale, and draws it there (shots, numbers, pickups, bars), so both layers stay aligned through the perspective.
 // Here: plated floor with relief, gothic far wall with real recesses, battered side walls with buttresses, the gate,
 // pylons and cover blocks as geometry, crystals and foes as upright alpha-tested cut-outs, the rigged hero.
 // One warm key light from the upper left of the screen (behind and left of the room) casts every shadow toward the
@@ -28,16 +29,36 @@ export interface PropLike { x: number; y: number; r: number; art: number; s: num
 export interface FoePose {
   art: number; col: string; x: number; top: number; w: number; h: number; lift: number; flip: number; rot: number;
   sx: number; sy: number; alpha: number; flash: number; ring: string; ringRx: number; ringRy: number; ringY: number;
+  /** Gait, read by the vertex shader: phase (radians, from distance walked), stride 0..1, wind-up crouch 0..1,
+   *  hit recoil 0..1, breath -1..1 (scaled by stillness), time in s (flaps, flicker). */
+  phase: number; stride: number; crouch: number; recoil: number; breathe: number; time: number;
+  /** > 0 while stunned: a small spinning frost star rides above the head (spin angle in radians). */
+  stun?: number;
 }
+/** Figures in 3D stand this much larger than their 2D footprint, so hero and foes read at thumb size. */
+export const FOE_K = 1.55;
+/** Body plan per foe art: 0 biped, 1 quadruped / many legs, 2 winged flyer, 3 floater, 4 serpent, 5 hopper. */
+const PLAN = [0, 1, 0, 5, 5, 3, 0, 0, 1, 2, 1, 0, 4, 3, 0, 1, 1, 0];
+export interface ViewBox { x: number; y: number; w: number; h: number }
+export interface Proj { x: number; y: number; k: number }
 export interface Room3DOpts {
-  stage: HTMLElement; WW: number; WH: number; top: number; door: { x: number; w: number }; spot: { x: number; y: number };
+  stage: HTMLElement; W: number; H: number; WW: number; WH: number; top: number; door: { x: number; w: number }; spot: { x: number; y: number };
   ground: string; floorArt?: string; props: HTMLImageElement[]; foes: HTMLImageElement[]; heroArt: HTMLImageElement;
   heroModel?: string; chestModel?: string; phone: boolean; reduced: () => boolean;
+  /** The WebGL context was lost mid-run: the caller drops this room and draws the rest of the run in 2D. */
+  onLost?: () => void;
 }
 export interface Room3D {
   canvas: HTMLCanvasElement;
-  /** Screen height of the hero in px, for the health bar. */
+  /** Height of the hero in game px (screen px at scale 1), for the health bar. */
   heroPx: number; hasModel: boolean; hasChest: boolean;
+  /** How much larger figures stand in 3D than their 2D footprint. */
+  foeK: number;
+  /** Camera follow along the room toward game y `gy` (snap: jump there); writes the ground area in view (game px). */
+  frame(gy: number, dt: number, snap: boolean, out: ViewBox): void;
+  /** Start a draw: shake in canvas px. Then proj() maps a ground point to canvas px and canvas px per game px there. */
+  begin(shx: number, shy: number): void;
+  proj(gx: number, gy: number, out: Proj, h?: number): void;
   setRoom(props: PropLike[], opts: { chest: boolean; heroCap: number }): void;
   foe(key: object, p: FoePose): void;
   /** A tell on the floor: shape 0 = disc (rx, ry radii), 1 = lane from x, y along a (len, width). k = how full. */
@@ -46,8 +67,9 @@ export interface Room3D {
   hero(x: number, y: number, dx: number, dy: number, moving: boolean, attack: boolean, pace: number, dt: number, flash: boolean): void;
   gate(down: number, lit: number, open: boolean): void;
   chestOpen(open: boolean): void;
-  render(ox: number, oy: number, W: number, H: number): void;
+  render(): void;
   hit(): void; cheer(): void;
+  debug(): unknown;
   info(): { calls: number; tris: number; textures: number; geometries: number; ms: number };
   dispose(): void;
 }
@@ -138,15 +160,36 @@ function paletteOf(im: HTMLImageElement | null) {
   return out;
 }
 
+// After a context loss the GPU stays off for runs until the browser restores that context (the lost canvas is kept
+// here so its 'webglcontextrestored' can still arrive); the next run then builds its room in 3D again.
+let lostCanvas: HTMLCanvasElement | null = null;
+/** False while a lost WebGL context has not been restored yet. */
+export const gpuReady = () => lostCanvas === null;
+
 export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
+  if (lostCanvas) return null;
   let renderer: THREE.WebGLRenderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' }); } catch { return null; }
-  if (!renderer.getContext()) return null;
+  const gl = renderer.getContext(); if (!gl) return null;
   const canvas = renderer.domElement; canvas.className = 'hr-3d'; canvas.setAttribute('aria-hidden', 'true');
+  let lost = false, disposed = false, built: Room3D | null = null;
+  const onLost = (e: Event) => {
+    e.preventDefault(); // ask the browser to restore it; this room still ends here and the run goes on in 2D
+    if (lost || disposed) return;
+    lost = true; lostCanvas = canvas;
+    o.onLost?.();
+  };
+  const onRestored = () => {
+    canvas.removeEventListener('webglcontextrestored', onRestored); canvas.removeEventListener('webglcontextlost', onLost);
+    if (lostCanvas === canvas) lostCanvas = null;
+    if (!disposed) built?.dispose(); // frees what three.js still holds for the restored context
+    else gl.getExtension('WEBGL_lose_context')?.loseContext(); // already disposed: release the restored context at once
+  };
+  canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, o.phone ? 1.5 : 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // soft since r182 (PCFSoftShadowMap now falls back to it)
-  renderer.setClearColor(PALETTE.void, 1);
+  renderer.setClearColor(0x161a24, 1);
 
   const [groundIm, floorIm] = await Promise.all([img(o.ground), o.floorArt ? img(o.floorArt).catch(() => null) : Promise.resolve(null)]).catch(() => [null, null] as const);
   if (!groundIm) { renderer.dispose(); return null; }
@@ -157,44 +200,49 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const zF = Z(FB), zN = Z(WH - 30), xL = X(34), xR = X(WW - 34);
   const gx0 = X(o.door.x - o.door.w / 2), gx1 = X(o.door.x + o.door.w / 2);
   // ---------- light ----------
-  const hemi = new THREE.HemisphereLight(pal.sky, 0x1a1410, 0.6); scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffe4cc, 2.8);
+  // v15b: a light room, as in the genre: a warm key that casts soft shadows toward the camera, a cool sky fill so dark
+  // armour still reads, a soft cool fill from the front right and a little image-based light for the metal.
+  const hemi = new THREE.HemisphereLight(pal.sky.clone().lerp(new THREE.Color(0xc4d2f0), 0.5), 0x4a3e32, 1.3); scene.add(hemi); // v15: raised with the exposure drop (1.4 to 1.25) so the room stays bright
+  const key = new THREE.DirectionalLight(0xffd6a8, 4.4); // same key colour as the Town's sun
   const mid = new THREE.Vector3(X(WW / 2), 0, Z((FB + WH) / 2));
   key.position.copy(mid).add(new THREE.Vector3(-4, 10, -2.5).multiplyScalar(2)); key.target.position.copy(mid);
-  key.castShadow = true; const sm = o.phone ? 1536 : 2048; key.shadow.mapSize.set(sm, sm); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.025;
+  key.castShadow = true; const sm = o.phone ? 1536 : 2048; key.shadow.mapSize.set(sm, sm); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.025; key.shadow.radius = 5; key.shadow.blurSamples = 12;
   scene.add(key, key.target);
   { // Fit the shadow camera to the room (walls included) in the light's own space.
     const lc = new THREE.OrthographicCamera(); lc.position.copy(key.position); lc.lookAt(mid); lc.updateMatrixWorld(); const inv = lc.matrixWorldInverse;
     const b = new THREE.Box3(); for (const x of [-0.6, X(WW) + 0.6]) for (const y of [0, 5]) for (const z of [Z(40), Z(WH) + 0.4]) b.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(inv));
     Object.assign(key.shadow.camera, { left: b.min.x, right: b.max.x, bottom: b.min.y, top: b.max.y, near: -b.max.z - 1, far: -b.min.z + 1 }); key.shadow.camera.updateProjectionMatrix();
   }
-  const rim = new THREE.DirectionalLight(pal.accent, 1.0); rim.position.set(5, 3, 6); scene.add(rim);
-  const pmrem = new THREE.PMREMGenerator(renderer); const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; scene.environmentIntensity = 0.22; pmrem.dispose();
+  const rim = new THREE.DirectionalLight(pal.accent, 0.7); rim.position.set(5, 3, 6); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xb8c8ff, 0.6); fill.position.set(X(WW) + 6, 7, Z(WH) + 12); fill.target.position.copy(mid); scene.add(fill, fill.target);
+  const pmrem = new THREE.PMREMGenerator(renderer); const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; scene.environmentIntensity = 0.35; pmrem.dispose();
 
   // ---------- materials (shared) ----------
   const tex = new THREE.Texture(groundIm); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); tex.needsUpdate = true;
   const nrm = normalFrom(groundIm);
-  const floorCol = pal.tint.clone().multiplyScalar(0.4), wallCol = pal.tint.clone().multiply(new THREE.Color(0x8a93a6));
-  const mFloor = new THREE.MeshStandardMaterial({ map: tex, normalMap: nrm, normalScale: new THREE.Vector2(0.9, 0.9), color: floorCol, roughness: 0.62, metalness: 0.25, vertexColors: true });
-  const mWall = new THREE.MeshStandardMaterial({ map: tex, normalMap: nrm, normalScale: new THREE.Vector2(0.7, 0.7), color: wallCol, roughness: 0.75, metalness: 0.2, vertexColors: true });
-  const mBrass = new THREE.MeshStandardMaterial({ color: PALETTE.brass, roughness: 0.38, metalness: 0.85, vertexColors: true });
+  // Light blue-grey stone plates: the painting's own texture, lifted, so the floor reads as a solid lit surface.
+  const floorCol = pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1), wallCol = pal.tint.clone().multiply(new THREE.Color(0x9aa4ba)).multiplyScalar(1.1);
+  const mFloor = new THREE.MeshStandardMaterial({ map: tex, normalMap: nrm, normalScale: new THREE.Vector2(1.1, 1.1), color: floorCol, roughness: 0.55, metalness: 0.15, vertexColors: true });
+  const mWall = new THREE.MeshStandardMaterial({ map: tex, normalMap: nrm, normalScale: new THREE.Vector2(0.8, 0.8), color: wallCol, roughness: 0.7, metalness: 0.15, vertexColors: true });
+  // Brass reads as metal only with something to reflect: its own env map at full strength (the scene's is dimmed to 0.35).
+  const mBrass = new THREE.MeshStandardMaterial({ color: PALETTE.brass, roughness: 0.35, metalness: 0.8, vertexColors: true, envMap: envRT.texture, envMapIntensity: 1.1 });
   const mRune = new THREE.MeshBasicMaterial({ color: pal.accent.clone().multiplyScalar(1.6), toneMapped: false });
   const mStone = new THREE.MeshStandardMaterial({ map: tex, normalMap: nrm, color: pal.tint.clone().multiply(new THREE.Color(0xc4ccdc)), roughness: 0.6, metalness: 0.3, vertexColors: true });
   const mDark = new THREE.MeshStandardMaterial({ color: 0x10131c, roughness: 0.9, metalness: 0 });
   const mGlow = new THREE.MeshStandardMaterial({ color: 0x0a0c12, emissive: pal.accent, emissiveIntensity: 0.1, roughness: 1 });
   const mGateGlow = new THREE.MeshStandardMaterial({ color: 0x05060a, emissive: pal.accent, emissiveIntensity: 0, roughness: 1 });
-  const mVoid = new THREE.MeshBasicMaterial({ color: 0x10131a });
+  const mVoid = new THREE.MeshBasicMaterial({ color: 0x232936 });
   const mats: THREE.Material[] = [mStone, mFloor, mWall, mBrass, mRune, mDark, mGlow, mGateGlow, mVoid];
 
   // Light pooled in the middle of the deck, darker toward the walls (baked into vertex colours, no extra lights).
   const cx = X(WW / 2), cz = Z((FB + WH) / 2 + 60);
   const shadeFloor = (x: number, _y: number, z: number) => {
-    const pool = 0.78 + 0.32 * Math.exp(-(((x - cx) / 3.2) ** 2 + ((z - cz) / 6.5) ** 2));
-    const ao = (0.5 + 0.5 * smooth(0, 0.9, x - xL)) * (0.5 + 0.5 * smooth(0, 0.9, xR - x)) * (0.45 + 0.55 * smooth(0, 1.4, z - zF)) * (0.6 + 0.4 * smooth(0, 0.8, zN - z));
+    const pool = 0.9 + 0.2 * Math.exp(-(((x - cx) / 3.4) ** 2 + ((z - cz) / 7) ** 2));
+    const ao = (0.62 + 0.38 * smooth(0, 0.7, x - xL)) * (0.62 + 0.38 * smooth(0, 0.7, xR - x)) * (0.6 + 0.4 * smooth(0, 1.1, z - zF)) * (0.75 + 0.25 * smooth(0, 0.6, zN - z));
     return pool * ao;
   };
   // Walls fade to the void as they rise, so the top of a tall phone screen is dark under the HUD.
-  const shadeWall = (_x: number, y: number) => 0.18 + 0.82 * (1 - smooth(1.2, 6.4, y)) * (0.75 + 0.25 * smooth(0, 0.6, y));
+  const shadeWall = (_x: number, y: number) => 0.3 + 0.7 * (1 - smooth(2.2, 7.5, y)) * (0.8 + 0.2 * smooth(0, 0.6, y));
   const T = (X(WW - 34) - X(34)) / 2; // one painted tile = four plates; the deck is two tiles wide
 
   // ---------- floor: plates with bevels and a little height and tilt each ----------
@@ -347,18 +395,19 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
 
   // ---------- foes: upright cut-outs with the role rim baked in, shadows from their own silhouette ----------
   // FOE_MODEL: a later rigged GLB per foe kind plugs in here (art index -> model url); until then every foe is a cut-out.
-  interface FoeRec { g: THREE.Group; m: THREE.Mesh; mat: THREE.MeshLambertMaterial; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; art: number; col: string; stamp: number }
+  interface FoeRec { g: THREE.Group; m: THREE.Mesh; mat: THREE.MeshLambertMaterial; depth: THREE.MeshDepthMaterial; uG: { value: THREE.Vector4 }; uA: { value: THREE.Vector4 }; uS: { value: THREE.Vector4 };
+    ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; art: number; col: string; stamp: number }
   const foeTex = new Map<number, Map<string, { tex: THREE.Texture; foot: number; ar: number; padX: number; padY: number }>>();
   const bake = (art: number, col: string, w: number) => {
-    const byCol = foeTex.get(art)?.get(col); if (byCol) return byCol;
+    col = ''; const byCol = foeTex.get(art)?.get(col); if (byCol) return byCol;
     const im = o.foes[art]; if (!im || !im.naturalWidth) return null;
-    // A solid 3 px rim in the role colour with a thin dark edge outside it, as in the 2D layer, baked once.
-    const s = im.naturalWidth / Math.max(24, w), pad = Math.max(2, Math.round(4 * s)), inner = Math.max(1, Math.round(3 * s));
+    // v15 cohesion: only a 1 px ink edge (the floor decal ring under the foe shows its role), baked once per art.
+    const s = im.naturalWidth / Math.max(24, w), pad = Math.max(1, Math.round(1 * s));
     const c = document.createElement('canvas'); c.width = im.naturalWidth + pad * 2; c.height = im.naturalHeight + pad * 2; const x = c.getContext('2d', { willReadFrequently: true })!;
     const ring = (r: number, fill: string) => { const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const y = t.getContext('2d')!;
       for (let a = 0; a < 16; a++) y.drawImage(im, pad + Math.round(Math.cos(a * Math.PI / 8) * r), pad + Math.round(Math.sin(a * Math.PI / 8) * r));
       y.globalCompositeOperation = 'source-in'; y.fillStyle = fill; y.fillRect(0, 0, t.width, t.height); x.drawImage(t, 0, 0); };
-    ring(pad, '#0b0d14'); ring(inner, col); x.drawImage(im, pad, pad);
+    ring(pad, '#141824'); x.drawImage(im, pad, pad);
     const d = x.getImageData(0, 0, c.width, c.height).data; let foot = 0; for (let j = c.height - 1; j >= 0 && !foot; j--) for (let i = 0; i < c.width; i++) if (d[(j * c.width + i) * 4 + 3] > 128) { foot = j + 1; break; }
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const r = { tex, foot: foot / c.height, ar: c.height / c.width, padX: c.width / im.naturalWidth, padY: c.height / im.naturalHeight };
@@ -384,28 +433,127 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     m.matrix.set(ax / U, 0, bx / U, X(x0), 0, 1, 0, DEC_H, ay / (U * S), 0, by / (U * S), Z(y0) + decZ, 0, 0, 0, 1); m.matrixWorldNeedsUpdate = true;
   };
   const newDecal = () => { const m = new THREE.Mesh(decalGeo, decalMat.clone()); m.matrixAutoUpdate = false; m.renderOrder = 1; m.frustumCulled = false; scene.add(m); return m; };
+  // Contact shadows: one soft dark disc under each figure's feet, all in one instanced draw, so every figure stands on the
+  // plates even where its cast shadow is soft or falls behind it.
+  const MAXB = 96, blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const blobMat = new THREE.ShaderMaterial({
+    vertexShader: 'varying vec2 vUv; varying float vA; void main(){ vUv = uv; vA = instanceColor.r; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec2 vUv; varying float vA; void main(){ float d = length(vUv * 2.0 - 1.0); float a = (1.0 - smoothstep(0.15, 1.0, d)) * vA; if (a <= 0.003) discard; gl_FragColor = vec4(0.02, 0.025, 0.05, a); }',
+    transparent: true, depthWrite: false, toneMapped: false });
+  const blobs = new THREE.InstancedMesh(blobGeo, blobMat, MAXB); blobs.count = 0; blobs.frustumCulled = false; blobs.renderOrder = 0;
+  blobs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXB * 3), 3); scene.add(blobs); mats.push(blobMat);
+  let nBlob = 0; const bCol = new THREE.Color();
+  const blob = (x: number, z: number, rx: number, a: number) => {
+    if (nBlob >= MAXB || a <= 0.01) return;
+    m4.makeScale(rx * 2, 1, rx * 1.1); m4.setPosition(x, DEC_H - 0.01, z + decZ); blobs.setMatrixAt(nBlob, m4); blobs.setColorAt(nBlob, bCol.setScalar(a)); nBlob++;
+  };
   const foeRecs = new Map<object, FoeRec>(), freeRecs: FoeRec[] = [];
   let frame = 0;
+  // v15b: foes walk. Each is a subdivided quad (8 x 12) bent in the vertex shader by its own gait: the legs (the lower
+  // ~40 %) scissor along the facing and lift the swinging foot while the feet row stays planted, the body bobs twice a
+  // stride and leans into the run, the head lags the bob, a wind-up crouches, a hit recoils. Quadrupeds scissor front and
+  // back halves out of phase and rock the spine; flyers flap their outer top; floaters pulse and trail; serpents wave;
+  // hoppers squash and stretch. The shadow pass bends the same way (customDepthMaterial with the same chunk).
+  const foeGeo = new THREE.PlaneGeometry(1, 1, 8, 12).translate(0, 0.5, 0);
+  // The stun mark: a small four-point frost star (#bfe9ff) on an ink edge, one texture shared by every stunned foe.
+  const starTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!;
+    const star = () => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? 9 : 26; g.lineTo(32 + Math.cos(a) * rr, 32 + Math.sin(a) * rr); } g.closePath(); };
+    star(); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#141824'; g.stroke(); g.fillStyle = '#bfe9ff'; g.fill();
+    g.beginPath(); g.arc(32, 32, 4, 0, 7); g.fillStyle = '#ffffff'; g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const starMat = new THREE.SpriteMaterial({ map: starTex, transparent: true, depthTest: false, toneMapped: false });
+  mats.push(starMat);
+  { const n = foeGeo.attributes.normal as THREE.BufferAttribute; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, S, C); }
+  const GAIT = /* glsl */`
+    uniform vec4 uG; uniform vec4 uA; uniform vec4 uS;
+    vec3 gaitBend(vec3 p) {
+      float u = p.x, vf = uS.y, H1 = max(0.2, 1.0 - vf), t = clamp((p.y - vf) / H1, 0.0, 1.0), ar = uS.x, plan = uS.z;
+      float ph = uG.x, gs = uG.y, tm = uG.w, crouch = uA.x, recoil = uA.y, br = uA.z;
+      float legs = 1.0 - smoothstep(0.0, 0.42, t), hips = smoothstep(0.06, 0.45, t), head = smoothstep(0.55, 1.0, t);
+      float s1 = sin(ph), c1 = cos(ph);
+      vec2 d = vec2(0.0); float wx = 0.0; // d in body heights; wx widens x around the centre line
+      if (plan < 0.5) { // biped: halves scissor, the swinging foot lifts, the body rides high as the legs pass
+        float side = clamp(u * 5.0, -1.0, 1.0);
+        d.x += side * s1 * 0.085 * gs * legs;
+        d.y += max(0.0, side * c1) * 0.11 * gs * legs * (1.0 - legs * 0.3);
+        d.y += hips * gs * (0.055 * abs(c1) - 0.02);
+        d.x += gs * (0.09 * t + 0.025 * s1 * t);
+        d.y += head * gs * 0.022 * cos(2.0 * ph - 1.1); d.x -= head * gs * 0.025 * sin(2.0 * ph - 1.1);
+      } else if (plan < 1.5) { // four or more legs: front and back pairs out of phase, the spine rocks
+        float front = smoothstep(-0.08, 0.08, u), q = ph + (1.0 - front) * 1.9, cq = cos(q);
+        float sub = clamp((u - mix(-0.25, 0.25, front)) * 8.0, -1.0, 1.0), lg = 1.0 - smoothstep(0.0, 0.5, t);
+        d.x += sub * sin(q) * 0.09 * gs * lg;
+        d.y += max(0.0, sub * cq) * 0.07 * gs * lg;
+        d.y += hips * gs * (0.035 * u * 2.0 * sin(ph + 0.7) + 0.03 * abs(c1));
+        d.x += gs * 0.04 * t;
+        d.y += head * gs * 0.02 * cos(2.0 * ph - 1.0);
+      } else if (plan < 2.5) { // winged flyer: the outer top flaps, the legs dangle behind the beat
+        float wing = smoothstep(0.14, 0.42, abs(u)) * smoothstep(0.3, 0.75, t), f = tm * 13.0 + ph;
+        d.y += wing * sin(f) * 0.16; wx -= wing * 0.18 * (0.5 + 0.5 * sin(f));
+        d.x -= legs * 0.05 * sin(f - 1.2) + legs * gs * 0.05;
+        d.x += gs * 0.08 * t;
+      } else if (plan < 3.5) { // floater: a slow pulse and a trailing lower edge
+        float f = tm * 3.2 + ph * 0.5, low = 1.0 - smoothstep(0.0, 0.55, t);
+        wx += 0.05 * sin(f) * (1.0 - low * 0.5); d.y += 0.025 * sin(f) * t;
+        d.x += low * (0.06 * sin(tm * 5.0 - t * 9.0) - gs * 0.08 * low);
+      } else if (plan < 4.5) { // serpent: a wave travels up the coils
+        d.x += (0.3 + 0.7 * gs) * 0.055 * sin(ph * 1.5 - t * 7.0) * (0.3 + 0.7 * t);
+        d.y += hips * gs * 0.02 * abs(c1);
+      } else { // hopper: crouch, spring, stretch in the air, squash on landing
+        float hop = abs(s1), air = smoothstep(0.35, 1.0, hop);
+        d.y += hips * gs * (0.12 * air - 0.05 * (1.0 - hop));
+        wx += gs * (0.07 * (1.0 - hop) - 0.04 * air) * (1.0 - t * 0.3);
+        d.x += gs * 0.05 * t * s1;
+      }
+      // breathing when still, the wind-up crouch of a tell, the recoil of a hit
+      float chest = smoothstep(0.2, 0.5, t) * (1.0 - smoothstep(0.8, 1.0, t));
+      wx += br * 0.035 * chest; d.y += br * 0.014 * smoothstep(0.3, 1.0, t);
+      d.y -= crouch * 0.15 * hips; wx += crouch * 0.14 * legs; d.x -= crouch * 0.07 * t;
+      d.x -= recoil * 0.16 * t * t; d.y -= recoil * 0.05 * hips;
+      p.x += d.x * H1 * ar + u * wx; p.y += d.y * H1;
+      return p;
+    }`;
+  const bend = (sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }, r: { uG: THREE.IUniform; uA: THREE.IUniform; uS: THREE.IUniform }) => {
+    sh.uniforms.uG = r.uG; sh.uniforms.uA = r.uA; sh.uniforms.uS = r.uS;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GAIT + '\n').replace('#include <begin_vertex>', 'vec3 transformed = gaitBend(vec3(position));');
+  };
+  const camPos = new THREE.Vector3();
   function foe(keyObj: object, p: FoePose) {
     const b = bake(p.art, p.col, p.w); if (!b) return;
     let r = foeRecs.get(keyObj);
     if (!r) {
       r = freeRecs.pop();
       if (!r) {
-        const mat = new THREE.MeshLambertMaterial({ map: b.tex, alphaTest: 0.1, transparent: true, emissive: 0xffffff, emissiveIntensity: 0 });
-        const m = new THREE.Mesh(quadGeo, mat); m.castShadow = true; m.frustumCulled = false;
+        const u = { uG: { value: new THREE.Vector4() }, uA: { value: new THREE.Vector4() }, uS: { value: new THREE.Vector4() } };
+        // tinted toward the key light, so the painted foes sit in the same warm light as the room and the hero
+        const mat = new THREE.MeshLambertMaterial({ map: b.tex, color: new THREE.Color(0xffffff).lerp(new THREE.Color(0xffd6a8), 0.35), alphaTest: 0.1, transparent: true, emissive: 0xffffff, emissiveIntensity: 0 });
+        mat.onBeforeCompile = sh => bend(sh, u); mat.customProgramCacheKey = () => 'foe-gait';
+        const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: b.tex, alphaTest: 0.5 });
+        depth.onBeforeCompile = sh => bend(sh, u); depth.customProgramCacheKey = () => 'foe-gait-depth';
+        const m = new THREE.Mesh(foeGeo, mat); m.castShadow = true; m.frustumCulled = false; m.customDepthMaterial = depth;
         const g = new THREE.Group(); g.add(m); scene.add(g);
-        const ring = newDecal(); r = { g, m, mat, ring, ringMat: ring.material as THREE.ShaderMaterial, art: -1, col: '', stamp: 0 };
+        const star = new THREE.Sprite(starMat); star.scale.setScalar(0.42); star.renderOrder = 6; star.visible = false; scene.add(star);
+        const ring = newDecal(); r = { g, m, mat, depth, ...u, ring, ringMat: ring.material as THREE.ShaderMaterial, star, art: -1, col: '', stamp: 0 };
       }
       foeRecs.set(keyObj, r);
     }
-    if (r.art !== p.art || r.col !== p.col) { r.art = p.art; r.col = p.col; r.mat.map = b.tex; }
+    if (r.art !== p.art || r.col !== p.col) { r.art = p.art; r.col = p.col; r.mat.map = b.tex; r.depth.map = b.tex; }
     r.stamp = frame; r.g.visible = true;
-    // The quad's bottom row of opaque pixels (the feet) stands on the floor; lift raises flyers and the hop of a step.
+    // The quad's bottom row of opaque pixels (the feet) stands on the floor; lift raises flyers.
     const w = p.w * b.padX, h = p.h * b.padY, feet = p.top - (h - p.h) / 2 + b.foot * h;
-    r.g.position.set(X(p.x), 0.03 + H(p.lift), Z(feet)); r.g.rotation.z = -p.rot; r.g.scale.set(w / U * p.flip * p.sx, H(h) * p.sy, 1);
+    const x = X(p.x), z = Z(feet);
+    r.g.position.set(x, 0.03 + H(p.lift), z); r.g.rotation.z = -p.rot; r.g.scale.set(w / U * p.flip * p.sx, H(h) * p.sy, 1);
+    // Turned toward the camera around the vertical, so figures at the sides of the room don't read as thin cards.
+    r.g.rotation.y = Math.atan2(camPos.x - x, camPos.z - z) * 0.85;
     r.m.position.y = -(1 - b.foot);
+    r.uG.value.set(p.phase, p.stride, 0, p.time); r.uA.value.set(p.crouch, p.recoil, p.breathe, 0);
+    r.uS.value.set(H(h) / (w / U), 1 - b.foot, PLAN[p.art] ?? 0, 0);
     r.mat.opacity = p.alpha; r.mat.emissiveIntensity = p.flash; r.m.castShadow = p.alpha > 0.5;
+    if (p.alpha > 0.3) blob(x, z, w / U * 0.32 * Math.abs(p.sx), 0.7 * p.alpha * Math.max(0.3, 1 - p.lift / 70));
+    // Stunned: the frost star sits just over the head and turns (the angle comes from rift.ts, still under reduced motion).
+    if (p.stun !== undefined && p.stun > 0 && !(p.alpha < 0.3)) {
+      r.star.visible = true; r.star.position.set(x, 0.03 + H(p.lift) + H(h) * p.sy * b.foot + 0.28, z); (r.star.material as THREE.SpriteMaterial).rotation = p.stun;
+    } else r.star.visible = false;
     if (p.ring) { r.ring.visible = true; const u = r.ringMat.uniforms; u.uCol.value.set(p.ring); u.uShape.value = 0; u.uFill.value = 0; u.uProg.value = 0; u.uLine.value = 0.9; u.uK.value = 0; u.uEdge.value.set(3 / p.ringRx, 0);
       placeDecal(r.ring, p.x - p.ringRx, p.ringY, p.ringRx * 2, 0, 0, p.ringRy * 2); } else r.ring.visible = false;
   }
@@ -419,7 +567,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   }
 
   // ---------- the hero ----------
-  const HERO_PX = 112; // screen height of the hero, about a common foe's, as in the genre
+  const HERO_PX = 175; // height of the hero in game px: a little taller than a common foe, about 0.28 of the room's width
   let actor: HeroActor | null = null;
   const heroHold = new THREE.Group(); scene.add(heroHold);
   const heroEmissive: { m: THREE.MeshStandardMaterial; e: THREE.Color }[] = [];
@@ -446,26 +594,69 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   } else {
     // No model: the painted hero stands as a cut-out, so it still casts a real shadow.
     const info = cutTex(o.heroArt, 1, 1); const mt = new THREE.MeshLambertMaterial({ map: info.tex, alphaTest: 0.5 }); mats.push(mt);
-    const m = new THREE.Mesh(quadGeo, mt); m.castShadow = true; const hh = 118; m.scale.set(hh / info.ar / U, H(hh), 1); m.position.y = -H(hh) * (1 - info.foot); m.renderOrder = 6; heroHold.add(m);
+    const m = new THREE.Mesh(quadGeo, mt); m.castShadow = true; const hh = 118 * FOE_K; m.scale.set(hh / info.ar / U, H(hh), 1); m.position.y = -H(hh) * (1 - info.foot); m.renderOrder = 6; heroHold.add(m);
   }
   await Promise.race([chestReady, new Promise(r => setTimeout(r, 3000))]);
-  const heroPx = actor ? HERO_PX + 8 : 118; // the top of the head sits a little above the body's height on screen (seen from above)
+  const heroPx = actor ? HERO_PX + 10 : 118 * FOE_K; // the top of the head sits a little above the body's height on screen (seen from above)
 
   // ---------- frame ----------
-  const camera = new THREE.OrthographicCamera(0, 1, 0, -1, 20, 110);
-  camera.position.set(0, 60 * S, 60 * C); camera.rotation.x = -TILT;
-  scene.add(camera);
+  // A narrow perspective camera pitched like the painted field. Its distance is set by the stage's shape: on a phone the
+  // room's full width fills the screen at the focus, on wide screens a fixed depth of the room does. Along the room it
+  // follows the hero, clamped so it never looks past the near ledge or drops the far wall under the HUD.
+  const FOV = 30, PITCH = 54 * Math.PI / 180, SP = Math.sin(PITCH), CP = Math.cos(PITCH), TF = Math.tan(FOV / 2 * Math.PI / 180);
+  const camera = new THREE.PerspectiveCamera(FOV, o.W / o.H, 1, 160);
+  camera.rotation.set(-PITCH, 0, 0); scene.add(camera);
+  const aspect = o.W / o.H, cxW = X(WW / 2);
+  let dist = 20, fz = Z(WH * 0.6), zLo = 0, zHi = 0, inset = 0.18, fitAt = -1;
+  // NDC y of a point at height y, dz ahead of the focus (see the header of this block), and the ground dz at NDC y n.
+  const ndcY = (y: number, dz: number) => (y * CP - dz * SP) / ((dist - y * SP - dz * CP) * TF);
+  const groundDz = (n: number) => n * TF * dist / (n * TF * CP - SP);
+  const solveDz = (y: number, n: number) => { let a = -60, b = (dist - y * SP) / CP - 0.2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (ndcY(y, m) > n) a = m; else b = m; } return (a + b) / 2; };
+  const fit = () => {
+    const r = o.stage.getBoundingClientRect(), hud = o.stage.querySelector('.hr-top')?.getBoundingClientRect();
+    inset = hud && r.height > 0 ? Math.min(0.32, Math.max(0.06, (hud.bottom - r.top) / r.height)) : 0.18;
+    // Room width shown at the focus (portrait), or room depth shown (wide); whichever puts the camera farther.
+    const dW = X(WW - 40) / (2 * TF * aspect), dH = (Z(1050) * SP) / (2 * TF);
+    dist = Math.max(dW, dH);
+    // Far: the top of the gate arch sits just under the HUD. Near: the ledge sits on the bottom edge.
+    zLo = zF - solveDz(3.1, 1 - 2 * inset - 0.02); zHi = (zN + 0.5) - solveDz(0.4, -1);
+  };
+  const placeCam = () => { camera.position.set(cxW, dist * SP, fz + dist * CP); camera.updateMatrixWorld(); camPos.copy(camera.position); };
   let w0 = 0, h0 = 0;
-  const resize = () => { const r = o.stage.getBoundingClientRect(); const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); if (w !== w0 || h !== h0) { w0 = w; h0 = h; renderer.setSize(w, h, false); } };
+  const resize = () => { const r = o.stage.getBoundingClientRect(); const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); if (w !== w0 || h !== h0) { w0 = w; h0 = h; renderer.setSize(w, h, false); fitAt = -1; } };
   const ro = new ResizeObserver(resize); ro.observe(o.stage); resize();
+  fit(); fz = zHi; placeCam();
+  const pv = new THREE.Matrix4(); let pvE = pv.elements;
   let ms = 0, flashOn = false;
   // A foe not posed since the last frame (dead, or off screen) goes back to the pool.
-  const release = (r: FoeRec, k: object) => { if (r.stamp === frame - 1) return; r.g.visible = false; r.ring.visible = false; foeRecs.delete(k); freeRecs.push(r); };
+  const release = (r: FoeRec, k: object) => { if (r.stamp === frame - 1) return; r.g.visible = false; r.ring.visible = false; r.star.visible = false; foeRecs.delete(k); freeRecs.push(r); };
   const api: Room3D = {
-    canvas, heroPx, hasModel: !!actor, get hasChest() { return chest !== null; },
+    canvas, heroPx, foeK: FOE_K, hasModel: !!actor, get hasChest() { return chest !== null; },
     setRoom, foe, tell,
+    frame(gy, dt, snap, out) {
+      if (fitAt !== w0 * 7919 + h0) { fit(); fitAt = w0 * 7919 + h0; snap = true; }
+      // The hero sits a little below the middle, so more of the room ahead shows.
+      const ahead = groundDz(-0.16), want = zLo <= zHi ? Math.max(zLo, Math.min(zHi, Z(gy) - ahead)) : zHi;
+      fz = snap ? want : fz + (want - fz) * Math.min(1, dt * 5);
+      placeCam();
+      // The ground in view, for the game's culling: from the top edge (widest) to the bottom edge.
+      const top = groundDz(1), bot = groundDz(-1), half = (dist - top * CP) * TF * aspect;
+      out.x = (cxW - half) * U; out.w = 2 * half * U; out.y = (fz + top) * U * S; out.h = (bot - top) * U * S;
+    },
+    begin(shx, shy) {
+      camera.aspect = aspect; camera.updateProjectionMatrix();
+      // Shake moves the picture on the screen (both layers), not the camera in the room.
+      const e = camera.projectionMatrix.elements; e[8] -= 2 * shx / o.W; e[9] += 2 * shy / o.H; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); pvE = pv.elements;
+    },
+    proj(gx, gy, out, h = 0) {
+      const x = gx / U, y = H(h), z = gy / (U * S), w = pvE[3] * x + pvE[7] * y + pvE[11] * z + pvE[15];
+      if (w <= 0.01) { out.x = -1e4; out.y = -1e4; out.k = 0; return; } // at or behind the camera: off screen
+      out.x = ((pvE[0] * x + pvE[4] * y + pvE[8] * z + pvE[12]) / w + 1) * 0.5 * o.W; out.y = (1 - (pvE[1] * x + pvE[5] * y + pvE[9] * z + pvE[13]) / w) * 0.5 * o.H;
+      out.k = pvE[0] / w * 0.5 * o.W / U;
+    },
     hero(x, y, dx, dy, moving, attack, pace, dt, flash) {
-      heroHold.position.set(X(x), 0.045, Z(y));
+      heroHold.position.set(X(x), 0.045, Z(y)); blob(X(x), Z(y), H(HERO_PX) * 0.2, 0.7);
       // The game's directions live on the screen; on the floor a step down the screen is 1 / sin(TILT) longer.
       if (actor) actor.step(dt, moving, Math.atan2(dx, dy / S), attack, pace); else if (Math.abs(dx) > 0.2) heroHold.scale.x = dx < 0 ? -1 : 1;
       if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (flash) h.m.emissive.setRGB(0.16, 0.16, 0.16); else h.m.emissive.copy(h.e); } }
@@ -475,27 +666,33 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (!chest || open === chestOpenNow) return; chestOpenNow = open;
       if (open && chestMixer && chestClips.length) { const a = chestMixer.clipAction(chestClips.find(c => /open/i.test(c.name)) ?? chestClips[0]); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.reset().play(); }
     },
-    render(ox, oy, W, Hh) {
+    render() {
       const t0 = performance.now();
       frame++;
       foeRecs.forEach(release);
       for (let i = nTell; i < tells.length; i++) tells[i].visible = false;
-      camera.left = ox / U; camera.right = (ox + W) / U; camera.top = -oy / U; camera.bottom = -(oy + Hh) / U; camera.updateProjectionMatrix();
+      blobs.count = nBlob; blobs.instanceMatrix.needsUpdate = true; if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true;
       if (chestMixer && chestOpenNow) chestMixer.update(1 / 60);
-      if (!document.hidden) renderer.render(scene, camera);
-      nTell = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
+      if (!document.hidden && !lost) renderer.render(scene, camera);
+      nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
     hit() { actor?.hit(); }, cheer() { actor?.cheer(); },
+    debug: () => ({ dist, fz, zLo, zHi, inset, pos: camera.position.toArray(), aspect }),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms: +ms.toFixed(2) }),
     dispose() {
+      if (disposed) return; disposed = true;
       ro.disconnect(); actor?.dispose();
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
-      for (const m of mats) m.dispose(); for (const r of foeRecs.values()) { r.mat.dispose(); r.ringMat.dispose(); } for (const r of freeRecs) { r.mat.dispose(); r.ringMat.dispose(); }
+      for (const m of mats) m.dispose(); for (const r of [...foeRecs.values(), ...freeRecs]) { r.mat.dispose(); r.depth.dispose(); r.ringMat.dispose(); } foeGeo.dispose(); starTex.dispose();
       for (const t of tells) (t.material as THREE.Material).dispose(); decalMat.dispose();
       for (const m of foeTex.values()) for (const v of m.values()) v.tex.dispose(); for (const v of muted.values()) v.tex.dispose(); tex.dispose(); nrm.dispose(); envRT.dispose();
-      renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
+      // A lost context keeps its listeners until it is restored (see onRestored); a live one is released now.
+      if (!lost) { canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored); }
+      renderer.dispose(); if (!lost) renderer.forceContextLoss(); canvas.remove();
     },
   };
   // Foes are drawn after the hero (transparent list), so a foe in front hides the hero normally, without the x-ray.
+  built = api;
+  if (lost) { api.dispose(); return null; } // lost while the room was still being built
   return api;
 }

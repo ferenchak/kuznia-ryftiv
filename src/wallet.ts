@@ -18,7 +18,9 @@ export async function connectWallet(): Promise<string | null> {
   if (!p) {
     // On mobile, reopen the game inside the Phantom in-app browser.
     if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
-      location.href = `https://phantom.app/ul/browse/${encodeURIComponent(location.href)}?ref=${encodeURIComponent(location.origin)}`;
+      // Inside the desktop stage the game runs in an iframe: navigate the top window, not the frame.
+      const url = `https://phantom.app/ul/browse/${encodeURIComponent(location.href)}?ref=${encodeURIComponent(location.origin)}`;
+      try { (window.top ?? window).location.href = url; } catch { location.href = url; }
     }
     return null;
   }

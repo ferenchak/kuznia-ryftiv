@@ -222,11 +222,13 @@ const fightAlert = () => !!(S.raid?.fight && !S.raid.fight.done && S.raid.fight.
 const raidAlert = () => evAlert() || fightAlert();
 const raidDone = () => !!S.raid && !raidAlert() && Date.now() >= S.raid.ends;
 
+// In the desktop stage the game runs in a same-origin frame (boot.ts); keep the address bar's #tab in step.
+function syncTopHash() { try { if (self !== top) top!.history.replaceState(null, '', location.hash); } catch { /* not same origin */ } }
 function go(t: Tab) {
   if (t === tab) return;
   if (!isOpen(t)) { toast(`${UNLOCK_WHY[t as Gated] ?? 'Clear floor 1'} to open this.`); return; }
   if (tab === 'home' && coachVisit) { coachVisit = false; try { sessionStorage.setItem('rf-coach', '1'); } catch { /* storage */ } }
-  tab = t; openRift = null; history.replaceState(null, '', '#' + t);
+  tab = t; openRift = null; history.replaceState(null, '', '#' + t); syncTopHash();
   if (t === 'story') { S.flags.readCh = S.seenCh.length; save(); } sfx('tap'); track('tab_viewed', { tab: t });
   const doc = document as Document & { startViewTransition?: (cb: () => void) => void };
   if (doc.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) doc.startViewTransition(() => render());
@@ -237,11 +239,11 @@ function go(t: Tab) {
 function render() {
   milestones();
   const ae = document.activeElement as HTMLElement | null;
-  const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-mat', 'data-rift'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
+  const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-mat', 'data-rift', 'data-b'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
   if (!isOpen(tab)) { tab = 'home'; history.replaceState(null, '', '#home'); }
   renderInner();
   if (newlyOpen.length && !holdingToasts) { const t = newlyOpen.splice(0); setTimeout(() => toast(`${t.map(x => TAB_NAME[x]).join(' and ')} ${t.length > 1 ? 'are' : 'is'} open now.`, 'epic'), 700); }
-  if (tab === 'home') startAmbient();
+  if (tab === 'home') { startAmbient(); mountTown(); }
   if (key) { try { app.querySelector<HTMLElement>(key)?.focus({ preventScroll: true }); } catch { /* selector */ } }
 }
 function renderInner() {
@@ -249,8 +251,8 @@ function renderInner() {
   const dot = (t: Tab) => ((t === 'home' && tab !== 'home') && (raidAlert() || raidDone() || (!!S.exped && Date.now() >= S.exped.ends))) || (t === 'chests' && ((S.chests > 0 && (S.bkeys ?? 0) > 0) || S.keys > 0)) ? '<b class="dot"></b>' : '';
   // Only the active tab shows its label; every tab carries an aria-label. Locked tabs (new saves) stay in place as dim locks.
   const dockBtn = (t: Tab, label = TAB_NAME[t]) => isOpen(t)
-    ? `<button data-tab="${t}" class="${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''} aria-label="${label}">${img(DOCK_IC[t] ?? 'ic-riftside', 'dk-ic', '')}<span aria-hidden="true">${label}</span>${dot(t)}</button>`
-    : `<button data-tab="${t}" class="locked" aria-disabled="true" aria-label="${label}, locked. ${UNLOCK_WHY[t as Gated]} to open it">${svg(ICON.lock, 26)}</button>`;
+    ? `<button data-tab="${t}" class="dk ${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''} aria-label="${label}"><i class="dk-plate">${img(DOCK_IC[t] ?? 'ic-riftside', 'dk-ic', '')}${dot(t)}</i><span aria-hidden="true">${label}</span></button>`
+    : `<button data-tab="${t}" class="dk locked" aria-disabled="true" aria-label="${label}, locked. ${UNLOCK_WHY[t as Gated]} to open it"><i class="dk-plate">${svg(ICON.lock, 24)}</i></button>`;
   const lead = top3()[0];
   const c = S.charges!, cmax = maxCharges(), cfull = c.n >= cmax;
   const backTo: Tab = 'home';
@@ -275,7 +277,7 @@ function renderInner() {
   ${VIEW_BG[tab] ? `<div class="view-bg" aria-hidden="true">${img(VIEW_BG[tab]!, '', '')}</div>` : ''}
   <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView }[tab]()}</main>
   <nav class="dock ${tab === 'home' ? '' : 'alt'}" aria-label="Main">${dockBtn('squad')}${dockBtn('rift', 'Rift')}
-    <button class="hold-btn ${tab === 'home' ? 'on' : ''}" id="hold" ${tab === 'home' ? 'aria-current="page"' : ''} aria-label="Town, your base"><span class="hb-ring">${img('ic-riftside-sm', 'hb-ic', '')}</span><b aria-hidden="true">Town</b></button>
+    <button class="dk ${tab === 'home' ? 'on' : ''}" id="hold" ${tab === 'home' ? 'aria-current="page"' : ''} aria-label="Town, your base"><i class="dk-plate">${img('ic-riftside-sm', 'dk-ic', '')}${dot('home')}</i><span aria-hidden="true">Town</span></button>
     ${dockBtn('forge')}${dockBtn('chests', 'Vault')}</nav>`;
   bind();
   if (S.gold !== lastGold) countUp(document.getElementById('gold')!, lastGold, S.gold);
@@ -438,8 +440,15 @@ function hordiy() {
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // The hub's one main moment: a building finishes, the scaffold falls, the new art settles, a ribbon names the level.
 function levelUpMoment(id: BId, oldSrc: string, stageUp: boolean) {
-  const el = app.querySelector<HTMLElement>(`.bld[data-b="${id}"]`); if (!el) return;
   const l = bl(id);
+  const t3l = app.querySelector<HTMLElement>(`.t3l[data-pick="${id}"]`);
+  if (town3d && t3l) {
+    const rb = document.createElement('div'); rb.className = 'lv-ribbon'; rb.innerHTML = `<b>${bDef(id).name}</b><span>Level ${l}</span>`;
+    t3l.appendChild(rb); town3d.levelUp(id, stageUp);
+    setTimeout(() => { rb.remove(); if (stageUp) toast(`The ${bDef(id).name} is ${STAGE_NAME[id][stageOf(l) - 1]} now.`, 'epic'); }, 2400);
+    return;
+  }
+  const el = app.querySelector<HTMLElement>(`.bld[data-b="${id}"]`); if (!el) return;
   const ribbon = document.createElement('div'); ribbon.className = 'lv-ribbon'; ribbon.innerHTML = `<b>${bDef(id).name}</b><span>Level ${l}</span>`;
   if (reduced()) { el.appendChild(ribbon); setTimeout(() => ribbon.remove(), 2200); return; }
   const scene = el.closest('.scene') as HTMLElement | null;
@@ -553,6 +562,37 @@ function homeView() {
   const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab) =>
     `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? ', ready to claim' : ''}"><span class="qb-sock">${img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
   if (!coachVisit && !coachSeen()) coachVisit = true;
+  const overlays = `<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${S.charges!.n} of ${maxCharges()} charges">${img('ic-hold-sm', 'hr-ic', '')}<span><b>Enter the Rift</b><small>${S.charges!.n}/${maxCharges()} charges</small></span></button>
+    <div class="hubq left">${quick('q-tasks', 'Tasks', 'ic-tasks', taskBadge)}${quick('q-gift', 'Gift', 'ic-gift', giftBadge)}${quick('', 'Story', 'ic-story', 0, 'story')}</div>
+    ${coachVisit ? `<button class="guide" id="guide">
+      ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
+  // v15: the Town in 3D (town3d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
+  // island clicks the same button, so every handler below stays the one the painted hub used.
+  if (use3d()) {
+    const tBtn = (id: BId) => {
+      const d = bDef(id), l = bl(id), b = building(id), g = upgradeGate(id), locked = !l && bl('keep') < d.opens;
+      // Something to take (a finished upgrade, ore, a haul) is a suffix on the plaque itself, not a chip above it.
+      const take = id === 'gate' && S.raid && raidDone() && !raidAlert() ? 'Haul ready' : b && Date.now() >= b.ends ? 'Tap' : !b && id === 'sluice' && l && sluiceStore().ore ? 'Collect' : '';
+      const tag = take ? '' : id === 'gate' && S.raid && raidAlert() ? '<span class="btag alert">Event</span>'
+        : b ? buildBar(b)
+        : id === 'gate' && S.raid ? '<span class="btag timer-static">On a raid</span>'
+        : g.ok ? `<span class="btag up" aria-hidden="true">${svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 16)}</span>` : '';
+      const sfx = take ? `<em class="take" aria-hidden="true">${take}</em>` : '';
+      return `<div class="t3l" data-pick="${id}"><button class="tb ${locked ? 'locked' : ''}" data-b="${id}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep level ${d.opens}` : 'ready to build'}${b ? (Date.now() >= b.ends ? ', upgrade ready to finish' : `, upgrading, ${fmtTime(b.ends - Date.now())} left`) : ''}${id === 'gate' && l ? '. Opens the raid map' : ''}">${tag}
+        ${locked ? `<span class="plaque lock">${svg(ICON.lock, 14)}<small>Keep ${d.opens}</small></span>` : `<span class="plaque ${l >= B_MAX ? 'max' : ''} ${take ? 'has-take' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : '<small>Build</small>'}${sfx}</span>`}</button></div>`;
+    };
+    return `<section class="riftside t3on">
+    <div class="t3" id="t3"><div class="t3-labels">
+      ${(['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice'] as BId[]).map(tBtn).join('')}
+      <div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>
+      <div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Hordiy the Surveyor, on the last plot"><span class="plaque ${bl('keep') >= 6 ? '' : 'npc'}"><b>${bl('keep') >= 6 ? 'Listening Well' : 'Hordiy'}</b></span></button></div>
+      <div class="t3l t3-vault" data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
+        ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open a chest. Vault: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${(S.bkeys ?? 0) + S.keys} ${(S.bkeys ?? 0) + S.keys === 1 ? 'key' : 'keys'}"><span class="plaque open"><b>Open chest</b>${S.chests ? `<i class="ct">${S.chests}</i>` : ''}</span></button>`
+          : `<button class="tb vault-obj" data-tab="chests" aria-label="Vault: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><span class="plaque"><b>Vault</b>${S.chests ? `<i class="ct">${S.chests}</i>` : ''}</span></button>`}</div>
+    </div></div>
+    ${overlays}
+  </section>`;
+  }
   return `<section class="riftside">
     ${img('hub-tall', 'scene-fill tall', '')}${img('hub-wide', 'scene-fill wide', '')}
     <div class="scene">
@@ -566,11 +606,46 @@ function homeView() {
         ${canOpen ? `<button class="btn primary sm" id="hub-open">Open chest</button>` : ''}
       </div>
     </div>
-    <button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${S.charges!.n} of ${maxCharges()} charges">${img('ic-hold-sm', 'hr-ic', '')}<span><b>Enter the Rift</b><small>${S.charges!.n}/${maxCharges()} charges</small></span></button>
-    <div class="hubq left">${quick('q-tasks', 'Tasks', 'ic-tasks', taskBadge)}${quick('q-gift', 'Gift', 'ic-gift', giftBadge)}${quick('', 'Story', 'ic-story', 0, 'story')}</div>
-    ${coachVisit ? `<button class="guide" id="guide">
-      ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}
+    ${overlays}
   </section>`;
+}
+// ---------- v15: the Town in 3D ----------
+// town3d.ts loads on the first visit to Town and stays alive across re-renders (the canvas moves into each new host).
+// If WebGL is missing or the context is lost, Town falls back to the painted hub above.
+let town3d: import('./town3d').Town | null = null, town3dFailed = false, town3dLoading = false;
+const webgl = (() => { let ok: boolean | null = null; return () => { if (ok === null) { try { const c = document.createElement('canvas'), g = (c.getContext('webgl2') ?? c.getContext('webgl')) as WebGLRenderingContext | null; ok = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { ok = false; } } return ok; }; })();
+/** A run needs the GPU to itself: the Town renderer goes, and loads again lazily on the next Town visit. */
+function dropTown() { if (!town3d) return; town3d.dispose(); town3d = null; }
+function use3d() { return !town3dFailed && !new URLSearchParams(location.search).has('flat') && webgl(); }
+const stageScale = (l: number) => { const s = stageOf(l), k = l - [0, 1, 4, 7][s]; return [1, 1.12, 1.24][s - 1] * [0.92, 0.96, 1, 1.03][Math.min(3, k)]; };
+function townPlots(): import('./town3d').TownPlot[] {
+  const st = nextStep(), ring = st.ring ?? STEP_TARGET[st.tab];
+  const out: import('./town3d').TownPlot[] = (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice'] as BId[]).map(id => {
+    const l = bl(id), b = building(id), ready = !!b && Date.now() >= b.ends, lv = ready ? l + 1 : l, locked = !l && !b && bl('keep') < bDef(id).opens;
+    return { key: id, kind: id === 'keep' ? 'big' : 'bld', art: lv ? ART(`b-${id}-${stageOf(lv)}-sm`) : undefined, scale: lv ? stageScale(lv) : 1,
+      state: locked ? 'locked' : b ? (ready ? 'ready' : 'building') : l ? 'built' : 'empty', ring: ring === id };
+  });
+  out.push({ key: 'market', kind: 'bld', art: ART(`b-market-${marketStage()}-sm`), scale: [1, 1.12, 1.24][marketStage() - 1], state: 'built' });
+  out.push({ key: 'plot', kind: 'npc', art: ART('npc-hordiy-sm'), state: bl('keep') >= 6 ? 'empty' : 'locked' });
+  out.push({ key: 'vault', kind: 'chest', art: ART('chest-sm'), state: 'built', ring: ring === 'vault' });
+  return out;
+}
+function mountTown() {
+  const host = app.querySelector<HTMLElement>('#t3'); if (!host) return;
+  if (town3d) { town3d.attach(host); town3d.update(townPlots()); return; }
+  if (town3dLoading) return;
+  town3dLoading = true;
+  const fail = () => { town3dFailed = true; town3d?.dispose(); town3d = null; if (tab === 'home') render(); };
+  import('./town3d').then(m => {
+    town3d = m.createTown({
+      reduced,
+      onFail: fail,
+      onPick: key => app.querySelector<HTMLElement>(`.t3l[data-pick="${key}"] button`)?.click(),
+    });
+    if (!town3d) { fail(); return; }
+    if (holdRunning) { dropTown(); return; } // a run started while the Town was loading
+    if (tab === 'home') mountTown();
+  }).catch(fail).finally(() => { town3dLoading = false; });
 }
 
 // ---------- the Rift: the battle screen, next to Town in the dock ----------
@@ -811,6 +886,7 @@ let holdRunning = false;
 async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: 'delve' | 'hold' = 'delve') {
   if (holdRunning) return;
   holdRunning = true;
+  dropTown();
   try { await holdRunInner(h, depth, practice, tutorial, mode); } finally { holdRunning = false; }
 }
 async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: 'delve' | 'hold') {
@@ -1838,8 +1914,9 @@ function bind() {
   document.getElementById('hold')?.addEventListener('click', () => go('home'));
   app.querySelectorAll<HTMLButtonElement>('[data-b]').forEach(b => b.onclick = () => {
     const id = b.dataset.b as BId, job = building(id); sfx('tap');
-    if (b.classList.contains('bld') && job && Date.now() >= job.ends) { finishWithMoment(id); return; }
-    if (b.classList.contains('bld') && id === 'gate' && bl('gate') && (!job || raidAlert() || raidDone())) { go('map'); return; }
+    const onPlot = b.matches('.bld, .tb');
+    if (onPlot && job && Date.now() >= job.ends) { finishWithMoment(id); return; }
+    if (onPlot && id === 'gate' && bl('gate') && (!job || raidAlert() || raidDone())) { go('map'); return; }
     buildingSheet(id);
   });
   document.getElementById('hordiy')?.addEventListener('click', () => { sfx('tap'); hordiy(); });

@@ -76,3 +76,8 @@
   .holdrun .hr-top.r13 .hr-xp i { transition: none; }
   .holdrun .hr-bossintro { animation: none; }
 }
+/* v15b: the first-run hint sits under the HUD, never over the hero, who starts at the bottom of the room. */
+.holdrun .hr-top.r13.delve ~ .hr-hint { top: calc(var(--safe-t, 0px) + 150px); bottom: auto; }
+@media (max-width: 700px) {
+  .holdrun .hr-top.r13.delve ~ .hr-hint { top: calc(var(--safe-t, 0px) + 112px); max-width: calc(100% - 32px); }
+}

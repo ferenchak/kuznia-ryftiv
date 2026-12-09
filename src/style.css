@@ -1847,3 +1847,154 @@ h1, h2, .vhead h1, .rv-name h1, .t-word, .t-guild h2, .hc-plate b, .ros b, .reci
 .pc-ava img, .pc-ava .ava-face img { animation: none; }
 .pc-ava .ava-face { animation: breathe 5.2s ease-in-out infinite; transform-origin: 50% 100%; }
 @media (prefers-reduced-motion: reduce) { .pc-ava .ava-face { animation: none; } }
+
+/* =====================================================================
+   v15 town: the base in 3D (town3d.ts). The owner asked for a 3D base like other base builders, and brighter.
+   One world palette with the run rooms and the UI: ink #141824, gunmetal #3a4252, slate stone #8e96a8,
+   moss #6c8458 (sparingly), brass #c99a4b, ember #ffb35a (lamps and the one call to action), rift cyan #3fe6ff, violet #9b5cff.
+   Dusk sky #2a3048 to #5d5a86 over a #c9a27a horizon; worn slate flagstone; dark cobble drum tops so the art's own
+   stone base blends in. Plaques are dark iron plates (Sora 14px, sentence case) with a brass level chip.
+   MOTION: one main moment, the level-up drop on a plot; the rift motes and the ready/upgrading ring are the quiet loops,
+   both still under reduced motion. Drag pans, wheel and pinch zoom; every plot is also a real button for keys and readers.
+   ===================================================================== */
+.riftside.t3on { background: linear-gradient(180deg, #2a3048 0%, #44466a 38%, #5d5a86 64%, #c9a27a 80%, #8a7a8e 90%, #5d5a86 100%); }
+.t3 { position: absolute; inset: 0; --t3-top: 118px; --t3-bottom: 150px; --t3-left: 4px; --t3-right: 4px; }
+.t3-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.t3-cv:active { cursor: grabbing; }
+.t3-labels { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.t3:not(.ready) .t3-labels { visibility: hidden; }
+.t3l { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.t3l.off { opacity: 0; } .t3l.off:focus-within { opacity: 1; }
+.t3l .tb { position: absolute; left: 0; top: -6px; translate: -50% 0; display: block; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.t3 .plaque { translate: none; white-space: nowrap; gap: 6px; padding: 3px 4px 3px 10px; }
+.t3 .plaque b { font: 700 14px/1.2 var(--ui); }
+.t3 .plaque i { min-width: 22px; height: 22px; font: 700 12px var(--ui); }
+.t3 .plaque.lock, .t3 .plaque.npc { padding: 3px 9px; gap: 4px; opacity: .92; }
+.t3 .plaque.lock small { padding: 0; font: 600 12px var(--ui); }
+.t3 .plaque.lock svg { stroke: #cbcfd8; }
+.t3 .plaque i.ct { background: radial-gradient(circle at 40% 35%, #ff9a6a, #d6321f 70%); color: #fff; }
+.t3l .tb:focus-visible { outline: none; }
+.t3l .tb:focus-visible .plaque { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+/* tags (timer, ready, collect) stand on the plaque, so a busy row never covers the row behind it */
+.t3l .btag { position: absolute; top: auto; right: auto; left: 50%; bottom: calc(100% + 4px); translate: -50% 0; }
+.t3l .btag.cbar { width: 104px; height: 22px; bottom: calc(100% + 4px); }
+.t3l .btag.up { width: 30px; height: 30px; }
+.t3l .btag.up svg { stroke: #1a0f06; stroke-width: 3; }
+.t3l .lv-ribbon { left: 0; top: auto; bottom: calc(var(--h, 80px) + 22px); }
+.t3l.t3-vault #chestart { position: absolute; left: 0; bottom: var(--sb, 0px); width: var(--w, 60px); translate: -50% 0; opacity: 0; pointer-events: none; }
+.t3l.t3-vault #chestart.opening { opacity: 1; }
+.t3l.t3-vault #chestart .chest-img { width: 100%; height: 100%; filter: none; }
+/* when a chest can be opened, the vault's plaque becomes the call to act: a tap on it or on the chest opens one */
+/* v15 cohesion: brass level chips everywhere, orange only on Enter the Rift and the run's Start button */
+.plaque i, .t3 .plaque i { background: linear-gradient(180deg, #e0b866, #c99a4b); color: #141824; box-shadow: inset 0 1px 0 #fff4d266; }
+.plaque.max { border-color: #c99a4b; box-shadow: inset 0 1px 0 #ffffff22, 0 0 8px #c99a4b88, 0 3px 0 #0b0d1499; }
+.plaque.max i { background: linear-gradient(180deg, #f3d892, #c99a4b); }
+.t3 .plaque i.ct { background: linear-gradient(180deg, #e0b866, #c99a4b); color: #141824; }
+.t3 .plaque.open { border-color: #c99a4b; }
+/* something to take: a cyan suffix on the plaque itself */
+.t3 .plaque.has-take { padding-right: 3px; }
+.t3 .plaque em.take { font: 700 12px/1 var(--ui); font-style: normal; color: #3fe6ff; background: #141824; padding: 5px 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px #3fe6ff66; }
+.t3l .btag.up { background: linear-gradient(180deg, #e0b866, #c99a4b); }
+.t3l .btag.alert { background: linear-gradient(180deg, #e0b866, #c99a4b); color: #141824; }
+.t3l .btag.cbar i { background: #1c5866; border-top: 3px solid #3fe6ff; }
+.riftside:has(.guide) .t3 { --t3-bottom: 245px; }
+@media (orientation: landscape) and (min-width: 760px) {
+  .t3, .riftside:has(.guide) .t3 { --t3-top: 20px; --t3-bottom: 96px; --t3-left: 104px; --t3-right: 20px; }
+}
+
+/* =====================================================================
+   v15 layout. Two full layouts. Browser: boot.ts runs the game in a 1600 x 900 frame scaled to fit the window and
+   letterboxed on the blurred key art, so every rule here is in stage pixels there (html.in-stage).
+   Phone and portrait tablet: the full-viewport layout, safe areas as before.
+   ICONS  the painted ic-* art at full colour, never greyed. Each sits on one kind of object: a round iron plate
+          (#4a5670 to #151922) with a thin cast-brass rim (#f3d892 to #6b4c1b) and a 2 px ink edge.
+          Dock plates 54 px, the open place 62 px, lifted, rim and glow in rift cyan #3fe6ff.
+          HUD pills: 28 px icons; the line icons (charges, keys) get a 28 px plate so all four match.
+          Side shortcuts (Tasks, Gift, Story): 60 px plates. A red dot #d63a4f only when something can be claimed.
+          Optical fixes nudge art painted off-centre or small, so the five dock icons read as one set.
+   ===================================================================== */
+:root { --brass-rim: linear-gradient(160deg, #f3d892 0%, #b88a38 42%, #6b4c1b 78%, #c9a24a 100%);
+  --plate-fill: radial-gradient(circle at 50% 30%, #4a5670 0%, #252c3a 60%, #151922 100%); --claim: #d63a4f; }
+html.in-stage, html.in-stage body { overscroll-behavior: none; }
+
+/* Dock: five equal places */
+.dock { grid-template-columns: repeat(5, minmax(0, 108px)); justify-content: center; align-items: end; padding: 4px 8px calc(6px + var(--safe-b)); }
+.dock > button.dk { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px;
+  min-height: 74px; margin: 0; padding: 0 0 4px; border: 0; border-radius: 14px; background: none; color: #eef1f5; font: 700 12px/1.2 var(--ui); cursor: pointer; }
+.dock > button.dk::after { content: none; }
+.dk-plate { --pl: 54px; position: relative; width: var(--pl); height: var(--pl); flex: none; display: grid; place-items: center; border-radius: 50%; font-style: normal;
+  border: 2px solid transparent; background: var(--plate-fill) padding-box, var(--brass-rim) border-box;
+  box-shadow: 0 0 0 2px #0b0d14, 0 4px 0 2px #0b0d14, inset 0 2px 0 #ffffff1f;
+  transition: width .18s var(--ease), height .18s var(--ease), translate .18s var(--ease), box-shadow .18s; }
+.dock > button.dk .dk-ic { width: 114%; height: 114%; max-width: none; object-fit: contain; transform: none; filter: drop-shadow(0 2px 1px #000c) drop-shadow(0 0 1px #0008); transition: none; }
+.dock > button.dk:hover:not(.on):not(.locked) .dk-ic { filter: drop-shadow(0 2px 1px #000c) brightness(1.08); }
+.dock > button.dk:hover:not(.on):not(.locked) .dk-plate { translate: 0 -2px; }
+.dock > button.dk.on { color: #fff; background: none; }
+.dock > button.dk.on .dk-plate { --pl: 62px; translate: 0 -8px;
+  background: radial-gradient(circle at 50% 32%, #2f6476 0%, #18303d 58%, #0d161d 100%) padding-box, linear-gradient(160deg, #d6fbff, #3fe6ff 45%, #128aa1 100%) border-box;
+  box-shadow: 0 0 0 2px #0b0d14, 0 0 0 5px #3fe6ff4d, 0 0 24px 2px #3fe6ff88, 0 4px 0 2px #0b0d14; }
+.dock > button.dk > span { position: relative; z-index: 1; }
+.dock > button.dk.on > span { margin-top: -5px; }
+.dock > button.dk .dot { top: 0; right: 0; width: 14px; height: 14px; z-index: 2; background: var(--claim); border: 2px solid #0b0d14; box-shadow: none; }
+.dock > button.dk.locked { opacity: 1; cursor: not-allowed; color: #9aa3b2; }
+.dock > button.dk.locked .dk-plate { background: radial-gradient(circle at 50% 30%, #3a4150, #1d222c 70%) padding-box, linear-gradient(160deg, #7d8595, #4a505c) border-box; }
+.dock > button.dk.locked svg { width: 24px; height: 24px; stroke: #aab3c2; }
+.dock > button.dk:focus-visible { outline: none; }
+.dock > button.dk:focus-visible .dk-plate { outline: 3px solid #fff; outline-offset: 4px; }
+/* optical fixes for the painted art */
+.dk-ic[src*="ic-riftside-sm"] { translate: 11% 0; scale: 1.04; }
+.dk-ic[src*="ic-hold-sm"] { scale: 1.24; }
+.dk-ic[src*="ic-heroes-sm"] { translate: 2% 5%; }
+.dk-ic[src*="ic-forge-sm"], .dk-ic[src*="ic-vault-sm"] { scale: .94; }
+
+/* HUD pills: one height, 28 px icons */
+.hud .chip { height: 40px; gap: 8px; padding: 0 12px 0 6px; }
+.hud .chip .chip-ic.big { width: 28px; height: 28px; margin: 0; flex: none; filter: drop-shadow(0 2px 1px #000c); }
+.hud .chip .chip-ic.big[src*="ic-gold-sm"] { translate: 6% 6%; scale: 1.1; }
+.hud .chip .chip-ic.big[src*="ic-dust-sm"] { translate: 0 8%; scale: 1.06; }
+.hud .chip > svg { width: 28px; height: 28px; padding: 5px; flex: none; border-radius: 50%; background: var(--plate-fill); box-shadow: inset 0 0 0 1.5px #c9a24aa6, 0 1px 1px #000a; stroke-width: 2.2; }
+.hud .chip.chg > svg { stroke: #3fe6ff; }
+.hud .chip.keys > svg, .hud .chip.bought > svg { stroke: #ffd15c; }
+
+/* Side shortcuts: Tasks, Gift, Story on brass-rimmed plates */
+.hubq .qb { width: 74px; }
+.hubq .qb .qb-sock { width: 60px; height: 60px; border: 3px solid transparent; background: var(--plate-fill) padding-box, var(--brass-rim) border-box;
+  box-shadow: 0 0 0 2px #0b0d14, 0 4px 0 2px #0b0d14, inset 0 2px 0 #ffffff22; }
+.hubq .qb .qb-ic { width: 50px; height: 50px; margin: 0; filter: drop-shadow(0 2px 1px #000c); }
+.hubq .qb.has .qb-sock { box-shadow: 0 0 0 2px #0b0d14, 0 4px 0 2px #0b0d14, inset 0 2px 0 #ffffff22, 0 0 16px 2px #ffc24766; }
+.hubq .qb-ic[src*="ic-tasks-sm"], .hubq .qb-ic[src*="ic-gift-sm"] { translate: 6% 4%; }
+.hubq .qb-ic[src*="ic-story-sm"] { scale: 1.08; }
+.hubq .qb-l { margin-top: 6px; }
+.hubq .qb .badge.claim { top: -2px; right: 4px; width: 14px; height: 14px; background: var(--claim); }
+
+@media (max-width: 520px) {
+  .dock { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 4px 4px calc(6px + var(--safe-b)); }
+  .dk-plate { --pl: 48px; }
+  .dock > button.dk.on .dk-plate { --pl: 56px; translate: 0 -7px; }
+  .dock > button.dk { min-height: 68px; }
+  .hud { gap: 4px; padding-left: 8px; padding-right: 8px; }
+  .hud .res { gap: 4px; margin-left: 0; }
+  .hud .chip { height: 36px; gap: 3px; padding: 0 6px 0 0; }
+  .hud .chip .chip-ic.big, .hud .chip > svg { width: 28px; height: 28px; margin-left: -3px; }
+  .hud .chip > svg { padding: 6px; }
+  .hubq .qb { width: 62px; }
+  .hubq .qb .qb-sock { width: 52px; height: 52px; }
+  .hubq .qb .qb-ic { width: 44px; height: 44px; }
+}
+@media (max-width: 370px) { .hud .chip .chip-ic.big, .hud .chip > svg { width: 24px; height: 24px; } .hud .chip > svg { padding: 5px; } .hud .chip { font-size: 13px; } .hud .chip small { font-size: 10px; } }
+/* the stage is a big screen: bigger plates */
+html.in-stage { --dock-h: 94px; }
+html.in-stage .dk-plate { --pl: 60px; }
+html.in-stage .dock > button.dk.on .dk-plate { --pl: 70px; translate: 0 -10px; }
+html.in-stage .dock > button.dk { min-height: 84px; }
+html.in-stage .dock { grid-template-columns: repeat(5, minmax(0, 116px)); }
+@media (prefers-reduced-motion: reduce) { .dk-plate { transition: none; } .dock > button.dk:hover .dk-plate { translate: none; } }
+@media (forced-colors: active) { .dk-plate, .hubq .qb .qb-sock, .hud .chip > svg { border: 2px solid ButtonText; } .dock > button.dk.on .dk-plate { border-color: Highlight; } }
+
+/* v15 cohesion: the dock is one gunmetal bar with a brass hairline, like the top bar; the superpower ring is round */
+.dock { background: rgb(58 66 82 / .9); box-shadow: 0 -1px 0 #141824; }
+.dock::before { height: 1px; opacity: 1; background: linear-gradient(90deg, transparent, #c99a4b 12%, #e0b866 50%, #c99a4b 88%, transparent); }
+.hud::after { height: 1px; opacity: 1; background: linear-gradient(90deg, transparent, #c99a4b 12%, #e0b866 50%, #c99a4b 88%, transparent); }
+.hr-super:focus { outline: none; }
+.hr-super:focus-visible { outline: none; }
+.hr-super:focus-visible svg:not(.ic) { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 50%; }
