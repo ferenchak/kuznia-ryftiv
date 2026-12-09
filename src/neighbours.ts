@@ -18,21 +18,33 @@ const stage = (l: number) => (l >= 7 ? 3 : l >= 4 ? 2 : 1);
 interface Base { name: string; you: boolean; level: number; power: number; bld: Record<BId, number>; hue: number; x: number; y: number; xt: number; yt: number; size: number }
 function bases(): Base[] {
   const L = G.level();
-  const mine: Base = { name: G.guildName(), you: true, level: L, power: G.squadPower(), x: 50, y: 50, xt: 50, yt: 50, size: 1.15, hue: 190,
+  const mine: Base = { name: G.guildName(), you: true, level: L, power: G.squadPower(), x: 50, y: 50, xt: 50, yt: 50, size: 1.2, hue: 190,
     bld: Object.fromEntries(IDS.map(id => [id, G.bl(id)])) as Record<BId, number> };
-  return [mine, ...NAMES.map((name, i) => {
+  const out: Base[] = [mine, ...NAMES.map((name, i) => {
     const r = G.seeded('base-' + name);
     const level = Math.max(1, L + Math.round((r() - 0.4) * 8));
     const keep = Math.min(10, 1 + Math.floor(level / 2.2));
     const bld = Object.fromEntries(IDS.map(id => [id, id === 'keep' ? keep : Math.max(0, keep - Math.floor(r() * 3) - (keep < (BUILDINGS.find(d => d.id === id)?.opens ?? 0) ? 99 : 0))])) as Record<BId, number>;
-    return { name, you: false, level, bld, power: Math.round(25 + 14 * level + r() * 30), hue: Math.floor(r() * 360), x: SPOTS[i][0], y: SPOTS[i][1], xt: SPOTS_TALL[i][0], yt: SPOTS_TALL[i][1], size: 0.78 + Math.min(0.3, level / 40) };
+    return { name, you: false, level, bld, power: Math.round(25 + 14 * level + r() * 30), hue: Math.floor(r() * 360), x: SPOTS[i][0], y: SPOTS[i][1], xt: SPOTS_TALL[i][0], yt: SPOTS_TALL[i][1], size: 0.74 + Math.min(0.32, level * 0.03) };
   })];
+  // Island size follows the guild level; yours is always the largest on the map.
+  out[0].size = Math.max(1.2, ...out.slice(1).map(b => b.size + 0.12));
+  return out;
+}
+// Where the buildings around the keep stand on an island, in % of the rock: two behind it, then the front ring.
+const CLUSTER: [number, number, number][] = [[24, 40, 0], [76, 40, 0], [10, 28, 1], [90, 28, 1], [30, 20, 1], [70, 20, 1]];
+/** The keep at its stage in the middle, and up to six other buildings at their own stages around it, highest level first. */
+function clusterHTML(b: Base) {
+  const others = IDS.filter(id => id !== 'keep' && b.bld[id] > 0).sort((p, q) => b.bld[q] - b.bld[p]).slice(0, CLUSTER.length);
+  const keepSt = stage(b.bld.keep || 1);
+  return `<span class="nb16-keep st${keepSt}" aria-hidden="true">${limg(`b-keep-${keepSt}-sm`, '', '')}</span>${others.map((id, i) => { const [x, y, z] = CLUSTER[i];
+    return `<span class="nb16-bl ${z ? 'front' : ''}" style="--bx:${x}%;--by:${y}%" aria-hidden="true">${limg(`b-${id}-${stage(b.bld[id])}-sm`, '', '')}</span>`; }).join('')}`;
 }
 
 function islandHTML(b: Base, i: number) {
-  return `<button class="nb16-isle ${b.you ? 'you' : ''}" data-isle="${i}" style="--x:${b.x}%;--y:${b.y}%;--xt:${b.xt}%;--yt:${b.yt}%;--s:${b.size};--h:${b.hue}" aria-label="${esc(b.name)}${b.you ? ', your base' : ''}, level ${b.level}">
+  return `<button class="nb16-isle ${b.you ? 'you' : ''}" data-isle="${i}" style="--x:${b.x}%;--y:${b.y}%;--xt:${b.xt}%;--yt:${b.yt}%;--s:${b.size};--h:${b.hue}" aria-label="${esc(b.name)}${b.you ? ', your base' : ''}, level ${b.level}, Keep ${b.bld.keep || 1}, ${IDS.filter(id => b.bld[id] > 0).length} buildings">
     <span class="nb16-rock" aria-hidden="true"><i class="top"></i><i class="under"></i></span>
-    <span class="nb16-keep" aria-hidden="true">${limg(`b-keep-${stage(b.bld.keep || 1)}-sm`, '', '')}</span>
+    ${clusterHTML(b)}
     <span class="nb16-plate"><b>${b.you ? 'You' : esc(b.name)}</b><i>${b.level}</i></span></button>`;
 }
 function cardHTML(b: Base) {

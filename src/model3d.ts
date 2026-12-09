@@ -11,6 +11,7 @@ import { PAL } from './scene3d';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export interface StageOptions {
   size?: number;          // largest dimension after normalising, in world units (default 2)
@@ -19,6 +20,7 @@ export interface StageOptions {
   clip?: string | number; // animation clip to play by name or index (default first clip, if any)
   tilt?: number;          // camera elevation in radians (default 0.18)
   zoom?: number;          // >1 moves the camera closer than the bounding-sphere fit (default 1)
+  bright?: boolean;       // showcase light: stronger sky fill and a soft front fill, for cards on a dark backdrop
 }
 
 export interface Stage { dispose(): void; pivot: THREE.Group; play(name: string): void; clips: string[] }
@@ -64,7 +66,7 @@ export function normalise(object: THREE.Object3D, size = 2): THREE.Group {
 
 /** Render the GLB at `url` into `host`. Falls back silently (host keeps its 2D art) if WebGL or the file fails. */
 export async function mountModel(host: HTMLElement, url: string, opt: StageOptions = {}): Promise<Stage | null> {
-  const { size = 2, spin = 0.5, drag = true, clip, tilt = 0.18, zoom = 1 } = opt;
+  const { size = 2, spin = 0.5, drag = true, clip, tilt = 0.18, zoom = 1, bright = false } = opt;
   let source: THREE.Group;
   try { source = await load(url); } catch { return null; }
 
@@ -78,10 +80,19 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   host.appendChild(canvas);
 
   const scene = new THREE.Scene();
+  let env: THREE.Texture | null = null;
   // Same light rig as scene3d.ts (cool fill, warm forge key from the upper left, rift-teal rim), so models match the arena.
   scene.add(new THREE.HemisphereLight(0x8a96a8, PAL.slate, 1.3));
   const key = new THREE.DirectionalLight(0xffd2a8, 2.4); key.position.set(-4, 6, 4); scene.add(key);
   const rim = new THREE.DirectionalLight(PAL.tide, 1.6); rim.position.set(3, 3, -5); scene.add(rim);
+  if (bright) {
+    // The card showcase sits on a dark tier backdrop: lift the shadows and add a soft fill from the camera side.
+    scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x3a4252, 1.1));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+    const fill = new THREE.DirectionalLight(0xfff1e0, 1.5); fill.position.set(1.5, 2.5, 6); scene.add(fill);
+    // Metal armour reads black without something to reflect: a soft studio room, generated once per stage.
+    try { const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environment = env; scene.environmentIntensity = 0.55; } catch { /* no PMREM */ }
+  }
 
   // Clone so the cached original stays untouched. SkeletonUtils rebinds bones, so rigged Meshy characters animate correctly.
   const model = cloneSkinned(source) as THREE.Group;
@@ -148,7 +159,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       mixer?.stopAllAction(); mixer?.uncacheRoot(model);
       model.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
-      renderer.forceContextLoss(); renderer.dispose(); canvas.remove();
+      env?.dispose(); renderer.forceContextLoss(); renderer.dispose(); canvas.remove();
     },
   };
 }

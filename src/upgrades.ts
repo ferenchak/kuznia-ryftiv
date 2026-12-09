@@ -48,9 +48,9 @@ export function heroUpgradeBlock(h: EHero): string {
   return `<div class="hu" data-hu="${h.id}">${(Object.keys(STATS) as Stat[]).map(s => {
     const st = STATS[s], n = h.up?.[s] ?? 0, c = stepCheck(h, s);
     const cost = c.why === 'Max' ? '' : chips({ gold: c.cost.gold, dust: c.cost.dust, glass: c.glass }, { gold: S.gold, dust: S.dust ?? 0, glass: glassBalance() });
-    return `<div class="hu-row"><span class="hu-name">${st.name} <b>+${n * st.per}${st.unit}</b><small>${n}/${STEP_MAX}</small></span>${pips(n, cap)}
-      <button class="btn sm hu-buy ${c.ok ? 'teal' : ''}" data-hu-buy="${s}" ${c.why === 'Max' || c.why === 'Away' ? 'disabled' : ''} aria-label="${c.why === 'Max' ? `${st.name} at max` : `Upgrade ${st.name.toLowerCase()} to +${(n + 1) * st.per}${st.unit}${c.glass ? `, past the Hall's cap of ${cap}` : ''}${c.why ? `. ${c.why}` : ''}`}">${c.why === 'Max' ? 'Max' : `Upgrade${cost}`}</button></div>`;
-  }).join('')}<p class="hu-note">${cap < STEP_MAX ? `Steps past ${cap} also cost Riftglass. Each Hall level adds one.` : 'Every step can be bought with gold.'}</p></div>`;
+    return `<div class="hu-row c"><span class="hu-name">${st.name} <b>+${n * st.per}${st.unit}</b><small>${n}/${STEP_MAX}</small></span>${pips(n, cap)}
+      <button class="btn sm hu-buy ${c.ok ? 'teal' : ''}" data-hu-buy="${s}" ${c.why === 'Max' || c.why === 'Away' ? 'disabled' : ''} aria-label="${c.why === 'Max' ? `${st.name} at max` : `Upgrade ${st.name.toLowerCase()} to +${(n + 1) * st.per}${st.unit}${c.glass ? `, past the Hall's cap of ${cap}` : ''}${c.why ? `. ${c.why}` : ''}`}">${c.why === 'Max' ? 'Max' : cost}</button></div>`;
+  }).join('')}</div>`;
 }
 /** Wires the block's buttons. `rerender` redraws whatever holds the block (a card, a sheet). */
 export function bindHeroUpgrades(root: ParentNode, h: EHero, rerender: () => void) {
@@ -92,7 +92,7 @@ function gearRow(it: EItem) {
   const cost = c.why === 'Max' ? '' : `${chips({ dust: c.dust }, { dust: S.dust ?? 0 })}<span class="ec-chip ore ${c.miss ? 'short' : ''}" aria-label="${c.ore} ${c.r ? 'rare ' : ''}${ELEMENTS[c.el].name.toLowerCase()} ore">${cx().matImg(c.el)}<b>${c.ore}</b></span>${c.glass ? chips({ glass: c.glass }, { glass: glassBalance() }) : ''}`;
   return `<li class="gu-row r${it.rarity}"><span class="gu-art">${cx().img(cx().itemArt(it.icon), '', '')}</span>
     <span class="gu-txt"><b>${it.name}${p ? ` <em>+${p}</em>` : ''}</b><small>Power ${itemPower(it)}${p < PLUS_MAX ? `, next ${itemPower({ ...it, plus: p + 1 })}` : ''}</small></span>
-    <button class="btn sm gu-buy ${c.ok ? 'teal' : ''}" data-gu="${it.id}" ${c.why === 'Max' ? 'disabled' : ''} aria-label="${c.why === 'Max' ? `${it.name} at +10` : `Upgrade ${it.name} to +${p + 1}${c.why ? `. ${c.why}` : ''}`}">${c.why === 'Max' ? 'Max' : `Upgrade${cost}`}</button></li>`;
+    <button class="btn sm gu-buy ${c.ok ? 'teal' : ''}" data-gu="${it.id}" ${c.why === 'Max' ? 'disabled' : ''} aria-label="${c.why === 'Max' ? `${it.name} at +10` : `Upgrade ${it.name} to +${p + 1}${c.why ? `. ${c.why}` : ''}`}">${c.why === 'Max' ? 'Max' : cost}</button></li>`;
 }
 
 // ---------- guild talents ----------
@@ -123,7 +123,7 @@ function talentRow(d: (typeof TALENTS)[number]) {
   const S = cx().S(), l = talent(d.id), t = talentCheck(d.id), lock = t.why.startsWith('Guild');
   return `<li class="tl-row"><span class="tl-txt"><b>${d.name}<em>${l}/${TALENT_MAX}</em></b><small>${l < TALENT_MAX ? `<b class="tl-v">${d.v(l)}</b> <span class="ec-arrow" aria-label="to">→</span> <b class="tl-v ec-next">${d.v(l + 1)}</b> ${d.unit}` : talentFx(d, l)}</small>
       <span class="tl-bar" aria-hidden="true"><i style="width:${l * 10}%"></i></span></span>
-    <button class="btn sm ${t.ok ? 'teal' : ''}" data-tl="${d.id}" ${t.why === 'Max' || lock ? 'disabled' : ''} aria-label="${t.why === 'Max' ? `${d.name} at max` : lock ? `${d.name}: needs ${t.why}` : `Learn ${d.name} level ${t.next}${t.why ? `. ${t.why}` : ''}`}">${t.why === 'Max' ? 'Max' : lock ? `Needs ${t.why.toLowerCase().replace('guild', 'Guild')}` : `${l ? 'Upgrade' : 'Learn'}${chips({ gold: t.c.gold, dust: t.c.dust }, { gold: S.gold, dust: S.dust ?? 0 })}`}</button></li>`;
+    <button class="btn sm ${t.ok ? 'teal' : ''}" data-tl="${d.id}" ${t.why === 'Max' || lock ? 'disabled' : ''} aria-label="${t.why === 'Max' ? `${d.name} at max` : lock ? `${d.name}: needs ${t.why}` : `Learn ${d.name} level ${t.next}${t.why ? `. ${t.why}` : ''}`}">${t.why === 'Max' ? 'Max' : lock ? `Needs level ${t.next}` : chips({ gold: t.c.gold, dust: t.c.dust }, { gold: S.gold, dust: S.dust ?? 0 })}</button></li>`;
 }
 
 // ---------- the Upgrades sheet ----------
@@ -138,7 +138,7 @@ export function upgradesSheet(start: UTab = 'heroes', heroId?: string) {
     const inner = t === 'heroes' ? (h ? `<div class="up-heroes" role="listbox" aria-label="Hero">${heroes.slice(0, 16).map(x => `<button role="option" class="up-h ${x.id === hid ? 'on' : ''}" aria-selected="${x.id === hid}" data-uh="${x.id}" aria-label="${x.name}, power ${cx().heroPower(x)}">${cx().img(cx().heroArt(x), '', '')}<b>${cx().heroPower(x)}</b></button>`).join('')}</div>
         <p class="up-who"><b>${h.name.split(',')[0]}</b> power ${cx().heroPower(h)}</p>${heroUpgradeBlock(h)}` : '<p class="ec-line">No heroes yet.</p>')
       : t === 'gear' ? (S.items.length ? `<ul class="gu-list">${[...S.items].sort((a, b) => itemPower(b) - itemPower(a)).map(gearRow).join('')}</ul><p class="hu-note">Each level adds 8% of the item's power. Missing ore can be paid with Riftglass, ${ORE_GLASS} a piece.</p>` : '<p class="ec-line">Forge gear at the Furnace first.</p>')
-      : `<ul class="tl-list">${TALENTS.map(talentRow).join('')}</ul><p class="hu-note">Talents help the whole guild. Each one can rise as high as your guild level.</p>`;
+      : `<ul class="tl-list">${TALENTS.map(talentRow).join('')}</ul>`;
     return `<div class="ec-body"><div class="up-seg" role="tablist" aria-label="Upgrades">${seg('heroes', 'Heroes')}${seg('gear', 'Gear')}${seg('talents', 'Talents')}</div>${inner}</div>`;
   };
   const { m } = sheet('up-sheet', 'Upgrades', body());

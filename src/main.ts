@@ -658,7 +658,7 @@ function townPlots(): import('./town3d').TownPlot[] {
   const seen = +(S.flags.land ?? 0), fresh = new Set(LAND.slice(seen, landStage()).flatMap(x => x.ids));
   const out: import('./town3d').TownPlot[] = (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).map(id => {
     const l = bl(id), b = building(id), ready = !!b && Date.now() >= b.ends, lv = ready ? l + 1 : l, locked = !l && !b && bl('keep') < bDef(id).opens;
-    return { key: id, kind: id === 'keep' ? 'big' : 'bld', art: lv ? ART(`b-${id}-${stageOf(lv)}-sm`) : undefined, scale: lv ? stageScale(lv) : 1,
+    return { key: id, kind: id === 'keep' ? 'big' : 'bld', art: lv ? ART(`b-${id}-${stageOf(lv)}-sm`) : !locked ? ART(`b-${id}-1-sm`) : undefined, scale: lv ? stageScale(lv) : 1,
       state: locked ? 'locked' : b ? (ready ? 'ready' : 'building') : l ? 'built' : 'empty', ring: ring === id, fresh: fresh.has(id) };
   });
   out.push({ key: 'market', kind: 'bld', art: ART(`b-market-${marketStage()}-sm`), scale: [1, 1.12, 1.24][marketStage() - 1], state: 'built' });
@@ -878,7 +878,10 @@ function holdState() {
   // and every new floor chest at or below the scaled best counts as taken (the old chests paid for that ground).
   if (!h.r50) {
     h.r50 = true; const F = floorRooms(false), ms = (h.ms ??= []);
-    for (const k of Object.keys(h.rooms)) { const d = +k, v = h.rooms[d] ?? 0; h.rooms[d] = v >= 10 ? F : v * 5; for (const m of MS(d)) if (m.at <= h.rooms[d] && !ms.includes(`${d}:${m.at}`)) ms.push(`${d}:${m.at}`); }
+    // only ground whose old chest was actually claimed counts as paid: unclaimed old chests stay claimable as new ones
+    for (const k of Object.keys(h.rooms)) { const d = +k, v = h.rooms[d] ?? 0; h.rooms[d] = v >= 10 ? F : v * 5;
+      const paid = 5 * Math.max(0, ...ms.filter(id => id.startsWith(`${d}:`)).map(id => +id.split(':')[1]).filter(a => a <= 10));
+      for (const m of MS(d)) if (m.at <= Math.min(paid, h.rooms[d]) && !ms.includes(`${d}:${m.at}`)) ms.push(`${d}:${m.at}`); }
   }
   return h;
 }
@@ -963,6 +966,8 @@ async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: bool
 }
 async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: 'delve' | 'hold') {
   const hs = holdState();
+  // ?debug3d room jumps are test runs: they cost nothing and pay nothing
+  if (/[?&]debug3d/.test(location.search)) practice = true;
   if (!practice && !tutorial && !spendEnergy(RUN_COST)) { app.inert = false; document.querySelector('.rv-card.descend')?.classList.remove('descend'); render(); return; }
   app.inert = true;
   hs.last = h.id; S.flags.lastDepth = depth; save();
@@ -1042,9 +1047,11 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     // The next depth opens on a floor clear (or 4:00 held), or after three delves that reach room 40 (REACH_OPEN).
     if (depth === hs.depth && hs.depth < 10) {
       if (delve && reached >= REACH_OPEN && !r.floorCleared) (hs.r8 ??= {})[depth] = (hs.r8[depth] ?? 0) + 1;
-      if (delve ? r.floorCleared || (hs.r8?.[depth] ?? 0) >= 3 : sec >= 240) { hs.depth++; opened = hs.depth; }
+      // the 10-room tutorial is not the 50-room floor: it never opens the next depth
+      if (delve ? (r.floorCleared && !tutorial) || (hs.r8?.[depth] ?? 0) >= 3 : sec >= 240) { hs.depth++; opened = hs.depth; }
     }
-    if ((delve ? r.floorCleared : sec >= 300) && !(hs.c5 ??= []).includes(depth)) { hs.c5.push(depth); S.chests++; chest = true; }
+    if (tutorial && r.floorCleared && !S.flags.tutChest) { S.flags.tutChest = true; S.chests++; chest = true; }
+    else if (!tutorial && (delve ? r.floorCleared : sec >= 300) && !(hs.c5 ??= []).includes(depth)) { hs.c5.push(depth); S.chests++; chest = true; }
     // Floor chests reached in this run open here; the track on the Rift screen keeps any left over.
     if (delve) for (const m of MS(depth)) if (reached >= m.at) { const p = payMs(`${depth}:${m.at}`); if (p) msGot.push(p); }
     if (delve) hs.fails = died ? (hs.fails ?? 0) + 1 : r.floorCleared ? 0 : hs.fails ?? 0;

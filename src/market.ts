@@ -16,7 +16,8 @@ let premium: Record<string, unknown> | null = null;
 for (const k in premiumMod) premiumMod[k]().then(m => { premium = m; if (location.hash === '#market') G.render(); }).catch(() => {});
 
 type Cat = 'all' | 'hero' | 'gear' | 'keys';
-const F = { cat: 'all' as Cat, mode: 'browse' as 'browse' | 'sell', tiers: new Set<string>(), cls: 'all', sort: 'new' };
+const F = { cat: 'all' as Cat, mode: 'browse' as 'browse' | 'sell', tiers: new Set<string>(), cls: 'all', sort: 'new', min: 0, max: 0 };
+const nFilters = () => F.tiers.size + (F.cls !== 'all' ? 1 : 0) + (F.sort !== 'new' ? 1 : 0) + (F.min || F.max ? 1 : 0);
 
 // ---------- listings ----------
 interface L { id: string; kind: 'hero' | 'item'; name: string; tier: number; tc: string; rname: string; price: number; power: number; cls?: HeroClass; seller: string; art: string; at: number; hero?: CHero; item?: CItem }
@@ -61,7 +62,7 @@ function myListings(): (L & { l: CListing })[] {
 
 function filt<T extends L>(ls: T[]): T[] {
   let out = ls.filter(l => (F.cat === 'all' || (F.cat === 'hero' ? l.kind === 'hero' : F.cat === 'gear' ? l.kind === 'item' : false))
-    && (!F.tiers.size || F.tiers.has(l.rname)) && (F.cls === 'all' || l.cls === F.cls));
+    && (!F.tiers.size || F.tiers.has(l.rname)) && (F.cls === 'all' || l.cls === F.cls) && (!F.min || l.price >= F.min) && (!F.max || l.price <= F.max));
   out = out.slice().sort(F.sort === 'low' ? (a, b) => a.price - b.price : F.sort === 'high' ? (a, b) => b.price - a.price : F.sort === 'power' ? (a, b) => b.power - a.power : (a, b) => b.at - a.at);
   return out;
 }
@@ -77,33 +78,60 @@ export function marketView() {
   const S = G.S, all = F.mode === 'browse' ? browseListings() : [...myListings(), ...sellTiles()];
   const shown = filt(all);
   const capLeft = KEY_LIMIT_PER_WALLET - S.keysBought;
-  const keyTile = `<div class="mk16-feat key"><span class="mk16-fart">${glyph('key')}${limg('key-sm', 'g16-item', '')}</span>
-    <span class="mk16-ftxt"><b>Chest key</b><small>Opens a bought chest. Mythic and Legendary only come from these.</small>
-      ${coinSol(DEVNET_KEY_PRICE)}<em>${S.keysBought} of ${KEY_LIMIT_PER_WALLET} bought</em></span>
-    <button class="btn primary sm" id="buykey-chain" ${capLeft <= 0 ? 'disabled' : ''}>${capLeft <= 0 ? 'Cap reached' : S.wallet ? 'Buy key' : 'Connect wallet'}</button></div>`;
+  // The two things sold for real money sit in one compact row, so the first listings show above the fold on a phone.
+  const keyAct = capLeft <= 0 ? 'All 10 bought' : S.wallet ? `Buy for ${DEVNET_KEY_PRICE} SOL` : 'Connect wallet';
+  const chev = G.svg('<path d="M9 5l7 7-7 7"/>', 16);
+  const keyTile = `<button class="mk16-pr key" id="buykey-chain" ${capLeft <= 0 ? 'disabled' : ''} aria-label="Chest key, ${DEVNET_KEY_PRICE} devnet SOL. ${capLeft <= 0 ? 'You bought all 10' : S.wallet ? 'Buy one' : 'Connect a wallet to buy one'}">
+    <span class="mk16-pi">${glyph('key')}${limg('key-sm', 'g16-item', '')}</span>
+    <span class="mk16-pt"><b>Chest key</b><small class="act">${capLeft > 0 ? '<i class="sol-ic" aria-hidden="true"></i>' : ''}${keyAct}</small></span>${chev}</button>`;
   const pk = premium && typeof premium.premiumSheet === 'function';
   const bal = pk && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;
-  const glassTile = pk ? `<div class="mk16-feat glass"><span class="mk16-fart">${glyph('glass')}</span>
-    <span class="mk16-ftxt"><b>Riftglass</b><small>Bound to you, never listed. You have ${bal.toLocaleString('en')}.</small></span><button class="btn sm" id="mk-glass">Buy</button></div>` : '';
+  const glassTile = pk ? `<button class="mk16-pr glass" id="mk-glass" aria-label="Riftglass, you have ${bal}. Buy more">
+    <span class="mk16-pi">${glyph('glass')}</span><span class="mk16-pt"><b>Riftglass</b><small>You have ${bal.toLocaleString('en')}</small></span>${chev}</button>` : '';
   const catOpts: [string, string][] = [['all', 'All'], ['hero', 'Heroes'], ['gear', 'Gear'], ['keys', 'Keys']];
-  const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
-  const sorts: [string, string][] = [['new', 'Newest'], ['low', 'Cheapest'], ['high', 'Priciest'], ['power', 'Strongest']];
   const mine = (S.listings ?? []).length;
   const keysOnly = F.cat === 'keys';
+  const nf = nFilters();
+  const floor = shown.length ? Math.min(...shown.map(l => l.price)) : 0;
   return `<div class="vhead mk16-head"><h1>Market</h1>
     <div class="mk16-mode">${segHTML('mkm', [['browse', 'Buy'], ['sell', `Sell${mine ? ` <i class="mk16-n">${mine}</i>` : ''}`]], F.mode, 'Buy or sell')}</div></div>
   <section class="mk16">
-    ${F.mode === 'browse' ? `<div class="mk16-strip">${keyTile}${glassTile}</div>
-    <p class="mk16-note">Devnet test: keys cost free test SOL. <a href="https://faucet.solana.com" target="_blank" rel="noopener">Get devnet SOL</a></p>` : `<p class="mk16-note">The Guild Exchange pays up to 1.1x fair value: ${G.exchLeft().toLocaleString('en')} gold left today, 5% fee.</p>`}
-    <div class="f16"><div class="f16-row">${segHTML('mkc', F.mode === 'sell' ? catOpts.slice(0, 3) : catOpts, F.cat, 'Category')}${keysOnly ? '' : selectHTML('mk-sort', sorts, F.sort, 'Sort')}</div>
-      ${keysOnly ? '' : `<div class="f16-row">${chipsHTML('mkt', tierChips(all), F.tiers, 'Rarity')}${F.cat === 'gear' ? '' : selectHTML('mk-cls', cls, F.cls, 'Class')}</div>`}</div>
+    ${F.mode === 'browse' ? `<div class="mk16-promos">${keyTile}${glassTile}</div>
+    <p class="mk16-note">Devnet test: keys cost free test SOL, ${S.keysBought} of ${KEY_LIMIT_PER_WALLET} bought. <a href="https://faucet.solana.com" target="_blank" rel="noopener">Get devnet SOL</a></p>` : `<p class="mk16-note">The Guild Exchange pays up to 1.1x fair value: ${G.exchLeft().toLocaleString('en')} gold left today, 5% fee.</p>`}
+    <div class="mk16-bar">${segHTML('mkc', F.mode === 'sell' ? catOpts.slice(0, 3) : catOpts, F.cat, 'Category')}
+      ${keysOnly ? '' : `<button class="mk16-fbtn ${nf ? 'on' : ''}" id="mk-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>`}</div>
+    ${keysOnly ? '' : `<p class="mk16-stats" aria-live="polite"><span>${shown.length} ${F.mode === 'browse' ? 'listed' : shown.length === 1 ? 'item' : 'items'}</span>${shown.length ? `<span>${F.mode === 'browse' ? 'Floor' : 'From'} ${coin(floor)}</span>` : ''}${nf ? '<button class="mk16-clear" id="mk-clear">Clear filters</button>' : ''}</p>`}
     ${keysOnly ? `<p class="g16-empty">Keys are sold above. Guild keys you earn are bound to you and are not listed.</p>`
       : gridHTML(shown.map(F.mode === 'browse' ? browseTile : sellTile), F.mode === 'browse' ? 'Listings' : 'Your listings and things to sell',
         F.mode === 'browse' ? (all.length ? 'Nothing matches these filters.' : 'You bought every offer today. New ones come tomorrow.') : 'Nothing to sell yet. Heroes outside your raid squad and gear nobody wears can be sold.')}
     ${F.mode === 'sell' && (S.trades ?? []).length ? `<details class="mk16-trades"><summary>Your trades</summary>${S.trades!.slice(0, 8).map(t => `<p>${esc(t.text)}</p>`).join('')}</details>` : ''}
   </section>`;
 }
-const coinSol = (n: number) => `<span class="g16-price sol"><i class="sol-ic" aria-hidden="true"></i><b>${n} devnet SOL</b></span>`;
+// Rarity, class, sort and price live in a sheet, so the bar above the grid never runs off a 360 px screen.
+function filterSheet() {
+  sheet('mkf', () => {
+    const all = F.mode === 'browse' ? browseListings() : [...myListings(), ...sellTiles()], n = filt(all).length;
+    const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
+    const sorts: [string, string][] = [['new', 'Newest'], ['low', 'Cheapest'], ['high', 'Priciest'], ['power', 'Strongest']];
+    return `${closeBtn()}<div class="sh16-body mkf"><h2>Filters</h2>
+      <fieldset><legend>Rarity</legend>${chipsHTML('mkt', tierChips(all), F.tiers, 'Rarity')}</fieldset>
+      <div class="mkf-two">${F.cat === 'gear' ? '' : `<fieldset><legend>Class</legend>${selectHTML('mk-cls', cls, F.cls, 'Class')}</fieldset>`}
+        <fieldset><legend>Sort</legend>${selectHTML('mk-sort', sorts, F.sort, 'Sort')}</fieldset></div>
+      <fieldset><legend>Price in gold</legend><div class="mkf-price">
+        <label><span class="sr">Lowest price</span><input id="mk-min" type="number" inputmode="numeric" min="0" placeholder="Min" value="${F.min || ''}"></label><span aria-hidden="true">to</span>
+        <label><span class="sr">Highest price</span><input id="mk-max" type="number" inputmode="numeric" min="0" placeholder="Max" value="${F.max || ''}"></label></div></fieldset>
+      <div class="sh16-act row"><button class="btn" data-act="reset" ${nFilters() ? '' : 'disabled'}>Clear</button><button class="btn primary" data-close>Show ${n}</button></div></div>`;
+  }, m => {
+    bindFilters(m, (_k, id, v) => {
+      if (id === 'mkt') toggle(F.tiers, v); else if (id === 'mk-cls') F.cls = v; else if (id === 'mk-sort') F.sort = v; else return;
+      sfx('tap'); G.render();
+    });
+    const price = (id: string, k: 'min' | 'max') => { const e = m.querySelector<HTMLInputElement>(`#${id}`); if (e) e.onchange = () => { F[k] = Math.max(0, Math.round(+e.value || 0)); G.render(); }; };
+    price('mk-min', 'min'); price('mk-max', 'max');
+    m.querySelector<HTMLButtonElement>('[data-act="reset"]')?.addEventListener('click', () => { clearFilters(); sfx('tap'); G.render(); });
+  });
+}
+const clearFilters = () => { F.tiers.clear(); F.cls = 'all'; F.sort = 'new'; F.min = 0; F.max = 0; };
 
 function browseTile(l: L): Tile {
   const can = G.S.gold >= l.price;
@@ -206,11 +234,11 @@ export function bindMarket(app: HTMLElement) {
   bindFilters(app, (kind, id, v) => {
     if (id === 'mkm') { F.mode = v as typeof F.mode; F.tiers.clear(); if (F.cat === 'keys') F.cat = 'all'; }
     else if (id === 'mkc') { F.cat = v as Cat; F.tiers.clear(); }
-    else if (id === 'mkt') toggle(F.tiers, v);
-    else if (id === 'mk-cls') F.cls = v;
-    else if (id === 'mk-sort') F.sort = v;
+    else return;
     void kind; sfx('tap'); G.render();
   });
+  document.getElementById('mk-filt')?.addEventListener('click', () => { sfx('tap'); filterSheet(); });
+  document.getElementById('mk-clear')?.addEventListener('click', () => { clearFilters(); sfx('tap'); G.render(); });
   app.querySelectorAll<HTMLButtonElement>('[data-lst]').forEach(b => b.onclick = () => { sfx('tap'); openListing(b.dataset.lst!); });
   app.querySelectorAll<HTMLButtonElement>('[data-buyl]').forEach(b => b.onclick = () => buy(b.dataset.buyl!));
   app.querySelectorAll<HTMLButtonElement>('[data-sel]').forEach(b => b.onclick = () => {

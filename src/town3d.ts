@@ -449,9 +449,9 @@ export function createTown(opts: TownOpts): Town | null {
         }
         if (tips.length) { const tm = new THREE.Mesh(mergeGeometries(tips), glowMat); plotsG.add(tm); o.extra.push(tm); }
       } else if (p.kind !== 'npc') {
-        const B = (sx: number, sy: number, y: number, bw: number, bh: number, bd: number, c: number, rot = 0) => { const v = W(sx, sy); const g = new THREE.BoxGeometry(bw, bh, bd); g.rotateY(rot); g.translate(w.x + v.x, PH + y + bh / 2, w.z + v.z); parts.push(paint(g, solid(c, 0.12, sx * 7 + sy))); };
-        B(-0.35, 0.2, 0, 0.42, 0.3, 0.42, PAL.stone, 0.2); B(-0.3, 0.25, 0.3, 0.34, 0.26, 0.34, PAL.plaza, -0.3); B(0.3, -0.1, 0, 0.9, 0.08, 0.2, PAL.wood, Math.PI / 4); B(0.32, -0.08, 0.08, 0.9, 0.08, 0.2, 0x5e4a3c, Math.PI / 4 + 0.1);
-        B(0.25, 0.35, 0, 0.3, 0.3, 0.3, 0x5e4a3c, 0.6);
+        // v16: an open plot is a cyan foundation outline under a faint ghost of what can stand there (no grey crates)
+        const seal = new THREE.RingGeometry(o.pr * 0.7, o.pr * 0.76, 6, 1); seal.rotateX(-Math.PI / 2); seal.rotateY(Math.PI / 6); seal.translate(w.x, PH + 0.012, w.z);
+        const m = new THREE.Mesh(seal, new THREE.MeshBasicMaterial({ color: PAL.cyan, toneMapped: false, transparent: true, opacity: 0.55 })); plotsG.add(m); o.extra.push(m);
       }
       if (parts.length) { const m = new THREE.Mesh(mergeGeometries(parts), vcStd); m.castShadow = true; plotsG.add(m); o.extra.push(m); }
     }
@@ -471,8 +471,8 @@ export function createTown(opts: TownOpts): Town | null {
     const rs = disc ? (bb.r - bb.l) * ws / 2 : 0;
     const yBottom = hs / 2 - bb.b * hs;                                   // alpha bottom, in plane units from its centre
     const cv = (disc ? -rs * ART_RATIO : -0.12) - yBottom, cu = -((bb.l + bb.r) / 2 - 0.5) * ws;
-    const building = o.p.state === 'building';
-    const mat = new THREE.MeshBasicMaterial({ map: a.tex, transparent: true, alphaTest: 0.04, toneMapped: false, color: building ? new THREE.Color(0.8, 0.8, 0.86) : new THREE.Color(1.12, 1.12, 1.12) });
+    const building = o.p.state === 'building', ghost = o.p.state === 'empty' && o.p.kind === 'bld';
+    const mat = new THREE.MeshBasicMaterial({ map: a.tex, transparent: true, alphaTest: 0.04, toneMapped: false, depthWrite: !ghost, opacity: ghost ? 0.3 : 1, color: ghost ? new THREE.Color(0.55, 0.85, 1) : building ? new THREE.Color(0.8, 0.8, 0.86) : new THREE.Color(1.12, 1.12, 1.12) });
     const sprite = new THREE.Mesh(new THREE.PlaneGeometry(ws, hs), mat);
     o.base = o.top.clone().addScaledVector(UP, cv).addScaledVector(RIGHT, cu).addScaledVector(TOCAM, SHIFT);
     sprite.position.copy(o.base); sprite.quaternion.copy(camera.quaternion); sprite.renderOrder = 2;
@@ -485,12 +485,12 @@ export function createTown(opts: TownOpts): Town | null {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) ? bb.r : bb.l, uv.getY(i) ? 1 - bb.t : 1 - footF);
     const caster = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
     caster.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: a.tex, alphaTest: 0.5 });
-    caster.position.copy(o.top); caster.rotation.y = Math.PI / 4; caster.castShadow = true; caster.layers.set(1);
+    caster.position.copy(o.top); caster.rotation.y = Math.PI / 4; caster.castShadow = !ghost; caster.layers.set(1);
     plotsG.add(caster); o.caster = caster;
     // Soft ink contact shadow on the drum top, a little wider than the art's footprint, so the building sits in the stone.
     const fr = Math.max(disc ? rs : cw * 0.45, o.pr * 0.7) * 1.1;
     const contact = new THREE.Mesh(new THREE.CircleGeometry(fr, 40).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ map: glowTex, color: PAL.ink, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false }));
+      new THREE.MeshBasicMaterial({ map: glowTex, color: PAL.ink, transparent: true, opacity: ghost ? 0 : 0.45, depthWrite: false, toneMapped: false }));
     contact.position.set(o.top.x, PH + 0.012, o.top.z); contact.renderOrder = 1; plotsG.add(contact); o.extra.push(contact);
     // Construction: timber scaffold, the back poles behind the art, the front poles in front of it.
     if (building) {

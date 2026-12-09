@@ -85,7 +85,7 @@ const SHORT: Partial<Record<BId, (l: number) => [string, string]>> = {
   gate: l => [String(raidSlots(l)), l >= 1 ? `raid ${raidSlots(l) === 1 ? 'slot' : 'slots'}, ${4 * l}% faster` : 'raid slots'],
   sluice: l => [`${l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4}`, `ore and ${5 * l} gold an hour`],  armory: l => [`+${3 * l}%`, 'attack in runs'],
   shrine: l => [`+${4 * l}%`, l >= 3 ? `spirit healing, revive at ${20 + 2 * l}%` : 'spirit healing'],
-  workshop: l => [String(l ? 1 + Math.floor((l - 1) / 3) : 0), 'extra rerolls a run'],
+  workshop: l => { const n = l ? 1 + Math.floor((l - 1) / 3) : 0; return [String(n), n === 1 ? 'extra reroll a run' : 'extra rerolls a run']; },
   beacon: l => [`+${4 * l}%`, 'gold from rooms'],
 };
 export const raidSlots = (gateLevel: number) => gateLevel <= 0 ? 0 : Math.min(4, 1 + Math.floor(gateLevel / 3));

@@ -95,3 +95,4 @@ export const GLYPH: Record<string, string> = {
   glass: '<path d="M12 2l7 7-7 13L5 9z"/><path d="M5 9h14M12 2v20"/>',
 };
 export const glyph = (k: string) => `<span class="g16-gl" aria-hidden="true">${G.svg(GLYPH[k] ?? GLYPH.ore, 30)}</span>`;
+import './v16fix.css';

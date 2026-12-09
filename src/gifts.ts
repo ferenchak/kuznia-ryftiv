@@ -37,7 +37,8 @@ export function gifts(): Gift[] {
   out.push({ id: 'daily', title: `Day ${d.streak} gift`, r: DAILY[(d.streak - 1) % 7], ready: !d.gift, claim: () => { d.gift = true; grant(DAILY[(d.streak - 1) % 7], 'daily'); track('daily_gift_claimed', { streak: d.streak }); } });
   const freeAt = (G.free ?? 0) + FREE_MS;
   out.push({ id: 'free', title: 'Free gift', r: freeGift(G.freeN ?? 0), ready: Date.now() >= freeAt, wait: Math.max(0, freeAt - Date.now()), claim: () => { grant(freeGift(G.freeN ?? 0), 'free'); G.free = Date.now(); G.freeN = (G.freeN ?? 0) + 1; track('free_gift_claimed'); } });
-  for (let l = G.lv! + 1; l <= cx().level(); l++) out.push({ id: `lv:${l}`, title: `Guild level ${l}`, r: levelGift(l), ready: true, claim: () => { grant(levelGift(l), 'level'); G.lv = Math.max(G.lv!, l); track('level_gift_claimed', { level: l }); } });
+  // each level gift is its own entry: claiming a higher one first must not drop the lower ones
+  for (let l = G.lv! + 1; l <= cx().level(); l++) if (!G.got!.includes(`lv:${l}`)) out.push({ id: `lv:${l}`, title: `Guild level ${l}`, r: levelGift(l), ready: true, claim: () => { grant(levelGift(l), 'level'); G.got!.push(`lv:${l}`); track('level_gift_claimed', { level: l }); } });
   const hs = cx().holdState(), full = floorRooms(false);
   for (let fl = 1; fl <= Math.min(10, hs.depth); fl++) if (((hs.rooms ?? {})[fl] ?? 0) >= full && !G.got!.includes(`fc:${fl}`))
     out.push({ id: `fc:${fl}`, title: `Floor ${fl} cleared`, r: clearGift(fl), ready: true, claim: () => { grant(clearGift(fl), 'floor'); G.got!.push(`fc:${fl}`); track('floor_gift_claimed', { depth: fl }); } });
@@ -65,13 +66,14 @@ export function giftSheet() {
     const list = gifts(), ready = list.filter(x => x.ready).length, d = cx().rollDay();
     const ladder = `<ol class="gf-ladder" aria-label="Daily gifts, day ${d.streak} of 7">${DAILY.map((r, i) => { const day = i + 1, got = day < d.streak || (day === d.streak && d.gift);
       return `<li class="${got ? 'got' : day === d.streak ? 'now' : ''}" aria-label="Day ${day}: ${say(r)}${got ? ', taken' : ''}"><small>${day}</small>${chips(r)}</li>`; }).join('')}</ol>`;
+    const tick = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     const row = (x: Gift) => `<li class="gf-row ${x.ready ? 'ready' : ''}"><span class="ec-what"><b>${x.title}</b>${chips(x.r)}</span>
-      ${x.ready ? `<button class="btn sm ${ready >= 2 ? 'teal' : 'primary'}" data-gift="${x.id}">Claim</button>`
+      ${x.ready ? (ready >= 2 ? '<span class="gf-state ready">Ready</span>' : `<button class="btn sm primary" data-gift="${x.id}">Claim</button>`)
         : x.id === 'free' ? `<span class="gf-wait" data-free-t aria-label="Ready in ${fmtClock(x.wait ?? 0)}">${fmtClock(x.wait ?? 0)}</span>`
         : x.id === 'tasks' ? `<button class="ec-link" data-tasks>${cx().tasksDone()[0]} of ${cx().tasksDone()[1]} done</button>`
-        : x.id === 'daily' ? '<span class="gf-wait">Tomorrow</span>' : ''}</li>`;
+        : x.id === 'daily' ? `<span class="gf-state got">${tick}<span class="sr">Taken today. Next gift </span>Tomorrow</span>` : ''}</li>`;
     return `<div class="ec-body">${ladder}
-      ${ready >= 2 ? `<button class="btn primary big gf-all" data-all>Claim all ${ready}</button>` : ''}
+      ${ready >= 2 ? `<button class="btn primary big gf-all" data-all>Claim all ${ready} gifts</button>` : ''}
       <ul class="ec-rows gf-list">${list.map(row).join('')}</ul></div>`;
   };
   const { m } = sheet('gf-sheet', 'Gifts', body());

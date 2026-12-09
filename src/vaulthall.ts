@@ -43,38 +43,48 @@ function oddsSheet() {
     <details class="odds"><summary>Odds for each hero</summary>${G.oddsTable()}</details></div>`, () => {});
 }
 
-// Motes drift up through the light. One canvas, one loop, stopped when the hall leaves the page; none with reduced motion.
-let stop: (() => void) | null = null;
-function motes(cv: HTMLCanvasElement) {
-  stop?.(); stop = null;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const ctx = cv.getContext('2d'); if (!ctx) return;
-  const ps: { x: number; y: number; v: number; r: number; g: boolean; t: number; l: number }[] = [];
-  let raf = 0, last = performance.now();
+// Motes drift up through the light. One canvas, one loop for the life of the hall: a redraw of the Vault swaps in its
+// new canvas and keeps the particles; the loop stops when the hall leaves the page; none with reduced motion.
+// Sizes come from a ResizeObserver, so a frame never reads layout.
+type Mote = { x: number; y: number; v: number; r: number; g: boolean; t: number; l: number };
+const M = { cv: null as HTMLCanvasElement | null, ctx: null as CanvasRenderingContext2D | null, chest: null as HTMLElement | null, W: 0, H: 0, dpr: 1, raf: 0, ps: [] as Mote[], ro: null as ResizeObserver | null };
+function stop() { cancelAnimationFrame(M.raf); M.raf = 0; M.ro?.disconnect(); M.ro = null; M.cv = M.ctx = M.chest = null; M.ps.length = 0; }
+function motes(cv: HTMLCanvasElement, chest: HTMLElement | null) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { stop(); return; }
+  if (M.cv === cv) return;
+  const ctx = cv.getContext('2d'); if (!ctx) { stop(); return; }
+  M.cv = cv; M.ctx = ctx; M.chest = chest;
+  M.ro?.disconnect();
+  M.ro = new ResizeObserver(([e]) => {
+    const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(e.contentRect.width * dpr), H = Math.round(e.contentRect.height * dpr);
+    if (M.W && W !== M.W) for (const p of M.ps) p.x *= W / M.W;
+    M.W = W; M.H = H; M.dpr = dpr; if (M.cv) { M.cv.width = W; M.cv.height = H; }
+  });
+  M.ro.observe(cv);
+  if (M.raf) return; // the loop is already running: it simply draws on the new canvas from the next frame
+  let last = performance.now();
   const frame = (now: number) => {
-    if (!cv.isConnected) { stop?.(); return; }
-    raf = requestAnimationFrame(frame);
-    if (document.hidden) { last = now; return; }
+    if (!M.cv || !M.cv.isConnected) { stop(); return; }
+    M.raf = requestAnimationFrame(frame);
+    if (document.hidden || !M.W) { last = now; return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    const hot = !!document.querySelector('#chestart.opening');
+    const c = M.ctx!, { W, H, dpr, ps } = M;
+    const hot = !!M.chest?.classList.contains('opening');
     while (ps.length < (hot ? 90 : 46)) ps.push({ x: W * (0.28 + Math.random() * 0.44), y: H * (0.55 + Math.random() * 0.4), v: (12 + Math.random() * 22) * dpr, r: (0.8 + Math.random() * 1.8) * dpr, g: Math.random() < 0.6, t: 0, l: 3 + Math.random() * 4 });
-    ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
+    c.clearRect(0, 0, W, H); c.globalCompositeOperation = 'lighter';
     for (let i = ps.length - 1; i >= 0; i--) {
       const p = ps[i]; p.t += dt; p.y -= p.v * dt * (hot ? 2.6 : 1); p.x += Math.sin(p.t * 1.3 + i) * 6 * dt * dpr;
       const a = Math.min(1, p.t) * Math.max(0, 1 - p.t / p.l);
-      ctx.fillStyle = p.g ? `rgba(255,205,120,${0.75 * a})` : `rgba(175,130,255,${0.7 * a})`;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+      c.fillStyle = p.g ? `rgba(255,205,120,${0.75 * a})` : `rgba(175,130,255,${0.7 * a})`;
+      c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill();
       if (p.t >= p.l || p.y < 0) ps.splice(i, 1);
     }
   };
-  raf = requestAnimationFrame(frame);
-  stop = () => { cancelAnimationFrame(raf); stop = null; };
+  M.raf = requestAnimationFrame(frame);
 }
 
 export function bindVault(app: HTMLElement) {
-  const hall = app.querySelector<HTMLElement>('.vh16'); if (!hall) { stop?.(); return; }
-  const cv = hall.querySelector<HTMLCanvasElement>('.vh16-motes'); if (cv) motes(cv);
+  const hall = app.querySelector<HTMLElement>('.vh16'); if (!hall) { if (M.raf) stop(); return; }
+  const cv = hall.querySelector<HTMLCanvasElement>('.vh16-motes'); if (cv) motes(cv, hall.querySelector<HTMLElement>('#chestart'));
   document.getElementById('vh-odds')?.addEventListener('click', () => { sfx('tap'); oddsSheet(); });
 }
