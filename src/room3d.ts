@@ -61,10 +61,19 @@ export interface Room3D {
   proj(gx: number, gy: number, out: Proj, h?: number): void;
   setRoom(props: PropLike[], opts: { chest: boolean; heroCap: number }): void;
   foe(key: object, p: FoePose): void;
-  /** A tell on the floor: shape 0 = disc (rx, ry radii), 1 = lane from x, y along a (len, width). k = how full. */
-  tell(shape: 0 | 1, x: number, y: number, a: number, len: number, wid: number, k: number, violet: boolean): void;
-  /** Feet at game point (x, y), facing game direction (dx, dy). */
-  hero(x: number, y: number, dx: number, dy: number, moving: boolean, attack: boolean, pace: number, dt: number, flash: boolean): void;
+  /** A mark on the floor: shape 0 = disc (len, wid radii), 1 = lane from x, y along a (len, width). k = how full (0..1),
+   *  col its colour (tells: red; summons: violet; trap warnings: ember). */
+  tell(shape: 0 | 1, x: number, y: number, a: number, len: number, wid: number, k: number, col: string): void;
+  /** Feet at game point (x, y), facing game direction (dx, dy), moving at (vx, vy) game px/s. True on a footfall. */
+  hero(x: number, y: number, dx: number, dy: number, moving: boolean, attack: boolean, pace: number, dt: number, flash: boolean, vx?: number, vy?: number): boolean;
+  /** Seconds from the start of the hero's swing to its strike frame (from the model's attack clip). */
+  heroStrike: number;
+  /** The hero's weapon hand: ground point (x, y) under it and its height h, in game px. False without a model. */
+  heroHand(out: { x: number; y: number; h: number }): boolean;
+  /** v16: the room's look for a decade of the floor (0..4): floor tint, wall trim, rune and light colour. dark: a dark room. */
+  theme(decade: number, dark: boolean): void;
+  /** v16: a bridge over the void: only |x - centre| < half game px is floor (0: the whole room). */
+  bridge(half: number): void;
   gate(down: number, lit: number, open: boolean): void;
   chestOpen(open: boolean): void;
   render(): void;
@@ -427,7 +436,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       }`,
     transparent: true, depthWrite: false, toneMapped: false,
   });
-  const DEC_H = 0.075, decZ = DEC_H * C / S; // decals float just above the plates; shift back so they land on the 2D spot
+  const DEC_H = 0.11, decZ = DEC_H * C / S; // decals float just above the tallest plate (v16: raised so thin aim lines are not cut by the relief); shifted back so they land on the 2D spot
   const placeDecal = (m: THREE.Mesh, x0: number, y0: number, ax: number, ay: number, bx: number, by: number) => {
     // Local x (0..1) runs along (ax, ay) game px, local z (-.5..+.5) along (bx, by); the game plane maps affinely to the floor.
     m.matrix.set(ax / U, 0, bx / U, X(x0), 0, 1, 0, DEC_H, ay / (U * S), 0, by / (U * S), Z(y0) + decZ, 0, 0, 0, 1); m.matrixWorldNeedsUpdate = true;
@@ -558,12 +567,47 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       placeDecal(r.ring, p.x - p.ringRx, p.ringY, p.ringRx * 2, 0, 0, p.ringRy * 2); } else r.ring.visible = false;
   }
   const tells: THREE.Mesh[] = []; let nTell = 0;
-  function tell(shape: 0 | 1, x: number, y: number, a: number, len: number, wid: number, k: number, violet: boolean) {
+  function tell(shape: 0 | 1, x: number, y: number, a: number, len: number, wid: number, k: number, col: string) {
     let m = tells[nTell]; if (!m) { m = newDecal(); m.renderOrder = 0; tells[nTell] = m; } nTell++;
     m.visible = true; const u = (m.material as THREE.ShaderMaterial).uniforms;
-    u.uCol.value.set(violet ? '#b48cff' : '#ff4d6d'); u.uShape.value = shape; u.uK.value = k; u.uFill.value = 0.14; u.uProg.value = 0.34; u.uLine.value = 0.9;
+    u.uCol.value.set(col); u.uShape.value = shape; u.uK.value = k; u.uFill.value = 0.14; u.uProg.value = 0.34; u.uLine.value = 0.9;
     if (shape === 0) { u.uEdge.value.set(3 / len, 0); placeDecal(m, x - len, y, len * 2, 0, 0, wid * 2); }
     else { u.uEdge.value.set(3 / len, 3 / wid); const ca = Math.cos(a), sa = Math.sin(a); placeDecal(m, x, y, ca * len, sa * len, -sa * wid, ca * wid); }
+  }
+
+  // ---------- v16: bridge rooms and decade themes ----------
+  // A bridge room covers the floor on both sides with the void (flat ink, one draw each) edged with a rune strip.
+  const mChasm = new THREE.MeshBasicMaterial({ color: 0x07080d }); mats.push(mChasm);
+  const chasmGeo = new THREE.BoxGeometry(1, 0.13, 1).translate(0.5, 0.065, 0.5), edgeGeo = new THREE.BoxGeometry(1, 0.02, 1).translate(0.5, 0.13, 0.5);
+  const chasm: THREE.Mesh[] = [], edges: THREE.Mesh[] = [];
+  for (let i = 0; i < 2; i++) { const c = new THREE.Mesh(chasmGeo, mChasm); c.visible = false; c.renderOrder = -1; scene.add(c); chasm.push(c); const e = new THREE.Mesh(edgeGeo, mRune); e.visible = false; scene.add(e); edges.push(e); }
+  function bridge(half: number) {
+    const on = half > 0 && half < WW / 2 - 40, cxg = WW / 2;
+    for (let i = 0; i < 2; i++) {
+      chasm[i].visible = edges[i].visible = on; if (!on) continue;
+      const x0 = i ? X(cxg + half) : xL - 0.05, x1 = i ? xR + 0.05 : X(cxg - half), z0 = zF + 0.02, z1 = zN - 0.02;
+      chasm[i].position.set(x0, 0, z0); chasm[i].scale.set(x1 - x0, 1, z1 - z0);
+      const ex = i ? x0 : x1 - 0.04; edges[i].position.set(ex, 0, z0); edges[i].scale.set(0.04, 1, z1 - z0);
+    }
+  }
+  // Each decade of the floor shifts the room within the world palette: 1 gunmetal and cyan, 2 moss, 3 brass and ember,
+  // 4 violet warp, 5 deep ink around the guardian. Only colours and light strengths change; nothing is rebuilt.
+  const look0 = { floor: mFloor.color.clone(), wall: mWall.color.clone(), stone: mStone.color.clone(), accent: pal.accent.clone(), key: key.color.clone(), hemi: hemi.intensity, keyI: key.intensity, exp: renderer.toneMappingExposure };
+  const THEMES: { tint: number; accent: number | null; key: number; light: number }[] = [
+    { tint: 0xffffff, accent: null, key: 0xffd6a8, light: 1 },
+    { tint: 0xc4d4b2, accent: 0x9ccf6e, key: 0xf4e8c8, light: 0.96 },
+    { tint: 0xead2a8, accent: 0xffb35a, key: 0xffc890, light: 0.96 },
+    { tint: 0xc6b8ea, accent: 0x9b5cff, key: 0xe6d2ff, light: 0.9 },
+    { tint: 0x9098b0, accent: 0x3fe6ff, key: 0xd4dcff, light: 0.72 },
+  ];
+  const tc = new THREE.Color();
+  function theme(decade: number, dark: boolean) {
+    const th = THEMES[Math.max(0, Math.min(THEMES.length - 1, decade))];
+    tc.set(th.tint); mFloor.color.copy(look0.floor).multiply(tc); mWall.color.copy(look0.wall).multiply(tc); mStone.color.copy(look0.stone).multiply(tc);
+    const acc = th.accent === null ? look0.accent : tc.set(th.accent).clone();
+    mRune.color.copy(acc).multiplyScalar(1.6); mGlow.emissive.copy(acc); mGateGlow.emissive.copy(acc); rim.color.copy(acc);
+    key.color.set(th.key); key.intensity = look0.keyI * th.light * (dark ? 0.45 : 1); hemi.intensity = look0.hemi * th.light * (dark ? 0.4 : 1);
+    renderer.toneMappingExposure = look0.exp * (dark ? 0.8 : 1);
   }
 
   // ---------- the hero ----------
@@ -626,13 +670,19 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const resize = () => { const r = o.stage.getBoundingClientRect(); const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); if (w !== w0 || h !== h0) { w0 = w; h0 = h; renderer.setSize(w, h, false); fitAt = -1; } };
   const ro = new ResizeObserver(resize); ro.observe(o.stage); resize();
   fit(); fz = zHi; placeCam();
-  const pv = new THREE.Matrix4(); let pvE = pv.elements;
+  const pv = new THREE.Matrix4(); let pvE = pv.elements; const handV = new THREE.Vector3();
   let ms = 0, flashOn = false;
   // A foe not posed since the last frame (dead, or off screen) goes back to the pool.
   const release = (r: FoeRec, k: object) => { if (r.stamp === frame - 1) return; r.g.visible = false; r.ring.visible = false; r.star.visible = false; foeRecs.delete(k); freeRecs.push(r); };
   const api: Room3D = {
     canvas, heroPx, foeK: FOE_K, hasModel: !!actor, get hasChest() { return chest !== null; },
-    setRoom, foe, tell,
+    setRoom, foe, tell, theme, bridge,
+    heroStrike: actor ? actor.strikeAt : 0.14,
+    heroHand(out) {
+      if (!actor) return false;
+      actor.hand(handV);
+      out.x = handV.x * U; out.y = handV.z * U * S; out.h = Math.max(20, heightPx(handV.y - 0.045)); return true;
+    },
     frame(gy, dt, snap, out) {
       if (fitAt !== w0 * 7919 + h0) { fit(); fitAt = w0 * 7919 + h0; snap = true; }
       // The hero sits a little below the middle, so more of the room ahead shows.
@@ -655,11 +705,14 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       out.x = ((pvE[0] * x + pvE[4] * y + pvE[8] * z + pvE[12]) / w + 1) * 0.5 * o.W; out.y = (1 - (pvE[1] * x + pvE[5] * y + pvE[9] * z + pvE[13]) / w) * 0.5 * o.H;
       out.k = pvE[0] / w * 0.5 * o.W / U;
     },
-    hero(x, y, dx, dy, moving, attack, pace, dt, flash) {
+    hero(x, y, dx, dy, moving, attack, pace, dt, flash, vx = 0, vy = 0) {
       heroHold.position.set(X(x), 0.045, Z(y)); blob(X(x), Z(y), H(HERO_PX) * 0.2, 0.7);
-      // The game's directions live on the screen; on the floor a step down the screen is 1 / sin(TILT) longer.
-      if (actor) actor.step(dt, moving, Math.atan2(dx, dy / S), attack, pace); else if (Math.abs(dx) > 0.2) heroHold.scale.x = dx < 0 ? -1 : 1;
       if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (flash) h.m.emissive.setRGB(0.16, 0.16, 0.16); else h.m.emissive.copy(h.e); } }
+      // The game's directions live on the screen; on the floor a step down the screen is 1 / sin(TILT) longer.
+      // The ground speed goes to the actor in its own units, so the gait clip runs at the speed its feet move.
+      if (actor) return actor.step(dt, moving, Math.atan2(dx, dy / S), attack, pace, Math.hypot(vx / U, vy / (U * S)) / heroHold.scale.x);
+      if (Math.abs(dx) > 0.2) heroHold.scale.x = dx < 0 ? -1 : 1;
+      return false;
     },
     gate(down, lit, open) { bars.position.y = (1 - down) * 2.75; bars.visible = down > 0.02; mGateGlow.emissiveIntensity = open ? 0.35 + 1.6 * lit : 0; },
     chestOpen(open) {
@@ -683,7 +736,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (disposed) return; disposed = true;
       ro.disconnect(); actor?.dispose();
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
-      for (const m of mats) m.dispose(); for (const r of [...foeRecs.values(), ...freeRecs]) { r.mat.dispose(); r.depth.dispose(); r.ringMat.dispose(); } foeGeo.dispose(); starTex.dispose();
+      for (const m of mats) m.dispose(); for (const r of [...foeRecs.values(), ...freeRecs]) { r.mat.dispose(); r.depth.dispose(); r.ringMat.dispose(); } foeGeo.dispose(); starTex.dispose(); chasmGeo.dispose(); edgeGeo.dispose();
       for (const t of tells) (t.material as THREE.Material).dispose(); decalMat.dispose();
       for (const m of foeTex.values()) for (const v of m.values()) v.tex.dispose(); for (const v of muted.values()) v.tex.dispose(); tex.dispose(); nrm.dispose(); envRT.dispose();
       // A lost context keeps its listeners until it is restored (see onRestored); a live one is released now.

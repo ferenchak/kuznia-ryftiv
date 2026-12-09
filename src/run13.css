@@ -81,3 +81,7 @@
 @media (max-width: 700px) {
   .holdrun .hr-top.r13.delve ~ .hr-hint { top: calc(var(--safe-t, 0px) + 112px); max-width: calc(100% - 32px); }
 }
+/* v16: 50-room floors. The strip shows the current decade; mini-guardians (rooms 10-40) read in ember, the guardian in red. */
+.holdrun .hr-rooms li.mini { background: #ffb35a55; }
+.holdrun .hs-floor li.mini i { border-color: #ffb35a; width: 12px; height: 12px; }
+.holdrun .hs-dec { margin: -2px 0 10px; font: 500 12px/1.3 var(--ui); color: #a7afbd; }

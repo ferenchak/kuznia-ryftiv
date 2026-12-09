@@ -5,9 +5,19 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { load, normalise } from './model3d';
 import { PAL } from './scene3d';
 
-export interface HeroRig { canvas: HTMLCanvasElement; step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number): void; hit(): void; cheer(): void; dispose(): void }
+export interface HeroRig { canvas: HTMLCanvasElement; step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number): void; hit(): void; cheer(): void; dispose(): void; strikeAt: number }
 /** The rigged hero without a renderer, for a scene of its own (room3d.ts) or the offscreen view below. */
-export interface HeroActor { root: THREE.Group; model: THREE.Object3D; step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number): void; hit(): void; cheer(): void; dispose(): void }
+export interface HeroActor {
+  root: THREE.Group; model: THREE.Object3D;
+  /** speed: ground speed in root units per second (after normalise). With it the run/walk clip plays at the rate its
+   *  feet move, so they don't slide; without it the stick push (pace) sets the rate. Returns true on a footfall. */
+  step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number, speed?: number): boolean;
+  hit(): void; cheer(): void; dispose(): void;
+  /** Seconds from the start of a swing to its strike frame (the weapon hand's fastest moment), measured from the clip. */
+  strikeAt: number;
+  /** World position of the weapon hand (the hand that moves most in the attack clip). */
+  hand(out: THREE.Vector3): THREE.Vector3;
+}
 
 export async function heroRig(url: string, px = 320): Promise<HeroRig | null> {
   const actor = await heroActor(url, 2); if (!actor) return null;
@@ -26,6 +36,7 @@ export async function heroRig(url: string, px = 320): Promise<HeroRig | null> {
   return {
     canvas,
     step(dt, moving, yaw, attack, pace = 1) { actor.step(dt, moving, yaw, attack, pace); renderer.render(scene, cam); },
+    strikeAt: actor.strikeAt,
     hit: () => actor.hit(), cheer: () => actor.cheer(),
     dispose() { actor.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
@@ -53,24 +64,83 @@ export async function heroActor(url: string, size = 2): Promise<HeroActor | null
   // Library attacks run 2-3 s; the run swings every ~0.5 s, so the whole strike is sped up to fit ATK seconds.
   const ATK = 0.55;
   if (A.attack) { A.attack.setLoop(THREE.LoopOnce, 1); A.attack.clampWhenFinished = true; A.attack.timeScale = Math.max(1, A.attack.getClip().duration / ATK); }
+  // v16: measured once from the clips, so any rigged hero works. A scratch mixer samples the pose (then is dropped):
+  //  - the gait clips' natural ground speed (the planted foot's backward speed) and their footfall moments;
+  //  - the attack clip's strike moment and weapon hand (the hand whose speed peaks highest).
+  const bone = (re: RegExp) => { let b: THREE.Object3D | undefined; model.traverse(o => { if (!b && re.test(o.name)) b = o; }); return b; };
+  const lFoot = bone(/^left_?foot$/i) ?? bone(/leftfoot/i), rFoot = bone(/^right_?foot$/i) ?? bone(/rightfoot/i);
+  const lHand = bone(/^left_?hand$/i) ?? bone(/lefthand/i), rHand = bone(/^right_?hand$/i) ?? bone(/righthand/i);
+  const gaitInfo = new Map<THREE.AnimationAction, { speed: number; falls: number[] }>();
+  let strikeFrac = 0.3, weaponHand = rHand;
+  {
+    const tmp = new THREE.AnimationMixer(model), va = new THREE.Vector3(), vb = new THREE.Vector3();
+    const sample = (c: THREE.AnimationClip, n: number, f: (i: number) => void) => { const a = tmp.clipAction(c); a.play(); for (let i = 0; i <= n; i++) { tmp.setTime(c.duration * i / n); pivot.updateMatrixWorld(true); f(i); } a.stop(); };
+    const toRoot = (o: THREE.Object3D, v: THREE.Vector3) => pivot.worldToLocal(o.getWorldPosition(v)).multiplyScalar(pivot.scale.x);
+    for (const act of [A.run, A.walk]) {
+      if (!act || !lFoot || !rFoot) continue;
+      const c = act.getClip(), N = 64, rows: number[][] = [];
+      sample(c, N, () => { toRoot(lFoot, va); toRoot(rFoot, vb); rows.push([va.y, va.z, vb.y, vb.z]); });
+      let sum = 0; const falls: number[] = [];
+      for (let i = 1; i <= N; i++) {
+        const low = rows[i][0] < rows[i][2], was = rows[i - 1][0] < rows[i - 1][2];
+        sum += Math.abs((low ? rows[i][1] - rows[i - 1][1] : rows[i][3] - rows[i - 1][3]) / (c.duration / N));
+        if (low !== was) falls.push(i / N);
+      }
+      gaitInfo.set(act, { speed: Math.max(0.2, sum / N), falls });
+    }
+    if (A.attack && lHand && rHand) {
+      const c = A.attack.getClip(), N = 48; let best = 0, prevL: THREE.Vector3 | null = null, prevR: THREE.Vector3 | null = null;
+      // Only the first 70% of the clip: the follow-through after the hit can be faster than the hit itself.
+      sample(c, N, i => { const l = toRoot(lHand, new THREE.Vector3()), r = toRoot(rHand, new THREE.Vector3());
+        if (prevL && prevR && i / N <= 0.7) { const dl = l.distanceTo(prevL), dr = r.distanceTo(prevR); if (Math.max(dl, dr) > best) { best = Math.max(dl, dr); strikeFrac = i / N; weaponHand = dr >= dl ? rHand : lHand; } }
+        prevL = l; prevR = r; });
+    }
+    tmp.stopAllAction(); tmp.uncacheRoot(model);
+  }
+  const strikeAt = A.attack ? Math.min(0.32, Math.max(0.08, strikeFrac * A.attack.getClip().duration / A.attack.timeScale)) : 0.14;
   let cur: THREE.AnimationAction | null = null;
   const play = (a: THREE.AnimationAction | null, fade = 0.15) => { if (!a || a === cur) return; a.reset().play(); if (cur) cur.crossFadeTo(a, fade, false); cur = a; };
   play(A.idle ?? A.run, 0);
-  let yawNow = 0, atkT = 0, winT = 0;
+  let yawNow = 0, atkT = 0, winT = 0, lean = 0, gaitNow: THREE.AnimationAction | null = null, lastFrac = 0;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   return {
-    root: pivot, model,
-    step(dt, moving, yaw, attack, pace = 1) {
-      // A light push on the stick walks, a full push runs; the stride speeds up with the push so feet don't skate.
-      const gait = moving && A.walk && pace < 0.55 ? A.walk : A.run;
-      if (gait) gait.timeScale = gait === A.walk ? 0.75 + pace : 0.8 + 0.35 * pace;
+    root: pivot, model, strikeAt,
+    hand(out) { const h = weaponHand ?? pivot; h.updateWorldMatrix(true, false); return h.getWorldPosition(out); },
+    step(dt, moving, yaw, attack, pace = 1, speed) {
+      // Gait: with a measured ground speed, walk below ~1.15x the walk clip's own speed and run above (with a margin so it
+      // doesn't flicker between them), each clip's rate set so the planted foot keeps pace with the ground.
+      let gait: THREE.AnimationAction | null;
+      const wI = A.walk ? gaitInfo.get(A.walk) : undefined, rI = A.run ? gaitInfo.get(A.run) : undefined;
+      if (speed !== undefined && rI) {
+        const edge = wI ? wI.speed * (gaitNow === A.walk ? 1.25 : 1.05) : 0;
+        gait = wI && A.walk && speed < edge ? A.walk : A.run;
+        const info = gait === A.walk ? wI! : rI;
+        if (gait) gait.timeScale = Math.max(0.55, Math.min(1.7, speed / info.speed));
+      } else {
+        gait = moving && A.walk && pace < 0.55 ? A.walk : A.run;
+        if (gait) gait.timeScale = gait === A.walk ? 0.75 + pace : 0.8 + 0.35 * pace;
+      }
       if (attack && A.attack) { atkT = ATK; winT = 0; if (cur === A.attack) A.attack.reset().play(); else play(A.attack, 0.08); }
       atkT -= dt; winT -= dt;
       if (moving) winT = 0;
-      // Any finished one-shot (clamped on its last frame) hands back to run or idle.
-      if (atkT <= 0 && (winT <= 0 || (cur && !cur.isRunning()))) play(moving ? gait : (A.idle ?? A.run));
-      let d = yaw - yawNow; d = Math.atan2(Math.sin(d), Math.cos(d)); yawNow += d * Math.min(1, dt * 14);
-      pivot.rotation.y = yawNow;
+      // Any finished one-shot (clamped on its last frame) hands back to run or idle; idle, walk and run cross-fade.
+      if (atkT <= 0 && (winT <= 0 || (cur && !cur.isRunning()))) { const next = moving ? gait : (A.idle ?? A.run); play(next, cur === A.walk || cur === A.run ? 0.18 : 0.15); }
+      gaitNow = moving ? gait : null;
+      let d = yaw - yawNow; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const turn = d * Math.min(1, dt * 12); yawNow += turn;
+      // A slight lean into turns (and a little forward while running), eased; none with reduced motion.
+      const want = reduced.matches || !moving || dt <= 0 ? 0 : Math.max(-0.2, Math.min(0.2, -turn / dt * 0.045));
+      lean += (want - lean) * Math.min(1, dt * 8);
+      pivot.rotation.set(reduced.matches || !moving ? 0 : 0.06 * Math.min(1, pace), yawNow, lean, 'YXZ');
       mixer.update(dt);
+      // A footfall: the gait clip's time crossed one of its measured contact moments.
+      let fell = false;
+      if (moving && cur && (cur === A.run || cur === A.walk) && atkT <= 0) {
+        const c = cur.getClip(), f = (cur.time % c.duration) / c.duration, falls = gaitInfo.get(cur)?.falls ?? [];
+        for (const x of falls) if ((lastFrac < x && f >= x) || (f < lastFrac && (x > lastFrac || x <= f))) fell = true;
+        lastFrac = f;
+      }
+      return fell;
     },
     // A short flinch that never cuts off a swing; the victory cheer plays once the room is clear, until the hero moves.
     hit() { if (A.hit && atkT <= 0) { atkT = 0.4; winT = 0; A.hit.reset(); play(A.hit, 0.05); } },
