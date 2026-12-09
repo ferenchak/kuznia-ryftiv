@@ -72,7 +72,7 @@ export function trimHero(model: THREE.Object3D, tier: number): () => void {
 
 // ---------- shared kit: geometries (all tiers) and materials (per tier), made once, released with the last armed hero ----------
 type Mats = Record<'metal' | 'brass' | 'dark' | 'wood' | 'steel' | 'rune' | 'crystal' | 'salve' | 'glass' | 'string', THREE.Material>;
-type KitTex = Record<'metalN' | 'metalR' | 'brassR' | 'leatherN', THREE.Texture>;
+type KitTex = Record<'metalN' | 'metalR' | 'metalD' | 'brassR' | 'leatherN' | 'leatherD', THREE.Texture>;
 interface Kit { geo: Map<string, THREE.BufferGeometry>; mats: Map<number, Mats>; flash: THREE.Texture; tex?: KitTex }
 let kit: Kit | null = null, refs = 0;
 /** The muzzle-flash sprite: a hot core with four soft spikes, white on transparent (tinted by its material). */
@@ -88,33 +88,37 @@ const getKit = (): Kit => kit ??= { geo: new Map(), mats: new Map(), flash: flas
 // v17: shared tiling detail for the authored weapons (public/tex/run, made by art-src/weapons/textures.py from Poly Haven
 // CC0 scans): a pitted wear normal and a roughness map for gunmetal and steel, brushed roughness for brass, leather grain.
 // The GLB's UVs are box-projected over (-3..3) arm lengths, so a repeat of 18 is three tiles per arm length.
-const KIT_TEX = '/tex/run/', KIT_TEX_V = 1;
+const KIT_TEX = '/tex/run/', KIT_TEX_V = 2;
 const kitTex = (): KitTex => {
   const k = getKit(); if (k.tex) return k.tex;
   const L = new THREE.TextureLoader();
-  const t = (name: string, rep: number, flat: string) => {
+  const t = (name: string, rep: number, flat: string, srgb = false) => {
     const x = L.load(`${KIT_TEX}${name}.webp?v=${KIT_TEX_V}`, undefined, undefined, () => {
       // missing file: a flat 1 px stand-in (neutral normal or full roughness), so the shader never samples nothing
       const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d')!; g.fillStyle = flat; g.fillRect(0, 0, 1, 1); (x as THREE.Texture<unknown>).image = c; x.needsUpdate = true;
     });
-    x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rep, rep); x.colorSpace = THREE.NoColorSpace; x.anisotropy = 4; return x;
+    x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rep, rep); x.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; x.anisotropy = 4; return x;
   };
-  return k.tex = { metalN: t('metal_n', 18, '#8080ff'), metalR: t('metal_r', 12, '#ffffff'), brassR: t('brass_r', 10, '#ffffff'), leatherN: t('leather_n', 14, '#8080ff') };
+  // v17b: plus albedo detail (grime for the metals, grain for the leather), multiplied into the tier colour, so it
+  // survives every tier swap and gives the hero-card close-up a surface to read.
+  return k.tex = { metalN: t('metal_n', 18, '#8080ff'), metalR: t('metal_r', 12, '#ffffff'), metalD: t('metal_d', 9, '#ffffff', true), brassR: t('brass_r', 10, '#ffffff'),
+    leatherN: t('leather_n', 14, '#8080ff'), leatherD: t('leather_d', 14, '#ffffff', true) };
 };
 /** A kit material for the authored GLB weapons: the mesh's baked COLOR_0 (R ambient occlusion, G edge wear; see
  *  art-src/weapons/bake.py) darkens the crevices and lifts the worn edges toward a paler, smoother version of the
  *  tier's colour, so the bake follows every tier swap; plus the tiling detail maps. */
-const worn = (base: THREE.MeshStandardMaterial, o: { normal?: THREE.Texture; ns?: number; rough?: THREE.Texture; wear: number; lift: number }) => {
+const worn = (base: THREE.MeshStandardMaterial, o: { normal?: THREE.Texture; ns?: number; rough?: THREE.Texture; map?: THREE.Texture; wear: number; lift: number; spec?: number }) => {
   const m = base.clone(); m.vertexColors = true;
   if (o.normal) { m.normalMap = o.normal; m.normalScale.setScalar(o.ns ?? 1); }
   if (o.rough) m.roughnessMap = o.rough;
-  const wc = { value: base.color.clone().lerp(new THREE.Color(0xf2f4f8), o.lift) }, wk = { value: o.wear };
+  if (o.map) m.map = o.map;
+  const wc = { value: base.color.clone().lerp(new THREE.Color(0xf2f4f8), o.lift) }, wk = { value: o.wear }, sk = { value: o.spec ?? 1 };
   m.onBeforeCompile = sh => {
-    sh.uniforms.wearCol = wc; sh.uniforms.wearK = wk;
-    sh.fragmentShader = 'uniform vec3 wearCol;\nuniform float wearK;\n' + sh.fragmentShader
+    sh.uniforms.wearCol = wc; sh.uniforms.wearK = wk; sh.uniforms.specK = sk;
+    sh.fragmentShader = 'uniform vec3 wearCol;\nuniform float wearK;\nuniform float specK;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', 'float kAo = vColor.r, kWear = vColor.g * wearK;\n\tdiffuseColor.rgb = mix(diffuseColor.rgb, wearCol, kWear);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix(roughnessFactor, roughnessFactor * 0.55, kWear);')
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\treflectedLight.indirectDiffuse *= kAo; reflectedLight.indirectSpecular *= kAo;\n\treflectedLight.directDiffuse *= mix(1.0, kAo, 0.6); reflectedLight.directSpecular *= mix(1.0, kAo, 0.8);');
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\treflectedLight.indirectDiffuse *= kAo; reflectedLight.indirectSpecular *= kAo * specK;\n\treflectedLight.directDiffuse *= mix(1.0, kAo, 0.6); reflectedLight.directSpecular *= mix(1.0, kAo, 0.8);');
   };
   m.customProgramCacheKey = () => 'kitWorn'; return m;
 };
@@ -123,10 +127,12 @@ const matsFor = (tier: number, glb = false): Mats => {
   if (glb) {
     const P = matsFor(tier), T = kitTex();
     const g: Mats = { ...P,
-      metal: worn(P.metal as THREE.MeshStandardMaterial, { normal: T.metalN, ns: 0.6, rough: T.metalR, wear: 0.9, lift: tier === 4 ? 0.3 : 0.42 }),
-      steel: worn(P.steel as THREE.MeshStandardMaterial, { normal: T.metalN, ns: 0.4, rough: T.metalR, wear: 0.6, lift: 0.5 }),
-      brass: worn(P.brass as THREE.MeshStandardMaterial, { rough: T.brassR, wear: 0.75, lift: 0.4 }),
-      dark: worn(P.dark as THREE.MeshStandardMaterial, { normal: T.leatherN, ns: 1, wear: 0.5, lift: 0.18 }),
+      // v17b: stronger pitting and a brighter reflection on the metals (indirect specular x1.6-1.8), so the roughness
+      // breakup shows in the room's dim environment as well as on the bright card stage.
+      metal: worn(P.metal as THREE.MeshStandardMaterial, { normal: T.metalN, ns: 0.9, rough: T.metalR, map: T.metalD, wear: 0.9, lift: tier === 4 ? 0.3 : 0.42, spec: 1.8 }),
+      steel: worn(P.steel as THREE.MeshStandardMaterial, { normal: T.metalN, ns: 0.55, rough: T.metalR, map: T.metalD, wear: 0.6, lift: 0.5, spec: 1.4 }),
+      brass: worn(P.brass as THREE.MeshStandardMaterial, { rough: T.brassR, wear: 0.75, lift: 0.4, spec: 1.6 }),
+      dark: worn(P.dark as THREE.MeshStandardMaterial, { normal: T.leatherN, ns: 1.2, map: T.leatherD, wear: 0.5, lift: 0.18 }),
     };
     k.mats.set(key, g); return g;
   }

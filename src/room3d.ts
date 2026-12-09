@@ -208,8 +208,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
 
   const [groundIm, floorIm] = await Promise.all([img(o.ground), o.floorArt ? img(o.floorArt).catch(() => null) : Promise.resolve(null)]).catch(() => [null, null] as const);
   // v17: stylized stone from Poly Haven CC0 scans (art-src/weapons/textures.py): grey albedo with the scan's AO, tinted
-  // by the material colour, and its normal map. Any that fails to load leaves the painted ground in its place.
-  const RUN_TEX = '/tex/run/', RUN_V = 1;
+  // by the material colour, and its normal map (v17b: pebbled poured stone on the deck, plaster and field stone on the walls). Any that fails to load leaves the painted ground in its place.
+  const RUN_TEX = '/tex/run/', RUN_V = 2;
   const [floorD, floorN, wallDi, wallNi] = await Promise.all(['floor_d', 'floor_n', 'wall_d', 'wall_n'].map(n => img(`${RUN_TEX}${n}.webp?v=${RUN_V}`).catch(() => null)));
   if (!groundIm) { renderer.dispose(); return null; }
   const pal = paletteOf(floorIm);
@@ -250,20 +250,21 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   };
   // The floor's slabs show half a tile of slate each (plates are a quarter tile: the stone's grain reads at plate scale);
   // the wall courses are cut a little larger than the scan so a block is about a third of the hero's height.
-  const tFloor = runTex(floorD, true, 0.5), tFloorN = runTex(floorN, false, 0.5), tWall = runTex(wallDi, true, 0.62), tWallN = runTex(wallNi, false, 0.62);
+  const tFloor = runTex(floorD, true, 0.75), tFloorN = runTex(floorN, false, 0.75), tWall = runTex(wallDi, true, 0.9), tWallN = runTex(wallNi, false, 0.9);
   const tStone = runTex(floorD, true, 1), tStoneN = runTex(floorN, false, 1);
   const runTexs = [tFloor, tFloorN, tWall, tWallN, tStone, tStoneN].filter(t => !!t) as THREE.Texture[];
   // Light blue-grey stone plates: the painting's own texture, lifted, so the floor reads as a solid lit surface.
-  // v17: slate slabs (#8e96a8 family) on the deck, gunmetal ashlar (#3a4252 lifted) on the walls; the depth's own tint
-  // still leans both a little.
-  const floorCol = tFloor ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.9).multiply(new THREE.Color(0x6c768e)) : pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1);
-  const wallCol = tWall ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.9).multiply(new THREE.Color(0x7c879c)) : pal.tint.clone().multiply(new THREE.Color(0x9aa4ba)).multiplyScalar(1.1);
-  const mFloor = new THREE.MeshStandardMaterial({ map: tFloor ?? tex, normalMap: tFloorN ?? nrm, normalScale: new THREE.Vector2(1.1, 1.1).multiplyScalar(tFloorN ? 1.3 : 1), color: floorCol, roughness: tFloor ? 0.7 : 0.55, metalness: tFloor ? 0.05 : 0.15, vertexColors: true });
-  const mWall = new THREE.MeshStandardMaterial({ map: tWall ?? tex, normalMap: tWallN ?? nrm, normalScale: new THREE.Vector2(0.8, 0.8).multiplyScalar(tWallN ? 1.2 : 1), color: wallCol, roughness: tWall ? 0.8 : 0.7, metalness: tWall ? 0.05 : 0.15, vertexColors: true });
+  // v17: slate slabs (#8e96a8 family) on the deck, gunmetal plaster (#3a4252 lifted) on the walls; the depth's own tint
+  // still leans both a little. v17b: the colours carry extra red and blue to cancel the warm key and teal sky, so the
+  // lit deck reads slate and not teal.
+  const floorCol = tFloor ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.94).multiply(new THREE.Color(0x7a7eb0)) : pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1);
+  const wallCol = tWall ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.94).multiply(new THREE.Color(0x50567e)) : pal.tint.clone().multiply(new THREE.Color(0x9aa4ba)).multiplyScalar(1.1);
+  const mFloor = new THREE.MeshStandardMaterial({ map: tFloor ?? tex, normalMap: tFloorN ?? nrm, normalScale: new THREE.Vector2(1.1, 1.1).multiplyScalar(tFloorN ? 0.8 : 1), color: floorCol, roughness: tFloor ? 0.7 : 0.55, metalness: tFloor ? 0.05 : 0.15, vertexColors: true });
+  const mWall = new THREE.MeshStandardMaterial({ map: tWall ?? tex, normalMap: tWallN ?? nrm, normalScale: new THREE.Vector2(0.8, 0.8).multiplyScalar(tWallN ? 0.9 : 1), color: wallCol, roughness: tWall ? 0.8 : 0.7, metalness: tWall ? 0.05 : 0.15, vertexColors: true });
   // Brass reads as metal only with something to reflect: its own env map at full strength (the scene's is dimmed to 0.35).
   const mBrass = new THREE.MeshStandardMaterial({ color: PALETTE.brass, roughness: 0.35, metalness: 0.8, vertexColors: true, envMap: envRT.texture, envMapIntensity: 1.1 });
   const mRune = new THREE.MeshBasicMaterial({ color: pal.accent.clone().multiplyScalar(1.6), toneMapped: false });
-  const mStone = new THREE.MeshStandardMaterial({ map: tStone ?? tex, normalMap: tStoneN ?? nrm, color: tStone ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.9).multiply(new THREE.Color(0x6a7488)) : pal.tint.clone().multiply(new THREE.Color(0xc4ccdc)), roughness: tStone ? 0.5 : 0.6, metalness: 0.3, vertexColors: true });
+  const mStone = new THREE.MeshStandardMaterial({ map: tStone ?? tex, normalMap: tStoneN ?? nrm, color: tStone ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.9).multiply(new THREE.Color(0x5c6284)) : pal.tint.clone().multiply(new THREE.Color(0xc4ccdc)), roughness: tStone ? 0.5 : 0.6, metalness: 0.3, vertexColors: true });
   const mDark = new THREE.MeshStandardMaterial({ color: 0x10131c, roughness: 0.9, metalness: 0 });
   const mGlow = new THREE.MeshStandardMaterial({ color: 0x0a0c12, emissive: pal.accent, emissiveIntensity: 0.1, roughness: 1 });
   const mGateGlow = new THREE.MeshStandardMaterial({ color: 0x05060a, emissive: pal.accent, emissiveIntensity: 0, roughness: 1 });
@@ -287,7 +288,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const T = (X(WW - 34) - X(34)) / 2; // one painted tile = four plates; the deck is two tiles wide
 
   // ---------- floor: plates with bevels and a little height and tilt each ----------
-  const floor = new Geo(T, shadeFloor, xL, zF), plate = T / 4, gap = 0.012, bev = 0.05;
+  const floor = new Geo(T, shadeFloor, xL, zF), plate = T / 4, gap = 0.006, bev = 0.035; // v17b: tighter joints (gap 0.012, bevel 0.05 before), so the grid stays quiet
   seed = 11;
   const plates = (x0: number, x1: number, z0: number, z1: number) => {
     for (let z = z0; z < z1 - 0.02; z += plate) for (let x = x0; x < x1 - 0.02; x += plate) {

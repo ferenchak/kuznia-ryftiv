@@ -65,25 +65,33 @@ def grey(tid, size, lo, hi, ao_k=0.8, steps=6, extra=None, top=98, blur=0.8, pk=
     return np.repeat(L[..., None], 3, -1)
 
 
-# ---- room: slate slabs for the deck; for the walls the cobbles of a street, stood up, read as coursed ashlar, the
-# grass in their joints kept as a hint of moss (512 px)
-save(grey('dark_rock', 512, 0.7, 0.92, ao_k=0.35, steps=5, top=80, blur=2.2, pk=0.6), 'floor_d.webp')
-save(normal('dark_rock', 512, 0.8, blur=1.2), 'floor_n.webp', 88)
+# ---- room (512 px). v17b: the deck is poured stone with river pebbles set in it (embedded_rock_floor): grey, flattened,
+# low contrast so the HUD and the foes stay on top; the walls are lime plaster with field stones (plaster_stone_wall_01),
+# the same grey, with moss (#6c8458 relative to its grey) creeping into the hollows the scan's AO finds.
+def deck(size=512):
+    d, arm = load('embedded_rock_floor', 'diff', size), load('embedded_rock_floor', 'arm', size)
+    L = levels(soften(lum(d), 1.6), 3, 97, 0.78, 0.94) * (0.8 + 0.2 * arm[..., 0])
+    L = posterise(L, 6, 0.22)
+    return np.repeat(L[..., None], 3, -1)
+
+
+save(deck(), 'floor_d.webp')
+save(normal('embedded_rock_floor', 512, 1.2, blur=0.8), 'floor_n.webp', 86)
 
 
 def wall_col(size=512):
-    d, arm = load('cobblestone_floor_04', 'diff', size), load('cobblestone_floor_04', 'arm', size)
-    L = levels(lum(d), 2, 98, 0.55, 0.92) * (0.55 + 0.45 * arm[..., 0])  # joints kept only a little darker than the stones
-    L = posterise(soften(L, 0.8), 6)
-    g = d[..., 1] - (d[..., 0] + d[..., 2]) / 2  # greenness: the moss
-    m = np.clip((soften(np.clip(g * 6, 0, 1), 1.5)), 0, 1)
-    # Palette moss #6c8458 relative to its grey: push R and B down a little where moss grows.
-    rgb = np.stack([L * (1 - 0.32 * m), L * (1 - 0.05 * m), L * (1 - 0.42 * m)], -1)
-    return rgb
+    d, arm = load('plaster_stone_wall_01', 'diff', size), load('plaster_stone_wall_01', 'arm', size)
+    L = levels(soften(lum(d), 1.2), 2, 99, 0.66, 0.9)
+    ao = levels(arm[..., 0], 1, 99, 0, 1)
+    L = L * (0.72 + 0.28 * ao)
+    L = posterise(L, 6, 0.2)
+    # moss where the plaster is hollow (low AO), soft-edged and faint
+    m = np.clip(soften(np.clip((0.85 - ao) * 2.5, 0, 1), 3.0), 0, 1) * 0.3
+    return np.stack([L * (1 - 0.3 * m), L * (1 - 0.04 * m), L * (1 - 0.4 * m)], -1)
 
 
 save(wall_col(), 'wall_d.webp')
-save(normal('cobblestone_floor_04', 512, 1.0, blur=0.5), 'wall_n.webp', 88)
+save(normal('plaster_stone_wall_01', 512, 1.6, blur=0.5), 'wall_n.webp', 86)
 
 # ---- weapon kit (256 px tiling): wear normal and roughness for gunmetal and steel, brushed roughness for brass,
 # grain for leather.
@@ -103,3 +111,10 @@ br = np.stack([np.convolve(np.concatenate([row[-20:], row, row[:20]]), k, 'valid
 br = levels(br, 1, 99, 0.7, 1.0)
 save(np.repeat(br[..., None], 3, -1), 'brass_r.webp', 85)
 save(normal('brown_leather', 256, 2.0), 'leather_n.webp', 88)
+
+# v17b: albedo detail multiplied into the tier colour (so it survives the tier swap): pitted grime for gunmetal and
+# steel (the rust scan's luminance, flattened to 0.7..1), and the leather's grain (0.68..1).
+g = levels(soften(lum(load('rusty_metal_02', 'diff', 256)), 0.7), 2, 98, 0.7, 1.0)
+save(np.repeat(g[..., None], 3, -1), 'metal_d.webp', 84)
+g = levels(soften(lum(load('brown_leather', 'diff', 256)), 0.5), 2, 98, 0.68, 1.0)
+save(np.repeat(g[..., None], 3, -1), 'leather_d.webp', 84)
