@@ -1,0 +1,145 @@
+// v16 Heroes tab: "Heroes | Inventory". The heroes side is the shared grid: painted art only (tier frame, short name,
+// level). Heroes not found yet sit in the grid dark and desaturated with a small lock: no glow, no rim.
+// Everything else (stats, power, gear, superpower, description, 3D) lives in the hero card that opens on tap.
+import { G, type CHero } from './ctx';
+import { CLASSES, HEROES, TIER, TIER_COLOR, type HeroClass } from './data';
+import { sfx } from './sound';
+import { track } from './analytics';
+import { bindFilters, chipsHTML, closeBtn, esc, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
+import { inventoryView, bindInventory, invFilter } from './inventory';
+import { openSell } from './market';
+
+// Hero upgrades (upgrades.ts, the economy engineer's file) are optional at build time; if the file exports
+// heroUpgradeBlock / bindHeroUpgrades, the hero card shows that block.
+const upMod = import.meta.glob('./upgrades.ts') as Record<string, () => Promise<Record<string, unknown>>>;
+let up: { heroUpgradeBlock?: (h: CHero) => string; bindHeroUpgrades?: (root: ParentNode, h: CHero, rerender: () => void) => void } | null = null;
+for (const k in upMod) upMod[k]().then(m => { up = m as typeof up; }).catch(() => {});
+
+const F = { seg: 'heroes', show: 'all', tiers: new Set<string>(), cls: 'all', sort: 'power' };
+const SLOTS = ['weapon', 'armor', 'amulet', 'tool'] as const;
+const short = (n: string) => n.split(',')[0];
+
+export function heroesView() {
+  const top = G.found(), seg = segHTML('hs', [['heroes', 'Heroes'], ['inv', 'Inventory']], F.seg, 'Heroes or inventory');
+  return `<div class="vhead hg16-head"><h1>${F.seg === 'heroes' ? 'Heroes' : 'Inventory'}</h1>${seg}</div>
+  ${F.seg === 'heroes' ? heroesSide(top) : inventoryView()}`;
+}
+
+function heroesSide(found: number) {
+  const S = G.S, t3 = new Set(G.top3().map(h => h.id));
+  const owned = S.heroes.filter(h => (!F.tiers.size || F.tiers.has(String(h.rarity))) && (F.cls === 'all' || h.cls === F.cls));
+  owned.sort(F.sort === 'tier' ? (a, b) => b.rarity - a.rarity || G.heroPower(b) - G.heroPower(a) : F.sort === 'level' ? (a, b) => (b.lvl ?? 1) - (a.lvl ?? 1) : F.sort === 'name' ? (a, b) => a.name.localeCompare(b.name) : (a, b) => G.heroPower(b) - G.heroPower(a));
+  const have = new Set(S.heroes.map(h => h.hid));
+  const missing = F.show === 'all' && !F.tiers.size ? HEROES.filter(d => !have.has(d.id) && (F.cls === 'all' || d.cls === F.cls)) : [];
+  const tiles: Tile[] = [
+    ...owned.map(h => ({ open: `data-hero="${h.id}"`, label: `${TIER[h.rarity]} ${h.name}, level ${h.lvl ?? 1}${t3.has(h.id) ? ', in raid squad' : ''}`,
+      art: `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h), 'g16-hero', '')}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: `hero t${h.rarity}`,
+      fact: `Lv ${h.lvl ?? 1}`, mark: t3.has(h.id) ? `<span class="gt-sq" aria-hidden="true" title="Raid squad">${G.svg(G.ICON.sword, 12)}</span>` : G.onExped(h.id) ? '<span class="gt-tag">Away</span>' : G.listed(h.id) ? '<span class="gt-tag">Listed</span>' : '' })),
+    ...missing.map(d => ({ open: `data-lock="${d.id}"`, label: `${CLASSES[d.cls].name}, not found yet`, locked: true,
+      art: `<span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'g16-hero', '')}`, name: 'Not found', tc: '#3a4252', cls: 'hero' })),
+  ];
+  const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
+  const tierOpts = TIER.map((t, i) => [String(i), t, TIER_COLOR[i]] as [string, string, string]).filter(([v]) => S.heroes.some(h => String(h.rarity) === v));
+  return `<div class="f16">
+      <div class="f16-row">${segHTML('hshow', [['all', `All ${HEROES.length}`], ['owned', `Found ${found}`]], F.show, 'Show')}${selectHTML('h-sort', [['power', 'Strongest'], ['tier', 'Rarest'], ['level', 'Level'], ['name', 'Name']], F.sort, 'Sort')}</div>
+      <div class="f16-row">${chipsHTML('ht', tierOpts, F.tiers, 'Rarity')}${selectHTML('h-cls', cls, F.cls, 'Class')}</div></div>
+    <div class="hg16-tools">${S.items.length ? '<button class="btn sm" id="autoeq">Equip best gear</button>' : ''}${G.expedHTML()}</div>
+    ${gridHTML(tiles, 'Heroes', 'No hero matches these filters.')}`;
+}
+
+// ---------- hero card ----------
+const canFuse = (h: CHero) => {
+  const S = G.S, t3 = new Set(G.top3().map(x => x.id));
+  return !G.onExped(h.id) && S.heroes.some(o => o.hid === h.hid && o.id !== h.id && !t3.has(o.id) && !G.listed(o.id) && !G.onExped(o.id) && o.rarity <= h.rarity && !(o.rarity >= 3 && o.serial))
+    && (t3.has(h.id) || S.heroes.filter(o => o.hid === h.hid).sort((a, b) => b.rarity - a.rarity || b.base - a.base)[0].id === h.id);
+};
+function heroCard(h: CHero) {
+  const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid), l = h.lvl ?? 1, cap = G.lvlCap(), cost = G.lvlCost(h);
+  const ok = S.gold >= cost.gold && (S.dust ?? 0) >= cost.dust, sq = G.top3().some(t => t.id === h.id), away = G.onExped(h.id);
+  const gear = SLOTS.map(slot => {
+    const it = S.items.find(x => x.id === h.gear?.[slot]);
+    const free = S.items.filter(x => x.slot === slot && !G.worn(x.id) && !G.listed(x.id)).length;
+    return `<button class="hc16-slot ${it ? 'on' : free ? 'can' : ''}" data-slot="${slot}" ${away ? 'disabled' : ''} aria-label="${slot}: ${it ? esc(it.name) : 'empty'}${free ? `, ${free} free` : ''}">
+      <span class="hc16-sic">${it ? limg(`item-${it.icon}-sm`, '', '') : G.svg('<path d="M12 5v14M5 12h14"/>', 16)}</span><span><small>${slot[0].toUpperCase() + slot.slice(1)}</small><b>${it ? `+${it.power}` : free ? `${free} free` : 'Empty'}</b></span></button>`;
+  }).join('');
+  const model = G.heroModel(h);
+  return `${closeBtn()}<div class="hc16" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color}">
+    <div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'hc16-art', h.name)}
+      ${model ? `<button class="hc16-3d" data-act="3d">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}View in 3D</button>` : ''}
+      <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
+    <div class="hc16-info"><h2>${esc(short(h.name))}</h2>
+      <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[h.rarity]}">${TIER[h.rarity]}</span><span>${c.name}</span><span>Power <b>${G.heroPower(h)}</b></span>${h.serial && h.src === 'pool' ? `<span>#${h.serial}</span>` : ''}${sq ? '<span class="sq">Raid squad</span>' : ''}${away ? '<span>On expedition</span>' : ''}</p>
+      <div class="hc16-lv"><span>Level <b>${l}</b> of ${cap}</span>
+        ${l >= cap ? `<button class="btn sm" data-act="hall">${S.bld?.hall ? 'Upgrade the Hall' : 'Build the Hall'}</button>`
+          : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold} <i class="dust"></i>${cost.dust}</small></button>`}</div>
+      ${G.superHTML(h)}
+      <div class="hc16-gear">${gear}</div>
+      ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}
+      ${def ? `<p class="sh16-line">${esc(def.line)}</p>` : ''}
+      <div class="hc16-acts"><button class="btn primary" data-act="run" ${away ? 'disabled' : ''}>Take into the Rift</button>
+        ${canFuse(h) ? '<button class="btn" data-act="fuse">Fuse a copy</button>' : ''}
+        ${!sq && !away && h.rarity <= 2 ? `<button class="btn ghost" data-act="sell">${G.listed(h.id) ? 'Listed' : 'Sell'}</button>` : ''}</div>
+    </div></div>`;
+}
+export function openHero(id: string) {
+  const h0 = G.S.heroes.find(x => x.id === id); if (!h0) return;
+  track('hero_card_opened', { tier: h0.rarity });
+  sheet('hero', () => { const h = G.S.heroes.find(x => x.id === id); return h ? heroCard(h) : `${closeBtn()}<p class="g16-empty">This hero has left the guild.</p>`; }, m => {
+    const h = G.S.heroes.find(x => x.id === id); if (!h) return;
+    const act = (k: string, f: () => void) => m.querySelector<HTMLButtonElement>(`[data-act="${k}"]`)?.addEventListener('click', f);
+    act('train', () => {
+      const c = G.lvlCost(h); if ((h.lvl ?? 1) >= G.lvlCap() || G.S.gold < c.gold || (G.S.dust ?? 0) < c.dust) return;
+      G.S.gold -= c.gold; G.S.dust = (G.S.dust ?? 0) - c.dust; h.lvl = (h.lvl ?? 1) + 1; G.save(); sfx('equip'); track('hero_levelled', { level: h.lvl }); G.render();
+    });
+    act('hall', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.buildingSheet('hall'), 240); });
+    act('run', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.runHero(h.id), 240); });
+    act('sell', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => openSell(h.id), 240); });
+    m.querySelector<HTMLButtonElement>('[data-act="fuse"]')?.addEventListener('click', e => {
+      const b = e.currentTarget as HTMLButtonElement;
+      if (b.dataset.armed) { G.fuse(h.id); return; }
+      b.dataset.armed = '1'; b.textContent = 'Tap again: the weaker copy is used up';
+    });
+    m.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach(b => b.onclick = () => G.gearPicker(h.id, b.dataset.slot!));
+    up?.bindHeroUpgrades?.(m, h, () => G.render());
+    act('3d', () => show3d(m, h));
+  });
+}
+// 3D only on request, inside the card: the painting stays until the model is ready, then the model turns on the same spot.
+function show3d(m: HTMLElement, h: CHero) {
+  const host = m.querySelector<HTMLElement>('.hc16-stage'), url = G.heroModel(h); if (!host || !url) return;
+  const btn = m.querySelector<HTMLButtonElement>('[data-act="3d"]'); if (btn) { btn.disabled = true; btn.textContent = 'Loading 3D'; }
+  track('hero_3d_opened', {});
+  G.stage3d(host, url, { clip: 'idle', spin: 0.35, tilt: 0.06, zoom: 1.85 }).then(st => {
+    if (!st) { if (btn) { btn.textContent = '3D unavailable'; } return; }
+    btn?.remove(); host.classList.add('on3d');
+    const mv = m.querySelector<HTMLElement>('.hc16-moves'); if (mv) mv.hidden = false;
+    m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.onclick = () => {
+      st.play(b.dataset.mv!); m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    });
+  });
+}
+function openLocked(hid: string) {
+  const d = HEROES.find(x => x.id === hid); if (!d) return;
+  sheet('lock', () => `${closeBtn()}<div class="hc16 lk"><div class="hc16-stage lk"><span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'hc16-art', '')}<span class="gt-lock" aria-hidden="true">${G.svg(G.ICON.lock, 18)}</span></div>
+    <div class="hc16-info"><h2>Not found yet</h2><p class="sh16-facts"><span>${CLASSES[d.cls].name}</span></p>
+    <p class="sh16-line">Comes out of chests at any tier. Bought keys give the only Mythic and Legendary copies.</p>
+    <div class="hc16-acts"><button class="btn primary" data-act="vault">Open chests</button></div></div></div>`,
+    m => m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.go('chests'); }));
+}
+
+export function bindHeroes(app: HTMLElement) {
+  if (!app.querySelector('.hg16-head')) return;
+  bindFilters(app, (_k, id, v) => {
+    if (id === 'hs') F.seg = v;
+    else if (id === 'hshow') F.show = v;
+    else if (id === 'ht') toggle(F.tiers, v);
+    else if (id === 'h-cls') F.cls = v;
+    else if (id === 'h-sort') F.sort = v;
+    else if (!invFilter(id, v)) return;
+    sfx('tap'); G.render();
+  });
+  app.querySelectorAll<HTMLButtonElement>('[data-hero]').forEach(b => b.onclick = () => { sfx('tap'); openHero(b.dataset.hero!); });
+  app.querySelectorAll<HTMLButtonElement>('[data-lock]').forEach(b => b.onclick = () => { sfx('tap'); openLocked(b.dataset.lock!); });
+  bindInventory(app);
+}
+export const showInventory = () => { F.seg = 'inv'; };

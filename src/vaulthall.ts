@@ -1,0 +1,80 @@
+// v16 Vault: the treasure hall. A room of its own off to the side of the Town: the painted vault as the back wall,
+// violet and gold light falling in shafts, motes in the air, and one chest on a stone pedestal in the middle.
+// Opening the chest is the screen's one moment (main.ts openChest: it marks #chestart .opening, the hall answers
+// with brighter shafts and a flaring pedestal, then the reveal). Odds, the pool and key rules sit behind one button.
+import { G } from './ctx';
+import { GUILD_ODDS, HERO_POOL, KEY_LIMIT_PER_WALLET, TIER, TIER_COLOR, TOTAL_KEYS } from './data';
+import { sfx } from './sound';
+import { closeBtn, limg, sheet } from './grid';
+
+export function vaultView() {
+  const S = G.S, bk = S.bkeys ?? 0, canGuild = S.chests > 0 && bk > 0, canPaid = S.keys > 0 && S.pool.some(n => n > 0);
+  const count = (n: number, label: string, cls: string) => `<span class="vh16-c ${cls} ${n ? '' : 'zero'}"><b>${n}</b>${label}</span>`;
+  return `<section class="vh16" aria-labelledby="vh16-t">
+    <div class="vh16-hall" aria-hidden="true">${limg('bg-vault', 'vh16-bg', '')}<span class="vh16-vig"></span>
+      <span class="vh16-shafts"><i></i><i></i><i></i><i></i><i></i></span><canvas class="vh16-motes"></canvas><span class="vh16-floor"></span></div>
+    <h1 id="vh16-t" class="vh16-title">Vault</h1>
+    <div class="vh16-centre">
+      <div class="vh16-ped" aria-hidden="true"><i class="vh16-ring"></i><i class="vh16-stone"></i></div>
+      <div id="chestart" class="chest-stage vh16-chest ${S.chests || S.keys ? '' : 'empty'}"><div class="plinth"></div>${limg('chest', 'chest-img', S.chests || S.keys ? 'A chest on the pedestal' : 'The pedestal is empty')}<div class="burst"></div></div>
+    </div>
+    <div class="vh16-ui">
+      <div class="vh16-counts">${count(S.chests, S.chests === 1 ? 'chest' : 'chests', 'ch')}${count(bk, bk === 1 ? 'Guild key' : 'Guild keys', 'gk')}${count(S.keys, S.keys === 1 ? 'bought key' : 'bought keys', 'bk')}</div>
+      ${canGuild || canPaid ? `<div class="vh16-open">${canGuild ? `<button class="btn primary big" id="open">Open chest<small>Up to Rare</small></button>` : ''}
+        ${canPaid ? `<button class="btn ${canGuild ? '' : 'primary'} big" id="open-paid">${canGuild ? 'Bought chest' : 'Open bought chest'}<small>Up to Legendary</small></button>` : ''}</div>`
+        : `<p class="vh16-why">${!S.chests && !S.keys ? 'No chest yet. Guardians in the Rift drop them.' : 'You need a key. Guild keys come from tasks and milestones.'}</p>`}
+      <div class="vh16-more">
+        ${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free tester key</button>'}
+        ${!S.betaChest && S.items.length ? '<button class="btn sm" id="claim">Claim beta chest</button>' : ''}
+        <button class="btn sm ghost" id="vh-odds">Odds and keys</button>
+        ${canPaid || S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="btn sm ghost" data-tab="market">Get a key</button>'}
+      </div>
+    </div>
+  </section>`;
+}
+
+function oddsSheet() {
+  const S = G.S, left = S.pool.reduce((a, b) => a + b, 0);
+  sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Odds and keys</h2>
+    <p class="sh16-line">Guild key: Common ${GUILD_ODDS[0]}%, Uncommon ${GUILD_ODDS[1]}%, Rare ${GUILD_ODDS[2]}%.</p>
+    <p class="sh16-line">Bought key: draws from the fixed pool below, the only source of Mythic and Legendary heroes.</p>
+    <div class="pool vh16-pool">${HERO_POOL.map((n, i) => `<div class="prow" style="--rc:${TIER_COLOR[i]}"><b>${TIER[i]}</b><span class="pbar"><i style="width:${S.pool[i] / n * 100}%"></i></span><small>${S.pool[i].toLocaleString('en')} left</small><em>${left ? (S.pool[i] / left * 100).toFixed(2) : 0}%</em></div>`).join('')}</div>
+    <p class="sh16-from">${S.keysBought} of ${KEY_LIMIT_PER_WALLET} keys bought. At launch: 1 SOL a key, ${TOTAL_KEYS.toLocaleString('en')} in total, draws by on-chain VRF. Chests and Guild keys are bound to you.</p>
+    <details class="odds"><summary>Odds for each hero</summary>${G.oddsTable()}</details></div>`, () => {});
+}
+
+// Motes drift up through the light. One canvas, one loop, stopped when the hall leaves the page; none with reduced motion.
+let stop: (() => void) | null = null;
+function motes(cv: HTMLCanvasElement) {
+  stop?.(); stop = null;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ctx = cv.getContext('2d'); if (!ctx) return;
+  const ps: { x: number; y: number; v: number; r: number; g: boolean; t: number; l: number }[] = [];
+  let raf = 0, last = performance.now();
+  const frame = (now: number) => {
+    if (!cv.isConnected) { stop?.(); return; }
+    raf = requestAnimationFrame(frame);
+    if (document.hidden) { last = now; return; }
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const hot = !!document.querySelector('#chestart.opening');
+    while (ps.length < (hot ? 90 : 46)) ps.push({ x: W * (0.28 + Math.random() * 0.44), y: H * (0.55 + Math.random() * 0.4), v: (12 + Math.random() * 22) * dpr, r: (0.8 + Math.random() * 1.8) * dpr, g: Math.random() < 0.6, t: 0, l: 3 + Math.random() * 4 });
+    ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
+    for (let i = ps.length - 1; i >= 0; i--) {
+      const p = ps[i]; p.t += dt; p.y -= p.v * dt * (hot ? 2.6 : 1); p.x += Math.sin(p.t * 1.3 + i) * 6 * dt * dpr;
+      const a = Math.min(1, p.t) * Math.max(0, 1 - p.t / p.l);
+      ctx.fillStyle = p.g ? `rgba(255,205,120,${0.75 * a})` : `rgba(175,130,255,${0.7 * a})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+      if (p.t >= p.l || p.y < 0) ps.splice(i, 1);
+    }
+  };
+  raf = requestAnimationFrame(frame);
+  stop = () => { cancelAnimationFrame(raf); stop = null; };
+}
+
+export function bindVault(app: HTMLElement) {
+  const hall = app.querySelector<HTMLElement>('.vh16'); if (!hall) { stop?.(); return; }
+  const cv = hall.querySelector<HTMLCanvasElement>('.vh16-motes'); if (cv) motes(cv);
+  document.getElementById('vh-odds')?.addEventListener('click', () => { sfx('tap'); oddsSheet(); });
+}

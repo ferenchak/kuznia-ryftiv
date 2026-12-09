@@ -15,7 +15,11 @@ export const DEVNET_KEY_PRICE = 0.01;
 const INCINERATOR = '1nc1nerator11111111111111111111111111111111';
 export const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig}?cluster=devnet`;
 
-export async function buyKeyOnDevnet(owner: string): Promise<string> {
+export const buyKeyOnDevnet = (owner: string) => payOnDevnet(owner, DEVNET_KEY_PRICE);
+
+// A signed devnet payment of `sol` to the incinerator (keys, Riftglass packs). Devnet only: refuses any other cluster.
+export async function payOnDevnet(owner: string, sol: number): Promise<string> {
+  if (!(sol > 0 && sol <= 1)) throw new Error('Invalid devnet price.');
   const p = provider();
   if (!p?.signTransaction) throw new Error('Open the game in Phantom to sign.');
   const { Connection, PublicKey, SystemProgram, Transaction, LAMPORTS_PER_SOL } = await import('@solana/web3.js');
@@ -25,13 +29,13 @@ export async function buyKeyOnDevnet(owner: string): Promise<string> {
   if (p.publicKey && p.publicKey.toString() !== owner) throw new Error('Your wallet switched accounts. Reconnect it and try again.');
   const from = new PublicKey(owner);
   const bal = await conn.getBalance(from);
-  if (bal < DEVNET_KEY_PRICE * LAMPORTS_PER_SOL + 10_000) throw new Error('Not enough devnet SOL. Get free devnet SOL from the faucet, then try again.');
+  if (bal < sol * LAMPORTS_PER_SOL + 10_000) throw new Error('Not enough devnet SOL. Get free devnet SOL from the faucet, then try again.');
   const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash();
   const tx = new Transaction({ feePayer: from, blockhash, lastValidBlockHeight })
-    .add(SystemProgram.transfer({ fromPubkey: from, toPubkey: new PublicKey(INCINERATOR), lamports: Math.round(DEVNET_KEY_PRICE * LAMPORTS_PER_SOL) }));
+    .add(SystemProgram.transfer({ fromPubkey: from, toPubkey: new PublicKey(INCINERATOR), lamports: Math.round(sol * LAMPORTS_PER_SOL) }));
   const signed = await p.signTransaction(tx);
   const sig = await conn.sendRawTransaction(signed.serialize());
-  // The payment is sent; a slow confirmation must not cost the player the key.
+  // The payment is sent; a slow confirmation must not cost the player what they paid for.
   try { await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed'); } catch { /* confirmed later on the explorer */ }
   return sig;
 }

@@ -1,0 +1,35 @@
+// v16 screens: the bridge between main.ts (which owns the game state and the shared helpers) and the screen modules
+// (market.ts, heroes-grid.ts, inventory.ts, vaulthall.ts, neighbours.ts). main.ts fills G once, before the first render.
+import type { BId, HeroClass, Rarity, Tier } from './data';
+
+export interface CHero { id: string; lvl?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number }
+export interface CItem { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number }
+export interface CListing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
+export interface COffer { id: string; hero: CHero; price: number; guild: string }
+export interface CState {
+  wallet: string | null; gold: number; dust?: number; mats: Record<string, number>; hearts: number;
+  heroes: CHero[]; items: CItem[]; scrolls: string[]; found: Record<string, { by: string; at: number }>;
+  chests: number; betaChest: boolean; keys: number; keysBought: number; bkeys?: number; pool: number[];
+  flags: Record<string, boolean | number | string>; listings?: CListing[]; bought?: string[];
+  trades?: { at: number; text: string; sig?: string }[]; bld?: Record<BId, number>; exped?: { ends: number; heroes: string[]; power: number }; guild?: string; xp?: number;
+}
+type StageOpt = import('./model3d').StageOptions;
+type Stage = { play(clip: string): void; dispose(): void; pivot: { rotation: { y: number } } };
+
+export interface Ctx {
+  S: CState;
+  save(): void; render(): void; toast(msg: string, kind?: 'ok' | 'warn' | 'epic'): void;
+  ART(n: string): string; img(n: string, cls?: string, alt?: string): string; svg(d: string, s?: number): string; ICON: Record<string, string>;
+  modal(html: string): HTMLElement; closeModal(m: HTMLElement): void; bindArt(scope: ParentNode): void;
+  heroCut(h: { cls: HeroClass; hid?: string }, sm?: boolean): string; heroPower(h: CHero): number; superHTML(h: CHero): string;
+  top3(): CHero[]; onExped(id: string): boolean; listed(id: string): boolean; worn(id: string): boolean;
+  offers(): COffer[]; heroValue(h: { rarity: number; base: number }): number; itemValue(i: CItem): number;
+  exchLeft(): number; exchBudget(): number; saleDelay(price: number, value: number): number;
+  uidGen(): string; go(t: string): void; heroModel(h: { cls: HeroClass; hid?: string }): string | undefined;
+  stage3d(host: HTMLElement, url: string, opt: StageOpt): Promise<Stage | null>;
+  gearPicker(hid: string, slot: string): void; fuse(keepId: string): void; lvlCap(): number; lvlCost(h: CHero): { gold: number; dust: number };
+  level(): number; guildName(): string; bl(id: BId): number; found(): number; squadPower(): number;
+  buildingSheet(id: BId): void; runHero(id: string): void; oddsTable(): string; expedHTML(): string;
+  seeded(seed: string): () => number; dayKey(): string;
+}
+export const G = {} as Ctx;

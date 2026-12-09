@@ -6,6 +6,8 @@ import './run13.css';
 
 export interface RunHero {
   name: string; cls: string; art: string; tier: number; power: number; hpMul: number; spdMul: number; sp: Power; startHp: number;
+  /** v16 upgrades: attack multiplier and extra crit chance (0.03 = +3%) from the hero's stat steps. */
+  atkMul?: number; crit?: number;
 }
 export interface RunOpts { hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string; arenaArt: string;
   groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string;
@@ -27,20 +29,9 @@ export interface RunResult { rooms: number; floorCleared: boolean; seconds: numb
   /** delve: guaranteed ore drops collected (rooms 5 and 8, every mini-guardian, the guardian). */
   oreRooms?: number }
 
-/** v16: rooms in a floor (a tunnel), like an Archero chapter. The tutorial floor stays at 10. */
-export const ROOMS = 50;
-export const floorRooms = (tutorial = false) => tutorial ? 10 : ROOMS;
-/** What a room holds. Per decade of ten: a mini-guardian in rooms 10, 20, 30 and 40 (the floor guardian in the last
- *  room), the forge spirit in 9, 19, ..., the treasure cache in 6, 16, ..., elites in 5 and 8 of each decade. The warp
- *  broker waits after rooms 15 and 35. The tutorial floor is ten rooms: elites in 5 and 8, the guardian in 10. */
-export function roomKind(r: number, tutorial = false): 'boss' | 'mini' | 'rest' | 'treasure' | 'elite' | '' {
-  if (r >= floorRooms(tutorial)) return 'boss';
-  const d = r % 10;
-  if (d === 0) return 'mini';
-  if (d === 5 || d === 8) return 'elite';
-  if (tutorial) return '';
-  return d === 9 ? 'rest' : d === 6 ? 'treasure' : '';
-}
+// ROOMS, floorRooms and roomKind live in rooms.ts so main.ts can use them without pulling in the run.
+import { floorRooms, roomKind } from './rooms';
+export { ROOMS, floorRooms, roomKind } from './rooms';
 /** v16 room types that change how a room plays (layout, floor, light or how foes arrive). */
 export type RoomType = '' | 'pillars' | 'bridge' | 'spikes' | 'dark' | 'ambush' | 'crystal';
 const TYPE_NAME: Record<RoomType, string> = { '': '', pillars: 'Pillar hall', bridge: 'Bridge over the void', spikes: 'Spike traps', dark: 'Dark room', ambush: 'Ambush', crystal: 'Crystal cave' };
@@ -352,7 +343,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // hero
     const h = o.hero, tier = h.tier;
     const P = {
-      x: RIFT.x, y: delve ? WH - 140 : RIFT.y + 520, r: 28, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp, hp: 0, atk: 10 + 0.6 * h.power, face: 0, inv: 0,
+      x: RIFT.x, y: delve ? WH - 140 : RIFT.y + 520, r: 28, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp, hp: 0, atk: (10 + 0.6 * h.power) * (h.atkMul ?? 1), face: 0, inv: 0,
       vx: 0, vy: 0, mx: 0, my: -1, pace: 0, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
     };
     P.hp = P.max;
@@ -360,7 +351,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const v = (id: string) => val[id] ?? 0;
     const st = {
       dmg: () => (1 + v('whet')) * (1 + v('fury') * Math.max(0, (1 - P.hp / P.max) * 100) / 100) * (P.buffK === 'dmg' && P.buffT > 0 ? 1.5 : 1),
-      aspd: () => 1 + v('quick'), proj: () => Math.round(v('split')), crit: () => 0.05 + v('keen') + PAS.crit, area: () => 1 + v('reach'),
+      aspd: () => 1 + v('quick'), proj: () => Math.round(v('split')), crit: () => 0.05 + v('keen') + PAS.crit + (h.crit ?? 0), area: () => 1 + v('reach'),
       armor: () => Math.min(0.6, v('iron')), speed: () => 260 * h.spdMul * (1 + v('fleet') + PAS.speed) * (P.buffK === 'speed' && P.buffT > 0 ? 1.3 : 1),
       magnet: () => 150 * (1 + v('magnet') + PAS.pickup), xp: () => 1 + v('scholar'), cd: () => Math.max(3, (h.sp.cd - tier) * (1 - Math.min(0.5, v('calm')))),
       spMul: () => 1 + 0.15 * tier,

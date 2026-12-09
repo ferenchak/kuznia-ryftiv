@@ -1,0 +1,98 @@
+// v16 raids you send and forget: pick heroes, pick a rift, go. They come back with ore, gold and dust.
+// The Raid Gate's level sets how many can be out at once (1, 2 at level 3, 3 at level 6, 4 at level 9).
+// Guardian raids with road events stay on the Raids map; this sheet links there.
+import { cx, sheet, redraw, chips, fmtClock, fmtLeft, raidSlots, talent, type QRaid, type EHero } from './econ';
+import { RIFTS, ELEMENTS, RARITY, type El, type Rarity } from './data';
+import { sfx } from './sound';
+import { track } from './analytics';
+
+export const raidMs = (riftId: string) => { const x = RIFTS.find(r => r.id === riftId)!; return Math.round(x.seconds * 20_000 * (1 - 0.04 * cx().bl('gate'))); };
+const qraids = () => (cx().S().qraids ??= []);
+export const slots = () => raidSlots(cx().bl('gate'));
+export const onRaid = (heroId: string) => (cx().S().qraids ?? []).some(r => r.heroes.includes(heroId));
+export const raidsReady = () => (cx().S().qraids ?? []).filter(r => Date.now() >= r.ends).length;
+export const raidsOut = () => (cx().S().qraids ?? []).length;
+export const nextRaidBack = () => Math.min(...(cx().S().qraids ?? []).map(r => r.ends));
+
+export function sendRaid(riftId: string, heroIds: string[]) {
+  const S = cx().S(), x = RIFTS.find(r => r.id === riftId);
+  const hs = heroIds.map(id => S.heroes.find(h => h.id === id)).filter((h): h is EHero => !!h && !cx().busy(h.id)).slice(0, 3);
+  if (!x || !hs.length || qraids().length >= slots()) return null;
+  const power = hs.reduce((a, h) => a + cx().heroPower(h), 0);
+  if (power < x.minPower) return null;
+  const r: QRaid = { id: Math.random().toString(36).slice(2, 8), rift: x.id, heroes: hs.map(h => h.id), power, starts: Date.now(), ends: Date.now() + raidMs(x.id) };
+  qraids().push(r); cx().save(); sfx('go'); track('raid_started', { rift: x.id, quick: true, heroes: hs.length });
+  return r;
+}
+/** Collects one finished raid. Returns a short line of what it brought. */
+export function collectRaid(id: string) {
+  const S = cx().S(), r = qraids().find(q => q.id === id); if (!r || Date.now() < r.ends) return '';
+  const x = RIFTS.find(q => q.id === r.rift)!, k = 1 + 0.08 * talent('raid');
+  const n = Math.min(10, 2 + Math.floor(r.power / 30)), best: Rarity[] = [];
+  for (let i = 0; i < n; i++) { const el = x.els[Math.floor(Math.random() * x.els.length)] as El, rr = cx().oreRarity(x.boost); cx().addMat(el, rr); best.push(rr); }
+  const gold = Math.round((20 + x.minPower / 3 + r.power / 2) * k), dust = Math.round((5 + r.power / 15) * k);
+  S.gold += gold; S.dust = (S.dust ?? 0) + dust; S.flags.oreRun = true;
+  S.qraids = qraids().filter(q => q !== r); cx().gainXp('raid');
+  track('raid_finished', { rift: x.id, quick: true, items: n });
+  const top = Math.max(...best) as Rarity;
+  return `${x.name}: ${n} ore${top ? ` (best ${RARITY[top].toLowerCase()})` : ''}, +${gold} gold, +${dust} dust`;
+}
+export function collectAllRaids() {
+  const lines = qraids().filter(r => Date.now() >= r.ends).map(r => collectRaid(r.id)).filter(Boolean);
+  if (lines.length) { cx().save(); sfx('loot'); }
+  return lines;
+}
+
+/** The raid sheet: running raids with timers and Collect, then pick heroes and a rift and send them. */
+export function openRaidSend(heroId?: string) {
+  const S = cx().S();
+  const free = () => [...S.heroes].filter(h => !cx().busy(h.id)).sort((a, b) => cx().heroPower(b) - cx().heroPower(a));
+  let pickH: string[] = heroId && !cx().busy(heroId) ? [heroId, ...free().filter(h => h.id !== heroId).slice(0, 2).map(h => h.id)] : free().slice(0, 3).map(h => h.id);
+  const powerOf = () => pickH.reduce((a, id) => a + cx().heroPower(S.heroes.find(h => h.id === id)!), 0);
+  let pickR = [...RIFTS].reverse().find(x => x.minPower <= powerOf())?.id ?? RIFTS[0].id;
+  const body = () => {
+    const gate = cx().bl('gate'), n = slots(), out = qraids(), p = powerOf(), rift = RIFTS.find(x => x.id === pickR)!, list = free();
+    if (!gate) return `<div class="ec-body"><p class="ec-line">Build the Raid Gate in Town to send heroes on raids.</p><button class="btn primary big" data-town>Go to Town</button></div>`;
+    const running = out.map(r => { const x = RIFTS.find(q => q.id === r.rift)!, done = Date.now() >= r.ends;
+      return `<li class="rd-run ${done ? 'ready' : ''}"><span class="rd-faces">${r.heroes.map(id => { const h = S.heroes.find(q => q.id === id); return h ? cx().img(cx().heroArt(h), '', '') : ''; }).join('')}</span>
+        <span class="ec-what"><b>${x.name}</b><small>${done ? 'Back with the haul' : `Back in <span data-rd-t="${r.ends}">${fmtClock(r.ends - Date.now())}</span>`}</small></span>
+        ${done ? `<button class="btn sm primary" data-collect="${r.id}">Collect</button>` : `<span class="rd-bar" aria-hidden="true"><i style="width:${Math.max(3, 100 * (Date.now() - r.starts) / (r.ends - r.starts))}%"></i></span>`}</li>`; }).join('');
+    const canSend = out.length < n;
+    const heroes = list.length ? `<div class="rd-heroes" role="group" aria-label="Heroes, up to 3">${list.slice(0, 12).map(h => { const on = pickH.includes(h.id);
+      return `<button class="up-h ${on ? 'on' : ''}" aria-pressed="${on}" data-rh="${h.id}" aria-label="${h.name}, power ${cx().heroPower(h)}">${cx().img(cx().heroArt(h), '', '')}<b>${cx().heroPower(h)}</b></button>`; }).join('')}</div>` : '<p class="ec-line">Every hero is busy.</p>';
+    const rifts = `<ul class="rd-rifts" role="radiogroup" aria-label="Rift">${RIFTS.map(x => { const lock = p < x.minPower, on = x.id === pickR;
+      return `<li><button role="radio" aria-checked="${on}" class="rd-rift ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-rr="${x.id}" ${lock ? 'aria-disabled="true"' : ''}>
+        <span class="rd-els" aria-hidden="true">${x.els.map(e => cx().matImg(e as El)).join('')}</span><span class="ec-what"><b>${x.name}</b><small>${lock ? `Needs power ${x.minPower}` : `${fmtLeft(raidMs(x.id))}, ${x.els.map(e => ELEMENTS[e as El].name.toLowerCase()).join(', ')}`}</small></span></button></li>`; }).join('')}</ul>`;
+    const why = !pickH.length ? 'Pick a hero' : p < rift.minPower ? `Needs power ${rift.minPower}` : '';
+    return `<div class="ec-body">
+      ${out.length ? `<ul class="ec-rows rd-list">${running}</ul>` : ''}
+      ${canSend ? `<h3 class="rd-h">Heroes <small>${pickH.length}/3, power ${p}</small></h3>${heroes}
+        <h3 class="rd-h">Rift</h3>${rifts}
+        <button class="btn primary big rd-go" data-send ${why ? 'disabled' : ''}>${why || `Send to ${rift.name}`}<small>${why ? '' : `Back in ${fmtLeft(raidMs(rift.id))}`}</small></button>`
+        : `<p class="ec-line">All ${n} ${n === 1 ? 'slot is' : 'slots are'} out.${n < 4 ? ` Raid Gate level ${3 * n} adds a slot.` : ''}</p>`}
+      <p class="ec-fine">${n} raid ${n === 1 ? 'slot' : 'slots'}${n < 4 ? `, one more at Raid Gate level ${3 * n}` : ''}. <button class="ec-link" data-map>Guardian raids on the map</button></p></div>`;
+  };
+  const { m, close } = sheet('rd-sheet', 'Send on a raid', body());
+  const again = (f?: string) => { redraw(m, body(), f); bindAll(); };
+  const timer = setInterval(() => {
+    if (!m.isConnected) { clearInterval(timer); return; }
+    let flip = false;
+    m.querySelectorAll<HTMLElement>('[data-rd-t]').forEach(e => { const left = +e.dataset.rdT! - Date.now(); if (left <= 0) flip = true; else e.textContent = fmtClock(left); });
+    if (flip) again();
+  }, 1000);
+  const bindAll = () => {
+    m.querySelector('[data-town]')?.addEventListener('click', () => { close(); cx().go('home'); });
+    m.querySelector('[data-map]')?.addEventListener('click', () => { close(); cx().go('map'); });
+    m.querySelectorAll<HTMLButtonElement>('[data-collect]').forEach(b => b.onclick = () => { const t = collectRaid(b.dataset.collect!); if (t) { cx().save(); sfx('loot'); cx().toast(t, 'epic'); again(); cx().render(); } });
+    m.querySelectorAll<HTMLButtonElement>('[data-rh]').forEach(b => b.onclick = () => {
+      const id = b.dataset.rh!; pickH = pickH.includes(id) ? pickH.filter(x => x !== id) : [...pickH, id].slice(-3); sfx('tap'); again(`[data-rh="${id}"]`);
+    });
+    m.querySelectorAll<HTMLButtonElement>('[data-rr]').forEach(b => b.onclick = () => { const x = RIFTS.find(r => r.id === b.dataset.rr)!; if (powerOf() < x.minPower) { cx().toast(`${x.name} needs power ${x.minPower}. Add a hero.`, 'warn'); return; } pickR = x.id; sfx('tap'); again(`[data-rr="${x.id}"]`); });
+    m.querySelector('[data-send]')?.addEventListener('click', () => {
+      const r = sendRaid(pickR, pickH); if (!r) return;
+      const x = RIFTS.find(q => q.id === r.rift)!; cx().toast(`${r.heroes.length === 1 ? 'Your hero is' : 'Your heroes are'} off to ${x.name}. Back in ${fmtLeft(r.ends - Date.now())}.`);
+      pickH = free().slice(0, 3).map(h => h.id); pickR = [...RIFTS].reverse().find(q => q.minPower <= powerOf())?.id ?? RIFTS[0].id; again(); cx().render();
+    });
+  };
+  bindAll();
+}
