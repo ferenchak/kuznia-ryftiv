@@ -205,7 +205,11 @@
     "fl-7": "https://www.figma.com/api/mcp/asset/00c2a427-d02d-4f13-981e-61ca2b9b836c.png",
     "fl-8": "https://www.figma.com/api/mcp/asset/37975b76-45aa-4e4e-b09e-ad198c3348db.png",
     "fl-9": "https://www.figma.com/api/mcp/asset/c747b637-a689-46bd-a91e-9735cc7d0c68.png",
-    "fl-10": "https://www.figma.com/api/mcp/asset/125d50a6-18b9-4f3a-81d4-837d89b7a917.png"
+    "fl-10": "https://www.figma.com/api/mcp/asset/125d50a6-18b9-4f3a-81d4-837d89b7a917.png",
+    "enemy-14": "https://www.figma.com/api/mcp/asset/7fe365cb-ed8c-4109-831b-e0eb9720e8e9.png",
+    "enemy-15": "https://www.figma.com/api/mcp/asset/1d85b530-d057-42d6-833b-c8c4e022a862.png",
+    "enemy-16": "https://www.figma.com/api/mcp/asset/9c153b7c-f407-4a77-bf23-d21b7266b485.png",
+    "enemy-17": "https://www.figma.com/api/mcp/asset/d2e0956c-8d76-44cf-9854-487f6b63b988.png"
   },
   "sheets": {
     "keyheart": {
@@ -339,6 +343,10 @@
     "ic-raids",
     "ui-plot-open",
     "ui-plot-locked",
-    "npc-hordiy"
+    "npc-hordiy",
+    "enemy-14",
+    "enemy-15",
+    "enemy-16",
+    "enemy-17"
   ]
 }
