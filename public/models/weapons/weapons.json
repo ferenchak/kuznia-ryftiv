@@ -1,0 +1,168 @@
+{
+ "rifle": {
+  "tip": [
+   0.0,
+   0.2,
+   1.5
+  ],
+  "sup": [
+   0.0,
+   0.13,
+   0.81
+  ],
+  "length": 2.195,
+  "tris": 6352,
+  "parts": [
+   "brass",
+   "leather",
+   "metal",
+   "rune"
+  ],
+  "bytes": 34224
+ },
+ "pistol": {
+  "tip": [
+   0.0,
+   0.195,
+   0.7
+  ],
+  "length": 0.7866,
+  "tris": 2492,
+  "parts": [
+   "brass",
+   "leather",
+   "metal",
+   "rune"
+  ],
+  "bytes": 17900
+ },
+ "hammer": {
+  "tip": [
+   0,
+   0,
+   1.6
+  ],
+  "sup": [
+   0,
+   0,
+   0.55
+  ],
+  "length": 2.5672,
+  "tris": 8180,
+  "parts": [
+   "brass",
+   "leather",
+   "metal",
+   "rune"
+  ],
+  "bytes": 41672
+ },
+ "blade": {
+  "tip": [
+   0,
+   0,
+   1.47
+  ],
+  "length": 1.8622,
+  "tris": 2736,
+  "parts": [
+   "brass",
+   "leather",
+   "metal",
+   "rune",
+   "steel"
+  ],
+  "bytes": 20604
+ },
+ "shield": {
+  "tip": [
+   0,
+   0,
+   0.25
+  ],
+  "length": 0.355,
+  "tris": 3980,
+  "parts": [
+   "brass",
+   "leather",
+   "metal",
+   "rune"
+  ],
+  "bytes": 24536
+ },
+ "staff": {
+  "tip": [
+   0,
+   0,
+   1.72
+  ],
+  "sup": [
+   0,
+   0,
+   -0.45
+  ],
+  "length": 3.4837,
+  "tris": 7348,
+  "parts": [
+   "brass",
+   "crystal",
+   "leather",
+   "metal",
+   "rune"
+  ],
+  "bytes": 38440
+ },
+ "injector": {
+  "tip": [
+   0.0,
+   0.19,
+   0.81
+  ],
+  "length": 1.03,
+  "tris": 4388,
+  "parts": [
+   "brass",
+   "glass",
+   "leather",
+   "metal",
+   "rune",
+   "steel"
+  ],
+  "bytes": 29368
+ },
+ "bow": {
+  "tip": [
+   0,
+   0.05,
+   0.12
+  ],
+  "nock": [
+   0.0,
+   0.05,
+   -0.1
+  ],
+  "str": [
+   [
+    0,
+    1.075,
+    -0.1
+   ],
+   [
+    0,
+    -1.075,
+    -0.1
+   ]
+  ],
+  "length": 1.3881,
+  "tris": 4456,
+  "parts": [
+   "arrow",
+   "brass",
+   "leather",
+   "metal",
+   "rune",
+   "string"
+  ],
+  "bytes": 31284
+ }
+}

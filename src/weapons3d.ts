@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TIER_COLOR } from './data';
+import { load as loadGlb } from './model3d';
 
 export type WeaponKind = 'bow' | 'rifle' | 'pistols' | 'hammer' | 'blade' | 'staff' | 'injector';
 export const CLASS_WEAPON: Record<string, WeaponKind> = { hunter: 'bow', hacker: 'rifle', scout: 'pistols', smith: 'hammer', warden: 'blade', oracle: 'staff', medic: 'injector' };
@@ -267,6 +268,56 @@ function arrowOf(M: Mats) {
   return a;
 }
 
+// ---------- authored weapons (GLB) ----------
+// v17: each weapon is also authored in Blender (art-src/weapons/build.py) in the same frame as build() (grip at the
+// origin, +Z forward, one unit = one arm length) and saved to public/models/weapons/<name>.glb with its points in
+// weapons.json. The procedural weapon shows at once; the GLB replaces it when loaded (and if it fails, the procedural
+// one stays). The GLB's materials are named by role and swapped for this tier's kit materials, so the runes take the
+// tier colour and Legendary gilds the metal; its "crystal" node burns like the procedural crystal, "string" is the
+// bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
+type GlbName = 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
+interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] }
+const GLB_V = 1;
+let metaP: Promise<Record<string, GlbMeta>> | null = null;
+const glbWeapon = (name: GlbName) => {
+  metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
+    .catch(e => { metaP = null; throw e; });
+  return Promise.all([loadGlb(`/models/weapons/${name}.glb?v=${GLB_V}`), metaP]).then(([scene, meta]) => {
+    if (!meta[name]) throw new Error('no meta for ' + name);
+    return { scene, meta: meta[name] };
+  });
+};
+/** True if o or one of its parents up to top is named like re (GLTFLoader may suffix names). */
+const under = (o: THREE.Object3D | null, top: THREE.Object3D, re: RegExp) => { for (; o && o !== top; o = o.parent) if (re.test(o.name)) return true; return false; };
+/** o's matrix relative to top (an ancestor), from the local matrices. */
+const relTo = (o: THREE.Object3D, top: THREE.Object3D, out = new THREE.Matrix4()) => {
+  out.identity(); for (let x: THREE.Object3D | null = o; x && x !== top; x = x.parent) { x.updateMatrix(); out.premultiply(x.matrix); } return out;
+};
+const glbMat = (M: Mats, mesh: THREE.Object3D, top: THREE.Object3D, m: THREE.Material): THREE.Material => {
+  if (under(mesh, top, /^crystal/i)) return M.crystal;
+  switch (m.name.replace(/[._]\d+$/, '')) {
+    case 'metal': return M.metal; case 'brass': return M.brass; case 'leather': return M.dark; case 'rune': return M.rune;
+    case 'steel': return M.steel; case 'glass': return M.glass; case 'string': return M.string;
+  }
+  return M.metal;
+};
+/** Replace the procedural parts of b with a clone of the GLB (muzzle flashes stay); returns the clone. */
+function adopt(b: Built, src: THREE.Object3D, meta: GlbMeta, M: Mats): THREE.Object3D {
+  const w = src.clone(true); w.name = 'glb'; w.position.set(0, 0, 0); w.quaternion.identity(); w.scale.setScalar(1);
+  w.traverse(o => {
+    const m = o as THREE.Mesh; if (!m.isMesh) return;
+    m.material = Array.isArray(m.material) ? m.material.map(x => glbMat(M, m, w, x)) : glbMat(M, m, w, m.material);
+    m.castShadow = true; m.frustumCulled = false;
+  });
+  for (const c of [...b.g.children]) if (!c.userData.fx) b.g.remove(c);
+  b.g.add(w);
+  b.tip.fromArray(meta.tip);
+  if (meta.sup) (b.sup ??= new THREE.Vector3()).fromArray(meta.sup);
+  if (meta.nock) (b.nock ??= new THREE.Vector3()).fromArray(meta.nock);
+  if (meta.str?.length === 2) b.str = [new THREE.Vector3().fromArray(meta.str[0]), new THREE.Vector3().fromArray(meta.str[1])];
+  return w;
+}
+
 // ---------- poses ----------
 // A pose in aim-frame coefficients [F, R, U]: positions in arm lengths from the middle of the shoulders, directions unitless.
 type C = [number, number, number];
@@ -426,12 +477,38 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const main = build(kind === 'pistols' ? 'pistol' : kind, M), second = kind === 'pistols' ? build('pistol', M) : kind === 'blade' ? build('shield', M) : null;
   root.add(main.g); if (second) root.add(second.g);
   // The bow's string (two thin bars from the tips to the nock) and the nocked arrow.
-  let str: THREE.Mesh[] = [], arrow: THREE.Group | null = null;
+  let str: THREE.Mesh[] = [], arrow: THREE.Object3D | null = null;
   if (kind === 'bow') {
     str = [0, 1].map(() => { const m = new THREE.Mesh(rod(), M.string); m.frustumCulled = false; main.g.add(m); return m; });
     arrow = arrowOf(M); main.g.add(arrow);
     arrow.visible = false;
   }
+  // The authored GLB weapons replace the procedural ones once loaded. The bow's GLB string gets its own copy of the
+  // geometry in the weapon frame; `mids` are its middle ring (vertex index, offset from the nock), moved to draw it.
+  let dead = false, glbStr: THREE.Mesh | null = null; const mids: [number, number, number, number][] = [];
+  const glbName = (kind === 'pistols' ? 'pistol' : kind) as GlbName;
+  const take = (b: Built, name: GlbName) => glbWeapon(name).then(({ scene, meta }) => {
+    if (dead) return;
+    const w = adopt(b, scene, meta, M);
+    for (const f of flashes) if (f.parent === b.g) { f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.2)); f.updateMatrix(); }
+    if (b !== main || kind !== 'bow') return;
+    str = []; arrow = null;
+    let sNode: THREE.Mesh | null = null, aNode: THREE.Object3D | null = null;
+    w.traverse(o => { if (!sNode && (o as THREE.Mesh).isMesh && /^string/i.test(o.name)) sNode = o as THREE.Mesh; if (!aNode && /^arrow/i.test(o.name)) aNode = o; });
+    const nk = b.nock ?? new THREE.Vector3();
+    if (sNode) {
+      const sm = sNode as THREE.Mesh, rel = relTo(sm, w), g = sm.geometry, p = g.attributes.position, n = p.count;
+      const pos = new Float32Array(n * 3), q = new THREE.Vector3();
+      for (let i = 0; i < n; i++) { q.fromBufferAttribute(p, i).applyMatrix4(rel); pos[i * 3] = q.x; pos[i * 3 + 1] = q.y; pos[i * 3 + 2] = q.z; if (Math.abs(q.y - nk.y) < 0.3) mids.push([i, q.x - nk.x, q.y - nk.y, q.z - nk.z]); }
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (g.index) sg.setIndex(Array.from(g.index.array as ArrayLike<number>)); sg.computeVertexNormals();
+      glbStr = new THREE.Mesh(sg, M.string); glbStr.frustumCulled = false; glbStr.castShadow = true; sm.removeFromParent(); b.g.add(glbStr);
+    }
+    if (aNode) {
+      // A holder at the nock, aimed each frame; the arrow node inside it keeps its own (dequantising) transform.
+      const an = aNode as THREE.Object3D, hold = new THREE.Group(), m = relTo(an, w).premultiply(new THREE.Matrix4().makeTranslation(-nk.x, -nk.y, -nk.z));
+      an.removeFromParent(); m.decompose(an.position, an.quaternion, an.scale); hold.add(an); hold.visible = false; b.g.add(hold); arrow = hold;
+    }
+  }).catch(e => { if (opts.debug) console.info('[weapons3d] keeping the procedural', name, e?.message ?? e); });
   // Muzzle flashes: a small additive star at each muzzle, shown for a few frames per shot (never with reduced motion).
   const flashCol = kind === 'rifle' ? 0x9ff4ff : kind === 'staff' ? 0xd2b8ff : kind === 'injector' ? 0xbff5d6 : 0xffd8a0;
   const flashMat = new THREE.MeshBasicMaterial({ color: flashCol, map: getKit().flash, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
@@ -444,6 +521,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     }
     b.g.add(f); return f;
   });
+  take(main, glbName); if (second) take(second, kind === 'blade' ? 'shield' : glbName);
 
   let t = 99, wA = 0, hold = 0, cheerOn = false, wC = 0, twist = 0;
   const S = WEAPON_STRIKE[kind], shots = [S, ...WEAPON_FOLLOW[kind].map(x => S + x)];
@@ -536,7 +614,12 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (bow) {
         const nock = sp.copy(main.nock!);
         if (pose.draw > 0.01) { m5.copy(main.g.matrixWorld).invert(); nock.lerp(oHand.getWorldPosition(v.q).applyMatrix4(m5), Math.min(1, pose.draw * 1.4)); nock.x = 0; }
-        for (let i = 0; i < 2; i++) {
+        if (glbStr) {
+          const p = glbStr.geometry.attributes.position as THREE.BufferAttribute;
+          for (const [i, x, y, z] of mids) p.setXYZ(i, nock.x + x, nock.y + y, nock.z + z);
+          p.needsUpdate = true; glbStr.updateMatrixWorld(true);
+        }
+        for (let i = 0; i < str.length; i++) {
           const tip = v.q.copy(main.str![i]), m = str[i], len = tip.distanceTo(nock);
           m.position.addVectors(tip, nock).multiplyScalar(0.5); m.scale.set(0.009, len, 0.009);
           m.quaternion.setFromUnitVectors(UP, v.w.subVectors(tip, nock).normalize());
@@ -558,7 +641,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       return out.copy(b.tip).applyMatrix4(b.g.matrixWorld);
     },
     dispose() {
-      main.g.removeFromParent(); second?.g.removeFromParent(); flashMat.dispose();
+      dead = true; main.g.removeFromParent(); second?.g.removeFromParent(); flashMat.dispose(); glbStr?.geometry.dispose();
       if (--refs <= 0 && kit) { refs = 0; for (const g of kit.geo.values()) g.dispose(); for (const ms of kit.mats.values()) for (const m of Object.values(ms)) m.dispose(); kit.flash.dispose(); kit = null; }
     },
   };

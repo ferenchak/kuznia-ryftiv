@@ -268,7 +268,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // In 3D the phone sees the whole width of the room, as in the genre; the far wall rises into the space under the HUD.
     const root = document.createElement('div');
     root.className = 'holdrun';
-    root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Hold the Rift');
+    root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Rift run');
     root.innerHTML = `<div class="hr-stage" style="aspect-ratio:${W} / ${H}"><canvas width="${W}" height="${H}"></canvas>
       <div class="hr-top r13${o.mode === 'delve' ? ' delve' : ''}"><div class="hr-hp"><i></i><span></span></div>
         <button class="hr-pause" aria-label="Pause">II</button>
