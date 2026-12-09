@@ -105,7 +105,7 @@ const CARDS: Card[] = [
 ];
 export const CARD_COUNT = CARDS.length;
 const pc = (v: number) => `${Math.round(v * 100)}%`;
-const RAR = [{ n: 'Common', m: 1, w: 60 }, { n: 'Rare', m: 1.5, w: 28 }, { n: 'Epic', m: 2, w: 10 }, { n: 'Rift-touched', m: 3, w: 2 }];
+const RAR = [{ n: 'Common', m: 1, w: 60 }, { n: 'Rare', m: 1.5, w: 28 }, { n: 'Mythic', m: 2, w: 10 }, { n: 'Legendary', m: 3, w: 2 }];
 const FAM_COL: Record<Fam, string> = { Blade: '#e2562a', Ward: '#3f8fd9', Rift: '#14a596', Fortune: '#c4901f' };
 
 // ---------- enemies ----------
