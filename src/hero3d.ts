@@ -2,9 +2,9 @@
 // in the 3D room; heroRig() wraps it in a small offscreen view for the 2D fallback. Run, idle and attack clips cross-fade.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { load, normalise } from './model3d';
+import { bodyBox, load, normalise } from './model3d';
 import { PAL } from './scene3d';
-import { armHero, classFromUrl, tierFromUrl, trimHero } from './weapons3d';
+import { armHero, classFromUrl, outlineAll, tierFromUrl, tierRing } from './weapons3d';
 
 export interface HeroRig { canvas: HTMLCanvasElement; step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number, aimYaw?: number): void; hit(): void; cheer(): void; dispose(): void; strikeAt: number }
 /** The rigged hero without a renderer, for a scene of its own (room3d.ts) or the offscreen view below. */
@@ -22,7 +22,7 @@ export interface HeroActor {
 }
 
 export async function heroRig(url: string, px = 320): Promise<HeroRig | null> {
-  const actor = await heroActor(url, 2); if (!actor) return null;
+  const actor = await heroActor(url, 2, undefined, { run: true }); if (!actor) return null;
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = px;
   let renderer: THREE.WebGLRenderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch { actor.dispose(); return null; }
@@ -45,7 +45,8 @@ export async function heroRig(url: string, px = 320): Promise<HeroRig | null> {
 }
 
 /** Load the GLB, wrap it with normalise() (centred, on the floor, largest side = size) and drive its clips. */
-export async function heroActor(url: string, size = 2, cls?: string): Promise<HeroActor | null> {
+/** opts.run (v17 round 3): dressed for the run: oversized weapon, an ink outline round hero and weapon, a tier ring. */
+export async function heroActor(url: string, size = 2, cls?: string, opts: { run?: boolean } = {}): Promise<HeroActor | null> {
   let source: THREE.Group;
   try { source = await load(url); } catch { return null; }
   const model = cloneSkinned(source) as THREE.Group;
@@ -54,9 +55,16 @@ export async function heroActor(url: string, size = 2, cls?: string): Promise<He
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   // v17: the class weapon in the hands, and the upper-body poses that use it (weapons3d.ts). With it the attack clip
   // (a generic library swing, often an empty-handed wave) is not played: the arms draw, aim and fire procedurally.
-  // The hero's tier (the url's t=) shows as a rim of tier colour on the body and the weapon's metal and runes.
-  const tier = tierFromUrl(url), untrim = trimHero(model, tier);
-  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier });
+  // The hero's tier (the url's t=) shows in the weapon's metal and runes, and as a ring on the floor (not on the body).
+  const tier = tierFromUrl(url), OUTLINE = 0.0011;
+  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, run: opts.run ? { outline: OUTLINE } : undefined });
+  if (opts.run) outlineAll(model, OUTLINE * 0.8);
+  // The ring lies on the floor in root units (the pivot is scaled by normalise), a little wider than the body's footprint.
+  const ring = tierRing(tier, () => reduced.matches);
+  if (ring) {
+    const b = bodyBox(model, pivot, o => o.userData.ol), k = pivot.scale.x, rad = Math.max(0.3, Math.min(0.62, 0.5 * Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * k + 0.08));
+    const hold = new THREE.Group(); hold.scale.setScalar(rad / k); hold.position.y = 0.012 / k; hold.add(ring.obj); pivot.add(hold);
+  }
   const mixer = new THREE.AnimationMixer(model);
   // Pick each clip by name; a fallback never reuses a clip already taken, so attack can't turn idle into a one-shot.
   const used = new Set<THREE.AnimationClip>();
@@ -135,18 +143,21 @@ export async function heroActor(url: string, size = 2, cls?: string): Promise<He
       armed?.cheer(winT > 0);
       // While the weapon is up the body faces the target when standing, and while running unless the target is behind
       // (then the hero backpedals); otherwise the torso alone turns to it (weapons3d.ts).
-      if (armed && aimYaw !== undefined && armed.aiming()) { let d = aimYaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (!moving || Math.abs(d) > 1.75) yaw = aimYaw; }
+      // v17 round 3: standing, the whole body turns to the target fast (most of the way within the wind-up), so the
+      // weapon is levelled at the foe when it fires; running, past ~100 degrees the hero turns and backpedals.
+      let snapTurn = false;
+      if (armed && aimYaw !== undefined && armed.aiming()) { let d = aimYaw - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (!moving || Math.abs(d) > 1.75) { yaw = aimYaw; snapTurn = true; } }
       // Any finished one-shot (clamped on its last frame) hands back to run or idle; idle, walk and run cross-fade.
       if (atkT <= 0 && (winT <= 0 || (cur && !cur.isRunning()))) { const next = moving ? gait : (A.idle ?? A.run); play(next, cur === A.walk || cur === A.run ? 0.18 : 0.15); }
       gaitNow = moving ? gait : null;
       let d = yaw - yawNow; d = Math.atan2(Math.sin(d), Math.cos(d));
-      const turn = d * Math.min(1, dt * 12); yawNow += turn;
+      const turn = d * Math.min(1, dt * (snapTurn ? 26 : 12)); yawNow += turn;
       // A slight lean into turns (and a little forward while running), eased; none with reduced motion.
       const want = reduced.matches || !moving || dt <= 0 ? 0 : Math.max(-0.2, Math.min(0.2, -turn / dt * 0.045));
       lean += (want - lean) * Math.min(1, dt * 8);
       pivot.rotation.set(reduced.matches || !moving ? 0 : 0.06 * Math.min(1, pace), yawNow, lean, 'YXZ');
       mixer.update(dt);
-      armed?.update(dt, aimYaw);
+      armed?.update(dt, aimYaw); ring?.update(dt);
       // A footfall: the gait clip's time crossed one of its measured contact moments.
       let fell = false;
       if (moving && cur && (cur === A.run || cur === A.walk) && atkT <= 0) {
@@ -159,6 +170,6 @@ export async function heroActor(url: string, size = 2, cls?: string): Promise<He
     // A short flinch that never cuts off a swing; the victory cheer plays once the room is clear, until the hero moves.
     hit() { if (A.hit && atkT <= 0) { atkT = 0.4; winT = 0; A.hit.reset(); play(A.hit, 0.05); } },
     cheer() { if (A.win) { winT = Math.min(2.4, A.win.getClip().duration); A.win.reset(); play(A.win, 0.2); } },
-    dispose() { armed?.dispose(); untrim(); mixer.stopAllAction(); mixer.uncacheRoot(model); pivot.removeFromParent(); },
+    dispose() { armed?.dispose(); ring?.obj.parent?.removeFromParent(); ring?.dispose(); mixer.stopAllAction(); mixer.uncacheRoot(model); pivot.removeFromParent(); },
   };
 }

@@ -2,10 +2,10 @@
 // level). Heroes not found yet sit in the grid dark and desaturated with a small lock: no glow, no rim.
 // Everything else (stats, power, gear, superpower, description, 3D) lives in the hero card that opens on tap.
 import { G, type CHero } from './ctx';
-import { CLASSES, HEROES, TIER, TIER_COLOR, type HeroClass } from './data';
+import { CLASSES, HEROES, SlotName, TIER, TIER_COLOR, slotName, type HeroClass } from './data';
 import { sfx } from './sound';
 import { track } from './analytics';
-import { bindFilters, chipsHTML, closeBtn, esc, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
+import { bindFilters, chipsHTML, classMark, closeBtn, esc, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 import { inventoryView, bindInventory, invFilter } from './inventory';
 import { openSell } from './market';
 
@@ -32,11 +32,14 @@ function heroesSide(found: number) {
   const have = new Set(S.heroes.map(h => h.hid));
   const missing = F.show === 'all' && !F.tiers.size ? HEROES.filter(d => !have.has(d.id) && (F.cls === 'all' || d.cls === F.cls)) : [];
   const tiles: Tile[] = [
-    ...owned.map(h => ({ open: `data-hero="${h.id}"`, label: `${TIER[h.rarity]} ${h.name}, level ${h.lvl ?? 1}${t3.has(h.id) ? ', in raid squad' : ''}`,
+    // Class mark top left, power top right (a sword in it for the raid squad), name and level on the art.
+    ...owned.map(h => ({ open: `data-hero="${h.id}"`, tier: h.rarity,
+      label: `${TIER[h.rarity]} ${CLASSES[h.cls].name} ${h.name}, level ${h.lvl ?? 1}, power ${G.heroPower(h)}${t3.has(h.id) ? ', in raid squad' : ''}${G.onExped(h.id) ? ', away' : G.listed(h.id) ? ', listed' : ''}`,
       art: `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h), 'g16-hero', '')}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: `hero t${h.rarity}`,
-      fact: `Lv ${h.lvl ?? 1}`, mark: t3.has(h.id) ? `<span class="gt-sq" aria-hidden="true" title="Raid squad">${G.svg(G.ICON.sword, 12)}</span>` : G.onExped(h.id) ? '<span class="gt-tag">Away</span>' : G.listed(h.id) ? '<span class="gt-tag">Listed</span>' : '' })),
+      fact: G.onExped(h.id) ? 'Away' : G.listed(h.id) ? 'Listed' : `Lv ${h.lvl ?? 1}`,
+      mark: `${classMark(h.cls, CLASSES[h.cls].name, t3.has(h.id))}<span class="g17-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
     ...missing.map(d => ({ open: `data-lock="${d.id}"`, label: `${CLASSES[d.cls].name}, not found yet`, locked: true,
-      art: `<span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'g16-hero', '')}`, name: 'Not found', tc: '#3a4252', cls: 'hero' })),
+      art: `<span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'g16-hero', '')}`, name: esc(CLASSES[d.cls].name), tc: '#3a4252', cls: 'hero' })),
   ];
   const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
   const tierOpts = TIER.map((t, i) => [String(i), t, TIER_COLOR[i]] as [string, string, string]).filter(([v]) => S.heroes.some(h => String(h.rarity) === v));
@@ -46,7 +49,7 @@ function heroesSide(found: number) {
   // The expedition lives with the raids (Raids screen), not here.
   return `<div class="f16 hg16-bar"><div class="f16-row">${segHTML('hshow', [['all', `All ${HEROES.length}`], ['owned', `Found ${found}`]], F.show, 'Show')}
       <button class="mk16-fbtn ${nf ? 'on' : ''}" id="hg-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>
-      ${S.items.length ? '<button class="btn sm hg16-eq" id="autoeq">Equip best gear</button>' : ''}</div></div>
+      ${S.items.length ? `<button class="g17-eq" id="autoeq" aria-label="Equip best gear on every hero">${G.svg('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>', 18)}Equip best</button>` : ''}</div></div>
     ${gridHTML(tiles, 'Heroes', 'No hero matches these filters.')}`;
 }
 
@@ -83,8 +86,8 @@ function heroCard(h: CHero) {
   const gear = SLOTS.map(slot => {
     const it = S.items.find(x => x.id === h.gear?.[slot]);
     const free = S.items.filter(x => x.slot === slot && !G.worn(x.id) && !G.listed(x.id)).length;
-    return `<button class="hc16-slot ${it ? 'on' : free ? 'can' : ''}" data-slot="${slot}" ${away ? 'disabled' : ''} aria-label="${slot}: ${it ? esc(it.name) : 'empty'}${free ? `, ${free} free` : ''}">
-      <span class="hc16-sic">${it ? limg(`item-${it.icon}-sm`, '', '') : G.svg('<path d="M12 5v14M5 12h14"/>', 16)}</span><span><small>${slot[0].toUpperCase() + slot.slice(1)}</small><b>${it ? `+${it.power}` : free ? `${free} free` : 'Empty'}</b></span></button>`;
+    return `<button class="hc16-slot ${it ? 'on' : free ? 'can' : ''}" data-slot="${slot}" ${away ? 'disabled' : ''} aria-label="${slotName(slot)}: ${it ? esc(it.name) : 'empty'}${free ? `, ${free} free` : ''}">
+      <span class="hc16-sic">${it ? limg(`item-${it.icon}-sm`, '', '') : G.svg('<path d="M12 5v14M5 12h14"/>', 16)}</span><span><small>${SlotName(slot)}</small><b>${it ? `+${it.power}` : free ? `${free} free` : 'Empty'}</b></span></button>`;
   }).join('');
   const model = G.heroModel(h);
   return `${closeBtn()}<div class="hc16" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color}">
@@ -146,7 +149,7 @@ function openLocked(hid: string) {
   const d = HEROES.find(x => x.id === hid); if (!d) return;
   sheet('lock', () => `${closeBtn()}<div class="hc16 lk"><div class="hc16-stage lk"><span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'hc16-art', '')}<span class="gt-lock" aria-hidden="true">${G.svg(G.ICON.lock, 18)}</span></div>
     <div class="hc16-info"><h2>Not found yet</h2><p class="sh16-facts"><span>${CLASSES[d.cls].name}</span></p>
-    <p class="sh16-line">Comes out of chests at any tier. Bought keys give the only Mythic and Legendary copies.</p>
+    <p class="sh16-line">Comes out of chests at any tier. Gold keys, bought on the Market, give the only Mythic and Legendary copies.</p>
     <div class="hc16-acts"><button class="btn primary" data-act="vault">Open chests</button></div></div></div>`,
     m => m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.go('chests'); }));
 }

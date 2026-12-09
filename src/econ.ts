@@ -103,7 +103,7 @@ export const BUILD_WHAT: Partial<Record<BId, string>> = {
   keep: 'No building rises above the Keep. It pulls new land from the Rift.',
   furnace: 'Forge gear from ore.',
   hall: 'Heroes train here.',
-  tower: 'Holds more energy for runs. Runs start with more health.',
+  tower: 'Reads the Rift\'s pulse, so the chains hold the way open longer: more energy. Runs start with more health.',
   gate: 'Sends heroes on raids for ore and gold.',
   sluice: 'Washes ore and gold out of the silt while you are away.',
   armory: 'Every hero hits harder in the Rift.',

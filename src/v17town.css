@@ -1,0 +1,85 @@
+/* v17 round 3: Town (art-director review v17/ad2). Loaded after v16fix.css (grid.ts), so these rules win.
+   Palette: ink #141824, gunmetal #3a4252, slate #8e96a8, moss #6c8458, brass #c99a4b, ember #ffb35a, cyan #3fe6ff,
+   violet #9b5cff. Ember stays on the one act (Enter the Rift); brass marks levels and the one upgrade worth doing.
+   Phone: HUD / quick rail on the left / the island / Enter the Rift bar / coach bar / dock. Nothing sits on the island
+   but its own small plaques; town3d.ts measures the bars and frames the island above them. */
+
+/* ---------- sky: ink to gunmetal, a faint violet haze only where the Rift opens ---------- */
+.riftside.t3on {
+  background:
+    radial-gradient(ellipse 46% 20% at 50% 24%, #9b5cff26, transparent 70%),
+    linear-gradient(180deg, #141824 0%, #1d2230 40%, #2c3342 72%, #3a4252 100%); }
+
+/* ---------- plaques: small, quiet, on the front lip of the pad ---------- */
+.t3 .plaque small { color: #e6e9f0; }
+.t3l .tb { top: -4px; }
+.t3l .tb::before { inset: -12px -6px; }
+.t3 .plaque .updot { width: 8px; height: 8px; min-width: 0; margin: 0 4px 0 -1px; padding: 0; border-radius: 50%; background: #c99a4b; box-shadow: 0 0 0 1.5px #141824; }
+/* a locked plot: an 18px lock on its ghosted building site; what opens it is said in the plot's sheet */
+.t3l .lockpin { position: relative; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: #3a4252e6; box-shadow: 0 0 0 1.5px #8e96a8, 0 2px 0 #141824; }
+.t3l .lockpin svg { stroke: #e6e9f0; }
+.t3l .tb:has(.lockpin) { top: -9px; }
+.t3l .tb:has(.lockpin)::before, .t3l .tb:has(.npcpin)::before { inset: -13px; }
+.t3l .tb:focus-visible .lockpin, .t3l .tb:focus-visible .npcpin { outline: 3px solid #3fe6ff; outline-offset: 3px; }
+/* Hordiy: a brass speech marker over his head */
+.t3l .npcpin { position: relative; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: linear-gradient(180deg, #e0b866, #c99a4b); color: #141824; font: 800 13px/1 var(--ui); box-shadow: 0 0 0 1.5px #141824, 0 2px 0 #141824; }
+.t3l .tb:has(.npcpin) { top: calc(-1 * var(--h, 60px) - 18px); }
+.t3l .btag.up { width: 26px; height: 26px; }
+.t3l .btag.up svg { width: 14px; height: 14px; }
+
+@media (max-width: 480px) {
+  .t3 .plaque { gap: 5px; min-height: 20px; padding: 0 1px 0 8px; border-width: 1px; border-radius: 6px; box-shadow: inset 0 1px 0 #ffffff1c, 0 2px 0 #0b0d1499; }
+  .t3 .plaque b { font: 600 12px/18px var(--ui); text-shadow: 0 1px 0 #0b0d14; letter-spacing: 0; }
+  .t3 .plaque i { min-width: 18px; height: 18px; font: 700 11px/1 var(--ui); border-radius: 5px; }
+  .t3 .plaque small { font: 600 12px/18px var(--ui); padding-right: 6px; }
+  .t3 .plaque em.take { padding: 3px 6px; font-size: 11.5px; border-radius: 5px; }
+  .t3 .plaque.has-take { padding-right: 1px; }
+  .t3l .btag.up { width: 24px; height: 24px; bottom: calc(100% + 3px); }
+  .t3l .btag.cbar { width: 88px; height: 18px; }
+  .t3l .btag.cbar b { font-size: 11px; }
+}
+
+/* ---------- phones and portrait tablets: a compact left rail, the CTA as a bar above the coach ---------- */
+@media not ((orientation: landscape) and (min-width: 760px)) {
+  .riftside.t3on .hubq.left { flex-direction: column; top: 10px; left: max(4px, env(safe-area-inset-left)); gap: 6px; translate: none; }
+  .riftside.t3on .hubq .qb { width: 60px; }
+  .riftside.t3on .hubq.left { left: max(6px, env(safe-area-inset-left)); }
+  .riftside.t3on .hubq .qb .qb-sock { width: 48px; height: 48px; border-width: 2.5px; }
+  .riftside.t3on .hubq .qb .qb-ic { width: 40px; height: 40px; }
+  .riftside.t3on .hubq .qb .qb-svg svg { width: 22px; height: 22px; }
+  .riftside.t3on .hubq .qb-l { position: relative; z-index: 1; margin-top: 7px; padding: 0; border: 0; background: none; font: 600 11px/13px var(--ui); color: #e6e9f0; white-space: nowrap;
+    text-shadow: 0 1px 0 #0b0d14, 0 0 4px #0b0d14, 0 0 8px #0b0d14; }
+  .riftside.t3on .t3 { --t3-top: 4px; --t3-left: 60px; --t3-right: 6px; --t3-bottom: 150px; }
+
+  .riftside.t3on .hub-rift { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(var(--dock-h) + var(--safe-b) + 8px);
+    justify-content: center; min-height: 56px; padding: 4px 16px; border-radius: 14px; }
+  .riftside.t3on .hub-rift .hr-ic { width: 40px; height: 40px; }
+  .riftside.t3on .hub-rift span { flex-direction: row; align-items: baseline; gap: 10px; }
+  .riftside.t3on .hub-rift b { font: 700 18px/1 var(--display, var(--ui)); }
+  .riftside.t3on .hub-rift small { font: 600 13px/1 var(--ui); opacity: .85; }
+  .riftside.t3on:has(.guide) .hub-rift { bottom: calc(var(--dock-h) + var(--safe-b) + 72px); }
+  .riftside.t3on:has(.guide) .guide { bottom: calc(var(--dock-h) + var(--safe-b) + 8px); }
+  .riftside.t3on:has(.guide) .t3 { --t3-bottom: 214px; }
+  /* the coach: one line; the detail stays for screen readers and in the step it opens */
+  .riftside.t3on .guide .bubble { flex: 1; overflow: hidden; }
+  .riftside.t3on .guide .bubble b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .riftside.t3on .guide .bubble small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .riftside.t3on .guide .g-hero { width: 36px; height: 44px; }
+}
+
+/* ---------- desktop stage: the CTA and the coach stand in a band above the dock, the island is framed above them ---------- */
+@media (orientation: landscape) and (min-width: 760px) {
+  .riftside.t3on .hub-rift { right: 28px; bottom: calc(var(--dock-h) + 18px); width: 240px; min-height: 64px; padding: 6px 18px 6px 10px; }
+  .riftside.t3on .hub-rift b { font-size: 19px; }
+  .riftside.t3on .hub-rift small { font-size: 13px; }
+  .riftside.t3on .hub-rift .hr-ic { width: 46px; height: 46px; }
+  .riftside.t3on .guide, .riftside.t3on:has(.guide) .guide { left: 20px; bottom: calc(var(--dock-h) + 18px); max-width: min(440px, calc(50% - 300px)); }
+  .riftside.t3on .guide .bubble { max-width: none; }
+  .riftside.t3on .guide .bubble b, .riftside.t3on .guide .bubble small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .riftside.t3on .t3, .riftside.t3on:has(.guide) .t3 { --t3-top: 20px; --t3-bottom: 196px; }
+}
+
+/* the painted hub's pointer tilt is not used by the 3D town, and its perspective would trap the docked bars under the dock */
+.riftside.t3on { perspective: none; }

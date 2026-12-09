@@ -1,7 +1,7 @@
 import './style.css';
 import {
   ALLY_SQUADS, GUILD_ODDS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
-  RARITY, RARITY_COLOR, TIER, TIER_COLOR, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
+  RARITY, RARITY_COLOR, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
   LAND,
 } from './data';
 import { elementIcon } from './art';
@@ -230,8 +230,11 @@ const chapterOpen = (id: string) => ({
   night: true, firstcraft: S.items.length > 0, firstraid: !!S.flags.raid, lanterns: !!S.flags.squad,
   heart: !!S.flags.chest, prism: squadPower() >= 40, spire: squadPower() >= 140, well: (S.bld?.keep ?? 0) >= 6,
   edge: (holdState().rooms?.[1] ?? 0) >= 10 || holdState().depth > 1, ground: (S.bld?.keep ?? 0) >= 3, bottom: holdState().depth >= 10,
+  breach: (holdState().rooms?.[1] ?? 0) >= floorRooms(false) || holdState().depth > 1, foundry: holdState().depth >= 5,
+  minisol: (S.glass ?? 0) > 0 || !!S.flags.glassSeen, skip: (holdState().rooms?.[10] ?? 0) >= floorRooms(false),
 } as Record<string, boolean>)[id];
 function checkChapters() {
+  if ((S.glass ?? 0) > 0 && !S.flags.glassSeen) S.flags.glassSeen = true;
   const nu = CHAPTERS.filter(c => chapterOpen(c.id) && !S.seenCh.includes(c.id));
   if (!nu.length) return;
   S.seenCh.push(...nu.map(c => c.id)); save();
@@ -285,7 +288,7 @@ function renderInner() {
       <button class="chip" data-info="dust" aria-label="${S.dust ?? 0} Rift Dust">${img('ic-dust-sm', 'chip-ic big', '')}<b>${fmtN(S.dust ?? 0)}</b></button>
       ${glassPill()}${energyPill()}
       ${S.bkeys ? `<button class="chip keys" data-info="keys" aria-label="${S.bkeys} Guild ${S.bkeys === 1 ? 'key' : 'keys'}">${svg(ICON.key, 18)}<b>${S.bkeys}</b></button>` : ''}
-      ${S.keys ? `<button class="chip bought" data-info="bought" aria-label="${S.keys} bought keys">${svg(ICON.key, 18)}<b>${S.keys}</b><small>bought</small></button>` : ''}
+      ${S.keys ? `<button class="chip bought" data-info="bought" aria-label="${S.keys} gold ${S.keys === 1 ? 'key' : 'keys'}">${svg(ICON.key, 18)}<b>${S.keys}</b></button>` : ''}
     </div>
     <div class="hud-r">
       <button class="iconbtn" id="mute" aria-label="${isMuted() ? 'Sound off' : 'Sound on'}">${svg(isMuted() ? ICON.mute : ICON.sound, 18)}</button>
@@ -437,9 +440,9 @@ function buildBar(b: { ends: number; starts?: number; id: BId }) {
 }
 const HORDIY_LINES = () => {
   const k = bl('keep');
-  if (k >= 6) return ['The plot is yours now. Mind the hum.', 'Read "The Listening Well" in Story before you build on it.'];
+  if (k >= 6) return ['The well is yours now. Mind the hum.', 'Nothing to build here. Listen on quiet nights, and read "The Listening Well" in Story.'];
   const best = (Object.keys(S.bld ?? {}) as BId[]).filter(i => bl(i) >= 7)[0] ?? (Object.keys(S.bld ?? {}) as BId[]).filter(i => bl(i) >= 4)[0];
-  if (k < 4 && !(Object.keys(S.bld ?? {}) as BId[]).some(i => stageOf(bl(i)) >= 2)) return ['Hordiy. I measure what the Rift gives back. Raise the Keep and there is more.', 'Raise the Keep and the Rift gives back land. This plot waits for Keep level 6.'];
+  if (k < 4 && !(Object.keys(S.bld ?? {}) as BId[]).some(i => stageOf(bl(i)) >= 2)) return ['I am Hordiy, the Surveyor. I measure what the Rift gives back. Raise the Keep and it gives back more.', 'Raise the Keep and the Rift gives back land. This plot waits for Keep level 6.'];
   if (best) return [`Your ${bDef(best).name} is ${STAGE_NAME[best][stageOf(bl(best)) - 1]} now. It shows.`, `This plot waits for Keep level 6. I measure it every morning.`];
   return ['The Rift listens to your hammers. Build, and it answers.', 'Raise the Keep and the Rift gives back land. This plot waits for Keep level 6.'];
 };
@@ -601,12 +604,14 @@ function homeView() {
   if (!coachVisit && !coachSeen()) coachVisit = true;
   const en = energy();
   const overlays = `<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy">${img('ic-hold-sm', 'hr-ic', '')}<span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
-    <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge + taskBadge)}${bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M12 20V7M6.5 12.5L12 7l5.5 5.5M5 4h14"/>', 28)}</span>`)}${quick('', 'Story', 'ic-story', 0, 'story')}${quick('q-nb', 'Neighbours', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M3 9c2-1.5 5-1.5 7 0l-3.5 4zM14 6c2-1.5 5-1.5 7 0l-3.5 4zM8 16c2-1.5 6-1.5 8 0l-4 5z"/>', 28)}</span>`)}</div>
+    <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge + taskBadge)}${use3d() ? '' : bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M12 20V7M6.5 12.5L12 7l5.5 5.5M5 4h14"/>', 28)}</span>`)}${quick('', 'Story', 'ic-story', 0, 'story')}${quick('q-nb', 'Neighbours', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M3 9c2-1.5 5-1.5 7 0l-3.5 4zM14 6c2-1.5 5-1.5 7 0l-3.5 4zM8 16c2-1.5 6-1.5 8 0l-4 5z"/>', 28)}</span>`)}</div>
     ${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
   // v15: the Town in 3D (town3d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
   // island clicks the same button, so every handler below stays the one the painted hub used.
   if (use3d()) {
+    const upIds = (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).filter(id => upgradeGate(id).ok);
+    const bestUp = upIds.includes(ring as BId) ? ring as BId : upIds.sort((a, b) => bGold(a, bl(a) + 1) - bGold(b, bl(b) + 1))[0];
     const tBtn = (id: BId) => {
       const d = bDef(id), l = bl(id), b = building(id), g = upgradeGate(id), locked = !l && bl('keep') < d.opens;
       // Something to take (a finished upgrade, ore, a haul) is a suffix on the plaque itself, not a chip above it.
@@ -614,16 +619,17 @@ function homeView() {
       const tag = take ? '' : id === 'gate' && S.raid && raidAlert() ? '<span class="btag alert">Event</span>'
         : b ? buildBar(b)
         : id === 'gate' && S.raid ? '<span class="btag timer-static">On a raid</span>'
-        : g.ok ? `<span class="btag up" aria-hidden="true">${svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 16)}</span>` : '';
+        : g.ok && id === bestUp ? `<span class="btag up" aria-hidden="true">${svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 16)}</span>` : '';
+      const dot = !take && !tag && g.ok && l ? '<i class="updot" aria-hidden="true"></i>' : '';
       const sfx = take ? `<em class="take" aria-hidden="true">${take}</em>` : '';
-      return `<div class="t3l" data-pick="${id}"><button class="tb ${locked ? 'locked' : ''}" data-b="${id}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep level ${d.opens}` : 'ready to build'}${b ? (Date.now() >= b.ends ? ', upgrade ready to finish' : `, upgrading, ${fmtTime(b.ends - Date.now())} left`) : ''}${id === 'gate' && l ? '. Send heroes on raids' : ''}">${tag}
-        ${locked ? `<span class="plaque lock">${svg(ICON.lock, 14)}<small>Keep ${d.opens}</small></span>` : `<span class="plaque ${l >= B_MAX ? 'max' : ''} ${take ? 'has-take' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : '<small>Build</small>'}${sfx}</span>`}</button></div>`;
+      return `<div class="t3l" data-pick="${id}"><button class="tb ${locked ? 'locked' : ''}" data-b="${id}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep level ${d.opens}` : 'ready to build'}${b ? (Date.now() >= b.ends ? ', upgrade ready to finish' : `, upgrading, ${fmtTime(b.ends - Date.now())} left`) : ''}${!b && g.ok ? ', can upgrade now' : ''}${id === 'gate' && l ? '. Send heroes on raids' : ''}">${tag}
+        ${locked ? `<span class="lockpin">${svg(ICON.lock, 12)}</span>` : `<span class="plaque ${l >= B_MAX ? 'max' : ''} ${take ? 'has-take' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : '<small>Build</small>'}${dot}${sfx}</span>`}</button></div>`;
     };
     return `<section class="riftside t3on">
     <div class="t3" id="t3"><div class="t3-labels">
       ${(['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).map(tBtn).join('')}
       <div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>
-      <div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Hordiy the Surveyor, on the last plot"><span class="plaque ${bl('keep') >= 6 ? '' : 'npc'}"><b>${bl('keep') >= 6 ? 'Listening Well' : 'Hordiy'}</b></span></button></div>
+      <div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Hordiy the Surveyor, on the last plot">${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : '<span class="npcpin">!</span>'}</button></div>
       <div class="t3l t3-vault" data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
         ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open a chest. Vault: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${(S.bkeys ?? 0) + S.keys} ${(S.bkeys ?? 0) + S.keys === 1 ? 'key' : 'keys'}"><span class="plaque open"><b>Open chest</b>${S.chests ? `<i class="ct">${S.chests}</i>` : ''}</span></button>`
           : `<button class="tb vault-obj" data-tab="chests" aria-label="Vault: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><span class="plaque"><b>Vault</b>${S.chests ? `<i class="ct">${S.chests}</i>` : ''}</span></button>`}</div>
@@ -684,7 +690,7 @@ function landSeen() {
     if (tab !== 'home') { landPending = false; return; }
     if (document.querySelector('.modal')) { if (n < 40) setTimeout(() => show(n + 1), 1500); else landPending = false; return; }
     landPending = false; S.flags.land = now; save();
-    const m = modal(`<div class="panel npc-card land-card"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>${img('npc-hordiy-sm', 'npc-art', '')}<div><h2>${x.name}</h2><p>${x.line}</p><button class="btn heat" id="land-ok">Build there</button></div></div>`);
+    const m = modal(`<div class="panel npc-card land-card"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>${img('npc-hordiy-sm', 'npc-art', '')}<div><h2>${x.name}</h2><small class="muted">Hordiy the Surveyor</small><p>${x.line}</p><button class="btn heat" id="land-ok">Build there</button></div></div>`);
     const close = () => closeModal(m);
     m.querySelector('#hx')?.addEventListener('click', close);
     m.querySelector('#land-ok')?.addEventListener('click', () => { close(); setTimeout(() => app.querySelector<HTMLElement>(`[data-b="${x.ids[0]}"]`)?.click(), 260); });
@@ -711,7 +717,9 @@ function mountTown() {
 
 // ---------- the Rift: the battle screen, next to Town in the dock ----------
 // Each depth is a floor of fifty rooms (floorRooms(), rooms.ts), like a chapter: its own name and painting, a best room, six chests on the way.
-const FLOORS = ['The Breach Deck', 'Cinder Nave', 'Cable Catacombs', 'Choir of Wires', 'Slag Foundry', 'Drowned Reliquary', 'Lantern Spine', 'Glass Cloister', 'The Hollow Engine', 'Heart of the Rift'];
+// Names without an article; a sentence adds "the" (theFloor), so it never reads "Clear The Breach Deck".
+const FLOORS = ['Breach Deck', 'Cinder Nave', 'Cable Catacombs', 'Choir of Wires', 'Slag Foundry', 'Drowned Reliquary', 'Lantern Spine', 'Glass Cloister', 'Hollow Engine', 'Heart of the Rift'];
+const theFloor = (d: number) => 'the ' + FLOORS[d - 1];
 // One line per floor, shown under its name on the Rift screen (same order as FLOORS).
 const FLOOR_LINE = [
   'Where the capital fell in. The first guardian still holds the edge.',
@@ -721,7 +729,7 @@ const FLOOR_LINE = [
   'The capital\'s great forge. The Rift keeps it running.',
   'Saints\' bones under black water. Keep to the walkways.',
   'A spine of lamps down the dark. Follow them, not the voices.',
-  'Teal light cooled to glass here. Minisol grows on the walls.',
+  'The Crack\'s first light cooled to glass here. Minisol grows on the walls.',
   'The city\'s clockwork heart. It still turns.',
   'The bottom. Every Rift Heart beats in time with this one.',
 ];
@@ -783,7 +791,7 @@ function riftView() {
     // v16: chests sit evenly along the rail (rooms 5 and 10 would touch at a true scale); the fill follows the same steps
     const railAt = (r: number) => { let a = 0, pa = 0; for (let k = 0; k < ms.length; k++) { const b = ms[k].at, pb = (k + 1) / ms.length * 100; if (r <= b) return pa + (pb - pa) * (r - a) / Math.max(1, b - a); a = b; pa = pb; } return 100; };
     return { d, name: FLOORS[i], line: FLOOR_LINE[i], art: ART(floorArt(d)), best, rooms: F, rec: recPower(d), fill: Math.min(100, railAt(best)), locked,
-      lock: d === open + 1 ? `Clear ${FLOORS[open - 1]}, or reach room ${REACH_OPEN} there three times (${r8} of 3).` : `Opens after ${FLOORS[d - 2]}.`,
+      lock: d === open + 1 ? `Clear ${theFloor(open)}, or reach room ${REACH_OPEN} there three times (${r8} of 3).` : `Opens after ${theFloor(d - 1)}.`,
       chests: ms.map(m => { const id = `${d}:${m.at}`, done = got.includes(id); return { id, at: m.at, what: msWhat(m), state: done ? 'done' : best >= m.at ? 'ready' : '', pos: railAt(m.at) } as RsChest; }) };
   });
   const extra = [col.ms.length && `${col.ms.length} ${col.ms.length === 1 ? 'chest' : 'chests'}`, col.builds.length && `${col.builds.length} ${col.builds.length === 1 ? 'build' : 'builds'}`, (col.raid || col.qr) && 'raid haul', col.exped && 'expedition'].filter(Boolean) as string[];
@@ -791,13 +799,13 @@ function riftView() {
   const d0 = rollDay(), taskBadge = !d0.paid && dailyAllDone();
   const pr = patrolRate(), haul = [ph.gold && `${ph.gold} gold`, ph.dust && `${ph.dust} dust`].filter(Boolean).join(' and ');
   const left: RsSide[] = first ? [] : [
-    gather ? { key: 'collect', label: 'Collect all', icon: img('ic-hold-sm', '', ''), badge: true, ember: true, aria: `Collect all: ${[haul, ...extra].filter(Boolean).join(', ')}` }
+    gather ? { key: 'collect', label: 'Collect', icon: img('ic-hold-sm', '', ''), badge: true, ember: true, aria: `Collect all: ${[haul, ...extra].filter(Boolean).join(', ')}` }
       : { key: 'patrol', label: 'Patrol', icon: img('ic-hold-sm', '', ''), ring: Math.min(1, ph.ms / patrolMax()), aria: `Patrol: ${haul || 'nothing yet'} gathered. Fills for up to ${Math.round(patrolMax() / 3600_000)} hours. Tap to collect` },
-    { key: 'quick', label: 'Quick patrol', icon: svg(ICON.bolt, 24), aria: `Quick patrol: ${RUN_COST} energy for one hour of patrol, ${pr.gold} gold and ${pr.dust} dust` },
+    { key: 'quick', label: 'Quick', icon: svg(ICON.bolt, 24), aria: `Quick patrol: ${RUN_COST} energy for one hour of patrol, ${pr.gold} gold and ${pr.dust} dust` },
     { key: 'tasks', label: 'Tasks', icon: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>', 24), badge: taskBadge, aria: `Daily tasks${taskBadge ? ', reward ready' : ''}` },
   ];
   const right: RsSide[] = first ? [] : [
-    ...(endlessOpen() ? [{ key: 'endless', label: 'Endless', icon: svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', 24), aria: 'Endless: hold the Rift as long as you can' }] : []),
+    ...(endlessOpen() ? [{ key: 'endless', label: 'Endless', icon: svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', 24), aria: 'Endless: survive as long as you can and keep what you pick up' }] : []),
     ...(bl('gate') ? [{ key: 'raids', label: 'Raids', icon: img('ic-raids-sm', '', ''), badge: raidsReady() > 0, aria: `Raids${raidsReady() ? ', a haul is ready' : ''}` }] : []),
   ];
   rsModel = { floors, cur: viewDepth - 1, first, hero: hero && { name: hero.name.split(',')[0], power: heroPower(hero), cut: img(heroCut(hero), 'rs-cut', '') },
@@ -901,7 +909,7 @@ const INFO = {
   gold: 'Gold: from runs, raids, guardians and sales. Spent on buildings, hero levels and the market. Never paid out in SOL.',
   dust: 'Rift Dust: from Rift runs, patrols and raids. Spent on buildings and hero levels. It cannot be traded.',
   keys: 'Guild keys: earned in play. Each opens a Guild chest (Common to Rare).',
-  bought: 'Bought keys: each brings its own chest and draws from the fixed pool, the only source of Mythic and Legendary heroes.',
+  bought: 'Gold keys, bought on the Market: each brings its own chest and draws from the fixed pool, the only source of Mythic and Legendary heroes.',
 };
 const weekKey = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localDay(d.getTime()); };
 function holdState() {
@@ -938,7 +946,7 @@ function holdStart() {
     const p = powerOf(sel);
     if (m) dropStages(m);
     m.innerHTML = `<div class="panel holdpick"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>
-      <div class="hp-mode" role="radiogroup" aria-label="Mode" ${endlessOpen() ? '' : 'hidden'}><button role="radio" class="${mode === 'delve' ? 'on' : ''}" aria-checked="${mode === 'delve'}" data-m="delve"><b>Rift delve</b><small>${floorRooms(false)} rooms, a guardian in the last</small></button><button role="radio" class="${mode === 'hold' ? 'on' : ''}" aria-checked="${mode === 'hold'}" data-m="hold"><b>Endless</b><small>Open field, no last room</small></button></div>
+      <div class="hp-mode" role="radiogroup" aria-label="Mode" ${endlessOpen() ? '' : 'hidden'}><button role="radio" class="${mode === 'delve' ? 'on' : ''}" aria-checked="${mode === 'delve'}" data-m="delve"><b>Floor run</b><small>${floorRooms(false)} rooms, a guardian in the last</small></button><button role="radio" class="${mode === 'hold' ? 'on' : ''}" aria-checked="${mode === 'hold'}" data-m="hold"><b>Endless</b><small>Open field, no last room</small></button></div>
       <p class="hp-lead">${mode === 'delve' ? 'Move to dodge. Stop to attack. Clear the room, take the gate.' : 'Survive as long as you can. You keep what you pick up.'}</p>
       <div class="hp-sel t${sel.rarity}" style="--tc:${TIER_COLOR[sel.rarity]}"><span class="hp-art3d m3d">${img(heroCut(sel), 'hp-art', '')}</span>
         <div><h3>${sel.name.split(',')[0]}</h3><p class="meta"><span>${TIER[sel.rarity]}</span><span>${CLASSES[sel.cls].name}</span><span>Power ${heroPower(sel)}</span></p>
@@ -1121,12 +1129,13 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (r.gkeys) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Guild key</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Guild chest</small>`);
   }
-  const title = delve ? (r.floorCleared ? `${FLOORS[depth - 1]} cleared` : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : `${fmtSec(r.seconds)} held`;
+  const title = delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : `${fmtSec(r.seconds)} held`;
   const notes = [
     practice ? `Practice run, no rewards. Energy comes back 1 every ${Math.round(regenMs() / 60_000)} minutes.` : '',
     refund ? 'Your energy is back. One early fall a day is free.' : '',
-    !practice && delve && r.floorCleared && !tutorial ? 'The Rift gives a little ground. Your Keep will feel it.' : '',
-    opened ? `Floor ${opened} is open: ${FLOORS[opened - 1]}.` : '',
+    tutorial && r.floorCleared ? 'It retreats to room 50 of the Breach Deck. Floor 2 opens when it falls there.' : '',
+    !practice && delve && r.floorCleared && !tutorial ? 'The way down is open. A floor gift waits in Gifts.' : '',
+    opened ? `Floor ${opened} is open: ${theFloor(opened)}.` : '',
     !practice && hs.gold > HOLD_GOLD_CAP ? `Past ${HOLD_GOLD_CAP.toLocaleString('en')} gold today, runs pay a quarter of their gold.` : '',
   ].filter(Boolean).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   const m = modal(`<div class="panel holdres"><h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${!delve && record && prevBest ? '<p class="hr-rec">New best</p>' : ''}
@@ -1234,7 +1243,7 @@ function profileView() {
         <div class="id-name"><label class="rename"><span class="sr">Guild name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
           <p class="id-lv">Guild level ${level()}<span>${S.xp ?? 0} XP</span></p><div class="xpbar"><i style="width:${levelProgress() * 100}%"></i></div></div>
         <span class="crest-big" style="--cc:${CREST_COL[crest()[1]]}">${svg(CRESTS[crest()[0]], 30)}</span></div>
-      <p class="muted">Play to level up. Higher levels open farther rifts.</p>
+      <p class="muted">Each guild level brings a gift and a Guild key. Squad power opens farther rifts.</p>
       <h3>Portrait</h3>
       <div class="ava-grid heroes">${[...new Map([...S.heroes].sort((a, b) => +(S.avatar === 'h:' + a.id) - +(S.avatar === 'h:' + b.id)).map(h => [h.hid ?? h.cls, h])).values()].map(h => `<button class="ava-pick t${h.rarity} ${S.avatar === 'h:' + h.id ? 'on' : ''}" data-ava="h:${h.id}" aria-label="${h.name}" aria-pressed="${S.avatar === 'h:' + h.id}">${heroFace(h)}</button>`).join('')}</div>
       <h3>Frame</h3>
@@ -1313,7 +1322,7 @@ function riftSheet(x: Rift) {
       <small class="kicker meta"><span>${x.minPower ? `Needs ${x.minPower} power` : 'Starter rift'}</span><span>${x.seconds}&nbsp;s raid</span></small>
       <h2>${x.name}</h2><p class="lore">${x.lore}</p>
       <div class="drops">${x.els.map(e => `<span class="drop">${matImg(e)}<small>${ELEMENTS[e].name}</small></span>`).join('')}</div>
-      <p class="guardian-line">Guardian: <b>${GUARDIANS[x.id]?.name ?? 'unknown'}</b>. You fight it near the end of the raid. Chest if you win: ${S.flags[`won-${x.id}`] ? '1 in 4' : 'guaranteed the first time'}.</p>
+      <p class="guardian-line">Guardian: <b>${GUARDIANS[x.id]?.name ?? 'unknown'}</b>. You fight it near the end of the raid. ${S.flags[`won-${x.id}`] ? 'One win in four leaves a chest.' : 'The first win always leaves a chest.'}</p>
       <div class="squadrow">${squad}<span class="sp">Squad power <b>${p}</b></span></div>
       ${ally ? `<p class="allyname">Travelling with ${ally.guild}, led by ${ally.lead}</p>` : ''}
       ${here && r ? `
@@ -1475,7 +1484,7 @@ function forgeView() {
       <div class="slots">${slots}</div>
       <p class="mixhint">${hint}</p>
       <label class="heartopt ${S.hearts ? '' : 'dis'}"><input type="checkbox" id="heart" ${useHeart ? 'checked' : ''} ${S.hearts ? '' : 'disabled'}/>
-        ${img('heart-sm', 'chip-ic')}<span>Add a Rift Heart <small>Legendary craft: quality 80+ and one Epic material</small></span></label>
+        ${img('heart-sm', 'chip-ic')}<span>Add a Rift Heart <small>Legendary craft: quality 80+ and one Mythic ore</small></span></label>
       <button class="btn primary big" id="smelt" ${crucible.length >= 2 ? '' : 'disabled'}>Smelt</button>
     </div>
     <div class="side">
@@ -1495,7 +1504,7 @@ function matTile(k: string, n: number, i: number) {
 
 function itemTile(i: Item) {
   return `<div class="itile r${i.rarity}" style="--rc:${RARITY_COLOR[i.rarity]}">${itemImg(i.icon)}
-    <div><b>${i.name}${i.serial ? ` <em>#${i.serial}</em>` : ''}</b><small class="meta"><span>${RARITY[i.rarity]} ${i.slot}</span><span>Quality ${i.quality}</span><span>+${i.power} power</span></small></div></div>`;
+    <div><b>${i.name}${i.serial ? ` <em>#${i.serial}</em>` : ''}</b><small class="meta"><span>${RARITY[i.rarity]} ${slotName(i.slot)}</span><span>Quality ${i.quality}</span><span>+${i.power} power</span></small></div></div>`;
 }
 
 function smeltGame(): Promise<number> {
@@ -1556,7 +1565,7 @@ async function smeltInner() {
   let serial: number | undefined;
   if (useHeart && S.hearts > 0) {
     if (quality >= 80 && Math.max(...rars) >= 2) { S.hearts--; rarity = 3; serial = ++S.legendSerial; }
-    else toast('The Heart rejected the metal: quality 80+ and one Epic material needed. The Heart is kept.', 'warn');
+    else toast('The Heart rejected the metal: quality 80+ and one Mythic ore needed. The Heart is kept.', 'warn');
   }
   const power = Math.round(rec.base * (1 + rarity * 0.6) * (0.5 + quality / 100));
   const uniq = [...new Set(els)];
@@ -1569,7 +1578,7 @@ async function smeltInner() {
   const m = modal(`<div class="panel reveal r${rarity}" style="--rc:${RARITY_COLOR[rarity]}"><div class="rays"></div>
     <small class="kicker">${serial ? `Legendary #${serial}` : first ? 'New recipe discovered' : 'Forged'}</small>
     <div class="reveal-item">${itemImg(rec.icon)}</div><h2>${rec.name}</h2>
-    <p class="rmeta meta"><span><b style="color:${RARITY_COLOR[rarity]}">${RARITY[rarity]}</b> ${rec.slot}</span><span>Quality ${quality}</span><span>+${power} power</span></p>
+    <p class="rmeta meta"><span><b style="color:${RARITY_COLOR[rarity]}">${RARITY[rarity]}</b> ${slotName(rec.slot)}</span><span>Quality ${quality}</span><span>+${power} power</span></p>
     <div class="gains">${props.map((p, i) => `<span style="--i:${i}">${p}</span>`).join('')}</div>
     ${first ? `<p class="muted">Your name is now in the Book of Recipes as its discoverer.</p>` : ''}
     <div class="row2"><button class="btn ghost" id="stay">Keep forging</button><button class="btn primary" id="ok">Equip in Heroes</button></div></div>`);
@@ -1614,8 +1623,9 @@ async function openChestInner(paid = false) {
   track('chest_opened', { rarity: rar, key_type: paid ? 'bought' : 'guild' });
   const stage = document.getElementById('chestart')!;
   stage.classList.add('opening'); buzz([40, 60, 40, 60, 120]); sfx('chest');
-  setTimeout(() => fx.then(m => m.burst(stage, [0xaab3c2, 0x4fc27a, 0x3f9cff, 0xa764ff, 0xf0b43c][rar])).catch(() => {}), 700);
+  setTimeout(() => fx.then(m => m.burst(stage, [0x8e96a8, 0x6c8458, 0x3fe6ff, 0x9b5cff, 0xc99a4b][rar])).catch(() => {}), 700);
   await new Promise(r => setTimeout(r, 1700));
+  const firstChest = !S.flags.chest;
   S.hearts++; S.flags.chest = true;
   // The common seven turn up most, the three oldest legends least: weights 6 / 3 / 2 / 1 by roster group.
   const def = (() => { const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]); let y = rnd() * w.reduce((a, b) => a + b, 0);
@@ -1634,7 +1644,7 @@ async function openChestInner(paid = false) {
   const m = modal(`<div class="panel reveal t${hero.rarity}" style="--rc:${TIER_COLOR[rar]}"><div class="rays"></div>
     <small class="kicker">${TIER[hero.rarity]} ${def.name.split(',')[0]}${serial ? `, ${serial.toLocaleString('en')} of ${HERO_POOL[rar].toLocaleString('en')}` : ', Guild chest'}</small>
     <div class="revealrow"><div class="flip">${cardHTML(hero, hero.base, 'big')}</div>
-    <div class="loot"><p class="bio">${def.line}</p>
+    <div class="loot">${firstChest ? '<p class="muted first-beat">The Heart inside beats once, then settles. Someone new walks out of the light.</p>' : ''}<p class="bio">${def.line}</p>
       <div class="haul-grid sm"><span class="htile" style="--i:0">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span>
       ${mats.map(([el, r], i) => `<span class="htile r${r}" style="--i:${i + 1};--rc:${RARITY_COLOR[r]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[r]}</em></span>`).join('')}</div>
       ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}</div></div>
@@ -1706,8 +1716,8 @@ function gearPicker(hid: string, slot: string) {
   const h = S.heroes.find(x => x.id === hid); if (!h || onExped(h.id)) return;
   const cur = h.gear?.[slot];
   const free = S.items.filter(x => x.slot === slot && (!worn(x.id) || x.id === cur) && !listed(x.id)).sort((a, b) => b.power - a.power);
-  const m = modal(`<div class="panel picker"><small class="kicker">${h.name}</small><h2>${slot[0].toUpperCase() + slot.slice(1)}</h2>
-    <div class="pick-list">${free.map(x => `<button class="pick ${x.id === cur ? 'on' : ''}" data-pick="${x.id}" style="--rc:${RARITY_COLOR[x.rarity]}">${itemImg(x.icon, 'eq-ic')}<span><b>${x.name}${x.serial ? ' #' + x.serial : ''}</b><small>+${x.power} power, ${RARITY[x.rarity]}</small></span></button>`).join('') || `<p class="muted">No free ${slot} yet. Forge one: the Book shows which mixes make a ${slot}.</p>`}
+  const m = modal(`<div class="panel picker"><small class="kicker">${h.name}</small><h2>${SlotName(slot)}</h2>
+    <div class="pick-list">${free.map(x => `<button class="pick ${x.id === cur ? 'on' : ''}" data-pick="${x.id}" style="--rc:${RARITY_COLOR[x.rarity]}">${itemImg(x.icon, 'eq-ic')}<span><b>${x.name}${x.serial ? ' #' + x.serial : ''}</b><small>+${x.power} power, ${RARITY[x.rarity]}</small></span></button>`).join('') || `<p class="muted">No free ${slotName(slot)} yet. Forge one: the Book shows which mixes make ${slot === 'armor' ? 'armour' : 'a ' + slot}.</p>`}
     ${cur ? '<button class="pick none" data-pick="">Take it off</button>' : ''}</div><button class="btn ghost" id="ok">Close</button></div>`);
   m.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => {
     h.gear ??= {}; if (b.dataset.pick) h.gear[slot] = b.dataset.pick; else delete h.gear[slot];
@@ -1754,12 +1764,13 @@ function bookView() {
 // ---------- story ----------
 function storyView() {
   S.flags.readCh = S.seenCh.length; save();
+  // No chapter numbers: chapters open out of order (a squad-power chapter can come before a Keep one).
   return `${head('The Marches', 'Story')}
   <section class="story">${CHAPTERS.map((c, i) => {
     const open = chapterOpen(c.id);
     return `<article class="chapter ${open ? '' : 'locked'}" style="--i:${i}">
-      <small class="kicker">Chapter ${i + 1}</small><h2>${c.title}</h2>
-      ${open ? c.text.map(p => `<p>${p}</p>`).join('') : `<p class="muted">${svg(ICON.lock, 14)} Locked: ${c.unlock}.</p>`}</article>`;
+      <h2>${c.title}</h2>
+      ${open ? c.text.map(p => `<p>${p}</p>`).join('') : `<p class="muted">${svg(ICON.lock, 14)} Opens when you ${c.unlock}.</p>`}</article>`;
   }).join('')}</section>`;
 }
 
@@ -1848,7 +1859,8 @@ function tale() {
   const next = el.querySelector<HTMLButtonElement>('#tale-next')!;
   requestAnimationFrame(() => next.focus());
   let over = false;
-  const done = () => { if (over) return; over = true; S.intro = true; save(); leave(el); sfx('go'); };
+  // The last button says "Enter the Rift", so a new player lands on the Rift screen, not in Town.
+  const done = () => { if (over) return; over = true; S.intro = true; save(); leave(el); sfx('go'); if (!S.hold?.runs) { tab = 'rift'; render(); } };
   next.onclick = () => {
     if (i === TALE.length - 1) { done(); return; }
     i++; sfx('tap');

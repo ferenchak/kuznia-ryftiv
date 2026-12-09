@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { heroActor, type HeroActor } from './hero3d';
+import { bodyBox } from './model3d';
 import { load as loadGlb, normalise } from './model3d';
 
 export const TILT = 52 * Math.PI / 180;
@@ -617,10 +618,17 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
 
   // ---------- v16: bridge rooms and decade themes ----------
   // A bridge room covers the floor on both sides with the void (flat ink, one draw each) edged with a rune strip.
-  const mChasm = new THREE.MeshBasicMaterial({ color: 0x07080d }); mats.push(mChasm);
+  // v17 round 3: the void has depth (a faint gunmetal haze at the bridge's lip fading to ink), and the lip is a brass
+  // trim, not the decade's neon rune colour.
+  const voidTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 4; const x = c.getContext('2d')!, g = x.createLinearGradient(0, 0, 64, 0);
+    g.addColorStop(0, '#07080d'); g.addColorStop(0.55, '#0b0d14'); g.addColorStop(0.86, '#1a1f2b'); g.addColorStop(1, '#2a3140'); x.fillStyle = g; x.fillRect(0, 0, 64, 4);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const voidTexR = voidTex.clone(); voidTexR.repeat.x = -1; voidTexR.offset.x = 1; voidTexR.wrapS = THREE.RepeatWrapping; voidTexR.needsUpdate = true; runTexs.push(voidTex, voidTexR);
+  const mChasm = new THREE.MeshBasicMaterial({ color: 0xffffff, map: voidTex }), mChasmR = new THREE.MeshBasicMaterial({ color: 0xffffff, map: voidTexR }); mats.push(mChasm, mChasmR);
+  const mEdge = new THREE.MeshBasicMaterial({ color: new THREE.Color(PALETTE.brass).multiplyScalar(0.9), toneMapped: false }); mats.push(mEdge);
   const chasmGeo = new THREE.BoxGeometry(1, 0.13, 1).translate(0.5, 0.065, 0.5), edgeGeo = new THREE.BoxGeometry(1, 0.02, 1).translate(0.5, 0.13, 0.5);
   const chasm: THREE.Mesh[] = [], edges: THREE.Mesh[] = [];
-  for (let i = 0; i < 2; i++) { const c = new THREE.Mesh(chasmGeo, mChasm); c.visible = false; c.renderOrder = -1; scene.add(c); chasm.push(c); const e = new THREE.Mesh(edgeGeo, mRune); e.visible = false; scene.add(e); edges.push(e); }
+  for (let i = 0; i < 2; i++) { const c = new THREE.Mesh(chasmGeo, i ? mChasmR : mChasm); c.visible = false; c.renderOrder = -1; scene.add(c); chasm.push(c); const e = new THREE.Mesh(edgeGeo, mEdge); e.visible = false; scene.add(e); edges.push(e); }
   function bridge(half: number) {
     const on = half > 0 && half < WW / 2 - 40, cxg = WW / 2;
     for (let i = 0; i < 2; i++) {
@@ -635,7 +643,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const look0 = { floor: mFloor.color.clone(), wall: mWall.color.clone(), stone: mStone.color.clone(), accent: pal.accent.clone(), key: key.color.clone(), hemi: hemi.intensity, keyI: key.intensity, exp: renderer.toneMappingExposure };
   const THEMES: { tint: number; accent: number | null; key: number; light: number }[] = [
     { tint: 0xffffff, accent: null, key: 0xffd6a8, light: 1 },
-    { tint: 0xc4d4b2, accent: 0x9ccf6e, key: 0xf4e8c8, light: 0.96 },
+    { tint: 0xc4d4b2, accent: 0x8fa86a, key: 0xf4e8c8, light: 0.96 }, // v17 round 3: moss, not neon lime
     { tint: 0xead2a8, accent: 0xffb35a, key: 0xffc890, light: 0.96 },
     { tint: 0xc6b8ea, accent: 0x9b5cff, key: 0xe6d2ff, light: 0.9 },
     { tint: 0x9098b0, accent: 0x3fe6ff, key: 0xd4dcff, light: 0.72 },
@@ -658,11 +666,12 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   let actor: HeroActor | null = null;
   const heroHold = new THREE.Group(); scene.add(heroHold);
   const heroEmissive: { m: THREE.MeshStandardMaterial; e: THREE.Color }[] = [];
-  if (o.heroModel) actor = await Promise.race([heroActor(o.heroModel, 2), new Promise<null>(r => setTimeout(() => r(null), 8000))]).catch(() => null);
+  if (o.heroModel) actor = await Promise.race([heroActor(o.heroModel, 2, undefined, { run: true }), new Promise<null>(r => setTimeout(() => r(null), 8000))]).catch(() => null);
   if (actor) {
     heroHold.add(actor.root); actor.root.updateMatrixWorld(true);
     // The body alone sets the size (v17: the held weapon, a child of the root, would make heroes with tall weapons small).
-    const box = new THREE.Box3().setFromObject(actor.model, true), hgt = Math.max(0.1, box.max.y - box.min.y);
+    // v17 round 3: measured from the triangles still drawn (bodyBox), so a stowed tower shield doesn't shrink the warden.
+    const box = bodyBox(actor.model, heroHold, c => !!c.userData.ol), hgt = Math.max(0.1, box.max.y - box.min.y);
     heroHold.scale.setScalar(H(HERO_PX) / hgt);
     // Readable among everything: a cool rim light, and where a wall or prop hides the hero a flat cyan silhouette
     // drawn through it (depth test reversed, drawn before the hero writes its own depth, stencil so it blends once).
@@ -695,6 +704,14 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const FOV = 30, PITCH = 54 * Math.PI / 180, SP = Math.sin(PITCH), CP = Math.cos(PITCH), TF = Math.tan(FOV / 2 * Math.PI / 180);
   const camera = new THREE.PerspectiveCamera(FOV, o.W / o.H, 1, 160);
   camera.rotation.set(-PITCH, 0, 0); scene.add(camera);
+  // v17 round 3: a vignette to ink (#141824, 35% in the corners) on a quad in front of the lens, drawn last, so the eye
+  // goes to the middle of the room; the 2D layer (health bars, numbers) stays above it.
+  const vigTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!, g = x.createRadialGradient(64, 64, 30, 64, 64, 92);
+    g.addColorStop(0, 'rgba(20,24,36,0)'); g.addColorStop(0.6, 'rgba(20,24,36,.12)'); g.addColorStop(1, 'rgba(20,24,36,.35)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const mVig = new THREE.MeshBasicMaterial({ map: vigTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }); mats.push(mVig); runTexs.push(vigTex);
+  const vig = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mVig); vig.renderOrder = 99; vig.frustumCulled = false; vig.position.z = -1.2; camera.add(vig);
+  { const vh = 2 * 1.2 * Math.tan(FOV / 2 * Math.PI / 180) * 1.02; vig.scale.set(vh * o.W / o.H, vh, 1); }
   const aspect = o.W / o.H, cxW = X(WW / 2);
   let dist = 20, fz = Z(WH * 0.6), zLo = 0, zHi = 0, inset = 0.18, fitAt = -1;
   // NDC y of a point at height y, dz ahead of the focus (see the header of this block), and the ground dz at NDC y n.

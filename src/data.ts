@@ -14,12 +14,20 @@ export const ELEMENTS: Record<El, { name: string; color: string; prop: string; g
   pearl: { name: 'Tide Pearl', color: '#4fd6c8', prop: 'Calm', glyph: 'M12 5 A7 7 0 1 0 12.01 5 Z' },
 };
 
-export const RARITY = ['Common', 'Rare', 'Epic', 'Legendary'] as const;
-export const RARITY_COLOR = ['#9aa3b8', '#3fb6ff', '#c06bff', '#ffd166'];
+// v17: one rarity scale for everything (heroes, gear, ore, market): Common, Uncommon, Rare, Mythic, Legendary,
+// on one ramp from the palette: slate, moss, cyan, violet, brass. Colour is never the only cue: tiles carry 1 to 5
+// pips and the rarity name is in every label.
 // Hero tiers. Any of the forty heroes can come out of a chest at any tier: same person, richer card.
 export type Tier = 0 | 1 | 2 | 3 | 4;
 export const TIER = ['Common', 'Uncommon', 'Rare', 'Mythic', 'Legendary'] as const;
-export const TIER_COLOR = ['#aab3c2', '#4fc27a', '#3f9cff', '#a764ff', '#f0b43c'];
+export const TIER_COLOR = ['#8e96a8', '#6c8458', '#3fe6ff', '#9b5cff', '#c99a4b'];
+// Gear and ore keep four steps (saved as 0-3) and sit on the same scale: Common, Rare, Mythic, Legendary.
+export const RARITY_TIER = [0, 2, 3, 4] as const;
+export const RARITY = RARITY_TIER.map(t => TIER[t]);
+export const RARITY_COLOR = RARITY_TIER.map(t => TIER_COLOR[t]);
+/** Slot keys stay as saved ('armor'); players read British spelling everywhere: armour, Armoury. */
+export const slotName = (slot: string) => slot === 'armor' ? 'armour' : slot;
+export const SlotName = (slot: string) => { const n = slotName(slot); return n[0].toUpperCase() + n.slice(1); };
 
 export interface Recipe { key: string; name: string; slot: 'weapon' | 'armor' | 'amulet' | 'tool'; base: number; icon: number }
 
@@ -95,7 +103,7 @@ export const HEROES: HeroDef[] = [
   { id: 'pylyp', cls: 'scout', rarity: 0, name: 'Pylyp Lamp', line: 'Former miner. His clockwork spider sees in the dark better than he does.' },
   { id: 'hnat', cls: 'smith', rarity: 1, name: 'Hnat Soot', line: 'Swept chimneys until the chimneys started glowing. Works the chain hot.' },
   { id: 'danka', cls: 'hunter', rarity: 1, name: 'Danka Fang', line: 'Raised a rift-wolf pup from a crystal egg. It bites everyone but her.' },
-  { id: 'bohdan', cls: 'warden', rarity: 1, name: 'Bohdan Bell', line: 'Pulled the drowned bell out of the chapel alone. It still rings when he blocks.' },
+  { id: 'bohdan', cls: 'warden', rarity: 1, name: 'Bohdan Bell', line: 'Pulled a bell out of the drowned chapel alone. The big one is still down there. His rings when he blocks.' },
   { id: 'ruzha', cls: 'medic', rarity: 1, name: 'Ruzha Salve', line: 'Her bees drink rift light and make a honey that closes wounds.' },
   { id: 'sava', cls: 'scout', rarity: 1, name: 'Sava Burrow', line: 'Maps every tunnel twice: once in chalk, once from memory.' },
   { id: 'mia', cls: 'hacker', rarity: 1, name: 'Mia Signal', line: 'Built a radio from a church spire. Broadcasts runes the rifts answer to.' },
@@ -135,11 +143,16 @@ export const CHAPTERS: Chapter[] = [
   { id: 'night', title: 'The night the sky cracked', unlock: 'from the start', text: [
     'Seven years ago the sky over the Marches split like river ice in spring. No thunder. Just cold teal light, and a silence in which you could hear iron falling.',
     'The fragments that fell that night were named rift ore. It never rusts, holds heat for weeks, and if you strike it right, it remembers who forged it.',
-    'The towns that survived live off the ore. Squads go into the rifts, forges burn all night, and the Guild writes every new alloy in its Book, with the name of whoever made it first.' ] },
+    'Where the big shards landed, smaller rifts opened across the Marches, each with its own ore and its own guardian. The towns that survived live off them. Squads raid the rifts, forges burn all night, and the Guild writes every new alloy in its Book, with the name of whoever made it first.' ] },
   { id: 'edge', title: 'The Rift under the town', unlock: 'clear your first ten rooms', text: [
     'The Crack is in the sky. The Rift is its shadow on the ground: a hole where the old capital stood.',
     'The capital went down floor by floor, and each floor kept something: a nave, a foundry, its saints.',
-    'The guardians came through with the ore. They keep the floors the way dogs keep a yard. Beat one and the way down opens.' ] },
+    'The guardians came through with the ore. They keep the floors the way dogs keep a yard. Beat one and the way down opens.',
+    'The Keep\'s chains can hold the way down open only so long. After each run they need time to draw tight again.' ] },
+  { id: 'breach', title: 'The gate crest', unlock: 'clear the Breach Deck', text: [
+    'The Breachguard fell the way a gate falls: slowly, then all at once. Under its plates there was only teal light, and the capital\'s old crest.',
+    '"That was our gate," said Bor. "Whatever is down there kept it."',
+    'Hordiy came to the edge that night with his chain and measured the way down twice. It had grown.' ] },
   { id: 'firstcraft', title: 'First smelt', unlock: 'forge your first item', text: [
     'Old Bor says ore hates being rushed. Three strikes: the first wakes the metal, the second teaches it a shape, the third decides whether it trusts you.',
     'Your first piece came out a little crooked. The Guild recorded it anyway. Here every object has a history, even the bad ones.' ] },
@@ -150,24 +163,36 @@ export const CHAPTERS: Chapter[] = [
     'You are not alone in the tunnels under the Wastes. Other squads, other forges, their own debts and their own dead.',
     'Some share water, some cut ropes. The Guild does not judge: the Book records only alloys. But people remember who did what in the dark.' ] },
   { id: 'heart', title: 'The Rift Heart', unlock: 'open your first chest', text: [
-    'Every Guild chest holds a Heart: a clot of ore that beats like something alive. Without one, no legendary piece can be forged.',
-    'Chests are given only to those who have already stood at a forge, and they cannot be sold. Keys are another matter: they are cut in the workshop on the bridge, and there are exactly ten thousand.' ] },
+    'Every chest from a guardian\'s hoard holds a Heart: a clot of ore that beats like something alive. Without one, no legendary piece can be forged.',
+    'A chest is bound to whoever won it and can never be sold. Keys can. The Guild cuts its own keys for those who serve it. The workshop on the bridge cuts ten thousand more, no more ever, and sells them.' ] },
+  { id: 'minisol', title: 'Little suns', unlock: 'find your first Minisol', text: [
+    'The first light out of the Crack was not teal. It was violet, and where it cooled it left beads of glass that stay warm in the hand.',
+    'The Marches call them Minisol: little suns. Builders work through the night by one. Tired squads wake to one.',
+    'They are bound to whoever finds them. Hordiy keeps his in a tin and says nothing in the Rift is free.' ] },
   { id: 'ground', title: 'Ground given back', unlock: 'raise the Keep to level 3', text: [
-    'Riftwatch Keep was built to watch. Hordiy built it to hold: chains sunk deep into the Rift\'s edge.',
+    'Riftwatch Keep was built to watch the Rift. Hordiy the Surveyor taught it to hold: chains sunk deep into the Rift\'s edge.',
     'Every level drives them deeper, and every time the Rift lets go of a little of what it swallowed. Stone first. Hordiy hopes for streets.' ] },
   { id: 'prism', title: 'Crystal Fault', unlock: 'reach squad power 40', text: [
     'Where the Crack touched the earth, crystal grew. It glows green and sings when a living person walks past.',
     'They say Mother Eos lost her sight here. She tells it differently: that here she saw for the first time.' ] },
+  { id: 'foundry', title: 'The capital\'s forge', unlock: 'open floor 5', text: [
+    'Halfway down, the Rift keeps a forge bigger than your whole town. Nobody stokes it. It burns anyway.',
+    'The oldest recipes in the Book were first struck here, before the fall. Some are still on the anvils, half-finished.',
+    'Bor stood at its door and took off his cap. "Whoever finishes what they started here," he said, "writes the last page of the Book."' ] },
   { id: 'spire', title: 'Bone Spire', unlock: 'reach squad power 140', text: [
     'The sky above the Spire is never clear. It is the spine of the creature that fell from the Crack first. Scavengers build bridges and huts on its ribs.',
     'Whoever reaches the top sees the Crack up close. None of them talk about what is there. But they forge differently afterwards.' ] },
   { id: 'well', title: 'The Listening Well', unlock: 'raise the Keep to level 6', text: [
     'Hordiy the Surveyor has measured every stone of the town twice. The last plot, the one he never lets anyone build on, sits over a well older than the town.',
     'On quiet nights the well hums. Not water: a low note, the same pitch the Crack makes before a surge. Hordiy keeps a notebook of the dates. The hum always comes a day early.',
-    '"Build on it, and whoever lives there will hear the Rift before it moves," he says, and hands you the key to the plot. "Just do not answer it."' ] },
+    '"Whoever keeps this plot will hear the Rift before it moves," he says, and hands you the key. "Just do not answer it."' ] },
   { id: 'bottom', title: 'The heart beneath', unlock: 'open floor 10', text: [
     'At the bottom, the Rift beats. Every Heart from every chest beats in time with it.',
     'Some say if it stops, the Crack will close. Others say the capital will come back up. Nobody knows which would be worse.' ] },
+  { id: 'skip', title: 'The skipped beat', unlock: 'clear the Heart of the Rift', text: [
+    'The last guardian fell at the bottom of the Rift, and for a moment nothing down there beat at all.',
+    'Every Heart in every chest in the Marches went still with it. Hordiy swears his tin of Minisol went cold in his pocket.',
+    'Then the beat came back. It did not stop. It skipped once, like a heart that has seen something it knows.' ] },
 ];
 
 // ---------- raid events ----------
@@ -228,10 +253,10 @@ export const ENCOUNTERS: Encounter[] = [
 export const FAQ: [string, string][] = [
   ['What is Riftforge?', 'A forge-and-delve game under a cracked sky. Take a hero down the Rift, bring back ore, forge gear and grow your town. Whoever forges a recipe first is written into the Book. In this prototype the Book lives in your browser; at launch first forgers are recorded on-chain.'],
   ['What is the Rift?', 'The Crack is the wound in the sky. The Rift is the hole beneath it, where the old capital fell. Each floor is one layer of that city.'],
-  ['What is Minisol?', 'Little suns: beads of rift light cooled to glass. They hurry builds, refill energy and upgrade heroes and gear. Get them from gifts, floor chests or devnet SOL. Bound to you, never sold.'],
+  ['What is Minisol?', 'Little suns: beads of the Crack\'s first light, cooled to violet glass. They hurry builds, refill energy and upgrade heroes and gear. Get them from gifts, floor chests and floor clears, or with devnet SOL. Bound to you, never sold.'],
   ['How much does it cost?', 'Playing is free. Beaten guardians leave chests, and Guild keys come with every guild level and with the daily tasks. At launch you can also buy keys: 1 SOL per key, at most 10 per wallet, 10,000 keys in total.'],
   ['What is gold for?', 'Gold is the game\'s own currency. You earn it on raids, from guardians, daily gifts and sales, and spend it on training, market heroes and road events. Gold is never paid out in SOL.'],
-  ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. A chest opened with a Guild key (earned in play) gives a Common, Uncommon or Rare hero: 70%, 24% and 6%. A chest opened with a bought key draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the forty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
+  ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. A chest opened with a Guild key (earned in play) gives a Common, Uncommon or Rare hero: 70%, 24% and 6%. A chest opened with a gold key (bought) draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the forty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
   ['Why can keys be sold but chests cannot?', 'Chests are bound to the player\'s wallet so bots cannot hoard them. A key is a regular token: you can transfer or resell it.'],
   ['How is randomness handled?', 'In the live game the chest result comes from verifiable on-chain randomness (VRF), so anyone can check that the odds are not rigged. This prototype uses the browser\'s random generator.'],
   ['How does co-op work in raids?', 'In the tunnels you can meet another squad. You can join forces, trade, or pass by. In the alpha these are other players\' squads; in this prototype they are Guild squads.'],
@@ -256,20 +281,20 @@ export const KEY_LIMIT_PER_WALLET = 10;
 export type BId = 'keep' | 'furnace' | 'hall' | 'tower' | 'sluice' | 'gate' | 'armory' | 'shrine' | 'workshop' | 'beacon';
 export interface BDef { id: BId; name: string; el: El; what: string; opens: number; go?: string; effect: (l: number) => string }
 export const BUILDINGS: BDef[] = [
-  { id: 'keep', name: 'Riftwatch Keep', el: 'iron', opens: 0, what: 'Its chains hold your island to the Rift. No building rises above the Keep.',
+  { id: 'keep', name: 'Riftwatch Keep', el: 'iron', opens: 0, what: 'Its chains pull land back out of the Rift. No building rises above the Keep.',
     effect: l => l >= 5 ? 'Buildings up to level ' + l + '. Two builders work at once.' : 'Buildings up to level ' + l + '.' },
   { id: 'furnace', name: 'Furnace', el: 'iron', opens: 1, go: 'forge', what: 'Forge gear from ore. Gear is the only way your heroes start every run and raid stronger.',
     effect: l => 'The strike zone is ' + (3 * l) + '% wider, so good strikes come easier.' },
   { id: 'hall', name: 'Hall of Oaths', el: 'crystal', opens: 2, go: 'squad', what: 'Where heroes train. Each level lets your heroes grow three levels higher.',
     effect: l => 'Hero levels up to ' + Math.max(3, 3 * l) + '.' },
-  { id: 'tower', name: 'Wardtower', el: 'bone', opens: 2, go: 'hold', what: 'Watches the Rift. Each level holds 2 more energy for runs.',
+  { id: 'tower', name: 'Wardtower', el: 'bone', opens: 2, go: 'hold', what: 'Reads the Rift\'s pulse. Each level holds 2 more energy for runs.',
     effect: l => 'Energy cap ' + (20 + 2 * l) + '. Runs start with +' + l + '% health.' },
   { id: 'gate', name: 'Raid Gate', el: 'thread', opens: 1, go: 'map', what: 'Sends squads into far rifts for their own ore and guardian chests.',
     effect: l => 'Raids ' + (4 * l) + '% faster.' },
   { id: 'sluice', name: 'Ore Sluice', el: 'copper', opens: 4, what: 'Washes ore and gold out of the Rift silt while you are away. Stores 8 hours.',
     effect: l => (l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4) + ' ore and ' + (5 * l) + ' gold an hour.' },
   // v16: buildings on the land the Rift gives back (Keep 3: the south shelf, Keep 5: the far ledge)
-  { id: 'armory', name: 'Armory', el: 'iron', opens: 3, what: 'Every hero hits harder in the Rift.',
+  { id: 'armory', name: 'Armoury', el: 'iron', opens: 3, what: 'Every hero hits harder in the Rift.',
     effect: l => '+' + (3 * l) + '% attack in runs' },
   { id: 'shrine', name: 'Spirit Shrine', el: 'crystal', opens: 3, what: 'Forge spirits heal more. From level 3, one revive a run.',
     effect: l => '+' + (4 * l) + '% spirit healing' + (l >= 3 ? ', revive at ' + (20 + 2 * l) + '% health' : '') },
@@ -281,12 +306,12 @@ export const BUILDINGS: BDef[] = [
 export const B_MAX = 10;
 /** v16: the island grows with the Keep. Each step raises new land with its own buildings. */
 export const LAND: { keep: number; ids: BId[]; name: string; line: string }[] = [
-  { keep: 3, ids: ['armory', 'shrine'], name: 'The south shelf', line: '"The Keep held, so the Rift let go. A stone shelf: room for an armory and a shrine."' },
+  { keep: 3, ids: ['armory', 'shrine'], name: 'The south shelf', line: '"The Keep held, so the Rift let go. A stone shelf: room for an armoury and a shrine."' },
   { keep: 5, ids: ['workshop', 'beacon'], name: 'The far ledge', line: '"Another ledge out of the mist. A workshop here, a beacon to guide the gold home."' },
 ];
 export const bGold = (id: BId, l: number) => (id === 'keep' ? 100 : 40) * l * l;
 export const bDust = (id: BId, l: number) => (id === 'keep' ? 20 : 10) * l;
-// Ore for level l: common for 2-3, rare for 4-6, epic for 7-9, legendary for 10.
+// Ore for level l: common for 2-3, rare for 4-6, mythic for 7-9, legendary for 10.
 export const bOre = (l: number): [Rarity, number] | null => l <= 1 ? null : l <= 3 ? [0, 3] : l <= 6 ? [1, 2] : l <= 9 ? [2, 2] : [3, 1];
 const KEEP_MIN = [0, 0.5, 1, 2, 3, 5, 8, 12, 15, 20, 30];
 export const bTime = (id: BId, l: number) => Math.round((id === 'keep' ? KEEP_MIN[l] : Math.max(0.5, KEEP_MIN[l] / 2)) * 60_000);

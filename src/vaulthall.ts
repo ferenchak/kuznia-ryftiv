@@ -11,7 +11,9 @@ export function vaultView() {
   const S = G.S, bk = S.bkeys ?? 0, canGuild = S.chests > 0 && bk > 0, canPaid = S.keys > 0 && S.pool.some(n => n > 0);
   // the tester extras sit in a small disclosure, so the hall keeps two buttons and one link
   const dev = `${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free tester key</button>'}${!S.betaChest && S.items.length ? '<button class="btn sm" id="claim">Claim beta chest</button>' : ''}`;
-  const count = (n: number, label: string, cls: string) => `<span class="vh16-c ${cls} ${n ? '' : 'zero'}"><b>${n}</b>${label}</span>`;
+  // icon and number chips; the words are in the label
+  const count = (n: number, label: string, cls: string, ic: string) => `<span class="vh16-c g17-c ${cls} ${n ? '' : 'zero'}" role="img" aria-label="${n} ${label}">${G.svg(ic, 16)}<b>${n}</b></span>`;
+  const IC_CHEST = '<path d="M3 10h18v10H3zM3 10l2-5h14l2 5M12 13v3"/>', IC_KEY = '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>';
   return `<section class="vh16" aria-labelledby="vh16-t">
     <div class="vh16-hall" aria-hidden="true">${limg('bg-vault', 'vh16-bg', '')}<span class="vh16-vig"></span>
       <span class="vh16-shafts"><i></i><i></i><i></i><i></i><i></i></span><canvas class="vh16-motes"></canvas><span class="vh16-floor"></span></div>
@@ -21,14 +23,14 @@ export function vaultView() {
       <div id="chestart" class="chest-stage vh16-chest ${S.chests || S.keys ? '' : 'empty'}"><div class="plinth"></div>${limg('chest', 'chest-img', S.chests || S.keys ? 'A chest on the pedestal' : 'The pedestal is empty')}<div class="burst"></div></div>
     </div>
     <div class="vh16-ui">
-      <div class="vh16-counts">${count(S.chests, S.chests === 1 ? 'chest' : 'chests', 'ch')}${count(bk, bk === 1 ? 'Guild key' : 'Guild keys', 'gk')}${count(S.keys, S.keys === 1 ? 'bought key' : 'bought keys', 'bk')}</div>
+      <div class="vh16-counts">${count(S.chests, S.chests === 1 ? 'Guild chest' : 'Guild chests', 'ch', IC_CHEST)}${count(bk, bk === 1 ? 'Guild key' : 'Guild keys', 'gk', IC_KEY)}${S.keys || S.keysBought ? count(S.keys, S.keys === 1 ? 'gold key' : 'gold keys', 'bk', IC_KEY) : ''}</div>
       ${canGuild || canPaid ? `<div class="vh16-open">${canGuild ? `<button class="btn primary big" id="open">Open chest<small>Up to Rare</small></button>` : ''}
-        ${canPaid ? `<button class="btn ${canGuild ? '' : 'primary'} big" id="open-paid">${canGuild ? 'Bought chest' : 'Open bought chest'}<small>Up to Legendary</small></button>` : ''}</div>`
-        : `<p class="vh16-why">${!S.chests && !S.keys ? 'No chest yet. Guardians in the Rift drop them.' : 'You need a key. Earn Guild keys from daily tasks and guild levels.'}</p>`}
+        ${canPaid ? `<button class="btn ${canGuild ? 'g17-brass' : 'primary'} big" id="open-paid">Gold key chest<small>Up to Legendary</small></button>` : ''}</div>`
+        : `<p class="vh16-why">${!S.chests && !S.keys ? 'No chest yet. Guardians in the Rift drop them.' : 'You need a key. Guild keys come from daily tasks, guild levels and deep runs.'}</p>`}
       <div class="vh16-more">
         <button class="vh16-link" id="vh-odds">Odds and keys</button>
         ${canPaid || S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Get a key</button>'}
-        ${dev ? `<details class="vh16-dev"><summary>Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
+        ${dev ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
       </div>
     </div>
   </section>`;
@@ -38,7 +40,7 @@ function oddsSheet() {
   const S = G.S, left = S.pool.reduce((a, b) => a + b, 0);
   sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Odds and keys</h2>
     <p class="sh16-line">Guild key: Common ${GUILD_ODDS[0]}%, Uncommon ${GUILD_ODDS[1]}%, Rare ${GUILD_ODDS[2]}%.</p>
-    <p class="sh16-line">Bought key: draws from the fixed pool below, the only source of Mythic and Legendary heroes.</p>
+    <p class="sh16-line">Gold key (bought): draws from the fixed pool below, the only source of Mythic and Legendary heroes.</p>
     <div class="pool vh16-pool">${HERO_POOL.map((n, i) => `<div class="prow" style="--rc:${TIER_COLOR[i]}"><b>${TIER[i]}</b><span class="pbar"><i style="width:${S.pool[i] / n * 100}%"></i></span><small>${S.pool[i].toLocaleString('en')} left</small><em>${left ? (S.pool[i] / left * 100).toFixed(2) : 0}%</em></div>`).join('')}</div>
     <p class="sh16-from">${S.keysBought} of ${KEY_LIMIT_PER_WALLET} keys bought. At launch: 1 SOL a key, ${TOTAL_KEYS.toLocaleString('en')} in total, draws by on-chain VRF. Chests and Guild keys are bound to you.</p>
     <details class="odds"><summary>Odds for each hero</summary>${G.oddsTable()}</details></div>`, () => {});

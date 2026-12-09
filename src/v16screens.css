@@ -38,8 +38,8 @@
 .gt-txt .g16-r { color: color-mix(in srgb, var(--tc) 70%, #eef1f5); }
 /* owned heroes: the tier frame */
 .gt.hero:not(.lk) { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 75%, #141824); }
-.gt.hero.t4:not(.lk) { box-shadow: inset 0 0 0 1.5px #f0b43c, inset 0 0 0 3px #141824, inset 0 0 0 4px #f0b43c66; }
-.gt.hero.t3:not(.lk) { box-shadow: inset 0 0 0 1.5px #a764ff, inset 0 0 0 3px #141824, inset 0 0 0 4px #a764ff55; }
+.gt.hero.t4:not(.lk) { box-shadow: inset 0 0 0 1.5px #c99a4b, inset 0 0 0 3px #141824, inset 0 0 0 4px #c99a4b66; }
+.gt.hero.t3:not(.lk) { box-shadow: inset 0 0 0 1.5px #9b5cff, inset 0 0 0 3px #141824, inset 0 0 0 4px #9b5cff55; }
 /* heroes not found: grey, dark, no rim or glow */
 .gt.lk { background: #10131b; box-shadow: inset 0 0 0 1px #232a38; }
 .gt.lk .gt-art { background: #151923; border-bottom-color: #232a38; }
@@ -318,3 +318,87 @@ html.in-stage .vh16-centre { width: 400px; top: 42%; }
 .nb16-b b { font: 600 12.5px var(--ui); text-align: center; }
 .nb16-b.empty { opacity: .5; }
 .nb16-ro { margin: 14px 0 0; text-align: center; color: #8e96a8; font-size: 12.5px; }
+
+/* =====================================================================
+   v17 round 3: compact tiles (grid.ts tileHTML, class g17).
+   The name sits on the art under a short ink scrim, with the level or count on the same line. Rarity is one 3 px bar
+   in the ramp (slate, moss, cyan, violet, brass) plus 1 to 5 pips, so it never rests on colour alone. Hero tiles carry
+   a class mark top left and power in brass top right. No motion.
+   ===================================================================== */
+.g16 { gap: 6px; align-items: start; }
+.gt.g17 .gt-art { border-bottom: 3px solid var(--tc); }
+.g17-cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 20px 7px 6px;
+  background: linear-gradient(180deg, #14182400, #141824d0 48%, #141824f5); text-align: left; pointer-events: none; }
+.g17-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 8px; }
+.g17-top small { flex: none; font: 600 12px/1 var(--ui); color: #c3c9d5; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000c; }
+.g17-name { display: block; width: 100%; min-width: 0; font: 600 13px/1.2 var(--ui); color: #f1f3f7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000c;
+  background: none; -webkit-text-fill-color: currentColor; }
+.g17-pips { display: flex; gap: 4px; padding-left: 1px; }
+.g17-pips i { width: 6px; height: 6px; rotate: 45deg; border-radius: 1px; background: var(--tc); box-shadow: 0 0 0 1.5px #141824; }
+.gt.g17.lk .g17-name { color: #8e96a8; font-weight: 500; }
+.g17-cls { position: absolute; left: 6px; top: 6px; z-index: 2; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%;
+  background: #141824e6; color: #d6dbe5; box-shadow: inset 0 0 0 1px #3a4252; }
+.g17-cls svg { stroke-width: 2; }
+.g17-pw { position: absolute; right: 6px; top: 6px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px;
+  background: #141824e6; color: #f2d79a; font: 700 12.5px/1.5 var(--ui); font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px #c99a4b55; }
+.g17-cls.sq { color: #3fe6ff; box-shadow: inset 0 0 0 1.5px #3fe6ff; }
+.g17-st { position: absolute; left: 6px; top: 6px; z-index: 2; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #141824e6; color: #cfd5e6; box-shadow: inset 0 0 0 1px #3a4252; }
+.g17-st.on { color: #3fe6ff; box-shadow: inset 0 0 0 1.5px #3fe6ff; }
+.g17-ser { top: auto !important; bottom: auto; right: auto !important; left: 34px; top: 6px !important; }
+/* tags (Worn, Listed) sit top left; the class mark takes that corner on heroes, so their state reads in the caption */
+.gt.g17 .gt-tag { z-index: 2; }
+/* heroes: the painting stands a little higher so the face clears the caption */
+.gt.g17.hero .g16-hero { top: 0; height: 94%; }
+/* gear, ore and keys: four across on a 390 px phone, the art lifted above the caption, the name may take two lines */
+@container (min-width: 340px) and (max-width: 539px) { .g16:has(> .gt.inv) { --cols: 4; } }
+.gt.g17.inv .g16-item, .gt.g17.inv .g16-gem { translate: 0 -9%; }
+.gt.g17.inv .g16-gem { translate: -50% -59%; }
+.gt.g17.inv .g17-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 12px; line-height: 1.15; hyphens: auto; overflow-wrap: normal; letter-spacing: -.1px; }
+.gt.g17.inv .g17-cap { padding: 16px 6px 5px; gap: 3px; }
+.gt.g17.inv .gt-n { box-shadow: inset 0 0 0 1.5px #3a4252; }
+/* market: the price and its move against the last sale, a 36 px Buy (44 px hit area) */
+.g17-foot { flex-wrap: nowrap !important; padding: 6px 6px 7px 8px; gap: 4px; }
+.g17-pp { display: grid; gap: 0; min-width: 0; }
+.g17-pp .g16-price b { font-size: 14px; }
+.g17-vs { font: 600 12px/1.25 var(--ui); color: #b4bccb; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.g17-vs i { font-style: normal; font-size: 9px; margin-right: 2px; vertical-align: 1px; }
+.g17-vs.lo { color: #8fd18a; }
+.g17-vs.hi { color: #ffb35a; }
+.b16.g17-buy { flex: none; min-height: 36px !important; min-width: 44px; padding: 0 10px; }
+.gt.mk .gt-foot .b16.g17-buy { flex: none !important; }
+/* the market's devnet note lives behind the i button at the end of the key row */
+.g17-mode { display: flex; align-items: center; gap: 8px; }
+.g17-info { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 12px; background: #141824; box-shadow: inset 0 0 0 1px #3a4252; color: #b4bccb; cursor: pointer; }
+.g17-info svg { stroke: currentColor; }
+.g17-info:hover { color: #fff; }
+.g17-info:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+/* heroes bar: show, filters and auto-equip on one 44 px row */
+.g17-eq { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: auto; padding: 0 12px; border-radius: 12px; border: 1px solid #3a4252; background: #141824; color: #e8ebf1; font: 600 13.5px var(--ui); cursor: pointer; white-space: nowrap; }
+.g17-eq svg { stroke: #c99a4b; }
+.g17-eq:hover { border-color: #c99a4b; }
+.g17-eq:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+.hg16-bar .f16-row { flex-wrap: nowrap !important; }
+@media (max-width: 420px) { .hg16-bar .mk16-fbtn { font-size: 0; gap: 0; padding: 0 11px; } .hg16-bar .mk16-fbtn .mk16-n { font-size: 11px; margin-left: 4px; } .g17-eq { padding: 0 10px; } }
+/* vault: icon and number chips; one text-link style (underlined cyan); the gold-key chest as an outlined brass button */
+.vh16 .vh16-c.g17-c { align-items: center; gap: 6px; padding: 0 12px 0 10px; min-height: 32px; }
+.vh16 .vh16-c.g17-c svg { stroke: #c99a4b; }
+.vh16 .vh16-c.g17-c.bk svg { stroke: #f2d79a; }
+.vh16 .vh16-c.g17-c b { font-size: 14px; }
+.vh16 .vh16-link, .vh16 .vh16-dev summary { color: #3fe6ff; font: 600 14px var(--ui); text-decoration: underline; text-underline-offset: 4px; }
+.vh16 .vh16-link:hover, .vh16 .vh16-dev summary:hover { color: #9ff3ff; }
+.vh16 .vh16-dev summary::before { display: none; }
+.vh16 .btn.g17-brass { background: #141824cc; border: 2px solid #c99a4b; color: #f2d79a; box-shadow: none; }
+.vh16 .btn.g17-brass:hover { background: #c99a4b22; }
+.vh16 .btn.g17-brass small { color: #e2c48a; }
+/* the first chest's one line, above the hero's own */
+.first-beat { margin: 0 0 8px; font-style: italic; color: #d6dbe5; }
+@media (max-width: 380px) { .vh16 .vh16-open .btn.big { font-size: 17px; padding-inline: 8px; } }
+/* item sheet: bigger art, and the piece against what the lead hero wears */
+.sh16-art.small.gear { width: 160px; max-width: 160px; }
+.g17-cmp { margin: 0 0 8px; font: 500 14px/1.4 var(--ui); color: #cfd5e6; }
+.g17-cmp b { font: 700 16px var(--ui); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.g17-cmp.up b { color: #8fd18a; }
+.g17-cmp.down b { color: #ffb35a; }
+/* the fallback glyph goes once the painted art has loaded */
+.sh16-art:has(> img.ok) > .g16-gl, .gt-art:has(> img.ok) > .g16-gl, .mk16-pi:has(> img.ok) > .g16-gl { display: none; }
+.sh16-art > .g16-item { position: absolute; inset: 0; width: 80%; height: 80%; margin: auto; }

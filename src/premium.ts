@@ -51,7 +51,7 @@ export function premiumSheet() {
     const S = cx().S(), last = (S.trades ?? []).find(t => t.text.includes('Minisol') && t.sig);
     return `<div class="ec-body">
       <p class="rg-bal">${glassIcon(30)}<b>${fmtN(glassBalance())}</b></p>
-      <p class="rg-lore">Beads of the Crack's first light, cooled to glass. Each burns like a little sun.</p>
+      <p class="rg-lore">Beads of the Crack's first light, cooled to violet glass. Each burns like a little sun.</p>
       <p class="ec-line">Hurry builds, refill energy, train past the Hall, upgrade gear. Bound to you.</p>
       <ul class="rg-packs">${PREMIUM_PACKS.map(p => `<li><span class="rg-pk">${glassIcon(22)}<b>${p.glass.toLocaleString('en')}</b><small>${p.name}</small></span>
         <button class="btn sm ${S.wallet ? 'primary' : ''}" data-pack="${p.id}">${S.wallet ? `${p.sol} devnet SOL` : 'Connect wallet'}</button></li>`).join('')}</ul>

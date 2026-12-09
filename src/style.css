@@ -288,16 +288,17 @@ small.muted { display: block; font-size: 12px; margin-top: 8px; }
 /* ---------- hero cards ----------
    A collectible card. The painted hero is the same on every tier; the tier owns the backdrop, the frame and the details:
    common plain stone, uncommon green, rare blue with corner brackets, mythic violet with a rune ring, legendary gold with rays and foil. */
-.t0 { --tc: #aab3c2; --tb1: #f3f5f8; --tb2: #b3bdca; --tb3: #7d8899; }
-.t1 { --tc: #4fc27a; --tb1: #e3f7ea; --tb2: #6fcf92; --tb3: #237a4a; }
-.t2 { --tc: #3f9cff; --tb1: #e2efff; --tb2: #6aaeff; --tb3: #1f58b8; }
+/* One rarity ramp from the palette (data.ts TIER_COLOR): slate, moss, cyan, violet, brass. */
+.t0 { --tc: #8e96a8; --tb1: #eef0f4; --tb2: #b4bccb; --tb3: #5d6578; }
+.t1 { --tc: #6c8458; --tb1: #e7eddf; --tb2: #94ad7e; --tb3: #3f5232; }
+.t2 { --tc: #3fe6ff; --tb1: #e0fbff; --tb2: #74ecff; --tb3: #12798b; }
 .t3 { --tc: #9b5cff; --tb1: #efe4ff; --tb2: #a97cf2; --tb3: #4e2a9e; }
-.t4 { --tc: #f0b43c; --tb1: #fff6dc; --tb2: #f4c457; --tb3: #9a6410; }
+.t4 { --tc: #c99a4b; --tb1: #f8eedb; --tb2: #dcb56d; --tb3: #7a5a22; }
 .hcard { --rx: 0deg; --ry: 0deg; position: relative; width: 210px; aspect-ratio: 3 / 4.2; border-radius: 16px; overflow: hidden; flex: none; isolation: isolate;
   transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .15s ease-out, box-shadow .3s;
   border: 3px solid var(--tc); box-shadow: 0 1px 0 #fff inset, 0 10px 26px #1b233033; background: var(--tb1); }
 .hcard.t3 { box-shadow: 0 10px 26px #1b233033, 0 0 22px #9b5cff55; }
-.hcard.t4 { border-color: transparent; background: linear-gradient(var(--tb1), var(--tb1)) padding-box, linear-gradient(135deg, #fff3c4, #d99a1c 30%, #fff1b8 50%, #b87a10 72%, #ffe9a6) border-box; box-shadow: 0 10px 26px #1b233033, 0 0 30px #f0b43c77; }
+.hcard.t4 { border-color: transparent; background: linear-gradient(var(--tb1), var(--tb1)) padding-box, linear-gradient(135deg, #fff3c4, #d99a1c 30%, #fff1b8 50%, #b87a10 72%, #ffe9a6) border-box; box-shadow: 0 10px 26px #1b233033, 0 0 30px #c99a4b77; }
 .hcard.big { width: 240px; }
 .hc-bg { position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at 50% 38%, var(--tb1) 0%, var(--tb2) 48%, var(--tb3) 100%); }
 .t3 .hc-bg::before, .t3.showcase .sc-glow::before { content: ''; position: absolute; left: 50%; top: 40%; width: 86%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
@@ -598,6 +599,8 @@ select option { background: var(--surf); }
   .t-line { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 24px; margin: 32px -24px 36px; padding: 0 24px 8px; gap: 12px; text-align: left; }
   .t-line li { flex: 0 0 46%; scroll-snap-align: start; }
   .tale-p img { object-position: 50% 50%; }
+  /* slide 2: the guardian stands right of centre; frame on its head, not the empty snow */
+  .tale-p:nth-child(2) img { object-position: 70% 50%; }
   .tale-cap p { font-size: 18px; }
 }
 
@@ -631,7 +634,7 @@ select option { background: var(--surf); }
 .station.alert::after { content: ''; position: absolute; top: 12px; right: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--heat); box-shadow: 0 0 0 4px #ffffffcc; }
 .showcase { position: relative; min-height: 470px; border-radius: 24px; overflow: hidden; isolation: isolate; border: 3px solid var(--tc);
   background: radial-gradient(circle at 50% 36%, var(--tb1) 0%, var(--tb2) 46%, var(--tb3) 100%); box-shadow: 0 16px 40px #1b233033; }
-.showcase.t4 { box-shadow: 0 16px 40px #1b233033, 0 0 40px #f0b43c66; }
+.showcase.t4 { box-shadow: 0 16px 40px #1b233033, 0 0 40px #c99a4b66; }
 .sc-glow { position: absolute; inset: 0; z-index: -1; }
 .sc-art { position: absolute; left: 50%; bottom: 120px; width: min(92%, 440px); height: calc(100% - 150px); transform: translateX(-50%); object-fit: contain; object-position: 50% 100%;
   filter: drop-shadow(0 14px 12px #1b233077); }
@@ -1145,7 +1148,7 @@ html.in-run, html.in-run body { overflow: hidden; }
 .hr-card b { font: 700 21px/1.05 var(--display); }
 .hr-card span { font: 500 13px/1.35 var(--ui); flex: 1; }
 .hr-card em { font: 700 11px var(--ui); font-style: normal; padding: 2px 8px; border-radius: 6px; background: #e4e9ef; }
-.hr-card.r1 em { background: #3f9cff; color: #0b1f3a; } .hr-card.r2 em { background: #9b5cff; color: #1c2029; } .hr-card.r3 em { background: #f0b43c; color: #3a2a0b; }
+.hr-card.r1 em { background: #3fe6ff; color: #0b2a33; } .hr-card.r2 em { background: #9b5cff; color: #141824; } .hr-card.r3 em { background: #c99a4b; color: #2a1f0b; }
 .hr-card i { font-style: normal; font-size: 10px; letter-spacing: 2px; color: var(--teal); }
 .hr-card:focus-visible { outline: 3px solid #3fd6f0; outline-offset: 3px; }
 .hr-pausebox { display: grid; gap: 12px; max-width: 360px; }
@@ -2008,3 +2011,12 @@ html.in-stage .dock { grid-template-columns: repeat(5, minmax(0, 116px)); }
 .dk-ic[src*="ic-hold-sm"] { scale: 1.08; }
 .dock > button.dk > span { line-height: 14px; min-height: 14px; white-space: nowrap; }
 .dock > button.dk { justify-content: flex-end; }
+
+/* v17 round 3: 12 px floor for labels people have to read (dock, tiles, haul, chips, sheets) */
+@media (max-width: 370px) { .dock > button.dk > span { font-size: 12px; } }
+.mtile small, .htile small, .qbtn small { font-size: 12px; }
+.htile em { font-size: 12px; }
+.hud .chip .chg-n small { font-size: 12px; }
+.gt-tag, .gt-hint, .hc16-slot small, .hc16-moves button { font-size: 12px; }
+.ec-chip small, .hu-name small, .rd-rift .ec-what small { font-size: 12px; }
+.hu-name small { color: #a8b0c0; }

@@ -63,6 +63,7 @@ export async function energySheet(opts: { practise?: () => void } = {}) {
   const body = () => {
     const n = energy(), cap = energyCap(), wait = msUntil(RUN_COST), price = refillPrice(), gifts = giftEnergyReady();
     return `<div class="ec-body">
+      <p class="rg-lore">Each run, the Keep's chains hold the way down open. Then they need time to draw tight again.</p>
       <div class="en-meter" role="img" aria-label="${n} of ${cap} energy"><span class="en-big">${boltIcon(28)}<b>${n}</b><small>/ ${cap}</small></span>
         <span class="en-bar"><i style="width:${Math.min(100, n / cap * 100)}%"></i></span></div>
       <p class="ec-line">${n >= RUN_COST ? `Enough for ${Math.floor(n / RUN_COST)} ${Math.floor(n / RUN_COST) === 1 ? 'run' : 'runs'}.` : `Next run in ${fmtLeft(wait)}.`} A run costs ${RUN_COST}. One point every ${Math.round(regenMs() / 60000)} min${n >= cap ? ', paused while full' : ''}.</p>

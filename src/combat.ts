@@ -70,7 +70,7 @@ export function clash(rift: { id: string; name: string; minPower: number }, squa
   const m = d.modal(`<div class="panel clash">
     <div class="arena" id="arena">${d.img(g.kind === 'beast' ? 'enc-beast' : 'enc-cavein', 'arena-fallback')}<div class="floats"></div></div>
     <div class="clash-body">
-      <div class="foe"><div><small class="kicker">Guardian of ${rift.name}</small><h2>${g.name}</h2></div>
+      <div class="foe"><div><small class="kicker">Guardian of the ${rift.name.replace(/^the\s+/i, '')}</small><h2>${g.name}</h2></div>
         <div class="intent" id="intent" aria-live="polite"></div></div>
       <div class="hpbar foe-bar"><i id="ehp"></i><span id="ehpt"></span></div>
       <div class="skills" id="skills">${squad.map((h, i) => `<button class="skill" data-i="${i}" style="--cc:${CLASSES[h.cls].color}">

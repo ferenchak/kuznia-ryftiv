@@ -1,4 +1,4 @@
-// Hold the Rift: an endless defense on Canvas 2D. One hero, waves out of the crack, harder every second.
+// The Rift run: an endless defense on Canvas 2D. One hero, waves out of the crack, harder every second.
 // The run always ends in defeat; everything picked up is kept. main.ts turns the result into gold, dust and ore.
 import type { Power } from './data';
 import { sfx } from './sound';
@@ -157,9 +157,28 @@ type BossAtk = 'slam' | 'summon' | 'charge' | 'volley' | 'ring';
 interface Guardian { name: string; art: number; r: number; filter: string; seq: BossAtk[]; extra: BossAtk }
 // v16: mini-guardians stand in rooms 10, 20, 30 and 40: the guardians' figures at lower health, with an escort.
 const MINIS = ['Breach sentry', 'Geode brood', 'Carapace knight', 'Hollow herald'];
-/** A line under each guardian's and mini-guardian's name on its entrance card (same order as BOSSES and MINIS). */
-const BOSS_LINE = ['It held the city gate. Now it holds the way down.', 'She grows her children in stone. Break the shells first.', 'Its shell turns blades. Strike when it charges past.', 'Empty armour, full of the Rift. It never tires.'];
-const MINI_LINE = ["The Breachguard's sentry. It reports every step you take.", "Mother Geode's children. Crack them before they hatch more.", 'Sworn to the Tyrant. Its charge runs in a lane: step aside.', 'It announces the Colossus. Silence it.'];
+/** v17: one guardian per floor (index depth - 1): its name and the line under it on its entrance card. The four guardian
+ *  bodies in BOSSES (art, size, attack order) still take turns; only who they are changes from floor to floor. */
+const GUARDIAN_NAME = ['The Breachguard', 'Mother Geode', 'The Carapace Tyrant', 'The Hollow Colossus', 'The Slag Marshal',
+  'The Reliquary Mother', 'The Lamp-Eater', 'The Glass Abbot', 'The Engine Knight', 'The Heartmother'];
+const GUARDIAN_LINE = [
+  'It held the city gate. Now it holds the way down.',
+  'She grows her children in the nave\'s ash. Break the shells first.',
+  'It feeds on the cables. Its shell turns blades. Strike when it charges past.',
+  'Empty armour, strung on wires. It never tires.',
+  'It walked into the capital\'s furnace in full armour and came out wearing the furnace.',
+  'She lays her stones among the saints\' bones. Break the shells first.',
+  'It eats the lamplight and charges at what is left. Step aside.',
+  'Empty armour full of the Crack\'s first light. Minisol grows on its plates.',
+  'The city\'s heart wound it like a clock. Every third swing, it charges.',
+  'She keeps the beat at the bottom. Every Heart you carry beats faster here.',
+];
+const guardianName = (depth: number) => GUARDIAN_NAME[Math.max(0, depth - 1) % GUARDIAN_NAME.length];
+const guardianLine = (depth: number) => GUARDIAN_LINE[Math.max(0, depth - 1) % GUARDIAN_LINE.length];
+/** A floor's minis serve the guardian below them (MINIS order), so their lines name nobody they have not met. */
+const MINI_LINE = ['A sentry of the gate. It reports every step you take.', 'A brood from the stone mother. Crack them before they hatch more.', 'Sworn to the shell. Its charge runs in a lane: step aside.', 'It announces the one below. Silence it.'];
+/** "Guardian of the Breach Deck": the floor's name in a sentence takes a lower-case "the". */
+const ofThe = (name: string) => 'the ' + name.replace(/^the\s+/i, '');
 const BOSSES: Guardian[] = [
   // v14: each guardian has its own painted figure (enemy-14..17), drawn in the same style as the heroes.
   { name: 'The Breachguard', art: 14, r: 52, filter: 'none', seq: ['slam', 'summon', 'charge'], extra: 'ring' },
@@ -275,10 +294,11 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         <div class="hr-xpw"><b class="hr-lv">Lv 1</b><span class="hr-hpn" role="img" aria-label="Health"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14S2 10 2 5.5A3 3 0 018 4a3 3 0 016 1.5C14 10 8 14 8 14z"/></svg><b aria-hidden="true"></b></span><div class="hr-xp"><i></i></div></div>
         <div class="hr-stats">${o.mode === 'delve' ? '' : '<b class="hr-time">0:00</b>'}${o.mode === 'delve' ? '<span class="hr-gold" role="img" aria-label="0 gold banked"><i class="hr-coin" aria-hidden="true"></i><b aria-hidden="true">0</b></span>' : ''}<span class="hr-ore" role="img" aria-label="0 ore"><svg class="hr-gem" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 5-6 9-6-9z"/><path d="M2 6h12M8 1L5.5 6 8 15l2.5-9z" fill="none"/></svg><b aria-hidden="true">0</b></span></div>${o.mode === 'delve' ? `<div class="hr-roomw"><ol class="hr-rooms" aria-hidden="true">${stripHtml(0)}</ol><b class="hr-rn">1/${LAST}</b></div>` : ''}
         <div class="hr-boss" hidden><b></b><div><i></i></div></div></div>
-      <div class="hr-bossintro" hidden aria-live="polite" style="animation-duration:2.6s"><small>Guardian of ${o.floorName ?? `Floor ${o.depth}`}</small><b></b><span class="hr-bossline" style="display:block;max-width:30ch;margin:6px auto 0;font:500 13px/1.35 var(--ui);color:#d9d2c3;text-wrap:balance"></span></div>
+      <div class="hr-bossintro" hidden aria-live="polite" style="animation-duration:2.6s"><small>Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}</small><b></b><span class="hr-bossline" style="display:block;max-width:34ch;margin:6px auto 0;font:500 13px/1.35 var(--ui);color:#d9d2c3;text-wrap:balance"></span></div>
       <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>${o.hero.sp.name}</span></button>
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
-      <p class="hr-hint">${o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still and your hero attacks. Clear the room, then take the door at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p></div>${o.mode === 'delve' && !portrait ? `
+      <p class="hr-hint">${o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still to attack. Clear the room, then take the gate at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the bolt for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p>
+      <p class="hr-rname" hidden aria-live="polite"><b></b><span></span></p></div>${o.mode === 'delve' && !portrait ? `
       <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p><h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
       <aside class="hr-side r" aria-label="Floor"><h3>Floor ${o.depth}</h3><p class="hs-dec">Rooms 1 to ${Math.min(10, LAST)} of ${LAST}</p><ol class="hs-floor">${sideHtml(0)}</ol></aside>` : ''}`;
     document.body.appendChild(root);
@@ -291,6 +311,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const hud = { ore: -1, gold: -1, lv: -1, room: -1, boss: '' };
     const supBtn = root.querySelector<HTMLButtonElement>('.hr-super')!, supRing = root.querySelector<SVGCircleElement>('.cd')!;
     const over = root.querySelector<HTMLElement>('.hr-over')!, joy = root.querySelector<HTMLElement>('.hr-joy')!, hint = root.querySelector<HTMLElement>('.hr-hint')!;
+    // v17 round 3: the room's name and how it plays, as a line of text under the HUD for a moment (never over the hero).
+    const rnameEl = root.querySelector<HTMLElement>('.hr-rname')!; let rnameT = 0;
+    const roomName = (name: string, tip: string) => { rnameEl.querySelector('b')!.textContent = name; rnameEl.querySelector('span')!.textContent = tip; rnameEl.hidden = false; rnameEl.classList.remove('on'); void rnameEl.offsetWidth; rnameEl.classList.add('on'); rnameT = 2.2; };
 
     // art
     const load = (src: string) => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
@@ -527,16 +550,18 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (waves.length) spawnWave(waves.shift()!);
       if (rest) plate(SPOT.x, SPOT.y - 90, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
       if (treasure) plate(SPOT.x, SPOT.y - 80, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
-      if (rt) plate(WW / 2, WH - 260, rt === 'dark' ? '#bfc6d6' : '#7cf3d4', TYPE_NAME[rt], TYPE_TIP[rt]);
+      if (rt) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else rnameEl.hidden = true;
+      // The how-to-play line belongs to the first two rooms only.
+      if (delve && room > 2) hint.classList.add('gone');
       if (isBigRoom()) {
         // The guardian's entrance, 1.2 s: the gate slams shut, its name card shows, the camera nudges toward it.
         // With reduced motion only the name card shows. Foes stand still until it is over.
         const mini = kindOf(room) === 'mini';
-        const gi = mini ? (o.depth + decade) % MINIS.length : (o.depth - 1) % BOSSES.length;
+        const gi = (o.depth - 1) % MINIS.length;
         // The card stays up longer than the 1.2 s entrance (2.6 s) so its third line can be read.
-        introT = 1.2; cardT = 2.6; surgeT = 2; introEl.querySelector('b')!.textContent = mini ? MINIS[gi] : BOSSES[gi].name;
-        introEl.querySelector('small')!.textContent = mini ? `Mini-guardian, room ${room}` : `Guardian of ${o.floorName ?? `Floor ${o.depth}`}`;
-        introEl.querySelector('.hr-bossline')!.textContent = mini ? MINI_LINE[gi] : BOSS_LINE[gi]; introEl.hidden = false;
+        introT = 1.2; cardT = 2.6; surgeT = 2; introEl.querySelector('b')!.textContent = mini ? MINIS[gi] : guardianName(o.depth);
+        introEl.querySelector('small')!.textContent = mini ? `Mini-guardian, room ${room}` : `Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}`;
+        introEl.querySelector('.hr-bossline')!.textContent = mini ? MINI_LINE[gi] : guardianLine(o.depth); introEl.hidden = false;
         if (!reduced()) { shakeIt(mini ? 4 : 7); sfx('chest'); }
       }
     }
@@ -568,6 +593,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (treasure && !chestOpen && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { chestOpen = true; sfx('chest'); roomClear('Cache opened', SPOT.x, SPOT.y - 10); }
       if (roomOpen) clearT += dt;
       if (introT > 0) introT -= dt;
+      if (rnameT > 0) { rnameT -= dt; if (rnameT <= 0) rnameEl.hidden = true; }
       if (cardT > 0) { cardT -= dt; if (cardT <= 0) introEl.hidden = true; }
       // Spike traps bite while the room is shut: the hero standing on a plate when its spikes come up takes a hit.
       if (traps.length && !roomOpen && roomT > 2) for (const tr of traps) {
@@ -584,7 +610,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (!roomOpen && rt === 'ambush' && waves.length && (alive <= 2 || waveT > 7)) spawnWave(waves.shift()!);
       if (!roomOpen && !alive && !floorDone && !treasure) {
         if (waves.length) spawnWave(waves.shift()!);
-        else if (room >= LAST) { floorDone = true; roomClear('Floor cleared', lastKill.x, lastKill.y); if (kindOf(room) === 'boss') plate(WW / 2, ROOM_TOP + 230, '#ffc247', 'The guardian falls.', 'The way down is open.'); return; }
+        else if (room >= LAST) { floorDone = true; roomClear('Floor cleared', lastKill.x, lastKill.y); if (kindOf(room) === 'boss') plate(WW / 2, ROOM_TOP + 230, '#ffc247', o.tutorial ? 'The Breachguard falls back.' : 'The guardian falls.', o.tutorial ? 'It will wait for you in room 50.' : 'The way down is open. A floor gift waits in Gifts.'); return; }
         else {
           roomClear('Room clear', lastKill.x, lastKill.y);
           // After the elites of rooms 15 and 35 a warp broker appears: a power for part of your health, or walk past.
@@ -702,8 +728,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (enemies.length >= MAXE && k !== 'boss' && k !== 'mini') return;
       // A guardian is the boss body re-dressed: its own art, size and tint, and a fixed attack order.
       // v16: a mini-guardian is a guardian's figure at 42% of its health, a little smaller, hitting 20% softer.
-      const mini = k === 'mini', mi = (o.depth + decade) % BOSSES.length;
-      const g = k === 'boss' ? BOSSES[(o.depth - 1 + (delve ? 0 : bossN++)) % BOSSES.length] : mini ? { ...BOSSES[mi], name: MINIS[mi] } : undefined;
+      const mini = k === 'mini', mi = (o.depth - 1) % BOSSES.length, bn = o.depth - 1 + (delve ? 0 : bossN++);
+      const g = k === 'boss' ? { ...BOSSES[bn % BOSSES.length], name: guardianName(bn + 1) } : mini ? { ...BOSSES[mi], name: MINIS[mi] } : undefined;
       // Guardians are 1.6 times a foe's size on screen (hitbox 1.25 times), and hit 15% softer on depth 1.
       const d: EDef = mini ? { ...ENEMIES.boss, boss: false, mini: true, art: g!.art, r: g!.r * 1.05, hp: ENEMIES.boss.hp * 0.42, dmg: ENEMIES.boss.dmg * 0.8 * (o.depth <= 1 ? 0.85 : 1) }
         : g ? { ...ENEMIES.boss, art: g.art, r: g.r * 1.25, dmg: ENEMIES.boss.dmg * (o.depth <= 1 ? 0.85 : 1) } : ENEMIES[k];
@@ -1767,7 +1793,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (fl > 0) { const sc = silOf(e.d.art); if (sc) { ctx.globalAlpha = fl; ctx.drawImage(sc, -s / 2, -s * ar / 2 - e.d.r * 0.3, s, s * ar); } }
         ctx.restore();
       } else { ctx.fillStyle = '#2f8f86'; ctx.beginPath(); ctx.arc(e.x, e.y, e.d.r, 0, 7); ctx.fill(); }
-      if (e.d.elite && !e.d.boss && e.hp < e.max && !e.dead) { ctx.fillStyle = '#1b2330'; ctx.fillRect(e.x - e.d.r, e.y - hover - e.d.r * 1.6, e.d.r * 2, 6); ctx.fillStyle = e.d.boss ? '#ff6b5b' : '#f3e2bf'; ctx.fillRect(e.x - e.d.r, e.y - hover - e.d.r * 1.6, e.d.r * 2 * Math.max(0, e.hp / e.max), 6); }
+      if (!e.d.boss && !e.d.mini && e.hp < e.max && !e.dead) { const bw = Math.max(40, e.d.r * 2); ctx.fillStyle = '#141824'; ctx.fillRect(e.x - bw / 2 - 1, e.y - hover - e.d.r * 1.6 - 1, bw + 2, 7); ctx.fillStyle = '#ff5d6c'; ctx.fillRect(e.x - bw / 2, e.y - hover - e.d.r * 1.6, bw * Math.max(0, e.hp / e.max), 5); }
       if (e.stun > 0) { ctx.strokeStyle = '#bfe9ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y - hover - e.d.r * 1.3, 8, 0, 7); ctx.stroke(); }
       // Cinder hex burns show as a low flame, Rimebound chill as a pale frost ring.
       if (!e.dead && (e.burnT ?? 0) > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.fire, e.x, e.y - hover, e.d.r * 1.1, 0.45); ctx.restore(); }
@@ -1816,7 +1842,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         r3!.foe(e, pose);
         top = pose.top + h * 0.06 - hover; at(e.x, bottom, bottom - top);
       }
-      if (e.d.elite && !e.d.boss && !e.d.mini && e.hp < e.max && !e.dead) { const bw = e.d.r * 2 * K * 0.8; ctx.fillStyle = '#1b2330'; ctx.fillRect(e.x - bw / 2, top - 10, bw, 7); ctx.fillStyle = '#f3e2bf'; ctx.fillRect(e.x - bw / 2 + 1, top - 9, (bw - 2) * Math.max(0, e.hp / e.max), 5); }
+      // v17 round 3: every foe shows its health once hit (red, the foe colour; the hero's bar is green); guardians and
+      // mini-guardians have the named bar in the HUD instead.
+      if (!e.d.boss && !e.d.mini && e.hp < e.max && !e.dead) { const bw = Math.max(60, e.d.r * 2 * K * 0.7); ctx.fillStyle = '#141824'; ctx.fillRect(e.x - bw / 2 - 2, top - 12, bw + 4, 9); ctx.fillStyle = '#ff5d6c'; ctx.fillRect(e.x - bw / 2, top - 10, bw * Math.max(0, e.hp / e.max), 5); }
       if (!e.dead && (e.burnT ?? 0) > 0) { at(e.x, bottom, (bottom - top) * 0.4); ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.fire, e.x, bottom - (bottom - top) * 0.4, e.d.r * 1.3 * K, 0.45); ctx.restore(); }
     }
     // A tell on the floor: the danger area shows faintly at once and fills from the centre as the strike nears.
@@ -1880,7 +1908,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const sq = run ? 1 - Math.abs(Math.cos(ph)) * 0.07 : 1 + (still ? 0 : Math.sin(t * 2.6) * 0.012);
       const lx = P.lunge > 0 ? Math.cos(P.face) * 10 * (P.lunge / 0.14) : 0, ly = P.lunge > 0 ? Math.sin(P.face) * 6 * (P.lunge / 0.14) : 0;
       if (r3) {
-        // v15: the hero stands in the 3D room and casts a real shadow; no ring or painted shadow. A slim health bar stays over the head.
+        // v15: the hero stands in the 3D room and casts a real shadow. A slim health bar stays at the feet (v17 round 3).
         const fx = P.moving && !pend ? P.mx : Math.cos(P.face), fy = P.moving && !pend ? P.my : Math.sin(P.face);
         const gsp = Math.hypot(P.vx, P.vy), mv = P.moving || gsp > 40;
         // The run clip plays at the hero's real ground speed; a footfall it reports kicks up a small puff of dust.
@@ -1889,8 +1917,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         atkFlag = false;
         at(P.x, P.y + 28, r3.heroPx * 0.5);
         if (P.shieldT > 0 || P.shieldHits > 0 || (P.buffK === 'guard' && P.buffT > 0)) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x, P.y + 28 - r3.heroPx * 0.48, r3.heroPx * 0.46, 0, 7); ctx.stroke(); }
-        const top = P.y + 28 - r3.heroPx - 12, k = Math.max(0, Math.min(1, P.hp / P.max)); at(P.x, P.y + 28, r3.heroPx + 12);
-        ctx.fillStyle = '#0b0d14'; ctx.fillRect(P.x - 33, top - 1, 66, 10); ctx.fillStyle = '#c8323f'; ctx.fillRect(P.x - 32, top, 64 * k, 8);
+        // v17 round 3: the bar sits on the floor just in front of the feet (inside the tier ring's near edge): over the head
+        // it crossed the weapon, which is held up-screen toward the foes most of the time.
+        const top = P.y + 50, k = Math.max(0, Math.min(1, P.hp / P.max)); at(P.x, top + 4, 0);
+        ctx.fillStyle = '#141824'; ctx.fillRect(P.x - 34, top - 2, 68, 12); ctx.fillStyle = '#2a3242'; ctx.fillRect(P.x - 32, top, 64, 8); ctx.fillStyle = k < 0.3 ? '#ffb35a' : '#7fd17a'; ctx.fillRect(P.x - 32, top, 64 * k, 8);
         return;
       }
       contact(P.x, P.y + 26, 34 - bob * 0.8, 12 - bob * 0.25, 0.4);
@@ -1914,7 +1944,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       } else { ctx.fillStyle = '#f26a1b'; ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 7); ctx.fill(); }
       // a small health bar over the head
       const top = (rig ? P.y + 30 - 172 * 0.86 + 8 : P.y + 28 - 118) - 16, k = Math.max(0, Math.min(1, P.hp / P.max));
-      ctx.fillStyle = '#0b0d14'; ctx.fillRect(P.x - 31, top - 1, 62, 10); ctx.fillStyle = '#c8323f'; ctx.fillRect(P.x - 30, top, 60 * k, 8);
+      ctx.fillStyle = '#141824'; ctx.fillRect(P.x - 32, top - 2, 64, 12); ctx.fillStyle = '#2a3242'; ctx.fillRect(P.x - 30, top, 60, 8); ctx.fillStyle = k < 0.3 ? '#ffb35a' : '#7fd17a'; ctx.fillRect(P.x - 30, top, 60 * k, 8);
     }
     // The treasure cache: a brass-bound chest on the floor, its lid thrown back once opened.
     function drawChest() {

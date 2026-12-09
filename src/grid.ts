@@ -17,16 +17,34 @@ export interface Tile {
   name: string;
   fact?: string;
   tc: string;
+  /** step on the one rarity scale, 0 Common to 4 Legendary (data.ts TIER): drawn as 1 to 5 pips, so rarity never rests on colour alone */
+  tier?: number;
   locked?: boolean;
   mark?: string;
   foot?: string;
   cls?: string;
 }
+/** 1 to 5 small diamonds in the rarity colour: the non-colour cue for rarity, the same on every screen. */
+export const pipsHTML = (tier: number) => `<span class="g17-pips" aria-hidden="true">${'<i></i>'.repeat(Math.max(0, Math.min(4, tier)) + 1)}</span>`;
+// v17 round 3: compact tiles. The name sits on the art (a dark scrim at the bottom), the fact on the same line, the
+// rarity as a 3 px bar plus pips. A tile is about 30% shorter, so three rows of heroes fit on a 390 px phone.
 export function tileHTML(t: Tile) {
-  return `<li class="gt ${t.locked ? 'lk' : ''} ${t.cls ?? ''}" style="--tc:${t.tc}">
-    <button class="gt-hit" ${t.open} aria-label="${esc(t.label)}"><span class="gt-art">${t.art}${t.mark ?? ''}${t.locked ? `<span class="gt-lock" aria-hidden="true">${G.svg(G.ICON.lock, 14)}</span>` : ''}</span>
-      <span class="gt-txt"><b>${t.name}</b>${t.fact ? `<small>${t.fact}</small>` : ''}</span></button>${t.foot ?? ''}</li>`;
+  return `<li class="gt g17 ${t.locked ? 'lk' : ''} ${t.cls ?? ''}" style="--tc:${t.tc}">
+    <button class="gt-hit" ${t.open} aria-label="${esc(t.label)}"><span class="gt-art">${t.art}${t.mark ?? ''}${t.locked ? `<span class="gt-lock" aria-hidden="true">${G.svg(G.ICON.lock, 14)}</span>` : ''}
+      <span class="g17-cap">${(t.tier !== undefined && !t.locked) || t.fact ? `<span class="g17-top">${t.tier !== undefined && !t.locked ? pipsHTML(t.tier) : '<i></i>'}${t.fact ? `<small>${t.fact}</small>` : ''}</span>` : ''}<b class="g17-name">${t.name}</b></span></span></button>${t.foot ?? ''}</li>`;
 }
+/** Class marks for hero tiles (16 px, top left): one simple shape per trade. */
+export const CLASS_GLYPH: Record<string, string> = {
+  smith: '<path d="M4 9h10l2-3h4v5h-4l-2-2M9 9v11"/>',
+  hacker: '<path d="M8 4L4 12l4 8M16 4l4 8-4 8M13 5l-2 14"/>',
+  hunter: '<path d="M6 3c8 3 8 15 0 18M6 3v18M3 12h17M17 9l3 3-3 3"/>',
+  oracle: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  warden: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  medic: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  scout: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+};
+/** sq: in the raid squad, drawn as a cyan ring round the mark (the label says it too). */
+export const classMark = (cls: string, name: string, sq = false) => `<span class="g17-cls ${sq ? 'sq' : ''}" title="${esc(name)}" aria-hidden="true">${G.svg(CLASS_GLYPH[cls] ?? CLASS_GLYPH.warden, 14)}</span>`;
 export function gridHTML(tiles: Tile[], label: string, empty: string) {
   return tiles.length ? `<div class="g16-wrap"><ul class="g16" aria-label="${label}">${tiles.map(tileHTML).join('')}</ul></div>` : `<p class="g16-empty">${empty}</p>`;
 }
@@ -96,3 +114,4 @@ export const GLYPH: Record<string, string> = {
 };
 export const glyph = (k: string) => `<span class="g16-gl" aria-hidden="true">${G.svg(GLYPH[k] ?? GLYPH.ore, 30)}</span>`;
 import './v16fix.css';
+import './v17town.css';

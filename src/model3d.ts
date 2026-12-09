@@ -12,7 +12,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { armHero, classFromUrl, tierFromUrl, trimHero, type Armed } from './weapons3d';
+import { armHero, classFromUrl, tierFromUrl, tierRing, RING_COL, type Armed } from './weapons3d';
 
 export interface StageOptions {
   size?: number;          // largest dimension after normalising, in world units (default 2)
@@ -23,6 +23,10 @@ export interface StageOptions {
   zoom?: number;          // >1 moves the camera closer than the bounding-sphere fit (default 1)
   bright?: boolean;       // showcase light: stronger sky fill and a soft front fill, for cards on a dark backdrop
   weapon?: string | false; // v17: class whose weapon the hero holds (default: from a /models/heroes/<class>.glb url); false = none
+  /** v17 round 3: frame the body (not its bounding sphere) so it fills this share of the stage's height, feet clear of any
+   *  controls laid over the stage's bottom, on a lit floor disc with a tier ring and a rim light in the tier colour.
+   *  Default 0.8 on the showcase (bright) stage, off elsewhere (the portrait crops keep the sphere fit and zoom). */
+  fill?: number;
 }
 
 export interface Stage { dispose(): void; pivot: THREE.Group; play(name: string): void; clips: string[]; /** v17: the class weapon in the hero's hands, if any. */ weapon: Armed | null }
@@ -69,9 +73,30 @@ export function normalise(object: THREE.Object3D, size = 2): THREE.Group {
   return pivot;
 }
 
+/** v17 round 3: the box of what is actually drawn of a (skinned) model, in `space`'s frame: only vertices that a
+ *  triangle still uses (the parts stow() dropped from the index don't count), posed by the current skeleton. Box3's
+ *  setFromObject counts every vertex, so a warden measured with its removed tower shield framed small and off-centre.
+ *  `skip` leaves out meshes under it (the held weapon). */
+export function bodyBox(model: THREE.Object3D, space: THREE.Object3D, skip?: (o: THREE.Object3D) => boolean): THREE.Box3 {
+  const box = new THREE.Box3(), v = new THREE.Vector3(), inv = new THREE.Matrix4();
+  model.updateMatrixWorld(true); space.updateMatrixWorld(true); inv.copy(space.matrixWorld).invert();
+  model.traverse(o => {
+    const m = o as THREE.SkinnedMesh; if (!m.isMesh || o.userData.fx || !o.visible || skip?.(o)) return;
+    const pos = m.geometry.attributes.position; if (!pos) return;
+    const idx = m.geometry.index, n = idx ? idx.count : pos.count, seen = new Uint8Array(pos.count);
+    for (let i = 0; i < n; i++) {
+      const j = idx ? idx.getX(i) : i; if (seen[j]) continue; seen[j] = 1;
+      v.fromBufferAttribute(pos, j); if (m.isSkinnedMesh) m.applyBoneTransform(j, v);
+      box.expandByPoint(v.applyMatrix4(m.matrixWorld).applyMatrix4(inv));
+    }
+  });
+  return box;
+}
+
 /** Render the GLB at `url` into `host`. Falls back silently (host keeps its 2D art) if WebGL or the file fails. */
 export async function mountModel(host: HTMLElement, url: string, opt: StageOptions = {}): Promise<Stage | null> {
   const { size = 2, spin = 0.5, drag = true, clip, tilt = 0.18, zoom = 1, bright = false, weapon } = opt;
+  const fill = opt.fill ?? (bright ? 0.8 : 0);
   let source: THREE.Group;
   try { source = await load(url); } catch { return null; }
 
@@ -105,8 +130,6 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   const pivot = normalise(model, size);
   scene.add(pivot);
 
-  // Frame from the bounding sphere of the normalised model.
-  const sphere = new THREE.Box3().setFromObject(pivot).getBoundingSphere(new THREE.Sphere());
   const cam = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
   const view = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)); // unit direction from the centre to the camera
 
@@ -117,9 +140,36 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   // v17: a rigged hero holds its class weapon (weapons3d.ts), added after framing so the hero keeps its place in the frame.
   // Its "attack" is the weapon's own strike (the clip's empty-handed swing is not played) and "victory" raises the weapon.
   let armed: Armed | null = null;
-  // v17: every hero of a class shares its model; the tier shows as a rim of tier colour and the weapon's metal and runes.
-  const tier = tierFromUrl(url), untrim = trimHero(model, tier);
+  // v17: every hero of a class shares its model; the tier shows in the weapon's metal and runes and (round 3) as a ring
+  // and rim light on the stage, never as a tint over the body.
+  const tier = tierFromUrl(url);
   if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier });
+  // Frame from the bounding sphere of the normalised model; or (fill) from the body as drawn, after armHero has stowed
+  // the slung weapon (its triangles no longer count), posed in the first frame of the stage's clip.
+  if (mixer && chosen) { const a = mixer.clipAction(chosen); a.play(); mixer.update(0); a.stop(); }
+  const body = fill ? bodyBox(model, pivot) : null;
+  // The held weapon may rise above the head (the oracle's staff, the smith's hammer): its top stays in the frame too.
+  let top = body ? body.max.y : 0;
+  if (body && armed) { armed.update(0); const wb = new THREE.Box3(); for (const c of pivot.children) if (c !== model) wb.expandByObject(c); if (!wb.isEmpty()) top = Math.max(top, wb.max.y / pivot.scale.x); } // wb is in world units, the body box in the pivot's
+  const sphere = (body && !body.isEmpty() ? body.clone().applyMatrix4(pivot.matrixWorld) : new THREE.Box3().setFromObject(pivot)).getBoundingSphere(new THREE.Sphere());
+  // The showcase floor: a dark stone disc with a soft contact shadow, the tier ring on it and a rim light in the tier colour.
+  const extra: { dispose(): void }[] = [];
+  let ring: ReturnType<typeof tierRing> = null;
+  if (fill && body && !body.isEmpty()) {
+    const k = pivot.scale.x, foot = Math.max(body.max.x - body.min.x, body.max.z - body.min.z) * k;
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
+    const g = x.createRadialGradient(64, 64, 0, 64, 64, 63);
+    g.addColorStop(0, 'rgba(8,10,16,.85)'); g.addColorStop(0.32, 'rgba(14,17,26,.7)'); g.addColorStop(0.62, 'rgba(38,44,58,.55)'); g.addColorStop(0.9, 'rgba(58,66,82,.25)'); g.addColorStop(1, 'rgba(58,66,82,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    const ft = new THREE.CanvasTexture(c); ft.colorSpace = THREE.SRGBColorSpace;
+    const fm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, toneMapped: false });
+    const fg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), floor = new THREE.Mesh(fg, fm);
+    floor.scale.setScalar(Math.max(1.4, foot * 2.4)); floor.position.y = 0.002; floor.renderOrder = 1; scene.add(floor);
+    extra.push(ft, fm, fg);
+    ring = tierRing(tier, () => reduced);
+    if (ring) { ring.obj.scale.setScalar(Math.min(0.62, Math.max(0.42, foot * 0.55))); ring.obj.position.y = 0.006; scene.add(ring.obj); const r = ring; extra.push({ dispose: () => r.dispose() }); }
+    const tc = RING_COL[tier] || 0x8e96a8, back = new THREE.DirectionalLight(tc, tier ? 2.2 : 1.2); back.position.set(-2.5, 2.2, -4); scene.add(back);
+  }
   const play = (name: string) => {
     if (armed && /attack/i.test(name)) { armed.attack(); armed.cheer(false); return; }
     armed?.cheer(/victory|cheer/i.test(name));
@@ -133,9 +183,38 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   if (mixer && chosen && !reduced) { curAct = mixer.clipAction(chosen); curAct.play(); }
   mixer?.addEventListener('finished', e => { if (e.action === curAct && chosen) play(chosen.name); });
 
+  // Controls laid over the bottom of the stage (the move chips): the body stands above them.
+  const reserve = () => {
+    if (!fill) return 0;
+    const hr = host.getBoundingClientRect(); let r = 0;
+    for (const el of Array.from(host.children) as HTMLElement[]) {
+      if (el === canvas || el.hidden || getComputedStyle(el).position !== 'absolute') continue;
+      const b = el.getBoundingClientRect(); if (b.height > 0 && b.width > hr.width * 0.4 && b.top > hr.top + hr.height * 0.6) r = Math.max(r, hr.bottom - b.top + 10);
+    }
+    return Math.min(r, hr.height * 0.3);
+  };
   const resize = () => {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
     renderer.setSize(w, h, false); cam.aspect = w / h;
+    if (fill && body && !body.isEmpty()) {
+      // The body's height fills `fill` of the stage above the reserved strip; the camera looks level at its middle, so the
+      // feet stand on the strip's top edge. Narrow stages fit the turning body's width (its widest radius) instead.
+      const k = pivot.scale.x, bh = (body.max.y - body.min.y) * k, rad = Math.max(Math.abs(body.min.x), Math.abs(body.max.x), Math.abs(body.min.z), Math.abs(body.max.z)) * k;
+      const res = reserve() / h, avail = 1 - res, tv = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+      // Seen a little from above (at least 10 degrees), so the floor disc reads. Solved in a few steps: the distance
+      // sets the body's height on screen, the look-at height its place; the width limit can only push the camera back.
+      const pitch = Math.max(tilt, 0.17), dir = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
+      const yF = -1 + 2 * res + 2 * (1 - fill) * avail * 0.35, yH = yF + 2 * fill * avail;
+      const minD = rad * 1.15 / (tv * cam.aspect) + rad, feet = new THREE.Vector3(), head = new THREE.Vector3();
+      let D = Math.max(bh / (fill * avail * 2 * tv) + rad, minD), ty = (body.min.y + body.max.y) * k / 2;
+      for (let i = 0; i < 24; i++) {
+        cam.position.set(0, ty, 0).addScaledVector(dir, D); cam.lookAt(0, ty, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+        const nf = feet.set(0, body.min.y * k, rad * 0.5).project(cam).y, nh = head.set(0, body.max.y * k, 0).project(cam).y, nt = head.set(0, top * k, 0).project(cam).y;
+        if (i < 23) { D = Math.max(minD, D * Math.max((nh - nf) / Math.max(0.05, yH - yF), (nt - nf) / Math.max(0.05, 0.94 - yF))); ty += (nf - yF) * D * tv * 0.9; }
+      }
+      cam.position.set(0, ty, 0).addScaledVector(dir, D); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix();
+      return;
+    }
     // Fit the sphere into the narrower of the vertical and horizontal half-angles (portrait frames are width-limited).
     const vHalf = THREE.MathUtils.degToRad(cam.fov / 2);
     const half = Math.min(vHalf, Math.atan(Math.tan(vHalf) * cam.aspect));
@@ -144,6 +223,8 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
     cam.lookAt(sphere.center); cam.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(resize); ro.observe(host); resize();
+  // The move chips show once the stage is ready: frame again when anything over the stage appears or goes.
+  const mo = fill ? new MutationObserver(() => resize()) : null; mo?.observe(host, { attributes: true, attributeFilter: ['hidden'], subtree: true, childList: true });
 
   let dragging = false, lastX = 0, velocity = 0;
   const down = (e: PointerEvent) => { dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); };
@@ -162,17 +243,17 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       pivot.rotation.y += (reduced ? 0 : spin) * dt + velocity * dt;
     }
     mixer?.update(dt);
-    armed?.update(dt);
+    armed?.update(dt); ring?.update(dt);
     renderer.render(scene, cam);
   });
 
   return {
     pivot, play, clips: clips.map(c => c.name), weapon: armed,
     dispose() {
-      alive = false; renderer.setAnimationLoop(null); ro.disconnect(); io.disconnect();
+      alive = false; renderer.setAnimationLoop(null); ro.disconnect(); io.disconnect(); mo?.disconnect(); for (const e of extra) e.dispose();
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);
       removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-      armed?.dispose(); untrim(); mixer?.stopAllAction(); mixer?.uncacheRoot(model);
+      armed?.dispose(); mixer?.stopAllAction(); mixer?.uncacheRoot(model);
       model.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       env?.dispose(); renderer.forceContextLoss(); renderer.dispose(); canvas.remove();
     },

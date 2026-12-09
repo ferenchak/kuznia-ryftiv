@@ -49,7 +49,13 @@
 .holdrun .hr-hpn svg { width: 15px; height: 15px; fill: #c8323f; stroke: #0b0d14; stroke-width: 1.4; }
 .holdrun .hr-hpn.low b { color: #ff8b8b; }
 @media (max-width: 700px) {
-  .holdrun .hr-top.r13.delve { grid-template-areas: "xp pause" "stats pause" "rooms rooms"; row-gap: 4px; }
+  /* v17 round 3: two rows. Level, health, xp and the small gold and ore counts; then the room strip (or the guardian's bar). */
+  .holdrun .hr-top.r13.delve { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "xp stats pause" "rooms rooms pause"; row-gap: 6px; column-gap: 10px; }
+  .holdrun .hr-top.r13.delve .hr-stats { gap: 10px; }
+  .holdrun .hr-top.r13.delve .hr-stats b { font-size: 13px; }
+  .holdrun .hr-top.r13.delve .hr-coin { width: 12px; height: 12px; border-width: 1.5px; box-shadow: inset -2px -2px 0 #c4901f; }
+  .holdrun .hr-top.r13.delve .hr-gem { width: 13px; height: 13px; }
+  .holdrun .hr-top.r13.delve .hr-gold, .holdrun .hr-top.r13.delve .hr-ore { gap: 4px; }
   .holdrun .hr-top.r13.delve .hr-hp { display: none; }
   .holdrun .hr-top.r13.delve .hr-hpn { display: inline-flex; }
   .holdrun .hr-top.r13.delve .hr-pause { width: 44px; height: 44px; }
@@ -85,3 +91,25 @@
 .holdrun .hr-rooms li.mini { background: #ffb35a55; }
 .holdrun .hs-floor li.mini i { border-color: #ffb35a; width: 12px; height: 12px; }
 .holdrun .hs-dec { margin: -2px 0 10px; font: 500 12px/1.3 var(--ui); color: #a7afbd; }
+/* v17 round 3: the hero's health reads green (red belongs to foes, their shots and the danger tells). */
+.holdrun .hr-top.r13 .hr-hp i { background: linear-gradient(180deg, #9be08f, #5fb85a); }
+.holdrun .hr-hpn svg { fill: #7fd17a; }
+.holdrun .hr-hpn.low svg { fill: #ffb35a; }
+.holdrun .hr-hpn.low b { color: #ffc98a; }
+/* Desktop delve: two rows as well (health, level and xp, counts; then the rooms). */
+@media (min-width: 701px) {
+  .holdrun .hr-top.r13.delve { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; grid-template-areas: "hp xp stats pause" "rooms rooms rooms pause"; column-gap: 14px; }
+}
+/* The room's name and how it plays: text under the HUD for about two seconds, no box. */
+.holdrun .hr-rname {
+  position: absolute; left: 50%; top: calc(var(--safe-t, 0px) + 112px); translate: -50% 0; z-index: 2; margin: 0; width: max-content; max-width: calc(100% - 32px);
+  display: grid; justify-items: center; gap: 1px; pointer-events: none; text-align: center; color: #f3ead8;
+  text-shadow: 0 1px 2px #000, 0 0 10px #0b0d14, 0 0 18px #0b0d14;
+}
+.holdrun .hr-rname[hidden] { display: none; }
+.holdrun .hr-rname b { font: 700 15px/1.2 var(--ui); }
+.holdrun .hr-rname span { font: 500 13px/1.3 var(--ui); color: #d9d2c3; }
+.holdrun .hr-rname.on { animation: rname 2.2s ease-out both; }
+@keyframes rname { 0% { opacity: 0; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (min-width: 701px) { .holdrun .hr-rname { top: calc(var(--safe-t, 0px) + 104px); } }
+@media (prefers-reduced-motion: reduce) { .holdrun .hr-rname.on { animation: none; } }

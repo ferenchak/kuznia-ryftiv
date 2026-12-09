@@ -211,3 +211,12 @@
 .rv-start.wait { background: linear-gradient(180deg, #4ff0dc, #14a594); color: #08201d; box-shadow: inset 0 2px 0 #fff4, 0 4px 0 #0a5a51, 0 4px 0 2px var(--iron-d); }
 
 @media (prefers-reduced-motion: reduce) { .ec-sheet * { transition: none !important; } }
+
+/* v17 round 3: top bar pills are 44 px tall (touch target), the energy timer under the count at 12 px */
+@media (max-width: 520px) {
+  .hud .res .chip { height: 44px; border-radius: 14px; }
+  .hud .chip.en-chip .chg-n small { font-size: 12px; line-height: 1.1; }
+}
+/* Guild keys in slate, gold keys (bought) in brass: the same key, told apart by its metal and its label */
+.hud .chip.bought > svg { stroke: #e2bd78; }
+.hud .chip.bought { box-shadow: inset 0 0 0 1px #c99a4b66; }
