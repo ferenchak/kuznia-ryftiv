@@ -121,7 +121,7 @@ if (!S.flags.pool2) {
 }
 // Saves from before the Riftside: the Keep, Furnace and Raid Gate stand at level 1, the rest are empty plots.
 S.bld ??= { keep: 1, furnace: 1, gate: 1, hall: 0, tower: 0, sluice: 0 } as Record<BId, number>;
-for (const it of S.items ?? []) if (it.name === 'Tinker Tongs' && it.icon === 6) it.icon = 16; // v18: tongs got their own icon
+for (const it of S.items ?? []) { if (it.name === 'Tinker Tongs' && it.icon === 6) it.icon = 16; if (it.name === 'Ember Bellows' && it.icon === 13) it.icon = 17; } // v18: tongs got their own icon
 S.dust ??= 60; S.builds ??= []; // v16: charges turn into energy on the first refreshEnergy() (energy.ts)
 // Saves from before gear slots: the one item a hero wore moves into its own slot.
 for (const h of S.heroes) {

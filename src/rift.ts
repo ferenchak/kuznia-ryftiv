@@ -1422,8 +1422,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (d3) { /* the 3D layer draws the floor, walls, props, foes and hero */ }
       else if (groundPat) { ctx.fillStyle = groundPat; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
       // calm the deck under the fight so violet foes read against it
-      if (groundPat && delve) { ctx.fillStyle = 'rgba(11,13,20,.18)'; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
-      else { ctx.fillStyle = '#5a4a3a'; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
+      // v18: in 3D the canvas is in screen space, so the tint covers the whole screen (a world-space rect left a band at x~812)
+      if (groundPat && delve) { ctx.fillStyle = 'rgba(11,13,20,.18)'; if (d3) ctx.fillRect(0, 0, W, H); else ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
+      else if (!d3) { ctx.fillStyle = '#5a4a3a'; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
       // the Rift at the centre of the field: a glowing crack that breathes
       if (!delve && vis(RIFT.x, RIFT.y, 320)) {
         const pulse = reduced() ? 0.7 : 0.6 + 0.25 * Math.sin(t * 2);
