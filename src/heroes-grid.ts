@@ -139,11 +139,11 @@ function show3d(m: HTMLElement, h: CHero) {
   track('hero_3d_opened', {});
   G.stage3d(host, url, { clip: 'idle', spin: 0, tilt: 0.06, zoom: 1.55, bright: true }).then(st => {
     if (!st) { if (btn) { btn.textContent = '3D unavailable'; } return; }
-    st.pivot.rotation.y = 0.35; // v18: stands still in a three-quarter view toward you; drag to turn
+    st.pivot.rotation.y = -0.25; // v18: stands still in a three-quarter view toward you; drag to turn
     btn?.remove(); host.classList.add('on3d');
     const mv = m.querySelector<HTMLElement>('.hc16-moves'); if (mv) mv.hidden = false;
     m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.onclick = () => {
-      st.pivot.rotation.y = b.dataset.mv === 'attack' ? 0.15 : 0.35; // Strike's swing crosses the body, inside the frame
+      st.pivot.rotation.y = b.dataset.mv === 'attack' ? 0.15 : -0.25; // Strike's swing crosses the body, inside the frame
       st.play(b.dataset.mv!); m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
     });
   });

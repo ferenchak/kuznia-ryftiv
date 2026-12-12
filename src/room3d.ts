@@ -488,7 +488,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       for (let i = 0; i < q.length; i += 4) { if (q[i + 3] < 8) continue;
         const r = q[i] / 255, g = q[i + 1] / 255, b = q[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.06) continue;
         let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; if (h < 235 || h > 310) continue;
-        const l = (mx + mn) / 2, sat = Math.min(1, d / (1 - Math.abs(2 * l - 1)) * 1.05), C = (1 - Math.abs(2 * l - 1)) * sat, X2 = C * (1 - Math.abs((tgt * 6) % 2 - 1)), m = l - C / 2, k = Math.floor(tgt * 6) % 6;
+        const l = (mx + mn) / 2, sat = Math.min(1, d / (1 - Math.abs(2 * l - 1)) * 0.8), C = (1 - Math.abs(2 * l - 1)) * sat, X2 = C * (1 - Math.abs((tgt * 6) % 2 - 1)), m = l - C / 2, k = Math.floor(tgt * 6) % 6;
         const [rr, gg, bb] = [[C, X2, 0], [X2, C, 0], [0, C, X2], [0, X2, C], [X2, 0, C], [C, 0, X2]][k];
         q[i] = (rr + m) * 255; q[i + 1] = (gg + m) * 255; q[i + 2] = (bb + m) * 255; }
       x.putImageData(id, 0, 0); }
