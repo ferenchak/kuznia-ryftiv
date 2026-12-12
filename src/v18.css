@@ -179,3 +179,5 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 @media (min-width: 760px) { .v-story > .back { margin-left: max(0px, calc((100% - 720px) / 2)); } }
 /* pass 8: a three-line drop cap where the browser can (initial-letter), the float fallback elsewhere */
 @supports (initial-letter: 3) { .story .chapter:not(.locked) > p:first-of-type::first-letter { float: none; initial-letter: 3; font-size: inherit; line-height: inherit; margin: 0 10px 0 0; } }
+/* pass 10: four across on phones, the gear art sits smaller and higher so the +power badge and the name never cover it */
+@media (max-width: 539px) { .gt.g17.inv .g16-item { width: 60%; height: 60%; translate: -6% -17%; } }
