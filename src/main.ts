@@ -1,6 +1,6 @@
 import './style.css';
 import {
-  ALLY_SQUADS, GUILD_ODDS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
+  ALLY_SQUADS, HERO_HUE, GUILD_ODDS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
   RARITY, RARITY_COLOR, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
   LAND,
 } from './data';
@@ -986,7 +986,7 @@ function holdStart() {
 const HERO3D: HeroClass[] = ['smith', 'hacker', 'hunter', 'oracle', 'warden', 'medic', 'scout'];
 // v17: every hero of a class stands as the class's model, told apart by tier: `t=` (the hero's rarity) gives the body a
 // rim of tier colour and the weapon its tier's metal and runes (weapons3d.ts). Common heroes leave it out.
-const heroModel = (h: { cls: HeroClass; hid?: string; rarity?: number }) => HERO3D.includes(h.cls) ? `/models/heroes/${h.cls}.glb?v=3${h.rarity ? `&t=${h.rarity}` : ''}` : undefined;
+const heroModel = (h: { cls: HeroClass; hid?: string; rarity?: number }) => HERO3D.includes(h.cls) ? `/models/heroes/${h.cls}.glb?v=3${h.rarity ? `&t=${h.rarity}` : ''}${h.hid && HERO_HUE[h.hid] ? `&hue=${HERO_HUE[h.hid]}` : ''}` : undefined;
 // Mounts a turning 3D model into host; closeModal disposes it. Resolves null if WebGL or the file fails (the painting stays).
 async function stage3d(host: HTMLElement, url: string, opt: import('./model3d').StageOptions) {
   if (!host) return null;

@@ -177,7 +177,7 @@
    0.47
   ],
   "length": 1.8548,
-  "tris": 4288,
+  "tris": 4880,
   "parts": [
    "brass",
    "leather",
@@ -186,6 +186,6 @@
    "steel",
    "string"
   ],
-  "bytes": 63864
+  "bytes": 67064
  }
 }

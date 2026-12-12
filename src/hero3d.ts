@@ -2,7 +2,7 @@
 // in the 3D room; heroRig() wraps it in a small offscreen view for the 2D fallback. Run, idle and attack clips cross-fade.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { bodyBox, load, normalise } from './model3d';
+import { bodyBox, hueFromUrl, load, normalise, recolour } from './model3d';
 import { PAL } from './scene3d';
 import { armHero, classFromUrl, outlineAll, tierFromUrl, tierRing } from './weapons3d';
 
@@ -50,6 +50,7 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
   let source: THREE.Group;
   try { source = await load(url); } catch { return null; }
   const model = cloneSkinned(source) as THREE.Group;
+  recolour(model, hueFromUrl(url));
   const pivot = normalise(model, size);
   const clips = ((source as unknown as { userData: { clips?: THREE.AnimationClip[] } }).userData.clips) ?? [];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');

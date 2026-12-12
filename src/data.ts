@@ -136,6 +136,16 @@ export const HEROES: HeroDef[] = [
   { id: 'alder', cls: 'oracle', rarity: 3, name: 'Old Alder, Root of the Crack', line: 'The oak that grew where the first shard fell. His heart is the shard.' },
 ];
 export const COMMON_HERO: Record<HeroClass, string> = { smith: 'bor', hacker: 'lira', hunter: 'wren', oracle: 'eos', warden: 'tor', medic: 'olena', scout: 'pylyp' };
+/** v19: heroes without their own 3D model stand as their class lead's model with the rune light moved to their own
+ *  accent (model3d.ts recolour: cyan runes -> this hue, violet follows), so two heroes of one class never look identical.
+ *  Lead heroes keep the original cyan. Siblings cycle through the palette in roster order; a few follow their portrait. */
+const HUE_CYCLE = [275, 145, 28, 340, 212];
+const HUE_PICK: Record<string, number> = { kael: 275, nyx: 212, zina: 300, alder: 255 };
+export const HERO_HUE: Record<string, number> = (() => {
+  const lead = new Set(Object.values(COMMON_HERO)), n: Record<string, number> = {}, out: Record<string, number> = {};
+  for (const h of HEROES) { if (lead.has(h.id)) continue; const i = n[h.cls] = (n[h.cls] ?? -1) + 1; out[h.id] = HUE_PICK[h.id] ?? HUE_CYCLE[i % HUE_CYCLE.length]; }
+  return out;
+})();
 
 // ---------- story ----------
 export interface Chapter { id: string; title: string; unlock: string; text: string[] }

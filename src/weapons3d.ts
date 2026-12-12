@@ -243,7 +243,7 @@ interface Built { g: THREE.Group; tip: THREE.Vector3; sup?: THREE.Vector3; k: TH
 // Uniform size per weapon on top of the arm-length unit: chibi heroes have big hands and heads, so weapons are drawn a
 // little larger than life to read at the run camera's distance. v17: the pistol is sized to the hand (the authored GLB
 // is longer than the old procedural one: 0.9 x 0.79 is about 0.7 arm lengths).
-const SIZE: Record<string, number> = { crossbow: 1.0, rifle: 1.0, pistol: 0.9, hammer: 1.0, blade: 1.05, shield: 1.05, staff: 1.05, injector: 1.7, bow: 1.1 }; // v18: the bow at about the body's height (1.4 spanned 40% of a phone)
+const SIZE: Record<string, number> = { crossbow: 1.15, rifle: 1.0, pistol: 0.9, hammer: 1.0, blade: 1.05, shield: 1.05, staff: 1.05, injector: 1.7, bow: 1.1 }; // v18: the bow at about the body's height (1.4 spanned 40% of a phone)
 function build(kind: WeaponKind | 'pistol' | 'shield', M: Mats): Built {
   // v19: the crossbow shows the rifle's procedural frame until its authored GLB (crossbow.glb) is in.
   const b = build0(kind === 'crossbow' ? 'rifle' : kind, M); b.k.setScalar(SIZE[kind] ?? 1); return b;
@@ -455,7 +455,8 @@ const CARRY: Record<WeaponKind, Pose> = {
   blade: P({ m: [0.35, 0.5, -0.6], d: [0.75, 0.15, 0.65], up: [0, 1, 0], o: [0.42, -0.5, -0.6], op: [-0.2, -1, -0.6], wo: 1, d2: [1, -0.45, 0], up2: [0, 0, 1] }), // v17: shield low, the helmet clear
   staff: P({ m: [0.3, 0.55, -0.55], d: [0.08, 0.05, 1], up: null }),
   injector: P({ m: [0.35, 0.45, -0.62], d: [1, 0.12, -0.6] }),
-  crossbow: P({ m: [0.45, 0.3, -0.62], mp: [-0.3, 0.8, -1], d: [1, -0.35, -0.45], up: [0, 0, 1], wo: 1, sup: 1, op: [-0.2, -0.8, -1] }),
+  // r14: carried low across the body, nose down to the left and the prod rolled up toward the viewer, so it reads as a crossbow, not a gun.
+  crossbow: P({ m: [0.45, 0.32, -0.55], mp: [-0.3, 0.8, -1], d: [0.55, -0.6, -0.4], up: [0.75, 0.1, 0.65], wo: 1, sup: 1, op: [-0.2, -0.8, -1] }),
   bow: P({ m: [0.3, -0.48, -0.62], mp: [-0.3, -0.8, -1], d: [1, 0, -0.25], up: [0.35, -0.1, 1], o: [0.3, 0.45, -0.6] }),
 };
 // Held between attacks while a foe is in sight: ranged weapons stay aimed, melee weapons on guard.
@@ -711,6 +712,8 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       let pose = mix(CARRY[kind], t < 2 ? attackPose(kind, t) : AIM[kind], wA);
       if (wC > 0) pose = mix(pose, CHEER[kind], wC);
       // Recoil lives in the attack pose; with reduced motion the guns hold the plain aim instead.
+      // r14: on the card stages (seen from the side) the aimed crossbow rolls its prod upright, so it shows broadside, not end-on.
+      if (kind === 'crossbow' && !opts.run && wA > 0) pose = { ...pose, up: lerpC([0, -0.35, 1], [0, -0.95, 0.3], wA) };
       if (red && (kind === 'rifle' || kind === 'crossbow' || kind === 'pistols' || kind === 'injector')) { const a = mix(CARRY[kind], AIM[kind], wA); pose = { ...pose, m: a.m, d: a.d, o: a.o, d2: a.d2 }; }
       const spin = twist + pose.st, spines = [B.sp0, B.sp1, B.sp2].filter(Boolean) as THREE.Object3D[];
       if (spines.length && Math.abs(spin) > 1e-4) for (const s of spines) { q1.setFromAxisAngle(UP, spin / spines.length); s.getWorldQuaternion(q2); q2.premultiply(q1); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); }

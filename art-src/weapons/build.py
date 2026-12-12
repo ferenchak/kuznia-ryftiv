@@ -369,12 +369,13 @@ def crossbow():
     tips = []
     for s in (1, -1):
         pts = [(s * x, Yp, Z0 + dz) for x, dz in ((0.09, 0.0), (0.26, 0.0), (0.44, -0.04), (0.6, -0.11), (0.7, -0.19), (0.74, -0.25))]
-        mk('limb', tube([at(*p) for p in pts], 0.05, 0.026, n=24, sides=8, rx=(0.034, 0.07), side_axis=(0, 1, 0)), 'metal', bev=0)
+        mk('limb', tube([at(*p) for p in pts], 0.064, 0.032, n=24, sides=8, rx=(0.044, 0.09), side_axis=(0, 1, 0)), 'metal', bev=0)
         C = _catmull([at(*p) for p in pts], 24)
-        path = [C[k] + Vector((0, 0, 0.038 - 0.018 * k / 24)) for k in range(2, 19)]
-        mk('lrune', tube(path, 0.004, 0.004, n=0, sides=6, rx=(0.008, 0.014), side_axis=(0, 1, 0), smooth_pts=False), 'rune', bev=0, wn=False)
+        for face in (1, -1):  # a glowing rune line the full length of each limb, front and back
+            path = [C[k] + Vector((0, 0, face * (0.048 - 0.022 * k / 24))) for k in range(1, 22)]
+            mk('lrune', tube(path, 0.006, 0.005, n=0, sides=6, rx=(0.012, 0.022), side_axis=(0, 1, 0), smooth_pts=False), 'rune', bev=0, wn=False)
         tp = [at(s * x, Yp, Z0 + dz) for x, dz in ((0.68, -0.16), (0.73, -0.23), (0.75, -0.28))]
-        mk('tip', tube(tp, 0.032, 0.024, n=6, sides=8), 'brass', bev=0)
+        mk('tip', tube(tp, 0.04, 0.03, n=6, sides=8), 'brass', bev=0)
         tips.append(at(s * 0.745, Yp, Z0 - 0.27))
     # string: from tip to the latch to tip (straight, cocked)
     latch = at(0, Yp + 0.06, 0.3)

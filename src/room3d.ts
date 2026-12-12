@@ -615,13 +615,18 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
         const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: b.tex, alphaTest: 0.5 });
         depth.onBeforeCompile = sh => bend(sh, u); depth.customProgramCacheKey = () => 'foe-gait-depth';
         const m = new THREE.Mesh(foeGeo, mat); m.castShadow = true; m.frustumCulled = false; m.customDepthMaterial = depth;
+        // r14: where a pillar or prop hides a foe, a faint warm silhouette shows through it (depth test reversed), so
+        // the player still sees what the bolts are flying at. Drawn after the foe, never writes depth.
+        const xmat = new THREE.MeshBasicMaterial({ map: b.tex, color: 0xffa070, transparent: true, opacity: 0.42, alphaTest: 0.35, depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false });
+        xmat.onBeforeCompile = sh => bend(sh, u); xmat.customProgramCacheKey = () => 'foe-gait-xray';
+        const xm = new THREE.Mesh(foeGeo, xmat); xm.frustumCulled = false; xm.renderOrder = 7; m.add(xm); m.userData.xmat = xmat;
         const g = new THREE.Group(); g.add(m); scene.add(g);
         const star = new THREE.Sprite(starMat); star.scale.setScalar(0.42); star.renderOrder = 6; star.visible = false; scene.add(star);
         const ring = newDecal(); r = { g, m, mat, depth, ...u, ring, ringMat: ring.material as THREE.ShaderMaterial, star, art: -1, col: '', stamp: 0 };
       }
       foeRecs.set(keyObj, r);
     }
-    if (r.art !== p.art || r.col !== p.col) { r.art = p.art; r.col = p.col; r.mat.map = b.tex; r.depth.map = b.tex; }
+    if (r.art !== p.art || r.col !== p.col) { r.art = p.art; r.col = p.col; r.mat.map = b.tex; r.depth.map = b.tex; (r.m.userData.xmat as THREE.MeshBasicMaterial).map = b.tex; }
     r.stamp = frame; r.g.visible = true;
     // The quad's bottom row of opaque pixels (the feet) stands on the floor; lift raises flyers.
     const w = p.w * b.padX, h = p.h * b.padY, feet = p.top - (h - p.h) / 2 + b.foot * h;
@@ -632,7 +637,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     r.m.position.y = -(1 - b.foot);
     r.uG.value.set(p.phase, p.stride, 0, p.time); r.uA.value.set(p.crouch, p.recoil, p.breathe, 0);
     r.uS.value.set(H(h) / (w / U), 1 - b.foot, PLAN[p.art] ?? 0, 0);
-    r.mat.opacity = p.alpha; r.mat.emissiveIntensity = p.flash; r.m.castShadow = p.alpha > 0.5;
+    r.mat.opacity = p.alpha; (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.42 * p.alpha; r.mat.emissiveIntensity = p.flash; r.m.castShadow = p.alpha > 0.5;
     if (p.alpha > 0.3) blob(x, z, w / U * 0.32 * Math.abs(p.sx), 0.7 * p.alpha * Math.max(0.3, 1 - p.lift / 70));
     // Stunned: the frost star sits just over the head and turns (the angle comes from rift.ts, still under reduced motion).
     if (p.stun !== undefined && p.stun > 0 && !(p.alpha < 0.3)) {

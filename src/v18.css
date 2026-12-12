@@ -181,4 +181,15 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 @supports (initial-letter: 3) { .story .chapter:not(.locked) > p:first-of-type::first-letter { float: none; initial-letter: 3; font-size: inherit; line-height: inherit; margin: 0 10px 0 0; } }
 /* pass 10: four across on phones, the gear art sits smaller and higher so the +power badge and the name never cover it */
 /* four across: gear power moves into the caption row (the badge covered the art), the art stays at 70% */
-@container (min-width: 340px) and (max-width: 539px) { .g16:has(> .gt.inv) .gt.g17.inv .g17-pw { display: none; } .g16:has(> .gt.inv) .gt.g17.inv .g16-item { width: 70%; height: 70%; translate: 0 -12%; } }
+/* r14: gear power shows once: the corner badge where tiles are roomy, the brass caption on narrow phones. */
+.g16:has(> .gt.inv) .gt.g17.inv:has(.g17-pw) .g17-top small { display: none; }
+@container (min-width: 340px) and (max-width: 539px) {
+  .g16:has(> .gt.inv) .gt.g17.inv .g17-pw { display: none; }
+  .g16:has(> .gt.inv) .gt.g17.inv:has(.g17-pw) .g17-top small { display: inline; color: var(--brass, #c99a4b); font-weight: 700; }
+  .g16:has(> .gt.inv) .gt.g17.inv .g16-item { width: 64%; height: 64%; translate: 0 -4%; }
+}
+
+/* r15: undiscovered heroes read as ink silhouettes lit by a faint rune edge, on a cool vault glow, not grey photographs. */
+.gt.lk .gt-art { background: radial-gradient(70% 60% at 50% 62%, #1f2a3a 0%, #151923 70%); }
+.gt.lk .g16-hero { filter: brightness(0) drop-shadow(0 0 1px #3fe6ff8c) drop-shadow(0 0 7px #3fe6ff2e); opacity: .9; }
+@media (prefers-reduced-transparency: reduce) { .gt.lk .g16-hero { filter: brightness(0) drop-shadow(0 0 1px #3fe6ff); } }

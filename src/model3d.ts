@@ -36,7 +36,42 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<THREE.Group>>();
 
 /** The file behind a model url: a hero's tier (`t=`, v17) only changes how it is dressed, so all tiers share one load. */
-const fileOf = (url: string) => url.replace(/([?&])t=\d+&?/, '$1').replace(/[?&]$/, '');
+const fileOf = (url: string) => url.replace(/([?&])t=\d+&?/, '$1').replace(/([?&])hue=\d+&?/, '$1').replace(/[?&]$/, '');
+
+// v19: a hero's own accent on its class model (`hue=` in the url, data.ts HERO_HUE). The saturated rune light in the
+// colour map (cyan ~186 and violet ~275) turns by (hue - 186); brass, steel, leather and skin stay. One canvas per
+// texture and hue, shared by every mount.
+export const hueFromUrl = (url: string) => { const m = /[?&]hue=(\d+)/.exec(url); return m ? +m[1] : null; };
+const hueMaps = new Map<string, THREE.Texture>();
+function hueMap(t: THREE.Texture, hue: number): THREE.Texture {
+  const key = t.uuid + ':' + hue, hit = hueMaps.get(key); if (hit) return hit;
+  const img = t.image as CanvasImageSource & { width: number; height: number }; if (!img?.width) return t;
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true })!;
+  x.drawImage(img, 0, 0); const id = x.getImageData(0, 0, c.width, c.height), q = id.data, dh = (hue - 186) / 360;
+  for (let i = 0; i < q.length; i += 4) {
+    const r = q[i] / 255, g = q[i + 1] / 255, b = q[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.18 || mx < 0.3) continue;
+    let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; if (h < 160 || h > 320) continue;
+    const l = (mx + mn) / 2, sat = d / (1 - Math.abs(2 * l - 1) || 1), hh = ((h / 360 + dh) % 1 + 1) % 1;
+    const C = (1 - Math.abs(2 * l - 1)) * sat, X2 = C * (1 - Math.abs((hh * 6) % 2 - 1)), m = l - C / 2, k = Math.floor(hh * 6) % 6;
+    const [rr, gg, bb] = [[C, X2, 0], [X2, C, 0], [0, C, X2], [0, X2, C], [X2, 0, C], [C, 0, X2]][k];
+    q[i] = (rr + m) * 255; q[i + 1] = (gg + m) * 255; q[i + 2] = (bb + m) * 255;
+  }
+  x.putImageData(id, 0, 0);
+  const n = new THREE.CanvasTexture(c); n.flipY = t.flipY; n.colorSpace = t.colorSpace; n.wrapS = t.wrapS; n.wrapT = t.wrapT; n.channel = t.channel;
+  n.anisotropy = t.anisotropy; n.needsUpdate = true; hueMaps.set(key, n); return n;
+}
+/** Give a cloned hero its own rune colour (materials are cloned, the source model is left as it is). */
+export function recolour(model: THREE.Object3D, hue: number | null) {
+  if (hue === null) return;
+  model.traverse(o => {
+    const m = o as THREE.Mesh; if (!m.isMesh) return;
+    const mats = ([] as THREE.Material[]).concat(m.material).map(mt => {
+      const s = mt as THREE.MeshStandardMaterial; if (!s.map && !s.emissiveMap) return mt;
+      const c = s.clone(); if (s.map) c.map = hueMap(s.map, hue); if (s.emissiveMap) c.emissiveMap = hueMap(s.emissiveMap, hue); return c;
+    });
+    m.material = Array.isArray(m.material) ? mats : mats[0];
+  });
+}
 export function load(url: string): Promise<THREE.Group> {
   url = fileOf(url);
   if (!cache.has(url)) cache.set(url, loader.loadAsync(url).then(g => {
@@ -127,6 +162,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
 
   // Clone so the cached original stays untouched. SkeletonUtils rebinds bones, so rigged Meshy characters animate correctly.
   const model = cloneSkinned(source) as THREE.Group;
+  recolour(model, hueFromUrl(url));
   const pivot = normalise(model, size);
   scene.add(pivot);
 
