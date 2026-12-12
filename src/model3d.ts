@@ -205,7 +205,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       // sets the body's height on screen, the look-at height its place; the width limit can only push the camera back.
       const pitch = Math.max(tilt, 0.17), dir = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
       const yF = -1 + 2 * res + 2 * (1 - fill) * avail * 0.35, yH = yF + 2 * fill * avail;
-      const minD = rad * 1.15 / (tv * cam.aspect) + rad, feet = new THREE.Vector3(), head = new THREE.Vector3();
+      const minD = rad * 1.45 / (tv * cam.aspect) + rad, // v18: room for the weapon swinging out on Strike feet = new THREE.Vector3(), head = new THREE.Vector3();
       let D = Math.max(bh / (fill * avail * 2 * tv) + rad, minD), ty = (body.min.y + body.max.y) * k / 2;
       for (let i = 0; i < 24; i++) {
         cam.position.set(0, ty, 0).addScaledVector(dir, D); cam.lookAt(0, ty, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();

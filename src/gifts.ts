@@ -34,9 +34,9 @@ function g() { const S = cx().S(); const x = (S.gifts ??= {}); if (x.lv === unde
 /** Everything on the gift list right now, ready ones first. */
 export function gifts(): Gift[] {
   const G = g(), d = cx().rollDay(), out: Gift[] = [];
-  out.push({ id: 'daily', title: `Day ${d.streak} gift`, r: DAILY[(d.streak - 1) % 7], ready: !d.gift, claim: () => { d.gift = true; grant(DAILY[(d.streak - 1) % 7], 'daily'); track('daily_gift_claimed', { streak: d.streak }); } });
+  out.push({ id: 'daily', title: `Day ${d.streak}: from the Guild`, r: DAILY[(d.streak - 1) % 7], ready: !d.gift, claim: () => { d.gift = true; grant(DAILY[(d.streak - 1) % 7], 'daily'); track('daily_gift_claimed', { streak: d.streak }); } });
   const freeAt = (G.free ?? 0) + FREE_MS;
-  out.push({ id: 'free', title: 'Free gift', r: freeGift(G.freeN ?? 0), ready: Date.now() >= freeAt, wait: Math.max(0, freeAt - Date.now()), claim: () => { grant(freeGift(G.freeN ?? 0), 'free'); G.free = Date.now(); G.freeN = (G.freeN ?? 0) + 1; track('free_gift_claimed'); } });
+  out.push({ id: 'free', title: 'Guild courier', r: freeGift(G.freeN ?? 0), ready: Date.now() >= freeAt, wait: Math.max(0, freeAt - Date.now()), claim: () => { grant(freeGift(G.freeN ?? 0), 'free'); G.free = Date.now(); G.freeN = (G.freeN ?? 0) + 1; track('free_gift_claimed'); } });
   // each level gift is its own entry: claiming a higher one first must not drop the lower ones
   for (let l = G.lv! + 1; l <= cx().level(); l++) if (!G.got!.includes(`lv:${l}`)) out.push({ id: `lv:${l}`, title: `Guild level ${l}`, r: levelGift(l), ready: true, claim: () => { grant(levelGift(l), 'level'); G.got!.push(`lv:${l}`); track('level_gift_claimed', { level: l }); } });
   const hs = cx().holdState(), full = floorRooms(false);

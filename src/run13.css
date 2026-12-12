@@ -98,7 +98,10 @@
 .holdrun .hr-hpn.low b { color: #ffc98a; }
 /* Desktop delve: two rows as well (health, level and xp, counts; then the rooms). */
 @media (min-width: 701px) {
-  .holdrun .hr-top.r13.delve { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; grid-template-areas: "hp xp stats pause" "rooms rooms rooms pause"; column-gap: 14px; }
+  /* v18: one health model everywhere: the bar under the hero plus a small number up here (no 500 px slab). */
+  .holdrun .hr-top.r13.delve { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "xp stats pause" "rooms rooms pause"; column-gap: 14px; }
+  .holdrun .hr-top.r13.delve .hr-hp { display: none; }
+  .holdrun .hr-top.r13.delve .hr-hpn { display: inline-flex; }
 }
 /* The room's name and how it plays: text under the HUD for about two seconds, no box. */
 .holdrun .hr-rname {

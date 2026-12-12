@@ -156,7 +156,8 @@ const FOE_ATK: Record<string, FoeAtk> = {
 type BossAtk = 'slam' | 'summon' | 'charge' | 'volley' | 'ring';
 interface Guardian { name: string; art: number; r: number; filter: string; seq: BossAtk[]; extra: BossAtk }
 // v16: mini-guardians stand in rooms 10, 20, 30 and 40: the guardians' figures at lower health, with an escort.
-const MINIS = ['Breach sentry', 'Geode brood', 'Carapace knight', 'Hollow herald'];
+const MINIS = ['Breach sentry', 'Geode brood', 'Carapace knight', 'Hollow herald', 'Slag stoker',
+  'Reliquary acolyte', 'Lamp-snuffer', 'Glass novice', 'Engine warder', 'Heart warden'];
 /** v17: one guardian per floor (index depth - 1): its name and the line under it on its entrance card. The four guardian
  *  bodies in BOSSES (art, size, attack order) still take turns; only who they are changes from floor to floor. */
 const GUARDIAN_NAME = ['The Breachguard', 'Mother Geode', 'The Carapace Tyrant', 'The Hollow Colossus', 'The Slag Marshal',
@@ -167,16 +168,27 @@ const GUARDIAN_LINE = [
   'It feeds on the cables. Its shell turns blades. Strike when it charges past.',
   'Empty armour, strung on wires. It never tires.',
   'It walked into the capital\'s furnace in full armour and came out wearing the furnace.',
-  'She lays her stones among the saints\' bones. Break the shells first.',
+  'She lays her eggs among the saints\' bones, and they hatch hungry.',
   'It eats the lamplight and charges at what is left. Step aside.',
-  'Empty armour full of the Crack\'s first light. Minisol grows on its plates.',
+  'He prayed to the first light until it answered. Minisol grows on his robes.',
   'The city\'s heart wound it like a clock. Every third swing, it charges.',
   'She keeps the beat at the bottom. Every Heart you carry beats faster here.',
 ];
 const guardianName = (depth: number) => GUARDIAN_NAME[Math.max(0, depth - 1) % GUARDIAN_NAME.length];
 const guardianLine = (depth: number) => GUARDIAN_LINE[Math.max(0, depth - 1) % GUARDIAN_LINE.length];
 /** A floor's minis serve the guardian below them (MINIS order), so their lines name nobody they have not met. */
-const MINI_LINE = ['A sentry of the gate. It reports every step you take.', 'A brood from the stone mother. Crack them before they hatch more.', 'Sworn to the shell. Its charge runs in a lane: step aside.', 'It announces the one below. Silence it.'];
+const MINI_LINE = [
+  'A sentry of the gate. It reports every step you take.',
+  'A brood from the stone mother. Crack them before they hatch more.',
+  'Sworn to the shell. Its charge runs in a lane: step aside.',
+  'It announces the one below. Silence it.',
+  'It feeds the furnace below. Put it out.',
+  'It tends her eggs among the bones. Break them first.',
+  'It puts out the lamps ahead of you. Fight it in the light.',
+  'A novice of the Abbot, half glass. It shatters loud.',
+  'It winds the Knight\'s gears. Break its key.',
+  'It carries a Heart that is not its own. Take it back.',
+];
 /** "Guardian of the Breach Deck": the floor's name in a sentence takes a lower-case "the". */
 const ofThe = (name: string) => 'the ' + name.replace(/^the\s+/i, '');
 const BOSSES: Guardian[] = [
@@ -484,8 +496,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (kind === 'boss') return [['boss', ...Array.from({ length: 3 + dec }, () => 'shard')]];
       const pickK = () => { const ws = kinds.reduce((a, k) => a + (ENEMIES[k].w ?? 1), 0); let x = rnd0() * ws; for (const k of kinds) { x -= ENEMIES[k].w ?? 1; if (x < 0) return k; } return kinds[0]; };
       if (kind === 'mini') return [['mini', ...Array.from({ length: 3 + dec }, pickK)]];
-      // Room 2 of each decade shows the decade's new foe on its own.
-      if (room % 10 === 2) return [Array.from({ length: 3 + dec }, () => F.foe)];
+      // Room 2 of the first decade shows the floor's new foe on its own; later decades mix the new foe with a known one
+      // (v18: two silhouettes a room is the genre's main variety cue).
+      if (room % 10 === 2) { const other = kinds.filter(k => k !== F.foe && k !== 'shard'); return [dec === 0 || !other.length ? Array.from({ length: 3 + dec }, () => F.foe) : [...Array.from({ length: 2 + dec }, () => F.foe), ...Array.from({ length: 2 }, () => other[Math.floor(rnd0() * other.length)])]]; }
       const count = o.tutorial && room === 1 ? 3 : 4 + Math.floor(Math.min(room, 10) * 1.2 + (o.depth - 1)) + Math.floor(Math.max(0, room - 10) / 8);
       // Elite rooms: the decade's elite with an escort (two elites in room 8 from the third decade on).
       if (kind === 'elite') {
@@ -557,7 +570,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         // The guardian's entrance, 1.2 s: the gate slams shut, its name card shows, the camera nudges toward it.
         // With reduced motion only the name card shows. Foes stand still until it is over.
         const mini = kindOf(room) === 'mini';
-        const gi = (o.depth - 1) % MINIS.length;
+        const gi = Math.max(0, o.depth - 1) % MINIS.length;
         // The card stays up longer than the 1.2 s entrance (2.6 s) so its third line can be read.
         introT = 1.2; cardT = 2.6; surgeT = 2; introEl.querySelector('b')!.textContent = mini ? MINIS[gi] : guardianName(o.depth);
         introEl.querySelector('small')!.textContent = mini ? `Mini-guardian, room ${room}` : `Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}`;
@@ -610,7 +623,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (!roomOpen && rt === 'ambush' && waves.length && (alive <= 2 || waveT > 7)) spawnWave(waves.shift()!);
       if (!roomOpen && !alive && !floorDone && !treasure) {
         if (waves.length) spawnWave(waves.shift()!);
-        else if (room >= LAST) { floorDone = true; roomClear('Floor cleared', lastKill.x, lastKill.y); if (kindOf(room) === 'boss') plate(WW / 2, ROOM_TOP + 230, '#ffc247', o.tutorial ? 'The Breachguard falls back.' : 'The guardian falls.', o.tutorial ? 'It will wait for you in room 50.' : 'The way down is open. A floor gift waits in Gifts.'); return; }
+        else if (room >= LAST) { floorDone = true; roomClear('Floor cleared', lastKill.x, lastKill.y); if (kindOf(room) === 'boss') plate(WW / 2, ROOM_TOP + 230, '#ffc247', o.tutorial ? 'The Breachguard falls back.' : 'The guardian falls.', o.tutorial ? 'It will wait for you in room 50.' : 'The way down is open.'); return; }
         else {
           roomClear('Room clear', lastKill.x, lastKill.y);
           // After the elites of rooms 15 and 35 a warp broker appears: a power for part of your health, or walk past.
@@ -729,7 +742,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // A guardian is the boss body re-dressed: its own art, size and tint, and a fixed attack order.
       // v16: a mini-guardian is a guardian's figure at 42% of its health, a little smaller, hitting 20% softer.
       const mini = k === 'mini', mi = (o.depth - 1) % BOSSES.length, bn = o.depth - 1 + (delve ? 0 : bossN++);
-      const g = k === 'boss' ? { ...BOSSES[bn % BOSSES.length], name: guardianName(bn + 1) } : mini ? { ...BOSSES[mi], name: MINIS[mi] } : undefined;
+      const g = k === 'boss' ? { ...BOSSES[bn % BOSSES.length], name: guardianName(bn + 1) } : mini ? { ...BOSSES[mi], name: MINIS[Math.max(0, o.depth - 1) % MINIS.length] } : undefined;
       // Guardians are 1.6 times a foe's size on screen (hitbox 1.25 times), and hit 15% softer on depth 1.
       const d: EDef = mini ? { ...ENEMIES.boss, boss: false, mini: true, art: g!.art, r: g!.r * 1.05, hp: ENEMIES.boss.hp * 0.42, dmg: ENEMIES.boss.dmg * 0.8 * (o.depth <= 1 ? 0.85 : 1) }
         : g ? { ...ENEMIES.boss, art: g.art, r: g.r * 1.25, dmg: ENEMIES.boss.dmg * (o.depth <= 1 ? 0.85 : 1) } : ENEMIES[k];
@@ -1562,7 +1575,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const k = f.t / f.life;
         if (f.kind === 'num') {
           const rm = reduced(), pop = f.crit && !rm ? 1 + 0.3 * Math.max(0, 1 - f.t / 0.08) : 1, txt = String(Math.max(1, Math.round(f.num ?? 0)));
-          ctx.save(); ctx.globalAlpha = k < 0.55 ? 1 : Math.max(0, 1 - (k - 0.55) / 0.45); ctx.translate(f.x, f.y - (rm ? 0 : k * 30)); ctx.scale(pop, pop);
+          ctx.save(); ctx.globalAlpha = k < 0.55 ? 1 : Math.max(0, 1 - (k - 0.55) / 0.45); ctx.translate(f.x, f.y - (rm ? 0 : k * 30)); { const m = ctx.getTransform(), pad = 22 * (devicePixelRatio || 1); m.e = Math.max(pad, Math.min(ctx.canvas.width - pad, m.e)); ctx.setTransform(m); } ctx.scale(pop, pop); // v18: never clipped at the screen edge
           ctx.font = `700 ${Math.round((f.crit ? 22 : 16) * pxK)}px Sora, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b0d14'; ctx.lineWidth = f.crit ? 5 : 4;
           ctx.strokeText(txt, 0, 0); ctx.fillStyle = f.crit ? '#ffc247' : '#fff'; ctx.fillText(txt, 0, 0); ctx.restore(); continue;
         }

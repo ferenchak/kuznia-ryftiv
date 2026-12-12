@@ -45,8 +45,8 @@ export interface Armed {
 export const tierFromUrl = (url: string) => { const m = /[?&]t=(\d)/.exec(url); return m ? Math.max(0, Math.min(4, +m[1])) : 0; };
 // Per tier: the weapon's body metal, its rune colour and how bright the runes burn. Common is plain gunmetal with cyan
 // runes; Uncommon moss-green runes, Rare blue, Mythic violet; Legendary gilds the metal and its runes glow gold.
-const TIER_METAL = [0x3a4252, 0x3b4842, 0x33486a, 0x3f3366, 0xa47a2c];
-export const TIER_RUNE = [0x3fe6ff, 0x7fd36a, 0x3f9cff, 0x9b5cff, 0xffc247];
+const TIER_METAL = [0x3a4252, 0x3b4842, 0x33486a, 0x3f3366, 0x4a4438]; // v18: Legendary is dark gunmetal under brass trim and gold runes, not a gold slab
+export const TIER_RUNE = [0x3fe6ff, 0x9cc47a, 0x3f9cff, 0x9b5cff, 0xffc247];
 const TIER_RUNE_I = [1.2, 1.2, 1.3, 1.4, 1.9];
 
 /** v17 round 3: the hero's tier is no longer painted over the body (a tier-coloured rim washed every texture out). It
@@ -67,7 +67,7 @@ export function tierRing(tier: number, reduced: () => boolean): { obj: THREE.Mes
   g.addColorStop(0, rgb(0)); g.addColorStop(0.55, rgb(0.05)); g.addColorStop(0.8, rgb(0.22)); g.addColorStop(0.87, rgb(0.95)); g.addColorStop(0.92, rgb(0.95)); g.addColorStop(0.97, rgb(0.18)); g.addColorStop(1, rgb(0));
   x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   // A dark hairline just inside the bright line keeps it readable on a light floor too.
-  x.strokeStyle = 'rgba(20,24,36,.55)'; x.lineWidth = 1.5; x.beginPath(); x.arc(64, 64, 63 * 0.84, 0, Math.PI * 2); x.stroke();
+  x.strokeStyle = 'rgba(20,24,36,.7)'; x.lineWidth = 1.5; x.beginPath(); x.arc(64, 64, 63 * 0.84, 0, Math.PI * 2); x.stroke();
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const geo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
@@ -194,7 +194,7 @@ const matsFor = (tier: number, glb = false): Mats => {
     new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive, emissiveIntensity, ...extra });
   const rune = TIER_RUNE[tier], gold = tier === 4;
   const m: Mats = {
-    metal: std(TIER_METAL[tier], gold ? 0.85 : 0.7, gold ? 0.32 : 0.45, gold ? 0x5a3c08 : 0, gold ? 0.5 : 0),
+    metal: std(TIER_METAL[tier], gold ? 0.9 : 0.7, gold ? 0.35 : 0.45),
     brass: std(0xc99a4b, 0.8, 0.35),
     dark: std(0x2a2622, 0.15, 0.75), // leather wraps and grips
     wood: std(0x6e4b2c, 0.05, 0.7),

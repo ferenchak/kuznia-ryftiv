@@ -238,7 +238,7 @@ function checkChapters() {
   const nu = CHAPTERS.filter(c => chapterOpen(c.id) && !S.seenCh.includes(c.id));
   if (!nu.length) return;
   S.seenCh.push(...nu.map(c => c.id)); save();
-  setTimeout(() => toast(`New chapter: "${nu[0].title}". Open Story to read it.`, 'epic'), 900);
+  setTimeout(() => toast(nu.length > 1 ? `${nu.length} new chapters in Story, starting with "${nu[0].title}".` : `New chapter: "${nu[0].title}". Open Story to read it.`, 'epic'), 900);
 }
 const evAlert = () => !!(S.raid?.ev && !S.raid.ev.done && S.raid.ev.paused !== undefined);
 const fightAlert = () => !!(S.raid?.fight && !S.raid.fight.done && S.raid.fight.paused !== undefined);
@@ -249,7 +249,7 @@ const raidDone = () => !!S.raid && !raidAlert() && Date.now() >= S.raid.ends;
 function syncTopHash() { try { if (self !== top) top!.history.replaceState(null, '', location.hash); } catch { /* not same origin */ } }
 function go(t: Tab) {
   if (t === tab) return;
-  if (!isOpen(t)) { toast(`${UNLOCK_WHY[t as Gated] ?? 'Clear floor 1'} to open this.`); return; }
+  if (!isOpen(t)) { toast(`${UNLOCK_WHY[t as Gated] ?? 'Reach room 10 on floor 1'} to open this.`); return; }
   if (tab === 'home' && coachVisit) { coachVisit = false; try { sessionStorage.setItem('rf-coach', '1'); } catch { /* storage */ } }
   tab = t; openRift = null; history.replaceState(null, '', '#' + t); syncTopHash();
   if (t === 'story') { S.flags.readCh = S.seenCh.length; save(); } sfx('tap'); track('tab_viewed', { tab: t });
@@ -271,7 +271,7 @@ function render() {
 }
 function renderInner() {
   refreshEnergy(); dropStages(app);
-  const dot = (t: Tab) => ((t === 'home' && tab !== 'home') && (raidAlert() || raidDone() || raidsReady() > 0 || giftsReady() > 0 || (!!S.exped && Date.now() >= S.exped.ends))) || (t === 'chests' && ((S.chests > 0 && (S.bkeys ?? 0) > 0) || S.keys > 0)) ? '<b class="dot"></b>' : '';
+  const dot = (t: Tab) => ((t === 'home' && tab !== 'home' && isOpen('home')) && (raidAlert() || raidDone() || raidsReady() > 0 || giftsReady() > 0 || (!!S.exped && Date.now() >= S.exped.ends))) || (t === 'chests' && ((S.chests > 0 && (S.bkeys ?? 0) > 0) || S.keys > 0)) ? '<b class="dot"></b>' : '';
   // Only the active tab shows its label; every tab carries an aria-label. Locked tabs (new saves) stay in place as dim locks.
   const dockBtn = (t: Tab, label = TAB_NAME[t]) => isOpen(t)
     ? `<button data-tab="${t}" class="dk ${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''} aria-label="${label}"><i class="dk-plate">${img(DOCK_IC[t] ?? 'ic-riftside', 'dk-ic', '')}${dot(t)}</i><span aria-hidden="true">${label}</span></button>`
@@ -288,7 +288,7 @@ function renderInner() {
       <button class="chip" data-info="dust" aria-label="${S.dust ?? 0} Rift Dust">${img('ic-dust-sm', 'chip-ic big', '')}<b>${fmtN(S.dust ?? 0)}</b></button>
       ${glassPill()}${energyPill()}
       ${S.bkeys ? `<button class="chip keys" data-info="keys" aria-label="${S.bkeys} Guild ${S.bkeys === 1 ? 'key' : 'keys'}">${svg(ICON.key, 18)}<b>${S.bkeys}</b></button>` : ''}
-      ${S.keys ? `<button class="chip bought" data-info="bought" aria-label="${S.keys} gold ${S.keys === 1 ? 'key' : 'keys'}">${svg(ICON.key, 18)}<b>${S.keys}</b></button>` : ''}
+      ${S.keys ? `<button class="chip bought" data-info="bought" aria-label="${S.keys} Bridge ${S.keys === 1 ? 'key' : 'keys'}">${svg(ICON.key, 18)}<b>${S.keys}</b></button>` : ''}
     </div>
     <div class="hud-r">
       <button class="iconbtn" id="mute" aria-label="${isMuted() ? 'Sound off' : 'Sound on'}">${svg(isMuted() ? ICON.mute : ICON.sound, 18)}</button>
@@ -320,7 +320,7 @@ const head = (_kicker: string, title: string, sub = '') => `<div class="vhead"><
 // ---------- v13: unlock over time ----------
 // New saves (flags.gate) open the screens one by one as the player meets them; saves from before v13 see everything.
 type Gated = 'squad' | 'forge' | 'chests' | 'home';
-const UNLOCK_WHY: Partial<Record<Tab, string>> = { squad: 'Reach room 5 on floor 1, or play three runs', forge: 'Bring ore back from a run', chests: 'Win your first chest', home: 'Clear floor 1', map: 'Clear floor 1', market: 'Clear floor 1' };
+const UNLOCK_WHY: Partial<Record<Tab, string>> = { squad: 'Reach room 5 on floor 1, or play three runs', forge: 'Bring ore back from a run', chests: 'Win your first chest', home: 'Drive back the first guardian, in room 10', map: 'Drive back the first guardian, in room 10', market: 'Drive back the first guardian, in room 10' };
 const newlyOpen: Tab[] = [];
 let holdingToasts = false; // true while a run's result is on screen
 function unlockNow(t: Gated) {
@@ -722,16 +722,16 @@ const FLOORS = ['Breach Deck', 'Cinder Nave', 'Cable Catacombs', 'Choir of Wires
 const theFloor = (d: number) => 'the ' + FLOORS[d - 1];
 // One line per floor, shown under its name on the Rift screen (same order as FLOORS).
 const FLOOR_LINE = [
-  'Where the capital fell in. The first guardian still holds the edge.',
-  'The cathedral burned for a year. The ash is still warm.',
-  'Old tombs, new cables. Something feeds on the current.',
-  'Wires strung like harp strings. Step wrong and they sing.',
-  'The capital\'s great forge. The Rift keeps it running.',
-  'Saints\' bones under black water. Keep to the walkways.',
-  'A spine of lamps down the dark. Follow them, not the voices.',
-  'The Crack\'s first light cooled to glass here. Minisol grows on the walls.',
+  'Where the capital fell. Its gate still holds.',
+  'The cathedral burned a year. The ash is warm.',
+  'Old tombs, new cables. Something feeds here.',
+  'Wires strung like harps. Misstep, they sing.',
+  'The capital\'s great forge. Nobody stokes it.',
+  'Drowned saints. Keep to the walkways.',
+  'Follow the lamps, not the voices.',
+  'Violet glass walls. Minisol grows here.',
   'The city\'s clockwork heart. It still turns.',
-  'The bottom. Every Rift Heart beats in time with this one.',
+  'The bottom. Every Heart beats in time here.',
 ];
 const floorArt = (d: number) => `fl-${d}`;
 // v16 chest track for the 50-room floor: six chests at rooms 5, 10, 20, 30, 40 and 50, each bigger than the last.
@@ -815,7 +815,7 @@ function riftView() {
 let rsModel: RsModel | null = null;
 const RS_DEPS: RsDeps = { svg, lock: ICON.lock, bolt: svg(ICON.bolt, 18), chest: img('chest-sm', '', '') };
 function patrolCollect() {
-  const p = patrolHaul(); if (!p.gold && !p.dust) { toast(`Your patrol is out. It gathers gold and dust for ${Math.round(patrolMax() / 3600_000)} hours.`); return; }
+  const p = patrolHaul(); if (!p.gold && !p.dust) { toast(`Hordiy's chain-men walk the Rift's edge. They bring back what it washes up, for ${Math.round(patrolMax() / 3600_000)} hours.`); return; }
   const pg = capGold(p.gold); S.gold += pg; S.dust = (S.dust ?? 0) + p.dust; holdState().patrol = Date.now(); save(); sfx('coin'); render(); toast(`Patrol back: +${pg} gold, +${p.dust} dust`);
 }
 function bindRiftScreen() {
@@ -909,7 +909,7 @@ const INFO = {
   gold: 'Gold: from runs, raids, guardians and sales. Spent on buildings, hero levels and the market. Never paid out in SOL.',
   dust: 'Rift Dust: from Rift runs, patrols and raids. Spent on buildings and hero levels. It cannot be traded.',
   keys: 'Guild keys: earned in play. Each opens a Guild chest (Common to Rare).',
-  bought: 'Gold keys, bought on the Market: each brings its own chest and draws from the fixed pool, the only source of Mythic and Legendary heroes.',
+  bought: 'Bridge keys, bought on the Market: each brings its own chest and draws from the fixed pool, the only source of Mythic and Legendary heroes.',
 };
 const weekKey = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localDay(d.getTime()); };
 function holdState() {
@@ -1133,19 +1133,21 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const notes = [
     practice ? `Practice run, no rewards. Energy comes back 1 every ${Math.round(regenMs() / 60_000)} minutes.` : '',
     refund ? 'Your energy is back. One early fall a day is free.' : '',
-    tutorial && r.floorCleared ? 'It retreats to room 50 of the Breach Deck. Floor 2 opens when it falls there.' : '',
+    tutorial && r.floorCleared ? 'It retreats to room 50 of the Breach Deck. Beat it there and floor 2 opens.' : '',
     !practice && delve && r.floorCleared && !tutorial ? 'The way down is open. A floor gift waits in Gifts.' : '',
     opened ? `Floor ${opened} is open: ${theFloor(opened)}.` : '',
+    !practice && delve && r.floorCleared && depth === FLOORS.length ? 'The last guardian falls. The Book has one more page for you.' : '',
     !practice && hs.gold > HOLD_GOLD_CAP ? `Past ${HOLD_GOLD_CAP.toLocaleString('en')} gold today, runs pay a quarter of their gold.` : '',
   ].filter(Boolean).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   const m = modal(`<div class="panel holdres"><h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${!delve && record && prevBest ? '<p class="hr-rec">New best</p>' : ''}
     ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
     ${notes}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
-    <div class="bs-act">${ore.length && forgeable ? '<button class="btn primary big" id="hr-forge">Forge with it</button>' : ''}<button class="btn ${ore.length && forgeable ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div>`);
+    <div class="bs-act">${!practice && delve && r.floorCleared && depth === FLOORS.length && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${ore.length && forgeable ? '<button class="btn primary big" id="hr-forge">Forge with it</button>' : ''}<button class="btn ${ore.length && forgeable ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div>`);
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); };
   m.querySelector('#hr-forge')?.addEventListener('click', () => leave('forge'));
+  m.querySelector('#hr-read')?.addEventListener('click', () => { leave('rift'); setTimeout(() => chapterSheet('skip'), 380); });
   m.querySelector('#hr-tip')?.addEventListener('click', () => leave(tip!.tab));
   m.querySelector('#hr-home')!.addEventListener('click', () => leave('rift'));
   render();
@@ -1625,7 +1627,8 @@ async function openChestInner(paid = false) {
   stage.classList.add('opening'); buzz([40, 60, 40, 60, 120]); sfx('chest');
   setTimeout(() => fx.then(m => m.burst(stage, [0x8e96a8, 0x6c8458, 0x3fe6ff, 0x9b5cff, 0xc99a4b][rar])).catch(() => {}), 700);
   await new Promise(r => setTimeout(r, 1700));
-  const firstChest = !S.flags.chest;
+  const firstChest = !S.flags.chest, firstPaid = paid && !S.flags.paidChest;
+  if (paid) S.flags.paidChest = true;
   S.hearts++; S.flags.chest = true;
   // The common seven turn up most, the three oldest legends least: weights 6 / 3 / 2 / 1 by roster group.
   const def = (() => { const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]); let y = rnd() * w.reduce((a, b) => a + b, 0);
@@ -1644,7 +1647,7 @@ async function openChestInner(paid = false) {
   const m = modal(`<div class="panel reveal t${hero.rarity}" style="--rc:${TIER_COLOR[rar]}"><div class="rays"></div>
     <small class="kicker">${TIER[hero.rarity]} ${def.name.split(',')[0]}${serial ? `, ${serial.toLocaleString('en')} of ${HERO_POOL[rar].toLocaleString('en')}` : ', Guild chest'}</small>
     <div class="revealrow"><div class="flip">${cardHTML(hero, hero.base, 'big')}</div>
-    <div class="loot">${firstChest ? '<p class="muted first-beat">The Heart inside beats once, then settles. Someone new walks out of the light.</p>' : ''}<p class="bio">${def.line}</p>
+    <div class="loot">${firstChest ? '<p class="muted first-beat">The Heart inside beats once, then settles. Someone new walks out of the light.</p>' : firstPaid ? '<p class="muted first-beat">The key turns like it was cut for this lock alone. On the bridge, they say every one is.</p>' : ''}<p class="bio">${def.line}</p>
       <div class="haul-grid sm"><span class="htile" style="--i:0">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span>
       ${mats.map(([el, r], i) => `<span class="htile r${r}" style="--i:${i + 1};--rc:${RARITY_COLOR[r]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[r]}</em></span>`).join('')}</div>
       ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}</div></div>
@@ -1772,6 +1775,16 @@ function storyView() {
       <h2>${c.title}</h2>
       ${open ? c.text.map(p => `<p>${p}</p>`).join('') : `<p class="muted">${svg(ICON.lock, 14)} Opens when you ${c.unlock}.</p>`}</article>`;
   }).join('')}</section>`;
+}
+
+/** One chapter in a sheet, opened at the moment it was written for (the floor 10 clear). */
+function chapterSheet(id: string) {
+  const c = CHAPTERS.find(x => x.id === id); if (!c) return;
+  if (!S.seenCh.includes(id)) S.seenCh.push(id); save();
+  const m = modal(`<div class="panel ec-sheet ch-sheet"><div class="ec-head"><h2>${c.title}</h2><button class="iconbtn x" id="chx" aria-label="Close">${svg(ICON.close, 18)}</button></div>
+    <div class="ec-body story">${c.text.map(p => `<p>${p}</p>`).join('')}</div></div>`);
+  m.querySelector('#chx')!.addEventListener('click', () => closeModal(m));
+  m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
 }
 
 // ---------- FAQ ----------
@@ -1937,8 +1950,8 @@ function bind() {
     btn.disabled = true; btn.textContent = 'Waiting for your wallet…';
     try {
       const sig = await buyKeyOnDevnet(S.wallet);
-      S.keysBought++; S.keys++; (S.trades ??= []).unshift({ at: Date.now(), text: `Bought a chest key for ${DEVNET_KEY_PRICE} devnet SOL.`, sig });
-      save(); sfx('coin'); track('key_bought', { chain: 'devnet' }); render(); toast('Key bought on devnet. Open your chest in the Vault.', 'epic');
+      S.keysBought++; S.keys++; (S.trades ??= []).unshift({ at: Date.now(), text: `Bought a Bridge key for ${DEVNET_KEY_PRICE} devnet SOL.`, sig });
+      save(); sfx('coin'); track('key_bought', { chain: 'devnet' }); render(); toast('Bridge key bought on devnet. Open its chest in the Vault.', 'epic');
     } catch (err) { btn.disabled = false; render(); toast((err as Error).message?.slice(0, 140) || 'The payment was not signed.', 'warn'); }
   });
   app.querySelectorAll<HTMLButtonElement>('[data-train]').forEach(b => b.onclick = () => {

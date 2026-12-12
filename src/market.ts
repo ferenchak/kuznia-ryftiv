@@ -81,11 +81,11 @@ export function marketView() {
   const shown = filt(all);
   const capLeft = KEY_LIMIT_PER_WALLET - S.keysBought;
   // The two things sold for real money sit in one compact row, so the first listings show above the fold on a phone.
-  const keyAct = capLeft <= 0 ? 'All 10 bought' : S.wallet ? `Buy for ${DEVNET_KEY_PRICE} SOL` : 'Connect wallet';
+  const keyAct = capLeft <= 0 ? 'All 10 bought' : S.wallet ? `${DEVNET_KEY_PRICE} devnet SOL` : 'Connect wallet';
   const chev = G.svg('<path d="M9 5l7 7-7 7"/>', 16);
-  const keyTile = `<button class="mk16-pr key" id="buykey-chain" ${capLeft <= 0 ? 'disabled' : ''} aria-label="Chest key, ${DEVNET_KEY_PRICE} devnet SOL. ${capLeft <= 0 ? 'You bought all 10' : S.wallet ? 'Buy one' : 'Connect a wallet to buy one'}">
+  const keyTile = `<button class="mk16-pr key" id="buykey-chain" ${capLeft <= 0 ? 'disabled' : ''} aria-label="Bridge key, ${DEVNET_KEY_PRICE} devnet SOL. ${capLeft <= 0 ? 'You bought all 10' : S.wallet ? 'Buy one' : 'Connect a wallet to buy one'}">
     <span class="mk16-pi">${glyph('key')}${limg('key-sm', 'g16-item', '')}</span>
-    <span class="mk16-pt"><b>Chest key</b><small class="act">${capLeft > 0 ? '<i class="sol-ic" aria-hidden="true"></i>' : ''}${keyAct}</small></span>${chev}</button>`;
+    <span class="mk16-pt"><b>Bridge key</b><small class="act">${capLeft > 0 ? '<i class="sol-ic" aria-hidden="true"></i>' : ''}${keyAct}</small></span>${chev}</button>`;
   const pk = premium && typeof premium.premiumSheet === 'function';
   const bal = pk && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;
   const glassTile = pk ? `<button class="mk16-pr glass" id="mk-glass" aria-label="Minisol, you have ${bal}. Buy more">
@@ -209,7 +209,7 @@ export async function listForSale(ref: string, price: number) {
 /** The devnet notes, one tap away from the key row instead of two lines above the listings. */
 function devnetSheet() {
   sheet('info', () => `${closeBtn()}<div class="sh16-body"><h2>Devnet keys</h2>
-    <p class="sh16-line">This is a test build on Solana devnet. A chest key costs ${DEVNET_KEY_PRICE} devnet SOL, which is free test money: no real SOL is ever charged.</p>
+    <p class="sh16-line">This is a test build on Solana devnet. A Bridge key costs ${DEVNET_KEY_PRICE} devnet SOL, which is free test money: no real SOL is ever charged.</p>
     <p class="sh16-line">You have bought ${G.S.keysBought} of ${KEY_LIMIT_PER_WALLET}. Each wallet can buy up to ${KEY_LIMIT_PER_WALLET}.</p>
     <div class="sh16-act"><a class="btn" href="https://faucet.solana.com" target="_blank" rel="noopener">Get devnet SOL</a></div></div>`, () => {});
 }
@@ -241,7 +241,7 @@ export function openSell(ref: string) {
     const l = h ? heroL(h, lst?.price ?? G.heroValue(h), 'You', ref, 0) : itemL(it!, lst?.price ?? G.itemValue(it!), 'You', ref, 0);
     const fair = h ? G.heroValue(h) : G.itemValue(it!);
     if (lst) return `${closeBtn()}${detailHTML(l)}<div class="sh16-act">${coin(lst.price)}
-      <p class="sh16-state">${!lst.sellAt ? 'Above 1.1x fair value: the Exchange will not buy it.' : 'Waiting for a buyer.'}</p>
+      <p class="sh16-state">${!lst.sellAt ? 'Above 1.1x fair value: the Guild Exchange will not buy it. A player still might.' : 'Waiting for a buyer.'}</p>
       <button class="btn big" data-act="unlist">Take back</button></div>`;
     const why = h && h.rarity > 2 ? 'Mythic and Legendary heroes trade between players at launch.' : h && G.top3().some(t => t.id === h.id) ? 'In your raid squad. Squad heroes stay home.' : h && G.onExped(h.id) ? 'Away on an expedition.' : it && G.worn(it.id) ? 'Worn by a hero. Take it off first.' : '';
     return `${closeBtn()}${detailHTML(l)}${why ? `<p class="sh16-state">${why}</p>` : `<form class="sh16-sellf" data-act="sellf">

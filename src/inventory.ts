@@ -36,7 +36,7 @@ function entries(): Entry[] {
   if (S.hearts) out.push({ key: 'heart', kind: 'other', name: 'Rift Heart', rname: '', rank: -1, tc: NEUTRAL, n: S.hearts, at: -3, art: `${glyph('heart')}${limg('heart-sm', 'g16-item', '')}` });
   S.scrolls.filter(k => !S.found[k]).forEach(k => { const r = RECIPES.find(x => x.key === k); if (r) out.push({ key: `scroll:${k}`, kind: 'other', name: r.name, rname: '', rank: -1, tc: NEUTRAL, n: 1, at: -4, fact: 'Scroll', art: glyph('scroll') }); });
   if (S.bkeys) out.push({ key: 'bkey', kind: 'keys', name: 'Guild key', rname: '', rank: -1, tc: NEUTRAL, n: S.bkeys, at: -5, art: `${glyph('key')}${limg('key-sm', 'g16-item', '')}` });
-  if (S.keys) out.push({ key: 'key', kind: 'keys', name: 'Gold key', rname: '', rank: -1, tc: NEUTRAL, n: S.keys, at: -6, art: `${glyph('key')}${limg('key-sm', 'g16-item', '')}` });
+  if (S.keys) out.push({ key: 'key', kind: 'keys', name: 'Bridge key', rname: '', rank: -1, tc: NEUTRAL, n: S.keys, at: -6, art: `${glyph('key')}${limg('key-sm', 'g16-item', '')}` });
   if (S.chests) out.push({ key: 'chest', kind: 'keys', name: 'Guild chest', rname: '', rank: -1, tc: NEUTRAL, n: S.chests, at: -7, art: `${glyph('chest')}${limg('chest-sm', 'g16-item', '')}` });
   return out;
 }
@@ -70,7 +70,7 @@ const WHAT: Record<string, [string, string]> = {
   heart: ['A Rift Heart from a chest.', 'Add it to a smelt for a Legendary craft: quality 80+ and one Mythic ore.'],
   scroll: ['A recipe scroll from a chest.', 'Shows a recipe you have not forged yet. Forge it to add it to the Book.'],
   bkey: ['A Guild key, earned in play. Bound to you.', 'Opens a Guild chest: Common to Rare.'],
-  key: ['A gold key, bought on the Market.', 'Opens its own chest from the fixed pool, the only source of Mythic and Legendary heroes.'],
+  key: ['A Bridge key, cut on the bridge and bought on the Market.', 'Opens its own chest from the fixed pool, the only source of Mythic and Legendary heroes.'],
   chest: ['A Guild chest, won from guardians. Bound to you, never sold.', 'Open it with a Guild key in the Vault.'],
 };
 function openEntry(key: string) {

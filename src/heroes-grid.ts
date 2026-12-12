@@ -91,8 +91,9 @@ function heroCard(h: CHero) {
   }).join('');
   const model = G.heroModel(h);
   return `${closeBtn()}<div class="hc16" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color}">
-    <div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'hc16-art', h.name)}
+    <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'hc16-art', h.name)}
       ${model ? `<button class="hc16-3d" data-act="3d">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}View in 3D</button>` : ''}
+</div>
       <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
     <div class="hc16-info"><h2>${esc(short(h.name))}</h2>
       <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[h.rarity]}">${TIER[h.rarity]}</span><span>${c.name}</span><span>Power <b>${G.heroPower(h)}</b></span>${h.serial && h.src === 'pool' ? `<span>#${h.serial}</span>` : ''}${sq ? '<span class="sq">Raid squad</span>' : ''}${away ? '<span>On expedition</span>' : ''}</p>
@@ -149,7 +150,7 @@ function openLocked(hid: string) {
   const d = HEROES.find(x => x.id === hid); if (!d) return;
   sheet('lock', () => `${closeBtn()}<div class="hc16 lk"><div class="hc16-stage lk"><span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'hc16-art', '')}<span class="gt-lock" aria-hidden="true">${G.svg(G.ICON.lock, 18)}</span></div>
     <div class="hc16-info"><h2>Not found yet</h2><p class="sh16-facts"><span>${CLASSES[d.cls].name}</span></p>
-    <p class="sh16-line">Comes out of chests at any tier. Gold keys, bought on the Market, give the only Mythic and Legendary copies.</p>
+    <p class="sh16-line">Comes out of chests at any tier. Bridge keys, bought on the Market, give the only Mythic and Legendary copies.</p>
     <div class="hc16-acts"><button class="btn primary" data-act="vault">Open chests</button></div></div></div>`,
     m => m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.go('chests'); }));
 }

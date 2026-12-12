@@ -55,7 +55,7 @@ export function premiumSheet() {
       <p class="ec-line">Hurry builds, refill energy, train past the Hall, upgrade gear. Bound to you.</p>
       <ul class="rg-packs">${PREMIUM_PACKS.map(p => `<li><span class="rg-pk">${glassIcon(22)}<b>${p.glass.toLocaleString('en')}</b><small>${p.name}</small></span>
         <button class="btn sm ${S.wallet ? 'primary' : ''}" data-pack="${p.id}">${S.wallet ? `${p.sol} devnet SOL` : 'Connect wallet'}</button></li>`).join('')}</ul>
-      <p class="ec-fine">Devnet only: free test SOL, burned on payment. Also from gifts: daily gift, level-ups, floor clears.</p>
+      <p class="ec-fine">Also found in gifts, level-ups and floor clears. Devnet only: free test SOL, burned on payment.</p>
       ${last ? `<a class="ec-link" href="${explorerTx(last.sig!)}" target="_blank" rel="noopener">Last purchase on the explorer</a>` : ''}
     </div>`;
   };

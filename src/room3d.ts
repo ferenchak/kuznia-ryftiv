@@ -642,8 +642,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // 4 violet warp, 5 deep ink around the guardian. Only colours and light strengths change; nothing is rebuilt.
   const look0 = { floor: mFloor.color.clone(), wall: mWall.color.clone(), stone: mStone.color.clone(), accent: pal.accent.clone(), key: key.color.clone(), hemi: hemi.intensity, keyI: key.intensity, exp: renderer.toneMappingExposure };
   const THEMES: { tint: number; accent: number | null; key: number; light: number }[] = [
-    { tint: 0xffffff, accent: null, key: 0xffd6a8, light: 1 },
-    { tint: 0xc4d4b2, accent: 0x8fa86a, key: 0xf4e8c8, light: 0.96 }, // v17 round 3: moss, not neon lime
+    { tint: 0xffffff, accent: 0x3fe6ff, key: 0xffd6a8, light: 1 }, // v18: rune light is always a world colour (cyan, ember, violet)
+    { tint: 0xc4d4b2, accent: 0x3fe6ff, key: 0xf4e8c8, light: 0.96 }, // v18: moss stone, cyan runes (no lime slits)
     { tint: 0xead2a8, accent: 0xffb35a, key: 0xffc890, light: 0.96 },
     { tint: 0xc6b8ea, accent: 0x9b5cff, key: 0xe6d2ff, light: 0.9 },
     { tint: 0x9098b0, accent: 0x3fe6ff, key: 0xd4dcff, light: 0.72 },
@@ -653,7 +653,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     const th = THEMES[Math.max(0, Math.min(THEMES.length - 1, decade))];
     tc.set(th.tint); mFloor.color.copy(look0.floor).multiply(tc); mWall.color.copy(look0.wall).multiply(tc); mStone.color.copy(look0.stone).multiply(tc);
     const acc = th.accent === null ? look0.accent : tc.set(th.accent).clone();
-    mRune.color.copy(acc).multiplyScalar(1.6); mGlow.emissive.copy(acc); mGateGlow.emissive.copy(acc); rim.color.copy(acc);
+    mRune.color.copy(acc).multiplyScalar(0.95); mGlow.emissive.copy(acc); mGateGlow.emissive.copy(acc); rim.color.copy(acc);
     key.color.set(th.key); key.intensity = look0.keyI * th.light * (dark ? 0.45 : 1); hemi.intensity = look0.hemi * th.light * (dark ? 0.4 : 1);
     renderer.toneMappingExposure = look0.exp * (dark ? 0.8 : 1);
   }
@@ -666,6 +666,10 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   let actor: HeroActor | null = null;
   const heroHold = new THREE.Group(); scene.add(heroHold);
   const heroEmissive: { m: THREE.MeshStandardMaterial; e: THREE.Color }[] = [];
+  // v18: the hero's own light rig, so dark armour reads on any floor: a cool fill from the camera side and a warm ember
+  // rim from behind, both short-range and following the hero (they also lift the floor right around the hero a little).
+  const heroFill = new THREE.PointLight(0xc8d2e6, 2.2, 3.2, 1.6), heroRim = new THREE.PointLight(0xffb35a, 3.4, 2.6, 1.6);
+  scene.add(heroFill, heroRim);
   if (o.heroModel) actor = await Promise.race([heroActor(o.heroModel, 2, undefined, { run: true }), new Promise<null>(r => setTimeout(() => r(null), 8000))]).catch(() => null);
   if (actor) {
     heroHold.add(actor.root); actor.root.updateMatrixWorld(true);
@@ -775,7 +779,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       out.k = pvE[0] / w * 0.5 * o.W / U;
     },
     hero(x, y, dx, dy, moving, attack, pace, dt, flash, vx = 0, vy = 0, ax, ay) {
-      heroHold.position.set(X(x), 0.045, Z(y)); blob(X(x), Z(y), H(HERO_PX) * 0.2, 0.7);
+      heroHold.position.set(X(x), 0.045, Z(y)); heroFill.position.set(X(x) - 0.3, 1.5, Z(y) + 1.1); heroRim.position.set(X(x) + 0.5, 1.3, Z(y) - 0.9); blob(X(x), Z(y), H(HERO_PX) * 0.2, 0.7);
       if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (flash) h.m.emissive.setRGB(0.16, 0.16, 0.16); else h.m.emissive.copy(h.e); } }
       // The game's directions live on the screen; on the floor a step down the screen is 1 / sin(TILT) longer.
       // The ground speed goes to the actor in its own units, so the gait clip runs at the speed its feet move.

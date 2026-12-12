@@ -48,7 +48,7 @@ export const RECIPES: Recipe[] = [
   { key: k('iron', 'ash', 'crystal', 'ether'), name: 'Heartcleaver', slot: 'weapon', base: 34, icon: 11 },
   { key: k('copper', 'bone'), name: 'Copper Crossbow', slot: 'weapon', base: 16, icon: 12 },
   { key: k('copper', 'pearl'), name: 'Deep Lantern', slot: 'tool', base: 18, icon: 13 },
-  { key: k('thread', 'iron', 'copper'), name: 'Silverweave Gauntlet', slot: 'armor', base: 23, icon: 14 },
+  { key: k('thread', 'iron', 'copper'), name: 'Silver Gauntlet', slot: 'armor', base: 23, icon: 14 },
   { key: k('pearl', 'ether', 'thread'), name: 'Tide Ring', slot: 'amulet', base: 26, icon: 15 },
   { key: k('copper', 'iron'), name: 'Tinker Tongs', slot: 'tool', base: 11, icon: 6 },
   { key: k('copper', 'ash'), name: 'Ember Bellows', slot: 'tool', base: 12, icon: 13 },
@@ -147,7 +147,7 @@ export const CHAPTERS: Chapter[] = [
   { id: 'edge', title: 'The Rift under the town', unlock: 'clear your first ten rooms', text: [
     'The Crack is in the sky. The Rift is its shadow on the ground: a hole where the old capital stood.',
     'The capital went down floor by floor, and each floor kept something: a nave, a foundry, its saints.',
-    'The guardians came through with the ore. They keep the floors the way dogs keep a yard. Beat one and the way down opens.',
+    'The guardians came through with the ore. They keep the floors the way dogs keep a yard. Each one waits at the bottom of its floor. Beat it there, and the way down opens.',
     'The Keep\'s chains can hold the way down open only so long. After each run they need time to draw tight again.' ] },
   { id: 'breach', title: 'The gate crest', unlock: 'clear the Breach Deck', text: [
     'The Breachguard fell the way a gate falls: slowly, then all at once. Under its plates there was only teal light, and the capital\'s old crest.',
@@ -161,7 +161,8 @@ export const CHAPTERS: Chapter[] = [
     'The squad came back tired and pleased. Lira brought a rune fragment and said it was still "talking". Nobody asked what it said.' ] },
   { id: 'lanterns', title: 'Strange lanterns', unlock: 'meet another squad in the tunnels', text: [
     'You are not alone in the tunnels under the Wastes. Other squads, other forges, their own debts and their own dead.',
-    'Some share water, some cut ropes. The Guild does not judge: the Book records only alloys. But people remember who did what in the dark.' ] },
+    'Some share water, some cut ropes. The Guild does not judge: the Book records only alloys. But people remember who did what in the dark.',
+    'The Grey Ferrymen are the ones you will meet most. Their captain, Selma Spark, has never once been first into the Book, and she has never once stopped trying.' ] },
   { id: 'heart', title: 'The Rift Heart', unlock: 'open your first chest', text: [
     'Every chest from a guardian\'s hoard holds a Heart: a clot of ore that beats like something alive. Without one, no legendary piece can be forged.',
     'A chest is bound to whoever won it and can never be sold. Keys can. The Guild cuts its own keys for those who serve it. The workshop on the bridge cuts ten thousand more, no more ever, and sells them.' ] },
@@ -201,8 +202,8 @@ export interface Choice { label: string; need?: HeroClass; power?: number; cost?
 export interface Encounter { id: string; art: string; title: string; text: string; choices: Choice[] }
 
 export const ALLY_SQUADS = [
-  { guild: 'Grey Lanterns', lead: 'Yara Rift', heroes: ['hunter', 'warden'] as HeroClass[] },
-  { guild: 'Copper Bridge Forge', lead: 'Selma Spark', heroes: ['smith', 'medic'] as HeroClass[] },
+  { guild: 'Grey Ferrymen', lead: 'Selma Spark', heroes: ['hunter', 'warden'] as HeroClass[] },
+  { guild: 'Copper Bridge Forge', lead: 'Yara Rift', heroes: ['smith', 'medic'] as HeroClass[] },
   { guild: 'Lower Level Crew', lead: 'Dax Cipher', heroes: ['hacker', 'scout'] as HeroClass[] },
 ];
 
@@ -256,7 +257,7 @@ export const FAQ: [string, string][] = [
   ['What is Minisol?', 'Little suns: beads of the Crack\'s first light, cooled to violet glass. They hurry builds, refill energy and upgrade heroes and gear. Get them from gifts, floor chests and floor clears, or with devnet SOL. Bound to you, never sold.'],
   ['How much does it cost?', 'Playing is free. Beaten guardians leave chests, and Guild keys come with every guild level and with the daily tasks. At launch you can also buy keys: 1 SOL per key, at most 10 per wallet, 10,000 keys in total.'],
   ['What is gold for?', 'Gold is the game\'s own currency. You earn it on raids, from guardians, daily gifts and sales, and spend it on training, market heroes and road events. Gold is never paid out in SOL.'],
-  ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. A chest opened with a Guild key (earned in play) gives a Common, Uncommon or Rare hero: 70%, 24% and 6%. A chest opened with a gold key (bought) draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the forty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
+  ['What is inside a chest?', 'Always a Rift Heart and a set of rare materials, plus a hero. A chest opened with a Guild key (earned in play) gives a Common, Uncommon or Rare hero: 70%, 24% and 6%. A chest opened with a Bridge key (bought) draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the forty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
   ['Why can keys be sold but chests cannot?', 'Chests are bound to the player\'s wallet so bots cannot hoard them. A key is a regular token: you can transfer or resell it.'],
   ['How is randomness handled?', 'In the live game the chest result comes from verifiable on-chain randomness (VRF), so anyone can check that the odds are not rigged. This prototype uses the browser\'s random generator.'],
   ['How does co-op work in raids?', 'In the tunnels you can meet another squad. You can join forces, trade, or pass by. In the alpha these are other players\' squads; in this prototype they are Guild squads.'],

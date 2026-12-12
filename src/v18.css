@@ -1,0 +1,36 @@
+/* v18: fixes from the v17 round 3 art review. Same world palette (ink #141824, gunmetal #3a4252, slate #8e96a8,
+   brass #c99a4b, ember #ffb35a, cyan #3fe6ff). */
+
+/* The dock is solid gunmetal with a short ink fade above it, so nothing scrolls through behind the buttons. */
+.dock { background: #3a4252; }
+.dock::after { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 16px; pointer-events: none;
+  background: linear-gradient(to top, #141824, #14182400); }
+
+/* Rift: the floor's lore line wraps to a second line instead of cutting a word. */
+.rs-line { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
+
+/* Hero and market tiles: a long name takes two lines instead of an ellipsis. */
+.g17-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.15; }
+/* Locked hero labels: full-strength slate (4.5:1 on the tile), the silhouette stays dark. */
+.gt.g17.lk .g17-name { color: #a3abbc; opacity: 1; }
+.gt.g17 .g17-top small { color: #b4bccb; }
+
+/* Market: Buy buttons reach 44 px, price trends read at 12 px. */
+.b16.g17-buy { min-height: 44px !important; }
+.g17-vs i { font-size: 11px; }
+
+/* Vault: both open buttons keep their name on one line. */
+.vh16 .btn.big { font-size: 16px; white-space: nowrap; }
+
+/* Title: "Meet the guild" underlines its own words only (the 44 px tap area stays). */
+.t-more { border-bottom: 0; text-decoration: underline; text-decoration-color: #8e96a8; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+/* Hero card: the move buttons sit under the 3D stage as one 44 px segmented row, never across the hero's feet. */
+.hc16-col { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.hc16-moves { position: static; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 3px; border-radius: 12px; background: #141824; box-shadow: inset 0 0 0 1px #3a4252; }
+.hc16-moves[hidden] { display: none; }
+.hc16-moves button { min-height: 44px; border: 0; border-radius: 9px; background: none; font-size: 13px; }
+.hc16-moves button[aria-pressed="true"] { background: #3a4252; color: #fff; box-shadow: inset 0 -2px 0 #3fe6ff; }
+/* The 3D stage: a stone floor under the hero instead of a neon ellipse; the tier shows as a thin rim only. */
+.hc16-stage.on3d { background: radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in srgb, var(--tc, #8e96a8) 20%, #3a4252) 0%, #262c39 55%, #141824 100%); }
+.hc16-stage.on3d .g16-bd { background: radial-gradient(ellipse 46% 12% at 50% 90%, #0a0c12cc, #2a304088 55%, transparent 72%); }

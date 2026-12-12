@@ -62,7 +62,7 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
   // The ring lies on the floor in root units (the pivot is scaled by normalise), a little wider than the body's footprint.
   const ring = tierRing(tier, () => reduced.matches);
   if (ring) {
-    const b = bodyBox(model, pivot, o => o.userData.ol), k = pivot.scale.x, rad = Math.max(0.3, Math.min(0.62, 0.5 * Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * k + 0.08));
+    const b = bodyBox(model, pivot, o => o.userData.ol), k = pivot.scale.x, rad = Math.max(0.38, Math.min(0.78, 0.62 * Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * k + 0.12)); // v18: 1.25x the footprint, so the body never hides the back of the ring
     const hold = new THREE.Group(); hold.scale.setScalar(rad / k); hold.position.y = 0.012 / k; hold.add(ring.obj); pivot.add(hold);
   }
   const mixer = new THREE.AnimationMixer(model);

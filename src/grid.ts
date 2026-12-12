@@ -115,3 +115,4 @@ export const GLYPH: Record<string, string> = {
 export const glyph = (k: string) => `<span class="g16-gl" aria-hidden="true">${G.svg(GLYPH[k] ?? GLYPH.ore, 30)}</span>`;
 import './v16fix.css';
 import './v17town.css';
+import './v18.css';
