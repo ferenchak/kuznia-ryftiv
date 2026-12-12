@@ -47,10 +47,10 @@ const LAYOUTS: Record<LayoutName, Record<string, Spot>> = {
   tall: { rift: [0, 12.2], furnace: [-2.5, 9.1], hall: [2.5, 9.1], keep: [0, 4.6], gate: [-3.0, 2.1], tower: [3.0, 2.1],
     vault: [-2.1, -2.7], sluice: [2.4, -2.2], plot: [-2.4, -6.7], market: [2.2, -6.6],
     // v16: land the Rift gives back as the Keep grows (main.ts sends these plots only once their land is open)
-    armory: [-2.5, -10.9], shrine: [2.5, -10.8], workshop: [-2.6, -15.0], beacon: [2.6, -14.9] },
+    armory: [-2.5, -11.3], shrine: [2.5, -11.3], workshop: [-2.6, -15.4], beacon: [2.6, -15.4] },
   wide: { rift: [0, 9.0], furnace: [-3.6, 6.2], hall: [3.6, 6.2], keep: [0, 3.2], gate: [-7.0, 3.0], tower: [7.0, 3.0],
-    vault: [-3.8, 0.1], sluice: [3.9, -0.1], plot: [-6.6, -1.9], market: [6.6, -1.9],
-    armory: [-10.4, 3.4], shrine: [10.4, 3.4], workshop: [-10.2, -1.6], beacon: [10.2, -1.6] },
+    vault: [-3.8, 0.1], sluice: [3.9, -0.1], plot: [-6.6, -1.9], market: [6.1, -1.9],
+    armory: [-10.4, 3.4], shrine: [10.4, 3.4], workshop: [-10.0, -3.4], beacon: [10.0, -3.4] },
 };
 const KIND: Record<LayoutName, Record<PlotKind, { ws: number; pr: number }>> = {
   tall: { big: { ws: 2.75, pr: 1.55 }, bld: { ws: 2.15, pr: 1.25 }, chest: { ws: 1.2, pr: 0.9 }, npc: { ws: 1.0, pr: 1.05 } },

@@ -137,8 +137,9 @@ function show3d(m: HTMLElement, h: CHero) {
   const host = m.querySelector<HTMLElement>('.hc16-stage'), url = G.heroModel(h); if (!host || !url) return;
   const btn = m.querySelector<HTMLButtonElement>('[data-act="3d"]'); if (btn) { btn.disabled = true; btn.textContent = 'Loading 3D'; }
   track('hero_3d_opened', {});
-  G.stage3d(host, url, { clip: 'idle', spin: 0.35, tilt: 0.06, zoom: 1.55, bright: true }).then(st => {
+  G.stage3d(host, url, { clip: 'idle', spin: 0, tilt: 0.06, zoom: 1.55, bright: true }).then(st => {
     if (!st) { if (btn) { btn.textContent = '3D unavailable'; } return; }
+    st.pivot.rotation.y = 0.35; // v18: stands still in a three-quarter view toward you; drag to turn
     btn?.remove(); host.classList.add('on3d');
     const mv = m.querySelector<HTMLElement>('.hc16-moves'); if (mv) mv.hidden = false;
     m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.onclick = () => {

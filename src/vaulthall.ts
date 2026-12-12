@@ -19,8 +19,8 @@ export function vaultView() {
       <span class="vh16-shafts"><i></i><i></i><i></i><i></i><i></i></span><canvas class="vh16-motes"></canvas><span class="vh16-floor"></span></div>
     <h1 id="vh16-t" class="vh16-title">Vault</h1>
     <div class="vh16-centre">
-      <div class="vh16-ped" aria-hidden="true"><i class="vh16-ring"></i><i class="vh16-stone"></i></div>
-      <div id="chestart" class="chest-stage vh16-chest ${S.chests || S.keys ? '' : 'empty'}"><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v18/chest-closed.webp" alt="${S.chests || S.keys ? 'A closed chest on the pedestal' : 'The pedestal is empty'}" decoding="async">${limg('chest', 'chest-img chest-open', '')}<div class="burst"></div></div>
+      <div class="vh16-ped v18-ped" aria-hidden="true"><img src="/img/v18/plinth.webp" alt="" decoding="async"></div>
+      <div id="chestart" class="chest-stage vh16-chest ${S.chests || S.keys ? '' : 'empty'}"><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v18/chest-closed.webp" alt="${S.chests || S.keys ? 'A closed chest on the pedestal' : 'The pedestal is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v18/chest-open.webp" alt="" decoding="async"><div class="burst"></div></div>
     </div>
     <div class="vh16-ui">
       <div class="vh16-counts">${count(S.chests, S.chests === 1 ? 'Guild chest' : 'Guild chests', 'ch', IC_CHEST)}${count(bk, bk === 1 ? 'Guild key' : 'Guild keys', 'gk', IC_KEY, '/img/v18/key-guild.webp')}${S.keys || S.keysBought ? count(S.keys, S.keys === 1 ? 'Bridge key' : 'Bridge keys', 'bk', IC_KEY, '/img/v18/key-bridge.webp') : ''}</div>

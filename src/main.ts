@@ -30,7 +30,8 @@ import { refreshSheet } from './grid';
 
 // ---------- art ----------
 // Art that was redrawn after launch carries a revision so browsers drop the cached copy.
-const ART = (n: string) => `/art/v3/${n}.webp${/^(ic-|bg-|map|rg-|fl-)/.test(n) ? '?r=12' : /^(hub-|b-|enemy-|rp-|key-|story-|forge|chest|arena|npc-|ui-plot)/.test(n) ? '?r=11' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^av-/.test(n) ? '?r=7' : ''}`;
+// v18: the small chest everywhere (Town, Rift milestones, Inventory, results) is the closed render the Vault uses.
+const ART = (n: string) => n === 'chest-sm' ? '/img/v18/chest-sm.webp' : `/art/v3/${n}.webp${/^(ic-|bg-|map|rg-|fl-)/.test(n) ? '?r=12' : /^(hub-|b-|enemy-|rp-|key-|story-|forge|chest|arena|npc-|ui-plot)/.test(n) ? '?r=11' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^av-/.test(n) ? '?r=7' : ''}`;
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
 const heroArt = (h: { cls: HeroClass; hid?: string }, sm = true) => `h-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
@@ -296,8 +297,8 @@ function renderInner() {
       <button class="chip" data-info="gold" aria-label="${S.gold} gold">${img('ic-gold-sm', 'chip-ic big', '')}<b id="gold">${fmtN(lastGold)}</b></button>
       <button class="chip" data-info="dust" aria-label="${S.dust ?? 0} Rift Dust">${img('ic-dust-sm', 'chip-ic big', '')}<b>${fmtN(S.dust ?? 0)}</b></button>
       ${glassPill()}${energyPill()}
-      ${S.bkeys ? `<button class="chip keys" data-info="keys" aria-label="${S.bkeys} Guild ${S.bkeys === 1 ? 'key' : 'keys'}"><img class="kpic" src="/img/v18/key-guild.webp" alt=""><b>${S.bkeys}</b></button>` : ''}
-      ${S.keys ? `<button class="chip bought" data-info="bought" aria-label="${S.keys} Bridge ${S.keys === 1 ? 'key' : 'keys'}"><img class="kpic" src="/img/v18/key-bridge.webp" alt=""><b>${S.keys}</b></button>` : ''}
+      ${S.bkeys ? `<button class="chip keys" data-info="keys" aria-label="${S.bkeys} Guild ${S.bkeys === 1 ? 'key' : 'keys'}"><img class="kpic" src="/img/v18/key-guild-head.webp" alt=""><b>${S.bkeys}</b></button>` : ''}
+      ${S.keys ? `<button class="chip bought" data-info="bought" aria-label="${S.keys} Bridge ${S.keys === 1 ? 'key' : 'keys'}"><img class="kpic" src="/img/v18/key-bridge-head.webp" alt=""><b>${S.keys}</b></button>` : ''}
     </div>
     <div class="hud-r">
       <button class="iconbtn" id="mute" aria-label="${isMuted() ? 'Sound off' : 'Sound on'}">${svg(isMuted() ? ICON.mute : ICON.sound, 18)}</button>
@@ -628,8 +629,9 @@ function homeView() {
       const tag = take ? '' : id === 'gate' && S.raid && raidAlert() ? '<span class="btag alert">Event</span>'
         : b ? buildBar(b)
         : id === 'gate' && S.raid ? '<span class="btag timer-static">On a raid</span>'
-        : g.ok && id === bestUp ? `<span class="btag up" aria-hidden="true">${svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 16)}</span>` : '';
-      const dot = !take && !tag && g.ok && l ? '<i class="updot" aria-hidden="true"></i>' : '';
+        : '';
+      // v18: the best upgrade's arrow sits inside its plaque (a brass glyph), not as a chip over the next building.
+      const dot = !take && !tag && g.ok && l ? (id === bestUp ? `<i class="upg" aria-hidden="true">${svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 14)}</i>` : '<i class="updot" aria-hidden="true"></i>') : '';
       const sfx = take ? `<em class="take" aria-hidden="true">${take}</em>` : '';
       return `<div class="t3l" data-pick="${id}"><button class="tb ${locked ? 'locked' : ''}" data-b="${id}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep level ${d.opens}` : 'ready to build'}${b ? (Date.now() >= b.ends ? ', upgrade ready to finish' : `, upgrading, ${fmtTime(b.ends - Date.now())} left`) : ''}${!b && g.ok ? ', can upgrade now' : ''}${id === 'gate' && l ? '. Send heroes on raids' : ''}">${tag}
         ${locked ? `<span class="lockpin">${svg(ICON.lock, 12)}</span>` : `<span class="plaque ${l >= B_MAX ? 'max' : ''} ${take ? 'has-take' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : '<small>Build</small>'}${dot}${sfx}</span>`}</button></div>`;
@@ -1487,16 +1489,18 @@ function forgeView() {
   }).filter(Boolean) as { r: (typeof RECIPES)[number]; used: string[] }[];
   const step = crucible.length < 2 ? 1 : 2;
   return `${head('Your forge', 'The Furnace')}
-  <p class="fcoach" role="status">${step === 1 ? (crucible.length ? 'Add one more ore.' : 'Tap 2 to 4 ore in the storehouse.') : 'Press Smelt, then strike when the marker is in the glow.'}</p>
+  <p class="fcoach" role="status">${step === 1 ? 'Pick 2 to 4 ore from the storehouse.' : 'Smelt when ready, then strike in the glow.'}</p>
   <section class="forge">
     <div class="stage">
       ${quick.length ? `<div class="quick"><small>${S.items.length ? 'Recipes you know' : 'Try this first'}</small>${quick.slice(0, 6).map(q => `<button class="qbtn" data-quick="${q.used.join(',')}">${itemImg(q.r.icon)}<span>${q.r.name}<small>${q.r.key.split('+').map(e => ELEMENTS[e as El].name).join(' + ')}</small></span></button>`).join('')}</div>` : ''}
       <div class="stage-art">${img('forge', '', 'Forge')}</div>
+      <div class="furnbar">
       <div class="slots">${slots}</div>
       <p class="mixhint">${hint}</p>
       <label class="heartopt ${S.hearts ? '' : 'dis'}"><input type="checkbox" id="heart" ${useHeart ? 'checked' : ''} ${S.hearts ? '' : 'disabled'}/>
         ${img('heart-sm', 'chip-ic')}<span>Add a Rift Heart <small>Legendary craft: quality 80+ and one Mythic ore</small></span></label>
       <button class="btn primary big" id="smelt" ${crucible.length >= 2 ? '' : 'disabled'}>${crucible.length >= 2 ? 'Smelt' : `Add ${2 - crucible.length} more ore`}</button>
+      </div>
     </div>
     <div class="side">
       <div class="box store"><h3>Storehouse</h3>
@@ -1635,7 +1639,7 @@ async function openChestInner(paid = false) {
   const stage = document.getElementById('chestart')!;
   stage.classList.add('opening'); buzz([40, 60, 40, 60, 120]); sfx('chest');
   setTimeout(() => fx.then(m => m.burst(stage, [0x8e96a8, 0x6c8458, 0x3fe6ff, 0x9b5cff, 0xc99a4b][rar])).catch(() => {}), 700);
-  await new Promise(r => setTimeout(r, 1700));
+  await new Promise(r => setTimeout(r, 2200));
   const firstChest = !S.flags.chest, firstPaid = paid && !S.flags.paidChest;
   if (paid) S.flags.paidChest = true;
   S.hearts++; S.flags.chest = true;
@@ -1781,7 +1785,7 @@ function storyView() {
   <section class="story">${CHAPTERS.map((c, i) => {
     const open = chapterOpen(c.id);
     return `<article class="chapter ${open ? '' : 'locked'}" style="--i:${i}">
-      <h2>${c.title}</h2>
+      ${open ? img(`fl-${(i % 10) + 1}`, 'ch-art', '').replace('<img ', '<img loading="lazy" ') : ''}<h2>${c.title}</h2>
       ${open ? c.text.map(p => `<p>${p}</p>`).join('') : `<p class="muted">${svg(ICON.lock, 14)} Opens when you ${c.unlock}.</p>`}</article>`;
   }).join('')}</section>`;
 }

@@ -172,12 +172,10 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
     const tc = RING_COL[tier] || 0x8e96a8, back = new THREE.DirectionalLight(tc, tier ? 2.2 : 1.2); back.position.set(-2.5, 2.2, -4); scene.add(back);
     const front = new THREE.DirectionalLight(0xc8d2e6, 0.9); front.position.set(1.5, 2, 4); scene.add(front); // v18: the run's cool fill, so dark armour reads on the card stage too
   }
-  // v18: the stage frames the body tight (about 65% of its height); only while Strike plays does the camera stand back
-  // far enough for the weapon's swing, then it returns.
-  let wideK = 1.15, wideT = 0;
-  const strikeWide = () => { wideK = 1.6; resize(); clearTimeout(wideT); wideT = window.setTimeout(() => { wideK = 1.15; resize(); }, 1400); };
+  // v18: the stage frames the body tight (about 65% of its height) and keeps that framing for every move, Strike included.
+  const wideK = 1.15;
   const play = (name: string) => {
-    if (armed && /attack/i.test(name)) { armed.attack(); armed.cheer(false); strikeWide(); return; }
+    if (armed && /attack/i.test(name)) { armed.attack(); armed.cheer(false); return; }
     armed?.cheer(/victory|cheer/i.test(name));
     const c = THREE.AnimationClip.findByName(clips, name); if (!mixer || !c) return;
     const a = mixer.clipAction(c);
