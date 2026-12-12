@@ -328,7 +328,7 @@ export const POWERS: Record<string, Power> = {
   lira: { name: 'Overclock', text: 'A bolt chains through 6 enemies for 200%.', cd: 12, kind: 'fan', v: 2, n: 6, passive: '+1 chain on attacks' },
   mia: { name: 'Signal Jam', text: 'Slow every enemy within 6\u00a0m by 60% for 4\u00a0s.', cd: 15, kind: 'control', v: 0.6, r: 260, t: 4, passive: 'Enemy shots 15% slower' },
   vira: { name: 'Rewrite', text: 'Erase up to 8 enemies into glyphs that burst for 250%.', cd: 26, kind: 'burst', v: 2.5, r: 330, n: 8, passive: 'One free card reroll per run' },
-  wren: { name: 'Volley', text: '12 arrows in a fan, 120% each.', cd: 12, kind: 'fan', v: 1.2, n: 12, passive: '+15% crit chance' },
+  wren: { name: 'Volley', text: '12 bolts in a fan, 120% each.', cd: 12, kind: 'fan', v: 1.2, n: 12, passive: '+15% crit chance' },
   danka: { name: 'Wolf Call', text: 'Her wolf fights for 10\u00a0s, biting for 80% twice a second.', cd: 20, kind: 'summon', v: 0.8, t: 10, n: 1, passive: 'Summons last 30% longer' },
   vixen: { name: 'Harpoon', text: 'A harpoon line hits for 500% and drags survivors.', cd: 15, kind: 'cone', v: 5, r: 420, passive: 'Rare drop chance +5%' },
   eos: { name: 'Hear the Ore', text: 'Pull every drop to you and gain 25% more XP for 10\u00a0s.', cd: 18, kind: 'buff', v: 1.25, t: 10, passive: 'Ore drops +10%' },

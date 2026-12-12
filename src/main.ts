@@ -908,7 +908,7 @@ function quickPatrol() {
 // One hero against endless waves. Energy limits rewarded runs; without enough you can still practise.
 const KIT: Record<HeroClass, { hp: number; spd: number; atk: string }> = {
   smith: { hp: 1.15, spd: 0.95, atk: 'Hammer arc around you' }, hacker: { hp: 0.9, spd: 1, atk: 'Rune bolt that jumps to a second enemy' },
-  hunter: { hp: 1, spd: 1.1, atk: 'Long-range arrows' }, oracle: { hp: 1, spd: 1, atk: 'Crystal motes circle you' },
+  hunter: { hp: 1, spd: 1.1, atk: 'Long-range crossbow bolts' }, oracle: { hp: 1, spd: 1, atk: 'Crystal motes circle you' },
   warden: { hp: 1.3, spd: 0.9, atk: 'Shield bash that pushes back' }, medic: { hp: 1.1, spd: 1, atk: 'Salve flask that splashes and heals you' },
   scout: { hp: 0.9, spd: 1.15, atk: 'Twin daggers, very fast' },
 };

@@ -332,7 +332,69 @@ def bow():
     return dict(tip=[0, 0.05, 0.12], nock=list(nock), str=[[0, 1.075, -0.1], [0, -1.075, -0.1]], _string=string, _arrow=arrow_parts)
 
 
-WEAPONS = dict(rifle=rifle, pistol=pistol, hammer=hammer, blade=blade, shield=shield, staff=staff, injector=injector, bow=bow)
+# =====================================================================================================  crossbow
+def crossbow():
+    """v19: the Hunter's rune crossbow (most Hunter cards hold one). Held like the rifle: stock to the shoulder, the
+    prod (limbs) across the front, a loaded bolt on the rail. Grip at the origin, +Z forward."""
+    D = T(0, 0.12, 0.0)
+    def at(x, y, z): return (D @ Vector((x, y, z, 1))).to_3d()
+    # stock: skeletal butt with a leather pad and cheek rest, rune inlay along both sides
+    mk('stock', prof([(-0.66, -0.17), (-0.56, -0.18), (-0.32, -0.1), (-0.16, -0.04), (-0.16, 0.08), (-0.3, 0.1), (-0.58, 0.09), (-0.66, 0.07)], 0.1), 'metal', D, bev=0.02, seg=3)
+    mk('butt', prof([(-0.7, -0.185), (-0.65, -0.185), (-0.65, 0.08), (-0.7, 0.07)], 0.115), 'leather', D, bev=0.015, seg=2)
+    rbox(0.085, 0.028, 0.24, 'leather', D @ T(0, 0.105, -0.44) @ R('X', 2.5), bev=0.011)
+    for s in (1, -1):
+        rune_trace([at(s * 0.052, -0.05, -0.56), at(s * 0.052, -0.05, -0.42), at(s * 0.052, 0.02, -0.34), at(s * 0.052, 0.02, -0.2)], (s, 0, 0))
+    # tiller: a long gunmetal body with brass rails along the top, rune circuitry down both sides
+    mk('tiller', prof([(-0.18, -0.06), (0.78, -0.05), (0.86, -0.01), (0.86, 0.07), (0.8, 0.1), (-0.1, 0.12), (-0.18, 0.08)], 0.12), 'metal', D, bev=0.02, seg=3)
+    for s in (1, -1):
+        mk('rail', seg_box(at(s * 0.045, 0.125, -0.05), at(s * 0.045, 0.125, 0.82), 0.022, 0.018, (0, 1, 0)), 'brass', bev=0.004, seg=1)
+        rune_trace([at(s * 0.062, 0.04, -0.12), at(s * 0.062, 0.04, 0.1), at(s * 0.062, -0.005, 0.18), at(s * 0.062, -0.005, 0.5), at(s * 0.062, 0.04, 0.58), at(s * 0.062, 0.04, 0.78)], (s, 0, 0))
+    # latch block (where the string rests), brass, with a rune eye on top
+    rbox(0.14, 0.09, 0.13, 'brass', D @ T(0, 0.13, 0.3), bev=0.018)
+    mk('eye', disc(at(0.072, 0.13, 0.3), 0.026, 0.008, (1, 0, 0), seg=10), 'rune', bev=0, wn=False)
+    mk('eye', disc(at(-0.072, 0.13, 0.3), 0.026, 0.008, (-1, 0, 0), seg=10), 'rune', bev=0, wn=False)
+    # pistol grip, trigger guard, trigger, a long brass trigger lever under the tiller
+    mk('grip', prof([(-0.085, -0.05), (0.07, -0.05), (0.04, -0.14), (0.02, -0.3), (-0.12, -0.3), (-0.115, -0.14)], 0.095), 'leather', D, bev=0.018, seg=3)
+    mk('gcap', prof([(-0.13, -0.285), (0.03, -0.285), (0.035, -0.325), (-0.135, -0.325)], 0.1), 'brass', D, bev=0.01)
+    mk('guard', tube([at(0, -0.055, 0.2), at(0, -0.13, 0.18), at(0, -0.15, 0.11), at(0, -0.12, 0.05)], 0.012, 0.012, n=10, sides=6), 'brass', bev=0)
+    mk('trig', prof([(0.1, -0.055), (0.13, -0.055), (0.115, -0.125), (0.095, -0.12)], 0.022), 'brass', D, bev=0.006)
+    # fore-grip under the front of the tiller (the support hand), leather wrapped
+    mk('fore', lathe([(0, 0.34), (0.045, 0.34), (0.05, 0.38), (0.05, 0.56), (0.045, 0.6), (0, 0.6)], 8, phase=P8), 'leather', D @ T(0, -0.07, 0), bev=0.006)
+    # nose: prod mount block, brass collar, a stirrup loop at the front
+    rbox(0.24, 0.17, 0.2, 'metal', D @ T(0, 0.05, 0.8), bev=0.035)
+    rbox(0.22, 0.05, 0.05, 'brass', D @ T(0, 0.03, 0.72), bev=0.012)
+    mk('stirrup', tube([at(-0.06, 0.03, 0.88), at(-0.085, 0.03, 0.98), at(0, 0.03, 1.03), at(0.085, 0.03, 0.98), at(0.06, 0.03, 0.88)], 0.014, 0.014, n=14, sides=6), 'brass', bev=0)
+    # prod: two swept limbs across the front (along X), thick at the mount, brass tips, rune line along the front face
+    Z0, Yp = 0.8, 0.07
+    tips = []
+    for s in (1, -1):
+        pts = [(s * x, Yp, Z0 + dz) for x, dz in ((0.09, 0.0), (0.26, 0.0), (0.44, -0.04), (0.6, -0.11), (0.7, -0.19), (0.74, -0.25))]
+        mk('limb', tube([at(*p) for p in pts], 0.05, 0.026, n=24, sides=8, rx=(0.034, 0.07), side_axis=(0, 1, 0)), 'metal', bev=0)
+        C = _catmull([at(*p) for p in pts], 24)
+        path = [C[k] + Vector((0, 0, 0.038 - 0.018 * k / 24)) for k in range(2, 19)]
+        mk('lrune', tube(path, 0.004, 0.004, n=0, sides=6, rx=(0.008, 0.014), side_axis=(0, 1, 0), smooth_pts=False), 'rune', bev=0, wn=False)
+        tp = [at(s * x, Yp, Z0 + dz) for x, dz in ((0.68, -0.16), (0.73, -0.23), (0.75, -0.28))]
+        mk('tip', tube(tp, 0.032, 0.024, n=6, sides=8), 'brass', bev=0)
+        tips.append(at(s * 0.745, Yp, Z0 - 0.27))
+    # string: from tip to the latch to tip (straight, cocked)
+    latch = at(0, Yp + 0.06, 0.3)
+    bm = bmesh.new(); rings = []
+    for c in (tips[0], latch, tips[1]):
+        rings.append([bm.verts.new((c[0], c[1] + 0.007 * math.cos(2 * PI * i / 6), c[2] + 0.007 * math.sin(2 * PI * i / 6))) for i in range(6)])
+    from lib import _ring_faces
+    _ring_faces(bm, rings)
+    mk('string', bm, 'string', bev=0, wn=False)
+    # the loaded bolt on the rail: steel head, rune fletching
+    By = 0.205
+    mk('bshaft', lathe([(0, 0.3), (0.018, 0.3), (0.018, 0.98), (0, 0.98)], 6), 'metal', D @ T(0, By, 0), bev=0, wn=False)
+    mk('bhead', lathe([(0, 0.95), (0.045, 1.0), (0.034, 1.05), (0, 1.17)], 4, phase=PI / 4), 'steel', D @ T(0, By, 0), bev=0.003, seg=1)
+    mk('bband', band(0.021, 0.92, 0.95, groove=False, seg=6), 'brass', D @ T(0, By, 0), bev=0, wn=False)
+    for i in (-1, 1):
+        mk('bfl', prof([(0.31, 0.0), (0.47, 0.0), (0.44, 0.055), (0.33, 0.06)], 0.007), 'rune', D @ T(0, By, 0) @ R('Z', 90 + i * 45), bev=0, wn=False)
+    return dict(tip=list(at(0, By, 1.17)), sup=list(at(0, -0.07, 0.47)))
+
+
+WEAPONS = dict(crossbow=crossbow, rifle=rifle, pistol=pistol, hammer=hammer, blade=blade, shield=shield, staff=staff, injector=injector, bow=bow)
 
 
 def build(name):

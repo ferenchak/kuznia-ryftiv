@@ -13,12 +13,12 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 import { TIER_COLOR } from './data';
 import { load as loadGlb } from './model3d';
 
-export type WeaponKind = 'bow' | 'rifle' | 'pistols' | 'hammer' | 'blade' | 'staff' | 'injector';
-export const CLASS_WEAPON: Record<string, WeaponKind> = { hunter: 'bow', hacker: 'rifle', scout: 'pistols', smith: 'hammer', warden: 'blade', oracle: 'staff', medic: 'injector' };
+export type WeaponKind = 'bow' | 'crossbow' | 'rifle' | 'pistols' | 'hammer' | 'blade' | 'staff' | 'injector';
+export const CLASS_WEAPON: Record<string, WeaponKind> = { hunter: 'crossbow', hacker: 'rifle', scout: 'pistols', smith: 'hammer', warden: 'blade', oracle: 'staff', medic: 'injector' };
 /** Seconds from the start of an attack to its release or impact (the string let go, the first shot, the hammer landing). */
-export const WEAPON_STRIKE: Record<WeaponKind, number> = { bow: 0.3, rifle: 0.12, pistols: 0.1, hammer: 0.24, blade: 0.17, staff: 0.2, injector: 0.15 };
+export const WEAPON_STRIKE: Record<WeaponKind, number> = { bow: 0.3, crossbow: 0.14, rifle: 0.12, pistols: 0.1, hammer: 0.24, blade: 0.17, staff: 0.2, injector: 0.15 };
 /** Further shots after the first, in seconds after it: the rifle's burst and the left pistol. */
-export const WEAPON_FOLLOW: Record<WeaponKind, number[]> = { bow: [], rifle: [0.08, 0.16], pistols: [0.07], hammer: [], blade: [], staff: [], injector: [] };
+export const WEAPON_FOLLOW: Record<WeaponKind, number[]> = { bow: [], crossbow: [], rifle: [0.08, 0.16], pistols: [0.07], hammer: [], blade: [], staff: [], injector: [] };
 
 /** Class name from a hero model url such as /models/heroes/hunter.glb?v=3. */
 export const classFromUrl = (url: string) => /\/heroes\/([a-z]+)\.glb/i.exec(url)?.[1]?.toLowerCase();
@@ -243,9 +243,10 @@ interface Built { g: THREE.Group; tip: THREE.Vector3; sup?: THREE.Vector3; k: TH
 // Uniform size per weapon on top of the arm-length unit: chibi heroes have big hands and heads, so weapons are drawn a
 // little larger than life to read at the run camera's distance. v17: the pistol is sized to the hand (the authored GLB
 // is longer than the old procedural one: 0.9 x 0.79 is about 0.7 arm lengths).
-const SIZE: Record<string, number> = { rifle: 1.0, pistol: 0.9, hammer: 1.0, blade: 1.05, shield: 1.05, staff: 1.05, injector: 1.7, bow: 1.1 }; // v18: the bow at about the body's height (1.4 spanned 40% of a phone)
+const SIZE: Record<string, number> = { crossbow: 1.0, rifle: 1.0, pistol: 0.9, hammer: 1.0, blade: 1.05, shield: 1.05, staff: 1.05, injector: 1.7, bow: 1.1 }; // v18: the bow at about the body's height (1.4 spanned 40% of a phone)
 function build(kind: WeaponKind | 'pistol' | 'shield', M: Mats): Built {
-  const b = build0(kind, M); b.k.setScalar(SIZE[kind] ?? 1); return b;
+  // v19: the crossbow shows the rifle's procedural frame until its authored GLB (crossbow.glb) is in.
+  const b = build0(kind === 'crossbow' ? 'rifle' : kind, M); b.k.setScalar(SIZE[kind] ?? 1); return b;
 }
 function build0(kind: WeaponKind | 'pistol' | 'shield', M: Mats): Built {
   const g = new THREE.Group(); g.matrixAutoUpdate = false; const k = new THREE.Vector3(1, 1, 1);
@@ -380,9 +381,9 @@ function arrowOf(M: Mats) {
 // one stays). The GLB's materials are named by role and swapped for this tier's kit materials, so the runes take the
 // tier colour and Legendary gilds the metal; its "crystal" node burns like the procedural crystal, "string" is the
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
-type GlbName = 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
+type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] }
-const GLB_V = 2;
+const GLB_V = 3;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: GlbName) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -454,6 +455,7 @@ const CARRY: Record<WeaponKind, Pose> = {
   blade: P({ m: [0.35, 0.5, -0.6], d: [0.75, 0.15, 0.65], up: [0, 1, 0], o: [0.42, -0.5, -0.6], op: [-0.2, -1, -0.6], wo: 1, d2: [1, -0.45, 0], up2: [0, 0, 1] }), // v17: shield low, the helmet clear
   staff: P({ m: [0.3, 0.55, -0.55], d: [0.08, 0.05, 1], up: null }),
   injector: P({ m: [0.35, 0.45, -0.62], d: [1, 0.12, -0.6] }),
+  crossbow: P({ m: [0.45, 0.3, -0.62], mp: [-0.3, 0.8, -1], d: [1, -0.35, -0.45], up: [0, 0, 1], wo: 1, sup: 1, op: [-0.2, -0.8, -1] }),
   bow: P({ m: [0.3, -0.48, -0.62], mp: [-0.3, -0.8, -1], d: [1, 0, -0.25], up: [0.35, -0.1, 1], o: [0.3, 0.45, -0.6] }),
 };
 // Held between attacks while a foe is in sight: ranged weapons stay aimed, melee weapons on guard.
@@ -466,6 +468,8 @@ const AIM: Record<WeaponKind, Pose> = {
   blade: P({ m: [0.5, 0.42, -0.35], d: [0.8, -0.05, 0.6], up: [0, 1, 0], o: [0.6, -0.32, -0.5], op: [-0.2, -1, -0.5], wo: 1, d2: [1, 0, 0], up2: [0, 0, 1] }), // guard below the eyes
   staff: P({ m: [0.75, 0.3, -0.05], d: [0.86, -0.3, 0.4], up: null, wo: 0.8, sup: 1 }), // levelled at the foe, crystal first, a little across the body so its length shows from behind
   injector: P({ m: [0.8, 0.3, -0.2], d: [1, 0, 0.3] }),
+  // v19: the crossbow is shouldered like the rifle, rolled a little so its prod shows broadside from the run camera.
+  crossbow: P({ m: [0.4, 0.14, -0.12], mp: [-0.3, 0.9, -0.7], d: [1, 0, 0], up: [0, -0.35, 1], wo: 1, sup: 1, op: [-0.1, -0.7, -1], st: -0.5 }),
   // v17 round 3: the drawn bow is canted almost flat (its top toward the right), so from the run's high camera behind
   // the hero it reads broadside as a drawn bow aimed at the foe, not as a stick standing over the head.
   bow: P({ m: [1.28, -0.18, 0.04], mp: [-0.2, -1, -0.4], d: [1, 0, 0], up: [0, 1, 0.42], o: [0.3, 0.1, 0.1], op: [-0.4, 1, -0.2], wo: 1, sup: 1, st: -0.8 }),
@@ -483,6 +487,11 @@ function attackPose(k: WeaponKind, t: number): Pose {
       // Up to the shoulder in 0.1 s, then a three-shot burst; each shot kicks the muzzle up (~4 degrees) and the stock back.
       const kk = kickAt(t, S) + kickAt(t, S + 0.08) + kickAt(t, S + 0.16), a = AIM.rifle;
       return { ...a, m: [a.m[0] - 0.07 * kk, a.m[1], a.m[2] + 0.02 * kk], d: [1, 0, Math.min(0.07, 0.07 * kk)] }; // ~4 degrees of kick a shot
+    }
+    case 'crossbow': {
+      // One heavy bolt: a hard kick up and back, the stock settling over ~0.2 s.
+      const kq = kickAt(t, S) * 0.7 + (t < S ? 0 : Math.exp(-(t - S) / 0.12)) * 0.3, a = AIM.crossbow;
+      return { ...a, m: [a.m[0] - 0.1 * kq, a.m[1], a.m[2] + 0.04 * kq], d: [1, 0, Math.min(0.12, 0.12 * kq)] };
     }
     case 'pistols': {
       // Right then left, each arm punching forward with its shot and kicking up.
@@ -568,7 +577,7 @@ const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 
 /** v17 round 3: how much larger each weapon is drawn in the run (opts.run), on top of SIZE: Archero-style oversized props,
  *  so every class's weapon reads at a phone's distance (about 28 CSS px or more at 390 px). The card stages keep SIZE. */
-const RUN_SIZE: Record<string, number> = { rifle: 1.6, pistol: 1.75, hammer: 1.45, blade: 1.55, shield: 1.3, staff: 1.4, injector: 1.5, bow: 1.3 };
+const RUN_SIZE: Record<string, number> = { crossbow: 1.55, rifle: 1.6, pistol: 1.75, hammer: 1.45, blade: 1.55, shield: 1.3, staff: 1.4, injector: 1.5, bow: 1.3 };
 export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
   /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE) and an ink outline of this view-depth factor (outlineMat). */ run?: { outline?: number } } = {}): Armed | null {
   const kind = cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
@@ -632,7 +641,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const flashMat = new THREE.MeshBasicMaterial({ color: flashCol, map: getKit().flash, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
   // A sprite flash: two crossed quads stretched along the barrel and one facing it, so it reads from any side.
   const quad = geo('flq', () => new THREE.PlaneGeometry(1, 1));
-  const flashes = [main, second].filter((b): b is Built => !!b && kind !== 'blade' && kind !== 'hammer' && kind !== 'bow').map(b => {
+  const flashes = [main, second].filter((b): b is Built => !!b && kind !== 'blade' && kind !== 'hammer' && kind !== 'bow' && kind !== 'crossbow').map(b => {
     const f = new THREE.Group(); f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.2)); f.visible = false; f.userData.fx = true;
     for (const [ry, rz, sx, sy] of [[Math.PI / 2, 0, 0.55, 0.3], [Math.PI / 2, Math.PI / 2, 0.55, 0.3], [0, 0, 0.4, 0.4]]) {
       const q = new THREE.Mesh(quad, flashMat); q.rotation.set(0, ry, rz, 'ZYX'); q.scale.set(sx, sy, 1); q.frustumCulled = false; q.castShadow = false; q.userData.fx = true; f.add(q);
@@ -702,7 +711,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       let pose = mix(CARRY[kind], t < 2 ? attackPose(kind, t) : AIM[kind], wA);
       if (wC > 0) pose = mix(pose, CHEER[kind], wC);
       // Recoil lives in the attack pose; with reduced motion the guns hold the plain aim instead.
-      if (red && (kind === 'rifle' || kind === 'pistols' || kind === 'injector')) { const a = mix(CARRY[kind], AIM[kind], wA); pose = { ...pose, m: a.m, d: a.d, o: a.o, d2: a.d2 }; }
+      if (red && (kind === 'rifle' || kind === 'crossbow' || kind === 'pistols' || kind === 'injector')) { const a = mix(CARRY[kind], AIM[kind], wA); pose = { ...pose, m: a.m, d: a.d, o: a.o, d2: a.d2 }; }
       const spin = twist + pose.st, spines = [B.sp0, B.sp1, B.sp2].filter(Boolean) as THREE.Object3D[];
       if (spines.length && Math.abs(spin) > 1e-4) for (const s of spines) { q1.setFromAxisAngle(UP, spin / spines.length); s.getWorldQuaternion(q2); q2.premultiply(q1); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); }
       // The head keeps looking at the target through the stance turn.

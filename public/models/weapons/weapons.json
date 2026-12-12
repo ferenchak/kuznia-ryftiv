@@ -164,5 +164,28 @@
    "string"
   ],
   "bytes": 62872
+ },
+ "crossbow": {
+  "tip": [
+   0.0,
+   0.325,
+   1.17
+  ],
+  "sup": [
+   0.0,
+   0.05,
+   0.47
+  ],
+  "length": 1.8548,
+  "tris": 4288,
+  "parts": [
+   "brass",
+   "leather",
+   "metal",
+   "rune",
+   "steel",
+   "string"
+  ],
+  "bytes": 63864
  }
 }
