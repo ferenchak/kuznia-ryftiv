@@ -139,3 +139,38 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 /* Town: the best upgrade's arrow, inside its plaque */
 .t3 .plaque i.upg { display: grid; place-items: center; min-width: 0; width: 16px; height: 16px; margin: 0 4px 0 -1px; padding: 0; background: none; box-shadow: none; color: #ffb35a; }
 .t3 .plaque i.upg svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 3; fill: none; }
+
+/* ---------- v18 pass 6 ---------- */
+/* Toasts never sit on a page title: above the dock on phones (above the furnace bar on the Forge); top right on desktop. */
+@media (max-width: 700px) {
+  .toast { top: auto !important; bottom: calc(var(--dock-h) + var(--safe-b) + 12px) !important; }
+  body:has(.furnbar) .toast { bottom: calc(var(--dock-h) + var(--safe-b) + 196px) !important; }
+}
+@media (min-width: 701px) { .toast { left: auto !important; right: 24px; transform: none !important; } .toast.out { transform: translateY(-8px) !important; } }
+/* Forge bar: a visible "Rift Heart" label, and room under the Forged list for the bar */
+@media (max-width: 700px) {
+  .forge { padding-bottom: 210px; }
+  .forge .furnbar .heartopt > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font: 600 12px/1.2 var(--ui); }
+  .forge .furnbar .heartopt > span small { display: none; }
+  .forge .furnbar .heartopt .chip-ic { display: none; }
+}
+/* Town rail clear of the screen edge */
+@media (max-width: 700px) { .riftside.t3on .hubq.left { left: max(10px, env(safe-area-inset-left)); } }
+/* Rift milestones: the next goal is quiet with a brass ring under it; only a chest you can take glows. */
+.rs-chest.next img { filter: grayscale(.2) brightness(.9); }
+.rs-chest.next::after { content: ''; position: absolute; left: 50%; bottom: 17px; width: 34px; height: 8px; translate: -50% 0; border-radius: 50%; border: 2px solid #c99a4b; z-index: -1; }
+.rs-chest:last-child { left: calc(var(--at) - 22px); }
+@media (max-width: 400px) { .rs-chest { width: 36px; left: calc(var(--at) - 18px); } .rs-chest:last-child { left: calc(var(--at) - 18px); } .rs-chest img { width: 32px; height: 30px; } }
+/* Locked hero names readable */
+.gt.g17.lk .g17-name { color: #b4bccb; }
+/* Story: a centred reading column on desktop, a bigger drop cap */
+@media (min-width: 760px) {
+  .story { max-width: 720px; margin-inline: auto; }
+  .story .chapter:not(.locked) > p:first-of-type::first-letter { font-size: 3.6em; }
+  .page-head:has(+ .story), .story ~ * { max-width: 720px; }
+}
+/* Vault: the open render a shade darker, to match the closed one */
+.vh16 .vh16-chest .chest-open { filter: brightness(.92) saturate(.95) drop-shadow(0 16px 16px #000d); }
+.vhead:has(+ .story) { max-width: 720px; margin-inline: auto; width: 100%; }
+/* Vault: the hall's violet motes step back while a chest opens, so a Common opening is not violet */
+.vh16:has(.vh16-chest.opening) .vh16-motes { opacity: .2; transition: opacity .3s; }

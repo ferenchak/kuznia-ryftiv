@@ -170,7 +170,9 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       const rm = new THREE.MeshBasicMaterial({ color: RING_COL[tier], transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false });
       const rim = new THREE.Mesh(rg, rm); rim.position.y = 0.006; rim.renderOrder = 2; scene.add(rim); extra.push(rg, rm); }
     const tc = RING_COL[tier] || 0x8e96a8, back = new THREE.DirectionalLight(tc, tier ? 2.2 : 1.2); back.position.set(-2.5, 2.2, -4); scene.add(back);
-    const front = new THREE.DirectionalLight(0xc8d2e6, 0.9); front.position.set(1.5, 2, 4); scene.add(front); // v18: the run's cool fill, so dark armour reads on the card stage too
+    const front = new THREE.DirectionalLight(0xc8d2e6, 0.9); front.position.set(1.5, 2, 4); scene.add(front);
+    const face = new THREE.PointLight(0xffd89a, 3, 3); face.position.set(0.4, body.max.y * k * 0.9, 1.2); scene.add(face); // v18 pass 6: a warm face light, so the hood is not a dark blob
+    // v18: the run's cool fill, so dark armour reads on the card stage too
   }
   // v18: the stage frames the body tight (about 65% of its height) and keeps that framing for every move, Strike included.
   const wideK = 1.15;
@@ -209,7 +211,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       // sets the body's height on screen, the look-at height its place; the width limit can only push the camera back.
       const pitch = Math.max(tilt, 0.17), dir = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
       const yF = -1 + 2 * res + 2 * (1 - fill) * avail * 0.35, yH = yF + 2 * fill * avail;
-      const minD = rad * wideK / (tv * cam.aspect) + rad, feet = new THREE.Vector3(), head = new THREE.Vector3();
+      const minD = rad * (h > 420 ? 1.0 : wideK) * 1.06 / (tv * cam.aspect) + rad, feet = new THREE.Vector3(), head = new THREE.Vector3();
       let D = Math.max(bh / (fill * avail * 2 * tv) + rad, minD), ty = (body.min.y + body.max.y) * k / 2;
       for (let i = 0; i < 24; i++) {
         cam.position.set(0, ty, 0).addScaledVector(dir, D); cam.lookAt(0, ty, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
