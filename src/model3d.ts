@@ -167,11 +167,16 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
     floor.scale.setScalar(Math.max(1.4, foot * 2.4)); floor.position.y = 0.002; floor.renderOrder = 1; scene.add(floor);
     extra.push(ft, fm, fg);
     ring = tierRing(tier, () => reduced);
-    if (ring) { ring.obj.scale.setScalar(Math.min(0.62, Math.max(0.42, foot * 0.55))); ring.obj.position.y = 0.006; scene.add(ring.obj); const r = ring; extra.push({ dispose: () => r.dispose() }); }
+    if (ring) { ring.obj.scale.setScalar(Math.min(0.62, Math.max(0.42, foot * 0.55))); ring.obj.position.y = 0.006; (ring.obj.material as THREE.MeshBasicMaterial).color.setScalar(0.55); scene.add(ring.obj); /* v18: a quiet rim on the stone, not a neon ellipse */ const r = ring; extra.push({ dispose: () => r.dispose() }); }
     const tc = RING_COL[tier] || 0x8e96a8, back = new THREE.DirectionalLight(tc, tier ? 2.2 : 1.2); back.position.set(-2.5, 2.2, -4); scene.add(back);
+    const front = new THREE.DirectionalLight(0xc8d2e6, 0.9); front.position.set(1.5, 2, 4); scene.add(front); // v18: the run's cool fill, so dark armour reads on the card stage too
   }
+  // v18: the stage frames the body tight (about 65% of its height); only while Strike plays does the camera stand back
+  // far enough for the weapon's swing, then it returns.
+  let wideK = 1.15, wideT = 0;
+  const strikeWide = () => { wideK = 1.6; resize(); clearTimeout(wideT); wideT = window.setTimeout(() => { wideK = 1.15; resize(); }, 1400); };
   const play = (name: string) => {
-    if (armed && /attack/i.test(name)) { armed.attack(); armed.cheer(false); return; }
+    if (armed && /attack/i.test(name)) { armed.attack(); armed.cheer(false); strikeWide(); return; }
     armed?.cheer(/victory|cheer/i.test(name));
     const c = THREE.AnimationClip.findByName(clips, name); if (!mixer || !c) return;
     const a = mixer.clipAction(c);
@@ -205,7 +210,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       // sets the body's height on screen, the look-at height its place; the width limit can only push the camera back.
       const pitch = Math.max(tilt, 0.17), dir = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
       const yF = -1 + 2 * res + 2 * (1 - fill) * avail * 0.35, yH = yF + 2 * fill * avail;
-      const minD = rad * 1.45 / (tv * cam.aspect) + rad, /* v18: room for the weapon on Strike */ feet = new THREE.Vector3(), head = new THREE.Vector3();
+      const minD = rad * wideK / (tv * cam.aspect) + rad, feet = new THREE.Vector3(), head = new THREE.Vector3();
       let D = Math.max(bh / (fill * avail * 2 * tv) + rad, minD), ty = (body.min.y + body.max.y) * k / 2;
       for (let i = 0; i < 24; i++) {
         cam.position.set(0, ty, 0).addScaledVector(dir, D); cam.lookAt(0, ty, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();

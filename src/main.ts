@@ -238,6 +238,7 @@ function checkChapters() {
   const nu = CHAPTERS.filter(c => chapterOpen(c.id) && !S.seenCh.includes(c.id));
   if (!nu.length) return;
   S.seenCh.push(...nu.map(c => c.id)); save();
+  if (holdingToasts && nu.length === 1 && nu[0].id === 'skip') return; // the floor 10 result offers it with its own Read button
   setTimeout(() => toast(nu.length > 1 ? `${nu.length} new chapters in Story, starting with "${nu[0].title}".` : `New chapter: "${nu[0].title}". Open Story to read it.`, 'epic'), 900);
 }
 const evAlert = () => !!(S.raid?.ev && !S.raid.ev.done && S.raid.ev.paused !== undefined);
@@ -320,7 +321,7 @@ const head = (_kicker: string, title: string, sub = '') => `<div class="vhead"><
 // ---------- v13: unlock over time ----------
 // New saves (flags.gate) open the screens one by one as the player meets them; saves from before v13 see everything.
 type Gated = 'squad' | 'forge' | 'chests' | 'home';
-const UNLOCK_WHY: Partial<Record<Tab, string>> = { squad: 'Reach room 5 on floor 1, or play three runs', forge: 'Bring ore back from a run', chests: 'Win your first chest', home: 'Drive back the first guardian, in room 10', map: 'Drive back the first guardian, in room 10', market: 'Drive back the first guardian, in room 10' };
+const UNLOCK_WHY: Partial<Record<Tab, string>> = { squad: 'Reach room 5 on floor 1, or play three runs', forge: 'Bring ore back from a run', chests: 'Win your first chest', home: 'Drive back the first guardian in room 10', map: 'Drive back the first guardian in room 10', market: 'Drive back the first guardian in room 10' };
 const newlyOpen: Tab[] = [];
 let holdingToasts = false; // true while a run's result is on screen
 function unlockNow(t: Gated) {
@@ -631,7 +632,7 @@ function homeView() {
       <div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>
       <div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Hordiy the Surveyor, on the last plot">${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : '<span class="npcpin">!</span>'}</button></div>
       <div class="t3l t3-vault" data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
-        ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open a chest. Vault: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${(S.bkeys ?? 0) + S.keys} ${(S.bkeys ?? 0) + S.keys === 1 ? 'key' : 'keys'}"><span class="plaque open"><b>Open chest</b>${S.chests ? `<i class="ct">${S.chests}</i>` : ''}</span></button>`
+        ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open a chest. Vault: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${(S.bkeys ?? 0) + S.keys} ${(S.bkeys ?? 0) + S.keys === 1 ? 'key' : 'keys'}"><span class="plaque open"><b>Open chest</b>${S.chests ? `<i class="ct" aria-hidden="true">×${S.chests}</i>` : ''}</span></button>`
           : `<button class="tb vault-obj" data-tab="chests" aria-label="Vault: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><span class="plaque"><b>Vault</b>${S.chests ? `<i class="ct">${S.chests}</i>` : ''}</span></button>`}</div>
     </div></div>
     ${overlays}
@@ -815,7 +816,7 @@ function riftView() {
 let rsModel: RsModel | null = null;
 const RS_DEPS: RsDeps = { svg, lock: ICON.lock, bolt: svg(ICON.bolt, 18), chest: img('chest-sm', '', '') };
 function patrolCollect() {
-  const p = patrolHaul(); if (!p.gold && !p.dust) { toast(`Hordiy's chain-men walk the Rift's edge. They bring back what it washes up, for ${Math.round(patrolMax() / 3600_000)} hours.`); return; }
+  const p = patrolHaul(); if (!p.gold && !p.dust) { toast(`Hordiy's chain-men are still out on the edge. They gather gold and dust for up to ${Math.round(patrolMax() / 3600_000)} hours.`); return; }
   const pg = capGold(p.gold); S.gold += pg; S.dust = (S.dust ?? 0) + p.dust; holdState().patrol = Date.now(); save(); sfx('coin'); render(); toast(`Patrol back: +${pg} gold, +${p.dust} dust`);
 }
 function bindRiftScreen() {
@@ -1134,16 +1135,16 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     practice ? `Practice run, no rewards. Energy comes back 1 every ${Math.round(regenMs() / 60_000)} minutes.` : '',
     refund ? 'Your energy is back. One early fall a day is free.' : '',
     tutorial && r.floorCleared ? 'It retreats to room 50 of the Breach Deck. Beat it there and floor 2 opens.' : '',
-    !practice && delve && r.floorCleared && !tutorial ? 'The way down is open. A floor gift waits in Gifts.' : '',
+    !practice && delve && r.floorCleared && !tutorial ? (depth < FLOORS.length ? 'The way down is open. A floor gift waits in Gifts.' : 'A floor gift waits in Gifts.') : '',
     opened ? `Floor ${opened} is open: ${theFloor(opened)}.` : '',
-    !practice && delve && r.floorCleared && depth === FLOORS.length ? 'The last guardian falls. The Book has one more page for you.' : '',
+    !practice && delve && r.floorCleared && depth === FLOORS.length ? 'The last guardian falls. There is one more chapter to read.' : '',
     !practice && hs.gold > HOLD_GOLD_CAP ? `Past ${HOLD_GOLD_CAP.toLocaleString('en')} gold today, runs pay a quarter of their gold.` : '',
   ].filter(Boolean).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   const m = modal(`<div class="panel holdres"><h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${!delve && record && prevBest ? '<p class="hr-rec">New best</p>' : ''}
     ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
     ${notes}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
-    <div class="bs-act">${!practice && delve && r.floorCleared && depth === FLOORS.length && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${ore.length && forgeable ? '<button class="btn primary big" id="hr-forge">Forge with it</button>' : ''}<button class="btn ${ore.length && forgeable ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div>`);
+    <div class="bs-act">${!practice && delve && r.floorCleared && depth === FLOORS.length && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${ore.length && forgeable ? `<button class="btn ${!practice && delve && r.floorCleared && depth === FLOORS.length ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${ore.length && forgeable ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div>`);
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); };
   m.querySelector('#hr-forge')?.addEventListener('click', () => leave('forge'));
@@ -1597,7 +1598,7 @@ function chestsView() { return vaultView(); }
 function oddsTable() {
   const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]), sum = w.reduce((a, b) => a + b, 0);
   const f = (n: number) => { const p = n / 100; return p >= 1 ? p.toFixed(1) + '%' : p >= 0.01 ? p.toFixed(2) + '%' : p.toFixed(3) + '%'; };
-  return `<p class="muted">Chance per bought-key chest of each hero at each tier.</p><div class="otable" role="table"><div class="orow oh" role="row"><span role="columnheader">Hero</span>${TIER.map((t, i) => `<span role="columnheader" style="color:${TIER_COLOR[i]}">${t}</span>`).join('')}</div>
+  return `<p class="muted">Chance per Bridge key chest of each hero at each tier.</p><div class="otable" role="table"><div class="orow oh" role="row"><span role="columnheader">Hero</span>${TIER.map((t, i) => `<span role="columnheader" style="color:${TIER_COLOR[i]}">${t}</span>`).join('')}</div>
     ${HEROES.map((d, j) => `<div class="orow" role="row"><span role="cell">${d.name.split(',')[0]}</span>${HERO_POOL.map(n => `<span role="cell">${f(n * w[j] / sum)}</span>`).join('')}</div>`).join('')}</div>`;
 }
 

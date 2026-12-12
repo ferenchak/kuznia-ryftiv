@@ -34,3 +34,26 @@
 /* The 3D stage: a stone floor under the hero instead of a neon ellipse; the tier shows as a thin rim only. */
 .hc16-stage.on3d { background: radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in srgb, var(--tc, #8e96a8) 20%, #3a4252) 0%, #262c39 55%, #141824 100%); }
 .hc16-stage.on3d .g16-bd { background: radial-gradient(ellipse 46% 12% at 50% 90%, #0a0c12cc, #2a304088 55%, transparent 72%); }
+
+/* Town: every plaque, lock and the NPC marker get a 44 px tap area without growing on screen; rail labels at 12 px. */
+.t3l .tb::before { content: ''; position: absolute; inset: -12px -6px; }
+.t3l .tb:has(.npcpin)::before, .t3l .tb:has(.lk)::before { inset: -12px; }
+@media not ((orientation: landscape) and (min-width: 760px)) {
+  .riftside.t3on .hubq .qb-l { font-size: 12px; }
+}
+
+/* Story: the drop cap spans two lines and takes the brass of the chapter titles. */
+.story .chapter:not(.locked) > p:first-of-type::first-letter { float: left; font: 400 3.1em/.85 var(--display); margin: 4px 8px 0 0; color: #c99a4b; }
+
+/* Vault: ember light for a Guild chest; violet stays for warp and Mythic. */
+.vh16-shafts i:nth-child(1), .vh16-shafts i:nth-child(4) { background: linear-gradient(180deg, transparent, #ffb35a70 32%, #ffb35a1f 72%, transparent); }
+.vh16-shafts i:nth-child(2), .vh16-shafts i:nth-child(5) { background: linear-gradient(180deg, transparent, #c99a4b55 34%, #c99a4b14 72%, transparent); }
+
+/* Forge: the ore slots sit under the furnace art (not over it), the art is shorter on phones so Smelt comes sooner,
+   and the Rift Heart toggle is a 22 px brass box with a 44 px row. */
+.forge .slots { margin-top: 10px; }
+.forge .mixhint { position: relative; z-index: 1; }
+.heartopt { min-height: 44px; }
+.heartopt input { width: 22px; height: 22px; accent-color: #c99a4b; }
+.forge .stage-art img { height: calc(clamp(220px, 30vw, 320px) - 24px); }
+@media (max-width: 700px) { .forge .stage-art { height: 190px; } .forge .stage-art img { height: 166px; } }

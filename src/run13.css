@@ -102,6 +102,7 @@
   .holdrun .hr-top.r13.delve { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "xp stats pause" "rooms rooms pause"; column-gap: 14px; }
   .holdrun .hr-top.r13.delve .hr-hp { display: none; }
   .holdrun .hr-top.r13.delve .hr-hpn { display: inline-flex; }
+  .holdrun .hr-top.r13.delve .hr-xpw { max-width: 360px; }
 }
 /* The room's name and how it plays: text under the HUD for about two seconds, no box. */
 .holdrun .hr-rname {

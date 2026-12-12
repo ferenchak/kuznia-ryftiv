@@ -103,7 +103,7 @@ export function marketView() {
     <div class="mk16-bar">${segHTML('mkc', F.mode === 'sell' ? catOpts.slice(0, 3) : catOpts, F.cat, 'Category')}
       ${keysOnly ? '' : `<button class="mk16-fbtn ${nf ? 'on' : ''}" id="mk-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>`}</div>
     ${keysOnly ? '' : `<p class="mk16-stats" aria-live="polite"><span>${shown.length} ${F.mode === 'browse' ? 'listed' : shown.length === 1 ? 'item' : 'items'}</span>${shown.length ? `<span>From ${coin(floor)}</span>` : ''}${nf ? '<button class="mk16-clear" id="mk-clear">Clear filters</button>' : ''}</p>`}
-    ${keysOnly ? `<p class="g16-empty">Keys are sold above. Guild keys you earn are bound to you and are not listed.</p>`
+    ${keysOnly ? `<p class="g16-empty">Bridge keys are sold above. Guild keys are bound to you and are never listed.</p>`
       : gridHTML(shown.map(F.mode === 'browse' ? browseTile : sellTile), F.mode === 'browse' ? 'Listings' : 'Your listings and things to sell',
         F.mode === 'browse' ? (all.length ? 'Nothing matches these filters.' : 'You bought every offer today. New ones come tomorrow.') : 'Nothing to sell yet. Heroes outside your raid squad and gear nobody wears can be sold.')}
     ${F.mode === 'sell' && (S.trades ?? []).length ? `<details class="mk16-trades"><summary>Your trades</summary>${S.trades!.slice(0, 8).map(t => `<p>${esc(t.text)}</p>`).join('')}</details>` : ''}

@@ -519,9 +519,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       let wall = rnd0() < 0.5 ? -1 : 1;
       for (const k of list) {
         let x = 0, y = 0;
-        if (side) { wall = -wall; x = wall < 0 ? 80 : WW - 80; y = ROOM_TOP + 120 + rnd0() * (WH - ROOM_TOP - 420); }
+        if (side) { wall = -wall; x = wall < 0 ? 130 : WW - 130; y = ROOM_TOP + 120 + rnd0() * (WH - ROOM_TOP - 420); }
         else for (let i = 0; i < 30; i++) {
-          x = bridgeHalf ? WW / 2 + (rnd0() - 0.5) * 2 * (bridgeHalf - 40) : 90 + rnd0() * (WW - 180); y = ROOM_TOP + 50 + rnd0() * (WH * 0.5);
+          x = bridgeHalf ? WW / 2 + (rnd0() - 0.5) * 2 * (bridgeHalf - 40) : 140 + rnd0() * (WW - 280); // v18: inside the phone's view, never half off the screen y = ROOM_TOP + 50 + rnd0() * (WH * 0.5);
           if (Math.hypot(x - P.x, y - P.y) > 320 && !props.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 40)) break;
         }
         // The guardian stands well down the hall (30% of its depth), clear of the HUD and the gate.
@@ -623,7 +623,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (!roomOpen && rt === 'ambush' && waves.length && (alive <= 2 || waveT > 7)) spawnWave(waves.shift()!);
       if (!roomOpen && !alive && !floorDone && !treasure) {
         if (waves.length) spawnWave(waves.shift()!);
-        else if (room >= LAST) { floorDone = true; roomClear('Floor cleared', lastKill.x, lastKill.y); if (kindOf(room) === 'boss') plate(WW / 2, ROOM_TOP + 230, '#ffc247', o.tutorial ? 'The Breachguard falls back.' : 'The guardian falls.', o.tutorial ? 'It will wait for you in room 50.' : 'The way down is open.'); return; }
+        else if (room >= LAST) { floorDone = true; roomClear('Floor cleared', lastKill.x, lastKill.y); if (kindOf(room) === 'boss') plate(WW / 2, ROOM_TOP + 230, '#ffc247', o.tutorial ? 'The Breachguard falls back.' : 'The guardian falls.', o.tutorial ? 'It will wait for you in room 50.' : o.depth >= 10 ? 'For a moment, nothing down here beats.' : 'The way down is open.'); return; }
         else {
           roomClear('Room clear', lastKill.x, lastKill.y);
           // After the elites of rooms 15 and 35 a warp broker appears: a power for part of your health, or walk past.

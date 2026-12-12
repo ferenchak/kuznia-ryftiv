@@ -34,7 +34,7 @@ function g() { const S = cx().S(); const x = (S.gifts ??= {}); if (x.lv === unde
 /** Everything on the gift list right now, ready ones first. */
 export function gifts(): Gift[] {
   const G = g(), d = cx().rollDay(), out: Gift[] = [];
-  out.push({ id: 'daily', title: `Day ${d.streak}: from the Guild`, r: DAILY[(d.streak - 1) % 7], ready: !d.gift, claim: () => { d.gift = true; grant(DAILY[(d.streak - 1) % 7], 'daily'); track('daily_gift_claimed', { streak: d.streak }); } });
+  out.push({ id: 'daily', title: `Guild gift, day ${d.streak}`, r: DAILY[(d.streak - 1) % 7], ready: !d.gift, claim: () => { d.gift = true; grant(DAILY[(d.streak - 1) % 7], 'daily'); track('daily_gift_claimed', { streak: d.streak }); } });
   const freeAt = (G.free ?? 0) + FREE_MS;
   out.push({ id: 'free', title: 'Guild courier', r: freeGift(G.freeN ?? 0), ready: Date.now() >= freeAt, wait: Math.max(0, freeAt - Date.now()), claim: () => { grant(freeGift(G.freeN ?? 0), 'free'); G.free = Date.now(); G.freeN = (G.freeN ?? 0) + 1; track('free_gift_claimed'); } });
   // each level gift is its own entry: claiming a higher one first must not drop the lower ones
@@ -58,7 +58,7 @@ export function claimAll() {
   if (n) { cx().save(); sfx('good'); track('gifts_claim_all', { gifts: n }); }
   return { n, r };
 }
-const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} dust`, r.energy && `+${r.energy} energy`, r.glass && `+${r.glass} Minisol`, r.key && `+${r.key} Guild key`, r.ore && `+${r.ore} Rare ore`].filter(Boolean).join(', ');
+const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} dust`, r.energy && `+${r.energy} energy`, r.glass && `+${r.glass} Minisol`, r.key && `+${r.key} Guild ${r.key === 1 ? 'key' : 'keys'}`, r.ore && `+${r.ore} Rare ore`].filter(Boolean).join(', ');
 
 // ---------- the gift sheet ----------
 export function giftSheet() {

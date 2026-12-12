@@ -258,7 +258,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // v17: slate slabs (#8e96a8 family) on the deck, gunmetal plaster (#3a4252 lifted) on the walls; the depth's own tint
   // still leans both a little. v17b: the colours carry extra red and blue to cancel the warm key and teal sky, so the
   // lit deck reads slate and not teal.
-  const floorCol = tFloor ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.94).multiply(new THREE.Color(0x7a7eb0)) : pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1);
+  const floorCol = tFloor ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.94).multiply(new THREE.Color(0x60648f)) /* v18: darker slate deck (L* ~40) */ : pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1);
   const wallCol = tWall ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.94).multiply(new THREE.Color(0x50567e)) : pal.tint.clone().multiply(new THREE.Color(0x9aa4ba)).multiplyScalar(1.1);
   const mFloor = new THREE.MeshStandardMaterial({ map: tFloor ?? tex, normalMap: tFloorN ?? nrm, normalScale: new THREE.Vector2(1.1, 1.1).multiplyScalar(tFloorN ? 0.8 : 1), color: floorCol, roughness: tFloor ? 0.7 : 0.55, metalness: tFloor ? 0.05 : 0.15, vertexColors: true });
   const mWall = new THREE.MeshStandardMaterial({ map: tWall ?? tex, normalMap: tWallN ?? nrm, normalScale: new THREE.Vector2(0.8, 0.8).multiplyScalar(tWallN ? 0.9 : 1), color: wallCol, roughness: tWall ? 0.8 : 0.7, metalness: tWall ? 0.05 : 0.15, vertexColors: true });
@@ -419,8 +419,33 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   }).catch(() => {});
   let wantChest = false;
 
+  // v18: floor decals, three per room (a crack, a cable run, a rune plate), so the deck stops reading as one tiled grid.
+  // One small canvas atlas (3 cells), drawn once; placement is seeded from the room's props so it is stable in a room.
+  const decalTex = (() => { const c = document.createElement('canvas'); c.width = 384; c.height = 128; const x = c.getContext('2d')!;
+    // crack
+    x.strokeStyle = 'rgba(12,14,22,.75)'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(14, 70); x.lineTo(40, 58); x.lineTo(58, 72); x.lineTo(84, 50); x.lineTo(112, 62);
+    x.moveTo(58, 72); x.lineTo(66, 96); x.moveTo(84, 50); x.lineTo(92, 30); x.stroke(); x.strokeStyle = 'rgba(142,150,168,.25)'; x.lineWidth = 1; x.stroke();
+    // cable run: two dark cables with a brass clamp
+    x.lineWidth = 6; x.strokeStyle = 'rgba(16,18,26,.85)'; for (const dy of [0, 12]) { x.beginPath(); x.moveTo(132, 40 + dy); x.bezierCurveTo(180, 20 + dy, 210, 100 + dy, 252, 74 + dy); x.stroke(); }
+    x.fillStyle = 'rgba(201,154,75,.85)'; x.fillRect(186, 52, 10, 26);
+    // rune plate: an iron disc with a faint cyan ring
+    const g = x.createRadialGradient(320, 64, 6, 320, 64, 54); g.addColorStop(0, 'rgba(58,66,82,.9)'); g.addColorStop(0.85, 'rgba(30,34,46,.9)'); g.addColorStop(1, 'rgba(20,24,36,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(320, 64, 54, 0, 7); x.fill(); x.strokeStyle = 'rgba(63,230,255,.55)'; x.lineWidth = 2; x.beginPath(); x.arc(320, 64, 34, 0, 7); x.stroke();
+    x.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; x.moveTo(320 + Math.cos(a) * 24, 64 + Math.sin(a) * 24); x.lineTo(320 + Math.cos(a) * 30, 64 + Math.sin(a) * 30); } x.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  runTexs.push(decalTex);
+  const decals: THREE.Mesh[] = [0, 1, 2].map(i => { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); const uv = g.attributes.uv as THREE.BufferAttribute;
+    for (let k = 0; k < uv.count; k++) uv.setX(k, (uv.getX(k) + i) / 3);
+    const m = new THREE.MeshLambertMaterial({ map: decalTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); mats.push(m);
+    const d = new THREE.Mesh(g, m); d.renderOrder = 1; d.receiveShadow = true; scene.add(d); return d; });
+  function placeDecals(list: PropLike[]) {
+    let seed = list.reduce((a, q) => a + q.x * 13 + q.y * 7, 17) | 0; const r = () => ((seed = (seed * 16807) % 2147483647) & 0xffff) / 0xffff;
+    decals.forEach((d, i) => { const w = i === 2 ? 1.1 : 1.6; d.scale.set(w, 1, w); d.rotation.y = r() * Math.PI * 2;
+      d.position.set(X(60 + r() * (WW - 120)), 0.012, Z(FB + 60 + r() * (WH - FB - 160))); });
+  }
   function setRoom(list: PropLike[], opt: { chest: boolean; heroCap: number }) {
     let nb = 0, np = 0;
+    placeDecals(list);
     for (const c of cutouts) c.visible = false;
     let ci = 0;
     for (const q of list) {
@@ -668,7 +693,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const heroEmissive: { m: THREE.MeshStandardMaterial; e: THREE.Color }[] = [];
   // v18: the hero's own light rig, so dark armour reads on any floor: a cool fill from the camera side and a warm ember
   // rim from behind, both short-range and following the hero (they also lift the floor right around the hero a little).
-  const heroFill = new THREE.PointLight(0xc8d2e6, 2.2, 3.2, 1.6), heroRim = new THREE.PointLight(0xffb35a, 3.4, 2.6, 1.6);
+  const heroFill = new THREE.PointLight(0xc8d2e6, 2.0, 2.4, 2), heroRim = new THREE.PointLight(0xffb35a, 3.2, 2.2, 2);
   scene.add(heroFill, heroRim);
   if (o.heroModel) actor = await Promise.race([heroActor(o.heroModel, 2, undefined, { run: true }), new Promise<null>(r => setTimeout(() => r(null), 8000))]).catch(() => null);
   if (actor) {
@@ -711,7 +736,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // v17 round 3: a vignette to ink (#141824, 35% in the corners) on a quad in front of the lens, drawn last, so the eye
   // goes to the middle of the room; the 2D layer (health bars, numbers) stays above it.
   const vigTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!, g = x.createRadialGradient(64, 64, 30, 64, 64, 92);
-    g.addColorStop(0, 'rgba(20,24,36,0)'); g.addColorStop(0.6, 'rgba(20,24,36,.12)'); g.addColorStop(1, 'rgba(20,24,36,.35)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    g.addColorStop(0, 'rgba(20,24,36,0)'); g.addColorStop(0.55, 'rgba(20,24,36,.16)'); g.addColorStop(1, 'rgba(20,24,36,.5)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const mVig = new THREE.MeshBasicMaterial({ map: vigTex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }); mats.push(mVig); runTexs.push(vigTex);
   const vig = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mVig); vig.renderOrder = 99; vig.frustumCulled = false; vig.position.z = -1.2; camera.add(vig);
