@@ -35,8 +35,8 @@ function entries(): Entry[] {
   if (S.dust) out.push({ key: 'dust', kind: 'ore', name: 'Rift Dust', rname: '', rank: -1, tc: NEUTRAL, n: S.dust, at: -2, art: `${glyph('dust')}${limg('ic-dust-sm', 'g16-item', '')}` });
   if (S.hearts) out.push({ key: 'heart', kind: 'other', name: 'Rift Heart', rname: '', rank: -1, tc: NEUTRAL, n: S.hearts, at: -3, art: `${glyph('heart')}${limg('heart-sm', 'g16-item', '')}` });
   S.scrolls.filter(k => !S.found[k]).forEach(k => { const r = RECIPES.find(x => x.key === k); if (r) out.push({ key: `scroll:${k}`, kind: 'other', name: r.name, rname: '', rank: -1, tc: NEUTRAL, n: 1, at: -4, fact: 'Scroll', art: glyph('scroll') }); });
-  if (S.bkeys) out.push({ key: 'bkey', kind: 'keys', name: 'Guild key', rname: '', rank: -1, tc: NEUTRAL, n: S.bkeys, at: -5, art: `${glyph('key')}${limg('key-sm', 'g16-item', '')}` });
-  if (S.keys) out.push({ key: 'key', kind: 'keys', name: 'Bridge key', rname: '', rank: -1, tc: NEUTRAL, n: S.keys, at: -6, art: `${glyph('key')}${limg('key-sm', 'g16-item', '')}` });
+  if (S.bkeys) out.push({ key: 'bkey', kind: 'keys', name: 'Guild key', rname: '', rank: -1, tc: NEUTRAL, n: S.bkeys, at: -5, art: `<img class="g16-item" src="/img/v18/key-guild.webp" alt="">` });
+  if (S.keys) out.push({ key: 'key', kind: 'keys', name: 'Bridge key', rname: '', rank: -1, tc: NEUTRAL, n: S.keys, at: -6, art: `<img class="g16-item" src="/img/v18/key-bridge.webp" alt="">` });
   if (S.chests) out.push({ key: 'chest', kind: 'keys', name: 'Guild chest', rname: '', rank: -1, tc: NEUTRAL, n: S.chests, at: -7, art: `${glyph('chest')}${limg('chest-sm', 'g16-item', '')}` });
   return out;
 }

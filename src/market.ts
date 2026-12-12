@@ -84,7 +84,7 @@ export function marketView() {
   const keyAct = capLeft <= 0 ? 'All 10 bought' : S.wallet ? `${DEVNET_KEY_PRICE} devnet SOL` : 'Connect wallet';
   const chev = G.svg('<path d="M9 5l7 7-7 7"/>', 16);
   const keyTile = `<button class="mk16-pr key" id="buykey-chain" ${capLeft <= 0 ? 'disabled' : ''} aria-label="Bridge key, ${DEVNET_KEY_PRICE} devnet SOL. ${capLeft <= 0 ? 'You bought all 10' : S.wallet ? 'Buy one' : 'Connect a wallet to buy one'}">
-    <span class="mk16-pi">${glyph('key')}${limg('key-sm', 'g16-item', '')}</span>
+    <span class="mk16-pi"><img class="g16-item" src="/img/v18/key-bridge.webp" alt=""></span>
     <span class="mk16-pt"><b>Bridge key</b><small class="act">${capLeft > 0 ? '<i class="sol-ic" aria-hidden="true"></i>' : ''}${keyAct}</small></span>${chev}</button>`;
   const pk = premium && typeof premium.premiumSheet === 'function';
   const bal = pk && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;
@@ -95,7 +95,7 @@ export function marketView() {
   const keysOnly = F.cat === 'keys';
   const nf = nFilters();
   const floor = shown.length ? Math.min(...shown.map(l => l.price)) : 0;
-  const info = F.mode === 'browse' ? `<button class="g17-info" id="mk-info" aria-haspopup="dialog" aria-label="About devnet keys">${G.svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', 20)}</button>` : '';
+  const info = F.mode === 'browse' ? `<button class="g17-info" id="mk-info" aria-haspopup="dialog" aria-label="About Bridge keys and devnet SOL">${G.svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', 20)}</button>` : '';
   return `<div class="vhead mk16-head"><h1>Market</h1>
     <div class="mk16-mode g17-mode">${info}${segHTML('mkm', [['browse', 'Buy'], ['sell', `Sell${mine ? ` <i class="mk16-n">${mine}</i>` : ''}`]], F.mode, 'Buy or sell')}</div></div>
   <section class="mk16">
@@ -196,7 +196,7 @@ export async function listForSale(ref: string, price: number) {
   let sig: string | undefined;
   if (S.wallet) {
     try { sig = 'msg:' + await signText(`Riftforge listing\n${h ? `${TIER[h.rarity]} ${h.name}` : it!.name}\nPrice: ${price} gold\nWallet: ${S.wallet}\nDevnet prototype, no funds move.`); }
-    catch { G.toast('Not signed, so not listed.', 'warn'); return false; }
+    catch { G.toast('Listing not signed. It was not listed.', 'warn'); return false; }
   }
   if (G.listed(ref)) return false;
   const d = G.saleDelay(price, value);

@@ -21,7 +21,7 @@ const short = (n: string) => n.split(',')[0];
 
 export function heroesView() {
   const top = G.found(), seg = segHTML('hs', [['heroes', 'Heroes'], ['inv', 'Inventory']], F.seg, 'Heroes or inventory');
-  return `<div class="vhead hg16-head"><h1>${F.seg === 'heroes' ? 'Heroes' : 'Inventory'}</h1>${seg}</div>
+  return `<div class="vhead hg16-head"><h1 class="sr-only">${F.seg === 'heroes' ? 'Heroes' : 'Inventory'}</h1>${seg}</div>
   ${F.seg === 'heroes' ? heroesSide(top) : inventoryView()}`;
 }
 
@@ -38,8 +38,8 @@ function heroesSide(found: number) {
       art: `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h), 'g16-hero', '')}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: `hero t${h.rarity}`,
       fact: G.onExped(h.id) ? 'Away' : G.listed(h.id) ? 'Listed' : `Lv ${h.lvl ?? 1}`,
       mark: `${classMark(h.cls, CLASSES[h.cls].name, t3.has(h.id))}<span class="g17-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
-    ...missing.map(d => ({ open: `data-lock="${d.id}"`, label: `${CLASSES[d.cls].name}, not found yet`, locked: true,
-      art: `<span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'g16-hero', '')}`, name: esc(CLASSES[d.cls].name), tc: '#3a4252', cls: 'hero' })),
+    ...missing.map(d => ({ open: `data-lock="${d.id}"`, label: `${short(d.name)}, ${CLASSES[d.cls].name}, not found yet`, locked: true,
+      art: `<span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'g16-hero', '')}`, name: esc(short(d.name)), tc: '#3a4252', cls: 'hero' })), // v18: each hero to find by name (a class name repeated 33 times read as a bug)
   ];
   const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
   const tierOpts = TIER.map((t, i) => [String(i), t, TIER_COLOR[i]] as [string, string, string]).filter(([v]) => S.heroes.some(h => String(h.rarity) === v));

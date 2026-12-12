@@ -687,7 +687,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // Height of the hero's body in game px. v17: the body alone is measured now (the held weapon used to count, which
   // shrank heroes with tall weapons to ~7% of a phone screen); 140 with the closer phone camera puts the hero at about
   // an eighth of the screen's height, as in the genre, about one common foe and a half tall.
-  const HERO_PX = 140;
+  const HERO_PX = 124; // v18: a touch smaller, so the hero and bow leave room around the dash button on phones
   let actor: HeroActor | null = null;
   const heroHold = new THREE.Group(); scene.add(heroHold);
   const heroEmissive: { m: THREE.MeshStandardMaterial; e: THREE.Color }[] = [];

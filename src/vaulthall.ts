@@ -10,9 +10,9 @@ import { closeBtn, limg, sheet } from './grid';
 export function vaultView() {
   const S = G.S, bk = S.bkeys ?? 0, canGuild = S.chests > 0 && bk > 0, canPaid = S.keys > 0 && S.pool.some(n => n > 0);
   // the tester extras sit in a small disclosure, so the hall keeps two buttons and one link
-  const dev = `${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free tester key</button>'}${!S.betaChest && S.items.length ? '<button class="btn sm" id="claim">Claim beta chest</button>' : ''}`;
+  const dev = `${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free Guild key</button>'}${!S.betaChest && S.items.length ? '<button class="btn sm" id="claim">Claim beta chest</button>' : ''}`;
   // icon and number chips; the words are in the label
-  const count = (n: number, label: string, cls: string, ic: string) => `<span class="vh16-c g17-c ${cls} ${n ? '' : 'zero'}" role="img" aria-label="${n} ${label}">${G.svg(ic, 16)}<b>${n}</b></span>`;
+  const count = (n: number, label: string, cls: string, ic: string, pic = '') => `<span class="vh16-c g17-c ${cls} ${n ? '' : 'zero'}" role="img" aria-label="${n} ${label}">${pic ? `<img class="kpic" src="${pic}" alt="">` : G.svg(ic, 16)}<b>${n}</b></span>`;
   const IC_CHEST = '<path d="M3 10h18v10H3zM3 10l2-5h14l2 5M12 13v3"/>', IC_KEY = '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>';
   return `<section class="vh16" aria-labelledby="vh16-t">
     <div class="vh16-hall" aria-hidden="true">${limg('bg-vault', 'vh16-bg', '')}<span class="vh16-vig"></span>
@@ -20,17 +20,17 @@ export function vaultView() {
     <h1 id="vh16-t" class="vh16-title">Vault</h1>
     <div class="vh16-centre">
       <div class="vh16-ped" aria-hidden="true"><i class="vh16-ring"></i><i class="vh16-stone"></i></div>
-      <div id="chestart" class="chest-stage vh16-chest ${S.chests || S.keys ? '' : 'empty'}"><div class="plinth"></div>${limg('chest', 'chest-img', S.chests || S.keys ? 'A chest on the pedestal' : 'The pedestal is empty')}<div class="burst"></div></div>
+      <div id="chestart" class="chest-stage vh16-chest ${S.chests || S.keys ? '' : 'empty'}"><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v18/chest-closed.webp" alt="${S.chests || S.keys ? 'A closed chest on the pedestal' : 'The pedestal is empty'}" decoding="async">${limg('chest', 'chest-img chest-open', '')}<div class="burst"></div></div>
     </div>
     <div class="vh16-ui">
-      <div class="vh16-counts">${count(S.chests, S.chests === 1 ? 'Guild chest' : 'Guild chests', 'ch', IC_CHEST)}${count(bk, bk === 1 ? 'Guild key' : 'Guild keys', 'gk', IC_KEY)}${S.keys || S.keysBought ? count(S.keys, S.keys === 1 ? 'Bridge key' : 'Bridge keys', 'bk', IC_KEY) : ''}</div>
-      ${canGuild || canPaid ? `<div class="vh16-open">${canGuild ? `<button class="btn primary big" id="open">Open chest<small>Up to Rare</small></button>` : ''}
+      <div class="vh16-counts">${count(S.chests, S.chests === 1 ? 'Guild chest' : 'Guild chests', 'ch', IC_CHEST)}${count(bk, bk === 1 ? 'Guild key' : 'Guild keys', 'gk', IC_KEY, '/img/v18/key-guild.webp')}${S.keys || S.keysBought ? count(S.keys, S.keys === 1 ? 'Bridge key' : 'Bridge keys', 'bk', IC_KEY, '/img/v18/key-bridge.webp') : ''}</div>
+      ${canGuild || canPaid ? `<div class="vh16-open">${canGuild ? `<button class="btn primary big" id="open">Guild key chest<small>Up to Rare</small></button>` : ''}
         ${canPaid ? `<button class="btn ${canGuild ? 'g17-brass' : 'primary'} big" id="open-paid">Bridge key chest<small>Up to Legendary</small></button>` : ''}</div>`
         : `<p class="vh16-why">${!S.chests && !S.keys ? 'No chest yet. Guardians in the Rift drop them.' : 'You need a key. Guild keys come from daily tasks, guild levels and deep runs.'}</p>`}
       <div class="vh16-more">
         <button class="vh16-link" id="vh-odds">Odds and keys</button>
-        ${canPaid || S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Get a key</button>'}
-        ${dev ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
+        ${canPaid || S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Buy a Bridge key</button>'}
+        ${dev && /[?&]dev\b/.test(location.search) ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
       </div>
     </div>
   </section>`;

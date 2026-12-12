@@ -519,9 +519,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       let wall = rnd0() < 0.5 ? -1 : 1;
       for (const k of list) {
         let x = 0, y = 0;
-        if (side) { wall = -wall; x = wall < 0 ? 130 : WW - 130; y = ROOM_TOP + 120 + rnd0() * (WH - ROOM_TOP - 420); }
+        if (side) { wall = -wall; x = wall < 0 ? 190 : WW - 190; y = ROOM_TOP + 120 + rnd0() * (WH - ROOM_TOP - 420); }
         else for (let i = 0; i < 30; i++) {
-          x = bridgeHalf ? WW / 2 + (rnd0() - 0.5) * 2 * (bridgeHalf - 40) : 140 + rnd0() * (WW - 280); // v18: inside the phone's view, never half off the screen y = ROOM_TOP + 50 + rnd0() * (WH * 0.5);
+          x = bridgeHalf ? WW / 2 + (rnd0() - 0.5) * 2 * (bridgeHalf - 40) : 140 + rnd0() * (WW - 280); y = ROOM_TOP + 50 + rnd0() * (WH * 0.5); // v18: inside the phone's view, never half off the screen
           if (Math.hypot(x - P.x, y - P.y) > 320 && !props.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 40)) break;
         }
         // The guardian stands well down the hall (30% of its depth), clear of the HUD and the gate.

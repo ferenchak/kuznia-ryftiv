@@ -57,3 +57,19 @@
 .heartopt input { width: 22px; height: 22px; accent-color: #c99a4b; }
 .forge .stage-art img { height: calc(clamp(220px, 30vw, 320px) - 24px); }
 @media (max-width: 700px) { .forge .stage-art { height: 190px; } .forge .stage-art img { height: 166px; } }
+/* Forge on phones: the furnace and its slots first, the storehouse right under them. */
+@media (max-width: 700px) { .forge .stage { order: -2; } .forge .store { order: -1; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hs-floor li { color: #c4cad6; } .hs-floor li.done { color: #9aa3b5; } .hs-floor li i { border-color: #8e96a8; }
+
+/* Rendered keys: iron and cyan for a Guild key, brass and ember for a Bridge key (HUD, Vault, Inventory, Market). */
+.kpic { width: 20px; height: 20px; object-fit: contain; flex: none; }
+.chip .kpic { width: 22px; height: 22px; }
+/* Vault: the chest stays shut until it is opened; the painted open chest takes over at the burst. */
+.vh16 .vh16-chest { display: grid; }
+.vh16 .vh16-chest > .chest-img { grid-area: 1 / 1; justify-self: center; }
+.vh16 .vh16-chest .chest-shut { width: 64%; height: 64%; }
+.vh16 .vh16-chest .chest-open { opacity: 0; }
+.vh16 .vh16-chest.opening .chest-open { opacity: 1; transition: opacity .25s 1.2s; }
+.vh16 .vh16-chest.opening .chest-shut { opacity: 0; transition: opacity .25s 1.2s; }
+.vh16 .vh16-chest .chest-shut { filter: drop-shadow(0 16px 16px #000d) drop-shadow(0 0 22px #ffb35a33); }
