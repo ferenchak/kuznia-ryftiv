@@ -482,7 +482,16 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     const ring = (r: number, fill: string) => { const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const y = t.getContext('2d')!;
       for (let a = 0; a < 16; a++) y.drawImage(im, pad + Math.round(Math.cos(a * Math.PI / 8) * r), pad + Math.round(Math.sin(a * Math.PI / 8) * r));
       y.globalCompositeOperation = 'source-in'; y.fillStyle = fill; y.fillRect(0, 0, t.width, t.height); x.drawImage(t, 0, 0); };
-    ring(pad, '#141824'); if (col) x.filter = `hue-rotate(${col.slice(1)}deg) saturate(.85)`; x.drawImage(im, pad, pad); x.filter = 'none';
+    ring(pad, '#141824'); x.drawImage(im, pad, pad);
+    if (col) { // v18: only violet pixels (hue 235..310) move to the floor's palette hue, at 80% saturation; reds and skin stay
+      const tgt = +col.slice(1) / 360, id = x.getImageData(0, 0, c.width, c.height), q = id.data;
+      for (let i = 0; i < q.length; i += 4) { if (q[i + 3] < 8) continue;
+        const r = q[i] / 255, g = q[i + 1] / 255, b = q[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.06) continue;
+        let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; if (h < 235 || h > 310) continue;
+        const l = (mx + mn) / 2, sat = Math.min(1, d / (1 - Math.abs(2 * l - 1)) * 1.05), C = (1 - Math.abs(2 * l - 1)) * sat, X2 = C * (1 - Math.abs((tgt * 6) % 2 - 1)), m = l - C / 2, k = Math.floor(tgt * 6) % 6;
+        const [rr, gg, bb] = [[C, X2, 0], [X2, C, 0], [0, C, X2], [0, X2, C], [X2, 0, C], [C, 0, X2]][k];
+        q[i] = (rr + m) * 255; q[i + 1] = (gg + m) * 255; q[i + 2] = (bb + m) * 255; }
+      x.putImageData(id, 0, 0); }
     const d = x.getImageData(0, 0, c.width, c.height).data; let foot = 0; for (let j = c.height - 1; j >= 0 && !foot; j--) for (let i = 0; i < c.width; i++) if (d[(j * c.width + i) * 4 + 3] > 128) { foot = j + 1; break; }
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const r = { tex, foot: foot / c.height, ar: c.height / c.width, padX: c.width / im.naturalWidth, padY: c.height / im.naturalHeight };

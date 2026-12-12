@@ -227,6 +227,8 @@ function toast(msg: string, kind: 'ok' | 'warn' | 'epic' = 'ok') {
   toastQ.push([msg, kind]); if (!toastOn) nextToast();
 }
 function nextToast() {
+  // v18: no toast over a run's HUD; they wait until the run screen is gone.
+  if (toastQ.length && document.querySelector('.holdrun')) { toastOn = true; setTimeout(nextToast, 800); return; }
   const q = toastQ.shift(); if (!q) { toastOn = false; return; } toastOn = true;
   const t = document.createElement('div');
   t.className = `toast ${q[1]}`; t.textContent = q[0]; t.setAttribute('role', 'status');

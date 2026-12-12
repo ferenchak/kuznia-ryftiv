@@ -177,3 +177,5 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 /* Vault: the hall's violet motes step back while a chest opens, so a Common opening is not violet */
 .vh16:has(.vh16-chest.opening) .vh16-motes { opacity: .2; transition: opacity .3s; }
 @media (min-width: 760px) { .v-story > .back { margin-left: max(0px, calc((100% - 720px) / 2)); } }
+/* pass 8: a three-line drop cap where the browser can (initial-letter), the float fallback elsewhere */
+@supports (initial-letter: 3) { .story .chapter:not(.locked) > p:first-of-type::first-letter { float: none; initial-letter: 3; font-size: inherit; line-height: inherit; margin: 0 10px 0 0; } }
