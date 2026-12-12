@@ -50,7 +50,7 @@ export const RECIPES: Recipe[] = [
   { key: k('copper', 'pearl'), name: 'Deep Lantern', slot: 'tool', base: 18, icon: 13 },
   { key: k('thread', 'iron', 'copper'), name: 'Silver Gauntlet', slot: 'armor', base: 23, icon: 14 },
   { key: k('pearl', 'ether', 'thread'), name: 'Tide Ring', slot: 'amulet', base: 26, icon: 15 },
-  { key: k('copper', 'iron'), name: 'Tinker Tongs', slot: 'tool', base: 11, icon: 6 },
+  { key: k('copper', 'iron'), name: 'Tinker Tongs', slot: 'tool', base: 11, icon: 16 },
   { key: k('copper', 'ash'), name: 'Ember Bellows', slot: 'tool', base: 12, icon: 13 },
 ];
 // Guild chests (from guardians, Guild keys and the tester key) draw from an open table: Common to Rare only.
