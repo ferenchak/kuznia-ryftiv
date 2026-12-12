@@ -1217,7 +1217,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         for (let j = i + 1; j < enemies.length; j++) { const b = enemies[j]; if (b.dead || b.d.fly) continue;
           const sx = a.x - b.x, sy = a.y - b.y, sd = Math.hypot(sx, sy * 0.6), sm = (a.d.r + b.d.r) * 1.6; if (sd >= sm || sd < 0.01) continue;
           const k = (sm - sd) * 0.5 / sd, fa = a.d.boss || a.d.mini ? 0 : 1, fb = b.d.boss || b.d.mini ? 0 : 1;
-          a.x += sx * k * fa * (fb ? 1 : 2); a.y += sy * k * fa * (fb ? 1 : 2); b.x -= sx * k * fb * (fa ? 1 : 2); b.y -= sy * k * fb * (fa ? 1 : 2); } }
+          a.x += sx * k * fa * (fb ? 1 : 2); a.y += sy * k * fa * (fb ? 1 : 2); b.x -= sx * k * fb * (fa ? 1 : 2); b.y -= sy * k * fb * (fa ? 1 : 2);
+          // keep both inside the room; a foe the wall stops leaves its share to the other
+          const yMin = ROOM_TOP + (innerWidth >= 1024 ? 140 : 50), xLo = bridgeHalf ? WW / 2 - bridgeHalf + 20 : 56, xHi = bridgeHalf ? WW / 2 + bridgeHalf - 20 : WW - 56;
+          for (const [e1, e2] of [[a, b], [b, a]] as const) { const cx = clamp(e1.x, xLo, xHi), cy = clamp(e1.y, yMin, WH - 50); if (!(e2.d.boss || e2.d.mini)) { e2.x -= cx - e1.x; e2.y -= cy - e1.y; } e1.x = cx; e1.y = cy; } } }
       for (const z of zones) { z.t -= dt; if (z.dps) for (const e of enemies) if (!e.dead && dist2(e, z) < (z.r + e.d.r) ** 2) { e.hp -= z.dps * dt * (h.sp.passive.startsWith('Burn') ? 1.2 : 1); if (z.slow) e.slow = Math.max(e.slow, 0.2); if (e.hp <= 0) kill(e); } }
       for (let i = zones.length - 1; i >= 0; i--) if (zones[i].t <= 0) {
         const z = zones[i]; zones.splice(i, 1);

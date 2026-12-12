@@ -143,7 +143,7 @@ function show3d(m: HTMLElement, h: CHero) {
     btn?.remove(); host.classList.add('on3d');
     const mv = m.querySelector<HTMLElement>('.hc16-moves'); if (mv) mv.hidden = false;
     m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.onclick = () => {
-      st.pivot.rotation.y = b.dataset.mv === 'attack' ? 0.95 : -0.25; // Strike's swing crosses the body, inside the frame
+      st.pivot.rotation.y = b.dataset.mv === 'attack' ? (host.clientHeight > 420 ? 0.55 : 0.95) : -0.25; // the tall desktop stage frames tighter, so the bow turns less // Strike's swing crosses the body, inside the frame
       st.play(b.dataset.mv!); m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
     });
   });

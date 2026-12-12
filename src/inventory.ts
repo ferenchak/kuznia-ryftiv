@@ -24,7 +24,7 @@ const rk = (r: number) => Math.max(0, Math.min(RARITY.length - 1, Math.round(+r 
 function entries(): Entry[] {
   const S = G.S, out: Entry[] = [];
   S.items.forEach((i, at) => out.push({ key: `it:${i.id}`, kind: 'gear', name: i.name, rname: RARITY[rk(i.rarity)], rank: rk(i.rarity), tc: RARITY_COLOR[rk(i.rarity)], n: 1, at,
-    art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`,
+    art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, fact: `+${i.power}`,
     mark: `<span class="g17-pw" aria-hidden="true">+${i.power}</span>${G.worn(i.id) ? `<span class="g17-st on" title="Worn">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : G.listed(i.id) ? `<span class="g17-st" title="Listed">${G.svg('<path d="M3 12l9-9h8v8l-9 9zM15 8.5v.5"/>', 13)}</span>` : ''}` }));
   Object.entries(S.mats).filter(([, n]) => n > 0).forEach(([k, n]) => {
     const [el, r] = k.split(':') as [El, string];
