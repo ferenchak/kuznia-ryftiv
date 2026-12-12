@@ -243,7 +243,7 @@ interface Built { g: THREE.Group; tip: THREE.Vector3; sup?: THREE.Vector3; k: TH
 // Uniform size per weapon on top of the arm-length unit: chibi heroes have big hands and heads, so weapons are drawn a
 // little larger than life to read at the run camera's distance. v17: the pistol is sized to the hand (the authored GLB
 // is longer than the old procedural one: 0.9 x 0.79 is about 0.7 arm lengths).
-const SIZE: Record<string, number> = { rifle: 1.0, pistol: 0.9, hammer: 1.0, blade: 1.05, shield: 1.05, staff: 1.05, injector: 1.7, bow: 1.4 };
+const SIZE: Record<string, number> = { rifle: 1.0, pistol: 0.9, hammer: 1.0, blade: 1.05, shield: 1.05, staff: 1.05, injector: 1.7, bow: 1.1 }; // v18: the bow at about the body's height (1.4 spanned 40% of a phone)
 function build(kind: WeaponKind | 'pistol' | 'shield', M: Mats): Built {
   const b = build0(kind, M); b.k.setScalar(SIZE[kind] ?? 1); return b;
 }

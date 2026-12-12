@@ -1479,7 +1479,7 @@ function forgeView() {
   }).join('');
   const els = crucible.map(c => c.split(':')[0] as El);
   const match = els.length >= 2 ? RECIPES.find(r => r.key === recipeKey(els)) : undefined;
-  const hint = els.length < 2 ? 'Add at least two materials from the storehouse.' : match && (S.found[match.key] || S.scrolls.includes(match.key)) ? `This makes: <b>${match.name}</b>` : 'Unknown mix. It may be a new recipe, or slag.';
+  const hint = els.length < 2 ? 'Add at least two ore from the storehouse.' : match && (S.found[match.key] || S.scrolls.includes(match.key)) ? `This makes: <b>${match.name}</b>` : 'Unknown mix. It may be a new recipe, or slag.';
   // One-tap mixes: recipes you already know (or hold a scroll for) that the storehouse can fill right now.
   const bestOf = (el: string, used: string[]) => Object.keys(S.mats).filter(m => m.startsWith(el + ':') && S.mats[m] - used.filter(u => u === m).length > 0).sort((a, b) => +b.split(':')[1] - +a.split(':')[1])[0];
   const quick = RECIPES.filter(r => S.found[r.key] || S.scrolls.includes(r.key) || (!S.items.length && r.icon === 0)).map(r => {

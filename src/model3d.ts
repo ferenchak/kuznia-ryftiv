@@ -12,7 +12,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { armHero, classFromUrl, tierFromUrl, tierRing, RING_COL, type Armed } from './weapons3d';
+import { armHero, classFromUrl, tierFromUrl, RING_COL, type Armed } from './weapons3d';
 
 export interface StageOptions {
   size?: number;          // largest dimension after normalising, in world units (default 2)
@@ -154,7 +154,6 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   const sphere = (body && !body.isEmpty() ? body.clone().applyMatrix4(pivot.matrixWorld) : new THREE.Box3().setFromObject(pivot)).getBoundingSphere(new THREE.Sphere());
   // The showcase floor: a dark stone disc with a soft contact shadow, the tier ring on it and a rim light in the tier colour.
   const extra: { dispose(): void }[] = [];
-  let ring: ReturnType<typeof tierRing> = null;
   if (fill && body && !body.isEmpty()) {
     const k = pivot.scale.x, foot = Math.max(body.max.x - body.min.x, body.max.z - body.min.z) * k;
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
@@ -166,8 +165,10 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
     const fg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), floor = new THREE.Mesh(fg, fm);
     floor.scale.setScalar(Math.max(1.4, foot * 2.4)); floor.position.y = 0.002; floor.renderOrder = 1; scene.add(floor);
     extra.push(ft, fm, fg);
-    ring = tierRing(tier, () => reduced);
-    if (ring) { ring.obj.scale.setScalar(Math.min(0.62, Math.max(0.42, foot * 0.55))); ring.obj.position.y = 0.006; (ring.obj.material as THREE.MeshBasicMaterial).color.setScalar(0.55); scene.add(ring.obj); /* v18: a quiet rim on the stone, not a neon ellipse */ const r = ring; extra.push({ dispose: () => r.dispose() }); }
+    // v18: on the card stage the tier is a thin rim on the dark stone disc (60%), not the run's glowing floor ring.
+    if (RING_COL[tier]) { const rr = Math.min(0.62, Math.max(0.42, foot * 0.55)), rg = new THREE.RingGeometry(rr * 0.95, rr, 96).rotateX(-Math.PI / 2);
+      const rm = new THREE.MeshBasicMaterial({ color: RING_COL[tier], transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false });
+      const rim = new THREE.Mesh(rg, rm); rim.position.y = 0.006; rim.renderOrder = 2; scene.add(rim); extra.push(rg, rm); }
     const tc = RING_COL[tier] || 0x8e96a8, back = new THREE.DirectionalLight(tc, tier ? 2.2 : 1.2); back.position.set(-2.5, 2.2, -4); scene.add(back);
     const front = new THREE.DirectionalLight(0xc8d2e6, 0.9); front.position.set(1.5, 2, 4); scene.add(front); // v18: the run's cool fill, so dark armour reads on the card stage too
   }
@@ -248,7 +249,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       pivot.rotation.y += (reduced ? 0 : spin) * dt + velocity * dt;
     }
     mixer?.update(dt);
-    armed?.update(dt); ring?.update(dt);
+    armed?.update(dt);
     renderer.render(scene, cam);
   });
 

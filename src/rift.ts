@@ -559,7 +559,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       roomOpen = rest; clearT = rest ? 9 : -1; shots.length = 0; zones.length = 0; pend = null;
       P.x = WW / 2; P.y = WH - 140; P.vx = P.vy = 0; cam.y = WH - H; camSnap = true;
       supBtn.classList.toggle('nolabel', room > 1);
-      waves = rest || treasure ? [] : roomWaves();
+      // v18: at most 8 foes come in at once (a 22-foe wave merged into one mass on a phone); the rest follow as more waves,
+      // each a little tougher, so the room's total threat stays the same.
+      waves = rest || treasure ? [] : roomWaves().flatMap(w => { const out: string[][] = []; const big = w.filter(k => k === 'boss' || k === 'mini'); const rest2 = w.filter(k => k !== 'boss' && k !== 'mini');
+        for (let i = 0; i < rest2.length; i += 8) out.push(rest2.slice(i, i + 8)); if (big.length) (out[0] ??= []).unshift(...big); return out.length ? out : [w]; });
       if (waves.length) spawnWave(waves.shift()!);
       if (rest) plate(SPOT.x, SPOT.y - 90, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
       if (treasure) plate(SPOT.x, SPOT.y - 80, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
