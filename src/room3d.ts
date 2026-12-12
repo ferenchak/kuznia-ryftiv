@@ -225,7 +225,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const hemi = new THREE.HemisphereLight(pal.sky.clone().lerp(new THREE.Color(0xc4d2f0), 0.5), 0x4a3e32, 1.3); scene.add(hemi); // v15: raised with the exposure drop (1.4 to 1.25) so the room stays bright
   const key = new THREE.DirectionalLight(0xffd6a8, 4.4); // same key colour as the Town's sun
   const mid = new THREE.Vector3(X(WW / 2), 0, Z((FB + WH) / 2));
-  key.position.copy(mid).add(new THREE.Vector3(-4, 10, -2.5).multiplyScalar(2)); key.target.position.copy(mid);
+  key.position.copy(mid).add(new THREE.Vector3(-2.2, 12, -2.5).multiplyScalar(2)); key.target.position.copy(mid);
   key.castShadow = true; const sm = o.phone ? 1536 : 2048; key.shadow.mapSize.set(sm, sm); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.025; key.shadow.radius = 5; key.shadow.blurSamples = 12;
   scene.add(key, key.target);
   { // Fit the shadow camera to the room (walls included) in the light's own space.
@@ -474,7 +474,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; art: number; col: string; stamp: number }
   const foeTex = new Map<number, Map<string, { tex: THREE.Texture; foot: number; ar: number; padX: number; padY: number }>>();
   const bake = (art: number, col: string, w: number) => {
-    col = ''; const byCol = foeTex.get(art)?.get(col); if (byCol) return byCol;
+    if (!/^h-?\d+$/.test(col)) col = ''; const byCol = foeTex.get(art)?.get(col); if (byCol) return byCol;
     const im = o.foes[art]; if (!im || !im.naturalWidth) return null;
     // v15 cohesion: only a 1 px ink edge (the floor decal ring under the foe shows its role), baked once per art.
     const s = im.naturalWidth / Math.max(24, w), pad = Math.max(1, Math.round(1 * s));
@@ -482,7 +482,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     const ring = (r: number, fill: string) => { const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const y = t.getContext('2d')!;
       for (let a = 0; a < 16; a++) y.drawImage(im, pad + Math.round(Math.cos(a * Math.PI / 8) * r), pad + Math.round(Math.sin(a * Math.PI / 8) * r));
       y.globalCompositeOperation = 'source-in'; y.fillStyle = fill; y.fillRect(0, 0, t.width, t.height); x.drawImage(t, 0, 0); };
-    ring(pad, '#141824'); x.drawImage(im, pad, pad);
+    ring(pad, '#141824'); if (col) x.filter = `hue-rotate(${col.slice(1)}deg) saturate(.85)`; x.drawImage(im, pad, pad); x.filter = 'none';
     const d = x.getImageData(0, 0, c.width, c.height).data; let foot = 0; for (let j = c.height - 1; j >= 0 && !foot; j--) for (let i = 0; i < c.width; i++) if (d[(j * c.width + i) * 4 + 3] > 128) { foot = j + 1; break; }
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const r = { tex, foot: foot / c.height, ar: c.height / c.width, padX: c.width / im.naturalWidth, padY: c.height / im.naturalHeight };

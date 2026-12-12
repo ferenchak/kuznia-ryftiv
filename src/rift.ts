@@ -109,6 +109,8 @@ const RAR = [{ n: 'Common', m: 1, w: 60 }, { n: 'Rare', m: 1.5, w: 28 }, { n: 'M
 const FAM_COL: Record<Fam, string> = { Blade: '#e2562a', Ward: '#3f8fd9', Rift: '#14a596', Fortune: '#c4901f' };
 
 // ---------- enemies ----------
+// v18 pass 7: hue turn for common foes per floor (the painted foes are mostly violet): cyan, moss, ember in turn.
+const FLOOR_HUE = [-100, 160, 115, -100, 160, -100, 115, 160, -100, 115];
 interface EDef { hp: number; dmg: number; spd: number; r: number; art: number; w?: number; elite?: boolean; boss?: boolean; mini?: boolean; at: number; fly?: boolean }
 const ENEMIES: Record<string, EDef> = {
   shard: { w: 10, hp: 10, dmg: 5, spd: 95, r: 22, art: 0, at: 0 },
@@ -521,7 +523,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         let x = 0, y = 0;
         if (side) { wall = -wall; x = wall < 0 ? 190 : WW - 190; y = ROOM_TOP + 120 + rnd0() * (WH - ROOM_TOP - 420); }
         else for (let i = 0; i < 30; i++) {
-          x = bridgeHalf ? WW / 2 + (rnd0() - 0.5) * 2 * (bridgeHalf - 40) : 140 + rnd0() * (WW - 280); y = ROOM_TOP + 50 + rnd0() * (WH * 0.5); // v18: inside the phone's view, never half off the screen
+          x = bridgeHalf ? WW / 2 + (rnd0() - 0.5) * 2 * (bridgeHalf - 40) : 140 + rnd0() * (WW - 280); y = ROOM_TOP + (innerWidth >= 1024 ? 140 : 50) + rnd0() * (WH * 0.5); // v18: inside the phone's view, never half off the screen
           if (Math.hypot(x - P.x, y - P.y) > 320 && !props.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 40) && !enemies.some(o => !o.dead && Math.hypot(o.x - x, o.y - y) < 90)) break; // v18: 90px apart, no clumps
         }
         // The guardian stands well down the hall (30% of its depth), clear of the HUD and the gate.
@@ -1326,7 +1328,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if ((e.detour ?? 0) > 0) { e.detour! -= dt; ux = e.dvx!; uy = e.dvy!; }
         const x0 = e.x, y0 = e.y;
         e.x += ux * spd * dt; e.y += uy * spd * dt;
-        e.x = clamp(e.x, delve ? (bridgeHalf && !e.d.fly ? WW / 2 - bridgeHalf + 20 : 56) : 20, delve ? (bridgeHalf && !e.d.fly ? WW / 2 + bridgeHalf - 20 : WW - 56) : WW - 20); e.y = clamp(e.y, delve ? ROOM_TOP + (innerWidth >= 1024 ? 140 : 50) : 20, delve ? WH - 50 : WH - 20); if (!e.d.fly && delve && !e.d.boss && !e.d.mini) { for (const o of enemies) { if (o === e || o.dead || o.d.fly) continue; const sx = e.x - o.x, sy = e.y - o.y, sd = Math.hypot(sx, sy), sm = (e.d.r + o.d.r) * 1.1; if (sd < sm && sd > 0.01) { e.x += sx / sd * (sm - sd) * 0.5; e.y += sy / sd * (sm - sd) * 0.5; } } } /* v18: foes keep apart while they move */ if (!e.d.fly) { const ox = e.x, oy = e.y; pushOut(e, e.d.r * 0.7); if (ox !== e.x || oy !== e.y) { e.x += -uy * spd * dt * 0.8; e.y += ux * spd * dt * 0.8; } }
+        e.x = clamp(e.x, delve ? (bridgeHalf && !e.d.fly ? WW / 2 - bridgeHalf + 20 : 56) : 20, delve ? (bridgeHalf && !e.d.fly ? WW / 2 + bridgeHalf - 20 : WW - 56) : WW - 20); e.y = clamp(e.y, delve ? ROOM_TOP + (innerWidth >= 1024 ? 140 : 50) : 20, delve ? WH - 50 : WH - 20); if (!e.d.fly && delve && !e.d.boss && !e.d.mini) { for (const o of enemies) { if (o === e || o.dead || o.d.fly) continue; const sx = e.x - o.x, sy = e.y - o.y, sd = Math.hypot(sx, sy), sm = (e.d.r + o.d.r) * 1.6; if (sd < sm && sd > 0.01) { e.x += sx / sd * (sm - sd) * 0.5; e.y += sy / sd * (sm - sd) * 0.5; } } } /* v18: foes keep apart while they move */ if (!e.d.fly) { const ox = e.x, oy = e.y; pushOut(e, e.d.r * 0.7); if (ox !== e.x || oy !== e.y) { e.x += -uy * spd * dt * 0.8; e.y += ux * spd * dt * 0.8; } }
         if (delve && !e.d.fly && spd > 20 && dt > 0) {
           e.stk = Math.hypot(e.x - x0, e.y - y0) < spd * dt * 0.3 ? (e.stk ?? 0) + dt : Math.max(0, (e.stk ?? 0) - dt);
           if (e.stk > 0.45 && !(e.detour! > 0)) { const side = (e.x < WW / 2 ? 1 : -1) * ((e.t * 7 | 0) % 3 === 0 ? -1 : 1); e.dvx = side; e.dvy = 0.25; e.detour = 0.9; e.stk = 0; }
@@ -1844,7 +1846,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (e.emerge) { const k = 1 - e.emerge / 0.9; alpha = k; sx *= 0.4 + 0.6 * k; sy *= 0.4 + 0.6 * k; } else if (e.stun > 0) alpha = 0.7;
         if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / 0.14); sx *= 0.3 + k * 0.9; sy *= 0.3 + k * 0.9; }
         const h0 = s * ar, h = h0 * K; bottom = e.y - h0 / 2 - e.d.r * 0.3 + h0;
-        pose.art = e.d.art; pose.col = roleCol(e); pose.x = e.x + jx; pose.top = bottom - h; pose.w = s * K; pose.h = h;
+        pose.art = e.d.art; pose.col = e.d.elite || e.d.boss || e.d.mini || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; /* v18: common foes take the floor's hue, so violet means elite */ pose.x = e.x + jx; pose.top = bottom - h; pose.w = s * K; pose.h = h;
         pose.lift = hover; pose.flip = g.fx >= 0 ? Math.max(0.55, g.fx) : Math.min(-0.55, g.fx);
         pose.rot = fly && !still ? Math.sin(g.gp) * 0.04 : 0; pose.sx = sx; pose.sy = sy; pose.alpha = alpha;
         pose.phase = g.gp; pose.stride = gs; pose.crouch = crouch; pose.recoil = still ? 0 : Math.max(Math.min(1, (e.hitFlash ?? 0) / 0.12), Math.min(1, (e.spit ?? 0) / 0.16) * 0.8);

@@ -171,7 +171,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       const rim = new THREE.Mesh(rg, rm); rim.position.y = 0.006; rim.renderOrder = 2; scene.add(rim); extra.push(rg, rm); }
     const tc = RING_COL[tier] || 0x8e96a8, back = new THREE.DirectionalLight(tc, tier ? 2.2 : 1.2); back.position.set(-2.5, 2.2, -4); scene.add(back);
     const front = new THREE.DirectionalLight(0xc8d2e6, 0.9); front.position.set(1.5, 2, 4); scene.add(front);
-    const face = new THREE.PointLight(0xffd89a, 3, 3); face.position.set(0.4, body.max.y * k * 0.9, 1.2); scene.add(face); // v18 pass 6: a warm face light, so the hood is not a dark blob
+    const face = new THREE.PointLight(0xffd89a, 2.2, 4, 1); face.position.set(0.4, body.max.y * k * 0.9, 1.2); scene.add(face); // v18 pass 6: a warm face light, so the hood is not a dark blob
     // v18: the run's cool fill, so dark armour reads on the card stage too
   }
   // v18: the stage frames the body tight (about 65% of its height) and keeps that framing for every move, Strike included.

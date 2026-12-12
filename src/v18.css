@@ -142,9 +142,11 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 
 /* ---------- v18 pass 6 ---------- */
 /* Toasts never sit on a page title: above the dock on phones (above the furnace bar on the Forge); top right on desktop. */
+/* pass 7: on phones a toast slides over the top resource bar (full width), so it never covers a title or a main button */
 @media (max-width: 700px) {
-  .toast { top: auto !important; bottom: calc(var(--dock-h) + var(--safe-b) + 12px) !important; }
-  body:has(.furnbar) .toast { bottom: calc(var(--dock-h) + var(--safe-b) + 196px) !important; }
+  .toast { top: calc(var(--safe-t) + 6px) !important; bottom: auto !important; left: 8px !important; right: 8px; width: auto; max-width: none; transform: none !important;
+    z-index: 60; padding: 10px 14px; font-size: 14px; line-height: 1.35; }
+  .toast.out { transform: translateY(-8px) !important; }
 }
 @media (min-width: 701px) { .toast { left: auto !important; right: 24px; transform: none !important; } .toast.out { transform: translateY(-8px) !important; } }
 /* Forge bar: a visible "Rift Heart" label, and room under the Forged list for the bar */
@@ -155,7 +157,7 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
   .forge .furnbar .heartopt .chip-ic { display: none; }
 }
 /* Town rail clear of the screen edge */
-@media (max-width: 700px) { .riftside.t3on .hubq.left { left: max(10px, env(safe-area-inset-left)); } }
+@media (max-width: 700px) { .riftside.t3on .hubq.left { left: max(20px, env(safe-area-inset-left)); } }
 /* Rift milestones: the next goal is quiet with a brass ring under it; only a chest you can take glows. */
 .rs-chest.next img { filter: grayscale(.2) brightness(.9); }
 .rs-chest.next::after { content: ''; position: absolute; left: 50%; bottom: 17px; width: 34px; height: 8px; translate: -50% 0; border-radius: 50%; border: 2px solid #c99a4b; z-index: -1; }
@@ -166,7 +168,7 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 /* Story: a centred reading column on desktop, a bigger drop cap */
 @media (min-width: 760px) {
   .story { max-width: 720px; margin-inline: auto; }
-  .story .chapter:not(.locked) > p:first-of-type::first-letter { font-size: 3.6em; }
+  .story .chapter:not(.locked) > p:first-of-type::first-letter { font-size: 3.9em; line-height: .8; margin-top: 6px; }
   .page-head:has(+ .story), .story ~ * { max-width: 720px; }
 }
 /* Vault: the open render a shade darker, to match the closed one */
@@ -174,3 +176,4 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 .vhead:has(+ .story) { max-width: 720px; margin-inline: auto; width: 100%; }
 /* Vault: the hall's violet motes step back while a chest opens, so a Common opening is not violet */
 .vh16:has(.vh16-chest.opening) .vh16-motes { opacity: .2; transition: opacity .3s; }
+@media (min-width: 760px) { .v-story > .back { margin-left: max(0px, calc((100% - 720px) / 2)); } }

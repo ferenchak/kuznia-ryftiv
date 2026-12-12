@@ -143,6 +143,7 @@ function show3d(m: HTMLElement, h: CHero) {
     btn?.remove(); host.classList.add('on3d');
     const mv = m.querySelector<HTMLElement>('.hc16-moves'); if (mv) mv.hidden = false;
     m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.onclick = () => {
+      if (b.dataset.mv === 'attack') st.pivot.rotation.y = 0.15; // the swing crosses the body, inside the frame
       st.play(b.dataset.mv!); m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
     });
   });
