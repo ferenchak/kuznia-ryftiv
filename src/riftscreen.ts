@@ -19,7 +19,7 @@ export interface RsModel {
 }
 export interface RsDeps { svg: (d: string, s?: number) => string; lock: string; bolt: string; chest: string }
 export interface RsActions {
-  floor(d: number): void; start(): void; hero(): void; claim(id: string): void; raise(): void;
+  floor(d: number): void; start(): void; hero(): void; claim(id: string): void; raise(): void; gear(): void;
   side(key: string): void; locked(msg: string): void; mountHero(host: HTMLElement): void; art(scope: ParentNode): void;
 }
 
@@ -41,7 +41,7 @@ function pow(m: RsModel, f: RsFloor) {
   const low = h.power < f.rec;
   // v20: no hero stands in the tunnel art (the owner: it popped from 2D to 3D with broken shadows); the pill carries the
   // hero's face and opens the picker.
-  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, suggested ${f.rec}${low ? ', below' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Suggested <b>${f.rec}</b></span></button>${low && m.canRaise ? '<button class="rs-raise" data-rs-raise>Get stronger</button>' : ''}`;
+  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, suggested ${f.rec}${low ? ', below' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Suggested <b>${f.rec}</b></span></button><button class="rs-gearb" data-rs-gear aria-label="Gear: weapon and armour every hero wears"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 0 0 7-9 9-3-3-2 2-2-2 2-2-3-3z"/></svg><span>Gear</span></button>${low && m.canRaise ? '<button class="rs-raise" data-rs-raise>Get stronger</button>' : ''}`;
 }
 // The ten-room first run can only reach the chests at rooms 5 and 10: the rail shows those two, at half and full.
 function rail(f: RsFloor, d: RsDeps, first = false) {
@@ -118,6 +118,7 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
     const step = t.closest<HTMLElement>('[data-rs-step]'); if (step) { show(cur + +step.dataset.rsStep!); return; }
     const ch = t.closest<HTMLElement>('[data-ms]'); if (ch) { if (ch.classList.contains('ready')) a.claim(ch.dataset.ms!); return; }
     if (t.closest('[data-rs-raise]')) { a.raise(); return; }
+    if (t.closest('[data-rs-gear]')) { a.gear(); return; }
     const ln = t.closest<HTMLElement>('[data-rs-line]'); if (ln) { const o = ln.getAttribute('aria-expanded') !== 'true'; ln.setAttribute('aria-expanded', String(o)); return; }
     const sb = t.closest<HTMLElement>('[data-rs-side]'); if (sb) { a.side(sb.dataset.rsSide!); return; }
     if (t.closest('#rs-start')) { if (f.locked) a.locked(f.lock); else a.start(); return; }

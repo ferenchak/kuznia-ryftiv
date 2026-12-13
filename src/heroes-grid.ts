@@ -15,6 +15,8 @@ const upMod = import.meta.glob('./upgrades.ts') as Record<string, () => Promise<
 let up: { heroUpgradeBlock?: (h: CHero) => string; bindHeroUpgrades?: (root: ParentNode, h: CHero, rerender: () => void) => void } | null = null;
 for (const k in upMod) upMod[k]().then(m => { up = m as typeof up; }).catch(() => {});
 
+/** v21: other screens open the Heroes tab straight on Gear. */
+export const openGear = () => { F.seg = 'gear'; };
 const F = { seg: 'gear', show: 'all', tiers: new Set<string>(), cls: 'all', sort: 'power' };
 const SLOTS = ['weapon', 'armor', 'amulet', 'tool'] as const;
 const short = (n: string) => n.split(',')[0];

@@ -23,7 +23,7 @@ import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type Rs
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
 import { G, type Ctx as Ctx16 } from './ctx';
 import { marketView as marketView16, bindMarket } from './market';
-import { heroesView, bindHeroes } from './heroes-grid';
+import { heroesView, bindHeroes, openGear } from './heroes-grid';
 import { vaultView, bindVault } from './vaulthall';
 import { relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, RELICS } from './relics';
 import { openNeighbours } from './neighbours';
@@ -297,7 +297,7 @@ function render() {
 }
 function renderInner() {
   refreshEnergy(); dropStages(app);
-  const dot = (t: Tab) => ((t === 'home' && tab !== 'home' && isOpen('home')) && (raidAlert() || raidDone() || raidsReady() > 0 || giftsReady() > 0 || (!!S.exped && Date.now() >= S.exped.ends))) || (t === 'chests' && ((S.chests > 0 && (S.bkeys ?? 0) > 0) || S.keys > 0)) ? '<b class="dot"></b>' : '';
+  const dot = (t: Tab) => ((t === 'home' && tab !== 'home' && isOpen('home')) && (raidAlert() || raidDone() || raidsReady() > 0 || giftsReady() > 0 || (!!S.exped && Date.now() >= S.exped.ends))) || (t === 'chests' && ((S.chests > 0 && (S.bkeys ?? 0) > 0) || S.keys > 0)) || (t === 'squad' && tab !== 'squad' && betterGear()) ? '<b class="dot"></b>' : '';
   // Only the active tab shows its label; every tab carries an aria-label. Locked tabs (new saves) stay in place as dim locks.
   const dockBtn = (t: Tab, label = TAB_NAME[t]) => isOpen(t)
     ? `<button data-tab="${t}" class="dk ${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''} aria-label="${label}"><i class="dk-plate">${img(DOCK_IC[t] ?? 'ic-riftside', 'dk-ic', '')}${dot(t)}</i><span aria-hidden="true">${label}</span></button>`
@@ -854,7 +854,7 @@ function bindRiftScreen() {
   bindRift(app, rsModel, RS_DEPS, {
     art: bindArt,
     floor: d => { viewDepth = d; if (d <= Math.min(10, holdState().depth)) { S.flags.lastDepth = d; save(); } sfx('tap'); },
-    start: riftStart, claim: claimMilestone, raise: () => go('squad'),
+    start: riftStart, claim: claimMilestone, raise: () => go('squad'), gear: () => { openGear(); go('squad'); },
     hero: () => { holdState().mode = 'delve'; holdStart(); },
     locked: msg => toast(msg),
     side: k => ({ collect: collectAll, patrol: patrolCollect, quick: quickPatrol, gifts: giftSheet, tasks: tasksSheet, raids: () => openRaidSend(),
@@ -1258,6 +1258,8 @@ function settleSales() {
   if (sold) { S.listings = (S.listings ?? []).filter(l => l.sellAt !== -1); save(); }
   return sold;
 }
+// v21: a stronger piece than the one worn in some slot (the Heroes dock button gets a dot)
+const betterGear = () => (['weapon', 'armor', 'amulet', 'tool'] as const).some(k => S.items.some(x => x.slot === k && !listed(x.id) && x.power > (S.items.find(y => y.id === kit()[k])?.power ?? 0)));
 const listed = (id: string) => (S.listings ?? []).some(l => l.ref === id);
 // v16: the Market is a marketplace grid (market.ts).
 function marketView() { return marketView16(); }
