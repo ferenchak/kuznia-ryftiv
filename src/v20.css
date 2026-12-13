@@ -216,3 +216,12 @@ html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 10px; }
 .gr-hero::after { bottom: 86px; left: 30%; right: 30%; height: 8px; background: radial-gradient(closest-side, #141824b3 50%, #14182400); filter: blur(3px); }
 @media (min-width: 700px) { .gr-hero::before { bottom: 68px; } .gr-hero::after { bottom: 98px; } }
 html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 18px; }
+.gr-hero::before { bottom: 64px; }
+.gr-hero::after { bottom: 76px; }
+@media (min-width: 700px) { .gr-hero::before { bottom: 76px; } .gr-hero::after { bottom: 90px; } }
+.gr-hero::before { bottom: 76px; }
+.gr-hero::after { bottom: 88px; }
+@media (min-width: 700px) { .gr-hero::before { bottom: 92px; } .gr-hero::after { bottom: 106px; } }
+.gr-hero::before { bottom: 90px; }
+.gr-hero::after { bottom: 100px; }
+@media (min-width: 700px) { .gr-hero::before { bottom: 108px; } .gr-hero::after { bottom: 120px; } }
