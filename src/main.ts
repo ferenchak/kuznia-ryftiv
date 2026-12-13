@@ -658,7 +658,7 @@ function homeView() {
       <div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>
       <div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Hordiy the Surveyor, on the last plot">${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : '<span class="npcpin">!</span>'}</button></div>
       <div class="t3l t3-vault" data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
-        ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open a chest. Vault: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${(S.bkeys ?? 0) + S.keys} ${(S.bkeys ?? 0) + S.keys === 1 ? 'key' : 'keys'}"><span class="plaque open"><b>Open chest</b>${S.chests ? `<i class="ct" aria-hidden="true">×${S.chests}</i>` : ''}</span></button>`
+        ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open a chest. Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${(S.bkeys ?? 0) + S.keys} ${(S.bkeys ?? 0) + S.keys === 1 ? 'key' : 'keys'}"><span class="plaque has-take"><b>Temple of Keys</b><em class="take" aria-hidden="true">Open${S.chests > 1 ? ` ×${S.chests}` : ''}</em></span></button>`
           : `<button class="tb vault-obj" data-tab="chests" aria-label="Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><span class="plaque"><b>Temple of Keys</b>${S.chests ? `<i class="ct" aria-hidden="true">×${S.chests}</i>` : ''}</span></button>`}</div>
       <div class="t3l" data-pick="relics"><button class="tb" data-tab="relics" aria-label="Relic Hall: ${relicCount()} of ${RELICS.length} relics found"><span class="plaque"><b>Relic Hall</b>${relicNew() ? '<i class="updot" aria-hidden="true"></i>' : ''}</span></button></div>
     </div></div>
@@ -1158,7 +1158,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (r.hearts) tile('', `${img('heart-sm', 'mimg')}<small>Rift Heart</small>`);
     if (r.gkeys) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Guild key</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Guild chest</small>`);
-    for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
+    for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${TIER[x.r]} relic</em>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
   }
   const title = delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : `${fmtSec(r.seconds)} held`;
   const notes = [
@@ -1448,7 +1448,7 @@ async function startClash() {
   if (!res.win && res.retreat && !res.rounds) toast('The fight was interrupted, so the squad fell back.', 'warn');
   if (res.win) { gainXp('win'); r.mods.rare += 1;
     // The first win over each guardian always leaves a chest; later wins do one time in four.
-    if (!S.flags[`won-${rift.id}`] || rnd() < 0.25) { S.chests++; r.log.push('<b>A sealed chest</b> lay in its hoard. It waits in your Vault.'); setTimeout(() => toast('A chest from the guardian\'s hoard is in your Vault.', 'epic'), 400); }
+    if (!S.flags[`won-${rift.id}`] || rnd() < 0.25) { S.chests++; r.log.push('<b>A sealed chest</b> lay in its hoard. It waits in the Temple of Keys.'); setTimeout(() => toast('A guardian\'s chest waits in the Temple.', 'epic'), 400); }
     S.flags[`won-${rift.id}`] = true; r.mods.gold += 15 + rift.minPower / 5; r.mods.loot += 1; r.log.push(`<b>${g}.</b> Beaten in ${res.rounds} rounds. Its hoard is yours.`); }
   else { r.mods.loot -= 2; r.wound = true; r.log.push(`<b>${g}.</b> ${res.retreat ? 'The squad retreated' : 'The squad was beaten back'} and lost part of the haul.`); }
   r.ends = Date.now() + Math.max(1500, r.fight.paused ?? 0);
@@ -1748,7 +1748,7 @@ function autoEquip() {
     const best = S.items.filter(i => i.slot === slot && !listed(i.id)).sort((a, b) => b.power - a.power)[0];
     if (best && (!cur || best.power > cur.power)) kit()[slot] = best.id;
   }
-  save(); sfx('equip'); render(); toast('You wear the best gear you have.');
+  save(); sfx('equip'); render(); toast('Best gear equipped.');
 }
 function gearPicker(_hid: string, slot: string) {
   const cur = kit()[slot];
@@ -1985,7 +1985,7 @@ function bind() {
     try {
       const sig = await buyKeyOnDevnet(S.wallet);
       S.keysBought++; S.keys++; (S.trades ??= []).unshift({ at: Date.now(), text: `Bought a Bridge key for ${DEVNET_KEY_PRICE} devnet SOL.`, sig });
-      save(); sfx('coin'); track('key_bought', { chain: 'devnet' }); render(); toast('Bridge key bought on devnet. Open its chest in the Vault.', 'epic');
+      save(); sfx('coin'); track('key_bought', { chain: 'devnet' }); render(); toast('Bridge key bought on devnet. Open its chest in the Temple.', 'epic');
     } catch (err) { btn.disabled = false; render(); toast((err as Error).message?.slice(0, 140) || 'The payment was not signed.', 'warn'); }
   });
   app.querySelectorAll<HTMLButtonElement>('[data-train]').forEach(b => b.onclick = () => {
@@ -1995,7 +1995,7 @@ function bind() {
   });
   app.querySelectorAll<HTMLButtonElement>('[data-run]').forEach(b => b.onclick = () => { holdState().last = b.dataset.run; save(); holdStart(); });
   document.getElementById('dpay')?.addEventListener('click', () => { claimTasks(); render(); });
-  document.getElementById('freekey')?.addEventListener('click', () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.bkeys = (S.bkeys ?? 0) + 1; save(); sfx('coin'); render(); toast('A Guild key is in your Vault. It is bound to you.'); });
+  document.getElementById('freekey')?.addEventListener('click', () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.bkeys = (S.bkeys ?? 0) + 1; save(); sfx('coin'); render(); toast('A Guild key waits in the Temple. It is bound to you.'); });
   app.querySelectorAll<HTMLButtonElement>('[data-quick]').forEach(b => b.onclick = () => { crucible = b.dataset.quick!.split(','); sfx('tap'); render(); });
   app.querySelectorAll<HTMLButtonElement>('.res .chip[data-info]').forEach(c => c.onclick = () => toast(INFO[c.dataset.info as keyof typeof INFO]));
   app.querySelector<HTMLButtonElement>('.res [data-en]')?.addEventListener('click', () => energySheet());

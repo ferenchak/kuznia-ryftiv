@@ -16,24 +16,24 @@ export interface Relic { id: number; set: number; name: string; icon: number; r:
 const RAW: [string, string, Bonus, [string, number][]][] = [
   ['The Fallen Capital', 'What the capital carried out of the fire.', { k: 'gold', v: 5 }, [['Gatehouse Bell', 10], ['Herald\'s Quill', 6], ['Capital Seal', 12], ['Last Order Scroll', 21], ['Regent\'s Crown', 3]]],
   ['Smith\'s Oath', 'Sworn at the anvil, kept in the fire.', { k: 'power', v: 4 }, [['Spent Ember', 11], ['Bellows Beetle', 22], ['Forge Gauntlet', 17], ['Anvil Heart', 5], ['Oathblade Hilt', 23]]],
-  ['The Long Watch', 'Kept by the ones who never slept.', { k: 'dust', v: 5 }, [['Watch Lantern', 18], ['Night Compass', 16], ['Sentry Mask', 7], ['Signal Bell', 10], ['Watcher\'s Eye', 9]]],
+  ['The Long Watch', 'Kept by the ones who never slept.', { k: 'dust', v: 5 }, [['Watch Lantern', 18], ['Night Compass', 16], ['Sentry Mask', 7], ['Dawn Bell', 10], ['Watcher\'s Eye', 9]]],
   ['Rift Tides', 'The Rift breathes in, and leaves these behind.', { k: 'gold', v: 5 }, [['Tide Glass', 4], ['Drowned Ring', 19], ['Deep Seed', 14], ['Wave Scale', 15], ['Undertow Orb', 1]]],
   ['Bone Saints', 'They gave their bones to hold the gate.', { k: 'power', v: 4 }, [['Saint\'s Totem', 20], ['Hollow Skull', 0], ['Bone Quill', 6], ['Reliquary Mask', 7], ['Ossuary Book', 8]]],
-  ['The Cartographers', 'Maps of floors no one has walked yet.', { k: 'dust', v: 5 }, [['Pocket Compass', 16], ['Torn Starmap', 21], ['Survey Orb', 1], ['Ink of Distance', 6], ['Pathfinder Eye', 9]]],
-  ['The Hush', 'Everything here was once a promise.', { k: 'power', v: 4 }, [['Silenced Bell', 10], ['Mute Mask', 7], ['Hush Grimoire', 8], ['Quiet Skull', 0], ['Stillwater Glass', 4]]],
-  ['Clockwork Choir', 'They still sing, if you wind them.', { k: 'gold', v: 5 }, [['Choir Beetle', 22], ['Tuning Gear', 12], ['Wound Heart', 5], ['Brass Orrery', 1], ['Metronome Glass', 4]]],
-  ['Serpent Court', 'A court that ruled by whisper.', { k: 'power', v: 4 }, [['Viper Ring', 19], ['Court Dagger', 13], ['Shed Scale', 15], ['Venom Vial', 14], ['Serpent Crown', 3]]],
-  ['Ember Saints', 'Their fire went out. Their embers did not.', { k: 'dust', v: 5 }, [['Cinder Shard', 11], ['Ash Lantern', 18], ['Pyre Totem', 20], ['Ember Tablet', 2], ['Brand Hilt', 23]]],
-  ['The Breach Deck', 'Torn from the deck the day the gate held.', { k: 'power', v: 4 }, [['Deck Gauntlet', 17], ['Breach Dagger', 13], ['Hull Rune', 2], ['Breachguard Mask', 7], ['Rivet Heart', 5]]],
-  ['Starfall', 'What fell through the Rift from above.', { k: 'gold', v: 5 }, [['Fallen Shard', 11], ['Comet Scroll', 21], ['Sky Orb', 1], ['Falling Glass', 4], ['Starseed', 14]]],
-  ['The Founders', 'The first guild, and what it signed.', { k: 'dust', v: 5 }, [['Founders\' Gear', 12], ['Charter Quill', 6], ['Guild Compass', 16], ['First Ledger', 8], ['Founders\' Crown', 3]]],
-  ['Grave Wardens', 'They guard the dead from the Rift.', { k: 'power', v: 4 }, [['Warden Lantern', 18], ['Grave Bell', 10], ['Warden Gauntlet', 17], ['Crypt Skull', 0], ['Wardstone', 2]]],
-  ['The Mint\'s Debt', 'Light that was promised and never paid.', { k: 'gold', v: 8 }, [['Debt Ledger', 8], ['Mint Seal', 12], ['Promise Ring', 19], ['Gilded Heart', 5], ['Crown of the Mint', 3]]],
+  ['The Cartographers', 'Maps of floors no one has walked yet.', { k: 'dust', v: 5 }, [['Pocket Compass', 16], ['Torn Starmap', 21], ['Survey Orb', 1], ['Ink of Distance', 6], ['Eye of the Lost Surveyor', 9]]],
+  ['The Hush', 'Bells that rang once, then never again.', { k: 'power', v: 4 }, [['Silenced Bell', 10], ['Mute Mask', 7], ['Hush Grimoire', 8], ['Quiet Skull', 0], ['Glass of Held Breath', 4]]],
+  ['Clockwork Choir', 'They still sing, if you wind them.', { k: 'gold', v: 5 }, [['Choir Beetle', 22], ['Tuning Gear', 12], ['Wound Heart', 5], ['Brass Orrery', 1], ['Unwinding Hourglass', 4]]],
+  ['Serpent Court', 'A court that ruled by whisper.', { k: 'power', v: 4 }, [['Viper Ring', 19], ['Court Dagger', 13], ['Shed Scale', 15], ['Venom Vial', 14], ['Coiled Diadem', 3]]],
+  ['The Last Pyre', 'The pyre went out. Its embers did not.', { k: 'dust', v: 5 }, [['Cinder Shard', 11], ['Ash Lantern', 18], ['Pyre Totem', 20], ['Ember Tablet', 2], ['Pyrebrand Hilt', 23]]],
+  ['The Breach Deck', 'Torn from the deck the day the gate held.', { k: 'power', v: 4 }, [['Deck Gauntlet', 17], ['Breach Dagger', 13], ['Hull Rune', 2], ['Breachguard Mask', 7], ['Gateholder\'s Heart', 5]]],
+  ['Stars in the Deep', 'Stars fell into the Rift and kept burning.', { k: 'gold', v: 5 }, [['Star Splinter', 11], ['Comet Scroll', 21], ['Sky Orb', 1], ['Skyfall Lens', 4], ['Starseed', 14]]],
+  ['The Founders', 'The first guild, and what it signed.', { k: 'dust', v: 5 }, [['Founders\' Gear', 12], ['Charter Quill', 6], ['Guild Compass', 16], ['Dues Ledger', 8], ['Founders\' Circlet', 3]]],
+  ['Grave Wardens', 'The Rift wants the dead. They said no.', { k: 'power', v: 4 }, [['Warden Lantern', 18], ['Passing Bell', 10], ['Warden Gauntlet', 17], ['Crypt Skull', 0], ['The Unbroken Ward', 2]]],
+  ['The Mint\'s Debt', 'Gold the capital promised and never paid.', { k: 'gold', v: 8 }, [['Debt Ledger', 8], ['Mint Seal', 12], ['Promise Ring', 19], ['Gilded Heart', 5], ['The Unpaid Crown', 3]]],
   ['Wyrms Below', 'The Rift has teeth, and these are some.', { k: 'power', v: 8 }, [['Wyrm Scale', 15], ['Drake Eye', 9], ['Hatchling Seed', 14], ['Wyrm Totem', 20], ['The First Fang', 23]]],
-  ['Riftwatch Prophets', 'They saw the Rift open, years before.', { k: 'dust', v: 8 }, [['Prophet\'s Quill', 6], ['Omen Glass', 4], ['Seer\'s Eye', 9], ['Prophecy Tablet', 2], ['Skull of the First Seer', 0]]],
+  ['Riftwatch Prophets', 'They saw the Rift open, years before.', { k: 'dust', v: 8 }, [['Prophet\'s Quill', 6], ['Omen Glass', 4], ['Seer\'s Eye', 9], ['Prophecy Tablet', 2], ['Skull of the Blind Seer', 0]]],
   ['Kings Under Glass', 'Kings who asked to be kept forever.', { k: 'power', v: 8 }, [['Glass King\'s Ring', 19], ['Royal Starmap', 21], ['Mirror Orb', 1], ['Glass Gauntlet', 17], ['Crown Under Glass', 3]]],
   ['The First Forge', 'Before the Furnace, there was this.', { k: 'power', v: 10 }, [['First Spark', 11], ['Maker\'s Beetle', 22], ['Forge Lantern', 18], ['Maker\'s Heart', 5], ['Hilt of the First Blade', 23]]],
-  ['The Rift Itself', 'Pieces of the Rift. They hum when it is near.', { k: 'gold', v: 10 }, [['Rift Seed', 14], ['Rift Compass', 16], ['Rift Dagger', 13], ['Rift Mask', 7], ['Book of the Opening', 8]]],
+  ['The Opening', 'Shards of the night it opened. They still hum.', { k: 'gold', v: 10 }, [['Humming Seed', 14], ['Downward Needle', 16], ['Seam Knife', 13], ['Gatekeeper\'s Mask', 7], ['Book of the Opening', 8]]],
 ];
 export const SETS: RelicSet[] = RAW.map(([name, line, bonus], id) => ({ id, name, line, bonus }));
 const seenIcon = new Map<number, number>();
@@ -99,22 +99,23 @@ export function relicsView() {
   const n = relicCount(), sp = [0, 1, 2, 3].map(r => RELICS.filter(x => x.r === r).reduce((a, x) => a + spare(x.id), 0));
   const fuseR = sp.findIndex(v => v >= 3);
   const sets = SETS.map(s => {
+    const deep = s.id === 14 ? '<p class="rl-deep">Deep sets. Each one ends in a Legendary.</p>' : '';
     const rs = RELICS.filter(x => x.set === s.id), have = rs.filter(x => got(x.id)[0] > 0).length, done = have === rs.length;
-    return `<section class="rl-set ${done ? 'done' : ''}" aria-labelledby="rls-${s.id}">
+    return `${deep}<section class="rl-set ${s.id >= 14 ? 'deep' : ''} ${done ? 'done' : ''}" aria-labelledby="rls-${s.id}">
       <header><h2 id="rls-${s.id}">${esc(s.name)}</h2><span class="rl-prog">${have} of 5</span></header>
       <p class="rl-line">${esc(s.line)}</p>
       <div class="rl-row">${rs.map(x => { const [c, lv] = got(x.id), has = c > 0;
-        return `<button class="rl-t ${has ? '' : 'lk'} t${x.r}" data-relic="${x.id}" style="--tc:${TIER_COLOR[x.r]}" aria-label="${has ? `${esc(x.name)}, ${TIER[x.r]}, level ${lv}${spare(x.id) ? `, ${spare(x.id)} spare` : ''}` : `${TIER[x.r]} relic, not found yet`}">${relicImg(x)}${has ? `<span class="rl-lv" aria-hidden="true">${lv}</span>${spare(x.id) ? `<span class="rl-sp" aria-hidden="true">+${spare(x.id)}</span>` : ''}` : ''}</button>`; }).join('')}</div>
-      <p class="rl-bonus ${done ? 'on' : ''}">${bonusText(s.bonus)}${done ? '' : ' when all five are found'}</p></section>`;
+        return `<button class="rl-t ${has ? '' : 'lk'} t${x.r}" data-relic="${x.id}" style="--tc:${TIER_COLOR[x.r]}" aria-label="${has ? `${esc(x.name)}, ${TIER[x.r]}, level ${lv}${spare(x.id) ? `, ${spare(x.id)} spare` : ''}` : `${esc(x.name)}, ${TIER[x.r]}, not found yet`}">${relicImg(x)}${has ? `<span class="rl-lv" aria-hidden="true">${lv}</span>${spare(x.id) ? `<span class="rl-sp" aria-hidden="true">+${spare(x.id)}</span>` : ''}` : ''}</button>`; }).join('')}</div>
+      <p class="rl-bonus ${done ? 'on' : ''}">${done ? 'Set bonus' : 'All five'}: ${bonusText(s.bonus)}</p></section>`;
   }).join('');
   return `<section class="rl" aria-labelledby="rl-t">
     <div class="rl-head"><img class="rl-hall" src="/img/v20/b-relics-sm.webp" alt="" decoding="async">
       <div><h1 id="rl-t">Relic Hall</h1><p class="rl-count"><b>${n}</b> of ${RELICS.length} found</p><p class="rl-pow">Power <b>+${relicPower()}</b> to every hero</p></div></div>
-    <div class="rl-altar"><p>${fuseR >= 0 ? `Three spare ${TIER[fuseR]} relics can fuse into one ${TIER[fuseR + 1]}.` : n ? 'Spare copies raise a relic\'s level. Three spares of one rarity fuse into the next.' : 'Guardians in the Rift guard relics. Beat one every 10 rooms.'}</p>
+    <div class="rl-altar"><p>${fuseR >= 0 ? `Three spare ${TIER[fuseR]} relics can fuse into one ${TIER[fuseR + 1]}.` : n ? 'Spares level up a relic. Fuse 3 spares of one rarity into the next.' : 'A guardian waits every 10 rooms. Beat it for a chance at a relic.'}</p>
       ${fuseR >= 0 ? `<button class="btn primary" id="rl-fuse" data-r="${fuseR}">Fuse 3 ${TIER[fuseR]}</button>` : n ? '' : '<button class="btn primary" id="rl-go">Enter the Rift</button>'}</div>
     ${sets}</section>`;
 }
-const bonusText = (b: Bonus) => b.k === 'power' ? `+${b.v} power to every hero` : b.k === 'gold' ? `+${b.v}% gold from runs` : `+${b.v}% dust from runs`;
+const bonusText = (b: Bonus) => b.k === 'power' ? `+${b.v} power for every hero` : b.k === 'gold' ? `+${b.v}% gold from runs` : `+${b.v}% dust from runs`;
 
 export function bindRelics(app: HTMLElement) {
   if (!app.querySelector('.rl')) return;
@@ -136,10 +137,10 @@ function openRelic(id: number) {
   sheet('relic', () => {
     const [c, lv] = got(id), has = c > 0, sp = spare(id), cost = upCost(lv), can = has && lv < MAX_LV && sp >= cost;
     return `${closeBtn()}<div class="sh16-art small rl-art ${has ? '' : 'lk'}" style="--tc:${TIER_COLOR[x.r]}">${relicImg(x)}</div>
-      <div class="sh16-body"><h2>${has ? esc(x.name) : 'Not found yet'}</h2>
-      <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[x.r]}">${TIER[x.r]}</span><span>${esc(s.name)}</span>${has ? `<span>Level <b>${lv}</b> of ${MAX_LV}</span><span>Power <b>+${relicPowerOf(x)}</b></span>` : ''}</p>
-      <p class="sh16-line">${has ? `${esc(s.line)} ${sp ? `You hold ${sp} spare ${sp === 1 ? 'copy' : 'copies'}.` : ''}` : `${x.r >= 3 ? 'Deep floors and floor clears give the best chance.' : 'Guardians in the Rift drop it, every 10 rooms.'} Raids and Guild chests can bring it too.`}</p></div>
-      ${has && lv < MAX_LV ? `<div class="sh16-act"><button class="btn primary big" data-act="up" ${can ? '' : 'disabled'}>Raise to level ${lv + 1}<small>${cost} spare ${cost === 1 ? 'copy' : 'copies'}</small></button></div>` : ''}`;
+      <div class="sh16-body"><h2>${esc(x.name)}</h2>
+      <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[x.r]}">${TIER[x.r]}</span>${has ? '' : '<span>Not found yet</span>'}<span>${esc(s.name)}</span>${has ? `<span>Level <b>${lv}</b> of ${MAX_LV}</span><span>Power <b>+${relicPowerOf(x)}</b></span>` : ''}</p>
+      <p class="sh16-line">${has ? `${esc(s.line)} ${sp ? `You hold ${sp} spare ${sp === 1 ? 'copy' : 'copies'}.` : ''}` : `${x.r >= 3 ? `${TIER[x.r]}. Clear floors deep in the Rift for the best chance.` : 'A guardian waits every 10 rooms. Beat one for a chance at it.'} Raids and Guild chests can bring it too.`}</p></div>
+      ${has && lv < MAX_LV ? `<div class="sh16-act"><button class="btn primary big" data-act="up" ${can ? '' : 'disabled'}>Level up to ${lv + 1}<small>${cost} spare ${cost === 1 ? 'copy' : 'copies'}</small></button></div>` : ''}`;
   }, m => m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => {
     const [, lv] = got(id); if (lv >= MAX_LV || spare(id) < upCost(lv)) return;
     own()[id][1] = lv + 1; G.save(); sfx('equip'); track('relic_levelled', { lv: lv + 1 }); G.render();

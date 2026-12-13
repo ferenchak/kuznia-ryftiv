@@ -380,6 +380,18 @@ export function createTown(opts: TownOpts): Town | null {
     pine: [{ geo: pineGeo, mat: vcStd, local: I4 }], oak: [{ geo: oakGeo, mat: vcStd, local: I4 }],
     crystal: [{ geo: crystalGeo, mat: crystalMat, local: I4 }],
   };
+  // v20 painted props (public/img/v20/town): one texture and one material each, shared by every placement.
+  const PROP_SPR: Record<string, [number, number]> = { pine: [242, 358], deadtree: [267, 359], oak: [273, 348], crystals: [335, 325], crates: [343, 303], barrels: [337, 274] };
+  const propMats = new Map<string, THREE.MeshBasicMaterial>();
+  const propMat = (n: string) => {
+    let m = propMats.get(n);
+    if (!m) {
+      const t = new THREE.TextureLoader().load(`/img/v20/town/${n}.webp?v=1`, () => { shadowDirty(); invalidate(); }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; track(t);
+      m = track(new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, toneMapped: false, color: new THREE.Color(1.06, 1.06, 1.06) }));
+      shared.add(m); propMats.set(n, m);
+    }
+    return m;
+  };
   let glb: Map<string, Part[]> | null = null;
   loadProps().then(m => { if (!alive) return; glb = m; envDirty = true; invalidate(); }).catch(() => { /* stand-ins stay */ });
   const decorG = new THREE.Group(); scene.add(decorG);
@@ -595,42 +607,42 @@ export function createTown(opts: TownOpts): Town | null {
       at('stone', sx, sy, { s: 1.2 + R() * 1.2, rot: R() * 6.3, y: -0.01 }); i++;
     }
 
-    // v20: the ground is no longer bare. Trees stand in small groves along the back and the sides of the rim (never in
-    // front, where they would cover the plaques), rift crystals grow out of the ground by the fissure, and crates and
-    // barrels wait in stockpiles beside the paths.
-    const ySpan = y1 - y0;
-    for (let i = 0, tries = 0; i < (vertical ? 9 : 12) && tries < 500; tries++) {
-      const t = R() * Math.PI * 2, kk = 0.74 + R() * 0.14, o = outline[Math.floor(t / (Math.PI * 2) * outline.length) % outline.length];
+    // v20: the ground is no longer bare. Painted props in the same render style as the buildings (billboards, one quad
+    // each): groves of pines, oaks and dead rune-lantern trees along the back and the sides of the rim (never across the
+    // front, where they would cover the plaques), rift crystals by the fissure, crate and barrel stockpiles by the paths.
+    const ySpan = y1 - y0, spr: [string, number, number, number][] = [];
+    const sprFree = (sx: number, sy: number, r: number) => spr.every(([, x, y, w]) => Math.hypot(x - sx, y - sy) > (w + r) * 0.42);
+    for (let i = 0, tries = 0; i < (vertical ? 10 : 13) && tries < 600; tries++) {
+      const t = R() * Math.PI * 2, kk = 0.72 + R() * 0.16, o = outline[Math.floor(t / (Math.PI * 2) * outline.length) % outline.length];
       const sx = cx + (o.x - cx) * kk, sy = cy + (o.y - cy) * kk;
-      if (sy < y0 + ySpan * 0.22 || !free(sx, sy, 0.5, 0.7)) continue;
-      const n = 1 + Math.floor(R() * 3);
+      if (sy < y0 + ySpan * 0.2 || !free(sx, sy, 0.5, 0.65) || !sprFree(sx, sy, 1)) continue;
+      const n = 1 + Math.floor(R() * 2.4);
       for (let j = 0; j < n; j++) {
-        const ox = j ? (R() - 0.5) * 0.9 : 0, oy = j ? (R() - 0.5) * 0.6 : 0;
-        if (j && !free(sx + ox, sy + oy, 0.4, 0.6)) continue;
-        const pine = R() < 0.6;
-        at(pine ? 'pine' : 'oak', sx + ox, sy + oy, { s: (pine ? 0.85 : 0.8) + R() * 0.35 - j * 0.12, rot: R() * 6.3, c: R() < 0.4 ? 0xd8e0d0 : undefined });
+        const ox = j ? (R() - 0.5) * 1.3 : 0, oy = j ? (R() - 0.5) * 0.8 : 0;
+        if (j && (!free(sx + ox, sy + oy, 0.45, 0.6) || !sprFree(sx + ox, sy + oy, 0.8))) continue;
+        const k = R(), kind = k < 0.5 ? 'pine' : k < 0.8 ? 'oak' : 'deadtree';
+        spr.push([kind, sx + ox, sy + oy, (kind === 'pine' ? 1.05 : 1.2) * (0.9 + R() * 0.3) * (j ? 0.85 : 1)]);
       }
-      at(R() < 0.5 ? 'fern' : 'tuft', sx + 0.28, sy - 0.22, { s: 0.55, rot: R() * 6.3 });
       i++;
     }
-    for (let i = 0, tries = 0; i < (vertical ? 5 : 6) && tries < 400; tries++) {
-      const a = R() * Math.PI * 2, d = 1.2 + R() * 1.8;
-      const sx = rift[0] + Math.cos(a) * (RL / 2 + d * 0.5), sy = rift[1] + Math.sin(a) * d - 0.4;
-      if (!free(sx, sy, 0.35, 0.5)) continue;
-      at('crystal', sx, sy, { s: 0.7 + R() * 0.6, rot: R() * 6.3, y: -0.03 });
-      if (R() < 0.6) at('crystal', sx + 0.3, sy - 0.15, { s: 0.35 + R() * 0.25, rot: R() * 6.3, y: -0.02 });
-      at('stone', sx - 0.25, sy - 0.1, { s: 1.4, rot: R() * 6.3 });
-      i++;
+    for (let i = 0, tries = 0; i < (vertical ? 3 : 4) && tries < 400; tries++) {
+      const a = R() * Math.PI * 2, d = 1.3 + R() * 1.6;
+      const sx = rift[0] + Math.cos(a) * (RL / 2 + d * 0.45), sy = rift[1] + Math.sin(a) * d - 0.5;
+      if (!free(sx, sy, 0.4, 0.5) || !sprFree(sx, sy, 0.9)) continue;
+      spr.push(['crystals', sx, sy, 0.85 + R() * 0.35]); i++;
     }
-    for (let i = 0, tries = 0; i < (vertical ? 4 : 5) && tries < 600; tries++) {
+    for (let i = 0, tries = 0; i < (vertical ? 4 : 6) && tries < 800; tries++) {
       const sx = x0 + R() * (x1 - x0), sy = y0 + R() * ySpan;
-      if (!free(sx, sy, 0.35, 0.42) || dPath(sx, sy) > 0.85) continue;
-      const kind = i % 3;
-      if (kind === 0) { at('crate', sx, sy, { s: 0.42, rot: R() * 6.3 }); at('crate', sx + 0.02, sy + 0.01, { s: 0.36, rot: R() * 6.3, y: 0.15 }); at('barrel', sx + 0.34, sy + 0.05, { s: 0.36, rot: R() * 6.3 }); }
-      else if (kind === 1) { at('barrel', sx, sy, { s: 0.38, rot: R() * 6.3 }); at('barrel', sx + 0.3, sy - 0.08, { s: 0.36, rot: R() * 6.3 }); at('barrel', sx + 0.14, sy + 0.24, { s: 0.34, rot: R() * 6.3 }); }
-      else { at('crate', sx, sy, { s: 0.44, rot: R() * 6.3 }); at('crate', sx + 0.36, sy + 0.04, { s: 0.4, rot: R() * 6.3 }); at('lantern', sx - 0.28, sy - 0.12, { s: 0.5, rot: R() * 6.3 }); }
-      i++;
+      if (!free(sx, sy, 0.4, 0.5) || dPath(sx, sy) > 1.0 || !sprFree(sx, sy, 0.9)) continue;
+      spr.push([i % 2 ? 'barrels' : 'crates', sx, sy, 0.8 + R() * 0.15]); i++;
     }
+    // far props first, so nearer ones draw over them
+    spr.sort((a, b) => b[2] - a[2]).forEach(([n, sx, sy, w], i) => {
+      const [aw, ah] = PROP_SPR[n], hs = w * ah / aw, g = W(sx, sy);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hs), propMat(n));
+      m.position.copy(g).addScaledVector(UP, hs * 0.36).addScaledVector(TOCAM, SHIFT);
+      m.quaternion.copy(camera.quaternion); m.renderOrder = 2; void i; world.add(m);
+    });
 
     // Lamps at a few path junctions near the Keep.
     const glow: THREE.BufferGeometry[] = [], props: THREE.BufferGeometry[] = [];

@@ -71,3 +71,33 @@
 /* relic tiles in a run result, a raid haul and a chest */
 .htile.relic .mimg.rl-img { width: 56px; height: 56px; object-fit: contain; }
 .htile.relic small { text-align: center; text-wrap: balance; }
+
+/* ---------- Temple of Keys (the Vault screen): the temple's own nave, the chest on its low altar ---------- */
+.vh16-bg.v20-temple { filter: brightness(.92) saturate(1.05); object-position: 50% 62%; }
+.vh16:has(.v20-temple) .vh16-centre { top: 59.5%; width: min(60vw, 300px); }
+.vh16:has(.v20-temple) .vh16-chest::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 17%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, #000c, transparent); z-index: -1; }
+html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 55%; width: 330px; }
+.vh16:has(.v20-temple) .vh16-floor { display: none; }
+.hc20-kit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px; border-radius: 12px; background: #141824; border: 1px solid #3a4252; }
+.hc20-kit-ic { display: flex; gap: 6px; }
+.hc20-kit-ic i { position: relative; width: 40px; height: 40px; border-radius: 8px; background: #232a38; border-top: 2px solid var(--tc, #3a4252); display: grid; place-items: center; color: #566273; }
+.hc20-kit-ic i img { width: 100%; height: 100%; object-fit: contain; }
+.hc20-kit-ic i .g16-gl { position: absolute; inset: 0; display: grid; place-items: center; transform: scale(.6); }
+.hc20-kit-ic i.on .g16-gl { display: none; }
+.hc20-kit-t { flex: 1; min-width: 100px; font-size: 13px; color: #a9b0bd; }
+/* r2: the hero stands larger between compact slots on a phone */
+@media (max-width: 699px) {
+  .gr-doll { grid-template-columns: 78px minmax(0, 1fr) 78px; gap: 6px; padding: 12px 8px; }
+  .gr-slot { padding: 6px 4px; }
+  .gr-art { width: 56px; height: 56px; }
+  .gr-hero { min-height: 290px; }
+  .gr-cut { width: 150%; max-width: none; margin: 0 -25%; }
+}
+.gr-who { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.gr-slot.on { background: radial-gradient(70% 70% at 50% 35%, color-mix(in srgb, var(--tc) 24%, #161b26), #10131b); }
+.hc16-gear:has(.hc20-kit) { display: block; }
+@media (min-width: 700px) { .rl-row { grid-template-columns: repeat(5, minmax(0, 104px)); } }
+.rl-t:not(.lk) { border-top-width: 4px; }
+.rs-line.rs-line { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
+@media (max-width: 699px) { .gr-cut { width: 124%; margin: 0 -12%; } }
+.gr-col { position: relative; z-index: 2; }

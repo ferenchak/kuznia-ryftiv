@@ -15,12 +15,11 @@ export function vaultView() {
   const count = (n: number, label: string, cls: string, ic: string, pic = '') => `<span class="vh16-c g17-c ${cls} ${n ? '' : 'zero'}" role="img" aria-label="${n} ${label}">${pic ? `<img class="kpic" src="${pic}" alt="">` : G.svg(ic, 16)}<b>${n}</b></span>`;
   const IC_CHEST = '<path d="M3 10h18v10H3zM3 10l2-5h14l2 5M12 13v3"/>', IC_KEY = '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>';
   return `<section class="vh16" aria-labelledby="vh16-t">
-    <div class="vh16-hall" aria-hidden="true">${limg('bg-vault', 'vh16-bg', '')}<span class="vh16-vig"></span>
+    <div class="vh16-hall" aria-hidden="true"><picture><source media="(min-aspect-ratio: 1/1)" srcset="/img/v20/temple-wide.webp"><img class="vh16-bg v20-temple" src="/img/v20/temple-tall.webp" alt="" decoding="async"></picture><span class="vh16-vig"></span>
       <span class="vh16-shafts"><i></i><i></i><i></i><i></i><i></i></span><canvas class="vh16-motes"></canvas><span class="vh16-floor"></span></div>
     <h1 id="vh16-t" class="vh16-title">Temple of Keys</h1>
     <div class="vh16-centre">
-      <div class="vh16-ped v18-ped" aria-hidden="true"><img src="/img/v18/plinth.webp" alt="" decoding="async"></div>
-      <div id="chestart" class="chest-stage vh16-chest ${S.chests || S.keys ? '' : 'empty'}"><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v18/chest-closed.webp" alt="${S.chests || S.keys ? 'A closed chest on the pedestal' : 'The pedestal is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v18/chest-open.webp" alt="" decoding="async"><div class="burst"></div></div>
+      <div id="chestart" class="chest-stage vh16-chest ${S.chests || S.keys ? '' : 'empty'}"><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v18/chest-closed.webp" alt="${S.chests || S.keys ? 'A closed chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v18/chest-open.webp" alt="" decoding="async"><div class="burst"></div></div>
     </div>
     <div class="vh16-ui">
       <div class="vh16-counts">${count(S.chests, S.chests === 1 ? 'Guild chest' : 'Guild chests', 'ch', IC_CHEST)}${count(bk, bk === 1 ? 'Guild key' : 'Guild keys', 'gk', IC_KEY, '/img/v18/key-guild.webp')}${S.keys || S.keysBought ? count(S.keys, S.keys === 1 ? 'Bridge key' : 'Bridge keys', 'bk', IC_KEY, '/img/v18/key-bridge.webp') : ''}</div>

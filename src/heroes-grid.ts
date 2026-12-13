@@ -38,9 +38,9 @@ function gearSide() {
   };
   const gearPow = SLOTS.reduce((a, k) => a + (S.items.find(x => x.id === kit[k])?.power ?? 0), 0);
   const items = [...S.items].sort((a, b) => +G.worn(b.id) - +G.worn(a.id) || b.power - a.power);
-  const tiles: Tile[] = items.map(i => ({ open: `data-inv="it:${i.id}"`, label: `${i.name}, ${SlotName(i.slot)}, +${i.power} power${G.worn(i.id) ? ', worn' : ''}`,
+  const tiles: Tile[] = items.map(i => ({ open: `data-inv="it:${i.id}"`, label: `${i.name}, ${SlotName(i.slot)}, +${i.power} power${G.worn(i.id) ? ', equipped' : ''}`,
     art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, name: esc(i.name), tc: RARITY_COLOR[i.rarity], cls: `inv gear ${G.worn(i.id) ? 'worn' : ''}`, tier: RARITY_TIER[i.rarity],
-    fact: `+${i.power}`, mark: G.worn(i.id) ? `<span class="g17-st on" title="Worn">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : '' }));
+    fact: `+${i.power}`, mark: G.worn(i.id) ? `<span class="g17-st on" title="Equipped">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : '' }));
   const canBetter = SLOTS.some(k => S.items.some(x => x.slot === k && !G.listed(x.id) && x.power > (S.items.find(y => y.id === kit[k])?.power ?? 0)));
   return `<section class="gr" aria-label="Your gear">
     <div class="gr-doll" style="--tc:${h ? TIER_COLOR[h.rarity] : '#3a4252'}">
@@ -49,7 +49,7 @@ function gearSide() {
         <p class="gr-pow">Power <b>${h ? G.heroPower(h) : 0}</b></p>${h ? `<button class="gr-who" data-hero="${h.id}">${esc(short(h.name))}</button>` : ''}</div>
       <div class="gr-col">${slot('amulet')}${slot('tool')}</div>
     </div>
-    <p class="gr-line">Every hero fights in this gear. Gear adds <b>+${gearPow}</b> power.</p>
+    <p class="gr-line">Every hero fights in this gear. ${gearPow ? `Gear adds <b>+${gearPow}</b> power.` : 'Equip a piece to add its power.'}</p>
     ${canBetter ? `<button class="btn primary gr-best" id="autoeq">Equip best</button>` : ''}
     ${gridHTML(tiles, 'Your gear', 'No gear yet. Bring ore back from the Rift and forge it.')}
     ${!S.items.length && G.bl('furnace') ? '<button class="btn primary gr-best" data-tab="forge">Open the Forge</button>' : ''}
@@ -114,12 +114,10 @@ const canFuse = (h: CHero) => {
 function heroCard(h: CHero) {
   const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid), l = h.lvl ?? 1, cap = G.lvlCap(), cost = G.lvlCost(h);
   const ok = S.gold >= cost.gold && (S.dust ?? 0) >= cost.dust, sq = G.top3().some(t => t.id === h.id), away = G.onExped(h.id);
-  const gear = SLOTS.map(slot => {
-    const it = S.items.find(x => x.id === G.kit()[slot]);
-    const free = S.items.filter(x => x.slot === slot && !G.worn(x.id) && !G.listed(x.id)).length;
-    return `<button class="hc16-slot ${it ? 'on' : free ? 'can' : ''}" data-slot="${slot}" ${away ? 'disabled' : ''} aria-label="${slotName(slot)}: ${it ? esc(it.name) : 'empty'}${free ? `, ${free} free` : ''}">
-      <span class="hc16-sic">${it ? limg(`item-${it.icon}-sm`, '', '') : G.svg('<path d="M12 5v14M5 12h14"/>', 16)}</span><span><small>${SlotName(slot)}</small><b>${it ? `+${it.power}` : free ? `${free} free` : 'Empty'}</b></span></button>`;
-  }).join('');
+  // v20: gear is yours, not the hero's: the card shows what every hero wears and a way to the Gear screen.
+  const gear = `<div class="hc20-kit"><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit()[slot]);
+      return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>
+    <span class="hc20-kit-t">Wears your gear</span><button class="btn sm" data-act="gear">Change gear</button></div>`;
   const model = G.heroModel(h);
   return `${closeBtn()}<div class="hc16" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color}">
     <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'hc16-art', h.name)}
@@ -158,7 +156,7 @@ export function openHero(id: string) {
       if (b.dataset.armed) { G.fuse(h.id); return; }
       b.dataset.armed = '1'; b.textContent = 'Tap again: the weaker copy is used up';
     });
-    m.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach(b => b.onclick = () => G.gearPicker(h.id, b.dataset.slot!));
+    act('gear', () => { F.seg = 'gear'; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.render(), 240); });
     up?.bindHeroUpgrades?.(m, h, () => G.render());
     act('3d', () => show3d(m, h));
   });

@@ -25,7 +25,7 @@ function entries(): Entry[] {
   const S = G.S, out: Entry[] = [];
   S.items.forEach((i, at) => out.push({ key: `it:${i.id}`, kind: 'gear', name: i.name, rname: RARITY[rk(i.rarity)], rank: rk(i.rarity), tc: RARITY_COLOR[rk(i.rarity)], n: 1, at,
     art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, fact: `+${i.power}`,
-    mark: `<span class="g17-pw" aria-hidden="true">+${i.power}</span>${G.worn(i.id) ? `<span class="g17-st on" title="Worn">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : G.listed(i.id) ? `<span class="g17-st" title="Listed">${G.svg('<path d="M3 12l9-9h8v8l-9 9zM15 8.5v.5"/>', 13)}</span>` : ''}` }));
+    mark: `<span class="g17-pw" aria-hidden="true">+${i.power}</span>${G.worn(i.id) ? `<span class="g17-st on" title="Equipped">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : G.listed(i.id) ? `<span class="g17-st" title="Listed">${G.svg('<path d="M3 12l9-9h8v8l-9 9zM15 8.5v.5"/>', 13)}</span>` : ''}` }));
   Object.entries(S.mats).filter(([, n]) => n > 0).forEach(([k, n]) => {
     const [el, r] = k.split(':') as [El, string];
     if (!ELEMENTS[el]) return;
@@ -46,7 +46,7 @@ export function inventoryView() {
   const shown = all.filter(e => (F.kind === 'all' || e.kind === F.kind) && (!F.tiers.size || F.tiers.has(e.rname)))
     .sort(F.sort === 'name' ? (a, b) => a.name.localeCompare(b.name) : F.sort === 'new' ? (a, b) => b.at - a.at : (a, b) => b.rank - a.rank || b.n - a.n);
   const ranks = [...new Set(all.filter(e => (F.kind === 'all' || e.kind === F.kind) && e.rank >= 0).map(e => e.rank))].sort();
-  const tiles: Tile[] = shown.map(e => ({ open: `data-inv="${e.key}"`, label: `${e.name}${e.n > 1 ? `, ${e.n}` : ''}${e.rname ? `, ${e.rname}` : ''}${e.key.startsWith('it:') ? `, +${S_power(e.key)} power${G.worn(e.key.slice(3)) ? ', worn' : G.listed(e.key.slice(3)) ? ', listed' : ''}` : ''}`, art: e.art, name: esc(e.name), tc: e.tc, cls: `inv ${e.kind}`,
+  const tiles: Tile[] = shown.map(e => ({ open: `data-inv="${e.key}"`, label: `${e.name}${e.n > 1 ? `, ${e.n}` : ''}${e.rname ? `, ${e.rname}` : ''}${e.key.startsWith('it:') ? `, +${S_power(e.key)} power${G.worn(e.key.slice(3)) ? ', equipped' : G.listed(e.key.slice(3)) ? ', listed' : ''}` : ''}`, art: e.art, name: esc(e.name), tc: e.tc, cls: `inv ${e.kind}`,
     tier: e.rank >= 0 ? RARITY_TIER[e.rank] : undefined,
     fact: e.fact, mark: `${e.mark ?? ''}${e.n > 1 ? `<span class="gt-n">${e.n > 999 ? Math.floor(e.n / 1000) + 'k' : e.n}</span>` : ''}` }));
   return `<div class="f16"><div class="f16-row">${segHTML('ik', [['all', 'All'], ['gear', 'Gear'], ['ore', 'Ore'], ['keys', 'Keys'], ['other', 'Other']], F.kind, 'Kind')}</div>
@@ -71,13 +71,13 @@ const WHAT: Record<string, [string, string]> = {
   scroll: ['A recipe scroll from a chest.', 'Shows a recipe you have not forged yet. Forge it to add it to the Book.'],
   bkey: ['A Guild key, earned in play. Bound to you.', 'Opens a Guild chest: Common to Rare.'],
   key: ['A Bridge key, cut on the bridge and bought on the Market.', 'Opens its own chest from the fixed pool, the only source of Mythic and Legendary heroes.'],
-  chest: ['A Guild chest, won from guardians. Bound to you, never sold.', 'Open it with a Guild key in the Vault.'],
+  chest: ['A Guild chest, won from guardians. Bound to you, never sold.', 'Open it with a Guild key in the Temple.'],
 };
 function openEntry(key: string) {
   if (key.startsWith('it:')) return openItem(key.slice(3));
   const e0 = entries().find(e => e.key === key); if (!e0) return;
   const kind = key.startsWith('ore:') ? 'ore' : key.startsWith('scroll:') ? 'scroll' : key;
-  const go: Record<string, [string, string]> = { ore: ['Open the Forge', 'forge'], dust: ['Level up heroes', 'squad'], heart: ['Open the Forge', 'forge'], scroll: ['Open the Book', 'book'], bkey: ['Open a chest', 'chests'], key: ['Open a chest', 'chests'], chest: ['Open in the Vault', 'chests'] };
+  const go: Record<string, [string, string]> = { ore: ['Open the Forge', 'forge'], dust: ['Level up heroes', 'squad'], heart: ['Open the Forge', 'forge'], scroll: ['Open the Book', 'book'], bkey: ['Open a chest', 'chests'], key: ['Open a chest', 'chests'], chest: ['Open in the Temple', 'chests'] };
   sheet('inv', () => {
     const e = entries().find(x => x.key === key) ?? { ...e0, n: 0 };
     return `${closeBtn()}<div class="sh16-art small" style="--tc:${e.tc}">${e.art}</div>
@@ -90,7 +90,7 @@ function openEntry(key: string) {
 /** Against what you wear in that slot: one line, green when this piece is stronger, ember when weaker. */
 function cmp(i: CItem) {
   const cur = G.S.items.find(x => x.id === G.kit()[i.slot]), d = i.power - (cur?.power ?? 0);
-  return `<p class="g17-cmp ${d > 0 ? 'up' : d < 0 ? 'down' : ''}"><b>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</b> power${cur ? ` against your ${esc(cur.name)}` : `: you wear no ${slotName(i.slot)}`}</p>`;
+  return `<p class="g17-cmp ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${cur ? `Instead of ${esc(cur.name)}: ` : `Empty ${slotName(i.slot)} slot: `}<b>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</b> power</p>`;
 }
 function openItem(id: string) {
   const S = G.S;
@@ -102,8 +102,8 @@ function openItem(id: string) {
     <div class="sh16-body"><h2>${esc(i.name)}${(i as CItem & { plus?: number }).plus ? ` +${(i as CItem & { plus?: number }).plus}` : ''}</h2>
     <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[r]}">${RARITY[r]}</span><span>${SlotName(i.slot)}</span><span>Power <b>+${i.power}</b></span><span>Quality ${i.quality}</span></p>
     ${i.props.length ? `<p class="sh16-line">${i.props.map(esc).join(', ')}</p>` : ''}${wearer ? '' : cmp(i)}
-    <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : `Forged by ${esc(i.by)}`) : 'Forged in your Furnace'}${wearer ? '. You wear it' : ''}${lst ? '. Listed for sale' : ''}</p></div>
-    <div class="sh16-act row">${wearer ? '<button class="btn" data-act="off">Take off</button>' : ''}${wearer ? '' : `<button class="btn primary" data-act="equip" ${lst ? 'disabled' : ''}>Equip</button>`}
+    <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : `Forged by ${esc(i.by)}`) : 'Forged in your Furnace'}${wearer ? '. Equipped' : ''}${lst ? '. Listed for sale' : ''}</p></div>
+    <div class="sh16-act row">${wearer ? '<button class="btn" data-act="off">Unequip</button>' : ''}${wearer ? '' : `<button class="btn primary" data-act="equip" ${lst ? 'disabled' : ''}>Equip</button>`}
       ${gearUp ? '<button class="btn" data-act="up">Upgrade</button>' : ''}${!wearer ? `<button class="btn ghost" data-act="sell">${lst ? 'Listing' : 'Sell'}</button>` : ''}</div>`;
   };
   sheet('item', body, m => {
@@ -112,6 +112,6 @@ function openItem(id: string) {
     m.querySelector<HTMLButtonElement>('[data-act="off"]')?.addEventListener('click', () => { const k = G.kit(); for (const s in k) if (k[s] === id) delete k[s]; G.save(); sfx('equip'); G.render(); });
     m.querySelector<HTMLButtonElement>('[data-act="sell"]')?.addEventListener('click', () => closeThen(() => openSell(id)));
     m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => closeThen(() => gearUp?.()));
-    m.querySelector<HTMLButtonElement>('[data-act="equip"]')?.addEventListener('click', () => { G.kit()[i.slot] = i.id; G.save(); sfx('equip'); G.render(); G.toast(`You wear ${i.name}.`); });
+    m.querySelector<HTMLButtonElement>('[data-act="equip"]')?.addEventListener('click', () => { G.kit()[i.slot] = i.id; G.save(); sfx('equip'); G.render(); G.toast(`${i.name} equipped.`); });
   });
 }
