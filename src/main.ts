@@ -1905,7 +1905,6 @@ function leave(el: HTMLElement) {
   }, 400);
 }
 function intro() {
-  if (new URLSearchParams(location.search).has('prologue')) { prologue(); return; } // v21: replay for checks
   try { if (sessionStorage.getItem('rf-title')) { if (!S.intro) tale(); return; } sessionStorage.setItem('rf-title', '1'); } catch { /* no session storage */ }
   const back = S.intro;
   const cls = Object.keys(CLASSES) as HeroClass[];
@@ -1928,7 +1927,7 @@ function intro() {
     </section>`, 'Riftforge');
   requestAnimationFrame(() => t.querySelector<HTMLElement>('#t-go')?.focus({ preventScroll: true }));
   let started = false;
-  const go = () => { if (started) return; started = true; sfx('go'); leave(t); if (!back) prologue(); };
+  const go = () => { if (started) return; started = true; sfx('go'); leave(t); if (!back) tale(); };
   t.querySelector('#t-go')!.addEventListener('click', go);
   t.querySelector('#t-go2')!.addEventListener('click', go);
   t.querySelector('#t-tale')?.addEventListener('click', () => { if (started) return; started = true; leave(t); tale(); });
