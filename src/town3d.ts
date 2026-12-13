@@ -1077,7 +1077,16 @@ export function createTown(opts: TownOpts): Town | null {
 
   // ---------- v21: moving a building ----------
   let mv: { key: string; spot: Spot; ok: boolean; cb: (ok: boolean) => void; ghost?: THREE.Mesh; disc: THREE.Mesh } | null = null;
-  const discMat = new THREE.MeshBasicMaterial({ color: 0x3fe6ff, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false });
+  const discMat = new THREE.MeshBasicMaterial({ color: 0x6fdc8c, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });
+  // the snap grid: slate dots on every half step around the lifted building, shown only while it moves
+  const gridN = 13, gridPos = new Float32Array(gridN * gridN * 3);
+  const gridGeo = new THREE.BufferGeometry(); gridGeo.setAttribute('position', new THREE.BufferAttribute(gridPos, 3));
+  const gridPts = new THREE.Points(gridGeo, new THREE.PointsMaterial({ color: 0xc9d0de, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false }));
+  gridPts.visible = false; gridPts.renderOrder = 3; gridPts.frustumCulled = false; scene.add(gridPts);
+  /** the shard's outline pulled in a little (k), for keeping the ghost and its grid on the ground */
+  const shardIn = (k: number) => { if (!gi) return null; const xs = gi.outline.map(p => p.x), ys = gi.outline.map(p => p.y), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    return { cx, cy, poly: gi.outline.map(p => new THREE.Vector2(cx + (p.x - cx) * k, cy + (p.y - cy) * k)) }; };
+  const placeGrid = (sx: number, sy: number) => { let i = 0; const sh = shardIn(0.9); for (let a = 0; a < gridN; a++) for (let b = 0; b < gridN; b++) { const gx = sx + (a - 6) * 0.5, gy = sy + (b - 6) * 0.5, w = W(gx, gy, 0.04); if (sh && !inPoly(sh.poly, gx, gy)) w.y = -999; gridPos.set([w.x, w.y, w.z], i); i += 3; } (gridGeo.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true; };
   const toSpot = (x: number, z: number): Spot => [(x - z) / SQ / 2, (-x - z) / SQ / 2];
   const snap = (v: number) => Math.round(v / 0.5) * 0.5;
   function spotOk(key: string, sx: number, sy: number) {
@@ -1094,9 +1103,11 @@ export function createTown(opts: TownOpts): Town | null {
   }
   function moveTo(sx: number, sy: number) {
     if (!mv || !layout) return;
+    { // a drag past the edge slides the ghost back along the line to the centre, so it never leaves the shard
+      const sh = shardIn(0.84); if (sh && !inPoly(sh.poly, sx, sy)) { let t = 1; while (t > 0 && !inPoly(sh.poly, sh.cx + (sx - sh.cx) * t, sh.cy + (sy - sh.cy) * t)) t -= 0.04; sx = sh.cx + (sx - sh.cx) * t; sy = sh.cy + (sy - sh.cy) * t; } }
     const spot: Spot = [snap(sx), snap(sy)], o = plots.get(mv.key); mv.spot = spot;
     const ok = spotOk(mv.key, ...spot), w = W(...spot);
-    mv.disc.position.set(w.x, 0.05, w.z); discMat.color.set(ok ? 0x3fe6ff : 0xff5a4a);
+    mv.disc.position.set(w.x, 0.05, w.z); discMat.color.set(ok ? 0x6fdc8c : 0xff5a5a); placeGrid(...spot); gridPts.visible = true;
     if (mv.ghost && o?.sprite) mv.ghost.position.copy(o.sprite.position).add(new THREE.Vector3(w.x - o.top.x, 0, w.z - o.top.z));
     if (ok !== mv.ok) { mv.ok = ok; mv.cb(ok); }
     invalidate();
@@ -1273,7 +1284,7 @@ export function createTown(opts: TownOpts): Town | null {
       if (mv) api.endMove(false);
       const disc = new THREE.Mesh(new THREE.CircleGeometry(o.pr + 0.12, 48).rotateX(-Math.PI / 2), discMat); disc.renderOrder = 3; scene.add(disc);
       let ghost: THREE.Mesh | undefined;
-      if (o.sprite) { const gm = (o.sprite.material as THREE.MeshBasicMaterial).clone(); gm.transparent = true; gm.opacity = 0.8; gm.depthTest = false; ghost = new THREE.Mesh(o.sprite.geometry, gm); ghost.quaternion.copy(o.sprite.quaternion); ghost.renderOrder = 4; scene.add(ghost); (o.sprite.material as THREE.MeshBasicMaterial).opacity = 0.3; (o.sprite.material as THREE.MeshBasicMaterial).transparent = true; }
+      if (o.sprite) { const gm = (o.sprite.material as THREE.MeshBasicMaterial).clone(); gm.transparent = true; gm.opacity = 0.6; gm.color = new THREE.Color(0.86, 1.02, 1.12); gm.depthTest = false; ghost = new THREE.Mesh(o.sprite.geometry, gm); ghost.quaternion.copy(o.sprite.quaternion); ghost.renderOrder = 4; scene.add(ghost); (o.sprite.material as THREE.MeshBasicMaterial).opacity = 0.3; (o.sprite.material as THREE.MeshBasicMaterial).transparent = true; }
       const L = LOf(layout); mv = { key, spot: L[key], ok: true, cb, ghost, disc };
       hostEl?.classList.add('t3-moving'); moveTo(...L[key]); cb(mv.ok);
       return true;
@@ -1284,7 +1295,7 @@ export function createTown(opts: TownOpts): Town | null {
       scene.remove(m.disc); m.disc.geometry.dispose();
       if (m.ghost) { scene.remove(m.ghost); (m.ghost.material as THREE.Material).dispose(); }
       if (o?.sprite) (o.sprite.material as THREE.MeshBasicMaterial).opacity = 1;
-      hostEl?.classList.remove('t3-moving'); invalidate();
+      gridPts.visible = false; hostEl?.classList.remove('t3-moving'); invalidate();
       return commit && m.ok ? m.spot : null;
     },
     prologue(heroArt) {
@@ -1330,14 +1341,14 @@ export function createTown(opts: TownOpts): Town | null {
       let heroSpot: Spot = [0.6, rift[1] + 3.2];
       const hero = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05, toneMapped: false, color: new THREE.Color(1.08, 1.08, 1.08), opacity: 0 }));
       hero.renderOrder = 5; scene.add(hero);
-      const foot = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: PAL.ink, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+      const foot = new THREE.Mesh(new THREE.CircleGeometry(0.95, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: PAL.ink, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
       foot.scale.set(1, 1, 0.45); foot.rotation.y = Math.PI / 4; foot.renderOrder = 4; scene.add(foot);
       const heroH = 3.1; let heroAspect = 0.6;
-      const placeHero = () => { hero.scale.set(heroH * heroAspect, heroH, 1); hero.position.copy(W(...heroSpot, 0)).addScaledVector(UP, heroH * 0.5).addScaledVector(TOCAM, SHIFT); hero.quaternion.copy(camera.quaternion); foot.position.copy(W(...heroSpot, 0.03)); (foot.material as THREE.MeshBasicMaterial).opacity = 0.55 * (hero.material as THREE.MeshBasicMaterial).opacity; invalidate(); };
+      const placeHero = () => { hero.scale.set(heroH * heroAspect, heroH, 1); hero.position.copy(W(...heroSpot, 0)).addScaledVector(UP, heroH * 0.5).addScaledVector(TOCAM, SHIFT); hero.quaternion.copy(camera.quaternion); foot.position.copy(W(...heroSpot, 0.03)); (foot.material as THREE.MeshBasicMaterial).opacity = 0.85 * (hero.material as THREE.MeshBasicMaterial).opacity; invalidate(); };
       loadArt(heroArt).then(a => { (hero.material as THREE.MeshBasicMaterial).map = a.tex; (hero.material as THREE.MeshBasicMaterial).needsUpdate = true; heroAspect = a.w / a.h; placeHero(); }).catch(() => {});
       let crossRes: (() => void) | null = null, dragH = false;
       const onDown = (e: PointerEvent) => { if (!crossRes) return; const r = rect(), g = groundAt(e.clientX - r.left, e.clientY - r.top); if (g && Math.hypot(g[0] - heroSpot[0], g[1] - heroSpot[1]) < 2.2) { dragH = true; e.stopImmediatePropagation(); } };
-      const onMove = (e: PointerEvent) => { if (!dragH) return; e.stopImmediatePropagation(); const r = rect(), g = groundAt(e.clientX - r.left, e.clientY - r.top); if (!g) return; heroSpot = [Math.max(-5, Math.min(5, g[0])), Math.max(rift[1] - 3.5, Math.min(fy1 - 1, g[1]))]; placeHero(); if (heroSpot[1] < rift[1] - 1.3 && crossRes) { const r2 = crossRes; crossRes = null; dragH = false; const s0: Spot = [...heroSpot]; tween(500, k => { heroSpot = [s0[0] * (1 - k) + 0.9 * k, s0[1] + (rift[1] - 3.4 - s0[1]) * k]; placeHero(); }); r2(); } };
+      const onMove = (e: PointerEvent) => { if (!dragH) return; e.stopImmediatePropagation(); const r = rect(), g = groundAt(e.clientX - r.left, e.clientY - r.top); if (!g) return; heroSpot = [Math.max(-5, Math.min(5, g[0])), Math.max(rift[1] - 3.5, Math.min(fy1 - 1, g[1]))]; placeHero(); if (heroSpot[1] < rift[1] - 1.3 && crossRes) { const r2 = crossRes; crossRes = null; dragH = false; const s0: Spot = [...heroSpot]; tween(500, k => { heroSpot = [s0[0] * (1 - k) + 2.1 * k, s0[1] + (rift[1] - 4.6 - s0[1]) * k]; placeHero(); }); r2(); } };
       const onUp = () => { dragH = false; };
       canvas.addEventListener('pointerdown', onDown, true); canvas.addEventListener('pointermove', onMove, true); canvas.addEventListener('pointerup', onUp, true);
       // the camera leans in on the seam: zoom on the land around it (the island's own framing stays underneath)

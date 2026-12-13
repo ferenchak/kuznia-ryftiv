@@ -125,8 +125,8 @@ function craft(i: CItem) {
     : `<div class="cr-row"><div class="cr-t"><b>Level up to +${p + 1}</b><small>Power ${itemPower(i as never)} → ${itemPower({ ...(i as never as object), plus: p + 1 } as never)}</small></div>
       <button class="btn ${c.ok ? 'teal' : ''} cr-btn" data-act="up" aria-label="Level up to +${p + 1}${c.why ? `. ${c.why}` : ''}"><span class="cr-lbl">Level up</span>${chips({ dust: c.dust }, { dust: S.dust ?? 0 })}${ore}${c.glass ? chips({ glass: c.glass }, { glass: 0 }) : ''}</button></div>`;
   const nextR = r + 1 < RARITY.length ? RARITY[r + 1] : '';
-  const merge = !nextR ? '' : mates.length >= 2
-    ? `<div class="cr-row merge"><div class="cr-t"><b>Merge into ${nextR}</b><small>Uses 2 more ${RARITY[r]} ${slotName(i.slot)} pieces. Power ×1.5.</small></div><button class="btn primary cr-btn" data-act="merge">Merge</button></div>`
+  const merge = !nextR ? `<p class="cr-max">Highest rarity: ${RARITY[r]} pieces don't merge further.</p>` : mates.length >= 2
+    ? `<div class="cr-row merge"><div class="cr-t"><b>Merge into ${nextR}</b><small>Uses 2 more ${RARITY[r]} ${slotName(i.slot)} pieces. Power ×1.5.</small></div><button class="btn cr-btn cr-merge" data-act="merge">Merge</button></div>`
     : `<p class="cr-need">${3 - 1 - mates.length} more ${RARITY[r]} ${slotName(i.slot)} ${3 - 1 - mates.length === 1 ? 'piece' : 'pieces'} to merge into ${nextR}.</p>`;
   return `<div class="cr" aria-label="Craft">${up}${merge}</div>`;
 }
