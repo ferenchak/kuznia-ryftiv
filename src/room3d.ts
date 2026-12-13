@@ -826,7 +826,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     },
     hero(x, y, dx, dy, moving, attack, pace, dt, flash, vx = 0, vy = 0, ax, ay) {
       heroHold.position.set(X(x), 0.045, Z(y)); heroFill.position.set(X(x) - 0.3, 1.5, Z(y) + 1.1); heroRim.position.set(X(x) + 0.5, 1.3, Z(y) - 0.9); blob(X(x), Z(y), H(HERO_PX) * 0.2, 0.7);
-      if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (flash) h.m.emissive.setRGB(0.3, 0.12, 0.02); else h.m.emissive.copy(h.e); } }
+      if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (flash) h.m.emissive.setRGB(0.16, 0.06, 0.01); else h.m.emissive.copy(h.e); } }
       // The game's directions live on the screen; on the floor a step down the screen is 1 / sin(TILT) longer.
       // The ground speed goes to the actor in its own units, so the gait clip runs at the speed its feet move.
       if (actor) return actor.step(dt, moving, Math.atan2(dx, dy / S), attack, pace, Math.hypot(vx / U, vy / (U * S)) / heroHold.scale.x, ax === undefined || ay === undefined ? undefined : Math.atan2(ax, ay / S));
