@@ -11,7 +11,7 @@ export interface RunHero {
 }
 /** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
 export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
-export interface RunOpts { hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string; arenaArt: string;
+export interface RunOpts { deep?: boolean; hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string; arenaArt: string;
   groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string;
   /** delve: closed rooms one after another, ROOMS to a floor (10 in the tutorial), a guardian in the last. hold: the endless open field. */
   mode?: 'hold' | 'delve';
@@ -128,6 +128,10 @@ const ENEMIES: Record<string, EDef> = {
   brute: { w: 1, hp: 170, dmg: 20, spd: 45, r: 48, art: 11, elite: true, at: 150 },
   boss: { hp: 400, dmg: 25, spd: 60, r: 52, art: 7, elite: true, boss: true, at: 9999 },
 };
+// v26 (owner): bodies were too big for the room (the hero filled a fifth of the screen). Every body (hero and foes,
+// their hit circles, melee reach and slam rings) is BODY times its old size, so the same room reads with real volume.
+export const BODY = 0.5, MREACH = 0.65, PROP_K = 0.62;
+for (const d of Object.values(ENEMIES)) d.r = Math.round(d.r * BODY);
 // v13: foes arrive a few at a time. Depth 1 knows three kinds; each floor adds one new foe and one elite.
 // Room 2 of a floor shows the new foe alone. Past the table the floors cycle and the depth scaling carries on.
 const FLOOR_FOES: { foe: string; elite: string }[] = [
@@ -154,6 +158,7 @@ const FOE_ATK: Record<string, FoeAtk> = {
   shield: { type: 'charge', range: 280, tell: 0.6, cd: 2.8, rec: 0.6, len: 200, spd: 400 },
   beetle: { type: 'charge', range: 520, tell: 0.7, cd: 3.2, rec: 0.7, len: 300, spd: 430 },
 };
+for (const a of Object.values(FOE_ATK)) { if (a.type === 'lunge' || a.type === 'charge') { a.range *= 0.75; a.len = (a.len ?? 0) * 0.7; } if (a.type === 'slam') { a.range *= 0.6; a.r = (a.r ?? 0) * 0.6; } }
 // Four guardians, one per floor in turn. Each has a fixed attack order with a one-second tell, and one more attack below half health.
 type BossAtk = 'slam' | 'summon' | 'charge' | 'volley' | 'ring';
 interface Guardian { name: string; art: number; r: number; filter: string; seq: BossAtk[]; extra: BossAtk }
@@ -200,6 +205,7 @@ const BOSSES: Guardian[] = [
   { name: 'The Carapace Tyrant', art: 16, r: 60, filter: 'none', seq: ['charge', 'charge', 'slam'], extra: 'volley' },
   { name: 'The Hollow Colossus', art: 17, r: 64, filter: 'none', seq: ['slam', 'volley', 'charge'], extra: 'summon' },
 ];
+for (const g of BOSSES) g.r = Math.round(g.r * BODY * 1.3); // guardians shrink a little less, so they still tower
 // Hand-made room layouts in room units (0..1 across, 0..1 down the floor). p = rock pillar, c = crystal, b = low stone block.
 type LayoutItem = [kind: 'p' | 'c' | 'b' | 'x', x: number, y: number]; // x = a crystal that breaks (crystal caves)
 const row = (y: number, x0: number, x1: number, n: number): LayoutItem[] => Array.from({ length: n }, (_, i) => ['b', x0 + (x1 - x0) * (n > 1 ? i / (n - 1) : 0), y] as LayoutItem);
@@ -250,7 +256,7 @@ function procLayout(rnd: () => number): LayoutItem[] {
   if (rnd() < 0.5) out.push([rnd() < 0.5 ? 'p' : 'c', 0.5, 0.3 + rnd() * 0.3]);
   return out;
 }
-interface Enemy { k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
+interface Enemy { ph?: number; k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
   /** v16 attack state: tell length, recovery left (open to +25% damage), time to the next attack, lunge already hit, spit recoil. */
   tellD?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number }
 interface Shot { kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
@@ -265,8 +271,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const delve = o.mode === 'delve';
     STYLE = o.hero.cls === 'smith' || o.hero.cls === 'warden' ? 'melee' : o.hero.cls === 'oracle' ? 'orb' : 'shot';
     // v16 floor plan: ROOMS rooms (10 in the tutorial); see roomKind() for what each decade of ten holds.
-    const LAST = floorRooms(o.tutorial), kindOf = (r: number) => roomKind(r, o.tutorial);
-    const brokerAfter = (r: number) => !o.tutorial && (r === 15 || r === 35);
+    const LAST = floorRooms(o.tutorial, o.deep), kindOf = (r: number) => roomKind(r, o.tutorial, o.deep);
+    const brokerAfter = (r: number) => !o.tutorial && (r === 15 || (!!o.deep && r === 35));
     // Room types, planned once per floor: rooms 3 and 7 of the first decade ease them in (a pillar hall, a crystal
     // cave); later decades add the bridge and the ambush, then spike traps, then the dark room, and use them more often.
     const rtype: RoomType[] = [];
@@ -390,7 +396,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // hero
     const h = o.hero, tier = h.tier;
     const P = {
-      x: RIFT.x, y: delve ? WH - 140 : RIFT.y + 520, r: 28, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp, hp: 0, atk: (10 + 0.6 * h.power) * (h.atkMul ?? 1), face: 0, inv: 0,
+      x: RIFT.x, y: delve ? WH - 140 : RIFT.y + 520, r: 28 * BODY, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp, hp: 0, atk: (10 + 0.6 * h.power) * (h.atkMul ?? 1), face: 0, inv: 0,
       vx: 0, vy: 0, mx: 0, my: -1, pace: 0, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
     };
     P.hp = P.max;
@@ -445,7 +451,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     let bankGold = 0, oreRooms = 0, clearT = 9, treasure = false, chestOpen = false, tickAt = 0, bossN = 0, introT = 0, cardT = 0, landed = true;
     let snap = { ore: 0, hearts: 0, gkeys: 0, oreRooms: 0 };
     const lastKill = { x: 0, y: 0 };
-    const heroH = () => rig || r3?.hasModel ? 148 : 118;
+    const heroH = () => (rig || r3?.hasModel ? 148 : 118) * BODY;
     const DOOR = { x: WW / 2, y: 40, w: 150 };
     const ROOM_TOP = 150; // the foot of the far wall: the deck starts here
     const SPOT = { x: WW / 2, y: WH * 0.45 }; // where the forge spirit, the broker and the treasure chest stand
@@ -455,9 +461,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     interface Trap { x: number; y: number; s: number; off: number; hitAt: number }
     const traps: Trap[] = [];
     const TRAP_P = 3, TRAP_WARN = 1.8, TRAP_ON = 2.5; // a 3 s cycle: 0.7 s of warning, then 0.5 s of spikes
-    // Difficulty along the floor: rooms 1-10 climb as before (14 a room), then more gently (3.5 a room) so room 50
-    // is about two and a half times as tough as room 10; foe count grows by one every eight rooms past 10.
-    const roomVt = (r: number) => r <= 10 ? (r - 1) * 14 : 126 + (r - 10) * 3.5;
+    // Difficulty along the floor: rooms 1-10 climb as before (14 a room), then 8 a room to the floor guardian in room
+    // 20; on the Deep run it keeps climbing (5 a room) to room 50. Foe count grows by one every eight rooms past 10.
+    const roomVt = (r: number) => r <= 10 ? (r - 1) * 14 : r <= 20 ? 126 + (r - 10) * 8 : 206 + (r - 20) * 5;
     function vt() { return delve ? roomVt(room) + (o.depth - 1) * 40 : t; }
     const isBigRoom = () => kindOf(room) === 'boss' || kindOf(room) === 'mini';
     // Twenty hand-made layouts, shuffled once per floor; each comes mirrored, flipped front to back or jittered at
@@ -485,10 +491,11 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (k === 'x') { const hp = 26 * Math.pow(1 + vt() / 40, 1.2) * depthHp; props.push({ x, y, r: 30, art: [1, 3, 5][Math.floor(rnd0() * 3)], s: 1, block: true, hp, max: hp }); continue; }
         props.push(k === 'b' ? { x, y, r: 30, art: -1, s: 1, block: true } : k === 'p' ? { x, y, r: 44, art: 0, s: 1, block: true } : { x, y, r: 30, art: [1, 3, 5][Math.floor(rnd0() * 3)], s: 1, block: true });
       }
+      for (const q of props) q.r *= PROP_K; // v26: cover shrinks with the bodies (a little less), the hall stays as big
       if (rt === 'spikes') {
         // A grid of trap plates in two alternating groups, half a cycle apart, clear of cover and of the way in.
         const xs = [0.25, 0.5, 0.75].map(k => WW * k), ys = [0.3, 0.5, 0.7].map(k => ROOM_TOP + FH * k);
-        xs.forEach((x, i) => ys.forEach((y, j) => { if (!props.some(q => Math.abs(q.x - x) < q.r + 52 && Math.abs(q.y - y) < q.r + 52)) traps.push({ x, y, s: 96, off: (i + j) % 2 ? TRAP_P / 2 : 0, hitAt: -9 }); }));
+        xs.forEach((x, i) => ys.forEach((y, j) => { if (!props.some(q => Math.abs(q.x - x) < q.r + 52 && Math.abs(q.y - y) < q.r + 52)) traps.push({ x, y, s: 70, off: (i + j) % 2 ? TRAP_P / 2 : 0, hitAt: -9 }); }));
       }
     }
     function roomWaves(): string[][] {
@@ -628,7 +635,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (!roomOpen && rt === 'ambush' && waves.length && (alive <= 2 || waveT > 7)) spawnWave(waves.shift()!);
       if (!roomOpen && !alive && !floorDone && !treasure) {
         if (waves.length) spawnWave(waves.shift()!);
-        else if (room >= LAST) { floorDone = true; roomClear('Floor cleared', lastKill.x, lastKill.y); if (kindOf(room) === 'boss') plate(WW / 2, ROOM_TOP + 230, '#ffc247', o.tutorial ? 'The Breachguard falls back.' : 'The guardian falls.', o.tutorial ? 'It will wait for you in room 50.' : o.depth >= 10 ? 'For a moment, nothing down here beats.' : 'The way down is open.'); return; }
+        else if (room >= LAST) { floorDone = true; roomClear('Floor cleared', lastKill.x, lastKill.y); if (kindOf(room) === 'boss') plate(WW / 2, ROOM_TOP + 230, '#ffc247', o.tutorial ? 'The Breachguard falls back.' : 'The guardian falls.', o.tutorial ? `It will wait for you in room ${floorRooms(false)}.` : o.depth >= 10 ? 'For a moment, nothing down here beats.' : 'The way down is open.'); return; }
         else {
           roomClear('Room clear', lastKill.x, lastKill.y);
           // After the elites of rooms 15 and 35 a warp broker appears: a power for part of your health, or walk past.
@@ -869,7 +876,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         P.face = a0;
         if (MELEE.has(h.cls)) {
           // Flanking brands widen the arc; Backbiter adds a back-swing; Glancing sigil sends a shockwave past the reach.
-          const smith = h.cls === 'smith', rr = (smith ? 125 : 145) * st.area(), arc = Math.min(Math.PI, ((smith ? 1.3 : 1.0) + extra * 0.3) * (1 + v('flank'))), struck = new Set<Enemy>();
+          const smith = h.cls === 'smith', rr = (smith ? 125 : 145) * MREACH * st.area(), arc = Math.min(Math.PI, ((smith ? 1.3 : 1.0) + extra * 0.3) * (1 + v('flank'))), struck = new Set<Enemy>();
           const mul = smith ? 1.1 : 0.9, kb = smith ? 8 : 26;
           let n = sweepArc(a0, arc, rr, A * mul, kb, struck);
           if (v('rear')) { n += sweepArc(a0 + Math.PI, 0.9, rr, A * mul * v('rear'), kb, struck); if (smith) shock(a0 + Math.PI, rr * 0.8, 0.9); else if (fxs.length < 150) fxs.push({ kind: 'slash', x: P.x, y: P.y - 10, r: rr * 0.85, a: a0 + Math.PI, arc: 0.9, t: 0, life: 0.24, col: wcol }); }
@@ -1179,7 +1186,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         else { pend.t -= dt; if (pend.t <= 0) { const p0 = pend; pend = null; release(p0, A); } }
       }
       // Melee heroes only swing when a foe is within reach (or the shockwave's); shooters fire at any foe in sight.
-      else if (P.atkT <= 0 && (tgt || crys) && !(delve && P.moving) && !(MELEE.has(h.cls) && Math.sqrt(dist2((tgt ?? crys)!, P)) > (h.cls === 'smith' ? 125 : 145) * st.area() + (tgt ? tgt.d.r : 30) + (v('glance') && tgt ? 170 : 30))) {
+      else if (P.atkT <= 0 && (tgt || crys) && !(delve && P.moving) && !(MELEE.has(h.cls) && Math.sqrt(dist2((tgt ?? crys)!, P)) > (h.cls === 'smith' ? 125 : 145) * MREACH * st.area() + (tgt ? tgt.d.r : 30) + (v('glance') && tgt ? 170 : 30))) {
         const aim = tgt ?? crys!, a0 = Math.atan2(aim.y - P.y, aim.x - P.x);
         P.face = a0; atkFlag = true; P.atkT = ATK_GAP[h.cls] ?? 0.8;
         pend = { t: reduced() ? 0.06 : Math.min(0.3, r3?.heroStrike ?? rig?.strikeAt ?? 0.12), a0, tgt, crys, reps: P.buffK === 'dmg' && h.sp.v === 2 ? 2 : 1 };
@@ -1321,7 +1328,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           }
           else if (e.intent && e.intentT <= 0) {
             const a0 = Math.atan2(e.vy!, e.vx!), dmg = e.d.dmg * eDmg * 0.6;
-            if (e.intent === 'slam') { if (d < 190) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 190, '#ff6b5b', 0.4, true); if (d < 700) shakeIt(6); }
+            if (e.intent === 'slam') { if (d < 135) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 135, '#ff6b5b', 0.4, true); if (d < 700) shakeIt(6); }
             if (e.intent === 'summon') for (let i = 0; i < 4; i++) spawn('shard', e.x + (rnd() - 0.5) * 140, e.y + (rnd() - 0.5) * 140);
             if (e.intent === 'charge') e.chargeT = 0.6;
             if (e.intent === 'volley') for (let i = 0; i < 5; i++) foeShot(e.x, e.y, a0 + (i - 2) * 0.22, 240, dmg, 12);
@@ -1330,6 +1337,11 @@ export function runRift(o: RunOpts): Promise<RunResult> {
             e.intent = undefined; e.intentT = e.enr ? 1.6 : 2.2;
           }
           if (e.intent) spd = 0;
+        }
+        // v26 (owner: foes should move more to the sides): a common foe weaves as it comes, its heading swinging up to
+        // about 40 degrees either way on its own slow rhythm, so a room reads as a crowd moving, not a column sliding in.
+        if (!e.d.boss && !e.d.mini && !e.intent && !((e.chargeT ?? 0) > 0) && !((e.detour ?? 0) > 0) && spd > 0 && d > 70) {
+          const a = Math.sin(e.t * 2.1 + (e.ph ??= rnd() * 6.28)) * 0.7, c = Math.cos(a), sn = Math.sin(a), nx = ux * c - uy * sn; uy = ux * sn + uy * c; ux = nx; spd *= 1.12;
         }
         // Early floors stay readable: nothing walks faster than 140 px/s before depth 3 (telegraphed charges excepted).
         if (o.depth < 3 && !(e.chargeT && e.chargeT > 0)) spd = Math.min(spd, 140);

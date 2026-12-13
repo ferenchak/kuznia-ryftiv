@@ -449,8 +449,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     for (const c of cutouts) c.visible = false;
     let ci = 0;
     for (const q of list) {
-      if (q.art < 0) { if (nb >= MAXP) continue; m4.makeTranslation(X(q.x), 0, Z(q.y)); iBlock.setMatrixAt(nb, m4); iBlockB.setMatrixAt(nb, m4); nb++; continue; }
-      if (q.art === 0) { if (np >= MAXP) continue; q4.setFromAxisAngle(v3.set(0, 1, 0), (q.x * 7 + q.y) % 1.2); m4.compose(v3.set(X(q.x), 0, Z(q.y + 6)), q4, s3.set(1, 1, 1)); iPyl.setMatrixAt(np, m4); iPylB.setMatrixAt(np, m4); iPylR.setMatrixAt(np, m4); np++; continue; }
+      if (q.art < 0) { if (nb >= MAXP) continue; m4.compose(v3.set(X(q.x), 0, Z(q.y)), q4.identity(), s3.set(0.62, 0.62, 0.62)); iBlock.setMatrixAt(nb, m4); iBlockB.setMatrixAt(nb, m4); nb++; continue; }
+      if (q.art === 0) { if (np >= MAXP) continue; q4.setFromAxisAngle(v3.set(0, 1, 0), (q.x * 7 + q.y) % 1.2); m4.compose(v3.set(X(q.x), 0, Z(q.y + 4)), q4, s3.set(0.62, 0.62, 0.62)); iPyl.setMatrixAt(np, m4); iPylB.setMatrixAt(np, m4); iPylR.setMatrixAt(np, m4); np++; continue; }
       const im = o.props[q.art]; if (!im || !im.naturalWidth) continue;
       let mt = propMats.get(q.art); let info = muted.get(q.art);
       if (!info) { info = cutTex(im, 0.62, 0.92); muted.set(q.art, info); }
@@ -708,7 +708,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // Height of the hero's body in game px. v17: the body alone is measured now (the held weapon used to count, which
   // shrank heroes with tall weapons to ~7% of a phone screen); 140 with the closer phone camera puts the hero at about
   // an eighth of the screen's height, as in the genre, about one common foe and a half tall.
-  const HERO_PX = 124; // v18: a touch smaller, so the hero and bow leave room around the dash button on phones
+  const HERO_PX = 124 * 0.5; // v26: BODY (rift.ts), the room reads with volume // v18: a touch smaller, so the hero and bow leave room around the dash button on phones
   let actor: HeroActor | null = null;
   const heroHold = new THREE.Group(); scene.add(heroHold);
   const heroEmissive: { m: THREE.MeshStandardMaterial; e: THREE.Color }[] = [];
@@ -742,10 +742,10 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   } else {
     // No model: the painted hero stands as a cut-out, so it still casts a real shadow.
     const info = cutTex(o.heroArt, 1, 1); const mt = new THREE.MeshLambertMaterial({ map: info.tex, alphaTest: 0.5 }); mats.push(mt);
-    const m = new THREE.Mesh(quadGeo, mt); m.castShadow = true; const hh = 118 * FOE_K; m.scale.set(hh / info.ar / U, H(hh), 1); m.position.y = -H(hh) * (1 - info.foot); m.renderOrder = 6; heroHold.add(m);
+    const m = new THREE.Mesh(quadGeo, mt); m.castShadow = true; const hh = 118 * FOE_K * 0.5; m.scale.set(hh / info.ar / U, H(hh), 1); m.position.y = -H(hh) * (1 - info.foot); m.renderOrder = 6; heroHold.add(m);
   }
   await Promise.race([chestReady, new Promise(r => setTimeout(r, 3000))]);
-  const heroPx = actor ? HERO_PX + 10 : 118 * FOE_K; // the top of the head sits a little above the body's height on screen (seen from above)
+  const heroPx = actor ? HERO_PX + 5 : 118 * FOE_K * 0.5; // the top of the head sits a little above the body's height on screen (seen from above)
 
   // ---------- frame ----------
   // A narrow perspective camera pitched like the painted field. Its distance is set by the stage's shape: on a phone the
@@ -776,7 +776,6 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     dist = Math.max(dW, dH);
     // v17: on a phone the camera comes in a tenth closer (with HERO_PX the hero stands at about an eighth of the screen's
     // height, as in the genre); the view then pans across the room with the hero (frame()), so both side walls stay reachable.
-    if (aspect < 1) dist *= 0.9;
     // Far: the top of the gate arch sits just under the HUD. Near: the ledge sits on the bottom edge.
     zLo = zF - solveDz(3.1, 1 - 2 * inset - 0.02); zHi = (zN + 0.5) - solveDz(0.4, -1);
   };

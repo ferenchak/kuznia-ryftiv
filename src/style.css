@@ -1861,7 +1861,7 @@ h1, h2, .vhead h1, .rv-name h1, .t-word, .t-guild h2, .hc-plate b, .ros b, .reci
    both still under reduced motion. Drag pans, wheel and pinch zoom; every plot is also a real button for keys and readers.
    ===================================================================== */
 .riftside.t3on { background: linear-gradient(180deg, #2a3048 0%, #44466a 38%, #5d5a86 64%, #c9a27a 80%, #8a7a8e 90%, #5d5a86 100%); }
-.t3 { position: absolute; inset: 0; --t3-top: 118px; --t3-bottom: 150px; --t3-left: 4px; --t3-right: 4px; }
+#t3.t3 { position: absolute; inset: 0; --t3-top: 118px; --t3-bottom: 150px; --t3-left: 4px; --t3-right: 4px; }
 .t3-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .t3-cv:active { cursor: grabbing; }
 .t3-labels { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
