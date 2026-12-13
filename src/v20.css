@@ -208,3 +208,11 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 64.6%; }
 /* Temple 1440: chest fits the slab, contact shadow, chips lower. */
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { width: 330px; top: 65%; }
 html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 10px; }
+
+/* v20 r7 ---------------------------------------------------------------- */
+.rl-key { margin: -2px 2px 0; font-size: 12px; line-height: 1.4; color: #8e96a8; }
+@media (min-width: 700px) { .rl-row { display: grid; grid-template-columns: repeat(5, 112px); justify-content: center; gap: 12px; } .rl-row > .rl-t { max-width: none; } .rl-lv, .rl-sp { font-size: 12px; height: 20px; line-height: 18px; } }
+.gr-hero::before { bottom: 56px; left: 4%; right: 4%; }
+.gr-hero::after { bottom: 86px; left: 30%; right: 30%; height: 8px; background: radial-gradient(closest-side, #141824b3 50%, #14182400); filter: blur(3px); }
+@media (min-width: 700px) { .gr-hero::before { bottom: 68px; } .gr-hero::after { bottom: 98px; } }
+html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 18px; }

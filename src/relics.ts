@@ -112,8 +112,9 @@ export function relicsView() {
   return `<section class="rl" aria-labelledby="rl-t">
     <div class="rl-head"><img class="rl-hall" src="/img/v20/b-relics-sm.webp" alt="" decoding="async">
       <div><h1 id="rl-t">Relic Hall</h1><p class="rl-count"><b>${n}</b> of ${RELICS.length} found</p><p class="rl-pow">Power <b>+${relicPower()}</b> to every hero</p></div></div>
-    <div class="rl-altar"><p>${fuseR >= 0 ? `Three spare ${TIER[fuseR]} relics can fuse into one ${TIER[fuseR + 1]}.` : n ? 'Spare copies level a relic up: 2/3 means 2 of the 3 it needs. Or fuse 3 spares of one rarity into the next.' : 'A guardian waits every 10 rooms. Beat it for a chance at a relic.'}</p>
+    <div class="rl-altar"><p>${fuseR >= 0 ? `Three spare ${TIER[fuseR]} relics can fuse into one ${TIER[fuseR + 1]}.` : n ? 'Fuse 3 spares of one rarity into the next.' : 'A guardian waits every 10 rooms. Beat it for a chance at a relic.'}</p>
       ${fuseR >= 0 ? `<button class="btn primary" id="rl-fuse" data-r="${fuseR}">Fuse 3 ${TIER[fuseR]}</button>` : n ? '' : '<button class="btn primary" id="rl-go">Enter the Rift</button>'}</div>
+    ${n ? '<p class="rl-key">Lv is a relic’s level. 2/3 means 2 of the 3 spare copies its next level needs.</p>' : ''}
     ${sets}</section>`;
 }
 const bonusText = (b: Bonus) => b.k === 'power' ? `+${b.v} power to every hero` : b.k === 'gold' ? `+${b.v}% gold from runs` : `+${b.v}% dust from runs`;
