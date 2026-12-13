@@ -39,7 +39,9 @@ function best(f: RsFloor, first: boolean) {
 function pow(m: RsModel, f: RsFloor) {
   const h = m.hero; if (!h) return '';
   const low = h.power < f.rec;
-  return `<span class="rs-pow ${low ? 'low' : 'ok'}" role="group" aria-label="${esc(h.name)}: power ${h.power}, suggested ${f.rec}${low ? ', below' : ''}"><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Suggested <b>${f.rec}</b></span></span>${low && m.canRaise ? '<button class="rs-raise" data-rs-raise>Get stronger</button>' : ''}`;
+  // v20: no hero stands in the tunnel art (the owner: it popped from 2D to 3D with broken shadows); the pill carries the
+  // hero's face and opens the picker.
+  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, suggested ${f.rec}${low ? ', below' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Suggested <b>${f.rec}</b></span></button>${low && m.canRaise ? '<button class="rs-raise" data-rs-raise>Get stronger</button>' : ''}`;
 }
 // The ten-room first run can only reach the chests at rooms 5 and 10: the rail shows those two, at half and full.
 function rail(f: RsFloor, d: RsDeps, first = false) {
@@ -80,7 +82,6 @@ export function riftScreen(m: RsModel, d: RsDeps) {
     <div class="rs-stage"><div class="rs-back" aria-hidden="true"><img src="${f.art}" alt="" decoding="async" draggable="false"></div><div class="rs-in">
       <div class="rs-strip" style="--i:${m.cur}">${m.floors.map((x, i) => tunnel(x, i, m.cur, d)).join('')}</div>
       <span class="rs-ledge" aria-hidden="true"></span><div class="rs-bestrow">${best(f, m.first)}</div>
-      <button class="rs-hero m3d" id="rv-hero" aria-label="${m.hero ? `${esc(m.hero.name)}, power ${m.hero.power}. Change hero` : 'Heroes'}">${m.hero?.cut ?? ''}</button>
       ${many ? `<button class="rs-arrow l" data-rs-step="-1" aria-label="Previous floor" ${m.cur <= 0 ? 'disabled' : ''}>${d.svg('<path d="M15 5l-7 7 7 7"/>', 22)}</button>
       <button class="rs-arrow r" data-rs-step="1" aria-label="Next floor" ${m.cur >= m.floors.length - 1 ? 'disabled' : ''}>${d.svg('<path d="M9 5l7 7-7 7"/>', 22)}</button>` : ''}
       <div class="rs-powrow">${pow(m, f)}</div>
@@ -93,8 +94,6 @@ export function riftScreen(m: RsModel, d: RsDeps) {
 export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) {
   const sec = root.querySelector<HTMLElement>('.rs'); if (!sec) return;
   const strip = sec.querySelector<HTMLElement>('.rs-strip')!, stage = sec.querySelector<HTMLElement>('.rs-stage')!;
-  const hero = sec.querySelector<HTMLElement>('#rv-hero');
-  if (hero) a.mountHero(hero);
   let cur = m.cur;
   const show = (i: number) => {
     i = Math.max(0, Math.min(m.floors.length - 1, i)); if (i === cur) { strip.style.setProperty('--dx', '0px'); return; }
