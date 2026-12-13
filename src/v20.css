@@ -101,3 +101,37 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 55%; width: 330px; }
 .rs-line.rs-line { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
 @media (max-width: 699px) { .gr-cut { width: 124%; margin: 0 -12%; } }
 .gr-col { position: relative; z-index: 2; }
+/* ---------- r3 ---------- */
+.vh16:has(.v20-temple) .vh16-centre { top: 61.5%; }
+html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 66%; width: 290px; }
+html.in-stage .vh16-bg.v20-temple { object-position: 50% 70%; }
+.vh16:has(.v20-temple) .vh16-chest::after { background: radial-gradient(closest-side, #141824f2, #14182400); bottom: 15%; height: 11%; }
+/* Gear: square slot tiles with the label under them, a floor ring under the hero, one scrolling row of gear */
+.gr-slot { padding: 0; border: 0; background: none; gap: 4px; }
+.gr-slot .gr-art { width: 64px; height: 64px; border-radius: 12px; border: 1px solid #3a4252; border-top: 3px solid var(--tc, #3a4252); background: #10131b; padding: 6px; box-sizing: border-box; }
+.gr-slot:not(.on) .gr-art { border-style: dashed; }
+.gr-slot.on .gr-art { background: radial-gradient(70% 70% at 50% 35%, color-mix(in srgb, var(--tc) 28%, #161b26), #10131b); }
+.gr-slot.on { background: none; }
+.gr-slot .gr-cap b { display: none; }
+.gr-slot.on .gr-cap b { display: block; font-size: 13px; }
+.gr-slot .gr-cap small { font-size: 12px; color: #a9b0bd; }
+.gr-up { top: 4px; right: 4px; }
+.gr-doll { grid-template-columns: 72px minmax(0, 1fr) 72px; }
+.gr-hero::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 62px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, #141824e6, #14182400); box-shadow: 0 0 0 2px #c99a4b55; }
+.gr-cut { position: relative; z-index: 1; }
+.gr .g16-wrap { overflow-x: auto; scrollbar-width: none; }
+.gr .g16 { display: flex !important; flex-wrap: nowrap; gap: 8px; }
+.gr .g16 > li { flex: 0 0 96px; }
+@media (min-width: 700px) { .gr-doll { grid-template-columns: 120px 1fr 120px; } .gr-slot .gr-art { width: 84px; height: 84px; } .gr-hero { min-height: 380px; } .gr-cut { max-width: 320px; } }
+/* hero card: the gear row is one button */
+.hc20-kit { width: 100%; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.hc20-kit:focus-visible { outline: 2px solid #3fe6ff; outline-offset: 2px; }
+.hc20-kit > svg { flex: none; color: #c99a4b; }
+.hc20-kit-t { display: flex; flex-direction: column; gap: 2px; }
+.hc20-kit-t b { font: 600 14px var(--ui); color: #f3ead8; }
+.hc20-kit-ic i { border-top-color: var(--tc, #566273); }
+.hc20-kit-ic i:not(.on) { border: 1px dashed #566273; }
+.gr-hero::before { bottom: 92px; }
+html.in-stage .vh16-bg.v20-temple { object-position: 50% 100%; }
+html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 62%; width: 270px; }
+html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 68.5%; width: 290px; }

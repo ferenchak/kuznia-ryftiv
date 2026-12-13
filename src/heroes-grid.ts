@@ -32,7 +32,7 @@ function gearSide() {
   const slot = (k: typeof SLOTS[number]) => {
     const it = S.items.find(x => x.id === kit[k]);
     const better = S.items.some(x => x.slot === k && !G.listed(x.id) && x.power > (it?.power ?? 0));
-    return `<button class="gr-slot ${it ? 'on' : ''}" data-slot="${k}" style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" aria-label="${SlotName(k)}: ${it ? `${esc(it.name)}, +${it.power} power` : 'empty'}${better ? ', a stronger piece is free' : ''}">
+    return `<button class="gr-slot ${it ? 'on' : ''}" data-slot="${k}" style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" aria-label="${SlotName(k)}: ${it ? `${esc(it.name)}, +${it.power} power` : 'empty'}${better ? ', a stronger piece is ready' : ''}">
       <span class="gr-art">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(k === 'armor' ? 'armor' : k)}</span>
       <span class="gr-cap"><small>${SlotName(k)}</small><b>${it ? `+${it.power}` : 'Empty'}</b></span>${better ? '<i class="gr-up" aria-hidden="true"></i>' : ''}</button>`;
   };
@@ -115,9 +115,10 @@ function heroCard(h: CHero) {
   const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid), l = h.lvl ?? 1, cap = G.lvlCap(), cost = G.lvlCost(h);
   const ok = S.gold >= cost.gold && (S.dust ?? 0) >= cost.dust, sq = G.top3().some(t => t.id === h.id), away = G.onExped(h.id);
   // v20: gear is yours, not the hero's: the card shows what every hero wears and a way to the Gear screen.
-  const gear = `<div class="hc20-kit"><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit()[slot]);
+  const anyGear = SLOTS.some(slot => S.items.some(x => x.id === G.kit()[slot]));
+  const gear = `<button class="hc20-kit" data-act="gear"><span class="hc20-kit-t">${anyGear ? 'Wears your gear' : 'No gear equipped'}<b>${anyGear ? 'Change gear' : 'Equip gear'}</b></span><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit()[slot]);
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>
-    <span class="hc20-kit-t">Wears your gear</span><button class="btn sm" data-act="gear">Change gear</button></div>`;
+    </span>`;
   const model = G.heroModel(h);
   return `${closeBtn()}<div class="hc16" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color}">
     <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'hc16-art', h.name)}
@@ -180,7 +181,7 @@ function show3d(m: HTMLElement, h: CHero) {
 function openLocked(hid: string) {
   const d = HEROES.find(x => x.id === hid); if (!d) return;
   sheet('lock', () => `${closeBtn()}<div class="hc16 lk"><div class="hc16-stage lk"><span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'hc16-art', '')}<span class="gt-lock" aria-hidden="true">${G.svg(G.ICON.lock, 18)}</span></div>
-    <div class="hc16-info"><h2>Not found yet</h2><p class="sh16-facts"><span>${CLASSES[d.cls].name}</span></p>
+    <div class="hc16-info"><h2>${esc(d.name.split(',')[0])}</h2><p class="sh16-facts"><span>Not found yet</span><span>${CLASSES[d.cls].name}</span></p>
     <p class="sh16-line">Comes out of chests at any tier. Bridge keys, bought on the Market, give the only Mythic and Legendary copies.</p>
     <div class="hc16-acts"><button class="btn primary" data-act="vault">Open chests</button></div></div></div>`,
     m => m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.go('chests'); }));

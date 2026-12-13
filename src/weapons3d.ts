@@ -580,7 +580,7 @@ const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 
 /** v17 round 3: how much larger each weapon is drawn in the run (opts.run), on top of SIZE: Archero-style oversized props,
  *  so every class's weapon reads at a phone's distance (about 28 CSS px or more at 390 px). The card stages keep SIZE. */
-const RUN_SIZE: Record<string, number> = { crossbow: 1.25, rifle: 1.6, pistol: 1.75, hammer: 1.45, blade: 1.55, shield: 1.3, staff: 1.4, injector: 1.5, bow: 1.3 };
+const RUN_SIZE: Record<string, number> = { crossbow: 1.05, rifle: 1.6, pistol: 1.75, hammer: 1.45, blade: 1.55, shield: 1.3, staff: 1.4, injector: 1.5, bow: 1.3 };
 export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
   /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE) and an ink outline of this view-depth factor (outlineMat). */ run?: { outline?: number } } = {}): Armed | null {
   const kind = opts.wcls ? CLASS_WEAPON[opts.wcls] : cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;

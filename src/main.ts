@@ -1158,7 +1158,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (r.hearts) tile('', `${img('heart-sm', 'mimg')}<small>Rift Heart</small>`);
     if (r.gkeys) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Guild key</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Guild chest</small>`);
-    for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${TIER[x.r]} relic</em>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
+    for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${x.fresh ? 'New ' : ''}${TIER[x.r]} relic</em>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
   }
   const title = delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : `${fmtSec(r.seconds)} held`;
   const notes = [
@@ -1487,7 +1487,7 @@ function loot() {
   S.flags.raid = true; S.flags.raids = +(S.flags.raids ?? 0) + 1; S.raid = null; openRift = null; save(); buzz([30, 30, 80]); sfx('loot');
   const m = modal(`<div class="panel haul"><small class="kicker">${rift.name}</small><h2>The haul${shared ? ', shared with allies' : ''}</h2>
     <div class="haul-grid">${got.map(([el, rar], i) => `<span class="htile r${rar}" style="--i:${i};--rc:${RARITY_COLOR[rar]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[rar]}</em></span>`).join('')}
-    <span class="htile gold" style="--i:${got.length}"><i class="coin big"></i><small>+${gold} gold</small></span><span class="htile"><i class="dust big"></i><small>+${dust} dust</small></span>${relic ? `<span class="htile relic t${relic.r}" style="--i:${got.length + 2};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${TIER[relic.r]} relic</em></span>` : ''}</div>
+    <span class="htile gold" style="--i:${got.length}"><i class="coin big"></i><small>+${gold} gold</small></span><span class="htile"><i class="dust big"></i><small>+${dust} dust</small></span>${relic ? `<span class="htile relic t${relic.r}" style="--i:${got.length + 2};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${relic.fresh ? 'New ' : ''}${TIER[relic.r]} relic</em></span>` : ''}</div>
     ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}<button class="btn primary big" id="ok">Take it to the forge</button></div>`);
   m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); go('forge'); render(); });
 }
@@ -1684,7 +1684,7 @@ async function openChestInner(paid = false) {
     <div class="revealrow"><div class="flip">${cardHTML(hero, hero.base, 'big')}</div>
     <div class="loot">${firstChest ? '<p class="muted first-beat">The Heart inside beats once, then settles. Someone new walks out of the light.</p>' : firstPaid ? '<p class="muted first-beat">The key turns like it was cut for this lock alone. On the bridge, they say every one is.</p>' : ''}<p class="bio">${def.line}</p>
       <div class="haul-grid sm"><span class="htile" style="--i:0">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span>
-      ${mats.map(([el, r], i) => `<span class="htile r${r}" style="--i:${i + 1};--rc:${RARITY_COLOR[r]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[r]}</em></span>`).join('')}<span class="htile relic t${relic.r}" style="--i:${mats.length + 1};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${TIER[relic.r]} relic</em></span></div>
+      ${mats.map(([el, r], i) => `<span class="htile r${r}" style="--i:${i + 1};--rc:${RARITY_COLOR[r]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[r]}</em></span>`).join('')}<span class="htile relic t${relic.r}" style="--i:${mats.length + 1};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${relic.fresh ? 'New ' : ''}${TIER[relic.r]} relic</em></span></div>
       ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}</div></div>
     <button class="btn primary big" id="ok">Add to squad</button></div>`);
   m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); render(); });
@@ -1755,7 +1755,7 @@ function gearPicker(_hid: string, slot: string) {
   const free = S.items.filter(x => x.slot === slot && !listed(x.id)).sort((a, b) => b.power - a.power);
   const m = modal(`<div class="panel picker"><h2>${SlotName(slot)}</h2>
     <div class="pick-list">${free.map(x => `<button class="pick ${x.id === cur ? 'on' : ''}" data-pick="${x.id}" style="--rc:${RARITY_COLOR[x.rarity]}">${itemImg(x.icon, 'eq-ic')}<span><b>${x.name}${x.serial ? ' #' + x.serial : ''}</b><small>+${x.power} power, ${RARITY[x.rarity]}</small></span></button>`).join('') || `<p class="muted">No ${slotName(slot)} yet. Forge one: the Book shows which mixes make ${slot === 'armor' ? 'armour' : 'a ' + slot}.</p>`}
-    ${cur ? '<button class="pick none" data-pick="">Take it off</button>' : ''}</div><button class="btn ghost" id="ok">Close</button></div>`);
+    ${cur ? '<button class="pick none" data-pick="">Unequip</button>' : ''}</div><button class="btn ghost" id="ok">Close</button></div>`);
   m.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => {
     if (b.dataset.pick) kit()[slot] = b.dataset.pick; else delete kit()[slot];
     closeModal(m); save(); sfx('equip'); render();

@@ -45,7 +45,7 @@ type Spot = [number, number];
 type LayoutName = 'tall' | 'wide';
 const LAYOUTS: Record<LayoutName, Record<string, Spot>> = {
   tall: { rift: [0, 12.2], furnace: [-2.5, 9.1], hall: [2.5, 9.1], keep: [0, 4.6], gate: [-3.0, 2.1], tower: [3.0, 2.1],
-    vault: [-2.1, -2.7], sluice: [2.4, -2.2], plot: [-2.4, -6.7], market: [2.2, -7.2], relics: [0, -10.2],
+    vault: [-2.1, -2.7], sluice: [2.4, -2.2], plot: [-2.4, -6.7], market: [2.2, -7.2], relics: [0, -10.7],
     // v16: land the Rift gives back as the Keep grows (main.ts sends these plots only once their land is open)
     armory: [-2.5, -11.9], shrine: [2.5, -11.9], workshop: [-2.6, -16.8], beacon: [2.6, -16.8] },
   wide: { rift: [0, 9.0], furnace: [-3.6, 6.2], hall: [3.6, 6.2], keep: [0, 3.2], gate: [-7.0, 3.0], tower: [7.0, 3.0],
@@ -635,6 +635,12 @@ export function createTown(opts: TownOpts): Town | null {
       const sx = x0 + R() * (x1 - x0), sy = y0 + R() * ySpan;
       if (!free(sx, sy, 0.4, 0.5) || dPath(sx, sy) > 1.0 || !sprFree(sx, sy, 0.9)) continue;
       spr.push([i % 2 ? 'barrels' : 'crates', sx, sy, 0.8 + R() * 0.15]); i++;
+    }
+    // r3: a low stockpile or two on the open grass at the front, where nothing tall may stand
+    for (let i = 0, tries = 0; i < (vertical ? 1 : 3) && tries < 600; tries++) {
+      const sx = x0 + R() * (x1 - x0), sy = y0 + R() * ySpan * 0.3;
+      if (!free(sx, sy, 0.55, 0.45) || !sprFree(sx, sy, 1)) continue;
+      spr.push([i % 2 ? 'crates' : 'barrels', sx, sy, 0.85]); if (free(sx + 0.75, sy + 0.1, 0.45, 0.4)) spr.push(['crystals', sx + 0.75, sy + 0.1, 0.6]); i++;
     }
     // far props first, so nearer ones draw over them
     spr.sort((a, b) => b[2] - a[2]).forEach(([n, sx, sy, w], i) => {
