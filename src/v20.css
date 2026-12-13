@@ -323,3 +323,8 @@ body:has(.t3-movebar) .hub-rift, body:has(.t3-movebar) .hubq { visibility: hidde
 .t3l .plaque.tapq.has-take .take { margin: 0; padding: 0; background: none; color: #e9fbff; font-weight: 800; font-size: 13px; box-shadow: none; }
 /* v23 round 7: the bubble sits on the tap's top at any zoom (--h: label to the sprite's top, set by town3d) */
 .t3l .plaque.tapq.has-take { transform: translateY(calc(-22px - var(--h, 50px))); }
+/* v24 (owner): simple name captions are back: plain small text beside the level chip, no sign plate */
+.t3 .plaque:not(.has-take):not(.tapq) { background: none; box-shadow: none; padding: 0; gap: 4px; }
+.t3 .plaque:not(.has-take):not(.tapq) b { position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+  font: 650 11px/1.15 var(--ui); color: #f6f1e6; letter-spacing: .01em; text-shadow: 0 1px 1px #000, 0 0 5px #000, 0 0 9px #141824; }
+.t3 .plaque:not(.has-take):not(.tapq):not(:has(i)):not(:has(small)) { display: inline-flex; }
