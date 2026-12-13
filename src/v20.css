@@ -308,3 +308,18 @@ body:has(.t3-movebar) .hub-rift, body:has(.t3-movebar) .hubq { visibility: hidde
 }
 @media (max-width: 899px) { .riftside.t3on.t3on .hub-rift { bottom: calc(var(--dock-h) + var(--safe-b) + 14px) !important; } }
 @media (max-width: 370px) { .riftside.t3on.t3on .hubq .qb { width: 46px !important; } .riftside.t3on.t3on .hubq .qb .qb-ic { width: 32px !important; height: 32px !important; } }
+/* v23: the land line under Build a Rift Tap */
+.bsheet.v16 .bs-land { margin: 4px 0 0; font: 500 13px/1.4 var(--ui); color: #a9b0bd; }
+/* v23: a Rift Tap shows its plaque only when it has dust to collect (or has keyboard focus) */
+.t3l .plaque.tapq:not(.has-take) { visibility: hidden; }
+.t3l .tb:focus-visible .plaque.tapq { visibility: visible; }
+/* v23 round 2: a ready Rift Tap shows one small round dust bubble, not a name plaque */
+.t3l .plaque.tapq.has-take { min-width: 0; padding: 3px 9px 3px 6px; border-radius: 999px; gap: 4px; background: linear-gradient(180deg, #22303f, #141824); border: 2px solid #3fe6ff; box-shadow: 0 0 10px #3fe6ff66, 0 3px 6px #0008; }
+.t3l .plaque.tapq.has-take b, .t3l .plaque.tapq.has-take i { display: none; }
+.t3l .plaque.tapq.has-take { transform: translateY(-40px); position: relative; }
+.t3l .plaque.tapq.has-take::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: #3fe6ff; border-bottom: 0; }
+.t3l .plaque.tapq.has-take .take img { width: 16px; height: 16px; vertical-align: -3px; margin-right: 3px; }
+.sr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.t3l .plaque.tapq.has-take .take { margin: 0; padding: 0; background: none; color: #e9fbff; font-weight: 800; font-size: 13px; box-shadow: none; }
+/* v23 round 7: the bubble sits on the tap's top at any zoom (--h: label to the sprite's top, set by town3d) */
+.t3l .plaque.tapq.has-take { transform: translateY(calc(-22px - var(--h, 50px))); }

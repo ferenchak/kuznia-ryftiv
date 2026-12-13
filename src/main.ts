@@ -75,6 +75,8 @@ interface State extends EconState {
   kit?: Record<string, string>; relics?: Record<number, [number, number]>;
   /** v21 build anywhere: where the player put each building on the shard (island units). */
   town?: { pos?: Record<string, [number, number]> };
+  /** v23: Rift Taps the player built (as many as the shard can hold) and land brought back from the Rift */
+  taps?: { id: string; lv: number; t: number }[]; land?: { pieces: number; bits: number; seen?: number };
   dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
   avatar?: string; crest?: [number, number];
   hold?: { depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' };
@@ -637,7 +639,7 @@ function homeView() {
   if (!coachVisit && !coachSeen()) coachVisit = true;
   const en = energy();
   const overlays = `<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy">${img('ic-hold-sm', 'hr-ic', '')}<span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
-    <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge + taskBadge)}${use3d() ? '' : bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M12 20V7M6.5 12.5L12 7l5.5 5.5M5 4h14"/>', 28)}</span>`)}${quick('', 'Story', 'ic-story', 0, 'story')}${quick('q-nb', 'Neighbours', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M3 9c2-1.5 5-1.5 7 0l-3.5 4zM14 6c2-1.5 5-1.5 7 0l-3.5 4zM8 16c2-1.5 6-1.5 8 0l-4 5z"/>', 28)}</span>`)}</div>
+    <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge + taskBadge)}${use3d() ? '' : bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M12 20V7M6.5 12.5L12 7l5.5 5.5M5 4h14"/>', 28)}</span>`)}${use3d() ? quick('q-build', 'Build', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M14 4l6 6-3 3-6-6zM11 7L4 14v6h6l7-7"/>', 28)}</span>`) : ''}${quick('', 'Story', 'ic-story', 0, 'story')}${quick('q-nb', 'Neighbours', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M3 9c2-1.5 5-1.5 7 0l-3.5 4zM14 6c2-1.5 5-1.5 7 0l-3.5 4zM8 16c2-1.5 6-1.5 8 0l-4 5z"/>', 28)}</span>`)}</div>
     ${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
   // v15: the Town in 3D (town3d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
@@ -668,6 +670,9 @@ function homeView() {
         ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open a chest. Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${(S.bkeys ?? 0) + S.keys} ${(S.bkeys ?? 0) + S.keys === 1 ? 'key' : 'keys'}"><span class="plaque has-take"><b>Temple of Keys</b><em class="take" aria-hidden="true">Open${S.chests > 1 ? ` ×${S.chests}` : ''}</em></span></button>`
           : `<button class="tb vault-obj" data-tab="chests" aria-label="Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><span class="plaque"><b>Temple of Keys</b>${S.chests ? `<i class="ct" aria-hidden="true">×${S.chests}</i>` : ''}</span></button>`}</div>
       <div class="t3l" data-pick="relics"><button class="tb" data-tab="relics" aria-label="Relic Hall: ${relicCount()} of ${RELICS.length} relics found"><span class="plaque"><b>Relic Hall</b>${relicNew() ? '<i class="updot" aria-hidden="true"></i>' : ''}</span></button></div>
+      ${(() => { // v23: one bubble for all ready taps, on the front-most one, with the total they hold
+        const rdy = (t: { lv: number; t: number }) => tapStored(t) >= TAP_RATE[t.lv] * TAP_HOURS / 4, lead = (S.taps ?? []).filter(rdy).sort((a, b) => (S.town?.pos?.[a.id]?.[1] ?? 0) - (S.town?.pos?.[b.id]?.[1] ?? 0))[0]?.id;
+        return (S.taps ?? []).map(t => { const ready = t.id === lead, st = ready ? tapsStored() : tapStored(t); return `<div class="t3l" data-pick="${t.id}"><button class="tb" data-tap="${t.id}" aria-label="${ready ? `Rift Tap, level ${t.lv}: collect ${tapsStored()} Rift Dust` : `Rift Tap, level ${t.lv}, ${st} Rift Dust stored`}"><span class="plaque tapq tl${t.lv} ${ready ? 'has-take' : ''}"><b>Rift Tap</b><i>${t.lv}</i>${ready ? `<em class="take" aria-hidden="true"><img src="${ART('ic-dust-sm')}" alt="">+${st}</em>` : ''}</span></button></div>`; }).join(''); })()}
     </div></div>
     ${overlays}
   </section>`;
@@ -709,6 +714,7 @@ function townPlots(): import('./town3d').TownPlot[] {
   out.push({ key: 'plot', kind: 'npc', art: ART('npc-hordiy-sm'), state: bl('keep') >= 6 ? 'empty' : 'locked' });
   out.push({ key: 'vault', kind: 'bld', art: ART(`b-vault-${stageOf(Math.max(1, bl('keep')))}-sm`), scale: 1.12, state: 'built', ring: ring === 'vault' }); // v20: the chest waits inside the Temple of Keys
   out.push({ key: 'relics', kind: 'bld', art: ART('b-relics-1-sm'), state: 'built' });
+  if (townPos()) for (const t of S.taps ?? []) if (S.town?.pos?.[t.id]) out.push({ key: t.id, kind: 'tap', art: `/img/v22/b-tap-${t.lv}.webp?v=1`, state: 'built' });
   return out;
 }
 // v16: the island grows. Keep 3 and Keep 5 each raise new land with two buildings; the first Town visit after
@@ -734,14 +740,75 @@ function landSeen() {
   setTimeout(() => show(0), reduced() ? 300 : 2600);
 }
 // v21 build anywhere: the player's spots and the shard's size go to the 3D island; a long press or the sheet's Move lifts a building.
-const shardStage = () => landStage();
+// v23 (owner rule): the shard grows a row of cells at a time. Keep milestones give rows for sure; land pieces from the
+// Rift add one row each, up to LAND_MAX, and each piece needs more Driftstone than the one before.
+const LAND_MAX = 8;
+const landNeed = (pieces: number) => 2 + pieces * 2;
+const shardStage = () => [0, 2, 6][landStage()] + Math.min(LAND_MAX, S.land?.pieces ?? 0);
+const TAP_RATE = [0, 4, 8, 14], TAP_HOURS = 8, TAP_MAX = 3;
+const tapCost = (n: number) => Math.round(150 * Math.pow(1.6, n));
+const tapUp = (lv: number) => ({ gold: 300 * lv * lv, dust: 30 * lv });
+const tapStored = (t: { lv: number; t: number }, now = Date.now()) => Math.floor(Math.min(TAP_RATE[t.lv] * TAP_HOURS, TAP_RATE[t.lv] * (now - t.t) / 3600000));
+const tapsStored = () => (S.taps ?? []).reduce((a, t) => a + tapStored(t), 0);
+function collectTaps() {
+  const n = tapsStored(); if (!n) return 0;
+  const now = Date.now();
+  for (const t of S.taps ?? []) { const got = tapStored(t, now); if (got) t.t = TAP_RATE[t.lv] * TAP_HOURS <= got ? now : t.t + got / TAP_RATE[t.lv] * 3600000; }
+  S.dust = (S.dust ?? 0) + n; save(); sfx('coin'); track('taps_collected', { dust: n, taps: S.taps?.length ?? 0 }); return n;
+}
+/** the custom (build anywhere) plan is on once anything was moved, a Tap was built, or land came back */
+const townPos = () => S.town?.pos ?? ((S.taps?.length || S.land?.pieces) ? {} : null);
+function buildTap() {
+  if (!town3d || tab !== 'home') return;
+  const n = S.taps?.length ?? 0, cost = tapCost(n);
+  if (S.gold < cost) { toast(`You need ${cost} gold for a Rift Tap.`); return; }
+  if (!S.town?.pos) { S.town = { ...(S.town ?? {}), pos: {} }; town3d.setLayout({}, shardStage()); }
+  const id = `tap${Date.now().toString(36)}`, spot = town3d.freeSpot(id);
+  if (!spot) { toast('No room left on the shard. Bring Driftstone back from the Rift to grow it.'); return; }
+  S.gold -= cost; (S.taps ??= []).push({ id, lv: 1, t: Date.now() }); S.town.pos = { ...S.town.pos, [id]: spot }; save(); render();
+  track('tap_built', { n: n + 1 });
+  setTimeout(() => startMove(id, { title: 'New Rift Tap', done: () => { const lv = document.getElementById('tap-live') ?? Object.assign(document.body.appendChild(document.createElement('div')), { id: 'tap-live', className: 'sr-live' }); lv.setAttribute('role', 'status'); lv.textContent = `Rift Tap built. It fills with Rift Dust over ${TAP_HOURS} hours.`; }, cancel: () => {
+    S.taps = (S.taps ?? []).filter(t => t.id !== id); if (S.town?.pos) delete S.town.pos[id]; S.gold += cost; save(); render(); } }), 500);
+}
+function tapSheet(id: string) {
+  const t = (S.taps ?? []).find(x => x.id === id); if (!t) return;
+  const st = tapStored(t), up = t.lv < TAP_MAX ? tapUp(t.lv) : null, can = !!up && S.gold >= up.gold && (S.dust ?? 0) >= up.dust;
+  const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
+    <div class="bs-top"><img class="bs-thumb" src="/img/v22/b-tap-${t.lv}.webp?v=1" alt="" decoding="async">
+      <div><h2>Rift Tap</h2><p class="bs-lvl">Level ${t.lv}</p><p class="bs-what">Draws Rift Dust from the seam under the shard.</p></div></div>
+    <p class="bs-fx">${TAP_RATE[t.lv]} dust an hour, holds ${TAP_RATE[t.lv] * TAP_HOURS}${up ? `.<br>Level ${t.lv + 1}: ${TAP_RATE[t.lv + 1]} an hour, holds ${TAP_RATE[t.lv + 1] * TAP_HOURS}.` : '.'}</p>
+    <div class="bs-store">${st || tapsStored() ? `<span>Stored <b>${st}</b> Rift Dust</span><button class="btn teal sm" id="tap-take">${(S.taps ?? []).length > 1 ? 'Collect all' : 'Collect'}</button>` : `<span>Empty. It refills over ${TAP_HOURS} hours.</span>`}</div>
+    <div class="bs-act">${up ? `<button class="btn primary big" id="tap-up" ${can ? '' : 'disabled'}>${can ? `Level ${t.lv + 1} for ${fmtN(up.gold)} gold, ${fmtN(up.dust)} dust` : (S.gold < up.gold && (S.dust ?? 0) < up.dust ? 'Need more gold and dust' : S.gold < up.gold ? 'Need more gold' : 'Need more dust')}</button>` : '<p class="bs-max">Highest level</p>'}</div>
+    <button class="ec-link bs-move" id="tap-move">Move the Rift Tap</button></div>`);
+  const close = () => closeModal(m);
+  m.querySelector<HTMLButtonElement>('#bx')!.onclick = close;
+  { const tb = m.querySelector<HTMLButtonElement>('#tap-take'); if (tb) tb.onclick = () => { const n = collectTaps(); close(); render(); if (n) toast(`+${n} Rift Dust`); }; }
+  m.querySelector<HTMLButtonElement>('#tap-up')?.addEventListener('click', () => { if (!up) return; collectTaps(); S.gold -= up.gold; S.dust = (S.dust ?? 0) - up.dust; t.lv++; save(); sfx('equip'); track('tap_upgraded', { lv: t.lv }); close(); render(); toast(`Rift Tap reached level ${t.lv}.`); });
+  m.querySelector<HTMLButtonElement>('#tap-move')!.onclick = () => { close(); startMove(id, { title: 'Move the Rift\u00a0Tap' }); };
+}
+function landGrew() {
+  const ld = S.land; if (!ld || (ld.seen ?? 0) >= ld.pieces) return;
+  ld.seen = ld.pieces; save(); sfx('go'); toast('The Rift gave back land. The shard grew by a row.', 'epic');
+}
+function buildSheet() {
+  const n = S.taps?.length ?? 0, cost = tapCost(n), lp = S.land?.pieces ?? 0, bits = S.land?.bits ?? 0;
+  const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
+    <div class="bs-top"><img class="bs-thumb" src="/img/v22/b-tap-1.webp?v=1" alt="" decoding="async">
+      <div><h2>Build a Rift Tap</h2><p class="bs-lvl">${n ? `${n} built` : 'None built yet'}</p><p class="bs-what">Draws Rift Dust for the Forge, heroes and buildings. Build as many as the shard can hold.</p></div></div>
+    <p class="bs-fx">${TAP_RATE[1]} dust an hour. Up to ${TAP_RATE[TAP_MAX]} at level ${TAP_MAX}.</p>
+    <div class="bs-act"><button class="btn primary big" id="tap-build" ${S.gold >= cost ? '' : 'disabled'}>${S.gold >= cost ? `Build for ${fmtN(cost)} gold` : `Need ${fmtN(cost - S.gold)} more gold`}</button></div>
+    <p class="bs-land">${lp >= LAND_MAX ? 'The shard is as big as it can grow.' : `Driftstone ${bits} of ${landNeed(lp)} for a new row of land. Runs that reach room 5 can find it.`}</p></div>`);
+  const close = () => closeModal(m);
+  m.querySelector<HTMLButtonElement>('#bx')!.onclick = close;
+  m.querySelector<HTMLButtonElement>('#tap-build')!.onclick = () => { close(); buildTap(); };
+}
 const MOVE_NAME: Record<string, string> = { market: 'Market', vault: 'Temple of Keys', relics: 'Relic Hall', plot: 'Listening Well' };
-function startMove(key: string, o: { title?: string; say?: string; done?: () => void; noCancel?: boolean } = {}) {
+function startMove(key: string, o: { title?: string; say?: string; done?: () => void; noCancel?: boolean; cancel?: () => void } = {}) {
   if (!town3d || tab !== 'home') return;
   document.querySelector('.t3-movebar')?.remove();
-  const name = MOVE_NAME[key] ?? bDef(key as BId)?.name ?? 'Building';
-  const bar = document.createElement('div'); bar.className = 't3-movebar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', `Move ${name}`);
-  const sayOk = o.say ?? 'Tap or drag to pick its spot.';
+  const name = key.startsWith('tap') ? 'Rift Tap' : MOVE_NAME[key] ?? bDef(key as BId)?.name ?? 'Building';
+  const bar = document.createElement('div'); bar.className = 't3-movebar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', o.title ?? `Move ${name}`);
+  const sayOk = o.say ?? 'Pick open ground, or drag it.';
   bar.innerHTML = `<p><b>${o.title ?? `Move ${name}`}</b><span id="mv-say">${sayOk}</span></p><div>${o.noCancel ? '' : '<button class="btn" id="mv-no">Cancel</button>'}<button class="btn primary" id="mv-ok">Place here</button></div>`;
   app.appendChild(bar);
   const ok = bar.querySelector<HTMLButtonElement>('#mv-ok')!, say = bar.querySelector<HTMLElement>('#mv-say')!;
@@ -750,13 +817,14 @@ function startMove(key: string, o: { title?: string; say?: string; done?: () => 
   const fresh = !S.town?.pos; if (fresh) town3d.setLayout({}, shardStage());
   const lift = () => {
     if (!town3d || !bar.isConnected) return;
-    const started = town3d.beginMove(key, free => { ok.disabled = !free; say.textContent = free ? sayOk : 'No room there. Pick open ground on the shard.'; });
+    const started = town3d.beginMove(key, free => { ok.disabled = !free; say.textContent = free ? sayOk : 'No room there. Try open ground.'; });
     if (!started) bar.remove();
   };
   if (fresh) setTimeout(lift, 450); else lift();
   const done = (commit: boolean) => {
     const spot = town3d?.endMove(commit) ?? null; bar.remove();
-    if (!spot && fresh) town3d?.setLayout(null, shardStage());
+    if (!spot && fresh) town3d?.setLayout(townPos(), shardStage());
+    if (!spot && o.cancel) o.cancel();
     if (spot) { S.town = S.town ?? {}; S.town.pos = { ...(S.town.pos ?? {}), [key]: spot }; save(); sfx('equip'); track('building_moved', { key }); render(); if (o.done) o.done(); else toast(`${name} moved.`); }
   };
   ok.onclick = () => done(true); const no = bar.querySelector<HTMLButtonElement>('#mv-no'); if (no) no.onclick = () => done(false);
@@ -764,7 +832,7 @@ function startMove(key: string, o: { title?: string; say?: string; done?: () => 
 }
 function mountTown() {
   const host = app.querySelector<HTMLElement>('#t3'); if (!host) return;
-  if (town3d) { town3d.setLayout(S.town?.pos ?? null, shardStage()); town3d.attach(host); town3d.update(townPlots()); landSeen(); return; }
+  if (town3d) { town3d.setLayout(townPos(), shardStage()); town3d.attach(host); town3d.update(townPlots()); landSeen(); landGrew(); return; }
   if (town3dLoading) return;
   town3dLoading = true;
   const fail = () => { town3dFailed = true; town3d?.dispose(); town3d = null; if (tab === 'home') render(); };
@@ -1127,6 +1195,24 @@ function flyLoot(root: HTMLElement) {
     }
   }
 }
+function flyDust(from: DOMRect[], n: number) {
+  const dst = document.querySelector<HTMLElement>('.hud .chip[data-info="dust"]'), live = document.getElementById('tap-live') ?? Object.assign(document.body.appendChild(document.createElement('div')), { id: 'tap-live', className: 'sr-live' });
+  live.setAttribute('role', 'status'); live.textContent = `+${n} Rift Dust`;
+  const num = dst?.querySelector('b'); if (num && !reduced()) num.textContent = fmtN((S.dust ?? 0) - n); // the number lands with the dust
+  const pulse = () => { if (num) num.textContent = fmtN(S.dust ?? 0); return dst?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', filter: 'brightness(1.5)' }, { transform: 'scale(1)' }], { duration: 360, easing: 'ease-out' }); };
+  if (!dst) { toast(`+${n} Rift Dust`); return; }
+  if (reduced()) { pulse(); return; }
+  const b = dst.getBoundingClientRect();
+  from.forEach((a, j) => { for (let i = 0; i < 4; i++) {
+    const e = document.createElement('img'); e.src = ART('ic-dust-sm'); e.className = 'fly-loot'; e.alt = '';
+    const x0 = a.left + 4 + i * 5, y0 = a.top - 4, dx = b.left + 16 - (x0 + 14), dy = b.top + b.height / 2 - (y0 + 14);
+    e.style.left = `${x0}px`; e.style.top = `${y0}px`; document.body.appendChild(e);
+    const an = e.animate([{ transform: 'translate(0,0) scale(.8)', opacity: 1 }, { transform: `translate(${dx * 0.4}px, ${dy * 0.5 - 30}px) scale(1.05)`, opacity: 1, offset: 0.45 }, { transform: `translate(${dx}px, ${dy}px) scale(.5)`, opacity: 0.3 }],
+      { duration: 640, delay: j * 90 + i * 50, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'both' });
+    an.onfinish = () => e.remove(); setTimeout(() => e.remove(), 1600);
+  } });
+  setTimeout(pulse, 600 + from.length * 90);
+}
 function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean, r: import('./rift').RunResult, mode: 'delve' | 'hold' = 'hold') {
   const hs = holdState(), mult = 1 + 0.25 * (depth - 1), delve = mode === 'delve';
   const prevRooms = (hs.rooms ?? {})[depth] ?? 0, reached = r.floorCleared ? floorRooms(tutorial) : r.rooms, prevBest = hs.best[depth] ?? 0;
@@ -1135,7 +1221,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   // Legacy scoring for a rift build without banked gold: a cleared floor counts like 5:00 held, each of the 50 rooms like 6 s.
   const sec = delve ? (r.floorCleared ? 300 : r.rooms * 300 / floorRooms(false)) : r.seconds;
   const died = delve && !r.floorCleared && !r.left, lost = r.lostRoom ?? (died ? r.rooms + 1 : undefined);
-  let gold = 0, dust = 0, chest = false, opened = 0, refund = false, relicsGot: import('./relics').Relic[] = [];
+  let gold = 0, dust = 0, chest = false, opened = 0, refund = false, landGot = 0, relicsGot: import('./relics').Relic[] = [];
   const ore: [El, Rarity][] = [], msGot: Ms[] = [];
   if (!practice) {
     hs.runs++;
@@ -1155,6 +1241,11 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     }
     if (ore.length) S.flags.oreRun = true;
     if (delve && !tutorial) relicsGot = runRelics(depth, reached, r.floorCleared);
+    // v23: a run that reached room 5 may bring back Driftstone; enough of it grows the shard by a row of land
+    if (delve && !tutorial && reached >= 5 && (S.land?.pieces ?? 0) < LAND_MAX && rnd() < 0.35) {
+      const ld = (S.land ??= { pieces: 0, bits: 0 }); ld.bits++; landGot = 1;
+      if (ld.bits >= landNeed(ld.pieces)) { ld.bits -= landNeed(ld.pieces); ld.pieces++; landGot = 2; track('land_grown', { pieces: ld.pieces }); }
+    }
     S.gold += gold; S.dust = (S.dust ?? 0) + dust; r.hearts = Math.max(0, Math.min(r.hearts, 2 - hs.hearts)); r.gkeys = Math.max(0, Math.min(r.gkeys, 1 - hs.keys));
     S.hearts += r.hearts; hs.hearts += r.hearts; S.bkeys = (S.bkeys ?? 0) + r.gkeys; hs.keys += r.gkeys;
     S.xp = (S.xp ?? 0) + 10 + (delve ? (tutorial ? 5 : 2) * reached : Math.floor(sec / 6));
@@ -1195,6 +1286,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (r.hearts) tile('', `${img('heart-sm', 'mimg')}<small>Rift Heart</small>`);
     if (r.gkeys) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Guild key</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Guild chest</small>`);
+    if (landGot) tile('land', `<img class="mimg" src="/img/v20/town/crystals.webp?v=1" alt=""><small>${landGot === 2 ? 'A row of land' : 'Driftstone'}</small><em>${landGot === 2 ? 'The shard grows a row' : `${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`}</em>`, '#3fe6ff', landGot === 2 ? 'A row of land: the shard grows' : `Driftstone, ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`);
     for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${x.fresh ? 'New ' : ''}${TIER[x.r]} relic</em>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
   }
   const title = delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : `${fmtSec(r.seconds)} held`;
@@ -1980,7 +2072,7 @@ async function prologue() {
     await say(`${name}: "Everything is fine. Just a new address."`, 'Next'); if (!proOn) return;
     await say(`${name}: "First, a Keep. Then we build anywhere."`, 'Place the Keep'); if (!proOn) return;
     pro.close(); el.querySelector('.pro-cap')!.remove();
-    startMove('keep', { title: 'Your Keep', say: 'Tap or drag to pick its spot.', noCancel: true, done: () => { toast('The Keep stands. Our old workshops came too.', 'epic'); end(true); } });
+    startMove('keep', { title: 'Your Keep', say: 'Pick open ground, or drag it.', noCancel: true, done: () => { toast('The Keep stands. Our old workshops came too.', 'epic'); end(true); } });
   } catch { end(false); }
 }
 function tale() {
@@ -2106,6 +2198,13 @@ function bind() {
   document.getElementById('q-gift')?.addEventListener('click', giftSheet);
   document.getElementById('q-raid')?.addEventListener('click', () => openRaidSend());
   document.getElementById('q-up')?.addEventListener('click', () => upgradesSheet());
+  document.getElementById('q-build')?.addEventListener('click', () => { sfx('tap'); buildSheet(); });
+  // v23: a ready Rift Tap (its dust bubble shows) collects every tap's dust, which flies up to the dust pill; any other tap opens its sheet
+  app.querySelectorAll<HTMLButtonElement>('[data-tap]').forEach(b => b.onclick = () => {
+    sfx('tap'); if (!b.querySelector('.has-take')) { tapSheet(b.dataset.tap!); return; }
+    const from = [...app.querySelectorAll<HTMLElement>('.plaque.tapq.has-take .take')].map(e => e.getBoundingClientRect());
+    const n = collectTaps(); render(); flyDust(from, n);
+  });
   document.getElementById('guide')?.addEventListener('click', () => { const st = nextStep(); if (st.tab === 'hold') go('rift'); else if (st.ring === 'tasks') tasksSheet(); else if (st.ring) buildingSheet(st.ring as BId); else go(st.tab as Tab); });
   document.getElementById('mute2')?.addEventListener('click', () => { setMuted(!isMuted()); render(); });
   document.getElementById('sc-prev')?.addEventListener('click', () => { showIdx--; sfx('tap'); render(); });

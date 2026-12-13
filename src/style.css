@@ -2020,3 +2020,8 @@ html.in-stage .dock { grid-template-columns: repeat(5, minmax(0, 116px)); }
 .gt-tag, .gt-hint, .hc16-slot small, .hc16-moves button { font-size: 12px; }
 .ec-chip small, .hu-name small, .rd-rift .ec-what small { font-size: 12px; }
 .hu-name small { color: #a8b0c0; }
+
+/* v23: the dust chip uses the same dish as the HUD dust pill */
+.ec-chip .dust { background: url(/art/v3/ic-dust-sm.webp?r=12) center / contain no-repeat; clip-path: none; }
+/* v23: no backdrop blur on wide screens: at the desktop stage's edge it mirrored the dock and the Rift button */
+@media (min-width: 701px) { .modal { backdrop-filter: none !important; background: #141824d9 !important; } }

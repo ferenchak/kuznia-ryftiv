@@ -16,7 +16,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 export type PlotState = 'built' | 'empty' | 'locked' | 'building' | 'ready';
-export type PlotKind = 'big' | 'bld' | 'chest' | 'npc';
+export type PlotKind = 'big' | 'bld' | 'chest' | 'npc' | 'tap';
 export interface TownPlot { key: string; kind: PlotKind; art?: string; scale?: number; state: PlotState; ring?: boolean;
   /** v16: this plot's land has just risen: the island eases out to show it. */
   fresh?: boolean }
@@ -44,6 +44,8 @@ export interface Town {
   levelUp(key: string, stageUp: boolean): void;
   /** v21 build anywhere: the player's own spots (null = the designed layout) and the shard's size (0..2, grows with the Keep). */
   setLayout(pos: Record<string, Spot2> | null, stage: number): void;
+  /** v23: the first free spot for a plot of this kind (front of the shard first), or null when the shard is full. */
+  freeSpot(key: string): Spot2 | null;
   /** v21: lift a building; a ghost follows taps and drags over a snap grid. cb says whether the spot is free. */
   beginMove(key: string, cb: (ok: boolean) => void): boolean;
   /** Put it down (commit and the spot is free: returns the spot) or drop the move. */
@@ -78,11 +80,13 @@ const LAYOUTS: Record<LayoutName, Record<string, Spot>> = {
     armory: [-11.0, 5.0], shrine: [11.0, 5.0], workshop: [-10.6, -4.2], beacon: [10.6, -4.2] },
 };
 const KIND: Record<LayoutName, Record<PlotKind, { ws: number; pr: number }>> = {
-  tall: { big: { ws: 4.4, pr: 1.55 }, bld: { ws: 3.55, pr: 1.25 }, chest: { ws: 1.2, pr: 0.9 }, npc: { ws: 1.0, pr: 1.05 } },
-  wide: { big: { ws: 4.6, pr: 1.75 }, bld: { ws: 3.7, pr: 1.38 }, chest: { ws: 1.3, pr: 0.95 }, npc: { ws: 1.1, pr: 1.15 } },
+  tall: { big: { ws: 4.4, pr: 1.55 }, bld: { ws: 3.55, pr: 1.25 }, chest: { ws: 1.2, pr: 0.9 }, npc: { ws: 1.0, pr: 1.05 }, tap: { ws: 2.3, pr: 1.0 } },
+  wide: { big: { ws: 4.6, pr: 1.75 }, bld: { ws: 3.7, pr: 1.38 }, chest: { ws: 1.3, pr: 0.95 }, npc: { ws: 1.1, pr: 1.15 }, tap: { ws: 2.4, pr: 1.05 } },
 };
 /** Plots that stand on the first island; the rest appear with the land they stand on. */
 const BASE = new Set(['keep', 'furnace', 'hall', 'gate', 'tower', 'vault', 'sluice', 'plot', 'market', 'relics']);
+/** v23: Rift Taps are keyed tap1, tap2, ... */
+const kindOf = (k: string): PlotKind => k.startsWith('tap') ? 'tap' : KIND_OF[k] ?? 'bld';
 const KIND_OF: Record<string, PlotKind> = { keep: 'big', plot: 'npc' }; // v20: the Vault is a building now, the Temple of Keys
 
 // Screen-aligned ground coordinates (sx right, sy away from the camera) to world.
@@ -573,7 +577,8 @@ export function createTown(opts: TownOpts): Town | null {
   // size per Keep stage, so a building can stand anywhere on it.
   let custom: Record<string, Spot> | null = null, shardStage = 0;
   const LOf = (name: LayoutName): Record<string, Spot> => custom ? { ...LAYOUTS.tall, ...custom } : LAYOUTS[name];
-  const SHARD = [{ x: 5.3, y0: -12.6 }, { x: 5.7, y0: -14.6 }, { x: 6.1, y0: -18.6 }];
+  /** v23: the shard grows a row of cells at a time (stage = rows added: Keep milestones and land brought back from the Rift) */
+  const shardOf = (g: number) => ({ x: Math.min(7.2, 5.3 + 0.13 * g), y0: Math.max(-28.6, -12.6 - g) });
   let baseCh = 1, panTop = false, panBottom = false;
   let content = { u0: 0, u1: 1, v0: 0, v1: 1 }, scale = 40, zoom = 1, pan = { u: 0, v: 0 }, centre = { u: 0, v: 0 };
   let aw = 1, ah = 1;
@@ -588,12 +593,12 @@ export function createTown(opts: TownOpts): Town | null {
     world.clear();
     const L = LOf(name), K = KIND[name], R = rng(name === 'tall' ? 11 : 23);
     const keys = Object.keys(L).filter(k => k !== 'rift' && (BASE.has(k) || landKeys.has(k)));
-    const prOf = (k: string) => K[KIND_OF[k] ?? 'bld'].pr;
+    const prOf = (k: string) => K[kindOf(k)].pr;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const k of keys) { const [sx, sy] = L[k], r = prOf(k) + 0.35; x0 = Math.min(x0, sx - r); x1 = Math.max(x1, sx + r); y0 = Math.min(y0, sy - r); y1 = Math.max(y1, sy + r); }
     const rift = L.rift, RL = name === 'tall' ? 5.2 : 6.4;
     x0 = Math.min(x0, rift[0] - RL / 2); x1 = Math.max(x1, rift[0] + RL / 2); y1 = Math.max(y1, rift[1] + 1.2);
-    if (custom) { const sh = SHARD[shardStage]; x0 = Math.min(x0, -sh.x); x1 = Math.max(x1, sh.x); y0 = Math.min(y0, sh.y0); }
+    if (custom) { const sh = shardOf(shardStage); x0 = Math.min(x0, -sh.x); x1 = Math.max(x1, sh.x); y0 = Math.min(y0, sh.y0); }
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, ax = (x1 - x0) / 2 + (name === 'wide' ? 0.55 : 0.9), ay = (y1 - y0) / 2 + 1.0;
     const outline: THREE.Vector2[] = [];
     for (let i = 0; i < 84; i++) {
@@ -1006,7 +1011,8 @@ export function createTown(opts: TownOpts): Town | null {
     const ins = insets(); aw = Math.max(80, W0 - ins.l - ins.r); ah = Math.max(80, H0 - ins.t - ins.b);
     // Wide screens see the whole island. On a phone the first island fits the free area between the HUD rail and the
     // CTA bar (v17 round 3: no building under any UI); land added later runs below it (a drag shows it).
-    scale = layout === 'tall' ? Math.min(aw / (content.u1 - content.u0), ah / Math.min(content.v1 - content.v0, baseCh)) : Math.min(aw / (content.u1 - content.u0), ah / (content.v1 - content.v0));
+    // v23: a wide screen (desktop) always sees the whole shard, grown rows included
+    scale = layout === 'tall' && W0 / H0 < 1.1 ? Math.min(aw / (content.u1 - content.u0), ah / Math.min(content.v1 - content.v0, baseCh)) : Math.min(aw / (content.u1 - content.u0), ah / (content.v1 - content.v0));
     // centre of the free area, relative to the canvas centre, in px (down and right positive)
     const ox = (ins.l - ins.r) / 2, oy = (ins.t - ins.b) / 2;
     centre = { u: (content.u0 + content.u1) / 2 - ox / scale, v: (content.v0 + content.v1) / 2 + oy / scale };
@@ -1055,7 +1061,7 @@ export function createTown(opts: TownOpts): Town | null {
     // plaque, on the HUD, on the coach bar or on a building that stands in front. v17: place them by importance (something
     // to take, then built, then open sites, then locked plots), front rows first; a plaque that still collides after a
     // small push is hidden (it stays focusable, and a tap on the island still opens its plot).
-    const rank = (el: HTMLElement) => el.querySelector('.has-take, .btag') ? 3 : el.querySelector('.lockpin') ? 0 : el.querySelector('.plaque small') ? 1 : 2;
+    const rank = (el: HTMLElement) => el.querySelector('.tapq') ? 0.5 : el.querySelector('.has-take, .btag') ? 3 : el.querySelector('.lockpin') ? 0 : el.querySelector('.plaque small') ? 1 : 2;
     const hit = (a: DOMRect, b: DOMRect, m = 2) => a.left < b.right - m && a.right > b.left + m && a.top < b.bottom - m && a.bottom > b.top + m;
     const cv = canvas.getBoundingClientRect();
     const blockers = [...document.querySelectorAll<HTMLElement>('.hud, .hubq, .hub-rift, .guide, .dock')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
@@ -1069,7 +1075,8 @@ export function createTown(opts: TownOpts): Town | null {
       arts.push({ key: o.key, r: new DOMRect(cv.left + ax, cv.top + ay, bx - ax, by - ay), y: by });
     }
     const boxes: DOMRect[] = [];
-    const rows = [...labels.values()].filter(el => !el.classList.contains('off')).sort((a, b) => rank(b) - rank(a) || +b.dataset.y! - +a.dataset.y!);
+    // v23: an empty Rift Tap shows no plaque, so it takes no room; a ready tap's bubble gives way to the buildings' badges
+    const rows = [...labels.values()].filter(el => !el.classList.contains('off') && !el.querySelector('.tapq')).sort((a, b) => rank(b) - rank(a) || +b.dataset.y! - +a.dataset.y!);
     for (const el of labels.values()) if (el.classList.contains('off')) el.classList.remove('hid');
     for (const el of rows) {
       const parts = [...el.querySelectorAll<HTMLElement>(':scope > .tb > .plaque, :scope > .tb > .lockpin, :scope > .tb > .npcpin, :scope > .tb > .btag')].map(e => e.getBoundingClientRect());
@@ -1157,28 +1164,33 @@ export function createTown(opts: TownOpts): Town | null {
 
   // ---------- v21: moving a building ----------
   let mv: { key: string; spot: Spot; ok: boolean; cb: (ok: boolean) => void; ghost?: THREE.Mesh; disc: THREE.Mesh } | null = null;
-  const discMat = new THREE.MeshBasicMaterial({ color: 0x6fdc8c, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });
+  const discMat = new THREE.MeshBasicMaterial({ color: 0x6fdc8c, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false, toneMapped: false });
   // the snap grid: slate dots on every half step around the lifted building, shown only while it moves
-  const gridN = 13, gridPos = new Float32Array(gridN * gridN * 3);
+  const gridN = 21, gridPos = new Float32Array(gridN * gridN * 3);
   const gridGeo = new THREE.BufferGeometry(); gridGeo.setAttribute('position', new THREE.BufferAttribute(gridPos, 3));
-  const gridPts = new THREE.Points(gridGeo, new THREE.PointsMaterial({ color: 0xc9d0de, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false }));
+  const gridPts = new THREE.Points(gridGeo, new THREE.PointsMaterial({ map: (() => { // v23: ink diamonds with a brass rim, one per cell, readable on light grass
+    const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d')!;
+    g.beginPath(); g.moveTo(16, 6); g.lineTo(28, 16); g.lineTo(16, 26); g.lineTo(4, 16); g.closePath();
+    g.fillStyle = 'rgba(20,24,36,.62)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(201,154,75,.75)'; g.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), size: 9, sizeAttenuation: false, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }));
   gridPts.visible = false; gridPts.renderOrder = 3; gridPts.frustumCulled = false; scene.add(gridPts);
   /** the shard's outline pulled in a little (k), for keeping the ghost and its grid on the ground */
   const shardIn = (k: number) => { if (!gi) return null; const xs = gi.outline.map(p => p.x), ys = gi.outline.map(p => p.y), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
     return { cx, cy, poly: gi.outline.map(p => new THREE.Vector2(cx + (p.x - cx) * k, cy + (p.y - cy) * k)) }; };
-  const placeGrid = (sx: number, sy: number) => { let i = 0; const sh = shardIn(0.9); for (let a = 0; a < gridN; a++) for (let b = 0; b < gridN; b++) { const gx = sx + (a - 6) * 0.5, gy = sy + (b - 6) * 0.5, w = W(gx, gy, 0.04); if (sh && !inPoly(sh.poly, gx, gy)) w.y = -999; gridPos.set([w.x, w.y, w.z], i); i += 3; } (gridGeo.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true; };
+  const placeGrid = (sx: number, sy: number) => { let i = 0; const sh = shardIn(0.9); for (let a = 0; a < gridN; a++) for (let b = 0; b < gridN; b++) { const gx = sx + (a - 10) * 0.5, gy = sy + (b - 10) * 0.5, w = W(gx, gy, 0.04); if (sh && !inPoly(sh.poly, gx, gy)) w.y = -999; gridPos.set([w.x, w.y, w.z], i); i += 3; } (gridGeo.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true; };
   const toSpot = (x: number, z: number): Spot => [(x - z) / SQ / 2, (-x - z) / SQ / 2];
   const snap = (v: number) => Math.round(v / 0.5) * 0.5;
-  function spotOk(key: string, sx: number, sy: number) {
+  function spotOk(key: string, sx: number, sy: number) { return spotOkPr(key, plots.get(key)?.pr ?? 1.2, sx, sy); }
+  function spotOkPr(key: string, pr: number, sx: number, sy: number) {
     if (!layout || !gi) return false;
-    const L = LOf(layout), o = plots.get(key), pr = o?.pr ?? 1.2, rift = L.rift, RL = gi.RL;
+    const L = LOf(layout), rift = L.rift, RL = gi.RL;
     const xs = gi.outline.map(p => p.x), ys = gi.outline.map(p => p.y), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
     const inner = gi.outline.map(p => new THREE.Vector2(cx + (p.x - cx) * 0.86, cy + (p.y - cy) * 0.86));
     if (!inPoly(inner, sx, sy)) return false;
-    if (custom) { const sh = SHARD[shardStage]; if (Math.abs(sx) > sh.x - pr * 0.6 || sy < sh.y0 + pr * 0.7) return false; }
+    if (custom) { const sh = shardOf(shardStage); if (Math.abs(sx) > sh.x - pr * 0.6 || sy < sh.y0 + pr * 0.7) return false; }
     if (Math.abs(sx - rift[0]) < RL / 2 + 0.6 + pr * 0.6 && Math.abs(sy - rift[1]) < 1.15 + pr) return false;
     if (key !== 'keep' && Math.abs(sx - L.keep[0]) < pr * 0.55 + 0.3 && sy < L.keep[1]) return false; // the Keep's road
-    for (const q of plots.values()) { if (q.key === key) continue; const [qx, qy] = L[q.key] ?? [99, 99]; if (Math.hypot(sx - qx, sy - qy) < pr + q.pr + 0.2) return false; }
+    for (const q of plots.values()) { if (q.key === key) continue; const [qx, qy] = L[q.key] ?? [99, 99]; if (Math.max(Math.abs(sx - qx), Math.abs(sy - qy)) < (pr + q.pr) * 0.86 + 0.1) return false; }
     return true;
   }
   function moveTo(sx: number, sy: number) {
@@ -1187,7 +1199,9 @@ export function createTown(opts: TownOpts): Town | null {
       const sh = shardIn(0.84); if (sh && !inPoly(sh.poly, sx, sy)) { let t = 1; while (t > 0 && !inPoly(sh.poly, sh.cx + (sx - sh.cx) * t, sh.cy + (sy - sh.cy) * t)) t -= 0.04; sx = sh.cx + (sx - sh.cx) * t; sy = sh.cy + (sy - sh.cy) * t; } }
     const spot: Spot = [snap(sx), snap(sy)], o = plots.get(mv.key); mv.spot = spot;
     const ok = spotOk(mv.key, ...spot), w = W(...spot);
-    mv.disc.position.set(w.x, 0.05, w.z); discMat.color.set(ok ? 0x6fdc8c : 0xff5a5a); placeGrid(...spot); gridPts.visible = true;
+    mv.disc.position.set(w.x, 0.05, w.z); discMat.color.set(ok ? 0x6fdc8c : 0xff2a2a); discMat.opacity = ok ? 0.55 : 0.75;
+    // v23: a blocked ghost is drawn over every building, tinted red, so the player sees where it is and why it is refused
+    if (mv.ghost) { const gm = mv.ghost.material as THREE.MeshBasicMaterial; gm.color.setRGB(...(ok ? [0.86, 1.02, 1.12] : [1.0, 0.34, 0.32]) as [number, number, number]); gm.opacity = ok ? 0.8 : 0.9; } placeGrid(...spot); gridPts.visible = true;
     if (mv.ghost && o?.sprite) mv.ghost.position.copy(o.sprite.position).add(new THREE.Vector3(w.x - o.top.x, 0, w.z - o.top.z));
     if (ok !== mv.ok) { mv.ok = ok; mv.cb(ok); }
     invalidate();
@@ -1356,15 +1370,30 @@ export function createTown(opts: TownOpts): Town | null {
     setLayout(pos, stage) {
       const next = pos ? pos as Record<string, Spot> : null; // {} = build anywhere on the shard, nothing moved yet
       if (JSON.stringify(next) === JSON.stringify(custom) && stage === shardStage) return;
-      custom = next; shardStage = Math.max(0, Math.min(2, stage));
+      custom = next; shardStage = Math.max(0, Math.min(16, stage));
       layout = null; resize(); syncLabels(); shadowDirty();
+    },
+    freeSpot(key) {
+      if (!layout) return null;
+      const pr = KIND[layout][kindOf(key)].pr, keep = plots.get(key), sh = shardIn(0.84); let first: Spot2 | null = null;
+      for (let sy = -30; sy <= 14; sy += 0.5) for (const sx of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5, 3, -3, 3.5, -3.5, 4, -4, 4.5, -4.5, 5, -5, 5.5, -5.5, 6, -6]) {
+        if (keep) continue;
+        if (sh && !inPoly(sh.poly, sx, sy)) continue; // the move ghost never goes past this line
+        if (!spotOkPr(key, pr, sx, sy)) continue;
+        first ??= [sx, sy];
+        // v23: a spot picked for the player must stay in view: nothing stands just in front of it (lower sy) in the same column
+        const L = LOf(layout); let hidden = false;
+        for (const q of plots.values()) { if (q.key === key || q.key === 'rift') continue; const [qx, qy] = L[q.key] ?? [99, 99]; if (Math.abs(qx - sx) < (pr + q.pr) * 1.2 && qy < sy && sy - qy < 4) { hidden = true; break; } }
+        if (!hidden) return [sx, sy];
+      }
+      return first;
     },
     beginMove(key, cb) {
       const o = plots.get(key); if (!o || !layout || key === 'rift') return false;
       if (mv) api.endMove(false);
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(o.pr + 0.12, 48).rotateX(-Math.PI / 2), discMat); disc.renderOrder = 3; scene.add(disc);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(o.pr + 0.12, 48).rotateX(-Math.PI / 2), discMat); disc.renderOrder = 10; scene.add(disc);
       let ghost: THREE.Mesh | undefined;
-      if (o.sprite) { const gm = (o.sprite.material as THREE.MeshBasicMaterial).clone(); gm.transparent = true; gm.opacity = 0.6; gm.color = new THREE.Color(0.86, 1.02, 1.12); gm.depthTest = false; ghost = new THREE.Mesh(o.sprite.geometry, gm); ghost.quaternion.copy(o.sprite.quaternion); ghost.renderOrder = 4; scene.add(ghost); (o.sprite.material as THREE.MeshBasicMaterial).opacity = 0.3; (o.sprite.material as THREE.MeshBasicMaterial).transparent = true; }
+      if (o.sprite) { const gm = (o.sprite.material as THREE.MeshBasicMaterial).clone(); gm.transparent = true; gm.opacity = 0.8; gm.color = new THREE.Color(0.86, 1.02, 1.12); gm.depthTest = false; gm.depthWrite = false; ghost = new THREE.Mesh(o.sprite.geometry, gm); ghost.quaternion.copy(o.sprite.quaternion); ghost.renderOrder = 11; scene.add(ghost); (o.sprite.material as THREE.MeshBasicMaterial).opacity = 0.3; (o.sprite.material as THREE.MeshBasicMaterial).transparent = true; }
       const L = LOf(layout); mv = { key, spot: L[key], ok: true, cb, ghost, disc };
       hostEl?.classList.add('t3-moving'); moveTo(...L[key]); cb(mv.ok);
       return true;
