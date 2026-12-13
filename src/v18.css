@@ -240,3 +240,4 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 .story-count { max-width: 720px; margin: 0 auto 12px; padding: 0 16px; font: 600 13px/1.4 var(--ui); color: #c99a4b; }
 .story > .story-count { margin: 0 0 12px; padding: 0; max-width: none; }
 .mk16-deal-txt em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.story .chapter h2 { text-wrap: balance; }

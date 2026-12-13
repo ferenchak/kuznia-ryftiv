@@ -162,7 +162,7 @@ function bestDeal(shown: L[]) {
   for (const l of shown) { const g = lastSale(l) - l.price; if (g > gap) { gap = g; best = l; } }
   if (!best) return '';
   const can = G.S.gold >= best.price, nm = esc(best.name.split(',')[0]);
-  return `<div class="mk16-deal" style="--tc:${best.tc}"><button class="mk16-deal-open" data-lst="${best.id}" aria-label="Best deal today: ${nm}, ${gap} under the last sale"><span class="mk16-deal-art">${best.art}</span><span class="mk16-deal-txt"><small>Best deal today</small><b>${nm}</b><em>${gap.toLocaleString('en')} under the last sale</em></span></button><button class="b16 g17-buy ${can ? 'can deal' : ''}" data-buyl="${best.id}" ${can ? '' : 'disabled'} aria-label="Buy ${nm} for ${best.price} gold">Buy ${coin(best.price)}</button></div>`;
+  return `<div class="mk16-deal" style="--tc:${best.tc}"><button class="mk16-deal-open" data-lst="${best.id}" aria-label="Best deal today: ${nm}, ${gap} under the last sale"><span class="mk16-deal-art">${best.art}</span><span class="mk16-deal-txt"><small>Best deal today</small><b>${nm}</b><em>${gap.toLocaleString("en")} under last sale</em></span></button><button class="b16 g17-buy ${can ? 'can deal' : ''}" data-buyl="${best.id}" ${can ? '' : 'disabled'} aria-label="Buy ${nm} for ${best.price} gold">Buy ${coin(best.price)}</button></div>`;
 }
 function browseTile(l: L): Tile {
   const can = G.S.gold >= l.price, last = lastSale(l);
