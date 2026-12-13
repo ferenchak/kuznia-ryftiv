@@ -966,16 +966,23 @@ export function createTown(opts: TownOpts): Town | null {
       const dx = Math.max(0, cv.left + 4 - l0) - Math.max(0, r0 - (cv.right - 4)), l = l0 + dx, r = r0 + dx;
       const box = (dy: number) => new DOMRect(l, t + dy, r - l, b - t);
       const free = (bx: DOMRect) => !boxes.some(o => hit(bx, o, 5)) && !blockers.some(o => hit(bx, o, 0));
-      let dy = 0, blocked = false;
-      if (!free(box(0))) { const o = boxes.find(o => hit(box(0), o, 5)); if (o) dy = o.bottom + 3 - t; else blocked = true; }
+      let dy = 0, blocked = false, sx = 0;
+      if (!free(box(0))) {
+        // v20 r4: try a small sideways or downward nudge first (a plaque under a side button or on a neighbour's plaque)
+        const o = boxes.find(o => hit(box(0), o, 5)), cands: [number, number][] = [[0, o ? o.bottom + 3 - t : 0], [28, 0], [-28, 0], [56, 0], [-56, 0], [28, 16], [-28, 16], [0, 22], [84, 0], [-84, 0]];
+        const boxAt = (ox: number, oy: number) => new DOMRect(l + ox, t + oy, r - l, b - t);
+        const fit = cands.find(([ox, oy]) => (ox || oy) && l + ox >= cv.left + 2 && r + ox <= cv.right - 2 && Math.abs(oy) < 40 && free(boxAt(ox, oy)));
+        if (fit) { sx = fit[0]; dy = fit[1]; } else blocked = true;
+      }
       const k = rank(el), y = +el.dataset.y!;
       // a back plot's open or locked plaque over a building that stands in front of it reads as clutter: hide it
       const covered = k < 2 && arts.some(a => a.key !== el.dataset.pick && a.y > y + 8 && (() => { const i = box(0), w = Math.min(i.right, a.r.right) - Math.max(i.left, a.r.left), h = Math.min(i.bottom, a.r.bottom) - Math.max(i.top, a.r.top); return w > 0 && h > 0 && w * h > 0.35 * i.width * i.height; })());
-      const ok = !covered && !blocked && (dy === 0 || (dy < 40 && free(box(dy))));
+      const fin = new DOMRect(l + sx, t + dy, r - l, b - t);
+      const ok = !covered && !blocked && free(fin);
       el.classList.toggle('hid', !ok);
       if (!ok) continue;
-      if (dy || dx) el.style.transform = `translate3d(${+el.dataset.x! + Math.round(dx)}px,${y + Math.round(dy)}px,0)`;
-      boxes.push(box(dy));
+      if (dy || dx || sx) el.style.transform = `translate3d(${+el.dataset.x! + Math.round(dx + sx)}px,${y + Math.round(dy)}px,0)`;
+      boxes.push(fin);
     }
   }
 

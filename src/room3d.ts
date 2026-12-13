@@ -29,7 +29,7 @@ const PALETTE = { void: 0x0b0d14, iron: 0x11141c, steel: 0x3a4252, brass: 0xc99a
 export interface PropLike { x: number; y: number; r: number; art: number; s: number; block?: boolean }
 export interface FoePose {
   art: number; col: string; x: number; top: number; w: number; h: number; lift: number; flip: number; rot: number;
-  sx: number; sy: number; alpha: number; flash: number; ring: string; ringRx: number; ringRy: number; ringY: number;
+  sx: number; sy: number; alpha: number; flash: number; burn?: number; ring: string; ringRx: number; ringRy: number; ringY: number;
   /** Gait, read by the vertex shader: phase (radians, from distance walked), stride 0..1, wind-up crouch 0..1,
    *  hit recoil 0..1, breath -1..1 (scaled by stillness), time in s (flaps, flicker). */
   phase: number; stride: number; crouch: number; recoil: number; breathe: number; time: number;
@@ -277,7 +277,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // Light pooled in the middle of the deck, darker toward the walls (baked into vertex colours, no extra lights).
   const cx = X(WW / 2), cz = Z((FB + WH) / 2 + 60);
   const shadeFloor = (x: number, _y: number, z: number) => {
-    const pool = 0.9 + 0.2 * Math.exp(-(((x - cx) / 3.4) ** 2 + ((z - cz) / 7) ** 2));
+    const pool = 0.64 + 0.46 * Math.exp(-(((x - cx) / 3.1) ** 2 + ((z - cz) / 6.2) ** 2)); // v20 r4: a deeper vignette, the fight is the brightest thing
     const ao = (0.62 + 0.38 * smooth(0, 0.7, x - xL)) * (0.62 + 0.38 * smooth(0, 0.7, xR - x)) * (0.6 + 0.4 * smooth(0, 1.1, z - zF)) * (0.75 + 0.25 * smooth(0, 0.6, zN - z));
     // v17: the bevels between plates are lifted toward the plate tops (about 30% less contrast), so the joints read as
     // joints in the stone and not as a black grid drawn over the floor.
@@ -616,7 +616,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (!r) {
         const u = { uG: { value: new THREE.Vector4() }, uA: { value: new THREE.Vector4() }, uS: { value: new THREE.Vector4() } };
         // tinted toward the key light, so the painted foes sit in the same warm light as the room and the hero
-        const mat = new THREE.MeshLambertMaterial({ map: b.tex, color: new THREE.Color(0xffffff).lerp(new THREE.Color(0xffd6a8), 0.35), alphaTest: 0.1, transparent: true, emissive: 0xffffff, emissiveIntensity: 0 });
+        const mat = new THREE.MeshLambertMaterial({ map: b.tex, color: new THREE.Color(0xffffff).lerp(new THREE.Color(0xffd6a8), 0.35), alphaTest: 0.1, transparent: true, emissive: 0x3fe6ff, emissiveIntensity: 0 });
         mat.onBeforeCompile = sh => bend(sh, u); mat.customProgramCacheKey = () => 'foe-gait';
         const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: b.tex, alphaTest: 0.5 });
         depth.onBeforeCompile = sh => bend(sh, u); depth.customProgramCacheKey = () => 'foe-gait-depth';
@@ -644,7 +644,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     r.m.position.y = -(1 - b.foot);
     r.uG.value.set(p.phase, p.stride, 0, p.time); r.uA.value.set(p.crouch, p.recoil, p.breathe, 0);
     r.uS.value.set(H(h) / (w / U), 1 - b.foot, PLAN[p.art] ?? 0, 0);
-    r.mat.color.copy(FOE_TINT[fv.t]); r.mat.opacity = p.alpha; (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.45 * p.alpha; r.mat.emissiveIntensity = p.flash; r.m.castShadow = p.alpha > 0.5;
+    r.mat.color.copy(FOE_TINT[fv.t]); r.mat.opacity = p.alpha; (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.45 * p.alpha; r.mat.emissiveIntensity = p.flash; r.mat.emissive.setHex(p.burn ? 0xff8a3a : 0x3fe6ff); r.m.castShadow = p.alpha > 0.5;
     if (p.alpha > 0.3) blob(x, z, w / U * 0.32 * Math.abs(p.sx), 0.7 * p.alpha * Math.max(0.3, 1 - p.lift / 70));
     // Stunned: the frost star sits just over the head and turns (the angle comes from rift.ts, still under reduced motion).
     if (p.stun !== undefined && p.stun > 0 && !(p.alpha < 0.3)) {

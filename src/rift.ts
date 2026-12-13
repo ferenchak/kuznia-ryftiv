@@ -1812,7 +1812,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (!still && (e.chargeT ?? 0) > 0) ctx.scale(1.18, 0.86);
         if (!still && (e.rec ?? 0) > 0) ctx.scale(1.05, 0.94);
         if (!still && (e.hitFlash ?? 0) > 0) { const k = (e.hitFlash ?? 0) / 0.12; ctx.scale(1 - 0.1 * k, 1 + 0.06 * k); }
-        if (e.emerge) { const k = 1 - e.emerge / 0.9; ctx.globalAlpha = k; ctx.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); } else if (e.stun > 0) ctx.globalAlpha = 0.7;
+        if (e.emerge) { const k = 1 - e.emerge / 0.9; ctx.globalAlpha = k; ctx.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); }
         if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / 0.14); ctx.scale(0.3 + k * 0.9, 0.3 + k * 0.9); }
         const rim = rimOf(e.d.art, s, roleCol(e)); if (rim) { const k = s / im.naturalWidth; ctx.drawImage(rim.c, -s / 2 - rim.pad * k, -s * ar / 2 - e.d.r * 0.3 - rim.pad * k, rim.c.width * k, rim.c.height * k); }
         if (e.g && e.g.filter !== 'none') ctx.filter = e.g.filter;
@@ -1868,7 +1868,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           const hit = Math.min(1, (e.hitFlash ?? 0) / 0.12);
           if (hit > 0) { sx *= 1 + 0.14 * hit; sy *= 1 - 0.12 * hit; roll -= 0.12 * hit * Math.sign(g.fx || 1); }
         }
-        if (e.emerge) { const k = 1 - e.emerge / 0.9; alpha = k; sx *= 0.4 + 0.6 * k; sy *= 0.4 + 0.6 * k; } else if (e.stun > 0) alpha = 0.7;
+        if (e.emerge) { const k = 1 - e.emerge / 0.9; alpha = k; sx *= 0.4 + 0.6 * k; sy *= 0.4 + 0.6 * k; }
         if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / 0.14); sx *= 0.3 + k * 0.9; sy *= 0.3 + k * 0.9; }
         const h0 = s * ar, h = h0 * K; bottom = e.y - h0 / 2 - e.d.r * 0.3 + h0;
         pose.art = e.d.art; pose.col = e.d.elite || e.d.boss || e.d.mini || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; /* v18: common foes take the floor's hue, so violet means elite */ pose.x = e.x + jx + lunge * Math.sign(P.x - e.x || 1); pose.top = bottom - h; pose.w = s * K; pose.h = h;
@@ -1876,7 +1876,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         pose.rot = still ? 0 : roll; pose.sx = sx; pose.sy = sy; pose.alpha = alpha;
         pose.phase = g.gp; pose.stride = gs; pose.crouch = crouch; pose.recoil = still ? 0 : Math.max(Math.min(1, (e.hitFlash ?? 0) / 0.12), Math.min(1, (e.spit ?? 0) / 0.16) * 0.8);
         pose.breathe = still ? 0 : Math.sin(e.t * 2.4 + e.max) * (1 - gs); pose.time = still ? 0 : e.t;
-        pose.flash = e.dead ? 0.6 : Math.min(1, (e.hitFlash ?? 0) / 0.1) * 0.42; // v20: a short flash that keeps the silhouette
+        pose.flash = e.dead ? 0.75 : Math.min(1, (e.hitFlash ?? 0) / 0.1) * 0.5; pose.burn = e.dead ? 1 : 0; // v20 r4: cyan on hit, an ember burn as it dies (never a white wash)
         // Every foe stands in a floor ring in its role colour (the figure itself has only a thin ink edge);
         // chilled foes in a frost ring instead.
         const chill = !e.dead && (e.chill ?? 0) > 0;

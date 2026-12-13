@@ -49,9 +49,9 @@ function gearSide() {
         <p class="gr-pow">Power <b>${h ? G.heroPower(h) : 0}</b></p>${h ? `<button class="gr-who" data-hero="${h.id}">${esc(short(h.name))}</button>` : ''}</div>
       <div class="gr-col">${slot('amulet')}${slot('tool')}</div>
     </div>
-    <p class="gr-line">Every hero fights in this gear. ${gearPow ? `Gear adds <b>+${gearPow}</b> power.` : 'Equip a piece to add its power.'}</p>
-    ${canBetter ? `<button class="btn primary gr-best" id="autoeq">Equip best</button>` : ''}
-    ${gridHTML(tiles, 'Your gear', 'No gear yet. Bring ore back from the Rift and forge it.')}
+    <div class="gr-foot"><p class="gr-line">${gearPow ? `Every hero gets <b>+${gearPow}</b> power.` : 'Every hero fights in this gear.'}</p>
+    ${canBetter ? `<button class="btn primary gr-best" id="autoeq">Equip best</button>` : ''}</div>
+    <div class="gr-bag">${gridHTML(tiles, 'Your gear', 'No gear yet. Bring ore back from the Rift and forge it.')}</div>
     ${!S.items.length && G.bl('furnace') ? '<button class="btn primary gr-best" data-tab="forge">Open the Forge</button>' : ''}
   </section>`;
 }
@@ -116,9 +116,8 @@ function heroCard(h: CHero) {
   const ok = S.gold >= cost.gold && (S.dust ?? 0) >= cost.dust, sq = G.top3().some(t => t.id === h.id), away = G.onExped(h.id);
   // v20: gear is yours, not the hero's: the card shows what every hero wears and a way to the Gear screen.
   const anyGear = SLOTS.some(slot => S.items.some(x => x.id === G.kit()[slot]));
-  const gear = `<button class="hc20-kit" data-act="gear"><span class="hc20-kit-t">${anyGear ? 'Wears your gear' : 'No gear equipped'}<b>${anyGear ? 'Change gear' : 'Equip gear'}</b></span><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit()[slot]);
-      return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>
-    </span>`;
+  const gear = `<button class="hc20-kit" data-act="gear"><span class="hc20-kit-t">${anyGear ? 'Your gear' : 'No gear'}<b>${anyGear ? 'Change' : 'Equip gear'}</b></span><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit()[slot]);
+      return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
   const model = G.heroModel(h);
   return `${closeBtn()}<div class="hc16" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color}">
     <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'hc16-art', h.name)}

@@ -135,3 +135,44 @@ html.in-stage .vh16-bg.v20-temple { object-position: 50% 70%; }
 html.in-stage .vh16-bg.v20-temple { object-position: 50% 100%; }
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 62%; width: 270px; }
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 68.5%; width: 290px; }
+
+/* v20 r4 gear: compact foot row (line + Equip best), item row above the dock, bigger hero, slate empty edges. */
+.gr { gap: 10px; }
+.gr-foot { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.gr-foot .gr-line { font-size: 13px; }
+.gr-foot .gr-best { min-width: 0; padding: 8px 18px; min-height: 40px; }
+.gr .g17-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%; }
+.gr-slot:not(.on) .gr-art { border-color: #3a4252; border-top: 2px dashed #8e96a8; }
+.gr-hero::after { content: ''; position: absolute; left: 26%; right: 26%; bottom: 66px; height: 16px; border-radius: 50%; background: radial-gradient(closest-side, #141824a6, #14182400); z-index: 1; }
+.gr-hero .gr-cut { z-index: 2; }
+@media (max-width: 699px) {
+  .gr-doll { padding: 8px 6px; }
+  .gr-hero { min-height: 270px; }
+  .gr-cut { width: 150%; margin: 0 -25% -6px; }
+  .gr .g16 > li { flex: 0 0 88px; }
+  .gr-bag { margin-bottom: 8px; }
+}
+@media (min-width: 1000px) {
+  .gr { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 20px; align-items: start; }
+  .gr-doll { grid-row: 1 / 3; grid-template-columns: 96px 1fr 96px; padding: 18px 26px; }
+  .gr-foot { justify-content: space-between; padding: 12px 14px; border-radius: 14px; background: #141824d9; border: 1px solid #3a4252; }
+  .gr-bag { max-height: 470px; overflow-y: auto; scrollbar-width: thin; }
+  .gr .g16-wrap { overflow: visible; }
+  .gr .g16 { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .gr .g16 > li { flex: none; }
+  .gr-slot .gr-art { width: 84px; height: 84px; }
+}
+.hc20-kit { flex-wrap: nowrap; gap: 8px; }
+.hc20-kit-t { min-width: 0; white-space: nowrap; }
+.hc20-kit > svg { color: #8e96a8; }
+@media (max-width: 380px) { .hc20-kit-ic i { width: 34px; height: 34px; } .sh16-facts span { padding-left: 8px; padding-right: 8px; } .sh16-facts { gap: 4px; } }
+/* v20 r4 run: the top HUD sits on an ink plate, so the room bar never lies over a monster. */
+.holdrun .hr-top.r13.delve.delve { background: linear-gradient(#141824e0 0%, #141824c8 70%, #14182400 100%); padding-bottom: 14px; }
+@media (min-width: 700px) { .holdrun .hr-top.r13.delve.delve { border-radius: 0 0 14px 14px; } }
+/* v20 r4 rift rail: only reached chests are lit (the next one gets just its brass ring), and 40 and 50 keep a gap. */
+.rs-chest.next img { filter: grayscale(.45) brightness(.78); }
+@media (max-width: 400px) { .rs-chest, .rs-chest:last-child { width: 32px; } .rs-chest { left: calc(var(--at) - 16px); } .rs-chest:last-child { left: calc(100% - 22px); } .rs-chest img { width: 30px; height: 28px; } }
+/* v20 r4 temple: a bigger reward at 1440, a contact shadow you can see, chips off the altar step. */
+html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 66%; width: 360px; }
+.vh16:has(.v20-temple) .vh16-chest::after { left: 4%; right: 4%; bottom: 14%; height: 12%; background: radial-gradient(closest-side, #141824e6 40%, #14182400); }
+html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 16px; }

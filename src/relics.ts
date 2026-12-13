@@ -81,7 +81,7 @@ export function rollRelic(depth: number, luck = 0): Relic {
 }
 /** Adds found relics to the hall and returns them (for the result screen). */
 export function grantRelics(list: Relic[]) {
-  list = list.map(x => ({ ...x, fresh: !got(x.id)[0] && !list.some(y => y !== x && y.id === x.id && y.fresh) }));
+  const seen = new Set<number>(); list = list.map(x => { const fresh = !got(x.id)[0] && !seen.has(x.id); seen.add(x.id); return { ...x, fresh }; });
   for (const x of list) add(x.id);
   if (list.length) { G.S.flags.relicNew = relicNew() + list.length; track('relic_found', { n: list.length, best: Math.max(...list.map(x => x.r)) }); }
   return list;
