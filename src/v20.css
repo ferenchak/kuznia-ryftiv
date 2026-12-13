@@ -297,3 +297,12 @@ body:has(.t3-movebar) .hub-rift, body:has(.t3-movebar) .hubq { visibility: hidde
 .t3l .tb:focus-visible .plaque b { position: static; width: auto; height: auto; clip-path: none; }
 /* v22: the shard floats in the concept's violet dusk */
 .riftside.t3on { background: #4a3a86 url(/img/v22/sky.webp?v=1) center / cover no-repeat; }
+/* v22 r3 (art review): the Rift button stands clear of the dock, in the UI face, with a brass edge like the concept's HUD */
+@media (max-width: 899px) {
+  .riftside.t3on.t3on .hub-rift { bottom: calc(var(--dock-h) + var(--safe-b) + 12px); min-height: 60px; border: 2px solid #c99a4b; box-shadow: 0 0 0 1px #5a3c14, 0 6px 16px #0008; }
+  .riftside.t3on.t3on .hub-rift b { font: 800 20px/1 var(--ui); letter-spacing: 0; }
+}
+@media (max-width: 370px) {
+  .riftside.t3on.t3on .hubq .qb { width: 52px; }
+  .riftside.t3on.t3on .hubq .qb .qb-ic { width: 34px; height: 34px; }
+}

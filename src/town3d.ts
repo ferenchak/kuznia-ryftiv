@@ -242,7 +242,7 @@ const CLIFF_HEAD = `uniform sampler2D tCliff, tHole; uniform vec4 uBox; varying 
 const CLIFF_MAP = `{ if (vWP.y > -.08 && texture2D(tHole, (vWP.xz - uBox.xy) * uBox.zw).r > .5) discard;
   vec3 bw = pow(abs(normalize(vWN)), vec3(4.)); bw /= bw.x + bw.y + bw.z;
   vec3 tc = texture2D(tCliff, vWP.zy * .3).rgb * bw.x + texture2D(tCliff, vWP.xz * .3).rgb * bw.y + texture2D(tCliff, vWP.xy * .3).rgb * bw.z;
-  diffuseColor.rgb *= tc * 4.6; }`;
+  diffuseColor.rgb *= tc * 5.6; }`;
 const WP_VS = (n: boolean) => `#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;${n ? '\nvWN = normalize(mat3(modelMatrix) * objectNormal);' : ''}`;
 
 // Building sites: what lies ready on each open plot, by building (props from the GLB or stand-in boxes).
@@ -408,6 +408,21 @@ export function createTown(opts: TownOpts): Town | null {
   const lampMat = track(new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false })); shared.add(lampMat);
   const wallGeo = merge([0, 1, 2].map(i => paint(new THREE.BoxGeometry(0.32, 0.16, 0.2).translate(-0.33 + i * 0.33, 0.08, 0), (p, _n, c) => c.copy(col(0xa4a8b6)).multiplyScalar(0.82 + 0.3 * hash3(p.x * 5 + i, p.y * 5, p.z * 5)))).concat(
     [0, 1].map(i => paint(new THREE.BoxGeometry(0.3, 0.13, 0.18).translate(-0.17 + i * 0.33, 0.225, 0), (p, _n, c) => c.copy(col(0xb2b5c2)).multiplyScalar(0.82 + 0.3 * hash3(p.x * 7, p.y * 7 + i, p.z * 7))))));
+  const villagerGeo = (tunic: number) => merge([
+    paint(new THREE.CylinderGeometry(0.07, 0.1, 0.24, 7).translate(0, 0.12, 0), solid(tunic, 0.15)),
+    paint(new THREE.SphereGeometry(0.065, 8, 6).translate(0, 0.3, 0), solid(0xe3b48c, 0.1)),
+    paint(new THREE.ConeGeometry(0.075, 0.1, 7).translate(0, 0.375, 0), solid(0x5a4636, 0.2)),
+  ]);
+  const bedGeo = merge([
+    ...[[0, -0.28, 0.9, 0.08], [0, 0.28, 0.9, 0.08]].map(([x, z, w, d]) => paint(new THREE.BoxGeometry(w, 0.1, d).translate(x, 0.05, z), solid(0x7a5a3e, 0.15))),
+    ...[[-0.45, 0], [0.45, 0]].map(([x]) => paint(new THREE.BoxGeometry(0.08, 0.1, 0.64).translate(x, 0.05, 0), solid(0x7a5a3e, 0.15))),
+    paint(new THREE.BoxGeometry(0.82, 0.05, 0.48).translate(0, 0.03, 0), solid(0x4e3a2c, 0.1)),
+    ...Array.from({ length: 8 }, (_, i) => paint(new THREE.IcosahedronGeometry(0.07, 0).translate(-0.3 + (i % 4) * 0.2, 0.1, i < 4 ? -0.11 : 0.11), solid(i % 3 === 0 ? 0xd04a3a : 0x5f8a34, 0.2))),
+  ]);
+  const plazaGeo = merge([
+    paint(new THREE.RingGeometry(0.9, 1.0, 40).rotateX(-Math.PI / 2).translate(0, 0.025, 0), solid(PAL.brass)),
+    paint(new THREE.RingGeometry(0.28, 0.34, 4).rotateX(-Math.PI / 2).translate(0, 0.026, 0), solid(PAL.brass)),
+  ]);
   const I4 = new THREE.Matrix4();
   const STAND: Record<string, Part[]> = {
     box_wood: [{ geo: unitBox, mat: woodMat, local: I4 }], box_stone: [{ geo: unitBox, mat: blockMat, local: I4 }], box_metal: [{ geo: unitBox, mat: metalMat, local: I4 }],
@@ -420,7 +435,8 @@ export function createTown(opts: TownOpts): Town | null {
     // v20: trees and rift crystals, low-poly and flat-shaded in the world palette (vertex colours, one material each)
     pine: [{ geo: pineGeo, mat: vcStd, local: I4 }], oak: [{ geo: oakGeo, mat: vcStd, local: I4 }],
     crystal: [{ geo: crystalGeo, mat: crystalMat, local: I4 }],
-    flowers: [{ geo: flowerGeo, mat: vcStd, local: I4 }], wallrun: [{ geo: wallGeo, mat: vcStd, local: I4 }],
+    flowers: [{ geo: flowerGeo, mat: vcStd, local: I4 }], villager_a: [{ geo: villagerGeo(0x3f6b8a), mat: vcStd, local: I4 }], villager_b: [{ geo: villagerGeo(0x8a3f3f), mat: vcStd, local: I4 }],
+    villager_c: [{ geo: villagerGeo(0x6a7a3a), mat: vcStd, local: I4 }], bed: [{ geo: bedGeo, mat: vcStd, local: I4 }], plaza: [{ geo: plazaGeo, mat: vcStd, local: I4 }], wallrun: [{ geo: wallGeo, mat: vcStd, local: I4 }],
     post: [{ geo: postGeo, mat: vcStd, local: I4 }], lamptop: [{ geo: lampTopGeo, mat: lampMat, local: I4 }],
   };
   // v20 painted props (public/img/v20/town): one texture and one material each, shared by every placement.
@@ -602,7 +618,7 @@ export function createTown(opts: TownOpts): Town | null {
         // the lip under the grass: dark earth with a little moss; then slate rock darkening into the depths
         if (n.y > 0.55 && p.y > -0.35) c.copy(col(0x6f8a3a)).lerp(col(PAL.moss), 0.3 * r);
         else if (p.y > -0.45) c.copy(col(0x6a5a62)).multiplyScalar(0.85 + 0.2 * r);
-        else { const t = Math.min(1, -p.y / 8); c.copy(col(0x8a7aa0)).lerp(col(0x2a2238), t).multiplyScalar(0.85 + 0.25 * r + 0.05 * Math.sin(p.y * 5.5)); }
+        else { const t = Math.min(1, -p.y / 8); c.copy(col(0xb4a4cc)).lerp(col(0x4a3e66), t).multiplyScalar(0.85 + 0.25 * r + 0.05 * Math.sin(p.y * 5.5)); }
       }));
     }
     const terrain = new THREE.Mesh(mergeGeometries(tiers), cliffMat); terrain.receiveShadow = true; world.add(terrain);
@@ -669,6 +685,20 @@ export function createTown(opts: TownOpts): Town | null {
         for (let t = 0.5 / Math.ceil(wl); t < 1; t += 1 / Math.ceil(wl)) { const p = wa.clone().lerp(wb, t); put(deco, 'wallrun', p.x, p.z, { rot, s: [Math.min(1, wl) * 1.0, 1, 1] }); }
         if (seg++ % 3 === 0) { put(deco, 'post', wa.x, wa.z, { rot }); if (seg % 2) { put(deco, 'lamptop', wa.x, wa.z, { rot }); wallLamps.push(new THREE.Vector3(wa.x, 0.55, wa.z)); } }
       }
+    }
+    { const w = W(kp[0], kp[1] - 2.3); put(deco, 'plaza', w.x, w.z, { s: 1.15, rot: Math.PI / 4 }); }
+    const VIL = ['villager_a', 'villager_b', 'villager_c'];
+    for (let i = 0, tries = 0; i < (vertical ? 16 : 20) && tries < 900; tries++) {
+      const sx = x0 + R() * (x1 - x0), sy = y0 + R() * (y1 - y0), dq = dPath(sx, sy), dp = dPlot(sx, sy);
+      if (!inPoly(inner, sx, sy) || crackHit(sx, sy) || dp < 0.15 || (dq > 0.45 && dp > 0.6)) continue;
+      at(VIL[i % 3], sx, sy, { s: 1.5 + R() * 0.2, rot: R() * 6.3 });
+      if (R() < 0.45) at(VIL[(i + 1) % 3], sx + 0.28, sy + 0.12, { s: 1.45, rot: R() * 6.3 });
+      i++;
+    }
+    for (let i = 0, tries = 0; i < (vertical ? 5 : 6) && tries < 900; tries++) {
+      const sx = x0 + R() * (x1 - x0), sy = y0 + R() * (y1 - y0) * (i < 3 ? 0.4 : 1);
+      if (!free(sx, sy, 0.5, 0.6)) continue;
+      at('bed', sx, sy, { s: 1.1, rot: Math.PI / 4 + (R() < 0.5 ? 0 : Math.PI / 2) }); i++;
     }
     for (let i = 0, tries = 0; i < (vertical ? 22 : 28) && tries < 900; tries++) {
       const sx = x0 + R() * (x1 - x0), sy = y0 + R() * (y1 - y0), dp = dPlot(sx, sy), dq = dPath(sx, sy);
