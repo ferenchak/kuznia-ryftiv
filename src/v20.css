@@ -278,3 +278,8 @@ body.in-pro .hud, body.in-pro .hubq, body.in-pro .hub-rift, body.in-pro .guide, 
 .pro-hint { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid #3fe6ff; box-shadow: 0 0 18px #3fe6ffaa; pointer-events: none; animation: pro-hint 1.4s ease-in-out infinite; }
 @keyframes pro-hint { 0% { opacity: 0; scale: 1.25; translate: 0 -30px; } 30% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 40px; } }
 @media (prefers-reduced-motion: reduce) { .pro-hint { animation: none; } }
+/* v21 r2: the Level up button names itself; short of cost it stays a brass-edged gunmetal button, not a dead one */
+.cr-lbl { font: 600 14px var(--ui); margin-right: 2px; }
+.cr-row:not(.merge) .cr-btn:not(.teal) { border: 1px solid #c99a4b99; background: #3a4252; color: #f3ead8; }
+/* v21 r2: morning over the old road, a warm ember-to-violet haze along the horizon while the prologue plays */
+.pro::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 46%; background: linear-gradient(180deg, transparent 0%, #9b5cff14 38%, #ffb35a26 72%, transparent 100%); }

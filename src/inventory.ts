@@ -121,9 +121,9 @@ function cmp(i: CItem) {
 function craft(i: CItem) {
   const p = i.plus ?? 0, c = gearCheck(i as never), r = rk(i.rarity), mates = mergeMates(i.id), S = G.S;
   const ore = c.why === 'Max' ? '' : `<span class="ec-chip ore ${c.miss ? 'short' : ''}" aria-label="${c.ore} ${c.r ? 'rare ' : ''}${ELEMENTS[c.el].name.toLowerCase()} ore">${cx().matImg(c.el)}<b>${c.ore}</b></span>`;
-  const up = p >= PLUS_MAX ? '<p class="cr-max">Level +10, the highest.</p>'
-    : `<div class="cr-row"><div class="cr-t"><b>Level +${p} → +${p + 1}</b><small>Power ${itemPower(i as never)} → ${itemPower({ ...(i as never as object), plus: p + 1 } as never)}</small></div>
-      <button class="btn ${c.ok ? 'teal' : ''} cr-btn" data-act="up" aria-label="Level up to +${p + 1}${c.why ? `. ${c.why}` : ''}">${chips({ dust: c.dust }, { dust: S.dust ?? 0 })}${ore}${c.glass ? chips({ glass: c.glass }, { glass: 0 }) : ''}</button></div>`;
+  const up = p >= PLUS_MAX ? '<p class="cr-max">Top level: +10.</p>'
+    : `<div class="cr-row"><div class="cr-t"><b>Level up to +${p + 1}</b><small>Power ${itemPower(i as never)} → ${itemPower({ ...(i as never as object), plus: p + 1 } as never)}</small></div>
+      <button class="btn ${c.ok ? 'teal' : ''} cr-btn" data-act="up" aria-label="Level up to +${p + 1}${c.why ? `. ${c.why}` : ''}"><span class="cr-lbl">Level up</span>${chips({ dust: c.dust }, { dust: S.dust ?? 0 })}${ore}${c.glass ? chips({ glass: c.glass }, { glass: 0 }) : ''}</button></div>`;
   const nextR = r + 1 < RARITY.length ? RARITY[r + 1] : '';
   const merge = !nextR ? '' : mates.length >= 2
     ? `<div class="cr-row merge"><div class="cr-t"><b>Merge into ${nextR}</b><small>Uses 2 more ${RARITY[r]} ${slotName(i.slot)} pieces. Power ×1.5.</small></div><button class="btn primary cr-btn" data-act="merge">Merge</button></div>`
@@ -150,7 +150,7 @@ function openItem(id: string) {
     const closeThen = (f: () => void) => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(f, 240); };
     m.querySelector<HTMLButtonElement>('[data-act="off"]')?.addEventListener('click', () => { const k = G.kit(); for (const s in k) if (k[s] === id) delete k[s]; G.save(); sfx('equip'); G.render(); });
     m.querySelector<HTMLButtonElement>('[data-act="sell"]')?.addEventListener('click', () => closeThen(() => openSell(id)));
-    m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => { if (upgradeGear(i as never)) { G.render(); G.toast(`${i.name} is +${i.plus} now.`); } else G.render(); });
+    m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => { if (upgradeGear(i as never)) { G.render(); G.toast(`${i.name} is now +${i.plus}.`); } else G.render(); });
     m.querySelector<HTMLButtonElement>('[data-act="merge"]')?.addEventListener('click', () => { const k = mergeGear(i.id); if (!k) return; if (k.id !== id) closeThen(() => openItem(k.id)); G.render(); G.toast(`Merged into ${RARITY[rk(k.rarity)]} ${k.name}.`, 'epic'); });
     m.querySelector<HTMLButtonElement>('[data-act="equip"]')?.addEventListener('click', () => { G.kit()[i.slot] = i.id; G.save(); sfx('equip'); G.render(); G.toast(`${i.name} equipped.`); });
   });

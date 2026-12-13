@@ -55,7 +55,7 @@ function gearSide() {
       <div class="gr-col">${slot('amulet')}${slot('tool')}</div>
     </div>
     <div class="gr-foot"><p class="gr-line">${gearPow ? `Every hero gets <b>+${gearPow}</b> power.` : 'Every hero fights in this gear.'}</p>
-    ${canBetter ? `<button class="btn primary gr-best" id="autoeq">Equip best</button>` : ''}${canMerge ? `<button class="btn teal gr-best" id="mergeall">Merge all</button>` : ''}</div>
+    ${canBetter ? `<button class="btn primary gr-best" id="autoeq">Equip best</button>` : ''}${canMerge ? `<button class="btn teal gr-best" id="mergeall">Merge all spares</button>` : ''}</div>
     <div class="gr-bag">${gridHTML(tiles, 'Your gear', 'No gear yet. Bring ore back from the Rift and forge it.')}</div>
     ${!S.items.length && G.bl('furnace') ? '<button class="btn primary gr-best" data-tab="forge">Open the Forge</button>' : ''}
   </section>`;

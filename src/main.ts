@@ -738,8 +738,8 @@ function startMove(key: string, o: { title?: string; say?: string; done?: () => 
   document.querySelector('.t3-movebar')?.remove();
   const name = MOVE_NAME[key] ?? bDef(key as BId)?.name ?? 'Building';
   const bar = document.createElement('div'); bar.className = 't3-movebar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', `Move ${name}`);
-  const sayOk = o.say ?? 'Tap or drag where it should stand.';
-  bar.innerHTML = `<p><b>${o.title ?? name}</b><span id="mv-say">${sayOk}</span></p><div>${o.noCancel ? '' : '<button class="btn" id="mv-no">Cancel</button>'}<button class="btn primary" id="mv-ok">Place here</button></div>`;
+  const sayOk = o.say ?? 'Tap or drag to pick its spot.';
+  bar.innerHTML = `<p><b>${o.title ?? `Move ${name}`}</b><span id="mv-say">${sayOk}</span></p><div>${o.noCancel ? '' : '<button class="btn" id="mv-no">Cancel</button>'}<button class="btn primary" id="mv-ok">Place here</button></div>`;
   app.appendChild(bar);
   const ok = bar.querySelector<HTMLButtonElement>('#mv-ok')!, say = bar.querySelector<HTMLElement>('#mv-say')!;
   ok.disabled = true;
@@ -1946,7 +1946,7 @@ async function prologue() {
   await new Promise(r => setTimeout(r, 400));
   const h = S.heroes[0], name = h ? h.name.split(' ')[0] : 'Bor';
   const pro = town3d.prologue(ART(heroCut(h ?? { cls: 'smith', hid: 'bor' }, false)));
-  document.body.classList.add('in-pro');
+  document.body.classList.add('in-pro'); town3d.solo('keep');
   const el = document.createElement('div'); el.className = 'pro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Prologue');
   el.innerHTML = `<button class="t-link pro-skip" id="pro-skip">Skip</button><i class="pro-hint" aria-hidden="true" hidden></i>
     <div class="pro-cap"><p id="pro-txt" aria-live="polite"></p><button class="btn primary" id="pro-next" hidden></button></div>`;
@@ -1959,24 +1959,26 @@ async function prologue() {
     if (!proOn) return; proOn = false; S.intro = true; S.flags.pro = 1; save();
     el.remove(); document.body.classList.remove('in-pro');
     try { pro.close(); } catch { /* already closed */ }
+    town3d?.solo(null);
     track('prologue_done', { skipped, placed });
     render();
   };
   el.querySelector<HTMLButtonElement>('#pro-skip')!.onclick = () => { skipped = true; end(false); };
   try {
     await pro.open(); if (!proOn) return;
-    await say(`Morning on the old road. ${name} hears the ground hum.`, 'Get up');
+    await say(`Morning on the old road. ${name} hears a hum.`, 'Take a look');
     if (!proOn) return;
-    await say('The ground splits. Calm light rises from the seam.'); await pro.crack(); if (!proOn) return;
-    await say(`Drag ${name} across before it opens.`);
+    await say('The ground splits. Soft light fills the seam.'); await pro.crack(); if (!proOn) return;
+    await say(`That's the Rift. Drag ${name} over the seam.`);
     hint.hidden = false;
     await pro.cross((x, y) => { if (x < 0) { hint.hidden = true; return; } const r = document.querySelector<HTMLElement>('#t3')?.getBoundingClientRect(); hint.style.transform = `translate(${(r?.left ?? 0) + x}px, ${(r?.top ?? 0) + y}px)`; });
     hint.hidden = true; if (!proOn) return; sfx('go');
-    await say('The far side drifts away, slow and quiet.'); await pro.tear(); if (!proOn) return;
+    await say('The far side drifts off, slow and quiet.'); await pro.tear(); if (!proOn) return;
+    await say('Our side floats now: a shard of our own.', 'Next'); if (!proOn) return;
     await say(`${name}: "Everything is fine. Just a new address."`, 'Next'); if (!proOn) return;
-    await say(`${name}: "This piece of the world is ours now. Let's put a roof up."`, 'Choose a spot'); if (!proOn) return;
+    await say(`${name}: "First, a Keep. Then we build anywhere."`, 'Place the Keep'); if (!proOn) return;
     pro.close(); el.querySelector('.pro-cap')!.remove();
-    startMove('keep', { title: 'Your Keep', say: 'Tap or drag to pick its spot.', noCancel: true, done: () => { toast('The Keep stands. Welcome home.', 'epic'); end(true); } });
+    startMove('keep', { title: 'Your Keep', say: 'Tap or drag to pick its spot.', noCancel: true, done: () => { toast('The Keep stands. Our old workshops came too.', 'epic'); end(true); } });
   } catch { end(false); }
 }
 function tale() {

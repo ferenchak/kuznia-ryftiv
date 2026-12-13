@@ -50,6 +50,8 @@ export interface Town {
   endMove(commit: boolean): Spot2 | null;
   /** v21 prologue: the island before the Rift took the rest of the land. Each beat resolves when it has played. */
   prologue(heroArt: string): Prologue;
+  /** v21: show only this plot's building (the others stand as empty sites); null brings them back, one by one. */
+  solo(key: string | null): void;
   dispose(): void;
 }
 
@@ -1042,11 +1044,19 @@ export function createTown(opts: TownOpts): Town | null {
     }
     if (active || amb) raf = requestAnimationFrame(frame);
   }
+  let soloKey: string | null = null;
+  /** plots are rebuilt (and their art loads) at any time: keep the others hidden while one stands alone */
+  function enforceSolo() {
+    if (!soloKey) return;
+    for (const o of plots.values()) { if (o.key === soloKey) continue; if (o.sprite?.visible) shadowDirty(); if (o.sprite) o.sprite.visible = false; if (o.caster) o.caster.visible = false; o.extra.forEach(e => e.visible = false); }
+  }
   function step(now: number, reduced: boolean) {
+    enforceSolo();
     // the brass ring breathes slowly on a ready plot (steady with reduced motion)
     ringMat.opacity = reduced || ![...plots.values()].some(o => o.ring) ? 0.85 : 0.62 + 0.23 * Math.sin(now / 520);
     for (const o of [...anims]) {
       if (!o.sprite || !o.base || !o.anim) { anims.delete(o); continue; }
+      if (now < o.anim.t0) { (o.sprite.material as THREE.MeshBasicMaterial).opacity = 0; continue; }
       const k = Math.min(1, (now - o.anim.t0) / o.anim.dur);
       // Scale about the foot of the art: the centre moves down by half the lost height.
       const squash = (sy: number, lift = 0) => { o.sprite!.scale.set(1 + (1 - sy) * 0.6, sy, 1); o.sprite!.position.copy(o.base!).addScaledVector(UP, lift - (1 - sy) * o.hs / 2); };
@@ -1294,15 +1304,25 @@ export function createTown(opts: TownOpts): Town | null {
       const slab = new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false }); slab.rotateX(-Math.PI / 2); slab.translate(0, -1.6, 0);
       const farRock = new THREE.Mesh(slab, new THREE.MeshStandardMaterial({ color: 0x5b5450, roughness: 0.95, flatShading: true })); farRock.receiveShadow = true;
       const gTex = texU.grass.value.clone(); gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(0.35, 0.35); gTex.needsUpdate = true;
-      const top = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, 0.01, 0), new THREE.MeshStandardMaterial({ map: gTex, color: 0xb4c29a, roughness: 1 }));
-      top.receiveShadow = true; far.add(farRock, top);
-      // trees and a few stones on the far land, so it reads as the same world the island came from (shared geometry: never disposed here)
-      const keep = new THREE.Group(); keep.userData.shared = true; far.add(keep);
-      for (let i = 0; i < 18; i++) {
-        const side = i % 2 ? 1 : -1, x = side * (1.5 + ((i * 37) % 47) / 47 * 4.6), y = fy0 + 0.9 + ((i * 53) % 61) / 61 * (fy1 - fy0 - 1.8);
-        const t = new THREE.Mesh(i % 3 ? pineGeo : oakGeo, vcStd); const sc2 = 1.05 + ((i * 29) % 17) / 17 * 0.4;
-        t.scale.setScalar(sc2); t.position.copy(W(x, y, 0)); t.rotation.y = i * 1.3; t.castShadow = true; keep.add(t);
+      const topG = new THREE.ShapeGeometry(shape, 1).rotateX(-Math.PI / 2).translate(0, 0.01, 0);
+      { // the far land fades into the morning haze: vertex alpha by distance from the seam
+        const pa = topG.getAttribute('position') as THREE.BufferAttribute, ca = new Float32Array(pa.count * 4);
+        for (let i = 0; i < pa.count; i++) { const [, sy] = toSpot(pa.getX(i), pa.getZ(i)); const t = Math.max(0, Math.min(1, (sy - fy0) / (fy1 - fy0))); ca.set([1, 1, 1, 1 - Math.pow(t, 1.6)], i * 4); }
+        topG.setAttribute('color', new THREE.BufferAttribute(ca, 4));
       }
+      const top = new THREE.Mesh(topG, new THREE.MeshStandardMaterial({ map: gTex, color: 0xd6dfb4, roughness: 1, vertexColors: true, transparent: true, depthWrite: false }));
+      top.receiveShadow = true; far.add(top); farRock.visible = false;
+      // painted trees from the island's own set, thinning out toward the haze
+      const trees: [string, number, number, number][] = [];
+      for (let i = 0; i < 16; i++) {
+        const side = i % 2 ? 1 : -1, x = side * (1.5 + ((i * 37) % 47) / 47 * 4.2), y = fy0 + 0.7 + ((i * 53) % 61) / 61 * (fy1 - fy0) * 0.55;
+        trees.push([i % 5 === 0 ? 'oak' : i % 7 === 3 ? 'deadtree' : 'pine', x, y, 1.15 + ((i * 29) % 17) / 17 * 0.35]);
+      }
+      trees.sort((p1, p2) => p2[2] - p1[2]).forEach(([n, sx, sy, w]) => {
+        const [aw, ah] = PROP_SPR[n], hs = w * ah / aw, mat = propMat(n).clone();
+        const t = new THREE.Mesh(new THREE.PlaneGeometry(w, hs), mat); t.position.copy(W(sx, sy)).addScaledVector(UP, hs * 0.36).addScaledVector(TOCAM, SHIFT);
+        t.quaternion.copy(camera.quaternion); t.renderOrder = 2; mat.transparent = true; mat.opacity = 1 - Math.min(1, (sy - fy0) / (fy1 - fy0)) * 0.9; t.userData.op = mat.opacity; far.add(t);
+      });
       // the seam: an additive violet-cyan line along the gap
       const seam = new THREE.Mesh(new THREE.PlaneGeometry(15, 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: 0x9b5cff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, ...ADD }));
       seam.position.copy(W(0, rift[1] + 1.25, 0.05)); seam.rotation.y = Math.PI / 4; scene.add(seam);
@@ -1310,18 +1330,20 @@ export function createTown(opts: TownOpts): Town | null {
       let heroSpot: Spot = [0.6, rift[1] + 3.2];
       const hero = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05, toneMapped: false, color: new THREE.Color(1.08, 1.08, 1.08), opacity: 0 }));
       hero.renderOrder = 5; scene.add(hero);
+      const foot = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: PAL.ink, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+      foot.scale.set(1, 1, 0.45); foot.rotation.y = Math.PI / 4; foot.renderOrder = 4; scene.add(foot);
       const heroH = 3.1; let heroAspect = 0.6;
-      const placeHero = () => { hero.scale.set(heroH * heroAspect, heroH, 1); hero.position.copy(W(...heroSpot, 0)).addScaledVector(UP, heroH * 0.5).addScaledVector(TOCAM, SHIFT); hero.quaternion.copy(camera.quaternion); invalidate(); };
+      const placeHero = () => { hero.scale.set(heroH * heroAspect, heroH, 1); hero.position.copy(W(...heroSpot, 0)).addScaledVector(UP, heroH * 0.5).addScaledVector(TOCAM, SHIFT); hero.quaternion.copy(camera.quaternion); foot.position.copy(W(...heroSpot, 0.03)); (foot.material as THREE.MeshBasicMaterial).opacity = 0.55 * (hero.material as THREE.MeshBasicMaterial).opacity; invalidate(); };
       loadArt(heroArt).then(a => { (hero.material as THREE.MeshBasicMaterial).map = a.tex; (hero.material as THREE.MeshBasicMaterial).needsUpdate = true; heroAspect = a.w / a.h; placeHero(); }).catch(() => {});
       let crossRes: (() => void) | null = null, dragH = false;
       const onDown = (e: PointerEvent) => { if (!crossRes) return; const r = rect(), g = groundAt(e.clientX - r.left, e.clientY - r.top); if (g && Math.hypot(g[0] - heroSpot[0], g[1] - heroSpot[1]) < 2.2) { dragH = true; e.stopImmediatePropagation(); } };
-      const onMove = (e: PointerEvent) => { if (!dragH) return; e.stopImmediatePropagation(); const r = rect(), g = groundAt(e.clientX - r.left, e.clientY - r.top); if (!g) return; heroSpot = [Math.max(-5, Math.min(5, g[0])), Math.max(rift[1] - 3.5, Math.min(fy1 - 1, g[1]))]; placeHero(); if (heroSpot[1] < rift[1] - 1.3 && crossRes) { const r2 = crossRes; crossRes = null; dragH = false; const s0: Spot = [...heroSpot]; tween(500, k => { heroSpot = [s0[0] * (1 - k) + 0.6 * k, s0[1] + (rift[1] - 2.6 - s0[1]) * k]; placeHero(); }); r2(); } };
+      const onMove = (e: PointerEvent) => { if (!dragH) return; e.stopImmediatePropagation(); const r = rect(), g = groundAt(e.clientX - r.left, e.clientY - r.top); if (!g) return; heroSpot = [Math.max(-5, Math.min(5, g[0])), Math.max(rift[1] - 3.5, Math.min(fy1 - 1, g[1]))]; placeHero(); if (heroSpot[1] < rift[1] - 1.3 && crossRes) { const r2 = crossRes; crossRes = null; dragH = false; const s0: Spot = [...heroSpot]; tween(500, k => { heroSpot = [s0[0] * (1 - k) + 0.9 * k, s0[1] + (rift[1] - 3.4 - s0[1]) * k]; placeHero(); }); r2(); } };
       const onUp = () => { dragH = false; };
       canvas.addEventListener('pointerdown', onDown, true); canvas.addEventListener('pointermove', onMove, true); canvas.addEventListener('pointerup', onUp, true);
       // the camera leans in on the seam: zoom on the land around it (the island's own framing stays underneath)
       const frame = () => { content = savedContent; baseCh = savedCh; pan = { u: 0, v: 0 }; zoom = 1; fit(); freeCam = true; zoom = 1.6; pan = { u: -centre.u, v: (rift[1] + 1.6) * SP - centre.v }; applyView(); invalidate(); };
       return {
-        async open() { plotsG.visible = false; hostEl?.classList.add('t3-pro'); await wait(500); frame(); placeHero(); await tween(900, k => { (hero.material as THREE.MeshBasicMaterial).opacity = k; invalidate(); }); },
+        async open() { plotsG.visible = false; hostEl?.classList.add('t3-pro'); await wait(500); frame(); placeHero(); await tween(900, k => { (hero.material as THREE.MeshBasicMaterial).opacity = k; placeHero(); }); },
         async crack() {
           const p0 = { ...pan };
           await tween(1400, k => { const m = seam.material as THREE.MeshBasicMaterial; m.opacity = Math.min(1, k * 1.4); seam.scale.set(0.2 + 0.8 * k, 1, 1 + 0.6 * Math.sin(k * 9) * (1 - k)); m.color.setHex(k < 0.6 ? 0x9b5cff : 0x3fe6ff); if (!rd) { pan.u = p0.u + Math.sin(k * 40) * 0.05 * (1 - k); applyView(); } });
@@ -1336,18 +1358,33 @@ export function createTown(opts: TownOpts): Town | null {
         },
         async tear() {
           const m = seam.material as THREE.MeshBasicMaterial, p0 = { ...pan };
-          await tween(rd ? 1 : 2600, k => {
-            const e = k * k; far.position.y = -16 * e; far.rotation.x = 0.18 * e; far.rotation.z = -0.1 * e; far.position.z -= 0; m.opacity = Math.max(0, 1 - k * 1.5);
-            if (!rd && k < 0.5) { pan.u = p0.u + Math.sin(k * 60) * 0.08 * (1 - k * 2); pan.v = p0.v + Math.cos(k * 50) * 0.05 * (1 - k * 2); applyView(); }
+          const z0 = zoom, mats: THREE.Material[] = []; far.traverse(c => { const mm = (c as THREE.Mesh).material as THREE.Material | undefined; if (mm) { mm.transparent = true; if (mm.userData.op === undefined) mm.userData.op = (c.userData.op as number | undefined) ?? mm.opacity; mats.push(mm); } });
+          const away = W(0, 7, 0).sub(W(0, 0, 0));
+          await tween(rd ? 1 : 2200, k => {
+            const e = 1 - Math.pow(1 - k, 3); far.position.copy(away).multiplyScalar(e); far.position.y = -2.2 * e * e;
+            for (const mm of mats) mm.opacity = (mm.userData.op as number) * (1 - e);
+            m.opacity = Math.max(0, 1 - k * 1.5); zoom = z0 - 0.3 * e;
+            pan.u = p0.u + (!rd && k < 0.3 ? Math.sin(k * 60) * 0.05 * (1 - k / 0.3) : 0); pan.v = p0.v + (!rd && k < 0.3 ? Math.cos(k * 50) * 0.03 * (1 - k / 0.3) : 0); applyView();
           });
           far.visible = false; await wait(300);
         },
         close() {
           canvas.removeEventListener('pointerdown', onDown, true); canvas.removeEventListener('pointermove', onMove, true); canvas.removeEventListener('pointerup', onUp, true);
-          for (const o of [far, seam, hero]) { scene.remove(o); o.traverse(c => { if (c.userData.shared || c.parent?.userData.shared) return; const mm = c as THREE.Mesh; mm.geometry?.dispose(); (mm.material as THREE.Material)?.dispose?.(); }); }
+          for (const o of [far, seam, hero, foot]) { scene.remove(o); o.traverse(c => { const mm = c as THREE.Mesh; mm.geometry?.dispose(); (mm.material as THREE.Material)?.dispose?.(); }); }
           plotsG.visible = true; freeCam = false; hostEl?.classList.remove('t3-pro'); content = savedContent; baseCh = savedCh; pan = { u: 0, v: 0 }; zoom = 1; fit(); shadowDirty();
         },
       };
+    },
+    solo(key) {
+      soloKey = key;
+      const others = [...plots.values()].filter(o => o.key !== key && o.sprite);
+      if (key) { enforceSolo(); shadowDirty(); invalidate(); return; }
+      const rd = opts.reduced(), t = performance.now();
+      others.sort((a, b) => a.top.z - b.top.z).forEach((o, i) => {
+        o.sprite!.visible = true; if (o.caster) o.caster.visible = true; o.extra.forEach(e => e.visible = true);
+        if (!rd) { o.anim = { t0: t + 200 + i * 160, dur: 750, kind: 'drop' }; anims.add(o); }
+      });
+      shadowDirty(); invalidate();
     },
     dispose() {
       alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
