@@ -27,7 +27,7 @@ export interface Ctx {
   exchLeft(): number; exchBudget(): number; saleDelay(price: number, value: number): number;
   uidGen(): string; go(t: string): void; heroModel(h: { cls: HeroClass; hid?: string }): string | undefined;
   stage3d(host: HTMLElement, url: string, opt: StageOpt): Promise<Stage | null>;
-  gearPicker(hid: string, slot: string): void; fuse(keepId: string): void; lvlCap(): number; lvlCost(h: CHero): { gold: number; dust: number };
+  gearPicker(hid: string, slot: string): void; kit(): Record<string, string>; autoEquip(): void; riftHero(): CHero | undefined; fuse(keepId: string): void; lvlCap(): number; lvlCost(h: CHero): { gold: number; dust: number };
   level(): number; guildName(): string; bl(id: BId): number; found(): number; squadPower(): number;
   buildingSheet(id: BId): void; runHero(id: string): void; oddsTable(): string; expedHTML(): string;
   seeded(seed: string): () => number; dayKey(): string;

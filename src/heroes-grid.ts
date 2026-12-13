@@ -2,10 +2,10 @@
 // level). Heroes not found yet sit in the grid dark and desaturated with a small lock: no glow, no rim.
 // Everything else (stats, power, gear, superpower, description, 3D) lives in the hero card that opens on tap.
 import { G, type CHero } from './ctx';
-import { CLASSES, HEROES, SlotName, TIER, TIER_COLOR, slotName, type HeroClass } from './data';
+import { CLASSES, HEROES, RARITY_COLOR, RARITY_TIER, SlotName, TIER, TIER_COLOR, slotName, type HeroClass } from './data';
 import { sfx } from './sound';
 import { track } from './analytics';
-import { bindFilters, chipsHTML, classMark, closeBtn, esc, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
+import { bindFilters, chipsHTML, classMark, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 import { inventoryView, bindInventory, invFilter } from './inventory';
 import { openSell } from './market';
 
@@ -15,14 +15,45 @@ const upMod = import.meta.glob('./upgrades.ts') as Record<string, () => Promise<
 let up: { heroUpgradeBlock?: (h: CHero) => string; bindHeroUpgrades?: (root: ParentNode, h: CHero, rerender: () => void) => void } | null = null;
 for (const k in upMod) upMod[k]().then(m => { up = m as typeof up; }).catch(() => {});
 
-const F = { seg: 'heroes', show: 'all', tiers: new Set<string>(), cls: 'all', sort: 'power' };
+const F = { seg: 'gear', show: 'all', tiers: new Set<string>(), cls: 'all', sort: 'power' };
 const SLOTS = ['weapon', 'armor', 'amulet', 'tool'] as const;
 const short = (n: string) => n.split(',')[0];
 
 export function heroesView() {
-  const top = G.found(), seg = segHTML('hs', [['heroes', 'Heroes'], ['inv', 'Inventory']], F.seg, 'Heroes or inventory');
-  return `<div class="vhead hg16-head"><h1 class="sr-only">${F.seg === 'heroes' ? 'Heroes' : 'Inventory'}</h1>${seg}</div>
-  ${F.seg === 'heroes' ? heroesSide(top) : inventoryView()}`;
+  const top = G.found(), seg = segHTML('hs', [['gear', 'Gear'], ['heroes', 'Heroes'], ['inv', 'Inventory']], F.seg, 'Gear, heroes or inventory');
+  return `<div class="vhead hg16-head"><h1 class="sr-only">${F.seg === 'gear' ? 'Gear' : F.seg === 'heroes' ? 'Heroes' : 'Inventory'}</h1>${seg}</div>
+  ${F.seg === 'gear' ? gearSide() : F.seg === 'heroes' ? heroesSide(top) : inventoryView()}`;
+}
+
+// v20 Gear (Archero 2): you wear one set of gear, and whoever you take into the Rift fights in it. The hero stands in
+// the middle with weapon and armour on the left, amulet and tool on the right; your gear lies below.
+function gearSide() {
+  const S = G.S, h = G.riftHero(), kit = G.kit();
+  const slot = (k: typeof SLOTS[number]) => {
+    const it = S.items.find(x => x.id === kit[k]);
+    const better = S.items.some(x => x.slot === k && !G.listed(x.id) && x.power > (it?.power ?? 0));
+    return `<button class="gr-slot ${it ? 'on' : ''}" data-slot="${k}" style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" aria-label="${SlotName(k)}: ${it ? `${esc(it.name)}, +${it.power} power` : 'empty'}${better ? ', a stronger piece is free' : ''}">
+      <span class="gr-art">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(k === 'armor' ? 'armor' : k)}</span>
+      <span class="gr-cap"><small>${SlotName(k)}</small><b>${it ? `+${it.power}` : 'Empty'}</b></span>${better ? '<i class="gr-up" aria-hidden="true"></i>' : ''}</button>`;
+  };
+  const gearPow = SLOTS.reduce((a, k) => a + (S.items.find(x => x.id === kit[k])?.power ?? 0), 0);
+  const items = [...S.items].sort((a, b) => +G.worn(b.id) - +G.worn(a.id) || b.power - a.power);
+  const tiles: Tile[] = items.map(i => ({ open: `data-inv="it:${i.id}"`, label: `${i.name}, ${SlotName(i.slot)}, +${i.power} power${G.worn(i.id) ? ', worn' : ''}`,
+    art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, name: esc(i.name), tc: RARITY_COLOR[i.rarity], cls: `inv gear ${G.worn(i.id) ? 'worn' : ''}`, tier: RARITY_TIER[i.rarity],
+    fact: `+${i.power}`, mark: G.worn(i.id) ? `<span class="g17-st on" title="Worn">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : '' }));
+  const canBetter = SLOTS.some(k => S.items.some(x => x.slot === k && !G.listed(x.id) && x.power > (S.items.find(y => y.id === kit[k])?.power ?? 0)));
+  return `<section class="gr" aria-label="Your gear">
+    <div class="gr-doll" style="--tc:${h ? TIER_COLOR[h.rarity] : '#3a4252'}">
+      <div class="gr-col">${slot('weapon')}${slot('armor')}</div>
+      <div class="gr-hero">${h ? `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'gr-cut', '')}` : ''}
+        <p class="gr-pow">Power <b>${h ? G.heroPower(h) : 0}</b></p>${h ? `<button class="gr-who" data-hero="${h.id}">${esc(short(h.name))}</button>` : ''}</div>
+      <div class="gr-col">${slot('amulet')}${slot('tool')}</div>
+    </div>
+    <p class="gr-line">Every hero fights in this gear. Gear adds <b>+${gearPow}</b> power.</p>
+    ${canBetter ? `<button class="btn primary gr-best" id="autoeq">Equip best</button>` : ''}
+    ${gridHTML(tiles, 'Your gear', 'No gear yet. Bring ore back from the Rift and forge it.')}
+    ${!S.items.length && G.bl('furnace') ? '<button class="btn primary gr-best" data-tab="forge">Open the Forge</button>' : ''}
+  </section>`;
 }
 
 function heroesSide(found: number) {
@@ -49,7 +80,7 @@ function heroesSide(found: number) {
   // The expedition lives with the raids (Raids screen), not here.
   return `<div class="f16 hg16-bar"><div class="f16-row">${segHTML('hshow', [['all', `All ${HEROES.length}`], ['owned', `Found ${found}`]], F.show, 'Show')}
       <button class="mk16-fbtn ${nf ? 'on' : ''}" id="hg-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>
-      ${S.items.length ? `<button class="g17-eq" id="autoeq" aria-label="Equip best gear on every hero">${G.svg('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>', 18)}Equip best</button>` : ''}</div></div>
+</div></div>
     ${gridHTML(tiles, 'Heroes', 'No hero matches these filters.')}`;
 }
 
@@ -84,7 +115,7 @@ function heroCard(h: CHero) {
   const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid), l = h.lvl ?? 1, cap = G.lvlCap(), cost = G.lvlCost(h);
   const ok = S.gold >= cost.gold && (S.dust ?? 0) >= cost.dust, sq = G.top3().some(t => t.id === h.id), away = G.onExped(h.id);
   const gear = SLOTS.map(slot => {
-    const it = S.items.find(x => x.id === h.gear?.[slot]);
+    const it = S.items.find(x => x.id === G.kit()[slot]);
     const free = S.items.filter(x => x.slot === slot && !G.worn(x.id) && !G.listed(x.id)).length;
     return `<button class="hc16-slot ${it ? 'on' : free ? 'can' : ''}" data-slot="${slot}" ${away ? 'disabled' : ''} aria-label="${slotName(slot)}: ${it ? esc(it.name) : 'empty'}${free ? `, ${free} free` : ''}">
       <span class="hc16-sic">${it ? limg(`item-${it.icon}-sm`, '', '') : G.svg('<path d="M12 5v14M5 12h14"/>', 16)}</span><span><small>${SlotName(slot)}</small><b>${it ? `+${it.power}` : free ? `${free} free` : 'Empty'}</b></span></button>`;
@@ -172,5 +203,6 @@ export function bindHeroes(app: HTMLElement) {
   app.querySelectorAll<HTMLButtonElement>('[data-hero]').forEach(b => b.onclick = () => { sfx('tap'); openHero(b.dataset.hero!); });
   app.querySelectorAll<HTMLButtonElement>('[data-lock]').forEach(b => b.onclick = () => { sfx('tap'); openLocked(b.dataset.lock!); });
   bindInventory(app);
+  app.querySelectorAll<HTMLButtonElement>('.gr [data-slot]').forEach(b => b.onclick = () => { sfx('tap'); G.gearPicker('', b.dataset.slot!); });
 }
 export const showInventory = () => { F.seg = 'inv'; };

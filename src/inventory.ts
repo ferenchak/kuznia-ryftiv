@@ -87,46 +87,31 @@ function openEntry(key: string) {
   }, m => m.querySelector<HTMLButtonElement>('[data-act="go"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.go(go[kind][1]); }));
 }
 
-/** Against what the strongest hero wears in that slot: one line, green when this piece is stronger, ember when weaker. */
+/** Against what you wear in that slot: one line, green when this piece is stronger, ember when weaker. */
 function cmp(i: CItem) {
-  const h = G.top3()[0] ?? G.S.heroes[0]; if (!h) return '';
-  const cur = G.S.items.find(x => x.id === h.gear?.[i.slot]), d = i.power - (cur?.power ?? 0), who = esc(h.name.split(',')[0]);
-  return `<p class="g17-cmp ${d > 0 ? 'up' : d < 0 ? 'down' : ''}"><b>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</b> power for ${who}${cur ? `, against ${esc(cur.name)}` : `, who wears no ${slotName(i.slot)}`}</p>`;
+  const cur = G.S.items.find(x => x.id === G.kit()[i.slot]), d = i.power - (cur?.power ?? 0);
+  return `<p class="g17-cmp ${d > 0 ? 'up' : d < 0 ? 'down' : ''}"><b>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</b> power${cur ? ` against your ${esc(cur.name)}` : `: you wear no ${slotName(i.slot)}`}</p>`;
 }
 function openItem(id: string) {
   const S = G.S;
   const body = () => {
     const i = S.items.find(x => x.id === id); if (!i) return `${closeBtn()}<p class="g16-empty">Sold.</p>`;
-    const wearer = S.heroes.find(h => Object.values(h.gear ?? {}).includes(i.id)), lst = G.listed(i.id);
+    const wearer = G.worn(i.id), lst = G.listed(i.id);
     const r = rk(i.rarity);
     return `${closeBtn()}<div class="sh16-art small gear" style="--tc:${RARITY_COLOR[r]}">${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}</div>
     <div class="sh16-body"><h2>${esc(i.name)}${(i as CItem & { plus?: number }).plus ? ` +${(i as CItem & { plus?: number }).plus}` : ''}</h2>
     <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[r]}">${RARITY[r]}</span><span>${SlotName(i.slot)}</span><span>Power <b>+${i.power}</b></span><span>Quality ${i.quality}</span></p>
     ${i.props.length ? `<p class="sh16-line">${i.props.map(esc).join(', ')}</p>` : ''}${wearer ? '' : cmp(i)}
-    <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : `Forged by ${esc(i.by)}`) : 'Forged in your Furnace'}${wearer ? `. Worn by ${esc(wearer.name.split(',')[0])}` : ''}${lst ? '. Listed for sale' : ''}</p></div>
-    <div class="sh16-act row">${wearer ? '<button class="btn" data-act="off">Take off</button>' : ''}<button class="btn primary" data-act="equip" ${lst ? 'disabled' : ''}>${wearer ? 'Give to another hero' : 'Equip'}</button>
+    <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : `Forged by ${esc(i.by)}`) : 'Forged in your Furnace'}${wearer ? '. You wear it' : ''}${lst ? '. Listed for sale' : ''}</p></div>
+    <div class="sh16-act row">${wearer ? '<button class="btn" data-act="off">Take off</button>' : ''}${wearer ? '' : `<button class="btn primary" data-act="equip" ${lst ? 'disabled' : ''}>Equip</button>`}
       ${gearUp ? '<button class="btn" data-act="up">Upgrade</button>' : ''}${!wearer ? `<button class="btn ghost" data-act="sell">${lst ? 'Listing' : 'Sell'}</button>` : ''}</div>`;
   };
   sheet('item', body, m => {
     const i = S.items.find(x => x.id === id); if (!i) return;
     const closeThen = (f: () => void) => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(f, 240); };
-    m.querySelector<HTMLButtonElement>('[data-act="off"]')?.addEventListener('click', () => { S.heroes.forEach(h => { for (const k in h.gear ?? {}) if (h.gear![k] === id) delete h.gear![k]; }); G.save(); sfx('equip'); G.render(); });
+    m.querySelector<HTMLButtonElement>('[data-act="off"]')?.addEventListener('click', () => { const k = G.kit(); for (const s in k) if (k[s] === id) delete k[s]; G.save(); sfx('equip'); G.render(); });
     m.querySelector<HTMLButtonElement>('[data-act="sell"]')?.addEventListener('click', () => closeThen(() => openSell(id)));
     m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => closeThen(() => gearUp?.()));
-    m.querySelector<HTMLButtonElement>('[data-act="equip"]')?.addEventListener('click', () => closeThen(() => pickHero(i)));
+    m.querySelector<HTMLButtonElement>('[data-act="equip"]')?.addEventListener('click', () => { G.kit()[i.slot] = i.id; G.save(); sfx('equip'); G.render(); G.toast(`You wear ${i.name}.`); });
   });
-}
-// Equip: choose the hero. The piece leaves its old wearer; the hero's old piece in that slot goes back to the inventory.
-function pickHero(i: CItem) {
-  const S = G.S;
-  const heroes = S.heroes.filter(h => !G.onExped(h.id)).sort((a, b) => G.heroPower(b) - G.heroPower(a));
-  sheet('pick', () => `${closeBtn()}<div class="sh16-body"><h2>Equip ${esc(i.name)}</h2><p class="sh16-facts"><span>${SlotName(i.slot)}</span><span>+${i.power} power</span></p></div>
-    <ul class="pk16">${heroes.map(h => { const cur = S.items.find(x => x.id === h.gear?.[i.slot]);
-      return `<li><button data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}"><span class="pk16-a">${limg(G.heroCut(h), '', '')}</span><span><b>${esc(h.name.split(',')[0])}</b><small>${cur ? (cur.id === i.id ? 'Wearing it' : `${esc(cur.name)} +${cur.power}`) : `No ${slotName(i.slot)}`}</small></span><em>${cur && cur.id !== i.id ? (i.power - cur.power >= 0 ? '+' : '') + (i.power - cur.power) : cur ? '' : '+' + i.power}</em></button></li>`; }).join('')}</ul>`,
-    m => m.querySelectorAll<HTMLButtonElement>('[data-h]').forEach(b => b.onclick = () => {
-      const h = S.heroes.find(x => x.id === b.dataset.h); if (!h) return;
-      S.heroes.forEach(o => { for (const k in o.gear ?? {}) if (o.gear![k] === i.id) delete o.gear![k]; });
-      (h.gear ??= {})[i.slot] = i.id; G.save(); sfx('equip');
-      m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.render(); G.toast(`${h.name.split(',')[0]} wears ${i.name}.`);
-    }));
 }

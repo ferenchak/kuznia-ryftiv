@@ -25,6 +25,7 @@ import { G, type Ctx as Ctx16 } from './ctx';
 import { marketView as marketView16, bindMarket } from './market';
 import { heroesView, bindHeroes } from './heroes-grid';
 import { vaultView, bindVault } from './vaulthall';
+import { relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, RELICS } from './relics';
 import { openNeighbours } from './neighbours';
 import { refreshSheet } from './grid';
 
@@ -68,6 +69,7 @@ interface State extends EconState {
   raid: Raid | null; flags: Record<string, boolean | number | string>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
   bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
+  kit?: Record<string, string>; relics?: Record<number, [number, number]>;
   dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
   avatar?: string; crest?: [number, number];
   hold?: { depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' };
@@ -165,12 +167,22 @@ const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ }
 };
 
-// Four gear slots per hero: weapon, armor, amulet and tool. Each worn item adds its power.
+// v20 (Archero 2): gear belongs to you, not to each hero. Four slots (weapon, armour, amulet, tool) that every hero you
+// take into the Rift wears. Saves from before: each slot keeps the strongest piece any hero wore in it.
 const SLOTS = ['weapon', 'armor', 'amulet', 'tool'] as const;
-const gearIds = (h: Hero) => Object.values(h.gear ?? {});
-const worn = (id: string) => S.heroes.some(h => gearIds(h).includes(id));
+if (!S.kit) {
+  S.kit = {};
+  for (const slot of SLOTS) {
+    const best = S.heroes.map(h => S.items.find(i => i.id === h.gear?.[slot])).filter((i): i is Item => !!i).sort((a, b) => b.power - a.power)[0];
+    if (best) S.kit[slot] = best.id;
+  }
+}
+for (const h of S.heroes) delete h.gear;
+const kit = () => (S.kit ??= {});
+const gearIds = (_h?: Hero) => Object.values(kit()).filter(id => S.items.some(i => i.id === id));
+const worn = (id: string) => Object.values(kit()).includes(id);
 // v16: stat steps add +1 power each, gear levels add to the item's power (upgrades.ts).
-const heroPower = (h: Hero) => h.base + 2 * ((h.lvl ?? 1) - 1) + heroStats(h).power + Math.round(gearIds(h).reduce((a, id) => { const it = S.items.find(i => i.id === id); return a + (it ? itemPower(it) : 0); }, 0) * (h.hid === 'bor' ? 1.1 : 1));
+const heroPower = (h: Hero) => h.base + 2 * ((h.lvl ?? 1) - 1) + heroStats(h).power + relicPower() + Math.round(gearIds(h).reduce((a, id) => { const it = S.items.find(i => i.id === id); return a + (it ? itemPower(it) : 0); }, 0) * (h.hid === 'bor' ? 1.1 : 1));
 // Away: on the expedition or on a sent raid (raids.ts). Away heroes skip runs, the raid squad and the market.
 const onExped = (id: string) => !!S.exped?.heroes.includes(id) || onRaid(id);
 const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === h.id) && !onExped(h.id)).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
@@ -181,11 +193,11 @@ const playerName = () => (S.wallet ? shortAddr(S.wallet) : 'You');
 const oreRarity = (boost: number): Rarity => { const x = rnd(); return x < ORE_ODDS[0] - boost * 4 ? 0 : x < ORE_ODDS[1] - boost ? 1 : x < ORE_ODDS[2] - boost / 10 ? 2 : 3; };
 
 // ---------- shell ----------
-type Tab = 'rift' | 'home' | 'map' | 'forge' | 'squad' | 'chests' | 'market' | 'book' | 'story' | 'faq' | 'profile';
-const TABS: Tab[] = ['rift', 'home', 'forge', 'map', 'squad', 'chests', 'market', 'book', 'story', 'faq', 'profile'];
+type Tab = 'rift' | 'home' | 'map' | 'forge' | 'squad' | 'chests' | 'market' | 'book' | 'story' | 'faq' | 'profile' | 'relics';
+const TABS: Tab[] = ['rift', 'home', 'forge', 'map', 'squad', 'chests', 'market', 'book', 'story', 'faq', 'profile', 'relics'];
 // The phone bar holds the core loop; the rest is reached from Home.
 const PHONE_TABS: Tab[] = ['home', 'forge', 'map', 'squad', 'chests'];
-const TAB_NAME: Record<Tab, string> = { rift: 'Rift', home: 'Town', map: 'Raids', forge: 'Forge', squad: 'Heroes', chests: 'Vault', market: 'Market', book: 'Book', story: 'Story', faq: 'Help', profile: 'Profile' };
+const TAB_NAME: Record<Tab, string> = { rift: 'Rift', home: 'Town', map: 'Raids', forge: 'Forge', squad: 'Heroes', chests: 'Temple', market: 'Market', book: 'Book', story: 'Story', faq: 'Help', profile: 'Profile', relics: 'Relic Hall' };
 const TAB_ICON: Record<Tab, string> = {
   rift: '<path d="M12 3l2 6 6 1-5 4 2 7-5-4-5 4 2-7-5-4 6-1z"/>',
   home: '<path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/>',
@@ -195,6 +207,7 @@ const TAB_ICON: Record<Tab, string> = {
   forge: '<path d="M4 15h11l3-4H8L6 8H3zM9 15v5m6-5v5M7 20h10"/>',
   squad: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c1-4 4-6 6-6s5 2 6 6M10 20c1-4 4-6 6-6s5 2 6 6"/>',
   chests: '<path d="M3 10h18v10H3zM3 10l2-5h14l2 5M12 13v3"/>',
+  relics: '<path d="M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7zM9 12l3-3 3 3-3 3z"/>',
   book: '<path d="M4 4h7v16H4zM13 4h7v16h-7"/>',
   story: '<path d="M6 3h10l3 3v15H6zM9 9h7M9 13h7M9 17h4"/>',
   faq: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 0c0 2-2.5 2-2.5 4M12 17h.01"/>',
@@ -310,10 +323,10 @@ function renderInner() {
     </div>
   </header>
   ${VIEW_BG[tab] ? `<div class="view-bg" aria-hidden="true">${img(VIEW_BG[tab]!, '', '')}</div>` : ''}
-  <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView }[tab]()}</main>
+  <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView, relics: relicsView }[tab]()}</main>
   <nav class="dock ${tab === 'home' ? '' : 'alt'}" aria-label="Main">${dockBtn('squad')}${dockBtn('rift', 'Rift')}
     <button class="dk ${tab === 'home' ? 'on' : ''}" id="hold" ${tab === 'home' ? 'aria-current="page"' : ''} aria-label="Town, your base"><i class="dk-plate">${img('ic-riftside-sm', 'dk-ic', '')}${dot('home')}</i><span aria-hidden="true">Town</span></button>
-    ${dockBtn('forge')}${dockBtn('chests', 'Vault')}</nav>`;
+    ${dockBtn('forge')}${dockBtn('chests', 'Temple')}</nav>`;
   bind();
   if (S.gold !== lastGold) countUp(document.getElementById('gold')!, lastGold, S.gold);
   lastGold = S.gold;
@@ -407,7 +420,7 @@ interface Gate { ok: boolean; why: string }
 // ---------- v6: identity, building stages ----------
 const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'ic-hold-sm', home: 'ic-riftside-sm', squad: 'ic-heroes-sm', forge: 'ic-forge-sm', chests: 'ic-vault-sm', map: 'ic-raids-sm' };
 const DOCK_TABS: Tab[] = ['rift', 'home', 'squad', 'forge', 'chests'];
-const VIEW_BG: Partial<Record<Tab, string>> = { squad: 'bg-heroes', forge: 'bg-forge', chests: 'bg-vault', market: 'bg-market', profile: 'bg-guild', book: 'bg-guild', story: 'bg-guild', faq: 'bg-guild', map: 'map' };
+const VIEW_BG: Partial<Record<Tab, string>> = { squad: 'bg-heroes', forge: 'bg-forge', chests: 'bg-vault', market: 'bg-market', profile: 'bg-guild', book: 'bg-guild', story: 'bg-guild', faq: 'bg-guild', map: 'map', relics: 'bg-guild' };
 const CRESTS = [
   '<path d="M7 5h10l-2 5H9zM11 10h2v9h-2z"/>', '<path d="M12 3l5 7-5 11-5-11z"/>', '<path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/>',
   '<path d="M5 19l2-9-3-5 5 2 3-3 3 3 5-2-3 5 2 9-7-4z"/>', '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M21 12v3"/>', '<path d="M4 9h12l4 3H8l-4 5zM9 17h6v3H9z"/>',
@@ -646,7 +659,8 @@ function homeView() {
       <div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Hordiy the Surveyor, on the last plot">${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : '<span class="npcpin">!</span>'}</button></div>
       <div class="t3l t3-vault" data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
         ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open a chest. Vault: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${(S.bkeys ?? 0) + S.keys} ${(S.bkeys ?? 0) + S.keys === 1 ? 'key' : 'keys'}"><span class="plaque open"><b>Open chest</b>${S.chests ? `<i class="ct" aria-hidden="true">×${S.chests}</i>` : ''}</span></button>`
-          : `<button class="tb vault-obj" data-tab="chests" aria-label="Vault: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><span class="plaque"><b>Vault</b>${S.chests ? `<i class="ct" aria-hidden="true">×${S.chests}</i>` : ''}</span></button>`}</div>
+          : `<button class="tb vault-obj" data-tab="chests" aria-label="Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><span class="plaque"><b>Temple of Keys</b>${S.chests ? `<i class="ct" aria-hidden="true">×${S.chests}</i>` : ''}</span></button>`}</div>
+      <div class="t3l" data-pick="relics"><button class="tb" data-tab="relics" aria-label="Relic Hall: ${relicCount()} of ${RELICS.length} relics found"><span class="plaque"><b>Relic Hall</b>${relicNew() ? '<i class="updot" aria-hidden="true"></i>' : ''}</span></button></div>
     </div></div>
     ${overlays}
   </section>`;
@@ -660,7 +674,7 @@ function homeView() {
       ${(['gate', 'furnace'] as BId[]).map(bBtn).join('')}
       <button class="bld empty ${bl('keep') >= 6 ? '' : 'locked'} npc-plot" id="hordiy" style="${pos(PLOTS.plot)}" aria-label="Hordiy the Surveyor, on the last plot">${img(bl('keep') >= 6 ? 'ui-plot-open-sm' : 'ui-plot-locked-sm', 'b-art plot', '')}${img('npc-hordiy-sm', 'npc', '')}${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : ''}</button>
       <div class="vault-spot ${ring === 'vault' ? 'ring' : ''}" style="${pos(VAULT_POS)}">
-        <button class="vault-obj" data-tab="chests" aria-label="Vault: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><div id="chestart" class="chest-stage hub-chest"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>${S.chests ? `<b class="badge">${S.chests}</b>` : ''}</button>
+        <button class="vault-obj" data-tab="chests" aria-label="Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><div id="chestart" class="chest-stage hub-chest"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>${S.chests ? `<b class="badge">${S.chests}</b>` : ''}</button>
         ${canOpen ? `<button class="btn primary sm" id="hub-open">Open chest</button>` : ''}
       </div>
     </div>
@@ -686,7 +700,8 @@ function townPlots(): import('./town3d').TownPlot[] {
   });
   out.push({ key: 'market', kind: 'bld', art: ART(`b-market-${marketStage()}-sm`), scale: [1, 1.12, 1.24][marketStage() - 1], state: 'built' });
   out.push({ key: 'plot', kind: 'npc', art: ART('npc-hordiy-sm'), state: bl('keep') >= 6 ? 'empty' : 'locked' });
-  out.push({ key: 'vault', kind: 'chest', art: ART('chest-sm'), state: 'built', ring: ring === 'vault' });
+  out.push({ key: 'vault', kind: 'bld', art: '/img/v20/b-temple-sm.webp', scale: 1.12, state: 'built', ring: ring === 'vault' }); // v20: the chest waits inside the Temple of Keys
+  out.push({ key: 'relics', kind: 'bld', art: '/img/v20/b-relics-sm.webp', state: 'built' });
   return out;
 }
 // v16: the island grows. Keep 3 and Keep 5 each raise new land with two buildings; the first Town visit after
@@ -1049,7 +1064,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
 // The cheapest way to more power, named after three failed runs in a row.
 function cheapestUpgrade(h: Hero): { text: string; tab: Tab; btn: string } | null {
   const name = h.name.split(',')[0];
-  const free = S.items.filter(i => !worn(i.id) && !listed(i.id) && !h.gear?.[i.slot]).sort((a, b) => b.power - a.power)[0];
+  const free = S.items.filter(i => !worn(i.id) && !listed(i.id) && !kit()[i.slot]).sort((a, b) => b.power - a.power)[0];
   if (free && isOpen('squad')) return { text: `Equip ${free.name} on ${name}: +${free.power} power, free.`, tab: 'squad', btn: 'Equip it' };
   const mats = Object.values(S.mats).reduce((a, b) => a + b, 0);
   if (mats >= 2 && isOpen('forge')) return { text: `Forge gear from your ${mats} ore. It costs no gold.`, tab: 'forge', btn: 'Open the Forge' };
@@ -1083,7 +1098,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   // Legacy scoring for a rift build without banked gold: a cleared floor counts like 5:00 held, each of the 50 rooms like 6 s.
   const sec = delve ? (r.floorCleared ? 300 : r.rooms * 300 / floorRooms(false)) : r.seconds;
   const died = delve && !r.floorCleared && !r.left, lost = r.lostRoom ?? (died ? r.rooms + 1 : undefined);
-  let gold = 0, dust = 0, chest = false, opened = 0, refund = false;
+  let gold = 0, dust = 0, chest = false, opened = 0, refund = false, relicsGot: import('./relics').Relic[] = [];
   const ore: [El, Rarity][] = [], msGot: Ms[] = [];
   if (!practice) {
     hs.runs++;
@@ -1091,9 +1106,9 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     const goldt = 1 + 0.1 * r.picks.filter(p => p === 'goldt').length;
     // A delve pays exactly the gold banked in the HUD (the rift already applied the depth multiplier and Gold tooth).
     const raw = Math.round(delve && r.bankGold !== undefined ? BANK_RATE * r.bankGold : (0.05 * r.kills + 0.25 * sec) * mult * goldt);
-    gold = capGold(raw);
+    gold = capGold(Math.round(raw * (1 + relicGoldPct() / 100)));
     // v16: 1.25 dust a room (2.5 on the 10-room tutorial), so a 50-room floor pays about 2.5 times an old floor.
-    dust = Math.round((r.kills / 25 + (delve ? (tutorial ? 2.5 : 1.25) * reached : sec / 12)) * mult * (1 + 0.06 * talent('dust')));
+    dust = Math.round((r.kills / 25 + (delve ? (tutorial ? 2.5 : 1.25) * reached : sec / 12)) * mult * (1 + 0.06 * talent('dust') + relicDustPct() / 100));
     if (tutorial) { gold = Math.max(gold, 250); dust = Math.max(dust, 40); }
     const n = tutorial ? Math.max(r.ore, 4) : r.ore;
     for (let i = 0; i < n; i++) {
@@ -1102,6 +1117,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
       addMat(el, rr); ore.push([el, rr]);
     }
     if (ore.length) S.flags.oreRun = true;
+    if (delve && !tutorial) relicsGot = runRelics(depth, reached, r.floorCleared);
     S.gold += gold; S.dust = (S.dust ?? 0) + dust; r.hearts = Math.max(0, Math.min(r.hearts, 2 - hs.hearts)); r.gkeys = Math.max(0, Math.min(r.gkeys, 1 - hs.keys));
     S.hearts += r.hearts; hs.hearts += r.hearts; S.bkeys = (S.bkeys ?? 0) + r.gkeys; hs.keys += r.gkeys;
     S.xp = (S.xp ?? 0) + 10 + (delve ? (tutorial ? 5 : 2) * reached : Math.floor(sec / 6));
@@ -1142,6 +1158,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (r.hearts) tile('', `${img('heart-sm', 'mimg')}<small>Rift Heart</small>`);
     if (r.gkeys) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Guild key</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Guild chest</small>`);
+    for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
   }
   const title = delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : `${fmtSec(r.seconds)} held`;
   const notes = [
@@ -1233,7 +1250,7 @@ function settleSales() {
     if (S.exch?.day !== dayKey()) S.exch = { day: dayKey(), spent: 0 };
     S.exch.spent += l.price; l.sellAt = -1;
     const net = Math.floor(l.price * (1 - MARKET_FEE));
-    if (l.kind === 'hero') S.heroes = S.heroes.filter(h => h.id !== l.ref); else { S.items = S.items.filter(i => i.id !== l.ref); S.heroes.forEach(h => { for (const k in h.gear ?? {}) if (h.gear![k] === l.ref) delete h.gear![k]; }); }
+    if (l.kind === 'hero') S.heroes = S.heroes.filter(h => h.id !== l.ref); else { S.items = S.items.filter(i => i.id !== l.ref); for (const k in kit()) if (kit()[k] === l.ref) delete kit()[k]; }
     S.gold += net; sold++;
     (S.trades ??= []).unshift({ at: Date.now(), text: `Sold for ${l.price} gold (you got ${net} after the 5% fee).`, sig: l.sig });
     toast(`Sold on the market: +${net} gold`, 'epic');
@@ -1464,12 +1481,13 @@ function loot() {
   const gold = Math.round((10 + Math.floor(rnd() * 15) + r.mods.gold) * rk); S.gold += gold;
   const dust = Math.round((5 + Math.floor(rnd() * 6)) * rk); S.dust = (S.dust ?? 0) + dust;
   const shared = r.ally !== undefined;
+  const relic = rnd() < 0.5 ? grantRelics([rollRelic(2 + Math.floor(r.power / 40))])[0] : undefined; // v20: raids are where relics hide
   gainXp('raid');
   track('raid_finished', { rift: rift.id, items: got.length, shared });
   S.flags.raid = true; S.flags.raids = +(S.flags.raids ?? 0) + 1; S.raid = null; openRift = null; save(); buzz([30, 30, 80]); sfx('loot');
   const m = modal(`<div class="panel haul"><small class="kicker">${rift.name}</small><h2>The haul${shared ? ', shared with allies' : ''}</h2>
     <div class="haul-grid">${got.map(([el, rar], i) => `<span class="htile r${rar}" style="--i:${i};--rc:${RARITY_COLOR[rar]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[rar]}</em></span>`).join('')}
-    <span class="htile gold" style="--i:${got.length}"><i class="coin big"></i><small>+${gold} gold</small></span><span class="htile"><i class="dust big"></i><small>+${dust} dust</small></span></div>
+    <span class="htile gold" style="--i:${got.length}"><i class="coin big"></i><small>+${gold} gold</small></span><span class="htile"><i class="dust big"></i><small>+${dust} dust</small></span>${relic ? `<span class="htile relic t${relic.r}" style="--i:${got.length + 2};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${TIER[relic.r]} relic</em></span>` : ''}</div>
     ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}<button class="btn primary big" id="ok">Take it to the forge</button></div>`);
   m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); go('forge'); render(); });
 }
@@ -1646,6 +1664,7 @@ async function openChestInner(paid = false) {
   const firstChest = !S.flags.chest, firstPaid = paid && !S.flags.paidChest;
   if (paid) S.flags.paidChest = true;
   S.hearts++; S.flags.chest = true;
+  const relic = grantRelics([rollRelic(3, paid ? 1 : 0.3)])[0]; // v20: every chest holds a relic
   // The common seven turn up most, the three oldest legends least: weights 6 / 3 / 2 / 1 by roster group.
   const def = (() => { const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]); let y = rnd() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < HEROES.length; i++) { if (y < w[i]) return HEROES[i]; y -= w[i]; } return HEROES[0]; })();
@@ -1665,7 +1684,7 @@ async function openChestInner(paid = false) {
     <div class="revealrow"><div class="flip">${cardHTML(hero, hero.base, 'big')}</div>
     <div class="loot">${firstChest ? '<p class="muted first-beat">The Heart inside beats once, then settles. Someone new walks out of the light.</p>' : firstPaid ? '<p class="muted first-beat">The key turns like it was cut for this lock alone. On the bridge, they say every one is.</p>' : ''}<p class="bio">${def.line}</p>
       <div class="haul-grid sm"><span class="htile" style="--i:0">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span>
-      ${mats.map(([el, r], i) => `<span class="htile r${r}" style="--i:${i + 1};--rc:${RARITY_COLOR[r]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[r]}</em></span>`).join('')}</div>
+      ${mats.map(([el, r], i) => `<span class="htile r${r}" style="--i:${i + 1};--rc:${RARITY_COLOR[r]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[r]}</em></span>`).join('')}<span class="htile relic t${relic.r}" style="--i:${mats.length + 1};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${TIER[relic.r]} relic</em></span></div>
       ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}</div></div>
     <button class="btn primary big" id="ok">Add to squad</button></div>`);
   m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); render(); });
@@ -1722,24 +1741,23 @@ function takeExped() {
   m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); go('forge'); render(); });
 }
 
-// Gear: the best free item for each slot goes to the strongest heroes first.
+// Gear (v20): one set, worn by whoever goes into the Rift. Equip best fills each slot with its strongest piece.
 function autoEquip() {
-  for (const h of top3()) for (const slot of SLOTS) {
-    const cur = S.items.find(i => i.id === h.gear?.[slot]);
-    const best = S.items.filter(i => i.slot === slot && !worn(i.id) && !listed(i.id)).sort((a, b) => b.power - a.power)[0];
-    if (best && (!cur || best.power > cur.power)) (h.gear ??= {})[slot] = best.id;
+  for (const slot of SLOTS) {
+    const cur = S.items.find(i => i.id === kit()[slot]);
+    const best = S.items.filter(i => i.slot === slot && !listed(i.id)).sort((a, b) => b.power - a.power)[0];
+    if (best && (!cur || best.power > cur.power)) kit()[slot] = best.id;
   }
-  save(); sfx('equip'); render(); toast('Your raid squad wears the best gear you have.');
+  save(); sfx('equip'); render(); toast('You wear the best gear you have.');
 }
-function gearPicker(hid: string, slot: string) {
-  const h = S.heroes.find(x => x.id === hid); if (!h || onExped(h.id)) return;
-  const cur = h.gear?.[slot];
-  const free = S.items.filter(x => x.slot === slot && (!worn(x.id) || x.id === cur) && !listed(x.id)).sort((a, b) => b.power - a.power);
-  const m = modal(`<div class="panel picker"><small class="kicker">${h.name}</small><h2>${SlotName(slot)}</h2>
-    <div class="pick-list">${free.map(x => `<button class="pick ${x.id === cur ? 'on' : ''}" data-pick="${x.id}" style="--rc:${RARITY_COLOR[x.rarity]}">${itemImg(x.icon, 'eq-ic')}<span><b>${x.name}${x.serial ? ' #' + x.serial : ''}</b><small>+${x.power} power, ${RARITY[x.rarity]}</small></span></button>`).join('') || `<p class="muted">No free ${slotName(slot)} yet. Forge one: the Book shows which mixes make ${slot === 'armor' ? 'armour' : 'a ' + slot}.</p>`}
+function gearPicker(_hid: string, slot: string) {
+  const cur = kit()[slot];
+  const free = S.items.filter(x => x.slot === slot && !listed(x.id)).sort((a, b) => b.power - a.power);
+  const m = modal(`<div class="panel picker"><h2>${SlotName(slot)}</h2>
+    <div class="pick-list">${free.map(x => `<button class="pick ${x.id === cur ? 'on' : ''}" data-pick="${x.id}" style="--rc:${RARITY_COLOR[x.rarity]}">${itemImg(x.icon, 'eq-ic')}<span><b>${x.name}${x.serial ? ' #' + x.serial : ''}</b><small>+${x.power} power, ${RARITY[x.rarity]}</small></span></button>`).join('') || `<p class="muted">No ${slotName(slot)} yet. Forge one: the Book shows which mixes make ${slot === 'armor' ? 'armour' : 'a ' + slot}.</p>`}
     ${cur ? '<button class="pick none" data-pick="">Take it off</button>' : ''}</div><button class="btn ghost" id="ok">Close</button></div>`);
   m.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => {
-    h.gear ??= {}; if (b.dataset.pick) h.gear[slot] = b.dataset.pick; else delete h.gear[slot];
+    if (b.dataset.pick) kit()[slot] = b.dataset.pick; else delete kit()[slot];
     closeModal(m); save(); sfx('equip'); render();
   });
   m.querySelector('#ok')!.addEventListener('click', () => closeModal(m));
@@ -2037,12 +2055,12 @@ function bind() {
 }
 // v16 screens hook: wire the Market, Heroes/Inventory and Vault views, the Neighbours button, and refresh an open sheet.
 function bindV16() {
-  bindMarket(app); bindHeroes(app); bindVault(app); refreshSheet();
+  bindMarket(app); bindHeroes(app); bindVault(app); bindRelics(app); refreshSheet();
   document.getElementById('q-nb')?.addEventListener('click', () => { sfx('tap'); openNeighbours(); });
 }
 Object.assign(G, {
   S, save, render, toast, ART, img, svg, ICON, modal, closeModal, bindArt, heroCut, heroPower, superHTML, top3, onExped, listed, worn,
-  offers, heroValue, itemValue, exchLeft, exchBudget, saleDelay, uidGen, go: (t: string) => go(t as Tab), heroModel, stage3d, gearPicker, fuse, lvlCap, lvlCost,
+  offers, heroValue, itemValue, exchLeft, exchBudget, saleDelay, uidGen, go: (t: string) => go(t as Tab), heroModel, stage3d, gearPicker, kit, autoEquip, riftHero: () => { const pool = S.heroes.filter(h => !onExped(h.id) && !listed(h.id)).sort((a, b) => heroPower(b) - heroPower(a)); return pool.find(h => h.id === holdState().last) ?? pool[0]; }, fuse, lvlCap, lvlCost,
   level, guildName, bl, found, squadPower, buildingSheet, oddsTable, expedHTML, seeded, dayKey,
   runHero: (id: string) => { holdState().last = id; save(); holdStart(); },
 } satisfies Ctx16);

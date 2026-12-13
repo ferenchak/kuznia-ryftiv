@@ -1853,12 +1853,27 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (!still && e.intent) { const k = Math.min(1, 1 - (e.intentT ?? 0) / (e.tellD ?? 0.8)); jx = k > 0.66 ? Math.sin(e.t * 60) * 1.5 * k : 0; crouch = k * (RANGED.has(e.k) ? 0.7 : 1); }
         if (!still && (e.chargeT ?? 0) > 0) { sx *= 1.14; sy *= 0.9; crouch = Math.max(crouch, 0.5); }
         if (!still && (e.rec ?? 0) > 0) { crouch = Math.max(crouch, 0.3); sy *= 0.97; }
+        // v20 body motion (owner: foes slid): the whole figure bounces on each step and rolls side to side as it walks,
+        // squashes as a foot lands and stretches as it pushes off; standing, it sways and breathes; the strike after a
+        // tell snaps forward and up; a hit squashes it and knocks it back. One light track per foe (strikeT, kick).
+        const gx = e as Enemy & { lastTell?: number; strikeT?: number; kick?: number }, ph = g.gp ?? 0;
+        let bounce = 0, roll = 0, lunge = 0;
+        if (!still) {
+          const tellK = e.intent ? Math.min(1, 1 - (e.intentT ?? 0) / (e.tellD ?? 0.8)) : 0;
+          if (!e.intent && (gx.lastTell ?? 0) > 0.7) gx.strikeT = 0.22;
+          gx.lastTell = tellK;
+          if ((gx.strikeT ?? 0) > 0) { gx.strikeT = Math.max(0, gx.strikeT! - frameDt); const k = Math.sin(Math.PI * (1 - gx.strikeT / 0.22)); sy *= 1 + 0.16 * k; sx *= 1 - 0.08 * k; lunge = 10 * K * k; crouch = 0; }
+          if (!fly) { bounce = Math.abs(Math.sin(ph)) * gs * e.d.r * 0.22 * K; const land = Math.max(0, 1 - Math.abs(Math.sin(ph)) * 3) * gs; sx *= 1 + 0.09 * land; sy *= 1 - 0.1 * land + 0.05 * gs * Math.abs(Math.sin(ph)); }
+          roll = (fly ? 0.03 : 0.1) * Math.sin(ph) * gs + 0.04 * Math.sin(e.t * 1.7 + e.max) * (1 - gs);
+          const hit = Math.min(1, (e.hitFlash ?? 0) / 0.12);
+          if (hit > 0) { sx *= 1 + 0.14 * hit; sy *= 1 - 0.12 * hit; roll -= 0.12 * hit * Math.sign(g.fx || 1); }
+        }
         if (e.emerge) { const k = 1 - e.emerge / 0.9; alpha = k; sx *= 0.4 + 0.6 * k; sy *= 0.4 + 0.6 * k; } else if (e.stun > 0) alpha = 0.7;
         if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / 0.14); sx *= 0.3 + k * 0.9; sy *= 0.3 + k * 0.9; }
         const h0 = s * ar, h = h0 * K; bottom = e.y - h0 / 2 - e.d.r * 0.3 + h0;
-        pose.art = e.d.art; pose.col = e.d.elite || e.d.boss || e.d.mini || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; /* v18: common foes take the floor's hue, so violet means elite */ pose.x = e.x + jx; pose.top = bottom - h; pose.w = s * K; pose.h = h;
-        pose.lift = hover; pose.flip = g.fx >= 0 ? Math.max(0.55, g.fx) : Math.min(-0.55, g.fx);
-        pose.rot = fly && !still ? Math.sin(g.gp) * 0.04 : 0; pose.sx = sx; pose.sy = sy; pose.alpha = alpha;
+        pose.art = e.d.art; pose.col = e.d.elite || e.d.boss || e.d.mini || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; /* v18: common foes take the floor's hue, so violet means elite */ pose.x = e.x + jx + lunge * Math.sign(P.x - e.x || 1); pose.top = bottom - h; pose.w = s * K; pose.h = h;
+        pose.lift = hover + bounce; pose.flip = g.fx >= 0 ? Math.max(0.55, g.fx) : Math.min(-0.55, g.fx);
+        pose.rot = still ? 0 : roll; pose.sx = sx; pose.sy = sy; pose.alpha = alpha;
         pose.phase = g.gp; pose.stride = gs; pose.crouch = crouch; pose.recoil = still ? 0 : Math.max(Math.min(1, (e.hitFlash ?? 0) / 0.12), Math.min(1, (e.spit ?? 0) / 0.16) * 0.8);
         pose.breathe = still ? 0 : Math.sin(e.t * 2.4 + e.max) * (1 - gs); pose.time = still ? 0 : e.t;
         pose.flash = e.dead ? 0.9 : Math.min(1, (e.hitFlash ?? 0) / 0.1) * 0.75;

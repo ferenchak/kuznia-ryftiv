@@ -45,11 +45,11 @@ type Spot = [number, number];
 type LayoutName = 'tall' | 'wide';
 const LAYOUTS: Record<LayoutName, Record<string, Spot>> = {
   tall: { rift: [0, 12.2], furnace: [-2.5, 9.1], hall: [2.5, 9.1], keep: [0, 4.6], gate: [-3.0, 2.1], tower: [3.0, 2.1],
-    vault: [-2.1, -2.7], sluice: [2.4, -2.2], plot: [-2.4, -6.7], market: [2.2, -7.2],
+    vault: [-2.1, -2.7], sluice: [2.4, -2.2], plot: [-2.4, -6.7], market: [2.2, -7.2], relics: [0, -10.2],
     // v16: land the Rift gives back as the Keep grows (main.ts sends these plots only once their land is open)
     armory: [-2.5, -11.9], shrine: [2.5, -11.9], workshop: [-2.6, -16.8], beacon: [2.6, -16.8] },
   wide: { rift: [0, 9.0], furnace: [-3.6, 6.2], hall: [3.6, 6.2], keep: [0, 3.2], gate: [-7.0, 3.0], tower: [7.0, 3.0],
-    vault: [-3.8, 0.1], sluice: [3.9, -0.1], plot: [-6.6, -1.9], market: [6.6, -3.6],
+    vault: [-3.8, 0.1], sluice: [3.9, -0.1], plot: [-6.6, -1.9], market: [6.6, -3.6], relics: [0, -4.3],
     armory: [-11.0, 5.0], shrine: [11.0, 5.0], workshop: [-10.6, -4.2], beacon: [10.6, -4.2] },
 };
 const KIND: Record<LayoutName, Record<PlotKind, { ws: number; pr: number }>> = {
@@ -57,8 +57,8 @@ const KIND: Record<LayoutName, Record<PlotKind, { ws: number; pr: number }>> = {
   wide: { big: { ws: 3.0, pr: 1.75 }, bld: { ws: 2.3, pr: 1.38 }, chest: { ws: 1.3, pr: 0.95 }, npc: { ws: 1.1, pr: 1.15 } },
 };
 /** Plots that stand on the first island; the rest appear with the land they stand on. */
-const BASE = new Set(['keep', 'furnace', 'hall', 'gate', 'tower', 'vault', 'sluice', 'plot', 'market']);
-const KIND_OF: Record<string, PlotKind> = { keep: 'big', vault: 'chest', plot: 'npc' };
+const BASE = new Set(['keep', 'furnace', 'hall', 'gate', 'tower', 'vault', 'sluice', 'plot', 'market', 'relics']);
+const KIND_OF: Record<string, PlotKind> = { keep: 'big', plot: 'npc' }; // v20: the Vault is a building now, the Temple of Keys
 
 // Screen-aligned ground coordinates (sx right, sy away from the camera) to world.
 const W = (sx: number, sy: number, y = 0) => new THREE.Vector3((sx - sy) * SQ, y, (-sx - sy) * SQ);
@@ -345,6 +345,28 @@ export function createTown(opts: TownOpts): Town | null {
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(0.85 + 0.3 * hash3(v.x * 5, v.y * 5, v.z * 5)); p.setXYZ(i, v.x, v.y + 0.5, v.z); }
     g.computeVertexNormals(); return g; })());
   const sc = (x: number, y: number, z: number) => new THREE.Matrix4().makeScale(x, y, z);
+  // v20 trees: a gothic pine (three stacked crooked cones on a dark trunk) and a mossy oak (lumpy canopy blobs).
+  // Colour darkens toward the bottom of each tier and the inside of the canopy, so they read lit from above.
+  const jitter = (g: THREE.BufferGeometry, amt: number, seed: number) => { const p = g.getAttribute('position') as THREE.BufferAttribute, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const h = hash3(v.x * 7 + seed, v.y * 7, v.z * 7) - 0.5; p.setXYZ(i, v.x * (1 + h * amt), v.y + h * amt * 0.3, v.z * (1 + h * amt)); } return g; };
+  const merge = (gs: THREE.BufferGeometry[]) => track(mergeGeometries(gs));
+  const bark = (p: THREE.Vector3, _n: THREE.Vector3, c: THREE.Color) => c.copy(col(0x4a3d36)).multiplyScalar(0.8 + 0.3 * hash3(p.x * 9, p.y * 9, p.z * 9));
+  const pineGeo = merge([
+    paint(new THREE.CylinderGeometry(0.05, 0.08, 0.42, 6).translate(0, 0.21, 0), bark),
+    ...[[0.5, 0.7, 0.3], [0.38, 0.6, 0.72], [0.24, 0.5, 1.08]].map(([r, h, y], i) => paint(jitter(new THREE.ConeGeometry(r, h, 7, 1).translate(0, y + h / 2, 0), 0.18, i), (p, n, c) => {
+      const t = Math.min(1, Math.max(0, (p.y - y) / h)); c.copy(col(0x2f4433)).lerp(col(0x6c8458), 0.25 + 0.6 * t).multiplyScalar(0.9 + 0.2 * hash3(p.x * 5, p.y * 5, p.z * 5) + 0.12 * Math.max(0, n.y)); })),
+  ]);
+  const oakGeo = merge([
+    paint(new THREE.CylinderGeometry(0.06, 0.1, 0.62, 6).translate(0, 0.31, 0), bark),
+    ...[[0, 0.86, 0, 0.42], [0.22, 0.74, 0.12, 0.3], [-0.2, 0.78, -0.1, 0.32], [0.05, 1.08, -0.06, 0.3]].map(([x, y, z, r], i) => paint(jitter(new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 0.12, i + 4), (p, n, c) => {
+      c.copy(col(0x445c3c)).lerp(col(0x9aab6c), 0.25 + 0.6 * Math.max(0, n.y) + 0.2 * (p.y - 0.6)).multiplyScalar(0.9 + 0.2 * hash3(p.x * 5, p.y * 5, p.z * 5)); })),
+  ]);
+  // Rift crystals: a cluster of long cut shards, lit from within (emissive), cyan with a violet core.
+  const crystalGeo = merge([[0, 0, 0, 0.5, 0, 0.1], [0.12, 0, 0.05, 0.34, 0.5, 0.35], [-0.1, 0, 0.06, 0.28, -0.4, -0.3], [0.03, 0, -0.12, 0.24, 0.2, -0.45]].map(([x, , z, h, rx, rz], i) =>
+    paint(new THREE.OctahedronGeometry(0.5, 0).scale(0.16, h * 1.6, 0.16).translate(0, h * 0.62, 0).rotateZ(rz * 0.6).rotateX(rx * 0.6).translate(x, 0, z), (p, n, c) => {
+      c.copy(col(0x3fe6ff)).lerp(col(0x9b5cff), Math.max(0, 0.6 - p.y) * 0.8 + 0.15 * i).multiplyScalar(0.75 + 0.35 * Math.max(0, n.y + 0.3)); })));
+  const crystalMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.25, metalness: 0.1, emissive: 0x2a6f8a, emissiveIntensity: 0.9 }));
+  shared.add(crystalMat);
   const I4 = new THREE.Matrix4();
   const STAND: Record<string, Part[]> = {
     box_wood: [{ geo: unitBox, mat: woodMat, local: I4 }], box_stone: [{ geo: unitBox, mat: blockMat, local: I4 }], box_metal: [{ geo: unitBox, mat: metalMat, local: I4 }],
@@ -354,6 +376,9 @@ export function createTown(opts: TownOpts): Town | null {
     firepit: [{ geo: unitCyl, mat: blockMat, local: sc(1.3, 0.3, 1.3) }], stone: [{ geo: unitRock, mat: blockMat, local: sc(0.15, 0.08, 0.12) }],
     rock_a: [{ geo: unitRock, mat: blockMat, local: sc(2.1, 1.1, 2) }], rock_b: [{ geo: unitRock, mat: blockMat, local: sc(2.1, 1.7, 2) }],
     rock_c: [{ geo: unitRock, mat: blockMat, local: sc(1.2, 0.5, 1) }], rock_d: [{ geo: unitRock, mat: blockMat, local: sc(2.2, 0.75, 1.5) }],
+    // v20: trees and rift crystals, low-poly and flat-shaded in the world palette (vertex colours, one material each)
+    pine: [{ geo: pineGeo, mat: vcStd, local: I4 }], oak: [{ geo: oakGeo, mat: vcStd, local: I4 }],
+    crystal: [{ geo: crystalGeo, mat: crystalMat, local: I4 }],
   };
   let glb: Map<string, Part[]> | null = null;
   loadProps().then(m => { if (!alive) return; glb = m; envDirty = true; invalidate(); }).catch(() => { /* stand-ins stay */ });
@@ -568,6 +593,43 @@ export function createTown(opts: TownOpts): Town | null {
       const sx = x0 + R() * (x1 - x0), sy = y0 + R() * (y1 - y0);
       if (!free(sx, sy, 0.2, 0.55)) continue;
       at('stone', sx, sy, { s: 1.2 + R() * 1.2, rot: R() * 6.3, y: -0.01 }); i++;
+    }
+
+    // v20: the ground is no longer bare. Trees stand in small groves along the back and the sides of the rim (never in
+    // front, where they would cover the plaques), rift crystals grow out of the ground by the fissure, and crates and
+    // barrels wait in stockpiles beside the paths.
+    const ySpan = y1 - y0;
+    for (let i = 0, tries = 0; i < (vertical ? 9 : 12) && tries < 500; tries++) {
+      const t = R() * Math.PI * 2, kk = 0.74 + R() * 0.14, o = outline[Math.floor(t / (Math.PI * 2) * outline.length) % outline.length];
+      const sx = cx + (o.x - cx) * kk, sy = cy + (o.y - cy) * kk;
+      if (sy < y0 + ySpan * 0.22 || !free(sx, sy, 0.5, 0.7)) continue;
+      const n = 1 + Math.floor(R() * 3);
+      for (let j = 0; j < n; j++) {
+        const ox = j ? (R() - 0.5) * 0.9 : 0, oy = j ? (R() - 0.5) * 0.6 : 0;
+        if (j && !free(sx + ox, sy + oy, 0.4, 0.6)) continue;
+        const pine = R() < 0.6;
+        at(pine ? 'pine' : 'oak', sx + ox, sy + oy, { s: (pine ? 0.85 : 0.8) + R() * 0.35 - j * 0.12, rot: R() * 6.3, c: R() < 0.4 ? 0xd8e0d0 : undefined });
+      }
+      at(R() < 0.5 ? 'fern' : 'tuft', sx + 0.28, sy - 0.22, { s: 0.55, rot: R() * 6.3 });
+      i++;
+    }
+    for (let i = 0, tries = 0; i < (vertical ? 5 : 6) && tries < 400; tries++) {
+      const a = R() * Math.PI * 2, d = 1.2 + R() * 1.8;
+      const sx = rift[0] + Math.cos(a) * (RL / 2 + d * 0.5), sy = rift[1] + Math.sin(a) * d - 0.4;
+      if (!free(sx, sy, 0.35, 0.5)) continue;
+      at('crystal', sx, sy, { s: 0.7 + R() * 0.6, rot: R() * 6.3, y: -0.03 });
+      if (R() < 0.6) at('crystal', sx + 0.3, sy - 0.15, { s: 0.35 + R() * 0.25, rot: R() * 6.3, y: -0.02 });
+      at('stone', sx - 0.25, sy - 0.1, { s: 1.4, rot: R() * 6.3 });
+      i++;
+    }
+    for (let i = 0, tries = 0; i < (vertical ? 4 : 5) && tries < 600; tries++) {
+      const sx = x0 + R() * (x1 - x0), sy = y0 + R() * ySpan;
+      if (!free(sx, sy, 0.35, 0.42) || dPath(sx, sy) > 0.85) continue;
+      const kind = i % 3;
+      if (kind === 0) { at('crate', sx, sy, { s: 0.42, rot: R() * 6.3 }); at('crate', sx + 0.02, sy + 0.01, { s: 0.36, rot: R() * 6.3, y: 0.15 }); at('barrel', sx + 0.34, sy + 0.05, { s: 0.36, rot: R() * 6.3 }); }
+      else if (kind === 1) { at('barrel', sx, sy, { s: 0.38, rot: R() * 6.3 }); at('barrel', sx + 0.3, sy - 0.08, { s: 0.36, rot: R() * 6.3 }); at('barrel', sx + 0.14, sy + 0.24, { s: 0.34, rot: R() * 6.3 }); }
+      else { at('crate', sx, sy, { s: 0.44, rot: R() * 6.3 }); at('crate', sx + 0.36, sy + 0.04, { s: 0.4, rot: R() * 6.3 }); at('lantern', sx - 0.28, sy - 0.12, { s: 0.5, rot: R() * 6.3 }); }
+      i++;
     }
 
     // Lamps at a few path junctions near the Keep.

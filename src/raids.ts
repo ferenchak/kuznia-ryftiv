@@ -1,6 +1,7 @@
 // v16 raids you send and forget: pick heroes, pick a rift, go. They come back with ore, gold and dust.
 // The Raid Gate's level sets how many can be out at once (1, 2 at level 3, 3 at level 6, 4 at level 9).
 // Guardian raids with road events stay on the Raids map; this sheet links there.
+import { grantRelics, rollRelic } from './relics';
 import { cx, sheet, redraw, chips, fmtClock, fmtLeft, raidSlots, talent, type QRaid, type EHero } from './econ';
 import { RIFTS, ELEMENTS, RARITY, type El, type Rarity } from './data';
 import { sfx } from './sound';
@@ -35,7 +36,9 @@ export function collectRaid(id: string) {
   S.qraids = qraids().filter(q => q !== r); cx().gainXp('raid');
   track('raid_finished', { rift: x.id, quick: true, items: n });
   const top = Math.max(...best) as Rarity;
-  return `${x.name}: ${n} ore${top ? ` (best ${RARITY[top].toLowerCase()})` : ''}, +${gold} gold, +${dust} dust`;
+  // v20: a raid finds a relic a third of the time, a strong squad on a far rift more often
+  const rel = Math.random() < 0.33 + Math.min(0.3, r.power / 600) ? grantRelics([rollRelic(1 + x.minPower / 30)])[0] : undefined;
+  return `${x.name}: ${n} ore${top ? ` (best ${RARITY[top].toLowerCase()})` : ''}, +${gold} gold, +${dust} dust${rel ? `, a relic: ${rel.name}` : ''}`;
 }
 export function collectAllRaids() {
   const lines = qraids().filter(r => Date.now() >= r.ends).map(r => collectRaid(r.id)).filter(Boolean);

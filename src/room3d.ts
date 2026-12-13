@@ -552,7 +552,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     uniform vec4 uG; uniform vec4 uA; uniform vec4 uS;
     vec3 gaitBend(vec3 p) {
       float u = p.x, vf = uS.y, H1 = max(0.2, 1.0 - vf), t = clamp((p.y - vf) / H1, 0.0, 1.0), ar = uS.x, plan = uS.z;
-      float ph = uG.x, gs = uG.y, tm = uG.w, crouch = uA.x, recoil = uA.y, br = uA.z;
+      float ph = uG.x, gs = min(1.4, uG.y * 1.35), tm = uG.w, crouch = uA.x, recoil = uA.y, br = uA.z;
       float legs = 1.0 - smoothstep(0.0, 0.42, t), hips = smoothstep(0.06, 0.45, t), head = smoothstep(0.55, 1.0, t);
       float s1 = sin(ph), c1 = cos(ph);
       vec2 d = vec2(0.0); float wx = 0.0; // d in body heights; wx widens x around the centre line
@@ -591,7 +591,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       }
       // breathing when still, the wind-up crouch of a tell, the recoil of a hit
       float chest = smoothstep(0.2, 0.5, t) * (1.0 - smoothstep(0.8, 1.0, t));
-      wx += br * 0.035 * chest; d.y += br * 0.014 * smoothstep(0.3, 1.0, t);
+      wx += br * 0.05 * chest; d.y += br * 0.022 * smoothstep(0.3, 1.0, t); d.x += br * 0.03 * head;
       d.y -= crouch * 0.15 * hips; wx += crouch * 0.14 * legs; d.x -= crouch * 0.07 * t;
       d.x -= recoil * 0.16 * t * t; d.y -= recoil * 0.05 * hips;
       p.x += d.x * H1 * ar + u * wx; p.y += d.y * H1;
