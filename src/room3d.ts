@@ -603,9 +603,11 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   };
   const camPos = new THREE.Vector3();
   // r16: each foe its own small variation (size +-8%, palette hue -12/0/+12), fixed for its life, so a pack never reads as clones.
-  const foeVar = new WeakMap<object, { k: number; dh: number }>();
+  const foeVar = new WeakMap<object, { k: number; dh: number; t: number }>();
+  // r18: and a light tint step (warm key light, a cool cyan cast, a violet cast), which also tells apart foes with no violet to move.
+  const FOE_TINT = [new THREE.Color(0xffffff).lerp(new THREE.Color(0xffd6a8), 0.35), new THREE.Color(0xc4f4ff), new THREE.Color(0xe2c8ff)];
   function foe(keyObj: object, p: FoePose) {
-    let fv = foeVar.get(keyObj); if (!fv) { fv = { k: 0.92 + Math.random() * 0.16, dh: [-12, 0, 12][Math.floor(Math.random() * 3)] }; foeVar.set(keyObj, fv); }
+    let fv = foeVar.get(keyObj); if (!fv) { fv = { k: 0.92 + Math.random() * 0.16, dh: [-12, 0, 12][Math.floor(Math.random() * 3)], t: Math.floor(Math.random() * 3) }; foeVar.set(keyObj, fv); }
     if (/^h-?\d+$/.test(p.col) && fv.dh) p = { ...p, col: `h${(+p.col.slice(1) + fv.dh + 360) % 360}` };
     const b = bake(p.art, p.col, p.w); if (!b) return;
     let r = foeRecs.get(keyObj);
@@ -623,7 +625,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
         // the player still sees what the bolts are flying at. Drawn after the foe, never writes depth.
         const xmat = new THREE.MeshBasicMaterial({ map: b.tex, color: 0xffffff, transparent: true, opacity: 0.45, alphaTest: 0.35, depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false });
         xmat.onBeforeCompile = sh => { bend(sh, u); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = vec3(1.0, 0.70, 0.35);'); }; xmat.customProgramCacheKey = () => 'foe-gait-xray2';
-        const xm = new THREE.Mesh(foeGeo, xmat); xm.frustumCulled = false; xm.renderOrder = 7; m.add(xm); m.userData.xmat = xmat;
+        // renderOrder -1: drawn after the opaque room (walls, pillars, props) and before every foe, so only the room can hide it.
+        const xm = new THREE.Mesh(foeGeo, xmat); xm.frustumCulled = false; xm.renderOrder = -1; m.add(xm); m.userData.xmat = xmat;
         const g = new THREE.Group(); g.add(m); scene.add(g);
         const star = new THREE.Sprite(starMat); star.scale.setScalar(0.42); star.renderOrder = 6; star.visible = false; scene.add(star);
         const ring = newDecal(); r = { g, m, mat, depth, ...u, ring, ringMat: ring.material as THREE.ShaderMaterial, star, art: -1, col: '', stamp: 0 };
@@ -641,7 +644,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     r.m.position.y = -(1 - b.foot);
     r.uG.value.set(p.phase, p.stride, 0, p.time); r.uA.value.set(p.crouch, p.recoil, p.breathe, 0);
     r.uS.value.set(H(h) / (w / U), 1 - b.foot, PLAN[p.art] ?? 0, 0);
-    r.mat.opacity = p.alpha; (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.45 * p.alpha; r.mat.emissiveIntensity = p.flash; r.m.castShadow = p.alpha > 0.5;
+    r.mat.color.copy(FOE_TINT[fv.t]); r.mat.opacity = p.alpha; (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.45 * p.alpha; r.mat.emissiveIntensity = p.flash; r.m.castShadow = p.alpha > 0.5;
     if (p.alpha > 0.3) blob(x, z, w / U * 0.32 * Math.abs(p.sx), 0.7 * p.alpha * Math.max(0.3, 1 - p.lift / 70));
     // Stunned: the frost star sits just over the head and turns (the angle comes from rift.ts, still under reduced motion).
     if (p.stun !== undefined && p.stun > 0 && !(p.alpha < 0.3)) {

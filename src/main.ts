@@ -1785,8 +1785,7 @@ function storyView() {
   S.flags.readCh = S.seenCh.length; save();
   // No chapter numbers: chapters open out of order (a squad-power chapter can come before a Keep one).
   return `${head('The Marches', 'Story')}
-  <p class="story-count">${CHAPTERS.filter(c => chapterOpen(c.id)).length} of ${CHAPTERS.length} chapters open</p>
-  <section class="story">${CHAPTERS.map((c, i) => {
+  <section class="story"><p class="story-count">${CHAPTERS.filter(c => chapterOpen(c.id)).length} of ${CHAPTERS.length} chapters open</p>${CHAPTERS.map((c, i) => {
     const open = chapterOpen(c.id);
     return `<article class="chapter ${open ? '' : 'locked'}" style="--i:${i}">
       ${open ? img(`fl-${(i % 10) + 1}`, 'ch-art', '').replace('<img ', '<img loading="lazy" ') : ''}<h2>${c.title}</h2>
