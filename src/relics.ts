@@ -110,7 +110,7 @@ export function relicsView() {
       <p class="rl-bonus ${done ? 'on' : ''}">${done ? 'Set bonus' : 'All five'}: ${bonusText(s.bonus)}</p></section>`;
   }).join('');
   return `<section class="rl" aria-labelledby="rl-t">
-    <div class="rl-head"><img class="rl-hall" src="/img/v20/b-relics-sm.webp" alt="" decoding="async">
+    <div class="rl-head"><img class="rl-hall" src="/img/v22/b-relics.webp?v=1" alt="" decoding="async">
       <div><h1 id="rl-t">Relic Hall</h1><p class="rl-count"><b>${n}</b> of ${RELICS.length} found</p><p class="rl-pow">Power <b>+${relicPower()}</b> to every hero</p></div></div>
     <div class="rl-altar"><p>${fuseR >= 0 ? `Three spare ${TIER[fuseR]} relics can fuse into one ${TIER[fuseR + 1]}.` : n ? 'Fuse 3 spares of one rarity into the next.' : 'A guardian waits every 10 rooms. Beat it for a chance at a relic.'}</p>
       ${fuseR >= 0 ? `<button class="btn primary" id="rl-fuse" data-r="${fuseR}">Fuse 3 ${TIER[fuseR]}</button>` : n ? '' : '<button class="btn primary" id="rl-go">Enter the Rift</button>'}</div>

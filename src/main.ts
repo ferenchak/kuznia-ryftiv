@@ -32,7 +32,10 @@ import { refreshSheet } from './grid';
 // ---------- art ----------
 // Art that was redrawn after launch carries a revision so browsers drop the cached copy.
 // v18: the small chest everywhere is the closed render the Vault uses; gear icons and the Rift Heart are one rendered set (public/img/v18).
-const ART = (n: string) => n === 'chest-sm' ? '/img/v18/chest-sm.webp' : n === 'heart-sm' ? '/img/v18/heart.webp' : /^item-\d+-sm$/.test(n) ? `/img/v18/${n.slice(0, -3)}.webp` : `/art/v3/${n}.webp${/^(ic-|bg-|map|rg-|fl-)/.test(n) ? '?r=12' : /^(hub-|b-|enemy-|rp-|key-|story-|forge|chest|arena|npc-|ui-plot)/.test(n) ? '?r=11' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^av-/.test(n) ? '?r=7' : ''}`;
+// v22: the town's buildings from the owner's concept sheets (06 and 07): Keep, Furnace and Temple have three looks, the rest one
+const V22_LV = new Set(['keep', 'furnace', 'vault']);
+const v22b = (n: string) => { const m = /^b-([a-z]+)-(\d)-sm$/.exec(n); return m ? `/img/v22/b-${m[1]}${V22_LV.has(m[1]) ? `-${m[2]}` : ''}.webp?v=1` : null; };
+const ART = (n: string) => v22b(n) ?? (n === 'chest-sm' ? '/img/v18/chest-sm.webp' : n === 'heart-sm' ? '/img/v18/heart.webp' : /^item-\d+-sm$/.test(n) ? `/img/v18/${n.slice(0, -3)}.webp` : `/art/v3/${n}.webp${/^(ic-|bg-|map|rg-|fl-)/.test(n) ? '?r=12' : /^(hub-|b-|enemy-|rp-|key-|story-|forge|chest|arena|npc-|ui-plot)/.test(n) ? '?r=11' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^av-/.test(n) ? '?r=7' : ''}`);
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
 const heroArt = (h: { cls: HeroClass; hid?: string }, sm = true) => `h-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
@@ -704,8 +707,8 @@ function townPlots(): import('./town3d').TownPlot[] {
   });
   out.push({ key: 'market', kind: 'bld', art: ART(`b-market-${marketStage()}-sm`), scale: [1, 1.12, 1.24][marketStage() - 1], state: 'built' });
   out.push({ key: 'plot', kind: 'npc', art: ART('npc-hordiy-sm'), state: bl('keep') >= 6 ? 'empty' : 'locked' });
-  out.push({ key: 'vault', kind: 'bld', art: '/img/v20/b-temple-sm.webp', scale: 1.12, state: 'built', ring: ring === 'vault' }); // v20: the chest waits inside the Temple of Keys
-  out.push({ key: 'relics', kind: 'bld', art: '/img/v20/b-relics-sm.webp', state: 'built' });
+  out.push({ key: 'vault', kind: 'bld', art: ART(`b-vault-${stageOf(Math.max(1, bl('keep')))}-sm`), scale: 1.12, state: 'built', ring: ring === 'vault' }); // v20: the chest waits inside the Temple of Keys
+  out.push({ key: 'relics', kind: 'bld', art: ART('b-relics-1-sm'), state: 'built' });
   return out;
 }
 // v16: the island grows. Keep 3 and Keep 5 each raise new land with two buildings; the first Town visit after

@@ -288,3 +288,12 @@ body.in-pro .hud, body.in-pro .hubq, body.in-pro .hub-rift, body.in-pro .guide, 
 .cr { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 body:has(.t3-movebar) .hub-rift, body:has(.t3-movebar) .hubq { visibility: hidden; }
 .pro::before { height: 52%; background: linear-gradient(180deg, transparent 0%, #9b5cff1c 30%, #ffb35a55 70%, transparent 100%); }
+/* v22 (owner concept): the town shows its buildings, not a wall of signs. Names show when a plaque has news to take,
+   or on keyboard focus; otherwise only the level chip stays (the building sheet names it on tap). */
+.t3 .plaque:not(.has-take) b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.t3 .plaque:not(.has-take) { padding: 3px; gap: 4px; }
+.t3 .plaque:not(.has-take):not(:has(i)):not(:has(small)) { display: none; }
+.t3l .tb:focus-visible .plaque { display: inline-flex !important; padding: 3px 4px 3px 10px; }
+.t3l .tb:focus-visible .plaque b { position: static; width: auto; height: auto; clip-path: none; }
+/* v22: the shard floats in the concept's violet dusk */
+.riftside.t3on { background: #4a3a86 url(/img/v22/sky.webp?v=1) center / cover no-repeat; }

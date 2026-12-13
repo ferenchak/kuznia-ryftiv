@@ -78,8 +78,8 @@ const LAYOUTS: Record<LayoutName, Record<string, Spot>> = {
     armory: [-11.0, 5.0], shrine: [11.0, 5.0], workshop: [-10.6, -4.2], beacon: [10.6, -4.2] },
 };
 const KIND: Record<LayoutName, Record<PlotKind, { ws: number; pr: number }>> = {
-  tall: { big: { ws: 2.75, pr: 1.55 }, bld: { ws: 2.15, pr: 1.25 }, chest: { ws: 1.2, pr: 0.9 }, npc: { ws: 1.0, pr: 1.05 } },
-  wide: { big: { ws: 3.0, pr: 1.75 }, bld: { ws: 2.3, pr: 1.38 }, chest: { ws: 1.3, pr: 0.95 }, npc: { ws: 1.1, pr: 1.15 } },
+  tall: { big: { ws: 3.5, pr: 1.55 }, bld: { ws: 2.9, pr: 1.25 }, chest: { ws: 1.2, pr: 0.9 }, npc: { ws: 1.0, pr: 1.05 } },
+  wide: { big: { ws: 3.75, pr: 1.75 }, bld: { ws: 3.05, pr: 1.38 }, chest: { ws: 1.3, pr: 0.95 }, npc: { ws: 1.1, pr: 1.15 } },
 };
 /** Plots that stand on the first island; the rest appear with the land they stand on. */
 const BASE = new Set(['keep', 'furnace', 'hall', 'gate', 'tower', 'vault', 'sluice', 'plot', 'market', 'relics']);
@@ -229,7 +229,7 @@ const GROUND_MAP = `{
   float nv = gN(wuv * .5) * .65 + gN(wuv * 1.6 + 7.) * .35;
   vec3 grass = mix(texture2D(tGrass, wuv * .28).rgb, texture2D(tGrass2, wuv * .21 + .37).rgb, smoothstep(.4, .7, nv) * .55);
   vec3 dirt = texture2D(tDirt, wuv * .42).rgb;
-  vec3 col = mix(dirt * vec3(.62, .64, .7), grass * vec3(1.22, 1.36, 1.18) * (1. + .22 * nv), smoothstep(.03, .9, mk.b));
+  vec3 col = mix(dirt * vec3(.62, .64, .7), grass * vec3(1.34, 1.62, 1.02) * (1. + .22 * nv), smoothstep(.02, .4, mk.b));
   col = mix(col, dirt * vec3(1.45, 1.38, 1.3), smoothstep(.38, .62, mk.g + (nv - .5) * .4));
   vec3 pt = texture2D(tPath, wuv * .5).rgb;
   gPath = smoothstep(.42, .6, mk.r + (dot(pt, vec3(.3, .59, .11)) - .22) * 1.2) * smoothstep(.1, .45, mk.b);
@@ -263,6 +263,7 @@ const PILES: Record<string, PileItem[]> = {
   market: [['crate', 0, 0, 0.3, 0.46], ['barrel', 0.34, 0.02, 0.5, 0.4]],
   keep: BLOCKS,
 };
+const isV22 = (u?: string) => !!u && u.includes('/img/v22/');
 const NOCAST = new Set(['tuft', 'tuft_tall', 'fern', 'string', 'stone']);
 interface PlotObj {
   key: string; p: TownPlot; sig: string; top: THREE.Vector3; pr: number; ws: number;
@@ -392,6 +393,21 @@ export function createTown(opts: TownOpts): Town | null {
       c.copy(col(0x3fe6ff)).lerp(col(0x9b5cff), Math.max(0, 0.6 - p.y) * 0.8 + 0.15 * i).multiplyScalar(0.75 + 0.35 * Math.max(0, n.y + 0.3)); })));
   const crystalMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.25, metalness: 0.1, emissive: 0x2a6f8a, emissiveIntensity: 0.9 }));
   shared.add(crystalMat);
+  // v22 (owner concept 01): lavender clusters, low stone walls with lantern posts
+  const flowerGeo = merge([
+    ...[[0, 0, 0, 0.2], [0.16, 0, 0.08, 0.15], [-0.14, 0, 0.06, 0.16], [0.04, 0, -0.14, 0.14]].map(([x, , z, r], i) => paint(jitter(new THREE.IcosahedronGeometry(r, 0).scale(1, 0.8, 1).translate(x, r * 0.7, z), 0.2, i + 9), (p, n, c) => {
+      c.copy(col(0x4a6a34)).lerp(col(0x7f9a48), 0.4 + 0.4 * Math.max(0, n.y)); })),
+    ...Array.from({ length: 9 }, (_, i) => { const a = i * 2.39, rr = 0.06 + (i % 3) * 0.07; return paint(new THREE.OctahedronGeometry(0.055, 0).translate(Math.cos(a) * rr, 0.26 + (i % 2) * 0.06, Math.sin(a) * rr), (_p, n, c) => {
+      c.copy(col(i % 4 === 0 ? 0xe27ad0 : 0xa26ae0)).multiplyScalar(0.9 + 0.3 * Math.max(0, n.y)); }); }),
+  ]);
+  const postGeo = merge([
+    paint(new THREE.BoxGeometry(0.16, 0.42, 0.16).translate(0, 0.21, 0), (p, _n, c) => c.copy(col(0x8a8e9c)).multiplyScalar(0.85 + 0.25 * hash3(p.x * 9, p.y * 9, p.z * 9))),
+    paint(new THREE.BoxGeometry(0.2, 0.05, 0.2).translate(0, 0.44, 0), solid(PAL.brass)),
+  ]);
+  const lampTopGeo = track(new THREE.BoxGeometry(0.1, 0.1, 0.1).translate(0, 0.52, 0));
+  const lampMat = track(new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false })); shared.add(lampMat);
+  const wallGeo = merge([0, 1, 2].map(i => paint(new THREE.BoxGeometry(0.32, 0.16, 0.2).translate(-0.33 + i * 0.33, 0.08, 0), (p, _n, c) => c.copy(col(0xa4a8b6)).multiplyScalar(0.82 + 0.3 * hash3(p.x * 5 + i, p.y * 5, p.z * 5)))).concat(
+    [0, 1].map(i => paint(new THREE.BoxGeometry(0.3, 0.13, 0.18).translate(-0.17 + i * 0.33, 0.225, 0), (p, _n, c) => c.copy(col(0xb2b5c2)).multiplyScalar(0.82 + 0.3 * hash3(p.x * 7, p.y * 7 + i, p.z * 7))))));
   const I4 = new THREE.Matrix4();
   const STAND: Record<string, Part[]> = {
     box_wood: [{ geo: unitBox, mat: woodMat, local: I4 }], box_stone: [{ geo: unitBox, mat: blockMat, local: I4 }], box_metal: [{ geo: unitBox, mat: metalMat, local: I4 }],
@@ -404,6 +420,8 @@ export function createTown(opts: TownOpts): Town | null {
     // v20: trees and rift crystals, low-poly and flat-shaded in the world palette (vertex colours, one material each)
     pine: [{ geo: pineGeo, mat: vcStd, local: I4 }], oak: [{ geo: oakGeo, mat: vcStd, local: I4 }],
     crystal: [{ geo: crystalGeo, mat: crystalMat, local: I4 }],
+    flowers: [{ geo: flowerGeo, mat: vcStd, local: I4 }], wallrun: [{ geo: wallGeo, mat: vcStd, local: I4 }],
+    post: [{ geo: postGeo, mat: vcStd, local: I4 }], lamptop: [{ geo: lampTopGeo, mat: lampMat, local: I4 }],
   };
   // v20 painted props (public/img/v20/town): one texture and one material each, shared by every placement.
   const PROP_SPR: Record<string, [number, number]> = { pine: [242, 358], deadtree: [267, 359], oak: [273, 348], crystals: [335, 325], crates: [343, 303], barrels: [337, 274] };
@@ -638,6 +656,25 @@ export function createTown(opts: TownOpts): Town | null {
       at('stone', sx, sy, { s: 1.2 + R() * 1.2, rot: R() * 6.3, y: -0.01 }); i++;
     }
 
+    // v22 (owner concept 01): a low stone wall around the rim with lantern posts, open toward the Rift and the road,
+    // and lavender clusters beside the buildings and along the paths.
+    {
+      const ring = outline.map(o => ({ x: cx + (o.x - cx) * 0.9, y: cy + (o.y - cy) * 0.9 })), n = ring.length;
+      let seg = 0;
+      for (let i = 0; i < n; i++) {
+        const a = ring[i], b = ring[(i + 1) % n], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, len = Math.hypot(b.x - a.x, b.y - a.y);
+        if (len < 0.3 || crackHit(mx, my) || my > rift[1] - 1.2 || dPath(mx, my) < 0.7 || dPlot(mx, my) < 0.15 || (i % 11) > 6) { seg = 0; continue; }
+        const wa = W(a.x, a.y), wb = W(b.x, b.y), rot = Math.atan2(-(wb.z - wa.z), wb.x - wa.x), wl = wa.distanceTo(wb);
+        for (let t = 0.5 / Math.ceil(wl); t < 1; t += 1 / Math.ceil(wl)) { const p = wa.clone().lerp(wb, t); put(deco, 'wallrun', p.x, p.z, { rot, s: [Math.min(1, wl) * 1.0, 1, 1] }); }
+        if (seg++ % 3 === 0) { put(deco, 'post', wa.x, wa.z, { rot }); if (seg % 2) put(deco, 'lamptop', wa.x, wa.z, { rot }); }
+      }
+    }
+    for (let i = 0, tries = 0; i < (vertical ? 22 : 28) && tries < 900; tries++) {
+      const sx = x0 + R() * (x1 - x0), sy = y0 + R() * (y1 - y0), dp = dPlot(sx, sy), dq = dPath(sx, sy);
+      if (!inPoly(inner, sx, sy) || crackHit(sx, sy) || dp < 0.25 || dq < 0.5 || (dp > 1.0 && dq > 1.0)) continue;
+      at('flowers', sx, sy, { s: 1.1 + R() * 0.6, rot: R() * 6.3 }); if (R() < 0.5) at('flowers', sx + 0.35, sy + 0.1, { s: 0.8 + R() * 0.4, rot: R() * 6.3 }); i++;
+    }
+
     // v20: the ground is no longer bare. Painted props in the same render style as the buildings (billboards, one quad
     // each): groves of pines, oaks and dead rune-lantern trees along the back and the sides of the rim (never across the
     // front, where they would cover the plaques), rift crystals by the fissure, crate and barrel stockpiles by the paths.
@@ -805,10 +842,14 @@ export function createTown(opts: TownOpts): Town | null {
     // dug into the ground; a locked plot is grass with a few stones.
     const footed = p.kind === 'chest' || p.state === 'built' || p.state === 'ready' || p.state === 'building';
     const site = !footed && p.kind !== 'npc', ghost = site && p.state === 'locked';
-    o.p = p; o.sig = sigOf(p); o.pr = K.pr; o.ws = K.ws * (p.scale ?? 1); o.footed = footed; o.top = W(...spot, footed ? PH : 0.02);
+    o.p = p; o.sig = sigOf(p); o.pr = K.pr; o.ws = K.ws * (p.scale ?? 1); o.footed = footed; o.top = W(...spot, footed && !isV22(p.art) ? PH : 0.02);
     const w = o.top, pr = o.pr, R = rng([...p.key].reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
     const d = o.decor, put2 = (n: string, x: number, z: number, q: Parameters<typeof put>[4] = {}) => put(d, n, w.x + x, w.z + z, q);
-    if (footed) {
+    if (footed && isV22(p.art)) {
+      // v22: the concept's buildings stand on the grass: a soft dirt apron and a few stones, no slab
+      for (let i = 0; i < 5; i++) { const a = R() * Math.PI * 2, rr = pr * (0.75 + R() * 0.25); put2('stone', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.1 + R() * 1.2, rot: R() * 6.3, y: -0.01 }); }
+      for (let i = 0; i < 3; i++) { const a = R() * Math.PI * 2, rr = pr * (0.8 + R() * 0.2); put2(i ? 'tuft' : 'tuft_tall', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.3 + R() * 0.4, rot: R() * 6.3 }); }
+    } else if (footed) {
       // Footing: a low slab with a bevelled lip that flares into the ground; a cobble top under the painted base.
       const r = pr, lathe = new THREE.LatheGeometry([new THREE.Vector2(r + 0.1, -0.03), new THREE.Vector2(r + 0.06, 0.03), new THREE.Vector2(r + 0.01, PH - 0.035), new THREE.Vector2(r - 0.035, PH)], 56);
       const luv = lathe.getAttribute('uv') as THREE.BufferAttribute;
@@ -870,7 +911,7 @@ export function createTown(opts: TownOpts): Town | null {
   }
   function placeSprite(o: PlotObj, a: Art) {
     o.art = a;
-    const ws = o.ws, hs = ws * a.h / a.w, bb = a.bb, disc = o.p.kind === 'big' || o.p.kind === 'bld';
+    const ws = o.ws, hs = ws * a.h / a.w, bb = a.bb, disc = (o.p.kind === 'big' || o.p.kind === 'bld') && !isV22(o.p.art);
     const rs = disc ? (bb.r - bb.l) * ws / 2 : 0;
     const yBottom = hs / 2 - bb.b * hs;                                   // alpha bottom, in plane units from its centre
     const cv = (disc ? -rs * ART_RATIO : -0.12) - yBottom, cu = -((bb.l + bb.r) / 2 - 0.5) * ws;
@@ -959,7 +1000,7 @@ export function createTown(opts: TownOpts): Town | null {
     for (const [key, el] of labels) {
       const o = plots.get(key); if (!o) { el.classList.add('off'); continue; }
       const pin = o.p.state === 'locked' && o.p.kind === 'bld';
-      const anchor = pin ? o.top.clone().setY(0.1) : o.top.clone().addScaledVector(FRONT, o.pr * 0.8 + 0.1); anchor.y = pin ? 0.1 : 0.2;
+      const anchor = pin ? o.top.clone().setY(0.1) : o.top.clone().addScaledVector(FRONT, isV22(o.p.art) ? o.pr * 0.45 : o.pr * 0.8 + 0.1); anchor.y = pin ? 0.1 : 0.2;
       const [x, y] = toPx(anchor);
       const [, ty] = o.sprite ? toPx(o.top.clone().addScaledVector(UP, o.topY)) : toPx(o.top.clone().addScaledVector(UP, 0.6));
       const [, by] = o.sprite ? toPx(o.top.clone().addScaledVector(UP, o.sbY)) : [0, y];
