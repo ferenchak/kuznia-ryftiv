@@ -70,6 +70,8 @@ interface State extends EconState {
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
   bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
   kit?: Record<string, string>; relics?: Record<number, [number, number]>;
+  /** v21 build anywhere: where the player put each building on the shard (island units). */
+  town?: { pos?: Record<string, [number, number]> };
   dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
   avatar?: string; crest?: [number, number];
   hold?: { depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' };
@@ -590,8 +592,10 @@ function buildingSheet(id: BId) {
     <p class="bs-fx">${effectLine(id, l, max ? null : next)}</p>
     ${st ? `<div class="bs-store"><span>Stored <b>${st.ore}</b> ore, <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}
     ${costRow}
-    <div class="bs-act">${main}${goLabel && l ? `<button class="ec-link" id="b-go">${goLabel}</button>` : ''}</div></div>`);
+    <div class="bs-act">${main}${goLabel && l ? `<button class="ec-link" id="b-go">${goLabel}</button>` : ''}</div>
+    ${town3d && use3d() ? `<button class="ec-link bs-move" id="b-move">${svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', 16)}Move ${d.name}</button>` : ''}</div>`);
   const close = () => closeModal(m);
+  m.querySelector('#b-move')?.addEventListener('click', () => { close(); setTimeout(() => startMove(id), 260); });
   m.querySelector('#bx')!.addEventListener('click', close);
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
   m.querySelector('#b-up')?.addEventListener('click', () => { upgrade(id); close(); render(); });
@@ -726,9 +730,37 @@ function landSeen() {
   };
   setTimeout(() => show(0), reduced() ? 300 : 2600);
 }
+// v21 build anywhere: the player's spots and the shard's size go to the 3D island; a long press or the sheet's Move lifts a building.
+const shardStage = () => landStage();
+const MOVE_NAME: Record<string, string> = { market: 'Market', vault: 'Temple of Keys', relics: 'Relic Hall', plot: 'Listening Well' };
+function startMove(key: string) {
+  if (!town3d || tab !== 'home') return;
+  document.querySelector('.t3-movebar')?.remove();
+  const name = MOVE_NAME[key] ?? bDef(key as BId)?.name ?? 'Building';
+  const bar = document.createElement('div'); bar.className = 't3-movebar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', `Move ${name}`);
+  bar.innerHTML = `<p><b>${name}</b><span id="mv-say">Tap or drag where it should stand.</span></p><div><button class="btn" id="mv-no">Cancel</button><button class="btn primary" id="mv-ok">Place here</button></div>`;
+  app.appendChild(bar);
+  const ok = bar.querySelector<HTMLButtonElement>('#mv-ok')!, say = bar.querySelector<HTMLElement>('#mv-say')!;
+  ok.disabled = true;
+  // the first move opens the whole shard: the island switches to the build-anywhere plan before the building lifts
+  const fresh = !S.town?.pos; if (fresh) town3d.setLayout({}, shardStage());
+  const lift = () => {
+    if (!town3d || !bar.isConnected) return;
+    const started = town3d.beginMove(key, free => { ok.disabled = !free; say.textContent = free ? 'Tap or drag where it should stand.' : 'No room there. Pick open ground on the shard.'; });
+    if (!started) bar.remove();
+  };
+  if (fresh) setTimeout(lift, 450); else lift();
+  const done = (commit: boolean) => {
+    const spot = town3d?.endMove(commit) ?? null; bar.remove();
+    if (!spot && fresh) town3d?.setLayout(null, shardStage());
+    if (spot) { S.town = S.town ?? {}; S.town.pos = { ...(S.town.pos ?? {}), [key]: spot }; save(); sfx('equip'); track('building_moved', { key }); render(); toast(`${name} moved.`); }
+  };
+  ok.onclick = () => done(true); bar.querySelector<HTMLButtonElement>('#mv-no')!.onclick = () => done(false);
+  ok.focus();
+}
 function mountTown() {
   const host = app.querySelector<HTMLElement>('#t3'); if (!host) return;
-  if (town3d) { town3d.attach(host); town3d.update(townPlots()); landSeen(); return; }
+  if (town3d) { town3d.setLayout(S.town?.pos ?? null, shardStage()); town3d.attach(host); town3d.update(townPlots()); landSeen(); return; }
   if (town3dLoading) return;
   town3dLoading = true;
   const fail = () => { town3dFailed = true; town3d?.dispose(); town3d = null; if (tab === 'home') render(); };
@@ -737,6 +769,7 @@ function mountTown() {
       reduced,
       onFail: fail,
       onPick: key => app.querySelector<HTMLElement>(`.t3l[data-pick="${key}"] button`)?.click(),
+      onHold: key => startMove(key),
     });
     if (!town3d) { fail(); return; }
     if (holdRunning) { dropTown(); return; } // a run started while the Town was loading

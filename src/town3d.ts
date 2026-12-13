@@ -20,13 +20,22 @@ export type PlotKind = 'big' | 'bld' | 'chest' | 'npc';
 export interface TownPlot { key: string; kind: PlotKind; art?: string; scale?: number; state: PlotState; ring?: boolean;
   /** v16: this plot's land has just risen: the island eases out to show it. */
   fresh?: boolean }
-export interface TownOpts { onPick(key: string): void; reduced(): boolean; onFail(): void }
+export interface TownOpts { onPick(key: string): void; reduced(): boolean; onFail(): void;
+  /** v21: a long press on a building (main.ts offers to move it). */
+  onHold?(key: string): void }
+export type Spot2 = [number, number];
 export interface Town {
   /** Move the canvas into a freshly rendered host (main.ts re-renders the view often) and re-read its labels. */
   attach(host: HTMLElement): void;
   update(plots: TownPlot[]): void;
   /** The level-up moment: the new art drops onto its platform, dust rings out. */
   levelUp(key: string, stageUp: boolean): void;
+  /** v21 build anywhere: the player's own spots (null = the designed layout) and the shard's size (0..2, grows with the Keep). */
+  setLayout(pos: Record<string, Spot2> | null, stage: number): void;
+  /** v21: lift a building; a ghost follows taps and drags over a snap grid. cb says whether the spot is free. */
+  beginMove(key: string, cb: (ok: boolean) => void): boolean;
+  /** Put it down (commit and the spot is free: returns the spot) or drop the move. */
+  endMove(commit: boolean): Spot2 | null;
   dispose(): void;
 }
 
@@ -503,6 +512,11 @@ export function createTown(opts: TownOpts): Town | null {
     invalidate();
   }
   let layout: LayoutName | null = null;
+  // v21: with the player's own spots the island uses one plan (the tall one) on every screen, and the shard has a fixed
+  // size per Keep stage, so a building can stand anywhere on it.
+  let custom: Record<string, Spot> | null = null, shardStage = 0;
+  const LOf = (name: LayoutName): Record<string, Spot> => custom ? { ...LAYOUTS.tall, ...custom } : LAYOUTS[name];
+  const SHARD = [{ x: 5.3, y0: -12.6 }, { x: 5.7, y0: -14.6 }, { x: 6.1, y0: -18.6 }];
   let baseCh = 1, panTop = false, panBottom = false;
   let content = { u0: 0, u1: 1, v0: 0, v1: 1 }, scale = 40, zoom = 1, pan = { u: 0, v: 0 }, centre = { u: 0, v: 0 };
   let aw = 1, ah = 1;
@@ -515,13 +529,14 @@ export function createTown(opts: TownOpts): Town | null {
   function buildWorld(name: LayoutName) {
     world.traverse(o => { const m = o as THREE.Mesh; if (m.geometry) m.geometry.dispose(); if (m.material && !shared.has(m.material as THREE.Material)) (m.material as THREE.Material).dispose(); });
     world.clear();
-    const L = LAYOUTS[name], K = KIND[name], R = rng(name === 'tall' ? 11 : 23);
+    const L = LOf(name), K = KIND[name], R = rng(name === 'tall' ? 11 : 23);
     const keys = Object.keys(L).filter(k => k !== 'rift' && (BASE.has(k) || landKeys.has(k)));
     const prOf = (k: string) => K[KIND_OF[k] ?? 'bld'].pr;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const k of keys) { const [sx, sy] = L[k], r = prOf(k) + 0.35; x0 = Math.min(x0, sx - r); x1 = Math.max(x1, sx + r); y0 = Math.min(y0, sy - r); y1 = Math.max(y1, sy + r); }
     const rift = L.rift, RL = name === 'tall' ? 5.2 : 6.4;
     x0 = Math.min(x0, rift[0] - RL / 2); x1 = Math.max(x1, rift[0] + RL / 2); y1 = Math.max(y1, rift[1] + 1.2);
+    if (custom) { const sh = SHARD[shardStage]; x0 = Math.min(x0, -sh.x); x1 = Math.max(x1, sh.x); y0 = Math.min(y0, sh.y0); }
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, ax = (x1 - x0) / 2 + (name === 'wide' ? 0.55 : 0.9), ay = (y1 - y0) / 2 + 1.0;
     const outline: THREE.Vector2[] = [];
     for (let i = 0; i < 84; i++) {
@@ -765,7 +780,7 @@ export function createTown(opts: TownOpts): Town | null {
   }
   function buildPlot(p: TownPlot) {
     if (!layout) return;
-    const L = LAYOUTS[layout], spot = L[p.key]; if (!spot) return;
+    const L = LOf(layout), spot = L[p.key]; if (!spot) return;
     const K = KIND[layout][p.kind];
     let o = plots.get(p.key);
     if (!o) { o = { key: p.key, p, sig: '', top: new THREE.Vector3(), pr: K.pr, ws: K.ws, extra: [], decor: new Map(), footed: false, hs: 0, topY: 0, sbY: 0 }; plots.set(p.key, o); }
@@ -1034,6 +1049,39 @@ export function createTown(opts: TownOpts): Town | null {
     }
   }
 
+  // ---------- v21: moving a building ----------
+  let mv: { key: string; spot: Spot; ok: boolean; cb: (ok: boolean) => void; ghost?: THREE.Mesh; disc: THREE.Mesh } | null = null;
+  const discMat = new THREE.MeshBasicMaterial({ color: 0x3fe6ff, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false });
+  const toSpot = (x: number, z: number): Spot => [(x - z) / SQ / 2, (-x - z) / SQ / 2];
+  const snap = (v: number) => Math.round(v / 0.5) * 0.5;
+  function spotOk(key: string, sx: number, sy: number) {
+    if (!layout || !gi) return false;
+    const L = LOf(layout), o = plots.get(key), pr = o?.pr ?? 1.2, rift = L.rift, RL = gi.RL;
+    const xs = gi.outline.map(p => p.x), ys = gi.outline.map(p => p.y), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const inner = gi.outline.map(p => new THREE.Vector2(cx + (p.x - cx) * 0.86, cy + (p.y - cy) * 0.86));
+    if (!inPoly(inner, sx, sy)) return false;
+    if (custom) { const sh = SHARD[shardStage]; if (Math.abs(sx) > sh.x - pr * 0.6 || sy < sh.y0 + pr * 0.7) return false; }
+    if (Math.abs(sx - rift[0]) < RL / 2 + 0.6 + pr * 0.6 && Math.abs(sy - rift[1]) < 1.15 + pr) return false;
+    if (key !== 'keep' && Math.abs(sx - L.keep[0]) < pr * 0.55 + 0.3 && sy < L.keep[1]) return false; // the Keep's road
+    for (const q of plots.values()) { if (q.key === key) continue; const [qx, qy] = L[q.key] ?? [99, 99]; if (Math.hypot(sx - qx, sy - qy) < pr + q.pr + 0.2) return false; }
+    return true;
+  }
+  function moveTo(sx: number, sy: number) {
+    if (!mv || !layout) return;
+    const spot: Spot = [snap(sx), snap(sy)], o = plots.get(mv.key); mv.spot = spot;
+    const ok = spotOk(mv.key, ...spot), w = W(...spot);
+    mv.disc.position.set(w.x, 0.05, w.z); discMat.color.set(ok ? 0x3fe6ff : 0xff5a4a);
+    if (mv.ghost && o?.sprite) mv.ghost.position.copy(o.sprite.position).add(new THREE.Vector3(w.x - o.top.x, 0, w.z - o.top.z));
+    if (ok !== mv.ok) { mv.ok = ok; mv.cb(ok); }
+    invalidate();
+  }
+  function groundAt(x: number, y: number): Spot | null {
+    ndc.set(x / W0 * 2 - 1, -(y / H0) * 2 + 1); ray.setFromCamera(ndc, camera);
+    const t = -ray.ray.origin.y / ray.ray.direction.y; if (!(t > 0)) return null;
+    const g = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t); return toSpot(g.x, g.z);
+  }
+  let holdT = 0;
+
   // ---------- input ----------
   const ptrs = new Map<number, { x: number; y: number }>();
   let downAt = { x: 0, y: 0, t: 0 }, moved = 0, pinch0 = 0, zoom0 = 1;
@@ -1048,7 +1096,10 @@ export function createTown(opts: TownOpts): Town | null {
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId); const r = rect();
     ptrs.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
-    if (ptrs.size === 1) { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = 0; }
+    if (ptrs.size === 1) { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = 0;
+      if (mv) { const g = groundAt(e.clientX - r.left, e.clientY - r.top); if (g) moveTo(...g); }
+      else if (opts.onHold) { clearTimeout(holdT); const hx = e.clientX - r.left, hy = e.clientY - r.top; holdT = window.setTimeout(() => { if (moved > 6 || ptrs.size !== 1) return; const k = pick(hx, hy); if (k && k !== 'rift') { moved = 99; opts.onHold!(k); } }, 560); } }
+    else clearTimeout(holdT);
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; moved = 99; }
   });
   canvas.addEventListener('pointermove', e => {
@@ -1057,7 +1108,8 @@ export function createTown(opts: TownOpts): Town | null {
     const nx = e.clientX - r.left, ny = e.clientY - r.top;
     if (ptrs.size === 1) {
       moved = Math.max(moved, Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y));
-      if (moved > 6) { dragging = true; pan.u -= (nx - p.x) / (scale * zoom); pan.v += (ny - p.y) / (scale * zoom); applyView(); invalidate(); }
+      if (mv) { const g = groundAt(nx, ny); if (g) moveTo(...g); p.x = nx; p.y = ny; return; }
+      if (moved > 6) { clearTimeout(holdT); dragging = true; pan.u -= (nx - p.x) / (scale * zoom); pan.v += (ny - p.y) / (scale * zoom); applyView(); invalidate(); }
     } else if (ptrs.size === 2) {
       p.x = nx; p.y = ny; const [a, b] = [...ptrs.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0) zoomAt(zoom0 * d / pinch0, (a.x + b.x) / 2, (a.y + b.y) / 2);
@@ -1068,8 +1120,9 @@ export function createTown(opts: TownOpts): Town | null {
   const up = (e: PointerEvent) => {
     const had = ptrs.has(e.pointerId); ptrs.delete(e.pointerId);
     if (!had) return;
+    clearTimeout(holdT);
     if (ptrs.size === 0) {
-      if (moved <= 6 && e.type === 'pointerup') { const r = rect(), k = pick(e.clientX - r.left, e.clientY - r.top); if (k) tapPlot(k); }
+      if (!mv && moved <= 6 && e.type === 'pointerup') { const r = rect(), k = pick(e.clientX - r.left, e.clientY - r.top); if (k) tapPlot(k); }
       dragging = false; invalidate();
     }
   };
@@ -1108,7 +1161,7 @@ export function createTown(opts: TownOpts): Town | null {
   function resize() {
     if (!hostEl) return;
     const w = hostEl.clientWidth || 1, h = hostEl.clientHeight || 1;
-    const name: LayoutName = w / h >= 1.1 ? 'wide' : 'tall';
+    const name: LayoutName = !custom && w / h >= 1.1 ? 'wide' : 'tall';
     if (w !== W0 || h !== H0 || !layout) renderer.setSize(w, h, false);
     W0 = w; H0 = h;
     if (name !== layout) { layout = name; buildWorld(name); for (const p of lastPlots) { clearPlotKey(p.key); buildPlot(p); } }
@@ -1182,6 +1235,31 @@ export function createTown(opts: TownOpts): Town | null {
       };
       if (o.sprite || !o.p.art) start();
       else { const sig = o.sig; let n = 0; const wait = () => { if (o.sig !== sig || n++ > 60) return; if (o.sprite) start(); else setTimeout(wait, 50); }; wait(); }
+    },
+    setLayout(pos, stage) {
+      const next = pos ? pos as Record<string, Spot> : null; // {} = build anywhere on the shard, nothing moved yet
+      if (JSON.stringify(next) === JSON.stringify(custom) && stage === shardStage) return;
+      custom = next; shardStage = Math.max(0, Math.min(2, stage));
+      layout = null; resize(); syncLabels(); shadowDirty();
+    },
+    beginMove(key, cb) {
+      const o = plots.get(key); if (!o || !layout || key === 'rift') return false;
+      if (mv) api.endMove(false);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(o.pr + 0.12, 48).rotateX(-Math.PI / 2), discMat); disc.renderOrder = 3; scene.add(disc);
+      let ghost: THREE.Mesh | undefined;
+      if (o.sprite) { const gm = (o.sprite.material as THREE.MeshBasicMaterial).clone(); gm.transparent = true; gm.opacity = 0.8; gm.depthTest = false; ghost = new THREE.Mesh(o.sprite.geometry, gm); ghost.quaternion.copy(o.sprite.quaternion); ghost.renderOrder = 4; scene.add(ghost); (o.sprite.material as THREE.MeshBasicMaterial).opacity = 0.3; (o.sprite.material as THREE.MeshBasicMaterial).transparent = true; }
+      const L = LOf(layout); mv = { key, spot: L[key], ok: true, cb, ghost, disc };
+      hostEl?.classList.add('t3-moving'); moveTo(...L[key]); cb(mv.ok);
+      return true;
+    },
+    endMove(commit) {
+      if (!mv) return null;
+      const m = mv, o = plots.get(m.key); mv = null;
+      scene.remove(m.disc); m.disc.geometry.dispose();
+      if (m.ghost) { scene.remove(m.ghost); (m.ghost.material as THREE.Material).dispose(); }
+      if (o?.sprite) (o.sprite.material as THREE.MeshBasicMaterial).opacity = 1;
+      hostEl?.classList.remove('t3-moving'); invalidate();
+      return commit && m.ok ? m.spot : null;
     },
     dispose() {
       alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
