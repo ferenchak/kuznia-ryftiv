@@ -161,7 +161,8 @@ function bestDeal(shown: L[]) {
   let best: L | null = null, gap = 0;
   for (const l of shown) { const g = lastSale(l) - l.price; if (g > gap) { gap = g; best = l; } }
   if (!best) return '';
-  return `<button class="mk16-deal" data-lst="${best.id}" style="--tc:${best.tc}"><span class="mk16-deal-art">${best.art}</span><span class="mk16-deal-txt"><small>Best deal today</small><b>${esc(best.name.split(',')[0])}</b><em>${gap.toLocaleString('en')} under the last sale</em></span>${coin(best.price)}</button>`;
+  const can = G.S.gold >= best.price, nm = esc(best.name.split(',')[0]);
+  return `<div class="mk16-deal" style="--tc:${best.tc}"><button class="mk16-deal-open" data-lst="${best.id}" aria-label="Best deal today: ${nm}, ${gap} under the last sale"><span class="mk16-deal-art">${best.art}</span><span class="mk16-deal-txt"><small>Best deal today</small><b>${nm}</b><em>${gap.toLocaleString('en')} under the last sale</em></span></button><button class="b16 g17-buy ${can ? 'can deal' : ''}" data-buyl="${best.id}" ${can ? '' : 'disabled'} aria-label="Buy ${nm} for ${best.price} gold">Buy ${coin(best.price)}</button></div>`;
 }
 function browseTile(l: L): Tile {
   const can = G.S.gold >= l.price, last = lastSale(l);
@@ -169,7 +170,7 @@ function browseTile(l: L): Tile {
     art: l.art, name: esc(l.name.split(',')[0]), tc: l.tc, tier: l.tier, cls: `${l.kind} mk`, mark: `${cues(l)}<span class="g17-pw" aria-hidden="true">${l.kind === 'hero' ? '' : '+'}${l.power}</span>`,
     fact: vsLast(l) || undefined,
     // r16: one action per tile, the price inside it; solid ember only where the gold is there.
-    foot: `<div class="gt-foot g17-foot"><button class="b16 g17-buy ${can ? 'can' : ''}" data-buyl="${l.id}" ${can ? '' : 'disabled'} aria-label="Buy ${esc(l.name)} for ${l.price} gold${can ? '' : `, you need ${l.price - G.S.gold} more`}">Buy ${coin(l.price)}</button></div>` };
+    foot: `<div class="gt-foot g17-foot"><button class="b16 g17-buy ${can ? (l.price < last ? 'can deal' : 'can') : ''}" data-buyl="${l.id}" ${can ? '' : 'disabled'} aria-label="Buy ${esc(l.name)} for ${l.price} gold${can ? '' : `, you need ${l.price - G.S.gold} more`}">Buy ${coin(l.price)}</button></div>` };
 }
 // Sell mode: your listings first (with their state), then what can be listed.
 type SellT = L & { l?: CListing };

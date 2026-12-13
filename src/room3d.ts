@@ -621,8 +621,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
         const m = new THREE.Mesh(foeGeo, mat); m.castShadow = true; m.frustumCulled = false; m.customDepthMaterial = depth;
         // r14: where a pillar or prop hides a foe, a faint warm silhouette shows through it (depth test reversed), so
         // the player still sees what the bolts are flying at. Drawn after the foe, never writes depth.
-        const xmat = new THREE.MeshBasicMaterial({ map: b.tex, color: 0xffa070, transparent: true, opacity: 0.42, alphaTest: 0.35, depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false });
-        xmat.onBeforeCompile = sh => bend(sh, u); xmat.customProgramCacheKey = () => 'foe-gait-xray';
+        const xmat = new THREE.MeshBasicMaterial({ map: b.tex, color: 0xffffff, transparent: true, opacity: 0.45, alphaTest: 0.35, depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false });
+        xmat.onBeforeCompile = sh => { bend(sh, u); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = vec3(1.0, 0.70, 0.35);'); }; xmat.customProgramCacheKey = () => 'foe-gait-xray2';
         const xm = new THREE.Mesh(foeGeo, xmat); xm.frustumCulled = false; xm.renderOrder = 7; m.add(xm); m.userData.xmat = xmat;
         const g = new THREE.Group(); g.add(m); scene.add(g);
         const star = new THREE.Sprite(starMat); star.scale.setScalar(0.42); star.renderOrder = 6; star.visible = false; scene.add(star);
@@ -641,7 +641,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     r.m.position.y = -(1 - b.foot);
     r.uG.value.set(p.phase, p.stride, 0, p.time); r.uA.value.set(p.crouch, p.recoil, p.breathe, 0);
     r.uS.value.set(H(h) / (w / U), 1 - b.foot, PLAN[p.art] ?? 0, 0);
-    r.mat.opacity = p.alpha; (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.42 * p.alpha; r.mat.emissiveIntensity = p.flash; r.m.castShadow = p.alpha > 0.5;
+    r.mat.opacity = p.alpha; (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.45 * p.alpha; r.mat.emissiveIntensity = p.flash; r.m.castShadow = p.alpha > 0.5;
     if (p.alpha > 0.3) blob(x, z, w / U * 0.32 * Math.abs(p.sx), 0.7 * p.alpha * Math.max(0.3, 1 - p.lift / 70));
     // Stunned: the frost star sits just over the head and turns (the angle comes from rift.ts, still under reduced motion).
     if (p.stun !== undefined && p.stun > 0 && !(p.alpha < 0.3)) {

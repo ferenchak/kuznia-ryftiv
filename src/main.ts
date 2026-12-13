@@ -1516,8 +1516,8 @@ function forgeView() {
 
 function matTile(k: string, n: number, i: number) {
   const [el, r] = k.split(':') as [El, string];
-  return `<button class="mtile r${r}" data-mat="${k}" ${n <= 0 ? 'disabled' : ''} style="--rc:${RARITY_COLOR[+r]};--i:${i}" title="${RARITY[+r]} ${ELEMENTS[el].name.toLowerCase()}">
-    ${matImg(el)}<b>×${n}</b><small>${+r ? `${RARITY[+r]} ` : ''}${ELEMENTS[el].name}</small><i class="pip"></i></button>`;
+  return `<button class="mtile r${r}" data-mat="${k}" ${n <= 0 ? 'disabled' : ''} style="--rc:${RARITY_COLOR[+r]};--i:${i}" title="${RARITY[+r]} ${ELEMENTS[el].name.toLowerCase()}" aria-label="${RARITY[+r]} ${ELEMENTS[el].name}, ${n} left">
+    ${matImg(el)}<b>×${n}</b><small>${ELEMENTS[el].name}</small><i class="pip"></i></button>`;
 }
 
 function itemTile(i: Item) {
@@ -1785,6 +1785,7 @@ function storyView() {
   S.flags.readCh = S.seenCh.length; save();
   // No chapter numbers: chapters open out of order (a squad-power chapter can come before a Keep one).
   return `${head('The Marches', 'Story')}
+  <p class="story-count">${CHAPTERS.filter(c => chapterOpen(c.id)).length} of ${CHAPTERS.length} chapters open</p>
   <section class="story">${CHAPTERS.map((c, i) => {
     const open = chapterOpen(c.id);
     return `<article class="chapter ${open ? '' : 'locked'}" style="--i:${i}">

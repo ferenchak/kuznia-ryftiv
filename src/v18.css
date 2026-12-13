@@ -224,3 +224,17 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 .mk16-deal-art > * { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover; object-position: 50% 12%; transform: none !important; }
 .mk16-deal-art .g16-bd { display: none; }
 @media (min-width: 700px) { .mk16-deal { max-width: 520px; } }
+/* r17 Market: ember is for deals you can afford; an affordable listing over its last sale is a brass outline. */
+.gt.mk .b16.g17-buy.can { background: transparent; color: #f1f3f7; border-color: #c99a4b; }
+.gt.mk .b16.g17-buy.can .g16-price b { color: #f1f3f7; }
+.gt.mk .b16.g17-buy.can.deal, .mk16-deal .b16.g17-buy.can.deal { background: #ffb35a; color: #141824; border-color: #ffb35a; }
+.gt.mk .b16.g17-buy.can.deal .g16-price b, .mk16-deal .g17-buy.deal .g16-price b { color: #141824; }
+.mk16-deal { grid-template-columns: 1fr auto; padding: 8px 10px 8px 8px; }
+.mk16-deal-open { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.mk16-deal-open:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 10px; }
+.mk16-deal .b16.g17-buy { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; }
+@media (min-width: 700px) { .mk16-deal { max-width: 440px; } }
+/* r17 Forge: material names on one line; rarity is the tile's colour and its label. */
+.forge .store .mtile small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* r17 Story: how much of the Marches is open. */
+.story-count { max-width: 720px; margin: 0 auto 12px; padding: 0 16px; font: 600 13px/1.4 var(--ui); color: #c99a4b; }
