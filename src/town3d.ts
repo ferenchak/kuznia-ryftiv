@@ -78,8 +78,8 @@ const LAYOUTS: Record<LayoutName, Record<string, Spot>> = {
     armory: [-11.0, 5.0], shrine: [11.0, 5.0], workshop: [-10.6, -4.2], beacon: [10.6, -4.2] },
 };
 const KIND: Record<LayoutName, Record<PlotKind, { ws: number; pr: number }>> = {
-  tall: { big: { ws: 3.5, pr: 1.55 }, bld: { ws: 2.9, pr: 1.25 }, chest: { ws: 1.2, pr: 0.9 }, npc: { ws: 1.0, pr: 1.05 } },
-  wide: { big: { ws: 3.75, pr: 1.75 }, bld: { ws: 3.05, pr: 1.38 }, chest: { ws: 1.3, pr: 0.95 }, npc: { ws: 1.1, pr: 1.15 } },
+  tall: { big: { ws: 4.4, pr: 1.55 }, bld: { ws: 3.55, pr: 1.25 }, chest: { ws: 1.2, pr: 0.9 }, npc: { ws: 1.0, pr: 1.05 } },
+  wide: { big: { ws: 4.6, pr: 1.75 }, bld: { ws: 3.7, pr: 1.38 }, chest: { ws: 1.3, pr: 0.95 }, npc: { ws: 1.1, pr: 1.15 } },
 };
 /** Plots that stand on the first island; the rest appear with the land they stand on. */
 const BASE = new Set(['keep', 'furnace', 'hall', 'gate', 'tower', 'vault', 'sluice', 'plot', 'market', 'relics']);
@@ -229,11 +229,11 @@ const GROUND_MAP = `{
   float nv = gN(wuv * .5) * .65 + gN(wuv * 1.6 + 7.) * .35;
   vec3 grass = mix(texture2D(tGrass, wuv * .28).rgb, texture2D(tGrass2, wuv * .21 + .37).rgb, smoothstep(.4, .7, nv) * .55);
   vec3 dirt = texture2D(tDirt, wuv * .42).rgb;
-  vec3 col = mix(dirt * vec3(.62, .64, .7), grass * vec3(1.34, 1.62, 1.02) * (1. + .22 * nv), smoothstep(.02, .4, mk.b));
+  vec3 col = mix(dirt * vec3(.62, .64, .7), grass * vec3(1.5, 1.68, .9) * (.86 + .4 * nv), smoothstep(.02, .4, mk.b));
   col = mix(col, dirt * vec3(1.45, 1.38, 1.3), smoothstep(.38, .62, mk.g + (nv - .5) * .4));
   vec3 pt = texture2D(tPath, wuv * .5).rgb;
   gPath = smoothstep(.42, .6, mk.r + (dot(pt, vec3(.3, .59, .11)) - .22) * 1.2) * smoothstep(.1, .45, mk.b);
-  col = mix(col, pt * 1.25, gPath);
+  col = mix(col, pt * vec3(1.42, 1.3, 1.36), gPath);
   diffuseColor.rgb *= col * (1. - .5 * mk.a);
 }`;
 const GROUND_NOR = `if (gPath > .01) { vec3 pn = texture2D(tPathN, vWP.xz * .5).xyz * 2. - 1.; pn.xy *= gPath; normal = normalize((viewMatrix * vec4(normalize(vec3(pn.x, pn.z, pn.y)), 0.)).xyz); }`;
@@ -280,7 +280,7 @@ export function createTown(opts: TownOpts): Town | null {
   } catch { return null; }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   renderer.setClearColor(0x000000, 0);
   const canvas = renderer.domElement; canvas.className = 't3-cv'; canvas.setAttribute('aria-hidden', 'true');
@@ -295,7 +295,7 @@ export function createTown(opts: TownOpts): Town | null {
 
   // Light: the same rig as the run rooms. Warm key from the back left (the painted art is lit from the top left),
   // a cool sky fill over warm earth bounce, the Rift's own cyan glow.
-  const hemi = new THREE.HemisphereLight(0xc4d2f0, 0x4a3e32, 1.0); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(0xd8d0f4, 0x5a4a3a, 1.3); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffd6a8, 3.0);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
   sun.shadow.camera.layers.enable(1);
@@ -600,9 +600,9 @@ export function createTown(opts: TownOpts): Town | null {
       tiers.push(paint(g, (p, n, c) => {
         const r = noise3(p.x * 1.3, p.y * 1.3, p.z * 1.3);
         // the lip under the grass: dark earth with a little moss; then slate rock darkening into the depths
-        if (n.y > 0.55 && p.y > -0.35) c.copy(col(0x4a4c40)).lerp(col(PAL.moss), 0.25 * r);
-        else if (p.y > -0.45) c.copy(col(0x5b5450)).multiplyScalar(0.85 + 0.2 * r);
-        else { const t = Math.min(1, -p.y / 8); c.copy(col(0x8a90a2)).lerp(col(0x2c3240), t).multiplyScalar(0.85 + 0.25 * r + 0.05 * Math.sin(p.y * 5.5)); }
+        if (n.y > 0.55 && p.y > -0.35) c.copy(col(0x6f8a3a)).lerp(col(PAL.moss), 0.3 * r);
+        else if (p.y > -0.45) c.copy(col(0x6a5a62)).multiplyScalar(0.85 + 0.2 * r);
+        else { const t = Math.min(1, -p.y / 8); c.copy(col(0x8a7aa0)).lerp(col(0x2a2238), t).multiplyScalar(0.85 + 0.25 * r + 0.05 * Math.sin(p.y * 5.5)); }
       }));
     }
     const terrain = new THREE.Mesh(mergeGeometries(tiers), cliffMat); terrain.receiveShadow = true; world.add(terrain);
@@ -656,6 +656,7 @@ export function createTown(opts: TownOpts): Town | null {
       at('stone', sx, sy, { s: 1.2 + R() * 1.2, rot: R() * 6.3, y: -0.01 }); i++;
     }
 
+    const wallLamps: THREE.Vector3[] = [];
     // v22 (owner concept 01): a low stone wall around the rim with lantern posts, open toward the Rift and the road,
     // and lavender clusters beside the buildings and along the paths.
     {
@@ -663,10 +664,10 @@ export function createTown(opts: TownOpts): Town | null {
       let seg = 0;
       for (let i = 0; i < n; i++) {
         const a = ring[i], b = ring[(i + 1) % n], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, len = Math.hypot(b.x - a.x, b.y - a.y);
-        if (len < 0.3 || crackHit(mx, my) || my > rift[1] - 1.2 || dPath(mx, my) < 0.7 || dPlot(mx, my) < 0.15 || (i % 11) > 6) { seg = 0; continue; }
+        if (len < 0.3 || crackHit(mx, my) || my > rift[1] - 1.2 || dPath(mx, my) < 0.7 || dPlot(mx, my) < 0.15 || (i % 13) > 10) { seg = 0; continue; }
         const wa = W(a.x, a.y), wb = W(b.x, b.y), rot = Math.atan2(-(wb.z - wa.z), wb.x - wa.x), wl = wa.distanceTo(wb);
         for (let t = 0.5 / Math.ceil(wl); t < 1; t += 1 / Math.ceil(wl)) { const p = wa.clone().lerp(wb, t); put(deco, 'wallrun', p.x, p.z, { rot, s: [Math.min(1, wl) * 1.0, 1, 1] }); }
-        if (seg++ % 3 === 0) { put(deco, 'post', wa.x, wa.z, { rot }); if (seg % 2) put(deco, 'lamptop', wa.x, wa.z, { rot }); }
+        if (seg++ % 3 === 0) { put(deco, 'post', wa.x, wa.z, { rot }); if (seg % 2) { put(deco, 'lamptop', wa.x, wa.z, { rot }); wallLamps.push(new THREE.Vector3(wa.x, 0.55, wa.z)); } }
       }
     }
     for (let i = 0, tries = 0; i < (vertical ? 22 : 28) && tries < 900; tries++) {
@@ -721,6 +722,7 @@ export function createTown(opts: TownOpts): Town | null {
     // Lamps at a few path junctions near the Keep.
     const glow: THREE.BufferGeometry[] = [], props: THREE.BufferGeometry[] = [];
     const halo: { p: THREE.Vector3; c: THREE.Color; s: number }[] = [];
+    for (const p of wallLamps) halo.push({ p, c: col(0xffb85a).multiplyScalar(0.55), s: 1.1 });
     const lampSpots: Spot[] = [];
     const juncs = Object.entries(branch).map(([k, [j, e]]) => ({ k, j, d: vertical ? Math.sign(e[0] - j[0]) : Math.sign(e[1] - j[1]) }))
       .sort((a, b) => Math.hypot(a.j[0] - kp[0], a.j[1] - kp[1]) - Math.hypot(b.j[0] - kp[0], b.j[1] - kp[1]));
