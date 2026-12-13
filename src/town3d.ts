@@ -1344,7 +1344,9 @@ export function createTown(opts: TownOpts): Town | null {
       const foot = new THREE.Mesh(new THREE.CircleGeometry(0.95, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: PAL.ink, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
       foot.scale.set(1, 1, 0.45); foot.rotation.y = Math.PI / 4; foot.renderOrder = 4; scene.add(foot);
       const heroH = 3.1; let heroAspect = 0.6;
-      const placeHero = () => { hero.scale.set(heroH * heroAspect, heroH, 1); hero.position.copy(W(...heroSpot, 0)).addScaledVector(UP, heroH * 0.5).addScaledVector(TOCAM, SHIFT); hero.quaternion.copy(camera.quaternion); foot.position.copy(W(...heroSpot, 0.03)); (foot.material as THREE.MeshBasicMaterial).opacity = 0.85 * (hero.material as THREE.MeshBasicMaterial).opacity; invalidate(); };
+      const placeHero = () => { hero.scale.set(heroH * heroAspect, heroH, 1); hero.position.copy(W(...heroSpot, 0)).addScaledVector(UP, heroH * 0.5).addScaledVector(TOCAM, SHIFT); hero.quaternion.copy(camera.quaternion); { // the shadow sits where the art's feet meet the ground: the billboard's foot, carried along the view ray to y = 0
+        const fb = hero.position.clone().addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), -heroH * 0.39), d = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+        foot.position.copy(fb).addScaledVector(d, -fb.y / d.y); foot.position.y = 0.03; } (foot.material as THREE.MeshBasicMaterial).opacity = 0.85 * (hero.material as THREE.MeshBasicMaterial).opacity; invalidate(); };
       loadArt(heroArt).then(a => { (hero.material as THREE.MeshBasicMaterial).map = a.tex; (hero.material as THREE.MeshBasicMaterial).needsUpdate = true; heroAspect = a.w / a.h; placeHero(); }).catch(() => {});
       let crossRes: (() => void) | null = null, dragH = false;
       const onDown = (e: PointerEvent) => { if (!crossRes) return; const r = rect(), g = groundAt(e.clientX - r.left, e.clientY - r.top); if (g && Math.hypot(g[0] - heroSpot[0], g[1] - heroSpot[1]) < 2.2) { dragH = true; e.stopImmediatePropagation(); } };
@@ -1369,12 +1371,12 @@ export function createTown(opts: TownOpts): Town | null {
         },
         async tear() {
           const m = seam.material as THREE.MeshBasicMaterial, p0 = { ...pan };
-          const z0 = zoom, mats: THREE.Material[] = []; far.traverse(c => { const mm = (c as THREE.Mesh).material as THREE.Material | undefined; if (mm) { mm.transparent = true; if (mm.userData.op === undefined) mm.userData.op = (c.userData.op as number | undefined) ?? mm.opacity; mats.push(mm); } });
+          const pv0 = pan.v, z0 = zoom, mats: THREE.Material[] = []; far.traverse(c => { const mm = (c as THREE.Mesh).material as THREE.Material | undefined; if (mm) { mm.transparent = true; if (mm.userData.op === undefined) mm.userData.op = (c.userData.op as number | undefined) ?? mm.opacity; mats.push(mm); } });
           const away = W(0, 7, 0).sub(W(0, 0, 0));
           await tween(rd ? 1 : 2200, k => {
             const e = 1 - Math.pow(1 - k, 3); far.position.copy(away).multiplyScalar(e); far.position.y = -2.2 * e * e;
             for (const mm of mats) mm.opacity = (mm.userData.op as number) * (1 - e);
-            m.opacity = Math.max(0, 1 - k * 1.5); zoom = z0 - 0.3 * e;
+            m.opacity = Math.max(0, 1 - k * 1.5); zoom = z0 - 0.1 * e; p0.v = pv0 - 3.6 * SP * e;
             pan.u = p0.u + (!rd && k < 0.3 ? Math.sin(k * 60) * 0.05 * (1 - k / 0.3) : 0); pan.v = p0.v + (!rd && k < 0.3 ? Math.cos(k * 50) * 0.03 * (1 - k / 0.3) : 0); applyView();
           });
           far.visible = false; await wait(300);

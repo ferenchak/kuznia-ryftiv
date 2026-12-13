@@ -287,4 +287,4 @@ body.in-pro .hud, body.in-pro .hubq, body.in-pro .hub-rift, body.in-pro .guide, 
 .cr-row.merge .cr-merge { background: linear-gradient(180deg, #a978ff, #7c45e0); color: #fff; border: 1px solid #c9a8ff; box-shadow: 0 2px 0 #4a2a8f; }
 .cr { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 body:has(.t3-movebar) .hub-rift, body:has(.t3-movebar) .hubq { visibility: hidden; }
-.pro::before { height: 52%; background: linear-gradient(180deg, transparent 0%, #9b5cff1c 30%, #ffb35a40 70%, transparent 100%); }
+.pro::before { height: 52%; background: linear-gradient(180deg, transparent 0%, #9b5cff1c 30%, #ffb35a55 70%, transparent 100%); }
