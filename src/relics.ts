@@ -114,7 +114,7 @@ export function relicsView() {
       <div><h1 id="rl-t">Relic Hall</h1><p class="rl-count"><b>${n}</b> of ${RELICS.length} found</p><p class="rl-pow">Power <b>+${relicPower()}</b> to every hero</p></div></div>
     <div class="rl-altar"><p>${fuseR >= 0 ? `Three spare ${TIER[fuseR]} relics can fuse into one ${TIER[fuseR + 1]}.` : n ? 'Fuse 3 spares of one rarity into the next.' : 'A guardian waits every 10 rooms. Beat it for a chance at a relic.'}</p>
       ${fuseR >= 0 ? `<button class="btn primary" id="rl-fuse" data-r="${fuseR}">Fuse 3 ${TIER[fuseR]}</button>` : n ? '' : '<button class="btn primary" id="rl-go">Enter the Rift</button>'}</div>
-    ${n ? '<p class="rl-key">Lv is the level. 1/2 is spares toward the next one.</p>' : ''}
+    ${n ? '<p class="rl-key">Lv is the level. 1/1 counts spares toward the next level; ember means ready.</p>' : ''}
     ${sets}</section>`;
 }
 const bonusText = (b: Bonus) => b.k === 'power' ? `+${b.v} power to every hero` : b.k === 'gold' ? `+${b.v}% gold from runs` : `+${b.v}% dust from runs`;
