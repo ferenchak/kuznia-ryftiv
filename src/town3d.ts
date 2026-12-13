@@ -507,8 +507,15 @@ export function createTown(opts: TownOpts): Town | null {
       mg.lineCap = mg.lineJoin = 'round';
       for (const [w, a] of [[1.0, 0.3], [0.72, 1]] as const) {
         mg.globalAlpha = a; mg.lineWidth = w * k;
-        for (const [p0, p1] of segs) { mg.beginPath(); mg.moveTo(...P(...p0)); mg.lineTo(...P(...p1)); mg.stroke(); }
+        // v22: paths bend gently (an S through each long run), like the concept's lanes
+        for (const [p0, p1] of segs) {
+          const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), nx = -(p1[1] - p0[1]) / (len || 1), ny = (p1[0] - p0[0]) / (len || 1), amp = Math.min(0.32, len * 0.05);
+          mg.beginPath(); mg.moveTo(...P(...p0));
+          for (let t = 0.1; t <= 1.001; t += 0.1) { const o = Math.sin(t * Math.PI * 2) * amp; mg.lineTo(...P(p0[0] + (p1[0] - p0[0]) * t + nx * o, p0[1] + (p1[1] - p0[1]) * t + ny * o)); }
+          mg.stroke();
+        }
         mg.beginPath(); mg.arc(...P(...kp), (prOf('keep') + 0.42 + (w - 0.72) * 0.4) * k, 0, 7); mg.fill();
+        if (vertical) { mg.beginPath(); mg.arc(...P(kp[0], kp[1] - 2.3), (1.3 + (w - 0.72) * 0.3) * k, 0, 7); mg.fill(); } // the paved plaza before the Keep
       }
     });
     // G: dug earth on open building sites, an irregular square a little larger than the string line

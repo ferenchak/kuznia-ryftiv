@@ -306,3 +306,5 @@ body:has(.t3-movebar) .hub-rift, body:has(.t3-movebar) .hubq { visibility: hidde
   .riftside.t3on.t3on .hubq .qb { width: 52px; }
   .riftside.t3on.t3on .hubq .qb .qb-ic { width: 34px; height: 34px; }
 }
+@media (max-width: 899px) { .riftside.t3on.t3on .hub-rift { bottom: calc(var(--dock-h) + var(--safe-b) + 14px) !important; } }
+@media (max-width: 370px) { .riftside.t3on.t3on .hubq .qb { width: 46px !important; } .riftside.t3on.t3on .hubq .qb .qb-ic { width: 32px !important; height: 32px !important; } }
