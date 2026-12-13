@@ -176,3 +176,21 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 68.5%; width: 290px; }
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 66%; width: 360px; }
 .vh16:has(.v20-temple) .vh16-chest::after { left: 4%; right: 4%; bottom: 14%; height: 12%; background: radial-gradient(closest-side, #141824e6 40%, #14182400); }
 html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 16px; }
+
+/* v20 r5 ---------------------------------------------------------------- */
+/* Gear: the hero stands in his ring, on a visible ink shadow; one name rule (one line with an ellipsis) at every width. */
+.gr-hero::before { left: 8%; right: 8%; bottom: 60px; height: 30px; }
+.gr-hero::after { left: 22%; right: 22%; bottom: 66px; height: 18px; background: radial-gradient(closest-side, #141824f0 30%, #14182400); filter: blur(2px); }
+.gr .g16 .g17-name, .gr .g16 .gt .g17-name { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; display: block; -webkit-line-clamp: unset; }
+@media (min-width: 1000px) { .gr-doll { grid-template-columns: 96px minmax(0, 1fr) 96px; padding: 18px 40px; } .gr .g16 { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } }
+/* Run HUD plate at desktop: solid enough that no monster shows through the bars. */
+@media (min-width: 700px) { .holdrun .hr-top.r13.delve.delve { background: #141824d1; backdrop-filter: blur(6px); border-bottom: 1px solid #c99a4b40; padding-bottom: 10px; } }
+/* Rift rail: chests you have not reached are quiet; the power pill shows the visor. */
+.rs-rail .rs-chest:not(.done):not(.ready):not(.next) img { filter: saturate(.35) brightness(.7); }
+/* Temple: air between the counts and the buttons. */
+.vh16:has(.v20-temple) .vh16-counts { margin-bottom: 12px; }
+html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 6px; }
+/* Hero card facts stay on one row at 360. */
+@media (max-width: 380px) { .sh16-facts { gap: 4px; } .sh16-facts > span { padding: 2px 7px; font-size: 12px; } }
+.rs-pow .rs-face img { width: 300%; left: -100%; top: -4%; }
+html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 64.6%; }

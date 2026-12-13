@@ -258,7 +258,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // v17: slate slabs (#8e96a8 family) on the deck, gunmetal plaster (#3a4252 lifted) on the walls; the depth's own tint
   // still leans both a little. v17b: the colours carry extra red and blue to cancel the warm key and teal sky, so the
   // lit deck reads slate and not teal.
-  const floorCol = tFloor ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.94).multiply(new THREE.Color(0x60648f)) /* v18: darker slate deck (L* ~40) */ : pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1);
+  const floorCol = tFloor ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.94).multiply(new THREE.Color(0x4e5274)) /* v20 r5: deck toward gunmetal, so the fighters are the brightest values */ : pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1);
   const wallCol = tWall ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.94).multiply(new THREE.Color(0x50567e)) : pal.tint.clone().multiply(new THREE.Color(0x9aa4ba)).multiplyScalar(1.1);
   const mFloor = new THREE.MeshStandardMaterial({ map: tFloor ?? tex, normalMap: tFloorN ?? nrm, normalScale: new THREE.Vector2(1.1, 1.1).multiplyScalar(tFloorN ? 0.8 : 1), color: floorCol, roughness: tFloor ? 0.7 : 0.55, metalness: tFloor ? 0.05 : 0.15, vertexColors: true });
   const mWall = new THREE.MeshStandardMaterial({ map: tWall ?? tex, normalMap: tWallN ?? nrm, normalScale: new THREE.Vector2(0.8, 0.8).multiplyScalar(tWallN ? 0.9 : 1), color: wallCol, roughness: tWall ? 0.8 : 0.7, metalness: tWall ? 0.05 : 0.15, vertexColors: true });
@@ -826,7 +826,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     },
     hero(x, y, dx, dy, moving, attack, pace, dt, flash, vx = 0, vy = 0, ax, ay) {
       heroHold.position.set(X(x), 0.045, Z(y)); heroFill.position.set(X(x) - 0.3, 1.5, Z(y) + 1.1); heroRim.position.set(X(x) + 0.5, 1.3, Z(y) - 0.9); blob(X(x), Z(y), H(HERO_PX) * 0.2, 0.7);
-      if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (flash) h.m.emissive.setRGB(0.16, 0.16, 0.16); else h.m.emissive.copy(h.e); } }
+      if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (flash) h.m.emissive.setRGB(0.3, 0.12, 0.02); else h.m.emissive.copy(h.e); } }
       // The game's directions live on the screen; on the floor a step down the screen is 1 / sin(TILT) longer.
       // The ground speed goes to the actor in its own units, so the gait clip runs at the speed its feet move.
       if (actor) return actor.step(dt, moving, Math.atan2(dx, dy / S), attack, pace, Math.hypot(vx / U, vy / (U * S)) / heroHold.scale.x, ax === undefined || ay === undefined ? undefined : Math.atan2(ax, ay / S));
@@ -848,7 +848,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (!document.hidden && !lost) renderer.render(scene, camera);
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
-    hit() { actor?.hit(); }, cheer() { actor?.cheer(); },
+    hit() { /* v20 r5: no hit clip in the run (its root motion threw the hero off his ring); the ember flash is enough */ }, cheer() { actor?.cheer(); },
     debug: () => ({ dist, fz, zLo, zHi, inset, pos: camera.position.toArray(), aspect, scene, camera }),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms: +ms.toFixed(2) }),
     dispose() {

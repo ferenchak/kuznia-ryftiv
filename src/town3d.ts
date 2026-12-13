@@ -45,9 +45,9 @@ type Spot = [number, number];
 type LayoutName = 'tall' | 'wide';
 const LAYOUTS: Record<LayoutName, Record<string, Spot>> = {
   tall: { rift: [0, 12.2], furnace: [-2.5, 9.1], hall: [2.5, 9.1], keep: [0, 4.6], gate: [-3.0, 2.1], tower: [3.0, 2.1],
-    vault: [-2.1, -2.7], sluice: [2.4, -2.2], plot: [-2.4, -6.7], market: [2.2, -7.2], relics: [0, -10.7],
+    vault: [-2.1, -2.7], sluice: [2.4, -2.2], plot: [-2.4, -6.7], market: [2.2, -7.2], relics: [-0.3, -10.4],
     // v16: land the Rift gives back as the Keep grows (main.ts sends these plots only once their land is open)
-    armory: [-2.5, -11.9], shrine: [2.5, -11.9], workshop: [-2.6, -16.8], beacon: [2.6, -16.8] },
+    armory: [-2.6, -12.1], shrine: [2.9, -12.4], workshop: [-2.6, -16.8], beacon: [2.6, -16.8] },
   wide: { rift: [0, 9.0], furnace: [-3.6, 6.2], hall: [3.6, 6.2], keep: [0, 3.2], gate: [-7.0, 3.0], tower: [7.0, 3.0],
     vault: [-3.8, 0.1], sluice: [3.9, -0.1], plot: [-6.6, -1.9], market: [6.6, -3.6], relics: [0, -4.3],
     armory: [-11.0, 5.0], shrine: [11.0, 5.0], workshop: [-10.6, -4.2], beacon: [10.6, -4.2] },
