@@ -194,3 +194,17 @@ html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 6px; }
 @media (max-width: 380px) { .sh16-facts { gap: 4px; } .sh16-facts > span { padding: 2px 7px; font-size: 12px; } }
 .rs-pow .rs-face img { width: 300%; left: -100%; top: -4%; }
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 64.6%; }
+
+/* v20 r6 ---------------------------------------------------------------- */
+/* Gear: the ring and the ink shadow sit under the soles. */
+.gr-hero::before { bottom: 65px; }
+.gr-hero::after { bottom: 73px; left: 26%; right: 26%; height: 14px; background: radial-gradient(closest-side, #141824a6 40%, #14182400); filter: blur(3px); }
+@media (min-width: 700px) { .gr-hero::before { bottom: 80px; } .gr-hero::after { bottom: 88px; } }
+/* Relic Hall: a slate "Lv 3" pill, spare copies as "2/3" (ember once a level-up is ready); tiles fill the row at 1440. */
+.rl-lv { min-width: 0; padding: 0 6px; background: #3a4252; border-color: #8e96a8; font-size: 10px; }
+.rl-sp { background: #232a38; color: #e8ebf1; border: 1px solid #8e96a8; font-size: 10px; line-height: 15px; }
+.rl-sp.up { background: #ffb35a; color: #141824; border-color: #ffb35a; }
+@media (min-width: 700px) { .rl-row { display: flex; } .rl-row > .rl-t { flex: 1 1 0; max-width: 150px; } }
+/* Temple 1440: chest fits the slab, contact shadow, chips lower. */
+html.in-stage .vh16:has(.v20-temple) .vh16-centre { width: 330px; top: 65%; }
+html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 10px; }
