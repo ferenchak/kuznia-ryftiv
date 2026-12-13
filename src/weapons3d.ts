@@ -22,6 +22,8 @@ export const WEAPON_FOLLOW: Record<WeaponKind, number[]> = { bow: [], crossbow: 
 
 /** Class name from a hero model url such as /models/heroes/hunter.glb?v=3. */
 export const classFromUrl = (url: string) => /\/heroes\/([a-z]+)\.glb/i.exec(url)?.[1]?.toLowerCase();
+/** v19: `w=<class>` in a hero url: carry that class's weapon on this body (a hero whose portrait holds another class's weapon). */
+export const weaponFromUrl = (url: string) => /[?&]w=([a-z]+)/.exec(url)?.[1];
 
 export interface Armed {
   kind: WeaponKind;
@@ -579,9 +581,9 @@ const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 /** v17 round 3: how much larger each weapon is drawn in the run (opts.run), on top of SIZE: Archero-style oversized props,
  *  so every class's weapon reads at a phone's distance (about 28 CSS px or more at 390 px). The card stages keep SIZE. */
 const RUN_SIZE: Record<string, number> = { crossbow: 1.55, rifle: 1.6, pistol: 1.75, hammer: 1.45, blade: 1.55, shield: 1.3, staff: 1.4, injector: 1.5, bow: 1.3 };
-export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
+export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
   /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE) and an ink outline of this view-depth factor (outlineMat). */ run?: { outline?: number } } = {}): Armed | null {
-  const kind = cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
+  const kind = opts.wcls ? CLASS_WEAPON[opts.wcls] : cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
   const bones: THREE.Object3D[] = []; model.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o); });
   const find = (...res: RegExp[]) => { for (const re of res) { const b = bones.find(o => re.test(o.name.replace(/^mixamorig:?/i, ''))); if (b) return b; } return undefined; };
   const B = {
@@ -618,6 +620,8 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const take = (b: Built, name: GlbName) => glbWeapon(name).then(({ scene, meta }) => {
     if (dead) return;
     const w = adopt(b, scene, meta, matsFor(tierN, true)); outlineAll(w, ol);
+    // r15: the crossbow's rune lines burn cyan at every tier (Legendary gold on its brass would vanish); the tier shows in the metal.
+    if (kind === 'crossbow' && tierN) { const gold = matsFor(tierN, true).rune, cyan = matsFor(0, true).rune; w.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.material === gold) m.material = cyan; }); }
     for (const f of flashes) if (f.parent === b.g) { f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.2)); f.updateMatrix(); }
     if (b !== main || kind !== 'bow') return;
     str = []; arrow = null;
@@ -712,8 +716,6 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       let pose = mix(CARRY[kind], t < 2 ? attackPose(kind, t) : AIM[kind], wA);
       if (wC > 0) pose = mix(pose, CHEER[kind], wC);
       // Recoil lives in the attack pose; with reduced motion the guns hold the plain aim instead.
-      // r14: on the card stages (seen from the side) the aimed crossbow rolls its prod upright, so it shows broadside, not end-on.
-      if (kind === 'crossbow' && !opts.run && wA > 0) pose = { ...pose, up: lerpC([0, -0.35, 1], [0, -0.95, 0.3], wA) };
       if (red && (kind === 'rifle' || kind === 'crossbow' || kind === 'pistols' || kind === 'injector')) { const a = mix(CARRY[kind], AIM[kind], wA); pose = { ...pose, m: a.m, d: a.d, o: a.o, d2: a.d2 }; }
       const spin = twist + pose.st, spines = [B.sp0, B.sp1, B.sp2].filter(Boolean) as THREE.Object3D[];
       if (spines.length && Math.abs(spin) > 1e-4) for (const s of spines) { q1.setFromAxisAngle(UP, spin / spines.length); s.getWorldQuaternion(q2); q2.premultiply(q1); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); }

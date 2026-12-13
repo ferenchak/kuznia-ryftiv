@@ -193,3 +193,8 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 .gt.lk .gt-art { background: radial-gradient(70% 60% at 50% 62%, #1f2a3a 0%, #151923 70%); }
 .gt.lk .g16-hero { filter: brightness(0) drop-shadow(0 0 1px #3fe6ff8c) drop-shadow(0 0 7px #3fe6ff2e); opacity: .9; }
 @media (prefers-reduced-transparency: reduce) { .gt.lk .g16-hero { filter: brightness(0) drop-shadow(0 0 1px #3fe6ff); } }
+/* r15 Market: the price against the last sale is written out, under in moss, over in quiet slate (not the ember of the actions). */
+.g17-vs.hi { color: #8e96a8; }
+/* r15 Inventory on narrow phones: gear names on one line, so they never climb over the art. */
+@container (min-width: 340px) and (max-width: 539px) { .g16:has(> .gt.inv) .gt.g17.inv .g17-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; } }
+.gt.lk .g16-hero { filter: brightness(0) drop-shadow(0 0 1px #3fe6ffcc) drop-shadow(0 0 8px #3fe6ff40); }

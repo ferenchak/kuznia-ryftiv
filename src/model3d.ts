@@ -12,7 +12,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { armHero, classFromUrl, tierFromUrl, RING_COL, type Armed } from './weapons3d';
+import { armHero, classFromUrl, tierFromUrl, weaponFromUrl, RING_COL, type Armed } from './weapons3d';
 
 export interface StageOptions {
   size?: number;          // largest dimension after normalising, in world units (default 2)
@@ -36,7 +36,7 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<THREE.Group>>();
 
 /** The file behind a model url: a hero's tier (`t=`, v17) only changes how it is dressed, so all tiers share one load. */
-const fileOf = (url: string) => url.replace(/([?&])t=\d+&?/, '$1').replace(/([?&])hue=\d+&?/, '$1').replace(/[?&]$/, '');
+const fileOf = (url: string) => url.replace(/([?&])t=\d+&?/, '$1').replace(/([?&])hue=\d+&?/, '$1').replace(/([?&])w=[a-z]+&?/, '$1').replace(/[?&]$/, '');
 
 // v19: a hero's own accent on its class model (`hue=` in the url, data.ts HERO_HUE). The saturated rune light in the
 // colour map (cyan ~186 and violet ~275) turns by (hue - 186); brass, steel, leather and skin stay. One canvas per
@@ -179,7 +179,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   // v17: every hero of a class shares its model; the tier shows in the weapon's metal and runes and (round 3) as a ring
   // and rim light on the stage, never as a tint over the body.
   const tier = tierFromUrl(url);
-  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier });
+  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier, wcls: weapon ? undefined : weaponFromUrl(url) });
   // Frame from the bounding sphere of the normalised model; or (fill) from the body as drawn, after armHero has stowed
   // the slung weapon (its triangles no longer count), posed in the first frame of the stage's clip.
   if (mixer && chosen) { const a = mixer.clipAction(chosen); a.play(); mixer.update(0); a.stop(); }

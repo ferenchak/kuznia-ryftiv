@@ -153,7 +153,7 @@ function cues(l: L) {
 function vsLast(l: L) {
   const last = lastSale(l), d = l.price - last;
   if (!d) return '';
-  return `<small class="g17-vs ${d < 0 ? 'lo' : 'hi'}"><i aria-hidden="true">${d < 0 ? '▼' : '▲'}</i>${Math.abs(d).toLocaleString('en')}</small>`;
+  return `<small class="g17-vs ${d < 0 ? 'lo' : 'hi'}" title="Against the last sale">${Math.abs(d).toLocaleString('en')} ${d < 0 ? 'under' : 'over'}</small>`;
 }
 function browseTile(l: L): Tile {
   const can = G.S.gold >= l.price, last = lastSale(l);

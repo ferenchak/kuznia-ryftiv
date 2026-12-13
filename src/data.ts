@@ -141,6 +141,9 @@ export const COMMON_HERO: Record<HeroClass, string> = { smith: 'bor', hacker: 'l
  *  Lead heroes keep the original cyan. Siblings cycle through the palette in roster order; a few follow their portrait. */
 const HUE_CYCLE = [275, 145, 28, 340, 212];
 const HUE_PICK: Record<string, number> = { kael: 275, nyx: 212, zina: 300, alder: 255 };
+/** v19: heroes whose portrait is plainly another build: the class body and the class weapon their 3D stands in. */
+export const HERO_BODY: Record<string, HeroClass> = { nyx: 'oracle' };
+export const HERO_WEAPON: Record<string, HeroClass> = { nyx: 'oracle', kael: 'smith' };
 export const HERO_HUE: Record<string, number> = (() => {
   const lead = new Set(Object.values(COMMON_HERO)), n: Record<string, number> = {}, out: Record<string, number> = {};
   for (const h of HEROES) { if (lead.has(h.id)) continue; const i = n[h.cls] = (n[h.cls] ?? -1) + 1; out[h.id] = HUE_PICK[h.id] ?? HUE_CYCLE[i % HUE_CYCLE.length]; }
