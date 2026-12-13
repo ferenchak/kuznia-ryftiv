@@ -155,6 +155,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
     scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x3a4252, 1.1));
     scene.add(new THREE.AmbientLight(0xffffff, 0.45));
     const fill = new THREE.DirectionalLight(0xfff1e0, 1.5); fill.position.set(1.5, 2.5, 6); scene.add(fill);
+    const warm = new THREE.DirectionalLight(0xffd9a0, 1.3); warm.position.set(-3, 3.5, 6); scene.add(warm); // v20 r8: the portrait's warm front-left key
   }
   // Metal armour and the weapons' gunmetal read black without something to reflect: a soft studio room, made once per
   // stage (brighter on the showcase cards).
