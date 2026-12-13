@@ -373,7 +373,7 @@ def crossbow():
         C = _catmull([at(*p) for p in pts], 24)
         for face in (1, -1):  # a glowing rune line the full length of each limb, front and back
             path = [C[k] + Vector((0, 0, face * (0.048 - 0.022 * k / 24))) for k in range(1, 22)]
-            mk('lrune', tube(path, 0.006, 0.005, n=0, sides=6, rx=(0.012, 0.022), side_axis=(0, 1, 0), smooth_pts=False), 'rune', bev=0, wn=False)
+            mk('lrune', tube(path, 0.008, 0.007, n=0, sides=6, rx=(0.02, 0.03), side_axis=(0, 1, 0), smooth_pts=False), 'rune', bev=0, wn=False)
         tp = [at(s * x, Yp, Z0 + dz) for x, dz in ((0.68, -0.16), (0.73, -0.23), (0.75, -0.28))]
         mk('tip', tube(tp, 0.04, 0.03, n=6, sides=8), 'brass', bev=0)
         tips.append(at(s * 0.745, Yp, Z0 - 0.27))

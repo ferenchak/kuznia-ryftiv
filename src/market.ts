@@ -103,6 +103,7 @@ export function marketView() {
     <div class="mk16-bar">${segHTML('mkc', F.mode === 'sell' ? catOpts.slice(0, 3) : catOpts, F.cat, 'Category')}
       ${keysOnly ? '' : `<button class="mk16-fbtn ${nf ? 'on' : ''}" id="mk-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>`}</div>
     ${keysOnly ? '' : `<p class="mk16-stats" aria-live="polite"><span>${shown.length} ${F.mode === 'browse' ? 'listed' : shown.length === 1 ? 'item' : 'items'}</span>${shown.length ? `<span>From ${coin(floor)}</span>` : ''}${nf ? '<button class="mk16-clear" id="mk-clear">Clear filters</button>' : ''}</p>`}
+    ${F.mode === 'browse' && !keysOnly ? bestDeal(shown) : ''}
     ${keysOnly ? `<p class="g16-empty">Bridge keys are sold above. Guild keys are bound to you and are never listed.</p>`
       : gridHTML(shown.map(F.mode === 'browse' ? browseTile : sellTile), F.mode === 'browse' ? 'Listings' : 'Your listings and things to sell',
         F.mode === 'browse' ? (all.length ? 'Nothing matches these filters.' : 'You bought every offer today. New ones come tomorrow.') : 'Nothing to sell yet. Heroes outside your raid squad and gear nobody wears can be sold.')}
@@ -153,13 +154,22 @@ function cues(l: L) {
 function vsLast(l: L) {
   const last = lastSale(l), d = l.price - last;
   if (!d) return '';
-  return `<small class="g17-vs ${d < 0 ? 'lo' : 'hi'}" title="Against the last sale">${Math.abs(d).toLocaleString('en')} ${d < 0 ? 'under' : 'over'}</small>`;
+  return `<span class="g17-vs ${d < 0 ? 'lo' : 'hi'}" title="Against the last sale">${Math.abs(d).toLocaleString('en')} ${d < 0 ? 'under' : 'over'}</span>`;
+}
+/** r16: the listing furthest under its last sale, as one featured row above the grid (none if nothing is under). */
+function bestDeal(shown: L[]) {
+  let best: L | null = null, gap = 0;
+  for (const l of shown) { const g = lastSale(l) - l.price; if (g > gap) { gap = g; best = l; } }
+  if (!best) return '';
+  return `<button class="mk16-deal" data-lst="${best.id}" style="--tc:${best.tc}"><span class="mk16-deal-art">${best.art}</span><span class="mk16-deal-txt"><small>Best deal today</small><b>${esc(best.name.split(',')[0])}</b><em>${gap.toLocaleString('en')} under the last sale</em></span>${coin(best.price)}</button>`;
 }
 function browseTile(l: L): Tile {
   const can = G.S.gold >= l.price, last = lastSale(l);
   return { open: `data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${l.price} gold, ${l.price < last ? `${last - l.price} under` : l.price > last ? `${l.price - last} over` : 'the same as'} the last sale, from ${sellerShort(l.seller)}`,
     art: l.art, name: esc(l.name.split(',')[0]), tc: l.tc, tier: l.tier, cls: `${l.kind} mk`, mark: `${cues(l)}<span class="g17-pw" aria-hidden="true">${l.kind === 'hero' ? '' : '+'}${l.power}</span>`,
-    foot: `<div class="gt-foot g17-foot"><span class="g17-pp">${coin(l.price)}${vsLast(l)}</span><button class="b16 g17-buy" data-buyl="${l.id}" ${can ? '' : 'disabled'} aria-label="Buy ${esc(l.name)} for ${l.price} gold${can ? '' : `, you need ${l.price - G.S.gold} more`}">Buy</button></div>` };
+    fact: vsLast(l) || undefined,
+    // r16: one action per tile, the price inside it; solid ember only where the gold is there.
+    foot: `<div class="gt-foot g17-foot"><button class="b16 g17-buy ${can ? 'can' : ''}" data-buyl="${l.id}" ${can ? '' : 'disabled'} aria-label="Buy ${esc(l.name)} for ${l.price} gold${can ? '' : `, you need ${l.price - G.S.gold} more`}">Buy ${coin(l.price)}</button></div>` };
 }
 // Sell mode: your listings first (with their state), then what can be listed.
 type SellT = L & { l?: CListing };

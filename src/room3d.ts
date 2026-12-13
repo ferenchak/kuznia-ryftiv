@@ -602,7 +602,11 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GAIT + '\n').replace('#include <begin_vertex>', 'vec3 transformed = gaitBend(vec3(position));');
   };
   const camPos = new THREE.Vector3();
+  // r16: each foe its own small variation (size +-8%, palette hue -12/0/+12), fixed for its life, so a pack never reads as clones.
+  const foeVar = new WeakMap<object, { k: number; dh: number }>();
   function foe(keyObj: object, p: FoePose) {
+    let fv = foeVar.get(keyObj); if (!fv) { fv = { k: 0.92 + Math.random() * 0.16, dh: [-12, 0, 12][Math.floor(Math.random() * 3)] }; foeVar.set(keyObj, fv); }
+    if (/^h-?\d+$/.test(p.col) && fv.dh) p = { ...p, col: `h${(+p.col.slice(1) + fv.dh + 360) % 360}` };
     const b = bake(p.art, p.col, p.w); if (!b) return;
     let r = foeRecs.get(keyObj);
     if (!r) {
@@ -631,7 +635,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     // The quad's bottom row of opaque pixels (the feet) stands on the floor; lift raises flyers.
     const w = p.w * b.padX, h = p.h * b.padY, feet = p.top - (h - p.h) / 2 + b.foot * h;
     const x = X(p.x), z = Z(feet);
-    r.g.position.set(x, 0.03 + H(p.lift), z); r.g.rotation.z = -p.rot; r.g.scale.set(w / U * p.flip * p.sx, H(h) * p.sy, 1);
+    r.g.position.set(x, 0.03 + H(p.lift), z); r.g.rotation.z = -p.rot; r.g.scale.set(w / U * p.flip * p.sx * fv.k, H(h) * p.sy * fv.k, 1);
     // Turned toward the camera around the vertical, so figures at the sides of the room don't read as thin cards.
     r.g.rotation.y = Math.atan2(camPos.x - x, camPos.z - z) * 0.85;
     r.m.position.y = -(1 - b.foot);
