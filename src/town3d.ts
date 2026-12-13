@@ -24,6 +24,18 @@ export interface TownOpts { onPick(key: string): void; reduced(): boolean; onFai
   /** v21: a long press on a building (main.ts offers to move it). */
   onHold?(key: string): void }
 export type Spot2 = [number, number];
+export interface Prologue {
+  /** Wide land, no buildings, the hero lying on the far side of the road. */
+  open(): Promise<void>;
+  /** The seam opens across the land. */
+  crack(): Promise<void>;
+  /** Resolves once the player has dragged the hero over the seam onto our side. hint(on) shows where to drag. */
+  cross(hint: (x: number, y: number) => void): Promise<void>;
+  /** The far land falls away; our shard settles. */
+  tear(): Promise<void>;
+  /** Back to the island with its buildings. */
+  close(): void;
+}
 export interface Town {
   /** Move the canvas into a freshly rendered host (main.ts re-renders the view often) and re-read its labels. */
   attach(host: HTMLElement): void;
@@ -36,6 +48,8 @@ export interface Town {
   beginMove(key: string, cb: (ok: boolean) => void): boolean;
   /** Put it down (commit and the spot is free: returns the spot) or drop the move. */
   endMove(commit: boolean): Spot2 | null;
+  /** v21 prologue: the island before the Rift took the rest of the land. Each beat resolves when it has played. */
+  prologue(heroArt: string): Prologue;
   dispose(): void;
 }
 
@@ -919,7 +933,9 @@ export function createTown(opts: TownOpts): Town | null {
     if (panTop || panBottom) { const over = Math.max(0, ((content.v1 - content.v0) - ah / scale) / 2); pan.v = panBottom ? -over : over; panTop = panBottom = false; clampPan(); }
     applyView();
   }
+  let freeCam = false; // v21 prologue: the camera may look past the island's edge
   function clampPan() {
+    if (freeCam) return;
     // the free area (between the HUD buttons) may pan over every part of the island
     const vw = aw / scale / zoom, vh = ah / scale / zoom, cw = content.u1 - content.u0, ch = content.v1 - content.v0;
     const eu = Math.max(0.6, (cw - vw) / 2 + 0.8), ev = Math.max(0.6, (ch - vh) / 2 + 0.8);
@@ -1260,6 +1276,78 @@ export function createTown(opts: TownOpts): Town | null {
       if (o?.sprite) (o.sprite.material as THREE.MeshBasicMaterial).opacity = 1;
       hostEl?.classList.remove('t3-moving'); invalidate();
       return commit && m.ok ? m.spot : null;
+    },
+    prologue(heroArt) {
+      const rd = opts.reduced(), L = layout ? LOf(layout) : LAYOUTS.tall, rift = L.rift, savedContent = { ...content }, savedCh = baseCh;
+      const far = new THREE.Group(); scene.add(far);
+      const wait = (ms: number) => new Promise<void>(r => setTimeout(r, rd ? 0 : ms));
+      const tween = (ms: number, step: (k: number) => void) => new Promise<void>(res => { const t0 = performance.now() + 0, dur = rd ? 1 : ms; flashes.push({ m: new THREE.Object3D(), t0, dur, step: k => { const e = Math.max(0, Math.min(1, k)); step(e); if (e >= 1) res(); } }); invalidate(); });
+      // the far land: one slab of the same grass and rock beyond the fissure
+      const fy0 = rift[1] + 1.35, fy1 = rift[1] + 10;
+      // a ragged edge, so the far land reads as ground and not as a board
+      const edge: Spot[] = [];
+      for (let i = 0; i <= 14; i++) edge.push([-7 + i, fy0 + (i % 2 ? 0.12 : -0.08)]);
+      for (let i = 0; i <= 10; i++) { const t = i / 10; edge.push([7 + 0.6 * t + 0.35 * Math.sin(t * 9), fy0 + (fy1 - fy0) * t]); }
+      for (let i = 0; i <= 14; i++) edge.push([7.6 - i * (15.2 / 14), fy1 + 0.4 * Math.sin(i * 1.7)]);
+      for (let i = 0; i <= 10; i++) { const t = 1 - i / 10; edge.push([-7.6 + 0.4 * Math.sin(t * 7), fy0 + (fy1 - fy0) * t]); }
+      const shape = new THREE.Shape(edge.map(([x, y]) => { const w = W(x, y); return new THREE.Vector2(w.x, -w.z); }));
+      const slab = new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false }); slab.rotateX(-Math.PI / 2); slab.translate(0, -1.6, 0);
+      const farRock = new THREE.Mesh(slab, new THREE.MeshStandardMaterial({ color: 0x5b5450, roughness: 0.95, flatShading: true })); farRock.receiveShadow = true;
+      const gTex = texU.grass.value.clone(); gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping; gTex.repeat.set(0.35, 0.35); gTex.needsUpdate = true;
+      const top = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, 0.01, 0), new THREE.MeshStandardMaterial({ map: gTex, color: 0xb4c29a, roughness: 1 }));
+      top.receiveShadow = true; far.add(farRock, top);
+      // trees and a few stones on the far land, so it reads as the same world the island came from (shared geometry: never disposed here)
+      const keep = new THREE.Group(); keep.userData.shared = true; far.add(keep);
+      for (let i = 0; i < 18; i++) {
+        const side = i % 2 ? 1 : -1, x = side * (1.5 + ((i * 37) % 47) / 47 * 4.6), y = fy0 + 0.9 + ((i * 53) % 61) / 61 * (fy1 - fy0 - 1.8);
+        const t = new THREE.Mesh(i % 3 ? pineGeo : oakGeo, vcStd); const sc2 = 1.05 + ((i * 29) % 17) / 17 * 0.4;
+        t.scale.setScalar(sc2); t.position.copy(W(x, y, 0)); t.rotation.y = i * 1.3; t.castShadow = true; keep.add(t);
+      }
+      // the seam: an additive violet-cyan line along the gap
+      const seam = new THREE.Mesh(new THREE.PlaneGeometry(15, 0.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: 0x9b5cff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, ...ADD }));
+      seam.position.copy(W(0, rift[1] + 1.25, 0.05)); seam.rotation.y = Math.PI / 4; scene.add(seam);
+      // the hero: a billboard, lying (rotated) until the first beat
+      let heroSpot: Spot = [0.6, rift[1] + 3.2];
+      const hero = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05, toneMapped: false, color: new THREE.Color(1.08, 1.08, 1.08), opacity: 0 }));
+      hero.renderOrder = 5; scene.add(hero);
+      const heroH = 3.1; let heroAspect = 0.6;
+      const placeHero = () => { hero.scale.set(heroH * heroAspect, heroH, 1); hero.position.copy(W(...heroSpot, 0)).addScaledVector(UP, heroH * 0.5).addScaledVector(TOCAM, SHIFT); hero.quaternion.copy(camera.quaternion); invalidate(); };
+      loadArt(heroArt).then(a => { (hero.material as THREE.MeshBasicMaterial).map = a.tex; (hero.material as THREE.MeshBasicMaterial).needsUpdate = true; heroAspect = a.w / a.h; placeHero(); }).catch(() => {});
+      let crossRes: (() => void) | null = null, dragH = false;
+      const onDown = (e: PointerEvent) => { if (!crossRes) return; const r = rect(), g = groundAt(e.clientX - r.left, e.clientY - r.top); if (g && Math.hypot(g[0] - heroSpot[0], g[1] - heroSpot[1]) < 2.2) { dragH = true; e.stopImmediatePropagation(); } };
+      const onMove = (e: PointerEvent) => { if (!dragH) return; e.stopImmediatePropagation(); const r = rect(), g = groundAt(e.clientX - r.left, e.clientY - r.top); if (!g) return; heroSpot = [Math.max(-5, Math.min(5, g[0])), Math.max(rift[1] - 3.5, Math.min(fy1 - 1, g[1]))]; placeHero(); if (heroSpot[1] < rift[1] - 1.3 && crossRes) { const r2 = crossRes; crossRes = null; dragH = false; const s0: Spot = [...heroSpot]; tween(500, k => { heroSpot = [s0[0] * (1 - k) + 0.6 * k, s0[1] + (rift[1] - 2.6 - s0[1]) * k]; placeHero(); }); r2(); } };
+      const onUp = () => { dragH = false; };
+      canvas.addEventListener('pointerdown', onDown, true); canvas.addEventListener('pointermove', onMove, true); canvas.addEventListener('pointerup', onUp, true);
+      // the camera leans in on the seam: zoom on the land around it (the island's own framing stays underneath)
+      const frame = () => { content = savedContent; baseCh = savedCh; pan = { u: 0, v: 0 }; zoom = 1; fit(); freeCam = true; zoom = 1.6; pan = { u: -centre.u, v: (rift[1] + 1.6) * SP - centre.v }; applyView(); invalidate(); };
+      return {
+        async open() { plotsG.visible = false; hostEl?.classList.add('t3-pro'); await wait(500); frame(); placeHero(); await tween(900, k => { (hero.material as THREE.MeshBasicMaterial).opacity = k; invalidate(); }); },
+        async crack() {
+          const p0 = { ...pan };
+          await tween(1400, k => { const m = seam.material as THREE.MeshBasicMaterial; m.opacity = Math.min(1, k * 1.4); seam.scale.set(0.2 + 0.8 * k, 1, 1 + 0.6 * Math.sin(k * 9) * (1 - k)); m.color.setHex(k < 0.6 ? 0x9b5cff : 0x3fe6ff); if (!rd) { pan.u = p0.u + Math.sin(k * 40) * 0.05 * (1 - k); applyView(); } });
+        },
+        cross(hint) {
+          frame();
+          return new Promise<void>(res => {
+            crossRes = res;
+            const show = () => { if (!crossRes) { hint(-1, -1); return; } const [x, y] = toPx(hero.position); const [, ty] = toPx(W(heroSpot[0], rift[1] - 2.2, 0)); hint(x, (y + ty) / 2); requestAnimationFrame(show); };
+            show();
+          });
+        },
+        async tear() {
+          const m = seam.material as THREE.MeshBasicMaterial, p0 = { ...pan };
+          await tween(rd ? 1 : 2600, k => {
+            const e = k * k; far.position.y = -16 * e; far.rotation.x = 0.18 * e; far.rotation.z = -0.1 * e; far.position.z -= 0; m.opacity = Math.max(0, 1 - k * 1.5);
+            if (!rd && k < 0.5) { pan.u = p0.u + Math.sin(k * 60) * 0.08 * (1 - k * 2); pan.v = p0.v + Math.cos(k * 50) * 0.05 * (1 - k * 2); applyView(); }
+          });
+          far.visible = false; await wait(300);
+        },
+        close() {
+          canvas.removeEventListener('pointerdown', onDown, true); canvas.removeEventListener('pointermove', onMove, true); canvas.removeEventListener('pointerup', onUp, true);
+          for (const o of [far, seam, hero]) { scene.remove(o); o.traverse(c => { if (c.userData.shared || c.parent?.userData.shared) return; const mm = c as THREE.Mesh; mm.geometry?.dispose(); (mm.material as THREE.Material)?.dispose?.(); }); }
+          plotsG.visible = true; freeCam = false; hostEl?.classList.remove('t3-pro'); content = savedContent; baseCh = savedCh; pan = { u: 0, v: 0 }; zoom = 1; fit(); shadowDirty();
+        },
+      };
     },
     dispose() {
       alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);

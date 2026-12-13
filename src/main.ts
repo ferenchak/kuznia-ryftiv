@@ -733,12 +733,13 @@ function landSeen() {
 // v21 build anywhere: the player's spots and the shard's size go to the 3D island; a long press or the sheet's Move lifts a building.
 const shardStage = () => landStage();
 const MOVE_NAME: Record<string, string> = { market: 'Market', vault: 'Temple of Keys', relics: 'Relic Hall', plot: 'Listening Well' };
-function startMove(key: string) {
+function startMove(key: string, o: { title?: string; say?: string; done?: () => void; noCancel?: boolean } = {}) {
   if (!town3d || tab !== 'home') return;
   document.querySelector('.t3-movebar')?.remove();
   const name = MOVE_NAME[key] ?? bDef(key as BId)?.name ?? 'Building';
   const bar = document.createElement('div'); bar.className = 't3-movebar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', `Move ${name}`);
-  bar.innerHTML = `<p><b>${name}</b><span id="mv-say">Tap or drag where it should stand.</span></p><div><button class="btn" id="mv-no">Cancel</button><button class="btn primary" id="mv-ok">Place here</button></div>`;
+  const sayOk = o.say ?? 'Tap or drag where it should stand.';
+  bar.innerHTML = `<p><b>${o.title ?? name}</b><span id="mv-say">${sayOk}</span></p><div>${o.noCancel ? '' : '<button class="btn" id="mv-no">Cancel</button>'}<button class="btn primary" id="mv-ok">Place here</button></div>`;
   app.appendChild(bar);
   const ok = bar.querySelector<HTMLButtonElement>('#mv-ok')!, say = bar.querySelector<HTMLElement>('#mv-say')!;
   ok.disabled = true;
@@ -746,16 +747,16 @@ function startMove(key: string) {
   const fresh = !S.town?.pos; if (fresh) town3d.setLayout({}, shardStage());
   const lift = () => {
     if (!town3d || !bar.isConnected) return;
-    const started = town3d.beginMove(key, free => { ok.disabled = !free; say.textContent = free ? 'Tap or drag where it should stand.' : 'No room there. Pick open ground on the shard.'; });
+    const started = town3d.beginMove(key, free => { ok.disabled = !free; say.textContent = free ? sayOk : 'No room there. Pick open ground on the shard.'; });
     if (!started) bar.remove();
   };
   if (fresh) setTimeout(lift, 450); else lift();
   const done = (commit: boolean) => {
     const spot = town3d?.endMove(commit) ?? null; bar.remove();
     if (!spot && fresh) town3d?.setLayout(null, shardStage());
-    if (spot) { S.town = S.town ?? {}; S.town.pos = { ...(S.town.pos ?? {}), [key]: spot }; save(); sfx('equip'); track('building_moved', { key }); render(); toast(`${name} moved.`); }
+    if (spot) { S.town = S.town ?? {}; S.town.pos = { ...(S.town.pos ?? {}), [key]: spot }; save(); sfx('equip'); track('building_moved', { key }); render(); if (o.done) o.done(); else toast(`${name} moved.`); }
   };
-  ok.onclick = () => done(true); bar.querySelector<HTMLButtonElement>('#mv-no')!.onclick = () => done(false);
+  ok.onclick = () => done(true); const no = bar.querySelector<HTMLButtonElement>('#mv-no'); if (no) no.onclick = () => done(false);
   ok.focus();
 }
 function mountTown() {
@@ -1904,6 +1905,7 @@ function leave(el: HTMLElement) {
   }, 400);
 }
 function intro() {
+  if (new URLSearchParams(location.search).has('prologue')) { prologue(); return; } // v21: replay for checks
   try { if (sessionStorage.getItem('rf-title')) { if (!S.intro) tale(); return; } sessionStorage.setItem('rf-title', '1'); } catch { /* no session storage */ }
   const back = S.intro;
   const cls = Object.keys(CLASSES) as HeroClass[];
@@ -1926,11 +1928,56 @@ function intro() {
     </section>`, 'Riftforge');
   requestAnimationFrame(() => t.querySelector<HTMLElement>('#t-go')?.focus({ preventScroll: true }));
   let started = false;
-  const go = () => { if (started) return; started = true; sfx('go'); leave(t); if (!back) tale(); };
+  const go = () => { if (started) return; started = true; sfx('go'); leave(t); if (!back) prologue(); };
   t.querySelector('#t-go')!.addEventListener('click', go);
   t.querySelector('#t-go2')!.addEventListener('click', go);
   t.querySelector('#t-tale')?.addEventListener('click', () => { if (started) return; started = true; leave(t); tale(); });
   t.querySelector<HTMLAnchorElement>('.t-more')!.onclick = e => { e.preventDefault(); t.querySelector('#t-guild')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+}
+// v21 prologue: lived on the island itself. The Rift splits the land; the hero crosses to our side; the far land falls
+// away and our shard floats; then the player sets the Keep wherever they like. Calm voice: nothing here is a disaster.
+let proOn = false;
+async function prologue() {
+  if (proOn) return; proOn = true;
+  tab = 'home'; render();
+  const t0 = Date.now();
+  while (!town3d && !town3dFailed && Date.now() - t0 < 9000) await new Promise(r => setTimeout(r, 150));
+  if (!town3d) { proOn = false; tale(); return; }
+  await new Promise(r => setTimeout(r, 400));
+  const h = S.heroes[0], name = h ? h.name.split(' ')[0] : 'Bor';
+  const pro = town3d.prologue(ART(heroCut(h ?? { cls: 'smith', hid: 'bor' }, false)));
+  document.body.classList.add('in-pro');
+  const el = document.createElement('div'); el.className = 'pro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Prologue');
+  el.innerHTML = `<button class="t-link pro-skip" id="pro-skip">Skip</button><i class="pro-hint" aria-hidden="true" hidden></i>
+    <div class="pro-cap"><p id="pro-txt" aria-live="polite"></p><button class="btn primary" id="pro-next" hidden></button></div>`;
+  document.body.appendChild(el);
+  const txt = el.querySelector<HTMLElement>('#pro-txt')!, next = el.querySelector<HTMLButtonElement>('#pro-next')!, hint = el.querySelector<HTMLElement>('.pro-hint')!;
+  let skipped = false;
+  const show = (on: boolean) => { next.hidden = !on; next.style.display = on ? '' : 'none'; };
+  const say = (t: string, btn?: string) => new Promise<void>(res => { txt.textContent = t; if (!btn) { show(false); res(); return; } show(true); next.textContent = btn; next.focus({ preventScroll: true }); next.onclick = () => { sfx('tap'); show(false); res(); }; });
+  const end = (placed: boolean) => {
+    if (!proOn) return; proOn = false; S.intro = true; S.flags.pro = 1; save();
+    el.remove(); document.body.classList.remove('in-pro');
+    try { pro.close(); } catch { /* already closed */ }
+    track('prologue_done', { skipped, placed });
+    render();
+  };
+  el.querySelector<HTMLButtonElement>('#pro-skip')!.onclick = () => { skipped = true; end(false); };
+  try {
+    await pro.open(); if (!proOn) return;
+    await say(`Morning on the old road. ${name} hears the ground hum.`, 'Get up');
+    if (!proOn) return;
+    await say('The ground splits. Calm light rises from the seam.'); await pro.crack(); if (!proOn) return;
+    await say(`Drag ${name} across before it opens.`);
+    hint.hidden = false;
+    await pro.cross((x, y) => { if (x < 0) { hint.hidden = true; return; } const r = document.querySelector<HTMLElement>('#t3')?.getBoundingClientRect(); hint.style.transform = `translate(${(r?.left ?? 0) + x}px, ${(r?.top ?? 0) + y}px)`; });
+    hint.hidden = true; if (!proOn) return; sfx('go');
+    await say('The far side drifts away, slow and quiet.'); await pro.tear(); if (!proOn) return;
+    await say(`${name}: "Everything is fine. Just a new address."`, 'Next'); if (!proOn) return;
+    await say(`${name}: "This piece of the world is ours now. Let's put a roof up."`, 'Choose a spot'); if (!proOn) return;
+    pro.close(); el.querySelector('.pro-cap')!.remove();
+    startMove('keep', { title: 'Your Keep', say: 'Tap or drag to pick its spot.', noCancel: true, done: () => { toast('The Keep stands. Welcome home.', 'epic'); end(true); } });
+  } catch { end(false); }
 }
 function tale() {
   let i = 0;

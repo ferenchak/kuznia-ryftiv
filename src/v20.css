@@ -266,3 +266,15 @@ html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 18px; }
 .cr-t small { font-size: 12px; color: #a9b0bd; }
 .cr-btn { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
 .cr-need, .cr-max { margin: 0; font-size: 13px; color: #8e96a8; }
+
+/* v21 prologue: the island is the stage; only a caption, a skip and a drag hint sit over it. */
+body.in-pro .hud, body.in-pro .hubq, body.in-pro .hub-rift, body.in-pro .guide, body.in-pro .dock, body.in-pro .bottombar, body.in-pro .topbar, body.in-pro .t3-labels, body.in-pro .rail, body.in-pro .coach { visibility: hidden; }
+.pro { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.pro > * { pointer-events: auto; }
+.pro-skip { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; padding: 8px 12px; min-height: 40px; color: #c3c9d6; }
+.pro-cap { position: absolute; left: 50%; translate: -50% 0; bottom: calc(26px + env(safe-area-inset-bottom)); width: min(92vw, 520px); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 16px; background: #141824e6; border: 1px solid #3a4252; box-shadow: 0 14px 40px #000b; text-align: center; }
+.pro-cap p { margin: 0; font: 500 16px/1.45 var(--ui); color: #f3ead8; text-wrap: balance; min-height: 1.45em; }
+.pro-cap .btn { min-width: 180px; min-height: 48px; }
+.pro-hint { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid #3fe6ff; box-shadow: 0 0 18px #3fe6ffaa; pointer-events: none; animation: pro-hint 1.4s ease-in-out infinite; }
+@keyframes pro-hint { 0% { opacity: 0; scale: 1.25; translate: 0 -30px; } 30% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 40px; } }
+@media (prefers-reduced-motion: reduce) { .pro-hint { animation: none; } }
