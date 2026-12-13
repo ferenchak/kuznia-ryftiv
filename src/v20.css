@@ -148,7 +148,7 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 68.5%; width: 290px; }
 @media (max-width: 699px) {
   .gr-doll { padding: 8px 6px; }
   .gr-hero { min-height: 270px; }
-  .gr-cut { width: 150%; margin: 0 -25% -6px; }
+  .gr-cut { width: 138%; margin: 0 -19% -6px; }
   .gr .g16 > li { flex: 0 0 88px; }
   .gr-bag { margin-bottom: 8px; }
 }
@@ -170,8 +170,8 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 68.5%; width: 290px; }
 .holdrun .hr-top.r13.delve.delve { background: linear-gradient(#141824e0 0%, #141824c8 70%, #14182400 100%); padding-bottom: 14px; }
 @media (min-width: 700px) { .holdrun .hr-top.r13.delve.delve { border-radius: 0 0 14px 14px; } }
 /* v20 r4 rift rail: only reached chests are lit (the next one gets just its brass ring), and 40 and 50 keep a gap. */
-.rs-chest.next img { filter: grayscale(.45) brightness(.78); }
-@media (max-width: 400px) { .rs-chest, .rs-chest:last-child { width: 32px; } .rs-chest { left: calc(var(--at) - 16px); } .rs-chest:last-child { left: calc(100% - 22px); } .rs-chest img { width: 30px; height: 28px; } }
+.rs-rail .rs-chest.next img { filter: grayscale(.45) brightness(.78); }
+@media (max-width: 400px) { .rs-rail .rs-chest, .rs-rail .rs-chest:last-child { width: 32px; } .rs-rail .rs-chest { left: calc(var(--at) - 16px); } .rs-rail .rs-chest:last-child { left: calc(100% - 20px); } .rs-rail .rs-chest img { width: 30px; height: 28px; } }
 /* v20 r4 temple: a bigger reward at 1440, a contact shadow you can see, chips off the altar step. */
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 66%; width: 360px; }
 .vh16:has(.v20-temple) .vh16-chest::after { left: 4%; right: 4%; bottom: 14%; height: 12%; background: radial-gradient(closest-side, #141824e6 40%, #14182400); }
