@@ -6,7 +6,9 @@ import { CLASSES, HEROES, RARITY_COLOR, RARITY_TIER, SlotName, TIER, TIER_COLOR,
 import { sfx } from './sound';
 import { track } from './analytics';
 import { bindFilters, chipsHTML, classMark, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
-import { inventoryView, bindInventory, invFilter } from './inventory';
+import { inventoryView, bindInventory, invFilter, mergeMates, mergeAll } from './inventory';
+import { itemPower } from './upgrades';
+const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Parameters<typeof itemPower>[0]) => x ? itemPower(x) : 0;
 import { openSell } from './market';
 
 // Hero upgrades (upgrades.ts, the economy engineer's file) are optional at build time; if the file exports
@@ -33,17 +35,18 @@ function gearSide() {
   const S = G.S, h = G.riftHero(), kit = G.kit();
   const slot = (k: typeof SLOTS[number]) => {
     const it = S.items.find(x => x.id === kit[k]);
-    const better = S.items.some(x => x.slot === k && !G.listed(x.id) && x.power > (it?.power ?? 0));
-    return `<button class="gr-slot ${it ? 'on' : ''}" data-slot="${k}" style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" aria-label="${SlotName(k)}: ${it ? `${esc(it.name)}, +${it.power} power` : 'empty'}${better ? ', a stronger piece is ready' : ''}">
+    const better = S.items.some(x => x.slot === k && !G.listed(x.id) && ip(x) > (it ? ip(it) : 0));
+    return `<button class="gr-slot ${it ? 'on' : ''}" data-slot="${k}" style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" aria-label="${SlotName(k)}: ${it ? `${esc(it.name)}, +${ip(it)} power` : 'empty'}${better ? ', a stronger piece is ready' : ''}">
       <span class="gr-art">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(k === 'armor' ? 'armor' : k)}</span>
-      <span class="gr-cap"><small>${SlotName(k)}</small><b>${it ? `+${it.power}` : 'Empty'}</b></span>${better ? '<i class="gr-up" aria-hidden="true"></i>' : ''}</button>`;
+      <span class="gr-cap"><small>${SlotName(k)}</small><b>${it ? `+${ip(it)}` : 'Empty'}</b></span>${better ? '<i class="gr-up" aria-hidden="true"></i>' : ''}</button>`;
   };
-  const gearPow = SLOTS.reduce((a, k) => a + (S.items.find(x => x.id === kit[k])?.power ?? 0), 0);
-  const items = [...S.items].sort((a, b) => +G.worn(b.id) - +G.worn(a.id) || b.power - a.power);
-  const tiles: Tile[] = items.map(i => ({ open: `data-inv="it:${i.id}"`, label: `${i.name}, ${SlotName(i.slot)}, +${i.power} power${G.worn(i.id) ? ', equipped' : ''}`,
-    art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, name: esc(i.name), tc: RARITY_COLOR[i.rarity], cls: `inv gear ${G.worn(i.id) ? 'worn' : ''}`, tier: RARITY_TIER[i.rarity],
-    fact: `+${i.power}`, mark: G.worn(i.id) ? `<span class="g17-st on" title="Equipped">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : '' }));
-  const canBetter = SLOTS.some(k => S.items.some(x => x.slot === k && !G.listed(x.id) && x.power > (S.items.find(y => y.id === kit[k])?.power ?? 0)));
+  const gearPow = SLOTS.reduce((a, k) => a + ipOf(S.items.find(x => x.id === kit[k])), 0);
+  const items = [...S.items].sort((a, b) => +G.worn(b.id) - +G.worn(a.id) || ip(b) - ip(a));
+  const tiles: Tile[] = items.map(i => ({ open: `data-inv="it:${i.id}"`, label: `${i.name}, ${SlotName(i.slot)}, +${ip(i)} power${G.worn(i.id) ? ', equipped' : ''}`,
+    art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, name: `${esc(i.name)}${i.plus ? ` +${i.plus}` : ''}`, tc: RARITY_COLOR[i.rarity], cls: `inv gear ${G.worn(i.id) ? 'worn' : ''}`, tier: RARITY_TIER[i.rarity],
+    fact: `+${ip(i)}`, mark: G.worn(i.id) ? `<span class="g17-st on" title="Equipped">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : '' }));
+  const canMerge = S.items.some(x => mergeMates(x.id).length >= 2);
+  const canBetter = SLOTS.some(k => S.items.some(x => x.slot === k && !G.listed(x.id) && ip(x) > ipOf(S.items.find(y => y.id === kit[k]))));
   return `<section class="gr" aria-label="Your gear">
     <div class="gr-doll" style="--tc:${h ? TIER_COLOR[h.rarity] : '#3a4252'}">
       <div class="gr-col">${slot('weapon')}${slot('armor')}</div>
@@ -52,7 +55,7 @@ function gearSide() {
       <div class="gr-col">${slot('amulet')}${slot('tool')}</div>
     </div>
     <div class="gr-foot"><p class="gr-line">${gearPow ? `Every hero gets <b>+${gearPow}</b> power.` : 'Every hero fights in this gear.'}</p>
-    ${canBetter ? `<button class="btn primary gr-best" id="autoeq">Equip best</button>` : ''}</div>
+    ${canBetter ? `<button class="btn primary gr-best" id="autoeq">Equip best</button>` : ''}${canMerge ? `<button class="btn teal gr-best" id="mergeall">Merge all</button>` : ''}</div>
     <div class="gr-bag">${gridHTML(tiles, 'Your gear', 'No gear yet. Bring ore back from the Rift and forge it.')}</div>
     ${!S.items.length && G.bl('furnace') ? '<button class="btn primary gr-best" data-tab="forge">Open the Forge</button>' : ''}
   </section>`;

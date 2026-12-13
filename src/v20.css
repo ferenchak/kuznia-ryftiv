@@ -256,3 +256,13 @@ html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 18px; }
 .t3-movebar .btn { min-height: 44px; padding: 8px 14px; }
 .bs-move { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .t3-moving .t3-labels { transition: none; } }
+
+/* v21 gear crafting on the item sheet: Level up and Merge, each one row with what it costs and what it gives. */
+.cr { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #3a4252; }
+.cr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #141824; border: 1px solid #3a4252; }
+.cr-row.merge { border-color: #9b5cff66; background: radial-gradient(80% 120% at 0% 50%, #9b5cff1f, #141824 70%); }
+.cr-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cr-t b { font: 600 14px var(--ui); color: #f3ead8; }
+.cr-t small { font-size: 12px; color: #a9b0bd; }
+.cr-btn { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.cr-need, .cr-max { margin: 0; font-size: 13px; color: #8e96a8; }

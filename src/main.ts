@@ -1292,7 +1292,7 @@ function settleSales() {
   return sold;
 }
 // v21: a stronger piece than the one worn in some slot (the Heroes dock button gets a dot)
-const betterGear = () => (['weapon', 'armor', 'amulet', 'tool'] as const).some(k => S.items.some(x => x.slot === k && !listed(x.id) && x.power > (S.items.find(y => y.id === kit()[k])?.power ?? 0)));
+const betterGear = () => (['weapon', 'armor', 'amulet', 'tool'] as const).some(k => S.items.some(x => x.slot === k && !listed(x.id) && itemPower(x) > (() => { const c = S.items.find(y => y.id === kit()[k]); return c ? itemPower(c) : 0; })()));
 const listed = (id: string) => (S.listings ?? []).some(l => l.ref === id);
 // v16: the Market is a marketplace grid (market.ts).
 function marketView() { return marketView16(); }
@@ -1780,8 +1780,8 @@ function takeExped() {
 function autoEquip() {
   for (const slot of SLOTS) {
     const cur = S.items.find(i => i.id === kit()[slot]);
-    const best = S.items.filter(i => i.slot === slot && !listed(i.id)).sort((a, b) => b.power - a.power)[0];
-    if (best && (!cur || best.power > cur.power)) kit()[slot] = best.id;
+    const best = S.items.filter(i => i.slot === slot && !listed(i.id)).sort((a, b) => itemPower(b) - itemPower(a))[0];
+    if (best && (!cur || itemPower(best) > itemPower(cur))) kit()[slot] = best.id;
   }
   save(); sfx('equip'); render(); toast('Best gear equipped.');
 }
@@ -2084,6 +2084,7 @@ function bind() {
   app.querySelectorAll<HTMLButtonElement>('[data-h3d]').forEach(b => b.onclick = () => { const h = S.heroes.find(x => x.id === b.dataset.h3d); if (h) heroShowcase(h); });
   app.querySelectorAll<HTMLButtonElement>('[data-fuse]').forEach(b => b.onclick = () => { if (b.dataset.armed) return fuse(b.dataset.fuse!); b.dataset.armed = '1'; b.textContent = 'Tap again: the weaker copy is used up'; b.classList.add('primary'); });
   document.getElementById('autoeq')?.addEventListener('click', autoEquip);
+  document.getElementById('mergeall')?.addEventListener('click', async () => { const { mergeAll } = await import('./inventory'); const n = mergeAll(); if (n) { autoEquip(); toast(`${n} ${n === 1 ? 'merge' : 'merges'} done. Best gear equipped.`, 'epic'); } render(); });
   document.getElementById('exped-go')?.addEventListener('click', startExped);
   document.getElementById('exped-take')?.addEventListener('click', takeExped);
   bindV16();
