@@ -57,7 +57,8 @@ export interface Town {
   dispose(): void;
 }
 
-const PITCH = 33 * Math.PI / 180, SP = Math.sin(PITCH), CP = Math.cos(PITCH), SQ = Math.SQRT1_2;
+const PITCH = 48 * Math.PI / 180, // v27: steeper, closer to a top view (owner); was 33°
+  SP = Math.sin(PITCH), CP = Math.cos(PITCH), SQ = Math.SQRT1_2;
 const PH = 0.14;          // v17: footing top above the ground (a low slab, no drum)
 const SHIFT = 1.7;        // billboards slide this far toward the camera
 const ART_RATIO = 0.46;   // the painted base discs are drawn as ellipses this flat

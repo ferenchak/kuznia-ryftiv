@@ -16,6 +16,9 @@ import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent, boltIcon,
 import { energyPill, tickEnergy, refreshEnergy, energy, energyCap, canRun, spendEnergy, addEnergy, msUntil, energySheet, regenMs, RUN_COST } from './energy';
 import { glassPill, premiumSheet, glassBalance, spendGlass } from './premium';
 import { heroStats, itemPower, upgradesSheet } from './upgrades';
+import { spinReel } from './reel';
+import './chest27.css';
+import './v27.css';
 import { giftSheet, giftsReady } from './gifts';
 import { openRaidSend, onRaid, raidsReady, collectAllRaids } from './raids';
 import { floorRooms } from './rooms';
@@ -56,7 +59,7 @@ function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier;
 }
 
 // ---------- state ----------
-interface Hero { id: string; lvl?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; up?: Partial<Record<'atk' | 'hp' | 'crit', number>> }
+interface Hero { id: string; lvl?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
 interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number }
 interface Raid {
   rift: string; ends: number; power: number; total: number;
@@ -1176,7 +1179,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   const { runRift } = await import('./rift');
   app.inert = true;
   const r = await runRift({
-    hero: { name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + bl('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * bl('armory')), crit: heroStats(h).crit },
+    hero: { name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + bl('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * bl('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul },
     goldMul: (1 + 0.25 * (depth - 1)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * bl('beacon')), depth: mode === 'deep' ? deepDepth() : depth, floorName: mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
     town: { spiritHeal: 0.04 * bl('shrine'), revive: bl('shrine') >= 3 ? 0.2 + 0.02 * bl('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode: mode === 'deep' ? 'delve' : mode, deep: mode === 'deep', heroModel: heroModel(h),
     floorArt: ART(`${floorArt((depth - 1) % FLOORS.length + 1)}-sm`), chestModel: '/models/chest/rift-chest.glb',
@@ -1663,7 +1666,7 @@ function forgeView() {
   }).filter(Boolean) as { r: (typeof RECIPES)[number]; used: string[] }[];
   const step = crucible.length < 2 ? 1 : 2;
   return `${head('Your forge', 'The Furnace')}
-  <p class="fcoach" role="status">${step === 1 ? 'Pick 2 to 4 ore from the storehouse.' : 'Smelt when ready, then strike in the glow.'}</p>
+  <p class="fcoach" role="status">${step === 1 ? 'Pick 2 to 4 ore from the storehouse below.' : 'Smelt when ready, then strike in the glow.'}</p>
   <section class="forge">
     <div class="stage">
       ${quick.length ? `<div class="quick"><small>${S.items.length ? 'Recipes you know' : 'Try this first'}</small>${quick.slice(0, 6).map(q => `<button class="qbtn" data-quick="${q.used.join(',')}">${itemImg(q.r.icon)}<span>${q.r.name}<small>${q.r.key.split('+').map(e => ELEMENTS[e as El].name).join(' + ')}</small></span></button>`).join('')}</div>` : ''}
@@ -1810,10 +1813,7 @@ async function openChestInner(paid = false) {
   }
   gainXp('chest');
   track('chest_opened', { rarity: rar, key_type: paid ? 'bought' : 'guild' });
-  const stage = document.getElementById('chestart')!;
-  stage.classList.add('opening'); buzz([40, 60, 40, 60, 120]); sfx('chest');
-  setTimeout(() => fx.then(m => m.burst(stage, [0x8e96a8, 0x6c8458, 0x3fe6ff, 0x9b5cff, 0xc99a4b][rar])).catch(() => {}), 700);
-  await new Promise(r => setTimeout(r, reduced() ? 400 : 2200));
+  await chestCeremony(rar, paid);
   const firstChest = !S.flags.chest, firstPaid = paid && !S.flags.paidChest;
   if (paid) S.flags.paidChest = true;
   S.hearts++; S.flags.chest = true;
@@ -1839,8 +1839,41 @@ async function openChestInner(paid = false) {
       <div class="haul-grid sm"><span class="htile" style="--i:0">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span>
       ${mats.map(([el, r], i) => `<span class="htile r${r}" style="--i:${i + 1};--rc:${RARITY_COLOR[r]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[r]}</em></span>`).join('')}<span class="htile relic t${relic.r}" style="--i:${mats.length + 1};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${relic.fresh ? 'New ' : ''}${TIER[relic.r]} relic</em></span></div>
       ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}</div></div>
-    <button class="btn primary big" id="ok">Add to squad</button></div>`);
+    <div class="row2">${(S.chests > 0 && (S.bkeys ?? 0) > 0 && !paid) || (paid && S.keys > 0) ? `<button class="btn ghost big" id="again">Next chest<small>${paid ? S.keys : Math.min(S.chests, S.bkeys ?? 0)} left</small></button>` : ''}<button class="btn primary big" id="ok">Add to squad</button></div></div>`);
   m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); render(); });
+  m.querySelector('#again')?.addEventListener('click', () => { closeModal(m); render(); setTimeout(() => openChest(paid), 240); });
+}
+
+// v27 chest ceremony (owner: "no opening animation"): a full-screen moment. The chest drops onto the altar, knocks
+// three times with light leaking from its seams, a rarity reel spins below it and settles on the tier already drawn,
+// then the lid bursts open in that tier's colour. Tap anywhere skips ahead. Reduced motion: one short fade.
+function chestCeremony(rar: Tier, paid: boolean): Promise<void> {
+  const tiers = (paid ? TIER : TIER.slice(0, GUILD_ODDS.length)).map((n, i) => ({ name: n, color: TIER_COLOR[i], w: paid ? [60, 25, 10, 4, 1][i] : GUILD_ODDS[i] }));
+  const ov = document.createElement('div'); ov.className = 'co-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Opening the chest');
+  ov.innerHTML = `<div class="co-shaft" aria-hidden="true"></div><div class="co-stage"><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
+    <img class="co-chest co-shut" src="/img/v18/chest-closed.webp" alt=""><img class="co-chest co-open" src="/img/v18/chest-open.webp" alt=""><span class="co-beam" aria-hidden="true"></span></div>
+    <div class="co-reel"></div><p class="co-tier" aria-live="polite"></p>`;
+  document.body.appendChild(ov); app.inert = true;
+  const st = ov.querySelector<HTMLElement>('.co-stage')!, col = TIER_COLOR[rar];
+  ov.style.setProperty('--tc', col);
+  const wait = (ms: number) => new Promise<void>(r => { const t = setTimeout(r, ms); skipFns.push(() => { clearTimeout(t); r(); }); });
+  const skipFns: (() => void)[] = []; let skipping = false;
+  ov.addEventListener('click', () => { skipping = true; skipFns.splice(0).forEach(f => f()); });
+  return (async () => {
+    if (reduced()) { ov.classList.add('open'); ov.querySelector('.co-tier')!.textContent = TIER[rar]; await new Promise(r => setTimeout(r, 700)); }
+    else {
+      ov.classList.add('in'); await wait(450);
+      for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); sfx('thump'); buzz(30 + i * 20); await wait(380 - i * 60); }
+      const reel = spinReel(ov.querySelector<HTMLElement>('.co-reel')!, tiers, rar, skipping ? 200 : 2000);
+      ov.addEventListener('click', () => ov.querySelector<HTMLElement>('.rl')?.click(), { once: true });
+      await reel;
+      ov.querySelector('.co-tier')!.textContent = TIER[rar];
+      ov.classList.add('open'); sfx('lid'); buzz([60, 40, 120]);
+      fx.then(m => m.burst(st, parseInt(col.slice(1), 16))).catch(() => {});
+      await wait(rar >= 3 ? 1500 : 1000);
+    }
+    ov.classList.add('closing'); await new Promise(r => setTimeout(r, 220)); ov.remove();
+  })();
 }
 
 // ---------- squad ----------

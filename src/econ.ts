@@ -5,7 +5,7 @@ import { BUILDINGS, type BId, type El, type Rarity } from './data';
 
 export interface Energy { n: number; at: number }
 export interface QRaid { id: string; rift: string; heroes: string[]; power: number; starts: number; ends: number }
-export type Stat = 'atk' | 'hp' | 'crit';
+export type Stat = 'atk' | 'hp' | 'crit' | 'aspd' | 'mspd';
 export interface EconState {
   /** Archero-style energy: n can sit above the cap when it came from gifts. */
   energy?: Energy;
@@ -15,7 +15,7 @@ export interface EconState {
   gifts?: { free?: number; freeN?: number; lv?: number; got?: string[]; refill?: { day: string; n: number } };
   qraids?: QRaid[];
 }
-export interface EHero { id: string; name: string; cls: string; hid?: string; rarity: number; base: number; lvl?: number; up?: Partial<Record<Stat, number>>; gear?: Record<string, string> }
+export interface EHero { id: string; name: string; cls: string; hid?: string; rarity: number; base: number; lvl?: number; up?: Partial<Record<Stat, number>>; upv?: Partial<Record<Stat, number>>; uq?: Partial<Record<Stat, string>>; gear?: Record<string, string> }
 export interface EItem { id: string; name: string; slot: string; rarity: number; power: number; plus?: number; icon: number }
 export type EState = EconState & {
   gold: number; dust?: number; heroes: EHero[]; items: EItem[]; mats: Record<string, number>; bkeys?: number; xp?: number; chests: number;

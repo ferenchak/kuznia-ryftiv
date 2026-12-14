@@ -20,7 +20,7 @@ export const ELEMENTS: Record<El, { name: string; color: string; prop: string; g
 // Hero tiers. Any of the forty heroes can come out of a chest at any tier: same person, richer card.
 export type Tier = 0 | 1 | 2 | 3 | 4;
 export const TIER = ['Common', 'Uncommon', 'Rare', 'Mythic', 'Legendary'] as const;
-export const TIER_COLOR = ['#8e96a8', '#6c8458', '#3fe6ff', '#9b5cff', '#c99a4b'];
+export const TIER_COLOR = ['#8e96a8', '#5fcf5a', '#3fa8ff', '#a066ff', '#ffc247']; // v27: green, blue, purple, gold (owner)
 // Gear and ore keep four steps (saved as 0-3) and sit on the same scale: Common, Rare, Mythic, Legendary.
 export const RARITY_TIER = [0, 2, 3, 4] as const;
 export const RARITY = RARITY_TIER.map(t => TIER[t]);

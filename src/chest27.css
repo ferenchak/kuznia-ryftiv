@@ -1,0 +1,35 @@
+/* v27 chest ceremony */
+.co-ov { position: fixed; inset: 0; z-index: 95; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: end; gap: 14px; padding: 0 16px calc(56px + env(safe-area-inset-bottom));
+  background: radial-gradient(70% 55% at 50% 52%, #1d2232 0%, #0b0d14 70%, #050609 100%); color: #eef1f5; opacity: 0; transition: opacity .3s; overflow: hidden; }
+.co-ov.in, .co-ov.open { opacity: 1; }
+.co-ov.closing { opacity: 0; transition: opacity .2s; }
+.co-shaft { position: absolute; left: 50%; top: -10%; width: 70%; height: 80%; translate: -50% 0; pointer-events: none;
+  background: linear-gradient(180deg, #ffd89a55, #ffd89a10 70%, transparent); clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); filter: blur(6px); }
+.co-stage { --leak: 0; position: relative; width: min(300px, 72vw); aspect-ratio: 1; display: grid; place-items: center; margin-bottom: 4px; }
+.co-stage > * { grid-area: 1 / 1; }
+.co-floor { align-self: end; width: 84%; height: 16%; margin-bottom: 6%; border-radius: 50%; background: radial-gradient(closest-side, #000c, transparent); }
+.co-glow { width: 90%; height: 90%; border-radius: 50%; background: radial-gradient(closest-side, var(--tc), transparent 70%); opacity: calc(var(--leak) * .55); filter: blur(10px); transition: opacity .3s; }
+.co-chest { width: 86%; height: 86%; object-fit: contain; filter: drop-shadow(0 14px 14px #000c) drop-shadow(0 0 calc(var(--leak) * 22px) #fff8e0); }
+.co-ov.in .co-chest.co-shut { animation: co-drop .5s cubic-bezier(.3,1.4,.5,1) both; }
+.co-open { opacity: 0; }
+.co-stage.knock .co-shut { animation: co-knock .3s cubic-bezier(.3,1.6,.5,1); }
+.co-beam { align-self: start; width: 42%; height: 160%; margin-top: -110%; opacity: 0; pointer-events: none; border-radius: 50% 50% 0 0;
+  background: linear-gradient(0deg, var(--tc), color-mix(in srgb, var(--tc) 40%, transparent) 55%, transparent); filter: blur(8px); mix-blend-mode: screen; }
+.co-ov.open .co-shut { opacity: 0; transition: opacity .12s; }
+.co-ov.open .co-open { opacity: 1; animation: co-pop .55s cubic-bezier(.3,1.7,.5,1); filter: drop-shadow(0 14px 14px #000c) drop-shadow(0 0 28px var(--tc)); }
+.co-ov.open .co-beam { opacity: .9; animation: co-beam .7s ease-out both; }
+.co-ov.open .co-glow { opacity: .8; }
+.co-ov.open { background: radial-gradient(70% 55% at 50% 52%, color-mix(in srgb, var(--tc) 30%, #1d2232) 0%, #0b0d14 70%, #050609 100%); }
+.co-tier { min-height: 34px; margin: 0; font: 400 30px/1.1 var(--display, serif); color: var(--tc); text-shadow: 0 0 20px var(--tc); }
+@keyframes co-drop { from { translate: 0 -60%; opacity: 0; } 60% { opacity: 1; } to { translate: 0 0; } }
+@keyframes co-knock { 0% { scale: 1 1; translate: 0 0; } 30% { scale: 1.06 .92; translate: 0 4%; } 60% { scale: .97 1.05; translate: 0 -5%; rotate: -2deg; } 100% { scale: 1 1; translate: 0 0; rotate: 0deg; } }
+@keyframes co-pop { 0% { scale: .9; } 45% { scale: 1.14; } 100% { scale: 1; } }
+@keyframes co-beam { from { scale: .3 0; } to { scale: 1 1; } }
+@media (prefers-reduced-motion: reduce) { .co-ov * { animation: none !important; } }
+
+/* v27 Temple: the chest stands on the altar step inside the painting, lit by its shaft, with a contact shadow */
+.vh16 .vh16-chest .chest-shut { filter: brightness(.86) saturate(.9) sepia(.12) drop-shadow(0 -2px 0 #ffd89a30) drop-shadow(0 10px 6px #000d); }
+.vh16 .vh16-chest::after { content: ''; position: absolute; left: 50%; bottom: 17%; width: 62%; height: 10%; translate: -50% 0; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, #000e, #0000); }
+.vh16 .vh16-chest::before { content: ''; position: absolute; left: 50%; top: 8%; width: 80%; height: 50%; translate: -50% 0; z-index: 2; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(closest-side, #ffd89a40, transparent); mix-blend-mode: soft-light; }
+.co-reel { min-height: 92px; min-width: min(340px, 86vw); }

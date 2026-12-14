@@ -8,23 +8,31 @@ import { glassBalance, spendGlass, premiumSheet } from './premium';
 import { RECIPES, ELEMENTS, type El, type Rarity } from './data';
 import { sfx } from './sound';
 import { track } from './analytics';
+import { QUALITY, rollTier, spinReel } from './reel';
 
 // ---------- hero stats ----------
+// v27: five directions, and every step is a roll. The reel decides the step's quality: Normal (green) adds the base
+// amount, Rare (blue) twice, Mythic (purple) three times, Legendary (gold) five times. h.up counts steps (cap 10),
+// h.upv holds the points the rolls gave (old saves: one point a step).
 export const STEP_MAX = 10;
 export const STATS: Record<Stat, { name: string; per: number; unit: string }> = {
   atk: { name: 'Attack', per: 4, unit: '%' },
   hp: { name: 'Health', per: 5, unit: '%' },
   crit: { name: 'Crit', per: 1, unit: '%' },
+  aspd: { name: 'Attack speed', per: 3, unit: '%' },
+  mspd: { name: 'Move speed', per: 2, unit: '%' },
 };
 /** Steps gold can buy, set by the Hall of Oaths. */
 export const stepCap = () => Math.min(STEP_MAX, 2 + cx().bl('hall'));
 export const stepCost = (next: number) => ({ gold: 30 * next * next, dust: 5 * next });
 /** Minisol for a step past the Hall's cap. */
 export const stepGlass = (next: number) => 20 + 5 * next;
-/** What the steps add in a run, and the power they show on the card (+1 a step). */
+const pts = (h: EHero, s: Stat) => h.upv?.[s] ?? h.up?.[s] ?? 0;
+/** What the steps add in a run, and the power they show on the card (+1 a point). */
 export function heroStats(h: EHero) {
-  const u = h.up ?? {}, a = u.atk ?? 0, p = u.hp ?? 0, c = u.crit ?? 0;
-  return { atkMul: 1 + a * STATS.atk.per / 100, hpMul: 1 + p * STATS.hp.per / 100, crit: c * STATS.crit.per / 100, power: a + p + c };
+  const a = pts(h, 'atk'), p = pts(h, 'hp'), c = pts(h, 'crit'), q = pts(h, 'aspd'), m = pts(h, 'mspd');
+  return { atkMul: 1 + a * STATS.atk.per / 100, hpMul: 1 + p * STATS.hp.per / 100, crit: c * STATS.crit.per / 100,
+    aspdMul: 1 + q * STATS.aspd.per / 100, mspdMul: 1 + m * STATS.mspd.per / 100, power: a + p + c + q + m };
 }
 function stepCheck(h: EHero, s: Stat) {
   const S = cx().S(), cur = h.up?.[s] ?? 0, next = cur + 1, cost = stepCost(next), past = next > stepCap();
@@ -33,31 +41,56 @@ function stepCheck(h: EHero, s: Stat) {
   const why = cx().busy(h.id) ? 'Away' : S.gold < cost.gold ? 'Need gold' : (S.dust ?? 0) < cost.dust ? 'Need dust' : glass > glassBalance() ? 'Need Minisol' : '';
   return { ok: !why, why, next, cost, glass };
 }
-export function buyStep(h: EHero, s: Stat) {
+/** Pays for a step and rolls its quality. Returns the QUALITY index, or -1 when it could not be bought. */
+export function buyStep(h: EHero, s: Stat): number {
   const S = cx().S(), c = stepCheck(h, s);
-  if (!c.ok) { if (c.why === 'Need Minisol') premiumSheet(); return false; }
-  if (c.glass && !spendGlass(c.glass, 'hero_step')) return false;
+  if (!c.ok) { if (c.why === 'Need Minisol') premiumSheet(); return -1; }
+  if (c.glass && !spendGlass(c.glass, 'hero_step')) return -1;
   S.gold -= c.cost.gold; S.dust = (S.dust ?? 0) - c.cost.dust;
-  (h.up ??= {})[s] = c.next; cx().save(); sfx('equip'); track('hero_stat_up', { stat: s, step: c.next, glass: c.glass });
-  return true;
+  const q = rollTier(QUALITY), had = pts(h, s);
+  (h.up ??= {})[s] = c.next; (h.upv ??= {})[s] = had + QUALITY[q].k;
+  cx().save(); track('hero_stat_up', { stat: s, step: c.next, glass: c.glass, quality: QUALITY[q].name });
+  return q;
 }
-const pips = (n: number, cap: number) => `<span class="hu-pips" aria-hidden="true">${Array.from({ length: STEP_MAX }, (_, i) => `<i class="${i < n ? 'on' : i >= cap ? 'gl' : ''}"></i>`).join('')}</span>`;
-/** The hero card's upgrade block: three stat rows, each with its progress and an Upgrade button with the cost on it. */
+const fmt = (s: Stat, n: number) => `+${Math.round(n * STATS[s].per * 10) / 10}${STATS[s].unit}`;
+/** Ten pips, each coloured by the quality its roll landed on (grey when not bought yet). */
+const pips = (h: EHero, s: Stat, cap: number) => { const n = h.up?.[s] ?? 0, q = h.uq?.[s] ?? '';
+  return `<span class="hu-pips" aria-hidden="true">${Array.from({ length: STEP_MAX }, (_, i) => `<i class="${i < n ? 'on' : i >= cap ? 'gl' : ''}"${i < n && q[i] ? ` style="--pc:${QUALITY[+q[i]].color}"` : ''}></i>`).join('')}</span>`; };
+/** The hero card's upgrade block: five stat rows, each with its progress and an Upgrade button with the cost on it. */
 export function heroUpgradeBlock(h: EHero): string {
   const S = cx().S(), cap = stepCap();
-  return `<div class="hu" data-hu="${h.id}">${(Object.keys(STATS) as Stat[]).map(s => {
+  return `<div class="hu" data-hu="${h.id}"><p class="hu-odds" aria-label="Each upgrade rolls its quality: Normal 66%, Rare 24%, Mythic 8%, Legendary 2%">${QUALITY.map(q => `<span style="--gc:${q.color}"><i></i>${q.name} ×${q.k}</span>`).join('')}</p>${(Object.keys(STATS) as Stat[]).map(s => {
     const st = STATS[s], n = h.up?.[s] ?? 0, c = stepCheck(h, s);
     const cost = c.why === 'Max' ? '' : chips({ gold: c.cost.gold, dust: c.cost.dust, glass: c.glass }, { gold: S.gold, dust: S.dust ?? 0, glass: glassBalance() });
-    return `<div class="hu-row c"><span class="hu-name">${st.name} <b>+${n * st.per}${st.unit}</b><small>${n}/${STEP_MAX}</small></span>${pips(n, cap)}
-      <button class="btn sm hu-buy ${c.ok ? 'teal' : ''}" data-hu-buy="${s}" ${c.why === 'Max' || c.why === 'Away' ? 'disabled' : ''} aria-label="${c.why === 'Max' ? `${st.name} at max` : `Upgrade ${st.name.toLowerCase()} to +${(n + 1) * st.per}${st.unit}${c.glass ? `, past the Hall's cap of ${cap}` : ''}${c.why ? `. ${c.why}` : ''}`}">${c.why === 'Max' ? 'Max' : cost}</button></div>`;
+    return `<div class="hu-row c"><span class="hu-name">${st.name} <b>${fmt(s, pts(h, s))}</b><small>${n}/${STEP_MAX}</small></span>${pips(h, s, cap)}
+      <button class="btn sm hu-buy ${c.ok ? 'teal' : ''}" data-hu-buy="${s}" ${c.why === 'Max' || c.why === 'Away' ? 'disabled' : ''} aria-label="${c.why === 'Max' ? `${st.name} at max` : `Roll an upgrade for ${st.name.toLowerCase()}${c.glass ? `, past the Hall's cap of ${cap}` : ''}${c.why ? `. ${c.why}` : ''}`}">${c.why === 'Max' ? 'Max' : cost}</button></div>`;
   }).join('')}</div>`;
+}
+/** Plays the reel for a bought step over the whole screen, then resolves. */
+export function upgradeReel(title: string, s: Stat, q: number, total: number): Promise<void> {
+  const ov = document.createElement('div'); ov.className = 'rl-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `${title} upgrade`);
+  ov.innerHTML = `<div class="rl-box"><h2>${title}</h2><div class="rl-host"></div><p class="rl-out" aria-live="polite"></p><button class="btn primary" hidden>Take it</button></div>`;
+  document.body.appendChild(ov);
+  const out = ov.querySelector<HTMLElement>('.rl-out')!, ok = ov.querySelector<HTMLButtonElement>('.btn')!, Q = QUALITY[q];
+  return new Promise(res => {
+    spinReel(ov.querySelector<HTMLElement>('.rl-host')!, QUALITY, q).then(() => {
+      sfx(q >= 2 ? 'epic' : q ? 'good' : 'equip');
+      out.style.setProperty('--wc', Q.color);
+      out.innerHTML = `<b>${Q.name}</b>${STATS[s].name} ${fmt(s, Q.k)}${Q.k > 1 ? ` <em>(×${Q.k})</em>` : ''}<br><em>Now ${fmt(s, total)}</em>`;
+      ok.hidden = false; ok.focus();
+      const close = () => { ov.classList.add('closing'); setTimeout(() => ov.remove(), 200); res(); };
+      ok.onclick = close; ov.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
+    });
+  });
 }
 /** Wires the block's buttons. `rerender` redraws whatever holds the block (a card, a sheet). */
 export function bindHeroUpgrades(root: ParentNode, h: EHero, rerender: () => void) {
-  root.querySelectorAll<HTMLButtonElement>(`[data-hu="${h.id}"] [data-hu-buy]`).forEach(b => b.onclick = () => {
-    const s = b.dataset.huBuy as Stat;
-    if (buyStep(h, s)) { cx().toast(`${h.name.split(',')[0]}: ${STATS[s].name.toLowerCase()} +${(h.up![s] ?? 0) * STATS[s].per}%`); rerender(); }
-    else { const c = stepCheck(h, s); if (c.why && c.why !== 'Need Minisol') cx().toast(c.why === 'Need gold' ? `Needs ${c.cost.gold - cx().S().gold} more gold.` : c.why === 'Need dust' ? `Needs ${c.cost.dust - (cx().S().dust ?? 0)} more dust.` : c.why, 'warn'); }
+  root.querySelectorAll<HTMLButtonElement>(`[data-hu="${h.id}"] [data-hu-buy]`).forEach(b => b.onclick = async () => {
+    const s = b.dataset.huBuy as Stat, q = buyStep(h, s);
+    if (q >= 0) {
+      const u = (h.uq ??= {}); u[s] = (u[s] ?? '') + q; cx().save();
+      await upgradeReel(h.name.split(',')[0], s, q, pts(h, s)); rerender();
+    } else { const c = stepCheck(h, s); if (c.why && c.why !== 'Need Minisol') cx().toast(c.why === 'Need gold' ? `Needs ${c.cost.gold - cx().S().gold} more gold.` : c.why === 'Need dust' ? `Needs ${c.cost.dust - (cx().S().dust ?? 0)} more dust.` : c.why, 'warn'); }
   });
 }
 

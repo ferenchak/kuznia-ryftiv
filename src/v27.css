@@ -1,0 +1,36 @@
+/* v27 Forge on phones (owner: "first the forge, then everything else"): the furnace leads the screen, large and
+   glowing, with known recipes right under it; the storehouse and the forged list follow; the slot bar stays pinned. */
+@media (max-width: 700px) {
+  .forge .stage { order: -2; }
+  .forge .store { order: 0; }
+  .forge .forged { order: 1; }
+  .forge .stage .stage-art { order: -1; height: 210px; padding: 6px; position: relative; overflow: hidden;
+    background: radial-gradient(60% 70% at 50% 72%, #ff8a3d55, #3a2a22 45%, #141824 85%); }
+  .forge .stage .stage-art img { height: 196px; }
+  .forge .stage .stage-art::after { content: ''; position: absolute; left: 50%; bottom: 4%; width: 60%; height: 40%; translate: -50% 0; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, #ffb35a66, transparent); mix-blend-mode: screen; animation: v27-hearth 3.2s ease-in-out infinite; }
+}
+@keyframes v27-hearth { 0%, 100% { opacity: .55; scale: 1; } 50% { opacity: .9; scale: 1.06; } }
+@media (prefers-reduced-motion: reduce) { .forge .stage .stage-art::after { animation: none; } }
+
+/* v27 Neighbours: sectors, idle drift, warp between sectors, dive into a station */
+.nb27-sec { display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 10px; }
+.nb27-sec .iconbtn { width: 44px; height: 44px; }
+.nb27-sn { display: grid; justify-items: center; min-width: 128px; text-align: center; line-height: 1.15; }
+.nb27-sn b { font: 700 14px/1.2 var(--ui); color: #eef1f5; }
+.nb27-sn small { font: 600 11px/1.2 var(--ui); color: #9aa3b5; }
+@media (max-width: 520px) { .nb16:has(.nb25-map) .nb16-bar { flex-wrap: wrap; row-gap: 4px; } .nb27-sec { order: 3; width: 100%; justify-content: center; margin: 0; } .nb16:has(.nb25-map) .nb16-bar h2 { font-size: 30px; } }
+.nb25-isle .nb25-art { animation: nb27-bob 5.5s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes nb27-bob { from { translate: 0 -3px; rotate: -.6deg; } to { translate: 0 4px; rotate: .6deg; } }
+.nb24-threads line { animation: nb27-flow 2.4s linear infinite; }
+@keyframes nb27-flow { to { stroke-dashoffset: -18; } }
+.nb25-map { transition: transform .5s cubic-bezier(.6,0,.3,1), opacity .45s, filter .45s; }
+.nb25-map.warp-out { transform: scale(.55); opacity: 0; filter: blur(6px); }
+.nb16.warp-r .nb25-map.warp-out { transform: translateX(-30%) scale(.6); }
+.nb16.warp-l .nb25-map.warp-out { transform: translateX(30%) scale(.6); }
+.nb25-map.warp-in { transform: scale(1.5); opacity: 0; filter: blur(8px); transition: none; }
+.nb16:has(.nb25-map) { transition: background-position .9s cubic-bezier(.6,0,.3,1); }
+.nb16.warp-r:has(.nb25-map) { background-position: 0 0, 0 0, 0 0, 40% 30%; }
+.nb16.warp-l:has(.nb25-map) { background-position: 0 0, 0 0, 0 0, 0% 30%; }
+.nb25-map.dive { transform: scale(2.6); opacity: 0; filter: blur(4px); }
+@media (prefers-reduced-motion: reduce) { .nb25-isle .nb25-art, .nb24-threads line { animation: none; } .nb25-map { transition: none; } }
