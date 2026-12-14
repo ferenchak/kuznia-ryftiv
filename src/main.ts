@@ -140,6 +140,8 @@ for (const h of S.heroes) {
   if (it) (h.gear ??= {})[it.slot] = it.id;
   delete h.itemId;
 }
+// v27 test gift (owner, 2026-12-15): 20 Guild chests and 20 Guild keys, once, for saves that have played.
+if (!S.flags.gift27 && (S.xp ?? 0) > 0) { S.chests += 20; S.bkeys = (S.bkeys ?? 0) + 20; S.flags.gift27 = true; }
 // ---------- progression ----------
 const XP_FOR = { forge: 20, recipe: 60, raid: 40, chest: 30, win: 25 } as const;
 const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
@@ -332,7 +334,7 @@ function renderInner() {
   </header>
   ${VIEW_BG[tab] ? `<div class="view-bg" aria-hidden="true">${img(VIEW_BG[tab]!, '', '')}</div>` : ''}
   <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView, relics: relicsView }[tab]()}</main>
-  <nav class="dock ${tab === 'home' ? '' : 'alt'}" aria-label="Main">${dockBtn('squad')}${dockBtn('rift', 'Rift')}
+  <nav class="dock d6 ${tab === 'home' ? '' : 'alt'}" aria-label="Main">${dockBtn('market', 'Shop')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}
     <button class="dk ${tab === 'home' ? 'on' : ''}" id="hold" ${tab === 'home' ? 'aria-current="page"' : ''} aria-label="Town, your base"><i class="dk-plate">${img('ic-riftside-sm', 'dk-ic', '')}${dot('home')}</i><span aria-hidden="true">Town</span></button>
     ${dockBtn('forge')}${dockBtn('chests', 'Temple')}</nav>`;
   bind();
@@ -364,7 +366,8 @@ function unlockNow(t: Gated) {
 }
 function isOpen(t: Tab): boolean {
   if (!S.flags.gate) return true;
-  if (t === 'map' || t === 'market') return isOpen('home');
+  if (t === 'market') return true; // v27: the shop sits in the dock from the start
+  if (t === 'map') return isOpen('home');
   if (!['squad', 'forge', 'chests'].includes(t) || S.flags[`u-${t}`]) return true;
   if (!unlockNow(t as Gated)) return false;
   S.flags[`u-${t}`] = true; newlyOpen.push(t); save(); return true;
@@ -430,8 +433,8 @@ function oreHave(el: El, r: Rarity) { let n = 0; for (let x = r; x <= 3; x++) n 
 function takeOre(el: El, r: Rarity, n: number) { for (let x = r; x <= 3 && n > 0; x++) { const k = `${el}:${x}`, t = Math.min(n, S.mats[k] ?? 0); S.mats[k] = (S.mats[k] ?? 0) - t; if (!S.mats[k]) delete S.mats[k]; n -= t; } }
 interface Gate { ok: boolean; why: string }
 // ---------- v6: identity, building stages ----------
-const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'ic-hold-sm', home: 'ic-riftside-sm', squad: 'ic-heroes-sm', forge: 'ic-forge-sm', chests: 'ic-vault-sm', map: 'ic-raids-sm' };
-const DOCK_TABS: Tab[] = ['rift', 'home', 'squad', 'forge', 'chests'];
+const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'ic-hold-sm', home: 'ic-riftside-sm', squad: 'ic-heroes-sm', forge: 'ic-forge-sm', chests: 'ic-vault-sm', map: 'ic-raids-sm', market: 'ic-market-sm' };
+const DOCK_TABS: Tab[] = ['market', 'rift', 'home', 'squad', 'forge', 'chests'];
 const VIEW_BG: Partial<Record<Tab, string>> = { squad: 'bg-heroes', forge: 'bg-forge', chests: 'bg-vault', market: 'bg-market', profile: 'bg-guild', book: 'bg-guild', story: 'bg-guild', faq: 'bg-guild', map: 'map', relics: 'bg-guild' };
 const CRESTS = [
   '<path d="M7 5h10l-2 5H9zM11 10h2v9h-2z"/>', '<path d="M12 3l5 7-5 11-5-11z"/>', '<path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/>',
