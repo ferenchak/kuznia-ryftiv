@@ -5,7 +5,10 @@
 import * as THREE from 'three';
 import { mountModel } from './model3d';
 
-export interface Chest3D { knock(i: number): void; build(ms: number): void; open(): Promise<void>; dispose(): void }
+/** lvl: the rolled rarity, 0 Common .. 4 Legendary. Each step up opens bigger: more light, more sparks, a shock ring
+ *  from Rare, a hover over a rune circle from Mythic, a long slow swing from Legendary (the overlay adds the dark and
+ *  the god-rays around it, chest27.css .lv3 / .lv4). */
+export interface Chest3D { knock(i: number): void; build(ms: number): void; open(lvl?: number): Promise<void>; dispose(): void }
 
 const URL_ = '/models/chest/rift-chest.glb';
 const SEAM = +(new URLSearchParams(location.search).get('seam') ?? 0.62); // share of the height where the lid starts
@@ -64,6 +67,31 @@ export async function chest3d(host: HTMLElement, tint: string, kind: string, red
   const glowM = new THREE.MeshBasicMaterial({ map: glowT, color: col.clone().lerp(new THREE.Color(0xfff4d6), 0.35), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const glow = new THREE.Mesh(new THREE.PlaneGeometry((bb.max.x - bb.min.x) * 0.86, (bb.max.z - bb.min.z) * 0.8).rotateX(-Math.PI / 2), glowM);
   glow.position.set((bb.min.x + bb.max.x) / 2, seamY - (bb.max.y - bb.min.y) * 0.02, (bb.min.z + bb.max.z) / 2); me.add(glow);
+  // Sparks: one pool of additive points, launched from inside the chest on open.
+  const H = bb.max.y - bb.min.y, W = bb.max.x - bb.min.x, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+  const NP = 140, pPos = new Float32Array(NP * 3), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP);
+  const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setDrawRange(0, 0);
+  const pMat = new THREE.PointsMaterial({ map: glowT, color: col.clone().lerp(new THREE.Color(0xffffff), 0.3), size: H * 0.09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const sparks = new THREE.Points(pGeo, pMat); sparks.frustumCulled = false; me.add(sparks);
+  let pN = 0;
+  const launch = (n: number, speed: number) => { pN = Math.min(NP, n);
+    for (let i = 0; i < pN; i++) { const a = Math.random() * Math.PI * 2, r = Math.random() * W * 0.3;
+      pPos.set([cx + Math.cos(a) * r, seamY, cz + Math.sin(a) * r * 0.6], i * 3);
+      pVel.set([Math.cos(a) * (0.3 + Math.random()) * speed * 0.35, (0.9 + Math.random() * 1.1) * speed, Math.sin(a) * (0.3 + Math.random()) * speed * 0.25], i * 3);
+      pLife[i] = 0.7 + Math.random() * 0.9; }
+    pGeo.setDrawRange(0, pN); pGeo.attributes.position.needsUpdate = true; pMat.opacity = 1; };
+  // A shock ring along the floor (Rare and up) and a rune circle under the chest (Mythic and up).
+  const ringM = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 64).rotateX(-Math.PI / 2), ringM); ring.position.set(cx, bb.min.y + H * 0.01, cz); me.add(ring);
+  const rc = document.createElement('canvas'); rc.width = rc.height = 256; const rx = rc.getContext('2d')!;
+  rx.strokeStyle = '#fff'; rx.lineWidth = 4; rx.beginPath(); rx.arc(128, 128, 118, 0, 7); rx.stroke(); rx.lineWidth = 2; rx.beginPath(); rx.arc(128, 128, 96, 0, 7); rx.stroke();
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; rx.save(); rx.translate(128 + Math.cos(a) * 107, 128 + Math.sin(a) * 107); rx.rotate(a + Math.PI / 2);
+    rx.beginPath(); rx.moveTo(-5, -6); rx.lineTo(0, 6); rx.lineTo(5, -6); if (i % 2) { rx.moveTo(-5, 0); rx.lineTo(5, 0); } rx.stroke(); rx.restore(); }
+  rx.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; rx.lineTo(128 + Math.cos(a) * 96, 128 + Math.sin(a) * 96); } rx.closePath(); rx.stroke();
+  const runeT = new THREE.CanvasTexture(rc);
+  const runeM = new THREE.MeshBasicMaterial({ map: runeT, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const rune = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.7, W * 1.7).rotateX(-Math.PI / 2), runeM); rune.position.set(cx, bb.min.y + H * 0.005, cz); me.add(rune);
+  let ringT = -1, runeA = 0, runeAT = 0, lift = 0, liftT = 0, power = 1;
   // A three-quarter view, the way the painted chest stood.
   pivot.rotation.y = -0.55;
   const baseY = pivot.position.y, baseS = pivot.scale.x;
@@ -86,7 +114,16 @@ export async function chest3d(host: HTMLElement, tint: string, kind: string, red
     hingeG.rotation.x = sign * Math.max(-0.08, ang + tremble);
     pivot.position.y = baseY + Math.max(0, hop) * 0.25;
     pivot.scale.set(baseS * (1 - hop * 0.12), baseS * (1 + hop * 0.2), baseS * (1 - hop * 0.12));
-    inner.intensity = leak * 7; glowM.opacity = Math.min(0.85, leak * 0.7);
+    inner.intensity = leak * 7 * power; glowM.opacity = Math.min(0.9, leak * 0.7 * Math.sqrt(power));
+    // the hover (Mythic+): the chest rises and hangs, trembling
+    lift += (liftT - lift) * Math.min(1, dt * 4); pivot.position.y += lift * H * 0.6 * baseS;
+    if (liftT > 0 && target < 1) pivot.rotation.z = Math.sin(now * 0.08) * 0.02 * liftT;
+    if (pN) { let alive2 = 0; for (let i = 0; i < pN; i++) { if (pLife[i] <= 0) continue; alive2++; pLife[i] -= dt;
+        pVel[i * 3 + 1] -= H * 1.6 * dt; pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt; pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
+        if (pLife[i] <= 0) pPos[i * 3 + 1] = -1e3; }
+      pGeo.attributes.position.needsUpdate = true; if (!alive2) { pN = 0; pGeo.setDrawRange(0, 0); } }
+    if (ringT >= 0) { ringT += dt; const u = ringT / 0.7; ring.scale.setScalar(W * (0.3 + u * 1.6)); ringM.opacity = Math.max(0, 0.9 * (1 - u)); if (u >= 1) ringT = -1; }
+    runeA += (runeAT - runeA) * Math.min(1, dt * 3); runeM.opacity = runeA; rune.rotation.y += dt * (0.4 + runeA);
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -97,14 +134,18 @@ export async function chest3d(host: HTMLElement, tint: string, kind: string, red
       vel += [1.2, 1.7, 2.6][i] ?? 2.6; hopV += 3 + i * 0.8; leakT = 0.25 + i * 0.2;
     },
     build(ms: number) { if (reduced()) return; buildAt = performance.now(); buildMs = ms; },
-    async open() {
+    async open(lvl = 1) {
+      lvl = Math.max(0, Math.min(4, lvl | 0)); power = [0.7, 0.9, 1.15, 1.5, 2][lvl];
       leakT = 1.4;
       if (reduced()) { ang = 1.9; target = 1.9; return; }
-      // Anticipation: a small dip, then the lid swings back past open and settles.
+      if (lvl >= 3) { runeAT = 0.85; liftT = 1; leakT = 1.8; await wait(lvl === 4 ? 900 : 520); }
+      // Anticipation: a small dip, then the lid swings back past open and settles (Legendary swings slower and wider).
       hopV -= 2.6; await wait(110);
-      target = 1.92; vel += 11; hopV += 3.8; await wait(300);
-      hopV -= 1.4; await wait(120); // the lid hits its stop: a small jolt
+      target = lvl === 4 ? 2.05 : 1.92; vel += [8, 10, 11, 13, 9][lvl]; hopV += 3.8;
+      launch([14, 26, 44, 80, 140][lvl], H * [1.6, 1.9, 2.3, 2.8, 3.3][lvl]); if (lvl >= 2) ringT = 0;
+      await wait(lvl === 4 ? 520 : 300);
+      liftT = 0; hopV -= 1.4; if (lvl >= 3) { launch(lvl === 4 ? 120 : 60, H * 2.4); ringT = 0; } await wait(120); // the lid hits its stop: a jolt
     },
-    dispose() { alive = false; glow.geometry.dispose(); glowM.dispose(); glowT.dispose(); steelTex?.dispose(); mat.dispose(); lidG.dispose(); st.dispose(); },
+    dispose() { alive = false; glow.geometry.dispose(); glowM.dispose(); glowT.dispose(); steelTex?.dispose(); pGeo.dispose(); pMat.dispose(); ring.geometry.dispose(); ringM.dispose(); rune.geometry.dispose(); runeM.dispose(); runeT.dispose(); mat.dispose(); lidG.dispose(); st.dispose(); },
   };
 }

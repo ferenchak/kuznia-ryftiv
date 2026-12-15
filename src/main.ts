@@ -1905,7 +1905,7 @@ async function openResChest() {
 // result already drawn, then the lid bursts open in that colour. Tap anywhere skips ahead. Reduced motion: a short fade.
 function chestCeremony(tiers: { name: string; color: string; w: number }[], rar: number, kind: ChestKind): Promise<void> {
   const ov = document.createElement('div'); ov.className = `co-ov co-${kind}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening the ${CHEST_NAME[kind].toLowerCase()}`);
-  ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><p class="co-kind">${CHEST_NAME[kind]}</p><div class="co-stage"><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
+  ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><p class="co-kind">${CHEST_NAME[kind]}</p><div class="co-stage"><span class="co-rays" aria-hidden="true"></span><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
     <div class="co-3d" aria-hidden="true"></div><div class="co-chest co-shut co-split"><span class="co-gap" aria-hidden="true"></span><img class="co-body" src="/img/v27/chest-body.webp" alt=""><img class="co-lid" src="/img/v27/chest-lid.webp" alt=""></div><img class="co-chest co-open" src="/img/v18/chest-open.webp" alt=""><span class="co-beam" aria-hidden="true"></span></div>
     <div class="co-reel"></div><p class="co-tier" aria-live="polite"></p>`;
   document.body.appendChild(ov); app.inert = true;
@@ -1929,12 +1929,18 @@ function chestCeremony(tiers: { name: string; color: string; w: number }[], rar:
       await reel;
       ov.querySelector('.co-tier')!.textContent = tiers[rar].name;
       // The lid swings back on its hinge, light spills out of the gap, then the chest stands open.
+      // v27e: the rolled rarity sets the size of the moment (0 Common .. 4 Legendary).
+      const lvl = +(new URLSearchParams(location.search).get('colv') ?? Math.max(0, TIER_COLOR.indexOf(col))); ov.classList.add(`lv${lvl}`); // ?colv=N previews a tier's moment (look only, not the reward)
+      if (lvl >= 3 && !skipping) { ov.classList.add('charge'); buzz(lvl === 4 ? [30, 40, 30, 40, 60] : [30, 50, 40]); }
+      const c3n = c3 as import('./chest3d').Chest3D | null;
+      const o = c3n?.open(lvl);
+      if (c3n && lvl >= 3 && !skipping) await wait(lvl === 4 ? 900 : 520);
       ov.classList.add('lift'); sfx('lid'); buzz([40, 30, 80]);
-      const c3n = c3 as import('./chest3d').Chest3D | null; if (c3n) { const o = c3n.open(); if (!skipping) await Promise.race([o, wait(520)]); }
+      if (o && !skipping) await Promise.race([o, wait(lvl === 4 ? 760 : 520)]);
       else if (!skipping) await wait(340);
       ov.classList.add('open'); buzz(120);
       if (!c3) fx.then(m => m.burst(st, parseInt(col.slice(1), 16))).catch(() => {});
-      await wait((col === TIER_COLOR[3] || col === TIER_COLOR[4]) ? 1500 : 1000);
+      await wait([800, 950, 1150, 1600, 2300][Math.max(0, TIER_COLOR.indexOf(col))]);
     }
     ov.classList.add('closing'); await new Promise(r => setTimeout(r, 220)); ov.remove(); c3p.then(c => c?.dispose());
   })();

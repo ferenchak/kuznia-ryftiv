@@ -114,3 +114,26 @@ html #chestart.k-res .chest-img { filter: hue-rotate(48deg) saturate(.9) brightn
   background: linear-gradient(to top, color-mix(in srgb, var(--tc) 70%, #fff) 0%, transparent 85%); filter: blur(6px); animation: co-beam .3s ease-out both; transform-origin: 50% 100%; }
 .co-ov.has3d .co-3d { transition: scale .6s cubic-bezier(.2,.8,.3,1); }
 .co-ov.has3d.lift .co-3d { scale: 1.05; }
+
+/* v27e: the opening grows with the rolled rarity (main.ts adds .lv0-.lv4; Mythic and Legendary also .charge first).
+   Rare+: the view kicks when the lid hits its stop. Mythic+: the temple dims while the chest hovers over its rune
+   circle. Legendary: near black, then gold god-rays turn behind the chest and a long gold flash. */
+.co-ov.has3d.lv2.open .co-3d { animation: co-kick .34s cubic-bezier(.3,1.6,.5,1); }
+.co-ov.has3d.lv3.open .co-3d, .co-ov.has3d.lv4.open .co-3d { animation: co-kick .5s cubic-bezier(.3,1.8,.5,1); }
+@keyframes co-kick { 0% { translate: 0 0; } 20% { translate: -6px 4px; } 40% { translate: 5px -3px; } 60% { translate: -3px 2px; } 100% { translate: 0 0; } }
+.co-ov.charge .co-bg { filter: brightness(.22) blur(3px); transition: filter .5s; }
+.co-ov.lv4.charge .co-bg { filter: brightness(.08) blur(4px); }
+.co-ov.lv4.charge .co-kind, .co-ov.lv4.charge .co-reel { opacity: .35; transition: opacity .4s; }
+.co-ov.lv4.open .co-kind, .co-ov.lv4.open .co-reel { opacity: 1; }
+.co-rays { position: absolute; left: 50%; top: 50%; width: 170%; aspect-ratio: 1; translate: -50% -55%; pointer-events: none; opacity: 0; z-index: 0; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--tc) 75%, #fff) 0deg 5deg, transparent 5deg 22deg);
+  mask: radial-gradient(closest-side, #000 10%, transparent 75%); -webkit-mask: radial-gradient(closest-side, #000 10%, transparent 75%); }
+.co-ov.lv3.open .co-rays { opacity: .35; animation: co-turn 9s linear infinite, co-rays-in .6s ease-out both; }
+.co-ov.lv4.open .co-rays { opacity: .7; animation: co-turn 6s linear infinite, co-rays-in .9s ease-out both; }
+@keyframes co-turn { to { rotate: 360deg; } }
+@keyframes co-rays-in { from { scale: .3; opacity: 0; } }
+.co-ov.lv4.open .co-stage::after { animation: co-flash 1.1s ease-out; }
+.co-ov.lv4 .co-tier { font-size: 38px; letter-spacing: .02em; animation: co-tier-in .7s cubic-bezier(.3,1.6,.5,1) both; }
+.co-ov.lv3 .co-tier { font-size: 34px; }
+@keyframes co-tier-in { from { scale: .5; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .co-rays { display: none; } }
