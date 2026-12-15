@@ -64,11 +64,25 @@ function entries(): Entry[] {
   if (S.keys) out.push({ key: 'key', kind: 'keys', name: 'Bridge key', rname: '', rank: -1, tc: NEUTRAL, n: S.keys, at: -6, art: `<img class="g16-item" src="/img/v18/key-bridge.webp" alt="">` });
   { const g = S.gearCh ?? 0, r = Math.max(0, S.chests - g), h = S.hchest ?? 0;
     if (h) out.push({ key: 'hchest', kind: 'keys', name: 'Hero chest', rname: '', rank: -1, tc: NEUTRAL, n: h, at: -8, art: `${glyph('chest')}${limg('chest-sm', 'g16-item k-hero', '')}` });
-    if (g) out.push({ key: 'gchest', kind: 'keys', name: 'Gear chest', rname: '', rank: -1, tc: NEUTRAL, n: g, at: -7, art: `${glyph('chest')}${limg('chest-sm', 'g16-item k-gear', '')}` });
-    if (r) out.push({ key: 'chest', kind: 'keys', name: 'Resource chest', rname: '', rank: -1, tc: NEUTRAL, n: r, at: -7, art: `${glyph('chest')}${limg('chest-sm', 'g16-item k-res', '')}` }); }
+    if (g && !SUP_IN_RACK) out.push({ key: 'gchest', kind: 'keys', name: 'Gear chest', rname: '', rank: -1, tc: NEUTRAL, n: g, at: -7, art: `${glyph('chest')}${limg('chest-sm', 'g16-item k-gear', '')}` });
+    if (r && !SUP_IN_RACK) out.push({ key: 'chest', kind: 'keys', name: 'Resource chest', rname: '', rank: -1, tc: NEUTRAL, n: r, at: -7, art: `${glyph('chest')}${limg('chest-sm', 'g16-item k-res', '')}` }); }
   return out;
 }
 
+// v28 (owner 2026-12-15): supply chests (Gear and Resources) are a different format from the one Hero chest in the
+// Temple. They sit here, at the top of the Inventory, as two crates on a rack, each opened with a Guild key.
+const SUP_IN_RACK = true; // v28: supply chests show once, on the rack above the grid, not again as tiles
+export function supplyHTML() {
+  const S = G.S, g = Math.min(S.chests, S.gearCh ?? 0), r = Math.max(0, S.chests - g), bk = S.bkeys ?? 0;
+  if (!S.chests && !bk && !S.flags.chest) return '';
+  const card = (k: 'gear' | 'res', n: number, name: string, what: string) => {
+    const ok = n > 0 && bk > 0;
+    return `<button class="sup28-c k-${k} ${ok ? 'ok' : ''}" data-sup="${k}" aria-label="${name}: ${n}. ${ok ? 'Open with a Guild key' : n ? 'Needs a Guild key' : 'None yet'}"><span class="sup28-art">${limg('chest-sm', 'sup28-img', '')}</span>
+      <span class="sup28-t"><b>${name}</b><small>${what}</small></span><span class="sup28-side"><span class="sup28-n">${n ? `×${n}` : 'None'}</span>${ok ? '<span class="sup28-go" aria-hidden="true">Open</span>' : ''}</span></button>`;
+  };
+  return `<section class="sup28" aria-labelledby="sup28-h"><div class="sup28-head"><h2 id="sup28-h">Supply chests</h2><p>Won from guardians. A Guild key opens one; you have ${bk}.</p></div>
+    <div class="sup28-row">${card('gear', g, 'Gear chest', 'Weapons and armour')}${card('res', r, 'Resource chest', 'Ore, gold and dust')}</div></section>`;
+}
 export function inventoryView() {
   const all = entries();
   const shown = all.filter(e => (F.kind === 'all' || e.kind === F.kind) && (!F.tiers.size || F.tiers.has(e.rname)))
@@ -77,7 +91,7 @@ export function inventoryView() {
   const tiles: Tile[] = shown.map(e => ({ open: `data-inv="${e.key}"`, label: `${e.name}${e.n > 1 ? `, ${e.n}` : ''}${e.rname ? `, ${e.rname}` : ''}${e.key.startsWith('it:') ? `, +${S_power(e.key)} power${G.worn(e.key.slice(3)) ? ', equipped' : G.listed(e.key.slice(3)) ? ', listed' : ''}` : ''}`, art: e.art, name: esc(e.name), tc: e.tc, cls: `inv ${e.kind}`,
     tier: e.rank >= 0 ? RARITY_TIER[e.rank] : undefined,
     fact: e.fact, mark: `${e.mark ?? ''}${e.n > 1 ? `<span class="gt-n">${e.n > 999 ? Math.floor(e.n / 1000) + 'k' : e.n}</span>` : ''}` }));
-  return `<div class="f16"><div class="f16-row">${segHTML('ik', [['all', 'All'], ['gear', 'Gear'], ['ore', 'Ore'], ['keys', 'Keys'], ['other', 'Other']], F.kind, 'Kind')}</div>
+  return `${supplyHTML()}<div class="f16"><div class="f16-row">${segHTML('ik', [['all', 'All'], ['gear', 'Gear'], ['ore', 'Ore'], ['keys', 'Keys'], ['other', 'Other']], F.kind, 'Kind')}</div>
     <div class="f16-row fade">${selectHTML('i-sort', [['rarity', 'Rarest'], ['new', 'Newest'], ['name', 'Name']], F.sort, 'Sort')}${chipsHTML('ir', ranks.map(r => [RARITY[r], RARITY[r], RARITY_COLOR[r]] as [string, string, string]), F.tiers, 'Rarity')}</div></div>
     ${gridHTML(tiles, 'Inventory', F.kind === 'all' && !F.tiers.size ? 'Empty. Runs in the Rift bring back ore and chests.' : 'Nothing here with these filters.')}`;
 }
@@ -99,22 +113,22 @@ const WHAT: Record<string, [string, string]> = {
   scroll: ['A recipe scroll from a chest.', 'Shows a recipe you have not forged yet. Forge it to add it to the Book.'],
   bkey: ['A Guild key, earned in play. Bound to you.', 'Opens a Gear chest or a Resource chest.'],
   key: ['A Bridge key, cut on the bridge and bought on the Market.', 'Opens a Hero chest: the only source of Mythic and Legendary heroes.'],
-  chest: ['A Resource chest, won from guardians. Bound to you, never sold.', 'Ore, gold, Rift Dust and a scroll. Open it with a Guild key in the Temple.'],
-  gchest: ['A Gear chest, won from guardians. Bound to you, never sold.', 'Two weapons or armour pieces and a relic. Open it with a Guild key in the Temple.'],
-  hchest: ['A Hero chest, the rarest chest. Earned by passing the testnet trial on floor 3.', 'Holds heroes only. Open it in the Temple, no key needed.'],
+  chest: ['A Resource chest, a supply chest won from guardians. Bound to you, never sold.', 'Ore, gold, Rift Dust and sometimes a scroll. Open it with a Guild key.'],
+  gchest: ['A Gear chest, a supply chest won from guardians. Bound to you, never sold.', 'Two weapons or armour pieces and a relic. Open it with a Guild key.'],
+  hchest: ['A Hero chest, earned by passing the testnet trial on floor 3.', 'One hero from the public pool of 10,000, any tier. Open it in the Temple, no key needed.'],
 };
 function openEntry(key: string) {
   if (key.startsWith('it:')) return openItem(key.slice(3));
   const e0 = entries().find(e => e.key === key); if (!e0) return;
   const kind = key.startsWith('ore:') ? 'ore' : key.startsWith('scroll:') ? 'scroll' : key;
-  const go: Record<string, [string, string]> = { ore: ['Open the Forge', 'forge'], dust: ['Level up heroes', 'squad'], heart: ['Open the Forge', 'forge'], scroll: ['Open the Book', 'book'], bkey: ['Open a chest', 'chests'], key: ['Open a chest', 'chests'], chest: ['Open in the Temple', 'chests'], gchest: ['Open in the Temple', 'chests'], hchest: ['Open in the Temple', 'chests'] };
+  const go: Record<string, [string, string]> = { ore: ['Open the Forge', 'forge'], dust: ['Level up heroes', 'squad'], heart: ['Open the Forge', 'forge'], scroll: ['Open the Book', 'book'], bkey: ['Open a supply chest', 'sup:any'], key: ['Open a chest', 'chests'], chest: ['Open it', 'sup:res'], gchest: ['Open it', 'sup:gear'], hchest: ['Open in the Temple', 'chests'] };
   sheet('inv', () => {
     const e = entries().find(x => x.key === key) ?? { ...e0, n: 0 };
     return `${closeBtn()}<div class="sh16-art small" style="--tc:${e.tc}">${e.art}</div>
     <div class="sh16-body"><h2>${esc(e.name)}</h2><p class="sh16-facts">${e.rname ? `<span class="r" style="--tc:${e.tc}">${e.rname}</span>` : ''}<span>You have <b>${e.n.toLocaleString('en')}</b></span></p>
     <p class="sh16-line">${WHAT[kind][0]} ${WHAT[kind][1]}</p></div>
     <div class="sh16-act"><button class="btn primary big" data-act="go">${go[kind][0]}</button></div>`;
-  }, m => m.querySelector<HTMLButtonElement>('[data-act="go"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.go(go[kind][1]); }));
+  }, m => m.querySelector<HTMLButtonElement>('[data-act="go"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); const to = go[kind][1]; if (to.startsWith('sup:')) document.dispatchEvent(new CustomEvent('rf-supply', { detail: to.slice(4) })); else G.go(to); }));
 }
 
 /** Against what you wear in that slot: one line, green when this piece is stronger, ember when weaker. */

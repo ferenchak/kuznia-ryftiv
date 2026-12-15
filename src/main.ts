@@ -19,6 +19,7 @@ import { heroStats, itemPower, upgradesSheet } from './upgrades';
 import { spinReel } from './reel';
 import './chest27.css';
 import './v27.css';
+import './v28.css';
 import { giftSheet, giftsReady } from './gifts';
 import { openRaidSend, onRaid, raidsReady, collectAllRaids } from './raids';
 import { floorRooms } from './rooms';
@@ -27,7 +28,7 @@ import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type Rs
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
 import { G, type Ctx as Ctx16 } from './ctx';
 import { marketView as marketView16, bindMarket } from './market';
-import { heroesView, bindHeroes, openGear } from './heroes-grid';
+import { heroesView, bindHeroes, openGear, showInventory } from './heroes-grid';
 import { vaultView, bindVault } from './vaulthall';
 import { relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, RELICS } from './relics';
 import { openNeighbours } from './neighbours';
@@ -47,19 +48,20 @@ const heroCut = (h: { cls: HeroClass; hid?: string }, sm = true) => `c-${h.hid ?
 const itemImg = (icon: number, cls = '') => img(`item-${icon}-sm`, cls);
 
 // Collectible hero card. Same painted hero on every tier; the tier changes the backdrop, frame and small details.
-function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier; src?: string; serial?: number }, power: number, extra = '') {
-  const c = CLASSES[h.cls];
+function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier; src?: string; serial?: number; lockUntil?: number }, power: number, extra = '') {
+  const c = CLASSES[h.cls], lockD = h.lockUntil && h.lockUntil > Date.now() ? Math.ceil((h.lockUntil - Date.now()) / 864e5) : 0;
   return `<div class="hcard t${h.rarity} ${extra}" style="--cc:${c.color};--tc:${TIER_COLOR[h.rarity]}">
     <div class="hc-bg"></div>${img(heroCut(h), 'hc-art', h.name)}
     <div class="hc-frame"></div>
     <div class="hc-top"><span class="hc-pow" title="Power">${power}</span><span class="hc-gems" aria-hidden="true">${'<i></i>'.repeat(h.rarity + 1)}</span></div>
     ${h.src === 'pool' && h.serial ? `<span class="hc-src pool" title="From the fixed pool">#${h.serial} of ${HERO_POOL[h.rarity].toLocaleString('en')}</span>` : h.src === 'guild' ? '<span class="hc-src" title="From a Guild chest: bound, not from the fixed pool">Guild</span>' : ''}
+    ${lockD ? `<span class="hc-lock" title="Drawn from a Hero chest: it can be traded in ${lockD} ${lockD === 1 ? 'day' : 'days'}">Tradable in ${lockD}&nbsp;d</span>` : ''}
     <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}<em>${TIER[h.rarity]}</em></small></div>
   </div>`;
 }
 
 // ---------- state ----------
-interface Hero { id: string; lvl?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
+interface Hero { id: string; lvl?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
 interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number }
 interface Raid {
   rift: string; ends: number; power: number; total: number;
@@ -313,7 +315,7 @@ function render() {
 }
 function renderInner() {
   refreshEnergy(); dropStages(app);
-  const dot = (t: Tab) => ((t === 'home' && tab !== 'home' && isOpen('home')) && (raidAlert() || raidDone() || raidsReady() > 0 || giftsReady() > 0 || (!!S.exped && Date.now() >= S.exped.ends))) || (t === 'chests' && (canOpenKind('hero') || canOpenKind('gear') || canOpenKind('res'))) || (t === 'squad' && tab !== 'squad' && betterGear()) ? '<b class="dot"></b>' : '';
+  const dot = (t: Tab) => ((t === 'home' && tab !== 'home' && isOpen('home')) && (raidAlert() || raidDone() || raidsReady() > 0 || giftsReady() > 0 || (!!S.exped && Date.now() >= S.exped.ends))) || (t === 'chests' && canOpenKind('hero')) || (t === 'squad' && tab !== 'squad' && (betterGear() || canOpenKind('gear') || canOpenKind('res'))) ? '<b class="dot"></b>' : '';
   // Only the active tab shows its label; every tab carries an aria-label. Locked tabs (new saves) stay in place as dim locks.
   const dockBtn = (t: Tab, label = TAB_NAME[t]) => isOpen(t)
     ? `<button data-tab="${t}" class="dk ${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''} aria-label="${label}"><i class="dk-plate">${img(DOCK_IC[t] ?? 'ic-riftside', 'dk-ic', '')}${dot(t)}</i><span aria-hidden="true">${label}</span></button>`
@@ -391,7 +393,7 @@ const coachSeen = () => { try { return sessionStorage.getItem('rf-coach') === '1
 // Worth of a hero card in guild gold, by tier. Shown as collection value, used later by the market.
 const TIER_VALUE = [20, 60, 180, 600, 2500];
 let showIdx = 0;
-interface Step { text: string; sub: string; tab: Tab | 'hold'; ring?: string }
+interface Step { text: string; sub: string; tab: Tab | 'hold'; ring?: string; inv?: boolean }
 function nextStep(): Step {
   const r = S.raid, rift = r ? RIFTS.find(x => x.id === r.rift) : undefined;
   const matCount = Object.values(S.mats).reduce((a, b) => a + b, 0);
@@ -403,7 +405,8 @@ function nextStep(): Step {
   const ready = S.builds?.find(b => Date.now() >= b.ends);
   if (ready) return { text: `${bDef(ready.id).name} is ready`, sub: 'Tap it to finish the upgrade.', tab: 'home', ring: ready.id };
   if (!S.items.length && matCount >= 2) return { text: 'Forge your first gear', sub: 'Ore is for the Furnace. Gear makes your hero stronger in every run.', tab: 'forge' };
-  if (canOpenKind('hero') || canOpenKind('gear') || canOpenKind('res')) return { text: 'Open your chest', sub: canOpenKind('hero') ? 'A new hero waits in the Hero chest.' : 'Gear and ore wait in the Temple.', tab: 'chests' };
+  if (canOpenKind('hero')) return { text: 'Open your Hero chest', sub: 'A new hero waits in the Temple of Keys.', tab: 'chests' };
+  if (canOpenKind('gear') || canOpenKind('res')) return { text: 'Open a supply chest', sub: 'Gear and ore wait in your Inventory.', tab: 'squad', inv: true };
   if (rollDay().paid === false && dailyAllDone()) return { text: 'Claim today\'s reward', sub: 'All three tasks are done: a Guild key and 60 gold.', tab: 'home', ring: 'tasks' };
   if (raidsReady()) return { text: 'Raiders are back', sub: 'Tap the Raid Gate to collect their haul.', tab: 'home', ring: 'gate' };
   if (energy() >= energyCap()) return { text: 'The Rift is restless', sub: `Energy is full at ${energyCap()}. Start a run before it goes to waste.`, tab: 'hold' };
@@ -645,7 +648,7 @@ function homeView() {
       ${locked ? '' : `<span class="plaque ${l >= B_MAX ? 'max' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : '<small>Build</small>'}</span>`}${tag}</button>`;
   };
   const lead = top3()[0] ?? S.heroes[0];
-  const canOpen = canOpenKind('hero') || canOpenKind('gear') || canOpenKind('res');
+  const canOpen = canOpenKind('hero');
   const d = rollDay(), taskBadge = (!d.paid && dailyAllDone() ? 1 : 0), giftBadge = giftsReady(), raidBadge = raidsReady();
   // v13: shortcuts; the red badge appears only when something can be claimed. v16 adds Raids and Upgrades.
   const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab, ic = '') =>
@@ -681,8 +684,8 @@ function homeView() {
       <div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>
       <div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Hordiy the Surveyor, on the last plot">${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : '<span class="npcpin">!</span>'}</button></div>
       <div class="t3l t3-vault" data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
-        ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open a chest. Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${(S.bkeys ?? 0) + S.keys} ${(S.bkeys ?? 0) + S.keys === 1 ? 'key' : 'keys'}"><span class="plaque has-take"><b>Temple of Keys</b><em class="take" aria-hidden="true">Open${S.chests + heroCh() > 1 ? ` ×${S.chests + heroCh()}` : ''}</em></span></button>`
-          : `<button class="tb vault-obj" data-tab="chests" aria-label="Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><span class="plaque"><b>Temple of Keys</b>${S.chests ? `<i class="ct" aria-hidden="true">×${S.chests}</i>` : ''}</span></button>`}</div>
+        ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open the Hero chest. Temple of Keys: ${heroCh()} ${heroCh() === 1 ? 'Hero chest' : 'Hero chests'}"><span class="plaque has-take"><b>Temple of Keys</b><em class="take" aria-hidden="true">Open${heroCh() > 1 ? ` ×${heroCh()}` : ''}</em></span></button>`
+          : `<button class="tb vault-obj" data-tab="chests" aria-label="Temple of Keys: the Hero chest"><span class="plaque"><b>Temple of Keys</b></span></button>`}</div>
       <div class="t3l" data-pick="relics"><button class="tb" data-tab="relics" aria-label="Relic Hall: ${relicCount()} of ${RELICS.length} relics found"><span class="plaque"><b>Relic Hall</b>${relicNew() ? '<i class="updot" aria-hidden="true"></i>' : ''}</span></button></div>
       ${(() => { // v23: one bubble for all ready taps, on the front-most one, with the total they hold
         const rdy = (t: { lv: number; t: number }) => tapStored(t) >= TAP_RATE[t.lv] * TAP_HOURS / 4, lead = (S.taps ?? []).filter(rdy).sort((a, b) => (S.town?.pos?.[a.id]?.[1] ?? 0) - (S.town?.pos?.[b.id]?.[1] ?? 0))[0]?.id;
@@ -1809,6 +1812,9 @@ const heroCh = () => (S.hchest ?? 0) + (S.keys > 0 && S.pool.some(n => n > 0) ? 
 function addChests(n: number) { for (let i = 0; i < n; i++) { S.chests++; if (rnd() < 0.5) S.gearCh = (S.gearCh ?? 0) + 1; } }
 const canOpenKind = (k: ChestKind) => k === 'hero' ? heroCh() > 0 : (S.bkeys ?? 0) > 0 && (k === 'gear' ? gearCh() : resCh()) > 0;
 const CHEST_NAME: Record<ChestKind, string> = { hero: 'Hero chest', gear: 'Gear chest', res: 'Resource chest' };
+// v28: the Inventory's sheets ask for a supply chest to open through this event (inventory.ts cannot reach openChest).
+document.addEventListener('rf-supply', e => { const d = (e as CustomEvent<string>).detail, k = (d === 'any' ? (['gear', 'res'] as ChestKind[]).find(canOpenKind) : d) as ChestKind | undefined;
+  if (k && canOpenKind(k)) setTimeout(() => openChest(k), 240); else toast((S.bkeys ?? 0) > 0 ? 'No supply chest yet. Guardians in the Rift drop them.' : 'You need a Guild key. Daily tasks, guild levels and deep runs give them.'); });
 async function openChest(kind: ChestKind | boolean = 'res') {
   if (busy) return;
   busy = true;
@@ -1831,8 +1837,8 @@ async function openHeroChest() {
   // A testnet hero chest opens free; otherwise a bought Bridge key (with its own chest) is spent.
   const free = (S.hchest ?? 0) > 0;
   if (free) S.hchest!--; else S.keys--;
-  // The rarest chest: Rare and up only, drawn by what is left in the fixed pool.
-  const LO = S.pool[2] + S.pool[3] + S.pool[4] > 0 ? 2 : 0;
+  // v28: one Hero chest for everyone. Any tier, drawn by what is left in the fixed public pool (the odds are the pool).
+  const LO = 0;
   const total = S.pool.slice(LO).reduce((a, b) => a + b, 0);
   let x = rnd() * total, rar: Tier = LO as Tier;
   for (let i = 4; i >= LO; i--) { if (x < S.pool[i]) { rar = i as Tier; break; } x -= S.pool[i]; }
@@ -1844,7 +1850,8 @@ async function openHeroChest() {
   S.hearts++;
   const def = (() => { const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]); let y = rnd() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < HEROES.length; i++) { if (y < w[i]) return HEROES[i]; y -= w[i]; } return HEROES[0]; })();
-  const hero: Hero = { id: uidGen(), hid: def.id, cls: def.cls, name: def.name, rarity: rar, base: 10 + rar * 6 + def.rarity * 2 + Math.floor(rnd() * 4), src: 'pool', serial };
+  // v28 (owner): a hero from a Hero chest cannot be traded for 30 days.
+  const hero: Hero = { id: uidGen(), hid: def.id, cls: def.cls, name: def.name, rarity: rar, base: 10 + rar * 6 + def.rarity * 2 + Math.floor(rnd() * 4), src: 'pool', serial, lockUntil: Date.now() + 30 * 864e5 };
   S.heroes.push(hero); milestones(); save(); sfx(rar >= 3 ? 'epic' : 'good');
   const m = modal(`<div class="panel reveal t${hero.rarity}" style="--rc:${TIER_COLOR[rar]}"><div class="rays"></div>
     <small class="kicker">Hero chest, ${TIER[hero.rarity]}</small>
@@ -2321,7 +2328,8 @@ function bind() {
   document.getElementById('gate-up')?.addEventListener('click', () => buildingSheet('gate'));
   app.querySelectorAll<HTMLButtonElement>('[data-ava]').forEach(b => b.onclick = () => { S.avatar = b.dataset.ava; save(); sfx('equip'); render(); });
   app.querySelectorAll<HTMLButtonElement>('[data-crest]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.crest!.split(':'); const c = crest(); S.crest = k === 'e' ? [+v, c[1]] : [c[0], +v]; save(); sfx('tap'); render(); });
-  document.getElementById('hub-open')?.addEventListener('click', () => { const k = (['hero', 'gear', 'res'] as ChestKind[]).find(canOpenKind); if (k) openChest(k); else go('chests'); });
+  document.getElementById('hub-open')?.addEventListener('click', () => { if (canOpenKind('hero')) openChest('hero'); else go('chests'); });
+  app.querySelectorAll<HTMLButtonElement>('[data-sup]').forEach(b => b.onclick = () => { const k = b.dataset.sup as ChestKind; if (canOpenKind(k)) openChest(k); else { sfx('tap'); toast((S.bkeys ?? 0) > 0 ? 'No chest of this kind yet. Guardians in the Rift drop them.' : 'You need a Guild key. Daily tasks, guild levels and deep runs give them.'); } });
   document.getElementById('q-tasks')?.addEventListener('click', tasksSheet);
   document.getElementById('q-gift')?.addEventListener('click', giftSheet);
   document.getElementById('q-raid')?.addEventListener('click', () => openRaidSend());
@@ -2333,7 +2341,7 @@ function bind() {
     const from = [...app.querySelectorAll<HTMLElement>('.plaque.tapq.has-take .take')].map(e => e.getBoundingClientRect());
     const n = collectTaps(); render(); flyDust(from, n);
   });
-  document.getElementById('guide')?.addEventListener('click', () => { const st = nextStep(); if (st.tab === 'hold') go('rift'); else if (st.ring === 'tasks') tasksSheet(); else if (st.ring) buildingSheet(st.ring as BId); else go(st.tab as Tab); });
+  document.getElementById('guide')?.addEventListener('click', () => { const st = nextStep(); if (st.tab === 'hold') go('rift'); else if (st.ring === 'tasks') tasksSheet(); else if (st.ring) buildingSheet(st.ring as BId); else { if (st.inv) showInventory(); go(st.tab as Tab); if (st.inv) render(); } });
   document.getElementById('mute2')?.addEventListener('click', () => { setMuted(!isMuted()); render(); });
   document.getElementById('sc-prev')?.addEventListener('click', () => { showIdx--; sfx('tap'); render(); });
   document.getElementById('sc-next')?.addEventListener('click', () => { showIdx++; sfx('tap'); render(); });

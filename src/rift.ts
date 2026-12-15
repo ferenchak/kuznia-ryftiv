@@ -271,7 +271,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const delve = o.mode === 'delve';
     STYLE = o.hero.cls === 'smith' || o.hero.cls === 'warden' ? 'melee' : o.hero.cls === 'oracle' ? 'orb' : 'shot';
     // v16 floor plan: ROOMS rooms (10 in the tutorial); see roomKind() for what each decade of ten holds.
-    const LAST = floorRooms(o.tutorial, o.deep), kindOf = (r: number) => roomKind(r, o.tutorial, o.deep);
+    // ?debug3d&treasure makes every room a treasure cache (to check the chest opening)
+    const forceT = location.search.includes('debug3d') && /[?&]treasure\b/.test(location.search);
+    const LAST = floorRooms(o.tutorial, o.deep), kindOf = (r: number) => forceT && r < LAST ? 'treasure' as const : roomKind(r, o.tutorial, o.deep);
     const brokerAfter = (r: number) => !o.tutorial && (r === 15 || (!!o.deep && r === 35));
     // Room types, planned once per floor: rooms 3 and 7 of the first decade ease them in (a pillar hall, a crystal
     // cave); later decades add the bridge and the ambush, then spike traps, then the dark room, and use them more often.
@@ -615,7 +617,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       roomT += dt;
       if (broker && !brokerUsed && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { brokerUsed = true; brokerOffer = true; addFx(SPOT.x, SPOT.y, 120, '#b48cff', 0.6, true); pendingOffer++; }
       if (rest && !restUsed && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { restUsed = true; restOffer = true; addFx(SPOT.x, SPOT.y, 120, "#ffd27a", 0.6, true); pendingOffer++; }
-      if (treasure && !chestOpen && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { chestOpen = true; sfx('chest'); roomClear('Cache opened', SPOT.x, SPOT.y - 10); }
+      if (treasure && !chestOpen && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 125) { chestOpen = true; sfx('chest'); const rNow = room; setTimeout(() => { if (!ended && room === rNow && !roomOpen) roomClear('Cache opened', SPOT.x, SPOT.y - 10); }, reduced() ? 0 : 1100); }
       if (roomOpen) clearT += dt;
       if (introT > 0) introT -= dt;
       if (rnameT > 0) { rnameT -= dt; if (rnameT <= 0) rnameEl.hidden = true; }
@@ -2027,7 +2029,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const q = new URLSearchParams(location.search), r0 = +(q.get('room') ?? 1), ty = q.get('rt') as RoomType | null;
       if (r0 > 1 && r0 <= LAST) room = r0;
       if (ty && ty in TYPE_NAME) rtype[room] = ty;
-      (globalThis as { __run?: unknown }).__run = { P, enemies, props, traps, shots, fxs, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
+      (globalThis as { __run?: unknown }).__run = { P, enemies, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
         // freeze: the simulation stops (the picture keeps drawing); adv(s): step the simulation s seconds at once.
         freeze: false, adv(sec: number) { for (let i = 0; i < sec * 60 && !ended; i++) { if (pendingOffer > 0) { pendingOffer = 0; over.hidden = true; paused = false; } update(1 / 60); } } };
     }

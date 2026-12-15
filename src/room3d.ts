@@ -427,8 +427,42 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const cutouts: THREE.Mesh[] = [];
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(1, 1, 1);
   let chest: THREE.Group | null = null, chestMixer: THREE.AnimationMixer | null = null, chestClips: THREE.AnimationClip[] = [];
+  // v28 (owner: "the chest in the run has no animation at all"): the Meshy chest is one mesh, so it is cut at load into
+  // a body and a lid (triangles wholly above 47% of its height, the seam under the iron rim), the lid hung on a hinge at
+  // the back. Opening is the room's one moment: three knocks with light leaking from the seam, a hop, the lid thrown
+  // back with an overshoot, a column of light and a warm glow inside that stays. Reduced motion: the lid simply opens.
+  let lidHinge: THREE.Group | null = null, chestBody: THREE.Group | null = null, chestT = -1;
+  // the column of light fades up and out (a vertical alpha ramp), and the open box glows gold from inside
+  const beamTex = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const g = c.getContext('2d')!, gr = g.createLinearGradient(0, 128, 0, 0);
+    gr.addColorStop(0, '#ffffffff'); gr.addColorStop(0.25, '#ffffffaa'); gr.addColorStop(1, '#ffffff00'); g.fillStyle = gr; g.fillRect(0, 0, 4, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const chestGlow = new THREE.PointLight(0xffc56a, 0, 3.2, 1.6), beamMat = new THREE.MeshBasicMaterial({ color: 0xffc56a, map: beamTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const coreTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    gr.addColorStop(0, '#fff1c4'); gr.addColorStop(0.45, '#ffb347'); gr.addColorStop(1, '#5a2a0000'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, map: coreTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 3.2, 20, 1, true).translate(0, 1.6, 0), beamMat); beam.visible = false;
+  function splitChest(src: THREE.Object3D): THREE.Object3D {
+    src.updateMatrixWorld(true);
+    const mesh = src.getObjectByProperty('isMesh', true) as THREE.Mesh | undefined; if (!mesh) return src;
+    const g0 = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), g = g0.index ? g0.toNonIndexed() : g0;
+    g.computeBoundingBox(); const bb = g.boundingBox!, seam = bb.min.y + (bb.max.y - bb.min.y) * 0.47, P = g.attributes.position;
+    const body: number[] = [], lid: number[] = [];
+    for (let t = 0; t < P.count; t += 3) (Math.min(P.getY(t), P.getY(t + 1), P.getY(t + 2)) > seam ? lid : body).push(t);
+    if (lid.length < 20 || body.length < 20) return src;
+    const take = (ids: number[]) => { const o = new THREE.BufferGeometry();
+      for (const k in g.attributes) { const a = g.attributes[k], n = a.itemSize, arr = new Float32Array(ids.length * 3 * n);
+        ids.forEach((t, i) => { for (let j = 0; j < 3; j++) for (let c = 0; c < n; c++) arr[(i * 3 + j) * n + c] = a.getComponent(t + j, c); });
+        o.setAttribute(k, new THREE.BufferAttribute(arr, n)); }
+      return o; };
+    const grp = new THREE.Group(), bodyM = new THREE.Mesh(take(body), mesh.material), lidM = new THREE.Mesh(take(lid), mesh.material);
+    const hinge = new THREE.Group(); hinge.position.set(0, seam, bb.min.z); lidM.position.set(0, -seam, -bb.min.z); hinge.add(lidM);
+    chestGlow.position.set(0, seam - 0.05, (bb.min.z + bb.max.z) / 2);
+    const core = new THREE.Mesh(new THREE.PlaneGeometry((bb.max.x - bb.min.x) * 0.8, (bb.max.z - bb.min.z) * 0.72).rotateX(-Math.PI / 2), coreMat); core.position.set(0, seam - 0.04, (bb.min.z + bb.max.z) / 2); core.renderOrder = 2;
+    grp.add(bodyM, hinge, chestGlow, core);
+    lidHinge = hinge; g.dispose(); g0.dispose(); return grp;
+  }
   const chestReady = !o.chestModel ? Promise.resolve() : loadGlb(o.chestModel).then(src => {
-    const m = src.clone(true); const p = normalise(m, 1.0); const holder = new THREE.Group(); holder.add(p); holder.visible = false;
+    const inner = splitChest(src.clone(true)), wrap = new THREE.Group(); wrap.add(inner); const p = normalise(wrap, 1.25), m = inner;
+    const holder = new THREE.Group(); holder.add(p); holder.visible = false; chestBody = inner as THREE.Group; holder.add(beam);
     holder.position.set(X(o.spot.x), 0.03, Z(o.spot.y + 20)); p.rotation.y = -0.35;
     holder.traverse(c => { const me = c as THREE.Mesh; if (me.isMesh) { me.castShadow = true; me.receiveShadow = true; } });
     chestClips = ((src as unknown as { userData: { clips?: THREE.AnimationClip[] } }).userData.clips) ?? []; if (chestClips.length) chestMixer = new THREE.AnimationMixer(m);
@@ -481,9 +515,29 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     }
     for (const m of [iBlock, iBlockB]) { m.count = nb; m.instanceMatrix.needsUpdate = true; }
     for (const m of [iPyl, iPylB, iPylR]) { m.count = np; m.instanceMatrix.needsUpdate = true; }
-    wantChest = opt.chest; if (chest) chest.visible = opt.chest; chestOpenNow = false; chestMixer?.stopAllAction();
+    wantChest = opt.chest; if (chest) chest.visible = opt.chest; chestOpenNow = false; chestMixer?.stopAllAction(); chestPose(-1);
   }
   let chestOpenNow = false;
+  const easeBack = (k: number) => { const c = 1.9; k = Math.min(1, Math.max(0, k)) - 1; return 1 + (c + 1) * k * k * k + c * k * k; };
+  /** t < 0: shut (a slow breath of light at the seam); t >= 0: seconds since the lid was touched. */
+  function chestPose(t: number) {
+    chestT = t; if (!chestBody) return;
+    const now = performance.now() / 1000;
+    if (t < 0) { chestBody.position.set(0, 0, 0); chestBody.rotation.set(0, 0, 0); chestBody.scale.set(1, 1, 1); if (lidHinge) lidHinge.rotation.x = 0; chestGlow.intensity = rmFlicker ? 0.5 : 0.35 + 0.3 * Math.sin(now * 2.2) ** 2; coreMat.opacity = 0; beam.visible = false; return; }
+    if (rmFlicker || !lidHinge) { if (lidHinge) lidHinge.rotation.x = -1.15; chestGlow.intensity = 2.2; coreMat.opacity = 0.7; beam.visible = false; return; }
+    // 0-0.75 s: three knocks, each a small lift and twist, light leaking harder each time
+    const kn = Math.min(t, 0.75), i = Math.floor(kn / 0.25), f = (kn % 0.25) / 0.25, bump = t < 0.75 ? Math.sin(f * Math.PI) * (0.5 + i * 0.25) : 0;
+    let lift = bump * 0.07, twist = bump * 0.05 * (i % 2 ? -1 : 1), lidA = bump * 0.12;
+    // 0.75-1.05 s: a hop; the lid flies back with an overshoot and settles
+    if (t >= 0.75) { const h = Math.min(1, (t - 0.75) / 0.3); lift = Math.sin(h * Math.PI) * 0.3; lidA = 1.15 * easeBack((t - 0.8) / 0.45); }
+    chestBody.position.y = lift; chestBody.rotation.z = twist; lidHinge.rotation.x = -lidA;
+    const sq = t >= 0.75 && t < 1.15 ? Math.sin(Math.min(1, (t - 0.75) / 0.4) * Math.PI) * 0.06 : 0; chestBody.scale.set(1, 1 + sq, 1); // a stretch on the hop
+    chestGlow.intensity = t < 0.75 ? 0.6 + i * 0.7 + bump * 1.2 : Math.max(2.2, 7 * Math.exp(-(t - 0.85) * 2.2));
+    const bk = t < 0.8 ? 0 : Math.min(1, (t - 0.8) / 0.15) * Math.exp(-Math.max(0, t - 1.0) * 1.6);
+    coreMat.opacity = t < 0.8 ? 0 : Math.min(0.75, (t - 0.8) * 4);
+    beam.visible = bk > 0.01; beamMat.opacity = 0.5 * bk; beam.scale.set(1 + (t - 0.8) * 0.3, 0.6 + bk * 0.6, 1 + (t - 0.8) * 0.3);
+  }
+  let chestT0 = 0;
 
   // ---------- foes: upright cut-outs with the role rim baked in, shadows from their own silhouette ----------
   // FOE_MODEL: a later rigged GLB per foe kind plugs in here (art index -> model url); until then every foe is a cut-out.
@@ -852,7 +906,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     },
     gate(down, lit, open) { bars.position.y = (1 - down) * 2.75; bars.visible = down > 0.02; mGateGlow.emissiveIntensity = open ? 0.35 + 1.6 * lit : 0; gateLight.intensity = open ? 2.5 + 6 * lit : 0.8; },
     chestOpen(open) {
-      if (!chest || open === chestOpenNow) return; chestOpenNow = open;
+      if (!chest || open === chestOpenNow) return; chestOpenNow = open; chestT0 = performance.now(); chestPose(open ? 0 : -1);
       if (open && chestMixer && chestClips.length) { const a = chestMixer.clipAction(chestClips.find(c => /open/i.test(c.name)) ?? chestClips[0]); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.reset().play(); }
     },
     render() {
@@ -862,6 +916,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       for (let i = nTell; i < tells.length; i++) tells[i].visible = false;
       blobs.count = nBlob; blobs.instanceMatrix.needsUpdate = true; if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true;
       if (chestMixer && chestOpenNow) chestMixer.update(1 / 60);
+      if (chest?.visible && (chestOpenNow ? chestT < 2.5 : true)) chestPose(chestOpenNow ? (performance.now() - chestT0) / 1000 : -1);
       if (!rmFlicker) { const t = t0 / 1000; for (const c of sconces) { const k = 1 + 0.07 * Math.sin(t * 9 + c.ph) + 0.05 * Math.sin(t * 23 + c.ph * 2); c.l.intensity = c.i0 * k; c.f.scale.setScalar(0.5 * k); } }
       if (!document.hidden && !lost) renderer.render(scene, camera);
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
