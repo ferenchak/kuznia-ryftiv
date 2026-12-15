@@ -254,7 +254,8 @@ export function openSell(ref: string) {
     if (lst) return `${closeBtn()}${detailHTML(l)}<div class="sh16-act">${coin(lst.price)}
       <p class="sh16-state">${!lst.sellAt ? 'Above 1.1x fair value: the Guild Exchange will not buy it. A player still might.' : 'Waiting for a buyer.'}</p>
       <button class="btn big" data-act="unlist">Take back</button></div>`;
-    const why = h && h.rarity > 2 ? 'Mythic and Legendary heroes trade between players at launch.' : h && G.top3().some(t => t.id === h.id) ? 'In your raid squad. Squad heroes stay home.' : h && G.onExped(h.id) ? 'Away on an expedition.' : it && G.worn(it.id) ? 'Equipped. Unequip it first.' : '';
+    const lockD = h && (h as { lockUntil?: number }).lockUntil! > Date.now() ? Math.ceil(((h as { lockUntil?: number }).lockUntil! - Date.now()) / 864e5) : 0;
+    const why = lockD ? `Fresh from a Hero chest: it can be traded in ${lockD} ${lockD === 1 ? 'day' : 'days'}.` : h && h.rarity > 2 ? 'Mythic and Legendary heroes trade between players at launch.' : h && G.top3().some(t => t.id === h.id) ? 'In your raid squad. Squad heroes stay home.' : h && G.onExped(h.id) ? 'Away on an expedition.' : it && G.worn(it.id) ? 'Equipped. Unequip it first.' : '';
     return `${closeBtn()}${detailHTML(l)}${why ? `<p class="sh16-state">${why}</p>` : `<form class="sh16-sellf" data-act="sellf">
       <label for="sell-price">Price in gold <small>fair about ${fair}</small></label>
       <div class="sh16-sellrow"><input id="sell-price" type="number" inputmode="numeric" min="1" max="99999" value="${fair}"><button class="btn primary" data-act="list">List for sale</button></div></form>`}`;
