@@ -11,7 +11,7 @@ const URL_ = '/models/chest/rift-chest.glb';
 const SEAM = +(new URLSearchParams(location.search).get('seam') ?? 0.62); // share of the height where the lid starts
 const FRONT = +(new URLSearchParams(location.search).get('front') ?? 1);   // +1: front faces +z in the model
 
-const KIND_TINT: Record<string, number> = { hero: 0xffc46a, gear: 0xa4bde6, res: 0xb0dc94 };
+const KIND_TINT: Record<string, number> = { hero: 0xffe2b0, gear: 0xd6e2f4, res: 0xd2ecbe };
 const KIND_GLOW: Record<string, number> = { hero: 0x3a2200, gear: 0x0a1a30, res: 0x0c2208 };
 
 export async function chest3d(host: HTMLElement, tint: string, kind: string, reduced: () => boolean): Promise<Chest3D | null> {
@@ -49,6 +49,10 @@ export async function chest3d(host: HTMLElement, tint: string, kind: string, red
   const old = me.geometry; me.geometry = bodyG; old.dispose(); src.dispose();
   // Each kind wears its own metal: a gentle multiply over the painted texture (hero gold, gear steel, resources moss).
   const mat = (me.material as THREE.MeshStandardMaterial).clone(); mat.color = new THREE.Color(KIND_TINT[kind] ?? 0xffffff); mat.emissive = new THREE.Color(KIND_GLOW[kind] ?? 0); me.material = mat;
+  // v27d: the Temple look: dark steel plates in brass frames (the Meshy paint recoloured, public/img/v27/chest-steel.webp).
+  const old0 = mat.map;
+  new THREE.TextureLoader().load('/img/v27/chest-steel.webp', t => { if (!alive) { t.dispose(); return; } t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
+    if (old0) { t.wrapS = old0.wrapS; t.wrapT = old0.wrapT; t.channel = old0.channel; } mat.map = t; mat.needsUpdate = true; steelTex = t; });
   const lidMesh = new THREE.Mesh(lidG, mat); lidMesh.castShadow = me.castShadow;
   const hingeG = new THREE.Group(); hingeG.position.copy(hinge); hingeG.add(lidMesh); me.add(hingeG);
   // The light inside: a warm point light in the rarity colour and a glowing disc just under the seam.
@@ -65,6 +69,7 @@ export async function chest3d(host: HTMLElement, tint: string, kind: string, red
   const baseY = pivot.position.y, baseS = pivot.scale.x;
 
   // Motion: the lid angle is a damped spring towards its target; a knock kicks it; the body squashes on each kick.
+  let steelTex: THREE.Texture | null = null;
   let ang = 0, vel = 0, target = 0, hop = 0, hopV = 0, leak = 0, leakT = 0, alive = true, last = performance.now();
   let buildAt = 0, buildMs = 0; // the reel: the lid trembles harder and harder until it gives
   const sign = FRONT > 0 ? -1 : 1; // opening tips the front edge up and back
@@ -100,6 +105,6 @@ export async function chest3d(host: HTMLElement, tint: string, kind: string, red
       target = 1.92; vel += 11; hopV += 3.8; await wait(300);
       hopV -= 1.4; await wait(120); // the lid hits its stop: a small jolt
     },
-    dispose() { alive = false; glow.geometry.dispose(); glowM.dispose(); glowT.dispose(); mat.dispose(); lidG.dispose(); st.dispose(); },
+    dispose() { alive = false; glow.geometry.dispose(); glowM.dispose(); glowT.dispose(); steelTex?.dispose(); mat.dispose(); lidG.dispose(); st.dispose(); },
   };
 }
