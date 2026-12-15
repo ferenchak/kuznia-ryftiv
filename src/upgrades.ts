@@ -59,7 +59,7 @@ const pips = (h: EHero, s: Stat, cap: number) => { const n = h.up?.[s] ?? 0, q =
 /** The hero card's upgrade block: five stat rows, each with its progress and an Upgrade button with the cost on it. */
 export function heroUpgradeBlock(h: EHero): string {
   const S = cx().S(), cap = stepCap();
-  return `<div class="hu" data-hu="${h.id}"><p class="hu-odds" aria-label="Each upgrade rolls its quality: Normal 66%, Rare 24%, Mythic 8%, Legendary 2%">${QUALITY.map(q => `<span style="--gc:${q.color}"><i></i>${q.name} ×${q.k}</span>`).join('')}</p>${(Object.keys(STATS) as Stat[]).map(s => {
+  return `<div class="hu" data-hu="${h.id}"><p class="hu-odds" aria-label="Each upgrade rolls its quality: Normal 66%, Rare 24%, Mythic 8%, Legendary 2%">${QUALITY.map(q => `<span style="--gc:${q.color}"><i></i>${q.name} ${q.w}%</span>`).join('')}</p>${(Object.keys(STATS) as Stat[]).map(s => {
     const st = STATS[s], n = h.up?.[s] ?? 0, c = stepCheck(h, s);
     const cost = c.why === 'Max' ? '' : chips({ gold: c.cost.gold, dust: c.cost.dust, glass: c.glass }, { gold: S.gold, dust: S.dust ?? 0, glass: glassBalance() });
     return `<div class="hu-row c"><span class="hu-name">${st.name} <b>${fmt(s, pts(h, s))}</b><small>${n}/${STEP_MAX}</small></span>${pips(h, s, cap)}
@@ -67,16 +67,16 @@ export function heroUpgradeBlock(h: EHero): string {
   }).join('')}</div>`;
 }
 /** Plays the reel for a bought step over the whole screen, then resolves. */
-export function upgradeReel(title: string, s: Stat, q: number, total: number): Promise<void> {
+export function upgradeReel(title: string, s: Stat, q: number, total: number, art = ''): Promise<void> {
   const ov = document.createElement('div'); ov.className = 'rl-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `${title} upgrade`);
-  ov.innerHTML = `<div class="rl-box"><h2>${title}</h2><div class="rl-host"></div><p class="rl-out" aria-live="polite"></p><button class="btn primary" hidden>Take it</button></div>`;
-  document.body.appendChild(ov);
+  ov.innerHTML = `<div class="rl-box">${art ? `<span class="rl-ava">${cx().img(art, '', '')}</span>` : ''}<h2>${title}</h2><p class="rl-stat">${STATS[s].name} ${fmt(s, total - QUALITY[q].k)}</p><div class="rl-host"></div><p class="rl-out" aria-live="polite"></p><button class="btn primary" hidden>Take it</button></div>`;
+  document.body.appendChild(ov); cx().bindArt(ov);
   const out = ov.querySelector<HTMLElement>('.rl-out')!, ok = ov.querySelector<HTMLButtonElement>('.btn')!, Q = QUALITY[q];
   return new Promise(res => {
     spinReel(ov.querySelector<HTMLElement>('.rl-host')!, QUALITY, q).then(() => {
       sfx(q >= 2 ? 'epic' : q ? 'good' : 'equip');
       out.style.setProperty('--wc', Q.color);
-      out.innerHTML = `<b>${Q.name}</b>${STATS[s].name} ${fmt(s, Q.k)}${Q.k > 1 ? ` <em>(×${Q.k})</em>` : ''}<br><em>Now ${fmt(s, total)}</em>`;
+      out.innerHTML = `<b>${Q.name}${Q.k > 1 ? ` ×${Q.k}` : ''}</b>${STATS[s].name} ${fmt(s, total - Q.k)} → ${fmt(s, total)}`;
       ok.hidden = false; ok.focus();
       const close = () => { ov.classList.add('closing'); setTimeout(() => ov.remove(), 200); res(); };
       ok.onclick = close; ov.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
@@ -89,7 +89,7 @@ export function bindHeroUpgrades(root: ParentNode, h: EHero, rerender: () => voi
     const s = b.dataset.huBuy as Stat, q = buyStep(h, s);
     if (q >= 0) {
       const u = (h.uq ??= {}); u[s] = (u[s] ?? '') + q; cx().save();
-      await upgradeReel(h.name.split(',')[0], s, q, pts(h, s)); rerender();
+      await upgradeReel(h.name.split(',')[0], s, q, pts(h, s), cx().heroArt(h)); rerender();
     } else { const c = stepCheck(h, s); if (c.why && c.why !== 'Need Minisol') cx().toast(c.why === 'Need gold' ? `Needs ${c.cost.gold - cx().S().gold} more gold.` : c.why === 'Need dust' ? `Needs ${c.cost.dust - (cx().S().dust ?? 0)} more dust.` : c.why, 'warn'); }
   });
 }

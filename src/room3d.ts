@@ -238,19 +238,19 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // v27 light (owner: "improve the lighting"): the flat wash becomes light and shade. The sky and key drop a little;
   // four wall sconces throw warm pools on the deck (each a short-range light and a flame glow that flickers), and the
   // gate spills its rune colour onto the floor once it opens. Rooms read deeper toward the corners.
-  hemi.intensity *= 0.78; key.intensity *= 0.88;
+  hemi.intensity *= 0.94; key.intensity *= 0.96;
   const glowC = document.createElement('canvas'); glowC.width = glowC.height = 64; { const g = glowC.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff6d8'); r.addColorStop(0.25, '#ffc070'); r.addColorStop(0.6, '#ff7a2f55'); r.addColorStop(1, '#ff7a2f00'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
   const glowTex = new THREE.CanvasTexture(glowC); glowTex.colorSpace = THREE.SRGBColorSpace;
   const glowMat = new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const rmFlicker = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sconces: { l: THREE.PointLight; f: THREE.Sprite; ph: number; i0: number }[] = [];
   for (const fz of [0.22, 0.62]) for (const sx of [xL + 0.08, xR - 0.08]) {
-    const z = zF + (zN - zF) * fz, l = new THREE.PointLight(0xffa860, 12, 5.8, 1.5); l.position.set(sx + (sx < (xL + xR) / 2 ? 0.5 : -0.5), 1.5, z);
+    const z = zF + (zN - zF) * fz, l = new THREE.PointLight(0xffb070, 14, 6, 1.5); l.position.set(sx + (sx < (xL + xR) / 2 ? 0.5 : -0.5), 1.5, z);
     const f = new THREE.Sprite(glowMat); f.position.set(sx, 1.55, z); f.scale.setScalar(0.55); f.renderOrder = 4;
-    scene.add(l, f); sconces.push({ l, f, ph: sconces.length * 1.7, i0: 12 });
+    scene.add(l, f); sconces.push({ l, f, ph: sconces.length * 1.7, i0: 14 });
   }
   // a cool shaft from the rose window falls on the middle of the deck
-  const shaft = new THREE.SpotLight(0xcfe0ff, 26, 16, 0.42, 0.85, 1.2); shaft.position.set((gx0 + gx1) / 2, 9, zF + 1.2); shaft.target.position.set((gx0 + gx1) / 2, 0, zF + (zN - zF) * 0.48); scene.add(shaft, shaft.target);
+  const shaft = new THREE.SpotLight(0xcfe0ff, 40, 16, 0.42, 0.85, 1.2); shaft.position.set((gx0 + gx1) / 2, 9, zF + 1.2); shaft.target.position.set((gx0 + gx1) / 2, 0, zF + (zN - zF) * 0.48); scene.add(shaft, shaft.target);
   const gateLight = new THREE.PointLight(pal.accent, 0, 6.5, 1.4); gateLight.position.set((gx0 + gx1) / 2, 1.1, zF + 0.7); scene.add(gateLight);
   const pmrem = new THREE.PMREMGenerator(renderer); const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; scene.environmentIntensity = 0.35; pmrem.dispose();
 

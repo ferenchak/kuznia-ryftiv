@@ -57,7 +57,7 @@ function bases(sec = 0): Base[] {
 // so a higher station is a bigger asteroid; that is the only difference between guilds on the map.
 export const stationLv = (keep: number) => Math.min(5, Math.max(1, Math.ceil(keep / 2)));
 function islandHTML(b: Base, i: number) {
-  return `<button class="nb16-isle nb25-isle st${b.st} ${b.you ? 'you' : ''}" data-isle="${i}" style="--d:${(i * 0.73) % 4}s;--x:${b.x}%;--y:${b.y}%;--xt:${b.xt}%;--yt:${b.yt}%" aria-label="${esc(b.name)}${b.you ? ', your base' : ''}, station level ${b.st}, guild level ${b.level}">
+  return `<button class="nb16-isle nb25-isle st${b.st} ${b.you ? 'you' : ''}" data-isle="${i}" style="--d:${(i * 0.73) % 4}s;--hr:${b.you ? 0 : (b.hue % 70) - 35}deg;--sc:${b.you ? 1 : (0.88 + (b.hue % 23) / 100).toFixed(2)};--x:${b.x}%;--y:${b.y}%;--xt:${b.xt}%;--yt:${b.yt}%" aria-label="${esc(b.name)}${b.you ? ', your base' : ''}, station level ${b.st}, guild level ${b.level}">
     <span class="nb25-art"><img class="nb25-st" src="/img/v25/station-${b.st}.webp" alt="" decoding="async" draggable="false"><i class="nb25-ring" aria-hidden="true"></i></span>
 </button>`;
 }
@@ -107,8 +107,10 @@ export function openNeighbours() {
     if (busy) return; busy = true; sfx('go');
     const map = body.querySelector<HTMLElement>('.nb25-map');
     m.querySelector('.nb16')!.classList.add(dir > 0 ? 'warp-r' : 'warp-l');
-    map?.classList.add('warp-out'); await later(420);
-    sec = (sec + dir + SECTORS.length) % SECTORS.length; bs = bases(sec); sel = 0; visiting = -1; draw();
+    const next = (sec + dir + SECTORS.length) % SECTORS.length;
+    sn.innerHTML = `<b>${SECTORS[next].name}</b><small>Sector ${next + 1} of ${SECTORS.length}</small>`;
+    map?.classList.add('warp-out'); await later(300);
+    sec = next; bs = bases(sec); sel = 0; visiting = -1; draw();
     const nm = body.querySelector<HTMLElement>('.nb25-map'); nm?.classList.add('warp-in'); await later(30); nm?.classList.remove('warp-in');
     await later(500); m.querySelector('.nb16')!.classList.remove('warp-r', 'warp-l'); busy = false;
     track('neighbours_sector', { sector: sec });

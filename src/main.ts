@@ -1850,7 +1850,7 @@ async function openChestInner(paid = false) {
 function chestCeremony(rar: Tier, paid: boolean): Promise<void> {
   const tiers = (paid ? TIER : TIER.slice(0, GUILD_ODDS.length)).map((n, i) => ({ name: n, color: TIER_COLOR[i], w: paid ? [60, 25, 10, 4, 1][i] : GUILD_ODDS[i] }));
   const ov = document.createElement('div'); ov.className = 'co-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Opening the chest');
-  ov.innerHTML = `<div class="co-shaft" aria-hidden="true"></div><div class="co-stage"><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
+  ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><div class="co-stage"><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
     <img class="co-chest co-shut" src="/img/v18/chest-closed.webp" alt=""><img class="co-chest co-open" src="/img/v18/chest-open.webp" alt=""><span class="co-beam" aria-hidden="true"></span></div>
     <div class="co-reel"></div><p class="co-tier" aria-live="polite"></p>`;
   document.body.appendChild(ov); app.inert = true;

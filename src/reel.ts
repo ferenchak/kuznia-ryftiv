@@ -24,7 +24,9 @@ const gem = (t: ReelTier) => `<span class="rl-gem" style="--gc:${t.color}"><i></
 export function spinReel(host: HTMLElement, tiers: ReelTier[], result: number, ms = 2300): Promise<void> {
   const N = 30, AT = 26, cells: number[] = [];
   // the strip shows the true spread of chances, with the rarer gems salted in so a near miss can be seen
-  for (let i = 0; i < N; i++) cells.push(i === AT ? result : i === AT - 1 || i === AT + 1 ? Math.min(tiers.length - 1, result + 1) : rollTier(tiers.map((t, j) => ({ ...t, w: t.w + (j ? 6 : 0) }))));
+  // honest strip: the real weights; a near miss (the next tier just past the stop) only about a third of the time
+  const near = result < tiers.length - 1 && Math.random() < 0.35;
+  for (let i = 0; i < N; i++) cells.push(i === AT ? result : i === AT + 1 && near ? result + 1 : rollTier(tiers));
   host.innerHTML = `<div class="rl" role="img" aria-label="Rolling: ${tiers[result].name}"><div class="rl-strip">${cells.map(c => `<span class="rl-cell" style="--gc:${tiers[c].color}">${gem(tiers[c])}</span>`).join('')}</div><span class="rl-mark" aria-hidden="true"></span></div>`;
   const rl = host.querySelector<HTMLElement>('.rl')!, strip = rl.querySelector<HTMLElement>('.rl-strip')!, win = strip.children[AT] as HTMLElement;
   return new Promise(res => {

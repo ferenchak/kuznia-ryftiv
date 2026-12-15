@@ -33,3 +33,9 @@
 .vh16 .vh16-chest::before { content: ''; position: absolute; left: 50%; top: 8%; width: 80%; height: 50%; translate: -50% 0; z-index: 2; pointer-events: none; border-radius: 50%;
   background: radial-gradient(closest-side, #ffd89a40, transparent); mix-blend-mode: soft-light; }
 .co-reel { min-height: 92px; min-width: min(340px, 86vw); }
+/* r2: the ceremony plays inside the Temple, dimmed, not on a black void */
+.co-bg { position: absolute; inset: 0; z-index: -1; background: url(/img/v20/temple-tall.webp) center / cover no-repeat; filter: brightness(.42) blur(2px); scale: 1.04; }
+@media (min-aspect-ratio: 1/1) { .co-bg { background-image: url(/img/v20/temple-wide.webp); } }
+.co-ov { background: radial-gradient(60% 45% at 50% 50%, #0000, #05060ab0); isolation: isolate; }
+.co-ov.open { background: radial-gradient(60% 45% at 50% 50%, color-mix(in srgb, var(--tc) 28%, transparent), #05060ab0); }
+.co-ov.open .co-bg { filter: brightness(.55) blur(2px); transition: filter .4s; }
