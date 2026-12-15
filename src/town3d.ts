@@ -167,10 +167,10 @@ const CRACK_FS = `uniform float uT; varying float vE; varying vec3 vW;
 void main(){ float f=.9+.1*sin(uT*1.6+vW.x*1.3-vW.z*1.1);
   vec3 ink=vec3(.078,.094,.141), gun=vec3(.227,.259,.322), vi=vec3(.608,.361,1.), cy=vec3(.247,.902,1.);
   vec3 c;
-  if(vE>=2.) c=mix(gun*1.3+vi*.06, vec3(.27,.28,.22), vE-2.);
+  if(vE>=2.) c=mix(vec3(.3,.27,.25)+vi*.08, vec3(.36,.33,.28), vE-2.);
   else if(vE>=1.) c=mix(ink*1.1, gun*.95, smoothstep(1.,2.,vE));
-  else if(vE>=.5) c=mix(mix(vi*1.05,cy*.8,.25)*f, ink, smoothstep(.5,1.,vE)*smoothstep(.5,1.,vE));
-  else c=mix(mix(vec3(.92,1.,1.),cy,smoothstep(0.,.25,vE))*f, mix(vi*1.05,cy*.8,.25)*f, smoothstep(.25,.5,vE));
+  else if(vE>=.5) c=mix(mix(vi*1.3,cy*1.15,.4)*f, ink, smoothstep(.5,1.,vE)*smoothstep(.5,1.,vE));
+  else c=mix(mix(vec3(1.25,1.35,1.35),cy*1.2,smoothstep(0.,.25,vE))*f, mix(vi*1.3,cy*1.15,.4)*f, smoothstep(.25,.5,vE));
   gl_FragColor=vec4(c,1.); }`;
 // Points: a = (phase, speed, rise, kind). kind 0 = still halo, 1 = mote rising from the crack.
 const PTS_VS = `uniform float uT; uniform float uPx; attribute vec4 aA; attribute vec3 aC; attribute float aS; varying vec3 vC; varying float vA;
@@ -319,7 +319,7 @@ export function createTown(opts: TownOpts): Town | null {
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
   sun.shadow.camera.layers.enable(1); sun.shadow.intensity = 0.6;
   scene.add(sun, sun.target);
-  const riftLight = new THREE.PointLight(PAL.cyan, 5, 4, 1.4); scene.add(riftLight);
+  const riftLight = new THREE.PointLight(0x9a7cff, 2, 2.4, 1.6); scene.add(riftLight);
 
   const world = new THREE.Group(); scene.add(world);    // rebuilt when the layout changes
   const plotsG = new THREE.Group(); scene.add(plotsG);
@@ -981,7 +981,7 @@ export function createTown(opts: TownOpts): Town | null {
     // v28b: a low ledge of rock blocks right on the rim behind the Rift, so no sky shows through the back of the bowl
     for (let x = rift[0] - RL / 2 - 0.6; x <= rift[0] + RL / 2 + 0.6; x += 0.85) {
       const sz = (1.0 + R() * 0.35) * (vertical ? 0.8 : 1), sy = rift[1] + 1.45 + R() * 0.2;
-      at(R() < 0.5 ? 'slab2' : 'slab3', x + 0.4 + (R() - 0.5) * 0.3, sy + 0.75, { s: [sz * (1.0 + R() * 0.4), (vertical ? 1.2 : 1.9) + R() * 0.9, sz], rot: R() * 6.3, y: -0.3 });
+      at(R() < 0.5 ? 'slab2' : 'slab3', x + 0.4 + (R() - 0.5) * 0.3, sy + 0.25, { s: [sz * (1.0 + R() * 0.4), (vertical ? 1.2 : 1.9) + R() * 0.9, sz], rot: R() * 6.3, y: -0.3 });
     }
     // v28b: the front lip is broken by a few low rock blocks and pines, as in the key art's foreground
     for (let i = 0, tries = 0; i < (vertical ? 5 : 8) && tries < 600; tries++) {
@@ -1010,14 +1010,21 @@ export function createTown(opts: TownOpts): Town | null {
         if (v.length < 2) return;
         const curve = new THREE.CatmullRomCurve3(v); cab.push(new THREE.TubeGeometry(curve, Math.max(8, v.length * 6), r, 5, false));
       };
-      for (const [bk, [p0, p1]] of Object.entries(branch)) {
-        if (bk === 'plot') continue; // no cable runs to the Surveyor's empty plot
-        const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); if (len < 0.8) continue;
-        const nx = -(p1[1] - p0[1]) / len, ny = (p1[0] - p0[0]) / len, side = R() < 0.5 ? 1 : -1;
-        for (let c2 = 0; c2 < (len > 2 ? 2 : 1); c2++) {
-          const off = side * (0.42 + c2 * 0.14), pts: Spot[] = [];
-          for (let t = 0; t <= 1.001; t += 1 / Math.ceil(len * 1.5)) { const wv = Math.sin(t * Math.PI * 2) * 0.22 * Math.sqrt(Math.max(0, Math.sin(t * Math.PI))); pts.push([p0[0] + (p1[0] - p0[0]) * t + nx * (off + wv), p0[1] + (p1[1] - p0[1]) * t + ny * (off + wv)]); }
-          cable(pts, 0.08);
+      // v28b: a pair of cables from the arena wall to every plot, sagging into a gentle S on the way
+      const kR = prOf('keep') + 0.9, kp2 = L.keep;
+      for (const bk of keys) {
+        if (bk === 'keep' || bk === 'plot' || !L[bk]) continue;
+        const q = L[bk], dx = q[0] - kp2[0], dy = q[1] - kp2[1], d = Math.hypot(dx, dy), pr2 = prOf(bk) + 0.15;
+        if (d < kR + pr2 + 0.4) continue;
+        const ux = dx / d, uy = dy / d, p0: Spot = [kp2[0] + ux * kR, kp2[1] + uy * kR], p1: Spot = [q[0] - ux * pr2, q[1] - uy * pr2];
+        // a cable never runs across another plot: skip the plot if one stands on the way
+        if (keys.some(o2 => { if (o2 === bk || o2 === 'keep' || !L[o2]) return false; const [ox, oy] = L[o2], t = Math.max(0, Math.min(1, ((ox - p0[0]) * (p1[0] - p0[0]) + (oy - p0[1]) * (p1[1] - p0[1])) / ((p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2 || 1)));
+          return Math.hypot(ox - p0[0] - (p1[0] - p0[0]) * t, oy - p0[1] - (p1[1] - p0[1]) * t) < prOf(o2) + 0.35; })) continue;
+        const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), nx = -uy, ny = ux, side = R() < 0.5 ? 1 : -1;
+        for (let c2 = 0; c2 < 2; c2++) {
+          const off = side * (0.1 + c2 * 0.13), pts: Spot[] = [], steps = Math.max(3, Math.ceil(len * 1.5));
+          for (let j = 0; j <= steps; j++) { const t = j / steps, wv = Math.sin(t * Math.PI * 2) * 0.2 * Math.sin(t * Math.PI); pts.push([p0[0] + (p1[0] - p0[0]) * t + nx * (off + wv), p0[1] + (p1[1] - p0[1]) * t + ny * (off + wv)]); }
+          cable(pts, 0.06);
         }
       }
       if (cab.length) { const cm = new THREE.Mesh(mergeGeometries(cab), cableMat); cm.castShadow = false; cm.receiveShadow = true; world.add(cm); }
@@ -1027,11 +1034,11 @@ export function createTown(opts: TownOpts): Town | null {
       const pts: THREE.Vector2[] = [];
       for (let i = 0; i < 40; i++) { const t = i / 40 * Math.PI * 2, rr = 1 + 0.12 * Math.sin(5 * t + 1) + 0.08 * Math.sin(11 * t);
         const w2 = W(rift[0] + Math.cos(t) * (RL / 2 + 0.9) * rr, rift[1] + 0.25 + Math.sin(t) * 1.35 * rr); pts.push(new THREE.Vector2(w2.x, -w2.z)); }
-      const bed = paint(new THREE.ShapeGeometry(new THREE.Shape(pts), 1).rotateX(-Math.PI / 2).translate(0, 0.02, 0), (q, _n, c2) => c2.copy(col(0xb0a490)).multiplyScalar(0.8 + 0.35 * noise3(q.x * 1.5, 0, q.z * 1.5)));
+      const bed = paint(new THREE.ShapeGeometry(new THREE.Shape(pts), 1).rotateX(-Math.PI / 2).translate(0, 0.02, 0), (q, _n, c2) => c2.copy(col(0xb8a688)).multiplyScalar(0.8 + 0.35 * noise3(q.x * 1.5, 0, q.z * 1.5)));
       const bm = new THREE.Mesh(bed, cliffMat); bm.receiveShadow = true; world.add(bm);
       // the fence runs along the front of the bed, with a gap in the middle where the lane comes in
       for (let i = 22; i < 38; i++) {
-        if (i === 29 || i === 30) continue;
+        if (i >= 28 && i <= 31) continue;
         const a = pts[i], b = pts[i + 1], ax = a.x, az = -a.y, bx = b.x, bz = -b.y, rot = Math.atan2(-(bz - az), bx - ax), wl = Math.hypot(bx - ax, bz - az);
         put(deco, 'wallrun', (ax + bx) / 2, (az + bz) / 2, { rot, s: [wl, 1.7, 1] });
         if (i % 3 === 0) { put(deco, 'post', ax, az, { rot, s: 1.6 }); put(deco, i % 2 ? 'lamptop2' : 'lamptop', ax, az, { rot, s: 1.6 }); }
@@ -1089,26 +1096,49 @@ export function createTown(opts: TownOpts): Town | null {
       holes.push([...left, ...right.reverse()]);
     };
     const N = 22, spine: Spot[] = [], wid: number[] = [];
-    for (let i = 0; i <= N; i++) { const t = i / N; spine.push([rift[0] + (t - 0.5) * RL, rift[1] + (R() - 0.5) * 0.4 + Math.sin(t * 9) * 0.16]); wid.push(Math.max(0.04, 0.4 * Math.sin(Math.PI * t) ** 0.6 * (0.75 + 0.35 * R()))); }
+    // v28b: a shorter wound, off the Keep axis, slanting back across the shelf
+    for (let i = 0; i <= N; i++) { const t = i / N; spine.push([rift[0] + RL * 0.2 + (t - 0.5) * RL * 0.42, rift[1] + 0.25 + (t - 0.5) * 0.7 + (R() - 0.5) * 0.25 + Math.sin(t * 9) * 0.14]); wid.push(Math.max(0.03, 0.17 * Math.sin(Math.PI * t) ** 0.6 * (0.75 + 0.4 * R()))); }
     strip(spine, wid);
-    for (const [i0, dir] of [[5, 1], [9, -1], [13, 1], [17, -1]] as [number, number][]) { // v28: the crack branches, as in the key art
+    for (const [i0, dir] of [[4, 1], [6, -1], [9, 1], [11, -1], [13, 1], [16, -1], [18, 1]] as [number, number][]) { // v28: the crack branches, as in the key art
       const pts: Spot[] = [], w2: number[] = []; let [sx, sy] = spine[i0];
-      for (let i = 0; i < 4; i++) { pts.push([sx, sy]); w2.push(0.13 * (1 - i / 4) + 0.02); sx += (R() - 0.3) * 0.35 * dir; sy += dir * (0.25 + R() * 0.1); }
+      for (let i = 0; i < 3; i++) { pts.push([sx, sy]); w2.push(0.07 * (1 - i / 3) + 0.02); sx += (R() - 0.3) * 0.3 * dir; sy += dir * (0.24 + R() * 0.1); }
       strip(pts, w2);
     }
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(crackPos, 3)); cg.setAttribute('aE', new THREE.Float32BufferAttribute(crackE, 1)); cg.setIndex(crackIdx);
     world.add(new THREE.Mesh(cg, crackMat));
     gi!.holes = holes;
-    spine.forEach(([sx, sy], i) => { if (i % 2 || i === 0 || i === N) return; const s = (R() < 0.5 ? 1 : -1) * (wid[i] + 0.28); at(i % 4 ? 'rock_c' : 'rock_d', sx + R() * 0.2, sy + s, { s: 0.08 + R() * 0.07, rot: R() * 6.3, y: -0.03, c: 0x8a8ea0 }); });
     for (let i = 0; i < 0; i++) {
       const t = 0.15 + 0.7 * R(), sx = rift[0] + (t - 0.5) * RL, sy = rift[1] + 0.55 + R() * 0.35, w = W(sx, sy), h = 0.35 + R() * 0.55;
       const g = new THREE.ConeGeometry(0.09 + R() * 0.07, h, 5); g.rotateZ((R() - 0.5) * 0.6); g.rotateX((R() - 0.5) * 0.6); g.translate(w.x, h / 2, w.z);
       const c = i % 3 ? 0x6ff0ff : 0xb38cff; glow.push(paint(g, (_p, n, cc) => cc.copy(col(c)).multiplyScalar(0.75 + 0.35 * Math.max(0, n.y + n.x * 0.5))));
       halo.push({ p: new THREE.Vector3(w.x, h * 0.6, w.z), c: col(c).multiplyScalar(0.35), s: 1.6 });
     }
+    // v28b: thin glowing veins painted on the shelf round the wound (the key art's crack in stone), drawn once on a canvas
+    {
+      const vt = track(canvasTex(512, 512, g => {
+        const VR = rng(77), c = 256; g.lineCap = g.lineJoin = 'round';
+        const vein = (x: number, y: number, a: number, len: number, w: number, depth: number) => {
+          g.beginPath(); g.moveTo(x, y); let px = x, py = y;
+          for (let k = 0; k < 4; k++) { a += (VR() - 0.5) * 0.6; px += Math.cos(a) * len / 4; py += Math.sin(a) * len / 4; g.lineTo(px, py); }
+          // a dark crack with a thin lit seam inside it
+          g.save(); g.shadowBlur = 0; g.strokeStyle = '#1a0b2a'; g.lineWidth = w * 1.8; g.stroke(); g.restore();
+          g.globalAlpha = 0.55; g.lineWidth = w * 0.45; g.stroke(); g.globalAlpha = 1;
+          if (depth > 0) for (let k = 0; k < 1; k++) vein(x + (px - x) * (0.3 + VR() * 0.5), y + (py - y) * (0.3 + VR() * 0.5), a + (VR() - 0.5) * 2.2, len * 0.55, w * 0.6, depth - 1);
+        };
+        g.shadowBlur = 6; g.shadowColor = '#8a3cff'; g.strokeStyle = '#9a6cff';
+        for (let i = 0; i < 8; i++) vein(c + (VR() - 0.5) * 60, c + (VR() - 0.5) * 40, i / 8 * Math.PI * 2 + VR() * 0.5, 120 + VR() * 90, 3.2, 2);
+        g.shadowColor = '#5fe3ff'; g.strokeStyle = '#7fe8ff';
+        for (let i = 0; i < 4; i++) vein(c + (VR() - 0.5) * 40, c + (VR() - 0.5) * 30, i / 4 * Math.PI * 2 + 0.4, 70 + VR() * 40, 2.2, 1);
+      }));
+      const [mx, my] = spine[N >> 1], vw = W(mx, my, 0.045);
+      const vm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2).rotateY(Math.PI / 4), new THREE.MeshBasicMaterial({ map: vt, transparent: true, depthWrite: false, toneMapped: false }));
+      vm.position.copy(vw); vm.renderOrder = 1; world.add(vm);
+    }
+    // v28b: the crack glows in a few soft pools along its length (cyan at the heart, violet at the ends)
+    for (let i = 3; i < N; i += 3) { const [sx, sy] = spine[i], w = W(sx, sy, 0.12), mid = Math.abs(i / N - 0.5) < 0.2; halo.push({ p: w, c: col(mid ? 0x6ff0ff : 0xb38cff).multiplyScalar(0.5), s: 1.4 + wid[i] * 3 }); }
     const rw = W(...rift);
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(RL + 3, 4.2).rotateX(-Math.PI / 2).rotateY(Math.PI / 4).translate(rw.x, 0.16, rw.z),
-      (new THREE.MeshBasicMaterial({ map: glowTex, color: 0x3f7fd0, transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false, ...ADD })));
+      (new THREE.MeshBasicMaterial({ map: glowTex, color: 0x3f7fd0, transparent: true, opacity: 0.08, depthWrite: false, toneMapped: false, ...ADD })));
     world.add(pool); // v28: no light sheet over the Rift any more (it read as a glass pane)
     riftLight.position.set(rw.x, 0.35, rw.z);
     // v28: every lantern throws a soft pool of its own colour on the dust
