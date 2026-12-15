@@ -247,9 +247,12 @@ const GROUND_MAP = `{
   { float cr = abs(gN(wuv * 1.1 + 5.) - gN(wuv * 1.1 + 17.)); col *= 1. - .2 * (1. - smoothstep(.0, .012, cr)) * smoothstep(.3, .7, mk.b) * smoothstep(.45, .7, gN(wuv * .3 + 9.)); }
   // lanes: paler, finer packed dust with a soft edge
   gPath = smoothstep(.45, .7, mk.r + (nv - .5) * .35) * smoothstep(.1, .45, mk.b);
-  col = mix(col, vec3(.075, .048, .026) * (.85 + .5 * lum), gPath * .9);
+  { float pm = mk.r + (nv - .5) * .35, edge = smoothstep(.3, .47, pm) * (1. - smoothstep(.5, .7, pm)) * smoothstep(.1, .45, mk.b);
+    col = mix(col, col * .5, edge * .8); // v28b: the worn lane is pale packed dust with a darker trodden edge
+    col = mix(col, vec3(.82, .6, .34) * (.85 + .35 * lum), gPath * .8); }
   col *= .68 + .6 * smoothstep(.25, .75, gN(wuv * .16 + 81.));
   col = mix(col, col * vec3(.72, .7, .74), smoothstep(.55, .75, gN(wuv * .22 + 140.)) * .8);
+  col *= .92 + .16 * gN(wuv * .09 + 300.);
   diffuseColor.rgb *= col * vec3(.55, .52, .55) * (1. - .75 * mk.a);
 }`;
 const GROUND_NOR = `if (gPath > 9.) { vec3 pn = texture2D(tPathN, vWP.xz * .5).xyz * 2. - 1.; pn.xy *= gPath; normal = normalize((viewMatrix * vec4(normalize(vec3(pn.x, pn.z, pn.y)), 0.)).xyz); }`;
@@ -283,7 +286,7 @@ const isV22 = (u?: string) => !!u && u.includes('/img/v22/');
 const NOCAST = new Set(['tuft', 'tuft_tall', 'fern', 'string', 'stone']);
 interface PlotObj {
   key: string; p: TownPlot; sig: string; top: THREE.Vector3; pr: number; ws: number;
-  sprite?: THREE.Mesh; caster?: THREE.Mesh; extra: THREE.Object3D[]; art?: Art; ring?: THREE.Mesh;
+  sprite?: THREE.Mesh; caster?: THREE.Mesh; extra: THREE.Object3D[]; art?: Art; ring?: THREE.Mesh; arena?: THREE.Mesh;
   /** v17: instanced props on this plot (stones, stakes, the material pile); footed: stands on a footing */
   decor: Map<string, Inst[]>; footed: boolean;
   anim?: { t0: number; dur: number; kind: 'drop' | 'tap' }; base?: THREE.Vector3; hs: number; topY: number; sbY: number;
@@ -414,18 +417,18 @@ export function createTown(opts: TownOpts): Town | null {
     }
     if (arena) {
       // circuit lines: traces run out from the centre ring in branches and end in pads, like the key art's arena floor
-      g.shadowColor = '#fff'; g.shadowBlur = size / 90; g.strokeStyle = '#fff'; g.lineWidth = size / 170;
+      g.shadowColor = '#fff'; g.shadowBlur = size / 160; g.strokeStyle = '#fff'; g.lineWidth = size / 200;
       const ring = (r: number) => { g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); };
-      ring(c * 0.33); ring(c * 0.56);
+      ring(c * 0.5);
       for (let i = 0; i < 8; i++) {
         const a = i / 8 * Math.PI * 2 + Math.PI / 8, ca = Math.cos(a), sa = Math.sin(a);
-        g.beginPath(); g.moveTo(c + ca * c * 0.33, c + sa * c * 0.33); g.lineTo(c + ca * c * 0.76, c + sa * c * 0.76); g.stroke();
+        g.beginPath(); g.moveTo(c + ca * c * 0.4, c + sa * c * 0.4); g.lineTo(c + ca * c * 0.93, c + sa * c * 0.93); g.stroke();
         for (const e of [-1, 1]) {
-          const r0 = c * (0.42 + R() * 0.12), b = a + e * 0.32, r1 = r0 + c * 0.16;
-          g.beginPath(); g.moveTo(c + ca * r0, c + sa * r0); g.lineTo(c + Math.cos(b) * r1, c + Math.sin(b) * r1); g.lineTo(c + Math.cos(b) * c * 0.74, c + Math.sin(b) * c * 0.74); g.stroke();
-          g.beginPath(); g.arc(c + Math.cos(b) * c * 0.76, c + Math.sin(b) * c * 0.76, size / 110, 0, 7); g.fillStyle = '#fff'; g.fill();
+          // a right-angle branch: out sideways from the spoke, then parallel to it, ending in a pad
+          const r0 = c * (0.55 + R() * 0.1), d = c * 0.1 * e, px = -sa * d, py = ca * d, r1 = c * (0.86 + R() * 0.05);
+          g.beginPath(); g.moveTo(c + ca * r0, c + sa * r0); g.lineTo(c + ca * r0 + px, c + sa * r0 + py); g.lineTo(c + ca * r1 + px, c + sa * r1 + py); g.stroke();
         }
-        g.beginPath(); g.arc(c + ca * c * 0.78, c + sa * c * 0.78, size / 90, 0, 7); g.fillStyle = '#fff'; g.fill();
+        
       }
     }
   };
@@ -437,7 +440,7 @@ export function createTown(opts: TownOpts): Town | null {
   const runeMats = new Map<string, THREE.MeshStandardMaterial>();
   const runeMat = (v: number, tone: number, lit: number, arena: boolean) => {
     const k = `${v}|${tone}|${lit}|${arena}`; let m = runeMats.get(k);
-    if (!m) { m = track(new THREE.MeshStandardMaterial({ color: new THREE.Color(1.45, 1.5, 1.65), map: arena ? arenaTex : discTex[v % 3], emissiveMap: arena ? arenaGlow : glowTexR[v % 3], emissive: arena ? 0x3fe6ff : RUNE_COL[tone], emissiveIntensity: lit * (arena ? 1.35 : 1), roughness: 0.92, metalness: 0 }));
+    if (!m) { m = track(new THREE.MeshStandardMaterial({ color: arena ? new THREE.Color(0.82, 0.85, 0.92) : new THREE.Color(1.45, 1.5, 1.65), map: arena ? arenaTex : discTex[v % 3], emissiveMap: arena ? arenaGlow : glowTexR[v % 3], emissive: arena ? 0x3fe6ff : RUNE_COL[tone], emissiveIntensity: lit * (arena ? 0.32 : 1), roughness: 0.92, metalness: 0 }));
       shared.add(m); runeMats.set(k, m); }
     return m;
   };
@@ -528,6 +531,18 @@ export function createTown(opts: TownOpts): Town | null {
   // v28 crag: a faceted rock with a lit top (#8a7258) over dark sides (#2c2430), like the key art's rim stones
   const cragGeo = merge([paint(jitter(new THREE.DodecahedronGeometry(0.5, 0).translate(0, 0.42, 0), 0.25, 3), (q, n, c) => {
     c.copy(col(0x3a3430)).lerp(col(0x7a6e60), Math.max(0, n.y)).multiplyScalar(0.85 + 0.3 * hash3(q.x * 5, q.y * 5, q.z * 5)); })]);
+  // v28b slab: a flat-topped block of layered rock (the key art's mesa cliffs): a lit level top, banded strata down the
+  // sides, darker toward the foot. Stacked two or three high along the crest.
+  const slabMake = (sides: number, banded: boolean, seed: number) => merge([paint((() => { const g = new THREE.CylinderGeometry(0.5, 0.56, 0.5, sides, banded ? 4 : 2).translate(0, 0.25, 0), p = g.getAttribute('position') as THREE.BufferAttribute, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = (Math.atan2(v.z, v.x) + Math.PI * 2) % (Math.PI * 2), k = 1 + 0.16 * Math.sin(a * 3 + seed) + 0.12 * (hash3(Math.round(a * 4) % 25, 2, seed) - 0.5) - (v.y > 0.49 ? 0.04 : 0) + (banded && Math.round(v.y * 8) % 2 ? 0.035 : 0);
+      // a plain block's lid leans a little, like a broken-off mesa top
+      p.setXYZ(i, v.x * k, v.y + (!banded && v.y > 0.49 ? v.x * 0.14 : 0), v.z * k); } return g; })(), (q, n, c) => {
+    if (n.y > 0.4) { c.copy(col(0x5e6064)).multiplyScalar(0.8 + 0.35 * hash3(q.x * 4, 1, q.z * 4)); return; }
+    const band = banded ? Math.floor(q.y * 8 + hash3(q.x * 2, 0, q.z * 2) * 0.6) % 2 : 1;
+    const crev = q.y < 0.4 && Math.sin(Math.atan2(q.z, q.x) * 7 + seed * 3) > 0.93 ? 0.35 : 1; // vertical crevices down the faces
+    c.copy(col(band ? 0x8a7464 : 0x6e5c50)).multiplyScalar((0.75 + 0.4 * q.y) * crev * (0.9 + 0.2 * hash3(q.x * 6, q.y * 6, q.z * 6)) * (1 + 0.25 * Math.max(0, n.x - n.z))); })]);
+  // v28b slab: a flat-topped block of layered rock (the key art's mesa cliffs), banded or plain; stacked along the crest
+  const slabGeo = slabMake(7, true, 1.3), slabGeo2 = slabMake(5, false, 2.1), slabGeo3 = slabMake(4, false, 0.4);
   // v28 rune crates: a dark timber box with iron corners; each face carries one glyph that glows (cyan or violet)
   const crateFace = (glow: boolean) => (g: CanvasRenderingContext2D) => {
     g.fillStyle = glow ? '#000' : '#3e3a44'; g.fillRect(0, 0, 128, 128);
@@ -539,11 +554,13 @@ export function createTown(opts: TownOpts): Town | null {
   const crateMap = track(canvasTex(128, 128, crateFace(false))), crateGlow = track(canvasTex(128, 128, crateFace(true)));
   const crateMat = track(new THREE.MeshStandardMaterial({ map: crateMap, emissiveMap: crateGlow, emissive: 0x4fe8ff, emissiveIntensity: 1.6, roughness: 0.8 }));
   const crateMat2 = track(new THREE.MeshStandardMaterial({ map: crateMap, emissiveMap: crateGlow, emissive: 0xa874ff, emissiveIntensity: 1.6, roughness: 0.8 }));
-  const cableMat = track(new THREE.MeshStandardMaterial({ color: 0x15161c, roughness: 0.45, metalness: 0.3 }));
+  const cableMat = track(new THREE.MeshStandardMaterial({ color: 0x2a2026, roughness: 0.45, metalness: 0.3 }));
   const logGeo = merge([paint(new THREE.CylinderGeometry(0.06, 0.06, 1, 8).rotateZ(Math.PI / 2).translate(0, 0.06, 0), (q, n, c) => {
     c.copy(Math.abs(n.x) > 0.7 ? col(0xb08a5a) : col(0x5a4232)).multiplyScalar(0.85 + 0.25 * hash3(q.x * 9, q.y * 9, q.z * 9)); })]);
   const archMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, emissive: 0x34323e, emissiveIntensity: 1 }));
-  [crateMat, crateMat2, cableMat, archMat].forEach(m => shared.add(m));
+  const haloMat = track(new THREE.MeshBasicMaterial({ map: glowTex, color: 0x4fe8ff, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, ...ADD }));
+  const poolMat = track(new THREE.MeshBasicMaterial({ map: glowTex, color: 0x3fd8ff, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false, ...ADD }));
+  [crateMat, crateMat2, cableMat, archMat, haloMat, poolMat].forEach(m => shared.add(m));
   const STAND: Record<string, Part[]> = {
     box_wood: [{ geo: unitBox, mat: woodMat, local: I4 }], box_stone: [{ geo: unitBox, mat: blockMat, local: I4 }], box_metal: [{ geo: unitBox, mat: metalMat, local: I4 }],
     box_brass: [{ geo: unitBox, mat: brassMat, local: I4 }], string: [{ geo: unitBox, mat: stringMat, local: I4 }],
@@ -558,7 +575,7 @@ export function createTown(opts: TownOpts): Town | null {
     flowers: [{ geo: flowerGeo, mat: vcStd, local: I4 }], villager_a: [{ geo: villagerGeo(0x3f6b8a), mat: vcStd, local: I4 }], villager_b: [{ geo: villagerGeo(0x8a3f3f), mat: vcStd, local: I4 }],
     villager_c: [{ geo: villagerGeo(0x6a7a3a), mat: vcStd, local: I4 }], bed: [{ geo: bedGeo, mat: vcStd, local: I4 }], plaza: [{ geo: plazaGeo, mat: vcStd, local: I4 }], wallrun: [{ geo: wallGeo, mat: vcStd, local: I4 }],
     post: [{ geo: postGeo, mat: vcStd, local: I4 }], lamptop: [{ geo: lampTopGeo, mat: lampMat, local: I4 }], lamptop2: [{ geo: lampTopGeo, mat: lampMat2, local: I4 }],
-    crag: [{ geo: cragGeo, mat: vcStd, local: I4 }], runecrate: [{ geo: unitBox, mat: crateMat, local: I4 }], runecrate2: [{ geo: unitBox, mat: crateMat2, local: I4 }], log: [{ geo: logGeo, mat: vcStd, local: I4 }],
+    crag: [{ geo: cragGeo, mat: vcStd, local: I4 }], slab: [{ geo: slabGeo, mat: vcStd, local: I4 }], slab2: [{ geo: slabGeo2, mat: vcStd, local: I4 }], slab3: [{ geo: slabGeo3, mat: vcStd, local: I4 }], runecrate: [{ geo: unitBox, mat: crateMat, local: I4 }], runecrate2: [{ geo: unitBox, mat: crateMat2, local: I4 }], log: [{ geo: logGeo, mat: vcStd, local: I4 }],
   };
   // v20 painted props (public/img/v20/town): one texture and one material each, shared by every placement.
   const PROP_SPR: Record<string, [number, number]> = { pine: [242, 358], deadtree: [267, 359], oak: [273, 348], crystals: [335, 325], crates: [343, 303], barrels: [337, 274] };
@@ -597,7 +614,7 @@ export function createTown(opts: TownOpts): Town | null {
       for (const part of parts) {
         const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
         list.forEach((it, i) => { im.setMatrixAt(i, tm.multiplyMatrices(it.m, part.local)); if (tinted) im.setColorAt(i, it.c ?? white); });
-        im.castShadow = !NOCAST.has(name); im.receiveShadow = true; im.computeBoundingSphere();
+        im.castShadow = !NOCAST.has(name); im.receiveShadow = !name.startsWith('slab'); im.computeBoundingSphere(); // crest blocks: no cast shadow specks on their lids
         decorG.add(im); decorMeshes.push(im);
       }
     }
@@ -689,7 +706,7 @@ export function createTown(opts: TownOpts): Town | null {
     if (key === hoverKey) return; hoverKey = key;
     const o = key ? plots.get(key) : undefined;
     hoverRing.visible = !!o && !o.ring;
-    if (o) { hoverRing.position.set(o.top.x, 0.04, o.top.z); hoverRing.scale.setScalar(o.pr + 0.22); }
+    if (o) { const big = o.p.kind === 'big'; hoverRing.position.set(o.top.x, big ? o.top.y + 0.03 : 0.04, o.top.z); hoverRing.scale.setScalar(o.pr + (big ? 0.55 : 0.22)); }
     invalidate();
   }
   let layout: LayoutName | null = null;
@@ -820,7 +837,6 @@ export function createTown(opts: TownOpts): Town | null {
         if (seg++ % 3 === 0) { const lit2 = seg % 2 === 1; put(deco, 'post', wa.x, wa.z, { rot, s: lit2 ? 1.7 : 1 }); if (lit2) { const v2 = wallLamps.length % 2; put(deco, v2 ? 'lamptop2' : 'lamptop', wa.x, wa.z, { rot, s: 1.7 }); wallLamps.push(new THREE.Vector3(wa.x, 0.93, wa.z)); } }
       }
     }
-    { const w = W(kp[0], kp[1] - 2.3); put(deco, 'plaza', w.x, w.z, { s: 1.15, rot: Math.PI / 4 }); }
     const VIL = ['villager_a', 'villager_b', 'villager_c'];
     for (let i = 0, tries = 0; i < 0 && tries < 900; tries++) { // v28: no villagers (dark specks on the dust)
       const sx = x0 + R() * (x1 - x0), sy = y0 + R() * (y1 - y0), dq = dPath(sx, sy), dp = dPlot(sx, sy);
@@ -877,6 +893,7 @@ export function createTown(opts: TownOpts): Town | null {
     }
     // v28 key art: rune crates (two or three stacked, a glowing glyph on each face) by the lanes
     function crateAt(sx: number, sy: number) {
+      if (Math.hypot(sx - kp[0], sy - kp[1]) < prOf('keep') + 2.5) return; // v28b: keep the arena wall and its stair clear
       const n = 2 + Math.floor(R() * 2), w0 = W(sx, sy), rot = R() * 6.3;
       for (let j = 0; j < n; j++) {
         const s2 = 0.27 + R() * 0.06, up = j === 2, ox = up ? 0.08 : j * 0.42, w2 = W(sx + ox, sy + (up ? 0.12 : (R() - 0.5) * 0.2));
@@ -904,7 +921,7 @@ export function createTown(opts: TownOpts): Town | null {
       const sx = cx + (o.x - cx) * kk, sy = cy + (o.y - cy) * kk, front = sy < cy - (y1 - y0) * 0.25;
       if (crackHit(sx, sy) || dPlot(sx, sy) < 0.3 || dPath(sx, sy) < 0.5) continue;
       const back = sy > cy + (y1 - y0) * 0.1, s2 = (front ? 0.16 : back ? 0.5 : 0.32) + R() * (front ? 0.1 : back ? 0.45 : 0.25);
-      if (back) at('rock_d', sx, sy, { s: s2, rot: R() * 6.3, y: -0.12, c: 0xc0b8b0 }); else at('crag', sx, sy, { s: [s2 * (1.4 + R() * 0.6), s2 * (0.6 + R() * 0.7), s2 * (1.2 + R() * 0.6)], rot: R() * 6.3, y: -0.1 });
+      if (back) at('slab', sx, sy, { s: [s2 * 1.6, s2 * 0.55, s2 * 1.3], rot: R() * 6.3, y: -0.06 }); else at('crag', sx, sy, { s: [s2 * (1.4 + R() * 0.6), s2 * (0.6 + R() * 0.7), s2 * (1.2 + R() * 0.6)], rot: R() * 6.3, y: -0.1 });
       if (!front && R() < 0.5) at('crag', sx + (R() - 0.5) * 0.7, sy + (R() - 0.5) * 0.4, { s: s2 * 1.3, rot: R() * 6.3, y: -0.06 });
       i++;
     }
@@ -928,7 +945,7 @@ export function createTown(opts: TownOpts): Town | null {
         for (const [k, hf, , e] of ring) {
           const w2 = W(cx + (o.x - cx) * k, cy + (o.y - cy) * k, e === 0 ? -0.3 : e === 4 ? 0.01 : 0.01 + hh * hf * (e === 2 ? cr : 1));
           wpos.push(w2.x, w2.y, w2.z);
-          const c2 = e === 2 || e === 1 ? col(0x8a7e70) : e === 3 ? col(0x5a5048) : e === 4 ? col(0x4a4038) : col(0x3a3430);
+          const c2 = e === 2 || e === 1 ? col(0x7a6a5a) : e === 3 ? col(0x6a5a4e) : e === 4 ? col(0x5a4c42) : col(0x4a3e36);
           c2.multiplyScalar((0.85 + 0.3 * noise3(w2.x * 2, w2.y * 2, w2.z * 2)) * (e === 3 || e === 0 ? 0.85 + 0.3 * Math.sin(w2.y * 9) : 1)); wcol.push(c2.r, c2.g, c2.b);
         }
       }
@@ -939,11 +956,41 @@ export function createTown(opts: TownOpts): Town | null {
         const wn = wg.toNonIndexed(); wn.computeVertexNormals();
         const wm = new THREE.Mesh(wn, cliffMat); wm.castShadow = wm.receiveShadow = true; world.add(wm);
       }
-      // crags on the crest where the wall stands tall
-      for (let i = 0; i < n; i += 2) if (hgt[i] > 0.35 && Math.abs(outline[i].x - rift[0]) > RL / 2 + 1) {
-        const o = outline[i], sx = cx + (o.x - cx) * 0.97, sy = cy + (o.y - cy) * 0.97;
-        { at(i % 3 ? 'rock_d' : 'rock_a', sx, sy, { s: 0.22 + hgt[i] * 0.28 + R() * 0.12, rot: R() * 6.3, y: hgt[i] * 0.8, c: 0xc0b8b0 }); }
+      // v28b: the crest is a continuous wall of level mesa slabs, stacked from the foot of the wall to above its top,
+      // each course smaller and stepped in toward the town, as in the key art's cliffs
+      for (let i = 0; i < n; i += 2) {
+        // behind the Rift a single low course closes the rim, so the crack sits on a shelf with rock behind it
+        const byRift = Math.abs(outline[i].x - rift[0]) < RL / 2 + 0.8 && outline[i].y > cy;
+        if (!byRift && hgt[i] <= 0.45) continue;
+        const o = outline[i], H2 = byRift ? 0.55 : Math.max(0.9, hgt[i] * 1.3), nS = byRift ? 1 : H2 > 1.8 ? 3 : 2;
+        let yy = -0.05;
+        for (let k3 = 0; k3 < nS; k3++) {
+          const hf = 0.7 + R() * 0.6, f = 1 - k3 * 0.16, kk = 0.9 + k3 * 0.035, th = (H2 + 0.05) / nS * (0.9 + R() * 0.25); // terraces climb away from the town
+          const sx = cx + (o.x - cx) * kk, sy = cy + (o.y - cy) * kk, sz = (1.6 + R() * 0.45) * f * (vertical ? 0.7 : 1);
+          at(['slab', 'slab2', 'slab3'][Math.floor(R() * 3)], sx + (R() - 0.5) * 0.06, sy + (R() - 0.5) * 0.06, { s: [sz * (0.7 + R() * 0.65), th * 2 * hf, sz * (0.7 + R() * 0.55)], rot: R() * 6.3, y: yy });
+          yy += th * hf * 0.95;
+        }
       }
+    }
+    // v28b: a backing row of big dark blocks right on the rim behind the crest, so no sky shows between the blocks
+    for (let i = 1; i < outline.length; i += 2) {
+      const o = outline[i]; if (o.y < cy || Math.abs(o.x - rift[0]) < RL / 2 + 0.8) continue;
+      const hh = Math.min(2.4, Math.max(0, (o.y - cy) / ((y1 - y0) / 2)) * 2.0 + 0.3) * (vertical ? 0.75 : 1), sz = (1.5 + R() * 0.5) * (vertical ? 0.7 : 1);
+      at('slab2', cx + (o.x - cx) * 1.03, cy + (o.y - cy) * 1.03, { s: [sz, hh * 1.5, sz * 0.9], rot: R() * 6.3, y: -0.3 });
+    }
+    // v28b: a low ledge of rock blocks right on the rim behind the Rift, so no sky shows through the back of the bowl
+    for (let x = rift[0] - RL / 2 - 0.6; x <= rift[0] + RL / 2 + 0.6; x += 0.85) {
+      const sz = (1.0 + R() * 0.35) * (vertical ? 0.8 : 1), sy = rift[1] + 1.45 + R() * 0.2;
+      at(R() < 0.5 ? 'slab2' : 'slab3', x + 0.4 + (R() - 0.5) * 0.3, sy + 0.75, { s: [sz * (1.0 + R() * 0.4), (vertical ? 1.2 : 1.9) + R() * 0.9, sz], rot: R() * 6.3, y: -0.3 });
+    }
+    // v28b: the front lip is broken by a few low rock blocks and pines, as in the key art's foreground
+    for (let i = 0, tries = 0; i < (vertical ? 5 : 8) && tries < 600; tries++) {
+      const o = outline[Math.floor(R() * outline.length)]; if (o.y > cy - (y1 - y0) * 0.22) continue;
+      const sx = cx + (o.x - cx) * 0.985, sy = cy + (o.y - cy) * 0.985;
+      if (dPlot(sx, sy) < 0.5 || dPath(sx, sy) < 0.6) continue;
+      const sz = 0.55 + R() * 0.4; at('slab', sx, sy, { s: [sz * 1.2, 0.5 + R() * 0.5, sz], rot: R() * 6.3, y: -0.15 });
+      if (R() < 0.6 && sprFree(sx, sy - 0.3, 0.5)) spr.push(['pine', sx + (R() - 0.5) * 0.6, sy - 0.25, 0.5 + R() * 0.3]);
+      i++;
     }
     // a dark pine fringe along the back and the sides of the rim, between the outcrops
     for (let i = 0, tries = 0; i < (vertical ? 8 : 11) && tries < 1500; tries++) {
@@ -963,13 +1010,14 @@ export function createTown(opts: TownOpts): Town | null {
         if (v.length < 2) return;
         const curve = new THREE.CatmullRomCurve3(v); cab.push(new THREE.TubeGeometry(curve, Math.max(8, v.length * 6), r, 5, false));
       };
-      for (const [p0, p1] of Object.values(branch)) {
+      for (const [bk, [p0, p1]] of Object.entries(branch)) {
+        if (bk === 'plot') continue; // no cable runs to the Surveyor's empty plot
         const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); if (len < 0.8) continue;
         const nx = -(p1[1] - p0[1]) / len, ny = (p1[0] - p0[0]) / len, side = R() < 0.5 ? 1 : -1;
-        for (let c2 = 0; c2 < 1; c2++) {
-          const off = side * (0.42 + c2 * 0.09), pts: Spot[] = [];
-          for (let t = 0; t <= 1.001; t += 1 / Math.ceil(len * 1.5)) { const wv = Math.sin(t * Math.PI) * 0.18; pts.push([p0[0] + (p1[0] - p0[0]) * t + nx * (off + wv), p0[1] + (p1[1] - p0[1]) * t + ny * (off + wv)]); }
-          cable(pts, 0.06);
+        for (let c2 = 0; c2 < (len > 2 ? 2 : 1); c2++) {
+          const off = side * (0.42 + c2 * 0.14), pts: Spot[] = [];
+          for (let t = 0; t <= 1.001; t += 1 / Math.ceil(len * 1.5)) { const wv = Math.sin(t * Math.PI * 2) * 0.22 * Math.sqrt(Math.max(0, Math.sin(t * Math.PI))); pts.push([p0[0] + (p1[0] - p0[0]) * t + nx * (off + wv), p0[1] + (p1[1] - p0[1]) * t + ny * (off + wv)]); }
+          cable(pts, 0.08);
         }
       }
       if (cab.length) { const cm = new THREE.Mesh(mergeGeometries(cab), cableMat); cm.castShadow = false; cm.receiveShadow = true; world.add(cm); }
@@ -979,7 +1027,7 @@ export function createTown(opts: TownOpts): Town | null {
       const pts: THREE.Vector2[] = [];
       for (let i = 0; i < 40; i++) { const t = i / 40 * Math.PI * 2, rr = 1 + 0.12 * Math.sin(5 * t + 1) + 0.08 * Math.sin(11 * t);
         const w2 = W(rift[0] + Math.cos(t) * (RL / 2 + 0.9) * rr, rift[1] + 0.25 + Math.sin(t) * 1.35 * rr); pts.push(new THREE.Vector2(w2.x, -w2.z)); }
-      const bed = paint(new THREE.ShapeGeometry(new THREE.Shape(pts), 1).rotateX(-Math.PI / 2).translate(0, 0.02, 0), (q, _n, c2) => c2.copy(col(0x8e8a94)).multiplyScalar(0.8 + 0.35 * noise3(q.x * 1.5, 0, q.z * 1.5)));
+      const bed = paint(new THREE.ShapeGeometry(new THREE.Shape(pts), 1).rotateX(-Math.PI / 2).translate(0, 0.02, 0), (q, _n, c2) => c2.copy(col(0xb0a490)).multiplyScalar(0.8 + 0.35 * noise3(q.x * 1.5, 0, q.z * 1.5)));
       const bm = new THREE.Mesh(bed, cliffMat); bm.receiveShadow = true; world.add(bm);
       // the fence runs along the front of the bed, with a gap in the middle where the lane comes in
       for (let i = 22; i < 38; i++) {
@@ -1066,8 +1114,8 @@ export function createTown(opts: TownOpts): Town | null {
     // v28: every lantern throws a soft pool of its own colour on the dust
     {
       const qs: THREE.BufferGeometry[] = [];
-      halo.forEach(hh => { if (hh.p.y < 0.5) return; const g = new THREE.PlaneGeometry(hh.s * 1.6, hh.s * 1.6).rotateX(-Math.PI / 2).translate(hh.p.x, 0.05, hh.p.z);
-        const c2 = hh.c.clone().multiplyScalar(1.6), a2 = new Float32Array(12); for (let i = 0; i < 4; i++) a2.set([c2.r, c2.g, c2.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a2, 3)); qs.push(g); });
+      halo.forEach(hh => { if (hh.p.y < 0.5) return; const g = new THREE.PlaneGeometry(hh.s * 0.9, hh.s * 0.9).rotateX(-Math.PI / 2).translate(hh.p.x, 0.05, hh.p.z);
+        const c2 = hh.c.clone().multiplyScalar(0.9), a2 = new Float32Array(12); for (let i = 0; i < 4; i++) a2.set([c2.r, c2.g, c2.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a2, 3)); qs.push(g); });
       if (qs.length) { const pm = new THREE.Mesh(mergeGeometries(qs), new THREE.MeshBasicMaterial({ map: glowTex, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, ...ADD })); pm.renderOrder = 1; world.add(pm); }
     }
     // Points: still halos plus 150 motes.
@@ -1117,7 +1165,7 @@ export function createTown(opts: TownOpts): Town | null {
   const sigOf = (p: TownPlot) => `${p.kind}|${p.art ?? ''}|${(p.scale ?? 1).toFixed(3)}|${p.state}|${p.ring ? 1 : 0}`;
   function clearPlot(o: PlotObj) {
     for (const x of [o.sprite, o.caster, o.ring, ...o.extra]) if (x) { plotsG.remove(x); x.traverse(c => { const m = c as THREE.Mesh; if (m.geometry) m.geometry.dispose(); if (m.material && !shared.has(m.material as THREE.Material)) (m.material as THREE.Material).dispose(); }); }
-    o.sprite = o.caster = o.ring = undefined; o.extra = []; o.art = undefined; o.decor = new Map(); envDirty = true;
+    o.sprite = o.caster = o.ring = o.arena = undefined; o.extra = []; o.art = undefined; o.decor = new Map(); envDirty = true;
   }
   function buildPlot(p: TownPlot) {
     if (!layout) return;
@@ -1137,38 +1185,80 @@ export function createTown(opts: TownOpts): Town | null {
     if (p.kind !== 'npc') {
       const hh = [...p.key].reduce((a2, c2) => a2 * 33 + c2.charCodeAt(0), 5) >>> 0, big = p.kind === 'big';
       const lit = ghost ? 0.3 : footed ? 2.2 : 1.4, h = footed ? (big ? 0.2 : PH) : 0.1;
-      const rc = runeCircle(w.x, w.z, big ? pr + 1.15 : p.kind === 'chest' ? pr + 0.1 : pr + 0.3, h, hh % 3, (hh >> 3) % 2, lit, big);
+      const rc = runeCircle(w.x, w.z, big ? pr + 0.75 : p.kind === 'chest' ? pr + 0.1 : pr + 0.3, h, hh % 3, (hh >> 3) % 2, lit, big);
       plotsG.add(rc); o.extra.push(rc);
       if (big) {
-        // the arena's low ring wall with gothic spires and pointed arches standing round it, as in the key art
-        const parts: THREE.BufferGeometry[] = [], glows: THREE.BufferGeometry[] = [], R2 = pr + 1.18;
-        const stoneC = (q: THREE.Vector3, n2: THREE.Vector3, c2: THREE.Color) => c2.copy(col(0x8e8a98)).multiplyScalar((0.85 + 0.3 * hash3(q.x * 6, q.y * 6, q.z * 6)) * (1.15 + 0.35 * Math.max(0, n2.y)));
-        const wall = new THREE.TorusGeometry(R2, 0.09, 4, 64).rotateX(Math.PI / 2).scale(1, 1.6, 1).translate(0, h + 0.06, 0); parts.push(paint(wall, stoneC));
-        const arch = (a2: number, tall: number, k2: number) => {
-          // two piers, a pointed arch between them and a spire on each pier, facing the centre
-          const ca = Math.cos(a2), sa = Math.sin(a2), tx = -sa, tz = ca, span = 0.36;
-          for (const e of [-1, 1]) {
-            const px = ca * R2 + tx * span * e, pz = sa * R2 + tz * span * e;
-            parts.push(paint(new THREE.BoxGeometry(0.17, tall, 0.17).rotateY(-a2).translate(px, h + tall / 2, pz), stoneC));
-            parts.push(paint(new THREE.ConeGeometry(0.11, 0.36, 4).rotateY(Math.PI / 4 - a2).translate(px, h + tall + 0.18, pz), solid(0x3e4048, 0.15, k2 + e)));
-          }
-          for (let j = 0; j <= 6; j++) {
-            const t = j / 6, ang = t * Math.PI, ex = Math.cos(ang) * span, ey = Math.sin(ang) ** 0.7 * span * 1.15;
-            parts.push(paint(new THREE.BoxGeometry(0.09, 0.09, 0.14).rotateY(-a2).translate(ca * R2 + tx * ex, h + tall + ey - 0.05, sa * R2 + tz * ex), solid(0x5a6070, 0.12, j)));
-          }
-          glows.push(paint(new THREE.BoxGeometry(0.04, 0.14, 0.14).rotateY(-a2).translate(ca * (R2 + 0.06), h + tall * 0.7, sa * (R2 + 0.06)), solid(k2 % 2 ? 0x7af0ff : 0xc49cff)));
+        // v28b: the Keep is a gothic arena-temple built in 3D (the key art's centre), no painting: a ring wall of dressed
+        // blocks, pointed arches all round (tall at the back, low at the front so the circuit floor stays in view),
+        // buttress piers with pinnacles and rift lanterns, a raised dais with a brass ring and the Rift heart above it.
+        const parts: THREE.BufferGeometry[] = [], glows: THREE.BufferGeometry[] = [];
+        const R2 = pr + 0.78, hk = 0.8 * Math.min(1.25, Math.max(0.85, p.scale ?? 1)), lv = Math.round((hk / 0.8 - 0.85) / 0.1);
+        const stoneC = (q: THREE.Vector3, n2: THREE.Vector3, c2: THREE.Color) => c2.copy(col(0x6a706c)).multiplyScalar((0.82 + 0.3 * hash3(q.x * 5, q.y * 5, q.z * 5)) * (1.05 + 0.4 * Math.max(0, n2.y)) * (0.78 + 0.22 * Math.min(1, q.y / 1.2)));
+        const darkC = solid(0x3b3d42, 0.18, 3), trimC = solid(0x9a6a4a, 0.1, 5);
+        const dirOf = (t: number) => FRONT.clone().multiplyScalar(Math.cos(t)).addScaledVector(RIGHT, Math.sin(t));
+        // a pointed (equilateral) gothic arch outline: width wd, total height ht, springing at ht - wd * 0.866
+        const archPts = (wd: number, ht: number, n = 10) => {
+          const s = ht - wd * 0.866, pts: THREE.Vector2[] = [new THREE.Vector2(-wd / 2, 0), new THREE.Vector2(wd / 2, 0), new THREE.Vector2(wd / 2, s)];
+          for (let j = 1; j <= n; j++) { const a = Math.PI / 3 * j / n; pts.push(new THREE.Vector2(-wd / 2 + Math.cos(a) * wd, s + Math.sin(a) * wd)); }
+          for (let j = n - 1; j >= 1; j--) { const a = Math.PI / 3 * j / n; pts.push(new THREE.Vector2(wd / 2 - Math.cos(a) * wd, s + Math.sin(a) * wd)); }
+          pts.push(new THREE.Vector2(-wd / 2, s)); return pts;
         };
-        // arches stand where the Keep's painting does not cover them: along both flanks and the back corners
-        for (let i = 0; i < 12; i++) {
-          const a2 = i / 12 * Math.PI * 2, ox = Math.cos(a2) * R2, oz = Math.sin(a2) * R2;
-          const su = ox * RIGHT.x + oz * RIGHT.z, sv = ox * BACK.x + oz * BACK.z;
-          if (Math.abs(su) < R2 * 0.6 || sv < -R2 * 0.35) continue;
-          arch(a2, sv > 0 ? 1.35 : 1.0, i);
+        const face = (g: THREE.BufferGeometry, t: number, r: number, y = 0) => { const d2 = dirOf(t); return g.rotateY(Math.atan2(d2.x, d2.z)).translate(d2.x * r, y, d2.z * r); };
+        // arches turn to face the viewer wherever they stand on the ring (as in the key art), so none is seen edge-on
+        const faceF = (g: THREE.BufferGeometry, t: number, r: number, y = 0) => { const d2 = dirOf(t); return g.rotateY(Math.PI / 4).translate(d2.x * r, y, d2.z * r); };
+        // the ring wall: dressed blocks with a cap, open at the front where the steps come up
+        const NB = 40;
+        for (let i = 0; i < NB; i++) {
+          const t = (i + 0.5) / NB * Math.PI * 2; if (Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) < 0.36) continue;
+          const bw = 2 * Math.PI * R2 / NB * 0.94, bh = 0.38 + 0.08 * hash3(i, 1, 2);
+          parts.push(paint(face(new THREE.BoxGeometry(bw, bh, 0.3), t, R2, h + bh / 2), stoneC));
+          parts.push(paint(face(new THREE.BoxGeometry(bw * 1.02, 0.06, 0.36), t, R2, h + bh + 0.025), solid(0x8c9288, 0.12, i)));
         }
-        { const fw = FRONT.clone(); for (let k2 = 0; k2 < 3; k2++) { const st = new THREE.BoxGeometry(1.5 - k2 * 0.15, 0.07 * (3 - k2), 0.22).rotateY(Math.PI / 4); const d2 = R2 + 0.32 - k2 * 0.2; st.translate(fw.x * d2, 0.035 * (3 - k2), fw.z * d2); parts.push(paint(st, stoneC)); } }
-        const am = new THREE.Mesh(mergeGeometries(parts), archMat); am.position.set(w.x, 0, w.z); am.castShadow = true; am.receiveShadow = false;
+        // gothic arches round the ring: [angle from the front, height]
+        const AR: [number, number][] = [[0.95, 1.45], [1.65, 2.2], [2.35, 2.6], [Math.PI, 3.5]];
+        const gates: [number, number][] = []; for (const [t, ht] of AR) { gates.push([t, ht]); if (t < Math.PI - 0.01) gates.push([-t, ht]); }
+        gates.forEach(([t, ht0], gi2) => {
+          const ht = ht0 * hk, wd = 0.74 + (ht0 > 2.3 ? 0.14 : 0), fr = 0.12;
+          const outer = new THREE.Shape(archPts(wd + fr * 2, ht + fr * 0.9));
+          outer.holes.push(new THREE.Path(archPts(wd, ht)));
+          const g = new THREE.ExtrudeGeometry(outer, { depth: 0.26, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, -0.13);
+          parts.push(paint(faceF(g, t, R2, h + 0.02), stoneC));
+          // open arches (the arena floor shows through), with a keystone and a small rift light under the point
+          parts.push(paint(faceF(new THREE.BoxGeometry(0.1, 0.14, 0.24).translate(0, ht + fr * 0.6, 0), t, R2, h + 0.02), trimC));
+          glows.push(paint(faceF(new THREE.CircleGeometry(0.07, 8).translate(0, ht - wd * 0.6, 0.03), t, R2, h + 0.02), solid(gi2 % 2 ? 0x8ff4ff : 0xd2b0ff)));
+          // buttress piers with pinnacles on both sides of each arch
+          for (const e of [-1, 1]) {
+            const d2 = dirOf(t), tg = RIGHT, off = (wd / 2 + fr + 0.09) * e;
+            const px = d2.x * R2 + tg.x * off, pz = d2.z * R2 + tg.z * off, ph = ht * 0.82;
+            parts.push(paint(new THREE.BoxGeometry(0.24, ph, 0.32).rotateY(Math.PI / 4).translate(px, h + ph / 2, pz), stoneC));
+            parts.push(paint(new THREE.BoxGeometry(0.3, 0.07, 0.38).rotateY(Math.PI / 4).translate(px, h + ph, pz), gi2 % 2 ? trimC : solid(0x8c9288, 0.1, e)));
+            parts.push(paint(new THREE.ConeGeometry(0.15, 0.6 * hk, 4).rotateY(Math.PI / 2).translate(px, h + ph + 0.33 * hk, pz), solid(0x34363f, 0.15, gi2 + e)));
+            parts.push(paint(new THREE.SphereGeometry(0.04, 5, 4).translate(px, h + ph + 0.65 * hk, pz), trimC));
+          }
+        });
+        // rift lanterns on the wall, between the arches (cyan and violet, as in the key art)
+        [0.55, 1.3, 2.0, 2.75].forEach((t0, i) => { for (const e of [-1, 1]) {
+          const t = t0 * e, d2 = dirOf(t), lx = d2.x * (R2 - 0.02), lz = d2.z * (R2 - 0.02), ly = h + 0.5;
+          parts.push(paint(new THREE.BoxGeometry(0.05, 0.22, 0.05).translate(lx, ly - 0.02, lz), darkC));
+          parts.push(paint(new THREE.BoxGeometry(0.15, 0.04, 0.15).translate(lx, ly + 0.2, lz), darkC));
+          glows.push(paint(new THREE.BoxGeometry(0.1, 0.14, 0.1).translate(lx, ly + 0.11, lz), solid((i + (e > 0 ? 1 : 0)) % 2 ? 0x7af0ff : 0xc49cff)));
+        } });
+        // the front steps up to the arena floor
+        for (let k2 = 0; k2 < 3; k2++) { const sh2 = (h + 0.02) * (3 - k2) / 3 + 0.02, st = new THREE.BoxGeometry(1.5 - k2 * 0.12, sh2, 0.34); const d2 = R2 + 0.2 + k2 * 0.3; parts.push(paint(face(st, 0, d2, sh2 / 2), (q, n2, c2) => c2.set(n2.y > 0.7 ? 0x8a8d94 : 0x2e3036).multiplyScalar(0.9 + 0.2 * hash3(q.x * 5, q.y * 5 + k2, q.z * 5)))); }
+        // the dais: two drums, a brass ring and the Rift heart floating over a glow
+        const dr = pr * 0.62;
+        parts.push(paint(new THREE.CylinderGeometry(dr, dr + 0.08, 0.14, 40).translate(0, h + 0.07, 0), stoneC));
+        parts.push(paint(new THREE.CylinderGeometry(dr * 0.62, dr * 0.66, 0.12, 32).translate(0, h + 0.2, 0), solid(0x55585f, 0.12, 9)));
+        parts.push(paint(new THREE.TorusGeometry(dr * 0.5, 0.03, 4, 40).rotateX(Math.PI / 2).translate(0, h + 0.265, 0), trimC));
+        parts.push(paint(new THREE.TorusGeometry(dr - 0.06, 0.035, 4, 48).rotateX(Math.PI / 2).translate(0, h + 0.145, 0), trimC));
+        const hy = h + 0.85 + lv * 0.06;
+        glows.push(paint(new THREE.OctahedronGeometry(0.36, 0).scale(1, 1.6, 1).translate(0, hy, 0), (q, n2, c2) => c2.set(0x5ad0e0).multiplyScalar(0.5 + 0.4 * Math.max(0, n2.y + n2.x * 0.4))));
+        const am = new THREE.Mesh(mergeGeometries(parts), archMat); am.position.set(w.x, 0, w.z); am.castShadow = true; am.receiveShadow = true;
         const gm = new THREE.Mesh(mergeGeometries(glows), glowMat); gm.position.set(w.x, 0, w.z);
-        plotsG.add(am, gm); o.extra.push(am, gm);
+        const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.8), haloMat); halo.position.set(w.x, hy, w.z); halo.quaternion.copy(camera.quaternion); halo.renderOrder = 4;
+        const pool = new THREE.Mesh(new THREE.CircleGeometry(dr * 0.9, 40).rotateX(-Math.PI / 2), poolMat); pool.position.set(w.x, h + 0.27, w.z); pool.renderOrder = 1;
+        am.userData.key = p.key; o.arena = am; o.topY = hk * 2.9 + h; o.sbY = 0;
+        plotsG.add(am, gm, halo, pool); o.extra.push(am, gm, halo, pool);
       }
     }
     if (footed) {
@@ -1183,11 +1273,11 @@ export function createTown(opts: TownOpts): Town | null {
     }
     // A brass ring when there is something to take (a finished upgrade); hover and keyboard focus use the same ring.
     if (p.state === 'ready') {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(pr + 0.22, 0.035, 6, 72).rotateX(Math.PI / 2), ringMat);
-      ring.position.set(w.x, 0.04, w.z); ring.renderOrder = 1; plotsG.add(ring); o.ring = ring;
+      const big = p.kind === 'big', ring = new THREE.Mesh(new THREE.TorusGeometry(pr + (big ? 0.55 : 0.22), 0.035, 6, 72).rotateX(Math.PI / 2), ringMat);
+      ring.position.set(w.x, big ? w.y + 0.03 : 0.04, w.z); ring.renderOrder = 1; plotsG.add(ring); o.ring = ring;
     }
     envDirty = true;
-    if (p.art) {
+    if (p.art && p.kind !== 'big') { // v28b: the Keep is built in 3D, its painting is not used
       const sig = o.sig, url = p.art;
       loadArt(url).then(a => { const cur = plots.get(p.key); if (cur && cur.sig === sig) { placeSprite(cur, a); syncLabels(); shadowDirty(); invalidate(); } }).catch(() => {
         // art missing: never an empty slab; the building's materials wait stacked on the footing
@@ -1291,8 +1381,8 @@ export function createTown(opts: TownOpts): Town | null {
       const pin = o.p.state === 'locked' && o.p.kind === 'bld';
       const anchor = pin ? o.top.clone().setY(0.1) : o.top.clone().addScaledVector(FRONT, isV22(o.p.art) ? o.pr * 0.45 : o.pr * 0.8 + 0.1); anchor.y = pin ? 0.1 : 0.2;
       const [x, y] = toPx(anchor);
-      const [, ty] = o.sprite ? toPx(o.top.clone().addScaledVector(UP, o.topY)) : toPx(o.top.clone().addScaledVector(UP, 0.6));
-      const [, by] = o.sprite ? toPx(o.top.clone().addScaledVector(UP, o.sbY)) : [0, y];
+      const [, ty] = o.sprite || o.arena ? toPx(o.top.clone().addScaledVector(UP, o.topY)) : toPx(o.top.clone().addScaledVector(UP, 0.6));
+      const [, by] = o.sprite || o.arena ? toPx(o.top.clone().addScaledVector(UP, o.sbY)) : [0, y];
       el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
       el.style.setProperty('--h', `${Math.max(24, Math.round(y - ty))}px`);
       el.style.setProperty('--sb', `${Math.round(y - by)}px`);
@@ -1447,6 +1537,7 @@ export function createTown(opts: TownOpts): Town | null {
     // v23: a blocked ghost is drawn over every building, tinted red, so the player sees where it is and why it is refused
     if (mv.ghost) { const gm = mv.ghost.material as THREE.MeshBasicMaterial; gm.color.setRGB(...(ok ? [0.86, 1.02, 1.12] : [1.0, 0.34, 0.32]) as [number, number, number]); gm.opacity = ok ? 0.8 : 0.9; } placeGrid(...spot); gridPts.visible = true;
     if (mv.ghost && o?.sprite) mv.ghost.position.copy(o.sprite.position).add(new THREE.Vector3(w.x - o.top.x, 0, w.z - o.top.z));
+    else if (mv.ghost && o?.arena) mv.ghost.position.set(w.x, 0, w.z);
     if (ok !== mv.ok) { mv.ok = ok; mv.cb(ok); }
     invalidate();
   }
@@ -1515,11 +1606,13 @@ export function createTown(opts: TownOpts): Town | null {
       const ax = Math.min(AN - 1, Math.floor(h.uv.x * AN)), ay = Math.min(AN - 1, Math.floor((1 - h.uv.y) * AN));
       if (o.art.alpha[ay * AN + ax] > 70) return o.key;
     }
+    const arenas = [...plots.values()].map(o => o.arena).filter(m => m?.visible) as THREE.Mesh[];
+    const ah = arenas.length ? ray.intersectObjects(arenas, false)[0] : undefined; if (ah) return ah.object.userData.key;
     let best: string | null = null, bd = Infinity;
     for (const yPlane of [PH, 0]) {
       const t = (yPlane - ray.ray.origin.y) / ray.ray.direction.y; if (!(t > 0)) continue;
       const g = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
-      for (const o of plots.values()) { const d = Math.hypot(g.x - o.top.x, g.z - o.top.z); if (d < o.pr + (yPlane ? 0.1 : 0.45) && d < bd) { bd = d; best = o.key; } }
+      for (const o of plots.values()) { const d = Math.hypot(g.x - o.top.x, g.z - o.top.z); if (d < o.pr + (yPlane ? 0.1 : o.p.kind === 'big' ? 1.3 : 0.45) && d < bd) { bd = d; best = o.key; } }
       if (best) return best;
     }
     return null;
@@ -1608,7 +1701,7 @@ export function createTown(opts: TownOpts): Town | null {
         }
         invalidate();
       };
-      if (o.sprite || !o.p.art) start();
+      if (o.sprite || !o.p.art || o.p.kind === 'big') start();
       else { const sig = o.sig; let n = 0; const wait = () => { if (o.sig !== sig || n++ > 60) return; if (o.sprite) start(); else setTimeout(wait, 50); }; wait(); }
     },
     setLayout(pos, stage) {
@@ -1638,6 +1731,7 @@ export function createTown(opts: TownOpts): Town | null {
       const disc = new THREE.Mesh(new THREE.CircleGeometry(o.pr + 0.12, 48).rotateX(-Math.PI / 2), discMat); disc.renderOrder = 10; scene.add(disc);
       let ghost: THREE.Mesh | undefined;
       if (o.sprite) { const gm = (o.sprite.material as THREE.MeshBasicMaterial).clone(); gm.transparent = true; gm.opacity = 0.8; gm.color = new THREE.Color(0.86, 1.02, 1.12); gm.depthTest = false; gm.depthWrite = false; ghost = new THREE.Mesh(o.sprite.geometry, gm); ghost.quaternion.copy(o.sprite.quaternion); ghost.renderOrder = 11; scene.add(ghost); (o.sprite.material as THREE.MeshBasicMaterial).opacity = 0.3; (o.sprite.material as THREE.MeshBasicMaterial).transparent = true; }
+      if (!ghost && o.arena) { const gm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, color: new THREE.Color(0.86, 1.02, 1.12), depthTest: false, depthWrite: false, toneMapped: false }); ghost = new THREE.Mesh(o.arena.geometry.clone(), gm); ghost.position.copy(o.arena.position); ghost.renderOrder = 11; scene.add(ghost); o.extra.forEach(e => e.visible = false); }
       const L = LOf(layout); mv = { key, spot: L[key], ok: true, cb, ghost, disc };
       hostEl?.classList.add('t3-moving'); moveTo(...L[key]); cb(mv.ok);
       return true;
@@ -1646,8 +1740,9 @@ export function createTown(opts: TownOpts): Town | null {
       if (!mv) return null;
       const m = mv, o = plots.get(m.key); mv = null;
       scene.remove(m.disc); m.disc.geometry.dispose();
-      if (m.ghost) { scene.remove(m.ghost); (m.ghost.material as THREE.Material).dispose(); }
+      if (m.ghost) { scene.remove(m.ghost); (m.ghost.material as THREE.Material).dispose(); if (o?.arena) m.ghost.geometry.dispose(); }
       if (o?.sprite) (o.sprite.material as THREE.MeshBasicMaterial).opacity = 1;
+      if (o?.arena && (!soloKey || soloKey === o.key)) o.extra.forEach(e => e.visible = true);
       gridPts.visible = false; hostEl?.classList.remove('t3-moving'); invalidate();
       return commit && m.ok ? m.spot : null;
     },
@@ -1743,12 +1838,12 @@ export function createTown(opts: TownOpts): Town | null {
     },
     solo(key) {
       soloKey = key;
-      const others = [...plots.values()].filter(o => o.key !== key && o.sprite);
+      const others = [...plots.values()].filter(o => o.key !== key && !(mv && mv.key === o.key && o.arena));
       if (key) { enforceSolo(); shadowDirty(); invalidate(); return; }
       const rd = opts.reduced(), t = performance.now();
       others.sort((a, b) => a.top.z - b.top.z).forEach((o, i) => {
-        o.sprite!.visible = true; if (o.caster) o.caster.visible = true; o.extra.forEach(e => e.visible = true);
-        if (!rd) { o.anim = { t0: t + 200 + i * 160, dur: 750, kind: 'drop' }; anims.add(o); }
+        if (o.sprite) o.sprite.visible = true; if (o.caster) o.caster.visible = true; o.extra.forEach(e => e.visible = true);
+        if (!rd && o.sprite) { o.anim = { t0: t + 200 + i * 160, dur: 750, kind: 'drop' }; anims.add(o); }
       });
       shadowDirty(); invalidate();
     },
