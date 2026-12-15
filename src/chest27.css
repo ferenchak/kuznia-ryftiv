@@ -64,3 +64,53 @@ html #chestart.k-res .chest-img { filter: hue-rotate(48deg) saturate(.9) brightn
 .btn.vh27-hero small { color: #3a230b; }
 #again { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
 #again small { display: block; }
+
+/* v27c: the lid is its own piece and swings back on a hinge at its back edge. Knocks rattle it, light leaks through
+   the seam; after the reel it lifts (.lift), and under the flash the open chest takes over (.open). */
+.co-chest.co-split { position: relative; display: block; width: 86%; height: auto; aspect-ratio: 720 / 663; align-self: center; }
+.co-split > img { position: absolute; left: 0; width: 100%; }
+.co-split .co-body { top: 0; height: 100%; }
+.co-split .co-lid { top: 0; height: 39.5%; transform-origin: 50% 8%; transform: perspective(700px) rotateX(0deg); will-change: transform; }
+.co-split .co-gap { position: absolute; left: 6%; right: 6%; top: 26%; height: 22%; border-radius: 50%;
+  background: radial-gradient(closest-side, #fff6d8, color-mix(in srgb, var(--tc) 70%, #ffd27a) 45%, transparent 75%);
+  opacity: calc(var(--leak) * .9); filter: blur(4px); transition: opacity .25s; }
+.co-stage.knock .co-split .co-lid { animation: co-rattle .3s cubic-bezier(.3,1.6,.5,1); }
+.co-ov.lift .co-split .co-lid { animation: co-swing .5s cubic-bezier(.2,.9,.25,1.25) forwards; }
+.co-ov.lift .co-split .co-gap { opacity: 1; scale: 1.25 1.6; transition: opacity .15s, scale .45s ease-out; }
+.co-ov.lift .co-split { animation: co-heave .45s cubic-bezier(.3,1.5,.5,1); }
+.co-ov.lift .co-beam { opacity: .55; animation: co-beam .5s ease-out both; }
+.co-ov.open .co-shut { opacity: 0; transition: opacity .16s ease-in .06s; }
+.co-ov.open .co-open { animation: co-pop-in .45s cubic-bezier(.3,1.5,.5,1) both; }
+.co-ov.open.co-hero .co-open { filter: hue-rotate(-14deg) saturate(1.35) brightness(1.08) drop-shadow(0 14px 14px #000c) drop-shadow(0 0 28px var(--tc)); }
+.co-ov.open.co-gear .co-open { filter: hue-rotate(170deg) saturate(.75) brightness(1.02) drop-shadow(0 14px 14px #000c) drop-shadow(0 0 28px var(--tc)); }
+.co-ov.open.co-res .co-open { filter: hue-rotate(48deg) saturate(.9) brightness(.96) drop-shadow(0 14px 14px #000c) drop-shadow(0 0 28px var(--tc)); }
+@keyframes co-rattle { 0% { transform: perspective(700px) rotateX(0) translateY(0); } 30% { transform: perspective(700px) rotateX(22deg) translateY(-12%) rotate(1.5deg); } 60% { transform: perspective(700px) rotateX(-3deg) translateY(1%); } 100% { transform: perspective(700px) rotateX(0) translateY(0); } }
+@keyframes co-swing { 0% { transform: perspective(700px) rotateX(0) translateY(0); } 18% { transform: perspective(700px) rotateX(-6deg) translateY(3%); } 70% { transform: perspective(700px) rotateX(42deg) translateY(-34%) rotate(-2deg); } 100% { transform: perspective(700px) rotateX(36deg) translateY(-30%) rotate(-1.5deg); } }
+@keyframes co-heave { 0% { scale: 1 1; } 30% { scale: 1.05 .94; } 65% { scale: .98 1.04; } 100% { scale: 1 1; } }
+@keyframes co-pop-in { 0% { opacity: 1; scale: .97; } 45% { scale: 1.08; } 100% { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .co-split .co-lid { animation: none !important; } }
+.co-stage::after { content: ''; position: absolute; inset: 8% 10% 20%; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, #fffdf2, color-mix(in srgb, var(--tc) 60%, #fff) 40%, transparent 72%); }
+.co-ov.open .co-stage::after { animation: co-flash .5s ease-out; }
+@keyframes co-flash { 0% { opacity: 0; scale: .6; } 25% { opacity: .95; scale: 1; } 100% { opacity: 0; scale: 1.3; } }
+/* Tint only the chest pieces, so the light in the gap keeps the rarity colour. */
+.co-ov .co-chest.co-split { filter: drop-shadow(0 14px 14px #000c) drop-shadow(0 0 calc(var(--leak) * 9px) color-mix(in srgb, var(--tc) 50%, transparent)); }
+.co-hero .co-split > img { filter: hue-rotate(-14deg) saturate(1.35) brightness(1.08); }
+.co-gear .co-split > img { filter: hue-rotate(170deg) saturate(.75) brightness(1.02); }
+.co-res .co-split > img { filter: hue-rotate(48deg) saturate(.9) brightness(.96); }
+/* v27c: the 3D chest (chest3d.ts) takes the painted chest's place once it is ready. */
+.co-3d { position: relative; width: 100%; height: 100%; pointer-events: none; }
+.co-3d canvas { width: 100% !important; height: 100% !important; display: block; }
+.co-ov.has3d .co-shut, .co-ov.has3d .co-open { display: none; }
+.co-ov.has3d.in .co-3d { animation: co-drop .5s cubic-bezier(.3,1.4,.5,1) both; }
+.co-ov.has3d .co-stage { width: min(380px, 94vw); }
+.co-ov.has3d .co-3d { z-index: 2; }
+.co-ov.has3d .co-beam, .co-ov.has3d .co-glow { z-index: 0; }
+.co-ov.has3d .co-stage::after { z-index: 3; mix-blend-mode: screen; inset: 20% 18% 30%; }
+.co-ov.has3d.open .co-beam { opacity: .6; }
+/* v27c r2: in 3D the beam rises from the open chest as a soft cone, the view leans in a little, no confetti over the loot. */
+.co-ov.has3d.lift:not(.open) .co-beam { opacity: 0; animation: none; }
+.co-ov.has3d.open .co-beam { opacity: .5; margin-top: -120%; width: 60%; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  background: linear-gradient(to top, color-mix(in srgb, var(--tc) 70%, #fff) 0%, transparent 85%); filter: blur(6px); animation: co-beam .3s ease-out both; transform-origin: 50% 100%; }
+.co-ov.has3d .co-3d { transition: scale .6s cubic-bezier(.2,.8,.3,1); }
+.co-ov.has3d.lift .co-3d { scale: 1.05; }

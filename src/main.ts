@@ -1906,7 +1906,7 @@ async function openResChest() {
 function chestCeremony(tiers: { name: string; color: string; w: number }[], rar: number, kind: ChestKind): Promise<void> {
   const ov = document.createElement('div'); ov.className = `co-ov co-${kind}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening the ${CHEST_NAME[kind].toLowerCase()}`);
   ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><p class="co-kind">${CHEST_NAME[kind]}</p><div class="co-stage"><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
-    <img class="co-chest co-shut" src="/img/v18/chest-closed.webp" alt=""><img class="co-chest co-open" src="/img/v18/chest-open.webp" alt=""><span class="co-beam" aria-hidden="true"></span></div>
+    <div class="co-3d" aria-hidden="true"></div><div class="co-chest co-shut co-split"><span class="co-gap" aria-hidden="true"></span><img class="co-body" src="/img/v27/chest-body.webp" alt=""><img class="co-lid" src="/img/v27/chest-lid.webp" alt=""></div><img class="co-chest co-open" src="/img/v18/chest-open.webp" alt=""><span class="co-beam" aria-hidden="true"></span></div>
     <div class="co-reel"></div><p class="co-tier" aria-live="polite"></p>`;
   document.body.appendChild(ov); app.inert = true;
   const st = ov.querySelector<HTMLElement>('.co-stage')!, col = tiers[rar].color;
@@ -1914,20 +1914,29 @@ function chestCeremony(tiers: { name: string; color: string; w: number }[], rar:
   const skipFns: (() => void)[] = []; let skipping = false;
   const wait = (ms: number) => new Promise<void>(r => { const t = setTimeout(r, ms); skipFns.push(() => { clearTimeout(t); r(); }); });
   ov.addEventListener('click', () => { skipping = true; skipFns.splice(0).forEach(f => f()); });
+  // v27c: the real 3D chest with a hinged lid; the painted chest stays until it is ready (or when WebGL is missing).
+  let c3 = null as import('./chest3d').Chest3D | null;
+  const c3p = import('./chest3d').then(m => m.chest3d(ov.querySelector<HTMLElement>('.co-3d')!, col, kind, reduced)).then(c => { c3 = c; if (c) ov.classList.add('has3d'); return c; }).catch(() => null);
   return (async () => {
+    await Promise.race([c3p, new Promise(r => setTimeout(r, 900))]);
     if (reduced()) { ov.classList.add('open'); ov.querySelector('.co-tier')!.textContent = tiers[rar].name; await new Promise(r => setTimeout(r, 700)); }
     else {
       ov.classList.add('in'); sfx('chest'); await wait(450);
-      for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); sfx('thump'); buzz(30 + i * 20); await wait(380 - i * 60); }
+      for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); (c3 as import('./chest3d').Chest3D | null)?.knock(i); sfx('thump'); buzz(30 + i * 20); await wait(380 - i * 60); }
       const reel = spinReel(ov.querySelector<HTMLElement>('.co-reel')!, tiers, rar, skipping ? 200 : 2000);
+      (c3 as import('./chest3d').Chest3D | null)?.build(skipping ? 200 : 2000);
       ov.addEventListener('click', () => ov.querySelector<HTMLElement>('.rl')?.click(), { once: true });
       await reel;
       ov.querySelector('.co-tier')!.textContent = tiers[rar].name;
-      ov.classList.add('open'); sfx('lid'); buzz([60, 40, 120]);
-      fx.then(m => m.burst(st, parseInt(col.slice(1), 16))).catch(() => {});
+      // The lid swings back on its hinge, light spills out of the gap, then the chest stands open.
+      ov.classList.add('lift'); sfx('lid'); buzz([40, 30, 80]);
+      const c3n = c3 as import('./chest3d').Chest3D | null; if (c3n) { const o = c3n.open(); if (!skipping) await Promise.race([o, wait(520)]); }
+      else if (!skipping) await wait(340);
+      ov.classList.add('open'); buzz(120);
+      if (!c3) fx.then(m => m.burst(st, parseInt(col.slice(1), 16))).catch(() => {});
       await wait((col === TIER_COLOR[3] || col === TIER_COLOR[4]) ? 1500 : 1000);
     }
-    ov.classList.add('closing'); await new Promise(r => setTimeout(r, 220)); ov.remove();
+    ov.classList.add('closing'); await new Promise(r => setTimeout(r, 220)); ov.remove(); c3p.then(c => c?.dispose());
   })();
 }
 
