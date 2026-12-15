@@ -117,7 +117,11 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
   }
   const strikeAt = armed ? armed.strikeAt : A.attack ? Math.min(0.32, Math.max(0.08, strikeFrac * A.attack.getClip().duration / A.attack.timeScale)) : 0.14;
   let cur: THREE.AnimationAction | null = null;
-  const play = (a: THREE.AnimationAction | null, fade = 0.15) => { if (!a || a === cur) return; a.reset().play(); if (cur) cur.crossFadeTo(a, fade, false); cur = a; };
+  // v27 (animation review): walk and run hand over at the same point of the stride, so a switch never restarts the legs
+  const play = (a: THREE.AnimationAction | null, fade = 0.15) => { if (!a || a === cur) return; a.reset().play();
+    const g = (x: THREE.AnimationAction | null) => x === A.walk || x === A.run;
+    if (cur && g(cur) && g(a) && cur.isRunning()) { const cd = cur.getClip().duration, ad = a.getClip().duration; if (cd > 0) a.time = (cur.time / cd) * ad; fade = Math.max(fade, 0.2); }
+    if (cur) cur.crossFadeTo(a, fade, false); cur = a; };
   play(A.idle ?? A.run, 0);
   let yawNow = 0, atkT = 0, winT = 0, lean = 0, gaitNow: THREE.AnimationAction | null = null, lastFrac = 0;
   return {
@@ -152,11 +156,12 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
       if (atkT <= 0 && (winT <= 0 || (cur && !cur.isRunning()))) { const next = moving ? gait : (A.idle ?? A.run); play(next, cur === A.walk || cur === A.run ? 0.18 : 0.15); }
       gaitNow = moving ? gait : null;
       let d = yaw - yawNow; d = Math.atan2(Math.sin(d), Math.cos(d));
-      const turn = d * Math.min(1, dt * (snapTurn ? 26 : 12)); yawNow += turn;
+      // v27: turns are eased and speed-capped (a snap to the target was up to 77 degrees in one frame)
+      const cap = (snapTurn ? 16 : moving ? 11 : 8) * dt, turn = Math.sign(d) * Math.min(Math.abs(d) * Math.min(1, dt * (snapTurn ? 26 : 12)), cap); yawNow += turn;
       // A slight lean into turns (and a little forward while running), eased; none with reduced motion.
       const want = reduced.matches || !moving || dt <= 0 ? 0 : Math.max(-0.2, Math.min(0.2, -turn / dt * 0.045));
       lean += (want - lean) * Math.min(1, dt * 8);
-      pivot.rotation.set(reduced.matches || !moving ? 0 : 0.06 * Math.min(1, pace), yawNow, lean, 'YXZ');
+      pivot.rotation.set(reduced.matches || !moving ? 0 : 0.1 * Math.min(1, pace), yawNow, lean, 'YXZ');
       mixer.update(dt);
       armed?.update(dt, aimYaw); ring?.update(dt);
       // A footfall: the gait clip's time crossed one of its measured contact moments.

@@ -352,7 +352,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const loadRig = () => { if (o.heroModel) import('./hero3d').then(m => m.heroRig(o.heroModel!)).then(r => { if (ended) r?.dispose(); else rig = r; }).catch(() => {}); };
     if (want3d) import('./room3d').then(m => m.createRoom3D({ stage: root.querySelector<HTMLElement>('.hr-stage')!, W, H, WW, WH, top: ROOM_TOP, door: DOOR, spot: SPOT, ground: o.groundArt ?? '', floorArt: o.floorArt,
       props: pImg, foes: eImg, heroArt: heroImg, heroModel: o.heroModel, chestModel: o.chestModel, phone: matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600, reduced, onLost: drop3d }))
-      .then(r => { r3Done = true; if (!r) { loadRig(); return; } if (ended) { r.dispose(); return; } r3 = r; if (location.search.includes('debug3d')) (globalThis as { __r3?: unknown }).__r3 = r; cv.before(r.canvas); r.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8 }); r.theme(decade, rt === 'dark'); r.bridge(bridgeHalf); })
+      .then(r => { r3Done = true; if (!r) { loadRig(); return; } if (ended) { r.dispose(); return; } r3 = r; if (location.search.includes('debug3d')) (globalThis as { __r3?: unknown }).__r3 = r; cv.before(r.canvas); r.canvas.insertAdjacentHTML('afterend', '<i class="hr-vig" aria-hidden="true"></i>'); r.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8 }); r.theme(decade, rt === 'dark'); r.bridge(bridgeHalf); })
       .catch(() => { r3Done = true; loadRig(); });
     else loadRig();
     // White silhouettes of each foe, made once, for the hit flash (works the same on every browser).
@@ -1853,19 +1853,28 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (e.fuse && (e.k === 'wisp' || e.k === 'jelly')) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
       let top = e.y - hover - e.d.r * 1.6 * K, bottom = e.y;
       if (im.complete && im.naturalWidth) {
-        const g = e as Enemy & { gx?: number; gy?: number; gp?: number; gs?: number; fx?: number };
+        const g = e as Enemy & { gx?: number; gy?: number; gp?: number; gs?: number; fx?: number; vxs?: number; fsg?: number; fht?: number };
         const moved = g.gx === undefined ? 0 : Math.hypot(e.x - g.gx, e.y - g.gy!), dirx = g.gx === undefined ? 0 : e.x - g.gx;
-        // A stride about as long as the body is tall; how hard it moves is measured against its own top speed.
-        const rate = (fly ? 0.05 : 0.15) * Math.sqrt(24 / e.d.r) / K, full = Math.max(0.4, e.d.spd * frameDt * 0.6);
-        g.gx = e.x; g.gy = e.y; g.gp = (g.gp ?? e.max) + moved * rate; if (frameDt > 0) g.gs = (g.gs ?? 0) * 0.82 + Math.min(1, moved / full) * 0.18;
-        // A quick turn (a few frames, never edge-on) so a figure that changes direction doesn't read as a card flipping.
-        g.fx = (g.fx ?? (P.x < e.x ? -1 : 1)); if (Math.abs(dirx) > 0.4) g.fx += (Math.sign(dirx) - g.fx) * 0.4; else if (!moved) g.fx += ((P.x < e.x ? -1 : 1) - g.fx) * 0.08;
-        const ar = im.naturalHeight / im.naturalWidth, still = reduced() || e.stun > 0 || (e.hold ?? 0) > 0, gs = still ? 0 : g.gs ?? 0;
+        const ar = im.naturalHeight / im.naturalWidth, still = reduced() || e.stun > 0 || (e.hold ?? 0) > 0;
+        // v27 (animation review): one step is 0.3 of the figure's height, so the painted feet keep pace with the ground
+        // (slide was ~40% after the v26 shrink); the legs never cycle faster than 16 rad/s (charges used to strobe).
+        const hFig = s * ar * K, rate = fly ? 0.05 * Math.sqrt(24 / e.d.r) / K : Math.PI / (0.3 * Math.max(8, hFig)), full = Math.max(0.4, e.d.spd * frameDt * 0.6);
+        const kS = frameDt > 0 ? 1 - Math.exp(-frameDt * 12) : 0, kF = frameDt > 0 ? 1 - Math.exp(-frameDt * 14) : 0;
+        g.gx = e.x; g.gy = e.y; g.gp = (g.gp ?? e.max) + Math.min(moved * rate, 16 * frameDt + 1e-6); g.gs = (g.gs ?? 0) + (Math.min(1, moved / full) - (g.gs ?? 0)) * kS;
+        // Facing follows the smoothed sideways speed and turns only once the new side has held for a quarter second, so
+        // the weave never flips a figure back and forth; a turn eases through edge-on (|flip| down to 0.12) in ~0.15 s.
+        // Winding up, charging or recovering, a foe faces the hero.
+        if (frameDt > 0) g.vxs = (g.vxs ?? 0) + (dirx / frameDt - (g.vxs ?? 0)) * kF;
+        const locked = !!e.intent || (e.chargeT ?? 0) > 0 || (e.rec ?? 0) > 0;
+        const want = locked || !moved ? (P.x < e.x ? -1 : 1) : Math.abs(g.vxs ?? 0) > 0.35 * e.d.spd ? Math.sign(g.vxs!) : (g.fsg ?? (P.x < e.x ? -1 : 1));
+        if (want !== g.fsg) { g.fht = (g.fht ?? 0) + frameDt; if (g.fht >= (locked ? 0.06 : 0.25) || g.fsg === undefined) { g.fsg = want; g.fht = 0; } } else g.fht = 0;
+        g.fx = g.fx ?? g.fsg!; g.fx += (g.fsg! - g.fx) * kF;
+        const gs = still ? 0 : g.gs ?? 0;
         let sx = 1, sy = 1, jx = 0, alpha = 1, crouch = 0;
         // v16 attack poses: the tell crouches and rears back (a shooter leans further back), trembling in its last
         // third; the strike stretches along the lunge; a spit recoils; the recovery slumps a little (open to hits).
         if (!still && e.intent) { const k = Math.min(1, 1 - (e.intentT ?? 0) / (e.tellD ?? 0.8)); jx = k > 0.66 ? Math.sin(e.t * 60) * 1.5 * k : 0; crouch = k * (RANGED.has(e.k) ? 0.7 : 1); }
-        if (!still && (e.chargeT ?? 0) > 0) { sx *= 1.14; sy *= 0.9; crouch = Math.max(crouch, 0.5); }
+        if (!still && (e.chargeT ?? 0) > 0) { sx *= 1.14; sy *= 0.9; crouch = Math.max(crouch, 0.4); jx += Math.sin(e.t * 70) * 2; }
         if (!still && (e.rec ?? 0) > 0) { crouch = Math.max(crouch, 0.3); sy *= 0.97; }
         // v20 body motion (owner: foes slid): the whole figure bounces on each step and rolls side to side as it walks,
         // squashes as a foot lands and stretches as it pushes off; standing, it sways and breathes; the strike after a
@@ -1876,7 +1885,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           const tellK = e.intent ? Math.min(1, 1 - (e.intentT ?? 0) / (e.tellD ?? 0.8)) : 0;
           if (!e.intent && (gx.lastTell ?? 0) > 0.7) gx.strikeT = 0.22;
           gx.lastTell = tellK;
-          if ((gx.strikeT ?? 0) > 0) { gx.strikeT = Math.max(0, gx.strikeT! - frameDt); const k = Math.sin(Math.PI * (1 - gx.strikeT / 0.22)); sy *= 1 + 0.16 * k; sx *= 1 - 0.08 * k; lunge = 10 * K * k; crouch = 0; }
+          if ((gx.strikeT ?? 0) > 0) { gx.strikeT = Math.max(0, gx.strikeT! - frameDt); const u = 1 - gx.strikeT / 0.22, k = u < 0.27 ? u / 0.27 : Math.pow(1 - (u - 0.27) / 0.73, 3); sy *= 1 + 0.16 * k; sx *= 1 - 0.08 * k; lunge = 10 * K * k; crouch = 0; }
           if (!fly) { bounce = Math.abs(Math.sin(ph)) * gs * e.d.r * 0.22 * K; const land = Math.max(0, 1 - Math.abs(Math.sin(ph)) * 3) * gs; sx *= 1 + 0.09 * land; sy *= 1 - 0.1 * land + 0.05 * gs * Math.abs(Math.sin(ph)); }
           roll = (fly ? 0.03 : 0.1) * Math.sin(ph) * gs + 0.04 * Math.sin(e.t * 1.7 + e.max) * (1 - gs);
           const hit = Math.min(1, (e.hitFlash ?? 0) / 0.12);
@@ -1885,8 +1894,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (e.emerge) { const k = 1 - e.emerge / 0.9; alpha = k; sx *= 0.4 + 0.6 * k; sy *= 0.4 + 0.6 * k; }
         if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / 0.14); sx *= 0.3 + k * 0.9; sy *= 0.3 + k * 0.9; }
         const h0 = s * ar, h = h0 * K; bottom = e.y - h0 / 2 - e.d.r * 0.3 + h0;
-        pose.art = e.d.art; pose.col = e.d.elite || e.d.boss || e.d.mini || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; /* v18: common foes take the floor's hue, so violet means elite */ pose.x = e.x + jx + lunge * Math.sign(P.x - e.x || 1); pose.top = bottom - h; pose.w = s * K; pose.h = h;
-        pose.lift = hover + bounce; pose.flip = g.fx >= 0 ? Math.max(0.55, g.fx) : Math.min(-0.55, g.fx);
+        pose.art = e.d.art; pose.col = e.d.elite || e.d.boss || e.d.mini || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; /* v18: common foes take the floor's hue, so violet means elite */ const lux = e.vx ?? Math.sign(P.x - e.x || 1), luy = (e.vy ?? 0) * 0.6; pose.x = e.x + jx + lunge * lux; bottom += lunge * luy; pose.top = bottom - h; pose.w = s * K; pose.h = h;
+        pose.lift = hover + bounce; pose.flip = (g.fx >= 0 ? 1 : -1) * Math.max(0.12, Math.abs(g.fx));
         pose.rot = still ? 0 : roll; pose.sx = sx; pose.sy = sy; pose.alpha = alpha;
         pose.phase = g.gp; pose.stride = gs; pose.crouch = crouch; pose.recoil = still ? 0 : Math.max(Math.min(1, (e.hitFlash ?? 0) / 0.12), Math.min(1, (e.spit ?? 0) / 0.16) * 0.8);
         pose.breathe = still ? 0 : Math.sin(e.t * 2.4 + e.max) * (1 - gs); pose.time = still ? 0 : e.t;

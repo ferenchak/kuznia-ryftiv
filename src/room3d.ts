@@ -235,6 +235,23 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   }
   const rim = new THREE.DirectionalLight(pal.accent, 0.7); rim.position.set(5, 3, 6); scene.add(rim);
   const fill = new THREE.DirectionalLight(0xb8c8ff, 0.6); fill.position.set(X(WW) + 6, 7, Z(WH) + 12); fill.target.position.copy(mid); scene.add(fill, fill.target);
+  // v27 light (owner: "improve the lighting"): the flat wash becomes light and shade. The sky and key drop a little;
+  // four wall sconces throw warm pools on the deck (each a short-range light and a flame glow that flickers), and the
+  // gate spills its rune colour onto the floor once it opens. Rooms read deeper toward the corners.
+  hemi.intensity *= 0.78; key.intensity *= 0.88;
+  const glowC = document.createElement('canvas'); glowC.width = glowC.height = 64; { const g = glowC.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff6d8'); r.addColorStop(0.25, '#ffc070'); r.addColorStop(0.6, '#ff7a2f55'); r.addColorStop(1, '#ff7a2f00'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
+  const glowTex = new THREE.CanvasTexture(glowC); glowTex.colorSpace = THREE.SRGBColorSpace;
+  const glowMat = new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const rmFlicker = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sconces: { l: THREE.PointLight; f: THREE.Sprite; ph: number; i0: number }[] = [];
+  for (const fz of [0.22, 0.62]) for (const sx of [xL + 0.08, xR - 0.08]) {
+    const z = zF + (zN - zF) * fz, l = new THREE.PointLight(0xffa860, 12, 5.8, 1.5); l.position.set(sx + (sx < (xL + xR) / 2 ? 0.5 : -0.5), 1.5, z);
+    const f = new THREE.Sprite(glowMat); f.position.set(sx, 1.55, z); f.scale.setScalar(0.55); f.renderOrder = 4;
+    scene.add(l, f); sconces.push({ l, f, ph: sconces.length * 1.7, i0: 12 });
+  }
+  // a cool shaft from the rose window falls on the middle of the deck
+  const shaft = new THREE.SpotLight(0xcfe0ff, 26, 16, 0.42, 0.85, 1.2); shaft.position.set((gx0 + gx1) / 2, 9, zF + 1.2); shaft.target.position.set((gx0 + gx1) / 2, 0, zF + (zN - zF) * 0.48); scene.add(shaft, shaft.target);
+  const gateLight = new THREE.PointLight(pal.accent, 0, 6.5, 1.4); gateLight.position.set((gx0 + gx1) / 2, 1.1, zF + 0.7); scene.add(gateLight);
   const pmrem = new THREE.PMREMGenerator(renderer); const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; scene.environmentIntensity = 0.35; pmrem.dispose();
 
   // ---------- materials (shared) ----------
@@ -557,17 +574,18 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       float s1 = sin(ph), c1 = cos(ph);
       vec2 d = vec2(0.0); float wx = 0.0; // d in body heights; wx widens x around the centre line
       if (plan < 0.5) { // biped: halves scissor, the swinging foot lifts, the body rides high as the legs pass
-        float side = clamp(u * 5.0, -1.0, 1.0);
-        d.x += side * s1 * 0.085 * gs * legs;
-        d.y += max(0.0, side * c1) * 0.11 * gs * legs * (1.0 - legs * 0.3);
+        float side = clamp(u * 5.0, -1.0, 1.0), sw = smoothstep(0.05, 0.35, uG.y); // v27: a fixed stride; the phase carries speed
+        d.x += side * s1 * 0.11 * sw * legs;
+        d.y += max(0.0, side * c1) * 0.11 * sw * legs * (1.0 - legs * 0.3);
         d.y += hips * gs * (0.055 * abs(c1) - 0.02);
         d.x += gs * (0.09 * t + 0.025 * s1 * t);
         d.y += head * gs * 0.022 * cos(2.0 * ph - 1.1); d.x -= head * gs * 0.025 * sin(2.0 * ph - 1.1);
       } else if (plan < 1.5) { // four or more legs: front and back pairs out of phase, the spine rocks
         float front = smoothstep(-0.08, 0.08, u), q = ph + (1.0 - front) * 1.9, cq = cos(q);
         float sub = clamp((u - mix(-0.25, 0.25, front)) * 8.0, -1.0, 1.0), lg = 1.0 - smoothstep(0.0, 0.5, t);
-        d.x += sub * sin(q) * 0.09 * gs * lg;
-        d.y += max(0.0, sub * cq) * 0.07 * gs * lg;
+        float sw = smoothstep(0.05, 0.35, uG.y);
+        d.x += sub * sin(q) * 0.11 * sw * lg;
+        d.y += max(0.0, sub * cq) * 0.07 * sw * lg;
         d.y += hips * gs * (0.035 * u * 2.0 * sin(ph + 0.7) + 0.03 * abs(c1));
         d.x += gs * 0.04 * t;
         d.y += head * gs * 0.02 * cos(2.0 * ph - 1.0);
@@ -832,7 +850,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (Math.abs(dx) > 0.2) heroHold.scale.x = dx < 0 ? -1 : 1;
       return false;
     },
-    gate(down, lit, open) { bars.position.y = (1 - down) * 2.75; bars.visible = down > 0.02; mGateGlow.emissiveIntensity = open ? 0.35 + 1.6 * lit : 0; },
+    gate(down, lit, open) { bars.position.y = (1 - down) * 2.75; bars.visible = down > 0.02; mGateGlow.emissiveIntensity = open ? 0.35 + 1.6 * lit : 0; gateLight.intensity = open ? 2.5 + 6 * lit : 0.8; },
     chestOpen(open) {
       if (!chest || open === chestOpenNow) return; chestOpenNow = open;
       if (open && chestMixer && chestClips.length) { const a = chestMixer.clipAction(chestClips.find(c => /open/i.test(c.name)) ?? chestClips[0]); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.reset().play(); }
@@ -844,6 +862,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       for (let i = nTell; i < tells.length; i++) tells[i].visible = false;
       blobs.count = nBlob; blobs.instanceMatrix.needsUpdate = true; if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true;
       if (chestMixer && chestOpenNow) chestMixer.update(1 / 60);
+      if (!rmFlicker) { const t = t0 / 1000; for (const c of sconces) { const k = 1 + 0.07 * Math.sin(t * 9 + c.ph) + 0.05 * Math.sin(t * 23 + c.ph * 2); c.l.intensity = c.i0 * k; c.f.scale.setScalar(0.5 * k); } }
       if (!document.hidden && !lost) renderer.render(scene, camera);
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
@@ -855,7 +874,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       ro.disconnect(); actor?.dispose();
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
       for (const m of mats) m.dispose(); for (const r of [...foeRecs.values(), ...freeRecs]) { r.mat.dispose(); r.depth.dispose(); r.ringMat.dispose(); } foeGeo.dispose(); starTex.dispose(); chasmGeo.dispose(); edgeGeo.dispose();
-      for (const t of tells) (t.material as THREE.Material).dispose(); decalMat.dispose();
+      for (const t of tells) (t.material as THREE.Material).dispose(); decalMat.dispose(); glowMat.dispose(); glowTex.dispose();
       for (const m of foeTex.values()) for (const v of m.values()) v.tex.dispose(); for (const v of muted.values()) v.tex.dispose(); tex.dispose(); nrm.dispose(); for (const t of runTexs) t.dispose(); envRT.dispose();
       // A lost context keeps its listeners until it is restored (see onRestored); a live one is released now.
       if (!lost) { canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored); }

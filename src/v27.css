@@ -34,3 +34,6 @@
 .nb16.warp-l:has(.nb25-map) { background-position: 0 0, 0 0, 0 0, 0% 30%; }
 .nb25-map.dive { transform: scale(2.6); opacity: 0; filter: blur(4px); }
 @media (prefers-reduced-motion: reduce) { .nb25-isle .nb25-art, .nb24-threads line { animation: none; } .nb25-map { transition: none; } }
+
+/* v27 run: the corners of the room fall into shadow, so the lit deck in the middle reads deeper */
+.hr-stage .hr-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 78% 64% at 50% 52%, transparent 52%, #05060a8c 100%); }
