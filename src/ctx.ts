@@ -9,7 +9,7 @@ export interface COffer { id: string; hero: CHero; price: number; guild: string 
 export interface CState {
   wallet: string | null; gold: number; dust?: number; mats: Record<string, number>; hearts: number;
   heroes: CHero[]; items: CItem[]; scrolls: string[]; found: Record<string, { by: string; at: number }>;
-  chests: number; betaChest: boolean; keys: number; keysBought: number; bkeys?: number; pool: number[];
+  chests: number; gearCh?: number; hchest?: number; betaChest: boolean; keys: number; keysBought: number; bkeys?: number; pool: number[];
   flags: Record<string, boolean | number | string>; listings?: CListing[]; bought?: string[];
   trades?: { at: number; text: string; sig?: string }[]; bld?: Record<BId, number>; exped?: { ends: number; heroes: string[]; power: number }; guild?: string; xp?: number;
 }

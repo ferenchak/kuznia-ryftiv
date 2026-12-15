@@ -72,7 +72,7 @@ interface Listing { id: string; kind: 'hero' | 'item'; ref: string; price: numbe
 interface State extends EconState {
   v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
   heroes: Hero[]; items: Item[]; found: Record<string, { by: string; at: number }>; scrolls: string[];
-  chests: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
+  chests: number; gearCh?: number; hchest?: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
   raid: Raid | null; flags: Record<string, boolean | number | string>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
   bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
@@ -145,6 +145,9 @@ for (const h of S.heroes) {
 }
 // v27 test gift (owner, 2026-12-15): 20 Guild chests and 20 Guild keys, once, for saves that have played.
 if (!S.flags.gift27 && (S.xp ?? 0) > 0) { S.chests += 20; S.bkeys = (S.bkeys ?? 0) + 20; S.flags.gift27 = true; }
+// v27b: guild chests split into gear and resource chests (half each); testers get three hero chests to try the new chest
+if (!S.flags.ch3) { S.gearCh = Math.floor(S.chests / 2); S.flags.ch3 = true; }
+if (!S.flags.gift27h && (S.xp ?? 0) > 0) { S.hchest = (S.hchest ?? 0) + 3; S.flags.gift27h = true; }
 // ---------- progression ----------
 const XP_FOR = { forge: 20, recipe: 60, raid: 40, chest: 30, win: 25 } as const;
 const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
@@ -310,7 +313,7 @@ function render() {
 }
 function renderInner() {
   refreshEnergy(); dropStages(app);
-  const dot = (t: Tab) => ((t === 'home' && tab !== 'home' && isOpen('home')) && (raidAlert() || raidDone() || raidsReady() > 0 || giftsReady() > 0 || (!!S.exped && Date.now() >= S.exped.ends))) || (t === 'chests' && ((S.chests > 0 && (S.bkeys ?? 0) > 0) || S.keys > 0)) || (t === 'squad' && tab !== 'squad' && betterGear()) ? '<b class="dot"></b>' : '';
+  const dot = (t: Tab) => ((t === 'home' && tab !== 'home' && isOpen('home')) && (raidAlert() || raidDone() || raidsReady() > 0 || giftsReady() > 0 || (!!S.exped && Date.now() >= S.exped.ends))) || (t === 'chests' && (canOpenKind('hero') || canOpenKind('gear') || canOpenKind('res'))) || (t === 'squad' && tab !== 'squad' && betterGear()) ? '<b class="dot"></b>' : '';
   // Only the active tab shows its label; every tab carries an aria-label. Locked tabs (new saves) stay in place as dim locks.
   const dockBtn = (t: Tab, label = TAB_NAME[t]) => isOpen(t)
     ? `<button data-tab="${t}" class="dk ${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''} aria-label="${label}"><i class="dk-plate">${img(DOCK_IC[t] ?? 'ic-riftside', 'dk-ic', '')}${dot(t)}</i><span aria-hidden="true">${label}</span></button>`
@@ -400,7 +403,7 @@ function nextStep(): Step {
   const ready = S.builds?.find(b => Date.now() >= b.ends);
   if (ready) return { text: `${bDef(ready.id).name} is ready`, sub: 'Tap it to finish the upgrade.', tab: 'home', ring: ready.id };
   if (!S.items.length && matCount >= 2) return { text: 'Forge your first gear', sub: 'Ore is for the Furnace. Gear makes your hero stronger in every run.', tab: 'forge' };
-  if ((S.chests && S.bkeys) || S.keys) return { text: 'Open your chest', sub: 'A new hero, a Rift Heart and rare ore are inside.', tab: 'chests' };
+  if (canOpenKind('hero') || canOpenKind('gear') || canOpenKind('res')) return { text: 'Open your chest', sub: canOpenKind('hero') ? 'A new hero waits in the Hero chest.' : 'Gear and ore wait in the Temple.', tab: 'chests' };
   if (rollDay().paid === false && dailyAllDone()) return { text: 'Claim today\'s reward', sub: 'All three tasks are done: a Guild key and 60 gold.', tab: 'home', ring: 'tasks' };
   if (raidsReady()) return { text: 'Raiders are back', sub: 'Tap the Raid Gate to collect their haul.', tab: 'home', ring: 'gate' };
   if (energy() >= energyCap()) return { text: 'The Rift is restless', sub: `Energy is full at ${energyCap()}. Start a run before it goes to waste.`, tab: 'hold' };
@@ -642,7 +645,7 @@ function homeView() {
       ${locked ? '' : `<span class="plaque ${l >= B_MAX ? 'max' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : '<small>Build</small>'}</span>`}${tag}</button>`;
   };
   const lead = top3()[0] ?? S.heroes[0];
-  const canOpen = (S.chests > 0 && (S.bkeys ?? 0) > 0) || (S.keys > 0 && S.pool.some(n => n > 0));
+  const canOpen = canOpenKind('hero') || canOpenKind('gear') || canOpenKind('res');
   const d = rollDay(), taskBadge = (!d.paid && dailyAllDone() ? 1 : 0), giftBadge = giftsReady(), raidBadge = raidsReady();
   // v13: shortcuts; the red badge appears only when something can be claimed. v16 adds Raids and Upgrades.
   const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab, ic = '') =>
@@ -678,7 +681,7 @@ function homeView() {
       <div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>
       <div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Hordiy the Surveyor, on the last plot">${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : '<span class="npcpin">!</span>'}</button></div>
       <div class="t3l t3-vault" data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
-        ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open a chest. Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${(S.bkeys ?? 0) + S.keys} ${(S.bkeys ?? 0) + S.keys === 1 ? 'key' : 'keys'}"><span class="plaque has-take"><b>Temple of Keys</b><em class="take" aria-hidden="true">Open${S.chests > 1 ? ` ×${S.chests}` : ''}</em></span></button>`
+        ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open a chest. Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${(S.bkeys ?? 0) + S.keys} ${(S.bkeys ?? 0) + S.keys === 1 ? 'key' : 'keys'}"><span class="plaque has-take"><b>Temple of Keys</b><em class="take" aria-hidden="true">Open${S.chests + heroCh() > 1 ? ` ×${S.chests + heroCh()}` : ''}</em></span></button>`
           : `<button class="tb vault-obj" data-tab="chests" aria-label="Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><span class="plaque"><b>Temple of Keys</b>${S.chests ? `<i class="ct" aria-hidden="true">×${S.chests}</i>` : ''}</span></button>`}</div>
       <div class="t3l" data-pick="relics"><button class="tb" data-tab="relics" aria-label="Relic Hall: ${relicCount()} of ${RELICS.length} relics found"><span class="plaque"><b>Relic Hall</b>${relicNew() ? '<i class="updot" aria-hidden="true"></i>' : ''}</span></button></div>
       ${(() => { // v23: one bubble for all ready taps, on the front-most one, with the total they hold
@@ -1278,9 +1281,11 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
       // the 10-room tutorial is not the 50-room floor: it never opens the next depth
       if (delve ? (r.floorCleared && !tutorial) || (hs.r8?.[depth] ?? 0) >= 3 : sec >= 240) { hs.depth++; opened = hs.depth; }
     }
-    if (tutorial && r.floorCleared && !S.flags.tutChest) { S.flags.tutChest = true; S.chests++; chest = true; }
-    else if (deep && r.floorCleared) { S.chests += 2; chest = true; }
-    else if (!deep && !tutorial && (delve ? r.floorCleared : sec >= 300) && !(hs.c5 ??= []).includes(depth)) { hs.c5.push(depth); S.chests++; chest = true; }
+    if (tutorial && r.floorCleared && !S.flags.tutChest) { S.flags.tutChest = true; addChests(1); chest = true; }
+    else if (deep && r.floorCleared) { addChests(2); chest = true; }
+    else if (!deep && !tutorial && (delve ? r.floorCleared : sec >= 300) && !(hs.c5 ??= []).includes(depth)) { hs.c5.push(depth); addChests(1); chest = true; }
+    // v27b testnet trial: the guardian of floor 3 driven back gives the one hero chest a tester can earn
+    if (delve && !deep && !tutorial && r.floorCleared && depth >= 3 && !S.flags.tnPass) { S.flags.tnPass = true; S.hchest = (S.hchest ?? 0) + 1; chest = true; setTimeout(() => toast('Testnet trial passed: a Hero chest waits in the Temple.', 'epic'), 1800); }
     // Floor chests reached in this run open here; the track on the Rift screen keeps any left over.
     if (delve && !deep) for (const m of MS(depth)) if (reached >= m.at) { const p = payMs(`${depth}:${m.at}`); if (p) msGot.push(p); }
     if (delve) hs.fails = died ? (hs.fails ?? 0) + 1 : r.floorCleared ? 0 : hs.fails ?? 0;
@@ -1604,7 +1609,7 @@ async function startClash() {
   if (!res.win && res.retreat && !res.rounds) toast('The fight was interrupted, so the squad fell back.', 'warn');
   if (res.win) { gainXp('win'); r.mods.rare += 1;
     // The first win over each guardian always leaves a chest; later wins do one time in four.
-    if (!S.flags[`won-${rift.id}`] || rnd() < 0.25) { S.chests++; r.log.push('<b>A sealed chest</b> lay in its hoard. It waits in the Temple of Keys.'); setTimeout(() => toast('A guardian\'s chest waits in the Temple.', 'epic'), 400); }
+    if (!S.flags[`won-${rift.id}`] || rnd() < 0.25) { addChests(1); r.log.push('<b>A sealed chest</b> lay in its hoard. It waits in the Temple of Keys.'); setTimeout(() => toast('A guardian\'s chest waits in the Temple.', 'epic'), 400); }
     S.flags[`won-${rift.id}`] = true; r.mods.gold += 15 + rift.minPower / 5; r.mods.loot += 1; r.log.push(`<b>${g}.</b> Beaten in ${res.rounds} rounds. Its hoard is yours.`); }
   else { r.mods.loot -= 2; r.wound = true; r.log.push(`<b>${g}.</b> ${res.retreat ? 'The squad retreated' : 'The squad was beaten back'} and lost part of the haul.`); }
   r.ends = Date.now() + Math.max(1500, r.fight.paused ?? 0);
@@ -1791,86 +1796,129 @@ function oddsTable() {
     ${HEROES.map((d, j) => `<div class="orow" role="row"><span role="cell">${d.name.split(',')[0]}</span>${HERO_POOL.map(n => `<span role="cell">${f(n * w[j] / sum)}</span>`).join('')}</div>`).join('')}</div>`;
 }
 
-async function openChest(paid = false) {
+// v27b (owner, 2026-12-15): three chests instead of one.
+//  - Hero chest: heroes only, the rarest. Earned by passing the testnet trial (the guardian of floor 3, once), later
+//    opened with a bought Bridge key (each bought key brings its own hero chest). Draws from the fixed hero pool.
+//  - Gear chest: weapons and armour (two pieces). Opened with a Guild key.
+//  - Resource chest: ore, dust, gold, sometimes a Rift Heart or a recipe scroll. Opened with a Guild key.
+// Guild chests won in play are S.chests in total; S.gearCh of them are gear chests, the rest resource chests.
+type ChestKind = 'hero' | 'gear' | 'res';
+const gearCh = () => Math.min(S.chests, S.gearCh ?? 0), resCh = () => S.chests - gearCh();
+const heroCh = () => (S.hchest ?? 0) + (S.keys > 0 && S.pool.some(n => n > 0) ? S.keys : 0);
+/** Adds n guild chests, each a gear or a resource chest at even odds. */
+function addChests(n: number) { for (let i = 0; i < n; i++) { S.chests++; if (rnd() < 0.5) S.gearCh = (S.gearCh ?? 0) + 1; } }
+const canOpenKind = (k: ChestKind) => k === 'hero' ? heroCh() > 0 : (S.bkeys ?? 0) > 0 && (k === 'gear' ? gearCh() : resCh()) > 0;
+const CHEST_NAME: Record<ChestKind, string> = { hero: 'Hero chest', gear: 'Gear chest', res: 'Resource chest' };
+async function openChest(kind: ChestKind | boolean = 'res') {
   if (busy) return;
   busy = true;
-  try { await openChestInner(paid); } finally { busy = false; }
+  try { await openChestInner(kind === true ? 'hero' : kind === false ? (resCh() ? 'res' : 'gear') : kind); } finally { busy = false; }
 }
-async function openChestInner(paid = false) {
-  // A bought key comes with its own chest; a Guild key opens a chest won from a guardian.
-  if (paid ? !S.keys : !S.chests || !S.bkeys) return;
-  if (paid) S.keys--; else { S.chests--; S.bkeys!--; }
-  let rar: Tier = 0, serial: number | undefined;
-  if (paid) {
-    // Bought key: the fixed public pool. Each hero taken from it gets its serial within its tier.
-    const total = S.pool.reduce((a, b) => a + b, 0);
-    let x = rnd() * total;
-    for (let i = 4; i >= 0; i--) { if (x < S.pool[i]) { rar = i as Tier; break; } x -= S.pool[i]; }
-    S.pool[rar] = Math.max(0, S.pool[rar] - 1); serial = HERO_POOL[rar] - S.pool[rar];
-  } else {
-    let x = rnd() * 100; rar = 0;
-    for (let i = 0; i < GUILD_ODDS.length; i++) { if (x < GUILD_ODDS[i]) { rar = i as Tier; break; } x -= GUILD_ODDS[i]; }
-  }
-  gainXp('chest');
-  track('chest_opened', { rarity: rar, key_type: paid ? 'bought' : 'guild' });
-  await chestCeremony(rar, paid);
-  const firstChest = !S.flags.chest, firstPaid = paid && !S.flags.paidChest;
-  if (paid) S.flags.paidChest = true;
-  S.hearts++; S.flags.chest = true;
-  const relic = grantRelics([rollRelic(3, paid ? 1 : 0.3)])[0]; // v20: every chest holds a relic
-  // The common seven turn up most, the three oldest legends least: weights 6 / 3 / 2 / 1 by roster group.
+async function openChestInner(kind: ChestKind) {
+  if (!canOpenKind(kind)) return;
+  gainXp('chest'); S.flags.chest = true;
+  if (kind === 'hero') return openHeroChest();
+  S.bkeys!--; S.chests--; if (kind === 'gear') S.gearCh = Math.max(0, (S.gearCh ?? 0) - 1);
+  track('chest_opened', { kind, key_type: 'guild' });
+  return kind === 'gear' ? openGearChest() : openResChest();
+}
+const againBtn = (k: ChestKind) => { const n = k === 'hero' ? heroCh() : Math.min(S.bkeys ?? 0, k === 'gear' ? gearCh() : resCh()); return n > 0 ? `<button class="btn ghost big" id="again">Next chest<small>${n} left</small></button>` : ''; };
+function revealEnd(m: HTMLElement, k: ChestKind, goTo?: Tab) {
+  m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); if (goTo) go(goTo); else render(); });
+  m.querySelector('#again')?.addEventListener('click', () => { closeModal(m); render(); setTimeout(() => openChest(k), 240); });
+}
+async function openHeroChest() {
+  // A testnet hero chest opens free; otherwise a bought Bridge key (with its own chest) is spent.
+  const free = (S.hchest ?? 0) > 0;
+  if (free) S.hchest!--; else S.keys--;
+  // The rarest chest: Rare and up only, drawn by what is left in the fixed pool.
+  const LO = S.pool[2] + S.pool[3] + S.pool[4] > 0 ? 2 : 0;
+  const total = S.pool.slice(LO).reduce((a, b) => a + b, 0);
+  let x = rnd() * total, rar: Tier = LO as Tier;
+  for (let i = 4; i >= LO; i--) { if (x < S.pool[i]) { rar = i as Tier; break; } x -= S.pool[i]; }
+  S.pool[rar] = Math.max(0, S.pool[rar] - 1); const serial = HERO_POOL[rar] - S.pool[rar];
+  track('chest_opened', { kind: 'hero', rarity: rar, key_type: free ? 'testnet' : 'bought' });
+  const reelT = TIER.map((n, i) => ({ name: n, color: TIER_COLOR[i], w: S.pool[i] + (i === rar ? 1 : 0) })).slice(LO);
+  await chestCeremony(reelT, rar - LO, 'hero');
+  const firstPaid = !free && !S.flags.paidChest; if (!free) S.flags.paidChest = true;
+  S.hearts++;
   const def = (() => { const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]); let y = rnd() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < HEROES.length; i++) { if (y < w[i]) return HEROES[i]; y -= w[i]; } return HEROES[0]; })();
-  const cls = def.cls;
-  const hero: Hero = { id: uidGen(), hid: def.id, cls, name: def.name, rarity: rar, base: 10 + rar * 6 + def.rarity * 2 + Math.floor(rnd() * 4), src: paid ? 'pool' : 'guild', serial };
-  S.heroes.push(hero); milestones();
-  const mats: [El, Rarity][] = [];
-  for (let i = 0; i < 3; i++) { const el = pick(Object.keys(ELEMENTS) as El[]); const r: Rarity = rnd() < 0.1 ? 2 : 1; addMat(el, r); mats.push([el, r]); }
-  let scroll = '';
-  if (rnd() * 100 < CHEST_ODDS.recipeScroll) {
-    const hidden = RECIPES.filter(r => !S.found[r.key] && !S.scrolls.includes(r.key));
-    if (hidden.length) { const r = pick(hidden); S.scrolls.push(r.key); scroll = r.name; }
-  }
-  save(); sfx(rar >= 3 ? 'epic' : 'good');
+  const hero: Hero = { id: uidGen(), hid: def.id, cls: def.cls, name: def.name, rarity: rar, base: 10 + rar * 6 + def.rarity * 2 + Math.floor(rnd() * 4), src: 'pool', serial };
+  S.heroes.push(hero); milestones(); save(); sfx(rar >= 3 ? 'epic' : 'good');
   const m = modal(`<div class="panel reveal t${hero.rarity}" style="--rc:${TIER_COLOR[rar]}"><div class="rays"></div>
-    <small class="kicker">${TIER[hero.rarity]} ${def.name.split(',')[0]}${serial ? `, ${serial.toLocaleString('en')} of ${HERO_POOL[rar].toLocaleString('en')}` : ', Guild chest'}</small>
+    <small class="kicker">Hero chest, ${TIER[hero.rarity]}</small>
     <div class="revealrow"><div class="flip">${cardHTML(hero, hero.base, 'big')}</div>
-    <div class="loot">${firstChest ? '<p class="muted first-beat">The Heart inside beats once, then settles. Someone new walks out of the light.</p>' : firstPaid ? '<p class="muted first-beat">The key turns like it was cut for this lock alone. On the bridge, they say every one is.</p>' : ''}<p class="bio">${def.line}</p>
-      <div class="haul-grid sm"><span class="htile" style="--i:0">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span>
-      ${mats.map(([el, r], i) => `<span class="htile r${r}" style="--i:${i + 1};--rc:${RARITY_COLOR[r]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[r]}</em></span>`).join('')}<span class="htile relic t${relic.r}" style="--i:${mats.length + 1};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${relic.fresh ? 'New ' : ''}${TIER[relic.r]} relic</em></span></div>
-      ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}</div></div>
-    <div class="row2">${(S.chests > 0 && (S.bkeys ?? 0) > 0 && !paid) || (paid && S.keys > 0) ? `<button class="btn ghost big" id="again">Next chest<small>${paid ? S.keys : Math.min(S.chests, S.bkeys ?? 0)} left</small></button>` : ''}<button class="btn primary big" id="ok">Add to squad</button></div></div>`);
-  m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); render(); });
-  m.querySelector('#again')?.addEventListener('click', () => { closeModal(m); render(); setTimeout(() => openChest(paid), 240); });
+    <div class="loot">${firstPaid ? '<p class="muted first-beat">The key turns like it was cut for this lock alone. On the bridge, they say every one is.</p>' : ''}<p class="bio">${def.line}</p>
+      <div class="haul-grid sm"><span class="htile" style="--i:0">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span></div></div></div>
+    <div class="row2">${againBtn('hero')}<button class="btn primary big" id="ok">Add to squad</button></div></div>`);
+  revealEnd(m, 'hero');
+}
+const ITEM_W = [60, 30, 9, 1]; // gear chest: Common, Rare, Mythic, Legendary pieces
+function rollItem(r: Rarity): Item {
+  const rec = pick(RECIPES.filter(x => x.slot === 'weapon' || x.slot === 'armor')), quality = 50 + Math.floor(rnd() * 46);
+  const power = Math.round(rec.base * (1 + r * 0.6) * (0.5 + quality / 100)), els = [...new Set(rec.key.split('+'))] as El[];
+  const props = els.map(e => `${ELEMENTS[e].prop} +${Math.round(power / els.length / 2) + r}`);
+  return { id: uidGen(), name: rec.name, slot: rec.slot, rarity: r, quality, power, props, by: 'Temple of Keys', serial: r === 3 ? ++S.legendSerial : undefined, icon: rec.icon };
+}
+async function openGearChest() {
+  const roll = () => { let x = rnd() * 100; for (let i = 0; i < 4; i++) { if (x < ITEM_W[i]) return i as Rarity; x -= ITEM_W[i]; } return 0 as Rarity; };
+  const rs = [roll(), roll()].sort((a, b) => b - a) as Rarity[];
+  await chestCeremony(RARITY.map((n, i) => ({ name: n, color: RARITY_COLOR[i], w: ITEM_W[i] })), rs[0], 'gear');
+  const got = rs.map(rollItem); S.items.push(...got); const relic = grantRelics([rollRelic(3, 0.2)])[0];
+  save(); sfx(rs[0] >= 2 ? 'epic' : 'good');
+  const m = modal(`<div class="panel haul" style="--rc:${RARITY_COLOR[rs[0]]}"><small class="kicker">Gear chest</small><h2>${got.length} pieces of gear and a relic</h2>
+    <div class="haul-grid">${got.map((it, i) => `<span class="htile r${it.rarity}" style="--i:${i};--rc:${RARITY_COLOR[it.rarity]}">${itemImg(it.icon, 'mimg')}<small>${it.name}</small><em>${RARITY[it.rarity]} ${slotName(it.slot)}, power ${it.power}</em></span>`).join('')}
+    <span class="htile relic t${relic.r}" style="--i:${got.length};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${relic.fresh ? 'New ' : ''}${TIER[relic.r]} relic</em></span></div>
+    <div class="row2">${againBtn('gear')}<button class="btn primary big" id="ok">Equip in Heroes</button></div></div>`);
+  revealEnd(m, 'gear', 'squad');
+}
+async function openResChest() {
+  // the reel picks how rich the chest is: Normal, Rich, Hoard, Treasury
+  const RES = [{ name: 'Normal', color: '#5fcf5a', w: 66 }, { name: 'Rich', color: '#3fa8ff', w: 24 }, { name: 'Hoard', color: '#a066ff', w: 8 }, { name: 'Treasury', color: '#ffc247', w: 2 }];
+  let x = rnd() * 100, q = 0; for (let i = 0; i < 4; i++) { if (x < RES[i].w) { q = i; break; } x -= RES[i].w; }
+  await chestCeremony(RES, q, 'res');
+  const k = [1, 2, 3, 5][q], mats: [El, Rarity][] = [];
+  for (let i = 0; i < 3 + 2 * k; i++) { const el = pick(Object.keys(ELEMENTS) as El[]); const r: Rarity = rnd() < 0.06 * k ? 2 : 1; addMat(el, r); mats.push([el, r]); }
+  const gold = Math.round((120 + rnd() * 80) * k), dust = Math.round((30 + rnd() * 20) * k), heart = q >= 2 || rnd() < 0.2;
+  S.gold += gold; S.dust = (S.dust ?? 0) + dust; if (heart) S.hearts++;
+  let scroll = ''; if (rnd() * 100 < CHEST_ODDS.recipeScroll * k) { const hidden = RECIPES.filter(r => !S.found[r.key] && !S.scrolls.includes(r.key)); if (hidden.length) { const r = pick(hidden); S.scrolls.push(r.key); scroll = r.name; } }
+  save(); sfx(q >= 2 ? 'epic' : 'loot');
+  const sum = new Map<string, number>(); for (const [el, r] of mats) sum.set(`${el}:${r}`, (sum.get(`${el}:${r}`) ?? 0) + 1);
+  const m = modal(`<div class="panel haul" style="--rc:${RES[q].color}"><small class="kicker">Resource chest, ${RES[q].name}</small><h2>Into the storehouse</h2>
+    <div class="haul-grid"><span class="htile gold" style="--i:0"><i class="coin big"></i><small>+${gold} gold</small></span><span class="htile" style="--i:1">${img('ic-dust-sm', 'mimg')}<small>+${dust} Rift Dust</small></span>${heart ? `<span class="htile" style="--i:2">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span>` : ''}
+    ${[...sum].map(([key, n], i) => { const [el, r] = key.split(':') as [El, string]; return `<span class="htile r${r}" style="--i:${i + 3};--rc:${RARITY_COLOR[+r]}">${matImg(el)}<small>${n} × ${ELEMENTS[el].name}</small><em>${RARITY[+r]}</em></span>`; }).join('')}</div>
+    ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}
+    <div class="row2">${againBtn('res')}<button class="btn primary big" id="ok">Take it to the forge</button></div></div>`);
+  revealEnd(m, 'res', 'forge');
 }
 
-// v27 chest ceremony (owner: "no opening animation"): a full-screen moment. The chest drops onto the altar, knocks
-// three times with light leaking from its seams, a rarity reel spins below it and settles on the tier already drawn,
-// then the lid bursts open in that tier's colour. Tap anywhere skips ahead. Reduced motion: one short fade.
-function chestCeremony(rar: Tier, paid: boolean): Promise<void> {
-  const tiers = (paid ? TIER : TIER.slice(0, GUILD_ODDS.length)).map((n, i) => ({ name: n, color: TIER_COLOR[i], w: paid ? [60, 25, 10, 4, 1][i] : GUILD_ODDS[i] }));
-  const ov = document.createElement('div'); ov.className = 'co-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Opening the chest');
-  ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><div class="co-stage"><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
+// v27 chest ceremony (owner: "no opening animation"): a full-screen moment inside the dimmed Temple. The chest drops
+// onto the altar, knocks three times with light leaking from its seams, a rarity reel spins below it and settles on the
+// result already drawn, then the lid bursts open in that colour. Tap anywhere skips ahead. Reduced motion: a short fade.
+function chestCeremony(tiers: { name: string; color: string; w: number }[], rar: number, kind: ChestKind): Promise<void> {
+  const ov = document.createElement('div'); ov.className = `co-ov co-${kind}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening the ${CHEST_NAME[kind].toLowerCase()}`);
+  ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><p class="co-kind">${CHEST_NAME[kind]}</p><div class="co-stage"><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
     <img class="co-chest co-shut" src="/img/v18/chest-closed.webp" alt=""><img class="co-chest co-open" src="/img/v18/chest-open.webp" alt=""><span class="co-beam" aria-hidden="true"></span></div>
     <div class="co-reel"></div><p class="co-tier" aria-live="polite"></p>`;
   document.body.appendChild(ov); app.inert = true;
-  const st = ov.querySelector<HTMLElement>('.co-stage')!, col = TIER_COLOR[rar];
+  const st = ov.querySelector<HTMLElement>('.co-stage')!, col = tiers[rar].color;
   ov.style.setProperty('--tc', col);
-  const wait = (ms: number) => new Promise<void>(r => { const t = setTimeout(r, ms); skipFns.push(() => { clearTimeout(t); r(); }); });
   const skipFns: (() => void)[] = []; let skipping = false;
+  const wait = (ms: number) => new Promise<void>(r => { const t = setTimeout(r, ms); skipFns.push(() => { clearTimeout(t); r(); }); });
   ov.addEventListener('click', () => { skipping = true; skipFns.splice(0).forEach(f => f()); });
   return (async () => {
-    if (reduced()) { ov.classList.add('open'); ov.querySelector('.co-tier')!.textContent = TIER[rar]; await new Promise(r => setTimeout(r, 700)); }
+    if (reduced()) { ov.classList.add('open'); ov.querySelector('.co-tier')!.textContent = tiers[rar].name; await new Promise(r => setTimeout(r, 700)); }
     else {
-      ov.classList.add('in'); await wait(450);
+      ov.classList.add('in'); sfx('chest'); await wait(450);
       for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); sfx('thump'); buzz(30 + i * 20); await wait(380 - i * 60); }
       const reel = spinReel(ov.querySelector<HTMLElement>('.co-reel')!, tiers, rar, skipping ? 200 : 2000);
       ov.addEventListener('click', () => ov.querySelector<HTMLElement>('.rl')?.click(), { once: true });
       await reel;
-      ov.querySelector('.co-tier')!.textContent = TIER[rar];
+      ov.querySelector('.co-tier')!.textContent = tiers[rar].name;
       ov.classList.add('open'); sfx('lid'); buzz([60, 40, 120]);
       fx.then(m => m.burst(st, parseInt(col.slice(1), 16))).catch(() => {});
-      await wait(rar >= 3 ? 1500 : 1000);
+      await wait((col === TIER_COLOR[3] || col === TIER_COLOR[4]) ? 1500 : 1000);
     }
     ov.classList.add('closing'); await new Promise(r => setTimeout(r, 220)); ov.remove();
   })();
@@ -2273,7 +2321,7 @@ function bind() {
   document.getElementById('gate-up')?.addEventListener('click', () => buildingSheet('gate'));
   app.querySelectorAll<HTMLButtonElement>('[data-ava]').forEach(b => b.onclick = () => { S.avatar = b.dataset.ava; save(); sfx('equip'); render(); });
   app.querySelectorAll<HTMLButtonElement>('[data-crest]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.crest!.split(':'); const c = crest(); S.crest = k === 'e' ? [+v, c[1]] : [c[0], +v]; save(); sfx('tap'); render(); });
-  document.getElementById('hub-open')?.addEventListener('click', () => { if (S.chests && S.bkeys) openChest(false); else if (S.keys && S.pool.some(n => n > 0)) openChest(true); else go('chests'); });
+  document.getElementById('hub-open')?.addEventListener('click', () => { const k = (['hero', 'gear', 'res'] as ChestKind[]).find(canOpenKind); if (k) openChest(k); else go('chests'); });
   document.getElementById('q-tasks')?.addEventListener('click', tasksSheet);
   document.getElementById('q-gift')?.addEventListener('click', giftSheet);
   document.getElementById('q-raid')?.addEventListener('click', () => openRaidSend());
@@ -2307,9 +2355,8 @@ function bind() {
   document.getElementById('event')?.addEventListener('click', showEncounter);
   document.getElementById('fight')?.addEventListener('click', startClash);
   document.getElementById('loot')?.addEventListener('click', loot);
-  document.getElementById('open')?.addEventListener('click', () => openChest(false));
-  document.getElementById('open-paid')?.addEventListener('click', () => openChest(true));
-  document.getElementById('claim')?.addEventListener('click', () => { S.betaChest = true; S.chests++; save(); sfx('good'); render(); toast('Beta tester chest claimed. Open it with a Guild key.'); });
+  document.getElementById('open')?.addEventListener('click', e => openChest(((e.currentTarget as HTMLElement).dataset.kind ?? 'res') as ChestKind));
+  document.getElementById('claim')?.addEventListener('click', () => { S.betaChest = true; addChests(1); save(); sfx('good'); render(); toast('Beta tester chest claimed. Open it with a Guild key.'); });
   app.querySelectorAll<HTMLButtonElement>('[data-gear]').forEach(b => b.onclick = () => { const [hid, slot] = b.dataset.gear!.split(':'); gearPicker(hid, slot); });
   app.querySelectorAll<HTMLButtonElement>('[data-h3d]').forEach(b => b.onclick = () => { const h = S.heroes.find(x => x.id === b.dataset.h3d); if (h) heroShowcase(h); });
   app.querySelectorAll<HTMLButtonElement>('[data-fuse]').forEach(b => b.onclick = () => { if (b.dataset.armed) return fuse(b.dataset.fuse!); b.dataset.armed = '1'; b.textContent = 'Tap again: the weaker copy is used up'; b.classList.add('primary'); });

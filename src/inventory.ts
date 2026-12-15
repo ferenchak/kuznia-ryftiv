@@ -62,7 +62,10 @@ function entries(): Entry[] {
   S.scrolls.filter(k => !S.found[k]).forEach(k => { const r = RECIPES.find(x => x.key === k); if (r) out.push({ key: `scroll:${k}`, kind: 'other', name: r.name, rname: '', rank: -1, tc: NEUTRAL, n: 1, at: -4, fact: 'Scroll', art: glyph('scroll') }); });
   if (S.bkeys) out.push({ key: 'bkey', kind: 'keys', name: 'Guild key', rname: '', rank: -1, tc: NEUTRAL, n: S.bkeys, at: -5, art: `<img class="g16-item" src="/img/v18/key-guild.webp" alt="">` });
   if (S.keys) out.push({ key: 'key', kind: 'keys', name: 'Bridge key', rname: '', rank: -1, tc: NEUTRAL, n: S.keys, at: -6, art: `<img class="g16-item" src="/img/v18/key-bridge.webp" alt="">` });
-  if (S.chests) out.push({ key: 'chest', kind: 'keys', name: 'Guild chest', rname: '', rank: -1, tc: NEUTRAL, n: S.chests, at: -7, art: `${glyph('chest')}${limg('chest-sm', 'g16-item', '')}` });
+  { const g = S.gearCh ?? 0, r = Math.max(0, S.chests - g), h = S.hchest ?? 0;
+    if (h) out.push({ key: 'hchest', kind: 'keys', name: 'Hero chest', rname: '', rank: -1, tc: NEUTRAL, n: h, at: -8, art: `${glyph('chest')}${limg('chest-sm', 'g16-item k-hero', '')}` });
+    if (g) out.push({ key: 'gchest', kind: 'keys', name: 'Gear chest', rname: '', rank: -1, tc: NEUTRAL, n: g, at: -7, art: `${glyph('chest')}${limg('chest-sm', 'g16-item k-gear', '')}` });
+    if (r) out.push({ key: 'chest', kind: 'keys', name: 'Resource chest', rname: '', rank: -1, tc: NEUTRAL, n: r, at: -7, art: `${glyph('chest')}${limg('chest-sm', 'g16-item k-res', '')}` }); }
   return out;
 }
 
@@ -94,15 +97,17 @@ const WHAT: Record<string, [string, string]> = {
   dust: ['Rift Dust from runs and patrols.', 'Spent on hero levels and buildings.'],
   heart: ['A Rift Heart from a chest.', 'Add it to a smelt for a Legendary craft: quality 80+ and one Mythic ore.'],
   scroll: ['A recipe scroll from a chest.', 'Shows a recipe you have not forged yet. Forge it to add it to the Book.'],
-  bkey: ['A Guild key, earned in play. Bound to you.', 'Opens a Guild chest: Common to Rare.'],
-  key: ['A Bridge key, cut on the bridge and bought on the Market.', 'Opens its own chest from the fixed pool, the only source of Mythic and Legendary heroes.'],
-  chest: ['A Guild chest, won from guardians. Bound to you, never sold.', 'Open it with a Guild key in the Temple.'],
+  bkey: ['A Guild key, earned in play. Bound to you.', 'Opens a Gear chest or a Resource chest.'],
+  key: ['A Bridge key, cut on the bridge and bought on the Market.', 'Opens a Hero chest: the only source of Mythic and Legendary heroes.'],
+  chest: ['A Resource chest, won from guardians. Bound to you, never sold.', 'Ore, gold, Rift Dust and a scroll. Open it with a Guild key in the Temple.'],
+  gchest: ['A Gear chest, won from guardians. Bound to you, never sold.', 'Two weapons or armour pieces and a relic. Open it with a Guild key in the Temple.'],
+  hchest: ['A Hero chest, the rarest chest. Earned by passing the testnet trial on floor 3.', 'Holds heroes only. Open it in the Temple, no key needed.'],
 };
 function openEntry(key: string) {
   if (key.startsWith('it:')) return openItem(key.slice(3));
   const e0 = entries().find(e => e.key === key); if (!e0) return;
   const kind = key.startsWith('ore:') ? 'ore' : key.startsWith('scroll:') ? 'scroll' : key;
-  const go: Record<string, [string, string]> = { ore: ['Open the Forge', 'forge'], dust: ['Level up heroes', 'squad'], heart: ['Open the Forge', 'forge'], scroll: ['Open the Book', 'book'], bkey: ['Open a chest', 'chests'], key: ['Open a chest', 'chests'], chest: ['Open in the Temple', 'chests'] };
+  const go: Record<string, [string, string]> = { ore: ['Open the Forge', 'forge'], dust: ['Level up heroes', 'squad'], heart: ['Open the Forge', 'forge'], scroll: ['Open the Book', 'book'], bkey: ['Open a chest', 'chests'], key: ['Open a chest', 'chests'], chest: ['Open in the Temple', 'chests'], gchest: ['Open in the Temple', 'chests'], hchest: ['Open in the Temple', 'chests'] };
   sheet('inv', () => {
     const e = entries().find(x => x.key === key) ?? { ...e0, n: 0 };
     return `${closeBtn()}<div class="sh16-art small" style="--tc:${e.tc}">${e.art}</div>
