@@ -223,7 +223,7 @@ function loadProps() {
 interface Inst { m: THREE.Matrix4; c?: THREE.Color }
 // Ground: one textured top for the whole island. A mask (R path, G dug earth, B distance from the rim, A contact shade)
 // mixes grass, slate cobble and earth; the path edge breaks along the cobbles, the grass darkens to earth at the rim.
-const GROUND_HEAD = `uniform sampler2D tGrass, tGrass2, tPath, tPathN, tDirt, tMask, tHole; uniform vec4 uBox; varying vec3 vWP; float gPath = 0.;
+const GROUND_HEAD = `uniform sampler2D tGrass, tGrass2, tPath, tPathN, tDirt, tMask, tHole; uniform vec4 uBox; uniform vec2 uKeep; varying vec3 vWP; float gPath = 0.;
 float gH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gH(i), gH(i + vec2(1, 0)), f.x), mix(gH(i + vec2(0, 1)), gH(i + vec2(1, 1)), f.x), f.y); }
 `;
@@ -231,17 +231,28 @@ const GROUND_MAP = `{
   vec2 wuv = vWP.xz;
   if (texture2D(tHole, (wuv - uBox.xy) * uBox.zw).r > .5) discard;
   vec4 mk = texture2D(tMask, (wuv - uBox.xy) * uBox.zw);
-  float nv = gN(wuv * .5) * .65 + gN(wuv * 1.6 + 7.) * .35;
-  vec3 grass = mix(texture2D(tGrass, wuv * .28).rgb, texture2D(tGrass2, wuv * .21 + .37).rgb, smoothstep(.4, .7, nv) * .55);
-  vec3 dirt = texture2D(tDirt, wuv * .42).rgb;
-  vec3 col = mix(dirt * vec3(.62, .64, .7), grass * vec3(1.5, 1.68, .9) * (.86 + .4 * nv), smoothstep(.02, .4, mk.b));
-  col = mix(col, dirt * vec3(1.45, 1.38, 1.3), smoothstep(.38, .62, mk.g + (nv - .5) * .4));
-  vec3 pt = texture2D(tPath, wuv * .5).rgb;
-  gPath = smoothstep(.42, .6, mk.r + (dot(pt, vec3(.3, .59, .11)) - .22) * 1.2) * smoothstep(.1, .45, mk.b);
-  col = mix(col, pt * vec3(1.42, 1.3, 1.36), gPath);
-  diffuseColor.rgb *= col * (1. - .5 * mk.a);
+  // v28 (owner key art "Grow the town"): a dusty ochre plateau, not grass. Two scales of noise lay darker trodden
+  // patches and paler blown dust over the dirt texture; the rim falls to dark earth.
+  float nv = gN(wuv * .45) * .6 + gN(wuv * 1.7 + 7.) * .3 + gN(wuv * 5.3 + 3.) * .1;
+  vec3 d0 = texture2D(tDirt, wuv * .36).rgb, d1 = texture2D(tDirt, wuv * .11 + .37).rgb;
+  float lum = dot(mix(d0, d1, .4), vec3(.3, .59, .11));
+  vec3 dust = mix(vec3(.16, .11, .065), vec3(.33, .23, .12), smoothstep(.2, .85, nv)) * (.6 + 1.1 * lum);
+  dust = mix(dust, vec3(.11, .11, .045), smoothstep(.62, .85, gN(wuv * .55 + 63.)) * .55);
+  dust = mix(dust, vec3(.22, .16, .1), smoothstep(.55, .9, gN(wuv * .7 + 21.)) * .6);
+  dust = mix(dust, vec3(.24, .22, .2), smoothstep(.7, .95, gN(wuv * 1.3 + 40.)) * .35);
+  vec3 col = mix(vec3(.05, .03, .02), dust, smoothstep(.05, .85, mk.b) * (.55 + .45 * smoothstep(.3, .9, mk.b)));
+  col = mix(col, vec3(.3, .22, .14) * (.8 + .5 * lum), smoothstep(.38, .62, mk.g + (nv - .5) * .4));
+  col = mix(col, vec3(.11, .11, .035) * (.8 + .6 * lum), smoothstep(.4, .65, gN(wuv * .6 + 63.)) * (1. - smoothstep(.7, 1., mk.b)) * .95);
+  col = mix(col, vec3(.6, .41, .2) * (.85 + .4 * lum), (1. - smoothstep(3.2, 6.8, length(wuv - uKeep))) * .95);
+  { float cr = abs(gN(wuv * 1.1 + 5.) - gN(wuv * 1.1 + 17.)); col *= 1. - .2 * (1. - smoothstep(.0, .012, cr)) * smoothstep(.3, .7, mk.b) * smoothstep(.45, .7, gN(wuv * .3 + 9.)); }
+  // lanes: paler, finer packed dust with a soft edge
+  gPath = smoothstep(.45, .7, mk.r + (nv - .5) * .35) * smoothstep(.1, .45, mk.b);
+  col = mix(col, vec3(.075, .048, .026) * (.85 + .5 * lum), gPath * .9);
+  col *= .68 + .6 * smoothstep(.25, .75, gN(wuv * .16 + 81.));
+  col = mix(col, col * vec3(.72, .7, .74), smoothstep(.55, .75, gN(wuv * .22 + 140.)) * .8);
+  diffuseColor.rgb *= col * vec3(.55, .52, .55) * (1. - .75 * mk.a);
 }`;
-const GROUND_NOR = `if (gPath > .01) { vec3 pn = texture2D(tPathN, vWP.xz * .5).xyz * 2. - 1.; pn.xy *= gPath; normal = normalize((viewMatrix * vec4(normalize(vec3(pn.x, pn.z, pn.y)), 0.)).xyz); }`;
+const GROUND_NOR = `if (gPath > 9.) { vec3 pn = texture2D(tPathN, vWP.xz * .5).xyz * 2. - 1.; pn.xy *= gPath; normal = normalize((viewMatrix * vec4(normalize(vec3(pn.x, pn.z, pn.y)), 0.)).xyz); }`;
 // Cliffs: the rock texture projected from three sides (the cliff mesh has no usable UVs), over the tier colours.
 const CLIFF_HEAD = `uniform sampler2D tCliff, tHole; uniform vec4 uBox; varying vec3 vWP; varying vec3 vWN;\n`;
 const CLIFF_MAP = `{ if (vWP.y > -.08 && texture2D(tHole, (vWP.xz - uBox.xy) * uBox.zw).r > .5) discard;
@@ -300,10 +311,10 @@ export function createTown(opts: TownOpts): Town | null {
 
   // Light: the same rig as the run rooms. Warm key from the back left (the painted art is lit from the top left),
   // a cool sky fill over warm earth bounce, the Rift's own cyan glow.
-  const hemi = new THREE.HemisphereLight(0xd8d0f4, 0x5a4a3a, 1.3); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffd6a8, 3.0);
+  const hemi = new THREE.HemisphereLight(0xa9b2e8, 0x4a3a2a, 1.15); scene.add(hemi); // v28: a night sky over warm dust
+  const sun = new THREE.DirectionalLight(0xffdcb0, 2.7);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
-  sun.shadow.camera.layers.enable(1);
+  sun.shadow.camera.layers.enable(1); sun.shadow.intensity = 0.6;
   scene.add(sun, sun.target);
   const riftLight = new THREE.PointLight(PAL.cyan, 5, 4, 1.4); scene.add(riftLight);
 
@@ -338,12 +349,12 @@ export function createTown(opts: TownOpts): Town | null {
   const texU = Object.fromEntries(TEX_NAMES.map(n => [n, { value: flat(TEX_FLAT[n], n.endsWith('_n')) as THREE.Texture }])) as Record<TexName, { value: THREE.Texture }>;
   const MN = 512, maskData = new Uint8Array(MN * MN * 4);
   const maskTex = track(new THREE.DataTexture(maskData, MN, MN)); maskTex.magFilter = maskTex.minFilter = THREE.LinearFilter; maskTex.needsUpdate = true;
-  const uBox = { value: new THREE.Vector4(0, 0, 1, 1) };
+  const uBox = { value: new THREE.Vector4(0, 0, 1, 1) }, uKeep = { value: new THREE.Vector2() };
   const holeData = new Uint8Array(MN * MN * 4);
   const holeTex = track(new THREE.DataTexture(holeData, MN, MN)); holeTex.magFilter = holeTex.minFilter = THREE.NearestFilter; holeTex.needsUpdate = true;
   const groundMat = track(new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 }));
   groundMat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { tGrass: texU.grass, tGrass2: texU.grass2, tPath: texU.path, tPathN: texU.path_n, tDirt: texU.dirt, tMask: { value: maskTex }, tHole: { value: holeTex }, uBox });
+    Object.assign(sh.uniforms, { tGrass: texU.grass, tGrass2: texU.grass2, tPath: texU.path, tPathN: texU.path_n, tDirt: texU.dirt, tMask: { value: maskTex }, tHole: { value: holeTex }, uBox, uKeep });
     sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', WP_VS(false));
     sh.fragmentShader = GROUND_HEAD + sh.fragmentShader.replace('#include <map_fragment>', GROUND_MAP).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + GROUND_NOR);
   };
@@ -361,10 +372,90 @@ export function createTown(opts: TownOpts): Town | null {
   const stringMat = track(new THREE.MeshStandardMaterial({ color: 0xe6dcc0, roughness: 0.8 }));
   const ringMat = track(new THREE.MeshBasicMaterial({ color: 0xe0b060, toneMapped: false, transparent: true, opacity: 0.85, depthWrite: false }));
   [groundMat, cliffMat, footMat, blockMat, woodMat, metalMat, stringMat, ringMat].forEach(m => shared.add(m));
+  // ---------- v28 (owner key art "Grow the town"): runic stone circles, the circuit arena, iron and lanterns ----------
+  // Every plot is a round slab of worn grey stone: a raised outer band carved with runes that glow (violet or cyan),
+  // a thin inner groove and a plain centre where the building stands. The Keep stands on a wider arena floor cut with
+  // cyan circuit lines. Albedo and glow are painted once on canvases; the glow is the material's emissive map.
+  const GLYPHS = ['M-4 6L0-6L4 6M-2 1h4', 'M-4-6v12M-4 0l6-6M-4 0l6 6', 'M0-6v12M-4-3l8 6M4-3l-8 6', 'M-4-6h8L-4 6h8', 'M-3-6v12M-3-6l6 3l-6 3', 'M-4 6V-6l8 12V-6', 'M0-6L-4 0L0 6L4 0Z', 'M-4-6l8 12M4-6L0 0', 'M-4-4a4 4 0 1 0 8 0M0 0v6', 'M-4 6l4-12l4 12M-4-2h8'];
+  const stoneDisc = (size: number, seed: number, arena: boolean) => (g: CanvasRenderingContext2D) => {
+    const c = size / 2, R = rng(seed);
+    g.fillStyle = '#000'; g.fillRect(0, 0, size, size);
+    const base = g.createRadialGradient(c, c * 0.8, 0, c, c, c); base.addColorStop(0, arena ? '#7a7c88' : '#565262'); base.addColorStop(1, arena ? '#525462' : '#4a4652');
+    g.fillStyle = base; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
+    // worn speckle and a few flagstone joints
+    for (let i = 0; i < size * 6; i++) { const a = R() * 7, r = Math.sqrt(R()) * c * 0.98; g.fillStyle = R() < 0.5 ? '#00000018' : '#ffffff10'; g.fillRect(c + Math.cos(a) * r, c + Math.sin(a) * r, 1 + R() * 3, 1 + R() * 3); }
+    g.strokeStyle = '#2a262838'; g.lineWidth = size / 240;
+    for (let i = 0; i < 9; i++) { const a = R() * 7; g.beginPath(); g.moveTo(c + Math.cos(a) * c * 0.2, c + Math.sin(a) * c * 0.2); g.lineTo(c + Math.cos(a + (R() - 0.5) * 0.3) * c * 0.8, c + Math.sin(a + (R() - 0.5) * 0.3) * c * 0.8); g.stroke(); }
+    const ring = (r: number, w: number, col: string) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); };
+    const band = (r0: number, r1: number, fill: string) => { g.fillStyle = fill; g.beginPath(); g.arc(c, c, r1, 0, 7); g.arc(c, c, r0, 0, 7, true); g.fill(); };
+    const joints = (r0: number, r1: number, n: number, off: number) => { g.strokeStyle = '#1a181c'; g.lineWidth = size / 200;
+      for (let i = 0; i < n; i++) { const a = (i + off) / n * Math.PI * 2 + (R() - 0.5) * 0.05; g.beginPath(); g.moveTo(c + Math.cos(a) * c * r0, c + Math.sin(a) * c * r0); g.lineTo(c + Math.cos(a) * c * r1, c + Math.sin(a) * c * r1); g.stroke(); } };
+    if (arena) {
+      band(c * 0.8, c * 0.995, '#4c4c58'); ring(c * 0.8, size / 90, '#1e1b1d'); ring(c * 0.985, size / 110, '#1e1b1d'); joints(0.8, 0.985, 16, 0);
+      ring(c * 0.58, size / 150, '#25222a'); ring(c * 0.32, size / 120, '#25222a'); g.fillStyle = '#6a676e'; g.beginPath(); g.arc(c, c, c * 0.3, 0, 7); g.fill();
+      return;
+    }
+    // v28 r6, after the key art's pads: a curb of dark dressed blocks, a rune band, a brass ring, a worn centre
+    band(c * 0.87, c * 0.995, '#626068'); joints(0.87, 0.995, 14, 0);
+    ring(c * 0.988, size / 120, '#141216'); ring(c * 0.87, size / 100, '#141216'); ring(c * 0.975, size / 260, '#ffffff30');
+    band(c * 0.6, c * 0.87, '#45434c'); joints(0.6, 0.87, 10, 0.5); ring(c * 0.86, size / 300, '#ffffff18');
+    band(c * 0.555, c * 0.6, '#7a5e36'); ring(c * 0.6, size / 300, '#2a1c0c'); ring(c * 0.555, size / 260, '#2a1c0c'); ring(c * 0.585, size / 400, '#d8b07055');
+  };
+  const runeGlow = (size: number, seed: number, arena: boolean) => (g: CanvasRenderingContext2D) => {
+    const c = size / 2, R = rng(seed);
+    g.fillStyle = '#000'; g.fillRect(0, 0, size, size);
+    g.lineCap = g.lineJoin = 'round';
+    const n = arena ? 0 : 8;
+    for (let i = 0; i < n; i++) {
+      const a = (i + 0.5) / n * Math.PI * 2, x = c + Math.cos(a) * c * 0.735, y = c + Math.sin(a) * c * 0.735;
+      g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2); const k = size / 185; g.scale(k, k);
+      const path = new Path2D(GLYPHS[Math.floor(R() * GLYPHS.length)]);
+      g.shadowColor = '#fff'; g.shadowBlur = 6; g.strokeStyle = '#fff'; g.lineWidth = 2.3; g.stroke(path); g.restore();
+    }
+    if (arena) {
+      // circuit lines: traces run out from the centre ring in branches and end in pads, like the key art's arena floor
+      g.shadowColor = '#fff'; g.shadowBlur = size / 90; g.strokeStyle = '#fff'; g.lineWidth = size / 170;
+      const ring = (r: number) => { g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); };
+      ring(c * 0.33); ring(c * 0.56);
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2 + Math.PI / 8, ca = Math.cos(a), sa = Math.sin(a);
+        g.beginPath(); g.moveTo(c + ca * c * 0.33, c + sa * c * 0.33); g.lineTo(c + ca * c * 0.76, c + sa * c * 0.76); g.stroke();
+        for (const e of [-1, 1]) {
+          const r0 = c * (0.42 + R() * 0.12), b = a + e * 0.32, r1 = r0 + c * 0.16;
+          g.beginPath(); g.moveTo(c + ca * r0, c + sa * r0); g.lineTo(c + Math.cos(b) * r1, c + Math.sin(b) * r1); g.lineTo(c + Math.cos(b) * c * 0.74, c + Math.sin(b) * c * 0.74); g.stroke();
+          g.beginPath(); g.arc(c + Math.cos(b) * c * 0.76, c + Math.sin(b) * c * 0.76, size / 110, 0, 7); g.fillStyle = '#fff'; g.fill();
+        }
+        g.beginPath(); g.arc(c + ca * c * 0.78, c + sa * c * 0.78, size / 90, 0, 7); g.fillStyle = '#fff'; g.fill();
+      }
+    }
+  };
+  const discTex = [0, 1, 2].map(i => track(canvasTex(512, 512, stoneDisc(512, 31 + i, false))));
+  const glowTexR = [0, 1, 2].map(i => track(canvasTex(512, 512, runeGlow(512, 57 + i, false))));
+  const arenaTex = track(canvasTex(1024, 1024, stoneDisc(1024, 5, true))), arenaGlow = track(canvasTex(1024, 1024, runeGlow(1024, 9, true)));
+  [...discTex, ...glowTexR, arenaTex, arenaGlow].forEach(t => { t.anisotropy = 8; });
+  const RUNE_COL = [0x8f7cff, 0x4fe8ff];
+  const runeMats = new Map<string, THREE.MeshStandardMaterial>();
+  const runeMat = (v: number, tone: number, lit: number, arena: boolean) => {
+    const k = `${v}|${tone}|${lit}|${arena}`; let m = runeMats.get(k);
+    if (!m) { m = track(new THREE.MeshStandardMaterial({ color: new THREE.Color(1.45, 1.5, 1.65), map: arena ? arenaTex : discTex[v % 3], emissiveMap: arena ? arenaGlow : glowTexR[v % 3], emissive: arena ? 0x3fe6ff : RUNE_COL[tone], emissiveIntensity: lit * (arena ? 1.35 : 1), roughness: 0.92, metalness: 0 }));
+      shared.add(m); runeMats.set(k, m); }
+    return m;
+  };
+  const slabSide = track(new THREE.MeshStandardMaterial({ map: texU.cliff.value, color: new THREE.Color(1.7, 1.62, 1.6), roughness: 0.95 })); shared.add(slabSide);
+  /** A rune circle at (x, z): radius r, top at height h (a low slab when h > 0.03). */
+  function runeCircle(x: number, z: number, r: number, h: number, v: number, tone: number, lit: number, arena = false) {
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.CircleGeometry(r, 64).rotateX(-Math.PI / 2).rotateY(v * 0.7), runeMat(v, tone, lit, arena));
+    top.position.y = h; top.receiveShadow = true; g.add(top);
+    const sh = Math.max(0.03, h);
+    const side = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.06, sh + 0.04, 64, 1, true).translate(0, sh / 2 - 0.02, 0), slabSide);
+    side.receiveShadow = true; side.castShadow = true; g.add(side);
+    g.position.set(x, 0, z); return g;
+  }
   for (const n of TEX_NAMES) loadTex(n).then(t => {
     if (!alive) return;
     texU[n].value = t;
-    if (n === 'path') footMat.map = t; if (n === 'path_n') footMat.normalMap = t; if (n === 'cliff') blockMat.map = t;
+    if (n === 'path') footMat.map = t; if (n === 'path_n') footMat.normalMap = t; if (n === 'cliff') { blockMat.map = t; slabSide.map = t; }
     if (n === 'wood') woodMat.map = t; if (n === 'metal') metalMat.map = t;
     shadowDirty();
   }).catch(() => { /* the flat colour stays */ });
@@ -385,7 +476,7 @@ export function createTown(opts: TownOpts): Town | null {
   const pineGeo = merge([
     paint(new THREE.CylinderGeometry(0.05, 0.08, 0.42, 6).translate(0, 0.21, 0), bark),
     ...[[0.5, 0.7, 0.3], [0.38, 0.6, 0.72], [0.24, 0.5, 1.08]].map(([r, h, y], i) => paint(jitter(new THREE.ConeGeometry(r, h, 7, 1).translate(0, y + h / 2, 0), 0.18, i), (p, n, c) => {
-      const t = Math.min(1, Math.max(0, (p.y - y) / h)); c.copy(col(0x2f4433)).lerp(col(0x6c8458), 0.25 + 0.6 * t).multiplyScalar(0.9 + 0.2 * hash3(p.x * 5, p.y * 5, p.z * 5) + 0.12 * Math.max(0, n.y)); })),
+      const t = Math.min(1, Math.max(0, (p.y - y) / h)); c.copy(col(0x203430)).lerp(col(0x5f8064), 0.2 + 0.6 * t).multiplyScalar(0.9 + 0.2 * hash3(p.x * 5, p.y * 5, p.z * 5) + 0.12 * Math.max(0, n.y)); })),
   ]);
   const oakGeo = merge([
     paint(new THREE.CylinderGeometry(0.06, 0.1, 0.62, 6).translate(0, 0.31, 0), bark),
@@ -405,14 +496,19 @@ export function createTown(opts: TownOpts): Town | null {
     ...Array.from({ length: 9 }, (_, i) => { const a = i * 2.39, rr = 0.06 + (i % 3) * 0.07; return paint(new THREE.OctahedronGeometry(0.055, 0).translate(Math.cos(a) * rr, 0.26 + (i % 2) * 0.06, Math.sin(a) * rr), (_p, n, c) => {
       c.copy(col(i % 4 === 0 ? 0xe27ad0 : 0xa26ae0)).multiplyScalar(0.9 + 0.3 * Math.max(0, n.y)); }); }),
   ]);
+  const ironC = (p: THREE.Vector3, _n: THREE.Vector3, c: THREE.Color) => c.copy(col(0x2c2e38)).multiplyScalar(0.85 + 0.3 * hash3(p.x * 9, p.y * 9, p.z * 9));
   const postGeo = merge([
-    paint(new THREE.BoxGeometry(0.16, 0.42, 0.16).translate(0, 0.21, 0), (p, _n, c) => c.copy(col(0x8a8e9c)).multiplyScalar(0.85 + 0.25 * hash3(p.x * 9, p.y * 9, p.z * 9))),
-    paint(new THREE.BoxGeometry(0.2, 0.05, 0.2).translate(0, 0.44, 0), solid(PAL.brass)),
+    paint(new THREE.BoxGeometry(0.12, 0.46, 0.12).translate(0, 0.23, 0), (p, _n, c) => c.copy(col(0x56525c)).multiplyScalar(0.85 + 0.25 * hash3(p.x * 9, p.y * 9, p.z * 9))),
+    paint(new THREE.BoxGeometry(0.17, 0.04, 0.17).translate(0, 0.46, 0), ironC), paint(new THREE.ConeGeometry(0.13, 0.12, 4).rotateY(Math.PI / 4).translate(0, 0.66, 0), ironC),
   ]);
-  const lampTopGeo = track(new THREE.BoxGeometry(0.1, 0.1, 0.1).translate(0, 0.52, 0));
-  const lampMat = track(new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false })); shared.add(lampMat);
-  const wallGeo = merge([0, 1, 2].map(i => paint(new THREE.BoxGeometry(0.32, 0.16, 0.2).translate(-0.33 + i * 0.33, 0.08, 0), (p, _n, c) => c.copy(col(0xa4a8b6)).multiplyScalar(0.82 + 0.3 * hash3(p.x * 5 + i, p.y * 5, p.z * 5)))).concat(
-    [0, 1].map(i => paint(new THREE.BoxGeometry(0.3, 0.13, 0.18).translate(-0.17 + i * 0.33, 0.225, 0), (p, _n, c) => c.copy(col(0xb2b5c2)).multiplyScalar(0.82 + 0.3 * hash3(p.x * 7, p.y * 7 + i, p.z * 7))))));
+  const lampTopGeo = track(new THREE.BoxGeometry(0.11, 0.13, 0.11).translate(0, 0.545, 0));
+  const lampMat = track(new THREE.MeshBasicMaterial({ color: 0x6ff0ff, toneMapped: false })), lampMat2 = track(new THREE.MeshBasicMaterial({ color: 0xc49cff, toneMapped: false })); shared.add(lampMat); shared.add(lampMat2);
+  // v28 key art: a wrought-iron fence (thin bars with spear tips between two rails), dark gunmetal
+  const wallGeo = merge([
+    ...Array.from({ length: 7 }, (_, i) => paint(new THREE.BoxGeometry(0.022, 0.34, 0.022).translate(-0.45 + i * 0.15, 0.17, 0), ironC)),
+    ...Array.from({ length: 7 }, (_, i) => paint(new THREE.ConeGeometry(0.03, 0.07, 4).translate(-0.45 + i * 0.15, 0.37, 0), ironC)),
+    paint(new THREE.BoxGeometry(0.98, 0.025, 0.03).translate(0, 0.08, 0), ironC), paint(new THREE.BoxGeometry(0.98, 0.025, 0.03).translate(0, 0.28, 0), ironC),
+  ]);
   const villagerGeo = (tunic: number) => merge([
     paint(new THREE.CylinderGeometry(0.07, 0.1, 0.24, 7).translate(0, 0.12, 0), solid(tunic, 0.15)),
     paint(new THREE.SphereGeometry(0.065, 8, 6).translate(0, 0.3, 0), solid(0xe3b48c, 0.1)),
@@ -429,6 +525,25 @@ export function createTown(opts: TownOpts): Town | null {
     paint(new THREE.RingGeometry(0.28, 0.34, 4).rotateX(-Math.PI / 2).translate(0, 0.026, 0), solid(PAL.brass)),
   ]);
   const I4 = new THREE.Matrix4();
+  // v28 crag: a faceted rock with a lit top (#8a7258) over dark sides (#2c2430), like the key art's rim stones
+  const cragGeo = merge([paint(jitter(new THREE.DodecahedronGeometry(0.5, 0).translate(0, 0.42, 0), 0.25, 3), (q, n, c) => {
+    c.copy(col(0x3a3430)).lerp(col(0x7a6e60), Math.max(0, n.y)).multiplyScalar(0.85 + 0.3 * hash3(q.x * 5, q.y * 5, q.z * 5)); })]);
+  // v28 rune crates: a dark timber box with iron corners; each face carries one glyph that glows (cyan or violet)
+  const crateFace = (glow: boolean) => (g: CanvasRenderingContext2D) => {
+    g.fillStyle = glow ? '#000' : '#3e3a44'; g.fillRect(0, 0, 128, 128);
+    if (!glow) { g.fillStyle = '#56505c'; g.fillRect(12, 12, 104, 104); g.strokeStyle = '#25222a'; g.lineWidth = 8; g.strokeRect(4, 4, 120, 120);
+      g.fillStyle = '#1c1a20'; for (const [x, y] of [[4, 4], [108, 4], [4, 108], [108, 108]]) g.fillRect(x, y, 16, 16); }
+    g.save(); g.translate(64, 64); g.scale(5, 5); g.lineCap = g.lineJoin = 'round';
+    g.strokeStyle = glow ? '#fff' : '#2a2830'; g.lineWidth = 1.6; if (glow) { g.shadowColor = '#fff'; g.shadowBlur = 10; } g.stroke(new Path2D('M0-6L4-1L0 6L-4-1ZM-4-1h8')); g.restore();
+  };
+  const crateMap = track(canvasTex(128, 128, crateFace(false))), crateGlow = track(canvasTex(128, 128, crateFace(true)));
+  const crateMat = track(new THREE.MeshStandardMaterial({ map: crateMap, emissiveMap: crateGlow, emissive: 0x4fe8ff, emissiveIntensity: 1.6, roughness: 0.8 }));
+  const crateMat2 = track(new THREE.MeshStandardMaterial({ map: crateMap, emissiveMap: crateGlow, emissive: 0xa874ff, emissiveIntensity: 1.6, roughness: 0.8 }));
+  const cableMat = track(new THREE.MeshStandardMaterial({ color: 0x15161c, roughness: 0.45, metalness: 0.3 }));
+  const logGeo = merge([paint(new THREE.CylinderGeometry(0.06, 0.06, 1, 8).rotateZ(Math.PI / 2).translate(0, 0.06, 0), (q, n, c) => {
+    c.copy(Math.abs(n.x) > 0.7 ? col(0xb08a5a) : col(0x5a4232)).multiplyScalar(0.85 + 0.25 * hash3(q.x * 9, q.y * 9, q.z * 9)); })]);
+  const archMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, emissive: 0x34323e, emissiveIntensity: 1 }));
+  [crateMat, crateMat2, cableMat, archMat].forEach(m => shared.add(m));
   const STAND: Record<string, Part[]> = {
     box_wood: [{ geo: unitBox, mat: woodMat, local: I4 }], box_stone: [{ geo: unitBox, mat: blockMat, local: I4 }], box_metal: [{ geo: unitBox, mat: metalMat, local: I4 }],
     box_brass: [{ geo: unitBox, mat: brassMat, local: I4 }], string: [{ geo: unitBox, mat: stringMat, local: I4 }],
@@ -442,7 +557,8 @@ export function createTown(opts: TownOpts): Town | null {
     crystal: [{ geo: crystalGeo, mat: crystalMat, local: I4 }],
     flowers: [{ geo: flowerGeo, mat: vcStd, local: I4 }], villager_a: [{ geo: villagerGeo(0x3f6b8a), mat: vcStd, local: I4 }], villager_b: [{ geo: villagerGeo(0x8a3f3f), mat: vcStd, local: I4 }],
     villager_c: [{ geo: villagerGeo(0x6a7a3a), mat: vcStd, local: I4 }], bed: [{ geo: bedGeo, mat: vcStd, local: I4 }], plaza: [{ geo: plazaGeo, mat: vcStd, local: I4 }], wallrun: [{ geo: wallGeo, mat: vcStd, local: I4 }],
-    post: [{ geo: postGeo, mat: vcStd, local: I4 }], lamptop: [{ geo: lampTopGeo, mat: lampMat, local: I4 }],
+    post: [{ geo: postGeo, mat: vcStd, local: I4 }], lamptop: [{ geo: lampTopGeo, mat: lampMat, local: I4 }], lamptop2: [{ geo: lampTopGeo, mat: lampMat2, local: I4 }],
+    crag: [{ geo: cragGeo, mat: vcStd, local: I4 }], runecrate: [{ geo: unitBox, mat: crateMat, local: I4 }], runecrate2: [{ geo: unitBox, mat: crateMat2, local: I4 }], log: [{ geo: logGeo, mat: vcStd, local: I4 }],
   };
   // v20 painted props (public/img/v20/town): one texture and one material each, shared by every placement.
   const PROP_SPR: Record<string, [number, number]> = { pine: [242, 358], deadtree: [267, 359], oak: [273, 348], crystals: [335, 325], crates: [343, 303], barrels: [337, 274] };
@@ -451,7 +567,7 @@ export function createTown(opts: TownOpts): Town | null {
     let m = propMats.get(n);
     if (!m) {
       const t = new THREE.TextureLoader().load(`/img/v20/town/${n}.webp?v=1`, () => { shadowDirty(); invalidate(); }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; track(t);
-      m = track(new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, toneMapped: false, color: new THREE.Color(1.06, 1.06, 1.06) }));
+      m = track(new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, toneMapped: false, color: n === 'pine' ? new THREE.Color(0.62, 0.74, 0.8) : new THREE.Color(1.06, 1.06, 1.06) })); // v28: night pines
       shared.add(m); propMats.set(n, m);
     }
     return m;
@@ -510,7 +626,7 @@ export function createTown(opts: TownOpts): Town | null {
     else { const xs = js.map(j => j[0]); segs.push([[Math.min(kp[0], ...xs), kp[1]], [Math.max(kp[0], ...xs), kp[1]]], [kp, [rift[0], rift[1] - 0.95]]); }
     const path = layer(() => {
       mg.lineCap = mg.lineJoin = 'round';
-      for (const [w, a] of [[1.0, 0.3], [0.72, 1]] as const) {
+      for (const [w, a] of [[1.0, 0.35], [0.62, 1]] as const) {
         mg.globalAlpha = a; mg.lineWidth = w * k;
         // v22: paths bend gently (an S through each long run), like the concept's lanes
         for (const [p0, p1] of segs) {
@@ -549,10 +665,13 @@ export function createTown(opts: TownOpts): Town | null {
     const ao = layer(() => {
       for (const key of keys) {
         if (!footed(key)) continue;
-        const [x, y] = P(...L[key]), pr = prOf(key) * k, g = mg.createRadialGradient(x, y, pr * 0.85, x, y, pr + 0.65 * k);
-        g.addColorStop(0, '#ffffffa0'); g.addColorStop(0.3, '#ffffff50'); g.addColorStop(1, '#ffffff00');
+        const [x, y] = P(...L[key]), pr = (prOf(key) + 0.3) * k, g = mg.createRadialGradient(x, y, pr * 0.92, x, y, pr + 0.9 * k);
+        g.addColorStop(0, '#ffffffd8'); g.addColorStop(0.45, '#ffffff80'); g.addColorStop(1, '#ffffff00');
         mg.fillStyle = g; mg.beginPath(); mg.arc(x, y, pr + 0.65 * k, 0, 7); mg.fill();
       }
+      mg.lineCap = 'round'; mg.strokeStyle = '#fff';
+      for (const [w2, a2] of [[1.1, 0.12], [0.6, 0.18]] as const) { mg.globalAlpha = a2; mg.lineWidth = w2 * k; for (const [p0, p1] of segs) { mg.beginPath(); mg.moveTo(...P(...p0)); mg.lineTo(...P(...p1)); mg.stroke(); } }
+      mg.globalAlpha = 1;
       const [rx, ry] = P(...rift); mg.save(); mg.translate(rx, ry); mg.rotate(-Math.PI / 4); mg.scale((RL / 2 + 1.2) * k, 1.5 * k);
       const g = mg.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#ffffff90'); g.addColorStop(1, '#ffffff00'); mg.fillStyle = g; mg.beginPath(); mg.arc(0, 0, 1, 0, 7); mg.fill(); mg.restore();
     });
@@ -629,9 +748,10 @@ export function createTown(opts: TownOpts): Town | null {
       tiers.push(paint(g, (p, n, c) => {
         const r = noise3(p.x * 1.3, p.y * 1.3, p.z * 1.3);
         // the lip under the grass: dark earth with a little moss; then slate rock darkening into the depths
-        if (n.y > 0.55 && p.y > -0.35) c.copy(col(0x6f8a3a)).lerp(col(PAL.moss), 0.3 * r);
-        else if (p.y > -0.45) c.copy(col(0x6a5a62)).multiplyScalar(0.85 + 0.2 * r);
-        else { const t = Math.min(1, -p.y / 8); c.copy(col(0xb4a4cc)).lerp(col(0x4a3e66), t).multiplyScalar(0.85 + 0.25 * r + 0.05 * Math.sin(p.y * 5.5)); }
+        // v28 key art: a dust lip, then layered brown-grey rock (lit ledges paler) darkening into violet night below
+        if (n.y > 0.55 && p.y > -0.35) c.copy(col(0x8a6a44)).lerp(col(0x5e4a34), 0.4 * r);
+        else if (p.y > -0.45) c.copy(col(0x6a5644)).multiplyScalar(0.85 + 0.2 * r);
+        else { const t = Math.min(1, -p.y / 8); c.copy(col(0xb09a84)).lerp(col(0x3a3046), t).multiplyScalar((0.85 + 0.25 * r + 0.08 * Math.sin(p.y * 4.2)) * (n.y > 0.4 ? 1.25 : 1)); }
       }));
     }
     const terrain = new THREE.Mesh(mergeGeometries(tiers), cliffMat); terrain.receiveShadow = true; world.add(terrain);
@@ -641,6 +761,7 @@ export function createTown(opts: TownOpts): Town | null {
     const wpts = outline.map(p => W(p.x, p.y)), gx0 = Math.min(...wpts.map(p => p.x)), gz0 = Math.min(...wpts.map(p => p.z));
     const gsize = Math.max(Math.max(...wpts.map(p => p.x)) - gx0, Math.max(...wpts.map(p => p.z)) - gz0) + 0.4;
     uBox.value.set(gx0 - 0.2, gz0 - 0.2, 1 / gsize, 1 / gsize);
+    { const kw = W(...L.keep); uKeep.value.set(kw.x, kw.z); }
 
     // Paths: a spine through the Keep (vertical on a phone, along the row on a wide screen), a short branch to each plot.
     const kp = L.keep, vertical = name === 'tall', branch: Record<string, [Spot, Spot]> = {};
@@ -672,7 +793,7 @@ export function createTown(opts: TownOpts): Town | null {
       if (R() < 0.5) at('stone', sx - 0.35, sy - 0.12, { s: 1.6 + R(), rot: R() * 6.3 });
       i++;
     }
-    for (let i = 0, tries = 0; i < (vertical ? 10 : 14) && tries < 400; tries++) {
+    for (let i = 0, tries = 0; i < (vertical ? 4 : 6) && tries < 400; tries++) {
       const sx = x0 + R() * (x1 - x0), sy = y0 - 0.6 + R() * (y1 - y0 + 0.6);
       if (!free(sx, sy, 0.3, 0.6)) continue;
       const n = 1 + Math.floor(R() * 3);
@@ -696,24 +817,24 @@ export function createTown(opts: TownOpts): Town | null {
         if (len < 0.3 || crackHit(mx, my) || my > rift[1] - 1.2 || dPath(mx, my) < 0.7 || dPlot(mx, my) < 0.15 || (i % 13) > 10) { seg = 0; continue; }
         const wa = W(a.x, a.y), wb = W(b.x, b.y), rot = Math.atan2(-(wb.z - wa.z), wb.x - wa.x), wl = wa.distanceTo(wb);
         for (let t = 0.5 / Math.ceil(wl); t < 1; t += 1 / Math.ceil(wl)) { const p = wa.clone().lerp(wb, t); put(deco, 'wallrun', p.x, p.z, { rot, s: [Math.min(1, wl) * 1.0, 1, 1] }); }
-        if (seg++ % 3 === 0) { put(deco, 'post', wa.x, wa.z, { rot }); if (seg % 2) { put(deco, 'lamptop', wa.x, wa.z, { rot }); wallLamps.push(new THREE.Vector3(wa.x, 0.55, wa.z)); } }
+        if (seg++ % 3 === 0) { const lit2 = seg % 2 === 1; put(deco, 'post', wa.x, wa.z, { rot, s: lit2 ? 1.7 : 1 }); if (lit2) { const v2 = wallLamps.length % 2; put(deco, v2 ? 'lamptop2' : 'lamptop', wa.x, wa.z, { rot, s: 1.7 }); wallLamps.push(new THREE.Vector3(wa.x, 0.93, wa.z)); } }
       }
     }
     { const w = W(kp[0], kp[1] - 2.3); put(deco, 'plaza', w.x, w.z, { s: 1.15, rot: Math.PI / 4 }); }
     const VIL = ['villager_a', 'villager_b', 'villager_c'];
-    for (let i = 0, tries = 0; i < (vertical ? 16 : 20) && tries < 900; tries++) {
+    for (let i = 0, tries = 0; i < 0 && tries < 900; tries++) { // v28: no villagers (dark specks on the dust)
       const sx = x0 + R() * (x1 - x0), sy = y0 + R() * (y1 - y0), dq = dPath(sx, sy), dp = dPlot(sx, sy);
       if (!inPoly(inner, sx, sy) || crackHit(sx, sy) || dp < 0.15 || (dq > 0.45 && dp > 0.6)) continue;
       at(VIL[i % 3], sx, sy, { s: 1.5 + R() * 0.2, rot: R() * 6.3 });
       if (R() < 0.45) at(VIL[(i + 1) % 3], sx + 0.28, sy + 0.12, { s: 1.45, rot: R() * 6.3 });
       i++;
     }
-    for (let i = 0, tries = 0; i < (vertical ? 5 : 6) && tries < 900; tries++) {
+    for (let i = 0, tries = 0; i < 0 && tries < 900; tries++) {
       const sx = x0 + R() * (x1 - x0), sy = y0 + R() * (y1 - y0) * (i < 3 ? 0.4 : 1);
       if (!free(sx, sy, 0.5, 0.6)) continue;
       at('bed', sx, sy, { s: 1.1, rot: Math.PI / 4 + (R() < 0.5 ? 0 : Math.PI / 2) }); i++;
     }
-    for (let i = 0, tries = 0; i < (vertical ? 22 : 28) && tries < 900; tries++) {
+    for (let i = 0, tries = 0; i < 0 && tries < 900; tries++) {
       const sx = x0 + R() * (x1 - x0), sy = y0 + R() * (y1 - y0), dp = dPlot(sx, sy), dq = dPath(sx, sy);
       if (!inPoly(inner, sx, sy) || crackHit(sx, sy) || dp < 0.25 || dq < 0.5 || (dp > 1.0 && dq > 1.0)) continue;
       at('flowers', sx, sy, { s: 1.1 + R() * 0.6, rot: R() * 6.3 }); if (R() < 0.5) at('flowers', sx + 0.35, sy + 0.1, { s: 0.8 + R() * 0.4, rot: R() * 6.3 }); i++;
@@ -724,20 +845,20 @@ export function createTown(opts: TownOpts): Town | null {
     // front, where they would cover the plaques), rift crystals by the fissure, crate and barrel stockpiles by the paths.
     const ySpan = y1 - y0, spr: [string, number, number, number][] = [];
     const sprFree = (sx: number, sy: number, r: number) => spr.every(([, x, y, w]) => Math.hypot(x - sx, y - sy) > (w + r) * 0.42);
-    for (let i = 0, tries = 0; i < (vertical ? 10 : 13) && tries < 600; tries++) {
-      const t = R() * Math.PI * 2, kk = 0.72 + R() * 0.16, o = outline[Math.floor(t / (Math.PI * 2) * outline.length) % outline.length];
+    for (let i = 0, tries = 0; i < (vertical ? 4 : 5) && tries < 600; tries++) {
+      const t = R() * Math.PI * 2, kk = 0.86 + R() * 0.1, o = outline[Math.floor(t / (Math.PI * 2) * outline.length) % outline.length];
       const sx = cx + (o.x - cx) * kk, sy = cy + (o.y - cy) * kk;
       if (sy < y0 + ySpan * 0.2 || !free(sx, sy, 0.5, 0.65) || !sprFree(sx, sy, 1)) continue;
       const n = 1 + Math.floor(R() * 2.4);
       for (let j = 0; j < n; j++) {
         const ox = j ? (R() - 0.5) * 1.3 : 0, oy = j ? (R() - 0.5) * 0.8 : 0;
         if (j && (!free(sx + ox, sy + oy, 0.45, 0.6) || !sprFree(sx + ox, sy + oy, 0.8))) continue;
-        const k = R(), kind = k < 0.5 ? 'pine' : k < 0.8 ? 'oak' : 'deadtree';
+        const kind = 'pine';
         spr.push([kind, sx + ox, sy + oy, (kind === 'pine' ? 1.05 : 1.2) * (0.9 + R() * 0.3) * (j ? 0.85 : 1)]);
       }
       i++;
     }
-    for (let i = 0, tries = 0; i < (vertical ? 3 : 4) && tries < 400; tries++) {
+    for (let i = 0, tries = 0; i < 0 && tries < 400; tries++) {
       const a = R() * Math.PI * 2, d = 1.3 + R() * 1.6;
       const sx = rift[0] + Math.cos(a) * (RL / 2 + d * 0.45), sy = rift[1] + Math.sin(a) * d - 0.5;
       if (!free(sx, sy, 0.4, 0.5) || !sprFree(sx, sy, 0.9)) continue;
@@ -746,16 +867,131 @@ export function createTown(opts: TownOpts): Town | null {
     for (let i = 0, tries = 0; i < (vertical ? 4 : 6) && tries < 800; tries++) {
       const sx = x0 + R() * (x1 - x0), sy = y0 + R() * ySpan;
       if (!free(sx, sy, 0.4, 0.5) || dPath(sx, sy) > 1.0 || !sprFree(sx, sy, 0.9)) continue;
-      spr.push([i % 2 ? 'barrels' : 'crates', sx, sy, 0.8 + R() * 0.15]); i++;
+      if (i % 2) spr.push(['barrels', sx, sy, 0.8 + R() * 0.15]); else crateAt(sx, sy); i++;
     }
     // r3: a low stockpile or two on the open grass at the front, where nothing tall may stand
     for (let i = 0, tries = 0; i < (vertical ? 1 : 3) && tries < 600; tries++) {
       const sx = x0 + R() * (x1 - x0), sy = y0 + R() * ySpan * 0.3;
       if (!free(sx, sy, 0.55, 0.45) || !sprFree(sx, sy, 1)) continue;
-      spr.push([i % 2 ? 'crates' : 'barrels', sx, sy, 0.85]); if (free(sx + 0.75, sy + 0.1, 0.45, 0.4)) spr.push(['crystals', sx + 0.75, sy + 0.1, 0.6]); i++;
+      if (i % 2) crateAt(sx, sy); else spr.push(['barrels', sx, sy, 0.85]); i++;
+    }
+    // v28 key art: rune crates (two or three stacked, a glowing glyph on each face) by the lanes
+    function crateAt(sx: number, sy: number) {
+      const n = 2 + Math.floor(R() * 2), w0 = W(sx, sy), rot = R() * 6.3;
+      for (let j = 0; j < n; j++) {
+        const s2 = 0.27 + R() * 0.06, up = j === 2, ox = up ? 0.08 : j * 0.42, w2 = W(sx + ox, sy + (up ? 0.12 : (R() - 0.5) * 0.2));
+        put(deco, j % 2 ? 'runecrate2' : 'runecrate', up ? (w0.x + W(sx + 0.2, sy).x) / 2 : w2.x, up ? (w0.z + W(sx + 0.2, sy).z) / 2 : w2.z, { s: s2, rot: rot + j * 0.5, y: up ? 0.28 : 0 });
+      }
+    }
+    for (let i = 0, tries = 0; i < (vertical ? 7 : 10) && tries < 1200; tries++) {
+      const sx = x0 + R() * (x1 - x0), sy = y0 + R() * ySpan;
+      if (!free(sx, sy, 0.5, 0.45) || dPath(sx, sy) > 1.2 || !sprFree(sx, sy, 0.9)) continue;
+      crateAt(sx, sy); spr.push(['', sx, sy, 0.7]); i++;
+    }
+    // log piles, as in the key art: a stack of cut trunks lying side by side
+    for (let i = 0, tries = 0; i < (vertical ? 4 : 6) && tries < 900; tries++) {
+      const sx = x0 + R() * (x1 - x0), sy = y0 + R() * ySpan * 0.8 + ySpan * 0.1;
+      if (!free(sx, sy, 0.55, 0.55) || !sprFree(sx, sy, 0.9)) continue;
+      const w2 = W(sx, sy), rot = R() * 6.3;
+      for (const [dx, dy, dz] of [[0, 0.06, -0.13], [0, 0.06, 0], [0, 0.06, 0.13], [0, 0.17, -0.065], [0, 0.17, 0.065], [0, 0.28, 0]]) {
+        const c2 = Math.cos(rot), s2 = Math.sin(rot); put(deco, 'log', w2.x + dz * s2 + dx, w2.z + dz * c2, { rot, y: dy - 0.06, s: [0.75 + R() * 0.15, 1, 1] });
+      }
+      spr.push(['', sx, sy, 0.8]); i++;
+    }
+    // rim boulders: warm rock outcrops break the edge of the plateau all the way round, smaller at the front
+    for (let i = 0, tries = 0; i < (vertical ? 28 : 40) && tries < 1200; tries++) {
+      const t = R() * Math.PI * 2, kk = 0.96 + R() * 0.06, o = outline[Math.floor(t / (Math.PI * 2) * outline.length) % outline.length];
+      const sx = cx + (o.x - cx) * kk, sy = cy + (o.y - cy) * kk, front = sy < cy - (y1 - y0) * 0.25;
+      if (crackHit(sx, sy) || dPlot(sx, sy) < 0.3 || dPath(sx, sy) < 0.5) continue;
+      const back = sy > cy + (y1 - y0) * 0.1, s2 = (front ? 0.16 : back ? 0.5 : 0.32) + R() * (front ? 0.1 : back ? 0.45 : 0.25);
+      if (back) at('rock_d', sx, sy, { s: s2, rot: R() * 6.3, y: -0.12, c: 0xc0b8b0 }); else at('crag', sx, sy, { s: [s2 * (1.4 + R() * 0.6), s2 * (0.6 + R() * 0.7), s2 * (1.2 + R() * 0.6)], rot: R() * 6.3, y: -0.1 });
+      if (!front && R() < 0.5) at('crag', sx + (R() - 0.5) * 0.7, sy + (R() - 0.5) * 0.4, { s: s2 * 1.3, rot: R() * 6.3, y: -0.06 });
+      i++;
+    }
+    // v28 r3: the cliff wall. The key art's plateau is a bowl: a ring of layered rock rises round its back and its
+    // sides (highest at the back corners, open at the front and where the Rift lane leaves), with a lit top, a dark
+    // inner face toward the town and crags along the crest.
+    {
+      const n = outline.length, wpos: number[] = [], wcol: number[] = [], idx: number[] = [];
+      const hgt = outline.map((o, i) => {
+        const ux = (o.x - cx) / ((x1 - x0) / 2 + 1), uy = (o.y - cy) / ((y1 - y0) / 2 + 1);
+        let hh = Math.max(0, uy + 0.2) * 2.3 + Math.max(0, Math.abs(ux) - 0.5) * 1.4 + Math.max(0, uy) * Math.max(0, -ux) * 1.2;
+        hh *= 0.75 + 0.5 * noise3(i * 0.5, 3, 0.2);
+        const mx = cx + (o.x - cx) * 0.9, my = cy + (o.y - cy) * 0.9;
+        hh *= Math.min(1, Math.max(0, (dPlot(mx, my) - 0.1) / 0.8));
+        if (Math.abs(o.x - rift[0]) < RL / 2 + 0.2 && o.y > cy) hh *= 0.25;
+        return Math.min(2.4, hh * (vertical ? 0.75 : 1));
+      });
+      const ring: [number, number, number, number][] = [[1.015, -0.25, 0, 0], [1.0, 1, 0.1, 1], [0.975, 1.08, 0, 2], [0.94, 0.6, -0.05, 3], [0.89, 0, 0, 4]];
+      for (let i = 0; i < n; i++) {
+        const o = outline[i], hh = hgt[i], cr = 0.7 + 0.6 * noise3(i * 1.7, 9, 1.1);
+        for (const [k, hf, , e] of ring) {
+          const w2 = W(cx + (o.x - cx) * k, cy + (o.y - cy) * k, e === 0 ? -0.3 : e === 4 ? 0.01 : 0.01 + hh * hf * (e === 2 ? cr : 1));
+          wpos.push(w2.x, w2.y, w2.z);
+          const c2 = e === 2 || e === 1 ? col(0x8a7e70) : e === 3 ? col(0x5a5048) : e === 4 ? col(0x4a4038) : col(0x3a3430);
+          c2.multiplyScalar((0.85 + 0.3 * noise3(w2.x * 2, w2.y * 2, w2.z * 2)) * (e === 3 || e === 0 ? 0.85 + 0.3 * Math.sin(w2.y * 9) : 1)); wcol.push(c2.r, c2.g, c2.b);
+        }
+      }
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (hgt[i] < 0.03 && hgt[j] < 0.03) continue;
+        for (let r2 = 0; r2 < ring.length - 1; r2++) { const a = i * 5 + r2, b = j * 5 + r2; idx.push(a, b, a + 1, a + 1, b, b + 1); } }
+      if (idx.length) {
+        const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wpos, 3)); wg.setAttribute('color', new THREE.Float32BufferAttribute(wcol, 3)); wg.setIndex(idx);
+        const wn = wg.toNonIndexed(); wn.computeVertexNormals();
+        const wm = new THREE.Mesh(wn, cliffMat); wm.castShadow = wm.receiveShadow = true; world.add(wm);
+      }
+      // crags on the crest where the wall stands tall
+      for (let i = 0; i < n; i += 2) if (hgt[i] > 0.35 && Math.abs(outline[i].x - rift[0]) > RL / 2 + 1) {
+        const o = outline[i], sx = cx + (o.x - cx) * 0.97, sy = cy + (o.y - cy) * 0.97;
+        { at(i % 3 ? 'rock_d' : 'rock_a', sx, sy, { s: 0.22 + hgt[i] * 0.28 + R() * 0.12, rot: R() * 6.3, y: hgt[i] * 0.8, c: 0xc0b8b0 }); }
+      }
+    }
+    // a dark pine fringe along the back and the sides of the rim, between the outcrops
+    for (let i = 0, tries = 0; i < (vertical ? 8 : 11) && tries < 1500; tries++) {
+      const t = R() * Math.PI * 2, o = outline[Math.floor(t / (Math.PI * 2) * outline.length) % outline.length];
+      const sx = cx + (o.x - cx) * 0.95, sy = cy + (o.y - cy) * 0.95;
+      if (sy < y0 + (y1 - y0) * 0.15 || crackHit(sx, sy) || dPlot(sx, sy) < 0.6) continue;
+      const m = 3 + Math.floor(R() * 3);
+      for (let j = 0; j < m; j++) { const qx = sx + (R() - 0.5) * 1.4, qy = sy + (R() - 0.5) * 0.7;
+        if (dPlot(qx, qy) < 0.45 || dPath(qx, qy) < 0.5 || crackHit(qx, qy) || !sprFree(qx, qy, 0.5)) continue; spr.push(['pine', qx, qy, 0.6 + R() * 0.6]); }
+      i++;
+    }
+    // cables: black power lines snake from the Keep's arena along the lanes to every plot (key art)
+    {
+      const cab: THREE.BufferGeometry[] = [];
+      const cable = (pts: Spot[], r: number) => {
+        const v = pts.map(([x, y]) => W(x, y, 0.035));
+        if (v.length < 2) return;
+        const curve = new THREE.CatmullRomCurve3(v); cab.push(new THREE.TubeGeometry(curve, Math.max(8, v.length * 6), r, 5, false));
+      };
+      for (const [p0, p1] of Object.values(branch)) {
+        const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); if (len < 0.8) continue;
+        const nx = -(p1[1] - p0[1]) / len, ny = (p1[0] - p0[0]) / len, side = R() < 0.5 ? 1 : -1;
+        for (let c2 = 0; c2 < 1; c2++) {
+          const off = side * (0.42 + c2 * 0.09), pts: Spot[] = [];
+          for (let t = 0; t <= 1.001; t += 1 / Math.ceil(len * 1.5)) { const wv = Math.sin(t * Math.PI) * 0.18; pts.push([p0[0] + (p1[0] - p0[0]) * t + nx * (off + wv), p0[1] + (p1[1] - p0[1]) * t + ny * (off + wv)]); }
+          cable(pts, 0.06);
+        }
+      }
+      if (cab.length) { const cm = new THREE.Mesh(mergeGeometries(cab), cableMat); cm.castShadow = false; cm.receiveShadow = true; world.add(cm); }
+    }
+    // the Rift's bed: a cracked slab of grey rock round the fissure (the fissure itself is cut out of it)
+    {
+      const pts: THREE.Vector2[] = [];
+      for (let i = 0; i < 40; i++) { const t = i / 40 * Math.PI * 2, rr = 1 + 0.12 * Math.sin(5 * t + 1) + 0.08 * Math.sin(11 * t);
+        const w2 = W(rift[0] + Math.cos(t) * (RL / 2 + 0.9) * rr, rift[1] + 0.25 + Math.sin(t) * 1.35 * rr); pts.push(new THREE.Vector2(w2.x, -w2.z)); }
+      const bed = paint(new THREE.ShapeGeometry(new THREE.Shape(pts), 1).rotateX(-Math.PI / 2).translate(0, 0.02, 0), (q, _n, c2) => c2.copy(col(0x8e8a94)).multiplyScalar(0.8 + 0.35 * noise3(q.x * 1.5, 0, q.z * 1.5)));
+      const bm = new THREE.Mesh(bed, cliffMat); bm.receiveShadow = true; world.add(bm);
+      // the fence runs along the front of the bed, with a gap in the middle where the lane comes in
+      for (let i = 22; i < 38; i++) {
+        if (i === 29 || i === 30) continue;
+        const a = pts[i], b = pts[i + 1], ax = a.x, az = -a.y, bx = b.x, bz = -b.y, rot = Math.atan2(-(bz - az), bx - ax), wl = Math.hypot(bx - ax, bz - az);
+        put(deco, 'wallrun', (ax + bx) / 2, (az + bz) / 2, { rot, s: [wl, 1.7, 1] });
+        if (i % 3 === 0) { put(deco, 'post', ax, az, { rot, s: 1.6 }); put(deco, i % 2 ? 'lamptop2' : 'lamptop', ax, az, { rot, s: 1.6 }); }
+      }
     }
     // far props first, so nearer ones draw over them
     spr.sort((a, b) => b[2] - a[2]).forEach(([n, sx, sy, w], i) => {
+      if (!n) return;
       const [aw, ah] = PROP_SPR[n], hs = w * ah / aw, g = W(sx, sy);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hs), propMat(n));
       m.position.copy(g).addScaledVector(UP, hs * 0.36).addScaledVector(TOCAM, SHIFT);
@@ -765,22 +1001,24 @@ export function createTown(opts: TownOpts): Town | null {
     // Lamps at a few path junctions near the Keep.
     const glow: THREE.BufferGeometry[] = [], props: THREE.BufferGeometry[] = [];
     const halo: { p: THREE.Vector3; c: THREE.Color; s: number }[] = [];
-    for (const p of wallLamps) halo.push({ p, c: col(0xffb85a).multiplyScalar(0.55), s: 1.1 });
+    wallLamps.forEach((p, i) => halo.push({ p, c: col(i % 2 ? 0xa874ff : 0x3fe6ff).multiplyScalar(0.6), s: 1.3 }));
     const lampSpots: Spot[] = [];
     const juncs = Object.entries(branch).map(([k, [j, e]]) => ({ k, j, d: vertical ? Math.sign(e[0] - j[0]) : Math.sign(e[1] - j[1]) }))
       .sort((a, b) => Math.hypot(a.j[0] - kp[0], a.j[1] - kp[1]) - Math.hypot(b.j[0] - kp[0], b.j[1] - kp[1]));
     for (const { j, d } of juncs) {
-      if (lampSpots.length >= 4) break;
+      if (lampSpots.length >= 8) break;
       const s: Spot = vertical ? [j[0] - d * 0.72, j[1] + 0.55] : [j[0] + 0.55, j[1] - d * 0.72];
-      if (dPlot(...s) > 0.35 && !crackHit(...s) && lampSpots.every(q => Math.hypot(q[0] - s[0], q[1] - s[1]) > 2.5)) lampSpots.push(s);
+      if (dPlot(...s) > 0.35 && !crackHit(...s) && lampSpots.every(q => Math.hypot(q[0] - s[0], q[1] - s[1]) > 2.0)) lampSpots.push(s);
     }
     for (const [sx, sy] of lampSpots) {
       const w = W(sx, sy);
       const post = new THREE.CylinderGeometry(0.045, 0.065, 1.15, 6); post.translate(w.x, 0.57, w.z); props.push(paint(post, solid(PAL.gun, 0.1)));
       const foot = new THREE.CylinderGeometry(0.12, 0.15, 0.1, 6); foot.translate(w.x, 0.05, w.z); props.push(paint(foot, solid(PAL.gun)));
-      const cap = new THREE.ConeGeometry(0.15, 0.2, 4); cap.translate(w.x, 1.38, w.z); props.push(paint(cap, solid(PAL.brass)));
-      const head = new THREE.BoxGeometry(0.17, 0.21, 0.17); head.translate(w.x, 1.19, w.z); glow.push(paint(head, solid(0xffd38a)));
-      halo.push({ p: new THREE.Vector3(w.x, 1.2, w.z), c: col(0xffb85a).multiplyScalar(0.7), s: 2.2 });
+      const cap = new THREE.ConeGeometry(0.22, 0.24, 4); cap.translate(w.x, 1.48, w.z); props.push(paint(cap, solid(0x2c2e38)));
+      for (const yy of [1.03, 1.37]) { const fr = new THREE.BoxGeometry(0.29, 0.04, 0.29); fr.translate(w.x, yy, w.z); props.push(paint(fr, solid(0x2c2e38))); }
+      const lc = (sx + sy) % 2 > 1 || (sx + sy) % 2 < -1 ? 0xc49cff : 0x7af0ff;
+      const head = new THREE.BoxGeometry(0.24, 0.32, 0.24); head.translate(w.x, 1.2, w.z); glow.push(paint(head, solid(lc)));
+      halo.push({ p: new THREE.Vector3(w.x, 1.2, w.z), c: col(lc).multiplyScalar(0.55), s: 2.4 });
     }
     // The Rift (v17 round 3): a fissure sunk into the island. A raised stone lip, ink walls falling away, violet light
     // on the walls and a cyan seam at the bottom; the ground is cut open over it (holeTex). Broken rock along the
@@ -803,9 +1041,9 @@ export function createTown(opts: TownOpts): Town | null {
       holes.push([...left, ...right.reverse()]);
     };
     const N = 22, spine: Spot[] = [], wid: number[] = [];
-    for (let i = 0; i <= N; i++) { const t = i / N; spine.push([rift[0] + (t - 0.5) * RL, rift[1] + (R() - 0.5) * 0.4 + Math.sin(t * 9) * 0.16]); wid.push(Math.max(0.04, 0.55 * Math.sin(Math.PI * t) ** 0.6 * (0.75 + 0.35 * R()))); }
+    for (let i = 0; i <= N; i++) { const t = i / N; spine.push([rift[0] + (t - 0.5) * RL, rift[1] + (R() - 0.5) * 0.4 + Math.sin(t * 9) * 0.16]); wid.push(Math.max(0.04, 0.4 * Math.sin(Math.PI * t) ** 0.6 * (0.75 + 0.35 * R()))); }
     strip(spine, wid);
-    for (const [i0, dir] of [] as [number, number][]) {
+    for (const [i0, dir] of [[5, 1], [9, -1], [13, 1], [17, -1]] as [number, number][]) { // v28: the crack branches, as in the key art
       const pts: Spot[] = [], w2: number[] = []; let [sx, sy] = spine[i0];
       for (let i = 0; i < 4; i++) { pts.push([sx, sy]); w2.push(0.13 * (1 - i / 4) + 0.02); sx += (R() - 0.3) * 0.35 * dir; sy += dir * (0.25 + R() * 0.1); }
       strip(pts, w2);
@@ -814,7 +1052,7 @@ export function createTown(opts: TownOpts): Town | null {
     world.add(new THREE.Mesh(cg, crackMat));
     gi!.holes = holes;
     spine.forEach(([sx, sy], i) => { if (i % 2 || i === 0 || i === N) return; const s = (R() < 0.5 ? 1 : -1) * (wid[i] + 0.28); at(i % 4 ? 'rock_c' : 'rock_d', sx + R() * 0.2, sy + s, { s: 0.08 + R() * 0.07, rot: R() * 6.3, y: -0.03, c: 0x8a8ea0 }); });
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 0; i++) {
       const t = 0.15 + 0.7 * R(), sx = rift[0] + (t - 0.5) * RL, sy = rift[1] + 0.55 + R() * 0.35, w = W(sx, sy), h = 0.35 + R() * 0.55;
       const g = new THREE.ConeGeometry(0.09 + R() * 0.07, h, 5); g.rotateZ((R() - 0.5) * 0.6); g.rotateX((R() - 0.5) * 0.6); g.translate(w.x, h / 2, w.z);
       const c = i % 3 ? 0x6ff0ff : 0xb38cff; glow.push(paint(g, (_p, n, cc) => cc.copy(col(c)).multiplyScalar(0.75 + 0.35 * Math.max(0, n.y + n.x * 0.5))));
@@ -823,10 +1061,15 @@ export function createTown(opts: TownOpts): Town | null {
     const rw = W(...rift);
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(RL + 3, 4.2).rotateX(-Math.PI / 2).rotateY(Math.PI / 4).translate(rw.x, 0.16, rw.z),
       (new THREE.MeshBasicMaterial({ map: glowTex, color: 0x3f7fd0, transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false, ...ADD })));
-    const pillar = new THREE.Mesh(new THREE.PlaneGeometry(RL * 0.95, 3.6).translate(0, 1.8, 0).rotateY(Math.PI / 4).translate(rw.x, 0, rw.z),
-      (new THREE.MeshBasicMaterial({ map: pillarTex, color: 0x6fd0ff, transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, ...ADD })));
-    world.add(pool, pillar);
+    world.add(pool); // v28: no light sheet over the Rift any more (it read as a glass pane)
     riftLight.position.set(rw.x, 0.35, rw.z);
+    // v28: every lantern throws a soft pool of its own colour on the dust
+    {
+      const qs: THREE.BufferGeometry[] = [];
+      halo.forEach(hh => { if (hh.p.y < 0.5) return; const g = new THREE.PlaneGeometry(hh.s * 1.6, hh.s * 1.6).rotateX(-Math.PI / 2).translate(hh.p.x, 0.05, hh.p.z);
+        const c2 = hh.c.clone().multiplyScalar(1.6), a2 = new Float32Array(12); for (let i = 0; i < 4; i++) a2.set([c2.r, c2.g, c2.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a2, 3)); qs.push(g); });
+      if (qs.length) { const pm = new THREE.Mesh(mergeGeometries(qs), new THREE.MeshBasicMaterial({ map: glowTex, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, ...ADD })); pm.renderOrder = 1; world.add(pm); }
+    }
     // Points: still halos plus 150 motes.
     const pp: number[] = [], pa: number[] = [], pc: number[] = [], ps: number[] = [];
     for (const h of halo) { pp.push(h.p.x, h.p.y, h.p.z); pa.push(0, 0, 0, 0); pc.push(h.c.r, h.c.g, h.c.b); ps.push(h.s); }
@@ -854,7 +1097,7 @@ export function createTown(opts: TownOpts): Town | null {
 
     // Sun and its shadow box fitted to the island.
     const span = Math.max(x1 - x0, y1 - y0) / 2 + 3;
-    sun.target.position.copy(ctrW); sun.position.copy(ctrW).add(W(-7, 4, 11));   // v17: higher sun, shorter shadows across the grass
+    sun.target.position.copy(ctrW); sun.position.copy(ctrW).add(W(-6, 4, 17)); // v28: high moon-and-lantern light, short soft shadows   // v17: higher sun, shorter shadows across the grass
     Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, near: 1, far: 50 });
     sun.shadow.camera.updateProjectionMatrix();
 
@@ -887,56 +1130,56 @@ export function createTown(opts: TownOpts): Town | null {
     // dug into the ground; a locked plot is grass with a few stones.
     const footed = p.kind === 'chest' || p.state === 'built' || p.state === 'ready' || p.state === 'building';
     const site = !footed && p.kind !== 'npc', ghost = site && p.state === 'locked';
-    o.p = p; o.sig = sigOf(p); o.pr = K.pr; o.ws = K.ws * (p.scale ?? 1); o.footed = footed; o.top = W(...spot, footed && !isV22(p.art) ? PH : 0.02);
+    o.p = p; o.sig = sigOf(p); o.pr = K.pr; o.ws = K.ws * (p.scale ?? 1); o.footed = footed; o.top = W(...spot, footed ? (p.kind === 'big' ? 0.2 : PH) : p.kind === 'npc' ? 0.02 : 0.1);
     const w = o.top, pr = o.pr, R = rng([...p.key].reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
     const d = o.decor, put2 = (n: string, x: number, z: number, q: Parameters<typeof put>[4] = {}) => put(d, n, w.x + x, w.z + z, q);
-    if (footed && isV22(p.art)) {
-      // v22: the concept's buildings stand on the grass: a soft dirt apron and a few stones, no slab
-      for (let i = 0; i < 5; i++) { const a = R() * Math.PI * 2, rr = pr * (0.75 + R() * 0.25); put2('stone', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.1 + R() * 1.2, rot: R() * 6.3, y: -0.01 }); }
-      for (let i = 0; i < 3; i++) { const a = R() * Math.PI * 2, rr = pr * (0.8 + R() * 0.2); put2(i ? 'tuft' : 'tuft_tall', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.3 + R() * 0.4, rot: R() * 6.3 }); }
-    } else if (footed) {
-      // Footing: a low slab with a bevelled lip that flares into the ground; a cobble top under the painted base.
-      const r = pr, lathe = new THREE.LatheGeometry([new THREE.Vector2(r + 0.1, -0.03), new THREE.Vector2(r + 0.06, 0.03), new THREE.Vector2(r + 0.01, PH - 0.035), new THREE.Vector2(r - 0.035, PH)], 56);
-      const luv = lathe.getAttribute('uv') as THREE.BufferAttribute;
-      for (let i = 0; i < luv.count; i++) luv.setXY(i, luv.getX(i) * Math.PI * 2 * r * 0.5, luv.getY(i) * 0.12);
-      const top = new THREE.CircleGeometry(r - 0.035, 56).rotateX(-Math.PI / 2).translate(0, PH, 0);
-      const tp = top.getAttribute('position') as THREE.BufferAttribute, tuv = top.getAttribute('uv') as THREE.BufferAttribute;
-      for (let i = 0; i < tuv.count; i++) tuv.setXY(i, tp.getX(i) * 0.5, tp.getZ(i) * 0.5);
-      const m = new THREE.Mesh(mergeGeometries([lathe, top]), footMat); m.position.set(w.x, 0, w.z); m.receiveShadow = true; m.castShadow = true;
-      plotsG.add(m); o.extra.push(m);
-      // loose stones and a tuft or two where the lip meets the grass
-      for (let i = 0; i < 4; i++) { const a = R() * Math.PI * 2, rr = r + 0.1 + R() * 0.12; put2('stone', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.2 + R() * 1.1, rot: R() * 6.3, y: -0.01 }); }
-      for (let i = 0; i < 2; i++) { const a = R() * Math.PI * 2, rr = r + 0.18 + R() * 0.1; put2(i ? 'tuft' : 'tuft_tall', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.3 + R() * 0.4, rot: R() * 6.3 }); }
-    } else if (site) {
-      // Building site: corner stakes and a string line around the dug square, the first course of stones laid along the
-      // two back edges, and the materials for this building stacked on the outer side.
-      // v17 round 3: a locked plot is the same site, ghosted: grey stakes and string, no stones laid, no materials yet
-      const h = pr * 0.8, cs: [number, number][] = [[-h, -h], [h, -h], [h, h], [-h, h]], gc = ghost ? 0x8a8e98 : undefined;
-      cs.forEach(([x, z], i) => put2('box_wood', x, z, { s: [0.055, ghost ? 0.3 : 0.4, 0.055], rot: R(), tilt: (R() - 0.5) * 0.1 + (i === 2 ? 0.05 : 0), c: gc }));
-      cs.forEach(([x, z], i) => { const [x2, z2] = cs[(i + 1) % 4], dx = x2 - x, dz = z2 - z; put2('string', (x + x2) / 2, (z + z2) / 2, { y: ghost ? 0.22 : 0.3, s: [Math.hypot(dx, dz), 0.012, 0.012], rot: Math.atan2(-dz, dx), c: ghost ? 0x9aa0ae : undefined }); });
-      if (ghost) { for (let i = 0; i < 3; i++) { const a = R() * Math.PI * 2, rr = pr * (0.3 + R() * 0.4); put2('stone', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.3 + R() * 1.3, rot: R() * 6.3, y: -0.01 }); } }
-      else {
-      const lay = (ax: number, az: number, bx: number, bz: number, n: number) => {
-        const len = Math.hypot(bx - ax, bz - az), rot = Math.atan2(-(bz - az), bx - ax);
-        for (let i = 0; i < n; i++) {
-          const t = (i + 0.5) * 0.31 / len; if (t > 0.78) break;
-          put2('box_stone', ax + (bx - ax) * t, az + (bz - az) * t, { s: [0.29, 0.11 + R() * 0.03, 0.17], rot: rot + (R() - 0.5) * 0.08, c: 0xffffff - Math.floor(R() * 24) * 0x010101 });
-          if (i < 2) put2('box_stone', ax + (bx - ax) * t, az + (bz - az) * t, { y: 0.13, s: [0.28, 0.11, 0.16], rot: rot + (R() - 0.5) * 0.1 });
+    // v28 key art: every plot is a runic stone circle. Built plots glow, open plots glow softly, locked ones are dark.
+    if (p.kind !== 'npc') {
+      const hh = [...p.key].reduce((a2, c2) => a2 * 33 + c2.charCodeAt(0), 5) >>> 0, big = p.kind === 'big';
+      const lit = ghost ? 0.3 : footed ? 2.2 : 1.4, h = footed ? (big ? 0.2 : PH) : 0.1;
+      const rc = runeCircle(w.x, w.z, big ? pr + 1.15 : p.kind === 'chest' ? pr + 0.1 : pr + 0.3, h, hh % 3, (hh >> 3) % 2, lit, big);
+      plotsG.add(rc); o.extra.push(rc);
+      if (big) {
+        // the arena's low ring wall with gothic spires and pointed arches standing round it, as in the key art
+        const parts: THREE.BufferGeometry[] = [], glows: THREE.BufferGeometry[] = [], R2 = pr + 1.18;
+        const stoneC = (q: THREE.Vector3, n2: THREE.Vector3, c2: THREE.Color) => c2.copy(col(0x8e8a98)).multiplyScalar((0.85 + 0.3 * hash3(q.x * 6, q.y * 6, q.z * 6)) * (1.15 + 0.35 * Math.max(0, n2.y)));
+        const wall = new THREE.TorusGeometry(R2, 0.09, 4, 64).rotateX(Math.PI / 2).scale(1, 1.6, 1).translate(0, h + 0.06, 0); parts.push(paint(wall, stoneC));
+        const arch = (a2: number, tall: number, k2: number) => {
+          // two piers, a pointed arch between them and a spire on each pier, facing the centre
+          const ca = Math.cos(a2), sa = Math.sin(a2), tx = -sa, tz = ca, span = 0.36;
+          for (const e of [-1, 1]) {
+            const px = ca * R2 + tx * span * e, pz = sa * R2 + tz * span * e;
+            parts.push(paint(new THREE.BoxGeometry(0.17, tall, 0.17).rotateY(-a2).translate(px, h + tall / 2, pz), stoneC));
+            parts.push(paint(new THREE.ConeGeometry(0.11, 0.36, 4).rotateY(Math.PI / 4 - a2).translate(px, h + tall + 0.18, pz), solid(0x3e4048, 0.15, k2 + e)));
+          }
+          for (let j = 0; j <= 6; j++) {
+            const t = j / 6, ang = t * Math.PI, ex = Math.cos(ang) * span, ey = Math.sin(ang) ** 0.7 * span * 1.15;
+            parts.push(paint(new THREE.BoxGeometry(0.09, 0.09, 0.14).rotateY(-a2).translate(ca * R2 + tx * ex, h + tall + ey - 0.05, sa * R2 + tz * ex), solid(0x5a6070, 0.12, j)));
+          }
+          glows.push(paint(new THREE.BoxGeometry(0.04, 0.14, 0.14).rotateY(-a2).translate(ca * (R2 + 0.06), h + tall * 0.7, sa * (R2 + 0.06)), solid(k2 % 2 ? 0x7af0ff : 0xc49cff)));
+        };
+        // arches stand where the Keep's painting does not cover them: along both flanks and the back corners
+        for (let i = 0; i < 12; i++) {
+          const a2 = i / 12 * Math.PI * 2, ox = Math.cos(a2) * R2, oz = Math.sin(a2) * R2;
+          const su = ox * RIGHT.x + oz * RIGHT.z, sv = ox * BACK.x + oz * BACK.z;
+          if (Math.abs(su) < R2 * 0.6 || sv < -R2 * 0.35) continue;
+          arch(a2, sv > 0 ? 1.35 : 1.0, i);
         }
-      };
-      const ii = h - 0.1; lay(-ii, -ii, ii, -ii, 8); lay(-ii, -ii, -ii, ii, 8);
-      const side = spot[0] < (L.keep[0]) ? -1 : 1, an = W(side * pr * 0.62, -pr * 0.12);
+        { const fw = FRONT.clone(); for (let k2 = 0; k2 < 3; k2++) { const st = new THREE.BoxGeometry(1.5 - k2 * 0.15, 0.07 * (3 - k2), 0.22).rotateY(Math.PI / 4); const d2 = R2 + 0.32 - k2 * 0.2; st.translate(fw.x * d2, 0.035 * (3 - k2), fw.z * d2); parts.push(paint(st, stoneC)); } }
+        const am = new THREE.Mesh(mergeGeometries(parts), archMat); am.position.set(w.x, 0, w.z); am.castShadow = true; am.receiveShadow = false;
+        const gm = new THREE.Mesh(mergeGeometries(glows), glowMat); gm.position.set(w.x, 0, w.z);
+        plotsG.add(am, gm); o.extra.push(am, gm);
+      }
+    }
+    if (footed) {
+      for (let i = 0; i < 3; i++) { const a = R() * Math.PI * 2, rr = pr + 0.25 + R() * 0.15; put2('stone', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.1 + R() * 1.0, rot: R() * 6.3, y: -0.01, c: 0xb8a890 }); }
+    } else if (site && !ghost) {
+      // an open plot: the materials for this building wait stacked just outside the circle
+      const side = spot[0] < (L.keep[0]) ? -1 : 1, an = W(side * pr * 1.05, -pr * 0.2);
       for (const [n, du, dv, rot, s, y] of PILES[p.key] ?? BLOCKS) {
         const q = W(du * side, dv);
-        const k = 1.5; put2(n, an.x + q.x * k, an.z + q.z * k, { rot: rot * side + Math.PI / 4, s: typeof s === 'number' ? s * k : [s[0] * k, s[1] * k, s[2] * k], y: (y ?? 0) * k });
+        const k = 1.3; put2(n, an.x + q.x * k, an.z + q.z * k, { rot: rot * side + Math.PI / 4, s: typeof s === 'number' ? s * k : [s[0] * k, s[1] * k, s[2] * k], y: (y ?? 0) * k });
       }
-      put2('tuft', side * 0.2 + (R() - 0.5) * 0.3, h + 0.25, { s: 1.4, rot: R() * 6.3 });
-      }
-    } else {
-      // Locked (or Hordiy's plot): grass, a few loose stones, nothing that glows.
-      for (let i = 0; i < 3; i++) { const a = R() * Math.PI * 2, rr = pr * (0.45 + R() * 0.45); put2('stone', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.3 + R() * 1.3, rot: R() * 6.3, y: -0.01 }); }
-      if (p.kind !== 'npc') { const a = R() * Math.PI * 2; put2('rock_c', Math.cos(a) * pr * 0.5, Math.sin(a) * pr * 0.5, { s: 0.13 + R() * 0.05, rot: R() * 6.3, y: -0.04, c: 0xdfe2ea }); }
-      for (let i = 0; i < 2; i++) { const a = R() * Math.PI * 2, rr = pr * (0.3 + R() * 0.6); put2('tuft', Math.cos(a) * rr, Math.sin(a) * rr, { s: 1.2 + R() * 0.4, rot: R() * 6.3 }); }
     }
     // A brass ring when there is something to take (a finished upgrade); hover and keyboard focus use the same ring.
     if (p.state === 'ready') {
