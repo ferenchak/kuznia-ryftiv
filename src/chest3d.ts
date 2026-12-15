@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mountModel } from './model3d';
 
-export interface Chest3D { knock(i: number): void; open(): Promise<void>; dispose(): void }
+export interface Chest3D { knock(i: number): void; build(ms: number): void; open(): Promise<void>; dispose(): void }
 
 const URL_ = '/models/chest/rift-chest.glb';
 const SEAM = +(new URLSearchParams(location.search).get('seam') ?? 0.62); // share of the height where the lid starts
@@ -15,7 +15,7 @@ const KIND_TINT: Record<string, number> = { hero: 0xffc46a, gear: 0xa4bde6, res:
 const KIND_GLOW: Record<string, number> = { hero: 0x3a2200, gear: 0x0a1a30, res: 0x0c2208 };
 
 export async function chest3d(host: HTMLElement, tint: string, kind: string, reduced: () => boolean): Promise<Chest3D | null> {
-  const st = await mountModel(host, URL_, { size: 2, spin: 0, drag: false, tilt: 0.38, zoom: 1.08, bright: true, fill: 0 });
+  const st = await mountModel(host, URL_, { size: 2, spin: 0, drag: false, tilt: 0.38, zoom: 0.84, bright: true, fill: 0 });
   if (!st) return null;
   const pivot = st.pivot;
   let mesh: THREE.Mesh | null = null;
@@ -66,6 +66,7 @@ export async function chest3d(host: HTMLElement, tint: string, kind: string, red
 
   // Motion: the lid angle is a damped spring towards its target; a knock kicks it; the body squashes on each kick.
   let ang = 0, vel = 0, target = 0, hop = 0, hopV = 0, leak = 0, leakT = 0, alive = true, last = performance.now();
+  let buildAt = 0, buildMs = 0; // the reel: the lid trembles harder and harder until it gives
   const sign = FRONT > 0 ? -1 : 1; // opening tips the front edge up and back
   const tick = (now: number) => {
     if (!alive) return;
@@ -74,7 +75,10 @@ export async function chest3d(host: HTMLElement, tint: string, kind: string, red
     vel += (k * (target - ang) - d * vel) * dt; ang += vel * dt;
     hopV += (-420 * hop - 22 * hopV) * dt; hop += hopV * dt;
     leak += (leakT - leak) * Math.min(1, dt * 10);
-    hingeG.rotation.x = sign * Math.max(-0.08, ang);
+    let tremble = 0;
+    if (buildMs && target < 1) { const u = Math.min(1, (now - buildAt) / buildMs); tremble = (0.012 + 0.05 * u * u) * Math.max(0, Math.sin(now * 0.05)); leakT = 0.3 + 0.5 * u; pivot.rotation.z = Math.sin(now * 0.061) * 0.006 * u; }
+    else pivot.rotation.z = 0;
+    hingeG.rotation.x = sign * Math.max(-0.08, ang + tremble);
     pivot.position.y = baseY + Math.max(0, hop) * 0.25;
     pivot.scale.set(baseS * (1 - hop * 0.12), baseS * (1 + hop * 0.2), baseS * (1 - hop * 0.12));
     inner.intensity = leak * 7; glowM.opacity = Math.min(0.85, leak * 0.7);
@@ -85,14 +89,16 @@ export async function chest3d(host: HTMLElement, tint: string, kind: string, red
   return {
     knock(i: number) {
       if (reduced()) return;
-      vel += 7 + i * 3; hopV += 2.2 + i * 0.8; leakT = 0.25 + i * 0.22;
+      vel += [1.2, 1.7, 2.6][i] ?? 2.6; hopV += 3 + i * 0.8; leakT = 0.25 + i * 0.2;
     },
+    build(ms: number) { if (reduced()) return; buildAt = performance.now(); buildMs = ms; },
     async open() {
       leakT = 1.4;
       if (reduced()) { ang = 1.9; target = 1.9; return; }
       // Anticipation: a small dip, then the lid swings back past open and settles.
-      hopV -= 1.6; await wait(90);
-      target = 1.95; vel += 9; hopV += 3.4; await wait(420);
+      hopV -= 2.6; await wait(110);
+      target = 1.92; vel += 11; hopV += 3.8; await wait(300);
+      hopV -= 1.4; await wait(120); // the lid hits its stop: a small jolt
     },
     dispose() { alive = false; glow.geometry.dispose(); glowM.dispose(); glowT.dispose(); mat.dispose(); lidG.dispose(); st.dispose(); },
   };

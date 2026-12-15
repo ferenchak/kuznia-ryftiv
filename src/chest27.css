@@ -103,8 +103,14 @@ html #chestart.k-res .chest-img { filter: hue-rotate(48deg) saturate(.9) brightn
 .co-3d canvas { width: 100% !important; height: 100% !important; display: block; }
 .co-ov.has3d .co-shut, .co-ov.has3d .co-open { display: none; }
 .co-ov.has3d.in .co-3d { animation: co-drop .5s cubic-bezier(.3,1.4,.5,1) both; }
-.co-ov.has3d .co-stage { width: min(340px, 86vw); }
+.co-ov.has3d .co-stage { width: min(380px, 94vw); }
 .co-ov.has3d .co-3d { z-index: 2; }
 .co-ov.has3d .co-beam, .co-ov.has3d .co-glow { z-index: 0; }
 .co-ov.has3d .co-stage::after { z-index: 3; mix-blend-mode: screen; inset: 20% 18% 30%; }
 .co-ov.has3d.open .co-beam { opacity: .6; }
+/* v27c r2: in 3D the beam rises from the open chest as a soft cone, the view leans in a little, no confetti over the loot. */
+.co-ov.has3d.lift:not(.open) .co-beam { opacity: 0; animation: none; }
+.co-ov.has3d.open .co-beam { opacity: .5; margin-top: -120%; width: 60%; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  background: linear-gradient(to top, color-mix(in srgb, var(--tc) 70%, #fff) 0%, transparent 85%); filter: blur(6px); animation: co-beam .3s ease-out both; transform-origin: 50% 100%; }
+.co-ov.has3d .co-3d { transition: scale .6s cubic-bezier(.2,.8,.3,1); }
+.co-ov.has3d.lift .co-3d { scale: 1.05; }

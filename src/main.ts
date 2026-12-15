@@ -1917,6 +1917,7 @@ function chestCeremony(tiers: { name: string; color: string; w: number }[], rar:
       ov.classList.add('in'); sfx('chest'); await wait(450);
       for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); (c3 as import('./chest3d').Chest3D | null)?.knock(i); sfx('thump'); buzz(30 + i * 20); await wait(380 - i * 60); }
       const reel = spinReel(ov.querySelector<HTMLElement>('.co-reel')!, tiers, rar, skipping ? 200 : 2000);
+      (c3 as import('./chest3d').Chest3D | null)?.build(skipping ? 200 : 2000);
       ov.addEventListener('click', () => ov.querySelector<HTMLElement>('.rl')?.click(), { once: true });
       await reel;
       ov.querySelector('.co-tier')!.textContent = tiers[rar].name;
@@ -1925,7 +1926,7 @@ function chestCeremony(tiers: { name: string; color: string; w: number }[], rar:
       const c3n = c3 as import('./chest3d').Chest3D | null; if (c3n) { const o = c3n.open(); if (!skipping) await Promise.race([o, wait(520)]); }
       else if (!skipping) await wait(340);
       ov.classList.add('open'); buzz(120);
-      fx.then(m => m.burst(st, parseInt(col.slice(1), 16))).catch(() => {});
+      if (!c3) fx.then(m => m.burst(st, parseInt(col.slice(1), 16))).catch(() => {});
       await wait((col === TIER_COLOR[3] || col === TIER_COLOR[4]) ? 1500 : 1000);
     }
     ov.classList.add('closing'); await new Promise(r => setTimeout(r, 220)); ov.remove(); c3p.then(c => c?.dispose());
