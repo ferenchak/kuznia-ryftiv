@@ -59,7 +59,7 @@ html body .rl-set header { flex-wrap: wrap; row-gap: 6px; }
 .rl-bar { flex: 1 0 100%; order: 3; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #c9a15a var(--p), #2a313c var(--p)); }
 .rl-set.done .rl-bar { background: #ffc247; box-shadow: 0 0 8px #ffc24766; }
 /* the Market grid ends above the dock at every width */
-html body .gt.mk, html body .mk16 { padding-bottom: 24px; }
+html body .g16:has(> .gt.mk) { padding-bottom: 24px; }
 /* p10 r10: the XP bar waits for the first XP; once shown it reads as XP (violet), never as an empty health bar */
 html body .hr-xp.none { visibility: hidden; }
 /* p10 r10: rows that scroll sideways fade at the right edge, so a cut item reads as "more this way" */
@@ -79,3 +79,5 @@ html body .rl-t.ready { border-color: #ff9a3c; box-shadow: 0 0 0 2px #ff9a3c, 0 
 .story-toc button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 .story .chapter { scroll-margin-top: 80px; }
 .story .chapter:focus { outline: none; }
+.hr-cover { grid-template-rows: auto auto; align-content: center; gap: 8px; }
+.hr-cover small { font: 600 14px/1 var(--ui); color: #d6dbe4; text-align: center; }
