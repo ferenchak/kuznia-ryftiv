@@ -41,6 +41,8 @@ const HOME: Record<string, number> = { vault: 6, furnace: 7, hall: 4, market: 5,
 const SLOT = 1000, PAD = 2000; // saved spots: [1000 + plot, 0] or [2000 + pad, 0] (older saves hold 3D ground spots, ignored)
 const kindOf = (p: TownPlot): PlotKind => p.kind;
 
+/** buildings repainted in the key art's hand (art-src/v29/bld, cut by cut.py); the rest keep their older art */
+const REPAINTED = new Set(['furnace', 'hall', 'gate', 'tower', 'sluice', 'market', 'relics', 'vault']);
 export function createTown(opts: TownOpts): Town | null {
   const rd = () => opts.reduced();
   // ---------- DOM ----------
@@ -110,7 +112,8 @@ export function createTown(opts: TownOpts): Town | null {
       const hud = document.querySelector<HTMLElement>('.hud')?.getBoundingClientRect();
       if (hud && hud.height && hud.bottom > hr.top && hud.bottom < hr.top + hr.height * 0.3) t = hud.bottom - hr.top;
       const rail = document.querySelector<HTMLElement>('.hubq.left')?.getBoundingClientRect();
-      if (rail && rail.width && rail.right - hr.left < hr.width * 0.25) l = Math.max(0, rail.right - hr.left);
+      if (rail && rail.width && rail.width > rail.height * 1.5) t = Math.max(t, rail.bottom - hr.top + 2); // a row along the top (phones)
+      else if (rail && rail.width && rail.right - hr.left < hr.width * 0.25) l = Math.max(0, rail.right - hr.left);
     }
     return { l, t, w: Math.max(1, W0 - l), h: Math.max(1, H0 - b - t) };
   }
@@ -118,7 +121,7 @@ export function createTown(opts: TownOpts): Town | null {
     // cover the host, unless that would cut the island off: then the whole island fits and the painting's
     // feathered edges meet the night behind it
     const u = usable(), [x0, y0, x1, y1] = look.box;
-    const base = Math.min(Math.max(W0 / look.iw, H0 / look.ih), u.h / ((y1 - y0) * look.ih), lookName === 'wide' ? u.w / ((x1 - x0) * look.iw) : Infinity); // phones pan sideways rather than shrink
+    const base = Math.min(Math.max(W0 / look.iw, H0 / look.ih), u.h / ((y1 - y0) * look.ih), u.w * (lookName === 'tall' ? 1.12 : 1) / ((x1 - x0) * look.iw)); // the island shows right of the rail (its painted rim may tuck under it on phones)
     s = base * zoom;
     const Ww = look.iw * s, Hw = look.ih * s;
     world.style.width = `${Ww}px`; world.style.height = `${Hw}px`;
@@ -150,7 +153,8 @@ export function createTown(opts: TownOpts): Town | null {
       if (p.kind === 'big') continue; // the Keep is the painted arena
       const foot = at.get(p.key); if (!foot) continue;
       seen.add(p.key);
-      const src = p.state === 'locked' || p.state === 'empty' ? '' : p.art ?? ''; // an open plot is the painted rune circle and its Build plaque
+      const v29 = p.kind === 'tap' ? 'tap' : REPAINTED.has(p.key) ? p.key : '';
+      const src = p.state === 'locked' || p.state === 'empty' ? '' : v29 ? `/img/v29/b-${v29}.webp?v=1` : p.art ?? ''; // an open plot is the painted rune circle and its Build plaque
       let o = spr.get(p.key);
       if (!o) {
         const el = document.createElement('img'); el.className = 't2b'; el.alt = ''; el.decoding = 'async'; el.draggable = false; el.dataset.key = p.key;
@@ -162,7 +166,7 @@ export function createTown(opts: TownOpts): Town | null {
       const sid = slotOf.get(p.key) ?? '', landPad = sid[0] === 's' && +sid.slice(1) >= CORE;
       o.w = p.kind === 'tap' ? 0.56 : p.kind === 'npc' ? 0.34 : landPad ? 0.66 : 0.88; // the rune ring stays in sight round the art
       o.w *= p.kind === 'bld' ? Math.min(1.24, p.scale ?? 1) : 1;
-      o.el.className = `t2b k-${p.kind} st-${p.state}${p.ring ? ' ring' : ''}${!src ? ' none' : ''}${soloKey && soloKey !== p.key ? ' gone' : ''}`;
+      o.el.className = `t2b${v29 ? ' v29' : ''} k-${p.kind} st-${p.state}${p.ring ? ' ring' : ''}${!src ? ' none' : ''}${soloKey && soloKey !== p.key ? ' gone' : ''}`;
     }
     for (const [k, o] of spr) if (!seen.has(k)) { o.el.remove(); spr.delete(k); }
     // pads: open ones show a rune pad under a tap or an empty spot; land pads show under land buildings; closed ones wear mist
