@@ -24,6 +24,7 @@ import { giftSheet, giftsReady } from './gifts';
 import { openRaidSend, onRaid, raidsReady, collectAllRaids } from './raids';
 import { floorRooms } from './rooms';
 import './v26.css';
+import './p10.css';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
 import { G, type Ctx as Ctx16 } from './ctx';
@@ -315,7 +316,10 @@ function render() {
 }
 function renderInner() {
   refreshEnergy(); dropStages(app);
-  const dot = (t: Tab) => ((t === 'home' && tab !== 'home' && isOpen('home')) && (raidAlert() || raidDone() || raidsReady() > 0 || giftsReady() > 0 || (!!S.exped && Date.now() >= S.exped.ends))) || (t === 'chests' && canOpenKind('hero')) || (t === 'squad' && tab !== 'squad' && (betterGear() || canOpenKind('gear') || canOpenKind('res'))) ? '<b class="dot"></b>' : '';
+  // p10 r2: at most one red dot in the dock, on the most useful tab (a hero chest, then the Town, then Heroes).
+  const dotRaw = (t: Tab) => ((t === 'home' && tab !== 'home' && isOpen('home')) && (raidAlert() || raidDone() || raidsReady() > 0 || giftsReady() > 0 || (!!S.exped && Date.now() >= S.exped.ends))) || (t === 'chests' && canOpenKind('hero')) || (t === 'squad' && tab !== 'squad' && (betterGear() || canOpenKind('gear') || canOpenKind('res'))) ;
+  const dotOn = (['chests', 'home', 'squad'] as Tab[]).find(t => tab !== t && dotRaw(t));
+  const dot = (t: Tab) => t === dotOn ? '<b class="dot"></b>' : '';
   // Only the active tab shows its label; every tab carries an aria-label. Locked tabs (new saves) stay in place as dim locks.
   const dockBtn = (t: Tab, label = TAB_NAME[t]) => isOpen(t)
     ? `<button data-tab="${t}" class="dk ${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''} aria-label="${label}"><i class="dk-plate">${img(DOCK_IC[t] ?? 'ic-riftside', 'dk-ic', '')}${dot(t)}</i><span aria-hidden="true">${label}</span></button>`

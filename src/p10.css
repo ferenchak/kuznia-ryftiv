@@ -1,0 +1,19 @@
+/* p10 polish: one button system.
+   Primary: the forge-orange bar (one per screen, defined in style.css).
+   Secondary: gunmetal with a brass hairline, for every other action (Level up, Open, Buy, Go to).
+   Text: a plain brass link. html body raises specificity over the older layers without !important. */
+:root { --b2-fill: linear-gradient(180deg, #2f3744 0%, #222934 100%); --b2-edge: #c9a15a; --b2-edge-off: #3a4252; --b2-ink: #f3ead8; --b2-lip: #0b0d14; }
+html body .btn.teal, html body .btn.secondary, html body .cr-row:not(.p10) .cr-btn:not(.p10), html body .gt.mk .b16.g17-buy.can {
+  background: var(--b2-fill); border: 1px solid var(--b2-edge); color: var(--b2-ink);
+  box-shadow: inset 0 1px 0 #ffffff1c, 0 3px 0 var(--b2-lip); text-shadow: none; filter: none; }
+html body .btn.teal:hover:not(:disabled), html body .btn.secondary:hover:not(:disabled), html body .cr-row:not(.p10) .cr-btn:not(.p10):hover:not(:disabled), html body .gt.mk .b16.g17-buy.can:hover {
+  background: linear-gradient(180deg, #39424f 0%, #2a313c 100%); border-color: #e2bd73; }
+html body .btn.teal:active:not(:disabled), html body .btn.secondary:active:not(:disabled), html body .cr-row:not(.p10) .cr-btn:not(.p10):active:not(:disabled), html body .gt.mk .b16.g17-buy.can:active {
+  transform: translateY(2px); box-shadow: inset 0 1px 0 #ffffff1c, 0 1px 0 var(--b2-lip); }
+html body .btn.teal svg, html body .hud .btn.teal svg { stroke: #f2d79a; }
+html body .btn.teal .ec-chip, html body .btn.secondary .ec-chip { background: #0b0d1466; border-color: #c9a15a55; color: var(--b2-ink); }
+html body .btn.sm:disabled:not(.primary), html body .cr-row:not(.p10) .cr-btn:not(.p10):disabled { background: #1c212c; border: 1px solid var(--b2-edge-off); color: #8e96a8; box-shadow: none; opacity: 1; filter: none; }
+html body .gt.mk .b16.g17-buy.can .g16-price b { color: var(--b2-ink); }
+/* the Inventory "Open" tag reads as the same secondary button, not a white pill */
+html body .sup28-go { border-radius: 10px; padding: 4px 12px; background: var(--b2-fill); border: 1px solid var(--b2-edge); color: var(--b2-ink); box-shadow: inset 0 1px 0 #ffffff1c, 0 2px 0 var(--b2-lip); }
+@media (prefers-reduced-motion: reduce) { html body .btn:active:not(:disabled) { transform: none; } }
