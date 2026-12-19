@@ -1,5 +1,5 @@
 /* v27 rarity reel */
-.rl { position: relative; width: min(340px, 86vw); height: 92px; overflow: hidden; border-radius: 14px; cursor: pointer;
+div.rl { position: relative; width: min(340px, 86vw); height: 92px; overflow: hidden; border-radius: 14px; cursor: pointer;
   background: linear-gradient(#0b0d14, #161b26 50%, #0b0d14); box-shadow: inset 0 0 0 2px #c99a4b, inset 0 0 0 4px #0b0d14, inset 0 0 0 5px #5a4a30, 0 10px 30px #000a;
   -webkit-mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
 .rl-strip { display: flex; height: 100%; will-change: transform; }
@@ -38,7 +38,7 @@
 .rl-ov .btn[hidden] { display: inline-flex !important; visibility: hidden; }
 .rl-out { min-height: 100px; }
 .rl-host, .co-reel { width: min(340px, 86vw); display: grid; justify-items: center; }
-.rl { width: 100%; }
+div.rl { width: 100%; }
 .rl-out:not(:empty) { padding: 10px 18px; border-radius: 14px; background: radial-gradient(closest-side, color-mix(in srgb, var(--wc) 22%, transparent), transparent); }
 .hu-odds { flex-wrap: nowrap; gap: 4px 10px; white-space: nowrap; font-size: 11.5px; }
 .rl-ava { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; box-shadow: 0 0 0 2px #c99a4b, 0 0 0 4px #0b0d14; background: #1d2232; }

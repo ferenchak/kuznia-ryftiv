@@ -737,6 +737,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     }
     function kill(e: Enemy) {
       e.dead = true; kills++; lastKill.x = e.x; lastKill.y = e.y;
+      // p10 r4: the kill moment, an ember burst that rises as the figure shrinks away
+      if (fxs.length < 150) for (let i = 0, n = reduced() ? 4 : 10; i < n; i++) { const a2 = -Math.PI / 2 + (rnd() - 0.5) * 2.4, sp = 160 + rnd() * 240; fxs.push({ kind: 'spark', x: e.x, y: e.y - e.d.r * 0.5, r: 3, t: 0, life: 0.22 + rnd() * 0.14, col: i % 3 ? '#ffb35a' : '#fff0c8', vx: Math.cos(a2) * sp, vy: Math.sin(a2) * sp }); }
       if (!reduced()) stopT = Math.max(stopT, e.d.boss ? 0.12 : e.d.mini ? 0.07 : e.d.elite ? 0.045 : 0.03);
       const luck = (1 + v('lucky')) * (1 + PAS.rare);
       drops.push({ x: e.x, y: e.y, k: 'xp', v: e.d.boss ? 25 : e.d.mini ? 12 : e.d.elite ? 4 : 1, t: 0 });
