@@ -1,0 +1,80 @@
+/* =====================================================================
+   v29 Town: the owner's painted key art is the base (town2d.ts).
+   Palette, all taken from the painting: night ink #0b0d14, ochre ground #8a6a3c, plot stone #6e6a72,
+   brass rings #c99a4b, lantern and circuit cyan #2BD4C8, Rift violet #9B5CFF.
+   The painting is the hero. Building cut-outs get a dark ink edge, a cooler night grade and a drop shadow so they
+   sit in its light; the UI plates (Sora, sentence case) stay as they were.
+   MOTION: one main moment, the level-up drop and its ring; the light breathing (three.js) and the mist drifting are
+   the quiet loops. Reduced motion: no drop, no drift, the light holds still.
+   ===================================================================== */
+.riftside.t3on { background: #0b0d14; }
+.riftside.t3on .t3.t2d-on::after { background:
+  linear-gradient(180deg, #0b0d1499, transparent 16%, transparent 78%, #0b0d14cc),
+  radial-gradient(130% 100% at 50% 50%, transparent 62%, #0b0d1466); }
+.t2d { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.t2d:active { cursor: grabbing; }
+.t2w { position: absolute; left: 0; top: 0; will-change: transform; }
+.t2w.ease { transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
+.t2-paint, .t2-glow { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.t2-glow { mix-blend-mode: screen; }
+.t2-paint, .t2-glow { -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(180deg, transparent, #000 3%, #000 97%, transparent);
+  -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(180deg, transparent, #000 3%, #000 97%, transparent); mask-composite: intersect; }
+.t2-mist, .t2-spr, .t2-marks { position: absolute; inset: 0; pointer-events: none; }
+
+/* buildings: the art's bottom edge stands a little in front of the plot centre */
+.t2b { position: absolute; translate: 0 -100%; pointer-events: auto; -webkit-user-drag: none;
+  filter: saturate(.8) sepia(.12) brightness(.88) contrast(1.06) drop-shadow(0 0 .7px #120b07) drop-shadow(0 0 .7px #120b07) drop-shadow(0 9px 7px #000a);
+  transition: opacity .35s, filter .2s, translate .25s; }
+.t2b.none { display: none; }
+.t2b.k-tap { filter: saturate(.85) brightness(.9) drop-shadow(0 0 .7px #120b07) drop-shadow(0 6px 5px #000a); }
+.t2b.st-empty { opacity: .45; filter: grayscale(.7) brightness(.75) sepia(.2) drop-shadow(0 0 .7px #120b07); }
+.t2b.st-building { filter: saturate(.55) sepia(.2) brightness(.82) drop-shadow(0 0 .7px #120b07) drop-shadow(0 9px 7px #000a); }
+.t2b.hov, .t2b.ring { filter: saturate(.9) sepia(.06) brightness(1) contrast(1.06) drop-shadow(0 0 .7px #120b07) drop-shadow(0 0 10px #2bd4c866) drop-shadow(0 9px 7px #000a); }
+.t2b.gone { opacity: 0; pointer-events: none; }
+.t2b.lift { translate: 0 calc(-100% - 12px); opacity: .9; z-index: 99999 !important; }
+.t2b.drop { animation: t2drop .75s cubic-bezier(.3, 1.35, .5, 1) both; }
+.t2b.tapd { animation: t2tap .17s ease-out; }
+.t2b.rise { animation: t2rise 1.3s ease-out both; }
+@keyframes t2drop { 0% { transform: translateY(-46px); opacity: 0; } 45% { opacity: 1; } 100% { transform: none; } }
+@keyframes t2tap { 50% { transform: scale(1.035, .97); } }
+@keyframes t2rise { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: none; } }
+
+/* the pads that land opens, and the mist that still covers the ones to come */
+.t2pad, .t2fog, .t2mk, .t2ring { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); translate: -50% -50%; }
+.t2pad { width: calc(var(--pw) * .62); aspect-ratio: 400 / 224; background: url(/img/v29/pad.webp?v=1) center / contain no-repeat; filter: brightness(.95); }
+.t2pad.big { width: calc(var(--pw) * .9); }
+.t2pad.free { opacity: .55; filter: brightness(.8) saturate(.7); }
+.t2fog { width: calc(var(--pw) * 1.05); aspect-ratio: 2 / 1; border-radius: 50%; filter: blur(6px);
+  background: radial-gradient(closest-side, #a99cd070, #6f63a040 55%, transparent); animation: t2fog 9s ease-in-out infinite alternate; }
+.t2fog.big { width: calc(var(--pw) * 1.4); }
+@keyframes t2fog { to { transform: translateX(6%) scale(1.06); opacity: .8; } }
+
+/* move: every plot the building can take; a taken one swaps */
+.t2mk { width: calc(var(--pw) * 1.02); aspect-ratio: 1 / var(--fl); border-radius: 50%; border: 2.5px dashed #2bd4c8; box-shadow: 0 0 14px #2bd4c866, inset 0 0 14px #2bd4c844; }
+.t2mk.pad { width: calc(var(--pw) * .66); }
+.t2mk.swap { border-color: #c99a4b; box-shadow: 0 0 10px #c99a4b55; }
+.t2mk.from { border: 2px solid #e6e9f066; box-shadow: none; }
+.t2mk.full { display: none; }
+.t2mk.on { border: 3px solid #2bd4c8; background: #2bd4c826; }
+.t2ring { width: calc(var(--pw) * 1.1); aspect-ratio: 1 / var(--fl); border-radius: 50%; border: 3px solid #fff0c8; opacity: 0; animation: t2ring 1s ease-out .2s; }
+.t2ring.big { border-color: #ffd15c; }
+@keyframes t2ring { 0% { opacity: .95; scale: .6; } 100% { opacity: 0; scale: 2.2; } }
+
+/* the prologue on the painting */
+.t2-hero { position: absolute; translate: -50% -100%; z-index: 99999; opacity: 0; transition: opacity .9s, left .5s, top .5s; filter: drop-shadow(0 0 .7px #120b07) drop-shadow(0 8px 6px #000a); pointer-events: none; }
+.t2-hero.in { opacity: 1; transition: opacity .9s; }
+.t2-seam { position: absolute; left: calc(var(--x) * 100% - 30%); top: calc(var(--y) * 100%); width: 60%; height: 10px; translate: 0 -50%; border-radius: 50%; opacity: 0; z-index: 99998;
+  background: radial-gradient(closest-side, #f2e8ff, #9b5cff 40%, #2bd4c800); filter: blur(2px); transition: opacity 1.2s, scale 1.4s; scale: .2 1; pointer-events: none; }
+.t2-seam.open { opacity: 1; scale: 1 1; }
+.t2-seam.close { opacity: .35; transition-duration: 2s; }
+.t2-far { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--y) * 100%); z-index: 99997; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, #05070d, #0b0d14 70%, transparent); transition: opacity 2s ease-in; }
+.t2-far.away { opacity: .92; }
+.t2w.shake { animation: t2shake .7s linear; }
+@keyframes t2shake { 20% { margin-left: 3px; } 40% { margin-left: -3px; } 60% { margin-left: 2px; } 80% { margin-left: -1px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .t2w.ease, .t2b, .t2-hero, .t2-seam, .t2-far { transition: none; }
+  .t2b.drop, .t2b.tapd, .t2b.rise, .t2fog, .t2w.shake { animation: none; }
+  .t2ring { animation-duration: .4s; animation-delay: 0s; }
+}

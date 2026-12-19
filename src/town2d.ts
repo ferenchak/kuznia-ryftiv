@@ -1,0 +1,466 @@
+// v29 Town: the owner's painted key art ("Grow the town") is the base itself. The 3D island of v15-v28 is gone from
+// the Town (town3d.ts stays for ?t3d). One painting per shape: town-wide (16:10, the owner's own art) and town-tall
+// (9:16, the same place recomposed for phones). The Keep and the Rift are part of the painting; every other building
+// is a painted cut-out standing on one of the eight rune plots. Land the Rift gives back opens smaller rune pads on
+// the open ground, which the mist leaves as the shard grows.
+// three.js is only the light: one quad that adds the painting's own lanterns and circuits back as light
+// (cyan #2BD4C8 breathing, the Keep's circuits flowing outward, the Rift crack pulsing violet #9B5CFF) and a few
+// Rift motes at two depths that drift with the view (the parallax). Without WebGL the Town still works, unlit.
+// Same Town interface as town3d.ts, so main.ts keeps its labels, sheets and handlers.
+import './v29town.css';
+import type { Town, TownOpts, TownPlot, Spot2, Prologue, PlotKind } from './town3d';
+
+type P = [number, number]; // a point on the painting, 0..1 of its width and height
+interface Look {
+  img: string; glow: string; iw: number; ih: number;
+  /** half width of a rune plot, as a share of the painting's width; plots are drawn this flat */
+  rx: number; flat: number;
+  keep: P; keepR: number; rift: P; npc: P;
+  /** the island with its buildings, x0 y0 x1 y1: the view keeps all of it in sight at zoom 1 */
+  box: [number, number, number, number];
+  /** the eight rune plots, then the four pads that open with land (Keep 3 and 5) */
+  slots: P[];
+  /** small pads for Rift Taps, in the order the mist leaves them */
+  pads: P[];
+}
+const LOOKS: Record<'wide' | 'tall', Look> = {
+  wide: { img: '/img/v29/town-wide.webp?v=1', glow: '/img/v29/town-wide-glow.webp?v=1', iw: 1600, ih: 1000, rx: 0.072, flat: 0.52,
+    keep: [0.503, 0.47], keepR: 0.15, rift: [0.855, 0.172], npc: [0.415, 0.662], box: [0.14, 0.06, 0.92, 0.87],
+    slots: [[0.393, 0.206], [0.593, 0.204], [0.230, 0.352], [0.805, 0.424], [0.217, 0.600], [0.786, 0.642], [0.402, 0.800], [0.623, 0.800],
+      [0.669, 0.288], [0.309, 0.276], [0.286, 0.778], [0.738, 0.768]],
+    pads: [[0.539, 0.721], [0.240, 0.485], [0.758, 0.528], [0.493, 0.186], [0.709, 0.404], [0.501, 0.846], [0.848, 0.722], [0.896, 0.446]] },
+  tall: { img: '/img/v29/town-tall.webp?v=1', glow: '/img/v29/town-tall-glow.webp?v=1', iw: 1080, ih: 1935, rx: 0.10, flat: 0.52,
+    keep: [0.495, 0.372], keepR: 0.21, rift: [0.723, 0.118], npc: [0.322, 0.688], box: [0.04, 0.08, 0.97, 0.74],
+    slots: [[0.374, 0.198], [0.725, 0.246], [0.163, 0.311], [0.875, 0.451], [0.130, 0.485], [0.684, 0.568], [0.313, 0.624], [0.641, 0.683],
+      [0.324, 0.532], [0.497, 0.712], [0.155, 0.422], [0.780, 0.662]],
+    pads: [[0.541, 0.519], [0.766, 0.319], [0.256, 0.267], [0.516, 0.195], [0.806, 0.509], [0.942, 0.399]] },
+};
+const CORE = 8;
+/** Where each building stands until the player moves it: the most used ones on the front plots. */
+const HOME: Record<string, number> = { vault: 6, furnace: 7, hall: 4, market: 5, gate: 2, tower: 3, sluice: 0, relics: 1, armory: 8, shrine: 9, workshop: 10, beacon: 11 };
+const SLOT = 1000, PAD = 2000; // saved spots: [1000 + plot, 0] or [2000 + pad, 0] (older saves hold 3D ground spots, ignored)
+const kindOf = (p: TownPlot): PlotKind => p.kind;
+
+export function createTown(opts: TownOpts): Town | null {
+  const rd = () => opts.reduced();
+  // ---------- DOM ----------
+  const stage = document.createElement('div'); stage.className = 't2d';
+  const world = document.createElement('div'); world.className = 't2w';
+  const paint = document.createElement('img'); paint.className = 't2-paint'; paint.alt = ''; paint.decoding = 'async'; paint.draggable = false;
+  const mist = document.createElement('div'); mist.className = 't2-mist';
+  const sprites = document.createElement('div'); sprites.className = 't2-spr';
+  const marks = document.createElement('div'); marks.className = 't2-marks';
+  world.append(paint, mist, sprites, marks); stage.append(world);
+
+  let hostEl: HTMLElement | null = null, look: Look = LOOKS.tall, lookName: 'wide' | 'tall' | '' = '';
+  let W0 = 1, H0 = 1, s = 1, zoom = 1, tx = 0, ty = 0, aimed = false;
+  let custom: Record<string, Spot2> | null = null, shard = 0, lastPlots: TownPlot[] = [], soloKey: string | null = null;
+  let labels = new Map<string, HTMLElement>();
+  const spr = new Map<string, { el: HTMLImageElement; key: string; src: string; foot: P; w: number; state: string }>();
+  const at = new Map<string, P>(); // where each key stands now
+
+  // ---------- light (three.js, lazy) ----------
+  let glow: { render(t: number): void; resize(): void; flash(p: P, c: number): void; setLook(l: Look): void; boost: { v: number }; dispose(): void; motes(dx: number, dy: number): void } | null = null;
+  import('./town2dglow').then(m => { if (!alive) return; glow = m.makeGlow(world, look); kick(); }).catch(() => { /* unlit Town */ });
+
+  // ---------- layout ----------
+  function pickLook() {
+    const name = W0 / H0 >= 1.05 ? 'wide' : 'tall';
+    if (name === lookName) return false;
+    lookName = name; look = LOOKS[name]; paint.src = look.img; glow?.setLook(look); return true;
+  }
+  const openPads = () => Math.min(look.pads.length, 2 + Math.floor(shard / 2));
+  const openSlots = () => { const n = new Set(lastPlots.map(p => p.key)); return CORE + ['armory', 'shrine', 'workshop', 'beacon'].filter(k => n.has(k)).length; };
+  /** every plot's spot: the saved one when it is still valid and free, else its home plot, else the first free one */
+  function assign() {
+    at.clear();
+    const taken = new Set<string>();
+    const want = (p: TownPlot): string | null => {
+      const c = custom?.[p.key]; if (!c) return null;
+      if (p.kind === 'tap' && c[0] >= PAD && c[0] - PAD < openPads()) return `p${c[0] - PAD}`;
+      if (p.kind === 'bld' && c[0] >= SLOT && c[0] < SLOT + look.slots.length) return `s${c[0] - SLOT}`;
+      return null;
+    };
+    const place = (key: string, id: string) => { taken.add(id); at.set(key, id[0] === 's' ? look.slots[+id.slice(1)] : look.pads[+id.slice(1)]); slotOf.set(key, id); };
+    slotOf.clear();
+    for (const p of lastPlots) {
+      if (p.kind === 'big') { at.set(p.key, look.keep); continue; }
+      if (p.kind === 'npc') { at.set(p.key, look.npc); continue; }
+      const w = want(p); if (w && !taken.has(w)) place(p.key, w);
+    }
+    for (const p of lastPlots) {
+      if (at.has(p.key)) continue;
+      if (p.kind === 'tap') { for (let i = 0; i < openPads(); i++) if (!taken.has(`p${i}`)) { place(p.key, `p${i}`); break; } continue; }
+      const h = HOME[p.key];
+      if (h !== undefined && h < look.slots.length && !taken.has(`s${h}`)) { place(p.key, `s${h}`); continue; }
+      for (let i = 0; i < look.slots.length; i++) if (!taken.has(`s${i}`)) { place(p.key, `s${i}`); break; }
+    }
+  }
+  const slotOf = new Map<string, string>();
+
+  // ---------- view: cover the host, pan and zoom inside the painting ----------
+  /** the part of the host that no overlay covers: the Enter the Rift bar on phones, the side rail when it is wide enough */
+  function usable() {
+    const hr = hostEl?.getBoundingClientRect(); let l = 0, b = 0, t = 0;
+    if (hr) {
+      const rift = document.querySelector<HTMLElement>('.hub-rift')?.getBoundingClientRect();
+      if (rift && rift.width > hr.width * 0.5) b = Math.max(0, hr.bottom - rift.top + 6);
+      const dock = document.querySelector<HTMLElement>('.dock')?.getBoundingClientRect();
+      if (dock && dock.height && dock.top < hr.bottom) b = Math.max(b, hr.bottom - dock.top);
+      const hud = document.querySelector<HTMLElement>('.hud')?.getBoundingClientRect();
+      if (hud && hud.height && hud.bottom > hr.top && hud.bottom < hr.top + hr.height * 0.3) t = hud.bottom - hr.top;
+      const rail = document.querySelector<HTMLElement>('.hubq.left')?.getBoundingClientRect();
+      if (rail && rail.width && rail.right - hr.left < hr.width * 0.25) l = Math.max(0, rail.right - hr.left);
+    }
+    return { l, t, w: Math.max(1, W0 - l), h: Math.max(1, H0 - b - t) };
+  }
+  function fit() {
+    // cover the host, unless that would cut the island off: then the whole island fits and the painting's
+    // feathered edges meet the night behind it
+    const u = usable(), [x0, y0, x1, y1] = look.box;
+    const base = Math.min(Math.max(W0 / look.iw, H0 / look.ih), u.h / ((y1 - y0) * look.ih), lookName === 'wide' ? u.w / ((x1 - x0) * look.iw) : Infinity); // phones pan sideways rather than shrink
+    s = base * zoom;
+    const Ww = look.iw * s, Hw = look.ih * s;
+    world.style.width = `${Ww}px`; world.style.height = `${Hw}px`;
+    clamp();
+  }
+  function clamp() {
+    const Ww = look.iw * s, Hw = look.ih * s;
+    // a side the painting does not fill stays centred on the island; a side it overfills pans within the painting
+    const u = usable(), [x0, y0, x1, y1] = look.box;
+    tx = Ww >= W0 ? Math.min(0, Math.max(W0 - Ww, tx)) : u.l + (u.w - (x1 - x0) * Ww) / 2 - x0 * Ww;
+    ty = Hw >= H0 ? Math.min(0, Math.max(H0 - Hw, ty)) : Math.min(u.t, Math.max(u.t + u.h - Hw, u.t + (u.h - (y1 - y0) * Hw) / 2 - y0 * Hw));
+    world.style.transform = `translate3d(${Math.round(tx)}px,${Math.round(ty)}px,0)`;
+    glow?.motes(tx, ty);
+    labelsDirty = true; kick();
+  }
+  /** centre a painting point in the free part of the host (between the HUD and the dock) */
+  function aim(p: P) {
+    const u = usable();
+    tx = u.l + u.w / 2 - p[0] * look.iw * s; ty = u.t + u.h / 2 - p[1] * look.ih * s; clamp();
+  }
+  const px = (p: P): P => [p[0] * look.iw * s, p[1] * look.ih * s];
+
+  // ---------- sprites ----------
+  const plotW = () => look.rx * 2 * look.iw * s;
+  function draw() {
+    assign();
+    const seen = new Set<string>();
+    for (const p of lastPlots) {
+      if (p.kind === 'big') continue; // the Keep is the painted arena
+      const foot = at.get(p.key); if (!foot) continue;
+      seen.add(p.key);
+      const src = p.state === 'locked' ? '' : p.art ?? '';
+      let o = spr.get(p.key);
+      if (!o) {
+        const el = document.createElement('img'); el.className = 't2b'; el.alt = ''; el.decoding = 'async'; el.draggable = false; el.dataset.key = p.key;
+        el.addEventListener('load', () => { labelsDirty = true; kick(); });
+        sprites.appendChild(el); o = { el, key: p.key, src: '', foot, w: 0, state: '' }; spr.set(p.key, o);
+      }
+      if (o.src !== src) { o.src = src; if (src) o.el.src = src; else o.el.removeAttribute('src'); }
+      o.foot = foot; o.state = p.state;
+      const sid = slotOf.get(p.key) ?? '', landPad = sid[0] === 's' && +sid.slice(1) >= CORE;
+      o.w = p.kind === 'tap' ? 0.62 : p.kind === 'npc' ? 0.34 : landPad ? 0.74 : 1.06;
+      o.w *= p.kind === 'bld' ? Math.min(1.24, p.scale ?? 1) : 1;
+      o.el.className = `t2b k-${p.kind} st-${p.state}${p.ring ? ' ring' : ''}${!src ? ' none' : ''}${soloKey && soloKey !== p.key ? ' gone' : ''}`;
+    }
+    for (const [k, o] of spr) if (!seen.has(k)) { o.el.remove(); spr.delete(k); }
+    // pads: open ones show a rune pad under a tap or an empty spot; land pads show under land buildings; closed ones wear mist
+    const used = new Set([...slotOf.values()]);
+    let html = '';
+    for (let i = CORE; i < look.slots.length; i++) {
+      const open = i < openSlots(), [x, y] = look.slots[i];
+      html += open ? `<i class="t2pad big" style="--x:${x};--y:${y}"></i>` : `<i class="t2fog big" style="--x:${x};--y:${y}"></i>`;
+    }
+    look.pads.forEach(([x, y], i) => { html += i < openPads() ? `<i class="t2pad${used.has(`p${i}`) ? '' : ' free'}" style="--x:${x};--y:${y}"></i>` : `<i class="t2fog" style="--x:${x};--y:${y}"></i>`; });
+    mist.innerHTML = html;
+    layout();
+  }
+  /** pixel sizes follow the zoom; the art stands on its plot's centre, a little in front of it */
+  function layout() {
+    const pw = plotW();
+    world.style.setProperty('--pw', `${pw}px`); world.style.setProperty('--fl', String(look.flat));
+    for (const o of spr.values()) {
+      const [x, y] = px(o.foot), w = pw * o.w;
+      o.el.style.width = `${Math.round(w)}px`;
+      o.el.style.left = `${Math.round(x - w / 2)}px`;
+      o.el.style.top = `${Math.round(y + pw * look.flat * 0.30)}px`; // bottom edge here: translate -100% in CSS
+      o.el.style.zIndex = String(Math.round(y));
+    }
+    labelsDirty = true;
+  }
+
+  // ---------- labels (main.ts's buttons, moved onto their plots) ----------
+  let labelsDirty = true;
+  function syncLabels() {
+    labelsDirty = false;
+    if (!hostEl) return;
+    const pw = plotW();
+    for (const [key, el] of labels) {
+      const foot = at.get(key); if (!foot) { el.classList.add('off'); continue; }
+      const o = spr.get(key), [fx, fy] = px(foot);
+      const x = fx + tx, y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : pw * look.flat * 0.34);
+      const h = key === 'keep' ? look.keepR * look.iw * s * 0.9 : o?.el.naturalWidth ? (o.el.offsetWidth * o.el.naturalHeight / o.el.naturalWidth) * 0.9 : pw * 0.5;
+      el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
+      el.style.setProperty('--h', `${Math.round(h)}px`); el.style.setProperty('--sb', '0px'); el.style.setProperty('--w', `${Math.round(o?.el.offsetWidth ?? pw)}px`);
+      el.classList.toggle('off', x < -60 || x > W0 + 60 || y < -40 || y > H0 + 80);
+      el.dataset.x = String(Math.round(x)); el.dataset.y = String(Math.round(y));
+    }
+    // plaques are a fixed size: place the important ones first; one that still collides after a small nudge hides
+    // (it stays focusable, and a tap on its plot still opens it)
+    const rank = (el: HTMLElement) => el.querySelector('.tapq') ? 0.5 : el.querySelector('.has-take, .btag') ? 3 : el.querySelector('.lockpin') ? 0 : el.querySelector('.plaque small') ? 1 : 2;
+    const hit = (a: DOMRect, b: DOMRect, m = 2) => a.left < b.right - m && a.right > b.left + m && a.top < b.bottom - m && a.bottom > b.top + m;
+    const cv = hostEl.getBoundingClientRect();
+    const blockers = [...document.querySelectorAll<HTMLElement>('.hud, .hubq, .hub-rift, .guide, .dock')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+    const boxes: DOMRect[] = [];
+    const rows = [...labels.values()].filter(el => !el.classList.contains('off') && !el.querySelector('.tapq:not(.has-take)')).sort((a, b) => rank(b) - rank(a) || +b.dataset.y! - +a.dataset.y!);
+    for (const el of labels.values()) el.classList.remove('hid');
+    for (const el of rows) {
+      const parts = [...el.querySelectorAll<HTMLElement>(':scope > .tb > .plaque, :scope > .tb > .lockpin, :scope > .tb > .npcpin, :scope > .tb > .btag')].map(e => e.getBoundingClientRect());
+      if (!parts.length) continue;
+      const l0 = Math.min(...parts.map(r => r.left)), r0 = Math.max(...parts.map(r => r.right)), t = Math.min(...parts.map(r => r.top)), b = Math.max(...parts.map(r => r.bottom));
+      const dx = Math.max(0, cv.left + 4 - l0) - Math.max(0, r0 - (cv.right - 4));
+      const boxAt = (ox: number, oy: number) => new DOMRect(l0 + dx + ox, t + oy, r0 - l0, b - t);
+      const free = (bx: DOMRect) => !boxes.some(o => hit(bx, o, 5)) && !blockers.some(o => hit(bx, o, 0));
+      const cands: P[] = [[0, 0], [0, 22], [28, 0], [-28, 0], [0, -24], [56, 0], [-56, 0], [28, 16], [-28, 16]];
+      const fitc = cands.find(([ox, oy]) => l0 + dx + ox >= cv.left + 2 && r0 + dx + ox <= cv.right - 2 && free(boxAt(ox, oy)));
+      if (!fitc) { el.classList.add('hid'); continue; }
+      if (dx || fitc[0] || fitc[1]) el.style.transform = `translate3d(${+el.dataset.x! + Math.round(dx + fitc[0])}px,${+el.dataset.y! + fitc[1]}px,0)`;
+      boxes.push(boxAt(...fitc));
+    }
+  }
+
+  // ---------- loop: only while something moves ----------
+  let raf = 0, alive = true, last = 0;
+  const t0 = performance.now();
+  function kick() { if (!raf && alive) raf = requestAnimationFrame(tick); }
+  function tick(now: number) {
+    raf = 0;
+    if (!alive || !hostEl?.isConnected || document.hidden) return;
+    if (labelsDirty) syncLabels();
+    // the light breathes at ~30 fps; under reduced motion it is drawn once and holds still
+    if (glow && (now - last > 33 || last === 0)) { last = now; glow.render(rd() ? 0 : (now - t0) / 1000); }
+    if (!rd() || labelsDirty) raf = requestAnimationFrame(tick);
+  }
+  const onVis = () => { if (!document.hidden) kick(); };
+  document.addEventListener('visibilitychange', onVis);
+
+  // ---------- input: drag pans, wheel and pinch zoom, tap picks, long press moves ----------
+  const ptrs = new Map<number, { x: number; y: number }>();
+  let moved = 0, down = { x: 0, y: 0 }, pinch0 = 0, zoom0 = 1, holdT = 0, held = false;
+  const rect = () => stage.getBoundingClientRect();
+  const toPaint = (cx: number, cy: number): P => { const r = rect(); return [(cx - r.left - tx) / (look.iw * s), (cy - r.top - ty) / (look.ih * s)]; };
+  function zoomAt(z: number, cx: number, cy: number) {
+    const r = rect(), nz = Math.max(1, Math.min(1.9, z)); if (nz === zoom) return;
+    const [u, v] = toPaint(cx, cy); zoom = nz; fit();
+    tx = cx - r.left - u * look.iw * s; ty = cy - r.top - v * look.ih * s; layout(); clamp();
+  }
+  /** the plot under a point: a building's art first (front ones win), then the nearest plot or pad */
+  function pickAt(cx: number, cy: number): string | null {
+    const el = document.elementsFromPoint(cx, cy).find(e => e instanceof HTMLImageElement && e.classList.contains('t2b') && !e.classList.contains('gone')) as HTMLImageElement | undefined;
+    if (el?.dataset.key) return el.dataset.key;
+    const p = toPaint(cx, cy), rx = look.rx, ry = rx * look.iw / look.ih * look.flat;
+    if (((p[0] - look.keep[0]) / look.keepR) ** 2 + ((p[1] - look.keep[1]) / (look.keepR * look.iw / look.ih * 0.6)) ** 2 < 1) return 'keep';
+    let best: string | null = null, bd = 1.15;
+    for (const [k, f] of at) { if (k === 'keep') continue; const d = Math.hypot((p[0] - f[0]) / rx, (p[1] - f[1]) / ry); if (d < bd) { bd = d; best = k; } }
+    return best;
+  }
+  stage.addEventListener('pointerdown', e => {
+    if (pro?.grab(e)) return;
+    stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) { moved = 0; down = { x: e.clientX, y: e.clientY }; held = false;
+      clearTimeout(holdT); if (!mv && opts.onHold) holdT = window.setTimeout(() => { const k = pickAt(down.x, down.y); if (k && moved < 8 && k !== 'keep') { held = true; opts.onHold!(k); } }, 520); }
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; clearTimeout(holdT); }
+  });
+  stage.addEventListener('pointermove', e => {
+    if (pro?.drag(e)) return;
+    const p = ptrs.get(e.pointerId);
+    if (!p) { if (e.pointerType === 'mouse') { const k = mv ? null : pickAt(e.clientX, e.clientY); stage.style.cursor = k ? 'pointer' : ''; hover(k); } return; }
+    if (ptrs.size === 1) {
+      moved = Math.max(moved, Math.hypot(e.clientX - down.x, e.clientY - down.y));
+      if (moved > 6) { clearTimeout(holdT); tx += e.clientX - p.x; ty += e.clientY - p.y; clamp(); }
+    } else if (ptrs.size === 2) {
+      p.x = e.clientX; p.y = e.clientY; const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch0 > 0) zoomAt(zoom0 * d / pinch0, (a.x + b.x) / 2, (a.y + b.y) / 2); return;
+    }
+    p.x = e.clientX; p.y = e.clientY;
+  });
+  const up = (e: PointerEvent) => {
+    pro?.drop();
+    if (!ptrs.delete(e.pointerId)) return;
+    clearTimeout(holdT);
+    if (ptrs.size === 0 && moved <= 6 && e.type === 'pointerup' && !held) {
+      if (mv) { mvPick(e.clientX, e.clientY); return; }
+      const k = pickAt(e.clientX, e.clientY); if (k) tap(k);
+    }
+  };
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  stage.addEventListener('pointerleave', () => hover(null));
+  stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(zoom * Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+  let hovered: string | null = null;
+  function hover(k: string | null) { if (k === hovered) return; spr.get(hovered ?? '')?.el.classList.remove('hov'); hovered = k; spr.get(k ?? '')?.el.classList.add('hov'); }
+  function tap(key: string) {
+    const o = spr.get(key);
+    if (o && !rd()) { o.el.classList.remove('tapd'); void o.el.offsetWidth; o.el.classList.add('tapd'); }
+    opts.onPick(key);
+  }
+
+  // ---------- move: tap a plot (a taken one swaps) ----------
+  let mv: { key: string; from: string; to: string; cb: (ok: boolean) => void; kind: PlotKind } | null = null;
+  function showTargets() {
+    if (!mv) { marks.innerHTML = ''; return; }
+    const { kind, to, from } = mv, occ = new Map([...slotOf].map(([k, v]) => [v, k]));
+    const ids = kind === 'tap' ? Array.from({ length: openPads() }, (_, i) => `p${i}`) : Array.from({ length: openSlots() }, (_, i) => `s${i}`);
+    marks.innerHTML = ids.map(id => { const [x, y] = id[0] === 's' ? look.slots[+id.slice(1)] : look.pads[+id.slice(1)], o = occ.get(id);
+      const cls = id === to ? 'on' : id === from ? 'from' : o && kind === 'tap' ? 'full' : o ? 'swap' : 'free';
+      return `<i class="t2mk ${cls}${id[0] === 'p' ? ' pad' : ''}" style="--x:${x};--y:${y}"></i>`; }).join('');
+  }
+  function mvPick(cx: number, cy: number) {
+    if (!mv) return;
+    const p = toPaint(cx, cy), list = mv.kind === 'tap' ? look.pads.slice(0, openPads()).map((q, i) => [`p${i}`, q] as const) : look.slots.slice(0, openSlots()).map((q, i) => [`s${i}`, q] as const);
+    let best = '', bd = 1.4;
+    for (const [id, q] of list) { const d = Math.hypot((p[0] - q[0]) / look.rx, (p[1] - q[1]) / (look.rx * look.iw / look.ih * look.flat)); if (d < bd) { bd = d; best = id; } }
+    if (!best) return;
+    const occ = [...slotOf].find(([, v]) => v === best)?.[0];
+    const ok = best !== mv.from && !(mv.kind === 'tap' && occ);
+    mv.to = best; mv.cb(ok); showTargets();
+    // the ghost: the building slides to the plot it would take
+    // a taken plot shows the swap: its building steps over to the plot the moved one leaves
+    const posOf = (id: string): P => id[0] === 's' ? look.slots[+id.slice(1)] : look.pads[+id.slice(1)];
+    for (const x of spr.values()) { const f = at.get(x.key); if (f) x.foot = f; }
+    const o = spr.get(mv.key); if (o) o.foot = posOf(best);
+    if (occ && occ !== mv.key && mv.kind !== 'tap') { const q = spr.get(occ); if (q) q.foot = posOf(mv.from); }
+    layout();
+  }
+  const codeOf = (id: string): Spot2 => [id[0] === 's' ? SLOT + +id.slice(1) : PAD + +id.slice(1), 0];
+
+  // ---------- prologue: the old road, the seam, the crossing, the far land drifting off ----------
+  let pro: { grab(e: PointerEvent): boolean; drag(e: PointerEvent): boolean; drop(): void } | null = null;
+
+  const wait = (ms: number) => new Promise<void>(r => setTimeout(r, rd() ? 0 : ms));
+  const api: Town = {
+    attach(host) {
+      if (hostEl !== host) {
+        hostEl = host; host.prepend(stage); host.classList.add('t2d-on');
+        host.addEventListener('focusin', e => {
+          const el = (e.target as HTMLElement).closest<HTMLElement>('[data-pick]'), f = el && at.get(el.dataset.pick!);
+          if (!f) return; hover(el!.dataset.pick!); const [x, y] = px(f);
+          if (x + tx < 40 || x + tx > W0 - 40 || y + ty < 80 || y + ty > H0 - 140) aim(f);
+        });
+        host.addEventListener('focusout', () => hover(null));
+        ro.disconnect(); ro.observe(host);
+      }
+      labels = new Map([...host.querySelectorAll<HTMLElement>('[data-pick]')].map(el => [el.dataset.pick!, el]));
+      resize(); host.classList.add('ready'); labelsDirty = true; kick();
+    },
+    update(list) {
+      const had = new Set(lastPlots.map(p => p.key));
+      lastPlots = list; draw();
+      // new land: the camera eases to it while the mist lifts off its pads
+      const grew = list.filter(p => p.fresh && !had.has(p.key) && had.size);
+      if (grew.length) { const f = at.get(grew[0].key); if (f) { if (!rd()) world.classList.add('ease'); aim(f); setTimeout(() => world.classList.remove('ease'), 900); for (const g of grew) spr.get(g.key)?.el.classList.add('rise'); } }
+      kick();
+    },
+    levelUp(key, stageUp) {
+      const o = spr.get(key), f = at.get(key); if (!f) return;
+      if (o && !rd()) { o.el.classList.remove('drop'); void o.el.offsetWidth; o.el.classList.add('drop'); setTimeout(() => o.el.classList.remove('drop'), 900); }
+      const ring = document.createElement('i'); ring.className = `t2ring${stageUp ? ' big' : ''}`; ring.style.setProperty('--x', String(f[0])); ring.style.setProperty('--y', String(f[1]));
+      marks.appendChild(ring); setTimeout(() => ring.remove(), rd() ? 500 : 1100);
+      glow?.flash(f, stageUp ? 0xffd15c : 0x2bd4c8); kick();
+    },
+    setLayout(pos, st) { custom = pos ? { ...pos } : null; shard = st; if (lastPlots.length) draw(); },
+    freeSpot(key) {
+      const isTap = key.startsWith('tap'), taken = new Set(slotOf.values());
+      if (isTap) { for (let i = 0; i < openPads(); i++) if (!taken.has(`p${i}`)) return codeOf(`p${i}`); return null; }
+      for (let i = 0; i < openSlots(); i++) if (!taken.has(`s${i}`)) return codeOf(`s${i}`);
+      return null;
+    },
+    beginMove(key, cb) {
+      const p = lastPlots.find(x => x.key === key), from = slotOf.get(key);
+      if (!p || !from || p.kind === 'big' || p.kind === 'npc') return false;
+      mv = { key, from, to: from, cb, kind: kindOf(p) }; hostEl?.classList.add('t3-moving', 't2-moving');
+      spr.get(key)?.el.classList.add('lift'); showTargets(); cb(false); aim(at.get(key)!);
+      return true;
+    },
+    endMove(commit) {
+      const m = mv; mv = null; hostEl?.classList.remove('t3-moving', 't2-moving'); marks.innerHTML = '';
+      if (!m) return null;
+      spr.get(m.key)?.el.classList.remove('lift');
+      if (!commit || m.to === m.from || (m.kind === 'tap' && [...slotOf.values()].includes(m.to) && [...slotOf].find(([, v]) => v === m.to)![0] !== m.key)) { draw(); return null; }
+      const other = [...slotOf].find(([k, v]) => v === m.to && k !== m.key)?.[0];
+      custom = { ...(custom ?? {}) };
+      // every building keeps its plot from now on, so a swap holds after a reload
+      for (const [k, v] of slotOf) custom[k] = codeOf(v);
+      custom[m.key] = codeOf(m.to); if (other) custom[other] = codeOf(m.from);
+      draw();
+      return codeOf(m.to);
+    },
+    layoutNow() { const o: Record<string, Spot2> = {}; for (const [k, v] of slotOf) o[k] = codeOf(v); return o; },
+    fixed(key) { return key === 'keep' || key === 'plot'; },
+    moveSay: 'Tap a plot. A taken one swaps.',
+    prologue(heroArt) {
+      const savedZoom = zoom;
+      const hero = document.createElement('img'); hero.className = 't2-hero'; hero.alt = ''; hero.src = heroArt; hero.draggable = false;
+      const far = document.createElement('div'); far.className = 't2-far';
+      const seam = document.createElement('i'); seam.className = 't2-seam';
+      world.append(far, seam, hero);
+      const r = look.rift, seamY = r[1] + 0.07 * (look.iw / look.ih < 1 ? 0.6 : 1);
+      seam.style.setProperty('--x', String(r[0])); seam.style.setProperty('--y', String(seamY));
+      far.style.setProperty('--y', String(seamY));
+      let hp: P = [r[0] - 0.03, r[1] - 0.02];
+      const place = () => { const [x, y] = px(hp); hero.style.left = `${x}px`; hero.style.top = `${y}px`; hero.style.height = `${plotW() * 0.62}px`; };
+      let crossRes: (() => void) | null = null, dragging = false;
+      pro = {
+        grab(e) { if (!crossRes) return false; const [x, y] = px(hp), q = toPaint(e.clientX, e.clientY), [qx, qy] = px(q); if (Math.hypot(qx - x, qy - (y - plotW() * 0.3)) > plotW() * 0.6) return false; dragging = true; stage.setPointerCapture(e.pointerId); return true; },
+        drag(e) { if (!dragging) return false; const q = toPaint(e.clientX, e.clientY); hp = [Math.max(0.05, Math.min(0.95, q[0])), Math.max(0.03, Math.min(0.95, q[1] + 0.03))]; place();
+          if (hp[1] > seamY + 0.05 && crossRes) { const res = crossRes; crossRes = null; dragging = false; res(); } return true; },
+        drop() { dragging = false; },
+      };
+      return {
+        async open() { hostEl?.classList.add('t2-pro'); zoom = 1.45; fit(); layout(); aim([r[0] - 0.05, r[1] + 0.12]); place(); await wait(300); hero.classList.add('in'); await wait(900); },
+        async crack() { seam.classList.add('open'); if (glow) { const g = glow; const t1 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t1) / 1400); g.boost.v = k; g.render((performance.now() - t0) / 1000); if (k < 1) requestAnimationFrame(step); }; step(); }
+          if (!rd()) { world.classList.add('shake'); setTimeout(() => world.classList.remove('shake'), 700); } await wait(1400); },
+        cross(hint) {
+          return new Promise<void>(res => {
+            crossRes = res;
+            const show = () => { if (!crossRes || !hostEl) { hint(-1, -1); return; } const [x, y] = px(hp), [, sy] = px([0, seamY + 0.06]); hint(x + tx, (y + ty - plotW() * 0.2 + sy + ty) / 2); requestAnimationFrame(show); };
+            show();
+          });
+        },
+        async tear() {
+          hero.classList.add('safe'); hp = [r[0] - 0.06, seamY + 0.10]; place();
+          far.classList.add('away'); seam.classList.add('close'); await wait(2200);
+        },
+        close() {
+          pro = null; hero.remove(); far.remove(); seam.remove(); if (glow) glow.boost.v = 0;
+          hostEl?.classList.remove('t2-pro'); zoom = savedZoom; fit(); layout(); aim(look.keep); kick();
+        },
+      } as Prologue;
+    },
+    solo(key) {
+      soloKey = key;
+      if (key) { for (const o of spr.values()) o.el.classList.toggle('gone', o.key !== key); return; }
+      [...spr.values()].sort((a, b) => a.foot[1] - b.foot[1]).forEach((o, i) => {
+        if (rd()) { o.el.classList.remove('gone'); return; }
+        setTimeout(() => { o.el.classList.remove('gone'); o.el.classList.add('drop'); setTimeout(() => o.el.classList.remove('drop'), 900); }, 200 + i * 140);
+      });
+    },
+    dispose() {
+      alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
+      glow?.dispose(); glow = null; stage.remove(); hostEl?.classList.remove('t2d-on'); hostEl = null; spr.clear(); labels.clear();
+    },
+  };
+  const ro = new ResizeObserver(() => resize());
+  function resize() {
+    if (!hostEl) return;
+    const w = hostEl.clientWidth || 1, h = hostEl.clientHeight || 1, sizeChanged = w !== W0 || h !== H0;
+    W0 = w; H0 = h;
+    const changed = pickLook();
+    if (changed && lastPlots.length) draw();
+    fit(); layout(); glow?.resize();
+    if (!aimed || changed || sizeChanged) { aimed = true; aim([(look.box[0] + look.box[2]) / 2, (look.box[1] + look.box[3]) / 2]); }
+    kick();
+  }
+  (window as unknown as { __town2d?: unknown }).__town2d = { view: () => ({ zoom, tx, ty, s, look: lookName }), at: () => Object.fromEntries(at) };
+  return api;
+}
