@@ -1688,7 +1688,7 @@ function forgeView() {
       <p class="mixhint">${hint}</p>
       <label class="heartopt ${S.hearts ? '' : 'dis'}"><input type="checkbox" id="heart" ${useHeart ? 'checked' : ''} ${S.hearts ? '' : 'disabled'}/>
         ${img('heart-sm', 'chip-ic')}<span>Add a Rift Heart <small>Legendary craft: quality 80+ and one Mythic ore</small></span></label>
-      <button class="btn primary big" id="smelt" ${crucible.length >= 2 ? '' : 'disabled'}>${crucible.length >= 2 ? 'Smelt' : `Add ${2 - crucible.length} ore`}</button>
+      <button class="btn primary big" id="smelt" ${crucible.length >= 2 ? '' : 'disabled'}>${crucible.length >= 2 ? 'Smelt' : `Pick ${2 - crucible.length} more ore`}</button>
       </div>
     </div>
     <div class="side">

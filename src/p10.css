@@ -17,3 +17,14 @@ html body .gt.mk .b16.g17-buy.can .g16-price b { color: var(--b2-ink); }
 /* the Inventory "Open" tag reads as the same secondary button, not a white pill */
 html body .sup28-go { border-radius: 10px; padding: 4px 12px; background: var(--b2-fill); border: 1px solid var(--b2-edge); color: var(--b2-ink); box-shadow: inset 0 1px 0 #ffffff1c, 0 2px 0 var(--b2-lip); }
 @media (prefers-reduced-motion: reduce) { html body .btn:active:not(:disabled) { transform: none; } }
+/* p10 r3: Market has one filled Buy (the Best deal card, in the real primary gradient); every other Buy is secondary */
+html body .gt.mk .b16.g17-buy.can.deal { background: var(--b2-fill); border: 1px solid var(--b2-edge); color: var(--b2-ink); box-shadow: inset 0 1px 0 #ffffff1c, 0 3px 0 var(--b2-lip); }
+html body .gt.mk .b16.g17-buy.can.deal .g16-price b { color: var(--b2-ink); }
+html body .mk16-deal .b16.g17-buy.can.deal { background: linear-gradient(180deg, #f7a24a, #e2682c); border: 1px solid #7a3412; color: #1a0f06; box-shadow: inset 0 1px 0 #ffffff55, 0 3px 0 #7a3412; }
+html body .mk16-deal .b16.g17-buy.can.deal .g16-price b { color: #1a0f06; }
+/* names wrap to two lines instead of "Zoryana Star…" */
+html body .g17-name, html body .gt.mk .g17-name, html body .gr .g16 .g17-name, html body .gr .g17-name, html body .g16:has(> .gt.inv) .gt.g17.inv .g17-name {
+  white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2 !important; line-clamp: 2; overflow: hidden; text-overflow: clip; line-height: 1.15; overflow-wrap: anywhere; }
+/* the Forge: room under the sticky ore bar so the second storehouse row shows on small phones */
+html body .forge { padding-bottom: 96px; }
+html body #smelt { white-space: nowrap; font-size: clamp(14px, 4.2vw, 17px); }

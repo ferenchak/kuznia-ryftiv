@@ -686,7 +686,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const dist2 = (a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
     const nearest = (x: number, y: number, max = 1e9, skip?: Set<Enemy>) => {
       let best: Enemy | null = null, bd = max * max;
-      for (const e of enemies) { if (e.dead || skip?.has(e)) continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; best = e; } }
+      for (const e of enemies) { if (e.dead || (e.emerge ?? 0) > 0.12 || skip?.has(e)) continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; best = e; } }
       return best;
     };
     const addFx = (x: number, y: number, r: number, col: string, life = 0.35, ring = false, text?: string) => { if (fxs.length < 160) fxs.push({ x, y, r, t: 0, life, col, ring, text }); };
@@ -695,7 +695,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
 
     /** col: the colour of the sparks, matched to the weapon that struck. */
     function hit(e: Enemy, dmg: number, opts: { kb?: number; fromX?: number; fromY?: number; noProc?: boolean; col?: string } = {}) {
-      if (e.dead) return;
+      if (e.dead || (e.emerge ?? 0) > 0.12) return; // p10 r3: a foe still stepping out of its tell can't be hit
       let d = dmg;
       if (e.k === 'shield' && opts.fromX !== undefined) {
         // The slab shield blocks most of what comes from the front.
@@ -1908,7 +1908,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           const hit = Math.min(1, (e.hitFlash ?? 0) / 0.12);
           if (hit > 0) { sx *= 1 + 0.14 * hit; sy *= 1 - 0.12 * hit; roll -= 0.12 * hit * Math.sign(g.fx || 1); }
         }
-        if (e.emerge) { const k = 1 - e.emerge / 0.9; alpha = k; sx *= 0.4 + 0.6 * k; sy *= 0.4 + 0.6 * k; }
+        if (e.emerge) { const k = 1 - e.emerge / 0.9; alpha = 0.4 * k; sx *= 0.4 + 0.6 * k; sy *= 0.4 + 0.6 * k; if (e.emerge < 0.1) e.hitFlash = Math.max(e.hitFlash ?? 0, 0.09); } // p10 r3: a ghost until the ring closes, then a white flash as it steps out
         if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / 0.14); sx *= 0.3 + k * 0.9; sy *= 0.3 + k * 0.9; }
         const h0 = s * ar, h = h0 * K; bottom = e.y - h0 / 2 - e.d.r * 0.3 + h0;
         pose.art = e.d.art; pose.col = e.d.elite || e.d.boss || e.d.mini || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; /* v18: common foes take the floor's hue, so violet means elite */ const lux = e.vx ?? Math.sign(P.x - e.x || 1), luy = (e.vy ?? 0) * 0.6; const kb = still || !e.kbT ? 0 : 6 * K * Math.pow(e.kbT / 0.12, 3); pose.x = e.x + jx + lunge * lux + kb * (e.kbx ?? 0); bottom += lunge * luy + kb * (e.kby ?? 0) * 0.6; pose.top = bottom - h; pose.w = s * K; pose.h = h;

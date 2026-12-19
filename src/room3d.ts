@@ -275,7 +275,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // v17: slate slabs (#8e96a8 family) on the deck, gunmetal plaster (#3a4252 lifted) on the walls; the depth's own tint
   // still leans both a little. v17b: the colours carry extra red and blue to cancel the warm key and teal sky, so the
   // lit deck reads slate and not teal.
-  const floorCol = tFloor ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.94).multiply(new THREE.Color(0x4e5274)) /* v20 r5: deck toward gunmetal, so the fighters are the brightest values */ : pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1);
+  const floorCol = tFloor ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.94).multiply(new THREE.Color(0x4e5274)).multiply(new THREE.Color(0xffe6c8)).multiplyScalar(1.08) /* p10 r3: warmer deck */ /* v20 r5: deck toward gunmetal, so the fighters are the brightest values */ : pal.tint.clone().multiply(new THREE.Color(0xb4c0d8)).multiplyScalar(1.1);
   const wallCol = tWall ? pal.tint.clone().lerp(new THREE.Color(1, 1, 1), 0.94).multiply(new THREE.Color(0x50567e)) : pal.tint.clone().multiply(new THREE.Color(0x9aa4ba)).multiplyScalar(1.1);
   const mFloor = new THREE.MeshStandardMaterial({ map: tFloor ?? tex, normalMap: tFloorN ?? nrm, normalScale: new THREE.Vector2(1.1, 1.1).multiplyScalar(tFloorN ? 0.8 : 1), color: floorCol, roughness: tFloor ? 0.7 : 0.55, metalness: tFloor ? 0.05 : 0.15, vertexColors: true });
   const mWall = new THREE.MeshStandardMaterial({ map: tWall ?? tex, normalMap: tWallN ?? nrm, normalScale: new THREE.Vector2(0.8, 0.8).multiplyScalar(tWallN ? 0.9 : 1), color: wallCol, roughness: tWall ? 0.8 : 0.7, metalness: tWall ? 0.05 : 0.15, vertexColors: true });
@@ -792,7 +792,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const heroEmissive: { m: THREE.MeshStandardMaterial; e: THREE.Color }[] = [];
   // v18: the hero's own light rig, so dark armour reads on any floor: a cool fill from the camera side and a warm ember
   // rim from behind, both short-range and following the hero (they also lift the floor right around the hero a little).
-  const heroFill = new THREE.PointLight(0xc8d2e6, 2.0, 2.4, 2), heroRim = new THREE.PointLight(0xffb35a, 3.2, 2.2, 2);
+  const heroFill = new THREE.PointLight(0xfff1dc, 3.0, 2.6, 2), heroRim = new THREE.PointLight(0xffd27a, 5.0, 2.4, 2); // p10 r3: the hero is the brightest figure
   scene.add(heroFill, heroRim);
   if (o.heroModel) actor = await Promise.race([heroActor(o.heroModel, 2, undefined, { run: true }), new Promise<null>(r => setTimeout(() => r(null), 8000))]).catch(() => null);
   if (actor) {
@@ -902,7 +902,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       out.k = pvE[0] / w * 0.5 * o.W / U;
     },
     hero(x, y, dx, dy, moving, attack, pace, dt, flash, vx = 0, vy = 0, ax, ay) {
-      heroHold.position.set(X(x), 0.045, Z(y)); heroFill.position.set(X(x) - 0.3, 1.5, Z(y) + 1.1); heroRim.position.set(X(x) + 0.5, 1.3, Z(y) - 0.9); blob(X(x), Z(y), H(HERO_PX) * 0.2, 0.7);
+      heroHold.position.set(X(x), 0.045, Z(y)); heroFill.position.set(X(x) - 0.3, 1.5, Z(y) + 1.1); heroRim.position.set(X(x) + 0.5, 1.3, Z(y) - 0.9); blob(X(x), Z(y), H(HERO_PX) * 0.24, 0.85);
       if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (flash) h.m.emissive.setRGB(0.16, 0.06, 0.01); else h.m.emissive.copy(h.e); } }
       // The game's directions live on the screen; on the floor a step down the screen is 1 / sin(TILT) longer.
       // The ground speed goes to the actor in its own units, so the gait clip runs at the speed its feet move.
