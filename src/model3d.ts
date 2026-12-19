@@ -154,8 +154,8 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
     // The card showcase sits on a dark tier backdrop: lift the shadows and add a soft fill from the camera side.
     scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x3a4252, 1.1));
     scene.add(new THREE.AmbientLight(0xffffff, 0.22)); // p10 r4: less flat fill, so the runes and the steel read
-    const fill = new THREE.DirectionalLight(0xfff1e0, 1.5); fill.position.set(1.5, 2.5, 6); scene.add(fill);
-    const warm = new THREE.DirectionalLight(0xffd9a0, 0.75); rim.intensity = 2.4; warm.position.set(-3, 3.5, 6); scene.add(warm); // v20 r8: the portrait's warm front-left key
+    const fill = new THREE.DirectionalLight(0xf2eee8, 1.5); fill.position.set(1.5, 2.5, 6); scene.add(fill);
+    const warm = new THREE.DirectionalLight(0xf2e2cc, 0.75); rim.intensity = 2.4; warm.position.set(-3, 3.5, 6); scene.add(warm); // v20 r8: the portrait's warm front-left key
   }
   // Metal armour and the weapons' gunmetal read black without something to reflect: a soft studio room, made once per
   // stage (brighter on the showcase cards).
