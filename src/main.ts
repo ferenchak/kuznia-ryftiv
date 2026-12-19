@@ -619,7 +619,7 @@ function buildingSheet(id: BId) {
     ${st ? `<div class="bs-store"><span>Stored <b>${st.ore}</b> ore, <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}
     ${costRow}
     <div class="bs-act">${main}${goLabel && l ? `<button class="ec-link" id="b-go">${goLabel}</button>` : ''}</div>
-    ${town3d && use3d() ? `<button class="ec-link bs-move" id="b-move">${svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', 16)}Move ${d.name}</button>` : ''}</div>`);
+    ${town3d && use3d() && !town3d.fixed?.(id) ? `<button class="ec-link bs-move" id="b-move">${svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', 16)}Move ${d.name}</button>` : ''}</div>`);
   const close = () => closeModal(m);
   m.querySelector('#b-move')?.addEventListener('click', () => { close(); setTimeout(() => startMove(id), 260); });
   m.querySelector('#bx')!.addEventListener('click', close);
@@ -829,7 +829,7 @@ function startMove(key: string, o: { title?: string; say?: string; done?: () => 
   document.querySelector('.t3-movebar')?.remove();
   const name = key.startsWith('tap') ? 'Rift Tap' : MOVE_NAME[key] ?? bDef(key as BId)?.name ?? 'Building';
   const bar = document.createElement('div'); bar.className = 't3-movebar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', o.title ?? `Move ${name}`);
-  const sayOk = o.say ?? 'Pick open ground, or drag it.';
+  const sayOk = o.say ?? town3d.moveSay ?? 'Pick open ground, or drag it.';
   bar.innerHTML = `<p><b>${o.title ?? `Move ${name}`}</b><span id="mv-say">${sayOk}</span></p><div>${o.noCancel ? '' : '<button class="btn" id="mv-no">Cancel</button>'}<button class="btn primary" id="mv-ok">Place here</button></div>`;
   app.appendChild(bar);
   const ok = bar.querySelector<HTMLButtonElement>('#mv-ok')!, say = bar.querySelector<HTMLElement>('#mv-say')!;
@@ -838,7 +838,7 @@ function startMove(key: string, o: { title?: string; say?: string; done?: () => 
   const fresh = !S.town?.pos; if (fresh) town3d.setLayout({}, shardStage());
   const lift = () => {
     if (!town3d || !bar.isConnected) return;
-    const started = town3d.beginMove(key, free => { ok.disabled = !free; say.textContent = free ? sayOk : 'No room there. Try open ground.'; });
+    const started = town3d.beginMove(key, free => { ok.disabled = !free; say.textContent = free ? sayOk : town3d?.moveSay ?? 'No room there. Try open ground.'; });
     if (!started) bar.remove();
   };
   if (fresh) setTimeout(lift, 450); else lift();
@@ -846,7 +846,7 @@ function startMove(key: string, o: { title?: string; say?: string; done?: () => 
     const spot = town3d?.endMove(commit) ?? null; bar.remove();
     if (!spot && fresh) town3d?.setLayout(townPos(), shardStage());
     if (!spot && o.cancel) o.cancel();
-    if (spot) { S.town = S.town ?? {}; S.town.pos = { ...(S.town.pos ?? {}), [key]: spot }; save(); sfx('equip'); track('building_moved', { key }); render(); if (o.done) o.done(); else toast(`${name} moved.`); }
+    if (spot) { S.town = S.town ?? {}; S.town.pos = { ...(S.town.pos ?? {}), ...(town3d?.layoutNow?.() ?? {}), [key]: spot }; save(); sfx('equip'); track('building_moved', { key }); render(); if (o.done) o.done(); else toast(`${name} moved.`); }
   };
   ok.onclick = () => done(true); const no = bar.querySelector<HTMLButtonElement>('#mv-no'); if (no) no.onclick = () => done(false);
   ok.focus();
@@ -857,7 +857,8 @@ function mountTown() {
   if (town3dLoading) return;
   town3dLoading = true;
   const fail = () => { town3dFailed = true; town3d?.dispose(); town3d = null; if (tab === 'home') render(); };
-  import('./town3d').then(m => {
+  // v29: the painted Town from the owner's key art; ?t3d brings back the v15-v28 3D island
+  (new URLSearchParams(location.search).has('t3d') ? import('./town3d') : import('./town2d')).then(m => {
     town3d = m.createTown({
       reduced,
       onFail: fail,
@@ -2202,8 +2203,9 @@ async function prologue() {
     await say('The far side drifts off, slow and quiet.'); await pro.tear(); if (!proOn) return;
     await say('Our side floats now: a shard of our own.', 'Next'); if (!proOn) return;
     await say(`${name}: "Everything is fine. Just a new address."`, 'Next'); if (!proOn) return;
-    await say(`${name}: "First, a Keep. Then we build anywhere."`, 'Place the Keep'); if (!proOn) return;
+    await say(town3d.fixed?.('keep') ? `${name}: "The Keep held. Now we build."` : `${name}: "First, a Keep. Then we build anywhere."`, town3d.fixed?.('keep') ? 'Raise the town' : 'Place the Keep'); if (!proOn) return;
     pro.close(); el.querySelector('.pro-cap')!.remove();
+    if (town3d.fixed?.('keep')) { toast('The Keep stands. Our old workshops came too.', 'epic'); end(true); return; }
     startMove('keep', { title: 'Your Keep', say: 'Pick open ground, or drag it.', noCancel: true, done: () => { toast('The Keep stands. Our old workshops came too.', 'epic'); end(true); } });
   } catch { end(false); }
 }

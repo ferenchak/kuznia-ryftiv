@@ -55,6 +55,12 @@ export interface Town {
   /** v21: show only this plot's building (the others stand as empty sites); null brings them back, one by one. */
   solo(key: string | null): void;
   dispose(): void;
+  /** v29 painted Town: every plot's saved spot (a swap moves two buildings at once). */
+  layoutNow?(): Record<string, Spot2>;
+  /** v29: this plot is part of the painting and cannot move (the Keep, the Listening Well). */
+  fixed?(key: string): boolean;
+  /** v29: what the move bar says. */
+  moveSay?: string;
 }
 
 const PITCH = 48 * Math.PI / 180, // v27: steeper, closer to a top view (owner); was 33°
