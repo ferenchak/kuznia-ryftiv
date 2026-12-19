@@ -60,6 +60,23 @@ function hueMap(t: THREE.Texture, hue: number): THREE.Texture {
   const n = new THREE.CanvasTexture(c); n.flipY = t.flipY; n.colorSpace = t.colorSpace; n.wrapS = t.wrapS; n.wrapT = t.wrapT; n.channel = t.channel;
   n.anisotropy = t.anisotropy; n.needsUpdate = true; hueMaps.set(key, n); return n;
 }
+// p10 r17: the class models came out of Meshy mostly brass, while the 2D hero art is gunmetal plate with brass trim.
+// Mid-tone brass and gold pixels (hue 20..60) move toward cool steel; the brightest edges keep a little brass, runes,
+// leather and skin stay. Done once per texture when the model loads, so every stage (card, gear, run) shares it.
+function steelMap(t: THREE.Texture): THREE.Texture {
+  const img = t.image as CanvasImageSource & { width: number; height: number }; if (!img?.width) return t;
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true })!;
+  x.drawImage(img, 0, 0); const id = x.getImageData(0, 0, c.width, c.height), q = id.data;
+  for (let i = 0; i < q.length; i += 4) {
+    const r = q[i] / 255, g = q[i + 1] / 255, b = q[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.08) continue;
+    let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; if (h < 20 || h > 60) continue;
+    const l = (mx + mn) / 2, keep = Math.max(0, Math.min(1, (l - 0.45) / 0.2)) * 0.85; // bright trim keeps most of its brass
+    const sl = l * 0.72, steel = [sl * 0.92, sl * 0.98, sl * 1.12]; // cool gunmetal of the same lightness
+    for (let j = 0; j < 3; j++) q[i + j] = Math.min(255, (steel[j] * (1 - keep) + [r, g, b][j] * keep) * 255);
+  }
+  x.putImageData(id, 0, 0);
+  const n = new THREE.CanvasTexture(c); n.flipY = t.flipY; n.colorSpace = t.colorSpace; n.wrapS = t.wrapS; n.wrapT = t.wrapT; n.channel = t.channel; n.anisotropy = t.anisotropy; n.needsUpdate = true; return n;
+}
 /** Give a cloned hero its own rune colour (materials are cloned, the source model is left as it is). */
 export function recolour(model: THREE.Object3D, hue: number | null) {
   if (hue === null) return;
@@ -86,6 +103,7 @@ export function load(url: string): Promise<THREE.Group> {
         if (y0 === null) y0 = e.y; e.y = y0; q.setFromEuler(e); v[i] = q.x; v[i + 1] = q.y; v[i + 2] = q.z; v[i + 3] = q.w;
       }
     }
+    if (/\/models\/heroes\//.test(url) && !/[?&]brass=1/.test(url)) g.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; for (const mt of ([] as THREE.Material[]).concat(m.material)) { const sm = mt as THREE.MeshStandardMaterial; if (sm.map) { sm.map = steelMap(sm.map); sm.needsUpdate = true; } } });
     (g.scene as any).userData.clips = g.animations;
     return g.scene;
   }));
