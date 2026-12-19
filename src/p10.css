@@ -54,3 +54,9 @@ html body .gr-slot:not(.on) { border-style: solid; }
 html body .btn.primary:disabled { background: linear-gradient(180deg, #ffd15c 0%, #ff9a3c 45%, #ff7a2f 100%); color: #1a0f06; border: 2px solid var(--iron-d, #0b0d14); opacity: .45; filter: saturate(.7); box-shadow: none; }
 /* p10 r7: while "Equip best" is offered, the button is the one signal; the per-slot dots step back */
 html body:has(#autoeq) .gr-up { display: none; }
+/* p10 r8: a set's progress as a thin brass bar under its title */
+html body .rl-set header { flex-wrap: wrap; row-gap: 6px; }
+.rl-bar { flex: 1 0 100%; order: 3; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #c9a15a var(--p), #2a313c var(--p)); }
+.rl-set.done .rl-bar { background: #ffc247; box-shadow: 0 0 8px #ffc24766; }
+/* the Market grid ends above the dock at every width */
+html body .gt.mk, html body .mk16 { padding-bottom: 24px; }

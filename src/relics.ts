@@ -103,7 +103,7 @@ export function relicsView() {
     const deep = s.id === 14 ? '<p class="rl-deep">Deep sets. Each one ends in a Legendary.</p>' : '';
     const rs = RELICS.filter(x => x.set === s.id), have = rs.filter(x => got(x.id)[0] > 0).length, done = have === rs.length;
     return `${deep}<section class="rl-set ${s.id >= 14 ? 'deep' : ''} ${done ? 'done' : ''}" aria-labelledby="rls-${s.id}">
-      <header><h2 id="rls-${s.id}">${esc(s.name)}</h2><span class="rl-prog">${have === 4 ? 'One to go' : `${have} of 5`}</span></header>
+      <header><h2 id="rls-${s.id}">${esc(s.name)}</h2><span class="rl-prog">${have === 4 ? 'One to go' : `${have} of 5`}</span><i class="rl-bar" aria-hidden="true" style="--p:${have / 5 * 100}%"></i></header>
       <p class="rl-line">${esc(s.line)}</p>
       <div class="rl-row">${rs.map(x => { const [c, lv] = got(x.id), has = c > 0;
         return `<button class="rl-t ${has ? '' : 'lk'} t${x.r}" data-relic="${x.id}" style="--tc:${TIER_COLOR[x.r]}" aria-label="${has ? `${esc(x.name)}, ${TIER[x.r]}, level ${lv}${spare(x.id) ? `, ${spare(x.id)} spare` : ''}` : `${esc(x.name)}, ${TIER[x.r]}, not found yet`}">${relicImg(x)}${has ? `<span class="rl-lv" aria-hidden="true">Lv ${lv}</span>${spare(x.id) ? `<span class="rl-sp ${spare(x.id) >= lv ? 'up' : ''}" aria-hidden="true">${Math.min(spare(x.id), lv)}/${lv}</span>` : ''}` : ''}</button>`; }).join('')}</div>
