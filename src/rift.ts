@@ -256,12 +256,12 @@ function procLayout(rnd: () => number): LayoutItem[] {
   if (rnd() < 0.5) out.push([rnd() < 0.5 ? 'p' : 'c', 0.5, 0.3 + rnd() * 0.3]);
   return out;
 }
-interface Enemy { ph?: number; k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
+interface Enemy { ph?: number; k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; kbx?: number; kby?: number; kbT?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
   /** v16 attack state: tell length, recovery left (open to +25% damage), time to the next attack, lunge already hit, spit recoil. */
   tellD?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number }
 interface Shot { kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
 interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key' | 'gold'; v: number; t: number; g?: boolean; fl?: number; fx0?: number; fy0?: number }
-interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; /** a label on an ink plate, with an optional tip line under it */ plate?: boolean; sub?: string; kind?: 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
+interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; /** a label on an ink plate, with an optional tip line under it */ plate?: boolean; sub?: string; kind?: 'spawn' | 'muzzle' | 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
 interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?: number; heal?: number; boom?: number; fire?: boolean; t0?: number }
 interface Prop { x: number; y: number; r: number; art: number; s: number; block?: boolean; /** a crystal that breaks */ hp?: number; max?: number; hitT?: number }
 interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' }
@@ -539,7 +539,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const big = k === 'boss' || k === 'mini', bx = big ? WW / 2 : x, by = big ? WH * 0.3 : y;
         const n0 = enemies.length; spawn(k, bx, by);
         const e = enemies.length > n0 ? enemies[enemies.length - 1] : null; if (e) { e.hold = isBigRoom() ? 1.3 : 0.9; e.emerge = 0.9; } // a spawn hold, not a stun: no stun mark
-        addFx(bx, by, 44, '#3fe6d0', 0.9, true);
+        if (fxs.length < 160) fxs.push({ kind: 'spawn', x: bx, y: by, r: 44, t: 0, life: 0.9, col: '#3fe6d0' }); // p10 r1: a spawn tell that closes in and fills
       }
       waveT = 0;
     }
@@ -707,7 +707,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if ((e.chill ?? 0) > 0 && v('rime')) d *= 1 + v('rime');
       const crit = rnd() < st.crit(); if (crit) d *= 2; const crit0 = crit;
       e.hp -= d; e.hitFlash = 0.1;
-      if (fxs.length < 140) for (let i = 0; i < 3; i++) { const a = rnd() * 6.28, sp = 120 + rnd() * 220; fxs.push({ kind: 'spark', x: e.x, y: e.y - e.d.r * 0.4, r: 3, t: 0, life: 0.3, col: crit0 ? '#fff4c2' : opts.col ?? '#ffd27a', vx: Math.cos(a) * sp, vy: Math.sin(a) * sp }); }
+      // p10 r1: a 6 px visual knock away from the source (ease-out over 120 ms) and a short hit-stop on crits
+      { const sx0 = opts.fromX ?? P.x, sy0 = opts.fromY ?? P.y, kl = Math.hypot(e.x - sx0, e.y - sy0) || 1; e.kbx = (e.x - sx0) / kl; e.kby = (e.y - sy0) / kl; e.kbT = 0.12; }
+      if (crit0 && !reduced()) stopT = Math.max(stopT, 0.045);
+      if (fxs.length < 140) for (let i = 0; i < 6; i++) { const a = rnd() * 6.28, sp = 140 + rnd() * 260; fxs.push({ kind: 'spark', x: e.x, y: e.y - e.d.r * 0.4, r: 3, t: 0, life: 0.15 + rnd() * 0.1, col: crit0 ? '#fff4c2' : opts.col ?? '#ffd27a', vx: Math.cos(a) * sp, vy: Math.sin(a) * sp }); }
       dmgNum(e, d, crit);
       if (opts.kb) { const a = Math.atan2(e.y - P.y, e.x - P.x); e.x += Math.cos(a) * opts.kb; e.y += Math.sin(a) * opts.kb; }
       if (!opts.noProc) {
@@ -734,7 +737,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     }
     function kill(e: Enemy) {
       e.dead = true; kills++; lastKill.x = e.x; lastKill.y = e.y;
-      if (!reduced()) stopT = Math.max(stopT, e.d.boss ? 0.12 : e.d.mini ? 0.07 : e.d.elite ? 0.035 : 0);
+      if (!reduced()) stopT = Math.max(stopT, e.d.boss ? 0.12 : e.d.mini ? 0.07 : e.d.elite ? 0.045 : 0.03);
       const luck = (1 + v('lucky')) * (1 + PAS.rare);
       drops.push({ x: e.x, y: e.y, k: 'xp', v: e.d.boss ? 25 : e.d.mini ? 12 : e.d.elite ? 4 : 1, t: 0 });
       if (e.d.mini && delve && !o.practice) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0, g: true }); // a mini-guardian always drops ore
@@ -902,6 +905,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
             if (h.cls === 'hacker') { beam(src, a, A * mul * 0.9, 1 + (h.sp.passive.startsWith('+1 chain') ? 1 : 0) + Math.round(v('glance'))); return; }
             const k: Shot['kind'] = h.cls === 'hunter' ? 'arrow' : h.cls === 'scout' ? 'bullet' : h.cls === 'medic' ? 'flask' : h.cls === 'oracle' ? 'orb' : 'bolt';
             const sp2 = { hunter: 780, scout: 820, medic: 520, oracle: 600 }[h.cls] ?? 640;
+            if (k !== 'flask' && fxs.length < 160) fxs.push({ kind: 'muzzle', x: src.x, y: src.y - (src.h ?? 34), r: k === 'arrow' ? 16 : 20, t: 0, life: 0.06, col: k === 'orb' ? 'violet' : k === 'bolt' ? 'teal' : 'gold' }); // p10 r1: a 50 ms flash where the shot leaves
             // The flask is lobbed to where the target stands and bursts there.
             const dist = aim ? Math.hypot(aim.x - src.x, aim.y - src.y) : 400, life0 = k === 'flask' ? Math.max(0.25, Math.min(0.95, dist / sp2)) : 0.9;
             shots.push({ kind: k, x: src.x, y: src.y, h: src.h, h0: src.h, life0, land: k === 'flask', vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2, r: k === 'flask' ? 12 : 9, life: life0,
@@ -1267,7 +1271,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // enemies
       for (const e of enemies) {
         if (e.dead) continue;
-        e.t += dt; e.hitCd -= dt; if (e.emerge) e.emerge = Math.max(0, e.emerge - dt); e.hitFlash = Math.max(0, (e.hitFlash ?? 0) - dt);
+        e.t += dt; e.hitCd -= dt; if (e.emerge) e.emerge = Math.max(0, e.emerge - dt); e.hitFlash = Math.max(0, (e.hitFlash ?? 0) - dt); if (e.kbT) e.kbT = Math.max(0, e.kbT - dt);
         if (e.poisonT > 0) { e.poisonT -= dt; e.hp -= e.poison * dt; if (e.hp <= 0) { kill(e); continue; } }
         if ((e.burnT ?? 0) > 0) { e.burnT! -= dt; e.hp -= (e.burn ?? 0) * dt; if (e.hp <= 0) { kill(e); continue; } }
         if ((e.chill ?? 0) > 0) e.chill! -= dt;
@@ -1564,8 +1568,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const age = (s.life0 ?? 0.9) - s.life, tl = Math.min(1, age / 0.1);
         ctx.save(); ctx.translate(s.x, sy); ctx.rotate(a);
         if (s.kind === 'arrow') {
-          const g = ctx.createLinearGradient(-70 * tl, 0, -12, 0); g.addColorStop(0, 'rgba(243,226,191,0)'); g.addColorStop(1, 'rgba(243,226,191,.55)');
-          ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-70 * tl, 0); ctx.lineTo(-12, 0); ctx.stroke();
+          const g = ctx.createLinearGradient(-90 * tl, 0, -10, 0); g.addColorStop(0, 'rgba(255,214,150,0)'); g.addColorStop(1, 'rgba(255,226,170,.9)');
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.strokeStyle = g; ctx.lineWidth = 7; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.moveTo(-90 * tl, 0); ctx.lineTo(-10, 0); ctx.stroke(); ctx.lineWidth = 3; ctx.globalAlpha = 1; ctx.stroke(); ctx.restore(); // p10 r1: a 12 px glowing trail
           ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(10, 0); ctx.stroke();
           ctx.fillStyle = '#e8eef5'; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(8, -5); ctx.lineTo(8, 5); ctx.closePath(); ctx.fill();
           ctx.fillStyle = '#c99a4b'; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(-24, -5); ctx.lineTo(-12, 0); ctx.lineTo(-24, 5); ctx.closePath(); ctx.fill();
@@ -1605,8 +1609,12 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         at(f.x, f.y);
         const k = f.t / f.life;
         if (f.kind === 'num') {
-          const rm = reduced(), pop = f.crit && !rm ? 1 + 0.3 * Math.max(0, 1 - f.t / 0.08) : 1, txt = String(Math.max(1, Math.round(f.num ?? 0)));
-          ctx.save(); ctx.globalAlpha = k < 0.55 ? 1 : Math.max(0, 1 - (k - 0.55) / 0.45); ctx.translate(f.x, f.y - (rm ? 0 : k * 30)); { const m = ctx.getTransform(), pad = 22 * (devicePixelRatio || 1); m.e = Math.max(pad, Math.min(ctx.canvas.width - pad, m.e)); ctx.setTransform(m); } ctx.scale(pop, pop); // v18: never clipped at the screen edge
+          // p10 r1: every number pops in (1.4 to 1 over 90 ms, ease-out-back; crits from 1.6), rises 28 px with an ease-out
+          // over its life and fades over the last 200 ms.
+          const rm = reduced(), u = Math.min(1, f.t / 0.09), back = 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
+          const pop = rm ? 1 : (f.crit ? 1.6 : 1.4) + (1 - (f.crit ? 1.6 : 1.4)) * back, txt = String(Math.max(1, Math.round(f.num ?? 0)));
+          const rise = rm ? 0 : 28 * (1 - Math.pow(1 - k, 3)), left = f.life - f.t;
+          ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, left / 0.2)); ctx.translate(f.x, f.y - rise); { const m = ctx.getTransform(), pad = 22 * (devicePixelRatio || 1); m.e = Math.max(pad, Math.min(ctx.canvas.width - pad, m.e)); ctx.setTransform(m); } ctx.scale(pop, pop); // v18: never clipped at the screen edge
           ctx.font = `700 ${Math.round((f.crit ? 22 : 16) * pxK)}px Sora, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b0d14'; ctx.lineWidth = f.crit ? 5 : 4;
           ctx.strokeText(txt, 0, 0); ctx.fillStyle = f.crit ? '#ffc247' : '#fff'; ctx.fillText(txt, 0, 0); ctx.restore(); continue;
         }
@@ -1664,6 +1672,13 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           ctx.restore(); continue;
         }
         if (f.kind === 'spark') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = f.col; ctx.globalAlpha = 1 - k; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x - f.vx! * 0.04, f.y - f.vy! * 0.04); ctx.stroke(); ctx.restore(); continue; }
+        if (f.kind === 'muzzle') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G[f.col as 'gold' | 'teal' | 'violet'] ?? G.gold, f.x, f.y, f.r * (1 + 0.4 * k), 1 - k); ctx.restore(); continue; }
+        if (f.kind === 'spawn') {
+          // closes from 1.3x to 0.7x of its size as a disc fills under it, then flashes as the foe steps out
+          const rm = reduced(), rr = f.r * (rm ? 1 : 1.3 - 0.6 * k), fade = k > 0.85 ? (1 - k) / 0.15 : Math.min(1, k / 0.1);
+          ctx.save(); ctx.globalAlpha = fade * (0.18 + 0.32 * k); ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x, f.y, rr * k, 0, 7); ctx.fill();
+          ctx.globalAlpha = fade * 0.9; ctx.strokeStyle = f.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y, rr, 0, 7); ctx.stroke(); ctx.restore(); continue;
+        }
         if (f.kind === 'dust' || f.kind === 'poof') { ctx.globalAlpha = (1 - k) * 0.5; ctx.fillStyle = f.col; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.6 + k), 0, 7); ctx.fill(); ctx.globalAlpha = 1; continue; }
         if (f.kind === 'bolt') {
           ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = f.col; ctx.globalAlpha = 1 - k; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(f.x + 30, f.y - 420);
@@ -1896,12 +1911,12 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (e.emerge) { const k = 1 - e.emerge / 0.9; alpha = k; sx *= 0.4 + 0.6 * k; sy *= 0.4 + 0.6 * k; }
         if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / 0.14); sx *= 0.3 + k * 0.9; sy *= 0.3 + k * 0.9; }
         const h0 = s * ar, h = h0 * K; bottom = e.y - h0 / 2 - e.d.r * 0.3 + h0;
-        pose.art = e.d.art; pose.col = e.d.elite || e.d.boss || e.d.mini || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; /* v18: common foes take the floor's hue, so violet means elite */ const lux = e.vx ?? Math.sign(P.x - e.x || 1), luy = (e.vy ?? 0) * 0.6; pose.x = e.x + jx + lunge * lux; bottom += lunge * luy; pose.top = bottom - h; pose.w = s * K; pose.h = h;
+        pose.art = e.d.art; pose.col = e.d.elite || e.d.boss || e.d.mini || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; /* v18: common foes take the floor's hue, so violet means elite */ const lux = e.vx ?? Math.sign(P.x - e.x || 1), luy = (e.vy ?? 0) * 0.6; const kb = still || !e.kbT ? 0 : 6 * K * Math.pow(e.kbT / 0.12, 3); pose.x = e.x + jx + lunge * lux + kb * (e.kbx ?? 0); bottom += lunge * luy + kb * (e.kby ?? 0) * 0.6; pose.top = bottom - h; pose.w = s * K; pose.h = h;
         pose.lift = hover + bounce; pose.flip = (g.fx >= 0 ? 1 : -1) * Math.max(0.12, Math.abs(g.fx));
         pose.rot = still ? 0 : roll; pose.sx = sx; pose.sy = sy; pose.alpha = alpha;
         pose.phase = g.gp; pose.stride = gs; pose.crouch = crouch; pose.recoil = still ? 0 : Math.max(Math.min(1, (e.hitFlash ?? 0) / 0.12), Math.min(1, (e.spit ?? 0) / 0.16) * 0.8);
         pose.breathe = still ? 0 : Math.sin(e.t * 2.4 + e.max) * (1 - gs); pose.time = still ? 0 : e.t;
-        pose.flash = e.dead ? 0.75 : Math.min(1, (e.hitFlash ?? 0) / 0.1) * 0.5; pose.burn = e.dead ? 1 : 0; // v20 r4: cyan on hit, an ember burn as it dies (never a white wash)
+        pose.flash = e.dead ? 0.75 : Math.min(1, (e.hitFlash ?? 0) / 0.09) * 0.85; pose.burn = e.dead ? 1 : 0; // v20 r4: cyan on hit, an ember burn as it dies (never a white wash)
         // Every foe stands in a floor ring in its role colour (the figure itself has only a thin ink edge);
         // chilled foes in a frost ring instead.
         const chill = !e.dead && (e.chill ?? 0) > 0;

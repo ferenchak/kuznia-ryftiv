@@ -203,7 +203,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   };
   canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, o.phone ? 1.5 : 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; // p10 r1: less wash, the lights do the work
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // soft since r182 (PCFSoftShadowMap now falls back to it)
   renderer.setClearColor(0x161a24, 1);
 
@@ -223,7 +223,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // v15b: a light room, as in the genre: a warm key that casts soft shadows toward the camera, a cool sky fill so dark
   // armour still reads, a soft cool fill from the front right and a little image-based light for the metal.
   const hemi = new THREE.HemisphereLight(pal.sky.clone().lerp(new THREE.Color(0xc4d2f0), 0.5), 0x4a3e32, 1.3); scene.add(hemi); // v15: raised with the exposure drop (1.4 to 1.25) so the room stays bright
-  const key = new THREE.DirectionalLight(0xffd6a8, 4.4); // same key colour as the Town's sun
+  const key = new THREE.DirectionalLight(0xffd9a0, 4.9); // same key colour as the Town's sun
   const mid = new THREE.Vector3(X(WW / 2), 0, Z((FB + WH) / 2));
   key.position.copy(mid).add(new THREE.Vector3(-2.2, 12, -2.5).multiplyScalar(2)); key.target.position.copy(mid);
   key.castShadow = true; const sm = o.phone ? 1536 : 2048; key.shadow.mapSize.set(sm, sm); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.025; key.shadow.radius = 5; key.shadow.blurSamples = 12;
@@ -233,12 +233,12 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     const b = new THREE.Box3(); for (const x of [-0.6, X(WW) + 0.6]) for (const y of [0, 5]) for (const z of [Z(40), Z(WH) + 0.4]) b.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(inv));
     Object.assign(key.shadow.camera, { left: b.min.x, right: b.max.x, bottom: b.min.y, top: b.max.y, near: -b.max.z - 1, far: -b.min.z + 1 }); key.shadow.camera.updateProjectionMatrix();
   }
-  const rim = new THREE.DirectionalLight(pal.accent, 0.7); rim.position.set(5, 3, 6); scene.add(rim);
+  const rim = new THREE.DirectionalLight(pal.accent.clone().lerp(new THREE.Color(0x2bd4c8), 0.5), 1.4); rim.position.set(X(WW / 2) + 2, 5, zF - 6); rim.target.position.copy(mid); scene.add(rim, rim.target); // p10 r1: a teal rim from behind the gate edges every figure
   const fill = new THREE.DirectionalLight(0xb8c8ff, 0.6); fill.position.set(X(WW) + 6, 7, Z(WH) + 12); fill.target.position.copy(mid); scene.add(fill, fill.target);
   // v27 light (owner: "improve the lighting"): the flat wash becomes light and shade. The sky and key drop a little;
   // four wall sconces throw warm pools on the deck (each a short-range light and a flame glow that flickers), and the
   // gate spills its rune colour onto the floor once it opens. Rooms read deeper toward the corners.
-  hemi.intensity *= 0.94; key.intensity *= 0.96;
+  hemi.intensity *= 0.8; key.intensity *= 0.96; // p10 r1: less sky wash, deeper shade
   const glowC = document.createElement('canvas'); glowC.width = glowC.height = 64; { const g = glowC.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff6d8'); r.addColorStop(0.25, '#ffc070'); r.addColorStop(0.6, '#ff7a2f55'); r.addColorStop(1, '#ff7a2f00'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
   const glowTex = new THREE.CanvasTexture(glowC); glowTex.colorSpace = THREE.SRGBColorSpace;
   const glowMat = new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
@@ -548,12 +548,17 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     if (!/^h-?\d+$/.test(col)) col = ''; const byCol = foeTex.get(art)?.get(col); if (byCol) return byCol;
     const im = o.foes[art]; if (!im || !im.naturalWidth) return null;
     // v15 cohesion: only a 1 px ink edge (the floor decal ring under the foe shows its role), baked once per art.
-    const s = im.naturalWidth / Math.max(24, w), pad = Math.max(1, Math.round(1 * s));
+    const s = im.naturalWidth / Math.max(24, w), pad = Math.max(2, Math.round(2 * s)); // p10 r1: a 2 px ink edge, so foes read against the deck
     const c = document.createElement('canvas'); c.width = im.naturalWidth + pad * 2; c.height = im.naturalHeight + pad * 2; const x = c.getContext('2d', { willReadFrequently: true })!;
     const ring = (r: number, fill: string) => { const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const y = t.getContext('2d')!;
       for (let a = 0; a < 16; a++) y.drawImage(im, pad + Math.round(Math.cos(a * Math.PI / 8) * r), pad + Math.round(Math.sin(a * Math.PI / 8) * r));
       y.globalCompositeOperation = 'source-in'; y.fillStyle = fill; y.fillRect(0, 0, t.width, t.height); x.drawImage(t, 0, 0); };
     ring(pad, '#141824'); x.drawImage(im, pad, pad);
+    { // p10 r1: +25% saturation and a little contrast, so painted foes don't read grey on the slate deck
+      const id = x.getImageData(0, 0, c.width, c.height), q = id.data;
+      for (let i = 0; i < q.length; i += 4) { if (q[i + 3] < 8) continue; const l = 0.3 * q[i] + 0.59 * q[i + 1] + 0.11 * q[i + 2];
+        for (let j = 0; j < 3; j++) q[i + j] = Math.max(0, Math.min(255, (l + (q[i + j] - l) * 1.25 - 128) * 1.06 + 128)); }
+      x.putImageData(id, 0, 0); }
     if (col) { // v18: only violet pixels (hue 235..310) move to the floor's palette hue, at 80% saturation; reds and skin stay
       const tgt = +col.slice(1) / 360, id = x.getImageData(0, 0, c.width, c.height), q = id.data;
       for (let i = 0; i < q.length; i += 4) { if (q[i + 3] < 8) continue;
@@ -677,6 +682,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // r16: each foe its own small variation (size +-8%, palette hue -12/0/+12), fixed for its life, so a pack never reads as clones.
   const foeVar = new WeakMap<object, { k: number; dh: number; t: number }>();
   // r18: and a light tint step (warm key light, a cool cyan cast, a violet cast), which also tells apart foes with no violet to move.
+  const WHITE = new THREE.Color(0xffffff);
   const FOE_TINT = [new THREE.Color(0xffffff).lerp(new THREE.Color(0xffd6a8), 0.35), new THREE.Color(0xc4f4ff), new THREE.Color(0xe2c8ff)];
   function foe(keyObj: object, p: FoePose) {
     let fv = foeVar.get(keyObj); if (!fv) { fv = { k: 0.92 + Math.random() * 0.16, dh: [-12, 0, 12][Math.floor(Math.random() * 3)], t: Math.floor(Math.random() * 3) }; foeVar.set(keyObj, fv); }
@@ -716,7 +722,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     r.m.position.y = -(1 - b.foot);
     r.uG.value.set(p.phase, p.stride, 0, p.time); r.uA.value.set(p.crouch, p.recoil, p.breathe, 0);
     r.uS.value.set(H(h) / (w / U), 1 - b.foot, PLAN[p.art] ?? 0, 0);
-    r.mat.color.copy(FOE_TINT[fv.t]); r.mat.opacity = p.alpha; (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.45 * p.alpha; r.mat.emissiveIntensity = p.flash; r.mat.emissive.setHex(p.burn ? 0xff8a3a : 0x3fe6ff); r.m.castShadow = p.alpha > 0.5;
+    r.mat.color.copy(FOE_TINT[fv.t]); r.mat.opacity = p.alpha; (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.45 * p.alpha; r.mat.emissiveIntensity = p.flash; if (p.burn) r.mat.emissive.setHex(0xff8a3a); else r.mat.emissive.setHex(0x3fe6ff).lerp(WHITE, Math.min(1, p.flash * 1.1)); // p10 r1: white-hot at the hit, cooling to cyan r.m.castShadow = p.alpha > 0.5;
     if (p.alpha > 0.3) blob(x, z, w / U * 0.32 * Math.abs(p.sx), 0.7 * p.alpha * Math.max(0.3, 1 - p.lift / 70));
     // Stunned: the frost star sits just over the head and turns (the angle comes from rift.ts, still under reduced motion).
     if (p.stun !== undefined && p.stun > 0 && !(p.alpha < 0.3)) {
@@ -771,7 +777,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     const th = THEMES[Math.max(0, Math.min(THEMES.length - 1, decade))];
     tc.set(th.tint); mFloor.color.copy(look0.floor).multiply(tc); mWall.color.copy(look0.wall).multiply(tc); mStone.color.copy(look0.stone).multiply(tc);
     const acc = th.accent === null ? look0.accent : tc.set(th.accent).clone();
-    mRune.color.copy(acc).multiplyScalar(0.95); mGlow.emissive.copy(acc); mGateGlow.emissive.copy(acc); rim.color.copy(acc);
+    mRune.color.copy(acc).multiplyScalar(0.95); mGlow.emissive.copy(acc); mGateGlow.emissive.copy(acc); rim.color.copy(acc).lerp(new THREE.Color(0x2bd4c8), 0.5);
     key.color.set(th.key); key.intensity = look0.keyI * th.light * (dark ? 0.45 : 1); hemi.intensity = look0.hemi * th.light * (dark ? 0.4 : 1);
     renderer.toneMappingExposure = look0.exp * (dark ? 0.8 : 1);
   }
