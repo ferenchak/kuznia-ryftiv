@@ -216,6 +216,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const pal = paletteOf(floorIm);
 
   const scene = new THREE.Scene();
+  const inkPx = { value: new THREE.Vector2(2 / 390, 2 / 844) }; // p10 r7: the hero's outline width in clip units
+  const inkFit = () => { const r = o.stage.getBoundingClientRect(); inkPx.value.set(2 / Math.max(1, r.width), 2 / Math.max(1, r.height)); }; inkFit();
   const { WW, WH, top: FB } = o;
   const zF = Z(FB), zN = Z(WH - 30), xL = X(34), xR = X(WW - 34);
   const gx0 = X(o.door.x - o.door.w / 2), gx1 = X(o.door.x + o.door.w / 2);
@@ -722,7 +724,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     r.m.position.y = -(1 - b.foot);
     r.uG.value.set(p.phase, p.stride, 0, p.time); r.uA.value.set(p.crouch, p.recoil, p.breathe, 0);
     r.uS.value.set(H(h) / (w / U), 1 - b.foot, PLAN[p.art] ?? 0, 0);
-    r.mat.color.copy(FOE_TINT[fv.t]); r.mat.opacity = p.alpha; (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.45 * p.alpha; r.mat.emissiveIntensity = p.flash; if (p.burn) r.mat.emissive.setHex(0xff8a3a); else r.mat.emissive.setHex(0x3fe6ff).lerp(WHITE, Math.min(1, p.flash * 1.1)); // p10 r1: white-hot at the hit, cooling to cyan r.m.castShadow = p.alpha > 0.5;
+    r.mat.color.copy(FOE_TINT[fv.t]); r.mat.opacity = p.alpha; r.mat.transparent = p.alpha < 0.99; // p10 r7: solid once it has stepped out (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.45 * p.alpha; r.mat.emissiveIntensity = p.flash; if (p.burn) r.mat.emissive.setHex(0xff8a3a); else r.mat.emissive.setHex(0x3fe6ff).lerp(WHITE, Math.min(1, p.flash * 1.1)); // p10 r1: white-hot at the hit, cooling to cyan r.m.castShadow = p.alpha > 0.5;
     if (p.alpha > 0.3) blob(x, z, w / U * 0.32 * Math.abs(p.sx), 0.7 * p.alpha * Math.max(0.3, 1 - p.lift / 70));
     // Stunned: the frost star sits just over the head and turns (the angle comes from rift.ts, still under reduced motion).
     if (p.stun !== undefined && p.stun > 0 && !(p.alpha < 0.3)) {
@@ -806,13 +808,18 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     const xray = new THREE.MeshBasicMaterial({ color: 0x7ff0ff, transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, opacity: 0.5, depthWrite: false, depthFunc: THREE.GreaterDepth,
       stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, toneMapped: false });
     mats.push(xray);
+    // p10 r7: a 2 px ink outline round the hero (an inverted hull pushed out in screen space), so he reads on the deck
+    const ink = new THREE.MeshBasicMaterial({ color: 0x0b0f14, side: THREE.BackSide, toneMapped: false });
+    ink.onBeforeCompile = sh => { sh.uniforms.uInk = inkPx; sh.vertexShader = 'uniform vec2 uInk;\n' + sh.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n#ifdef USE_SKINNING\n vec4 nC = projectionMatrix * modelViewMatrix * vec4(objectNormal, 0.0); if (length(nC.xy) > 0.0) gl_Position.xy += normalize(nC.xy) * uInk * 2.0 * gl_Position.w;\n#endif'); };
+    ink.customProgramCacheKey = () => 'hero-ink'; mats.push(ink);
     const skinned: THREE.SkinnedMesh[] = []; actor.root.traverse(c => { const s = c as THREE.SkinnedMesh; if (s.isSkinnedMesh || (c as THREE.Mesh).isMesh) skinned.push(s); });
     for (const s of skinned) {
       if (s.userData.fx) continue; // a weapon's muzzle flash: no shadow, no x-ray
       s.castShadow = true; s.receiveShadow = false; s.frustumCulled = false; s.renderOrder = 6;
       for (const m of ([] as THREE.Material[]).concat(s.material)) { const sm2 = m as THREE.MeshStandardMaterial; if (sm2.isMeshStandardMaterial) { heroEmissive.push({ m: sm2, e: sm2.emissive.clone() }); sm2.envMapIntensity = 1.4; } }
       if (!s.isSkinnedMesh) continue;
-      { const mat = xray, order = 5;
+      for (const [mat, order] of [[xray, 5], [ink, 6]] as [THREE.Material, number][]) {
         const c = new THREE.SkinnedMesh(s.geometry, mat); c.bind(s.skeleton, s.bindMatrix); c.bindMode = s.bindMode;
         c.position.copy(s.position); c.quaternion.copy(s.quaternion); c.scale.copy(s.scale); c.renderOrder = order; c.frustumCulled = false; s.parent!.add(c);
       }
@@ -860,7 +867,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   let camX = cxW;
   const placeCam = () => { camera.position.set(camX, dist * SP, fz + dist * CP); camera.updateMatrixWorld(); camPos.copy(camera.position); };
   let w0 = 0, h0 = 0;
-  const resize = () => { const r = o.stage.getBoundingClientRect(); const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); if (w !== w0 || h !== h0) { w0 = w; h0 = h; renderer.setSize(w, h, false); fitAt = -1; } };
+  const resize = () => { const r = o.stage.getBoundingClientRect(); const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); if (w !== w0 || h !== h0) { w0 = w; h0 = h; renderer.setSize(w, h, false); fitAt = -1; inkFit(); } };
   const ro = new ResizeObserver(resize); ro.observe(o.stage); resize();
   fit(); fz = zHi; placeCam();
   const pv = new THREE.Matrix4(); let pvE = pv.elements; const handV = new THREE.Vector3();
