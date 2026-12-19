@@ -2066,9 +2066,10 @@ function storyView() {
   S.flags.readCh = S.seenCh.length; save();
   // No chapter numbers: chapters open out of order (a squad-power chapter can come before a Keep one).
   return `${head('The Marches', 'Story')}
-  <section class="story"><p class="story-count">${CHAPTERS.filter(c => chapterOpen(c.id)).length} of ${CHAPTERS.length} chapters open</p>${CHAPTERS.map((c, i) => {
+  <section class="story"><p class="story-count">${CHAPTERS.filter(c => chapterOpen(c.id)).length} of ${CHAPTERS.length} chapters open</p>
+  <nav class="story-toc" aria-label="Chapters">${CHAPTERS.filter(c => chapterOpen(c.id)).map(c => `<button type="button" data-chjump="${c.id}">${c.title}</button>`).join('')}</nav>${CHAPTERS.map((c, i) => {
     const open = chapterOpen(c.id);
-    return `<article class="chapter ${open ? '' : 'locked'}" style="--i:${i}">
+    return `<article class="chapter ${open ? '' : 'locked'}" id="ch-${c.id}" tabindex="-1" style="--i:${i}">
       ${open ? img(`fl-${(i % 10) + 1}`, 'ch-art', '').replace('<img ', '<img loading="lazy" ') : ''}<h2>${c.title}</h2>
       ${open ? c.text.map(p => `<p>${p}</p>`).join('') : `<p class="muted">${svg(ICON.lock, 14)} Opens when you ${c.unlock}.</p>`}</article>`;
   }).join('')}</section>`;
@@ -2400,6 +2401,8 @@ function bind() {
 // v16 screens hook: wire the Market, Heroes/Inventory and Vault views, the Neighbours button, and refresh an open sheet.
 function bindV16() {
   bindMarket(app); bindHeroes(app); bindVault(app); bindRelics(app); refreshSheet();
+  // p10 r11: the Story chapter list jumps to a chapter
+  app.querySelectorAll<HTMLButtonElement>('[data-chjump]').forEach(b => b.onclick = () => { const el = document.getElementById(`ch-${b.dataset.chjump}`); el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); el?.focus({ preventScroll: true }); });
   document.getElementById('q-nb')?.addEventListener('click', () => { sfx('tap'); openNeighbours(); });
 }
 Object.assign(G, {

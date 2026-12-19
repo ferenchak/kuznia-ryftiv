@@ -310,7 +310,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const root = document.createElement('div');
     root.className = 'holdrun';
     root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Rift run');
-    root.innerHTML = `<div class="hr-stage" style="aspect-ratio:${W} / ${H}"><canvas width="${W}" height="${H}"></canvas>${want3d ? `<div class="hr-cover" aria-hidden="true"${o.floorArt ? ` style="--fa:url('${o.floorArt}')"` : ''}><b>${o.floorName ? o.floorName.replace(/[<>&"]/g, '') : `Floor ${o.depth}`}</b></div>` : ''}
+    root.innerHTML = `<div class="hr-stage" style="aspect-ratio:${W} / ${H}"><canvas width="${W}" height="${H}"></canvas>${want3d ? `<div class="hr-cover" aria-hidden="true"${o.floorArt ? ` style="--fa:url('${o.floorArt}')"` : ''}><b>${o.floorName ? o.floorName.replace(/[<>&"]/g, '') : `Floor ${o.depth}`}</b>${delve ? `<small>${LAST} rooms</small>` : ''}</div>` : ''}
       <div class="hr-top r13${o.mode === 'delve' ? ' delve' : ''}"><div class="hr-hp"><i></i><span></span></div>
         <button class="hr-pause" aria-label="Pause">II</button>
         <div class="hr-xpw"><b class="hr-lv">Lv 1</b><span class="hr-hpn" role="img" aria-label="Health"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14S2 10 2 5.5A3 3 0 018 4a3 3 0 016 1.5C14 10 8 14 8 14z"/></svg><b aria-hidden="true"></b></span><div class="hr-xp"><i></i></div></div>
@@ -1093,7 +1093,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     function collect(d: Drop) {
       if (d.k === 'xp') { xp += d.v * st.xp() * (P.buffK === 'pull' ? 1.25 : 1); }
       else if (d.k === 'ore') { ore++; if (d.g) oreRooms++; addFx(P.x, P.y - 40, 0, '#ffd27a', 0.8, false, '+1 ore'); }
-      else if (d.k === 'gold') { bankGold += d.v; addFx(P.x, P.y - 64, 0, '#ffc247', 1, false, `+${d.v} gold`); }
+      else if (d.k === 'gold') { bankGold += d.v; addFx(P.x, P.y - 64, 0, '#ffc247', 1, false, `+${d.v} gold`); coinFly(d.x, d.y); }
       else if (d.k === 'heal') P.hp = Math.min(P.max, P.hp + P.max * d.v * (1 + PAS.heal));
       else if (d.k === 'heart') { hearts++; addFx(P.x, P.y - 40, 0, '#ff8fa3', 1.2, false, 'Rift Heart'); }
       else if (d.k === 'key') { gkeys++; addFx(P.x, P.y - 40, 0, '#ffd27a', 1.2, false, 'Guild key'); }
@@ -1429,6 +1429,16 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // With h, the point h game px above the ground at (x, y) is the anchor: draw it at (x, y - h).
     const at = (x: number, y: number, h = 0) => { if (!d3now) return; r3!.proj(x, y, pj, h); ctx.setTransform(pj.k, 0, 0, pj.k, pj.x - pj.k * x, pj.y - pj.k * (y - h)); };
     /** The point h game px above (x, y): canvas px in 3D (draw with an identity transform), game px in 2D. */
+    // p10 r11: picked-up gold flies to the HUD counter (400 ms, ease-in) and the counter pops; reduced motion: the pop only
+    const coinFly = (x: number, y: number) => {
+      if (!gEl) return; const bump = () => { gEl.classList.remove('bump'); void gEl.offsetWidth; gEl.classList.add('bump'); };
+      if (reduced() || !d3now) { bump(); return; }
+      const q = scr(x, y, 20), cr = cv.getBoundingClientRect(), to = gEl.getBoundingClientRect();
+      const fx = cr.left + q.x / cv.width * cr.width, fy = cr.top + q.y / cv.height * cr.height;
+      const c = document.createElement('i'); c.className = 'hr-fly'; c.setAttribute('aria-hidden', 'true'); c.style.left = `${fx}px`; c.style.top = `${fy}px`; document.body.appendChild(c);
+      const a = c.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: `translate(calc(${to.left + 10 - fx}px - 50%), calc(${to.top + to.height / 2 - fy}px - 50%)) scale(.7)` }], { duration: 400, easing: 'cubic-bezier(.55,0,1,.45)' });
+      a.onfinish = () => { c.remove(); bump(); }; a.oncancel = () => c.remove();
+    };
     const scr = (x: number, y: number, h = 0) => { if (!d3now) return { x, y: y - h }; const q = { x: 0, y: 0, k: 1 }; r3!.proj(x, y, q, h); return { x: q.x, y: q.y }; };
     // A soft vignette at the edges only, made once per canvas size (3D only; the 2D room draws its own walls).
     let vig: CanvasGradient | null = null;

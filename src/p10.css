@@ -59,8 +59,25 @@ html body .rl-set header { flex-wrap: wrap; row-gap: 6px; }
 .rl-bar { flex: 1 0 100%; order: 3; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #c9a15a var(--p), #2a313c var(--p)); }
 .rl-set.done .rl-bar { background: #ffc247; box-shadow: 0 0 8px #ffc24766; }
 /* the Market grid ends above the dock at every width */
-html body .gt.mk, html body .mk16 { padding-bottom: 24px; }
+html body .g16:has(> .gt.mk) { padding-bottom: 24px; }
 /* p10 r10: the XP bar waits for the first XP; once shown it reads as XP (violet), never as an empty health bar */
 html body .hr-xp.none { visibility: hidden; }
 /* p10 r10: rows that scroll sideways fade at the right edge, so a cut item reads as "more this way" */
 html body .gr .g16-wrap, html body .f16-row { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), #0000); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), #0000); }
+/* p10 r11: a coin on its way to the gold counter, and the counter's pop when it lands */
+.hr-fly { position: fixed; z-index: 60; width: 14px; height: 14px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 35% 30%, #fff3c4, #ffc247 45%, #a8700f); box-shadow: 0 0 8px #ffc24799; }
+@keyframes hr-bump { 0% { scale: 1; } 35% { scale: 1.15; } 100% { scale: 1; } }
+.hr-gold.bump { animation: hr-bump .22s ease-out; }
+@media (prefers-reduced-motion: reduce) { .hr-gold.bump { animation: none; } }
+/* p10 r11: one badge per relic tile (the level); a relic that can level up wears an ember ring instead of a "1/1" count */
+html body .rl-t .rl-sp { display: none; }
+html body .rl-t.ready { border-color: #ff9a3c; box-shadow: 0 0 0 2px #ff9a3c, 0 0 14px #ff7a2f66; }
+/* p10 r11: Story gets a chapter list to jump through the long read */
+.story-toc { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 10px; margin: 0 0 4px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), #0000); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), #0000); }
+.story-toc button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer; background: var(--b2-fill); border: 1px solid #c9a15a77; color: var(--b2-ink); font: 600 13px/1 var(--ui); white-space: nowrap; }
+.story-toc button:hover { border-color: #e2bd73; }
+.story-toc button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+.story .chapter { scroll-margin-top: 80px; }
+.story .chapter:focus { outline: none; }
+.hr-cover { grid-template-rows: auto auto; align-content: center; gap: 8px; }
+.hr-cover small { font: 600 14px/1 var(--ui); color: #d6dbe4; text-align: center; }
