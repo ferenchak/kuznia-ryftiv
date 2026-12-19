@@ -150,7 +150,7 @@ export function createTown(opts: TownOpts): Town | null {
       if (p.kind === 'big') continue; // the Keep is the painted arena
       const foot = at.get(p.key); if (!foot) continue;
       seen.add(p.key);
-      const src = p.state === 'locked' ? '' : p.art ?? '';
+      const src = p.state === 'locked' || p.state === 'empty' ? '' : p.art ?? ''; // an open plot is the painted rune circle and its Build plaque
       let o = spr.get(p.key);
       if (!o) {
         const el = document.createElement('img'); el.className = 't2b'; el.alt = ''; el.decoding = 'async'; el.draggable = false; el.dataset.key = p.key;
@@ -160,7 +160,7 @@ export function createTown(opts: TownOpts): Town | null {
       if (o.src !== src) { o.src = src; if (src) o.el.src = src; else o.el.removeAttribute('src'); }
       o.foot = foot; o.state = p.state;
       const sid = slotOf.get(p.key) ?? '', landPad = sid[0] === 's' && +sid.slice(1) >= CORE;
-      o.w = p.kind === 'tap' ? 0.62 : p.kind === 'npc' ? 0.34 : landPad ? 0.74 : 1.06;
+      o.w = p.kind === 'tap' ? 0.56 : p.kind === 'npc' ? 0.34 : landPad ? 0.66 : 0.88; // the rune ring stays in sight round the art
       o.w *= p.kind === 'bld' ? Math.min(1.24, p.scale ?? 1) : 1;
       o.el.className = `t2b k-${p.kind} st-${p.state}${p.ring ? ' ring' : ''}${!src ? ' none' : ''}${soloKey && soloKey !== p.key ? ' gone' : ''}`;
     }
