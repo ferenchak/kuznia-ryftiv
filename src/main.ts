@@ -959,13 +959,15 @@ function riftView() {
     { key: 'quick', label: 'Quick', icon: svg(ICON.bolt, 24), aria: `Quick patrol: ${RUN_COST} energy for one hour of patrol, ${pr.gold} gold and ${pr.dust} dust` },
     { key: 'tasks', label: 'Tasks', icon: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>', 24), badge: taskBadge, aria: `Daily tasks${taskBadge ? ', reward ready' : ''}` },
   ];
-  const right: RsSide[] = first ? [] : [
+  const modes: RsSide[] = first ? [] : [
     ...(deepOpen() ? [{ key: 'deep', label: 'Deep run', icon: svg('<path d="M6 4l6 5 6-5"/><path d="M6 10l6 5 6-5"/><path d="M6 16l6 5 6-5"/>', 24), aria: `Deep run: ${floorRooms(false, true)} rooms, far tougher${(holdState().deep ?? 0) ? `, your best is room ${holdState().deep}` : ''}` }] : []),
     ...(endlessOpen() ? [{ key: 'endless', label: 'Endless', icon: svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', 24), aria: 'Endless: survive as long as you can and keep what you pick up' }] : []),
+  ];
+  const right: RsSide[] = first ? [] : [
     ...(bl('gate') ? [{ key: 'raids', label: 'Raids', icon: img('ic-raids-sm', '', ''), badge: raidsReady() > 0, aria: `Raids${raidsReady() ? ', a haul is ready' : ''}` }] : []),
   ];
   rsModel = { floors, cur: viewDepth - 1, first, hero: hero && { name: hero.name.split(',')[0], power: heroPower(hero), cut: img(heroCut(hero), 'rs-cut', '') },
-    canRaise: isOpen('squad'), start: { afford, cost: RUN_COST, wait: fmtLeft(msUntil()) }, left, right };
+    canRaise: isOpen('squad'), start: { afford, cost: RUN_COST, wait: fmtLeft(msUntil()) }, left, right, modes };
   return riftScreen(rsModel, RS_DEPS);
 }
 let rsModel: RsModel | null = null;

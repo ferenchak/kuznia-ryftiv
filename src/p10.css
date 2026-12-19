@@ -28,3 +28,15 @@ html body .g17-name, html body .gt.mk .g17-name, html body .gr .g16 .g17-name, h
 /* the Forge: room under the sticky ore bar so the second storehouse row shows on small phones */
 html body .forge { padding-bottom: 96px; }
 html body #smelt { white-space: nowrap; font-size: clamp(14px, 4.2vw, 17px); }
+/* p10 r5: Deep run and Endless sit in one quiet row above Start; the rails keep Collect, Quick, Tasks and Raids */
+.rs-modes { display: flex; justify-content: center; gap: 8px; margin: 0 0 8px; }
+.rs-mode { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+  background: var(--b2-fill); border: 1px solid #c9a15a99; color: var(--b2-ink); font: 600 13px/1 var(--ui); box-shadow: inset 0 1px 0 #ffffff1c, 0 2px 0 var(--b2-lip); }
+.rs-mode svg { width: 18px; height: 18px; stroke: #f2d79a; }
+.rs-mode:hover { border-color: #e2bd73; }
+.rs-mode:active { translate: 0 2px; box-shadow: inset 0 1px 0 #ffffff1c, 0 0 0 var(--b2-lip); }
+.rs-mode:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .rs-mode:active { translate: none; } }
+/* p10 r5: the Temple chest is the screen's main moment: 1.3x, standing in a warm pool of light */
+html body .vh16 .vh16-chest .chest-img { scale: 1.3; transform-origin: 50% 100%; }
+html body .vh16 .vh16-chest::after { width: 92%; height: 16%; bottom: 15%; background: radial-gradient(closest-side, #ffc24759, #ff7a2f22 55%, #0000); }

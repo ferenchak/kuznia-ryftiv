@@ -14,6 +14,8 @@ export interface RsModel {
   floors: RsFloor[]; cur: number; first: boolean;
   hero?: { name: string; power: number; cut: string };
   canRaise: boolean;
+  /** p10 r5: the other run modes (Deep run, Endless), as a quiet row above Start instead of rail buttons */
+  modes?: RsSide[];
   start: { afford: boolean; cost: number; wait: string };
   left: RsSide[]; right: RsSide[];
 }
@@ -87,6 +89,7 @@ export function riftScreen(m: RsModel, d: RsDeps) {
       <div class="rs-powrow">${pow(m, f)}</div>
     </div></div>
     <div class="rs-track">${rail(f, d, m.first)}</div>
+    ${m.modes?.length ? `<div class="rs-modes" role="group" aria-label="Other runs">${m.modes.map(s => `<button class="rs-mode" data-rs-side="${s.key}" aria-label="${esc(s.aria)}">${s.icon}<span>${s.label}</span></button>`).join('')}</div>` : ''}
     <div class="rs-go">${go(m, f, d)}</div>
   </section>`;
 }
