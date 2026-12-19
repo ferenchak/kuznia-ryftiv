@@ -1403,7 +1403,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // HUD
       hpBar.style.width = `${Math.max(0, P.hp / P.max) * 100}%`; hpTxt.textContent = `${Math.max(0, Math.ceil(P.hp))}`;
       const hpI = Math.max(0, Math.ceil(P.hp)); if (hpNum.textContent !== String(hpI)) { hpNum.textContent = String(hpI); hpNumW.setAttribute('aria-label', `Health ${hpI} of ${Math.round(P.max)}`); hpNumW.classList.toggle('low', P.hp < P.max * 0.3); }
-      xpBar.style.width = `${Math.min(1, xp / need) * 100}%`;
+      xpBar.style.width = `${Math.min(1, xp / need) * 100}%`; xpBar.parentElement!.classList.toggle('none', xp <= 0 && level <= 1); // p10 r10: no empty bar beside the health number before the first XP
       if (tEl) tEl.textContent = fmt(t);
       if (ore !== hud.ore) { hud.ore = ore; oEl.querySelector('b')!.textContent = String(ore); oEl.setAttribute('aria-label', `${ore} ore`); }
       if (gEl && Math.round(bankGold) !== hud.gold) { hud.gold = Math.round(bankGold); gEl.querySelector('b')!.textContent = String(hud.gold); gEl.setAttribute('aria-label', `${hud.gold} gold banked`); }

@@ -817,7 +817,11 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     for (const s of skinned) {
       if (s.userData.fx) continue; // a weapon's muzzle flash: no shadow, no x-ray
       s.castShadow = true; s.receiveShadow = false; s.frustumCulled = false; s.renderOrder = 6;
-      for (const m of ([] as THREE.Material[]).concat(s.material)) { const sm2 = m as THREE.MeshStandardMaterial; if (sm2.isMeshStandardMaterial) { heroEmissive.push({ m: sm2, e: sm2.emissive.clone() }); sm2.envMapIntensity = 1.4; } }
+      for (const m of ([] as THREE.Material[]).concat(s.material)) { const sm2 = m as THREE.MeshStandardMaterial; if (sm2.isMeshStandardMaterial) { heroEmissive.push({ m: sm2, e: sm2.emissive.clone() }); sm2.envMapIntensity = 1.4;
+        // p10 r10: a warm fresnel rim, so the hero's silhouette catches light on the stone deck
+        const prev = sm2.onBeforeCompile.bind(sm2), prevKey = sm2.customProgramCacheKey.bind(sm2);
+        sm2.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vec3(1.0, 0.82, 0.48) * 0.6 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.5);'); };
+        sm2.customProgramCacheKey = () => prevKey() + '|hero-rim'; sm2.needsUpdate = true; } }
       if (!s.isSkinnedMesh) continue;
       for (const [mat, order] of [[xray, 5], [ink, 6]] as [THREE.Material, number][]) {
         const c = new THREE.SkinnedMesh(s.geometry, mat); c.bind(s.skeleton, s.bindMatrix); c.bindMode = s.bindMode;

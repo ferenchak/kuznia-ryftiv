@@ -26,7 +26,7 @@ html body .mk16-deal .b16.g17-buy.can.deal .g16-price b { color: #1a0f06; }
 html body .g17-name, html body .gt.mk .g17-name, html body .gr .g16 .g17-name, html body .gr .g17-name, html body .g16:has(> .gt.inv) .gt.g17.inv .g17-name {
   white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2 !important; line-clamp: 2; overflow: hidden; text-overflow: clip; line-height: 1.15; overflow-wrap: anywhere; }
 /* the Forge: room under the sticky ore bar so the second storehouse row shows on small phones */
-html body .forge { padding-bottom: 96px; }
+@media (max-width: 700px) { html body .forge { padding-bottom: 196px; } }
 html body #smelt { white-space: nowrap; font-size: clamp(14px, 4.2vw, 17px); }
 /* p10 r5: Deep run and Endless sit in one quiet row above Start; the rails keep Collect, Quick, Tasks and Raids */
 .rs-modes { display: flex; justify-content: center; gap: 8px; margin: 0 0 8px; }
@@ -60,3 +60,7 @@ html body .rl-set header { flex-wrap: wrap; row-gap: 6px; }
 .rl-set.done .rl-bar { background: #ffc247; box-shadow: 0 0 8px #ffc24766; }
 /* the Market grid ends above the dock at every width */
 html body .gt.mk, html body .mk16 { padding-bottom: 24px; }
+/* p10 r10: the XP bar waits for the first XP; once shown it reads as XP (violet), never as an empty health bar */
+html body .hr-xp.none { visibility: hidden; }
+/* p10 r10: rows that scroll sideways fade at the right edge, so a cut item reads as "more this way" */
+html body .gr .g16-wrap, html body .f16-row { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), #0000); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), #0000); }
