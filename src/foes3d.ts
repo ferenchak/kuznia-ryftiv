@@ -59,6 +59,8 @@ export function warmFoes(set: 'foes' | 'chests') {
   for (const u of [`/models/foes/${set}.json?v=${V}`, `/models/foes/${set}.bin?v=${V}`, ...(set === 'chests' ? FINE_ART.map(n => `/tex/chest/${n}.webp?v=1`) : [])]) void fetch(u).catch(() => { /* asked for again when needed */ });
 }
 const FINE_ART = ['wood', 'metal', 'stone'];
+/** Chests that have a painting, and the square its views were taken in (window.BOX of art-src/chest39/views.html). */
+const PAINTED: number[] = [], PAINT_BOX = { y: 0.60725, z: 0.031, h: 0.8316 };
 
 export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' | 'story' | 'loot' | 'powers' = 'foes'): Promise<FoeKit | null> {
   const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
@@ -98,12 +100,24 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
   } catch { /* without the pictures the painted surfaces stay */ }
   const FINE_FN = /* glsl */`uniform sampler2D uWood, uMetal, uStone;
     vec2 gA, gB; float hm(vec2 p, float k, float wd, float mt){ vec2 a = gA * k, b = gB * k; p *= k; return wd > .5 ? textureGrad(uWood, p, a, b).r : mt > .5 ? textureGrad(uMetal, p, a, b).r : textureGrad(uStone, p, a, b).r; }\n`;
-  const paint = (u: U, stone = false) => {
+  // v39: a chest may also wear a painting: four straight views (art-src/chest39), each laid on what that view really sees.
+  // Everything the views miss (inside, behind the dial) keeps the surfaces above. The sheets arrive when they arrive.
+  const sheets = new Map<number, { uPaint: { value: THREE.Texture | null }; uDepth: { value: THREE.Texture | null }; uPa: { value: number } }>();
+  const sheetOf = (art: number) => {
+    if (!fine || !PAINTED.includes(art)) return null; let s = sheets.get(art); if (s) return s; s = { uPaint: { value: null }, uDepth: { value: null }, uPa: { value: 0 } }; sheets.set(art, s); const to = s, tl = new THREE.TextureLoader();
+    void Promise.all([tl.loadAsync(`/tex/chest/paint-${art}.webp?v=1`), tl.loadAsync(`/tex/chest/depth-${art}.webp?v=1`)]).then(([a, d]) => { a.colorSpace = THREE.SRGBColorSpace; a.anisotropy = 8; d.minFilter = d.magFilter = THREE.NearestFilter; d.generateMipmaps = false; to.uPaint.value = a; to.uDepth.value = d; to.uPa.value = 1; }).catch(() => { /* the plain surfaces stay */ });
+    return s;
+  };
+  const PAINT_FN = /* glsl */`uniform sampler2D uPaint, uDepth; uniform float uPa;
+    vec4 view(float w, vec2 p, float dep, vec2 cell, vec2 gx, vec2 gy){ if (w < .004) return vec4(0.); /* seen edge-on: no slope to sample by */ vec2 uv = clamp(p / ${(PAINT_BOX.h * 2).toFixed(4)} + .5, .004, .996), at = (uv + cell) * .5;
+      return vec4(textureGrad(uPaint, at, gx, gy).rgb, step(textureLod(uDepth, at, 0.).r - .014, dep)); }\n`;
+  const paint = (u: U, stone = false, art = 0) => {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0 });
+    const sheet = sheetOf(art);
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, u, fine ?? {});
+      Object.assign(sh.uniforms, u, fine ?? {}, sheet ?? {});
       sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vN0 = normal; vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
-      sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + NOISE + (fine ? FINE_FN : '') + sh.fragmentShader
+      sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + NOISE + (fine ? FINE_FN : '') + (sheet ? PAINT_FN : '') + sh.fragmentShader
         .replace('#include <color_fragment>', `
           float dn = 0.0; if (uDis > 0.001) { dn = fn(vO * 11.0) * .7 + fn(vO * 27.0) * .3 - uDis * 1.12 + .06; if (dn < 0.0) discard; }
           float mt = step(.5, vMt) * step(vMt, 1.5), gl = step(1.5, vMt) * step(vMt, 2.5), fx = step(2.5, vMt) * step(vMt, 3.5), cr = step(3.5, vMt);
@@ -124,9 +138,13 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
           cc *= wd > .5 ? vec3(mix(.34, 1.42, hh) * (.82 + .36 * big)) : mt > .5 ? vec3(mix(.62, 1.22, hh) * (.74 + .5 * big)) : mix(.45, 1.45, hh) * (.75 + .5 * big) * vec3(${stone ? '1.05' : '1.'});
           cc = mix(cc, cc * (wd > .5 ? vec3(1.7, 1.5, 1.25) : vec3(1.55, 1.5, 1.42)) + .02, wear * (mt > .5 ? .75 : .55));
           float grime = mt * smoothstep(.62, .30, hh * .55 + big * .55) * (1. - wear); cc = mix(cc, cc * vec3(.42, .40, .38), grime * .75);` : ''}
-          cc *= mix(1., scale * (1. + .30 * dent), sk) * mix(1., iron, mt) * mix(1., 1. + .34 * dent, 1. - max(sk, mt)); cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(1.05, 1.24, 1.60), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl); ${fine ? 'float glass = 1.; if (gl > .5 || cr > .5) { float sw = fn(vO * 9. + 3. * fn(vO * 5.)), vein = 1. - smoothstep(.0, .10, abs(fn(vO * 13.) - .5)); glass = (.42 + 1.05 * sw * sw + .55 * vein) * (.75 + .5 * smoothstep(.3, .9, hh)); cc *= mix(1., glass, cr > .5 ? .7 : 1.); }' : ''} diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));`)
+          cc *= mix(1., scale * (1. + .30 * dent), sk) * mix(1., iron, mt) * mix(1., 1. + .34 * dent, 1. - max(sk, mt)); cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(1.05, 1.24, 1.60), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl); ${fine ? 'float glass = 1.; if (gl > .5 || cr > .5) { float sw = fn(vO * 9. + 3. * fn(vO * 5.)), vein = 1. - smoothstep(.0, .10, abs(fn(vO * 13.) - .5)); glass = (.42 + 1.05 * sw * sw + .55 * vein) * (.75 + .5 * smoothstep(.3, .9, hh)); cc *= mix(1., glass, cr > .5 ? .7 : 1.); }' : ''} 
+          float pt = 0.; ${sheet ? `if (uPa > .5) { vec3 P = (vO - vec3(0., ${PAINT_BOX.y}, ${PAINT_BOX.z})), D = P / ${(PAINT_BOX.h * 2).toFixed(4)} + .5, w3 = pow(an, vec3(14.)), X = dFdx(P) * ${(0.25 / PAINT_BOX.h).toFixed(4)}, Y = dFdy(P) * ${(0.25 / PAINT_BOX.h).toFixed(4)}; float zs = vN0.z < 0. ? -1. : 1.;
+            vec4 a = view(w3.z, vec2(P.x * zs, P.y), zs > 0. ? D.z : 1. - D.z, vec2(0., zs > 0. ? 1. : 0.), vec2(X.x * zs, X.y), vec2(Y.x * zs, Y.y)), b = view(w3.x, vec2(-P.z, P.y), abs(P.x) / ${(PAINT_BOX.h * 2).toFixed(4)} + .5, vec2(1., 1.), vec2(-X.z, X.y), vec2(-Y.z, Y.y)), c = view(w3.y * step(0., vN0.y), vec2(P.x, -P.z), D.y, vec2(1., 0.), vec2(X.x, -X.z), vec2(Y.x, -Y.z));
+            vec3 ww = vec3(a.a, b.a, c.a) * w3.zxy; float ws = ww.x + ww.y + ww.z; pt = smoothstep(.02, .10, ws); cc = mix(cc, (a.rgb * ww.x + b.rgb * ww.y + c.rgb * ww.z) / max(ws, 1e-4) * 1.25, pt); }` : ''}
+          diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.80, .40, mt); roughnessFactor = mix(roughnessFactor, .16, cr); roughnessFactor = clamp(roughnessFactor + mt * (.30 * dent + .25 * seam * fad - .14 * scr), .08, 1.);' + (fine ? 'if (mt > .5) roughnessFactor = clamp(.46 - .20 * (hh - .5) + .34 * grime - .16 * wear, .16, 1.); else if (wd > .5) roughnessFactor = clamp(.74 - .34 * (hh - .4) - .12 * wear, .34, 1.); else if (gl + cr > .5) roughnessFactor = .14; else if (fx < .5) roughnessFactor = 1. - .12 * hh;' : ''))
-        .replace('#include <metalnessmap_fragment>', fine ? 'float metalnessFactor = mt * (.92 - .5 * grime);' : 'float metalnessFactor = mt * .62;')
+        .replace('#include <metalnessmap_fragment>', fine ? 'float metalnessFactor = mt * (.92 - .5 * grime) * (1. - .75 * pt);' : 'float metalnessFactor = mt * .62;')
         .replace('#include <normal_fragment_maps>', fine ? `if (gl + fx + cr < .5) { vec3 p0 = dFdx(-vViewPosition), p1 = dFdy(-vViewPosition), c1 = cross(p1, normal), c0 = cross(normal, p0), Tn = c1 * gA.x + c0 * gB.x, Bn = c1 * gA.y + c0 * gB.y;
           float dt = max(dot(Tn, Tn), dot(Bn, Bn)), kn = dt > 0. ? inversesqrt(dt) : 0.; normal = normalize(normal - (Tn * hg.x + Bn * hg.y) * kn * faceDirection * (wd > .5 ? 7. : mt > .5 ? 4.5 : 5.)); }` : '#include <normal_fragment_maps>')
         .replace('#include <emissivemap_fragment>', `
@@ -135,7 +153,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
           totalEmissiveRadiance = mix(totalEmissiveRadiance, uFlash.rgb * (.65 + .6 * rim), uFlash.a);
           if (uDis > 0.001) totalEmissiveRadiance += uEdge * smoothstep(.13, .0, dn) * 3.2;`);
     };
-    m.customProgramCacheKey = () => fine ? `foe-fine${stone ? 's' : ''}` : 'foe-fig'; return m;
+    m.customProgramCacheKey = () => fine ? `foe-fine${stone ? 's' : ''}${sheet ? 'p' : ''}` : 'foe-fig'; return m;
   };
   const inkMat = new THREE.MeshBasicMaterial({ color: 0x0b0f14, side: THREE.BackSide, toneMapped: false });
   inkMat.onBeforeCompile = sh => { sh.uniforms.uInk = inkPx; sh.vertexShader = 'uniform vec2 uInk; attribute vec3 aSm;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = aSm;').replace('#include <project_vertex>',
@@ -148,7 +166,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
     const r = recs.get(art)!, geo = geoOf(r), u: U = { uTop: { value: r.top }, uHue: { value: new THREE.Color(0xa050ff) }, uGlow: { value: 1 }, /* wide flat stone catches too much edge light */ uRim: { value: r.plan === 'dais' ? 0.06 : r.plan === 'chest' || r.plan === 'hearth' ? 0.45 : 1 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } };
     const bones: Bone[] = [], B: Record<string, Bone> = {}, rest: THREE.Vector3[] = [];
     for (const [n, p, x, y, z] of r.bones) { const b = new THREE.Bone(); b.name = n; const q = p < 0 ? [0, 0, 0] : r.bones[p].slice(2) as number[]; b.position.set(x - q[0], y - q[1], z - q[2]); rest.push(b.position.clone()); if (p >= 0) bones[p].add(b); bones.push(b); B[n] = b; }
-    const mat = paint(u, r.plan === 'dais'), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
+    const mat = paint(u, r.plan === 'dais', art), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
     group.add(body); body.add(bones[0], mesh); bones[0].updateMatrixWorld(true);
     const sk = new THREE.Skeleton(bones, r.bones.map(b => new THREE.Matrix4().makeTranslation(-b[2], -b[3], -b[4]))); mesh.bind(sk, new THREE.Matrix4()); mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
     const ink = new THREE.SkinnedMesh(geo, inkMat); ink.bind(sk, new THREE.Matrix4()); ink.frustumCulled = false; body.add(ink);
