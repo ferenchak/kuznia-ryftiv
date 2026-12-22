@@ -1,0 +1,118 @@
+// The save: its shape, a fresh one, loading it with every fix older saves need, and writing it back.
+// S is one object for the whole session: change its fields, never replace it.
+import { HEROES, HERO_POOL, type BId, type HeroClass, type Rarity, type Tier } from './data';
+import { type EconState } from './econ';
+export interface Hero { id: string; lvl?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
+export interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; /** v36: a trade weapon (arsenal.ts) fits only this trade */ cls?: HeroClass }
+export interface Raid {
+  rift: string; ends: number; power: number; total: number;
+  ev?: { id: string; at: number; done: boolean; paused?: number };
+  mods: { loot: number; gold: number; rare: number; scroll?: boolean };
+  fight?: { at: number; done: boolean; paused?: number; win?: boolean; started?: boolean };
+  ally?: number; wound?: boolean; log: string[];
+}
+export interface Listing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
+export interface State extends EconState {
+  v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
+  heroes: Hero[]; items: Item[]; found: Record<string, { by: string; at: number }>; scrolls: string[];
+  chests: number; gearCh?: number; hchest?: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
+  raid: Raid | null; flags: Record<string, boolean | number | string>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
+  listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
+  bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
+  /** before v36: one set of gear for the whole guild (now Hero.gear) */ kit?: Record<string, string>; /** v36: trade weapons found so far, armKey() */ arms?: string[]; relics?: Record<number, [number, number]>;
+  /** v21 build anywhere: where the player put each building on the shard (island units). */
+  town?: { pos?: Record<string, [number, number]> };
+  /** v23: Rift Taps the player built (as many as the shard can hold) and land brought back from the Rift */
+  taps?: { id: string; lv: number; t: number }[]; land?: { pieces: number; bits: number; seen?: number; dry?: number };
+  dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
+  avatar?: string; crest?: [number, number];
+  hold?: { depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean };
+}
+// One day of play: a login streak (gift once a day) and three small tasks that pay a Guild key.
+export interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean }
+
+// ?slot=<name> keeps a separate save (for test runs and screenshots) without touching the main one.
+export const SLOT = new URLSearchParams(location.search).get('slot')?.replace(/[^a-z0-9-]/gi, '').slice(0, 20);
+export const KEY = 'riftforge-state-v3' + (SLOT ? ':' + SLOT : '');
+export const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+export const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
+export const uidGen = () => Math.random().toString(36).slice(2, 9);
+
+export function fresh(): State {
+  return {
+    v: 3, wallet: null, gold: 50, mats: { 'iron:0': 3, 'ash:0': 2, 'crystal:0': 2, 'copper:0': 1 }, hearts: 0,
+    heroes: [
+      { id: uidGen(), hid: 'bor', cls: 'smith', name: 'Bor Anvilson', rarity: 0, base: 10 },
+      { id: uidGen(), hid: 'lira', cls: 'hacker', name: 'Lira Null', rarity: 0, base: 10 },
+      { id: uidGen(), hid: 'wren', cls: 'hunter', name: 'Wren Greycoat', rarity: 0, base: 10 },
+    ],
+    items: [], found: {}, scrolls: [], chests: 0, betaChest: false, keys: 0, keysBought: 0, legendSerial: 0,
+    raid: null, flags: { tiers: true, pool2: true, gate: true }, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
+  };
+}
+export let S: State = (() => {
+  try { const s = JSON.parse(localStorage.getItem(KEY) || ''); if (s?.v === 3) return s; } catch { /* new state */ }
+  return fresh();
+})();
+// Saves from before the 20-hero roster: give each hero the closest roster entry of its own trade. Trade, rarity and power stay as saved.
+for (const h of S.heroes) {
+  if (h.hid) continue;
+  const same = HEROES.filter(x => x.cls === h.cls).sort((x, y) => Math.abs(x.rarity - h.rarity) - Math.abs(y.rarity - h.rarity));
+  const d = same.find(x => x.name.startsWith(h.name)) ?? same[0];
+  if (!d) continue;
+  h.hid = d.id; h.name = d.name;
+}
+for (const h of S.heroes) { const d = HEROES.find(x => x.id === h.hid); if (d) h.name = d.name; }
+// Saves from before the five hero tiers: Common stays, Rare/Epic/Legendary move up one step; the pool restarts.
+S.flags ??= {};
+if (!S.flags.tiers) {
+  for (const h of S.heroes) h.rarity = ([0, 2, 3, 4][h.rarity] ?? 0) as Tier;
+  S.pool = [...HERO_POOL]; S.flags.tiers = true;
+}
+// Saves from before the Guild/pool split: the pool counts only heroes drawn with bought keys.
+if (!S.flags.pool2) {
+  S.pool = HERO_POOL.map((n, t) => n - S.heroes.filter(h => h.src === 'pool' && h.rarity === t).length);
+  for (const h of S.heroes) if (h.src !== 'pool') delete h.serial;
+  S.flags.pool2 = true;
+}
+// Saves from before the Riftside: the Keep, Furnace and Raid Gate stand at level 1, the rest are empty plots.
+S.bld ??= { keep: 1, furnace: 1, gate: 1, hall: 0, tower: 0, sluice: 0 } as Record<BId, number>;
+for (const it of S.items ?? []) { if (it.name === 'Tinker Tongs' && it.icon === 6) it.icon = 16; if (it.name === 'Ember Bellows' && it.icon === 13) it.icon = 17; } // v18: tongs got their own icon
+S.dust ??= 60; S.builds ??= []; // v16: charges turn into energy on the first refreshEnergy() (energy.ts)
+// Saves from before gear slots: the one item a hero wore moves into its own slot.
+for (const h of S.heroes) {
+  if (!h.itemId) continue;
+  const it = S.items.find(i => i.id === h.itemId);
+  if (it) (h.gear ??= {})[it.slot] = it.id;
+  delete h.itemId;
+}
+// v30: the Town's home plots changed (big places in front). A save that still has a pair on its old default plots takes the new ones.
+if (!S.flags.plots30) {
+  const pos = S.town?.pos, at = (k: string, v: number) => pos?.[k]?.[0] === 1000 + v;
+  if (pos) for (const [a, x, b, y] of [['hall', 4, 'market', 5], ['gate', 2, 'tower', 3]] as [string, number, string, number][]) if (at(a, x) && at(b, y)) { pos[a] = [1000 + y, 0]; pos[b] = [1000 + x, 0]; }
+  S.flags.plots30 = true;
+}
+// v27 test gift (owner, 2026-12-15): 20 Guild chests and 20 Guild keys, once, for saves that have played.
+if (!S.flags.gift27 && (S.xp ?? 0) > 0) { S.chests += 20; S.bkeys = (S.bkeys ?? 0) + 20; S.flags.gift27 = true; }
+// v27b: guild chests split into gear and resource chests (half each); testers get three hero chests to try the new chest
+if (!S.flags.ch3) { S.gearCh = Math.floor(S.chests / 2); S.flags.ch3 = true; }
+if (!S.flags.gift27h && (S.xp ?? 0) > 0) { S.hchest = (S.hchest ?? 0) + 3; S.flags.gift27h = true; }
+
+// Days turn at the player's local midnight.
+export const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export function dayKey() { return localDay(Date.now()); }
+
+if (S.daily && !S.daily.paid && (S.daily.done.offers ?? 0) >= 2 && !S.daily.done.duel) S.daily.done.duel = 1; // the day the duel task took the place of "Pick 2 powers"
+if (S.kit) {
+  const h = S.heroes.find(x => x.id === S.hold?.last) ?? [...S.heroes].sort((a, b) => b.base + 2 * (b.lvl ?? 1) - a.base - 2 * (a.lvl ?? 1))[0];
+  if (h) { for (const x of S.heroes) delete x.gear; h.gear = S.kit; }
+  delete S.kit;
+}
+
+// Every gold change is counted in today's ledger, so the profile can show what came in and what went out.
+let prevGold = S.gold;
+export const save = () => {
+  const today = dayKey(); if (S.ledger?.day !== today) S.ledger = { day: today, in: 0, out: 0 };
+  const d = S.gold - prevGold; if (d > 0) S.ledger.in += d; else S.ledger.out -= d; prevGold = S.gold;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ }
+};
