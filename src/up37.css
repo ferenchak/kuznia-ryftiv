@@ -1,0 +1,11 @@
+/* Upgrades (v37): every row leads with the thing it improves, standing in a socket like the ones on the gear screen. */
+.up-pic { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 10px; background: radial-gradient(circle at 50% 35%, #2c3447, #10131c 75%); box-shadow: inset 0 0 0 1px #c9a15a4d, inset 0 2px 6px #0009; }
+.up-pic img { width: 38px; height: 38px; object-fit: contain; }
+.hu-row.c.c { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pic name buy" "pic pips buy"; padding-left: 8px; min-height: 64px; } .hu-row.c .up-pic { grid-area: pic; }
+.tl-row.tl-row { grid-template-columns: auto minmax(0, 1fr) auto; padding-left: 8px; }
+.up-who { display: flex; justify-content: space-between; align-items: baseline; } .up-who span b { color: #ffc247; margin: 0 0 0 4px; }
+.gu-row .gu-art { width: 52px; height: 52px; border-radius: 10px; background: radial-gradient(circle at 50% 35%, #2c3447, #10131c 75%); box-shadow: inset 0 0 0 1px #c9a15a4d; }
+:is(.hu-row, .gu-row, .tl-row).lit { animation: up-lit .9s ease-out; }
+@keyframes up-lit { 0% { box-shadow: 0 0 0 0 #ffb84d; background-color: #5a3a1a; } 100% { box-shadow: 0 0 0 10px #ffb84d00; } }
+@media (max-width: 480px) { .up-pic { width: 42px; height: 42px; } .up-pic img { width: 34px; height: 34px; } .gu-row.gu-row { grid-template-columns: auto minmax(0, 1fr); } .gu-row.gu-row .btn { grid-column: 1 / -1; width: 100%; } :is(.hu-row.c, .tl-row) .btn .ec-chips { flex-direction: column; align-items: stretch; gap: 3px; } :is(.hu-row.c, .tl-row) .btn { padding: 4px 8px; } }
+@media (prefers-reduced-motion: reduce) { .lit { animation: none !important; } }

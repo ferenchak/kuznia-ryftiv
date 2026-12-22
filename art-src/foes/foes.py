@@ -904,12 +904,28 @@ def p_ice():                                     # a clump of frost that holds a
     cry((0, .1, 0), (0, .12, 1.), .13)
 POWERS = (p_spike, p_plate, p_blade, p_mine, p_mill, p_harp, p_stone, p_bee, p_leaf, p_hammer, p_bell, p_lamp, p_stake, p_ice)
 
+# ---------- set "marks": pictures for the Upgrades sheet; only stills are kept (loot.html?set=marks), the game never loads it ----------
+def m_eye():                                     # a hunter's lens: a brass ring, a cross of wires, a lit eye
+    foe(130, 'lens', 'prop'); ring(GOLD, .34, .045, (0, 0, .5), 26); ring(GUN, .27, .025, (0, .01, .5), 22); el(EMB, (.10, .05, .10), (0, -.02, .5), m=FIX, n=12, r=6); el((.10, .05, .08), (.035, .02, .07), (0, -.07, .5), m=SKIN, n=8, r=4)
+    for a in range(4): x, z = math.sin(a * math.pi / 2), math.cos(a * math.pi / 2); limb(GUN_W, (x * .13, 0, .5 + z * .13), (x * .46, 0, .5 + z * .46), .02, .03, m=METAL); studs(GOLD, [(x * .34 * .71 + z * .34 * .71, -.045, .5 + z * .34 * .71 - x * .34 * .71)], .03)
+def m_boot():                                    # a courier's boot with a brass wing
+    foe(131, 'boot', 'prop'); limb(LEATH, (0, .10, .86), (0, .12, .30), .15, .11, 12); lathe(GOLD, [(.15, -.03), (.175, 0), (.15, .03)], (0, .10, .86), n=14); el(LEATH, (.115, .27, .12), (0, -.06, .19), n=14, r=7); bx(GUN_D, (.20, .52, .05), (0, -.05, .06), taper=.96); bx(GUN_D, (.18, .14, .08), (0, .14, .05)); el(GUN_W, (.10, .11, .085), (0, -.25, .16), m=METAL, n=12, r=5)
+    [lathe(GUN, [(.118, -.018), (.135, 0), (.118, .018)], (0, .115 - j * .01, .36 + j * .17), (4, 0, 0), 12, bevel=0) for j in range(3)]; [bx(GOLD, (.06, .03, .05), (-.02, -.015, .36 + j * .17)) for j in range(3)]
+    for j in range(4): slab((.95, .74, .40) if j % 2 else GOLD, [(0, 0), (.06, .07), (.44 - j * .07, .20 - j * .09), (.34 - j * .06, .06 - j * .07), (.05, -.06)], .025, (.13, .16 + j * .015, .60 - j * .08), (0, 0, 28), bevel=.006)
+def m_glass():                                   # an hourglass with rift dust running
+    foe(132, 'hourglass', 'prop'); [lathe(GOLD, [(.0, -.03), (.27, -.03), (.29, 0), (.27, .03), (0, .03)], (0, 0, z), n=16) for z in (.06, .94)]; [limb(GUN_W, (x, y, .08), (x, y, .92), .028, m=METAL) for x, y in ((.22, .08), (-.22, .08), (.22, -.10), (-.22, -.10))]
+    lathe((.55, .72, .86), [(.04, 0), (.17, .10), (.17, .20), (.03, .38), (.03, .42), (.17, .60), (.17, .70), (.04, .80)], (0, 0, .10), n=16, m=CRY, bevel=0); lathe(CYA, [(0, 0), (.178, .02), (.12, .12), (0, .20)], (0, 0, .17), n=14, m=FIX, bevel=0); lathe(CYA, [(0, 0), (.10, .10), (.178, .18), (0, .18)], (0, 0, .60), n=14, m=FIX, bevel=0)
+def m_wheel():                                   # a cart wheel of the long roads, iron tyre and brass hub
+    foe(133, 'wheel', 'prop'); ring((.42, .27, .17), .36, .055, (0, 0, .5), 28, SKIN); ring(GUN, .42, .035, (0, 0, .5), 28); el(GOLD, (.10, .09, .10), (0, -.02, .5), m=METAL, n=12, r=6); el(EMB, (.04, .03, .04), (0, -.115, .5), m=FIX, n=8, r=4)
+    for a in range(8): x, z = math.sin(a * math.pi / 4), math.cos(a * math.pi / 4); limb((.50, .33, .20), (x * .08, 0, .5 + z * .08), (x * .34, 0, .5 + z * .34), .026, .032, m=SKIN); studs(GOLD, [(math.sin(a * math.pi / 4 + .39) * .42, -.04, .5 + math.cos(a * math.pi / 4 + .39) * .42)], .02)
+MARKS = (m_eye, m_boot, m_glass, m_wheel)
+
 STORY = (city, cabin, mech, keep, spine, well, crystals, heart, anvil, tin, *[(lambda a=60 + i, k=k: person(a, k, k)) for i, k in enumerate(('bor', 'hordiy', 'eos', 'ferry', 'selma', 'scout'))], book, gate, pit, shardrock)
-SETS = {'powers': POWERS, 'loot': (coin, splinter, ore, flask, riftheart, lambda: key(85, 'guildkey', GOLD, (.95, .74, .40), 0), lambda: key(86, 'bridgekey', GUN_W, GOLD, 1), cell, gem, dust, door), 'story': STORY, 'foes': (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True), smith, broker),
+SETS = {'marks': MARKS, 'powers': POWERS, 'loot': (coin, splinter, ore, flask, riftheart, lambda: key(85, 'guildkey', GOLD, (.95, .74, .40), 0), lambda: key(86, 'bridgekey', GUN_W, GOLD, 1), cell, gem, dust, door), 'story': STORY, 'foes': (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True), smith, broker),
         'forge': (hearth, smith), 'chests': (lambda: chest(40, 'herochest', 'hero'), lambda: chest(41, 'gearchest', 'gear'), lambda: chest(42, 'reschest', 'res'), dais),
         'gifts': (lambda: gift(44, 'gift', (.52, .13, .20), GOLD, False), lambda: gift(45, 'giftbig', (.36, .22, .62), (.95, .74, .36), True))}   # only for stills (chests.html)   # the Forge screen loads its own small file
 for name, fns in SETS.items():
-    if ONLY and name not in ONLY: continue
+    if name not in ONLY if ONLY else name == 'marks': continue
     blob, meta = bytearray(), []
     for fn in fns: fn(); close()
     open(os.path.join(OUT, name + '.bin'), 'wb').write(blob); json.dump({'foes': meta}, open(os.path.join(OUT, name + '.json'), 'w'), separators=(',', ':')); print(name, len(blob))

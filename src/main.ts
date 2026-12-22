@@ -33,6 +33,7 @@ import { forgeHtml, bindForge, strikeGame, forgedHtml, playForged, mix, heart, t
 import './dock31.css';
 import './pair36.css';
 import './story36.css';
+import './up37.css';
 import { storyLength, storyPlayer, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
