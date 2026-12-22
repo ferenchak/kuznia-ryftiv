@@ -18,3 +18,8 @@
 .holdrun.trial :is(.hr-roomw, .hr-stats, .hr-xpw .hr-lv, .hr-xp, .hr-side) { visibility: hidden; }
 .t2folk { position: absolute; left: 0; top: 0; width: calc(var(--pw) * .36); min-width: 28px; aspect-ratio: 1; background: url(/img/v37/folk.webp?v=1) 0 0 / 600% 2400%; pointer-events: none; will-change: transform; }
 .t2folk.gone { display: none; }
+/* v37: today's twist, the run in numbers, and messages that stay inside the top bar on phones */
+.tw-main { font: 600 18px/1.4 var(--ui); color: #f2d79a; margin: 4px 0 6px; } .tw-tip { margin: 0 0 14px; font: 500 14.5px/1.45 var(--ui); color: #d6dbe6; }
+.tw-next { list-style: none; margin: 0 0 12px; padding: 10px 0 0; display: grid; gap: 8px; border-top: 1px solid #ffffff1f; font: 500 13.5px/1.4 var(--ui); color: #aeb5c4; } .tw-next li { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; } .tw-next b { color: #e9e4d8; font-weight: 600; }
+.hr-sum { display: grid; grid-template-columns: repeat(4, 1fr); margin: 10px 0; padding: 10px 0; border-block: 1px solid #ffffff1a; } .hr-sum div { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; } .hr-sum dd { margin: 0; font: 700 20px/1.1 var(--ui); color: #fff; font-variant-numeric: tabular-nums; } .hr-sum dt { font: 500 12.5px/1.25 var(--ui); color: #aeb5c4; text-align: center; }
+@media (max-width: 700px) { .toast.toast { min-height: 48px; display: flex; align-items: center; padding: 4px 14px; font-size: 13.5px; line-height: 1.25; } }
