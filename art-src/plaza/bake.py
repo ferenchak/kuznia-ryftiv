@@ -5,8 +5,8 @@ import bpy, sys, math, os, time
 import numpy as np
 D, NAME = sys.argv[1], sys.argv[2]; SZ = int(sys.argv[3]) if len(sys.argv) > 3 else 2048
 bpy.ops.wm.open_mainfile(filepath=f'{D}/{NAME}.blend'); sc = bpy.context.scene; t0 = time.time()
-MOV = [n for n in ('jib', 'chain', 'ladle', 'halo', 'wheel', 'bellowtop', 'leather', 'fly', 'rod') if n in bpy.data.objects]
-FIG = ['smith']; HANG = ['jib', 'chain', 'ladle', 'halo']      # HANG: things that swing, so their shadow is not painted down
+MOV = [n for n in (sc.get('mov') or ('jib', 'chain', 'ladle', 'halo', 'wheel', 'bellowtop', 'leather', 'fly', 'rod')) if n in bpy.data.objects]
+FIG = ['smith']; HANG = list(sc.get('hang') or ('jib', 'chain', 'ladle', 'halo'))      # HANG: things that swing, so their shadow is not painted down
 paint = [o for o in sc.objects if o.type == 'MESH' and o.data.materials and o.data.materials[0].name == 'atlas']
 rig = bpy.data.objects.get('rig'); sc.frame_set(0)      # still models (land) have no rig
 if rig: rig.data.pose_position = 'REST'

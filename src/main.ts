@@ -618,7 +618,7 @@ function buildingSheet(id: BId) {
     : max ? '<p class="bs-max">Highest level</p>'
     : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>`;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="bs-top">${img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', 'bs-thumb', '')}
+    <div class="bs-top">${id === 'keep' ? `<img class="bs-thumb keep-now" src="/img/v30/keep-thumb${stageOf(l)}.webp?v=1" alt="">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', 'bs-thumb', '')}
       <div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}${!max && l && stageOf(next) > stageOf(l) ? '<span class="bs-look">New look at the next level</span>' : ''}</p>
       <p class="bs-what">${BUILD_WHAT[id] ?? d.what.split('. ')[0].replace(/\.?$/, '.')}</p></div></div>
     <p class="bs-fx">${effectLine(id, l, max ? null : next)}</p>
@@ -735,7 +735,7 @@ function townPlots(): import('./town3d').TownPlot[] {
   const seen = +(S.flags.land ?? 0), fresh = new Set(LAND.slice(seen, landStage()).flatMap(x => x.ids));
   const out: import('./town3d').TownPlot[] = (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).map(id => {
     const l = bl(id), b = building(id), ready = !!b && Date.now() >= b.ends, lv = ready ? l + 1 : l, locked = !l && !b && bl('keep') < bDef(id).opens;
-    return { key: id, kind: id === 'keep' ? 'big' : 'bld', art: lv ? ART(`b-${id}-${stageOf(lv)}-sm`) : !locked ? ART(`b-${id}-1-sm`) : undefined, scale: lv ? stageScale(lv) : 1,
+    return { key: id, kind: id === 'keep' ? 'big' : 'bld', art: lv ? ART(`b-${id}-${stageOf(lv)}-sm`) : !locked ? ART(`b-${id}-1-sm`) : undefined, scale: lv ? stageScale(lv) : 1, lv: Math.max(1, l),
       state: locked ? 'locked' : b ? (ready ? 'ready' : 'building') : l ? 'built' : 'empty', ring: ring === id, fresh: fresh.has(id) };
   });
   out.push({ key: 'market', kind: 'bld', art: ART(`b-market-${marketStage()}-sm`), scale: [1, 1.12, 1.24][marketStage() - 1], state: 'built' });
