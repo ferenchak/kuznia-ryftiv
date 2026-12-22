@@ -37,7 +37,7 @@ export function vaultView() {
       <span class="vh16-shafts"><i></i><i></i><i></i><i></i><i></i></span><canvas class="vh16-motes"></canvas><span class="vh16-floor"></span></div>
     <h1 id="vh16-t" class="vh16-title">Temple of Keys</h1>
     <div class="vh16-centre">
-      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? '' : 'empty'}"><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v18/chest-closed.webp" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v18/chest-open.webp" alt="" decoding="async"><div class="burst"></div></div>
+      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? '' : 'empty'}"><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v35/chest-hero.webp" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v35/chest-hero-open.webp" alt="" decoding="async"><div class="burst"></div></div>
     </div>
     <div class="vh16-ui">
       <div class="vh28-card"><p class="vh27-what"><b>Hero chest${n ? ` ×${n}` : ''}</b><small>Odds from the pool of 10,000</small></p>

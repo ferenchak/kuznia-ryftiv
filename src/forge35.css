@@ -89,7 +89,7 @@ html body .fg-duel #hit { min-height: 64px; font-size: 20px; }
 .fg-made > summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font: 600 14px var(--ui); color: #c9cfdd; cursor: pointer; } .fg-made > summary b { color: #98a1b5; font-weight: 500; }
 
 /* What came off the anvil: no box, the piece stands on the dimmed forge. */
-html body .modal.fgr-m { background: #0b0d14e6; }
+html body .modal.fgr-m { background: #0b0d14e6 !important; }
 .fgr { width: min(440px, 100%); display: grid; justify-items: center; text-align: center; color: #ece4d4; }
 .fgr p { margin: 0; } .fgr-head { font: 600 15px var(--ui); color: #ffd27a; }
 .fgr-art { position: relative; width: min(210px, 30vh); aspect-ratio: 1; margin: 18px 0 14px; } .fgr-art img { position: relative; width: 100%; height: 100%; object-fit: contain; }

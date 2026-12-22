@@ -7,7 +7,7 @@ import sys, os, json, struct
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'plaza'))
 from kit import *
 from mathutils.bvhtree import BVHTree
-OUT = sys.argv[1]; PREV = sys.argv[2] if len(sys.argv) > 2 else None
+OUT = sys.argv[1]; ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None   # set names, all when left out
 GUN, GUN_D, GUN_W = (.27, .32, .47), (.15, .165, .27), (.42, .48, .62)
 GOLD, GOLD_D = (.84, .62, .30), (.58, .40, .20)
 HIDE, HIDE_D, HIDE_W = (.36, .25, .50), (.21, .15, .32), (.54, .40, .62)
@@ -347,6 +347,68 @@ def hearth():                                   # the guild's furnace: three got
     on('ring'); [slab(VIO, [(-.05, -.012), (.05, -.012), (.05, .012), (-.05, .012)], .012, C + Vector((math.cos(a) * .47, math.sin(a) * .47, .012)), (90, 0, math.degrees(a) + 90), GLOW, 0) for a in [math.tau * i / 12 for i in range(12)]]
 
 
+def chest(art, name, kind):                     # a chest that really opens: hollow body, a lid of plates on a hinge, a dial lock with three bolts
+    foe(art, name, 'chest'); W, D, Z = .66, .43, .54; bone('body', 'root', (0, 0, 0)); bone('lid', 'body', (0, D, Z)); bone('lock', 'lid', (0, -D - .06, Z + .02)); bone('dial', 'lock', (0, -D - .06, Z + .02))
+    for i in range(3): bone(f'b{i}', 'lock', (0, -D - .06, Z + .02))
+    bone('light', 'body', (0, 0, .47)); bone('gear', 'body', (-.40, -D, .24)); bone('gear2', 'body', (.40, -D, .24))
+    MAIN, TRIM, EDGE, m = {'hero': ((.33, .28, .58), GOLD, (.93, .74, .40), METAL), 'gear': ((.27, .32, .45), (.58, .62, .74), GOLD, METAL), 'res': ((.36, .22, .15), GOLD_D, GOLD, SKIN)}[kind]
+    on('body'); t = .07
+    for y in (-D + t / 2, D - t / 2): bx(MAIN, (W * 2, t, Z - .10), (0, y, .10 + (Z - .10) / 2), m=m, bevel=.015)
+    for x in (-W + t / 2, W - t / 2): bx(MAIN, (t, D * 2 - .02, Z - .10), (x, 0, .10 + (Z - .10) / 2), m=m, bevel=.015)
+    bx(GUN_D, (W * 2 - .1, D * 2 - .1, .06), (0, 0, .13)); bx(TRIM, (W * 2 + .06, D * 2 + .06, .07), (0, 0, .115)); [bx(EDGE, (W * 2 + .07, .05, .055), (0, s * (D + .005), Z - .03)) for s in (1, -1)]; [bx(EDGE, (.05, D * 2 + .06, .055), (s * (W + .005), 0, Z - .03)) for s in (1, -1)]
+    for sx in (1, -1):
+        for sy in (1, -1):
+            bx(TRIM, (.13, .13, Z - .02), (sx * (W - .02), sy * (D - .02), Z / 2 + .03), taper=.94); lathe(EDGE, [(0, 0), (.09, .0), (.10, .035), (.075, .07), (.05, .10)], (sx * (W - .02), sy * (D - .02), -.0), n=8)
+    if kind == 'res':
+        for z in (.26, .40): bx((.20, .12, .09), (W * 2 + .004, D * 2 + .004, .014), (0, 0, z), m=SKIN, bevel=0)
+    # the lid: a profile across the depth, one plate per edge, bands over it, caps at the ends
+    P = {'hero': [(-D, Z), (-D * .96, Z + .15), (-D * .62, Z + .32), (0, Z + .47)], 'gear': [(-D, Z), (-D, Z + .13), (-D * .60, Z + .29), (0, Z + .29)], 'res': [(-D * math.cos(a), Z + .40 * math.sin(a)) for a in [math.pi / 2 * i / 4 for i in range(5)]]}[kind]
+    P = P + [(-y, z) for y, z in P[-2::-1]]; on('lid')
+    def shell(col, xs, w, out, th, mm):
+        for x in xs:
+            for (y0, z0), (y1, z1) in zip(P, P[1:]):
+                a = math.atan2(z1 - z0, y1 - y0); L = math.hypot(z1 - z0, y1 - y0); bx(col, (w, L + .035, th), (x, (y0 + y1) / 2 - math.sin(a) * out, (z0 + z1) / 2 + math.cos(a) * out), (math.degrees(a), 0, 0), m=mm, bevel=.012)
+    shell(MAIN, (0,), W * 2, -.02, .05, m); shell(TRIM, (-W + .04, W - .04), .12, .015, .05, METAL); shell(EDGE, (-.30, .30), .055, .012, .045, METAL)
+    for x in (-W + .03, W - .03): slab(MAIN, [(y * .97, z) for y, z in P], .05, (x, 0, 0), (0, 0, 90), m=m, bevel=.01)
+    [bx(EDGE, (W * 2 + .07, .05, .05), (0, s * (D + .005), Z + .03)) for s in (1, -1)]
+    # the lock
+    C = Vector((0, -D - .06, Z + .02)); on('lock'); lathe(TRIM, [(0, -.05), (.17, -.05), (.185, -.02), (.18, .025), (.15, .035), (0, .035)], C, (90, 0, 0), 12)
+    on('dial'); lathe(EDGE, [(.095, .03), (.14, .035), (.14, .07), (.095, .075), (.095, .03)], C, (90, 0, 0), 14); lathe(VIO, [(.092, .035), (.07, .075), (0, .095)], C, (90, 0, 0), 6, GLOW, 0)
+    for i in range(3): a = math.tau * i / 3 + math.pi / 2; bx(GUN_D, (.05, .03, .04), C + Vector((math.cos(a) * .118, -.075, math.sin(a) * .118)), (0, -math.degrees(a), 0), bevel=.005)
+    for i in range(3):
+        a = math.tau * i / 3 - math.pi / 6; on(f'b{i}'); d = Vector((math.cos(a), 0, math.sin(a))); bx(GUN_W, (.20, .055, .07), C + d * .22 + Vector((0, -.015, 0)), (0, -math.degrees(a), 0), .92); bx(EDGE, (.05, .075, .10), C + d * .315 + Vector((0, -.015, 0)), (0, -math.degrees(a), 0))
+    on('light'); bx(VIO, (W * 2 - .16, D * 2 - .16, .01), (0, 0, .40), m=GLOW, bevel=0); q = random.Random(art)   # the hoard: a heap of coins with a few crystals standing in it
+    el(GOLD_D, (.50, .29, .10), (0, 0, .41), n=12, r=5, m=METAL)
+    for i in range(40):
+        x, y = q.uniform(-.50, .50), q.uniform(-.27, .27); h = .41 + .10 * max(0, 1 - (x / .56) ** 2 - (y / .34) ** 2) ** .5; lathe(GOLD_D if i % 3 else (.80, .52, .18), [(0, .012), (.044, .012), (.052, 0), (.044, -.012), (0, -.012)], (x, y, h + q.uniform(.0, .02)), (q.uniform(-38, 38), q.uniform(-38, 38), 0), 8, METAL, 0)
+    for i in range(6): x, y = -.42 + i * .168, q.uniform(-.14, .16); cry((x, y, .44), (x + q.uniform(-.06, .06), y - .03, .44 + q.uniform(.14, .24)), .045)
+    arch = lambda w, h: [(-w, 0), (w, 0), (w, h * .55), (w * .66, h * .82), (0, h), (-w * .66, h * .82), (-w, h * .55)]
+    if kind == 'hero':
+        on('body')
+        for x in (-.40, .40): slab(EDGE, arch(.135, .32), .03, (x, -D - .008, .16), bevel=.008); slab(VIO, arch(.095, .25), .03, (x, -D - .02, .185), m=GLOW, bevel=0); bx(EDGE, (.018, .03, .26), (x, -D - .035, .30), bevel=.004)
+        on('lid'); lathe(EDGE, [(.03, 0), (.06, .02), (.03, .06), (.045, .09), (0, .15)], (0, 0, Z + .47), n=8)
+        for s in (1, -1): lathe(EDGE, [(.03, 0), (.05, .02), (.025, .05), (0, .12)], (s * (W - .04), 0, Z + .47), n=8); [cry((s * x, 0, Z + .46), (s * (x + .02), 0, Z + .46 + h), .04) for x, h in ((.17, .15), (.27, .11), (.36, .13))]
+    if kind == 'gear':
+        for b in ('gear', 'gear2'):
+            on(b); c = at_(b) + Vector((0, -.03, 0)); lathe(GOLD_D, [(.055, -.02), (.125, -.025), (.125, .02), (.055, .02), (.055, -.02)], c, (90, 0, 0), 14); lathe(VIO, [(0, .03), (.05, .02), (.052, -.01)], c, (90, 0, 0), 8, GLOW, 0)
+            for i in range(9): a = math.tau * i / 9; bx(GOLD, (.045, .04, .04), c + Vector((math.cos(a) * .138, 0, math.sin(a) * .138)), (0, -math.degrees(a), 0), .8, bevel=.004)
+        on('lid'); [lathe(EDGE, [(0, .03), (.022, .02), (.024, 0)], (x, y, Z + .315), n=6, bevel=0) for x in (-.50, -.42, .42, .50) for y in (-.16, .16)]; bx(VIO, (.44, .10, .02), (0, 0, Z + .325), m=GLOW, bevel=0); bx(EDGE, (.50, .16, .02), (0, 0, Z + .32))
+    if kind == 'res':
+        on('body')
+        for x, z, dx, l in ((-W + .10, .14, -.06, .24), (-W + .20, .10, -.02, .15), (W - .08, .12, .07, .27), (W - .19, .10, .02, .17), (W - .28, .08, -.02, .10)): cry((x, -D - .04, z), (x + dx, -D - .16, z + l), .055)
+        on('lid'); [cry((x, y, Z + .36), (x * 1.12, y * 1.5, Z + .36 + h), .045) for x, y, h in ((.46, .10, .16), (.40, -.06, .10), (-.44, .04, .13))]; bx(VIO, (.05, .012, .30), (0, -.25, Z + .325), (45, 0, 0), m=GLOW, bevel=0)
+
+def dais():                                     # the step the chest stands on: two stone rings, a brass inlay, eight runes and six standing stones that rise
+    foe(43, 'dais', 'dais'); bone('ring', 'root', (0, 0, 0)); S1, S2 = (.16, .18, .33), (.11, .125, .25)
+    for i in range(6): a = math.tau * i / 6; bone(f'r{i}', 'root', (math.cos(a) * 1.28, math.sin(a) * 1.28, 0))
+    on('root'); lathe(S2, [(1.62, -.30), (1.64, -.20), (1.58, -.16), (1.08, -.16)], (0, 0, 0), n=32, m=SKIN, bevel=0); lathe(S1, [(1.06, -.17), (1.08, -.05), (1.02, 0), (0, 0)], (0, 0, 0), n=32, m=SKIN, bevel=0); lathe(GOLD, [(1.03, -.012), (1.055, .002), (1.03, .012), (1.0, .006)], (0, 0, 0), n=32, bevel=0); lathe(GOLD_D, [(1.60, -.18), (1.625, -.165), (1.60, -.150), (1.57, -.155)], (0, 0, 0), n=32, bevel=0)
+    on('ring')
+    for i in range(12): a = math.tau * i / 12; M_ = Vector((math.cos(a) * .90, math.sin(a) * .90, .006)); bx(VIO, (.045, .14, .008), M_, (0, 0, math.degrees(a) + (22 if i % 2 else -22)), m=GLOW, bevel=0)
+    for i in range(6):
+        a = math.tau * i / 6; c = Vector((math.cos(a) * 1.28, math.sin(a) * 1.28, 0)); on(f'r{i}'); r = math.degrees(a) + 90
+        bx(S1, (.17, .11, .46), c + Vector((0, 0, .07)), (0, 0, r), .72, SKIN, .03); bx(GOLD_D, (.19, .13, .05), c + Vector((0, 0, -.10)), (0, 0, r)); slab(VIO, [(-.028, 0), (0, -.03), (.028, 0), (.028, .16), (0, .20), (-.028, .16)], .13, c + Vector((0, 0, .0)), (0, 0, r), GLOW, 0)
+
+
 def ao_pack(f):                                 # soft corner shade from the rest pose, then one vertex list per figure
     V, I, seen, tris = [], [], {}, []; allv, allf = [], []
     for o, b in f.obs:
@@ -382,8 +444,9 @@ def close():
     blob.extend(struct.pack(f'<{len(I)}H', *I)); blob.extend(b'\0' * (-len(blob) % 4)); meta.append(e); print(f.name, len(V), len(I) // 3, len(f.bones), flush=True)
 
 SETS = {'foes': (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True), smith, broker),
-        'forge': (hearth, smith)}   # the Forge screen loads its own small file
+        'forge': (hearth, smith), 'chests': (lambda: chest(40, 'herochest', 'hero'), lambda: chest(41, 'gearchest', 'gear'), lambda: chest(42, 'reschest', 'res'), dais)}   # the Forge screen loads its own small file
 for name, fns in SETS.items():
+    if ONLY and name not in ONLY: continue
     blob, meta = bytearray(), []
     for fn in fns: fn(); close()
     open(os.path.join(OUT, name + '.bin'), 'wb').write(blob); json.dump({'foes': meta}, open(os.path.join(OUT, name + '.json'), 'w'), separators=(',', ':')); print(name, len(blob))

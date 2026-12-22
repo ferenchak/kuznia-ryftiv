@@ -63,9 +63,9 @@ function entries(): Entry[] {
   if (S.bkeys) out.push({ key: 'bkey', kind: 'keys', name: 'Guild key', rname: '', rank: -1, tc: NEUTRAL, n: S.bkeys, at: -5, art: `<img class="g16-item" src="/img/v18/key-guild.webp" alt="">` });
   if (S.keys) out.push({ key: 'key', kind: 'keys', name: 'Bridge key', rname: '', rank: -1, tc: NEUTRAL, n: S.keys, at: -6, art: `<img class="g16-item" src="/img/v18/key-bridge.webp" alt="">` });
   { const g = S.gearCh ?? 0, r = Math.max(0, S.chests - g), h = S.hchest ?? 0;
-    if (h) out.push({ key: 'hchest', kind: 'keys', name: 'Hero chest', rname: '', rank: -1, tc: NEUTRAL, n: h, at: -8, art: `${glyph('chest')}${limg('chest-sm', 'g16-item k-hero', '')}` });
-    if (g && !SUP_IN_RACK) out.push({ key: 'gchest', kind: 'keys', name: 'Gear chest', rname: '', rank: -1, tc: NEUTRAL, n: g, at: -7, art: `${glyph('chest')}${limg('chest-sm', 'g16-item k-gear', '')}` });
-    if (r && !SUP_IN_RACK) out.push({ key: 'chest', kind: 'keys', name: 'Resource chest', rname: '', rank: -1, tc: NEUTRAL, n: r, at: -7, art: `${glyph('chest')}${limg('chest-sm', 'g16-item k-res', '')}` }); }
+    if (h) out.push({ key: 'hchest', kind: 'keys', name: 'Hero chest', rname: '', rank: -1, tc: NEUTRAL, n: h, at: -8, art: `${glyph('chest')}${limg('chest-hero-sm', 'g16-item', '')}` });
+    if (g && !SUP_IN_RACK) out.push({ key: 'gchest', kind: 'keys', name: 'Gear chest', rname: '', rank: -1, tc: NEUTRAL, n: g, at: -7, art: `${glyph('chest')}${limg('chest-gear-sm', 'g16-item', '')}` });
+    if (r && !SUP_IN_RACK) out.push({ key: 'chest', kind: 'keys', name: 'Resource chest', rname: '', rank: -1, tc: NEUTRAL, n: r, at: -7, art: `${glyph('chest')}${limg('chest-res-sm', 'g16-item', '')}` }); }
   return out;
 }
 
@@ -77,7 +77,7 @@ export function supplyHTML() {
   if (!S.chests && !bk && !S.flags.chest) return '';
   const card = (k: 'gear' | 'res', n: number, name: string, what: string) => {
     const ok = n > 0 && bk > 0;
-    return `<button class="sup28-c k-${k} ${ok ? 'ok' : ''}" data-sup="${k}" aria-label="${name}: ${n}. ${ok ? 'Open with a Guild key' : n ? 'Needs a Guild key' : 'None yet'}"><span class="sup28-art">${limg('chest-sm', 'sup28-img', '')}</span>
+    return `<button class="sup28-c k-${k} ${ok ? 'ok' : ''}" data-sup="${k}" aria-label="${name}: ${n}. ${ok ? 'Open with a Guild key' : n ? 'Needs a Guild key' : 'None yet'}"><span class="sup28-art">${limg(`chest-${k}-sm`, 'sup28-img', '')}</span>
       <span class="sup28-t"><b>${name}</b><small>${what}</small></span><span class="sup28-side"><span class="sup28-n">${n ? `×${n}` : 'None'}</span>${ok ? '<span class="sup28-go" aria-hidden="true">Open</span>' : ''}</span></button>`;
   };
   return `<section class="sup28" aria-labelledby="sup28-h"><div class="sup28-head"><h2 id="sup28-h">Supply chests</h2><p>Won from guardians. A Guild key opens one; you have ${bk}.</p></div>
