@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#4a3b2c}canvas{display:block}</style><script type=module>
+// art tool: renders a still land model with the plazas' paint and ink into a transparent sprite (window.out = data url, cropped)
+import * as THREE from 'three'; import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+const n = new URLSearchParams(location.search).get('n'), base = '/art-src/plaza/.out/' + n, EL = THREE.MathUtils.degToRad(38);
+const g = await new GLTFLoader().loadAsync(base + '_raw.glb'), map = await new THREE.TextureLoader().loadAsync(base + '.png'); map.flipY = false; map.anisotropy = 8;
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.setClearColor(0, 0); r.setSize(1500, 1500, false);
+const sc = new THREE.Scene(); sc.add(g.scene); const cam = new THREE.OrthographicCamera(-7.5, 7.5, 7.5, -7.5, 1, 80); cam.position.set(0, Math.sin(EL) * 40 - 1.2, Math.cos(EL) * 40); cam.lookAt(0, -1.2, 0);
+const V = 'varying vec2 u; varying vec3 n; uniform float k; void main(){ u = uv; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position,1.); w.xyz += n * k; gl_Position = projectionMatrix * viewMatrix * w; }';
+const M = (f, k = 0, side = 0) => new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: 'varying vec2 u; varying vec3 n; uniform sampler2D map; void main(){ ' + f + ' }', uniforms: { map: { value: map }, k: { value: k } }, side });
+const ink = M('gl_FragColor = vec4(.075,.045,.085,1.);', .028, THREE.BackSide), P = M('gl_FragColor = vec4(texture2D(map, u).rgb, 1.);'), T = M('gl_FragColor = vec4(.55,1.,.95,1.);');
+const C = M('float f = floor((dot(normalize(n), normalize(vec3(-.5,.3,.8))) * .5 + .5) * 4.) / 4.; gl_FragColor = vec4(mix(vec3(.20,.12,.42), vec3(.62,.42,1.), f), 1.);');
+const ms = []; g.scene.traverse(o => o.isMesh && ms.push(o)); for (const m of ms) { const k = m.material.name; m.material = k === 'atlas' ? P : k === 'crystal' ? C : T; if (k !== 'tech') m.add(new THREE.Mesh(m.geometry, ink)); }
+r.render(sc, cam); document.body.append(r.domElement);
+window.proj = (x, y, z) => { const v = new THREE.Vector3(x, z, -y).project(cam); return [(v.x + 1) * 750, (1 - v.y) * 750]; }; window.OK = 1;
+</script>

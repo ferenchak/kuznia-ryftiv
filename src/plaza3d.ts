@@ -1,0 +1,224 @@
+// v30 live plazas: a Town building as a small animated 3D model on its own round plaza, seen from the key art's angle.
+// Models are made in Blender (art-src/plaza) and painted in the key art's manner: the atlas already holds the flat tones,
+// ink creases and the one sun, so nothing here lights the stone. This file adds only what moves: the fire's light, glowing
+// metal, streams, sparks, smoke, and an ink outline (an inverted hull) that stays the same width at any zoom.
+// One WebGL renderer draws every plaza in turn and copies each picture to that plaza's own 2D canvas, so more plazas do
+// not mean more WebGL contexts. The loop is 12 s; every event in it is timed by the frame numbers in the model's json.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+/** What a plaza canvas shows, in model units: the disc is 10 wide, its centre sits at (cx, cy) of the picture. */
+export const VIEW = { w: 11.4, h: 11.4, up: 7.9, disc: 10 };
+const EL = THREE.MathUtils.degToRad(38);
+type V3 = [number, number, number];
+interface Track { frames: number; fps: number; mouth: V3; spout: V3; pour: V3; flue: V3; hood: V3; anvil: V3; pump: number[]; billet: V3[]; hits: number[] }
+export interface Plaza { canvas: HTMLCanvasElement; ready: boolean; /** false when the picture could not be drawn (the GL context is lost) */ draw(t: number): boolean; /** true when the canvas was resized, and so cleared */ size(cssW: number): boolean; dispose(): void; tris(): number }
+
+const b2t = (v: V3) => new THREE.Vector3(v[0], v[2], -v[1]); // Blender is Z up
+const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+const NOISE = `
+float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
+float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+vec3 heat(float t){ // metal by temperature, in flat steps like the painting's lamps
+  vec3 c = mix(vec3(.17,.12,.14), vec3(.52,.13,.07), smoothstep(.12,.34,t));
+  c = mix(c, vec3(.95,.36,.07), smoothstep(.36,.56,t)); c = mix(c, vec3(1.,.66,.18), smoothstep(.58,.76,t)); return mix(c, vec3(1.,.93,.68), smoothstep(.80,.98,t)); }`;
+const VERT = `
+#include <common>
+#include <skinning_pars_vertex>
+#include <morphtarget_pars_vertex>
+uniform float ink; varying vec2 vUv; varying vec3 vP, vN, vL; varying float vS;
+void main(){
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <morphtarget_vertex>
+  #include <skinning_vertex>
+  vUv = uv; vL = transformed; vS = 0.;
+  #ifdef USE_SKINNING
+  vS = 1.;
+  #endif
+  vec4 w = modelMatrix * vec4(transformed, 1.); vN = normalize(mat3(modelMatrix) * objectNormal);
+  w.xyz += vN * ink; vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const HEAD = `precision highp float; varying vec2 vUv; varying vec3 vP, vN, vL; varying float vS; uniform float t;\n${NOISE}\n`;
+const PAINT = `${HEAD}
+uniform sampler2D map; uniform vec4 lp[4]; uniform vec3 lc[4];
+void main(){
+  vec3 a = texture2D(map, vUv).rgb, c = a, n = normalize(vN);
+  float brk = (n3(vP * 5.) - .5) * .16;                       // the light's edge is a brush edge
+  for (int i = 0; i < 4; i++) {
+    vec3 d = lp[i].xyz - vP; float r = length(d), l = max(0., dot(n, d / r) * .75 + .25) / (1. + r * r * .55) * lp[i].w + brk * .5;
+    float b = smoothstep(.10, .16, l) * .30 + smoothstep(.28, .34, l) * .34 + smoothstep(.62, .70, l) * .45;
+    c += (a * 1.25 + .035) * lc[i] * b;
+  }
+  float up = dot(n, vec3(0., .616, .788)), rim = smoothstep(.52, .40, up) * smoothstep(-.35, .25, n.y) * vS;   // the smith keeps a cool lit edge against the fire
+  gl_FragColor = vec4(c + (a * .9 + .10) * vec3(.42, .86, .95) * rim * .75, 1.);
+}`;
+const GLOW: Record<string, string> = {
+  fire: `uniform float pump; uniform vec3 mouth;
+void main(){ vec2 q = vec2(vP.x - mouth.x, vP.y - mouth.y + .62); float s = 1. + pump * .5;
+  float f = n3(vec3(q.x * 3.2, q.y * 2.1 - t * 2.6 * s, t * .9)) * .65 + n3(vec3(q.x * 7., q.y * 4.6 - t * 4.6 * s, 3. + t)) * .35;
+  float k = f + .60 + pump * .16 - q.y * .62 - q.x * q.x * .30;
+  vec3 c = vec3(.30,.07,.05); c = mix(c, vec3(.74,.21,.05), smoothstep(.30,.36,k)); c = mix(c, vec3(.98,.47,.08), smoothstep(.50,.56,k));
+  c = mix(c, vec3(1.,.74,.24), smoothstep(.72,.78,k)); c = mix(c, vec3(1.,.95,.72), smoothstep(.96,1.02,k)); gl_FragColor = vec4(c, 1.); }`,
+  coal: `uniform float pump; void main(){ float k = n3(vP * 6. + vec3(0., -t * .5, t * .3)) + pump * .22; float top = max(0., vN.y);
+  vec3 c = mix(vec3(.16,.07,.07), vec3(.80,.22,.05), smoothstep(.36,.44,k)); c = mix(c, vec3(1.,.62,.16), smoothstep(.60,.68,k)); gl_FragColor = vec4(c * (.75 + .35 * top), 1.); }`,
+  slots: `uniform float pump; void main(){ float k = n3(vec3(vP.xz * 4., t * 2.)) * .5 + pump * .4 + .25; gl_FragColor = vec4(mix(vec3(.85,.30,.06), vec3(1.,.78,.30), smoothstep(.35,.75,k)), 1.); }`,
+  metal: `uniform float hot; void main(){ gl_FragColor = vec4(heat(hot * (.80 + .28 * n3(vP * 7. + vec3(0., t * 1.2, 0.)))), 1.); }`,
+  crystal: `void main(){ float f = floor((dot(normalize(vN), normalize(vec3(-.5,.8,.6))) * .5 + .5) * 4.) / 4.; float b = .5 + .5 * sin(t * 1.3 + vP.x * 3.);
+  vec3 c = mix(vec3(.06,.33,.42), vec3(.17,.83,.78), f); c = mix(c, vec3(.80,1.,.95), smoothstep(.74,.8,f)); gl_FragColor = vec4(c * (.82 + .22 * b), 1.); }`,
+  rune: `void main(){ float a = atan(vP.z, vP.x) / 6.2832 + .5; float w = pow(.5 + .5 * cos(6.2832 * (a - t / 12.)), 5.); gl_FragColor = vec4(mix(vec3(.43,.26,.72), vec3(.80,.62,1.), w), 1.); }`,
+  // rift power runs out of the kiln to each machine
+  circuit: `uniform vec3 kiln; void main(){ float d = distance(vP.xz, kiln.xz); float w = pow(.5 + .5 * sin(d * 2.6 - t * 3.6651914), 4.); gl_FragColor = vec4(mix(vec3(.10,.44,.47), vec3(.62,1.,.95), w), 1.); }`,
+  tech: `uniform float strike; void main(){ float b = .5 + .5 * sin(t * 2.0943951); gl_FragColor = vec4(mix(vec3(.17,.80,.77), vec3(.85,1.,.97), .25 * b + .75 * strike), 1.); }`,
+};
+const PV = `attribute vec4 col; attribute float sz; uniform float px; varying vec4 vC; void main(){ vC = col; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = sz * px; }`;
+const PF_SPARK = `precision mediump float; varying vec4 vC; void main(){ float d = length(gl_PointCoord - .5); float a = smoothstep(.5, .22, d) * vC.a; gl_FragColor = vec4(vC.rgb * a, a * .6); }`;
+// smoke as the painting would do it: a flat puff with a lit side and a firm edge
+const PF_PUFF = `precision mediump float; varying vec4 vC; void main(){ vec2 q = gl_PointCoord - .5; float d = length(q) + .035 * sin(atan(q.y, q.x) * 5. + vC.r * 40.); float a = smoothstep(.47, .42, d) * vC.a;
+  float lit = smoothstep(.02, .10, -q.x - q.y * 1.1 - .04); gl_FragColor = vec4(vC.rgb * (1. + .28 * lit) * a, a); }`;
+
+let R: THREE.WebGLRenderer | null = null, users = 0;
+function renderer() {
+  if (!R) { R = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); R.setClearColor(0, 0); R.outputColorSpace = THREE.LinearSRGBColorSpace; }
+  return R;
+}
+
+export async function makePlaza(name: string): Promise<Plaza> {
+  const base = `/models/plaza/${name}`, V = '?v=2';
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const [gltf, track, map] = await Promise.all([loader.loadAsync(`${base}.glb${V}`), fetch(`${base}.json${V}`).then(r => r.json() as Promise<Track>), new THREE.TextureLoader().loadAsync(`${base}.webp${V}`)]);
+  map.flipY = false; map.colorSpace = THREE.NoColorSpace; map.anisotropy = 4; map.generateMipmaps = true;
+  const r = renderer(); users++;
+  const scene = new THREE.Scene(), root = gltf.scene; scene.add(root);
+  const cam = new THREE.OrthographicCamera(-VIEW.w / 2, VIEW.w / 2, VIEW.up, VIEW.up - VIEW.h, 1, 60);
+  cam.position.set(0, Math.sin(EL) * 30, Math.cos(EL) * 30); cam.lookAt(0, 0, 0);
+  const mouth = b2t(track.mouth), spout = b2t(track.spout), pour = b2t(track.pour), flue = b2t(track.flue), hood = b2t(track.hood), anvil = b2t(track.anvil);
+  const U = {
+    t: { value: 0 }, map: { value: map }, ink: { value: 0 }, pump: { value: 0 }, strike: { value: 0 }, mouth: { value: mouth }, kiln: { value: mouth.clone().setY(0) },
+    lp: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, lc: { value: [new THREE.Color(1, .50, .16), new THREE.Color(1, .62, .24), new THREE.Color(1, .60, .20), new THREE.Color(1, .85, .55)] },
+  };
+  const mk = (frag: string, extra: Record<string, THREE.IUniform> = {}, side: THREE.Side = THREE.DoubleSide) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms: { ...U, ...extra }, side });
+  const paint = mk(PAINT, {}, THREE.FrontSide), inkU = { value: .02 }, ink = mk(`${HEAD}void main(){ gl_FragColor = vec4(.075,.045,.085,1.); }`, { ink: inkU }, THREE.BackSide);
+  const glows: Record<string, THREE.ShaderMaterial> = {}; for (const k of Object.keys(GLOW)) if (k !== 'metal') glows[k] = mk(HEAD + GLOW[k]);
+  const hotU: Record<string, { value: number }> = {}; const metal = (id: string) => mk(HEAD + GLOW.metal, { hot: (hotU[id] = { value: 1 }) });
+  const ingots: THREE.Mesh[] = []; let billet: THREE.Mesh | null = null, ladleM: THREE.Object3D | null = null, tap: THREE.Object3D | null = null, tris = 0;
+  const hulls: THREE.Mesh[] = [];
+  root.traverse(o => {
+    const m = o as THREE.SkinnedMesh; if (!m.isMesh) return;
+    m.frustumCulled = false; tris += (m.geometry.index?.count ?? 0) / 3;
+    const mn = (m.material as THREE.Material).name;
+    if (mn === 'atlas') { m.material = paint; hulls.push(m); }
+    else if (mn.startsWith('ingot')) { m.material = metal(mn); ingots[+mn.slice(5)] = m; hulls.push(m); }
+    else if (mn === 'billet') { m.material = metal('billet'); billet = m; hulls.push(m); }
+    else if (mn === 'metal') { m.material = metal(m.name); if (m.name.includes('ladle')) ladleM = m; else tap = m; }
+    else { m.material = glows[mn] ?? glows.tech; if (mn === 'crystal') hulls.push(m); }
+  });
+  for (const m of hulls) {
+    const s = m as unknown as THREE.SkinnedMesh, h = s.isSkinnedMesh ? (new THREE.SkinnedMesh(m.geometry, ink) as unknown as THREE.Mesh) : new THREE.Mesh(m.geometry, ink);
+    if (s.isSkinnedMesh) (h as unknown as THREE.SkinnedMesh).bind(s.skeleton, s.bindMatrix);
+    h.position.copy(m.position); h.quaternion.copy(m.quaternion); h.scale.copy(m.scale); h.frustumCulled = false; h.morphTargetInfluences = m.morphTargetInfluences;
+    // a child would double the parent's transform, so the hull hangs on the mesh with an identity one
+    h.position.set(0, 0, 0); h.quaternion.identity(); h.scale.set(1, 1, 1); m.add(h);
+  }
+  const mixer = new THREE.AnimationMixer(root); for (const c of gltf.animations) mixer.clipAction(c).play();
+  // contact shadows: the plaza on the ground, the smith on the floor
+  const blob = (rad: number, a: number, inner: number) => { const m = new THREE.Mesh(new THREE.CircleGeometry(rad, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true,
+    vertexShader: 'varying vec2 q; void main(){ q = uv - .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: `precision mediump float; varying vec2 q; void main(){ float a = ${a.toFixed(2)} * smoothstep(.5, ${inner.toFixed(2)}, length(q)); gl_FragColor = vec4(vec3(.05,.03,.06) * a, a); }` })); scene.add(m); return m; };
+  const ground = blob(5.7, .75, .40); ground.position.set(.12, -.02, .16); ground.renderOrder = -1;
+  const foot = blob(.62, .5, .12); foot.position.y = .212;
+  const pelvis = root.getObjectByName('pelvis'), ladle = root.getObjectByName('ladle');
+  // the two streams of metal
+  const sm1 = metal('s1'), sm2 = metal('s2'), cyl = new THREE.CylinderGeometry(.045, .06, 1, 7).translate(0, -.5, 0);
+  const s1 = new THREE.Mesh(cyl, sm1), s2 = new THREE.Mesh(cyl, sm2); scene.add(s1, s2); s1.frustumCulled = s2.frustumCulled = false;
+
+  // ---------- particles ----------
+  interface Pt { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; age: number; s: number; k: number }
+  const cloud = (n: number, frag: string) => {
+    const g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), col = new Float32Array(n * 4), sz = new Float32Array(n);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('col', new THREE.BufferAttribute(col, 4)); g.setAttribute('sz', new THREE.BufferAttribute(sz, 1));
+    const px = { value: 40 }, m = new THREE.Points(g, new THREE.ShaderMaterial({ vertexShader: PV, fragmentShader: frag, uniforms: { px }, transparent: true, depthWrite: false, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
+    m.frustumCulled = false; scene.add(m); return { g, pos, col, sz, n, px };
+  };
+  const SP = cloud(330, PF_SPARK), PU = cloud(56, PF_PUFF); const sparks: Pt[] = [], puffs: Pt[] = [];
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const spark = (p: THREE.Vector3, sp: number, up: number, life: number, s: number, k: number) => { if (sparks.length > 108) return; const a = rnd() * 6.283, q = Math.sqrt(rnd()) * sp; sparks.push({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * q, vy: up * (.45 + rnd() * .75), vz: Math.sin(a) * q, life: life * (.6 + rnd() * .6), age: 0, s: s * (.7 + rnd() * .6), k }); };
+  const puff = (p: THREE.Vector3, vx: number, vy: number, life: number, s: number, k: number) => { if (puffs.length >= PU.n) return; puffs.push({ x: p.x + (rnd() - .5) * .12, y: p.y, z: p.z + (rnd() - .5) * .12, vx: vx * (.8 + rnd() * .4), vy: vy * (.8 + rnd() * .4), vz: 0, life, age: 0, s, k }); };
+  let acc = { smoke: 0, ember: 0, drip: 0, steam: 0 };
+  function step(dt: number, f: number, pumpK: number) {
+    const every = (k: keyof typeof acc, rate: number, fn: () => void) => { acc[k] += dt * rate; while (acc[k] >= 1) { acc[k]--; fn(); } };
+    every('smoke', 2.6 + pumpK * 2.2, () => puff(flue, .55, .55, 3.2, .42, 0));
+    every('ember', 2 + pumpK * 9, () => spark(new THREE.Vector3(mouth.x + (rnd() - .5) * .9, mouth.y - .2 + rnd() * .5, mouth.z + .1), .35, 1.25, 1.1, .06, 1));
+    if (f > 66 && f < 142) every('drip', 14, () => spark(ladlePos, .7, 1.0, .4, .05, 0));
+    if (f > 222 && f < 264) every('drip', 26, () => spark(pour, 1.0, 1.5, .5, .055, 0));
+    if (f > 340 || f < 34) every('steam', 8, () => puff(hood, .06, 1.0, 1.5, .26, 1));
+    for (const L of [sparks, puffs]) for (let i = L.length - 1; i >= 0; i--) { const p = L[i]; p.age += dt; if (p.age > p.life) { L.splice(i, 1); continue; }
+      if (L === sparks) { p.vy -= (p.k ? -.35 : 8.5) * dt; if (!p.k && p.y < .24 && p.vy < 0) { p.vy *= -.42; p.vx *= .6; p.vz *= .6; p.y = .24; } } else { p.vx += (p.k ? .1 : .16) * dt; p.vy *= 1 - .25 * dt; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; }
+  }
+  function upload() {
+    let n = 0; for (const p of sparks) for (let j = 0; j < 3; j++) { if (n >= SP.n) break; const b = j * .016, q = p.age / p.life; SP.pos.set([p.x - p.vx * b, p.y - p.vy * b, p.z - p.vz * b], n * 3); const a = (1 - q) * (1 - j * .28);
+      SP.col.set(q < .3 ? [1, .92, .62, a] : q < .65 ? [1, .66, .2, a] : [.9, .33, .08, a], n * 4); SP.sz[n] = p.s * (1 - .5 * q) * 1.7; n++; }
+    SP.g.setDrawRange(0, n); let k = 0;
+    for (const p of puffs) { const q = p.age / p.life, a = Math.min(1, q * 7) * (1 - sm(.45, 1, q)) * (p.k ? .62 : .60); PU.pos.set([p.x, p.y, p.z], k * 3); const v = (p.s * 97 % 1) * .02; PU.col.set(p.k ? [.62 + v, .66, .74, a] : [.29 + v + .10 * (1 - Math.min(1, q * 2)), .255, .30, a], k * 4); PU.sz[k] = p.s * (1 + q * (p.k ? 1.8 : 2.3)); k++; }
+    PU.g.setDrawRange(0, k); for (const c of [SP, PU]) for (const a of ['position', 'col', 'sz']) c.g.getAttribute(a).needsUpdate = true;
+  }
+
+  // ---------- one frame ----------
+  const canvas = document.createElement('canvas'); canvas.className = 't2p'; const ctx = canvas.getContext('2d')!;
+  const F = track.frames, dur = F / track.fps, ladlePos = new THREE.Vector3(), lip = new THREE.Vector3(), bil = new THREE.Vector3(), v = new THREE.Vector3(); let last = -1;
+  const lerpTrack = (a: V3[], f: number, out: THREE.Vector3) => { const x = f / 6, i = Math.floor(x) % (a.length - 1), k = x - Math.floor(x); return out.copy(b2t(a[i])).lerp(b2t(a[i + 1]), k); };
+  const pumpAt = (f: number) => { const p = track.pump, x = f / 6, i = Math.floor(x) % (p.length - 1), k = x - Math.floor(x); return p[i] + (p[i + 1] - p[i]) * k; };
+  const billetHeat = (f: number) => f < 160 ? .97 - .47 * (f / 160) : f < 205 ? .50 : f < 285 ? .50 + .50 * sm(205, 285, f) : 1 - .03 * ((f - 285) / 75);
+  function pose(t: number) {
+    const f = (t % dur) * track.fps; mixer.setTime(t % dur); root.updateMatrixWorld(true);
+    // the fire answers the bellows: bright while the boards close
+    const pu = Math.max(0, Math.min(1, (pumpAt(Math.max(0, f - 3)) - pumpAt((f + 3) % F)) * 7 + .15));
+    const since = Math.min(...track.hits.map(h => (f - h + F) % F)), work = f < 158, flash = work && since < 12 ? Math.exp(-since / 2.6) : 0;
+    U.t.value = t; U.pump.value += (pu - U.pump.value) * .35; U.strike.value = flash;
+    const fl = .9 + .1 * Math.sin(t * 11.3) * Math.sin(t * 7.1), L = U.lp.value;
+    L[0].set(mouth.x, mouth.y + .1, mouth.z + .75, (2.5 + U.pump.value * 1.5) * fl);
+    lerpTrack(track.billet, f, bil); const bh = billetHeat(f); hotU.billet.value = bh; L[1].set(bil.x, bil.y + .22, bil.z + .1, bh * bh * .55);
+    ladle!.getWorldPosition(ladlePos); ladlePos.y += .12;
+    const fill = sm(62, 140, f) - sm(214, 262, f), pourK = sm(214, 220, f) * (1 - sm(258, 264, f)); ladleM!.visible = fill > .02;
+    for (const k in hotU) if (k.includes('ladle')) hotU[k].value = 1;
+    if (tap) { tap.visible = f > 46 && f < 160; for (const k in hotU) if (k.includes('tap')) hotU[k].value = .35 + .65 * (sm(44, 60, f) - sm(140, 170, f)); }
+    // streams: the head falls first, and the tail leaves the lip before it lands
+    const stream = (m: THREE.Mesh, top: THREE.Vector3, bot: number, a: number, b: number) => { const len = top.y - bot, h = sm(0, 1, Math.min(1, (f - a) / 7)), tl = Math.max(0, Math.min(1, (f - b) / 7)); m.visible = f > a && f < b + 7; m.position.set(top.x, top.y - len * tl * tl, top.z); m.scale.set(1 + .12 * Math.sin(t * 23), Math.max(.01, len * (h - tl * tl)), 1); };
+    stream(s1, spout, ladlePos.y - .1, 58, 136);
+    lip.set(.42, .2, 0); ladle!.localToWorld(lip); stream(s2, lip, pour.y - .1, 214, 258);
+    const gp = pourK > .01 ? pour : ladlePos; L[2].set(gp.x, gp.y + .15, gp.z + .1, .45 * Math.max(fill, pourK));
+    L[3].set(anvil.x, anvil.y + .35, anvil.z + .25, flash * 1.15);
+    // moulds: 0 is being poured, then three spots cool in sight, the hood quenches the fifth, the last waits empty
+    const T0 = [1, 1, .80, .58, .36, 0], T1 = [1, .80, .58, .36, .1, 0], q = f / F;
+    ingots.forEach((m, i) => { const full = i === 0 ? sm(220, 264, f) : i < 4 ? 1 : i === 4 ? 1 - sm(20, 60, f) : 0; m.visible = full > .02; m.scale.y = m.userData.sy * Math.max(.02, full); hotU[`ingot${i}`].value = T0[i] + (T1[i] - T0[i]) * q; });
+    if (pelvis) { pelvis.getWorldPosition(v); foot.position.x = v.x; foot.position.z = v.z; }
+    return f;
+  }
+  ingots.forEach(m => { m.userData.sy = m.scale.y; });
+  void billet;
+  const hitDone = new Set<number>();
+  const api: Plaza = {
+    canvas, ready: true, tris: () => Math.round(tris),
+    size(cssW) { /* in steps, so a pinch does not reallocate every event */ const d = Math.min(2.5, Math.max(2, devicePixelRatio || 1)), w = Math.min(1440, Math.ceil(cssW * d / 120) * 120), h = Math.round(w * VIEW.h / VIEW.w); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; return true; } return false; },
+    draw(t) {
+      if (r.getContext().isContextLost()) return false;
+      const jump = last < 0 || t < last || t - last > .5, dt = jump ? 0 : t - last;
+      if (jump) { sparks.length = puffs.length = 0; hitDone.clear(); for (let q = 3; q > 0; q -= .1) step(.1, 200, .3); sparks.length = 0; }
+      const f0 = last < 0 ? 0 : (last % dur) * track.fps; last = t; const f = pose(t);
+      for (const h of track.hits) { const crossed = f0 <= f ? h > f0 && h <= f : h > f0 || h <= f; if (!jump && crossed) for (let i = 0; i < 24; i++) spark(new THREE.Vector3(bil.x, anvil.y + .12, bil.z), 2.6, 3.1, .62, .075, 0); }
+      step(dt, f, U.pump.value); upload();
+      const W = canvas.width, H = canvas.height, px = W / VIEW.w; inkU.value = Math.max(.016, 1.05 / px); SP.px.value = PU.px.value = px;
+      r.setPixelRatio(1); const cs = r.getSize(new THREE.Vector2()); if (cs.x < W || cs.y < H) r.setSize(Math.max(cs.x, W), Math.max(cs.y, H), false);
+      r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setScissorTest(true); r.clear(); r.render(scene, cam);
+      ctx.clearRect(0, 0, W, H); ctx.drawImage(r.domElement, 0, r.domElement.height - H, W, H, 0, 0, W, H); return true;
+    },
+    dispose() { users--; mixer.stopAllAction(); map.dispose(); scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh || (o as THREE.Points).isPoints) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); if (!users && R) { R.forceContextLoss(); R.dispose(); R = null; } },
+  };
+  return api;
+}
