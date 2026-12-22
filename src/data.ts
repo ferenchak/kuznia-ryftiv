@@ -271,6 +271,9 @@ export const FAQ: [string, string][] = [
   ['How much does it cost?', 'Playing is free. Beaten guardians leave chests, and Guild keys come with every guild level, the daily tasks and deep runs. At launch you can also buy Bridge keys: 1 SOL each, at most 10 per wallet, 10,000 in total.'],
   ['What is gold for?', 'Gold is the game\'s own currency. You earn it on raids, from guardians, daily gifts and sales, and spend it on training, market heroes and road events. Gold is never paid out in SOL.'],
   ['What are heroes for?', 'Heroes open the way down. You take one into the Rift, and every floor asks for a power: 10 on the first, 75 on the fifth, 250 on the tenth. A weaker hero may still try, but foes there are tougher and hit much harder. Raise your hero with levels, upgrades, relics and weapons. Every hero has a superpower of their own, and they use it in the Rift and in duels. Each hero carries a weapon of their own class, and the ones you find stay in that hero\'s collection.'],
+  ['What changes every day?', 'The Rift does. Each day has its own twist: quicker foes and more gold, a faster superpower, more ore and so on. The Today button on the Rift screen shows it, with the next two days.'],
+  ['How do duels work?', 'One hero against one rival in a small hall. For now the game leads the rivals. Pick one of three, win renown, and climb six ranks, each with a gift. The first five wins of a day pay gold and dust, and the third brings a Guild key.'],
+  ['How do I use a superpower well?', 'Try it first: open a hero and press Try it. In a run, every close call gives you a second back, so slip past attacks by a hand\'s breadth and the power returns sooner.'],
   ['What are relics?', 'A hundred relics in twenty sets, kept in the Relic Hall. Each one you find adds power to every hero. Spares level a relic up, and three spares of one rarity fuse into the next. Find all five of a set for its bonus. Guardians, floor clears, raids and chests bring them.'],
   ['What is inside a chest?', 'A Hero chest holds one hero and a Rift Heart. It opens with 5 Guild keys, which you earn in play, or with 1 Bridge key. Either way it draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the forty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
   ['Why can Bridge keys be sold but chests cannot?', 'Chests are bound to the player\'s wallet so bots cannot hoard them. A Bridge key is a regular token: you can transfer or resell it.'],
@@ -339,7 +342,7 @@ export interface Power { name: string; text: string; cd: number; kind: PKind; v:
 export const POWERS: Record<string, Power> = {
   bor: { name: 'Second Arm', text: 'Slam the ground: 300% damage around you, stuns for 1.5\u00a0s.', cd: 14, kind: 'burst', v: 3, r: 150, t: 1.5, passive: 'Gear power +10%' },
   hnat: { name: 'Chimney Blaze', text: 'Leave a trail of fire for 6\u00a0s, 40% damage a second.', cd: 16, kind: 'zone', v: 0.4, r: 70, t: 6, passive: 'Burn damage +20%' },
-  ostap: { name: 'Twin Hammers', text: 'Every attack hits twice for 8\u00a0s.', cd: 20, kind: 'buff', v: 2, t: 8, passive: '+15% damage to elites' },
+  ostap: { name: 'Twin Hammers', text: 'Twin hammers double every blow for 8\u00a0s.', cd: 20, kind: 'buff', v: 2, t: 8, passive: '+15% damage to elites' },
   lira: { name: 'Overclock', text: 'A bolt chains through 6 enemies for 200%.', cd: 12, kind: 'fan', v: 2, n: 6, passive: '+1 chain on attacks' },
   mia: { name: 'Signal Jam', text: 'Slow every enemy within 6\u00a0m by 60% for 4\u00a0s.', cd: 15, kind: 'control', v: 0.6, r: 260, t: 4, passive: 'Enemy shots 15% slower' },
   vira: { name: 'Rewrite', text: 'Erase up to 8 enemies into glyphs that burst for 250%.', cd: 26, kind: 'burst', v: 2.5, r: 330, n: 8, passive: 'One free card reroll per run' },
@@ -354,7 +357,7 @@ export const POWERS: Record<string, Power> = {
   kael: { name: 'Last Stand', text: 'Take 70% less damage and reflect 50% for 8\u00a0s.', cd: 24, kind: 'buff', v: 0.3, t: 8, passive: 'Health +40%' },
   olena: { name: 'Field Dressing', text: 'Heal 35% of your health over 3\u00a0s.', cd: 18, kind: 'heal', v: 0.35, t: 3, passive: '+1 health a second' },
   ruzha: { name: 'Bee Swarm', text: 'Bees sting 3 enemies for 50% a second for 8\u00a0s.', cd: 20, kind: 'summon', v: 0.5, t: 8, n: 3, passive: 'Heal pickups +30%' },
-  marta: { name: 'Lightstitch', text: 'Stitch 5 enemies together; a hit on one hits all, 6\u00a0s.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
+  marta: { name: 'Lightstitch', text: 'Stitch 5 enemies together for 6\u00a0s: 60% of a hit on one lands on the rest.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
   pylyp: { name: 'Spider Drone', text: 'His spider gathers drops and shoots for 60% for 15\u00a0s.', cd: 20, kind: 'summon', v: 0.6, t: 15, n: 1, passive: 'Pickup radius +40%' },
   yevka: { name: 'Bellows Blast', text: 'A cone of forge wind: 150% damage, pushes enemies back.', cd: 12, kind: 'burst', v: 1.5, r: 200, passive: 'Strike zone in the Furnace +5%' },
   taras: { name: 'Quench', text: 'Freeze every enemy on screen for 2.5\u00a0s.', cd: 22, kind: 'control', v: 1, r: 9000, t: 2.5, passive: 'Frozen enemies drop ore 10% more' },
@@ -378,3 +381,6 @@ export const POWERS: Record<string, Power> = {
   oles: { name: 'Nightwalk', text: 'A shadow strike: 12 blades, 150% each.', cd: 22, kind: 'fan', v: 1.5, n: 12, passive: '+10% crit chance' },
   sava: { name: 'Chalk Dash', text: 'Dash 6\u00a0m and leave 3 marks that explode for 200%.', cd: 10, kind: 'dash', v: 2, r: 240, passive: 'Speed +10%' },
 };
+
+/** What people call a hero: the first name, or both words where the first is only a title (Old Vixen, Mother Eos). */
+export const shortName = (n: string) => { const w = n.split(',')[0].split(' '); return /^(Old|Mother|Little)$/.test(w[0]) ? w.slice(0, 2).join(' ') : w[0]; };

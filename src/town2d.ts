@@ -161,7 +161,7 @@ export function createTown(opts: TownOpts): Town | null {
   function drawPlazas(t: number) {
     if (document.querySelector('.modal')) return; // a sheet covers the Town
     if (touched && performance.now() - touched.at > 220) { const p = spr.get(touched.key)?.live; if (p && p !== 'loading') p.answer(); touched = null; } // its sheet has closed, or it has none: the place answers
-    sail(t);
+    sail(t); walk(t);
     const live = [...spr.values()].filter(o => { if (!o.live || o.live === 'loading' || o.el.classList.contains('none') || o.el.classList.contains('gone')) return false;
       const x = o.el.offsetLeft + tx, w = o.el.offsetWidth, h = w * (o.def?.ar ?? 1), y = o.el.offsetTop - h + ty; return !(x > W0 || x + w < 0 || y > H0 || y + h < 0); }); // only what is in sight takes a turn
     if (lite < 2) turnNo++;
@@ -204,6 +204,35 @@ export function createTown(opts: TownOpts): Town | null {
       const x = p[0], y = p[1] * k;
       b.el.style.transform = `translate3d(${(x * s).toFixed(1)}px,${(y * s + (rd() ? 0 : Math.sin(t * 2.2 + p[0]) * 1.2)).toFixed(1)}px,0) translate(-50%,-74%)`; b.el.style.zIndex = String(Math.round(y * s));
       if (e >= 1) { [b.from, b.to] = [b.to, b.from]; b.s = 0; b.rest = 3; }
+    }
+  }
+
+  // ---------- townsfolk on the roads (v37) ----------
+  /** Three kinds of people (art-src/plaza/folk.py): a lamplighter, a porter with ore on their back, the watch. They walk from one place to another, go in, and come out later. */
+  interface Folk { el: HTMLElement; kind: number; side: number; from: string; to: string; s: number; rest: number; cell: string; b: Barge }
+  let folk: Folk[] = [], folkT = 0;
+  const places = () => lastPlots.filter(p => (p.state === 'built' || p.state === 'ready') && p.kind === 'bld' && at.has(p.key)).map(p => p.key);
+  function people() {
+    const n = Math.min(Math.max(0, places().length), W0 <= 480 ? 4 : 6);
+    while (folk.length > n) folk.pop()!.el.remove();
+    while (folk.length < n) { const i = folk.length, el = document.createElement('i'); el.className = 't2folk gone'; sprites.appendChild(el); folk.push({ el, kind: i % 3, side: i % 2 ? 1 : -1, from: '', to: '', s: 0, rest: i * 1.3, cell: '', b: { el, from: '', to: '', s: 0, rest: 0, f: 0 } }); }
+  }
+  function walk(t: number) {
+    const dt = Math.min(0.1, Math.max(0, t - folkT)); folkT = t;
+    const k = Math.sin(38 * Math.PI / 180), hide = !!soloKey || !!pro || !!mv, open = places();
+    for (const f of folk) {
+      if (!f.to || !at.has(f.to) || !at.has(f.from)) { if (open.length < 2) { f.el.classList.add('gone'); continue; } f.from = open[Math.floor(Math.random() * open.length)]; f.to = open.filter(q => q !== f.from)[Math.floor(Math.random() * (open.length - 1))]; f.s = Math.random() * 12; f.rest = 0; }
+      f.el.classList.toggle('gone', hide); if (hide) continue;
+      const g = wayOf(f.b, at.get(f.from)!, at.get(f.to)!), v = look.iw * 0.013, T = g.len / v;
+      if (!rd()) { if (f.rest > 0) { f.rest -= dt; f.el.style.opacity = '0'; continue; } f.s += dt; }
+      const d = Math.min(g.len, f.s * v); let i = 1; while (i < g.pts.length - 1 && g.at[i] < d) i++;
+      const m = g.pts[i - 1], n = g.pts[i], q = Math.min(1, (d - g.at[i - 1]) / Math.max(1e-6, g.at[i] - g.at[i - 1])), L = Math.hypot(n[0] - m[0], n[1] - m[1]) || 1, off = look.iw * 0.008 * f.side;
+      const x = m[0] + (n[0] - m[0]) * q - (n[1] - m[1]) / L * off, y = (m[1] + (n[1] - m[1]) * q + (n[0] - m[0]) / L * off) * k;
+      const hd = (Math.round(Math.atan2(-(n[1] - m[1]), n[0] - m[0]) / (2 * Math.PI) * 8) + 8) % 8, fr = rd() ? 0 : Math.floor(f.s * 7 + f.kind * 2) % 6, cell = `${fr / 5 * 100}% ${(f.kind * 8 + hd) / 23 * 100}%`;
+      if (cell !== f.cell) { f.cell = cell; f.el.style.backgroundPosition = cell; }
+      f.el.style.opacity = String(Math.min(1, f.s / 0.8, Math.max(0, (T - f.s) / 0.8)).toFixed(2));
+      f.el.style.transform = `translate3d(${(x * s).toFixed(1)}px,${(y * s).toFixed(1)}px,0) translate(-50%,-86%)`; f.el.style.zIndex = String(Math.round(y * s));
+      if (f.s >= T) { f.from = f.to; const nx = open.filter(q => q !== f.from); f.to = nx[Math.floor(Math.random() * nx.length)] ?? ''; f.s = 0; f.rest = 3 + Math.random() * 6; }
     }
   }
 
@@ -318,7 +347,7 @@ export function createTown(opts: TownOpts): Town | null {
       scaffold(o, !!def && !!src && (p.state === 'building' || p.state === 'ready'));
       o.el.className = `t2b${def ? ' live' : v29 ? ' v29' : ''} k-${p.kind} st-${p.state}${p.ring ? ' t2on' : ''}${!src ? ' none' : ''}${soloKey && soloKey !== p.key ? ' gone' : ''}`;
     }
-    wake.sort((a, b) => liveRank(a.key) - liveRank(b.key)).forEach(goLive); launch();
+    wake.sort((a, b) => liveRank(a.key) - liveRank(b.key)).forEach(goLive); launch(); people();
     for (const [k, o] of spr) if (!seen.has(k)) { unlive(o); o.el.remove(); o.scaf?.remove(); spr.delete(k); }
     // pads: open ones show a rune pad under a tap or an empty spot; land pads show under land buildings; closed ones wear mist
     const used = new Set([...slotOf.values()]);
@@ -356,7 +385,7 @@ export function createTown(opts: TownOpts): Town | null {
       o.el.style.zIndex = String(Math.round(y));
       if (o.scaf && o.def) { const sw = w / o.def.k * 1.14, c = o.scaf.style; c.width = `${Math.round(sw)}px`; c.left = `${Math.round(x - sw / 2)}px`; c.top = `${Math.round(y + sw * (1 - 7.9 / 11.4))}px`; c.zIndex = String(Math.round(y) + 1); }
     }
-    sail(sailT); labelsDirty = true;
+    sail(sailT); walk(folkT); labelsDirty = true;
   }
 
   // ---------- labels (main.ts's buttons, moved onto their plots) ----------
@@ -651,7 +680,7 @@ export function createTown(opts: TownOpts): Town | null {
     },
     dispose() {
       alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
-      glow?.dispose(); glow = null; for (const o of spr.values()) unlive(o); barges = []; stage.remove(); hostEl?.classList.remove('t2d-on'); hostEl = null; spr.clear(); labels.clear();
+      glow?.dispose(); glow = null; for (const o of spr.values()) unlive(o); barges = []; folk = []; stage.remove(); hostEl?.classList.remove('t2d-on'); hostEl = null; spr.clear(); labels.clear();
     },
   };
   const ro = new ResizeObserver(() => resize());

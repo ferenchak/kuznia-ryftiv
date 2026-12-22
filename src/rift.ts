@@ -15,6 +15,7 @@ export interface RunHero {
 }
 /** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
 export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
+import { shortName } from './data';
 export interface RunOpts { deep?: boolean; hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string; arenaArt: string;
   groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string;
   /** delve: closed rooms one after another, ROOMS to a floor (10 in the tutorial), a guardian in the last. hold: the endless open field. */
@@ -23,18 +24,20 @@ export interface RunOpts { deep?: boolean; hero: RunHero; depth: number; practic
   /** A rigged GLB with run, idle and attack clips; when it loads, it replaces the painted hero in the run. */
   heroModel?: string;
   /** v37: a duel, one against one, in a single hall: this rival instead of foes. No experience, no drops. */
-  duel?: { name: string; hid?: string; cls: string; art: string; tier: number; hp: number; atk: number; spd: number; sp: Power; model?: string };
+  /** v37: try a hero's superpower: one room, foes keep coming, nothing is won or lost */ trial?: boolean; duel?: { name: string; hid?: string; cls: string; art: string; tier: number; hp: number; atk: number; spd: number; sp: Power; model?: string };
   /** v36: how short the hero is of the floor's power (1 = enough). Foes get that much tougher and hit that much harder. */
   short?: number;
   /** delve: the depth's gold multiplier, so the gold in the HUD is the gold that is paid. */
   goldMul?: number;
+  /** v37: how the Rift behaves today (twists.ts) */
+  twist?: import('./twists').Twist;
   /** delve: the floor's painting (fl-<depth>); the 3D room takes its tint and accent from it. */
   floorArt?: string;
   /** delve: the treasure cache as a GLB, shown in the 3D room. */
   chestModel?: string;
   /** delve: the floor's name (FLOORS[depth - 1] in main.ts), for the guardian's card; default `Floor <depth>`. */
   floorName?: string }
-export interface RunResult { rooms: number; floorCleared: boolean; seconds: number; kills: number; ore: number; bosses: number; hearts: number; gkeys: number; level: number; picks: string[]; left: boolean;
+export interface RunResult { /** v37: superpowers used and attacks slipped by a hand's breadth */ supers: number; calls: number; rooms: number; floorCleared: boolean; seconds: number; kills: number; ore: number; bosses: number; hearts: number; gkeys: number; level: number; picks: string[]; left: boolean;
   /** delve: gold banked from cleared rooms (room-clear piles and treasure chests). */
   bankGold?: number;
   /** delve: the room the hero fell in; undefined on a clear or when leaving. Loot from that room is lost. */
@@ -266,13 +269,13 @@ function procLayout(rnd: () => number): LayoutItem[] {
   if (rnd() < 0.5) out.push([rnd() < 0.5 ? 'p' : 'c', 0.5, 0.3 + rnd() * 0.3]);
   return out;
 }
-interface Enemy extends Mind { ph?: number;
+interface Enemy extends Mind { ph?: number; /** its lunge came close */ near?: boolean; /** seconds left on a harpoon's line, reeled towards the hero */ drag?: number; /** seconds left stitched to its neighbours */ link?: number;
   /** A guardian's moves: a leap (time left in the air, from, to), digging, turning, blows left in a combo, runs left, time spent running in. */
   air?: number; sx?: number; sy?: number; tx?: number; ty?: number; dig?: number; spin?: number; spinA?: number; combo?: number; legs?: number; hasteT?: number;
   k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; kbx?: number; kby?: number; kbT?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
   /** v16 attack state: tell length, recovery left (open to +25% damage), time to the next attack, lunge already hit, spit recoil. */
   tellD?: number; /** v35: how long its fall takes, and the attack it last wound up with the seconds since. */ pop0?: number; lastAct?: string; since?: number; hx?: number; hy?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number }
-interface Shot { /** v37: a superpower's thing in flight */ pow?: PowKind; spun?: number; kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
+interface Shot { near?: boolean; /** v37: a superpower's thing in flight */ pow?: PowKind; spun?: number; kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
 interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key' | 'gold'; v: number; t: number; g?: boolean; fl?: number; fx0?: number; fy0?: number;
   /** v36: seconds since it fell, where it sprang from, how high it is (game px) and which way it faces. */ a?: number; ox?: number; oy?: number; tx?: number; ty?: number; h?: number; sp?: number }
 interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; /** a label on an ink plate, with an optional tip line under it */ plate?: boolean; sub?: string; kind?: 'spawn' | 'muzzle' | 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike' | 'crag'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
@@ -292,7 +295,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // v16 floor plan: ROOMS rooms (10 in the tutorial); see roomKind() for what each decade of ten holds.
     // ?debug3d&treasure makes every room a treasure cache (to check the chest opening)
     const forceT = location.search.includes('debug3d') && /[?&]treasure\b/.test(location.search);
-    const LAST = o.duel ? 1 : floorRooms(o.tutorial, o.deep), kindOf = (r: number) => o.duel ? 'mini' as const : forceT && r < LAST ? 'treasure' as const : roomKind(r, o.tutorial, o.deep);
+    const LAST = o.duel || o.trial ? 1 : floorRooms(o.tutorial, o.deep), kindOf = (r: number) => o.duel ? 'mini' as const : o.trial ? '' as const : forceT && r < LAST ? 'treasure' as const : roomKind(r, o.tutorial, o.deep);
     const brokerAfter = (r: number) => !o.tutorial && (r === 15 || (!!o.deep && r === 35));
     // Room types, planned once per floor: rooms 3 and 7 of the first decade ease them in (a pillar hall, a crystal
     // cave); later decades add the bridge and the ambush, then spike traps, then the dark room, and use them more often.
@@ -327,18 +330,18 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     W = portrait && want3d ? WW : portrait ? (delve ? Math.round(Math.max(520, Math.min(600, WH * innerWidth / Math.max(1, innerHeight - 58)))) : 600) : o.mode === 'delve' && innerWidth >= 1100 ? 960 : Math.round(Math.min(1500, Math.max(1000, 820 * innerWidth / innerHeight))); H = portrait ? Math.round(Math.min(want3d ? 2400 : 1400, Math.max(980, W * innerHeight / innerWidth))) : 820;
     // In 3D the phone sees the whole width of the room, as in the genre; the far wall rises into the space under the HUD.
     const root = document.createElement('div');
-    root.className = o.duel ? 'holdrun duel' : 'holdrun';
+    root.className = o.duel ? 'holdrun duel' : o.trial ? 'holdrun trial' : 'holdrun';
     root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Rift run');
-    root.innerHTML = `<div class="hr-stage" style="aspect-ratio:${W} / ${H}"><canvas width="${W}" height="${H}"></canvas>${want3d ? `<div class="hr-cover" aria-hidden="true"${o.floorArt ? ` style="--fa:url('${o.floorArt}')"` : ''}><b>${o.floorName ? o.floorName.replace(/[<>&"]/g, '') : `Floor ${o.depth}`}</b>${delve ? `<small>${LAST} rooms</small>` : ''}</div>` : ''}
+    root.innerHTML = `<div class="hr-stage" style="aspect-ratio:${W} / ${H}"><canvas width="${W}" height="${H}"></canvas>${want3d ? `<div class="hr-cover" aria-hidden="true"${o.floorArt ? ` style="--fa:url('${o.floorArt}')"` : ''}><b>${o.floorName ? o.floorName.replace(/[<>&"]/g, '') : `Floor ${o.depth}`}</b>${delve && !o.trial && !o.duel ? `<small>${LAST} rooms</small>` : ''}</div>` : ''}
       <div class="hr-top r13${o.mode === 'delve' ? ' delve' : ''}"><div class="hr-hp"><i></i><span></span></div>
-        <button class="hr-pause" aria-label="Pause">II</button>
+        <button class="hr-pause" aria-label="${o.trial ? 'Leave practice' : 'Pause'}">${o.trial ? '✕' : 'II'}</button>
         <div class="hr-xpw"><b class="hr-lv">Lv 1</b><span class="hr-hpn" role="img" aria-label="Health"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14S2 10 2 5.5A3 3 0 018 4a3 3 0 016 1.5C14 10 8 14 8 14z"/></svg><b aria-hidden="true"></b></span><div class="hr-xp"><i></i></div></div>
         <div class="hr-stats">${o.mode === 'delve' ? '' : '<b class="hr-time">0:00</b>'}${o.mode === 'delve' ? '<span class="hr-gold" role="img" aria-label="0 gold banked"><i class="hr-coin" aria-hidden="true"></i><b aria-hidden="true">0</b></span>' : ''}<span class="hr-ore" role="img" aria-label="0 ore"><i class="hr-coin ore" aria-hidden="true"></i><b aria-hidden="true">0</b></span></div>${o.mode === 'delve' ? `<div class="hr-roomw"><ol class="hr-rooms" aria-hidden="true">${stripHtml(0)}</ol><b class="hr-rn">1/${LAST}</b><small class="hr-next" aria-live="polite"></small></div>` : ''}
         <div class="hr-boss" hidden><b></b><div><i></i></div></div>${o.duel ? `<div class="hr-vs" aria-hidden="true"><div><b>${o.hero.name.split(',')[0]}</b><i><u></u></i></div><div class="rv"><b>${o.duel.name.split(',')[0]}</b><i><u></u></i></div></div>` : ''}</div>
       <div class="hr-bossintro" hidden aria-live="polite" style="animation-duration:2.6s"><small>Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}</small><b></b><span class="hr-bossline" style="display:block;max-width:34ch;margin:6px auto 0;font:500 13px/1.35 var(--ui);color:#d9d2c3;text-wrap:balance"></span></div>
       <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><img class="ic" src="/img/v37/pw-${lookOf(o.hero.hid, o.hero.sp.kind).prop}.webp" alt=""><span>${o.hero.sp.name}</span></button>
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
-      <p class="hr-hint">${o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still to attack. Clear the room, then take the gate at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p>
+      <p class="hr-hint">${o.trial ? (matchMedia('(pointer: coarse)').matches ? `Practice. Tap the round button for ${o.hero.sp.name}. It recharges faster here.` : `Practice. Press Space for ${o.hero.sp.name}. It recharges faster here.`) : o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still to attack. Clear the room, then take the gate at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p>
       <p class="hr-rname" hidden aria-live="polite"><b></b><span></span></p></div>${o.mode === 'delve' && !portrait ? `
       <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p><h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
       <aside class="hr-side r" aria-label="Floor"><h3>Floor ${o.depth}</h3><p class="hs-dec">Rooms 1 to ${Math.min(10, LAST)} of ${LAST}</p><ol class="hs-floor">${sideHtml(0)}</ol></aside>` : ''}`;
@@ -421,16 +424,16 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const h = o.hero, tier = h.tier;
     const P = {
       x: RIFT.x, y: delve ? WH - 140 : RIFT.y + 520, r: 28 * BODY, slowT: 0, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp * (o.duel ? DUEL_HP : 1), hp: 0, atk: (10 + 0.6 * h.power) * (h.atkMul ?? 1), face: 0, inv: 0,
-      vx: 0, vy: 0, mx: 0, my: -1, pace: 0, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
+      vx: 0, vy: 0, mx: 0, my: -1, pace: 0, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, /** health still to come from a dressing, over how long */ hot: 0, hotT: 0, hotL: 1, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
     };
     P.hp = P.max;
     const lv: Record<string, number> = {}, val: Record<string, number> = {};
     const v = (id: string) => val[id] ?? 0;
     const st = {
-      dmg: () => (1 + v('whet')) * (1 + v('fury') * Math.max(0, (1 - P.hp / P.max) * 100) / 100) * (P.buffK === 'dmg' && P.buffT > 0 ? 1.5 : 1),
+      dmg: () => (o.twist?.hitAll ?? 1) * (1 + v('whet')) * (1 + v('fury') * Math.max(0, (1 - P.hp / P.max) * 100) / 100) * (P.buffK === 'dmg' && P.buffT > 0 ? h.sp.v : 1),
       aspd: () => (1 + v('quick')) * (h.aspd ?? 1), proj: () => Math.round(v('split')), crit: () => 0.05 + v('keen') + PAS.crit + (h.crit ?? 0), area: () => 1 + v('reach'),
       armor: () => Math.min(0.6, v('iron')), speed: () => 260 * h.spdMul * (h.mspd ?? 1) * (1 + v('fleet') + PAS.speed) * (P.buffK === 'speed' && P.buffT > 0 ? 1.3 : 1),
-      magnet: () => 150 * (1 + v('magnet') + PAS.pickup), xp: () => 1 + v('scholar'), cd: () => Math.max(3, (h.sp.cd - tier) * (1 - Math.min(0.5, v('calm')))),
+      magnet: () => 150 * (1 + v('magnet') + PAS.pickup), xp: () => 1 + v('scholar'), cd: () => Math.max(3, (h.sp.cd - tier) * (o.twist?.cd ?? 1) * (h.sp.passive.startsWith('Superpower') ? 0.92 : 1) * (1 - Math.min(0.5, v('calm')))),
       spMul: () => 1 + 0.15 * tier,
     };
     // Passives that matter in a run, read from the hero's passive line.
@@ -489,6 +492,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // Difficulty along the floor: rooms 1-10 climb as before (14 a room), then 8 a room to the floor guardian in room
     // 20; on the Deep run it keeps climbing (5 a room) to room 50. Foe count grows by one every eight rooms past 10.
     const roomVt = (r: number) => r <= 10 ? (r - 1) * 14 : r <= 20 ? 126 + (r - 10) * 8 : 206 + (r - 20) * 5;
+    const TW = o.twist ?? { id: '', name: '', text: '', tip: '' };
+    let supers = 0, calls = 0, callT = 0;
+    /** An attack that passed close by a running hero: it gives a second of the superpower back. */
+    function closeCall() { if (callT > t || P.inv > 0 || !P.moving || P.hp <= 0) return; callT = t + 0.6; calls++; if (P.spT > 0) P.spT = Math.max(0, P.spT - 1); addFx(P.x, P.y - 78, 0, '#9ff3ff', 0.7, false, calls <= 3 ? 'Close call, power -1 s' : 'Close call'); }
     function vt() { return delve ? roomVt(room) + (o.depth - 1) * 40 : t; }
     const isBigRoom = () => kindOf(room) === 'boss' || kindOf(room) === 'mini';
     // Twenty hand-made layouts, shuffled once per floor; each comes mirrored, flipped front to back or jittered at
@@ -583,6 +590,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       }
       root.querySelectorAll<HTMLElement>('.hs-floor li, .hr-rooms li').forEach(li => { const r = +li.dataset.r!; li.classList.toggle('done', r < room); li.classList.toggle('now', r === room); if (r === room && treasure) li.classList.add('treasure'); if (r === room) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
     }
+    /** The trial room's foes: a loose pack, near enough for any power to reach. */
+    function trialWave() { ['shard', 'hound', 'shard', 'shard', 'hound', 'shard'].forEach((k, i) => { const a = -Math.PI / 2 + (i - 2.5) * 0.42; spawn(k, clamp(P.x + Math.cos(a) * 230, 70, WW - 70), clamp(P.y + Math.sin(a) * 230, ROOM_TOP + 60, WH - 70)); }); for (const e of enemies) if (!e.dead) { e.hp *= 3; e.max *= 3; } }
     function enterRoom() {
       pfx.leave();
       rest = kindOf(room) === 'rest'; restUsed = false; broker = false; brokerUsed = false;
@@ -599,10 +608,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // of the same foes, so the room's total threat stays the same.
       waves = rest || treasure ? [] : roomWaves().flatMap(w => { const out: string[][] = []; const big = w.filter(k => k === 'boss' || k === 'mini'); const rest2 = w.filter(k => k !== 'boss' && k !== 'mini');
         for (let i = 0; i < rest2.length; i += 8) out.push(rest2.slice(i, i + 8)); if (big.length) (out[0] ??= []).unshift(...big); return out.length ? out : [w]; });
-      if (o.duel) { waves = []; enterRival(); } else if (waves.length) spawnWave(waves.shift()!);
+      if (o.duel) { waves = []; enterRival(); } else if (o.trial) { waves = []; P.spT = 0.8; if (h.sp.kind === 'heal' || /heal/i.test(h.sp.text)) P.hp = P.max * 0.5; trialWave(); } else if (waves.length) spawnWave(waves.shift()!);
       if (rest) plate(SPOT.x, SPOT.y - 190, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
       if (treasure) plate(SPOT.x, SPOT.y - 165, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
-      if (rt) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else rnameEl.hidden = true;
+      if (rt) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === 1 && TW.id) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
       // The how-to-play line belongs to the first two rooms only.
       if (delve && room > 2) hint.classList.add('gone');
       if (isBigRoom()) {
@@ -626,7 +635,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // Room gold grows over the first decade, then only a little (one more per decade), so a 50-room floor pays
       // about ten times a 10-room one for five times the rooms. The depth multiplier comes from main.ts.
       const base = 2 + Math.min(room, 10) + Math.floor(Math.max(0, room - 10) / 10);
-      const gv = Math.round(base * (treasure ? 2 : 1) * (1 + v('goldt')) * (o.goldMul ?? 1));
+      const gv = Math.round(base * (treasure ? 2 : 1) * (1 + v('goldt')) * (o.goldMul ?? 1) * (TW.gold ?? 1));
       if (gx === 0 && gy === 0) { gx = WW / 2; gy = (ROOM_TOP + WH) / 2; } // a room cleared without a kill: the pile sits mid-room
       drops.push({ x: gx, y: gy, k: 'gold', v: gv, t: 0 });
       // Foe shots still in the air fade out: a cleared room is safe.
@@ -648,7 +657,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (rest && !restUsed && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { restUsed = true; for (const f of fxs) if (f.plate) f.life = Math.min(f.life, f.t + 0.05); restOffer = true; addFx(SPOT.x, SPOT.y, 120, "#ffd27a", 0.6, true); pendingOffer++; }
       if (treasure && !chestOpen && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 125) { chestOpen = true; sfx('chest'); for (const f of fxs) if (f.plate) f.life = Math.min(f.life, f.t + 0.4); const rNow = room; setTimeout(() => { if (!ended && room === rNow && !roomOpen) roomClear('Cache opened', SPOT.x, SPOT.y - 10); }, reduced() ? 0 : 1100); }
       if (roomOpen) clearT += dt; for (const g of gains) g.t += dt; while (gains.length && gains[0].t > 1.5) gains.shift(); if (clearSay && (clearSay.t += dt) > 1.7) clearSay = null;
-      if (introT > 0) introT -= dt;
+      if (introT > 0) { introT -= dt; if (o.duel && introT <= 0) { clearSay = { text: 'Fight', t: 0 }; sfx('hitGood'); } }
       if (rnameT > 0) { rnameT -= dt; if (rnameT <= 0) rnameEl.hidden = true; }
       if (cardT > 0) { cardT -= dt; if (cardT <= 0) introEl.hidden = true; }
       // Spike traps bite while the room is shut: the hero standing on a plate when its spikes come up takes a hit.
@@ -661,6 +670,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // The floor ends from here once the guardian's drops have all landed and no level-up offer is waiting.
       if (floorDone) { if (landed && clearT > (o.duel ? 1.9 : 0.9) && !pendingOffer && xp < need && over.hidden) finish(true); return; }
       const alive = enemies.filter(e => !e.dead).length;
+      if (o.trial) { if (alive) clearT = 0; else if (clearT > 0.7 || clearT < 0) { clearT = 0; trialWave(); } else clearT += dt; return; }
       // An ambush sends its next wave when two foes are left, or after seven seconds.
       waveT += dt;
       if (!roomOpen && rt === 'ambush' && waves.length && (alive <= 2 || waveT > 7)) spawnWave(waves.shift()!);
@@ -707,7 +717,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const endJoy = (e: PointerEvent) => { if (e.pointerId !== jId) return; jId = -1; jdx = jdy = 0; joy.hidden = true; };
     stage.addEventListener('pointerup', endJoy); stage.addEventListener('pointercancel', endJoy);
     supBtn.addEventListener('click', () => useSuper());
-    root.querySelector('.hr-pause')!.addEventListener('click', () => togglePause());
+    root.querySelector('.hr-pause')!.addEventListener('click', () => o.trial ? finish(true) : togglePause());
     const onVis = () => { if (document.hidden && !paused && !ended) togglePause(); };
     document.addEventListener('visibilitychange', onVis);
 
@@ -724,19 +734,22 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const plate = (x: number, y: number, col: string, text: string, sub?: string) => { if (fxs.length < 160) fxs.push({ x, y, r: 0, t: 0, life: sub ? 3.4 : 2.4, col, text, sub, plate: true }); };
 
     /** col: the colour of the sparks, matched to the weapon that struck. */
-    function hit(e: Enemy, dmg: number, opts: { kb?: number; fromX?: number; fromY?: number; noProc?: boolean; col?: string } = {}) {
+    let threadT = 0;
+    function hit(e: Enemy, dmg: number, opts: { kb?: number; fromX?: number; fromY?: number; noProc?: boolean; col?: string; /** a share of another blow: no bonuses or crit of its own */ raw?: boolean } = {}) {
       if (e.dead || (e.emerge ?? 0) > 0.12) return; // p10 r3: a foe still stepping out of its tell can't be hit
       let d = dmg;
       if (e.k === 'rival') { if (!guardRival(e)) return; d *= late() * (RV.buffK === 'guard' && RV.buffT > 0 ? 0.4 : 1); }
-      if (e.k === 'shield' && opts.fromX !== undefined) {
+      if (e.k === 'shield' && !opts.raw && opts.fromX !== undefined) {
         // The slab shield blocks most of what comes from the front.
         const fx = Math.sign(P.x - e.x), fy = Math.sign(P.y - e.y), ax = opts.fromX - e.x, ay = opts.fromY! - e.y;
         if (fx * ax + fy * ay > 0) d *= 0.2;
       }
-      if (e.d.elite) d *= 1 + PAS.elite;
-      if ((e.rec ?? 0) > 0) d *= 1.25; // recovering from its own attack: open
-      if ((e.chill ?? 0) > 0 && v('rime')) d *= 1 + v('rime');
-      const crit = rnd() < st.crit(); if (crit) d *= 2; const crit0 = crit;
+      if (e.d.elite && !opts.raw) d *= 1 + PAS.elite;
+      if ((e.rec ?? 0) > 0 && !opts.raw) d *= 1.25; // recovering from its own attack: open
+      if ((e.chill ?? 0) > 0 && v('rime') && !opts.raw) d *= 1 + v('rime');
+      const crit = !opts.raw && rnd() < st.crit(); if (crit) d *= 2; const crit0 = crit;
+      if ((e.link ?? 0) > 0 && !opts.noProc) for (const q of [...enemies]) if (q !== e && !q.dead && (q.link ?? 0) > 0) hit(q, d * 0.6, { noProc: true, raw: true, col: opts.col });
+      if (e.dead) return;
       e.hp -= d; e.hitFlash = 0.1;
       // p10 r1: a 6 px visual knock away from the source (ease-out over 120 ms) and a short hit-stop on crits
       { const sx0 = opts.fromX ?? P.x, sy0 = opts.fromY ?? P.y, kl = Math.hypot(e.x - sx0, e.y - sy0) || 1; e.kbx = (e.x - sx0) / kl; e.kby = (e.y - sy0) / kl; e.kbT = 0.12; }
@@ -779,13 +792,14 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (!reduced()) stopT = Math.max(stopT, e.d.boss ? 0.12 : e.d.mini ? 0.07 : e.d.elite ? 0.045 : 0.03);
       if ((e.d.boss || e.d.mini) && !reduced()) r3?.boom(e.x, e.y);
       if (o.duel) { shakeIt(8); if (!reduced()) slowT = 0.75; sparks(e.x, e.y - 20, '#ff8fab', 18, 200); addFx(e.x, e.y, 150, '#ff4f7d', 0.5, true); duelWon(); return; }
+      if (o.trial) { addFx(e.x, e.y, e.d.r * 1.2, '#9fe9df', 0.3, true); drops.push({ x: e.x, y: e.y, k: 'xp', v: 0, t: 0 }); return; }
       const luck = (1 + v('lucky')) * (1 + PAS.rare);
       drops.push({ x: e.x, y: e.y, k: 'xp', v: e.d.boss ? 25 : e.d.mini ? 12 : e.d.elite ? 4 : 1, t: 0 });
       if (e.d.mini && delve && !o.practice) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0, g: true }); // a mini-guardian always drops ore
-      const oreCh = (e.d.boss ? 1 : e.d.elite ? 0.05 : 0.003) * (1 + v('prosp') + PAS.ore) * (o.tutorial && e.d.boss ? 3 : 1);
+      const oreCh = (h.sp.passive.startsWith('Frozen') && e.stun > 0 ? 1.1 : 1) * (e.d.boss ? 1 : e.d.elite ? 0.05 : 0.003) * (TW.ore ?? 1) * (1 + v('prosp') + PAS.ore) * (o.tutorial && e.d.boss ? 3 : 1);
       if (e.d.boss && delve && !o.practice) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0, g: true }); // the guardian always drops ore
       else if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < oreCh) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0 });
-      if (rnd() < 0.015) drops.push({ x: e.x - 12, y: e.y, k: 'heal', v: 0.15, t: 0 });
+      if (rnd() < 0.015 * (TW.heal ?? 1)) drops.push({ x: e.x - 12, y: e.y, k: 'heal', v: 0.15, t: 0 });
       if (e.d.boss) {
         bosses++; shakeIt(10); if (!reduced()) slowT = 0.75;
         if (!o.practice && hearts + drops.filter(x => x.k === 'heart').length < o.heartsLeft && rnd() < 0.01 * luck) drops.push({ x: e.x, y: e.y + 20, k: 'heart', v: 1, t: 0 });
@@ -814,7 +828,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           if (!(x > cam.x - 30 && x < cam.x + VW + 30 && y > cam.y - 30 && y < cam.y + VH + 30)) break;
         }
       }
-      const hp = d.hp * Math.pow(1 + vt() / 40, 1.5) * depthHp * (o.tutorial ? 0.5 : 1);
+      const hp = d.hp * Math.pow(1 + vt() / 40, 1.5) * depthHp * (TW.foeHp ?? 1) * (o.tutorial ? 0.5 : 1);
       enemies.push({ k, d, x: x!, y: y!, hp, max: hp, slow: 0, stun: 0, hitCd: 0, t: rnd() * 6, poison: 0, poisonT: 0, fuse: 0, g, seqI: 0, intentT: g ? 2 : undefined });
     }
     // Foe shots: one look (a red core with a white edge), never faster than 260 px/s, at most 6 alive on depth 1.
@@ -841,6 +855,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (src) { const a = Math.atan2(P.y - src.y, P.x - src.x); P.x = clamp(P.x + Math.cos(a) * 14, 40, WW - 40); P.y = clamp(P.y + Math.sin(a) * 14, 40, WH - 40); }
       if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });
       if (over_()) { P.hp = Math.max(1, P.hp); return; }
+      if (o.trial) P.hp = Math.max(P.hp, P.max * 0.35);
       if (P.hp <= 0) {
         if ((v('wind') || PAS.revive) && !P.revived) { P.revived = true; P.hp = P.max * (PAS.revive && !v('wind') ? 0.4 : 0.3); P.inv = 2; addFx(P.x, P.y, 120, '#3fd6f0', 0.6, true); return; }
         if ((o.town?.revive ?? 0) > 0 && !shrineUsed) { shrineUsed = true; P.hp = P.max * o.town!.revive!; P.inv = 2; addFx(P.x, P.y, 140, '#3fe6ff', 0.7, true); addFx(P.x, P.y - 90, 0, '#3fe6ff', 2, false, 'The shrine holds you'); return; }
@@ -886,8 +901,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const i = props.indexOf(q); if (i >= 0) props.splice(i, 1);
       r3?.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom() });
       sparks(q.x, q.y - 24, '#3fe6ff', 8, 160); addFx(q.x, q.y, 50, '#bfe9ff', 0.3, true);
-      drops.push({ x: q.x, y: q.y, k: 'xp', v: 2, t: 0 }, { x: q.x + 10, y: q.y + 6, k: 'gold', v: Math.round((1 + room / 10) * (o.goldMul ?? 1)), t: 0 });
-      if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < 0.22 * (1 + v('prosp') + PAS.ore)) drops.push({ x: q.x - 12, y: q.y, k: 'ore', v: 1, t: 0 });
+      drops.push({ x: q.x, y: q.y, k: 'xp', v: 2, t: 0 }, { x: q.x + 10, y: q.y + 6, k: 'gold', v: Math.round((1 + room / 10) * (o.goldMul ?? 1) * (TW.gold ?? 1)), t: 0 });
+      if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < 0.22 * (TW.ore ?? 1) * (1 + v('prosp') + PAS.ore)) drops.push({ x: q.x - 12, y: q.y, k: 'ore', v: 1, t: 0 });
     }
     /** A melee arc: every foe (and breakable crystal) within reach and inside the arc takes the hit. */
     function sweepArc(ang: number, half: number, reach: number, dmg: number, kb: number, struck: Set<Enemy>) {
@@ -1091,8 +1106,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const pfx = powerFx(reduced), hids = '#' + (lookOf(h.hid, h.sp.kind).hue.toString(16).padStart(6, '0'));
     function useSuper() {
       if (paused || ended || P.spT > 0) return;
-      const sp = h.sp, look = lookOf(h.hid, sp.kind), m = st.spMul(), A = P.atk * m, r = (sp.r ?? 200) * st.area();
-      P.spT = st.cd();
+      const sp = h.sp, look = lookOf(h.hid, sp.kind), m = st.spMul(), A = P.atk * m * (o.twist?.hitAll ?? 1), r = (sp.r ?? 200) * st.area();
+      supers++; P.spT = o.trial ? Math.min(st.cd(), Math.max(4, (sp.t ?? 0) + 1.5)) : st.cd();
       const ang = Math.atan2(P.my, P.mx), tgt = nearest(P.x, P.y), aim = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : ang;
       // The one big moment of a fight: the power's name, a held breath, a wave of its light over the floor.
       addFx(P.x, P.y - 150, 0, '#ffffff', 1.1, false, sp.name); if (fxs.length < 150) fxs.push({ kind: 'shock', x: P.x, y: P.y + 20, r: 150, a: 0, arc: Math.PI, t: 0, life: 0.4, col: hids });
@@ -1122,13 +1137,13 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           break;
         }
         case 'cone': shots.push({ pow: look.prop, x: P.x, y: P.y, h: 44, h0: 44, vx: Math.cos(aim) * (look.prop === 'mill' ? 620 : 1100), vy: Math.sin(aim) * (look.prop === 'mill' ? 620 : 1100), dmg: A * sp.v, r: look.prop === 'mill' ? 46 : 30, life: look.prop === 'mill' ? 1 : 0.6, life0: look.prop === 'mill' ? 1 : 0.6, pierce: 99, hit: new Set(), col: hids }); shakeIt(4); break;
-        case 'zone': { const near = /aura|near you/i.test(sp.text); const zn: Zone = { t0: sp.t ?? 6, x: P.x, y: P.y, r, dps: A * sp.v, t: sp.t ?? 6, slow: sp.r && sp.r < 100 ? 0 : 0.3, on: near, col: hids }; zones.push(zn); zoneLook(pfx, zn, sp, h.hid); if (sp.r && sp.r < 100) P.buffK = 'trail', P.buffT = sp.t ?? 6; break; }
+        case 'zone': { const near = /aura|near you/i.test(sp.text); const zn: Zone = { t0: sp.t ?? 6, x: P.x, y: P.y, r, dps: A * sp.v, t: sp.t ?? 6, slow: sp.r && sp.r < 100 ? 0 : 0.3, on: near, col: hids }; zones.push(zn); zoneLook(pfx, zn, sp, h.hid); if (h.hid === 'marta') enemies.filter(e => !e.dead).sort((a, b) => dist2(a, P) - dist2(b, P)).slice(0, 5).forEach(e => { e.link = sp.t ?? 6; }); if (sp.r && sp.r < 100) P.buffK = 'trail', P.buffT = sp.t ?? 6; break; }
         case 'control': for (const e of enemies) if (dist2(e, P) < r * r) { if (sp.v >= 1) e.stun = Math.max(e.stun, sp.t ?? 2); else e.slow = Math.max(e.slow, sp.t ?? 3); }
           if (/heal/i.test(sp.text)) { P.hp = Math.min(P.max, P.hp + P.max * 0.25); pfx.rise(P, { prop: 'leaf', hue: 0x3fe08a }); }
           addFx(P.x, P.y, Math.min(r, 700), hids, 0.6, true); break;
         case 'summon': for (let i = 0; i < (sp.n ?? 1); i++) { const a = i / (sp.n ?? 1) * 6.283 + 0.6; allies.push({ x: P.x + Math.cos(a) * 60, y: P.y + Math.sin(a) * 60, fx: Math.cos(a), fy: Math.sin(a), ph: 0, age: 0, since: 9, t: (sp.t ?? 10) * (h.sp.passive.includes('Summons') ? 1.3 : 1), a: i * 2.1, dmg: A * sp.v, cd: 0.3, kind: h.hid === 'iryna' ? 'blade' : h.cls === 'medic' ? 'bee' : h.cls === 'scout' ? 'drone' : 'wolf' }); addFx(P.x + Math.cos(a) * 60, P.y + Math.sin(a) * 60, 50, hids, 0.4, true); } break;
         case 'shield': if (sp.t) P.shieldT = sp.t; else P.shieldHits = sp.v; break;
-        case 'heal': P.hp = Math.min(P.max, P.hp + P.max * sp.v * m); addFx(P.x, P.y, 80, '#7ee0a8', 0.6, true); break;
+        case 'heal': if (h.hid === 'fedir') { P.hp = Math.min(P.max, P.hp + P.max * sp.v * m); P.buffK = 'speed'; P.buffT = sp.t ?? 8; } else { P.hot = P.max * sp.v * m; P.hotT = sp.t ?? 3; P.hotL = P.hotT; } addFx(P.x, P.y, 80, '#7ee0a8', 0.6, true); break;
         case 'buff': P.buffT = sp.t ?? 8; P.buffK = sp.v < 1 ? 'guard' : sp.v > 1.2 && sp.v < 1.3 ? 'pull' : 'dmg';
           if (P.buffK === 'pull') for (const d of drops) d.t = -1; break;
         case 'dash': {
@@ -1234,8 +1249,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       paused = !paused;
       if (paused) {
         over.hidden = false;
-        over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${delve ? `Room ${Math.min(LAST, room)} of ${LAST}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.` : `${fmt(t)} held. ${kills} enemies down. ${ore} ore picked up.`}</p>
-          <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">${o.duel ? 'Give up' : 'Leave with loot'}</button></div>`;
+        over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.trial ? h.sp.text : delve ? `Room ${Math.min(LAST, room)} of ${LAST}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.` : `${fmt(t)} held. ${kills} enemies down. ${ore} ore picked up.`}</p>
+          <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">${o.duel ? 'Give up' : o.trial ? 'Done' : 'Leave with loot'}</button></div>`;
         over.querySelector('#hr-resume')!.addEventListener('click', () => togglePause());
         over.querySelector('#hr-leave')!.addEventListener('click', () => finish(true));
         requestAnimationFrame(() => over.querySelector<HTMLElement>('#hr-resume')?.focus());
@@ -1248,7 +1263,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const GI: Record<string, HTMLImageElement> = {}; for (const k of ['ore', 'gold', 'heart', 'key']) { const i = new Image(); i.src = `/img/v36/r-${k}.webp`; GI[k] = i; }
     function gain(k: string, n: number, name: string, col: string) { const g = gains.find(x => x.k === k); if (g) { g.n += n; g.t = Math.min(g.t, 0.12); } else { gains.push({ k, n, name, col, t: 0 }); if (gains.length > 3) gains.shift(); } }
     function collect(d: Drop) {
-      if (d.k === 'xp') { xp += d.v * st.xp() * (P.buffK === 'pull' ? 1.25 : 1); }
+      if (d.k === 'xp') { xp += d.v * st.xp() * (TW.xp ?? 1) * (P.buffK === 'pull' ? 1.25 : 1); }
       else if (d.k === 'ore') { ore++; if (d.g) oreRooms++; gain('ore', 1, 'ore', '#ffc46a'); }
       else if (d.k === 'gold') { bankGold += d.v; gain('gold', d.v, 'gold', '#ffd76a'); coinFly(d.x, d.y); }
       else if (d.k === 'heal') P.hp = Math.min(P.max, P.hp + P.max * d.v * (1 + PAS.heal));
@@ -1270,9 +1285,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       setTimeout(() => { rig?.dispose(); r3?.dispose(); }, 1200);
       setTimeout(() => {
         root.remove(); document.documentElement.classList.remove('in-run');
-        resolve({ rooms: delve ? roomsDone : room - 1, floorCleared: floorDone, seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left: left && !floorDone, ...(delve ? { bankGold: Math.round(bankGold), oreRooms, lostRoom: lost } : {}) });
+        resolve({ supers, calls, rooms: delve ? roomsDone : room - 1, floorCleared: floorDone, seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left: left && !floorDone, ...(delve ? { bankGold: Math.round(bankGold), oreRooms, lostRoom: lost } : {}) });
       }, left ? 0 : reduced() ? 300 : 900);
-      if (!left) { over.hidden = false; over.innerHTML = `<div class="hr-fall"><h2>${o.duel ? `${o.duel.name.split(' ')[0]} wins` : 'The Rift pushes you back'}</h2><p>${o.duel ? 'The hall falls quiet.' : lost !== undefined ? `What room ${lost} gave is lost. ${Math.round(bankGold)} gold from cleared rooms is yours.` : delve ? `${Math.round(bankGold)} gold from cleared rooms is yours.` : `${fmt(t)} held`}</p></div>`; }
+      if (!left) { over.hidden = false; over.innerHTML = `<div class="hr-fall"><h2>${o.duel ? `${shortName(o.duel.name)} wins` : 'The Rift pushes you back'}</h2><p>${o.duel ? 'The hall falls quiet.' : lost !== undefined ? `What room ${lost} gave is lost. ${Math.round(bankGold)} gold from cleared rooms is yours.` : delve ? `${Math.round(bankGold)} gold from cleared rooms is yours.` : `${fmt(t)} held`}</p></div>`; }
     }
 
     // ---------- loop ----------
@@ -1324,6 +1339,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       P.inv -= dt; P.spT -= dt; P.buffT -= dt; P.shieldT -= dt; P.orbT -= dt;
       if (P.buffT <= 0) P.buffK = '';
       if (v('regen')) P.hp = Math.min(P.max, P.hp + P.max * v('regen') * dt);
+      if (P.hotT > 0) { P.hp = Math.min(P.max, P.hp + P.hot * Math.min(dt, P.hotT) / P.hotL); P.hotT -= dt; }
       if (h.sp.passive.startsWith('+1 health')) P.hp = Math.min(P.max, P.hp + dt);
 
       // spawning
@@ -1335,7 +1351,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (!delve && t >= nextBoss) { nextBoss += 60; const a = rnd() * Math.PI * 2; const br = Math.hypot(W, H) / 2 + 140; spawn('boss', clamp(cam.x + W / 2 + Math.cos(a) * br, 60, WW - 60), clamp(cam.y + H / 2 + Math.sin(a) * br, 60, WH - 60)); surgeT = 2; }
       packT -= dt; if (t > 20 && packT < -12 - rnd() * 10) { packT = 3; packA = rnd() * Math.PI * 2; }
       surgeT -= dt;
-      const eDmg = (1 + vt() / 90) * depthDmg * (!delve && t > 360 ? Math.pow(1.1, Math.floor((t - 360) / 10)) : 1) * (o.tutorial ? 0.4 : 1);
+      const eDmg = (TW.hitAll ?? 1) * (1 + vt() / 90) * depthDmg * (!delve && t > 360 ? Math.pow(1.1, Math.floor((t - 360) / 10)) : 1) * (o.tutorial ? 0.4 : 1);
 
       // auto-attack by trade
       P.atkT -= dt * st.aspd();
@@ -1378,6 +1394,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (v('thunder')) { P.thunderT -= dt; if (P.thunderT <= 0 && enemies.length) { P.thunderT = 3; const up = enemies.filter(q => !q.dead), e = up[Math.floor(rnd() * up.length)]; if (e) { hit(e, P.atk * v('thunder') * st.dmg()); addFx(e.x, e.y, 46, '#bfe9ff', 0.3, true); fxs.push({ kind: 'bolt', x: e.x, y: e.y, r: 0, t: 0, life: 0.22, col: '#dff4ff' }); } } }
       if (v('ember') || P.buffK === 'trail') { P.emberT -= dt; if (P.emberT <= 0) { P.emberT = 0.3; zones.push({ x: P.x + (rnd() - 0.5) * 10, y: P.y + 18, r: 40, dps: P.atk * (v('ember') + (P.buffK === 'trail' ? h.sp.v * st.spMul() : 0)), t: 2.5, t0: 2.5, fire: true }); } }
 
+      // a harpoon reels its catch in; stitched foes share a wound
+      for (const e of enemies) { if ((e.link ?? 0) > 0) e.link! -= dt; if ((e.drag ?? 0) > 0 && !e.dead) { e.drag! -= dt; const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1; if (d > 95) { const q = Math.min(d - 95, 900 * dt); e.x += dx / d * q; e.y += dy / d * q; } if (fxs.length < 150) fxs.push({ kind: 'beam', x: P.x, y: P.y, h: 44, x2: e.x, y2: e.y, h2: 40, r: 0, t: 0, life: 0.05, col: hids }); } }
+      if (enemies.some(e => (e.link ?? 0) > 0) && (threadT -= dt) <= 0) { threadT = 0.12; const on = enemies.filter(e => !e.dead && (e.link ?? 0) > 0); for (let i = 1; i < on.length && fxs.length < 150; i++) fxs.push({ kind: 'beam', x: on[i - 1].x, y: on[i - 1].y, h: 44, x2: on[i].x, y2: on[i].y, h2: 44, r: 0, t: 0, life: 0.16, col: hids }); }
       // allies from superpowers
       pfx.tick(dt);
       for (const al of allies) {
@@ -1429,10 +1448,11 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         // In the delve, pillars and cover blocks stop shots from both sides; a crystal in a crystal cave takes the hit.
         if (delve && props.length) { let blocked: Prop | null = null; for (const q of props) if (q.block && dist2(s, q) < (q.r * 0.85) ** 2) { blocked = q; break; }
           if (blocked) { s.life = 0; if (!s.foe && blocked.hp) crystalHit(blocked, s.dmg); else if (fxs.length < 140) fxs.push({ kind: 'dust', x: s.x, y: s.y, r: 8, t: 0, life: 0.3, col: '#8c93a3', vx: -s.vx * 0.1, vy: -s.vy * 0.1 }); if (s.land) { s.land = false; splash(s, null); } continue; } }
-        if (s.foe) { if (dist2(s, P) < (P.r + s.r) ** 2) { hurt(s.dmg); if (s.land) { s.land = false; addFx(s.x, s.y, s.splash!, s.col, 0.25, true); } if (!s.pierce) s.life = 0; } continue; }
+        if (s.foe) { if (dist2(s, P) < (P.r + s.r) ** 2) { hurt(s.dmg); if (s.land) { s.land = false; addFx(s.x, s.y, s.splash!, s.col, 0.25, true); } if (!s.pierce) s.life = 0; s.near = false; } else { const q = dist2(s, P), R = P.r + s.r + 26; if (q < R * R) s.near = true; else if (s.near) { s.near = false; closeCall(); } } continue; }
         for (const e of enemies) {
           if (e.dead || s.hit!.has(e) || dist2(s, e) > (s.r + e.d.r) ** 2) continue;
           s.hit!.add(e); hit(e, s.dmg, { fromX: s.x - s.vx * 0.05, fromY: s.y - s.vy * 0.05, col: s.col });
+          if (s.pow === 'harpoon' && !e.dead && !e.d.boss && !e.d.mini && e.k !== 'rival') { e.drag = 0.45; e.stun = Math.max(e.stun, 0.8); }
           // A small flash where it lands, in the weapon's colour.
           if (fxs.length < 150) addFx(s.x, s.y, 22, s.col, 0.14, true);
           if (s.splash) { s.land = false; splash(s, e); }
@@ -1457,7 +1477,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (e.stun > 0) { e.stun -= dt; continue; }
         const slowK = e.slow > 0 ? 0.4 : 1; e.slow -= dt;
         const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
-        let spd = e.d.spd * slowK * (1 + Math.min(0.6, vt() / 600));
+        let spd = e.d.spd * (TW.foeSpd ?? 1) * slowK * (1 + Math.min(0.6, vt() / 600));
         let ux = dx / d, uy = dy / d, still = false; e.look = false; e.run = 0;
         const see = !delve || !(e.k === 'sling' || e.k === 'serpent' || e.k === 'geode') || los(e.x, e.y, P.x, P.y - 20);
         if (!e.g) { // its own way of running (foeai.ts)
@@ -1474,7 +1494,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
             // The strike of a lunge or a charge: a fast run along the locked line; it hurts once on contact.
             e.chargeT! -= dt; ux = e.vx!; uy = e.vy!; spd = FA.spd ?? FA.len! / 0.24;
             if (!e.struck && d < P.r + e.d.r + 10) { e.struck = true; hurt(e.d.dmg * eDmg * (FA.type === 'charge' ? 1.2 : 1), e); }
-            if (e.chargeT! <= 0) { e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); }
+            if (d < P.r + e.d.r + 48) e.near = true;
+            if (e.chargeT! <= 0) { if (e.near && !e.struck) closeCall(); e.near = false; e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); }
           } else if ((e.rec ?? 0) > 0) { e.rec! -= dt; spd = 0; }
           else if (e.intent) {
             e.intentT! -= dt; spd = 0;
@@ -1555,7 +1576,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           if (still) spd = 0;
         }
         // Early floors stay readable: nothing walks faster than 140 px/s, or runs faster than 170, before depth 3 (telegraphed charges excepted).
-        if (o.depth < 3 && !e.g && !(e.chargeT && e.chargeT > 0) && !(e.dodgeT! > 0)) spd = Math.min(spd, e.run ? 170 : 140);
+        if (o.depth < 3 && !e.g && !(e.chargeT && e.chargeT > 0) && !(e.dodgeT! > 0)) spd = Math.min(spd, (e.run ? 170 : 140) * (TW.foeSpd ?? 1));
         // A foe wedged against cover walks sideways along it for a moment instead of pressing into it for ever.
         if ((e.detour ?? 0) > 0) { e.detour! -= dt; ux = e.dvx!; uy = e.dvy!; }
         const x0 = e.x, y0 = e.y;
@@ -2364,7 +2385,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const q = new URLSearchParams(location.search), r0 = +(q.get('room') ?? 1), ty = q.get('rt') as RoomType | null;
       if (r0 > 1 && r0 <= LAST) room = r0;
       if (ty && ty in TYPE_NAME) rtype[room] = ty;
-      (globalThis as { __run?: unknown }).__run = { hero: h, P, enemies, drops, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
+      (globalThis as { __run?: unknown }).__run = { hero: h, get calls() { return calls; }, P, enemies, drops, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
         // freeze: the simulation stops (the picture keeps drawing); adv(s): step the simulation s seconds at once.
         freeze: false, adv(sec: number) { for (let i = 0; i < sec * 60 && !ended; i++) { if (pendingOffer > 0) { pendingOffer = 0; over.hidden = true; paused = false; } update(1 / 60); } } };
     }
