@@ -31,7 +31,8 @@ html body .d31 .dt.on { color: #fff; z-index: 2; cursor: default; }
 .dt.on > span { font-weight: 700; }
 .dt.on .dt-ic { scale: 1.02; translate: 0 -4px; transform-origin: 50% 100%; }
 /* the wide ones stay inside the arch */
-.dt.on .dt-ic:has(img[src*="shop"], img[src*="forge"], img[src*="temple"]) { scale: .86; translate: 0 -5px; }
+.dt.on .dt-ic:has(img[src*="shop"], img[src*="temple"]) { scale: .86; translate: 0 -5px; }
+.dt.on .dt-ic:has(img[src*="forge"]) { scale: .78; translate: -2px -5px; }
 .dt-arch { position: absolute; left: 50%; bottom: 0; width: var(--dk-aw); height: calc(var(--dock-h) + 9px); margin-left: calc(var(--dk-aw) / -2); overflow: hidden; pointer-events: none; transform-origin: 50% 100%; }
 .dt-arch .a0 { fill: #12333f; stroke: #0b0d14; stroke-width: 9; }
 .dt-arch .a1 { fill: none; stroke: #d9ae5b; stroke-width: 4.5; }
@@ -60,6 +61,17 @@ html body .riftside .hubq .qb .qb-ic, html body .riftside.t3on.t3on .hubq .qb .q
 html body .riftside .hubq .qb:hover .qb-ic { transform: translateY(-2px); }
 html body .riftside .hubq .qb .badge.claim { top: 0; right: 4px; }
 html body .hub-rift .hr-ic { filter: drop-shadow(0 1px 0 #7a3412); }
-/* phone: the small places' names */
-.t3l.sm .plaque b { font-size: 10.5px; } .t3l.sm .plaque { padding: 1px 3px 1px 5px; gap: 3px; } .t3l.sm .plaque i { transform: scale(.82); margin: -2px; }
-@media (max-width: 370px) { html body .riftside.t3on.t3on .hubq .qb > span:last-child, html body .riftside.t3on.t3on .hubq .qb b { font-size: 10.5px; letter-spacing: -.01em; } }
+/* name plates in the Town: a solid dark plate, room on both sides */
+html body .riftside .t3 .t3l .plaque:not(.tapq) { background: #12151fd0; padding: 1px 2px 1px 7px; }
+html body .riftside .t3 .t3l .plaque:not(.tapq):not(:has(i, em)) { padding-right: 7px; }
+/* phone: smaller names where it is crowded, on two lines where it is tight */
+html body .riftside .t3 .t3l.sm .plaque:not(.tapq) { padding: 1px 2px 1px 5px; gap: 3px; }
+html body .riftside .t3 .t3l.sm .plaque:not(.tapq):not(:has(i, em)) { padding-right: 5px; }
+html body .riftside .t3 .t3l.sm .plaque b { font-size: 10.5px; letter-spacing: 0; }
+html body .riftside .t3 .t3l.sm .plaque i:not(.updot) { min-width: 15px; height: 15px; font-size: 10px; }
+html body .riftside .t3 .t3l.two .plaque { width: min-content; white-space: normal; text-align: left; line-height: 1; }
+html body .riftside .t3 .t3l.two .plaque b { white-space: normal; line-height: 1.02; }
+html body .riftside .t3 .t3l.bare .plaque:not(.tapq) { padding-right: 5px; }
+html body .riftside .t3 .t3l.bare .plaque i { display: none; }
+html body .riftside .t3 .t3l.mini .plaque:not(.tapq):not(.has-take) { background: none; padding: 0; }
+@media (max-width: 370px) { html body .riftside.t3on.t3on .hubq .qb .qb-l { font-size: 10px; letter-spacing: -.02em; } }

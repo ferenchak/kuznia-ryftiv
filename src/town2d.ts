@@ -104,7 +104,7 @@ export function createTown(opts: TownOpts): Town | null {
     if (o.live || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return; o.live = 'loading';
     // one at a time, the Keep and the Furnace first, so the Town stays quick to the touch while they arrive
     const load = () => alive && o.turn === turn ? import('./plaza3d').then(m => m.makePlaza(def.name)) : Promise.reject(new Error('gone'));
-    const mine = YARDS[o.key] ? queue.then(() => new Promise(res => setTimeout(res, 120))).then(load) : load(); queue = Promise.race([Promise.allSettled([queue, mine]), new Promise(res => setTimeout(res, 10000))]); // a download that hangs does not hold the rest
+    const mine = YARDS[o.key] ? queue.then(() => new Promise(res => setTimeout(res, 120))).then(load) : load(); queue = Promise.all([queue, Promise.race([mine.catch(() => 0), queue.then(() => new Promise(res => setTimeout(res, 10000)))])]); // a download that hangs does not hold the rest
     mine.then(p => {
       if (!alive || spr.get(o.key)?.el !== o.el || o.turn !== turn) { p.dispose(); return; }
       o.live = p; p.level(o.lv, o.key === 'keep' ? keepGrowth(o.lv) : 1); sprites.appendChild(p.canvas);
@@ -126,7 +126,7 @@ export function createTown(opts: TownOpts): Town | null {
       const x = o.el.offsetLeft + tx, w = o.el.offsetWidth, y = o.el.offsetTop - w + ty; return !(x > W0 || x + w < 0 || y > H0 || y + w < 0); }); // only what is in sight takes a turn
     if (lite === 1) turnNo++;
     const half = live.filter((_, i) => (i + turnNo) % 2 === 0);
-    for (const o of rd() || !lite || live.length < 2 ? live : lite === 2 ? [live[turnNo++ % live.length], live[turnNo++ % live.length]].slice(0, live.length > 2 ? 2 : 1) : half) show(o, o.live as import('./plaza3d').Plaza, t);
+    for (const o of rd() || !lite || live.length < 2 ? live : lite === 2 ? (live.length > 2 ? [0, 1] : [0]).map(() => live[turnNo++ % live.length]) : half) show(o, o.live as import('./plaza3d').Plaza, t);
   }
 
   // ---------- layout ----------
@@ -278,7 +278,7 @@ export function createTown(opts: TownOpts): Town | null {
     for (const [key, el] of labels) {
       const foot = at.get(key); if (!foot || (docking >= 0 && ROCKS[docking].slots.includes(+(slotOf.get(key) ?? '').slice(1)) && slotOf.get(key)![0] === 's')) { el.classList.add('off'); continue; }
       const o = spr.get(key), [fx, fy] = px(foot);
-      const x = fx + tx, w0 = o?.el.offsetWidth || pw * 0.8, y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : 0.25) : footOf(key, w0) - 6);
+      const w0 = o?.el.offsetWidth || pw * 0.8, x = fx + tx + (W0 <= 480 && key === 'vault' && landNow() > 0 ? w0 * 0.14 : 0), y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : 0.25) : footOf(key, w0) - 6);
       const h = key === 'keep' ? look.keepR * look.iw * s * 0.9 : o?.def ? w0 * 0.72 : o?.el.naturalWidth ? (o.el.offsetWidth * o.el.naturalHeight / o.el.naturalWidth) * 0.9 : pw * 0.5;
       el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
       el.style.setProperty('--h', `${Math.round(h)}px`); el.style.setProperty('--sb', '0px'); el.style.setProperty('--w', `${Math.round(o?.el.offsetWidth ?? pw)}px`);
@@ -293,26 +293,31 @@ export function createTown(opts: TownOpts): Town | null {
     const blockers = [...document.querySelectorAll<HTMLElement>('.hud, .hubq, .hub-rift, .guide, .dock')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
     const boxes: DOMRect[] = [], ko = spr.get('keep');
     if (ko?.def && !ko.el.classList.contains('gone')) { const b = ko.el.getBoundingClientRect(), i = KEEPS.indexOf(ko.def), top = ko.def.foot - KEEP_TOP[i]; boxes.push(new DOMRect(b.left + b.width * 0.41, b.top + b.height * top, b.width * 0.18, b.height * (KEEP_TOP[i] - KEEP_NECK[i]))); } // no plaque over the Keep's rings
+    // a small place's name keeps off its big neighbours' walls
+    const bodies = [...spr.values()].filter(o => o.def && o.key !== 'keep' && !o.el.classList.contains('gone')).map(o => { const b = o.el.getBoundingClientRect(); return new DOMRect(b.left + b.width * 0.3, b.top + b.height * 0.3, b.width * 0.4, b.height * 0.5); });
     const rows = [...labels.values()].filter(el => !el.classList.contains('off') && !el.querySelector('.tapq:not(.has-take)')).sort((a, b) => rank(b) - rank(a) || +b.dataset.y! - +a.dataset.y!);
-    for (const el of labels.values()) el.classList.remove('hid', 'mini', 'sm');
+    for (const el of labels.values()) el.classList.remove('hid', 'mini', 'sm', 'two', 'bare');
     const place = (el: HTMLElement): boolean => {
       const parts = [...el.querySelectorAll<HTMLElement>(':scope > .tb > .plaque, :scope > .tb > .lockpin, :scope > .tb > .npcpin, :scope > .tb > .btag')].map(e => e.getBoundingClientRect());
       if (!parts.length) return true;
       const l0 = Math.min(...parts.map(r => r.left)), r0 = Math.max(...parts.map(r => r.right)), t = Math.min(...parts.map(r => r.top)), b = Math.max(...parts.map(r => r.bottom));
       const dx = Math.max(0, cv.left + 8 - l0) - Math.max(0, r0 - (cv.right - 8));
       const boxAt = (ox: number, oy: number) => new DOMRect(l0 + dx + ox, t + oy, r0 - l0, b - t);
-      const free = (bx: DOMRect) => !boxes.some(o => hit(bx, o, 5)) && !blockers.some(o => hit(bx, o, 0));
-      const cands: P[] = [[0, 0], [0, 7], [0, -9], [-14, 0], [14, 0], [-26, 0], [26, 0]]; // a label never leaves its own building
+      const free = (bx: DOMRect) => !boxes.some(o => hit(bx, o, -4)) && !(SMALL.has(el.dataset.pick!) && bodies.some(o => hit(bx, o, 0))) && !blockers.some(o => hit(bx, o, 0));
+      const cands: P[] = [[0, 0], [0, 7], [0, -9], [-14, 0], [14, 0], [-26, 0], [26, 0], [-14, 8], [14, 8], [-26, 8], [26, 8], [0, 14]]; // a label never leaves its own building
       const fitc = cands.find(([ox, oy]) => l0 + dx + ox >= cv.left + 2 && r0 + dx + ox <= cv.right - 2 && free(boxAt(ox, oy)));
       if (!fitc) return false;
       if (dx || fitc[0] || fitc[1]) el.style.transform = `translate3d(${+el.dataset.x! + Math.round(dx + fitc[0])}px,${+el.dataset.y! + fitc[1]}px,0)`;
       boxes.push(boxAt(...fitc)); return true;
     };
-    // no room for the name: the level chip alone, on the same spot (the sheet names it on tap)
-    // a full island on a phone: the small places wear a smaller name, or only their level where that does not fit, unless they ask for something or the player zooms in
-    const tight = W0 <= 480 && landNow() > 0 && zoom < 1.25;
-    for (const el of rows) if (tight && SMALL.has(el.dataset.pick!) && !el.querySelector('.plaque small, .has-take')) { el.classList.add('sm'); if (place(el)) continue; el.classList.remove('sm'); el.classList.add('mini'); if (!el.querySelector('.plaque i') || !place(el)) { el.classList.remove('mini'); el.classList.add('hid'); } }
-    else if (!place(el)) { el.classList.add('mini'); if (!place(el)) { el.classList.remove('mini'); el.classList.add('hid'); } }
+    // no room for the name: on phones a smaller name, then the same on two lines, then without its level; last the level chip alone, on the same spot (the sheet names it on tap).
+    // on a full island the small places start from the smaller name, unless they ask for something or the player zooms in
+    const phone = W0 <= 480, tight = phone && landNow() > 0 && zoom < 1.25;
+    for (const el of rows) {
+      const small = tight && SMALL.has(el.dataset.pick!) && !el.querySelector('.plaque small, .has-take');
+      const tries = [...(small ? [] : ['']), ...(phone ? ['sm', 'sm two', 'sm two bare'] : []), 'mini', 'hid'];
+      for (const c of tries) { el.classList.remove('sm', 'two', 'bare', 'mini'); if (c) el.classList.add(...c.split(' ')); if (c === 'hid' || ((c !== 'mini' || el.querySelector('.plaque i, .plaque small')) && place(el))) break; }
+    }
   }
 
   // ---------- loop: only while something moves ----------
