@@ -1,0 +1,52 @@
+/* v31 dock: one forged iron lintel with six bays. The icons are models painted like the Town (art-src/plaza/icons.py) and
+   stand free, so their silhouettes read at a glance; the lit tab stands in a pointed arch, the shape of the Keep's arena,
+   with the Rift behind it. That arch is the dock's only motion, and it rises only when the player changes place.
+   Iron #3d4659 / #232936, ink #0b0d14, brass #e0b866 / #8a6226, Rift #3fe6ff. */
+html { --dk-ic: 50px; --dk-aw: 68px; }
+html.in-stage { --dk-ic: 58px; --dk-aw: 88px; }
+@media (max-width: 370px) { html { --dk-ic: 44px; --dk-aw: 60px; } }
+html body .dock.d31 { display: block; left: 0; right: 0; width: auto; height: calc(var(--dock-h) + var(--safe-b, 0px)); box-sizing: border-box; transform: none; margin: 0; border: 0; border-radius: 0;
+  padding: 0 max(4px, env(safe-area-inset-right)) var(--safe-b, 0px) max(4px, env(safe-area-inset-left)); backdrop-filter: none;
+  background: linear-gradient(#4b566c 0, #3d4659 5px, #2f3747 45%, #232936 100%); box-shadow: 0 -2px 0 #0b0d14, inset 0 1px 0 #8d99b3; }
+/* the brass strip along its edge */
+html body .dock.d31::before { content: ''; position: absolute; left: 0; right: 0; top: 0; bottom: auto; height: 4px; opacity: 1; pointer-events: none;
+  background: linear-gradient(#f0cf86, #b98b3e 55%, #6b4c1b); box-shadow: 0 1px 0 #0b0d14, 0 5px 8px #0b0d1466; }
+.d31-in { position: relative; height: 100%; max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+html body .d31 .dt { all: unset; box-sizing: border-box; position: relative; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 7px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; color: #d5dbe8; }
+/* an iron post with a rivet between the bays */
+html body .d31 .dt + .dt::before { content: ''; position: absolute; left: -1px; top: 4px; bottom: 0; width: 2px; background: linear-gradient(90deg, #12161f, #596580); opacity: .75; }
+html body .d31 .dt + .dt::after { content: ''; position: absolute; left: -4px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f5da9a, #a87a30 60%, #5a3f15); box-shadow: 0 0 0 1px #0b0d14; }
+.dt-ic { position: relative; display: block; width: var(--dk-ic); height: var(--dk-ic); flex: none; transition: translate .16s var(--ease), scale .16s var(--ease); }
+.dt-ic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.dt > span { position: relative; font: 600 12px/14px var(--ui); margin-top: 1px; white-space: nowrap; text-shadow: 0 1px 0 #0b0d14, 0 0 3px #0b0d14; }
+.dt .dt-ic .dot { position: absolute; top: 0; right: -3px; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: var(--claim); border: 2px solid #0b0d14; box-shadow: none; }
+/* the Rift button keeps clear of the arch's tip */
+@media (max-width: 899px) { html body .riftside.t3on.t3on .hub-rift { bottom: calc(var(--dock-h) + var(--safe-b) + 18px) !important; } }
+@media (hover: hover) { .dt:not(.on):not(.shut):hover .dt-ic { translate: 0 -2px; } .dt:not(.on):hover { color: #fff; } }
+.dt:not(.shut):active .dt-ic { translate: 0 2px; }
+/* the lit bay */
+html body .d31 .dt.on { color: #fff; z-index: 2; cursor: default; }
+.dt.on > span { font-weight: 700; }
+.dt.on .dt-ic { scale: 1.16; translate: 0 -5px; transform-origin: 50% 100%; }
+.dt-arch { position: absolute; left: 50%; bottom: 0; width: var(--dk-aw); height: calc(var(--dock-h) + 9px); margin-left: calc(var(--dk-aw) / -2); overflow: hidden; pointer-events: none; transform-origin: 50% 100%; }
+.dt-arch .a0 { fill: #12333f; stroke: #0b0d14; stroke-width: 9; }
+.dt-arch .a1 { fill: none; stroke: #d9ae5b; stroke-width: 4.5; }
+.dt-arch .a2 { fill: url(#dt-g); stroke: #3fe6ff; stroke-width: 1.6; }
+/* locked: the same thing, unlit, with a padlock; the name stays readable */
+html body .d31 .dt.shut { color: #a3adc0; cursor: not-allowed; }
+.dt.shut .dt-ic img { filter: grayscale(1) brightness(.62) contrast(.9); }
+.dt-lock { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: #1a1f2a; box-shadow: 0 0 0 1.5px #0b0d14, inset 0 0 0 1px #6d7890; color: #d5dbe8; }
+.dt-lock svg { stroke: currentColor; }
+html body .d31 .dt:focus-visible { outline: 3px solid #fff; outline-offset: -5px; border-radius: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .dt.in .dt-arch { animation: dt-rise .34s cubic-bezier(.2, .9, .3, 1.15) both; }
+  .dt.in .dt-ic { animation: dt-step .34s cubic-bezier(.2, .9, .3, 1.25) both; }
+}
+@keyframes dt-rise { from { transform: scaleY(.55); opacity: 0; } 45% { opacity: 1; } }
+@keyframes dt-step { from { scale: .92; translate: 0 4px; } }
+@media (prefers-reduced-motion: reduce) { .dt-ic { transition: none; } }
+@media (forced-colors: active) { .dt.on .dt-arch .a1 { stroke: Highlight; } html body .d31 .dt:focus-visible { outline-color: Highlight; } }
+/* the Rift button's name is dark on orange: a dark shadow only smudged it */
+html body .hub-rift b { text-shadow: 0 1px 0 #ffd9a066; }
+@media (max-width: 370px) { html body .d31 .dt > span { font-size: 11.5px; } }

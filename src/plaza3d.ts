@@ -13,7 +13,12 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 const VIEW = { w: 11.4, h: 11.4, up: 7.9, disc: 10 };
 const EL = THREE.MathUtils.degToRad(38);
 type V3 = [number, number, number];
-interface Track { kind?: 'keep'; view?: typeof VIEW; heart?: V3; core?: V3; orbit?: [number, number]; frames: number; fps: number; mouth: V3; spout: V3; pour: V3; flue: V3; hood: V3; anvil: V3; pump: number[]; billet: V3[]; hits: number[] }
+/** A building that needs no code of its own: its json says what turns, sways, bobs, shines and smokes. Every motion makes a whole
+ *  number of cycles in the 12 s loop, so the loop has no seam. `on` = [in0, in1, out0, out1] frames: it acts only in that span. */
+interface Move { n: string; t: 'spin' | 'swing' | 'bob' | 'cloth' | 'rise'; ax?: 'x' | 'y' | 'z'; a?: number; c?: number; p?: number; on?: number[] }
+interface Lamp { p: V3; c: V3; w: number; /** flicker, 0-1 */ fl?: number; /** added in the moment */ hit?: number }
+interface Emit { p: V3; k: 'smoke' | 'ember' | 'mote'; r: number; on?: number[] }
+interface Track { kind?: 'keep' | 'bld'; move?: Move[]; lamps?: Lamp[]; emit?: Emit[]; /** the building's one moment: rises over frames 0-1, falls over 2-3 */ beat?: number[]; /** radius of the contact shadow */ shade?: number; view?: typeof VIEW; heart?: V3; core?: V3; orbit?: [number, number]; frames: number; fps: number; mouth: V3; spout: V3; pour: V3; flue: V3; hood: V3; anvil: V3; pump: number[]; billet: V3[]; hits: number[] }
 export interface Plaza { canvas: HTMLCanvasElement; ready: boolean; /** false when the picture could not be drawn (the GL context is lost) */ draw(t: number): boolean; /** true when the canvas was resized, and so cleared */ size(cssW: number): boolean; /** the building's level: the Keep holds one moon shard in orbit for each. `grow`: how much larger than the arena's own scale it is drawn */ level(n: number, grow?: number): void; dispose(): void; tris(): number }
 
 const b2t = (v: V3) => new THREE.Vector3(v[0], v[2], -v[1]); // Blender is Z up
@@ -82,6 +87,9 @@ void main(){ vec2 q = vec2(vP.x - mouth.x, vP.y - mouth.y + .62); float s = 1. +
   circuit: `uniform vec3 kiln; void main(){ float d = distance(vP.xz, kiln.xz); float w = pow(.5 + .5 * sin(d * 2.6 - t * 3.6651914), 4.); gl_FragColor = vec4(mix(vec3(.10,.44,.47), vec3(.62,1.,.95), w), 1.); }`,
   // lamplight behind leaded glass; it stays warm, and lifts a little while the Rift answers
   window: `uniform float strike; void main(){ float k = n3(vec3(floor(vP.xz * 1.5) * 7.3, t * .8)) * .5 + n3(vP * 3.) * .5; vec3 c = mix(vec3(.80,.34,.10), vec3(1.,.72,.30), smoothstep(.30,.62,k)); gl_FragColor = vec4(mix(c, vec3(.74,1.,.96), strike * .22), 1.); }`,
+  // the Raid Gate's portal: a slow whirl of the Rift that floods the arch in its moment
+  portal: `uniform float strike; void main(){ vec2 q = vL.xy; float r = length(q), a = atan(q.y, q.x); float s = n3(vec3(cos(a + r * 1.6 - t * 1.0471976) * 1.6, sin(a + r * 1.6 - t * 1.0471976) * 1.6, r * 1.8 + 4.));
+  float k = s * .75 + .42 - r * .26 + strike * .34; vec3 c = mix(vec3(.10,.07,.22), vec3(.33,.20,.66), smoothstep(.36,.42,k)); c = mix(c, vec3(.16,.62,.78), smoothstep(.54,.60,k)); c = mix(c, vec3(.30,.90,.90), smoothstep(.68,.74,k)); c = mix(c, vec3(.88,1.,.98), smoothstep(.88,.95,k)); gl_FragColor = vec4(c, 1.); }`,
   tech: `uniform float strike; void main(){ float b = .5 + .5 * sin(t * 2.0943951); gl_FragColor = vec4(mix(vec3(.17,.80,.77), vec3(.85,1.,.97), .25 * b + .75 * strike), 1.); }`,
 };
 const PV = `attribute vec4 col; attribute float sz; uniform float px; varying vec4 vC; void main(){ vC = col; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = sz * px; }`;
@@ -101,7 +109,7 @@ export async function makePlaza(name: string): Promise<Plaza> {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const [gltf, track, map] = await Promise.all([loader.loadAsync(`${base}.glb${V}`), fetch(`${base}.json${V}`).then(r => r.json() as Promise<Track>), new THREE.TextureLoader().loadAsync(`${base}.webp${V}`)]);
   map.flipY = false; map.colorSpace = THREE.NoColorSpace; map.anisotropy = 4; map.generateMipmaps = true;
-  const keep = track.kind === 'keep', view = track.view ?? VIEW, O: V3 = [0, 0, 0];
+  const keep = track.kind === 'keep', bld = track.kind === 'bld', view = track.view ?? VIEW, O: V3 = [0, 0, 0];
   const r = renderer();
   const scene = new THREE.Scene(), root = gltf.scene; scene.add(root);
   const cam = new THREE.OrthographicCamera(-view.w / 2, view.w / 2, view.up, view.up - view.h, 1, 60);
@@ -109,7 +117,7 @@ export async function makePlaza(name: string): Promise<Plaza> {
   const mouth = b2t(track.mouth ?? O), spout = b2t(track.spout ?? O), pour = b2t(track.pour ?? O), flue = b2t(track.flue ?? O), hood = b2t(track.hood ?? O), anvil = b2t(track.anvil ?? O);
   const U = {
     t: { value: 0 }, map: { value: map }, ink: { value: 0 }, pump: { value: 0 }, strike: { value: 0 }, mouth: { value: mouth }, kiln: { value: mouth.clone().setY(0) },
-    lp: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, lc: { value: keep ? [new THREE.Color(.42, .82, .86), new THREE.Color(.28, .80, .95), new THREE.Color(.50, .30, .95), new THREE.Color(.60, 1, .95)] : [new THREE.Color(1, .50, .16), new THREE.Color(1, .62, .24), new THREE.Color(1, .60, .20), new THREE.Color(1, .85, .55)] },
+    lp: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, lc: { value: bld ? [0, 1, 2, 3].map(i => new THREE.Color(...(track.lamps?.[i]?.c ?? [0, 0, 0] as V3))) : keep ? [new THREE.Color(.42, .82, .86), new THREE.Color(.28, .80, .95), new THREE.Color(.50, .30, .95), new THREE.Color(.60, 1, .95)] : [new THREE.Color(1, .50, .16), new THREE.Color(1, .62, .24), new THREE.Color(1, .60, .20), new THREE.Color(1, .85, .55)] },
   };
   const mk = (frag: string, extra: Record<string, THREE.IUniform> = {}, side: THREE.Side = THREE.DoubleSide) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms: { ...U, ...extra }, side });
   // the moon shards: the painted moon's grey-blue, so they do not read as holes against the dark roofs
@@ -140,8 +148,8 @@ export async function makePlaza(name: string): Promise<Plaza> {
   // contact shadows: the plaza on the ground, the smith on the floor
   const blob = (rad: number, a: number, inner: number) => { const m = new THREE.Mesh(new THREE.CircleGeometry(rad, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true,
     vertexShader: 'varying vec2 q; void main(){ q = uv - .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: `precision mediump float; varying vec2 q; void main(){ float a = ${a.toFixed(2)} * smoothstep(.5, ${inner.toFixed(2)}, length(q)); gl_FragColor = vec4(vec3(.05,.03,.06) * a, a); }` })); scene.add(m); return m; };
-  const ground = keep ? blob(3.0, .82, .33) : blob(5.7, .75, .40); ground.position.set(.12, -.02, .16); ground.renderOrder = -1;
-  const foot = blob(.62, .5, .12); foot.position.y = .212; foot.visible = !keep;
+  const ground = bld ? blob(track.shade ?? 5.6, .75, .40) : keep ? blob(3.0, .82, .33) : blob(5.7, .75, .40); ground.position.set(.12, -.02, .16); ground.renderOrder = -1;
+  const foot = blob(.62, .5, .12); foot.position.y = .212; foot.visible = !keep && !bld;
   const pelvis = root.getObjectByName('pelvis'), ladle = root.getObjectByName('ladle');
   // the two streams of metal
   const sm1 = metal('s1'), sm2 = metal('s2'), cyl = new THREE.CylinderGeometry(.045, .06, 1, 7).translate(0, -.5, 0);
@@ -197,12 +205,34 @@ export async function makePlaza(name: string): Promise<Plaza> {
     L[0].set(0, k.heart.position.y - .2, .35, .72 * br + .45 * level); L[1].set(0, k.cy + .1, .5, 1.15 * br); L[2].set(3.4, .5, 2.2, 1.1); L[3].set(0, k.heart.position.y + .2, 1.2, flash * 2.2);
     root.updateMatrixWorld(true); return f;
   }
+  // ---------- a building told by its json ----------
+  const B = bld ? (() => {
+    const ax = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 0, -1), z: new THREE.Vector3(0, 1, 0) }; // Blender's axes
+    const parts = (track.move ?? []).flatMap(m => { const o = root.getObjectByName(m.n); if (!o) return []; let morph: THREE.Mesh | null = null; o.traverse(c => { if ((c as THREE.Mesh).morphTargetInfluences?.length) morph ??= c as THREE.Mesh; }); return [{ m, o, q: o.quaternion.clone(), p: o.position.clone(), s: o.scale.clone(), ax: ax[m.ax ?? 'z'], morph: morph as THREE.Mesh | null }]; });
+    for (const g of [glows.crystal]) root.traverse(c => { if ((c as THREE.Mesh).material === g) (c as THREE.Mesh).material = glows.heart; });
+    return { parts, emit: (track.emit ?? []).map(e => ({ ...e, at: b2t(e.p), acc: 0 })), lamps: (track.lamps ?? []).map(l => ({ ...l, at: b2t(l.p) })) };
+  })() : null;
+  const span = (on: number[] | undefined, f: number) => on ? sm(on[0], on[1], f) * (1 - sm(on[2], on[3], f)) : 1;
+  function poseBld(t: number) {
+    const b = B!, f = (t % dur) * track.fps, turn = 2 * Math.PI * t / dur, beat = track.beat ? span(track.beat, f) : 0;
+    U.t.value = t; U.strike.value = beat; U.pump.value = beat;
+    for (const { o, p, q, s } of b.parts) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); }
+    for (const { m, o, ax, morph } of b.parts) { const k = span(m.on, f), w = turn * (m.c ?? 1) + (m.p ?? 0), a = m.a ?? 1;
+      if (m.t === 'spin') o.quaternion.premultiply(q1.setFromAxisAngle(ax, m.on ? a * k : w));
+      else if (m.t === 'swing') o.quaternion.premultiply(q1.setFromAxisAngle(ax, a * k * Math.sin(w)));
+      else if (m.t === 'bob') o.position.addScaledVector(ax, a * k * Math.sin(w));
+      else if (m.t === 'rise') o.position.addScaledVector(ax, a * k);
+      else if (morph?.morphTargetInfluences) { const j = morph.morphTargetInfluences; j[0] = Math.cos(w) * a * (1 + .6 * beat); j[1] = -Math.sin(w) * a * (1 + .6 * beat); } }
+    b.lamps.forEach((l, i) => { if (i < 4) U.lp.value[i].set(l.at.x, l.at.y, l.at.z, l.w * (1 - (l.fl ?? 0) * (.5 + .5 * Math.sin(t * 11.3 + i * 2) * Math.sin(t * 7.1 + i))) + (l.hit ?? 0) * beat); });
+    root.updateMatrixWorld(true); return f;
+  }
   let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const spark = (p: THREE.Vector3, sp: number, up: number, life: number, s: number, k: number) => { if (sparks.length > 108) return; const a = rnd() * 6.283, q = Math.sqrt(rnd()) * sp; sparks.push({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * q, vy: up * (.45 + rnd() * .75), vz: Math.sin(a) * q, life: life * (.6 + rnd() * .6), age: 0, s: s * (.7 + rnd() * .6), k }); };
   const puff = (p: THREE.Vector3, vx: number, vy: number, life: number, s: number, k: number) => { if (puffs.length >= PU.n) return; puffs.push({ x: p.x + (rnd() - .5) * .12, y: p.y, z: p.z + (rnd() - .5) * .12, vx: vx * (.8 + rnd() * .4), vy: vy * (.8 + rnd() * .4), vz: 0, life, age: 0, s, k }); };
   let acc = { smoke: 0, ember: 0, drip: 0, steam: 0 };
   function step(dt: number, f: number, pumpK: number) {
     const every = (k: keyof typeof acc, rate: number, fn: () => void) => { acc[k] += dt * rate; while (acc[k] >= 1) { acc[k]--; fn(); } };
+    if (B) { for (const e of B.emit) { const k = span(e.on, f); if (k < .05) continue; e.acc += dt * e.r * k; while (e.acc >= 1) { e.acc--; if (e.k === 'smoke') puff(e.at, .5, .55, 3, .34, 0); else spark(e.at, e.k === 'mote' ? .55 : .35, e.k === 'mote' ? .8 : 1.2, 1.4, .055, e.k === 'mote' ? 2 : 1); } } } else
     if (keep) {     // motes of the Rift climb out of both hearts
       every('ember', 5, () => spark(rnd() < .55 ? K!.heart.position : K!.core.position, .55, .8, 1.5, .055, 2));
     } else {
@@ -231,7 +261,7 @@ export async function makePlaza(name: string): Promise<Plaza> {
   const pumpAt = (f: number) => { const p = track.pump, x = f / 6, i = Math.floor(x) % (p.length - 1), k = x - Math.floor(x); return p[i] + (p[i + 1] - p[i]) * k; };
   const billetHeat = (f: number) => f < 160 ? .97 - .47 * (f / 160) : f < 205 ? .50 : f < 285 ? .50 + .50 * sm(205, 285, f) : 1 - .03 * ((f - 285) / 75);
   function pose(t: number) {
-    if (K) return poseKeep(t);
+    if (K) return poseKeep(t); if (B) return poseBld(t);
     const f = (t % dur) * track.fps; mixer.setTime(t % dur); root.updateMatrixWorld(true);
     // the fire answers the bellows: bright while the boards close
     const pu = Math.max(0, Math.min(1, (pumpAt(Math.max(0, f - 3)) - pumpAt((f + 3) % F)) * 7 + .15));
