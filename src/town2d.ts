@@ -47,12 +47,14 @@ const SMALL = new Set(['armory', 'shrine', 'workshop', 'beacon', 'plot']);
 const TAP = 0.42, growth = (sc: number) => 0.94 + (Math.min(1.24, sc) - 0.92) * 0.375;
 /** Buildings that are animated 3D plazas (plaza3d.ts). Their still is a frame of the same model, cropped the same way, so
  *  it stands in while the model loads, under reduced data, and without WebGL. */
-interface Live { /** model name in /models/plaza */ name: string; still: string; /** picture width / the disc's width */ k: number; /** where the disc's centre sits in the picture's height */ foot: number; /** width of the plot it stands on, in plot widths */ on(l: Look): number }
+interface Live { /** model name in /models/plaza */ name: string; still: string; /** picture width / the disc's width */ k: number; /** where the disc's centre sits in the picture's height */ foot: number; /** width of the plot it stands on, in plot widths */ on(l: Look): number; /** what a tap hits above the disc: half its width and its height, as shares of the picture */ body?: [number, number] }
 const FURNACE: Live = { name: 'furnace', still: '/img/v30/plaza-furnace.webp?v=2', k: 11.4 / 10, foot: 7.9 / 11.4, on: () => 1 };
 /** v31: the Keep is a citadel on the painted arena's dais, in three looks. Its disc is the arena's floor. */
 const KEEPS: Live[] = [1, 2, 3].map(n => ({ name: `keep${n}`, still: `/img/v30/plaza-keep${n}.webp?v=1`, k: 14.2 / 10, foot: 10.9 / 14.2, on: l => l.floor / l.rx }));
+/** v31: the other places used every session. What they do is in their json (art-src/plaza/bld.py) */
+const YARDS: Record<string, Live> = Object.fromEntries(([['vault', [0.33, 0.60]], ['hall', [0.31, 0.60]], ['gate', [0.36, 0.52]]] as [string, [number, number]][]).map(([n, body]) => [n, { name: n, still: `/img/v31/plaza-${n}.webp?v=1`, k: 11.4 / 10, foot: 7.9 / 11.4, on: () => 1, body }]));
 const keepLook = (lv: number) => KEEPS[lv >= 7 ? 2 : lv >= 4 ? 1 : 0];
-const liveOf = (key: string, lv = 1): Live | null => key === 'furnace' ? FURNACE : key === 'keep' ? keepLook(lv) : null;
+const liveOf = (key: string, lv = 1): Live | null => key === 'furnace' ? FURNACE : key === 'keep' ? keepLook(lv) : YARDS[key] ?? null;
 /** v30: new land is a rock of its own that docks to the island (art-src/plaza/land.py). It carries two pads: slots 8, 9 on
  *  the south shelf (Keep 3), 10, 11 on the far ledge (Keep 5). mid: the point between its pads in the picture; dist: how far apart
  *  they are, as a share of the picture's width. */
@@ -92,13 +94,17 @@ export function createTown(opts: TownOpts): Town | null {
   import('./town2dglow').then(m => { if (!alive) return; glow = m.makeGlow(world, look); kick(); }).catch(() => { /* unlit Town */ });
 
   // ---------- live plazas (three.js models, lazy) ----------
+  let queue: Promise<unknown> = Promise.resolve();
   type Spr = typeof spr extends Map<string, infer T> ? T : never;
   /** takes the model off its still */
   function unlive(o: Spr) { o.watch?.disconnect(); o.watch = undefined; if (o.live && o.live !== 'loading') { o.live.canvas.remove(); o.live.dispose(); } o.live = undefined; o.turn++; }
   function goLive(o: Spr) {
     const def = o.def!, turn = o.turn;
     if (o.live || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return; o.live = 'loading';
-    import('./plaza3d').then(m => m.makePlaza(def.name)).then(p => {
+    // one at a time, the Keep and the Furnace first, so the Town stays quick to the touch while they arrive
+    const load = () => alive && o.turn === turn ? import('./plaza3d').then(m => m.makePlaza(def.name)) : Promise.reject(new Error('gone'));
+    const mine = YARDS[o.key] ? queue.then(() => new Promise(res => setTimeout(res, 120))).then(load) : load(); queue = Promise.allSettled([queue, mine]);
+    mine.then(p => {
       if (!alive || spr.get(o.key)?.el !== o.el || o.turn !== turn) { p.dispose(); return; }
       o.live = p; p.level(o.lv, o.key === 'keep' ? keepGrowth(o.lv) : 1); sprites.appendChild(p.canvas);
       // the canvas is the picture's double: it follows every class (tap, drop, lift, ring) and position the still gets
@@ -112,11 +118,13 @@ export function createTown(opts: TownOpts): Town | null {
     const ok = p.draw(rd() ? 0.8 : t); if ((o.el.style.opacity === '0') !== ok) o.el.style.opacity = ok ? '0' : '';
     p.canvas.classList.toggle('lost', !ok);
   }
-  let gap = 16, lite = false, turnNo = 0; // the usual time between frames; on a slow device the plazas take turns
+  let gap = 16, lite = 0, turnNo = 0; // the usual time between frames. 1: the plazas share the frames by halves; 2: they take turns
   function drawPlazas(t: number) {
     if (document.querySelector('.modal')) return; // a sheet covers the Town
     const live = [...spr.values()].filter(o => o.live && o.live !== 'loading');
-    for (const o of lite && !rd() && live.length > 1 ? [live[turnNo++ % live.length]] : live) { const p = o.live; if (!p || p === 'loading' || o.el.classList.contains('none') || o.el.classList.contains('gone')) continue;
+    if (lite === 1) turnNo++;
+    const half = live.filter((_, i) => (i + turnNo) % 2 === 0);
+    for (const o of rd() || !lite || live.length < 2 ? live : lite === 2 ? [live[turnNo++ % live.length]] : half) { const p = o.live; if (!p || p === 'loading' || o.el.classList.contains('none') || o.el.classList.contains('gone')) continue;
       const x = o.el.offsetLeft + tx, w = o.el.offsetWidth, y = o.el.offsetTop - w + ty; if (x > W0 || x + w < 0 || y > H0 || y + w < 0) continue;
       show(o, p, t); }
   }
@@ -317,9 +325,9 @@ export function createTown(opts: TownOpts): Town | null {
     if (labelsDirty) syncLabels();
     // the light breathes at ~30 fps; under reduced motion it is drawn once and holds still
     if (glow && (now - last > 33 || last === 0)) { last = now; glow.render(rd() ? 0 : (now - t0) / 1000); }
-    if (lastT) { gap += (Math.min(250, now - lastT) - gap) * 0.12; lite = lite ? gap > 24 : gap > 48; }
+    if (lastT) { gap += (Math.min(250, now - lastT) - gap) * 0.12; lite = gap > 48 ? 2 : gap > (lite ? 19 : 25) ? Math.max(1, lite === 2 && gap > 30 ? 2 : 1) : 0; }
     lastT = now;
-    if (now - lastP > (lite ? 62 : 31) || lastP === 0) { lastP = now; drawPlazas((now - t0) / 1000); }
+    if (now - lastP > (lite === 2 ? 62 : 31) || lastP === 0) { lastP = now; drawPlazas((now - t0) / 1000); }
     if (!rd() || labelsDirty) raf = requestAnimationFrame(tick);
   }
   const onVis = () => { if (!document.hidden) kick(); };
@@ -342,7 +350,7 @@ export function createTown(opts: TownOpts): Town | null {
       const d = spr.get(e.dataset.key!)?.def; if (!d) return true;
       const b = e.getBoundingClientRect(), u = (cx - b.left) / b.width - 0.5, v = (cy - b.top) / b.height - d.foot;
       if (e.dataset.key === 'keep') { const i = KEEPS.indexOf(d); return v < 0.16 && v > -KEEP_TOP[i] && Math.abs(u) < (v > -KEEP_NECK[i] ? 0.17 : 0.09); } // the citadel; the arena round it answers below
-      return (u / 0.44) ** 2 + (v / 0.27) ** 2 < 1 || (Math.abs(u) < 0.24 && v < 0 && v > -0.55);
+      return (u / 0.44) ** 2 + (v / 0.27) ** 2 < 1 || (Math.abs(u) < (d.body?.[0] ?? 0.24) && v < 0 && v > -(d.body?.[1] ?? 0.55));
     };
     const el = document.elementsFromPoint(cx, cy).find(e => e instanceof HTMLImageElement && e.classList.contains('t2b') && !e.classList.contains('gone') && solid(e)) as HTMLImageElement | undefined;
     if (el?.dataset.key) return el.dataset.key;

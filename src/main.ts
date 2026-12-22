@@ -40,6 +40,8 @@ import { refreshSheet } from './grid';
 // Art that was redrawn after launch carries a revision so browsers drop the cached copy.
 // v18: the small chest everywhere is the closed render the Vault uses; gear icons and the Rift Heart are one rendered set (public/img/v18).
 // v22: the town's buildings from the owner's concept sheets (06 and 07): Keep, Furnace and Temple have three looks, the rest one
+/** buildings that are one live model at every level (town2d.ts): their sheet shows the same model, and promises no new look */
+const LIVE_THUMB = new Set(['furnace', 'hall', 'gate']);
 const V22_LV = new Set(['keep', 'furnace', 'vault']);
 const v22b = (n: string) => { const m = /^b-([a-z]+)-(\d)-sm$/.exec(n); return m ? `/img/v22/b-${m[1]}${V22_LV.has(m[1]) ? `-${m[2]}` : ''}.webp?v=1` : null; };
 const ART = (n: string) => v22b(n) ?? (n === 'chest-sm' ? '/img/v18/chest-sm.webp' : n === 'heart-sm' ? '/img/v18/heart.webp' : /^item-\d+-sm$/.test(n) ? `/img/v18/${n.slice(0, -3)}.webp` : `/art/v3/${n}.webp${/^(ic-|bg-|map|rg-|fl-)/.test(n) ? '?r=12' : /^(hub-|b-|enemy-|rp-|key-|story-|forge|chest|arena|npc-|ui-plot)/.test(n) ? '?r=11' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^av-/.test(n) ? '?r=7' : ''}`);
@@ -620,8 +622,8 @@ function buildingSheet(id: BId) {
     : max ? '<p class="bs-max">Highest level</p>'
     : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>`;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="bs-top">${id === 'keep' ? `<img class="bs-thumb keep-now" src="/img/v30/keep-thumb${stageOf(l)}.webp?v=1" alt="">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', 'bs-thumb', '')}
-      <div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}${!max && l && stageOf(next) > stageOf(l) ? '<span class="bs-look">New look at the next level</span>' : ''}</p>
+    <div class="bs-top">${id === 'keep' ? `<img class="bs-thumb keep-now" src="/img/v30/keep-thumb${stageOf(l)}.webp?v=1" alt="">` : l && LIVE_THUMB.has(id) ? `<img class="bs-thumb keep-now" src="/img/v31/thumb-${id}.webp?v=1" alt="">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', 'bs-thumb', '')}
+      <div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}${!max && l && !LIVE_THUMB.has(id) && stageOf(next) > stageOf(l) ? '<span class="bs-look">New look at the next level</span>' : ''}</p>
       <p class="bs-what">${BUILD_WHAT[id] ?? d.what.split('. ')[0].replace(/\.?$/, '.')}</p></div></div>
     <p class="bs-fx">${effectLine(id, l, max ? null : next)}</p>
     ${st ? `<div class="bs-store"><span>Stored <b>${st.ore}</b> ore, <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}

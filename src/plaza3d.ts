@@ -85,11 +85,11 @@ void main(){ vec2 q = vec2(vP.x - mouth.x, vP.y - mouth.y + .62); float s = 1. +
   rune: `void main(){ float a = atan(vP.z, vP.x) / 6.2832 + .5; float w = pow(.5 + .5 * cos(6.2832 * (a - t / 12.)), 5.); gl_FragColor = vec4(mix(vec3(.43,.26,.72), vec3(.80,.62,1.), w), 1.); }`,
   // rift power runs out of the kiln to each machine
   circuit: `uniform vec3 kiln; void main(){ float d = distance(vP.xz, kiln.xz); float w = pow(.5 + .5 * sin(d * 2.6 - t * 3.6651914), 4.); gl_FragColor = vec4(mix(vec3(.10,.44,.47), vec3(.62,1.,.95), w), 1.); }`,
-  // lamplight behind leaded glass; it stays warm, and lifts a little while the Rift answers
-  window: `uniform float strike; void main(){ float k = n3(vec3(floor(vP.xz * 1.5) * 7.3, t * .8)) * .5 + n3(vP * 3.) * .5; vec3 c = mix(vec3(.80,.34,.10), vec3(1.,.72,.30), smoothstep(.30,.62,k)); gl_FragColor = vec4(mix(c, vec3(.74,1.,.96), strike * .22), 1.); }`,
+  // lamplight behind leaded glass; it flares white-gold in the building's moment
+  window: `uniform float strike; void main(){ float k = n3(vec3(vP.xz * .9, t * .8)) * .5 + n3(vP * 3.) * .5; vec3 c = mix(vec3(.80,.34,.10), vec3(1.,.72,.30), smoothstep(.30,.62,k)); gl_FragColor = vec4(mix(c, vec3(1.,.94,.70), strike * .7), 1.); }`,
   // the Raid Gate's portal: a slow whirl of the Rift that floods the arch in its moment
   portal: `uniform float strike; void main(){ vec2 q = vL.xy; float r = length(q), a = atan(q.y, q.x); float s = n3(vec3(cos(a + r * 1.6 - t * 1.0471976) * 1.6, sin(a + r * 1.6 - t * 1.0471976) * 1.6, r * 1.8 + 4.));
-  float k = s * .75 + .42 - r * .26 + strike * .34; vec3 c = mix(vec3(.10,.07,.22), vec3(.33,.20,.66), smoothstep(.36,.42,k)); c = mix(c, vec3(.16,.62,.78), smoothstep(.54,.60,k)); c = mix(c, vec3(.30,.90,.90), smoothstep(.68,.74,k)); c = mix(c, vec3(.88,1.,.98), smoothstep(.88,.95,k)); gl_FragColor = vec4(c, 1.); }`,
+  float k = s * .75 + .42 - r * .26 + strike * .22; vec3 c = mix(vec3(.10,.07,.22), vec3(.33,.20,.66), smoothstep(.36,.42,k)); c = mix(c, vec3(.16,.62,.78), smoothstep(.54,.60,k)); c = mix(c, vec3(.30,.90,.90), smoothstep(.68,.74,k)); c = mix(c, vec3(.88,1.,.98), smoothstep(.88,.95,k)); gl_FragColor = vec4(c, 1.); }`,
   tech: `uniform float strike; void main(){ float b = .5 + .5 * sin(t * 2.0943951); gl_FragColor = vec4(mix(vec3(.17,.80,.77), vec3(.85,1.,.97), .25 * b + .75 * strike), 1.); }`,
 };
 const PV = `attribute vec4 col; attribute float sz; uniform float px; varying vec4 vC; void main(){ vC = col; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = sz * px; }`;
