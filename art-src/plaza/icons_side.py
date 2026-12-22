@@ -41,12 +41,12 @@ for q in (-1, 1):
 add(box('rib', .22, 2.45, .04, RED, M=M @ T(.12, -.25, .43), bevel=.01))
 
 # neighbours: two islets of the broken land and the bridge of light between them
-M = cell(4, 0)
-for x, z, s, t in ((-.88, 1.25, 1.0, 0), (.92, .35, .92, 1)):
+M = cell(4, 0) @ T(-.22, 0, .1, s=.92)
+for x, z, s, t in ((-.52, 1.25, 1.42, 0), (1.12, .42, .86, 1)):
     I = M @ T(x, 0, z, s=s); add(revolve('rock', [(0, -1.05), (.28, -.70), (.62, -.32), (.86, -.05), (.80, .06), (0, .08)], STONE_D, n=9, M=I @ T(rz=x), bevel=.05, kind=1, jitter=.1)); add(revolve('top', [(0, .06), (.80, .06), (.74, .15), (0, .17)], (.58, .40, .24), n=9, M=I @ T(rz=x), bevel=0))
     if t == 0: add(box('t', .46, .46, .62, STONE_W, M=I @ T(-.1, .05, .14), bevel=.04, kind=1)); add(revolve('tr', [(.46, 0), (0, .62)], (.30, .34, .46), n=4, M=I @ T(-.1, .05, .76, rz=math.pi / 4), bevel=.03)); glow(box('w', .15, .04, .24, (1, 1, 1), M=I @ T(-.1, -.19, .28), bevel=0, material='window'))
     else: add(box('t', .62, .46, .36, WOOD, M=I @ T(.1, .05, .14), bevel=.04, kind=.5)); add(slab([(-.45, 0), (.45, 0), (0, .46)], .62, RED, I @ T(.1, .05, .50), bevel=.03)); glow(box('w', .15, .04, .20, (1, 1, 1), M=I @ T(.1, -.19, .20), bevel=0, material='window'))
-glow(tube('br', [M @ Vector(p) for p in ((-.35, -.35, 1.42), (.02, -.45, 1.40), (.35, -.42, 1.05), (.55, -.35, .55))], .10, (1, 1, 1), n=6, bevel=0, material='tech'))
+glow(tube('br', [M @ Vector(p) for p in ((.10, -.75, 1.46), (.45, -.80, 1.42), (.72, -.72, 1.05), (.86, -.50, .60))], .13, (1, 1, 1), n=6, bevel=0, material='tech'))
 
 join(S, 'plaza'); by = {}
 for o in G: by.setdefault(o.data.materials[0].name, []).append(o)

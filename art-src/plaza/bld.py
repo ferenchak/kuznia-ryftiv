@@ -5,7 +5,7 @@ import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 OUT, NAME = sys.argv[1:3]; reset(); sc = bpy.context.scene; sc.render.fps = 30; sc.frame_start = 0; sc.frame_end = 1; rnd.seed(11)
-S, runes = runes_disc(); G = []; MOV = {}; HANG = []; F0 = .2
+S, runes = runes_disc(); N0 = len(S); G = []; MOV = {}; HANG = []; F0 = .2
 TEAL, SLATE, RED = (.20, .40, .41), (.25, .31, .37), (.56, .20, .19)
 J = {'kind': 'bld', 'frames': 360, 'fps': 30, 'move': [], 'lamps': [], 'emit': []}
 def move(n, t, **k): J['move'].append({'n': n, 't': t, **k})
@@ -20,47 +20,65 @@ WARM, CYAN, VIO = [1, .52, .18], [.25, .85, .9], [.55, .32, .95]
 
 
 def temple():
-    def tier(hw, z, h, slope, col):      # a battered terrace: four corner piers with brass caps, courses between them
-        for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            n = max(3, round(hw * 1.6)); a = math.atan2(sy, sx) + math.pi / 2
-            for c in range(2):
-                for i in range(n):
-                    w = 2 * (hw - .3) / n; x = -hw + .3 + w * (i + .5); r = hw - slope * (c + .5) / 2 - .32
-                    S.append(box('st', w - .03, .62, h / 2 - .02, col if (i + c) % 3 else STONE_W, M=T(0, 0, z + h / 2 * c, rz=a) @ T(x * (1 - slope / hw * c * .5), -r, 0, rx=-math.atan2(slope, h)), kind=1, bevel=.045, rough=.015, jitter=.08))
-        S.append(box('core', 2 * (hw - slope) - .1, 2 * (hw - slope) - .1, .16, STONE_D, M=T(0, 0, z + h - .14), kind=1, bevel=.03))
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                q = hw - .30; S.append(box('pier', .82, .82, h + .10, STONE, M=T(sx * q, sy * q, z), taper=.80, kind=1, bevel=.06)); S.append(box('cap', .78, .78, .26, BRASS, M=T(sx * q, sy * q, z + h + .02), bevel=.06, rough=.02))
-    tier(3.05, F0, 1.15, .28, STONE); tier(2.30, F0 + 1.15, 1.10, .26, STONE_D); tier(1.60, F0 + 2.25, .95, .24, STONE)
-    for sx in (-1, 1):                   # teal glazed panels, as in the painting
-        for y in (-1.0, .2, 1.4): S.append(box('gl', .16, .80, .74, TEAL, M=T(sx * 2.92, y, F0 + .18, ry=sx * -.24), bevel=.04))
-        for x in (1.55, 2.25): S.append(box('gl', .52, .16, .72, TEAL, M=T(sx * x, -2.94, F0 + .18, rx=-.24), bevel=.04))
-        S.append(box('gl', .58, .16, .66, TEAL, M=T(sx * 1.52, -2.20, F0 + 1.36, rx=-.24), bevel=.04))
-    # the stair, between two stringers with lanterns
-    for i in range(9):
-        z = F0 + .25 * (i + 1); S.append(box('step', 1.70, .34, z - F0, BRASS if i % 2 == 0 else (.68, .54, .34), M=T(0, -4.05 + i * .25, F0), bevel=.03, kind=1, jitter=.06))
+    TURN = T(rz=.30); Z1 = F0 + 1.35; Z2 = Z1 + 2.05     # the whole chapel is turned towards the Keep at the end
+    def lancet(M, hw, h, sp, mat='window', rim=STONE_W):  # a pointed window in a stone frame
+        bm = bmesh.new(); bm.faces.new([bm.verts.new((x, 0, z)) for x, z in ogive(hw, h, sp, 5)]); G.append(finish(bm, 'lw', (1, 1, 1), M=M, bevel=0, material=mat))
+        voussoirs(S, hw, h, sp, -.16, .08, .16, rim, M, 4, kind=1, bevel=.03, jitter=0); S.append(box('mull', .07, .08, h - .12, STONE_D, M=M @ T(0, -.03), bevel=0))
+    def course(hw, z, h, n, col, w_=.6):                 # one ring of large blocks
+        for q in range(4):
+            for i in range(n):
+                w = 2 * hw / n; S.append(box('st', w - .04, w_, h - .03, col if (i + q) % 3 else STONE_W, M=T(0, 0, z, rz=q * math.pi / 2) @ T(-hw + w * (i + .5), -hw + w_ / 2), kind=1, bevel=.06, rough=.02, jitter=.08))
+    def spire(x, y, z, w, h, roof):                      # a corner buttress with its slate needle
+        S.append(box('but', w, w, h, STONE, M=T(x, y, z), taper=.86, kind=1, bevel=.06, rough=.015)); S.append(box('bcp', w * 1.08, w * 1.08, .18, STONE_W, M=T(x, y, z + h), kind=1, bevel=.05))
+        S.append(revolve('nd', [(w * .66, 0), (w * .30, roof * .45), (0, roof)], SLATE, n=4, M=T(x, y, z + h + .18, rz=math.pi / 4), bevel=.03)); S.append(revolve('fn', [(0, -.08), (.09, .05), (0, .32)], BRASS, n=6, M=T(x, y, z + h + .16 + roof), bevel=0))
+    # the ground tier: two courses, a cornice, blind arches with teal light
+    course(2.85, F0, .62, 5, STONE); course(2.72, F0 + .62, .55, 4, STONE_D); S.append(box('corn', 5.7, 5.7, .20, STONE_W, M=T(0, 0, Z1 - .20), kind=1, bevel=.06))
     for sx in (-1, 1):
-        for i in range(5): S.append(box('string', .46, .56, .42 + .50 * i, STONE_W if i % 2 else STONE, M=T(sx * 1.10, -4.05 + i * .50, F0), kind=1, bevel=.05))
-        lantern(S, G, T(sx * 1.10, -4.05, F0 + .42), 'tech', 1.5); lantern(S, G, T(sx * 1.10, -3.05, F0 + 1.42), 'tech', 1.3); lantern(S, G, T(sx * 3.75, -2.4, F0), 'rune', 1.5)
-    # the door: an arch round a lit keyhole
-    D = T(0, -2.02, F0 + 2.22)
-    S.append(box('door', 1.75, .5, 2.1, STONE_D, M=D @ T(0, .38, 0), kind=1, bevel=.05)); voussoirs(S, .78, 1.95, .95, -.10, .42, .30, STONE_W, D, 4, kind=1, bevel=.04); voussoirs(S, .70, 1.84, .92, -.04, .36, .09, BRASS, D, 7, bevel=0, jitter=0)
-    bm = bmesh.new(); bm.faces.new([bm.verts.new((x, .10, z)) for x, z in ogive(.70, 1.84, .92, 7)]); S.append(finish(bm, 'leaf', (.40, .28, .16), M=D, bevel=0))
-    kh = [(.34 * math.sin(a), 1.16 + .34 * math.cos(a)) for a in [math.radians(d) for d in range(-150, 151, 25)]]; pts = [(-.30, .22)] + kh + [(.30, .22)]
+        lancet(T(sx * 1.92, -2.88, F0 + .10), .30, 1.0, .55, 'tech')
+        for y in (-1.2, .5): lancet(T(sx * 2.88, y, F0 + .10, rz=sx * math.pi / 2), .32, 1.0, .55, 'tech')
+        for y in (-2.62, 2.62): spire(sx * 2.62, y, F0, .92, 2.10 if y < 0 else 2.5, 1.45)
+    # the chapel: walls, tall lit lancets, a gable over the door
+    course(1.95, Z1, .72, 3, STONE, .5); course(1.92, Z1 + .72, .66, 4, STONE_W, .5); course(1.90, Z1 + 1.38, .55, 3, STONE, .5); S.append(box('corn2', 4.05, 4.05, .18, STONE_W, M=T(0, 0, Z2 - .10), kind=1, bevel=.05))
+    for sx in (-1, 1):
+        for y in (-.85, .55): lancet(T(sx * 1.98, y, Z1 + .25, rz=sx * math.pi / 2), .32, 1.45, .85)
+        lancet(T(sx * 1.38, -1.98, Z1 + .30), .20, 1.20, .75)
+        for y in (-1.80, 1.80): spire(sx * 1.80, y, Z1, .62, 2.45, 1.25)
+    # the stair climbs between two stringers with lanterns
+    for i in range(7):
+        z = .22 * (i + 1) - .19; S.append(box('step', 1.75, .36, max(.06, z), (.68, .56, .38) if i % 2 else STONE_W, M=T(0, -4.15 + i * .27, F0), bevel=.03, kind=1, jitter=.05))
+    for sx in (-1, 1):
+        for i in range(3): S.append(box('string', .44, .66, .40 + .46 * i, STONE if i % 2 else STONE_D, M=T(sx * 1.12, -4.00 + i * .62, F0), kind=1, bevel=.05))
+        lantern(S, G, T(sx * 1.12, -4.00, F0 + .40), 'tech', 1.5); lantern(S, G, T(sx * 3.75, -2.7, F0), 'rune', 1.5)
+    # the door: a gabled porch round a lit keyhole
+    D = T(0, -2.42, Z1 - .02)
+    for sx in (-1, 1): S.append(box('jamb', .40, .95, 1.75, STONE, M=D @ T(sx * .98, .40), kind=1, bevel=.05)); S.append(tube('rake', [D @ Vector((sx * 1.34, -.06, 1.72)), D @ Vector((0, -.06, 3.02))], .16, STONE_W, n=4, bevel=0, kind=1, flat=(1, 1.6)))
+    bm = bmesh.new(); P = [(-1.18, 1.70), (1.18, 1.70), (0, 2.98)]; f_ = [bm.verts.new((x, -.02, z)) for x, z in P]; k_ = [bm.verts.new((x, .90, z)) for x, z in P]; bm.faces.new(f_); bm.faces.new(k_[::-1])
+    for j in range(3): bm.faces.new((f_[j], k_[j], k_[(j + 1) % 3], f_[(j + 1) % 3]))
+    S.append(finish(bm, 'gab', SLATE, M=D, bevel=.02, kind=.6)); S.append(revolve('gf', [(0, -.1), (.12, .06), (0, .42)], BRASS, n=6, M=D @ T(0, 0, 3.02), bevel=0))
+    voussoirs(S, .78, 1.95, 1.05, -.10, .42, .26, STONE_W, D, 4, kind=1, bevel=.04); voussoirs(S, .70, 1.86, 1.02, -.05, .30, .09, BRASS, D, 7, bevel=0, jitter=0)
+    bm = bmesh.new(); bm.faces.new([bm.verts.new((x, .10, z)) for x, z in ogive(.70, 1.86, 1.02, 7)]); S.append(finish(bm, 'leaf', (.36, .25, .15), M=D, bevel=0))
+    kh = [(.32 * math.sin(a), 1.16 + .32 * math.cos(a)) for a in [math.radians(d) for d in range(-150, 151, 25)]]; pts = [(-.29, .22)] + kh + [(.29, .22)]
     bm = bmesh.new(); bm.faces.new([bm.verts.new((x, .04, z)) for x, z in pts]); G.append(finish(bm, 'kh', (1, 1, 1), M=D, bevel=0, material='window'))
     S.append(tube('khr', [Vector((x * 1.16, 0, .72 + (z - .72) * 1.12)) for x, z in pts], .055, BRASS, n=6, M=D, bevel=0, closed=True, side=Vector((0, 1, 0))))
-    # the crown: two halves that part over a well of light, and the key that turns above it
-    zt = F0 + 3.2; S.append(box('neck', 1.75, 1.75, .30, STONE_W, M=T(0, 0, zt), kind=1, bevel=.06)); G.append(box('well', 1.0, 1.0, .05, (1, 1, 1), M=T(0, 0, zt + .30), bevel=0, material='window'))
+    # the crown: a slate roof in two halves that part over a well of light, and the great key above it
+    zt = Z2 + .08; S.append(box('neck', 2.5, 2.5, .34, STONE, M=T(0, 0, zt), kind=1, bevel=.06)); G.append(box('well', 1.7, 1.7, .05, (1, 1, 1), M=T(0, 0, zt + .34), bevel=0, material='window'))
     for i, sx in enumerate((-1, 1)):
-        part('crown' + 'LR'[i], [box('ch', .82, 1.62, .62, STONE, M=T(sx * .42, 0, zt + .30), taper=.86, kind=1, bevel=.07), box('cb', .62, .50, .74, BRASS, M=T(sx * .38, -.60, zt + .28), bevel=.07), box('ct', .60, 1.22, .28, BRASS, M=T(sx * .38, 0, zt + .92), taper=.8, bevel=.07)], hang=False)
-        move('crown' + 'LR'[i], 'rise', ax='x', a=sx * .46, on=[150, 186, 262, 300])
-    KZ = zt + 2.55; r = [Vector((.44 * math.cos(q), 0, .44 * math.sin(q))) for q in [2 * math.pi * i / 20 for i in range(20)]]
-    K = [tube('bow', r, .105, BRASS, n=8, M=T(0, 0, .62), bevel=0, closed=True, side=Vector((0, 1, 0))), tube('shank', [(0, 0, .16), (0, 0, -1.05)], .095, BRASS, n=8, bevel=0), box('b1', .46, .13, .16, BRASS, M=T(.26, 0, -.98), bevel=.03), box('b2', .34, .13, .16, BRASS, M=T(.20, 0, -.70), bevel=.03), revolve('col', [(0, -.1), (.19, -.06), (.19, .06), (0, .1)], BRASS, n=12, M=T(0, 0, .12), bevel=0)]
-    k = part('key', K); k.location = (0, 0, KZ + .30); k.scale = (1.35,) * 3; g = revolve('glow_keygem', [(0, -.26), (.20, 0), (0, .26)], (1, 1, 1), n=6, M=T(0, 0, .62), bevel=0, material='crystal'); g.parent = k
-    move('key', 'spin', ax='z', c=2); move('key', 'bob', ax='z', a=.10, c=3); move('key', 'rise', ax='z', a=-.42, on=[150, 192, 256, 306])
+        bm = bmesh.new(); lo = [(0, -1.32), (sx * 1.32, -1.32), (sx * 1.32, 1.32), (0, 1.32)]; hi = [(0, -.34), (sx * .34, -.34), (sx * .34, .34), (0, .34)]
+        a = [bm.verts.new((x, y, 0)) for x, y in lo]; m_ = [bm.verts.new((x * .72, y * .72, .42)) for x, y in lo]; c = [bm.verts.new((x, y, 1.25)) for x, y in hi]
+        fs = [a[::-1], c] + [q for u, v in ((a, m_), (m_, c)) for q in [(u[j], u[(j + 1) % 4], v[(j + 1) % 4], v[j]) for j in range(4)]]
+        for q in fs: bm.faces.new(q)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        part('crown' + 'LR'[i], [finish(bm, 'cr', SLATE, M=T(0, 0, zt + .36), bevel=.03, kind=.5), box('ct', .40, .78, .16, BRASS, M=T(sx * .20, 0, zt + 1.58), bevel=.04), box('cs', .12, .12, .42, BRASS, M=T(sx * 1.24, -1.24, zt + .34), taper=.5, bevel=.02), box('cs', .12, .12, .42, BRASS, M=T(sx * 1.24, 1.24, zt + .34), taper=.5, bevel=.02)], hang=False)
+        move('crown' + 'LR'[i], 'rise', d=[round(sx * math.cos(.30), 4), round(sx * math.sin(.30), 4), 0], a=.62, on=[150, 186, 262, 300])
+    KZ = zt + 2.95; r = [Vector((.44 * math.cos(q), 0, .44 * math.sin(q))) for q in [2 * math.pi * i / 20 for i in range(20)]]
+    K = [tube('bow', r, .135, BRASS, n=8, M=T(0, 0, .62), bevel=0, closed=True, side=Vector((0, 1, 0))), tube('shank', [(0, 0, .16), (0, 0, -.90)], .125, BRASS, n=8, bevel=0), box('b1', .50, .19, .19, BRASS, M=T(.27, 0, -.86), bevel=.03), box('b2', .36, .19, .19, BRASS, M=T(.22, 0, -.54), bevel=.03), revolve('col', [(0, -.1), (.23, -.07), (.23, .07), (0, .1)], BRASS, n=12, M=T(0, 0, .12), bevel=0)]
+    k = part('key', K); k.location = (0, 0, KZ); k.scale = (1.5,) * 3; g = revolve('glow_keygem', [(0, -.28), (.22, 0), (0, .28)], (1, 1, 1), n=6, M=T(0, 0, .62), bevel=0, material='crystal'); g.parent = k
+    move('key', 'swing', ax='z', a=.60, c=2); move('key', 'bob', ax='z', a=.10, c=3); move('key', 'rise', ax='z', a=-.45, on=[150, 192, 256, 306])   # it always shows its face
     J['beat'] = [168, 192, 250, 292]; J['view'] = {'w': 11.4, 'h': 11.4, 'up': 7.9, 'disc': 10}
-    lamp([0, -2.9, F0 + 3.1], WARM, .85, fl=.12, hit=.9); lamp([0, -.3, zt + 1.1], WARM, .15, hit=1.5); lamp([-1.6, -3.9, F0 + 1.2], CYAN, .75, fl=.05); lamp([3.6, -2.7, F0 + .7], VIO, .9, fl=.05)
-    emit([0, 0, zt + .5], 'ember', 16, on=[168, 186, 250, 280]); emit([0, 0, KZ + .5], 'mote', 2)
+    lamp([0, -3.4, Z1 + 1.1], WARM, .95, fl=.12, hit=.9); lamp([0, -.3, zt + 1.3], WARM, .15, hit=1.7); lamp([-1.9, -3.9, F0 + .7], CYAN, .7, fl=.05); lamp([3.7, -2.9, F0 + .7], VIO, .9, fl=.05)
+    emit([0, 0, zt + .7], 'ember', 18, on=[168, 186, 250, 280]); emit([0, 0, KZ + .5], 'mote', 2)
+    for o in S[N0:] + G + [MOV['crownL'], MOV['crownR']]: o.data.transform(TURN)
+    for e in J['lamps'] + J['emit']: e['p'] = [round(v, 3) for v in TURN @ Vector(e['p'])]
 
 
 def hall():
@@ -109,8 +127,17 @@ def hall():
     C = f(hl * .30, 0, H + .92 + RISE)
     for q in (-1, 1): S.append(box('bp', .16, .16, 1.0, WOOD, M=C @ T(0, q * .42), bevel=.03, kind=.5))
     S.append(revolve('bc', [(.78, 0), (.42, .34), (0, .72)], SLATE, n=4, M=C @ T(0, 0, .98, rz=math.pi / 4), bevel=.04)); S.append(revolve('bf', [(0, -.1), (.08, 0), (0, .22)], BRASS, n=6, M=C @ T(0, 0, 1.72), bevel=0))
-    bell = part('bell', [revolve('bell', [(.38, -.66), (.30, -.54), (.23, -.22), (.14, -.06), (0, 0)], BRASS, n=16, bevel=0), revolve('clap', [(0, -.74), (.07, -.67), (0, -.60)], IRON, n=8, bevel=0)]); bell.location = (C @ Vector((0, 0, .92))); bell.rotation_euler = (0, 0, C.to_euler().z)
+    bell = part('bell', [revolve('bell', [(.38, -.66), (.30, -.54), (.23, -.22), (.14, -.06), (0, 0)], BRASS, n=16, bevel=0)])
+    clap = part('clap', [revolve('clap', [(0, -.80), (.09, -.71), (0, -.62)], IRON, n=8, bevel=0)]); clap.parent = bell   # a child keeps the bell's own origin at the point it hangs from
+    bell.location = (C @ Vector((0, 0, .92))); bell.rotation_euler = (0, 0, C.to_euler().z)
     move('bell', 'swing', ax='x', a=.62, c=9, on=[196, 214, 262, 330]); J['beat'] = [204, 222, 262, 312]
+    # the oath: two blades of light crossed over the roof while the bell rings, and its runes along the ridge
+    sg = part('sigil', [revolve('sgc', [(0, -.10), (.13, 0), (0, .10)], BRASS, n=8, bevel=0)]); sg.location = (.2, -.9, F0 + H + RISE + 2.35); gl = []
+    for q in (-1, 1): Z = T(0, -.05 * q, 0, ry=q * .70); gl += [box('sb', .20, .07, 1.55, (1, 1, 1), M=Z @ T(0, 0, -.45), taper=.35, bevel=0, material='crystal'), box('sh', .62, .09, .13, (1, 1, 1), M=Z @ T(0, 0, -.52), bevel=0, material='crystal'), box('sp', .13, .08, .40, (1, 1, 1), M=Z @ T(0, 0, -.92), bevel=0, material='crystal')]
+    gl.append(tube('sr', [Vector((1.18 * math.cos(q), 0, 1.18 * math.sin(q))) for q in (2 * math.pi * i / 32 for i in range(32))], .055, (1, 1, 1), n=5, bevel=0, closed=True, side=Vector((0, 1, 0)), material='crystal'))
+    gs = join(gl, 'glow_sigil'); gs.parent = sg; move('sigil', 'grow', a=1, on=[204, 226, 290, 322]); move('sigil', 'bob', ax='z', a=.07, c=4)
+    for sy in (-1, 1):
+        for i in range(6): G.append(box('rr', .30 if i % 2 else .14, .05, .13, (1, 1, 1), M=f(-hl + .35 + i * (L - .7) / 5, sy * .185, H + .80 + RISE), bevel=0, material='tech'))
     # chimney
     c = f(-hl * .45, .55, H + 1.0); S.append(box('chim', .62, .62, 2.35, STONE, M=c, kind=1, bevel=.05, rough=.02)); S.append(box('chc', .80, .80, .22, STONE_W, M=c @ T(0, 0, 2.3), kind=1, bevel=.05)); p = c @ Vector((0, 0, 2.6)); emit([round(v, 2) for v in p], 'smoke', 2.2)
     # the yard: a straw dummy that turns when it is struck, a rack of weapons
@@ -123,7 +150,7 @@ def hall():
     S.append(box('rb', 1.35, .12, .12, WOOD, M=R @ T(0, 0, .80), bevel=.02, kind=.5))
     for i, x in enumerate((-.34, 0, .34)): S.append(box('rs', .09, .05, 1.25, (.62, .64, .70), M=R @ T(x, -.14, .05, rx=-.10), taper=.7, bevel=.01)); S.append(box('rh', .28, .07, .07, BRASS, M=R @ T(x, -.18, .35), bevel=.01))
     lantern(S, G, T(1.55, -3.6, F0), 'rune', 1.5); lantern(S, G, T(-1.9, -3.5, F0), 'tech', 1.5)
-    dp = D @ Vector((0, -1.0, .9)); lamp([round(v, 2) for v in dp], WARM, 1.15, fl=.15, hit=.7); lamp([1.55, -3.9, F0 + .5], VIO, .7, fl=.05); lamp([-1.9, -3.8, F0 + .5], CYAN, .7, fl=.05); wp = f(-.4, -hw - .8, 1.2); lamp([round(v, 2) for v in wp @ Vector((0, 0, 0))], WARM, .5, fl=.1, hit=.5)
+    dp = D @ Vector((0, -1.0, .9)); lamp([round(v, 2) for v in dp], WARM, 1.15, fl=.15, hit=.7); lamp([1.55, -3.9, F0 + .5], VIO, .7, fl=.05); lamp([-1.9, -3.8, F0 + .5], CYAN, .7, fl=.05); lamp([.2, -1.6, F0 + H + RISE + 1.5], CYAN, .10, hit=1.7)   # four lamps at most; emit([.2, -.9, F0 + H + RISE + 2.3], 'mote', 14, on=[210, 226, 280, 310])
     J['view'] = {'w': 11.4, 'h': 11.4, 'up': 7.9, 'disc': 10}
 
 

@@ -15,7 +15,7 @@ const EL = THREE.MathUtils.degToRad(38);
 type V3 = [number, number, number];
 /** A building that needs no code of its own: its json says what turns, sways, bobs, shines and smokes. Every motion makes a whole
  *  number of cycles in the 12 s loop, so the loop has no seam. `on` = [in0, in1, out0, out1] frames: it acts only in that span. */
-interface Move { n: string; t: 'spin' | 'swing' | 'bob' | 'cloth' | 'rise'; ax?: 'x' | 'y' | 'z'; a?: number; c?: number; p?: number; on?: number[] }
+interface Move { n: string; t: 'spin' | 'swing' | 'bob' | 'cloth' | 'rise' | 'grow'; ax?: 'x' | 'y' | 'z'; /** a direction instead of an axis */ d?: V3; a?: number; c?: number; p?: number; on?: number[] }
 interface Lamp { p: V3; c: V3; w: number; /** flicker, 0-1 */ fl?: number; /** added in the moment */ hit?: number }
 interface Emit { p: V3; k: 'smoke' | 'ember' | 'mote'; r: number; on?: number[] }
 interface Track { kind?: 'keep' | 'bld'; move?: Move[]; lamps?: Lamp[]; emit?: Emit[]; /** the building's one moment: rises over frames 0-1, falls over 2-3 */ beat?: number[]; /** radius of the contact shadow */ shade?: number; view?: typeof VIEW; heart?: V3; core?: V3; orbit?: [number, number]; frames: number; fps: number; mouth: V3; spout: V3; pour: V3; flue: V3; hood: V3; anvil: V3; pump: number[]; billet: V3[]; hits: number[] }
@@ -89,7 +89,9 @@ void main(){ vec2 q = vec2(vP.x - mouth.x, vP.y - mouth.y + .62); float s = 1. +
   window: `uniform float strike; void main(){ float k = n3(vec3(vP.xz * .9, t * .8)) * .5 + n3(vP * 3.) * .5; vec3 c = mix(vec3(.80,.34,.10), vec3(1.,.72,.30), smoothstep(.30,.62,k)); gl_FragColor = vec4(mix(c, vec3(1.,.94,.70), strike * .7), 1.); }`,
   // the Raid Gate's portal: a slow whirl of the Rift that floods the arch in its moment
   portal: `uniform float strike; void main(){ vec2 q = vL.xy; float r = length(q), a = atan(q.y, q.x); float s = n3(vec3(cos(a + r * 1.6 - t * 1.0471976) * 1.6, sin(a + r * 1.6 - t * 1.0471976) * 1.6, r * 1.8 + 4.));
-  float k = s * .75 + .42 - r * .26 + strike * .22; vec3 c = mix(vec3(.10,.07,.22), vec3(.33,.20,.66), smoothstep(.36,.42,k)); c = mix(c, vec3(.16,.62,.78), smoothstep(.54,.60,k)); c = mix(c, vec3(.30,.90,.90), smoothstep(.68,.74,k)); c = mix(c, vec3(.88,1.,.98), smoothstep(.88,.95,k)); gl_FragColor = vec4(c, 1.); }`,
+  float k = s * .75 + .42 - r * .26 + strike * .17; vec3 c = mix(vec3(.10,.07,.22), vec3(.33,.20,.66), smoothstep(.36,.42,k)); c = mix(c, vec3(.16,.62,.78), smoothstep(.54,.60,k)); c = mix(c, vec3(.30,.90,.90), smoothstep(.68,.74,k)); c = mix(c, vec3(.80,1.,.97), smoothstep(.92,.98,k));
+  float ink = 0.; for (int i = 0; i < 3; i++) { float e = i == 0 ? .39 : i == 1 ? .57 : .71; ink = max(ink, 1. - smoothstep(.006, .016, abs(k - e))); }
+  float rim = smoothstep(1.25, 1.85, length(vec2(q.x, max(0., q.y - .35)))); gl_FragColor = vec4(mix(c, vec3(.06,.04,.12), ink * .62) * (1. - .62 * rim), 1.); }`,
   tech: `uniform float strike; void main(){ float b = .5 + .5 * sin(t * 2.0943951); gl_FragColor = vec4(mix(vec3(.17,.80,.77), vec3(.85,1.,.97), .25 * b + .75 * strike), 1.); }`,
 };
 const PV = `attribute vec4 col; attribute float sz; uniform float px; varying vec4 vC; void main(){ vC = col; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = sz * px; }`;
@@ -105,7 +107,7 @@ function renderer() {
 }
 
 export async function makePlaza(name: string): Promise<Plaza> {
-  const base = `/models/plaza/${name}`, V = '?v=2';
+  const base = `/models/plaza/${name}`, V = '?v=3';
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const [gltf, track, map] = await Promise.all([loader.loadAsync(`${base}.glb${V}`), fetch(`${base}.json${V}`).then(r => r.json() as Promise<Track>), new THREE.TextureLoader().loadAsync(`${base}.webp${V}`)]);
   map.flipY = false; map.colorSpace = THREE.NoColorSpace; map.anisotropy = 4; map.generateMipmaps = true;
@@ -208,7 +210,7 @@ export async function makePlaza(name: string): Promise<Plaza> {
   // ---------- a building told by its json ----------
   const B = bld ? (() => {
     const ax = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 0, -1), z: new THREE.Vector3(0, 1, 0) }; // Blender's axes
-    const parts = (track.move ?? []).flatMap(m => { const o = root.getObjectByName(m.n); if (!o) return []; let morph: THREE.Mesh | null = null; o.traverse(c => { if ((c as THREE.Mesh).morphTargetInfluences?.length) morph ??= c as THREE.Mesh; }); return [{ m, o, q: o.quaternion.clone(), p: o.position.clone(), s: o.scale.clone(), ax: ax[m.ax ?? 'z'], morph: morph as THREE.Mesh | null }]; });
+    const parts = (track.move ?? []).flatMap(m => { const o = root.getObjectByName(m.n); if (!o) return []; let morph: THREE.Mesh | null = null; o.traverse(c => { if ((c as THREE.Mesh).morphTargetInfluences?.length) morph ??= c as THREE.Mesh; }); return [{ m, o, q: o.quaternion.clone(), p: o.position.clone(), s: o.scale.clone(), ax: m.d ? b2t(m.d) : ax[m.ax ?? 'z'], morph: morph as THREE.Mesh | null }]; });
     for (const g of [glows.crystal]) root.traverse(c => { if ((c as THREE.Mesh).material === g) (c as THREE.Mesh).material = glows.heart; });
     return { parts, emit: (track.emit ?? []).map(e => ({ ...e, at: b2t(e.p), acc: 0 })), lamps: (track.lamps ?? []).map(l => ({ ...l, at: b2t(l.p) })) };
   })() : null;
@@ -221,6 +223,7 @@ export async function makePlaza(name: string): Promise<Plaza> {
       if (m.t === 'spin') o.quaternion.premultiply(q1.setFromAxisAngle(ax, m.on ? a * k : w));
       else if (m.t === 'swing') o.quaternion.premultiply(q1.setFromAxisAngle(ax, a * k * Math.sin(w)));
       else if (m.t === 'bob') o.position.addScaledVector(ax, a * k * Math.sin(w));
+      else if (m.t === 'grow') { o.visible = k > .01; o.scale.multiplyScalar(Math.max(.01, k)); }
       else if (m.t === 'rise') o.position.addScaledVector(ax, a * k);
       else if (morph?.morphTargetInfluences) { const j = morph.morphTargetInfluences; j[0] = Math.cos(w) * a * (1 + .6 * beat); j[1] = -Math.sin(w) * a * (1 + .6 * beat); } }
     b.lamps.forEach((l, i) => { if (i < 4) U.lp.value[i].set(l.at.x, l.at.y, l.at.z, l.w * (1 - (l.fl ?? 0) * (.5 + .5 * Math.sin(t * 11.3 + i * 2) * Math.sin(t * 7.1 + i))) + (l.hit ?? 0) * beat); });

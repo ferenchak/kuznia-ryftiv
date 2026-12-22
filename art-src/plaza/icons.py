@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 OUT = sys.argv[1]; reset(); sc = bpy.context.scene; sc.render.fps = 30; sc.frame_start = 0; sc.frame_end = 1; rnd.seed(3)
 S, G = [], []
+STEEL, STEEL_D = (.37, .42, .53), (.29, .33, .43)
 RED, CREAM, TEAL, GOLD = (.66, .20, .20), (.86, .78, .62), (.18, .45, .46), (.95, .70, .28)
 SIZE = (.90, 1.08, .92, .88, .95, 1.10)
 cell = lambda i, turn=-.45, z=0: T((i - 2.5) * 3.4, 0, z, rx=-.34) @ T(rz=turn, s=SIZE[i])
@@ -25,8 +26,9 @@ add(revolve('coin', [(0, -.08), (.44, -.08), (.5, 0), (.44, .08), (0, .08)], GOL
 
 # heroes: a great helm with a lit visor and a red crest
 M = cell(1, -.42)
-add(revolve('helm', [(.86, 0), (.94, .5), (.98, 1.25), (.90, 1.75), (.62, 2.12), (.25, 2.28), (0, 2.3)], (.52, .52, .60), n=18, M=M, bevel=0, cap=False))
+add(revolve('helm', [(.86, 0), (.94, .5), (.98, 1.25), (.90, 1.75), (.62, 2.12), (.25, 2.28), (0, 2.3)], STEEL, n=18, M=M, bevel=0, cap=False))
 add(revolve('gorget', [(1.12, -.12), (1.12, .10), (.88, .24)], BRASS, n=18, M=M, bevel=.03, cap=False)); add(revolve('browb', [(.93, 1.42), (1.05, 1.45), (1.05, 1.62), (.90, 1.68)], BRASS, n=18, M=M, bevel=.02, cap=False))
+for q in (-1, 1): glow(box('rn', .07, .05, .36, (1, 1, 1), M=M @ T(q * .42, -.80, 1.80, rx=-.62, ry=q * .3), bevel=0, material='tech'))
 add(box('nose', .22, .20, 1.5, BRASS, M=M @ T(0, -.96, .22), bevel=.05))
 for q in (-1, 1):
     glow(box('eye', .60, .10, .20, (1, 1, 1), M=M @ T(q * .42, -.93, 1.10, rz=q * .42), bevel=0, material='tech'))
@@ -53,11 +55,12 @@ add(tube('arch', [Vector((x, 0, q)) for x, q in b], .085, BRASS, n=6, M=M @ T(0,
 
 # forge: an anvil with a hot bar, the hammer leaning on it
 M = cell(4, -.30)
-add(box('stump', 1.5, 1.1, .55, WOOD, M=M, bevel=.08, kind=.5)); add(box('foot', 1.35, .85, .30, (.40, .40, .50), M=M @ T(0, 0, .55), taper=.75, bevel=.05)); add(box('waist', .72, .55, .50, (.40, .40, .50), M=M @ T(0, 0, .82), bevel=.05))
-add(box('face', 1.75, .85, .55, (.50, .50, .60), M=M @ T(.12, 0, 1.28), bevel=.07)); add(revolve('horn', [(.40, 0), (.34, .4), (.16, .85), (0, 1.05)], (.50, .50, .60), n=10, M=M @ T(-.72, 0, 1.56, ry=-math.pi / 2), bevel=0))
+add(box('stump', 1.5, 1.1, .55, WOOD, M=M, bevel=.08, kind=.5)); add(box('foot', 1.35, .85, .30, STEEL_D, M=M @ T(0, 0, .55), taper=.75, bevel=.05)); add(box('waist', .72, .55, .50, STEEL_D, M=M @ T(0, 0, .82), bevel=.05))
+for x in (-.28, .12, .52): glow(box('rn', .10, .04, .30, (1, 1, 1), M=M @ T(x, -.44, 1.40), bevel=0, material='tech'))
+add(box('face', 1.75, .85, .55, STEEL, M=M @ T(.12, 0, 1.28), bevel=.07)); add(revolve('horn', [(.40, 0), (.34, .4), (.16, .85), (0, 1.05)], STEEL, n=10, M=M @ T(-.72, 0, 1.56, ry=-math.pi / 2), bevel=0))
 glow(box('bar', 1.05, .30, .20, (1, 1, 1), M=M @ T(-.05, -.1, 1.84, rz=.15), bevel=.03, material='billet'))
 H = M @ T(.62, -.25, 2.02, ry=.62, rz=.25)
-add(tube('haft', [(0, 0, -.1), (0, 0, 1.55)], .095, WOOD, n=8, M=H, bevel=0, kind=.5)); add(box('hh', 1.05, .56, .56, (.44, .43, .52), M=H @ T(0, 0, -.18), bevel=.08))
+add(tube('haft', [(0, 0, -.1), (0, 0, 1.55)], .095, WOOD, n=8, M=H, bevel=0, kind=.5)); add(box('hh', 1.05, .56, .56, STEEL_D, M=H @ T(0, 0, -.18), bevel=.08))
 for q in (-.40, .40): add(box('hb', .13, .62, .62, BRASS, M=H @ T(q, 0, -.21), bevel=.03))
 
 # temple: a banded chest, ajar, gold light under the lid
