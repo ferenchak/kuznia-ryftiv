@@ -70,7 +70,7 @@ const foes = (n: number) => `${n} more ${n === 1 ? 'foe' : 'foes'}`;
 const CARDS: Card[] = [
   { id: 'whet', name: 'Whetstone', fam: 'Blade', base: 0.15, text: v => `+${pc(v)} damage` },
   { id: 'quick', name: 'Quick hands', fam: 'Blade', base: 0.12, text: v => `+${pc(v)} attack speed` },
-  { id: 'split', name: 'Split shot', fam: 'Blade', base: 1, text: v => `+${Math.round(v)} projectile or swing` },
+  { id: 'split', name: 'Split shot', fam: 'Blade', base: 1, text: v => `+${Math.round(v)} projectiles or swings` },
   { id: 'keen', name: 'Keen edge', fam: 'Blade', base: 0.08, text: v => `+${pc(v)} crit chance, crits deal double` },
   { id: 'reach', name: 'Long reach', fam: 'Blade', base: 0.15, text: v => `+${pc(v)} range and area` },
   { id: 'exec', name: 'Executioner', fam: 'Blade', base: 0.06, text: v => `Finish non-elites under ${pc(v)} health` },
@@ -384,7 +384,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         for (let a = 0; a < 16; a++) y.drawImage(im, pad + Math.round(Math.cos(a * Math.PI / 8) * r), pad + Math.round(Math.sin(a * Math.PI / 8) * r));
         y.globalCompositeOperation = 'source-in'; y.fillStyle = fill; y.fillRect(0, 0, t.width, t.height); x.drawImage(t, 0, 0); };
       ring(pad, '#0b0d14'); ring(inner, col); return (rims[key] = { c, pad }); };
-    const roleCol = (e: Enemy) => e.d.elite ? '#e0b866' : RANGED.has(e.k) ? '#3fe6ff' : '#ffb35a'; // world palette: brass, rift cyan, ember
+    const roleCol = (e: Enemy) => e.d.elite ? '#e0b866' : RANGED.has(e.k) ? '#ff6f91' : '#ffb35a'; // brass, rose for those that shoot, ember; cyan belongs to the hero alone
     // v13: the hero gets a light 2 px outline. A scratch canvas makes the silhouette each frame (the 3D rig changes every frame).
     const scratch = document.createElement('canvas'), sx = scratch.getContext('2d')!;
     function outlined(src: CanvasImageSource, x: number, y: number, w: number, hh: number) {
@@ -611,7 +611,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // fly to the hero along arcs with a coin tick each, then the gate lights up.
     const POP = 0.42, LIFT = 0.24; // everything on the floor rises a hand's breadth before it flies
     function roomClear(label: string, gx: number, gy: number) {
-      roomOpen = true; clearT = 0; sfx('gate'); rig?.cheer(); r3?.cheer(); addFx(P.x, P.y - 90, 0, '#7cf3d4', 1.2, false, label);
+      roomOpen = true; clearT = 0; sfx('gate'); rig?.cheer(); r3?.cheer(); haz.length = 0; clearSay = { text: label, t: 0 }; for (const f of fxs) if (f.kind === 'num') f.life = Math.min(f.life, f.t + 0.12);
       // Room gold grows over the first decade, then only a little (one more per decade), so a 50-room floor pays
       // about ten times a 10-room one for five times the rooms. The depth multiplier comes from main.ts.
       const base = 2 + Math.min(room, 10) + Math.floor(Math.max(0, room - 10) / 10);
@@ -636,7 +636,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (broker && !brokerUsed && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { brokerUsed = true; for (const f of fxs) if (f.plate) f.life = Math.min(f.life, f.t + 0.05); brokerOffer = true; addFx(SPOT.x, SPOT.y, 120, '#b48cff', 0.6, true); pendingOffer++; }
       if (rest && !restUsed && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { restUsed = true; for (const f of fxs) if (f.plate) f.life = Math.min(f.life, f.t + 0.05); restOffer = true; addFx(SPOT.x, SPOT.y, 120, "#ffd27a", 0.6, true); pendingOffer++; }
       if (treasure && !chestOpen && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 125) { chestOpen = true; sfx('chest'); for (const f of fxs) if (f.plate) f.life = Math.min(f.life, f.t + 0.4); const rNow = room; setTimeout(() => { if (!ended && room === rNow && !roomOpen) roomClear('Cache opened', SPOT.x, SPOT.y - 10); }, reduced() ? 0 : 1100); }
-      if (roomOpen) clearT += dt;
+      if (roomOpen) clearT += dt; for (const g of gains) g.t += dt; while (gains.length && gains[0].t > 1.5) gains.shift(); if (clearSay && (clearSay.t += dt) > 1.7) clearSay = null;
       if (introT > 0) introT -= dt;
       if (rnameT > 0) { rnameT -= dt; if (rnameT <= 0) rnameEl.hidden = true; }
       if (cardT > 0) { cardT -= dt; if (cardT <= 0) introEl.hidden = true; }
@@ -1173,13 +1173,17 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     }
     const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+    // What the hero has just picked up, in at most three rows over his head: one row a kind, and it counts up.
+    const gains: { k: string; n: number; name: string; col: string; t: number }[] = []; let clearSay: { text: string; t: number } | null = null;
+    const GI: Record<string, HTMLImageElement> = {}; for (const k of ['ore', 'gold', 'heart', 'key']) { const i = new Image(); i.src = `/img/v36/r-${k}.webp`; GI[k] = i; }
+    function gain(k: string, n: number, name: string, col: string) { const g = gains.find(x => x.k === k); if (g) { g.n += n; g.t = Math.min(g.t, 0.12); } else { gains.push({ k, n, name, col, t: 0 }); if (gains.length > 3) gains.shift(); } }
     function collect(d: Drop) {
       if (d.k === 'xp') { xp += d.v * st.xp() * (P.buffK === 'pull' ? 1.25 : 1); }
-      else if (d.k === 'ore') { ore++; if (d.g) oreRooms++; addFx(P.x, P.y - 40, 0, '#ffd27a', 0.8, false, '+1 ore'); }
-      else if (d.k === 'gold') { bankGold += d.v; addFx(P.x, P.y - 64, 0, '#ffc247', 1, false, `+${d.v} gold`); coinFly(d.x, d.y); }
+      else if (d.k === 'ore') { ore++; if (d.g) oreRooms++; gain('ore', 1, 'ore', '#ffc46a'); }
+      else if (d.k === 'gold') { bankGold += d.v; gain('gold', d.v, 'gold', '#ffd76a'); coinFly(d.x, d.y); }
       else if (d.k === 'heal') P.hp = Math.min(P.max, P.hp + P.max * d.v * (1 + PAS.heal));
-      else if (d.k === 'heart') { hearts++; addFx(P.x, P.y - 88, 0, '#ff8fa3', 1.2, false, 'Rift Heart'); }
-      else if (d.k === 'key') { gkeys++; addFx(P.x, P.y - 112, 0, '#ffd27a', 1.2, false, 'Guild key'); }
+      else if (d.k === 'heart') { hearts++; gain('heart', 1, 'Rift Heart', '#ffb0c8'); }
+      else if (d.k === 'key') { gkeys++; gain('key', 1, 'Guild key', '#ffe2a0'); }
     }
     function finish(left: boolean) {
       if (ended) return; ended = true; introEl.hidden = true;
@@ -1757,6 +1761,19 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // footfall puffs (a fixed pool)
       for (const f of puffs) { if (f.t >= f.life || !vis(f.x, f.y)) continue; const k = f.t / f.life; at(f.x, f.y); ctx.globalAlpha = (1 - k) * 0.32; ctx.fillStyle = f.col; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (0.6 + k), f.r * (0.6 + k) * 0.6, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
       // effects
+      if (gains.length || clearSay) {
+        ctx.save(); const u = pxK; if (d3now) ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b0d14'; ctx.textBaseline = 'middle';
+        const q = d3now ? scr(P.x, P.y, r3!.heroPx + 26) : { x: P.x, y: P.y - 120 };
+        gains.forEach((g, i) => {
+          const y = q.y - (gains.length - 1 - i) * 24 * u - 8 * u, a = Math.min(1, (1.5 - g.t) / 0.3), pop = reduced() ? 1 : 1 + 0.35 * Math.max(0, 1 - g.t / 0.14), txt = g.k === 'heart' || g.k === 'key' ? (g.n > 1 ? `${g.name} x${g.n}` : g.name) : `+${g.n}`;
+          ctx.font = `700 ${Math.round(16 * u)}px Sora, sans-serif`; ctx.textAlign = 'left'; const w = ctx.measureText(txt).width, x0 = q.x - (w + 24 * u) / 2; ctx.globalAlpha = Math.max(0, a);
+          const s = 22 * u * pop; if (GI[g.k].complete && GI[g.k].naturalWidth) ctx.drawImage(GI[g.k], x0 + 9 * u - s / 2, y - s / 2, s, s); ctx.lineWidth = 5 * u; ctx.strokeText(txt, x0 + 24 * u, y); ctx.fillStyle = g.col; ctx.fillText(txt, x0 + 24 * u, y);
+        });
+        if (clearSay) { // the end of a room is said once, under the gate, not on the hero
+          const c = clearSay, rm = reduced(), k = rm ? 1 : Math.min(1, c.t / 0.22), a = Math.min(1, c.t / 0.12, (1.7 - c.t) / 0.35), z = scr(DOOR.x, ROOM_TOP + 90), y = d3now ? Math.max(z.y, H * 0.30) : cam.y + H * 0.30; ctx.globalAlpha = Math.max(0, a); ctx.textAlign = 'center'; ctx.font = `700 ${Math.round(34 * u * (1.25 - 0.25 * k * (2 - k)))}px "Grenze Gotisch", Sora, serif`; ctx.lineWidth = 7 * u; const x = d3now ? W / 2 : P.x; ctx.strokeText(c.text, x, y); ctx.fillStyle = '#ffe9bd'; ctx.fillText(c.text, x, y);
+        }
+        ctx.restore();
+      }
       for (const f of fxs) {
         if (!vis(f.x, f.y, 200)) continue;
         at(f.x, f.y);

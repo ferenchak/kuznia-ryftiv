@@ -49,7 +49,7 @@ function gearSide() {
   const tiles: Tile[] = items.map(i => ({ open: `data-inv="it:${i.id}"`, label: `${i.name}, ${SlotName(i.slot)}, +${ip(i)} power${i.cls ? `, only for a ${CLASSES[i.cls].name.toLowerCase()}` : ''}${G.worn(i.id) ? `, worn by ${short(G.wearerOf(i.id)!.name)}` : ''}`,
     art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, name: `${esc(i.name)}${i.plus ? ` +${i.plus}` : ''}`, tc: RARITY_COLOR[i.rarity], cls: `inv gear ${mine(i.id) ? 'worn' : ''} ${fits(i) ? '' : 'nofit'}`, tier: RARITY_TIER[i.rarity],
     fact: `+${ip(i)}`, mark: mine(i.id) ? `<span class="g17-st on" title="Equipped">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : G.worn(i.id) ? `<span class="gr-by" title="Worn by ${esc(short(G.wearerOf(i.id)!.name))}">${limg(G.heroCut(G.wearerOf(i.id)!), '', '')}</span>` : '' }));
-  const canMerge = S.items.some(x => mergeMates(x.id).length >= 2);
+  const canMerge = S.items.some(x => !G.worn(x.id) && mergeMates(x.id).length >= 2);
   const canBetter = !!h && SLOTS.some(k => { const t = G.bestFor(h, k); return !!t && ip(t) > ipOf(S.items.find(y => y.id === kit[k])); });
   const rail = [...pr, ...[...S.heroes].filter(x => !pr.includes(x)).sort((a, b) => G.heroPower(b) - G.heroPower(a))].slice(0, 14);
   const got = h ? foundArms(S.arms, h.cls) : 0, trade = h ? CLASSES[h.cls].name.toLowerCase() : '';

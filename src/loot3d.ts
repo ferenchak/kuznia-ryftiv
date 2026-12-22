@@ -7,9 +7,9 @@ import type { FoeKit } from './foes3d';
 export type LootKind = 'xp' | 'gold' | 'ore' | 'heal' | 'heart' | 'key';
 /** art: the model; size: its height in room units; hue: its light; cap: how many at once; stand: it stays upright. */
 const KIND: Record<LootKind, { art: number; size: number; hue: number; cap: number; rare?: boolean; flat?: boolean }> = {
-  xp: { art: 81, size: 0.30, hue: 0x18c8bc, cap: 270 }, gold: { art: 80, size: 0.24, hue: 0xffa820, cap: 120, flat: true }, ore: { art: 82, size: 0.46, hue: 0xff9020, cap: 24, rare: true },
-  heal: { art: 83, size: 0.44, hue: 0x30d078, cap: 24 }, heart: { art: 84, size: 0.50, hue: 0xff3468, cap: 12, rare: true }, key: { art: 85, size: 0.56, hue: 0x8a5cff, cap: 12, rare: true } };
-const GLOW: Record<LootKind, number> = { xp: 0x3fe6d0, gold: 0xffb02e, ore: 0xff9a2e, heal: 0x5af0a0, heart: 0xff5a88, key: 0xffd070 };
+  xp: { art: 81, size: 0.37, hue: 0x18c8bc, cap: 270 }, gold: { art: 80, size: 0.24, hue: 0xffa820, cap: 120, flat: true }, ore: { art: 82, size: 0.46, hue: 0xff9020, cap: 24, rare: true },
+  heal: { art: 83, size: 0.44, hue: 0x18b030, cap: 24 }, heart: { art: 84, size: 0.50, hue: 0xff3468, cap: 12, rare: true }, key: { art: 85, size: 0.56, hue: 0x8a5cff, cap: 12, rare: true } };
+const GLOW: Record<LootKind, number> = { xp: 0x3fe6d0, gold: 0xffb02e, ore: 0xff9a2e, heal: 0x6cff6a, heart: 0xff5a88, key: 0xffd070 };
 
 export interface Loot3D {
   /** One thing this frame: x, z on the floor and h above it (room units), k its size (0..1), spin in radians, tilt 0..1. */

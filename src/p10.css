@@ -85,6 +85,6 @@ html body .rl-t.ready { border-color: #ff9a3c; box-shadow: 0 0 0 2px #ff9a3c, 0 
 @media (max-width: 700px) and (max-height: 800px) { html body .forge .stage .stage-art { height: min(210px, 19svh); } html body .forge .stage .stage-art img { height: calc(min(210px, 19svh) - 14px); } }
 /* p10 r15: one line under the room bar says what the next room holds, in its segment's colour */
 html body .holdrun .hr-roomw { position: relative; }
-.hr-next { position: absolute; left: 0; top: calc(100% + 3px); font: 600 11px/1 var(--ui); color: #d6dbe4; text-shadow: 0 1px 2px #000c; white-space: nowrap; pointer-events: none; }
+.hr-next { position: absolute; left: 0; top: calc(100% + 3px); font: 600 13px/1 var(--ui); color: #d6dbe4; text-shadow: 0 1px 2px #000c; white-space: nowrap; pointer-events: none; }
 .hr-next[data-k="boss"] { color: #ff8a7c; } .hr-next[data-k="mini"] { color: #ffb35a; } .hr-next[data-k="elite"] { color: #c8a8ff; }
 .hr-next[data-k="treasure"] { color: #ffc247; } .hr-next[data-k="rest"] { color: #ffd27a; }

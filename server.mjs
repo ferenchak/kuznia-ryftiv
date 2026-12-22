@@ -3,7 +3,7 @@
 // background cut-out for objects) and kept as WebP on the persistent disk (ART_DIR, Railway volume /data).
 import { createServer } from 'node:http';
 import { readFile, stat, mkdir, readdir } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, createReadStream } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
@@ -95,7 +95,15 @@ async function syncArt() {
 // Text and model files go out gzipped. Each is packed once and kept, as the built files do not change while the server runs.
 const packed = new Map(), PACK = new Set(['.html', '.js', '.css', '.svg', '.json', '.bin', '.webmanifest']);
 const pack = file => { let p = packed.get(file); if (!p) { p = readFile(file).then(b => gz(b, { level: 6 })); p.catch(() => packed.delete(file)); packed.set(file, p); } return p; };
-async function send(res, file, longCache, gzipOk = false) {
+async function send(res, file, longCache, gzipOk = false, range = '') {
+  // Sound is served in pieces: Safari plays nothing without it, and no browser can jump inside a file it cannot ask parts of.
+  if (extname(file) === '.mp3') {
+    const { size } = await stat(file), m = /^bytes=(\d*)-(\d*)$/.exec(range), head = { 'content-type': 'audio/mpeg', 'accept-ranges': 'bytes', 'cache-control': longCache ? 'public, max-age=31536000, immutable' : 'no-cache', 'access-control-allow-origin': '*' };
+    if (!m || (!m[1] && !m[2])) { res.writeHead(200, { ...head, 'content-length': size }); createReadStream(file).on('error', () => res.destroy()).pipe(res); return; }
+    const from = m[1] ? +m[1] : Math.max(0, size - +m[2]), to = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+    if (from > to || from >= size) { res.writeHead(416, { 'content-range': `bytes */${size}` }).end(); return; }
+    res.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${size}`, 'content-length': to - from + 1 }); createReadStream(file, { start: from, end: to }).on('error', () => res.destroy()).pipe(res); return;
+  }
   const ext = extname(file), zip = gzipOk && PACK.has(ext), body = await (zip ? pack(file) : readFile(file));
   res.writeHead(200, { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': longCache ? 'public, max-age=31536000, immutable' : 'no-cache', 'access-control-allow-origin': '*',
     ...(PACK.has(ext) ? { vary: 'accept-encoding' } : {}), ...(zip ? { 'content-encoding': 'gzip' } : {}) });
@@ -142,7 +150,7 @@ createServer(async (req, res) => {
       file = join(root, 'index.html');
     }
     // the 3D models and their pictures carry a version in their query, so a browser keeps them until it changes
-    await send(res, file, url.startsWith('/assets/') || (/^\/(models\/(plaza|foes)|img\/v3[015])\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), /\bgzip\b/.test(req.headers['accept-encoding'] || ''));
+    await send(res, file, url.startsWith('/assets/') || (/^\/(models\/(plaza|foes)|img\/v3[015])\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), /\bgzip\b/.test(req.headers['accept-encoding'] || ''), String(req.headers.range || ''));
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('Riftforge listening on', process.env.PORT || 3000, 'art:', ART_DIR);

@@ -15,16 +15,17 @@ import { track } from './analytics';
 // v21 gear crafting (Archero 2): three pieces for the same slot and of the same rarity merge into one of the next
 // rarity. The strongest of the three is kept (its name, look and level); its base power rises by half.
 const MERGE_K = 1.5;
+/** The pieces `id` can merge with: spares, never something a hero is wearing. */
 export function mergeMates(id: string) {
   const S = G.S, i = S.items.find(x => x.id === id); if (!i || rk(i.rarity) >= RARITY.length - 1 || G.listed(i.id)) return [];
-  return S.items.filter(x => x.id !== i.id && x.slot === i.slot && rk(x.rarity) === rk(i.rarity) && !G.listed(x.id)).sort((a, b) => +G.worn(a.id) - +G.worn(b.id) || itemPower(a) - itemPower(b));
+  return S.items.filter(x => x.id !== i.id && x.slot === i.slot && rk(x.rarity) === rk(i.rarity) && !G.listed(x.id) && !G.worn(x.id)).sort((a, b) => itemPower(a) - itemPower(b));
 }
 export function mergeGear(id: string) {
   const S = G.S, i = S.items.find(x => x.id === id), mates = mergeMates(id).slice(0, 2); if (!i || mates.length < 2) return null;
-  const all = [i, ...mates].sort((a, b) => itemPower(b) - itemPower(a)), keep = all[0], used = all.slice(1);
+  // the strongest is kept; if the opened piece is worn, its wearer must be able to hold what comes out, so then it is kept itself
+  const by = G.wearerOf(i.id), all = [i, ...mates].sort((a, b) => itemPower(b) - itemPower(a)), keep = by && !canWear(all[0], by) ? i : all[0], used = all.filter(x => x !== keep);
   keep.rarity = (rk(keep.rarity) + 1) as typeof keep.rarity; keep.power = Math.round(keep.power * MERGE_K); keep.plus = Math.max(...all.map(x => x.plus ?? 0));
-  // a piece in use passes its place to the merged one, if that hero can hold it
-  const by = G.wearerOf(keep.id) ?? used.map(u => G.wearerOf(u.id)).find(Boolean); for (const u of used) G.takeOff(u.id);
+  for (const u of used) G.takeOff(u.id);
   reforge(keep); G.foundArm(keep); if (by && !G.wearerOf(keep.id)) G.equip(by, keep);
   S.items = S.items.filter(x => !used.some(u => u.id === x.id));
   G.save(); sfx('good'); track('gear_merged', { to: keep.rarity });
@@ -34,7 +35,7 @@ export function mergeGear(id: string) {
 export function mergeAll() {
   let n = 0;
   for (let guard = 0; guard < 60; guard++) {
-    const it = [...G.S.items].sort((a, b) => rk(a.rarity) - rk(b.rarity)).find(x => mergeMates(x.id).length >= 2);
+    const it = [...G.S.items].sort((a, b) => rk(a.rarity) - rk(b.rarity)).find(x => !G.worn(x.id) && mergeMates(x.id).length >= 2);
     if (!it || !mergeGear(it.id)) break; n++;
   }
   return n;

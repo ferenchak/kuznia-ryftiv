@@ -1796,7 +1796,7 @@ async function openChestInner(kind: ChestKind) {
   track('chest_opened', { kind, key_type: 'guild' });
   return kind === 'gear' ? openGearChest() : openResChest();
 }
-const againBtn = (k: ChestKind) => { const n = k === 'hero' ? heroCh() : Math.min(S.bkeys ?? 0, k === 'gear' ? gearCh() : resCh()); return n > 0 ? `<button class="btn ghost big" id="again">Next chest<small>${n} left</small></button>` : ''; };
+const againBtn = (k: ChestKind) => { const n = k === 'hero' ? heroCh() : Math.min(S.bkeys ?? 0, k === 'gear' ? gearCh() : resCh()); return n > 0 ? `<button class="btn primary big" id="again">Next chest<small>${n} left</small></button>` : ''; };
 async function openHeroChest() {
   // A testnet hero chest opens free; otherwise a bought Bridge key (with its own chest) is spent.
   const free = (S.hchest ?? 0) > 0;
@@ -1820,7 +1820,7 @@ async function openHeroChest() {
   const o = await chestCeremony(reelT, rar - LO, 'hero'); sfx(rar >= 3 ? 'epic' : 'good');
   lootSheet('hero', o, `<h2 style="--rc:${TIER_COLOR[rar]}"><small>${TIER[hero.rarity]} hero</small>${def.name}</h2><div class="lt lt-card" style="--rc:${TIER_COLOR[rar]}">${cardHTML(hero, hero.base, 'big')}</div>
     <p class="lt-line">${firstPaid ? 'The key turns like it was cut for this lock alone.' : def.line}</p><div class="lt-row"><span class="lt lt-i">${img('heart-sm', 'mimg')}<b>+1</b><small>Rift Heart</small></span></div>
-    <div class="lt-go">${againBtn('hero')}<button class="btn primary big" id="ok">Add to squad</button></div>`);
+    <div class="lt-go">${againBtn('hero')}<button class="btn ${againBtn('hero') ? 'ghost' : 'primary'} big" id="ok">Add to squad</button></div>`);
 }
 const ITEM_W = [60, 30, 9, 1]; // gear chest: Common, Rare, Mythic, Legendary pieces
 /** Two weapons in three are made for a trade, and most of those for a trade you have a hero of. */
@@ -1845,7 +1845,7 @@ async function openGearChest() {
   lootSheet('gear', o, `<h2>Gear for the squad</h2><div class="lt-gear">
     ${got.map((it, i) => ({ it, b: best[i] })).map(({ it, b }, i) => `<div class="lt lt-g${i ? '' : ' top'}" style="--rc:${RARITY_COLOR[it.rarity]}">${itemImg(it.icon, 'mimg')}<span><b>${it.name}</b><small>${RARITY[it.rarity]} ${it.cls ? `weapon for a ${CLASSES[it.cls].name.toLowerCase()}` : slotName(it.slot)}${newArm[got.indexOf(it)] ? ', new in the arsenal' : ''}</small></span><em class="pw">+${it.power} power${it.power > b ? `<i>${b < 0 ? 'New best' : `Better by ${it.power - b}`}</i>` : ''}</em></div>`).join('')}
     <div class="lt lt-g" style="--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<span><b>${relic.name}</b><small>${TIER[relic.r]} relic</small></span>${relic.fresh ? `<em class="up">New, +${relicPowerOf(relic)} power</em>` : ''}</div></div>
-    <div class="lt-go">${againBtn('gear')}<button class="btn primary big" id="ok">Go to squad</button></div>`, 'squad');
+    <div class="lt-go">${againBtn('gear')}<button class="btn ${againBtn('gear') ? 'ghost' : 'primary'} big" id="ok">Go to squad</button></div>`, 'squad');
 }
 async function openResChest() {
   // the reel picks how rich the chest is: Normal, Rich, Hoard, Treasury
@@ -1862,7 +1862,7 @@ async function openResChest() {
   lootSheet('res', o, `<h2>Into the storehouse</h2><div class="lt-row">${it('<i class="coin big"></i>', `+${gold}`, 'Gold')}${it(img('ic-dust-sm', 'mimg'), `+${dust}`, 'Rift Dust')}
     ${[...sum].sort((a, b) => +a[0].split(':')[1] - +b[0].split(':')[1]).map(([key, n]) => { const [el, r] = key.split(':') as [El, string]; return it(matImg(el), `+${n}`, `${RARITY[+r]} ${ELEMENTS[el].name}`, RARITY_COLOR[+r]); }).join('')}${heart ? it(img('heart-sm', 'mimg'), '+1', 'Rift Heart', RARITY_COLOR[3]) : ''}</div>
     ${scroll ? `<p class="lt-line">Recipe scroll: <b>${scroll}</b> is now in the Forge.</p>` : ''}
-    <div class="lt-go">${againBtn('res')}<button class="btn primary big" id="ok">To the Forge</button></div>`, 'forge');
+    <div class="lt-go">${againBtn('res')}<button class="btn ${againBtn('res') ? 'ghost' : 'primary'} big" id="ok">To the Forge</button></div>`, 'forge');
 }
 
 // The chest ceremony: a full-screen moment inside the dimmed Temple (chest35.ts draws it, still pictures of the same

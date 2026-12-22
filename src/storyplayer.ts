@@ -24,7 +24,7 @@ const words = (p: string) => p.split(/\s+/).reduce<string[]>((a, w) => { if (/[\
 
 export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, audio = new Audio(); audio.preload = 'auto';
-  let began = 0, k = Math.max(0, Math.min(parts.length - 1, o.first ?? 0)), stage: StoryStage | null = null, playing = false, waiting = !!o.tale, t = 0, silent = false, dead = false, last = performance.now(), para = -1, shown = 0, ended = false, loading = 0, spans: HTMLElement[] = [], times: number[] = [], starts: number[] = [0, 1], end = 1;
+  let began = 0, k = Math.max(0, Math.min(parts.length - 1, o.first ?? 0)), stage: StoryStage | null = null, playing = false, waiting = !!o.tale, t = 0, silent = false, dead = false, last = performance.now(), para = -1, shown = 0, ended = false, loading = 0, stageP: Promise<StoryStage | null> | null = null, spans: HTMLElement[] = [], times: number[] = [], starts: number[] = [0, 1], end = 1;
   el.innerHTML = `<div class="sp-stage"><img class="sp-poster" alt="" src="${storyPoster(parts[k].id)}"></div><div class="sp-foot">
       <h2 class="sp-title"></h2><div class="sp-read"></div><p class="sp-text" aria-hidden="true"></p>
       <div class="sp-bar"><button class="iconbtn sp-play" type="button"></button><div class="sp-segs"></div><button class="iconbtn sp-voice" type="button"></button><button class="btn sp-next" type="button"></button></div></div>
@@ -54,14 +54,14 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     segs.querySelectorAll<HTMLButtonElement>('button').forEach(b => { b.onclick = () => seek(starts[+b.dataset.j!]); }); showPara(0); bars(); o.onPart?.(P.id);
     silent = false; audio.pause(); audio.src = `/audio/story/${P.id}.mp3`; audio.muted = isMuted(); if (go) { const p = audio.play(); audio.pause(); p?.catch(() => { /* stopped on purpose: it waits for the picture */ }); }
     poster.src = storyPoster(P.id); poster.classList.remove('gone'); playing = false; controls();
-    const ready = (async () => { if (!stage && !dead) { const m = await import('./story3d').catch(() => null); if (dead) return; const s = await m?.storyStage($('.sp-stage'), still).catch(() => null) ?? null; if (dead) { s?.dispose(); return; } stage ??= s; } if (stage && !dead && me === loading) { const s0 = still ? starts[1] * 0.75 : 0; stage.at(s0); const ok = await stage.scene(P.id, starts); if (ok && still) { stage.at(s0); stage.draw(); } if (ok && !waiting && me === loading && !dead) requestAnimationFrame(() => poster.classList.add('gone')); } })();
+    const ready = (async () => { stageP ??= import('./story3d').then(m => dead ? null : m.storyStage($('.sp-stage'), still)).catch(() => null); const s = await stageP; if (dead) return; stage = s; if (stage && !dead && me === loading) { const s0 = still ? starts[1] * 0.75 : 0; stage.at(s0); const ok = await stage.scene(P.id, starts); if (ok && still) { stage.at(s0); stage.draw(); } if (ok && !waiting && me === loading && !dead) requestAnimationFrame(() => poster.classList.add('gone')); } })();
     await Promise.race([ready, new Promise(r => setTimeout(r, 4500))]); if (dead || me !== loading) return; if (go) start();
   }
-  function start() { if (dead) return; if (ended) { ended = false; t = 0; showPara(0); } playing = true; last = performance.now(); if (audio.readyState && Math.abs(audio.currentTime - t) > 0.2) audio.currentTime = t; audio.muted = isMuted(); audio.play().catch(() => { silent = true; }); controls(); }
+  function start() { if (dead) return; if (ended) { ended = false; t = 0; showPara(0); } playing = true; last = performance.now(); if (audio.readyState && Math.abs(audio.currentTime - t) > 0.2) audio.currentTime = t; audio.muted = isMuted(); const me = loading; audio.play().catch(e => { if (me === loading && (e as Error)?.name !== 'AbortError') silent = true; }); /* a pause or a new chapter also ends a play(): that is no broken file */ controls(); }
   function pause() { playing = false; audio.pause(); controls(); }
-  function seek(v: number) { t = v; ended = false; if (audio.readyState) audio.currentTime = Math.min(v, (audio.duration || v + 1) - 0.05); let i = 0; while (i < parts[k].text.length - 1 && t >= starts[i + 1]) i++; showPara(i); stage?.at(t); if (still) stage?.draw(); bars(); if (!playing) start(); }
+  function seek(v: number) { t = v; ended = false; if (audio.readyState) audio.currentTime = Math.min(v, (audio.duration || v + 1) - 0.05); let i = 0; while (i < parts[k].text.length - 1 && t >= starts[i + 1]) i++; showPara(i); stage?.at(still ? starts[i] + (starts[i + 1] - starts[i]) * 0.7 : t); if (still) stage?.draw(); bars(); if (!playing) start(); }
   function finish() { if (o.tale && k < parts.length - 1) { void load(k + 1, true); return; } playing = false; ended = true; audio.pause(); controls(); bNext.focus({ preventScroll: true }); }
-  audio.onerror = () => { silent = true; };
+  audio.onerror = () => { silent = true; }; audio.onplaying = () => { silent = false; };
   function tick(now: number) {
     if (dead) return; requestAnimationFrame(tick); const dt = Math.min(0.25, (now - last) / 1000); last = now; if (!playing) return;
     const live = !silent && !audio.paused && !audio.ended && audio.readyState >= 2; if (silent || live || audio.ended || t >= end - TAIL - 0.05) t += dt; if (live && Math.abs(audio.currentTime - t) > 0.12) t = audio.currentTime; // the file is the master, the page only smooths it
@@ -69,7 +69,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     while (shown < spans.length && t >= times[shown] - 0.04) spans[shown++].classList.add('on'); if (!still) stage?.at(t); bars(); if (t >= end) finish();
   }
   const hide = () => { if (document.hidden && playing) pause(); }; document.addEventListener('visibilitychange', hide);
-  const close = () => { if (dead) return; dead = true; loading++; document.removeEventListener('visibilitychange', hide); audio.pause(); audio.removeAttribute('src'); audio.load(); setTimeout(() => stage?.dispose(), 380); o.onClose(); };
+  const close = () => { if (dead) return; dead = true; loading++; document.removeEventListener('visibilitychange', hide); audio.pause(); audio.removeAttribute('src'); audio.load(); setTimeout(() => void stageP?.then(s => s?.dispose()), 380); o.onClose(); };
   const begin = () => { waiting = false; began = performance.now(); void load(k, true); bPlay.focus({ preventScroll: true }); };
   bPlay.onclick = () => { if (waiting) begin(); else if (playing) pause(); else start(); };
   bNext.onclick = () => { if (waiting) begin(); else if (performance.now() - began < 700) return; /* the second half of a double tap */ else if (o.tale) close(); else if (k < parts.length - 1) void load(k + 1, true); else close(); };
