@@ -65,3 +65,9 @@
 /* the card for new land lies at the foot of the screen, so the land itself stays in sight */
 html body .modal:has(.land-card) { align-items: end; place-items: end center; background: linear-gradient(#0b0d1400 45%, #0b0d14b0) !important; backdrop-filter: none !important; }
 @media (prefers-reduced-motion: reduce) { .t2pad.fresh { animation: none; } }
+
+/* where Guild keys come from (Temple) */
+.k38-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; }
+.k38-list li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid #ffffff1f; }
+.k38-list span { flex: 1; } .k38-list b { display: block; font: 600 16px/1.3 var(--ui); } .k38-list small { display: block; margin-top: 2px; font: 500 14px/1.4 var(--ui); color: #b9c1d2; }
+.k38-list .btn { flex: none; min-height: 44px; }
