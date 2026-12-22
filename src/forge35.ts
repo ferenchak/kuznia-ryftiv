@@ -43,7 +43,7 @@ function say(): { a: string; b: string; go: string; ready: boolean; tone: string
   const r = match(), L = leads(), more = L.known.size + L.fresh.size > 0;
   if (heart.on && mix.length > 1 && !mix.some(k => gr(k) >= 2)) return { a: 'The Rift Heart wants Mythic ore', b: 'Put one Mythic ore in, or take the Heart out.', go: 'Smelt', ready: false, tone: 'no' };
   if (r) { const g = gradeOf(mix), kn = C.knows(r.key); return { a: kn ? r.name : 'A new recipe', b: `${kn ? `${heart.on ? 'Legendary' : RARITY[g]} ${slotName(r.slot)}, up to +${Math.round(r.base * (1 + (heart.on ? 3 : g) * 0.6) * 1.5)} power.` : 'These fuse, and nobody here has made it yet.'}`, go: 'Smelt', ready: true, tone: kn ? 'yes' : 'new' }; }
-  if (!mix.length) return C.empty ? { a: 'The storehouse is empty', b: 'Raids bring ore home.', go: 'Go to the Rift', ready: true, tone: '' } : { a: 'What will you make?', b: RECIPES.some(q => C.knows(q.key) && fillFor(q)) ? 'Pick a piece below, or mix 2 to 4 ore yourself.' : 'Tap 2 to 4 ore below to mix them.', go: 'Pick ore', ready: false, tone: '' };
+  if (!mix.length) return C.empty ? { a: 'The storehouse is empty', b: 'Raids bring ore home.', go: 'Go to the Rift', ready: true, tone: '' } : { a: 'What will you make?', b: RECIPES.some(q => C.knows(q.key) && fillFor(q)) ? 'Pick a piece, or mix 2 to 4 ore yourself.' : 'Tap 2 to 4 ore to mix them.', go: 'Pick ore', ready: false, tone: '' };
   const names = [...new Set(mix.map(k => ELEMENTS[el(k)].name))].join(' and ');
   if (more) return { a: names, b: !L.fresh.size ? 'Gold ore finishes a piece you know.' : !L.known.size ? 'Ore marked ? is untried with this.' : 'Gold makes a known piece, ? is untried.', go: 'Add ore', ready: false, tone: '' };
   return { a: `${names} ${mix.length > 1 ? 'do not fuse' : 'has no partner here'}`, b: mix.length > 1 ? 'Tap an ore in a socket to take it out.' : 'Take it out, or bring other ore home from a raid.', go: 'Smelt', ready: false, tone: 'no' };
@@ -61,9 +61,9 @@ function oreHtml() {
 /** A known recipe that the ore in the sockets can still become. */
 function opens(key: string) { if (!mix.length) return false; const need = rest(RECIPES.find(r => r.key === key)!, mix.map(el)); return !!need?.length && Object.entries(count(need)).every(([e, c]) => total(e as El) >= c); }
 function cardsHtml() {
-  const now = mix.length ? recipeKey(mix.map(el)) : '', kn = RECIPES.filter(r => C.knows(r.key)).map(r => ({ r, miss: lacks(r) })).sort((a, b) => +!!a.miss.length - +!!b.miss.length || b.r.base - a.r.base), hid = RECIPES.length - kn.length;
+  const now = mix.length ? recipeKey(mix.map(el)) : '', kn = RECIPES.filter(r => C.knows(r.key)).map(r => ({ r, miss: lacks(r) })).sort((a, b) => +!!a.miss.length - +!!b.miss.length || b.r.base - a.r.base);
   return kn.map(({ r, miss }) => `<button class="fg-card${r.key === now ? ' on' : opens(r.key) ? ' can' : ''}${miss.length ? ' miss' : ''}" data-make="${r.key}" aria-pressed="${r.key === now}" aria-label="${r.name}, ${slotName(r.slot)}. ${miss.length ? `Needs more ${miss.map(e => ELEMENTS[e].name).join(' and ')}` : `Uses ${r.key.split('+').map(e => ELEMENTS[e as El].name).join(', ')}`}">${C.itemImg(r.icon)}<span><b>${r.name}</b><i>${r.key.split('+').map(e => `<span class="${miss.includes(e as El) ? 'no' : ''}">${C.matImg(e as El)}</span>`).join('')}</i></span></button>`).join('')
-    + (hid ? `<p class="fg-hid"><b>${hid}</b> more to find. Mix ore to discover them.</p>` : '');
+    + RECIPES.filter(r => !C.knows(r.key)).map(r => `<button class="fg-unk" data-unk="${r.key.split('+').length}" aria-label="A ${slotName(r.slot)} not found yet, made of ${r.key.split('+').length} ore">${C.itemImg(r.icon)}<small>${r.key.split('+').length} ore</small></button>`).join('');
 }
 const gradesHtml = () => { const gs = grades(); return gs.length < 2 ? '' : `<div class="fg-grades" role="group" aria-label="Ore grade">${gs.map(g => `<button data-grade="${g}" aria-pressed="${g === grade}" style="--rc:${RARITY_COLOR[g]}"><i></i>${RARITY[g]} <b>${ORDER.reduce((a, e) => a + Math.max(0, left(`${e}:${g}`)), 0)}</b></button>`).join('')}</div>`; };
 
@@ -79,7 +79,7 @@ export function forgeHtml(c: ForgeCtx): string {
         ${C.hearts ? `<button class="fg-heart" aria-pressed="${heart.on}" aria-label="Rift Heart: makes a Legendary piece. Needs one Mythic ore and a strike of 80 or better.">${C.img('heart-sm')}<span>Heart <b>${C.hearts}</b></span></button>` : ''}
         <button class="btn primary big" id="smelt" ${s.ready ? '' : 'disabled'}>${s.go}</button></div></div>
     <div class="fg-right">
-      <div class="fg-know"><h2>You can make</h2><div class="fg-cards">${cardsHtml()}</div></div>
+      <div class="fg-know"><h2>${RECIPES.some(r => C.knows(r.key)) ? 'You can make' : 'Recipes to find'}</h2><div class="fg-cards">${cardsHtml()}</div></div>
       <div class="fg-store"><div class="fg-sh"><h2>Ore</h2>${gradesHtml()}</div><div class="fg-ores">${oreHtml()}</div></div>
       ${C.forged}
     </div></section>`;
@@ -133,7 +133,7 @@ function out(i: number, from: DOMRect) {
 function wire() {
   const all = (s: string, f: (b: HTMLElement) => void) => root!.querySelectorAll<HTMLElement>(s).forEach(b => { b.onclick = () => f(b); });
   all('[data-ore]', b => put(b.dataset.ore!, (b.querySelector('.mat-ic') ?? b).getBoundingClientRect())); all('[data-out]', b => out(+b.dataset.out!, b.getBoundingClientRect()));
-  all('[data-make]', b => make(b.dataset.make!, b)); all('[data-grade]', b => { grade = +b.dataset.grade!; C.sfx('tap'); update(); });
+  all('[data-make]', b => make(b.dataset.make!, b)); all('[data-unk]', b => { C.sfx('tap'); note('Not found yet', `It takes ${b.dataset.unk} ore. Mix them and see what comes out.`); }); all('[data-grade]', b => { grade = +b.dataset.grade!; C.sfx('tap'); update(); });
   all('.fg-heart', () => { heart.on = !heart.on; C.sfx('tap'); update(); }); all('#smelt', () => C.empty && !mix.length ? C.toRift() : C.smelt());
 }
 export function bindForge(app: HTMLElement) {

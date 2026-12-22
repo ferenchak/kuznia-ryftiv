@@ -6,7 +6,7 @@ import { crisp } from './crisp';
 import { G } from './ctx';
 import { HERO_POOL, KEY_LIMIT_PER_WALLET, TIER, TIER_COLOR, TOTAL_KEYS } from './data';
 import { sfx } from './sound';
-import { closeBtn, limg, sheet } from './grid';
+import { closeBtn, sheet } from './grid';
 
 // v28 (owner 2026-12-15): the Temple holds one chest, the same for everyone: the Hero chest. It draws a hero of any
 // tier (Common, Uncommon, Rare, Mythic, Legendary) by what is left in the fixed public pool of 10,000, so the odds are

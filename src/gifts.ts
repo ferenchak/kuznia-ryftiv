@@ -2,7 +2,7 @@
 // every guild level, a gift for the first clear of each floor, and the daily tasks. Gifts give gold, dust, energy,
 // Minisol, Rare ore and Guild keys (Common to Rare chests): never anything only bought keys can give.
 import './gifts35.css';
-import { cx, sheet, redraw, svg, boltIcon, glassIcon, resIcon, fmtN, fmtClock, type Reward } from './econ';
+import { cx, sheet, redraw, boltIcon, glassIcon, resIcon, fmtN, fmtClock, type Reward } from './econ';
 import { addEnergy, energy } from './energy';
 import { grantGlass } from './premium';
 import { floorRooms } from './rooms';

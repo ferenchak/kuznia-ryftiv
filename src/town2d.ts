@@ -8,7 +8,7 @@
 // Rift motes at two depths that drift with the view (the parallax). Without WebGL the Town still works, unlit.
 // Same Town interface as town3d.ts, so main.ts keeps its labels, sheets and handlers.
 import './v29town.css';
-import type { Town, TownOpts, TownPlot, Spot2, Prologue, PlotKind } from './town3d';
+import type { Town, TownOpts, TownPlot, Spot2, PlotKind } from './towntypes';
 
 type P = [number, number]; // a point on the painting, 0..1 of its width and height
 interface Look {
@@ -103,7 +103,7 @@ export function createTown(opts: TownOpts): Town | null {
 
   let hostEl: HTMLElement | null = null, look: Look = LOOKS.tall, lookName: 'wide' | 'tall' | '' = '';
   let W0 = 1, H0 = 1, s = 1, zoom = 1, tx = 0, ty = 0, aimed = false, panned = false;
-  let custom: Record<string, Spot2> | null = null, shard = 0, lastPlots: TownPlot[] = [], soloKey: string | null = null;
+  let custom: Record<string, Spot2> | null = null, shard = 0, lastPlots: TownPlot[] = [];
   let labels = new Map<string, HTMLElement>();
   const spr = new Map<string, { el: HTMLImageElement; key: string; src: string; /** the builders' scaffold, while its next level is raised */ scaf?: HTMLImageElement; foot: P; w: number; state: string; lv: number; def: Live | null; live?: import('./plaza3d').Plaza | 'loading'; /** changes with every look, so a slow load knows it is late */ turn: number; watch?: MutationObserver }>();
   const at = new Map<string, P>(); // where each key stands now
@@ -195,7 +195,7 @@ export function createTown(opts: TownOpts): Town | null {
   }
   /** along the road, on the ground's own plane (the picture is flattened by the camera's 38 degrees) */
   function sail(t: number) {
-    const dt = Math.min(0.1, Math.max(0, t - sailT)); sailT = t; const k = Math.sin(38 * Math.PI / 180), iw = look.iw, ih = look.ih, hide = !!soloKey || !!pro || !!mv;
+    const dt = Math.min(0.1, Math.max(0, t - sailT)); sailT = t; const k = Math.sin(38 * Math.PI / 180), iw = look.iw, hide = !!mv;
     for (const b of barges) {
       const A = at.get(b.from), B = at.get(b.to); b.el.classList.toggle('gone', hide || !A || !B); if (hide || !A || !B) continue;
       const g = wayOf(b, A, B), way = (u: number): P => { const d = u * g.len; let i = 1; while (i < g.pts.length - 1 && g.at[i] < d) i++; const q = Math.max(0, Math.min(1, (d - g.at[i - 1]) / Math.max(1e-6, g.at[i] - g.at[i - 1]))), m = g.pts[i - 1], n = g.pts[i]; return [m[0] + (n[0] - m[0]) * q, m[1] + (n[1] - m[1]) * q]; };
@@ -221,7 +221,7 @@ export function createTown(opts: TownOpts): Town | null {
   }
   function walk(t: number) {
     const dt = Math.min(0.1, Math.max(0, t - folkT)); folkT = t;
-    const k = Math.sin(38 * Math.PI / 180), hide = !!soloKey || !!pro || !!mv, open = places();
+    const k = Math.sin(38 * Math.PI / 180), hide = !!mv, open = places();
     for (const f of folk) {
       if (!f.to || !at.has(f.to) || !at.has(f.from)) { if (open.length < 2) { f.el.classList.add('gone'); continue; } f.from = open[Math.floor(Math.random() * open.length)]; f.to = open.filter(q => q !== f.from)[Math.floor(Math.random() * (open.length - 1))]; f.s = Math.random() * 12; f.rest = 0; }
       f.el.classList.toggle('gone', hide); if (hide) continue;
@@ -281,7 +281,7 @@ export function createTown(opts: TownOpts): Town | null {
   function usable() {
     const hr = hostEl?.getBoundingClientRect(); let l = 0, b = 0, t = 0;
     if (hr) {
-      const rift = (document.querySelector<HTMLElement>('.g38-strip') ?? document.querySelector<HTMLElement>('.hub-rift'))?.getBoundingClientRect();
+      const rift = ((W0 > 480 ? document.querySelector<HTMLElement>('.g38-strip') : null) ?? document.querySelector<HTMLElement>('.hub-rift'))?.getBoundingClientRect();
       if (rift && rift.width > hr.width * 0.5) b = Math.max(0, hr.bottom - rift.top + 6);
       const dock = document.querySelector<HTMLElement>('.dock')?.getBoundingClientRect();
       if (dock && dock.height && dock.top < hr.bottom) b = Math.max(b, hr.bottom - dock.top);
@@ -351,7 +351,7 @@ export function createTown(opts: TownOpts): Town | null {
       if (p.kind === 'big') o.w = keepGrowth(lv);
       if (def) { o.w *= def.k * def.on(look); if (src) wake.push(o); }
       scaffold(o, !!def && !!src && (p.state === 'building' || p.state === 'ready'));
-      o.el.className = `t2b${def ? ' live' : v29 ? ' v29' : ''} k-${p.kind} st-${p.state}${p.ring ? ' t2on' : ''}${!src ? ' none' : ''}${soloKey && soloKey !== p.key ? ' gone' : ''}`;
+      o.el.className = `t2b${def ? ' live' : v29 ? ' v29' : ''} k-${p.kind} st-${p.state}${p.ring ? ' t2on' : ''}${!src ? ' none' : ''}`;
     }
     wake.sort((a, b) => liveRank(a.key) - liveRank(b.key)).forEach(goLive); launch(); people();
     for (const [k, o] of spr) if (!seen.has(k)) { unlive(o); o.el.remove(); o.scaf?.remove(); spr.delete(k); }
@@ -376,7 +376,6 @@ export function createTown(opts: TownOpts): Town | null {
   function scaffold(o: Spr, on: boolean) {
     if (on && !o.scaf) { const i = o.scaf = document.createElement('img'); i.className = 't2scaf'; i.alt = ''; i.draggable = false; i.src = '/img/v32/scaffold.webp?v=1'; sprites.appendChild(i); }
     else if (!on && o.scaf) { const i = o.scaf; o.scaf = undefined; i.classList.add('fall'); setTimeout(() => i.remove(), rd() ? 0 : 700); }
-    o.scaf?.classList.toggle('gone', !!soloKey && soloKey !== o.key);
   }
   /** how far below its plot's centre a sprite's bottom edge lies: its own round stone base is centred on the plot */
   const footOf = (key: string, w: number) => spr.get(key)?.def ? w * (spr.get(key)!.def!.ar ?? 1) * (1 - spr.get(key)!.def!.foot) : w * (key.startsWith('tap') || key === 'plot' || REPAINTED.has(key) ? 0.26 : 0.16);
@@ -497,14 +496,12 @@ export function createTown(opts: TownOpts): Town | null {
     return best;
   }
   stage.addEventListener('pointerdown', e => {
-    if (pro?.grab(e)) return;
     stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 1) { moved = 0; down = { x: e.clientX, y: e.clientY }; held = false;
       clearTimeout(holdT); if (!mv && opts.onHold) holdT = window.setTimeout(() => { const k = pickAt(down.x, down.y); if (k && moved < 8 && k !== 'keep') { held = true; opts.onHold!(k); } }, 520); }
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; clearTimeout(holdT); }
   });
   stage.addEventListener('pointermove', e => {
-    if (pro?.drag(e)) return;
     const p = ptrs.get(e.pointerId);
     if (!p) { if (e.pointerType === 'mouse') { const k = mv ? null : pickAt(e.clientX, e.clientY); stage.style.cursor = k ? 'pointer' : ''; hover(k); } return; }
     if (ptrs.size === 1) {
@@ -517,7 +514,6 @@ export function createTown(opts: TownOpts): Town | null {
     p.x = e.clientX; p.y = e.clientY;
   });
   const up = (e: PointerEvent) => {
-    pro?.drop();
     if (!ptrs.delete(e.pointerId)) return;
     clearTimeout(holdT);
     if (ptrs.size === 0 && moved <= 6 && e.type === 'pointerup' && !held) {
@@ -565,10 +561,6 @@ export function createTown(opts: TownOpts): Town | null {
   }
   const codeOf = (id: string): Spot2 => [id[0] === 's' ? SLOT + +id.slice(1) : PAD + +id.slice(1), 0];
 
-  // ---------- prologue: the old road, the seam, the crossing, the far land drifting off ----------
-  let pro: { grab(e: PointerEvent): boolean; drag(e: PointerEvent): boolean; drop(): void } | null = null;
-
-  const wait = (ms: number) => new Promise<void>(r => setTimeout(r, rd() ? 0 : ms));
   const api: Town = {
     attach(host) {
       if (hostEl !== host) {
@@ -581,7 +573,7 @@ export function createTown(opts: TownOpts): Town | null {
         host.addEventListener('click', e => { const k = (e.target as HTMLElement).closest?.('button') && (e.target as HTMLElement).closest<HTMLElement>('.t3l[data-pick]')?.dataset.pick; if (k && !rd()) { touched = { key: k, at: performance.now() }; kick(); } }, true);
         // a drag that begins on a name plate moves the map too, and does not count as a press
         host.addEventListener('pointerdown', e => {
-          if (mv || pro || !e.isPrimary || !(e.target as HTMLElement).closest?.('.t3l')) return;
+          if (mv || !e.isPrimary || !(e.target as HTMLElement).closest?.('.t3l')) return;
           let x = e.clientX, y = e.clientY, far = false; const x0 = x, y0 = y;
           const move = (m: PointerEvent) => { if (m.pointerId !== e.pointerId) return; far ||= Math.hypot(m.clientX - x0, m.clientY - y0) > 8; if (!far) return; panned = true; tx += m.clientX - x; ty += m.clientY - y; x = m.clientX; y = m.clientY; clamp(); };
           const end = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; for (const n of ['pointerup', 'pointercancel'] as const) window.removeEventListener(n, end); window.removeEventListener('pointermove', move);
@@ -645,53 +637,6 @@ export function createTown(opts: TownOpts): Town | null {
     layoutNow() { const o: Record<string, Spot2> = {}; for (const [k, v] of slotOf) o[k] = codeOf(v); return o; },
     fixed(key) { return key === 'keep' || key === 'plot'; },
     moveSay: 'Tap a plot. A taken one swaps.',
-    prologue(heroArt) {
-      const savedZoom = zoom;
-      const hero = document.createElement('img'); hero.className = 't2-hero'; hero.alt = ''; hero.src = heroArt; hero.draggable = false;
-      const far = document.createElement('div'); far.className = 't2-far';
-      const seam = document.createElement('i'); seam.className = 't2-seam';
-      world.append(far, seam, hero);
-      const r = look.rift, seamY = r[1] + 0.07 * (look.iw / look.ih < 1 ? 0.6 : 1);
-      seam.style.setProperty('--x', String(r[0])); seam.style.setProperty('--y', String(seamY));
-      far.style.setProperty('--y', String(seamY));
-      let hp: P = [r[0] - 0.03, r[1] - 0.02];
-      const place = () => { const [x, y] = px(hp); hero.style.left = `${x}px`; hero.style.top = `${y}px`; hero.style.height = `${plotW() * 0.62}px`; };
-      let crossRes: (() => void) | null = null, dragging = false;
-      pro = {
-        grab(e) { if (!crossRes) return false; const [x, y] = px(hp), q = toPaint(e.clientX, e.clientY), [qx, qy] = px(q); if (Math.hypot(qx - x, qy - (y - plotW() * 0.3)) > plotW() * 0.6) return false; dragging = true; stage.setPointerCapture(e.pointerId); return true; },
-        drag(e) { if (!dragging) return false; const q = toPaint(e.clientX, e.clientY); hp = [Math.max(0.05, Math.min(0.95, q[0])), Math.max(0.03, Math.min(0.95, q[1] + 0.03))]; place();
-          if (hp[1] > seamY + 0.05 && crossRes) { const res = crossRes; crossRes = null; dragging = false; res(); } return true; },
-        drop() { dragging = false; },
-      };
-      return {
-        async open() { hostEl?.classList.add('t2-pro'); zoom = 1.45; fit(); layout(); aim([r[0] - 0.05, r[1] + 0.12]); place(); await wait(300); hero.classList.add('in'); await wait(900); },
-        async crack() { seam.classList.add('open'); if (glow) { const g = glow; const t1 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t1) / 1400); g.boost.v = k; g.render((performance.now() - t0) / 1000); if (k < 1) requestAnimationFrame(step); }; step(); }
-          if (!rd()) { world.classList.add('shake'); setTimeout(() => world.classList.remove('shake'), 700); } await wait(1400); },
-        cross(hint) {
-          return new Promise<void>(res => {
-            crossRes = res;
-            const show = () => { if (!crossRes || !hostEl) { hint(-1, -1); return; } const [x, y] = px(hp), [, sy] = px([0, seamY + 0.06]); hint(x + tx, (y + ty - plotW() * 0.2 + sy + ty) / 2); requestAnimationFrame(show); };
-            show();
-          });
-        },
-        async tear() {
-          hero.classList.add('safe'); hp = [r[0] - 0.06, seamY + 0.10]; place();
-          far.classList.add('away'); seam.classList.add('close'); await wait(2200);
-        },
-        close() {
-          pro = null; hero.remove(); far.remove(); seam.remove(); if (glow) glow.boost.v = 0;
-          hostEl?.classList.remove('t2-pro'); zoom = savedZoom; fit(); layout(); aim(look.keep); kick();
-        },
-      } as Prologue;
-    },
-    solo(key) {
-      soloKey = key;
-      if (key) { for (const o of spr.values()) { o.el.classList.toggle('gone', o.key !== key); o.scaf?.classList.toggle('gone', o.key !== key); } return; }
-      [...spr.values()].sort((a, b) => a.foot[1] - b.foot[1]).forEach((o, i) => {
-        o.scaf?.classList.remove('gone'); if (rd()) { o.el.classList.remove('gone'); return; }
-        setTimeout(() => { o.el.classList.remove('gone'); o.el.classList.add('t2land'); setTimeout(() => o.el.classList.remove('t2land'), 900); }, 200 + i * 140);
-      });
-    },
     dispose() {
       alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
       glow?.dispose(); glow = null; for (const o of spr.values()) unlive(o); barges = []; folk = []; stage.remove(); hostEl?.classList.remove('t2d-on'); hostEl = null; spr.clear(); labels.clear();

@@ -10,7 +10,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { TIER_COLOR } from './data';
 import { load as loadGlb } from './model3d';
 
 export type WeaponKind = 'bow' | 'crossbow' | 'rifle' | 'pistols' | 'hammer' | 'blade' | 'staff' | 'injector';

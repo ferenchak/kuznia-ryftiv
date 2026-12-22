@@ -20,18 +20,23 @@ export function bookView() {
   }).join('')}</section>`;
 }
 
-/** `open` says which chapters the player has reached. */
+/** `open` says which chapters the player has reached. The next one not heard yet is the big picture on top; every other
+ *  chapter is a small picture below it, in the order of the book. */
 export function storyView(open: (id: string) => boolean) {
   S.flags.readCh = S.seenCh.length; save();
+  const reached = CHAPTERS.filter(c => open(c.id)), heard = (id: string) => !!S.flags[`heard-${id}`], next = reached.find(c => !heard(c.id)), lead = next ?? reached[0];
+  const play = svg('<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', 20), said = reached.length - reached.filter(c => heard(c.id)).length;
   // No chapter numbers: chapters open out of order (a squad-power chapter can come before a Keep one).
   return `${head('The Marches', 'Story')}
-  <section class="story"><p class="story-count">${CHAPTERS.filter(c => open(c.id)).length} of ${CHAPTERS.length} chapters open</p>
-  <nav class="story-toc" aria-label="Chapters">${CHAPTERS.filter(c => open(c.id)).map(c => `<button type="button" data-chjump="${c.id}">${c.title}</button>`).join('')}</nav>${CHAPTERS.map((c, i) => {
-    if (!open(c.id)) return `<article class="chapter locked" id="ch-${c.id}" tabindex="-1" style="--i:${i}"><h2>${c.title}</h2><p class="muted">${svg(ICON.lock, 14)} Opens when you ${c.unlock}.</p></article>`;
-    return `<article class="chapter st" id="ch-${c.id}" tabindex="-1" style="--i:${i}">
-      <button type="button" class="st-go" data-story="${c.id}"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy"><span class="st-cap"><i>${svg('<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', 20)}</i><span><b>${c.title}</b><small>Listen, ${storyLength(c.id)}</small></span></span></button>
-      <details><summary>Read the text</summary>${c.text.map(p => `<p>${p}</p>`).join('')}</details></article>`;
-  }).join('')}</section>`;
+  <section class="stp">
+    ${lead ? `<button type="button" class="stp-lead" data-story="${lead.id}"><img src="${storyPoster(lead.id, true)}" alt="" width="1600" height="900" decoding="async">
+      <span class="stp-cap"><i aria-hidden="true">${play}</i><span><b>${lead.title}</b><small>${next ? 'Listen' : 'Listen again'}, ${storyLength(lead.id)}</small></span></span></button>` : ''}
+    <p class="stp-sum">${reached.length} of ${CHAPTERS.length} chapters open${said && said < reached.length ? `, ${said} not heard yet` : ''}</p>
+    <ul class="stp-grid">${CHAPTERS.map(c => open(c.id)
+      ? `<li><button type="button" class="stp-t ${heard(c.id) ? 'heard' : ''}" data-story="${c.id}" aria-label="${c.title}. ${heard(c.id) ? 'Heard. Listen again' : 'Listen'}, ${storyLength(c.id)}"><span class="stp-pic"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy" decoding="async">${heard(c.id) ? `<i>${svg('<path d="M5 12l5 5 9-10"/>', 15)}</i>` : ''}</span><b>${c.title}</b></button></li>`
+      : `<li><div class="stp-t lk"><span class="stp-pic">${svg(ICON.lock, 22)}</span><b>${c.title}</b><small>Opens when you ${c.unlock}</small></div></li>`).join('')}</ul>
+    <details class="stp-text"><summary>Read the story as text</summary>${reached.map(c => `<h2>${c.title}</h2>${c.text.map(p => `<p>${p}</p>`).join('')}`).join('')}</details>
+  </section>`;
 }
 
 export function faqView() {

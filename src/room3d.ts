@@ -116,7 +116,6 @@ export interface Room3D {
 
 // ---------- small helpers ----------
 const img = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => res(i); i.onerror = rej; i.src = src; });
-const ready = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0 ? Promise.resolve(i) : new Promise<HTMLImageElement>((res, rej) => { i.addEventListener('load', () => res(i), { once: true }); i.addEventListener('error', rej, { once: true }); });
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 let seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
