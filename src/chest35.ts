@@ -49,7 +49,7 @@ export async function chestStage(host: HTMLElement, tint: string, kind: keyof ty
   const spray = (n: number, x: number, y: number, z: number, wide: number, up: number, c: THREE.Color, g = 1, area = 0) => { if (still) return; for (let i = 0; i < n; i++) { const q = sp[next++ % MAX], a = Math.random() * 6.283, s = Math.random(); Object.assign(q, { t: 0, life: 0.45 + Math.random() * 0.9, x: x + (Math.random() - 0.5) * area * 1.2, y, z: z + (Math.random() - 0.5) * area * 0.6, vx: Math.cos(a) * wide * s, vy: up * (0.35 + Math.random() * 0.75), vz: Math.sin(a) * wide * s, g }); q.c.copy(c).lerp(WHITE, Math.random() * 0.55); } };
 
   // ---------- state ----------
-  let dead = false, last = performance.now(), T = 0, t0 = last, hopY = 0, hopV = 0, sq = 0, sqV = 0, lid = 0, lidV = 0, lidTo = 0, bolts = 0, boltsTo = 0, dial = 0, dialTo = 0, gear = 0, power = 0, powerTo = 0, reach = 0, ringT = 9, rise = 0, riseTo = 0, shake = 0, tremble = 0, tint01 = 0, tintTo = 0, down = 0, downTo = 0, yaw = -0.62, open = false, lvlN = 0;
+  let dead = false, last = performance.now(), T = 0, hopY = 0, hopV = 0, sq = 0, sqV = 0, lid = 0, lidV = 0, lidTo = 0, bolts = 0, boltsTo = 0, dial = 0, dialTo = 0, gear = 0, power = 0, powerTo = 0, reach = 0, ringT = 9, rise = 0, riseTo = 0, shake = 0, tremble = 0, tint01 = 0, tintTo = 0, down = 0, downTo = 0, yaw = -0.62, open = false, lvlN = 0;
   let bAt = 0, bMs = 0, bFrom = 0; hopY = still ? 0 : 1.7;
   const mouthW = new THREE.Vector3(0, 0.62, 0);
   const fit = () => { const w = host.clientWidth || 390, h = host.clientHeight || 844; gl.setPixelRatio(crisp(3)); gl.setSize(w, h, false); cam.aspect = w / h; ink.value.set(1.3 / w, 1.3 / h); cam.updateProjectionMatrix(); };
@@ -78,7 +78,7 @@ export async function chestStage(host: HTMLElement, tint: string, kind: keyof ty
     pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
     aim(); gl.render(scene, cam);
   }
-  host.append(el); ro.observe(host); fit(); aim(); last = t0 = performance.now(); requestAnimationFrame(frame);
+  host.append(el); ro.observe(host); fit(); aim(); last = performance.now(); requestAnimationFrame(frame);
   const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
   return {
     knock(i) { boltsTo = i + 1; dialTo += 2.094; if (still) { bolts = boltsTo; return; } hopV = 1.5 + i * 0.35; lidV += 1.6 + i * 0.9; const an = Math.PI * 2 * i / 3 - Math.PI / 6; spray(16, Math.sin(yaw) * 0.5 + Math.cos(an) * 0.3, 0.56 + Math.sin(an) * 0.3, 0.5, 1.7, 1.1, tmp.set(0xffc46a)); },

@@ -24,5 +24,3 @@
 .hr-sum { display: grid; grid-template-columns: repeat(4, 1fr); margin: 10px 0; padding: 10px 0; border-block: 1px solid #ffffff1a; } .hr-sum div { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; } .hr-sum dd { margin: 0; font: 700 20px/1.1 var(--ui); color: #fff; font-variant-numeric: tabular-nums; } .hr-sum dt { font: 500 13.5px/1.25 var(--ui); color: #aeb5c4; text-align: center; }
 @media (max-width: 700px) { .toast.toast { min-height: 48px; display: flex; align-items: center; padding: 4px 14px; font-size: 14.5px; line-height: 1.25; } }
 .btn[data-act=train] small { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: #f3ead8; } .btn[data-act=train] small .dust { margin-left: 6px; }
-/* phones: the stage ends under the power strip, so the strip rises to leave room for "Get stronger" */
-@media (max-width: 700px) { .rs-powrow.rs-powrow:has(.rs-raise) { top: calc(var(--th) - 30px); } .rs-powrow .rs-raise { flex-basis: 100%; text-align: center; } }

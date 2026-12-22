@@ -4,7 +4,7 @@
 //  - You pick one of your three heroes. All three always hit (the squad's attack), and the picked hero adds
 //    their class skill on top. A hero who just acted rests for one round, so you rotate.
 //  - Read the intent and answer it: guard before a heavy blow, jam a charge, pierce through a guard, heal when low.
-import { CLASSES, COMMON_HERO, type HeroClass, type Rarity } from './data';
+import { CLASSES, COMMON_HERO, type HeroClass } from './data';
 
 export interface Fighter { cls: HeroClass; hid?: string; name: string; power: number; rarity: number }
 type Kind = 'beast' | 'golem' | 'wraith';

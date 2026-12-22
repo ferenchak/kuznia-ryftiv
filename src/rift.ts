@@ -17,7 +17,7 @@ export interface RunHero {
 /** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
 export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
 import { shortName } from './data';
-export interface RunOpts { deep?: boolean; hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string; arenaArt: string;
+export interface RunOpts { deep?: boolean; hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string;
   groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string;
   /** delve: closed rooms one after another, ROOMS to a floor (10 in the tutorial), a guardian in the last. hold: the endless open field. */
   mode?: 'hold' | 'delve';
@@ -390,7 +390,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
 
     // art
     const load = (src: string) => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
-    const heroImg = load(o.hero.art), bg = load(o.arenaArt);
+    const heroImg = load(o.hero.art);
     const eImg = Array.from({ length: 38 }, (_, i) => i < 18 || i >= 30 ? load(o.enemyArt(i)) : new Image());
     const pImg = Array.from({ length: 6 }, (_, i) => load(o.propArt ? o.propArt(i) : ''));
     // The animated 3D hero, when there is one.
@@ -1561,7 +1561,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (e.g) {
           // A guardian follows its floor's order of attacks (foeai.ts). Each is announced first and leaves it open for a
           // moment after. At half health it roars, uses its extra attack at once, then keeps it in the order.
-          const g = e.g, dmgBig = e.d.dmg * eDmg, dmg = dmgBig * 0.6, tellOf = (a: BossAtk) => TELL[a] * (e.d.mini ? 0.85 : 1), top = ROOM_TOP + (innerWidth >= 1024 ? 140 : 50);
+          const dmgBig = e.d.dmg * eDmg, dmg = dmgBig * 0.6, tellOf = (a: BossAtk) => TELL[a] * (e.d.mini ? 0.85 : 1), top = ROOM_TOP + (innerWidth >= 1024 ? 140 : 50);
           const inRoom = (x: number, y: number): [number, number] => delve ? [clamp(x, 90, WW - 90), clamp(y, top, WH - 70)] : [clamp(x, 60, WW - 60), clamp(y, 60, WH - 60)];
           const blast = (r: number) => { addFx(e.x, e.y, r, '#ff6b5b', 0.45, true); addFx(e.x, e.y, r * 0.6, '#ffd9a0', 0.3, true); sparks(e.x, e.y, '#ffb35a', 9, 170); if (d < 700) shakeIt(e.d.mini ? 5 : 8); };
           if (e.air) { // in the air: it comes down where the mark was

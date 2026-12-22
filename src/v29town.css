@@ -37,7 +37,7 @@
 .t2p.lost { visibility: hidden; }
 .t2shade { display: none; position: absolute; inset: 0; pointer-events: none; }
 .t2shade.on { display: block; background: linear-gradient(#0a0c14f0, #0a0c14b8 calc(var(--ut) - 14px), #0a0c1400 calc(var(--ut) + 26px)) top / 100% calc(var(--ut) + 26px) no-repeat, linear-gradient(#0a0c1400, #0a0c14e0) bottom / 100% calc(var(--ub) + 22px) no-repeat; }
-body.in-pro .t2shade, .t2-moving .t2shade { display: none; }
+.t2-moving .t2shade { display: none; }
 .t2d-on .t3l button { touch-action: none; }
 /* v32: the builders' scaffold in front of a place being raised, and the rune barges on the roads */
 .t2scaf { position: absolute; translate: 0 -100%; pointer-events: none; }
@@ -87,21 +87,11 @@ body.in-pro .t2shade, .t2-moving .t2shade { display: none; }
 .t2ring.big { border-color: #ffd15c; }
 @keyframes t2ring { 0% { opacity: .95; scale: .6; } 100% { opacity: 0; scale: 2.2; } }
 
-/* the prologue on the painting */
-.t2-hero { position: absolute; translate: -50% -100%; z-index: 99999; opacity: 0; transition: opacity .9s, left .5s, top .5s; filter: drop-shadow(0 0 .7px #120b07) drop-shadow(0 8px 6px #000a); pointer-events: none; }
-.t2-hero.in { opacity: 1; transition: opacity .9s; }
-.t2-seam { position: absolute; left: calc(var(--x) * 100% - 30%); top: calc(var(--y) * 100%); width: 60%; height: 10px; translate: 0 -50%; border-radius: 50%; opacity: 0; z-index: 99998;
-  background: radial-gradient(closest-side, #f2e8ff, #9b5cff 40%, #2bd4c800); filter: blur(2px); transition: opacity 1.2s, scale 1.4s; scale: .2 1; pointer-events: none; }
-.t2-seam.open { opacity: 1; scale: 1 1; }
-.t2-seam.close { opacity: .35; transition-duration: 2s; }
-.t2-far { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--y) * 100%); z-index: 99997; pointer-events: none; opacity: 0;
-  background: linear-gradient(180deg, #05070d, #0b0d14 70%, transparent); transition: opacity 2s ease-in; }
-.t2-far.away { opacity: .92; }
 .t2w.shake { animation: t2shake .7s linear; }
 @keyframes t2shake { 20% { margin-left: 3px; } 40% { margin-left: -3px; } 60% { margin-left: 2px; } 80% { margin-left: -1px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .t2w.ease, .t2b, .t2-hero, .t2-seam, .t2-far { transition: none; }
+  .t2w.ease, .t2b { transition: none; }
   .t2b.t2land, .t2b.tapd, .t2b.rise, .t2fog, .t2w.shake, .t2rock { animation: none; }
   .t2ring { animation-duration: .4s; animation-delay: 0s; }
 }

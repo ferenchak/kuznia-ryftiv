@@ -8,14 +8,14 @@ import {
   LAND,
   type PKind,
 } from './data';
-import { FACE } from './avatars';
+import { avatarImg, crest, CREST_COL, frameTier, guildName, level, levelProgress, playerName, profileView, TIER_VALUE } from './guild';
 import { connectWallet, devnetBalance, disconnectWallet, shortAddr } from './wallet';
 import { buyKeyOnDevnet, DEVNET_KEY_PRICE, signText } from './chain';
 import { sfx, setMuted, isMuted } from './sound';
 import { track } from './analytics';
 import { clash, GUARDIANS } from './combat';
 // v16 economy: energy, Minisol, upgrades, gifts and sent raids live in their own modules (see econ.ts).
-import { esc, ART, LIVE_THUMB, cardHTML, heroArt, heroCut, img, itemImg, matImg } from './cards';
+import { ART, LIVE_THUMB, cardHTML, heroArt, heroCut, img, itemImg, matImg } from './cards';
 import { ICON, TABS, TAB_NAME, svg, type Tab } from './icons';
 import { bookView, faqView, head, storyView } from './pages';
 import { S, dayKey, localDay, pick, rnd, save, type Daily, type Hero, type Item, uidGen } from './state';
@@ -40,6 +40,7 @@ import './dock31.css';
 import './pair36.css';
 import './story36.css';
 import './up37.css';
+import './v40.css';
 import { storyPlayer } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
@@ -56,9 +57,6 @@ import { refreshSheet } from './grid';
 
 // ---------- progression ----------
 const XP_FOR = { forge: 20, recipe: 60, raid: 40, chest: 30, win: 25 } as const;
-const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
-const levelProgress = () => { const l = level(), a = (l - 1) ** 2 * 40, b = l ** 2 * 40; return ((S.xp ?? 0) - a) / (b - a); };
-const guildName = () => esc(S.guild || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild'));
 /** Every way to earn guild XP goes through here, so no guild level is ever reached without its key. */
 function addXp(n: number) {
   const before = level(); S.xp = (S.xp ?? 0) + n; const up = level() - before;
@@ -108,7 +106,6 @@ const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === 
 const squadPower = () => top3().reduce((a, h) => a + heroPower(h), 0);
 const squadHas = (c: HeroClass) => top3().some(h => h.cls === c);
 const addMat = (el: El, r: Rarity, n = 1) => { const k = `${el}:${r}`; S.mats[k] = (S.mats[k] ?? 0) + n; };
-const playerName = () => (S.wallet ? shortAddr(S.wallet) : 'You');
 const oreRarity = (boost: number): Rarity => { const x = rnd(); return x < ORE_ODDS[0] - boost * 4 ? 0 : x < ORE_ODDS[1] - boost ? 1 : x < ORE_ODDS[2] - boost / 10 ? 2 : 3; };
 
 // ---------- shell ----------
@@ -223,7 +220,7 @@ function renderInner() {
     </div>
   </header>
   ${VIEW_BG[tab] ? `<div class="view-bg" aria-hidden="true">${img(VIEW_BG[tab]!, '', '')}</div>` : ''}
-  <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView }[tab]()}</main>
+  <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: () => profileView(top3()[0]), map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView }[tab]()}</main>
   <nav class="dock d31" aria-label="Main"><div class="d31-in">${dockBtn('market', 'Shop')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}${dockBtn('home', 'Town')}${dockBtn('forge')}${dockBtn('chests', 'Temple')}</div></nav>`;
   bind();
   if (S.gold !== lastGold) countUp(document.getElementById('gold')!, lastGold, S.gold);
@@ -269,8 +266,6 @@ let coachVisit = false;
 const coachSeen = () => { try { return sessionStorage.getItem('rf-coach') === '1'; } catch { return false; } };
 
 // ---------- home ----------
-// Worth of a hero card in guild gold, by tier. Shown as collection value, used later by the market.
-const TIER_VALUE = [20, 60, 180, 600, 2500];
 let showIdx = 0;
 interface Step { text: string; sub: string; tab: Tab | 'hold'; ring?: string; inv?: boolean }
 function nextStep(): Step {
@@ -329,26 +324,6 @@ const DOCK_ARCH = '<svg class="dt-arch" viewBox="0 0 84 112" preserveAspectRatio
 let dockTab: Tab | null = null;
 const DOCK_TABS: Tab[] = ['market', 'rift', 'home', 'squad', 'forge', 'chests'];
 const VIEW_BG: Partial<Record<Tab, string>> = { squad: 'bg-heroes', forge: 'bg-forge', chests: 'bg-vault', market: 'bg-market', profile: 'bg-guild', book: 'bg-guild', story: 'bg-guild', faq: 'bg-guild', map: 'map', relics: 'bg-guild' };
-const CRESTS = [
-  '<path d="M7 5h10l-2 5H9zM11 10h2v9h-2z"/>', '<path d="M12 3l5 7-5 11-5-11z"/>', '<path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="3"/>',
-  '<path d="M5 19l2-9-3-5 5 2 3-3 3 3 5-2-3 5 2 9-7-4z"/>', '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M21 12v3"/>', '<path d="M4 9h12l4 3H8l-4 5zM9 17h6v3H9z"/>',
-];
-const CREST_COL = ['#3fe6ff', '#ff7a2f', '#f3ead8', '#b48cff'];
-const crest = () => S.crest ?? [0, 0];
-const frameTier = () => { const l = level(); return l >= 20 ? 3 : l >= 10 ? 2 : l >= 5 ? 1 : 0; };
-const FRAME_NAME = ['Iron', 'Copper', 'Rift crystal', 'Gold'];
-const FRAME_AT = [1, 5, 10, 20];
-// A hero's face for avatars: the cut-out art cropped to head and shoulders (FACE in avatars.ts).
-function heroFace(h?: { cls: HeroClass; hid?: string }) {
-  const id = h ? h.hid ?? COMMON_HERO[h.cls] : 'bor', f = FACE[id] ?? [180, -40, -8];
-  return `<span class="ava-face">${img(`c-${id}-sm`, '', '').replace('<img ', `<img style="width:${f[0]}%;left:${f[1]}%;top:${f[2]}%" `)}</span>`;
-}
-// The guild master's portrait is a hero: the one picked in the profile, else the strongest hero.
-function avatarImg(lead?: Hero) {
-  const a = S.avatar;
-  const h = a?.startsWith('h:') ? S.heroes.find(x => x.id === a.slice(2)) : undefined;
-  return heroFace(h ?? lead ?? S.heroes[0]);
-}
 const stageOf = (l: number) => l >= 7 ? 3 : l >= 4 ? 2 : 1;
 const STAGE_NAME: Record<BId, string[]> = {
   keep: ['a watch keep', 'a walled keep', 'a crystal citadel'], furnace: ['an open hearth', 'a smithy', 'a foundry'],
@@ -604,16 +579,16 @@ function homeView() {
 // ---------- v15: the Town in 3D ----------
 // town3d.ts loads on the first visit to Town and stays alive across re-renders (the canvas moves into each new host).
 // If WebGL is missing or the context is lost, Town falls back to the painted hub above.
-let town3d: import('./town3d').Town | null = null, town3dFailed = false, town3dLoading = false;
+let town3d: import('./towntypes').Town | null = null, town3dFailed = false, town3dLoading = false;
 const webgl = (() => { let ok: boolean | null = null; return () => { if (ok === null) { try { const c = document.createElement('canvas'), g = (c.getContext('webgl2') ?? c.getContext('webgl')) as WebGLRenderingContext | null; ok = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { ok = false; } } return ok; }; })();
 /** A run needs the GPU to itself: the Town renderer goes, and loads again lazily on the next Town visit. */
 function dropTown() { if (!town3d) return; town3d.dispose(); town3d = null; }
 function use3d() { return !town3dFailed && !new URLSearchParams(location.search).has('flat') && webgl(); }
 const stageScale = (l: number) => { const s = stageOf(l), k = l - [0, 1, 4, 7][s]; return [1, 1.12, 1.24][s - 1] * [0.92, 0.96, 1, 1.03][Math.min(3, k)]; };
-function townPlots(): import('./town3d').TownPlot[] {
+function townPlots(): import('./towntypes').TownPlot[] {
   const st = nextStep(), ring = st.ring ?? STEP_TARGET[st.tab];
   const seen = +(S.flags.land ?? 0), fresh = new Set(LAND.slice(seen, landStage()).flatMap(x => x.ids));
-  const out: import('./town3d').TownPlot[] = (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).map(id => {
+  const out: import('./towntypes').TownPlot[] = (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).map(id => {
     const l = bl(id), b = building(id), ready = !!b && Date.now() >= b.ends, lv = ready ? l + 1 : l, locked = !l && !b && bl('keep') < bDef(id).opens;
     return { key: id, kind: id === 'keep' ? 'big' : 'bld', art: lv ? ART(`b-${id}-${stageOf(lv)}-sm`) : !locked ? ART(`b-${id}-1-sm`) : undefined, scale: lv ? stageScale(lv) : 1, lv: Math.max(1, l),
       state: locked ? 'locked' : b ? (ready ? 'ready' : 'building') : l ? 'built' : 'empty', ring: ring === id, fresh: fresh.has(id) };
@@ -818,7 +793,7 @@ function mountTown() {
   town3dLoading = true;
   const fail = () => { town3dFailed = true; town3d?.dispose(); town3d = null; if (tab === 'home') render(); };
   // v29: the painted Town from the owner's key art; ?t3d brings back the v15-v28 3D island
-  (new URLSearchParams(location.search).has('t3d') ? import('./town3d') : import('./town2d')).then(m => {
+  import('./town2d').then(m => {
     town3d = m.createTown({
       reduced,
       onFail: fail,
@@ -932,7 +907,7 @@ function riftView() {
   return riftScreen(rsModel, RS_DEPS);
 }
 let rsModel: RsModel | null = null;
-const RS_DEPS: RsDeps = { svg, lock: ICON.lock, bolt: svg(ICON.bolt, 18), chest: img('chest-sm', '', '') };
+const RS_DEPS: RsDeps = { svg, lock: ICON.lock, bolt: svg(ICON.bolt, 18) };
 /** v37: how the Rift behaves today, and what comes next. */
 function twistSheet() {
   const t = twistOf(dayKey());
@@ -1161,7 +1136,7 @@ async function duelRun(h: Hero, r: Rival) {
     const kit = KIT[r.def.cls], boost = 1 + 0.02 * ((h.lvl ?? 1) - 1) * 0.5;
     const out = await runRift({ hero: runHero(h), depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, mode: 'delve', floorName: 'The Oath Ring',
       duel: { name: r.def.name, hid: r.hid, cls: r.def.cls, art: ART(heroCut({ cls: r.def.cls, hid: r.hid })), tier: r.tier, hp: Math.round((100 + 4 * r.power) * kit.hp * DUEL_HP * boost), atk: (10 + 0.6 * r.power) * 0.55, spd: 235 * kit.spd, sp: r.sp, model: heroModel({ cls: r.def.cls, hid: r.hid, rarity: r.tier }) },
-      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
+      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
     if (out.floorCleared) { const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; }
     app.inert = false; duelResult(h, r, out.floorCleared, out.seconds, DUEL, capGold);
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
@@ -1173,7 +1148,7 @@ async function trialRun(id: string) {
     const mod = await import('./rift').catch(() => null); if (!mod) { toast('The practice hall did not load. Check your connection and try again.', 'warn'); render(); return; }
     await new Promise(f => setTimeout(f, 240)); app.inert = true;
     await mod.runRift({ hero: runHero(h), trial: true, depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, mode: 'delve', floorName: 'Practice hall',
-      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
+      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
     render(); openHero(id);
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
 }
@@ -1195,7 +1170,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
     twist,
     short: tutorial ? 1 : teamShort(runDepth, heroPower(h)),
     goldMul: (1 + 0.25 * (depth - 1)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * bl('beacon')), depth: mode === 'deep' ? deepDepth() : depth, floorName: mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
-    town: { spiritHeal: 0.04 * bl('shrine'), revive: bl('shrine') >= 3 ? 0.2 + 0.02 * bl('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode: mode === 'deep' ? 'delve' : mode, deep: mode === 'deep', heroModel: heroModel(h),
+    town: { spiritHeal: 0.04 * bl('shrine'), revive: bl('shrine') >= 3 ? 0.2 + 0.02 * bl('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode: mode === 'deep' ? 'delve' : mode, deep: mode === 'deep', heroModel: heroModel(h),
     floorArt: ART(`${floorArt((depth - 1) % FLOORS.length + 1)}-sm`), chestModel: '/models/chest/rift-chest.glb',
   });
   app.inert = false;
@@ -1438,57 +1413,6 @@ const betterGear = () => [leadHero()].some(h => !!h && betterFor(h));
 const listed = (id: string) => (S.listings ?? []).some(l => l.ref === id);
 // v16: the Market is a marketplace grid (market.ts).
 function marketView() { return marketView16(); }
-
-// ---------- profile ----------
-function profileView() {
-  const value = S.heroes.reduce((a, h) => a + TIER_VALUE[h.rarity], 0) + S.items.reduce((a, i) => a + Math.round(i.power * (1 + i.rarity)), 0);
-  const firsts = Object.values(S.found).filter(f => f.by === playerName()).length;
-  const best = S.heroes.reduce<number>((a, h) => Math.max(a, h.rarity), 0) as Tier;
-  const owned = new Set(S.heroes.map(h => h.hid)).size;
-  const stat = (n: string | number, l: string) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`;
-  return `${head('Your guild', guildName())}
-  <section class="profile">
-    <div class="box ident">
-      <div class="id-top"><span class="pc-ava big fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(top3()[0])}<b>${level()}</b></span>
-        <div class="id-name"><label class="rename"><span class="sr">Guild name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
-          <p class="id-lv">Guild level ${level()}<span>${S.xp ?? 0} XP</span></p><div class="xpbar"><i style="width:${levelProgress() * 100}%"></i></div></div>
-        <span class="crest-big" style="--cc:${CREST_COL[crest()[1]]}">${svg(CRESTS[crest()[0]], 30)}</span></div>
-      <p class="muted">Each guild level brings a gift and a Guild key. Squad power, the sum of your three strongest heroes, opens farther rifts.</p>
-      <h3>Portrait</h3>
-      <div class="ava-grid heroes">${[...new Map([...S.heroes].sort((a, b) => +(S.avatar === 'h:' + a.id) - +(S.avatar === 'h:' + b.id)).map(h => [h.hid ?? h.cls, h])).values()].map(h => `<button class="ava-pick t${h.rarity} ${S.avatar === 'h:' + h.id ? 'on' : ''}" data-ava="h:${h.id}" aria-label="${h.name}" aria-pressed="${S.avatar === 'h:' + h.id}">${heroFace(h)}</button>`).join('')}</div>
-      <h3>Frame</h3>
-      <div class="frames">${FRAME_NAME.map((n, i) => `<span class="frame-chip fr-${i} ${i === frameTier() ? 'on' : i > frameTier() ? 'next' : ''}"><i></i>${n}<small>${i > frameTier() ? `at level ${FRAME_AT[i]}` : i === frameTier() ? 'yours' : ''}</small></span>`).join('')}</div>
-      <h3>Crest</h3>
-      <p class="muted">Your crest colour flies on every building in your town.</p>
-      <div class="crest-row">${CRESTS.map((c, i) => `<button class="crest-pick ${crest()[0] === i ? 'on' : ''}" data-crest="e:${i}" aria-label="Crest ${i + 1}" aria-pressed="${crest()[0] === i}" style="--cc:${CREST_COL[crest()[1]]}">${svg(c, 24)}</button>`).join('')}</div>
-      <div class="crest-row">${CREST_COL.map((c, i) => `<button class="col-pick ${crest()[1] === i ? 'on' : ''}" data-crest="c:${i}" aria-label="${['Teal', 'Ember', 'Bone', 'Violet'][i]}" aria-pressed="${crest()[1] === i}" style="--cc:${c}"></button>`).join('')}</div>
-    </div>
-    <div class="stats">
-      ${stat(value.toLocaleString('en'), 'Collection value, gold')}
-      ${stat(`${owned}/${HEROES.length}`, 'Heroes found')}
-      ${stat(TIER[best], 'Best tier')}
-      ${stat(S.items.length, 'Items forged')}
-      ${stat(firsts, 'Recipes in your name')}
-      ${stat(+(S.flags.raids ?? 0), 'Raids finished')}
-    </div>
-    <div class="box why"><h3>What you play for</h3>
-      <ul>
-        <li><b>Your name in the Book.</b> The first player to forge a recipe is written into it for good.</li>
-        <li><b>A collection that is scarce.</b> Only 30 Legendary heroes will ever exist. Every card shows its tier.</li>
-        <li><b>Keys and trading.</b> Keys and heroes can be traded in the market. Chests stay bound to you.</li>
-      </ul>
-      <p class="muted">This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.</p></div>
-    <div class="box ledger"><h3>Gold today</h3>
-      <div class="lg-row"><span>Came in<b class="in">+${(S.ledger?.day === dayKey() ? S.ledger.in : 0).toLocaleString('en')}</b></span><span>Went out<b class="out">−${(S.ledger?.day === dayKey() ? S.ledger.out : 0).toLocaleString('en')}</b></span><span>You hold<b>${S.gold.toLocaleString('en')}</b></span></div>
-      <p class="muted">Gold buys buildings, levels and market heroes. It is never paid out in SOL.</p></div>
-    <div class="box wallet-box"><h3>Wallet</h3>
-      ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on devnet.</p>` : '<p class="muted">Connect Phantom to trade on devnet.</p>'}
-      <button class="btn ${S.wallet ? 'ghost' : 'primary'}" id="wallet2">${S.wallet ? 'Disconnect' : 'Connect wallet'}</button></div>
-    <div class="box"><h3>Settings</h3>
-      <button class="btn ghost" id="mute2">${svg(isMuted() ? ICON.mute : ICON.sound, 18)}${isMuted() ? 'Sound is off' : 'Sound is on'}</button>
-      <button class="btn ghost" data-tab="book">Book of recipes</button><button class="btn ghost" data-tab="faq">Help</button></div>
-  </section>`;
-}
 
 // ---------- map ----------
 function mapView() {
@@ -1964,12 +1888,6 @@ function superHTML(h: Hero) {
   const p = powerOf(h);
   return `<div class="super"><span class="sp-ic pic" aria-hidden="true">${powImg(h.hid, p.kind)}</span><div><b>${p.name}</b><p>${p.text}</p><small><span>Every ${Math.max(3, p.cd - h.rarity)}&nbsp;s</span><span>${p.passive}</span></small></div>${onExped(h.id) ? '' : `<button class="btn sm sp-try" data-try="${h.id}">Try it</button>`}</div>`;
 }
-function levelHTML(h: Hero) {
-  const l = h.lvl ?? 1, cap = lvlCap(), c = lvlCost(h), ok = S.gold >= c.gold && (S.dust ?? 0) >= c.dust;
-  return `<div class="lvrow"><span class="lv">Level <b>${l}</b><small>of ${cap}</small></span>
-    ${l >= cap ? `<button class="btn sm ghost" data-b="hall">${S.bld?.hall ? 'Upgrade the Hall for more' : 'Build the Hall of Oaths'}</button>` : `<button class="btn sm ${ok ? 'teal' : ''}" data-train="${h.id}" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${c.gold} <i class="dust"></i>${c.dust}</small></button>`}
-    <button class="btn sm ghost" data-run="${h.id}" ${onExped(h.id) ? 'disabled' : ''}>Rift</button></div>`;
-}
 // v16: Heroes and Inventory grids with the hero card (heroes-grid.ts, inventory.ts).
 function squadView() { return heroesView(); }
 
@@ -1978,7 +1896,7 @@ function squadView() { return heroesView(); }
 function openStory(id: string, only = false) {
   const list = CHAPTERS.filter(c => only ? c.id === id : chapterOpen(c.id)); if (!list.some(c => c.id === id)) return;
   const prev = document.activeElement as HTMLElement | null, el = shell('story-play', '', 'Story');
-  storyPlayer(el, list, { first: list.findIndex(c => c.id === id), svg, onPart: c => { if (!S.seenCh.includes(c)) { S.seenCh.push(c); save(); } }, onClose: () => { leave(el); if (!document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; if (prev?.isConnected) setTimeout(() => prev.focus({ preventScroll: true }), 420); } } });
+  storyPlayer(el, list, { first: list.findIndex(c => c.id === id), svg, onPart: c => { if (!S.seenCh.includes(c)) { S.seenCh.push(c); save(); } }, onHeard: c => { if (!S.flags[`heard-${c}`]) { S.flags[`heard-${c}`] = true; save(); if (tab === 'story') render(); } }, onClose: () => { leave(el); if (!document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; if (prev?.isConnected) setTimeout(() => prev.focus({ preventScroll: true }), 420); } } });
 }
 
 // ---------- modal / intro ----------
@@ -2052,54 +1970,6 @@ function intro() {
   t.querySelector('#t-tale')?.addEventListener('click', () => { if (started) return; started = true; leave(t); tale(); });
   t.querySelector<HTMLAnchorElement>('.t-more')!.onclick = e => { e.preventDefault(); t.querySelector('#t-guild')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 }
-// v21 prologue: lived on the island itself. The Rift splits the land; the hero crosses to our side; the far land falls
-// away and our shard floats; then the player sets the Keep wherever they like. Calm voice: nothing here is a disaster.
-let proOn = false;
-async function prologue() {
-  if (proOn) return; proOn = true;
-  tab = 'home'; render();
-  const t0 = Date.now();
-  while (!town3d && !town3dFailed && Date.now() - t0 < 9000) await new Promise(r => setTimeout(r, 150));
-  if (!town3d) { proOn = false; tale(); return; }
-  await new Promise(r => setTimeout(r, 400));
-  const h = S.heroes[0], name = h ? h.name.split(' ')[0] : 'Bor';
-  const pro = town3d.prologue(ART(heroCut(h ?? { cls: 'smith', hid: 'bor' }, false)));
-  document.body.classList.add('in-pro'); town3d.solo('keep');
-  const el = document.createElement('div'); el.className = 'pro'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Prologue');
-  el.innerHTML = `<button class="t-link pro-skip" id="pro-skip">Skip</button><i class="pro-hint" aria-hidden="true" hidden></i>
-    <div class="pro-cap"><p id="pro-txt" aria-live="polite"></p><button class="btn primary" id="pro-next" hidden></button></div>`;
-  document.body.appendChild(el);
-  const txt = el.querySelector<HTMLElement>('#pro-txt')!, next = el.querySelector<HTMLButtonElement>('#pro-next')!, hint = el.querySelector<HTMLElement>('.pro-hint')!;
-  let skipped = false;
-  const show = (on: boolean) => { next.hidden = !on; next.style.display = on ? '' : 'none'; };
-  const say = (t: string, btn?: string) => new Promise<void>(res => { txt.textContent = t; if (!btn) { show(false); res(); return; } show(true); next.textContent = btn; next.focus({ preventScroll: true }); next.onclick = () => { sfx('tap'); show(false); res(); }; });
-  const end = (placed: boolean) => {
-    if (!proOn) return; proOn = false; S.intro = true; S.flags.pro = 1; save();
-    el.remove(); document.body.classList.remove('in-pro');
-    try { pro.close(); } catch { /* already closed */ }
-    town3d?.solo(null);
-    track('prologue_done', { skipped, placed });
-    render();
-  };
-  el.querySelector<HTMLButtonElement>('#pro-skip')!.onclick = () => { skipped = true; end(false); };
-  try {
-    await pro.open(); if (!proOn) return;
-    await say(`Morning on the old road. ${name} hears a hum.`, 'Take a look');
-    if (!proOn) return;
-    await say('The ground splits. Soft light fills the seam.'); await pro.crack(); if (!proOn) return;
-    await say(`That's the Rift. Drag ${name} over the seam.`);
-    hint.hidden = false;
-    await pro.cross((x, y) => { if (x < 0) { hint.hidden = true; return; } const r = document.querySelector<HTMLElement>('#t3')?.getBoundingClientRect(); hint.style.transform = `translate(${(r?.left ?? 0) + x}px, ${(r?.top ?? 0) + y}px)`; });
-    hint.hidden = true; if (!proOn) return; sfx('go');
-    await say('The far side drifts off, slow and quiet.'); await pro.tear(); if (!proOn) return;
-    await say('Our side floats now: a shard of our own.', 'Next'); if (!proOn) return;
-    await say(`${name}: "Everything is fine. Just a new address."`, 'Next'); if (!proOn) return;
-    await say(town3d.fixed?.('keep') ? `${name}: "The Keep held. Now we build."` : `${name}: "First, a Keep. Then we build anywhere."`, town3d.fixed?.('keep') ? 'Raise the town' : 'Place the Keep'); if (!proOn) return;
-    pro.close(); el.querySelector('.pro-cap')!.remove();
-    if (town3d.fixed?.('keep')) { toast('The Keep stands. Our old workshops came too.', 'epic'); end(true); return; }
-    startMove('keep', { title: 'Your Keep', say: 'Pick open ground, or drag it.', noCancel: true, done: () => { toast('The Keep stands. Our old workshops came too.', 'epic'); end(true); } });
-  } catch { end(false); }
-}
 // v26: "How to play", three cards over the Town for a new player (and on ?howto). Each card names one place and one
 // action; the last one sends the player into the Rift.
 const HOWTO: { art: string; title: string; text: string }[] = [
@@ -2142,15 +2012,6 @@ function bindArt(scope: ParentNode = document) {
       c.style.setProperty('--rx', `${-y * 10}deg`); c.style.setProperty('--ry', `${x * 12}deg`); c.style.setProperty('--gx', `${(x + .5) * 100}%`); c.style.setProperty('--gy', `${(y + .5) * 100}%`); };
     c.onpointerleave = () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); };
   });
-}
-
-function spark(bar: HTMLElement, pos: number, score: number) {
-  for (let i = 0; i < 16; i++) {
-    const s = document.createElement('i'); s.className = 'spark';
-    s.style.left = pos + '%'; s.style.setProperty('--dx', `${(rnd() - .5) * 180}px`); s.style.setProperty('--dy', `${-40 - rnd() * 100}px`);
-    s.style.background = score >= 80 ? '#4fd6c8' : score >= 50 ? '#ff9f43' : '#ff4d6d';
-    bar.appendChild(s); setTimeout(() => s.remove(), 700);
-  }
 }
 
 // ---------- events ----------
@@ -2274,7 +2135,6 @@ function bindV16() {
   bindMarket(app); bindHeroes(app); bindVault(app); bindRelics(app); refreshSheet();
   // p10 r11: the Story chapter list jumps to a chapter
   app.querySelectorAll<HTMLButtonElement>('[data-story]').forEach(b => { b.onclick = () => openStory(b.dataset.story!); });
-  app.querySelectorAll<HTMLButtonElement>('[data-chjump]').forEach(b => b.onclick = () => { const el = document.getElementById(`ch-${b.dataset.chjump}`); el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); el?.focus({ preventScroll: true }); });
   document.getElementById('q-nb')?.addEventListener('click', () => { sfx('tap'); openNeighbours(); });
 }
 Object.assign(G, {

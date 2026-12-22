@@ -94,7 +94,6 @@ export function runRelics(depth: number, rooms: number, cleared: boolean) {
 }
 
 // ---------- the hall ----------
-const F = { open: -1 };
 export function relicsView() {
   const S = G.S; S.flags.relicNew = 0;
   const n = relicCount(), sp = [0, 1, 2, 3].map(r => RELICS.filter(x => x.r === r).reduce((a, x) => a + spare(x.id), 0));

@@ -2,7 +2,7 @@
 // Gear, ore, Rift Dust, Rift Hearts, recipe scrolls, keys and chests. Tap for a sheet: what it is, where it came
 // from, and what you can do with it (Equip, Take off, Sell where allowed, Open for chests and keys).
 import { G, type CItem } from './ctx';
-import { CLASSES, ELEMENTS, RARITY, RARITY_COLOR, RARITY_TIER, RECIPES, SlotName, TIER_COLOR, slotName, type El } from './data';
+import { CLASSES, ELEMENTS, RARITY, RARITY_COLOR, RARITY_TIER, RECIPES, SlotName, slotName, type El } from './data';
 import { elementIcon } from './art';
 import { sfx } from './sound';
 import { chipsHTML, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';

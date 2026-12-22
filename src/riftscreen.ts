@@ -19,7 +19,7 @@ export interface RsModel {
   start: { afford: boolean; cost: number; wait: string };
   left: RsSide[]; right: RsSide[];
 }
-export interface RsDeps { svg: (d: string, s?: number) => string; lock: string; bolt: string; chest: string }
+export interface RsDeps { svg: (d: string, s?: number) => string; lock: string; bolt: string }
 export interface RsActions {
   floor(d: number): void; start(): void; hero(): void; claim(id: string): void; raise(): void; gear(): void;
   side(key: string): void; locked(msg: string): void; mountHero(host: HTMLElement): void; art(scope: ParentNode): void;
@@ -43,16 +43,16 @@ function pow(m: RsModel, f: RsFloor) {
   const low = h.power < f.rec;
   // v20: no hero stands in the tunnel art (the owner: it popped from 2D to 3D with broken shadows); the pill carries the
   // hero's face and opens the picker.
-  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, this floor asks for ${f.rec}${low ? ', so foes will be tougher' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Advised <b>${f.rec}</b></span></button><button class="rs-gearb" data-rs-gear aria-label="Gear: each hero's own weapon and armour"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 0 0 7-9 9-3-3-2 2-2-2 2-2-3-3z"/></svg><span>Gear</span></button>${low && m.canRaise ? '<button class="rs-raise" data-rs-raise>Get stronger</button>' : ''}`;
+  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, this floor asks for ${f.rec}${low ? ', so foes will be tougher' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Advised <b>${f.rec}</b></span></button>${low && m.canRaise ? '<button class="rs-gearb rs-raise" data-rs-raise>Get stronger</button>' : `<button class="rs-gearb" data-rs-gear aria-label="Gear: each hero's own weapon and armour"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 0 0 7-9 9-3-3-2 2-2-2 2-2-3-3z"/></svg><span>Gear</span></button>`}`;
 }
 // The ten-room first run can only reach the chests at rooms 5 and 10: the rail shows those two, at half and full.
-function rail(f: RsFloor, d: RsDeps, first = false) {
+function rail(f: RsFloor, first = false) {
   if (f.locked) return '';
   const chests = first ? f.chests.filter(c => c.at <= 10).map(c => ({ ...c, pos: c.at * 10 })) : f.chests;
   const fill = first ? Math.min(100, f.best * 10) : f.fill;
   const next = chests.find(c => !c.state)?.id; // the next chest to reach gets a brass glow
-  return `<div class="rs-rail ${first ? 'short' : ''}"><span class="rs-fill" aria-hidden="true"><i style="width:${fill}%"></i></span>${chests.map(c =>
-    `<button class="rs-chest ${c.state} ${c.id === next ? 'next' : ''}" style="--at:${c.pos}%" data-ms="${c.id}" ${c.state === 'ready' ? '' : 'aria-disabled="true"'} aria-label="Room ${c.at} chest, ${esc(c.what)}. ${c.state === 'done' ? 'Claimed' : c.state === 'ready' ? 'Tap to claim' : `Reach room ${c.at}`}">${d.chest}<small aria-hidden="true">${c.at}</small></button>`).join('')}</div>`;
+  return `<div class="rs-rail ${first ? 'short' : ''}"><span class="rs-fill" aria-hidden="true"><i style="width:${fill}%"></i></span>${chests.map((c, i) =>
+    `<button class="rs-chest ${c.state} ${c.id === next ? 'next' : ''}" style="--at:${c.pos}%" data-ms="${c.id}" ${c.state === 'ready' ? '' : 'aria-disabled="true"'} aria-label="Room ${c.at} chest, ${esc(c.what)}. ${c.state === 'done' ? 'Claimed' : c.state === 'ready' ? 'Tap to claim' : `Reach room ${c.at}`}"><img src="/img/v38/chest-${i === chests.length - 1 && chests.length > 1 ? 'hero' : i ? 'gear' : 'res'}${c.state === 'done' ? '-open' : ''}-s.webp" alt="" width="48" height="48" decoding="async" draggable="false"><small aria-hidden="true">${c.at}</small></button>`).join('')}</div>`;
 }
 function go(m: RsModel, f: RsFloor, d: RsDeps) {
   const bolt = `<span class="rs-cost">${d.bolt}${m.start.cost}</span>`;
@@ -88,7 +88,7 @@ export function riftScreen(m: RsModel, d: RsDeps) {
       <button class="rs-arrow r" data-rs-step="1" aria-label="Next floor" ${m.cur >= m.floors.length - 1 ? 'disabled' : ''}>${d.svg('<path d="M9 5l7 7-7 7"/>', 22)}</button>` : ''}
       <div class="rs-powrow">${pow(m, f)}</div>
     </div></div>
-    <div class="rs-track">${rail(f, d, m.first)}</div>
+    <div class="rs-track">${rail(f, m.first)}</div>
     ${m.modes?.length ? `<div class="rs-modes" role="group" aria-label="Other runs">${m.modes.map(s => `<button class="rs-mode" data-rs-side="${s.key}" aria-label="${esc(s.aria)}">${s.icon}<span>${s.label}</span></button>`).join('')}</div>` : ''}
     <div class="rs-go">${go(m, f, d)}</div>
   </section>`;
@@ -106,10 +106,10 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
     sec.querySelector('.rs-info')!.innerHTML = info(f);
     sec.querySelector('.rs-bestrow')!.innerHTML = best(f, m.first);
     sec.querySelector('.rs-powrow')!.innerHTML = pow(m, f);
-    sec.querySelector('.rs-track')!.innerHTML = rail(f, d, m.first);
+    sec.querySelector('.rs-track')!.innerHTML = rail(f, m.first);
     const back = sec.querySelector<HTMLImageElement>('.rs-back img'); if (back) back.src = f.art;
     sec.querySelector('.rs-go')!.innerHTML = go(m, f, d);
-    a.art(sec.querySelector('.rs-track')!);
+    a.art(sec.querySelector('.rs-powrow')!);
     sec.querySelectorAll<HTMLButtonElement>('[data-rs-step]').forEach(b => b.disabled = +b.dataset.rsStep! < 0 ? i <= 0 : i >= m.floors.length - 1);
     a.floor(f.d);
   };

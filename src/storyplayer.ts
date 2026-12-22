@@ -10,7 +10,7 @@ interface Opt {
   /** The opening tale: waits for one press, then runs its parts one after another. */
   tale?: boolean; first?: number; endLabel?: string; svg(d: string, s?: number): string;
   /** A chapter begins (it counts as read). */
-  onPart?(id: string): void; onClose(): void;
+  onPart?(id: string): void; /** The chapter was heard to its end, or nearly. */ onHeard?(id: string): void; onClose(): void;
 }
 const I = {
   play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', next: '<path d="M9 5l7 7-7 7"/>',
@@ -18,7 +18,9 @@ const I = {
 };
 const TAIL = 1.3; // seconds the last picture holds after the last word
 export const storyLength = (id: string) => { const s = Math.round((VOICE[id]?.d ?? 0) / 100); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} seconds`; };
-export const storyPoster = (id: string) => `/img/v38/story/${id}-0-s.webp?v=2`;
+/** Chapters whose first picture repeats another chapter's are shown on the Story page by a later one. */
+const COVER: Record<string, number> = { edge: 1, bottom: 1 };
+export const storyPoster = (id: string, big = false) => `/img/v38/story/${id}-${COVER[id] ?? 0}-${big ? 'w' : 's'}.webp?v=2`;
 /** A paragraph's picture: tall for a phone held upright, wide for anything else, and the 4K file where the screen has the pixels for it. */
 const shotOf = (id: string, i: number) => { const wide = innerWidth >= 760 || innerWidth > innerHeight; return `/img/v38/story/${id}-${i}-${!wide ? 't' : innerWidth * devicePixelRatio > 2700 ? '4k' : 'w'}.webp?v=2`; };
 /** Splits a paragraph into the words the times are counted in; a dash or a bare mark sticks to the word before it. */
@@ -26,7 +28,7 @@ const words = (p: string) => p.split(/\s+/).reduce<string[]>((a, w) => { if (/[\
 
 export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, audio = new Audio(); audio.preload = 'auto';
-  let began = 0, k = Math.max(0, Math.min(parts.length - 1, o.first ?? 0)), playing = false, waiting = !!o.tale, t = 0, silent = false, dead = false, last = performance.now(), para = -1, shown = 0, ended = false, loading = 0, spans: HTMLElement[] = [], times: number[] = [], starts: number[] = [0, 1], end = 1;
+  let began = 0, began0 = false, k = Math.max(0, Math.min(parts.length - 1, o.first ?? 0)), playing = false, waiting = !!o.tale, t = 0, silent = false, dead = false, last = performance.now(), para = -1, shown = 0, ended = false, loading = 0, spans: HTMLElement[] = [], times: number[] = [], starts: number[] = [0, 1], end = 1;
   el.innerHTML = `<div class="sp-stage"><img class="sp-poster" alt=""><img class="sp-poster gone" alt=""></div><div class="sp-foot">
       <h2 class="sp-title"></h2><div class="sp-read"></div><p class="sp-text" aria-hidden="true"></p>
       <div class="sp-bar"><button class="iconbtn sp-play" type="button"></button><div class="sp-segs"></div><button class="iconbtn sp-voice" type="button"></button><button class="btn sp-next" type="button"></button></div></div>
@@ -56,7 +58,9 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     const sg = segs.querySelectorAll<HTMLElement>('.sp-seg i'); if (o.tale) sg.forEach((b, i) => { b.style.transform = `scaleX(${i < k ? 1 : i > k ? 0 : Math.min(1, t / end)})`; });
     else sg.forEach((b, i) => { b.style.transform = `scaleX(${Math.max(0, Math.min(1, (t - starts[i]) / (starts[i + 1] - starts[i])))})`; });
   }
+  const heard = () => { if (began0 && t > end * 0.8) o.onHeard?.(parts[k].id); };
   async function load(i: number, go: boolean) {
+    heard();
     k = i; const P = parts[k], me = ++loading; ended = false; t = 0; starts = startsOf(P.id, P.text.length); end = starts[P.text.length]; $('.sp-title').textContent = P.title;
     read.replaceChildren(...P.text.map(p => { const e = document.createElement('p'); e.textContent = p; return e; }));
     segs.innerHTML = o.tale ? parts.map(() => '<span class="sp-seg"><i></i></span>').join('') : P.text.map((_, j) => `<button type="button" class="sp-seg" data-j="${j}" aria-label="Go to part ${j + 1} of ${P.text.length}"><i></i></button>`).join('');
@@ -66,7 +70,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     const ready = show(P.id, 0);
     await Promise.race([ready, new Promise(r => setTimeout(r, 4500))]); if (dead || me !== loading) return; if (go) start();
   }
-  function start() { if (dead) return; if (ended) { ended = false; t = 0; showPara(0); } playing = true; last = performance.now(); if (audio.readyState && Math.abs(audio.currentTime - t) > 0.2) audio.currentTime = t; audio.muted = isMuted(); const me = loading; audio.play().catch(e => { if (me === loading && (e as Error)?.name !== 'AbortError') silent = true; }); /* a pause or a new chapter also ends a play(): that is no broken file */ controls(); }
+  function start() { if (dead) return; began0 = true; if (ended) { ended = false; t = 0; showPara(0); } playing = true; last = performance.now(); if (audio.readyState && Math.abs(audio.currentTime - t) > 0.2) audio.currentTime = t; audio.muted = isMuted(); const me = loading; audio.play().catch(e => { if (me === loading && (e as Error)?.name !== 'AbortError') silent = true; }); /* a pause or a new chapter also ends a play(): that is no broken file */ controls(); }
   function pause() { playing = false; audio.pause(); controls(); }
   function seek(v: number) { t = v; ended = false; if (audio.readyState) audio.currentTime = Math.min(v, (audio.duration || v + 1) - 0.05); let i = 0; while (i < parts[k].text.length - 1 && t >= starts[i + 1]) i++; showPara(i); bars(); if (!playing) start(); }
   function finish() { if (o.tale && k < parts.length - 1) { void load(k + 1, true); return; } playing = false; ended = true; audio.pause(); controls(); bNext.focus({ preventScroll: true }); }
@@ -78,7 +82,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     while (shown < spans.length && t >= times[shown] - 0.04) spans[shown++].classList.add('on'); bars(); if (t >= end) finish();
   }
   const hide = () => { if (document.hidden && playing) pause(); }; document.addEventListener('visibilitychange', hide);
-  const close = () => { if (dead) return; dead = true; loading++; document.removeEventListener('visibilitychange', hide); audio.pause(); audio.removeAttribute('src'); audio.load(); o.onClose(); };
+  const close = () => { if (dead) return; heard(); dead = true; loading++; document.removeEventListener('visibilitychange', hide); audio.pause(); audio.removeAttribute('src'); audio.load(); o.onClose(); };
   const begin = () => { waiting = false; began = performance.now(); void load(k, true); bPlay.focus({ preventScroll: true }); };
   bPlay.onclick = () => { if (waiting) begin(); else if (playing) pause(); else start(); };
   bNext.onclick = () => { if (waiting) begin(); else if (performance.now() - began < 700) return; /* the second half of a double tap */ else if (o.tale) close(); else if (k < parts.length - 1) void load(k + 1, true); else close(); };

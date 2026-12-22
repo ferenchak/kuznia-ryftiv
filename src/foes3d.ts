@@ -299,7 +299,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
     // ---------- the smith ----------
     // Hands and feet are placed where they must be and the elbows and knees follow (two-bone reach), so the hammer always
     // meets the blade, the tongs never let go of it and the boots stay planted while the body works above them.
-    const DOWN = new THREE.Vector3(0, -1, 0), ONE = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qt = new THREE.Quaternion(), qh = new THREE.Quaternion(), eu = new THREE.Euler(), m4 = new THREE.Matrix4();
+    const DOWN = new THREE.Vector3(0, -1, 0), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qt = new THREE.Quaternion(), qh = new THREE.Quaternion(), eu = new THREE.Euler(), m4 = new THREE.Matrix4();
     const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), hipP = new THREE.Vector3(), torP = new THREE.Vector3();
     /** Bends upper + lower so that the end bone stands at `to` (root space), the joint pushed towards `pole`; the end takes the turn `face`. */
     const reach = (up: string, lo: string, end: string, baseP: THREE.Vector3, baseQ: THREE.Quaternion, to: THREE.Vector3, pole: THREE.Vector3, face: THREE.Quaternion) => {

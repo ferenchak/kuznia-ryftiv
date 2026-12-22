@@ -1,0 +1,78 @@
+/* v40: five batches of six rounds. This file is imported last; each block names its screen.
+   Plan. Palette as in style.css: ink #0b0d14, slate #141824, bone #f3ead8, brass #c99a4b, rift cyan #3fe6ff, ember #ffb35a.
+   Type: Grenze for names, Chakra Petch for everything you act on. Left aligned, sentence case.
+   Principle: the painting is the panel. Where a screen had a flat dark card, the place itself now stands behind its subject. */
+
+/* ---------- Story: the next chapter is one big picture, the book lies under it as small ones ---------- */
+.stp { max-width: 1040px; margin: 0 auto; display: grid; gap: 14px; }
+@media (min-width: 760px) { .view.v-story > .back { margin-left: max(0px, calc((100% - 1040px) / 2)); } }
+.v-story .vhead { max-width: 1040px; margin-inline: auto; width: 100%; }
+.stp-lead { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #0b1120; cursor: pointer; text-align: left; color: #f3ead8; box-shadow: 0 0 0 1px #c99a4b66, 0 14px 30px #0009; }
+.stp-lead img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.stp-cap { position: absolute; inset: auto 0 0; padding: 70px 16px 16px; display: flex; align-items: center; gap: 14px; background: linear-gradient(0deg, #070a12f2 24%, #070a1299 60%, transparent); }
+.stp-cap i { flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: #e6c27e; color: #1a1408; } .stp-cap svg { margin-left: 3px; }
+.stp-cap b { display: block; font: 700 27px/1.05 var(--display); text-wrap: balance; } .stp-cap small { display: block; margin-top: 4px; font: 500 15px/1.3 var(--ui); color: #d6dbe6; }
+.stp-lead:hover i { background: #ffe0a0; }
+.stp-sum { margin: 2px 0 0; font: 500 15px/1.4 var(--ui); color: #c6cad6; }
+.stp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+.stp-t { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: #f3ead8; }
+button.stp-t { cursor: pointer; border-radius: 12px; }
+.stp-pic { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: #0b1120; box-shadow: 0 0 0 1px #3a4252, 0 6px 14px #0008; }
+.stp-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.stp-pic i { position: absolute; right: 7px; bottom: 7px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #141824e6; color: #8fd18a; }
+.stp-t b { display: block; margin-top: 8px; font: 700 18px/1.15 var(--display); text-wrap: balance; } .stp-t.heard b { color: #c6cad6; }
+.stp-t small { display: block; margin-top: 3px; font: 500 14px/1.35 var(--ui); color: #a9b0bd; }
+.stp-t.lk .stp-pic { display: grid; place-items: center; background: linear-gradient(180deg, #161b28, #0c0f18); color: #8e96a8; } .stp-t.lk b { color: #a9b0bd; }
+button.stp-t:hover .stp-pic { box-shadow: 0 0 0 2px #c99a4b, 0 6px 14px #0008; }
+.stp :is(button, summary):focus-visible { outline: 3px solid #3fe6ff; outline-offset: 3px; }
+.stp-text { margin-top: 6px; padding: 0 16px; border-radius: 14px; background: #10141fe6; box-shadow: 0 0 0 1px #3a4252; } .stp-text summary { min-height: 52px; display: flex; align-items: center; cursor: pointer; font: 600 16px/1.3 var(--ui); color: #d6dbe6; }
+.stp-text h2 { margin: 18px 0 6px; font: 700 22px/1.15 var(--display); color: #e6c27e; } .stp-text p { margin: 0 0 12px; max-width: 62ch; font: 500 16.5px/1.6 var(--ui); color: #d6dbe6; }
+@media (min-width: 760px) { .stp-lead img { aspect-ratio: 21 / 9; } .stp-cap { padding: 90px 26px 24px; } .stp-cap b { font-size: 36px; } .stp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 16px; } }
+
+/* ---------- Heroes, Gear: the hero stands in the Hall of Oaths itself, slots hang at the sides ---------- */
+.gr.gr .gr-doll { position: relative; display: block; padding: 0; height: clamp(330px, 47svh, 440px); overflow: hidden; border-radius: 18px; border: 0; box-shadow: 0 0 0 1px #c99a4b66, 0 12px 26px #0009;
+  background: linear-gradient(180deg, #0b0d1433 40%, #0b0d14cc 86%, #0b0d14f2), radial-gradient(60% 44% at 50% 52%, color-mix(in srgb, var(--tc) 34%, transparent), transparent), url(/art/v3/bg-heroes.webp?r=11) 50% 62% / auto 135% no-repeat #10131b; }
+.gr.gr .gr-hero { position: absolute; inset: 0; min-height: 0; display: block; }
+.gr.gr .gr-hero .g16-bd { display: none; }
+.gr.gr .gr-cut { position: absolute; left: 50%; bottom: 62px; translate: -50% 5.4%; width: auto; max-width: none; margin: 0; height: calc(100% - 72px); aspect-ratio: auto; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 3px 3px #000c); }
+.gr.gr .gr-hero::before { left: 22%; right: 22%; bottom: calc(58px + 1.6%); height: 30px; border-radius: 50%; box-shadow: none; background: radial-gradient(closest-side, #000000d9, #0000004d 60%, transparent); }
+.gr.gr .gr-hero::after { display: none; }
+.gr.gr .gr-pow { position: absolute; z-index: 3; right: 16px; bottom: 14px; margin: 0; font-size: 15px; color: #c6cad6; } .gr.gr .gr-pow b { font-size: 27px; }
+.gr.gr .gr-who { position: absolute; z-index: 3; left: 12px; bottom: 10px; min-height: 44px; max-width: 60%; margin: 0; padding: 0 4px; border: 0; background: none; font: 700 25px/1 var(--display); color: #f3ead8; text-shadow: 0 2px 6px #000; }
+.gr.gr .gr-col { position: absolute; z-index: 3; top: 14px; bottom: 74px; display: flex; flex-direction: column; justify-content: space-evenly; gap: 8px; width: 76px; } .gr.gr .gr-col:first-child { left: 8px; } .gr.gr .gr-col:last-child { right: 8px; }
+.gr.gr .gr-slot .gr-art { background-color: #10131b; box-shadow: 0 4px 10px #000a; }
+.gr.gr .gr-slot .gr-cap { padding: 2px 7px 3px; border-radius: 8px; background: #0b0d14c7; } .gr.gr .gr-slot .gr-cap small { color: #d6dbe6; }
+@media (min-width: 1000px) { .gr.gr { max-width: none; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); } .gr.gr .gr-doll { position: sticky; height: min(620px, calc(100svh - var(--hud-h, 60px) - var(--dock-h, 80px) - 110px)); } .gr.gr .gr-col { width: 100px; } .gr.gr .gr-col:first-child { left: 20px; } .gr.gr .gr-col:last-child { right: 20px; } .gr.gr .gr-who { left: 20px; font-size: 32px; } .gr.gr .gr-pow { right: 24px; } }
+
+/* ---------- Rift: the power strip has room under the arch, and the chests on the line grow in worth ---------- */
+.rs .rs-in { --th: min(calc(100cqh - 62px), 560px); }
+.rs-pow.rs-pow, .rs-gearb.rs-gearb { min-height: 44px; }
+.rs-gearb.rs-raise { padding: 6px 14px; background: linear-gradient(180deg, #4a3718, #251d14); box-shadow: inset 0 0 0 1.5px #ffb35a, 0 4px 12px #0008; color: #ffd9a0; text-decoration: none; } .rs-raise::before { display: none; }
+.rs .rs-powrow { flex-wrap: nowrap; gap: 0; }
+.rs-track .rs-rail { margin: 0 auto; width: calc(100% - 28px); }
+.rs-track .rs-rail.rs-rail .rs-chest.rs-chest { width: 52px; left: calc(var(--at) - 26px); }
+.rs-track .rs-rail.rs-rail .rs-chest.rs-chest img { width: 46px; height: 46px; }
+.rs-track .rs-rail .rs-chest.done img { filter: brightness(.8); }
+@media (min-width: 1000px) { .rs .rs-in { --th: min(calc(100cqh - 78px), 600px); } }
+
+/* a short phone: the lore line gives its room to the arch, and Start stays above the dock */
+@media (max-height: 720px) and (max-width: 700px) { .rs.rs { min-height: 0; gap: 4px; } .rs .rs-line { display: none; } .rs.rs { grid-template-rows: auto minmax(200px, 1fr) auto auto; } .rs-track { min-height: 58px; } .rs .rs-start { min-height: 52px; } }
+
+/* ---------- Town on phones: the goal and the Rift button share one row, so two more plots are in sight ---------- */
+@media (max-width: 480px) {
+  .riftside.t3on.t3on:has(.g38-strip) .hub-rift { left: 46%; right: 10px; min-height: 60px; padding: 6px 10px 6px 6px; gap: 6px; justify-content: center; }
+  .riftside.t3on.t3on:has(.g38-strip) .hub-rift span { flex-direction: column; align-items: flex-start; gap: 3px; } .riftside.t3on.t3on:has(.g38-strip) .hub-rift .hr-ic { width: 36px; height: 36px; }
+  .riftside.t3on .g38-strip.g38-strip { left: 10px; right: calc(54% + 8px); bottom: calc(var(--dock-h) + var(--safe-b) + 18px); min-height: 60px; padding: 6px 11px; }
+  .riftside.t3on.t3on:has(.g38-strip) .hub-rift b { font-size: clamp(17px, 5vw, 20px); white-space: nowrap; }
+  .riftside.t3on .g38-strip .g38-st b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; line-height: 1.2; text-wrap: balance; }
+}
+
+/* ---------- Forge: names in the display face; on a wide screen the furnace fills the hall ---------- */
+.fg.fg h1 { font-family: var(--display); }
+@media (min-width: 1000px) {
+  html body .v-forge { max-width: 1240px; }
+  .fg { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 36px; }
+  .fg-scene { height: clamp(340px, calc(100svh - 390px), 640px); }
+  .fg-right { padding: 18px; border-radius: 18px; background: #10141fd9; box-shadow: 0 0 0 1px #3a4252; }
+  .fg-hid { width: auto; }
+}

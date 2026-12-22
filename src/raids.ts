@@ -2,7 +2,7 @@
 // The Raid Gate's level sets how many can be out at once (1, 2 at level 3, 3 at level 6, 4 at level 9).
 // Guardian raids with road events stay on the Raids map; this sheet links there.
 import { grantRelics, rollRelic } from './relics';
-import { cx, sheet, redraw, chips, fmtClock, fmtLeft, raidSlots, talent, type QRaid, type EHero } from './econ';
+import { cx, sheet, redraw, fmtClock, fmtLeft, raidSlots, talent, type QRaid, type EHero } from './econ';
 import { RIFTS, ELEMENTS, RARITY, type El, type Rarity } from './data';
 import { sfx } from './sound';
 import { track } from './analytics';
