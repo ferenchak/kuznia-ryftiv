@@ -3,3 +3,5 @@ dist
 .env
 *.keystore
 .art
+art-src/plaza/.out/
+art-src/plaza/__pycache__/

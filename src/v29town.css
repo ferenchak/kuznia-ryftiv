@@ -25,12 +25,20 @@
   transition: opacity .35s, filter .2s, translate .25s; }
 .t2b.none { display: none; }
 .t2b.k-tap { filter: saturate(.85) brightness(.9) drop-shadow(0 0 .7px #120b07) drop-shadow(0 6px 5px #000a); }
-.t2b.st-empty { opacity: .45; filter: grayscale(.7) brightness(.75) sepia(.2) drop-shadow(0 0 .7px #120b07); }
+.t2b.st-empty:not(.k-npc) { opacity: .45; filter: grayscale(.7) brightness(.75) sepia(.2) drop-shadow(0 0 .7px #120b07); }
 .t2b.st-building { filter: saturate(.55) sepia(.2) brightness(.82) drop-shadow(0 0 .7px #120b07) drop-shadow(0 9px 7px #000a); }
 .t2b.hov, .t2b.ring { filter: saturate(.75) sepia(.2) brightness(.98) contrast(.95) drop-shadow(0 0 .7px #120b07) drop-shadow(0 0 10px #2bd4c866) drop-shadow(0 9px 7px #000a); }
 .t2b.v29 { filter: brightness(.9) saturate(.92) drop-shadow(0 7px 6px #000b); }
 .t2b.v29.st-building { filter: saturate(.6) brightness(.78) drop-shadow(0 7px 6px #000b); }
 .t2b.v29.hov, .t2b.v29.ring { filter: brightness(1) drop-shadow(0 0 10px #2bd4c866) drop-shadow(0 7px 6px #000b); }
+ /* v30: a live plaza carries its own painted light and ground shadow, so it takes no filter (it redraws 30 times a second) */
+.t2b.live { filter: none; aspect-ratio: 1; }
+.t2p { pointer-events: none; display: block; }
+.t2p.lost { visibility: hidden; }
+.t2b.live.st-building { filter: saturate(.75) brightness(.86); }
+.t2b.live.hov, .t2b.live.ring { filter: brightness(1.08); }
+/* no room for a name beside its neighbours: the level chip stays */
+.t3 .t3l.mini .plaque:not(.has-take):not(.tapq) b, .t3 .t3l.mini .plaque:not(.has-take) small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .t2b.gone { opacity: 0; pointer-events: none; }
 .t2b.lift { translate: 0 calc(-100% - 12px); opacity: .9; z-index: 99999 !important; }
 .t2b.drop { animation: t2drop .75s cubic-bezier(.3, 1.35, .5, 1) both; }
@@ -49,6 +57,14 @@
   background: radial-gradient(closest-side, #b4a8d848, #6f63a024 55%, transparent); animation: t2fog 9s ease-in-out infinite alternate; }
 .t2fog.big { width: calc(var(--pw) * 1.05); }
 @keyframes t2fog { to { transform: translateX(6%) scale(1.06); opacity: .8; } }
+
+/* v30: new land. The next rock waits off the rim, dark and slowly bobbing; when the Keep earns it, it slides in and settles */
+.t2rock { position: absolute; height: auto; pointer-events: none; }
+.t2rock.adrift { filter: brightness(.5) saturate(.65); translate: var(--dx) var(--dy); animation: t2bob 7s ease-in-out infinite alternate; }
+.t2rock.docking { animation: t2dock 1.5s cubic-bezier(.5, 0, .2, 1) .5s both; }
+@keyframes t2bob { to { transform: translateY(-7px); } }
+@keyframes t2dock { 0% { translate: calc(var(--dx) * 4) calc(var(--dy) * 4); filter: brightness(.5) saturate(.65); } 78% { translate: calc(var(--dx) * -.12) calc(var(--dy) * -.12); filter: none; } 100% { translate: 0 0; } }
+.t3 .plaque.landq { gap: 5px; }
 
 /* move: every plot the building can take; a taken one swaps */
 .t2mk { width: calc(var(--pw) * 1.02); aspect-ratio: 1 / var(--fl); border-radius: 50%; border: 2.5px dashed #2bd4c8; box-shadow: 0 0 14px #2bd4c866, inset 0 0 14px #2bd4c844; }
@@ -76,7 +92,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .t2w.ease, .t2b, .t2-hero, .t2-seam, .t2-far { transition: none; }
-  .t2b.drop, .t2b.tapd, .t2b.rise, .t2fog, .t2w.shake { animation: none; }
+  .t2b.drop, .t2b.tapd, .t2b.rise, .t2fog, .t2w.shake, .t2rock { animation: none; }
   .t2ring { animation-duration: .4s; animation-delay: 0s; }
 }
 /* phones: the side buttons line up in a row under the HUD on the Town, so the whole island shows below them */
@@ -87,3 +103,6 @@
   .riftside.t3on .hubq .qb .qb-ic { width: 38px; height: 38px; }
   .riftside.t3on .hubq .qb-l { margin-top: 4px; font-size: 10.5px; }
 }
+
+/* the Temple's button once filled a tile (.vault-obj): here its plaque sits centred under the building like the rest */
+.t3 .t3l .tb.vault-obj { position: absolute; width: max-content; }

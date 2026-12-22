@@ -130,7 +130,8 @@ createServer(async (req, res) => {
     let file = normalize(join(root, url));
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
     try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); } catch { file = join(root, 'index.html'); }
-    await send(res, file, url.startsWith('/assets/'));
+    // the live plazas' files (about 1 MB) carry a version in their query, so a browser keeps them until it changes
+    await send(res, file, url.startsWith('/assets/') || (/^\/(models\/plaza|img\/v30)\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)));
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('Riftforge listening on', process.env.PORT || 3000, 'art:', ART_DIR);

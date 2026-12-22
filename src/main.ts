@@ -146,6 +146,12 @@ for (const h of S.heroes) {
   if (it) (h.gear ??= {})[it.slot] = it.id;
   delete h.itemId;
 }
+// v30: the Town's home plots changed (big places in front). A save that still has a pair on its old default plots takes the new ones.
+if (!S.flags.plots30) {
+  const pos = S.town?.pos, at = (k: string, v: number) => pos?.[k]?.[0] === 1000 + v;
+  if (pos) for (const [a, x, b, y] of [['hall', 4, 'market', 5], ['gate', 2, 'tower', 3]] as [string, number, string, number][]) if (at(a, x) && at(b, y)) { pos[a] = [1000 + y, 0]; pos[b] = [1000 + x, 0]; }
+  S.flags.plots30 = true;
+}
 // v27 test gift (owner, 2026-12-15): 20 Guild chests and 20 Guild keys, once, for saves that have played.
 if (!S.flags.gift27 && (S.xp ?? 0) > 0) { S.chests += 20; S.bkeys = (S.bkeys ?? 0) + 20; S.flags.gift27 = true; }
 // v27b: guild chests split into gear and resource chests (half each); testers get three hero chests to try the new chest
@@ -685,6 +691,7 @@ function homeView() {
     return `<section class="riftside t3on">
     <div class="t3" id="t3"><div class="t3-labels">
       ${(['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).map(tBtn).join('')}
+      ${LAND[landStage()] ? `<div class="t3l" data-pick="land"><button class="tb" data-b="keep" aria-label="${LAND[landStage()].name}: raise the Keep to level ${LAND[landStage()].keep} to dock it"><span class="plaque landq"><span class="lockpin">${svg(ICON.lock, 12)}</span><b>Keep ${LAND[landStage()].keep}</b></span></button></div>` : ''}
       <div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>
       <div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Hordiy the Surveyor, on the last plot">${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : '<span class="npcpin">!</span>'}</button></div>
       <div class="t3l t3-vault" data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>

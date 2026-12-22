@@ -18,6 +18,8 @@ interface Look {
   keep: P; keepR: number; rift: P; npc: P;
   /** the island with its buildings, x0 y0 x1 y1: the view keeps all of it in sight at zoom 1 */
   box: [number, number, number, number];
+  /** the same once the south shelf, then the far ledge, have docked */
+  boxLand: [number, number, number, number][];
   /** the eight rune plots, then the four pads that open with land (Keep 3 and 5) */
   slots: P[];
   /** small pads for Rift Taps, in the order the mist leaves them */
@@ -25,19 +27,35 @@ interface Look {
 }
 const LOOKS: Record<'wide' | 'tall', Look> = {
   wide: { img: '/img/v29/town-wide.webp?v=1', glow: '/img/v29/town-wide-glow.webp?v=1', iw: 1600, ih: 1000, rx: 0.072, flat: 0.52,
-    keep: [0.503, 0.47], keepR: 0.15, rift: [0.855, 0.172], npc: [0.415, 0.662], box: [0.14, 0.06, 0.92, 0.87],
+    keep: [0.503, 0.47], keepR: 0.15, rift: [0.855, 0.172], npc: [0.515, 0.70], box: [0.14, 0.06, 0.92, 0.97], boxLand: [[0.02, 0.06, 0.92, 0.98], [0.02, 0.06, 1.05, 0.98]],
     slots: [[0.393, 0.206], [0.593, 0.204], [0.230, 0.352], [0.805, 0.424], [0.217, 0.600], [0.786, 0.642], [0.402, 0.800], [0.623, 0.800],
-      [0.669, 0.288], [0.309, 0.276], [0.286, 0.778], [0.738, 0.768]],
-    pads: [[0.539, 0.721], [0.240, 0.485], [0.758, 0.528], [0.493, 0.186], [0.709, 0.404], [0.501, 0.846], [0.848, 0.722], [0.896, 0.446]] },
+      [0.085, 0.900], [0.215, 0.900], [0.945, 0.600], [0.945, 0.740]],
+    pads: [[0.280, 0.760], [0.750, 0.820], [0.500, 0.180], [0.710, 0.250], [0.700, 0.420], [0.150, 0.440], [0.510, 0.900], [0.900, 0.400]] },
   tall: { img: '/img/v29/town-tall.webp?v=1', glow: '/img/v29/town-tall-glow.webp?v=1', iw: 1080, ih: 1935, rx: 0.10, flat: 0.52,
-    keep: [0.495, 0.372], keepR: 0.21, rift: [0.723, 0.118], npc: [0.322, 0.688], box: [0.04, 0.08, 0.97, 0.74],
-    slots: [[0.374, 0.198], [0.725, 0.246], [0.163, 0.311], [0.875, 0.451], [0.130, 0.485], [0.684, 0.568], [0.313, 0.624], [0.641, 0.683],
-      [0.324, 0.532], [0.497, 0.712], [0.155, 0.422], [0.780, 0.662]],
-    pads: [[0.541, 0.519], [0.766, 0.319], [0.256, 0.267], [0.516, 0.195], [0.806, 0.509], [0.942, 0.399]] },
+    keep: [0.495, 0.372], keepR: 0.21, rift: [0.723, 0.118], npc: [0.36, 0.52], box: [0.02, 0.08, 0.985, 0.82], boxLand: [[0.02, 0.08, 0.985, 0.82], [0, 0.08, 0.985, 0.82]],
+    slots: [[0.374, 0.198], [0.725, 0.246], [0.163, 0.311], [0.875, 0.451], [0.130, 0.485], [0.700, 0.556], [0.313, 0.624], [0.632, 0.688],
+      [0.430, 0.775], [0.700, 0.775], [0.100, 0.640], [0.100, 0.7175]],
+    pads: [[0.500, 0.530], [0.485, 0.600], [0.200, 0.400], [0.790, 0.360], [0.850, 0.530], [0.845, 0.595], [0.470, 0.710], [0.820, 0.665]] },
 };
 const CORE = 8;
 /** Where each building stands until the player moves it: the most used ones on the front plots. */
-const HOME: Record<string, number> = { vault: 6, furnace: 7, hall: 4, market: 5, gate: 2, tower: 3, sluice: 0, relics: 1, armory: 8, shrine: 9, workshop: 10, beacon: 11 };
+const HOME: Record<string, number> = { vault: 6, furnace: 7, hall: 5, market: 4, gate: 3, tower: 2, sluice: 0, relics: 1, armory: 8, shrine: 9, workshop: 10, beacon: 11 };
+/** v30: a building is as big as it matters (sprite width / plot width): the three places used every session stand large in
+ *  front, helpers small at the edges. Levels only nudge the size, so a tier never overtakes the next one. */
+const TIER: Record<string, number> = { furnace: 1.32, vault: 1.16, hall: 1.10, gate: 0.96, market: 0.96, tower: 0.80, sluice: 0.82, relics: 0.82, armory: 0.72, beacon: 0.72, workshop: 0.68, shrine: 0.66 };
+const SMALL = new Set(['armory', 'shrine', 'workshop', 'beacon', 'plot']);
+const TAP = 0.42, growth = (sc: number) => 0.94 + (Math.min(1.24, sc) - 0.92) * 0.375;
+/** Buildings that are animated 3D plazas (plaza3d.ts). Their still is a frame of the same model, cropped the same way, so
+ *  it stands in while the model loads, under reduced data, and without WebGL. */
+const LIVE: Record<string, string> = { furnace: '/img/v30/plaza-furnace.webp?v=2' };
+const FRAME = { k: 11.4 / 10, foot: 7.9 / 11.4 }; // picture width / disc width, and where the disc's centre sits in its height (plaza3d VIEW)
+/** v30: new land is a rock of its own that docks to the island (art-src/plaza/land.py). It carries two pads: slots 8, 9 on
+ *  the south shelf (Keep 3), 10, 11 on the far ledge (Keep 5). mid: the point between its pads in the picture; dist: how far apart
+ *  they are, as a share of the picture's width. */
+const ROCKS = [
+  { src: '/img/v30/land-south.webp?v=1', slots: [8, 9], keep: 3, mid: [0.4831, 0.3396], ar: 0.6306, dist: 0.4355 },
+  { src: '/img/v30/land-far.webp?v=1', slots: [10, 11], keep: 5, mid: [0.5017, 0.4206], ar: 1.1281, dist: 0.387 },
+];
 const SLOT = 1000, PAD = 2000; // saved spots: [1000 + plot, 0] or [2000 + pad, 0] (older saves hold 3D ground spots, ignored)
 const kindOf = (p: TownPlot): PlotKind => p.kind;
 
@@ -58,12 +76,36 @@ export function createTown(opts: TownOpts): Town | null {
   let W0 = 1, H0 = 1, s = 1, zoom = 1, tx = 0, ty = 0, aimed = false;
   let custom: Record<string, Spot2> | null = null, shard = 0, lastPlots: TownPlot[] = [], soloKey: string | null = null;
   let labels = new Map<string, HTMLElement>();
-  const spr = new Map<string, { el: HTMLImageElement; key: string; src: string; foot: P; w: number; state: string }>();
+  const spr = new Map<string, { el: HTMLImageElement; key: string; src: string; foot: P; w: number; state: string; live?: import('./plaza3d').Plaza | 'loading' }>();
   const at = new Map<string, P>(); // where each key stands now
 
   // ---------- light (three.js, lazy) ----------
   let glow: { render(t: number): void; resize(): void; flash(p: P, c: number): void; setLook(l: Look): void; boost: { v: number }; dispose(): void; motes(dx: number, dy: number): void } | null = null;
   import('./town2dglow').then(m => { if (!alive) return; glow = m.makeGlow(world, look); kick(); }).catch(() => { /* unlit Town */ });
+
+  // ---------- live plazas (three.js models, lazy) ----------
+  function goLive(o: { el: HTMLImageElement; key: string; live?: import('./plaza3d').Plaza | 'loading' }) {
+    if (o.live || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return; o.live = 'loading';
+    import('./plaza3d').then(m => m.makePlaza(o.key)).then(p => {
+      if (!alive || spr.get(o.key)?.el !== o.el) { p.dispose(); return; }
+      o.live = p; sprites.appendChild(p.canvas);
+      // the canvas is the picture's double: it follows every class (tap, drop, lift, ring) and position the still gets
+      const copy = () => { p.canvas.className = `${o.el.className} t2p${o.el.style.opacity === '0' ? '' : ' lost'}`; p.canvas.style.cssText = o.el.style.cssText; p.canvas.style.opacity = ''; };
+      new MutationObserver(copy).observe(o.el, { attributes: true, attributeFilter: ['class', 'style'] });
+      copy(); p.size(o.el.offsetWidth); show(o, p, (performance.now() - t0) / 1000); kick();
+    }).catch(() => { /* the still stays */ });
+  }
+  /** one frame; the still comes back if the picture could not be drawn */
+  function show(o: { el: HTMLImageElement }, p: import('./plaza3d').Plaza, t: number) {
+    const ok = p.draw(rd() ? 0.8 : t); if ((o.el.style.opacity === '0') !== ok) o.el.style.opacity = ok ? '0' : '';
+    p.canvas.classList.toggle('lost', !ok);
+  }
+  function drawPlazas(t: number) {
+    if (document.querySelector('.modal')) return; // a sheet covers the Town
+    for (const o of spr.values()) { const p = o.live; if (!p || p === 'loading' || o.el.classList.contains('none') || o.el.classList.contains('gone')) continue;
+      const x = o.el.offsetLeft + tx, w = o.el.offsetWidth, y = o.el.offsetTop - w + ty; if (x > W0 || x + w < 0 || y > H0 || y + w < 0) continue;
+      show(o, p, t); }
+  }
 
   // ---------- layout ----------
   function pickLook() {
@@ -98,7 +140,7 @@ export function createTown(opts: TownOpts): Town | null {
       for (let i = 0; i < look.slots.length; i++) if (!taken.has(`s${i}`)) { place(p.key, `s${i}`); break; }
     }
   }
-  const slotOf = new Map<string, string>();
+  const slotOf = new Map<string, string>(); let docking = -1, mistHtml = '';
 
   // ---------- view: cover the host, pan and zoom inside the painting ----------
   /** the part of the host that no overlay covers: the Enter the Rift bar on phones, the side rail when it is wide enough */
@@ -117,11 +159,13 @@ export function createTown(opts: TownOpts): Town | null {
     }
     return { l, t, w: Math.max(1, W0 - l), h: Math.max(1, H0 - b - t) };
   }
+  const landNow = () => { const n = new Set(lastPlots.map(p => p.key)); return n.has('workshop') ? 2 : n.has('armory') ? 1 : 0; };
+  const boxNow = () => landNow() ? look.boxLand[landNow() - 1] : look.box;
   function fit() {
     // cover the host, unless that would cut the island off: then the whole island fits and the painting's
     // feathered edges meet the night behind it
-    const u = usable(), [x0, y0, x1, y1] = look.box;
-    const base = Math.min(Math.max(W0 / look.iw, H0 / look.ih), u.h / ((y1 - y0) * look.ih), u.w * (lookName === 'tall' ? 1.12 : 1) / ((x1 - x0) * look.iw)); // the island shows right of the rail (its painted rim may tuck under it on phones)
+    const u = usable(), [x0, y0, x1, y1] = boxNow();
+    const base = Math.min(Math.max(W0 / look.iw, H0 / look.ih), u.h / ((y1 - y0) * look.ih), u.w * 1 / ((x1 - x0) * look.iw)); // the whole island, no side cut off
     s = base * zoom;
     const Ww = look.iw * s, Hw = look.ih * s;
     world.style.width = `${Ww}px`; world.style.height = `${Hw}px`;
@@ -130,7 +174,7 @@ export function createTown(opts: TownOpts): Town | null {
   function clamp() {
     const Ww = look.iw * s, Hw = look.ih * s;
     // a side the painting does not fill stays centred on the island; a side it overfills pans within the painting
-    const u = usable(), [x0, y0, x1, y1] = look.box;
+    const u = usable(), [x0, y0, x1, y1] = boxNow();
     tx = Ww >= W0 ? Math.min(0, Math.max(W0 - Ww, tx)) : u.l + (u.w - (x1 - x0) * Ww) / 2 - x0 * Ww;
     ty = Hw >= H0 ? Math.min(0, Math.max(H0 - Hw, ty)) : Math.min(u.t, Math.max(u.t + u.h - Hw, u.t + (u.h - (y1 - y0) * Hw) / 2 - y0 * Hw));
     world.style.transform = `translate3d(${Math.round(tx)}px,${Math.round(ty)}px,0)`;
@@ -153,8 +197,8 @@ export function createTown(opts: TownOpts): Town | null {
       if (p.kind === 'big') continue; // the Keep is the painted arena
       const foot = at.get(p.key); if (!foot) continue;
       seen.add(p.key);
-      const v29 = p.kind === 'tap' ? 'tap' : REPAINTED.has(p.key) ? p.key : '';
-      const src = p.state === 'locked' || p.state === 'empty' ? '' : v29 ? `/img/v29/b-${v29}.webp?v=1` : p.art ?? ''; // an open plot is the painted rune circle and its Build plaque
+      const v29 = p.kind === 'tap' || (p.kind === 'npc' && p.state !== 'locked') ? 'tap' : REPAINTED.has(p.key) ? p.key : '';
+      const src = p.state === 'locked' || (p.state === 'empty' && p.kind !== 'npc') ? '' : LIVE[p.key] ? LIVE[p.key] : v29 ? `/img/v29/b-${v29}.webp?v=1` : p.art ?? ''; // an open plot is the painted rune circle and its Build plaque
       let o = spr.get(p.key);
       if (!o) {
         const el = document.createElement('img'); el.className = 't2b'; el.alt = ''; el.decoding = 'async'; el.draggable = false; el.dataset.key = p.key;
@@ -163,23 +207,28 @@ export function createTown(opts: TownOpts): Town | null {
       }
       if (o.src !== src) { o.src = src; if (src) o.el.src = src; else o.el.removeAttribute('src'); }
       o.foot = foot; o.state = p.state;
-      const sid = slotOf.get(p.key) ?? '', landPad = sid[0] === 's' && +sid.slice(1) >= CORE;
-      o.w = p.kind === 'tap' ? 0.56 : p.kind === 'npc' ? 0.34 : landPad ? 0.66 : 0.88; // the rune ring stays in sight round the art
-      o.w *= p.kind === 'bld' ? Math.min(1.24, p.scale ?? 1) : 1;
-      o.el.className = `t2b${v29 ? ' v29' : ''} k-${p.kind} st-${p.state}${p.ring ? ' ring' : ''}${!src ? ' none' : ''}${soloKey && soloKey !== p.key ? ' gone' : ''}`;
+      o.w = p.kind === 'tap' ? TAP : p.kind === 'npc' ? 0.44 : (TIER[p.key] ?? 0.8) * growth(p.scale ?? 1);
+      if (LIVE[p.key]) { o.w *= FRAME.k; if (src) goLive(o); }
+      o.el.className = `t2b${LIVE[p.key] ? ' live' : v29 ? ' v29' : ''} k-${p.kind} st-${p.state}${p.ring ? ' ring' : ''}${!src ? ' none' : ''}${soloKey && soloKey !== p.key ? ' gone' : ''}`;
     }
-    for (const [k, o] of spr) if (!seen.has(k)) { o.el.remove(); spr.delete(k); }
+    for (const [k, o] of spr) if (!seen.has(k)) { if (o.live && o.live !== 'loading') { o.live.canvas.remove(); o.live.dispose(); } o.el.remove(); spr.delete(k); }
     // pads: open ones show a rune pad under a tap or an empty spot; land pads show under land buildings; closed ones wear mist
     const used = new Set([...slotOf.values()]);
     let html = '';
-    for (let i = CORE; i < look.slots.length; i++) {
-      const open = i < openSlots(), [x, y] = look.slots[i];
-      html += open ? `<i class="t2pad big" style="--x:${x};--y:${y}"></i>` : `<i class="t2fog big" style="--x:${x};--y:${y}"></i>`;
-    }
+    // land: docked rocks in place, and only the next one adrift off the rim, dark, with its sign (main.ts's label 'land')
+    at.delete('land');
+    ROCKS.forEach((k, i) => {
+      const now = landNow(); if (i > now) return;
+      const a = look.slots[k.slots[0]], b = look.slots[k.slots[1]], d = Math.hypot((a[0] - b[0]) * look.iw, (a[1] - b[1]) * look.ih), w = d / k.dist / look.iw, m: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (i === now) at.set('land', m);
+      html += `<img class="t2rock${i === now ? ' adrift' : ''}${docking === i ? ' docking' : ''}" src="${k.src}" alt="" draggable="false" style="left:${(m[0] - k.mid[0] * w) * 100}%;top:${(m[1] - k.mid[1] * w * k.ar * look.iw / look.ih) * 100}%;width:${w * 100}%;--dx:${i ? (m[0] > 0.5 ? 34 : -34) : -10}px;--dy:${i ? 14 : 12}px">`;
+    });
     look.pads.forEach(([x, y], i) => { html += i < openPads() ? `<i class="t2pad${used.has(`p${i}`) ? '' : ' free'}" style="--x:${x};--y:${y}"></i>` : `<i class="t2fog" style="--x:${x};--y:${y}"></i>`; });
-    mist.innerHTML = html;
+    if (html !== mistHtml) mist.innerHTML = mistHtml = html; // a rebuild would restart the docking
     layout();
   }
+  /** how far below its plot's centre a sprite's bottom edge lies: its own round stone base is centred on the plot */
+  const footOf = (key: string, w: number) => LIVE[key] ? w * (1 - FRAME.foot) : w * (key.startsWith('tap') || key === 'plot' || REPAINTED.has(key) ? 0.26 : 0.16);
   /** pixel sizes follow the zoom; the art stands on its plot's centre, a little in front of it */
   function layout() {
     const pw = plotW();
@@ -188,7 +237,8 @@ export function createTown(opts: TownOpts): Town | null {
       const [x, y] = px(o.foot), w = pw * o.w;
       o.el.style.width = `${Math.round(w)}px`;
       o.el.style.left = `${Math.round(x - w / 2)}px`;
-      o.el.style.top = `${Math.round(y + pw * look.flat * 0.30)}px`; // bottom edge here: translate -100% in CSS
+      o.el.style.top = `${Math.round(y + footOf(o.key, w))}px`; // bottom edge here: translate -100% in CSS
+      if (o.live && o.live !== 'loading' && o.live.size(w)) show(o, o.live, (performance.now() - t0) / 1000); // a resize clears the canvas
       o.el.style.zIndex = String(Math.round(y));
     }
     labelsDirty = true;
@@ -201,10 +251,10 @@ export function createTown(opts: TownOpts): Town | null {
     if (!hostEl) return;
     const pw = plotW();
     for (const [key, el] of labels) {
-      const foot = at.get(key); if (!foot) { el.classList.add('off'); continue; }
+      const foot = at.get(key); if (!foot || (docking >= 0 && ROCKS[docking].slots.includes(+(slotOf.get(key) ?? '').slice(1)) && slotOf.get(key)![0] === 's')) { el.classList.add('off'); continue; }
       const o = spr.get(key), [fx, fy] = px(foot);
-      const x = fx + tx, y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : pw * look.flat * 0.34);
-      const h = key === 'keep' ? look.keepR * look.iw * s * 0.9 : o?.el.naturalWidth ? (o.el.offsetWidth * o.el.naturalHeight / o.el.naturalWidth) * 0.9 : pw * 0.5;
+      const x = fx + tx, w0 = o?.el.offsetWidth || pw * 0.8, y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' ? 0 : LIVE[key] ? w0 * 0.25 : footOf(key, w0) - 6);
+      const h = key === 'keep' ? look.keepR * look.iw * s * 0.9 : LIVE[key] ? w0 * 0.72 : o?.el.naturalWidth ? (o.el.offsetWidth * o.el.naturalHeight / o.el.naturalWidth) * 0.9 : pw * 0.5;
       el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
       el.style.setProperty('--h', `${Math.round(h)}px`); el.style.setProperty('--sb', '0px'); el.style.setProperty('--w', `${Math.round(o?.el.offsetWidth ?? pw)}px`);
       el.classList.toggle('off', x < -60 || x > W0 + 60 || y < -40 || y > H0 + 80);
@@ -218,24 +268,29 @@ export function createTown(opts: TownOpts): Town | null {
     const blockers = [...document.querySelectorAll<HTMLElement>('.hud, .hubq, .hub-rift, .guide, .dock')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
     const boxes: DOMRect[] = [];
     const rows = [...labels.values()].filter(el => !el.classList.contains('off') && !el.querySelector('.tapq:not(.has-take)')).sort((a, b) => rank(b) - rank(a) || +b.dataset.y! - +a.dataset.y!);
-    for (const el of labels.values()) el.classList.remove('hid');
-    for (const el of rows) {
+    for (const el of labels.values()) el.classList.remove('hid', 'mini');
+    const place = (el: HTMLElement): boolean => {
       const parts = [...el.querySelectorAll<HTMLElement>(':scope > .tb > .plaque, :scope > .tb > .lockpin, :scope > .tb > .npcpin, :scope > .tb > .btag')].map(e => e.getBoundingClientRect());
-      if (!parts.length) continue;
+      if (!parts.length) return true;
       const l0 = Math.min(...parts.map(r => r.left)), r0 = Math.max(...parts.map(r => r.right)), t = Math.min(...parts.map(r => r.top)), b = Math.max(...parts.map(r => r.bottom));
       const dx = Math.max(0, cv.left + 4 - l0) - Math.max(0, r0 - (cv.right - 4));
       const boxAt = (ox: number, oy: number) => new DOMRect(l0 + dx + ox, t + oy, r0 - l0, b - t);
       const free = (bx: DOMRect) => !boxes.some(o => hit(bx, o, 5)) && !blockers.some(o => hit(bx, o, 0));
-      const cands: P[] = [[0, 0], [0, 22], [28, 0], [-28, 0], [0, -24], [56, 0], [-56, 0], [28, 16], [-28, 16]];
+      const cands: P[] = [[0, 0], [0, 7], [0, -9]]; // a label never leaves its own building
       const fitc = cands.find(([ox, oy]) => l0 + dx + ox >= cv.left + 2 && r0 + dx + ox <= cv.right - 2 && free(boxAt(ox, oy)));
-      if (!fitc) { el.classList.add('hid'); continue; }
+      if (!fitc) return false;
       if (dx || fitc[0] || fitc[1]) el.style.transform = `translate3d(${+el.dataset.x! + Math.round(dx + fitc[0])}px,${+el.dataset.y! + fitc[1]}px,0)`;
-      boxes.push(boxAt(...fitc));
-    }
+      boxes.push(boxAt(...fitc)); return true;
+    };
+    // no room for the name: the level chip alone, on the same spot (the sheet names it on tap)
+    // a full island on a phone: the small places keep only their level, unless they ask for something or the player zooms in
+    const tight = W0 <= 480 && landNow() > 0 && zoom < 1.25;
+    for (const el of rows) if (tight && SMALL.has(el.dataset.pick!) && !el.querySelector('.plaque small, .has-take')) { el.classList.add('mini'); if (!el.querySelector('.plaque i') || !place(el)) { el.classList.remove('mini'); el.classList.add('hid'); } }
+    else if (!place(el)) { el.classList.add('mini'); if (!place(el)) { el.classList.remove('mini'); el.classList.add('hid'); } }
   }
 
   // ---------- loop: only while something moves ----------
-  let raf = 0, alive = true, last = 0;
+  let raf = 0, alive = true, last = 0, lastP = 0;
   const t0 = performance.now();
   function kick() { if (!raf && alive) raf = requestAnimationFrame(tick); }
   function tick(now: number) {
@@ -244,6 +299,7 @@ export function createTown(opts: TownOpts): Town | null {
     if (labelsDirty) syncLabels();
     // the light breathes at ~30 fps; under reduced motion it is drawn once and holds still
     if (glow && (now - last > 33 || last === 0)) { last = now; glow.render(rd() ? 0 : (now - t0) / 1000); }
+    if (now - lastP > 31 || lastP === 0) { lastP = now; drawPlazas((now - t0) / 1000); }
     if (!rd() || labelsDirty) raf = requestAnimationFrame(tick);
   }
   const onVis = () => { if (!document.hidden) kick(); };
@@ -261,7 +317,9 @@ export function createTown(opts: TownOpts): Town | null {
   }
   /** the plot under a point: a building's art first (front ones win), then the nearest plot or pad */
   function pickAt(cx: number, cy: number): string | null {
-    const el = document.elementsFromPoint(cx, cy).find(e => e instanceof HTMLImageElement && e.classList.contains('t2b') && !e.classList.contains('gone')) as HTMLImageElement | undefined;
+    // a live plaza answers on its disc and its kiln, not on the empty corners of its picture
+    const solid = (e: HTMLImageElement) => { if (!e.classList.contains('live')) return true; const b = e.getBoundingClientRect(), u = (cx - b.left) / b.width - 0.5, v = (cy - b.top) / b.height - FRAME.foot; return (u / 0.44) ** 2 + (v / 0.27) ** 2 < 1 || (Math.abs(u) < 0.24 && v < 0 && v > -0.55); };
+    const el = document.elementsFromPoint(cx, cy).find(e => e instanceof HTMLImageElement && e.classList.contains('t2b') && !e.classList.contains('gone') && solid(e)) as HTMLImageElement | undefined;
     if (el?.dataset.key) return el.dataset.key;
     const p = toPaint(cx, cy), rx = look.rx, ry = rx * look.iw / look.ih * look.flat;
     if (((p[0] - look.keep[0]) / look.keepR) ** 2 + ((p[1] - look.keep[1]) / (look.keepR * look.iw / look.ih * 0.6)) ** 2 < 1) return 'keep';
@@ -359,10 +417,10 @@ export function createTown(opts: TownOpts): Town | null {
     },
     update(list) {
       const had = new Set(lastPlots.map(p => p.key));
-      lastPlots = list; draw();
+      const land0 = landNow(); lastPlots = list; draw(); if (landNow() !== land0) { fit(); layout(); }
       // new land: the camera eases to it while the mist lifts off its pads
       const grew = list.filter(p => p.fresh && !had.has(p.key) && had.size);
-      if (grew.length) { const f = at.get(grew[0].key); if (f) { if (!rd()) world.classList.add('ease'); aim(f); setTimeout(() => world.classList.remove('ease'), 900); for (const g of grew) spr.get(g.key)?.el.classList.add('rise'); } }
+      if (grew.length) { docking = landNow() - 1; draw(); setTimeout(() => { docking = -1; labelsDirty = true; kick(); }, 1900); const f = at.get(grew[0].key); if (f) { if (!rd()) world.classList.add('ease'); aim(f); setTimeout(() => world.classList.remove('ease'), 900); for (const g of grew) spr.get(g.key)?.el.classList.add('rise'); } }
       kick();
     },
     levelUp(key, stageUp) {
@@ -451,7 +509,7 @@ export function createTown(opts: TownOpts): Town | null {
     },
     dispose() {
       alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
-      glow?.dispose(); glow = null; stage.remove(); hostEl?.classList.remove('t2d-on'); hostEl = null; spr.clear(); labels.clear();
+      glow?.dispose(); glow = null; for (const o of spr.values()) if (o.live && o.live !== 'loading') o.live.dispose(); stage.remove(); hostEl?.classList.remove('t2d-on'); hostEl = null; spr.clear(); labels.clear();
     },
   };
   const ro = new ResizeObserver(() => resize());
