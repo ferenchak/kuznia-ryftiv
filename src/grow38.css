@@ -52,7 +52,8 @@
 .g38-pc { font: 700 15px var(--ui); font-variant-numeric: tabular-nums; color: #7fe3f0; } .ready .g38-pc { color: #ffc247; }
 .g38-strip:focus-visible, .g38 .btn:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 .g38-strip:active { translate: 0 1px; }
-@media (min-width: 760px) { .g38-strip { left: 24px; right: auto; bottom: calc(var(--dock-h) + 24px); width: 340px; min-height: 52px; } }
+/* wide screens: over the Rift button on the right, where only the rim of the rock is, so no building is covered */
+@media (min-width: 760px) { .g38-strip { left: auto; right: 28px; bottom: calc(var(--dock-h) + 84px); width: 310px; min-height: 46px; } }
 
 /* signs on ground that is not yours yet */
 .t3 .plaque.landq { background: #141a27ee; box-shadow: inset 0 0 0 1px #3fe6ff66; }
