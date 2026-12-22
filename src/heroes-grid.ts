@@ -1,6 +1,9 @@
 // v16 Heroes tab: "Heroes | Inventory". The heroes side is the shared grid: painted art only (tier frame, short name,
 // level). Heroes not found yet sit in the grid dark and desaturated with a small lock: no glow, no rim.
 // Everything else (stats, power, gear, superpower, description, 3D) lives in the hero card that opens on tap.
+import { ARM_BONUS, ARSENAL, armIcon, armKey, foundArms } from './arsenal';
+import { RARITY } from './data';
+import type { CItem } from './ctx';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, RARITY_COLOR, RARITY_TIER, SlotName, TIER, TIER_COLOR, slotName, type HeroClass } from './data';
 import { sfx } from './sound';
@@ -29,33 +32,41 @@ export function heroesView() {
   ${F.seg === 'gear' ? gearSide() : F.seg === 'heroes' ? heroesSide(top) : inventoryView()}`;
 }
 
-// v20 Gear (Archero 2): you wear one set of gear, and whoever you take into the Rift fights in it. The hero stands in
-// the middle with weapon and armour on the left, amulet and tool on the right; your gear lies below.
+// v36 Gear: every hero wears their own four pieces. The rail on top picks the hero (the pair who go into the Rift come
+// first); under the hero hangs the arsenal of their trade, four weapons to collect. The hero stands in the middle with weapon and armour on the left, amulet and tool on the right; your gear lies below.
 function gearSide() {
-  const S = G.S, h = G.riftHero(), kit = G.kit();
+  const S = G.S, h = G.gearHero(), kit = G.kit(h), pr = G.pair();
   const slot = (k: typeof SLOTS[number]) => {
     const it = S.items.find(x => x.id === kit[k]);
-    const better = S.items.some(x => x.slot === k && !G.listed(x.id) && ip(x) > (it ? ip(it) : 0));
+    const top = h && G.bestFor(h, k), better = !!top && ip(top) > (it ? ip(it) : 0);
     return `<button class="gr-slot ${it ? 'on' : ''}" data-slot="${k}" style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" aria-label="${SlotName(k)}: ${it ? `${esc(it.name)}, +${ip(it)} power` : 'empty'}${better ? ', a stronger piece is ready' : ''}">
       <span class="gr-art">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(k === 'armor' ? 'armor' : k)}</span>
       <span class="gr-cap"><small>${SlotName(k)}</small><b>${it ? `+${ip(it)}` : 'Empty'}</b></span>${better ? '<i class="gr-up" aria-hidden="true"></i>' : ''}</button>`;
   };
   const gearPow = SLOTS.reduce((a, k) => a + ipOf(S.items.find(x => x.id === kit[k])), 0);
-  const items = [...S.items].sort((a, b) => +G.worn(b.id) - +G.worn(a.id) || ip(b) - ip(a));
-  const tiles: Tile[] = items.map(i => ({ open: `data-inv="it:${i.id}"`, label: `${i.name}, ${SlotName(i.slot)}, +${ip(i)} power${G.worn(i.id) ? ', equipped' : ''}`,
-    art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, name: `${esc(i.name)}${i.plus ? ` +${i.plus}` : ''}`, tc: RARITY_COLOR[i.rarity], cls: `inv gear ${G.worn(i.id) ? 'worn' : ''}`, tier: RARITY_TIER[i.rarity],
-    fact: `+${ip(i)}`, mark: G.worn(i.id) ? `<span class="g17-st on" title="Equipped">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : '' }));
+  const mine = (id: string) => !!h && G.wearerOf(id)?.id === h.id, fits = (i: CItem) => !i.cls || i.cls === h?.cls;
+  const items = [...S.items].sort((a, b) => +mine(b.id) - +mine(a.id) || +fits(b) - +fits(a) || ip(b) - ip(a));
+  const tiles: Tile[] = items.map(i => ({ open: `data-inv="it:${i.id}"`, label: `${i.name}, ${SlotName(i.slot)}, +${ip(i)} power${i.cls ? `, only for a ${CLASSES[i.cls].name.toLowerCase()}` : ''}${G.worn(i.id) ? `, worn by ${short(G.wearerOf(i.id)!.name)}` : ''}`,
+    art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, name: `${esc(i.name)}${i.plus ? ` +${i.plus}` : ''}`, tc: RARITY_COLOR[i.rarity], cls: `inv gear ${mine(i.id) ? 'worn' : ''} ${fits(i) ? '' : 'nofit'}`, tier: RARITY_TIER[i.rarity],
+    fact: `+${ip(i)}`, mark: mine(i.id) ? `<span class="g17-st on" title="Equipped">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : G.worn(i.id) ? `<span class="gr-by" title="Worn by ${esc(short(G.wearerOf(i.id)!.name))}">${limg(G.heroCut(G.wearerOf(i.id)!), '', '')}</span>` : '' }));
   const canMerge = S.items.some(x => mergeMates(x.id).length >= 2);
-  const canBetter = SLOTS.some(k => S.items.some(x => x.slot === k && !G.listed(x.id) && ip(x) > ipOf(S.items.find(y => y.id === kit[k]))));
+  const canBetter = !!h && SLOTS.some(k => { const t = G.bestFor(h, k); return !!t && ip(t) > ipOf(S.items.find(y => y.id === kit[k])); });
+  const rail = [...pr, ...[...S.heroes].filter(x => !pr.includes(x)).sort((a, b) => G.heroPower(b) - G.heroPower(a))].slice(0, 14);
+  const got = h ? foundArms(S.arms, h.cls) : 0, trade = h ? CLASSES[h.cls].name.toLowerCase() : '';
+  const rack = h ? `<div class="ar" aria-label="Weapons for a ${trade}"><p class="ar-t"><b>${CLASSES[h.cls].name} weapons</b><span>${got} of 4 found</span></p>
+    <ul>${([0, 1, 2, 3] as const).map(r => { const has = (S.arms ?? []).includes(armKey(h.cls, r)); return `<li class="${has ? 'on' : ''}" style="--tc:${RARITY_COLOR[r]}"><span>${limg(`item-${armIcon(h.cls, r)}-sm`, '', '')}</span><b>${has ? ARSENAL[h.cls][r] : RARITY[r]}</b></li>`; }).join('')}</ul>
+    <p class="ar-n">${got === 4 ? `The set is whole: every ${trade} has +${4 * ARM_BONUS} power.` : `Gear chests hold them. Each one found gives every ${trade} +${ARM_BONUS} power for good.`}</p></div>` : '';
   return `<section class="gr" aria-label="Your gear">
+    ${rail.length > 1 ? `<div class="gr-rail" role="radiogroup" aria-label="Whose gear">${rail.map(x => `<button role="radio" aria-checked="${x === h}" class="${x === h ? 'on' : ''} ${pr.includes(x) ? 'in' : ''}" data-gh="${x.id}" style="--tc:${TIER_COLOR[x.rarity]}" aria-label="${esc(short(x.name))}, power ${G.heroPower(x)}${x === pr[0] ? ', leads' : x === pr[1] ? ', partner' : ''}"><span>${limg(G.heroCut(x), '', '')}</span><b>${G.heroPower(x)}</b></button>`).join('')}</div>` : ''}
     <div class="gr-doll" style="--tc:${h ? TIER_COLOR[h.rarity] : '#3a4252'}">
       <div class="gr-col">${slot('weapon')}${slot('armor')}</div>
       <div class="gr-hero">${h ? `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'gr-cut', '')}` : ''}
         <p class="gr-pow">Power <b>${h ? G.heroPower(h) : 0}</b></p>${h ? `<button class="gr-who" data-hero="${h.id}">${esc(short(h.name))}</button>` : ''}</div>
       <div class="gr-col">${slot('amulet')}${slot('tool')}</div>
     </div>
-    <div class="gr-foot"><p class="gr-line">${gearPow ? `Every hero gets <b>+${gearPow}</b> power.` : 'Every hero fights in this gear.'}</p>
+    <div class="gr-foot"><p class="gr-line">${gearPow ? `Gear gives ${h ? esc(short(h.name)) : ''} <b>+${gearPow}</b> power.` : 'Each hero wears their own gear.'}</p>
     ${canBetter ? `<button class="btn primary gr-best" id="autoeq">Equip best</button>` : ''}${canMerge ? `<button class="btn teal gr-best" id="mergeall">Merge all spares</button>` : ''}</div>
+    ${rack}
     <div class="gr-bag">${gridHTML(tiles, 'Your gear', 'No gear yet. Bring ore back from the Rift and forge it.')}</div>
     ${!S.items.length && G.bl('furnace') ? '<button class="btn primary gr-best" data-tab="forge">Open the Forge</button>' : ''}
   </section>`;
@@ -119,9 +130,8 @@ const canFuse = (h: CHero) => {
 function heroCard(h: CHero) {
   const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid), l = h.lvl ?? 1, cap = G.lvlCap(), cost = G.lvlCost(h);
   const ok = S.gold >= cost.gold && (S.dust ?? 0) >= cost.dust, sq = G.top3().some(t => t.id === h.id), away = G.onExped(h.id);
-  // v20: gear is yours, not the hero's: the card shows what every hero wears and a way to the Gear screen.
-  const anyGear = SLOTS.some(slot => S.items.some(x => x.id === G.kit()[slot]));
-  const gear = `<button class="hc20-kit" data-act="gear"><span class="hc20-kit-t">${anyGear ? 'Your gear' : 'No gear'}<b>${anyGear ? 'Change' : 'Equip gear'}</b></span><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit()[slot]);
+  const anyGear = SLOTS.some(slot => S.items.some(x => x.id === G.kit(h)[slot]));
+  const gear = `<button class="hc20-kit" data-act="gear"><span class="hc20-kit-t">${anyGear ? `Gear` : 'No gear'}<b>${anyGear ? 'Change' : 'Equip gear'}</b></span><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit(h)[slot]);
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
   const model = G.heroModel(h);
   return `${closeBtn()}<div class="hc16" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color}">
@@ -131,7 +141,7 @@ function heroCard(h: CHero) {
       <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
     <div class="hc16-info"><h2>${esc(short(h.name))}</h2>
       <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[h.rarity]}">${TIER[h.rarity]}</span><span>${c.name}</span><span>Power <b>${G.heroPower(h)}</b></span>${h.serial && h.src === 'pool' ? `<span>#${h.serial}</span>` : ''}${sq ? '<span class="sq">Raid squad</span>' : ''}${away ? '<span>On expedition</span>' : ''}</p>
-      <div class="hc16-lv"><span>Level <b>${l}</b> of ${cap}</span>
+      <div class="hc16-lv"><span>Level <b>${l}</b> of ${cap}<small>+${G.growOf(h)} power a level</small></span>
         ${l >= cap ? `<button class="btn sm" data-act="hall">${S.bld?.hall ? 'Upgrade the Hall' : 'Build the Hall'}</button>`
           : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold} <i class="dust"></i>${cost.dust}</small></button>`}</div>
       ${G.superHTML(h)}
@@ -161,7 +171,7 @@ export function openHero(id: string) {
       if (b.dataset.armed) { G.fuse(h.id); return; }
       b.dataset.armed = '1'; b.textContent = 'Tap again: the weaker copy is used up';
     });
-    act('gear', () => { F.seg = 'gear'; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.render(), 240); });
+    act('gear', () => { F.seg = 'gear'; G.S.flags.gearHero = h.id; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.render(), 240); });
     up?.bindHeroUpgrades?.(m, h, () => G.render());
     act('3d', () => show3d(m, h));
   });
@@ -206,6 +216,7 @@ export function bindHeroes(app: HTMLElement) {
   app.querySelectorAll<HTMLButtonElement>('[data-hero]').forEach(b => b.onclick = () => { sfx('tap'); openHero(b.dataset.hero!); });
   app.querySelectorAll<HTMLButtonElement>('[data-lock]').forEach(b => b.onclick = () => { sfx('tap'); openLocked(b.dataset.lock!); });
   bindInventory(app);
+  app.querySelectorAll<HTMLButtonElement>('[data-gh]').forEach(b => b.onclick = () => { const id = b.dataset.gh!, x = app.querySelector('.gr-rail')?.scrollLeft ?? 0; G.S.flags.gearHero = id; sfx('tap'); G.render(); const rl = document.querySelector<HTMLElement>('.gr-rail'); if (rl) { rl.scrollLeft = x; rl.querySelector<HTMLElement>(`[data-gh="${id}"]`)?.focus({ preventScroll: true }); } });
   app.querySelectorAll<HTMLButtonElement>('.gr [data-slot]').forEach(b => b.onclick = () => { sfx('tap'); G.gearPicker('', b.dataset.slot!); });
 }
 export const showInventory = () => { F.seg = 'inv'; };

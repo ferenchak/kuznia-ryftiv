@@ -50,7 +50,7 @@ export interface Proj { x: number; y: number; k: number }
 export interface Room3DOpts {
   stage: HTMLElement; W: number; H: number; WW: number; WH: number; top: number; door: { x: number; w: number }; spot: { x: number; y: number };
   ground: string; floorArt?: string; props: HTMLImageElement[]; foes: HTMLImageElement[]; heroArt: HTMLImageElement;
-  heroModel?: string; chestModel?: string; phone: boolean; reduced: () => boolean;
+  heroModel?: string; mateModel?: string; chestModel?: string; phone: boolean; reduced: () => boolean;
   /** The WebGL context was lost mid-run: the caller drops this room and draws the rest of the run in 2D. */
   onLost?: () => void;
 }
@@ -80,6 +80,10 @@ export interface Room3D {
   /** Where shot i leaves the hero's weapon (v17: the muzzle, bow, crystal or blade tip; the scout's odd shots from the
    *  left pistol): ground point (x, y) under it and its height h, in game px. False without a model. */
   heroHand(out: { x: number; y: number; h: number }, i?: number): boolean;
+  /** v36: the partner. Same terms as hero(); hasMate is false until its model has loaded (then the 2D layer draws it). */
+  hasMate: boolean; mateStrike: number;
+  mate(x: number, y: number, dx: number, dy: number, moving: boolean, attack: boolean, pace: number, dt: number, vx: number, vy: number, ax: number, ay: number): boolean;
+  mateHand(out: { x: number; y: number; h: number }, i?: number): boolean;
   /** v16: the room's look for a decade of the floor (0..4): floor tint, wall trim, rune and light colour. dark: a dark room. */
   theme(decade: number, dark: boolean): void;
   /** v16: a bridge over the void: only |x - centre| < half game px is floor (0: the whole room). */
@@ -817,12 +821,13 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const heroFill = new THREE.PointLight(0xfff1dc, 3.0, 2.6, 2), heroRim = new THREE.PointLight(0xffd27a, 5.0, 2.4, 2); // p10 r3: the hero is the brightest figure
   scene.add(heroFill, heroRim);
   if (o.heroModel) actor = await Promise.race([heroActor(o.heroModel, 2, undefined, { run: true }), new Promise<null>(r => setTimeout(() => r(null), 8000))]).catch(() => null);
-  if (actor) {
+  /** Dresses a rigged hero for the run: its size on screen, the x-ray silhouette, the ink outline and the warm rim. */
+  const dress = (actor: HeroActor, heroHold: THREE.Group, px: number, glow: typeof heroEmissive) => {
     heroHold.add(actor.root); actor.root.updateMatrixWorld(true);
     // The body alone sets the size (v17: the held weapon, a child of the root, would make heroes with tall weapons small).
     // v17 round 3: measured from the triangles still drawn (bodyBox), so a stowed tower shield doesn't shrink the warden.
     const box = bodyBox(actor.model, heroHold, c => !!c.userData.ol), hgt = Math.max(0.1, box.max.y - box.min.y);
-    heroHold.scale.setScalar(H(HERO_PX) / hgt);
+    heroHold.scale.setScalar(H(px) / hgt);
     // Readable among everything: a cool rim light, and where a wall or prop hides the hero a flat cyan silhouette
     // drawn through it (depth test reversed, drawn before the hero writes its own depth, stencil so it blends once).
     const xray = new THREE.MeshBasicMaterial({ color: 0x7ff0ff, transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, opacity: 0.5, depthWrite: false, depthFunc: THREE.GreaterDepth,
@@ -837,7 +842,9 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     for (const s of skinned) {
       if (s.userData.fx) continue; // a weapon's muzzle flash: no shadow, no x-ray
       s.castShadow = true; s.receiveShadow = false; s.frustumCulled = false; s.renderOrder = 6;
-      for (const m of ([] as THREE.Material[]).concat(s.material)) { const sm2 = m as THREE.MeshStandardMaterial; if (sm2.isMeshStandardMaterial && !heroEmissive.some(q => q.m === sm2)) { heroEmissive.push({ m: sm2, e: sm2.emissive.clone() }); sm2.envMapIntensity = 1.4;
+      for (const m of ([] as THREE.Material[]).concat(s.material)) { const sm2 = m as THREE.MeshStandardMaterial; if (sm2.isMeshStandardMaterial && !glow.some(q => q.m === sm2)) { glow.push({ m: sm2, e: sm2.emissive.clone() }); sm2.envMapIntensity = 1.4;
+        // the pair's weapons share the kit's materials: each is patched once
+        if (sm2.userData.heroRim) continue; sm2.userData.heroRim = true;
         // p10 r10: a warm fresnel rim, so the hero's silhouette catches light on the stone deck
         const prev = sm2.onBeforeCompile.bind(sm2), prevKey = sm2.customProgramCacheKey.bind(sm2);
         sm2.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tfloat hf = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); vec3 hc = diffuseColor.rgb; hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.35)); totalEmissiveRadiance += hc * 0.95 + vec3(1.0, 0.82, 0.48) * 0.8 * pow(hf, 3.0);'); };
@@ -848,11 +855,18 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
         c.position.copy(s.position); c.quaternion.copy(s.quaternion); c.scale.copy(s.scale); c.renderOrder = order; c.frustumCulled = false; s.parent!.add(c);
       }
     }
-  } else {
+  };
+  if (actor) dress(actor, heroHold, HERO_PX, heroEmissive);
+  else {
     // No model: the painted hero stands as a cut-out, so it still casts a real shadow.
     const info = cutTex(o.heroArt, 1, 1); const mt = new THREE.MeshLambertMaterial({ map: info.tex, alphaTest: 0.5 }); mats.push(mt);
     const m = new THREE.Mesh(quadGeo, mt); m.castShadow = true; const hh = 118 * FOE_K * 0.5; m.scale.set(hh / info.ar / U, H(hh), 1); m.position.y = -H(hh) * (1 - info.foot); m.renderOrder = 6; heroHold.add(m);
   }
+  // v36: the partner, a second hero who fights beside the first. Loads after the room opens, so it never holds up the start.
+  let mate: HeroActor | null = null; const mateHold = new THREE.Group(); mateHold.visible = false; scene.add(mateHold);
+  const mateRing = newDecal(); { const u = (mateRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#ffb35a'); u.uFill.value = 0.1; u.uProg.value = 0; u.uLine.value = 0.8; u.uEdge.value.set(0.09, 0); mats.push(mateRing.material as THREE.ShaderMaterial); }
+  mateRing.visible = false;
+  if (o.mateModel) heroActor(o.mateModel, 2, undefined, { run: true }).then(a => { if (!a) return; if (disposed) { a.dispose(); return; } dress(a, mateHold, HERO_PX * 0.94, []); mate = a; }).catch(() => { /* the partner stays a picture */ });
   await Promise.race([chestReady, new Promise(r => setTimeout(r, 3000))]);
   const heroPx = actor ? HERO_PX + 5 : 118 * FOE_K * 0.5; // the top of the head sits a little above the body's height on screen (seen from above)
 
@@ -941,6 +955,17 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (Math.abs(dx) > 0.2) heroHold.scale.x = dx < 0 ? -1 : 1;
       return false;
     },
+    get hasMate() { return !!mate; },
+    get mateStrike() { return mate?.strikeAt ?? 0.14; },
+    mateHand(out, i = 0) {
+      if (!mate) return false;
+      mate.hand(handV, i); out.x = handV.x * U; out.y = handV.z * U * S; out.h = Math.max(20, heightPx(handV.y - 0.045)); return true;
+    },
+    mate(x, y, dx, dy, moving, attack, pace, dt, vx, vy, ax, ay) {
+      if (!mate) return false;
+      mateHold.visible = mateRing.visible = true; mateHold.position.set(X(x), 0.045, Z(y)); blob(X(x), Z(y), H(HERO_PX) * 0.24, 0.8); placeDecal(mateRing, x - 25, y, 50, 0, 0, 42);
+      return mate.step(dt, moving, Math.atan2(dx, dy / S), attack, pace, Math.hypot(vx / U, vy / (U * S)) / mateHold.scale.x, Math.atan2(ax, ay / S));
+    },
     smithBeat: t => smithAt(t).n,
     npc(art, x, y, px, dx, dy, near, t, dt) {
       if (!foeKit?.has(art)) return false; let n = npcs.get(art);
@@ -969,12 +994,12 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (!document.hidden && !lost) renderer.render(scene, camera);
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
-    hit() { /* v20 r5: no hit clip in the run (its root motion threw the hero off his ring); the ember flash is enough */ }, cheer() { actor?.cheer(); },
+    hit() { /* v20 r5: no hit clip in the run (its root motion threw the hero off his ring); the ember flash is enough */ }, cheer() { actor?.cheer(); mate?.cheer(); },
     debug: () => ({ dist, fz, zLo, zHi, inset, pos: camera.position.toArray(), aspect, scene, camera }),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms: +ms.toFixed(2) }),
     dispose() {
       if (disposed) return; disposed = true;
-      ro.disconnect(); actor?.dispose();
+      ro.disconnect(); actor?.dispose(); mate?.dispose();
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
       for (const r of [...figRecs.values(), ...freeFigs]) { r.f.dispose(); r.ringMat.dispose(); } for (const n of npcs.values()) n.f.dispose(); foeKit?.dispose();
       for (const m of mats) m.dispose(); for (const r of [...foeRecs.values(), ...freeRecs]) { r.mat.dispose(); r.depth.dispose(); r.ringMat.dispose(); } foeGeo.dispose(); starTex.dispose(); chasmGeo.dispose(); edgeGeo.dispose();

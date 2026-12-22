@@ -64,11 +64,11 @@ export interface Rift { id: string; name: string; lore: string; els: El[]; secon
 // x / y: position on the world map, in percent.
 export const RIFTS: Rift[] = [
   { id: 'rust', name: 'Rust Wastes', lore: 'A graveyard of old war machines, buried in red dust.', els: ['iron', 'ash', 'copper'], seconds: 20, minPower: 0, boost: 0, x: 18, y: 62 },
-  { id: 'prism', name: 'Crystal Fault', lore: 'Where the crack touched the ground, green crystal grew.', els: ['crystal', 'ether', 'bone'], seconds: 35, minPower: 40, boost: 0.01, x: 36, y: 34 },
-  { id: 'bell', name: 'Drowned Bell', lore: 'A flooded chapel. The bell still rings when no one touches it.', els: ['pearl', 'crystal', 'copper'], seconds: 50, minPower: 70, boost: 0.02, x: 52, y: 66 },
-  { id: 'hollow', name: 'Clockwork Hollow', lore: 'An old mine where the gears never stopped turning.', els: ['thread', 'iron', 'bone'], seconds: 60, minPower: 100, boost: 0.03, x: 66, y: 30 },
-  { id: 'spire', name: 'Bone Spire', lore: 'The spine of a dead titan, piercing the storm clouds.', els: ['bone', 'ether', 'ash'], seconds: 75, minPower: 140, boost: 0.04, x: 80, y: 60 },
-  { id: 'crack', name: 'The Crack', lore: 'The wound in the sky, close enough to touch.', els: ['ether', 'pearl', 'thread'], seconds: 90, minPower: 200, boost: 0.06, x: 90, y: 22 },
+  { id: 'prism', name: 'Crystal Fault', lore: 'Where the crack touched the ground, green crystal grew.', els: ['crystal', 'ether', 'bone'], seconds: 35, minPower: 30, boost: 0.01, x: 36, y: 34 },
+  { id: 'bell', name: 'Drowned Bell', lore: 'A flooded chapel. The bell still rings when no one touches it.', els: ['pearl', 'crystal', 'copper'], seconds: 50, minPower: 55, boost: 0.02, x: 52, y: 66 },
+  { id: 'hollow', name: 'Clockwork Hollow', lore: 'An old mine where the gears never stopped turning.', els: ['thread', 'iron', 'bone'], seconds: 60, minPower: 80, boost: 0.03, x: 66, y: 30 },
+  { id: 'spire', name: 'Bone Spire', lore: 'The spine of a dead titan, piercing the storm clouds.', els: ['bone', 'ether', 'ash'], seconds: 75, minPower: 110, boost: 0.04, x: 80, y: 60 },
+  { id: 'crack', name: 'The Crack', lore: 'The wound in the sky, close enough to touch.', els: ['ether', 'pearl', 'thread'], seconds: 90, minPower: 160, boost: 0.06, x: 90, y: 22 },
 ];
 
 export type HeroClass = 'smith' | 'hacker' | 'hunter' | 'oracle' | 'warden' | 'medic' | 'scout';

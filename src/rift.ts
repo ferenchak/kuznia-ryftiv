@@ -18,6 +18,10 @@ export interface RunOpts { deep?: boolean; hero: RunHero; depth: number; practic
   town?: RunTown;
   /** A rigged GLB with run, idle and attack clips; when it loads, it replaces the painted hero in the run. */
   heroModel?: string;
+  /** v36: the partner who fights beside the hero: attacks on its own, can't be hurt, joins in when the superpower fires. */
+  mate?: { name: string; cls: string; art: string; atk: number; sp: Power; tier: number; model?: string };
+  /** v36: how short the pair is of the floor's power (1 = enough). Foes get that much tougher and hit that much harder. */
+  short?: number;
   /** delve: the depth's gold multiplier, so the gold in the HUD is the gold that is paid. */
   goldMul?: number;
   /** delve: the floor's painting (fl-<depth>); the 3D room takes its tint and accent from it. */
@@ -35,7 +39,7 @@ export interface RunResult { rooms: number; floorCleared: boolean; seconds: numb
   oreRooms?: number }
 
 // ROOMS, floorRooms and roomKind live in rooms.ts so main.ts can use them without pulling in the run.
-import { floorRooms, roomKind } from './rooms';
+import { floorRooms, needOf, roomKind } from './rooms';
 import { accOf, backOf, CLOSE, dodge, prowl, STYLES, TELL, think, turnsFor, type BossAtk, type Mind, type Room, type Step } from './foeai';
 export { ROOMS, floorRooms, roomKind } from './rooms';
 /** v16 room types that change how a room plays (layout, floor, light or how foes arrive). */
@@ -270,6 +274,9 @@ interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?:
 interface Prop { x: number; y: number; r: number; art: number; s: number; block?: boolean; /** a crystal that breaks */ hp?: number; max?: number; hitT?: number }
 interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' }
 
+// v36: foes grow with the power a floor asks for (rooms.ts NEED), so a pair that meets it fights as hard as on floor 1.
+const floorHp = (d: number) => { const e = needOf(d); return (10 + 0.6 * e) / 16 * (1 + 0.05 * (d - 1)); };
+const floorDmg = (d: number) => (100 + 4 * needOf(d)) / 140 * (1 + 0.03 * (d - 1));
 export function runRift(o: RunOpts): Promise<RunResult> {
   return new Promise(resolve => {
     const delve = o.mode === 'delve';
@@ -359,7 +366,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     };
     const loadRig = () => { if (o.heroModel) import('./hero3d').then(m => m.heroRig(o.heroModel!)).then(r => { if (ended) r?.dispose(); else rig = r; }).catch(() => {}); };
     if (want3d) import('./room3d').then(m => m.createRoom3D({ stage: root.querySelector<HTMLElement>('.hr-stage')!, W, H, WW, WH, top: ROOM_TOP, door: DOOR, spot: SPOT, ground: o.groundArt ?? '', floorArt: o.floorArt,
-      props: pImg, foes: eImg, heroArt: heroImg, heroModel: o.heroModel, chestModel: o.chestModel, phone: matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600, reduced, onLost: drop3d }))
+      props: pImg, foes: eImg, heroArt: heroImg, heroModel: o.heroModel, mateModel: o.mate?.model, chestModel: o.chestModel, phone: matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600, reduced, onLost: drop3d }))
       .then(r => { r3Done = true; if (!r) { loadRig(); return; } if (ended) { r.dispose(); return; } r3 = r; if (location.search.includes('debug3d')) (globalThis as { __r3?: unknown }).__r3 = r; cv.before(r.canvas); r.canvas.insertAdjacentHTML('afterend', '<i class="hr-vig" aria-hidden="true"></i>'); r.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom() }); r.theme(decade, rt === 'dark'); r.bridge(bridgeHalf); })
       .catch(e => { if (location.search.includes('debug3d')) console.error(e); r3Done = true; loadRig(); });
     else loadRig();
@@ -421,7 +428,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const pv = (re: RegExp) => { const m = h.sp.passive.match(re); return m ? +m[1] / 100 : 0; };
     const PAS = { crit: pv(/^\+(\d+)% crit/), speed: pv(/^Speed \+(\d+)%/), pickup: pv(/^Pickup radius \+(\d+)%/), heal: pv(/^Heal pickups \+(\d+)%/), dodge: pv(/^(\d+)% chance to dodge/),
       reflect: pv(/^Reflect (\d+)% of damage/), elite: pv(/^\+(\d+)% damage to elites/), ore: pv(/^Ore drops \+(\d+)%/), rare: pv(/^Rare drop chance \+(\d+)%/), revive: /^Revive once/.test(h.sp.passive) };
-    const depthHp = 1 + 0.35 * Math.max(0, o.depth - 1), depthDmg = 1 + 0.2 * Math.max(0, o.depth - 1);
+    const short = Math.max(1, Math.min(6, o.short ?? 1)), depthHp = floorHp(o.depth) * Math.pow(short, 1.15), depthDmg = floorDmg(o.depth) * Math.pow(short, 0.85);
 
     let pendingOffer = 0;
     let packT = 0, packA = 0, hurtT = 0;
@@ -575,7 +582,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       snap = { ore, hearts, gkeys, oreRooms }; landed = true; lastKill.x = lastKill.y = 0;
       layoutRoom(); r3?.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom() }); r3?.theme(decade, rt === 'dark'); r3?.bridge(bridgeHalf);
       roomOpen = rest; clearT = rest ? 9 : -1; shots.length = 0; zones.length = 0; haz.length = 0; pend = null;
-      P.x = WW / 2; P.y = WH - 140; P.vx = P.vy = 0; cam.y = WH - H; camSnap = true;
+      P.x = WW / 2; P.y = WH - 140; P.vx = P.vy = 0; mateTo(P.x - 70, P.y + 24); cam.y = WH - H; camSnap = true;
       supBtn.classList.toggle('nolabel', room > 1);
       // v18: at most 8 foes come in at once (a 22-foe wave merged into one mass on a phone); the rest follow as more waves
       // of the same foes, so the room's total threat stays the same.
@@ -949,6 +956,67 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         }
       }
     }
+    // ---------- v36: the partner ----------
+    // A second hero from the player's guild. They keep a step behind the lead, close in on their own when they fight hand
+    // to hand, and hit with their own weapon. The lead's blessings lift them too, by the same share.
+    const M = o.mate ? { x: P.x - 70, y: P.y + 24, vx: 0, vy: 0, r: P.r, fx: 0, fy: -1, face: -Math.PI / 2, atkT: 0.6, side: -1, moving: false, strike: false, flip: 1, ph: 0, lunge: 0, pend: null as null | { t: number; e: Enemy } } : null;
+    const mCol = WCOL[o.mate?.cls ?? ''] ?? '#ffd27a', mMelee = MELEE.has(o.mate?.cls ?? ''), baseAtk = P.atk;
+    const mateImg = o.mate ? load(o.mate.art) : null;
+    const mateAtk = () => (o.mate?.atk ?? 0) * 0.65 * (P.atk / baseAtk) * st.dmg();
+    function mateTo(x: number, y: number) { if (!M) return; M.x = x; M.y = y; M.vx = M.vy = 0; M.pend = null; }
+    function mateFrom(e: { x: number; y: number }) { const a = Math.atan2(e.y - M!.y, e.x - M!.x); if (r3?.mateHand(hv, 0) && Math.hypot(hv.x - M!.x, hv.y - M!.y - 28) < 140) return { x: hv.x, y: hv.y, h: hv.h }; return { x: M!.x + Math.cos(a) * 24, y: M!.y + 10 + Math.sin(a) * 10, h: 40 }; }
+    function mateTick(dt: number, leadTgt: Enemy | null) {
+      if (!M || !o.mate) return;
+      M.atkT -= dt * st.aspd(); M.lunge = Math.max(0, M.lunge - dt);
+      // Their own mark: the foe nearest to them, a guardian first when the lead is on one.
+      let e = leadTgt && leadTgt.d.boss ? leadTgt : nearest(M.x, M.y, 1100); if (e && Math.hypot(e.x - P.x, e.y - P.y) > 1000) e = null;
+      const reach = mMelee ? 96 + (e?.d.r ?? 0) : 620;
+      // Where to stand: beside the lead, on the side away from the foe; a fighter steps in to strike, never far from the lead.
+      if (Math.abs(P.vx) > 60) M.side = P.vx > 0 ? -1 : 1;
+      let tx = P.x + M.side * 86, ty = P.y + 34;
+      if (e && mMelee && Math.hypot(e.x - P.x, e.y - P.y) < 430) { const a = Math.atan2(M.y - e.y, M.x - e.x); tx = e.x + Math.cos(a) * (reach * 0.72); ty = e.y + Math.sin(a) * (reach * 0.72); }
+      const xLo = delve ? (bridgeHalf ? WW / 2 - bridgeHalf + 30 : 60) : 40, xHi = delve ? (bridgeHalf ? WW / 2 + bridgeHalf - 30 : WW - 60) : WW - 40;
+      tx = clamp(tx, xLo, xHi); ty = clamp(ty, delve ? ROOM_TOP + 20 : 40, delve ? WH - 56 : WH - 40);
+      const dx = tx - M.x, dy = ty - M.y, d = Math.hypot(dx, dy), far = Math.hypot(P.x - M.x, P.y - M.y);
+      if (far > 900) { mateTo(P.x + M.side * 70, P.y + 24); return; }
+      const go = !M.pend && d > (M.moving ? 10 : 34), sp = st.speed() * (d > 200 ? 1.25 : d > 60 ? 1 : 0.7), k = 1 - Math.exp(-dt * 12);
+      M.vx += ((go ? dx / d * sp : 0) - M.vx) * k; M.vy += ((go ? dy / d * sp : 0) - M.vy) * k; M.moving = go;
+      M.x = clamp(M.x + M.vx * dt, xLo, xHi); M.y = clamp(M.y + M.vy * dt, 40, WH - 40); pushOut(M, M.r);
+      const g = Math.hypot(M.vx, M.vy); if (g > 30) { M.fx = M.vx / g; M.fy = M.vy / g; M.ph += dt * g / 34; if (Math.abs(M.vx) > 12) M.flip = Math.sign(M.vx); }
+      if (e) M.face = Math.atan2(e.y - M.y, e.x - M.x); else if (g > 30) M.face = Math.atan2(M.vy, M.vx);
+      if (M.pend) { M.pend.t -= dt; if (M.pend.t <= 0) { const p = M.pend; M.pend = null; mateHit(p.e.dead ? nearest(M.x, M.y, reach) : p.e); } return; }
+      if (!e || M.atkT > 0 || introT > 0 || dist2(e, M) > reach * reach || (delve && !mMelee && !los(M.x, M.y - 34, e.x, e.y))) return;
+      M.atkT = (ATK_GAP[o.mate.cls] ?? 0.8) * 1.15; M.strike = true; M.pend = { t: reduced() ? 0.06 : Math.min(0.3, r3?.mateStrike ?? 0.14), e };
+    }
+    function mateHit(e: Enemy | null) {
+      if (!M || !o.mate || !e) return; const A = mateAtk(), c = o.mate.cls, a = Math.atan2(e.y - M.y, e.x - M.x); M.face = a; M.lunge = 0.12;
+      if (mMelee) {
+        for (const q of enemies) { if (q.dead || dist2(q, M) > (100 + q.d.r) ** 2) continue; let da = Math.atan2(q.y - M.y, q.x - M.x) - a; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) < 1.1) hit(q, A, { kb: 6, fromX: M.x, fromY: M.y, col: mCol, noProc: true }); }
+        if (fxs.length < 150) fxs.push({ kind: 'slash', x: M.x, y: M.y - 10, r: 88, a, arc: 1, t: 0, life: 0.2, col: mCol }); return;
+      }
+      const s = mateFrom(e), aH = Math.atan2(e.y - s.y, e.x - s.x);
+      if (c === 'hacker') { if (fxs.length < 160) fxs.push({ kind: 'beam', x: s.x, y: s.y, h: s.h, x2: e.x, y2: e.y, h2: 46, r: 0, t: 0, life: 0.2, col: mCol }); hit(e, A * 0.9, { fromX: s.x, fromY: s.y, col: mCol, noProc: true }); return; }
+      const k: Shot['kind'] = c === 'hunter' ? 'arrow' : c === 'scout' ? 'bullet' : c === 'medic' ? 'flask' : 'orb', sp2 = { hunter: 780, scout: 820, medic: 520 }[c] ?? 600, dist = Math.hypot(e.x - s.x, e.y - s.y), life = k === 'flask' ? Math.max(0.25, Math.min(0.95, dist / sp2)) : 0.9;
+      shots.push({ kind: k, x: s.x, y: s.y, h: s.h, h0: s.h, life0: life, land: k === 'flask', vx: Math.cos(aH) * sp2, vy: Math.sin(aH) * sp2, r: k === 'flask' ? 12 : 9, life, dmg: A * ({ hunter: 1.1, scout: 0.75, medic: 0.8 }[c] ?? 0.9), splash: k === 'flask' ? 70 : 0, pierce: 0, hit: new Set(), col: mCol });
+    }
+    /** The partner's share of a superpower, a beat after the lead's: healers mend, controllers stun, the rest strike all around. */
+    function mateSuper() {
+      if (!M || !o.mate || ended) return; const s = o.mate.sp, A = mateAtk() * (1 + 0.15 * o.mate.tier);
+      addFx(M.x, M.y - 70, 0, mCol, 1.1, false, s.name);
+      if (s.kind === 'heal' || s.kind === 'shield') { P.hp = Math.min(P.max, P.hp + P.max * 0.1); addFx(P.x, P.y, 80, '#7ee0a8', 0.6, true); return; }
+      for (const q of enemies) { if (q.dead || dist2(q, M) > 270 * 270) continue; if (s.kind === 'control') q.stun = Math.max(q.stun, 1); hit(q, A * (s.kind === 'control' ? 0.8 : 2), { kb: 20, fromX: M.x, fromY: M.y, col: mCol, noProc: true }); }
+      addFx(M.x, M.y, 270, mCol, 0.45, true);
+    }
+    function drawMate() {
+      if (!M || !o.mate) return; const g = Math.hypot(M.vx, M.vy), mv = g > 40, ca = Math.cos(M.face), sa = Math.sin(M.face), lx = M.lunge > 0 ? ca * 60 * M.lunge : 0, ly = M.lunge > 0 ? sa * 40 * M.lunge : 0;
+      if (r3?.hasMate) {
+        if (r3.mate(M.x + lx, M.y + 28 + ly, mv ? M.vx / g : ca, mv ? M.vy / g : sa, mv, M.strike, Math.min(1, g / Math.max(1, st.speed())), frameDt, M.vx, M.vy, ca, sa) && frameDt > 0) puff(M.x, M.y + 30, -M.vx / Math.max(1, g), -M.vy / Math.max(1, g));
+        M.strike = false; return;
+      }
+      M.strike = false; if (!mateImg?.complete || !mateImg.naturalWidth) return;
+      const hh = r3 ? r3.heroPx * 1.1 : 106, ww = hh * mateImg.naturalWidth / mateImg.naturalHeight, still = reduced(), bob = mv && !still ? Math.abs(Math.sin(M.ph)) * 9 : 0; at(M.x, M.y + 28, 0);
+      contact(M.x, M.y + 26, 30, 11, 0.4); ctx.save(); ctx.translate(M.x + lx, M.y + 28 - bob + ly); ctx.scale(mv ? M.flip : ca < 0 ? -1 : 1, 1); outlined(mateImg, -ww / 2, -hh, ww, hh); ctx.restore();
+    }
     /** The hammer's slam: the head lands a little ahead, a shock arc runs out along the floor, ember sparks fly up. */
     function shock(a: number, rr: number, arc: number) {
       const ix = P.x + Math.cos(a) * rr * 0.45, iy = P.y + 20 + Math.sin(a) * rr * 0.8 * 0.45;
@@ -999,6 +1067,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         }
       }
       supBtn.classList.add('used');
+      if (M) later.push({ t: 0.22, f: mateSuper });
     }
     const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
@@ -1213,6 +1282,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         P.face = a0; atkFlag = true; P.atkT = ATK_GAP[h.cls] ?? 0.8;
         pend = { t: reduced() ? 0.06 : Math.min(0.3, r3?.heroStrike ?? rig?.strikeAt ?? 0.12), a0, tgt, crys, reps: P.buffK === 'dmg' && h.sp.v === 2 ? 2 : 1 };
       }
+      if (M) mateTick(dt, tgt);
       // orbiting motes (oracle) and orbit shards
       const motes: { x: number; y: number; dmg: number }[] = [];
       const nm = (h.cls === 'oracle' ? 2 + st.proj() : 0), ns = Math.round(v('shards'));
@@ -1614,7 +1684,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         ctx.filter = 'saturate(.35) brightness(.7)'; ctx.drawImage(im, q.x - w / 2, q.y + q.r * 0.35 - hh, w, hh); ctx.filter = 'none';
       }]);
       for (const e of enemies) if (vis(e.x, e.y, e.intent ? 280 : 130)) list.push([e.y, () => drawFoe(e)]);
-      list.push([P.y, drawHero]);
+      list.push([P.y, drawHero]); if (M) list.push([M.y, drawMate]);
       list.sort((a, b) => a[0] - b[0]);
       for (const [, f] of list) f();
       // allies

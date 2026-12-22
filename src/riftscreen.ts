@@ -12,7 +12,8 @@ export interface RsFloor {
 export interface RsSide { key: string; label: string; aria: string; icon: string; badge?: boolean; ring?: number; ember?: boolean }
 export interface RsModel {
   floors: RsFloor[]; cur: number; first: boolean;
-  hero?: { name: string; power: number; cut: string };
+  /** v36: the pair that goes in: `power` is the two together */
+  hero?: { name: string; power: number; cut: string; mate?: { name: string; cut: string } };
   canRaise: boolean;
   /** p10 r5: the other run modes (Deep run, Endless), as a quiet row above Start instead of rail buttons */
   modes?: RsSide[];
@@ -43,7 +44,7 @@ function pow(m: RsModel, f: RsFloor) {
   const low = h.power < f.rec;
   // v20: no hero stands in the tunnel art (the owner: it popped from 2D to 3D with broken shadows); the pill carries the
   // hero's face and opens the picker.
-  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, suggested ${f.rec}${low ? ', below' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Suggested <b>${f.rec}</b></span></button><button class="rs-gearb" data-rs-gear aria-label="Gear: weapon and armour every hero wears"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 0 0 7-9 9-3-3-2 2-2-2 2-2-3-3z"/></svg><span>Gear</span></button>${low && m.canRaise ? '<button class="rs-raise" data-rs-raise>Get stronger</button>' : ''}`;
+  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}${h.mate ? ` and ${esc(h.mate.name)}` : ''}: power ${h.power}, this floor asks for ${f.rec}${low ? ', so foes will be tougher' : ''}. Change heroes"><span class="rs-face" aria-hidden="true">${h.cut}</span>${h.mate ? `<span class="rs-face two" aria-hidden="true">${h.mate.cut}</span>` : ''}<span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Needs <b>${f.rec}</b></span></button><button class="rs-gearb" data-rs-gear aria-label="Gear: each hero's own weapon and armour"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 0 0 7-9 9-3-3-2 2-2-2 2-2-3-3z"/></svg><span>Gear</span></button>${low && m.canRaise ? '<button class="rs-raise" data-rs-raise>Get stronger</button>' : ''}`;
 }
 // The ten-room first run can only reach the chests at rooms 5 and 10: the rail shows those two, at half and full.
 function rail(f: RsFloor, d: RsDeps, first = false) {
