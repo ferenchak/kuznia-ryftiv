@@ -23,14 +23,28 @@ export interface FoeFig {
   group: THREE.Group; mesh: THREE.SkinnedMesh; ink: THREE.SkinnedMesh; xray: THREE.SkinnedMesh; art: number; plan: string; top: number; width: number;
   /** Forget the foe this figure played before (figures are reused). */
   reset(): void;
+  /** Shows or hides the part that hangs on one bone. */
+  show(bone: string, on: boolean): void;
   hue(c: THREE.Color): void; pose(p: FigPose, scale: number, yaw: number): void; dispose(): void;
 }
 export interface FoeKit { has(art: number): boolean; top(art: number): number; make(art: number): FoeFig; dispose(): void }
 
-const V = 5; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
+const V = 6; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
+
+/** The smith's round when nobody else swings his hammer: three heavy blows, then he turns the blade over and starts again.
+ *  n counts the blows since time 0, so whoever draws the sparks knows when steel meets steel. */
+export function smithAt(t: number): { up: number; wrist: number; since: number; turn: number; side: number; n: number } {
+  const HITS = [0.95, 1.95, 2.95], ROUND = 4.5, FALL = 0.13, k = Math.floor(t / ROUND), u = t - k * ROUND;
+  let i = -1; for (let j = 0; j < 3; j++) if (u >= HITS[j]) i = j;
+  const since = i < 0 ? u + ROUND - HITS[2] : u - HITS[i], next = i < 2 ? HITS[i + 1] - u : u < 9 ? HITS[0] + ROUND - u : 9;
+  // up: a rebound off the steel, a slow raise, a breath at the top, then the fall; low and still while the blade is turned
+  const h = i === 1 ? 1 : i === 0 ? 0.94 : 0.88, bounce = 0.17 * Math.exp(-since * 6) * Math.abs(sin(since * 15)), raise = next < 0.80 ? ease((0.80 - next) / 0.52) : 0, fall = next < FALL ? 1 - Math.pow((FALL - next) / FALL, 2.2) : 1, late = next < 0.80 ? ease((0.72 - next) / 0.50) : 0, snap = next < FALL ? 1 - Math.pow((FALL - next) / FALL, 3.2) : 1;
+  const idle = i === 2 ? 0.46 * ease((since - 0.16) / 0.34) * (1 - ease((u - 4.16) / 0.34)) : 0;
+  return { up: Math.max(bounce, h * raise * fall, idle), wrist: Math.max(bounce * 0.8, h * late * snap, idle * 0.5), since, turn: i === 2 ? c01((since - 0.42) / 0.72) : 0, side: k % 2, n: k * 3 + i + 1 };
+}
 
 export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' = 'foes'): Promise<FoeKit | null> {
   const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
@@ -205,11 +219,42 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
       for (let i = 0; i < N; i++) { const q = pts[Math.max(0, i - 1)], z = pts[Math.min(N - 1, i + 1)]; look(B[`c${i}`], pts[i], E.set(q[0] - z[0], q[1] - z[1], q[2] - z[2]).normalize()); }
       const h = pts[0]; look(B.head, [h[0], h[1] + 0.05, h[2] + 0.03], E.set(0.18 * sin(T0 * 0.7) * (1 - w), -0.18 + 0.55 * w - 0.25 * k, 1).normalize()); R('jaw', 0.06 + 0.25 * w + 0.65 * k);
     }
-    function smith(p: FigPose) { // the forge spirit works: a slow lift, a fast blow, a small bounce off the steel, a look at whoever comes near
-      const T0 = p.time, own = p.act === 'slam', /* at the Forge the player swings the hammer: wind = how high it is, since = seconds from the blow */ c = own ? 0.6 + Math.min(0.39, p.since) : (T0 % 1.7) / 1.7, up = own ? p.wind : c < 0.52 ? ease(c / 0.52) : c < 0.60 ? 1 - Math.pow((c - 0.52) / 0.08, 2) : 0.16 * Math.exp(-(c - 0.60) * 14) * Math.abs(sin((c - 0.60) * 40)), blow = c > 0.60 ? Math.exp(-(c - 0.60) * 9) : 0;
-      O('body', 0, 0.025 * sin(T0 * 1.6), 0); R('torso', -0.10 * up + 0.10 * blow + 0.06, 0.16 * up, 0.03 * sin(T0 * 0.8)); R('head', 0.16 + 0.10 * blow - 0.12 * up - 0.3 * p.stride, 0.10 * sin(T0 * 0.5) * (1 - p.stride), 0);
-      R('armR', -0.25 - 1.35 * up, 0.15, -0.12 - 0.15 * up); R('foreR', 0.10 - 1.05 * up, 0, 0); R('armL', -0.05 + 0.05 * blow, 0, 0); R('foreL', 0.05 * blow, 0, 0);
-      for (let i = 0; i < 7; i++) { const b = B[`f${i}`]; b.scale.set(1, 1 + 0.16 * sin(T0 * (7 + i % 3) + i * 2) + 0.35 * blow, 1); b.rotation.set(0.12 * sin(T0 * 5 + i), 0, 0.14 * sin(T0 * 4.1 + i * 1.3)); }
+    // ---------- the smith ----------
+    // Hands and feet are placed where they must be and the elbows and knees follow (two-bone reach), so the hammer always
+    // meets the blade, the tongs never let go of it and the boots stay planted while the body works above them.
+    const DOWN = new THREE.Vector3(0, -1, 0), ONE = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qt = new THREE.Quaternion(), qh = new THREE.Quaternion(), eu = new THREE.Euler(), m4 = new THREE.Matrix4();
+    const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), hipP = new THREE.Vector3(), torP = new THREE.Vector3();
+    /** Bends upper + lower so that the end bone stands at `to` (root space), the joint pushed towards `pole`; the end takes the turn `face`. */
+    const reach = (up: string, lo: string, end: string, baseP: THREE.Vector3, baseQ: THREE.Quaternion, to: THREE.Vector3, pole: THREE.Vector3, face: THREE.Quaternion) => {
+      const A = -restOf(lo).y, C = -restOf(end).y, S = v1.copy(restOf(up)).applyQuaternion(baseQ).add(baseP), d = v2.copy(to).sub(S), L = Math.min(A + C - 0.004, Math.max(0.09, d.length())); d.normalize();
+      const x = (A * A - C * C + L * L) / (2 * L), h = Math.sqrt(Math.max(0, A * A - x * x)), side = v3.copy(pole).addScaledVector(d, -pole.dot(d)).normalize(), elbow = v4.copy(d).multiplyScalar(x).addScaledVector(side, h);
+      const lower = v3.copy(d).multiplyScalar(L).sub(elbow).normalize(); qa.setFromUnitVectors(DOWN, elbow.normalize()); qb.setFromUnitVectors(DOWN, lower);
+      B[up].quaternion.copy(baseQ).invert().multiply(qa); B[lo].quaternion.copy(qa).invert().multiply(qb); B[end].quaternion.copy(qb).invert().multiply(face);
+    };
+    const to = new THREE.Vector3(), poleV = new THREE.Vector3(), aim = new THREE.Vector3(), sideV = new THREE.Vector3(), upV = new THREE.Vector3();
+    /** The turn that points a tool (it lies along +z) down `aim`, its face kept as level as it can be, then rolled. */
+    const point = (out: THREE.Quaternion, roll = 0) => { aim.normalize(); sideV.set(0, 1, 0).cross(aim).normalize(); upV.copy(aim).cross(sideV); out.setFromRotationMatrix(m4.makeBasis(sideV, upV, aim)); if (roll) out.multiply(qa.setFromAxisAngle(v1.set(0, 0, 1), roll)); };
+    function smith(p: FigPose) {
+      const T0 = p.time, own = p.act === 'slam', near = p.stride, m = own ? null : smithAt(T0);
+      // up: how high the hammer is (0 on the blade); hit: the shock of the last blow, 1 → 0; turn: 0..1 while he turns the blade
+      const up = own ? p.wind : m!.up, hit = Math.exp(-(own ? p.since : m!.since) * 8), turn = own ? 0 : m!.turn, side = own ? 0 : m!.side, lift = sin(PI * c01(turn)), br = sin(T0 * 1.9), rest = 1 - Math.min(1, up * 3 + hit);
+      const coil = ease(up), sink = 0.030 * hit + 0.014 * coil * (own ? 0.6 : 1);
+      hipP.copy(restOf('hips')); hipP.x += -0.030 * coil + 0.022 * hit; hipP.y += -0.030 - sink + 0.004 * br; hipP.z += -0.025 * coil + 0.03 * hit; B.hips.position.copy(hipP);
+      qh.setFromEuler(eu.set(0.05 + 0.05 * hit, -0.10 * coil + 0.05 * hit, 0.03 * coil)); B.hips.quaternion.copy(qh);
+      R('torso', 0.17 - 0.24 * coil + 0.15 * hit + 0.012 * br - 0.05 * lift, -0.30 * coil + 0.14 * hit + 0.12 * lift, -0.10 * coil + 0.05 * hit); qt.copy(qh).multiply(B.torso.quaternion); torP.copy(restOf('torso')).applyQuaternion(qh).add(hipP);
+      // the hammer: up and back over the shoulder on an arc, the wrist late on the way up and whipping through on the way down
+      const wrist = own ? coil : m!.wrist, a = c01(up), ia = 1 - a, P0 = [-0.185, 0.548, 0.045], P1 = [-0.50, 0.66, 0.19], P2 = [-0.40, 1.09, -0.02];
+      to.set(ia * ia * P0[0] + 2 * a * ia * P1[0] + a * a * P2[0], ia * ia * P0[1] + 2 * a * ia * P1[1] + a * a * P2[1] + 0.006 * br * rest, ia * ia * P0[2] + 2 * a * ia * P1[2] + a * a * P2[2]);
+      const yawH = 0.80 * (1 - 0.75 * wrist), pit = 2.15 * wrist; aim.set(sin(yawH) * cos(pit), sin(pit), cos(yawH) * cos(pit)); sideV.set(cos(yawH), 0, -sin(yawH)); upV.copy(aim).cross(sideV); qh.setFromRotationMatrix(m4.makeBasis(sideV, upV, aim));
+      reach('armR', 'foreR', 'handR', torP, qt, to, poleV.set(-0.9, -0.35 - 0.3 * a, -0.55), qh);
+      // the blade: it jumps under a blow; between two rounds the tongs lift it, roll it over and lay it down again
+      const by = 0.085 * lift + 0.012 * hit * Math.abs(sin((own ? p.since : m!.since) * 40)), roll = PI * (side + ease(turn)), bl = B.blade, br0 = restOf('blade'), tilt = -0.10 * lift - 0.03 * hit; bl.position.set(br0.x + 0.03 * lift, br0.y + by, br0.z); bl.rotation.set(roll, 0, tilt, 'ZYX');
+      const tx = bl.position.x + 0.235 * cos(tilt), ty = bl.position.y + 0.235 * sin(tilt), tz = bl.position.z; to.set(tx + 0.115, ty + 0.115 + 0.02 * lift, tz - 0.125); aim.set(tx - to.x, ty - to.y, tz - to.z); point(qh, roll * 0.5 - PI / 2 * side);
+      reach('armL', 'foreL', 'handL', torP, qt, to, poleV.set(0.9, -0.45, -0.5), qh);
+      for (const [q, m1] of [['L', 1], ['R', -1]] as const) { const f = restOf('leg' + q); to.set(m1 * 0.155, 0.05, f.z - 0.24 + (m1 > 0 ? 0.075 : -0.03)); qb.setFromEuler(eu.set(0, m1 * 0.32, 0)); qh.copy(B.hips.quaternion); reach('leg' + q, 'shin' + q, 'foot' + q, hipP, qh, to, poleV.set(m1 * 0.35, 0, 1), qb.clone()); }
+      // his eyes stay on the work; he looks up at whoever comes close, and at the hammer's height he lifts his chin
+      R('head', 0.22 + 0.10 * hit - 0.10 * coil - 0.36 * near * (1 - lift), 0.22 * coil - 0.10 * hit + 0.10 * lift - near * 0.12, 0.06 * lift + 0.03 * sin(T0 * 0.6) * rest);
+      R('beard', -0.14 * hit + 0.10 * coil + 0.05 * sin(T0 * 2.6), 0.06 * sin(T0 * 1.7), 0.05 * sin(T0 * 2.1)); B.beard.scale.set(1, 1 + 0.05 * sin(T0 * 6.3) + 0.16 * hit, 1); R('apron', -0.05 - 0.16 * hit + 0.08 * coil + 0.02 * br, 0, 0.03 * sin(T0 * 1.3));
     }
     function hearth(p: FigPose) { // the furnace: gears turn, the melt stands as high as `wind`, the bowl shivers with `hit`
       const T0 = p.time; R('gear', 0, 0, p.phase); R('gear2', 0, 0, -p.phase * 1.55 + 0.2); const lv = p.wind; O('melt', 0, 0.03 + 0.14 * Math.sqrt(lv) + 0.004 * sin(T0 * 3), 0); const m = B.melt; m.scale.setScalar(lv > 0.01 ? 0.82 + 0.18 * lv : 0.001); m.rotation.y = T0 * 0.6;
@@ -231,6 +276,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
     return {
       group, mesh, ink, xray, art, plan: r.plan, top: r.top, width: r.w,
       reset() { Object.assign(s, { stride: 0, wind: 0, slump: 0, turn: 0, yaw: NaN, act: '' }); chain.length = 0; },
+      show: (n, on) => { B[n]?.scale.setScalar(on ? 1 : 0.0001); },
       hue: c => { u.uHue.value.copy(c); },
       pose(p, scale, yaw) {
         const kS = p.dt > 0 ? 1 - Math.exp(-p.dt * 11) : 0, kF = p.dt > 0 ? 1 - Math.exp(-p.dt * 22) : 0;

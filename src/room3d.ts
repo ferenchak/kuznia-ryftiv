@@ -15,7 +15,7 @@ import { heroActor, type HeroActor } from './hero3d';
 import { bodyBox } from './model3d';
 import { load as loadGlb, normalise } from './model3d';
 import { roomLife } from './roomlife';
-import { loadFoes, type FigAct, type FoeFig } from './foes3d';
+import { loadFoes, smithAt, type FigAct, type FoeFig } from './foes3d';
 
 export const TILT = 52 * Math.PI / 180;
 const S = Math.sin(TILT), C = Math.cos(TILT), U = 100;
@@ -89,6 +89,8 @@ export interface Room3D {
   gate(down: number, lit: number, open: boolean, run: number): void;
   /** v35: a friend in the room this frame (20 the forge spirit, 21 the pale broker), its feet at game (x, y), `px` tall, looking
    *  along (dx, dy); near 0..1: the hero stands close. False if there is no figure for it. */
+  /** How many times the smith has struck his anvil by the time t. */
+  smithBeat(t: number): number;
   npc(art: number, x: number, y: number, px: number, dx: number, dy: number, near: number, t: number, dt: number): boolean;
   chestOpen(open: boolean): void;
   render(): void;
@@ -939,6 +941,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (Math.abs(dx) > 0.2) heroHold.scale.x = dx < 0 ? -1 : 1;
       return false;
     },
+    smithBeat: t => smithAt(t).n,
     npc(art, x, y, px, dx, dy, near, t, dt) {
       if (!foeKit?.has(art)) return false; let n = npcs.get(art);
       if (!n) { n = { f: foeKit.make(art), stamp: -9, yaw: 0, near: 0 }; n.f.hue(FIG_HUE.setHex(0xa050ff)); scene.add(n.f.group); npcs.set(art, n); }

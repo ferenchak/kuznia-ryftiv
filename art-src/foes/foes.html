@@ -8,7 +8,7 @@ const c = new THREE.PerspectiveCamera(30, W / HH, .1, 100); s.add(new THREE.Hemi
 const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3c4048 })); f.receiveShadow = true; s.add(f);
 const kit = await loadFoes({ value: new THREE.Vector2(2 / W, 2 / HH) }), arts = (q.get('a') ? q.get('a').split(',').map(Number) : [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]), cols = +(q.get('cols') ?? 6), rows = Math.ceil(arts.length / cols);
 const figs = arts.map((a, i) => { const g = kit.make(a); g.group.position.set((i % cols - (cols - 1) / 2) * 1.75, 0, (Math.floor(i / cols) - (rows - 1) / 2) * 2.1); s.add(g.group); return g; });
-const P = (+(q.get('pitch') ?? 54)) * Math.PI / 180, D = +(q.get('d') ?? 14); c.position.set(0, D * Math.sin(P) + .3, D * Math.cos(P)); c.lookAt(0, .3, 0);
+const P = (+(q.get('pitch') ?? 54)) * Math.PI / 180, D = +(q.get('d') ?? 14); c.position.set(0, D * Math.sin(P) + .3, D * Math.cos(P)); c.lookAt(0, +(q.get('ly') ?? .3), 0);
 let last = 0; const act = q.get('act') ?? '';
 window.SHOT = (t, o = {}) => { const dt = Math.max(0, t - last); last = t; const CY = 2.0, u = t % CY, wind = act && u < .7 ? u / .7 : 0, since = act && u >= .7 ? u - .7 : 9, st = act ? 0 : +(q.get('stride') ?? 1);
   figs.forEach((g, i) => { g.hue(new THREE.Color(+(q.get('hue') ? '0x' + q.get('hue') : 0x9a3cff))); g.pose({ phase: t * +(q.get('rate') ?? 7), stride: st, time: t, dt, act, wind, since, charging: act === 'charge' && since < .4, hit: o.hit ?? 0, hx: 0, hz: -1, stun: 0, slump: 0, born: o.born ?? 1, gone: o.gone ?? 0, flash: o.flash ?? 0, burn: 0, still: false }, +(q.get('k') ?? 1.25), +(q.get('yaw') ?? .5) + (q.has('turn') ? t : 0)); }); r.render(s, c); };

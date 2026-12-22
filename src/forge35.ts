@@ -159,7 +159,7 @@ export function strikeGame(width: number, onBlow: (score: number) => void): Prom
     document.body.append(d); const hot = d.querySelector<HTMLElement>('.hot')!, ham = d.querySelector<HTMLElement>('.ham')!, btn = d.querySelector<HTMLButtonElement>('#hit')!, lis = d.querySelectorAll('li'), app = root!.closest<HTMLElement>('#app'); app?.setAttribute('inert', '');
     const hits: number[] = [], speed = 0.9 + Math.random() * 0.5; let z = 0, pos = 0, raf = 0, wait = performance.now() + 300 /* a second tap on Smelt is not a blow */, t0 = wait, closed = false;
     const place = () => { z = 8 + Math.random() * (80 - W); hot.style.left = `${z}%`; hot.style.width = `${W}%`; hot.classList.remove('in'); void hot.offsetWidth; hot.classList.add('in'); };
-    place(); btn.focus({ preventScroll: true }); stage?.duel(true);
+    place(); btn.focus({ preventScroll: true }); const icon = ghost.querySelector<HTMLImageElement>('img'); stage?.duel(true, icon ? { src: icon.currentSrc || icon.src, blade: match()!.slot === 'weapon' } : undefined); if (stage && icon) ghost.classList.add('gone');
     const loop = (t: number) => { if (closed) return; raf = requestAnimationFrame(loop); if (t < wait) return; pos = 50 - 50 * Math.cos((t - t0) / 1000 * Math.PI * speed); ham.style.left = `${pos}%`; stage?.lift(0.35 + 0.65 * Math.max(0, 1 - Math.abs(pos - z - W / 2) / 45)); };
     raf = requestAnimationFrame(loop);
     const hit = () => {
@@ -168,7 +168,7 @@ export function strikeGame(width: number, onBlow: (score: number) => void): Prom
       hits.push(score); C.buzz(good ? [20, 30, 40] : 30); C.sfx(good ? 'hitGood' : 'hit'); stage?.strike(score); onBlow(score);
       const li = lis[hits.length - 1]; li.className = good ? 'good' : score >= 50 ? 'mid' : 'bad'; li.innerHTML = `<b>${score}</b> ${word}`; lis[hits.length]?.classList.add('now'); ham.classList.remove('fall'); void ham.offsetWidth; ham.classList.add('fall'); ghost.dataset.heat = String(hits.length); if (good && !still) ghost.animate([{ scale: '1.35', filter: 'brightness(3)' }, { scale: '1', filter: 'none' }], { duration: 260, easing: 'ease-out' });
       const shift = 420; wait = now + shift; t0 += shift;
-      if (hits.length === 3) { btn.disabled = true; removeEventListener('keydown', key); setTimeout(() => { closed = true; cancelAnimationFrame(raf); stage?.duel(false); app?.removeAttribute('inert'); d.remove(); made = ghost.getBoundingClientRect(); resolve(Math.round(hits.reduce((a, b) => a + b) / 3)); }, still ? 500 : 780); }
+      if (hits.length === 3) { btn.disabled = true; removeEventListener('keydown', key); setTimeout(() => { closed = true; cancelAnimationFrame(raf); app?.removeAttribute('inert'); d.remove(); { const r = ghost.getBoundingClientRect(), s = scene.getBoundingClientRect(), q = stage?.at('anvil'); made = q ? new DOMRect(s.x + s.width * q.x / 100 - 42, s.y + s.height * q.y / 100 - 42, 84, 84) : r; } stage?.duel(false); resolve(Math.round(hits.reduce((a, b) => a + b) / 3)); }, still ? 500 : 780); }
       else setTimeout(place, 260);
     };
     const key = (e: KeyboardEvent) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) hit(); } };
