@@ -15,7 +15,7 @@ const EL = THREE.MathUtils.degToRad(38);
 type V3 = [number, number, number];
 /** A building that needs no code of its own: its json says what turns, sways, bobs, shines and smokes. Every motion makes a whole
  *  number of cycles in the 12 s loop, so the loop has no seam. `on` = [in0, in1, out0, out1] frames: it acts only in that span. */
-interface Move { n: string; t: 'spin' | 'swing' | 'bob' | 'cloth' | 'rise' | 'grow'; ax?: 'x' | 'y' | 'z'; /** a direction instead of an axis */ d?: V3; a?: number; c?: number; p?: number; on?: number[] }
+interface Move { n: string; t: 'spin' | 'swing' | 'bob' | 'cloth' | 'rise' | 'grow' | 'slide'; ax?: 'x' | 'y' | 'z'; /** a direction instead of an axis */ d?: V3; a?: number; c?: number; p?: number; on?: number[] }
 interface Lamp { p: V3; c: V3; w: number; /** flicker, 0-1 */ fl?: number; /** added in the moment */ hit?: number }
 interface Emit { p: V3; k: 'smoke' | 'ember' | 'mote'; r: number; on?: number[] }
 interface Track { kind?: 'keep' | 'bld'; move?: Move[]; lamps?: Lamp[]; emit?: Emit[]; /** the building's one moment: rises over frames 0-1, falls over 2-3 */ beat?: number[]; /** radius of the contact shadow */ shade?: number; view?: typeof VIEW; heart?: V3; core?: V3; orbit?: [number, number]; frames: number; fps: number; mouth: V3; spout: V3; pour: V3; flue: V3; hood: V3; anvil: V3; pump: number[]; billet: V3[]; hits: number[] }
@@ -88,10 +88,17 @@ void main(){ vec2 q = vec2(vP.x - mouth.x, vP.y - mouth.y + .62); float s = 1. +
   // lamplight behind leaded glass; it flares white-gold in the building's moment
   window: `uniform float strike; void main(){ float k = n3(vec3(vP.xz * .9, t * .8)) * .5 + n3(vP * 3.) * .5; vec3 c = mix(vec3(.80,.34,.10), vec3(1.,.72,.30), smoothstep(.30,.62,k)); gl_FragColor = vec4(mix(c, vec3(1.,.94,.70), strike * .7), 1.); }`,
   // the Raid Gate's portal: a slow whirl of the Rift that floods the arch in its moment
-  portal: `uniform float strike; void main(){ vec2 q = vL.xy; float r = length(q), a = atan(q.y, q.x); float s = n3(vec3(cos(a + r * 1.6 - t * 1.0471976) * 1.6, sin(a + r * 1.6 - t * 1.0471976) * 1.6, r * 1.8 + 4.));
-  float k = s * .75 + .42 - r * .26 + strike * .17; vec3 c = mix(vec3(.10,.07,.22), vec3(.33,.20,.66), smoothstep(.36,.42,k)); c = mix(c, vec3(.16,.62,.78), smoothstep(.54,.60,k)); c = mix(c, vec3(.30,.90,.90), smoothstep(.68,.74,k)); c = mix(c, vec3(.80,1.,.97), smoothstep(.92,.98,k));
-  float ink = 0.; for (int i = 0; i < 3; i++) { float e = i == 0 ? .39 : i == 1 ? .57 : .71; ink = max(ink, 1. - smoothstep(.006, .016, abs(k - e))); }
-  float rim = smoothstep(1.25, 1.85, length(vec2(q.x, max(0., q.y - .35)))); gl_FragColor = vec4(mix(c, vec3(.06,.04,.12), ink * .62) * (1. - .62 * rim), 1.); }`,
+  portal: `uniform float strike; void main(){ vec2 q = vL.xy; float r = length(q * vec2(1., .86)), a = atan(q.y, q.x), w = a + 1.9 * log(r + .12);
+  float s = n3(vec3(cos(w - t * .5235988) * 2.2, sin(w - t * .5235988) * 2.2, r * 1.1)), arm = .5 + .5 * sin(w * 3. - t * 1.5707963 + s * 2.4), hair = .5 + .5 * sin(w * 9. - t * 3.1415927 + s * 5.);
+  float deep = 1. - smoothstep(.05, 2.1, r), k = deep * .66 + (arm - .5) * .42 * smoothstep(.1, .7, r) + (hair - .5) * .10 + strike * .20;
+  vec3 c = mix(vec3(.05,.035,.13), vec3(.19,.11,.42), smoothstep(.08,.16,k)); c = mix(c, vec3(.33,.22,.70), smoothstep(.26,.33,k)); c = mix(c, vec3(.13,.50,.74), smoothstep(.44,.51,k)); c = mix(c, vec3(.25,.84,.88), smoothstep(.62,.68,k)); c = mix(c, vec3(.86,1.,.98), smoothstep(.84,.92,k));
+  c += vec3(.30,.55,.75) * smoothstep(.93,.99,hair) * deep * .35; float rim = smoothstep(1.35, 1.86, length(vec2(q.x, max(0., q.y - .35)))); gl_FragColor = vec4(c * (1. - .45 * rim), 1.); }`,
+  // Rift water: slow rings where it lies flat, broken streaks where it falls. Whole turns in the 12 s loop
+  water: `uniform float strike; void main(){ float up = smoothstep(.6, .9, abs(normalize(vN).y)); float n = n3(vP * vec3(.8, 0., 1.2)) + .25 * n3(vP * vec3(2.2, 0., 3.2));
+  float pool = .5 + .5 * sin(length((vP.xz - vec2(.9, 1.9)) * vec2(1., 1.5)) * 3.4 + n * 4. - t * 2.0943951); float fall = .5 + .5 * sin(vP.y * 5. + n3(vec3(vP.x * 9., 0., vP.z * 9.)) * 9. + t * 6.2831853);
+  float k = mix(fall * .8 + .1, pool * .75, up) + strike * .22; vec3 c = mix(vec3(.07,.40,.45), vec3(.14,.62,.64), smoothstep(.22,.28,k)); c = mix(c, vec3(.26,.82,.80), smoothstep(.56,.62,k)); c = mix(c, vec3(.82,1.,.97), smoothstep(.84,.90,k)); gl_FragColor = vec4(c, 1.); }`,
+  // a curtain of violet light: the Relic Hall's door, and what lies under its lid
+  veil: `uniform float strike; void main(){ float k = n3(vec3(vP.x * 1.7 + cos(t * .5235988) * 1.2, vP.y * .7 + sin(t * .5235988) * 1.2, vP.z * 1.7)) + .10 * sin(t * 2.0943951 + vP.y * 2.) + strike * .30; vec3 c = mix(vec3(.20,.09,.42), vec3(.40,.20,.78), smoothstep(.36,.42,k)); c = mix(c, vec3(.60,.38,.98), smoothstep(.56,.62,k)); c = mix(c, vec3(.90,.80,1.), smoothstep(.80,.86,k)); gl_FragColor = vec4(c, 1.); }`,
   tech: `uniform float strike; void main(){ float b = .5 + .5 * sin(t * 2.0943951); gl_FragColor = vec4(mix(vec3(.17,.80,.77), vec3(.85,1.,.97), .25 * b + .75 * strike), 1.); }`,
 };
 const PV = `attribute vec4 col; attribute float sz; uniform float px; varying vec4 vC; void main(){ vC = col; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = sz * px; }`;
@@ -107,7 +114,7 @@ function renderer() {
 }
 
 export async function makePlaza(name: string): Promise<Plaza> {
-  const base = `/models/plaza/${name}`, V = '?v=3';
+  const base = `/models/plaza/${name}`, V = '?v=4';
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const [gltf, track, map] = await Promise.all([loader.loadAsync(`${base}.glb${V}`), fetch(`${base}.json${V}`).then(r => r.json() as Promise<Track>), new THREE.TextureLoader().loadAsync(`${base}.webp${V}`)]);
   map.flipY = false; map.colorSpace = THREE.NoColorSpace; map.anisotropy = 4; map.generateMipmaps = true;
@@ -224,6 +231,7 @@ export async function makePlaza(name: string): Promise<Plaza> {
       else if (m.t === 'swing') o.quaternion.premultiply(q1.setFromAxisAngle(ax, a * k * Math.sin(w)));
       else if (m.t === 'bob') o.position.addScaledVector(ax, a * k * Math.sin(w));
       else if (m.t === 'grow') { o.visible = k > .01; o.scale.multiplyScalar(Math.max(.01, k)); }
+      else if (m.t === 'slide') { const u = (t / dur * (m.c ?? 1) + (m.p ?? 0)) % 1; o.position.addScaledVector(ax, a * u); o.scale.multiplyScalar(Math.max(.01, Math.min(1, u * 9, (1 - u) * 9))); } // rides along and starts again
       else if (m.t === 'rise') o.position.addScaledVector(ax, a * k);
       else if (morph?.morphTargetInfluences) { const j = morph.morphTargetInfluences; j[0] = Math.cos(w) * a * (1 + .6 * beat); j[1] = -Math.sin(w) * a * (1 + .6 * beat); } }
     b.lamps.forEach((l, i) => { if (i < 4) U.lp.value[i].set(l.at.x, l.at.y, l.at.z, l.w * (1 - (l.fl ?? 0) * (.5 + .5 * Math.sin(t * 11.3 + i * 2) * Math.sin(t * 7.1 + i))) + (l.hit ?? 0) * beat); });
