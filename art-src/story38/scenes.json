@@ -199,5 +199,6 @@
    "The immense ore heart flares alive again, one bright crack opening across it like an eye that recognises someone, light rushing outward."
   ]
  },
- "budget": "Gemini gives a limited number of pictures in each window (about 5 hours), shared by everything the owner makes in that account."
+ "budget": "Gemini gives a limited number of pictures in each window (about 5 hours), shared by everything the owner makes in that account.",
+ "crop": {"night-0": 0.38, "edge-0": 0.3, "edge-1": 0.4, "edge-2": 0.6, "edge-3": 0.2, "night-2": 0.7, "lanterns-0": 0.8, "lanterns-2": 0.45, "minisol-0": 0.75, "minisol-1": 0.25, "ground-1": 0.45, "prism-0": 0.55, "foundry-0": 0.65, "foundry-1": 0.75, "spire-0": 0.35, "spire-1": 0.15, "bottom-0": 0.45, "skip-0": 0.7, "firstcraft-0": 0.2, "breach-1": 0.6, "foundry-2": 0.8, "firstcraft-1": 0.45, "breach-2": 0.6, "minisol-2": 0.55, "ground-0": 0.45, "well-0": 0.6, "well-1": 0.35, "well-2": 0.35}
 }
