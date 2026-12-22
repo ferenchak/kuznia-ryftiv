@@ -166,14 +166,15 @@ def runes_disc():
     S.append(revolve('floor', [(0, .2), (1.4, .2), (2.67, .2), (2.67, .1)], STONE_D, n=40, cap=False, bevel=0, kind=1))
     # carved runes: a few strokes each, lying on the slabs
     R = []
-    strokes = [[(-1, -1, 0, 1), (0, 1, 1, -1), (-.5, 0, .6, .1)], [(-1, 1, -1, -1), (-1, 0, 1, 1), (-1, 0, 1, -1)], [(-1, .6, 1, .6), (0, .6, 0, -1), (-.6, -1, .6, -1)],
-               [(-.8, -1, -.8, 1), (-.8, 1, .8, .2), (.8, .2, -.8, -.3)], [(-1, 0, 0, 1), (0, 1, 1, 0), (0, 1, 0, -1)], [(-.8, 1, .8, 1), (.8, 1, -.8, -1), (-.8, -1, .8, -1)],
-               [(-1, -.8, 1, .8), (-1, .8, 1, -.8), (0, 1, 0, .3)], [(-.7, -1, -.7, 1), (.7, -1, .7, 1), (-.7, .3, .7, -.3)]]
-    for i, ss in enumerate(strokes):
-        a = math.pi / 4 * i + math.pi / 4
-        for x0, y0, x1, y1 in ss:
-            v = Vector((x1 - x0, y1 - y0)) * .27; c = Vector((x0 + x1, y0 + y1)) * .135
-            R.append(box('rune', v.length + .07, .085, .02, (1, 1, 1), M=T(3.6 * math.cos(a), 3.6 * math.sin(a), .205) @ T(c.x, c.y, 0, rz=math.atan2(v.y, v.x)), bevel=0, material='rune'))
+    # sigils, not letters: a broken ring with a mark inside, mirrored left to right
+    marks = [[(0, -.9, 0, .9), (-.45, .1, 0, .55), (.45, .1, 0, .55)], [(0, .75, .5, 0), (.5, 0, 0, -.75), (0, -.75, -.5, 0), (-.5, 0, 0, .75)], [(-.5, .5, 0, -.1), (.5, .5, 0, -.1), (0, -.1, 0, -.8)],
+             [(-.55, -.45, 0, .65), (.55, -.45, 0, .65), (-.55, -.45, .55, -.45)]]
+    for i in range(8):
+        a = math.pi / 4 * i + math.pi / 4; C = T(3.6 * math.cos(a), 3.6 * math.sin(a), .205, rz=a + math.pi / 2)
+        arcs = [(1.02 * math.cos(q), 1.02 * math.sin(q), 1.02 * math.cos(q + .5236), 1.02 * math.sin(q + .5236)) for q in (math.pi / 6 * k for k in range(12) if k % 6 not in (2, 3))]
+        for (x0, y0, x1, y1), w_ in [(m, .055) for m in marks[i % 4]] + [(m, .038) for m in arcs]:
+            v = Vector((x1 - x0, y1 - y0)) * .30; c = Vector((x0 + x1, y0 + y1)) * .15
+            R.append(box('rune', v.length + .03, w_, .02, (1, 1, 1), M=C @ T(c.x, c.y, 0, rz=math.atan2(v.y, v.x)), bevel=0, material='rune'))
     return S, join(R, 'glow_runes')
 
 
