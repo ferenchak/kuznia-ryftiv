@@ -25,6 +25,9 @@ import { openRaidSend, onRaid, raidsReady, collectAllRaids } from './raids';
 import { floorRooms } from './rooms';
 import './v26.css';
 import './p10.css';
+import './forge35.css';
+import './chest35.css';
+import { forgeHtml, bindForge, strikeGame, forgedHtml, playForged, mix, heart, type ForgeCtx } from './forge35';
 import './dock31.css';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
@@ -32,7 +35,7 @@ import { G, type Ctx as Ctx16 } from './ctx';
 import { marketView as marketView16, bindMarket } from './market';
 import { heroesView, bindHeroes, openGear, showInventory } from './heroes-grid';
 import { vaultView, bindVault } from './vaulthall';
-import { relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, RELICS } from './relics';
+import { relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
 import { openNeighbours } from './neighbours';
 import { refreshSheet } from './grid';
 
@@ -44,7 +47,7 @@ import { refreshSheet } from './grid';
 const LIVE_THUMB = new Set(['furnace', 'hall', 'gate', 'tower', 'sluice', 'armory', 'shrine', 'workshop', 'beacon']);
 const V22_LV = new Set(['keep', 'furnace', 'vault']);
 const v22b = (n: string) => { const m = /^b-([a-z]+)-(\d)-sm$/.exec(n); return m ? `/img/v22/b-${m[1]}${V22_LV.has(m[1]) ? `-${m[2]}` : ''}.webp?v=1` : null; };
-const ART = (n: string) => v22b(n) ?? (n === 'chest-sm' ? '/img/v18/chest-sm.webp' : n === 'heart-sm' ? '/img/v18/heart.webp' : /^item-\d+-sm$/.test(n) ? `/img/v18/${n.slice(0, -3)}.webp` : `/art/v3/${n}.webp${/^(ic-|bg-|map|rg-|fl-)/.test(n) ? '?r=12' : /^(hub-|b-|enemy-|rp-|key-|story-|forge|chest|arena|npc-|ui-plot)/.test(n) ? '?r=11' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^av-/.test(n) ? '?r=7' : ''}`);
+const ART = (n: string) => v22b(n) ?? (/^chest-(sm|hero-sm|gear-sm|res-sm)$/.test(n) ? `/img/v35/${n === 'chest-sm' ? 'chest-res-sm' : n}.webp?v=1` : n === 'heart-sm' ? '/img/v18/heart.webp' : /^item-\d+-sm$/.test(n) ? `/img/v18/${n.slice(0, -3)}.webp` : `/art/v3/${n}.webp${/^(ic-|bg-|map|rg-|fl-)/.test(n) ? '?r=12' : /^(hub-|b-|enemy-|rp-|key-|story-|forge|chest|arena|npc-|ui-plot)/.test(n) ? '?r=11' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^av-/.test(n) ? '?r=7' : ''}`);
 const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
 const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
 const heroArt = (h: { cls: HeroClass; hid?: string }, sm = true) => `h-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
@@ -252,8 +255,6 @@ const ICON = {
   wallet: '<path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H3zM3 7l13-4v4M16 13h.01"/>',
 };
 let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.slice(1) as Tab) : 'home';
-let crucible: string[] = [];
-let useHeart = false;
 let openRift: string | null = null;
 let installEvt: (Event & { prompt: () => void }) | null = null;
 let lastGold = S.gold;
@@ -270,7 +271,7 @@ function toast(msg: string, kind: 'ok' | 'warn' | 'epic' = 'ok') {
 }
 function nextToast() {
   // v18: no toast over a run's HUD; they wait until the run screen is gone.
-  if (toastQ.length && document.querySelector('.holdrun')) { toastOn = true; setTimeout(nextToast, 800); return; }
+  if (toastQ.length && document.querySelector('.holdrun, .co-ov, .fg-duel')) { toastOn = true; setTimeout(nextToast, 800); return; }
   const q = toastQ.shift(); if (!q) { toastOn = false; return; } toastOn = true;
   const t = document.createElement('div');
   t.className = `toast ${q[1]}`; t.textContent = q[0]; t.setAttribute('role', 'status');
@@ -319,10 +320,13 @@ function go(t: Tab) {
   window.scrollTo({ top: 0 });
 }
 
+let renderDue = 0;
 function render() {
+  // a strike is under way: the page stays as it is until the piece is made
+  if (document.querySelector('.fg-duel')) { clearTimeout(renderDue); renderDue = window.setTimeout(render, 600); return; }
   milestones();
   const ae = document.activeElement as HTMLElement | null;
-  const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-mat', 'data-rift', 'data-b'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
+  const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-ore', 'data-make', 'data-rift', 'data-b'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
   if (!isOpen(tab)) { tab = 'home'; history.replaceState(null, '', '#home'); }
   renderInner();
   if (newlyOpen.length && !holdingToasts) { const t = newlyOpen.splice(0); setTimeout(() => toast(`${t.map(x => TAB_NAME[x]).join(' and ')} ${t.length > 1 ? 'are' : 'is'} open now.`, 'epic'), 700); }
@@ -671,14 +675,14 @@ function homeView() {
   };
   const lead = top3()[0] ?? S.heroes[0];
   const canOpen = canOpenKind('hero');
-  const d = rollDay(), taskBadge = (!d.paid && dailyAllDone() ? 1 : 0), giftBadge = giftsReady(), raidBadge = raidsReady();
+  const giftBadge = giftsReady(), raidBadge = raidsReady();
   // v13: shortcuts; the red badge appears only when something can be claimed. v16 adds Raids and Upgrades.
   const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab) =>
     `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? ', ready to claim' : ''}"><span class="qb-sock">${SIDE_IC.has(label) ? `<img class="qb-ic" src="/img/v31/side-${label.toLowerCase()}.webp?v=1" alt="" draggable="false">` : img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
   if (!coachVisit && !coachSeen()) coachVisit = true;
   const en = energy();
   const overlays = `<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy"><img class="hr-ic" src="/img/v31/dock-rift.webp?v=1" alt=""><span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
-    <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge + taskBadge)}${use3d() ? '' : bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '')}${use3d() ? quick('q-build', 'Build', '') : ''}${quick('', 'Story', '', 0, 'story')}${quick('q-nb', 'Neighbours', '')}</div>
+    <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '')}${use3d() ? quick('q-build', 'Build', '') : ''}${quick('', 'Story', '', 0, 'story')}${quick('q-nb', 'Neighbours', '')}</div>
     ${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
   // v15: the Town in 3D (town3d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
@@ -1683,113 +1687,29 @@ function loot() {
 }
 
 // ---------- forge ----------
-function forgeView() {
-  const mats = Object.entries(S.mats).filter(([, n]) => n > 0).sort((a, b) => +b[0].split(':')[1] - +a[0].split(':')[1] || a[0].localeCompare(b[0]));
-  const slots = [0, 1, 2, 3].map(i => {
-    const c = crucible[i]; if (!c) return `<div class="slot" style="--i:${i}"><span>${i < 2 ? '+' : ''}</span></div>`;
-    const [el, r] = c.split(':') as [El, string];
-    return `<button class="slot full" data-rm="${i}" style="--ec:${ELEMENTS[el].color};--rc:${RARITY_COLOR[+r]}" title="Remove">${matImg(el)}</button>`;
-  }).join('');
-  const els = crucible.map(c => c.split(':')[0] as El);
-  const match = els.length >= 2 ? RECIPES.find(r => r.key === recipeKey(els)) : undefined;
-  const hint = els.length < 2 ? 'Add at least two ore from the storehouse.' : match && (S.found[match.key] || S.scrolls.includes(match.key)) ? `This makes: <b>${match.name}</b>` : 'Unknown mix. It may be a new recipe, or slag.';
-  // One-tap mixes: recipes you already know (or hold a scroll for) that the storehouse can fill right now.
-  const bestOf = (el: string, used: string[]) => Object.keys(S.mats).filter(m => m.startsWith(el + ':') && S.mats[m] - used.filter(u => u === m).length > 0).sort((a, b) => +b.split(':')[1] - +a.split(':')[1])[0];
-  const quick = RECIPES.filter(r => S.found[r.key] || S.scrolls.includes(r.key) || (!S.items.length && r.icon === 0)).map(r => {
-    const used: string[] = []; for (const el of r.key.split('+')) { const m = bestOf(el, used); if (!m) return null; used.push(m); } return { r, used };
-  }).filter(Boolean) as { r: (typeof RECIPES)[number]; used: string[] }[];
-  const step = crucible.length < 2 ? 1 : 2;
-  return `${head('Your forge', 'The Furnace')}
-  <p class="fcoach" role="status">${step === 1 ? 'Pick 2 to 4 ore from the storehouse below.' : 'Smelt when ready, then strike in the glow.'}</p>
-  <section class="forge">
-    <div class="stage">
-      ${quick.length ? `<div class="quick"><small>${S.items.length ? 'Recipes you know' : 'Try this first'}</small>${quick.slice(0, 6).map(q => `<button class="qbtn" data-quick="${q.used.join(',')}">${itemImg(q.r.icon)}<span>${q.r.name}<small>${q.r.key.split('+').map(e => ELEMENTS[e as El].name).join(' + ')}</small></span></button>`).join('')}</div>` : ''}
-      <div class="stage-art">${img('forge', '', 'Forge')}</div>
-      <div class="furnbar">
-      <div class="slots">${slots}</div>
-      <p class="mixhint">${hint}</p>
-      <label class="heartopt ${S.hearts ? '' : 'dis'}"><input type="checkbox" id="heart" ${useHeart ? 'checked' : ''} ${S.hearts ? '' : 'disabled'}/>
-        ${img('heart-sm', 'chip-ic')}<span>Add a Rift Heart <small>Legendary craft: quality 80+ and one Mythic ore</small></span></label>
-      <button class="btn primary big" id="smelt" ${crucible.length >= 2 ? '' : 'disabled'}>${crucible.length >= 2 ? 'Smelt' : `Pick ${2 - crucible.length} more ore`}</button>
-      </div>
-    </div>
-    <div class="side">
-      <div class="box store"><h3>Storehouse</h3>
-        <div class="mats">${mats.length ? mats.map(([k, n], i) => matTile(k, n - crucible.filter(c => c === k).length, i)).join('') : '<p class="muted">Empty. Send your squad into a rift.</p>'}</div></div>
-      <div class="box forged"><h3>Forged <span>${S.items.length}</span></h3>
-        <div class="items">${S.items.length ? S.items.slice().reverse().map(itemTile).join('') : '<p class="muted">Nothing yet. The first strike is yours.</p>'}</div></div>
-    </div>
-  </section>`;
-}
-
-function matTile(k: string, n: number, i: number) {
-  const [el, r] = k.split(':') as [El, string];
-  return `<button class="mtile r${r}" data-mat="${k}" ${n <= 0 ? 'disabled' : ''} style="--rc:${RARITY_COLOR[+r]};--i:${i}" title="${RARITY[+r]} ${ELEMENTS[el].name.toLowerCase()}" aria-label="${RARITY[+r]} ${ELEMENTS[el].name}, ${n} left">
-    ${matImg(el)}<b>×${n}</b><small>${ELEMENTS[el].name}</small><i class="pip"></i></button>`;
-}
+const forgeCtx = (): ForgeCtx => ({ mats: S.mats, knows: k => !!S.found[k] || S.scrolls.includes(k) || (!S.items.length && RECIPES[0].key === k), hearts: S.hearts, empty: !Object.values(S.mats).some(n => n > 0), matImg, itemImg, art: bindArt, img, sfx, buzz, toRift: () => go('rift'), smelt,
+  forged: S.items.length ? `<details class="fg-made"><summary>Forged so far <b>${S.items.length}</b></summary><div class="items">${S.items.slice().reverse().slice(0, 30).map(itemTile).join('')}</div></details>` : '' });
+const forgeView = () => forgeHtml(forgeCtx());
 
 function itemTile(i: Item) {
   return `<div class="itile r${i.rarity}" style="--rc:${RARITY_COLOR[i.rarity]}">${itemImg(i.icon)}
     <div><b>${i.name}${i.serial ? ` <em>#${i.serial}</em>` : ''}</b><small class="meta"><span>${RARITY[i.rarity]} ${slotName(i.slot)}</span><span>Quality ${i.quality}</span><span>+${i.power} power</span></small></div></div>`;
 }
 
-function smeltGame(): Promise<number> {
-  return new Promise(resolve => {
-    const zone = (18 + rnd() * 12) * (1 + 0.03 * (S.bld?.furnace ?? 1)), zoneStart = 10 + rnd() * (80 - zone);
-    const speed = 0.9 + rnd() * 0.6;
-    const m = modal(`<div class="panel smelt"><small class="kicker">Smelting</small><h2>Strike in the heat zone</h2>
-      <div class="bar"><div class="zone" style="left:${zoneStart}%;width:${zone}%"></div><div class="needle"></div></div>
-      <div class="hits"><i></i><i></i><i></i></div><button class="btn primary big" id="hit">Strike <small>space / tap</small></button></div>`);
-    const needle = m.querySelector<HTMLDivElement>('.needle')!;
-    const hits: number[] = []; const t0 = performance.now(); let pos = 0, raf = 0;
-    const loop = (t: number) => { pos = 50 + 50 * Math.sin((t - t0) / 1000 * Math.PI * speed); needle.style.left = pos + '%'; raf = requestAnimationFrame(loop); };
-    raf = requestAnimationFrame(loop);
-    const hit = () => {
-      if (hits.length >= 3) return;
-      const c = zoneStart + zone / 2, d = Math.abs(pos - c);
-      const score = d <= zone / 2 ? 100 - (d / (zone / 2)) * 25 : Math.max(0, 75 - (d - zone / 2) * 3);
-      hits.push(Math.round(score)); track('forge_strike', { result: score >= 80 ? 'good' : score >= 50 ? 'mid' : 'bad' }); buzz(score >= 80 ? [20, 30, 40] : 30); sfx(score >= 80 ? 'hitGood' : 'hit');
-      const dot = m.querySelectorAll('.hits i')[hits.length - 1] as HTMLElement;
-      dot.textContent = String(Math.round(score)); dot.className = score >= 80 ? 'good' : score >= 50 ? 'mid' : 'bad';
-      spark(m.querySelector('.bar') as HTMLElement, pos, score);
-      const pnl = m.querySelector('.panel') as HTMLElement; pnl.classList.remove('shake'); void pnl.offsetWidth; pnl.classList.add('shake');
-      if (hits.length === 3) {
-        cancelAnimationFrame(raf); window.removeEventListener('keydown', key);
-        setTimeout(() => { closeModal(m); resolve(Math.round(hits.reduce((a, b) => a + b) / 3)); }, 550);
-      }
-    };
-    const key = (e: KeyboardEvent) => { if (e.code === 'Space') { e.preventDefault(); hit(); } };
-    m.querySelector('#hit')!.addEventListener('pointerdown', e => { e.preventDefault(); hit(); });
-    window.addEventListener('keydown', key);
-  });
-}
-
 let busy = false;
 async function smelt() {
-  if (busy || crucible.length < 2) return;
+  if (busy || !RECIPES.some(r => r.key === recipeKey(mix.map(k => k.split(':')[0] as El)))) return;
   busy = true;
   try { await smeltInner(); } finally { busy = false; }
 }
 async function smeltInner() {
-  const els = crucible.map(k => k.split(':')[0] as El);
-  const rars: number[] = crucible.map(k => +k.split(':')[1]);
-  track('forge_started', { materials: crucible.length, heart: useHeart });
-  const quality = await smeltGame();
-  crucible.forEach(k => { S.mats[k]--; });
-  const rec = RECIPES.find(r => r.key === recipeKey(els));
-  const used = [...crucible]; crucible = [];
-  if (!rec) {
-    const [el, r] = pick(used).split(':');
-    addMat(el as El, +r as Rarity); S.gold += 5;
-    const placed = [...new Set(els)];
-    const near = RECIPES.filter(r => !S.found[r.key]).map(r => placed.filter(e => r.key.split('+').includes(e)).length).sort((a, b) => b - a)[0] ?? 0;
-    sfx('bad'); useHeart = false; save(); render();
-    toast(`Slag. The metal would not fuse; one piece was recovered. ${near >= 2 ? `The furnace hums: ${near} of these elements belong together in a recipe nobody has forged yet.` : 'None of these pairs belong together. Try other elements.'}`, 'warn');
-    return;
-  }
+  const used = [...mix], els = used.map(k => k.split(':')[0] as El), rars = used.map(k => +k.split(':')[1]), rec = RECIPES.find(r => r.key === recipeKey(els)); if (!rec) return;
+  track('forge_started', { materials: used.length, heart: heart.on });
+  const quality = await strikeGame((18 + rnd() * 12) * (1 + 0.03 * (S.bld?.furnace ?? 1)), n => track('forge_strike', { result: n >= 80 ? 'good' : n >= 50 ? 'mid' : 'bad' }));
+  used.forEach(k => { S.mats[k]--; }); mix.length = 0;
   let rarity = Math.min(2, Math.floor((rars.reduce((a, b) => a + b, 0) / rars.length) + (quality >= 90 ? 0.5 : 0))) as Rarity;
   let serial: number | undefined;
-  if (useHeart && S.hearts > 0) {
+  if (heart.on && S.hearts > 0) {
     if (quality >= 80 && Math.max(...rars) >= 2) { S.hearts--; rarity = 3; serial = ++S.legendSerial; }
     else toast('The Heart rejected the metal: quality 80+ and one Mythic ore needed. The Heart is kept.', 'warn');
   }
@@ -1799,16 +1719,11 @@ async function smeltInner() {
   const first = !S.found[rec.key];
   gainXp(first ? 'recipe' : 'forge');
   if (first) { S.found[rec.key] = { by: playerName(), at: Date.now() }; track('recipe_discovered', { recipe: rec.key, rarity }); }
+  const best = Math.max(-1, ...S.items.filter(i => i.slot === rec.slot).map(i => i.power));
   S.items.push({ id: uidGen(), name: rec.name, slot: rec.slot, rarity, quality, power, props, by: playerName(), serial, icon: rec.icon });
-  useHeart = false; save(); render(); sfx(serial || first ? 'epic' : 'good');
-  const m = modal(`<div class="panel reveal r${rarity}" style="--rc:${RARITY_COLOR[rarity]}"><div class="rays"></div>
-    <small class="kicker">${serial ? `Legendary #${serial}` : first ? 'New recipe discovered' : 'Forged'}</small>
-    <div class="reveal-item">${itemImg(rec.icon)}</div><h2>${rec.name}</h2>
-    <p class="rmeta meta"><span><b style="color:${RARITY_COLOR[rarity]}">${RARITY[rarity]}</b> ${slotName(rec.slot)}</span><span>Quality ${quality}</span><span>+${power} power</span></p>
-    <div class="gains">${props.map((p, i) => `<span style="--i:${i}">${p}</span>`).join('')}</div>
-    ${first ? `<p class="muted">Your name is now in the Book of Recipes as its discoverer.</p>` : ''}
-    <div class="row2"><button class="btn ghost" id="stay">Keep forging</button><button class="btn primary" id="ok">Equip in Heroes</button></div></div>`);
-  if (serial || first) fx.then(f => f.burst(m.querySelector('.reveal') as HTMLElement, serial ? 0xffd166 : 0x4fd6c8)).catch(() => {});
+  heart.on = false; save(); render();
+  const m = modal(forgedHtml({ icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power, props, best, first, head: serial ? `Legendary number ${serial}` : first ? 'New recipe discovered' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
+  playForged(m, () => { sfx(serial || first ? 'epic' : 'good'); buzz(serial || first ? [30, 40, 60] : 25); if (serial || first) fx.then(f => f.burst(m.querySelector('.fgr-art') as HTMLElement, serial ? 0xffd166 : 0x4fd6c8)).catch(() => {}); });
   m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); go('squad'); });
   m.querySelector('#stay')!.addEventListener('click', () => closeModal(m));
 }
@@ -1855,10 +1770,6 @@ async function openChestInner(kind: ChestKind) {
   return kind === 'gear' ? openGearChest() : openResChest();
 }
 const againBtn = (k: ChestKind) => { const n = k === 'hero' ? heroCh() : Math.min(S.bkeys ?? 0, k === 'gear' ? gearCh() : resCh()); return n > 0 ? `<button class="btn ghost big" id="again">Next chest<small>${n} left</small></button>` : ''; };
-function revealEnd(m: HTMLElement, k: ChestKind, goTo?: Tab) {
-  m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); if (goTo) go(goTo); else render(); });
-  m.querySelector('#again')?.addEventListener('click', () => { closeModal(m); render(); setTimeout(() => openChest(k), 240); });
-}
 async function openHeroChest() {
   // A testnet hero chest opens free; otherwise a bought Bridge key (with its own chest) is spent.
   const free = (S.hchest ?? 0) > 0;
@@ -1871,21 +1782,18 @@ async function openHeroChest() {
   S.pool[rar] = Math.max(0, S.pool[rar] - 1); const serial = HERO_POOL[rar] - S.pool[rar];
   track('chest_opened', { kind: 'hero', rarity: rar, key_type: free ? 'testnet' : 'bought' });
   const reelT = TIER.map((n, i) => ({ name: n, color: TIER_COLOR[i], w: S.pool[i] + (i === rar ? 1 : 0) })).slice(LO);
-  await chestCeremony(reelT, rar - LO, 'hero');
   const firstPaid = !free && !S.flags.paidChest; if (!free) S.flags.paidChest = true;
   S.hearts++;
   const def = (() => { const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]); let y = rnd() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < HEROES.length; i++) { if (y < w[i]) return HEROES[i]; y -= w[i]; } return HEROES[0]; })();
   // v28 (owner): a hero from a Hero chest cannot be traded for 30 days.
   const hero: Hero = { id: uidGen(), hid: def.id, cls: def.cls, name: def.name, rarity: rar, base: 10 + rar * 6 + def.rarity * 2 + Math.floor(rnd() * 4), src: 'pool', serial, lockUntil: Date.now() + 30 * 864e5 };
-  S.heroes.push(hero); milestones(); save(); sfx(rar >= 3 ? 'epic' : 'good');
-  const m = modal(`<div class="panel reveal t${hero.rarity}" style="--rc:${TIER_COLOR[rar]}"><div class="rays"></div>
-    <small class="kicker">Hero chest, ${TIER[hero.rarity]}</small>
-    <div class="revealrow"><div class="flip">${cardHTML(hero, hero.base, 'big')}</div>
-    <div class="loot">${firstPaid ? '<p class="muted first-beat">The key turns like it was cut for this lock alone. On the bridge, they say every one is.</p>' : ''}<p class="bio">${def.line}</p>
-      <div class="haul-grid sm"><span class="htile" style="--i:0">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span></div></div></div>
-    <div class="row2">${againBtn('hero')}<button class="btn primary big" id="ok">Add to squad</button></div></div>`);
-  revealEnd(m, 'hero');
+  // the hero is in the guild before the show starts: closing the page halfway through loses nothing
+  S.heroes.push(hero); milestones(); save();
+  const o = await chestCeremony(reelT, rar - LO, 'hero'); sfx(rar >= 3 ? 'epic' : 'good');
+  lootSheet('hero', o, `<h2 style="--rc:${TIER_COLOR[rar]}"><small>${TIER[hero.rarity]} hero</small>${def.name}</h2><div class="lt lt-card" style="--rc:${TIER_COLOR[rar]}">${cardHTML(hero, hero.base, 'big')}</div>
+    <p class="lt-line">${firstPaid ? 'The key turns like it was cut for this lock alone.' : def.line}</p><div class="lt-row"><span class="lt lt-i">${img('heart-sm', 'mimg')}<b>+1</b><small>Rift Heart</small></span></div>
+    <div class="lt-go">${againBtn('hero')}<button class="btn primary big" id="ok">Add to squad</button></div>`);
 }
 const ITEM_W = [60, 30, 9, 1]; // gear chest: Common, Rare, Mythic, Legendary pieces
 function rollItem(r: Rarity): Item {
@@ -1897,79 +1805,90 @@ function rollItem(r: Rarity): Item {
 async function openGearChest() {
   const roll = () => { let x = rnd() * 100; for (let i = 0; i < 4; i++) { if (x < ITEM_W[i]) return i as Rarity; x -= ITEM_W[i]; } return 0 as Rarity; };
   const rs = [roll(), roll()].sort((a, b) => b - a) as Rarity[];
-  await chestCeremony(RARITY.map((n, i) => ({ name: n, color: RARITY_COLOR[i], w: ITEM_W[i] })), rs[0], 'gear');
-  const got = rs.map(rollItem); S.items.push(...got); const relic = grantRelics([rollRelic(3, 0.2)])[0];
-  save(); sfx(rs[0] >= 2 ? 'epic' : 'good');
-  const m = modal(`<div class="panel haul" style="--rc:${RARITY_COLOR[rs[0]]}"><small class="kicker">Gear chest</small><h2>${got.length} pieces of gear and a relic</h2>
-    <div class="haul-grid">${got.map((it, i) => `<span class="htile r${it.rarity}" style="--i:${i};--rc:${RARITY_COLOR[it.rarity]}">${itemImg(it.icon, 'mimg')}<small>${it.name}</small><em>${RARITY[it.rarity]} ${slotName(it.slot)}, power ${it.power}</em></span>`).join('')}
-    <span class="htile relic t${relic.r}" style="--i:${got.length};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${relic.fresh ? 'New ' : ''}${TIER[relic.r]} relic</em></span></div>
-    <div class="row2">${againBtn('gear')}<button class="btn primary big" id="ok">Equip in Heroes</button></div></div>`);
-  revealEnd(m, 'gear', 'squad');
+  const had = (slot: string) => Math.max(-1, ...S.items.filter(i => i.slot === slot).map(i => i.power));
+  const got = rs.map(rollItem), best = got.map((it, i) => Math.max(had(it.slot), ...got.filter((o, j) => j !== i && o.slot === it.slot).map(o => o.power))); S.items.push(...got); const relic = grantRelics([rollRelic(3, 0.2)])[0]; save();
+  const o = await chestCeremony(RARITY.map((n, i) => ({ name: n, color: RARITY_COLOR[i], w: ITEM_W[i] })), rs[0], 'gear'); sfx(rs[0] >= 2 ? 'epic' : 'good');
+  lootSheet('gear', o, `<h2>Gear for the squad</h2><div class="lt-gear">
+    ${got.map((it, i) => ({ it, b: best[i] })).map(({ it, b }, i) => `<div class="lt lt-g${i ? '' : ' top'}" style="--rc:${RARITY_COLOR[it.rarity]}">${itemImg(it.icon, 'mimg')}<span><b>${it.name}</b><small>${RARITY[it.rarity]} ${slotName(it.slot)}</small></span><em class="pw">+${it.power} power${it.power > b ? `<i>${b < 0 ? 'New best' : `Better by ${it.power - b}`}</i>` : ''}</em></div>`).join('')}
+    <div class="lt lt-g" style="--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<span><b>${relic.name}</b><small>${TIER[relic.r]} relic</small></span>${relic.fresh ? `<em class="up">New, +${relicPowerOf(relic)} power</em>` : ''}</div></div>
+    <div class="lt-go">${againBtn('gear')}<button class="btn primary big" id="ok">Go to squad</button></div>`, 'squad');
 }
 async function openResChest() {
   // the reel picks how rich the chest is: Normal, Rich, Hoard, Treasury
   const RES = [{ name: 'Normal', color: '#5fcf5a', w: 66 }, { name: 'Rich', color: '#3fa8ff', w: 24 }, { name: 'Hoard', color: '#a066ff', w: 8 }, { name: 'Treasury', color: '#ffc247', w: 2 }];
   let x = rnd() * 100, q = 0; for (let i = 0; i < 4; i++) { if (x < RES[i].w) { q = i; break; } x -= RES[i].w; }
-  await chestCeremony(RES, q, 'res');
   const k = [1, 2, 3, 5][q], mats: [El, Rarity][] = [];
   for (let i = 0; i < 3 + 2 * k; i++) { const el = pick(Object.keys(ELEMENTS) as El[]); const r: Rarity = rnd() < 0.06 * k ? 2 : 1; addMat(el, r); mats.push([el, r]); }
   const gold = Math.round((120 + rnd() * 80) * k), dust = Math.round((30 + rnd() * 20) * k), heart = q >= 2 || rnd() < 0.2;
   S.gold += gold; S.dust = (S.dust ?? 0) + dust; if (heart) S.hearts++;
   let scroll = ''; if (rnd() * 100 < CHEST_ODDS.recipeScroll * k) { const hidden = RECIPES.filter(r => !S.found[r.key] && !S.scrolls.includes(r.key)); if (hidden.length) { const r = pick(hidden); S.scrolls.push(r.key); scroll = r.name; } }
-  save(); sfx(q >= 2 ? 'epic' : 'loot');
+  save(); const o = await chestCeremony(RES, q, 'res'); sfx(q >= 2 ? 'epic' : 'loot');
   const sum = new Map<string, number>(); for (const [el, r] of mats) sum.set(`${el}:${r}`, (sum.get(`${el}:${r}`) ?? 0) + 1);
-  const m = modal(`<div class="panel haul" style="--rc:${RES[q].color}"><small class="kicker">Resource chest, ${RES[q].name}</small><h2>Into the storehouse</h2>
-    <div class="haul-grid"><span class="htile gold" style="--i:0"><i class="coin big"></i><small>+${gold} gold</small></span><span class="htile" style="--i:1">${img('ic-dust-sm', 'mimg')}<small>+${dust} Rift Dust</small></span>${heart ? `<span class="htile" style="--i:2">${img('heart-sm', 'mimg')}<small>Rift Heart</small></span>` : ''}
-    ${[...sum].map(([key, n], i) => { const [el, r] = key.split(':') as [El, string]; return `<span class="htile r${r}" style="--i:${i + 3};--rc:${RARITY_COLOR[+r]}">${matImg(el)}<small>${n} × ${ELEMENTS[el].name}</small><em>${RARITY[+r]}</em></span>`; }).join('')}</div>
-    ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}
-    <div class="row2">${againBtn('res')}<button class="btn primary big" id="ok">Take it to the forge</button></div></div>`);
-  revealEnd(m, 'res', 'forge');
+  const it = (pic: string, n: string, what: string, c = '#4a546c') => `<span class="lt lt-i" style="--rc:${c}">${pic}<b>${n}</b><small>${what}</small></span>`;
+  lootSheet('res', o, `<h2>Into the storehouse</h2><div class="lt-row">${it('<i class="coin big"></i>', `+${gold}`, 'Gold')}${it(img('ic-dust-sm', 'mimg'), `+${dust}`, 'Rift Dust')}
+    ${[...sum].sort((a, b) => +a[0].split(':')[1] - +b[0].split(':')[1]).map(([key, n]) => { const [el, r] = key.split(':') as [El, string]; return it(matImg(el), `+${n}`, `${RARITY[+r]} ${ELEMENTS[el].name}`, RARITY_COLOR[+r]); }).join('')}${heart ? it(img('heart-sm', 'mimg'), '+1', 'Rift Heart', RARITY_COLOR[3]) : ''}</div>
+    ${scroll ? `<p class="lt-line">Recipe scroll: <b>${scroll}</b> is now in the Forge.</p>` : ''}
+    <div class="lt-go">${againBtn('res')}<button class="btn primary big" id="ok">To the Forge</button></div>`, 'forge');
 }
 
-// v27 chest ceremony (owner: "no opening animation"): a full-screen moment inside the dimmed Temple. The chest drops
-// onto the altar, knocks three times with light leaking from its seams, a rarity reel spins below it and settles on the
-// result already drawn, then the lid bursts open in that colour. Tap anywhere skips ahead. Reduced motion: a short fade.
-function chestCeremony(tiers: { name: string; color: string; w: number }[], rar: number, kind: ChestKind): Promise<void> {
+// The chest ceremony: a full-screen moment inside the dimmed Temple (chest35.ts draws it, still pictures of the same
+// chest stand in where that cannot load). The chest drops onto its step, three knocks draw the three bolts, a rarity
+// reel spins under it and settles on the result already drawn, then the lid is thrown open in that colour. Tap skips
+// ahead. The open chest stays at the foot of the screen for the loot: end() takes it away when the loot is closed.
+interface Opened { mouth: { x: number; y: number } | null; end(): void }
+function chestCeremony(tiers: { name: string; color: string; w: number }[], rar: number, kind: ChestKind): Promise<Opened> {
   const ov = document.createElement('div'); ov.className = `co-ov co-${kind}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening the ${CHEST_NAME[kind].toLowerCase()}`);
-  ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><p class="co-kind">${CHEST_NAME[kind]}</p><div class="co-stage"><span class="co-rays" aria-hidden="true"></span><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
-    <div class="co-3d" aria-hidden="true"></div><div class="co-chest co-shut co-split"><span class="co-gap" aria-hidden="true"></span><img class="co-body" src="/img/v27/chest-body.webp" alt=""><img class="co-lid" src="/img/v27/chest-lid.webp" alt=""></div><img class="co-chest co-open" src="/img/v18/chest-open.webp" alt=""><span class="co-beam" aria-hidden="true"></span></div>
-    <div class="co-reel"></div><p class="co-tier" aria-live="polite"></p>`;
+  ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><div class="co-3d35" aria-hidden="true"></div><p class="co-kind">${CHEST_NAME[kind]}</p><div class="co-stage"><span class="co-rays" aria-hidden="true"></span><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
+    <img class="co-chest co-shut" src="/img/v35/chest-${kind}.webp?v=1" alt=""><img class="co-chest co-open" src="/img/v35/chest-${kind}-open.webp?v=1" alt=""><span class="co-beam" aria-hidden="true"></span></div>
+    <div class="co-foot"><div class="co-reel"></div><p class="co-tier" aria-live="polite"></p></div>`;
   document.body.appendChild(ov); app.inert = true;
   const st = ov.querySelector<HTMLElement>('.co-stage')!, col = tiers[rar].color;
   ov.style.setProperty('--tc', col);
   const skipFns: (() => void)[] = []; let skipping = false;
   const wait = (ms: number) => new Promise<void>(r => { const t = setTimeout(r, ms); skipFns.push(() => { clearTimeout(t); r(); }); });
   ov.addEventListener('click', () => { skipping = true; skipFns.splice(0).forEach(f => f()); });
-  // v27c: the real 3D chest with a hinged lid; the painted chest stays until it is ready (or when WebGL is missing).
-  let c3 = null as import('./chest3d').Chest3D | null;
-  const c3p = import('./chest3d').then(m => m.chest3d(ov.querySelector<HTMLElement>('.co-3d')!, col, kind, reduced)).then(c => { c3 = c; if (c) ov.classList.add('has3d'); return c; }).catch(() => null);
+  let gone = false;
+  const c3p = import('./chest35').then(m => m.chestStage(ov.querySelector<HTMLElement>('.co-3d35')!, col, kind, reduced())).then(c => { if (gone) { c?.dispose(); return null; } if (c) ov.classList.add('has35'); return c; }).catch(() => null);
+  const end = () => { gone = true; ov.classList.add('closing'); setTimeout(() => { ov.remove(); c3p.then(c => c?.dispose()); }, 240); };
+  // v27e: the rolled rarity sets the size of the moment (0 Common .. 4 Legendary); ?colv=N previews one, look only.
+  const lvl = +(new URLSearchParams(location.search).get('colv') ?? Math.max(0, TIER_COLOR.indexOf(col)));
   return (async () => {
-    await Promise.race([c3p, new Promise(r => setTimeout(r, 900))]);
-    if (reduced()) { ov.classList.add('open'); ov.querySelector('.co-tier')!.textContent = tiers[rar].name; await new Promise(r => setTimeout(r, 700)); }
+    ov.classList.add('in');
+    const c3 = await Promise.race([c3p, new Promise<null>(r => setTimeout(() => r(null), 2500))]), tier = ov.querySelector<HTMLElement>('.co-tier')!;
+    if (!c3) { gone = true; ov.classList.add('flat'); }
+    if (reduced()) { ov.classList.add('open'); tier.textContent = tiers[rar].name; c3?.open(lvl); c3?.settle(); await new Promise(r => setTimeout(r, 700)); }
     else {
-      ov.classList.add('in'); sfx('chest'); await wait(450);
-      for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); (c3 as import('./chest3d').Chest3D | null)?.knock(i); sfx('thump'); buzz(30 + i * 20); await wait(380 - i * 60); }
-      const reel = spinReel(ov.querySelector<HTMLElement>('.co-reel')!, tiers, rar, skipping ? 200 : 2000);
-      (c3 as import('./chest3d').Chest3D | null)?.build(skipping ? 200 : 2000);
+      sfx('chest'); await wait(620);
+      for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); c3?.knock(i); sfx('thump'); buzz(30 + i * 20); await wait(380 - i * 50); }
+      const ms = skipping ? 200 : 1900, reel = spinReel(ov.querySelector<HTMLElement>('.co-reel')!, tiers, rar, ms); c3?.build(ms);
       ov.addEventListener('click', () => ov.querySelector<HTMLElement>('.rl')?.click(), { once: true });
       await reel;
-      ov.querySelector('.co-tier')!.textContent = tiers[rar].name;
-      // The lid swings back on its hinge, light spills out of the gap, then the chest stands open.
-      // v27e: the rolled rarity sets the size of the moment (0 Common .. 4 Legendary).
-      const lvl = +(new URLSearchParams(location.search).get('colv') ?? Math.max(0, TIER_COLOR.indexOf(col))); ov.classList.add(`lv${lvl}`); // ?colv=N previews a tier's moment (look only, not the reward)
+      tier.textContent = tiers[rar].name; ov.classList.add(`lv${lvl}`);
       if (lvl >= 3 && !skipping) { ov.classList.add('charge'); buzz(lvl === 4 ? [30, 40, 30, 40, 60] : [30, 50, 40]); }
-      const c3n = c3 as import('./chest3d').Chest3D | null;
-      const o = c3n?.open(lvl);
-      if (c3n && lvl >= 3 && !skipping) await wait(lvl === 4 ? 900 : 520);
-      ov.classList.add('lift'); sfx('lid'); buzz([40, 30, 80]);
-      if (o && !skipping) await Promise.race([o, wait(lvl === 4 ? 760 : 520)]);
-      else if (!skipping) await wait(340);
+      const o = c3?.open(lvl); if (lvl >= 3) await new Promise(r => setTimeout(r, lvl === 4 ? 900 : 520));
+      ov.classList.add('lift'); sfx('lid'); buzz([40, 30, 80]); if (o) await new Promise(r => setTimeout(r, 200)); else await wait(340);
       ov.classList.add('open'); buzz(120);
       if (!c3) fx.then(m => m.burst(st, parseInt(col.slice(1), 16))).catch(() => {});
-      await wait([800, 950, 1150, 1600, 2300][Math.max(0, TIER_COLOR.indexOf(col))]);
+      await wait([650, 750, 900, 1250, 1700][lvl]); c3?.settle();
     }
-    ov.classList.add('closing'); await new Promise(r => setTimeout(r, 220)); ov.remove(); c3p.then(c => c?.dispose());
+    ov.classList.add('loot'); return { mouth: c3 ? c3.mouth() : null, end };
   })();
+}
+
+/** The loot sheet over the open chest: no box, every piece flies out of the chest to its own place, the best one last. */
+function lootSheet(k: ChestKind, o: Opened, html: string, goTo?: Tab) {
+  const m = modal(`<div class="loot35 l-${k}">${html}</div>`); m.classList.add('loot-m'); let closed = false; const close = (then: () => void) => { if (closed) return; closed = true; closeModal(m); o.end(); then(); };
+  m.querySelector('#ok')!.addEventListener('click', () => close(() => { if (goTo && goTo !== tab) go(goTo); else render(); }));
+  m.querySelector('#again')?.addEventListener('click', () => close(() => { render(); setTimeout(() => openChest(k), 300); }));
+  requestAnimationFrame(() => requestAnimationFrame(() => m.querySelector<HTMLElement>('#ok')?.focus({ preventScroll: true })));
+  const tiles = [...m.querySelectorAll<HTMLElement>('.lt')];
+  if (reduced()) return m;
+  const from = o.mouth ?? { x: innerWidth / 2, y: innerHeight * 0.8 };
+  if (k === 'gear') tiles.reverse(); // the best piece stands on top and lands last
+  tiles.forEach((t, i) => { const r = t.getBoundingClientRect(), dx = from.x - r.x - r.width / 2, dy = from.y - r.y - r.height / 2, last = i === tiles.length - 1, delay = 90 + i * Math.min(110, 700 / tiles.length);
+    const up = Math.min(-40, -dy * 0.12), F: Keyframe[] = [0, 0.25, 0.5, 0.75, 1].map(p => { const e = 1 - (1 - p) ** 2.2; return { transform: `translate(${dx * (1 - e)}px, ${dy * (1 - e) + up * 4 * e * (1 - e)}px) scale(${0.12 + 0.88 * e + (p === 0.75 ? 0.12 : 0)}) rotate(${(dx > 0 ? 1 : -1) * 50 * (1 - e)}deg)`, opacity: p ? 1 : 0, filter: `brightness(${3 - 2 * e})` }; });
+    t.animate(F, { duration: k === 'hero' ? 620 : 460, delay, easing: 'linear', fill: 'backwards' }).onfinish = () => { if (!m.isConnected) return; t.classList.add('in'); sfx(last ? 'good' : 'tick'); if (last) buzz(20); }; });
+  return m;
 }
 
 // ---------- squad ----------
@@ -2352,7 +2271,6 @@ function bind() {
   app.querySelectorAll<HTMLButtonElement>('[data-run]').forEach(b => b.onclick = () => { holdState().last = b.dataset.run; save(); holdStart(); });
   document.getElementById('dpay')?.addEventListener('click', () => { claimTasks(); render(); });
   document.getElementById('freekey')?.addEventListener('click', () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.bkeys = (S.bkeys ?? 0) + 1; save(); sfx('coin'); render(); toast('A Guild key waits in the Temple. It is bound to you.'); });
-  app.querySelectorAll<HTMLButtonElement>('[data-quick]').forEach(b => b.onclick = () => { crucible = b.dataset.quick!.split(','); sfx('tap'); render(); });
   app.querySelectorAll<HTMLButtonElement>('.res .chip[data-info]').forEach(c => c.onclick = () => toast(INFO[c.dataset.info as keyof typeof INFO]));
   app.querySelector<HTMLButtonElement>('.res [data-en]')?.addEventListener('click', () => energySheet());
   app.querySelector<HTMLButtonElement>('.res [data-glass]')?.addEventListener('click', premiumSheet);
@@ -2392,14 +2310,7 @@ function bind() {
   if (gname) gname.onchange = () => { S.guild = gname.value.trim().slice(0, 24) || undefined; save(); render(); };
   document.getElementById('mute')!.onclick = () => { setMuted(!isMuted()); render(); };
   document.getElementById('install')?.addEventListener('click', () => { installEvt?.prompt(); installEvt = null; render(); });
-  app.querySelectorAll<HTMLButtonElement>('[data-mat]').forEach(b => b.onclick = () => {
-    const k = b.dataset.mat!;
-    const left = (S.mats[k] ?? 0) - crucible.filter(c => c === k).length;
-    if (left > 0 && crucible.length < 4) { crucible.push(k); buzz(10); sfx('tap'); render(); }
-  });
-  app.querySelectorAll<HTMLElement>('[data-rm]').forEach(b => b.onclick = () => { crucible.splice(+b.dataset.rm!, 1); sfx('tap'); render(); });
-  const heart = document.getElementById('heart') as HTMLInputElement | null; if (heart) heart.onchange = () => { useHeart = heart.checked; };
-  document.getElementById('smelt')?.addEventListener('click', smelt);
+  if (tab === 'forge') bindForge(app);
   app.querySelectorAll<HTMLButtonElement>('.node[data-rift]').forEach(b => b.onclick = () => { openRift = b.dataset.rift!; sfx('tap'); render(); });
   document.getElementById('closesheet')?.addEventListener('click', () => { openRift = ''; render(); });
   document.getElementById('send')?.addEventListener('click', e => startRaid((e.currentTarget as HTMLElement).dataset.go!));

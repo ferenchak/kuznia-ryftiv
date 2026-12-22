@@ -1,0 +1,16 @@
+<!doctype html><title>foes</title><style>body{margin:0;background:#2a3040}canvas{display:block}</style><script type="module">
+// The foes on a turntable: ?act=slam&wind=1 shows one pose, no act walks them. SHOT(t) draws the moment t.
+import * as THREE from 'three'; import { loadFoes } from '/src/foes3d.ts';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search), W = innerWidth, HH = innerHeight, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, stencil: true }); r.setSize(W, HH); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x4a5060); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = .35;
+const c = new THREE.PerspectiveCamera(30, W / HH, .1, 100); s.add(new THREE.HemisphereLight(0xa8b4d8, 0x4a3e32, 1.3)); const k = new THREE.DirectionalLight(0xffd9a0, 4.9); k.position.set(-4.4, 24, -5); k.castShadow = true; k.shadow.camera.left = -8; k.shadow.camera.right = 8; k.shadow.camera.top = 8; k.shadow.camera.bottom = -8; k.shadow.mapSize.set(2048, 2048); s.add(k);
+const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3c4048 })); f.receiveShadow = true; s.add(f);
+const kit = await loadFoes({ value: new THREE.Vector2(2 / W, 2 / HH) }), arts = (q.get('a') ? q.get('a').split(',').map(Number) : [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]), cols = +(q.get('cols') ?? 6), rows = Math.ceil(arts.length / cols);
+const figs = arts.map((a, i) => { const g = kit.make(a); g.group.position.set((i % cols - (cols - 1) / 2) * 1.75, 0, (Math.floor(i / cols) - (rows - 1) / 2) * 2.1); s.add(g.group); return g; });
+const P = (+(q.get('pitch') ?? 54)) * Math.PI / 180, D = +(q.get('d') ?? 14); c.position.set(0, D * Math.sin(P) + .3, D * Math.cos(P)); c.lookAt(0, .3, 0);
+let last = 0; const act = q.get('act') ?? '';
+window.SHOT = (t, o = {}) => { const dt = Math.max(0, t - last); last = t; const CY = 2.0, u = t % CY, wind = act && u < .7 ? u / .7 : 0, since = act && u >= .7 ? u - .7 : 9, st = act ? 0 : +(q.get('stride') ?? 1);
+  figs.forEach((g, i) => { g.hue(new THREE.Color(+(q.get('hue') ? '0x' + q.get('hue') : 0x9a3cff))); g.pose({ phase: t * +(q.get('rate') ?? 7), stride: st, time: t, dt, act, wind, since, charging: act === 'charge' && since < .4, hit: o.hit ?? 0, hx: 0, hz: -1, stun: 0, slump: 0, born: o.born ?? 1, gone: o.gone ?? 0, flash: o.flash ?? 0, burn: 0, still: false }, +(q.get('k') ?? 1.25), +(q.get('yaw') ?? .5) + (q.has('turn') ? t : 0)); }); r.render(s, c); };
+SHOT(0); window.READY = 1; if (q.has('live')) requestAnimationFrame(function go(t) { SHOT(t / 1000); requestAnimationFrame(go); });
+</script>

@@ -72,7 +72,7 @@ export function sheet(cls: string, title: string, body: string) {
 export function redraw(m: HTMLElement, body: string, focusSel?: string) {
   const p = m.querySelector('.ec-sheet')!; p.querySelector('.ec-body')?.remove();
   p.insertAdjacentHTML('beforeend', body); C.bindArt(p);
-  requestAnimationFrame(() => ((focusSel ? m.querySelector<HTMLElement>(focusSel) : null) ?? m.querySelector<HTMLElement>('.ec-body button:not(:disabled)') ?? m.querySelector<HTMLElement>('[data-close]'))?.focus());
+  requestAnimationFrame(() => ((focusSel ? m.querySelector<HTMLElement>(focusSel) : null) ?? m.querySelector<HTMLElement>('.ec-body button:not(:disabled)') ?? m.querySelector<HTMLElement>('[data-close]'))?.focus({ preventScroll: true }));
 }
 
 // ---------- buildings: one short line per effect ----------

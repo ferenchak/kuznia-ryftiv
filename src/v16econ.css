@@ -152,19 +152,6 @@
 }
 
 /* ---------- gifts and tasks ---------- */
-.gf-ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.gf-ladder li { display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 74px; padding: 5px 2px; border-radius: 10px; background: #11141c99; border: 1px solid #343c4b; }
-.gf-ladder li > small { font: 700 12px var(--ui); color: var(--muted); }
-.gf-ladder .ec-chips { flex-direction: column; gap: 2px; }
-.gf-ladder .ec-chip { height: 20px; padding: 0 4px 0 2px; font-size: 10px; background: none; border: 0; gap: 2px; }
-.gf-ladder .ec-chip svg { width: 13px; height: 13px; }
-.gf-ladder .ec-chip .coin, .gf-ladder .ec-chip .dust { width: 12px; height: 12px; }
-.gf-ladder li.now { border-color: #ffc247; background: #ffc2471a; }
-.gf-ladder li.now > small { color: #ffc247; }
-.gf-ladder li.got { opacity: .45; }
-.gf-row.ready { border-color: #ffc24788; }
-.gf-wait { flex: none; min-width: 88px; text-align: center; font: 700 13px var(--ui); color: var(--muted); font-variant-numeric: tabular-nums; }
-.gf-all { margin: 0; }
 .tk-list li { min-height: 52px; }
 .tk-list li.ok .ec-what b { color: var(--muted); }
 .tk-bar { height: 6px; border-radius: 3px; background: #2a313e; overflow: hidden; }

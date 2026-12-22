@@ -1,0 +1,258 @@
+// The Rift's foes and guardians as jointed 3D figures (v35). art-src/foes/foes.py models them; this file loads the one
+// packed file, builds a figure per foe and bends its bones in code: gait from the distance walked, a wind-up for each
+// kind of attack, the strike, a hit, a stun, stepping out of the Rift and burning away.
+// A figure is about one unit tall, stands at its group's origin and looks along +Z.
+import * as THREE from 'three';
+
+/** How a foe attacks, as the figure shows it. */
+export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'summon' | 'volley' | 'ring' | 'fuse';
+export interface FigPose {
+  /** Radians of gait (one step per PI) and how much of a full stride, 0..1. */
+  phase: number; stride: number; time: number; dt: number;
+  /** The attack in hand: wind-up 0..1 (0 when none), then seconds since the strike (big when none). */
+  act: FigAct; wind: number; since: number; charging: boolean;
+  /** 0..1 each: a fresh hit (hx, hz: its push in the figure's own frame), stunned, slumped after an attack. */
+  hit: number; hx: number; hz: number; stun: number; slump: number;
+  /** 0..1: how far out of the Rift, and how far burnt away. */
+  born: number; gone: number;
+  flash: number; burn: number; still: boolean;
+}
+type Bone = THREE.Bone;
+interface Rec { art: number; name: string; plan: string; v: number; i: number; o: number; top: number; w: number; bones: [string, number, number, number, number][] }
+export interface FoeFig {
+  group: THREE.Group; mesh: THREE.SkinnedMesh; ink: THREE.SkinnedMesh; xray: THREE.SkinnedMesh; art: number; plan: string; top: number; width: number;
+  /** Forget the foe this figure played before (figures are reused). */
+  reset(): void;
+  hue(c: THREE.Color): void; pose(p: FigPose, scale: number, yaw: number): void; dispose(): void;
+}
+export interface FoeKit { has(art: number): boolean; top(art: number): number; make(art: number): FoeFig; dispose(): void }
+
+const V = 5; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
+const c01 = (x: number) => Math.max(0, Math.min(1, x));
+const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
+const sin = Math.sin, cos = Math.cos, PI = Math.PI;
+
+export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' = 'foes'): Promise<FoeKit | null> {
+  const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
+  if (!meta || !buf) return null;
+  if (buf.byteLength < Math.max(...(meta.foes as Rec[]).map(r => r.o + r.v * 14 + r.i * 2))) return null; // cut short, or not the file asked for
+  const recs = new Map<number, Rec>(); for (const r of meta.foes as Rec[]) recs.set(r.art, r);
+  const geos = new Map<number, THREE.BufferGeometry>();
+  const dv = new DataView(buf);
+  const geoOf = (r: Rec) => {
+    let g = geos.get(r.art); if (g) return g;
+    const n = r.v, pos = new Int16Array(n * 3), nor = new Int8Array(n * 3), sm = new Float32Array(n * 3), col = new Uint8Array(n * 3), mat = new Uint8Array(n), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4);
+    const pf = new Float32Array(n * 3), sum = new Map<string, number[]>(), key: string[] = [];
+    for (let k = 0, o = r.o; k < n; k++, o += 14) {
+      for (let j = 0; j < 3; j++) { pos[k * 3 + j] = dv.getInt16(o + j * 2, true); pf[k * 3 + j] = pos[k * 3 + j] / 2000; nor[k * 3 + j] = dv.getInt8(o + 6 + j); col[k * 3 + j] = dv.getUint8(o + 9 + j); }
+      mat[k] = dv.getUint8(o + 12); si[k * 4] = dv.getUint8(o + 13); sw[k * 4] = 255;
+      const q = `${pos[k * 3]},${pos[k * 3 + 1]},${pos[k * 3 + 2]},${si[k * 4]}`; key.push(q); const s = sum.get(q) ?? [0, 0, 0]; for (let j = 0; j < 3; j++) s[j] += nor[k * 3 + j]; sum.set(q, s);
+    }
+    for (let k = 0; k < n; k++) { const s = sum.get(key[k])!, l = Math.hypot(s[0], s[1], s[2]) || 1; for (let j = 0; j < 3; j++) sm[k * 3 + j] = s[j] / l; } // one direction per corner, so the ink edge never splits
+    g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pf, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); g.setAttribute('aSm', new THREE.BufferAttribute(sm, 3));
+    g.setAttribute('aCol', new THREE.BufferAttribute(col, 3, true)); g.setAttribute('aMat', new THREE.BufferAttribute(mat, 1)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(r.o + n * 14, r.o + n * 14 + r.i * 2)), 1));
+    geos.set(r.art, g); return g;
+  };
+  const NOISE = /* glsl */`
+    float fh(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+    float fn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+      return mix(mix(mix(fh(i), fh(i + vec3(1,0,0)), f.x), mix(fh(i + vec3(0,1,0)), fh(i + vec3(1,1,0)), f.x), f.y), mix(mix(fh(i + vec3(0,0,1)), fh(i + vec3(1,0,1)), f.x), mix(fh(i + vec3(0,1,1)), fh(i + vec3(1,1,1)), f.x), f.y), f.z); }\n`;
+  interface U { uTop: { value: number }; uHue: { value: THREE.Color }; uGlow: { value: number }; uFlash: { value: THREE.Vector4 }; uDis: { value: number }; uEdge: { value: THREE.Color }; uRim: { value: number } }
+  const paint = (u: U) => {
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0 });
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
+      sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying float vH;\n' + NOISE + sh.fragmentShader
+        .replace('#include <color_fragment>', `
+          float dn = 0.0; if (uDis > 0.001) { dn = fn(vO * 11.0) * .7 + fn(vO * 27.0) * .3 - uDis * 1.12 + .06; if (dn < 0.0) discard; }
+          float mt = step(.5, vMt) * step(vMt, 1.5), gl = step(1.5, vMt) * step(vMt, 2.5), fx = step(2.5, vMt) * step(vMt, 3.5), cr = step(3.5, vMt);
+          vec3 cc = pow(vC, vec3(2.2)); float lum = dot(vC, vec3(.333)); vec3 hu = uHue * (.35 + lum * 1.05);
+          cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(1.05, 1.24, 1.60), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl); diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.80, .40, mt); roughnessFactor = mix(roughnessFactor, .16, cr);')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mt * .62;')
+        .replace('#include <emissivemap_fragment>', `
+          float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.4);
+          totalEmissiveRadiance += cc * ((gl + fx) * uGlow * 1.3 + cr * (.22 + .30 * uGlow)) + (vec3(.22, .46, .66) + uHue * .16) * rim * uRim;
+          totalEmissiveRadiance = mix(totalEmissiveRadiance, uFlash.rgb * (.65 + .6 * rim), uFlash.a);
+          if (uDis > 0.001) totalEmissiveRadiance += uEdge * smoothstep(.13, .0, dn) * 3.2;`);
+    };
+    m.customProgramCacheKey = () => 'foe-fig'; return m;
+  };
+  const inkMat = new THREE.MeshBasicMaterial({ color: 0x0b0f14, side: THREE.BackSide, toneMapped: false });
+  inkMat.onBeforeCompile = sh => { sh.uniforms.uInk = inkPx; sh.vertexShader = 'uniform vec2 uInk; attribute vec3 aSm;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = aSm;').replace('#include <project_vertex>',
+    '#include <project_vertex>\n vec4 nC = projectionMatrix * modelViewMatrix * vec4(objectNormal, 0.0); if (length(nC.xy) > 0.0) gl_Position.xy += normalize(nC.xy) * uInk * 1.15 * gl_Position.w;'); };
+  inkMat.customProgramCacheKey = () => 'foe-ink';
+  // Where a pillar hides a foe, a faint warm shape shows through it, so the player still sees what the bolts fly at.
+  const xMat = new THREE.MeshBasicMaterial({ color: 0xffb259, transparent: false, blending: THREE.CustomBlending, opacity: 0.32, /* custom blending keeps it in the opaque pass: after the room, before any figure, so a figure never washes itself */ depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false, stencilWrite: true, stencilRef: 7, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+
+  function make(art: number): FoeFig {
+    const r = recs.get(art)!, geo = geoOf(r), u: U = { uTop: { value: r.top }, uHue: { value: new THREE.Color(0xa050ff) }, uGlow: { value: 1 }, /* wide flat stone catches too much edge light */ uRim: { value: r.plan === 'dais' ? 0.06 : r.plan === 'chest' || r.plan === 'hearth' ? 0.45 : 1 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } };
+    const bones: Bone[] = [], B: Record<string, Bone> = {}, rest: THREE.Vector3[] = [];
+    for (const [n, p, x, y, z] of r.bones) { const b = new THREE.Bone(); b.name = n; const q = p < 0 ? [0, 0, 0] : r.bones[p].slice(2) as number[]; b.position.set(x - q[0], y - q[1], z - q[2]); rest.push(b.position.clone()); if (p >= 0) bones[p].add(b); bones.push(b); B[n] = b; }
+    const mat = paint(u), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
+    group.add(body); body.add(bones[0], mesh); bones[0].updateMatrixWorld(true);
+    const sk = new THREE.Skeleton(bones, r.bones.map(b => new THREE.Matrix4().makeTranslation(-b[2], -b[3], -b[4]))); mesh.bind(sk, new THREE.Matrix4()); mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
+    const ink = new THREE.SkinnedMesh(geo, inkMat); ink.bind(sk, new THREE.Matrix4()); ink.frustumCulled = false; body.add(ink);
+    const xray = new THREE.SkinnedMesh(geo, xMat); xray.bind(sk, new THREE.Matrix4()); xray.frustumCulled = false; xray.renderOrder = 1; mesh.renderOrder = ink.renderOrder = 2; body.add(xray);
+    const bx = (n: string) => B[n];
+    const restOf = (n: string) => rest[bones.indexOf(B[n])];
+    const R = (n: string, x: number, y = 0, z = 0) => { const b = B[n]; if (b) b.rotation.set(x, y, z); };
+    const O = (n: string, x: number, y: number, z: number) => { const b = B[n]; if (b) { const q = restOf(n); b.position.set(q.x + x, q.y + y, q.z + z); } };
+    const seed = Math.random() * 6.28, HEAVY = art === 2 || art === 11 || art >= 14;
+    // eased copies of the raw state, so no pose ever snaps
+    const s = { stride: 0, wind: 0, slump: 0, lean: 0, turn: 0, yaw: NaN, hit: 0, act: '' as FigAct };
+    const chain: { x: number; z: number }[] = [];
+    /** The strike after a wind-up: 0 → 1 in 70 ms, held, then back by `len` s. */
+    const strike = (t: number, len: number) => t < 0.07 ? ease(t / 0.07) : 1 - ease((t - 0.16) / Math.max(0.05, len - 0.16));
+
+    function biped(p: FigPose, w: number, k: number) {
+      const ph = p.phase, a = s.stride, T0 = p.time * 2.1 + seed, br = sin(T0) * (1 - a), big = HEAVY ? 1 : 0, A = (big ? 0.62 : 0.85) * a;
+      const sn = sin(ph), cs = cos(ph); let up = 0, lean = (big ? 0.12 : 0.24) * a, tw = sn * (big ? 0.16 : 0.24) * a, armL = sn * A * 0.9, armR = -sn * A * 0.9, spread = 0.10 + 0.05 * br, foreL = -0.35 - 0.35 * a, foreR = foreL, head = -lean * 0.7, crouch = 0.03 * (1 - a) + 0.015 * br;
+      crouch += (big ? 0.05 : 0.04) * a * (0.5 + 0.5 * cos(2 * ph)); // low as the feet part, high as they pass
+      if (r.plan === 'flyer') { // legs trail, wings beat
+        const f = p.time * 15 + seed, wb = sin(f), dive = s.act === 'lunge' ? k : 0, tuck = w * 0.9;
+        for (const [q, m] of [['L', 1], ['R', -1]] as const) { R('wing' + q, 0.15 * a, m * (-0.25 * w + 0.5 * dive), m * (0.15 + 0.62 * wb * (1 - 0.6 * dive) + 0.35 * tuck - 0.5 * dive)); R('tip' + q, 0, m * 0.6 * dive, m * (0.45 * sin(f - 1.1) - 0.35 * dive)); R('leg' + q, 0.35 + 0.5 * a + 0.12 * sin(f * 0.5 + m) + dive * 0.5 - w * 0.9, 0, m * 0.08); R('shin' + q, 0.7 - 0.3 * a - dive * 0.4 + w * 0.6); R('arm' + q, -0.4 - 1.0 * w - 1.5 * dive + 0.1 * sin(f * 0.5), 0, m * 0.35); R('fore' + q, -0.7 + 0.5 * dive); }
+        O('hips', 0, 0.05 * -cos(f - 0.4) * 0.6 + 0.04 * sin(p.time * 2.2 + seed) + 0.10 * w, -0.10 * w); R('hips', 0.18 + 0.5 * a - 0.45 * w + 0.7 * dive); R('torso', 0.05 * wb); R('head', -0.3 - 0.35 * a + 0.3 * w - 0.4 * dive, 0.2 * sin(p.time * 1.3 + seed)); R('tail', -0.2 - 0.3 * a, 0.35 * sin(p.time * 4 + seed)); R('tail2', 0.1, 0.5 * sin(p.time * 4 - 1 + seed)); return;
+      }
+      const heavyTwo = art === 2 || art === 11 || art === 17;
+      let hipsY = 0, hipsZ = 0, tx = 0, legK = 1;
+      if (w > 0 || k > 0) switch (s.act) {
+        case 'slam': case 'ring': // both fists (or the mace) go up behind the head, then down into the floor
+          armL += heavyTwo ? -2.5 * w + 0.35 * k * 1 - 0.95 * k : -0.5 * w; armR += -2.75 * w - 0.75 * k; foreL += heavyTwo ? -0.5 * w + 0.35 * k : 0; foreR += -0.6 * w + 0.4 * k; tx += -0.42 * w + 0.72 * k; hipsY += 0.03 * w - 0.11 * k; hipsZ += -0.05 * w + 0.07 * k; head += 0.35 * w - 0.45 * k; spread += 0.15 * w; break;
+        case 'summon': armL += -2.2 * (w + k); armR += -2.2 * (w + k); spread += 0.75 * (w + k * 1.2); tx += -0.3 * w - 0.15 * k; head += -0.35 * (w + k); hipsY += 0.05 * k; break;
+        case 'volley': case 'shot': case 'spread': case 'burst': armR += 0.7 * w - 1.6 * k; foreR += -1.0 * w + 0.9 * k; tw += -0.55 * w + 0.5 * k; tx += -0.12 * w + 0.22 * k; armL += -0.5 * w; break;
+        case 'charge': tx += 0.35 * w + 0.45 * k; armL += -0.75 * w - 0.7 * k; foreL += -0.5 * w; armR += 1.0 * w + 0.6 * k; tw += 0.35 * w; hipsY -= 0.08 * w + 0.04 * k; head += -0.35 * w - 0.4 * k; break;
+        default: // lunge: coil back on the heels, then the whole body and both claws go forward
+          tx += 0.55 * w + 0.35 * k; hipsY += -0.10 * w + 0.02 * k; hipsZ += -0.06 * w + 0.05 * k; armL += 0.9 * w - 1.9 * k; armR += 0.9 * w - 1.9 * k; foreL += -0.7 * w + 0.7 * k; foreR += -0.7 * w + 0.7 * k; head += -0.6 * w - 0.35 * k; spread += 0.35 * w; legK = 1 - 0.7 * k;
+      }
+      crouch += 0.06 * w + 0.05 * s.slump; tx += 0.30 * s.slump; head += 0.25 * s.slump; armL += 0.15 * s.slump;
+      lean += s.lean; up += -crouch + (big ? 0.03 : 0.045) * a * Math.abs(cs);
+      O('hips', 0.022 * a * sn * (big ? 1.6 : 1), up * 1 + hipsY, hipsZ); R('hips', lean * 0.5, -tw * 0.5, (big ? 0.07 : 0.045) * a * sn);
+      R('torso', lean * 0.5 + tx + 0.025 * br, tw * 1.5 + 0.02 * sin(T0 * 0.5), -(big ? 0.09 : 0.05) * a * sn); R('head', head + 0.03 * br + 0.05 * a * cos(2 * ph + 0.6), -tw * 0.9 + 0.16 * (1 - a) * (1 - w) * sin(T0 * 0.37), 0);
+      const bendRest = Math.max(0, crouch + Math.max(0, -hipsY)) * 5;
+      for (const [q, m] of [['L', 1], ['R', -1]] as const) {
+        const f = m * sn, sw = Math.max(0, m * cs); // the swinging leg folds at the knee and lifts
+        R('leg' + q, (-f * A * 1.0 - sw * 0.35 * a) * legK - bendRest * 0.55 - lean * 0.5 - (s.act === 'lunge' ? -0.55 * k * m : 0), 0, m * (0.05 + 0.05 * big + 0.12 * w)); R('shin' + q, (sw * 1.15 * a + Math.max(0, -f) * 0.22 * a) * legK + bendRest * 1.1 + 0.05);
+      }
+      R('armL', armL - 0.05 * br, 0, spread); R('armR', armR - 0.05 * br, 0, -spread); R('foreL', foreL, 0, 0); R('foreR', foreR, 0, 0);
+      if (r.plan === 'biped' && art === 6 && w === 0 && k === 0) { R('armL', -0.55 + 0.12 * sn * a, 0.15, 0.05); R('foreL', -0.35); } // the shield stays up
+    }
+    function legsMany(p: FigPose, n: number, w: number, k: number, lift: number) { // tripods: neighbours and opposites out of step
+      const a = s.stride;
+      for (let i = 0; i < n; i++) {
+        const m = i % 2 ? -1 : 1, row = i >> 1, q = p.phase + ((row + (i % 2)) % 2) * PI, sw = Math.max(0, cos(q)), rowF = row / (n / 2 - 1) - 0.5; const idle = 0.05 * sin(p.time * 2 + i * 1.7 + seed) * (1 - a);
+        R(`l${i}`, 0, m * (sin(q) * 0.42 * a * -1 * 1 + rowF * 0.25 * w), m * (sw * lift * a + idle - 0.18 * w + 0.12 * k)); R(`s${i}`, 0, 0, m * (-sw * lift * 0.7 * a + 0.30 * w - 0.2 * k));
+      }
+    }
+    function bug(p: FigPose, w: number, k: number) {
+      const a = s.stride, sp = art === 10, T0 = p.time * 2.3 + seed, chg = s.act === 'charge', leap = s.act === 'lunge' ? k : 0;
+      legsMany(p, sp ? 8 : 6, w, k, sp ? 0.42 : 0.38);
+      O('body', 0, 0.012 * sin(T0) * (1 - a) + 0.018 * a * Math.abs(cos(p.phase)) - 0.09 * w + 0.03 * leap, -0.08 * w + 0.03 * k); R('body', (sp ? -0.30 : -0.1) * w + (chg ? 0.18 * k : 0.25 * leap) + 0.14 * s.slump, 0.05 * a * sin(p.phase), 0.05 * a * sin(p.phase + 0.6));
+      R('head', 0.18 * w * (chg ? 1 : -1) - 0.35 * k + 0.05 * sin(T0 * 1.3), 0.12 * sin(T0 * 0.6) * (1 - w)); const j = 0.12 * sin(T0 * 2.2) + 0.55 * w - 0.35 * k; R('manL', 0, j, 0); R('manR', 0, -j, 0);
+      R('abd', 0.07 * sin(T0) - 0.35 * w + 0.5 * k, 0.10 * a * sin(p.phase + 1), 0);
+      const o = s.act === 'volley' || s.act === 'slam' ? w * 0.8 + k * 0.3 : (p.charging ? 0.35 + 0.1 * sin(p.time * 60) : 0.75 * w * (0.8 + 0.2 * sin(p.time * 40))); // the shell lifts, humming, before it runs
+      R('wingL', -0.25 * o, -0.15 * o, -0.42 * o - 0.02 * sin(T0)); R('wingR', -0.25 * o, 0.15 * o, 0.42 * o + 0.02 * sin(T0));
+    }
+    function quad(p: FigPose, w: number, k: number) { // a run is a bound: fore and hind pairs, the spine flexing
+      const a = s.stride, ph = p.phase, T0 = p.time * 2.4 + seed, fl = sin(ph);
+      O('body', 0, 0.065 * a * Math.abs(sin(ph + 0.4)) - 0.09 * w + 0.05 * k + 0.008 * sin(T0) * (1 - a), -0.11 * w + 0.08 * k); R('body', -0.20 * a * cos(ph) + 0.20 * w - 0.3 * k + 0.1 * s.slump, 0, 0);
+      R('chest', 0.26 * a * cos(ph + 0.5) + 0.12 * w - 0.05 * k, 0.05 * sin(T0 * 0.5) * (1 - a), 0); R('head', -0.12 * a * cos(ph + 0.9) - 0.35 * w + 0.15 * k + 0.05 * sin(T0) + 0.25 * s.slump, 0.18 * sin(T0 * 0.5) * (1 - a) * (1 - w), 0); R('jaw', 0.10 + 0.08 * sin(T0 * 2) + 0.55 * w + 0.4 * k);
+      R('tail', 0.15 * sin(ph * 1) * a - 0.4 * w, 0.4 * sin(T0 * 1.6) * (1 - a * 0.6), 0); R('tail2', 0.2 * sin(ph - 0.9) * a, 0.5 * sin(T0 * 1.6 - 0.9), 0);
+      for (let i = 0; i < 4; i++) { const back = i > 1, q = ph + (back ? PI * 0.95 : 0) + (i % 2) * 0.5, sw = Math.max(0, cos(q)); R(`l${i}`, -sin(q) * 0.95 * a - 0.25 * sw * a + (back ? -0.35 : 0.55) * w + (back ? 0.9 : -1.1) * k * (1 - a * 0.3), 0, 0); R(`s${i}`, (back ? -1 : 1) * (sw * 1.1 * a) * (back ? -1 : 1) + (back ? 0.55 : -0.5) * w - 0.2 * k * fl * 0, 0, 0); }
+    }
+    function toad(p: FigPose, w: number, k: number) {
+      const a = s.stride, hop = Math.abs(sin(p.phase * 0.5)), air = ease((hop - 0.25) / 0.75) * a, land = a * (1 - hop) * (1 - hop), T0 = p.time * 2.6 + seed, puff = 0.5 + 0.5 * sin(T0);
+      O('body', 0, 0.30 * air - 0.05 * land - 0.05 * w, -0.06 * w + 0.05 * k); R('body', -0.35 * air * cos(p.phase * 0.5) * (sin(p.phase) > 0 ? 1 : -1) * 0.6 - 0.18 * w + 0.16 * k + 0.1 * s.slump, 0, 0); R('head', -0.12 * w - 0.35 * k + 0.04 * puff, 0.14 * sin(T0 * 0.4) * (1 - w)); 
+      const sc = 1 + 0.10 * puff * (1 - w) + 0.65 * w - 0.35 * k; bx('sac').scale.set(sc, sc, 0.9 * sc + 0.1); 
+      for (const [q, m] of [['L', 1], ['R', -1]] as const) { R('h' + q, 0.95 * air, m * -0.35 * air, m * 0.1 * land); R('i' + q, 1.35 * air, 0, 0); R('f' + q, -0.9 * air + 0.25 * w, 0, m * 0.25 * land); R('g' + q, 0.5 * air - 0.15 * w, 0, 0); }
+    }
+    function stone(p: FigPose, w: number, k: number) { // the geode waddles on four stubs; its lid opens to fire
+      const a = s.stride, ph = p.phase, T0 = p.time * 1.9 + seed; O('body', 0.03 * a * sin(ph), 0.05 * a * Math.abs(cos(ph)) + 0.008 * sin(T0) - 0.04 * w + 0.05 * k, 0); R('body', 0.05 * sin(T0) * (1 - a) + 0.10 * a, 0.12 * a * sin(ph), 0.16 * a * sin(ph));
+      for (let i = 0; i < 4; i++) { const q = ph + ((i % 2) + (i >> 1)) % 2 * PI; O(`l${i}`, 0, Math.max(0, cos(q)) * 0.09 * a - 0.0, sin(q) * 0.09 * a); R(`l${i}`, -sin(q) * 0.4 * a, 0, -0.16 * a * sin(ph)); }
+      const o = 0.06 + 0.05 * sin(T0) + 0.95 * w * (0.92 + 0.08 * sin(p.time * 55)) + 1.15 * k; R('lidL', 0, 0, -o); R('lidR', 0, 0, o);
+    }
+    function mother(p: FigPose, w: number, k: number) {
+      const a = s.stride, ph = p.phase, T0 = p.time * 1.6 + seed, rear = s.act === 'slam' || s.act === 'charge';
+      O('body', 0.03 * a * sin(ph), 0.012 * sin(T0) + 0.03 * a * Math.abs(cos(ph)) + (rear ? 0.12 : 0.05) * w - 0.14 * k, -0.08 * w + 0.08 * k); R('body', (rear ? -0.45 : -0.18) * w + 0.22 * k, 0.06 * a * sin(ph), 0.06 * a * sin(ph)); R('head', 0.06 * sin(T0) + 0.3 * w - 0.25 * k, 0.12 * sin(T0 * 0.5)); R('jaw', 0.08 + 0.06 * sin(T0 * 1.4) + 0.5 * w + 0.3 * k);
+      for (let i = 0; i < 4; i++) { const m = i % 2 ? -1 : 1, q = ph + ((i % 2) + (i >> 1)) % 2 * PI, sw = Math.max(0, cos(q)), fr = i < 2 && rear ? 1 : 0; R(`l${i}`, fr * (-0.9 * w + 0.35 * k), -sin(q) * 0.35 * a * m, m * (sw * 0.32 * a + fr * 0.35 * w)); R(`s${i}`, fr * -0.3 * w, 0, m * (-sw * 0.25 * a)); }
+    }
+    function wisp(p: FigPose, w: number, k: number) {
+      const T0 = p.time + seed, a = s.stride; O('body', 0.03 * sin(T0 * 1.7), 0.07 * sin(T0 * 2.6) + 0.05 * w, 0); R('body', 0.30 * a, 0, 0.10 * sin(T0 * 1.9)); R('eye', 0.10 * sin(T0 * 1.3) - 0.3 * a, 0.30 * sin(T0 * 0.9) * (1 - w), 0);
+      const blink = Math.pow(Math.max(0, sin(T0 * 0.8)), 60), shut = blink * 1 - 0.45 * w; R('lidT', 0.95 * shut + 0.06 * sin(T0 * 2)); R('lidB', -0.75 * shut);
+      for (let i = 0; i < 9; i++) { const b = B[`f${i}`], f = 8 + i % 3; const h = 1 + 0.22 * sin(T0 * f + i * 2) + 0.12 * sin(T0 * (f * 1.9) + i) + 0.7 * w + 0.5 * k; b.scale.set(1 + 0.12 * sin(T0 * f + i) + 0.35 * w, h, 1 + 0.35 * w); b.rotation.set(-0.55 * a + 0.12 * sin(T0 * 7 + i), 0, 0.20 * sin(T0 * 5.3 + i * 1.3)); }
+    }
+    function jelly(p: FigPose, w: number, k: number) {
+      const T0 = p.time * 2.6 + seed, a = s.stride, pu = Math.pow(0.5 + 0.5 * sin(T0), 2), q = 1 + 0.09 * pu - 0.05 - 0.10 * w; // a slow pulse drives it
+      O('body', 0.02 * sin(T0 * 0.4), 0.06 * sin(T0 - 0.9) + 0.06 * w, 0); R('body', 0.22 * a, 0, 0.05 * sin(T0 * 0.5)); bx('body').scale.set(q, 1.05 - 0.10 * pu + 0.14 * w, q); const c = 1 + 0.10 * sin(T0 * 2) + 0.6 * w; bx('core').scale.setScalar(c);
+      for (let i = 0; i < 8; i++) { const an = PI * 2 * (i + 0.5) / 8, ca = cos(an), sa = -sin(an), o = 0.10 + 0.20 * pu + 0.75 * w - 0.2 * k, d = i * 0.6; const f = (n: string, g: number, lag: number) => R(n + i, -sa * o * g * -1 * -1 + 0.13 * sin(T0 * 0.9 - lag + d) * g + 0.45 * a * g, 0, ca * o * g + 0.13 * cos(T0 * 0.8 - lag + d) * g); f('t', 0.7, 0); f('u', 0.9, 0.8); f('v', 1.2, 1.7); }
+    }
+    const M = new THREE.Matrix4(), Q = new THREE.Vector3(), E = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+    function snake(p: FigPose, w: number, k: number, scale: number, yaw: number) { // the links are dragged along the head's trail
+      const N = 13, gap = 0.112 * scale, gx = group.position.x, gz = group.position.z, cy = cos(yaw), sy = sin(yaw), a = s.stride, T0 = p.time * 2.2 + seed;
+      if (chain.length && Math.hypot(chain[0].x - gx, chain[0].z - gz) > scale * 2) chain.length = 0;
+      if (!chain.length) for (let i = 0; i < N; i++) { const l = i * gap, side = 0.22 * scale * sin(i * 0.95) * Math.min(1, i / 4); chain.push({ x: gx - sy * l * 0.75 + cy * side, z: gz - cy * l * 0.75 - sy * side }); }
+      chain[0].x = gx; chain[0].z = gz;
+      const RISE = 5, hUp = 0.50 + 0.03 * sin(T0) + 0.14 * w - 0.26 * k - 0.12 * s.slump - 0.10 * a;
+      const hs = (i: number) => i >= RISE ? 0 : hUp * Math.pow(1 - i / RISE, 1.3);
+      for (let i = 1; i < N; i++) { const o = chain[i - 1], c = chain[i], dh = (hs(i - 1) - hs(i)) * scale, g = Math.sqrt(Math.max((gap * 0.35) ** 2, gap * gap - dh * dh)); let dx = c.x - o.x, dz = c.z - o.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; c.x = o.x + dx * g; c.z = o.z + dz * g; }
+      const wave = (i: number) => 0.075 * scale * Math.min(1, i / 3) * sin(p.phase * 0.9 - i * 0.85) * (0.35 + 0.65 * a) + (i < RISE ? 0.03 * scale * sin(T0 * 0.8 - i * 0.6) * (1 - a) : 0);
+      const pts: [number, number, number][] = [];
+      for (let i = 0; i < N; i++) { const c = chain[i], pr = chain[Math.max(0, i - 1)], nx = chain[Math.min(N - 1, i + 1)]; let dx = pr.x - nx.x, dz = pr.z - nx.z; const d = Math.hypot(dx, dz) || 1; const o = wave(i); const wx = c.x - gx + (-dz / d) * o, wz = c.z - gz + (dx / d) * o; pts.push([(wx * cy - wz * sy) / scale, 0.10 + hs(i) , (wx * sy + wz * cy) / scale + (i < RISE ? (1 - i / RISE) * (-0.18 * w + 0.34 * k) : 0)]); }
+      const look = (b: Bone, at: [number, number, number], f: THREE.Vector3) => { b.position.set(...at); M.lookAt(f, Q.set(0, 0, 0), UP); b.quaternion.setFromRotationMatrix(M); };
+      for (let i = 0; i < N; i++) { const q = pts[Math.max(0, i - 1)], z = pts[Math.min(N - 1, i + 1)]; look(B[`c${i}`], pts[i], E.set(q[0] - z[0], q[1] - z[1], q[2] - z[2]).normalize()); }
+      const h = pts[0]; look(B.head, [h[0], h[1] + 0.05, h[2] + 0.03], E.set(0.18 * sin(T0 * 0.7) * (1 - w), -0.18 + 0.55 * w - 0.25 * k, 1).normalize()); R('jaw', 0.06 + 0.25 * w + 0.65 * k);
+    }
+    function smith(p: FigPose) { // the forge spirit works: a slow lift, a fast blow, a small bounce off the steel, a look at whoever comes near
+      const T0 = p.time, own = p.act === 'slam', /* at the Forge the player swings the hammer: wind = how high it is, since = seconds from the blow */ c = own ? 0.6 + Math.min(0.39, p.since) : (T0 % 1.7) / 1.7, up = own ? p.wind : c < 0.52 ? ease(c / 0.52) : c < 0.60 ? 1 - Math.pow((c - 0.52) / 0.08, 2) : 0.16 * Math.exp(-(c - 0.60) * 14) * Math.abs(sin((c - 0.60) * 40)), blow = c > 0.60 ? Math.exp(-(c - 0.60) * 9) : 0;
+      O('body', 0, 0.025 * sin(T0 * 1.6), 0); R('torso', -0.10 * up + 0.10 * blow + 0.06, 0.16 * up, 0.03 * sin(T0 * 0.8)); R('head', 0.16 + 0.10 * blow - 0.12 * up - 0.3 * p.stride, 0.10 * sin(T0 * 0.5) * (1 - p.stride), 0);
+      R('armR', -0.25 - 1.35 * up, 0.15, -0.12 - 0.15 * up); R('foreR', 0.10 - 1.05 * up, 0, 0); R('armL', -0.05 + 0.05 * blow, 0, 0); R('foreL', 0.05 * blow, 0, 0);
+      for (let i = 0; i < 7; i++) { const b = B[`f${i}`]; b.scale.set(1, 1 + 0.16 * sin(T0 * (7 + i % 3) + i * 2) + 0.35 * blow, 1); b.rotation.set(0.12 * sin(T0 * 5 + i), 0, 0.14 * sin(T0 * 4.1 + i * 1.3)); }
+    }
+    function hearth(p: FigPose) { // the furnace: gears turn, the melt stands as high as `wind`, the bowl shivers with `hit`
+      const T0 = p.time; R('gear', 0, 0, p.phase); R('gear2', 0, 0, -p.phase * 1.55 + 0.2); const lv = p.wind; O('melt', 0, 0.03 + 0.14 * Math.sqrt(lv) + 0.004 * sin(T0 * 3), 0); const m = B.melt; m.scale.setScalar(lv > 0.01 ? 0.82 + 0.18 * lv : 0.001); m.rotation.y = T0 * 0.6;
+      R('bowl', 0.05 * p.hit * sin(T0 * 46), 0, 0.05 * p.hit * cos(T0 * 39)); O('ring', 0, 0.01 + 0.02 * lv, 0); R('ring', 0, T0 * 0.35, 0);
+    }
+    function broker(p: FigPose) { // he hangs in the air, the lantern swings, three coins go round his open hand
+      const T0 = p.time; O('body', 0, 0.045 * sin(T0 * 1.3) + 0.03, 0); R('body', 0.03 * sin(T0 * 0.9), 0.06 * sin(T0 * 0.5), 0.025 * sin(T0 * 0.7)); R('head', 0.08 * sin(T0 * 0.8) - 0.06, 0.28 * sin(T0 * 0.45), 0.10 * sin(T0 * 0.6)); R('lamp', 0.16 * sin(T0 * 1.7), 0, 0.12 * sin(T0 * 1.3)); R('hand', 0.06 * sin(T0 * 1.1) - 0.05, 0, 0);
+      for (let i = 0; i < 8; i++) { const an = PI * 2 * (i + 0.5) / 8, f = 0.13 + 0.10 * sin(T0 * 1.8 - i * 0.8); R(`f${i}`, sin(an) * f, 0, cos(an) * f); }
+      for (let i = 0; i < 3; i++) { const an = T0 * 1.5 + i * PI * 2 / 3; O(`c${i}`, 0.33 + 0.13 * cos(an), 0.24 + 0.05 * sin(T0 * 2 + i * 2), 0.22 + 0.13 * sin(an)); R(`c${i}`, 0, T0 * 3 + i, 0); }
+    }
+    function chest(p: FigPose) { // phase: the dial, stride: the gears, wind: the lid in radians, since: bolts drawn, 0..3
+      R('lid', -p.wind, 0, 0); R('dial', 0, 0, p.phase); R('gear', 0, 0, p.stride); R('gear2', 0, 0, -p.stride);
+      for (let i = 0; i < 3; i++) { const an = PI * 2 * i / 3 - PI / 6, u = 0.085 * ease(p.since - i); O(`b${i}`, cos(an) * u, sin(an) * u, 0); }
+    }
+    function dais(p: FigPose) { // phase: the rune ring turns, wind: the standing stones rise
+      R('ring', 0, p.phase, 0); for (let i = 0; i < 6; i++) O(`r${i}`, 0, p.wind * (0.34 + 0.05 * sin(p.time * 2.2 + i * 1.05)), 0);
+    }
+    const FLASH = new THREE.Color();
+    return {
+      group, mesh, ink, xray, art, plan: r.plan, top: r.top, width: r.w,
+      reset() { Object.assign(s, { stride: 0, wind: 0, slump: 0, turn: 0, yaw: NaN, act: '' }); chain.length = 0; },
+      hue: c => { u.uHue.value.copy(c); },
+      pose(p, scale, yaw) {
+        const kS = p.dt > 0 ? 1 - Math.exp(-p.dt * 11) : 0, kF = p.dt > 0 ? 1 - Math.exp(-p.dt * 22) : 0;
+        if (p.act && p.wind > 0) s.act = p.act; const len = HEAVY ? 0.6 : 0.42;
+        s.stride += ((p.still ? 0 : p.stride) - s.stride) * kS; s.slump += ((p.still ? 0 : p.slump) - s.slump) * kS;
+        const wT = p.still ? 0 : ease(p.wind * 1.25); s.wind = p.wind > 0 ? wT : s.wind + (0 - s.wind) * Math.min(1, kF * 2.2);
+        const k = p.still ? 0 : p.charging ? 1 : p.since < len ? strike(p.since, len) : 0, w = s.wind * (1 - k), q: FigPose = p.still ? { ...p, time: 0 } : p;
+        if (Number.isNaN(s.yaw)) s.yaw = yaw; let dy = yaw - s.yaw; dy = Math.atan2(sin(dy), cos(dy)); s.yaw = yaw; s.turn += ((p.dt > 0 ? Math.max(-1, Math.min(1, dy / p.dt * 0.12)) : 0) - s.turn) * kS;
+        s.hit = p.hit;
+        body.rotation.set(0, yaw, 0);
+        ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly, smith, broker, hearth, chest, dais } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
+        // the whole figure: it leans into a turn, a hit throws it back and up on its heels, a stun makes it reel
+        const root = bones[0], hb = p.still ? 0 : p.hit, st = p.still ? 0 : p.stun; if (r.plan !== 'snake') { root.rotation.set(0.42 * hb * p.hz + 0.08 * st * sin(p.time * 5), 0.25 * hb * p.hx, -0.42 * hb * p.hx - 0.16 * s.turn + 0.10 * st * cos(p.time * 5)); }
+        const born = ease(p.born), gone = p.gone; // it climbs out of the floor whole; it falls apart in embers from the hit side
+        root.position.y = r.plan === 'snake' ? 0 : -(1 - born) * r.top * 0.9 + 0.12 * ease(gone * 1.5) * (HEAVY ? -0.6 : 1);
+        const sq = 1 + 0.10 * hb, big = 1 + 0.10 * ease(gone * 3) * (HEAVY ? 0 : 1); body.scale.set(scale * sq * big, scale * (2 - sq) * big, scale * sq * big); if (gone > 0 && r.plan !== 'snake') root.rotation.x += ease(gone) * (HEAVY ? 0.55 : -0.5);
+        u.uDis.value = Math.max(gone > 0 ? 0.04 + gone * 0.96 : 0, p.born < 1 ? (1 - born) * 0.55 : 0); u.uEdge.value.setHex(gone > 0 ? 0xff8a3a : 0x3fe6d0);
+        u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + 1.9 * w + 1.2 * k; FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash);
+        mesh.castShadow = gone < 0.35 && p.born > 0.3; ink.visible = gone < 0.12 && p.born > 0.9; xray.visible = gone <= 0 && p.born >= 1;
+      },
+      dispose() { sk.dispose(); mat.dispose(); group.removeFromParent(); },
+    };
+  }
+  return { has: a => recs.has(a), top: a => recs.get(a)?.top ?? 1, make, dispose() { geos.forEach(g => g.dispose()); inkMat.dispose(); xMat.dispose(); } };
+}
