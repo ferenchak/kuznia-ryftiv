@@ -436,7 +436,7 @@ export function createTown(opts: TownOpts): Town | null {
   const toPaint = (cx: number, cy: number): P => { const r = rect(); return [(cx - r.left - tx) / (look.iw * s), (cy - r.top - ty) / (look.ih * s)]; };
   function zoomAt(z: number, cx: number, cy: number) {
     const r = rect(), nz = Math.max(1, Math.min(1.9, z)); if (nz === zoom) return;
-    const [u, v] = toPaint(cx, cy); zoom = nz; fit();
+    const [u, v] = toPaint(cx, cy); zoom = nz; panned = true; fit();
     tx = cx - r.left - u * look.iw * s; ty = cy - r.top - v * look.ih * s; layout(); clamp();
   }
   /** the plot under a point: a building's art first (front ones win), then the nearest plot or pad */
@@ -539,6 +539,15 @@ export function createTown(opts: TownOpts): Town | null {
           if (x + tx < 40 || x + tx > W0 - 40 || y + ty < 80 || y + ty > H0 - 140) aim(f);
         });
         host.addEventListener('click', e => { const k = (e.target as HTMLElement).closest?.('button') && (e.target as HTMLElement).closest<HTMLElement>('.t3l[data-pick]')?.dataset.pick; if (k && !rd()) { touched = { key: k, at: performance.now() }; kick(); } }, true);
+        // a drag that begins on a name plate moves the map too, and does not count as a press
+        host.addEventListener('pointerdown', e => {
+          if (mv || pro || !e.isPrimary || !(e.target as HTMLElement).closest?.('.t3l')) return;
+          let x = e.clientX, y = e.clientY, far = false; const x0 = x, y0 = y;
+          const move = (m: PointerEvent) => { if (m.pointerId !== e.pointerId) return; far ||= Math.hypot(m.clientX - x0, m.clientY - y0) > 8; if (!far) return; panned = true; tx += m.clientX - x; ty += m.clientY - y; x = m.clientX; y = m.clientY; clamp(); };
+          const end = (u: PointerEvent) => { if (u.pointerId !== e.pointerId) return; for (const n of ['pointerup', 'pointercancel'] as const) window.removeEventListener(n, end); window.removeEventListener('pointermove', move);
+            if (far) { const stop = (c: Event) => { c.stopPropagation(); c.preventDefault(); }; window.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', stop, true), 60); } };
+          window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+        });
         host.addEventListener('focusout', () => hover(null));
         ro.disconnect(); ro.observe(host);
       }
