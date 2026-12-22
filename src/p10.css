@@ -94,3 +94,7 @@ html body .holdrun .hr-roomw { position: relative; }
 .vh16-ui .vh16-why + .vh16-open { margin-top: 0; }
 /* Phones: the whole chest stands above the odds card, its lock and doors in view. */
 @media (max-aspect-ratio: 3/4) { html body .vh16 .vh16-chest .chest-img { translate: 0 -11vh; } html body .vh16 .vh16-chest::after { translate: -50% -11vh; } .vh16 .vh36-tap { inset: 18% 10% 34%; } }
+/* v38: the Hero chest's picture now brings its own stone step, so it is wider and needs no painted pool under it */
+html body .vh16 .vh16-chest .chest-img { width: min(92%, 640px); scale: 1.12; }
+html body .vh16 .vh16-chest .chest-shut { filter: drop-shadow(0 18px 14px #000c); }
+@media (min-aspect-ratio: 3/4) { html body .vh16 .vh16-chest .chest-img { translate: 0 -8vh; scale: 1.2; } }

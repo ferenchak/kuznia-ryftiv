@@ -5,25 +5,25 @@ import './grow38.css';
 import { sheet } from './econ';
 import { sfx } from './sound';
 
-export interface Need { icon: string; name: string; have: number; need: number }
+export interface Need { icon: string; name: string; have: number; need: number; /** where it comes from, shown while it is short */ from?: string }
 export interface Go { label: string; run: () => void }
 export interface Opens { name: string; what: string; art: string }
 export interface Goal { title: string; opens: Opens[]; line?: string; needs: Need[]; go: Go; ready: boolean; share: number; strip: string }
 /** One thing on the road ahead. `at` is the condition in words; have/need draw its bar. */
 export interface Row { art: string; name: string; what: string; at: string; have?: number; need?: number; go?: Go }
-export interface Wells { used: number; open: number; max: number; bits: number; need: number; sure: number; cost: number; build?: Go; why: string; run: Go }
+export interface Wells { used: number; open: number; max: number; bits: number; need: number; sure: number; cost: number; build?: Go; /** what building one now would cost the goal */ warn?: string; why: string; run: Go }
 export interface Plan { hero: string; have: number; need: number; steps: { icon: string; what: string; gain: string; cost: string; go: Go }[]; locked: string[] }
 
 const n = (x: number) => x.toLocaleString('en');
 const bar = (have: number, need: number) => `<span class="g38-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * have / Math.max(1, need)))}%"></i></span>`;
 export const opensHTML = (o: Opens[]) => `<ul class="g38-opens">${o.map(x => `<li><img src="${x.art}" alt="" decoding="async"><span><b>${x.name}</b><small>${x.what}</small></span></li>`).join('')}</ul>`;
-const needsHTML = (l: Need[]) => `<ul class="g38-needs">${l.map(x => { const ok = x.have >= x.need; return `<li class="${ok ? 'ok' : ''}"><span class="g38-ic" aria-hidden="true">${x.icon}</span><span class="g38-nm">${x.name}</span><span class="g38-n"><b>${n(Math.min(x.have, x.need))}</b> of ${n(x.need)}</span>${bar(x.have, x.need)}</li>`; }).join('')}</ul>`;
+const needsHTML = (l: Need[]) => `<ul class="g38-needs">${l.map(x => { const ok = x.have >= x.need; return `<li class="${ok ? 'ok' : ''}"><span class="g38-ic" aria-hidden="true">${x.icon}</span><span class="g38-nm">${x.name}</span><span class="g38-n"><b>${n(Math.min(x.have, x.need))}</b> of ${n(x.need)}</span>${bar(x.have, x.need)}${!ok && x.from ? `<small class="g38-from">${x.from}</small>` : ''}</li>`; }).join('')}</ul>`;
 
 /** Wires every [data-g] button to its own action; the sheet closes first. */
 function wire(m: HTMLElement, close: () => void, acts: Go[]) {
   m.querySelectorAll<HTMLButtonElement>('[data-g]').forEach(b => b.addEventListener('click', () => { sfx('tap'); close(); const a = acts[+b.dataset.g!]; setTimeout(() => a.run(), 260); }));
 }
-export const stripHTML = (g: Goal) => `<button class="g38-strip ${g.ready ? 'ready' : ''}" id="goal38" aria-label="Your next goal. ${g.strip}. ${Math.round(g.share * 100)}% there. Opens the plan"><span class="g38-st"><b>${g.strip}</b>${bar(g.share, 1)}</span><span class="g38-pc" aria-hidden="true">${g.ready ? 'Ready' : `${Math.floor(g.share * 100)}%`}</span></button>`;
+export const stripHTML = (g: Goal) => `<button class="g38-strip ${g.ready ? 'ready' : ''}" id="goal38" aria-label="Your next goal. ${g.strip}. ${Math.round(g.share * 100)}% there. Opens the plan"><span class="g38-st"><b>${g.strip}</b>${bar(g.share, 1)}</span>${g.ready ? '<span class="g38-pc" aria-hidden="true">Ready</span>' : ''}</button>`;
 
 export function growSheet(d: { goal: Goal; town: Row[]; rift: Row[]; wells: Wells }) {
   const acts: Go[] = [], b = (g: Go, cls: string) => { acts.push(g); return `<button class="${cls}" data-g="${acts.length - 1}">${g.label}</button>`; };
@@ -33,8 +33,9 @@ export function growSheet(d: { goal: Goal; town: Row[]; rift: Row[]; wells: Well
     <section class="g38-goal"><h3>${g.title}</h3>${g.line ? `<p>${g.line}</p>` : ''}${opensHTML(g.opens)}${needsHTML(g.needs)}${b(g.go, `btn ${g.ready ? 'primary' : 'teal'} big`)}</section>
     ${d.town.length ? `<section><h3>Town</h3><ul class="g38-rows">${d.town.map(row).join('')}</ul></section>` : ''}
     <section><h3>Rift Taps</h3><div class="g38-wells"><span class="g38-dots" role="img" aria-label="${w.used} of ${w.open} open plots used, ${w.max} in all">${Array.from({ length: w.max }, (_, i) => `<i class="${i < w.used ? 'on' : i < w.open ? 'free' : ''}"></i>`).join('')}</span>
-      <p><b>${w.used} of ${w.open} plots used.</b> A Tap draws Rift Dust while you are away.</p>
-      ${w.build ? b(w.build, 'btn teal') : `<p class="g38-why">${w.why}</p>`}
+      <p class="g38-key" aria-hidden="true"><span><i class="on"></i>Built</span>${w.open > w.used ? '<span><i class="free"></i>Free</span>' : ''}${w.max > w.open ? '<span><i></i>Not open yet</span>' : ''}</p>
+      <p>A Tap draws Rift Dust while you are away.</p>
+      ${w.build ? b(w.build, 'btn teal') + (w.warn ? `<p class="g38-why">${w.warn}</p>` : '') : `<p class="g38-why">${w.why}</p>`}
       ${w.need ? `<div class="g38-stone"><span><b>Next plot: ${w.bits} of ${w.need} Driftstone</b><small>${stoneLine(w)}</small></span>${bar(w.bits, w.need)}</div>` : ''}</div></section>
     ${d.rift.length ? `<section><h3>Rift and heroes</h3><ul class="g38-rows">${d.rift.map(row).join('')}</ul></section>` : ''}</div>`);
   wire(m, close, acts);

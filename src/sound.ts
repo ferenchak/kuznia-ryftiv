@@ -50,7 +50,9 @@ function load(name: string) {
   return p;
 }
 const loadAll = () => { if (!muted) for (const c of Object.values(CUES)) c.f.forEach(load); };
-addEventListener('pointerdown', () => { try { ac(); loadAll(); } catch { /* audio unavailable */ } }, { once: true, capture: true });
+let awake = false; // nothing plays, queues or downloads before the first touch or key
+const wake = () => { if (awake) return; awake = true; try { ac(); loadAll(); } catch { /* audio unavailable */ } };
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, wake, { once: true, capture: true });
 
 export const isMuted = () => muted;
 export function setMuted(m: boolean) {
@@ -59,7 +61,7 @@ export function setMuted(m: boolean) {
 }
 
 export function sfx(c: Cue) {
-  if (muted) return;
+  if (muted || !awake) return;
   try {
     const a = ac(), v = CUES[c], asked = a.currentTime;
     if (asked - (last.get(c) ?? -9) < (v.gap ?? 0)) return;

@@ -551,7 +551,7 @@ select option { background: var(--surf); }
 .t-hero::before { content: ''; position: absolute; inset: 0; z-index: -1;
   background: linear-gradient(90deg, #12161df0 0%, #12161d99 34%, transparent 62%), linear-gradient(0deg, var(--bg) 0%, transparent 32%); }
 .t-copy { max-width: 560px; }
-.t-word { margin: 0; font: 800 clamp(72px, 12vw, 176px)/.82 var(--display); color: var(--bone); letter-spacing: -.01em;
+.t-word { margin: 0; font: 800 clamp(72px, 12vw, 176px)/1 var(--display); padding-bottom: .16em; color: var(--bone); letter-spacing: -.01em;
   text-shadow: 0 0 2px #ffb24a, 0 0 36px #ff7a2f66, 0 6px 30px #000c; animation: t-burn 1.8s .3s var(--ease) both; }
 .t-word span { display: block; padding-left: .42em; }
 .t-copy p { margin: 34px 0 0; max-width: 40ch; font-size: clamp(16px, 1.6vw, 19px); line-height: 1.55; color: #d7d0c2; text-shadow: 0 2px 12px #000c; }

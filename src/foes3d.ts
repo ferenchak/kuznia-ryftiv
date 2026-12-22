@@ -54,6 +54,12 @@ export function smithAt(t: number): { up: number; wrist: number; since: number; 
   return { up: Math.max(bounce, h * raise * fall, idle), wrist: Math.max(bounce * 0.8, h * late * snap, idle * 0.5), since, turn: i === 2 ? c01((since - 0.42) / 0.72) : 0, side: k % 2, n: k * 3 + i + 1 };
 }
 
+/** Puts a set's files in the browser's cache ahead of time, so its first scene does not wait for them. */
+export function warmFoes(set: 'foes' | 'chests') {
+  for (const u of [`/models/foes/${set}.json?v=${V}`, `/models/foes/${set}.bin?v=${V}`, ...(set === 'chests' ? FINE_ART.map(n => `/tex/chest/${n}.webp?v=1`) : [])]) void fetch(u).catch(() => { /* asked for again when needed */ });
+}
+const FINE_ART = ['wood', 'metal', 'stone'];
+
 export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' | 'story' | 'loot' | 'powers' = 'foes'): Promise<FoeKit | null> {
   const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
   if (!meta || !buf) return null;
@@ -87,7 +93,8 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
   let fine: Record<'uWood' | 'uMetal' | 'uStone', { value: THREE.Texture }> | null = null;
   if (set === 'chests') try {
     const tl = new THREE.TextureLoader(), get = async (n: string) => { const t = await tl.loadAsync(`/tex/chest/${n}.webp?v=1`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return { value: t }; };
-    const [uWood, uMetal, uStone] = await Promise.all(['wood', 'metal', 'stone'].map(get)); fine = { uWood, uMetal, uStone };
+    const got = await Promise.race([Promise.all(FINE_ART.map(get)), new Promise<null>(r => setTimeout(r, 900, null))]);
+    if (got) fine = { uWood: got[0], uMetal: got[1], uStone: got[2] }; // too slow: open the chest with the painted surfaces
   } catch { /* without the pictures the painted surfaces stay */ }
   const FINE_FN = /* glsl */`uniform sampler2D uWood, uMetal, uStone;
     vec2 gA, gB; float hm(vec2 p, float k, float wd, float mt){ vec2 a = gA * k, b = gB * k; p *= k; return wd > .5 ? textureGrad(uWood, p, a, b).r : mt > .5 ? textureGrad(uMetal, p, a, b).r : textureGrad(uStone, p, a, b).r; }\n`;

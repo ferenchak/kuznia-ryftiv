@@ -75,7 +75,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     if (dead) return; requestAnimationFrame(tick); const dt = Math.min(0.25, (now - last) / 1000); last = now; if (!playing) return;
     const live = !silent && !audio.paused && !audio.ended && audio.readyState >= 2; if (silent || live || audio.ended || t >= end - TAIL - 0.05) t += dt; if (live && Math.abs(audio.currentTime - t) > 0.12) t = audio.currentTime; // the file is the master, the page only smooths it
     let i = 0; while (i < parts[k].text.length - 1 && t >= starts[i + 1]) i++; if (i !== para) showPara(i);
-    while (shown < spans.length && t >= times[shown] - 0.04) spans[shown++].classList.add('on'); if (!still) bars(); if (t >= end) finish();
+    while (shown < spans.length && t >= times[shown] - 0.04) spans[shown++].classList.add('on'); bars(); if (t >= end) finish();
   }
   const hide = () => { if (document.hidden && playing) pause(); }; document.addEventListener('visibilitychange', hide);
   const close = () => { if (dead) return; dead = true; loading++; document.removeEventListener('visibilitychange', hide); audio.pause(); audio.removeAttribute('src'); audio.load(); o.onClose(); };

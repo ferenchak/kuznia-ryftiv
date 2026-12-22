@@ -40,7 +40,7 @@ export function vaultView() {
       <span class="vh16-shafts"><i></i><i></i><i></i><i></i><i></i></span><canvas class="vh16-motes"></canvas><span class="vh16-floor"></span></div>
     <h1 id="vh16-t" class="vh16-title">Temple of Keys</h1>
     <div class="vh16-centre">
-      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v35/chest-hero.webp?v=2" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v35/chest-hero-open.webp?v=2" alt="" decoding="async"><div class="burst"></div></div>
+      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v38/chest-hero.webp?v=1" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v38/chest-hero-open.webp?v=1" alt="" decoding="async"><div class="burst"></div></div>
     </div>
     <div class="vh16-ui">
       <div class="vh28-card"><p class="vh27-what"><b>Hero chest${n ? ` ×${n}` : ''}</b><small>Odds from the pool of 10,000</small></p>
@@ -60,7 +60,7 @@ export function vaultView() {
 function keySheet() {
   const gk = G.S.bkeys ?? 0, row = (a: string, b: string, tab: string, go: string) => `<li><span><b>${a}</b><small>${b}</small></span><button class="btn" type="button" data-tab="${tab}">${go}</button></li>`;
   sheet('keys', () => `${closeBtn()}<div class="sh16-body"><h2>Where keys come from</h2>
-    <p class="sh16-line">You have ${gk} Guild ${gk === 1 ? 'key' : 'keys'}. ${HERO_KEYS} open a Hero chest, one opens a supply chest.</p>
+    <p class="sh16-line">A Hero chest opens with ${HERO_KEYS} Guild keys or one Bridge key, a supply chest with one Guild key. You have ${gk} Guild ${gk === 1 ? 'key' : 'keys'} and ${G.S.keys} Bridge ${G.S.keys === 1 ? 'key' : 'keys'}.</p>
     <ul class="k38-list">${row('Guild level', 'One key every time the guild gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('Three duel wins', 'One key a day, for the third win.', 'rift', 'Go to duels')}${row('Daily tasks and gifts', 'All three tasks done, and day 7 of the gift road.', 'home', 'Open the Town')}${row('Deep run', 'Fifty rooms in one go, with keys on the way.', 'rift', 'Go to the Rift')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.go(t); }; }));
 }
 function oddsSheet() {

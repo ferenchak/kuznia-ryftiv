@@ -810,7 +810,7 @@ function landSeen() {
     if (tab !== 'home') { landPending = false; return; }
     if (document.querySelector('.modal')) { if (n < 40) setTimeout(() => show(n + 1), 1500); else landPending = false; return; }
     landPending = false; S.flags.land = now; save();
-    const m = modal(`<div class="panel npc-card land-card"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>${img('npc-hordiy-sm', 'npc-art', '')}<div><h2>${x.name}</h2><small class="muted">Hordiy the Surveyor</small><p>${x.line}</p><button class="btn heat" id="land-ok">${x.ids.length ? `Build the ${bDef(x.ids[0]).name}` : 'Build a Rift Tap'}</button></div></div>`);
+    const m = modal(`<div class="panel npc-card land-card"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>${img('npc-hordiy-sm', 'npc-art', '')}<div><h2>${x.name}</h2><small class="muted">Hordiy the Surveyor</small><p>${x.line}</p><button class="btn heat" id="land-ok">${x.ids.length ? `Build the ${bDef(x.ids[0]).name}` : 'See the new plots'}</button></div></div>`);
     const close = () => closeModal(m);
     m.querySelector('#hx')?.addEventListener('click', close);
     m.querySelector('#land-ok')?.addEventListener('click', () => { close(); setTimeout(() => x.ids.length ? app.querySelector<HTMLElement>(`[data-b="${x.ids[0]}"]`)?.click() : growNow(), 260); });
@@ -887,8 +887,11 @@ function keepOpens(k: number): Opens[] {
   if (!out.length) out.push({ name: `Level ${k} for every building`, what: 'No building rises above the Keep', art: THUMB('keep') });
   return out;
 }
+const warmed = new Set<Tab>();
 const LAND_ART = ['/img/v30/land-south.webp?v=1', '/img/v30/land-far.webp?v=1', '/img/v30/land-far.webp?v=1'];
 const runGo = (label = 'Start a run') => ({ label, run: () => go('rift') });
+/** Where to look for one kind of ore: raids bring only their own three, a run brings any of the eight. */
+const oreFrom = (el: El, r: Rarity) => `${['Often', 'Sometimes', 'Rarely', 'Very rarely'][r]} from a raid to ${RIFTS.filter(x => x.els.includes(el)).map(x => x.name).join(' or ')}${r > 1 ? ', best in Resource chests' : ''}`;
 /** The one goal the Town works towards: the next Keep level, and past the last one the next floor's power. */
 function goalNow(): Goal {
   const l = bl('keep'), next = l + 1, job = building('keep');
@@ -898,19 +901,20 @@ function goalNow(): Goal {
       go: have >= need ? runGo() : { label: 'Get stronger', run: () => strongerSheet(d) } };
   }
   const opens = keepOpens(next), ore = bOre(next), first = opens[0].name, el = bDef('keep').el;
-  const needs: Need[] = [{ icon: '<i class="coin"></i>', name: 'Gold', have: S.gold, need: bGold('keep', next) }, { icon: '<i class="dust"></i>', name: 'Rift Dust', have: S.dust ?? 0, need: bDust('keep', next) }];
-  if (ore) needs.push({ icon: matImg(el), name: `${RARITY[ore[0]]} ${ELEMENTS[el].name.toLowerCase()} ore`, have: oreHave(el, ore[0]), need: ore[1] });
+  const needs: Need[] = [{ icon: '<i class="coin"></i>', name: 'Gold', have: S.gold, need: bGold('keep', next), from: 'Runs, gifts and selling in the Market' }, { icon: '<i class="dust"></i>', name: 'Rift Dust', have: S.dust ?? 0, need: bDust('keep', next), from: 'Rift Taps, runs and gifts' }];
+  if (ore) needs.push({ icon: matImg(el), name: `${RARITY[ore[0]]} ${ELEMENTS[el].name.toLowerCase()} ore`, have: oreHave(el, ore[0]), need: ore[1], from: oreFrom(el, ore[0]) });
   const ready = needs.every(x => x.have >= x.need), share = needs.reduce((a, x) => a + Math.min(1, x.have / x.need), 0) / needs.length;
   const toKeep = (label: string) => ({ label, run: () => buildingSheet('keep') });
-  if (job) { const done = Date.now() >= job.ends; return { title: `Keep level ${next} is going up`, line: done ? 'The work is done.' : `${fmtTime(job.ends - Date.now())} left.`, opens, needs: [], ready: done, share: done ? 1 : Math.max(0, 1 - (job.ends - Date.now()) / Math.max(1, job.starts ? job.ends - job.starts : bTime('keep', next))), strip: `Keep ${next}: ${first}`, go: toKeep(done ? 'Finish the Keep' : 'See the Keep') }; }
+  if (job) { const done = Date.now() >= job.ends; return { title: `Keep level ${next} is going up`, line: done ? 'The work is done.' : `${fmtTime(job.ends - Date.now())} left.`, opens, needs: [], ready: done, share: done ? 1 : Math.max(0, 1 - (job.ends - Date.now()) / Math.max(1, job.starts ? job.ends - job.starts : bTime('keep', next))), strip: done ? `Keep ${next} is ready: ${first}` : `Keep ${next} is going up`, go: toKeep(done ? 'Finish the Keep' : 'See the Keep') }; }
   const lack = needs.find(x => x.have < x.need);
-  return { title: `Next: Keep level ${next}`, opens, needs, ready, share: ready ? 1 : Math.min(0.99, share), strip: `Keep ${next}: ${first}`,
-    go: ready ? toKeep('Raise the Keep') : runGo(lack === needs[2] ? 'Look for ore in the Rift' : 'Start a run') };
+  return { title: `Next: Keep level ${next}`, opens, needs, ready, share: ready ? 1 : Math.min(0.99, share), strip: ready ? `Raise the Keep to level ${next}` : `Keep ${next} needs ${needs.filter(x => x.have < x.need).map(x => `${fmtN(x.need - x.have)} ${x === needs[0] ? 'gold' : x === needs[1] ? 'dust' : 'ore'}`).join(', ')}`,
+    go: ready ? toKeep('Raise the Keep') : lack === needs[2] && bl('gate') ? { label: 'Send a raid for ore', run: () => openRaidSend() } : runGo() };
 }
 function wells(): Wells {
   const used = S.taps?.length ?? 0, open = openPlots(), cost = tapCost(used), more = islePlots() < ISLE_PLOTS, room = used < open;
   return { used, open, max: ISLE_PLOTS + 2, bits: S.land?.bits ?? 0, need: more ? landNeed(S.land?.pieces ?? 0) : 0, sure: stoneSure(), cost, run: runGo(),
     build: room && S.gold >= cost ? { label: `Build a Rift Tap for ${fmtN(cost)} gold`, run: buildTap } : undefined,
+    warn: (() => { const k = bl('keep') + 1, g = k <= B_MAX ? bGold('keep', k) : 0, short = g - (S.gold - cost); return g && !building('keep') && short > 0 ? `That leaves you ${fmtN(short)} gold short of Keep&nbsp;level&nbsp;${k}.` : undefined; })(),
     why: !room ? (more ? 'Every open plot is taken. Clear the next one with Driftstone.' : landStage() < 3 ? 'Every open plot is taken. Two more come with Keep level 7.' : 'Every plot is taken.') : `A new Tap costs ${fmtN(cost)} gold. You need ${fmtN(cost - S.gold)} more.` };
 }
 function growNow() {
@@ -1995,7 +1999,7 @@ interface Opened { mouth: { x: number; y: number } | null; end(): void }
 function chestCeremony(tiers: { name: string; color: string; w: number }[], rar: number, kind: ChestKind): Promise<Opened> {
   const ov = document.createElement('div'); ov.className = `co-ov co-${kind}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening the ${CHEST_NAME[kind].toLowerCase()}`);
   ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><div class="co-3d35" aria-hidden="true"></div><p class="co-kind">${CHEST_NAME[kind]}</p><div class="co-stage"><span class="co-rays" aria-hidden="true"></span><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
-    <img class="co-chest co-shut" src="/img/v35/chest-${kind}.webp?v=2" alt=""><img class="co-chest co-open" src="/img/v35/chest-${kind}-open.webp?v=2" alt=""><span class="co-beam" aria-hidden="true"></span></div>
+    <img class="co-chest co-shut" src="/img/v38/chest-${kind}.webp?v=1" alt=""><img class="co-chest co-open" src="/img/v38/chest-${kind}-open.webp?v=1" alt=""><span class="co-beam" aria-hidden="true"></span></div>
     <div class="co-foot"><div class="co-reel"></div><p class="co-tier" aria-live="polite"></p></div>`;
   document.body.appendChild(ov); app.inert = true;
   const st = ov.querySelector<HTMLElement>('.co-stage')!, col = tiers[rar].color;
@@ -2420,6 +2424,7 @@ function bind() {
     buildingSheet(id);
   });
   document.getElementById('hordiy')?.addEventListener('click', () => { sfx('tap'); hordiy(); });
+  if ((tab === 'rift' || tab === 'chests') && !warmed.has(tab)) { warmed.add(tab); const set = tab === 'rift' ? 'foes' : 'chests'; setTimeout(() => void import('./foes3d').then(m => m.warmFoes(set)), 1200); } // the next scene's files, ahead of the tap
   if (tab === 'rift') bindRiftScreen(); // v17: the tunnel row binds its own taps (riftscreen.ts)
   document.getElementById('gate-up')?.addEventListener('click', () => buildingSheet('gate'));
   app.querySelectorAll<HTMLButtonElement>('[data-ava]').forEach(b => b.onclick = () => { S.avatar = b.dataset.ava; save(); sfx('equip'); render(); });
