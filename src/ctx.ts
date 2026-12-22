@@ -27,7 +27,7 @@ export interface Ctx {
   exchLeft(): number; exchBudget(): number; saleDelay(price: number, value: number): number;
   uidGen(): string; go(t: string): void; heroModel(h: { cls: HeroClass; hid?: string }): string | undefined;
   stage3d(host: HTMLElement, url: string, opt: StageOpt): Promise<Stage | null>;
-  gearPicker(hid: string, slot: string): void; kit(h?: CHero): Record<string, string>; autoEquip(): void; riftHero(): CHero | undefined; gearHero(): CHero | undefined; pair(): CHero[]; wearerOf(id: string): CHero | undefined; equip(h: CHero, i: CItem): boolean; takeOff(id: string): void; growOf(h: { rarity: number }): number; bestFor(h: CHero, slot: string): CItem | undefined; foundArm(i: CItem): boolean; fuse(keepId: string): void; lvlCap(): number; lvlCost(h: CHero): { gold: number; dust: number };
+  gearPicker(hid: string, slot: string): void; kit(h?: CHero): Record<string, string>; autoEquip(): void; riftHero(): CHero | undefined; gearHero(): CHero | undefined; wearerOf(id: string): CHero | undefined; equip(h: CHero, i: CItem): boolean; takeOff(id: string): void; growOf(h: { rarity: number }): number; bestFor(h: CHero, slot: string): CItem | undefined; foundArm(i: CItem): boolean; fuse(keepId: string): void; lvlCap(): number; lvlCost(h: CHero): { gold: number; dust: number };
   level(): number; guildName(): string; bl(id: BId): number; found(): number; squadPower(): number;
   buildingSheet(id: BId): void; runHero(id: string): void; oddsTable(): string; expedHTML(): string;
   seeded(seed: string): () => number; dayKey(): string;

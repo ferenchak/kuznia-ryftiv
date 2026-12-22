@@ -4,11 +4,9 @@
 export const ROOMS = 20;
 export const DEEP_ROOMS = 50;
 export const floorRooms = (tutorial = false, deep = false) => tutorial ? 10 : deep ? DEEP_ROOMS : ROOMS;
-/** v36: the power a floor asks of the pair who enter it together. Below it foes are tougher and hit harder (main.ts teamShort). */
-export const NEED = [10, 40, 70, 105, 150, 200, 260, 330, 410, 500];
-export const needPower = (d: number) => NEED[d - 1] ?? NEED[9] + (d - 10) * 90;
-/** The share of one hero in that pair; floor 1 is met by a single new hero. */
-export const needOf = (d: number) => d <= 1 ? 10 : needPower(d) / 2;
+/** The power a floor asks of the hero who enters it. Below it foes are tougher and hit harder (main.ts teamShort). */
+export const NEED = [10, 20, 35, 52, 75, 100, 130, 165, 205, 250];
+export const needPower = (d: number) => NEED[d - 1] ?? NEED[9] + (d - 10) * 45;
 /** What a room holds. Per decade of ten: a mini-guardian in rooms 10, 20, 30 and 40 (the floor guardian in the last
  *  room), the forge spirit in 9, 19, ..., the treasure cache in 6, 16, ..., elites in 5 and 8 of each decade. The warp
  *  broker waits after room 15 (and 35 on the Deep run). The tutorial floor is ten rooms: elites in 5 and 8, the guardian in 10. */
