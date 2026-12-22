@@ -1178,8 +1178,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       else if (d.k === 'ore') { ore++; if (d.g) oreRooms++; addFx(P.x, P.y - 40, 0, '#ffd27a', 0.8, false, '+1 ore'); }
       else if (d.k === 'gold') { bankGold += d.v; addFx(P.x, P.y - 64, 0, '#ffc247', 1, false, `+${d.v} gold`); coinFly(d.x, d.y); }
       else if (d.k === 'heal') P.hp = Math.min(P.max, P.hp + P.max * d.v * (1 + PAS.heal));
-      else if (d.k === 'heart') { hearts++; addFx(P.x, P.y - 40, 0, '#ff8fa3', 1.2, false, 'Rift Heart'); }
-      else if (d.k === 'key') { gkeys++; addFx(P.x, P.y - 40, 0, '#ffd27a', 1.2, false, 'Guild key'); }
+      else if (d.k === 'heart') { hearts++; addFx(P.x, P.y - 88, 0, '#ff8fa3', 1.2, false, 'Rift Heart'); }
+      else if (d.k === 'key') { gkeys++; addFx(P.x, P.y - 112, 0, '#ffd27a', 1.2, false, 'Guild key'); }
     }
     function finish(left: boolean) {
       if (ended) return; ended = true; introEl.hidden = true;
