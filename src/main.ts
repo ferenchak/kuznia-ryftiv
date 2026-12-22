@@ -1806,7 +1806,7 @@ async function openGearChest() {
   const roll = () => { let x = rnd() * 100; for (let i = 0; i < 4; i++) { if (x < ITEM_W[i]) return i as Rarity; x -= ITEM_W[i]; } return 0 as Rarity; };
   const rs = [roll(), roll()].sort((a, b) => b - a) as Rarity[];
   const had = (slot: string) => Math.max(-1, ...S.items.filter(i => i.slot === slot).map(i => i.power));
-  const got = rs.map(rollItem), best = got.map((it, i) => Math.max(had(it.slot), ...got.filter((o, j) => j !== i && o.slot === it.slot).map(o => o.power))); S.items.push(...got); const relic = grantRelics([rollRelic(3, 0.2)])[0]; save();
+  const got = rs.map(rollItem).sort((a, b) => b.rarity - a.rarity || b.power - a.power), best = got.map((it, i) => Math.max(had(it.slot), ...got.filter((o, j) => j !== i && o.slot === it.slot).map(o => o.power))); S.items.push(...got); const relic = grantRelics([rollRelic(3, 0.2)])[0]; save();
   const o = await chestCeremony(RARITY.map((n, i) => ({ name: n, color: RARITY_COLOR[i], w: ITEM_W[i] })), rs[0], 'gear'); sfx(rs[0] >= 2 ? 'epic' : 'good');
   lootSheet('gear', o, `<h2>Gear for the squad</h2><div class="lt-gear">
     ${got.map((it, i) => ({ it, b: best[i] })).map(({ it, b }, i) => `<div class="lt lt-g${i ? '' : ' top'}" style="--rc:${RARITY_COLOR[it.rarity]}">${itemImg(it.icon, 'mimg')}<span><b>${it.name}</b><small>${RARITY[it.rarity]} ${slotName(it.slot)}</small></span><em class="pw">+${it.power} power${it.power > b ? `<i>${b < 0 ? 'New best' : `Better by ${it.power - b}`}</i>` : ''}</em></div>`).join('')}
