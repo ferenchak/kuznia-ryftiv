@@ -43,3 +43,9 @@
 .gt.nofit { opacity: .55; }
 .hc16-lv small { display: block; font-size: 13px; color: #a9b0bd; }
 @media (max-width: 420px) { .hp-side { grid-template-columns: 44px 1fr; padding-right: 8px; } .hp-side:last-child { padding-left: 12px; } .hp-face { width: 44px; height: 44px; } .hp-side b { font-size: 16px; } .rs-face.two { margin-left: -16px; } }
+/* Desktop: the hero on the left; who wears it, the total, the class weapons and the bag share the right column. */
+@media (min-width: 1000px) {
+  .gr { grid-template-rows: repeat(4, auto) 1fr; row-gap: 12px; }
+  .gr > * { grid-column: 2; min-width: 0; }
+  .gr > .gr-doll { grid-column: 1; grid-row: 1 / 6; position: sticky; top: 12px; }
+}
