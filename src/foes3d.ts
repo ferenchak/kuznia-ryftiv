@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 /** How a foe attacks, as the figure shows it. */
-export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'summon' | 'volley' | 'ring' | 'fuse';
+export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'summon' | 'volley' | 'ring' | 'fuse' | 'leap' | 'combo' | 'combo2' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar';
 export interface FigPose {
   /** Radians of gait (one step per PI) and how much of a full stride, 0..1. */
   phase: number; stride: number; time: number; dt: number;
@@ -16,6 +16,7 @@ export interface FigPose {
   /** 0..1: how far out of the Rift, and how far burnt away. */
   born: number; gone: number;
   flash: number; burn: number; still: boolean;
+  /** 0..1: it runs, not walks. */ run?: number;
 }
 type Bone = THREE.Bone;
 interface Rec { art: number; name: string; plan: string; v: number; i: number; o: number; top: number; w: number; bones: [string, number, number, number, number][] }
@@ -33,6 +34,8 @@ const V = 6; // bump with every rebuild of foes.bin: the server lets browsers ke
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
+/** The shudder of a body that digs itself in. */
+const dig = (on: boolean, w: number, t: number) => on ? w * sin(t * 42) : 0;
 
 /** The smith's round when nobody else swings his hammer: three heavy blows, then he turns the blade over and starts again.
  *  n counts the blows since time 0, so whoever draws the sparks knows when steel meets steel. */
@@ -117,14 +120,14 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
     const O = (n: string, x: number, y: number, z: number) => { const b = B[n]; if (b) { const q = restOf(n); b.position.set(q.x + x, q.y + y, q.z + z); } };
     const seed = Math.random() * 6.28, HEAVY = art === 2 || art === 11 || art >= 14;
     // eased copies of the raw state, so no pose ever snaps
-    const s = { stride: 0, wind: 0, slump: 0, lean: 0, turn: 0, yaw: NaN, hit: 0, act: '' as FigAct };
+    const s = { run: 0, stride: 0, wind: 0, slump: 0, lean: 0, turn: 0, yaw: NaN, hit: 0, act: '' as FigAct };
     const chain: { x: number; z: number }[] = [];
     /** The strike after a wind-up: 0 → 1 in 70 ms, held, then back by `len` s. */
     const strike = (t: number, len: number) => t < 0.07 ? ease(t / 0.07) : 1 - ease((t - 0.16) / Math.max(0.05, len - 0.16));
 
     function biped(p: FigPose, w: number, k: number) {
-      const ph = p.phase, a = s.stride, T0 = p.time * 2.1 + seed, br = sin(T0) * (1 - a), big = HEAVY ? 1 : 0, A = (big ? 0.62 : 0.85) * a;
-      const sn = sin(ph), cs = cos(ph); let up = 0, lean = (big ? 0.12 : 0.24) * a, tw = sn * (big ? 0.16 : 0.24) * a, armL = sn * A * 0.9, armR = -sn * A * 0.9, spread = 0.10 + 0.05 * br, foreL = -0.35 - 0.35 * a, foreR = foreL, head = -lean * 0.7, crouch = 0.03 * (1 - a) + 0.015 * br;
+      const ph = p.phase, a = s.stride, T0 = p.time * 2.1 + seed, br = sin(T0) * (1 - a), big = HEAVY ? 1 : 0, rn = s.run * a, A = (big ? 0.62 + 0.22 * rn : 0.85 + 0.20 * rn) * a;
+      const sn = sin(ph), cs = cos(ph); let up = 0, lean = (big ? 0.12 : 0.24) * a + (big ? 0.20 : 0.18) * rn, tw = sn * (big ? 0.16 : 0.24) * a, armL = sn * A * (0.9 + 0.35 * rn), armR = -sn * A * (0.9 + 0.35 * rn), spread = 0.10 + 0.05 * br, foreL = -0.35 - 0.35 * a - 0.55 * rn, foreR = foreL, head = -lean * 0.7, crouch = 0.03 * (1 - a) + 0.015 * br;
       crouch += (big ? 0.05 : 0.04) * a * (0.5 + 0.5 * cos(2 * ph)); // low as the feet part, high as they pass
       if (r.plan === 'flyer') { // legs trail, wings beat
         const f = p.time * 15 + seed, wb = sin(f), dive = s.act === 'lunge' ? k : 0, tuck = w * 0.9;
@@ -132,26 +135,36 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
         O('hips', 0, 0.05 * -cos(f - 0.4) * 0.6 + 0.04 * sin(p.time * 2.2 + seed) + 0.10 * w, -0.10 * w); R('hips', 0.18 + 0.5 * a - 0.45 * w + 0.7 * dive); R('torso', 0.05 * wb); R('head', -0.3 - 0.35 * a + 0.3 * w - 0.4 * dive, 0.2 * sin(p.time * 1.3 + seed)); R('tail', -0.2 - 0.3 * a, 0.35 * sin(p.time * 4 + seed)); R('tail2', 0.1, 0.5 * sin(p.time * 4 - 1 + seed)); return;
       }
       const heavyTwo = art === 2 || art === 11 || art === 17;
-      let hipsY = 0, hipsZ = 0, tx = 0, legK = 1;
+      let hipsY = 0, hipsZ = 0, tx = 0, legK = 1, tuck = 0, whirl = 0, sideL = 0, sideR = 0;
       if (w > 0 || k > 0) switch (s.act) {
         case 'slam': case 'ring': // both fists (or the mace) go up behind the head, then down into the floor
           armL += heavyTwo ? -2.5 * w + 0.35 * k * 1 - 0.95 * k : -0.5 * w; armR += -2.75 * w - 0.75 * k; foreL += heavyTwo ? -0.5 * w + 0.35 * k : 0; foreR += -0.6 * w + 0.4 * k; tx += -0.42 * w + 0.72 * k; hipsY += 0.03 * w - 0.11 * k; hipsZ += -0.05 * w + 0.07 * k; head += 0.35 * w - 0.45 * k; spread += 0.15 * w; break;
         case 'summon': armL += -2.2 * (w + k); armR += -2.2 * (w + k); spread += 0.75 * (w + k * 1.2); tx += -0.3 * w - 0.15 * k; head += -0.35 * (w + k); hipsY += 0.05 * k; break;
         case 'volley': case 'shot': case 'spread': case 'burst': armR += 0.7 * w - 1.6 * k; foreR += -1.0 * w + 0.9 * k; tw += -0.55 * w + 0.5 * k; tx += -0.12 * w + 0.22 * k; armL += -0.5 * w; break;
+        case 'leap': // right down on the haunches, then up with the knees tucked and both arms over the head
+          hipsY += -0.17 * w + 0.05 * k; tx += 0.50 * w + 0.15 * k; armL += 1.0 * w - 2.7 * k; armR += 1.0 * w - 2.7 * k; foreL += -0.2 * w; foreR += -0.2 * w; head += -0.55 * w - 0.2 * k; tuck = k; legK = 1 - k; spread += 0.2 * w + 0.2 * k; break;
+        case 'combo': tw += 0.75 * w - 0.95 * k; sideR += 0.95 * w - 0.35 * k; armR += -0.9 * w - 1.35 * k; foreR += -0.3 * w + 0.35 * k; armL += -0.4 * w + 0.5 * k; tx += -0.05 * w + 0.28 * k; hipsZ += 0.07 * k; hipsY += -0.04 * k; break; // a wide cut from its right
+        case 'combo2': tw += -0.85 * w + 0.90 * k; armR += -1.35 * w - 0.9 * k; foreR += -0.7 * w + 0.5 * k; sideR += -0.35 * w + 0.95 * k; armL += 0.5 * w - 1.1 * k; tx += 0.10 * w + 0.20 * k; hipsZ += 0.07 * k; break; // and the backhand
+        case 'rain': armL += -2.7 * w - 0.5 * k; armR += -2.7 * w - 0.5 * k; spread += 0.35 * w + 0.7 * k + 0.05 * w * sin(p.time * 38); tx += -0.35 * w + 0.30 * k; head += -0.55 * w + 0.2 * k; break; // it pulls the ceiling down
+        case 'fissure': armR += -2.9 * w - 0.35 * k; foreR += -0.5 * w + 0.45 * k; armL += 0.5 * w + 0.6 * k; tw += -0.30 * w + 0.45 * k; tx += -0.35 * w + 0.95 * k; hipsY += 0.03 * w - 0.17 * k; hipsZ += 0.05 * k; head += 0.2 * w - 0.6 * k; break; // one arm into the floor, down on a knee
+        case 'spiral': armL += -0.3 * w; armR += -0.3 * w; sideL += 1.35 * (w * 0.7 + k); sideR += 1.35 * (w * 0.7 + k); foreL += 0.3 * (w + k); foreR += 0.3 * (w + k); tw += 0.5 * w; hipsY += -0.05 * w; whirl = k; break; // arms out, and round it goes
+        case 'burrow': armL += -2.6 * w - 0.4 * k; armR += -2.6 * w - 0.4 * k; tx += 0.25 * w + 0.9 * k; hipsY += -0.12 * w; head += 0.5 * k; break;
+        case 'roar': armL += 0.6 * w - 0.2 * k; armR += 0.6 * w - 0.2 * k; sideL += 0.3 * w + 0.75 * k; sideR += 0.3 * w + 0.75 * k; foreL += -0.9 * w - 0.5 * k; foreR += -0.9 * w - 0.5 * k; tx += 0.45 * w - 0.55 * k; head += 0.4 * w - 0.75 * k + 0.04 * k * sin(p.time * 50); hipsY += -0.10 * w + 0.03 * k; break; // it folds up, then throws its chest open
+        case 'bounce':
         case 'charge': tx += 0.35 * w + 0.45 * k; armL += -0.75 * w - 0.7 * k; foreL += -0.5 * w; armR += 1.0 * w + 0.6 * k; tw += 0.35 * w; hipsY -= 0.08 * w + 0.04 * k; head += -0.35 * w - 0.4 * k; break;
         default: // lunge: coil back on the heels, then the whole body and both claws go forward
           tx += 0.55 * w + 0.35 * k; hipsY += -0.10 * w + 0.02 * k; hipsZ += -0.06 * w + 0.05 * k; armL += 0.9 * w - 1.9 * k; armR += 0.9 * w - 1.9 * k; foreL += -0.7 * w + 0.7 * k; foreR += -0.7 * w + 0.7 * k; head += -0.6 * w - 0.35 * k; spread += 0.35 * w; legK = 1 - 0.7 * k;
       }
       crouch += 0.06 * w + 0.05 * s.slump; tx += 0.30 * s.slump; head += 0.25 * s.slump; armL += 0.15 * s.slump;
-      lean += s.lean; up += -crouch + (big ? 0.03 : 0.045) * a * Math.abs(cs);
-      O('hips', 0.022 * a * sn * (big ? 1.6 : 1), up * 1 + hipsY, hipsZ); R('hips', lean * 0.5, -tw * 0.5, (big ? 0.07 : 0.045) * a * sn);
+      if (whirl) hipsY += 0.02 * whirl; lean += s.lean; up += -crouch + (big ? 0.03 : 0.045) * a * Math.abs(cs) + 0.05 * rn * Math.abs(cs);
+      O('hips', 0.022 * a * sn * (big ? 1.6 : 1), up * 1 + hipsY, hipsZ); R('hips', lean * 0.5, -tw * 0.5 + (whirl ? p.time * 11 : 0), (big ? 0.07 : 0.045) * a * sn);
       R('torso', lean * 0.5 + tx + 0.025 * br, tw * 1.5 + 0.02 * sin(T0 * 0.5), -(big ? 0.09 : 0.05) * a * sn); R('head', head + 0.03 * br + 0.05 * a * cos(2 * ph + 0.6), -tw * 0.9 + 0.16 * (1 - a) * (1 - w) * sin(T0 * 0.37), 0);
       const bendRest = Math.max(0, crouch + Math.max(0, -hipsY)) * 5;
       for (const [q, m] of [['L', 1], ['R', -1]] as const) {
         const f = m * sn, sw = Math.max(0, m * cs); // the swinging leg folds at the knee and lifts
-        R('leg' + q, (-f * A * 1.0 - sw * 0.35 * a) * legK - bendRest * 0.55 - lean * 0.5 - (s.act === 'lunge' ? -0.55 * k * m : 0), 0, m * (0.05 + 0.05 * big + 0.12 * w)); R('shin' + q, (sw * 1.15 * a + Math.max(0, -f) * 0.22 * a) * legK + bendRest * 1.1 + 0.05);
+        R('leg' + q, (-f * A * 1.0 - sw * 0.35 * a) * legK - bendRest * 0.55 - lean * 0.5 - (s.act === 'lunge' ? -0.55 * k * m : 0) - 1.25 * tuck, 0, m * (0.05 + 0.05 * big + 0.12 * w)); R('shin' + q, (sw * 1.15 * a + Math.max(0, -f) * 0.22 * a) * legK + bendRest * 1.1 + 0.05 + 1.65 * tuck);
       }
-      R('armL', armL - 0.05 * br, 0, spread); R('armR', armR - 0.05 * br, 0, -spread); R('foreL', foreL, 0, 0); R('foreR', foreR, 0, 0);
+      R('armL', armL - 0.05 * br, 0, spread + sideL); R('armR', armR - 0.05 * br, 0, -spread - sideR); R('foreL', foreL, 0, 0); R('foreR', foreR, 0, 0);
       if (r.plan === 'biped' && art === 6 && w === 0 && k === 0) { R('armL', -0.55 + 0.12 * sn * a, 0.15, 0.05); R('foreL', -0.35); } // the shield stays up
     }
     function legsMany(p: FigPose, n: number, w: number, k: number, lift: number) { // tripods: neighbours and opposites out of step
@@ -162,12 +175,12 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
       }
     }
     function bug(p: FigPose, w: number, k: number) {
-      const a = s.stride, sp = art === 10, T0 = p.time * 2.3 + seed, chg = s.act === 'charge', leap = s.act === 'lunge' ? k : 0;
+      const a = s.stride, sp = art === 10, T0 = p.time * 2.3 + seed, chg = s.act === 'charge' || s.act === 'bounce', rear = s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' ? 1 : 0, open = s.act === 'spiral' || s.act === 'roar' || s.act === 'rain' ? 1 : 0, leap = s.act === 'lunge' ? k : 0;
       legsMany(p, sp ? 8 : 6, w, k, sp ? 0.42 : 0.38);
-      O('body', 0, 0.012 * sin(T0) * (1 - a) + 0.018 * a * Math.abs(cos(p.phase)) - 0.09 * w + 0.03 * leap, -0.08 * w + 0.03 * k); R('body', (sp ? -0.30 : -0.1) * w + (chg ? 0.18 * k : 0.25 * leap) + 0.14 * s.slump, 0.05 * a * sin(p.phase), 0.05 * a * sin(p.phase + 0.6));
+      O('body', 0, 0.012 * sin(T0) * (1 - a) + 0.018 * a * Math.abs(cos(p.phase)) - 0.09 * w * (1 - rear) + 0.13 * w * rear + 0.03 * leap, -0.08 * w + 0.03 * k); R('body', (sp ? -0.30 : -0.1) * w + rear * (-0.55 * w + (s.act === 'roar' ? -0.35 : 0.30) * k) + (chg ? 0.18 * k : 0.25 * leap) + 0.14 * s.slump, 0.05 * a * sin(p.phase) + (s.act === 'spiral' && k > 0 ? p.time * 11 : 0), 0.05 * a * sin(p.phase + 0.6));
       R('head', 0.18 * w * (chg ? 1 : -1) - 0.35 * k + 0.05 * sin(T0 * 1.3), 0.12 * sin(T0 * 0.6) * (1 - w)); const j = 0.12 * sin(T0 * 2.2) + 0.55 * w - 0.35 * k; R('manL', 0, j, 0); R('manR', 0, -j, 0);
       R('abd', 0.07 * sin(T0) - 0.35 * w + 0.5 * k, 0.10 * a * sin(p.phase + 1), 0);
-      const o = s.act === 'volley' || s.act === 'slam' ? w * 0.8 + k * 0.3 : (p.charging ? 0.35 + 0.1 * sin(p.time * 60) : 0.75 * w * (0.8 + 0.2 * sin(p.time * 40))); // the shell lifts, humming, before it runs
+      const o = open ? w * 0.9 + k * (1.05 + 0.1 * sin(p.time * 45)) : s.act === 'volley' || s.act === 'slam' ? w * 0.8 + k * 0.3 : (p.charging ? 0.35 + 0.1 * sin(p.time * 60) : 0.75 * w * (0.8 + 0.2 * sin(p.time * 40))); // the shell lifts, humming, before it runs
       R('wingL', -0.25 * o, -0.15 * o, -0.42 * o - 0.02 * sin(T0)); R('wingR', -0.25 * o, 0.15 * o, 0.42 * o + 0.02 * sin(T0));
     }
     function quad(p: FigPose, w: number, k: number) { // a run is a bound: fore and hind pairs, the spine flexing
@@ -189,8 +202,8 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
       const o = 0.06 + 0.05 * sin(T0) + 0.95 * w * (0.92 + 0.08 * sin(p.time * 55)) + 1.15 * k; R('lidL', 0, 0, -o); R('lidR', 0, 0, o);
     }
     function mother(p: FigPose, w: number, k: number) {
-      const a = s.stride, ph = p.phase, T0 = p.time * 1.6 + seed, rear = s.act === 'slam' || s.act === 'charge';
-      O('body', 0.03 * a * sin(ph), 0.012 * sin(T0) + 0.03 * a * Math.abs(cos(ph)) + (rear ? 0.12 : 0.05) * w - 0.14 * k, -0.08 * w + 0.08 * k); R('body', (rear ? -0.45 : -0.18) * w + 0.22 * k, 0.06 * a * sin(ph), 0.06 * a * sin(ph)); R('head', 0.06 * sin(T0) + 0.3 * w - 0.25 * k, 0.12 * sin(T0 * 0.5)); R('jaw', 0.08 + 0.06 * sin(T0 * 1.4) + 0.5 * w + 0.3 * k);
+      const a = s.stride, ph = p.phase, T0 = p.time * 1.6 + seed, rear = s.act === 'slam' || s.act === 'charge' || s.act === 'fissure' || s.act === 'roar' || s.act === 'bounce' || s.act === 'leap', dive = s.act === 'burrow', whirl = s.act === 'spiral' ? k : 0;
+      O('body', 0.03 * a * sin(ph), 0.012 * sin(T0) + 0.03 * a * Math.abs(cos(ph)) + (rear ? 0.12 : 0.05) * w - 0.14 * k * (1 - whirl) + 0.02 * dig(dive, w, p.time), -0.08 * w + 0.08 * k); R('body', (rear ? -0.45 : dive ? 0.35 : -0.18) * w + (dive ? 0.5 : 0.22 * (1 - whirl)) * k, 0.06 * a * sin(ph) + (whirl ? p.time * 9 : 0) + dig(dive, w, p.time) * 0.06, 0.06 * a * sin(ph)); R('head', 0.06 * sin(T0) + 0.3 * w - 0.25 * k, 0.12 * sin(T0 * 0.5)); R('jaw', 0.08 + 0.06 * sin(T0 * 1.4) + 0.5 * w + 0.3 * k);
       for (let i = 0; i < 4; i++) { const m = i % 2 ? -1 : 1, q = ph + ((i % 2) + (i >> 1)) % 2 * PI, sw = Math.max(0, cos(q)), fr = i < 2 && rear ? 1 : 0; R(`l${i}`, fr * (-0.9 * w + 0.35 * k), -sin(q) * 0.35 * a * m, m * (sw * 0.32 * a + fr * 0.35 * w)); R(`s${i}`, fr * -0.3 * w, 0, m * (-sw * 0.25 * a)); }
     }
     function wisp(p: FigPose, w: number, k: number) {
@@ -280,8 +293,8 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
       hue: c => { u.uHue.value.copy(c); },
       pose(p, scale, yaw) {
         const kS = p.dt > 0 ? 1 - Math.exp(-p.dt * 11) : 0, kF = p.dt > 0 ? 1 - Math.exp(-p.dt * 22) : 0;
-        if (p.act && p.wind > 0) s.act = p.act; const len = HEAVY ? 0.6 : 0.42;
-        s.stride += ((p.still ? 0 : p.stride) - s.stride) * kS; s.slump += ((p.still ? 0 : p.slump) - s.slump) * kS;
+        if (p.act && (p.wind > 0 || p.since < 0.05)) s.act = p.act; const len = HEAVY ? 0.6 : 0.42;
+        s.run += ((p.still ? 0 : p.run ?? 0) - s.run) * kS; s.stride += ((p.still ? 0 : p.stride) - s.stride) * kS; s.slump += ((p.still ? 0 : p.slump) - s.slump) * kS;
         const wT = p.still ? 0 : ease(p.wind * 1.25); s.wind = p.wind > 0 ? wT : s.wind + (0 - s.wind) * Math.min(1, kF * 2.2);
         const k = p.still ? 0 : p.charging ? 1 : p.since < len ? strike(p.since, len) : 0, w = s.wind * (1 - k), q: FigPose = p.still ? { ...p, time: 0 } : p;
         if (Number.isNaN(s.yaw)) s.yaw = yaw; let dy = yaw - s.yaw; dy = Math.atan2(sin(dy), cos(dy)); s.yaw = yaw; s.turn += ((p.dt > 0 ? Math.max(-1, Math.min(1, dy / p.dt * 0.12)) : 0) - s.turn) * kS;

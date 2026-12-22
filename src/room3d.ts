@@ -39,7 +39,7 @@ export interface FoePose {
   stun?: number;
   /** v35, for the jointed figures: the foot point, the heading (game px direction), the body's own radius, the attack in
    *  hand, the push of a hit (game direction), how far out of the Rift and how far burnt away (see foes3d.ts). */
-  fig?: { x: number; y: number; dx: number; dy: number; r: number; act: FigAct; wind: number; since: number; charging: boolean; hit: number; kx: number; ky: number; slump: number; born: number; gone: number; dt: number; still: boolean };
+  fig?: { x: number; y: number; dx: number; dy: number; r: number; act: FigAct; wind: number; since: number; charging: boolean; hit: number; kx: number; ky: number; slump: number; born: number; gone: number; dt: number; still: boolean; run?: number };
 }
 /** Figures in 3D stand this much larger than their 2D footprint, so hero and foes read at thumb size. */
 export const FOE_K = 1.55;
@@ -700,7 +700,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     const big = g.r > 22, want = Math.atan2(g.dx, g.dy / S); let d = want - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const cap = (big ? 5 : 11) * g.dt; r.yaw += Math.max(-cap, Math.min(cap, d * (1 - Math.exp(-g.dt * 12))));
     const sc = figScale(p.art, g.r) * vary, x = X(g.x), z = Z(g.y), c = Math.cos(r.yaw), sn = Math.sin(r.yaw), kx = g.kx, kz = g.ky / S;
     r.f.group.position.set(x, 0.045 + H(p.lift), z);
-    r.f.pose({ phase: p.phase, stride: p.stride, time: p.time, dt: g.dt, act: g.act, wind: g.wind, since: g.since, charging: g.charging, hit: g.hit, hx: kx * c - kz * sn, hz: kx * sn + kz * c, stun: p.stun ? 1 : 0, slump: g.slump, born: g.born, gone: g.gone, flash: p.flash, burn: p.burn ?? 0, still: g.still }, sc, r.yaw);
+    r.f.pose({ phase: p.phase, stride: p.stride, time: p.time, dt: g.dt, act: g.act, wind: g.wind, since: g.since, charging: g.charging, hit: g.hit, hx: kx * c - kz * sn, hz: kx * sn + kz * c, stun: p.stun ? 1 : 0, slump: g.slump, born: g.born, gone: g.gone, run: g.run ?? 0, flash: p.flash, burn: p.burn ?? 0, still: g.still }, sc, r.yaw);
     const solid = Math.min(1, g.born * 1.4) * (1 - g.gone); if (solid > 0.05) blob(x, z, sc * r.f.width * 0.42, 0.72 * solid * Math.max(0.35, 1 - p.lift / 70));
     if (p.stun && g.gone <= 0) { r.star.visible = true; r.star.position.set(x, 0.05 + H(p.lift) + sc * r.f.top + 0.22, z); (r.star.material as THREE.SpriteMaterial).rotation = p.stun; } else r.star.visible = false;
     if (p.ring) { r.ring.visible = true; const u = r.ringMat.uniforms; u.uCol.value.set(p.ring); u.uShape.value = 0; u.uFill.value = 0; u.uProg.value = 0; u.uLine.value = 0.75; u.uK.value = 0; u.uEdge.value.set(3 / p.ringRx, 0); placeDecal(r.ring, g.x - p.ringRx, g.y, p.ringRx * 2, 0, 0, p.ringRy * 2); } else r.ring.visible = false;

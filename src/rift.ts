@@ -36,6 +36,7 @@ export interface RunResult { rooms: number; floorCleared: boolean; seconds: numb
 
 // ROOMS, floorRooms and roomKind live in rooms.ts so main.ts can use them without pulling in the run.
 import { floorRooms, roomKind } from './rooms';
+import { accOf, backOf, CLOSE, dodge, prowl, STYLES, TELL, think, turnsFor, type BossAtk, type Mind, type Room, type Step } from './foeai';
 export { ROOMS, floorRooms, roomKind } from './rooms';
 /** v16 room types that change how a room plays (layout, floor, light or how foes arrive). */
 export type RoomType = '' | 'pillars' | 'bridge' | 'spikes' | 'dark' | 'ambush' | 'crystal';
@@ -160,8 +161,8 @@ const FOE_ATK: Record<string, FoeAtk> = {
 };
 for (const a of Object.values(FOE_ATK)) { if (a.type === 'lunge' || a.type === 'charge') { a.range *= 0.75; a.len = (a.len ?? 0) * 0.7; } if (a.type === 'slam') { a.range *= 0.6; a.r = (a.r ?? 0) * 0.6; } }
 // Four guardians, one per floor in turn. Each has a fixed attack order with a one-second tell, and one more attack below half health.
-type BossAtk = 'slam' | 'summon' | 'charge' | 'volley' | 'ring';
-interface Guardian { name: string; art: number; r: number; filter: string; seq: BossAtk[]; extra: BossAtk }
+// The order of attacks belongs to the floor (STYLES in foeai.ts); the four bodies here take turns.
+interface Guardian { name: string; art: number; r: number; filter: string }
 // v16: mini-guardians stand in rooms 10, 20, 30 and 40: the guardians' figures at lower health, with an escort.
 const MINIS = ['Breach sentry', 'Geode brood', 'Carapace knight', 'Hollow herald', 'Slag stoker',
   'Reliquary acolyte', 'Lamp-snuffer', 'Glass novice', 'Engine warder', 'Heart warden'];
@@ -200,10 +201,10 @@ const MINI_LINE = [
 const ofThe = (name: string) => 'the ' + name.replace(/^the\s+/i, '');
 const BOSSES: Guardian[] = [
   // v14: each guardian has its own painted figure (enemy-14..17), drawn in the same style as the heroes.
-  { name: 'The Breachguard', art: 14, r: 52, filter: 'none', seq: ['slam', 'summon', 'charge'], extra: 'ring' },
-  { name: 'Mother Geode', art: 15, r: 58, filter: 'none', seq: ['volley', 'slam', 'summon'], extra: 'charge' },
-  { name: 'The Carapace Tyrant', art: 16, r: 60, filter: 'none', seq: ['charge', 'charge', 'slam'], extra: 'volley' },
-  { name: 'The Hollow Colossus', art: 17, r: 64, filter: 'none', seq: ['slam', 'volley', 'charge'], extra: 'summon' },
+  { name: 'The Breachguard', art: 14, r: 52, filter: 'none' },
+  { name: 'Mother Geode', art: 15, r: 58, filter: 'none' },
+  { name: 'The Carapace Tyrant', art: 16, r: 60, filter: 'none' },
+  { name: 'The Hollow Colossus', art: 17, r: 64, filter: 'none' },
 ];
 for (const g of BOSSES) g.r = Math.round(g.r * BODY * 1.3); // guardians shrink a little less, so they still tower
 // Hand-made room layouts in room units (0..1 across, 0..1 down the floor). p = rock pillar, c = crystal, b = low stone block.
@@ -256,12 +257,15 @@ function procLayout(rnd: () => number): LayoutItem[] {
   if (rnd() < 0.5) out.push([rnd() < 0.5 ? 'p' : 'c', 0.5, 0.3 + rnd() * 0.3]);
   return out;
 }
-interface Enemy { ph?: number; k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; kbx?: number; kby?: number; kbT?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
+interface Enemy extends Mind { ph?: number;
+  /** A guardian's moves: a leap (time left in the air, from, to), digging, turning, blows left in a combo, runs left, time spent running in. */
+  air?: number; sx?: number; sy?: number; tx?: number; ty?: number; dig?: number; spin?: number; spinA?: number; combo?: number; legs?: number; hasteT?: number;
+  k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; kbx?: number; kby?: number; kbT?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
   /** v16 attack state: tell length, recovery left (open to +25% damage), time to the next attack, lunge already hit, spit recoil. */
   tellD?: number; /** v35: how long its fall takes, and the attack it last wound up with the seconds since. */ pop0?: number; lastAct?: string; since?: number; hx?: number; hy?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number }
 interface Shot { kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
 interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key' | 'gold'; v: number; t: number; g?: boolean; fl?: number; fx0?: number; fy0?: number }
-interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; /** a label on an ink plate, with an optional tip line under it */ plate?: boolean; sub?: string; kind?: 'spawn' | 'muzzle' | 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
+interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; /** a label on an ink plate, with an optional tip line under it */ plate?: boolean; sub?: string; kind?: 'spawn' | 'muzzle' | 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike' | 'crag'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
 interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?: number; heal?: number; boom?: number; fire?: boolean; t0?: number }
 interface Prop { x: number; y: number; r: number; art: number; s: number; block?: boolean; /** a crystal that breaks */ hp?: number; max?: number; hitT?: number }
 interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' }
@@ -423,7 +427,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     let packT = 0, packA = 0, hurtT = 0;
     let t = 0, kills = 0, ore = 0, bosses = 0, hearts = 0, gkeys = 0, level = 1, xp = 0, need = 9, paused = false, ended = false, spawnAcc = 0, nextBoss = 60, surgeT = 0, shake = 0, stopT = 0, slowT = 0;
     const picks: string[] = [];
-    const enemies: Enemy[] = [], shots: Shot[] = [], drops: Drop[] = [], fxs: Fx[] = [], zones: Zone[] = [], allies: Ally[] = [];
+    const enemies: Enemy[] = [], shots: Shot[] = [], drops: Drop[] = [], fxs: Fx[] = [], zones: Zone[] = [], allies: Ally[] = [], haz: { x: number; y: number; r: number; t: number; t0: number; dmg: number; k: 'fall' | 'crag' | 'blast' }[] = [];
+    const ST: Step = { x: 0, y: 0, k: 1 }, RM: Room = { px: 0, py: 0, hvx: 0, hvy: 0, w: 0, top: 0, bottom: 0, mates: [], see: true };
     let rerolls = 0;
     const MAXE = 140;
     const cam = { x: WW <= W ? (WW - W) / 2 : P.x - W / 2, y: WH <= H ? WH - H : Math.max(0, Math.min(WH - H, P.y - H / 2)) };
@@ -569,7 +574,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       sideFloor();
       snap = { ore, hearts, gkeys, oreRooms }; landed = true; lastKill.x = lastKill.y = 0;
       layoutRoom(); r3?.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom() }); r3?.theme(decade, rt === 'dark'); r3?.bridge(bridgeHalf);
-      roomOpen = rest; clearT = rest ? 9 : -1; shots.length = 0; zones.length = 0; pend = null;
+      roomOpen = rest; clearT = rest ? 9 : -1; shots.length = 0; zones.length = 0; haz.length = 0; pend = null;
       P.x = WW / 2; P.y = WH - 140; P.vx = P.vy = 0; cam.y = WH - H; camSnap = true;
       supBtn.classList.toggle('nolabel', room > 1);
       // v18: at most 8 foes come in at once (a 22-foe wave merged into one mass on a phone); the rest follow as more waves
@@ -1251,6 +1256,14 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (z.boom) { for (const e of enemies) if (!e.dead && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 < 100 * 100) hit(e, z.boom); addFx(z.x, z.y, 100, '#ff9a3c', 0.35, true); }
       }
 
+      // The guardians' marked spots: falling rock, crystal breaking up through the floor, a body coming up under it.
+      for (let i = haz.length - 1; i >= 0; i--) {
+        const z = haz[i]; z.t -= dt; if (z.t > 0) continue; haz.splice(i, 1);
+        if (dist2(z, P) < (z.r + P.r * 0.35) ** 2) hurt(z.dmg);
+        if (z.k !== 'blast' && fxs.length < 170) fxs.push({ kind: 'crag', x: z.x, y: z.y, r: z.r, a: (z.x * 7 + z.y * 3) % 6.28, t: 0, life: z.k === 'crag' ? 0.75 : 0.55, col: '#a86bff' });
+        addFx(z.x, z.y, z.r * 1.15, z.k === 'blast' ? '#ff6b5b' : '#c79bff', 0.3, true); sparks(z.x, z.y, '#c79bff', 3, 110); if (z.k === 'fall') shakeIt(2);
+      }
+
       // shots
       // v16: queued follow-ups (the scout's second slash) and the footfall puffs.
       for (let i = later.length - 1; i >= 0; i--) { const l = later[i]; l.t -= dt; if (l.t <= 0) { later.splice(i, 1); l.f(); } }
@@ -1280,6 +1293,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; if (s.life <= 0 || s.x < cam.x - 80 || s.x > cam.x + VW + 80 || s.y < cam.y - 80 || s.y > cam.y + VH + 80) shots.splice(i, 1); }
 
       // enemies
+      let turns = 0, alive = 0; for (const e of enemies) if (!e.dead) { alive++; if (e.intent && !e.g) turns++; } const maxTurns = turnsFor(alive);
+      RM.hvx = P.vx; RM.hvy = P.vy; RM.w = WW; RM.top = delve ? ROOM_TOP + (innerWidth >= 1024 ? 140 : 50) : 20; RM.bottom = WH - 50; RM.mates = enemies; RM.see = true;
       for (const e of enemies) {
         if (e.dead) continue;
         e.t += dt; e.hitCd -= dt; if (e.emerge) e.emerge = Math.max(0, e.emerge - dt); e.hitFlash = Math.max(0, (e.hitFlash ?? 0) - dt); if (e.kbT) e.kbT = Math.max(0, e.kbT - dt);
@@ -1291,13 +1306,13 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const slowK = e.slow > 0 ? 0.4 : 1; e.slow -= dt;
         const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
         let spd = e.d.spd * slowK * (1 + Math.min(0.6, vt() / 600));
-        let ux = dx / d, uy = dy / d;
-        if (e.k === 'hound') { const z = Math.sin(e.t * 6) * 0.7; ux += -uy * z; uy += ux * z; }
+        let ux = dx / d, uy = dy / d, still = false; e.look = false; e.run = 0;
         const see = !delve || !(e.k === 'sling' || e.k === 'serpent' || e.k === 'geode') || los(e.x, e.y, P.x, P.y - 20);
-        // Shooters keep their distance when they can see the hero; without a clear shot they close in around the cover.
-        if (e.k === 'sling' && see) { if (d < 260) { ux = -ux; uy = -uy; } else if (d < 320) spd = 0; }
-        if (e.k === 'serpent' && see) { if (d < 280) { ux = -ux; uy = -uy; } else if (d < 360) spd = 0; }
-        if (e.k === 'imp') { const z = Math.sin(e.t * 4 + e.max) * 1.1; const px = -uy, py = ux; ux += px * z; uy += py * z; }
+        if (!e.g) { // its own way of running (foeai.ts)
+          if ((e.awayT ?? 0) > 0) e.awayT! -= dt; if ((e.dodgeT ?? 0) > 0) e.dodgeT! -= dt; e.dodgeCd = Math.max(0, (e.dodgeCd ?? 0) - dt);
+          if (o.depth > 1 && (e.k === 'hound' || e.k === 'imp' || e.k === 'spider') && !e.dodgeCd && !(e.rec! > 0)) for (const s of shots) if (!s.foe && dodge(e, s.x, s.y, s.vx, s.vy, rnd())) break;
+          RM.px = P.x; RM.py = P.y; RM.see = see; think(e, RM, ST); ux = ST.x; uy = ST.y; spd = e.dodgeT! > 0 ? 380 * slowK : spd * ST.k;
+        }
         // v16: tell, strike, recover (see FOE_ATK).
         const FA = e.g ? undefined : FOE_ATK[e.k];
         if (FA) {
@@ -1307,7 +1322,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
             // The strike of a lunge or a charge: a fast run along the locked line; it hurts once on contact.
             e.chargeT! -= dt; ux = e.vx!; uy = e.vy!; spd = FA.spd ?? FA.len! / 0.24;
             if (!e.struck && d < P.r + e.d.r + 10) { e.struck = true; hurt(e.d.dmg * eDmg * (FA.type === 'charge' ? 1.2 : 1), e); }
-            if (e.chargeT! <= 0) e.rec = FA.rec;
+            if (e.chargeT! <= 0) { e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); }
           } else if ((e.rec ?? 0) > 0) { e.rec! -= dt; spd = 0; }
           else if (e.intent) {
             e.intentT! -= dt; spd = 0;
@@ -1315,7 +1330,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
             if ((FA.type === 'shot' || FA.type === 'spread') && e.intentT! > e.tellD! * 0.4) { e.vx = dx / d; e.vy = dy / d; }
             if (e.intentT! <= 0) {
               const a = Math.atan2(e.vy!, e.vx!), dmg = e.d.dmg * eDmg;
-              e.intent = undefined; e.atkCd = FA.cd * (0.85 + rnd() * 0.3); e.rec = FA.rec;
+              e.intent = undefined; e.atkCd = FA.cd * (0.85 + rnd() * 0.3); e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); turns--;
               if (FA.type === 'lunge' || FA.type === 'charge') { e.chargeT = FA.len! / (FA.spd ?? FA.len! / 0.24); e.struck = false; e.rec = 0; }
               else if (FA.type === 'shot') { foeShot(e.x, e.y, a, 240, dmg); e.spit = 0.16; }
               else if (FA.type === 'spread') { for (const da of [-0.25, 0, 0.25]) foeShot(e.x, e.y, a + da, 210, dmg, 9); e.spit = 0.16; }
@@ -1323,57 +1338,87 @@ export function runRift(o: RunOpts): Promise<RunResult> {
               else if (FA.type === 'slam') { if (d < FA.r! + P.r * 0.5) hurt(dmg, e); addFx(e.x, e.y, FA.r!, '#ff9a3c', 0.4, true); sparks(e.x, e.y, '#ffb35a', 5, 80); if (e.k === 'brute' && d < 600) shakeIt(4); }
             }
           }
-          else if (e.atkCd <= 0 && d < FA.range && (see || !RANGED.has(e.k)) && !(e.emerge ?? 0)) {
+          else if (e.atkCd <= 0 && d < FA.range && (see || !RANGED.has(e.k)) && !(e.emerge ?? 0) && turns < maxTurns) {
+            turns++;
             e.intent = FA.type; e.intentT = e.tellD = FA.tell; e.vx = dx / d; e.vy = dy / d; spd = 0;
           }
         }
         if (e.k === 'jelly') { if (d < 70 && !e.fuse) e.fuse = 0.9; if (e.fuse) { e.fuse -= dt; spd *= 0.1; if (e.fuse <= 0) { if (d < 100) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 100, '#5fe8ff', 0.45, true); e.dead = true; continue; } } }
         if (e.k === 'wisp') { if (d < 70 && !e.fuse) e.fuse = 0.8; if (e.fuse) { e.fuse -= dt; spd *= 0.2; if (e.fuse <= 0) { if (d < 90) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 90, '#3fd6f0', 0.4, true); e.dead = true; continue; } } }
         if (e.g) {
-          // A guardian walks its fixed attack order. Each attack shows a one-second tell first (0.85 s for a
-          // mini-guardian), and after each strike it stands open for half a second.
-          // Below half health it adds its extra attack: once at once, then as part of the order.
-          const g = e.g;
-          if (!e.enr && e.hp < e.max * 0.5) { e.enr = true; e.seqI = -1; if (!e.intent && !(e.chargeT && e.chargeT > 0)) e.intentT = Math.min(e.intentT ?? 0, 0.4); }
-          e.intentT = (e.intentT ?? 2) - dt;
-          if (e.chargeT && e.chargeT > 0) { e.chargeT -= dt; ux = e.vx!; uy = e.vy!; spd = 520; if (e.chargeT <= 0) e.rec = 0.5; }
-          else if ((e.rec ?? 0) > 0) { e.rec! -= dt; spd = 0; }
-          else if (!e.intent && e.intentT <= 0) {
-            const list = e.enr ? [...g.seq, g.extra] : g.seq;
-            if (e.seqI === -1) { e.intent = g.extra; e.seqI = 0; } else { e.intent = list[(e.seqI ?? 0) % list.length]; e.seqI = (e.seqI ?? 0) + 1; }
-            e.intentT = e.tellD = e.d.mini ? 0.85 : 1; e.vx = ux; e.vy = uy;
+          // A guardian follows its floor's order of attacks (foeai.ts). Each is announced first and leaves it open for a
+          // moment after. At half health it roars, uses its extra attack at once, then keeps it in the order.
+          const g = e.g, dmgBig = e.d.dmg * eDmg, dmg = dmgBig * 0.6, tellOf = (a: BossAtk) => TELL[a] * (e.d.mini ? 0.85 : 1), top = ROOM_TOP + (innerWidth >= 1024 ? 140 : 50);
+          const inRoom = (x: number, y: number): [number, number] => delve ? [clamp(x, 90, WW - 90), clamp(y, top, WH - 70)] : [clamp(x, 60, WW - 60), clamp(y, 60, WH - 60)];
+          const blast = (r: number) => { addFx(e.x, e.y, r, '#ff6b5b', 0.45, true); addFx(e.x, e.y, r * 0.6, '#ffd9a0', 0.3, true); sparks(e.x, e.y, '#ffb35a', 9, 170); if (d < 700) shakeIt(e.d.mini ? 5 : 8); };
+          if (e.air) { // in the air: it comes down where the mark was
+            e.air = Math.max(0, e.air - dt); const k = 1 - e.air / 0.5; e.x = e.sx! + (e.tx! - e.sx!) * k; e.y = e.sy! + (e.ty! - e.sy!) * k; still = true; e.vx = e.tx! - e.sx! || 0.01; e.vy = e.ty! - e.sy!;
+            if (!e.air) { if (Math.hypot(P.x - e.x, P.y - e.y) < 140 + P.r * 0.4) hurt(dmgBig, e); blast(150); e.lastAct = 'slam'; e.since = 0; e.rec = 0.7; if (e.enr) for (let i = 0; i < 6; i++) foeShot(e.x, e.y, i * Math.PI / 3 + e.t, 200, dmg, 11); }
+          } else if (e.dig) { // under the floor: it follows, then a mark shows where it comes up
+            const was = e.dig; e.dig = Math.max(0, e.dig - dt); still = true; e.emerge = 0.9 * Math.min(1, (1.9 - e.dig) / 0.4);
+            if (e.dig > 0.6 && e.dig < 1.5) { const q = 1 - Math.exp(-dt * 3.2), [hx, hy] = inRoom(P.x, P.y); e.x += (hx - e.x) * q; e.y += (hy - e.y) * q; if (Math.floor(was * 9) !== Math.floor(e.dig * 9)) puff(e.x, e.y, 0, -0.4); }
+            if (was > 0.6 && e.dig <= 0.6) haz.push({ x: e.x, y: e.y, r: 135, t: 0.6, t0: 0.6, dmg: dmgBig, k: 'blast' });
+            if (!e.dig) { e.emerge = 0.35; e.lastAct = 'roar'; e.since = 0; e.rec = 0.75; blast(135); for (let i = 0; i < 7; i++) fxs.push({ kind: 'crag', x: e.x + Math.cos(i * 0.9) * 105, y: e.y + Math.sin(i * 0.9) * 95, r: 38, a: i, t: 0, life: 0.6, col: '#a86bff' }); for (let i = 0; i < 8; i++) foeShot(e.x, e.y, i * Math.PI / 4 + e.t, 190, dmg, 11); }
+          } else if (e.spin) { // turning on the spot, throwing shots in a spiral
+            const was = e.spin; e.spin = Math.max(0, e.spin - dt); still = true;
+            if (Math.floor(was / 0.11) !== Math.floor(e.spin / 0.11)) { e.spinA = (e.spinA ?? 0) + 0.42; for (let i = 0; i < (e.enr ? 3 : 2); i++) foeShot(e.x, e.y, e.spinA + i * Math.PI * 2 / (e.enr ? 3 : 2), 185, dmg, 11); }
+            if (!e.spin) e.rec = 0.8;
+          } else if ((e.chargeT ?? 0) > 0) {
+            e.chargeT! -= dt; ux = e.vx!; uy = e.vy!; spd = 560;
+            const wall = delve && ((e.x < 70 && ux < 0) || (e.x > WW - 70 && ux > 0) || (e.y > WH - 62 && uy > 0) || (e.y < top + 12 && uy < 0));
+            if (wall && e.chargeT! > 0) { e.chargeT = 0; sparks(e.x, e.y, '#ffb35a', 8, 150); shakeIt(6); }
+            if (e.chargeT! <= 0) { if ((e.legs ?? 0) > 0) { e.legs!--; e.intent = 'bounce'; e.intentT = e.tellD = 0.45; e.vx = dx / d; e.vy = dy / d; } else e.rec = wall ? 1 : 0.6; } // a wall stuns it for longer
+          } else if ((e.rec ?? 0) > 0) { e.rec! -= dt; still = true; }
+          else if (e.intent) {
+            const it = e.intent as BossAtk; e.intentT! -= dt; still = true; const early = e.intentT! > e.tellD! * 0.4;
+            // It aims while the mark is young, then the mark holds still: that is the moment to step aside.
+            if (early && (it === 'leap')) [e.tx, e.ty] = inRoom(P.x, P.y);
+            if (early && (it === 'combo' || it === 'charge' || it === 'bounce' || it === 'fissure' || it === 'leap')) { e.vx = dx / d; e.vy = dy / d; }
+            if (it === 'combo' && early && d > 95) { still = false; ux = e.vx!; uy = e.vy!; spd = 210; }
+            if (e.intentT! <= 0) {
+              const a0 = Math.atan2(e.vy!, e.vx!); e.intent = undefined; e.rec = 0.55; e.intentT = (e.enr ? 0.9 : 1.4) * (e.d.mini ? 1.15 : 1);
+              if (it === 'slam') { if (d < 135) hurt(dmgBig, e); blast(150); }
+              else if (it === 'combo') { const cx = e.x + Math.cos(a0) * 75, cy = e.y + Math.sin(a0) * 75; if (Math.hypot(P.x - cx, P.y - cy) < 92 + P.r * 0.4) hurt(dmgBig * 0.45, e); fxs.push({ kind: 'slash', x: e.x, y: e.y, r: 135, a: a0, arc: 1.25, t: 0, life: 0.26, col: '#ff7a5b' }); shakeIt(3);
+                if ((e.combo = (e.combo ?? 3) - 1) > 0) { e.intent = 'combo'; e.intentT = e.tellD = 0.42; e.rec = 0; } else e.rec = 0.9; }
+              else if (it === 'leap') { e.air = 0.5; e.sx = e.x; e.sy = e.y; e.rec = 0; addFx(e.x, e.y, 80, '#c9bfae', 0.3, true); }
+              else if (it === 'burrow') { e.dig = 1.9; e.rec = 0; addFx(e.x, e.y, 90, '#c9bfae', 0.4, true); }
+              else if (it === 'spiral') { e.spin = e.enr ? 1.8 : 1.4; e.spinA = a0; e.rec = 0; }
+              else if (it === 'bounce') { e.legs ??= 0; e.chargeT = 0.75; e.rec = 0; }
+              else if (it === 'charge') { e.legs = 0; e.chargeT = 0.6; e.rec = 0; }
+              else if (it === 'rain') { const n = e.enr ? 9 : 6; for (let i = 0; i < n; i++) { const a = rnd() * 6.28, q = i % 3 === 0 ? 0 : 70 + rnd() * 190, [hx, hy] = inRoom(P.x + P.vx * 0.25 + Math.cos(a) * q, P.y + P.vy * 0.25 + Math.sin(a) * q); haz.push({ x: hx, y: hy, r: 62, t: 0.85 + i * 0.17, t0: 0.85, dmg, k: 'fall' }); } }
+              else if (it === 'fissure') { for (const da of e.enr ? [-0.45, 0, 0.45] : [0]) for (let i = 0; i < 9; i++) haz.push({ x: e.x + Math.cos(a0 + da) * (70 + i * 62), y: e.y + Math.sin(a0 + da) * (70 + i * 62), r: 44, t: 0.05 + i * 0.07, t0: 0.4, dmg: dmgBig * 0.8, k: 'crag' }); shakeIt(6); }
+              else if (it === 'summon') { const kid = o.depth >= 3 ? 'hound' : 'shard'; for (let i = 0; i < (e.d.mini ? 3 : 4); i++) spawn(i < 2 ? kid : 'shard', e.x + (rnd() - 0.5) * 160, e.y + (rnd() - 0.5) * 160); addFx(e.x, e.y, 130, '#b48cff', 0.5, true); }
+              else if (it === 'volley') for (let i = 0; i < 5; i++) foeShot(e.x, e.y, a0 + (i - 2) * 0.22, 240, dmg, 12);
+              else if (it === 'ring') for (let i = 0; i < 10; i++) foeShot(e.x, e.y, i * Math.PI / 5 + e.t, 200, dmg, 12);
+              else if (it === 'roar') { blast(190); e.rec = 0.25; e.intentT = 0.3; }
+            }
+          } else {
+            if (!e.enr && e.hp < e.max * 0.5) { e.enr = true; e.seqI = -2; e.intentT = 0; }
+            e.intentT = (e.intentT ?? 1.6) - dt;
+            const sty = STYLES[Math.max(0, o.depth - 1) % STYLES.length], list = e.enr && !e.d.mini ? [...sty.seq, sty.extra] : sty.seq, i = e.seqI ?? 0, next: BossAtk = i === -2 ? 'roar' : i === -1 ? (e.d.mini ? sty.seq[0] : sty.extra) : list[i % list.length];
+            const want = CLOSE[next], haste = e.intentT <= 0 && !!want && d > want && (e.hasteT = (e.hasteT ?? 0) + dt) < 1.6; // it runs in for a blow
+            if (e.intentT <= 0 && !haste && !(e.emerge ?? 0)) { e.intent = next; e.seqI = i < 0 ? i + 1 : i + 1; e.intentT = e.tellD = tellOf(next); e.vx = dx / d; e.vy = dy / d; e.hasteT = 0; if (next === 'combo') e.combo = 3; if (next === 'bounce') e.legs = e.enr ? 3 : 2; if (next === 'leap') [e.tx, e.ty] = inRoom(P.x, P.y); still = true; }
+            else { RM.px = P.x; RM.py = P.y; prowl(e, sty.gait, RM, haste, ST); ux = ST.x; uy = ST.y; spd = Math.min(e.d.spd * slowK * ST.k, 215); }
           }
-          else if (e.intent && e.intentT <= 0) {
-            const a0 = Math.atan2(e.vy!, e.vx!), dmg = e.d.dmg * eDmg * 0.6;
-            if (e.intent === 'slam') { if (d < 135) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 135, '#ff6b5b', 0.4, true); if (d < 700) shakeIt(6); }
-            if (e.intent === 'summon') for (let i = 0; i < 4; i++) spawn('shard', e.x + (rnd() - 0.5) * 140, e.y + (rnd() - 0.5) * 140);
-            if (e.intent === 'charge') e.chargeT = 0.6;
-            if (e.intent === 'volley') for (let i = 0; i < 5; i++) foeShot(e.x, e.y, a0 + (i - 2) * 0.22, 240, dmg, 12);
-            if (e.intent === 'ring') for (let i = 0; i < 10; i++) foeShot(e.x, e.y, i * Math.PI / 5 + e.t, 200, dmg, 12);
-            if (e.intent !== 'charge') e.rec = 0.5;
-            e.intent = undefined; e.intentT = e.enr ? 1.6 : 2.2;
-          }
-          if (e.intent) spd = 0;
+          if (still) spd = 0;
         }
-        // v26 (owner: foes should move more to the sides): a common foe weaves as it comes, its heading swinging up to
-        // about 40 degrees either way on its own slow rhythm, so a room reads as a crowd moving, not a column sliding in.
-        if (!e.d.boss && !e.d.mini && !e.intent && !((e.chargeT ?? 0) > 0) && !((e.detour ?? 0) > 0) && spd > 0 && d > 70) {
-          const a = Math.sin(e.t * 2.1 + (e.ph ??= rnd() * 6.28)) * 0.7, c = Math.cos(a), sn = Math.sin(a), nx = ux * c - uy * sn; uy = ux * sn + uy * c; ux = nx; spd *= 1.12;
-        }
-        // Early floors stay readable: nothing walks faster than 140 px/s before depth 3 (telegraphed charges excepted).
-        if (o.depth < 3 && !(e.chargeT && e.chargeT > 0)) spd = Math.min(spd, 140);
+        // Early floors stay readable: nothing walks faster than 140 px/s, or runs faster than 170, before depth 3 (telegraphed charges excepted).
+        if (o.depth < 3 && !e.g && !(e.chargeT && e.chargeT > 0) && !(e.dodgeT! > 0)) spd = Math.min(spd, e.run ? 170 : 140);
         // A foe wedged against cover walks sideways along it for a moment instead of pressing into it for ever.
         if ((e.detour ?? 0) > 0) { e.detour! -= dt; ux = e.dvx!; uy = e.dvy!; }
         const x0 = e.x, y0 = e.y;
-        e.x += ux * spd * dt; e.y += uy * spd * dt;
+        // A body has weight: it gathers speed, brakes and turns in a curve. Only a locked lunge or charge starts at full speed.
+        if ((e.chargeT ?? 0) > 0) { e.wx = ux * spd; e.wy = uy * spd; }
+        else { const q = 1 - Math.exp(-dt * (spd === 0 ? 14 : e.dodgeT! > 0 ? 30 : e.g ? 5 : accOf(e.k))); e.wx = (e.wx ?? 0) + (ux * spd - (e.wx ?? 0)) * q; e.wy = (e.wy ?? 0) + (uy * spd - (e.wy ?? 0)) * q; }
+        if (!e.air) { e.x += e.wx * dt; e.y += e.wy * dt; }
         e.x = clamp(e.x, delve ? (bridgeHalf && !e.d.fly ? WW / 2 - bridgeHalf + 20 : 56) : 20, delve ? (bridgeHalf && !e.d.fly ? WW / 2 + bridgeHalf - 20 : WW - 56) : WW - 20); e.y = clamp(e.y, delve ? ROOM_TOP + (innerWidth >= 1024 ? 140 : 50) : 20, delve ? WH - 50 : WH - 20); if (!e.d.fly && delve && !e.d.boss && !e.d.mini) { for (const o of enemies) { if (o === e || o.dead || o.d.fly) continue; const sx = e.x - o.x, sy = e.y - o.y, sd = Math.hypot(sx, sy * 0.6), sm = (e.d.r + o.d.r) * 1.6; if (sd < sm && sd > 0.01) { e.x += sx / sd * (sm - sd); e.y += sy / sd * (sm - sd); } } } /* v18: foes keep apart while they move */ if (!e.d.fly) { const ox = e.x, oy = e.y; pushOut(e, e.d.r * 0.7); if (ox !== e.x || oy !== e.y) { e.x += -uy * spd * dt * 0.8; e.y += ux * spd * dt * 0.8; } }
         if (delve && !e.d.fly && spd > 20 && dt > 0) {
           e.stk = Math.hypot(e.x - x0, e.y - y0) < spd * dt * 0.3 ? (e.stk ?? 0) + dt : Math.max(0, (e.stk ?? 0) - dt);
           if (e.stk > 0.45 && !(e.detour! > 0)) { const side = (e.x < WW / 2 ? 1 : -1) * ((e.t * 7 | 0) % 3 === 0 ? -1 : 1); e.dvx = side; e.dvy = 0.25; e.detour = 0.9; e.stk = 0; }
         }
-        if (d < P.r + e.d.r && e.k !== 'wisp' && e.k !== 'jelly') { if ((e.touch ?? 0) <= t) { hurt(e.d.dmg * eDmg, e); e.touch = t + 0.8; } const push = (P.r + e.d.r - d); e.x -= dx / d * push; e.y -= dy / d * push; }
+        if (d < P.r + e.d.r && e.k !== 'wisp' && e.k !== 'jelly' && !e.air && !e.dig) { if ((e.touch ?? 0) <= t) { hurt(e.d.dmg * eDmg, e); e.touch = t + 0.8; } const push = (P.r + e.d.r - d); e.x -= dx / d * push; e.y -= dy / d * push; }
         // v20 r6: no foe stands inside the hero's floor ring (its body would cover him); contact damage keeps the old reach
-        { const keep = P.r * 1.35 + e.d.r * 0.85, dd = Math.hypot(P.x - e.x, P.y - e.y) || 1; if (dd < keep) { const k = (keep - dd) / dd; e.x -= (P.x - e.x) * k; e.y -= (P.y - e.y) * k; } }
+        { const keep = P.r * 1.35 + e.d.r * 0.85, dd = Math.hypot(P.x - e.x, P.y - e.y) || 1; if (dd < keep && !e.air && !e.dig) { const k = (keep - dd) / dd; e.x -= (P.x - e.x) * k; e.y -= (P.y - e.y) * k; } }
       }
       // light separation so swarms do not stack into one dot
       for (let i = 0; i < enemies.length; i += 2) { const a = enemies[i], b = enemies[(i + 7) % enemies.length]; if (!b || a === b || a.dead || b.dead) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.d.r + b.d.r; if (d < m) { const k = (m - d) / 2 / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } }
@@ -1544,7 +1589,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       }
       // attack tells, drawn on the floor under everything that stands: the area fills up over the tell time
       if (delve && traps.length) drawTraps();
-      for (const e of enemies) if (!e.dead && e.intent && vis(e.x, e.y, 320)) drawTell(e);
+      if (haz.length || enemies.some(e => e.dig)) drawHaz();
+      for (const e of enemies) if (!e.dead && (e.intent || e.air) && vis(e.x, e.y, 520)) drawTell(e);
       // everything that stands on the ground, drawn back to front
       const list: [number, () => void][] = [];
       for (const q of props) if (!d3 && vis(q.x, q.y, 280)) list.push([q.y, () => {
@@ -1660,6 +1706,11 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           ctx.restore(); continue;
         }
         if (f.text) { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.col; ctx.font = '700 26px Sora, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y - k * 40); ctx.fillText(f.text, f.x, f.y - k * 40); ctx.globalAlpha = 1; continue; }
+        if (f.kind === 'crag') { // crystal shot up through the plates: out in a blink, a moment still, then it sinks back
+          const up = reduced() ? 1 : Math.min(1, f.t / 0.07) * (k > 0.6 ? 1 - ((k - 0.6) / 0.4) ** 2 : 1); at(f.x, f.y, 40); ctx.save(); ctx.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1;
+          for (const [q, w, hh, r] of [[-0.42, 0.42, 0.75, -0.30], [0.44, 0.38, 0.62, 0.34], [0, 0.55, 1.25, 0.05 * Math.sin(f.a!)]]) shardShape(f.x + q * f.r, f.y + (q ? 2 : 8), f.r * w, f.r * 1.5 * hh * up, r, f.col);
+          ctx.restore(); continue;
+        }
         if (f.kind === 'shock') {
           // The hammer's shock: an arc of ember along the floor that runs out from the hero and fades (drawn flat, 0.8 tall).
           const R = f.r * (0.35 + 0.65 * (1 - (1 - k) ** 2));
@@ -1901,32 +1952,33 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     /** Ground covered by one step (half a gait cycle) in footprint radii: long-legged runners stride, bugs scuttle. */
     const STEP: Record<number, number> = { 0: 1.5, 1: 2.9, 2: 1.7, 3: 2.6, 4: 1.2, 6: 1.9, 8: 1.3, 10: 1.7, 11: 1.6, 12: 2.2, 14: 1.7, 15: 1.4, 16: 1.5, 17: 1.8 };
     function drawFig(e: Enemy, hover: number, K: number): [number, number] {
-      const g = e as Enemy & { gx?: number; gy?: number; gp?: number; gs?: number; hdx?: number; hdy?: number; wasIntent?: string };
+      const g = e as Enemy & { gx?: number; gy?: number; gp?: number; gs?: number; hdx?: number; hdy?: number; wasIntent?: string; rn?: number };
       const still = reduced(), froze = e.stun > 0, r = e.d.r * (e.d.boss ? 1.05 : e.d.mini ? 1 : 1);
       const mx = g.gx === undefined ? 0 : e.x - g.gx, my = g.gx === undefined ? 0 : e.y - g.gy!, moved = Math.hypot(mx, my);
       const big = e.d.boss || e.d.mini, stepPx = (STEP[e.d.art] ?? 1.7) * r * (big ? 0.95 : 1), full = Math.max(0.3, e.d.spd * frameDt * 0.55);
-      g.gx = e.x; g.gy = e.y; if (moved < 60) g.gp = (g.gp ?? e.max) + Math.min(moved / stepPx * Math.PI, 19 * frameDt + 1e-6);
+      g.gx = e.x; g.gy = e.y; const back = e.look && mx * (g.hdx ?? 0) + my * (g.hdy ?? 1) < 0 ? -1 : 1; g.rn = (g.rn ?? 0) + ((e.run || (e.chargeT ?? 0) > 0 ? 1 : 0) - (g.rn ?? 0)) * (1 - Math.exp(-frameDt * 7));
+      if (moved < 60 && !e.air && !e.dig) g.gp = (g.gp ?? e.max) + back * Math.min(moved / (stepPx * (1 + 0.35 * g.rn)) * Math.PI, 19 * frameDt + 1e-6); // longer steps at a run, backward steps when it backs off
       g.gs = froze ? 0 : frameDt > 0 ? Math.min(1, moved / full) : g.gs ?? 0;
       // Heading: the way it walks, but it squares up to the hero (or its locked line) to attack and right after.
-      const run = (e.chargeT ?? 0) > 0, face = !!e.intent || run || (e.rec ?? 0) > 0 || !!e.fuse || moved < 0.2 || !!e.emerge;
-      const tx = face ? (e.vx !== undefined && (e.intent || run) ? e.vx : P.x - e.x) : mx, ty = face ? (e.vy !== undefined && (e.intent || run) ? e.vy : P.y - e.y) : my, tl = Math.hypot(tx, ty) || 1, kh = 1 - Math.exp(-frameDt * (face ? 14 : 6));
+      const run = (e.chargeT ?? 0) > 0, busy = run || !!e.air || !!e.dig || !!e.spin, face = !!e.intent || busy || !!e.look || (e.rec ?? 0) > 0 || !!e.fuse || moved < 0.2 || !!e.emerge;
+      const tx = face ? (e.vx !== undefined && (e.intent || run || e.air) ? e.vx : P.x - e.x) : mx, ty = face ? (e.vy !== undefined && (e.intent || run || e.air) ? e.vy : P.y - e.y) : my, tl = Math.hypot(tx, ty) || 1, kh = 1 - Math.exp(-frameDt * (face ? 14 : 6));
       if (!e.dead && !froze) { g.hdx = (g.hdx ?? tx / tl) + (tx / tl - (g.hdx ?? 0)) * (g.hdx === undefined ? 0 : kh); g.hdy = (g.hdy ?? ty / tl) + (ty / tl - (g.hdy ?? 0)) * (g.hdy === undefined ? 0 : kh); }
       // the attack: its wind-up, then the time since it let go
-      const act = (e.fuse ? 'fuse' : e.intent ?? '') as typeof fig.act;
+      const act = (e.fuse ? 'fuse' : e.intent === 'combo' && e.combo === 2 ? 'combo2' : e.intent ?? '') as typeof fig.act;
       if (act) { g.lastAct = act; g.since = 9; } else if (g.wasIntent && !e.dead) g.since = 0; else g.since = Math.min(9, (g.since ?? 9) + frameDt);
       g.wasIntent = act;
       if ((e.hitFlash ?? 0) > 0 && e.kbx !== undefined) { g.hx = e.kbx; g.hy = e.kby; }
       const dur = e.pop0 ?? 0.5, gone = e.dead ? Math.max(0, Math.min(1, 1 - (e.pop ?? dur) / dur)) : 0, kb = still || !e.kbT ? 0 : 6 * K * Math.pow(e.kbT / 0.12, 3), shiver = !still && e.intent && (e.intentT ?? 0) < (e.tellD ?? 0.8) * 0.33 ? Math.sin(e.t * 62) * 1.3 : 0;
       fig.x = e.x + shiver + kb * (e.kbx ?? 0) + (e.dead && !still ? (g.hx ?? 0) * 26 * (1 - (1 - gone) ** 2) : 0); fig.y = e.y + e.d.r * 0.8 + kb * (e.kby ?? 0) * 0.6 + (e.dead && !still ? (g.hy ?? 0) * 18 * (1 - (1 - gone) ** 2) : 0);
       fig.dx = g.hdx ?? 0; fig.dy = g.hdy ?? 1; fig.r = r; fig.act = (act || g.lastAct || '') as typeof fig.act; fig.wind = e.fuse ? Math.max(0.05, Math.min(1, 1 - e.fuse / 0.8)) : e.intent ? Math.max(0.02, Math.min(1, 1 - (e.intentT ?? 0) / (e.tellD ?? 0.8))) : 0;
-      fig.since = g.since ?? 9; fig.charging = run; fig.hit = Math.min(1, (e.hitFlash ?? 0) / 0.09); fig.kx = g.hx ?? 0; fig.ky = g.hy ?? 0; fig.slump = (e.rec ?? 0) > 0 && (g.since ?? 9) > 0.3 ? 1 : 0;
+      fig.since = g.since ?? 9; fig.charging = busy; fig.run = still ? 0 : g.rn ?? 0; fig.hit = Math.min(1, (e.hitFlash ?? 0) / 0.09); fig.kx = g.hx ?? 0; fig.ky = g.hy ?? 0; fig.slump = (e.rec ?? 0) > 0 && (g.since ?? 9) > 0.3 ? 1 : 0;
       fig.born = e.emerge ? (still ? 1 : Math.max(0, 1 - e.emerge / 0.9)) : 1; fig.gone = gone; fig.dt = frameDt; fig.still = still;
-      pose.art = e.d.art; pose.col = e.d.elite || big || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; pose.lift = (e.k === 'imp' ? hover : 0) * (1 - gone);
-      pose.phase = g.gp ?? 0; pose.stride = run ? 1 : g.gs; pose.time = still ? 0 : e.t; pose.flash = e.dead ? Math.max(0, 0.8 - gone * 4) : fig.hit * 0.8; pose.burn = e.dead ? 1 : 0;
+      pose.art = e.d.art; pose.col = e.d.elite || big || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; const lift = e.air ? (still ? 30 : 150) * Math.sin(Math.PI * (1 - e.air / 0.5)) : e.k === 'imp' ? hover : 0; pose.lift = lift * (1 - gone);
+      pose.phase = g.gp ?? 0; pose.stride = run ? 1 : g.gs; pose.time = still ? 0 : e.t; pose.flash = e.dead ? Math.max(0, 0.8 - gone * 4) : fig.hit * (big ? 0.3 : 0.8); pose.burn = e.dead ? 1 : 0;
       const chill = !e.dead && (e.chill ?? 0) > 0;
       pose.ring = e.dead || e.emerge ? '' : chill ? '#bfe9ff' : (e.rec ?? 0) > 0 ? '#e6eefa' : roleCol(e); pose.ringRx = e.d.r * K * (chill ? 0.95 : 1.1); pose.ringRy = pose.ringRx * 0.78;
       pose.stun = froze && !e.dead ? (still ? 0.001 : 0.001 + e.t * 4) : 0; pose.fig = fig; r3!.foe(e, pose); pose.fig = undefined;
-      const bottom = e.y + e.d.r * 0.8; return [bottom - r3!.figTop(e.d.art, r) - hover * (e.k === 'imp' ? 1 : 0), bottom];
+      const bottom = e.y + e.d.r * 0.8; return [bottom - r3!.figTop(e.d.art, r) - lift, bottom];
     }
     function drawFoe3D(e: Enemy, im: HTMLImageElement, s: number, hover: number) {
       const fly = e.d.fly, K = r3!.foeK * (e.d.boss ? 0.82 : e.d.mini ? 0.86 : 1); // guardians are already large
@@ -2000,12 +2052,17 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // spread = three aim lines; burst = six short spokes; the guardians' summon (violet), volley and ring as before.
     // Every damaging tell is the same red; the colour never changes with the kind, so one rule reads them all.
     function drawTell(e: Enemy, dark = false) {
-      const dur = e.tellD ?? 1, k = Math.max(0, Math.min(1, 1 - (e.intentT ?? 0) / dur));
+      const dur = e.tellD ?? 1, k = e.air ? 1 : Math.max(0, Math.min(1, 1 - (e.intentT ?? 0) / dur));
       const big = e.d.boss || e.d.mini, FA = FOE_ATK[e.k];
       const col = e.intent === 'summon' ? '#b48cff' : '#ff4d6d';
-      const marks: { s: 0 | 1; a: number; len: number; wid: number }[] = [];
+      const marks: { s: 0 | 1; a: number; len: number; wid: number; x?: number; y?: number }[] = [];
       const a0 = e.vx !== undefined ? Math.atan2(e.vy!, e.vx) : 0;
-      if (e.intent === 'slam') { const R = big ? (e.d.boss ? 190 : 160) : FA?.r ?? 140; marks.push({ s: 0, a: 0, len: R, wid: R * 0.9 }); }
+      if (e.air || e.intent === 'leap') marks.push({ s: 0, a: 0, len: 150, wid: 135, x: e.tx, y: e.ty });
+      else if (e.intent === 'combo') marks.push({ s: 0, a: 0, len: 105, wid: 95, x: e.x + Math.cos(a0) * 75, y: e.y + Math.sin(a0) * 75 });
+      else if (e.intent === 'fissure') for (const da of e.enr ? [-0.45, 0, 0.45] : [0]) marks.push({ s: 1, a: a0 + da, len: 610, wid: 74 });
+      else if (e.intent === 'bounce') marks.push({ s: 1, a: a0, len: 420, wid: e.d.r * 1.6 });
+      else if (e.intent === 'spiral' || e.intent === 'burrow' || e.intent === 'rain') marks.push({ s: 0, a: 0, len: e.d.r + 45, wid: (e.d.r + 45) * 0.9 });
+      else if (e.intent === 'slam') { const R = big ? (e.d.boss ? 165 : 150) : FA?.r ?? 140; marks.push({ s: 0, a: 0, len: R, wid: R * 0.9 }); }
       else if (e.intent === 'summon') marks.push({ s: 0, a: 0, len: e.d.r + 70, wid: (e.d.r + 70) * 0.9 });
       else if (e.intent === 'charge') marks.push({ s: 1, a: a0, len: big ? 312 : (FA?.len ?? 236) + e.d.r, wid: e.d.r * 1.6 });
       else if (e.intent === 'lunge') marks.push({ s: 1, a: a0, len: (FA?.len ?? 150) + e.d.r, wid: e.d.r * 1.5 });
@@ -2016,7 +2073,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       else if (e.intent === 'ring') for (let i = 0; i < 10; i++) marks.push({ s: 1, a: i * Math.PI / 5 + e.t, len: 260, wid: 18 });
       if (r3 && !dark) {
         // In 3D the tell is a decal on the plates, under every figure.
-        for (const m of marks) r3.tell(m.s, e.x, e.y, m.a, m.len, m.wid, k, col);
+        for (const m of marks) r3.tell(m.s, m.x ?? e.x, m.y ?? e.y, m.a, m.len, m.wid, k, col);
         return;
       }
       // 2D (and the outline drawn over the dark of a dark room, so tells stay readable there).
@@ -2024,12 +2081,30 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const rgb = col === '#b48cff' ? 'rgba(180,140,255,' : 'rgba(255,77,109,';
       ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = rgb + '.9)';
       for (const m of marks) {
-        if (m.s === 0) { ctx.fillStyle = rgb + (dark ? '.08)' : '.14)'); ctx.beginPath(); ctx.ellipse(e.x, e.y, m.len, m.wid, 0, 0, 7); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = rgb + '.32)'; ctx.beginPath(); ctx.ellipse(e.x, e.y, m.len * k, m.wid * k, 0, 0, 7); ctx.fill(); }
+        const mx = m.x ?? e.x, my = m.y ?? e.y;
+        if (m.s === 0) { ctx.fillStyle = rgb + (dark ? '.08)' : '.14)'); ctx.beginPath(); ctx.ellipse(mx, my, m.len, m.wid, 0, 0, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = rgb + '.32)'; ctx.beginPath(); ctx.ellipse(mx, my, m.len * k, m.wid * k, 0, 0, 7); ctx.fill(); }
         else { ctx.save(); ctx.translate(e.x, e.y); ctx.scale(1, 0.8); ctx.rotate(m.a);
           ctx.fillStyle = rgb + (dark ? '.08)' : '.14)'); ctx.fillRect(0, -m.wid / 2, m.len, m.wid); ctx.strokeRect(0, -m.wid / 2, m.len, m.wid); ctx.fillStyle = rgb + '.34)'; ctx.fillRect(0, -m.wid / 2, m.len * k, m.wid); ctx.restore(); }
       }
       ctx.restore();
+    }
+    /** The guardians' marked spots: the mark fills until it goes off; a falling rock comes into sight in its last moments. */
+    function drawHaz() {
+      for (const e of enemies) if (e.dig && e.dig > 0.6 && e.dig < 1.6 && !e.dead) { const w = 1 + 0.12 * Math.sin(e.t * 22); if (r3) r3.tell(0, e.x, e.y, 0, 62 * w, 54 * w, 0.75, '#b48cff'); else { ctx.save(); ctx.strokeStyle = '#b48cff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(e.x, e.y, 62 * w, 54 * w, 0, 0, 7); ctx.stroke(); ctx.restore(); } } // the plates bulge where it digs
+      for (const z of haz) {
+        if (z.t > z.t0) continue; const k = 1 - z.t / z.t0;
+        if (r3) r3.tell(0, z.x, z.y, 0, z.r, z.r * 0.9, k, '#ff4d6d');
+        else { ctx.save(); ctx.fillStyle = `rgba(255,77,109,${0.12 + 0.25 * k})`; ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.9, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
+        if (z.k === 'fall' && z.t < 0.3 && !reduced()) { const hh = z.t / 0.3 * 420; at(z.x, z.y, 60); shardShape(z.x, z.y - hh, z.r * 0.36, 74, Math.PI, '#a86bff'); }
+      }
+    }
+    /** One crystal standing on (x, y): dark ink edge, a lit and a shaded face, in the Rift's violet. rot PI: point down. */
+    function shardShape(x: number, y: number, w: number, hgt: number, rot: number, col: string) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      const face = (pts: number[][], c: string) => { ctx.fillStyle = c; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * w, -q[1] * hgt) : ctx.moveTo(q[0] * w, -q[1] * hgt)); ctx.closePath(); ctx.fill(); };
+      ctx.strokeStyle = '#0b0f14'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); [[-0.55, 0], [-0.7, 0.62], [0.05, 1], [0.62, 0.55], [0.5, 0]].forEach((q, i) => i ? ctx.lineTo(q[0] * w, -q[1] * hgt) : ctx.moveTo(q[0] * w, -q[1] * hgt)); ctx.closePath(); ctx.stroke();
+      face([[-0.55, 0], [-0.7, 0.62], [0.05, 1], [-0.05, 0]], '#d9b8ff'); face([[-0.05, 0], [0.05, 1], [0.62, 0.55], [0.5, 0]], col); face([[0.22, 0], [0.3, 0.76], [0.62, 0.55], [0.5, 0]], '#5a2fa0'); ctx.restore();
     }
     // v16 spike traps: a slate plate at rest, an ember fill rising over the 0.7 s warning, red with spikes while up.
     function drawTraps() {
