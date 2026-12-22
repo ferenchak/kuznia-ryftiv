@@ -20,7 +20,7 @@ export interface RunOpts { deep?: boolean; hero: RunHero; depth: number; practic
   heroModel?: string;
   /** v36: the partner who fights beside the hero: attacks on its own, can't be hurt, joins in when the superpower fires. */
   mate?: { name: string; cls: string; art: string; atk: number; sp: Power; tier: number; model?: string };
-  /** v36: how short the pair is of the floor's power (1 = enough). Foes get that much tougher and hit that much harder. */
+  /** v36: how short the hero is of the floor's power (1 = enough). Foes get that much tougher and hit that much harder. */
   short?: number;
   /** delve: the depth's gold multiplier, so the gold in the HUD is the gold that is paid. */
   goldMul?: number;
@@ -39,7 +39,7 @@ export interface RunResult { rooms: number; floorCleared: boolean; seconds: numb
   oreRooms?: number }
 
 // ROOMS, floorRooms and roomKind live in rooms.ts so main.ts can use them without pulling in the run.
-import { floorRooms, needOf, roomKind } from './rooms';
+import { floorRooms, needPower, roomKind } from './rooms';
 import { accOf, backOf, CLOSE, dodge, prowl, STYLES, TELL, think, turnsFor, type BossAtk, type Mind, type Room, type Step } from './foeai';
 export { ROOMS, floorRooms, roomKind } from './rooms';
 /** v16 room types that change how a room plays (layout, floor, light or how foes arrive). */
@@ -275,9 +275,9 @@ interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?:
 interface Prop { x: number; y: number; r: number; art: number; s: number; block?: boolean; /** a crystal that breaks */ hp?: number; max?: number; hitT?: number }
 interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' }
 
-// v36: foes grow with the power a floor asks for (rooms.ts NEED), so a pair that meets it fights as hard as on floor 1.
-const floorHp = (d: number) => { const e = needOf(d); return Math.pow((10 + 0.6 * e) / 16, 0.95); };
-const floorDmg = (d: number) => Math.pow((100 + 4 * needOf(d)) / 140, 0.7);
+// v36: foes grow with the power a floor asks for (rooms.ts NEED), so a hero who meets it fights as hard as on floor 1.
+const floorHp = (d: number) => { const e = needPower(d); return Math.pow((10 + 0.6 * e) / 16, 0.95); };
+const floorDmg = (d: number) => Math.pow((100 + 4 * needPower(d)) / 140, 0.7);
 export function runRift(o: RunOpts): Promise<RunResult> {
   return new Promise(resolve => {
     const delve = o.mode === 'delve';

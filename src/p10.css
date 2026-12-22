@@ -88,3 +88,9 @@ html body .holdrun .hr-roomw { position: relative; }
 .hr-next { position: absolute; left: 0; top: calc(100% + 3px); font: 600 13px/1 var(--ui); color: #d6dbe4; text-shadow: 0 1px 2px #000c; white-space: nowrap; pointer-events: none; }
 .hr-next[data-k="boss"] { color: #ff8a7c; } .hr-next[data-k="mini"] { color: #ffb35a; } .hr-next[data-k="elite"] { color: #c8a8ff; }
 .hr-next[data-k="treasure"] { color: #ffc247; } .hr-next[data-k="rest"] { color: #ffd27a; }
+/* The chest is a button too: the whole picture opens it. */
+.vh16 .vh36-tap { position: absolute; inset: 20% 14% 22%; z-index: 4; border: 0; border-radius: 28px; background: none; cursor: pointer; }
+.vh16 .vh36-tap:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+.vh16-ui .vh16-why + .vh16-open { margin-top: 0; }
+/* Phones: the whole chest stands above the odds card, its lock and doors in view. */
+@media (max-aspect-ratio: 3/4) { html body .vh16 .vh16-chest .chest-img { translate: 0 -11vh; } html body .vh16 .vh16-chest::after { translate: -50% -11vh; } .vh16 .vh36-tap { inset: 18% 10% 34%; } }

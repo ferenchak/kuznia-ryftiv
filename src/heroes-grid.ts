@@ -32,10 +32,10 @@ export function heroesView() {
   ${F.seg === 'gear' ? gearSide() : F.seg === 'heroes' ? heroesSide(top) : inventoryView()}`;
 }
 
-// v36 Gear: every hero wears their own four pieces. The rail on top picks the hero (the pair who go into the Rift come
+// v36 Gear: every hero wears their own four pieces. The rail on top picks the hero (the one who goes into the Rift comes
 // first); under the hero hangs the arsenal of their trade, four weapons to collect. The hero stands in the middle with weapon and armour on the left, amulet and tool on the right; your gear lies below.
 function gearSide() {
-  const S = G.S, h = G.gearHero(), kit = G.kit(h), pr = G.pair();
+  const S = G.S, h = G.gearHero(), kit = G.kit(h), pr = [G.riftHero()].filter((x): x is CHero => !!x);
   const slot = (k: typeof SLOTS[number]) => {
     const it = S.items.find(x => x.id === kit[k]);
     const top = h && G.bestFor(h, k), better = !!top && ip(top) > (it ? ip(it) : 0);
@@ -57,7 +57,7 @@ function gearSide() {
     <ul>${([0, 1, 2, 3] as const).map(r => { const has = (S.arms ?? []).includes(armKey(h.cls, r)); return `<li class="${has ? 'on' : ''}" style="--tc:${RARITY_COLOR[r]}"><span>${limg(`item-${armIcon(h.cls, r)}-sm`, '', '')}</span><b>${has ? ARSENAL[h.cls][r] : RARITY[r]}</b></li>`; }).join('')}</ul>
     <p class="ar-n">${got === 4 ? `The set is whole: every ${trade} has +${4 * ARM_BONUS} power.` : `Gear chests hold them. Each one found gives every ${trade} +${ARM_BONUS} power for good.`}</p></div>` : '';
   return `<section class="gr" aria-label="Your gear">
-    ${rail.length > 1 ? `<div class="gr-rail" role="radiogroup" aria-label="Whose gear">${rail.map(x => `<button role="radio" aria-checked="${x === h}" class="${x === h ? 'on' : ''} ${pr.includes(x) ? 'in' : ''}" data-gh="${x.id}" style="--tc:${TIER_COLOR[x.rarity]}" aria-label="${esc(short(x.name))}, power ${G.heroPower(x)}${x === pr[0] ? ', leads' : x === pr[1] ? ', partner' : ''}"><span>${limg(G.heroCut(x), '', '')}</span><b>${G.heroPower(x)}</b></button>`).join('')}</div>` : ''}
+    ${rail.length > 1 ? `<div class="gr-rail" role="radiogroup" aria-label="Whose gear">${rail.map(x => `<button role="radio" aria-checked="${x === h}" class="${x === h ? 'on' : ''} ${pr.includes(x) ? 'in' : ''}" data-gh="${x.id}" style="--tc:${TIER_COLOR[x.rarity]}" aria-label="${esc(short(x.name))}, power ${G.heroPower(x)}${x === pr[0] ? ', goes into the Rift' : ''}"><span>${limg(G.heroCut(x), '', '')}</span><b>${G.heroPower(x)}</b></button>`).join('')}</div>` : ''}
     <div class="gr-doll" style="--tc:${h ? TIER_COLOR[h.rarity] : '#3a4252'}">
       <div class="gr-col">${slot('weapon')}${slot('armor')}</div>
       <div class="gr-hero">${h ? `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'gr-cut', '')}` : ''}

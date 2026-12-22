@@ -119,7 +119,7 @@ const WHAT: Record<string, [string, string]> = {
   key: ['A Bridge key, cut on the bridge and bought on the Market.', 'Opens a Hero chest: the only source of Mythic and Legendary heroes.'],
   chest: ['A Resource chest, a supply chest won from guardians. Bound to you, never sold.', 'Ore, gold, Rift Dust and sometimes a scroll. Open it with a Guild key.'],
   gchest: ['A Gear chest, a supply chest won from guardians. Bound to you, never sold.', 'Two weapons or armour pieces and a relic. Open it with a Guild key.'],
-  hchest: ['A Hero chest, earned by passing the testnet trial on floor 3.', 'One hero from the public pool of 10,000, any tier. Open it in the Temple, no key needed.'],
+  hchest: ['A Hero chest, won from the guardian of floor 3.', 'One hero from the public pool of 10,000, any tier. Open it in the Temple, no key needed.'],
 };
 function openEntry(key: string) {
   if (key.startsWith('it:')) return openItem(key.slice(3));

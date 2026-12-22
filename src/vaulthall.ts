@@ -13,13 +13,15 @@ import { closeBtn, limg, sheet } from './grid';
 // Inventory (inventory.ts supplyHTML), opened with Guild keys.
 export type ChestKind = 'hero' | 'gear' | 'res';
 export const KIND_INFO: Record<ChestKind, { name: string; what: string; key: string }> = {
-  hero: { name: 'Hero chest', what: 'One hero from the public pool of 10,000. Any tier can come out; the odds are what is left in the pool.', key: 'Testnet trial, then a Bridge key' },
+  hero: { name: 'Hero chest', what: 'One hero from the public pool of 10,000. Any tier can come out; the odds are what is left in the pool.', key: '5 Guild keys or a Bridge key' },
   gear: { name: 'Gear chest', what: 'Two pieces of weapons or armour and a relic.', key: 'Guild key' },
   res: { name: 'Resource chest', what: 'Ore, gold, Rift Dust, sometimes a Rift Heart.', key: 'Guild key' },
 };
+/** What a Hero chest costs in Guild keys, for those without a Bridge key. */
+export const HERO_KEYS = 5;
 export function chestCounts() {
   const S = G.S, gear = Math.min(S.chests, S.gearCh ?? 0);
-  return { hero: (S.hchest ?? 0) + (S.keys > 0 && S.pool.some(n => n > 0) ? S.keys : 0), gear, res: S.chests - gear } as Record<ChestKind, number>;
+  return { hero: (S.hchest ?? 0) + (S.pool.some(n => n > 0) ? S.keys + Math.floor((S.bkeys ?? 0) / HERO_KEYS) : 0), gear, res: S.chests - gear } as Record<ChestKind, number>;
 }
 /** The pool's live odds, one line per tier, for the Temple and the odds sheet. */
 export function poolOdds() {
@@ -30,23 +32,23 @@ const pct = (x: number) => x >= 10 ? x.toFixed(0) : x >= 0.1 ? x.toFixed(1) : x.
 export function vaultView() {
   const S = G.S, n = chestCounts().hero, free = S.hchest ?? 0;
   const dev = `${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free Guild key</button>'}${!S.betaChest && S.items.length ? '<button class="btn sm" id="claim">Claim beta chest</button>' : ''}`;
-  const why = S.flags.tnPass ? 'A Bridge key opens the next Hero chest.' : 'Pass the testnet trial: drive back the guardian of floor 3.';
+  const gk = S.bkeys ?? 0, need = HERO_KEYS - gk;
   const odds = poolOdds().map(o => `<li style="--rc:${o.color}"><b>${o.name}</b><em>${pct(o.pct)}%</em></li>`).join('');
   return `<section class="vh16 vh27 vh28" aria-labelledby="vh16-t">
     <div class="vh16-hall" aria-hidden="true"><picture><source media="(min-aspect-ratio: 1/1)" srcset="/img/v20/temple-wide.webp"><img class="vh16-bg v20-temple" src="/img/v20/temple-tall.webp" alt="" decoding="async"></picture><span class="vh16-vig"></span>
       <span class="vh16-shafts"><i></i><i></i><i></i><i></i><i></i></span><canvas class="vh16-motes"></canvas><span class="vh16-floor"></span></div>
     <h1 id="vh16-t" class="vh16-title">Temple of Keys</h1>
     <div class="vh16-centre">
-      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? '' : 'empty'}"><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v35/chest-hero.webp?v=2" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v35/chest-hero-open.webp?v=2" alt="" decoding="async"><div class="burst"></div></div>
+      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v35/chest-hero.webp?v=2" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v35/chest-hero-open.webp?v=2" alt="" decoding="async"><div class="burst"></div></div>
     </div>
     <div class="vh16-ui">
       <div class="vh28-card"><p class="vh27-what"><b>Hero chest${n ? ` ×${n}` : ''}</b><small>Odds from the pool of 10,000</small></p>
       <ul class="vh28-odds" aria-label="Odds of the next Hero chest">${odds}</ul></div>
-      ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">Open the Hero chest<small>${free ? `Testnet trial reward, ${free} waiting` : 'Uses a Bridge key'}</small></button></div>`
-        : S.flags.tnPass && S.keysBought < KEY_LIMIT_PER_WALLET ? '<div class="vh16-open"><button class="btn big vh28-buy" data-tab="market">Buy a Bridge key<small>It opens the next Hero chest</small></button></div>' : `<p class="vh16-why">${why}</p>`}
+      ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">Open the Hero chest<small>${free ? `A gift, ${free} waiting` : S.keys > 0 ? `Uses a Bridge key, ${S.keys} left` : `Uses ${HERO_KEYS} of your ${gk} Guild keys`}</small></button></div>`
+        : `<p class="vh16-why">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it. Daily tasks and deep runs give them.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${HERO_KEYS}</small></button></div>`}
       <div class="vh16-more">
         <button class="vh16-link" id="vh-odds">Pool and rules</button>
-        ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : n ? '<button class="vh16-link" data-tab="market">Buy a Bridge key</button>' : ''}
+        ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Buy a Bridge key</button>'}
         ${dev && /[?&]dev\b/.test(location.search) ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
       </div>
     </div>
@@ -58,7 +60,7 @@ function oddsSheet() {
     <h3 class="sh28-h">Hero chest</h3>
     <p class="sh16-line">One Hero chest for everyone. It holds one hero, drawn from a fixed public pool of 10,000 that is never refilled: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each tier is what is left of it in the pool.</p>
     <div class="pool vh16-pool">${poolOdds().map(o => `<div class="prow" style="--rc:${o.color}"><b>${o.name}</b><span class="pbar"><i style="width:${o.left / o.of * 100}%"></i></span><small>${o.left.toLocaleString('en')} left</small><em>${pct(o.pct)}%</em></div>`).join('')}</div>
-    <p class="sh16-line">The first Hero chest is the reward for passing the testnet trial (the guardian of floor 3). After that a Bridge key opens one. A hero from a Hero chest cannot be traded for 30 days.</p>
+    <p class="sh16-line">${HERO_KEYS} Guild keys or one Bridge key open it. The first guardian of floor 3 you drive back also gives one free. A hero from a Hero chest cannot be traded for 30 days.</p>
     <h3 class="sh28-h">Supply chests</h3>
     <p class="sh16-line">They live in the Inventory and open with a Guild key.</p>
     <p class="sh16-line"><b>Gear chest:</b> two pieces of weapons or armour and a relic. Each piece is Common 60%, Rare 30%, Mythic 9% or Legendary 1%.</p>
@@ -111,5 +113,9 @@ function motes(cv: HTMLCanvasElement, chest: HTMLElement | null) {
 export function bindVault(app: HTMLElement) {
   const hall = app.querySelector<HTMLElement>('.vh16'); if (!hall) { if (M.raf) stop(); return; }
   const cv = hall.querySelector<HTMLCanvasElement>('.vh16-motes'); if (cv) motes(cv, hall.querySelector<HTMLElement>('#chestart'));
+  // The chest itself is the biggest thing on the screen, so it answers a tap: it opens, or its lock rattles.
+  hall.querySelector<HTMLElement>('#vh-tap')?.addEventListener('click', () => { const b = document.getElementById('open'); if (b) { b.click(); return; } sfx('thump');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) hall.querySelector<HTMLElement>('.chest-shut')?.animate([0, -7, 6, -4, 3, 0].map(x => ({ translate: `${x}px 0` })), { duration: 320 });
+    hall.querySelector<HTMLElement>('.vh16-why')?.animate([{ background: '#5a3a18' }, { background: '#141824e0' }], { duration: 900 }); });
   document.getElementById('vh-odds')?.addEventListener('click', () => { sfx('tap'); oddsSheet(); });
 }
