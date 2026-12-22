@@ -47,5 +47,5 @@
 @media (min-width: 1000px) {
   .gr { grid-template-rows: repeat(4, auto) 1fr; row-gap: 12px; }
   .gr > * { grid-column: 2; min-width: 0; }
-  .gr > .gr-doll { grid-column: 1; grid-row: 1 / 6; position: sticky; top: 12px; }
+  .gr > .gr-doll { grid-column: 1; grid-row: 1 / 6; position: sticky; top: calc(var(--safe-t, 0px) + var(--hud-h, 60px) + 12px); }
 }

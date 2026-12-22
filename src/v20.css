@@ -328,3 +328,9 @@ body:has(.t3-movebar) .g38-strip, body:has(.t3-movebar) .hub-rift, body:has(.t3-
 .t3 .plaque:not(.has-take):not(.tapq) b { position: static; width: auto; height: auto; overflow: visible; clip-path: none;
   font: 650 12px/1.15 var(--ui); color: #f6f1e6; letter-spacing: .01em; text-shadow: 0 1px 1px #000, 0 0 5px #000, 0 0 9px #141824; }
 .t3 .plaque:not(.has-take):not(.tapq):not(:has(i)):not(:has(small)) { display: inline-flex; }
+/* v39: the room chests on the Rift line are big and lit enough to be seen as chests; the next one stands out. */
+.rs-rail .rs-chest, .rs-rail .rs-chest:last-child { width: 48px; left: calc(var(--at) - 24px); }
+.rs-rail .rs-chest img { width: 48px; height: 45px; }
+.rs-rail .rs-chest:not(.done):not(.ready):not(.next) img { filter: saturate(.75) brightness(.85); }
+.rs-rail .rs-chest.next img { filter: brightness(1.12) drop-shadow(0 0 7px #ffb35a80); }
+@media (max-width: 400px) { .rs-rail .rs-chest, .rs-rail .rs-chest:last-child { width: 42px; } .rs-rail .rs-chest { left: calc(var(--at) - 21px); } .rs-rail .rs-chest:last-child { left: calc(100% - 25px); } .rs-rail .rs-chest img { width: 42px; height: 39px; } }

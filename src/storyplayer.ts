@@ -36,7 +36,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   let front = 0, want = '';
   const show = (id: string, i: number) => {
     const src = shotOf(id, i); if (src === want) return Promise.resolve(); want = src; const back = pics[1 - front], paint = /^tale(\d)$/.exec(id); back.src = paint ? `/art/v3/story-${paint[1]}.webp?r=11` : src; // the opening has its three paintings
-    return back.decode().catch(() => { back.src = src; return back.decode(); }).catch(() => { /* a missing picture leaves the last one standing */ }).then(() => { if (dead || want !== src || !back.naturalWidth) return; front = 1 - front; pics[front].classList.remove('gone'); pics[1 - front].classList.add('gone'); });
+    return back.decode().catch(() => { back.src = src.replace('-4k.', '-w.'); return back.decode(); }).catch(() => { /* a missing picture leaves the last one standing */ }).then(() => { if (dead || want !== src || !back.naturalWidth) return; front = 1 - front; pics[front].classList.remove('gone'); pics[1 - front].classList.add('gone'); });
   };
   const ahead = (id: string, i: number) => { if (i < (parts.find(p => p.id === id)?.text.length ?? 0)) new Image().src = shotOf(id, i); };
   bClose.setAttribute('aria-label', o.tale ? 'Skip the story' : 'Close');
