@@ -14,3 +14,5 @@
 .hu .hu-odds { gap: 4px 14px; margin-bottom: 8px; font-size: 12.5px; }
 @media (max-width: 480px) { .hu .hu-odds.hu-odds { display: grid; grid-template-columns: auto auto; justify-content: start; font-size: 13px; } .hu-odds.hu-odds i { display: block; width: 9px; height: 9px; } }
 @media (max-width: 480px) { .hu-row.c .hu-name { white-space: nowrap; gap: 5px; } .hu-row.c .hu-name > small { display: none; } .du-r small { font-size: 12px; } }
+.super:has(.sp-try) { grid-template-columns: 48px 1fr auto; } .super .sp-try { align-self: center; min-height: 40px; }
+.holdrun.trial :is(.hr-roomw, .hr-stats, .hr-xpw .hr-lv, .hr-xp, .hr-side) { visibility: hidden; }

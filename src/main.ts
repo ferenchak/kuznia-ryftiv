@@ -39,7 +39,7 @@ import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type Rs
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
 import { G, type Ctx as Ctx16 } from './ctx';
 import { marketView as marketView16, bindMarket } from './market';
-import { heroesView, bindHeroes, openGear, showInventory } from './heroes-grid';
+import { heroesView, bindHeroes, openGear, showInventory, openHero } from './heroes-grid';
 import { vaultView, bindVault, chestCounts, HERO_KEYS } from './vaulthall';
 import { relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
 import { lookOf } from './powerfx';
@@ -231,7 +231,7 @@ const GROW = [2, 3, 4, 6, 8];
 const growOf = (h: { rarity: number }) => GROW[h.rarity] ?? 2;
 const foundArm = (i: { cls?: HeroClass; rarity: Rarity }) => { if (!i.cls) return false; const k = armKey(i.cls, i.rarity); if ((S.arms ??= []).includes(k)) return false; S.arms.push(k); return true; };
 // v16: stat steps add +1 power each, gear levels add to the item's power (upgrades.ts).
-const heroPower = (h: Hero) => h.base + growOf(h) * ((h.lvl ?? 1) - 1) + heroStats(h).power + relicPower() + ARM_BONUS * foundArms(S.arms, h.cls) + Math.round(Object.values(h.gear ?? {}).reduce((a, id) => { const it = S.items.find(i => i.id === id); return a + (it ? itemPower(it) : 0); }, 0) * (h.hid === 'bor' ? 1.1 : 1));
+const heroPower = (h: Hero) => h.base + growOf(h) * ((h.lvl ?? 1) - 1) + heroStats(h).power + relicPower() + ARM_BONUS * foundArms(S.arms, h.cls) + Math.round(Object.values(h.gear ?? {}).reduce((a, id) => { const it = S.items.find(i => i.id === id); return a + (it ? itemPower(it) : 0); }, 0) * (h.hid === 'bor' ? 1.1 : h.hid === 'zoryana' ? 1.2 : 1));
 // Away: on the expedition or on a sent raid (raids.ts). Away heroes skip runs, the raid squad and the market.
 const onExped = (id: string) => !!S.exped?.heroes.includes(id) || onRaid(id);
 const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === h.id) && !onExped(h.id)).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
@@ -1235,6 +1235,17 @@ async function duelRun(h: Hero, r: Rival) {
     app.inert = false; duelResult(h, r, out.floorCleared, out.seconds, DUEL, capGold);
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
 }
+/** v37: a hero's superpower, tried out on foes that keep coming. Costs nothing, pays nothing. */
+async function trialRun(id: string) {
+  const h = S.heroes.find(x => x.id === id); if (!h || holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('power_tried', { hero: h.hid ?? h.cls });
+  try {
+    const mod = await import('./rift').catch(() => null); if (!mod) { toast('The practice hall did not load. Check your connection and try again.', 'warn'); render(); return; }
+    await new Promise(f => setTimeout(f, 240)); app.inert = true;
+    await mod.runRift({ hero: runHero(h), trial: true, depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, mode: 'delve', floorName: 'Practice hall',
+      enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
+    render(); openHero(id);
+  } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
+}
 async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: 'delve' | 'hold' | 'deep') {
   const hs = holdState();
   // ?debug3d room jumps are test runs: they cost nothing and pay nothing
@@ -1742,7 +1753,7 @@ async function smelt() {
 async function smeltInner() {
   const used = [...mix], els = used.map(k => k.split(':')[0] as El), rars = used.map(k => +k.split(':')[1]), rec = RECIPES.find(r => r.key === recipeKey(els)); if (!rec) return;
   track('forge_started', { materials: used.length, heart: heart.on });
-  const quality = await strikeGame((18 + rnd() * 12) * (1 + 0.03 * (S.bld?.furnace ?? 1)), n => track('forge_strike', { result: n >= 80 ? 'good' : n >= 50 ? 'mid' : 'bad' }));
+  const quality = await strikeGame((18 + rnd() * 12) * (1 + 0.03 * (S.bld?.furnace ?? 1)) * (S.heroes.some(h => h.hid === 'yevka') ? 1.05 : 1), n => track('forge_strike', { result: n >= 80 ? 'good' : n >= 50 ? 'mid' : 'bad' }));
   used.forEach(k => { S.mats[k]--; }); mix.length = 0;
   let rarity = Math.min(2, Math.floor((rars.reduce((a, b) => a + b, 0) / rars.length) + (quality >= 90 ? 0.5 : 0))) as Rarity;
   let serial: number | undefined;
@@ -2016,7 +2027,7 @@ function fuse(keepId: string) {
 const powImg = (hid: string | undefined, kind: PKind) => `<img class="pw-img" src="/img/v37/pw-${lookOf(hid, kind).prop}.webp" alt="" width="44" height="44">`;
 function superHTML(h: Hero) {
   const p = powerOf(h);
-  return `<div class="super"><span class="sp-ic pic" aria-hidden="true">${powImg(h.hid, p.kind)}</span><div><b>${p.name}</b><p>${p.text}</p><small><span>Every ${Math.max(3, p.cd - h.rarity)}&nbsp;s</span><span>${p.passive}</span></small></div></div>`;
+  return `<div class="super"><span class="sp-ic pic" aria-hidden="true">${powImg(h.hid, p.kind)}</span><div><b>${p.name}</b><p>${p.text}</p><small><span>Every ${Math.max(3, p.cd - h.rarity)}&nbsp;s</span><span>${p.passive}</span></small></div>${onExped(h.id) ? '' : `<button class="btn sm sp-try" data-try="${h.id}">Try it</button>`}</div>`;
 }
 function levelHTML(h: Hero) {
   const l = h.lvl ?? 1, cap = lvlCap(), c = lvlCost(h), ok = S.gold >= c.gold && (S.dust ?? 0) >= c.dust;
@@ -2363,6 +2374,7 @@ Object.assign(G, {
   S, save, render, toast, ART, img, svg, ICON, modal, closeModal, bindArt, heroCut, heroPower, superHTML, top3, onExped, listed, worn,
   offers, heroValue, itemValue, exchLeft, exchBudget, saleDelay, uidGen, go: (t: string) => go(t as Tab), heroModel, stage3d, gearPicker, kit: h => kit(h ? S.heroes.find(x => x.id === h.id) : undefined), autoEquip, riftHero: leadHero, gearHero, wearerOf, equip: (h, i) => equip(h as Hero, i as Item), takeOff, growOf, bestFor: (h, s) => bestFor(h as Hero, s), foundArm: i => foundArm(i as Item), fuse, lvlCap, lvlCost,
   level, guildName, bl, found, squadPower, buildingSheet, oddsTable, expedHTML, seeded, dayKey,
+  tryPower: (id: string) => void trialRun(id),
   runHero: (id: string) => { holdState().last = id; save(); holdStart(); },
 } satisfies Ctx16);
 // v16 economy bridge (econ.ts): energy, Minisol, upgrades, gifts and sent raids read the game through this.

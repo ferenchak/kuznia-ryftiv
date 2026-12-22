@@ -339,7 +339,7 @@ export interface Power { name: string; text: string; cd: number; kind: PKind; v:
 export const POWERS: Record<string, Power> = {
   bor: { name: 'Second Arm', text: 'Slam the ground: 300% damage around you, stuns for 1.5\u00a0s.', cd: 14, kind: 'burst', v: 3, r: 150, t: 1.5, passive: 'Gear power +10%' },
   hnat: { name: 'Chimney Blaze', text: 'Leave a trail of fire for 6\u00a0s, 40% damage a second.', cd: 16, kind: 'zone', v: 0.4, r: 70, t: 6, passive: 'Burn damage +20%' },
-  ostap: { name: 'Twin Hammers', text: 'Every attack hits twice for 8\u00a0s.', cd: 20, kind: 'buff', v: 2, t: 8, passive: '+15% damage to elites' },
+  ostap: { name: 'Twin Hammers', text: 'Twin hammers double all damage for 8\u00a0s.', cd: 20, kind: 'buff', v: 2, t: 8, passive: '+15% damage to elites' },
   lira: { name: 'Overclock', text: 'A bolt chains through 6 enemies for 200%.', cd: 12, kind: 'fan', v: 2, n: 6, passive: '+1 chain on attacks' },
   mia: { name: 'Signal Jam', text: 'Slow every enemy within 6\u00a0m by 60% for 4\u00a0s.', cd: 15, kind: 'control', v: 0.6, r: 260, t: 4, passive: 'Enemy shots 15% slower' },
   vira: { name: 'Rewrite', text: 'Erase up to 8 enemies into glyphs that burst for 250%.', cd: 26, kind: 'burst', v: 2.5, r: 330, n: 8, passive: 'One free card reroll per run' },
@@ -354,7 +354,7 @@ export const POWERS: Record<string, Power> = {
   kael: { name: 'Last Stand', text: 'Take 70% less damage and reflect 50% for 8\u00a0s.', cd: 24, kind: 'buff', v: 0.3, t: 8, passive: 'Health +40%' },
   olena: { name: 'Field Dressing', text: 'Heal 35% of your health over 3\u00a0s.', cd: 18, kind: 'heal', v: 0.35, t: 3, passive: '+1 health a second' },
   ruzha: { name: 'Bee Swarm', text: 'Bees sting 3 enemies for 50% a second for 8\u00a0s.', cd: 20, kind: 'summon', v: 0.5, t: 8, n: 3, passive: 'Heal pickups +30%' },
-  marta: { name: 'Lightstitch', text: 'Stitch 5 enemies together; a hit on one hits all, 6\u00a0s.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
+  marta: { name: 'Lightstitch', text: 'Stitch 5 enemies together for 6\u00a0s: 60% of a hit on one lands on the rest.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
   pylyp: { name: 'Spider Drone', text: 'His spider gathers drops and shoots for 60% for 15\u00a0s.', cd: 20, kind: 'summon', v: 0.6, t: 15, n: 1, passive: 'Pickup radius +40%' },
   yevka: { name: 'Bellows Blast', text: 'A cone of forge wind: 150% damage, pushes enemies back.', cd: 12, kind: 'burst', v: 1.5, r: 200, passive: 'Strike zone in the Furnace +5%' },
   taras: { name: 'Quench', text: 'Freeze every enemy on screen for 2.5\u00a0s.', cd: 22, kind: 'control', v: 1, r: 9000, t: 2.5, passive: 'Frozen enemies drop ore 10% more' },
