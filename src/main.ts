@@ -307,11 +307,12 @@ function go(t: Tab) {
   if (tab === 'home' && coachVisit) { coachVisit = false; try { sessionStorage.setItem('rf-coach', '1'); } catch { /* storage */ } }
   tab = t; openRift = null; history.replaceState(null, '', '#' + t); syncTopHash();
   if (t === 'story') { S.flags.readCh = S.seenCh.length; save(); } sfx('tap'); track('tab_viewed', { tab: t });
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown>; skipTransition(): void } };
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<unknown>; finished: Promise<unknown>; skipTransition(): void } };
   if (doc.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const vt = doc.startViewTransition(() => render());
     // while the pages cross over, the browser gives every touch to the page itself: a quick second tap still finds its button
-    const late = (e: MouseEvent) => { if (e.target !== document.documentElement) return; vt.skipTransition(); vt.finished.catch(() => 0).then(() => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('button, a'); b?.focus({ preventScroll: true }); b?.click(); }); };
+    vt.ready.catch(() => 0);
+    const late = (e: MouseEvent) => { if (e.target !== document.documentElement) return; vt.skipTransition(); vt.finished.catch(() => 0).then(() => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.dock button'); b?.focus({ preventScroll: true }); b?.click(); }); };
     document.addEventListener('click', late); vt.finished.catch(() => 0).then(() => document.removeEventListener('click', late));
   }
   else render();
@@ -688,7 +689,7 @@ function homeView() {
     const tBtn = (id: BId) => {
       const d = bDef(id), l = bl(id), b = building(id), g = upgradeGate(id), locked = !l && bl('keep') < d.opens;
       // Something to take (a finished upgrade, ore, a haul) is a suffix on the plaque itself, not a chip above it.
-      const take = id === 'gate' && ((S.raid && raidDone() && !raidAlert()) || raidsReady()) ? 'Haul ready' : b && Date.now() >= b.ends ? 'Tap' : !b && id === 'sluice' && l && sluiceStore().ore ? 'Collect' : '';
+      const take = id === 'gate' && ((S.raid && raidDone() && !raidAlert()) || raidsReady()) ? 'Haul ready' : b && Date.now() >= b.ends ? 'Finish' : !b && id === 'sluice' && l && sluiceStore().ore ? 'Collect' : '';
       const tag = take ? '' : id === 'gate' && S.raid && raidAlert() ? '<span class="btag alert">Event</span>'
         : b ? buildBar(b)
         : id === 'gate' && S.raid ? '<span class="btag timer-static">On a raid</span>'

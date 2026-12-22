@@ -15,7 +15,7 @@ interface Look {
   img: string; glow: string; iw: number; ih: number;
   /** half width of a rune plot, as a share of the painting's width; plots are drawn this flat */
   rx: number; flat: number;
-  keep: P; keepR: number; /** the ring road's radius round the Keep, likewise */ road: number; /** the arena floor's radius, as a share of the picture's width */ floor: number; rift: P; npc: P;
+  keep: P; keepR: number; /** the painted cable road round the Keep, from the Ore Sluice's side past the steps to the Relic Hall's */ road: P[]; /** the arena floor's radius, as a share of the picture's width */ floor: number; rift: P; npc: P;
   /** the island with its buildings, x0 y0 x1 y1: the view keeps all of it in sight at zoom 1 */
   box: [number, number, number, number];
   /** the same once the south shelf, then the far ledge, have docked */
@@ -27,15 +27,15 @@ interface Look {
 }
 const LOOKS: Record<'wide' | 'tall', Look> = {
   wide: { img: '/img/v29/town-wide.webp?v=1', glow: '/img/v29/town-wide-glow.webp?v=1', iw: 1600, ih: 1000, rx: 0.072, flat: 0.52,
-    keep: [0.503, 0.47], keepR: 0.15, road: 0.172, floor: 0.1145, rift: [0.855, 0.172], npc: [0.515, 0.70], box: [0.14, 0.06, 0.92, 0.97], boxLand: [[0.02, 0.06, 0.92, 0.98], [0.02, 0.06, 1.05, 0.98]],
+    keep: [0.503, 0.47], keepR: 0.15, road: [[0.350, 0.335], [0.330, 0.39], [0.320, 0.46], [0.326, 0.53], [0.350, 0.595], [0.395, 0.648], [0.45, 0.672], [0.515, 0.676], [0.575, 0.678], [0.625, 0.655], [0.663, 0.60], [0.682, 0.53], [0.682, 0.455], [0.672, 0.385], [0.652, 0.335]], floor: 0.1145, rift: [0.855, 0.172], npc: [0.515, 0.738], box: [0.14, 0.06, 0.92, 0.97], boxLand: [[0.02, 0.06, 0.92, 0.98], [0.02, 0.06, 1.05, 0.98]],
     slots: [[0.393, 0.206], [0.593, 0.204], [0.230, 0.352], [0.805, 0.424], [0.217, 0.600], [0.786, 0.642], [0.402, 0.800], [0.623, 0.800],
       [0.085, 0.900], [0.215, 0.900], [0.945, 0.600], [0.945, 0.740]],
-    pads: [[0.280, 0.760], [0.750, 0.820], [0.300, 0.475], [0.710, 0.250], [0.700, 0.420], [0.150, 0.440], [0.510, 0.900], [0.900, 0.400]] },
+    pads: [[0.280, 0.760], [0.750, 0.820], [0.274, 0.464], [0.710, 0.250], [0.727, 0.515], [0.150, 0.440], [0.510, 0.900], [0.900, 0.400]] },
   tall: { img: '/img/v29/town-tall.webp?v=1', glow: '/img/v29/town-tall-glow.webp?v=1', iw: 1080, ih: 1935, rx: 0.10, flat: 0.52,
-    keep: [0.4945, 0.3735], keepR: 0.21, road: 0.222, floor: 0.1645, rift: [0.723, 0.118], npc: [0.36, 0.52], box: [0.02, 0.08, 0.985, 0.82], boxLand: [[0.02, 0.08, 0.985, 0.82], [0, 0.08, 0.985, 0.82]],
+    keep: [0.4945, 0.3735], keepR: 0.21, road: [[0.290, 0.280], [0.240, 0.318], [0.210, 0.365], [0.208, 0.410], [0.245, 0.452], [0.305, 0.484], [0.385, 0.500], [0.47, 0.502], [0.555, 0.500], [0.64, 0.486], [0.71, 0.455], [0.752, 0.41], [0.757, 0.36], [0.735, 0.315], [0.695, 0.285]], floor: 0.1645, rift: [0.723, 0.118], npc: [0.355, 0.518], box: [0.02, 0.08, 0.985, 0.82], boxLand: [[0.02, 0.08, 0.985, 0.845], [0, 0.08, 0.985, 0.845]],
     slots: [[0.374, 0.198], [0.725, 0.246], [0.163, 0.311], [0.875, 0.451], [0.130, 0.485], [0.700, 0.556], [0.313, 0.624], [0.632, 0.688],
-      [0.430, 0.775], [0.700, 0.775], [0.100, 0.640], [0.100, 0.7175]],
-    pads: [[0.500, 0.530], [0.485, 0.600], [0.200, 0.400], [0.790, 0.360], [0.850, 0.530], [0.845, 0.595], [0.470, 0.710], [0.820, 0.665]] },
+      [0.430, 0.798], [0.700, 0.798], [0.108, 0.632], [0.108, 0.722]],
+    pads: [[0.500, 0.547], [0.485, 0.600], [0.150, 0.385], [0.845, 0.355], [0.850, 0.530], [0.845, 0.595], [0.470, 0.710], [0.820, 0.665]] },
 };
 const CORE = 8;
 /** Where each building stands until the player moves it: the most used ones on the front plots. */
@@ -47,13 +47,13 @@ const SMALL = new Set(['armory', 'shrine', 'workshop', 'beacon', 'plot']);
 const TAP = 0.42, growth = (sc: number) => 0.94 + (Math.min(1.24, sc) - 0.92) * 0.375;
 /** Buildings that are animated 3D plazas (plaza3d.ts). Their still is a frame of the same model, cropped the same way, so
  *  it stands in while the model loads, under reduced data, and without WebGL. */
-interface Live { /** model name in /models/plaza */ name: string; still: string; /** picture width / the disc's width */ k: number; /** where the disc's centre sits in the picture's height */ foot: number; /** width of the plot it stands on, in plot widths */ on(l: Look): number; /** what a tap hits above the disc: half its width and its height, as shares of the picture */ body?: [number, number]; /** seconds its loop runs ahead: the moments come one after another, not all at once */ off?: number }
+interface Live { /** model name in /models/plaza */ name: string; still: string; /** picture width / the disc's width */ k: number; /** the picture's height / its width */ ar?: number; /** where the disc's centre sits in the picture's height */ foot: number; /** width of the plot it stands on, in plot widths */ on(l: Look): number; /** what a tap hits above the disc: half its width and its height, as shares of the picture */ body?: [number, number]; /** seconds its loop runs ahead: the moments come one after another, not all at once */ off?: number }
 const FURNACE: Live = { name: 'furnace', still: '/img/v30/plaza-furnace.webp?v=3', k: 11.4 / 10, foot: 7.9 / 11.4, on: () => 1 };
 /** v31: the Keep is a citadel on the painted arena's dais, in three looks. Its disc is the arena's floor. */
 const KEEPS: Live[] = [1, 2, 3].map(n => ({ name: `keep${n}`, still: `/img/v30/plaza-keep${n}.webp?v=1`, k: 14.2 / 10, foot: 10.9 / 14.2, on: l => l.floor / l.rx }));
 /** v31: the other places used every session. What they do is in their json (art-src/plaza/bld.py).
  *  The Keep pulses at 8.4 s of the loop; the Gate answers it, then the Temple opens, then the Hall rings its bell. */
-const yard = (name: string, body: [number, number], off: number, w = 11.4, h = 11.4, up = 7.9): Live => ({ name, still: `/img/v31/plaza-${name}.webp?v=3`, k: w / 10, foot: up / h, on: () => 1, body, off });
+const yard = (name: string, body: [number, number], off: number, w = 11.4, h = 11.4, up = 7.9): Live => ({ name, still: `/img/v31/plaza-${name}.webp?v=3`, k: w / 10, ar: h / w, foot: up / h, on: () => 1, body, off });
 const YARDS: Record<string, Live> = {
   vault: yard('vault', [0.33, 0.60], 5.6), hall: yard('hall', [0.31, 0.62], 2.5), gate: yard('gate', [0.36, 0.52], 9.3),
   armory: yard('armory', [0.34, 0.48], 2.4), shrine: yard('shrine', [0.22, 0.56], 4.2), workshop: yard('workshop', [0.32, 0.52], 0.9), beacon: yard('beacon', [0.18, 0.62], 8.8, 11.4, 12.8, 9.3),
@@ -97,10 +97,10 @@ export function createTown(opts: TownOpts): Town | null {
   const mist = document.createElement('div'); mist.className = 't2-mist';
   const sprites = document.createElement('div'); sprites.className = 't2-spr';
   const marks = document.createElement('div'); marks.className = 't2-marks';
-  world.append(paint, mist, sprites, marks); stage.append(world);
+  world.append(paint, mist, sprites, marks); const shade = document.createElement('i'); shade.className = 't2shade'; stage.append(world, shade); // darkens the map under the shortcuts and the Rift button while it runs on behind them
 
   let hostEl: HTMLElement | null = null, look: Look = LOOKS.tall, lookName: 'wide' | 'tall' | '' = '';
-  let W0 = 1, H0 = 1, s = 1, zoom = 1, tx = 0, ty = 0, aimed = false;
+  let W0 = 1, H0 = 1, s = 1, zoom = 1, tx = 0, ty = 0, aimed = false, panned = false;
   let custom: Record<string, Spot2> | null = null, shard = 0, lastPlots: TownPlot[] = [], soloKey: string | null = null;
   let labels = new Map<string, HTMLElement>();
   const spr = new Map<string, { el: HTMLImageElement; key: string; src: string; /** the builders' scaffold, while its next level is raised */ scaf?: HTMLImageElement; foot: P; w: number; state: string; lv: number; def: Live | null; live?: import('./plaza3d').Plaza | 'loading'; /** changes with every look, so a slow load knows it is late */ turn: number; watch?: MutationObserver }>();
@@ -162,7 +162,7 @@ export function createTown(opts: TownOpts): Town | null {
     if (touched && performance.now() - touched.at > 220) { const p = spr.get(touched.key)?.live; if (p && p !== 'loading') p.answer(); touched = null; } // its sheet has closed, or it has none: the place answers
     sail(t);
     const live = [...spr.values()].filter(o => { if (!o.live || o.live === 'loading' || o.el.classList.contains('none') || o.el.classList.contains('gone')) return false;
-      const x = o.el.offsetLeft + tx, w = o.el.offsetWidth, y = o.el.offsetTop - w + ty; return !(x > W0 || x + w < 0 || y > H0 || y + w < 0); }); // only what is in sight takes a turn
+      const x = o.el.offsetLeft + tx, w = o.el.offsetWidth, h = w * (o.def?.ar ?? 1), y = o.el.offsetTop - h + ty; return !(x > W0 || x + w < 0 || y > H0 || y + h < 0); }); // only what is in sight takes a turn
     if (lite < 2) turnNo++;
     // half of them each frame when time is short; on a phone the quieter places always share, unless their moment is on
     let n = 0; const share = W0 <= 480 ? 3 : 2, half = live.filter((o, i) => !lite ? liveRank(o.key) < 3 && !(W0 <= 480 && CALM.has(o.key)) || (o.live as import('./plaza3d').Plaza).busy() || (CALM.has(o.key) ? (turnNo + i) % 2 : (n++ + turnNo) % share) === 0 : (i + turnNo) % 2 === 0);
@@ -170,27 +170,37 @@ export function createTown(opts: TownOpts): Town | null {
   }
 
   // ---------- rune barges on the ring road ----------
-  interface Barge { el: HTMLElement; from: string; to: string; /** seconds into this leg */ s: number; rest: number; f: number }
+  interface Barge { el: HTMLElement; from: string; to: string; /** seconds into this leg */ s: number; rest: number; f: number; way?: { key: string; pts: P[]; at: number[]; len: number } }
   let barges: Barge[] = [], sailT = 0, touched: { key: string; at: number } | null = null;
   function launch() {
     const built = new Set(lastPlots.filter(p => p.state === 'built' || p.state === 'ready').map(p => p.key));
     const list = TRADE.filter(([a, b]) => built.has(a) && built.has(b)).slice(0, W0 <= 480 ? 2 : 3);
     for (const b of barges) if (!list.some(l => l.includes(b.from) && l.includes(b.to))) b.el.remove();
-    barges = list.map(([from, to], i) => barges.find(b => b.el.isConnected && [from, to].includes(b.from) && [from, to].includes(b.to)) ?? (() => { const el = document.createElement('i'); el.className = 't2barge'; sprites.appendChild(el); return { el, from, to, s: 0, rest: 1 + i * 2.5, f: -1 }; })());
+    barges = list.map(([from, to], i) => barges.find(b => [from, to].includes(b.from) && [from, to].includes(b.to)) ?? (() => { const el = document.createElement('i'); el.className = 't2barge'; sprites.appendChild(el); return { el, from, to, s: 0, rest: 1 + i * 2.5, f: -1 }; })());
   }
-  /** along the ring road round the Keep, on the ground's own plane (the picture is flattened by the camera's 38 degrees) */
+  /** out of one place, along the painted road and into the other, with its corners rounded; measured on the ground's own plane */
+  function wayOf(b: Barge, A: P, B: P) {
+    const key = [lookName, ...A, ...B].join(); if (b.way?.key === key) return b.way;
+    const k = Math.sin(38 * Math.PI / 180), gr = (p: P): P => [p[0] * look.iw, p[1] * look.ih / k], road = look.road.map(gr), a = gr(A), c = gr(B), rad = look.rx * look.iw * 1.15;
+    const near = (p: P) => road.reduce((m, q, i) => Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(road[m][0] - p[0], road[m][1] - p[1]) ? i : m, 0);
+    const edge = (p: P, q: P): P => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, u = Math.min(0.9, rad / d); return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]; };
+    const i = near(a), j = near(c), mid = i <= j ? road.slice(i, j + 1) : road.slice(j, i + 1).reverse();
+    let pts: P[] = [edge(a, road[i]), ...mid, edge(c, road[j])];
+    for (let n = 0; n < 3; n++) pts = [pts[0], ...pts.slice(1).flatMap((q, x): P[] => { const p = pts[x]; return [[p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25], [p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]]; }), pts[pts.length - 1]];
+    const at = [0]; for (let x = 1; x < pts.length; x++) at.push(at[x - 1] + Math.hypot(pts[x][0] - pts[x - 1][0], pts[x][1] - pts[x - 1][1]));
+    return b.way = { key, pts, at, len: at[at.length - 1] };
+  }
+  /** along the road, on the ground's own plane (the picture is flattened by the camera's 38 degrees) */
   function sail(t: number) {
     const dt = Math.min(0.1, Math.max(0, t - sailT)); sailT = t; const k = Math.sin(38 * Math.PI / 180), iw = look.iw, ih = look.ih, hide = !!soloKey || !!pro || !!mv;
     for (const b of barges) {
       const A = at.get(b.from), B = at.get(b.to); b.el.classList.toggle('gone', hide || !A || !B); if (hide || !A || !B) continue;
-      const polar = (p: P) => { const x = (p[0] - look.keep[0]) * iw, y = (p[1] - look.keep[1]) * ih / k; return { a: Math.atan2(y, x), r: Math.max(look.road * iw, Math.hypot(x, y) - look.rx * iw * 1.12) }; };
-      const pa = polar(A), pb = polar(B); let da = pb.a - pa.a; da -= Math.round(da / (2 * Math.PI)) * 2 * Math.PI;
-      const road = look.road * iw, way = (u: number): P => { const q = Math.sin(Math.PI * u) ** 0.6, r = (pa.r + (pb.r - pa.r) * u) * (1 - q) + road * q, a = pa.a + da * u; return [Math.cos(a) * r, Math.sin(a) * r]; };
-      const T = Math.max(6, (Math.abs(da) * road + pa.r + pb.r - 2 * road) / (iw * 0.034)); // seconds for the way
+      const g = wayOf(b, A, B), way = (u: number): P => { const d = u * g.len; let i = 1; while (i < g.pts.length - 1 && g.at[i] < d) i++; const q = Math.max(0, Math.min(1, (d - g.at[i - 1]) / Math.max(1e-6, g.at[i] - g.at[i - 1]))), m = g.pts[i - 1], n = g.pts[i]; return [m[0] + (n[0] - m[0]) * q, m[1] + (n[1] - m[1]) * q]; };
+      const T = Math.max(6, g.len / (iw * 0.034)); // seconds for the way
       if (b.rest > 0) b.rest -= dt; else if (!rd()) b.s += dt;
-      const e = Math.min(1, b.s / T), u = e * e * (3 - 2 * e) * 0.5 + e * 0.5, p = way(u), n = way(Math.min(1, u + 0.02)), m = way(Math.max(0, u - 0.02));
+      const e = Math.min(1, b.s / T), u = e * e * (3 - 2 * e) * 0.5 + e * 0.5, p = way(u), n = way(Math.min(1, u + 0.03)), m = way(Math.max(0, u - 0.03));
       const f = (Math.round(Math.atan2(-(n[1] - m[1]), n[0] - m[0]) / (2 * Math.PI) * 16) + 16) % 16; if (f !== b.f) { b.f = f; b.el.style.backgroundPositionX = `${f / 15 * 100}%`; }
-      const x = look.keep[0] * iw + p[0], y = look.keep[1] * ih + p[1] * k;
+      const x = p[0], y = p[1] * k;
       b.el.style.transform = `translate3d(${(x * s).toFixed(1)}px,${(y * s + (rd() ? 0 : Math.sin(t * 2.2 + p[0]) * 1.2)).toFixed(1)}px,0) translate(-50%,-74%)`; b.el.style.zIndex = String(Math.round(y * s));
       if (e >= 1) { [b.from, b.to] = [b.to, b.from]; b.s = 0; b.rest = 3; }
     }
@@ -256,7 +266,7 @@ export function createTown(opts: TownOpts): Town | null {
     const u = usable(), [x0, y0, x1, y1] = boxNow();
     const base = Math.min(Math.max(W0 / look.iw, H0 / look.ih), u.h / ((y1 - y0) * look.ih), u.w * 1 / ((x1 - x0) * look.iw)); // the whole island, no side cut off
     // a short phone fills its width instead of leaving dark sides, and the rest is a drag away (never more than a third taller than the free part)
-    const fill = lookName === 'tall' ? Math.min(W0 / look.iw, base * 1.34) : base;
+    const fill = lookName === 'tall' && !u.l ? Math.min(W0 / look.iw, base * 1.34) : base;
     s = Math.max(base, fill) * zoom;
     const Ww = look.iw * s, Hw = look.ih * s;
     world.style.width = `${Ww}px`; world.style.height = `${Hw}px`;
@@ -269,6 +279,7 @@ export function createTown(opts: TownOpts): Town | null {
     tx = Ww >= W0 ? Math.min(0, Math.max(W0 - Ww, tx)) : u.l + (u.w - (x1 - x0) * Ww) / 2 - x0 * Ww;
     ty = (y1 - y0) * Hw > u.h + 1 ? Math.min(Math.max(0, u.t - y0 * Hw), Math.max(Math.min(H0 - Hw, u.t + u.h - y1 * Hw), ty)) : Hw >= H0 ? Math.min(0, Math.max(H0 - Hw, ty)) : Math.min(u.t, Math.max(u.t + u.h - Hw, u.t + (u.h - (y1 - y0) * Hw) / 2 - y0 * Hw));
     world.style.transform = `translate3d(${Math.round(tx)}px,${Math.round(ty)}px,0)`;
+    shade.classList.toggle('on', W0 <= 480 && (y1 - y0) * Hw > u.h + 1); shade.style.setProperty('--ut', `${Math.round(u.t)}px`); shade.style.setProperty('--ub', `${Math.round(H0 - u.t - u.h)}px`);
     glow?.motes(tx, ty);
     labelsDirty = true; kick();
   }
@@ -300,7 +311,7 @@ export function createTown(opts: TownOpts): Town | null {
       if (o.lv !== lv) { o.lv = lv; if (o.live && o.live !== 'loading') { o.live.level(lv, p.kind === 'big' ? keepGrowth(lv) : 1); show(o, o.live, (performance.now() - t0) / 1000); } } // drawn at once: a closing sheet, or reduced motion, may skip the loop's frame
       if (o.src !== src) { o.src = src; if (src) o.el.src = src; else o.el.removeAttribute('src'); }
       o.foot = foot; o.state = p.state;
-      o.w = p.kind === 'tap' ? TAP : p.kind === 'npc' ? 0.44 : (TIER[p.key] ?? 0.8) * growth(p.scale ?? 1);
+      o.w = p.kind === 'tap' ? TAP : p.kind === 'npc' ? 0.44 : (TIER[p.key] ?? 0.8) * growth(p.scale ?? 1) * (SMALL.has(p.key) && lookName === 'tall' ? 1.2 : 1); // on a phone the outer places need the size to be read
       if (p.kind === 'big') o.w = keepGrowth(lv);
       if (def) { o.w *= def.k * def.on(look); if (src) wake.push(o); }
       scaffold(o, !!def && !!src && (p.state === 'building' || p.state === 'ready'));
@@ -330,21 +341,21 @@ export function createTown(opts: TownOpts): Town | null {
     o.scaf?.classList.toggle('gone', !!soloKey && soloKey !== o.key);
   }
   /** how far below its plot's centre a sprite's bottom edge lies: its own round stone base is centred on the plot */
-  const footOf = (key: string, w: number) => spr.get(key)?.def ? w * (1 - spr.get(key)!.def!.foot) : w * (key.startsWith('tap') || key === 'plot' || REPAINTED.has(key) ? 0.26 : 0.16);
+  const footOf = (key: string, w: number) => spr.get(key)?.def ? w * (spr.get(key)!.def!.ar ?? 1) * (1 - spr.get(key)!.def!.foot) : w * (key.startsWith('tap') || key === 'plot' || REPAINTED.has(key) ? 0.26 : 0.16);
   /** pixel sizes follow the zoom; the art stands on its plot's centre, a little in front of it */
   function layout() {
     const pw = plotW();
     world.style.setProperty('--pw', `${pw}px`); world.style.setProperty('--fl', String(look.flat));
     for (const o of spr.values()) {
       const [x, y] = px(o.foot), w = pw * o.w;
-      o.el.style.width = `${Math.round(w)}px`;
+      o.el.style.width = `${Math.round(w)}px`; o.el.style.aspectRatio = o.def ? String(1 / (o.def.ar ?? 1)) : '';
       o.el.style.left = `${Math.round(x - w / 2)}px`;
       o.el.style.top = `${Math.round(y + footOf(o.key, w))}px`; // bottom edge here: translate -100% in CSS
       if (o.live && o.live !== 'loading' && o.live.size(w)) show(o, o.live, (performance.now() - t0) / 1000); // a resize clears the canvas
       o.el.style.zIndex = String(Math.round(y));
       if (o.scaf && o.def) { const sw = w / o.def.k * 1.14, c = o.scaf.style; c.width = `${Math.round(sw)}px`; c.left = `${Math.round(x - sw / 2)}px`; c.top = `${Math.round(y + sw * (1 - 7.9 / 11.4))}px`; c.zIndex = String(Math.round(y) + 1); }
     }
-    labelsDirty = true;
+    sail(sailT); labelsDirty = true;
   }
 
   // ---------- labels (main.ts's buttons, moved onto their plots) ----------
@@ -356,7 +367,7 @@ export function createTown(opts: TownOpts): Town | null {
     for (const [key, el] of labels) {
       const foot = at.get(key); if (!foot || (docking >= 0 && ROCKS[docking].slots.includes(+(slotOf.get(key) ?? '').slice(1)) && slotOf.get(key)![0] === 's')) { el.classList.add('off'); continue; }
       const o = spr.get(key), [fx, fy] = px(foot);
-      const w0 = o?.el.offsetWidth || pw * 0.8, x = fx + tx + (W0 <= 480 && key === 'vault' && landNow() > 0 ? w0 * 0.14 : 0), y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : SMALL.has(key) ? 0.20 : 0.25) : footOf(key, w0) - 6);
+      const w0 = o?.el.offsetWidth || pw * 0.8, x = fx + tx + (W0 <= 480 && key === 'vault' && landNow() > 0 ? w0 * 0.14 : 0), y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : o.def === WELL ? 0.36 : SMALL.has(key) ? 0.20 : 0.25) : footOf(key, w0) - 6);
       const h = key === 'keep' ? look.keepR * look.iw * s * 0.9 : o?.def ? w0 * 0.72 : o?.el.naturalWidth ? (o.el.offsetWidth * o.el.naturalHeight / o.el.naturalWidth) * 0.9 : pw * 0.5;
       el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
       el.style.setProperty('--h', `${Math.round(h)}px`); el.style.setProperty('--sb', '0px'); el.style.setProperty('--w', `${Math.round(o?.el.offsetWidth ?? pw)}px`);
@@ -458,7 +469,7 @@ export function createTown(opts: TownOpts): Town | null {
     if (!p) { if (e.pointerType === 'mouse') { const k = mv ? null : pickAt(e.clientX, e.clientY); stage.style.cursor = k ? 'pointer' : ''; hover(k); } return; }
     if (ptrs.size === 1) {
       moved = Math.max(moved, Math.hypot(e.clientX - down.x, e.clientY - down.y));
-      if (moved > 6) { clearTimeout(holdT); tx += e.clientX - p.x; ty += e.clientY - p.y; clamp(); }
+      if (moved > 6) { clearTimeout(holdT); panned = true; tx += e.clientX - p.x; ty += e.clientY - p.y; clamp(); }
     } else if (ptrs.size === 2) {
       p.x = e.clientX; p.y = e.clientY; const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinch0 > 0) zoomAt(zoom0 * d / pinch0, (a.x + b.x) / 2, (a.y + b.y) / 2); return;
@@ -527,7 +538,7 @@ export function createTown(opts: TownOpts): Town | null {
           if (!f) return; hover(el!.dataset.pick!); const [x, y] = px(f);
           if (x + tx < 40 || x + tx > W0 - 40 || y + ty < 80 || y + ty > H0 - 140) aim(f);
         });
-        host.addEventListener('click', e => { const k = (e.target as HTMLElement).closest?.('button') && (e.target as HTMLElement).closest<HTMLElement>('.t3l[data-pick]')?.dataset.pick; if (k) { touched = { key: k, at: performance.now() }; kick(); } }, true);
+        host.addEventListener('click', e => { const k = (e.target as HTMLElement).closest?.('button') && (e.target as HTMLElement).closest<HTMLElement>('.t3l[data-pick]')?.dataset.pick; if (k && !rd()) { touched = { key: k, at: performance.now() }; kick(); } }, true);
         host.addEventListener('focusout', () => hover(null));
         ro.disconnect(); ro.observe(host);
       }
@@ -620,9 +631,9 @@ export function createTown(opts: TownOpts): Town | null {
     },
     solo(key) {
       soloKey = key;
-      if (key) { for (const o of spr.values()) o.el.classList.toggle('gone', o.key !== key); return; }
+      if (key) { for (const o of spr.values()) { o.el.classList.toggle('gone', o.key !== key); o.scaf?.classList.toggle('gone', o.key !== key); } return; }
       [...spr.values()].sort((a, b) => a.foot[1] - b.foot[1]).forEach((o, i) => {
-        if (rd()) { o.el.classList.remove('gone'); return; }
+        o.scaf?.classList.remove('gone'); if (rd()) { o.el.classList.remove('gone'); return; }
         setTimeout(() => { o.el.classList.remove('gone'); o.el.classList.add('drop'); setTimeout(() => o.el.classList.remove('drop'), 900); }, 200 + i * 140);
       });
     },
@@ -639,7 +650,7 @@ export function createTown(opts: TownOpts): Town | null {
     const changed = pickLook();
     if (changed && lastPlots.length) draw();
     fit(); layout(); glow?.resize();
-    if (!aimed || changed || sizeChanged) { aimed = true; aim([(look.box[0] + look.box[2]) / 2, (look.box[1] + look.box[3]) / 2]); }
+    if (!aimed || changed || (sizeChanged && !panned)) { aimed = true; aim([(look.box[0] + look.box[2]) / 2, (look.box[1] + look.box[3]) / 2]); }
     kick();
   }
   (window as unknown as { __town2d?: unknown }).__town2d = { view: () => ({ zoom, tx, ty, s, look: lookName }), at: () => Object.fromEntries(at) };

@@ -197,11 +197,12 @@ export async function makePlaza(name: string): Promise<Plaza> {
   })() : null;
   const YAX = new THREE.Vector3(0, 1, 0), XAX = new THREE.Vector3(1, 0, 0), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), TILT = [.75, -.95, 1.05], PULSE = 252;
   // The moment has a clock of its own: a touch starts it early while the slow drift runs on, then the two meet again at rest.
-  const ON = keep ? [204, 338] : (() => { const s = [track.beat, ...(track.move ?? []).map(m => m.on), ...(track.emit ?? []).map(e => e.on)].filter((o): o is number[] => !!o); return s.length ? [Math.min(...s.map(o => o[0])), Math.max(...s.map(o => o[3]))] : null; })();
+  const ON = keep ? [204, 338] : (() => { const s = [track.beat, ...(track.move ?? []).map(m => m.on), ...(track.emit ?? []).map(e => e.on)].filter((o): o is number[] => !!o && !own(o)); return s.length ? [Math.min(...s.map(o => o[0])), Math.max(...s.map(o => o[3]))] : null; })();
+  function own(on?: number[]) { return !!on && on[3] > track.frames; } // turns that run on to the loop's end are not part of the moment: they keep the loop's own time
   let cue = -1, called = false, now = 0;
   function clock(t: number) {
     const f = (t % dur) * track.fps; if (!ON) return (called = false, now = f);
-    if (called) { called = false; if (cue < 0 && (f < ON[0] - 15 || f > ON[1])) cue = t; }
+    if (called) { called = false; if (cue < 0 ? f < ON[0] - 15 || f > ON[1] : (t - cue) * track.fps > ON[1] - ON[0]) cue = t; }
     if (cue >= 0 && t >= cue) { const g = ON[0] + (t - cue) * track.fps; if (g < ON[1]) return now = g; if (f >= ON[0] && f <= ON[1]) return now = ON[1]; }
     cue = -1; return now = f;
   }
@@ -235,10 +236,10 @@ export async function makePlaza(name: string): Promise<Plaza> {
   })() : null;
   const span = (on: number[] | undefined, f: number) => on ? sm(on[0], on[1], f) * (1 - sm(on[2], on[3], f)) : 1;
   function poseBld(t: number) {
-    const b = B!, f = clock(t), turn = 2 * Math.PI * t / dur, beat = track.beat ? span(track.beat, f) : 0;
+    const b = B!, f = clock(t), f1 = (t % dur) * track.fps, turn = 2 * Math.PI * t / dur, beat = track.beat ? span(track.beat, f) : 0;
     U.t.value = t; U.strike.value = beat; U.pump.value = beat;
     for (const { o, p, q, s } of b.parts) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); }
-    for (const { m, o, ax, morph } of b.parts) { const k = span(m.on, f), w = turn * (m.c ?? 1) + (m.p ?? 0), a = m.a ?? 1;
+    for (const { m, o, ax, morph } of b.parts) { const k = span(m.on, own(m.on) ? f1 : f), w = turn * (m.c ?? 1) + (m.p ?? 0), a = m.a ?? 1;
       if (m.t === 'spin') o.quaternion.premultiply(q1.setFromAxisAngle(ax, m.on ? a * k : w));
       else if (m.t === 'swing') o.quaternion.premultiply(q1.setFromAxisAngle(ax, a * k * Math.sin(w)));
       else if (m.t === 'bob') o.position.addScaledVector(ax, a * k * Math.sin(w));
@@ -318,7 +319,7 @@ export async function makePlaza(name: string): Promise<Plaza> {
   const api: Plaza = {
     canvas, ready: true, tris: () => Math.round(tris), level(n, grow = 1) { if (K) { K.n = Math.max(1, Math.min(K.shards.length, n)); K.wave.m.scale.setScalar(1 / grow); } /* the wave stops at the arena's arches at any size */ },
     size(cssW) { /* in steps, so a pinch does not reallocate every event */ const d = Math.min(2.5, Math.max(2, devicePixelRatio || 1)), w = Math.min(1440, Math.ceil(cssW * d / 120) * 120), h = Math.round(w * view.h / view.w); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; return true; } return false; },
-    answer() { called = true; }, busy: () => called || !!ON && now > ON[0] && now < ON[1],
+    answer() { called = true; }, busy: () => called || !!ON && now >= ON[0] && now < ON[1],
     draw(t) {
       if (r.getContext().isContextLost()) return false;
       const jump = last < 0 || t < last || t - last > .5, dt = jump ? 0 : t - last;
