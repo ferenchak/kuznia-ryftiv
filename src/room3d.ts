@@ -623,7 +623,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // v35: the jointed figures. Until they arrive (or if they fail) the painted cut-outs stand in.
   const foeKit = await Promise.race([foeKitP, new Promise<null>(r => setTimeout(() => r(null), 2500))]); const figRecs = new Map<object, { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }>(), freeFigs: { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }[] = [];
   /** Size of each figure for a footprint radius of one world unit. */
-  const FIG_K: Record<number, number> = { 0: 7.6, 1: 7.4, 2: 5.6, 3: 6.6, 4: 6.0, 5: 6.4, 6: 6.4, 8: 5.2, 9: 7.4, 10: 5.9, 11: 5.5, 12: 6.4, 13: 5.6, 14: 5.4, 15: 4.5, 16: 4.7, 17: 5.4 };
+  const FIG_K: Record<number, number> = { 0: 7.6, 1: 7.4, 2: 5.6, 3: 6.6, 4: 6.0, 5: 6.4, 6: 6.4, 8: 5.2, 9: 7.4, 10: 5.9, 11: 5.5, 12: 6.4, 13: 5.6, 14: 5.4, 15: 4.5, 16: 4.7, 17: 5.4, 30: 6.0, 31: 6.7, 32: 6.6, 33: 6.2, 34: 5.6, 35: 6.4, 36: 6.0, 37: 6.3 };
   const npcs = new Map<number, { f: FoeFig; stamp: number; yaw: number; near: number }>();
   const figScale = (art: number, r: number) => (FIG_K[art] ?? 5) * r / U;
   const foeRecs = new Map<object, FoeRec>(), freeRecs: FoeRec[] = [];

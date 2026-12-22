@@ -139,6 +139,17 @@ const ENEMIES: Record<string, EDef> = {
   jelly: { w: 2, hp: 20, dmg: 14, spd: 60, r: 26, art: 13, at: 90, fly: true },
   serpent: { w: 2, hp: 28, dmg: 10, spd: 70, r: 32, art: 12, at: 120 },
   brute: { w: 1, hp: 170, dmg: 20, spd: 45, r: 48, art: 11, elite: true, at: 150 },
+  // v38: eight more kinds. The boar runs you down, the archer looses three bolts in a row, the sapper brings its keg to
+  // you, the scorpion lobs its phial over cover, the crab brings its great claw down, the chanter mends its pack, the
+  // gargoyle drops out of the air, the stag throws light off its antlers.
+  boar: { w: 2, hp: 62, dmg: 14, spd: 78, r: 34, art: 30, elite: true, at: 85 },
+  archer: { w: 3, hp: 15, dmg: 7, spd: 82, r: 24, art: 31, at: 70 },
+  sapper: { w: 3, hp: 16, dmg: 16, spd: 118, r: 23, art: 32, at: 60 },
+  scorpion: { w: 3, hp: 26, dmg: 10, spd: 92, r: 27, art: 33, at: 95 },
+  crab: { w: 1, hp: 96, dmg: 16, spd: 66, r: 36, art: 34, elite: true, at: 130 },
+  chanter: { w: 1, hp: 44, dmg: 9, spd: 58, r: 28, art: 35, elite: true, at: 140 },
+  gargoyle: { w: 2, hp: 48, dmg: 15, spd: 120, r: 30, art: 36, elite: true, at: 110, fly: true },
+  stag: { w: 2, hp: 38, dmg: 9, spd: 150, r: 30, art: 37, elite: true, at: 160 },
   boss: { hp: 400, dmg: 25, spd: 60, r: 52, art: 7, elite: true, boss: true, at: 9999 },
 };
 // v26 (owner): bodies were too big for the room (the hero filled a fifth of the screen). Every body (hero and foes,
@@ -147,16 +158,23 @@ export const BODY = 0.5, MREACH = 0.65, PROP_K = 0.62;
 for (const d of Object.values(ENEMIES)) d.r = Math.round(d.r * BODY);
 // v13: foes arrive a few at a time. Depth 1 knows three kinds; each floor adds one new foe and one elite.
 // Room 2 of a floor shows the new foe alone. Past the table the floors cycle and the depth scaling carries on.
-const FLOOR_FOES: { foe: string; elite: string }[] = [
-  { foe: 'hound', elite: 'husk' }, { foe: 'sling', elite: 'geode' }, { foe: 'spider', elite: 'beetle' }, { foe: 'imp', elite: 'shield' },
-  { foe: 'serpent', elite: 'brute' }, { foe: 'wisp', elite: 'husk' }, { foe: 'jelly', elite: 'brute' },
+// v38: a floor has two kinds of its own (the second joins from room 6) and two elites (the second leads room 8), and
+// every room draws a small cast from all the kinds met so far, so rooms differ but no room is a jumble.
+const FLOOR_FOES: { foe: string; late: string; elite: string; elite2: string }[] = [
+  { foe: 'hound', late: 'sapper', elite: 'husk', elite2: 'boar' }, { foe: 'sling', late: 'scorpion', elite: 'geode', elite2: 'crab' },
+  { foe: 'spider', late: 'archer', elite: 'beetle', elite2: 'gargoyle' }, { foe: 'imp', late: 'sapper', elite: 'shield', elite2: 'chanter' },
+  { foe: 'serpent', late: 'archer', elite: 'brute', elite2: 'stag' }, { foe: 'wisp', late: 'scorpion', elite: 'crab', elite2: 'gargoyle' },
+  { foe: 'jelly', late: 'hound', elite: 'chanter', elite2: 'brute' }, { foe: 'archer', late: 'imp', elite: 'stag', elite2: 'boar' },
+  { foe: 'scorpion', late: 'spider', elite: 'gargoyle', elite2: 'chanter' }, { foe: 'sapper', late: 'serpent', elite: 'boar', elite2: 'stag' },
 ];
-const RANGED = new Set(['sling', 'serpent']);
+const RANGED = new Set(['sling', 'serpent', 'archer']);
 // v16: how each foe attacks, Archero style: a tell (a pose and a mark on the floor, never under 0.45 s), the strike,
 // then a short recovery when it stands open and takes 25% more damage. lunge: a short leap along a locked line;
 // shot / spread: aimed spit along a line that stops tracking at 60% of the tell; slam: a ring around itself;
-// charge: a long run along a lane; burst: shards out in a ring. Wisps and jellies keep their fuse.
-type FoeAtkKind = 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst';
+// charge: a long run along a lane; burst: shards out in a ring. Wisps, jellies and sappers keep their fuse. v38: triple:
+// three bolts along one line; mortar: two marks that fall where the hero is and is going; chant: mends its pack and drops
+// one mark; dive: up, then down on the marked spot.
+type FoeAtkKind = 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'triple' | 'mortar' | 'chant' | 'dive';
 interface FoeAtk { type: FoeAtkKind; range: number; tell: number; cd: number; rec: number; len?: number; r?: number; spd?: number }
 const FOE_ATK: Record<string, FoeAtk> = {
   shard: { type: 'lunge', range: 130, tell: 0.5, cd: 2.4, rec: 0.45, len: 110 },
@@ -170,6 +188,13 @@ const FOE_ATK: Record<string, FoeAtk> = {
   geode: { type: 'burst', range: 380, tell: 0.6, cd: 3.4, rec: 0.5 },
   shield: { type: 'charge', range: 280, tell: 0.6, cd: 2.8, rec: 0.6, len: 200, spd: 400 },
   beetle: { type: 'charge', range: 520, tell: 0.7, cd: 3.2, rec: 0.7, len: 300, spd: 430 },
+  boar: { type: 'charge', range: 600, tell: 0.75, cd: 3.0, rec: 0.85, len: 460, spd: 520 },
+  archer: { type: 'triple', range: 560, tell: 0.7, cd: 2.9, rec: 0.55 },
+  scorpion: { type: 'mortar', range: 480, tell: 0.6, cd: 3.2, rec: 0.55 },
+  crab: { type: 'slam', range: 165, tell: 0.75, cd: 2.4, rec: 0.7, r: 175 },
+  chanter: { type: 'chant', range: 620, tell: 0.85, cd: 4.0, rec: 0.7 },
+  gargoyle: { type: 'dive', range: 360, tell: 0.7, cd: 3.0, rec: 0.75, r: 78, spd: 640 },
+  stag: { type: 'burst', range: 400, tell: 0.65, cd: 3.2, rec: 0.55 },
 };
 for (const a of Object.values(FOE_ATK)) { a.cd *= 0.82; // v37: they come again sooner
   if (a.type === 'lunge' || a.type === 'charge') { a.range *= 0.75; a.len = (a.len ?? 0) * 0.7; } if (a.type === 'slam') { a.range *= 0.6; a.r = (a.r ?? 0) * 0.6; } }
@@ -366,7 +391,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // art
     const load = (src: string) => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
     const heroImg = load(o.hero.art), bg = load(o.arenaArt);
-    const eImg = Array.from({ length: 18 }, (_, i) => load(o.enemyArt(i)));
+    const eImg = Array.from({ length: 38 }, (_, i) => i < 18 || i >= 30 ? load(o.enemyArt(i)) : new Image());
     const pImg = Array.from({ length: 6 }, (_, i) => load(o.propArt ? o.propArt(i) : ''));
     // The animated 3D hero, when there is one.
     let rig: import('./hero3d').HeroRig | null = null, atkFlag = false, frameDt = 0;
@@ -535,7 +560,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     function roomWaves(): string[][] {
       const kind = kindOf(room), dec = Math.floor((room - 1) / 10);
       const F = FLOOR_FOES[(o.depth - 1 + dec) % FLOOR_FOES.length];
-      const kinds = ['shard', ...FLOOR_FOES.slice(0, Math.min(o.depth + dec, FLOOR_FOES.length)).map(f => f.foe)];
+      const late = room % 10 === 0 || room % 10 >= 6, known = FLOOR_FOES.slice(0, Math.min(o.depth + dec, FLOOR_FOES.length)), pool = [...new Set(known.flatMap(f => f === F && !late ? [f.foe] : [f.foe, f.late]))];
+      const own = o.tutorial ? [F.foe] : late ? [F.late, F.foe] : [F.foe], rest = pool.filter(k => !own.includes(k)), kinds = ['shard', ...own];
+      while (rest.length && kinds.length < 4) kinds.push(rest.splice(Math.floor(rnd0() * rest.length), 1)[0]);
       if (kind === 'boss') return [['boss', ...Array.from({ length: 3 + dec }, () => 'shard')]];
       const pickK = () => { const ws = kinds.reduce((a, k) => a + (ENEMIES[k].w ?? 1), 0); let x = rnd0() * ws; for (const k of kinds) { x -= ENEMIES[k].w ?? 1; if (x < 0) return k; } return kinds[0]; };
       if (kind === 'mini') return [['mini', ...Array.from({ length: 3 + dec }, pickK)]];
@@ -545,7 +572,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const count = o.tutorial && room === 1 ? 3 : 4 + Math.floor(Math.min(room, 10) * 1.2 + (o.depth - 1)) + Math.floor(Math.max(0, room - 10) / 8);
       // Elite rooms: the decade's elite with an escort (two elites in room 8 from the third decade on).
       if (kind === 'elite') {
-        const w = [[F.elite, ...(room % 10 === 8 && dec >= 2 ? [FLOOR_FOES[(o.depth + dec) % FLOOR_FOES.length].elite] : []), ...Array.from({ length: Math.max(2, Math.round(count * 0.45)) }, pickK)]];
+        const w = [[room % 10 === 8 ? F.elite2 : F.elite, ...(room % 10 === 8 && dec >= 1 ? [FLOOR_FOES[(o.depth + dec) % FLOOR_FOES.length].elite] : []), ...Array.from({ length: Math.max(2, Math.round(count * 0.45)) }, pickK)]];
         if (room % 10 === 8) w.push(Array.from({ length: Math.ceil(count * 0.4) }, pickK));
         return w;
       }
@@ -1480,10 +1507,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
         let spd = e.d.spd * (TW.foeSpd ?? 1) * slowK * (1 + Math.min(0.6, vt() / 600));
         let ux = dx / d, uy = dy / d, still = false; e.look = false; e.run = 0;
-        const see = !delve || !(e.k === 'sling' || e.k === 'serpent' || e.k === 'geode') || los(e.x, e.y, P.x, P.y - 20);
+        const see = !delve || !(RANGED.has(e.k) || e.k === 'geode') || los(e.x, e.y, P.x, P.y - 20);
         if (!e.g) { // its own way of running (foeai.ts)
           if ((e.awayT ?? 0) > 0) e.awayT! -= dt; if ((e.dodgeT ?? 0) > 0) e.dodgeT! -= dt; e.dodgeCd = Math.max(0, (e.dodgeCd ?? 0) - dt);
-          if (o.depth > 1 && (e.k === 'hound' || e.k === 'imp' || e.k === 'spider') && !e.dodgeCd && !(e.rec! > 0)) for (const s of shots) if (!s.foe && dodge(e, s.x, s.y, s.vx, s.vy, rnd())) break;
+          if (o.depth > 1 && !e.dodgeCd && !(e.rec! > 0)) for (const s of shots) if (!s.foe && dodge(e, s.x, s.y, s.vx, s.vy, rnd())) break;
           RM.px = P.x; RM.py = P.y; RM.see = see; think(e, RM, ST); ux = ST.x; uy = ST.y; spd = e.dodgeT! > 0 ? 380 * slowK : spd * ST.k;
         }
         // v16: tell, strike, recover (see FOE_ATK).
@@ -1496,19 +1523,27 @@ export function runRift(o: RunOpts): Promise<RunResult> {
             e.chargeT! -= dt; ux = e.vx!; uy = e.vy!; spd = FA.spd ?? FA.len! / 0.24;
             if (!e.struck && d < P.r + e.d.r + 10) { e.struck = true; hurt(e.d.dmg * eDmg * (FA.type === 'charge' ? 1.2 : 1), e); }
             if (d < P.r + e.d.r + 48) e.near = true;
-            if (e.chargeT! <= 0) { if (e.near && !e.struck) closeCall(); e.near = false; e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); }
+            if (e.chargeT! <= 0) { if (FA.type === 'dive') { if (d < FA.r! + P.r * 0.4) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, FA.r!, '#ff9a3c', 0.4, true); sparks(e.x, e.y, '#c9bfae', 7, 130); shakeIt(3); } if (e.near && !e.struck) closeCall(); e.near = false; e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); }
           } else if ((e.rec ?? 0) > 0) { e.rec! -= dt; spd = 0; }
           else if (e.intent) {
             e.intentT! -= dt; spd = 0;
             // An aimed line follows the hero for the first 60% of the tell, then holds still: step aside to dodge.
-            if ((FA.type === 'shot' || FA.type === 'spread') && e.intentT! > e.tellD! * 0.4) { e.vx = dx / d; e.vy = dy / d; }
+            if ((FA.type === 'shot' || FA.type === 'spread' || FA.type === 'triple') && e.intentT! > e.tellD! * 0.4) { e.vx = dx / d; e.vy = dy / d; }
+            if (FA.type === 'dive' && e.intentT! > e.tellD! * 0.35) { e.tx = clamp(P.x, 80, WW - 80); e.ty = delve ? clamp(P.y, ROOM_TOP + 60, WH - 70) : P.y; e.vx = e.tx - e.x || 0.01; e.vy = e.ty - e.y; }
             if (e.intentT! <= 0) {
               const a = Math.atan2(e.vy!, e.vx!), dmg = e.d.dmg * eDmg;
               e.intent = undefined; e.atkCd = FA.cd * (0.85 + rnd() * 0.3); e.rec = FA.rec; e.awayT = FA.rec + backOf(e.k); turns--;
               if (FA.type === 'lunge' || FA.type === 'charge') { e.chargeT = FA.len! / (FA.spd ?? FA.len! / 0.24); e.struck = false; e.rec = 0; }
               else if (FA.type === 'shot') { foeShot(e.x, e.y, a, 240, dmg); e.spit = 0.16; }
+              else if (FA.type === 'triple') { for (let i = 0; i < 3; i++) foeShot(e.x - Math.cos(a) * i * 40, e.y - Math.sin(a) * i * 40, a, 255, dmg, 8); e.spit = 0.16; }
+              else if (FA.type === 'mortar' || FA.type === 'chant') {
+                const spot = (k: number, wait: number) => haz.push({ x: clamp(P.x + P.vx * k, 80, WW - 80), y: delve ? clamp(P.y + P.vy * k, ROOM_TOP + 60, WH - 70) : P.y + P.vy * k, r: 58, t: wait, t0: 0.8, dmg, k: 'fall' });
+                spot(0, 0.8); if (FA.type === 'mortar') spot(0.7, 1.05); e.spit = 0.16;
+                if (FA.type === 'chant') for (const q of enemies) if (q !== e && !q.dead && !q.g && q.hp < q.max && dist2(q, e) < 320 * 320) { q.hp = Math.min(q.max, q.hp + q.max * 0.25); addFx(q.x, q.y, q.d.r * 1.6, '#7dffb0', 0.5, true); sparks(q.x, q.y - 14, '#7dffb0', 4, 60); }
+              }
+              else if (FA.type === 'dive') { const L = Math.hypot(e.tx! - e.x, e.ty! - e.y) || 1; e.vx = (e.tx! - e.x) / L; e.vy = (e.ty! - e.y) / L; e.chargeT = L / FA.spd!; e.struck = true; e.rec = 0; }
               else if (FA.type === 'spread') { for (const da of [-0.25, 0, 0.25]) foeShot(e.x, e.y, a + da, 210, dmg, 9); e.spit = 0.16; }
-              else if (FA.type === 'burst') { for (let i = 0; i < 6; i++) foeShot(e.x, e.y, a + i * Math.PI / 3, 200, dmg * 0.7, 9); e.spit = 0.16; }
+              else if (FA.type === 'burst') { const n = e.k === 'stag' ? 8 : 6; for (let i = 0; i < n; i++) foeShot(e.x, e.y, a + i * Math.PI * 2 / n, 200, dmg * 0.7, 9); e.spit = 0.16; }
               else if (FA.type === 'slam') { if (d < FA.r! + P.r * 0.5) hurt(dmg, e); addFx(e.x, e.y, FA.r!, '#ff9a3c', 0.4, true); sparks(e.x, e.y, '#ffb35a', 5, 80); if (e.k === 'brute' && d < 600) shakeIt(4); }
             }
           }
@@ -1518,6 +1553,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           }
         }
         if (e.k === 'jelly') { if (d < 70 && !e.fuse) e.fuse = 0.9; if (e.fuse) { e.fuse -= dt; spd *= 0.1; if (e.fuse <= 0) { if (d < 100) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 100, '#5fe8ff', 0.45, true); e.dead = true; continue; } } }
+        if (e.k === 'sapper') { // the keg: a hiss, then it goes up and takes its own side with it
+          if (d < 78 && !e.fuse) e.fuse = 0.85;
+          if (e.fuse) { e.fuse -= dt; spd *= 0.15; if (e.fuse <= 0) { if (d < 100) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 100, '#ff9a3c', 0.45, true); sparks(e.x, e.y, '#ffb35a', 9, 190); shakeIt(4); for (const q of enemies) if (q !== e && !q.dead && !q.g && dist2(q, e) < 110 * 110) q.hp = Math.max(1, q.hp - q.max * 0.35); e.dead = true; continue; } }
+        }
         if (e.k === 'wisp') { if (d < 70 && !e.fuse) e.fuse = 0.8; if (e.fuse) { e.fuse -= dt; spd *= 0.2; if (e.fuse <= 0) { if (d < 90) hurt(e.d.dmg * eDmg, e); addFx(e.x, e.y, 90, '#3fd6f0', 0.4, true); e.dead = true; continue; } } }
         if (e.g) {
           // A guardian follows its floor's order of attacks (foeai.ts). Each is announced first and leaves it open for a
@@ -1590,7 +1629,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           e.stk = Math.hypot(e.x - x0, e.y - y0) < spd * dt * 0.3 ? (e.stk ?? 0) + dt : Math.max(0, (e.stk ?? 0) - dt);
           if (e.stk > 0.45 && !(e.detour! > 0)) { const side = (e.x < WW / 2 ? 1 : -1) * ((e.t * 7 | 0) % 3 === 0 ? -1 : 1); e.dvx = side; e.dvy = 0.25; e.detour = 0.9; e.stk = 0; }
         }
-        if (d < P.r + e.d.r && e.k !== 'wisp' && e.k !== 'jelly' && !e.air && !e.dig) { if ((e.touch ?? 0) <= t) { hurt(e.d.dmg * eDmg, e); e.touch = t + 0.8; } const push = (P.r + e.d.r - d); e.x -= dx / d * push; e.y -= dy / d * push; }
+        if (d < P.r + e.d.r && e.k !== 'wisp' && e.k !== 'jelly' && e.k !== 'sapper' && !(e.k === 'gargoyle' && (e.chargeT ?? 0) > 0) && !e.air && !e.dig) { if ((e.touch ?? 0) <= t) { hurt(e.d.dmg * eDmg, e); e.touch = t + 0.8; } const push = (P.r + e.d.r - d); e.x -= dx / d * push; e.y -= dy / d * push; }
         // v20 r6: no foe stands inside the hero's floor ring (its body would cover him); contact damage keeps the old reach
         { const keep = P.r * 1.35 + e.d.r * 0.85, dd = Math.hypot(P.x - e.x, P.y - e.y) || 1; if (dd < keep && !e.air && !e.dig) { const k = (keep - dd) / dd; e.x -= (P.x - e.x) * k; e.y -= (P.y - e.y) * k; } }
       }
@@ -2107,7 +2146,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       contact(e.x, e.y + e.d.r * 0.8, e.d.r * (fly ? 0.75 : 1.1) * (fly ? 0.8 : 1), e.d.r * 0.36, fly ? 0.3 : 0.55);
       // Role reads from the solid rim colour on the sprite; elites also stand in a gold ring.
       if (!e.dead && e.d.elite) { ctx.strokeStyle = '#ffc247'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.d.r * 0.8, e.d.r * 1.1, e.d.r * 0.4, 0, 0, 7); ctx.stroke(); }
-      if (e.fuse && (e.k === 'wisp' || e.k === 'jelly')) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
+      if (e.fuse && (e.k === 'wisp' || e.k === 'jelly' || e.k === 'sapper')) { ctx.strokeStyle = e.k === 'sapper' ? '#ff9a3c' : '#3fd6f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
       if (im.complete && im.naturalWidth) {
         // v12 gait: the step follows the distance walked, not the clock, so a foe that stops stands still,
         // and it faces the way it moves (turning smoothly), not always the hero.
@@ -2152,7 +2191,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // v35: the jointed figure of a foe (foes3d.ts). This only reads the fight's state; all the bending happens there.
     const fig: NonNullable<import('./room3d').FoePose['fig']> = { x: 0, y: 0, dx: 0, dy: 1, r: 10, act: '', wind: 0, since: 9, charging: false, hit: 0, kx: 0, ky: 0, slump: 0, born: 1, gone: 0, dt: 0, still: false };
     /** Ground covered by one step (half a gait cycle) in footprint radii: long-legged runners stride, bugs scuttle. */
-    const STEP: Record<number, number> = { 0: 1.5, 1: 2.9, 2: 1.7, 3: 2.6, 4: 1.2, 6: 1.9, 8: 1.3, 10: 1.7, 11: 1.6, 12: 2.2, 14: 1.7, 15: 1.4, 16: 1.5, 17: 1.8 };
+    const STEP: Record<number, number> = { 0: 1.5, 1: 2.9, 2: 1.7, 3: 2.6, 4: 1.2, 6: 1.9, 8: 1.3, 10: 1.7, 11: 1.6, 12: 2.2, 14: 1.7, 15: 1.4, 16: 1.5, 17: 1.8, 30: 2.2, 31: 2.1, 32: 1.4, 33: 1.4, 34: 1.3, 35: 1.2, 37: 3.4 };
     function drawFig(e: Enemy, hover: number, K: number): [number, number] {
       const g = e as Enemy & { gx?: number; gy?: number; gp?: number; gs?: number; hdx?: number; hdy?: number; wasIntent?: string; rn?: number };
       const still = reduced(), froze = e.stun > 0, r = e.d.r * (e.d.boss ? 1.05 : e.d.mini ? 1 : 1);
@@ -2175,7 +2214,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       fig.dx = g.hdx ?? 0; fig.dy = g.hdy ?? 1; fig.r = r; fig.act = (act || g.lastAct || '') as typeof fig.act; fig.wind = e.fuse ? Math.max(0.05, Math.min(1, 1 - e.fuse / 0.8)) : e.intent ? Math.max(0.02, Math.min(1, 1 - (e.intentT ?? 0) / (e.tellD ?? 0.8))) : 0;
       fig.since = g.since ?? 9; fig.charging = busy; fig.run = still ? 0 : g.rn ?? 0; fig.hit = Math.min(1, (e.hitFlash ?? 0) / 0.09); fig.kx = g.hx ?? 0; fig.ky = g.hy ?? 0; fig.slump = (e.rec ?? 0) > 0 && (g.since ?? 9) > 0.3 ? 1 : 0;
       fig.born = e.emerge ? (still ? 1 : Math.max(0, 1 - e.emerge / 0.9)) : 1; fig.gone = gone; fig.dt = frameDt; fig.still = still;
-      pose.art = e.d.art; pose.col = e.d.elite || big || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; const lift = e.air ? (still ? 30 : 150) * Math.sin(Math.PI * (1 - e.air / 0.5)) : e.k === 'imp' ? hover : 0; pose.lift = lift * (1 - gone);
+      pose.art = e.d.art; pose.col = e.d.elite || big || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; const lift = e.air ? (still ? 30 : 150) * Math.sin(Math.PI * (1 - e.air / 0.5)) : e.k === 'imp' ? hover : e.k === 'gargoyle' ? ((e.chargeT ?? 0) > 0 ? 34 * Math.min(1, e.chargeT! / 0.18) : hover * 0.7 + (e.intent && !still ? 34 * fig.wind : 0)) * ((e.rec ?? 0) > 0 ? 0.25 : 1) : 0; pose.lift = lift * (1 - gone);
       pose.phase = g.gp ?? 0; pose.stride = run ? 1 : g.gs; pose.time = still ? 0 : e.t; pose.flash = e.dead ? Math.max(0, 0.8 - gone * 4) : fig.hit * (big ? 0.3 : 0.8); pose.burn = e.dead ? 1 : 0;
       const chill = !e.dead && (e.chill ?? 0) > 0;
       pose.ring = e.dead || e.emerge ? '' : chill ? '#bfe9ff' : (e.rec ?? 0) > 0 ? '#e6eefa' : roleCol(e); pose.ringRx = e.d.r * K * (chill ? 0.95 : 1.1); pose.ringRy = pose.ringRx * 0.78;
@@ -2185,7 +2224,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     function drawFoe3D(e: Enemy, im: HTMLImageElement, s: number, hover: number) {
       const fly = e.d.fly, K = r3!.foeK * (e.d.boss ? 0.82 : e.d.mini ? 0.86 : 1); // guardians are already large
       at(e.x, e.y);
-      if (e.fuse && (e.k === 'wisp' || e.k === 'jelly')) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
+      if (e.fuse && (e.k === 'wisp' || e.k === 'jelly' || e.k === 'sapper')) { ctx.strokeStyle = e.k === 'sapper' ? '#ff9a3c' : '#3fd6f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
       let top = e.y - hover - e.d.r * 1.6 * K, bottom = e.y;
       if (r3!.hasFig(e.d.art)) { [top, bottom] = drawFig(e, hover, K); at(e.x, bottom, bottom - top); }
       else if (im.complete && im.naturalWidth) {
@@ -2256,10 +2295,11 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     function drawTell(e: Enemy, dark = false) {
       const dur = e.tellD ?? 1, k = e.air ? 1 : Math.max(0, Math.min(1, 1 - (e.intentT ?? 0) / dur));
       const big = e.d.boss || e.d.mini, FA = FOE_ATK[e.k];
-      const col = e.intent === 'summon' ? '#b48cff' : '#ff4d6d';
+      const col = e.intent === 'summon' || e.intent === 'mortar' || e.intent === 'chant' ? '#b48cff' : '#ff4d6d';
       const marks: { s: 0 | 1; a: number; len: number; wid: number; x?: number; y?: number }[] = [];
       const a0 = e.vx !== undefined ? Math.atan2(e.vy!, e.vx) : 0;
-      if (e.air || e.intent === 'leap') marks.push({ s: 0, a: 0, len: 150, wid: 135, x: e.tx, y: e.ty });
+      if (e.intent === 'dive') marks.push({ s: 0, a: 0, len: FA!.r!, wid: FA!.r! * 0.9, x: e.tx, y: e.ty });
+      else if (e.air || e.intent === 'leap') marks.push({ s: 0, a: 0, len: 150, wid: 135, x: e.tx, y: e.ty });
       else if (e.intent === 'combo') marks.push({ s: 0, a: 0, len: 105, wid: 95, x: e.x + Math.cos(a0) * 75, y: e.y + Math.sin(a0) * 75 });
       else if (e.intent === 'fissure') for (const da of e.enr ? [-0.45, 0, 0.45] : [0]) marks.push({ s: 1, a: a0 + da, len: 610, wid: 74 });
       else if (e.intent === 'bounce') marks.push({ s: 1, a: a0, len: 420, wid: e.d.r * 1.6 });
@@ -2268,9 +2308,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       else if (e.intent === 'summon') marks.push({ s: 0, a: 0, len: e.d.r + 70, wid: (e.d.r + 70) * 0.9 });
       else if (e.intent === 'charge') marks.push({ s: 1, a: a0, len: big ? 312 : (FA?.len ?? 236) + e.d.r, wid: e.d.r * 1.6 });
       else if (e.intent === 'lunge') marks.push({ s: 1, a: a0, len: (FA?.len ?? 150) + e.d.r, wid: e.d.r * 1.5 });
-      else if (e.intent === 'shot') marks.push({ s: 1, a: a0, len: 520, wid: 9 });
+      else if (e.intent === 'mortar' || e.intent === 'chant') marks.push({ s: 0, a: 0, len: e.d.r + 34, wid: (e.d.r + 34) * 0.9 });
+      else if (e.intent === 'shot' || e.intent === 'triple') marks.push({ s: 1, a: a0, len: 520, wid: 9 });
       else if (e.intent === 'spread') for (const da of [-0.25, 0, 0.25]) marks.push({ s: 1, a: a0 + da, len: 480, wid: 9 });
-      else if (e.intent === 'burst') for (let i = 0; i < 6; i++) marks.push({ s: 1, a: a0 + i * Math.PI / 3, len: 240, wid: 14 });
+      else if (e.intent === 'burst') { const n = e.k === 'stag' ? 8 : 6; for (let i = 0; i < n; i++) marks.push({ s: 1, a: a0 + i * Math.PI * 2 / n, len: 240, wid: 14 }); }
       else if (e.intent === 'volley') for (let i = 0; i < 5; i++) marks.push({ s: 1, a: a0 + (i - 2) * 0.22, len: 300, wid: 18 });
       else if (e.intent === 'ring') for (let i = 0; i < 10; i++) marks.push({ s: 1, a: i * Math.PI / 5 + e.t, len: 260, wid: 18 });
       if (r3 && !dark) {

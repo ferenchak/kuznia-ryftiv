@@ -1326,7 +1326,7 @@ async function duelRun(h: Hero, r: Rival) {
     const kit = KIT[r.def.cls], boost = 1 + 0.02 * ((h.lvl ?? 1) - 1) * 0.5;
     const out = await runRift({ hero: runHero(h), depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, mode: 'delve', floorName: 'The Oath Ring',
       duel: { name: r.def.name, hid: r.hid, cls: r.def.cls, art: ART(heroCut({ cls: r.def.cls, hid: r.hid })), tier: r.tier, hp: Math.round((100 + 4 * r.power) * kit.hp * DUEL_HP * boost), atk: (10 + 0.6 * r.power) * 0.55, spd: 235 * kit.spd, sp: r.sp, model: heroModel({ cls: r.def.cls, hid: r.hid, rarity: r.tier }) },
-      enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
+      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
     if (out.floorCleared) { const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; }
     app.inert = false; duelResult(h, r, out.floorCleared, out.seconds, DUEL, capGold);
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
@@ -1338,7 +1338,7 @@ async function trialRun(id: string) {
     const mod = await import('./rift').catch(() => null); if (!mod) { toast('The practice hall did not load. Check your connection and try again.', 'warn'); render(); return; }
     await new Promise(f => setTimeout(f, 240)); app.inert = true;
     await mod.runRift({ hero: runHero(h), trial: true, depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, mode: 'delve', floorName: 'Practice hall',
-      enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
+      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
     render(); openHero(id);
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
 }
@@ -1360,7 +1360,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
     twist,
     short: tutorial ? 1 : teamShort(runDepth, heroPower(h)),
     goldMul: (1 + 0.25 * (depth - 1)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * bl('beacon')), depth: mode === 'deep' ? deepDepth() : depth, floorName: mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
-    town: { spiritHeal: 0.04 * bl('shrine'), revive: bl('shrine') >= 3 ? 0.2 + 0.02 * bl('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode: mode === 'deep' ? 'delve' : mode, deep: mode === 'deep', heroModel: heroModel(h),
+    town: { spiritHeal: 0.04 * bl('shrine'), revive: bl('shrine') >= 3 ? 0.2 + 0.02 * bl('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode: mode === 'deep' ? 'delve' : mode, deep: mode === 'deep', heroModel: heroModel(h),
     floorArt: ART(`${floorArt((depth - 1) % FLOORS.length + 1)}-sm`), chestModel: '/models/chest/rift-chest.glb',
   });
   app.inert = false;
@@ -2020,8 +2020,8 @@ function chestCeremony(tiers: { name: string; color: string; w: number }[], rar:
       await reel;
       tier.textContent = tiers[rar].name; ov.classList.add(`lv${lvl}`);
       if (lvl >= 3 && !skipping) { ov.classList.add('charge'); buzz(lvl === 4 ? [30, 40, 30, 40, 60] : [30, 50, 40]); }
-      const o = c3?.open(lvl); if (lvl >= 3) sfx('legend'); if (lvl >= 3) await new Promise(r => setTimeout(r, lvl === 4 ? 900 : 520));
-      ov.classList.add('lift'); sfx('lid'); if (lvl < 3) sfx('reveal'); buzz([40, 30, 80]); if (o) await new Promise(r => setTimeout(r, 200)); else await wait(340);
+      const o = c3?.open(lvl); if (lvl >= 3) await new Promise(r => setTimeout(r, lvl === 4 ? 900 : 520));
+      ov.classList.add('lift'); sfx('lid'); sfx(lvl >= 3 ? 'legend' : 'reveal'); buzz([40, 30, 80]); if (o) await new Promise(r => setTimeout(r, 200)); else await wait(340);
       ov.classList.add('open'); buzz(120);
       if (!c3) fx.then(m => m.burst(st, parseInt(col.slice(1), 16))).catch(() => {});
       await wait([650, 750, 900, 1250, 1700][lvl]); c3?.settle();

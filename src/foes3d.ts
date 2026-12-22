@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 /** How a foe attacks, as the figure shows it. */
-export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'summon' | 'volley' | 'ring' | 'fuse' | 'leap' | 'combo' | 'combo2' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar';
+export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'mortar' | 'chant' | 'dive' | 'triple' | 'summon' | 'volley' | 'ring' | 'fuse' | 'leap' | 'combo' | 'combo2' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar';
 export interface FigPose {
   /** Radians of gait (one step per PI) and how much of a full stride, 0..1. */
   phase: number; stride: number; time: number; dt: number;
@@ -35,7 +35,7 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
   prop(art: number, hue: THREE.Color): { geo: THREE.BufferGeometry; mat: THREE.Material; ink: THREE.Material };
   dispose(): void }
 
-const V = 8; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
+const V = 9; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -130,7 +130,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
     const restOf = (n: string) => rest[bones.indexOf(B[n])];
     const R = (n: string, x: number, y = 0, z = 0) => { const b = B[n]; if (b) b.rotation.set(x, y, z); };
     const O = (n: string, x: number, y: number, z: number) => { const b = B[n]; if (b) { const q = restOf(n); b.position.set(q.x + x, q.y + y, q.z + z); } };
-    const seed = Math.random() * 6.28, HEAVY = art === 2 || art === 11 || art >= 14;
+    const seed = Math.random() * 6.28, HEAVY = art === 2 || art === 11 || (art >= 14 && art < 30);
     // eased copies of the raw state, so no pose ever snaps
     const s = { run: 0, stride: 0, wind: 0, slump: 0, lean: 0, turn: 0, yaw: NaN, hit: 0, act: '' as FigAct };
     const chain: { x: number; z: number }[] = [];
@@ -142,7 +142,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
       const sn = sin(ph), cs = cos(ph); let up = 0, lean = (big ? 0.12 : 0.24) * a + (big ? 0.20 : 0.18) * rn, tw = sn * (big ? 0.16 : 0.24) * a, armL = sn * A * (0.9 + 0.35 * rn), armR = -sn * A * (0.9 + 0.35 * rn), spread = 0.10 + 0.05 * br, foreL = -0.35 - 0.35 * a - 0.55 * rn, foreR = foreL, head = -lean * 0.7, crouch = 0.03 * (1 - a) + 0.015 * br;
       crouch += (big ? 0.05 : 0.04) * a * (0.5 + 0.5 * cos(2 * ph)); // low as the feet part, high as they pass
       if (r.plan === 'flyer') { // legs trail, wings beat
-        const f = p.time * 15 + seed, wb = sin(f), dive = s.act === 'lunge' ? k : 0, tuck = w * 0.9;
+        const f = p.time * 15 + seed, wb = sin(f), dive = s.act === 'lunge' || s.act === 'dive' ? k : 0, tuck = w * 0.9;
         for (const [q, m] of [['L', 1], ['R', -1]] as const) { R('wing' + q, 0.15 * a, m * (-0.25 * w + 0.5 * dive), m * (0.15 + 0.62 * wb * (1 - 0.6 * dive) + 0.35 * tuck - 0.5 * dive)); R('tip' + q, 0, m * 0.6 * dive, m * (0.45 * sin(f - 1.1) - 0.35 * dive)); R('leg' + q, 0.35 + 0.5 * a + 0.12 * sin(f * 0.5 + m) + dive * 0.5 - w * 0.9, 0, m * 0.08); R('shin' + q, 0.7 - 0.3 * a - dive * 0.4 + w * 0.6); R('arm' + q, -0.4 - 1.0 * w - 1.5 * dive + 0.1 * sin(f * 0.5), 0, m * 0.35); R('fore' + q, -0.7 + 0.5 * dive); }
         O('hips', 0, 0.05 * -cos(f - 0.4) * 0.6 + 0.04 * sin(p.time * 2.2 + seed) + 0.10 * w, -0.10 * w); R('hips', 0.18 + 0.5 * a - 0.45 * w + 0.7 * dive); R('torso', 0.05 * wb); R('head', -0.3 - 0.35 * a + 0.3 * w - 0.4 * dive, 0.2 * sin(p.time * 1.3 + seed)); R('tail', -0.2 - 0.3 * a, 0.35 * sin(p.time * 4 + seed)); R('tail2', 0.1, 0.5 * sin(p.time * 4 - 1 + seed)); return;
       }
@@ -152,6 +152,8 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
         case 'slam': case 'ring': // both fists (or the mace) go up behind the head, then down into the floor
           armL += heavyTwo ? -2.5 * w + 0.35 * k * 1 - 0.95 * k : -0.5 * w; armR += -2.75 * w - 0.75 * k; foreL += heavyTwo ? -0.5 * w + 0.35 * k : 0; foreR += -0.6 * w + 0.4 * k; tx += -0.42 * w + 0.72 * k; hipsY += 0.03 * w - 0.11 * k; hipsZ += -0.05 * w + 0.07 * k; head += 0.35 * w - 0.45 * k; spread += 0.15 * w; break;
         case 'summon': armL += -2.2 * (w + k); armR += -2.2 * (w + k); spread += 0.75 * (w + k * 1.2); tx += -0.3 * w - 0.15 * k; head += -0.35 * (w + k); hipsY += 0.05 * k; break;
+        case 'mortar': case 'chant': // the staff goes up in both hands, the bell tips back, then the staff strikes the floor
+          armL += -1.9 * w - 0.5 * k; foreL += -0.3 * w + 0.4 * k; armR += -1.0 * w + 0.3 * k; spread += 0.35 * w; tx += -0.22 * w + 0.28 * k; head += -0.30 * w + 0.22 * k * (0.4 + 0.6 * cos(p.time * 26)); hipsY += 0.03 * w - 0.03 * k; break;
         case 'volley': case 'shot': case 'spread': case 'burst': armR += 0.7 * w - 1.6 * k; foreR += -1.0 * w + 0.9 * k; tw += -0.55 * w + 0.5 * k; tx += -0.12 * w + 0.22 * k; armL += -0.5 * w; break;
         case 'leap': // right down on the haunches, then up with the knees tucked and both arms over the head
           hipsY += -0.17 * w + 0.05 * k; tx += 0.50 * w + 0.15 * k; armL += 1.0 * w - 2.7 * k; armR += 1.0 * w - 2.7 * k; foreL += -0.2 * w; foreR += -0.2 * w; head += -0.55 * w - 0.2 * k; tuck = k; legK = 1 - k; spread += 0.2 * w + 0.2 * k; break;
@@ -166,6 +168,9 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
         case 'charge': tx += 0.35 * w + 0.45 * k; armL += -0.75 * w - 0.7 * k; foreL += -0.5 * w; armR += 1.0 * w + 0.6 * k; tw += 0.35 * w; hipsY -= 0.08 * w + 0.04 * k; head += -0.35 * w - 0.4 * k; break;
         default: // lunge: coil back on the heels, then the whole body and both claws go forward
           tx += 0.55 * w + 0.35 * k; hipsY += -0.10 * w + 0.02 * k; hipsZ += -0.06 * w + 0.05 * k; armL += 0.9 * w - 1.9 * k; armR += 0.9 * w - 1.9 * k; foreL += -0.7 * w + 0.7 * k; foreR += -0.7 * w + 0.7 * k; head += -0.6 * w - 0.35 * k; spread += 0.35 * w; legK = 1 - 0.7 * k;
+      }
+      if (art === 31) { // the crossbow: held low at a walk, level at the eye to aim, kicked up by the shot
+        const aim = Math.max(w > 0 ? ease(w * 2.4) : 0, k); armR = -0.55 - 0.95 * aim - 0.30 * k + 0.05 * sn * a; foreR = -0.35 + 0.35 * aim; armL = -0.75 - 0.75 * aim - 0.2 * k; foreL = -0.6 + 0.1 * aim; tw = 0.10 * sn * a + 0.12 * aim; tx = -0.06 * aim - 0.16 * k; head = -lean * 0.7 + 0.12 * aim; spread = 0.02;
       }
       crouch += 0.06 * w + 0.05 * s.slump; tx += 0.30 * s.slump; head += 0.25 * s.slump; armL += 0.15 * s.slump;
       if (whirl) hipsY += 0.02 * whirl; lean += s.lean; up += -crouch + (big ? 0.03 : 0.045) * a * Math.abs(cs) + 0.05 * rn * Math.abs(cs);
@@ -187,11 +192,13 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
       }
     }
     function bug(p: FigPose, w: number, k: number) {
-      const a = s.stride, sp = art === 10, T0 = p.time * 2.3 + seed, chg = s.act === 'charge' || s.act === 'bounce', rear = s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' ? 1 : 0, open = s.act === 'spiral' || s.act === 'roar' || s.act === 'rain' ? 1 : 0, leap = s.act === 'lunge' ? k : 0;
+      const a = s.stride, sp = !!B.l6, T0 = p.time * 2.3 + seed, chg = s.act === 'charge' || s.act === 'bounce', rear = s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' ? 1 : 0, open = s.act === 'spiral' || s.act === 'roar' || s.act === 'rain' ? 1 : 0, leap = s.act === 'lunge' ? k : 0;
       legsMany(p, sp ? 8 : 6, w, k, sp ? 0.42 : 0.38);
       O('body', 0, 0.012 * sin(T0) * (1 - a) + 0.018 * a * Math.abs(cos(p.phase)) - 0.09 * w * (1 - rear) + 0.13 * w * rear + 0.03 * leap, -0.08 * w + 0.03 * k); R('body', (sp ? -0.30 : -0.1) * w + rear * (-0.55 * w + (s.act === 'roar' ? -0.35 : 0.30) * k) + (chg ? 0.18 * k : 0.25 * leap) + 0.14 * s.slump, 0.05 * a * sin(p.phase) + (s.act === 'spiral' && k > 0 ? p.time * 11 : 0), 0.05 * a * sin(p.phase + 0.6));
       R('head', 0.18 * w * (chg ? 1 : -1) - 0.35 * k + 0.05 * sin(T0 * 1.3), 0.12 * sin(T0 * 0.6) * (1 - w)); const j = 0.12 * sin(T0 * 2.2) + 0.55 * w - 0.35 * k; R('manL', 0, j, 0); R('manR', 0, -j, 0);
       R('abd', 0.07 * sin(T0) - 0.35 * w + 0.5 * k, 0.10 * a * sin(p.phase + 1), 0);
+      if (B.t0) { for (let i = 0; i < 4; i++) R(`t${i}`, 0.05 * sin(T0 * 0.9 - i * 0.7) - 0.16 * w + 0.34 * k, 0.07 * sin(T0 * 0.7 - i * 0.8) * (1 - w), 0); R('manL', -0.25 * w, 0.18 * sin(T0) + 0.35 * w - 0.3 * k, 0); R('manR', -0.25 * w, -0.18 * sin(T0 + 1) - 0.35 * w + 0.3 * k, 0); } // the scorpion: the tail rears back, then whips over its head
+      if (art === 34) { R('manL', -1.15 * w + 0.35 * k + 0.05 * sin(T0), 0.10 * sin(T0 * 0.7) - 0.25 * k, 0); R('manR', -0.45 * w + 0.2 * k, -0.12 * sin(T0 * 0.9), 0); } // the crab: the great claw goes up and comes down
       const o = open ? w * 0.9 + k * (1.05 + 0.1 * sin(p.time * 45)) : s.act === 'volley' || s.act === 'slam' ? w * 0.8 + k * 0.3 : (p.charging ? 0.35 + 0.1 * sin(p.time * 60) : 0.75 * w * (0.8 + 0.2 * sin(p.time * 40))); // the shell lifts, humming, before it runs
       R('wingL', -0.25 * o, -0.15 * o, -0.42 * o - 0.02 * sin(T0)); R('wingR', -0.25 * o, 0.15 * o, 0.42 * o + 0.02 * sin(T0));
     }
