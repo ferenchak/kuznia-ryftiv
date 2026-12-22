@@ -35,7 +35,7 @@ import { G, type Ctx as Ctx16 } from './ctx';
 import { marketView as marketView16, bindMarket } from './market';
 import { heroesView, bindHeroes, openGear, showInventory } from './heroes-grid';
 import { vaultView, bindVault } from './vaulthall';
-import { relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, RELICS } from './relics';
+import { relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
 import { openNeighbours } from './neighbours';
 import { refreshSheet } from './grid';
 
@@ -271,7 +271,7 @@ function toast(msg: string, kind: 'ok' | 'warn' | 'epic' = 'ok') {
 }
 function nextToast() {
   // v18: no toast over a run's HUD; they wait until the run screen is gone.
-  if (toastQ.length && document.querySelector('.holdrun')) { toastOn = true; setTimeout(nextToast, 800); return; }
+  if (toastQ.length && document.querySelector('.holdrun, .co-ov, .fg-duel')) { toastOn = true; setTimeout(nextToast, 800); return; }
   const q = toastQ.shift(); if (!q) { toastOn = false; return; } toastOn = true;
   const t = document.createElement('div');
   t.className = `toast ${q[1]}`; t.textContent = q[0]; t.setAttribute('role', 'status');
@@ -320,7 +320,10 @@ function go(t: Tab) {
   window.scrollTo({ top: 0 });
 }
 
+let renderDue = 0;
 function render() {
+  // a strike is under way: the page stays as it is until the piece is made
+  if (document.querySelector('.fg-duel')) { clearTimeout(renderDue); renderDue = window.setTimeout(render, 600); return; }
   milestones();
   const ae = document.activeElement as HTMLElement | null;
   const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-ore', 'data-make', 'data-rift', 'data-b'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
@@ -1806,9 +1809,9 @@ async function openGearChest() {
   const got = rs.map(rollItem), best = got.map((it, i) => Math.max(had(it.slot), ...got.filter((o, j) => j !== i && o.slot === it.slot).map(o => o.power))); S.items.push(...got); const relic = grantRelics([rollRelic(3, 0.2)])[0]; save();
   const o = await chestCeremony(RARITY.map((n, i) => ({ name: n, color: RARITY_COLOR[i], w: ITEM_W[i] })), rs[0], 'gear'); sfx(rs[0] >= 2 ? 'epic' : 'good');
   lootSheet('gear', o, `<h2>Gear for the squad</h2><div class="lt-gear">
-    <div class="lt lt-g" style="--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<span><b>${relic.name}</b><small>${TIER[relic.r]} relic</small></span>${relic.fresh ? '<em class="up">New</em>' : ''}</div>
-    ${got.map((it, i) => ({ it, b: best[i] })).reverse().map(({ it, b }) => `<div class="lt lt-g" style="--rc:${RARITY_COLOR[it.rarity]}">${itemImg(it.icon, 'mimg')}<span><b>${it.name}</b><small>${RARITY[it.rarity]} ${slotName(it.slot)}</small></span><em class="pw">+${it.power} power${it.power > b ? `<i>${b < 0 ? 'New best' : `Better by ${it.power - b}`}</i>` : ''}</em></div>`).join('')}</div>
-    <div class="lt-go">${againBtn('gear')}<button class="btn primary big" id="ok">Equip it</button></div>`, 'squad');
+    ${got.map((it, i) => ({ it, b: best[i] })).map(({ it, b }, i) => `<div class="lt lt-g${i ? '' : ' top'}" style="--rc:${RARITY_COLOR[it.rarity]}">${itemImg(it.icon, 'mimg')}<span><b>${it.name}</b><small>${RARITY[it.rarity]} ${slotName(it.slot)}</small></span><em class="pw">+${it.power} power${it.power > b ? `<i>${b < 0 ? 'New best' : `Better by ${it.power - b}`}</i>` : ''}</em></div>`).join('')}
+    <div class="lt lt-g" style="--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<span><b>${relic.name}</b><small>${TIER[relic.r]} relic</small></span>${relic.fresh ? `<em class="up">New, +${relicPowerOf(relic)} power</em>` : ''}</div></div>
+    <div class="lt-go">${againBtn('gear')}<button class="btn primary big" id="ok">Go to squad</button></div>`, 'squad');
 }
 async function openResChest() {
   // the reel picks how rich the chest is: Normal, Rich, Hoard, Treasury
@@ -1875,12 +1878,13 @@ function chestCeremony(tiers: { name: string; color: string; w: number }[], rar:
 /** The loot sheet over the open chest: no box, every piece flies out of the chest to its own place, the best one last. */
 function lootSheet(k: ChestKind, o: Opened, html: string, goTo?: Tab) {
   const m = modal(`<div class="loot35 l-${k}">${html}</div>`); m.classList.add('loot-m'); let closed = false; const close = (then: () => void) => { if (closed) return; closed = true; closeModal(m); o.end(); then(); };
-  m.querySelector('#ok')!.addEventListener('click', () => close(() => { if (goTo) go(goTo); else render(); }));
+  m.querySelector('#ok')!.addEventListener('click', () => close(() => { if (goTo && goTo !== tab) go(goTo); else render(); }));
   m.querySelector('#again')?.addEventListener('click', () => close(() => { render(); setTimeout(() => openChest(k), 300); }));
   requestAnimationFrame(() => requestAnimationFrame(() => m.querySelector<HTMLElement>('#ok')?.focus({ preventScroll: true })));
   const tiles = [...m.querySelectorAll<HTMLElement>('.lt')];
   if (reduced()) return m;
   const from = o.mouth ?? { x: innerWidth / 2, y: innerHeight * 0.8 };
+  if (k === 'gear') tiles.reverse(); // the best piece stands on top and lands last
   tiles.forEach((t, i) => { const r = t.getBoundingClientRect(), dx = from.x - r.x - r.width / 2, dy = from.y - r.y - r.height / 2, last = i === tiles.length - 1, delay = 90 + i * Math.min(110, 700 / tiles.length);
     const up = Math.min(-40, -dy * 0.12), F: Keyframe[] = [0, 0.25, 0.5, 0.75, 1].map(p => { const e = 1 - (1 - p) ** 2.2; return { transform: `translate(${dx * (1 - e)}px, ${dy * (1 - e) + up * 4 * e * (1 - e)}px) scale(${0.12 + 0.88 * e + (p === 0.75 ? 0.12 : 0)}) rotate(${(dx > 0 ? 1 : -1) * 50 * (1 - e)}deg)`, opacity: p ? 1 : 0, filter: `brightness(${3 - 2 * e})` }; });
     t.animate(F, { duration: k === 'hero' ? 620 : 460, delay, easing: 'linear', fill: 'backwards' }).onfinish = () => { if (!m.isConnected) return; t.classList.add('in'); sfx(last ? 'good' : 'tick'); if (last) buzz(20); }; });

@@ -486,7 +486,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     function layoutRoom() {
       props.length = 0; traps.length = 0;
       if (isBigRoom()) return; // the guardians' halls are bare
-      if (rest) { props.push({ x: SPOT.x, y: SPOT.y, r: 42, art: 4, s: 1.1 }); return; }
+      if (rest) { props.push({ x: SPOT.x, y: SPOT.y, r: 62, art: 4, s: 1.1 }); return; }
       if (treasure) return;
       const L = pickLayout(), mirror = rnd0() < 0.5, FH = WH - 30 - ROOM_TOP;
       for (const [k, fx, fy] of L) {
@@ -1224,7 +1224,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       (P as unknown as { motes: typeof motes }).motes = motes;
       // timed powers
       if (v('nova')) { P.novaT -= dt; if (P.novaT <= 0) { P.novaT = 6; for (const e of enemies) if (dist2(e, P) < 170 * 170 * st.area()) hit(e, P.atk * v('nova') * st.dmg()); addFx(P.x, P.y, 170 * Math.sqrt(st.area()), '#14a596', 0.4, true); } }
-      if (v('thunder')) { P.thunderT -= dt; if (P.thunderT <= 0 && enemies.length) { P.thunderT = 3; const e = enemies[Math.floor(rnd() * enemies.length)]; if (!e.dead) { hit(e, P.atk * v('thunder') * st.dmg()); addFx(e.x, e.y, 46, '#bfe9ff', 0.3, true); fxs.push({ kind: 'bolt', x: e.x, y: e.y, r: 0, t: 0, life: 0.22, col: '#dff4ff' }); } } }
+      if (v('thunder')) { P.thunderT -= dt; if (P.thunderT <= 0 && enemies.length) { P.thunderT = 3; const up = enemies.filter(q => !q.dead), e = up[Math.floor(rnd() * up.length)]; if (e) { hit(e, P.atk * v('thunder') * st.dmg()); addFx(e.x, e.y, 46, '#bfe9ff', 0.3, true); fxs.push({ kind: 'bolt', x: e.x, y: e.y, r: 0, t: 0, life: 0.22, col: '#dff4ff' }); } } }
       if (v('ember') || P.buffK === 'trail') { P.emberT -= dt; if (P.emberT <= 0) { P.emberT = 0.3; zones.push({ x: P.x + (rnd() - 0.5) * 10, y: P.y + 18, r: 40, dps: P.atk * (v('ember') + (P.buffK === 'trail' ? h.sp.v * st.spMul() : 0)), t: 2.5, t0: 2.5, fire: true }); } }
 
       // allies from superpowers
@@ -1376,7 +1376,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         { const keep = P.r * 1.35 + e.d.r * 0.85, dd = Math.hypot(P.x - e.x, P.y - e.y) || 1; if (dd < keep) { const k = (keep - dd) / dd; e.x -= (P.x - e.x) * k; e.y -= (P.y - e.y) * k; } }
       }
       // light separation so swarms do not stack into one dot
-      for (let i = 0; i < enemies.length; i += 2) { const a = enemies[i], b = enemies[(i + 7) % enemies.length]; if (!b || a === b) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.d.r + b.d.r; if (d < m) { const k = (m - d) / 2 / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } }
+      for (let i = 0; i < enemies.length; i += 2) { const a = enemies[i], b = enemies[(i + 7) % enemies.length]; if (!b || a === b || a.dead || b.dead) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = a.d.r + b.d.r; if (d < m) { const k = (m - d) / 2 / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } }
       // Foes left far behind come back around just off screen, so the field never fills with stragglers.
       if (!delve) for (const e of enemies) if (!e.d.boss && !e.d.mini && !e.dead && (Math.abs(e.x - P.x) > W * 1.4 + 200 || Math.abs(e.y - P.y) > H * 1.4 + 200)) {
         const a = Math.atan2(P.y - e.y, P.x - e.x) + Math.PI + (rnd() - 0.5), rr = Math.hypot(W, H) / 2 + 60;
@@ -1876,7 +1876,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (!still && (e.rec ?? 0) > 0) ctx.scale(1.05, 0.94);
         if (!still && (e.hitFlash ?? 0) > 0) { const k = (e.hitFlash ?? 0) / 0.12; ctx.scale(1 - 0.1 * k, 1 + 0.06 * k); }
         if (e.emerge) { const k = 1 - e.emerge / 0.9; ctx.globalAlpha = k; ctx.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); }
-        if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / 0.14); ctx.scale(0.3 + k * 0.9, 0.3 + k * 0.9); }
+        if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / (e.pop0 ?? 0.14)); ctx.scale(0.3 + k * 0.9, 0.3 + k * 0.9); }
         const rim = rimOf(e.d.art, s, roleCol(e)); if (rim) { const k = s / im.naturalWidth; ctx.drawImage(rim.c, -s / 2 - rim.pad * k, -s * ar / 2 - e.d.r * 0.3 - rim.pad * k, rim.c.width * k, rim.c.height * k); }
         if (e.g && e.g.filter !== 'none') ctx.filter = e.g.filter;
         ctx.drawImage(im, -s / 2, -s * ar / 2 - e.d.r * 0.3, s, s * ar); ctx.filter = 'none';
@@ -1974,7 +1974,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           if (hit > 0) { sx *= 1 + 0.14 * hit; sy *= 1 - 0.12 * hit; roll -= 0.12 * hit * Math.sign(g.fx || 1); }
         }
         if (e.emerge) { const k = 1 - e.emerge / 0.9; alpha = 0.4 * k; sx *= 0.4 + 0.6 * k; sy *= 0.4 + 0.6 * k; if (e.emerge < 0.1) e.hitFlash = Math.max(e.hitFlash ?? 0, 0.09); } // p10 r3: a ghost until the ring closes, then a white flash as it steps out
-        if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / 0.14); sx *= 0.3 + k * 0.9; sy *= 0.3 + k * 0.9; }
+        if (e.dead) { const k = Math.max(0, (e.pop ?? 0) / (e.pop0 ?? 0.14)); sx *= 0.3 + k * 0.9; sy *= 0.3 + k * 0.9; }
         const h0 = s * ar, h = h0 * K; bottom = e.y - h0 / 2 - e.d.r * 0.3 + h0;
         pose.art = e.d.art; pose.col = e.d.elite || e.d.boss || e.d.mini || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; /* v18: common foes take the floor's hue, so violet means elite */ const lux = e.vx ?? Math.sign(P.x - e.x || 1), luy = (e.vy ?? 0) * 0.6; const kb = still || !e.kbT ? 0 : 6 * K * Math.pow(e.kbT / 0.12, 3); pose.x = e.x + jx + lunge * lux + kb * (e.kbx ?? 0); bottom += lunge * luy + kb * (e.kby ?? 0) * 0.6; pose.top = bottom - h; pose.w = s * K; pose.h = h;
         pose.lift = hover + bounce; pose.flip = (g.fx >= 0 ? 1 : -1) * Math.max(0.12, Math.abs(g.fx));

@@ -20,10 +20,10 @@ const ART = { hero: 40, gear: 41, res: 42 } as const, HOME = { hero: 0xffb54a, g
 const N0 = { time: 0, dt: 0.016, act: '' as never, charging: false, hit: 0, hx: 0, hz: 0, stun: 0, slump: 0, born: 1, gone: 0, flash: 0, burn: 0, still: false };
 
 export async function chestStage(host: HTMLElement, tint: string, kind: keyof typeof ART, still: boolean): Promise<ChestStage | null> {
+  const ink = { value: new THREE.Vector2(2 / 390, 2 / 844) }, kit = await loadFoes(ink, 'chests'); if (!kit || !kit.has(ART[kind])) return null;
   let gl: THREE.WebGLRenderer; try { gl = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { return null; }
   const el = gl.domElement; el.className = 'co-canvas'; gl.setClearColor(0, 0); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.15; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 0.5, 0.1, 60), ink = { value: new THREE.Vector2(2 / 390, 2 / 844) }, kit = await loadFoes(ink, 'chests');
-  if (!kit || !kit.has(ART[kind])) { gl.dispose(); return null; }
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 0.5, 0.1, 60);
   const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = env.texture; scene.environmentIntensity = 0.3; pm.dispose();
   const chest = kit.make(ART[kind]), dais = kit.make(43); for (const f of [chest, dais]) f.group.traverse(c => { if ((c as THREE.Mesh).isMesh) (c as THREE.Mesh).receiveShadow = true; }); scene.add(chest.group, dais.group);
   const key = new THREE.DirectionalLight(0xffd6a0, 2.7); key.position.set(-2.6, 6, 4.5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2.2, bottom: -1.4, near: 1, far: 14 });

@@ -28,12 +28,13 @@ const N0 = { act: '' as const, hit: 0, hx: 0, hz: 0, stun: 0, slump: 0, born: 1,
 const VIOLET = new THREE.Color(0x8f35ff);
 
 export async function forgeStage(first: HTMLElement): Promise<ForgeStage | null> {
+  // the model first: a renderer made for nothing would hold one of the browser's few WebGL contexts
+  const ink = { value: new THREE.Vector2(2 / 390, 2 / 260) }, kit = await loadFoes(ink, 'forge'); if (!kit) return null;
   let gl: THREE.WebGLRenderer;
   try { gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); } catch { return null; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, el = gl.domElement; el.className = 'fg-canvas'; el.setAttribute('aria-hidden', 'true');
   gl.setClearColor(0, 0); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(27, 1.4, 0.1, 40), ink = { value: new THREE.Vector2(2 / 390, 2 / 260) };
-  const kit = await loadFoes(ink, 'forge'); if (!kit) { gl.dispose(); return null; }
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(27, 1.4, 0.1, 40);
   const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = env.texture; scene.environmentIntensity = 0.35; pm.dispose();
 
   const hearth = kit.make(30), smith = kit.make(20); hearth.group.position.set(-0.18, 0, -0.25); smith.group.position.set(0.98, 0, 0.62);

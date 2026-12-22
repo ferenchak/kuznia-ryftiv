@@ -136,7 +136,11 @@ createServer(async (req, res) => {
     }
     let file = normalize(join(root, url));
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
-    try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); } catch { file = join(root, 'index.html'); }
+    try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); } catch {
+      // a missing file is a 404: the page sent in its place would be kept for a year under that file's name
+      if (extname(file)) { res.writeHead(404, { 'cache-control': 'no-cache' }).end('Not found'); return; }
+      file = join(root, 'index.html');
+    }
     // the 3D models and their pictures carry a version in their query, so a browser keeps them until it changes
     await send(res, file, url.startsWith('/assets/') || (/^\/(models\/(plaza|foes)|img\/v3[015])\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), /\bgzip\b/.test(req.headers['accept-encoding'] || ''));
   } catch { res.writeHead(404).end('Not found'); }

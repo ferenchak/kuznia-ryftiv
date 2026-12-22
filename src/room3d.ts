@@ -567,7 +567,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // Floor decals (tells, elite and frost rings): one small shader that draws fill, outline and the filling part.
   const decalGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, 0, 0);
   const decalMat = new THREE.ShaderMaterial({
-    uniforms: { uCol: { value: new THREE.Color() }, uK: { value: 0 }, uShape: { value: 0 }, uEdge: { value: new THREE.Vector2(0.05, 0.05) }, uFill: { value: 0.14 }, uProg: { value: 0.32 }, uLine: { value: 0.9 } },
+    uniforms: { uCol: { value: new THREE.Color() }, uK: { value: 0 }, uShape: { value: 0 }, uEdge: { value: new THREE.Vector2(0.05, 0.05) }, uFill: { value: 0.24 }, uProg: { value: 0.5 }, uLine: { value: 0.9 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform vec3 uCol; uniform float uK, uShape, uFill, uProg, uLine; uniform vec2 uEdge; varying vec2 vUv;
       void main(){ float a;
@@ -584,6 +584,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     m.matrix.set(ax / U, 0, bx / U, X(x0), 0, 1, 0, DEC_H, ay / (U * S), 0, by / (U * S), Z(y0) + decZ, 0, 0, 0, 1); m.matrixWorldNeedsUpdate = true;
   };
   const newDecal = () => { const m = new THREE.Mesh(decalGeo, decalMat.clone()); m.matrixAutoUpdate = false; m.renderOrder = 1; m.frustumCulled = false; scene.add(m); return m; };
+  // The hero's own ring, in the player's cyan: one look finds him in any crowd.
+  const heroRing = newDecal(); { const u = (heroRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#3fe6ff'); u.uFill.value = 0.16; u.uProg.value = 0; u.uLine.value = 0.95; u.uEdge.value.set(0.11, 0); mats.push(heroRing.material as THREE.ShaderMaterial); }
   // Contact shadows: one soft dark disc under each figure's feet, all in one instanced draw, so every figure stands on the
   // plates even where its cast shadow is soft or falls behind it.
   const MAXB = 96, blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -599,7 +601,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     m4.makeScale(rx * 2, 1, rx * 1.1); m4.setPosition(x, DEC_H - 0.01, z + decZ); blobs.setMatrixAt(nBlob, m4); blobs.setColorAt(nBlob, bCol.setScalar(a)); nBlob++;
   };
   // v35: the jointed figures. Until they arrive (or if they fail) the painted cut-outs stand in.
-  const foeKit = await foeKitP; const figRecs = new Map<object, { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }>(), freeFigs: { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }[] = [];
+  const foeKit = await Promise.race([foeKitP, new Promise<null>(r => setTimeout(() => r(null), 2500))]); const figRecs = new Map<object, { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }>(), freeFigs: { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }[] = [];
   /** Size of each figure for a footprint radius of one world unit. */
   const FIG_K: Record<number, number> = { 0: 7.6, 1: 7.4, 2: 5.6, 3: 6.6, 4: 6.0, 5: 6.4, 6: 6.4, 8: 5.2, 9: 7.4, 10: 5.9, 11: 5.5, 12: 6.4, 13: 5.6, 14: 5.4, 15: 4.5, 16: 4.7, 17: 5.4 };
   const npcs = new Map<number, { f: FoeFig; stamp: number; yaw: number; near: number }>();
@@ -929,7 +931,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       out.k = pvE[0] / w * 0.5 * o.W / U;
     },
     hero(x, y, dx, dy, moving, attack, pace, dt, flash, vx = 0, vy = 0, ax, ay) {
-      heroHold.position.set(X(x), 0.045, Z(y)); heroFill.position.set(X(x) - 0.3, 1.5, Z(y) + 1.1); heroRim.position.set(X(x) + 0.5, 1.3, Z(y) - 0.9); blob(X(x), Z(y), H(HERO_PX) * 0.24, 0.85);
+      heroHold.position.set(X(x), 0.045, Z(y)); heroFill.position.set(X(x) - 0.3, 1.5, Z(y) + 1.1); heroRim.position.set(X(x) + 0.5, 1.3, Z(y) - 0.9); blob(X(x), Z(y), H(HERO_PX) * 0.24, 0.85); placeDecal(heroRing, x - 29, y, 58, 0, 0, 48);
       if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (flash) h.m.emissive.setRGB(0.16, 0.06, 0.01); else h.m.emissive.copy(h.e); } }
       // The game's directions live on the screen; on the floor a step down the screen is 1 / sin(TILT) longer.
       // The ground speed goes to the actor in its own units, so the gait clip runs at the speed its feet move.

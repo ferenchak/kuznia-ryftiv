@@ -19,7 +19,7 @@ html body .v-forge { max-width: 1120px; }
 .fg-ghost.on { opacity: 1; animation: fg-rise .42s cubic-bezier(.2, .9, .3, 1.15) both; }
 @keyframes fg-rise { from { opacity: 0; transform: translateY(46px) scale(.35); filter: brightness(3); } to { opacity: 1; transform: none; filter: none; } }
 /* In the strike the piece lies on the anvil: a glowing blank that cools into the real thing, blow by blow. */
-.fg-ghost.work { left: var(--ax); top: var(--ay); width: 74px; height: 74px; translate: -50% -72%; animation: none; opacity: 1; transition: left .4s ease-in .3s, top .4s ease-in .3s; }
+.fg-ghost.work { left: var(--ax); top: var(--ay); width: 56px; height: 56px; translate: -50% -60%; animation: none; opacity: 1; transition: left .4s ease-in .3s, top .4s ease-in .3s; }
 .fg-ghost.work::before { background: radial-gradient(circle, #ff8a3d88 10%, #ff8a3d00 66%); }
 .fg-ghost.work img { filter: brightness(0) invert(1) sepia(1) saturate(9) hue-rotate(-18deg) brightness(1.15) drop-shadow(0 0 10px #ff9a4a); transition: filter .3s; }
 .fg-ghost.work[data-heat='1'] img { filter: contrast(.45) brightness(1.7) sepia(.9) saturate(4) hue-rotate(-14deg) drop-shadow(0 0 8px #ff9a4a); } .fg-ghost.work[data-heat='2'] img { filter: brightness(1.35) sepia(.5) saturate(2.2) drop-shadow(0 0 7px #ff9a4a); } .fg-ghost.work[data-heat='3'] img { filter: drop-shadow(0 0 8px #ffd27a); }
@@ -42,6 +42,7 @@ html body .v-forge { max-width: 1120px; }
 .fg-heart { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px 0 8px; border-radius: 12px; border: 2px solid #4a546c; background: #141826; color: #ece4d4; font: 600 13px var(--ui); cursor: pointer; }
 .fg-heart img { width: 26px; height: 26px; object-fit: contain; } .fg-heart[aria-pressed=true] { border-color: #ffc247; background: #3a2a12; }
 html body .fg-bar #smelt { flex: 1; min-height: 56px; margin: 0; white-space: nowrap; }
+html body .fg-bar #smelt:disabled { opacity: 1; filter: none; background: #2a3246; border-color: #4a546c; color: #c9cfdd; box-shadow: none; text-shadow: none; }
 .fg-right { display: grid; gap: 18px; }
 .fg-cards { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding: 2px 2px 6px; margin-inline: -2px; }
 .fg-cards::-webkit-scrollbar { display: none; }
@@ -50,6 +51,7 @@ html body .fg-bar #smelt { flex: 1; min-height: 56px; margin: 0; white-space: no
 .fg-card b { display: block; font: 600 14px/1.2 var(--ui); white-space: nowrap; }
 .fg-card i { display: flex; gap: 2px; margin-top: 3px; } .fg-card i .mat-ic { width: 22px; height: 22px; }
 .fg-card.on { border-color: #ffc247; background: linear-gradient(180deg, #4a3718, #251d14); }
+.fg-card.can { border-color: #ffc247; }
 .fg-card.miss { background: #131722; border-style: dashed; } .fg-card.miss > img, .fg-card.miss i > span:not(.no) { opacity: .5; } .fg-card.miss b { color: #a9b1c2; }
 .fg-card i .no { border-radius: 50%; outline: 2px solid #ff7a6b; outline-offset: -1px; }
 .fg-hid { flex: none; align-self: center; width: 150px; margin: 0 6px; font: 500 13px/1.35 var(--ui); color: #b9c0d0; } .fg-hid b { color: #d9bcff; }
@@ -65,7 +67,7 @@ html body .fg-bar #smelt { flex: 1; min-height: 56px; margin: 0; white-space: no
 .fg-ore:active:not([aria-disabled]) { scale: .94; }
 .fg-ore.none { background: #11141e; } .fg-ore.none .mat-ic, .fg-ore.none b, .fg-ore.none small { opacity: .42; }
 .fg-ore.off:not(.none) { opacity: .55; }
-.fg-ore.fit { border-color: #ffc247; background: linear-gradient(180deg, #41331c, #1d1a1a); } .fg-ore.fresh { border-color: #a066ff; background: linear-gradient(180deg, #33264f, #1a1728); }
+.fg-ore.fit { border-color: #ffc247; background: linear-gradient(180deg, #41331c, #1d1a1a); } .fg-ore.fresh { border-color: #57507a; }
 .fg-ore.fit::before, .fg-ore.fresh::before { content: ''; position: absolute; top: 7px; left: 8px; width: 10px; height: 10px; rotate: 45deg; background: #ffc247; } .fg-ore.fresh::before { content: '?'; rotate: none; width: auto; height: auto; top: 3px; background: none; font: 700 15px/1.2 var(--ui); color: #d9bcff; }
 .fg :is(button):focus-visible, .fg-duel button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 .fg-fly { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; } .fg-fly .mat-ic { width: 100%; height: 100%; }
@@ -84,7 +86,14 @@ html body .fg-bar #smelt { flex: 1; min-height: 56px; margin: 0; white-space: no
 .fg-blows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .fg-blows li { min-height: 44px; display: grid; place-content: center; grid-auto-flow: column; gap: 6px; align-items: baseline; border-radius: 10px; border: 2px solid #3a4358; background: #141826; font: 600 14px var(--ui); color: #c0c7d6; }
 .fg-blows li b { font-size: 18px; color: #fff; } .fg-blows .good { border-color: #ffc247; background: #3a2a12; color: #ffd27a; } .fg-blows .mid { border-color: #7a86a3; } .fg-blows .bad { border-color: #6b4350; color: #ffab9c; }
+.fg-blows .now { border-color: #ffc247; color: #fff; }
 html body .fg-duel #hit { min-height: 64px; font-size: 20px; }
+
+/* On a wide screen the scene stays lit in its place, the strike sits right under it and the rest of the page goes dark. */
+@media (min-width: 821px) {
+  .fg-duel { display: block; background: none; } .fg-duel::before { content: ''; position: absolute; left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh); border-radius: 24px; box-shadow: 0 0 40px 100vmax #0b0d14fb; }
+  .fg-dbox { position: absolute; left: var(--sx); width: var(--sw); top: min(calc(var(--sy) + var(--sh) + 4px), calc(100vh - 290px)); padding: 0 20px; }
+}
 
 .fg-made > summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font: 600 14px var(--ui); color: #c9cfdd; cursor: pointer; } .fg-made > summary b { color: #98a1b5; font-weight: 500; }
 
@@ -108,7 +117,8 @@ html body .modal.fgr-m { background: #0b0d14e6 !important; }
   .fg-say { margin: 2px 0 8px; min-height: 44px; } .fg-say b { font-size: 20px; } .fg-say span { font-size: 13px; }
   .fg-right { gap: 8px; } .fg-know h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .fg-cards { margin: 0 -14px; padding: 2px 14px 4px; scroll-padding: 14px; } .fg-card { min-height: 58px; } .fg-card > img { width: 42px; height: 42px; }
   .fg-sh h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .fg-sh:not(:has(.fg-grades)) { display: none; } .fg-store { position: relative; }
-  .fg-ores { gap: 6px; } .fg-ore { min-height: 70px; padding: 4px 2px; } .fg-ore .mat-ic { width: 36px; height: 36px; }
+  .fg-card { gap: 6px; padding-right: 10px; } .fg-card b { font-size: 13px; }
+  .fg-ores { gap: 6px; } .fg-ore small { white-space: normal; text-align: center; line-height: 1.05; } .fg-ore { min-height: 70px; padding: 4px 2px; } .fg-ore .mat-ic { width: 36px; height: 36px; }
   .fg-bar { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(var(--dock-h) + var(--safe-b)); padding: 10px 12px; gap: 10px; background: linear-gradient(180deg, #161b29f2, #0f131dfa); border-top: 2px solid #6b5330; }
   .fg-socks { grid-template-columns: repeat(4, 44px); gap: 5px; } .fg-sock { width: 44px; height: 44px; } .fg-sock .mat-ic { width: 33px; height: 33px; } html body .fg-bar #smelt { min-height: 50px; padding: 0 10px; font-size: 17px; }
   .fg-heart { padding: 0 6px; min-height: 48px; } .fg-heart span { font-size: 0; } .fg-heart b { font-size: 13px; }

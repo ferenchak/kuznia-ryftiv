@@ -35,6 +35,7 @@ const sin = Math.sin, cos = Math.cos, PI = Math.PI;
 export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' = 'foes'): Promise<FoeKit | null> {
   const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
   if (!meta || !buf) return null;
+  if (buf.byteLength < Math.max(...(meta.foes as Rec[]).map(r => r.o + r.v * 14 + r.i * 2))) return null; // cut short, or not the file asked for
   const recs = new Map<number, Rec>(); for (const r of meta.foes as Rec[]) recs.set(r.art, r);
   const geos = new Map<number, THREE.BufferGeometry>();
   const dv = new DataView(buf);

@@ -18,7 +18,7 @@ export const heart = { on: false };
 const ORDER: El[] = ['iron', 'ash', 'crystal', 'ether', 'bone', 'copper', 'thread', 'pearl'];
 const el = (k: string) => k.split(':')[0] as El, gr = (k: string) => +k.split(':')[1];
 const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-let made: DOMRect | null = null, grade = -1, stage: ForgeStage | null = null, making: Promise<ForgeStage | null> | null = null, C: ForgeCtx, root: HTMLElement | null = null;
+let made: DOMRect | null = null, grade = -1, stage: ForgeStage | null = null, making: Promise<ForgeStage | null> | null = null, C: ForgeCtx, root: HTMLElement | null = null, failed = false;
 
 const left = (k: string) => (C.mats[k] ?? 0) - mix.filter(m => m === k).length;
 const total = (e: El) => [0, 1, 2, 3].reduce((a, r) => a + Math.max(0, left(`${e}:${r}`)), 0);
@@ -45,7 +45,7 @@ function say(): { a: string; b: string; go: string; ready: boolean; tone: string
   if (r) { const g = gradeOf(mix), kn = C.knows(r.key); return { a: kn ? r.name : 'A new recipe', b: `${kn ? `${heart.on ? 'Legendary' : RARITY[g]} ${slotName(r.slot)}, up to +${Math.round(r.base * (1 + (heart.on ? 3 : g) * 0.6) * 1.5)} power.` : 'These fuse, and nobody here has made it yet.'}`, go: 'Smelt', ready: true, tone: kn ? 'yes' : 'new' }; }
   if (!mix.length) return C.empty ? { a: 'The storehouse is empty', b: 'Raids bring ore home.', go: 'Go to the Rift', ready: true, tone: '' } : { a: 'What will you make?', b: RECIPES.some(q => C.knows(q.key) && fillFor(q)) ? 'Pick a piece below, or mix 2 to 4 ore yourself.' : 'Tap 2 to 4 ore below to mix them.', go: 'Pick ore', ready: false, tone: '' };
   const names = [...new Set(mix.map(k => ELEMENTS[el(k)].name))].join(' and ');
-  if (more) return { a: names, b: 'The marked ore goes with it.', go: 'Add ore', ready: false, tone: '' };
+  if (more) return { a: names, b: !L.fresh.size ? 'Gold ore finishes a piece you know.' : !L.known.size ? 'Ore marked ? is untried with this.' : 'Gold makes a known piece, ? is untried.', go: 'Add ore', ready: false, tone: '' };
   return { a: `${names} ${mix.length > 1 ? 'do not fuse' : 'has no partner here'}`, b: mix.length > 1 ? 'Tap an ore in a socket to take it out.' : 'Take it out, or bring other ore home from a raid.', go: 'Smelt', ready: false, tone: 'no' };
 }
 
@@ -58,9 +58,11 @@ function oreHtml() {
   return ORDER.map(e => { const k = `${e}:${g}`, n = Math.max(0, left(k)), other = total(e) - n, cls = !mix.length || mix.length > 3 ? '' : L.known.has(e) ? ' fit' : L.fresh.has(e) ? ' fresh' : match() ? '' : ' off';
     return `<button class="fg-ore${cls}${n ? '' : ' none'}" data-ore="${k}" style="--ec:${ELEMENTS[e].color};--rc:${RARITY_COLOR[g]}" aria-label="${RARITY[g]} ${ELEMENTS[e].name}, ${n} left${cls === ' fit' ? ', goes with a recipe you know' : cls === ' fresh' ? ', may make something new' : ''}" ${n && mix.length < 4 ? '' : 'aria-disabled="true"'}>${C.matImg(e)}<b>${n}</b><small>${ELEMENTS[e].name}</small>${!n && other ? `<em>${[0, 1, 2, 3].filter(r => r !== g && left(`${e}:${r}`) > 0).slice(0, 1).map(r => `${left(`${e}:${r}`)} ${RARITY[r]}`)}</em>` : ''}</button>`; }).join('');
 }
+/** A known recipe that the ore in the sockets can still become. */
+function opens(key: string) { if (!mix.length) return false; const need = rest(RECIPES.find(r => r.key === key)!, mix.map(el)); return !!need?.length && Object.entries(count(need)).every(([e, c]) => total(e as El) >= c); }
 function cardsHtml() {
   const now = mix.length ? recipeKey(mix.map(el)) : '', kn = RECIPES.filter(r => C.knows(r.key)).map(r => ({ r, miss: lacks(r) })).sort((a, b) => +!!a.miss.length - +!!b.miss.length || b.r.base - a.r.base), hid = RECIPES.length - kn.length;
-  return kn.map(({ r, miss }) => `<button class="fg-card${r.key === now ? ' on' : ''}${miss.length ? ' miss' : ''}" data-make="${r.key}" aria-pressed="${r.key === now}" aria-label="${r.name}, ${slotName(r.slot)}. ${miss.length ? `Needs more ${miss.map(e => ELEMENTS[e].name).join(' and ')}` : `Uses ${r.key.split('+').map(e => ELEMENTS[e as El].name).join(', ')}`}">${C.itemImg(r.icon)}<span><b>${r.name}</b><i>${r.key.split('+').map(e => `<span class="${miss.includes(e as El) ? 'no' : ''}">${C.matImg(e as El)}</span>`).join('')}</i></span></button>`).join('')
+  return kn.map(({ r, miss }) => `<button class="fg-card${r.key === now ? ' on' : opens(r.key) ? ' can' : ''}${miss.length ? ' miss' : ''}" data-make="${r.key}" aria-pressed="${r.key === now}" aria-label="${r.name}, ${slotName(r.slot)}. ${miss.length ? `Needs more ${miss.map(e => ELEMENTS[e].name).join(' and ')}` : `Uses ${r.key.split('+').map(e => ELEMENTS[e as El].name).join(', ')}`}">${C.itemImg(r.icon)}<span><b>${r.name}</b><i>${r.key.split('+').map(e => `<span class="${miss.includes(e as El) ? 'no' : ''}">${C.matImg(e as El)}</span>`).join('')}</i></span></button>`).join('')
     + (hid ? `<p class="fg-hid"><b>${hid}</b> more to find. Mix ore to discover them.</p>` : '');
 }
 const gradesHtml = () => { const gs = grades(); return gs.length < 2 ? '' : `<div class="fg-grades" role="group" aria-label="Ore grade">${gs.map(g => `<button data-grade="${g}" aria-pressed="${g === grade}" style="--rc:${RARITY_COLOR[g]}"><i></i>${RARITY[g]} <b>${ORDER.reduce((a, e) => a + Math.max(0, left(`${e}:${g}`)), 0)}</b></button>`).join('')}</div>`; };
@@ -88,7 +90,7 @@ function update(hideFrom = 9) {
   if (!root?.isConnected) return; const q = (s: string) => root!.querySelector<HTMLElement>(s)!, s = say(), r = match(), ae = document.activeElement as HTMLElement | null, f = ae && root.contains(ae) ? ['data-ore', 'data-make', 'data-grade'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean) ?? (ae.dataset.out ? '.fg-sock.full:last-of-type, [data-ore]' : '') : '';
   root.dataset.tone = s.tone; const line = q('.fg-say'); if (line.textContent !== s.a + s.b) { line.innerHTML = `<b>${s.a}</b><span>${s.b}</span>`; }
   q('.fg-socks').innerHTML = [0, 1, 2, 3].map(socket).join(''); root.querySelectorAll('.fg-sock').forEach((e, i) => { if (i >= hideFrom && i < mix.length) e.classList.add('coming'); });
-  const cards = q('.fg-cards'); cards.querySelectorAll<HTMLElement>('[data-make]').forEach(b => { const on = mix.length > 0 && b.dataset.make === recipeKey(mix.map(el)); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  const cards = q('.fg-cards'); cards.querySelectorAll<HTMLElement>('[data-make]').forEach(b => { const on = mix.length > 0 && b.dataset.make === recipeKey(mix.map(el)); b.classList.toggle('on', on); b.classList.toggle('can', !on && opens(b.dataset.make!)); b.setAttribute('aria-pressed', String(on)); });
   // the tiles stay, only their numbers and marks change: rebuilt pictures would blink
   const fresh = document.createElement('div'); fresh.innerHTML = oreHtml(); [...q('.fg-ores').children].forEach((o, i) => { const n = fresh.children[i]; for (const a of [...o.attributes]) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name); for (const a of [...n.attributes]) o.setAttribute(a.name, a.value); o.querySelector(':scope > b')!.textContent = n.querySelector(':scope > b')!.textContent; o.querySelector(':scope > em')?.remove(); const em = n.querySelector(':scope > em'); if (em) o.append(em); });
   const sh = q('.fg-sh'); sh.innerHTML = `<h2>Ore</h2>${gradesHtml()}`;
@@ -137,25 +139,25 @@ function wire() {
 export function bindForge(app: HTMLElement) {
   root = app.querySelector<HTMLElement>('.fg'); if (!root) return; wire(); const r = match(); root.querySelector<HTMLElement>('.fg-ghost')!.dataset.k = r ? (C.knows(r.key) ? r.key : '?') : '';
   const host = root.querySelector<HTMLElement>('.fg-scene')!, on = (s: ForgeStage) => { host.classList.add('live'); s.attach(host); s.fill(mix.map(k => ELEMENTS[el(k)].color), !!match()); const p = s.at('bowl'); host.style.setProperty('--bx', `${p.x}%`); host.style.setProperty('--by', `${p.y}%`); };
-  if (stage) { on(stage); return; }
+  if (stage) { on(stage); return; } if (failed) return;
   making ??= import('./forge3d').then(m => m.forgeStage(host)).catch(() => null);
-  making.then(s => { making = null; if (!s) return; if (stage && stage !== s) return; stage = s; (s as ForgeStage & { onGone(f: () => void): void }).onGone(() => { if (stage === s) stage = null; }); const h = root?.isConnected ? root.querySelector<HTMLElement>('.fg-scene') : null; if (h) { h.classList.add('live'); s.attach(h); s.fill(mix.map(k => ELEMENTS[el(k)].color), !!match()); const p = s.at('bowl'); h.style.setProperty('--bx', `${p.x}%`); h.style.setProperty('--by', `${p.y}%`); } });
+  making.then(s => { making = null; if (!s) { failed = true; return; } if (stage && stage !== s) return; stage = s; (s as ForgeStage & { onGone(f: () => void): void }).onGone(() => { if (stage === s) stage = null; }); const h = root?.isConnected ? root.querySelector<HTMLElement>('.fg-scene') : null; if (h) { h.classList.add('live'); s.attach(h); s.fill(mix.map(k => ELEMENTS[el(k)].color), !!match()); const p = s.at('bowl'); h.style.setProperty('--bx', `${p.x}%`); h.style.setProperty('--by', `${p.y}%`); } });
 }
 
 /** The strike: three blows, each into a new hot stretch of the blade. Resolves with the quality, 0..100. */
 export function strikeGame(width: number, onBlow: (score: number) => void): Promise<number> {
   return new Promise(resolve => {
-    const scene = root!.querySelector<HTMLElement>('.fg-scene')!, still = quiet(); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+    const scene = root!.querySelector<HTMLElement>('.fg-scene')!, still = quiet(); scrollTo({ top: 0, behavior: 'auto' });
     // the ore leaves the sockets for the bowl
     const bowl = scene.getBoundingClientRect(), bp = stage?.at('bowl') ?? { x: 50, y: 60 }, to = new DOMRect(bowl.x + bowl.width * bp.x / 100 - 14, bowl.y + bowl.height * bp.y / 100 - 6, 28, 28);
     root!.querySelectorAll<HTMLElement>('.fg-sock.full').forEach((s, i) => { const c = ELEMENTS[el(mix[i])].color; fly(pic(el(mix[i])), s.getBoundingClientRect(), to, i * 90, () => { stage?.splash(c); C.buzz(8); }); s.classList.add('spent'); });
     const ghost = scene.querySelector<HTMLElement>('.fg-ghost')!, ap = stage?.at('anvil') ?? { x: 70, y: 64 }; if (!C.knows(recipeKey(mix.map(el)))) ghost.innerHTML = C.itemImg(match()!.icon); C.art(ghost); ghost.style.setProperty('--ax', `${ap.x}%`); ghost.style.setProperty('--ay', `${ap.y}%`); ghost.dataset.heat = '0'; ghost.classList.add('work');
-    const W = Math.max(16, Math.min(38, width)), d = document.createElement('div'); d.className = 'fg-duel'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'fg-dh');
+    const W = Math.max(16, Math.min(38, width)), d = document.createElement('div'); d.className = 'fg-duel'; d.setAttribute('role', 'dialog'); for (const [k, v] of [['x', bowl.x], ['y', bowl.y], ['w', bowl.width], ['h', bowl.height]] as const) d.style.setProperty(`--s${k}`, `${v}px`); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'fg-dh');
     d.innerHTML = `<div class="fg-dbox"><h2 id="fg-dh">Strike when the hammer is over the glow</h2>
       <div class="fg-blade"><svg viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fgb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5b6785"/><stop offset=".48" stop-color="#2c3450"/><stop offset=".52" stop-color="#48547a"/><stop offset="1" stop-color="#1d2338"/></linearGradient></defs><path d="M0 12H352L400 32L352 52H0Z" fill="url(#fgb)" stroke="#d9a852" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><i class="hot"></i><i class="ham"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M17 20h6v20h-6z" fill="#8a5a34"/><rect x="5" y="4" width="30" height="17" rx="3" fill="#aeb9d4" stroke="#0b0d14" stroke-width="2"/><rect x="13" y="4" width="5" height="17" fill="#d9a852"/></svg></i></div>
-      <ol class="fg-blows" aria-live="polite"><li></li><li></li><li></li></ol><button class="btn primary big" id="hit">Strike</button></div>`;
+      <ol class="fg-blows" aria-live="polite"><li class="now">1</li><li>2</li><li>3</li></ol><button class="btn primary big" id="hit">Strike</button></div>`;
     document.body.append(d); const hot = d.querySelector<HTMLElement>('.hot')!, ham = d.querySelector<HTMLElement>('.ham')!, btn = d.querySelector<HTMLButtonElement>('#hit')!, lis = d.querySelectorAll('li'), app = root!.closest<HTMLElement>('#app'); app?.setAttribute('inert', '');
-    const hits: number[] = [], speed = 0.9 + Math.random() * 0.5; let z = 0, pos = 0, raf = 0, wait = 0, t0 = performance.now(), closed = false;
+    const hits: number[] = [], speed = 0.9 + Math.random() * 0.5; let z = 0, pos = 0, raf = 0, wait = performance.now() + 300 /* a second tap on Smelt is not a blow */, t0 = wait, closed = false;
     const place = () => { z = 8 + Math.random() * (80 - W); hot.style.left = `${z}%`; hot.style.width = `${W}%`; hot.classList.remove('in'); void hot.offsetWidth; hot.classList.add('in'); };
     place(); btn.focus({ preventScroll: true }); stage?.duel(true);
     const loop = (t: number) => { if (closed) return; raf = requestAnimationFrame(loop); if (t < wait) return; pos = 50 - 50 * Math.cos((t - t0) / 1000 * Math.PI * speed); ham.style.left = `${pos}%`; stage?.lift(0.35 + 0.65 * Math.max(0, 1 - Math.abs(pos - z - W / 2) / 45)); };
@@ -164,7 +166,7 @@ export function strikeGame(width: number, onBlow: (score: number) => void): Prom
       const now = performance.now(); if (hits.length >= 3 || now < wait) return;
       const off = Math.abs(pos - z - W / 2), score = Math.round(off <= W / 2 ? 100 - (off / (W / 2)) * 20 : Math.max(0, 78 - (off - W / 2) * 3)), good = score >= 80, word = score >= 94 ? 'Perfect' : good ? 'Good' : score >= 50 ? 'Glancing' : 'Cold';
       hits.push(score); C.buzz(good ? [20, 30, 40] : 30); C.sfx(good ? 'hitGood' : 'hit'); stage?.strike(score); onBlow(score);
-      const li = lis[hits.length - 1]; li.className = good ? 'good' : score >= 50 ? 'mid' : 'bad'; li.innerHTML = `<b>${score}</b> ${word}`; ham.classList.remove('fall'); void ham.offsetWidth; ham.classList.add('fall'); ghost.dataset.heat = String(hits.length); if (good && !still) ghost.animate([{ scale: '1.35', filter: 'brightness(3)' }, { scale: '1', filter: 'none' }], { duration: 260, easing: 'ease-out' });
+      const li = lis[hits.length - 1]; li.className = good ? 'good' : score >= 50 ? 'mid' : 'bad'; li.innerHTML = `<b>${score}</b> ${word}`; lis[hits.length]?.classList.add('now'); ham.classList.remove('fall'); void ham.offsetWidth; ham.classList.add('fall'); ghost.dataset.heat = String(hits.length); if (good && !still) ghost.animate([{ scale: '1.35', filter: 'brightness(3)' }, { scale: '1', filter: 'none' }], { duration: 260, easing: 'ease-out' });
       const shift = 420; wait = now + shift; t0 += shift;
       if (hits.length === 3) { btn.disabled = true; removeEventListener('keydown', key); setTimeout(() => { closed = true; cancelAnimationFrame(raf); stage?.duel(false); app?.removeAttribute('inert'); d.remove(); made = ghost.getBoundingClientRect(); resolve(Math.round(hits.reduce((a, b) => a + b) / 3)); }, still ? 500 : 780); }
       else setTimeout(place, 260);

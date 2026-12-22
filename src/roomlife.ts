@@ -57,11 +57,11 @@ export function roomLife(o: LifeOpts): RoomLife {
     sh.fragmentShader = 'varying vec2 vDeck; uniform vec4 uDeck; uniform sampler2D uInl; uniform vec3 uAcc; uniform float uT, uRun; uniform vec2 uGate; uniform vec3 uBoom; vec3 inl; float brassK;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         inl = (vDeck.y < 0.0 || vDeck.y > 1.0) ? vec3(0.0) : texture2D(uInl, vec2(vDeck.x, 1.0 - vDeck.y)).rgb; brassK = inl.r;
-        diffuseColor.rgb *= 1.0 - .62 * inl.g; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40, .235, .075), brassK * .75); diffuseColor.rgb = mix(diffuseColor.rgb, uAcc * .05, inl.b * .8);`)
+        diffuseColor.rgb *= 1.0 - .62 * inl.g; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40, .235, .075), brassK * (uRun > 0.0 ? .75 : .45)); diffuseColor.rgb = mix(diffuseColor.rgb, uAcc * .05, inl.b * .8);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .42, brassK);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { float d = length((vDeck - uGate) * vec2(uDeck.z / uDeck.w, 1.0)), front = 1.12 - uRun * 1.2, past = uRun > 0.0 ? smoothstep(front - .03, front + .05, d) : 0.0, wave = uRun > 0.0 && uRun < 1.0 ? exp(-pow((d - front) * 11.0, 2.0)) : 0.0;
-          float breath = .30 + .08 * sin(uT * 1.1 + d * 9.0); totalEmissiveRadiance += uAcc * (inl.b * (breath + past * (1.0 + .22 * sin(uT * 2.6 + d * 16.0)) + wave * 2.6) + wave * .10);
+          float breath = (.30 + .08 * sin(uT * 1.1 + d * 9.0)) * (uRun > 0.0 ? 1.0 : .45); totalEmissiveRadiance += uAcc * (inl.b * (breath + past * (1.0 + .22 * sin(uT * 2.6 + d * 16.0)) + wave * 2.6) + wave * .10);
           if (uBoom.z < 1.6) { float bd = length((vDeck * uDeck.zw + uDeck.xy) - uBoom.xy), bf = uBoom.z * 7.5, bw = exp(-pow((bd - bf) * 1.5, 2.0)) * (1.0 - uBoom.z / 1.6); totalEmissiveRadiance += (uAcc * inl.b * 4.0 + mix(uAcc, vec3(1.0), .4) * .30) * bw; } }`);
   };
   o.floor.customProgramCacheKey = () => 'deck-inlay';
