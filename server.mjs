@@ -13,7 +13,7 @@ const gz = promisify(gzip);
 const root = join(process.cwd(), 'dist');
 const ART_DIR = process.env.ART_DIR || (existsSync('/data') ? '/data/art' : join(process.cwd(), '.art'));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.mp3': 'audio/mpeg',
+  '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
 
 // Remove the flat studio background: flood-fill from the image border over pixels close to the corner colour,
@@ -150,7 +150,7 @@ createServer(async (req, res) => {
       file = join(root, 'index.html');
     }
     // the 3D models and their pictures carry a version in their query, so a browser keeps them until it changes
-    await send(res, file, url.startsWith('/assets/') || (/^\/(models\/(plaza|foes)|img\/v3[015])\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), /\bgzip\b/.test(req.headers['accept-encoding'] || ''), String(req.headers.range || ''));
+    await send(res, file, url.startsWith('/assets/') || url.startsWith('/fonts/') || (/^\/(models\/(plaza|foes)|audio\/sfx|img\/(v29|v3[0158]))\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), /\bgzip\b/.test(req.headers['accept-encoding'] || ''), String(req.headers.range || ''));
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('Riftforge listening on', process.env.PORT || 3000, 'art:', ART_DIR);

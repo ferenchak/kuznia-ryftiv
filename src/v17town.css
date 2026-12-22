@@ -24,21 +24,21 @@
 .t3l .tb:focus-visible .lockpin, .t3l .tb:focus-visible .npcpin { outline: 3px solid #3fe6ff; outline-offset: 3px; }
 /* Hordiy: a brass speech marker over his head */
 .t3l .npcpin { position: relative; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
-  background: linear-gradient(180deg, #e0b866, #c99a4b); color: #141824; font: 800 13px/1 var(--ui); box-shadow: 0 0 0 1.5px #141824, 0 2px 0 #141824; }
+  background: linear-gradient(180deg, #e0b866, #c99a4b); color: #141824; font: 800 14px/1 var(--ui); box-shadow: 0 0 0 1.5px #141824, 0 2px 0 #141824; }
 .t3l .tb:has(.npcpin) { top: calc(-1 * var(--h, 60px) - 18px); }
 .t3l .btag.up { width: 26px; height: 26px; }
 .t3l .btag.up svg { width: 14px; height: 14px; }
 
 @media (max-width: 480px) {
   .t3 .plaque { gap: 5px; min-height: 20px; padding: 0 1px 0 8px; border-width: 1px; border-radius: 6px; box-shadow: inset 0 1px 0 #ffffff1c, 0 2px 0 #0b0d1499; }
-  .t3 .plaque b { font: 600 12px/18px var(--ui); text-shadow: 0 1px 0 #0b0d14; letter-spacing: 0; }
-  .t3 .plaque i { min-width: 18px; height: 18px; font: 700 11px/1 var(--ui); border-radius: 5px; }
-  .t3 .plaque small { font: 600 12px/18px var(--ui); padding-right: 6px; }
-  .t3 .plaque em.take { padding: 3px 6px; font-size: 11.5px; border-radius: 5px; }
+  .t3 .plaque b { font: 600 13px/18px var(--ui); text-shadow: 0 1px 0 #0b0d14; letter-spacing: 0; }
+  .t3 .plaque i { min-width: 18px; height: 18px; font: 700 12px/1 var(--ui); border-radius: 5px; }
+  .t3 .plaque small { font: 600 13px/18px var(--ui); padding-right: 6px; }
+  .t3 .plaque em.take { padding: 3px 6px; font-size: 12.5px; border-radius: 5px; }
   .t3 .plaque.has-take { padding-right: 1px; }
   .t3l .btag.up { width: 24px; height: 24px; bottom: calc(100% + 3px); }
   .t3l .btag.cbar { width: 88px; height: 18px; }
-  .t3l .btag.cbar b { font-size: 11px; }
+  .t3l .btag.cbar b { font-size: 12px; }
 }
 
 /* ---------- phones and portrait tablets: a compact left rail, the CTA as a bar above the coach ---------- */
@@ -49,7 +49,7 @@
   .riftside.t3on .hubq .qb .qb-sock { width: 48px; height: 48px; border-width: 2.5px; }
   .riftside.t3on .hubq .qb .qb-ic { width: 40px; height: 40px; }
   .riftside.t3on .hubq .qb .qb-svg svg { width: 22px; height: 22px; }
-  .riftside.t3on .hubq .qb-l { position: relative; z-index: 1; margin-top: 7px; padding: 0; border: 0; background: none; font: 600 11px/13px var(--ui); color: #e6e9f0; white-space: nowrap;
+  .riftside.t3on .hubq .qb-l { position: relative; z-index: 1; margin-top: 7px; padding: 0; border: 0; background: none; font: 600 12px/13px var(--ui); color: #e6e9f0; white-space: nowrap;
     text-shadow: 0 1px 0 #0b0d14, 0 0 4px #0b0d14, 0 0 8px #0b0d14; }
   .riftside.t3on .t3 { --t3-top: 4px; --t3-left: 60px; --t3-right: 6px; --t3-bottom: 150px; }
 
@@ -58,7 +58,7 @@
   .riftside.t3on .hub-rift .hr-ic { width: 40px; height: 40px; }
   .riftside.t3on .hub-rift span { flex-direction: row; align-items: baseline; gap: 10px; }
   .riftside.t3on .hub-rift b { font: 700 18px/1 var(--display, var(--ui)); }
-  .riftside.t3on .hub-rift small { font: 600 13px/1 var(--ui); opacity: .85; }
+  .riftside.t3on .hub-rift small { font: 600 14px/1 var(--ui); opacity: .85; }
   .riftside.t3on:has(.guide) .hub-rift { bottom: calc(var(--dock-h) + var(--safe-b) + 72px); }
   .riftside.t3on:has(.guide) .guide { bottom: calc(var(--dock-h) + var(--safe-b) + 8px); }
   .riftside.t3on:has(.guide) .t3 { --t3-bottom: 214px; }
@@ -73,7 +73,7 @@
 @media (orientation: landscape) and (min-width: 760px) {
   .riftside.t3on .hub-rift { right: 28px; bottom: calc(var(--dock-h) + 18px); width: 240px; min-height: 64px; padding: 6px 18px 6px 10px; }
   .riftside.t3on .hub-rift b { font-size: 19px; }
-  .riftside.t3on .hub-rift small { font-size: 13px; }
+  .riftside.t3on .hub-rift small { font-size: 14px; }
   .riftside.t3on .hub-rift .hr-ic { width: 46px; height: 46px; }
   .riftside.t3on .guide, .riftside.t3on:has(.guide) .guide { left: 20px; bottom: calc(var(--dock-h) + 18px); max-width: min(440px, calc(50% - 300px)); }
   .riftside.t3on .guide .bubble { max-width: none; }

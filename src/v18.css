@@ -17,7 +17,7 @@
 
 /* Market: Buy buttons reach 44 px, price trends read at 12 px. */
 .b16.g17-buy { min-height: 44px !important; }
-.g17-vs i { font-size: 11px; }
+.g17-vs i { font-size: 12px; }
 
 /* Vault: both open buttons keep their name on one line. */
 .vh16 .btn.big { font-size: 16px; white-space: nowrap; }
@@ -29,7 +29,7 @@
 .hc16-col { display: grid; gap: 10px; align-content: start; min-width: 0; }
 .hc16-moves { position: static; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 3px; border-radius: 12px; background: #141824; box-shadow: inset 0 0 0 1px #3a4252; }
 .hc16-moves[hidden] { display: none; }
-.hc16-moves button { min-height: 44px; border: 0; border-radius: 9px; background: none; font-size: 13px; }
+.hc16-moves button { min-height: 44px; border: 0; border-radius: 9px; background: none; font-size: 14px; }
 .hc16-moves button[aria-pressed="true"] { background: #3a4252; color: #fff; box-shadow: inset 0 -2px 0 #3fe6ff; }
 /* The 3D stage: a stone floor under the hero instead of a neon ellipse; the tier shows as a thin rim only. */
 .hc16-stage.on3d { background: radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in srgb, var(--tc, #8e96a8) 20%, #3a4252) 0%, #262c39 55%, #141824 100%); }
@@ -39,7 +39,7 @@
 .t3l .tb::before { content: ''; position: absolute; inset: -12px -6px; }
 .t3l .tb:has(.npcpin)::before, .t3l .tb:has(.lk)::before { inset: -12px; }
 @media not ((orientation: landscape) and (min-width: 760px)) {
-  .riftside.t3on .hubq .qb-l { font-size: 12px; }
+  .riftside.t3on .hubq .qb-l { font-size: 13px; }
 }
 
 /* Story: the drop cap spans two lines and takes the brass of the chapter titles. */
@@ -81,7 +81,7 @@
   .forge .furnbar .slots { grid-column: 1 / -1; margin: 0; gap: 8px; }
   .forge .furnbar .slot { width: 52px; height: 52px; border-radius: 12px; font-size: 18px; }
   .forge .furnbar .slot.full .mat-ic { width: 40px; height: 40px; }
-  .forge .furnbar .mixhint { grid-column: 1 / -1; min-height: 0; font-size: 13px; }
+  .forge .furnbar .mixhint { grid-column: 1 / -1; min-height: 0; font-size: 14px; }
   .forge .furnbar .heartopt { order: 0; padding: 0 10px; min-height: 48px; gap: 6px; }
   .forge .furnbar .heartopt > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .forge .furnbar #smelt { min-height: 48px; margin: 0; }
@@ -89,7 +89,7 @@
     justify-items: start; padding: 6px 8px; min-height: 56px; text-align: left; }
   .forge .store .mtile > img, .forge .store .mtile .mat-ic { grid-area: ic; width: 36px; height: 36px; }
   .forge .store .mtile b { grid-area: n; }
-  .forge .store .mtile small { grid-area: s; font-size: 11px; line-height: 1.15; }
+  .forge .store .mtile small { grid-area: s; font-size: 12px; line-height: 1.15; }
   .forge .store .mtile .pip { top: 4px; right: 4px; }
 }
 /* the Rift Heart toggle: a brass box drawn by us (the native box stayed white) */
@@ -145,14 +145,14 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 /* pass 7: on phones a toast slides over the top resource bar (full width), so it never covers a title or a main button */
 @media (max-width: 700px) {
   .toast { top: calc(var(--safe-t) + 6px) !important; bottom: auto !important; left: 8px !important; right: 8px; width: auto; max-width: none; transform: none !important;
-    z-index: 60; padding: 10px 14px; font-size: 14px; line-height: 1.35; }
+    z-index: 60; padding: 10px 14px; font-size: 15px; line-height: 1.35; }
   .toast.out { transform: translateY(-8px) !important; }
 }
 @media (min-width: 701px) { .toast { left: auto !important; right: 24px; transform: none !important; } .toast.out { transform: translateY(-8px) !important; } }
 /* Forge bar: a visible "Rift Heart" label, and room under the Forged list for the bar */
 @media (max-width: 700px) {
   .forge { padding-bottom: 210px; }
-  .forge .furnbar .heartopt > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font: 600 12px/1.2 var(--ui); }
+  .forge .furnbar .heartopt > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font: 600 13px/1.2 var(--ui); }
   .forge .furnbar .heartopt > span small { display: none; }
   .forge .furnbar .heartopt .chip-ic { display: none; }
 }
@@ -205,15 +205,15 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 .gt.mk .b16.g17-buy.can .g16-price b { color: #141824; }
 .gt.mk .b16.g17-buy:disabled { background: transparent; color: #8e96a8; border-color: #3a4252; }
 .gt.mk .g17-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gt.mk .g17-top small .g17-vs { font-size: 11px; }
+.gt.mk .g17-top small .g17-vs { font-size: 12px; }
 .mk16-deal { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 8px 14px 8px 8px; border-radius: 14px; text-align: left; cursor: pointer;
   background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 18%, #141824), #1a1f2b); border: 1px solid #c99a4b66; color: #f1f3f7; font: inherit; }
 .mk16-deal-art { width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: #151923; display: block; }
 .mk16-deal-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
 .mk16-deal-txt { display: grid; min-width: 0; }
-.mk16-deal-txt small { font: 600 12px/1.3 var(--ui); color: #c99a4b; }
+.mk16-deal-txt small { font: 600 13px/1.3 var(--ui); color: #c99a4b; }
 .mk16-deal-txt b { font: 700 16px/1.25 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mk16-deal-txt em { font: 500 13px/1.3 var(--ui); font-style: normal; color: #8fd18a; }
+.mk16-deal-txt em { font: 500 14px/1.3 var(--ui); font-style: normal; color: #8fd18a; }
 .mk16-deal:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 /* r16: the chip row fades out over its last 64 px, so a cut chip reads as "more to scroll". */
 .f16-row.fade, .f16-row:has(.chips16) { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 64px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 64px), transparent); padding-right: 48px; scrollbar-width: none; }
@@ -237,7 +237,7 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 /* r17 Forge: material names on one line; rarity is the tile's colour and its label. */
 .forge .store .mtile small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* r17 Story: how much of the Marches is open. */
-.story-count { max-width: 720px; margin: 0 auto 12px; padding: 0 16px; font: 600 13px/1.4 var(--ui); color: #c99a4b; }
+.story-count { max-width: 720px; margin: 0 auto 12px; padding: 0 16px; font: 600 14px/1.4 var(--ui); color: #c99a4b; }
 .story > .story-count { margin: 0 0 12px; padding: 0; max-width: none; }
 .mk16-deal-txt em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .story .chapter h2 { text-wrap: balance; }

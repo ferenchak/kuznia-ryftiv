@@ -10,23 +10,23 @@
 @media (max-width: 419px) {
   .hud .chip.bought, .hud .chip.keys, .hud .chip small { display: none; }
   .hud .res { overflow: visible; gap: 3px; }
-  .hud .res .chip, .hud .chip { padding: 0 6px 0 2px; gap: 2px; font-size: 13px; }
+  .hud .res .chip, .hud .chip { padding: 0 6px 0 2px; gap: 2px; font-size: 14px; }
   .hud .chip .chip-ic.big, .hud .chip > svg { width: 24px; height: 24px; margin-left: 0; }
   .hud .chip.en-chip, .hud .chip.rg-chip { padding: 0 6px 0 2px; gap: 3px; }
-  .hud .chip.en-chip .chg-n b { font-size: 13px; }
+  .hud .chip.en-chip .chg-n b { font-size: 14px; }
 }
 @media (max-width: 370px) {
-  .hud .res .chip, .hud .chip { padding: 0 5px 0 1px; font-size: 12.5px; }
+  .hud .res .chip, .hud .chip { padding: 0 5px 0 1px; font-size: 13.5px; }
   .hud .chip .chip-ic.big, .hud .chip > svg { width: 22px; height: 22px; }
 }
 
 /* ---------- 2. dock: every plate carries its name, plates on one baseline ---------- */
 .dock > button.dk:not(.on) > span,
 .dock > button:not(.hold-btn):not(.on) > span { display: block; }
-.dock > button.dk > span { font: 600 12px/14px var(--ui); color: #cfd5e6; margin-top: 3px; white-space: nowrap; }
+.dock > button.dk > span { font: 600 13px/14px var(--ui); color: #cfd5e6; margin-top: 3px; white-space: nowrap; }
 .dock > button.dk.on > span { color: #fff; font-weight: 700; margin-top: -4px; }
 .dock > button.dk { justify-content: flex-end; padding-bottom: 4px; }
-@media (max-width: 370px) { .dock > button.dk > span { font-size: 11px; } }
+@media (max-width: 370px) { .dock > button.dk > span { font-size: 12px; } }
 
 /* ---------- 3. one CTA system ---------- */
 .btn.primary, .btn.heat {
@@ -66,9 +66,9 @@
 
 /* ---------- 9. contrast, sizes, targets, idle motion ---------- */
 .gt.lk .gt-txt b { color: #8e96a8; }
-.mtile small, .qbtn small, .recipe small, .quick > small { font-size: 12px; }
-.t3 .plaque small, .plaque small { font-size: 12px; }
-.gt-txt small { font-size: 12px; }
+.mtile small, .qbtn small, .recipe small, .quick > small { font-size: 13px; }
+.t3 .plaque small, .plaque small { font-size: 13px; }
+.gt-txt small { font-size: 13px; }
 /* 44px hit areas without changing how the controls look */
 .b16::before, .c16::before, .rt-chest::before {
   content: ''; position: absolute; inset: -6px; }
@@ -90,7 +90,7 @@
 /* upgrade rows: name and pips on the left, the cost button on the right, at every width */
 .hu-row.c, .tl-row, .gu-row { min-height: 56px; }
 .hu-row.c { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name buy" "pips buy"; padding: 8px 8px 8px 12px; row-gap: 6px; }
-.hu-row.c .hu-name small { font-size: 12px; margin-left: auto; color: #8e96a8; }
+.hu-row.c .hu-name small { font-size: 13px; margin-left: auto; color: #8e96a8; }
 .hu-row.c .hu-buy, .tl-row .btn, .gu-row .btn { width: auto; min-height: 44px; min-width: 0; padding: 0 10px; justify-content: center; }
 .hu-row.c .hu-buy .ec-chips, .tl-row .btn .ec-chips, .gu-row .btn .ec-chips { margin: 0; }
 .tl-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; padding: 8px 8px 8px 12px; }
@@ -111,8 +111,8 @@
 .mk16-pr.glass .mk16-pi { --tc: #9b5cff; background: radial-gradient(circle at 50% 60%, #2e2350, #141824); }
 .mk16-pi .g16-gl svg { width: 55%; height: 55%; }
 .mk16-pt { flex: 1; display: grid; gap: 1px; min-width: 0; }
-.mk16-pt b { font: 700 14px/1.2 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mk16-pt small { display: flex; align-items: center; gap: 5px; font: 600 12px/1.3 var(--ui); color: #cfd5e6; white-space: nowrap; }
+.mk16-pt b { font: 700 15px/1.2 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk16-pt small { display: flex; align-items: center; gap: 5px; font: 600 13px/1.3 var(--ui); color: #cfd5e6; white-space: nowrap; }
 .mk16-pr > svg { flex: none; stroke: #c99a4b; margin-left: -2px; }
 .mk16-pr.glass > svg { stroke: #b89aff; }
 .mk16-pt small.act { color: #ffb35a; }
@@ -123,26 +123,26 @@
 .mk16-bar .seg16 { margin: 0; flex: 0 1 auto; min-width: 0; }
 .mk16-bar .seg16 button { padding: 0 11px; }
 .mk16-fbtn { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #c99a4b; cursor: pointer;
-  background: linear-gradient(180deg, #4a5366, #3a4252); color: #f1f3f7; font: 700 13.5px var(--ui); }
+  background: linear-gradient(180deg, #4a5366, #3a4252); color: #f1f3f7; font: 700 14.5px var(--ui); }
 .mk16-fbtn svg { stroke: #c99a4b; }
 .mk16-fbtn.on { border-color: #ffb35a; }
 .mk16-fbtn .mk16-n { margin-left: 0; }
 .mk16-fbtn:focus-visible, .mk16-clear:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
-.mk16-stats { display: flex; align-items: center; gap: 14px; margin: 10px 2px 10px; font: 600 13px var(--ui); color: #cfd5e6; }
-.mk16-stats .g16-price b { font-size: 13px; }
-.mk16-clear { margin-left: auto; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #3fe6ff; font: 600 13px var(--ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mk16-stats { display: flex; align-items: center; gap: 14px; margin: 10px 2px 10px; font: 600 14px var(--ui); color: #cfd5e6; }
+.mk16-stats .g16-price b { font-size: 14px; }
+.mk16-clear { margin-left: auto; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #3fe6ff; font: 600 14px var(--ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .mkf fieldset { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
-.mkf legend { margin-bottom: 8px; padding: 0; font: 600 13px var(--ui); color: #cfd5e6; }
+.mkf legend { margin-bottom: 8px; padding: 0; font: 600 14px var(--ui); color: #cfd5e6; }
 .mkf .chips16 { flex-wrap: wrap; }
 .mkf .sel16, .mkf .sel16 select { width: 100%; }
 .mkf .sel16 select { min-height: 44px; border-radius: 12px; }
 .mkf-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0 10px; }
-.mkf-price { display: flex; align-items: center; gap: 8px; color: #8e96a8; font-size: 13px; }
+.mkf-price { display: flex; align-items: center; gap: 8px; color: #8e96a8; font-size: 14px; }
 .mkf-price label { flex: 1; }
 .mkf-price input { width: 100%; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #3a4252; background: #141824; color: #fff; font: 700 15px var(--ui); font-variant-numeric: tabular-nums; }
 .mkf-price input:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 1px; }
 .mkf .sh16-act { margin-top: 4px; }
-@media (max-width: 370px) { .mk16-bar .seg16 button { padding: 0 9px; font-size: 13px; } .mk16-fbtn { padding: 0 10px; } .mk16-pi { width: 36px; height: 36px; } }
+@media (max-width: 370px) { .mk16-bar .seg16 button { padding: 0 9px; font-size: 14px; } .mk16-fbtn { padding: 0 10px; } .mk16-pi { width: 36px; height: 36px; } }
 @media (min-width: 700px) { .mk16-promos { grid-template-columns: repeat(2, minmax(0, 340px)); } }
 .mk16-stats > span { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -192,7 +192,7 @@
 .gt .gt-txt small:empty { display: none; }
 .gt-txt small { padding-top: 1px; }
 .gt-n { top: 6px; right: 6px; bottom: auto; min-width: 24px; padding: 2px 7px; border-radius: 999px; background: #141824f0;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc, #8e96a8) 70%, #141824); font-size: 12.5px; }
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc, #8e96a8) 70%, #141824); font-size: 13.5px; }
 /* chip rows that scroll fade at the right edge, and the last chip can scroll clear of the fade */
 .f16-row.fade, .f16-row:has(.chips16) { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 36px), transparent); padding-right: 36px; }
 
@@ -225,13 +225,13 @@
 .gt.mk .gt-txt { flex-direction: column; gap: 1px; }
 .gt.mk .gt-txt b { min-height: 0; }
 .gt.mk .gt-txt small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.mk-rar { position: absolute; left: 6px; top: 6px; padding: 2px 7px; border-radius: 6px; background: #141824eb; font: 700 12px/1.4 var(--ui);
+.mk-rar { position: absolute; left: 6px; top: 6px; padding: 2px 7px; border-radius: 6px; background: #141824eb; font: 700 13px/1.4 var(--ui);
   color: color-mix(in srgb, var(--tc) 75%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc) 60%, transparent); }
-.mk-ser { position: absolute; right: 6px; top: 6px; padding: 2px 6px; border-radius: 6px; background: #141824eb; color: #f2d79a; font: 700 12px/1.4 var(--ui); font-variant-numeric: tabular-nums; }
+.mk-ser { position: absolute; right: 6px; top: 6px; padding: 2px 6px; border-radius: 6px; background: #141824eb; color: #f2d79a; font: 700 13px/1.4 var(--ui); font-variant-numeric: tabular-nums; }
 .gt.mk .gt-tag.st { top: auto; bottom: 6px; }
 .gt.mk .gt-sq { top: 32px; }
 .mk-pp { display: grid; gap: 1px; min-width: 0; }
-.mk-pp small { font: 500 12px var(--ui); color: #8e96a8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mk-pp small { font: 500 13px var(--ui); color: #8e96a8; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .b16 { min-height: 44px; min-width: 52px; }
 
 /* ---------- 15. Vault: the chest sits on carved stone, two buttons and one link ---------- */
@@ -247,12 +247,12 @@
     repeating-linear-gradient(90deg, #ffffff22 0 2px, transparent 2px 7%, #00000055 7% calc(7% + 3px), transparent calc(7% + 3px) 10%),
     linear-gradient(90deg, #171c28 0%, #3a4252 24%, #6a7288 46%, #4a5366 62%, #262c39 86%, #141824 100%); }
 .vh16-more { align-items: center; gap: 4px 18px; }
-.vh16-link { position: relative; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #e6bd73; font: 600 14px var(--ui); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #c99a4b88; cursor: pointer; }
+.vh16-link { position: relative; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #e6bd73; font: 600 15px var(--ui); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #c99a4b88; cursor: pointer; }
 .vh16-link:hover { color: #ffd89a; }
 .vh16-link:focus-visible, .vh16-dev summary:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 6px; }
 .vh16-dev { display: flex; flex-direction: column; align-items: center; }
 .vh16-dev[open] { flex-basis: 100%; }
-.vh16-dev summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: #8e96a8; font: 600 13px var(--ui); cursor: pointer; list-style: none; }
+.vh16-dev summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: #8e96a8; font: 600 14px var(--ui); cursor: pointer; list-style: none; }
 .vh16-dev summary::-webkit-details-marker { display: none; }
 .vh16-dev summary::before { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: -45deg; transition: rotate .2s; }
 .vh16-dev[open] summary::before { rotate: 45deg; }
@@ -267,7 +267,7 @@
 .mk16-note { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; margin-top: 2px; margin-bottom: 2px; }
 
 /* ---------- 16. Minisol: one violet gem everywhere ---------- */
-.rg-lore { margin: 6px 0 4px; font: italic 500 14px/1.45 var(--ui); color: #d9ccff; max-width: 46ch; }
+.rg-lore { margin: 6px 0 4px; font: italic 500 15px/1.45 var(--ui); color: #d9ccff; max-width: 46ch; }
 .mk16-pr.glass .mk16-pi .rg-ic { filter: drop-shadow(0 0 6px #9b5cff88); }
 
 /* ---------- 18. v17 Town: plaques that would collide hide, the coach docks on phones, safe areas ---------- */
@@ -290,7 +290,7 @@ body:has(.land-card) .guide { visibility: hidden; }
   .riftside .guide .g-hero { width: 40px; height: 48px; filter: none; }
   .riftside .guide .bubble { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; min-width: 0; }
   .riftside .guide .bubble::before { content: none; }
-  .riftside .guide .bubble b { font-size: 14px; }
+  .riftside .guide .bubble b { font-size: 15px; }
   .riftside:has(.guide) .hub-rift { bottom: calc(var(--dock-h) + var(--safe-b) + 76px); }
   .riftside:has(.guide) .t3 { --t3-bottom: 206px; }
 }

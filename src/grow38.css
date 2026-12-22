@@ -1,6 +1,6 @@
 /* v38 Grow: iron plates on the sheet, brass only for what is reached or ready, one bar per condition. */
 .g38 h3 { margin: 0 0 8px; font: 700 17px/1.2 var(--ui); color: #fff4de; }
-.g38 p { margin: 0; font: 500 14px/1.45 var(--ui); color: var(--text2); }
+.g38 p { margin: 0; font: 500 15px/1.45 var(--ui); color: var(--text2); }
 .g38 p b { color: #fff4de; }
 .g38 .ec-body { gap: 18px; }
 .g38 ul, .g38 ol { list-style: none; margin: 0; padding: 0; }
@@ -13,9 +13,9 @@
 .g38-opens li { display: grid; grid-template-columns: 48px 1fr; gap: 10px; align-items: center; }
 .g38-opens img, .g38-row > img { width: 48px; height: 48px; object-fit: contain; }
 .g38-opens b, .g38-row b { display: block; font: 700 15px/1.25 var(--ui); color: #fff4de; }
-.g38-opens small, .g38-row small, .g38-stone small, .g38-steps small { display: block; font: 500 13px/1.35 var(--ui); color: var(--text2); }
+.g38-opens small, .g38-row small, .g38-stone small, .g38-steps small { display: block; font: 500 14px/1.35 var(--ui); color: var(--text2); }
 .g38-needs { display: grid; gap: 10px; }
-.g38-needs li { display: grid; grid-template-columns: 24px 1fr auto; gap: 4px 8px; align-items: center; font: 600 14px var(--ui); color: #fff4de; }
+.g38-needs li { display: grid; grid-template-columns: 24px 1fr auto; gap: 4px 8px; align-items: center; font: 600 15px var(--ui); color: #fff4de; }
 .g38-needs .g38-bar { grid-column: 1 / -1; }
 .g38-n { font-variant-numeric: tabular-nums; color: var(--text2); }
 .g38-n b { color: #ffb35a; } .ok .g38-n b { color: #ffc247; }
@@ -24,19 +24,19 @@
 .g38-rows { display: grid; gap: 2px; }
 .g38-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #2c3444; }
 .g38-row:first-child { border-top: 0; }
-.g38-at { display: block; margin: 4px 0 5px; font: 600 13px/1.3 var(--ui); color: #7fe3f0; }
+.g38-at { display: block; margin: 4px 0 5px; font: 600 14px/1.3 var(--ui); color: #7fe3f0; }
 .g38-wells { display: grid; gap: 12px; }
 .g38-dots { display: flex; gap: 6px; flex-wrap: wrap; }
 .g38-dots i { width: 26px; height: 15px; border-radius: 50%; border: 1.5px dashed #57617a; }
 .g38-dots i.free { border: 1.5px solid #3fe6ff; background: #3fe6ff1f; }
 .g38-dots i.on { border: 1.5px solid #ffc247; background: #ffc247; }
 .g38 .g38-why { color: #ffb35a; }
-.g38-stone { display: grid; gap: 6px; } .g38-stone b { font: 700 14px var(--ui); color: #fff4de; }
-.g38 .g38-cap { font-size: 13px; color: var(--text2); }
+.g38-stone { display: grid; gap: 6px; } .g38-stone b { font: 700 15px var(--ui); color: #fff4de; }
+.g38 .g38-cap { font-size: 14px; color: var(--text2); }
 .g38-ds, .t3 .plaque i.g38-ds, .g38 .g38-ic i.g38-ds { display: inline-block; width: 14px; height: 16px; min-width: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(135deg, #d9ccff 0 34%, #9a7be0 34% 66%, #5b3fa8 66%); clip-path: polygon(48% 0, 92% 30%, 78% 100%, 20% 92%, 4% 38%); }
 .g38-rock { width: 100%; max-height: 180px; object-fit: contain; filter: drop-shadow(0 10px 14px #000a); }
 .g38-pips { display: flex; gap: 6px; }
-.g38-pips li { flex: 1; padding: 6px 0; text-align: center; border-radius: 6px; font: 700 14px var(--ui); color: #8d97ad; background: #10141e; box-shadow: inset 0 0 0 1px #3a4252; }
+.g38-pips li { flex: 1; padding: 6px 0; text-align: center; border-radius: 6px; font: 700 15px var(--ui); color: #8d97ad; background: #10141e; box-shadow: inset 0 0 0 1px #3a4252; }
 .g38-pips .on { color: #1a1206; background: #ffc247; box-shadow: none; }
 .g38-steps { display: grid; gap: 2px; }
 .g38-steps li { display: grid; grid-template-columns: 26px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid #2c3444; color: #ffc247; }
@@ -48,15 +48,15 @@
 /* the goal, always in sight in the Town: it sits on the Rift button like a plate on its frame */
 .g38-strip { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: calc(var(--dock-h) + var(--safe-b) + 86px); display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 5px 14px; border: 0; border-radius: 12px; background: #141a27f0; box-shadow: inset 0 0 0 1px #c9a15a88, 0 3px 10px #0009; color: #fff4de; text-align: left; cursor: pointer; }
 .g38-st { flex: 1; min-width: 0; display: grid; gap: 5px; }
-.g38-st b { font: 700 14px/1.2 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.g38-pc { font: 700 14px var(--ui); font-variant-numeric: tabular-nums; color: #7fe3f0; } .ready .g38-pc { color: #ffc247; }
+.g38-st b { font: 700 15px/1.2 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g38-pc { font: 700 15px var(--ui); font-variant-numeric: tabular-nums; color: #7fe3f0; } .ready .g38-pc { color: #ffc247; }
 .g38-strip:focus-visible, .g38 .btn:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 .g38-strip:active { translate: 0 1px; }
 @media (min-width: 760px) { .g38-strip { left: 24px; right: auto; bottom: calc(var(--dock-h) + 24px); width: 340px; min-height: 52px; } }
 
 /* signs on ground that is not yours yet */
 .t3 .plaque.landq { background: #141a27ee; box-shadow: inset 0 0 0 1px #3fe6ff66; }
-.t3 .plaque.landq small { font: 600 12px var(--ui); color: #7fe3f0; white-space: nowrap; }
+.t3 .plaque.landq small { font: 600 13px var(--ui); color: #7fe3f0; white-space: nowrap; }
 .t2rock.adrift { filter: brightness(.68) saturate(.75); }
 .t2pad.ghost { opacity: .5; filter: brightness(.6) saturate(.3); }
 .t2pad.fresh { animation: g38pad 1.8s cubic-bezier(.2, .8, .3, 1) both; }

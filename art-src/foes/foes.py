@@ -455,7 +455,7 @@ def chest(art, name, kind):                     # a chest that really opens: hol
     foe(art, name, 'chest'); W, D, Z = .66, .43, .54; bone('body', 'root', (0, 0, 0)); bone('lid', 'body', (0, D, Z)); bone('lock', 'lid', (0, -D - .06, Z + .02)); bone('dial', 'lock', (0, -D - .06, Z + .02))
     for i in range(3): bone(f'b{i}', 'lock', (0, -D - .06, Z + .02))
     bone('light', 'body', (0, 0, .47)); bone('gear', 'body', (-.40, -D, .24)); bone('gear2', 'body', (.40, -D, .24))
-    MAIN, TRIM, EDGE, m = {'hero': ((.43, .35, .74), GOLD, (.93, .74, .40), METAL), 'gear': ((.35, .42, .60), (.58, .62, .74), GOLD, METAL), 'res': ((.47, .29, .19), GOLD_D, GOLD, SKIN)}[kind]
+    MAIN, TRIM, EDGE, m = {'hero': ((.47, .30, .56), GOLD, (.93, .74, .40), SKIN), 'gear': ((.35, .42, .60), (.58, .62, .74), GOLD, METAL), 'res': ((.60, .38, .23), GOLD_D, GOLD, SKIN)}[kind]
     on('body'); t = .07
     for y in (-D + t / 2, D - t / 2): bx(MAIN, (W * 2, t, Z - .10), (0, y, .10 + (Z - .10) / 2), m=m, bevel=.015)
     for x in (-W + t / 2, W - t / 2): bx(MAIN, (t, D * 2 - .02, Z - .10), (x, 0, .10 + (Z - .10) / 2), m=m, bevel=.015)
@@ -524,7 +524,7 @@ def chest(art, name, kind):                     # a chest that really opens: hol
 def dais():                                     # the step the chest stands on: two stone rings, a brass inlay, eight runes and six standing stones that rise
     foe(43, 'dais', 'dais'); bone('ring', 'root', (0, 0, 0)); S1, S2 = (.16, .18, .33), (.11, .125, .25)
     for i in range(6): a = math.tau * i / 6; bone(f'r{i}', 'root', (math.cos(a) * 1.28, math.sin(a) * 1.28, 0))
-    on('root'); lathe(S2, [(1.62, -.30), (1.64, -.20), (1.58, -.16), (1.08, -.16)], (0, 0, 0), n=32, m=SKIN, bevel=0); lathe(S1, [(1.06, -.17), (1.08, -.05), (1.02, 0), (0, 0)], (0, 0, 0), n=32, m=SKIN, bevel=0); lathe(GOLD, [(1.03, -.012), (1.055, .002), (1.03, .012), (1.0, .006)], (0, 0, 0), n=32, bevel=0); lathe(GOLD_D, [(1.60, -.18), (1.625, -.165), (1.60, -.150), (1.57, -.155)], (0, 0, 0), n=32, bevel=0)
+    on('root'); lathe(S2, [(1.62, -.30), (1.64, -.20), (1.58, -.16), (1.08, -.16)], (0, 0, 0), n=32, m=SKIN, bevel=0); lathe(S1, [(1.06, -.17), (1.08, -.05), (1.02, 0), (0, 0)], (0, 0, 0), n=32, m=SKIN, bevel=0); lathe(GOLD, [(1.03, -.012), (1.055, .002), (1.03, .012), (1.0, .006), (1.03, -.012)], (0, 0, 0), n=32, bevel=0); lathe(GOLD_D, [(1.60, -.18), (1.625, -.165), (1.60, -.150), (1.57, -.155), (1.60, -.18)], (0, 0, 0), n=32, bevel=0)
     on('ring')
     for i in range(12): a = math.tau * i / 12; M_ = Vector((math.cos(a) * .90, math.sin(a) * .90, .006)); bx(VIO, (.045, .14, .008), M_, (0, 0, math.degrees(a) + (22 if i % 2 else -22)), m=GLOW, bevel=0)
     for i in range(6):

@@ -1,3 +1,4 @@
+import './fonts.css';
 import './style.css';
 import { crisp } from './crisp';
 import { growSheet, landSheet, planSheet, plotSheet, opensHTML, stripHTML, type Goal, type Need, type Opens, type Plan, type Row as GrowRow, type Wells } from './grow';
@@ -2161,7 +2162,7 @@ function storyView() {
   <nav class="story-toc" aria-label="Chapters">${CHAPTERS.filter(c => chapterOpen(c.id)).map(c => `<button type="button" data-chjump="${c.id}">${c.title}</button>`).join('')}</nav>${CHAPTERS.map((c, i) => {
     if (!chapterOpen(c.id)) return `<article class="chapter locked" id="ch-${c.id}" tabindex="-1" style="--i:${i}"><h2>${c.title}</h2><p class="muted">${svg(ICON.lock, 14)} Opens when you ${c.unlock}.</p></article>`;
     return `<article class="chapter st" id="ch-${c.id}" tabindex="-1" style="--i:${i}">
-      <button type="button" class="st-go" data-story="${c.id}"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy"><span class="st-cap"><i>${svg('<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', 20)}</i><span><b>${c.title}</b><small>Watch and listen, ${storyLength(c.id)}</small></span></span></button>
+      <button type="button" class="st-go" data-story="${c.id}"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy"><span class="st-cap"><i>${svg('<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', 20)}</i><span><b>${c.title}</b><small>Listen, ${storyLength(c.id)}</small></span></span></button>
       <details><summary>Read the text</summary>${c.text.map(p => `<p>${p}</p>`).join('')}</details></article>`;
   }).join('')}</section>`;
 }

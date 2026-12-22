@@ -345,7 +345,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const sideHtml = (b: number) => Array.from({ length: Math.min(10, LAST - b) }, (_, i) => `<li data-r="${b + i + 1}" class="${kindOf(b + i + 1) === 'mini' ? 'boss mini' : kindOf(b + i + 1)}"><i></i><span>${labelOf(b + i + 1)}</span></li>`).join('');
     // Titles and card names use the display face: wait for it (at most 1.5 s) before the first offer, so cards never reflow.
     let fontsOk = !document.fonts;
-    const fontsReady = fontsOk ? Promise.resolve() : Promise.race([Promise.all(['700 21px "Grenze Gotisch"', '700 40px "Grenze Gotisch"', '500 13px Sora', '600 11px Sora'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(() => { fontsOk = true; });
+    const fontsReady = fontsOk ? Promise.resolve() : Promise.race([Promise.all(['700 21px "Grenze"', '700 40px "Grenze"', '500 14px "Chakra Petch"', '600 12px "Chakra Petch"', '700 16px "Chakra Petch"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(() => { fontsOk = true; });
     if (delve) { WW = 760; WH = 1150; } else { WW = 2600; WH = 2600; } RIFT = { x: WW / 2, y: WH / 2 };
     // The arena is 720 wide; on tall phones it grows taller so it fills the screen instead of leaving bars.
     // Phones see a closer camera (600 wide) so the hero and foes read at thumb size; wide screens see more of the field.
@@ -1906,11 +1906,11 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const q = d3now ? scr(P.x, P.y, r3!.heroPx + 26) : { x: P.x, y: P.y - 120 };
         gains.forEach((g, i) => {
           const y = q.y - (gains.length - 1 - i) * 24 * u - 8 * u, a = Math.min(1, (1.5 - g.t) / 0.3), pop = reduced() ? 1 : 1 + 0.35 * Math.max(0, 1 - g.t / 0.14), txt = g.k === 'heart' || g.k === 'key' ? (g.n > 1 ? `${g.name} x${g.n}` : g.name) : `+${g.n}`;
-          ctx.font = `700 ${Math.round(16 * u)}px Sora, sans-serif`; ctx.textAlign = 'left'; const w = ctx.measureText(txt).width, x0 = q.x - (w + 24 * u) / 2; ctx.globalAlpha = Math.max(0, a);
+          ctx.font = `700 ${Math.round(16 * u)}px "Chakra Petch", sans-serif`; ctx.textAlign = 'left'; const w = ctx.measureText(txt).width, x0 = q.x - (w + 24 * u) / 2; ctx.globalAlpha = Math.max(0, a);
           const s = 22 * u * pop; if (GI[g.k].complete && GI[g.k].naturalWidth) ctx.drawImage(GI[g.k], x0 + 9 * u - s / 2, y - s / 2, s, s); ctx.lineWidth = 5 * u; ctx.strokeText(txt, x0 + 24 * u, y); ctx.fillStyle = g.col; ctx.fillText(txt, x0 + 24 * u, y);
         });
         if (clearSay) { // the end of a room is said once, under the gate, not on the hero
-          const c = clearSay, rm = reduced(), k = rm ? 1 : Math.min(1, c.t / 0.22), a = Math.min(1, c.t / 0.12, (1.7 - c.t) / 0.35), z = scr(DOOR.x, ROOM_TOP + 90), y = d3now ? Math.max(z.y, H * 0.30) : cam.y + H * 0.30; ctx.globalAlpha = Math.max(0, a); ctx.textAlign = 'center'; ctx.font = `700 ${Math.round(34 * u * (1.25 - 0.25 * k * (2 - k)))}px "Grenze Gotisch", Sora, serif`; ctx.lineWidth = 7 * u; const x = d3now ? W / 2 : P.x; ctx.strokeText(c.text, x, y); ctx.fillStyle = '#ffe9bd'; ctx.fillText(c.text, x, y);
+          const c = clearSay, rm = reduced(), k = rm ? 1 : Math.min(1, c.t / 0.22), a = Math.min(1, c.t / 0.12, (1.7 - c.t) / 0.35), z = scr(DOOR.x, ROOM_TOP + 90), y = d3now ? Math.max(z.y, H * 0.30) : cam.y + H * 0.30; ctx.globalAlpha = Math.max(0, a); ctx.textAlign = 'center'; ctx.font = `700 ${Math.round(34 * u * (1.25 - 0.25 * k * (2 - k)))}px "Grenze", Chakra Petch, serif`; ctx.lineWidth = 7 * u; const x = d3now ? W / 2 : P.x; ctx.strokeText(c.text, x, y); ctx.fillStyle = '#ffe9bd'; ctx.fillText(c.text, x, y);
         }
         ctx.restore();
       }
@@ -1925,7 +1925,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           const pop = rm ? 1 : (f.crit ? 1.6 : 1.4) + (1 - (f.crit ? 1.6 : 1.4)) * back, txt = String(Math.max(1, Math.round(f.num ?? 0)));
           const rise = rm ? 0 : 28 * (1 - Math.pow(1 - k, 3)), left = f.life - f.t;
           ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, left / 0.2)); ctx.translate(f.x, f.y - rise); { const m = ctx.getTransform(), pad = 22 * (devicePixelRatio || 1); m.e = Math.max(pad, Math.min(W - pad, m.e)); ctx.setTransform(m); } ctx.scale(pop, pop); // v18: never clipped at the screen edge
-          ctx.font = `700 ${Math.round((f.crit ? 22 : 16) * pxK)}px Sora, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b0d14'; ctx.lineWidth = f.crit ? 6 : 5;
+          ctx.font = `700 ${Math.round((f.crit ? 22 : 16) * pxK)}px "Chakra Petch", sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b0d14'; ctx.lineWidth = f.crit ? 6 : 5;
           ctx.strokeText(txt, 0, 0); ctx.fillStyle = f.crit ? '#ffc247' : '#fff'; ctx.fillText(txt, 0, 0); ctx.restore(); continue;
         }
         if (f.plate && f.text) {
@@ -1933,7 +1933,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           const q = scr(f.x, f.y), u = pxK, fade = Math.min(1, f.t / 0.15, (f.life - f.t) / 0.4);
           ctx.save(); if (d3now) ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.globalAlpha = Math.max(0, fade); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-          const f1 = `700 ${Math.round(17 * u)}px Sora, sans-serif`, f2 = `500 ${Math.round(13 * u)}px Sora, sans-serif`;
+          const f1 = `700 ${Math.round(17 * u)}px "Chakra Petch", sans-serif`, f2 = `500 ${Math.round(13 * u)}px "Chakra Petch", sans-serif`;
           ctx.font = f1; const w1 = ctx.measureText(f.text).width; ctx.font = f2; const w2 = f.sub ? ctx.measureText(f.sub).width : 0;
           const pw = Math.max(w1, w2) + 28 * u, ph = (f.sub ? 50 : 32) * u, c = 5 * u;
           const cx = d3now ? Math.max(pw / 2 + 8 * u, Math.min(W - pw / 2 - 8 * u, q.x)) : q.x, x0 = cx - pw / 2, y0 = q.y - ph / 2;
@@ -1945,7 +1945,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           if (f.sub) { ctx.font = f2; ctx.fillStyle = '#e4ddd0'; ctx.fillText(f.sub, cx, y0 + 40 * u); }
           ctx.restore(); continue;
         }
-        if (f.text) { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.col; ctx.font = '700 26px Sora, sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y - k * 40); ctx.fillText(f.text, f.x, f.y - k * 40); ctx.globalAlpha = 1; continue; }
+        if (f.text) { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.col; ctx.font = '700 26px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y - k * 40); ctx.fillText(f.text, f.x, f.y - k * 40); ctx.globalAlpha = 1; continue; }
         if (f.kind === 'crag') { // crystal shot up through the plates: out in a blink, a moment still, then it sinks back
           const up = reduced() ? 1 : Math.min(1, f.t / 0.07) * (k > 0.6 ? 1 - ((k - 0.6) / 0.4) ** 2 : 1); at(f.x, f.y, 40); ctx.save(); ctx.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1;
           for (const [q, w, hh, r] of [[-0.42, 0.42, 0.75, -0.30], [0.44, 0.38, 0.62, 0.34], [0, 0.55, 1.25, 0.05 * Math.sin(f.a!)]]) shardShape(f.x + q * f.r, f.y + (q ? 2 : 8), f.r * w, f.r * 1.5 * hh * up, r, f.col);

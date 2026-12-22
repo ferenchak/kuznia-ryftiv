@@ -3,7 +3,7 @@
    Palette, all taken from the painting: night ink #0b0d14, ochre ground #8a6a3c, plot stone #6e6a72,
    brass rings #c99a4b, lantern and circuit cyan #2BD4C8, Rift violet #9B5CFF.
    The painting is the hero. Building cut-outs get a dark ink edge, a cooler night grade and a drop shadow so they
-   sit in its light; the UI plates (Sora, sentence case) stay as they were.
+   sit in its light; the UI plates (Chakra Petch, sentence case) stay as they were.
    MOTION: one main moment, the level-up drop and its ring; the light breathing (three.js) and the mist drifting are
    the quiet loops. Reduced motion: no drop, no drift, the light holds still.
    ===================================================================== */
@@ -111,7 +111,7 @@ body.in-pro .t2shade, .t2-moving .t2shade { display: none; }
   .riftside.t3on .hubq .qb { width: 56px; }
   .riftside.t3on .hubq .qb .qb-sock { width: 46px; height: 46px; border-width: 2px; }
   .riftside.t3on .hubq .qb .qb-ic { width: 38px; height: 38px; }
-  .riftside.t3on .hubq .qb-l { margin-top: 4px; font-size: 10.5px; }
+  .riftside.t3on .hubq .qb-l { margin-top: 4px; font-size: 11.5px; }
 }
 
 /* the Temple's button once filled a tile (.vault-obj): here its plaque sits centred under the building like the rest */

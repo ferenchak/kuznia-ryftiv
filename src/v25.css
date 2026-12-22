@@ -13,11 +13,11 @@
 .nb25-isle.st4 { --w: 146px; }
 .nb25-isle.st5 { --w: 184px; }
 @media (min-width: 900px) and (orientation: landscape) { .nb25-isle { width: calc(var(--w) * 1.35); } }
-@media (min-width: 1200px) and (orientation: landscape) { .nb25-isle { width: calc(var(--w) * 1.6); } .nb25-isle .nb16-plate { font-size: 14px; } }
+@media (min-width: 1200px) and (orientation: landscape) { .nb25-isle { width: calc(var(--w) * 1.6); } .nb25-isle .nb16-plate { font-size: 15px; } }
 .nb25-st { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 16px #000a); transition: filter .2s; }
 .nb25-isle .nb16-plate { margin-top: -4px; max-width: none; white-space: nowrap; }
 .nb25-isle .nb16-plate b { overflow: visible; text-overflow: clip; }
-@media (max-width: 400px) { .nb25-isle .nb16-plate { font-size: 11px; padding: 2px 3px 2px 7px; gap: 4px; } }
+@media (max-width: 400px) { .nb25-isle .nb16-plate { font-size: 12px; padding: 2px 3px 2px 7px; gap: 4px; } }
 
 .nb25-isle.you { z-index: 3; }
 .nb25-isle.you .nb25-st { filter: drop-shadow(0 0 2px #3fe6ff) drop-shadow(0 0 18px #3fe6ff88) drop-shadow(0 12px 16px #000a); }
@@ -62,9 +62,9 @@
 .nb25-tag.sel:not(.you) { box-shadow: inset 0 0 0 1.5px #c99a4b; }
 .nb25-map:has(.nb25-isle:focus-visible) .nb25-tag { outline: none; }
 .nb25-isle:focus-visible .nb25-st { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 12px; }
-@media (max-width: 400px) { .nb25-tag { font-size: 11px; padding: 2px 3px 2px 7px; gap: 4px; } }
-@media (min-width: 900px) and (orientation: landscape) { .nb25-isle { width: calc(var(--w) * 1.2); } .nb25-isle.st4 { --w: 124px; } .nb25-isle.st5 { --w: 136px; } .nb25-tag { font-size: 13.5px; } }
-@media (min-width: 1200px) and (orientation: landscape) { .nb25-isle { width: calc(var(--w) * 1.35); } .nb25-tag { font-size: 14px; } }
+@media (max-width: 400px) { .nb25-tag { font-size: 12px; padding: 2px 3px 2px 7px; gap: 4px; } }
+@media (min-width: 900px) and (orientation: landscape) { .nb25-isle { width: calc(var(--w) * 1.2); } .nb25-isle.st4 { --w: 124px; } .nb25-isle.st5 { --w: 136px; } .nb25-tag { font-size: 14.5px; } }
+@media (min-width: 1200px) and (orientation: landscape) { .nb25-isle { width: calc(var(--w) * 1.35); } .nb25-tag { font-size: 15px; } }
 .nb25-tag { max-width: none; } .nb25-tag b { white-space: nowrap; text-overflow: clip; }
 /* r7: phone size ladder; desktop card in one row */
 @media (orientation: portrait) { .nb25-isle { --w: 52px; } .nb25-isle.st2 { --w: 74px; } .nb25-isle.st3 { --w: 96px; } .nb25-isle.st4 { --w: 110px; } .nb25-isle.st5 { --w: 122px; } }

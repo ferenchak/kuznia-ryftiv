@@ -17,8 +17,8 @@
 .nb27-sec { display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 10px; }
 .nb27-sec .iconbtn { width: 44px; height: 44px; }
 .nb27-sn { display: grid; justify-items: center; min-width: 128px; text-align: center; line-height: 1.15; }
-.nb27-sn b { font: 700 14px/1.2 var(--ui); color: #eef1f5; }
-.nb27-sn small { font: 600 11px/1.2 var(--ui); color: #9aa3b5; }
+.nb27-sn b { font: 700 15px/1.2 var(--ui); color: #eef1f5; }
+.nb27-sn small { font: 600 12px/1.2 var(--ui); color: #9aa3b5; }
 @media (max-width: 520px) { .nb16:has(.nb25-map) .nb16-bar { flex-wrap: wrap; row-gap: 4px; } .nb27-sec { order: 3; width: 100%; justify-content: center; margin: 0; } .nb16:has(.nb25-map) .nb16-bar h2 { font-size: 30px; } }
 .nb25-isle .nb25-art { animation: nb27-bob 5.5s ease-in-out var(--d, 0s) infinite alternate; }
 @keyframes nb27-bob { from { translate: 0 -3px; rotate: -.6deg; } to { translate: 0 4px; rotate: .6deg; } }

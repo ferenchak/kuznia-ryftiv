@@ -1,10 +1,10 @@
-// The story's stage (v36): eighteen short scenes played in 3D while the narrator reads. The places, things and people are
+// The story's stage (v36, since v38 the place where the story's still pictures are taken: art-src/foes/storyscene.html). The places, things and people are
 // modelled in art-src/foes/foes.py (set 'story'); this file lights them, moves them and flies the camera.
 // Every scene is a function of the narration clock: `on(i, delay, length)` answers how far an event is that starts `delay`
 // seconds into paragraph i, so a scene never drifts from the voice, and a paragraph can be opened at any moment.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { loadFoes, type FigAct, type FigPose, type FoeFig, type FoeKit } from './foes3d';
+import { loadFoes, type FigAct, type FigPose, type FoeFig, type FoeKit } from '../../src/foes3d';
 
 export interface StoryStage {
   /** Builds a scene; `starts` holds the second each paragraph begins, the last entry is the end. */
@@ -66,7 +66,7 @@ export async function storyStage(host: HTMLElement, still: boolean): Promise<Sto
   if (!await kit('story')) { gl.dispose(); return null; }
   const el = gl.domElement; el.className = 'sp-canvas'; el.setAttribute('aria-hidden', 'true'); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
   const world = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.1, 120), pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04); world.environment = env.texture; world.environmentIntensity = 0.28; pm.dispose();
-  const key = new THREE.DirectionalLight(0xffd6a0, 2.4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.025; Object.assign(key.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 26 });
+  const key = new THREE.DirectionalLight(0xffd6a0, 2.4); key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.025; Object.assign(key.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 26 });
   const rim = new THREE.DirectionalLight(0x3ad6ff, 1.8), hemi = new THREE.HemisphereLight(0x8fa2e0, 0x241d2a, 0.8), lampA = new THREE.PointLight(0xffffff, 0, 9, 1.5), lampB = new THREE.PointLight(0xffffff, 0, 9, 1.5); world.add(key, key.target, rim, rim.target, hemi, lampA, lampB);
   const U = { uT: { value: 0 }, uCrack: { value: 0 }, uCave: { value: 0 }, uDark: { value: 0 }, uFlash: { value: 0 }, uC: { value: new THREE.Color(TEAL) }, uHor: { value: new THREE.Color(0x243a66) } };
   const skyM = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, toneMapped: false, uniforms: U, vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }', fragmentShader: SKY + '' });
@@ -184,7 +184,7 @@ export async function storyStage(host: HTMLElement, still: boolean): Promise<Sto
   const setLook = (l: Look, x: number) => { U.uC.value.setHex(l.col).convertSRGBToLinear(); U.uC.value.setHex(l.col); U.uHor.value.setHex(l.hor); U.uCrack.value = l.crack ?? 0; U.uCave.value = l.cave ?? 0; key.color.setHex(l.key ?? 0xffd6a0); key.intensity = l.keyI ?? 2.2; key.position.set(x - 3.4, 7, 5.5); key.target.position.set(x, 0, 0); rim.color.setHex(l.rim ?? l.col); rim.position.set(x + 3, 3.4, -5); rim.target.position.set(x, 0.6, 0); floor.visible = !!l.cave || l.floor !== undefined; floor.position.set(Math.round(x), l.floor ?? 0, 0); hemi.color.setHex(l.amb ?? 0x8fa2e0); };
   const A = new THREE.Vector3(), B = new THREE.Vector3(), A2 = new THREE.Vector3(), B2 = new THREE.Vector3();
   const shotAt = (s: Shot, u: number, p: THREE.Vector3, q: THREE.Vector3) => { const e = u * u * (3 - 2 * u) * 0.6 + u * 0.4, to = s.to ?? s.at; p.set(mix(s.a[0], s.b[0], e), mix(s.a[1], s.b[1], e), mix(s.a[2], s.b[2], e)); q.set(mix(s.at[0], to[0], e), mix(s.at[1], to[1], e), mix(s.at[2], to[2], e)); };
-  const fit = () => { const w = host.clientWidth || 390, h = host.clientHeight || 420; gl.setPixelRatio(Math.min(2, devicePixelRatio || 1)); gl.setSize(w, h, false); cam.aspect = w / h; if (w > h && !el.closest('#h')) cam.setViewOffset(w, h, 0, h * 0.11, w, h); else cam.clearViewOffset(); /* a wide screen keeps its foot for the words */ ink.value.set(2.2 / w, 2.2 / h); cam.updateProjectionMatrix(); };
+  const fit = () => { const w = host.clientWidth || 390, h = host.clientHeight || 420; gl.setPixelRatio(Math.min(2, devicePixelRatio || 1)); gl.setSize(w, h, false); cam.aspect = w / h; if (w > h && host.dataset.foot === '1') cam.setViewOffset(w, h, 0, h * 0.11, w, h); else cam.clearViewOffset(); /* a wide screen keeps its foot for the words */ ink.value.set(2.2 / w, 2.2 / h); cam.updateProjectionMatrix(); };
   function render(dt: number) {
     if (!play) return; T += dt; const n = play.shots.length; let i = 0; while (i < n - 1 && t >= starts[i + 1]) i++;
     const s = t - starts[i], len = Math.max(0.5, starts[i + 1] - starts[i]), c: Ctx = { T: still ? 1.3 : T, t, dt, i, s, still, on: (k, d, l) => ease((t - (starts[k] ?? 0) - d) / l) };
