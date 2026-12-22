@@ -258,7 +258,7 @@ function procLayout(rnd: () => number): LayoutItem[] {
 }
 interface Enemy { ph?: number; k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; kbx?: number; kby?: number; kbT?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
   /** v16 attack state: tell length, recovery left (open to +25% damage), time to the next attack, lunge already hit, spit recoil. */
-  tellD?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number }
+  tellD?: number; /** v35: how long its fall takes, and the attack it last wound up with the seconds since. */ pop0?: number; lastAct?: string; since?: number; hx?: number; hy?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number }
 interface Shot { kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
 interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key' | 'gold'; v: number; t: number; g?: boolean; fl?: number; fx0?: number; fy0?: number }
 interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; /** a label on an ink plate, with an optional tip line under it */ plate?: boolean; sub?: string; kind?: 'spawn' | 'muzzle' | 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
@@ -357,7 +357,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     if (want3d) import('./room3d').then(m => m.createRoom3D({ stage: root.querySelector<HTMLElement>('.hr-stage')!, W, H, WW, WH, top: ROOM_TOP, door: DOOR, spot: SPOT, ground: o.groundArt ?? '', floorArt: o.floorArt,
       props: pImg, foes: eImg, heroArt: heroImg, heroModel: o.heroModel, chestModel: o.chestModel, phone: matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600, reduced, onLost: drop3d }))
       .then(r => { r3Done = true; if (!r) { loadRig(); return; } if (ended) { r.dispose(); return; } r3 = r; if (location.search.includes('debug3d')) (globalThis as { __r3?: unknown }).__r3 = r; cv.before(r.canvas); r.canvas.insertAdjacentHTML('afterend', '<i class="hr-vig" aria-hidden="true"></i>'); r.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8 }); r.theme(decade, rt === 'dark'); r.bridge(bridgeHalf); })
-      .catch(() => { r3Done = true; loadRig(); });
+      .catch(e => { if (location.search.includes('debug3d')) console.error(e); r3Done = true; loadRig(); });
     else loadRig();
     // White silhouettes of each foe, made once, for the hit flash (works the same on every browser).
     const sil: (HTMLCanvasElement | null)[] = [];
@@ -1376,7 +1376,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const a = Math.atan2(P.y - e.y, P.x - e.x) + Math.PI + (rnd() - 0.5), rr = Math.hypot(W, H) / 2 + 60;
         e.x = clamp(cam.x + W / 2 - Math.cos(a) * rr, 30, WW - 30); e.y = clamp(cam.y + H / 2 - Math.sin(a) * rr, 30, WH - 30);
       }
-      for (const e of enemies) if (e.dead && (e.pop ?? 0) <= 0) e.pop = 0.14;
+      for (const e of enemies) if (e.dead && (e.pop ?? 0) <= 0) e.pop = e.pop0 = r3?.hasFig(e.d.art) ? (reduced() ? 0.2 : e.d.boss ? 1.1 : e.d.mini ? 0.85 : 0.5) : 0.14; // v35: a jointed figure falls and burns away
       for (const e of enemies) if (e.dead) e.pop! -= dt;
       for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].dead && enemies[i].pop! <= 0) enemies.splice(i, 1);
 
@@ -1879,12 +1879,45 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // or while stunned, it only slides. The marks over it (health, stun, fuse, burn) stay in the 2D layer.
     const pose: import('./room3d').FoePose = { art: 0, col: '', x: 0, top: 0, w: 0, h: 0, lift: 0, flip: 1, rot: 0, sx: 1, sy: 1, alpha: 1, flash: 0, ring: '', ringRx: 0, ringRy: 0, ringY: 0,
       phase: 0, stride: 0, crouch: 0, recoil: 0, breathe: 0, time: 0 };
+    // v35: the jointed figure of a foe (foes3d.ts). This only reads the fight's state; all the bending happens there.
+    const fig: NonNullable<import('./room3d').FoePose['fig']> = { x: 0, y: 0, dx: 0, dy: 1, r: 10, act: '', wind: 0, since: 9, charging: false, hit: 0, kx: 0, ky: 0, slump: 0, born: 1, gone: 0, dt: 0, still: false };
+    /** Ground covered by one step (half a gait cycle) in footprint radii: long-legged runners stride, bugs scuttle. */
+    const STEP: Record<number, number> = { 0: 1.5, 1: 2.9, 2: 1.7, 3: 2.6, 4: 1.2, 6: 1.9, 8: 1.3, 10: 1.7, 11: 1.6, 12: 2.2, 14: 1.7, 15: 1.4, 16: 1.5, 17: 1.8 };
+    function drawFig(e: Enemy, hover: number, K: number): [number, number] {
+      const g = e as Enemy & { gx?: number; gy?: number; gp?: number; gs?: number; hdx?: number; hdy?: number; wasIntent?: string };
+      const still = reduced(), froze = e.stun > 0, r = e.d.r * (e.d.boss ? 1.05 : e.d.mini ? 1 : 1);
+      const mx = g.gx === undefined ? 0 : e.x - g.gx, my = g.gx === undefined ? 0 : e.y - g.gy!, moved = Math.hypot(mx, my);
+      const big = e.d.boss || e.d.mini, stepPx = (STEP[e.d.art] ?? 1.7) * r * (big ? 0.95 : 1), full = Math.max(0.3, e.d.spd * frameDt * 0.55);
+      g.gx = e.x; g.gy = e.y; if (moved < 60) g.gp = (g.gp ?? e.max) + Math.min(moved / stepPx * Math.PI, 19 * frameDt + 1e-6);
+      g.gs = froze ? 0 : frameDt > 0 ? Math.min(1, moved / full) : g.gs ?? 0;
+      // Heading: the way it walks, but it squares up to the hero (or its locked line) to attack and right after.
+      const run = (e.chargeT ?? 0) > 0, face = !!e.intent || run || (e.rec ?? 0) > 0 || !!e.fuse || moved < 0.2 || !!e.emerge;
+      const tx = face ? (e.vx !== undefined && (e.intent || run) ? e.vx : P.x - e.x) : mx, ty = face ? (e.vy !== undefined && (e.intent || run) ? e.vy : P.y - e.y) : my, tl = Math.hypot(tx, ty) || 1, kh = 1 - Math.exp(-frameDt * (face ? 14 : 6));
+      if (!e.dead && !froze) { g.hdx = (g.hdx ?? tx / tl) + (tx / tl - (g.hdx ?? 0)) * (g.hdx === undefined ? 0 : kh); g.hdy = (g.hdy ?? ty / tl) + (ty / tl - (g.hdy ?? 0)) * (g.hdy === undefined ? 0 : kh); }
+      // the attack: its wind-up, then the time since it let go
+      const act = (e.fuse ? 'fuse' : e.intent ?? '') as typeof fig.act;
+      if (act) { g.lastAct = act; g.since = 9; } else if (g.wasIntent && !e.dead) g.since = 0; else g.since = Math.min(9, (g.since ?? 9) + frameDt);
+      g.wasIntent = act;
+      if ((e.hitFlash ?? 0) > 0 && e.kbx !== undefined) { g.hx = e.kbx; g.hy = e.kby; }
+      const dur = e.pop0 ?? 0.5, gone = e.dead ? Math.max(0, Math.min(1, 1 - (e.pop ?? dur) / dur)) : 0, kb = still || !e.kbT ? 0 : 6 * K * Math.pow(e.kbT / 0.12, 3), shiver = !still && e.intent && (e.intentT ?? 0) < (e.tellD ?? 0.8) * 0.33 ? Math.sin(e.t * 62) * 1.3 : 0;
+      fig.x = e.x + shiver + kb * (e.kbx ?? 0) + (e.dead && !still ? (g.hx ?? 0) * 26 * (1 - (1 - gone) ** 2) : 0); fig.y = e.y + e.d.r * 0.8 + kb * (e.kby ?? 0) * 0.6 + (e.dead && !still ? (g.hy ?? 0) * 18 * (1 - (1 - gone) ** 2) : 0);
+      fig.dx = g.hdx ?? 0; fig.dy = g.hdy ?? 1; fig.r = r; fig.act = (act || g.lastAct || '') as typeof fig.act; fig.wind = e.fuse ? Math.max(0.05, Math.min(1, 1 - e.fuse / 0.8)) : e.intent ? Math.max(0.02, Math.min(1, 1 - (e.intentT ?? 0) / (e.tellD ?? 0.8))) : 0;
+      fig.since = g.since ?? 9; fig.charging = run; fig.hit = Math.min(1, (e.hitFlash ?? 0) / 0.09); fig.kx = g.hx ?? 0; fig.ky = g.hy ?? 0; fig.slump = (e.rec ?? 0) > 0 && (g.since ?? 9) > 0.3 ? 1 : 0;
+      fig.born = e.emerge ? (still ? 1 : Math.max(0, 1 - e.emerge / 0.9)) : 1; fig.gone = gone; fig.dt = frameDt; fig.still = still;
+      pose.art = e.d.art; pose.col = e.d.elite || big || !delve ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; pose.lift = (e.k === 'imp' ? hover : 0) * (1 - gone);
+      pose.phase = g.gp ?? 0; pose.stride = run ? 1 : g.gs; pose.time = still ? 0 : e.t; pose.flash = e.dead ? Math.max(0, 0.8 - gone * 4) : fig.hit * 0.8; pose.burn = e.dead ? 1 : 0;
+      const chill = !e.dead && (e.chill ?? 0) > 0;
+      pose.ring = e.dead || e.emerge ? '' : chill ? '#bfe9ff' : (e.rec ?? 0) > 0 ? '#e6eefa' : roleCol(e); pose.ringRx = e.d.r * K * (chill ? 0.95 : 1.1); pose.ringRy = pose.ringRx * 0.78;
+      pose.stun = froze && !e.dead ? (still ? 0.001 : 0.001 + e.t * 4) : 0; pose.fig = fig; r3!.foe(e, pose); pose.fig = undefined;
+      const bottom = e.y + e.d.r * 0.8; return [bottom - r3!.figTop(e.d.art, r) - hover * (e.k === 'imp' ? 1 : 0), bottom];
+    }
     function drawFoe3D(e: Enemy, im: HTMLImageElement, s: number, hover: number) {
       const fly = e.d.fly, K = r3!.foeK * (e.d.boss ? 0.82 : e.d.mini ? 0.86 : 1); // guardians are already large
       at(e.x, e.y);
       if (e.fuse && (e.k === 'wisp' || e.k === 'jelly')) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, 90 * Math.max(0, 1 - e.fuse / 0.8), 0, 7); ctx.stroke(); }
       let top = e.y - hover - e.d.r * 1.6 * K, bottom = e.y;
-      if (im.complete && im.naturalWidth) {
+      if (r3!.hasFig(e.d.art)) { [top, bottom] = drawFig(e, hover, K); at(e.x, bottom, bottom - top); }
+      else if (im.complete && im.naturalWidth) {
         const g = e as Enemy & { gx?: number; gy?: number; gp?: number; gs?: number; fx?: number; vxs?: number; fsg?: number; fht?: number };
         const moved = g.gx === undefined ? 0 : Math.hypot(e.x - g.gx, e.y - g.gy!), dirx = g.gx === undefined ? 0 : e.x - g.gx;
         const ar = im.naturalHeight / im.naturalWidth, still = reduced() || e.stun > 0 || (e.hold ?? 0) > 0;

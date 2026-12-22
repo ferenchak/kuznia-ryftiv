@@ -14,6 +14,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { heroActor, type HeroActor } from './hero3d';
 import { bodyBox } from './model3d';
 import { load as loadGlb, normalise } from './model3d';
+import { loadFoes, type FigAct, type FoeFig } from './foes3d';
 
 export const TILT = 52 * Math.PI / 180;
 const S = Math.sin(TILT), C = Math.cos(TILT), U = 100;
@@ -35,6 +36,9 @@ export interface FoePose {
   phase: number; stride: number; crouch: number; recoil: number; breathe: number; time: number;
   /** > 0 while stunned: a small spinning frost star rides above the head (spin angle in radians). */
   stun?: number;
+  /** v35, for the jointed figures: the foot point, the heading (game px direction), the body's own radius, the attack in
+   *  hand, the push of a hit (game direction), how far out of the Rift and how far burnt away (see foes3d.ts). */
+  fig?: { x: number; y: number; dx: number; dy: number; r: number; act: FigAct; wind: number; since: number; charging: boolean; hit: number; kx: number; ky: number; slump: number; born: number; gone: number; dt: number; still: boolean };
 }
 /** Figures in 3D stand this much larger than their 2D footprint, so hero and foes read at thumb size. */
 export const FOE_K = 1.55;
@@ -55,6 +59,8 @@ export interface Room3D {
   heroPx: number; hasModel: boolean; hasChest: boolean;
   /** How much larger figures stand in 3D than their 2D footprint. */
   foeK: number;
+  /** v35: this foe has a jointed figure; `figTop` is its height on screen in game px for a footprint radius r. */
+  hasFig(art: number): boolean; figTop(art: number, r: number): number;
   /** Camera follow along the room toward game y `gy` (snap: jump there); writes the ground area in view (game px). */
   frame(gy: number, dt: number, snap: boolean, out: ViewBox): void;
   /** Start a draw: shake in canvas px. Then proj() maps a ground point to canvas px and canvas px per game px there. */
@@ -218,6 +224,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const scene = new THREE.Scene();
   const inkPx = { value: new THREE.Vector2(2 / 390, 2 / 844) }; // p10 r7: the hero's outline width in clip units
   const inkFit = () => { const r = o.stage.getBoundingClientRect(); inkPx.value.set(2 / Math.max(1, r.width), 2 / Math.max(1, r.height)); }; inkFit();
+  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes(inkPx);
   const { WW, WH, top: FB } = o;
   const zF = Z(FB), zN = Z(WH - 30), xL = X(34), xR = X(WW - 34);
   const gx0 = X(o.door.x - o.door.w / 2), gx1 = X(o.door.x + o.door.w / 2);
@@ -609,6 +616,11 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     if (nBlob >= MAXB || a <= 0.01) return;
     m4.makeScale(rx * 2, 1, rx * 1.1); m4.setPosition(x, DEC_H - 0.01, z + decZ); blobs.setMatrixAt(nBlob, m4); blobs.setColorAt(nBlob, bCol.setScalar(a)); nBlob++;
   };
+  // v35: the jointed figures. Until they arrive (or if they fail) the painted cut-outs stand in.
+  const foeKit = await foeKitP; const figRecs = new Map<object, { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }>(), freeFigs: { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }[] = [];
+  /** Size of each figure for a footprint radius of one world unit. */
+  const FIG_K: Record<number, number> = { 0: 7.6, 1: 7.4, 2: 5.6, 3: 6.6, 4: 6.0, 5: 6.4, 6: 6.4, 8: 5.2, 9: 7.4, 10: 5.9, 11: 5.5, 12: 6.4, 13: 5.6, 14: 5.4, 15: 4.5, 16: 4.7, 17: 5.4 };
+  const figScale = (art: number, r: number) => (FIG_K[art] ?? 5) * r / U;
   const foeRecs = new Map<object, FoeRec>(), freeRecs: FoeRec[] = [];
   let frame = 0;
   // v15b: foes walk. Each is a subdivided quad (8 x 12) bent in the vertex shader by its own gait: the legs (the lower
@@ -686,9 +698,30 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // r18: and a light tint step (warm key light, a cool cyan cast, a violet cast), which also tells apart foes with no violet to move.
   const WHITE = new THREE.Color(0xffffff);
   const FOE_TINT = [new THREE.Color(0xffffff).lerp(new THREE.Color(0xffd6a8), 0.35), new THREE.Color(0xc4f4ff), new THREE.Color(0xe2c8ff)];
+  const FIG_HUE = new THREE.Color();
+  function figure(keyObj: object, p: FoePose, g: NonNullable<FoePose['fig']>, vary: number) {
+    let r = figRecs.get(keyObj);
+    if (!r) {
+      const i = freeFigs.findIndex(q => q.f.art === p.art);
+      if (i >= 0) r = freeFigs.splice(i, 1)[0];
+      else { const f = foeKit!.make(p.art), ring = newDecal(), star = new THREE.Sprite(starMat); star.scale.setScalar(0.42); star.renderOrder = 6; star.visible = false; scene.add(f.group, star); r = { f, ring, ringMat: ring.material as THREE.ShaderMaterial, star, stamp: 0, yaw: 0, col: '?' }; }
+      r.yaw = Math.atan2(g.dx, g.dy / S); r.col = '?'; r.f.reset(); figRecs.set(keyObj, r);
+    }
+    r.stamp = frame; r.f.group.visible = true;
+    if (r.col !== p.col) { r.col = p.col; if (/^h-?\d+$/.test(p.col)) FIG_HUE.setHSL(+p.col.slice(1) / 360, 0.95, 0.5); else FIG_HUE.setHex(0x8f35ff); r.f.hue(FIG_HUE); }
+    // It turns to its heading at a body's pace, a big one slower, so no figure ever flips.
+    const big = g.r > 22, want = Math.atan2(g.dx, g.dy / S); let d = want - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const cap = (big ? 5 : 11) * g.dt; r.yaw += Math.max(-cap, Math.min(cap, d * (1 - Math.exp(-g.dt * 12))));
+    const sc = figScale(p.art, g.r) * vary, x = X(g.x), z = Z(g.y), c = Math.cos(r.yaw), sn = Math.sin(r.yaw), kx = g.kx, kz = g.ky / S;
+    r.f.group.position.set(x, 0.045 + H(p.lift), z);
+    r.f.pose({ phase: p.phase, stride: p.stride, time: p.time, dt: g.dt, act: g.act, wind: g.wind, since: g.since, charging: g.charging, hit: g.hit, hx: kx * c - kz * sn, hz: kx * sn + kz * c, stun: p.stun ? 1 : 0, slump: g.slump, born: g.born, gone: g.gone, flash: p.flash, burn: p.burn ?? 0, still: g.still }, sc, r.yaw);
+    const solid = Math.min(1, g.born * 1.4) * (1 - g.gone); if (solid > 0.05) blob(x, z, sc * r.f.width * 0.42, 0.72 * solid * Math.max(0.35, 1 - p.lift / 70));
+    if (p.stun && g.gone <= 0) { r.star.visible = true; r.star.position.set(x, 0.05 + H(p.lift) + sc * r.f.top + 0.22, z); (r.star.material as THREE.SpriteMaterial).rotation = p.stun; } else r.star.visible = false;
+    if (p.ring) { r.ring.visible = true; const u = r.ringMat.uniforms; u.uCol.value.set(p.ring); u.uShape.value = 0; u.uFill.value = 0; u.uProg.value = 0; u.uLine.value = 0.75; u.uK.value = 0; u.uEdge.value.set(3 / p.ringRx, 0); placeDecal(r.ring, g.x - p.ringRx, g.y, p.ringRx * 2, 0, 0, p.ringRy * 2); } else r.ring.visible = false;
+  }
   function foe(keyObj: object, p: FoePose) {
     let fv = foeVar.get(keyObj); if (!fv) { fv = { k: 0.92 + Math.random() * 0.16, dh: [-12, 0, 12][Math.floor(Math.random() * 3)], t: Math.floor(Math.random() * 3) }; foeVar.set(keyObj, fv); }
     if (/^h-?\d+$/.test(p.col) && fv.dh) p = { ...p, col: `h${(+p.col.slice(1) + fv.dh + 360) % 360}` };
+    if (p.fig && foeKit?.has(p.art)) { figure(keyObj, p, p.fig, fv.k); return; }
     const b = bake(p.art, p.col, p.w); if (!b) return;
     let r = foeRecs.get(keyObj);
     if (!r) {
@@ -724,7 +757,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     r.m.position.y = -(1 - b.foot);
     r.uG.value.set(p.phase, p.stride, 0, p.time); r.uA.value.set(p.crouch, p.recoil, p.breathe, 0);
     r.uS.value.set(H(h) / (w / U), 1 - b.foot, PLAN[p.art] ?? 0, 0);
-    r.mat.color.copy(FOE_TINT[fv.t]); r.mat.opacity = p.alpha; r.mat.transparent = p.alpha < 0.99; // p10 r7: solid once it has stepped out (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.45 * p.alpha; r.mat.emissiveIntensity = p.flash; if (p.burn) r.mat.emissive.setHex(0xff8a3a); else r.mat.emissive.setHex(0x3fe6ff).lerp(WHITE, Math.min(1, p.flash * 1.1)); // p10 r1: white-hot at the hit, cooling to cyan r.m.castShadow = p.alpha > 0.5;
+    r.mat.color.copy(FOE_TINT[fv.t]); r.mat.opacity = p.alpha; r.mat.transparent = p.alpha < 0.99; /* p10 r7: solid once it has stepped out */ (r.m.userData.xmat as THREE.MeshBasicMaterial).opacity = 0.45 * p.alpha; r.mat.emissiveIntensity = p.flash; if (p.burn) r.mat.emissive.setHex(0xff8a3a); else r.mat.emissive.setHex(0x3fe6ff).lerp(WHITE, Math.min(1, p.flash * 1.1)); /* p10 r1: white-hot at the hit, cooling to cyan */ r.m.castShadow = p.alpha > 0.5;
     if (p.alpha > 0.3) blob(x, z, w / U * 0.32 * Math.abs(p.sx), 0.7 * p.alpha * Math.max(0.3, 1 - p.lift / 70));
     // Stunned: the frost star sits just over the head and turns (the angle comes from rift.ts, still under reduced motion).
     if (p.stun !== undefined && p.stun > 0 && !(p.alpha < 0.3)) {
@@ -879,7 +912,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // A foe not posed since the last frame (dead, or off screen) goes back to the pool.
   const release = (r: FoeRec, k: object) => { if (r.stamp === frame - 1) return; r.g.visible = false; r.ring.visible = false; r.star.visible = false; foeRecs.delete(k); freeRecs.push(r); };
   const api: Room3D = {
-    canvas, heroPx, foeK: FOE_K, hasModel: !!actor, get hasChest() { return chest !== null; },
+    canvas, heroPx, foeK: FOE_K, hasFig: art => !!foeKit?.has(art), figTop: (art, r) => { const f = foeKit?.top(art) ?? 1; return heightPx(figScale(art, r) * f); }, hasModel: !!actor, get hasChest() { return chest !== null; },
     setRoom, foe, tell, theme, bridge,
     heroStrike: actor ? actor.strikeAt : 0.14,
     heroHand(out, i = 0) {
@@ -929,7 +962,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     render() {
       const t0 = performance.now();
       frame++;
-      foeRecs.forEach(release);
+      foeRecs.forEach(release); figRecs.forEach((r, k) => { if (r.stamp === frame - 1) return; r.f.group.visible = false; r.ring.visible = false; r.star.visible = false; figRecs.delete(k); freeFigs.push(r); });
       for (let i = nTell; i < tells.length; i++) tells[i].visible = false;
       blobs.count = nBlob; blobs.instanceMatrix.needsUpdate = true; if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true;
       if (chestMixer && chestOpenNow) chestMixer.update(1 / 60);
@@ -945,6 +978,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (disposed) return; disposed = true;
       ro.disconnect(); actor?.dispose();
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
+      for (const r of [...figRecs.values(), ...freeFigs]) { r.f.dispose(); r.ringMat.dispose(); } foeKit?.dispose();
       for (const m of mats) m.dispose(); for (const r of [...foeRecs.values(), ...freeRecs]) { r.mat.dispose(); r.depth.dispose(); r.ringMat.dispose(); } foeGeo.dispose(); starTex.dispose(); chasmGeo.dispose(); edgeGeo.dispose();
       for (const t of tells) (t.material as THREE.Material).dispose(); decalMat.dispose(); glowMat.dispose(); glowTex.dispose();
       for (const m of foeTex.values()) for (const v of m.values()) v.tex.dispose(); for (const v of muted.values()) v.tex.dispose(); tex.dispose(); nrm.dispose(); for (const t of runTexs) t.dispose(); envRT.dispose();
