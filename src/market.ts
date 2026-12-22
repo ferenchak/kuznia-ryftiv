@@ -136,7 +136,7 @@ function filterSheet() {
 }
 const clearFilters = () => { F.tiers.clear(); F.cls = 'all'; F.sort = 'new'; F.min = 0; F.max = 0; };
 
-// A listing's last sale: what the same piece last went for between the guilds, near its fair value (seeded per listing,
+// A listing's usual price: what the same piece last went for between the guilds, near its fair value (seeded per listing,
 // so it holds still all day). Shown small under the price, so a cheap or dear offer reads at a glance.
 function lastSale(l: L) {
   const fair = l.hero ? G.heroValue(l.hero) : l.item ? G.itemValue(l.item) : l.price;
@@ -150,23 +150,23 @@ function cues(l: L) {
   const sn = serialOf(l);
   return `${l.cls ? classMark(l.cls, CLASSES[l.cls].name) : ''}${sn ? `<span class="mk-ser g17-ser">${sn}</span>` : ''}`;
 }
-/** The price against the last sale: a small arrow and the difference, green under it and ember over it. */
+/** The price against the usual price: a small arrow and the difference, green under it and ember over it. */
 function vsLast(l: L) {
   const last = lastSale(l), d = l.price - last;
   if (!d) return '';
-  return `<span class="g17-vs ${d < 0 ? 'lo' : 'hi'}" title="Against the last sale">${Math.abs(d).toLocaleString('en')} ${d < 0 ? 'under' : 'over'}</span>`;
+  return `<span class="g17-vs ${d < 0 ? 'lo' : 'hi'}" title="Against the usual price">${Math.abs(d).toLocaleString('en')} ${d < 0 ? 'under' : 'over'}</span>`;
 }
-/** r16: the listing furthest under its last sale, as one featured row above the grid (none if nothing is under). */
+/** r16: the listing furthest under its usual price, as one featured row above the grid (none if nothing is under). */
 function bestDeal(shown: L[]) {
   let best: L | null = null, gap = 0;
   for (const l of shown) { const g = lastSale(l) - l.price; if (g > gap) { gap = g; best = l; } }
   if (!best) return '';
   const can = G.S.gold >= best.price, nm = esc(best.name.split(',')[0]);
-  return `<div class="mk16-deal" style="--tc:${best.tc}"><button class="mk16-deal-open" data-lst="${best.id}" aria-label="Best deal today: ${nm}, ${gap} under the last sale"><span class="mk16-deal-art">${best.art}</span><span class="mk16-deal-txt"><small>Best deal today</small><b>${nm}</b><em>${gap.toLocaleString("en")} under last sale</em></span></button><button class="b16 g17-buy ${can ? 'can deal' : ''}" data-buyl="${best.id}" ${can ? '' : 'disabled'} aria-label="Buy ${nm} for ${best.price} gold">Buy ${coin(best.price)}</button></div>`;
+  return `<div class="mk16-deal" style="--tc:${best.tc}"><button class="mk16-deal-open" data-lst="${best.id}" aria-label="Best deal today: ${nm}, ${gap} under the usual price"><span class="mk16-deal-art">${best.art}</span><span class="mk16-deal-txt"><small>Best deal today</small><b>${nm}</b><em>${gap.toLocaleString("en")} under usual price</em></span></button><button class="b16 g17-buy ${can ? 'can deal' : ''}" data-buyl="${best.id}" ${can ? '' : 'disabled'} aria-label="Buy ${nm} for ${best.price} gold">Buy ${coin(best.price)}</button></div>`;
 }
 function browseTile(l: L): Tile {
   const can = G.S.gold >= l.price, last = lastSale(l);
-  return { open: `data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${l.price} gold, ${l.price < last ? `${last - l.price} under` : l.price > last ? `${l.price - last} over` : 'the same as'} the last sale, from ${sellerShort(l.seller)}`,
+  return { open: `data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${l.price} gold, ${l.price < last ? `${last - l.price} under` : l.price > last ? `${l.price - last} over` : 'the same as'} the usual price, from ${sellerShort(l.seller)}`,
     art: l.art, name: esc(l.name.split(',')[0]), tc: l.tc, tier: l.tier, cls: `${l.kind} mk`, mark: `${cues(l)}<span class="g17-pw" aria-hidden="true">${l.kind === 'hero' ? '' : '+'}${l.power}</span>`,
     fact: vsLast(l) || undefined,
     // r16: one action per tile, the price inside it; solid ember only where the gold is there.

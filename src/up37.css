@@ -16,7 +16,7 @@
 @media (max-width: 480px) { .hu-row.c .hu-name { white-space: nowrap; gap: 5px; } .hu-row.c .hu-name > small { display: none; } .du-r small { font-size: 12px; } }
 .super:has(.sp-try) { grid-template-columns: 48px 1fr auto; } .super .sp-try { align-self: center; min-height: 40px; }
 .holdrun.trial :is(.hr-roomw, .hr-stats, .hr-xpw .hr-lv, .hr-xp, .hr-side) { visibility: hidden; }
-.t2folk { position: absolute; left: 0; top: 0; width: calc(var(--pw) * .36); min-width: 28px; aspect-ratio: 1; background: url(/img/v37/folk.webp?v=1) 0 0 / 600% 2400%; pointer-events: none; will-change: transform; }
+.t2folk { position: absolute; left: 0; top: 0; width: calc(var(--pw) * .36); min-width: 28px; aspect-ratio: 1; background: url(/img/v37/folk.webp?v=2) 0 0 / 800% 4000%; pointer-events: none; will-change: transform; }
 .t2folk.gone { display: none; }
 /* v37: today's twist, the run in numbers, and messages that stay inside the top bar on phones */
 .tw-main { font: 600 18px/1.4 var(--ui); color: #f2d79a; margin: 4px 0 6px; } .tw-tip { margin: 0 0 14px; font: 500 14.5px/1.45 var(--ui); color: #d6dbe6; }

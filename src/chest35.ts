@@ -2,6 +2,7 @@
 // are separate parts, on a stone step. It plays over the whole screen inside the dimmed Temple. Each knock draws one
 // bolt, the reel spins the dial, and the lid is thrown open by the light behind it; how much light depends on the
 // rarity already rolled. Afterwards the chest sinks to the foot of the screen and the loot flies out of it (main.ts).
+import { crisp, paceGuard } from './crisp';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { loadFoes, type FigPose } from './foes3d';
@@ -51,12 +52,13 @@ export async function chestStage(host: HTMLElement, tint: string, kind: keyof ty
   let dead = false, last = performance.now(), T = 0, t0 = last, hopY = 0, hopV = 0, sq = 0, sqV = 0, lid = 0, lidV = 0, lidTo = 0, bolts = 0, boltsTo = 0, dial = 0, dialTo = 0, gear = 0, power = 0, powerTo = 0, reach = 0, ringT = 9, rise = 0, riseTo = 0, shake = 0, tremble = 0, tint01 = 0, tintTo = 0, down = 0, downTo = 0, yaw = -0.62, open = false, lvlN = 0;
   let bAt = 0, bMs = 0, bFrom = 0; hopY = still ? 0 : 1.7;
   const mouthW = new THREE.Vector3(0, 0.62, 0);
-  const fit = () => { const w = host.clientWidth || 390, h = host.clientHeight || 844; gl.setPixelRatio(Math.min(2, devicePixelRatio || 1)); gl.setSize(w, h, false); cam.aspect = w / h; ink.value.set(2.4 / w, 2.4 / h); cam.updateProjectionMatrix(); };
+  const fit = () => { const w = host.clientWidth || 390, h = host.clientHeight || 844; gl.setPixelRatio(crisp(3)); gl.setSize(w, h, false); cam.aspect = w / h; ink.value.set(2.4 / w, 2.4 / h); cam.updateProjectionMatrix(); };
   const aim = () => { const t = Math.tan(cam.fov * Math.PI / 360), e = down * down * (3 - 2 * down), d = Math.max(2.35 / 2 / t / cam.aspect, 3.5 / 2 / t) * (1 + 0.22 * e) * (1 - 0.06 * Math.min(1, tremble * 6)), H = 2 * t * d, at = 0.53 + 0.27 * e, up = 0.42 + (at - 0.5) * H, k = 0.36;
     cam.position.set(Math.sin(T * 0.4) * 0.05, up + Math.sin(k) * d, Math.cos(k) * d); if (shake > 0 && !still) { cam.position.x += Math.sin(T * 71) * 0.05 * shake; cam.position.y += Math.cos(T * 63) * 0.05 * shake; } cam.lookAt(0, up, 0); };
   const ro = new ResizeObserver(fit);
+  const pace = paceGuard(fit);
   function frame(now: number) {
-    if (dead) return; requestAnimationFrame(frame); if (document.hidden) { last = now; return; }
+    if (dead) return; pace(); requestAnimationFrame(frame); if (document.hidden) { last = now; return; }
     let dt = Math.min(0.06, (now - last) / 1000); last = now; T += dt; for (let left = dt; left > 1e-5; left -= 1 / 120) { const h = Math.min(left, 1 / 120); // the springs run on small steps, so a slow phone sees the same swing
       if (hopY > 0 || hopV > 0) { hopV -= 22 * h; hopY += hopV * h; if (hopY <= 0) { const hit = -hopV; hopY = 0; hopV = hit > 2.4 ? hit * 0.22 : 0; if (hit > 1.2) { sqV -= Math.min(5, hit * 0.8); shake = Math.max(shake, Math.min(1, hit / 7)); spray(Math.round(hit * 3), 0, 0.03, 0.2, 1.8, 0.8, tmp.set(0xc9b48a), 1, 1.3); } } }
       sqV += (-420 * sq - 19 * sqV) * h; sq += sqV * h; lidV += ((lidTo > 1 ? 62 : 300) * (lidTo - lid) - (lidTo > 1 ? 7.5 : 18) * lidV) * h; lid += lidV * h; if (lidTo > 1 && lid > 2.0) { lid = 2.0; lidV *= -0.35; } if (lid < 0) { lid = 0; lidV *= -0.3; } }

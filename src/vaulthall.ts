@@ -2,6 +2,7 @@
 // violet and gold light falling in shafts, motes in the air, and one chest on a stone pedestal in the middle.
 // Opening the chest is the screen's one moment (main.ts openChest: it marks #chestart .opening, the hall answers
 // with brighter shafts and a flaring pedestal, then the reveal). Odds, the pool and key rules sit behind one button.
+import { crisp } from './crisp';
 import { G } from './ctx';
 import { HERO_POOL, KEY_LIMIT_PER_WALLET, TIER, TIER_COLOR, TOTAL_KEYS } from './data';
 import { sfx } from './sound';
@@ -83,7 +84,7 @@ function motes(cv: HTMLCanvasElement, chest: HTMLElement | null) {
   M.cv = cv; M.ctx = ctx; M.chest = chest;
   M.ro?.disconnect();
   M.ro = new ResizeObserver(([e]) => {
-    const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(e.contentRect.width * dpr), H = Math.round(e.contentRect.height * dpr);
+    const dpr = crisp(3), W = Math.round(e.contentRect.width * dpr), H = Math.round(e.contentRect.height * dpr);
     if (M.W && W !== M.W) for (const p of M.ps) p.x *= W / M.W;
     M.W = W; M.H = H; M.dpr = dpr; if (M.cv) { M.cv.width = W; M.cv.height = H; }
   });

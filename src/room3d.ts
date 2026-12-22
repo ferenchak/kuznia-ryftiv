@@ -8,6 +8,7 @@
 // pylons and cover blocks as geometry, crystals and foes as upright alpha-tested cut-outs, the rigged hero.
 // One warm key light from the upper left of the screen (behind and left of the room) casts every shadow toward the
 // camera, so shadows show below their figures (one shadow map); a cool fill from the front right.
+import { crisp, paceGuard } from './crisp';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -229,7 +230,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     else gl.getExtension('WEBGL_lose_context')?.loseContext(); // already disposed: release the restored context at once
   };
   canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, o.phone ? 1.5 : 2));
+  renderer.setPixelRatio(crisp(3)); const pace = paceGuard(() => { renderer.setPixelRatio(crisp(3)); });
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; // p10 r1: less wash, the lights do the work
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // soft since r182 (PCFSoftShadowMap now falls back to it)
   renderer.setClearColor(0x161a24, 1);
@@ -1009,7 +1010,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (chest?.visible && (chestOpenNow ? chestT < 2.5 : true)) chestPose(chestOpenNow ? (performance.now() - chestT0) / 1000 : -1);
       if (!rmFlicker) { const t = t0 / 1000; for (const c of sconces) { const k = 1 + 0.07 * Math.sin(t * 9 + c.ph) + 0.05 * Math.sin(t * 23 + c.ph * 2); c.l.intensity = c.i0 * k; } }
       life.tick(t0 / 1000, gateRun, gateLit); loot?.flush(rmFlicker ? 0 : t0 / 1000); pows?.flush();
-      if (!document.hidden && !lost) renderer.render(scene, camera);
+      if (!document.hidden && !lost) { pace(); renderer.render(scene, camera); }
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
     hit() { /* v20 r5: no hit clip in the run (its root motion threw the hero off his ring); the ember flash is enough */ }, cheer() { actor?.cheer(); mate?.cheer(); },

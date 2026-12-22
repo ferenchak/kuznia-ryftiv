@@ -1,0 +1,40 @@
+// How sharp the live pictures are drawn. Every 3D layer starts at the screen's own pixels (a plain desktop monitor gets
+// 1.5 times its pixels, then scaled down) and steps back only when the device cannot keep up; the step is remembered.
+// `?res=2` pins a value, for tests.
+const KEY = 'riftforge-res', STEPS = [1, 0.82, 0.66, 0.5];
+const pinned = +(new URLSearchParams(location.search).get('res') ?? 0);
+let step = 0; try { step = Math.min(STEPS.length - 1, Math.max(0, +(localStorage.getItem(KEY) ?? 0) | 0)); } catch { /* private mode */ }
+
+/** Pixels per CSS pixel for a layer; `cap` keeps the big ones affordable. */
+export function crisp(cap = 3): number {
+  if (pinned) return pinned;
+  const d = devicePixelRatio || 1, want = matchMedia('(pointer: coarse)').matches ? d : Math.max(d, 1.5);
+  return Math.max(1, Math.min(cap, want) * STEPS[step]);
+}
+
+/** Watches real frame times of one running layer and calls `again` once a lower step was chosen. Call it every frame. */
+export function paceGuard(again: () => void): () => void {
+  let last = 0, n = 0, slow = 0; const t0 = performance.now();
+  return () => {
+    const now = performance.now(), d = now - last; last = now;
+    if (pinned || now - t0 < 2500 || d > 250 || document.hidden) return; // loading, a tab switch
+    n++; if (d > 24) slow++;
+    if (n < 90) return;
+    if (slow > 50 && step < STEPS.length - 1) { step++; try { localStorage.setItem(KEY, String(step)); } catch { /* private mode */ } again(); }
+    n = slow = 0;
+  };
+}
+
+/** Gives a 2D canvas drawn in fixed game units (w x h) a backing store as fine as the screen; the drawing code keeps its units. */
+export function crispLayer(cv: HTMLCanvasElement, ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const css = cv.getBoundingClientRect().width || w, q = Math.max(1, Math.min(2.5, css * crisp(3) / w));
+  if (q < 1.05) return;
+  cv.width = Math.round(w * q); cv.height = Math.round(h * q);
+  const set = ctx.setTransform.bind(ctx) as (a: number, b: number, c: number, d: number, e: number, f: number) => void, get = ctx.getTransform.bind(ctx);
+  ctx.setTransform = ((a?: number | DOMMatrix2DInit, b: number = 0, c: number = 0, d: number = 1, e: number = 0, f: number = 0) => {
+    if (typeof a === 'number') set(a * q, b * q, c * q, d * q, e * q, f * q);
+    else { const m = a ?? {}; set((m.a ?? 1) * q, (m.b ?? 0) * q, (m.c ?? 0) * q, (m.d ?? 1) * q, (m.e ?? 0) * q, (m.f ?? 0) * q); }
+  }) as typeof ctx.setTransform;
+  ctx.getTransform = () => { const m = get(); return new DOMMatrix([m.a / q, m.b / q, m.c / q, m.d / q, m.e / q, m.f / q]); };
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}

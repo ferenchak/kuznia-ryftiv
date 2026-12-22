@@ -1,5 +1,6 @@
 // Live WebGL layer (Three.js): drifting rift embers behind the UI and a 3D particle burst for chest openings.
 // Loaded lazily so the game shell paints first; skipped entirely for reduced-motion users.
+import { crisp } from './crisp';
 import * as THREE from 'three';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -78,7 +79,7 @@ export function burst(host: HTMLElement, colorHex = 0x14f195, ms = 2200) {
   host.appendChild(canvas);
   const r = host.getBoundingClientRect();
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(r.width, r.height, false);
+  renderer.setPixelRatio(crisp(3)); renderer.setSize(r.width, r.height, false);
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(55, r.width / r.height, 0.1, 50); cam.position.z = 6;
   const tex = sprite();

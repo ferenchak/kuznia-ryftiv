@@ -4,6 +4,7 @@
 // metal, streams, sparks, smoke, and an ink outline (an inverted hull) that stays the same width at any zoom.
 // One WebGL renderer draws every plaza in turn and copies each picture to that plaza's own 2D canvas, so more plazas do
 // not mean more WebGL contexts. The loop is 12 s; every event in it is timed by the frame numbers in the model's json.
+import { crisp } from './crisp';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -318,7 +319,7 @@ export async function makePlaza(name: string): Promise<Plaza> {
   users++; // only once nothing above can fail, so a broken model never pins the renderer
   const api: Plaza = {
     canvas, ready: true, tris: () => Math.round(tris), level(n, grow = 1) { if (K) { K.n = Math.max(1, Math.min(K.shards.length, n)); K.wave.m.scale.setScalar(1 / grow); } /* the wave stops at the arena's arches at any size */ },
-    size(cssW) { /* in steps, so a pinch does not reallocate every event */ const d = Math.min(2.5, Math.max(2, devicePixelRatio || 1)), w = Math.min(1440, Math.ceil(cssW * d / 120) * 120), h = Math.round(w * view.h / view.w); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; return true; } return false; },
+    size(cssW) { /* in steps, so a pinch does not reallocate every event */ const d = Math.max(1.5, crisp(3)), w = Math.min(2160, Math.ceil(cssW * d / 120) * 120), h = Math.round(w * view.h / view.w); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; return true; } return false; },
     answer() { called = true; }, busy: () => called || !!ON && now >= ON[0] && now < ON[1],
     draw(t) {
       if (r.getContext().isContextLost()) return false;

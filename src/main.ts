@@ -1,4 +1,6 @@
 import './style.css';
+import { crisp } from './crisp';
+import { growSheet, landSheet, planSheet, plotSheet, opensHTML, stripHTML, type Goal, type Need, type Opens, type Plan, type Row as GrowRow, type Wells } from './grow';
 import {
   ALLY_SQUADS, HERO_HUE, HERO_BODY, HERO_WEAPON, GUILD_ODDS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
   RARITY, RARITY_COLOR, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
@@ -98,7 +100,7 @@ interface State extends EconState {
   /** v21 build anywhere: where the player put each building on the shard (island units). */
   town?: { pos?: Record<string, [number, number]> };
   /** v23: Rift Taps the player built (as many as the shard can hold) and land brought back from the Rift */
-  taps?: { id: string; lv: number; t: number }[]; land?: { pieces: number; bits: number; seen?: number };
+  taps?: { id: string; lv: number; t: number }[]; land?: { pieces: number; bits: number; seen?: number; dry?: number };
   dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
   avatar?: string; crest?: [number, number];
   hold?: { depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean };
@@ -178,10 +180,14 @@ const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
 const levelProgress = () => { const l = level(), a = (l - 1) ** 2 * 40, b = l ** 2 * 40; return ((S.xp ?? 0) - a) / (b - a); };
 const esc = (t: string) => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const guildName = () => esc(S.guild || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild'));
+/** Every way to earn guild XP goes through here, so no guild level is ever reached without its key. */
+function addXp(n: number) {
+  const before = level(); S.xp = (S.xp ?? 0) + n; const up = level() - before;
+  if (up > 0) { S.bkeys = (S.bkeys ?? 0) + up; setTimeout(() => toast(`Guild level ${level()}. The Guild sends you ${up > 1 ? `${up} Guild keys` : 'a Guild key'}.`, 'epic'), 600); }
+}
 function gainXp(kind: keyof typeof XP_FOR) {
-  const before = level(); S.xp = (S.xp ?? 0) + XP_FOR[kind];
+  addXp(XP_FOR[kind]);
   const d = rollDay(), k = kind === 'recipe' ? 'forge' : kind; d.done[k] = (d.done[k] ?? 0) + 1;
-  if (level() > before) { S.bkeys = (S.bkeys ?? 0) + 1; setTimeout(() => toast(`Guild level ${level()}. The Guild sends you a Guild key.`, 'epic'), 600); }
 }
 // Keys you hold: bought keys (tradeable at launch) plus Guild keys earned in play (bound to you).
 const keyCount = () => S.keys + (S.bkeys ?? 0);
@@ -485,7 +491,7 @@ function takeOre(el: El, r: Rarity, n: number) { for (let x = r; x <= 3 && n > 0
 interface Gate { ok: boolean; why: string }
 // ---------- v6: identity, building stages ----------
 /** side shortcuts drawn with the dock icons (art-src/plaza/icons_side.py) */
-const SIDE_IC = new Set(['Gifts', 'Upgrades', 'Build', 'Story', 'Neighbours']);
+const SIDE_IC = new Set(['Gifts', 'Upgrades', 'Grow', 'Story', 'Neighbours']);
 const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'rift', home: 'town', squad: 'heroes', forge: 'forge', chests: 'temple', market: 'shop' };
 /** the lit tab stands in a pointed arch, like the ones round the Keep, with the Rift behind it */
 const DOCK_ARCH = '<svg class="dt-arch" viewBox="0 0 84 112" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dt-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a9db0"/><stop offset=".55" stop-color="#1d5a6b"/><stop offset="1" stop-color="#112f3b"/></linearGradient></defs><path class="a0" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64z"/><path class="a1" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64"/><path class="a2" d="M12 114V52c0-20 16-32 30-41 14 9 30 21 30 41v62"/></svg>';
@@ -537,11 +543,11 @@ function buildBar(b: { ends: number; starts?: number; id: BId }) {
 }
 const HORDIY_LINES = () => {
   const k = bl('keep');
-  if (k >= 6) return ['The well is yours now. Mind the hum.', 'Nothing to build here. Listen on quiet nights, and read "The Listening Well" in Story.'];
+  if (k >= 6) return ['The well is yours now. Mind the hum.', 'Listen on quiet nights, and read "The Listening Well" in Story.'];
   const best = (Object.keys(S.bld ?? {}) as BId[]).filter(i => bl(i) >= 7)[0] ?? (Object.keys(S.bld ?? {}) as BId[]).filter(i => bl(i) >= 4)[0];
-  if (k < 4 && !(Object.keys(S.bld ?? {}) as BId[]).some(i => stageOf(bl(i)) >= 2)) return ['I am Hordiy, the Surveyor. I measure what the Rift gives back. Raise the Keep and it gives back more.', 'Raise the Keep and the Rift gives back land. This plot waits for Keep level 6.'];
-  if (best) return [`Your ${bDef(best).name} is ${STAGE_NAME[best][stageOf(bl(best)) - 1]} now. It shows.`, `This plot waits for Keep level 6. I measure it every morning.`];
-  return ['The Rift listens to your hammers. Build, and it answers.', 'Raise the Keep and the Rift gives back land. This plot waits for Keep level 6.'];
+  if (k < 4 && !(Object.keys(S.bld ?? {}) as BId[]).some(i => stageOf(bl(i)) >= 2)) return ['I am Hordiy, the Surveyor. I measure what the Rift gives back. Raise the Keep and it gives back more.', 'Raise the Keep and the Rift gives back land. The well under this stone wakes at Keep level 6: a story, not a building.'];
+  if (best) return [`Your ${bDef(best).name} is ${STAGE_NAME[best][stageOf(bl(best)) - 1]} now. It shows.`, `The well under this stone wakes at Keep level 6. I measure it every morning.`];
+  return ['The Rift listens to your hammers. Build, and it answers.', 'Raise the Keep and the Rift gives back land. The well under this stone wakes at Keep level 6: a story, not a building.'];
 };
 function hordiy() {
   const [a, b] = HORDIY_LINES();
@@ -599,13 +605,13 @@ function upgrade(id: BId) {
   if (ore) takeOre(d.el, ore[0], ore[1]);
   if (id === 'sluice' && sluiceStore().ore) takeSluice();
   S.builds!.push({ id, starts: Date.now(), ends: Date.now() + bTime(id, next) });
-  save(); sfx('equip'); track('building_started', { building: id, level: next });
+  save(); sfx('build'); track('building_started', { building: id, level: next });
 }
 function finishBuild(id: BId, quiet = false) {
   const b = building(id); if (!b || Date.now() < b.ends) return;
   S.builds = S.builds!.filter(x => x !== b); S.bld![id] = bl(id) + 1;
   if (id === 'sluice' && bl(id) === 1) S.sluiceAt = Date.now();
-  save(); sfx('good'); track('building_upgraded', { building: id, level: bl(id) });
+  save(); sfx('done'); track('building_upgraded', { building: id, level: bl(id) });
   if (!quiet) toast(`${bDef(id).name} reached level ${bl(id)}.`, 'epic');
 }
 // The Ore Sluice fills while you are away, up to 8 hours.
@@ -646,25 +652,30 @@ function buildingSheet(id: BId) {
   const ready = !!b && Date.now() >= b.ends, fin = b && !ready ? finishNowCost(b) : 0, short = !b && !max ? upgradeShort(id) : '';
   const GO: Record<string, string> = { forge: 'Open the Forge', squad: 'Train heroes', map: 'Send on a raid', hold: 'Start a run' };
   const goLabel = id === 'gate' ? 'Send on a raid' : d.go ? GO[d.go] : '';
-  const costRow = !b && !max ? `<div class="bs-costs">${chips({ gold: bGold(id, next), dust: bDust(id, next) }, { gold: S.gold, dust: S.dust ?? 0 })}
+  const shut = !l && bl('keep') < d.opens, toKeep = short.startsWith('Needs Keep'), lack = short.startsWith('Need ');
+  const costRow = !b && !max && !shut ? `<div class="bs-costs">${chips({ gold: bGold(id, next), dust: bDust(id, next) }, { gold: S.gold, dust: S.dust ?? 0 })}
       ${ore ? `<span class="ec-chip ${oreHave(d.el, ore[0]) >= ore[1] ? '' : 'short'}" aria-label="${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[d.el].name.toLowerCase()} ore">${matImg(d.el)}<b>${ore[1]}</b><small>${RARITY[ore[0]]}</small></span>` : ''}
       <span class="ec-chip time" aria-label="Takes ${fmtTime(bTime(id, next))}">${svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', 15)}<b>${fmtTime(bTime(id, next)).replace(/ 0 s$/, '')}</b></span></div>` : '';
   const main = ready ? '<button class="btn primary big" id="b-collect">Finish the upgrade</button>'
     : b ? `<div class="bs-run"><span class="bs-bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, 100 * (1 - (b.ends - Date.now()) / Math.max(1, b.starts ? b.ends - b.starts : bTime(id, next)))))}%"></i></span><span class="bs-left">${fmtTime(b.ends - Date.now())} left</span></div>
       <button class="btn ${glassBalance() >= fin ? 'teal' : ''} big" id="b-now" aria-label="Finish now for ${fin} Minisol${glassBalance() < fin ? '. Not enough Minisol, get more' : ''}">Finish now${chips({ glass: fin }, { glass: glassBalance() })}</button>`
     : max ? '<p class="bs-max">Highest level</p>'
-    : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>`;
+    : toKeep ? `<p class="bs-max">${shut ? `Opens at Keep level ${d.opens}` : `Level ${next} needs Keep level ${next}`}. Yours is ${bl('keep')}.</p><button class="btn primary big" id="b-keep">Go to the Keep</button>`
+    : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>${lack ? `<button class="btn teal" id="b-run">Start a run for it</button>` : ''}`;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="bs-top">${id === 'keep' ? `<img class="bs-thumb keep-now" src="/img/v30/keep-thumb${stageOf(l)}.webp?v=1" alt="">` : l && LIVE_THUMB.has(id) ? `<img class="bs-thumb keep-now" src="/img/v31/thumb-${id}.webp?v=3" alt="">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', 'bs-thumb', '')}
+    <div class="bs-top">${id === 'keep' ? `<img class="bs-thumb keep-now" src="/img/v30/keep-thumb${stageOf(l)}.webp?v=1" alt="">` : l && LIVE_THUMB.has(id) ? `<img class="bs-thumb keep-now" src="/img/v31/thumb-${id}.webp?v=3" alt="">` : LIVE_THUMB.has(id) ? `<img class="bs-thumb keep-now" style="opacity:.75" src="/img/v31/thumb-${id}.webp?v=3" alt="">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', 'bs-thumb', '')}
       <div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}${!max && l && !LIVE_THUMB.has(id) && stageOf(next) > stageOf(l) ? '<span class="bs-look">New look at the next level</span>' : ''}</p>
       <p class="bs-what">${BUILD_WHAT[id] ?? d.what.split('. ')[0].replace(/\.?$/, '.')}</p></div></div>
     <p class="bs-fx">${effectLine(id, l, max ? null : next)}</p>
+    ${id === 'keep' && !max ? `<div class="g38 g38-in"><p class="g38-cap">Level ${next} also opens</p>${opensHTML(keepOpens(next))}</div>` : ''}
     ${st ? `<div class="bs-store"><span>Stored <b>${st.ore}</b> ore, <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}
     ${costRow}
     <div class="bs-act">${main}${goLabel && l ? `<button class="ec-link" id="b-go">${goLabel}</button>` : ''}</div>
-    ${town3d && use3d() && !town3d.fixed?.(id) ? `<button class="ec-link bs-move" id="b-move">${svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', 16)}Move ${d.name}</button>` : ''}</div>`);
+    ${!shut && town3d && use3d() && !town3d.fixed?.(id) ? `<button class="ec-link bs-move" id="b-move">${svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', 16)}Move ${d.name}</button>` : ''}</div>`);
   const close = () => closeModal(m);
   m.querySelector('#b-move')?.addEventListener('click', () => { close(); setTimeout(() => startMove(id), 260); });
+  m.querySelector('#b-keep')?.addEventListener('click', () => { close(); setTimeout(() => buildingSheet('keep'), 260); });
+  m.querySelector('#b-run')?.addEventListener('click', () => { close(); go('rift'); });
   m.querySelector('#bx')!.addEventListener('click', close);
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
   m.querySelector('#b-up')?.addEventListener('click', () => { upgrade(id); close(); render(); });
@@ -699,12 +710,12 @@ function homeView() {
   const giftBadge = giftsReady(), raidBadge = raidsReady();
   // v13: shortcuts; the red badge appears only when something can be claimed. v16 adds Raids and Upgrades.
   const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab) =>
-    `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? ', ready to claim' : ''}"><span class="qb-sock">${SIDE_IC.has(label) ? `<img class="qb-ic" src="/img/v31/side-${label.toLowerCase()}.webp?v=2" alt="" draggable="false">` : img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
+    `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? ', ready to claim' : ''}"><span class="qb-sock">${SIDE_IC.has(label) ? `<img class="qb-ic" src="/img/v31/side-${label === 'Grow' ? 'build' : label.toLowerCase()}.webp?v=2" alt="" draggable="false">` : img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
   if (!coachVisit && !coachSeen()) coachVisit = true;
   const en = energy();
   const overlays = `<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy"><img class="hr-ic" src="/img/v31/dock-rift.webp?v=2" alt=""><span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
-    <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '')}${use3d() ? quick('q-build', 'Build', '') : ''}${quick('', 'Story', '', 0, 'story')}${quick('q-nb', 'Neighbours', '')}</div>
-    ${coachVisit ? `<button class="guide" id="guide">
+    <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '')}${use3d() ? quick('q-build', 'Grow', '') : ''}${quick('', 'Story', '', 0, 'story')}${quick('q-nb', 'Neighbours', '')}</div>
+    ${use3d() && !coachVisit ? stripHTML(goalNow()) : ''}${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
   // v15: the Town in 3D (town3d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
   // island clicks the same button, so every handler below stays the one the painted hub used.
@@ -728,7 +739,8 @@ function homeView() {
     return `<section class="riftside t3on">
     <div class="t3" id="t3"><div class="t3-labels">
       ${(['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).map(tBtn).join('')}
-      ${LAND[landStage()] ? `<div class="t3l" data-pick="land"><button class="tb" data-b="keep" aria-label="${LAND[landStage()].name}: raise the Keep to level ${LAND[landStage()].keep} to dock it"><span class="plaque landq"><span class="lockpin">${svg(ICON.lock, 12)}</span><b>Keep ${LAND[landStage()].keep}</b></span></button></div>` : ''}
+      ${LAND[landStage()] ? `<div class="t3l" data-pick="land"><button class="tb" id="land-next" aria-label="New land, ${LAND[landStage()].name}: docks at Keep level ${LAND[landStage()].keep}, yours is ${bl('keep')}"><span class="plaque landq"><b>New land</b><small>Keep ${bl('keep')} of ${LAND[landStage()].keep}</small></span></button></div>` : ''}
+      ${islePlots() < ISLE_PLOTS && (S.hold?.runs ?? 0) > 0 ? `<div class="t3l" data-pick="pad"><button class="tb" id="pad-next" aria-label="Next plot: ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} Driftstone"><span class="plaque landq"><i class="g38-ds" aria-hidden="true"></i><b>${S.land?.bits ?? 0}/${landNeed(S.land?.pieces ?? 0)}</b></span></button></div>` : ''}
       <div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>
       <div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Hordiy the Surveyor, on the last plot">${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : '<span class="npcpin">!</span>'}</button></div>
       <div class="t3l t3-vault" data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
@@ -792,15 +804,15 @@ let landPending = false;
 function landSeen() {
   const seen = +(S.flags.land ?? 0), now = landStage(); if (now <= seen || landPending) return;
   landPending = true;
-  const x = LAND[now - 1];
+  const x = LAND[now - 1]; sfx('land');
   const show = (n: number) => {
     if (tab !== 'home') { landPending = false; return; }
     if (document.querySelector('.modal')) { if (n < 40) setTimeout(() => show(n + 1), 1500); else landPending = false; return; }
     landPending = false; S.flags.land = now; save();
-    const m = modal(`<div class="panel npc-card land-card"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>${img('npc-hordiy-sm', 'npc-art', '')}<div><h2>${x.name}</h2><small class="muted">Hordiy the Surveyor</small><p>${x.line}</p><button class="btn heat" id="land-ok">Build there</button></div></div>`);
+    const m = modal(`<div class="panel npc-card land-card"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>${img('npc-hordiy-sm', 'npc-art', '')}<div><h2>${x.name}</h2><small class="muted">Hordiy the Surveyor</small><p>${x.line}</p><button class="btn heat" id="land-ok">${x.ids.length ? `Build the ${bDef(x.ids[0]).name}` : 'Build a Rift Tap'}</button></div></div>`);
     const close = () => closeModal(m);
     m.querySelector('#hx')?.addEventListener('click', close);
-    m.querySelector('#land-ok')?.addEventListener('click', () => { close(); setTimeout(() => app.querySelector<HTMLElement>(`[data-b="${x.ids[0]}"]`)?.click(), 260); });
+    m.querySelector('#land-ok')?.addEventListener('click', () => { close(); setTimeout(() => x.ids.length ? app.querySelector<HTMLElement>(`[data-b="${x.ids[0]}"]`)?.click() : growNow(), 260); });
   };
   setTimeout(() => show(0), reduced() ? 300 : 2600);
 }
@@ -809,7 +821,14 @@ function landSeen() {
 // Rift add one row each, up to LAND_MAX, and each piece needs more Driftstone than the one before.
 const LAND_MAX = 8;
 const landNeed = (pieces: number) => 2 + pieces * 2;
-const shardStage = () => [0, 2, 6][landStage()] + Math.min(LAND_MAX, S.land?.pieces ?? 0);
+// v38: one full set of Driftstone always clears one plot; the first two rocks from the Keep bring 1 and 2 more. Eight
+// plots lie on the island, two on the rock that docks at Keep 7.
+const ISLE_PLOTS = 8, PLOTS_FROM_LAND = [0, 1, 3, 3];
+const shardStage = () => PLOTS_FROM_LAND[landStage()] + Math.min(LAND_MAX, S.land?.pieces ?? 0);
+const islePlots = () => Math.min(ISLE_PLOTS, 2 + shardStage());
+const openPlots = () => islePlots() + (landStage() >= 3 ? 2 : 0);
+/** Driftstone is certain at the latest on every third run that reaches room 5 (the very first one brings it too). */
+const STONE_SURE = 3, stoneSure = () => S.land ? Math.max(1, STONE_SURE - (S.land.dry ?? 0)) : 1;
 const TAP_RATE = [0, 4, 8, 14], TAP_HOURS = 8, TAP_MAX = 3;
 const tapCost = (n: number) => Math.round(150 * Math.pow(1.6, n));
 const tapUp = (lv: number) => ({ gold: 300 * lv * lv, dust: 30 * lv });
@@ -829,7 +848,7 @@ function buildTap() {
   if (S.gold < cost) { toast(`You need ${cost} gold for a Rift Tap.`); return; }
   if (!S.town?.pos) { S.town = { ...(S.town ?? {}), pos: {} }; town3d.setLayout({}, shardStage()); }
   const id = `tap${Date.now().toString(36)}`, spot = town3d.freeSpot(id);
-  if (!spot) { toast('No room left on the shard. Bring Driftstone back from the Rift to grow it.'); return; }
+  if (!spot) { toast(islePlots() < ISLE_PLOTS ? 'Every open plot is taken. Driftstone from the Rift clears another.' : 'Every plot is taken.'); return; }
   S.gold -= cost; (S.taps ??= []).push({ id, lv: 1, t: Date.now() }); S.town.pos = { ...S.town.pos, [id]: spot }; save(); render();
   track('tap_built', { n: n + 1 });
   setTimeout(() => startMove(id, { title: 'New Rift Tap', done: () => { const lv = document.getElementById('tap-live') ?? Object.assign(document.body.appendChild(document.createElement('div')), { id: 'tap-live', className: 'sr-live' }); lv.setAttribute('role', 'status'); lv.textContent = `Rift Tap built. It fills with Rift Dust over ${TAP_HOURS} hours.`; }, cancel: () => {
@@ -853,19 +872,81 @@ function tapSheet(id: string) {
 }
 function landGrew() {
   const ld = S.land; if (!ld || (ld.seen ?? 0) >= ld.pieces) return;
-  ld.seen = ld.pieces; save(); sfx('go'); toast('The Rift gave back land. The shard grew by a row.', 'epic');
+  ld.seen = ld.pieces; save(); sfx('land'); town3d?.showPad?.(); toast('The mist lifted: a new plot is open. Grow has room for a Rift Tap.', 'epic');
 }
-function buildSheet() {
-  const n = S.taps?.length ?? 0, cost = tapCost(n), lp = S.land?.pieces ?? 0, bits = S.land?.bits ?? 0;
-  const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="bs-top"><img class="bs-thumb" src="/img/v22/b-tap-1.webp?v=1" alt="" decoding="async">
-      <div><h2>Build a Rift Tap</h2><p class="bs-lvl">${n ? `${n} built` : 'None built yet'}</p><p class="bs-what">Draws Rift Dust for the Forge, heroes and buildings. Build as many as the shard can hold.</p></div></div>
-    <p class="bs-fx">${TAP_RATE[1]} dust an hour. Up to ${TAP_RATE[TAP_MAX]} at level ${TAP_MAX}.</p>
-    <div class="bs-act"><button class="btn primary big" id="tap-build" ${S.gold >= cost ? '' : 'disabled'}>${S.gold >= cost ? `Build for ${fmtN(cost)} gold` : `Need ${fmtN(cost - S.gold)} more gold`}</button></div>
-    <p class="bs-land">${lp >= LAND_MAX ? 'The shard is as big as it can grow.' : `Driftstone ${bits} of ${landNeed(lp)} for a new row of land. Runs that reach room 5 can find it.`}</p></div>`);
-  const close = () => closeModal(m);
-  m.querySelector<HTMLButtonElement>('#bx')!.onclick = close;
-  m.querySelector<HTMLButtonElement>('#tap-build')!.onclick = () => { close(); buildTap(); };
+// ---------- v38: what opens next ----------
+const THUMB = (id: BId) => id === 'keep' ? `/img/v30/keep-thumb${stageOf(Math.max(1, bl('keep')))}.webp?v=1` : `/img/v31/thumb-${id}.webp?v=3`;
+/** What a Keep level brings besides the higher cap: the same list on the Keep's sheet, in Grow and on the land card. */
+function keepOpens(k: number): Opens[] {
+  const land = LAND.find(l => l.keep === k), out: Opens[] = [];
+  if (land) out.push({ name: `New land: ${land.name.toLowerCase()}`, what: land.ids.length ? 'A rock with room for two buildings' : 'A rock with two more plots for Rift Taps', art: LAND_ART[LAND.indexOf(land)] });
+  for (const d of BUILDINGS) if (d.opens === k) out.push({ name: d.name, what: BUILD_WHAT[d.id] ?? d.what, art: THUMB(d.id) });
+  if (k === 5) out.push({ name: 'A second builder', what: 'Two buildings go up at once', art: '/img/v32/scaffold.webp?v=1' });
+  if (k === 6) out.push({ name: 'The Listening Well', what: 'A new story chapter with Hordiy', art: '/img/v31/thumb-tap.webp?v=3' });
+  if (!out.length) out.push({ name: `Level ${k} for every building`, what: 'No building rises above the Keep', art: THUMB('keep') });
+  return out;
+}
+const LAND_ART = ['/img/v30/land-south.webp?v=1', '/img/v30/land-far.webp?v=1', '/img/v30/land-far.webp?v=1'];
+const runGo = (label = 'Start a run') => ({ label, run: () => go('rift') });
+/** The one goal the Town works towards: the next Keep level, and past the last one the next floor's power. */
+function goalNow(): Goal {
+  const l = bl('keep'), next = l + 1, job = building('keep');
+  if (l >= B_MAX) {
+    const h = leadHero(), d = Math.min(10, holdState().depth), need = needPower(d), have = h ? heroPower(h) : 0;
+    return { title: `Floor ${d}: ${theFloor(d)}`, opens: [{ name: d < 10 ? `Floor ${d + 1}` : 'The last guardian', what: 'Better ore and more gold in every room', art: THUMB('gate') }], needs: [{ icon: svg(ICON.bolt, 18), name: 'Hero power', have, need }], ready: have >= need, share: Math.min(1, have / need), strip: `Floor ${d} asks for ${need} power`,
+      go: have >= need ? runGo() : { label: 'Get stronger', run: () => strongerSheet(d) } };
+  }
+  const opens = keepOpens(next), ore = bOre(next), first = opens[0].name, el = bDef('keep').el;
+  const needs: Need[] = [{ icon: '<i class="coin"></i>', name: 'Gold', have: S.gold, need: bGold('keep', next) }, { icon: '<i class="dust"></i>', name: 'Rift Dust', have: S.dust ?? 0, need: bDust('keep', next) }];
+  if (ore) needs.push({ icon: matImg(el), name: `${RARITY[ore[0]]} ${ELEMENTS[el].name.toLowerCase()} ore`, have: oreHave(el, ore[0]), need: ore[1] });
+  const ready = needs.every(x => x.have >= x.need), share = needs.reduce((a, x) => a + Math.min(1, x.have / x.need), 0) / needs.length;
+  const toKeep = (label: string) => ({ label, run: () => buildingSheet('keep') });
+  if (job) { const done = Date.now() >= job.ends; return { title: `Keep level ${next} is going up`, line: done ? 'The work is done.' : `${fmtTime(job.ends - Date.now())} left.`, opens, needs: [], ready: done, share: done ? 1 : Math.max(0, 1 - (job.ends - Date.now()) / Math.max(1, job.starts ? job.ends - job.starts : bTime('keep', next))), strip: `Keep ${next}: ${first}`, go: toKeep(done ? 'Finish the Keep' : 'See the Keep') }; }
+  const lack = needs.find(x => x.have < x.need);
+  return { title: `Next: Keep level ${next}`, opens, needs, ready, share: ready ? 1 : Math.min(0.99, share), strip: `Keep ${next}: ${first}`,
+    go: ready ? toKeep('Raise the Keep') : runGo(lack === needs[2] ? 'Look for ore in the Rift' : 'Start a run') };
+}
+function wells(): Wells {
+  const used = S.taps?.length ?? 0, open = openPlots(), cost = tapCost(used), more = islePlots() < ISLE_PLOTS, room = used < open;
+  return { used, open, max: ISLE_PLOTS + 2, bits: S.land?.bits ?? 0, need: more ? landNeed(S.land?.pieces ?? 0) : 0, sure: stoneSure(), cost, run: runGo(),
+    build: room && S.gold >= cost ? { label: `Build a Rift Tap for ${fmtN(cost)} gold`, run: buildTap } : undefined,
+    why: !room ? (more ? 'Every open plot is taken. Clear the next one with Driftstone.' : landStage() < 3 ? 'Every open plot is taken. Two more come with Keep level 7.' : 'Every plot is taken.') : `A new Tap costs ${fmtN(cost)} gold. You need ${fmtN(cost - S.gold)} more.` };
+}
+function growNow() {
+  const k = bl('keep'), hs = holdState(), best = Math.max((hs.rooms ?? {})[1] ?? 0, hs.depth > 1 ? floorRooms(false) : 0), town: GrowRow[] = [], rift: GrowRow[] = [];
+  for (const d of BUILDINGS) if (!bl(d.id) && k >= d.opens && !building(d.id)) town.push({ art: THUMB(d.id), name: d.name, what: BUILD_WHAT[d.id] ?? d.what, at: 'Its plot is ready.', go: { label: 'Build', run: () => buildingSheet(d.id) } });
+  for (let n = k + 2; n <= B_MAX && town.length < 4; n++) { const o = keepOpens(n)[0]; if (o.name.startsWith('Level')) continue; const all = keepOpens(n); town.push({ art: o.art, name: o.name, what: all.length > 1 ? `With ${all.slice(1).map(x => x.name).join(', ')}` : o.what, at: `Keep level ${n}`, have: k, need: n }); }
+  const add = (r: GrowRow | false) => { if (r) rift.push(r); };
+  add(!isOpen('squad') && { art: '/img/v31/dock-heroes.webp?v=2', name: 'Heroes', what: 'Levels, gear and superpowers', at: 'Reach room 5 on floor 1, or play three runs', have: Math.max(Math.min(5, best) / 5, Math.min(3, hs.runs) / 3) * 100, need: 100, go: runGo('Run') });
+  add(!isOpen('forge') && { art: '/img/v31/dock-forge.webp?v=2', name: 'The Forge', what: 'Gear from ore, at no gold', at: 'Bring back any ore from a run', go: runGo('Run') });
+  add(!isOpen('chests') && { art: '/img/v31/dock-temple.webp?v=2', name: 'Temple of Keys', what: 'New heroes', at: 'Win a chest: beat the guardian of your first run', go: runGo('Run') });
+  if (hs.depth < 10) add({ art: '/img/v31/dock-rift.webp?v=2', name: `Floor ${hs.depth + 1}`, what: `${FLOORS[hs.depth]}. Better ore and more gold`, at: `Clear floor ${hs.depth}, or reach room ${REACH_OPEN} three times`, have: Math.max(((hs.rooms ?? {})[hs.depth] ?? 0) / floorRooms(false), (hs.r8?.[hs.depth] ?? 0) / 3) * 100, need: 100, go: runGo('Run') });
+  add(!deepOpen() && { art: '/img/v31/dock-rift.webp?v=2', name: 'Deep run', what: '50 rooms, two supply chests at the end', at: 'Clear floor 1' });
+  add(!endlessOpen() && { art: '/img/v31/dock-rift.webp?v=2', name: 'Endless', what: 'Hold out as long as you can', at: 'Clear floor 2' });
+  add(isOpen('chests') && !canOpenKind('hero') && { art: '/img/v31/dock-temple.webp?v=2', name: 'Hero chest', what: 'Guild keys come from guild levels, daily tasks and three duel wins a day', at: `${Math.min(HERO_KEYS, S.bkeys ?? 0)} of ${HERO_KEYS} Guild keys`, have: S.bkeys ?? 0, need: HERO_KEYS });
+  growSheet({ goal: goalNow(), town, rift, wells: wells() });
+}
+function landNext() {
+  const i = landStage(), l = LAND[i]; if (!l) return;
+  landSheet({ name: l.name, art: LAND_ART[i], opens: keepOpens(l.keep).slice(1).concat(l.ids.length ? [] : [{ name: 'Two plots for Rift Taps', what: 'More Rift Dust while you are away', art: '/img/v31/thumb-tap.webp?v=3' }]), keep: l.keep, at: bl('keep'), go: { label: 'Go to the Keep', run: () => buildingSheet('keep') } });
+}
+/** "Get stronger": every step the player can take now, the most power for the least first. */
+function strongerSheet(depth: number) {
+  const h = leadHero(); if (!h) { go('squad'); return; }
+  const name = h.name.split(',')[0], steps: (Plan['steps'][number] & { w: number })[] = [], locked: string[] = [];
+  const spare = S.items.filter(i => !worn(i.id) && !listed(i.id) && canWear(i, h));
+  const best = new Map<string, number>(); for (const i of spare) { const on = S.items.find(x => x.id === kit(h)[i.slot]), up = itemPower(i) - (on ? itemPower(on) : 0); if (up > (best.get(i.slot) ?? 0)) best.set(i.slot, up); }
+  const wear = [...best.values()].reduce((a, b) => a + b, 0), mats = Object.values(S.mats).reduce((a, b) => a + b, 0), l = h.lvl ?? 1, c = lvlCost(h);
+  if (isOpen('squad')) {
+    if (wear > 0) steps.push({ w: 1000, icon: svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 20), what: `Wear better gear on ${name}`, gain: `+${wear}`, cost: 'Free', go: { label: 'Equip', run: () => { autoEquip([h]); save(); render(); } } });
+    if (l < lvlCap()) steps.push({ w: S.gold >= c.gold && (S.dust ?? 0) >= c.dust ? 500 : 60, icon: '<i class="dust"></i>', what: `Level ${name} up to ${l + 1}`, gain: `+${growOf(h)}`, cost: `${fmtN(c.gold)} gold, ${c.dust} dust`, go: { label: 'Open', run: () => openHero(h.id) } });
+    else if (bl('hall') < B_MAX) steps.push({ w: 300, icon: svg(ICON.lock, 18), what: `${name} is at level ${l} of ${lvlCap()}`, gain: `${lvlCap() + 3}`, cost: `Hall of Oaths level ${bl('hall') + 1} raises the limit`, go: { label: 'Go', run: () => { go('home'); setTimeout(() => buildingSheet('hall'), 350); } } });
+    steps.push({ w: 200, icon: '<i class="coin"></i>', what: 'Train attack, health and more', gain: '+1 to +5', cost: 'Gold and dust, a lucky strike counts more', go: { label: 'Open', run: () => upgradesSheet('heroes', h.id) } });
+  } else locked.push('Heroes open at room 5 of floor 1.');
+  if (isOpen('forge')) { if (mats >= 2) steps.push({ w: 700, icon: svg('<path d="M4 9h11a4 4 0 004-3h1v4a5 5 0 01-5 5v2h2v3H7v-3h2v-2a6 6 0 01-5-6z"/>', 20), what: 'Forge gear', gain: '+10 to +30', cost: `You have ${mats} ore, no gold needed`, go: { label: 'Forge', run: () => go('forge') } }); else locked.push('Bring ore back to forge gear.'); }
+  else locked.push('The Forge opens with your first ore.');
+  if (isOpen('chests')) steps.push({ w: canOpenKind('hero') ? 650 : 40, icon: svg(ICON.key, 20), what: 'Find a rarer hero', gain: `+${GROW[2]} to +${GROW[4]} a level`, cost: canOpenKind('hero') ? 'You can open a Hero chest now' : `${Math.min(HERO_KEYS, S.bkeys ?? 0)} of ${HERO_KEYS} Guild keys`, go: { label: 'Temple', run: () => go('chests') } });
+  planSheet({ hero: name, have: heroPower(h), need: needPower(depth), steps: steps.sort((a, b) => b.w - a.w).slice(0, 5), locked });
 }
 const MOVE_NAME: Record<string, string> = { market: 'Market', vault: 'Temple of Keys', relics: 'Relic Hall', plot: 'Listening Well' };
 function startMove(key: string, o: { title?: string; say?: string; done?: () => void; noCancel?: boolean; cancel?: () => void } = {}) {
@@ -1036,7 +1117,7 @@ function bindRiftScreen() {
   bindRift(app, rsModel, RS_DEPS, {
     art: bindArt,
     floor: d => { viewDepth = d; if (d <= Math.min(10, holdState().depth)) { S.flags.lastDepth = d; save(); } sfx('tap'); },
-    start: riftStart, claim: claimMilestone, raise: () => go('squad'), gear: () => { openGear(); go('squad'); },
+    start: riftStart, claim: claimMilestone, raise: () => strongerSheet(viewDepth), gear: () => { openGear(); go('squad'); },
     hero: () => { holdState().mode = 'delve'; holdStart(); },
     locked: msg => toast(msg),
     side: k => ({ collect: collectAll, patrol: patrolCollect, quick: quickPatrol, gifts: giftSheet, tasks: tasksSheet, raids: () => openRaidSend(), twist: twistSheet,
@@ -1117,8 +1198,8 @@ function capGold(g: number) {
 const INFO = {
   gold: 'Gold: from runs, raids, guardians and sales. Spent on buildings, hero levels and the market. Never paid out in SOL.',
   dust: 'Rift Dust: from Rift runs, patrols and raids. Spent on buildings and hero levels. It cannot be traded.',
-  keys: 'Guild keys: earned in play. Each opens a Guild chest (Common to Rare).',
-  bought: 'Bridge keys, bought on the Market: each brings its own chest and draws from the fixed pool, the only source of Mythic and Legendary heroes.',
+  keys: 'Guild keys: earned in play. One opens a supply chest, five open the Hero chest.',
+  bought: 'Bridge keys, bought on the Market: one opens the Hero chest. Five Guild keys open the same chest with the same odds.',
 };
 const weekKey = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localDay(d.getTime()); };
 function holdState() {
@@ -1362,14 +1443,15 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     }
     if (ore.length) S.flags.oreRun = true;
     if (delve && !tutorial) relicsGot = runRelics(depth, reached, r.floorCleared);
-    // v23: a run that reached room 5 may bring back Driftstone; enough of it grows the shard by a row of land
-    if (delve && !tutorial && reached >= 5 && (S.land?.pieces ?? 0) < LAND_MAX && rnd() < 0.35) {
-      const ld = (S.land ??= { pieces: 0, bits: 0 }); ld.bits++; landGot = 1;
+    // v23: a run that reached room 5 may bring back Driftstone; enough of it clears one more plot for a Rift Tap
+    if (delve && !tutorial && reached >= 5 && islePlots() < ISLE_PLOTS && !(rnd() < 0.35 || stoneSure() <= 1)) (S.land ??= { pieces: 0, bits: 0 }).dry = (S.land?.dry ?? 0) + 1;
+    else if (delve && !tutorial && reached >= 5 && islePlots() < ISLE_PLOTS) {
+      const ld = (S.land ??= { pieces: 0, bits: 0 }); ld.bits++; ld.dry = 0; landGot = 1;
       if (ld.bits >= landNeed(ld.pieces)) { ld.bits -= landNeed(ld.pieces); ld.pieces++; landGot = 2; track('land_grown', { pieces: ld.pieces }); }
     }
     S.gold += gold; S.dust = (S.dust ?? 0) + dust; r.hearts = Math.max(0, Math.min(r.hearts, 2 - hs.hearts)); r.gkeys = Math.max(0, Math.min(r.gkeys, 1 - hs.keys));
     S.hearts += r.hearts; hs.hearts += r.hearts; S.bkeys = (S.bkeys ?? 0) + r.gkeys; hs.keys += r.gkeys;
-    S.xp = (S.xp ?? 0) + 10 + (delve ? (tutorial ? 5 : deep ? 2 : 4) * reached : Math.floor(sec / 6));
+    addXp(10 + (delve ? (tutorial ? 5 : deep ? 2 : 4) * reached : Math.floor(sec / 6)));
     // The next depth opens on a floor clear (or 4:00 held), or after three delves that reach room 40 (REACH_OPEN).
     if (!deep && depth === hs.depth && hs.depth < 10) {
       if (delve && reached >= REACH_OPEN && !r.floorCleared) (hs.r8 ??= {})[depth] = (hs.r8[depth] ?? 0) + 1;
@@ -1410,7 +1492,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (r.hearts) tile('', `${img('heart-sm', 'mimg')}<small>Rift Heart</small>`);
     if (r.gkeys) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Guild key</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Guild chest</small>`);
-    if (landGot) tile('land', `<img class="mimg" src="/img/v20/town/crystals.webp?v=1" alt=""><small>${landGot === 2 ? 'A row of land' : 'Driftstone'}</small><em>${landGot === 2 ? 'The shard grows a row' : `${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`}</em>`, '#3fe6ff', landGot === 2 ? 'A row of land: the shard grows' : `Driftstone, ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`);
+    if (landGot) tile('land', `<img class="mimg" src="/img/v20/town/crystals.webp?v=1" alt=""><small>${landGot === 2 ? 'New plot' : 'Driftstone'}</small><em>${landGot === 2 ? 'Room for a Rift Tap' : `${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`}</em>`, '#3fe6ff', landGot === 2 ? 'A row of land: the shard grows' : `Driftstone, ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`);
     for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${x.fresh ? 'New ' : ''}${TIER[x.r]} relic</em>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
   }
   const title = deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `Deep run, new best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : `${fmtSec(r.seconds)} held`;
@@ -1419,7 +1501,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     refund ? 'Your energy is back. One early fall a day is free.' : '',
     tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',
     !practice && delve && !deep && r.floorCleared && depth === FLOORS.length ? 'The last guardian falls. There is one more chapter to read.' : '',
-    !practice && deep && r.floorCleared ? 'Two guild chests wait in the Temple.' : '',
+    !practice && deep && r.floorCleared ? 'Two supply chests wait in Heroes, under Inventory.' : '',
     !practice && delve && !deep && r.floorCleared && !tutorial ? (depth < FLOORS.length ? 'The way down is open. A floor gift waits in Gifts.' : 'A floor gift waits in Gifts.') : '',
     opened ? `Floor ${opened} is open: ${theFloor(opened)}.` : '',
     !practice && hs.gold > HOLD_GOLD_CAP ? `Past ${HOLD_GOLD_CAP.toLocaleString('en')} gold today, runs pay a quarter of their gold.` : '',
@@ -1460,7 +1542,7 @@ function todayHTML() {
 }
 
 // Hero levels: +2 power each, paid in gold and Rift Dust. The Hall of Oaths sets how high they go.
-const lvlCap = () => Math.max(3, 3 * (S.bld?.hall ?? 0));
+const lvlCap = () => 3 + 3 * (S.bld?.hall ?? 0);
 const lvlCost = (h: Hero) => { const n = (h.lvl ?? 1) + 1; return { gold: 20 * n, dust: 5 * n }; };
 
 // ---------- market ----------
@@ -1856,7 +1938,7 @@ async function openHeroChest() {
   const hero: Hero = { id: uidGen(), hid: def.id, cls: def.cls, name: def.name, rarity: rar, base: 10 + rar * 6 + def.rarity * 2 + Math.floor(rnd() * 4), src: 'pool', serial, lockUntil: Date.now() + 30 * 864e5 };
   // the hero is in the guild before the show starts: closing the page halfway through loses nothing
   S.heroes.push(hero); milestones(); save();
-  const o = await chestCeremony(reelT, rar - LO, 'hero'); sfx(rar >= 3 ? 'epic' : 'good');
+  const o = await chestCeremony(reelT, rar - LO, 'hero');
   lootSheet('hero', o, `<h2 style="--rc:${TIER_COLOR[rar]}"><small>${TIER[hero.rarity]} hero</small>${def.name}</h2><div class="lt lt-card" style="--rc:${TIER_COLOR[rar]}">${cardHTML(hero, hero.base, 'big')}</div>
     <p class="lt-line">${firstPaid ? 'The key turns like it was cut for this lock alone.' : def.line}</p><div class="lt-row"><span class="lt lt-i">${img('heart-sm', 'mimg')}<b>+1</b><small>Rift Heart</small></span></div>
     <div class="lt-go">${againBtn('hero')}<button class="btn ${againBtn('hero') ? 'ghost' : 'primary'} big" id="ok">Add to squad</button></div>`);
@@ -1880,7 +1962,7 @@ async function openGearChest() {
   const rs = [roll(), roll()].sort((a, b) => b - a) as Rarity[];
   const had = (slot: string) => Math.max(-1, ...S.items.filter(i => i.slot === slot).map(i => i.power));
   const got = rs.map(rollItem).sort((a, b) => b.rarity - a.rarity || b.power - a.power), best = got.map((it, i) => Math.max(had(it.slot), ...got.filter((o, j) => j !== i && o.slot === it.slot).map(o => o.power))); S.items.push(...got); const newArm = got.map(foundArm); const relic = grantRelics([rollRelic(3, 0.2)])[0]; save();
-  const o = await chestCeremony(RARITY.map((n, i) => ({ name: n, color: RARITY_COLOR[i], w: ITEM_W[i] })), rs[0], 'gear'); sfx(rs[0] >= 2 ? 'epic' : 'good');
+  const o = await chestCeremony(RARITY.map((n, i) => ({ name: n, color: RARITY_COLOR[i], w: ITEM_W[i] })), rs[0], 'gear');
   lootSheet('gear', o, `<h2>Gear for the squad</h2><div class="lt-gear">
     ${got.map((it, i) => ({ it, b: best[i] })).map(({ it, b }, i) => `<div class="lt lt-g${i ? '' : ' top'}" style="--rc:${RARITY_COLOR[it.rarity]}">${itemImg(it.icon, 'mimg')}<span><b>${it.name}</b><small>${RARITY[it.rarity]} ${it.cls ? `weapon for a ${CLASSES[it.cls].name.toLowerCase()}` : slotName(it.slot)}${newArm[got.indexOf(it)] ? ', new in the arsenal' : ''}</small></span><em class="pw">+${it.power} power${it.power > b ? `<i>${b < 0 ? 'New best' : `Better by ${it.power - b}`}</i>` : ''}</em></div>`).join('')}
     <div class="lt lt-g" style="--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<span><b>${relic.name}</b><small>${TIER[relic.r]} relic</small></span>${relic.fresh ? `<em class="up">New, +${relicPowerOf(relic)} power</em>` : ''}</div></div>
@@ -1895,7 +1977,7 @@ async function openResChest() {
   const gold = Math.round((120 + rnd() * 80) * k), dust = Math.round((30 + rnd() * 20) * k), heart = q >= 2 || rnd() < 0.2;
   S.gold += gold; S.dust = (S.dust ?? 0) + dust; if (heart) S.hearts++;
   let scroll = ''; if (rnd() * 100 < CHEST_ODDS.recipeScroll * k) { const hidden = RECIPES.filter(r => !S.found[r.key] && !S.scrolls.includes(r.key)); if (hidden.length) { const r = pick(hidden); S.scrolls.push(r.key); scroll = r.name; } }
-  save(); const o = await chestCeremony(RES, q, 'res'); sfx(q >= 2 ? 'epic' : 'loot');
+  save(); const o = await chestCeremony(RES, q, 'res');
   const sum = new Map<string, number>(); for (const [el, r] of mats) sum.set(`${el}:${r}`, (sum.get(`${el}:${r}`) ?? 0) + 1);
   const it = (pic: string, n: string, what: string, c = '#4a546c') => `<span class="lt lt-i" style="--rc:${c}">${pic}<b>${n}</b><small>${what}</small></span>`;
   lootSheet('res', o, `<h2>Into the storehouse</h2><div class="lt-row">${it('<i class="coin big"></i>', `+${gold}`, 'Gold')}${it(img('ic-dust-sm', 'mimg'), `+${dust}`, 'Rift Dust')}
@@ -1931,15 +2013,15 @@ function chestCeremony(tiers: { name: string; color: string; w: number }[], rar:
     if (!c3) { gone = true; ov.classList.add('flat'); }
     if (reduced()) { ov.classList.add('open'); tier.textContent = tiers[rar].name; c3?.open(lvl); c3?.settle(); await new Promise(r => setTimeout(r, 700)); }
     else {
-      sfx('chest'); await wait(620);
-      for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); c3?.knock(i); sfx('thump'); buzz(30 + i * 20); await wait(380 - i * 50); }
-      const ms = skipping ? 200 : 1900, reel = spinReel(ov.querySelector<HTMLElement>('.co-reel')!, tiers, rar, ms); c3?.build(ms);
+      sfx('drop'); await wait(620);
+      for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); c3?.knock(i); sfx('bolt'); buzz(30 + i * 20); await wait(380 - i * 50); }
+      const ms = skipping ? 200 : 1900, reel = spinReel(ov.querySelector<HTMLElement>('.co-reel')!, tiers, rar, ms); c3?.build(ms); if (!skipping) sfx('dial');
       ov.addEventListener('click', () => ov.querySelector<HTMLElement>('.rl')?.click(), { once: true });
       await reel;
       tier.textContent = tiers[rar].name; ov.classList.add(`lv${lvl}`);
       if (lvl >= 3 && !skipping) { ov.classList.add('charge'); buzz(lvl === 4 ? [30, 40, 30, 40, 60] : [30, 50, 40]); }
-      const o = c3?.open(lvl); if (lvl >= 3) await new Promise(r => setTimeout(r, lvl === 4 ? 900 : 520));
-      ov.classList.add('lift'); sfx('lid'); buzz([40, 30, 80]); if (o) await new Promise(r => setTimeout(r, 200)); else await wait(340);
+      const o = c3?.open(lvl); if (lvl >= 3) sfx('legend'); if (lvl >= 3) await new Promise(r => setTimeout(r, lvl === 4 ? 900 : 520));
+      ov.classList.add('lift'); sfx('lid'); if (lvl < 3) sfx('reveal'); buzz([40, 30, 80]); if (o) await new Promise(r => setTimeout(r, 200)); else await wait(340);
       ov.classList.add('open'); buzz(120);
       if (!c3) fx.then(m => m.burst(st, parseInt(col.slice(1), 16))).catch(() => {});
       await wait([650, 750, 900, 1250, 1700][lvl]); c3?.settle();
@@ -1960,7 +2042,7 @@ function lootSheet(k: ChestKind, o: Opened, html: string, goTo?: Tab) {
   if (k === 'gear') tiles.reverse(); // the best piece stands on top and lands last
   tiles.forEach((t, i) => { const r = t.getBoundingClientRect(), dx = from.x - r.x - r.width / 2, dy = from.y - r.y - r.height / 2, last = i === tiles.length - 1, delay = 90 + i * Math.min(110, 700 / tiles.length);
     const up = Math.min(-40, -dy * 0.12), F: Keyframe[] = [0, 0.25, 0.5, 0.75, 1].map(p => { const e = 1 - (1 - p) ** 2.2; return { transform: `translate(${dx * (1 - e)}px, ${dy * (1 - e) + up * 4 * e * (1 - e)}px) scale(${0.12 + 0.88 * e + (p === 0.75 ? 0.12 : 0)}) rotate(${(dx > 0 ? 1 : -1) * 50 * (1 - e)}deg)`, opacity: p ? 1 : 0, filter: `brightness(${3 - 2 * e})` }; });
-    t.animate(F, { duration: k === 'hero' ? 620 : 460, delay, easing: 'linear', fill: 'backwards' }).onfinish = () => { if (!m.isConnected) return; t.classList.add('in'); sfx(last ? 'good' : 'tick'); if (last) buzz(20); }; });
+    t.animate(F, { duration: k === 'hero' ? 620 : 460, delay, easing: 'linear', fill: 'backwards' }).onfinish = () => { if (!m.isConnected) return; t.classList.add('in'); sfx(last ? 'good' : 'item'); if (last) buzz(20); }; });
   return m;
 }
 
@@ -2347,7 +2429,10 @@ function bind() {
   document.getElementById('q-gift')?.addEventListener('click', giftSheet);
   document.getElementById('q-raid')?.addEventListener('click', () => openRaidSend());
   document.getElementById('q-up')?.addEventListener('click', () => upgradesSheet());
-  document.getElementById('q-build')?.addEventListener('click', () => { sfx('tap'); buildSheet(); });
+  document.getElementById('q-build')?.addEventListener('click', () => { sfx('tap'); growNow(); });
+  document.getElementById('goal38')?.addEventListener('click', () => { sfx('tap'); growNow(); });
+  document.getElementById('land-next')?.addEventListener('click', () => { sfx('tap'); landNext(); });
+  document.getElementById('pad-next')?.addEventListener('click', () => { sfx('tap'); plotSheet(wells()); });
   // v23: a ready Rift Tap (its dust bubble shows) collects every tap's dust, which flies up to the dust pill; any other tap opens its sheet
   app.querySelectorAll<HTMLButtonElement>('[data-tap]').forEach(b => b.onclick = () => {
     sfx('tap'); if (!b.querySelector('.has-take')) { tapSheet(b.dataset.tap!); return; }
@@ -2451,7 +2536,7 @@ function startAmbient() {
     raf = requestAnimationFrame(frame);
     if (document.hidden || document.querySelector('.modal, .holdrun')) { last = now; return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    const r = cv.getBoundingClientRect(), dpr = crisp(3);
     if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
     const W = cv.width, H = cv.height, L = wide() ? AMB.w : AMB.t, f = PLOTS.furnace[wide() ? 'w' : 't'];
     acc += dt;

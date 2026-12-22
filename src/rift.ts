@@ -1,5 +1,6 @@
 // The Rift run: an endless defense on Canvas 2D. One hero, waves out of the crack, harder every second.
 // The run always ends in defeat; everything picked up is kept. main.ts turns the result into gold, dust and ore.
+import { crispLayer } from './crisp';
 import type { Power } from './data';
 import { powerFx, castLook, zoneLook, rivalText, lookOf, ROSE, type Put } from './powerfx';
 import type { PowKind } from './powers3d';
@@ -347,7 +348,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       <aside class="hr-side r" aria-label="Floor"><h3>Floor ${o.depth}</h3><p class="hs-dec">Rooms 1 to ${Math.min(10, LAST)} of ${LAST}</p><ol class="hs-floor">${sideHtml(0)}</ol></aside>` : ''}`;
     document.body.appendChild(root);
     document.documentElement.classList.add('in-run');
-    const cv = root.querySelector('canvas')!, ctx = cv.getContext('2d')!;
+    const cv = root.querySelector('canvas')!, ctx = cv.getContext('2d')!; crispLayer(cv, ctx, W, H);
     const hpBar = root.querySelector<HTMLElement>('.hr-hp i')!, hpTxt = root.querySelector<HTMLElement>('.hr-hp span')!, hpNum = root.querySelector<HTMLElement>('.hr-hpn b')!, hpNumW = root.querySelector<HTMLElement>('.hr-hpn')!, xpBar = root.querySelector<HTMLElement>('.hr-xp i')!;
     const lvEl = root.querySelector<HTMLElement>('.hr-lv')!;
     const tEl = root.querySelector<HTMLElement>('.hr-time'), oEl = root.querySelector<HTMLElement>('.hr-ore')!, gEl = root.querySelector<HTMLElement>('.hr-gold'), rnEl = root.querySelector<HTMLElement>('.hr-rn'), nxEl = root.querySelector<HTMLElement>('.hr-next');
@@ -624,7 +625,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         introEl.querySelector('small')!.textContent = mini ? `Mini-guardian, room ${room}` : `Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}`;
         introEl.querySelector('.hr-bossline')!.textContent = mini ? MINI_LINE[gi] : guardianLine(o.depth); introEl.hidden = false;
         if (o.duel) { introEl.querySelector('b')!.textContent = o.duel.name; introEl.querySelector('small')!.textContent = 'Your rival'; introEl.querySelector('.hr-bossline')!.textContent = `${o.duel.sp.name}: ${rivalText(o.duel.sp, o.duel.hid)}`; }
-        if (!reduced()) { shakeIt(mini ? 4 : 7); sfx('chest'); }
+        if (!reduced()) { shakeIt(mini ? 4 : 7); sfx('drop'); }
       }
     }
     // The room-clear moment, the one big motion of the screen: the gate bars lift, every drop and the room's gold pile
@@ -655,7 +656,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       roomT += dt;
       if (broker && !brokerUsed && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { brokerUsed = true; for (const f of fxs) if (f.plate) f.life = Math.min(f.life, f.t + 0.05); brokerOffer = true; addFx(SPOT.x, SPOT.y, 120, '#b48cff', 0.6, true); pendingOffer++; }
       if (rest && !restUsed && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { restUsed = true; for (const f of fxs) if (f.plate) f.life = Math.min(f.life, f.t + 0.05); restOffer = true; addFx(SPOT.x, SPOT.y, 120, "#ffd27a", 0.6, true); pendingOffer++; }
-      if (treasure && !chestOpen && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 125) { chestOpen = true; sfx('chest'); for (const f of fxs) if (f.plate) f.life = Math.min(f.life, f.t + 0.4); const rNow = room; setTimeout(() => { if (!ended && room === rNow && !roomOpen) roomClear('Cache opened', SPOT.x, SPOT.y - 10); }, reduced() ? 0 : 1100); }
+      if (treasure && !chestOpen && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 125) { chestOpen = true; sfx('lid'); for (const f of fxs) if (f.plate) f.life = Math.min(f.life, f.t + 0.4); const rNow = room; setTimeout(() => { if (!ended && room === rNow && !roomOpen) roomClear('Cache opened', SPOT.x, SPOT.y - 10); }, reduced() ? 0 : 1100); }
       if (roomOpen) clearT += dt; for (const g of gains) g.t += dt; while (gains.length && gains[0].t > 1.5) gains.shift(); if (clearSay && (clearSay.t += dt) > 1.7) clearSay = null;
       if (introT > 0) { introT -= dt; if (o.duel && introT <= 0) { clearSay = { text: 'Fight', t: 0 }; sfx('hitGood'); } }
       if (rnameT > 0) { rnameT -= dt; if (rnameT <= 0) rnameEl.hidden = true; }
@@ -1020,7 +1021,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (RV.cast > 0) { RV.cast -= dt; RV.vx = RV.vy = 0; RV.moving = false; if (RV.cast <= 0) rivalPower(e); return; }
       if (RV.pend > 0) { RV.pend -= dt; RV.vx *= 0.8; RV.vy *= 0.8; RV.moving = false; if (RV.pend <= 0) rivalHit(e); return; }
       if (RV.spT <= 0 && introT <= 0 && d < 620 && !(D.sp.kind === 'heal' && e.hp > e.max * 0.7)) {
-        RV.spT = D.sp.cd * 1.1; RV.cast = 0.75; RV.strike = true; addFx(e.x, e.y - 150, 0, '#ffd0dc', 1.3, false, D.sp.name); sfx('chest');
+        RV.spT = D.sp.cd * 1.1; RV.cast = 0.75; RV.strike = true; addFx(e.x, e.y - 150, 0, '#ffd0dc', 1.3, false, D.sp.name); sfx('go');
         if (D.sp.kind === 'burst' || D.sp.kind === 'control') haz.push({ x: e.x, y: e.y, r: Math.min(240, D.sp.r ?? 200), t: 0.75, t0: 0.75, dmg: D.sp.kind === 'burst' ? e.d.dmg * D.sp.v * 0.5 * late() : 0, k: 'blast', own: true });
         return;
       }
@@ -1665,7 +1666,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (!gEl) return; const bump = () => { gEl.classList.remove('bump'); void gEl.offsetWidth; gEl.classList.add('bump'); };
       if (reduced() || !d3now) { bump(); return; }
       const q = scr(x, y, 20), cr = cv.getBoundingClientRect(), to = gEl.getBoundingClientRect();
-      const fx = cr.left + q.x / cv.width * cr.width, fy = cr.top + q.y / cv.height * cr.height;
+      const fx = cr.left + q.x / W * cr.width, fy = cr.top + q.y / H * cr.height;
       const c = document.createElement('i'); c.className = 'hr-fly'; c.setAttribute('aria-hidden', 'true'); c.style.left = `${fx}px`; c.style.top = `${fy}px`; document.body.appendChild(c);
       const a = c.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: `translate(calc(${to.left + 10 - fx}px - 50%), calc(${to.top + to.height / 2 - fy}px - 50%)) scale(.7)` }], { duration: 400, easing: 'cubic-bezier(.55,0,1,.45)' });
       a.onfinish = () => { c.remove(); bump(); }; a.oncancel = () => c.remove();
@@ -1884,7 +1885,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           const rm = reduced(), u = Math.min(1, f.t / 0.09), back = 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
           const pop = rm ? 1 : (f.crit ? 1.6 : 1.4) + (1 - (f.crit ? 1.6 : 1.4)) * back, txt = String(Math.max(1, Math.round(f.num ?? 0)));
           const rise = rm ? 0 : 28 * (1 - Math.pow(1 - k, 3)), left = f.life - f.t;
-          ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, left / 0.2)); ctx.translate(f.x, f.y - rise); { const m = ctx.getTransform(), pad = 22 * (devicePixelRatio || 1); m.e = Math.max(pad, Math.min(ctx.canvas.width - pad, m.e)); ctx.setTransform(m); } ctx.scale(pop, pop); // v18: never clipped at the screen edge
+          ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, left / 0.2)); ctx.translate(f.x, f.y - rise); { const m = ctx.getTransform(), pad = 22 * (devicePixelRatio || 1); m.e = Math.max(pad, Math.min(W - pad, m.e)); ctx.setTransform(m); } ctx.scale(pop, pop); // v18: never clipped at the screen edge
           ctx.font = `700 ${Math.round((f.crit ? 22 : 16) * pxK)}px Sora, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b0d14'; ctx.lineWidth = f.crit ? 6 : 5;
           ctx.strokeText(txt, 0, 0); ctx.fillStyle = f.crit ? '#ffc247' : '#fff'; ctx.fillText(txt, 0, 0); ctx.restore(); continue;
         }

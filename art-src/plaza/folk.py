@@ -1,10 +1,16 @@
-"""Townsfolk for the Town's roads (v37): three hooded people with a walk cycle, as one sprite sheet.
-Run: python3 folk.py <out.webp>     6 frames across; 8 headings down (turning left from facing right) for each of 3 people."""
+"""Townsfolk for the Town's roads (v37): five hooded people with a walk or a run cycle, as one sprite sheet (v38).
+Run: python3 folk.py <kind 0..4> <strip.png>   one person each, side by side on several cores, then
+     python3 folk.py join <out.webp> <strip0.png> ...   8 frames across; 8 headings down (turning left from facing right) for each person."""
 import bpy, math, sys, os, tempfile
 from mathutils import Vector
 from PIL import Image, ImageFilter
 
-OUT = sys.argv[1]; FR, HD, S = 6, 8, 96
+FR, HD, S = 8, 8, 128
+if sys.argv[1] == 'join':
+    parts = [Image.open(p) for p in sys.argv[3:]]; sheet = Image.new('RGBA', (FR * S, HD * S * len(parts)))
+    for i, p in enumerate(parts): sheet.paste(p, (0, i * HD * S))
+    sheet.save(sys.argv[2], quality=86, method=6); sys.exit()
+ONLY, OUT = int(sys.argv[1]), sys.argv[2]
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 12; sc.cycles.use_denoising = False; sc.render.film_transparent = True
 sc.render.resolution_x = sc.render.resolution_y = S * 2; sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.color_mode = 'RGBA'
@@ -53,29 +59,37 @@ def person(cloak, trim, kind):
     elif kind == 1:    # the porter: a pack of violet ore
         box(.30, .42, .44, WOOD, (-.36, 0, 1.0), body); box(.32, .44, .05, GOLD, (-.36, 0, .92), body)
         for x, y, z in ((-.36, -.1, 1.27), (-.40, .1, 1.29), (-.28, .03, 1.31)): lathe([(-.10, .04), (0, .085), (.16, .01)], VIOLET, 5, body, (x, y, z))
+    elif kind == 3:    # the smith's apprentice, always late: a hammer in hand, a leather apron, a satchel
+        lathe([(-.30, .03), (.30, .03)], WOOD, 6, arms[1], (.10, .02, -.50)); box(.15, .34, .15, STEEL, (.10, .02, -.19), arms[1])
+        box(.06, .40, .52, LEATHER, (.27, 0, .78), body); box(.20, .10, .24, LEATHER, (-.10, -.34, .72), body); box(.21, .11, .05, GOLD, (-.10, -.34, .80), body)
+    elif kind == 4:    # the rune reader: a tall hat brim, an open book of light, a shard that floats behind
+        lathe([(1.50, .36), (1.54, .38), (1.60, .20), (1.98, .03)], c, 16, body); lathe([(1.57, .235), (1.64, .20)], t, 16, body)
+        box(.22, .34, .035, LEATHER, (.44, 0, 1.02), body); box(.18, .30, .03, CYAN, (.44, 0, 1.05), body); lathe([(-.16, .01), (0, .09), (.20, .01)], CYAN, 5, body, (-.42, .20, 1.45))
     else:              # the watch: a spear and a round shield
         lathe([(-1.0, .026), (.95, .026)], WOOD, 6, arms[1], (.10, .02, -.42)); lathe([(.52, .02), (.58, .07), (.82, .005)], STEEL, 6, arms[1], (.10, .02, 0))
         s = lathe([(0, .26), (.04, .26), (.08, .10), (.10, .02)], STEEL, 16, arms[0], (.06, -.08, -.32)); s.rotation_euler = (math.pi / 2, 0, 0)
         g = lathe([(.03, .275), (.055, .275)], GOLD, 16, arms[0], (.06, -.08, -.32)); g.rotation_euler = (math.pi / 2, 0, 0)
     return base, body, legs, arms
-people = [person((.10, .30, .42), (.75, .48, .14), 0), person((.42, .16, .10), (.62, .40, .16), 1), person((.20, .13, .42), (.45, .52, .62), 2)]
+people = [person((.10, .30, .42), (.75, .48, .14), 0), person((.42, .16, .10), (.62, .40, .16), 1), person((.20, .13, .42), (.45, .52, .62), 2), person((.36, .22, .08), (.75, .48, .14), 3), person((.05, .24, .20), (.70, .62, .40), 4)]
 
 k = bpy.data.lights.new('k', 'SUN'); k.energy = 2.5; k.color = (1, .86, .66); ko = bpy.data.objects.new('k', k); sc.collection.objects.link(ko); ko.rotation_euler = (math.radians(42), math.radians(-28), 0)
 r = bpy.data.lights.new('r', 'SUN'); r.energy = 1.1; r.color = (.35, .85, 1); ro = bpy.data.objects.new('r', r); sc.collection.objects.link(ro); ro.rotation_euler = (math.radians(-60), math.radians(30), 0)
 cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = 2.35; co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
 el = math.radians(38); look = Vector((0, 0, .86)); d = Vector((0, -math.cos(el), math.sin(el))); co.location = look + d * 10; co.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 
-sheet = Image.new('RGBA', (FR * S, HD * len(people) * S)); tmp = os.path.join(tempfile.mkdtemp(), 'f.png'); sc.render.filepath = tmp
+sheet = Image.new('RGBA', (FR * S, HD * S)); tmp = os.path.join(tempfile.mkdtemp(), 'f.png'); sc.render.filepath = tmp
 for n, (base, body, legs, arms) in enumerate(people):
+    if n != ONLY: continue
     for q in people: 
         for o in [q[0], *q[0].children_recursive]: o.hide_render = q[0] is not base
     for hd in range(HD):
         root.rotation_euler = (0, 0, hd / HD * math.tau)
         for f in range(FR):
-            a = f / FR * math.tau; s = math.sin(a)
-            legs[0].rotation_euler = (0, s * .62, 0); legs[1].rotation_euler = (0, -s * .62, 0); body.location = (0, 0, abs(math.cos(a)) * .045); body.rotation_euler = (s * .05, .05, s * .07)
-            arms[0].rotation_euler = (.12, -s * .5, 0); arms[1].rotation_euler = (-.12, s * (.14 if n != 1 else .5), 0)
+            a = f / FR * math.tau; s = math.sin(a); run = n == 3; st = .95 if run else .66
+            legs[0].rotation_euler = (0, s * st, 0); legs[1].rotation_euler = (0, -s * st, 0); body.location = (0, 0, abs(math.cos(a)) * (.12 if run else .055)); body.rotation_euler = (s * .06, .24 if run else .07, s * .10)
+            arms[0].rotation_euler = (.12, -s * (1.0 if run else .6), 0); arms[1].rotation_euler = (-.12, s * (.9 if run else .6 if n == 1 else .16), 0)
+            if n == 4: arms[0].rotation_euler = (.25, -.95, 0); arms[1].rotation_euler = (-.25, -.95, 0)
             bpy.ops.render.render(write_still=True); im = Image.open(tmp).convert('RGBA')
             ink = Image.new('RGBA', im.size, (13, 16, 25, 0)); ink.putalpha(im.getchannel('A').filter(ImageFilter.MaxFilter(7))); ink.alpha_composite(im)   # the painting's ink line
-            sheet.alpha_composite(ink.resize((S, S), Image.LANCZOS), (f * S, (n * HD + hd) * S))
-sheet.save(OUT, quality=88, method=6)
+            sheet.alpha_composite(ink.resize((S, S), Image.LANCZOS), (f * S, hd * S))
+sheet.save(OUT)

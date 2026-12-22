@@ -305,7 +305,7 @@ export const BUILDINGS: BDef[] = [
   { id: 'furnace', name: 'Furnace', el: 'iron', opens: 1, go: 'forge', what: 'Forge gear from ore. Gear is the only way your heroes start every run and raid stronger.',
     effect: l => 'The strike zone is ' + (3 * l) + '% wider, so good strikes come easier.' },
   { id: 'hall', name: 'Hall of Oaths', el: 'crystal', opens: 2, go: 'squad', what: 'Where heroes train. Each level lets your heroes grow three levels higher.',
-    effect: l => 'Hero levels up to ' + Math.max(3, 3 * l) + '.' },
+    effect: l => 'Hero levels up to ' + (3 + 3 * l) + '.' },
   { id: 'tower', name: 'Wardtower', el: 'bone', opens: 2, go: 'hold', what: 'Reads the Rift\'s pulse. Each level holds 2 more energy for runs.',
     effect: l => 'Energy cap ' + (20 + 2 * l) + '. Runs start with +' + l + '% health.' },
   { id: 'gate', name: 'Raid Gate', el: 'thread', opens: 1, go: 'map', what: 'Sends squads into far rifts for their own ore and guardian chests.',
@@ -327,6 +327,7 @@ export const B_MAX = 10;
 export const LAND: { keep: number; ids: BId[]; name: string; line: string }[] = [
   { keep: 3, ids: ['armory', 'shrine'], name: 'The south shelf', line: '"The Keep held, so the Rift let go. A stone shelf: room for an armoury and a shrine."' },
   { keep: 5, ids: ['workshop', 'beacon'], name: 'The far ledge', line: '"Another ledge out of the mist. A workshop here, a beacon to guide the gold home."' },
+  { keep: 7, ids: [], name: 'The tapped spur', line: '"Look at the seams in this one. No walls here: two Rift Taps, and it will hum all night."' },
 ];
 export const bGold = (id: BId, l: number) => (id === 'keep' ? 100 : 40) * l * l;
 export const bDust = (id: BId, l: number) => (id === 'keep' ? 20 : 10) * l;
