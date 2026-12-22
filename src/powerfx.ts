@@ -9,7 +9,7 @@ const GOLD = 0xff9a2c, CYAN = 0x2fd8ff, VIOLET = 0x9a5cff, GREEN = 0x3fe08a, ICE
 /** One thing for every hero, the one their power is named after. */
 export const LOOK: Record<string, Look> = {
   bor: L('hammer', GOLD), hnat: L('lantern', FIRE), ostap: L('hammer', FIRE), lira: L('stone', CYAN), mia: L('stone', CYAN), vira: L('stone', VIOLET), wren: L('blade', GOLD), danka: L('spike', CYAN), vixen: L('harpoon', GOLD),
-  eos: L('frost', GOLD), nyx: L('blade', VIOLET), alder: L('stake', GREEN), tor: L('plate', CYAN), bohdan: L('bell', GOLD), kael: L('plate', GOLD), olena: L('leaf', GREEN), ruzha: L('bee', GOLD), marta: L('leaf', CYAN), pylyp: L('mine', CYAN),
+  eos: L('frost', 0xffcc2e), nyx: L('blade', VIOLET), alder: L('stake', GREEN), tor: L('plate', CYAN), bohdan: L('bell', GOLD), kael: L('plate', GOLD), olena: L('leaf', GREEN), ruzha: L('bee', GOLD), marta: L('leaf', CYAN), pylyp: L('mine', CYAN),
   yevka: L('spike', FIRE), taras: L('frost', ICE), zoryana: L('frost', VIOLET), kit: L('mine', FIRE), myron: L('stone', CYAN), lesya: L('stone', VIOLET), yarko: L('stake', GOLD), bila: L('lantern', ICE), vovk: L('spike', ICE), zina: L('leaf', VIOLET),
   iryna: L('blade', CYAN), svit: L('lantern', GOLD), stepan: L('mill', GOLD), halyna: L('stake', GOLD), fedir: L('leaf', GREEN), lada: L('leaf', MOSS), ivo: L('harpoon', CYAN), orysia: L('lantern', VIOLET), mykyta: L('spike', GOLD), oles: L('blade', VIOLET), sava: L('stone', GOLD),
 };
@@ -68,7 +68,7 @@ export function castLook(fx: PowerFx, c: Caster, sp: Power, hid: string | undefi
   const base = lookOf(hid, sp.kind), look: Look = hue === undefined ? base : { prop: base.prop, hue }, R = Math.min(r, 290);
   switch (sp.kind) {
     case 'burst':
-      if (look.prop === 'spike') fx.spikes(c, R, look.hue, 'spike', 3); else { fx.drop(c, look, look.prop === 'hammer' ? 190 : 150); fx.spikes(c, R, look.hue, look.prop === 'lantern' ? 'frost' : 'spike', 2); }
+      if (look.prop === 'spike') fx.spikes(c, R, look.hue, 'spike', 3); else { fx.drop(c, look, look.prop === 'hammer' ? 190 : 150); fx.spikes(c, R, look.prop === 'lantern' && look.hue === GOLD ? 0xffcc2e : look.hue, look.prop === 'lantern' ? 'frost' : 'spike', 2); }
       break;
     case 'zone': if (r >= 100) fx.posts(c, look, r, 8, look.prop === 'leaf' ? 44 : 74, sp.t ?? 6, look.prop === 'leaf' ? 34 : 0); break;
     case 'control': fx.posts(c, look, Math.min(r, 230), 6, 74, 0.9); foes.slice(0, 14).forEach(e => fx.hold(e, look, (e.d?.r ?? 24) * (look.prop === 'frost' ? 3 : 2), (e.d?.r ?? 24) * 1.5, sp.t ?? 2)); break;
