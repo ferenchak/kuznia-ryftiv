@@ -9,6 +9,7 @@ from kit import *
 from mathutils.bvhtree import BVHTree
 OUT = sys.argv[1]; ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None   # set names, all when left out
 GUN, GUN_D, GUN_W = (.27, .32, .47), (.15, .165, .27), (.42, .48, .62)
+STEEL_, LEATH = (.66, .72, .82), (.40, .24, .16)
 GOLD, GOLD_D = (.84, .62, .30), (.58, .40, .20)
 HIDE, HIDE_D, HIDE_W = (.36, .25, .50), (.21, .15, .32), (.54, .40, .62)
 RED, BONE_, SHELL = (.60, .13, .15), (.84, .78, .68), (.33, .40, .56)
@@ -773,8 +774,66 @@ def close():
     for v in V: x, y, z, nx, ny, nz, r, g, b, m, bo = v; blob.extend(struct.pack('<hhhbbbBBBBB', x, z, -y, nx, nz, -ny, r, g, b, m, bo)); 
     blob.extend(struct.pack(f'<{len(I)}H', *I)); blob.extend(b'\0' * (-len(blob) % 4)); meta.append(e); print(f.name, len(V), len(I) // 3, len(f.bones), flush=True)
 
+# ---------- set "powers": what a hero's superpower throws, raises or calls (src/powers3d.ts) ----------
+def p_spike():                                   # a fang of rune stone that breaks through the deck
+    foe(110, 'spike', 'prop'); rk(GUN_D, (.46, .40, .20), (.02, 0, .08), (0, 0, 20), .7, .10); rk(GUN, (.34, .30, .52), (0, 0, .34), (0, 5, 10), .62, .07); rk(GUN_W, (.21, .19, .46), (.045, 0, .77), (0, 7, 14), .06, .04)
+    rk(GUN, (.17, .16, .42), (-.24, -.06, .20), (0, -20, 0), .15, .05); rk(GUN_W, (.15, .14, .34), (.25, -.05, .16), (0, 26, 0), .12, .05)
+    for a, b, r in (((.02, -.13, .20), (.05, -.10, .78), .05), ((-.09, -.14, .16), (-.12, -.13, .46), .035), ((.10, .10, .2), (.12, .10, .5), .035)): cry(a, b, r, VIO, GLOW)
+def p_plate():                                   # a tower shield of light and iron that circles its hero
+    foe(111, 'plate', 'prop'); A = lambda w, a, b: [(-w, a + .16 * w / .3), (0, a), (w, a + .16 * w / .3), (w, b - .12), (w * .55, b - .03), (0, b), (-w * .55, b - .03), (-w, b - .12)]
+    slab(GOLD, A(.32, 0, 1.), .07, (0, 0, 0), bevel=.014); slab(GUN, A(.275, .06, .945), .10, (0, 0, 0), bevel=.012); slab(GUN_D, A(.18, .20, .82), .115, (0, 0, 0), bevel=.010)
+    slab(VIO, [(-.045, .30), (0, .24), (.045, .30), (.045, .72), (0, .78), (-.045, .72)], .15, (0, 0, 0), m=GLOW, bevel=0); slab(VIO, [(-.13, .54), (.13, .54), (.13, .60), (-.13, .60)], .145, (0, 0, 0), m=GLOW, bevel=0)
+    for x, z in ((-.235, .28), (.235, .28), (-.235, .80), (.235, .80), (0, .11), (0, .90)): rivet(GOLD, (x, -.05, z), k=.028); rivet(GOLD, (x, .05, z), (-90, 0, 0), k=.028)
+def p_blade():                                   # a thrown blade: a lit edge on a dark spine, brass guard
+    foe(112, 'blade', 'prop'); slab(VIO, [(-.105, .34), (.105, .34), (.13, .58), (0, 1.), (-.13, .58)], .035, (0, 0, 0), m=GLOW, bevel=.006); slab(STEEL_, [(-.055, .32), (.055, .32), (.065, .58), (0, .88), (-.065, .58)], .075, (0, 0, 0), bevel=.012)
+    slab(GOLD, [(-.20, .32), (-.10, .27), (.10, .27), (.20, .32), (.22, .38), (.07, .345), (-.07, .345), (-.22, .38)], .09, (0, 0, 0), bevel=.012); lathe(LEATH, [(0, .06), (.035, .06), (.042, .17), (.035, .28), (0, .28)], (0, 0, 0), n=8, m=SKIN); lathe(GOLD, [(0, 0), (.05, .02), (.05, .06), (0, .08)], (0, 0, 0), n=8)
+def p_mine():                                    # a clockwork mine: three claws, a dial, a fuse eye
+    foe(113, 'mine', 'prop'); lathe(GUN, [(0, .10), (.34, .10), (.42, .26), (.38, .46), (.22, .58), (0, .60)], (0, 0, 0), n=12); lathe(GOLD_D, [(.40, .22), (.46, .24), (.46, .32), (.40, .34), (.40, .22)], (0, 0, 0), n=12); lathe(VIO, [(0, .56), (.15, .58), (.12, .72), (0, .78)], (0, 0, 0), n=10, m=GLOW, bevel=0); lathe(GOLD, [(.15, .56), (.20, .57), (.20, .64), (.15, .65), (.15, .56)], (0, 0, 0), n=10)
+    for i in range(6):
+        a = math.tau * i / 6; d = Vector((math.cos(a), math.sin(a), 0)); rivet(GOLD, d * .40 + Vector((0, 0, .28)), (90, 0, math.degrees(a) + 90), .035); horn(GUN_W, [d * .26 + Vector((0, 0, .50)), d * .36 + Vector((0, 0, .72)), d * .40 + Vector((0, 0, .92))], [.045, .035, .008], 5, METAL) if i % 2 else horn(GOLD_D, [d * .34 + Vector((0, 0, .18)), d * .56 + Vector((0, 0, .16)), d * .62 + Vector((0, 0, 0))], [.05, .045, .015], 6, METAL)
+def p_mill():                                    # Stepan's millstone: a dressed wheel with an iron tyre
+    foe(114, 'mill', 'prop'); C = (0, 0, .5); lathe((.50, .47, .45), [(.10, -.13), (.42, -.13), (.45, -.09), (.45, .09), (.42, .13), (.10, .13), (.10, -.13)], C, (90, 0, 0), 20, SKIN, .012); lathe(GUN_D, [(.44, -.08), (.50, -.07), (.50, .07), (.44, .08), (.44, -.08)], C, (90, 0, 0), 20, bevel=.01); lathe(GOLD_D, [(.0, -.16), (.13, -.16), (.13, .16), (0, .16)], C, (90, 0, 0), 8)
+    for i in range(8): a = math.tau * i / 8; d = Vector((math.cos(a), 0, math.sin(a))); bx(VIO, (.24, .285, .022), Vector(C) + d * .28, (0, -math.degrees(a) + 14, 0), m=GLOW, bevel=0); rivet(GOLD, Vector(C) + d * .505, (0, 90 - math.degrees(a), 0), .03)
+def p_harp():                                    # a harpoon: barbs, a banded shaft, a ring for the chain
+    foe(115, 'harpoon', 'prop'); lathe(LEATH, [(0, .08), (.030, .08), (.034, .60), (0, .62)], (0, 0, 0), n=8, m=SKIN); slab(STEEL_, [(-.05, .60), (.05, .60), (.17, .56), (.055, .74), (0, 1.), (-.055, .74), (-.17, .56)], .055, (0, 0, 0), bevel=.012); slab(STEEL_, [(-.05, .60), (.05, .60), (.17, .56), (.055, .74), (0, 1.), (-.055, .74), (-.17, .56)], .055, (0, 0, 0), (0, 0, 90), bevel=.012)
+    slab(VIO, [(-.018, .64), (.018, .64), (0, .94)], .075, (0, 0, 0), m=GLOW, bevel=0); ring(GOLD, .055, .016, (0, 0, .045), 12)
+    for z in (.14, .30, .46, .60): lathe(GOLD, [(.03, -.02), (.055, -.012), (.055, .012), (.03, .02)], (0, 0, z), n=8, bevel=0)
+def p_stone():                                   # a standing rune stone: it marks a power's ground
+    foe(116, 'runestone', 'prop'); rk(GUN_D, (.46, .36, .14), (0, 0, .07), (0, 0, 8), .86, .08); rk(GUN, (.32, .22, .78), (0, 0, .50), (0, 0, 0), .78, .04); rk(GUN_W, (.25, .175, .13), (0, 0, .93), (0, 0, 0), .4, .08)
+    slab(VIO, [(-.02, .30), (.02, .30), (.02, .76), (-.02, .76)], .255, (0, 0, 0), m=GLOW, bevel=0); slab(VIO, [(-.02, .54), (.09, .64), (.09, .69), (-.02, .59)], .25, (0, 0, 0), m=GLOW, bevel=0); slab(VIO, [(.02, .42), (-.09, .52), (-.09, .57), (.02, .47)], .25, (0, 0, 0), m=GLOW, bevel=0); lathe(GOLD_D, [(.17, -.03), (.215, -.02), (.215, .02), (.17, .03)], (0, 0, .19), (0, 0, 45), n=4, bevel=0)
+def p_bee():                                     # a brass bee with lit wings
+    foe(117, 'bee', 'prop'); C = Vector((0, 0, .5)); el(GOLD, (.20, .30, .20), C + Vector((0, .16, 0)), m=METAL, n=12, r=8); el(GUN_D, (.17, .17, .17), C + Vector((0, -.16, .02)), m=METAL); [lathe(GUN_D, [(.185, -.03), (.215, -.02), (.215, .02), (.185, .03)], C + Vector((0, y, 0)), (90, 0, 0), 12, bevel=0) for y in (.10, .22)]
+    for s in (1, -1): slab(VIO, [(0, 0), (.16, -.06), (.44, .06), (.48, .22), (.30, .28), (.08, .14)], .02, C + Vector((s * .08, .02, .14)), (18, 0, 0 if s > 0 else 180), m=GLOW, bevel=0); el(VIO, (.05, .05, .065), C + Vector((s * .10, -.28, .05)), m=GLOW, n=7, r=5); horn(GUN_D, [C + Vector((s * .05, -.28, .14)), C + Vector((s * .10, -.40, .24))], [.02, .012], 5, METAL)
+    horn(GUN_W, [C + Vector((0, .42, 0)), C + Vector((0, .58, -.05))], [.05, .005], 6, METAL)
+def p_leaf():                                    # a leaf of healing light on a brass vein
+    foe(118, 'leaf', 'prop'); slab(VIO, [(0, .10), (.20, .30), (.26, .54), (.16, .80), (0, 1.), (-.16, .80), (-.26, .54), (-.20, .30)], .05, (0, 0, 0), m=GLOW, bevel=.012); horn(GOLD, [(0, -.0, 0), (.02, -.0, .30), (-.01, 0, .60), (0, 0, .92)], [.035, .035, .028, .008], 6, METAL)
+    for z, w in ((.32, .13), (.50, .17), (.67, .11)): [horn(GOLD, [(0, 0, z), (s * w, 0, z + .13)], [.020, .008], 5, METAL) for s in (1, -1)]
+def p_hammer():                                  # the great forge hammer, for slams and twin strikes
+    foe(119, 'hammer', 'prop'); lathe(LEATH, [(0, .02), (.040, .02), (.046, .58), (0, .60)], (0, 0, 0), n=8, m=SKIN); lathe(GOLD, [(0, -.03), (.06, 0), (.06, .05), (0, .07)], (0, 0, 0), n=8)
+    bx(GUN, (.62, .30, .30), (0, 0, .78), bevel=.035); [bx(GUN_W, (.12, .36, .36), (s * .32, 0, .78), bevel=.03) for s in (1, -1)]; [bx(GOLD, (.05, .325, .325), (s * .22, 0, .78), bevel=.012) for s in (1, -1)]; bx(GOLD_D, (.16, .18, .40), (0, 0, .78), bevel=.02)
+    for s in (1, -1): slab(VIO, [(-.07, .78), (0, .70), (.07, .78), (0, .86)], .03, (0, s * .155, 0), m=GLOW, bevel=0)
+    for z in (.16, .32, .48): lathe(GOLD_D, [(.044, -.018), (.062, -.01), (.062, .01), (.044, .018)], (0, 0, z), n=8, bevel=0)
+def p_bell():                                    # Bohdan's bell, crowned, with a lit rim
+    foe(120, 'bell', 'prop'); lathe(GOLD, [(0, .84), (.16, .82), (.23, .70), (.27, .42), (.36, .18), (.44, .08), (.44, .03), (.37, .03), (.30, .14), (0, .16)], (0, 0, 0), n=18); lathe(VIO, [(.375, .155), (.40, .16), (.42, .115), (.40, .105), (.375, .155)], (0, 0, 0), n=18, m=GLOW, bevel=0)
+    for z, r in ((.66, .245), (.38, .285)): lathe(GOLD_D, [(r - .02, -.02), (r + .02, -.015), (r + .02, .015), (r - .02, .02)], (0, 0, z), n=18, bevel=0)
+    ring(GUN_W, .09, .032, (0, 0, .90), 12); lathe(GUN_D, [(0, -.02), (.07, 0), (.08, .06), (.03, .12), (0, .20)], (0, 0, 0), n=8)
+    for i in range(4): a = math.tau * (i + .5) / 4; slab(VIO, [(-.04, 0), (0, -.06), (.04, 0), (0, .06)], .02, (math.cos(a) * .262, math.sin(a) * .262, .53), (0, 0, math.degrees(a) + 90), m=GLOW, bevel=0)
+def p_lamp():                                    # a ward lantern that opens into light
+    foe(121, 'lantern', 'prop'); lathe(GUN, [(0, 0), (.24, 0), (.26, .07), (.17, .13), (0, .13)], (0, 0, 0), n=6); lathe(VIO, [(0, .14), (.15, .18), (.19, .40), (.13, .62), (0, .66)], (0, 0, 0), n=8, m=GLOW, bevel=0); lathe(GUN, [(.27, .64), (.24, .70), (.08, .86), (0, .88), (0, .64)], (0, 0, 0), n=6); ring(GOLD, .06, .02, (0, 0, .93), 10)
+    for i in range(6): a = math.tau * i / 6; d = Vector((math.cos(a), math.sin(a), 0)); horn(GOLD, [d * .22 + Vector((0, 0, .08)), d * .27 + Vector((0, 0, .36)), d * .24 + Vector((0, 0, .66))], [.024, .020, .024], 5, METAL)
+def p_stake():                                   # a sharpened stake, bound in iron, for a palisade
+    foe(122, 'stake', 'prop'); q = random.Random(9)
+    for x, h, r in ((-.17, .84, .085), (0, 1., .095), (.17, .88, .085)): lathe((.44, .30, .19), [(0, 0), (r, 0), (r * 1.06, h * .4), (r * .96, h * .76), (0, h)], (x, q.uniform(-.02, .02), 0), (0, 0, q.uniform(0, 40)), 7, SKIN, .008)
+    for z in (.24, .58): bx(GUN_W, (.56, .22, .065), (0, 0, z), bevel=.012); [rivet(GOLD, (x, -.112, z), k=.022) for x in (-.17, 0, .17)]
+    slab(VIO, [(-.03, .40), (0, .33), (.03, .40), (0, .47)], .24, (0, 0, 0), m=GLOW, bevel=0)
+def p_ice():                                     # a clump of frost that holds a foe where it stands
+    foe(123, 'frost', 'prop'); q = random.Random(5)
+    for i in range(7): a = math.tau * i / 7; d = Vector((math.cos(a), math.sin(a), 0)); cry(d * .16, d * q.uniform(.30, .46) + Vector((0, 0, q.uniform(.42, .85))), q.uniform(.07, .12))
+    cry((0, .1, 0), (0, .12, 1.), .13)
+POWERS = (p_spike, p_plate, p_blade, p_mine, p_mill, p_harp, p_stone, p_bee, p_leaf, p_hammer, p_bell, p_lamp, p_stake, p_ice)
+
 STORY = (city, cabin, mech, keep, spine, well, crystals, heart, anvil, tin, *[(lambda a=60 + i, k=k: person(a, k, k)) for i, k in enumerate(('bor', 'hordiy', 'eos', 'ferry', 'selma', 'scout'))], book, gate, pit, shardrock)
-SETS = {'loot': (coin, splinter, ore, flask, riftheart, lambda: key(85, 'guildkey', GOLD, (.95, .74, .40), 0), lambda: key(86, 'bridgekey', GUN_W, GOLD, 1), cell, gem, dust, door), 'story': STORY, 'foes': (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True), smith, broker),
+SETS = {'powers': POWERS, 'loot': (coin, splinter, ore, flask, riftheart, lambda: key(85, 'guildkey', GOLD, (.95, .74, .40), 0), lambda: key(86, 'bridgekey', GUN_W, GOLD, 1), cell, gem, dust, door), 'story': STORY, 'foes': (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True), smith, broker),
         'forge': (hearth, smith), 'chests': (lambda: chest(40, 'herochest', 'hero'), lambda: chest(41, 'gearchest', 'gear'), lambda: chest(42, 'reschest', 'res'), dais),
         'gifts': (lambda: gift(44, 'gift', (.52, .13, .20), GOLD, False), lambda: gift(45, 'giftbig', (.36, .22, .62), (.95, .74, .36), True))}   # only for stills (chests.html)   # the Forge screen loads its own small file
 for name, fns in SETS.items():

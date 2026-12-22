@@ -15,6 +15,7 @@ import { heroActor, type HeroActor } from './hero3d';
 import { bodyBox } from './model3d';
 import { load as loadGlb, normalise } from './model3d';
 import { roomLife } from './roomlife';
+import { powers3d, type PowKind, type Powers3D } from './powers3d';
 import { loot3d, hallDoor, type LootKind, type Loot3D } from './loot3d';
 import { loadFoes, smithAt, type FigAct, type FoeFig } from './foes3d';
 
@@ -81,10 +82,12 @@ export interface Room3D {
   /** Where shot i leaves the hero's weapon (v17: the muzzle, bow, crystal or blade tip; the scout's odd shots from the
    *  left pistol): ground point (x, y) under it and its height h, in game px. False without a model. */
   heroHand(out: { x: number; y: number; h: number }, i?: number): boolean;
-  /** v36: the partner. Same terms as hero(); hasMate is false until its model has loaded (then the 2D layer draws it). */
+  /** v37: the rival of a duel. Same terms as hero(); hasMate is false until its model has loaded (then the 2D layer draws it). */
   hasMate: boolean; mateStrike: number;
   mate(x: number, y: number, dx: number, dy: number, moving: boolean, attack: boolean, pace: number, dt: number, vx: number, vy: number, ax: number, ay: number): boolean;
   mateHand(out: { x: number; y: number; h: number }, i?: number): boolean;
+  /** the rival has fallen: it leaves the hall */
+  mateOut(): void;
   /** v16: the room's look for a decade of the floor (0..4): floor tint, wall trim, rune and light colour. dark: a dark room. */
   theme(decade: number, dark: boolean): void;
   /** v16: a bridge over the void: only |x - centre| < half game px is floor (0: the whole room). */
@@ -94,6 +97,8 @@ export interface Room3D {
   /** v36: what lies on the floor or flies to the hero, at game (x, y) and h game px above it. hasLoot is false until its
    *  models have loaded (then the 2D layer draws it). k: size 0..1; tilt: 0 a coin lies flat, 1 it stands. */
   hasLoot: boolean; loot(kind: LootKind, x: number, y: number, h: number, k: number, spin: number, tilt: number): void;
+  /** v37: a superpower's things at game (x, y), h game px up, `size` game px tall. hasPow is false until their models load. */
+  hasPow: boolean; pow(kind: PowKind, hue: number, x: number, y: number, h: number, size: number, yaw: number, pitch?: number, roll?: number): void;
   gate(down: number, lit: number, open: boolean, run: number): void;
   /** v35: a friend in the room this frame (20 the forge spirit, 21 the pale broker), its feet at game (x, y), `px` tall, looking
    *  along (dx, dy); near 0..1: the hero stands close. False if there is no figure for it. */
@@ -412,6 +417,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const bars = new THREE.Group(), barGeo = new THREE.BoxGeometry(0.055, 2.9, 0.055).translate(0, 1.45, 0), mBar = new THREE.MeshStandardMaterial({ color: 0x8a7440, roughness: 0.45, metalness: 0.8 }); mats.push(mBar);
   for (let i = 1; i < 5; i++) { const b = new THREE.Mesh(barGeo, mBar); b.position.set(gx0 + (gx1 - gx0) * i / 5, 0, wallFront - 0.2); bars.add(b); }
   scene.add(bars);
+  let pows: Powers3D | null = null, powKit: Awaited<typeof lootKitP> = null;
+  void loadFoes(inkPx, 'powers').then(k => { if (!k) return; if (gone3) { k.dispose(); return; } powKit = k; pows = powers3d(scene, k); }).catch(() => { /* the 2D rings stay */ });
   let loot: Loot3D | null = null, door: ReturnType<typeof hallDoor> | null = null, lootKit: Awaited<typeof lootKitP> = null, gone3 = false;
   void lootKitP.then(k => { if (!k) return; if (gone3) { k.dispose(); return; } lootKit = k; loot = loot3d(scene, k); door = hallDoor(scene, k, (gx0 + gx1) / 2, wallFront - 0.36, pal.accent); bars.visible = false; });
 
@@ -870,7 +877,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   }
   // v36: the partner, a second hero who fights beside the first. Loads after the room opens, so it never holds up the start.
   let mate: HeroActor | null = null; const mateHold = new THREE.Group(); mateHold.visible = false; scene.add(mateHold);
-  const mateRing = newDecal(); { const u = (mateRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#ffb35a'); u.uFill.value = 0.1; u.uProg.value = 0; u.uLine.value = 0.8; u.uEdge.value.set(0.09, 0); mats.push(mateRing.material as THREE.ShaderMaterial); }
+  const mateRing = newDecal(); { const u = (mateRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#ff4f7d'); u.uFill.value = 0.16; u.uProg.value = 0; u.uLine.value = 0.8; u.uEdge.value.set(0.09, 0); mats.push(mateRing.material as THREE.ShaderMaterial); }
   mateRing.visible = false;
   if (o.mateModel) heroActor(o.mateModel, 2, undefined, { run: true }).then(a => { if (!a) return; if (disposed) { a.dispose(); return; } dress(a, mateHold, HERO_PX * 0.94, []); mate = a; }).catch(() => { /* the partner stays a picture */ });
   await Promise.race([chestReady, new Promise(r => setTimeout(r, 3000))]);
@@ -962,6 +969,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       return false;
     },
     get hasMate() { return !!mate; },
+    mateOut() { mateHold.visible = mateRing.visible = false; },
     get mateStrike() { return mate?.strikeAt ?? 0.14; },
     mateHand(out, i = 0) {
       if (!mate) return false;
@@ -984,6 +992,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     boom(x, y) { life.boom(X(x), Z(y)); },
     gate(down, lit, open, run) { gateRun = run; gateLit = lit; door?.set(1 - down); bars.position.y = (1 - down) * 2.75; bars.visible = !door && down > 0.02; mGateGlow.emissiveIntensity = open ? 0.2 + 0.5 * lit : 0; gateLight.intensity = open ? 2.5 + 6 * lit : 0.8; },
     get hasLoot() { return !!loot; },
+    get hasPow() { return !!pows; },
+    pow(kind, hue, x, y, h, size, yaw, pitch = 0, roll = 0) { pows?.add(kind, hue, X(x), H(h), Z(y), H(size), yaw, pitch, roll); },
     loot(kind, x, y, h, k, spin, tilt) { loot?.add(kind, X(x), H(h), Z(y), k, spin, tilt); },
     chestOpen(open) {
       if (!chest || open === chestOpenNow) return; chestOpenNow = open; chestT0 = performance.now(); chestPose(open ? 0 : -1);
@@ -998,7 +1008,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (chestMixer && chestOpenNow) chestMixer.update(1 / 60);
       if (chest?.visible && (chestOpenNow ? chestT < 2.5 : true)) chestPose(chestOpenNow ? (performance.now() - chestT0) / 1000 : -1);
       if (!rmFlicker) { const t = t0 / 1000; for (const c of sconces) { const k = 1 + 0.07 * Math.sin(t * 9 + c.ph) + 0.05 * Math.sin(t * 23 + c.ph * 2); c.l.intensity = c.i0 * k; } }
-      life.tick(t0 / 1000, gateRun, gateLit); loot?.flush(rmFlicker ? 0 : t0 / 1000);
+      life.tick(t0 / 1000, gateRun, gateLit); loot?.flush(rmFlicker ? 0 : t0 / 1000); pows?.flush();
       if (!document.hidden && !lost) renderer.render(scene, camera);
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
@@ -1006,7 +1016,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     debug: () => ({ dist, fz, zLo, zHi, inset, pos: camera.position.toArray(), aspect, scene, camera }),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms: +ms.toFixed(2) }),
     dispose() {
-      if (disposed) return; disposed = true; gone3 = true; loot?.dispose(); door?.dispose(); lootKit?.dispose();
+      if (disposed) return; disposed = true; gone3 = true; loot?.dispose(); door?.dispose(); lootKit?.dispose(); pows?.dispose(); powKit?.dispose();
       ro.disconnect(); actor?.dispose(); mate?.dispose();
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
       for (const r of [...figRecs.values(), ...freeFigs]) { r.f.dispose(); r.ringMat.dispose(); } for (const n of npcs.values()) n.f.dispose(); foeKit?.dispose();
