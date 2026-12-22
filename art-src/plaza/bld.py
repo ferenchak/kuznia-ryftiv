@@ -1,5 +1,6 @@
 """Town buildings that need no code of their own: the Temple of Keys, the Hall of Oaths and the Raid Gate, after their painted sprites.
 Run: python3 bld.py <out dir> <vault|hall|gate|market|tower|sluice|relics>    writes <name>.blend and <name>.json; plaza3d.ts plays what the json says.
+Bake the four quiet ones (market, tower, sluice, relics) at 1024, the rest at 1536.
 Each has one moment in the 12 s loop: the Temple's crown opens and its key turns, the Hall's bell rings, the Gate floods."""
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -217,10 +218,10 @@ def market():
     for i in range(n):
         x = -(W + .5) / 2 + w * (i + .5)
         for q in range(3):               # each strip sags a little between ridge and rail
-            t0, t1 = q / 3, (q + 1) / 3; sag = lambda t: -.16 * math.sin(math.pi * t)
+            t0, t1 = q / 3, (q + 1) / 3; sag = lambda t: -.34 * math.sin(math.pi * t)
             a, b = [Vector((x, D / 2 - t * (D + .42), HB + .24 - t * (HB - HF + .40) + sag(t))) for t in (t0, t1)]; d = b - a
             S.append(box('aw', w - .012, d.length + .03, .07, RD if i % 2 == 0 else CR, M=A @ T(*((a + b) / 2), rx=math.atan2(-d.z, -d.y)), bevel=.012, jitter=.05))
-        cloth(f'val{i}', A @ T(x, -D / 2 - .42, HF - .16), w, .52, RD if i % 2 == 0 else CR, trim=RD if i % 2 == 0 else CR, wave=.16); MOV[f'val{i}'] = 1; HANG.append(f'val{i}'); move(f'val{i}', 'cloth', a=.75, c=4, p=-i * .7)
+        cloth(f'val{i}', A @ T(x, -D / 2 - .42, HF - .16), w, .66, RD if i % 2 == 0 else CR, trim=RD if i % 2 == 0 else CR, wave=.30); MOV[f'val{i}'] = 1; HANG.append(f'val{i}'); move(f'val{i}', 'cloth', a=.75, c=4, p=-i * .7)
     # goods: a tilted tray of fruit, crates, barrels, a side roof
     TR = A @ T(.35, -1.55, .15); S.append(box('tb', 1.75, .95, .55, WOOD_D, M=TR, bevel=.03, kind=.5)); Q = TR @ T(0, -.05, .58, rx=.42); S.append(box('tray', 1.85, 1.05, .16, WOOD, M=Q, bevel=.03, kind=.5))
     for i in range(6):
@@ -236,8 +237,8 @@ def market():
         P = A @ Vector((x, -D / 2 - .62, HF - .62)); ln, lg = [], []; lantern(ln, lg, T(0, 0, -.86), c, 1.9); ln.append(tube('ch', [(0, 0, 0), (0, 0, -.28)], .025, IRON, n=5, bevel=0)); o = part(f'lan{i}', ln); o.location = P
         g = join(lg, f'glow_lan{i}'); g.parent = o; move(f'lan{i}', 'swing', ax='x', a=.10, c=4, p=i * 1.9); move(f'lan{i}', 'swing', ax='y', a=.07, c=3, p=i)
     # the goods lift: a crate on a ring of light comes down to the roof, and a trade is struck
-    LZ = F0 + 6.6; cr = []; crate(T(0, 0, -.35), .92, .72, cr); cr.append(revolve('lr', [(.80, -.55), (.98, -.55), (.98, -.42), (.80, -.42)], BRASS, n=20, bevel=0, cap=False)); L_ = part('lift', cr); L_.location = (1.15, .5, LZ); g = revolve('glow_lift', [(.60, -.50), (.80, -.50), (.80, -.46), (.60, -.46)], (1, 1, 1), n=20, bevel=0, cap=False, material='tech'); g.parent = L_
-    move('lift', 'bob', ax='z', a=.13, c=3); move('lift', 'spin', ax='z', c=1); move('lift', 'rise', ax='z', a=-.75, on=[150, 196, 262, 312])
+    LZ = F0 + 7.05; cr = []; crate(T(0, 0, -.35), .92, .72, cr); cr.append(revolve('lr', [(1.08, -.55), (1.22, -.55), (1.22, -.42), (1.08, -.42)], BRASS, n=20, bevel=0, cap=False)); L_ = part('lift', cr); L_.location = (1.15, .5, LZ); g = revolve('glow_lift', [(.66, -.50), (1.08, -.50), (1.08, -.46), (.66, -.46)], (1, 1, 1), n=20, bevel=0, cap=False, material='tech'); g.parent = L_
+    move('lift', 'bob', ax='z', a=.13, c=3); move('lift', 'spin', ax='z', c=1); move('lift', 'rise', ax='z', a=-1.0, on=[150, 196, 262, 312])
     cn = part('coin', [revolve('cn', [(0, -.07), (.46, -.07), (.50, 0), (.46, .07), (0, .07)], (.90, .68, .30), n=20, M=T(rx=math.pi / 2), bevel=0), revolve('cr', [(.34, -.10), (.40, -.10), (.40, .10), (.34, .10)], (.96, .80, .42), n=20, M=T(rx=math.pi / 2), bevel=0, cap=False), box('cs', .13, .21, .36, (.96, .80, .42), M=T(0, 0, -.18), bevel=0)]); cn.scale = (1.7,) * 3; cn.location = (-1.25, -.6, F0 + 5.7)
     move('coin', 'grow', on=[196, 216, 268, 296]); move('coin', 'rise', ax='z', a=.55, on=[196, 236, 268, 300]); move('coin', 'swing', ax='z', a=.75, c=5)
     J['beat'] = [190, 212, 262, 306]; cp = A @ Vector((0, -.5, 1.9)); lamp([round(v, 2) for v in cp], WARM, 1.1, fl=.08, hit=.8); p = A @ Vector((-W / 2, -D / 2 - .7, 1.4)); lamp([round(v, 2) for v in p], CYAN, .7, fl=.05); p = A @ Vector((W / 2, -D / 2 - .7, 1.4)); lamp([round(v, 2) for v in p], VIO, .8, fl=.05); lamp([1.1, .6, LZ - .9], CYAN, .22, hit=.3)
@@ -289,7 +290,7 @@ def sluice():
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=s_)
         for v in bm.verts: v.co *= rnd.uniform(.82, 1.14)
         return bm
-    for i in range(20): rock(rnd.uniform(.20, .32), Q @ T(-LN / 2 + .35 + i * (LN - .5) / 20, rnd.uniform(-.48, .48), .16))
+    for i in range(30): rock(rnd.uniform(.20, .32), Q @ T(-LN / 2 + .35 + i * (LN - .5) / 30, rnd.uniform(-.48, .48), .16))
     u = d.normalized(); 
     for i in range(5):                   # the riding pieces: two of them carry crystal
         o = []; rock(.36, T(), ORE, o); r = part(f'ore{i}', o); P = Q @ Vector((LN / 2 - .15, (-.30, .28, -.02, .34, -.24)[i], .44)); r.location = P
@@ -313,12 +314,12 @@ def sluice():
     S.append(tube('bank', [Vector((x, y, F0 + .08)) for x, y in pool], .15, STONE_D, n=5, bevel=0, closed=True, kind=1))
     # the wheel, and the fall that drives it
     WY = math.atan2(-.93, -.36); C = Vector((1.15, -1.05, F0 + 1.62)); R0 = 1.42; w = []
-    for x in (-.30, .30): w.append(tube('rim', [(x, R0 * math.cos(q), R0 * math.sin(q)) for q in (2 * math.pi * i / 20 for i in range(20))], .11, (.62, .44, .24), n=4, bevel=0, closed=True, side=Vector((1, 0, 0)), kind=.5))
+    for x in (-.30, .30): w.append(tube('rim', [(x, R0 * math.cos(q), R0 * math.sin(q)) for q in (2 * math.pi * i / 20 for i in range(20))], .15, (.66, .47, .26), n=4, bevel=0, closed=True, side=Vector((1, 0, 0)), kind=.5))
     for i in range(10):
-        M = T(rx=2 * math.pi * i / 10); w.append(box('pad', .80, .10, .46, (.66, .48, .27), M=M @ T(0, 0, R0 - .20), bevel=.02, kind=.5))
+        M = T(rx=2 * math.pi * i / 10); w.append(box('pad', .90, .14, .50, (.70, .48, .27), M=M @ T(0, 0, R0 - .20), bevel=.02, kind=.5))
         if i % 2 == 0:
-            for x in (-.30, .30): w.append(box('spk', .09, .12, R0, WOOD, M=M @ T(x, 0, 0), bevel=0, kind=.5))
-    w.append(revolve('hub', [(0, -.52), (.18, -.52), (.26, -.40), (.26, .40), (.18, .52), (0, .52)], BRASS, n=12, M=T(ry=math.pi / 2), bevel=0)); wh = part('wheel', w); wh.location = C; wh.rotation_euler = (0, 0, WY); ax = Vector((math.cos(WY), math.sin(WY), 0)); move('wheel', 'spin', d=[round(v, 4) for v in ax], c=2)
+            for x in (-.30, .30): w.append(box('spk', .12, .16, R0, WOOD, M=M @ T(x, 0, 0), bevel=0, kind=.5))
+    w.append(revolve('hub', [(0, -.52), (.18, -.52), (.26, -.40), (.26, .40), (.18, .52), (0, .52)], BRASS, n=12, M=T(ry=math.pi / 2), bevel=0)); wh = part('wheel', w); wh.location = C; wh.rotation_euler = (0, 0, WY); ax = Vector((math.cos(WY), math.sin(WY), 0)); move('wheel', 'spin', d=[round(v, 4) for v in ax], c=-2)   # down with the falling water
     n_ = Vector((-ax.y, ax.x, 0))
     for q in (-1, 1): p = C + ax * q * .72; S.append(tube('wa', [p - n_ * .5 - Vector((0, 0, 1.62)), p, p + n_ * .5 - Vector((0, 0, 1.62))], .11, WOOD_D, n=4, bevel=0, kind=.5))
     fall = [C + n_ * a + Vector((0, 0, z)) for a, z in ((2.30, 1.62), (1.85, 1.64), (1.62, 1.38), (1.56, .4), (1.60, -1.47))]
@@ -359,7 +360,7 @@ def relics():
     rf.append(revolve('rc', [(.46, 1.60), (.50, 1.78), (.26, 1.95), (.30, 2.10), (0, 2.72)], (.58, .42, .24), n=8, bevel=.02)); L_ = part('lid', rf, hang=False); L_.location = (0, 0, ZR); move('lid', 'rise', ax='z', a=.72, on=[156, 198, 262, 312]); move('lid', 'spin', ax='z', a=.7854, on=[156, 230, 246, 330])
     # three relics keep watch round the spire
     KZ = ZR + 2.35; hb = part('orbit', [revolve('o0', [(0, -.02), (.02, 0), (0, .02)], BRASS, n=4, bevel=0)]); hb.location = (0, 0, KZ); gl = []
-    for i in range(3): a = i * 2.0944; gl.append(revolve('sh', [(0, -.52), (.27, 0), (0, .52)], (1, 1, 1), n=5, M=T(1.35 * math.cos(a), 1.35 * math.sin(a), .12 * (i - 1), rx=.25), bevel=0, material='rune'))
+    for i in range(3): a = i * 2.0944; gl.append(revolve('sh', [(0, -.66), (.33, -.05), (.24, .22), (0, .62)], (1, 1, 1), n=5, M=T(1.35 * math.cos(a), 1.35 * math.sin(a), .12 * (i - 1), rx=.25), bevel=0, material='rune'))
     g = join(gl, 'glow_orbit'); g.parent = hb; move('orbit', 'spin', ax='z', c=2); move('orbit', 'bob', ax='z', a=.12, c=3); move('orbit', 'rise', ax='z', a=.62, on=[156, 198, 262, 312])
     lantern(S, G, T(-3.05, -3.0, F0), 'rune', 1.6); lantern(S, G, T(3.05, -3.0, F0), 'tech', 1.6)
     J['beat'] = [180, 206, 258, 306]; lamp([0, -3.5, F0 + 1.7], VIO, 1.15, fl=.06, hit=.8); lamp([-2.6, -2.9, F0 + 1.7], WARM, .7, fl=.1); lamp([2.6, -2.9, F0 + 1.7], WARM, .7, fl=.1); lamp([0, -1.6, ZR + .3], VIO, .25, hit=2.0)
