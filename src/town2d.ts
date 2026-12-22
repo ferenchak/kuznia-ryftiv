@@ -156,6 +156,7 @@ export function createTown(opts: TownOpts): Town | null {
     for (const o of had) { unlive(o); o.el.style.opacity = ''; }
     if (!had.length) shed();
   }
+  let rich = innerWidth > 480 && (navigator.hardwareConcurrency || 4) >= 6, behind = 0;
   let gap = 16, lite = 0, turnNo = 0; // the usual time between frames. 1: the plazas share the frames by halves; 2: they take turns
   function drawPlazas(t: number) {
     if (document.querySelector('.modal')) return; // a sheet covers the Town
@@ -165,7 +166,7 @@ export function createTown(opts: TownOpts): Town | null {
       const x = o.el.offsetLeft + tx, w = o.el.offsetWidth, h = w * (o.def?.ar ?? 1), y = o.el.offsetTop - h + ty; return !(x > W0 || x + w < 0 || y > H0 || y + h < 0); }); // only what is in sight takes a turn
     if (lite < 2) turnNo++;
     // half of them each frame when time is short; on a phone the quieter places always share, unless their moment is on
-    let n = 0; const share = W0 <= 480 ? 3 : 2, half = live.filter((o, i) => !lite ? liveRank(o.key) < 3 && !(W0 <= 480 && CALM.has(o.key)) || (o.live as import('./plaza3d').Plaza).busy() || (CALM.has(o.key) ? (turnNo + i) % 2 : (n++ + turnNo) % share) === 0 : (i + turnNo) % 2 === 0);
+    let n = 0; const share = 2, half = live.filter((o, i) => !lite && rich ? liveRank(o.key) < 3 || (turnNo + i) % 2 === 0 : !lite ? liveRank(o.key) < 3 && !(W0 <= 480 && CALM.has(o.key)) || (o.live as import('./plaza3d').Plaza).busy() || (CALM.has(o.key) ? (turnNo + i) % 2 : (n++ + turnNo) % share) === 0 : (i + turnNo) % 2 === 0);
     for (const o of rd() || live.length < 2 ? live : lite === 2 ? (live.length > 2 ? [0, 1] : [0]).map(() => live[turnNo++ % live.length]) : half) show(o, o.live as import('./plaza3d').Plaza, t);
   }
 
@@ -315,7 +316,7 @@ export function createTown(opts: TownOpts): Town | null {
       if (p.kind === 'big') o.w = keepGrowth(lv);
       if (def) { o.w *= def.k * def.on(look); if (src) wake.push(o); }
       scaffold(o, !!def && !!src && (p.state === 'building' || p.state === 'ready'));
-      o.el.className = `t2b${def ? ' live' : v29 ? ' v29' : ''} k-${p.kind} st-${p.state}${p.ring ? ' ring' : ''}${!src ? ' none' : ''}${soloKey && soloKey !== p.key ? ' gone' : ''}`;
+      o.el.className = `t2b${def ? ' live' : v29 ? ' v29' : ''} k-${p.kind} st-${p.state}${p.ring ? ' t2on' : ''}${!src ? ' none' : ''}${soloKey && soloKey !== p.key ? ' gone' : ''}`;
     }
     wake.sort((a, b) => liveRank(a.key) - liveRank(b.key)).forEach(goLive); launch();
     for (const [k, o] of spr) if (!seen.has(k)) { unlive(o); o.el.remove(); o.scaf?.remove(); spr.delete(k); }
@@ -423,7 +424,9 @@ export function createTown(opts: TownOpts): Town | null {
     if (lastT) { gap += (Math.min(100, now - lastT) - gap) * 0.12; lite = gap > (lite === 2 ? 41 : 50) ? 2 : gap > (lite ? 22 : 26) ? 1 : 0; } // a 30 or 50 Hz screen settles below these again after a stall
     slow = lite === 2 && lastT && !rd() && !document.querySelector('.modal') ? slow + Math.min(100, now - lastT) : 0; if (slow > 4000 && asked === null) shed();
     lastT = now;
-    if (now - lastP > (lite === 2 ? 62 : 31) || lastP === 0) { lastP = now; drawPlazas((now - t0) / 1000); }
+    // a device that keeps up draws the main places on every frame, the rest on every second; once it falls behind it stays at 30 for this visit
+    if (rich) { behind = gap > 20.5 ? behind + 1 : Math.max(0, behind - 1); if (behind > 45) rich = false; }
+    if (now - lastP > (lite === 2 ? 62 : rich ? 14 : 31) || lastP === 0) { lastP = now; drawPlazas((now - t0) / 1000); }
     if (!rd() || labelsDirty) raf = requestAnimationFrame(tick);
   }
   const onVis = () => { lastT = 0; if (!document.hidden) kick(); };
@@ -564,7 +567,7 @@ export function createTown(opts: TownOpts): Town | null {
     },
     levelUp(key, stageUp) {
       const o = spr.get(key), f = at.get(key); if (!f) return;
-      if (o && !rd()) { o.el.classList.remove('drop'); void o.el.offsetWidth; o.el.classList.add('drop'); setTimeout(() => o.el.classList.remove('drop'), 900); }
+      if (o && !rd()) { o.el.classList.remove('t2land'); void o.el.offsetWidth; o.el.classList.add('t2land'); setTimeout(() => o.el.classList.remove('t2land'), 900); }
       const ring = document.createElement('i'); ring.className = `t2ring${stageUp ? ' big' : ''}`; ring.style.setProperty('--x', String(f[0])); ring.style.setProperty('--y', String(f[1]));
       marks.appendChild(ring); setTimeout(() => ring.remove(), rd() ? 500 : 1100);
       glow?.flash(f, stageUp ? 0xffd15c : 0x2bd4c8); if (!rd()) touched = { key, at: performance.now() + 500 }; kick(); // it settles, then shows what it does
@@ -643,7 +646,7 @@ export function createTown(opts: TownOpts): Town | null {
       if (key) { for (const o of spr.values()) { o.el.classList.toggle('gone', o.key !== key); o.scaf?.classList.toggle('gone', o.key !== key); } return; }
       [...spr.values()].sort((a, b) => a.foot[1] - b.foot[1]).forEach((o, i) => {
         o.scaf?.classList.remove('gone'); if (rd()) { o.el.classList.remove('gone'); return; }
-        setTimeout(() => { o.el.classList.remove('gone'); o.el.classList.add('drop'); setTimeout(() => o.el.classList.remove('drop'), 900); }, 200 + i * 140);
+        setTimeout(() => { o.el.classList.remove('gone'); o.el.classList.add('t2land'); setTimeout(() => o.el.classList.remove('t2land'), 900); }, 200 + i * 140);
       });
     },
     dispose() {

@@ -117,9 +117,9 @@ function renderer() {
 }
 
 export async function makePlaza(name: string): Promise<Plaza> {
-  const base = `/models/plaza/${name}`, V = '?v=5';
+  const base = `/models/plaza/${name}`, V = '?v=5', J = '?v=6';
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-  const [gltf, track, map] = await Promise.all([loader.loadAsync(`${base}.glb${V}`), fetch(`${base}.json${V}`).then(r => r.json() as Promise<Track>), new THREE.TextureLoader().loadAsync(`${base}.webp${V}`)]);
+  const [gltf, track, map] = await Promise.all([loader.loadAsync(`${base}.glb${V}`), fetch(`${base}.json${J}`).then(r => r.json() as Promise<Track>), new THREE.TextureLoader().loadAsync(`${base}.webp${V}`)]);
   map.flipY = false; map.colorSpace = THREE.NoColorSpace; map.anisotropy = 4; map.generateMipmaps = true;
   const keep = track.kind === 'keep', bld = track.kind === 'bld', view = track.view ?? VIEW, O: V3 = [0, 0, 0];
   const r = renderer();
