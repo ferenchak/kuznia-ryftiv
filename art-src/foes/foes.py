@@ -359,11 +359,30 @@ def hearth():                                   # the guild's furnace: three got
     on('ring'); [slab(VIO, [(-.05, -.012), (.05, -.012), (.05, .012), (-.05, .012)], .012, C + Vector((math.cos(a) * .47, math.sin(a) * .47, .012)), (90, 0, math.degrees(a) + 90), GLOW, 0) for a in [math.tau * i / 12 for i in range(12)]]
 
 
+def rivet(col, at, rot=(90, 0, 0), k=.018): lathe(col, [(0, k * .9), (k * .7, k * .65), (k, 0)], at, rot, 7, bevel=0)
+def fittings(kind, W, D, Z, MAIN, TRIM, EDGE, m):   # what a rich chest wears: framed panels, corner plates with rivets, claw feet, side rings
+    on('body'); DK = tuple(c * .58 for c in MAIN)
+    for s in (1, -1):                            # the ends: a sunk panel, a boss and a ring to carry it by
+        x = s * (W + .008); bx(DK, (.03, D * 1.24, Z * .44), (x, 0, Z * .52), m=m, bevel=.008); [bx(EDGE, (.035, D * 1.34, .025), (x, 0, Z * .52 + k * Z * .235), bevel=.005) for k in (1, -1)]; [bx(EDGE, (.035, .025, Z * .47), (x, k * D * .64, Z * .52), bevel=.005) for k in (1, -1)]
+        lathe(TRIM, [(.07, 0), (.075, .02), (.03, .04), (0, .045)], (s * (W + .02), 0, Z * .66), (0, s * 90, 0), 8); horn(EDGE, [(s * (W + .065), math.sin(a) * .115, Z * .66 - .10 + math.cos(a) * .10) for a in [math.tau * i / 12 for i in range(13)]], [.017] * 13, 6, METAL)
+    for sx in (1, -1):
+        for sy in (1, -1):                       # a stepped plate on every corner, three rivets, and a claw that grips the ground
+            x, y = sx * (W - .02), sy * (D - .02); bx(EDGE, (.165, .165, .05), (x, y, Z - .075), bevel=.012); bx(EDGE, (.165, .165, .045), (x, y, .20), bevel=.012); bx(TRIM, (.10, .15, .20), (x, y, Z * .56), taper=.86, bevel=.02)
+            for z in (.27, .35, .43): rivet(EDGE, (x, y + sy * .068, z), (90 if sy < 0 else -90, 0, 0)); rivet(EDGE, (x + sx * .068, y, z), (0, sx * 90, 0))
+            horn(EDGE, [(x + sx * .02, y + sy * .02, .09), (x + sx * .09, y + sy * .09, .06), (x + sx * .10, y + sy * .10, -.0)], [.05, .042, .014], 6, METAL)
+def lidwork(P, W, D, Z, TRIM, EDGE, xs):         # raised rims and rivets along the straps of the lid
+    on('lid')
+    for x, w in xs:
+        for (y0, z0), (y1, z1) in zip(P, P[1:]):
+            a = math.atan2(z1 - z0, y1 - y0); L = math.hypot(z1 - z0, y1 - y0); n = Vector((0, -math.sin(a), math.cos(a))); c = Vector((0, (y0 + y1) / 2, (z0 + z1) / 2))
+            for k in (1, -1): bx(TRIM, (.016, L + .02, .024), c + n * .046 + Vector((x + k * w / 2, 0, 0)), (math.degrees(a), 0, 0), bevel=.004)
+            for u in ((-.28, .28) if L > .2 else (0,)): rivet(EDGE, c + n * .038 + Vector((x, u * L * math.cos(a), u * L * math.sin(a))), (math.degrees(a), 0, 0), .02)
+
 def chest(art, name, kind):                     # a chest that really opens: hollow body, a lid of plates on a hinge, a dial lock with three bolts
     foe(art, name, 'chest'); W, D, Z = .66, .43, .54; bone('body', 'root', (0, 0, 0)); bone('lid', 'body', (0, D, Z)); bone('lock', 'lid', (0, -D - .06, Z + .02)); bone('dial', 'lock', (0, -D - .06, Z + .02))
     for i in range(3): bone(f'b{i}', 'lock', (0, -D - .06, Z + .02))
     bone('light', 'body', (0, 0, .47)); bone('gear', 'body', (-.40, -D, .24)); bone('gear2', 'body', (.40, -D, .24))
-    MAIN, TRIM, EDGE, m = {'hero': ((.33, .28, .58), GOLD, (.93, .74, .40), METAL), 'gear': ((.27, .32, .45), (.58, .62, .74), GOLD, METAL), 'res': ((.36, .22, .15), GOLD_D, GOLD, SKIN)}[kind]
+    MAIN, TRIM, EDGE, m = {'hero': ((.43, .35, .74), GOLD, (.93, .74, .40), METAL), 'gear': ((.35, .42, .60), (.58, .62, .74), GOLD, METAL), 'res': ((.47, .29, .19), GOLD_D, GOLD, SKIN)}[kind]
     on('body'); t = .07
     for y in (-D + t / 2, D - t / 2): bx(MAIN, (W * 2, t, Z - .10), (0, y, .10 + (Z - .10) / 2), m=m, bevel=.015)
     for x in (-W + t / 2, W - t / 2): bx(MAIN, (t, D * 2 - .02, Z - .10), (x, 0, .10 + (Z - .10) / 2), m=m, bevel=.015)
@@ -383,9 +402,15 @@ def chest(art, name, kind):                     # a chest that really opens: hol
     shell(MAIN, (0,), W * 2, -.02, .05, m); shell(TRIM, (-W + .04, W - .04), .12, .015, .05, METAL); shell(EDGE, (-.30, .30), .055, .012, .045, METAL)
     for x in (-W + .03, W - .03): slab(MAIN, [(y * .97, z) for y, z in P], .05, (x, 0, 0), (0, 0, 90), m=m, bevel=.01)
     [bx(EDGE, (W * 2 + .07, .05, .05), (0, s * (D + .005), Z + .03)) for s in (1, -1)]
+    fittings(kind, W, D, Z, MAIN, TRIM, EDGE, m); DK2 = tuple(c * .62 for c in MAIN); lidwork(P, W, D, Z, TRIM, EDGE, [(-.30, .062), (.30, .062), (-W + .04, .115), (W - .04, .115)])
     # the lock
     C = Vector((0, -D - .06, Z + .02)); on('lock'); lathe(TRIM, [(0, -.05), (.17, -.05), (.185, -.02), (.18, .025), (.15, .035), (0, .035)], C, (90, 0, 0), 12)
-    on('dial'); lathe(EDGE, [(.095, .03), (.14, .035), (.14, .07), (.095, .075), (.095, .03)], C, (90, 0, 0), 14); lathe(VIO, [(.092, .035), (.07, .075), (0, .095)], C, (90, 0, 0), 6, GLOW, 0)
+    for i in range(24): a = math.tau * i / 24; bx(EDGE if i % 2 else GUN_W, (.022 if i % 6 == 0 else .013, .014, .010 if i % 2 else .006), C + Vector((math.cos(a) * .162, -.040, math.sin(a) * .162)), (0, -math.degrees(a), 0), bevel=0)   # the scale the dial is set by
+    for i in range(6): a = math.tau * (i + .5) / 6; rivet(GOLD_D, C + Vector((math.cos(a) * .176, -.018, math.sin(a) * .176)), k=.013)
+    on('dial'); lathe(EDGE, [(.100, .03), (.142, .035), (.146, .055), (.134, .078), (.108, .075), (.100, .03)], C, (90, 0, 0), 20); lathe(VIO, [(.094, .035), (.072, .070), (0, .092)], C, (90, 0, 0), 8, GLOW, 0)
+    for i in range(6):                           # the rose in front of the light: six leaves round a stud
+        a = math.tau * i / 6; d = Vector((math.cos(a), 0, math.sin(a))); horn(EDGE, [C + d * .022 + Vector((0, -.094, 0)), C + d * .062 + Vector((0, -.094, 0)), C + d * .105 + Vector((0, -.066, 0))], [.007, .011, .007], 5, METAL)
+    lathe(EDGE, [(.030, .085), (.026, .102), (0, .112)], C, (90, 0, 0), 8, bevel=.004); [bx(EDGE, (.034, .026, .030), C + Vector((math.cos(a) * .152, -.055, math.sin(a) * .152)), (0, -math.degrees(a), 0), .8, bevel=.005) for a in [math.tau * i / 8 for i in range(8)]]
     for i in range(3): a = math.tau * i / 3 + math.pi / 2; bx(GUN_D, (.05, .03, .04), C + Vector((math.cos(a) * .118, -.075, math.sin(a) * .118)), (0, -math.degrees(a), 0), bevel=.005)
     for i in range(3):
         a = math.tau * i / 3 - math.pi / 6; on(f'b{i}'); d = Vector((math.cos(a), 0, math.sin(a))); bx(GUN_W, (.20, .055, .07), C + d * .22 + Vector((0, -.015, 0)), (0, -math.degrees(a), 0), .92); bx(EDGE, (.05, .075, .10), C + d * .315 + Vector((0, -.015, 0)), (0, -math.degrees(a), 0))
@@ -397,16 +422,29 @@ def chest(art, name, kind):                     # a chest that really opens: hol
     arch = lambda w, h: [(-w, 0), (w, 0), (w, h * .55), (w * .66, h * .82), (0, h), (-w * .66, h * .82), (-w, h * .55)]
     if kind == 'hero':
         on('body')
-        for x in (-.40, .40): slab(EDGE, arch(.135, .32), .03, (x, -D - .008, .16), bevel=.008); slab(VIO, arch(.095, .25), .03, (x, -D - .02, .185), m=GLOW, bevel=0); bx(EDGE, (.018, .03, .26), (x, -D - .035, .30), bevel=.004)
-        on('lid'); lathe(EDGE, [(.03, 0), (.06, .02), (.03, .06), (.045, .09), (0, .15)], (0, 0, Z + .47), n=8)
-        for s in (1, -1): lathe(EDGE, [(.03, 0), (.05, .02), (.025, .05), (0, .12)], (s * (W - .04), 0, Z + .47), n=8); [cry((s * x, 0, Z + .46), (s * (x + .02), 0, Z + .46 + h), .04) for x, h in ((.17, .15), (.27, .11), (.36, .13))]
+        for x in (-.40, .40):                    # two little gothic doors: a stepped frame, two leaves with straps and knobs, light behind the tracery, a stone on the point
+            slab(TRIM, arch(.165, .355), .025, (x, -D - .004, .145), bevel=.006); slab(EDGE, arch(.140, .325), .035, (x, -D - .012, .155), bevel=.008); slab(VIO, arch(.108, .270), .03, (x, -D - .020, .175), m=GLOW, bevel=0); slab(TRIM, [(-.18, 0), (.18, 0), (.16, .03), (-.16, .03)], .07, (x, -D - .02, .125), bevel=.006)
+            for k in (1, -1):
+                slab(GUN_D, [(k * .012, 0), (k * .098, 0), (k * .098, .115), (k * .012, .115)][::k], .02, (x, -D - .036, .180), bevel=.005); slab(MAIN, [(k * .026, .016), (k * .084, .016), (k * .084, .098), (k * .026, .098)][::k], .016, (x, -D - .046, .180), bevel=.005)
+                bx(EDGE, (.052, .016, .014), (x + k * .078, -D - .054, .235), bevel=.003); rivet(EDGE, (x + k * .022, -D - .048, .238), k=.011); horn(EDGE, [(x + k * .10, -D - .04, .300), (x + k * .045, -D - .044, .335), (x, -D - .044, .405)], [.008, .009, .007], 5, METAL)
+            bx(EDGE, (.016, .026, .245), (x, -D - .042, .300), bevel=.004); bx(EDGE, (.21, .024, .016), (x, -D - .042, .300), bevel=.004); lathe(EDGE, [(.034, .0), (.040, .014), (.024, .026), (.024, 0), (.034, 0)], (x, -D - .035, .352), (90, 0, 0), 10, bevel=0); cry((x, -D - .035, .468), (x, -D - .055, .53), .024)
+        slab(DK2, [(-.19, .16), (.19, .16), (.19, .40), (-.19, .40)], .02, (0, -D - .004, 0), m=m, bevel=.006); [slab(GOLD_D, [(0, -.05), (.03, 0), (0, .05), (-.03, 0)], .02, (sx * .12, -D - .018, z), bevel=.004) for sx in (1, -1) for z in (.22, .34)]; cry((0, -D - .02, .20), (0, -D - .045, .33), .035)
+        on('lid'); lathe(EDGE, [(.05, 0), (.085, .02), (.04, .05), (.055, .08), (.03, .11), (0, .20)], (0, 0, Z + .47), n=10); bx(EDGE, (W * 2 - .1, .07, .035), (0, 0, Z + .475), bevel=.008)
+        for s in (1, -1):
+            lathe(EDGE, [(.04, 0), (.06, .02), (.03, .05), (.04, .07), (0, .15)], (s * (W - .04), 0, Z + .47), n=8)
+            for x, h in ((.17, .19), (.27, .14), (.375, .17), (.48, .11)):   # each stone sits in a cup of four claws, with a smaller one leaning on it
+                b = Vector((s * x, 0, Z + .485)); lathe(EDGE, [(.030, -.01), (.050, .012), (.044, .030), (.030, .02), (.030, -.01)], b, n=8, bevel=0); cry(b, b + Vector((s * .02, 0, h)), .040, n=6); cry(b + Vector((s * .02, -.015, 0)), b + Vector((s * .05, -.05, h * .5)), .020)
+                for i in range(4): a = math.tau * (i + .5) / 4; d = Vector((math.cos(a), math.sin(a), 0)); horn(EDGE, [b + d * .044 + Vector((0, 0, .01)), b + d * .052 + Vector((0, 0, .04)), b + d * .034 + Vector((0, 0, .07))], [.011, .009, .003], 5, METAL)
+            for y0, z in ((-D * .80, Z + .235), (D * .80, Z + .235)): slab(VIO, [(-.075, -.018), (.075, -.018), (.055, .018), (-.055, .018)], .012, (s * .45, y0 * 1.035, z + .012), (30 * (-1 if y0 < 0 else 1), 0, 0), GLOW, 0)
     if kind == 'gear':
+        on('body'); [bx(TRIM, (.05, .03, .30), (x, -D - .012, .29), bevel=.006) for x in (-.18, .18)]; [slab(EDGE, [(0, 0), (.10, 0), (.05, .06)], .025, (x, -D - .012, z), bevel=.005) for x, z in ((-.05, .14),)]; slab(DK2, [(-.13, .16), (.13, .16), (.13, .38), (-.13, .38)], .02, (0, -D - .004, 0), m=m, bevel=.006)
+        for k in (1, -1): limb(EDGE, (k * .08, -D - .035, .18), (-k * .07, -D - .035, .34), .012, m=METAL, n=5); slab(GUN_W, [(-.016, 0), (.016, 0), (.012, .09), (0, .12), (-.012, .09)], .012, (-k * .055, -D - .035, .30), (0, k * -43, 0), bevel=.003)   # crossed blades
         for b in ('gear', 'gear2'):
             on(b); c = at_(b) + Vector((0, -.03, 0)); lathe(GOLD_D, [(.055, -.02), (.125, -.025), (.125, .02), (.055, .02), (.055, -.02)], c, (90, 0, 0), 14); lathe(VIO, [(0, .03), (.05, .02), (.052, -.01)], c, (90, 0, 0), 8, GLOW, 0)
             for i in range(9): a = math.tau * i / 9; bx(GOLD, (.045, .04, .04), c + Vector((math.cos(a) * .138, 0, math.sin(a) * .138)), (0, -math.degrees(a), 0), .8, bevel=.004)
         on('lid'); [lathe(EDGE, [(0, .03), (.022, .02), (.024, 0)], (x, y, Z + .315), n=6, bevel=0) for x in (-.50, -.42, .42, .50) for y in (-.16, .16)]; bx(VIO, (.44, .10, .02), (0, 0, Z + .325), m=GLOW, bevel=0); bx(EDGE, (.50, .16, .02), (0, 0, Z + .32))
     if kind == 'res':
-        on('body')
+        on('body'); [rivet(EDGE, (x, -D - .012, z), k=.016) for x in (-.24, -.12, .12, .24) for z in (.20, .33)]; [bx(EDGE, (.05, .03, Z - .16), (x, -D - .006, .32), bevel=.006) for x in (-.30, .30)]; [bx((.27, .16, .11), (.006, .012, .30), (x, -D - .004, .30), m=SKIN, bevel=0) for x in (-.48, -.14, .08, .47)]
         for x, z, dx, l in ((-W + .10, .14, -.06, .24), (-W + .20, .10, -.02, .15), (W - .08, .12, .07, .27), (W - .19, .10, .02, .17), (W - .28, .08, -.02, .10)): cry((x, -D - .04, z), (x + dx, -D - .16, z + l), .055)
         on('lid'); [cry((x, y, Z + .36), (x * 1.12, y * 1.5, Z + .36 + h), .045) for x, y, h in ((.46, .10, .16), (.40, -.06, .10), (-.44, .04, .13))]; bx(VIO, (.05, .012, .30), (0, -.25, Z + .325), (45, 0, 0), m=GLOW, bevel=0)
 
@@ -421,16 +459,28 @@ def dais():                                     # the step the chest stands on: 
         bx(S1, (.17, .11, .46), c + Vector((0, 0, .07)), (0, 0, r), .72, SKIN, .03); bx(GOLD_D, (.19, .13, .05), c + Vector((0, 0, -.10)), (0, 0, r)); slab(VIO, [(-.028, 0), (0, -.03), (.028, 0), (.028, .16), (0, .20), (-.028, .16)], .13, c + Vector((0, 0, .0)), (0, 0, r), GLOW, 0)
 
 
-def gift(art, name, MAIN, TRIM, big):            # a gift casket: lacquered plates, two straps crossing under a rune seal, metal ribbon loops on top
-    foe(art, name, 'chest'); W, Z = .44, .50; bone('body', 'root', (0, 0, 0)); bone('lid', 'body', (0, W + .03, Z)); bone('light', 'body', (0, 0, Z - .08))
-    on('body'); t = .05
-    for s in (1, -1): bx(MAIN, (W * 2, t, Z - .05), (0, s * (W - t / 2), .05 + (Z - .05) / 2), bevel=.02); bx(MAIN, (t, W * 2 - .02, Z - .05), (s * (W - t / 2), 0, .05 + (Z - .05) / 2), bevel=.02); bx(TRIM, (.17, .05, Z - .03), (0, s * (W + .004), Z / 2 + .02)); bx(TRIM, (.05, .17, Z - .03), (s * (W + .004), 0, Z / 2 + .02))
-    bx(TRIM, (W * 2 + .07, W * 2 + .07, .07), (0, 0, .055)); bx(GUN_D, (W * 2 - .06, W * 2 - .06, .04), (0, 0, .10))
-    if big: [cry((sx * (W + .01), sy * (W + .01), .06), (sx * (W + .09), sy * (W + .09), .34), .05) for sx in (1, -1) for sy in (1, -1)]
-    on('lid'); bx(MAIN, (W * 2 + .08, W * 2 + .08, .14), (0, 0, Z + .075), taper=.96, bevel=.025); bx(TRIM, (.19, W * 2 + .11, .15), (0, 0, Z + .078), taper=.97); bx(TRIM, (W * 2 + .11, .19, .15), (0, 0, Z + .078), taper=.97)
-    for a in (0, 1, 2, 3):                       # four loops of the ribbon, each a bent band
-        an = math.tau * a / 4 + math.pi / 4; d = Vector((math.cos(an), math.sin(an), 0)); horn(TRIM, [Vector((0, 0, Z + .16)), d * .16 + Vector((0, 0, Z + .34)), d * .34 + Vector((0, 0, Z + .31)), d * .30 + Vector((0, 0, Z + .19)), Vector((0, 0, Z + .16))], [.035, .055, .06, .05, .03], 6, METAL)
-    lathe(TRIM, [(.0, .0), (.11, .0), (.12, .05), (.09, .09), (0, .10)], (0, 0, Z + .15), n=8); el(VIO, (.07, .07, .06), (0, 0, Z + .245), m=GLOW, n=8, r=4)
+def gift(art, name, MAIN, TRIM, big):            # a gift casket, sister of the chests: the same corners, claws and dial, crossed by metal ribbon under a rune seal
+    foe(art, name, 'chest'); W, Z = .44, .50; EDGE, DK = (.95, .76, .42), tuple(c * .58 for c in MAIN); bone('body', 'root', (0, 0, 0)); bone('lid', 'body', (0, W + .03, Z)); bone('light', 'body', (0, 0, Z - .08))
+    arch = lambda w, h: [(-w, 0), (w, 0), (w, h * .55), (w * .66, h * .82), (0, h), (-w * .66, h * .82), (-w, h * .55)]; on('body'); t = .05
+    for s in (1, -1): bx(MAIN, (W * 2, t, Z - .05), (0, s * (W - t / 2), .05 + (Z - .05) / 2), bevel=.02); bx(MAIN, (t, W * 2 - .02, Z - .05), (s * (W - t / 2), 0, .05 + (Z - .05) / 2), bevel=.02)
+    for k in range(4):                           # every face: two gothic panels with lit runes, and the ribbon standing proud between them
+        M_, q = R((0, 0, 0), (0, 0, 90 * k)), len(F.obs)
+        for x in (-.245, .245): slab(EDGE, arch(.115, .33), .025, (x, -W - .004, .10), bevel=.006); slab(DK, arch(.092, .285), .03, (x, -W - .012, .115), bevel=.005); slab(VIO, [(0, -.055), (.028, 0), (0, .055), (-.028, 0)], .02, (x, -W - .028, .235), m=GLOW, bevel=0); horn(EDGE, [(x - .05, -W - .03, .16), (x, -W - .034, .135), (x + .05, -W - .03, .16)], [.004, .009, .004], 5, METAL)
+        bx(TRIM, (.17, .05, Z - .03), (0, -W - .004, Z / 2 + .02)); [bx(EDGE, (.016, .062, Z - .05), (x, -W - .006, Z / 2 + .02), bevel=.004) for x in (-.088, .088)]; [rivet(EDGE, (0, -W - .028, z), k=.016) for z in (.14, .28, .42)]
+        for o, b in F.obs[q:]: o.data.transform(M_)
+    bx(TRIM, (W * 2 + .08, W * 2 + .08, .07), (0, 0, .055)); bx(EDGE, (W * 2 + .05, W * 2 + .05, .03), (0, 0, .10), bevel=.006); bx(GUN_D, (W * 2 - .06, W * 2 - .06, .04), (0, 0, .11))
+    for sx in (1, -1):
+        for sy in (1, -1):
+            x, y = sx * (W - .015), sy * (W - .015); bx(TRIM, (.10, .10, Z - .04), (x, y, Z / 2 + .02), taper=.94); [bx(EDGE, (.125, .125, .04), (x, y, z), bevel=.01) for z in (.16, Z - .06)]; horn(EDGE, [(x, y, .08), (x + sx * .075, y + sy * .075, .05), (x + sx * .085, y + sy * .085, 0)], [.045, .038, .012], 6, METAL)
+            if big: cry((x + sx * .04, y + sy * .04, .10), (x + sx * .10, y + sy * .10, .38), .045); cry((x + sx * .05, y + sy * .01, .08), (x + sx * .13, y + sy * .03, .24), .03)
+    on('lid'); bx(MAIN, (W * 2 + .08, W * 2 + .08, .11), (0, 0, Z + .06), taper=.97, bevel=.022); bx(EDGE, (W * 2 + .10, W * 2 + .10, .03), (0, 0, Z + .026), bevel=.008); bx(MAIN, (W * 2 - .06, W * 2 - .06, .08), (0, 0, Z + .15), taper=.80, bevel=.022)
+    for a in (0, 90): bx(TRIM, (.19, W * 2 + .115, .125), (0, 0, Z + .072 + a * .00004), (0, 0, a), .97); bx(TRIM, (.18, W * 2 - .02, .09), (0, 0, Z + .152), (0, 0, a), .84); [bx(EDGE, (.016, W * 2 + .125, .135), M_ @ Vector((x, 0, Z + .078 + a * .00004)), (0, 0, a), .97, bevel=.004) for M_ in (Matrix.Rotation(math.radians(a), 4, 'Z'),) for x in (-.098, .098)]
+    for sx in (1, -1):
+        for sy in (1, -1): x, y = sx * (W - .01), sy * (W - .01); bx(EDGE, (.15, .15, .06), (x, y, Z + .10), taper=.8, bevel=.014); lathe(EDGE, [(.028, 0), (.040, .018), (.018, .04), (0, .09)], (x - sx * .01, y - sy * .01, Z + .125), n=8, bevel=0)
+    for k in range(4):                           # four loops of the ribbon with a lit thread down the middle, and two tails
+        an = math.tau * k / 4 + math.pi / 4; d = Vector((math.cos(an), math.sin(an), 0)); L = [Vector((0, 0, Z + .20)), d * .16 + Vector((0, 0, Z + .39)), d * .35 + Vector((0, 0, Z + .37)), d * .31 + Vector((0, 0, Z + .24)), Vector((0, 0, Z + .20))]; horn(TRIM, L, [.035, .058, .064, .052, .03], 7, METAL); horn(EDGE, [p + d * .012 + Vector((0, 0, .045)) for p in L[:3]], [.010, .014, .010], 5, METAL)
+    lathe(TRIM, [(.0, .0), (.125, .0), (.14, .05), (.115, .09), (0, .10)], (0, 0, Z + .20), n=12); lathe(EDGE, [(.085, .085), (.112, .085), (.112, .115), (.085, .115), (.085, .085)], (0, 0, Z + .20), n=16, bevel=0); el(VIO, (.08, .08, .07), (0, 0, Z + .295), m=GLOW, n=10, r=5); [bx(EDGE, (.026, .036, .035), (math.cos(a) * .108, math.sin(a) * .108, Z + .315), (0, 0, math.degrees(a)), .8, bevel=.004) for a in [math.tau * i / 8 for i in range(8)]]
+    if big: [cry((math.cos(a) * .13, math.sin(a) * .13, Z + .24), (math.cos(a) * .22, math.sin(a) * .22, Z + .50), .035) for a in [math.tau * i / 4 for i in range(4)]]
     on('light'); bx(VIO, (W * 2 - .12, W * 2 - .12, .01), (0, 0, Z - .08), m=GLOW, bevel=0)
 
 

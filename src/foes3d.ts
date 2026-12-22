@@ -32,7 +32,7 @@ export interface FoeFig {
 }
 export interface FoeKit { has(art: number): boolean; top(art: number): number; make(art: number): FoeFig; dispose(): void }
 
-const V = 6; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
+const V = 7; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
