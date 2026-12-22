@@ -367,7 +367,7 @@ export function createTown(opts: TownOpts): Town | null {
     for (const [key, el] of labels) {
       const foot = at.get(key); if (!foot || (docking >= 0 && ROCKS[docking].slots.includes(+(slotOf.get(key) ?? '').slice(1)) && slotOf.get(key)![0] === 's')) { el.classList.add('off'); continue; }
       const o = spr.get(key), [fx, fy] = px(foot);
-      const w0 = o?.el.offsetWidth || pw * 0.8, x = fx + tx + (W0 <= 480 && key === 'vault' && landNow() > 0 ? w0 * 0.14 : 0), y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : o.def === WELL ? 0.36 : SMALL.has(key) ? 0.20 : 0.25) : footOf(key, w0) - 6);
+      const w0 = o?.el.offsetWidth || pw * 0.8, x = fx + tx + (W0 <= 480 && key === 'vault' && landNow() > 0 ? w0 * 0.14 : 0), y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : o.def === WELL ? (key === 'plot' ? 0.36 : 0.08) : SMALL.has(key) ? 0.20 : 0.25) : footOf(key, w0) - 6);
       const h = key === 'keep' ? look.keepR * look.iw * s * 0.9 : o?.def ? w0 * 0.72 : o?.el.naturalWidth ? (o.el.offsetWidth * o.el.naturalHeight / o.el.naturalWidth) * 0.9 : pw * 0.5;
       el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
       el.style.setProperty('--h', `${Math.round(h)}px`); el.style.setProperty('--sb', '0px'); el.style.setProperty('--w', `${Math.round(o?.el.offsetWidth ?? pw)}px`);
