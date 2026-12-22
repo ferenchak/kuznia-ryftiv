@@ -47,10 +47,10 @@ function pow(m: RsModel, f: RsFloor) {
 }
 // The ten-room first run can only reach the chests at rooms 5 and 10: the rail shows those two, at half and full.
 function rail(f: RsFloor, first = false) {
-  if (f.locked) return '';
   const chests = first ? f.chests.filter(c => c.at <= 10).map(c => ({ ...c, pos: c.at * 10 })) : f.chests;
   const fill = first ? Math.min(100, f.best * 10) : f.fill;
   const next = chests.find(c => !c.state)?.id; // the next chest to reach gets a brass glow
+  if (f.locked) return `<p class="rs-why">${esc(f.lock)}</p>`;
   return `<div class="rs-rail ${first ? 'short' : ''}"><span class="rs-fill" aria-hidden="true"><i style="width:${fill}%"></i></span>${chests.map((c, i) =>
     `<button class="rs-chest ${c.state} ${c.id === next ? 'next' : ''}" style="--at:${c.pos}%" data-ms="${c.id}" ${c.state === 'ready' ? '' : 'aria-disabled="true"'} aria-label="Room ${c.at} chest, ${esc(c.what)}. ${c.state === 'done' ? 'Claimed' : c.state === 'ready' ? 'Tap to claim' : `Reach room ${c.at}`}"><img src="/img/v38/chest-${i === chests.length - 1 && chests.length > 1 ? 'hero' : i ? 'gear' : 'res'}${c.state === 'done' ? '-open' : ''}-s.webp" alt="" width="48" height="48" decoding="async" draggable="false"><small aria-hidden="true">${c.at}</small></button>`).join('')}</div>`;
 }
@@ -66,7 +66,7 @@ function tunnel(f: RsFloor, i: number, cur: number, d: RsDeps) {
     <span class="rs-spill" aria-hidden="true"></span>
     <div class="rs-mouth"><img class="rs-far" src="${f.art}" alt="" decoding="async" draggable="false" ${Math.abs(i - cur) > 2 ? 'loading="lazy"' : ''}>
       <span class="rs-glow"></span><span class="rs-fog f2"></span><span class="rs-rib r3"></span><span class="rs-rib r2"></span><span class="rs-fog f1"></span><span class="rs-rib r1"></span><span class="rs-shade"></span><span class="rs-rim"></span></div>
-    ${f.locked ? `<span class="rs-lock">${d.svg(d.lock, 26)}<small>${esc(f.lock)}</small></span>` : ''}
+    ${f.locked ? `<span class="rs-lock">${d.svg(d.lock, 34)}</span>` : ''}
   </div>`;
 }
 function side(s: RsSide) {

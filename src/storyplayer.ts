@@ -73,7 +73,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   function start() { if (dead) return; began0 = true; if (ended) { ended = false; t = 0; showPara(0); } playing = true; last = performance.now(); if (audio.readyState && Math.abs(audio.currentTime - t) > 0.2) audio.currentTime = t; audio.muted = isMuted(); const me = loading; audio.play().catch(e => { if (me === loading && (e as Error)?.name !== 'AbortError') silent = true; }); /* a pause or a new chapter also ends a play(): that is no broken file */ controls(); }
   function pause() { playing = false; audio.pause(); controls(); }
   function seek(v: number) { t = v; ended = false; if (audio.readyState) audio.currentTime = Math.min(v, (audio.duration || v + 1) - 0.05); let i = 0; while (i < parts[k].text.length - 1 && t >= starts[i + 1]) i++; showPara(i); bars(); if (!playing) start(); }
-  function finish() { if (o.tale && k < parts.length - 1) { void load(k + 1, true); return; } playing = false; ended = true; audio.pause(); controls(); bNext.focus({ preventScroll: true }); }
+  function finish() { if (o.tale && k < parts.length - 1) { void load(k + 1, true); return; } heard(); playing = false; ended = true; audio.pause(); controls(); bNext.focus({ preventScroll: true }); }
   audio.onerror = () => { silent = true; }; audio.onplaying = () => { silent = false; };
   function tick(now: number) {
     if (dead) return; requestAnimationFrame(tick); const dt = Math.min(0.25, (now - last) / 1000); last = now; if (!playing) return;
