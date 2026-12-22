@@ -50,3 +50,10 @@ html body .d31 .dt:focus-visible { outline: 3px solid #fff; outline-offset: -5px
 /* the Rift button's name is dark on orange: a dark shadow only smudged it */
 html body .hub-rift b { text-shadow: 0 1px 0 #ffd9a066; }
 @media (max-width: 370px) { html body .d31 .dt > span { font-size: 11.5px; } }
+
+/* the side shortcuts stand free like the dock icons: no brass sockets, one silhouette and one name each */
+html body .riftside .hubq .qb .qb-sock { background: none; border: 0; box-shadow: none; border-radius: 12px; }
+html body .riftside .hubq .qb .qb-ic, html body .riftside.t3on.t3on .hubq .qb .qb-ic { width: 100% !important; height: 100% !important; margin: 0; translate: none; scale: none; filter: drop-shadow(0 2px 2px #0b0d1499); }
+html body .riftside .hubq .qb:hover .qb-ic { transform: translateY(-2px); }
+html body .riftside .hubq .qb .badge.claim { top: 0; right: 4px; }
+html body .hub-rift .hr-ic { filter: drop-shadow(0 1px 0 #7a3412); }

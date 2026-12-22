@@ -47,12 +47,13 @@ const SMALL = new Set(['armory', 'shrine', 'workshop', 'beacon', 'plot']);
 const TAP = 0.42, growth = (sc: number) => 0.94 + (Math.min(1.24, sc) - 0.92) * 0.375;
 /** Buildings that are animated 3D plazas (plaza3d.ts). Their still is a frame of the same model, cropped the same way, so
  *  it stands in while the model loads, under reduced data, and without WebGL. */
-interface Live { /** model name in /models/plaza */ name: string; still: string; /** picture width / the disc's width */ k: number; /** where the disc's centre sits in the picture's height */ foot: number; /** width of the plot it stands on, in plot widths */ on(l: Look): number; /** what a tap hits above the disc: half its width and its height, as shares of the picture */ body?: [number, number] }
+interface Live { /** model name in /models/plaza */ name: string; still: string; /** picture width / the disc's width */ k: number; /** where the disc's centre sits in the picture's height */ foot: number; /** width of the plot it stands on, in plot widths */ on(l: Look): number; /** what a tap hits above the disc: half its width and its height, as shares of the picture */ body?: [number, number]; /** seconds its loop runs ahead: the moments come one after another, not all at once */ off?: number }
 const FURNACE: Live = { name: 'furnace', still: '/img/v30/plaza-furnace.webp?v=2', k: 11.4 / 10, foot: 7.9 / 11.4, on: () => 1 };
 /** v31: the Keep is a citadel on the painted arena's dais, in three looks. Its disc is the arena's floor. */
 const KEEPS: Live[] = [1, 2, 3].map(n => ({ name: `keep${n}`, still: `/img/v30/plaza-keep${n}.webp?v=1`, k: 14.2 / 10, foot: 10.9 / 14.2, on: l => l.floor / l.rx }));
-/** v31: the other places used every session. What they do is in their json (art-src/plaza/bld.py) */
-const YARDS: Record<string, Live> = Object.fromEntries(([['vault', [0.33, 0.60]], ['hall', [0.31, 0.60]], ['gate', [0.36, 0.52]]] as [string, [number, number]][]).map(([n, body]) => [n, { name: n, still: `/img/v31/plaza-${n}.webp?v=1`, k: 11.4 / 10, foot: 7.9 / 11.4, on: () => 1, body }]));
+/** v31: the other places used every session. What they do is in their json (art-src/plaza/bld.py).
+ *  The Keep pulses at 8.4 s of the loop; the Gate answers it, then the Temple opens, then the Hall rings its bell. */
+const YARDS: Record<string, Live> = Object.fromEntries(([['vault', [0.33, 0.60], 5.6], ['hall', [0.31, 0.60], 2.6], ['gate', [0.36, 0.52], 10.7]] as [string, [number, number], number][]).map(([n, body, off]) => [n, { name: n, still: `/img/v31/plaza-${n}.webp?v=1`, k: 11.4 / 10, foot: 7.9 / 11.4, on: () => 1, body, off }]));
 const keepLook = (lv: number) => KEEPS[lv >= 7 ? 2 : lv >= 4 ? 1 : 0];
 const liveOf = (key: string, lv = 1): Live | null => key === 'furnace' ? FURNACE : key === 'keep' ? keepLook(lv) : YARDS[key] ?? null;
 /** v30: new land is a rock of its own that docks to the island (art-src/plaza/land.py). It carries two pads: slots 8, 9 on
@@ -114,8 +115,8 @@ export function createTown(opts: TownOpts): Town | null {
     }).catch(() => { /* the still stays */ });
   }
   /** one frame; the still comes back if the picture could not be drawn */
-  function show(o: { el: HTMLImageElement }, p: import('./plaza3d').Plaza, t: number) {
-    const ok = p.draw(rd() ? 0.8 : t); if ((o.el.style.opacity === '0') !== ok) o.el.style.opacity = ok ? '0' : '';
+  function show(o: { el: HTMLImageElement; def: Live | null }, p: import('./plaza3d').Plaza, t: number) {
+    const ok = p.draw(rd() ? 0.8 : t + (o.def?.off ?? 0)); if ((o.el.style.opacity === '0') !== ok) o.el.style.opacity = ok ? '0' : '';
     p.canvas.classList.toggle('lost', !ok);
   }
   let gap = 16, lite = 0, turnNo = 0; // the usual time between frames. 1: the plazas share the frames by halves; 2: they take turns
