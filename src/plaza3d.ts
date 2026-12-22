@@ -19,7 +19,7 @@ interface Move { n: string; t: 'spin' | 'swing' | 'bob' | 'cloth' | 'rise' | 'gr
 interface Lamp { p: V3; c: V3; w: number; /** flicker, 0-1 */ fl?: number; /** added in the moment */ hit?: number }
 interface Emit { p: V3; k: 'smoke' | 'ember' | 'mote'; r: number; on?: number[] }
 interface Track { kind?: 'keep' | 'bld'; move?: Move[]; lamps?: Lamp[]; emit?: Emit[]; /** the building's one moment: rises over frames 0-1, falls over 2-3 */ beat?: number[]; /** radius of the contact shadow */ shade?: number; view?: typeof VIEW; heart?: V3; core?: V3; orbit?: [number, number]; frames: number; fps: number; mouth: V3; spout: V3; pour: V3; flue: V3; hood: V3; anvil: V3; pump: number[]; billet: V3[]; hits: number[] }
-export interface Plaza { canvas: HTMLCanvasElement; ready: boolean; /** false when the picture could not be drawn (the GL context is lost) */ draw(t: number): boolean; /** true when the canvas was resized, and so cleared */ size(cssW: number): boolean; /** the building's level: the Keep holds one moon shard in orbit for each. `grow`: how much larger than the arena's own scale it is drawn */ level(n: number, grow?: number): void; dispose(): void; tris(): number }
+export interface Plaza { canvas: HTMLCanvasElement; ready: boolean; /** false when the picture could not be drawn (the GL context is lost) */ draw(t: number): boolean; /** true when the canvas was resized, and so cleared */ size(cssW: number): boolean; /** the building's level: the Keep holds one moon shard in orbit for each. `grow`: how much larger than the arena's own scale it is drawn */ level(n: number, grow?: number): void; /** plays the building's moment now, unless it is already on */ answer(): void; /** its moment is on */ busy(): boolean; dispose(): void; tris(): number }
 
 const b2t = (v: V3) => new THREE.Vector3(v[0], v[2], -v[1]); // Blender is Z up
 const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -97,6 +97,9 @@ void main(){ vec2 q = vec2(vP.x - mouth.x, vP.y - mouth.y + .62); float s = 1. +
   water: `uniform float strike; void main(){ float up = smoothstep(.6, .9, abs(normalize(vN).y)); float n = n3(vP * vec3(.8, 0., 1.2)) + .25 * n3(vP * vec3(2.2, 0., 3.2));
   float pool = .5 + .5 * sin(length((vP.xz - vec2(.9, 1.9)) * vec2(1., 1.5)) * 3.4 + n * 4. - t * 2.0943951); float fall = .5 + .5 * sin(vP.y * 5. + n3(vec3(vP.x * 9., 0., vP.z * 9.)) * 9. + t * 6.2831853);
   float k = mix(fall * .8 + .1, pool * .75, up) + strike * .22; vec3 c = mix(vec3(.07,.40,.45), vec3(.14,.62,.64), smoothstep(.22,.28,k)); c = mix(c, vec3(.26,.82,.80), smoothstep(.56,.62,k)); c = mix(c, vec3(.82,1.,.97), smoothstep(.84,.90,k)); gl_FragColor = vec4(c, 1.); }`,
+  // the Shrine's flame: cyan at the root, pale at the heart, licking upwards
+  spirit: `uniform float strike; void main(){ float f = dot(normalize(vN), vec3(0., .616, .788)); float a = atan(vL.z, vL.x + .001); float k = f * .62 + .20 * sin(vL.y * 5. - t * 6.2831853 + a * 2.) + .10 * sin(vL.y * 9. - t * 9.424778) + .28 - vL.y * .06 + strike * .16;
+  vec3 c = mix(vec3(.08,.38,.52), vec3(.14,.66,.72), smoothstep(.20,.27,k)); c = mix(c, vec3(.36,.92,.88), smoothstep(.46,.53,k)); c = mix(c, vec3(.88,1.,.98), smoothstep(.76,.84,k)); gl_FragColor = vec4(c, 1.); }`,
   // a curtain of violet light: the Relic Hall's door, and what lies under its lid
   veil: `uniform float strike; void main(){ float k = n3(vec3(vP.x * 1.7 + cos(t * .5235988) * 1.2, vP.y * .7 + sin(t * .5235988) * 1.2, vP.z * 1.7)) + .10 * sin(t * 2.0943951 + vP.y * 2.) + strike * .30; vec3 c = mix(vec3(.20,.09,.42), vec3(.40,.20,.78), smoothstep(.36,.42,k)); c = mix(c, vec3(.60,.38,.98), smoothstep(.56,.62,k)); c = mix(c, vec3(.90,.80,1.), smoothstep(.80,.86,k)); gl_FragColor = vec4(c, 1.); }`,
   tech: `uniform float strike; void main(){ float b = .5 + .5 * sin(t * 2.0943951); gl_FragColor = vec4(mix(vec3(.17,.80,.77), vec3(.85,1.,.97), .25 * b + .75 * strike), 1.); }`,
@@ -114,7 +117,7 @@ function renderer() {
 }
 
 export async function makePlaza(name: string): Promise<Plaza> {
-  const base = `/models/plaza/${name}`, V = '?v=4';
+  const base = `/models/plaza/${name}`, V = '?v=5';
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const [gltf, track, map] = await Promise.all([loader.loadAsync(`${base}.glb${V}`), fetch(`${base}.json${V}`).then(r => r.json() as Promise<Track>), new THREE.TextureLoader().loadAsync(`${base}.webp${V}`)]);
   map.flipY = false; map.colorSpace = THREE.NoColorSpace; map.anisotropy = 4; map.generateMipmaps = true;
@@ -193,9 +196,18 @@ export async function makePlaza(name: string): Promise<Plaza> {
     return { heart, core, hs, hy, cy: core.position.y, beam, wave, halo, guards, rings, shards, banner: banner as THREE.Mesh | null, n: 1 };
   })() : null;
   const YAX = new THREE.Vector3(0, 1, 0), XAX = new THREE.Vector3(1, 0, 0), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), TILT = [.75, -.95, 1.05], PULSE = 252;
+  // The moment has a clock of its own: a touch starts it early while the slow drift runs on, then the two meet again at rest.
+  const ON = keep ? [204, 338] : (() => { const s = [track.beat, ...(track.move ?? []).map(m => m.on), ...(track.emit ?? []).map(e => e.on)].filter((o): o is number[] => !!o); return s.length ? [Math.min(...s.map(o => o[0])), Math.max(...s.map(o => o[3]))] : null; })();
+  let cue = -1, called = false, now = 0;
+  function clock(t: number) {
+    const f = (t % dur) * track.fps; if (!ON) return (called = false, now = f);
+    if (called) { called = false; if (cue < 0 && (f < ON[0] - 15 || f > ON[1])) cue = t; }
+    if (cue >= 0 && t >= cue) { const g = ON[0] + (t - cue) * track.fps; if (g < ON[1]) return now = g; if (f >= ON[0] && f <= ON[1]) return now = ON[1]; }
+    cue = -1; return now = f;
+  }
   /** One moment in the loop: the rings swing level, the heart lifts, and at frame 252 the Rift answers. The rest is slow drift. */
   function poseKeep(t: number) {
-    const k = K!, f = (t % dur) * track.fps, turn = 2 * Math.PI * t / dur;
+    const k = K!, f = clock(t), turn = 2 * Math.PI * t / dur;
     const level = sm(204, 246, f) * (1 - sm(282, 338, f)), since = f - PULSE, flash = since >= 0 ? Math.exp(-since / 9) : sm(-5, 0, since); // it gathers for a sixth of a second, then fades
     U.t.value = t; U.strike.value = Math.max(flash, level * .25); U.pump.value = 0;
     k.rings.forEach((r, i) => { r.quaternion.setFromAxisAngle(YAX, turn * (i === 1 ? -1 : 1) + i * 2.1).multiply(q1.setFromAxisAngle(XAX, TILT[i] * (1 - level))).multiply(q2.setFromAxisAngle(YAX, turn * (i === 1 ? 2 : -1))); });
@@ -223,7 +235,7 @@ export async function makePlaza(name: string): Promise<Plaza> {
   })() : null;
   const span = (on: number[] | undefined, f: number) => on ? sm(on[0], on[1], f) * (1 - sm(on[2], on[3], f)) : 1;
   function poseBld(t: number) {
-    const b = B!, f = (t % dur) * track.fps, turn = 2 * Math.PI * t / dur, beat = track.beat ? span(track.beat, f) : 0;
+    const b = B!, f = clock(t), turn = 2 * Math.PI * t / dur, beat = track.beat ? span(track.beat, f) : 0;
     U.t.value = t; U.strike.value = beat; U.pump.value = beat;
     for (const { o, p, q, s } of b.parts) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); }
     for (const { m, o, ax, morph } of b.parts) { const k = span(m.on, f), w = turn * (m.c ?? 1) + (m.p ?? 0), a = m.a ?? 1;
@@ -277,7 +289,9 @@ export async function makePlaza(name: string): Promise<Plaza> {
     // the fire answers the bellows: bright while the boards close
     const pu = Math.max(0, Math.min(1, (pumpAt(Math.max(0, f - 3)) - pumpAt((f + 3) % F)) * 7 + .15));
     const since = Math.min(...track.hits.map(h => (f - h + F) % F)), work = f < 158, flash = work && since < 12 ? Math.exp(-since / 2.6) : 0;
-    U.t.value = t; U.pump.value += (pu - U.pump.value) * .35; U.strike.value = flash;
+    if (called) { called = false; cue = t; for (let i = 0; i < 30; i++) spark(new THREE.Vector3(mouth.x + (rnd() - .5) * .9, mouth.y - .1, mouth.z + .2), 1.5, 2.2, .9, .07, 0); }
+    const gust = cue >= 0 && t >= cue ? Math.exp(-(t - cue) * 1.6) : 0; // a touch: the fire roars
+    U.t.value = t; U.pump.value += (pu + gust * 1.1 - U.pump.value) * .35; U.strike.value = flash;
     const fl = .9 + .1 * Math.sin(t * 11.3) * Math.sin(t * 7.1), L = U.lp.value;
     L[0].set(mouth.x, mouth.y + .1, mouth.z + .75, (2.5 + U.pump.value * 1.5) * fl);
     lerpTrack(track.billet, f, bil); const bh = billetHeat(f); hotU.billet.value = bh; L[1].set(bil.x, bil.y + .22, bil.z + .1, bh * bh * .55);
@@ -304,11 +318,12 @@ export async function makePlaza(name: string): Promise<Plaza> {
   const api: Plaza = {
     canvas, ready: true, tris: () => Math.round(tris), level(n, grow = 1) { if (K) { K.n = Math.max(1, Math.min(K.shards.length, n)); K.wave.m.scale.setScalar(1 / grow); } /* the wave stops at the arena's arches at any size */ },
     size(cssW) { /* in steps, so a pinch does not reallocate every event */ const d = Math.min(2.5, Math.max(2, devicePixelRatio || 1)), w = Math.min(1440, Math.ceil(cssW * d / 120) * 120), h = Math.round(w * view.h / view.w); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; return true; } return false; },
+    answer() { called = true; }, busy: () => called || !!ON && now > ON[0] && now < ON[1],
     draw(t) {
       if (r.getContext().isContextLost()) return false;
       const jump = last < 0 || t < last || t - last > .5, dt = jump ? 0 : t - last;
       if (jump) { sparks.length = puffs.length = 0; hitDone.clear(); for (let q = 3; q > 0; q -= .1) step(.1, 200, .3); sparks.length = 0; }
-      const f0 = last < 0 ? 0 : (last % dur) * track.fps; last = t; const f = pose(t);
+      const f0 = last < 0 ? 0 : K ? now : (last % dur) * track.fps; last = t; const f = pose(t);
       if (K && !jump && f0 < PULSE && f >= PULSE) for (let i = 0; i < 34; i++) spark(K.heart.position, 2.2, 1.7, 1.1, .075, 2);
       for (const h of track.hits ?? []) { const crossed = f0 <= f ? h > f0 && h <= f : h > f0 || h <= f; if (!jump && crossed) for (let i = 0; i < 24; i++) spark(new THREE.Vector3(bil.x, anvil.y + .12, bil.z), 2.6, 3.1, .62, .075, 0); }
       step(dt, f, U.pump.value); upload();

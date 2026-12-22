@@ -5,3 +5,6 @@ dist
 .art
 art-src/plaza/.out/
 art-src/plaza/__pycache__/
+# rendered to pictures by art-src/plaza/props.sh
+public/models/plaza/barge.*
+public/models/plaza/scaf.*

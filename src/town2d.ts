@@ -15,7 +15,7 @@ interface Look {
   img: string; glow: string; iw: number; ih: number;
   /** half width of a rune plot, as a share of the painting's width; plots are drawn this flat */
   rx: number; flat: number;
-  keep: P; keepR: number; /** the arena floor's radius, as a share of the picture's width */ floor: number; rift: P; npc: P;
+  keep: P; keepR: number; /** the ring road's radius round the Keep, likewise */ road: number; /** the arena floor's radius, as a share of the picture's width */ floor: number; rift: P; npc: P;
   /** the island with its buildings, x0 y0 x1 y1: the view keeps all of it in sight at zoom 1 */
   box: [number, number, number, number];
   /** the same once the south shelf, then the far ledge, have docked */
@@ -27,22 +27,22 @@ interface Look {
 }
 const LOOKS: Record<'wide' | 'tall', Look> = {
   wide: { img: '/img/v29/town-wide.webp?v=1', glow: '/img/v29/town-wide-glow.webp?v=1', iw: 1600, ih: 1000, rx: 0.072, flat: 0.52,
-    keep: [0.503, 0.47], keepR: 0.15, floor: 0.1145, rift: [0.855, 0.172], npc: [0.515, 0.70], box: [0.14, 0.06, 0.92, 0.97], boxLand: [[0.02, 0.06, 0.92, 0.98], [0.02, 0.06, 1.05, 0.98]],
+    keep: [0.503, 0.47], keepR: 0.15, road: 0.172, floor: 0.1145, rift: [0.855, 0.172], npc: [0.515, 0.70], box: [0.14, 0.06, 0.92, 0.97], boxLand: [[0.02, 0.06, 0.92, 0.98], [0.02, 0.06, 1.05, 0.98]],
     slots: [[0.393, 0.206], [0.593, 0.204], [0.230, 0.352], [0.805, 0.424], [0.217, 0.600], [0.786, 0.642], [0.402, 0.800], [0.623, 0.800],
       [0.085, 0.900], [0.215, 0.900], [0.945, 0.600], [0.945, 0.740]],
     pads: [[0.280, 0.760], [0.750, 0.820], [0.300, 0.475], [0.710, 0.250], [0.700, 0.420], [0.150, 0.440], [0.510, 0.900], [0.900, 0.400]] },
   tall: { img: '/img/v29/town-tall.webp?v=1', glow: '/img/v29/town-tall-glow.webp?v=1', iw: 1080, ih: 1935, rx: 0.10, flat: 0.52,
-    keep: [0.4945, 0.3735], keepR: 0.21, floor: 0.1645, rift: [0.723, 0.118], npc: [0.36, 0.52], box: [0.02, 0.08, 0.985, 0.82], boxLand: [[0.02, 0.08, 0.985, 0.82], [0, 0.08, 0.985, 0.82]],
+    keep: [0.4945, 0.3735], keepR: 0.21, road: 0.222, floor: 0.1645, rift: [0.723, 0.118], npc: [0.36, 0.52], box: [0.02, 0.08, 0.985, 0.82], boxLand: [[0.02, 0.08, 0.985, 0.82], [0, 0.08, 0.985, 0.82]],
     slots: [[0.374, 0.198], [0.725, 0.246], [0.163, 0.311], [0.875, 0.451], [0.130, 0.485], [0.700, 0.556], [0.313, 0.624], [0.632, 0.688],
       [0.430, 0.775], [0.700, 0.775], [0.100, 0.640], [0.100, 0.7175]],
     pads: [[0.500, 0.530], [0.485, 0.600], [0.200, 0.400], [0.790, 0.360], [0.850, 0.530], [0.845, 0.595], [0.470, 0.710], [0.820, 0.665]] },
 };
 const CORE = 8;
 /** Where each building stands until the player moves it: the most used ones on the front plots. */
-const HOME: Record<string, number> = { vault: 6, furnace: 7, hall: 5, market: 4, gate: 3, tower: 2, sluice: 0, relics: 1, armory: 8, shrine: 9, workshop: 10, beacon: 11 };
+const HOME: Record<string, number> = { vault: 6, furnace: 7, hall: 5, market: 4, gate: 3, tower: 2, sluice: 0, relics: 1, armory: 8, shrine: 9, beacon: 10, workshop: 11 };
 /** v30: a building is as big as it matters (sprite width / plot width): the three places used every session stand large in
  *  front, helpers small at the edges. Levels only nudge the size, so a tier never overtakes the next one. */
-const TIER: Record<string, number> = { furnace: 1.32, vault: 1.16, hall: 1.10, gate: 1.08, market: 0.90, tower: 0.86, sluice: 0.84, relics: 0.86, armory: 0.72, beacon: 0.72, workshop: 0.68, shrine: 0.66 };
+const TIER: Record<string, number> = { furnace: 1.32, vault: 1.16, hall: 1.10, gate: 1.08, market: 0.90, tower: 0.86, sluice: 0.84, relics: 0.86, armory: 0.72, beacon: 0.66, workshop: 0.64, shrine: 0.66 };
 const SMALL = new Set(['armory', 'shrine', 'workshop', 'beacon', 'plot']);
 const TAP = 0.42, growth = (sc: number) => 0.94 + (Math.min(1.24, sc) - 0.92) * 0.375;
 /** Buildings that are animated 3D plazas (plaza3d.ts). Their still is a frame of the same model, cropped the same way, so
@@ -53,17 +53,21 @@ const FURNACE: Live = { name: 'furnace', still: '/img/v30/plaza-furnace.webp?v=3
 const KEEPS: Live[] = [1, 2, 3].map(n => ({ name: `keep${n}`, still: `/img/v30/plaza-keep${n}.webp?v=1`, k: 14.2 / 10, foot: 10.9 / 14.2, on: l => l.floor / l.rx }));
 /** v31: the other places used every session. What they do is in their json (art-src/plaza/bld.py).
  *  The Keep pulses at 8.4 s of the loop; the Gate answers it, then the Temple opens, then the Hall rings its bell. */
-const yard = (name: string, body: [number, number], off: number, w = 11.4, h = 11.4, up = 7.9): Live => ({ name, still: `/img/v31/plaza-${name}.webp?v=2`, k: w / 10, foot: up / h, on: () => 1, body, off });
+const yard = (name: string, body: [number, number], off: number, w = 11.4, h = 11.4, up = 7.9): Live => ({ name, still: `/img/v31/plaza-${name}.webp?v=3`, k: w / 10, foot: up / h, on: () => 1, body, off });
 const YARDS: Record<string, Live> = {
   vault: yard('vault', [0.33, 0.60], 5.6), hall: yard('hall', [0.31, 0.62], 2.5), gate: yard('gate', [0.36, 0.52], 9.3),
+  armory: yard('armory', [0.34, 0.48], 2.4), shrine: yard('shrine', [0.22, 0.56], 4.2), workshop: yard('workshop', [0.32, 0.52], 0.9), beacon: yard('beacon', [0.18, 0.62], 8.8, 11.4, 12.8, 9.3),
   market: yard('market', [0.30, 0.50], 3.4), tower: yard('tower', [0.20, 0.58], 11.9, 11.4, 12.8, 9.3), sluice: yard('sluice', [0.32, 0.56], 6.7), relics: yard('relics', [0.26, 0.54], 5.9),
 };
+/** The Rift wells: one model, drawn once and copied to every well. */
+const WELL: Live = yard('tap', [0.26, 0.52], 0);
 /** The quieter places. A slow device drops them first: they go back to being pictures, then the three main yards do.
- *  ?live=0..3 sets the most that may move: nothing, the Keep and the Furnace, the main yards too, everything. */
+ *  ?live=0..4 sets the most that may move: nothing, the Keep and the Furnace, the main yards too, the outer yards, everything. */
 const MINOR = new Set(['market', 'tower', 'sluice', 'relics']);
+const CALM = new Set(['vault', 'hall']); // hardly anything moves here between their moments: every second frame is enough on a phone
 const asked = new URLSearchParams(location.search).get('live');
-let liveMax = asked !== null ? +asked : ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4) <= 2 ? 2 : 3; // kept while the page is open
-const liveRank = (key: string) => key === 'keep' || key === 'furnace' ? 1 : MINOR.has(key) ? 3 : 2;
+let liveMax = asked !== null ? +asked : ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4) <= 2 ? 2 : 4; // kept while the page is open
+const liveRank = (key: string) => key === 'keep' || key === 'furnace' ? 1 : MINOR.has(key) ? 3 : key in YARDS && !SMALL.has(key) ? 2 : 4;
 const keepLook = (lv: number) => KEEPS[lv >= 7 ? 2 : lv >= 4 ? 1 : 0];
 const liveOf = (key: string, lv = 1): Live | null => key === 'furnace' ? FURNACE : key === 'keep' ? keepLook(lv) : YARDS[key] ?? null;
 /** v30: new land is a rock of its own that docks to the island (art-src/plaza/land.py). It carries two pads: slots 8, 9 on
@@ -78,6 +82,8 @@ const kindOf = (p: TownPlot): PlotKind => p.kind;
 
 /** buildings repainted in the key art's hand (art-src/v29/bld, cut by cut.py); the rest keep their older art */
 const REPAINTED = new Set(['furnace', 'hall', 'gate', 'tower', 'sluice', 'market', 'relics', 'vault']);
+/** v32: rune barges carry goods between the places that trade. A strip of 16 headings, turning left from facing right (art-src/plaza/props.sh). */
+const TRADE: [string, string][] = [['sluice', 'furnace'], ['market', 'gate'], ['relics', 'vault']];
 /** the Keep's own level nudges: it always covers the dais, and grows a little towards its next look */
 const keepGrowth = (lv: number) => lv >= 7 ? 1.04 + 0.015 * (lv - 7) : lv >= 4 ? 1.14 + 0.025 * (lv - 4) : 1.34 + 0.03 * (lv - 1);
 /** how much of the picture's height each look rises above its disc's centre, and where it narrows to its spire */
@@ -97,7 +103,7 @@ export function createTown(opts: TownOpts): Town | null {
   let W0 = 1, H0 = 1, s = 1, zoom = 1, tx = 0, ty = 0, aimed = false;
   let custom: Record<string, Spot2> | null = null, shard = 0, lastPlots: TownPlot[] = [], soloKey: string | null = null;
   let labels = new Map<string, HTMLElement>();
-  const spr = new Map<string, { el: HTMLImageElement; key: string; src: string; foot: P; w: number; state: string; lv: number; def: Live | null; live?: import('./plaza3d').Plaza | 'loading'; /** changes with every look, so a slow load knows it is late */ turn: number; watch?: MutationObserver }>();
+  const spr = new Map<string, { el: HTMLImageElement; key: string; src: string; /** the builders' scaffold, while its next level is raised */ scaf?: HTMLImageElement; foot: P; w: number; state: string; lv: number; def: Live | null; live?: import('./plaza3d').Plaza | 'loading'; /** changes with every look, so a slow load knows it is late */ turn: number; watch?: MutationObserver }>();
   const at = new Map<string, P>(); // where each key stands now
 
   // ---------- light (three.js, lazy) ----------
@@ -109,12 +115,25 @@ export function createTown(opts: TownOpts): Town | null {
   type Spr = typeof spr extends Map<string, infer T> ? T : never;
   /** takes the model off its still */
   function unlive(o: Spr) { o.watch?.disconnect(); o.watch = undefined; if (o.live && o.live !== 'loading') { o.live.canvas.remove(); o.live.dispose(); } o.live = undefined; o.turn++; }
+  /** the wells share one model: whichever is drawn first renders it, the others copy the picture */
+  let well: { n: number; t: number; load: Promise<Plaza3> } | null = null;
+  type Plaza3 = import('./plaza3d').Plaza;
+  function makeWell(): Promise<Plaza3> {
+    const w = well ??= { n: 0, t: -1, load: import('./plaza3d').then(m => m.makePlaza(WELL.name)) }; w.n++;
+    const leave = () => { if (--w.n > 0) return; if (well === w) well = null; w.load.then(p => p.dispose(), () => 0); };
+    return w.load.then(p => {
+      const canvas = document.createElement('canvas'), c = canvas.getContext('2d')!; canvas.className = 't2p';
+      const fit = () => { if (canvas.width === p.canvas.width && canvas.height === p.canvas.height) return false; canvas.width = p.canvas.width; canvas.height = p.canvas.height; return true; };
+      return { ...p, canvas, size: css => { if (p.size(css)) w.t = -1; return fit(); }, dispose: leave,
+        draw: t => { if (w.t < 0 || t < w.t || t - w.t > 0.05) { if (!p.draw(t)) return false; w.t = t; } fit(); c.clearRect(0, 0, canvas.width, canvas.height); c.drawImage(p.canvas, 0, 0); return true; } };
+    }, e => { leave(); throw e; });
+  }
   function goLive(o: Spr) {
     const def = o.def!, turn = o.turn; if (liveRank(o.key) > liveMax) return;
     if (o.live || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return; o.live = 'loading';
     // one at a time, the Keep and the Furnace first, so the Town stays quick to the touch while they arrive
-    const load = () => alive && o.turn === turn ? import('./plaza3d').then(m => m.makePlaza(def.name)) : Promise.reject(new Error('gone'));
-    const mine = YARDS[o.key] ? queue.then(() => new Promise(res => setTimeout(res, 120))).then(load) : load(); queue = Promise.all([queue, Promise.race([mine.catch(() => 0), queue.then(() => new Promise(res => setTimeout(res, 10000)))])]); // a download that hangs does not hold the rest
+    const load = () => alive && o.turn === turn ? def === WELL ? makeWell() : import('./plaza3d').then(m => m.makePlaza(def.name)) : Promise.reject(new Error('gone'));
+    const mine = liveRank(o.key) > 1 ? queue.then(() => new Promise(res => setTimeout(res, 120))).then(load) : load(); queue = Promise.all([queue, Promise.race([mine.catch(() => 0), queue.then(() => new Promise(res => setTimeout(res, 10000)))])]); // a download that hangs does not hold the rest
     mine.then(p => {
       if (!alive || spr.get(o.key)?.el !== o.el || o.turn !== turn) { p.dispose(); return; }
       slow = 0; o.live = p; p.level(o.lv, o.key === 'keep' ? keepGrowth(o.lv) : 1); sprites.appendChild(p.canvas);
@@ -140,12 +159,41 @@ export function createTown(opts: TownOpts): Town | null {
   let gap = 16, lite = 0, turnNo = 0; // the usual time between frames. 1: the plazas share the frames by halves; 2: they take turns
   function drawPlazas(t: number) {
     if (document.querySelector('.modal')) return; // a sheet covers the Town
+    if (touched && performance.now() - touched.at > 220) { const p = spr.get(touched.key)?.live; if (p && p !== 'loading') p.answer(); touched = null; } // its sheet has closed, or it has none: the place answers
+    sail(t);
     const live = [...spr.values()].filter(o => { if (!o.live || o.live === 'loading' || o.el.classList.contains('none') || o.el.classList.contains('gone')) return false;
       const x = o.el.offsetLeft + tx, w = o.el.offsetWidth, y = o.el.offsetTop - w + ty; return !(x > W0 || x + w < 0 || y > H0 || y + w < 0); }); // only what is in sight takes a turn
     if (lite < 2) turnNo++;
-    // half of them each frame when time is short; on a phone the quieter places always share
-    let n = 0; const half = live.filter((o, i) => W0 <= 480 && !lite ? !MINOR.has(o.key) || (n++ + turnNo) % 2 === 0 : !lite || (i + turnNo) % 2 === 0);
+    // half of them each frame when time is short; on a phone the quieter places always share, unless their moment is on
+    let n = 0; const share = W0 <= 480 ? 3 : 2, half = live.filter((o, i) => !lite ? liveRank(o.key) < 3 && !(W0 <= 480 && CALM.has(o.key)) || (o.live as import('./plaza3d').Plaza).busy() || (CALM.has(o.key) ? (turnNo + i) % 2 : (n++ + turnNo) % share) === 0 : (i + turnNo) % 2 === 0);
     for (const o of rd() || live.length < 2 ? live : lite === 2 ? (live.length > 2 ? [0, 1] : [0]).map(() => live[turnNo++ % live.length]) : half) show(o, o.live as import('./plaza3d').Plaza, t);
+  }
+
+  // ---------- rune barges on the ring road ----------
+  interface Barge { el: HTMLElement; from: string; to: string; /** seconds into this leg */ s: number; rest: number; f: number }
+  let barges: Barge[] = [], sailT = 0, touched: { key: string; at: number } | null = null;
+  function launch() {
+    const built = new Set(lastPlots.filter(p => p.state === 'built' || p.state === 'ready').map(p => p.key));
+    const list = TRADE.filter(([a, b]) => built.has(a) && built.has(b)).slice(0, W0 <= 480 ? 2 : 3);
+    for (const b of barges) if (!list.some(l => l.includes(b.from) && l.includes(b.to))) b.el.remove();
+    barges = list.map(([from, to], i) => barges.find(b => b.el.isConnected && [from, to].includes(b.from) && [from, to].includes(b.to)) ?? (() => { const el = document.createElement('i'); el.className = 't2barge'; sprites.appendChild(el); return { el, from, to, s: 0, rest: 1 + i * 2.5, f: -1 }; })());
+  }
+  /** along the ring road round the Keep, on the ground's own plane (the picture is flattened by the camera's 38 degrees) */
+  function sail(t: number) {
+    const dt = Math.min(0.1, Math.max(0, t - sailT)); sailT = t; const k = Math.sin(38 * Math.PI / 180), iw = look.iw, ih = look.ih, hide = !!soloKey || !!pro || !!mv;
+    for (const b of barges) {
+      const A = at.get(b.from), B = at.get(b.to); b.el.classList.toggle('gone', hide || !A || !B); if (hide || !A || !B) continue;
+      const polar = (p: P) => { const x = (p[0] - look.keep[0]) * iw, y = (p[1] - look.keep[1]) * ih / k; return { a: Math.atan2(y, x), r: Math.max(look.road * iw, Math.hypot(x, y) - look.rx * iw * 1.12) }; };
+      const pa = polar(A), pb = polar(B); let da = pb.a - pa.a; da -= Math.round(da / (2 * Math.PI)) * 2 * Math.PI;
+      const road = look.road * iw, way = (u: number): P => { const q = Math.sin(Math.PI * u) ** 0.6, r = (pa.r + (pb.r - pa.r) * u) * (1 - q) + road * q, a = pa.a + da * u; return [Math.cos(a) * r, Math.sin(a) * r]; };
+      const T = Math.max(6, (Math.abs(da) * road + pa.r + pb.r - 2 * road) / (iw * 0.034)); // seconds for the way
+      if (b.rest > 0) b.rest -= dt; else if (!rd()) b.s += dt;
+      const e = Math.min(1, b.s / T), u = e * e * (3 - 2 * e) * 0.5 + e * 0.5, p = way(u), n = way(Math.min(1, u + 0.02)), m = way(Math.max(0, u - 0.02));
+      const f = (Math.round(Math.atan2(-(n[1] - m[1]), n[0] - m[0]) / (2 * Math.PI) * 16) + 16) % 16; if (f !== b.f) { b.f = f; b.el.style.backgroundPositionX = `${f / 15 * 100}%`; }
+      const x = look.keep[0] * iw + p[0], y = look.keep[1] * ih + p[1] * k;
+      b.el.style.transform = `translate3d(${(x * s).toFixed(1)}px,${(y * s + (rd() ? 0 : Math.sin(t * 2.2 + p[0]) * 1.2)).toFixed(1)}px,0) translate(-50%,-74%)`; b.el.style.zIndex = String(Math.round(y * s));
+      if (e >= 1) { [b.from, b.to] = [b.to, b.from]; b.s = 0; b.rest = 3; }
+    }
   }
 
   // ---------- layout ----------
@@ -207,7 +255,9 @@ export function createTown(opts: TownOpts): Town | null {
     // feathered edges meet the night behind it
     const u = usable(), [x0, y0, x1, y1] = boxNow();
     const base = Math.min(Math.max(W0 / look.iw, H0 / look.ih), u.h / ((y1 - y0) * look.ih), u.w * 1 / ((x1 - x0) * look.iw)); // the whole island, no side cut off
-    s = base * zoom;
+    // a short phone fills its width instead of leaving dark sides, and the rest is a drag away (never more than a third taller than the free part)
+    const fill = lookName === 'tall' ? Math.min(W0 / look.iw, base * 1.34) : base;
+    s = Math.max(base, fill) * zoom;
     const Ww = look.iw * s, Hw = look.ih * s;
     world.style.width = `${Ww}px`; world.style.height = `${Hw}px`;
     clamp();
@@ -217,7 +267,7 @@ export function createTown(opts: TownOpts): Town | null {
     // a side the painting does not fill stays centred on the island; a side it overfills pans within the painting
     const u = usable(), [x0, y0, x1, y1] = boxNow();
     tx = Ww >= W0 ? Math.min(0, Math.max(W0 - Ww, tx)) : u.l + (u.w - (x1 - x0) * Ww) / 2 - x0 * Ww;
-    ty = Hw >= H0 ? Math.min(0, Math.max(H0 - Hw, ty)) : Math.min(u.t, Math.max(u.t + u.h - Hw, u.t + (u.h - (y1 - y0) * Hw) / 2 - y0 * Hw));
+    ty = (y1 - y0) * Hw > u.h + 1 ? Math.min(Math.max(0, u.t - y0 * Hw), Math.max(Math.min(H0 - Hw, u.t + u.h - y1 * Hw), ty)) : Hw >= H0 ? Math.min(0, Math.max(H0 - Hw, ty)) : Math.min(u.t, Math.max(u.t + u.h - Hw, u.t + (u.h - (y1 - y0) * Hw) / 2 - y0 * Hw));
     world.style.transform = `translate3d(${Math.round(tx)}px,${Math.round(ty)}px,0)`;
     glow?.motes(tx, ty);
     labelsDirty = true; kick();
@@ -233,12 +283,12 @@ export function createTown(opts: TownOpts): Town | null {
   const plotW = () => look.rx * 2 * look.iw * s;
   function draw() {
     assign();
-    const seen = new Set<string>();
+    const seen = new Set<string>(), wake: Spr[] = [];
     for (const p of lastPlots) {
       const foot = at.get(p.key); if (!foot) continue;
       seen.add(p.key);
       const v29 = p.kind === 'tap' || (p.kind === 'npc' && p.state !== 'locked') ? 'tap' : REPAINTED.has(p.key) ? p.key : '';
-      const lv = p.lv ?? 1, def = liveOf(p.key, lv);
+      const lv = p.lv ?? 1, def = v29 === 'tap' ? WELL : liveOf(p.key, lv);
       const src = p.kind === 'big' ? def!.still : p.state === 'locked' || (p.state === 'empty' && p.kind !== 'npc') ? '' : def ? def.still : v29 ? `/img/v29/b-${v29}.webp?v=1` : p.art ?? ''; // an open plot is the painted rune circle and its Build plaque
       let o = spr.get(p.key);
       if (!o) {
@@ -252,10 +302,12 @@ export function createTown(opts: TownOpts): Town | null {
       o.foot = foot; o.state = p.state;
       o.w = p.kind === 'tap' ? TAP : p.kind === 'npc' ? 0.44 : (TIER[p.key] ?? 0.8) * growth(p.scale ?? 1);
       if (p.kind === 'big') o.w = keepGrowth(lv);
-      if (def) { o.w *= def.k * def.on(look); if (src) goLive(o); }
+      if (def) { o.w *= def.k * def.on(look); if (src) wake.push(o); }
+      scaffold(o, !!def && !!src && (p.state === 'building' || p.state === 'ready'));
       o.el.className = `t2b${def ? ' live' : v29 ? ' v29' : ''} k-${p.kind} st-${p.state}${p.ring ? ' ring' : ''}${!src ? ' none' : ''}${soloKey && soloKey !== p.key ? ' gone' : ''}`;
     }
-    for (const [k, o] of spr) if (!seen.has(k)) { unlive(o); o.el.remove(); spr.delete(k); }
+    wake.sort((a, b) => liveRank(a.key) - liveRank(b.key)).forEach(goLive); launch();
+    for (const [k, o] of spr) if (!seen.has(k)) { unlive(o); o.el.remove(); o.scaf?.remove(); spr.delete(k); }
     // pads: open ones show a rune pad under a tap or an empty spot; land pads show under land buildings; closed ones wear mist
     const used = new Set([...slotOf.values()]);
     let html = '';
@@ -271,6 +323,12 @@ export function createTown(opts: TownOpts): Town | null {
     if (html !== mistHtml) mist.innerHTML = mistHtml = html; // a rebuild would restart the docking
     layout();
   }
+  /** up while the next level is raised; it falls away when the work is done */
+  function scaffold(o: Spr, on: boolean) {
+    if (on && !o.scaf) { const i = o.scaf = document.createElement('img'); i.className = 't2scaf'; i.alt = ''; i.draggable = false; i.src = '/img/v32/scaffold.webp?v=1'; sprites.appendChild(i); }
+    else if (!on && o.scaf) { const i = o.scaf; o.scaf = undefined; i.classList.add('fall'); setTimeout(() => i.remove(), rd() ? 0 : 700); }
+    o.scaf?.classList.toggle('gone', !!soloKey && soloKey !== o.key);
+  }
   /** how far below its plot's centre a sprite's bottom edge lies: its own round stone base is centred on the plot */
   const footOf = (key: string, w: number) => spr.get(key)?.def ? w * (1 - spr.get(key)!.def!.foot) : w * (key.startsWith('tap') || key === 'plot' || REPAINTED.has(key) ? 0.26 : 0.16);
   /** pixel sizes follow the zoom; the art stands on its plot's centre, a little in front of it */
@@ -284,6 +342,7 @@ export function createTown(opts: TownOpts): Town | null {
       o.el.style.top = `${Math.round(y + footOf(o.key, w))}px`; // bottom edge here: translate -100% in CSS
       if (o.live && o.live !== 'loading' && o.live.size(w)) show(o, o.live, (performance.now() - t0) / 1000); // a resize clears the canvas
       o.el.style.zIndex = String(Math.round(y));
+      if (o.scaf && o.def) { const sw = w / o.def.k * 1.14, c = o.scaf.style; c.width = `${Math.round(sw)}px`; c.left = `${Math.round(x - sw / 2)}px`; c.top = `${Math.round(y + sw * (1 - 7.9 / 11.4))}px`; c.zIndex = String(Math.round(y) + 1); }
     }
     labelsDirty = true;
   }
@@ -297,7 +356,7 @@ export function createTown(opts: TownOpts): Town | null {
     for (const [key, el] of labels) {
       const foot = at.get(key); if (!foot || (docking >= 0 && ROCKS[docking].slots.includes(+(slotOf.get(key) ?? '').slice(1)) && slotOf.get(key)![0] === 's')) { el.classList.add('off'); continue; }
       const o = spr.get(key), [fx, fy] = px(foot);
-      const w0 = o?.el.offsetWidth || pw * 0.8, x = fx + tx + (W0 <= 480 && key === 'vault' && landNow() > 0 ? w0 * 0.14 : 0), y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : 0.25) : footOf(key, w0) - 6);
+      const w0 = o?.el.offsetWidth || pw * 0.8, x = fx + tx + (W0 <= 480 && key === 'vault' && landNow() > 0 ? w0 * 0.14 : 0), y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : SMALL.has(key) ? 0.20 : 0.25) : footOf(key, w0) - 6);
       const h = key === 'keep' ? look.keepR * look.iw * s * 0.9 : o?.def ? w0 * 0.72 : o?.el.naturalWidth ? (o.el.offsetWidth * o.el.naturalHeight / o.el.naturalWidth) * 0.9 : pw * 0.5;
       el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
       el.style.setProperty('--h', `${Math.round(h)}px`); el.style.setProperty('--sb', '0px'); el.style.setProperty('--w', `${Math.round(o?.el.offsetWidth ?? pw)}px`);
@@ -314,7 +373,7 @@ export function createTown(opts: TownOpts): Town | null {
     if (ko?.def && !ko.el.classList.contains('gone')) { const b = ko.el.getBoundingClientRect(), i = KEEPS.indexOf(ko.def), top = ko.def.foot - KEEP_TOP[i]; boxes.push(new DOMRect(b.left + b.width * 0.41, b.top + b.height * top, b.width * 0.18, b.height * (KEEP_TOP[i] - KEEP_NECK[i]))); } // no plaque over the Keep's rings
     const phone = W0 <= 480;
     // a small place's name keeps off its big neighbours' walls
-    const bodies = [...spr.values()].filter(o => o.def && o.key !== 'keep' && !o.el.classList.contains('gone')).map(o => { const b = o.el.getBoundingClientRect(); return { key: o.key, box: new DOMRect(b.left + b.width * 0.3, b.top + b.height * 0.3, b.width * 0.4, b.height * 0.5) }; });
+    const bodies = [...spr.values()].filter(o => o.def && o.def !== WELL && o.key !== 'keep' && !o.el.classList.contains('gone')).map(o => { const b = o.el.getBoundingClientRect(); return { key: o.key, box: new DOMRect(b.left + b.width * 0.3, b.top + b.height * 0.3, b.width * 0.4, b.height * 0.5) }; });
     const rows = [...labels.values()].filter(el => !el.classList.contains('off') && !el.querySelector('.tapq:not(.has-take)')).sort((a, b) => rank(b) - rank(a) || +b.dataset.y! - +a.dataset.y!);
     for (const el of labels.values()) el.classList.remove('hid', 'mini', 'sm', 'two', 'bare');
     const place = (el: HTMLElement): boolean => {
@@ -468,6 +527,7 @@ export function createTown(opts: TownOpts): Town | null {
           if (!f) return; hover(el!.dataset.pick!); const [x, y] = px(f);
           if (x + tx < 40 || x + tx > W0 - 40 || y + ty < 80 || y + ty > H0 - 140) aim(f);
         });
+        host.addEventListener('click', e => { const k = (e.target as HTMLElement).closest?.('button') && (e.target as HTMLElement).closest<HTMLElement>('.t3l[data-pick]')?.dataset.pick; if (k) { touched = { key: k, at: performance.now() }; kick(); } }, true);
         host.addEventListener('focusout', () => hover(null));
         ro.disconnect(); ro.observe(host);
       }
@@ -487,7 +547,7 @@ export function createTown(opts: TownOpts): Town | null {
       if (o && !rd()) { o.el.classList.remove('drop'); void o.el.offsetWidth; o.el.classList.add('drop'); setTimeout(() => o.el.classList.remove('drop'), 900); }
       const ring = document.createElement('i'); ring.className = `t2ring${stageUp ? ' big' : ''}`; ring.style.setProperty('--x', String(f[0])); ring.style.setProperty('--y', String(f[1]));
       marks.appendChild(ring); setTimeout(() => ring.remove(), rd() ? 500 : 1100);
-      glow?.flash(f, stageUp ? 0xffd15c : 0x2bd4c8); kick();
+      glow?.flash(f, stageUp ? 0xffd15c : 0x2bd4c8); if (!rd()) touched = { key, at: performance.now() + 500 }; kick(); // it settles, then shows what it does
     },
     setLayout(pos, st) { custom = pos ? { ...pos } : null; shard = st; if (lastPlots.length) draw(); },
     freeSpot(key) {
@@ -568,7 +628,7 @@ export function createTown(opts: TownOpts): Town | null {
     },
     dispose() {
       alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', onVis);
-      glow?.dispose(); glow = null; for (const o of spr.values()) unlive(o); stage.remove(); hostEl?.classList.remove('t2d-on'); hostEl = null; spr.clear(); labels.clear();
+      glow?.dispose(); glow = null; for (const o of spr.values()) unlive(o); barges = []; stage.remove(); hostEl?.classList.remove('t2d-on'); hostEl = null; spr.clear(); labels.clear();
     },
   };
   const ro = new ResizeObserver(() => resize());

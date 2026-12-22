@@ -35,6 +35,12 @@
 .t2b.live { filter: none; aspect-ratio: 1; }
 .t2p { pointer-events: none; display: block; }
 .t2p.lost { visibility: hidden; }
+/* v32: the builders' scaffold in front of a place being raised, and the rune barges on the roads */
+.t2scaf { position: absolute; translate: 0 -100%; pointer-events: none; }
+.t2scaf.fall { animation: t2fall .65s cubic-bezier(.5, 0, .9, .6) forwards; }
+@keyframes t2fall { to { opacity: 0; transform: translateY(16%) scaleY(.72); } }
+.t2barge { position: absolute; left: 0; top: 0; width: calc(var(--pw) * .46); aspect-ratio: 1; background: url(/img/v32/barge.webp?v=1) 0 0 / 1600% 100%; pointer-events: none; will-change: transform; }
+.t2scaf.gone, .t2barge.gone { display: none; }
 .t2b.live.st-building { filter: saturate(.75) brightness(.86); }
 .t2b.live.hov, .t2b.live.ring { filter: brightness(1.08); }
 /* no room for a name beside its neighbours: the level chip stays */
