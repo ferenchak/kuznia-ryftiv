@@ -6,6 +6,7 @@
 //   2. Scale: the largest dimension is scaled to `size` world units, so a sword and a chest fill the frame alike.
 //   3. Camera: framed from the bounding sphere, so nothing is cropped at any aspect ratio.
 //   4. Animation: clips baked in by Meshy rigging/animation play through an AnimationMixer.
+import { crisp } from './crisp';
 import * as THREE from 'three';
 import { PAL } from './scene3d';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -159,7 +160,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   canvas.className = 'model3d';
   let renderer: THREE.WebGLRenderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch { return null; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(crisp(3));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   host.appendChild(canvas);

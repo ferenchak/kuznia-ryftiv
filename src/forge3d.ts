@@ -1,6 +1,7 @@
 // The Forge's living scene (v35): the guild's furnace with its crucible, and the forge spirit at his anvil.
 // The page drives it: the melt takes the colours of the ore in the crucible, a known mix lights the ring under it,
 // and in the strike the player's own hammer blows land on the anvil. One renderer, kept while the Forge is open.
+import { crisp, paceGuard } from './crisp';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadFoes, smithAt, type FoeFig, type FigPose } from './foes3d';
@@ -66,13 +67,14 @@ export async function forgeStage(first: HTMLElement): Promise<ForgeStage | null>
   let host = first, level = 0, want = 0, known = false, shiver = 0, knownT = 0, duelOn = false, lift = 0.15, hammer = 0.15, blow = 9, shake = 0, gear = 0, stop = 0, beat = -1, glow = 0, from = 0, due = 0, dead = false, raf = 0, last = 0, time = 0, off = 0;
   const tmpV = new THREE.Vector3(), aimV = new THREE.Vector3(), hueNow = VIOLET.clone(), hueTo = VIOLET.clone(), tmp = new THREE.Color(), v = new THREE.Vector3();
   const base = new THREE.Vector3(0.06, 2.35, 5.6), look = new THREE.Vector3(0.06, 0.70, 0);
-  const fit = () => { const r = host.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return; const w = Math.round(r.width), h = Math.round(r.height); gl.setPixelRatio(Math.min(2, devicePixelRatio || 1)); gl.setSize(w, h, false); cam.aspect = w / h; ink.value.set(2 / w, 2 / h);
+  const fit = () => { const r = host.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return; const w = Math.round(r.width), h = Math.round(r.height); gl.setPixelRatio(crisp(3)); gl.setSize(w, h, false); cam.aspect = w / h; ink.value.set(2 / w, 2 / h);
     // The whole scene is 3.2 wide and 2.05 tall: step back until both fit.
     const t = Math.tan(cam.fov * Math.PI / 360), d = Math.max(2.05 / 2 / t, 3.15 / 2 / t / cam.aspect) + 0.75; base.set(0.06, 0.70 + d * 0.30, d * 0.955); cam.updateProjectionMatrix(); cam.position.copy(base); cam.lookAt(look); };
   const ro = new ResizeObserver(fit);
   const pose = (f: FoeFig, p: Partial<FigPose>, sc: number, yaw: number) => f.pose({ ...N0, phase: 0, stride: 0, time, dt: 0.016, wind: 0, since: 9, ...p } as FigPose, sc, yaw);
+  const pace = paceGuard(fit);
   function frame(now: number) {
-    if (dead) return; raf = requestAnimationFrame(frame);
+    if (dead) return; pace(); raf = requestAnimationFrame(frame);
     if (!el.isConnected) { off += 1; if (off > 90) api.dispose(); return; } off = 0; if (document.hidden) return;
     let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (stop > 0) { stop -= dt; dt = 0; } if (!still) time += dt;
     const k = 1 - Math.exp(-dt * 7); level += (want - level) * k; hueNow.lerp(hueTo, k); shiver = Math.max(0, shiver - dt * 2.2); knownT += ((known ? 1 : 0) - knownT) * k; blow += dt; shake = Math.max(0, shake - dt * 5); gear += dt * (0.5 + 1.6 * level + 3 * knownT);

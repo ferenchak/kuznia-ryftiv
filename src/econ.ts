@@ -82,7 +82,7 @@ export function redraw(m: HTMLElement, body: string, focusSel?: string) {
 const SHORT: Partial<Record<BId, (l: number) => [string, string]>> = {
   keep: l => [String(l), 'building level cap'],
   furnace: l => [`${3 * l}%`, 'wider strike zone'],
-  hall: l => [String(Math.max(3, 3 * l)), 'hero level cap'],
+  hall: l => [String(3 + 3 * l), 'hero level cap'],
   tower: l => [String(20 + 2 * l), 'energy cap'],
   gate: l => [String(raidSlots(l)), l >= 1 ? `raid ${raidSlots(l) === 1 ? 'slot' : 'slots'}, ${4 * l}% faster` : 'raid slots'],
   sluice: l => [`${l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4}`, `ore and ${5 * l} gold an hour`],  armory: l => [`+${3 * l}%`, 'attack in runs'],

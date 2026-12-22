@@ -2,6 +2,7 @@
 // violet and gold light falling in shafts, motes in the air, and one chest on a stone pedestal in the middle.
 // Opening the chest is the screen's one moment (main.ts openChest: it marks #chestart .opening, the hall answers
 // with brighter shafts and a flaring pedestal, then the reveal). Odds, the pool and key rules sit behind one button.
+import { crisp } from './crisp';
 import { G } from './ctx';
 import { HERO_POOL, KEY_LIMIT_PER_WALLET, TIER, TIER_COLOR, TOTAL_KEYS } from './data';
 import { sfx } from './sound';
@@ -39,14 +40,15 @@ export function vaultView() {
       <span class="vh16-shafts"><i></i><i></i><i></i><i></i><i></i></span><canvas class="vh16-motes"></canvas><span class="vh16-floor"></span></div>
     <h1 id="vh16-t" class="vh16-title">Temple of Keys</h1>
     <div class="vh16-centre">
-      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v35/chest-hero.webp?v=2" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v35/chest-hero-open.webp?v=2" alt="" decoding="async"><div class="burst"></div></div>
+      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v38/chest-hero.webp?v=1" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v38/chest-hero-open.webp?v=1" alt="" decoding="async"><div class="burst"></div></div>
     </div>
     <div class="vh16-ui">
       <div class="vh28-card"><p class="vh27-what"><b>Hero chest${n ? ` ×${n}` : ''}</b><small>Odds from the pool of 10,000</small></p>
       <ul class="vh28-odds" aria-label="Odds of the next Hero chest">${odds}</ul></div>
       ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">Open the Hero chest<small>${free ? `A gift, ${free} waiting` : S.keys > 0 ? `Uses a Bridge key, ${S.keys} left` : `Uses ${HERO_KEYS} of your ${gk} Guild keys`}</small></button></div>`
-        : `<p class="vh16-why">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it. Daily tasks and deep runs give them.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${HERO_KEYS}</small></button></div>`}
+        : `<p class="vh16-why">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${HERO_KEYS}</small></button></div>`}
       <div class="vh16-more">
+        <button class="vh16-link" id="vh-keys">Where keys come from</button>
         <button class="vh16-link" id="vh-odds">Pool and rules</button>
         ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Buy a Bridge key</button>'}
         ${dev && /[?&]dev\b/.test(location.search) ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
@@ -54,11 +56,19 @@ export function vaultView() {
     </div>
   </section>`;
 }
+/** Every source of a Guild key, each with the button that takes the player to it. */
+function keySheet() {
+  const gk = G.S.bkeys ?? 0, row = (a: string, b: string, tab: string, go: string) => `<li><span><b>${a}</b><small>${b}</small></span><button class="btn" type="button" data-tab="${tab}">${go}</button></li>`;
+  sheet('keys', () => `${closeBtn()}<div class="sh16-body"><h2>Where keys come from</h2>
+    <p class="sh16-line">A Hero chest opens with ${HERO_KEYS} Guild keys or one Bridge key, a supply chest with one Guild key. You have ${gk} Guild ${gk === 1 ? 'key' : 'keys'} and ${G.S.keys} Bridge ${G.S.keys === 1 ? 'key' : 'keys'}.</p>
+    <ul class="k38-list">${row('Guild level', 'One key every time the guild gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('Three duel wins', 'One key a day, for the third win.', 'rift', 'Go to duels')}${row('Daily tasks and gifts', 'All three tasks done, and day 7 of the gift road.', 'home', 'Open the Town')}${row('Deep run', 'Fifty rooms in one go, with keys on the way.', 'rift', 'Go to the Rift')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.go(t); }; }));
+}
 function oddsSheet() {
   const S = G.S;
   sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Pool and rules</h2>
     <h3 class="sh28-h">Hero chest</h3>
     <p class="sh16-line">One Hero chest for everyone. It holds one hero, drawn from a fixed public pool of 10,000 that is never refilled: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each tier is what is left of it in the pool.</p>
+    <p class="sh16-line">A higher tier starts stronger and gains more with every level.</p>
     <div class="pool vh16-pool">${poolOdds().map(o => `<div class="prow" style="--rc:${o.color}"><b>${o.name}</b><span class="pbar"><i style="width:${o.left / o.of * 100}%"></i></span><small>${o.left.toLocaleString('en')} left</small><em>${pct(o.pct)}%</em></div>`).join('')}</div>
     <p class="sh16-line">${HERO_KEYS} Guild keys or one Bridge key open it. The first guardian of floor 3 you drive back also gives one free. A hero from a Hero chest cannot be traded for 30 days.</p>
     <h3 class="sh28-h">Supply chests</h3>
@@ -83,7 +93,7 @@ function motes(cv: HTMLCanvasElement, chest: HTMLElement | null) {
   M.cv = cv; M.ctx = ctx; M.chest = chest;
   M.ro?.disconnect();
   M.ro = new ResizeObserver(([e]) => {
-    const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(e.contentRect.width * dpr), H = Math.round(e.contentRect.height * dpr);
+    const dpr = crisp(3), W = Math.round(e.contentRect.width * dpr), H = Math.round(e.contentRect.height * dpr);
     if (M.W && W !== M.W) for (const p of M.ps) p.x *= W / M.W;
     M.W = W; M.H = H; M.dpr = dpr; if (M.cv) { M.cv.width = W; M.cv.height = H; }
   });
@@ -117,5 +127,6 @@ export function bindVault(app: HTMLElement) {
   hall.querySelector<HTMLElement>('#vh-tap')?.addEventListener('click', () => { const b = document.getElementById('open'); if (b) { b.click(); return; } sfx('thump');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) hall.querySelector<HTMLElement>('.chest-shut')?.animate([0, -7, 6, -4, 3, 0].map(x => ({ translate: `${x}px 0` })), { duration: 320 });
     hall.querySelector<HTMLElement>('.vh16-why')?.animate([{ background: '#5a3a18' }, { background: '#141824e0' }], { duration: 900 }); });
+  document.getElementById('vh-keys')?.addEventListener('click', () => { sfx('tap'); keySheet(); });
   document.getElementById('vh-odds')?.addEventListener('click', () => { sfx('tap'); oddsSheet(); });
 }

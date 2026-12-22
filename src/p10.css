@@ -31,7 +31,7 @@ html body #smelt { white-space: nowrap; font-size: clamp(14px, 4.2vw, 17px); }
 /* p10 r5: Deep run and Endless sit in one quiet row above Start; the rails keep Collect, Quick, Tasks and Raids */
 .rs-modes { display: flex; justify-content: center; gap: 8px; margin: 0 0 8px; }
 .rs-mode { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer;
-  background: var(--b2-fill); border: 1px solid #c9a15a99; color: var(--b2-ink); font: 600 13px/1 var(--ui); box-shadow: inset 0 1px 0 #ffffff1c, 0 2px 0 var(--b2-lip); }
+  background: var(--b2-fill); border: 1px solid #c9a15a99; color: var(--b2-ink); font: 600 14px/1 var(--ui); box-shadow: inset 0 1px 0 #ffffff1c, 0 2px 0 var(--b2-lip); }
 .rs-mode svg { width: 18px; height: 18px; stroke: #f2d79a; }
 .rs-mode:hover { border-color: #e2bd73; }
 .rs-mode:active { translate: 0 2px; box-shadow: inset 0 1px 0 #ffffff1c, 0 0 0 var(--b2-lip); }
@@ -74,18 +74,18 @@ html body .rl-t .rl-sp { display: none; }
 html body .rl-t.ready { border-color: #ff9a3c; box-shadow: 0 0 0 2px #ff9a3c, 0 0 14px #ff7a2f66; }
 /* p10 r11: Story gets a chapter list to jump through the long read */
 .story-toc { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 10px; margin: 0 0 4px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), #0000); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), #0000); }
-.story-toc button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer; background: var(--b2-fill); border: 1px solid #c9a15a77; color: var(--b2-ink); font: 600 13px/1 var(--ui); white-space: nowrap; }
+.story-toc button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; cursor: pointer; background: var(--b2-fill); border: 1px solid #c9a15a77; color: var(--b2-ink); font: 600 14px/1 var(--ui); white-space: nowrap; }
 .story-toc button:hover { border-color: #e2bd73; }
 .story-toc button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 .story .chapter { scroll-margin-top: 80px; }
 .story .chapter:focus { outline: none; }
 .hr-cover { grid-template-rows: auto auto; align-content: center; gap: 8px; }
-.hr-cover small { font: 600 14px/1 var(--ui); color: #d6dbe4; text-align: center; }
+.hr-cover small { font: 600 15px/1 var(--ui); color: #d6dbe4; text-align: center; }
 /* p10 r14: on short phones the furnace art gives way, so both storehouse rows sit above the ore bar */
 @media (max-width: 700px) and (max-height: 800px) { html body .forge .stage .stage-art { height: min(210px, 19svh); } html body .forge .stage .stage-art img { height: calc(min(210px, 19svh) - 14px); } }
 /* p10 r15: one line under the room bar says what the next room holds, in its segment's colour */
 html body .holdrun .hr-roomw { position: relative; }
-.hr-next { position: absolute; left: 0; top: calc(100% + 3px); font: 600 13px/1 var(--ui); color: #d6dbe4; text-shadow: 0 1px 2px #000c; white-space: nowrap; pointer-events: none; }
+.hr-next { position: absolute; left: 0; top: calc(100% + 3px); font: 600 14px/1 var(--ui); color: #d6dbe4; text-shadow: 0 1px 2px #000c; white-space: nowrap; pointer-events: none; }
 .hr-next[data-k="boss"] { color: #ff8a7c; } .hr-next[data-k="mini"] { color: #ffb35a; } .hr-next[data-k="elite"] { color: #c8a8ff; }
 .hr-next[data-k="treasure"] { color: #ffc247; } .hr-next[data-k="rest"] { color: #ffd27a; }
 /* The chest is a button too: the whole picture opens it. */
@@ -94,3 +94,7 @@ html body .holdrun .hr-roomw { position: relative; }
 .vh16-ui .vh16-why + .vh16-open { margin-top: 0; }
 /* Phones: the whole chest stands above the odds card, its lock and doors in view. */
 @media (max-aspect-ratio: 3/4) { html body .vh16 .vh16-chest .chest-img { translate: 0 -11vh; } html body .vh16 .vh16-chest::after { translate: -50% -11vh; } .vh16 .vh36-tap { inset: 18% 10% 34%; } }
+/* v38: the Hero chest's picture now brings its own stone step, so it is wider and needs no painted pool under it */
+html body .vh16 .vh16-chest .chest-img { width: min(92%, 640px); scale: 1.12; }
+html body .vh16 .vh16-chest .chest-shut { filter: drop-shadow(0 18px 14px #000c); }
+@media (min-aspect-ratio: 3/4) { html body .vh16 .vh16-chest .chest-img { translate: 0 -8vh; scale: 1.2; } }

@@ -1,9 +1,9 @@
-// The story player (v36): a scene from story3d.ts, the narrator, and the text writing itself word by word with his voice.
+// The story player (v36, still pictures since v38): one picture for every paragraph, the narrator, and the text writing
+// itself word by word with his voice.
 // The clock is the recording. With the sound off it still runs (muted), and if the file cannot play at all, the page's own clock does.
-// Nothing is heard before the player presses a button. With reduced motion the scene stands still and each paragraph is there at once.
+// Nothing is heard before the player presses a button. With reduced motion the pictures change at once and each paragraph is there whole.
 import { VOICE } from './storyvoice';
 import { isMuted, setMuted } from './sound';
-import type { StoryStage } from './story3d';
 
 export interface StoryPart { id: string; title: string; text: string[] }
 interface Opt {
@@ -18,18 +18,27 @@ const I = {
 };
 const TAIL = 1.3; // seconds the last picture holds after the last word
 export const storyLength = (id: string) => { const s = Math.round((VOICE[id]?.d ?? 0) / 100); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} seconds`; };
-export const storyPoster = (id: string) => `/img/v36/story-${id}.webp`;
+export const storyPoster = (id: string) => `/img/v38/story/${id}-0-s.webp?v=1`;
+/** A paragraph's picture: wide for a page wider than it is tall, tall for a phone held upright. */
+const shotOf = (id: string, i: number) => `/img/v38/story/${id}-${i}-${innerWidth >= 760 || innerWidth > innerHeight ? 'w' : 't'}.webp?v=1`;
 /** Splits a paragraph into the words the times are counted in; a dash or a bare mark sticks to the word before it. */
 const words = (p: string) => p.split(/\s+/).reduce<string[]>((a, w) => { if (/[\p{L}\p{N}]/u.test(w) || !a.length) a.push(w); else a[a.length - 1] += ` ${w}`; return a; }, []);
 
 export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, audio = new Audio(); audio.preload = 'auto';
-  let began = 0, k = Math.max(0, Math.min(parts.length - 1, o.first ?? 0)), stage: StoryStage | null = null, playing = false, waiting = !!o.tale, t = 0, silent = false, dead = false, last = performance.now(), para = -1, shown = 0, ended = false, loading = 0, stageP: Promise<StoryStage | null> | null = null, spans: HTMLElement[] = [], times: number[] = [], starts: number[] = [0, 1], end = 1;
-  el.innerHTML = `<div class="sp-stage"><img class="sp-poster" alt="" src="${storyPoster(parts[k].id)}"></div><div class="sp-foot">
+  let began = 0, k = Math.max(0, Math.min(parts.length - 1, o.first ?? 0)), playing = false, waiting = !!o.tale, t = 0, silent = false, dead = false, last = performance.now(), para = -1, shown = 0, ended = false, loading = 0, spans: HTMLElement[] = [], times: number[] = [], starts: number[] = [0, 1], end = 1;
+  el.innerHTML = `<div class="sp-stage"><img class="sp-poster" alt=""><img class="sp-poster gone" alt=""></div><div class="sp-foot">
       <h2 class="sp-title"></h2><div class="sp-read"></div><p class="sp-text" aria-hidden="true"></p>
       <div class="sp-bar"><button class="iconbtn sp-play" type="button"></button><div class="sp-segs"></div><button class="iconbtn sp-voice" type="button"></button><button class="btn sp-next" type="button"></button></div></div>
     <button class="iconbtn sp-close" type="button">${o.svg(I.close, 20)}</button>`;
-  const $ = <T extends HTMLElement>(q: string) => el.querySelector<T>(q)!, text = $('.sp-text'), read = $('.sp-read'), segs = $('.sp-segs'), bPlay = $<HTMLButtonElement>('.sp-play'), bVoice = $<HTMLButtonElement>('.sp-voice'), bNext = $<HTMLButtonElement>('.sp-next'), bClose = $<HTMLButtonElement>('.sp-close'), poster = $<HTMLImageElement>('.sp-poster');
+  const $ = <T extends HTMLElement>(q: string) => el.querySelector<T>(q)!, text = $('.sp-text'), read = $('.sp-read'), segs = $('.sp-segs'), bPlay = $<HTMLButtonElement>('.sp-play'), bVoice = $<HTMLButtonElement>('.sp-voice'), bNext = $<HTMLButtonElement>('.sp-next'), bClose = $<HTMLButtonElement>('.sp-close'), pics = [...el.querySelectorAll<HTMLImageElement>('.sp-poster')];
+  // Two sheets take turns: the next picture is loaded on the hidden one and shown once it can be drawn whole.
+  let front = 0, want = '';
+  const show = (id: string, i: number) => {
+    const src = shotOf(id, i); if (src === want) return Promise.resolve(); want = src; const back = pics[1 - front], paint = /^tale(\d)$/.exec(id); back.src = paint ? `/art/v3/story-${paint[1]}.webp?r=11` : src; // the opening has its three paintings
+    return back.decode().catch(() => { back.src = src; return back.decode(); }).catch(() => { /* a missing picture leaves the last one standing */ }).then(() => { if (dead || want !== src || !back.naturalWidth) return; front = 1 - front; pics[front].classList.remove('gone'); pics[1 - front].classList.add('gone'); });
+  };
+  const ahead = (id: string, i: number) => { if (i < (parts.find(p => p.id === id)?.text.length ?? 0)) new Image().src = shotOf(id, i); };
   bClose.setAttribute('aria-label', o.tale ? 'Skip the story' : 'Close');
   const controls = () => {
     bPlay.innerHTML = o.svg(ended && !o.tale ? I.again : playing ? I.pause : I.play, 22); bPlay.setAttribute('aria-label', ended && !o.tale ? 'Play again' : playing ? 'Pause' : 'Play');
@@ -39,7 +48,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   };
   const startsOf = (id: string, n: number) => { const v = VOICE[id]; return v ? [...v.w.map((p, i) => i ? Math.max(0, p[0] / 100 - 0.25) : 0), v.d / 100 + TAIL] : Array.from({ length: n + 1 }, (_, i) => i * 6); };
   function showPara(i: number) {
-    para = i; const P = parts[k], ws = words(P.text[i]), tm = VOICE[P.id]?.w[i] ?? []; text.replaceChildren(); spans = ws.map(w => { const s = document.createElement('span'); s.textContent = w; text.append(s, ' '); return s; });
+    para = i; const P = parts[k]; void show(P.id, i); ahead(P.id, i + 1); const ws = words(P.text[i]), tm = VOICE[P.id]?.w[i] ?? []; text.replaceChildren(); spans = ws.map(w => { const s = document.createElement('span'); s.textContent = w; text.append(s, ' '); return s; });
     times = ws.map((_, j) => tm.length === ws.length ? tm[j] / 100 : starts[i] + j * 0.32); shown = 0; if (still) { spans.forEach(s => s.classList.add('on')); shown = spans.length; }
     text.style.animation = 'none'; void text.offsetWidth; text.style.animation = '';
   }
@@ -53,23 +62,23 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     segs.innerHTML = o.tale ? parts.map(() => '<span class="sp-seg"><i></i></span>').join('') : P.text.map((_, j) => `<button type="button" class="sp-seg" data-j="${j}" aria-label="Go to part ${j + 1} of ${P.text.length}"><i></i></button>`).join('');
     segs.querySelectorAll<HTMLButtonElement>('button').forEach(b => { b.onclick = () => seek(starts[+b.dataset.j!]); }); showPara(0); bars(); o.onPart?.(P.id);
     silent = false; audio.pause(); audio.src = `/audio/story/${P.id}.mp3`; audio.muted = isMuted(); if (go) { const p = audio.play(); audio.pause(); p?.catch(() => { /* stopped on purpose: it waits for the picture */ }); }
-    poster.src = storyPoster(P.id); poster.classList.remove('gone'); playing = false; controls();
-    const ready = (async () => { stageP ??= import('./story3d').then(m => dead ? null : m.storyStage($('.sp-stage'), still)).catch(() => null); const s = await stageP; if (dead) return; stage = s; if (stage && !dead && me === loading) { const s0 = still ? starts[1] * 0.75 : 0; stage.at(s0); const ok = await stage.scene(P.id, starts); if (ok && still) { stage.at(s0); stage.draw(); } if (ok && !waiting && me === loading && !dead) requestAnimationFrame(() => poster.classList.add('gone')); } })();
+    playing = false; controls();
+    const ready = show(P.id, 0);
     await Promise.race([ready, new Promise(r => setTimeout(r, 4500))]); if (dead || me !== loading) return; if (go) start();
   }
   function start() { if (dead) return; if (ended) { ended = false; t = 0; showPara(0); } playing = true; last = performance.now(); if (audio.readyState && Math.abs(audio.currentTime - t) > 0.2) audio.currentTime = t; audio.muted = isMuted(); const me = loading; audio.play().catch(e => { if (me === loading && (e as Error)?.name !== 'AbortError') silent = true; }); /* a pause or a new chapter also ends a play(): that is no broken file */ controls(); }
   function pause() { playing = false; audio.pause(); controls(); }
-  function seek(v: number) { t = v; ended = false; if (audio.readyState) audio.currentTime = Math.min(v, (audio.duration || v + 1) - 0.05); let i = 0; while (i < parts[k].text.length - 1 && t >= starts[i + 1]) i++; showPara(i); stage?.at(still ? starts[i] + (starts[i + 1] - starts[i]) * 0.7 : t); if (still) stage?.draw(); bars(); if (!playing) start(); }
+  function seek(v: number) { t = v; ended = false; if (audio.readyState) audio.currentTime = Math.min(v, (audio.duration || v + 1) - 0.05); let i = 0; while (i < parts[k].text.length - 1 && t >= starts[i + 1]) i++; showPara(i); bars(); if (!playing) start(); }
   function finish() { if (o.tale && k < parts.length - 1) { void load(k + 1, true); return; } playing = false; ended = true; audio.pause(); controls(); bNext.focus({ preventScroll: true }); }
   audio.onerror = () => { silent = true; }; audio.onplaying = () => { silent = false; };
   function tick(now: number) {
     if (dead) return; requestAnimationFrame(tick); const dt = Math.min(0.25, (now - last) / 1000); last = now; if (!playing) return;
     const live = !silent && !audio.paused && !audio.ended && audio.readyState >= 2; if (silent || live || audio.ended || t >= end - TAIL - 0.05) t += dt; if (live && Math.abs(audio.currentTime - t) > 0.12) t = audio.currentTime; // the file is the master, the page only smooths it
-    let i = 0; while (i < parts[k].text.length - 1 && t >= starts[i + 1]) i++; if (i !== para) { showPara(i); if (still) { stage?.at(starts[i] + (starts[i + 1] - starts[i]) * 0.7); stage?.draw(); } }
-    while (shown < spans.length && t >= times[shown] - 0.04) spans[shown++].classList.add('on'); if (!still) stage?.at(t); bars(); if (t >= end) finish();
+    let i = 0; while (i < parts[k].text.length - 1 && t >= starts[i + 1]) i++; if (i !== para) showPara(i);
+    while (shown < spans.length && t >= times[shown] - 0.04) spans[shown++].classList.add('on'); bars(); if (t >= end) finish();
   }
   const hide = () => { if (document.hidden && playing) pause(); }; document.addEventListener('visibilitychange', hide);
-  const close = () => { if (dead) return; dead = true; loading++; document.removeEventListener('visibilitychange', hide); audio.pause(); audio.removeAttribute('src'); audio.load(); setTimeout(() => void stageP?.then(s => s?.dispose()), 380); o.onClose(); };
+  const close = () => { if (dead) return; dead = true; loading++; document.removeEventListener('visibilitychange', hide); audio.pause(); audio.removeAttribute('src'); audio.load(); o.onClose(); };
   const begin = () => { waiting = false; began = performance.now(); void load(k, true); bPlay.focus({ preventScroll: true }); };
   bPlay.onclick = () => { if (waiting) begin(); else if (playing) pause(); else start(); };
   bNext.onclick = () => { if (waiting) begin(); else if (performance.now() - began < 700) return; /* the second half of a double tap */ else if (o.tale) close(); else if (k < parts.length - 1) void load(k + 1, true); else close(); };

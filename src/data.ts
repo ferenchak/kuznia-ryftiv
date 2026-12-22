@@ -186,14 +186,14 @@ export const CHAPTERS: Chapter[] = [
   { id: 'ground', title: 'Ground given back', unlock: 'raise the Keep to level 3', text: [
     'Riftwatch Keep was built to watch the Rift. Hordiy the Surveyor taught it to hold: chains sunk deep into the Rift\'s edge.',
     'Every level drives them deeper, and every time the Rift lets go of a little of what it swallowed. Stone first. Hordiy hopes for streets.' ] },
-  { id: 'prism', title: 'Crystal Fault', unlock: 'reach squad power 30', text: [
+  { id: 'prism', title: 'Crystal Fault', unlock: 'reach squad power 30 with your three strongest heroes', text: [
     'Where the Crack touched the earth, crystal grew. It glows green and sings when a living person walks past.',
     'They say Mother Eos lost her sight here. She tells it differently: that here she saw for the first time.' ] },
   { id: 'foundry', title: 'The capital\'s forge', unlock: 'open floor 5', text: [
     'Halfway down, the Rift keeps a forge bigger than your whole town. Nobody stokes it. It burns anyway.',
     'The oldest recipes in the Book were first struck here, before the fall. Some are still on the anvils, half-finished.',
     'Bor stood at its door and took off his cap. "Whoever finishes what they started here," he said, "writes the last page of the Book."' ] },
-  { id: 'spire', title: 'Bone Spire', unlock: 'reach squad power 110', text: [
+  { id: 'spire', title: 'Bone Spire', unlock: 'reach squad power 110 with your three strongest heroes', text: [
     'The sky above the Spire is never clear. It is the spine of the creature that fell from the Crack first. Scavengers build bridges and huts on its ribs.',
     'Whoever reaches the top sees the Crack up close. None of them talk about what is there. But they forge differently afterwards.' ] },
   { id: 'well', title: 'The Listening Well', unlock: 'raise the Keep to level 6', text: [
@@ -305,7 +305,7 @@ export const BUILDINGS: BDef[] = [
   { id: 'furnace', name: 'Furnace', el: 'iron', opens: 1, go: 'forge', what: 'Forge gear from ore. Gear is the only way your heroes start every run and raid stronger.',
     effect: l => 'The strike zone is ' + (3 * l) + '% wider, so good strikes come easier.' },
   { id: 'hall', name: 'Hall of Oaths', el: 'crystal', opens: 2, go: 'squad', what: 'Where heroes train. Each level lets your heroes grow three levels higher.',
-    effect: l => 'Hero levels up to ' + Math.max(3, 3 * l) + '.' },
+    effect: l => 'Hero levels up to ' + (3 + 3 * l) + '.' },
   { id: 'tower', name: 'Wardtower', el: 'bone', opens: 2, go: 'hold', what: 'Reads the Rift\'s pulse. Each level holds 2 more energy for runs.',
     effect: l => 'Energy cap ' + (20 + 2 * l) + '. Runs start with +' + l + '% health.' },
   { id: 'gate', name: 'Raid Gate', el: 'thread', opens: 1, go: 'map', what: 'Sends squads into far rifts for their own ore and guardian chests.',
@@ -327,6 +327,7 @@ export const B_MAX = 10;
 export const LAND: { keep: number; ids: BId[]; name: string; line: string }[] = [
   { keep: 3, ids: ['armory', 'shrine'], name: 'The south shelf', line: '"The Keep held, so the Rift let go. A stone shelf: room for an armoury and a shrine."' },
   { keep: 5, ids: ['workshop', 'beacon'], name: 'The far ledge', line: '"Another ledge out of the mist. A workshop here, a beacon to guide the gold home."' },
+  { keep: 7, ids: [], name: 'The tapped spur', line: '"Look at the seams in this one. No walls here: two Rift Taps, and it will hum all night."' },
 ];
 export const bGold = (id: BId, l: number) => (id === 'keep' ? 100 : 40) * l * l;
 export const bDust = (id: BId, l: number) => (id === 'keep' ? 20 : 10) * l;

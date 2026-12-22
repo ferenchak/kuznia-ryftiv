@@ -1,46 +1,78 @@
-// Small synthesized sound kit (Web Audio): no files to load, works offline.
-type Cue = 'tap' | 'go' | 'alert' | 'good' | 'bad' | 'loot' | 'hit' | 'hitGood' | 'epic' | 'chest' | 'coin' | 'equip' | 'tick' | 'thump' | 'lid' | 'gate';
-let ctx: AudioContext | null = null;
-let muted = localStorage.getItem('riftforge-muted') === '1';
-export const isMuted = () => muted;
-export function setMuted(m: boolean) { muted = m; try { localStorage.setItem('riftforge-muted', m ? '1' : '0'); } catch { /* ignore */ } }
+// Sound cues. Every cue is a recorded effect made for this game (ElevenLabs, prompts in art-src/sfx/prompts.md),
+// kept as short mono mp3 files in public/audio/sfx. Files load after the first touch, so nothing plays or
+// downloads before the player acts; a cue whose file is not here yet is skipped if it would come too late.
+export type Cue = 'land' | 'build' | 'done' | 'drop' | 'bolt' | 'dial' | 'reveal' | 'legend' | 'item' | 'tap' | 'go' | 'alert' | 'good' | 'bad' | 'loot' | 'hit' | 'hitGood' | 'epic' | 'coin' | 'equip' | 'tick' | 'thump' | 'lid' | 'gate';
+interface Voice { f: string[]; vol: number; rate?: number; vary?: number; gap?: number }
+const V = 1;
+/** f: takes picked at random, vol: linear gain, vary: random pitch spread, gap: least seconds between two plays. */
+const CUES: Record<Cue, Voice> = {
+  tap: { f: ['tap1', 'tap2'], vol: 0.34, vary: 0.06, gap: 0.04 },
+  tick: { f: ['tap1', 'tap2'], vol: 0.3, rate: 1.7, vary: 0.05, gap: 0.03 },
+  coin: { f: ['coin1', 'coin2'], vol: 0.42, vary: 0.08, gap: 0.06 },
+  equip: { f: ['equip1', 'equip2'], vol: 0.5, vary: 0.05 },
+  item: { f: ['item1', 'item2'], vol: 0.45, vary: 0.1, gap: 0.05 },
+  loot: { f: ['loot'], vol: 0.55 },
+  good: { f: ['good'], vol: 0.45, gap: 0.15 },
+  bad: { f: ['bad'], vol: 0.5 },
+  epic: { f: ['reveal'], vol: 0.5 },
+  go: { f: ['go'], vol: 0.5 },
+  alert: { f: ['alert'], vol: 0.5 },
+  hit: { f: ['hit1', 'hit2'], vol: 0.6, vary: 0.05 },
+  hitGood: { f: ['hitgood1', 'hitgood2'], vol: 0.6, vary: 0.03 },
+  gate: { f: ['gate'], vol: 0.6 },
+  drop: { f: ['drop'], vol: 0.85 },
+  thump: { f: ['drop'], vol: 0.45, rate: 1.25 },
+  bolt: { f: ['bolt1', 'bolt2', 'bolt3'], vol: 0.65 },
+  dial: { f: ['dial'], vol: 0.32 },
+  lid: { f: ['lid'], vol: 0.7 },
+  reveal: { f: ['reveal'], vol: 0.65 },
+  legend: { f: ['legend'], vol: 0.8 },
+  build: { f: ['build'], vol: 0.6 },
+  done: { f: ['done'], vol: 0.65 },
+  land: { f: ['land'], vol: 0.8 },
+};
 
-function ac() { ctx ??= new AudioContext(); if (ctx.state === 'suspended') void ctx.resume(); return ctx; }
-function tone(freq: number, dur: number, type: OscillatorType, vol: number, at = 0, slide = 0) {
-  const a = ac(), t = a.currentTime + at;
-  const o = a.createOscillator(), g = a.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+let ctx: AudioContext | null = null, out: AudioNode | null = null;
+let muted = localStorage.getItem('riftforge-muted') === '1';
+const buf = new Map<string, Promise<AudioBuffer | null>>(), last = new Map<Cue, number>(), take = new Map<Cue, number>();
+
+function ac() {
+  if (!ctx) { ctx = new AudioContext(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -10; c.ratio.value = 6; c.connect(ctx.destination); out = c; }
+  if (ctx.state === 'suspended') void ctx.resume();
+  return ctx;
 }
-function noise(dur: number, vol: number, at = 0, hp = 2000) {
-  const a = ac(), t = a.currentTime + at;
-  const b = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate); const d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-  f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol; s.buffer = b;
-  s.connect(f).connect(g).connect(a.destination); s.start(t);
+function load(name: string) {
+  let p = buf.get(name);
+  if (!p) {
+    p = fetch(`/audio/sfx/${name}.mp3?v=${V}`).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then(b => ac().decodeAudioData(b)).catch(() => { setTimeout(() => buf.delete(name), 10000); return null; });
+    buf.set(name, p);
+  }
+  return p;
 }
+const loadAll = () => { if (!muted) for (const c of Object.values(CUES)) c.f.forEach(load); };
+let awake = false; // nothing plays, queues or downloads before the first touch or key
+const wake = () => { if (awake) return; awake = true; try { ac(); loadAll(); } catch { /* audio unavailable */ } };
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, wake, { once: true, capture: true });
+
+export const isMuted = () => muted;
+export function setMuted(m: boolean) {
+  muted = m; try { localStorage.setItem('riftforge-muted', m ? '1' : '0'); } catch { /* ignore */ }
+  if (!m) { try { ac(); loadAll(); } catch { /* audio unavailable */ } }
+}
+
 export function sfx(c: Cue) {
-  if (muted) return;
+  if (muted || !awake) return;
   try {
-    switch (c) {
-      case 'tick': tone(1400, 0.025, 'square', 0.025); break;
-      case 'thump': noise(0.09, 0.14, 0, 300); tone(90, 0.18, 'sine', 0.09, 0, -30); break;
-      case 'gate': for (let i = 0; i < 4; i++) noise(0.03, 0.06, i * 0.09, 1800); noise(0.5, 0.09, 0.4, 180); tone(70, 0.6, 'sine', 0.10, 0.4, -20); tone(392, 0.5, 'triangle', 0.04, 0.55, 200); break; // the wheel's clicks, then iron leaves on stone
-      case 'lid': noise(0.25, 0.1, 0, 1500); tone(262, 0.5, 'triangle', 0.06, 0.05, 260); tone(523, 0.7, 'sine', 0.05, 0.15, 260); break;
-      case 'tap': tone(660, 0.06, 'triangle', 0.05); break;
-      case 'go': tone(330, 0.15, 'triangle', 0.08); tone(495, 0.2, 'triangle', 0.07, 0.08); break;
-      case 'alert': tone(880, 0.12, 'square', 0.04); tone(660, 0.18, 'square', 0.04, 0.14); break;
-      case 'good': tone(523, 0.12, 'triangle', 0.07); tone(784, 0.22, 'triangle', 0.07, 0.1); break;
-      case 'bad': tone(220, 0.3, 'sawtooth', 0.04, 0, -80); break;
-      case 'loot': [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'triangle', 0.06, i * 0.07)); break;
-      case 'hit': noise(0.12, 0.12, 0, 1200); tone(180, 0.12, 'square', 0.05, 0, -60); break;
-      case 'hitGood': noise(0.16, 0.16, 0, 2500); tone(1320, 0.25, 'sine', 0.06); tone(1980, 0.3, 'sine', 0.03, 0.02); break;
-      case 'epic': [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.35, 'triangle', 0.06, i * 0.09)); noise(0.6, 0.04, 0.3, 4000); break;
-      case 'chest': for (let i = 0; i < 6; i++) noise(0.05, 0.08, i * 0.13, 800); tone(196, 1.2, 'sine', 0.06, 0.8, 400); break;
-      case 'coin': tone(988, 0.08, 'square', 0.04); tone(1319, 0.18, 'square', 0.04, 0.07); break;
-      case 'equip': noise(0.08, 0.08, 0, 3000); tone(440, 0.1, 'triangle', 0.05, 0.03); break;
-    }
+    const a = ac(), v = CUES[c], asked = a.currentTime;
+    if (asked - (last.get(c) ?? -9) < (v.gap ?? 0)) return;
+    last.set(c, asked);
+    let i = Math.floor(Math.random() * v.f.length); if (v.f.length > 1 && i === take.get(c)) i = (i + 1) % v.f.length; // never the same take twice running
+    take.set(c, i);
+    void load(v.f[i]).then(b => {
+      if (!b || muted || a.currentTime - asked > 0.35) return;
+      const s = a.createBufferSource(), g = a.createGain();
+      s.buffer = b; s.playbackRate.value = (v.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (v.vary ?? 0)); g.gain.value = v.vol;
+      s.connect(g).connect(out!); s.start();
+    });
   } catch { /* audio unavailable */ }
 }

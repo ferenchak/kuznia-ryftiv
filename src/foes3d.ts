@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 /** How a foe attacks, as the figure shows it. */
-export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'summon' | 'volley' | 'ring' | 'fuse' | 'leap' | 'combo' | 'combo2' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar';
+export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'mortar' | 'chant' | 'dive' | 'triple' | 'summon' | 'volley' | 'ring' | 'fuse' | 'leap' | 'combo' | 'combo2' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar';
 export interface FigPose {
   /** Radians of gait (one step per PI) and how much of a full stride, 0..1. */
   phase: number; stride: number; time: number; dt: number;
@@ -35,7 +35,7 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
   prop(art: number, hue: THREE.Color): { geo: THREE.BufferGeometry; mat: THREE.Material; ink: THREE.Material };
   dispose(): void }
 
-const V = 8; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
+const V = 9; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -53,6 +53,12 @@ export function smithAt(t: number): { up: number; wrist: number; since: number; 
   const idle = i === 2 ? 0.46 * ease((since - 0.16) / 0.34) * (1 - ease((u - 4.16) / 0.34)) : 0;
   return { up: Math.max(bounce, h * raise * fall, idle), wrist: Math.max(bounce * 0.8, h * late * snap, idle * 0.5), since, turn: i === 2 ? c01((since - 0.42) / 0.72) : 0, side: k % 2, n: k * 3 + i + 1 };
 }
+
+/** Puts a set's files in the browser's cache ahead of time, so its first scene does not wait for them. */
+export function warmFoes(set: 'foes' | 'chests') {
+  for (const u of [`/models/foes/${set}.json?v=${V}`, `/models/foes/${set}.bin?v=${V}`, ...(set === 'chests' ? FINE_ART.map(n => `/tex/chest/${n}.webp?v=1`) : [])]) void fetch(u).catch(() => { /* asked for again when needed */ });
+}
+const FINE_ART = ['wood', 'metal', 'stone'];
 
 export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' | 'story' | 'loot' | 'powers' = 'foes'): Promise<FoeKit | null> {
   const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
@@ -82,12 +88,22 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
     float fn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       return mix(mix(mix(fh(i), fh(i + vec3(1,0,0)), f.x), mix(fh(i + vec3(0,1,0)), fh(i + vec3(1,1,0)), f.x), f.y), mix(mix(fh(i + vec3(0,0,1)), fh(i + vec3(1,0,1)), f.x), mix(fh(i + vec3(0,1,1)), fh(i + vec3(1,1,1)), f.x), f.y), f.z); }\n`;
   interface U { uTop: { value: number }; uHue: { value: THREE.Color }; uGlow: { value: number }; uFlash: { value: THREE.Vector4 }; uDis: { value: number }; uEdge: { value: THREE.Color }; uRim: { value: number } }
-  const paint = (u: U) => {
+  // v38: the chests are seen close, so their boards, metal and stone get real surfaces: a height map per material
+  // (art-src/chest38/tex.py), laid on from the side each face looks at. Its slopes bend the light, its hollows hold dirt.
+  let fine: Record<'uWood' | 'uMetal' | 'uStone', { value: THREE.Texture }> | null = null;
+  if (set === 'chests') try {
+    const tl = new THREE.TextureLoader(), get = async (n: string) => { const t = await tl.loadAsync(`/tex/chest/${n}.webp?v=1`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return { value: t }; };
+    const got = await Promise.race([Promise.all(FINE_ART.map(get)), new Promise<null>(r => setTimeout(r, 900, null))]);
+    if (got) fine = { uWood: got[0], uMetal: got[1], uStone: got[2] }; // too slow: open the chest with the painted surfaces
+  } catch { /* without the pictures the painted surfaces stay */ }
+  const FINE_FN = /* glsl */`uniform sampler2D uWood, uMetal, uStone;
+    vec2 gA, gB; float hm(vec2 p, float k, float wd, float mt){ vec2 a = gA * k, b = gB * k; p *= k; return wd > .5 ? textureGrad(uWood, p, a, b).r : mt > .5 ? textureGrad(uMetal, p, a, b).r : textureGrad(uStone, p, a, b).r; }\n`;
+  const paint = (u: U, stone = false) => {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0 });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, u);
+      Object.assign(sh.uniforms, u, fine ?? {});
       sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vN0 = normal; vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
-      sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + NOISE + sh.fragmentShader
+      sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + NOISE + (fine ? FINE_FN : '') + sh.fragmentShader
         .replace('#include <color_fragment>', `
           float dn = 0.0; if (uDis > 0.001) { dn = fn(vO * 11.0) * .7 + fn(vO * 27.0) * .3 - uDis * 1.12 + .06; if (dn < 0.0) discard; }
           float mt = step(.5, vMt) * step(vMt, 1.5), gl = step(1.5, vMt) * step(vMt, 2.5), fx = step(2.5, vMt) * step(vMt, 3.5), cr = step(3.5, vMt);
@@ -99,16 +115,27 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
           vec2 pn = q2 * vec2(5.2, 6.4); pn.x += .5 * mod(floor(pn.y), 2.); vec2 pe = min(fract(pn), 1. - fract(pn)) / vec2(5.2, 6.4); float seam = 1. - smoothstep(pw * .6, pw * 1.5 + .004, min(pe.x, pe.y)), lip = (1. - smoothstep(pw * 1.5 + .004, pw * 3. + .009, min(pe.x, pe.y))) * (1. - seam);
           float dent = fn(vO * 9.) - .5, scr = smoothstep(.70, .84, fn(vec3(q2.x * 9. + q2.y * 6., q2.y * 70. - q2.x * 30., 1.)));
           float iron = 1.0 + .34 * dent - .42 * seam * fad + .16 * lip * fad + .30 * scr * fad;
-          cc *= mix(1., scale * (1. + .30 * dent), sk) * mix(1., iron, mt) * mix(1., 1. + .34 * dent, 1. - max(sk, mt)); cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(1.05, 1.24, 1.60), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl); diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.80, .40, mt); roughnessFactor = mix(roughnessFactor, .16, cr); roughnessFactor = clamp(roughnessFactor + mt * (.30 * dent + .25 * seam * fad - .14 * scr), .08, 1.);')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mt * .62;')
+          ${fine ? `scale = iron = 1.; dent *= .5; scr = seam = 0.;
+          float wd = ${stone ? '0.' : '1. - min(1., mt + gl + fx + cr)'}, K = wd > .5 ? 1.35 : mt > .5 ? 1.7 : 1.1, wear = 0., hh = .5, big = fn(vO * 4.3), e1 = 1. / 1024.; vec2 hg = vec2(0.);
+          { vec3 dx = dFdx(vO), dy = dFdy(vO); if (an.z > max(an.x, an.y)) { gA = dx.xy; gB = dy.xy; } else if (an.x > an.y) { gA = dx.zy; gB = dy.zy; } else { gA = dx.xz; gB = dy.xz; }
+            vec2 o = vec2(e1 / K, 0.); hh = hm(q2, K, wd, mt); hg = vec2(hm(q2 + o.xy, K, wd, mt) - hh, hm(q2 + o.yx, K, wd, mt) - hh);
+            float curv = length(fwidth(vN0)) / max(length(fwidth(vO)), 1e-4); wear = smoothstep(14., 55., curv) * smoothstep(.25, .75, hh * .6 + big * .7); }
+          ${stone ? 'if (mt + gl + fx + cr < .5) cc = mix(cc, vec3(.095, .105, .150), .8); // the baked shade leaves the step near black: bare stone under it' : ''}
+          cc *= wd > .5 ? vec3(mix(.34, 1.42, hh) * (.82 + .36 * big)) : mt > .5 ? vec3(mix(.62, 1.22, hh) * (.74 + .5 * big)) : mix(.45, 1.45, hh) * (.75 + .5 * big) * vec3(${stone ? '1.05' : '1.'});
+          cc = mix(cc, cc * (wd > .5 ? vec3(1.7, 1.5, 1.25) : vec3(1.55, 1.5, 1.42)) + .02, wear * (mt > .5 ? .75 : .55));
+          float grime = mt * smoothstep(.62, .30, hh * .55 + big * .55) * (1. - wear); cc = mix(cc, cc * vec3(.42, .40, .38), grime * .75);` : ''}
+          cc *= mix(1., scale * (1. + .30 * dent), sk) * mix(1., iron, mt) * mix(1., 1. + .34 * dent, 1. - max(sk, mt)); cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(1.05, 1.24, 1.60), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl); ${fine ? 'float glass = 1.; if (gl > .5 || cr > .5) { float sw = fn(vO * 9. + 3. * fn(vO * 5.)), vein = 1. - smoothstep(.0, .10, abs(fn(vO * 13.) - .5)); glass = (.42 + 1.05 * sw * sw + .55 * vein) * (.75 + .5 * smoothstep(.3, .9, hh)); cc *= mix(1., glass, cr > .5 ? .7 : 1.); }' : ''} diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.80, .40, mt); roughnessFactor = mix(roughnessFactor, .16, cr); roughnessFactor = clamp(roughnessFactor + mt * (.30 * dent + .25 * seam * fad - .14 * scr), .08, 1.);' + (fine ? 'if (mt > .5) roughnessFactor = clamp(.46 - .20 * (hh - .5) + .34 * grime - .16 * wear, .16, 1.); else if (wd > .5) roughnessFactor = clamp(.74 - .34 * (hh - .4) - .12 * wear, .34, 1.); else if (gl + cr > .5) roughnessFactor = .14; else if (fx < .5) roughnessFactor = 1. - .12 * hh;' : ''))
+        .replace('#include <metalnessmap_fragment>', fine ? 'float metalnessFactor = mt * (.92 - .5 * grime);' : 'float metalnessFactor = mt * .62;')
+        .replace('#include <normal_fragment_maps>', fine ? `if (gl + fx + cr < .5) { vec3 p0 = dFdx(-vViewPosition), p1 = dFdy(-vViewPosition), c1 = cross(p1, normal), c0 = cross(normal, p0), Tn = c1 * gA.x + c0 * gB.x, Bn = c1 * gA.y + c0 * gB.y;
+          float dt = max(dot(Tn, Tn), dot(Bn, Bn)), kn = dt > 0. ? inversesqrt(dt) : 0.; normal = normalize(normal - (Tn * hg.x + Bn * hg.y) * kn * faceDirection * (wd > .5 ? 7. : mt > .5 ? 4.5 : 5.)); }` : '#include <normal_fragment_maps>')
         .replace('#include <emissivemap_fragment>', `
           float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.4);
           totalEmissiveRadiance += cc * ((gl + fx) * uGlow * 1.3 + cr * (.22 + .30 * uGlow)) + (vec3(.22, .46, .66) + uHue * .16) * rim * uRim;
           totalEmissiveRadiance = mix(totalEmissiveRadiance, uFlash.rgb * (.65 + .6 * rim), uFlash.a);
           if (uDis > 0.001) totalEmissiveRadiance += uEdge * smoothstep(.13, .0, dn) * 3.2;`);
     };
-    m.customProgramCacheKey = () => 'foe-fig'; return m;
+    m.customProgramCacheKey = () => fine ? `foe-fine${stone ? 's' : ''}` : 'foe-fig'; return m;
   };
   const inkMat = new THREE.MeshBasicMaterial({ color: 0x0b0f14, side: THREE.BackSide, toneMapped: false });
   inkMat.onBeforeCompile = sh => { sh.uniforms.uInk = inkPx; sh.vertexShader = 'uniform vec2 uInk; attribute vec3 aSm;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = aSm;').replace('#include <project_vertex>',
@@ -121,7 +148,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
     const r = recs.get(art)!, geo = geoOf(r), u: U = { uTop: { value: r.top }, uHue: { value: new THREE.Color(0xa050ff) }, uGlow: { value: 1 }, /* wide flat stone catches too much edge light */ uRim: { value: r.plan === 'dais' ? 0.06 : r.plan === 'chest' || r.plan === 'hearth' ? 0.45 : 1 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } };
     const bones: Bone[] = [], B: Record<string, Bone> = {}, rest: THREE.Vector3[] = [];
     for (const [n, p, x, y, z] of r.bones) { const b = new THREE.Bone(); b.name = n; const q = p < 0 ? [0, 0, 0] : r.bones[p].slice(2) as number[]; b.position.set(x - q[0], y - q[1], z - q[2]); rest.push(b.position.clone()); if (p >= 0) bones[p].add(b); bones.push(b); B[n] = b; }
-    const mat = paint(u), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
+    const mat = paint(u, r.plan === 'dais'), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
     group.add(body); body.add(bones[0], mesh); bones[0].updateMatrixWorld(true);
     const sk = new THREE.Skeleton(bones, r.bones.map(b => new THREE.Matrix4().makeTranslation(-b[2], -b[3], -b[4]))); mesh.bind(sk, new THREE.Matrix4()); mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
     const ink = new THREE.SkinnedMesh(geo, inkMat); ink.bind(sk, new THREE.Matrix4()); ink.frustumCulled = false; body.add(ink);
@@ -130,7 +157,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
     const restOf = (n: string) => rest[bones.indexOf(B[n])];
     const R = (n: string, x: number, y = 0, z = 0) => { const b = B[n]; if (b) b.rotation.set(x, y, z); };
     const O = (n: string, x: number, y: number, z: number) => { const b = B[n]; if (b) { const q = restOf(n); b.position.set(q.x + x, q.y + y, q.z + z); } };
-    const seed = Math.random() * 6.28, HEAVY = art === 2 || art === 11 || art >= 14;
+    const seed = Math.random() * 6.28, HEAVY = art === 2 || art === 11 || (art >= 14 && art < 30);
     // eased copies of the raw state, so no pose ever snaps
     const s = { run: 0, stride: 0, wind: 0, slump: 0, lean: 0, turn: 0, yaw: NaN, hit: 0, act: '' as FigAct };
     const chain: { x: number; z: number }[] = [];
@@ -142,7 +169,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
       const sn = sin(ph), cs = cos(ph); let up = 0, lean = (big ? 0.12 : 0.24) * a + (big ? 0.20 : 0.18) * rn, tw = sn * (big ? 0.16 : 0.24) * a, armL = sn * A * (0.9 + 0.35 * rn), armR = -sn * A * (0.9 + 0.35 * rn), spread = 0.10 + 0.05 * br, foreL = -0.35 - 0.35 * a - 0.55 * rn, foreR = foreL, head = -lean * 0.7, crouch = 0.03 * (1 - a) + 0.015 * br;
       crouch += (big ? 0.05 : 0.04) * a * (0.5 + 0.5 * cos(2 * ph)); // low as the feet part, high as they pass
       if (r.plan === 'flyer') { // legs trail, wings beat
-        const f = p.time * 15 + seed, wb = sin(f), dive = s.act === 'lunge' ? k : 0, tuck = w * 0.9;
+        const f = p.time * 15 + seed, wb = sin(f), dive = s.act === 'lunge' || s.act === 'dive' ? k : 0, tuck = w * 0.9;
         for (const [q, m] of [['L', 1], ['R', -1]] as const) { R('wing' + q, 0.15 * a, m * (-0.25 * w + 0.5 * dive), m * (0.15 + 0.62 * wb * (1 - 0.6 * dive) + 0.35 * tuck - 0.5 * dive)); R('tip' + q, 0, m * 0.6 * dive, m * (0.45 * sin(f - 1.1) - 0.35 * dive)); R('leg' + q, 0.35 + 0.5 * a + 0.12 * sin(f * 0.5 + m) + dive * 0.5 - w * 0.9, 0, m * 0.08); R('shin' + q, 0.7 - 0.3 * a - dive * 0.4 + w * 0.6); R('arm' + q, -0.4 - 1.0 * w - 1.5 * dive + 0.1 * sin(f * 0.5), 0, m * 0.35); R('fore' + q, -0.7 + 0.5 * dive); }
         O('hips', 0, 0.05 * -cos(f - 0.4) * 0.6 + 0.04 * sin(p.time * 2.2 + seed) + 0.10 * w, -0.10 * w); R('hips', 0.18 + 0.5 * a - 0.45 * w + 0.7 * dive); R('torso', 0.05 * wb); R('head', -0.3 - 0.35 * a + 0.3 * w - 0.4 * dive, 0.2 * sin(p.time * 1.3 + seed)); R('tail', -0.2 - 0.3 * a, 0.35 * sin(p.time * 4 + seed)); R('tail2', 0.1, 0.5 * sin(p.time * 4 - 1 + seed)); return;
       }
@@ -152,6 +179,8 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
         case 'slam': case 'ring': // both fists (or the mace) go up behind the head, then down into the floor
           armL += heavyTwo ? -2.5 * w + 0.35 * k * 1 - 0.95 * k : -0.5 * w; armR += -2.75 * w - 0.75 * k; foreL += heavyTwo ? -0.5 * w + 0.35 * k : 0; foreR += -0.6 * w + 0.4 * k; tx += -0.42 * w + 0.72 * k; hipsY += 0.03 * w - 0.11 * k; hipsZ += -0.05 * w + 0.07 * k; head += 0.35 * w - 0.45 * k; spread += 0.15 * w; break;
         case 'summon': armL += -2.2 * (w + k); armR += -2.2 * (w + k); spread += 0.75 * (w + k * 1.2); tx += -0.3 * w - 0.15 * k; head += -0.35 * (w + k); hipsY += 0.05 * k; break;
+        case 'mortar': case 'chant': // the staff goes up in both hands, the bell tips back, then the staff strikes the floor
+          armL += -1.9 * w - 0.5 * k; foreL += -0.3 * w + 0.4 * k; armR += -1.0 * w + 0.3 * k; spread += 0.35 * w; tx += -0.22 * w + 0.28 * k; head += -0.30 * w + 0.22 * k * (0.4 + 0.6 * cos(p.time * 26)); hipsY += 0.03 * w - 0.03 * k; break;
         case 'volley': case 'shot': case 'spread': case 'burst': armR += 0.7 * w - 1.6 * k; foreR += -1.0 * w + 0.9 * k; tw += -0.55 * w + 0.5 * k; tx += -0.12 * w + 0.22 * k; armL += -0.5 * w; break;
         case 'leap': // right down on the haunches, then up with the knees tucked and both arms over the head
           hipsY += -0.17 * w + 0.05 * k; tx += 0.50 * w + 0.15 * k; armL += 1.0 * w - 2.7 * k; armR += 1.0 * w - 2.7 * k; foreL += -0.2 * w; foreR += -0.2 * w; head += -0.55 * w - 0.2 * k; tuck = k; legK = 1 - k; spread += 0.2 * w + 0.2 * k; break;
@@ -166,6 +195,9 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
         case 'charge': tx += 0.35 * w + 0.45 * k; armL += -0.75 * w - 0.7 * k; foreL += -0.5 * w; armR += 1.0 * w + 0.6 * k; tw += 0.35 * w; hipsY -= 0.08 * w + 0.04 * k; head += -0.35 * w - 0.4 * k; break;
         default: // lunge: coil back on the heels, then the whole body and both claws go forward
           tx += 0.55 * w + 0.35 * k; hipsY += -0.10 * w + 0.02 * k; hipsZ += -0.06 * w + 0.05 * k; armL += 0.9 * w - 1.9 * k; armR += 0.9 * w - 1.9 * k; foreL += -0.7 * w + 0.7 * k; foreR += -0.7 * w + 0.7 * k; head += -0.6 * w - 0.35 * k; spread += 0.35 * w; legK = 1 - 0.7 * k;
+      }
+      if (art === 31) { // the crossbow: held low at a walk, level at the eye to aim, kicked up by the shot
+        const aim = Math.max(w > 0 ? ease(w * 2.4) : 0, k); armR = -0.55 - 0.95 * aim - 0.30 * k + 0.05 * sn * a; foreR = -0.35 + 0.35 * aim; armL = -0.75 - 0.75 * aim - 0.2 * k; foreL = -0.6 + 0.1 * aim; tw = 0.10 * sn * a + 0.12 * aim; tx = -0.06 * aim - 0.16 * k; head = -lean * 0.7 + 0.12 * aim; spread = 0.02;
       }
       crouch += 0.06 * w + 0.05 * s.slump; tx += 0.30 * s.slump; head += 0.25 * s.slump; armL += 0.15 * s.slump;
       if (whirl) hipsY += 0.02 * whirl; lean += s.lean; up += -crouch + (big ? 0.03 : 0.045) * a * Math.abs(cs) + 0.05 * rn * Math.abs(cs);
@@ -187,11 +219,13 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
       }
     }
     function bug(p: FigPose, w: number, k: number) {
-      const a = s.stride, sp = art === 10, T0 = p.time * 2.3 + seed, chg = s.act === 'charge' || s.act === 'bounce', rear = s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' ? 1 : 0, open = s.act === 'spiral' || s.act === 'roar' || s.act === 'rain' ? 1 : 0, leap = s.act === 'lunge' ? k : 0;
+      const a = s.stride, sp = !!B.l6, T0 = p.time * 2.3 + seed, chg = s.act === 'charge' || s.act === 'bounce', rear = s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' ? 1 : 0, open = s.act === 'spiral' || s.act === 'roar' || s.act === 'rain' ? 1 : 0, leap = s.act === 'lunge' ? k : 0;
       legsMany(p, sp ? 8 : 6, w, k, sp ? 0.42 : 0.38);
       O('body', 0, 0.012 * sin(T0) * (1 - a) + 0.018 * a * Math.abs(cos(p.phase)) - 0.09 * w * (1 - rear) + 0.13 * w * rear + 0.03 * leap, -0.08 * w + 0.03 * k); R('body', (sp ? -0.30 : -0.1) * w + rear * (-0.55 * w + (s.act === 'roar' ? -0.35 : 0.30) * k) + (chg ? 0.18 * k : 0.25 * leap) + 0.14 * s.slump, 0.05 * a * sin(p.phase) + (s.act === 'spiral' && k > 0 ? p.time * 11 : 0), 0.05 * a * sin(p.phase + 0.6));
       R('head', 0.18 * w * (chg ? 1 : -1) - 0.35 * k + 0.05 * sin(T0 * 1.3), 0.12 * sin(T0 * 0.6) * (1 - w)); const j = 0.12 * sin(T0 * 2.2) + 0.55 * w - 0.35 * k; R('manL', 0, j, 0); R('manR', 0, -j, 0);
       R('abd', 0.07 * sin(T0) - 0.35 * w + 0.5 * k, 0.10 * a * sin(p.phase + 1), 0);
+      if (B.t0) { for (let i = 0; i < 4; i++) R(`t${i}`, 0.05 * sin(T0 * 0.9 - i * 0.7) - 0.16 * w + 0.34 * k, 0.07 * sin(T0 * 0.7 - i * 0.8) * (1 - w), 0); R('manL', -0.25 * w, 0.18 * sin(T0) + 0.35 * w - 0.3 * k, 0); R('manR', -0.25 * w, -0.18 * sin(T0 + 1) - 0.35 * w + 0.3 * k, 0); } // the scorpion: the tail rears back, then whips over its head
+      if (art === 34) { R('manL', -1.15 * w + 0.35 * k + 0.05 * sin(T0), 0.10 * sin(T0 * 0.7) - 0.25 * k, 0); R('manR', -0.45 * w + 0.2 * k, -0.12 * sin(T0 * 0.9), 0); } // the crab: the great claw goes up and comes down
       const o = open ? w * 0.9 + k * (1.05 + 0.1 * sin(p.time * 45)) : s.act === 'volley' || s.act === 'slam' ? w * 0.8 + k * 0.3 : (p.charging ? 0.35 + 0.1 * sin(p.time * 60) : 0.75 * w * (0.8 + 0.2 * sin(p.time * 40))); // the shell lifts, humming, before it runs
       R('wingL', -0.25 * o, -0.15 * o, -0.42 * o - 0.02 * sin(T0)); R('wingR', -0.25 * o, 0.15 * o, 0.42 * o + 0.02 * sin(T0));
     }
@@ -328,5 +362,5 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
   }
   return { has: a => recs.has(a), top: a => recs.get(a)?.top ?? 1, make,
     prop: (a, hue) => { const r = recs.get(a)!; return { geo: geoOf(r), ink: inkMat, mat: paint({ uTop: { value: r.top }, uHue: { value: hue }, uGlow: { value: 1 }, uRim: { value: 0.8 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } }) }; },
-    dispose() { geos.forEach(g => g.dispose()); inkMat.dispose(); xMat.dispose(); } };
+    dispose() { geos.forEach(g => g.dispose()); if (fine) Object.values(fine).forEach(t => t.value.dispose()); inkMat.dispose(); xMat.dispose(); } };
 }

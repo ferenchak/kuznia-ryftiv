@@ -20,7 +20,7 @@ html body .d31 .dt + .dt::after { content: ''; position: absolute; left: -4px; t
 .dt-ic { position: relative; display: block; width: var(--dk-ic); height: var(--dk-ic); flex: none; transition: translate .16s var(--ease), scale .16s var(--ease); }
 .dt-ic img { display: block; width: 100%; height: 100%; object-fit: contain; }
 html body .d31 .dt:not(.shut) .dt-ic img { filter: none; }
-.dt > span { position: relative; font: 600 12px/14px var(--ui); margin-top: 1px; white-space: nowrap; text-shadow: 0 1px 0 #0b0d14, 0 0 3px #0b0d14; }
+.dt > span { position: relative; font: 600 13px/14px var(--ui); margin-top: 1px; white-space: nowrap; text-shadow: 0 1px 0 #0b0d14, 0 0 3px #0b0d14; }
 .dt .dt-ic .dot { position: absolute; top: 0; right: -3px; width: 13px; height: 13px; box-sizing: border-box; border-radius: 50%; background: var(--claim); border: 2px solid #0b0d14; box-shadow: none; }
 /* the Rift button keeps clear of the arch's tip */
 @media (max-width: 899px) { html body .riftside.t3on.t3on .hub-rift { bottom: calc(var(--dock-h) + var(--safe-b) + 18px) !important; } }
@@ -53,7 +53,7 @@ html body .d31 .dt:focus-visible { outline: 3px solid #fff; outline-offset: -5px
 @media (forced-colors: active) { .dt.on .dt-arch .a1 { stroke: Highlight; } html body .d31 .dt:focus-visible { outline-color: Highlight; } }
 /* the Rift button's name is dark on orange: a dark shadow only smudged it */
 html body .hub-rift b { text-shadow: 0 1px 0 #ffd9a066; }
-@media (max-width: 370px) { html body .d31 .dt > span { font-size: 11.5px; } }
+@media (max-width: 370px) { html body .d31 .dt > span { font-size: 12.5px; } }
 
 /* the side shortcuts stand free like the dock icons: no brass sockets, one silhouette and one name each */
 html body .riftside .hubq .qb .qb-sock { background: none; border: 0; box-shadow: none; border-radius: 12px; }
@@ -67,11 +67,11 @@ html body .riftside .t3 .t3l .plaque:not(.tapq):not(:has(i, em)) { padding-right
 /* phone: smaller names where it is crowded, on two lines where it is tight */
 html body .riftside .t3 .t3l.sm .plaque:not(.tapq) { padding: 1px 2px 1px 5px; gap: 3px; }
 html body .riftside .t3 .t3l.sm .plaque:not(.tapq):not(:has(i, em)) { padding-right: 5px; }
-html body .riftside .t3 .t3l.sm .plaque b { font-size: 10.5px; letter-spacing: 0; }
-html body .riftside .t3 .t3l.sm .plaque i:not(.updot) { min-width: 15px; height: 15px; font-size: 10px; }
+html body .riftside .t3 .t3l.sm .plaque b { font-size: 11.5px; letter-spacing: 0; }
+html body .riftside .t3 .t3l.sm .plaque i:not(.updot) { min-width: 15px; height: 15px; font-size: 11px; }
 html body .riftside .t3 .t3l.two .plaque { width: min-content; white-space: normal; text-align: left; line-height: 1; }
 html body .riftside .t3 .t3l.two .plaque b { white-space: normal; line-height: 1.02; }
 html body .riftside .t3 .t3l.bare .plaque:not(.tapq) { padding-right: 5px; }
 html body .riftside .t3 .t3l.bare .plaque i { display: none; }
 html body .riftside .t3 .t3l.mini .plaque:not(.tapq):not(.has-take) { background: none; padding: 0; }
-@media (max-width: 370px) { html body .riftside.t3on.t3on .hubq .qb .qb-l { font-size: 10px; letter-spacing: -.02em; } }
+@media (max-width: 370px) { html body .riftside.t3on.t3on .hubq .qb .qb-l { font-size: 11px; letter-spacing: -.02em; } }

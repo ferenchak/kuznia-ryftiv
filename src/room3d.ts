@@ -8,6 +8,7 @@
 // pylons and cover blocks as geometry, crystals and foes as upright alpha-tested cut-outs, the rigged hero.
 // One warm key light from the upper left of the screen (behind and left of the room) casts every shadow toward the
 // camera, so shadows show below their figures (one shadow map); a cool fill from the front right.
+import { crisp, paceGuard } from './crisp';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -229,7 +230,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     else gl.getExtension('WEBGL_lose_context')?.loseContext(); // already disposed: release the restored context at once
   };
   canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, o.phone ? 1.5 : 2));
+  renderer.setPixelRatio(crisp(3)); const pace = paceGuard(() => { renderer.setPixelRatio(crisp(3)); });
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; // p10 r1: less wash, the lights do the work
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // soft since r182 (PCFSoftShadowMap now falls back to it)
   renderer.setClearColor(0x161a24, 1);
@@ -622,7 +623,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // v35: the jointed figures. Until they arrive (or if they fail) the painted cut-outs stand in.
   const foeKit = await Promise.race([foeKitP, new Promise<null>(r => setTimeout(() => r(null), 2500))]); const figRecs = new Map<object, { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }>(), freeFigs: { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }[] = [];
   /** Size of each figure for a footprint radius of one world unit. */
-  const FIG_K: Record<number, number> = { 0: 7.6, 1: 7.4, 2: 5.6, 3: 6.6, 4: 6.0, 5: 6.4, 6: 6.4, 8: 5.2, 9: 7.4, 10: 5.9, 11: 5.5, 12: 6.4, 13: 5.6, 14: 5.4, 15: 4.5, 16: 4.7, 17: 5.4 };
+  const FIG_K: Record<number, number> = { 0: 7.6, 1: 7.4, 2: 5.6, 3: 6.6, 4: 6.0, 5: 6.4, 6: 6.4, 8: 5.2, 9: 7.4, 10: 5.9, 11: 5.5, 12: 6.4, 13: 5.6, 14: 5.4, 15: 4.5, 16: 4.7, 17: 5.4, 30: 6.0, 31: 6.7, 32: 6.6, 33: 6.2, 34: 5.6, 35: 6.4, 36: 6.0, 37: 6.3 };
   const npcs = new Map<number, { f: FoeFig; stamp: number; yaw: number; near: number }>();
   const figScale = (art: number, r: number) => (FIG_K[art] ?? 5) * r / U;
   const foeRecs = new Map<object, FoeRec>(), freeRecs: FoeRec[] = [];
@@ -1009,7 +1010,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (chest?.visible && (chestOpenNow ? chestT < 2.5 : true)) chestPose(chestOpenNow ? (performance.now() - chestT0) / 1000 : -1);
       if (!rmFlicker) { const t = t0 / 1000; for (const c of sconces) { const k = 1 + 0.07 * Math.sin(t * 9 + c.ph) + 0.05 * Math.sin(t * 23 + c.ph * 2); c.l.intensity = c.i0 * k; } }
       life.tick(t0 / 1000, gateRun, gateLit); loot?.flush(rmFlicker ? 0 : t0 / 1000); pows?.flush();
-      if (!document.hidden && !lost) renderer.render(scene, camera);
+      if (!document.hidden && !lost) { pace(); renderer.render(scene, camera); }
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
     hit() { /* v20 r5: no hit clip in the run (its root motion threw the hero off his ring); the ember flash is enough */ }, cheer() { actor?.cheer(); mate?.cheer(); },

@@ -6,30 +6,30 @@
 .vh28-card { width: min(420px, 100%); padding: 10px 10px 2px; border-radius: 16px; background: #0e121acc; border: 1px solid #ffffff14; backdrop-filter: blur(6px); }
 .vh28-card .vh27-what { margin: 0 auto 6px; display: flex; justify-content: center; align-items: baseline; gap: 8px; }
 .vh28-card .vh27-what b { display: inline; }
-.vh28-card .vh27-what small { font: 500 12px/1.3 var(--ui); color: #b8c1cb; }
+.vh28-card .vh27-what small { font: 500 13px/1.3 var(--ui); color: #b8c1cb; }
 /* Temple: the pool's odds under the chest, one cell per tier, on the dark glass the Temple UI already uses */
 .vh28-odds { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; width: min(400px, 100%); margin: 0 auto 8px; padding: 0; list-style: none; }
 .vh28-odds li { display: grid; justify-items: center; gap: 1px; padding: 6px 4px 5px; border-radius: 10px; background: #141923d9; border: 1px solid #ffffff14; box-shadow: inset 0 2px 0 var(--rc); }
-.vh28-odds b { font: 600 11px/1.2 var(--ui); letter-spacing: -.01em; color: var(--rc); }
-.vh28-odds em { font: 700 14px/1.2 var(--ui); font-style: normal; color: #f3eee4; font-variant-numeric: tabular-nums; }
-@media (max-width: 360px) { .vh28-odds b { font-size: 10px; } .vh28-odds em { font-size: 13px; } }
+.vh28-odds b { font: 600 12px/1.2 var(--ui); letter-spacing: -.01em; color: var(--rc); }
+.vh28-odds em { font: 700 15px/1.2 var(--ui); font-style: normal; color: #f3eee4; font-variant-numeric: tabular-nums; }
+@media (max-width: 360px) { .vh28-odds b { font-size: 11px; } .vh28-odds em { font-size: 14px; } }
 
 /* Inventory: supply chests, a different format from the Temple's altar: two crates side by side on a light rack */
 .sup28 { margin: 0 0 14px; padding: 12px; border-radius: var(--r); background: var(--surf); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .sup28-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0 2px 10px; }
 .sup28-head h2 { margin: 0; font: 700 22px/1.1 var(--display); color: var(--bone); letter-spacing: 0; text-transform: none; }
-.sup28-head p { margin: 0; font: 500 12.5px/1.4 var(--ui); color: var(--muted); }
+.sup28-head p { margin: 0; font: 500 13.5px/1.4 var(--ui); color: var(--muted); }
 .sup28-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .sup28-c { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 10px; min-height: 68px; padding: 8px 10px 8px 8px;
   border-radius: 14px; border: 1px solid var(--line); background: var(--surf2); color: var(--bone); text-align: left; cursor: pointer; }
 .sup28-art { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: radial-gradient(circle at 50% 65%, #ffffff22 0%, #00000022 75%); border: 1px solid var(--line); }
 .sup28-img { width: 46px; height: 40px; object-fit: contain; }
 .sup28-t { display: grid; gap: 1px; }
-.sup28-t b { font: 600 14px/1.25 var(--ui); color: var(--bone); }
-.sup28-t small { font: 500 12px/1.3 var(--ui); color: var(--muted); }
+.sup28-t b { font: 600 15px/1.25 var(--ui); color: var(--bone); }
+.sup28-t small { font: 500 13px/1.3 var(--ui); color: var(--muted); }
 .sup28-side { display: grid; justify-items: end; gap: 4px; }
-.sup28-n { min-width: 30px; padding: 1px 8px; border-radius: 99px; background: var(--slate); color: #fff; font: 700 12px/1.4 var(--ui); text-align: center; }
-.sup28-go { padding: 2px 12px; border-radius: 99px; background: transparent; border: 1.5px solid #c98a4a; color: var(--bone); font: 700 12.5px/1.4 var(--ui); }
+.sup28-n { min-width: 30px; padding: 1px 8px; border-radius: 99px; background: var(--slate); color: #fff; font: 700 13px/1.4 var(--ui); text-align: center; }
+.sup28-go { padding: 2px 12px; border-radius: 99px; background: transparent; border: 1.5px solid #c98a4a; color: var(--bone); font: 700 13.5px/1.4 var(--ui); }
 .sup28-c:not(.ok) { opacity: .72; }
 .sup28-c.ok { border-color: #f2a36b99; }
 .sup28-c:active { transform: scale(.98); }
@@ -39,10 +39,10 @@
 
 /* Pool and rules sheet: sections, readable counts */
 .sh28-h { margin: 14px 0 4px; font: 700 18px/1.2 var(--display); text-transform: none; letter-spacing: 0; }
-.vh16-pool small { font-size: 12.5px; color: var(--text2); }
+.vh16-pool small { font-size: 13.5px; color: var(--text2); }
 
 /* Hero card: fresh from a Hero chest, bound for 30 days */
-.hc-lock { position: absolute; left: 10px; bottom: 62px; padding: 2px 7px; border-radius: 99px; background: #1b2330e6; color: #f3eee4; font: 600 11px/1.4 var(--ui); }
-.hcard.mini .hc-lock { bottom: 52px; font-size: 10px; }
+.hc-lock { position: absolute; left: 10px; bottom: 62px; padding: 2px 7px; border-radius: 99px; background: #1b2330e6; color: #f3eee4; font: 600 12px/1.4 var(--ui); }
+.hcard.mini .hc-lock { bottom: 52px; font-size: 11px; }
 html.in-stage .vh28 .vh16-ui { gap: 6px; bottom: 4px; }
 html.in-stage .vh28 .vh16-centre { translate: -50% -56%; }

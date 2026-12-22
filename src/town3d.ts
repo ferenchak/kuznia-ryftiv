@@ -44,6 +44,8 @@ export interface Town {
   levelUp(key: string, stageUp: boolean): void;
   /** v21 build anywhere: the player's own spots (null = the designed layout) and the shard's size (0..2, grows with the Keep). */
   setLayout(pos: Record<string, Spot2> | null, stage: number): void;
+  /** v38 painted Town: the mist lifts off the newest pad. */
+  showPad?(): void;
   /** v23: the first free spot for a plot of this kind (front of the shard first), or null when the shard is full. */
   freeSpot(key: string): Spot2 | null;
   /** v21: lift a building; a ghost follows taps and drags over a snap grid. cb says whether the spot is free. */

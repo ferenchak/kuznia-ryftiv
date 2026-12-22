@@ -31,11 +31,22 @@ const WAY: Record<string, Way> = {
   beetle: { orbit: 230, run: 1.84, wait: 1.4, back: 0.21, acc: 4 },
   wisp: { orbit: 0, run: 1.46, wait: 1.12, back: 0, acc: 2.6 },
   jelly: { orbit: 0, run: 1.3, wait: 1.12, back: 0, acc: 2 },
+  boar: { orbit: 255, run: 1.75, wait: 1.15, back: 0.3, acc: 3 },
+  archer: { orbit: 330, run: 1.5, wait: 1.0, back: 0.5, acc: 6, dodge: true },
+  sapper: { orbit: 0, run: 1.45, wait: 1.1, back: 0, acc: 4.5 },
+  scorpion: { orbit: 240, run: 1.4, wait: 1.1, back: 0.3, acc: 8 },
+  crab: { orbit: 150, run: 1.9, wait: 1.6, back: 0, acc: 6 },
+  chanter: { orbit: 340, run: 1.5, wait: 0.9, back: 0.4, acc: 3 },
+  gargoyle: { orbit: 215, run: 1.4, wait: 1.0, back: 0.5, acc: 3, dodge: true },
+  stag: { orbit: 290, run: 1.45, wait: 1.05, back: 0.4, acc: 3.2, dodge: true },
 };
 export const accOf = (k: string) => WAY[k]?.acc ?? 5;
 export const backOf = (k: string) => WAY[k]?.back ?? 0;
 /** How many foes may wind up an attack at the same moment; the others keep moving until a turn is free. */
 export const turnsFor = (n: number) => 2 + Math.floor((n + 1) / 3);
+
+/** Kinds that watch the hero while they wait, and kinds that fight from where they stand. */
+const FACING = new Set(['sling', 'shield', 'geode', 'archer', 'scorpion', 'chanter', 'crab']), KEEPS = new Set(['sling', 'serpent', 'geode', 'archer', 'scorpion', 'chanter', 'stag']);
 
 const TAU = Math.PI * 2, wrap = (a: number) => a - TAU * Math.round(a / TAU);
 
@@ -56,8 +67,8 @@ export function think(e: Mover, r: Room, out: Step): Step {
     const ring = w.orbit + 26 * Math.sin(e.t * 1.7), off = (near - ring) / 70;
     fwd = Math.max(-1, Math.min(1, off)); turn = 1 - 0.75 * Math.abs(fwd); k = off > 1.2 ? w.run : w.wait;
     if (!r.see) { fwd = 1; turn = 0.5; k = w.run; }
-    e.look = off < 1.2 && (e.k === 'sling' || e.k === 'shield' || e.k === 'geode' || (e.k === 'spider' && off < 0));
-  } else if (w.orbit && (e.k === 'sling' || e.k === 'serpent' || e.k === 'geode')) { fwd = near > w.orbit + 60 ? 1 : near < w.orbit - 80 ? -1 : 0; turn = 0.6; e.look = near < w.orbit + 60; }
+    e.look = off < 1.2 && (FACING.has(e.k) || (e.k === 'spider' && off < 0));
+  } else if (w.orbit && KEEPS.has(e.k)) { fwd = near > w.orbit + 60 ? 1 : near < w.orbit - 80 ? -1 : 0; turn = 0.6; e.look = near < w.orbit + 60; }
   else if (!w.orbit) k = near > 170 ? w.run : 1; // heavy ones run to close the distance, then walk the last steps
   // They come from all sides: each leaves room for the ones already at that angle.
   if (!away && near > 80) {
@@ -67,6 +78,8 @@ export function think(e: Mover, r: Room, out: Step): Step {
   }
   if (e.k === 'shard') turn += 0.35 * Math.sin(e.t * 3.3); // a loose swarm
   if (e.k === 'spider') { const u = (e.t * 1.15) % 1; if (u > 0.66 && !away && !ready) k = 0; else k *= 1.35; } // scuttle, stop, scuttle
+  if (e.k === 'crab' && near < 330) { e.look = true; if (!ready) k *= Math.sin(e.t * 1.9) > -0.35 ? 1.25 : 0.1; } // always claws first: it runs sideways, stops, runs again
+  if (e.k === 'sapper') turn += 0.5 * Math.sin(e.t * 5.2); // bent under the keg, it weaves
   if (e.k === 'wisp') k *= 0.65 + 0.9 * Math.pow(0.5 + 0.5 * Math.sin(e.t * 2.6), 3); // it drifts, then darts
   if (e.k === 'jelly') k *= 0.45 + 1.1 * Math.pow(0.5 + 0.5 * Math.sin(e.t * 2.6 - 0.5), 2); // each pulse pushes it on
   if (e.k === 'serpent') turn += 0.55 * Math.sin(e.t * 2.4);

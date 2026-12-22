@@ -22,20 +22,20 @@ interface Look {
   boxLand: [number, number, number, number][];
   /** the eight rune plots, then the four pads that open with land (Keep 3 and 5) */
   slots: P[];
-  /** small pads for Rift Taps, in the order the mist leaves them */
+  /** small pads for Rift Taps, in the order the mist leaves them; the last two lie on the rock that docks at Keep 7 */
   pads: P[];
 }
 const LOOKS: Record<'wide' | 'tall', Look> = {
-  wide: { img: '/img/v29/town-wide.webp?v=1', glow: '/img/v29/town-wide-glow.webp?v=1', iw: 1600, ih: 1000, rx: 0.072, flat: 0.52,
-    keep: [0.503, 0.47], keepR: 0.15, road: [[0.350, 0.335], [0.330, 0.39], [0.320, 0.46], [0.326, 0.53], [0.350, 0.595], [0.395, 0.648], [0.45, 0.672], [0.515, 0.676], [0.575, 0.678], [0.625, 0.655], [0.663, 0.60], [0.682, 0.53], [0.682, 0.455], [0.672, 0.385], [0.652, 0.335]], floor: 0.1145, rift: [0.855, 0.172], npc: [0.515, 0.738], box: [0.14, 0.06, 0.92, 0.97], boxLand: [[0.02, 0.06, 0.92, 0.98], [0.02, 0.06, 1.05, 0.98]],
+  wide: { img: '/img/v29/town-wide.webp?v=2', glow: '/img/v29/town-wide-glow.webp?v=1', iw: 1600, ih: 1000, rx: 0.072, flat: 0.52,
+    keep: [0.503, 0.47], keepR: 0.15, road: [[0.350, 0.335], [0.330, 0.39], [0.320, 0.46], [0.326, 0.53], [0.350, 0.595], [0.395, 0.648], [0.45, 0.672], [0.515, 0.676], [0.575, 0.678], [0.625, 0.655], [0.663, 0.60], [0.682, 0.53], [0.682, 0.455], [0.672, 0.385], [0.652, 0.335]], floor: 0.1145, rift: [0.855, 0.172], npc: [0.515, 0.738], box: [0.14, 0.06, 0.92, 0.97], boxLand: [[0.02, 0.06, 0.92, 0.98], [0.02, 0.06, 1.05, 0.98], [-0.05, 0.06, 1.05, 0.98]],
     slots: [[0.393, 0.206], [0.593, 0.204], [0.230, 0.352], [0.805, 0.424], [0.217, 0.600], [0.786, 0.642], [0.402, 0.800], [0.623, 0.800],
       [0.085, 0.900], [0.215, 0.900], [0.945, 0.600], [0.945, 0.740]],
-    pads: [[0.280, 0.760], [0.750, 0.820], [0.274, 0.464], [0.710, 0.250], [0.727, 0.515], [0.150, 0.440], [0.510, 0.900], [0.900, 0.400]] },
-  tall: { img: '/img/v29/town-tall.webp?v=1', glow: '/img/v29/town-tall-glow.webp?v=1', iw: 1080, ih: 1935, rx: 0.10, flat: 0.52,
-    keep: [0.4945, 0.3735], keepR: 0.21, road: [[0.290, 0.280], [0.240, 0.318], [0.210, 0.365], [0.208, 0.410], [0.245, 0.452], [0.305, 0.484], [0.385, 0.500], [0.47, 0.502], [0.555, 0.500], [0.64, 0.486], [0.71, 0.455], [0.752, 0.41], [0.757, 0.36], [0.735, 0.315], [0.695, 0.285]], floor: 0.1645, rift: [0.723, 0.118], npc: [0.355, 0.518], box: [0.02, 0.08, 0.985, 0.82], boxLand: [[0.02, 0.08, 0.985, 0.845], [0, 0.08, 0.985, 0.845]],
+    pads: [[0.280, 0.760], [0.750, 0.820], [0.274, 0.464], [0.710, 0.250], [0.727, 0.515], [0.150, 0.440], [0.510, 0.900], [0.900, 0.400], [0.052, 0.440], [0.052, 0.555]] },
+  tall: { img: '/img/v29/town-tall.webp?v=2', glow: '/img/v29/town-tall-glow.webp?v=1', iw: 1080, ih: 1935, rx: 0.10, flat: 0.52,
+    keep: [0.4945, 0.3735], keepR: 0.21, road: [[0.290, 0.280], [0.240, 0.318], [0.210, 0.365], [0.208, 0.410], [0.245, 0.452], [0.305, 0.484], [0.385, 0.500], [0.47, 0.502], [0.555, 0.500], [0.64, 0.486], [0.71, 0.455], [0.752, 0.41], [0.757, 0.36], [0.735, 0.315], [0.695, 0.285]], floor: 0.1645, rift: [0.723, 0.118], npc: [0.355, 0.518], box: [0.02, 0.08, 0.985, 0.82], boxLand: [[0.02, 0.08, 0.985, 0.875], [0, 0.08, 0.985, 0.865], [0, 0.08, 1, 0.865]],
     slots: [[0.374, 0.198], [0.725, 0.246], [0.163, 0.311], [0.875, 0.451], [0.130, 0.485], [0.700, 0.556], [0.313, 0.624], [0.632, 0.688],
       [0.430, 0.798], [0.700, 0.798], [0.108, 0.632], [0.108, 0.722]],
-    pads: [[0.500, 0.547], [0.485, 0.600], [0.150, 0.385], [0.845, 0.355], [0.850, 0.530], [0.845, 0.595], [0.470, 0.710], [0.820, 0.665]] },
+    pads: [[0.500, 0.547], [0.485, 0.600], [0.150, 0.385], [0.845, 0.355], [0.850, 0.530], [0.845, 0.595], [0.470, 0.710], [0.820, 0.665], [0.905, 0.745], [0.905, 0.795]] },
 };
 const CORE = 8;
 /** Where each building stands until the player moves it: the most used ones on the front plots. */
@@ -73,9 +73,11 @@ const liveOf = (key: string, lv = 1): Live | null => key === 'furnace' ? FURNACE
 /** v30: new land is a rock of its own that docks to the island (art-src/plaza/land.py). It carries two pads: slots 8, 9 on
  *  the south shelf (Keep 3), 10, 11 on the far ledge (Keep 5). mid: the point between its pads in the picture; dist: how far apart
  *  they are, as a share of the picture's width. */
-const ROCKS = [
+const ISLE_PADS = 8; // pads on the island itself
+const ROCKS: { src: string; slots: number[]; pads?: number[]; keep: number; mid: number[]; ar: number; dist: number }[] = [
   { src: '/img/v30/land-south.webp?v=1', slots: [8, 9], keep: 3, mid: [0.4831, 0.3396], ar: 0.6306, dist: 0.4355 },
   { src: '/img/v30/land-far.webp?v=1', slots: [10, 11], keep: 5, mid: [0.5017, 0.4206], ar: 1.1281, dist: 0.387 },
+  { src: '/img/v30/land-far.webp?v=1', slots: [], pads: [8, 9], keep: 7, mid: [0.5017, 0.4206], ar: 1.1281, dist: 0.387 },
 ];
 const SLOT = 1000, PAD = 2000; // saved spots: [1000 + plot, 0] or [2000 + pad, 0] (older saves hold 3D ground spots, ignored)
 const kindOf = (p: TownPlot): PlotKind => p.kind;
@@ -209,13 +211,13 @@ export function createTown(opts: TownOpts): Town | null {
 
   // ---------- townsfolk on the roads (v37) ----------
   /** Three kinds of people (art-src/plaza/folk.py): a lamplighter, a porter with ore on their back, the watch. They walk from one place to another, go in, and come out later. */
-  interface Folk { el: HTMLElement; kind: number; side: number; from: string; to: string; s: number; rest: number; cell: string; b: Barge }
+  interface Folk { el: HTMLElement; kind: number; /** frames a second, and ground speed in plot widths, tied so no foot slides */ gait: number; v: number; /** seconds left of a stop on the way */ stop: number; next: number; side: number; from: string; to: string; s: number; rest: number; cell: string; b: Barge }
   let folk: Folk[] = [], folkT = 0;
   const places = () => lastPlots.filter(p => (p.state === 'built' || p.state === 'ready') && p.kind === 'bld' && at.has(p.key)).map(p => p.key);
   function people() {
-    const n = Math.min(Math.max(0, places().length), W0 <= 480 ? 4 : 6);
+    const n = Math.min(Math.max(0, places().length), W0 <= 480 ? 7 : 12);
     while (folk.length > n) folk.pop()!.el.remove();
-    while (folk.length < n) { const i = folk.length, el = document.createElement('i'); el.className = 't2folk gone'; sprites.appendChild(el); folk.push({ el, kind: i % 3, side: i % 2 ? 1 : -1, from: '', to: '', s: 0, rest: i * 1.3, cell: '', b: { el, from: '', to: '', s: 0, rest: 0, f: 0 } }); }
+    while (folk.length < n) { const i = folk.length, el = document.createElement('i'); el.className = 't2folk gone'; sprites.appendChild(el); const kind = [0, 3, 1, 4, 2][i % 5], pace = kind === 3 ? 1.5 : kind === 1 ? 1 : 1.12 + (i % 3) * 0.1; /* steps: full cycles a second */ folk.push({ el, kind, gait: pace * 8, v: pace * (kind === 3 ? 0.34 : 0.215), stop: 0, next: 3 + i % 4 * 2, side: i % 2 ? 1 : -1, from: '', to: '', s: 0, rest: i * 1.3, cell: '', b: { el, from: '', to: '', s: 0, rest: 0, f: 0 } }); }
   }
   function walk(t: number) {
     const dt = Math.min(0.1, Math.max(0, t - folkT)); folkT = t;
@@ -223,16 +225,18 @@ export function createTown(opts: TownOpts): Town | null {
     for (const f of folk) {
       if (!f.to || !at.has(f.to) || !at.has(f.from)) { if (open.length < 2) { f.el.classList.add('gone'); continue; } f.from = open[Math.floor(Math.random() * open.length)]; f.to = open.filter(q => q !== f.from)[Math.floor(Math.random() * (open.length - 1))]; f.s = Math.random() * 12; f.rest = 0; }
       f.el.classList.toggle('gone', hide); if (hide) continue;
-      const g = wayOf(f.b, at.get(f.from)!, at.get(f.to)!), v = look.iw * 0.013, T = g.len / v;
-      if (!rd()) { if (f.rest > 0) { f.rest -= dt; f.el.style.opacity = '0'; continue; } f.s += dt; }
+      const g = wayOf(f.b, at.get(f.from)!, at.get(f.to)!), v = look.iw * look.rx * 2 * f.v, T = g.len / v;
+      if (!rd()) { if (f.rest > 0) { f.rest -= dt; f.el.style.opacity = '0'; continue; }
+        // now and then someone stops on the road, looks round, and hurries on
+        if (f.stop > 0) f.stop -= dt; else { f.s += dt; if (f.kind !== 3 && f.s > f.next && T - f.s > 2) { f.stop = 0.7 + Math.random() * 1.1; f.next = f.s + 5 + Math.random() * 7; } } }
       const d = Math.min(g.len, f.s * v); let i = 1; while (i < g.pts.length - 1 && g.at[i] < d) i++;
       const m = g.pts[i - 1], n = g.pts[i], q = Math.min(1, (d - g.at[i - 1]) / Math.max(1e-6, g.at[i] - g.at[i - 1])), L = Math.hypot(n[0] - m[0], n[1] - m[1]) || 1, off = look.iw * 0.008 * f.side;
       const x = m[0] + (n[0] - m[0]) * q - (n[1] - m[1]) / L * off, y = (m[1] + (n[1] - m[1]) * q + (n[0] - m[0]) / L * off) * k;
-      const hd = (Math.round(Math.atan2(-(n[1] - m[1]), n[0] - m[0]) / (2 * Math.PI) * 8) + 8) % 8, fr = rd() ? 0 : Math.floor(f.s * 7 + f.kind * 2) % 6, cell = `${fr / 5 * 100}% ${(f.kind * 8 + hd) / 23 * 100}%`;
+      const still = rd() || f.stop > 0, hd = (f.stop > 0.35 ? (f.stop % 1 > 0.5 ? 1 : 7) : 0) + (Math.round(Math.atan2(-(n[1] - m[1]), n[0] - m[0]) / (2 * Math.PI) * 8) + 8) % 8, fr = still ? 0 : Math.floor(f.s * f.gait + f.kind * 2) % 8, cell = `${fr / 7 * 100}% ${(f.kind * 8 + hd % 8) / 39 * 100}%`;
       if (cell !== f.cell) { f.cell = cell; f.el.style.backgroundPosition = cell; }
       f.el.style.opacity = String(Math.min(1, f.s / 0.8, Math.max(0, (T - f.s) / 0.8)).toFixed(2));
       f.el.style.transform = `translate3d(${(x * s).toFixed(1)}px,${(y * s).toFixed(1)}px,0) translate(-50%,-86%)`; f.el.style.zIndex = String(Math.round(y * s));
-      if (f.s >= T) { f.from = f.to; const nx = open.filter(q => q !== f.from); f.to = nx[Math.floor(Math.random() * nx.length)] ?? ''; f.s = 0; f.rest = 3 + Math.random() * 6; }
+      if (f.s >= T) { f.from = f.to; const nx = open.filter(q => q !== f.from); f.to = nx[Math.floor(Math.random() * nx.length)] ?? ''; f.s = 0; f.next = 3 + Math.random() * 6; f.rest = 0.8 + Math.random() * 2.4; }
     }
   }
 
@@ -242,7 +246,8 @@ export function createTown(opts: TownOpts): Town | null {
     if (name === lookName) return false;
     lookName = name; look = LOOKS[name]; paint.src = look.img; glow?.setLook(look); return true;
   }
-  const openPads = () => Math.min(look.pads.length, 2 + Math.floor(shard / 2));
+  /** pads free of mist: two from the start, one more with every full set of Driftstone or docked rock (main.ts's shardStage) */
+  const openPads = () => [...look.pads.keys()].filter(i => i < ISLE_PADS ? i < 2 + shard : landNow() >= 3 && docking !== 2);
   const openSlots = () => { const n = new Set(lastPlots.map(p => p.key)); return CORE + ['armory', 'shrine', 'workshop', 'beacon'].filter(k => n.has(k)).length; };
   /** every plot's spot: the saved one when it is still valid and free, else its home plot, else the first free one */
   function assign() {
@@ -250,7 +255,7 @@ export function createTown(opts: TownOpts): Town | null {
     const taken = new Set<string>();
     const want = (p: TownPlot): string | null => {
       const c = custom?.[p.key]; if (!c) return null;
-      if (p.kind === 'tap' && c[0] >= PAD && c[0] - PAD < openPads()) return `p${c[0] - PAD}`;
+      if (p.kind === 'tap' && c[0] >= PAD && openPads().includes(c[0] - PAD)) return `p${c[0] - PAD}`;
       if (p.kind === 'bld' && c[0] >= SLOT && c[0] < SLOT + look.slots.length) return `s${c[0] - SLOT}`;
       return null;
     };
@@ -263,20 +268,20 @@ export function createTown(opts: TownOpts): Town | null {
     }
     for (const p of lastPlots) {
       if (at.has(p.key)) continue;
-      if (p.kind === 'tap') { for (let i = 0; i < openPads(); i++) if (!taken.has(`p${i}`)) { place(p.key, `p${i}`); break; } continue; }
+      if (p.kind === 'tap') { const i = openPads().find(q => !taken.has(`p${q}`)); if (i !== undefined) place(p.key, `p${i}`); continue; }
       const h = HOME[p.key];
       if (h !== undefined && h < look.slots.length && !taken.has(`s${h}`)) { place(p.key, `s${h}`); continue; }
       for (let i = 0; i < look.slots.length; i++) if (!taken.has(`s${i}`)) { place(p.key, `s${i}`); break; }
     }
   }
-  const slotOf = new Map<string, string>(); let docking = -1, mistHtml = '';
+  const slotOf = new Map<string, string>(); let docking = -1, cleared = -1, mistHtml = '';
 
   // ---------- view: cover the host, pan and zoom inside the painting ----------
   /** the part of the host that no overlay covers: the Enter the Rift bar on phones, the side rail when it is wide enough */
   function usable() {
     const hr = hostEl?.getBoundingClientRect(); let l = 0, b = 0, t = 0;
     if (hr) {
-      const rift = document.querySelector<HTMLElement>('.hub-rift')?.getBoundingClientRect();
+      const rift = (document.querySelector<HTMLElement>('.g38-strip') ?? document.querySelector<HTMLElement>('.hub-rift'))?.getBoundingClientRect();
       if (rift && rift.width > hr.width * 0.5) b = Math.max(0, hr.bottom - rift.top + 6);
       const dock = document.querySelector<HTMLElement>('.dock')?.getBoundingClientRect();
       if (dock && dock.height && dock.top < hr.bottom) b = Math.max(b, hr.bottom - dock.top);
@@ -288,8 +293,9 @@ export function createTown(opts: TownOpts): Town | null {
     }
     return { l, t, w: Math.max(1, W0 - l), h: Math.max(1, H0 - b - t) };
   }
-  const landNow = () => { const n = new Set(lastPlots.map(p => p.key)); return n.has('workshop') ? 2 : n.has('armory') ? 1 : 0; };
-  const boxNow = () => landNow() ? look.boxLand[landNow() - 1] : look.box;
+  const landNow = () => { const n = new Set(lastPlots.map(p => p.key)); return (lastPlots.find(p => p.key === 'keep')?.lv ?? 1) >= 7 ? 3 : n.has('workshop') ? 2 : n.has('armory') ? 1 : 0; };
+  /** the view always leaves room for the next rock too, so there is ground to look forward to */
+  const boxNow = () => look.boxLand[Math.min(look.boxLand.length - 1, landNow())];
   function fit() {
     // cover the host, unless that would cut the island off: then the whole island fits and the painting's
     // feathered edges meet the night behind it
@@ -356,11 +362,13 @@ export function createTown(opts: TownOpts): Town | null {
     at.delete('land');
     ROCKS.forEach((k, i) => {
       const now = landNow(); if (i > now) return;
-      const a = look.slots[k.slots[0]], b = look.slots[k.slots[1]], d = Math.hypot((a[0] - b[0]) * look.iw, (a[1] - b[1]) * look.ih), w = d / k.dist / look.iw, m: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const [a, b] = k.pads ? k.pads.map(q => look.pads[q]) : k.slots.map(q => look.slots[q]), d = Math.hypot((a[0] - b[0]) * look.iw, (a[1] - b[1]) * look.ih), w = d / k.dist / look.iw, m: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       if (i === now) at.set('land', m);
       html += `<img class="t2rock${i === now ? ' adrift' : ''}${docking === i ? ' docking' : ''}" src="${k.src}" alt="" draggable="false" style="left:${(m[0] - k.mid[0] * w) * 100}%;top:${(m[1] - k.mid[1] * w * k.ar * look.iw / look.ih) * 100}%;width:${w * 100}%;--dx:${i ? (m[0] > 0.5 ? 34 : -34) : -10}px;--dy:${i ? 14 : 12}px">`;
     });
-    look.pads.forEach(([x, y], i) => { html += i < openPads() ? `<i class="t2pad${used.has(`p${i}`) ? '' : ' free'}" style="--x:${x};--y:${y}"></i>` : `<i class="t2fog" style="--x:${x};--y:${y}"></i>`; });
+    const open = openPads(), next = [...look.pads.keys()].find(i => i < ISLE_PADS && !open.includes(i));
+    at.delete('pad'); if (next !== undefined) at.set('pad', look.pads[next]); // main.ts's label 'pad': how much Driftstone is still missing
+    look.pads.forEach(([x, y], i) => { if (open.includes(i)) html += `<i class="t2pad${used.has(`p${i}`) ? '' : ' free'}${i === cleared ? ' fresh' : ''}" style="--x:${x};--y:${y}"></i>`; else if (i < ISLE_PADS) html += `${i === next ? `<i class="t2pad ghost" style="--x:${x};--y:${y}"></i>` : ''}<i class="t2fog" style="--x:${x};--y:${y}"></i>`; });
     if (html !== mistHtml) mist.innerHTML = mistHtml = html; // a rebuild would restart the docking
     layout();
   }
@@ -397,7 +405,7 @@ export function createTown(opts: TownOpts): Town | null {
     for (const [key, el] of labels) {
       const foot = at.get(key); if (!foot || (docking >= 0 && ROCKS[docking].slots.includes(+(slotOf.get(key) ?? '').slice(1)) && slotOf.get(key)![0] === 's')) { el.classList.add('off'); continue; }
       const o = spr.get(key), [fx, fy] = px(foot);
-      const w0 = o?.el.offsetWidth || pw * 0.8, x = fx + tx + (W0 <= 480 && key === 'vault' && landNow() > 0 ? w0 * 0.14 : 0), y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : o.def === WELL ? (key === 'plot' ? 0.36 : 0.08) : SMALL.has(key) ? 0.20 : 0.25) : footOf(key, w0) - 6);
+      const w0 = o?.el.offsetWidth || pw * 0.8, x = fx + tx + (W0 <= 480 && key === 'vault' && landNow() > 0 ? w0 * 0.14 : 0), y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' || key === 'pad' ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : o.def === WELL ? (key === 'plot' ? 0.36 : 0.08) : SMALL.has(key) ? 0.20 : 0.25) : footOf(key, w0) - 6);
       const h = key === 'keep' ? look.keepR * look.iw * s * 0.9 : o?.def ? w0 * 0.72 : o?.el.naturalWidth ? (o.el.offsetWidth * o.el.naturalHeight / o.el.naturalWidth) * 0.9 : pw * 0.5;
       el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
       el.style.setProperty('--h', `${Math.round(h)}px`); el.style.setProperty('--sb', '0px'); el.style.setProperty('--w', `${Math.round(o?.el.offsetWidth ?? pw)}px`);
@@ -409,7 +417,7 @@ export function createTown(opts: TownOpts): Town | null {
     const rank = (el: HTMLElement) => el.querySelector('.tapq') ? 0.5 : el.querySelector('.has-take, .btag') ? 3 : el.querySelector('.lockpin') ? 0 : el.querySelector('.plaque small') ? 1 : 2;
     const hit = (a: DOMRect, b: DOMRect, m = 2) => a.left < b.right - m && a.right > b.left + m && a.top < b.bottom - m && a.bottom > b.top + m;
     const cv = hostEl.getBoundingClientRect();
-    const blockers = [...document.querySelectorAll<HTMLElement>('.hud, .hubq, .hub-rift, .guide, .dock')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+    const blockers = [...document.querySelectorAll<HTMLElement>('.hud, .hubq, .hub-rift, .g38-strip, .guide, .dock')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
     const boxes: DOMRect[] = [], ko = spr.get('keep');
     if (ko?.def && !ko.el.classList.contains('gone')) { const b = ko.el.getBoundingClientRect(), i = KEEPS.indexOf(ko.def), top = ko.def.foot - KEEP_TOP[i]; boxes.push(new DOMRect(b.left + b.width * 0.41, b.top + b.height * top, b.width * 0.18, b.height * (KEEP_TOP[i] - KEEP_NECK[i]))); } // no plaque over the Keep's rings
     const phone = W0 <= 480;
@@ -533,14 +541,14 @@ export function createTown(opts: TownOpts): Town | null {
   function showTargets() {
     if (!mv) { marks.innerHTML = ''; return; }
     const { kind, to, from } = mv, occ = new Map([...slotOf].map(([k, v]) => [v, k]));
-    const ids = kind === 'tap' ? Array.from({ length: openPads() }, (_, i) => `p${i}`) : Array.from({ length: openSlots() }, (_, i) => `s${i}`);
+    const ids = kind === 'tap' ? openPads().map(i => `p${i}`) : Array.from({ length: openSlots() }, (_, i) => `s${i}`);
     marks.innerHTML = ids.map(id => { const [x, y] = id[0] === 's' ? look.slots[+id.slice(1)] : look.pads[+id.slice(1)], o = occ.get(id);
       const cls = id === to ? 'on' : id === from ? 'from' : o && kind === 'tap' ? 'full' : o ? 'swap' : 'free';
       return `<i class="t2mk ${cls}${id[0] === 'p' ? ' pad' : ''}" style="--x:${x};--y:${y}"></i>`; }).join('');
   }
   function mvPick(cx: number, cy: number) {
     if (!mv) return;
-    const p = toPaint(cx, cy), list = mv.kind === 'tap' ? look.pads.slice(0, openPads()).map((q, i) => [`p${i}`, q] as const) : look.slots.slice(0, openSlots()).map((q, i) => [`s${i}`, q] as const);
+    const p = toPaint(cx, cy), list = mv.kind === 'tap' ? openPads().map(i => [`p${i}`, look.pads[i]] as const) : look.slots.slice(0, openSlots()).map((q, i) => [`s${i}`, q] as const);
     let best = '', bd = 1.4;
     for (const [id, q] of list) { const d = Math.hypot((p[0] - q[0]) / look.rx, (p[1] - q[1]) / (look.rx * look.iw / look.ih * look.flat)); if (d < bd) { bd = d; best = id; } }
     if (!best) return;
@@ -592,6 +600,7 @@ export function createTown(opts: TownOpts): Town | null {
       // new land: the camera eases to it while the mist lifts off its pads
       const grew = list.filter(p => p.fresh && !had.has(p.key) && had.size);
       if (grew.length) { docking = landNow() - 1; draw(); setTimeout(() => { docking = -1; labelsDirty = true; kick(); }, 1900); const f = at.get(grew[0].key); if (f) { if (!rd()) world.classList.add('ease'); aim(f); setTimeout(() => world.classList.remove('ease'), 900); for (const g of grew) spr.get(g.key)?.el.classList.add('rise'); } }
+      else if (had.size && landNow() > land0 && landNow() === 3) { docking = 2; draw(); setTimeout(() => { docking = -1; draw(); kick(); }, 1900); const f = at.get('land') ?? look.pads[ISLE_PADS]; if (!rd()) world.classList.add('ease'); aim(f); setTimeout(() => world.classList.remove('ease'), 900); }
       kick();
     },
     levelUp(key, stageUp) {
@@ -602,9 +611,14 @@ export function createTown(opts: TownOpts): Town | null {
       glow?.flash(f, stageUp ? 0xffd15c : 0x2bd4c8); if (!rd()) touched = { key, at: performance.now() + 500 }; kick(); // it settles, then shows what it does
     },
     setLayout(pos, st) { custom = pos ? { ...pos } : null; shard = st; if (lastPlots.length) draw(); },
+    /** the mist lifts off the newest pad on the island, with the camera on it */
+    showPad() {
+      const i = Math.min(ISLE_PADS, 2 + shard) - 1, f = look.pads[i]; if (!f) return; cleared = i; draw();
+      if (!rd()) world.classList.add('ease'); if (zoom > 1 || panned) aim(f); setTimeout(() => world.classList.remove('ease'), 900); setTimeout(() => { cleared = -1; }, 2600); glow?.flash(f, 0x3fe6ff);
+    },
     freeSpot(key) {
       const isTap = key.startsWith('tap'), taken = new Set(slotOf.values());
-      if (isTap) { for (let i = 0; i < openPads(); i++) if (!taken.has(`p${i}`)) return codeOf(`p${i}`); return null; }
+      if (isTap) { const i = openPads().find(q => !taken.has(`p${q}`)); return i === undefined ? null : codeOf(`p${i}`); }
       for (let i = 0; i < openSlots(); i++) if (!taken.has(`s${i}`)) return codeOf(`s${i}`);
       return null;
     },
