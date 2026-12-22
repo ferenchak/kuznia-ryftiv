@@ -175,3 +175,39 @@ def runes_disc():
             v = Vector((x1 - x0, y1 - y0)) * .27; c = Vector((x0 + x1, y0 + y1)) * .135
             R.append(box('rune', v.length + .07, .085, .02, (1, 1, 1), M=T(3.6 * math.cos(a), 3.6 * math.sin(a), .205) @ T(c.x, c.y, 0, rz=math.atan2(v.y, v.x)), bevel=0, material='rune'))
     return S, join(R, 'glow_runes')
+
+
+def cloth(name, M, w, h, col, trim=(.74, .55, .28), wave=.13):
+    """a hanging banner with two shape keys a quarter wave apart, so the runtime can roll a wave down it. Its top edge is M's X axis"""
+    V, Fc, D = [], [], []; nx, nz = 6, 9; N_ = M.to_3x3() @ Vector((0, -1, 0))
+    for i in range(nz + 1):
+        for j in range(nx + 1):
+            u, v = j / nx - .5, i / nz; V.append(M @ Vector((u * w, -.05, -v * h + (.16 * h * (1 - abs(u) * 2) if i == nz else 0) - (.12 * h if i == nz else 0)))); D.append(v)
+    for i in range(nz):
+        for j in range(nx): a = i * (nx + 1) + j; Fc.append((a, a + nx + 1, a + nx + 2, a + 1))
+    me = bpy.data.meshes.new(name); me.from_pydata(V, [], Fc); me.update(); at = me.color_attributes.new('alb', 'FLOAT_COLOR', 'CORNER')
+    for k, p in enumerate(me.polygons):
+        p.use_smooth = True; row, c_ = k // nx, k % nx; c = trim if c_ in (0, 5) or row in (0, 8) or (c_ in (2, 3) and row in (3, 4)) else col
+        for li in p.loop_indices: at.data[li].color = (*c, 0)
+    me.materials.append(mat('atlas')); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.shape_key_add(name='Basis')
+    for nm, ph in (('a', 0), ('b', math.pi / 2)):
+        kb = o.shape_key_add(name=nm)
+        for i, v in enumerate(V): kb.data[i].co = v + N_ * (wave * D[i] * math.sin(D[i] * 5.2 + ph))
+    return o
+
+
+def lantern(S, G, M, col='tech', s=1.):
+    """the town's small caged lamp"""
+    S.append(box('lb', .24 * s, .24 * s, .06 * s, IRON_D, M=M, bevel=.01)); G.append(box('lg', .17 * s, .17 * s, .28 * s, (1, 1, 1), M=M @ T(0, 0, .06 * s), bevel=0, material=col))
+    S.append(revolve('lc', [(.19 * s, 0), (.06 * s, .15 * s), (0, .22 * s)], IRON_D, n=4, M=M @ T(0, 0, .34 * s, rz=math.pi / 4), bevel=0))
+
+
+def voussoirs(S, w, h, spr, d0, d1, th, col, M, n, **k):
+    """a pointed arch of stones in the local XZ plane"""
+    a, b = ogive(w, h, spr, n), ogive(w + th, h + th * 1.45, spr, n)
+    for i in range(len(a) - 1):
+        bm = bmesh.new(); q = [a[i], a[i + 1], b[i + 1], b[i]]
+        f = [bm.verts.new((x, d0, z)) for x, z in q]; g = [bm.verts.new((x, d1, z)) for x, z in q]
+        bm.faces.new(f); bm.faces.new(g[::-1])
+        for j in range(4): bm.faces.new((f[j], f[(j + 1) % 4], g[(j + 1) % 4], g[j]))
+        S.append(finish(bm, 'arch', col, M=M, **k))

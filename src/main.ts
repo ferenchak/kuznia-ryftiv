@@ -25,6 +25,7 @@ import { openRaidSend, onRaid, raidsReady, collectAllRaids } from './raids';
 import { floorRooms } from './rooms';
 import './v26.css';
 import './p10.css';
+import './dock31.css';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
 import { G, type Ctx as Ctx16 } from './ctx';
@@ -39,6 +40,8 @@ import { refreshSheet } from './grid';
 // Art that was redrawn after launch carries a revision so browsers drop the cached copy.
 // v18: the small chest everywhere is the closed render the Vault uses; gear icons and the Rift Heart are one rendered set (public/img/v18).
 // v22: the town's buildings from the owner's concept sheets (06 and 07): Keep, Furnace and Temple have three looks, the rest one
+/** buildings that are one live model at every level (town2d.ts): their sheet shows the same model, and promises no new look */
+const LIVE_THUMB = new Set(['furnace', 'hall', 'gate']);
 const V22_LV = new Set(['keep', 'furnace', 'vault']);
 const v22b = (n: string) => { const m = /^b-([a-z]+)-(\d)-sm$/.exec(n); return m ? `/img/v22/b-${m[1]}${V22_LV.has(m[1]) ? `-${m[2]}` : ''}.webp?v=1` : null; };
 const ART = (n: string) => v22b(n) ?? (n === 'chest-sm' ? '/img/v18/chest-sm.webp' : n === 'heart-sm' ? '/img/v18/heart.webp' : /^item-\d+-sm$/.test(n) ? `/img/v18/${n.slice(0, -3)}.webp` : `/art/v3/${n}.webp${/^(ic-|bg-|map|rg-|fl-)/.test(n) ? '?r=12' : /^(hub-|b-|enemy-|rp-|key-|story-|forge|chest|arena|npc-|ui-plot)/.test(n) ? '?r=11' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^av-/.test(n) ? '?r=7' : ''}`);
@@ -327,9 +330,9 @@ function renderInner() {
   const dotOn = (['chests', 'home', 'squad'] as Tab[]).find(t => tab !== t && dotRaw(t));
   const dot = (t: Tab) => t === dotOn ? '<b class="dot"></b>' : '';
   // Only the active tab shows its label; every tab carries an aria-label. Locked tabs (new saves) stay in place as dim locks.
-  const dockBtn = (t: Tab, label = TAB_NAME[t]) => isOpen(t)
-    ? `<button data-tab="${t}" class="dk ${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''} aria-label="${label}"><i class="dk-plate">${img(DOCK_IC[t] ?? 'ic-riftside', 'dk-ic', '')}${dot(t)}</i><span aria-hidden="true">${label}</span></button>`
-    : `<button data-tab="${t}" class="dk locked" aria-disabled="true" aria-label="${label}, locked. ${UNLOCK_WHY[t as Gated]} to open it"><i class="dk-plate">${svg(ICON.lock, 24)}</i></button>`;
+  const arrived = dockTab !== tab; dockTab = tab; // the arch rises only when the player changes place, not on every redraw
+  const dockBtn = (t: Tab, label = TAB_NAME[t]) => { const on = t === tab, open = isOpen(t);
+    return `<button ${t === 'home' ? 'id="hold"' : `data-tab="${t}"`} class="dt${on ? ' on' : ''}${on && arrived ? ' in' : ''}${open ? '' : ' shut'}" ${on ? 'aria-current="page"' : ''} ${open ? `aria-label="${t === 'home' ? 'Town, your base' : label}"` : `aria-disabled="true" aria-label="${label}, locked. ${UNLOCK_WHY[t as Gated]} to open it"`}>${on ? DOCK_ARCH : ''}<i class="dt-ic"><img src="/img/v31/dock-${DOCK_IC[t]}.webp?v=1" alt="" width="60" height="60" draggable="false">${open ? dot(t) : `<b class="dt-lock">${svg(ICON.lock, 13)}</b>`}</i><span aria-hidden="true">${label}</span></button>`; };
   const lead = top3()[0];
   const backTo: Tab = 'home';
   app.innerHTML = `
@@ -352,9 +355,7 @@ function renderInner() {
   </header>
   ${VIEW_BG[tab] ? `<div class="view-bg" aria-hidden="true">${img(VIEW_BG[tab]!, '', '')}</div>` : ''}
   <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView, relics: relicsView }[tab]()}</main>
-  <nav class="dock d6 ${tab === 'home' ? '' : 'alt'}" aria-label="Main">${dockBtn('market', 'Shop')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}
-    <button class="dk ${tab === 'home' ? 'on' : ''}" id="hold" ${tab === 'home' ? 'aria-current="page"' : ''} aria-label="Town, your base"><i class="dk-plate">${img('ic-riftside-sm', 'dk-ic', '')}${dot('home')}</i><span aria-hidden="true">Town</span></button>
-    ${dockBtn('forge')}${dockBtn('chests', 'Temple')}</nav>`;
+  <nav class="dock d31" aria-label="Main"><div class="d31-in">${dockBtn('market', 'Shop')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}${dockBtn('home', 'Town')}${dockBtn('forge')}${dockBtn('chests', 'Temple')}</div></nav>`;
   bind();
   if (S.gold !== lastGold) countUp(document.getElementById('gold')!, lastGold, S.gold);
   lastGold = S.gold;
@@ -452,7 +453,12 @@ function oreHave(el: El, r: Rarity) { let n = 0; for (let x = r; x <= 3; x++) n 
 function takeOre(el: El, r: Rarity, n: number) { for (let x = r; x <= 3 && n > 0; x++) { const k = `${el}:${x}`, t = Math.min(n, S.mats[k] ?? 0); S.mats[k] = (S.mats[k] ?? 0) - t; if (!S.mats[k]) delete S.mats[k]; n -= t; } }
 interface Gate { ok: boolean; why: string }
 // ---------- v6: identity, building stages ----------
-const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'ic-hold-sm', home: 'ic-riftside-sm', squad: 'ic-heroes-sm', forge: 'ic-forge-sm', chests: 'ic-vault-sm', map: 'ic-raids-sm', market: 'ic-market-sm' };
+/** side shortcuts drawn with the dock icons (art-src/plaza/icons_side.py) */
+const SIDE_IC = new Set(['Gifts', 'Upgrades', 'Build', 'Story', 'Neighbours']);
+const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'rift', home: 'town', squad: 'heroes', forge: 'forge', chests: 'temple', market: 'shop' };
+/** the lit tab stands in a pointed arch, like the ones round the Keep, with the Rift behind it */
+const DOCK_ARCH = '<svg class="dt-arch" viewBox="0 0 84 112" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dt-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a9db0"/><stop offset=".55" stop-color="#1d5a6b"/><stop offset="1" stop-color="#112f3b"/></linearGradient></defs><path class="a0" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64z"/><path class="a1" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64"/><path class="a2" d="M12 114V52c0-20 16-32 30-41 14 9 30 21 30 41v62"/></svg>';
+let dockTab: Tab | null = null;
 const DOCK_TABS: Tab[] = ['market', 'rift', 'home', 'squad', 'forge', 'chests'];
 const VIEW_BG: Partial<Record<Tab, string>> = { squad: 'bg-heroes', forge: 'bg-forge', chests: 'bg-vault', market: 'bg-market', profile: 'bg-guild', book: 'bg-guild', story: 'bg-guild', faq: 'bg-guild', map: 'map', relics: 'bg-guild' };
 const CRESTS = [
@@ -618,8 +624,8 @@ function buildingSheet(id: BId) {
     : max ? '<p class="bs-max">Highest level</p>'
     : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>`;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="bs-top">${id === 'keep' ? `<img class="bs-thumb keep-now" src="/img/v30/keep-thumb${stageOf(l)}.webp?v=1" alt="">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', 'bs-thumb', '')}
-      <div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}${!max && l && stageOf(next) > stageOf(l) ? '<span class="bs-look">New look at the next level</span>' : ''}</p>
+    <div class="bs-top">${id === 'keep' ? `<img class="bs-thumb keep-now" src="/img/v30/keep-thumb${stageOf(l)}.webp?v=1" alt="">` : l && LIVE_THUMB.has(id) ? `<img class="bs-thumb keep-now" src="/img/v31/thumb-${id}.webp?v=1" alt="">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', 'bs-thumb', '')}
+      <div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}${!max && l && !LIVE_THUMB.has(id) && stageOf(next) > stageOf(l) ? '<span class="bs-look">New look at the next level</span>' : ''}</p>
       <p class="bs-what">${BUILD_WHAT[id] ?? d.what.split('. ')[0].replace(/\.?$/, '.')}</p></div></div>
     <p class="bs-fx">${effectLine(id, l, max ? null : next)}</p>
     ${st ? `<div class="bs-store"><span>Stored <b>${st.ore}</b> ore, <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}
@@ -661,12 +667,12 @@ function homeView() {
   const canOpen = canOpenKind('hero');
   const d = rollDay(), taskBadge = (!d.paid && dailyAllDone() ? 1 : 0), giftBadge = giftsReady(), raidBadge = raidsReady();
   // v13: shortcuts; the red badge appears only when something can be claimed. v16 adds Raids and Upgrades.
-  const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab, ic = '') =>
-    `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? ', ready to claim' : ''}"><span class="qb-sock">${ic || img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
+  const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab) =>
+    `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? ', ready to claim' : ''}"><span class="qb-sock">${SIDE_IC.has(label) ? `<img class="qb-ic" src="/img/v31/side-${label.toLowerCase()}.webp?v=1" alt="" draggable="false">` : img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
   if (!coachVisit && !coachSeen()) coachVisit = true;
   const en = energy();
-  const overlays = `<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy">${img('ic-hold-sm', 'hr-ic', '')}<span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
-    <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge + taskBadge)}${use3d() ? '' : bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M12 20V7M6.5 12.5L12 7l5.5 5.5M5 4h14"/>', 28)}</span>`)}${use3d() ? quick('q-build', 'Build', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M14 4l6 6-3 3-6-6zM11 7L4 14v6h6l7-7"/>', 28)}</span>`) : ''}${quick('', 'Story', 'ic-story', 0, 'story')}${quick('q-nb', 'Neighbours', '', 0, undefined, `<span class="qb-svg" aria-hidden="true">${svg('<path d="M3 9c2-1.5 5-1.5 7 0l-3.5 4zM14 6c2-1.5 5-1.5 7 0l-3.5 4zM8 16c2-1.5 6-1.5 8 0l-4 5z"/>', 28)}</span>`)}</div>
+  const overlays = `<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy"><img class="hr-ic" src="/img/v31/dock-rift.webp?v=1" alt=""><span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
+    <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge + taskBadge)}${use3d() ? '' : bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '')}${use3d() ? quick('q-build', 'Build', '') : ''}${quick('', 'Story', '', 0, 'story')}${quick('q-nb', 'Neighbours', '')}</div>
     ${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
   // v15: the Town in 3D (town3d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
