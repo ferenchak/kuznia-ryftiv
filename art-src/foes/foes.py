@@ -273,6 +273,50 @@ def jelly():                                    # a cathedral dome adrift on lit
         a, b, c = at_(f't{i}'), at_(f'u{i}'), at_(f'v{i}'); on(f't{i}'); limb(GUN if i % 2 else VIO, a, b, .034, .028, m=METAL if i % 2 else GLOW); on(f'u{i}'); limb(VIO if i % 2 else HIDE, b, c, .027, .021, m=GLOW if i % 2 else SKIN); on(f'v{i}'); limb(HIDE if i % 2 else CYA, c, c + Vector((0, 0, -.20)), .021, .004, m=SKIN if i % 2 else FIX)
 
 
+def smith():                                    # the forge spirit: a smith of embers at his anvil, for the rest rooms
+    foe(20, 'smith', 'smith'); bone('body', 'root', (0, .20, .34)); bone('torso', 'body', (0, .20, .46)); bone('head', 'torso', (0, .14, .92))
+    for s, q in LR: bone('arm' + q, 'torso', (s * .25, .17, .84)); bone('fore' + q, 'arm' + q, (s * .34, .08, .66))
+    N = 7
+    for i in range(N): a = math.pi * 2 * i / N; bone(f'f{i}', 'body', (.16 * math.cos(a), .20 + .11 * math.sin(a), .34))
+    on('root')                                  # the anvil on its stone, with the blade he is working
+    lathe((.30, .32, .44), [(.24, 0), (.25, .03), (.20, .20), (.17, .22), (0, .22)], (0, -.24, 0), n=8, bevel=.02); lathe(GOLD, [(.205, .13), (.222, .15), (.205, .17)], (0, -.24, 0), n=8, bevel=0)
+    bx(GUN_D, (.20, .15, .07), (0, -.24, .25), taper=.75); bx(GUN, (.12, .10, .07), (0, -.24, .31)); bx(GUN_W, (.38, .17, .085), (0, -.24, .385), taper=1.05, bevel=.02); horn(GUN_W, [(.17, -.24, .39), (.28, -.24, .40), (.37, -.24, .415)], [.062, .045, .008], 7, METAL)
+    slab(EMB, [(-.30, -.028), (.12, -.034), (.20, 0), (.12, .034), (-.30, .028)], .02, (-.02, -.25, .44), (90, 0, 14), FIX, 0); limb(GOLD_D, (-.31, -.32, .44), (-.42, -.35, .45), .016, m=METAL)
+    on('body'); el((.34, .16, .16), (.17, .13, .16), (0, .20, .40)); lathe(GOLD, [(.17, -.03), (.19, 0), (.175, .03)], (0, .20, .48), n=10)
+    slab((.44, .27, .20), [(-.12, 0), (.12, 0), (.15, -.22), (.05, -.27), (-.05, -.27), (-.15, -.22)], .025, (0, .065, .52), (7, 0, 0), SKIN)
+    for i in range(N):
+        a = math.pi * 2 * i / N; c, z = math.cos(a), math.sin(a); on(f'f{i}'); b = Vector((.14 * c, .20 + .10 * z, .36))
+        horn(EMB if i % 2 else (1., .42, .14), [b + Vector((0, 0, .06)), b + Vector((c * .07, z * .05, -.10)), b + Vector((c * .13, z * .09, -.24)), b + Vector((c * .20, z * .14, -.33))], [.09, .085, .05, .004], 6, FIX)
+    on('torso'); el((.42, .20, .18), (.20, .145, .22), (0, .19, .70)); bx(GUN, (.33, .17, .20), (0, .15, .76), (8, 0, 0), 1.1, bevel=.03); bx((.46, .28, .20), (.22, .05, .24), (0, .065, .60), (8, 0, 0), 1.1, SKIN); el(EMB, (.05, .03, .06), (0, .05, .77), m=FIX, n=8, r=4); lathe(GOLD, [(.05, -.02), (.08, 0), (.05, .02)], (0, .065, .77), (96, 0, 0), 8)
+    on('head'); el(GUN_D, (.125, .13, .14), (0, .11, 1.02), n=10, r=6); slab(GUN_W, [(-.105, .11), (.105, .11), (.10, -.02), (.045, -.10), (-.045, -.10), (-.10, -.02)], .05, (0, -.01, 1.02), (-6, 0, 0))
+    bx(EMB, (.15, .03, .026), (0, -.038, 1.045), (-6, 0, 0), m=FIX, bevel=0); bx(GOLD, (.03, .24, .06), (0, .08, 1.155), (-8, 0, 0), .7)
+    for i, (x, h) in enumerate(((-.05, .20), (0, .30), (.05, .22))): horn((1., .55, .2), [(x, -.0, .95), (x * 1.6, -.045, .88), (x * 1.2, -.05, .95 - h)], [.045, .05, .004], 6, FIX)
+    for s, q in LR:
+        on('arm' + q); A, E = at_('arm' + q), at_('fore' + q); lathe(GUN, [(.115, -.05), (.13, .0), (.09, .07), (0, .095)], A + Vector((s * .03, 0, .02)), (0, s * 30, 0), 8, bevel=.015); lathe(GOLD, [(.115, -.015), (.137, 0), (.115, .018)], A + Vector((s * .025, 0, -.02)), (0, s * 30, 0), 8, bevel=0); limb((.42, .20, .18), A, E, .062, .055)
+        on('fore' + q); H = E + Vector((s * -.06, -.20, -.03)) if s < 0 else E + Vector((-.10, -.20, -.10)); limb((.46, .28, .20), E, H, .055, .068); lathe(GOLD, [(0, -.03), (.075, 0), (0, .03)], E.lerp(H, .75), (70, 0, 0), 8); el(GUN_D, (.055,) * 3, H, n=7, r=4, m=METAL)
+        if s < 0:
+            limb((.40, .27, .18), H + Vector((0, .10, -.02)), H + Vector((0, -.18, .04)), .018, m=SKIN); bx(GUN_W, (.10, .10, .20), H + Vector((0, -.20, .045)), (12, 0, 0), bevel=.022); bx(GOLD, (.115, .115, .035), H + Vector((0, -.20, .045)), (12, 0, 0)); bx(CYA, (.012, .105, .10), H + Vector((.05, -.20, .045)), (12, 0, 0), m=FIX, bevel=0)
+        else: limb(GUN, H, (.13, -.24, .465), .014, m=METAL); limb(GUN, H + Vector((.02, 0, .01)), (.15, -.20, .465), .012, m=METAL)
+
+
+def broker():                                   # the pale broker: an empty cloak, a white mask, a lantern and three coins that circle
+    foe(21, 'broker', 'broker'); bone('body', 'root', (0, 0, .50)); bone('head', 'body', (0, -.03, 1.0)); bone('staff', 'body', (-.32, -.12, .66)); bone('lamp', 'staff', (-.32, -.30, 1.21)); bone('hand', 'body', (.20, -.05, .80)); C, CD, PALE = (.30, .27, .52), (.17, .15, .33), (.90, .90, .96); N = 8
+    for i in range(N): a = math.pi * 2 * (i + .5) / N; bone(f'f{i}', 'body', (.22 * math.cos(a), .19 * math.sin(a), .42))
+    for i in range(3): bone(f'c{i}', 'root', (0, 0, .72))
+    on('body'); lathe(CD, [(.22, -.14), (.20, 0), (.16, .22), (.185, .38), (.14, .47), (0, .50)], (0, 0, .50), n=12, m=SKIN); lathe(GOLD, [(.165, -.02), (.182, 0), (.165, .02)], (0, 0, .70), n=12)
+    slab(C, [(-.17, .0), (.17, .0), (.12, -.30), (.05, -.42), (0, -.36), (-.05, -.42), (-.12, -.30)], .025, (0, -.155, .94), (6, 0, 0), SKIN); slab(GOLD, [(-.02, 0), (.02, 0), (.012, -.30), (0, -.34), (-.012, -.30)], .02, (0, -.18, .92), (6, 0, 0)); lathe(C, [(.24, -.05), (.25, 0), (.18, .10), (.10, .13)], (0, 0, .88), n=10, m=SKIN)
+    lathe(GOLD, [(.245, -.05), (.262, -.035), (.255, -.01)], (0, 0, .88), n=10, bevel=0); el(VIO, (.035, .02, .045), (0, -.225, .90), m=FIX, n=6, r=4)
+    for i in range(N):
+        a = math.pi * 2 * (i + .5) / N; c, z = math.cos(a), math.sin(a); on(f'f{i}'); b = Vector((.19 * c, .16 * z, .46)); horn(C if i % 2 else CD, [b, b + Vector((c * .06, z * .05, -.14)), b + Vector((c * .10, z * .09, -.28)), b + Vector((c * .14, z * .12, -.40))], [.10, .105, .075, .006], 6)
+    on('head'); lathe(C, [(.10, -.10), (.165, -.02), (.165, .08), (.12, .18), (.05, .26), (0, .30)], (0, .03, 1.04), (-10, 0, 0), 10, SKIN); el((.05, .04, .10), (.115, .05, .13), (0, -.105, 1.07), n=10, r=5)
+    slab(PALE, [(-.075, .10), (0, .125), (.075, .10), (.085, .0), (.04, -.10), (0, -.135), (-.04, -.10), (-.085, .0)], .035, (0, -.145, 1.065), (-5, 0, 0), SKIN); bx(GOLD, (.014, .025, .20), (0, -.168, 1.075), (-5, 0, 0), bevel=0)
+    for s in (1, -1): slab(VIO, [(s * .018, 0), (s * .058, .018), (s * .060, .0), (s * .025, -.014)], .02, (0, -.17, 1.075), (-5, 0, 0), FIX, 0); horn(GOLD, [(s * .10, .0, 1.20), (s * .20, .02, 1.28), (s * .22, .0, 1.42)], [.026, .02, .003], 5, METAL)
+    on('staff'); limb((.40, .27, .18), (-.32, -.12, .10), (-.32, -.12, 1.34), .02, .017); lathe(GOLD, [(0, -.04), (.034, 0), (0, .05)], (-.32, -.12, 1.10), n=6); horn(GUN_W, [(-.32, -.12, 1.33), (-.32, -.17, 1.42), (-.32, -.27, 1.40), (-.32, -.30, 1.32)], [.02, .022, .018, .010], 6, METAL); limb(C, (-.19, -.02, .84), (-.29, -.10, .76), .075, .05); el(PALE, (.04, .04, .045), (-.32, -.13, .75), n=7, r=4)
+    on('lamp'); limb(GOLD, (-.32, -.30, 1.33), (-.32, -.30, 1.24), .008, m=METAL, n=5); lathe(GOLD, [(.03, .10), (.075, .06), (.06, .05)], (-.32, -.30, 1.14), n=6, bevel=0); lathe(VIO, [(.05, -.06), (.06, 0), (.045, .06)], (-.32, -.30, 1.14), n=6, m=FIX, bevel=0); lathe(GOLD, [(.055, -.06), (.07, -.075), (.03, -.10), (0, -.12)], (-.32, -.30, 1.14), n=6, bevel=0)
+    on('hand'); limb(C, (.17, -.02, .84), (.30, -.14, .78), .075, .055); el(PALE, (.045, .05, .028), (.33, -.18, .78), n=7, r=4); [horn(PALE, [(.33 + x, -.20, .785), (.33 + x * 1.5, -.255, .81)], [.013, .004], 4) for x in (-.025, 0, .025)]
+    for i in range(3): on(f'c{i}'); lathe(GOLD if i else (.70, .74, .86), [(0, -.014), (.052, -.012), (.062, 0), (.052, .012), (0, .014)], (0, 0, .72), (90, 0, 0), 10, bevel=0); bx(VIO, (.022, .034, .05), (0, 0, .72), (0, 45, 0), m=FIX, bevel=0)
+
+
 def ao_pack(f):                                 # soft corner shade from the rest pose, then one vertex list per figure
     V, I, seen, tris = [], [], {}, []; allv, allf = [], []
     for o, b in f.obs:
@@ -307,6 +351,6 @@ def close():
     for v in V: x, y, z, nx, ny, nz, r, g, b, m, bo = v; blob.extend(struct.pack('<hhhbbbBBBBB', x, z, -y, nx, nz, -ny, r, g, b, m, bo)); 
     blob.extend(struct.pack(f'<{len(I)}H', *I)); blob.extend(b'\0' * (-len(blob) % 4)); meta.append(e); print(f.name, len(V), len(I) // 3, len(f.bones), flush=True)
 
-for fn in (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True)):
+for fn in (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True), smith, broker):
     fn(); close()
 open(os.path.join(OUT, 'foes.bin'), 'wb').write(blob); json.dump({'foes': meta}, open(os.path.join(OUT, 'foes.json'), 'w'), separators=(',', ':')); print(len(blob))

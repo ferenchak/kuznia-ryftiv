@@ -34,7 +34,7 @@
 .holdrun .hr-boss i { display: block; height: 100%; background: #d63a4f; }
 /* The guardian's entrance: one name card for 1.2 s. With reduced motion it simply shows and hides. */
 .holdrun .hr-bossintro {
-  position: absolute; left: 50%; top: 54%; translate: -50% 0; z-index: 2; pointer-events: none;
+  position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 92px); translate: -50% 0; /* v35: over the gate, off the fight */ z-index: 2; pointer-events: none;
   display: grid; gap: 2px; justify-items: center; padding: 10px 24px 12px; border-radius: 12px;
   background: #0b0d14e8; border: 2px solid #d63a4f; box-shadow: 0 8px 24px #000a; text-align: center;
   animation: boss-card 1.2s cubic-bezier(.2, .8, .2, 1) both;

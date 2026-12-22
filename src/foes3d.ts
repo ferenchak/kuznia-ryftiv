@@ -27,7 +27,7 @@ export interface FoeFig {
 }
 export interface FoeKit { has(art: number): boolean; top(art: number): number; make(art: number): FoeFig; dispose(): void }
 
-const V = 1; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
+const V = 2; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -58,23 +58,23 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }): Promise<FoeKit 
     float fh(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
     float fn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       return mix(mix(mix(fh(i), fh(i + vec3(1,0,0)), f.x), mix(fh(i + vec3(0,1,0)), fh(i + vec3(1,1,0)), f.x), f.y), mix(mix(fh(i + vec3(0,0,1)), fh(i + vec3(1,0,1)), f.x), mix(fh(i + vec3(0,1,1)), fh(i + vec3(1,1,1)), f.x), f.y), f.z); }\n`;
-  interface U { uHue: { value: THREE.Color }; uGlow: { value: number }; uFlash: { value: THREE.Vector4 }; uDis: { value: number }; uEdge: { value: THREE.Color } }
+  interface U { uTop: { value: number }; uHue: { value: THREE.Color }; uGlow: { value: number }; uFlash: { value: THREE.Vector4 }; uDis: { value: number }; uEdge: { value: THREE.Color } }
   const paint = (u: U) => {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0 });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; varying vec3 vC; varying float vMt; varying vec3 vO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC = aCol; vMt = aMat; vO = position;');
-      sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO;\n' + NOISE + sh.fragmentShader
+      sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
+      sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying float vH;\n' + NOISE + sh.fragmentShader
         .replace('#include <color_fragment>', `
           float dn = 0.0; if (uDis > 0.001) { dn = fn(vO * 11.0) * .7 + fn(vO * 27.0) * .3 - uDis * 1.12 + .06; if (dn < 0.0) discard; }
           float mt = step(.5, vMt) * step(vMt, 1.5), gl = step(1.5, vMt) * step(vMt, 2.5), fx = step(2.5, vMt) * step(vMt, 3.5), cr = step(3.5, vMt);
           vec3 cc = pow(vC, vec3(2.2)); float lum = dot(vC, vec3(.333)); vec3 hu = uHue * (.35 + lum * 1.05);
-          cc = mix(cc * mix(vec3(.74, .72, .86), vec3(.80, .92, 1.16), mt), mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl); diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));`)
+          cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(1.05, 1.24, 1.60), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl); diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.80, .40, mt); roughnessFactor = mix(roughnessFactor, .16, cr);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mt * .62;')
         .replace('#include <emissivemap_fragment>', `
-          float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
-          totalEmissiveRadiance += cc * ((gl + fx) * uGlow * 1.05 + cr * (.22 + .30 * uGlow)) + (vec3(.16, .30, .42) + uHue * .10) * rim * .55;
+          float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.4);
+          totalEmissiveRadiance += cc * ((gl + fx) * uGlow * 1.3 + cr * (.22 + .30 * uGlow)) + (vec3(.22, .46, .66) + uHue * .16) * rim * 1.0;
           totalEmissiveRadiance = mix(totalEmissiveRadiance, uFlash.rgb * (.65 + .6 * rim), uFlash.a);
           if (uDis > 0.001) totalEmissiveRadiance += uEdge * smoothstep(.13, .0, dn) * 3.2;`);
     };
@@ -85,17 +85,17 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }): Promise<FoeKit 
     '#include <project_vertex>\n vec4 nC = projectionMatrix * modelViewMatrix * vec4(objectNormal, 0.0); if (length(nC.xy) > 0.0) gl_Position.xy += normalize(nC.xy) * uInk * 1.15 * gl_Position.w;'); };
   inkMat.customProgramCacheKey = () => 'foe-ink';
   // Where a pillar hides a foe, a faint warm shape shows through it, so the player still sees what the bolts fly at.
-  const xMat = new THREE.MeshBasicMaterial({ color: 0xffb259, transparent: true, opacity: 0.32, depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false, stencilWrite: true, stencilRef: 7, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+  const xMat = new THREE.MeshBasicMaterial({ color: 0xffb259, transparent: false, blending: THREE.CustomBlending, opacity: 0.32, /* custom blending keeps it in the opaque pass: after the room, before any figure, so a figure never washes itself */ depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false, stencilWrite: true, stencilRef: 7, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
 
   function make(art: number): FoeFig {
-    const r = recs.get(art)!, geo = geoOf(r), u: U = { uHue: { value: new THREE.Color(0xa050ff) }, uGlow: { value: 1 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } };
+    const r = recs.get(art)!, geo = geoOf(r), u: U = { uTop: { value: r.top }, uHue: { value: new THREE.Color(0xa050ff) }, uGlow: { value: 1 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } };
     const bones: Bone[] = [], B: Record<string, Bone> = {}, rest: THREE.Vector3[] = [];
     for (const [n, p, x, y, z] of r.bones) { const b = new THREE.Bone(); b.name = n; const q = p < 0 ? [0, 0, 0] : r.bones[p].slice(2) as number[]; b.position.set(x - q[0], y - q[1], z - q[2]); rest.push(b.position.clone()); if (p >= 0) bones[p].add(b); bones.push(b); B[n] = b; }
     const mat = paint(u), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
     group.add(body); body.add(bones[0], mesh); bones[0].updateMatrixWorld(true);
     const sk = new THREE.Skeleton(bones, r.bones.map(b => new THREE.Matrix4().makeTranslation(-b[2], -b[3], -b[4]))); mesh.bind(sk, new THREE.Matrix4()); mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
     const ink = new THREE.SkinnedMesh(geo, inkMat); ink.bind(sk, new THREE.Matrix4()); ink.frustumCulled = false; body.add(ink);
-    const xray = new THREE.SkinnedMesh(geo, xMat); xray.bind(sk, new THREE.Matrix4()); xray.frustumCulled = false; xray.renderOrder = -1; body.add(xray);
+    const xray = new THREE.SkinnedMesh(geo, xMat); xray.bind(sk, new THREE.Matrix4()); xray.frustumCulled = false; xray.renderOrder = 1; mesh.renderOrder = ink.renderOrder = 2; body.add(xray);
     const bx = (n: string) => B[n];
     const restOf = (n: string) => rest[bones.indexOf(B[n])];
     const R = (n: string, x: number, y = 0, z = 0) => { const b = B[n]; if (b) b.rotation.set(x, y, z); };
@@ -204,6 +204,17 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }): Promise<FoeKit 
       for (let i = 0; i < N; i++) { const q = pts[Math.max(0, i - 1)], z = pts[Math.min(N - 1, i + 1)]; look(B[`c${i}`], pts[i], E.set(q[0] - z[0], q[1] - z[1], q[2] - z[2]).normalize()); }
       const h = pts[0]; look(B.head, [h[0], h[1] + 0.05, h[2] + 0.03], E.set(0.18 * sin(T0 * 0.7) * (1 - w), -0.18 + 0.55 * w - 0.25 * k, 1).normalize()); R('jaw', 0.06 + 0.25 * w + 0.65 * k);
     }
+    function smith(p: FigPose) { // the forge spirit works: a slow lift, a fast blow, a small bounce off the steel, a look at whoever comes near
+      const T0 = p.time, c = (T0 % 1.7) / 1.7, up = c < 0.52 ? ease(c / 0.52) : c < 0.60 ? 1 - Math.pow((c - 0.52) / 0.08, 2) : 0.16 * Math.exp(-(c - 0.60) * 14) * Math.abs(sin((c - 0.60) * 40)), blow = c > 0.60 ? Math.exp(-(c - 0.60) * 9) : 0;
+      O('body', 0, 0.025 * sin(T0 * 1.6), 0); R('torso', -0.10 * up + 0.10 * blow + 0.06, 0.16 * up, 0.03 * sin(T0 * 0.8)); R('head', 0.16 + 0.10 * blow - 0.12 * up - 0.3 * p.stride, 0.10 * sin(T0 * 0.5) * (1 - p.stride), 0);
+      R('armR', -0.25 - 1.35 * up, 0.15, -0.12 - 0.15 * up); R('foreR', 0.10 - 1.05 * up, 0, 0); R('armL', -0.05 + 0.05 * blow, 0, 0); R('foreL', 0.05 * blow, 0, 0);
+      for (let i = 0; i < 7; i++) { const b = B[`f${i}`]; b.scale.set(1, 1 + 0.16 * sin(T0 * (7 + i % 3) + i * 2) + 0.35 * blow, 1); b.rotation.set(0.12 * sin(T0 * 5 + i), 0, 0.14 * sin(T0 * 4.1 + i * 1.3)); }
+    }
+    function broker(p: FigPose) { // he hangs in the air, the lantern swings, three coins go round his open hand
+      const T0 = p.time; O('body', 0, 0.045 * sin(T0 * 1.3) + 0.03, 0); R('body', 0.03 * sin(T0 * 0.9), 0.06 * sin(T0 * 0.5), 0.025 * sin(T0 * 0.7)); R('head', 0.08 * sin(T0 * 0.8) - 0.06, 0.28 * sin(T0 * 0.45), 0.10 * sin(T0 * 0.6)); R('lamp', 0.16 * sin(T0 * 1.7), 0, 0.12 * sin(T0 * 1.3)); R('hand', 0.06 * sin(T0 * 1.1) - 0.05, 0, 0);
+      for (let i = 0; i < 8; i++) { const an = PI * 2 * (i + 0.5) / 8, f = 0.13 + 0.10 * sin(T0 * 1.8 - i * 0.8); R(`f${i}`, sin(an) * f, 0, cos(an) * f); }
+      for (let i = 0; i < 3; i++) { const an = T0 * 1.5 + i * PI * 2 / 3; O(`c${i}`, 0.33 + 0.13 * cos(an), 0.24 + 0.05 * sin(T0 * 2 + i * 2), 0.22 + 0.13 * sin(an)); R(`c${i}`, 0, T0 * 3 + i, 0); }
+    }
     const FLASH = new THREE.Color();
     return {
       group, mesh, ink, xray, art, plan: r.plan, top: r.top, width: r.w,
@@ -218,7 +229,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }): Promise<FoeKit 
         if (Number.isNaN(s.yaw)) s.yaw = yaw; let dy = yaw - s.yaw; dy = Math.atan2(sin(dy), cos(dy)); s.yaw = yaw; s.turn += ((p.dt > 0 ? Math.max(-1, Math.min(1, dy / p.dt * 0.12)) : 0) - s.turn) * kS;
         s.hit = p.hit;
         body.rotation.set(0, yaw, 0);
-        ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
+        ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly, smith, broker } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
         // the whole figure: it leans into a turn, a hit throws it back and up on its heels, a stun makes it reel
         const root = bones[0], hb = p.still ? 0 : p.hit, st = p.still ? 0 : p.stun; if (r.plan !== 'snake') { root.rotation.set(0.42 * hb * p.hz + 0.08 * st * sin(p.time * 5), 0.25 * hb * p.hx, -0.42 * hb * p.hx - 0.16 * s.turn + 0.10 * st * cos(p.time * 5)); }
         const born = ease(p.born), gone = p.gone; // it climbs out of the floor whole; it falls apart in embers from the hit side
