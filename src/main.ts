@@ -3,6 +3,7 @@ import {
   ALLY_SQUADS, HERO_HUE, HERO_BODY, HERO_WEAPON, GUILD_ODDS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
   RARITY, RARITY_COLOR, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
   LAND,
+  type PKind,
 } from './data';
 import { elementIcon } from './art';
 import { FACE } from './avatars';
@@ -32,6 +33,7 @@ import { forgeHtml, bindForge, strikeGame, forgedHtml, playForged, mix, heart, t
 import './dock31.css';
 import './pair36.css';
 import './story36.css';
+import './up37.css';
 import { storyLength, storyPlayer, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
@@ -40,6 +42,8 @@ import { marketView as marketView16, bindMarket } from './market';
 import { heroesView, bindHeroes, openGear, showInventory } from './heroes-grid';
 import { vaultView, bindVault, chestCounts, HERO_KEYS } from './vaulthall';
 import { relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
+import { lookOf } from './powerfx';
+import { openDuels, duelResult, duelBegins, type Rival, type DuelDeps } from './duels';
 import { openNeighbours } from './neighbours';
 import { refreshSheet } from './grid';
 
@@ -285,7 +289,7 @@ function toast(msg: string, kind: 'ok' | 'warn' | 'epic' = 'ok') {
 }
 function nextToast() {
   // v18: no toast over a run's HUD; they wait until the run screen is gone.
-  if (toastQ.length && document.querySelector('.holdrun, .co-ov, .fg-duel')) { toastOn = true; setTimeout(nextToast, 800); return; }
+  if (toastQ.length && document.querySelector('.holdrun, .co-ov, .fg-duel, .modal .du')) { toastOn = true; setTimeout(nextToast, 800); return; }
   const q = toastQ.shift(); if (!q) { toastOn = false; return; } toastOn = true;
   const t = document.createElement('div');
   t.className = `toast ${q[1]}`; t.textContent = q[0]; t.setAttribute('role', 'status');
@@ -995,6 +999,7 @@ function riftView() {
     { key: 'tasks', label: 'Tasks', icon: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>', 24), badge: taskBadge, aria: `Daily tasks${taskBadge ? ', reward ready' : ''}` },
   ];
   const modes: RsSide[] = first ? [] : [
+    { key: 'duel', label: 'Duels', icon: svg('<path d="M4 4l10.5 10.5M20 4L9.5 14.5"/><path d="M12 17l5-5M7 12l5 5M15 15l4.5 4.5M9 15l-4.5 4.5"/>', 24), aria: 'Duels: fight one rival, hero against hero. No energy needed' },
     ...(deepOpen() ? [{ key: 'deep', label: 'Deep run', icon: svg('<path d="M6 4l6 5 6-5"/><path d="M6 10l6 5 6-5"/><path d="M6 16l6 5 6-5"/>', 24), aria: `Deep run: ${floorRooms(false, true)} rooms, far tougher${(holdState().deep ?? 0) ? `, your best is room ${holdState().deep}` : ''}` }] : []),
     ...(endlessOpen() ? [{ key: 'endless', label: 'Endless', icon: svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', 24), aria: 'Endless: survive as long as you can and keep what you pick up' }] : []),
   ];
@@ -1021,7 +1026,7 @@ function bindRiftScreen() {
     hero: () => { holdState().mode = 'delve'; holdStart(); },
     locked: msg => toast(msg),
     side: k => ({ collect: collectAll, patrol: patrolCollect, quick: quickPatrol, gifts: giftSheet, tasks: tasksSheet, raids: () => openRaidSend(),
-      endless: () => { holdState().mode = 'hold'; holdStart(); }, deep: () => { holdState().mode = 'deep'; holdStart(); } } as Record<string, () => void>)[k]?.(),
+      duel: () => openDuels(DUEL), endless: () => { holdState().mode = 'hold'; holdStart(); }, deep: () => { holdState().mode = 'deep'; holdStart(); } } as Record<string, () => void>)[k]?.(),
     mountHero: host => { const mu = hero && heroModel(hero); if (mu) stage3d(host, mu, { clip: 'idle', spin: 0, drag: false, tilt: 0.12, zoom: 2.1 }).then(st => { if (st) st.pivot.rotation.y = RV_YAW; }); },
   });
 }
@@ -1152,7 +1157,7 @@ function holdStart() {
       <div class="hp-sel t${sel.rarity}" style="--tc:${TIER_COLOR[sel.rarity]}"><span class="hp-art3d m3d">${img(heroCut(sel), 'hp-art', '')}</span>
         <div><h3>${sel.name.split(',')[0]}</h3><p class="meta"><span>${TIER[sel.rarity]}</span><span>${CLASSES[sel.cls].name}</span><span>Power ${heroPower(sel)}</span></p>
         <p class="hp-stats"><span>Health <b>${heroHp(sel)}</b></span><span>Attack <b>${heroAtk(sel)}</b></span></p>
-        <p class="hp-sp"><b>${p.name}</b> ${p.text} <small>Every ${Math.max(3, p.cd - sel.rarity)}&nbsp;s.</small></p><p class="hp-atk">${KIT[sel.cls].atk}. ${p.passive}.</p></div></div>
+        <p class="hp-sp">${powImg(sel.hid, p.kind)}<b>${p.name}</b> ${p.text} <small>Every ${Math.max(3, p.cd - sel.rarity)}&nbsp;s.</small></p><p class="hp-atk">${KIT[sel.cls].atk}. ${p.passive}.</p></div></div>
       <div class="hp-row" role="listbox" aria-label="Hero">${pool.slice(0, 16).map(h => `<button class="hp-h t${h.rarity} ${h === sel ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${heroPower(h)}" aria-selected="${h === sel}">${img(heroArt(h), '', '')}<b>${heroPower(h)}</b></button>`).join('')}</div>
       ${first || mode === 'deep' ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, hs.depth) }, (_, i) => `<button class="dbtn ${i + 1 === depth ? 'on' : ''}" data-d="${i + 1}" aria-pressed="${i + 1 === depth}">${i + 1}</button>`).join('')}
         <small>${hs.depth < 10 ? `Clear floor ${hs.depth}, or reach room ${REACH_OPEN} there three times, to open floor ${hs.depth + 1}.` : 'All floors open.'}</small></div>`}
@@ -1215,6 +1220,21 @@ async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: bool
   dropTown();
   try { await holdRunInner(h, depth, practice, tutorial, mode); } finally { holdRunning = false; }
 }
+// v37: a duel. The rival's numbers come from the same rules as a player's hero of that trade and power.
+const DUEL: DuelDeps = { hero: () => leadHero() as Hero | undefined, pool: () => runPool(), pick: h => { holdState().last = h.id; save(); render(); }, fight: (h, r) => { void duelRun(h as Hero, r); } };
+const runHero = (h: Hero) => ({ hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + bl('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * bl('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul });
+async function duelRun(h: Hero, r: Rival) {
+  if (holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('duel_started', { hero: h.hid ?? h.cls, rival: r.hid });
+  try {
+    const { runRift, DUEL_HP } = await import('./rift').catch(() => { toast('The hall did not load. Check your connection and try again.', 'warn'); render(); return { runRift: null, DUEL_HP: 1 }; }); if (!runRift) return;
+    await new Promise(f => setTimeout(f, 240)); app.inert = true; duelBegins(r); // the closing sheet has let go of the page by now
+    const kit = KIT[r.def.cls], boost = 1 + 0.02 * ((h.lvl ?? 1) - 1) * 0.5;
+    const out = await runRift({ hero: runHero(h), depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, mode: 'delve', floorName: 'The Oath Ring',
+      duel: { name: r.def.name, hid: r.hid, cls: r.def.cls, art: ART(heroCut({ cls: r.def.cls, hid: r.hid })), tier: r.tier, hp: Math.round((100 + 4 * r.power) * kit.hp * DUEL_HP * boost), atk: (10 + 0.6 * r.power) * 0.55, spd: 235 * kit.spd, sp: r.sp, model: heroModel({ cls: r.def.cls, hid: r.hid, rarity: r.tier }) },
+      enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
+    app.inert = false; duelResult(h, r, out.floorCleared, out.seconds, DUEL, capGold);
+  } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
+}
 async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: 'delve' | 'hold' | 'deep') {
   const hs = holdState();
   // ?debug3d room jumps are test runs: they cost nothing and pay nothing
@@ -1228,7 +1248,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   const { runRift } = await import('./rift');
   app.inert = true;
   const r = await runRift({
-    hero: { name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + bl('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * bl('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul },
+    hero: runHero(h),
     short: tutorial ? 1 : teamShort(runDepth, heroPower(h)),
     goldMul: (1 + 0.25 * (depth - 1)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * bl('beacon')), depth: mode === 'deep' ? deepDepth() : depth, floorName: mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
     town: { spiritHeal: 0.04 * bl('shrine'), revive: bl('shrine') >= 3 ? 0.2 + 0.02 * bl('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode: mode === 'deep' ? 'delve' : mode, deep: mode === 'deep', heroModel: heroModel(h),
@@ -1993,9 +2013,10 @@ function fuse(keepId: string) {
   track('hero_fused', { tier: dup.rarity }); save(); sfx('good'); render(); toast(`${keep.name} took in a copy: +${3 + dup.rarity * 2} power.`, 'epic');
 }
 
+const powImg = (hid: string | undefined, kind: PKind) => `<img class="pw-img" src="/img/v37/pw-${lookOf(hid, kind).prop}.webp" alt="" width="44" height="44">`;
 function superHTML(h: Hero) {
   const p = powerOf(h);
-  return `<div class="super"><span class="sp-ic" aria-hidden="true">${svg('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', 20)}</span><div><b>${p.name}</b><p>${p.text}</p><small><span>Every ${Math.max(3, p.cd - h.rarity)}&nbsp;s</span><span>${p.passive}</span></small></div></div>`;
+  return `<div class="super"><span class="sp-ic pic" aria-hidden="true">${powImg(h.hid, p.kind)}</span><div><b>${p.name}</b><p>${p.text}</p><small><span>Every ${Math.max(3, p.cd - h.rarity)}&nbsp;s</span><span>${p.passive}</span></small></div></div>`;
 }
 function levelHTML(h: Hero) {
   const l = h.lvl ?? 1, cap = lvlCap(), c = lvlCost(h), ok = S.gold >= c.gold && (S.dust ?? 0) >= c.dust;

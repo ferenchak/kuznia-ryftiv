@@ -18,24 +18,24 @@ export interface Step { x: number; y: number; k: number }
 /** orbit: where it waits its turn; run: how fast it comes in; wait: how fast it moves while it waits; back: seconds it runs off after a strike; acc: how sharply it turns. */
 interface Way { orbit: number; run: number; wait: number; back: number; acc: number; dodge?: boolean }
 const WAY: Record<string, Way> = {
-  shard: { orbit: 0, run: 1.3, wait: 1.1, back: 0, acc: 5 },
-  hound: { orbit: 215, run: 1.25, wait: 0.85, back: 0.75, acc: 4.5, dodge: true },
-  imp: { orbit: 200, run: 1.2, wait: 0.8, back: 0.7, acc: 3.6, dodge: true },
-  spider: { orbit: 235, run: 1.35, wait: 1.0, back: 0.45, acc: 11, dodge: true },
-  sling: { orbit: 300, run: 1.35, wait: 1.0, back: 0.5, acc: 7 },
-  serpent: { orbit: 320, run: 1.3, wait: 0.9, back: 0.3, acc: 3.5 },
-  geode: { orbit: 260, run: 1.25, wait: 0.7, back: 0, acc: 4 },
-  husk: { orbit: 0, run: 1.75, wait: 1, back: 0, acc: 3 },
-  brute: { orbit: 0, run: 2.1, wait: 1, back: 0, acc: 2.2 },
-  shield: { orbit: 150, run: 1.6, wait: 0.9, back: 0, acc: 4 },
-  beetle: { orbit: 270, run: 1.7, wait: 1.25, back: 0.3, acc: 4 },
-  wisp: { orbit: 0, run: 1.35, wait: 1, back: 0, acc: 2.6 },
-  jelly: { orbit: 0, run: 1.2, wait: 1, back: 0, acc: 2 },
+  shard: { orbit: 0, run: 1.4, wait: 1.23, back: 0, acc: 5 },
+  hound: { orbit: 185, run: 1.35, wait: 0.95, back: 0.52, acc: 4.5, dodge: true },
+  imp: { orbit: 170, run: 1.3, wait: 0.9, back: 0.49, acc: 3.6, dodge: true },
+  spider: { orbit: 200, run: 1.46, wait: 1.12, back: 0.32, acc: 11, dodge: true },
+  sling: { orbit: 260, run: 1.46, wait: 1.12, back: 0.35, acc: 7 },
+  serpent: { orbit: 275, run: 1.4, wait: 1.01, back: 0.21, acc: 3.5 },
+  geode: { orbit: 225, run: 1.35, wait: 0.78, back: 0, acc: 4 },
+  husk: { orbit: 0, run: 1.89, wait: 1.12, back: 0, acc: 3 },
+  brute: { orbit: 0, run: 2.27, wait: 1.12, back: 0, acc: 2.2 },
+  shield: { orbit: 130, run: 1.73, wait: 1.01, back: 0, acc: 4 },
+  beetle: { orbit: 230, run: 1.84, wait: 1.4, back: 0.21, acc: 4 },
+  wisp: { orbit: 0, run: 1.46, wait: 1.12, back: 0, acc: 2.6 },
+  jelly: { orbit: 0, run: 1.3, wait: 1.12, back: 0, acc: 2 },
 };
 export const accOf = (k: string) => WAY[k]?.acc ?? 5;
 export const backOf = (k: string) => WAY[k]?.back ?? 0;
 /** How many foes may wind up an attack at the same moment; the others keep moving until a turn is free. */
-export const turnsFor = (n: number) => 2 + Math.floor(n / 4);
+export const turnsFor = (n: number) => 2 + Math.floor((n + 1) / 3);
 
 const TAU = Math.PI * 2, wrap = (a: number) => a - TAU * Math.round(a / TAU);
 
