@@ -25,6 +25,8 @@ import { openRaidSend, onRaid, raidsReady, collectAllRaids } from './raids';
 import { floorRooms } from './rooms';
 import './v26.css';
 import './p10.css';
+import './forge35.css';
+import { forgeHtml, bindForge, strikeGame, forgedHtml, playForged, mix, heart, type ForgeCtx } from './forge35';
 import './dock31.css';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
@@ -252,8 +254,6 @@ const ICON = {
   wallet: '<path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H3zM3 7l13-4v4M16 13h.01"/>',
 };
 let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.slice(1) as Tab) : 'home';
-let crucible: string[] = [];
-let useHeart = false;
 let openRift: string | null = null;
 let installEvt: (Event & { prompt: () => void }) | null = null;
 let lastGold = S.gold;
@@ -322,7 +322,7 @@ function go(t: Tab) {
 function render() {
   milestones();
   const ae = document.activeElement as HTMLElement | null;
-  const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-mat', 'data-rift', 'data-b'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
+  const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-ore', 'data-make', 'data-rift', 'data-b'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
   if (!isOpen(tab)) { tab = 'home'; history.replaceState(null, '', '#home'); }
   renderInner();
   if (newlyOpen.length && !holdingToasts) { const t = newlyOpen.splice(0); setTimeout(() => toast(`${t.map(x => TAB_NAME[x]).join(' and ')} ${t.length > 1 ? 'are' : 'is'} open now.`, 'epic'), 700); }
@@ -1683,113 +1683,29 @@ function loot() {
 }
 
 // ---------- forge ----------
-function forgeView() {
-  const mats = Object.entries(S.mats).filter(([, n]) => n > 0).sort((a, b) => +b[0].split(':')[1] - +a[0].split(':')[1] || a[0].localeCompare(b[0]));
-  const slots = [0, 1, 2, 3].map(i => {
-    const c = crucible[i]; if (!c) return `<div class="slot" style="--i:${i}"><span>${i < 2 ? '+' : ''}</span></div>`;
-    const [el, r] = c.split(':') as [El, string];
-    return `<button class="slot full" data-rm="${i}" style="--ec:${ELEMENTS[el].color};--rc:${RARITY_COLOR[+r]}" title="Remove">${matImg(el)}</button>`;
-  }).join('');
-  const els = crucible.map(c => c.split(':')[0] as El);
-  const match = els.length >= 2 ? RECIPES.find(r => r.key === recipeKey(els)) : undefined;
-  const hint = els.length < 2 ? 'Add at least two ore from the storehouse.' : match && (S.found[match.key] || S.scrolls.includes(match.key)) ? `This makes: <b>${match.name}</b>` : 'Unknown mix. It may be a new recipe, or slag.';
-  // One-tap mixes: recipes you already know (or hold a scroll for) that the storehouse can fill right now.
-  const bestOf = (el: string, used: string[]) => Object.keys(S.mats).filter(m => m.startsWith(el + ':') && S.mats[m] - used.filter(u => u === m).length > 0).sort((a, b) => +b.split(':')[1] - +a.split(':')[1])[0];
-  const quick = RECIPES.filter(r => S.found[r.key] || S.scrolls.includes(r.key) || (!S.items.length && r.icon === 0)).map(r => {
-    const used: string[] = []; for (const el of r.key.split('+')) { const m = bestOf(el, used); if (!m) return null; used.push(m); } return { r, used };
-  }).filter(Boolean) as { r: (typeof RECIPES)[number]; used: string[] }[];
-  const step = crucible.length < 2 ? 1 : 2;
-  return `${head('Your forge', 'The Furnace')}
-  <p class="fcoach" role="status">${step === 1 ? 'Pick 2 to 4 ore from the storehouse below.' : 'Smelt when ready, then strike in the glow.'}</p>
-  <section class="forge">
-    <div class="stage">
-      ${quick.length ? `<div class="quick"><small>${S.items.length ? 'Recipes you know' : 'Try this first'}</small>${quick.slice(0, 6).map(q => `<button class="qbtn" data-quick="${q.used.join(',')}">${itemImg(q.r.icon)}<span>${q.r.name}<small>${q.r.key.split('+').map(e => ELEMENTS[e as El].name).join(' + ')}</small></span></button>`).join('')}</div>` : ''}
-      <div class="stage-art">${img('forge', '', 'Forge')}</div>
-      <div class="furnbar">
-      <div class="slots">${slots}</div>
-      <p class="mixhint">${hint}</p>
-      <label class="heartopt ${S.hearts ? '' : 'dis'}"><input type="checkbox" id="heart" ${useHeart ? 'checked' : ''} ${S.hearts ? '' : 'disabled'}/>
-        ${img('heart-sm', 'chip-ic')}<span>Add a Rift Heart <small>Legendary craft: quality 80+ and one Mythic ore</small></span></label>
-      <button class="btn primary big" id="smelt" ${crucible.length >= 2 ? '' : 'disabled'}>${crucible.length >= 2 ? 'Smelt' : `Pick ${2 - crucible.length} more ore`}</button>
-      </div>
-    </div>
-    <div class="side">
-      <div class="box store"><h3>Storehouse</h3>
-        <div class="mats">${mats.length ? mats.map(([k, n], i) => matTile(k, n - crucible.filter(c => c === k).length, i)).join('') : '<p class="muted">Empty. Send your squad into a rift.</p>'}</div></div>
-      <div class="box forged"><h3>Forged <span>${S.items.length}</span></h3>
-        <div class="items">${S.items.length ? S.items.slice().reverse().map(itemTile).join('') : '<p class="muted">Nothing yet. The first strike is yours.</p>'}</div></div>
-    </div>
-  </section>`;
-}
-
-function matTile(k: string, n: number, i: number) {
-  const [el, r] = k.split(':') as [El, string];
-  return `<button class="mtile r${r}" data-mat="${k}" ${n <= 0 ? 'disabled' : ''} style="--rc:${RARITY_COLOR[+r]};--i:${i}" title="${RARITY[+r]} ${ELEMENTS[el].name.toLowerCase()}" aria-label="${RARITY[+r]} ${ELEMENTS[el].name}, ${n} left">
-    ${matImg(el)}<b>×${n}</b><small>${ELEMENTS[el].name}</small><i class="pip"></i></button>`;
-}
+const forgeCtx = (): ForgeCtx => ({ mats: S.mats, knows: k => !!S.found[k] || S.scrolls.includes(k) || (!S.items.length && RECIPES[0].key === k), hearts: S.hearts, empty: !Object.values(S.mats).some(n => n > 0), matImg, itemImg, art: bindArt, img, sfx, buzz, toRift: () => go('rift'), smelt,
+  forged: S.items.length ? `<details class="fg-made"><summary>Forged so far <b>${S.items.length}</b></summary><div class="items">${S.items.slice().reverse().slice(0, 30).map(itemTile).join('')}</div></details>` : '' });
+const forgeView = () => forgeHtml(forgeCtx());
 
 function itemTile(i: Item) {
   return `<div class="itile r${i.rarity}" style="--rc:${RARITY_COLOR[i.rarity]}">${itemImg(i.icon)}
     <div><b>${i.name}${i.serial ? ` <em>#${i.serial}</em>` : ''}</b><small class="meta"><span>${RARITY[i.rarity]} ${slotName(i.slot)}</span><span>Quality ${i.quality}</span><span>+${i.power} power</span></small></div></div>`;
 }
 
-function smeltGame(): Promise<number> {
-  return new Promise(resolve => {
-    const zone = (18 + rnd() * 12) * (1 + 0.03 * (S.bld?.furnace ?? 1)), zoneStart = 10 + rnd() * (80 - zone);
-    const speed = 0.9 + rnd() * 0.6;
-    const m = modal(`<div class="panel smelt"><small class="kicker">Smelting</small><h2>Strike in the heat zone</h2>
-      <div class="bar"><div class="zone" style="left:${zoneStart}%;width:${zone}%"></div><div class="needle"></div></div>
-      <div class="hits"><i></i><i></i><i></i></div><button class="btn primary big" id="hit">Strike <small>space / tap</small></button></div>`);
-    const needle = m.querySelector<HTMLDivElement>('.needle')!;
-    const hits: number[] = []; const t0 = performance.now(); let pos = 0, raf = 0;
-    const loop = (t: number) => { pos = 50 + 50 * Math.sin((t - t0) / 1000 * Math.PI * speed); needle.style.left = pos + '%'; raf = requestAnimationFrame(loop); };
-    raf = requestAnimationFrame(loop);
-    const hit = () => {
-      if (hits.length >= 3) return;
-      const c = zoneStart + zone / 2, d = Math.abs(pos - c);
-      const score = d <= zone / 2 ? 100 - (d / (zone / 2)) * 25 : Math.max(0, 75 - (d - zone / 2) * 3);
-      hits.push(Math.round(score)); track('forge_strike', { result: score >= 80 ? 'good' : score >= 50 ? 'mid' : 'bad' }); buzz(score >= 80 ? [20, 30, 40] : 30); sfx(score >= 80 ? 'hitGood' : 'hit');
-      const dot = m.querySelectorAll('.hits i')[hits.length - 1] as HTMLElement;
-      dot.textContent = String(Math.round(score)); dot.className = score >= 80 ? 'good' : score >= 50 ? 'mid' : 'bad';
-      spark(m.querySelector('.bar') as HTMLElement, pos, score);
-      const pnl = m.querySelector('.panel') as HTMLElement; pnl.classList.remove('shake'); void pnl.offsetWidth; pnl.classList.add('shake');
-      if (hits.length === 3) {
-        cancelAnimationFrame(raf); window.removeEventListener('keydown', key);
-        setTimeout(() => { closeModal(m); resolve(Math.round(hits.reduce((a, b) => a + b) / 3)); }, 550);
-      }
-    };
-    const key = (e: KeyboardEvent) => { if (e.code === 'Space') { e.preventDefault(); hit(); } };
-    m.querySelector('#hit')!.addEventListener('pointerdown', e => { e.preventDefault(); hit(); });
-    window.addEventListener('keydown', key);
-  });
-}
-
 let busy = false;
 async function smelt() {
-  if (busy || crucible.length < 2) return;
+  if (busy || !RECIPES.some(r => r.key === recipeKey(mix.map(k => k.split(':')[0] as El)))) return;
   busy = true;
   try { await smeltInner(); } finally { busy = false; }
 }
 async function smeltInner() {
-  const els = crucible.map(k => k.split(':')[0] as El);
-  const rars: number[] = crucible.map(k => +k.split(':')[1]);
-  track('forge_started', { materials: crucible.length, heart: useHeart });
-  const quality = await smeltGame();
-  crucible.forEach(k => { S.mats[k]--; });
-  const rec = RECIPES.find(r => r.key === recipeKey(els));
-  const used = [...crucible]; crucible = [];
-  if (!rec) {
-    const [el, r] = pick(used).split(':');
-    addMat(el as El, +r as Rarity); S.gold += 5;
-    const placed = [...new Set(els)];
-    const near = RECIPES.filter(r => !S.found[r.key]).map(r => placed.filter(e => r.key.split('+').includes(e)).length).sort((a, b) => b - a)[0] ?? 0;
-    sfx('bad'); useHeart = false; save(); render();
-    toast(`Slag. The metal would not fuse; one piece was recovered. ${near >= 2 ? `The furnace hums: ${near} of these elements belong together in a recipe nobody has forged yet.` : 'None of these pairs belong together. Try other elements.'}`, 'warn');
-    return;
-  }
+  const used = [...mix], els = used.map(k => k.split(':')[0] as El), rars = used.map(k => +k.split(':')[1]), rec = RECIPES.find(r => r.key === recipeKey(els)); if (!rec) return;
+  track('forge_started', { materials: used.length, heart: heart.on });
+  const quality = await strikeGame((18 + rnd() * 12) * (1 + 0.03 * (S.bld?.furnace ?? 1)), n => track('forge_strike', { result: n >= 80 ? 'good' : n >= 50 ? 'mid' : 'bad' }));
+  used.forEach(k => { S.mats[k]--; }); mix.length = 0;
   let rarity = Math.min(2, Math.floor((rars.reduce((a, b) => a + b, 0) / rars.length) + (quality >= 90 ? 0.5 : 0))) as Rarity;
   let serial: number | undefined;
-  if (useHeart && S.hearts > 0) {
+  if (heart.on && S.hearts > 0) {
     if (quality >= 80 && Math.max(...rars) >= 2) { S.hearts--; rarity = 3; serial = ++S.legendSerial; }
     else toast('The Heart rejected the metal: quality 80+ and one Mythic ore needed. The Heart is kept.', 'warn');
   }
@@ -1799,16 +1715,11 @@ async function smeltInner() {
   const first = !S.found[rec.key];
   gainXp(first ? 'recipe' : 'forge');
   if (first) { S.found[rec.key] = { by: playerName(), at: Date.now() }; track('recipe_discovered', { recipe: rec.key, rarity }); }
+  const best = Math.max(-1, ...S.items.filter(i => i.slot === rec.slot).map(i => i.power));
   S.items.push({ id: uidGen(), name: rec.name, slot: rec.slot, rarity, quality, power, props, by: playerName(), serial, icon: rec.icon });
-  useHeart = false; save(); render(); sfx(serial || first ? 'epic' : 'good');
-  const m = modal(`<div class="panel reveal r${rarity}" style="--rc:${RARITY_COLOR[rarity]}"><div class="rays"></div>
-    <small class="kicker">${serial ? `Legendary #${serial}` : first ? 'New recipe discovered' : 'Forged'}</small>
-    <div class="reveal-item">${itemImg(rec.icon)}</div><h2>${rec.name}</h2>
-    <p class="rmeta meta"><span><b style="color:${RARITY_COLOR[rarity]}">${RARITY[rarity]}</b> ${slotName(rec.slot)}</span><span>Quality ${quality}</span><span>+${power} power</span></p>
-    <div class="gains">${props.map((p, i) => `<span style="--i:${i}">${p}</span>`).join('')}</div>
-    ${first ? `<p class="muted">Your name is now in the Book of Recipes as its discoverer.</p>` : ''}
-    <div class="row2"><button class="btn ghost" id="stay">Keep forging</button><button class="btn primary" id="ok">Equip in Heroes</button></div></div>`);
-  if (serial || first) fx.then(f => f.burst(m.querySelector('.reveal') as HTMLElement, serial ? 0xffd166 : 0x4fd6c8)).catch(() => {});
+  heart.on = false; save(); render();
+  const m = modal(forgedHtml({ icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power, props, best, first, head: serial ? `Legendary number ${serial}` : first ? 'New recipe discovered' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
+  playForged(m, () => { sfx(serial || first ? 'epic' : 'good'); buzz(serial || first ? [30, 40, 60] : 25); if (serial || first) fx.then(f => f.burst(m.querySelector('.fgr-art') as HTMLElement, serial ? 0xffd166 : 0x4fd6c8)).catch(() => {}); });
   m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); go('squad'); });
   m.querySelector('#stay')!.addEventListener('click', () => closeModal(m));
 }
@@ -2352,7 +2263,6 @@ function bind() {
   app.querySelectorAll<HTMLButtonElement>('[data-run]').forEach(b => b.onclick = () => { holdState().last = b.dataset.run; save(); holdStart(); });
   document.getElementById('dpay')?.addEventListener('click', () => { claimTasks(); render(); });
   document.getElementById('freekey')?.addEventListener('click', () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.bkeys = (S.bkeys ?? 0) + 1; save(); sfx('coin'); render(); toast('A Guild key waits in the Temple. It is bound to you.'); });
-  app.querySelectorAll<HTMLButtonElement>('[data-quick]').forEach(b => b.onclick = () => { crucible = b.dataset.quick!.split(','); sfx('tap'); render(); });
   app.querySelectorAll<HTMLButtonElement>('.res .chip[data-info]').forEach(c => c.onclick = () => toast(INFO[c.dataset.info as keyof typeof INFO]));
   app.querySelector<HTMLButtonElement>('.res [data-en]')?.addEventListener('click', () => energySheet());
   app.querySelector<HTMLButtonElement>('.res [data-glass]')?.addEventListener('click', premiumSheet);
@@ -2392,14 +2302,7 @@ function bind() {
   if (gname) gname.onchange = () => { S.guild = gname.value.trim().slice(0, 24) || undefined; save(); render(); };
   document.getElementById('mute')!.onclick = () => { setMuted(!isMuted()); render(); };
   document.getElementById('install')?.addEventListener('click', () => { installEvt?.prompt(); installEvt = null; render(); });
-  app.querySelectorAll<HTMLButtonElement>('[data-mat]').forEach(b => b.onclick = () => {
-    const k = b.dataset.mat!;
-    const left = (S.mats[k] ?? 0) - crucible.filter(c => c === k).length;
-    if (left > 0 && crucible.length < 4) { crucible.push(k); buzz(10); sfx('tap'); render(); }
-  });
-  app.querySelectorAll<HTMLElement>('[data-rm]').forEach(b => b.onclick = () => { crucible.splice(+b.dataset.rm!, 1); sfx('tap'); render(); });
-  const heart = document.getElementById('heart') as HTMLInputElement | null; if (heart) heart.onchange = () => { useHeart = heart.checked; };
-  document.getElementById('smelt')?.addEventListener('click', smelt);
+  if (tab === 'forge') bindForge(app);
   app.querySelectorAll<HTMLButtonElement>('.node[data-rift]').forEach(b => b.onclick = () => { openRift = b.dataset.rift!; sfx('tap'); render(); });
   document.getElementById('closesheet')?.addEventListener('click', () => { openRift = ''; render(); });
   document.getElementById('send')?.addEventListener('click', e => startRaid((e.currentTarget as HTMLElement).dataset.go!));

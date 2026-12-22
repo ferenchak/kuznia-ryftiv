@@ -27,6 +27,22 @@ const NOISE = /* glsl */`
   float rn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rh(i), rh(i + vec2(1, 0)), f.x), mix(rh(i + vec2(0, 1)), rh(i + vec2(1, 1)), f.x), f.y); }
 `;
 
+/** Real flames: one draw call for any number of upright quads. `col`: the outer, body and core colours (ember by default). */
+export function flameQuads(list: { x: number; y: number; z: number; w: number; h: number }[], uT: { value: number }, col: [number, number, number] = [0xff8a40, 0xffce74, 0xfff7d6]) {
+  const geo = mergeGeometries(list.map((b, i) => { const q = new THREE.PlaneGeometry(b.w, b.h).translate(b.x, b.y + b.h / 2, b.z); q.setAttribute('ph', new THREE.Float32BufferAttribute(new Array(4).fill(i * 3.7 + 0.4), 1)); return q; }))!;
+  const [c0, c1, c2] = col.map(c => ({ value: new THREE.Color(c) })), uPow = { value: 1 };
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uT, uPow, c0, c1, c2 },
+    vertexShader: 'attribute float ph; varying vec2 vU; varying float vP; void main(){ vU = uv; vP = ph; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 vU; varying float vP; uniform float uT, uPow; uniform vec3 c0, c1, c2; ${NOISE}
+      void main(){ vec2 p = vec2(vU.x * 2.0 - 1.0, vU.y); float t = uT * 1.7 + vP; p.x += (rn(vec2(p.y * 3.0 - t * 1.6, vP)) - .5) * .75 * p.y;
+        float w = mix(.50, .02, smoothstep(.04, .98, p.y)) * (1.0 - smoothstep(.12, 0.0, p.y) * .45), n = rn(vec2(p.x * 3.2 + vP, p.y * 3.4 - t * 2.4)) * .6 + rn(vec2(p.x * 7.0, p.y * 7.0 - t * 4.2)) * .4;
+        float f = 1.0 - abs(p.x) / max(w, .01) + (n - .5) * 1.5 * p.y; f *= smoothstep(0.0, .06, p.y) * smoothstep(1.0, .55, p.y + (n - .5) * .5);
+        float a = smoothstep(.02, .45, f); vec3 col = mix(c0, c1, smoothstep(.15, .7, f)); col = mix(col, c2, smoothstep(.55, 1.0, f) * (1.0 - p.y * .8));
+        float halo = exp(-dot(vec2(p.x * 1.25, (p.y - .30) * 1.8), vec2(p.x * 1.25, (p.y - .30) * 1.8)) * 3.2) * .22 * (1.0 - smoothstep(.7, 1.0, max(abs(p.x), abs(p.y * 2.0 - 1.0))));
+        gl_FragColor = vec4((col * a + mix(c0, c1, .4) * halo) * uPow, 1.0); }` });
+  return { geo, mat, uPow };
+}
+
 export function roomLife(o: LifeOpts): RoomLife {
   const { deck, gate } = o, DW = deck.x1 - deck.x0, DH = deck.z1 - deck.z0, CW = 512, CH = Math.round(CW * DH / DW);
   const uT = { value: 0 }, uAcc = { value: o.accent }, uRun = { value: 0 }, uLit = { value: 0 }, uBoom = { value: new THREE.Vector3(0, 0, 9) }; let boomT = -9;
@@ -93,16 +109,7 @@ export function roomLife(o: LifeOpts): RoomLife {
   const iron = new THREE.MeshStandardMaterial({ color: 0x3b4356, roughness: 0.5, metalness: 0.6 });
   const bowl = new THREE.LatheGeometry([[0.05, 0], [0.09, 0.02], [0.04, 0.06], [0.05, 0.10], [0.17, 0.17], [0.20, 0.25], [0.16, 0.25], [0.12, 0.20], [0, 0.18]].map(([x, y]) => new THREE.Vector2(x, y)), 8);
   const bowls = new THREE.Mesh(mergeGeometries(o.braziers.map(b => bowl.clone().translate(b.x, b.y, b.z)))!, iron); bowls.castShadow = true; bowl.dispose();
-  const flameG = mergeGeometries(o.braziers.map((b, i) => { const q = new THREE.PlaneGeometry(0.62, 1.05).translate(b.x, b.y + 0.66, b.z); q.setAttribute('ph', new THREE.Float32BufferAttribute(new Array(4).fill(i * 3.7 + 0.4), 1)); return q; }))!;
-  const flameM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uT },
-    vertexShader: 'attribute float ph; varying vec2 vU; varying float vP; void main(){ vU = uv; vP = ph; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec2 vU; varying float vP; uniform float uT; ${NOISE}
-      void main(){ vec2 p = vec2(vU.x * 2.0 - 1.0, vU.y); float t = uT * 1.7 + vP; p.x += (rn(vec2(p.y * 3.0 - t * 1.6, vP)) - .5) * .75 * p.y;
-        float w = mix(.50, .02, smoothstep(.04, .98, p.y)) * (1.0 - smoothstep(.12, 0.0, p.y) * .45), n = rn(vec2(p.x * 3.2 + vP, p.y * 3.4 - t * 2.4)) * .6 + rn(vec2(p.x * 7.0, p.y * 7.0 - t * 4.2)) * .4;
-        float f = 1.0 - abs(p.x) / max(w, .01) + (n - .5) * 1.5 * p.y; f *= smoothstep(0.0, .06, p.y) * smoothstep(1.0, .55, p.y + (n - .5) * .5);
-        float a = smoothstep(.02, .45, f); vec3 col = mix(vec3(1.0, .24, .05), vec3(1.0, .62, .18), smoothstep(.15, .7, f)); col = mix(col, vec3(1.0, .93, .68), smoothstep(.55, 1.0, f) * (1.0 - p.y * .8));
-        float halo = exp(-dot(vec2(p.x * 1.25, (p.y - .30) * 1.8), vec2(p.x * 1.25, (p.y - .30) * 1.8)) * 3.2) * .22 * (1.0 - smoothstep(.7, 1.0, max(abs(p.x), abs(p.y * 2.0 - 1.0))));
-        gl_FragColor = vec4(col * a + vec3(1.0, .48, .16) * halo, 1.0); }` });
+  const { geo: flameG, mat: flameM } = flameQuads(o.braziers.map(b => ({ x: b.x, y: b.y + 0.135, z: b.z, w: 0.62, h: 1.05 })), uT);
   const flames = new THREE.Mesh(flameG, flameM); flames.renderOrder = 4;
 
   // ---------- banners: the forge's crest on indigo cloth, moved by the draught from the gate ----------

@@ -317,6 +317,36 @@ def broker():                                   # the pale broker: an empty cloa
     for i in range(3): on(f'c{i}'); lathe(GOLD if i else (.70, .74, .86), [(0, -.014), (.052, -.012), (.062, 0), (.052, .012), (0, .014)], (0, 0, .72), (90, 0, 0), 10, bevel=0); bx(VIO, (.022, .034, .05), (0, 0, .72), (0, 45, 0), m=FIX, bevel=0)
 
 
+def hearth():                                   # the guild's furnace: three gothic mouths, a gear, pipes, and the crucible on its claws in front
+    foe(30, 'hearth', 'hearth'); bone('gear', 'root', (-.98, .22, 1.02)); bone('gear2', 'root', (-.70, .24, 1.30)); bone('bowl', 'root', (-.62, -.62, .30)); bone('melt', 'bowl', (-.62, -.62, .34)); bone('ring', 'root', (-.62, -.62, .10)); bone('bell', 'root', (.98, .30, .80)); ST, SD, SL = (.25, .26, .37), (.15, .155, .24), (.33, .345, .47)
+    on('root'); bx(SD, (2.34, .98, .12), (0, .42, .06), bevel=.03); bx(ST, (2.16, .80, .92), (0, .46, .56), taper=.95, m=SKIN, bevel=.04)
+    for z, w in ((.30, 2.14), (.62, 2.11), (.94, 2.08)): bx(SD, (w, .82, .022), (0, .46, z), m=SKIN, bevel=0)
+    for i, x in enumerate((-1.02, -.44, .44, 1.02)): bx(SL, (.17, .22, 1.02), (x, .02, .60), taper=.86, m=SKIN, bevel=.025); bx(GOLD, (.20, .25, .045), (x, .02, 1.02)); bx(GOLD, (.21, .26, .05), (x, .02, .16)); lathe(GUN, [(.07, 0), (.075, .05), (.03, .13), (0, .20)], (x, .02, 1.11), n=6)
+    arch = lambda w, h, t: [(-w, 0), (-w, h * .55), (-w * .72, h * .80), (0, h), (w * .72, h * .80), (w, h * .55), (w, 0)]
+    for x, w, h, z in ((0, .30, .78, .14), (-.73, .18, .56, .20), (.73, .18, .56, .20)):
+        slab((.05, .04, .10), arch(w, h, 0), .10, (x, .05, z), m=SKIN, bevel=0); a, b = arch(w * 1.0, h, 0), arch(w * 1.20, h * 1.10, 0)
+        for i in range(6): slab(GOLD if x == 0 else GOLD_D, [a[i], b[i], b[i + 1], a[i + 1]], .12, (x, .0, z), bevel=.008)
+        bx(GUN_D, (w * 2.3, .20, .06), (x, -.05, z)); [horn(GUN, [(x + k * w * .5, -.09, z + .01), (x + k * w * .5, -.11, z + .16)], [.014, .010], 5, METAL) for k in (-1, 0, 1)]
+    bx(SL, (2.00, .74, .10), (0, .46, 1.07), m=SKIN, bevel=.03)                      # the slabs and the stack on top
+    for x, y, w, h in ((-.30, .55, .52, .20), (.22, .60, .46, .30), (.62, .52, .34, .16)): bx(ST if h > .2 else SL, (w, .44, h), (x, y, 1.12 + h / 2), (0, 0, x * 12), .88, SKIN, .035)
+    lathe(GUN, [(.17, 0), (.18, .03), (.13, .08), (.12, .46), (.16, .50), (.17, .56), (.12, .57), (.11, .48)], (.22, .60, 1.38), n=8); lathe(GOLD, [(.13, -.02), (.145, 0), (.13, .02)], (.22, .60, 1.62), n=8, bevel=0)
+    for x, y, z, l, d in ((-.52, .34, 1.12, .20, -.05), (-.44, .30, 1.12, .28, .02), (-.36, .36, 1.12, .17, .07), (.80, .32, 1.12, .24, .05), (.89, .36, 1.12, .15, .08)): cry((x, y, z), (x + d, y - .02, z + l), .045)
+    for x in (-.44, .44): slab(VIO, [(-.022, 0), (.022, 0), (.022, .30), (0, .36), (-.022, .30)], .03, (x, -.10, .42), m=GLOW, bevel=0)
+    horn(GUN, [(1.08, .40, .30), (1.26, .36, .34), (1.30, .36, .60), (1.24, .36, .92), (1.02, .40, .98)], [.055, .06, .06, .06, .055], 8, METAL); [lathe(GOLD, [(.07, -.02), (.08, 0), (.07, .02)], (1.29, .36, z), n=8, bevel=0) for z in (.50, .78)]
+    for b, r, n in (('gear', .26, 9), ('gear2', .17, 7)):
+        on(b); P = at_(b) + Vector((0, -.24, 0)); lathe(GOLD_D, [(r * .55, -.025), (r, -.03), (r, .03), (r * .55, .025), (r * .55, -.025)], P, (90, 0, 0), 16); lathe(GUN, [(0, -.05), (r * .28, -.045), (r * .28, .045), (0, .05)], P, (90, 0, 0), 8)
+        for i in range(n): a = math.tau * i / n; bx(GOLD, (r * .26, .055, r * .24), P + Vector((math.cos(a) * r * 1.08, 0, math.sin(a) * r * 1.08)), (0, -math.degrees(a) + 90, 0), .8, bevel=.006)
+        for i in range(4): a = math.tau * i / 4; limb(GOLD_D, P, P + Vector((math.cos(a) * r * .7, 0, math.sin(a) * r * .7)), .026, m=METAL, n=5)
+    on('root'); C = Vector((-.62, -.62, 0))                                           # the crucible: feet and cradle stay, the bowl can tip
+    lathe(SD, [(.40, 0), (.42, .035), (.36, .07), (.33, .08), (0, .08)], C, n=12, m=SKIN); lathe(GOLD, [(.355, .068), (.37, .082), (.35, .094)], C, n=12, bevel=0)
+    for i in range(3): a = math.tau * (i + .25) / 3; d = Vector((math.cos(a), math.sin(a), 0)); horn(GUN, [C + d * .30 + Vector((0, 0, .07)), C + d * .38 + Vector((0, 0, .20)), C + d * .31 + Vector((0, 0, .36))], [.045, .04, .03], 6, METAL)
+    on('bowl'); lathe(GUN, [(0, .14), (.16, .15), (.27, .23), (.315, .36), (.32, .46), (.345, .47), (.345, .52), (.285, .52), (.27, .44), (.24, .36), (0, .33)], C, n=14, bevel=.012); lathe(GOLD, [(.318, .40), (.335, .415), (.322, .43)], C, n=14, bevel=0)
+    for i in range(7): a = math.tau * (i + .5) / 7; d = Vector((math.cos(a), math.sin(a), 0)); slab(VIO, [(-.016, -.035), (.016, -.035), (.016, .035), (-.016, .035)], .02, C + d * .302 + Vector((0, 0, .30)), (0, 0, math.degrees(a) + 90), GLOW, 0)
+    for s in (1, -1): lathe(GOLD, [(0, -.03), (.05, -.02), (.05, .02), (0, .03)], C + Vector((s * .35, 0, .42)), (0, 90, 0), 8)
+    on('melt'); lathe(VIO, [(.275, .0), (.20, .012), (0, .016)], C + Vector((0, 0, .34)), n=18, m=GLOW, bevel=0)
+    on('ring'); [slab(VIO, [(-.05, -.012), (.05, -.012), (.05, .012), (-.05, .012)], .012, C + Vector((math.cos(a) * .47, math.sin(a) * .47, .012)), (90, 0, math.degrees(a) + 90), GLOW, 0) for a in [math.tau * i / 12 for i in range(12)]]
+
+
 def ao_pack(f):                                 # soft corner shade from the rest pose, then one vertex list per figure
     V, I, seen, tris = [], [], {}, []; allv, allf = [], []
     for o, b in f.obs:
@@ -351,6 +381,9 @@ def close():
     for v in V: x, y, z, nx, ny, nz, r, g, b, m, bo = v; blob.extend(struct.pack('<hhhbbbBBBBB', x, z, -y, nx, nz, -ny, r, g, b, m, bo)); 
     blob.extend(struct.pack(f'<{len(I)}H', *I)); blob.extend(b'\0' * (-len(blob) % 4)); meta.append(e); print(f.name, len(V), len(I) // 3, len(f.bones), flush=True)
 
-for fn in (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True), smith, broker):
-    fn(); close()
-open(os.path.join(OUT, 'foes.bin'), 'wb').write(blob); json.dump({'foes': meta}, open(os.path.join(OUT, 'foes.json'), 'w'), separators=(',', ':')); print(len(blob))
+SETS = {'foes': (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True), smith, broker),
+        'forge': (hearth, smith)}   # the Forge screen loads its own small file
+for name, fns in SETS.items():
+    blob, meta = bytearray(), []
+    for fn in fns: fn(); close()
+    open(os.path.join(OUT, name + '.bin'), 'wb').write(blob); json.dump({'foes': meta}, open(os.path.join(OUT, name + '.json'), 'w'), separators=(',', ':')); print(name, len(blob))

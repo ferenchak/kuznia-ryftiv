@@ -27,13 +27,13 @@ export interface FoeFig {
 }
 export interface FoeKit { has(art: number): boolean; top(art: number): number; make(art: number): FoeFig; dispose(): void }
 
-const V = 2; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
+const V = 4; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
 
-export async function loadFoes(inkPx: { value: THREE.Vector2 }): Promise<FoeKit | null> {
-  const [meta, buf] = await Promise.all([fetch(`/models/foes/foes.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/foes.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
+export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' = 'foes'): Promise<FoeKit | null> {
+  const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
   if (!meta || !buf) return null;
   const recs = new Map<number, Rec>(); for (const r of meta.foes as Rec[]) recs.set(r.art, r);
   const geos = new Map<number, THREE.BufferGeometry>();
@@ -205,10 +205,14 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }): Promise<FoeKit 
       const h = pts[0]; look(B.head, [h[0], h[1] + 0.05, h[2] + 0.03], E.set(0.18 * sin(T0 * 0.7) * (1 - w), -0.18 + 0.55 * w - 0.25 * k, 1).normalize()); R('jaw', 0.06 + 0.25 * w + 0.65 * k);
     }
     function smith(p: FigPose) { // the forge spirit works: a slow lift, a fast blow, a small bounce off the steel, a look at whoever comes near
-      const T0 = p.time, c = (T0 % 1.7) / 1.7, up = c < 0.52 ? ease(c / 0.52) : c < 0.60 ? 1 - Math.pow((c - 0.52) / 0.08, 2) : 0.16 * Math.exp(-(c - 0.60) * 14) * Math.abs(sin((c - 0.60) * 40)), blow = c > 0.60 ? Math.exp(-(c - 0.60) * 9) : 0;
+      const T0 = p.time, own = p.act === 'slam', /* at the Forge the player swings the hammer: wind = how high it is, since = seconds from the blow */ c = own ? 0.6 + Math.min(0.39, p.since) : (T0 % 1.7) / 1.7, up = own ? p.wind : c < 0.52 ? ease(c / 0.52) : c < 0.60 ? 1 - Math.pow((c - 0.52) / 0.08, 2) : 0.16 * Math.exp(-(c - 0.60) * 14) * Math.abs(sin((c - 0.60) * 40)), blow = c > 0.60 ? Math.exp(-(c - 0.60) * 9) : 0;
       O('body', 0, 0.025 * sin(T0 * 1.6), 0); R('torso', -0.10 * up + 0.10 * blow + 0.06, 0.16 * up, 0.03 * sin(T0 * 0.8)); R('head', 0.16 + 0.10 * blow - 0.12 * up - 0.3 * p.stride, 0.10 * sin(T0 * 0.5) * (1 - p.stride), 0);
       R('armR', -0.25 - 1.35 * up, 0.15, -0.12 - 0.15 * up); R('foreR', 0.10 - 1.05 * up, 0, 0); R('armL', -0.05 + 0.05 * blow, 0, 0); R('foreL', 0.05 * blow, 0, 0);
       for (let i = 0; i < 7; i++) { const b = B[`f${i}`]; b.scale.set(1, 1 + 0.16 * sin(T0 * (7 + i % 3) + i * 2) + 0.35 * blow, 1); b.rotation.set(0.12 * sin(T0 * 5 + i), 0, 0.14 * sin(T0 * 4.1 + i * 1.3)); }
+    }
+    function hearth(p: FigPose) { // the furnace: gears turn, the melt stands as high as `wind`, the bowl shivers with `hit`
+      const T0 = p.time; R('gear', 0, 0, p.phase); R('gear2', 0, 0, -p.phase * 1.55 + 0.2); const lv = p.wind; O('melt', 0, 0.03 + 0.14 * Math.sqrt(lv) + 0.004 * sin(T0 * 3), 0); const m = B.melt; m.scale.setScalar(lv > 0.01 ? 0.82 + 0.18 * lv : 0.001); m.rotation.y = T0 * 0.6;
+      R('bowl', 0.05 * p.hit * sin(T0 * 46), 0, 0.05 * p.hit * cos(T0 * 39)); O('ring', 0, 0.01 + 0.02 * lv, 0); R('ring', 0, T0 * 0.35, 0);
     }
     function broker(p: FigPose) { // he hangs in the air, the lantern swings, three coins go round his open hand
       const T0 = p.time; O('body', 0, 0.045 * sin(T0 * 1.3) + 0.03, 0); R('body', 0.03 * sin(T0 * 0.9), 0.06 * sin(T0 * 0.5), 0.025 * sin(T0 * 0.7)); R('head', 0.08 * sin(T0 * 0.8) - 0.06, 0.28 * sin(T0 * 0.45), 0.10 * sin(T0 * 0.6)); R('lamp', 0.16 * sin(T0 * 1.7), 0, 0.12 * sin(T0 * 1.3)); R('hand', 0.06 * sin(T0 * 1.1) - 0.05, 0, 0);
@@ -229,7 +233,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }): Promise<FoeKit 
         if (Number.isNaN(s.yaw)) s.yaw = yaw; let dy = yaw - s.yaw; dy = Math.atan2(sin(dy), cos(dy)); s.yaw = yaw; s.turn += ((p.dt > 0 ? Math.max(-1, Math.min(1, dy / p.dt * 0.12)) : 0) - s.turn) * kS;
         s.hit = p.hit;
         body.rotation.set(0, yaw, 0);
-        ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly, smith, broker } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
+        ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly, smith, broker, hearth } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
         // the whole figure: it leans into a turn, a hit throws it back and up on its heels, a stun makes it reel
         const root = bones[0], hb = p.still ? 0 : p.hit, st = p.still ? 0 : p.stun; if (r.plan !== 'snake') { root.rotation.set(0.42 * hb * p.hz + 0.08 * st * sin(p.time * 5), 0.25 * hb * p.hx, -0.42 * hb * p.hx - 0.16 * s.turn + 0.10 * st * cos(p.time * 5)); }
         const born = ease(p.born), gone = p.gone; // it climbs out of the floor whole; it falls apart in embers from the hit side
