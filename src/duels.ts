@@ -3,12 +3,12 @@
 // the third win of a day pays a Guild key, so duels feed the Hero chest.
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, POWERS, TIER_COLOR, type HeroDef, type Power, type Tier } from './data';
-import { lookOf } from './powerfx';
+import { lookOf, rivalText } from './powerfx';
 import { track } from './analytics';
 import { sfx } from './sound';
 import './duels.css';
 
-export interface DuelState { renown: number; best: number; wins: number; losses: number; streak: number; day: string; today: number; keyDay?: string; picks?: { hid: string; m: number; g: number }[]; seed?: number }
+export interface DuelState { renown: number; best: number; wins: number; losses: number; streak: number; day: string; today: number; keyDay?: string; /** a duel that has begun and has no result yet */ open?: { hid: string; m: number }; picks?: { hid: string; m: number; g: number }[]; seed?: number }
 export interface Rival { hid: string; def: HeroDef; sp: Power; tier: Tier; power: number; m: number; guild: string; stake: number; gold: number; dust: number }
 const GUILDS = ['Ash Lanterns', 'Low Gate', 'Salt Wardens', 'Hollow Crown', 'Ninth Bell', 'Ember Road', 'Grey Tithe', 'Iron Psalm', 'Moth Court', 'Deep Choir'];
 export const RANKS: [number, string][] = [[0, 'Newcomer'], [60, 'Sworn blade'], [160, 'Hall fighter'], [320, 'Oathkeeper'], [560, 'Champion'], [900, 'Riftlord']];
@@ -31,18 +31,25 @@ export function rivals(me: CHero): Rival[] {
   return d.picks!.map(p => { const def = HEROES.find(h => h.id === p.hid) ?? HEROES[0]; return { hid: def.id, def, sp: POWERS[def.id], tier: def.rarity as Tier, power: Math.max(8, Math.round(pw * p.m)), m: p.m, guild: GUILDS[p.g % GUILDS.length], stake: p.m < 1 ? 12 : p.m > 1 ? 30 : 20, gold: Math.round((p.m < 1 ? 40 : p.m > 1 ? 110 : 70) * (1 + rankOf(d.renown).i * 0.2)), dust: p.m < 1 ? 4 : p.m > 1 ? 12 : 8 }; });
 }
 
+const lossOf = (m: number) => m < 1 ? 14 : m > 1 ? 6 : 10;
+/** Called as a fight starts: leaving the page in the middle counts as a loss. */
+export function duelBegins(r: Rival) { duelState().open = { hid: r.hid, m: r.m }; G.save(); }
+function settle() {
+  const d = duelState(); if (!d.open) return; const lost = Math.min(d.renown, lossOf(d.open.m)), n = HEROES.find(h => h.id === d.open!.hid)?.name.split(' ')[0] ?? 'Your rival';
+  d.open = undefined; d.losses++; d.streak = 0; d.renown -= lost; d.picks = undefined; G.save(); G.toast(`You left the hall, so ${n} won that duel.${lost ? ` ${lost} renown lost.` : ''}`, 'warn');
+}
 export interface DuelDeps { hero(): CHero | undefined; pool(): CHero[]; pick(h: CHero): void; fight(me: CHero, r: Rival): void }
 const close = '<path d="M6 6l12 12M18 6L6 18"/>';
 export function openDuels(dep: DuelDeps, sel = 1) {
   let me = dep.hero(); if (!me) { G.toast('All your heroes are away. Wait for them to come back.', 'warn'); return; }
-  const m = G.modal(''); let stages: ({ dispose(): void } | null)[] = [], turn = 0;
+  settle(); const m = G.modal(''); let stages: ({ dispose(): void } | null)[] = [], turn = 0;
   const done = () => { stages.forEach(s => s?.dispose()); stages = []; G.closeModal(m); };
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') done(); });
   const stand = (host: HTMLElement | null, h: { cls: CHero['cls']; hid?: string; rarity?: number; gear?: Record<string, string> }, yaw: number, my: number) => { const url = host && G.heroModel(h); if (!host || !url) return;
-    void G.stage3d(host, url, { clip: 'idle', spin: 0, drag: false, tilt: 0.1, zoom: 2.5 }).then(st => { if (!st) return; if (my !== turn) { st.dispose(); return; } st.pivot.rotation.y = yaw; stages.push(st); }); };
+    void G.stage3d(host, url, { clip: 'idle', spin: 0, drag: false, feet: 44 }).then(st => { if (!st) return; if (my !== turn) { st.dispose(); return; } st.pivot.rotation.y = yaw; stages.push(st); }); };
   const draw = () => {
     const d = duelState(), rk = rankOf(d.renown), list = rivals(me!), r = list[sel], pw = G.heroPower(me!), left = Math.max(0, KEY_WINS - d.today), pool = dep.pool(); stages.forEach(s => s?.dispose()); stages = []; const my = ++turn;
-    const pay = d.today < PAID_WINS;
+    const pay = d.today < PAID_WINS, risk = Math.min(d.renown, lossOf(r.m));
     m.innerHTML = `<div class="panel du"><button class="iconbtn x" data-x aria-label="Close">${G.svg(close, 18)}</button>
       <header class="du-head"><h2>Duels</h2><p class="du-rank"><b>${rk.name}</b><span>${rk.to ? `${d.renown} of ${rk.to} renown` : `${d.renown} renown`}</span></p>
         <span class="du-bar" role="progressbar" aria-label="Renown to the next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${rk.to ? Math.round((d.renown - rk.from) / (rk.to - rk.from) * 100) : 100}"><i style="width:${rk.to ? (d.renown - rk.from) / (rk.to - rk.from) * 100 : 100}%"></i></span></header>
@@ -50,10 +57,10 @@ export function openDuels(dep: DuelDeps, sel = 1) {
         <div class="du-side me"><span class="du-3d m3d" data-me>${G.img(G.heroCut(me!), 'du-cut', '')}</span><div class="du-name"><b>${me!.name.split(' ')[0]}</b><span>Power ${pw}</span></div></div>
         <div class="du-side foe"><span class="du-3d m3d" data-foe>${G.img(G.heroCut({ cls: r.def.cls, hid: r.hid }), 'du-cut', '')}</span><div class="du-name"><b>${r.def.name.split(' ')[0]}</b><span>Power ${r.power}</span></div></div>
       </div>
-      <p class="du-sp"><img class="pw-img" src="/img/v37/pw-${lookOf(r.hid, r.sp.kind).prop}.webp" alt="" width="44" height="44"><span><b>${r.sp.name}</b> ${r.sp.text}</span></p>
+      <p class="du-sp"><img class="pw-img" src="/img/v37/pw-${lookOf(r.hid, r.sp.kind).prop}.webp" alt="" width="44" height="44"><span><b>${r.def.name.split(' ')[0]}'s superpower, ${r.sp.name}.</b> ${rivalText(r.sp, r.hid)}</span></p>
       <div class="du-list" role="radiogroup" aria-label="Choose a rival">${list.map((q, i) => `<button role="radio" aria-checked="${i === sel}" class="du-r ${i === sel ? 'on' : ''}" data-r="${i}" style="--tc:${TIER_COLOR[q.tier]}" aria-label="${KIND[i]}: ${q.def.name}, ${CLASSES[q.def.cls].name}, power ${q.power}, ${q.stake} renown">
-        <span class="du-face">${G.img(G.heroCut({ cls: q.def.cls, hid: q.hid }), '', '')}</span><b>${q.def.name.split(' ')[0]}</b><small>${KIND[i]}, ${q.power}</small><em>+${q.stake} renown</em></button>`).join('')}</div>
-      <div class="du-win"><span>${pay ? `A win pays ${r.gold} gold and ${r.dust} dust.` : 'Today\'s paid wins are done. A win still gives renown.'}</span><span class="du-key ${d.keyDay === d.day ? 'got' : ''}"><img src="/img/v36/r-key.webp" alt="">${d.keyDay === d.day ? 'Guild key won today' : `${left} more ${left === 1 ? 'win' : 'wins'} for a Guild key`}</span></div>
+        <span class="du-face">${G.img(G.heroCut({ cls: q.def.cls, hid: q.hid }), '', '')}</span><b>${q.def.name.split(' ')[0]}</b><small>${KIND[i]}, power ${q.power}</small><em>+${q.stake} renown</em></button>`).join('')}</div>
+      <div class="du-win"><span>${pay ? `Win: ${r.gold} gold and ${r.dust} dust. Lose: ${risk ? `${risk} renown` : 'nothing'}.` : 'Today\'s paid wins are done. A win still gives renown.'}</span><span class="du-key ${d.keyDay === d.day ? 'got' : ''}"><img src="/img/v36/r-key.webp" alt="">${d.keyDay === d.day ? 'Guild key won today' : `${left} more ${left === 1 ? 'win' : 'wins'} for a Guild key`}</span></div>
       <button class="btn primary big du-go" data-go>Fight ${r.def.name.split(' ')[0]}</button>
       <div class="du-foot"><button class="btn ghost sm" data-swap ${pool.length < 2 ? 'hidden' : ''}>Change hero</button><button class="btn ghost sm" data-new>New rivals</button></div>
       <p class="du-note">Rivals are led by the game for now. They use the same heroes and superpowers you can win.</p></div>`;
@@ -71,12 +78,12 @@ export function openDuels(dep: DuelDeps, sel = 1) {
 export function duelResult(me: CHero, r: Rival, won: boolean, seconds: number, dep: DuelDeps, payGold: (n: number) => number) {
   const d = duelState(), was = rankOf(d.renown), S = G.S; let gold = 0, dust = 0, key = false, lost = 0; const pay = d.today < PAID_WINS;
   if (won) { d.wins++; d.streak++; d.renown += r.stake + Math.min(10, (d.streak - 1) * 2); d.today++; if (pay) { gold = payGold(r.gold); dust = r.dust; S.gold += gold; S.dust = (S.dust ?? 0) + dust; } if (d.today >= KEY_WINS && d.keyDay !== d.day) { d.keyDay = d.day; key = true; S.bkeys = (S.bkeys ?? 0) + 1; } }
-  else { d.losses++; d.streak = 0; lost = Math.min(d.renown, r.m < 1 ? 14 : r.m > 1 ? 6 : 10); d.renown -= lost; }
-  d.best = Math.max(d.best, d.renown); d.picks = undefined; G.save(); track('duel_finished', { won, hero: me.hid ?? me.cls, rival: r.hid, seconds }); const now = rankOf(d.renown), up = now.i > was.i;
+  else { d.losses++; d.streak = 0; lost = Math.min(d.renown, lossOf(r.m)); d.renown -= lost; }
+  d.best = Math.max(d.best, d.renown); d.picks = undefined; d.open = undefined; G.save(); track('duel_finished', { won, hero: me.hid ?? me.cls, rival: r.hid, seconds }); const now = rankOf(d.renown), up = now.i > was.i;
   const m = G.modal(`<div class="panel holdres du-res ${won ? 'won' : 'lost'}"><h2 class="${won ? 'best' : ''}">${won ? `You beat ${r.def.name.split(' ')[0]}` : `${r.def.name.split(' ')[0]} wins this one`}</h2>
     <p class="du-rank"><b>${now.name}</b><span>${won ? `+${r.stake + Math.min(10, (d.streak - 1) * 2)} renown${d.streak > 1 ? `, ${d.streak} wins in a row` : ''}` : lost ? `${lost} renown lost` : 'No renown lost'}</span></p>
     ${gold || dust || key ? `<div class="haul-grid">${gold ? `<span class="htile gold" style="--i:0"><i class="coin big"></i><small>+${gold} gold</small></span>` : ''}${dust ? `<span class="htile tdust" style="--i:1"><i class="dust big"></i><small>+${dust} dust</small></span>` : ''}${key ? '<span class="htile gkey" style="--i:2"><img class="mimg" src="/img/v36/r-key.webp" alt=""><small>Guild key</small></span>' : ''}</div>` : ''}
-    ${up && won ? `<p class="hr-note epic">New rank: ${now.name}. Wins pay more gold now.</p>` : ''}${won ? '' : `<p class="hr-note">${/burst|fan|dash|control/.test(r.sp.kind) ? `${r.sp.name} marks the ground red before it lands. Step out, then strike back.` : 'Rivals pause after two or three blows. That is the moment to close in.'}</p>`}
+    ${up && won ? `<p class="hr-note epic">New rank: ${now.name}. Wins pay more gold now.</p>` : ''}${won ? '' : `<p class="hr-note">${r.sp.name}: ${rivalText(r.sp, r.hid)}</p>`}
     <div class="bs-act"><button class="btn primary big" data-again>${won ? 'Next rival' : 'Try another'}</button><button class="btn ghost" data-home>Back to the Rift</button></div></div>`);
   sfx(won ? 'good' : 'bad'); G.render();
   m.querySelector('[data-again]')!.addEventListener('click', () => { G.closeModal(m); setTimeout(() => openDuels(dep), 240); });

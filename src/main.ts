@@ -43,7 +43,7 @@ import { heroesView, bindHeroes, openGear, showInventory } from './heroes-grid';
 import { vaultView, bindVault, chestCounts, HERO_KEYS } from './vaulthall';
 import { relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
 import { lookOf } from './powerfx';
-import { openDuels, duelResult, type Rival, type DuelDeps } from './duels';
+import { openDuels, duelResult, duelBegins, type Rival, type DuelDeps } from './duels';
 import { openNeighbours } from './neighbours';
 import { refreshSheet } from './grid';
 
@@ -289,7 +289,7 @@ function toast(msg: string, kind: 'ok' | 'warn' | 'epic' = 'ok') {
 }
 function nextToast() {
   // v18: no toast over a run's HUD; they wait until the run screen is gone.
-  if (toastQ.length && document.querySelector('.holdrun, .co-ov, .fg-duel')) { toastOn = true; setTimeout(nextToast, 800); return; }
+  if (toastQ.length && document.querySelector('.holdrun, .co-ov, .fg-duel, .modal .du')) { toastOn = true; setTimeout(nextToast, 800); return; }
   const q = toastQ.shift(); if (!q) { toastOn = false; return; } toastOn = true;
   const t = document.createElement('div');
   t.className = `toast ${q[1]}`; t.textContent = q[0]; t.setAttribute('role', 'status');
@@ -1226,7 +1226,9 @@ const runHero = (h: Hero) => ({ hid: h.hid, name: h.name, cls: h.cls, art: ART(h
 async function duelRun(h: Hero, r: Rival) {
   if (holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('duel_started', { hero: h.hid ?? h.cls, rival: r.hid });
   try {
-    const { runRift, DUEL_HP } = await import('./rift'), kit = KIT[r.def.cls], boost = 1 + 0.02 * ((h.lvl ?? 1) - 1) * 0.5;
+    const { runRift, DUEL_HP } = await import('./rift').catch(() => { toast('The hall did not load. Check your connection and try again.', 'warn'); render(); return { runRift: null, DUEL_HP: 1 }; }); if (!runRift) return;
+    await new Promise(f => setTimeout(f, 240)); app.inert = true; duelBegins(r); // the closing sheet has let go of the page by now
+    const kit = KIT[r.def.cls], boost = 1 + 0.02 * ((h.lvl ?? 1) - 1) * 0.5;
     const out = await runRift({ hero: runHero(h), depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, mode: 'delve', floorName: 'The Oath Ring',
       duel: { name: r.def.name, hid: r.hid, cls: r.def.cls, art: ART(heroCut({ cls: r.def.cls, hid: r.hid })), tier: r.tier, hp: Math.round((100 + 4 * r.power) * kit.hp * DUEL_HP * boost), atk: (10 + 0.6 * r.power) * 0.55, spd: 235 * kit.spd, sp: r.sp, model: heroModel({ cls: r.def.cls, hid: r.hid, rarity: r.tier }) },
       enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });

@@ -68,10 +68,10 @@ function struck(row: Element | null | undefined) {
 }
 export function heroUpgradeBlock(h: EHero): string {
   const S = cx().S(), cap = stepCap();
-  return `<div class="hu" data-hu="${h.id}"><p class="hu-odds" aria-label="Each upgrade rolls its quality: Normal 66%, Rare 24%, Mythic 8%, Legendary 2%">${QUALITY.map(q => `<span style="--gc:${q.color}"><i></i>${q.name} ${q.w}%</span>`).join('')}</p>${(Object.keys(STATS) as Stat[]).map(s => {
+  return `<div class="hu" data-hu="${h.id}"><p class="hu-luck">A lucky strike counts more:</p><p class="hu-odds" aria-label="Each upgrade rolls its quality: Normal 66%, Rare 24% counts double, Mythic 8% counts three times, Legendary 2% counts five times">${QUALITY.map(q => `<span style="--gc:${q.color}"><i></i>${q.name} ${q.k > 1 ? `×${q.k}, ` : ''}${q.w}%</span>`).join('')}</p>${(Object.keys(STATS) as Stat[]).map(s => {
     const st = STATS[s], n = h.up?.[s] ?? 0, c = stepCheck(h, s);
     const cost = c.why === 'Max' ? '' : chips({ gold: c.cost.gold, dust: c.cost.dust, glass: c.glass }, { gold: S.gold, dust: S.dust ?? 0, glass: glassBalance() });
-    return `<div class="hu-row c">${pic(s)}<span class="hu-name">${st.name} <b>${fmt(s, pts(h, s))}</b><small>${n}/${STEP_MAX}</small></span>${pips(h, s, cap)}
+    return `<div class="hu-row c">${pic(s)}<span class="hu-name">${st.name} <b>${fmt(s, pts(h, s))}</b>${c.why === 'Max' ? '' : `<span class="hu-next"><span aria-label="to at least">→</span> <b>${fmt(s, pts(h, s) + 1)}</b></span>`}<small>${n}/${STEP_MAX}</small></span>${pips(h, s, cap)}
       <button class="btn sm hu-buy ${c.ok ? 'teal' : ''}" data-hu-buy="${s}" ${c.why === 'Max' || c.why === 'Away' ? 'disabled' : ''} aria-label="${c.why === 'Max' ? `${st.name} at max` : `Roll an upgrade for ${st.name.toLowerCase()}${c.glass ? `, past the Hall's cap of ${cap}` : ''}${c.why ? `. ${c.why}` : ''}`}">${c.why === 'Max' ? 'Max' : cost}</button></div>`;
   }).join('')}</div>`;
 }

@@ -27,6 +27,8 @@ export interface StageOptions {
    *  controls laid over the stage's bottom, on a lit floor disc with a tier ring and a rim light in the tier colour.
    *  Default 0.8 on the showcase (bright) stage, off elsewhere (the portrait crops keep the sphere fit and zoom). */
   fill?: number;
+  /** v37: stand the body with its feet this many pixels above the stage's bottom, head near the top; no disc, no extra lights. */
+  feet?: number;
 }
 
 export interface Stage { dispose(): void; pivot: THREE.Group; play(name: string): void; clips: string[]; /** v17: the class weapon in the hero's hands, if any. */ weapon: Armed | null }
@@ -202,7 +204,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   // Frame from the bounding sphere of the normalised model; or (fill) from the body as drawn, after armHero has stowed
   // the slung weapon (its triangles no longer count), posed in the first frame of the stage's clip.
   if (mixer && chosen) { const a = mixer.clipAction(chosen); a.play(); mixer.update(0); a.stop(); }
-  const body = fill ? bodyBox(model, pivot) : null;
+  const body = fill || opt.feet ? bodyBox(model, pivot) : null;
   // The held weapon may rise above the head (the oracle's staff, the smith's hammer): its top stays in the frame too.
   let top = body ? body.max.y : 0;
   if (body && armed) { armed.update(0); const wb = new THREE.Box3(); for (const c of pivot.children) if (c !== model) wb.expandByObject(c); if (!wb.isEmpty()) top = Math.max(top, wb.max.y / pivot.scale.x); } // wb is in world units, the body box in the pivot's
@@ -275,6 +277,11 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       }
       cam.position.set(0, ty, 0).addScaledVector(dir, D); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix();
       return;
+    }
+    if (opt.feet && body && !body.isEmpty()) {
+      const k = pivot.scale.x, tv = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), y0 = body.min.y * k, y1 = body.max.y * k, f = opt.feet / h, halfW = Math.max(-body.min.x, body.max.x) * k;
+      const D = Math.max((y1 - y0) / ((0.86 - f) * 2 * tv), halfW * 1.15 / (tv * cam.aspect)), ty = y0 + (0.5 - f) * 2 * tv * D;
+      cam.position.set(0, ty, D); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix(); return;
     }
     // Fit the sphere into the narrower of the vertical and horizontal half-angles (portrait frames are width-limited).
     const vHalf = THREE.MathUtils.degToRad(cam.fov / 2);

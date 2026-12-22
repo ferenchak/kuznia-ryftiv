@@ -150,7 +150,7 @@ def bulk(art, name, hue_core=VIO, k=1., horns=False, gate=False, wires=False):  
         on('arm' + q); A, E = at_('arm' + q), at_('fore' + q)
         lathe(GUN, [(.17, -.06), (.185, .0), (.13, .085), (0, .115)], A + Vector((s * .035, 0, .03)), (0, s * 28, 0), 8, bevel=.02); lathe(GOLD, [(.17, -.025), (.198, -.01), (.198, .015), (.17, .03)], A + Vector((s * .03, 0, -.02)), (0, s * 28, 0), 8, bevel=0)
         if art in (2, 14): horn(GOLD, [A + Vector((s * .09, 0, .11)), A + Vector((s * .15, 0, .24))], [.035, .004], 5, METAL)
-        limb(CYA if wires else body, A, E, .025 if wires else .075, .02 if wires else .065, m=FIX if wires else SKIN)
+        limb(CYA if wires else body, A, E + (E - A) * (0 if wires else .14), .025 if wires else .098, .02 if wires else .084, m=FIX if wires else SKIN)
         on('fore' + q); H = E + Vector((s * .03, -.045, -.17)); fat = 1.35 if art == 11 else 1.15 if big else 1.
         limb(GUN, E + Vector((0, 0, .03)), H, .075 * fat, .105 * fat, 8, METAL); limb(GOLD, E.lerp(H, .55), E.lerp(H, .72), .112 * fat, .114 * fat, 8, METAL)
         if art == 11: limb(hue_core, E.lerp(H, .75), E.lerp(H, 1.06), .125, .115, 8, GLOW); limb(GUN, E.lerp(H, 1.05), E.lerp(H, 1.22), .142, .12, 8, METAL)
@@ -265,7 +265,7 @@ def beetle(art=8):                              # a siege beetle; the Tyrant wea
     big = art == 16; foe(art, 'beetle' if not big else 'tyrant', 'bug'); bone('body', 'root', (0, 0, .30)); bone('head', 'body', (0, -.32, .32)); bone('manL', 'head', (.08, -.46, .28)); bone('manR', 'head', (-.08, -.46, .28)); bone('wingL', 'body', (.03, -.18, .52)); bone('wingR', 'body', (-.03, -.18, .52))
     for i in range(6): s = 1 if i % 2 == 0 else -1; y = (-.24, .02, .28)[i // 2]; bone(f'l{i}', 'body', (s * .22, y, .28)); bone(f's{i}', f'l{i}', (s * .40, y * 1.35, .36))
     on('body'); el(HIDE_D, (.27, .40, .17), (0, .03, .30), n=12, r=6); el(VIO, (.21, .31, .20), (0, .05, .36), m=GLOW, n=10, r=6)
-    lathe(GOLD, [(.23, -.04), (.29, 0), (.23, .05)], (0, -.23, .36), (84, 0, 0), 10)
+    lathe(GOLD, [(.19, -.05), (.245, -.03), (.262, .02), (.25, .07), (.20, .10)], (0, -.25, .355), (84, 0, 0), 12); lathe(GUN_D, [(.13, -.10), (.155, -.04), (.19, .02), (.17, .06)], (0, -.31, .345), (86, 0, 0), 12)   # a curved collar and a neck in it
     for s, q in LR:
         on('wing' + q)
         for j in range(4):
@@ -280,7 +280,7 @@ def beetle(art=8):                              # a siege beetle; the Tyrant wea
         s = 1 if i % 2 == 0 else -1; a, k = at_(f'l{i}'), at_(f's{i}'); on(f'l{i}'); limb(HIDE, a, k, .055, .05); el(GOLD_D, (.058,) * 3, k, n=7, r=4, m=METAL); on(f's{i}'); f = (k.x * 1.22, k.y * 1.12, 0); limb(GUN, k, f, .05, .012, 6, METAL, .055)
     # feelers, thorns on the legs, seams and nails in the collar
     on('head'); [horn(GOLD_D, [(s * .07, -.47, .41), (s * .16, -.60, .52), (s * .24, -.66, .50)], [.013, .010, .004], 5, METAL) for s in (1, -1)]; [el(EMB, (.016,) * 3, (s * .245, -.665, .50), n=6, r=4, m=FIX) for s in (1, -1)]; [lathe(GUN_D, [(r, -.007), (r + .008, 0), (r, .007)], (0, y, .33), (90, 0, 0), 12, bevel=0) for y, r in ((-.33, .148), (-.42, .160))]
-    on('body'); studs(GOLD_D, [(.262 * math.cos(a), -.245 - .02, .365 + .262 * math.sin(a)) for a in (math.radians(d) for d in (20, 45, 70, 110, 135, 160))], .017)
+    on('body'); studs(GOLD_D, [(.232 * math.cos(a), -.295, .362 + .232 * math.sin(a)) for a in (math.radians(d) for d in (20, 45, 70, 110, 135, 160))], .017)
     for i in range(6): s = 1 if i % 2 == 0 else -1; a, k = at_(f'l{i}'), at_(f's{i}'); on(f'l{i}'); [horn(BONE_, [a.lerp(k, t) + Vector((0, 0, .03)), a.lerp(k, t) + Vector((s * .02, 0, .085))], [.014, .002], 4) for t in (.4, .7)]; on(f's{i}'); [horn(GOLD_D, [k + Vector((s * .035, 0, -.07 - j * .07)), k + Vector((s * .085, 0, -.06 - j * .07))], [.013, .002], 4, METAL) for j in range(2)]
 
 
