@@ -650,7 +650,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (rest && !restUsed && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 90) { restUsed = true; for (const f of fxs) if (f.plate) f.life = Math.min(f.life, f.t + 0.05); restOffer = true; addFx(SPOT.x, SPOT.y, 120, "#ffd27a", 0.6, true); pendingOffer++; }
       if (treasure && !chestOpen && Math.hypot(P.x - SPOT.x, P.y - SPOT.y) < 125) { chestOpen = true; sfx('chest'); for (const f of fxs) if (f.plate) f.life = Math.min(f.life, f.t + 0.4); const rNow = room; setTimeout(() => { if (!ended && room === rNow && !roomOpen) roomClear('Cache opened', SPOT.x, SPOT.y - 10); }, reduced() ? 0 : 1100); }
       if (roomOpen) clearT += dt; for (const g of gains) g.t += dt; while (gains.length && gains[0].t > 1.5) gains.shift(); if (clearSay && (clearSay.t += dt) > 1.7) clearSay = null;
-      if (introT > 0) introT -= dt;
+      if (introT > 0) { introT -= dt; if (o.duel && introT <= 0) { clearSay = { text: 'Fight', t: 0 }; sfx('hitGood'); } }
       if (rnameT > 0) { rnameT -= dt; if (rnameT <= 0) rnameEl.hidden = true; }
       if (cardT > 0) { cardT -= dt; if (cardT <= 0) introEl.hidden = true; }
       // Spike traps bite while the room is shut: the hero standing on a plate when its spikes come up takes a hit.

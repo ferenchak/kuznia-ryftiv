@@ -16,3 +16,5 @@
 @media (max-width: 480px) { .hu-row.c .hu-name { white-space: nowrap; gap: 5px; } .hu-row.c .hu-name > small { display: none; } .du-r small { font-size: 12px; } }
 .super:has(.sp-try) { grid-template-columns: 48px 1fr auto; } .super .sp-try { align-self: center; min-height: 40px; }
 .holdrun.trial :is(.hr-roomw, .hr-stats, .hr-xpw .hr-lv, .hr-xp, .hr-side) { visibility: hidden; }
+.t2folk { position: absolute; left: 0; top: 0; width: calc(var(--pw) * .36); min-width: 28px; aspect-ratio: 1; background: url(/img/v37/folk.webp?v=1) 0 0 / 600% 2400%; pointer-events: none; will-change: transform; }
+.t2folk.gone { display: none; }
