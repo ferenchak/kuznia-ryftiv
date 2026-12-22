@@ -87,11 +87,6 @@
 .pc-ava::before { animation: none; opacity: .7; }
 
 /* ---------- 5. gifts and upgrades sheets ---------- */
-.gf-state { display: inline-flex; align-items: center; gap: 5px; flex: none; font: 600 13px var(--ui); }
-.gf-state.ready { color: #ffb35a; }
-.gf-state.got { color: #8e96a8; }
-.gf-state.got svg { stroke: #6c8458; }
-.gf-row.ready { border-color: #ffb35a66; }
 /* upgrade rows: name and pips on the left, the cost button on the right, at every width */
 .hu-row.c, .tl-row, .gu-row { min-height: 56px; }
 .hu-row.c { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name buy" "pips buy"; padding: 8px 8px 8px 12px; row-gap: 6px; }

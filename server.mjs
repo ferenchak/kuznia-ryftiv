@@ -5,6 +5,10 @@ import { createServer } from 'node:http';
 import { readFile, stat, mkdir, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
+
+const gz = promisify(gzip);
 
 const root = join(process.cwd(), 'dist');
 const ART_DIR = process.env.ART_DIR || (existsSync('/data') ? '/data/art' : join(process.cwd(), '.art'));
@@ -88,10 +92,13 @@ async function syncArt() {
   console.log('art in storage:', (await readdir(dir)).length, 'files', cfg.version);
 }
 
-async function send(res, file, longCache) {
-  const body = await readFile(file);
-  res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream',
-    'cache-control': longCache ? 'public, max-age=31536000, immutable' : 'no-cache', 'access-control-allow-origin': '*' });
+// Text and model files go out gzipped. Each is packed once and kept, as the built files do not change while the server runs.
+const packed = new Map(), PACK = new Set(['.html', '.js', '.css', '.svg', '.json', '.bin', '.webmanifest']);
+const pack = file => { let p = packed.get(file); if (!p) { p = readFile(file).then(b => gz(b, { level: 6 })); p.catch(() => packed.delete(file)); packed.set(file, p); } return p; };
+async function send(res, file, longCache, gzipOk = false) {
+  const ext = extname(file), zip = gzipOk && PACK.has(ext), body = await (zip ? pack(file) : readFile(file));
+  res.writeHead(200, { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': longCache ? 'public, max-age=31536000, immutable' : 'no-cache', 'access-control-allow-origin': '*',
+    ...(PACK.has(ext) ? { vary: 'accept-encoding' } : {}), ...(zip ? { 'content-encoding': 'gzip' } : {}) });
   res.end(body);
 }
 
@@ -130,8 +137,8 @@ createServer(async (req, res) => {
     let file = normalize(join(root, url));
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
     try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); } catch { file = join(root, 'index.html'); }
-    // the live plazas' files (about 1 MB) carry a version in their query, so a browser keeps them until it changes
-    await send(res, file, url.startsWith('/assets/') || (/^\/(models\/plaza|img\/v3[01])\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)));
+    // the 3D models and their pictures carry a version in their query, so a browser keeps them until it changes
+    await send(res, file, url.startsWith('/assets/') || (/^\/(models\/(plaza|foes)|img\/v3[015])\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), /\bgzip\b/.test(req.headers['accept-encoding'] || ''));
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('Riftforge listening on', process.env.PORT || 3000, 'art:', ART_DIR);

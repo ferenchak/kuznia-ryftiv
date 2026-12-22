@@ -32,7 +32,7 @@ const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
 
-export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' = 'foes'): Promise<FoeKit | null> {
+export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' = 'foes'): Promise<FoeKit | null> {
   const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
   if (!meta || !buf) return null;
   const recs = new Map<number, Rec>(); for (const r of meta.foes as Rec[]) recs.set(r.art, r);

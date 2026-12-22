@@ -409,6 +409,19 @@ def dais():                                     # the step the chest stands on: 
         bx(S1, (.17, .11, .46), c + Vector((0, 0, .07)), (0, 0, r), .72, SKIN, .03); bx(GOLD_D, (.19, .13, .05), c + Vector((0, 0, -.10)), (0, 0, r)); slab(VIO, [(-.028, 0), (0, -.03), (.028, 0), (.028, .16), (0, .20), (-.028, .16)], .13, c + Vector((0, 0, .0)), (0, 0, r), GLOW, 0)
 
 
+def gift(art, name, MAIN, TRIM, big):            # a gift casket: lacquered plates, two straps crossing under a rune seal, metal ribbon loops on top
+    foe(art, name, 'chest'); W, Z = .44, .50; bone('body', 'root', (0, 0, 0)); bone('lid', 'body', (0, W + .03, Z)); bone('light', 'body', (0, 0, Z - .08))
+    on('body'); t = .05
+    for s in (1, -1): bx(MAIN, (W * 2, t, Z - .05), (0, s * (W - t / 2), .05 + (Z - .05) / 2), bevel=.02); bx(MAIN, (t, W * 2 - .02, Z - .05), (s * (W - t / 2), 0, .05 + (Z - .05) / 2), bevel=.02); bx(TRIM, (.17, .05, Z - .03), (0, s * (W + .004), Z / 2 + .02)); bx(TRIM, (.05, .17, Z - .03), (s * (W + .004), 0, Z / 2 + .02))
+    bx(TRIM, (W * 2 + .07, W * 2 + .07, .07), (0, 0, .055)); bx(GUN_D, (W * 2 - .06, W * 2 - .06, .04), (0, 0, .10))
+    if big: [cry((sx * (W + .01), sy * (W + .01), .06), (sx * (W + .09), sy * (W + .09), .34), .05) for sx in (1, -1) for sy in (1, -1)]
+    on('lid'); bx(MAIN, (W * 2 + .08, W * 2 + .08, .14), (0, 0, Z + .075), taper=.96, bevel=.025); bx(TRIM, (.19, W * 2 + .11, .15), (0, 0, Z + .078), taper=.97); bx(TRIM, (W * 2 + .11, .19, .15), (0, 0, Z + .078), taper=.97)
+    for a in (0, 1, 2, 3):                       # four loops of the ribbon, each a bent band
+        an = math.tau * a / 4 + math.pi / 4; d = Vector((math.cos(an), math.sin(an), 0)); horn(TRIM, [Vector((0, 0, Z + .16)), d * .16 + Vector((0, 0, Z + .34)), d * .34 + Vector((0, 0, Z + .31)), d * .30 + Vector((0, 0, Z + .19)), Vector((0, 0, Z + .16))], [.035, .055, .06, .05, .03], 6, METAL)
+    lathe(TRIM, [(.0, .0), (.11, .0), (.12, .05), (.09, .09), (0, .10)], (0, 0, Z + .15), n=8); el(VIO, (.07, .07, .06), (0, 0, Z + .245), m=GLOW, n=8, r=4)
+    on('light'); bx(VIO, (W * 2 - .12, W * 2 - .12, .01), (0, 0, Z - .08), m=GLOW, bevel=0)
+
+
 def ao_pack(f):                                 # soft corner shade from the rest pose, then one vertex list per figure
     V, I, seen, tris = [], [], {}, []; allv, allf = [], []
     for o, b in f.obs:
@@ -444,7 +457,8 @@ def close():
     blob.extend(struct.pack(f'<{len(I)}H', *I)); blob.extend(b'\0' * (-len(blob) % 4)); meta.append(e); print(f.name, len(V), len(I) // 3, len(f.bones), flush=True)
 
 SETS = {'foes': (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True), smith, broker),
-        'forge': (hearth, smith), 'chests': (lambda: chest(40, 'herochest', 'hero'), lambda: chest(41, 'gearchest', 'gear'), lambda: chest(42, 'reschest', 'res'), dais)}   # the Forge screen loads its own small file
+        'forge': (hearth, smith), 'chests': (lambda: chest(40, 'herochest', 'hero'), lambda: chest(41, 'gearchest', 'gear'), lambda: chest(42, 'reschest', 'res'), dais),
+        'gifts': (lambda: gift(44, 'gift', (.52, .13, .20), GOLD, False), lambda: gift(45, 'giftbig', (.36, .22, .62), (.95, .74, .36), True))}   # only for stills (chests.html)   # the Forge screen loads its own small file
 for name, fns in SETS.items():
     if ONLY and name not in ONLY: continue
     blob, meta = bytearray(), []
