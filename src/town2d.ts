@@ -211,12 +211,12 @@ export function createTown(opts: TownOpts): Town | null {
   /** Three kinds of people (art-src/plaza/folk.py): a lamplighter, a porter with ore on their back, the watch. They walk from one place to another, go in, and come out later. */
   interface Folk { el: HTMLElement; kind: number; side: number; from: string; to: string; s: number; rest: number; cell: string; b: Barge }
   let folk: Folk[] = [], folkT = 0;
+  const places = () => lastPlots.filter(p => (p.state === 'built' || p.state === 'ready') && p.kind === 'bld' && at.has(p.key)).map(p => p.key);
   function people() {
-    const n = Math.min(Math.max(0, [...at.keys()].length - 1), W0 <= 480 ? 4 : 6);
+    const n = Math.min(Math.max(0, places().length), W0 <= 480 ? 4 : 6);
     while (folk.length > n) folk.pop()!.el.remove();
     while (folk.length < n) { const i = folk.length, el = document.createElement('i'); el.className = 't2folk gone'; sprites.appendChild(el); folk.push({ el, kind: i % 3, side: i % 2 ? 1 : -1, from: '', to: '', s: 0, rest: i * 1.3, cell: '', b: { el, from: '', to: '', s: 0, rest: 0, f: 0 } }); }
   }
-  const places = () => lastPlots.filter(p => (p.state === 'built' || p.state === 'ready') && p.kind === 'bld' && at.has(p.key)).map(p => p.key);
   function walk(t: number) {
     const dt = Math.min(0.1, Math.max(0, t - folkT)); folkT = t;
     const k = Math.sin(38 * Math.PI / 180), hide = !!soloKey || !!pro || !!mv, open = places();

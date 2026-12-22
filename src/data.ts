@@ -342,7 +342,7 @@ export interface Power { name: string; text: string; cd: number; kind: PKind; v:
 export const POWERS: Record<string, Power> = {
   bor: { name: 'Second Arm', text: 'Slam the ground: 300% damage around you, stuns for 1.5\u00a0s.', cd: 14, kind: 'burst', v: 3, r: 150, t: 1.5, passive: 'Gear power +10%' },
   hnat: { name: 'Chimney Blaze', text: 'Leave a trail of fire for 6\u00a0s, 40% damage a second.', cd: 16, kind: 'zone', v: 0.4, r: 70, t: 6, passive: 'Burn damage +20%' },
-  ostap: { name: 'Twin Hammers', text: 'Twin hammers double all damage for 8\u00a0s.', cd: 20, kind: 'buff', v: 2, t: 8, passive: '+15% damage to elites' },
+  ostap: { name: 'Twin Hammers', text: 'Twin hammers double every blow for 8\u00a0s.', cd: 20, kind: 'buff', v: 2, t: 8, passive: '+15% damage to elites' },
   lira: { name: 'Overclock', text: 'A bolt chains through 6 enemies for 200%.', cd: 12, kind: 'fan', v: 2, n: 6, passive: '+1 chain on attacks' },
   mia: { name: 'Signal Jam', text: 'Slow every enemy within 6\u00a0m by 60% for 4\u00a0s.', cd: 15, kind: 'control', v: 0.6, r: 260, t: 4, passive: 'Enemy shots 15% slower' },
   vira: { name: 'Rewrite', text: 'Erase up to 8 enemies into glyphs that burst for 250%.', cd: 26, kind: 'burst', v: 2.5, r: 330, n: 8, passive: 'One free card reroll per run' },
@@ -381,3 +381,6 @@ export const POWERS: Record<string, Power> = {
   oles: { name: 'Nightwalk', text: 'A shadow strike: 12 blades, 150% each.', cd: 22, kind: 'fan', v: 1.5, n: 12, passive: '+10% crit chance' },
   sava: { name: 'Chalk Dash', text: 'Dash 6\u00a0m and leave 3 marks that explode for 200%.', cd: 10, kind: 'dash', v: 2, r: 240, passive: 'Speed +10%' },
 };
+
+/** What people call a hero: the first name, or both words where the first is only a title (Old Vixen, Mother Eos). */
+export const shortName = (n: string) => { const w = n.split(',')[0].split(' '); return /^(Old|Mother|Little)$/.test(w[0]) ? w.slice(0, 2).join(' ') : w[0]; };

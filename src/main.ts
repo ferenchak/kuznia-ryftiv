@@ -198,6 +198,7 @@ function rollDay(): Daily {
   S.daily = { day: today, streak: d?.day === y ? d.streak % 7 + 1 : 1, gift: false, done: {}, paid: false };
   save(); return S.daily;
 }
+if (S.daily && !S.daily.paid && (S.daily.done.offers ?? 0) >= 2 && !S.daily.done.duel) S.daily.done.duel = 1; // the day the duel task took the place of "Pick 2 powers"
 const dailyAllDone = () => DAILY_TASKS.every(t => (rollDay().done[t.k] ?? 0) >= t.n);
 // Every gold change is counted in today's ledger, so the profile can show what came in and what went out.
 let prevGold = S.gold;
@@ -286,11 +287,12 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 const toastQ: [string, 'ok' | 'warn' | 'epic'][] = []; let toastOn = false;
 function toast(msg: string, kind: 'ok' | 'warn' | 'epic' = 'ok') {
   if (toastQ.some(q => q[0] === msg)) return;
-  toastQ.push([msg, kind]); if (!toastOn) nextToast();
+  const at = kind === 'epic' ? -1 : toastQ.findIndex(q => q[1] === 'epic'); // news waits, an answer to a tap does not
+  toastQ.splice(at < 0 ? toastQ.length : at, 0, [msg, kind]); if (!toastOn) nextToast();
 }
 function nextToast() {
   // v18: no toast over a run's HUD; they wait until the run screen is gone.
-  if (toastQ.length && document.querySelector('.holdrun, .co-ov, .fg-duel, .modal .du')) { toastOn = true; setTimeout(nextToast, 800); return; }
+  if (toastQ.length && document.querySelector(toastQ[0][1] === 'epic' ? '.holdrun, .co-ov, .fg-duel, .modal' : '.holdrun, .co-ov, .fg-duel, .modal .du')) { toastOn = true; setTimeout(nextToast, 800); return; }
   const q = toastQ.shift(); if (!q) { toastOn = false; return; } toastOn = true;
   const t = document.createElement('div');
   t.className = `toast ${q[1]}`; t.textContent = q[0]; t.setAttribute('role', 'status');
@@ -1271,9 +1273,10 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   sfx('tap');
   const { runRift } = await import('./rift');
   app.inert = true;
+  const twist = tutorial ? undefined : twistOf(dayKey()); // the day it began decides, also past midnight
   const r = await runRift({
     hero: runHero(h),
-    twist: tutorial ? undefined : twistOf(dayKey()),
+    twist,
     short: tutorial ? 1 : teamShort(runDepth, heroPower(h)),
     goldMul: (1 + 0.25 * (depth - 1)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * bl('beacon')), depth: mode === 'deep' ? deepDepth() : depth, floorName: mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
     town: { spiritHeal: 0.04 * bl('shrine'), revive: bl('shrine') >= 3 ? 0.2 + 0.02 * bl('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => ART(`enemy-${i}-sm`), arenaArt: ART('arena-sm'), groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode: mode === 'deep' ? 'delve' : mode, deep: mode === 'deep', heroModel: heroModel(h),
@@ -1281,7 +1284,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   });
   app.inert = false;
   if (mode !== 'hold') track('delve_finished', { depth, rooms: r.rooms, cleared: r.floorCleared, seconds: r.seconds, kills: r.kills });
-  holdResult(h, mode === 'deep' ? deepDepth() : depth, practice, tutorial, r, mode);
+  holdResult(h, mode === 'deep' ? deepDepth() : depth, practice, tutorial, r, mode, twist?.dust);
 }
 // The cheapest way to more power, named after three failed runs in a row.
 function cheapestUpgrade(h: Hero): { text: string; tab: Tab; btn: string } | null {
@@ -1330,7 +1333,7 @@ function flyDust(from: DOMRect[], n: number) {
   } });
   setTimeout(pulse, 600 + from.length * 90);
 }
-function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean, r: import('./rift').RunResult, mode: 'delve' | 'hold' | 'deep' = 'hold') {
+function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean, r: import('./rift').RunResult, mode: 'delve' | 'hold' | 'deep' = 'hold', dustMul = 1) {
   const hs = holdState(), deep = mode === 'deep', mult = 1 + 0.25 * (depth - 1), delve = mode === 'delve' || deep;
   const prevRooms = deep ? hs.deep ?? 0 : (hs.rooms ?? {})[depth] ?? 0, reached = r.floorCleared ? floorRooms(tutorial, deep) : r.rooms, prevBest = hs.best[depth] ?? 0;
   const record = !practice && (delve ? reached > prevRooms : r.seconds > prevBest);
@@ -1349,7 +1352,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     const raw = Math.round(delve && r.bankGold !== undefined ? BANK_RATE * r.bankGold : (0.05 * r.kills + 0.25 * sec) * mult * goldt);
     gold = capGold(Math.round(raw * (1 + relicGoldPct() / 100)));
     // v16: 1.25 dust a room (2.5 on the 10-room tutorial), so a 50-room floor pays about 2.5 times an old floor.
-    dust = Math.round((r.kills / 25 + (delve ? (tutorial || !deep ? 2.5 : 1.25) * reached : sec / 12)) * mult * (1 + 0.06 * talent('dust') + relicDustPct() / 100) * (tutorial ? 1 : twistOf(dayKey()).dust ?? 1));
+    dust = Math.round((r.kills / 25 + (delve ? (tutorial || !deep ? 2.5 : 1.25) * reached : sec / 12)) * mult * (1 + 0.06 * talent('dust') + relicDustPct() / 100) * dustMul);
     if (tutorial) { gold = Math.max(gold, 250); dust = Math.max(dust, 40); }
     const n = tutorial ? Math.max(r.ore, 4) : r.ore;
     for (let i = 0; i < n; i++) {

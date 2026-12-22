@@ -15,6 +15,7 @@ export interface RunHero {
 }
 /** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
 export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
+import { shortName } from './data';
 export interface RunOpts { deep?: boolean; hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string; arenaArt: string;
   groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string;
   /** delve: closed rooms one after another, ROOMS to a floor (10 in the tutorial), a guardian in the last. hold: the endless open field. */
@@ -340,7 +341,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       <div class="hr-bossintro" hidden aria-live="polite" style="animation-duration:2.6s"><small>Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}</small><b></b><span class="hr-bossline" style="display:block;max-width:34ch;margin:6px auto 0;font:500 13px/1.35 var(--ui);color:#d9d2c3;text-wrap:balance"></span></div>
       <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><img class="ic" src="/img/v37/pw-${lookOf(o.hero.hid, o.hero.sp.kind).prop}.webp" alt=""><span>${o.hero.sp.name}</span></button>
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
-      <p class="hr-hint">${o.trial ? (matchMedia('(pointer: coarse)').matches ? 'Tap the round button. It comes back fast here.' : 'Press Space. It comes back fast here.') : o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still to attack. Clear the room, then take the gate at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p>
+      <p class="hr-hint">${o.trial ? (matchMedia('(pointer: coarse)').matches ? `Practice. Tap the round button for ${o.hero.sp.name}. It recharges faster here.` : `Practice. Press Space for ${o.hero.sp.name}. It recharges faster here.`) : o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still to attack. Clear the room, then take the gate at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p>
       <p class="hr-rname" hidden aria-live="polite"><b></b><span></span></p></div>${o.mode === 'delve' && !portrait ? `
       <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p><h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
       <aside class="hr-side r" aria-label="Floor"><h3>Floor ${o.depth}</h3><p class="hs-dec">Rooms 1 to ${Math.min(10, LAST)} of ${LAST}</p><ol class="hs-floor">${sideHtml(0)}</ol></aside>` : ''}`;
@@ -607,7 +608,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // of the same foes, so the room's total threat stays the same.
       waves = rest || treasure ? [] : roomWaves().flatMap(w => { const out: string[][] = []; const big = w.filter(k => k === 'boss' || k === 'mini'); const rest2 = w.filter(k => k !== 'boss' && k !== 'mini');
         for (let i = 0; i < rest2.length; i += 8) out.push(rest2.slice(i, i + 8)); if (big.length) (out[0] ??= []).unshift(...big); return out.length ? out : [w]; });
-      if (o.duel) { waves = []; enterRival(); } else if (o.trial) { waves = []; P.spT = 0.8; trialWave(); } else if (waves.length) spawnWave(waves.shift()!);
+      if (o.duel) { waves = []; enterRival(); } else if (o.trial) { waves = []; P.spT = 0.8; if (h.sp.kind === 'heal' || /heal/i.test(h.sp.text)) P.hp = P.max * 0.5; trialWave(); } else if (waves.length) spawnWave(waves.shift()!);
       if (rest) plate(SPOT.x, SPOT.y - 190, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
       if (treasure) plate(SPOT.x, SPOT.y - 165, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
       if (rt) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === 1 && TW.id) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
@@ -734,20 +735,20 @@ export function runRift(o: RunOpts): Promise<RunResult> {
 
     /** col: the colour of the sparks, matched to the weapon that struck. */
     let threadT = 0;
-    function hit(e: Enemy, dmg: number, opts: { kb?: number; fromX?: number; fromY?: number; noProc?: boolean; col?: string } = {}) {
+    function hit(e: Enemy, dmg: number, opts: { kb?: number; fromX?: number; fromY?: number; noProc?: boolean; col?: string; /** a share of another blow: no bonuses or crit of its own */ raw?: boolean } = {}) {
       if (e.dead || (e.emerge ?? 0) > 0.12) return; // p10 r3: a foe still stepping out of its tell can't be hit
       let d = dmg;
       if (e.k === 'rival') { if (!guardRival(e)) return; d *= late() * (RV.buffK === 'guard' && RV.buffT > 0 ? 0.4 : 1); }
-      if (e.k === 'shield' && opts.fromX !== undefined) {
+      if (e.k === 'shield' && !opts.raw && opts.fromX !== undefined) {
         // The slab shield blocks most of what comes from the front.
         const fx = Math.sign(P.x - e.x), fy = Math.sign(P.y - e.y), ax = opts.fromX - e.x, ay = opts.fromY! - e.y;
         if (fx * ax + fy * ay > 0) d *= 0.2;
       }
-      if (e.d.elite) d *= 1 + PAS.elite;
-      if ((e.rec ?? 0) > 0) d *= 1.25; // recovering from its own attack: open
-      if ((e.chill ?? 0) > 0 && v('rime')) d *= 1 + v('rime');
-      const crit = rnd() < st.crit(); if (crit) d *= 2; const crit0 = crit;
-      if ((e.link ?? 0) > 0 && !opts.noProc) for (const q of [...enemies]) if (q !== e && !q.dead && (q.link ?? 0) > 0) hit(q, d * 0.6, { noProc: true, col: opts.col });
+      if (e.d.elite && !opts.raw) d *= 1 + PAS.elite;
+      if ((e.rec ?? 0) > 0 && !opts.raw) d *= 1.25; // recovering from its own attack: open
+      if ((e.chill ?? 0) > 0 && v('rime') && !opts.raw) d *= 1 + v('rime');
+      const crit = !opts.raw && rnd() < st.crit(); if (crit) d *= 2; const crit0 = crit;
+      if ((e.link ?? 0) > 0 && !opts.noProc) for (const q of [...enemies]) if (q !== e && !q.dead && (q.link ?? 0) > 0) hit(q, d * 0.6, { noProc: true, raw: true, col: opts.col });
       if (e.dead) return;
       e.hp -= d; e.hitFlash = 0.1;
       // p10 r1: a 6 px visual knock away from the source (ease-out over 120 ms) and a short hit-stop on crits
@@ -791,7 +792,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (!reduced()) stopT = Math.max(stopT, e.d.boss ? 0.12 : e.d.mini ? 0.07 : e.d.elite ? 0.045 : 0.03);
       if ((e.d.boss || e.d.mini) && !reduced()) r3?.boom(e.x, e.y);
       if (o.duel) { shakeIt(8); if (!reduced()) slowT = 0.75; sparks(e.x, e.y - 20, '#ff8fab', 18, 200); addFx(e.x, e.y, 150, '#ff4f7d', 0.5, true); duelWon(); return; }
-      if (o.trial) { addFx(e.x, e.y, e.d.r * 1.2, '#9fe9df', 0.3, true); return; }
+      if (o.trial) { addFx(e.x, e.y, e.d.r * 1.2, '#9fe9df', 0.3, true); drops.push({ x: e.x, y: e.y, k: 'xp', v: 0, t: 0 }); return; }
       const luck = (1 + v('lucky')) * (1 + PAS.rare);
       drops.push({ x: e.x, y: e.y, k: 'xp', v: e.d.boss ? 25 : e.d.mini ? 12 : e.d.elite ? 4 : 1, t: 0 });
       if (e.d.mini && delve && !o.practice) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0, g: true }); // a mini-guardian always drops ore
@@ -1105,7 +1106,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const pfx = powerFx(reduced), hids = '#' + (lookOf(h.hid, h.sp.kind).hue.toString(16).padStart(6, '0'));
     function useSuper() {
       if (paused || ended || P.spT > 0) return;
-      const sp = h.sp, look = lookOf(h.hid, sp.kind), m = st.spMul(), A = P.atk * m, r = (sp.r ?? 200) * st.area();
+      const sp = h.sp, look = lookOf(h.hid, sp.kind), m = st.spMul(), A = P.atk * m * (o.twist?.hitAll ?? 1), r = (sp.r ?? 200) * st.area();
       supers++; P.spT = o.trial ? Math.min(st.cd(), Math.max(4, (sp.t ?? 0) + 1.5)) : st.cd();
       const ang = Math.atan2(P.my, P.mx), tgt = nearest(P.x, P.y), aim = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : ang;
       // The one big moment of a fight: the power's name, a held breath, a wave of its light over the floor.
@@ -1286,7 +1287,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         root.remove(); document.documentElement.classList.remove('in-run');
         resolve({ supers, calls, rooms: delve ? roomsDone : room - 1, floorCleared: floorDone, seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left: left && !floorDone, ...(delve ? { bankGold: Math.round(bankGold), oreRooms, lostRoom: lost } : {}) });
       }, left ? 0 : reduced() ? 300 : 900);
-      if (!left) { over.hidden = false; over.innerHTML = `<div class="hr-fall"><h2>${o.duel ? `${o.duel.name.split(' ')[0]} wins` : 'The Rift pushes you back'}</h2><p>${o.duel ? 'The hall falls quiet.' : lost !== undefined ? `What room ${lost} gave is lost. ${Math.round(bankGold)} gold from cleared rooms is yours.` : delve ? `${Math.round(bankGold)} gold from cleared rooms is yours.` : `${fmt(t)} held`}</p></div>`; }
+      if (!left) { over.hidden = false; over.innerHTML = `<div class="hr-fall"><h2>${o.duel ? `${shortName(o.duel.name)} wins` : 'The Rift pushes you back'}</h2><p>${o.duel ? 'The hall falls quiet.' : lost !== undefined ? `What room ${lost} gave is lost. ${Math.round(bankGold)} gold from cleared rooms is yours.` : delve ? `${Math.round(bankGold)} gold from cleared rooms is yours.` : `${fmt(t)} held`}</p></div>`; }
     }
 
     // ---------- loop ----------
@@ -1575,7 +1576,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           if (still) spd = 0;
         }
         // Early floors stay readable: nothing walks faster than 140 px/s, or runs faster than 170, before depth 3 (telegraphed charges excepted).
-        if (o.depth < 3 && !e.g && !(e.chargeT && e.chargeT > 0) && !(e.dodgeT! > 0)) spd = Math.min(spd, e.run ? 170 : 140);
+        if (o.depth < 3 && !e.g && !(e.chargeT && e.chargeT > 0) && !(e.dodgeT! > 0)) spd = Math.min(spd, (e.run ? 170 : 140) * (TW.foeSpd ?? 1));
         // A foe wedged against cover walks sideways along it for a moment instead of pressing into it for ever.
         if ((e.detour ?? 0) > 0) { e.detour! -= dt; ux = e.dvx!; uy = e.dvy!; }
         const x0 = e.x, y0 = e.y;
