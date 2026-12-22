@@ -17,7 +17,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 export type PlotState = 'built' | 'empty' | 'locked' | 'building' | 'ready';
 export type PlotKind = 'big' | 'bld' | 'chest' | 'npc' | 'tap';
-export interface TownPlot { key: string; kind: PlotKind; art?: string; scale?: number; state: PlotState; ring?: boolean;
+export interface TownPlot { key: string; kind: PlotKind; art?: string; scale?: number; state: PlotState; ring?: boolean; /** built level */ lv?: number;
   /** v16: this plot's land has just risen: the island eases out to show it. */
   fresh?: boolean }
 export interface TownOpts { onPick(key: string): void; reduced(): boolean; onFail(): void;

@@ -4,7 +4,7 @@ b, out, frames = sys.argv[1], sys.argv[2], [int(x) for x in sys.argv[3].split(',
 W = int(sys.argv[4]) if len(sys.argv) > 4 else 700; cen = [float(v) for v in sys.argv[5].split(',')] if len(sys.argv) > 5 else (0, 0, 2.0, 12.5)
 az = float(sys.argv[6]) if len(sys.argv) > 6 else 0
 bpy.ops.wm.open_mainfile(filepath=b); sc = bpy.context.scene
-G = {'fire': (1, .45, .1), 'coal': (.9, .25, .05), 'slots': (1, .55, .15), 'metal': (1, .6, .15), 'billet': (1, .6, .2), 'crystal': (.2, .85, .8), 'rune': (.6, .36, 1), 'tech': (.2, .85, .8)}
+G = {'fire': (1, .45, .1), 'coal': (.9, .25, .05), 'slots': (1, .55, .15), 'metal': (1, .6, .15), 'billet': (1, .6, .2), 'crystal': (.2, .85, .8), 'rune': (.6, .36, 1), 'tech': (.2, .85, .8), 'window': (1, .62, .25)}
 for m in bpy.data.materials:
     m.use_nodes = True; n = m.node_tree; n.nodes.clear(); o = n.nodes.new('ShaderNodeOutputMaterial')
     if m.name == 'atlas':
