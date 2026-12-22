@@ -268,7 +268,8 @@ interface Enemy extends Mind { ph?: number;
   /** v16 attack state: tell length, recovery left (open to +25% damage), time to the next attack, lunge already hit, spit recoil. */
   tellD?: number; /** v35: how long its fall takes, and the attack it last wound up with the seconds since. */ pop0?: number; lastAct?: string; since?: number; hx?: number; hy?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number }
 interface Shot { kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
-interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key' | 'gold'; v: number; t: number; g?: boolean; fl?: number; fx0?: number; fy0?: number }
+interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key' | 'gold'; v: number; t: number; g?: boolean; fl?: number; fx0?: number; fy0?: number;
+  /** v36: seconds since it fell, where it sprang from, how high it is (game px) and which way it faces. */ a?: number; ox?: number; oy?: number; tx?: number; ty?: number; h?: number; sp?: number }
 interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; /** a label on an ink plate, with an optional tip line under it */ plate?: boolean; sub?: string; kind?: 'spawn' | 'muzzle' | 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike' | 'crag'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
 interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?: number; heal?: number; boom?: number; fire?: boolean; t0?: number }
 interface Prop { x: number; y: number; r: number; art: number; s: number; block?: boolean; /** a crystal that breaks */ hp?: number; max?: number; hitT?: number }
@@ -325,7 +326,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       <div class="hr-top r13${o.mode === 'delve' ? ' delve' : ''}"><div class="hr-hp"><i></i><span></span></div>
         <button class="hr-pause" aria-label="Pause">II</button>
         <div class="hr-xpw"><b class="hr-lv">Lv 1</b><span class="hr-hpn" role="img" aria-label="Health"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14S2 10 2 5.5A3 3 0 018 4a3 3 0 016 1.5C14 10 8 14 8 14z"/></svg><b aria-hidden="true"></b></span><div class="hr-xp"><i></i></div></div>
-        <div class="hr-stats">${o.mode === 'delve' ? '' : '<b class="hr-time">0:00</b>'}${o.mode === 'delve' ? '<span class="hr-gold" role="img" aria-label="0 gold banked"><i class="hr-coin" aria-hidden="true"></i><b aria-hidden="true">0</b></span>' : ''}<span class="hr-ore" role="img" aria-label="0 ore"><svg class="hr-gem" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 5-6 9-6-9z"/><path d="M2 6h12M8 1L5.5 6 8 15l2.5-9z" fill="none"/></svg><b aria-hidden="true">0</b></span></div>${o.mode === 'delve' ? `<div class="hr-roomw"><ol class="hr-rooms" aria-hidden="true">${stripHtml(0)}</ol><b class="hr-rn">1/${LAST}</b><small class="hr-next" aria-live="polite"></small></div>` : ''}
+        <div class="hr-stats">${o.mode === 'delve' ? '' : '<b class="hr-time">0:00</b>'}${o.mode === 'delve' ? '<span class="hr-gold" role="img" aria-label="0 gold banked"><i class="hr-coin" aria-hidden="true"></i><b aria-hidden="true">0</b></span>' : ''}<span class="hr-ore" role="img" aria-label="0 ore"><i class="hr-coin ore" aria-hidden="true"></i><b aria-hidden="true">0</b></span></div>${o.mode === 'delve' ? `<div class="hr-roomw"><ol class="hr-rooms" aria-hidden="true">${stripHtml(0)}</ol><b class="hr-rn">1/${LAST}</b><small class="hr-next" aria-live="polite"></small></div>` : ''}
         <div class="hr-boss" hidden><b></b><div><i></i></div></div></div>
       <div class="hr-bossintro" hidden aria-live="polite" style="animation-duration:2.6s"><small>Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}</small><b></b><span class="hr-bossline" style="display:block;max-width:34ch;margin:6px auto 0;font:500 13px/1.35 var(--ui);color:#d9d2c3;text-wrap:balance"></span></div>
       <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>${o.hero.sp.name}</span></button>
@@ -608,8 +609,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     }
     // The room-clear moment, the one big motion of the screen: the gate bars lift, every drop and the room's gold pile
     // fly to the hero along arcs with a coin tick each, then the gate lights up.
+    const POP = 0.42, LIFT = 0.24; // everything on the floor rises a hand's breadth before it flies
     function roomClear(label: string, gx: number, gy: number) {
-      roomOpen = true; clearT = 0; rig?.cheer(); r3?.cheer(); addFx(P.x, P.y - 90, 0, '#7cf3d4', 1.2, false, label);
+      roomOpen = true; clearT = 0; sfx('gate'); rig?.cheer(); r3?.cheer(); addFx(P.x, P.y - 90, 0, '#7cf3d4', 1.2, false, label);
       // Room gold grows over the first decade, then only a little (one more per decade), so a 50-room floor pays
       // about ten times a 10-room one for five times the rooms. The depth multiplier comes from main.ts.
       const base = 2 + Math.min(room, 10) + Math.floor(Math.max(0, room - 10) / 10);
@@ -624,7 +626,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // Guaranteed ore: the elites of rooms 5 and 8 (the mini-guardians and the guardian drop theirs on the kill).
       if ((room === 5 || room === 8) && !o.practice) drops.push({ x: gx + 22, y: gy + 6, k: 'ore', v: 1, t: 0, g: true });
       let i = 0;
-      for (const d of drops) { d.fx0 = d.x; d.fy0 = d.y; d.fl = reduced() ? 0.5 : -Math.min(0.45, i++ * 0.035); }
+      for (const d of drops) { d.fx0 = d.x; d.fy0 = d.y; d.fl = reduced() ? 0.5 : -LIFT - Math.min(0.45, i++ * 0.035); }
     }
     const FADE = () => reduced() ? 0.4 : 0.8;
     function delveTick(dt: number) {
@@ -1507,14 +1509,18 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const d = drops[i];
         if (d.fl !== undefined) {
           // Room clear: an eased arc from where it lay to the hero's chest, 0.5 s, a coin tick as each lands.
-          d.fl += dt; const k = Math.max(0, Math.min(1, d.fl / 0.5)), e2 = 1 - (1 - k) * (1 - k);
-          d.x = d.fx0! + (P.x - d.fx0!) * e2; d.y = d.fy0! + (P.y - 30 - d.fy0!) * e2 - Math.sin(Math.PI * k) * 110;
+          d.fl += dt; const k = Math.max(0, Math.min(1, d.fl / 0.5)), e2 = k * k * (1.6 - 0.6 * k), up = Math.max(0, Math.min(1, 1 + d.fl / LIFT));
+          d.x = d.fx0! + (P.x - d.fx0!) * e2; d.y = d.fy0! + (P.y - d.fy0!) * e2; d.h = 34 * up * (2 - up) + 16 * k + Math.sin(Math.PI * k) * 80; d.a = (d.a ?? 9) + dt; d.sp = (d.sp ?? 0) + dt * (up > 0 ? 9 : 0);
           if (k >= 1) { collect(d); drops.splice(i, 1); if (t - tickAt > 0.045) { tickAt = t; sfx('coin'); } }
           continue;
         }
+        // It springs out of the foe in an arc, bounces once and lies where it fell; the magnet waits for that.
+        if (d.a === undefined) { d.sp = rnd0() * 6.28; if (reduced()) d.a = 9; else { const a = rnd0() * 6.28, q = d.k === 'gold' && roomOpen ? 0 : 18 + rnd0() * 26; d.a = 0; d.ox = d.x; d.oy = d.y; d.tx = clamp(d.x + Math.cos(a) * q, 46, WW - 46); d.ty = clamp(d.y + Math.sin(a) * q, delve ? ROOM_TOP + 16 : 30, WH - 56); } }
+        if (d.a < POP) { d.a += dt; const k = Math.min(1, d.a / POP), u = Math.min(1, k / 0.68), b = Math.max(0, (k - 0.68) / 0.32); d.x = d.ox! + (d.tx! - d.ox!) * k; d.y = d.oy! + (d.ty! - d.oy!) * k; d.h = b > 0 ? 44 * b * (1 - b) : 30 * (1 - u) + 240 * u * (1 - u); d.sp! += dt * 10 * (1 - k); if (d.t >= 0) d.t += dt; continue; }
+        d.a += dt; d.h = (d.h ?? 0) * Math.pow(0.001, dt);
         const dd = Math.sqrt(dist2(d, P));
         if (d.t >= 0) d.t += dt;
-        if (dd < mag || d.t < 0) { const k = Math.min(1, dt * 12); d.x += (P.x - d.x) * k; d.y += (P.y - d.y) * k; }
+        if (dd < mag || d.t < 0) { const k = Math.min(1, dt * 12); d.x += (P.x - d.x) * k; d.y += (P.y - d.y) * k; d.h = Math.min(34, d.h + dt * 260); d.sp! += dt * 9; }
         if (dd < P.r + 10) { collect(d); drops.splice(i, 1); }
       }
       if (drops.length > 260) { const i = drops.findIndex(x => x.k === 'xp'); if (i >= 0) drops.splice(i, 1); }
@@ -1645,14 +1651,21 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // loot: glowing gems lying still
       for (const d of drops) {
         if (!vis(d.x, d.y)) continue;
+        const h = d.h ?? 0;
+        if (d3 && r3!.hasLoot) { // v36: real things; a pile of gold is as many coins as it is worth, up to nine
+          const a = d.a ?? 0, pop = Math.min(1, 0.35 + a / 0.14), fly = d.fl !== undefined, k = fly ? Math.max(0, Math.min(1, d.fl! / 0.5)) : 0, sp = d.sp ?? 0, calm = reduced();
+          if (d.k === 'gold') { const n = Math.max(1, Math.min(9, d.v)); for (let j = 0; j < n; j++) { const an = j * 2.4 + 0.6, q = j ? 9 + 5.5 * Math.sqrt(j) : 0, lag = 1 - k * (1 - j / n) * 0.35, up = h > 1 ? 1 : 0; r3!.loot('gold', d.x + Math.cos(an) * q * (1 - k * 0.7), d.y + Math.sin(an) * q * 0.8 * (1 - k * 0.7) + k * (1 - lag) * 60, h * (0.75 + 0.5 * ((j * 7) % 9) / 9) + (up ? 0 : (j % 3) * 3), pop * (1 - 0.45 * k), sp + j * 1.7, up ? 0.5 + 0.5 * Math.sin(sp * 1.3 + j) : 0); } }
+          else { const rare = d.k !== 'xp', idle = rare && !fly && a > POP && !calm; r3!.loot(d.k, d.x, d.y, h + (idle ? 5 + 4 * Math.sin(t * 2.4 + sp) : 0), pop * (d.k === 'xp' ? d.v > 3 ? 1.45 : 1 : 1) * (1 - 0.4 * k), rare && !fly && a > POP ? calm ? 0.4 : Math.sin(t * 0.9 + sp) * 0.7 : sp, 1); }
+          continue;
+        }
         at(d.x, d.y);
         if (d.k === 'gold') { // a little stack of coins
-          ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.elite, d.x, d.y, 34, 0.5); ctx.restore();
-          for (const [ox, oy] of [[-8, 4], [8, 4], [0, -4]]) { ctx.fillStyle = '#ffc247'; ctx.strokeStyle = '#0b0d14'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(d.x + ox, d.y + oy, 9, 6, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.elite, d.x, d.y - h, 34, 0.5); ctx.restore();
+          for (const [ox, oy] of [[-8, 4], [8, 4], [0, -4]]) { ctx.fillStyle = '#ffc247'; ctx.strokeStyle = '#0b0d14'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(d.x + ox, d.y - h + oy, 9, 6, 0, 0, 7); ctx.fill(); ctx.stroke(); }
           continue;
         }
         const col = d.k === 'xp' ? '#3fe6d0' : d.k === 'ore' ? '#ffb347' : d.k === 'heal' ? '#7ee0a8' : d.k === 'heart' ? '#ff6b8a' : '#ffd27a';
-        const r = d.k === 'xp' ? (d.v > 3 ? 12 : 8) : 13, by = 0;
+        const r = d.k === 'xp' ? (d.v > 3 ? 12 : 8) : 13, by = -h;
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(d.k === 'xp' ? G.teal : d.k === 'ore' ? G.fire : d.k === 'heal' ? G.green : d.k === 'heart' ? G.pink : G.gold, d.x, d.y + by, r * 2.6, 0.55); ctx.restore();
         ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(d.x, d.y + by - r); ctx.lineTo(d.x + r * 0.8, d.y + by); ctx.lineTo(d.x, d.y + by + r); ctx.lineTo(d.x - r * 0.8, d.y + by); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 2; ctx.stroke();
@@ -1875,7 +1888,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       }
       if (d3) {
         // The gate: bars down while the room is shut (and slammed by the guardian's entrance), lit once it opens.
-        const lift = !roomOpen ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT) / 0.3), lit = !roomOpen || room >= LAST ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT - 0.5) / 0.25);
+        const lift = !roomOpen ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT) / (r3!.hasLoot ? 0.95 : 0.3)), lit = !roomOpen || room >= LAST ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT - 0.5) / 0.25);
         const slam = isBigRoom() && introT > 0 && !reduced() ? Math.min(1, (1.2 - introT) / 0.25) ** 2 : 1;
         r3!.gate((1 - lift) * slam, lit, roomOpen && room < LAST, !roomOpen ? 0 : reduced() || clearT > 1.2 ? 1 : clamp((clearT - 0.05) / 0.6, 0.001, 1));
         r3!.render();
@@ -2254,7 +2267,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const q = new URLSearchParams(location.search), r0 = +(q.get('room') ?? 1), ty = q.get('rt') as RoomType | null;
       if (r0 > 1 && r0 <= LAST) room = r0;
       if (ty && ty in TYPE_NAME) rtype[room] = ty;
-      (globalThis as { __run?: unknown }).__run = { P, enemies, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
+      (globalThis as { __run?: unknown }).__run = { P, enemies, drops, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
         // freeze: the simulation stops (the picture keeps drawing); adv(s): step the simulation s seconds at once.
         freeze: false, adv(sec: number) { for (let i = 0; i < sec * 60 && !ended; i++) { if (pendingOffer > 0) { pendingOffer = 0; over.hidden = true; paused = false; } update(1 / 60); } } };
     }

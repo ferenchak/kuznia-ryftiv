@@ -679,6 +679,66 @@ def person(art, name, kind):                     # the people of the Marches: bi
     if kind == 'scout': on('foreR'); h = at_('foreR') + Vector((-.01, -.07, -.25)); cry(h, h + Vector((-.02, -.05, .22)), .06, CYA); cry(h, h + Vector((.03, -.08, -.10)), .05, CYA)
 
 
+# ---------- what a run drops and a purse holds: one small set of things, the same in the hall and on every button ----------
+def ring(col, r, k, c, n=16, m=METAL, a0=0., a1=360.):   # a rod bent round a centre in the x, z plane
+    full = a1 - a0 >= 359.9; q = [math.radians(a0 + (a1 - a0) * i / n) for i in range(n + 1)]
+    return put(tube('r', [Vector(c) + Vector((math.cos(a) * r, 0, math.sin(a) * r)) for a in q], [k] * (n + 1), col, n=6, **kw(m, 0)))
+def coin():                                      # the Guild's coin: a milled rim and an anvil struck on both faces
+    foe(80, 'coin', 'prop'); C = (0, 0, .5); lathe(GOLD, [(0, -.055), (.36, -.055), (.375, -.085), (.455, -.085), (.48, -.055), (.48, .055), (.455, .085), (.375, .085), (.36, .055), (0, .055)], C, (90, 0, 0), 20, bevel=.008)
+    for i in range(20): a = math.tau * i / 20; bx((.95, .74, .40), (.022, .10, .05), Vector(C) + Vector((math.cos(a) * .482, 0, math.sin(a) * .482)), (0, -math.degrees(a), 0), bevel=0)
+    for s, r in ((-1, 0), (1, 180)): slab((.98, .80, .46), [(-.27, .13), (-.15, .05), (-.07, .03), (-.07, -.06), (-.16, -.13), (-.16, -.18), (.16, -.18), (.16, -.13), (.07, -.06), (.07, .03), (.20, .05), (.20, .15), (-.20, .15)], .05, (0, s * .065, .5), (0, 0, r), bevel=.008)
+def splinter():                                  # a splinter of the Rift: what a beaten foe leaves
+    foe(81, 'splinter', 'prop'); cry((0, 0, .5), (0, 0, 1.), .20, n=6); cry((0, 0, .52), (0, 0, .06), .20, n=6); cry((.10, -.05, .40), (.30, -.10, .72), .085); cry((-.10, .03, .46), (-.28, .02, .22), .075)
+def ore():                                       # a lump of ore: dark stone split open over amber crystal
+    foe(82, 'ore', 'prop'); rk(GUN, (.62, .52, .34), (0, 0, .17), (0, 0, 14), .74, .07); rk(GUN_D, (.34, .30, .26), (.27, -.12, .13), (0, 8, 40), .7, .06); rk(GUN_W, (.30, .28, .20), (-.27, -.10, .10), (0, -6, -20), .7, .05)
+    for a, b, r in (((0, 0, .22), (.02, -.02, .92), .15), ((.12, -.10, .20), (.32, -.22, .68), .10), ((-.13, -.08, .20), (-.34, -.18, .62), .105), ((-.03, -.18, .16), (-.06, -.40, .46), .075), ((.10, .12, .22), (.20, .26, .66), .085)): cry(a, b, r, (1., .74, .36), CRY)
+def flask():                                     # a draught: round glass in a brass cage, a cork on a chain
+    foe(83, 'flask', 'prop'); el(VIO, (.33, .33, .32), (0, 0, .36), m=CRY, n=14, r=9); el(VIO, (.25, .25, .14), (0, 0, .24), m=GLOW, n=12, r=6); lathe(GOLD, [(.12, .64), (.155, .65), (.155, .70), (.10, .72), (.10, .84), (.135, .85), (.135, .90), (.08, .90), (.08, .64)], (0, 0, 0), n=12); lathe((.62, .42, .26), [(0, .88), (.085, .88), (.10, .99), (.07, 1.0), (0, 1.0)], (0, 0, 0), n=9, m=SKIN)
+    lathe(GOLD_D, [(.14, 0), (.24, .0), (.25, .05), (.19, .08), (.14, .05), (.14, 0)], (0, 0, 0), n=12)
+    for i in range(4): a = math.tau * (i + .5) / 4; d = Vector((math.cos(a), math.sin(a), 0)); horn(GOLD, [d * .20 + Vector((0, 0, .06)), d * .345 + Vector((0, 0, .25)), d * .345 + Vector((0, 0, .47)), d * .14 + Vector((0, 0, .67))], [.026, .024, .024, .026], 6, METAL)
+def riftheart():                                 # a Rift Heart small enough to carry: two lobes of crystal in a cage of dark iron
+    foe(84, 'heartlet', 'prop'); H = [(0, .02), (.22, .22), (.40, .46), (.44, .68), (.34, .86), (.17, .88), (0, .74), (-.17, .88), (-.34, .86), (-.44, .68), (-.40, .46), (-.22, .22)]
+    slab(VIO, H, .20, (0, 0, 0), m=CRY, bevel=.05); slab(VIO, [(x * .70, .12 + (z - .02) * .74) for x, z in H], .30, (0, 0, 0), m=CRY, bevel=.05); slab(VIO, [(x * .34, .28 + (z - .02) * .46) for x, z in H], .35, (0, 0, 0), m=GLOW, bevel=.02)
+    P = [Vector((x * 1.05, 0, .5 + (z - .5) * 1.05)) for x, z in H]; put(tube('h', P + P[:1], [.038] * 13, GOLD, n=6, **kw(METAL, 0)))
+    for x, z in ((.44, .68), (-.44, .68), (0, .74), (0, .0)): lathe((.95, .74, .40), [(0, -.09), (.055, -.05), (.055, .05), (0, .09)], (x * 1.05, 0, .5 + (z - .5) * 1.05), (90, 0, 0), 6, bevel=0)
+def key(art, name, MAIN, TRIM, G):               # keys: a gothic rose for a bow, a banded shaft, two wards
+    foe(art, name, 'prop'); C = Vector((0, 0, .75)); ring(MAIN, .205, .056, C, 18)
+    for i in range(4 if art == 85 else 3): a = math.pi / 2 + math.tau * i / (4 if art == 85 else 3); ring(TRIM, .070, .026, C + Vector((math.cos(a) * .095, 0, math.sin(a) * .095)), 10); lathe(TRIM, [(0, -.06), (.05, -.03), (.05, .03), (0, .06)], C + Vector((math.cos(a) * .235, 0, math.sin(a) * .235)), (90, 0, 0), 6, bevel=0)
+    el(VIO, (.055, .075, .055), C, m=GLOW, n=8, r=6); lathe(MAIN, [(0, -.02), (.068, -.02), (.068, .44), (.052, .45), (.052, .49), (.10, .505), (.10, .55), (0, .57)], (0, 0, 0), n=10)
+    for z in (.06, .30): lathe(TRIM, [(.07, -.025), (.090, -.014), (.090, .014), (.07, .025)], (0, 0, z), n=10, bevel=0)
+    for z, w, h in ((.19, .23, .115), (.03, .18, .10)): bx(MAIN, (w, .085, h), (w / 2 + .03, 0, z), bevel=.012); bx(TRIM, (.06, .10, h * 1.25), (w + .03, 0, z), bevel=.010)
+    if art == 86: [cry(C + Vector((s * .20, 0, .05)), C + Vector((s * .36, 0, .20)), .05) for s in (1, -1)]; cry(C + Vector((0, 0, .19)), C + Vector((0, 0, .38)), .055)
+def cell():                                      # energy: a bolt caught in a glass capsule with brass ends
+    foe(87, 'cell', 'prop'); B = [(.06, .98), (-.30, .46), (-.07, .46), (-.13, .02), (.30, .60), (.06, .60), (.20, .98)][::-1]
+    slab((1., .66, .10), B, .22, (0, 0, 0), m=FIX, bevel=.035); slab(GOLD_D, [(x * 1.16 + .0, .5 + (z - .5) * 1.10) for x, z in B], .13, (0, .02, 0), bevel=.02)
+def gem():                                       # a Minisol: a cut violet stone in four claws
+    foe(88, 'minisol', 'prop'); lathe(VIO, [(0, .06), (.40, .62), (.42, .66), (.27, .86), (0, .87)], (0, 0, 0), n=8, m=CRY, bevel=0); lathe(VIO, [(0, .30), (.17, .62), (.13, .80), (0, .80)], (0, 0, 0), n=8, m=GLOW, bevel=0)
+    lathe(GOLD, [(.405, .60), (.45, .61), (.45, .67), (.405, .68), (.405, .60)], (0, 0, 0), n=16, bevel=0)
+    for i in range(4): a = math.tau * (i + .5) / 4; d = Vector((math.cos(a), math.sin(a), 0)); horn(GOLD, [Vector((0, 0, .05)) + d * .04, d * .27 + Vector((0, 0, .36)), d * .445 + Vector((0, 0, .62)), d * .38 + Vector((0, 0, .78))], [.030, .026, .030, .012], 6, METAL)
+def dust():                                      # Rift Dust: a four-pointed star of light with grains round it
+    foe(89, 'dust', 'prop'); C = Vector((0, 0, .5))
+    for i in range(4): a = math.tau * i / 4; d = Vector((math.cos(a), 0, math.sin(a))); cry(C + d * .02, C + d * .50, .115, n=4)
+    for i in range(4): a = math.tau * (i + .5) / 4; d = Vector((math.cos(a), 0, math.sin(a))); cry(C + d * .02, C + d * .27, .085, n=4)
+    el(VIO, (.13, .15, .13), C, m=GLOW, n=8, r=6); q = random.Random(4)
+    for x, z, k in ((.34, .86, .05), (-.36, .80, .035), (.38, .18, .035), (-.32, .16, .055)): cry((x, 0, z), (x, 0, z + k * 1.5), k); cry((x, 0, z), (x, 0, z - k * 1.5), k)
+def door():                                      # the gate of a hall: two iron leaves that slide into the wall, held by a wheel with four bolts
+    foe(90, 'door', 'prop'); HW, H = .92, 3.02; bone('L', 'root', (0, 0, 0)); bone('R', 'root', (0, 0, 0)); C = Vector((0, -.07, 1.42)); bone('lock', 'L', C); bone('wheel', 'lock', C)
+    for i in range(4): bone(f'k{i}', 'lock', C)
+    A = lambda w, h: [(-w, 0), (w, 0), (w, h * .66), (w * .62, h * .86), (0, h), (-w * .62, h * .86), (-w, h * .66)]
+    for s, q in ((1, 'R'), (-1, 'L')):
+        on(q); bx(GUN, (HW, .09, H), (s * HW / 2, .02, H / 2), bevel=.012); bx(GOLD_D, (.07, .15, H), (s * .036, 0, H / 2), bevel=.012); bx(GUN_D, (.05, .13, H), (s * .10, -.005, H / 2), bevel=.01)
+        for z in (.16, 1.42, 2.42): bx(GUN_W, (HW, .15, .13), (s * HW / 2, 0, z), bevel=.018); [rivet(GOLD, (s * x, -.078, z), k=.032) for x in (.22, .42, .62, .80)]
+        for z, h in ((.29, 1.00), (1.55, .78)):   # gothic panels: a frame, a sunk plate, a lit slit with a cross bar
+            c = s * .50; slab(GOLD_D, A(.27, h), .05, (c, -.035, z), bevel=.010); slab(GUN_D, A(.215, h * .90), .05, (c, -.050, z + .035), bevel=.008); slab(VIO, A(.055, h * .66), .05, (c, -.062, z + .10), m=GLOW, bevel=0)
+            bx(GOLD_D, (.30, .05, .035), (c, -.075, z + h * .40), bevel=.006); lathe(GOLD, [(0, -.03), (.05, -.02), (.05, .02), (0, .03)], (c, -.085, z + h * .40), (90, 0, 0), 6, bevel=0)
+        for z in (2.58, 2.76): bx(GUN_D, (HW - .16, .11, .05), (s * (HW / 2 + .06), 0, z), bevel=.01)
+        for x in (.24, .46, .68, .86): horn(GUN_W, [(s * x, -.02, .10), (s * x, -.05, .02), (s * x, -.05, -.02)], [.05, .035, .01], 5, METAL)
+    on('lock'); lathe(GUN_D, [(0, -.03), (.34, -.03), (.37, .01), (.34, .06), (0, .06)], C, (90, 0, 0), 16); lathe(GOLD_D, [(.29, .05), (.35, .05), (.35, .085), (.29, .085), (.29, .05)], C, (90, 0, 0), 16, bevel=.006)
+    for i in range(8): a = math.tau * (i + .5) / 8; rivet(GOLD, C + Vector((math.cos(a) * .32, -.085, math.sin(a) * .32)), k=.028)
+    for i in range(4): a = math.tau * i / 4 + math.pi / 4; d = Vector((math.cos(a), 0, math.sin(a))); on(f'k{i}'); bx(GUN_W, (.34, .08, .12), C + d * .42 + Vector((0, -.02, 0)), (0, -math.degrees(a), 0), .94); bx(GOLD, (.08, .11, .16), C + d * .57 + Vector((0, -.02, 0)), (0, -math.degrees(a), 0), bevel=.014)
+    on('wheel'); lathe(VIO, [(0, .06), (.15, .06), (.11, .13), (0, .15)], C, (90, 0, 0), 8, GLOW, 0); ring(GOLD, .235, .034, C + Vector((0, -.12, 0)), 20)
+    for i in range(6): a = math.tau * i / 6; d = Vector((math.cos(a), 0, math.sin(a))); limb(GOLD, C + d * .10 + Vector((0, -.14, 0)), C + d * .235 + Vector((0, -.12, 0)), .020, m=METAL, n=5); lathe((.95, .74, .40), [(0, -.045), (.035, -.02), (.035, .02), (0, .045)], C + d * .285 + Vector((0, -.12, 0)), (90, 0, 0), 6, bevel=0)
+    lathe((.95, .74, .40), [(.05, .13), (.075, .15), (.05, .18), (0, .19)], C, (90, 0, 0), 8, bevel=0)
 def ao_pack(f):                                 # soft corner shade from the rest pose, then one vertex list per figure
     V, I, seen, tris = [], [], {}, []; allv, allf = [], []
     for o, b in f.obs:
@@ -714,7 +774,7 @@ def close():
     blob.extend(struct.pack(f'<{len(I)}H', *I)); blob.extend(b'\0' * (-len(blob) % 4)); meta.append(e); print(f.name, len(V), len(I) // 3, len(f.bones), flush=True)
 
 STORY = (city, cabin, mech, keep, spine, well, crystals, heart, anvil, tin, *[(lambda a=60 + i, k=k: person(a, k, k)) for i, k in enumerate(('bor', 'hordiy', 'eos', 'ferry', 'selma', 'scout'))], book, gate, pit, shardrock)
-SETS = {'story': STORY, 'foes': (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True), smith, broker),
+SETS = {'loot': (coin, splinter, ore, flask, riftheart, lambda: key(85, 'guildkey', GOLD, (.95, .74, .40), 0), lambda: key(86, 'bridgekey', GUN_W, GOLD, 1), cell, gem, dust, door), 'story': STORY, 'foes': (shard, hound, lambda: bulk(2, 'husk'), sling, geode, wisp, shield, beetle, imp, spider, lambda: bulk(11, 'brute'), serpent, jelly, lambda: bulk(14, 'breachguard', horns=True, gate=True), lambda: geode(15), lambda: beetle(16), lambda: bulk(17, 'colossus', wires=True), smith, broker),
         'forge': (hearth, smith), 'chests': (lambda: chest(40, 'herochest', 'hero'), lambda: chest(41, 'gearchest', 'gear'), lambda: chest(42, 'reschest', 'res'), dais),
         'gifts': (lambda: gift(44, 'gift', (.52, .13, .20), GOLD, False), lambda: gift(45, 'giftbig', (.36, .22, .62), (.95, .74, .36), True))}   # only for stills (chests.html)   # the Forge screen loads its own small file
 for name, fns in SETS.items():

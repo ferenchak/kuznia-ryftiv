@@ -2,7 +2,7 @@
 // every guild level, a gift for the first clear of each floor, and the daily tasks. Gifts give gold, dust, energy,
 // Minisol, Rare ore and Guild keys (Common to Rare chests): never anything only bought keys can give.
 import './gifts35.css';
-import { cx, sheet, redraw, svg, boltIcon, glassIcon, fmtN, fmtClock, type Reward } from './econ';
+import { cx, sheet, redraw, svg, boltIcon, glassIcon, resIcon, fmtN, fmtClock, type Reward } from './econ';
 import { addEnergy, energy } from './energy';
 import { grantGlass } from './premium';
 import { floorRooms } from './rooms';
@@ -57,7 +57,7 @@ const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} d
 // was tapped and its contents fly to the purse. Nothing here needs to be read twice: one box, one button, one place.
 const DAY_IC: Record<keyof Reward, (s: number) => string> = {
   gold: () => '<i class="coin"></i>', dust: () => '<i class="dust"></i>', energy: s => boltIcon(s), glass: s => glassIcon(s),
-  key: s => svg('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>', s), ore: s => svg('<path d="M12 3l7 6-7 12-7-12z"/>', s) };
+  key: s => resIcon('key', s), ore: s => resIcon('ore', s) };
 const NAME: Record<keyof Reward, string> = { gold: 'gold', dust: 'Rift Dust', energy: 'energy', glass: 'Minisol', key: 'Guild key', ore: 'Rare ore' };
 const KEYS = ['gold', 'dust', 'energy', 'glass', 'key', 'ore'] as (keyof Reward)[];
 const had = (k: keyof Reward) => { const S = cx().S(); return k === 'gold' ? S.gold : k === 'dust' ? S.dust ?? 0 : k === 'energy' ? energy() : k === 'glass' ? S.glass ?? 0 : k === 'key' ? S.bkeys ?? 0 : Object.values(S.mats).reduce((a, b) => a + b, 0); };

@@ -30,7 +30,10 @@ export interface FoeFig {
   show(bone: string, on: boolean): void;
   hue(c: THREE.Color): void; pose(p: FigPose, scale: number, yaw: number): void; dispose(): void;
 }
-export interface FoeKit { has(art: number): boolean; top(art: number): number; make(art: number): FoeFig; dispose(): void }
+export interface FoeKit { has(art: number): boolean; top(art: number): number; make(art: number): FoeFig;
+  /** The bare shape and its two materials, for things drawn many at a time (InstancedMesh). */
+  prop(art: number, hue: THREE.Color): { geo: THREE.BufferGeometry; mat: THREE.Material; ink: THREE.Material };
+  dispose(): void }
 
 const V = 7; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -51,7 +54,7 @@ export function smithAt(t: number): { up: number; wrist: number; since: number; 
   return { up: Math.max(bounce, h * raise * fall, idle), wrist: Math.max(bounce * 0.8, h * late * snap, idle * 0.5), since, turn: i === 2 ? c01((since - 0.42) / 0.72) : 0, side: k % 2, n: k * 3 + i + 1 };
 }
 
-export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' | 'story' = 'foes'): Promise<FoeKit | null> {
+export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' | 'story' | 'loot' = 'foes'): Promise<FoeKit | null> {
   const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
   if (!meta || !buf) return null;
   if (buf.byteLength < Math.max(...(meta.foes as Rec[]).map(r => r.o + r.v * 14 + r.i * 2))) return null; // cut short, or not the file asked for
@@ -102,7 +105,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
   };
   const inkMat = new THREE.MeshBasicMaterial({ color: 0x0b0f14, side: THREE.BackSide, toneMapped: false });
   inkMat.onBeforeCompile = sh => { sh.uniforms.uInk = inkPx; sh.vertexShader = 'uniform vec2 uInk; attribute vec3 aSm;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = aSm;').replace('#include <project_vertex>',
-    '#include <project_vertex>\n vec4 nC = projectionMatrix * modelViewMatrix * vec4(objectNormal, 0.0); if (length(nC.xy) > 0.0) gl_Position.xy += normalize(nC.xy) * uInk * 1.15 * gl_Position.w;'); };
+    '#include <project_vertex>\n#ifndef USE_SKINNING\n vec3 objectNormal = aSm;\n#endif\n vec4 nI = vec4(objectNormal, 0.0);\n#ifdef USE_INSTANCING\n nI = instanceMatrix * nI;\n#endif\n vec4 nC = projectionMatrix * modelViewMatrix * nI; if (length(nC.xy) > 0.0) gl_Position.xy += normalize(nC.xy) * uInk * 1.15 * gl_Position.w;'); };
   inkMat.customProgramCacheKey = () => 'foe-ink';
   // Where a pillar hides a foe, a faint warm shape shows through it, so the player still sees what the bolts fly at.
   const xMat = new THREE.MeshBasicMaterial({ color: 0xffb259, transparent: false, blending: THREE.CustomBlending, opacity: 0.32, /* custom blending keeps it in the opaque pass: after the room, before any figure, so a figure never washes itself */ depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false, stencilWrite: true, stencilRef: 7, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
@@ -316,5 +319,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
       dispose() { sk.dispose(); mat.dispose(); group.removeFromParent(); },
     };
   }
-  return { has: a => recs.has(a), top: a => recs.get(a)?.top ?? 1, make, dispose() { geos.forEach(g => g.dispose()); inkMat.dispose(); xMat.dispose(); } };
+  return { has: a => recs.has(a), top: a => recs.get(a)?.top ?? 1, make,
+    prop: (a, hue) => { const r = recs.get(a)!; return { geo: geoOf(r), ink: inkMat, mat: paint({ uTop: { value: r.top }, uHue: { value: hue }, uGlow: { value: 1 }, uRim: { value: 0.8 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } }) }; },
+    dispose() { geos.forEach(g => g.dispose()); inkMat.dispose(); xMat.dispose(); } };
 }

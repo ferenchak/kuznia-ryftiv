@@ -73,7 +73,7 @@ img[data-art].fail { display: none; }
 .chip.bump { animation: bump .5s var(--ease); }
 @keyframes bump { 40% { transform: scale(1.12); border-color: var(--gold); } }
 .chip-ic { width: 22px; height: 22px; object-fit: contain; }
-.coin { width: 16px; height: 16px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff3c4, var(--gold) 45%, #8a6420); box-shadow: 0 1px 2px #8a642066; }
+.coin { width: 18px; height: 18px; flex: none; background: url(/img/v36/r-gold.webp) center / contain no-repeat; }
 .coin.big { width: 44px; height: 44px; }
 .hud-r { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .iconbtn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--surf); color: var(--muted); cursor: pointer; transition: color .2s, border-color .2s; }
@@ -926,8 +926,7 @@ select option { background: var(--surf); }
 .hud .chip { height: 34px; padding: 0 12px 0 6px; gap: 6px; border-radius: 10px; background: #1b2330; border: 1px solid #ffffff1f; box-shadow: inset 0 1px 0 #ffffff14; color: #f8fafc; font: 700 14px var(--ui); cursor: pointer; }
 .hud .chip small { font-weight: 500; color: #cbd5e1; font-size: 11px; }
 .hud .chip.bought { border-color: #9b5cff99; }
-.dust { width: 18px; height: 18px; flex: none; display: inline-block; background: radial-gradient(circle at 50% 50%, #e6fffb 0 18%, #3fd6f0 40%, #0b766d 70%, transparent 72%);
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.dust { width: 18px; height: 18px; flex: none; display: inline-block; background: url(/img/v36/r-dust.webp) center / contain no-repeat; }
 .dust.big { width: 44px; height: 44px; }
 .hud .iconbtn { background: #1b2330; border-color: #ffffff1f; color: #e2e8f0; width: 40px; height: 40px; }
 .hud .btn.ghost { color: #f8fafc; border-color: #ffffff40; }
@@ -1418,7 +1417,6 @@ body { background: radial-gradient(900px 500px at 85% -10%, #ff7a2f22, transpare
 /* v6 fixes after the first look */
 .view-bg::after { background: linear-gradient(180deg, #11141c80 0%, #11141ca6 35%, #11141ce0 100%); }
 .hubq { gap: 14px; }
-.hud .chip img[src*="ic-dust"] { filter: brightness(1.7) saturate(1.3) drop-shadow(0 0 4px #3fe6ffaa); }
 .npc-plot .npc { left: 54%; width: 36%; }
 .sq-badge { position: absolute; z-index: 2; top: -10px; left: 50%; translate: -50% 0; padding: 2px 12px; border-radius: 999px; background: linear-gradient(180deg, #ffd15c, #ff7a2f); color: #1a0f06; border: 2px solid var(--iron-d); font: 700 12px var(--ui); white-space: nowrap; box-shadow: 0 2px 0 var(--iron-d); }
 .vault-plate { padding: 4px 4px 4px 10px; gap: 6px; }
@@ -1953,8 +1951,6 @@ html.in-stage, html.in-stage body { overscroll-behavior: none; }
 /* HUD pills: one height, 28 px icons */
 .hud .chip { height: 40px; gap: 8px; padding: 0 12px 0 6px; }
 .hud .chip .chip-ic.big { width: 28px; height: 28px; margin: 0; flex: none; filter: drop-shadow(0 2px 1px #000c); }
-.hud .chip .chip-ic.big[src*="ic-gold-sm"] { translate: 6% 6%; scale: 1.1; }
-.hud .chip .chip-ic.big[src*="ic-dust-sm"] { translate: 0 8%; scale: 1.06; }
 .hud .chip > svg { width: 28px; height: 28px; padding: 5px; flex: none; border-radius: 50%; background: var(--plate-fill); box-shadow: inset 0 0 0 1.5px #c9a24aa6, 0 1px 1px #000a; stroke-width: 2.2; }
 .hud .chip.chg > svg { stroke: #3fe6ff; }
 .hud .chip.keys > svg, .hud .chip.bought > svg { stroke: #ffd15c; }
@@ -2022,6 +2018,5 @@ html.in-stage .dock { grid-template-columns: repeat(5, minmax(0, 116px)); }
 .hu-name small { color: #a8b0c0; }
 
 /* v23: the dust chip uses the same dish as the HUD dust pill */
-.ec-chip .dust { background: url(/art/v3/ic-dust-sm.webp?r=12) center / contain no-repeat; clip-path: none; }
 /* v23: no backdrop blur on wide screens: at the desktop stage's edge it mirrored the dock and the Rift button */
 @media (min-width: 701px) { .modal { backdrop-filter: none !important; background: #141824d9 !important; } }

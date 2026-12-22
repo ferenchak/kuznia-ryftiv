@@ -15,6 +15,7 @@ import { heroActor, type HeroActor } from './hero3d';
 import { bodyBox } from './model3d';
 import { load as loadGlb, normalise } from './model3d';
 import { roomLife } from './roomlife';
+import { loot3d, hallDoor, type LootKind, type Loot3D } from './loot3d';
 import { loadFoes, smithAt, type FigAct, type FoeFig } from './foes3d';
 
 export const TILT = 52 * Math.PI / 180;
@@ -90,6 +91,9 @@ export interface Room3D {
   bridge(half: number): void;
   /** v35: a guardian falls at game (x, y): a wave of light runs out along the deck's runes. */
   boom(x: number, y: number): void;
+  /** v36: what lies on the floor or flies to the hero, at game (x, y) and h game px above it. hasLoot is false until its
+   *  models have loaded (then the 2D layer draws it). k: size 0..1; tilt: 0 a coin lies flat, 1 it stands. */
+  hasLoot: boolean; loot(kind: LootKind, x: number, y: number, h: number, k: number, spin: number, tilt: number): void;
   gate(down: number, lit: number, open: boolean, run: number): void;
   /** v35: a friend in the room this frame (20 the forge spirit, 21 the pale broker), its feet at game (x, y), `px` tall, looking
    *  along (dx, dy); near 0..1: the hero stands close. False if there is no figure for it. */
@@ -236,7 +240,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const scene = new THREE.Scene();
   const inkPx = { value: new THREE.Vector2(2 / 390, 2 / 844) }; // p10 r7: the hero's outline width in clip units
   const inkFit = () => { const r = o.stage.getBoundingClientRect(); inkPx.value.set(2 / Math.max(1, r.width), 2 / Math.max(1, r.height)); }; inkFit();
-  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes(inkPx);
+  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes(inkPx), lootKitP = loadFoes(inkPx, 'loot');
   const { WW, WH, top: FB } = o;
   const zF = Z(FB), zN = Z(WH - 30), xL = X(34), xR = X(WW - 34);
   const gx0 = X(o.door.x - o.door.w / 2), gx1 = X(o.door.x + o.door.w / 2);
@@ -408,6 +412,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const bars = new THREE.Group(), barGeo = new THREE.BoxGeometry(0.055, 2.9, 0.055).translate(0, 1.45, 0), mBar = new THREE.MeshStandardMaterial({ color: 0x8a7440, roughness: 0.45, metalness: 0.8 }); mats.push(mBar);
   for (let i = 1; i < 5; i++) { const b = new THREE.Mesh(barGeo, mBar); b.position.set(gx0 + (gx1 - gx0) * i / 5, 0, wallFront - 0.2); bars.add(b); }
   scene.add(bars);
+  let loot: Loot3D | null = null, door: ReturnType<typeof hallDoor> | null = null, lootKit: Awaited<typeof lootKitP> = null, gone3 = false;
+  void lootKitP.then(k => { if (!k) return; if (gone3) { k.dispose(); return; } lootKit = k; loot = loot3d(scene, k); door = hallDoor(scene, k, (gx0 + gx1) / 2, wallFront - 0.36, pal.accent); bars.visible = false; });
 
   // ---------- props ----------
   // Cover blocks and pylons are geometry (instanced, a few draw calls for the whole room); crystals and the forge spirit
@@ -976,7 +982,9 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       blob(X(x), Z(y), sc * 0.42, 0.7); return true;
     },
     boom(x, y) { life.boom(X(x), Z(y)); },
-    gate(down, lit, open, run) { gateRun = run; gateLit = lit; bars.position.y = (1 - down) * 2.75; bars.visible = down > 0.02; mGateGlow.emissiveIntensity = open ? 0.2 + 0.5 * lit : 0; gateLight.intensity = open ? 2.5 + 6 * lit : 0.8; },
+    gate(down, lit, open, run) { gateRun = run; gateLit = lit; door?.set(1 - down); bars.position.y = (1 - down) * 2.75; bars.visible = !door && down > 0.02; mGateGlow.emissiveIntensity = open ? 0.2 + 0.5 * lit : 0; gateLight.intensity = open ? 2.5 + 6 * lit : 0.8; },
+    get hasLoot() { return !!loot; },
+    loot(kind, x, y, h, k, spin, tilt) { loot?.add(kind, X(x), H(h), Z(y), k, spin, tilt); },
     chestOpen(open) {
       if (!chest || open === chestOpenNow) return; chestOpenNow = open; chestT0 = performance.now(); chestPose(open ? 0 : -1);
       if (open && chestMixer && chestClips.length) { const a = chestMixer.clipAction(chestClips.find(c => /open/i.test(c.name)) ?? chestClips[0]); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.reset().play(); }
@@ -990,7 +998,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (chestMixer && chestOpenNow) chestMixer.update(1 / 60);
       if (chest?.visible && (chestOpenNow ? chestT < 2.5 : true)) chestPose(chestOpenNow ? (performance.now() - chestT0) / 1000 : -1);
       if (!rmFlicker) { const t = t0 / 1000; for (const c of sconces) { const k = 1 + 0.07 * Math.sin(t * 9 + c.ph) + 0.05 * Math.sin(t * 23 + c.ph * 2); c.l.intensity = c.i0 * k; } }
-      life.tick(t0 / 1000, gateRun, gateLit);
+      life.tick(t0 / 1000, gateRun, gateLit); loot?.flush(rmFlicker ? 0 : t0 / 1000);
       if (!document.hidden && !lost) renderer.render(scene, camera);
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
@@ -998,7 +1006,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     debug: () => ({ dist, fz, zLo, zHi, inset, pos: camera.position.toArray(), aspect, scene, camera }),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms: +ms.toFixed(2) }),
     dispose() {
-      if (disposed) return; disposed = true;
+      if (disposed) return; disposed = true; gone3 = true; loot?.dispose(); door?.dispose(); lootKit?.dispose();
       ro.disconnect(); actor?.dispose(); mate?.dispose();
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
       for (const r of [...figRecs.values(), ...freeFigs]) { r.f.dispose(); r.ringMat.dispose(); } for (const n of npcs.values()) n.f.dispose(); foeKit?.dispose();

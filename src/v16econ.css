@@ -12,6 +12,7 @@
 .hud .chip.en-chip { gap: 6px; padding: 0 10px 0 7px; }
 .hud .chip.en-chip.low { border-color: #ff6b7f88; }
 .en-ic, .rg-ic { flex: none; display: block; }
+.res-ic { object-fit: contain; } .hud .chip > .res-ic, .hud .chip > .kpic, .hud .res .chip .chip-ic.big { width: 24px; height: 24px; margin: 0; }
 .hud .chip.en-chip .chg-n small[hidden] { display: none; }
 @media (max-width: 420px) {
   .hud .res { gap: 4px; }
