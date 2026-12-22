@@ -275,8 +275,8 @@ interface Prop { x: number; y: number; r: number; art: number; s: number; block?
 interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' }
 
 // v36: foes grow with the power a floor asks for (rooms.ts NEED), so a pair that meets it fights as hard as on floor 1.
-const floorHp = (d: number) => { const e = needOf(d); return (10 + 0.6 * e) / 16 * (1 + 0.05 * (d - 1)); };
-const floorDmg = (d: number) => (100 + 4 * needOf(d)) / 140 * (1 + 0.03 * (d - 1));
+const floorHp = (d: number) => { const e = needOf(d); return Math.pow((10 + 0.6 * e) / 16, 0.95); };
+const floorDmg = (d: number) => Math.pow((100 + 4 * needOf(d)) / 140, 0.7);
 export function runRift(o: RunOpts): Promise<RunResult> {
   return new Promise(resolve => {
     const delve = o.mode === 'delve';
