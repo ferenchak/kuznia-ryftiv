@@ -68,7 +68,7 @@ function gearSide() {
     ${canBetter ? `<button class="btn primary gr-best" id="autoeq">Equip best</button>` : ''}${canMerge ? `<button class="btn teal gr-best" id="mergeall">Merge all spares</button>` : ''}</div>
     ${rack}
     <div class="gr-bag">${gridHTML(tiles, 'Your gear', 'No gear yet. Bring ore back from the Rift and forge it.')}</div>
-    ${!S.items.length && G.bl('furnace') ? '<button class="btn primary gr-best" data-tab="forge">Open the Forge</button>' : ''}
+    ${!S.items.length && G.bl('furnace') ? `<button class="btn primary gr-best" ${S.flags.gate && !S.flags['u-forge'] ? 'data-tab="rift">Enter the Rift' : 'data-tab="forge">Open the Forge'}</button>` : ''}
   </section>`;
 }
 
