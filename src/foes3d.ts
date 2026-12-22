@@ -35,7 +35,7 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
   prop(art: number, hue: THREE.Color): { geo: THREE.BufferGeometry; mat: THREE.Material; ink: THREE.Material };
   dispose(): void }
 
-const V = 7; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
+const V = 8; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -86,14 +86,21 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
     const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0 });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
-      sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying float vH;\n' + NOISE + sh.fragmentShader
+      sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vN0 = normal; vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
+      sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + NOISE + sh.fragmentShader
         .replace('#include <color_fragment>', `
           float dn = 0.0; if (uDis > 0.001) { dn = fn(vO * 11.0) * .7 + fn(vO * 27.0) * .3 - uDis * 1.12 + .06; if (dn < 0.0) discard; }
           float mt = step(.5, vMt) * step(vMt, 1.5), gl = step(1.5, vMt) * step(vMt, 2.5), fx = step(2.5, vMt) * step(vMt, 3.5), cr = step(3.5, vMt);
           vec3 cc = pow(vC, vec3(2.2)); float lum = dot(vC, vec3(.333)); vec3 hu = uHue * (.35 + lum * 1.05);
-          cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(1.05, 1.24, 1.60), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl); diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.80, .40, mt); roughnessFactor = mix(roughnessFactor, .16, cr);')
+          // v37: worked surfaces. Hide wears rows of scales, iron wears seams, scratches and dents; both fade when too small to read.
+          vec3 an = abs(vN0); vec2 q2 = an.z > max(an.x, an.y) ? vO.xy : an.x > an.y ? vO.zy : vO.xz; float pw = max(fwidth(q2.x), fwidth(q2.y)), fad = 1.0 - smoothstep(.010, .026, pw), sk = (1.0 - min(1., mt + gl + fx + cr)) * step(vC.r, vC.b * 1.02);
+          vec2 sc = q2 * vec2(17., 15.); sc.x += .5 * mod(floor(sc.y), 2.); float cell = fh(vec3(floor(sc), 3.)), sd = length((fract(sc) - vec2(.5, 1.)) * vec2(1., .8));
+          float scale = 1.0 - (.34 * smoothstep(.40, .60, sd) - .16 * (1. - smoothstep(.0, .38, sd)) - .14 * (cell - .5)) * fad;
+          vec2 pn = q2 * vec2(5.2, 6.4); pn.x += .5 * mod(floor(pn.y), 2.); vec2 pe = min(fract(pn), 1. - fract(pn)) / vec2(5.2, 6.4); float seam = 1. - smoothstep(pw * .6, pw * 1.5 + .004, min(pe.x, pe.y)), lip = (1. - smoothstep(pw * 1.5 + .004, pw * 3. + .009, min(pe.x, pe.y))) * (1. - seam);
+          float dent = fn(vO * 9.) - .5, scr = smoothstep(.70, .84, fn(vec3(q2.x * 9. + q2.y * 6., q2.y * 70. - q2.x * 30., 1.)));
+          float iron = 1.0 + .34 * dent - .42 * seam * fad + .16 * lip * fad + .30 * scr * fad;
+          cc *= mix(1., scale * (1. + .30 * dent), sk) * mix(1., iron, mt) * mix(1., 1. + .34 * dent, 1. - max(sk, mt)); cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(1.05, 1.24, 1.60), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl); diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.80, .40, mt); roughnessFactor = mix(roughnessFactor, .16, cr); roughnessFactor = clamp(roughnessFactor + mt * (.30 * dent + .25 * seam * fad - .14 * scr), .08, 1.);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mt * .62;')
         .replace('#include <emissivemap_fragment>', `
           float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.4);

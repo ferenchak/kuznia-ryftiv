@@ -32,14 +32,30 @@ def kw(m, bevel): return dict(kind=m, worn=1.0 if m >= 2 else 1.42, bevel=bevel,
 def bx(col, size, at, rot=(0, 0, 0), taper=1., m=METAL, bevel=.018):
     return put(box('b', *size, col, M=R(at, rot) @ T(0, 0, -size[2] / 2), taper=taper, **kw(m, min(bevel, min(size) * .28))))
 def el(col, rad, at, rot=(0, 0, 0), n=10, r=6, m=SKIN, lo=0., hi=1.):
+    if max(rad) > .06: n, r = n + 4, r + 1
     pr = [(math.sin(math.pi * (lo + (hi - lo) * i / r)), -math.cos(math.pi * (lo + (hi - lo) * i / r))) for i in range(r + 1)]
     return put(revolve('e', [(max(0, a) if a > 1e-4 else 0, z) for a, z in pr], col, n=n, M=R(at, rot, rad), **{**kw(m, 0)}))
-def lathe(col, prof, at, rot=(0, 0, 0), n=10, m=METAL, bevel=.012): return put(revolve('l', prof, col, n=n, M=R(at, rot), **kw(m, bevel)))
+def lathe(col, prof, at, rot=(0, 0, 0), n=10, m=METAL, bevel=.012): n += 4 if n > 6 and max(a for a, _ in prof) > .05 else 0; return put(revolve('l', prof, col, n=n, M=R(at, rot), **kw(m, bevel)))
 def limb(col, p0, p1, r0, r1=None, n=7, m=SKIN, mid=None):
-    r1 = r0 if r1 is None else r1; p0, p1 = Vector(p0), Vector(p1); pts, rs = [p0, p1], [r0, r1]
-    if mid: pts, rs = [p0, p0.lerp(p1, .4), p1], [r0, mid, r1]
-    return put(tube('t', pts, rs, col, n=n, **kw(m, min(.012, r1 * .3))))
-def horn(col, pts, rs, n=6, m=SKIN): return put(tube('h', pts, rs, col, n=n, **kw(m, 0)))
+    """an arm, a leg, a pipe: flesh swells below the joint, armour is a sleeve with rolled ends"""
+    r1 = r0 if r1 is None else r1; p0, p1 = Vector(p0), Vector(p1); mix = lambda k: r0 + (r1 - r0) * k; L = (p1 - p0).length
+    if mid: sh = [(0, r0), (.4, mid), (1, r1)]
+    elif m == SKIN and min(r0, r1) > .018: sh = [(0, r0 * .92), (.16, mix(.16) * 1.10), (.36, mix(.36) * 1.20), (.62, mix(.62) * 1.04), (.86, mix(.86) * .90), (1, r1)]
+    elif m == METAL and min(r0, r1) > .026 and L > .09: e = min(.16, .018 / L); sh = [(0, r0 * 1.10), (e, r0 * 1.13), (e * 1.7, r0 * .97), (.5, mix(.5) * 1.03), (1 - e * 1.7, r1 * .97), (1 - e, r1 * 1.12), (1, r1 * 1.08)]
+    else: sh = [(0, r0), (1, r1)]
+    return put(tube('t', [p0.lerp(p1, k) for k, _ in sh], [r for _, r in sh], col, n=n + (3 if max(r0, r1) > .03 and n > 5 else 0), **kw(m, 0 if len(sh) > 3 else min(.012, r1 * .3))))
+def horn(col, pts, rs, n=6, m=SKIN):
+    if len(pts) > 2:                            # a true curve through the points given
+        P = [Vector(p) for p in pts]; q, w = [], []
+        for i in range(len(P) - 1):
+            a, b, c, d = P[max(i - 1, 0)], P[i], P[i + 1], P[min(i + 2, len(P) - 1)]
+            for t in (0, .34, .67): q.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)); w.append(rs[i] + (rs[i + 1] - rs[i]) * t)
+        pts, rs, n = q + [P[-1]], w + [rs[-1]], n + (2 if max(rs) > .03 else 0)
+    return put(tube('h', pts, rs, col, n=n, **kw(m, 0)))
+def studs(col, ps, k=.012, rot=(90, 0, 0)):      # small round nails that hold a plate
+    for q in ps: put(revolve('n', [(k, 0), (k * .75, k * .6), (0, k * .85)], col, n=6, M=R(q, rot), **kw(METAL, 0)))
+def tufts(col, ps, r=.02):                       # locks of hide: (from, to) pairs
+    for a, b in ps: a, b = Vector(a), Vector(b); put(tube('f', [a, a.lerp(b, .5) + Vector((0, 0, -.008)), b], [r, r * .8, .002], col, n=4, **kw(SKIN, 0)))
 def cry(at, to, r, col=VIO, m=CRY, n=5):
     a, b = Vector(at), Vector(to); d = b - a; q = a + d * .68
     return put(tube('c', [a, q, b], [r * .78, r, r * .05], tuple(min(1, c * rnd.uniform(.86, 1.12)) for c in col), n=n, **kw(m, 0)))
@@ -76,6 +92,12 @@ def shard():                                    # the little horned mask: big he
         for k in (-1, 0, 1): horn(VIO, [e + Vector((s * .01 + k * .03, -.06, -.12)), e + Vector((s * .01 + k * .038, -.11, -.20))], [.018, .003], 4, GLOW)
         on('leg' + q); limb(HIDE, at_('leg' + q), at_('shin' + q), .06, .045); on('shin' + q); k = at_('shin' + q); limb(GUN_D, k, (k.x, 0, .05), .05, .045, m=METAL); bx(GUN, (.10, .17, .06), (k.x, -.035, .03), taper=.8); bx(GOLD, (.06, .03, .06), (k.x, -.05, k.z), m=METAL)
         on('head')
+    # what it scavenged: a ragged collar, a strap with a pouch, plates on the brow
+    on('torso'); tufts(HIDE_D, [((.13 * math.cos(a), .10 * math.sin(a) + .01, .60), (.215 * math.cos(a), .165 * math.sin(a), .50 + .03 * (i % 2))) for i, a in enumerate(math.tau * k / 13 for k in range(13))], .034)
+    horn(LEATH, [(-.12, -.07, .60), (0, -.142, .50), (.11, -.08, .40)], [.016, .017, .016], 5); studs(GOLD, [(.095, -.128, .565), (-.095, -.128, .565), (.085, -.133, .455), (-.085, -.133, .455)], .011)
+    on('hips'); bx(LEATH, (.07, .05, .075), (.115, -.065, .30), (0, 0, 40), .9); bx(GOLD, (.022, .02, .022), (.135, -.09, .305), (0, 0, 40))
+    on('head'); studs(GOLD, [(x, -.166, z) for x, z in ((.115, .815), (-.115, .815), (.055, .60), (-.055, .60))], .011); [bx(GUN_D, (.055, .018, .012), (s * .05, -.168, z), (-6, 0, s * -6)) for s in (1, -1) for z in (.645, .62)]; cry((0, -.15, .86), (0, -.17, .97), .026, CYA)
+    for s, q in LR: on('head'); [lathe(GOLD, [(.048, -.008), (.056, 0), (.048, .008)], (s * x, 0, z), (0, s * r, 0), 8, bevel=0) for x, z, r in ((.165, .823, 70), (.213, .868, 40))]
 
 
 def hound():                                    # a lean war-dog, brass ribs, crystals along the spine
@@ -94,6 +116,13 @@ def hound():                                    # a lean war-dog, brass ribs, cr
         on(f's{i}'); f = Vector((s * .13, a.y - .01, .035)); limb(GUN, k, f, .036, .028, m=METAL); bx(GUN_D, (.075, .12, .05), f + Vector((0, -.03, -.01)), taper=.8)
         for x in (-.022, .022): horn(VIO, [f + Vector((x, -.08, -.005)), f + Vector((x, -.13, -.025))], [.014, .002], 4, GLOW)
     on('tail'); limb(GUN_D, (0, .32, .48), (0, .46, .56), .04, .035, m=METAL); on('tail2'); limb(HIDE_D, (0, .46, .56), (0, .58, .66), .035, .02); cry((0, .56, .64), (0, .70, .80), .045)
+    # a mane under the collar, a shoulder plate held by nails, ribs that show
+    on('chest'); tufts(HIDE_W, [((.12 * math.cos(a), -.27, .50 + .12 * math.sin(a)), (.185 * math.cos(a), -.14 + .03 * (i % 2), .50 + .19 * math.sin(a))) for i, a in enumerate(math.tau * k / 13 for k in range(13))], .034)
+    for s in (1, -1):
+        on('body'); [horn(GOLD_D, [(s * .02, y, .53), (s * .115, y + .01, .47), (s * .10, y + .03, .34)], [.012, .015, .006], 5, METAL) for y in (.02, .13)]
+        on('chest'); slab(GUN_W, [(-.075, .05), (.07, .07), (.085, -.03), (.02, -.10), (-.06, -.05)], .022, (s * .152, -.20, .50), (0, s * 14, s * 90)); studs(GOLD, [(s * .168, -.25, .52), (s * .168, -.15, .53), (s * .160, -.21, .43)], .012, (0, s * 90, 0))
+        on('head'); bx(GUN_D, (.012, .06, .012), (s * .042, -.55, .60), (8, 0, s * 8)); studs(GOLD, [(s * .062, -.36, .655), (s * .058, -.43, .63)], .010, (0, s * 60, 0))
+    on('tail'); [lathe(GOLD_D, [(.040, -.012), (.048, 0), (.040, .012)], (0, y, z), (55, 0, 0), 8, bevel=0) for y, z in ((.36, .505), (.42, .54))]
 
 
 def bulk(art, name, hue_core=VIO, k=1., horns=False, gate=False, wires=False):   # husk, brute, Breachguard and Hollow Colossus share one body plan
@@ -136,6 +165,18 @@ def bulk(art, name, hue_core=VIO, k=1., horns=False, gate=False, wires=False):  
         on('leg' + q); L, K = at_('leg' + q), at_('shin' + q); limb(CYA if wires else body, L, K, .03 if wires else .095, .03 if wires else .075, m=FIX if wires else SKIN); bx(GUN, (.15, .16, .15), L + Vector((s * .012, -.015, -.06)), taper=1.1)
         on('shin' + q); limb(GUN, (K.x, 0, K.z), (K.x + s * .01, .01, .06), .075, .095, 8, METAL); bx(GOLD, (.09, .06, .09), (K.x, -.075, K.z), (0, 45, 0)); bx(GUN_D, (.18, .27, .09), (K.x + s * .01, -.045, .045), taper=.78)
         on('head')
+    # worked armour: a second plate on each shoulder, lames on the belly, nails, vents, a skirt of plates
+    if not wires:
+        on('torso'); [bx(GUN if j % 2 else GUN_D, (.30 - j * .02, .06, .05), (0, -.135 + j * .012, .50 - j * .042), (16, 0, 0), 1.08) for j in range(3)]; studs(GOLD, [(x, -.165, z) for x in (.185, -.185) for z in (.74, .60)] + [(x, -.16, .77) for x in (.09, -.09)], .014)
+        bx(GUN_W, (.05, .018, .10), (.0, -.172, .755), (6, 0, 0), .6)
+        for s in (1, -1): slab(GOLD_D, [(s * .20, .0), (s * .21, .10), (s * .195, .10), (s * .185, .0)], .02, (0, -.155, .63), (6, 0, 0))
+    on('head'); [bx(GUN_W, (.012, .018, .055), (x, -.172, .848), (4, 0, 0)) for x in (-.045, -.015, .015, .045)]; studs(GOLD, [(s * .085, -.13, z) for s in (1, -1) for z in (.955, .885)], .011, (90, 0, 0))
+    for s, q in LR:
+        on('arm' + q); A = at_('arm' + q); lathe(GUN_W, [(.115, -.02), (.125, .0), (.085, .055), (0, .07)], A + Vector((s * .075, 0, .105)), (0, s * 34, 0), 8, bevel=.012); studs(GOLD, [A + Vector((s * (.045 + .13 * math.cos(a)), -.165 * math.sin(a), .035 - .07 * math.cos(a))) for a in (.45, 1.1, 1.75)], .015)
+        if not wires: lathe(GUN_D, [(.145, -.03), (.158, 0), (.14, .03)], A + Vector((s * .03, 0, -.075)), (0, s * 28, 0), 8, bevel=0)
+        on('hips'); slab(GUN, [(-.07, 0), (.07, 0), (.085, -.13), (0, -.165), (-.085, -.13)], .024, (s * .175, -.02, .43), (4, 0, s * 78)); slab(GOLD, [(-.05, .0), (.05, .0), (.05, -.018), (-.05, -.018)], .032, (s * .178, -.02, .40), (4, 0, s * 78))
+        on('shin' + q); K = at_('shin' + q); [bx(GUN, (.15 - j * .02, .05, .022), (K.x + s * .01, -.115 - j * .035, .095 - j * .018), (22, 0, 0)) for j in range(2)]
+        on('head')
 
 
 def sling():                                    # the armoured toad with a lit throat
@@ -150,6 +191,12 @@ def sling():                                    # the armoured toad with a lit t
         on('h' + q); a, b = at_('h' + q), at_('i' + q); el(HIDE_D, (.09, .17, .13), a + Vector((s * .05, -.03, .01)), (0, s * 12, s * 20)); lathe(GOLD, [(0, -.03), (.07, 0), (0, .03)], a + Vector((s * .12, -.03, .06)), (0, 90, 0), 8)
         on('i' + q); limb(HIDE, b, (s * .33, .24, .07), .06, .045); bx(GUN_D, (.11, .26, .05), (s * .36, .12, .027), (0, 0, s * -18), .8)
         on('f' + q); a, b = at_('f' + q), at_('g' + q); limb(HIDE, a, b, .07, .05); on('g' + q); limb(GUN, b, (s * .29, -.25, .05), .05, .045, m=METAL); [horn(HIDE_W, [(s * .29, -.24, .035), (s * .29 + x, -.37, .02)], [.026, .012], 5) for x in (-.07, 0, .07)]
+    # an old toad: warts, a scarred brow, stripes on the throat, nails in the bands
+    q_ = random.Random(7); on('body')
+    for _ in range(16): a, h = q_.uniform(-.2, 3.34), q_.uniform(.35, .85); el(HIDE_W if _ % 3 else GOLD_D, (.022,) * 3, (.265 * math.cos(a) * math.sin(h * 1.7), .10 + .31 * math.sin(a) * .8, .27 + .20 * math.cos(h * 1.3)), n=6, r=4)
+    studs(GOLD, [(.29 * math.cos(a), .04, .32 + .285 * math.sin(a)) for a in (.35, .8, 1.25, 1.9, 2.35, 2.8)], .017, (0, 0, 0))
+    on('head'); [el(HIDE_W, (.017,) * 3, (x, y, z), n=6, r=4) for x, y, z in ((.09, -.40, .375), (-.07, -.41, .38), (.15, -.35, .36), (-.15, -.34, .37), (.03, -.415, .35))]; [horn(HIDE_D, [(s * .02, -.40, .325), (s * .13, -.375, .33), (s * .215, -.25, .345)], [.012, .016, .010], 5) for s in (1, -1)]; [el(HIDE_D, (.012, .012, .010), (s * .032, -.415, .40), n=5, r=3) for s in (1, -1)]
+    on('sac'); [horn(HIDE_W, [(-.15 + j * .02, -.27 - j * .022, .285 - j * .045), (0, -.345 + j * .004, .27 - j * .05), (.15 - j * .02, -.27 - j * .022, .285 - j * .045)], [.006, .011, .006], 4) for j in range(3)]
 
 
 def geode(art=4):                               # a cracked stone egg full of light; the Mother is the same stone grown legs
@@ -162,7 +209,8 @@ def geode(art=4):                               # a cracked stone egg full of li
         for s, q in LR:
             on('lid' + q); el((.36, .34, .44), (.17, .30, .20), (s * .235, .03, .40), (0, s * 22, 0), 8, 5); el(GOLD_D, (.10, .20, .09), (s * .315, .03, .46), (0, s * 40, 0), 7, 4, METAL); bx(GOLD, (.05, .10, .10), (s * .33, -.12, .42), (0, s * 22, s * -30))
             on('body'); slab(EMB, [(s * .03, 0), (s * .11, .03), (s * .11, -.02), (s * .04, -.035)], .03, (0, -.345, .235), (-14, 0, 0), FIX, 0)
-        for i in range(4): on(f'l{i}'); a = at_(f'l{i}'); el((.27, .26, .34), (.10, .11, .09), a, n=8, r=5); lathe((.34, .32, .42), [(0, 0), (.095, .01), (.085, .10), (0, .13)], (a.x * 1.12, a.y * 1.12, 0), n=7, m=SKIN)
+        for i in range(4): on(f'l{i}'); a = at_(f'l{i}'); el((.27, .26, .34), (.10, .11, .09), a, n=8, r=5); lathe((.34, .32, .42), [(0, 0), (.095, .01), (.085, .10), (0, .13)], (a.x * 1.12, a.y * 1.12, 0), n=7, m=SKIN); [horn((.20, .19, .27), [(a.x * 1.12 + x, a.y * 1.12 - .07, .05), (a.x * 1.12 + x * 1.3, a.y * 1.12 - .125, .012)], [.022, .006], 5) for x in (-.045, 0, .045)]
+        q_ = random.Random(9); on('body'); studs(GOLD_D, [(.362 * math.cos(a), .362 * math.sin(a), .262) for a in (math.tau * k / 14 for k in range(14))], .016, (0, 0, 0)); [cry((.31 * math.cos(a), .31 * math.sin(a), .20), (.43 * math.cos(a), .43 * math.sin(a), .22 + q_.uniform(0, .10)), .032, CYA if k % 2 else VIO) for k, a in ((k, math.radians(d)) for k, d in enumerate((20, 75, 130, 200, 335)))]
         return
     bone('head', 'body', (0, -.36, .46)); bone('jaw', 'head', (0, -.42, .36)); leg4 = ((.33, -.26), (-.33, -.26), (.35, .24), (-.35, .24))
     for i, (x, y) in enumerate(leg4): bone(f'l{i}', 'body', (x, y, .42)); bone(f's{i}', f'l{i}', (x * 1.55, y * 1.25, .46))
@@ -185,6 +233,9 @@ def wisp():                                     # an eye in a brass socket, wrap
         on(f'f{i}'); a = math.pi * 2 * i / N; c, s = math.cos(a), math.sin(a); h = .62 if s > .3 else .42 if s > -.4 else .24; b = Vector((.17 * c, .06 + .10 * s, .42)); out = .16 if s > .3 else .24
         col = VIO if i % 3 else EMB
         horn(col, [b + Vector((0, 0, -.10)), b + Vector((c * out * .7, .05 * s, h * .22)), b + Vector((c * out * .85, .06, h * .60)), b + Vector((c * out * .35, .08, h))], [.05, .095, .062, .004], 6, GLOW if i % 3 else FIX)
+    on('body'); studs(GOLD, [(.205 * math.cos(a), .205 * math.sin(a), .455) for a in (math.tau * k / 10 for k in range(10))], .016, (0, 0, 0)); lathe(GOLD_D, [(.20, -.014), (.218, 0), (.20, .014)], (0, 0, .43), (0, 0, 0), 14, bevel=0)
+    on('eye'); [horn(VIO, [(.15 * math.cos(a), -.05, .50 + .13 * math.sin(a)), (.115 * math.cos(a), -.115, .53 + .09 * math.sin(a))], [.004, .006], 4, GLOW) for a in (math.tau * k / 9 for k in range(9))]
+    on('lidT'); [slab(GOLD_D, [(-.012, 0), (.012, 0), (.004, .05), (-.004, .05)], .012, (.18 * math.sin(a), -.06 - .10 * math.cos(a), .60), (-30, 0, math.degrees(a))) for a in (-.9, -.45, 0, .45, .9)]
 
 
 def shield():                                   # a gothic knight behind a tower shield
@@ -202,6 +253,12 @@ def shield():                                   # a gothic knight behind a tower
             lathe(VIO, [(.0, -.02), (.05, 0), (0, .03)], O + Vector((.0, -.03, .04)), (90, 0, 0), 6, GLOW, 0)
         else: slab(GUN_W, [(-.032, 0), (.032, 0), (.026, .50), (0, .60), (-.026, .50)], .016, H + Vector((0, -.04, 0)), (78, 0, 0)); bx(VIO, (.012, .42, .024), H + Vector((0, -.29, .055)), (-12, 0, 0), m=GLOW, bevel=0); bx(GOLD, (.16, .035, .04), H + Vector((0, -.04, .01))); limb(GOLD_D, H + Vector((0, -.03, 0)), H + Vector((0, .08, -.02)), .018, m=METAL)
         on('leg' + q); L, K = at_('leg' + q), at_('shin' + q); limb(GUN_D, L, K, .065, .05, m=METAL); on('shin' + q); limb(GUN, K, (K.x, .01, .05), .05, .052, m=METAL); bx(GOLD, (.055, .05, .07), (K.x, -.045, K.z), (0, 45, 0)); bx(GUN_D, (.09, .20, .06), (K.x, -.045, .03), taper=.7)
+    # mail under the plate, a belt with a pouch, vents in the helm, nails round the shield, a plume cut in locks
+    on('torso'); [lathe(GUN_W if j % 2 else GUN_D, [(.128 + j * .004, -.012), (.142 + j * .004, 0), (.128 + j * .004, .012)], (0, 0, .535 - j * .022), n=10, bevel=0) for j in range(3)]; studs(GOLD, [(s * .10, -.145, z) for s in (1, -1) for z in (.72, .65)], .011)
+    on('hips'); bx(LEATH, (.07, .055, .08), (-.115, -.085, .43), (0, 0, -30), .9); bx(GOLD, (.055, .03, .05), (0, -.14, .47))
+    on('head'); [bx(GUN_D, (.008, .012, .04), (x, -.112, .855), (0, 0, 0), bevel=0) for x in (-.045, -.022, .022, .045)]; studs(GOLD, [(s * .088, -.06, .935) for s in (1, -1)], .013, (90, 0, 0)); tufts(HIDE_W, [((x, .06 + k * .05, 1.05 - k * .02), (x * 2.2, .19 + k * .05, .98 - k * .06)) for k in range(4) for x in (-.012, .012)], .024)
+    on('foreL'); O = Vector((.13, at_('foreL').y - .15 - .08, .50)); studs(GOLD, [O + Vector((x * math.cos(.14), -.026 + x * math.sin(.14), z)) for x, z in ((.13, .16), (-.13, .16), (.12, -.05), (-.12, -.05), (.11, -.27), (-.11, -.27), (0, .28), (0, -.36))], .014)
+    for s, q in LR: on('shin' + q); K = at_('shin' + q); bx(GUN_W, (.022, .02, .20), (K.x, -.052, .19), (0, 0, 0), .8); on('arm' + q); lathe(GUN_D, [(.085, -.02), (.095, 0), (.08, .02)], at_('arm' + q) + Vector((s * .03, 0, -.05)), (0, s * 30, 0), 8, bevel=0)
 
 
 def beetle(art=8):                              # a siege beetle; the Tyrant wears blades for a shell
@@ -221,6 +278,10 @@ def beetle(art=8):                              # a siege beetle; the Tyrant wea
     if big: horn(GUN_W, [(0, -.42, .44), (0, -.58, .56), (0, -.62, .78)], [.07, .05, .005], 6, METAL)
     for i in range(6):
         s = 1 if i % 2 == 0 else -1; a, k = at_(f'l{i}'), at_(f's{i}'); on(f'l{i}'); limb(HIDE, a, k, .055, .05); el(GOLD_D, (.058,) * 3, k, n=7, r=4, m=METAL); on(f's{i}'); f = (k.x * 1.22, k.y * 1.12, 0); limb(GUN, k, f, .05, .012, 6, METAL, .055)
+    # feelers, thorns on the legs, seams and nails in the collar
+    on('head'); [horn(GOLD_D, [(s * .07, -.47, .41), (s * .16, -.60, .52), (s * .24, -.66, .50)], [.013, .010, .004], 5, METAL) for s in (1, -1)]; [el(EMB, (.016,) * 3, (s * .245, -.665, .50), n=6, r=4, m=FIX) for s in (1, -1)]; [lathe(GUN_D, [(r, -.007), (r + .008, 0), (r, .007)], (0, y, .33), (90, 0, 0), 12, bevel=0) for y, r in ((-.33, .148), (-.42, .160))]
+    on('body'); studs(GOLD_D, [(.262 * math.cos(a), -.245 - .02, .365 + .262 * math.sin(a)) for a in (math.radians(d) for d in (20, 45, 70, 110, 135, 160))], .017)
+    for i in range(6): s = 1 if i % 2 == 0 else -1; a, k = at_(f'l{i}'), at_(f's{i}'); on(f'l{i}'); [horn(BONE_, [a.lerp(k, t) + Vector((0, 0, .03)), a.lerp(k, t) + Vector((s * .02, 0, .085))], [.014, .002], 4) for t in (.4, .7)]; on(f's{i}'); [horn(GOLD_D, [k + Vector((s * .035, 0, -.07 - j * .07)), k + Vector((s * .085, 0, -.06 - j * .07))], [.013, .002], 4, METAL) for j in range(2)]
 
 
 def imp():                                      # a gaunt flyer: ribbed wings, whip tail
@@ -237,6 +298,9 @@ def imp():                                      # a gaunt flyer: ribbed wings, w
         on('tip' + q); web_([b, (s * .74, .20, .96), (s * .60, .17, .66), (s * .47, .15, .70), (s * .33, .13, .52)]); limb(GUN, b, (s * .74, .20, .96), .02, .006, m=METAL); limb(GOLD, b, (s * .60, .17, .66), .011, .006, m=METAL, n=5); horn(BONE_, [b, b + Vector((s * .01, -.03, .10))], [.016, .002], 4)
         on('arm' + q); A, E = at_('arm' + q), at_('fore' + q); limb(HIDE, A, E, .03, .024); lathe(GUN, [(.045, -.02), (.05, 0), (0, .04)], A, (0, s * 30, 0), 7); on('fore' + q); limb(GUN_D, E, E + Vector((0, -.08, -.07)), .026, .028, m=METAL); [horn(VIO, [E + Vector((x, -.085, -.075)), E + Vector((x * 1.4, -.14, -.12))], [.011, .002], 4, GLOW) for x in (-.02, 0, .02)]
         on('leg' + q); L, K = at_('leg' + q), at_('shin' + q); limb(HIDE, L, K + Vector((0, -.05, 0)), .04, .028); on('shin' + q); limb(HIDE_D, K + Vector((0, -.05, 0)), (K.x, .06, .06), .028, .02); [horn(GUN_W, [(K.x, .05, .06), (K.x + x, -.04, .02)], [.018, .003], 4, METAL) for x in (-.03, .03)]
+    on('torso'); [horn(HIDE_W, [(s * .015, -.082, .53), (s * .075, -.055, .515 + j * .028), (s * .09, .02, .53 + j * .028)], [.008, .010, .004], 4) for s in (1, -1) for j in range(2)]; tufts(HIDE_D, [((.07 * math.cos(a), .06 * math.sin(a), .705), (.13 * math.cos(a), .11 * math.sin(a), .655)) for a in (math.tau * k / 9 for k in range(9))], .024)
+    on('head'); [horn(HIDE_W, [(s * .02, -.115, .845), (s * .055, -.105, .85)], [.010, .005], 4) for s in (1, -1)]; [horn(BONE_, [(s * .018, -.13, .765), (s * .02, -.135, .735)], [.007, .001], 4) for s in (1, -1)]; [lathe(GOLD, [(.020, -.005), (.026, 0), (.020, .005)], (s * .085, .02, .92), (0, s * 40, 0), 7, bevel=0) for s in (1, -1)]
+    on('tail'); [horn(HIDE_W, [(0, .10 + j * .04, .375 - j * .035), (0, .13 + j * .04, .405 - j * .035)], [.012, .002], 4) for j in range(3)]
 
 
 def spider():
@@ -247,6 +311,10 @@ def spider():
     on('abd'); el(HIDE, (.19, .23, .18), (0, .29, .45), (18, 0, 0), 12, 7); el(VIO, (.13, .13, .05), (0, .27, .61), (18, 0, 0), m=GLOW, n=8, r=4); [lathe(c, [(r * .93, -.022), (r, 0), (r * .93, .022)], (0, y, z), (108, 0, 0), 12) for y, z, r, c in ((.18, .43, .175, GOLD), (.30, .465, .20, GUN), (.40, .48, .165, GOLD))]; [cry((x, y, .58), (x * 1.8, y + .07, z), .042) for x, y, z in ((.05, .22, .78), (-.06, .28, .80), (.03, .36, .72))]
     for s, q in LR: on('man' + q); horn(BONE_, [(s * .04, -.27, .31), (s * .065, -.33, .25), (s * .025, -.36, .17)], [.03, .024, .003], 6)
     for i in range(8): a, k = at_(f'l{i}'), at_(f's{i}'); on(f'l{i}'); limb(HIDE, a, k, .036, .03); el(GOLD, (.042,) * 3, k, n=6, r=4, m=METAL); on(f's{i}'); f = Vector((k.x * 1.62, (k.y + .02) * 1.62, 0)); limb(GUN, k, k.lerp(f, .55), .034, .028, m=METAL); limb(VIO, k.lerp(f, .55), k.lerp(f, .62), .032, .03, m=GLOW); limb(GUN_D, k.lerp(f, .62), f, .028, .004, m=METAL)
+    # bristles on every leg, a sigil on the back
+    on('abd'); tufts(HIDE_D, [((.17 * math.cos(a), .30 + .20 * math.sin(a) * .5, .47 + .10 * abs(math.sin(a))), (.235 * math.cos(a), .36 + .27 * math.sin(a) * .5, .47 + .13 * abs(math.sin(a)))) for a in (math.tau * k / 14 for k in range(14))], .020)
+    for i in range(8): s = 1 if i % 2 == 0 else -1; a, k = at_(f'l{i}'), at_(f's{i}'); on(f'l{i}'); tufts(HIDE_W, [(a.lerp(k, t) + Vector((0, 0, .025)), a.lerp(k, t + .06) + Vector((0, .0, .085))) for t in (.3, .5, .7)], .013); on(f's{i}'); f = Vector((k.x * 1.62, (k.y + .02) * 1.62, 0)); [horn(GOLD_D, [k.lerp(f, t), k.lerp(f, t - .04) + Vector((s * .05, 0, 0))], [.010, .002], 4, METAL) for t in (.2, .38)]
+    on('body'); studs(GOLD, [(.10 * math.cos(a), .115 * math.sin(a), .43) for a in (math.tau * k / 8 for k in range(8))], .013, (0, 0, 0))
 
 
 def serpent():                                  # a linked iron snake; the game lays the links along its trail
@@ -261,6 +329,8 @@ def serpent():                                  # a linked iron snake; the game 
     on('head'); el(GUN, (.14, .19, .085), (0, -.10, .13), n=10, r=5, m=METAL); bx(GUN_W, (.13, .22, .05), (0, -.14, .195), (10, 0, 0), .7); bx(GOLD, (.03, .28, .03), (0, -.12, .225), (10, 0, 0)); [el(EMB, (.022, .038, .024), (s * .105, -.17, .165), (0, 0, s * 20), m=FIX, n=6, r=4) for s in (1, -1)]
     [horn(GOLD_D, [(s * .09, .0, .18), (s * .17, .10, .22), (s * .17, .22, .29)], [.04, .03, .003], 6) for s in (1, -1)]; [horn(BONE_, [(s * .055, -.24, .10), (s * .05, -.25, .02)], [.018, .003], 5) for s in (1, -1)]
     on('jaw'); bx(GUN_D, (.17, .22, .04), (0, -.12, .055), taper=.8); el(VIO, (.05, .12, .02), (0, -.13, .085), m=GLOW, n=7, r=4)
+    for i in range(N - 1): on(f'c{i}'); r = .115 * (1 if i < 7 else 1 - (i - 6) * .115); y = i * .115; [slab(GUN_W, [(-.028, 0), (.028, 0), (0, .055)], .012, (s * r * .96, y - .01, .12), (0, 0, s * 90)) for s in (1, -1)]; studs(GOLD, [(s * r * .68, y, .10 + r * .74) for s in (1, -1)], .012, (0, 0, 0))
+    on('head'); [bx(GUN_D, (.05, .012, .012), (s * .05, -.262, .15), (0, 0, s * -30)) for s in (1, -1)]; [horn(GOLD_D, [(s * .125, -.03 - j * .06, .15), (s * .185, .02 - j * .06, .16)], [.022, .003], 5) for s in (1, -1) for j in range(2)]; studs(GOLD, [(s * .055, -.05 - j * .08, .222) for s in (1, -1) for j in range(3)], .010, (0, 0, 0))
 
 
 def jelly():                                    # a cathedral dome adrift on lit cables
@@ -272,6 +342,8 @@ def jelly():                                    # a cathedral dome adrift on lit
     on('rim'); lathe(GOLD, [(.30, -.025), (.345, 0), (.30, .03)], (0, 0, .69), n=16); on('core'); el(VIO, (.17, .17, .16), (0, 0, .62), m=GLOW, n=10, r=6)
     for i in range(N):
         a, b, c = at_(f't{i}'), at_(f'u{i}'), at_(f'v{i}'); on(f't{i}'); limb(GUN if i % 2 else VIO, a, b, .034, .028, m=METAL if i % 2 else GLOW); on(f'u{i}'); limb(VIO if i % 2 else HIDE, b, c, .027, .021, m=GLOW if i % 2 else SKIN); on(f'v{i}'); limb(HIDE if i % 2 else CYA, c, c + Vector((0, 0, -.20)), .021, .004, m=SKIN if i % 2 else FIX)
+    on('rim'); studs(GOLD_D, [(.338 * math.cos(a), .338 * math.sin(a), .705) for a in (math.tau * k / 16 for k in range(16))], .016, (0, 0, 0)); [horn(GOLD_D, [(.33 * math.cos(a), .33 * math.sin(a), .68), (.35 * math.cos(a), .35 * math.sin(a), .60)], [.018, .003], 5, METAL) for a in (math.tau * k / 16 for k in range(16))]
+    for i in range(N): b, c = at_(f'u{i}'), at_(f'v{i}'); on(f'u{i}'); lathe(GOLD, [(.030, -.012), (.042, 0), (.030, .012)], b, n=8, bevel=0); on(f'v{i}'); lathe(GOLD_D, [(.022, -.009), (.032, 0), (.022, .009)], c, n=7, bevel=0)
 
 
 def smith():                                    # the forge spirit: a broad smith with an ember beard, his hammer, his tongs and the blade on the anvil
