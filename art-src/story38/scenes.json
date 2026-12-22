@@ -1,0 +1,204 @@
+{
+ "how": "Story paintings (v39). One square 2048 picture per paragraph from Gemini (owner's choice, in his Chrome), all in one chat so the style holds. First prompt = scene + style; the next ones say 'New separate picture for the same story, same painting style, square 1:1, highest resolution, no text.' + scene + 'Subject in the middle, calmer space at the top and bottom.' A scene with a character gets that character's reference picture. Then paint.py makes the 4K, wide, tall and poster files. tale1-3 keep the older paintings /art/v3/story-1..3.",
+ "refs": {
+  "hordiy": "/art/v3/npc-hordiy.webp",
+  "bor": "/art/v3/h-bor.webp",
+  "lira": "/art/v3/h-lira.webp",
+  "eos": "/art/v3/h-eos.webp",
+  "squad": "/art/v3/story-3.webp",
+  "chest": "/img/v38/chest-hero-open.webp"
+ },
+ "who": {
+  "hordiy": "the old surveyor from the reference (same face, white beard, olive cap, brown coat with brass trim)",
+  "bor": "the big red-bearded smith from the squad reference (braided beard, leather apron, one rune-lit brass arm)",
+  "lira": "the young woman from the squad reference (brown tied hair, teal goggles pushed up, overalls, glowing stone tablet)",
+  "eos": "the hooded blind oracle from the reference, an old woman's calm face with a cloth over her eyes"
+ },
+ "style": "Detailed painted fantasy game key art, medieval frontier mixed with rune-lit brass machinery, crisp fine detail, clean ink-dark edges, night blue shadows, teal and violet light, small warm orange accents. Composition: the main subject sits in the middle of the frame, with everything important inside the central area, and calmer space at the very top and bottom. No text, no letters, no frame, no watermark.",
+ "scenes": {
+  "night-0": [
+   [],
+   "The night sky over a small walled frontier town has just split open like cracking river ice: one long jagged fissure of cold teal light with thin branching cracks, and dark iron fragments falling silently. A few tiny townspeople in the lane look up, faces lit teal. Hushed, eerie, no fire."
+  ],
+  "night-1": [
+   [],
+   "A close view of one fallen shard of rift ore half buried in a snowy crater: dark rust-free metal veined with teal light, still radiating heat, snow melted around it, a smith's hammer resting against it and a faint ghostly handprint of light on its surface."
+  ],
+  "night-2": [
+   [],
+   "A wide valley at night dotted with several glowing rifts in the ground, each a different colour; between them small fortified towns with every forge chimney burning, and a raiding squad with lanterns walking the road toward the nearest rift."
+  ],
+  "edge-0": [
+   [],
+   "A colossal round hole in the ground where a capital city stood, its rim lined with broken towers and streets that end in air, directly beneath the teal crack in the night sky like its shadow."
+  ],
+  "edge-1": [
+   [],
+   "A cutaway look down into the sunken capital: floor below floor in the pit walls, a cathedral nave, below it a burning foundry, below it rows of stone saints, all lit teal from the depths."
+  ],
+  "edge-2": [
+   [],
+   "A huge armoured guardian of plate and crystal sits on guard at the bottom of a ruined hall in front of a sealed round door in the floor, like a watchdog in a yard, eyes glowing teal."
+  ],
+  "edge-3": [
+   [],
+   "Enormous iron chains run from a dark castle keep on the pit's rim down into the glowing pit, straining to hold open a round iron gate, links sparking with teal runes."
+  ],
+  "breach-0": [
+   [],
+   "A giant armoured gate guardian collapsing to its knees in a ruined gatehouse, plates falling apart, only teal light inside the armour, an old city crest with a star on its breastplate."
+  ],
+  "breach-1": [
+   [
+    "bor"
+   ],
+   "Bor stands with his cap in his hand before a fallen bronze city crest leaning in the rubble of a gate, recognising it, grief on his face, teal light behind."
+  ],
+  "breach-2": [
+   [
+    "hordiy"
+   ],
+   "Hordiy kneels at the broken rim of a vast round pit at night and lowers a long brass measuring chain into it, frowning; teal light glows on his face from ruined floors far below."
+  ],
+  "firstcraft-0": [
+   [
+    "bor"
+   ],
+   "Bor mid-swing at the anvil, hammer raised over a glowing ingot of rift ore, three arcs of sparks frozen around it, forge fire behind him."
+  ],
+  "firstcraft-1": [
+   [
+    "bor"
+   ],
+   "A slightly crooked first short sword lies on a workbench beside a thick open guild ledger with a quill; Bor's brass hand sets it down gently. The pages show only blurred unreadable lines."
+  ],
+  "firstraid-0": [
+   [],
+   "A desert of rust-red dust at dusk full of half-buried giant war machines, broken legs and turrets, a thin teal glint of ore in the foreground."
+  ],
+  "firstraid-1": [
+   [
+    "lira"
+   ],
+   "Lira, dusty and smiling, holds a small rune fragment to her ear as if it were talking; tired squad mates rest by a campfire under a dead war machine."
+  ],
+  "lanterns-0": [
+   [],
+   "Two raiding squads meet in a dark mine tunnel, each a cluster of lantern lights and wary silhouettes, warm light on wet stone, teal glow far behind."
+  ],
+  "lanterns-1": [
+   [],
+   "In a mine shaft one stranger reaches down to hand a waterskin to a climber, while on the other side a hooded figure holds a knife to a taut rope."
+  ],
+  "lanterns-2": [
+   [],
+   "Selma Spark, a lean woman captain about forty with short ash-blonde hair, a grey oilskin cloak and a storm lantern, stands at the head of her grey-cloaked crew in a flooded tunnel, stubborn half smile."
+  ],
+  "heart-0": [
+   [
+    "chest"
+   ],
+   "The purple and gold chest from the reference stands open in a dark vault; above it floats a beating heart-shaped clot of violet ore with glowing veins."
+  ],
+  "heart-1": [
+   [],
+   "A key workshop on a stone bridge at night: a rune-lit brass machine cuts ornate golden keys, rows of finished keys hang on hooks, and the closed purple and gold chest stands bound in light chains."
+  ],
+  "minisol-0": [
+   [],
+   "Violet light drips from the crack in the night sky and cools into small round glowing beads of glass lying in the snow and grass."
+  ],
+  "minisol-1": [
+   [],
+   "Builders on a wooden scaffold work through the night around one tiny bright violet glass sun hanging like a lamp over a half-built stone tower."
+  ],
+  "minisol-2": [
+   [
+    "hordiy"
+   ],
+   "Hordiy sits alone and opens a small dented tin; violet glass beads inside light his face from below, his look careful and private."
+  ],
+  "ground-0": [
+   [
+    "hordiy"
+   ],
+   "Hordiy directs workers hammering a colossal chain anchor into the cliff edge of the pit, a dark castle keep rising behind him."
+  ],
+  "ground-1": [
+   [],
+   "Chains haul a floating slab of old city ground out of the glowing pit toward the castle's cliff, a broken street lamp and cobbles still on it; an old white-bearded surveyor in an olive cap watches from the edge, hopeful."
+  ],
+  "prism-0": [
+   [],
+   "A field of tall green crystals grown from scorched earth, glowing and ringing with visible rings of light as a lone traveller walks past."
+  ],
+  "prism-1": [
+   [
+    "eos"
+   ],
+   "Mother Eos stands among tall green crystals, cloth over her eyes, face lifted in wonder, as if seeing for the first time; light streams through her raised hand."
+  ],
+  "foundry-0": [
+   [],
+   "A gigantic abandoned underground foundry, bigger than a town, its furnaces roaring by themselves, molten metal channels, no people anywhere."
+  ],
+  "foundry-1": [
+   [],
+   "Ancient anvils in a row in a burning hall, each with a half-finished weapon still on it, dust on the tools, embers drifting."
+  ],
+  "foundry-2": [
+   [
+    "bor"
+   ],
+   "Bor stands small in the doorway of a titanic burning foundry, back three-quarters to us, cap taken off and held to his chest."
+  ],
+  "spire-0": [
+   [],
+   "The huge upright spine and ribs of a dead titan rise into storm clouds, with rope bridges and little lamplit huts built on the ribs."
+  ],
+  "spire-1": [
+   [],
+   "A lone climber stands on the topmost vertebra of a titan's spine, face to face with the immense teal crack in the sky, wind tearing the cloak."
+  ],
+  "well-0": [
+   [
+    "hordiy"
+   ],
+   "Hordiy stands guard with his measuring rod beside an ancient mossy stone well on an empty plot at the edge of town at night."
+  ],
+  "well-1": [
+   [
+    "hordiy"
+   ],
+   "Night, close on the old stone well: faint teal rings of sound rise from it, while Hordiy listens beside it and writes in a small notebook by lantern light."
+  ],
+  "well-2": [
+   [
+    "hordiy"
+   ],
+   "Hordiy holds out an old iron key toward the viewer across the well, serious warning in his eyes, faint teal glow behind him."
+  ],
+  "bottom-0": [
+   [],
+   "At the very bottom of the pit an immense heart of violet and teal ore beats in a cathedral of roots and cables, sending pulses of light up the walls."
+  ],
+  "bottom-1": [
+   [],
+   "A vision split by light: on one side the crack in the sky closing, on the other a drowned capital city rising out of the pit, towers streaming water."
+  ],
+  "skip-0": [
+   [],
+   "The last giant guardian lies broken at the bottom of the pit before the enormous heart, which has gone dark; total stillness, dust hanging in one thin beam."
+  ],
+  "skip-1": [
+   [],
+   "An old surveyor (white beard, olive cap, brown coat with brass trim) on a dark street clutches a small tin that has gone cold and dark, breath misting, every lamp and window around him faded out."
+  ],
+  "skip-2": [
+   [],
+   "The immense ore heart flares alive again, one bright crack opening across it like an eye that recognises someone, light rushing outward."
+  ]
+ },
+ "budget": "Gemini gives a limited number of pictures in each window (about 5 hours), shared by everything the owner makes in that account.",
+ "crop": {"night-0": 0.38, "edge-0": 0.3, "edge-1": 0.4, "edge-2": 0.6, "edge-3": 0.2, "night-2": 0.7, "lanterns-0": 0.8, "lanterns-2": 0.45, "minisol-0": 0.75, "minisol-1": 0.25, "ground-1": 0.45, "prism-0": 0.55, "foundry-0": 0.65, "foundry-1": 0.75, "spire-0": 0.35, "spire-1": 0.42, "bottom-0": 0.45, "skip-0": 0.7, "firstcraft-0": 0.5, "breach-1": 0.5, "foundry-2": 0.8, "firstcraft-1": 0.45, "breach-2": 0.6, "minisol-2": 0.62, "ground-0": 0.45, "well-0": 0.6, "well-1": 0.5, "well-2": 0.6}
+}

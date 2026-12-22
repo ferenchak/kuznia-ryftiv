@@ -190,7 +190,10 @@
 /* ---------- wide: the row spreads out, the side columns sit far out at the edges ---------- */
 @media (min-width: 1000px) {
   .rs { grid-template-rows: auto minmax(360px, 1fr) auto auto; }
-  .rs-in { --th: min(calc(100cqh - 52px), 600px); --tw: min(calc(var(--th) * .74), 27cqw); --gap: 30px; }
+  /* the glow behind the arches fades out above and below instead of ending in a straight edge */
+  .rs-back { -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 72%, transparent); }
+  .rs-in::before { -webkit-mask-image: linear-gradient(#000, transparent 92%); mask-image: linear-gradient(#000, transparent 92%); }
+  .rs-in { top: 14px; --th: min(calc(100cqh - 66px), 600px); --tw: min(calc(var(--th) * .74), 27cqw); --gap: 30px; }
 
   .rs-name { font-size: 42px; }
   .rs-no { font-size: 15px; }

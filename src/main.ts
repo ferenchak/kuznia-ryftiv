@@ -3,20 +3,23 @@ import './style.css';
 import { crisp } from './crisp';
 import { growSheet, landSheet, planSheet, plotSheet, opensHTML, stripHTML, type Goal, type Need, type Opens, type Plan, type Row as GrowRow, type Wells } from './grow';
 import {
-  ALLY_SQUADS, HERO_HUE, HERO_BODY, HERO_WEAPON, GUILD_ODDS, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, FAQ, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
-  RARITY, RARITY_COLOR, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, TOTAL_KEYS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
+  ALLY_SQUADS, HERO_HUE, HERO_BODY, HERO_WEAPON, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
+  RARITY, RARITY_COLOR, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
   LAND,
   type PKind,
 } from './data';
-import { elementIcon } from './art';
 import { FACE } from './avatars';
 import { connectWallet, devnetBalance, disconnectWallet, shortAddr } from './wallet';
-import { buyKeyOnDevnet, DEVNET_KEY_PRICE, explorerTx, signText } from './chain';
+import { buyKeyOnDevnet, DEVNET_KEY_PRICE, signText } from './chain';
 import { sfx, setMuted, isMuted } from './sound';
 import { track } from './analytics';
 import { clash, GUARDIANS } from './combat';
 // v16 economy: energy, Minisol, upgrades, gifts and sent raids live in their own modules (see econ.ts).
-import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent, boltIcon, type EconState } from './econ';
+import { esc, ART, LIVE_THUMB, cardHTML, heroArt, heroCut, img, itemImg, matImg } from './cards';
+import { ICON, TABS, TAB_NAME, svg, type Tab } from './icons';
+import { bookView, faqView, head, storyView } from './pages';
+import { S, dayKey, localDay, pick, rnd, save, type Daily, type Hero, type Item, uidGen } from './state';
+import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent, boltIcon } from './econ';
 import { energyPill, tickEnergy, refreshEnergy, energy, energyCap, canRun, spendEnergy, addEnergy, msUntil, energySheet, regenMs, RUN_COST } from './energy';
 import { glassPill, premiumSheet, glassBalance, spendGlass } from './premium';
 import { heroStats, itemPower, upgradesSheet } from './upgrades';
@@ -37,7 +40,7 @@ import './dock31.css';
 import './pair36.css';
 import './story36.css';
 import './up37.css';
-import { storyLength, storyPlayer, storyPoster } from './storyplayer';
+import { storyPlayer } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
 import { G, type Ctx as Ctx16 } from './ctx';
@@ -51,135 +54,10 @@ import { openDuels, duelResult, duelBegins, type Rival, type DuelDeps } from './
 import { openNeighbours } from './neighbours';
 import { refreshSheet } from './grid';
 
-// ---------- art ----------
-// Art that was redrawn after launch carries a revision so browsers drop the cached copy.
-// v18: the small chest everywhere is the closed render the Vault uses; gear icons and the Rift Heart are one rendered set (public/img/v18).
-// v22: the town's buildings from the owner's concept sheets (06 and 07): Keep, Furnace and Temple have three looks, the rest one
-/** buildings that are one live model at every level (town2d.ts): their sheet shows the same model, and promises no new look */
-const LIVE_THUMB = new Set(['furnace', 'hall', 'gate', 'tower', 'sluice', 'armory', 'shrine', 'workshop', 'beacon']);
-const V22_LV = new Set(['keep', 'furnace', 'vault']);
-const v22b = (n: string) => { const m = /^b-([a-z]+)-(\d)-sm$/.exec(n); return m ? `/img/v22/b-${m[1]}${V22_LV.has(m[1]) ? `-${m[2]}` : ''}.webp?v=1` : null; };
-const ART = (n: string) => v22b(n) ?? (/^chest-(sm|hero-sm|gear-sm|res-sm)$/.test(n) ? `/img/v35/${n === 'chest-sm' ? 'chest-res-sm' : n}.webp?v=2` : /^(ic-gold|ic-dust|heart)-sm$/.test(n) ? `/img/v36/r-${n.replace(/^ic-|-sm$/g, '')}.webp` : /^item-\d+-sm$/.test(n) ? `/img/${n.length > 10 ? 'v36' : 'v18'}/${n.slice(0, -3)}.webp` : `/art/v3/${n}.webp${/^(ic-|bg-|map|rg-|fl-)/.test(n) ? '?r=12' : /^(hub-|b-|enemy-|rp-|key-|story-|forge|chest|arena|npc-|ui-plot)/.test(n) ? '?r=11' : /^(h-|c-)/.test(n) ? '?r=10' : /^(key-|story-)/.test(n) ? '?r=6' : /^(forge|chest|map|rift-)/.test(n) ? '?r=1' : /^av-/.test(n) ? '?r=7' : ''}`);
-const img = (n: string, cls = '', alt = '') => `<img class="${cls}" data-art src="${ART(n)}" alt="${alt}" decoding="async" draggable="false">`;
-const matImg = (el: El) => `<span class="mat-ic" style="--ec:${ELEMENTS[el].color}"><span class="mfb">${elementIcon(el, 0, 40)}</span>${img(`mat-${el}-sm`, 'mimg', ELEMENTS[el].name)}</span>`;
-const heroArt = (h: { cls: HeroClass; hid?: string }, sm = true) => `h-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
-const heroCut = (h: { cls: HeroClass; hid?: string }, sm = true) => `c-${h.hid ?? COMMON_HERO[h.cls]}${sm ? '-sm' : ''}`;
-const itemImg = (icon: number, cls = '') => img(`item-${icon}-sm`, cls);
-
-// Collectible hero card. Same painted hero on every tier; the tier changes the backdrop, frame and small details.
-function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier; src?: string; serial?: number; lockUntil?: number }, power: number, extra = '') {
-  const c = CLASSES[h.cls], lockD = h.lockUntil && h.lockUntil > Date.now() ? Math.ceil((h.lockUntil - Date.now()) / 864e5) : 0;
-  return `<div class="hcard t${h.rarity} ${extra}" style="--cc:${c.color};--tc:${TIER_COLOR[h.rarity]}">
-    <div class="hc-bg"></div>${img(heroCut(h), 'hc-art', h.name)}
-    <div class="hc-frame"></div>
-    <div class="hc-top"><span class="hc-pow" title="Power">${power}</span><span class="hc-gems" aria-hidden="true">${'<i></i>'.repeat(h.rarity + 1)}</span></div>
-    ${h.src === 'pool' && h.serial ? `<span class="hc-src pool" title="From the fixed pool">#${h.serial} of ${HERO_POOL[h.rarity].toLocaleString('en')}</span>` : h.src === 'guild' ? '<span class="hc-src" title="From a Guild chest: bound, not from the fixed pool">Guild</span>' : ''}
-    ${lockD ? `<span class="hc-lock" title="Drawn from a Hero chest: it can be traded in ${lockD} ${lockD === 1 ? 'day' : 'days'}">Tradable in ${lockD}&nbsp;d</span>` : ''}
-    <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}<em>${TIER[h.rarity]}</em></small></div>
-  </div>`;
-}
-
-// ---------- state ----------
-interface Hero { id: string; lvl?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
-interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; /** v36: a trade weapon (arsenal.ts) fits only this trade */ cls?: HeroClass }
-interface Raid {
-  rift: string; ends: number; power: number; total: number;
-  ev?: { id: string; at: number; done: boolean; paused?: number };
-  mods: { loot: number; gold: number; rare: number; scroll?: boolean };
-  fight?: { at: number; done: boolean; paused?: number; win?: boolean; started?: boolean };
-  ally?: number; wound?: boolean; log: string[];
-}
-interface Listing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
-interface State extends EconState {
-  v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
-  heroes: Hero[]; items: Item[]; found: Record<string, { by: string; at: number }>; scrolls: string[];
-  chests: number; gearCh?: number; hchest?: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
-  raid: Raid | null; flags: Record<string, boolean | number | string>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
-  listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
-  bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
-  /** before v36: one set of gear for the whole guild (now Hero.gear) */ kit?: Record<string, string>; /** v36: trade weapons found so far, armKey() */ arms?: string[]; relics?: Record<number, [number, number]>;
-  /** v21 build anywhere: where the player put each building on the shard (island units). */
-  town?: { pos?: Record<string, [number, number]> };
-  /** v23: Rift Taps the player built (as many as the shard can hold) and land brought back from the Rift */
-  taps?: { id: string; lv: number; t: number }[]; land?: { pieces: number; bits: number; seen?: number; dry?: number };
-  dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
-  avatar?: string; crest?: [number, number];
-  hold?: { depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean };
-}
-// One day of play: a login streak (gift once a day) and three small tasks that pay a Guild key.
-interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean }
-
-// ?slot=<name> keeps a separate save (for test runs and screenshots) without touching the main one.
-const SLOT = new URLSearchParams(location.search).get('slot')?.replace(/[^a-z0-9-]/gi, '').slice(0, 20);
-const KEY = 'riftforge-state-v3' + (SLOT ? ':' + SLOT : '');
-const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
-const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
-const uidGen = () => Math.random().toString(36).slice(2, 9);
-
-function fresh(): State {
-  return {
-    v: 3, wallet: null, gold: 50, mats: { 'iron:0': 3, 'ash:0': 2, 'crystal:0': 2, 'copper:0': 1 }, hearts: 0,
-    heroes: [
-      { id: uidGen(), hid: 'bor', cls: 'smith', name: 'Bor Anvilson', rarity: 0, base: 10 },
-      { id: uidGen(), hid: 'lira', cls: 'hacker', name: 'Lira Null', rarity: 0, base: 10 },
-      { id: uidGen(), hid: 'wren', cls: 'hunter', name: 'Wren Greycoat', rarity: 0, base: 10 },
-    ],
-    items: [], found: {}, scrolls: [], chests: 0, betaChest: false, keys: 0, keysBought: 0, legendSerial: 0,
-    raid: null, flags: { tiers: true, pool2: true, gate: true }, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
-  };
-}
-let S: State = (() => {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || ''); if (s?.v === 3) return s; } catch { /* new state */ }
-  return fresh();
-})();
-// Saves from before the 20-hero roster: give each hero the closest roster entry of its own trade. Trade, rarity and power stay as saved.
-for (const h of S.heroes) {
-  if (h.hid) continue;
-  const same = HEROES.filter(x => x.cls === h.cls).sort((x, y) => Math.abs(x.rarity - h.rarity) - Math.abs(y.rarity - h.rarity));
-  const d = same.find(x => x.name.startsWith(h.name)) ?? same[0];
-  if (!d) continue;
-  h.hid = d.id; h.name = d.name;
-}
-for (const h of S.heroes) { const d = HEROES.find(x => x.id === h.hid); if (d) h.name = d.name; }
-// Saves from before the five hero tiers: Common stays, Rare/Epic/Legendary move up one step; the pool restarts.
-S.flags ??= {};
-if (!S.flags.tiers) {
-  for (const h of S.heroes) h.rarity = ([0, 2, 3, 4][h.rarity] ?? 0) as Tier;
-  S.pool = [...HERO_POOL]; S.flags.tiers = true;
-}
-// Saves from before the Guild/pool split: the pool counts only heroes drawn with bought keys.
-if (!S.flags.pool2) {
-  S.pool = HERO_POOL.map((n, t) => n - S.heroes.filter(h => h.src === 'pool' && h.rarity === t).length);
-  for (const h of S.heroes) if (h.src !== 'pool') delete h.serial;
-  S.flags.pool2 = true;
-}
-// Saves from before the Riftside: the Keep, Furnace and Raid Gate stand at level 1, the rest are empty plots.
-S.bld ??= { keep: 1, furnace: 1, gate: 1, hall: 0, tower: 0, sluice: 0 } as Record<BId, number>;
-for (const it of S.items ?? []) { if (it.name === 'Tinker Tongs' && it.icon === 6) it.icon = 16; if (it.name === 'Ember Bellows' && it.icon === 13) it.icon = 17; } // v18: tongs got their own icon
-S.dust ??= 60; S.builds ??= []; // v16: charges turn into energy on the first refreshEnergy() (energy.ts)
-// Saves from before gear slots: the one item a hero wore moves into its own slot.
-for (const h of S.heroes) {
-  if (!h.itemId) continue;
-  const it = S.items.find(i => i.id === h.itemId);
-  if (it) (h.gear ??= {})[it.slot] = it.id;
-  delete h.itemId;
-}
-// v30: the Town's home plots changed (big places in front). A save that still has a pair on its old default plots takes the new ones.
-if (!S.flags.plots30) {
-  const pos = S.town?.pos, at = (k: string, v: number) => pos?.[k]?.[0] === 1000 + v;
-  if (pos) for (const [a, x, b, y] of [['hall', 4, 'market', 5], ['gate', 2, 'tower', 3]] as [string, number, string, number][]) if (at(a, x) && at(b, y)) { pos[a] = [1000 + y, 0]; pos[b] = [1000 + x, 0]; }
-  S.flags.plots30 = true;
-}
-// v27 test gift (owner, 2026-12-15): 20 Guild chests and 20 Guild keys, once, for saves that have played.
-if (!S.flags.gift27 && (S.xp ?? 0) > 0) { S.chests += 20; S.bkeys = (S.bkeys ?? 0) + 20; S.flags.gift27 = true; }
-// v27b: guild chests split into gear and resource chests (half each); testers get three hero chests to try the new chest
-if (!S.flags.ch3) { S.gearCh = Math.floor(S.chests / 2); S.flags.ch3 = true; }
-if (!S.flags.gift27h && (S.xp ?? 0) > 0) { S.hchest = (S.hchest ?? 0) + 3; S.flags.gift27h = true; }
 // ---------- progression ----------
 const XP_FOR = { forge: 20, recipe: 60, raid: 40, chest: 30, win: 25 } as const;
 const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
 const levelProgress = () => { const l = level(), a = (l - 1) ** 2 * 40, b = l ** 2 * 40; return ((S.xp ?? 0) - a) / (b - a); };
-const esc = (t: string) => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const guildName = () => esc(S.guild || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild'));
 /** Every way to earn guild XP goes through here, so no guild level is ever reached without its key. */
 function addXp(n: number) {
@@ -195,9 +73,6 @@ const keyCount = () => S.keys + (S.bkeys ?? 0);
 // v13: all three can be done inside runs (rooms and offers) plus one strike at the Furnace.
 const DAILY_TASKS = [{ k: 'rooms', n: 30, t: 'Clear 30 rooms' }, { k: 'duel', n: 1, t: 'Win a duel' }, { k: 'forge', n: 1, t: 'Forge 1 item' }] as const;
 // v16: the daily gift ladder moved to gifts.ts (DAILY).
-// Days turn at the player's local midnight.
-const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-function dayKey() { return localDay(Date.now()); }
 function rollDay(): Daily {
   const today = dayKey(), d = S.daily;
   if (d?.day === today) return d;
@@ -205,24 +80,10 @@ function rollDay(): Daily {
   S.daily = { day: today, streak: d?.day === y ? d.streak % 7 + 1 : 1, gift: false, done: {}, paid: false };
   save(); return S.daily;
 }
-if (S.daily && !S.daily.paid && (S.daily.done.offers ?? 0) >= 2 && !S.daily.done.duel) S.daily.done.duel = 1; // the day the duel task took the place of "Pick 2 powers"
 const dailyAllDone = () => DAILY_TASKS.every(t => (rollDay().done[t.k] ?? 0) >= t.n);
-// Every gold change is counted in today's ledger, so the profile can show what came in and what went out.
-let prevGold = S.gold;
-const save = () => {
-  const today = dayKey(); if (S.ledger?.day !== today) S.ledger = { day: today, in: 0, out: 0 };
-  const d = S.gold - prevGold; if (d > 0) S.ledger.in += d; else S.ledger.out -= d; prevGold = S.gold;
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ }
-};
-
 // v36 (owner): gear belongs to each hero. Four slots (weapon, armour, amulet, tool); a piece is worn by one hero at a time,
 // and a trade weapon only by its trade. Saves from v20-v35 had one set for the whole guild: it goes to the hero who leads.
 const SLOTS = ['weapon', 'armor', 'amulet', 'tool'] as const;
-if (S.kit) {
-  const h = S.heroes.find(x => x.id === S.hold?.last) ?? [...S.heroes].sort((a, b) => b.base + 2 * (b.lvl ?? 1) - a.base - 2 * (a.lvl ?? 1))[0];
-  if (h) { for (const x of S.heroes) delete x.gear; h.gear = S.kit; }
-  delete S.kit;
-}
 const wearerOf = (id: string) => S.heroes.find(h => h.gear && Object.values(h.gear).includes(id));
 const worn = (id: string) => !!wearerOf(id);
 const takeOff = (id: string) => { for (const h of S.heroes) for (const k in h.gear) if (h.gear[k] === id) delete h.gear[k]; };
@@ -251,36 +112,6 @@ const playerName = () => (S.wallet ? shortAddr(S.wallet) : 'You');
 const oreRarity = (boost: number): Rarity => { const x = rnd(); return x < ORE_ODDS[0] - boost * 4 ? 0 : x < ORE_ODDS[1] - boost ? 1 : x < ORE_ODDS[2] - boost / 10 ? 2 : 3; };
 
 // ---------- shell ----------
-type Tab = 'rift' | 'home' | 'map' | 'forge' | 'squad' | 'chests' | 'market' | 'book' | 'story' | 'faq' | 'profile' | 'relics';
-const TABS: Tab[] = ['rift', 'home', 'forge', 'map', 'squad', 'chests', 'market', 'book', 'story', 'faq', 'profile', 'relics'];
-// The phone bar holds the core loop; the rest is reached from Home.
-const PHONE_TABS: Tab[] = ['home', 'forge', 'map', 'squad', 'chests'];
-const TAB_NAME: Record<Tab, string> = { rift: 'Rift', home: 'Town', map: 'Raids', forge: 'Forge', squad: 'Heroes', chests: 'Temple', market: 'Market', book: 'Book', story: 'Story', faq: 'Help', profile: 'Profile', relics: 'Relic Hall' };
-const TAB_ICON: Record<Tab, string> = {
-  rift: '<path d="M12 3l2 6 6 1-5 4 2 7-5-4-5 4 2-7-5-4 6-1z"/>',
-  home: '<path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/>',
-  market: '<path d="M4 9l2-5h12l2 5M4 9h16v11H4zM4 9c0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0M10 20v-5h4v5"/>',
-  profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
-  map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
-  forge: '<path d="M4 15h11l3-4H8L6 8H3zM9 15v5m6-5v5M7 20h10"/>',
-  squad: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c1-4 4-6 6-6s5 2 6 6M10 20c1-4 4-6 6-6s5 2 6 6"/>',
-  chests: '<path d="M3 10h18v10H3zM3 10l2-5h14l2 5M12 13v3"/>',
-  relics: '<path d="M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7zM9 12l3-3 3 3-3 3z"/>',
-  book: '<path d="M4 4h7v16H4zM13 4h7v16h-7"/>',
-  story: '<path d="M6 3h10l3 3v15H6zM9 9h7M9 13h7M9 17h4"/>',
-  faq: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 0c0 2-2.5 2-2.5 4M12 17h.01"/>',
-};
-const svg = (d: string, s = 22) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const ICON = {
-  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
-  close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  sound: '<path d="M4 9h4l5-4v14l-5-4H4zM17 8a5 5 0 010 8"/>',
-  mute: '<path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/>',
-  sword: '<path d="M14 4h6v6L9 21l-6-6zM5 13l6 6"/>',
-  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
-  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
-  wallet: '<path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H3zM3 7l13-4v4M16 13h.01"/>',
-};
 let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.slice(1) as Tab) : 'home';
 let openRift: string | null = null;
 let installEvt: (Event & { prompt: () => void }) | null = null;
@@ -392,7 +223,7 @@ function renderInner() {
     </div>
   </header>
   ${VIEW_BG[tab] ? `<div class="view-bg" aria-hidden="true">${img(VIEW_BG[tab]!, '', '')}</div>` : ''}
-  <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: storyView, faq: faqView, relics: relicsView }[tab]()}</main>
+  <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: profileView, map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView }[tab]()}</main>
   <nav class="dock d31" aria-label="Main"><div class="d31-in">${dockBtn('market', 'Shop')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}${dockBtn('home', 'Town')}${dockBtn('forge')}${dockBtn('chests', 'Temple')}</div></nav>`;
   bind();
   if (S.gold !== lastGold) countUp(document.getElementById('gold')!, lastGold, S.gold);
@@ -408,7 +239,6 @@ function countUp(el: HTMLElement, from: number, to: number) {
   requestAnimationFrame(step);
 }
 
-const head = (_kicker: string, title: string, sub = '') => `<div class="vhead"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>`;
 
 // ---------- v13: unlock over time ----------
 // New saves (flags.gate) open the screens one by one as the player meets them; saves from before v13 see everything.
@@ -2143,44 +1973,12 @@ function levelHTML(h: Hero) {
 // v16: Heroes and Inventory grids with the hero card (heroes-grid.ts, inventory.ts).
 function squadView() { return heroesView(); }
 
-// ---------- book ----------
-function bookView() {
-  return `${head('Guild record', `Book of Recipes <span class="count">${Object.keys(S.found).length}/${RECIPES.length}</span>`)}
-  <section class="recipes">${RECIPES.map((r, i) => {
-    const f = S.found[r.key], sc = S.scrolls.includes(r.key);
-    const els = r.key.split('+') as El[];
-    return `<div class="recipe ${f ? 'found' : sc ? 'scroll' : 'locked'}" style="--i:${i}">
-      <div class="rec-ic">${itemImg(r.icon)}</div>
-      <b>${f || sc ? r.name : 'Unknown recipe'}</b>
-      <div class="rel">${f || sc ? els.map(e => matImg(e)).join('') : els.map(() => '<span class="q">?</span>').join('')}</div>
-      <small>${f ? `Discovered by ${f.by}` : sc ? 'Revealed by a scroll' : `${els.length} materials`}</small></div>`;
-  }).join('')}</section>`;
-}
-
 // ---------- story ----------
-function storyView() {
-  S.flags.readCh = S.seenCh.length; save();
-  // No chapter numbers: chapters open out of order (a squad-power chapter can come before a Keep one).
-  return `${head('The Marches', 'Story')}
-  <section class="story"><p class="story-count">${CHAPTERS.filter(c => chapterOpen(c.id)).length} of ${CHAPTERS.length} chapters open</p>
-  <nav class="story-toc" aria-label="Chapters">${CHAPTERS.filter(c => chapterOpen(c.id)).map(c => `<button type="button" data-chjump="${c.id}">${c.title}</button>`).join('')}</nav>${CHAPTERS.map((c, i) => {
-    if (!chapterOpen(c.id)) return `<article class="chapter locked" id="ch-${c.id}" tabindex="-1" style="--i:${i}"><h2>${c.title}</h2><p class="muted">${svg(ICON.lock, 14)} Opens when you ${c.unlock}.</p></article>`;
-    return `<article class="chapter st" id="ch-${c.id}" tabindex="-1" style="--i:${i}">
-      <button type="button" class="st-go" data-story="${c.id}"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy"><span class="st-cap"><i>${svg('<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', 20)}</i><span><b>${c.title}</b><small>Listen, ${storyLength(c.id)}</small></span></span></button>
-      <details><summary>Read the text</summary>${c.text.map(p => `<p>${p}</p>`).join('')}</details></article>`;
-  }).join('')}</section>`;
-}
-
 /** The story player over the whole screen: the open chapters in order, starting with this one. */
 function openStory(id: string, only = false) {
   const list = CHAPTERS.filter(c => only ? c.id === id : chapterOpen(c.id)); if (!list.some(c => c.id === id)) return;
   const prev = document.activeElement as HTMLElement | null, el = shell('story-play', '', 'Story');
   storyPlayer(el, list, { first: list.findIndex(c => c.id === id), svg, onPart: c => { if (!S.seenCh.includes(c)) { S.seenCh.push(c); save(); } }, onClose: () => { leave(el); if (!document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; if (prev?.isConnected) setTimeout(() => prev.focus({ preventScroll: true }), 420); } } });
-}
-
-// ---------- FAQ ----------
-function faqView() {
-  return `${head('Help', 'Questions')}<section class="faq">${FAQ.map(([q, a], i) => `<details style="--i:${i}"><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>`;
 }
 
 // ---------- modal / intro ----------

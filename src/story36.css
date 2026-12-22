@@ -26,9 +26,9 @@
 @media (max-width: 420px) { .story-play .sp-bar { gap: 8px; } .story-play .btn { padding: 0 12px; font-size: 15px; } .story-play .sp-text { font-size: 17px; } }
 @media (max-height: 620px) and (max-width: 700px) { .story-play .sp-text { font-size: 16px; line-height: 1.42; min-height: 8.6em; } }
 @media (min-width: 760px), (orientation: landscape) {
-  .story-play { display: block; } .story-play .sp-stage { position: absolute; inset: 0; } .story-play .sp-stage::after { height: 58%; background: linear-gradient(0deg, #070a12f0 6%, #070a12b8 40%, transparent); }
+  .story-play { display: block; } .story-play .sp-stage { position: absolute; inset: 0; } .story-play .sp-stage::after { height: 66%; background: radial-gradient(62% 100% at 20% 100%, #070a12f2 18%, #070a12c4 48%, #070a1200 100%), linear-gradient(0deg, #070a12b0, transparent 30%); }
   .story-play .sp-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 clamp(28px, 7vw, 110px) clamp(20px, 4vh, 44px); }
-  .story-play .sp-text { font-size: clamp(17px, 1.55vw, 22px); min-height: 0; } .story-play .sp-bar { max-width: 760px; } .story-play.wait .sp-next { flex: none; }
+  .story-play .sp-text { font-size: clamp(17px, 1.55vw, 22px); min-height: 0; max-width: 54ch; text-shadow: 0 0 3px #070a12, 0 1px 8px #070a12, 0 0 18px #070a12; } .story-play .sp-bar { max-width: 760px; } .story-play.wait .sp-next { flex: none; }
 }
 @media (orientation: landscape) and (max-height: 480px) { .story-play .sp-title { font-size: 18px; } .story-play .sp-text { font-size: 15px; line-height: 1.4; min-height: 4.4em; } }
 @media (prefers-reduced-motion: reduce) { .story-play, .story-play * { transition: none !important; animation: none !important; } }

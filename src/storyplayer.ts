@@ -18,9 +18,9 @@ const I = {
 };
 const TAIL = 1.3; // seconds the last picture holds after the last word
 export const storyLength = (id: string) => { const s = Math.round((VOICE[id]?.d ?? 0) / 100); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} seconds`; };
-export const storyPoster = (id: string) => `/img/v38/story/${id}-0-s.webp?v=1`;
-/** A paragraph's picture: wide for a page wider than it is tall, tall for a phone held upright. */
-const shotOf = (id: string, i: number) => `/img/v38/story/${id}-${i}-${innerWidth >= 760 || innerWidth > innerHeight ? 'w' : 't'}.webp?v=1`;
+export const storyPoster = (id: string) => `/img/v38/story/${id}-0-s.webp?v=2`;
+/** A paragraph's picture: tall for a phone held upright, wide for anything else, and the 4K file where the screen has the pixels for it. */
+const shotOf = (id: string, i: number) => { const wide = innerWidth >= 760 || innerWidth > innerHeight; return `/img/v38/story/${id}-${i}-${!wide ? 't' : innerWidth * devicePixelRatio > 2700 ? '4k' : 'w'}.webp?v=2`; };
 /** Splits a paragraph into the words the times are counted in; a dash or a bare mark sticks to the word before it. */
 const words = (p: string) => p.split(/\s+/).reduce<string[]>((a, w) => { if (/[\p{L}\p{N}]/u.test(w) || !a.length) a.push(w); else a[a.length - 1] += ` ${w}`; return a; }, []);
 
@@ -36,7 +36,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   let front = 0, want = '';
   const show = (id: string, i: number) => {
     const src = shotOf(id, i); if (src === want) return Promise.resolve(); want = src; const back = pics[1 - front], paint = /^tale(\d)$/.exec(id); back.src = paint ? `/art/v3/story-${paint[1]}.webp?r=11` : src; // the opening has its three paintings
-    return back.decode().catch(() => { back.src = src; return back.decode(); }).catch(() => { /* a missing picture leaves the last one standing */ }).then(() => { if (dead || want !== src || !back.naturalWidth) return; front = 1 - front; pics[front].classList.remove('gone'); pics[1 - front].classList.add('gone'); });
+    return back.decode().catch(() => { back.src = src.replace('-4k.', '-w.'); return back.decode(); }).catch(() => { /* a missing picture leaves the last one standing */ }).then(() => { if (dead || want !== src || !back.naturalWidth) return; front = 1 - front; pics[front].classList.remove('gone'); pics[1 - front].classList.add('gone'); });
   };
   const ahead = (id: string, i: number) => { if (i < (parts.find(p => p.id === id)?.text.length ?? 0)) new Image().src = shotOf(id, i); };
   bClose.setAttribute('aria-label', o.tale ? 'Skip the story' : 'Close');
