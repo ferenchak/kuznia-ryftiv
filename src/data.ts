@@ -186,14 +186,14 @@ export const CHAPTERS: Chapter[] = [
   { id: 'ground', title: 'Ground given back', unlock: 'raise the Keep to level 3', text: [
     'Riftwatch Keep was built to watch the Rift. Hordiy the Surveyor taught it to hold: chains sunk deep into the Rift\'s edge.',
     'Every level drives them deeper, and every time the Rift lets go of a little of what it swallowed. Stone first. Hordiy hopes for streets.' ] },
-  { id: 'prism', title: 'Crystal Fault', unlock: 'reach squad power 40', text: [
+  { id: 'prism', title: 'Crystal Fault', unlock: 'reach squad power 30', text: [
     'Where the Crack touched the earth, crystal grew. It glows green and sings when a living person walks past.',
     'They say Mother Eos lost her sight here. She tells it differently: that here she saw for the first time.' ] },
   { id: 'foundry', title: 'The capital\'s forge', unlock: 'open floor 5', text: [
     'Halfway down, the Rift keeps a forge bigger than your whole town. Nobody stokes it. It burns anyway.',
     'The oldest recipes in the Book were first struck here, before the fall. Some are still on the anvils, half-finished.',
     'Bor stood at its door and took off his cap. "Whoever finishes what they started here," he said, "writes the last page of the Book."' ] },
-  { id: 'spire', title: 'Bone Spire', unlock: 'reach squad power 140', text: [
+  { id: 'spire', title: 'Bone Spire', unlock: 'reach squad power 110', text: [
     'The sky above the Spire is never clear. It is the spine of the creature that fell from the Crack first. Scavengers build bridges and huts on its ribs.',
     'Whoever reaches the top sees the Crack up close. None of them talk about what is there. But they forge differently afterwards.' ] },
   { id: 'well', title: 'The Listening Well', unlock: 'raise the Keep to level 6', text: [

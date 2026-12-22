@@ -24,6 +24,8 @@ export interface FoeFig {
   group: THREE.Group; mesh: THREE.SkinnedMesh; ink: THREE.SkinnedMesh; xray: THREE.SkinnedMesh; art: number; plan: string; top: number; width: number;
   /** Forget the foe this figure played before (figures are reused). */
   reset(): void;
+  /** One bone and where it rests, for scenes that move parts by hand (after pose()). */
+  bone(name: string): { b: THREE.Bone; rest: THREE.Vector3 } | null;
   /** Shows or hides the part that hangs on one bone. */
   show(bone: string, on: boolean): void;
   hue(c: THREE.Color): void; pose(p: FigPose, scale: number, yaw: number): void; dispose(): void;
@@ -49,7 +51,7 @@ export function smithAt(t: number): { up: number; wrist: number; since: number; 
   return { up: Math.max(bounce, h * raise * fall, idle), wrist: Math.max(bounce * 0.8, h * late * snap, idle * 0.5), since, turn: i === 2 ? c01((since - 0.42) / 0.72) : 0, side: k % 2, n: k * 3 + i + 1 };
 }
 
-export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' = 'foes'): Promise<FoeKit | null> {
+export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' | 'story' = 'foes'): Promise<FoeKit | null> {
   const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
   if (!meta || !buf) return null;
   if (buf.byteLength < Math.max(...(meta.foes as Rec[]).map(r => r.o + r.v * 14 + r.i * 2))) return null; // cut short, or not the file asked for
@@ -290,6 +292,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
       group, mesh, ink, xray, art, plan: r.plan, top: r.top, width: r.w,
       reset() { Object.assign(s, { stride: 0, wind: 0, slump: 0, turn: 0, yaw: NaN, act: '' }); chain.length = 0; },
       show: (n, on) => { B[n]?.scale.setScalar(on ? 1 : 0.0001); },
+      bone: n => { const i = bones.indexOf(B[n]); return i < 0 ? null : { b: bones[i], rest: rest[i] }; },
       hue: c => { u.uHue.value.copy(c); },
       pose(p, scale, yaw) {
         const kS = p.dt > 0 ? 1 - Math.exp(-p.dt * 11) : 0, kF = p.dt > 0 ? 1 - Math.exp(-p.dt * 22) : 0;

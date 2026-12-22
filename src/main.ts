@@ -31,6 +31,8 @@ import './chest35.css';
 import { forgeHtml, bindForge, strikeGame, forgedHtml, playForged, mix, heart, type ForgeCtx } from './forge35';
 import './dock31.css';
 import './pair36.css';
+import './story36.css';
+import { storyLength, storyPlayer, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
 import { G, type Ctx as Ctx16 } from './ctx';
@@ -1392,7 +1394,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); };
   m.querySelector('#hr-forge')?.addEventListener('click', () => leave('forge'));
-  m.querySelector('#hr-read')?.addEventListener('click', () => { leave('rift'); setTimeout(() => chapterSheet('skip'), 380); });
+  m.querySelector('#hr-read')?.addEventListener('click', () => { leave('rift'); setTimeout(() => openStory('skip', true), 380); });
   m.querySelector('#hr-tip')?.addEventListener('click', () => leave(tip!.tab));
   m.querySelector('#hr-home')!.addEventListener('click', () => leave('rift'));
   render();
@@ -1603,7 +1605,7 @@ function tick() {
   if (tickEnergy() && !document.querySelector('.modal, .holdrun')) { save(); render(); }
   document.querySelectorAll<HTMLElement>('.btag.timer').forEach(e => { const left = +e.dataset.ends! - Date.now(); if (left <= 0 && !document.querySelector('.modal')) render(); else if (e.classList.contains('cbar')) { e.querySelector('b')!.textContent = fmtTime(Math.max(0, left)); e.querySelector('i')!.style.width = `${Math.max(2, Math.min(100, 100 * (1 - left / +e.dataset.total!)))}%`; } else e.textContent = fmtTime(Math.max(0, left)); });
   if (S.exped && !S.flags.exReady && Date.now() >= S.exped.ends) { S.flags.exReady = true; render(); toast('The expedition is back. Tap the Raid Gate in Town.', 'epic'); }
-  const r = S.raid; if (!r || document.querySelector('.title, .tale, .holdrun')) return; // road events wait until the front door closes
+  const r = S.raid; if (!r || document.querySelector('.title, .story-play, .holdrun')) return; // road events wait until the front door closes
   if (r.ev && !r.ev.done && r.ev.paused === undefined && 1 - (r.ends - Date.now()) / r.total >= r.ev.at) {
     r.ev.paused = Math.max(0, r.ends - Date.now()); save(); buzz([60, 40, 60]); sfx('alert');
     render();
@@ -2035,21 +2037,18 @@ function storyView() {
   return `${head('The Marches', 'Story')}
   <section class="story"><p class="story-count">${CHAPTERS.filter(c => chapterOpen(c.id)).length} of ${CHAPTERS.length} chapters open</p>
   <nav class="story-toc" aria-label="Chapters">${CHAPTERS.filter(c => chapterOpen(c.id)).map(c => `<button type="button" data-chjump="${c.id}">${c.title}</button>`).join('')}</nav>${CHAPTERS.map((c, i) => {
-    const open = chapterOpen(c.id);
-    return `<article class="chapter ${open ? '' : 'locked'}" id="ch-${c.id}" tabindex="-1" style="--i:${i}">
-      ${open ? img(`fl-${(i % 10) + 1}`, 'ch-art', '').replace('<img ', '<img loading="lazy" ') : ''}<h2>${c.title}</h2>
-      ${open ? c.text.map(p => `<p>${p}</p>`).join('') : `<p class="muted">${svg(ICON.lock, 14)} Opens when you ${c.unlock}.</p>`}</article>`;
+    if (!chapterOpen(c.id)) return `<article class="chapter locked" id="ch-${c.id}" tabindex="-1" style="--i:${i}"><h2>${c.title}</h2><p class="muted">${svg(ICON.lock, 14)} Opens when you ${c.unlock}.</p></article>`;
+    return `<article class="chapter st" id="ch-${c.id}" tabindex="-1" style="--i:${i}">
+      <button type="button" class="st-go" data-story="${c.id}"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy"><span class="st-cap"><i>${svg('<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', 20)}</i><span><b>${c.title}</b><small>Watch and listen, ${storyLength(c.id)}</small></span></span></button>
+      <details><summary>Read the text</summary>${c.text.map(p => `<p>${p}</p>`).join('')}</details></article>`;
   }).join('')}</section>`;
 }
 
-/** One chapter in a sheet, opened at the moment it was written for (the floor 10 clear). */
-function chapterSheet(id: string) {
-  const c = CHAPTERS.find(x => x.id === id); if (!c) return;
-  if (!S.seenCh.includes(id)) S.seenCh.push(id); save();
-  const m = modal(`<div class="panel ec-sheet ch-sheet"><div class="ec-head"><h2>${c.title}</h2><button class="iconbtn x" id="chx" aria-label="Close">${svg(ICON.close, 18)}</button></div>
-    <div class="ec-body story">${c.text.map(p => `<p>${p}</p>`).join('')}</div></div>`);
-  m.querySelector('#chx')!.addEventListener('click', () => closeModal(m));
-  m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
+/** The story player over the whole screen: the open chapters in order, starting with this one. */
+function openStory(id: string, only = false) {
+  const list = CHAPTERS.filter(c => only ? c.id === id : chapterOpen(c.id)); if (!list.some(c => c.id === id)) return;
+  const prev = document.activeElement as HTMLElement | null, el = shell('story-play', '', 'Story');
+  storyPlayer(el, list, { first: list.findIndex(c => c.id === id), svg, onPart: c => { if (!S.seenCh.includes(c)) { S.seenCh.push(c); save(); } }, onClose: () => { leave(el); if (!document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; if (prev?.isConnected) setTimeout(() => prev.focus({ preventScroll: true }), 420); } } });
 }
 
 // ---------- FAQ ----------
@@ -2074,16 +2073,16 @@ function closeModal(m: HTMLElement) {
   m.classList.add('closing');
   setTimeout(() => {
     m.remove();
-    if (!document.querySelector('.modal, .title, .tale, .holdrun')) { app.inert = false; const pv = (m as HTMLElement & { _prev?: HTMLElement | null })._prev; (pv?.isConnected ? pv : pv?.dataset.b ? app.querySelector<HTMLElement>(`[data-b="${pv.dataset.b}"]`) : null)?.focus?.(); }
+    if (!document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; const pv = (m as HTMLElement & { _prev?: HTMLElement | null })._prev; (pv?.isConnected ? pv : pv?.dataset.b ? app.querySelector<HTMLElement>(`[data-b="${pv.dataset.b}"]`) : null)?.focus?.(); }
   }, 220);
 }
 
 // The title screen opens every new session: full-bleed key art, the wordmark, one button, then the seven trades.
 // First-time players then see the three-picture story before the map.
-const TALE: { art: string; text: string }[] = [
-  { art: 'story-1', text: 'Seven years ago the sky split like river ice, and the old capital fell into the Rift.' },
-  { art: 'story-2', text: 'Rift ore fell with it. It never rusts and remembers who forged it. Guardians came too.' },
-  { art: 'story-3', text: 'Your forge burns on the Rift\'s edge. Go down, bring ore back, forge, go deeper.' },
+const TALE: { id: string; text: string }[] = [
+  { id: 'tale1', text: 'Seven years ago the sky split like river ice, and the old capital fell into the Rift.' },
+  { id: 'tale2', text: 'Rift ore fell with it. It never rusts and remembers who forged it. Guardians came too.' },
+  { id: 'tale3', text: 'Your forge burns on the Rift\'s edge. Go down, bring ore back, forge, go deeper.' },
 ];
 function shell(cls: string, html: string, label: string) {
   const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
@@ -2095,7 +2094,7 @@ function leave(el: HTMLElement) {
   el.classList.add('closing');
   setTimeout(() => {
     el.remove();
-    if (document.querySelector('.modal, .title, .tale')) return;
+    if (document.querySelector('.modal, .title, .story-play')) return;
     app.inert = false; app.querySelector<HTMLElement>('.rail .on, .bottombar .on')?.focus({ preventScroll: true });
   }, 400);
 }
@@ -2202,25 +2201,9 @@ function howTo() {
   draw();
 }
 function tale() {
-  let i = 0;
-  const el = shell('tale', `${TALE.map((p, k) => `<figure class="tale-p ${k ? '' : 'on'}" aria-hidden="${k ? 'true' : 'false'}">${img(p.art, '', '')}</figure>`).join('')}
-    <div class="tale-cap"><p id="tale-txt" aria-live="polite">${TALE[0].text}</p>
-      <div class="tale-nav"><span class="tale-dots">${TALE.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</span>
-      <button class="t-link" id="tale-skip">Skip</button><button class="btn primary" id="tale-next">Next</button></div></div>`, 'The story');
-  const next = el.querySelector<HTMLButtonElement>('#tale-next')!;
-  requestAnimationFrame(() => next.focus());
-  let over = false;
+  const el = shell('story-play', '', 'The story');
   // v26 (owner): a new player lands in Town, on the base, and three short cards say what to do there.
-  const done = () => { if (over) return; over = true; S.intro = true; save(); leave(el); sfx('go'); if (!S.hold?.runs) { tab = 'home'; render(); setTimeout(howTo, 450); } };
-  next.onclick = () => {
-    if (i === TALE.length - 1) { done(); return; }
-    i++; sfx('tap');
-    el.querySelectorAll('.tale-p').forEach((f, k) => { f.classList.toggle('on', k === i); f.setAttribute('aria-hidden', String(k !== i)); });
-    el.querySelectorAll('.tale-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
-    el.querySelector('#tale-txt')!.textContent = TALE[i].text;
-    if (i === TALE.length - 1) next.textContent = 'To the base';
-  };
-  el.querySelector<HTMLButtonElement>('#tale-skip')!.onclick = done;
+  storyPlayer(el, TALE.map(p => ({ id: p.id, title: '', text: [p.text] })), { tale: true, endLabel: 'To the base', svg, onClose: () => { S.intro = true; save(); leave(el); sfx('go'); if (!S.hold?.runs) { tab = 'home'; render(); setTimeout(howTo, 450); } } });
 }
 
 // ---------- effects ----------
@@ -2361,6 +2344,7 @@ function bind() {
 function bindV16() {
   bindMarket(app); bindHeroes(app); bindVault(app); bindRelics(app); refreshSheet();
   // p10 r11: the Story chapter list jumps to a chapter
+  app.querySelectorAll<HTMLButtonElement>('[data-story]').forEach(b => { b.onclick = () => openStory(b.dataset.story!); });
   app.querySelectorAll<HTMLButtonElement>('[data-chjump]').forEach(b => b.onclick = () => { const el = document.getElementById(`ch-${b.dataset.chjump}`); el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); el?.focus({ preventScroll: true }); });
   document.getElementById('q-nb')?.addEventListener('click', () => { sfx('tap'); openNeighbours(); });
 }
@@ -2384,7 +2368,7 @@ render();
 intro();
 if (/[?&]howto\b/.test(location.search)) setTimeout(howTo, 900);
 window.setInterval(tick, 250);
-window.setInterval(() => { if ((S.listings ?? []).length && settleSales() && !document.querySelector('.modal, .title, .tale')) render(); }, 2000);
+window.setInterval(() => { if ((S.listings ?? []).length && settleSales() && !document.querySelector('.modal, .title, .story-play')) render(); }, 2000);
 fx.then(m => m.initSky()).catch(() => { /* WebGL unavailable */ });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
