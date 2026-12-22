@@ -15,7 +15,7 @@ const wantStage = (now: boolean) => now
   ? innerWidth >= 860 && innerHeight >= 520 && innerWidth / innerHeight >= 1.15
   : innerWidth >= 900 && innerHeight >= 560 && innerWidth / innerHeight >= 1.25;
 // A layout switch reloads the page; never in the middle of a run, a dialog or the title screen.
-const busy = (d: Document | null | undefined) => !!d?.querySelector('.holdrun, .modal, .title, .tale');
+const busy = (d: Document | null | undefined) => !!d?.querySelector('.holdrun, .modal, .title, .story-play');
 // Phones and tablets resize all the time (address bar, keyboard): there the layout is checked on rotation only.
 const coarse = matchMedia('(pointer: coarse)').matches;
 /** Calls `check` after resizes settle (or on rotation on touch screens). When the switch is wanted but the game is busy,

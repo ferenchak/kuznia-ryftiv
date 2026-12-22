@@ -43,6 +43,8 @@ export interface Armed {
 }
 
 // ---------- tiers ----------
+/** v36: the tier of the class weapon the hero carries (url wt=0..4), or -1 when they fight with their own plain one. */
+export const armFromUrl = (url: string) => { const m = /[?&]wt=(\d)/.exec(url); return m ? Math.min(4, +m[1]) : -1; };
 /** Hero tier from a model url such as /models/heroes/hunter.glb?v=3&t=4 (data.ts TIER: 0 Common .. 4 Legendary). */
 export const tierFromUrl = (url: string) => { const m = /[?&]t=(\d)/.exec(url); return m ? Math.max(0, Math.min(4, +m[1])) : 0; };
 // Per tier: the weapon's body metal, its rune colour and how bright the runes burn. Common is plain gunmetal with cyan
@@ -417,13 +419,41 @@ function adopt(b: Built, src: THREE.Object3D, meta: GlbMeta, M: Mats): THREE.Obj
     m.material = Array.isArray(m.material) ? m.material.map(x => glbMat(M, m, w, x)) : glbMat(M, m, w, m.material);
     m.castShadow = true; m.frustumCulled = false;
   });
-  for (const c of [...b.g.children]) if (!c.userData.fx) b.g.remove(c);
+  for (const c of [...b.g.children]) if (!c.userData.fx && !c.userData.orn) b.g.remove(c);
   b.g.add(w);
   b.tip.fromArray(meta.tip);
   if (meta.sup) (b.sup ??= new THREE.Vector3()).fromArray(meta.sup);
   if (meta.nock) (b.nock ??= new THREE.Vector3()).fromArray(meta.nock);
   if (meta.str?.length === 2) b.str = [new THREE.Vector3().fromArray(meta.str[0]), new THREE.Vector3().fromArray(meta.str[1])];
   return w;
+}
+
+// ---------- v36: ornaments ----------
+// The named weapons of a class (arsenal.ts) share a frame and grow richer with rarity: Rare carries rune shards, Mythic
+// adds swept fins, Legendary a brass orbit ring with stones on it. They hang where the weapon is heaviest: z along it,
+// r how far out, y up, l their size.
+const ORN: Record<string, { z: number; r: number; y: number; l: number; back?: number }> = {
+  hammer: { z: 1.6, r: 0.2, y: 0, l: 1.15 }, blade: { z: 0.2, r: 0.09, y: 0, l: 0.8 }, shield: { z: 0, r: 0.3, y: 0, l: 0.9 }, pistol: { z: 0.36, r: 0.085, y: 0.19, l: 0.5 },
+  crossbow: { z: 0.72, r: 0.1, y: 0.1, l: 0.8 }, rifle: { z: 0.8, r: 0.1, y: 0.2, l: 0.8 }, staff: { z: 1.32, r: 0.2, y: 0, l: 1 }, injector: { z: 0.42, r: 0.1, y: 0.1, l: 0.55 }, bow: { z: 0.1, r: 0.12, y: 0, l: 0.9 },
+};
+function ornament(b: Built, name: string, tier: number, M: Mats) {
+  const a = ORN[name]; if (!a || tier < 2) return;
+  const g = new THREE.Group(); g.userData.orn = true; g.position.set(0, a.y, a.z); b.g.add(g);
+  const shard = geo('ornShard', () => new THREE.OctahedronGeometry(0.062, 0).scale(0.85, 0.85, 2.7)), n = tier - 1;
+  // shards stand out along the weapon, two to a side, leaning forward
+  for (const s of [1, -1]) for (let i = 0; i < n; i++) part(g, shard, M.crystal, s * (a.r + 0.05 * a.l), (i - (n - 1) / 2) * 0.1 * a.l, -0.1 * i * a.l, 0, s * 0.5, 0, a.l, a.l, a.l * (1 + 0.25 * (n - i)));
+  if (tier >= 3) { const fin = flat('ornFin', [[-0.3, 0], [0.02, 0.05], [0.3, 0.3], [0.12, 0.08], [0.16, 0], [-0.1, -0.03]], 0.03);
+    for (const s of [1, -1]) part(g, fin, M.metal, s * a.r * 0.9, 0, -0.1 * a.l, 0, 0, s < 0 ? Math.PI : 0, a.l, a.l, a.l); }
+  if (tier >= 4) { const R = a.r + 0.17 * a.l; part(g, ring(1, 0.055), M.brass, 0, 0, 0, 0, 0, 0, R, R, R);
+    for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3; part(g, shard, M.rune, Math.cos(t) * R, Math.sin(t) * R, 0, 0, 0, 0, 0.55 * a.l, 0.55 * a.l, 0.4 * a.l); } }
+}
+/** A class weapon on its own, for icons (art-src/arsenal) and cards: tier 0..4. */
+export async function weaponProp(cls: string, tier: number): Promise<THREE.Group> {
+  refs++; const kind = CLASS_WEAPON[cls], out = new THREE.Group(), names = kind === 'pistols' ? ['pistol', 'pistol'] : kind === 'blade' ? ['blade', 'shield'] : [kind];
+  for (let i = 0; i < names.length; i++) { const b = build(names[i] as WeaponKind | 'pistol' | 'shield', matsFor(tier)); ornament(b, names[i], tier, matsFor(tier));
+    try { const w = await glbWeapon(names[i] as GlbName); adopt(b, w.scene, w.meta, matsFor(tier, true)); } catch { /* the built one stays */ }
+    b.g.matrixAutoUpdate = true; b.g.name = names[i]; out.add(b.g); }
+  return out;
 }
 
 // ---------- poses ----------
@@ -582,7 +612,7 @@ const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
  *  so every class's weapon reads at a phone's distance (about 28 CSS px or more at 390 px). The card stages keep SIZE. */
 const RUN_SIZE: Record<string, number> = { crossbow: 0.88, rifle: 1.6, pistol: 1.75, hammer: 1.45, blade: 1.55, shield: 1.3, staff: 1.4, injector: 1.5, bow: 1.3 };
 export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
-  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE) and an ink outline of this view-depth factor (outlineMat). */ run?: { outline?: number } } = {}): Armed | null {
+  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE) and an ink outline of this view-depth factor (outlineMat). */ run?: { outline?: number }; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number } = {}): Armed | null {
   const kind = opts.wcls ? CLASS_WEAPON[opts.wcls] : cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
   const bones: THREE.Object3D[] = []; model.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o); });
   const find = (...res: RegExp[]) => { for (const re of res) { const b = bones.find(o => re.test(o.name.replace(/^mixamorig:?/i, ''))); if (b) return b; } return undefined; };
@@ -598,13 +628,14 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const reduced = opts.reduced ?? (() => false);
 
   // The weapons, children of the model root; their transforms are written in world space each frame from the hand.
-  const tierN = Math.max(0, Math.min(4, Math.round(opts.tier ?? 0))), M = matsFor(tierN);
+  const arm = opts.arm ?? -1, tierN = Math.max(0, Math.min(4, Math.round(arm >= 0 ? arm : opts.tier ?? 0))), M = matsFor(tierN);
   const mainName = kind === 'pistols' ? 'pistol' : kind, secName = kind === 'pistols' ? 'pistol' : kind === 'blade' ? 'shield' : '';
   const main = build(mainName, M), second = secName ? build(secName as 'pistol' | 'shield', M) : null;
   // In the run the weapon grows around its grip; `big` keeps the off hand's hold (sup) at its old distance from the grip,
   // so a two-handed weapon is still held within reach.
   const big = opts.run ? RUN_SIZE[mainName] ?? 1 : 1, ol = opts.run?.outline ?? 0;
   if (opts.run) { main.k.multiplyScalar(big); second?.k.multiplyScalar(RUN_SIZE[secName] ?? 1); }
+  if (arm >= 0) { ornament(main, mainName, arm, M); if (second && secName === 'pistol') ornament(second, secName, arm, M); }
   root.add(main.g); if (second) root.add(second.g);
   // The bow's string (two thin bars from the tips to the nock) and the nocked arrow.
   let str: THREE.Mesh[] = [], arrow: THREE.Object3D | null = null;

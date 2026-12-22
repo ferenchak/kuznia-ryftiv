@@ -18,8 +18,7 @@
 .holdrun .hr-top.r13 .hr-stats { grid-area: stats; display: flex; align-items: center; gap: 16px; }
 .holdrun .hr-stats .hr-gold, .holdrun .hr-stats .hr-ore { display: inline-flex; align-items: center; gap: 6px; }
 .holdrun .hr-stats .hr-gold b, .holdrun .hr-stats .hr-ore b { font: 700 16px var(--ui); font-variant-numeric: tabular-nums; }
-.holdrun .hr-coin { width: 16px; height: 16px; border-radius: 50%; background: #ffc247; border: 2px solid #0b0d14; box-shadow: inset -3px -3px 0 #c4901f; }
-.holdrun .hr-gem { width: 17px; height: 17px; fill: #ffb347; stroke: #0b0d14; stroke-width: 1.4; stroke-linejoin: round; }
+.holdrun .hr-coin { width: 20px; height: 20px; background: url(/img/v36/r-gold.webp) center / contain no-repeat; } .holdrun .hr-coin.ore { background-image: url(/img/v36/r-ore.webp); }
 .holdrun .hr-roomw { grid-area: rooms; display: flex; align-items: center; gap: 10px; }
 .holdrun .hr-roomw .hr-rooms { flex: 1; max-width: 320px; }
 .holdrun .hr-rooms li.treasure { background: #ffc24766; }
@@ -53,8 +52,7 @@
   .holdrun .hr-top.r13.delve { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "xp stats pause" "rooms rooms pause"; row-gap: 6px; column-gap: 10px; }
   .holdrun .hr-top.r13.delve .hr-stats { gap: 10px; }
   .holdrun .hr-top.r13.delve .hr-stats b { font-size: 13px; }
-  .holdrun .hr-top.r13.delve .hr-coin { width: 12px; height: 12px; border-width: 1.5px; box-shadow: inset -2px -2px 0 #c4901f; }
-  .holdrun .hr-top.r13.delve .hr-gem { width: 13px; height: 13px; }
+  .holdrun .hr-top.r13.delve .hr-coin { width: 18px; height: 18px; }
   .holdrun .hr-top.r13.delve .hr-gold, .holdrun .hr-top.r13.delve .hr-ore { gap: 4px; }
   .holdrun .hr-top.r13.delve .hr-hp { display: none; }
   .holdrun .hr-top.r13.delve .hr-hpn { display: inline-flex; }

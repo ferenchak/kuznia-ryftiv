@@ -41,8 +41,10 @@ export const svg = (d: string, s = 22) => `<svg viewBox="0 0 24 24" width="${s}"
 export const BOLT = '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>';
 export const CLOSE = '<path d="M6 6l12 12M18 6L6 18"/>';
 /** Minisol: one violet (#9b5cff) cut gem, the same everywhere (top bar, market, costs, packs). Inline so it never waits on art. */
-export const glassIcon = (s = 18) => `<svg class="rg-ic" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M12 1.5l7.5 6.2-7.5 14.8L4.5 7.7z" fill="#9b5cff"/><path d="M12 1.5l7.5 6.2H12z" fill="#c7a6ff"/><path d="M12 1.5L4.5 7.7H12z" fill="#e3d3ff"/><path d="M4.5 7.7H12v14.8z" fill="#8447f2"/><path d="M12 7.7h7.5L12 22.5z" fill="#5f2cc0"/><path d="M12 1.5l7.5 6.2-7.5 14.8L4.5 7.7z" fill="none" stroke="#0e1420" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.6 5.2l1.2-.9" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></svg>`;
-export const boltIcon = (s = 16) => `<svg class="en-ic" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#ffc247" stroke="#0e1420" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+/** v36: what a purse holds, one modelled set (art-src/foes loot): gold, dust, energy, minisol, key, bridge, ore, heart, shard, heal. */
+export const resIcon = (n: string, s = 18, cls = '') => `<img class="res-ic ${cls}" src="/img/v36/r-${n}.webp" width="${s}" height="${s}" alt="" draggable="false" decoding="async">`;
+export const glassIcon = (s = 18) => resIcon('minisol', s, 'rg-ic');
+export const boltIcon = (s = 16) => resIcon('energy', s, 'en-ic');
 
 /** Compact numbers for the top bar: 980, 1.2k, 12k, 1.4M. */
 export const fmtN = (n: number) => { n = Math.floor(n); const a = Math.abs(n); return a < 1000 ? String(n) : a < 10_000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : a < 1e6 ? `${Math.floor(n / 1000)}k` : `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M`; };

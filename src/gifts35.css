@@ -5,7 +5,7 @@ html body .panel.gf-sheet { width: min(480px, 100%); max-height: min(92dvh, 820p
 .gd-purse { position: sticky; top: -16px; z-index: 3; display: grid; grid-template-columns: 1.5fr repeat(5, 1fr); gap: 2px; margin: 0 -16px; padding: 8px 12px; background: #0f131d; border-block: 1px solid #2c3549; }
 .gd-purse span { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 26px; color: #dfe4ee; } .gd-purse b { font: 700 13px var(--ui); font-variant-numeric: tabular-nums; } :is(.gd-purse, .gd-fly, .gd-in) :is(.coin, .dust) { width: 18px; height: 18px; flex: none; }
 .gd :is(.coin, .dust), .gd-fly :is(.coin, .dust) { display: inline-block; }
-.gd-box { display: block; width: 56px; height: 56px; background: url(/img/v35/gift-day.webp?v=1) 0 0 / 800% 100% no-repeat; } .gd-box.big { background-image: url(/img/v35/gift-big.webp?v=1); } .gd-box.done { background-position: 100% 0; }
+.gd-box { display: block; width: 56px; height: 56px; background: url(/img/v35/gift-day.webp?v=2) 0 0 / 800% 100% no-repeat; } .gd-box.big { background-image: url(/img/v35/gift-big.webp?v=2); } .gd-box.done { background-position: 100% 0; }
 .gd-box.open { animation: gd-open .36s steps(7) forwards, gd-jump .36s cubic-bezier(.3, 1.6, .5, 1); } @keyframes gd-open { to { background-position: 100% 0; } } @keyframes gd-jump { 30% { transform: translateY(5%) scale(1.12, .86); } 65% { transform: translateY(-10%) scale(.95, 1.1); } }
 .gd-week { display: grid; gap: 6px; }
 .gd-road { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; }

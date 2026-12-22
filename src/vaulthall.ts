@@ -37,16 +37,16 @@ export function vaultView() {
       <span class="vh16-shafts"><i></i><i></i><i></i><i></i><i></i></span><canvas class="vh16-motes"></canvas><span class="vh16-floor"></span></div>
     <h1 id="vh16-t" class="vh16-title">Temple of Keys</h1>
     <div class="vh16-centre">
-      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? '' : 'empty'}"><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v35/chest-hero.webp?v=1" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v35/chest-hero-open.webp?v=1" alt="" decoding="async"><div class="burst"></div></div>
+      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? '' : 'empty'}"><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v35/chest-hero.webp?v=2" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v35/chest-hero-open.webp?v=2" alt="" decoding="async"><div class="burst"></div></div>
     </div>
     <div class="vh16-ui">
       <div class="vh28-card"><p class="vh27-what"><b>Hero chest${n ? ` ×${n}` : ''}</b><small>Odds from the pool of 10,000</small></p>
       <ul class="vh28-odds" aria-label="Odds of the next Hero chest">${odds}</ul></div>
       ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">Open the Hero chest<small>${free ? `Testnet trial reward, ${free} waiting` : 'Uses a Bridge key'}</small></button></div>`
-        : `<p class="vh16-why">${why}</p>`}
+        : S.flags.tnPass && S.keysBought < KEY_LIMIT_PER_WALLET ? '<div class="vh16-open"><button class="btn big vh28-buy" data-tab="market">Buy a Bridge key<small>It opens the next Hero chest</small></button></div>' : `<p class="vh16-why">${why}</p>`}
       <div class="vh16-more">
         <button class="vh16-link" id="vh-odds">Pool and rules</button>
-        ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Buy a Bridge key</button>'}
+        ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : n ? '<button class="vh16-link" data-tab="market">Buy a Bridge key</button>' : ''}
         ${dev && /[?&]dev\b/.test(location.search) ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
       </div>
     </div>

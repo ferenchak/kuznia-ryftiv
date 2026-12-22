@@ -3,13 +3,13 @@
 import type { BId, HeroClass, Rarity, Tier } from './data';
 
 export interface CHero { id: string; lvl?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number }
-export interface CItem { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number }
+export interface CItem { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; cls?: HeroClass }
 export interface CListing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
 export interface COffer { id: string; hero: CHero; price: number; guild: string }
 export interface CState {
   wallet: string | null; gold: number; dust?: number; mats: Record<string, number>; hearts: number;
   heroes: CHero[]; items: CItem[]; scrolls: string[]; found: Record<string, { by: string; at: number }>;
-  chests: number; gearCh?: number; hchest?: number; betaChest: boolean; keys: number; keysBought: number; bkeys?: number; pool: number[];
+  arms?: string[]; chests: number; gearCh?: number; hchest?: number; betaChest: boolean; keys: number; keysBought: number; bkeys?: number; pool: number[];
   flags: Record<string, boolean | number | string>; listings?: CListing[]; bought?: string[];
   trades?: { at: number; text: string; sig?: string }[]; bld?: Record<BId, number>; exped?: { ends: number; heroes: string[]; power: number }; guild?: string; xp?: number;
 }
@@ -27,7 +27,7 @@ export interface Ctx {
   exchLeft(): number; exchBudget(): number; saleDelay(price: number, value: number): number;
   uidGen(): string; go(t: string): void; heroModel(h: { cls: HeroClass; hid?: string }): string | undefined;
   stage3d(host: HTMLElement, url: string, opt: StageOpt): Promise<Stage | null>;
-  gearPicker(hid: string, slot: string): void; kit(): Record<string, string>; autoEquip(): void; riftHero(): CHero | undefined; fuse(keepId: string): void; lvlCap(): number; lvlCost(h: CHero): { gold: number; dust: number };
+  gearPicker(hid: string, slot: string): void; kit(h?: CHero): Record<string, string>; autoEquip(): void; riftHero(): CHero | undefined; gearHero(): CHero | undefined; pair(): CHero[]; wearerOf(id: string): CHero | undefined; equip(h: CHero, i: CItem): boolean; takeOff(id: string): void; growOf(h: { rarity: number }): number; bestFor(h: CHero, slot: string): CItem | undefined; foundArm(i: CItem): boolean; fuse(keepId: string): void; lvlCap(): number; lvlCost(h: CHero): { gold: number; dust: number };
   level(): number; guildName(): string; bl(id: BId): number; found(): number; squadPower(): number;
   buildingSheet(id: BId): void; runHero(id: string): void; oddsTable(): string; expedHTML(): string;
   seeded(seed: string): () => number; dayKey(): string;

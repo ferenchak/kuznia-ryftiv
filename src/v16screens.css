@@ -239,7 +239,7 @@ html.in-stage .vh16-centre { width: 400px; top: 42%; }
 .vh16 .vh16-chest { position: absolute; inset: 0; width: 100%; aspect-ratio: auto; z-index: 2; }
 .vh16 .vh16-chest .plinth { display: none; }
 .vh16 .vh16-chest .chest-img { align-self: end; width: 76%; height: 76%; margin-bottom: 15%; object-fit: contain; filter: drop-shadow(0 16px 16px #000d) drop-shadow(0 0 22px #9b5cff44); }
-.vh16 .vh16-chest.empty .chest-img { filter: grayscale(.8) brightness(.35); }
+.vh16 .vh16-chest.empty .chest-img { filter: saturate(.85) brightness(.74) drop-shadow(0 16px 16px #000d); }
 .vh16 .vh16-chest .burst { background: radial-gradient(circle, #fff, #ffd89a 30%, #9b5cff 62%, transparent 70%); }
 /* the one moment: the light gathers on the chest, the ring flares, the room darkens around it */
 .vh16:has(#chestart.opening) .vh16-vig { background: radial-gradient(48% 44% at 50% 46%, transparent 0%, #07080dcc 70%, #07080d 100%); }

@@ -64,11 +64,11 @@ export interface Rift { id: string; name: string; lore: string; els: El[]; secon
 // x / y: position on the world map, in percent.
 export const RIFTS: Rift[] = [
   { id: 'rust', name: 'Rust Wastes', lore: 'A graveyard of old war machines, buried in red dust.', els: ['iron', 'ash', 'copper'], seconds: 20, minPower: 0, boost: 0, x: 18, y: 62 },
-  { id: 'prism', name: 'Crystal Fault', lore: 'Where the crack touched the ground, green crystal grew.', els: ['crystal', 'ether', 'bone'], seconds: 35, minPower: 40, boost: 0.01, x: 36, y: 34 },
-  { id: 'bell', name: 'Drowned Bell', lore: 'A flooded chapel. The bell still rings when no one touches it.', els: ['pearl', 'crystal', 'copper'], seconds: 50, minPower: 70, boost: 0.02, x: 52, y: 66 },
-  { id: 'hollow', name: 'Clockwork Hollow', lore: 'An old mine where the gears never stopped turning.', els: ['thread', 'iron', 'bone'], seconds: 60, minPower: 100, boost: 0.03, x: 66, y: 30 },
-  { id: 'spire', name: 'Bone Spire', lore: 'The spine of a dead titan, piercing the storm clouds.', els: ['bone', 'ether', 'ash'], seconds: 75, minPower: 140, boost: 0.04, x: 80, y: 60 },
-  { id: 'crack', name: 'The Crack', lore: 'The wound in the sky, close enough to touch.', els: ['ether', 'pearl', 'thread'], seconds: 90, minPower: 200, boost: 0.06, x: 90, y: 22 },
+  { id: 'prism', name: 'Crystal Fault', lore: 'Where the crack touched the ground, green crystal grew.', els: ['crystal', 'ether', 'bone'], seconds: 35, minPower: 30, boost: 0.01, x: 36, y: 34 },
+  { id: 'bell', name: 'Drowned Bell', lore: 'A flooded chapel. The bell still rings when no one touches it.', els: ['pearl', 'crystal', 'copper'], seconds: 50, minPower: 55, boost: 0.02, x: 52, y: 66 },
+  { id: 'hollow', name: 'Clockwork Hollow', lore: 'An old mine where the gears never stopped turning.', els: ['thread', 'iron', 'bone'], seconds: 60, minPower: 80, boost: 0.03, x: 66, y: 30 },
+  { id: 'spire', name: 'Bone Spire', lore: 'The spine of a dead titan, piercing the storm clouds.', els: ['bone', 'ether', 'ash'], seconds: 75, minPower: 110, boost: 0.04, x: 80, y: 60 },
+  { id: 'crack', name: 'The Crack', lore: 'The wound in the sky, close enough to touch.', els: ['ether', 'pearl', 'thread'], seconds: 90, minPower: 160, boost: 0.06, x: 90, y: 22 },
 ];
 
 export type HeroClass = 'smith' | 'hacker' | 'hunter' | 'oracle' | 'warden' | 'medic' | 'scout';
@@ -186,14 +186,14 @@ export const CHAPTERS: Chapter[] = [
   { id: 'ground', title: 'Ground given back', unlock: 'raise the Keep to level 3', text: [
     'Riftwatch Keep was built to watch the Rift. Hordiy the Surveyor taught it to hold: chains sunk deep into the Rift\'s edge.',
     'Every level drives them deeper, and every time the Rift lets go of a little of what it swallowed. Stone first. Hordiy hopes for streets.' ] },
-  { id: 'prism', title: 'Crystal Fault', unlock: 'reach squad power 40', text: [
+  { id: 'prism', title: 'Crystal Fault', unlock: 'reach squad power 30', text: [
     'Where the Crack touched the earth, crystal grew. It glows green and sings when a living person walks past.',
     'They say Mother Eos lost her sight here. She tells it differently: that here she saw for the first time.' ] },
   { id: 'foundry', title: 'The capital\'s forge', unlock: 'open floor 5', text: [
     'Halfway down, the Rift keeps a forge bigger than your whole town. Nobody stokes it. It burns anyway.',
     'The oldest recipes in the Book were first struck here, before the fall. Some are still on the anvils, half-finished.',
     'Bor stood at its door and took off his cap. "Whoever finishes what they started here," he said, "writes the last page of the Book."' ] },
-  { id: 'spire', title: 'Bone Spire', unlock: 'reach squad power 140', text: [
+  { id: 'spire', title: 'Bone Spire', unlock: 'reach squad power 110', text: [
     'The sky above the Spire is never clear. It is the spine of the creature that fell from the Crack first. Scavengers build bridges and huts on its ribs.',
     'Whoever reaches the top sees the Crack up close. None of them talk about what is there. But they forge differently afterwards.' ] },
   { id: 'well', title: 'The Listening Well', unlock: 'raise the Keep to level 6', text: [
@@ -270,6 +270,7 @@ export const FAQ: [string, string][] = [
   ['What is Minisol?', 'Little suns: beads of the Crack\'s first light, cooled to violet glass. They hurry builds, refill energy and upgrade heroes and gear. Get them from gifts, floor chests and floor clears, or with devnet SOL. Bound to you, never sold.'],
   ['How much does it cost?', 'Playing is free. Beaten guardians leave chests, and Guild keys come with every guild level, the daily tasks and deep runs. At launch you can also buy Bridge keys: 1 SOL each, at most 10 per wallet, 10,000 in total.'],
   ['What is gold for?', 'Gold is the game\'s own currency. You earn it on raids, from guardians, daily gifts and sales, and spend it on training, market heroes and road events. Gold is never paid out in SOL.'],
+  ['What are heroes for?', 'Heroes open the way down. Two of them enter the Rift together, and every floor asks for a power: 10 on the first, 150 on the fifth, 500 on the tenth. A weaker pair may still try, but foes there are tougher and hit much harder. Raise the pair with upgrades, relics and weapons. Each hero carries a weapon of their own class, and the ones you find stay in that hero\'s collection.'],
   ['What are relics?', 'A hundred relics in twenty sets, kept in the Relic Hall. Each one you find adds power to every hero. Spares level a relic up, and three spares of one rarity fuse into the next. Find all five of a set for its bonus. Guardians, floor clears, raids and chests bring them.'],
   ['What is inside a chest?', 'Always a Rift Heart, a relic and a set of rare materials, plus a hero. A chest opened with a Guild key (earned in play) gives a Common, Uncommon or Rare hero: 70%, 24% and 6%. A chest opened with a Bridge key (bought) draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the forty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
   ['Why can Bridge keys be sold but chests cannot?', 'Chests are bound to the player\'s wallet so bots cannot hoard them. A Bridge key is a regular token: you can transfer or resell it.'],

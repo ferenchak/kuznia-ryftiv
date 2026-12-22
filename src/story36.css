@@ -1,0 +1,49 @@
+/* The story (v36).
+   Plan. Palette: ink #070a12, night #141b2d, bone #f3ead8, brass #c9a15a, rift teal #3fe6ff. Type: the display face for chapter names only, the UI face for the
+   text, large, left-aligned, 34 to 60 characters a line. Layout: the picture owns the screen; the words stand at its foot on the dark the picture fades into,
+   the controls under them in one row. The one moving thing is the scene; the text only appears, it never slides. */
+.story-play { position: fixed; inset: 0; z-index: 60; background: #070a12; color: #f3ead8; display: grid; grid-template-rows: minmax(0, 1fr) auto; transition: opacity .35s ease; }
+.story-play.closing { opacity: 0; pointer-events: none; }
+.story-play .sp-stage { position: relative; min-height: 0; overflow: hidden; }
+.story-play .sp-canvas, .story-play .sp-poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.story-play .sp-poster { z-index: 1; transition: opacity .5s ease; } .story-play .sp-poster.gone { opacity: 0; }
+.story-play .sp-stage::after { content: ''; position: absolute; z-index: 2; inset: auto 0 0; height: 34%; background: linear-gradient(0deg, #070a12 4%, #070a12a8 38%, transparent); pointer-events: none; }
+.story-play .sp-foot { position: relative; z-index: 3; padding: 0 22px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+.story-play .sp-title { margin: 0; font: 400 clamp(22px, 6vw, 30px)/1.15 var(--display); color: #e6c27e; text-wrap: balance; letter-spacing: 0; text-transform: none; }
+.story-play .sp-text { margin: 0; min-height: 9.2em; font: 500 18px/1.5 var(--ui); color: #f3ead8; max-width: 60ch; text-shadow: 0 1px 10px #070a12; }
+.story-play .sp-text span { opacity: 0; transition: opacity .22s linear; } .story-play .sp-text span.on { opacity: 1; }
+.story-play .sp-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.story-play .sp-bar { display: flex; align-items: center; gap: 12px; }
+.story-play .iconbtn { flex: none; width: 46px; height: 46px; min-width: 46px; border-radius: 12px; display: grid; place-items: center; padding: 0; background: #141b2de6; border: 1px solid #c9a15a77; color: #f3ead8; box-shadow: none; cursor: pointer; }
+.story-play .iconbtn:hover { border-color: #e2bd73; }
+.story-play .sp-segs { flex: 1; min-width: 0; display: flex; gap: 6px; }
+.story-play .sp-seg { flex: 1; height: 44px; padding: 0; border: 0; background: none; display: grid; align-items: center; position: relative; cursor: pointer; } .story-play span.sp-seg { cursor: default; }
+.story-play .sp-seg::before, .story-play .sp-seg i { content: ''; position: absolute; left: 0; right: 0; top: 20px; height: 4px; border-radius: 2px; background: #f3ead82e; } .story-play .sp-seg i { background: #e6c27e; transform: scaleX(0); transform-origin: 0 50%; }
+.story-play .btn { flex: none; min-height: 46px; padding: 0 16px; white-space: nowrap; }
+.story-play .sp-close { position: absolute; z-index: 4; right: calc(14px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); }
+.story-play :is(button):focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+.story-play.wait .sp-play, .story-play.wait .sp-segs { display: none; } .story-play.wait .sp-next { flex: 1; order: -1; } .story-play.wait .sp-text { visibility: hidden; min-height: 0; height: 0; }
+@media (max-width: 420px) { .story-play .sp-bar { gap: 8px; } .story-play .btn { padding: 0 12px; font-size: 14px; } .story-play .sp-text { font-size: 17px; } }
+@media (max-height: 620px) and (max-width: 700px) { .story-play .sp-text { font-size: 16px; line-height: 1.42; min-height: 8.6em; } }
+@media (min-width: 760px), (orientation: landscape) {
+  .story-play { display: block; } .story-play .sp-stage { position: absolute; inset: 0; } .story-play .sp-stage::after { height: 58%; background: linear-gradient(0deg, #070a12f0 6%, #070a12b8 40%, transparent); }
+  .story-play .sp-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 clamp(28px, 7vw, 110px) clamp(20px, 4vh, 44px); }
+  .story-play .sp-text { font-size: clamp(17px, 1.55vw, 22px); min-height: 0; } .story-play .sp-bar { max-width: 760px; } .story-play.wait .sp-next { flex: none; }
+}
+@media (orientation: landscape) and (max-height: 480px) { .story-play .sp-title { font-size: 18px; } .story-play .sp-text { font-size: 15px; line-height: 1.4; min-height: 4.4em; } }
+@media (prefers-reduced-motion: reduce) { .story-play, .story-play * { transition: none !important; animation: none !important; } }
+
+/* messages wait until the story is over */
+body:has(.story-play) :is(#toasts, .toasts, .toast) { visibility: hidden; }
+
+/* the Story page: one row per chapter, the picture is the button */
+.story .chapter.st { padding: 0; overflow: hidden; }
+.story .st-go { position: relative; display: block; width: 100%; padding: 0; border: 0; background: #0b1120; cursor: pointer; text-align: left; color: #f3ead8; }
+.story .st-go img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.story .st-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 16px 14px; display: flex; align-items: center; gap: 12px; background: linear-gradient(0deg, #070a12f2 20%, #070a1299 62%, transparent); }
+.story .st-cap i { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #e6c27e; color: #1a1408; } .story .st-cap svg { margin-left: 2px; }
+.story .st-cap b { display: block; font: 400 21px/1.15 var(--display); color: #f3ead8; text-wrap: balance; } .story .st-cap small { display: block; margin-top: 3px; font: 500 13.5px/1.3 var(--ui); color: #c6cad6; }
+.story .st-go:hover .st-cap i { background: #ffe0a0; } .story .st-go:focus-visible { outline: 3px solid #3fe6ff; outline-offset: -3px; }
+.story .st details { padding: 0 18px; } .story .st summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font: 600 14.5px/1.3 var(--ui); color: var(--text2); } .story .st summary:focus-visible { outline: 3px solid #3fe6ff; outline-offset: -2px; border-radius: 8px; }
+.story .st details p { margin: 0 0 12px; } .story .st details p:last-child { padding-bottom: 10px; } .story .chapter.st details p::first-letter { all: unset; }
+@media (min-width: 760px) { .story .st { display: grid; grid-template-columns: 1fr; } }

@@ -1,5 +1,5 @@
 // Small synthesized sound kit (Web Audio): no files to load, works offline.
-type Cue = 'tap' | 'go' | 'alert' | 'good' | 'bad' | 'loot' | 'hit' | 'hitGood' | 'epic' | 'chest' | 'coin' | 'equip' | 'tick' | 'thump' | 'lid';
+type Cue = 'tap' | 'go' | 'alert' | 'good' | 'bad' | 'loot' | 'hit' | 'hitGood' | 'epic' | 'chest' | 'coin' | 'equip' | 'tick' | 'thump' | 'lid' | 'gate';
 let ctx: AudioContext | null = null;
 let muted = localStorage.getItem('riftforge-muted') === '1';
 export const isMuted = () => muted;
@@ -27,6 +27,7 @@ export function sfx(c: Cue) {
     switch (c) {
       case 'tick': tone(1400, 0.025, 'square', 0.025); break;
       case 'thump': noise(0.09, 0.14, 0, 300); tone(90, 0.18, 'sine', 0.09, 0, -30); break;
+      case 'gate': for (let i = 0; i < 4; i++) noise(0.03, 0.06, i * 0.09, 1800); noise(0.5, 0.09, 0.4, 180); tone(70, 0.6, 'sine', 0.10, 0.4, -20); tone(392, 0.5, 'triangle', 0.04, 0.55, 200); break; // the wheel's clicks, then iron leaves on stone
       case 'lid': noise(0.25, 0.1, 0, 1500); tone(262, 0.5, 'triangle', 0.06, 0.05, 260); tone(523, 0.7, 'sine', 0.05, 0.15, 260); break;
       case 'tap': tone(660, 0.06, 'triangle', 0.05); break;
       case 'go': tone(330, 0.15, 'triangle', 0.08); tone(495, 0.2, 'triangle', 0.07, 0.08); break;

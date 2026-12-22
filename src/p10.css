@@ -65,7 +65,7 @@ html body .hr-xp.none { visibility: hidden; }
 /* p10 r10: rows that scroll sideways fade at the right edge, so a cut item reads as "more this way" */
 html body .gr .g16-wrap, html body .f16-row { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), #0000); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), #0000); }
 /* p10 r11: a coin on its way to the gold counter, and the counter's pop when it lands */
-.hr-fly { position: fixed; z-index: 60; width: 14px; height: 14px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 35% 30%, #fff3c4, #ffc247 45%, #a8700f); box-shadow: 0 0 8px #ffc24799; }
+.hr-fly { position: fixed; z-index: 60; width: 24px; height: 24px; pointer-events: none; background: url(/img/v36/r-gold.webp) center / contain no-repeat; filter: drop-shadow(0 0 5px #ffc24799); }
 @keyframes hr-bump { 0% { scale: 1; } 35% { scale: 1.15; } 100% { scale: 1; } }
 .hr-gold.bump { animation: hr-bump .22s ease-out; }
 @media (prefers-reduced-motion: reduce) { .hr-gold.bump { animation: none; } }
@@ -85,6 +85,6 @@ html body .rl-t.ready { border-color: #ff9a3c; box-shadow: 0 0 0 2px #ff9a3c, 0 
 @media (max-width: 700px) and (max-height: 800px) { html body .forge .stage .stage-art { height: min(210px, 19svh); } html body .forge .stage .stage-art img { height: calc(min(210px, 19svh) - 14px); } }
 /* p10 r15: one line under the room bar says what the next room holds, in its segment's colour */
 html body .holdrun .hr-roomw { position: relative; }
-.hr-next { position: absolute; left: 0; top: calc(100% + 3px); font: 600 11px/1 var(--ui); color: #d6dbe4; text-shadow: 0 1px 2px #000c; white-space: nowrap; pointer-events: none; }
+.hr-next { position: absolute; left: 0; top: calc(100% + 3px); font: 600 13px/1 var(--ui); color: #d6dbe4; text-shadow: 0 1px 2px #000c; white-space: nowrap; pointer-events: none; }
 .hr-next[data-k="boss"] { color: #ff8a7c; } .hr-next[data-k="mini"] { color: #ffb35a; } .hr-next[data-k="elite"] { color: #c8a8ff; }
 .hr-next[data-k="treasure"] { color: #ffc247; } .hr-next[data-k="rest"] { color: #ffd27a; }
