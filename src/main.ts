@@ -15,7 +15,8 @@ import { sfx, setMuted, isMuted } from './sound';
 import { track } from './analytics';
 import { evAlert, fightAlert, loot, mapView, pickRift, pickWay, raidAlert, raidDone, raidInit, showEncounter, startClash, startRaid } from './raidmap';
 // v16 economy: energy, Minisol, upgrades, gifts and sent raids live in their own modules (see econ.ts).
-import { ART, LIVE_THUMB, cardHTML, heroArt, heroCut, img, itemImg, matImg } from './cards';
+import { ART, cardHTML, heroArt, heroCut, img, itemImg, matImg } from './cards';
+import { photoSrc } from './photos';
 import { ICON, TABS, TAB_NAME, svg, type Tab } from './icons';
 import { faceImg } from './avatars';
 import { toast, type Gain } from './notices';
@@ -407,8 +408,8 @@ function upgrade(id: BId) {
   S.builds!.push({ id, starts: Date.now(), ends: Date.now() + bTime(id, next) });
   save(); sfx('build'); track('building_started', { building: id, level: next });
 }
-/** The plaza still of a building at its present look; undefined where there is only the older painting. */
-const bPic = (id: BId) => id === 'keep' || LIVE_THUMB.has(id) ? (id === 'keep' ? `/img/v30/plaza-keep${stageOf(Math.max(1, bl(id)))}.webp?v=1` : id === 'furnace' ? '/img/v30/plaza-furnace.webp?v=3' : `/img/v31/plaza-${id}.webp?v=3`) : undefined;
+/** The photograph of a building at its present look. */
+const bPic = (id: BId) => photoSrc(id === 'keep' ? `keep${stageOf(Math.max(1, bl(id)))}` : id);
 function finishBuild(id: BId, quiet = false) {
   const b = building(id); if (!b || Date.now() < b.ends) return;
   S.builds = S.builds!.filter(x => x !== b); S.bld![id] = bl(id) + 1;
@@ -468,9 +469,9 @@ function buildingSheet(id: BId) {
     : mix ? meltBtn(mix)
     : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>${lack ? `<button class="btn teal" id="b-run">Start a run for it</button>` : ''}`;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="bs-stage${l ? '' : ' plan'}">${id === 'keep' || LIVE_THUMB.has(id) ? `<img src="${bPic(id)}" alt="" decoding="async">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', '', '')}
-      ${id === 'keep' && !max && stageOf(next) > stageOf(l) ? `<figure class="bs-then"><img src="/img/v30/keep-thumb${stageOf(next)}.webp?v=1" alt=""><figcaption>Level ${next}</figcaption></figure>` : ''}</div>
-    <div class="bs-top"><div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}${!max && l && !LIVE_THUMB.has(id) && stageOf(next) > stageOf(l) ? '<span class="bs-look">New look at the next level</span>' : ''}</p>
+    <div class="bs-stage${l ? '' : ' plan'}"><img src="${bPic(id)}" alt="" decoding="async">
+      ${id === 'keep' && !max && stageOf(next) > stageOf(l) ? `<figure class="bs-then"><img src="/img/v45/thumb-keep${stageOf(next)}.webp?v=1" alt=""><figcaption>Level ${next}</figcaption></figure>` : ''}</div>
+    <div class="bs-top"><div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}</p>
       <p class="bs-what">${BUILD_WHAT[id] ?? d.what.split('. ')[0].replace(/\.?$/, '.')}</p></div></div>
     <p class="bs-fx">${effectLine(id, l, max ? null : next)}</p>
     ${id === 'keep' && !max ? `<div class="g38 g38-in"><p class="g38-cap">Level ${next} also opens</p>${opensHTML(keepOpens(next))}</div>` : ''}
@@ -598,7 +599,7 @@ function townPlots(): import('./towntypes').TownPlot[] {
   out.push({ key: 'plot', kind: 'npc', art: ART('npc-hordiy-sm'), state: bl('keep') >= 6 ? 'empty' : 'locked' });
   out.push({ key: 'vault', kind: 'bld', art: ART(`b-vault-${stageOf(Math.max(1, bl('keep')))}-sm`), scale: 1.12, state: 'built', ring: ring === 'vault' }); // v20: the chest waits inside the Temple of Keys
   out.push({ key: 'relics', kind: 'bld', art: ART('b-relics-1-sm'), state: 'built' });
-  if (townPos()) for (const t of S.taps ?? []) if (S.town?.pos?.[t.id]) out.push({ key: t.id, kind: 'tap', art: `/img/v22/b-tap-${t.lv}.webp?v=1`, state: 'built' });
+  if (townPos()) for (const t of S.taps ?? []) if (S.town?.pos?.[t.id]) out.push({ key: t.id, kind: 'tap', art: '/img/v45/thumb-tap.webp?v=1', state: 'built' });
   return out;
 }
 // v16: the island grows. Keep 3 and Keep 5 each raise new land with two buildings; the first Town visit after
@@ -682,19 +683,19 @@ function landGrew() {
   ld.seen = ld.pieces; save(); sfx('land'); town3d?.showPad?.(); toast('The mist lifted: a new plot is open. Grow has room for a Rift Tap.', 'epic');
 }
 // ---------- v38: what opens next ----------
-const THUMB = (id: BId) => id === 'keep' ? `/img/v30/keep-thumb${stageOf(Math.max(1, bl('keep')))}.webp?v=1` : `/img/v31/thumb-${id}.webp?v=3`;
+const THUMB = (id: BId) => id === 'keep' ? `/img/v45/thumb-keep${stageOf(Math.max(1, bl('keep')))}.webp?v=1` : `/img/v45/thumb-${id}.webp?v=1`;
 /** What a Keep level brings besides the higher cap: the same list on the Keep's sheet, in Grow and on the land card. */
 function keepOpens(k: number): Opens[] {
   const land = LAND.find(l => l.keep === k), out: Opens[] = [];
   if (land) out.push({ name: `New land: ${land.name.toLowerCase()}`, what: land.ids.length ? 'A rock with room for two buildings' : 'A rock with two more plots for Rift Taps', art: LAND_ART[LAND.indexOf(land)] });
   for (const d of BUILDINGS) if (d.opens === k) out.push({ name: d.name, what: BUILD_WHAT[d.id] ?? d.what, art: THUMB(d.id) });
-  if (k === 5) out.push({ name: 'A second builder', what: 'Two buildings go up at once', art: '/img/v32/scaffold.webp?v=1' });
-  if (k === 6) out.push({ name: 'The Listening Well', what: 'A new story chapter with Orindel', art: '/img/v31/thumb-tap.webp?v=3' });
+  if (k === 5) out.push({ name: 'A second builder', what: 'Two buildings go up at once', art: '/img/v45/scaffold.webp?v=1' });
+  if (k === 6) out.push({ name: 'The Listening Well', what: 'A new story chapter with Orindel', art: '/img/v45/thumb-tap.webp?v=1' });
   if (!out.length) out.push({ name: `Level ${k} for every building`, what: 'No building rises above the Keep', art: THUMB('keep') });
   return out;
 }
 const warmed = new Set<Tab>();
-const LAND_ART = ['/img/v30/land-south.webp?v=1', '/img/v30/land-far.webp?v=1', '/img/v30/land-far.webp?v=1'];
+const LAND_ART = ['/img/v45/land-south.webp?v=1', '/img/v45/land-far.webp?v=1', '/img/v45/land-far.webp?v=1'];
 const runGo = (label = 'Start a run') => ({ label, run: () => go('rift') });
 /** Where to look for one kind of ore: raids bring only their own three, a run brings any of the eight. */
 const oreFrom = (el: El, r: Rarity) => `${['Often', 'Sometimes', 'Rarely', 'Very rarely'][r]} from a raid to ${RIFTS.filter(x => x.els.includes(el)).map(x => x.name).join(' or ')}${r > 1 ? ', best in Resource chests' : ''}${r ? `. Four ${RARITY[r - 1]} melt into one` : ''}`;
@@ -739,7 +740,7 @@ function growNow() {
 }
 function landNext() {
   const i = landStage(), l = LAND[i]; if (!l) return;
-  landSheet({ name: l.name, art: LAND_ART[i], opens: keepOpens(l.keep).slice(1).concat(l.ids.length ? [] : [{ name: 'Two plots for Rift Taps', what: 'More Rift Dust while you are away', art: '/img/v31/thumb-tap.webp?v=3' }]), keep: l.keep, at: bl('keep'), go: { label: 'Go to the Keep', run: () => buildingSheet('keep') } });
+  landSheet({ name: l.name, art: LAND_ART[i], opens: keepOpens(l.keep).slice(1).concat(l.ids.length ? [] : [{ name: 'Two plots for Rift Taps', what: 'More Rift Dust while you are away', art: '/img/v45/thumb-tap.webp?v=1' }]), keep: l.keep, at: bl('keep'), go: { label: 'Go to the Keep', run: () => buildingSheet('keep') } });
 }
 /** "Get stronger": every step the player can take now, the most power for the least first. */
 function strongerSheet(depth: number) {

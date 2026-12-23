@@ -15,7 +15,7 @@
 - Economy: `refine.ts` (four ores of one rarity melt into one of the next); `art-src/balance/sim.mjs` plays 60 days of it, run it after changing any price.
 - `guardfx.ts` (guardians' strikes), `wordcache.ts` (numbers over the fight, drawn once and reused), `avatars.ts` (where each hero's face is on their picture; use `faceImg` for any small portrait).
 - The run: `rift.ts` (rules), `foeai.ts` (how foes think), `room3d.ts` and `roomlife.ts` (the room), `foes3d.ts` (figures), `powerfx.ts` and `arts.ts` (looks of superpowers; skills that work by themselves), `auras3d.ts` (rings, circles, domes of light), `twists.ts`, `rooms.ts`.
-- The Town: `town2d.ts` (painting, plots, labels), `plaza3d.ts` (live buildings), `towntypes.ts` (what main.ts may ask of it). Story player: `storyplayer.ts`, voice timings `storyvoice.ts`.
+- The Town: `town2d.ts` (painting, plots, labels), `photoplaza.ts` (the photographed buildings that move; sizes and motion in `photos.json`, made by `art-src/town45`), `towntypes.ts` (what main.ts may ask of it). Story player: `storyplayer.ts`, voice timings `storyvoice.ts`.
 - The chest: `chestreal.ts` (the realistic chest and its stone, `art-src/chest44`), `chest35.ts` (the opening). The Forge: `forge3d.ts` moves photographed layers (`art-src/forge44`), `forge35.ts` is the screen. Icons: `art-src/icons44` cuts them from sheets on flat grey. Fonts: Almendra for titles, Exo 2 for the rest (`fonts.css`).
 - Pictures and models come from `art-src/`; each folder says how its files are made.
 

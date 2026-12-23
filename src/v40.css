@@ -132,7 +132,7 @@ html body .holdrun .hr-top.r13.delve ~ .hr-hint { top: auto; bottom: 24%; max-wi
 /* ---------- batch 3 ---------- */
 /* A building's sheet opens on the place itself, large, at night with its own light; what it does and costs stands under it. */
 .bs-stage { position: relative; height: clamp(150px, 27dvh, 240px); margin: -16px -16px 0; width: calc(100% + 32px); overflow: hidden; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; display: grid; place-items: end center; background: radial-gradient(58% 60% at 50% 66%, #5a4376 0, #2a2443 48%, #131826 100%); box-shadow: inset 0 -1px 0 #3a4252; }
-.bs-stage > img, .bs-stage > .art { position: absolute; left: 0; bottom: -7%; width: 100%; height: 112%; max-width: none; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 14px 12px #000a); } .bs-stage.plan > :is(img, .art) { filter: brightness(.55) saturate(.5); }
+.bs-stage > img, .bs-stage > .art { position: absolute; left: 0; bottom: 2%; width: 100%; height: 95%; max-width: none; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 14px 12px #000a); } .bs-stage.plan > :is(img, .art) { filter: brightness(.55) saturate(.5); }
 .bs-then { position: absolute; right: 12px; bottom: 10px; margin: 0; padding: 4px 6px 5px; border-radius: 12px; background: #11141ce6; box-shadow: inset 0 0 0 1px #3fe6ff77; text-align: center; font: 600 13px/1.2 var(--ui); color: #9fe9f4; } .bs-then img { display: block; width: 62px; height: 62px; margin: 0 auto; }
 html body .bsheet.v16 .bs-top { display: block; padding: 0; } .bsheet.v16 .bs-what { font-size: 15px; } .bsheet.v16 .bs-lvl { font-size: 16px; } .bsheet.v16 .x { z-index: 2; }
 /* Today's tasks: the casket they fill stands over them */
