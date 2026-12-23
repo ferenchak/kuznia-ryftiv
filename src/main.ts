@@ -191,7 +191,7 @@ function renderInner() {
   // Only the active tab shows its label; every tab carries an aria-label. Locked tabs (new saves) stay in place as dim locks.
   const arrived = dockTab !== tab; dockTab = tab; // the arch rises only when the player changes place, not on every redraw
   const dockBtn = (t: Tab, label = TAB_NAME[t]) => { const on = t === tab, open = isOpen(t);
-    return `<button ${t === 'home' ? 'id="hold"' : `data-tab="${t}"`} class="dt${on ? ' on' : ''}${on && arrived ? ' in' : ''}${open ? '' : ' shut'}" ${on ? 'aria-current="page"' : ''} ${open ? `aria-label="${t === 'home' ? 'Town, your base' : label}"` : `aria-disabled="true" aria-label="${label}, locked. ${UNLOCK_WHY[t as Gated]} to open it"`}>${on ? DOCK_ARCH : ''}<i class="dt-ic"><img src="/img/v31/dock-${DOCK_IC[t]}.webp?v=1" alt="" width="60" height="60" draggable="false">${open ? dot(t) : `<b class="dt-lock">${svg(ICON.lock, 13)}</b>`}</i><span aria-hidden="true">${label}</span></button>`; };
+    return `<button ${t === 'home' ? 'id="hold"' : `data-tab="${t}"`} class="dt${on ? ' on' : ''}${on && arrived ? ' in' : ''}${open ? '' : ' shut'}" ${on ? 'aria-current="page"' : ''} ${open ? `aria-label="${t === 'home' ? 'Town, your base' : label}"` : `aria-disabled="true" aria-label="${label}, locked. ${UNLOCK_WHY[t as Gated]} to open it"`}>${on ? DOCK_ARCH : ''}<i class="dt-ic"><img src="/img/v44/dock-${DOCK_IC[t]}.webp" alt="" width="60" height="60" draggable="false">${open ? dot(t) : `<b class="dt-lock">${svg(ICON.lock, 13)}</b>`}</i><span aria-hidden="true">${label}</span></button>`; };
   const lead = top3()[0];
   const backTo: Tab = 'home';
   app.innerHTML = `
@@ -203,8 +203,8 @@ function renderInner() {
       <button class="chip" data-info="gold" aria-label="${S.gold} gold">${img('ic-gold-sm', 'chip-ic big', '')}<b id="gold">${fmtN(lastGold)}</b></button>
       <button class="chip" data-info="dust" aria-label="${S.dust ?? 0} Rift Dust">${img('ic-dust-sm', 'chip-ic big', '')}<b>${fmtN(S.dust ?? 0)}</b></button>
       ${glassPill()}${energyPill()}
-      ${S.bkeys ? `<button class="chip keys" data-info="keys" aria-label="${S.bkeys} Guild ${S.bkeys === 1 ? 'key' : 'keys'}"><img class="kpic" src="/img/v36/r-key.webp" alt=""><b>${S.bkeys}</b></button>` : ''}
-      ${S.keys ? `<button class="chip bought" data-info="bought" aria-label="${S.keys} Bridge ${S.keys === 1 ? 'key' : 'keys'}"><img class="kpic" src="/img/v36/r-bridge.webp" alt=""><b>${S.keys}</b></button>` : ''}
+      ${S.bkeys ? `<button class="chip keys" data-info="keys" aria-label="${S.bkeys} Guild ${S.bkeys === 1 ? 'key' : 'keys'}"><img class="kpic" src="/img/v44/r-key.webp" alt=""><b>${S.bkeys}</b></button>` : ''}
+      ${S.keys ? `<button class="chip bought" data-info="bought" aria-label="${S.keys} Bridge ${S.keys === 1 ? 'key' : 'keys'}"><img class="kpic" src="/img/v44/r-bridge.webp" alt=""><b>${S.keys}</b></button>` : ''}
     </div>
     <div class="hud-r">
       <button class="iconbtn" id="mute" aria-label="${isMuted() ? 'Sound off' : 'Sound on'}">${svg(isMuted() ? ICON.mute : ICON.sound, 18)}</button>
@@ -214,7 +214,7 @@ function renderInner() {
   </header>
   ${VIEW_BG[tab] ? `<div class="view-bg" aria-hidden="true">${img(VIEW_BG[tab]!, '', '')}</div>` : ''}
   <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: () => profileView(top3()[0]), map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView }[tab]()}</main>
-  <nav class="dock d31" aria-label="Main"><div class="d31-in">${dockBtn('market', 'Shop')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}${dockBtn('home', 'Town')}${dockBtn('forge')}${dockBtn('chests', 'Temple')}</div></nav>`;
+  <nav class="dock d31" aria-label="Main"><div class="d31-in">${dockBtn('market', 'Market')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}${dockBtn('home', 'Town')}${dockBtn('forge')}${dockBtn('chests', 'Temple')}</div></nav>`;
   bind();
   if (S.gold !== lastGold) countUp(document.getElementById('gold')!, lastGold, S.gold);
   lastGold = S.gold;
@@ -271,7 +271,7 @@ function nextStep(): Step {
   if (S.exped && Date.now() >= S.exped.ends) return { text: 'Collect the expedition', sub: 'Your heroes are back from the far rifts with ore and gold.', tab: 'map' };
   const ready = S.builds?.find(b => Date.now() >= b.ends);
   if (ready) return { text: `${bDef(ready.id).name} is ready`, sub: 'Tap it to finish the upgrade.', tab: 'home', ring: ready.id };
-  if (!S.items.length && matCount >= 2) return { text: 'Forge your first gear', sub: 'Ore is for the Furnace. Gear makes your hero stronger in every run.', tab: 'forge' };
+  if (!S.items.length && matCount >= 2) return { text: 'Forge your first gear', sub: 'Ore is for the Forge. Gear makes your hero stronger in every run.', tab: 'forge' };
   if (canOpenKind('hero')) return { text: 'Open your Hero chest', sub: 'A new hero waits in the Temple of Keys.', tab: 'chests' };
   if (canOpenKind('gear') || canOpenKind('res')) return { text: 'Open a supply chest', sub: 'Gear and ore wait in your Inventory.', tab: 'squad', inv: true };
   if (rollDay().paid === false && dailyAllDone()) return { text: 'Claim today\'s reward', sub: 'All three tasks are done: a Guild key and 60 gold.', tab: 'home', ring: 'tasks' };
@@ -282,7 +282,7 @@ function nextStep(): Step {
   if (r) return { text: 'Squad on the road', sub: `${Math.max(0, Math.ceil((r.ends - Date.now()) / 1000))} seconds left in ${rift?.name}.`, tab: 'map' };
   if (!S.flags.raid) return { text: 'Send a squad into a rift', sub: 'Raids bring back one rift\'s own ore and guardian chests.', tab: 'map' };
   if (matCount >= 2) return { text: 'Forge with your ore', sub: `${matCount} pieces wait in the storehouse.`, tab: 'forge' };
-  if (canRun()) return { text: 'Start a run', sub: 'Dust for buildings, ore for the Furnace.', tab: 'hold' };
+  if (canRun()) return { text: 'Start a run', sub: 'Dust for buildings, ore for the Forge.', tab: 'hold' };
   return { text: 'Raid a farther rift', sub: 'Stronger gear opens rifts with rarer ore.', tab: 'map' };
 }
 
@@ -310,7 +310,7 @@ function takeOre(el: El, r: Rarity, n: number) { for (let x = r; x <= 3 && n > 0
 interface Gate { ok: boolean; why: string }
 // ---------- v6: identity, building stages ----------
 /** side shortcuts drawn with the dock icons (art-src/plaza/icons_side.py) */
-const SIDE_IC = new Set(['Gifts', 'Upgrades', 'Grow', 'Story', 'Neighbours']);
+const SIDE_IC: Record<string, string> = { Gifts: 'gift', Upgrades: 's-upgrades', Grow: 'r-hammer', Story: 'r-book', Neighbours: 's-neighbours' };
 const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'rift', home: 'town', squad: 'heroes', forge: 'forge', chests: 'temple', market: 'shop' };
 /** the lit tab stands in a pointed arch, like the ones round the Keep, with the Rift behind it */
 const DOCK_ARCH = '<svg class="dt-arch" viewBox="0 0 84 112" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dt-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a9db0"/><stop offset=".55" stop-color="#1d5a6b"/><stop offset="1" stop-color="#112f3b"/></linearGradient></defs><path class="a0" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64z"/><path class="a1" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64"/><path class="a2" d="M12 114V52c0-20 16-32 30-41 14 9 30 21 30 41v62"/></svg>';
@@ -516,10 +516,10 @@ function homeView() {
   const giftBadge = giftsReady(), raidBadge = raidsReady();
   // v13: shortcuts; the red badge appears only when something can be claimed. v16 adds Raids and Upgrades.
   const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab) =>
-    `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? ', ready to claim' : ''}"><span class="qb-sock">${SIDE_IC.has(label) ? `<img class="qb-ic" src="/img/v31/side-${label === 'Grow' ? 'build' : label.toLowerCase()}.webp?v=2" alt="" draggable="false">` : img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
+    `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? ', ready to claim' : ''}"><span class="qb-sock">${SIDE_IC[label] ? `<img class="qb-ic" src="/img/v44/${SIDE_IC[label]}.webp" alt="" draggable="false">` : img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
   if (!coachVisit && !coachSeen()) coachVisit = true;
   const en = energy();
-  const overlays = `<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy"><img class="hr-ic" src="/img/v31/dock-rift.webp?v=2" alt=""><span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
+  const overlays = `<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy"><img class="hr-ic" src="/img/v44/dock-rift.webp" alt=""><span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
     <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '')}${use3d() ? quick('q-build', 'Grow', '') : ''}${quick('', 'Story', '', 0, 'story')}${quick('q-nb', 'Neighbours', '')}</div>
     ${use3d() && !coachVisit ? stripHTML(goalNow()) : ''}${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
@@ -727,13 +727,13 @@ function growNow() {
   for (const d of BUILDINGS) if (!bl(d.id) && k >= d.opens && !building(d.id)) town.push({ art: THUMB(d.id), name: d.name, what: BUILD_WHAT[d.id] ?? d.what, at: 'Its plot is ready.', go: { label: 'Build', run: () => buildingSheet(d.id) } });
   for (let n = k + 2; n <= B_MAX && town.length < 4; n++) { const o = keepOpens(n)[0]; if (o.name.startsWith('Level')) continue; const all = keepOpens(n); town.push({ art: o.art, name: o.name, what: all.length > 1 ? `With ${all.slice(1).map(x => x.name).join(', ')}` : o.what, at: `Keep level ${n}`, have: k, need: n }); }
   const add = (r: GrowRow | false) => { if (r) rift.push(r); };
-  add(!isOpen('squad') && { art: '/img/v31/dock-heroes.webp?v=2', name: 'Heroes', what: 'Levels, gear and superpowers', at: 'Reach room 5 on floor 1, or play three runs', have: Math.max(Math.min(5, best) / 5, Math.min(3, hs.runs) / 3) * 100, need: 100, go: runGo('Run') });
-  add(!isOpen('forge') && { art: '/img/v31/dock-forge.webp?v=2', name: 'The Forge', what: 'Gear from ore, at no gold', at: 'Bring back any ore from a run', go: runGo('Run') });
-  add(!isOpen('chests') && { art: '/img/v31/dock-temple.webp?v=2', name: 'Temple of Keys', what: 'New heroes', at: 'Win a chest: beat the guardian of your first run', go: runGo('Run') });
-  if (hs.depth < 10) add({ art: '/img/v31/dock-rift.webp?v=2', name: `Floor ${hs.depth + 1}`, what: `${FLOORS[hs.depth]}. Better ore and more gold`, at: `Clear floor ${hs.depth}, or reach room ${REACH_OPEN} three times`, have: Math.max(((hs.rooms ?? {})[hs.depth] ?? 0) / floorRooms(false), (hs.r8?.[hs.depth] ?? 0) / 3) * 100, need: 100, go: runGo('Run') });
-  add(!deepOpen() && { art: '/img/v40/ri-deep.webp?v=1', name: 'Deep run', what: '50 rooms, two supply chests at the end', at: 'Clear floor 1' });
-  add(!endlessOpen() && { art: '/img/v40/ri-endless.webp?v=1', name: 'Endless', what: 'Waves without an end, prizes every week', at: 'Clear floor 2' });
-  add(isOpen('chests') && !canOpenKind('hero') && { art: '/img/v31/dock-temple.webp?v=2', name: 'Hero chest', what: 'Guild keys come from guild levels, daily tasks and three duel wins a day', at: `${Math.min(HERO_KEYS, S.bkeys ?? 0)} of ${HERO_KEYS} Guild keys`, have: S.bkeys ?? 0, need: HERO_KEYS });
+  add(!isOpen('squad') && { art: '/img/v44/dock-heroes.webp', name: 'Heroes', what: 'Levels, gear and superpowers', at: 'Reach room 5 on floor 1, or play three runs', have: Math.max(Math.min(5, best) / 5, Math.min(3, hs.runs) / 3) * 100, need: 100, go: runGo('Run') });
+  add(!isOpen('forge') && { art: '/img/v44/dock-forge.webp', name: 'The Forge', what: 'Gear from ore, at no gold', at: 'Bring back any ore from a run', go: runGo('Run') });
+  add(!isOpen('chests') && { art: '/img/v44/chest-hero-s.webp', name: 'Temple of Keys', what: 'New heroes', at: 'Win a chest: beat the guardian of your first run', go: runGo('Run') });
+  if (hs.depth < 10) add({ art: '/img/v44/dock-rift.webp', name: `Floor ${hs.depth + 1}`, what: `${FLOORS[hs.depth]}. Better ore and more gold`, at: `Clear floor ${hs.depth}, or reach room ${REACH_OPEN} three times`, have: Math.max(((hs.rooms ?? {})[hs.depth] ?? 0) / floorRooms(false), (hs.r8?.[hs.depth] ?? 0) / 3) * 100, need: 100, go: runGo('Run') });
+  add(!deepOpen() && { art: '/img/v44/ri-deep.webp', name: 'Deep run', what: '50 rooms, two supply chests at the end', at: 'Clear floor 1' });
+  add(!endlessOpen() && { art: '/img/v44/r-glass.webp', name: 'Endless', what: 'Waves without an end, prizes every week', at: 'Clear floor 2' });
+  add(isOpen('chests') && !canOpenKind('hero') && { art: '/img/v44/chest-hero-s.webp', name: 'Hero chest', what: 'Guild keys come from guild levels, daily tasks and three duel wins a day', at: `${Math.min(HERO_KEYS, S.bkeys ?? 0)} of ${HERO_KEYS} Guild keys`, have: S.bkeys ?? 0, need: HERO_KEYS });
   growSheet({ goal: goalNow(), town, rift, wells: wells() });
 }
 function landNext() {
@@ -900,15 +900,15 @@ function riftView() {
   const tw = twistOf(dayKey());
   const right: RsSide[] = first ? [] : [
     { key: 'twist', label: 'Today', icon: rsPic('today'), aria: `Today in the Rift: ${tw.name}. ${tw.text}` },
-    ...(bl('gate') ? [{ key: 'raids', label: 'Raids', icon: img('ic-raids-sm', '', ''), badge: raidsReady() > 0, aria: `Raids${raidsReady() ? ', a haul is ready' : ''}` }] : []),
+    ...(bl('gate') ? [{ key: 'raids', label: 'Raids', icon: '<img class="rs-pic" src="/img/v44/r-map.webp" alt="" width="44" height="44" decoding="async">', badge: raidsReady() > 0, aria: `Raids${raidsReady() ? ', a haul is ready' : ''}` }] : []),
   ];
   rsModel = { floors, cur: viewDepth - 1, first, hero: hero && { name: hero.name.split(',')[0], power: heroPower(hero), cut: faceImg(hero) },
     canRaise: isOpen('squad'), start: { afford, cost: RUN_COST, wait: fmtLeft(msUntil()) }, left, right, modes };
   return riftScreen(rsModel, RS_DEPS);
 }
 let rsModel: RsModel | null = null;
-/** Painted pictures of the Rift buttons (sheet from Gemini, cut up into /img/v40/ri-*.webp). */
-function rsPic(k: 'quick' | 'tasks' | 'today' | 'duel' | 'deep' | 'endless') { return `<img class="rs-pic" src="/img/v40/ri-${k}.webp?v=1" alt="" width="44" height="44" decoding="async">`; }
+/** Photographed props on the Rift buttons (art-src/icons44). */
+function rsPic(k: 'quick' | 'tasks' | 'today' | 'duel' | 'deep' | 'endless') { return `<img class="rs-pic" src="/img/v44/${k === 'endless' ? 'r-glass' : `ri-${k}`}.webp" alt="" width="44" height="44" decoding="async">`; }
 const RS_DEPS: RsDeps = { svg, lock: ICON.lock, bolt: svg(ICON.bolt, 18) };
 /** v37: how the Rift behaves today, and what comes next. */
 function twistSheet() {

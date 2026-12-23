@@ -7,8 +7,8 @@ COLOUR  cool daylight stone, not cream: frost #e4e9ef (ground), chalk #f8fafc (s
         ink #1b2330 (text), slate #2a3443 (bars, plates). Forge heat #f26a1b→#ff9a3c means "act".
         Rift teal #0f8f84 means power and progress. Gold #c4901f is money only.
         Hero tiers own five colours and nothing else uses them: common stone, uncommon green, rare blue, mythic violet, legendary gold.
-TYPE    v38: Grenze for names and headings (the book hand between roman and blackletter, so a title reads at a glance),
-        Chakra Petch for everything you read or press: a squared face with corners cut like a chisel's, old city and machine at once. Sentence case labels. Nothing under 11px. src/fonts.css.
+TYPE    v44: Almendra bold for names and headings (a chancery pen, elven more than gothic, so a title reads at a glance),
+        Exo 2 for everything you read or press: open, slightly machined letters that stay clear at 13px. Sentence case labels. Nothing under 13px. src/fonts.css.
 MOTION  one main moment per screen: the strike, the chest, the reveal. Motion otherwise only answers a tap.
 META    facts sit in separate spans with gaps (.meta), never joined with middle dots.
 */
@@ -18,8 +18,8 @@ META    facts sit in separate spans with gaps (.meta), never joined with middle 
   --slate: #2a3443; --paper: #f3eee4;
   --green: #0f8f84; --heat: #f26a1b; --heat2: #ff9a3c; --violet: #8a4fe0; --ember: #e07a12; --red: #d63a4f; --gold: #c4901f;
   --grad: linear-gradient(100deg, var(--heat), var(--heat2));
-  --display: 'Grenze', Georgia, serif;
-  --ui: 'Chakra Petch', system-ui, sans-serif;
+  --display: 'Almendra', Georgia, serif;
+  --ui: 'Exo 2', system-ui, sans-serif;
   --r: 16px; --rs: 10px;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -72,7 +72,7 @@ img[data-art].fail { display: none; }
 .chip.bump { animation: bump .5s var(--ease); }
 @keyframes bump { 40% { transform: scale(1.12); border-color: var(--gold); } }
 .chip-ic { width: 22px; height: 22px; object-fit: contain; }
-.coin { width: 18px; height: 18px; flex: none; background: url(/img/v36/r-gold.webp) center / contain no-repeat; }
+.coin { width: 18px; height: 18px; flex: none; background: url(/img/v44/r-gold.webp) center / contain no-repeat; }
 .coin.big { width: 44px; height: 44px; }
 .hud-r { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .iconbtn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--surf); color: var(--muted); cursor: pointer; transition: color .2s, border-color .2s; }
@@ -800,7 +800,7 @@ select option { background: var(--surf); }
 .hud .chip { height: 34px; padding: 0 12px 0 6px; gap: 6px; border-radius: 10px; background: #1b2330; border: 1px solid #ffffff1f; box-shadow: inset 0 1px 0 #ffffff14; color: #f8fafc; font: 700 15px var(--ui); cursor: pointer; }
 .hud .chip small { font-weight: 500; color: #cbd5e1; font-size: 12px; }
 .hud .chip.bought { border-color: #9b5cff99; }
-.dust { width: 18px; height: 18px; flex: none; display: inline-block; background: url(/img/v36/r-dust.webp) center / contain no-repeat; }
+.dust { width: 18px; height: 18px; flex: none; display: inline-block; background: url(/img/v44/r-dust.webp) center / contain no-repeat; }
 .dust.big { width: 44px; height: 44px; }
 .hud .iconbtn { background: #1b2330; border-color: #ffffff1f; color: #e2e8f0; width: 40px; height: 40px; }
 .hud .btn.ghost { color: #f8fafc; border-color: #ffffff40; }
@@ -1461,7 +1461,7 @@ body:has(.modal) .builder *, body:has(.modal) .qb .qb-ic, body:has(.modal) .penn
 
 /* =====================================================================
    v13 home. Palette kept from v6/v12: night #0b0d14, ink #1b2330, plate #2a3443, rift teal #4fd6c8 (progress),
-   flame #ffc247 (ready, money), guardian red #d63a4f (boss, claim badge). Grenze for titles, Chakra Petch for the rest.
+   flame #ffc247 (ready, money), guardian red #d63a4f (boss, claim badge). Almendra for titles, Exo 2 for the rest.
    One moment per screen: the Rift keeps the descend; the result screen reveals its tiles and sends the loot to the top bar.
    ===================================================================== */
 /* Top bar: charges pill and keys */
@@ -1570,7 +1570,7 @@ h1, h2, .vhead h1, .t-word, .t-guild h2, .hc-plate b, .recipe b, .hr-bossintro b
    One world palette with the run rooms and the UI: ink #141824, gunmetal #3a4252, slate stone #8e96a8,
    moss #6c8458 (sparingly), brass #c99a4b, ember #ffb35a (lamps and the one call to action), rift cyan #3fe6ff, violet #9b5cff.
    Dusk sky #2a3048 to #5d5a86 over a #c9a27a horizon; worn slate flagstone; dark cobble drum tops so the art's own
-   stone base blends in. Plaques are dark iron plates (Chakra Petch 15px, sentence case) with a brass level chip.
+   stone base blends in. Plaques are dark iron plates (Exo 2 15px, sentence case) with a brass level chip.
    MOTION: one main moment, the level-up drop on a plot; the rift motes and the ready/upgrading ring are the quiet loops,
    both still under reduced motion. Drag pans, wheel and pinch zoom; every plot is also a real button for keys and readers.
    ===================================================================== */

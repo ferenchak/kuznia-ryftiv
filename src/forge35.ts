@@ -74,7 +74,7 @@ export function forgeHtml(c: ForgeCtx): string {
   if (C.first && !primed && !mix.length) { const r = RECIPES.find(q => C.knows(q.key) && fillFor(q)); if (r) { primed = true; mix.push(...fillFor(r)!); } }
   const s = say(), r = match();
   return `<section class="fg" data-tone="${s.tone}">
-    <div class="fg-left"><h1>The Furnace</h1>
+    <div class="fg-left"><h1>The Forge</h1>
       <div class="fg-scene"><div class="fg-still">${C.img('forge')}</div><div class="fg-ghost${r ? ' on' : ''}" aria-hidden="true">${r ? thing(r) : ''}</div></div>
       <p class="fg-say" role="status"><b>${s.a}</b><span>${s.b}</span></p>
       <div class="fg-bar"><div class="fg-socks">${[0, 1, 2, 3].map(socket).join('')}</div>

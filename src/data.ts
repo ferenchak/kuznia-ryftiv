@@ -299,7 +299,7 @@ export interface BDef { id: BId; name: string; el: El; what: string; opens: numb
 export const BUILDINGS: BDef[] = [
   { id: 'keep', name: 'Riftwatch Keep', el: 'iron', opens: 0, what: 'Its chains pull land back out of the Rift. No building rises above the Keep.',
     effect: l => l >= 5 ? 'Buildings up to level ' + l + '. Two builders work at once.' : 'Buildings up to level ' + l + '.' },
-  { id: 'furnace', name: 'Furnace', el: 'iron', opens: 1, go: 'forge', what: 'Forge gear from ore. Gear is the only way your heroes start every run and raid stronger.',
+  { id: 'furnace', name: 'Forge', el: 'iron', opens: 1, go: 'forge', what: 'Forge gear from ore. Gear is the only way your heroes start every run and raid stronger.',
     effect: l => 'The strike zone is ' + (3 * l) + '% wider, so good strikes come easier.' },
   { id: 'hall', name: 'Hall of Oaths', el: 'crystal', opens: 2, go: 'squad', what: 'Where heroes train. Each level lets your heroes grow three levels higher.',
     effect: l => 'Hero levels up to ' + (3 + 3 * l) + '.' },
@@ -357,7 +357,7 @@ export const POWERS: Record<string, Power> = {
   ruzha: { name: 'Bee Swarm', text: 'Bees sting 3 enemies for 50% a second for 8\u00a0s.', cd: 20, kind: 'summon', v: 0.5, t: 8, n: 3, passive: 'Heal pickups +30%' },
   marta: { name: 'Lightstitch', text: 'Stitch 5 enemies together for 6\u00a0s: 60% of a hit on one lands on the rest.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
   pylyp: { name: 'Spider Drone', text: 'His spider gathers drops and shoots for 60% for 15\u00a0s.', cd: 20, kind: 'summon', v: 0.6, t: 15, n: 1, passive: 'Pickup radius +40%' },
-  yevka: { name: 'Bellows Blast', text: 'A cone of forge wind: 150% damage, pushes enemies back.', cd: 12, kind: 'burst', v: 1.5, r: 200, passive: 'Strike zone in the Furnace +5%' },
+  yevka: { name: 'Bellows Blast', text: 'A cone of forge wind: 150% damage, pushes enemies back.', cd: 12, kind: 'burst', v: 1.5, r: 200, passive: 'Strike zone in the Forge +5%' },
   taras: { name: 'Quench', text: 'Freeze every enemy on screen for 2.5\u00a0s.', cd: 22, kind: 'control', v: 1, r: 9000, t: 2.5, passive: 'Frozen enemies drop ore 10% more' },
   zoryana: { name: 'Shardfall', text: '5 falling shards, 400% each.', cd: 25, kind: 'fan', v: 4, n: 5, passive: 'Her gear counts 20% stronger' },
   kit: { name: 'Wire Mines', text: 'Drop 4 mines that burst for 250%.', cd: 14, kind: 'dash', v: 2.5, r: 160, passive: 'Pickup radius +15%' },
