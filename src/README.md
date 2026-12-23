@@ -8,7 +8,8 @@
 - `notices.ts`: the small notices: queue, pictures, gains, one button
 - `cards.ts`, `icons.ts`: pictures by name, hero cards, line icons. `pages.ts`: Book, Story page, Help. `guild.ts`: guild level, name, crest, portrait, Profile.
 - Screens with their own file: `market`, `heroes-grid`, `inventory`, `vaulthall`, `relics`, `neighbours`, `riftscreen`, `forge35`, `chest35`, `gifts`, `raids`, `duels`, `grow`. They reach the shared helpers through `ctx.ts` (`G`).
-- The run: `rift.ts` (rules), `foeai.ts` (how foes think), `room3d.ts` and `roomlife.ts` (the room), `foes3d.ts` (figures), `powerfx.ts`, `twists.ts`, `rooms.ts`.
+- Heroes by rarity: `skills.ts` (the six skills, numbers), `skillview.ts` (ladder, raising a hero), `perks.ts` (what weapons do), `sealed.ts` (raid ways that need a rarity).
+- The run: `rift.ts` (rules), `foeai.ts` (how foes think), `room3d.ts` and `roomlife.ts` (the room), `foes3d.ts` (figures), `powerfx.ts` and `arts.ts` (looks of superpowers; skills that work by themselves), `auras3d.ts` (rings, circles, domes of light), `twists.ts`, `rooms.ts`.
 - The Town: `town2d.ts` (painting, plots, labels), `plaza3d.ts` (live buildings), `towntypes.ts` (what main.ts may ask of it). Story player: `storyplayer.ts`, voice timings `storyvoice.ts`.
 - Pictures and models come from `art-src/`; each folder says how its files are made.
 

@@ -1,0 +1,39 @@
+/* v42: hero skills by rarity, raising a hero, weapon perks, the two ways of a raid. */
+/* the ladder: a rail in the colour of each rarity runs down the left, bright as far as the hero has come */
+.sk { margin: 0 0 12px; } .sk-h { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; } .sk-h h3, .rz h3 { margin: 0; font: 700 20px/1.1 var(--display); color: #f3ead8; }
+.sk-h span { font-size: 14px; color: #b9c2d3; } .sk-why { margin-left: auto; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #6fe9ff; font: 600 14px var(--ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sk ol, .rar ol { list-style: none; margin: 0; padding: 0; } .sk ol { border-radius: 14px; background: #10141d; overflow: hidden; }
+.sk li { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px 10px 16px; }
+.sk li + li { border-top: 1px solid #252d3b; } .sk li::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tc); } .sk li.off::before { opacity: .3; }
+.sk-i { display: grid; place-items: center; width: 44px; height: 44px; color: #ffd98a; } .sk-i img { width: 44px; height: 44px; object-fit: contain; }
+.sk li b { display: block; font: 700 16px/1.2 var(--ui); color: #fff; } .sk li p { margin: 2px 0 0; font-size: 14px; line-height: 1.4; color: #cdd4e0; } .sk li p span { color: #9fb0c6; white-space: nowrap; }
+.sk li small { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font: 600 13px var(--ui); color: color-mix(in srgb, var(--tc) 70%, #fff); }
+.sk li.off b { color: #b9c2d3; } .sk li.off p { color: #97a2b4; } .sk li.off .sk-i { filter: grayscale(1) brightness(.62); }
+.sk li.sk-super { background: linear-gradient(90deg, #1b2636, #10141d); }
+.sk li.new { animation: sk-open .9s ease-out; } @keyframes sk-open { 0% { background: color-mix(in srgb, var(--tc) 80%, #fff); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .sk li.new { animation: none; background: color-mix(in srgb, var(--tc) 22%, #10141d); } }
+.sk-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 8px 0 0; border-top: 1px solid #2f4a55; } .sk-line li { display: inline-flex; align-items: center; gap: 6px; font: 600 14px var(--ui); color: color-mix(in srgb, var(--tc) 55%, #fff); } .sk-line img { width: 26px; height: 26px; object-fit: contain; } .super .sk-next { grid-column: 1 / -1; margin: 0; padding-top: 8px; border-top: 1px solid #2f4a55; color: #cdd4e0; }
+/* raising: the frame carries the colour of what the hero becomes */
+.rz { margin: 0 0 12px; padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--tc) 9%, #141824); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 55%, #1b2330); } .rz h3 { color: color-mix(in srgb, var(--tc) 55%, #fff); }
+.rz-w { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 6px 0; font-size: 15px; color: #cdd4e0; font-variant-numeric: tabular-nums; } .rz-w b { color: #fff; } .rz-w b.up { color: #8fe08a; } .rz-n { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: #b9c2d3; }
+.rz .btn { width: 100%; min-height: 48px; margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
+/* what rarity gives */
+.rar li { position: relative; padding: 10px 12px 10px 16px; background: #10141d; } .rar li:first-child { border-radius: 14px 14px 0 0; } .rar li:last-child { border-radius: 0 0 14px 14px; } .rar li + li { border-top: 1px solid #252d3b; } .rar li::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tc); }
+.rar li.me { background: color-mix(in srgb, var(--tc) 16%, #10141d); } .rar-t { display: flex; align-items: center; gap: 10px; } .rar-t b { font: 700 17px var(--ui); color: color-mix(in srgb, var(--tc) 60%, #fff); } .rar-t > span:last-child { margin-left: auto; font: 600 14px var(--ui); color: #fff; }
+.rar li p { margin: 3px 0 0; font-size: 14px; line-height: 1.4; color: #cdd4e0; } .rar-n { display: flex; flex-wrap: wrap; gap: 0 14px; } .rar li .rar-n { color: #a9b4c6; } .rar .sh16-line { margin: 10px 0; }
+/* a weapon's perk */
+.pf { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #10141d; box-shadow: inset 4px 0 var(--tc); text-align: left; } .pf b { font: 700 15px var(--ui); color: color-mix(in srgb, var(--tc) 55%, #fff); } .pf p { margin: 2px 0 0; font-size: 15px; line-height: 1.4; color: #fff; } .pf small { display: block; margin-top: 5px; font-size: 13.5px; line-height: 1.4; color: #a9b4c6; }
+.pk-perk.pk-perk { display: block; color: #ffd98a; line-height: 1.35; }
+.ar ul.ar42 { grid-template-columns: 1fr; gap: 0; } .ar .ar42 li { grid-template-columns: 54px minmax(0, 1fr) auto; justify-items: start; align-items: center; gap: 12px; padding: 8px 0; text-align: left; } .ar42 li + li { border-top: 1px solid #2a3241; } .ar .ar42 li span { width: 54px; }
+.ar .ar42 b { display: block; font: 700 15px/1.2 var(--ui); color: #c9d0dc; } .ar .ar42 li.on b { color: #fff; } .ar42 small { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.35; color: #a9b4c6; } .ar42 li.on small { color: #ffd98a; } .ar42 em { font: 600 13px var(--ui); color: color-mix(in srgb, var(--tc) 60%, #fff); } .ar42 li.held em { padding: 3px 8px; border-radius: 6px; background: #ffc247; color: #2a1605; }
+/* the two ways of a raid */
+.wy { display: grid; gap: 8px; margin: 10px 0; } .wy-c { display: grid; gap: 6px; width: 100%; padding: 12px 14px; border: 2px solid #343c4b; border-radius: 14px; background: #11151e; color: #e9edf4; text-align: left; cursor: pointer; font-family: var(--ui); }
+.wy-c.on { border-color: #3fe6ff; background: #14222c; } .wy-c.seal { border-color: color-mix(in srgb, var(--tc) 45%, #2a3140); background: color-mix(in srgb, var(--tc) 8%, #11151e); } .wy-c.seal.on { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 20%, #11151e); } .wy-c.no { cursor: not-allowed; }
+.wy-c:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } .wy-t { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .wy-t b { font: 700 18px/1.1 var(--display); color: #f3ead8; } .wy-t small { font-size: 14px; color: #b9c2d3; white-space: nowrap; }
+.wy-b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .wy-b .mat-ic, .wy-b .mat-ic img, .wy-b .mat-ic svg { width: 26px; height: 26px; } .wy-b b { font: 600 15px var(--ui); } .wy-p { display: flex; align-items: center; gap: 10px; } .wy-p img { width: 40px; height: 40px; object-fit: contain; } .wy-p b { font: 600 15.5px/1.3 var(--ui); color: #fff; }
+.wy-c.no .wy-p img { filter: grayscale(.8) brightness(.7); } .wy-c.no .wy-p b { color: #c9d0dc; } .wy-n { font-size: 13.5px; line-height: 1.4; color: #b0bacb; } .wy-n .g17-pips { display: inline-flex; margin-right: 8px; vertical-align: 1px; }
+.hs-sk { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; } .hs-sk b { display: block; font-size: 14px; } .hs-sk small { font-size: 13px; line-height: 1.35; color: #b9c2d3; }
+.wy-tag.wy-tag { display: flex; align-items: center; gap: 6px; color: color-mix(in srgb, var(--tc) 60%, #fff); font-weight: 600; } .node-tag .wy-tag { justify-content: center; } .wy-tag .g17-pips { gap: 2.5px; } .wy-tag .g17-pips i { width: 5px; height: 5px; }
+.wy-p img.thin { rotate: 45deg; scale: 1.5; }
+/* on a phone the names on the map leave no room for words: the pips alone say the rarity */
+@media (max-width: 700px) { .node-tag .wy-tag span:not(.g17-pips) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

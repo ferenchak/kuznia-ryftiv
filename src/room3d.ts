@@ -17,6 +17,7 @@ import { bodyBox } from './model3d';
 import { load as loadGlb, normalise } from './model3d';
 import { roomLife } from './roomlife';
 import { powers3d, type PowKind, type Powers3D } from './powers3d';
+import { auras3d, type GlowKind } from './auras3d';
 import { loot3d, hallDoor, type LootKind, type Loot3D } from './loot3d';
 import { loadFoes, smithAt, type FigAct, type FoeFig } from './foes3d';
 
@@ -99,6 +100,8 @@ export interface Room3D {
    *  models have loaded (then the 2D layer draws it). k: size 0..1; tilt: 0 a coin lies flat, 1 it stands. */
   hasLoot: boolean; loot(kind: LootKind, x: number, y: number, h: number, k: number, spin: number, tilt: number): void;
   /** v37: a superpower's things at game (x, y), h game px up, `size` game px tall. hasPow is false until their models load. */
+  /** v42: a power's light (auras3d.ts) at game (x, y): radius r, `h` game px tall, `up` px above the floor; strands run to (x2, y2). */
+  glow(kind: GlowKind, hue: number, x: number, y: number, r: number, h: number, a: number, t: number, o?: { k?: number; n?: number; up?: number; x2?: number; y2?: number; up2?: number }): void;
   hasPow: boolean; pow(kind: PowKind, hue: number, x: number, y: number, h: number, size: number, yaw: number, pitch?: number, roll?: number): void;
   gate(down: number, lit: number, open: boolean, run: number): void;
   /** v35: a friend in the room this frame (20 the forge spirit, 21 the pale broker), its feet at game (x, y), `px` tall, looking
@@ -417,6 +420,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const bars = new THREE.Group(), barGeo = new THREE.BoxGeometry(0.055, 2.9, 0.055).translate(0, 1.45, 0), mBar = new THREE.MeshStandardMaterial({ color: 0x8a7440, roughness: 0.45, metalness: 0.8 }); mats.push(mBar);
   for (let i = 1; i < 5; i++) { const b = new THREE.Mesh(barGeo, mBar); b.position.set(gx0 + (gx1 - gx0) * i / 5, 0, wallFront - 0.2); bars.add(b); }
   scene.add(bars);
+  const auras = auras3d(scene); setTimeout(() => { if (!gone3) for (const m of auras.warm()) renderer.compile(m, camera, scene); }, 600);
   let pows: Powers3D | null = null, powKit: Awaited<typeof lootKitP> = null;
   void loadFoes(inkPx, 'powers').then(k => { if (!k) return; if (gone3) { k.dispose(); return; } powKit = k; pows = powers3d(scene, k); }).catch(() => { /* the 2D rings stay */ });
   let loot: Loot3D | null = null, door: ReturnType<typeof hallDoor> | null = null, lootKit: Awaited<typeof lootKitP> = null, gone3 = false;
@@ -992,6 +996,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     boom(x, y) { life.boom(X(x), Z(y)); },
     gate(down, lit, open, run) { gateRun = run; gateLit = lit; door?.set(1 - down); bars.position.y = (1 - down) * 2.75; bars.visible = !door && down > 0.02; mGateGlow.emissiveIntensity = open ? 0.2 + 0.5 * lit : 0; gateLight.intensity = open ? 2.5 + 6 * lit : 0.8; },
     get hasLoot() { return !!loot; },
+    glow(kind, hue, x, y, r, h, a, t, o) { const up = o?.up === undefined ? undefined : 0.05 + H(o.up);
+      auras.add(kind, { x: X(x), z: Z(y), rx: r / U, rz: r / (U * S), h: H(h), hue, a, t, k: o?.k, n: o?.n, y: up, x2: o?.x2 === undefined ? undefined : X(o.x2), z2: o?.y2 === undefined ? undefined : Z(o.y2), y2: o?.up2 === undefined ? undefined : 0.05 + H(o.up2) }); },
     get hasPow() { return !!pows; },
     pow(kind, hue, x, y, h, size, yaw, pitch = 0, roll = 0) { pows?.add(kind, hue, X(x), H(h), Z(y), H(size), yaw, pitch, roll); },
     loot(kind, x, y, h, k, spin, tilt) { loot?.add(kind, X(x), H(h), Z(y), k, spin, tilt); },
@@ -1008,7 +1014,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (chestMixer && chestOpenNow) chestMixer.update(1 / 60);
       if (chest?.visible && (chestOpenNow ? chestT < 2.5 : true)) chestPose(chestOpenNow ? (performance.now() - chestT0) / 1000 : -1);
       if (!rmFlicker) { const t = t0 / 1000; for (const c of sconces) { const k = 1 + 0.07 * Math.sin(t * 9 + c.ph) + 0.05 * Math.sin(t * 23 + c.ph * 2); c.l.intensity = c.i0 * k; } }
-      life.tick(t0 / 1000, gateRun, gateLit); loot?.flush(rmFlicker ? 0 : t0 / 1000); pows?.flush();
+      life.tick(t0 / 1000, gateRun, gateLit); loot?.flush(rmFlicker ? 0 : t0 / 1000); pows?.flush(); auras.flush();
       if (!document.hidden && !lost) { pace(); renderer.render(scene, camera); }
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
@@ -1016,7 +1022,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     debug: () => ({ dist, fz, zLo, zHi, inset, pos: camera.position.toArray(), aspect, scene, camera }),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms: +ms.toFixed(2) }),
     dispose() {
-      if (disposed) return; disposed = true; gone3 = true; loot?.dispose(); door?.dispose(); lootKit?.dispose(); pows?.dispose(); powKit?.dispose();
+      if (disposed) return; disposed = true; gone3 = true; loot?.dispose(); door?.dispose(); lootKit?.dispose(); auras.dispose(); pows?.dispose(); powKit?.dispose();
       ro.disconnect(); actor?.dispose(); mate?.dispose();
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
       for (const r of [...figRecs.values(), ...freeFigs]) { r.f.dispose(); r.ringMat.dispose(); } for (const n of npcs.values()) n.f.dispose(); foeKit?.dispose();
