@@ -9,7 +9,7 @@
    ===================================================================== */
 .riftside.t3on { background: #0b0d14; }
 .riftside.t3on .t3.t2d-on::after { background: linear-gradient(180deg, #0b0d1466, transparent 8%, transparent 90%, #0b0d1499); }
-.t2d { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.t2d { position: absolute; inset: 0; background: center / 100% 100% no-repeat; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .t2d:active { cursor: grabbing; }
 .t2w { position: absolute; left: 0; top: 0; will-change: transform; }
 .t2w.ease { transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
@@ -28,9 +28,6 @@
 .t2b.st-empty:not(.k-npc) { opacity: .45; filter: grayscale(.7) brightness(.75) sepia(.2) drop-shadow(0 0 .7px #120b07); }
 .t2b.st-building { filter: saturate(.55) sepia(.2) brightness(.82) drop-shadow(0 0 .7px #120b07) drop-shadow(0 9px 7px #000a); }
 .t2b.hov, .t2b.t2on { filter: saturate(.75) sepia(.2) brightness(.98) contrast(.95) drop-shadow(0 0 .7px #120b07) drop-shadow(0 0 10px #2bd4c866) drop-shadow(0 9px 7px #000a); }
-.t2b.v29 { filter: brightness(.9) saturate(.92) drop-shadow(0 7px 6px #000b); }
-.t2b.v29.st-building { filter: saturate(.6) brightness(.78) drop-shadow(0 7px 6px #000b); }
-.t2b.v29.hov, .t2b.v29.t2on { filter: brightness(1) drop-shadow(0 0 10px #2bd4c866) drop-shadow(0 7px 6px #000b); }
  /* v30: a live plaza carries its own painted light and ground shadow, so it takes no filter (it redraws 30 times a second) */
 .t2b.live { filter: none; aspect-ratio: 1; }
 .t2p { pointer-events: none; display: block; }
@@ -43,7 +40,7 @@
 .t2scaf { position: absolute; translate: 0 -100%; pointer-events: none; }
 .t2scaf.fall { animation: t2fall .65s cubic-bezier(.5, 0, .9, .6) forwards; }
 @keyframes t2fall { to { opacity: 0; transform: translateY(16%) scaleY(.72); } }
-.t2barge { position: absolute; left: 0; top: 0; width: calc(var(--pw) * .46); aspect-ratio: 1; background: url(/img/v32/barge.webp?v=1) 0 0 / 1600% 100%; pointer-events: none; will-change: transform; }
+.t2barge { position: absolute; left: 0; top: 0; width: calc(var(--pw) * .46); aspect-ratio: 1; background: url(/img/v45/barge.webp?v=1) 0 0 / 800% 100%; pointer-events: none; will-change: transform; }
 .t2scaf.gone, .t2barge.gone { display: none; }
 .t2b.live.st-building { filter: saturate(.75) brightness(.86); }
 .t2b.live.hov, .t2b.live.t2on { filter: brightness(1.08); }
@@ -60,9 +57,14 @@
 
 /* the pads that land opens, and the mist that still covers the ones to come */
 .t2pad, .t2fog, .t2mk, .t2ring { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); translate: -50% -50%; }
-.t2pad { width: calc(var(--pw) * .62); aspect-ratio: 400 / 224; background: url(/img/v29/pad.webp?v=1) center / contain no-repeat; filter: brightness(.95); }
+.t2pad { width: calc(var(--pw) * .62); aspect-ratio: 420 / 221; background: url(/img/v45/pad.webp?v=1) center / contain no-repeat; filter: brightness(.95); }
 .t2pad.big { width: calc(var(--pw) * .9); }
-.t2pad.free { opacity: .55; filter: brightness(.8) saturate(.7); }
+.t2pad.free { opacity: .8; filter: brightness(.9); }
+.t2pad.free:not(.fresh) { display: none; }
+.t2-moving .t2pad.free { display: block; }
+/* the shade under each building: the moon stands upper left */
+.t2sh { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); width: calc(var(--pw) * var(--w) * 1.42); aspect-ratio: 1 / .62; translate: -44% -40%; background: radial-gradient(closest-side, #05060cd0 52%, #05060c80 72%, #05060c00); }
+.t2sh.big { translate: -45% -36%; }
 .t2fog { width: calc(var(--pw) * .8); aspect-ratio: 2 / 1; border-radius: 50%; filter: blur(6px);
   background: radial-gradient(closest-side, #b4a8d848, #6f63a024 55%, transparent); animation: t2fog 9s ease-in-out infinite alternate; }
 .t2fog.big { width: calc(var(--pw) * 1.05); }
@@ -75,6 +77,7 @@
 @keyframes t2bob { to { transform: translateY(-7px); } }
 @keyframes t2dock { 0% { translate: calc(var(--dx) * 4) calc(var(--dy) * 4); filter: brightness(.5) saturate(.65); } 78% { translate: calc(var(--dx) * -.12) calc(var(--dy) * -.12); filter: none; } 100% { translate: 0 0; } }
 .t3 .plaque.landq { gap: 5px; }
+@media (max-width: 480px) { .t3 .plaque.landq { flex-direction: column; gap: 0; } }
 
 /* move: every plot the building can take; a taken one swaps */
 .t2mk { width: calc(var(--pw) * 1.02); aspect-ratio: 1 / var(--fl); border-radius: 50%; border: 2.5px dashed #2bd4c8; box-shadow: 0 0 14px #2bd4c866, inset 0 0 14px #2bd4c844; }
@@ -106,3 +109,7 @@
 
 /* the Temple's button once filled a tile (.vault-obj): here its plaque sits centred under the building like the rest */
 .t3 .t3l .tb.vault-obj { position: absolute; width: max-content; }
+/* a closed place says which Keep level opens it; an open plot's Build is a small brass button */
+.t3l .lockpin:has(small) { display: inline-flex; align-items: center; gap: 4px; width: auto; height: 22px; padding: 0 8px 0 6px; border-radius: 11px; }
+.t3l .lockpin small { font: 600 13px/22px var(--ui); color: #e6e9f0; white-space: nowrap; }
+.t3 .t3l .plaque small:not(.landq small) { background: #f0b545; color: #1c1206; border-radius: 6px; padding: 2px 8px; font-weight: 700; }
