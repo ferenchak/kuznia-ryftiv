@@ -11,6 +11,10 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="preload" href="/fonts/grenze-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/chakra-petch-500.woff2" as="font" type="font/woff2" crossorigin />
+  <script>
+    // The Town's painting is the largest thing on the first screen: ask for it before the code arrives (same choice as pickLook in town2d.ts).
+    if (!location.hash || location.hash === '#home') { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high'; l.href = '/img/v29/town-' + (innerWidth / (innerHeight - 63) >= 1.05 ? 'wide' : 'tall') + '.webp?v=2'; document.head.append(l); }
+  </script>
 </head>
 <body>
   <div id="app"></div>

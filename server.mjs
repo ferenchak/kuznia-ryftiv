@@ -150,7 +150,7 @@ createServer(async (req, res) => {
       file = join(root, 'index.html');
     }
     // the 3D models and their pictures carry a version in their query, so a browser keeps them until it changes
-    await send(res, file, url.startsWith('/assets/') || url.startsWith('/fonts/') || (/^\/(models\/(plaza|foes)|audio\/sfx|img\/(v29|v3[0158]))\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), /\bgzip\b/.test(req.headers['accept-encoding'] || ''), String(req.headers.range || ''));
+    await send(res, file, url.startsWith('/assets/') || url.startsWith('/fonts/') || (/^\/(models\/(plaza|foes)|audio\/sfx|img\/(v29|v3[0-9]|v40))\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), /\bgzip\b/.test(req.headers['accept-encoding'] || ''), String(req.headers.range || ''));
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('Riftforge listening on', process.env.PORT || 3000, 'art:', ART_DIR);

@@ -127,3 +127,28 @@ html body .gt.hero.chief .g17-name { font-size: 20px; } .gt.hero.chief .g17-pw {
 @media (max-width: 640px) { .hc16-stage.m3d { height: min(32vh, 272px); } }
 /* the first hint of a run stands in the lower third, clear of the door and the foes */
 html body .holdrun .hr-top.r13.delve ~ .hr-hint { top: auto; bottom: 24%; max-width: min(84%, 420px); text-wrap: balance; }
+
+/* ---------- batch 3 ---------- */
+/* A building's sheet opens on the place itself, large, at night with its own light; what it does and costs stands under it. */
+.bs-stage { position: relative; height: clamp(150px, 27dvh, 240px); margin: -16px -16px 0; width: calc(100% + 32px); overflow: hidden; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; display: grid; place-items: end center; background: radial-gradient(58% 60% at 50% 66%, #5a4376 0, #2a2443 48%, #131826 100%); box-shadow: inset 0 -1px 0 #3a4252; }
+.bs-stage > img, .bs-stage > .art { position: absolute; left: 0; bottom: -7%; width: 100%; height: 112%; max-width: none; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 14px 12px #000a); } .bs-stage.plan > :is(img, .art) { filter: brightness(.55) saturate(.5); }
+.bs-then { position: absolute; right: 12px; bottom: 10px; margin: 0; padding: 4px 6px 5px; border-radius: 12px; background: #11141ce6; box-shadow: inset 0 0 0 1px #3fe6ff77; text-align: center; font: 600 13px/1.2 var(--ui); color: #9fe9f4; } .bs-then img { display: block; width: 62px; height: 62px; margin: 0 auto; }
+html body .bsheet.v16 .bs-top { display: block; padding: 0; } .bsheet.v16 .bs-what { font-size: 15px; } .bsheet.v16 .bs-lvl { font-size: 16px; } .bsheet.v16 .x { z-index: 2; }
+/* Today's tasks: the casket they fill stands over them */
+.tk-prize { display: flex; align-items: center; gap: 14px; padding: 6px 14px 6px 6px; border-radius: 16px; background: radial-gradient(40% 90% at 20% 60%, #57408a 0, #0000 100%), #171c2a; box-shadow: inset 0 0 0 1px #4b3f63; }
+.tk-prize .gd-box { flex: none; width: 104px; height: 104px; background-image: url(/img/v40/gift-big.webp?v=1); } .tk-prize p { margin: 0; font: 500 15px/1.4 var(--ui); color: #c6cad6; } .tk-prize b { display: block; font: 400 21px/1.2 var(--display); color: #f3ead8; } .tk-prize.now { background: radial-gradient(40% 90% at 20% 60%, #a87734 0, #0000 100%), #1f1b20; box-shadow: inset 0 0 0 1px #c9a15a; }
+.sh16-line.find { color: #a9b0bd; font-size: 14px; } .hc16.lk .hc16-info { display: grid; gap: 12px; align-content: start; } .hc16.lk .hc16-info > * { margin: 0; }
+.story-play .sp-after { margin: 0; font: 600 16px/1.35 var(--ui); color: #e6c27e; } .story-play .sp-after:empty { display: none; }
+.panel.bsheet.v16 { scrollbar-gutter: auto; scrollbar-width: none; } .bsheet.v16 .bs-act .ec-link + .bs-move, .bsheet.v16 .bs-move { margin-top: -10px; }
+/* The end of a run: the hero stands in the floor they reached; the way through its rooms is the line under them. */
+html body .panel.holdres { padding: 0 16px 16px; scrollbar-gutter: auto; scrollbar-width: none; }
+.hres-stage { position: relative; height: clamp(170px, 30dvh, 260px); margin: 0 -16px 14px; width: calc(100% + 32px); overflow: hidden; display: grid; align-items: end; border-radius: 14px 14px 0 0; background: linear-gradient(#0c101a33, #0c101a00 30%, #141a27f2 92%), var(--fl) 50% 40% / cover no-repeat #141826; }
+.hres-stage.won { background: radial-gradient(50% 60% at 50% 60%, #ffc24755, #0000 100%), linear-gradient(#0c101a11, #0c101a00 30%, #141a27f2 92%), var(--fl) 50% 40% / cover no-repeat #141826; } .hres-stage.fell { filter: saturate(.55); }
+.hres-stage .hres-hero { position: absolute; left: 0; right: 0; bottom: 15%; width: 100%; height: 80%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 10px 10px #000b); } .hres-stage.fell .hres-hero { filter: brightness(.6) drop-shadow(0 10px 10px #000b); }
+html body .hres-stage h2 { position: relative; margin: 0; padding: 0 16px 16px; text-align: center; text-wrap: balance; background: none; color: #f0c987; -webkit-text-fill-color: currentColor; filter: none; text-shadow: 0 2px 2px #0c101a, 0 0 12px #0c101a, 0 0 4px #0c101a; }
+.hres-way { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: #333d52; } .hres-way i { display: block; height: 100%; background: #3fe6ff; } .won .hres-way i { background: #ffc247; }
+/* a locked button is flat slate with readable words; the way out beside it leads */
+html body :is(.bsheet, .tsheet) .btn.big:disabled { background: #293041; color: #c3cad8; border: 1px solid #46516b; box-shadow: none; opacity: 1; filter: none; text-shadow: none; font-size: 16px; }
+.panel.tsheet, .panel.hero, .panel.lock, .panel:has(> .hc16) { scrollbar-gutter: auto; } .hc16.lk { padding-bottom: calc(6px + var(--safe-b, 0px)); }
+.holdres .haul-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .holdres .haul-grid .htile { flex: 0 1 calc((100% - 20px) / 3); } @media (min-width: 700px) { .holdres .haul-grid .htile { flex-basis: calc((100% - 40px) / 5); min-width: 88px; } }
+@media (max-height: 720px) { .bs-stage { height: 118px; } .bs-then { right: auto; left: 12px; } .bsheet.v16 .bs-act { position: sticky; bottom: -16px; z-index: 1; margin: 0 -16px -16px; padding: 10px 16px 14px; background: linear-gradient(#1a203000, #1a2030 16%); } }
