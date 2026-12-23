@@ -423,27 +423,27 @@ export function createTown(opts: TownOpts): Town | null {
     // a small place's name keeps off its big neighbours' walls
     const bodies = [...spr.values()].filter(o => o.def && o.def !== WELL && o.key !== 'keep' && !o.el.classList.contains('gone')).map(o => { const b = o.el.getBoundingClientRect(); return { key: o.key, box: new DOMRect(b.left + b.width * 0.3, b.top + b.height * 0.3, b.width * 0.4, b.height * 0.5) }; });
     const rows = [...labels.values()].filter(el => !el.classList.contains('off') && !el.querySelector('.tapq:not(.has-take)')).sort((a, b) => rank(b) - rank(a) || +b.dataset.y! - +a.dataset.y!);
-    for (const el of labels.values()) el.classList.remove('hid', 'mini', 'sm', 'two', 'bare');
-    const place = (el: HTMLElement): boolean => {
+    for (const el of labels.values()) el.classList.remove('hid', 'mini', 'sm', 'two', 'bare', 'over');
+    const place = (el: HTMLElement, over = false): boolean => {
       const parts = [...el.querySelectorAll<HTMLElement>(':scope > .tb > .plaque, :scope > .tb > .lockpin, :scope > .tb > .npcpin, :scope > .tb > .btag')].map(e => e.getBoundingClientRect());
       if (!parts.length) return true;
       const l0 = Math.min(...parts.map(r => r.left)), r0 = Math.max(...parts.map(r => r.right)), t = Math.min(...parts.map(r => r.top)), b = Math.max(...parts.map(r => r.bottom));
       const dx = Math.max(0, cv.left + 8 - l0) - Math.max(0, r0 - (cv.right - 8));
       const boxAt = (ox: number, oy: number) => new DOMRect(l0 + dx + ox, t + oy, r0 - l0, b - t);
-      const free = (bx: DOMRect) => !boxes.some(o => hit(bx, o, -4)) && !((SMALL.has(el.dataset.pick!) || (phone && MINOR.has(el.dataset.pick!))) && bodies.some(o => o.key !== el.dataset.pick && hit(bx, o.box, 0))) && !blockers.some(o => hit(bx, o, 0));
-      const cands: P[] = [[0, 0], [0, 7], [0, -9], [-14, 0], [14, 0], [-26, 0], [26, 0], [-14, 8], [14, 8], [-26, 8], [26, 8], [0, 14]]; // a label never leaves its own building
+      const free = (bx: DOMRect) => !boxes.some(o => hit(bx, o, -4)) && !(!over && (SMALL.has(el.dataset.pick!) || (phone && MINOR.has(el.dataset.pick!))) && bodies.some(o => o.key !== el.dataset.pick && hit(bx, o.box, 0))) && !blockers.some(o => hit(bx, o, 0));
+      const cands: P[] = [[0, 0], [0, 7], [0, -9], [-14, 0], [14, 0], [-26, 0], [26, 0], [-14, 8], [14, 8], [-26, 8], [26, 8], [0, 14], [0, 20], [0, 26], [14, 22], [-14, 22], ...(over && phone && el.dataset.pick === 'beacon' ? [[0, -72], [10, -76], [0, -82]] as P[] : [])]; // a label never leaves its own building
       const fitc = cands.find(([ox, oy]) => l0 + dx + ox >= cv.left + 2 && r0 + dx + ox <= cv.right - 2 && free(boxAt(ox, oy)));
       if (!fitc) return false;
       if (dx || fitc[0] || fitc[1]) el.style.transform = `translate3d(${+el.dataset.x! + Math.round(dx + fitc[0])}px,${+el.dataset.y! + fitc[1]}px,0)`;
       boxes.push(boxAt(...fitc)); return true;
     };
-    // no room for the name: on phones a smaller name, then the same on two lines, then without its level; last the level chip alone, on the same spot (the sheet names it on tap).
+    // no room for the name: on phones a smaller name, then the same on two lines, then over its own roof; last the level chip alone, on the same spot (the sheet names it on tap).
     // on a full island the small places start from the smaller name, unless they ask for something or the player zooms in
     const tight = phone && landNow() > 0 && zoom < 1.25;
     for (const el of rows) {
       const small = tight && SMALL.has(el.dataset.pick!) && !el.querySelector('.plaque small, .has-take');
-      const tries = [...(small ? [] : ['']), ...(phone ? ['sm', 'sm two', 'sm two bare'] : []), 'mini', 'hid'];
-      for (const c of tries) { el.classList.remove('sm', 'two', 'bare', 'mini'); if (c) el.classList.add(...c.split(' ')); if (c === 'hid' || ((c !== 'mini' || el.querySelector('.plaque i, .plaque small')) && place(el))) break; }
+      const tries = [...(small ? [] : ['']), ...(phone ? ['sm', 'sm two', 'sm over'] : ['over']), 'mini', 'hid']; // 'over': its name may touch a neighbour's wall before it is lost
+      for (const c of tries) { el.classList.remove('sm', 'two', 'bare', 'mini', 'over'); if (c) el.classList.add(...c.split(' ')); if (c === 'hid' || ((c !== 'mini' || el.querySelector('.plaque i, .plaque small')) && place(el, c.endsWith('over')))) break; }
     }
   }
 
