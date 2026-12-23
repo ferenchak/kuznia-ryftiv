@@ -48,7 +48,7 @@
   .riftside.t3on .hubq.left { left: max(6px, env(safe-area-inset-left)); }
   .riftside.t3on .hubq .qb .qb-sock { width: 48px; height: 48px; border-width: 2.5px; }
   .riftside.t3on .hubq .qb .qb-ic { width: 40px; height: 40px; }
-  .riftside.t3on .hubq .qb .qb-svg svg { width: 22px; height: 22px; }
+  
   .riftside.t3on .hubq .qb-l { position: relative; z-index: 1; margin-top: 7px; padding: 0; border: 0; background: none; font: 600 12px/13px var(--ui); color: #e6e9f0; white-space: nowrap;
     text-shadow: 0 1px 0 #0b0d14, 0 0 4px #0b0d14, 0 0 8px #0b0d14; }
   .riftside.t3on .t3 { --t3-top: 4px; --t3-left: 60px; --t3-right: 6px; --t3-bottom: 150px; }

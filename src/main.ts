@@ -17,6 +17,8 @@ import { evAlert, fightAlert, loot, mapView, pickRift, raidAlert, raidDone, raid
 // v16 economy: energy, Minisol, upgrades, gifts and sent raids live in their own modules (see econ.ts).
 import { ART, LIVE_THUMB, cardHTML, heroArt, heroCut, img, itemImg, matImg } from './cards';
 import { ICON, TABS, TAB_NAME, svg, type Tab } from './icons';
+import { toast, type Gain } from './notices';
+import { glassIcon } from './econ';
 import { bookView, faqView, storyView } from './pages';
 import { S, dayKey, localDay, pick, rnd, save, type Daily, type Hero, type Item, uidGen } from './state';
 import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent, boltIcon } from './econ';
@@ -41,7 +43,7 @@ import './pair36.css';
 import './story36.css';
 import './up37.css';
 import './v40.css';
-import { storyPlayer } from './storyplayer';
+import { storyPlayer, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
 import { G, type Ctx as Ctx16 } from './ctx';
@@ -118,22 +120,6 @@ const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch {
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
 // v18: toasts queue and show one at a time (several at once stacked over the screen title).
-const toastQ: [string, 'ok' | 'warn' | 'epic'][] = []; let toastOn = false;
-function toast(msg: string, kind: 'ok' | 'warn' | 'epic' = 'ok') {
-  if (toastQ.some(q => q[0] === msg)) return;
-  const at = kind === 'epic' ? -1 : toastQ.findIndex(q => q[1] === 'epic'); // news waits, an answer to a tap does not
-  toastQ.splice(at < 0 ? toastQ.length : at, 0, [msg, kind]); if (!toastOn) nextToast();
-}
-function nextToast() {
-  // v18: no toast over a run's HUD; they wait until the run screen is gone.
-  if (toastQ.length && document.querySelector(toastQ[0][1] === 'epic' ? '.holdrun, .co-ov, .fg-duel, .modal' : '.holdrun, .co-ov, .fg-duel, .modal .du')) { toastOn = true; setTimeout(nextToast, 800); return; }
-  const q = toastQ.shift(); if (!q) { toastOn = false; return; } toastOn = true;
-  const t = document.createElement('div');
-  t.className = `toast ${q[1]}`; t.textContent = q[0]; t.setAttribute('role', 'status');
-  document.body.appendChild(t);
-  const life = toastQ.length ? 2200 : 3400;
-  setTimeout(() => t.classList.add('out'), life); setTimeout(() => { t.remove(); nextToast(); }, life + 450);
-}
 
 const chapterOpen = (id: string) => ({
   night: true, firstcraft: S.items.length > 0, firstraid: !!S.flags.raid, lanterns: !!S.flags.squad,
@@ -148,7 +134,7 @@ function checkChapters() {
   if (!nu.length) return;
   S.seenCh.push(...nu.map(c => c.id)); save();
   if (holdingToasts && nu.length === 1 && nu[0].id === 'skip') return; // the floor 10 result offers it with its own Read button
-  setTimeout(() => toast(nu.length > 1 ? `${nu.length} new chapters in Story, starting with "${nu[0].title}".` : `New chapter: "${nu[0].title}". Open Story to read it.`, 'epic'), 900);
+  setTimeout(() => toast(nu.length > 1 ? `${nu.length} new chapters. First: ${nu[0].title}` : `New chapter: ${nu[0].title}`, 'epic', { pic: storyPoster(nu[0].id), wide: true, act: { label: 'Listen', run: () => openStory(nu[0].id) } }), 900);
 }
 
 // In the desktop stage the game runs in a same-origin frame (boot.ts); keep the address bar's #tab in step.
@@ -408,12 +394,14 @@ function upgrade(id: BId) {
   S.builds!.push({ id, starts: Date.now(), ends: Date.now() + bTime(id, next) });
   save(); sfx('build'); track('building_started', { building: id, level: next });
 }
+/** The plaza still of a building at its present look; undefined where there is only the older painting. */
+const bPic = (id: BId) => id === 'keep' || LIVE_THUMB.has(id) ? (id === 'keep' ? `/img/v30/plaza-keep${stageOf(Math.max(1, bl(id)))}.webp?v=1` : id === 'furnace' ? '/img/v30/plaza-furnace.webp?v=3' : `/img/v31/plaza-${id}.webp?v=3`) : undefined;
 function finishBuild(id: BId, quiet = false) {
   const b = building(id); if (!b || Date.now() < b.ends) return;
   S.builds = S.builds!.filter(x => x !== b); S.bld![id] = bl(id) + 1;
   if (id === 'sluice' && bl(id) === 1) S.sluiceAt = Date.now();
   save(); sfx('done'); track('building_upgraded', { building: id, level: bl(id) });
-  if (!quiet) toast(`${bDef(id).name} reached level ${bl(id)}.`, 'epic');
+  if (!quiet) toast(`${bDef(id).name} reached level ${bl(id)}`, 'epic', { pic: bPic(id), act: tab === 'home' ? undefined : { label: 'See it', run: () => go('home') } });
 }
 // The Ore Sluice fills while you are away, up to 8 hours.
 function sluiceStore() {
@@ -465,7 +453,7 @@ function buildingSheet(id: BId) {
     : toKeep ? `<p class="bs-max">${shut ? `Opens at Keep level ${d.opens}` : `Level ${next} needs Keep level ${next}`}. Yours is ${bl('keep')}.</p><button class="btn primary big" id="b-keep">Go to the Keep</button>`
     : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>${lack ? `<button class="btn teal" id="b-run">Start a run for it</button>` : ''}`;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="bs-stage${l ? '' : ' plan'}">${id === 'keep' || LIVE_THUMB.has(id) ? `<img src="${id === 'keep' ? `/img/v30/plaza-keep${stageOf(l)}.webp?v=1` : id === 'furnace' ? '/img/v30/plaza-furnace.webp?v=3' : `/img/v31/plaza-${id}.webp?v=3`}" alt="" decoding="async">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', '', '')}
+    <div class="bs-stage${l ? '' : ' plan'}">${id === 'keep' || LIVE_THUMB.has(id) ? `<img src="${bPic(id)}" alt="" decoding="async">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', '', '')}
       ${id === 'keep' && !max && stageOf(next) > stageOf(l) ? `<figure class="bs-then"><img src="/img/v30/keep-thumb${stageOf(next)}.webp?v=1" alt=""><figcaption>Level ${next}</figcaption></figure>` : ''}</div>
     <div class="bs-top"><div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}${!max && l && !LIVE_THUMB.has(id) && stageOf(next) > stageOf(l) ? '<span class="bs-look">New look at the next level</span>' : ''}</p>
       <p class="bs-what">${BUILD_WHAT[id] ?? d.what.split('. ')[0].replace(/\.?$/, '.')}</p></div></div>
@@ -966,26 +954,32 @@ function claimMilestone(id: string) {
   save(); sfx('coin'); buzz(30);
   const b = document.querySelector<HTMLElement>(`[data-ms="${id}"]`);
   if (b && !reduced()) { b.classList.add('pop'); setTimeout(render, 650); } else render();
-  toast(m.ore ? `+${m.oreN ?? 1} Rare ${ELEMENTS[m.ore].name}` : [m.gold && `+${m.gold} gold`, m.dust && `+${m.dust} dust`, m.glass && `+${m.glass} Minisol`].filter(Boolean).join(', '));
+  toast('Room chest', 'ok', { gains: gainsOf(m.gold, m.dust, m.glass, m.ore ? m.oreN ?? 1 : 0, m.ore) });
 }
+/** Coins, dust, Minisol and ore as notice pictures; zeros are left out. */
+const gainsOf = (gold = 0, dust = 0, glass = 0, ore = 0, el: El = 'iron'): Gain[] => [
+  { icon: '<i class="coin"></i>', n: gold, name: 'gold' }, { icon: '<i class="dust"></i>', n: dust, name: 'dust' },
+  { icon: glassIcon(20), n: glass, name: 'Minisol' }, { icon: matImg(el), n: ore, name: `Rare ${ELEMENTS[el].name}` },
+].filter(g => g.n > 0);
 // Collect all: patrol, ready floor chests and finished builds in one tap; a finished raid or expedition opens its haul after.
 function collectAll() {
-  const c = collectables(), hs = holdState(); let gold = 0, dust = 0, ore = 0;
+  const c = collectables(), hs = holdState(); let gold = 0, dust = 0;
   if (c.ph.gold || c.ph.dust) { const pg = capGold(c.ph.gold); S.gold += pg; S.dust = (S.dust ?? 0) + c.ph.dust; hs.patrol = Date.now(); gold += pg; dust += c.ph.dust; }
-  let glass = 0;
-  for (const id of c.ms) { const m = payMs(id); if (m) { gold += m.gold; dust += m.dust; glass += m.glass ?? 0; if (m.ore) ore += m.oreN ?? 1; } }
+  let glass = 0; const ores: Partial<Record<El, number>> = {};
+  for (const id of c.ms) { const m = payMs(id); if (m) { gold += m.gold; dust += m.dust; glass += m.glass ?? 0; if (m.ore) { ores[m.ore] = (ores[m.ore] ?? 0) + (m.oreN ?? 1); } } }
   for (const b of c.builds) finishBuild(b.id, true);
   const raids = c.qr ? collectAllRaids() : [];
   save(); sfx('coin'); buzz(30); track('collect_all', { chests: c.ms.length, builds: c.builds.length, raid: c.raid, raids: raids.length });
-  const parts = [gold && `+${gold} gold`, dust && `+${dust} dust`, glass && `+${glass} Minisol`, ore && `+${ore} Rare ore`, c.builds.length && `${c.builds.length} ${c.builds.length === 1 ? 'upgrade' : 'upgrades'} done`, raids.length && `${raids.length} ${raids.length === 1 ? 'raid' : 'raids'} back`].filter(Boolean);
-  render(); if (parts.length) toast(parts.join(', '));
+  const parts = [c.builds.length && `${c.builds.length} ${c.builds.length === 1 ? 'upgrade' : 'upgrades'} done`, raids.length && `${raids.length} ${raids.length === 1 ? 'raid' : 'raids'} back`].filter(Boolean);
+  const gains = [...gainsOf(gold, dust, glass), ...(Object.entries(ores) as [El, number][]).flatMap(([el, k]) => gainsOf(0, 0, 0, k, el))];
+  render(); if (parts.length || gains.length) toast(parts.length ? parts.join(', ') : 'Collected', 'ok', { gains });
   if (c.raid) loot(); else if (c.exped) takeExped();
 }
 function quickPatrol() {
   if (!spendEnergy(RUN_COST)) { energySheet(); return; }
   const r = patrolRate(), g = capGold(Math.round(r.gold * QUICK_PATROL / 3600_000)), du = Math.round(r.dust * QUICK_PATROL / 3600_000);
   S.gold += g; S.dust = (S.dust ?? 0) + du; save(); sfx('coin'); track('quick_patrol', { gold: g });
-  render(); toast(`Quick patrol: +${g} gold, +${du} dust`);
+  render(); toast('An hour of patrol', 'ok', { gains: gainsOf(g, du) });
 }
 // ---------- Hold the Rift ----------
 // One hero against endless waves. Energy limits rewarded runs; without enough you can still practise.
@@ -1713,9 +1707,17 @@ function gearPicker(hid: string, slot: string) {
   const who = S.heroes.find(h => h.id === hid) ?? gearHero(); if (!who) return;
   const cur = kit(who)[slot];
   const free = S.items.filter(x => x.slot === slot && !listed(x.id) && canWear(x, who)).sort((a, b) => itemPower(b) - itemPower(a));
-  const m = modal(`<div class="panel picker"><h2>${SlotName(slot)} for ${who.name.split(',')[0]}</h2>
-    <div class="pick-list">${free.map(x => `<button class="pick ${x.id === cur ? 'on' : ''}" data-pick="${x.id}" style="--rc:${RARITY_COLOR[x.rarity]}">${itemImg(x.icon, 'eq-ic')}<span><b>${x.name}${x.serial ? ' #' + x.serial : ''}</b><small>+${itemPower(x)} power, ${RARITY[x.rarity]}${wearerOf(x.id) && wearerOf(x.id) !== who ? `, worn by ${wearerOf(x.id)!.name.split(',')[0]}` : ''}</small></span></button>`).join('') || `<p class="muted">No ${slotName(slot)} yet. Forge one: the Book shows which mixes make ${slot === 'armor' ? 'armour' : 'a ' + slot}.</p>`}
-    ${cur ? '<button class="pick none" data-pick="">Unequip</button>' : ''}</div><button class="btn ghost" id="ok">Close</button></div>`);
+  const worn = free.find(x => x.id === cur), base = worn ? itemPower(worn) : 0;
+  // Every piece says what it would change for this hero; the strongest one nobody wears leads.
+  const best = free.find(x => !wearerOf(x.id) && itemPower(x) > base)?.id;
+  const row = (x: Item) => {
+    const d = itemPower(x) - base, by = wearerOf(x.id), other = by && by !== who ? by.name.split(',')[0] : '';
+    return `<button class="pick ${x.id === best ? 'best' : ''}" data-pick="${x.id}" style="--rc:${RARITY_COLOR[x.rarity]}">${itemImg(x.icon, 'eq-ic')}<span><b>${x.name}${x.serial ? ' #' + x.serial : ''}</b><small>${RARITY[x.rarity]}${other ? `, ${other} wears it` : x.id === best ? '<span class="pk-best">Strongest free</span>' : ''}</small></span><em class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}<small>power</small></em></button>`;
+  };
+  const rest = free.filter(x => x !== worn);
+  const m = modal(`<div class="panel picker"><button class="iconbtn x" id="ok" aria-label="Close">${svg(ICON.close, 18)}</button><h2>${SlotName(slot)} for ${who.name.split(',')[0]}</h2>
+    ${worn ? `<div class="pk-now" style="--rc:${RARITY_COLOR[worn.rarity]}">${itemImg(worn.icon, 'eq-ic')}<span><small>Worn now</small><b>${worn.name}${worn.serial ? ' #' + worn.serial : ''}</b><small>+${itemPower(worn)} power, ${RARITY[worn.rarity]}</small></span><button class="btn sm" data-pick="">Take off</button></div>` : ''}
+    ${rest.length ? `<div class="pick-list">${rest.map(row).join('')}</div>` : `<p class="muted">${worn ? `No other ${slotName(slot)} fits ${who.name.split(',')[0]} yet.` : `No ${slotName(slot)} yet.`} Forge one: the Book shows which mixes make ${slot === 'armor' ? 'armour' : 'a ' + slot}.</p>`}</div>`);
   m.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => {
     const it = S.items.find(x => x.id === b.dataset.pick); if (it) equip(who, it); else delete kit(who)[slot];
     closeModal(m); save(); sfx('equip'); render();

@@ -107,13 +107,6 @@
   background: radial-gradient(closest-side, #ffd79aad 0%, #ffb35a6b 34%, #ff7a2f29 64%, transparent 100%); mix-blend-mode: screen; }
 .rs-ledge::after { content: ''; position: absolute; left: 50%; top: 42%; mix-blend-mode: normal; width: calc(var(--th) * .26); height: 16px; translate: -50% 0; border-radius: 50%;
   background: radial-gradient(closest-side, #000000c0, #00000000); }
-.rs-hero { position: absolute; z-index: 3; left: 50%; top: calc(var(--th) + 2px); height: calc(var(--th) * .6); aspect-ratio: 3 / 4; translate: -50% -100%; transform-origin: 50% 100%;
-  border: 0; padding: 0; background: none; cursor: pointer; border-radius: 16px;
-  transition: translate .62s cubic-bezier(.55, 0, .85, .35), scale .62s cubic-bezier(.55, 0, .85, .35), opacity .5s .1s; }
-.rs-hero .rs-cut { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transition: opacity .3s; }
-.rs-hero.ready .rs-cut { opacity: 0; }
-.rs-hero canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
-.rs-hero:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 
 .rs-arrow { position: absolute; z-index: 4; top: calc(var(--th) * .62); translate: 0 -50%; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #f1f3f7;
   border: 2px solid #c99a4b; background: linear-gradient(180deg, #4a5366, #3a4252); box-shadow: inset 0 1px 0 #ffffff22, 0 3px 0 #141824, 0 6px 12px #0008; }
@@ -127,7 +120,7 @@
 .rs-powrow { flex-wrap: wrap; row-gap: 2px; }
 .rs-pow > span { padding: 0 10px; white-space: nowrap; }
 .rs-pow > span + span { border-left: 1px solid #3a4252; }
-.rs-pn { color: #eef1f5; }
+
 .rs-pv b, .rs-pa b { margin-left: 3px; font: 700 16px var(--ui); font-variant-numeric: tabular-nums; }
 .rs-pv b { color: #8fd18a; }
 .rs-pa b { color: #eef1f5; }
@@ -168,7 +161,7 @@
 /* ---------- the moment: the hero walks in and the depths rush up ---------- */
 .rs.descend .rs-slide.on .rs-far { transform: translateZ(-60px) scale(1.55); }
 .rs.descend .rs-slide.on .rs-rib { transform: translateZ(360px); opacity: 0; }
-.rs.descend .rs-hero { translate: -50% -128%; scale: .42; opacity: 0; }
+
 .rs.descend .rs-info, .rs.descend .rs-side, .rs.descend .rs-track, .rs.descend .rs-go, .rs.descend .rs-powrow, .rs.descend .rs-arrow, .rs.descend .rs-slide:not(.on) { opacity: 0; transition: opacity .25s; }
 
 /* first run: one tunnel, nothing at the sides */
@@ -202,7 +195,7 @@
   /* the side columns sit beside the outer tunnels, not out at the window's edge */
   .rs-side.l { left: max(calc(50% - 50vw + 48px), calc(50% - 560px)); }
   .rs-side.r { right: max(calc(50% - 50vw + 48px), calc(50% - 560px)); }
-  .rs-hero { height: calc(var(--th) * .72); }
+  
   .rs-sb { width: 84px; font-size: 14px; }
   .rs-disc { width: 64px; height: 64px; }
   .rs-disc img { width: 46px; height: 46px; }
@@ -215,6 +208,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rs-strip, .rs-slide, .rs-far, .rs-rib, .rs-hero, .rs-mouth, .rs-spill, .rs-back img { transition: none; }
+  .rs-strip, .rs-slide, .rs-far, .rs-rib, .rs-mouth, .rs-spill, .rs-back img { transition: none; }
   .rs-chest.pop img { animation: none; }
 }
