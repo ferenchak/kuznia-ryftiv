@@ -9,8 +9,8 @@
   <meta name="claude:search" content="Riftforge prototype: a browser crafting game where you send a hero squad into rifts for ore, face story events and meet other squads on the road, forge items in a smelting mini-game, discover recipes and open chests with keys. Cinematic 3D dark-fantasy art with neon rift light." />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="preload" href="/fonts/grenze-700.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/fonts/chakra-petch-500.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/almendra-700.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/exo2-500.woff2" as="font" type="font/woff2" crossorigin />
   <script>
     // The Town's painting is the largest thing on the first screen: ask for it before the code arrives (same choice as pickLook in town2d.ts).
     if (!location.hash || location.hash === '#home') { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high'; l.href = '/img/v29/town-' + (innerWidth / (innerHeight - 63) >= 1.05 ? 'wide' : 'tall') + '.webp?v=2'; document.head.append(l); }

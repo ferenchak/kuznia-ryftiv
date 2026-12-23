@@ -65,7 +65,7 @@ html body .hr-xp.none { visibility: hidden; }
 /* p10 r10: rows that scroll sideways fade at the right edge, so a cut item reads as "more this way" */
 html body .gr .g16-wrap, html body .f16-row { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), #0000); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), #0000); }
 /* p10 r11: a coin on its way to the gold counter, and the counter's pop when it lands */
-.hr-fly { position: fixed; z-index: 60; width: 24px; height: 24px; pointer-events: none; background: url(/img/v36/r-gold.webp) center / contain no-repeat; filter: drop-shadow(0 0 5px #ffc24799); }
+.hr-fly { position: fixed; z-index: 60; width: 24px; height: 24px; pointer-events: none; background: url(/img/v44/r-gold.webp?v=1) center / contain no-repeat; filter: drop-shadow(0 0 5px #ffc24799); }
 @keyframes hr-bump { 0% { scale: 1; } 35% { scale: 1.15; } 100% { scale: 1; } }
 .hr-gold.bump { animation: hr-bump .22s ease-out; }
 @media (prefers-reduced-motion: reduce) { .hr-gold.bump { animation: none; } }

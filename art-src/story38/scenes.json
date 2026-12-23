@@ -1,20 +1,13 @@
 {
- "how": "Story paintings (v39). One square 2048 picture per paragraph from Gemini (owner's choice, in his Chrome), all in one chat so the style holds. First prompt = scene + style; the next ones say 'New separate picture for the same story, same painting style, square 1:1, highest resolution, no text.' + scene + 'Subject in the middle, calmer space at the top and bottom.' A scene with a character gets that character's reference picture. Then paint.py makes the 4K, wide, tall and poster files. tale1-3 keep the older paintings /art/v3/story-1..3.",
- "refs": {
-  "hordiy": "/art/v3/npc-hordiy.webp",
-  "bor": "/art/v3/h-bor.webp",
-  "lira": "/art/v3/h-lira.webp",
-  "eos": "/art/v3/h-eos.webp",
-  "squad": "/art/v3/story-3.webp",
-  "chest": "/img/v38/chest-hero-open.webp"
- },
+ "how": "Story pictures (v44, photoreal; the v38-v43 ones were inked paintings). The owner wants them realistic and highly detailed. Made in ChatGPT in his Chrome: one message = style + the recurring people + 6 or 7 numbered scenes, 'separate images one after another, not one collage'; the viewer's download menu saves the whole set at once, numbered in order. The next message in the same chat keeps the look. Then `python3 paint.py photo <folder> <out>` makes the 4K, wide, tall and poster files; raise the story's ?v= in src.",
  "who": {
-  "hordiy": "the old surveyor from the reference (same face, white beard, olive cap, brown coat with brass trim)",
-  "bor": "the big red-bearded smith from the squad reference (braided beard, leather apron, one rune-lit brass arm)",
-  "lira": "the young woman from the squad reference (brown tied hair, teal goggles pushed up, overalls, glowing stone tablet)",
-  "eos": "the hooded blind oracle from the reference, an old woman's calm face with a cloth over her eyes"
+  "hoyt": "an old surveyor, full white beard, olive knitted cap, small round spectacles, long brown leather coat with brass trim and thin teal glowing seams",
+  "bor": "a big broad dwarf smith, long braided ginger-red beard with metal rings, leather apron, round steel shoulder guards, one arm is a brass and steel mechanical arm with thin glowing blue rune lines",
+  "lira": "a young woman, brown tied hair, teal goggles pushed up on her forehead, worn mechanic overalls",
+  "selma": "a lean woman captain about forty, short ash-blonde hair, a grey oilskin cloak, a storm lantern",
+  "eos": "an old hooded blind oracle with a cloth over her eyes"
  },
- "style": "Detailed painted fantasy game key art, medieval frontier mixed with rune-lit brass machinery, crisp fine detail, clean ink-dark edges, night blue shadows, teal and violet light, small warm orange accents. Composition: the main subject sits in the middle of the frame, with everything important inside the central area, and calmer space at the very top and bottom. No text, no letters, no frame, no watermark.",
+ "style": "photorealistic cinematic film still from a big-budget dark fantasy film, large-format camera, real locations and practical sets, real actors with natural skin, real worn materials (stone, iron, wool, leather, brass), volumetric haze, medieval frontier mixed with rune-lit brass machinery and quiet space magic, deep night blue shadows, teal and violet light, small warm orange accents. Main subject in the middle, calmer space at the very top and bottom. No text, no letters, no frame, no ink outlines, not a painting, not a cartoon.",
  "scenes": {
   "night-0": [
    [],
@@ -56,9 +49,9 @@
   ],
   "breach-2": [
    [
-    "hordiy"
+    "hoyt"
    ],
-   "Hordiy kneels at the broken rim of a vast round pit at night and lowers a long brass measuring chain into it, frowning; teal light glows on his face from ruined floors far below."
+   "Hoyt kneels at the broken rim of a vast round pit at night and lowers a long brass measuring chain into it, frowning; teal light glows on his face from ruined floors far below."
   ],
   "firstcraft-0": [
    [
@@ -114,15 +107,15 @@
   ],
   "minisol-2": [
    [
-    "hordiy"
+    "hoyt"
    ],
-   "Hordiy sits alone and opens a small dented tin; violet glass beads inside light his face from below, his look careful and private."
+   "Hoyt sits alone and opens a small dented tin; violet glass beads inside light his face from below, his look careful and private."
   ],
   "ground-0": [
    [
-    "hordiy"
+    "hoyt"
    ],
-   "Hordiy directs workers hammering a colossal chain anchor into the cliff edge of the pit, a dark castle keep rising behind him."
+   "Hoyt directs workers hammering a colossal chain anchor into the cliff edge of the pit, a dark castle keep rising behind him."
   ],
   "ground-1": [
    [],
@@ -162,21 +155,21 @@
   ],
   "well-0": [
    [
-    "hordiy"
+    "hoyt"
    ],
-   "Hordiy stands guard with his measuring rod beside an ancient mossy stone well on an empty plot at the edge of town at night."
+   "Hoyt stands guard with his measuring rod beside an ancient mossy stone well on an empty plot at the edge of town at night."
   ],
   "well-1": [
    [
-    "hordiy"
+    "hoyt"
    ],
-   "Night, close on the old stone well: faint teal rings of sound rise from it, while Hordiy listens beside it and writes in a small notebook by lantern light."
+   "Night, close on the old stone well: faint teal rings of sound rise from it, while Hoyt listens beside it and writes in a small notebook by lantern light."
   ],
   "well-2": [
    [
-    "hordiy"
+    "hoyt"
    ],
-   "Hordiy holds out an old iron key toward the viewer across the well, serious warning in his eyes, faint teal glow behind him."
+   "Hoyt holds out an old iron key toward the viewer across the well, serious warning in his eyes, faint teal glow behind him."
   ],
   "bottom-0": [
    [],
@@ -199,6 +192,47 @@
    "The immense ore heart flares alive again, one bright crack opening across it like an eye that recognises someone, light rushing outward."
   ]
  },
- "budget": "Gemini gives a limited number of pictures in each window (about 5 hours), shared by everything the owner makes in that account.",
- "crop": {"skip-1": 0.4, "prism-1": 0.2, "heart-1": 0.8, "heart-0": 0.51, "firstraid-1": 0.45, "night-0": 0.38, "edge-0": 0.5, "edge-1": 0.4, "edge-2": 0.6, "edge-3": 0.2, "night-2": 0.7, "lanterns-0": 0.8, "lanterns-2": 0.45, "minisol-0": 0.75, "minisol-1": 0.25, "ground-1": 0.65, "prism-0": 0.55, "foundry-0": 0.65, "foundry-1": 0.75, "spire-0": 0.35, "spire-1": 0.35, "bottom-0": 0.45, "skip-0": 0.7, "firstcraft-0": 0.5, "breach-1": 0.5, "foundry-2": 0.8, "firstcraft-1": 0.45, "breach-2": 0.6, "minisol-2": 0.62, "ground-0": 0.45, "well-0": 0.6, "well-1": 0.5, "well-2": 0.6}
+ "budget": "6 or 7 pictures a message, about a minute each, several chats at once",
+ "crop": {
+  "firstcraft-0": 0.35,
+  "breach-0": 0.18,
+  "breach-1": 0.45,
+  "breach-2": 0.35,
+  "edge-2": 0.2,
+  "edge-0": 0.45,
+  "edge-1": 0.45,
+  "edge-3": 0.55,
+  "night-2": 0.6,
+  "firstraid-0": 0.12,
+  "tale1-0": 0.4,
+  "tale2-0": 0.45,
+  "tale3-0": 0.35,
+  "lanterns-0": 0.5,
+  "lanterns-1": 0.15,
+  "lanterns-2": 0.35,
+  "minisol-0": 1,
+  "minisol-1": 0.12,
+  "minisol-2": 0.45,
+  "prism-0": 0.4,
+  "firstcraft-1": 0.55,
+  "firstraid-1": 0.25,
+  "foundry-0": 0.4,
+  "foundry-1": 0.75,
+  "foundry-2": 0.75,
+  "ground-0": 0.45,
+  "ground-1": 0.4,
+  "spire-1": 0.12,
+  "well-0": 0.4,
+  "well-1": 0.45,
+  "well-2": 0.4,
+  "bottom-0": 0.45,
+  "bottom-1": 0.4,
+  "heart-0": 0.45,
+  "heart-1": 0.5,
+  "prism-1": 0.3,
+  "skip-0": 0.55,
+  "skip-1": 0.4,
+  "skip-2": 0.35,
+  "spire-0": 0.45
+ }
 }

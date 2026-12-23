@@ -40,7 +40,7 @@ export function vaultView() {
       <span class="vh16-shafts"><i></i><i></i><i></i><i></i><i></i></span><canvas class="vh16-motes"></canvas><span class="vh16-floor"></span></div>
     <h1 id="vh16-t" class="vh16-title">Temple of Keys</h1>
     <div class="vh16-centre">
-      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v38/chest-hero.webp?v=2" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v38/chest-hero-open.webp?v=2" alt="" decoding="async"><div class="burst"></div></div>
+      <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v44/chest-hero.webp?v=1" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v44/chest-hero-open.webp?v=1" alt="" decoding="async"><div class="burst"></div></div>
     </div>
     <div class="vh16-ui">
       <div class="vh28-card"><p class="vh27-what"><b>Hero chest${n ? ` ×${n}` : ''}</b><small>Odds from the pool of 10,000</small></p>
@@ -49,8 +49,8 @@ export function vaultView() {
         : `<p class="vh16-why">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${HERO_KEYS}</small></button></div>`}
       <div class="vh16-more">
         <button class="vh16-link" id="vh-keys">Get keys</button>
-        <button class="vh16-link" id="vh-odds">Odds and rules</button>
-        ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Buy a Bridge key</button>'}
+        <button class="vh16-link" id="vh-odds">Odds</button>
+        ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Bridge keys</button>'}
         ${dev && /[?&]dev\b/.test(location.search) ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
       </div>
     </div>
@@ -65,10 +65,10 @@ function keySheet() {
 }
 function oddsSheet() {
   const S = G.S;
-  sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Pool and rules</h2>
+  sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Odds</h2>
     <h3 class="sh28-h">Hero chest</h3>
     <p class="sh16-line">One Hero chest for everyone. It holds one hero, drawn from a fixed public pool of 10,000 that is never refilled: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each tier is what is left of it in the pool.</p>
-    <p class="sh16-line">A higher tier starts stronger and gains more with every level.</p>
+    <p class="sh16-line">A Legendary draw is always one of the seven Legends. They come from nowhere else, and each has a gift no other hero can learn. Every other hero can still be raised up to Legendary.</p>
     <div class="pool vh16-pool">${poolOdds().map(o => `<div class="prow" style="--rc:${o.color}"><b>${o.name}</b><span class="pbar"><i style="width:${o.left / o.of * 100}%"></i></span><small>${o.left.toLocaleString('en')} left</small><em>${pct(o.pct)}%</em></div>`).join('')}</div>
     <p class="sh16-line">${HERO_KEYS} Guild keys or one Bridge key open it. The first guardian of floor 3 you drive back also gives one free. A hero from a Hero chest cannot be traded for 30 days.</p>
     <h3 class="sh28-h">Supply chests</h3>

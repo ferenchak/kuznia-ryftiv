@@ -1,8 +1,9 @@
-"""Story paintings: Gemini squares -> the files the story player loads.
+"""Story pictures: the square originals -> the files the story player loads.
 
-usage: python3 paint.py <anime.onnx> <folder with <id>-<i>.jpg> <public/img/v38/story>
+usage: python3 paint.py photo <folder with <id>-<i>.jpg> <public/img/v38/story>
 
-anime.onnx comes from RealESRGAN_x4plus_anime_6B.pth through esrgan_onnx.py (6 blocks).
+`photo` (v44) enlarges with Lanczos and a light sharpening, which keeps skin, stone and cloth natural. For the old ink-style
+paintings give anime.onnx instead: it comes from RealESRGAN_x4plus_anime_6B.pth through esrgan_onnx.py (6 blocks), and draws outlines.
 Writes for each picture: -4k (3840x2160), -w (2560x1440), -t (1440x1772) and, for a chapter's first picture, -s (640x360).
 scenes.json's `crop` says which part of the square the wide files keep: 0 its top, 1 its bottom, 0.5 (the default) its middle.
 Pictures whose -4k file is newer than the source are skipped, so it can be stopped and run again.
@@ -12,8 +13,7 @@ import os
 import sys
 
 import numpy as np
-import onnxruntime as ort
-from PIL import Image
+from PIL import Image, ImageFilter
 
 TILE, PAD = 192, 12
 
@@ -35,7 +35,10 @@ def enlarge(session, im):
 def main():
     model, src, dst = sys.argv[1:4]
     crop = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scenes.json')))['crop']
-    session = ort.InferenceSession(model, providers=['CPUExecutionProvider'])
+    session = None
+    if model != 'photo':
+        import onnxruntime as ort
+        session = ort.InferenceSession(model, providers=['CPUExecutionProvider'])
     for name in sorted(os.listdir(src)):
         stem, ext = os.path.splitext(name)
         if ext not in ('.jpg', '.png'):
@@ -50,8 +53,8 @@ def main():
         tw = h * 1440 // 1772
         tall = im.crop(((w - tw) // 2, 0, (w - tw) // 2 + tw, h))
         save = lambda p, size, tag, q: p.resize(size, Image.LANCZOS).save(os.path.join(dst, f'{stem}-{tag}.webp'), quality=q, method=6)
-        save(tall, (1440, 1772), 't', 84)
-        big = enlarge(session, wide)
+        save(tall if session else tall.resize((1440, 1772), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.4, 70, 2)), (1440, 1772), 't', 84)
+        big = enlarge(session, wide) if session else wide.resize((3840, 2160), Image.LANCZOS).filter(ImageFilter.UnsharpMask(3, 80, 2))
         save(big, (2560, 1440), 'w', 84)
         if stem.endswith('-0'):
             save(big, (640, 360), 's', 82)
@@ -59,4 +62,5 @@ def main():
         print(stem, os.path.getsize(done) // 1024, 'KB', flush=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

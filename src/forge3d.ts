@@ -1,11 +1,11 @@
-// The Forge's living scene (v35): the guild's furnace with its crucible, and the forge spirit at his anvil.
-// The page drives it: the melt takes the colours of the ore in the crucible, a known mix lights the ring under it,
-// and in the strike the player's own hammer blows land on the anvil. One renderer, kept while the Forge is open.
+// The Forge's living scene (v44): a photographed room in layers (art-src/forge44), in the picture's own pixels.
+// The room's fire, melt and runes move in its shader; the smith is a puppet between the room and his anvil: his body,
+// and an arm of three parts under the shoulder guard. The page drives it: the melt takes the colours of the ore in the
+// crucible, a known mix lights the runes under it, and in the strike the player's own hammer blows land on the anvil.
+// One renderer, kept while the Forge is open.
 import { crisp, paceGuard } from './crisp';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { loadFoes, smithAt, type FoeFig, type FigPose } from './foes3d';
-import { flameQuads } from './roomlife';
+import { smithAt } from './foes3d';
 
 export interface ForgeStage {
   /** Puts the picture into `host` (the page redraws its HTML; the scene goes on). */
@@ -14,7 +14,7 @@ export interface ForgeStage {
   fill(cols: string[], known: boolean): void;
   /** Ore dropped into the bowl: a splash. */
   splash(col: string): void;
-  /** Strike mode: the spirit waits for the player's blows. */
+  /** Strike mode: the smith waits for the player's blows. */
   duel(on: boolean, piece?: { src: string; blade: boolean }): void;
   /** How high the hammer is held, 0..1. */
   lift(k: number): void;
@@ -25,83 +25,134 @@ export interface ForgeStage {
   dispose(): void;
 }
 
-const N0 = { act: '' as const, hit: 0, hx: 0, hz: 0, stun: 0, slump: 0, born: 1, gone: 0, flash: 0, burn: 0, still: false, charging: false };
-/** Where the blade lies, in the scene; how long the player's hammer falls, in seconds. */
-const SPOT = [0.905, 0.46, 0.83] as const, FALL = 0.075;
+const DIR = '/img/v44/forge/', url = (n: string) => `${DIR}${n}.webp?v=1`;
+/** The room's size and the places in it, in picture pixels: the blow, the melt's middle; how long the player's hammer falls, in seconds. */
+const W = 1536, H = 1024, HIT = [1240, 627] as const, BOWL = [333, 621] as const, FALL = 0.075;
+/** Each part's box in the smith's sheet (printed by art-src/forge44/smith.py), and where the sheet lies in the room. */
+const PART = { body: [25, 10, 725, 1235], guard: [25, 221, 181, 211], upper: [850, 279, 219, 341], fore: [841, 485, 158, 322], hand: [805, 755, 425, 234] } as const;
+const AT = { x: 1100, y: 196, k: 0.48 }, SHOULDER = [1153, 356] as const;
+/** The arm's joints in the sheet: shoulder, elbow, wrist. */
+const J = { s: [985, 345], e: [920, 550], w: [945, 785] } as const;
 const VIOLET = new THREE.Color(0x8f35ff);
+/** Asks for the pictures early, so the first visit does not wait. */
+export function warmForge() { for (const n of ['room', 'anvil', ...Object.keys(PART)]) void fetch(url(n)).catch(() => { /* asked for again when needed */ }); }
+
+const VERT = 'varying vec2 vU, vP; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }';
+/** The light every layer shares: the glow of a blow, falling off from the anvil. */
+const LIT = 'uniform float uFlash, uFire; vec3 lit(vec3 c, vec2 p){ float d = length((p - vec2(1240., 627.)) * vec2(1., .85)); return c * (1. + uFire * .10) + c * vec3(1., .56, .24) * uFlash * 3.4 * exp(-d * d / 52000.); }';
+const ROOM = `varying vec2 vU, vP; uniform sampler2D map; uniform float uT, uLevel, uKnown, uShiver; uniform vec3 uHue; ${LIT}
+  float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+  float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }
+  vec3 tex(vec2 p){ return texture2D(map, vec2(p.x / 1536., 1. - p.y / 1024.)).rgb; }
+  /* inside an arch: middle x, half width, where it starts to close, its point */
+  float arch(vec2 p, float cx, float w, float y1, float y0){ float u = clamp((y1 - p.y) / (y1 - y0), 0., 1.), h = w * (1. - u * u * .62 - u * .38); return smoothstep(0., 9., h - abs(p.x - cx)) * smoothstep(y0, y0 + 14., p.y) * smoothstep(636., 620., p.y); }
+  void main(){ vec2 p = vP; vec3 c = tex(p);
+    float a = max(arch(p, 768., 124., 500., 340.), max(arch(p, 456., 64., 520., 425.), arch(p, 1091., 62., 520., 425.)));
+    if (a > 0.) { /* the fire climbs: the picture's own flames, carried up in two waves that take turns */
+      float free = clamp(528. - p.y, 0., 90.), seed = floor(p.x / 300.) * .37, w1 = fract(uT * .85 + seed), w2 = fract(w1 + .5), sway = (noise(vec2(p.x * .018, p.y * .014 + uT * 2.6)) - .5) * free * .42;
+      vec3 f1 = tex(p + vec2(sway, free * .62 * w1)), f2 = tex(p + vec2(-sway * .8, free * .62 * w2)); vec3 f = mix(f1, f2, abs(w1 * 2. - 1.));
+      float lick = .82 + .42 * noise(vec2(p.x * .03, p.y * .02 + uT * 3.4)) ; c = mix(c, f * lick, a * smoothstep(0., 26., free)); c *= mix(1., .92 + .2 * noise(vec2(p.x * .01, uT * 4.)), a * step(p.y, 636.)); }
+    vec2 b = (p - vec2(333., 622.)) / vec2(149., 18.); float r = length(b), m = smoothstep(1.02, .9, r);
+    if (m > 0.) { float l = dot(c, vec3(.34, .33, .33)), q = noise(vec2(p.x * .03 + uT * .25, p.y * .16 - uT * .35)), wave = sin(r * 15. - uT * 13.) * uShiver * (1. - r);
+      vec3 hot = uHue * (.42 + 1.5 * smoothstep(.42, .85, q) * uLevel + .55 * uLevel + wave * 1.4) + vec3(1., .95, .9) * pow(q, 7.) * 2.4 * uLevel; c = mix(c, c * .5 + hot * (.22 + .85 * uLevel) + l * .5, m * (.30 + .70 * uLevel)); }
+    vec2 g = (p - vec2(333., 628.)) / vec2(230., 105.); c += uHue * uLevel * .20 * exp(-dot(g, g) * 2.2) * (.4 + dot(c, vec3(1.)));
+    vec2 s = (p - vec2(334., 912.)) / vec2(300., 92.); float sr = length(s), band = smoothstep(.76, .82, sr) * smoothstep(1., .95, sr), carve = smoothstep(.10, .34, dot(c, vec3(.33)));
+    c += uHue * uKnown * band * (.10 + 1.5 * carve) * (.8 + .2 * sin(uT * 3.));
+    c = lit(c, p); vec2 e = min(p, vec2(1536., 1024.) - p); float al = smoothstep(0., 120., e.x) * smoothstep(0., 90., e.y); gl_FragColor = vec4(c, al); 
+    #include <colorspace_fragment>
+  }`;
+const PARTF = `varying vec2 vU, vP; uniform sampler2D map; uniform vec3 uDim; ${LIT} void main(){ vec4 t = texture2D(map, vU); if (t.a < .01) discard; gl_FragColor = vec4(lit(t.rgb * uDim, vP), t.a); 
+    #include <colorspace_fragment>
+  }`;
+// The piece under the hammer: its own picture laid flat, white hot at first and cooling blow by blow; without a picture, a hot bar.
+const PIECE = `varying vec2 vU; uniform sampler2D map; uniform float uHeat, uFlash, uBar; void main(){
+    if (uBar > .5) { vec2 q = (vU - .5) * vec2(1., .30); float d = length(max(abs(q) - vec2(.36, .018), 0.)) - .022, a = smoothstep(.012, 0., d); vec3 c = mix(vec3(1., .30, .04), vec3(1., .86, .5), smoothstep(.0, -.03, d) * (.6 + .4 * uHeat) * (1. - abs(q.x) * 1.1)); float g = exp(-max(d, 0.) * 26.) * .55; gl_FragColor = vec4(mix(vec3(1., .38, .08) * g, c * 1.15, a), max(a, g * .8)); }
+    else { vec4 t = texture2D(map, vU); if (t.a < .04) discard; float l = dot(t.rgb, vec3(.3, .59, .11)); vec3 hot = mix(vec3(.75, .10, .01), vec3(1., .42, .06), smoothstep(.0, .22, l)); hot = mix(hot, vec3(1., .86, .5), smoothstep(.18, .7, l)); gl_FragColor = vec4(mix(t.rgb, hot * (1.05 + .3 * uHeat), clamp(uHeat * 1.25, 0., 1.)) + vec3(1., .8, .5) * uFlash * .7, t.a); }
+    #include <colorspace_fragment>
+  }`;
 
 export async function forgeStage(first: HTMLElement): Promise<ForgeStage | null> {
-  // the model first: a renderer made for nothing would hold one of the browser's few WebGL contexts
-  const ink = { value: new THREE.Vector2(2 / 390, 2 / 260) }, kit = await loadFoes(ink, 'forge'); if (!kit) return null;
+  const tl = new THREE.TextureLoader(), names = ['room', 'anvil', ...Object.keys(PART)];
+  // the pictures first: a renderer made for nothing would hold one of the browser's few WebGL contexts
+  const tex = await Promise.all(names.map(n => tl.loadAsync(url(n)))).catch(() => null); if (!tex) return null;
   let gl: THREE.WebGLRenderer;
-  try { gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); } catch { return null; }
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, el = gl.domElement; el.className = 'fg-canvas'; el.setAttribute('aria-hidden', 'true');
-  gl.setClearColor(0, 0); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.12; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(27, 1.4, 0.1, 40);
-  const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = env.texture; scene.environmentIntensity = 0.35; pm.dispose();
+  try { gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power', premultipliedAlpha: false }); } catch { tex.forEach(t => t.dispose()); return null; }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, el = gl.domElement; el.className = 'fg-canvas'; el.setAttribute('aria-hidden', 'true'); gl.setClearColor(0, 0); gl.sortObjects = true;
+  const T = Object.fromEntries(names.map((n, i) => { const t = tex[i]; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return [n, t]; })) as Record<string, THREE.Texture>;
+  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(0, W, 0, H, -10, 10); // y runs down, as in the picture
+  const both = THREE.DoubleSide, uT = { value: 0 }, uFlash = { value: 0 }, uFire = { value: 0 }, L = { uFlash, uFire };
+  const R = { map: { value: T.room }, uT, uLevel: { value: 0 }, uKnown: { value: 0 }, uShiver: { value: 0 }, uHue: { value: VIOLET.clone() }, ...L };
+  const mats: THREE.Material[] = [], geos: THREE.BufferGeometry[] = [];
+  const quad = (x: number, y: number, w: number, h: number, m: THREE.Material, order: number) => { const g = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); const q = new THREE.Mesh(g, m); q.position.set(x, y, 0); q.scale.set(w, h, 1); q.renderOrder = order; q.frustumCulled = false; geos.push(g); if (!mats.includes(m)) mats.push(m); return q; };
+  const shader = (frag: string, uniforms: Record<string, THREE.IUniform>, add = false) => new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: both, uniforms, vertexShader: VERT, fragmentShader: frag, ...(add ? { blending: THREE.AdditiveBlending } : {}) });
+  scene.add(quad(0, 0, W, H, shader(ROOM, R), 0));
+  const DIM = { value: new THREE.Color(0.86, 0.84, 0.9) }, skin = (n: string) => shader(PARTF, { map: { value: T[n] }, uDim: DIM, ...L });
+  // a part of the smith: a group at its joint, holding the part's picture around it
+  const part = (n: keyof typeof PART, pivot: readonly [number, number] | readonly number[], order: number) => { const g = new THREE.Group(), [x, y, w, h] = PART[n], k = AT.k; g.add(quad((x - pivot[0]) * k, (y - pivot[1]) * k, w * k, h * k, skin(n), order)); scene.add(g); return g; };
+  const FOOT = [390, 1100] as const, torso = part('body', FOOT, 1), guard = part('guard', FOOT, 9), upper = part('upper', J.s, 6), fore = part('fore', J.e, 7), hand = part('hand', J.w, 8), home = [AT.x + FOOT[0] * AT.k, AT.y + FOOT[1] * AT.k] as const;
+  const top = quad(1100, 612, 400, 404, shader(PARTF, { map: { value: T.anvil }, uDim: { value: new THREE.Color(1, 1, 1) }, ...L }), 3); scene.add(top);
+  const PU = { map: { value: null as THREE.Texture | null }, uHeat: { value: 1 }, uFlash: { value: 0 }, uBar: { value: 1 } }, piece = new THREE.Group(), slab = quad(-0.5, -0.5, 1, 1, shader(PIECE, PU), 4); piece.add(slab); scene.add(piece);
+  let heat = 1, heatTo = 1, blows = 0, focus = 0;
 
-  const hearth = kit.make(30), smith = kit.make(20); hearth.group.position.set(-0.18, 0, -0.25); smith.group.position.set(0.98, 0, 0.62);
-  hearth.group.traverse(c => { if ((c as THREE.Mesh).isMesh) (c as THREE.Mesh).receiveShadow = true; });
-  scene.add(hearth.group, smith.group);
-  const hemi = new THREE.HemisphereLight(0x8fa0d8, 0x2a2230, 0.8), key = new THREE.DirectionalLight(0xffcf90, 2.5), rim = new THREE.DirectionalLight(0x2bd4c8, 1.3);
-  key.position.set(-3.2, 6.5, 4.2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -1.6, near: 1, far: 16 }); rim.position.set(3, 3, -4);
-  const fire = new THREE.PointLight(0x9a5cff, 7, 4.2, 1.4), melt = new THREE.PointLight(0x8f35ff, 0, 2.6, 1.6), forge = new THREE.PointLight(0xff9a4a, 2.4, 2.2, 1.6);
-  fire.position.set(-0.18, 0.55, 0.45); melt.position.set(-0.80, 0.85, 0.42); forge.position.set(0.95, 0.75, 1.05); scene.add(hemi, key, rim, fire, melt, forge);
-  // The floor: a dark stone disc that fades into the page, so the scene has no box round it.
-  const fc = document.createElement('canvas'); fc.width = fc.height = 256; { const g = fc.getContext('2d')!, r = g.createRadialGradient(128, 128, 20, 128, 128, 128); r.addColorStop(0, '#3c4258'); r.addColorStop(0.55, '#232840dd'); r.addColorStop(1, '#1a1e2c00'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#141826aa'; g.lineWidth = 2; for (const q of [44, 78, 108]) { g.beginPath(); g.arc(128, 128, q, 0, 7); g.stroke(); } for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, q = i % 2 ? 44 : 78; g.beginPath(); g.moveTo(128 + Math.cos(a) * q, 128 + Math.sin(a) * q); g.lineTo(128 + Math.cos(a) * 124, 128 + Math.sin(a) * 124); g.stroke(); } }
-  const ft = new THREE.CanvasTexture(fc); ft.colorSpace = THREE.SRGBColorSpace; const floorM = new THREE.MeshStandardMaterial({ map: ft, transparent: true, roughness: 0.75 }), floor = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 3.6).rotateX(-Math.PI / 2), floorM); floor.position.set(0.1, 0, 0.1); floor.receiveShadow = true; scene.add(floor);
-  const uT = { value: 0 }, flames = flameQuads([{ x: -0.18, y: 0.16, z: -0.18, w: 0.62, h: 0.86 }, { x: -0.91, y: 0.22, z: -0.18, w: 0.36, h: 0.58 }, { x: 0.55, y: 0.22, z: -0.18, w: 0.36, h: 0.58 }], uT, [0x5a2cff, 0x9a6cff, 0xe9f4ff]), fire3 = new THREE.Mesh(flames.geo, flames.mat); fire3.renderOrder = 4; scene.add(fire3);
-
-  // ---------- the piece under the hammer: its own picture laid flat on the anvil, white hot at first and cooling blow by blow ----------
-  const PU = { map: { value: null as THREE.Texture | null }, uHeat: { value: 1 }, uFlash: { value: 0 } }, pieceM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: PU, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vU; uniform sampler2D map; uniform float uHeat, uFlash; void main(){ vec4 t = texture2D(map, vU); if (t.a < .04) discard; float l = dot(t.rgb, vec3(.3, .59, .11)); vec3 hot = mix(vec3(.75, .10, .01), vec3(1., .42, .06), smoothstep(.0, .22, l)); hot = mix(hot, vec3(1., .80, .38), smoothstep(.12, .6, l)); gl_FragColor = vec4(mix(t.rgb, hot * 1.15, uHeat) + uFlash * vec3(1., .8, .5), t.a);\n#include <colorspace_fragment>\n}` });
-  const piece = new THREE.Mesh(new THREE.PlaneGeometry(0.60, 0.60), pieceM); piece.visible = false; piece.renderOrder = 3; scene.add(piece); let heat = 1, heatTo = 1, blows = 0, focus = 0;
-
-  // ---------- sparks ----------
-  const MAX = 140, sp = Array.from({ length: MAX }, () => ({ t: 9, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, c: new THREE.Color() })), pg = new THREE.BufferGeometry(), pos = new Float32Array(MAX * 6), col = new Float32Array(MAX * 6);
-  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(col, 3)); const pmMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), lines = new THREE.LineSegments(pg, pmMat); lines.frustumCulled = false; lines.renderOrder = 6; scene.add(lines);
+  // ---------- sparks: short bright strokes along their own flight ----------
+  const MAX = 150, sp = Array.from({ length: MAX }, () => ({ t: 9, life: 1, x: 0, y: 0, vx: 0, vy: 0, s: 1, c: new THREE.Color() })), pg = new THREE.BufferGeometry(), pos = new Float32Array(MAX * 12), col = new Float32Array(MAX * 12), idx: number[] = []; for (let i = 0; i < MAX; i++) idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
+  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(col, 3)); pg.setIndex(idx); const pm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: both }), sparks = new THREE.Mesh(pg, pm); sparks.renderOrder = 12; sparks.frustumCulled = false; scene.add(sparks); geos.push(pg); mats.push(pm);
   let next = 0; const EMBER = new THREE.Color(0xffa84a), WHITE = new THREE.Color(0xfff0c8);
-  const spray = (x: number, y: number, z: number, n: number, v: number, c: THREE.Color, up = 1) => { if (still) return; for (let i = 0; i < n; i++) { const q = sp[next++ % MAX], a = Math.random() * 6.283, s = v * (0.35 + Math.random() * 0.65); Object.assign(q, { t: 0, life: 0.35 + Math.random() * 0.45, x, y, z, vx: Math.cos(a) * s * 0.8, vy: s * up * (0.5 + Math.random() * 0.8), vz: Math.sin(a) * s * 0.6 }); q.c.copy(c).lerp(WHITE, Math.random() * 0.6); } };
+  const spray = (x: number, y: number, n: number, v: number, c: THREE.Color, up = 1, wide = 1) => { if (still) return; for (let i = 0; i < n; i++) { const q = sp[next++ % MAX], a = -Math.PI * (0.5 + (Math.random() - 0.5) * 0.95 * wide), s = v * (0.25 + Math.random() * 0.75); Object.assign(q, { t: 0, life: 0.3 + Math.random() * 0.55, x: x + (Math.random() - 0.5) * 26, y, vx: Math.cos(a) * s * 1.25, vy: Math.sin(a) * s * up, s: 0.7 + Math.random() }); q.c.copy(c).lerp(WHITE, Math.random() * 0.6); } };
+
+  // ---------- the arm ----------
+  // h 0: the hammer lies on the steel; 1: held high. The forearm swings up towards the viewer, so its picture shortens on the way.
+  const LU = Math.hypot(J.e[0] - J.s[0], J.e[1] - J.s[1]) * AT.k, LF = Math.hypot(J.w[0] - J.e[0], J.w[1] - J.e[1]) * AT.k, UA = Math.atan2(J.e[1] - J.s[1], J.e[0] - J.s[0]), FA = Math.atan2(J.w[1] - J.e[1], J.w[0] - J.e[0]);
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t, ease = (t: number) => t * t * (3 - 2 * t);
+  const pose = (h: number, lean: number) => {
+    const dy = -lean * 9, tilt = lean * 0.012; for (const g of [torso, guard]) { g.position.set(home[0], home[1] + dy * 0.4, 0); g.rotation.z = -tilt; g.scale.set(1, 1 + lean * 0.012, 1); }
+    const sx = SHOULDER[0] - lean * 4, sy = SHOULDER[1] + dy, a = mix(0.80, 1.62, ease(h)), ex = sx - Math.sin(a) * LU, ey = sy + Math.cos(a) * LU, th = ease(h) * 2.75, fx = mix(48, 14, h) + Math.sin(th) * 10, fy = Math.cos(th) * 103, wx = ex + fx, wy = ey + fy, len = Math.hypot(fx, fy) / LF;
+    upper.position.set(sx, sy, 0); upper.rotation.z = Math.atan2(ey - sy, ex - sx) - UA; fore.position.set(ex, ey, 0); fore.rotation.z = Math.atan2(fy, fx) - FA;
+    // the shortening runs along the forearm, which stands almost upright in its picture
+    fore.scale.set(mix(1.08, 1, Math.abs(Math.cos(th))), Math.max(0.42, len), 1); hand.position.set(wx, wy, 0); hand.rotation.z = -mix(0, 1.72, Math.pow(h, 0.8)); const near = 1 + 0.13 * Math.sin(th); hand.scale.set(near, near, 1);
+  };
 
   // ---------- state ----------
-  let host = first, level = 0, want = 0, known = false, shiver = 0, knownT = 0, duelOn = false, lift = 0.15, hammer = 0.15, blow = 9, shake = 0, gear = 0, stop = 0, beat = -1, glow = 0, from = 0, due = 0, dead = false, raf = 0, last = 0, time = 0, off = 0;
-  const tmpV = new THREE.Vector3(), aimV = new THREE.Vector3(), hueNow = VIOLET.clone(), hueTo = VIOLET.clone(), tmp = new THREE.Color(), v = new THREE.Vector3();
-  const base = new THREE.Vector3(0.06, 2.35, 5.6), look = new THREE.Vector3(0.06, 0.70, 0);
-  const fit = () => { const r = host.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return; const w = Math.round(r.width), h = Math.round(r.height); gl.setPixelRatio(crisp(3)); gl.setSize(w, h, false); cam.aspect = w / h; ink.value.set(2 / w, 2 / h);
-    // The whole scene is 3.2 wide and 2.05 tall: step back until both fit.
-    const t = Math.tan(cam.fov * Math.PI / 360), d = Math.max(2.05 / 2 / t, 3.15 / 2 / t / cam.aspect) + 0.75; base.set(0.06, 0.70 + d * 0.30, d * 0.955); cam.updateProjectionMatrix(); cam.position.copy(base); cam.lookAt(look); };
-  const ro = new ResizeObserver(fit);
-  const pose = (f: FoeFig, p: Partial<FigPose>, sc: number, yaw: number) => f.pose({ ...N0, phase: 0, stride: 0, time, dt: 0.016, wind: 0, since: 9, ...p } as FigPose, sc, yaw);
-  const pace = paceGuard(fit);
+  let host = first, level = 0, want = 0, known = false, shiver = 0, knownT = 0, duelOn = false, lift = 0.15, hammer = 0.15, blow = 9, shake = 0, stop = 0, beat = -1, from = 0, due = 0, dead = false, raf = 0, last = 0, time = 0, off = 0, flash = 0, turn = 0;
+  const hueTo = VIOLET.clone(), tmp = new THREE.Color(), view = { x: 0, y: 0, w: W, h: H }, box = { ...view };
+  const frameAt = (f: number) => { const w = mix(view.w, view.w * 0.66, f), h = mix(view.h, view.h * 0.66, f); box.w = w; box.h = h; box.x = mix(view.x, HIT[0] - 20 - w / 2, f); box.y = mix(view.y, Math.max(214, 700 - h), f); };
+  const fit = () => { const r = host.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return; const w = Math.round(r.width), h = Math.round(r.height); gl.setPixelRatio(crisp(3)); gl.setSize(w, h, false);
+    // The crucible, the smith and the fires always fit: 1350 wide and 760 tall, with the floor cut before the smith's head is.
+    const u = Math.max(1350 / w, 760 / h); view.w = w * u; view.h = h * u; view.x = 806 - view.w / 2; view.y = Math.max(560 - view.h / 2 + 22, 190 - Math.max(0, view.h - 800) * 0.5); frameAt(focus); };
+  const ro = new ResizeObserver(fit), pace = paceGuard(fit);
+  const land = (score: number) => { const good = score >= 80; if (!still) { shake = good ? 1 : 0.45; stop = good ? 0.06 : 0; } flash = good ? 1 : 0.6; spray(HIT[0], HIT[1] - 4, good ? 54 : score >= 50 ? 26 : 10, good ? 760 : 480, EMBER, 1); };
   function frame(now: number) {
     if (dead) return; pace(); raf = requestAnimationFrame(frame);
     if (!el.isConnected) { off += 1; if (off > 90) api.dispose(); return; } off = 0; if (document.hidden) return;
-    let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (stop > 0) { stop -= dt; dt = 0; } if (!still) time += dt;
-    const k = 1 - Math.exp(-dt * 7); level += (want - level) * k; hueNow.lerp(hueTo, k); shiver = Math.max(0, shiver - dt * 2.2); knownT += ((known ? 1 : 0) - knownT) * k; blow += dt; shake = Math.max(0, shake - dt * 5); gear += dt * (0.5 + 1.6 * level + 3 * knownT);
+    let dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (stop > 0) { stop -= dt; dt = 0; } if (!still) time += dt; uT.value = time;
+    const k = 1 - Math.exp(-dt * 7); level += (want - level) * k; R.uHue.value.lerp(hueTo, k); shiver = Math.max(0, shiver - dt * 1.5); knownT += ((known ? 1 : 0) - knownT) * k; blow += dt; shake = Math.max(0, shake - dt * 5); flash *= Math.exp(-dt * 7);
+    R.uLevel.value = level; R.uKnown.value = knownT; R.uShiver.value = shiver; uFire.value = still ? 0 : Math.sin(time * 9) * 0.6 + Math.sin(time * 23) * 0.4; uFlash.value = flash;
     if (blow > FALL + 0.16) hammer += ((duelOn ? lift : 0) - hammer) * (1 - Math.exp(-dt * 12));
-    if (due && blow >= FALL) { const score = due; due = 0; hammer = 0; heatTo = [0.62, 0.3, 0][Math.min(2, blows++)]; PU.uFlash.value = score >= 80 ? 0.9 : 0.35; if (!still) { shake = score >= 80 ? 1 : 0.45; stop = score >= 80 ? 0.06 : 0; } spray(...SPOT, score >= 80 ? 46 : score >= 50 ? 24 : 9, score >= 80 ? 3.1 : 2.0, EMBER, 1.3); }
-    hearth.hue(tmp.copy(hueNow).multiplyScalar(0.62)); pose(hearth, { phase: gear, wind: 0.14 + 0.86 * level, hit: shiver }, 1, 0);
+    if (due && blow >= FALL) { const score = due; due = 0; hammer = 0; heatTo = [0.62, 0.3, 0][Math.min(2, blows++)]; PU.uFlash.value = score >= 80 ? 0.9 : 0.35; land(score); }
     // in the duel the hammer falls from where the player let it go, springs off the steel, and goes back up at the player's pace
-    if (duelOn) { const s = blow - FALL; pose(smith, { act: 'slam', wind: s < 0 ? from * (1 - Math.pow(blow / FALL, 2.2)) : Math.max(hammer, 0.17 * Math.exp(-s * 6) * Math.abs(Math.sin(s * 15))), since: s < 0 ? 9 : s }, 0.92, -0.34); } else { pose(smith, {}, 0.92, -0.34); const b = smithAt(time).n; if (b !== beat) { if (beat >= 0 && !still) { spray(...SPOT, 12, 1.7, EMBER); glow = 1; } beat = b; } }
-    heat += (heatTo - heat) * (1 - Math.exp(-dt * 5)); PU.uHeat.value = heat; PU.uFlash.value *= Math.exp(-dt * 10); piece.position.set(SPOT[0], SPOT[1] + 0.035 + (duelOn && blow > FALL ? 0.03 * Math.exp(-(blow - FALL) * 9) * Math.abs(Math.sin((blow - FALL) * 26)) : 0), SPOT[2] + 0.03);
-    focus += ((duelOn ? 1 : 0) - focus) * (still ? 1 : 1 - Math.exp(-dt * 3.2));
-    const fl = still ? 0 : 0.12 * Math.sin(time * 11) + 0.07 * Math.sin(time * 27); fire.intensity = 5 * (1 + fl); fire.color.setHex(0x9a5cff); melt.color.copy(hueNow); melt.intensity = (0.2 + 0.8 * level) * (5 + 5 * knownT) * (1 + fl); glow *= Math.exp(-dt * 6); forge.intensity = 2.4 + 4 * glow + (blow > FALL ? 9 * Math.exp(-(blow - FALL) * 5) : 0); flames.uPow.value = 0.85 + 0.35 * level; uT.value = still ? 2.4 : time;
-    for (let i = 0; i < MAX; i++) { const q = sp[i], o = i * 6; q.t += dt; const a = q.t < q.life ? 1 - q.t / q.life : 0; if (a > 0) { q.vy -= 5.5 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < 0.02) { q.y = 0.02; q.vy *= -0.35; } } const L = 0.035;
-      pos[o] = q.x; pos[o + 1] = q.y; pos[o + 2] = q.z; pos[o + 3] = q.x - q.vx * L; pos[o + 4] = q.y - q.vy * L; pos[o + 5] = q.z - q.vz * L; for (let j = 0; j < 3; j++) { const c = [q.c.r, q.c.g, q.c.b][j] * a; col[o + j] = c * 1.6; col[o + 3 + j] = 0; } }
+    let h = 0; if (duelOn) { const s = blow - FALL; h = 0.74 * (s < 0 ? from * (1 - Math.pow(blow / FALL, 2.2)) : Math.max(hammer, 0.17 * Math.exp(-s * 6) * Math.abs(Math.sin(s * 15)))); }
+    else { const b = smithAt(time); h = b.up * 0.74; turn = b.turn; if (b.n !== beat) { if (beat >= 0 && !still) { flash = 0.55; spray(HIT[0], HIT[1] - 4, 18, 520, EMBER, 1); } beat = b.n; } }
+    pose(h, h * 0.9 + (still ? 0 : 0.12 * Math.sin(time * 1.7)) - 0.35 * flash);
+    heat += (heatTo - heat) * (1 - Math.exp(-dt * 5)); PU.uHeat.value = heat; PU.uFlash.value *= Math.exp(-dt * 10); const jump = duelOn && blow > FALL ? 9 * Math.exp(-(blow - FALL) * 9) * Math.abs(Math.sin((blow - FALL) * 26)) : 0;
+    piece.position.set(HIT[0], HIT[1] + 3 - jump, 0); if (PU.uBar.value > 0.5) { slab.position.set(-75, -20, 0); slab.scale.set(150, 40, 1); piece.scale.set(1, 1 - 0.55 * Math.sin(Math.PI * Math.min(1, turn)), 1); }
+    focus += ((duelOn ? 1 : 0) - focus) * (still ? 1 : 1 - Math.exp(-dt * 3.2)); frameAt(focus * focus * (3 - 2 * focus)); const sx = shake > 0 ? Math.sin(now * 0.09) * 5 * shake : 0, sy = shake > 0 ? Math.cos(now * 0.11) * 5 * shake : 0;
+    cam.left = box.x + sx; cam.right = box.x + box.w + sx; cam.top = box.y + sy; cam.bottom = box.y + box.h + sy; cam.updateProjectionMatrix();
+    for (let i = 0; i < MAX; i++) { const q = sp[i], o = i * 12; q.t += dt; const a = q.t < q.life ? 1 - q.t / q.life : 0; if (a > 0) { q.vy += 1500 * dt; q.x += q.vx * dt; q.y += q.vy * dt; } const v = Math.hypot(q.vx, q.vy) || 1, nx = -q.vy / v * 1.5 * q.s * (0.4 + a), ny = q.vx / v * 1.5 * q.s * (0.4 + a), bx = q.x - q.vx * 0.03, by = q.y - q.vy * 0.03;
+      pos.set([q.x + nx, q.y + ny, 0, q.x - nx, q.y - ny, 0, bx + nx * 0.2, by + ny * 0.2, 0, bx - nx * 0.2, by - ny * 0.2, 0], o); for (let j = 0; j < 3; j++) { const c = [q.c.r, q.c.g, q.c.b][j] * a; col[o + j] = col[o + 3 + j] = c * 1.7; col[o + 6 + j] = col[o + 9 + j] = 0; } }
     pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
-    if (level > 0.5 && !still && Math.random() < dt * (3 + 9 * knownT)) spray(-0.80 + (Math.random() - 0.5) * 0.3, 0.55, 0.37, 1, 1.0, tmp.copy(hueNow), 1.2);
-    cam.position.copy(base).lerp(tmpV.set(SPOT[0] - 0.05, 1.55, SPOT[2] + 2.75), focus * 0.62); aimV.copy(look).lerp(tmpV.set(SPOT[0] - 0.05, 0.62, SPOT[2] - 0.15), focus * 0.9); if (shake > 0) { cam.position.x += Math.sin(now * 0.09) * 0.03 * shake; cam.position.y += Math.cos(now * 0.11) * 0.03 * shake; } cam.lookAt(aimV); gl.render(scene, cam);
+    if (level > 0.3 && !still && Math.random() < dt * (3 + 9 * knownT)) spray(BOWL[0] + (Math.random() - 0.5) * 200, BOWL[1], 1, 260, tmp.copy(R.uHue.value), 1, 0.4);
+    gl.render(scene, cam);
   }
   const api: ForgeStage = {
     attach(h) { if (host !== h) { ro.unobserve(host); host = h; } h.prepend(el); ro.observe(h); fit(); },
     fill(cols, kn) { want = cols.length / 4; known = kn; if (cols.length) { hueTo.setRGB(0, 0, 0); for (const c of cols) hueTo.add(tmp.set(c)); hueTo.multiplyScalar(1 / cols.length); const h = { h: 0, s: 0, l: 0 }; hueTo.getHSL(h); hueTo.setHSL(h.h, Math.max(0.8, h.s), 0.5); } else hueTo.copy(VIOLET); },
-    splash(c) { shiver = 1; spray(-0.80, 0.56, 0.37, 16, 1.7, tmp.set(c), 1.5); },
-    duel(on, pc) { if (on) { blows = 0; heat = heatTo = 1; smith.show('blade', !pc); if (pc) new THREE.TextureLoader().load(pc.src, t => { if (dead || !duelOn) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; PU.map.value?.dispose(); PU.map.value = t; piece.rotation.set(-0.98, 0, pc.blade ? Math.PI * 0.75 : 0, 'XYZ'); piece.visible = true; }); } else { piece.visible = false; smith.show('blade', true); }
+    splash(c) { shiver = 1; spray(BOWL[0], BOWL[1], 18, 430, tmp.set(c), 1.2, 0.6); },
+    duel(on, pc) { PU.uBar.value = on && pc ? PU.uBar.value : 1; if (on) { blows = 0; heat = heatTo = 1; if (pc) tl.load(pc.src, t => { if (dead || !duelOn) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; PU.map.value?.dispose(); PU.map.value = t; PU.uBar.value = 0; piece.scale.set(1, 0.42, 1); slab.position.set(-66, -72, 0); slab.scale.set(132, 132, 1); }); } else { heat = heatTo = 1; }
       duelOn = on; blow = 9; lift = on ? 0.55 : 0.15; },
     lift(q) { lift = q; },
     strike(score) { from = Math.max(0.45, hammer); blow = 0; due = Math.max(1, score); },
-    at(part) { v.set(...(part === 'bowl' ? [-0.80, 0.62, 0.37] : [...SPOT]) as [number, number, number]); cam.updateMatrixWorld(); v.project(cam); return { x: (v.x * 0.5 + 0.5) * 100, y: (0.5 - v.y * 0.5) * 100 }; },
-    dispose() { if (dead) return; dead = true; cancelAnimationFrame(raf); ro.disconnect(); hearth.dispose(); smith.dispose(); kit.dispose(); flames.geo.dispose(); flames.mat.dispose(); pg.dispose(); pmMat.dispose(); piece.geometry.dispose(); pieceM.dispose(); PU.map.value?.dispose(); floor.geometry.dispose(); floorM.dispose(); ft.dispose(); env.dispose(); gl.dispose(); gl.forceContextLoss(); el.remove(); gone(); },
+    at(part) { const [x, y] = part === 'bowl' ? BOWL : HIT; return { x: (x - box.x) / box.w * 100, y: (y - box.y) / box.h * 100 }; },
+    dispose() { if (dead) return; dead = true; cancelAnimationFrame(raf); ro.disconnect(); geos.forEach(g => g.dispose()); mats.forEach(m => m.dispose()); tex.forEach(t => t.dispose()); PU.map.value?.dispose(); gl.dispose(); gl.forceContextLoss(); el.remove(); gone(); },
   };
   let gone = () => {}; (api as ForgeStage & { onGone?: (f: () => void) => void }).onGone = f => { gone = f; };
   api.attach(first); raf = requestAnimationFrame(frame); return api;

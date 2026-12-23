@@ -65,8 +65,8 @@ function entries(): Entry[] {
   if (S.dust) out.push({ key: 'dust', kind: 'ore', name: 'Rift Dust', rname: '', rank: -1, tc: NEUTRAL, n: S.dust, at: -2, art: `${limg('ic-dust-sm', 'g16-item', '')}` }); // v20 r8: the same diamond plate as every ore
   if (S.hearts) out.push({ key: 'heart', kind: 'other', name: 'Rift Heart', rname: '', rank: -1, tc: NEUTRAL, n: S.hearts, at: -3, art: `${glyph('heart')}${limg('heart-sm', 'g16-item', '')}` });
   S.scrolls.filter(k => !S.found[k]).forEach(k => { const r = RECIPES.find(x => x.key === k); if (r) out.push({ key: `scroll:${k}`, kind: 'other', name: r.name, rname: '', rank: -1, tc: NEUTRAL, n: 1, at: -4, fact: 'Scroll', art: glyph('scroll') }); });
-  if (S.bkeys) out.push({ key: 'bkey', kind: 'keys', name: 'Guild key', rname: '', rank: -1, tc: NEUTRAL, n: S.bkeys, at: -5, art: `<img class="g16-item" src="/img/v36/r-key.webp" alt="">` });
-  if (S.keys) out.push({ key: 'key', kind: 'keys', name: 'Bridge key', rname: '', rank: -1, tc: NEUTRAL, n: S.keys, at: -6, art: `<img class="g16-item" src="/img/v36/r-bridge.webp" alt="">` });
+  if (S.bkeys) out.push({ key: 'bkey', kind: 'keys', name: 'Guild key', rname: '', rank: -1, tc: NEUTRAL, n: S.bkeys, at: -5, art: `<img class="g16-item" src="/img/v44/r-key.webp?v=1" alt="">` });
+  if (S.keys) out.push({ key: 'key', kind: 'keys', name: 'Bridge key', rname: '', rank: -1, tc: NEUTRAL, n: S.keys, at: -6, art: `<img class="g16-item" src="/img/v44/r-bridge.webp?v=1" alt="">` });
   { const g = S.gearCh ?? 0, r = Math.max(0, S.chests - g), h = S.hchest ?? 0;
     if (h) out.push({ key: 'hchest', kind: 'keys', name: 'Hero chest', rname: '', rank: -1, tc: NEUTRAL, n: h, at: -8, art: `${glyph('chest')}${limg('chest-hero-sm', 'g16-item', '')}` });
     if (g && !SUP_IN_RACK) out.push({ key: 'gchest', kind: 'keys', name: 'Gear chest', rname: '', rank: -1, tc: NEUTRAL, n: g, at: -7, art: `${glyph('chest')}${limg('chest-gear-sm', 'g16-item', '')}` });
@@ -166,7 +166,7 @@ function openItem(id: string) {
     <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[r]}">${RARITY[r]}</span><span>${SlotName(i.slot)}</span><span>Power <b>+${itemPower(i as never)}</b></span><span>Quality ${i.quality}</span></p>
     ${perkOf(i) ? `<div class="pf" style="--tc:${RARITY_COLOR[r]}"><b>In the Rift</b><p>${perkOf(i)!.text}.</p>${r < 3 ? `<small>${RARITY[r + 1]}: ${(i.cls ? armPerk(i.cls, (r + 1) as typeof i.rarity) : perkOf({ ...i, rarity: (r + 1) as typeof i.rarity })!).text}.</small>` : ''}</div>` : ''}
     ${i.props.length ? `<p class="sh16-line">${i.props.map(esc).join(', ')}</p>` : ''}${wearer ? '' : cmp(i)}
-    <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : i.by === 'Temple of Keys' ? 'From the Temple of Keys' : `Forged by ${esc(i.by)}`) : i.cls ? 'Found in a chest or on a raid' : 'Forged in your Furnace'}${wearer ? `. Worn by ${esc(wearer.name.split(',')[0])}` : ''}${lst ? '. Listed for sale' : ''}</p></div>
+    <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : i.by === 'Temple of Keys' ? 'From the Temple of Keys' : `Forged by ${esc(i.by)}`) : i.cls ? 'Found in a chest or on a raid' : 'Made in your Forge'}${wearer ? `. Worn by ${esc(wearer.name.split(',')[0])}` : ''}${lst ? '. Listed for sale' : ''}</p></div>
     <div class="sh16-act row">${wearer ? '<button class="btn" data-act="off">Unequip</button>' : ''}${wearer ? '' : `<button class="btn primary" data-act="equip" ${lst || !fit ? 'disabled' : ''}>Equip${fit ? ` on ${esc(who!.name.split(',')[0])}` : ''}</button>`}
       ${!wearer ? `<button class="btn ghost" data-act="sell">${lst ? 'Listing' : 'Sell'}</button>` : ''}</div>
     ${craft(i)}`;

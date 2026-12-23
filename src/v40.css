@@ -1,6 +1,6 @@
 /* v40: five batches of six rounds. This file is imported last; each block names its screen.
    Plan. Palette as in style.css: ink #0b0d14, slate #141824, bone #f3ead8, brass #c99a4b, rift cyan #3fe6ff, ember #ffb35a.
-   Type: Grenze for names, Chakra Petch for everything you act on. Left aligned, sentence case.
+   Type: Almendra for names, Exo 2 for everything you act on. Left aligned, sentence case.
    Principle: the painting is the panel. Where a screen had a flat dark card, the place itself now stands behind its subject. */
 
 /* ---------- Story: the next chapter is one big picture, the book lies under it as small ones ---------- */
@@ -58,7 +58,8 @@ button.stp-t:hover .stp-pic { box-shadow: 0 0 0 2px #c99a4b, 0 6px 14px #0008; }
 .rs-why { margin: 0 auto; max-width: 34ch; min-height: 58px; display: grid; place-items: center; text-align: center; font: 600 16px/1.4 var(--ui); color: #d6dbe6; text-wrap: balance; }
 .rs-mode.rs-mode, .rs-line.rs-line, .gr-foot .gr-best.gr-best { min-height: 44px; }
 /* a short phone: the lore line gives its room to the arch, and Start stays above the dock */
-@media (max-height: 720px) and (max-width: 700px) { .rs.rs { min-height: 0; gap: 4px; } .rs .rs-line { display: none; } .rs.rs { grid-template-rows: auto minmax(200px, 1fr) auto auto; } .rs-track { min-height: 58px; } .rs .rs-start { min-height: 52px; } }
+@media (max-height: 780px) and (max-width: 700px) { .rs .rs-line { display: none; } }
+@media (max-height: 720px) and (max-width: 700px) { .rs.rs { min-height: 0; gap: 4px; } .rs.rs { grid-template-rows: auto minmax(200px, 1fr) auto auto; } .rs-track { min-height: 58px; } .rs .rs-start { min-height: 52px; } }
 
 /* ---------- Town on phones: the goal and the Rift button share one row, so two more plots are in sight ---------- */
 @media (max-width: 480px) {
@@ -75,7 +76,7 @@ button.stp-t:hover .stp-pic { box-shadow: 0 0 0 2px #c99a4b, 0 6px 14px #0008; }
 .fg.fg h1 { font-family: var(--display); }
 /* recipes nobody here has made yet hang as dark shapes, each with how much ore it takes */
 .fg-unk { flex: none; display: grid; justify-items: center; align-content: center; gap: 2px; width: 68px; min-height: 64px; padding: 5px 4px; border-radius: 14px; border: 2px solid #2a3246; background: #0f131ddb; color: #a9b0bd; cursor: pointer; }
-.fg-unk img { width: 38px; height: 38px; object-fit: contain; filter: brightness(0) drop-shadow(0 0 1px #a066ff) drop-shadow(0 0 3px #a066ff99); } .fg-unk small { font: 500 13px/1 var(--ui); }
+.fg-unk img { width: 38px; height: 38px; object-fit: contain; filter: brightness(0) invert(1) sepia(1) saturate(2.4) hue-rotate(205deg) brightness(.42) drop-shadow(0 0 1px #a98bff); } .fg-unk small { font: 500 13px/1 var(--ui); }
 .fg-unk:hover { border-color: #a066ff88; } .fg-unk:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 @media (min-width: 1000px) {
   html body .v-forge { max-width: 1240px; }
@@ -91,7 +92,7 @@ button.stp-t:hover .stp-pic { box-shadow: 0 0 0 2px #c99a4b, 0 6px 14px #0008; }
 html body .gd .gd-day { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; min-height: 0; padding: 0 14px 14px; border: 0; border-radius: 16px; overflow: hidden; background: radial-gradient(60% 58% at 50% 44%, #6b4a86 0, #33264f 52%, #0000 100%), #171c2a; box-shadow: inset 0 0 0 1px #4b3f63; }
 .gd .gd-day.now { background: radial-gradient(62% 60% at 50% 44%, #b9843a 0, #5b3f2c 46%, #0000 100%), #1c1a22; box-shadow: inset 0 0 0 1px #8a6a34; }
 .gd-stand { grid-column: 1 / -1; position: relative; display: grid; place-items: end center; height: 168px; } .gd-stand::before { content: ''; position: absolute; bottom: 14px; left: 50%; width: 170px; height: 34px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, #000b, #0000); }
-.gd-stand .gd-box { background-image: url(/img/v40/gift-day.webp?v=1); position: relative; width: 190px; height: 190px; margin-bottom: -16px; } .gd-stand .gd-box.big { background-image: url(/img/v40/gift-big.webp?v=1); } .gd .gd-day:not(.now) .gd-stand .gd-box:not(.done) { filter: brightness(.8) saturate(.85); }
+.gd-stand .gd-box { position: relative; width: 190px; height: 190px; margin-bottom: -16px; } .gd .gd-day:not(.now) .gd-stand .gd-box:not(.done) { filter: brightness(.8) saturate(.85); }
 .gd-day.now .gd-box:not(.open) { animation: gd-call 2.6s ease-in-out infinite; }
 .gd-day .btn[data-gift] { min-width: 112px; min-height: 52px; font-size: 17px; }
 .gd-road::before, .gd-road::after { bottom: 31px; }
@@ -136,7 +137,7 @@ html body .holdrun .hr-top.r13.delve ~ .hr-hint { top: auto; bottom: 24%; max-wi
 html body .bsheet.v16 .bs-top { display: block; padding: 0; } .bsheet.v16 .bs-what { font-size: 15px; } .bsheet.v16 .bs-lvl { font-size: 16px; } .bsheet.v16 .x { z-index: 2; }
 /* Today's tasks: the casket they fill stands over them */
 .tk-prize { display: flex; align-items: center; gap: 14px; padding: 6px 14px 6px 6px; border-radius: 16px; background: radial-gradient(40% 90% at 20% 60%, #57408a 0, #0000 100%), #171c2a; box-shadow: inset 0 0 0 1px #4b3f63; }
-.tk-prize .gd-box { flex: none; width: 104px; height: 104px; background-image: url(/img/v40/gift-big.webp?v=1); } .tk-prize p { margin: 0; font: 500 15px/1.4 var(--ui); color: #c6cad6; } .tk-prize b { display: block; font: 400 21px/1.2 var(--display); color: #f3ead8; } .tk-prize.now { background: radial-gradient(40% 90% at 20% 60%, #a87734 0, #0000 100%), #1f1b20; box-shadow: inset 0 0 0 1px #c9a15a; }
+.tk-prize .gd-box { flex: none; width: 104px; height: 104px; } .tk-prize p { margin: 0; font: 500 15px/1.4 var(--ui); color: #c6cad6; } .tk-prize b { display: block; font: 400 21px/1.2 var(--display); color: #f3ead8; } .tk-prize.now { background: radial-gradient(40% 90% at 20% 60%, #a87734 0, #0000 100%), #1f1b20; box-shadow: inset 0 0 0 1px #c9a15a; }
 .sh16-line.find { color: #a9b0bd; font-size: 14px; } .hc16.lk .hc16-info { display: grid; gap: 12px; align-content: start; } .hc16.lk .hc16-info > * { margin: 0; }
 .story-play .sp-after { margin: 0; font: 600 16px/1.35 var(--ui); color: #e6c27e; } .story-play .sp-after:empty { display: none; }
 .panel.bsheet.v16 { scrollbar-gutter: auto; scrollbar-width: none; } .bsheet.v16 .bs-act .ec-link + .bs-move, .bsheet.v16 .bs-move { margin-top: -10px; }
@@ -155,7 +156,7 @@ html body :is(.bsheet, .tsheet) .btn.big:disabled { background: #293041; color: 
 
 /* ---------- batch 4 ---------- */
 /* Notices (notices.ts): under the resource bar, so the purse and what was added to it are seen together */
-@media (max-width: 700px) { html body .toast.toast { top: calc(var(--safe-t) + var(--hud-h) + 8px) !important; } }
+@media (max-width: 700px) { html body .toast.toast { top: calc(var(--safe-t) + 3px) !important; } } /* over the top bar: a notice never hides a title or a button */
 .toast.toast { display: flex; align-items: center; gap: 12px; } .toast .tn-say { flex: 1; min-width: 0; text-wrap: balance; }
 .toast > img { flex: none; width: 60px; height: 60px; margin: -4px 0 -4px -6px; object-fit: contain; } .toast.wide > img { width: 104px; height: 62px; object-fit: cover; border-radius: 8px; }
 .toast .btn.sm { flex: none; min-height: 44px; }

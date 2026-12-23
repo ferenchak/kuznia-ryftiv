@@ -61,8 +61,8 @@ let oddsOpen = false;
 document.addEventListener('toggle', e => { const t = e.target as HTMLDetailsElement; if (t.classList?.contains('hu-more')) oddsOpen = t.open; }, true);
 /** The hero card's upgrade block: five stat rows, each with its progress and an Upgrade button with the cost on it. */
 // v37: each upgrade has its own small thing, rendered from the game's models. The thing is what gets struck when you buy.
-const PIC: Record<string, string> = { atk: 'v37/pw-blade', hp: 'v36/r-heart', crit: 'v37/up-lens', aspd: 'v37/pw-hammer', mspd: 'v37/up-boot', gold: 'v36/r-gold', dust: 'v36/r-dust', regen: 'v37/up-glass', cap: 'v36/r-energy', patrol: 'v37/pw-lantern', raid: 'v37/up-wheel' };
-const pic = (k: string) => `<span class="up-pic" aria-hidden="true"><img src="/img/${PIC[k]}.webp" alt=""></span>`;
+const PIC: Record<string, string> = { atk: 'v37/pw-blade', hp: 'v44/r-heart', crit: 'v37/up-lens', aspd: 'v37/pw-hammer', mspd: 'v37/up-boot', gold: 'v44/r-gold', dust: 'v44/r-dust', regen: 'v37/up-glass', cap: 'v44/r-energy', patrol: 'v37/pw-lantern', raid: 'v37/up-wheel' };
+const pic = (k: string) => `<span class="up-pic" aria-hidden="true"><img src="/img/${PIC[k]}.webp?v=1" alt=""></span>`;
 /** The one moment of the sheet: the bought row's picture is struck and lights up. */
 function struck(row: Element | null | undefined) {
   if (!row) return; const p = row.querySelector<HTMLElement>('.up-pic, .gu-art'); if (!p || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -182,7 +182,7 @@ export function upgradesSheet(start: UTab = 'heroes', heroId?: string) {
     const seg = (k: UTab, l: string) => `<button role="tab" class="${t === k ? 'on' : ''}" aria-selected="${t === k}" data-ut="${k}">${l}</button>`;
     const inner = t === 'heroes' ? (h ? `<div class="up-stage">${cx().img(cx().heroArt(h).replace(/^h-(.*?)(-sm)?$/, 'c-$1'), 'up-cut', '')}<p class="up-who"><b>${h.name.split(',')[0]}</b><span>Power <b>${cx().heroPower(h)}</b></span></p></div><div class="up-heroes" role="listbox" aria-label="Hero">${heroes.slice(0, 16).map(x => `<button role="option" class="up-h ${x.id === hid ? 'on' : ''}" aria-selected="${x.id === hid}" data-uh="${x.id}" aria-label="${x.name}, power ${cx().heroPower(x)}">${cx().img(cx().heroArt(x), '', '')}<b>${cx().heroPower(x)}</b></button>`).join('')}</div>
         ${heroUpgradeBlock(h)}` : '<p class="ec-line">No heroes yet.</p>')
-      : t === 'gear' ? (S.items.length ? `<ul class="gu-list">${[...S.items].sort((a, b) => itemPower(b) - itemPower(a)).map(gearRow).join('')}</ul><p class="hu-note">Each level adds 8% of the item's power. Missing ore can be paid with Minisol, ${ORE_GLASS} a piece.</p>` : '<p class="ec-line">Forge gear at the Furnace first.</p>')
+      : t === 'gear' ? (S.items.length ? `<ul class="gu-list">${[...S.items].sort((a, b) => itemPower(b) - itemPower(a)).map(gearRow).join('')}</ul><p class="hu-note">Each level adds 8% of the item's power. Missing ore can be paid with Minisol, ${ORE_GLASS} a piece.</p>` : '<p class="ec-line">Make gear at the Forge first.</p>')
       : `<ul class="tl-list">${TALENTS.map(talentRow).join('')}</ul>`;
     return `<div class="ec-body"><div class="up-seg" role="tablist" aria-label="Upgrades">${seg('heroes', 'Heroes')}${seg('gear', 'Gear')}${seg('talents', 'Talents')}</div>${inner}</div>`;
   };

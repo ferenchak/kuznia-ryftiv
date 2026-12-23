@@ -13,6 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { dressHero, hidFromUrl, lookOf } from './herolook';
 import { armFromUrl, armHero, classFromUrl, tierFromUrl, weaponFromUrl, RING_COL, type Armed } from './weapons3d';
 
 export interface StageOptions {
@@ -28,7 +29,7 @@ export interface StageOptions {
    *  controls laid over the stage's bottom, on a lit floor disc with a tier ring and a rim light in the tier colour.
    *  Default 0.8 on the showcase (bright) stage, off elsewhere (the portrait crops keep the sphere fit and zoom). */
   fill?: number;
-  /** v37: stand the body with its feet this many pixels above the stage's bottom, head near the top; no disc, no extra lights. */
+  /** v37: stand the body with its feet this many pixels above the stage's bottom, head near the top; no disc. */
   feet?: number;
 }
 
@@ -39,7 +40,7 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<THREE.Group>>();
 
 /** The file behind a model url: a hero's tier (`t=`, v17) only changes how it is dressed, so all tiers share one load. */
-const fileOf = (url: string) => url.replace(/([?&])t=\d+&?/, '$1').replace(/([?&])hue=\d+&?/, '$1').replace(/([?&])w=[a-z]+&?/, '$1').replace(/[?&]$/, '');
+const fileOf = (url: string) => url.replace(/([?&])t=\d+&?/, '$1').replace(/([?&])hue=\d+&?/, '$1').replace(/([?&])w=[a-z]+&?/, '$1').replace(/([?&])h=[a-z]+&?/, '$1').replace(/[?&]$/, '');
 
 // v19: a hero's own accent on its class model (`hue=` in the url, data.ts HERO_HUE). The saturated rune light in the
 // colour map (cyan ~186 and violet ~275) turns by (hue - 186); brass, steel, leather and skin stay. One canvas per
@@ -62,23 +63,6 @@ function hueMap(t: THREE.Texture, hue: number): THREE.Texture {
   x.putImageData(id, 0, 0);
   const n = new THREE.CanvasTexture(c); n.flipY = t.flipY; n.colorSpace = t.colorSpace; n.wrapS = t.wrapS; n.wrapT = t.wrapT; n.channel = t.channel;
   n.anisotropy = t.anisotropy; n.needsUpdate = true; hueMaps.set(key, n); return n;
-}
-// p10 r17: the class models came out of Meshy mostly brass, while the 2D hero art is gunmetal plate with brass trim.
-// Mid-tone brass and gold pixels (hue 20..60) move toward cool steel; the brightest edges keep a little brass, runes,
-// leather and skin stay. Done once per texture when the model loads, so every stage (card, gear, run) shares it.
-function steelMap(t: THREE.Texture): THREE.Texture {
-  const img = t.image as CanvasImageSource & { width: number; height: number }; if (!img?.width) return t;
-  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true })!;
-  x.drawImage(img, 0, 0); const id = x.getImageData(0, 0, c.width, c.height), q = id.data;
-  for (let i = 0; i < q.length; i += 4) {
-    const r = q[i] / 255, g = q[i + 1] / 255, b = q[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (d < 0.08) continue;
-    let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; if (h < 20 || h > 60) continue;
-    const l = (mx + mn) / 2, keep = Math.max(0, Math.min(1, (l - 0.45) / 0.2)) * 0.85; // bright trim keeps most of its brass
-    const sl = l * 0.72, steel = [sl * 0.92, sl * 0.98, sl * 1.12]; // cool gunmetal of the same lightness
-    for (let j = 0; j < 3; j++) q[i + j] = Math.min(255, (steel[j] * (1 - keep) + [r, g, b][j] * keep) * 255);
-  }
-  x.putImageData(id, 0, 0);
-  const n = new THREE.CanvasTexture(c); n.flipY = t.flipY; n.colorSpace = t.colorSpace; n.wrapS = t.wrapS; n.wrapT = t.wrapT; n.channel = t.channel; n.anisotropy = t.anisotropy; n.needsUpdate = true; return n;
 }
 /** Give a cloned hero its own rune colour (materials are cloned, the source model is left as it is). */
 export function recolour(model: THREE.Object3D, hue: number | null) {
@@ -106,7 +90,6 @@ export function load(url: string): Promise<THREE.Group> {
         if (y0 === null) y0 = e.y; e.y = y0; q.setFromEuler(e); v[i] = q.x; v[i + 1] = q.y; v[i + 2] = q.z; v[i + 3] = q.w;
       }
     }
-    if (/\/models\/heroes\//.test(url) && !/[?&]brass=1/.test(url)) g.scene.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; for (const mt of ([] as THREE.Material[]).concat(m.material)) { const sm = mt as THREE.MeshStandardMaterial; if (sm.map) { sm.map = steelMap(sm.map); sm.needsUpdate = true; } } });
     (g.scene as any).userData.clips = g.animations;
     return g.scene;
   }));
@@ -125,9 +108,12 @@ export function normalise(object: THREE.Object3D, size = 2): THREE.Group {
   object.position.sub(new THREE.Vector3(centre.x, box.min.y, centre.z));
   const pivot = new THREE.Group();
   pivot.add(object);
-  pivot.scale.setScalar(scale);
+  pivot.scale.setScalar(scale); pivot.userData.size = size;
   return pivot;
 }
+
+/** v44: the hero's own head and things (herolook.ts) on a normalised class model. */
+export const dress = (model: THREE.Object3D, pivot: THREE.Group, hid: string | null, body?: string) => dressHero(model, pivot, hid, body, c => load(`/models/heroes/${c}.glb?v=3`), normalise).catch(e => console.warn('[look]', hid, e));
 
 /** v17 round 3: the box of what is actually drawn of a (skinned) model, in `space`'s frame: only vertices that a
  *  triangle still uses (the parts stow() dropped from the index don't count), posed by the current skeleton. Box3's
@@ -171,7 +157,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   scene.add(new THREE.HemisphereLight(0x8a96a8, PAL.slate, 1.3));
   const key = new THREE.DirectionalLight(0xffd2a8, 2.4); key.position.set(-4, 6, 4); scene.add(key);
   const rim = new THREE.DirectionalLight(PAL.tide, 1.6); rim.position.set(3, 3, -5); scene.add(rim);
-  if (bright) {
+  if (bright || opt.feet) {
     // The card showcase sits on a dark tier backdrop: lift the shadows and add a soft fill from the camera side.
     scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x3a4252, 1.1));
     scene.add(new THREE.AmbientLight(0xffffff, 0.22)); // p10 r4: less flat fill, so the runes and the steel read
@@ -180,12 +166,13 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   }
   // Metal armour and the weapons' gunmetal read black without something to reflect: a soft studio room, made once per
   // stage (brighter on the showcase cards).
-  try { const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environment = env; scene.environmentIntensity = bright ? 0.55 : 0.35; } catch { /* no PMREM */ }
+  try { const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environment = env; scene.environmentIntensity = bright || opt.feet ? 0.55 : 0.35; } catch { /* no PMREM */ }
 
   // Clone so the cached original stays untouched. SkeletonUtils rebinds bones, so rigged Meshy characters animate correctly.
   const model = cloneSkinned(source) as THREE.Group;
   recolour(model, hueFromUrl(url));
-  const pivot = normalise(model, size);
+  const pivot = normalise(model, size), hid = hidFromUrl(url);
+  await dress(model, pivot, hid, classFromUrl(url));
   scene.add(pivot);
 
   const cam = new THREE.PerspectiveCamera(35, 1, 0.01, 100);
@@ -201,7 +188,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   // v17: every hero of a class shares its model; the tier shows in the weapon's metal and runes and (round 3) as a ring
   // and rim light on the stage, never as a tint over the body.
   const tier = tierFromUrl(url);
-  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier, arm: armFromUrl(url), wcls: weapon ? undefined : weaponFromUrl(url) });
+  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier, arm: armFromUrl(url), wcls: weapon ? undefined : weaponFromUrl(url), keepBack: lookOf(hid)?.keepBack });
   // Frame from the bounding sphere of the normalised model; or (fill) from the body as drawn, after armHero has stowed
   // the slung weapon (its triangles no longer count), posed in the first frame of the stage's clip.
   if (mixer && chosen) { const a = mixer.clipAction(chosen); a.play(); mixer.update(0); a.stop(); }

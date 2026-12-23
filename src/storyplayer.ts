@@ -20,9 +20,9 @@ const TAIL = 1.3; // seconds the last picture holds after the last word
 export const storyLength = (id: string) => { const s = Math.round((VOICE[id]?.d ?? 0) / 100); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} seconds`; };
 /** Chapters whose first picture repeats another chapter's are shown on the Story page by a later one. */
 const COVER: Record<string, number> = { bottom: 1 };
-export const storyPoster = (id: string, big = false) => `/img/v38/story/${id}-${COVER[id] ?? 0}-${big ? 'w' : 's'}.webp?v=3`;
+export const storyPoster = (id: string, big = false) => `/img/v38/story/${id}-${COVER[id] ?? 0}-${big ? 'w' : 's'}.webp?v=4`;
 /** A paragraph's picture: tall for a phone held upright, wide for anything else, and the 4K file where the screen has the pixels for it. */
-const shotOf = (id: string, i: number) => { const wide = innerWidth >= 760 || innerWidth > innerHeight; return `/img/v38/story/${id}-${i}-${!wide ? 't' : innerWidth * devicePixelRatio > 2700 ? '4k' : 'w'}.webp?v=3`; };
+const shotOf = (id: string, i: number) => { const wide = innerWidth >= 760 || innerWidth > innerHeight; return `/img/v38/story/${id}-${i}-${!wide ? 't' : innerWidth * devicePixelRatio > 2700 ? '4k' : 'w'}.webp?v=4`; };
 /** Splits a paragraph into the words the times are counted in; a dash or a bare mark sticks to the word before it. */
 const words = (p: string) => p.split(/\s+/).reduce<string[]>((a, w) => { if (/[\p{L}\p{N}]/u.test(w) || !a.length) a.push(w); else a[a.length - 1] += ` ${w}`; return a; }, []);
 
@@ -65,7 +65,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     read.replaceChildren(...P.text.map(p => { const e = document.createElement('p'); e.textContent = p; return e; }));
     segs.innerHTML = o.tale ? parts.map(() => '<span class="sp-seg"><i></i></span>').join('') : P.text.map((_, j) => `<button type="button" class="sp-seg" data-j="${j}" aria-label="Go to part ${j + 1} of ${P.text.length}"><i></i></button>`).join('');
     segs.querySelectorAll<HTMLButtonElement>('button').forEach(b => { b.onclick = () => seek(starts[+b.dataset.j!]); }); showPara(0); bars(); o.onPart?.(P.id);
-    silent = false; audio.pause(); audio.src = `/audio/story/${P.id}.mp3`; audio.muted = isMuted(); if (go) { const p = audio.play(); audio.pause(); p?.catch(() => { /* stopped on purpose: it waits for the picture */ }); }
+    silent = false; audio.pause(); audio.src = `/audio/story/${P.id}.mp3?v=2`; audio.muted = isMuted(); if (go) { const p = audio.play(); audio.pause(); p?.catch(() => { /* stopped on purpose: it waits for the picture */ }); }
     playing = false; controls();
     const ready = show(P.id, 0);
     await Promise.race([ready, new Promise(r => setTimeout(r, 4500))]); if (dead || me !== loading) return; if (go) start();

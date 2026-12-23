@@ -98,57 +98,52 @@ export const HEROES: HeroDef[] = [
   { id: 'lira', cls: 'hacker', rarity: 0, name: 'Lira Null', line: 'Scrapyard kid. Talks to humming stone slates and gets paid up front.' },
   { id: 'wren', cls: 'hunter', rarity: 0, name: 'Wren Greycoat', line: 'Thirty years of wolves, seven of rift beasts. Says the difference is smaller than you think.' },
   { id: 'eos', cls: 'oracle', rarity: 0, name: 'Mother Eos', line: 'Went blind the night the sky cracked. Now she hears the ore singing.' },
-  { id: 'tor', cls: 'warden', rarity: 0, name: 'Tor Wall', line: 'The city gate fell. He carried its door home and never put it down.' },
-  { id: 'olena', cls: 'medic', rarity: 0, name: 'Olena Bandage', line: 'Never asks which squad the wounded came from.' },
-  { id: 'pylyp', cls: 'scout', rarity: 0, name: 'Pylyp Lamp', line: 'Former miner. His clockwork spider sees in the dark better than he does.' },
-  { id: 'hnat', cls: 'smith', rarity: 1, name: 'Hnat Soot', line: 'Swept chimneys until the chimneys started glowing. Works the chain hot.' },
-  { id: 'danka', cls: 'hunter', rarity: 1, name: 'Danka Fang', line: 'Raised a rift-wolf pup from a crystal egg. It bites everyone but her.' },
-  { id: 'bohdan', cls: 'warden', rarity: 1, name: 'Bohdan Bell', line: 'Pulled a bell out of the drowned chapel alone. The big one is still down there. His rings when he blocks.' },
-  { id: 'ruzha', cls: 'medic', rarity: 1, name: 'Ruzha Salve', line: 'Her bees drink rift light and make a honey that closes wounds.' },
-  { id: 'sava', cls: 'scout', rarity: 1, name: 'Sava Burrow', line: 'Maps every tunnel twice: once in chalk, once from memory.' },
-  { id: 'mia', cls: 'hacker', rarity: 1, name: 'Mia Signal', line: 'Built a radio from a church spire. Broadcasts runes the rifts answer to.' },
+  { id: 'tor', cls: 'warden', rarity: 0, name: 'TR-6, the Wall', line: 'The city gate fell. The machine that opened it carried the door home and never put it down.' },
+  { id: 'olena', cls: 'medic', rarity: 0, name: 'Ilunae Bandage', line: 'Never asks which squad the wounded came from.' },
+  { id: 'pylyp', cls: 'scout', rarity: 0, name: 'Pikkin Lamp', line: 'Former miner. His clockwork spider sees in the dark better than he does.' },
+  { id: 'hnat', cls: 'smith', rarity: 1, name: 'Durgan Soot', line: 'Swept chimneys until the chimneys started glowing. Works the chain hot.' },
+  { id: 'danka', cls: 'hunter', rarity: 1, name: 'Danael Fang', line: 'Raised a rift-wolf pup from a crystal egg. It bites everyone but her.' },
+  { id: 'bohdan', cls: 'warden', rarity: 1, name: 'Belthar Bell', line: 'Pulled a bell out of the drowned chapel alone. The big one is still down there. His rings when he blocks.' },
+  { id: 'ruzha', cls: 'medic', rarity: 1, name: 'Rosael Salve', line: 'Her bees drink rift light and make a honey that closes wounds.' },
+  { id: 'sava', cls: 'scout', rarity: 1, name: 'Dolgrim Burrow', line: 'Maps every tunnel twice: once in chalk, once from memory.' },
+  { id: 'mia', cls: 'hacker', rarity: 1, name: 'Miael Signal', line: 'Built a radio from a church spire. Broadcasts runes the rifts answer to.' },
   { id: 'nyx', cls: 'oracle', rarity: 2, name: 'Nyra Threefold', line: 'Three eyes of crystal watch three futures. She picks the least bad one.' },
   { id: 'vixen', cls: 'hunter', rarity: 2, name: 'Old Vixen', line: 'Hunts with a harpoon gun and a fox skull for luck. The luck is for the fox.' },
-  { id: 'ostap', cls: 'smith', rarity: 2, name: 'Ostap Hammerhand', line: 'Traded both hands for hammers. Never once regretted it out loud.' },
-  { id: 'marta', cls: 'medic', rarity: 2, name: 'Marta Stitch', line: 'Sews wounds shut with thread spun from rift light. Her lantern mask never goes out.' },
+  { id: 'ostap', cls: 'smith', rarity: 2, name: 'HM-4 Hammerhand', line: 'Built to drive rivets, rebuilt to drive back the Rift. Has two hammers and no complaints.' },
+  { id: 'marta', cls: 'medic', rarity: 2, name: 'Stitch-9', line: 'A field surgeon built in a lantern. Sews wounds shut with thread spun from rift light.' },
   { id: 'kael', cls: 'warden', rarity: 3, name: 'Kael, the Last Gate', line: 'The crystal grew into his armour and he let it. He carries what is left of the capital on his back.' },
-  { id: 'vira', cls: 'hacker', rarity: 3, name: 'Vira Cipher, the Unwritten', line: 'Rewrote one rune too many and became part of the script. She floats now.' },
-  { id: 'yevka', cls: 'smith', rarity: 1, name: 'Yevka Bellows', line: 'Sang in the choir until the choir hall burned. Now she blows the forge by breath and sings while it roars.' },
-  { id: 'taras', cls: 'smith', rarity: 2, name: 'Taras Quench', line: 'Tempers blades in rift water. The steel comes out cold enough to stop a charge.' },
-  { id: 'zoryana', cls: 'smith', rarity: 3, name: 'Zoryana Starcatcher', line: 'Caught a falling shard bare-handed the night of the Crack. Her hand still glows.' },
-  { id: 'kit', cls: 'hacker', rarity: 0, name: 'Kit Wirecut', line: 'Trap-wire tinkerer from the lower town. Every pocket holds something that bites.' },
-  { id: 'myron', cls: 'hacker', rarity: 1, name: 'Myron Static', line: 'Lineman struck by teal lightning, twice. The third time, the lightning asked his permission.' },
-  { id: 'lesya', cls: 'hacker', rarity: 2, name: 'Lesya Glyph', line: 'Scribe who writes runes on enemies. They read them, then they stop moving.' },
-  { id: 'yarko', cls: 'hunter', rarity: 1, name: 'Yarko Snare', line: 'Trapper who counts every step. He knows where you will put your foot.' },
-  { id: 'bila', cls: 'hunter', rarity: 2, name: 'Bila the Owl', line: 'Night archer in a cloak of white feathers. She never misses twice.' },
-  { id: 'vovk', cls: 'hunter', rarity: 3, name: 'Vovk, Grey Pack', line: 'Leads three wolves that were never tamed. They simply agree with him.' },
-  { id: 'zina', cls: 'oracle', rarity: 1, name: 'Zina Tealeaf', line: 'Reads futures in rift tea. The leaves are rarely kind, and never wrong.' },
-  { id: 'iryna', cls: 'oracle', rarity: 2, name: 'Iryna Mirror', line: 'Carries a shard that shows another her. The other one fights back.' },
-  { id: 'svit', cls: 'oracle', rarity: 3, name: 'Little Svit', line: 'A child who has glowed since the night of the Crack. The dark keeps its distance.' },
-  { id: 'stepan', cls: 'warden', rarity: 0, name: 'Stepan Millstone', line: 'Miller who rolls his stone into fights. Flour first, questions later.' },
-  { id: 'halyna', cls: 'warden', rarity: 2, name: 'Halyna Palisade', line: 'Built a wall around her village, then stood on it for a week.' },
-  { id: 'fedir', cls: 'medic', rarity: 0, name: 'Fedir Splint', line: 'Bonesetter with a cart of planks. He has never lost a leg he could reach.' },
-  { id: 'lada', cls: 'medic', rarity: 1, name: 'Lada Moss', line: 'Grows healing moss in the ruins. It grows on her, too.' },
-  { id: 'ivo', cls: 'scout', rarity: 0, name: 'Ivo Rope', line: 'Climber, never without a hook. If there is a ledge, he is already on it.' },
-  { id: 'orysia', cls: 'scout', rarity: 1, name: 'Orysia Chalk', line: 'Smuggler with a smoke lantern. Nobody has ever seen her leave.' },
-  { id: 'mykyta', cls: 'scout', rarity: 2, name: 'Mykyta Mole', line: 'Digs faster than he walks. Comes up where you least want him.' },
-  { id: 'oles', cls: 'scout', rarity: 3, name: 'Oles Nightwalk', line: 'Walked the Crack\'s edge and came back quiet. Shadows step aside for him.' },
+  { id: 'vira', cls: 'hacker', rarity: 3, name: 'Viriel Cipher, the Unwritten', line: 'Rewrote one rune too many and became part of the script. She floats now.' },
+  { id: 'yevka', cls: 'smith', rarity: 1, name: 'Brunna Bellows', line: 'Sang in the choir until the choir hall burned. Now she blows the forge by breath and sings while it roars.' },
+  { id: 'taras', cls: 'smith', rarity: 2, name: 'Kordrin Quench', line: 'Tempers blades in rift water. The steel comes out cold enough to stop a charge.' },
+  { id: 'zoryana', cls: 'smith', rarity: 3, name: 'Zoriel Starcatcher', line: 'Caught a falling shard bare-handed the night of the Crack. Her hand still glows.' },
+  { id: 'kit', cls: 'hacker', rarity: 0, name: 'Fizzwick Wirecut', line: 'Trap-wire tinkerer from the lower town. Every pocket holds something that bites.' },
+  { id: 'myron', cls: 'hacker', rarity: 1, name: 'MR-10 Static', line: 'A line machine struck by teal lightning, twice. The third time, the lightning asked permission.' },
+  { id: 'lesya', cls: 'hacker', rarity: 2, name: 'Lethiel Glyph', line: 'Scribe who writes runes on enemies. They read them, then they stop moving.' },
+  { id: 'yarko', cls: 'hunter', rarity: 1, name: 'Skarn Snare', line: 'Trapper who counts every step. He knows where you will put your foot.' },
+  { id: 'bila', cls: 'hunter', rarity: 2, name: 'Strixa the Owl', line: 'Night archer in a cloak of white feathers. She never misses twice.' },
+  { id: 'vovk', cls: 'hunter', rarity: 3, name: 'Gorhak, Grey Pack', line: 'Leads three wolves that were never tamed. They simply agree with him.' },
+  { id: 'zina', cls: 'oracle', rarity: 1, name: 'Zinael Tealeaf', line: 'Reads futures in rift tea. The leaves are rarely kind, and never wrong.' },
+  { id: 'iryna', cls: 'oracle', rarity: 2, name: 'Irisae Mirror', line: 'Carries a shard that shows another her. The other one fights back.' },
+  { id: 'svit', cls: 'oracle', rarity: 3, name: 'Little Lumiel', line: 'A child who has glowed since the night of the Crack. The dark keeps its distance.' },
+  { id: 'stepan', cls: 'warden', rarity: 0, name: 'Gromdin Millstone', line: 'Miller who rolls his stone into fights. Flour first, questions later.' },
+  { id: 'halyna', cls: 'warden', rarity: 2, name: 'Halanor Palisade', line: 'Built a wall around her village, then stood on it for a week.' },
+  { id: 'fedir', cls: 'medic', rarity: 0, name: 'Tobbin Splint', line: 'Bonesetter with a cart of planks. He has never lost a leg he could reach.' },
+  { id: 'lada', cls: 'medic', rarity: 1, name: 'Laedra Moss', line: 'Grows healing moss in the ruins. It grows on her, too.' },
+  { id: 'ivo', cls: 'scout', rarity: 0, name: 'Harrok Rope', line: 'Climber, never without a hook. If there is a ledge, he is already on it.' },
+  { id: 'orysia', cls: 'scout', rarity: 1, name: 'Orisae Chalk', line: 'Smuggler with a smoke lantern. Nobody has ever seen her leave.' },
+  { id: 'mykyta', cls: 'scout', rarity: 2, name: 'Mogrin Mole', line: 'Digs faster than he walks. Comes up where you least want him.' },
+  { id: 'oles', cls: 'scout', rarity: 3, name: 'Vesper Nightwalk', line: 'Walked the Crack\'s edge and came back quiet. Shadows step aside for him.' },
   { id: 'alder', cls: 'oracle', rarity: 3, name: 'Old Alder, Root of the Crack', line: 'The oak that grew where the first shard fell. His heart is the shard.' },
 ];
+/** Whose people a hero comes from; the name follows it (dwarven, elven, a machine's number and so on). */
+export const HERO_KIN: Record<string, string> = { bor: 'Dwarf', lira: 'Elf', wren: 'Human', eos: 'Elf', tor: 'Automaton', olena: 'Elf', pylyp: 'Dwarf', hnat: 'Dwarf', danka: 'Elf', bohdan: 'Human', ruzha: 'Elf', sava: 'Dwarf', mia: 'Elf', nyx: 'Starborn', vixen: 'Foxkin', ostap: 'Automaton', marta: 'Automaton', kael: 'Rift-touched', vira: 'Runeborn', yevka: 'Dwarf', taras: 'Dwarf', zoryana: 'Elf', kit: 'Gnome', myron: 'Automaton', lesya: 'Elf', yarko: 'Human', bila: 'Owlkin', vovk: 'Half-orc', zina: 'Elf', iryna: 'Runeborn', svit: 'Starborn', stepan: 'Dwarf', halyna: 'Elf', fedir: 'Gnome', lada: 'Elf', ivo: 'Dwarf', orysia: 'Elf', mykyta: 'Dwarf', oles: 'Human', alder: 'Treant' };
 export const COMMON_HERO: Record<HeroClass, string> = { smith: 'bor', hacker: 'lira', hunter: 'wren', oracle: 'eos', warden: 'tor', medic: 'olena', scout: 'pylyp' };
-/** v19: heroes without their own 3D model stand as their class lead's model with the rune light moved to their own
- *  accent (model3d.ts recolour: cyan runes -> this hue, violet follows), so two heroes of one class never look identical.
- *  Lead heroes keep the original cyan. Siblings cycle through the palette in roster order; a few follow their portrait. */
-const HUE_CYCLE = [275, 145, 28, 340, 212];
-const HUE_PICK: Record<string, number> = { kael: 275, nyx: 212, zina: 300, alder: 255 };
-/** v19: heroes whose portrait is plainly another build: the class body and the class weapon their 3D stands in. */
-export const HERO_BODY: Record<string, HeroClass> = { nyx: 'oracle' };
-export const HERO_WEAPON: Record<string, HeroClass> = { nyx: 'oracle', kael: 'smith' };
-export const HERO_HUE: Record<string, number> = (() => {
-  const lead = new Set(Object.values(COMMON_HERO)), n: Record<string, number> = {}, out: Record<string, number> = {};
-  for (const h of HEROES) { if (lead.has(h.id)) continue; const i = n[h.cls] = (n[h.cls] ?? -1) + 1; out[h.id] = HUE_PICK[h.id] ?? HUE_CYCLE[i % HUE_CYCLE.length]; }
-  return out;
-})();
+/** Heroes whose rune light is not the usual cyan and violet (model3d.ts recolour). What sets heroes of one class apart
+ *  is their own head and gear (v44, herolook.ts); before that each had a hue of their own. */
+export const HERO_HUE: Record<string, number> = { halyna: 12 };
+export const HERO_BODY: Record<string, HeroClass> = { nyx: 'oracle', zoryana: 'hunter', myron: 'hunter' };
+export const HERO_WEAPON: Record<string, HeroClass> = { nyx: 'oracle', kael: 'smith', bohdan: 'smith', stepan: 'smith' };
+
 
 // ---------- story ----------
 export interface Chapter { id: string; title: string; unlock: string; text: string[] }
@@ -165,7 +160,7 @@ export const CHAPTERS: Chapter[] = [
   { id: 'breach', title: 'The gate crest', unlock: 'clear the Breach Deck', text: [
     'The Breachguard fell the way a gate falls: slowly, then all at once. Under its plates there was only teal light, and the capital\'s old crest.',
     '"That was our gate," said Bor. "Whatever is down there kept it."',
-    'Hordiy came to the edge that night with his chain and measured the way down twice. It had grown.' ] },
+    'Orindel came to the edge that night with his chain and measured the way down twice. It had grown.' ] },
   { id: 'firstcraft', title: 'First smelt', unlock: 'forge your first item', text: [
     'Old Bor says ore hates being rushed. Three strikes: the first wakes the metal, the second teaches it a shape, the third decides whether it trusts you.',
     'Your first piece came out a little crooked. The Guild recorded it anyway. Here every object has a history, even the bad ones.' ] },
@@ -182,10 +177,10 @@ export const CHAPTERS: Chapter[] = [
   { id: 'minisol', title: 'Little suns', unlock: 'find your first Minisol', text: [
     'The first light out of the Crack was not teal. It was violet, and where it cooled it left beads of glass that stay warm in the hand.',
     'The Marches call them Minisol: little suns. Builders work through the night by one. Tired squads wake to one.',
-    'They are bound to whoever finds them. Hordiy keeps his in a tin and says nothing in the Rift is free.' ] },
+    'They are bound to whoever finds them. Orindel keeps his in a tin and says nothing in the Rift is free.' ] },
   { id: 'ground', title: 'Ground given back', unlock: 'raise the Keep to level 3', text: [
-    'Riftwatch Keep was built to watch the Rift. Hordiy the Surveyor taught it to hold: chains sunk deep into the Rift\'s edge.',
-    'Every level drives them deeper, and every time the Rift lets go of a little of what it swallowed. Stone first. Hordiy hopes for streets.' ] },
+    'Riftwatch Keep was built to watch the Rift. Orindel the Surveyor taught it to hold: chains sunk deep into the Rift\'s edge.',
+    'Every level drives them deeper, and every time the Rift lets go of a little of what it swallowed. Stone first. Orindel hopes for streets.' ] },
   { id: 'prism', title: 'Crystal Fault', unlock: 'reach squad power 30 with your three strongest heroes', text: [
     'Where the Crack touched the earth, crystal grew. It glows green and sings when a living person walks past.',
     'They say Mother Eos lost her sight here. She tells it differently: that here she saw for the first time.' ] },
@@ -197,15 +192,15 @@ export const CHAPTERS: Chapter[] = [
     'The sky above the Spire is never clear. It is the spine of the creature that fell from the Crack first. Scavengers build bridges and huts on its ribs.',
     'Whoever reaches the top sees the Crack up close. None of them talk about what is there. But they forge differently afterwards.' ] },
   { id: 'well', title: 'The Listening Well', unlock: 'raise the Keep to level 6', text: [
-    'Hordiy the Surveyor has measured every stone of the town twice. The last plot, the one he never lets anyone build on, sits over a well older than the town.',
-    'On quiet nights the well hums. Not water: a low note, the same pitch the Crack makes before a surge. Hordiy keeps a notebook of the dates. The hum always comes a day early.',
+    'Orindel the Surveyor has measured every stone of the town twice. The last plot, the one he never lets anyone build on, sits over a well older than the town.',
+    'On quiet nights the well hums. Not water: a low note, the same pitch the Crack makes before a surge. Orindel keeps a notebook of the dates. The hum always comes a day early.',
     '"Whoever keeps this plot will hear the Rift before it moves," he says, and hands you the key. "Just do not answer it."' ] },
   { id: 'bottom', title: 'The heart beneath', unlock: 'open floor 10', text: [
     'At the bottom, the Rift beats. Every Heart from every chest beats in time with it.',
     'Some say if it stops, the Crack will close. Others say the capital will come back up. Nobody knows which would be worse.' ] },
   { id: 'skip', title: 'The skipped beat', unlock: 'clear the Heart of the Rift', text: [
     'The last guardian fell at the bottom of the Rift, and for a moment nothing down there beat at all.',
-    'Every Heart in every chest in the Marches went still with it. Hordiy swears his tin of Minisol went cold in his pocket.',
+    'Every Heart in every chest in the Marches went still with it. Orindel swears his tin of Minisol went cold in his pocket.',
     'Then the beat came back. It did not stop. It skipped once, like a heart that has seen something it knows.' ] },
 ];
 
@@ -304,7 +299,7 @@ export interface BDef { id: BId; name: string; el: El; what: string; opens: numb
 export const BUILDINGS: BDef[] = [
   { id: 'keep', name: 'Riftwatch Keep', el: 'iron', opens: 0, what: 'Its chains pull land back out of the Rift. No building rises above the Keep.',
     effect: l => l >= 5 ? 'Buildings up to level ' + l + '. Two builders work at once.' : 'Buildings up to level ' + l + '.' },
-  { id: 'furnace', name: 'Furnace', el: 'iron', opens: 1, go: 'forge', what: 'Forge gear from ore. Gear is the only way your heroes start every run and raid stronger.',
+  { id: 'furnace', name: 'Forge', el: 'iron', opens: 1, go: 'forge', what: 'Forge gear from ore. Gear is the only way your heroes start every run and raid stronger.',
     effect: l => 'The strike zone is ' + (3 * l) + '% wider, so good strikes come easier.' },
   { id: 'hall', name: 'Hall of Oaths', el: 'crystal', opens: 2, go: 'squad', what: 'Where heroes train. Each level lets your heroes grow three levels higher.',
     effect: l => 'Hero levels up to ' + (3 + 3 * l) + '.' },
@@ -362,7 +357,7 @@ export const POWERS: Record<string, Power> = {
   ruzha: { name: 'Bee Swarm', text: 'Bees sting 3 enemies for 50% a second for 8\u00a0s.', cd: 20, kind: 'summon', v: 0.5, t: 8, n: 3, passive: 'Heal pickups +30%' },
   marta: { name: 'Lightstitch', text: 'Stitch 5 enemies together for 6\u00a0s: 60% of a hit on one lands on the rest.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
   pylyp: { name: 'Spider Drone', text: 'His spider gathers drops and shoots for 60% for 15\u00a0s.', cd: 20, kind: 'summon', v: 0.6, t: 15, n: 1, passive: 'Pickup radius +40%' },
-  yevka: { name: 'Bellows Blast', text: 'A cone of forge wind: 150% damage, pushes enemies back.', cd: 12, kind: 'burst', v: 1.5, r: 200, passive: 'Strike zone in the Furnace +5%' },
+  yevka: { name: 'Bellows Blast', text: 'A cone of forge wind: 150% damage, pushes enemies back.', cd: 12, kind: 'burst', v: 1.5, r: 200, passive: 'Strike zone in the Forge +5%' },
   taras: { name: 'Quench', text: 'Freeze every enemy on screen for 2.5\u00a0s.', cd: 22, kind: 'control', v: 1, r: 9000, t: 2.5, passive: 'Frozen enemies drop ore 10% more' },
   zoryana: { name: 'Shardfall', text: '5 falling shards, 400% each.', cd: 25, kind: 'fan', v: 4, n: 5, passive: 'Her gear counts 20% stronger' },
   kit: { name: 'Wire Mines', text: 'Drop 4 mines that burst for 250%.', cd: 14, kind: 'dash', v: 2.5, r: 160, passive: 'Pickup radius +15%' },

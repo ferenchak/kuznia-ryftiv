@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Chest opening, frame by frame</title>
+<!-- The opening stage on a clock of its own: STAGE is the stage, adv(ms) moves time on and draws only the last frame.
+     ?kind=hero|gear|res &lvl=0..4 &still=1 -->
+<style>html,body{margin:0;height:100%;background:#0b0d18}#bg{position:fixed;inset:0;background:url(/img/v20/temple-tall.webp) center/cover;filter:brightness(.42)}#h{position:fixed;inset:0}canvas{width:100%;height:100%;display:block}</style>
+<div id="bg"></div><div id="h"></div>
+<script>
+  let now = 1000, live = true, id = 1; const raf = [], tm = [], sT = setTimeout.bind(window), P = WebGL2RenderingContext.prototype;
+  performance.now = () => live ? now : now;
+  window.requestAnimationFrame = f => (raf.push(f), id++);
+  for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced']) { const o = P[k]; P[k] = function (...a) { if (!window.SKIP) o.apply(this, a); }; }
+  window.START = () => { window.setTimeout = (f, ms = 0) => { tm.push({ f, at: now + ms }); return id++; }; };
+  window.adv = async ms => { const end = now + ms; while (now < end - 1) { now += Math.min(40, end - now); window.SKIP = now < end - 1; for (const t of tm.filter(t => t.at <= now)) { tm.splice(tm.indexOf(t), 1); t.f(); } for (let i = 0; i < 6; i++) await Promise.resolve(); for (const f of raf.splice(0)) f(now); } };
+</script>
+<script type="module">
+  import { chestStage } from '/src/chest35.ts';
+  const q = new URLSearchParams(location.search), lvl = +(q.get('lvl') ?? 4), col = ['#b9c0cc', '#5fd38a', '#4da3ff', '#b98cff', '#ffb02e'][lvl];
+  window.STAGE = await chestStage(document.getElementById('h'), col, q.get('kind') || 'hero', !!q.get('still')); window.LVL = lvl; START(); window.READY = 1;
+</script>

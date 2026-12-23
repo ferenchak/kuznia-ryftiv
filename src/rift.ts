@@ -7,6 +7,7 @@ import { guardFx } from './guardfx';
 import { word } from './wordcache';
 import type { PowKind } from './powers3d';
 import { artsRun, type GlowPut } from './arts';
+import { GIFTS, type LegendId } from './legends';
 import { ARTS, SUPER_STEP, type ArtId } from './skills';
 import type { FoePose } from './room3d';
 import { sfx } from './sound';
@@ -18,7 +19,7 @@ export interface RunHero {
   /** v16 upgrades: attack multiplier and extra crit chance (0.03 = +3%) from the hero's stat steps. */
   atkMul?: number; crit?: number; aspd?: number; mspd?: number;
   /** v42: the skills the hero's rarity has opened (skills.ts), and what the weapon in hand adds (perks.ts) */
-  arts?: ArtId[]; perk?: { text: string; cards?: Record<string, number>; art?: ArtId };
+  arts?: ArtId[]; /** v44: a Legend's own gift */ legend?: LegendId; perk?: { text: string; cards?: Record<string, number>; art?: ArtId };
 }
 /** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
 export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
@@ -210,12 +211,13 @@ for (const a of Object.values(FOE_ATK)) { a.cd *= 0.82; // v37: they come again 
 // The order of attacks belongs to the floor (STYLES in foeai.ts); the four bodies here take turns.
 interface Guardian { name: string; art: number; r: number; filter: string }
 // v16: mini-guardians stand in rooms 10, 20, 30 and 40: the guardians' figures at lower health, with an escort.
-const MINIS = ['Breach sentry', 'Geode brood', 'Carapace knight', 'Hollow herald', 'Slag stoker',
-  'Reliquary acolyte', 'Lamp-snuffer', 'Glass novice', 'Engine warder', 'Heart warden'];
+const MINIS = ['Grukk, breach sentry', 'Chitra, geode brood', 'Skarrn, carapace knight', 'K-12, hollow herald', 'Brakka, slag stoker',
+  'Osseth, reliquary acolyte', 'Vrrsk, lamp-snuffer', 'Selith, glass novice', 'T-40, engine warder', 'Nhal, heart warden'];
 /** v17: one guardian per floor (index depth - 1): its name and the line under it on its entrance card. The four guardian
  *  bodies in BOSSES (art, size, attack order) still take turns; only who they are changes from floor to floor. */
-const GUARDIAN_NAME = ['The Breachguard', 'Mother Geode', 'The Carapace Tyrant', 'The Hollow Colossus', 'The Slag Marshal',
-  'The Reliquary Mother', 'The Lamp-Eater', 'The Glass Abbot', 'The Engine Knight', 'The Heartmother'];
+// Orcs hold the gate and the furnace, machines wear numbers, the shell folk hiss, the rest keep the names they prayed under.
+const GUARDIAN_NAME = ['Ghorzag the Breachguard', 'Quorra, Mother Geode', 'Skrixx the Carapace Tyrant', 'KX-0, the Hollow Colossus', 'Morgrat the Slag Marshal',
+  'Ossara, the Reliquary Mother', 'Vashk the Lamp-Eater', 'Iridion, the Glass Abbot', 'VX-9, the Engine Knight', 'Nyxatha, the Heartmother'];
 const GUARDIAN_LINE = [
   'It held the city gate. Now it holds the way down.',
   'She grows her children in the nave\'s ash. Break the shells first.',
@@ -247,10 +249,10 @@ const MINI_LINE = [
 const ofThe = (name: string) => 'the ' + name.replace(/^the\s+/i, '');
 const BOSSES: Guardian[] = [
   // v14: each guardian has its own painted figure (enemy-14..17), drawn in the same style as the heroes.
-  { name: 'The Breachguard', art: 14, r: 52, filter: 'none' },
-  { name: 'Mother Geode', art: 15, r: 58, filter: 'none' },
-  { name: 'The Carapace Tyrant', art: 16, r: 60, filter: 'none' },
-  { name: 'The Hollow Colossus', art: 17, r: 64, filter: 'none' },
+  { name: 'Ghorzag the Breachguard', art: 14, r: 52, filter: 'none' },
+  { name: 'Quorra, Mother Geode', art: 15, r: 58, filter: 'none' },
+  { name: 'Skrixx the Carapace Tyrant', art: 16, r: 60, filter: 'none' },
+  { name: 'KX-0, the Hollow Colossus', art: 17, r: 64, filter: 'none' },
 ];
 for (const g of BOSSES) g.r = Math.round(g.r * BODY * 1.3); // guardians shrink a little less, so they still tower
 // Hand-made room layouts in room units (0..1 across, 0..1 down the floor). p = rock pillar, c = crystal, b = low stone block.
@@ -315,7 +317,7 @@ interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key
 interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; /** a label on an ink plate, with an optional tip line under it */ plate?: boolean; sub?: string; kind?: 'spawn' | 'muzzle' | 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike' | 'crag'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
 interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?: number; heal?: number; boom?: number; fire?: boolean; t0?: number; /** v37: a rival's ground: it hurts the hero */ foe?: boolean; /** an aura: it stays on its hero */ on?: boolean; col?: string }
 interface Prop { x: number; y: number; r: number; art: number; s: number; block?: boolean; /** a crystal that breaks */ hp?: number; max?: number; hitT?: number }
-interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' | 'blade'; x: number; y: number; fx: number; fy: number; ph: number; age: number; since: number; go?: number }
+interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' | 'blade'; x: number; y: number; fx: number; fy: number; ph: number; age: number; since: number; go?: number; /** the wolf that never leaves (legends.ts) */ own?: boolean }
 
 // v36: foes grow with the power a floor asks for (rooms.ts NEED), so a hero who meets it fights as hard as on floor 1.
 const floorHp = (d: number) => { const e = needPower(d); return Math.pow((10 + 0.6 * e) / 16, 0.95); };
@@ -357,7 +359,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const sideHtml = (b: number) => Array.from({ length: Math.min(10, LAST - b) }, (_, i) => `<li data-r="${b + i + 1}" class="${kindOf(b + i + 1) === 'mini' ? 'boss mini' : kindOf(b + i + 1)}"><i></i><span>${labelOf(b + i + 1)}</span></li>`).join('');
     // Titles and card names use the display face: wait for it (at most 1.5 s) before the first offer, so cards never reflow.
     let fontsOk = !document.fonts;
-    const fontsReady = fontsOk ? Promise.resolve() : Promise.race([Promise.all(['700 21px "Grenze"', '700 40px "Grenze"', '500 14px "Chakra Petch"', '600 12px "Chakra Petch"', '700 16px "Chakra Petch"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(() => { fontsOk = true; });
+    const fontsReady = fontsOk ? Promise.resolve() : Promise.race([Promise.all(['700 21px "Almendra"', '700 40px "Almendra"', '500 14px "Exo 2"', '600 12px "Exo 2"', '700 16px "Exo 2"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(() => { fontsOk = true; });
     if (delve) { WW = 760; WH = 1150; } else { WW = 2600; WH = 2600; } RIFT = { x: WW / 2, y: WH / 2 };
     // The arena is 720 wide; on tall phones it grows taller so it fills the screen instead of leaving bars.
     // Phones see a closer camera (600 wide) so the hero and foes read at thumb size; wide screens see more of the field.
@@ -381,7 +383,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
       <p class="hr-hint">${o.trial ? (matchMedia('(pointer: coarse)').matches ? `Practice. Tap the round button for ${o.hero.sp.name}. It recharges faster here.` : `Practice. Press Space for ${o.hero.sp.name}. It recharges faster here.`) : o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still to attack. Clear the room, then take the gate at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p>
       <p class="hr-rname" hidden aria-live="polite"><b></b><span></span></p></div>${o.mode === 'delve' && !portrait ? `
-      <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p>${o.hero.arts?.length || o.hero.perk ? `<h4>Skills</h4><ul class="hs-sk">${(o.hero.arts ?? []).map(a => `<li><b>${ARTS[a].name}</b><small>${ARTS[a].text}</small></li>`).join('')}${o.hero.perk ? `<li><b>Your weapon</b><small>${o.hero.perk.text}.</small></li>` : ''}</ul>` : ''}<h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
+      <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p>${o.hero.legend ? `<h4>Gift</h4><ul class="hs-sk"><li><b>${GIFTS[o.hero.legend].name}</b><small>${GIFTS[o.hero.legend].text}</small></li></ul>` : ''}${o.hero.arts?.length || o.hero.perk ? `<h4>Skills</h4><ul class="hs-sk">${(o.hero.arts ?? []).map(a => `<li><b>${ARTS[a].name}</b><small>${ARTS[a].text}</small></li>`).join('')}${o.hero.perk ? `<li><b>Your weapon</b><small>${o.hero.perk.text}.</small></li>` : ''}</ul>` : ''}<h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
       <aside class="hr-side r" aria-label="Floor"><h3>${EN ? 'Endless' : `Floor ${o.depth}`}</h3><p class="hs-dec">${WAVE}s 1 to 10${EN ? '' : ` of ${LAST}`}</p><ol class="hs-floor">${sideHtml(0)}</ol></aside>` : ''}`;
     document.body.appendChild(root);
     document.documentElement.classList.add('in-run');
@@ -844,7 +846,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     }
     function kill(e: Enemy) {
       if (o.duel) { if (e.k !== 'rival') { e.dead = true; addFx(e.x, e.y, 40, '#ff8fab', 0.3, true); return; } for (const q of enemies) if (q !== e) q.dead = true; }
-      e.dead = true; kills++; lastKill.x = e.x; lastKill.y = e.y;
+      AR.onKill(); e.dead = true; kills++; lastKill.x = e.x; lastKill.y = e.y;
       // p10 r4: the kill moment, an ember burst that rises as the figure shrinks away
       if (fxs.length < 150) for (let i = 0, n = reduced() ? 4 : 12; i < n; i++) { const a2 = -Math.PI / 2 + (rnd() - 0.5) * 2.4, sp = 140 + rnd() * 220; fxs.push({ kind: 'spark', x: e.x, y: e.y - e.d.r * 0.5, r: 3, t: 0, life: 0.3 + rnd() * 0.15, col: i % 3 ? '#ffb35a' : '#fff0c8', vx: Math.cos(a2) * sp, vy: Math.sin(a2) * sp }); }
       if (!reduced()) stopT = Math.max(stopT, e.d.boss ? 0.12 : e.d.mini ? 0.07 : e.d.elite ? 0.045 : 0.03);
@@ -1001,7 +1003,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       bolt: (x, y) => { if (fxs.length < 165) fxs.push({ kind: 'bolt', x, y, r: 0, t: 0, life: 0.24, col: '#dff4ff' }); },
       blade: (a, dmg, col) => { shots.push({ pow: 'blade', x: P.x, y: P.y, h: 44, h0: 44, vx: Math.cos(a) * 820, vy: Math.sin(a) * 820, dmg, r: 26, life: 0.9, life0: 0.9, pierce: 99, hit: new Set(), col }); },
       heal: n => { P.hp = Math.min(P.max, P.hp + n); }, say: (text, col) => addFx(P.x, P.y - 118, 0, col, 1, false, text),
-    });
+      wolf: (t, dmg) => { const own = allies.find(a => a.own); if (own) { own.t = t; own.dmg = dmg; } else allies.push({ own: true, x: P.x - 50, y: P.y + 30, fx: 1, fy: 0, ph: 0, age: 0, since: 9, t, a: 2.4, dmg, cd: 0.3, kind: 'wolf' }); },
+    }, h.legend);
     function release(p: Pend, A: number) {
       AR.onAttack(p.tgt && !p.tgt.dead ? Math.atan2(p.tgt.y - P.y, p.tgt.x - P.x) : p.a0);
       for (let rep = 0; rep < p.reps; rep++) {
@@ -1345,7 +1348,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
 
     // What the hero has just picked up, in at most three rows over his head: one row a kind, and it counts up.
     const gains: { k: string; n: number; name: string; col: string; t: number }[] = []; let clearSay: { text: string; t: number } | null = null;
-    const GI: Record<string, HTMLImageElement> = {}; for (const k of ['ore', 'gold', 'heart', 'key']) { const i = new Image(); i.src = `/img/v36/r-${k}.webp`; GI[k] = i; }
+    const GI: Record<string, HTMLImageElement> = {}; for (const k of ['ore', 'gold', 'heart', 'key']) { const i = new Image(); i.src = `/img/v44/r-${k}.webp?v=1`; GI[k] = i; }
     function gain(k: string, n: number, name: string, col: string) { const g = gains.find(x => x.k === k); if (g) { g.n += n; g.t = Math.min(g.t, 0.12); } else { gains.push({ k, n, name, col, t: 0 }); if (gains.length > 3) gains.shift(); } }
     function collect(d: Drop) {
       if (d.k === 'xp') { xp += d.v * st.xp() * (TW.xp ?? 1) * (P.buffK === 'pull' ? 1.25 : 1); }
@@ -1966,11 +1969,11 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         const q = d3now ? scr(P.x, P.y, r3!.heroPx + 26) : { x: P.x, y: P.y - 120 };
         gains.forEach((g, i) => {
           const y = q.y - (gains.length - 1 - i) * 24 * u - 8 * u, a = Math.min(1, (1.5 - g.t) / 0.3), pop = reduced() ? 1 : 1 + 0.35 * Math.max(0, 1 - g.t / 0.14), txt = g.k === 'heart' || g.k === 'key' ? (g.n > 1 ? `${g.name} x${g.n}` : g.name) : `+${g.n}`;
-          ctx.font = `700 ${Math.round(16 * u)}px "Chakra Petch", sans-serif`; ctx.textAlign = 'left'; const w = ctx.measureText(txt).width, x0 = q.x - (w + 24 * u) / 2; ctx.globalAlpha = Math.max(0, a);
+          ctx.font = `700 ${Math.round(16 * u)}px "Exo 2", sans-serif`; ctx.textAlign = 'left'; const w = ctx.measureText(txt).width, x0 = q.x - (w + 24 * u) / 2; ctx.globalAlpha = Math.max(0, a);
           const s = 22 * u * pop; if (GI[g.k].complete && GI[g.k].naturalWidth) ctx.drawImage(GI[g.k], x0 + 9 * u - s / 2, y - s / 2, s, s); ctx.lineWidth = 5 * u; ctx.strokeText(txt, x0 + 24 * u, y); ctx.fillStyle = g.col; ctx.fillText(txt, x0 + 24 * u, y);
         });
         if (clearSay) { // the end of a room is said once, under the gate, not on the hero
-          const c = clearSay, rm = reduced(), k = rm ? 1 : Math.min(1, c.t / 0.22), a = Math.min(1, c.t / 0.12, (1.7 - c.t) / 0.35), z = scr(DOOR.x, ROOM_TOP + 90), y = d3now ? Math.max(z.y, H * 0.30) : cam.y + H * 0.30; ctx.globalAlpha = Math.max(0, a); ctx.textAlign = 'center'; ctx.font = `700 ${Math.round(34 * u * (1.25 - 0.25 * k * (2 - k)))}px "Grenze", Chakra Petch, serif`; ctx.lineWidth = 7 * u; const x = d3now ? W / 2 : P.x; ctx.strokeText(c.text, x, y); ctx.fillStyle = '#ffe9bd'; ctx.fillText(c.text, x, y);
+          const c = clearSay, rm = reduced(), k = rm ? 1 : Math.min(1, c.t / 0.22), a = Math.min(1, c.t / 0.12, (1.7 - c.t) / 0.35), z = scr(DOOR.x, ROOM_TOP + 90), y = d3now ? Math.max(z.y, H * 0.30) : cam.y + H * 0.30; ctx.globalAlpha = Math.max(0, a); ctx.textAlign = 'center'; ctx.font = `700 ${Math.round(34 * u * (1.25 - 0.25 * k * (2 - k)))}px "Almendra", Exo 2, serif`; ctx.lineWidth = 7 * u; const x = d3now ? W / 2 : P.x; ctx.strokeText(c.text, x, y); ctx.fillStyle = '#ffe9bd'; ctx.fillText(c.text, x, y);
         }
         ctx.restore();
       }
@@ -1992,7 +1995,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           const q = scr(f.x, f.y), u = pxK, fade = Math.min(1, f.t / 0.15, (f.life - f.t) / 0.4);
           ctx.save(); if (d3now) ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.globalAlpha = Math.max(0, fade); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-          const f1 = `700 ${Math.round(17 * u)}px "Chakra Petch", sans-serif`, f2 = `500 ${Math.round(13 * u)}px "Chakra Petch", sans-serif`;
+          const f1 = `700 ${Math.round(17 * u)}px "Exo 2", sans-serif`, f2 = `500 ${Math.round(13 * u)}px "Exo 2", sans-serif`;
           ctx.font = f1; const w1 = ctx.measureText(f.text).width; ctx.font = f2; const w2 = f.sub ? ctx.measureText(f.sub).width : 0;
           const pw = Math.max(w1, w2) + 28 * u, ph = (f.sub ? 50 : 32) * u, c = 5 * u;
           const cx = d3now ? Math.max(pw / 2 + 8 * u, Math.min(W - pw / 2 - 8 * u, q.x)) : q.x, x0 = cx - pw / 2, y0 = q.y - ph / 2;

@@ -32,7 +32,7 @@ const RAW: [string, string, Bonus, [string, number][]][] = [
   ['Wyrms Below', 'The Rift has teeth, and these are some.', { k: 'power', v: 8 }, [['Wyrm Scale', 15], ['Drake Eye', 9], ['Hatchling Seed', 14], ['Wyrm Totem', 20], ['The First Fang', 23]]],
   ['Riftwatch Prophets', 'They saw the Rift open, years before.', { k: 'dust', v: 8 }, [['Prophet\'s Quill', 6], ['Omen Glass', 4], ['Second Sight', 9], ['Prophecy Tablet', 2], ['Skull of the Blind Seer', 0]]],
   ['Kings Under Glass', 'Kings who asked to be kept forever.', { k: 'power', v: 8 }, [['Signet of the Sleeping King', 19], ['Royal Starmap', 21], ['Mirror Orb', 1], ['Embalmer\'s Gauntlet', 17], ['Crown Under Glass', 3]]],
-  ['The First Forge', 'Before the Furnace, there was this.', { k: 'power', v: 10 }, [['First Spark', 11], ['Tinker\'s Scarab', 22], ['Lantern of the Cold Hearth', 18], ['Maker\'s Heart', 5], ['Hilt of the Unnamed Blade', 23]]],
+  ['The First Forge', 'Before your Forge, there was this.', { k: 'power', v: 10 }, [['First Spark', 11], ['Tinker\'s Scarab', 22], ['Lantern of the Cold Hearth', 18], ['Maker\'s Heart', 5], ['Hilt of the Unnamed Blade', 23]]],
   ['The Opening', 'Shards of the night it opened. They still hum.', { k: 'gold', v: 10 }, [['Humming Seed', 14], ['Downward Needle', 16], ['Seam Knife', 13], ['Seamwalker\'s Mask', 7], ['Book of the Opening', 8]]],
 ];
 export const SETS: RelicSet[] = RAW.map(([name, line, bonus], id) => ({ id, name, line, bonus }));

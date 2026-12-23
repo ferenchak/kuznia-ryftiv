@@ -1,7 +1,7 @@
-/* Self-hosted (SIL Open Font License 1.1): Grenze by Omnibus-Type, Chakra Petch by Cadson Demak. Latin set. */
-@font-face { font-family: 'Chakra Petch'; font-weight: 500; font-style: italic; font-display: swap; src: url(/fonts/chakra-petch-500i.woff2) format('woff2'); }
-@font-face { font-family: 'Chakra Petch'; font-weight: 400; font-style: normal; font-display: swap; src: url(/fonts/chakra-petch-400.woff2) format('woff2'); }
-@font-face { font-family: 'Chakra Petch'; font-weight: 500; font-style: normal; font-display: swap; src: url(/fonts/chakra-petch-500.woff2) format('woff2'); }
-@font-face { font-family: 'Chakra Petch'; font-weight: 600; font-style: normal; font-display: swap; src: url(/fonts/chakra-petch-600.woff2) format('woff2'); }
-@font-face { font-family: 'Chakra Petch'; font-weight: 700; font-style: normal; font-display: swap; src: url(/fonts/chakra-petch-700.woff2) format('woff2'); }
-@font-face { font-family: 'Grenze'; font-weight: 500 800; font-style: normal; font-display: swap; src: url(/fonts/grenze-700.woff2) format('woff2'); }
+/* Self-hosted (SIL Open Font License 1.1): Almendra by Ana Sanfelippo, Exo 2 by Natanael Gama. Latin set. */
+@font-face { font-family: 'Exo 2'; font-weight: 500; font-style: italic; font-display: swap; src: url(/fonts/exo2-500i.woff2) format('woff2'); }
+@font-face { font-family: 'Exo 2'; font-weight: 400; font-style: normal; font-display: swap; src: url(/fonts/exo2-400.woff2) format('woff2'); }
+@font-face { font-family: 'Exo 2'; font-weight: 500; font-style: normal; font-display: swap; src: url(/fonts/exo2-500.woff2) format('woff2'); }
+@font-face { font-family: 'Exo 2'; font-weight: 600; font-style: normal; font-display: swap; src: url(/fonts/exo2-600.woff2) format('woff2'); }
+@font-face { font-family: 'Exo 2'; font-weight: 700; font-style: normal; font-display: swap; src: url(/fonts/exo2-700.woff2) format('woff2'); }
+@font-face { font-family: 'Almendra'; font-weight: 500 800; font-style: normal; font-display: swap; src: url(/fonts/almendra-700.woff2) format('woff2'); }

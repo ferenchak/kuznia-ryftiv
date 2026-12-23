@@ -1,11 +1,11 @@
-// The chest opening (v35), modelled in art-src/foes/foes.py: a hollow chest whose lid, dial lock, three bolts and gears
-// are separate parts, on a stone step. It plays over the whole screen inside the dimmed Temple. Each knock draws one
+// The chest opening (v35; v44: the realistic chest of chestreal.ts, whose lid, dial lock, three bolts and gears are
+// separate parts, on a stone step). It plays over the whole screen inside the dimmed Temple. Each knock draws one
 // bolt, the reel spins the dial, and the lid is thrown open by the light behind it; how much light depends on the
 // rarity already rolled. Afterwards the chest sinks to the foot of the screen and the loot flies out of it (main.ts).
 import { crisp, paceGuard } from './crisp';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { loadFoes, type FigPose } from './foes3d';
+import { chestStudio, realChest, realDais, warmChest } from './chestreal';
+export { warmChest };
 
 export interface ChestStage {
   knock(i: number): void; build(ms: number): void;
@@ -17,16 +17,15 @@ export interface ChestStage {
   mouth(): { x: number; y: number };
   dispose(): void;
 }
-const ART = { hero: 40, gear: 41, res: 42 } as const, HOME = { hero: 0xffb54a, gear: 0x3fd0ff, res: 0x7fe06a } as const;
-const N0 = { time: 0, dt: 0.016, act: '' as never, charging: false, hit: 0, hx: 0, hz: 0, stun: 0, slump: 0, born: 1, gone: 0, flash: 0, burn: 0, still: false };
+const HOME = { hero: 0xffb54a, gear: 0x3fd0ff, res: 0x7fe06a } as const;
 
-export async function chestStage(host: HTMLElement, tint: string, kind: keyof typeof ART, still: boolean): Promise<ChestStage | null> {
-  const ink = { value: new THREE.Vector2(2 / 390, 2 / 844) }, kit = await loadFoes(ink, 'chests'); if (!kit || !kit.has(ART[kind])) return null;
+export async function chestStage(host: HTMLElement, tint: string, kind: keyof typeof HOME, still: boolean): Promise<ChestStage | null> {
   let gl: THREE.WebGLRenderer; try { gl = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { return null; }
   const el = gl.domElement; el.className = 'co-canvas'; gl.setClearColor(0, 0); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.15; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 0.5, 0.1, 60);
-  const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = env.texture; scene.environmentIntensity = 0.55; pm.dispose();
-  const chest = kit.make(ART[kind]), dais = kit.make(43); for (const f of [chest, dais]) f.group.traverse(c => { if ((c as THREE.Mesh).isMesh) (c as THREE.Mesh).receiveShadow = true; }); scene.add(chest.group, dais.group);
+  const env = chestStudio(gl); scene.environment = env.texture; scene.environmentIntensity = 0.95;
+  const [c0, d0] = await Promise.all([realChest(kind, gl), realDais(gl).catch(() => null)]); if (!c0 || !d0) { c0?.dispose(); d0?.dispose(); env.dispose(); gl.dispose(); gl.forceContextLoss(); return null; } const chest = c0, dais = d0;
+  scene.add(chest.group, dais.group);
   const key = new THREE.DirectionalLight(0xffd6a0, 2.7); key.position.set(-2.6, 6, 4.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2.2, bottom: -1.4, near: 1, far: 14 });
   const rim = new THREE.DirectionalLight(0x3ad6ff, 1.5); rim.position.set(2.6, 2.6, -4); const inner = new THREE.PointLight(0xffffff, 0, 5, 1.5), front = new THREE.PointLight(0xffffff, 0, 3, 1.6); scene.add(new THREE.HemisphereLight(0x93a2da, 0x241d2a, 0.85), key, rim, inner, front);
 
@@ -52,7 +51,7 @@ export async function chestStage(host: HTMLElement, tint: string, kind: keyof ty
   let dead = false, last = performance.now(), T = 0, hopY = 0, hopV = 0, sq = 0, sqV = 0, lid = 0, lidV = 0, lidTo = 0, bolts = 0, boltsTo = 0, dial = 0, dialTo = 0, gear = 0, power = 0, powerTo = 0, reach = 0, ringT = 9, rise = 0, riseTo = 0, shake = 0, tremble = 0, tint01 = 0, tintTo = 0, down = 0, downTo = 0, yaw = -0.62, open = false, lvlN = 0;
   let bAt = 0, bMs = 0, bFrom = 0; hopY = still ? 0 : 1.7;
   const mouthW = new THREE.Vector3(0, 0.62, 0);
-  const fit = () => { const w = host.clientWidth || 390, h = host.clientHeight || 844; gl.setPixelRatio(crisp(3)); gl.setSize(w, h, false); cam.aspect = w / h; ink.value.set(1.3 / w, 1.3 / h); cam.updateProjectionMatrix(); };
+  const fit = () => { const w = host.clientWidth || 390, h = host.clientHeight || 844; gl.setPixelRatio(crisp(3)); gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   const aim = () => { const t = Math.tan(cam.fov * Math.PI / 360), e = down * down * (3 - 2 * down), d = Math.max(2.35 / 2 / t / cam.aspect, 3.5 / 2 / t) * (1 + 0.22 * e) * (1 - 0.06 * Math.min(1, tremble * 6)), H = 2 * t * d, at = 0.53 + 0.27 * e, up = 0.42 + (at - 0.5) * H, k = 0.36;
     cam.position.set(Math.sin(T * 0.4) * 0.05, up + Math.sin(k) * d, Math.cos(k) * d); if (shake > 0 && !still) { cam.position.x += Math.sin(T * 71) * 0.05 * shake; cam.position.y += Math.cos(T * 63) * 0.05 * shake; } cam.lookAt(0, up, 0); };
   const ro = new ResizeObserver(fit);
@@ -66,8 +65,8 @@ export async function chestStage(host: HTMLElement, tint: string, kind: keyof ty
     let leak = 0; if (bMs && !open) { const u = Math.min(1, (now - bAt) / bMs); dialTo = bFrom + (1 - (1 - u) ** 3) * 6.283 * 5; tremble = 0.02 + 0.05 * u * u; leak = u; if (!still && Math.random() < dt * 34 * u) spray(1, (Math.random() - 0.5) * 1.2, 0.56, 0.44, 0.6, 1.2, HC); } else tremble = Math.max(0, tremble - dt * 0.3);
     dial += (dialTo - dial) * k(bMs ? 30 : 14); gear += dt * (0.4 + leak * 9 + (open ? 1.2 : 0)); yaw += ((open ? -0.24 : -0.5) - yaw) * k(2.4);
     const shut = bMs && !open ? tremble * Math.max(0, Math.sin(now * 0.047)) : 0; hue.copy(HC).lerp(TC, tint01);
-    chest.hue(tmp.copy(hue).multiplyScalar(0.30 + 0.22 * leak + 0.24 * Math.min(1, power))); dais.hue(tmp.copy(hue).multiplyScalar(0.16 + 0.24 * leak + 0.4 * rise + 0.14 * Math.min(1, power)));
-    chest.pose({ ...N0, phase: dial, stride: gear, time: T, wind: lid + shut, since: bolts } as FigPose, 1, yaw + (tremble && !still ? Math.sin(now * 0.061) * tremble * 0.25 : 0)); dais.pose({ ...N0, phase: T * 0.12, stride: 0, time: T, wind: rise, since: 9 } as FigPose, 1, 0);
+    chest.hue(tmp.copy(hue).multiplyScalar(0.85 + 0.5 * leak + 0.5 * Math.min(1, power))); chest.fire(power * 1.1); dais.hue(hue, 0.3 + 0.5 * leak + 0.9 * rise + 0.3 * Math.min(1, power));
+    chest.pose({ dial, gear, lid: lid + shut, bolts, yaw: yaw + (tremble && !still ? Math.sin(now * 0.061) * tremble * 0.25 : 0) }); dais.spin(still ? 0 : T * 0.12);
     const lift = rise * (open ? 0 : 0.2) + 0, g = chest.group; g.position.set(0, hopY + lift, 0); const S = 1 + sq * 0.05; g.scale.set(1 / Math.sqrt(S), S, 1 / Math.sqrt(S));
     const fl = still ? 1 : 0.92 + 0.08 * Math.sin(T * 21); inner.color.copy(hue).lerp(WHITE, 0.25); inner.position.set(0, 0.75 + lift, 0.05); inner.intensity = (leak * 1.4 + power * 5) * fl; front.color.copy(hue); front.position.set(0, 0.7, 1.1); front.intensity = (leak * 1.2 + power * 2.4) * fl;
     U.uT.value = still ? 1 : T; U.uP.value = power * 0.62 * fl * (1 - 0.2 * down); U.uH.value = 0.2 + 0.8 * reach; beam.visible = power > 0.01; beam.lookAt(cam.position.x, beam.position.y, cam.position.z);
@@ -94,6 +93,6 @@ export async function chestStage(host: HTMLElement, tint: string, kind: keyof ty
     },
     settle() { downTo = 1; if (still) down = 1; },
     mouth() { const e = down; down = downTo; aim(); cam.updateMatrixWorld(); v.copy(mouthW).project(cam); down = e; const r = host.getBoundingClientRect(); return { x: r.x + (v.x * 0.5 + 0.5) * r.width, y: r.y + (0.5 - v.y * 0.5) * r.height }; },
-    dispose() { if (dead) return; dead = true; ro.disconnect(); chest.dispose(); dais.dispose(); kit.dispose(); beam.geometry.dispose(); beamM.dispose(); ring.geometry.dispose(); ringM.dispose(); pg.dispose(); sm.dispose(); env.dispose(); gl.dispose(); gl.forceContextLoss(); el.remove(); },
+    dispose() { if (dead) return; dead = true; ro.disconnect(); chest.dispose(); dais.dispose(); beam.geometry.dispose(); beamM.dispose(); ring.geometry.dispose(); ringM.dispose(); pg.dispose(); sm.dispose(); env.dispose(); gl.dispose(); gl.forceContextLoss(); el.remove(); },
   };
 }
