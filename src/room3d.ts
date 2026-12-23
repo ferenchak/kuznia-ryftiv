@@ -420,10 +420,11 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const bars = new THREE.Group(), barGeo = new THREE.BoxGeometry(0.055, 2.9, 0.055).translate(0, 1.45, 0), mBar = new THREE.MeshStandardMaterial({ color: 0x8a7440, roughness: 0.45, metalness: 0.8 }); mats.push(mBar);
   for (let i = 1; i < 5; i++) { const b = new THREE.Mesh(barGeo, mBar); b.position.set(gx0 + (gx1 - gx0) * i / 5, 0, wallFront - 0.2); bars.add(b); }
   scene.add(bars);
-  const auras = auras3d(scene); setTimeout(() => { if (!gone3) for (const m of auras.warm()) renderer.compile(m, camera, scene); }, 600);
+  let gone3 = false;
+  const auras = auras3d(scene);
   let pows: Powers3D | null = null, powKit: Awaited<typeof lootKitP> = null;
   void loadFoes(inkPx, 'powers').then(k => { if (!k) return; if (gone3) { k.dispose(); return; } powKit = k; pows = powers3d(scene, k); }).catch(() => { /* the 2D rings stay */ });
-  let loot: Loot3D | null = null, door: ReturnType<typeof hallDoor> | null = null, lootKit: Awaited<typeof lootKitP> = null, gone3 = false;
+  let loot: Loot3D | null = null, door: ReturnType<typeof hallDoor> | null = null, lootKit: Awaited<typeof lootKitP> = null;
   void lootKitP.then(k => { if (!k) return; if (gone3) { k.dispose(); return; } lootKit = k; loot = loot3d(scene, k); door = hallDoor(scene, k, (gx0 + gx1) / 2, wallFront - 0.36, pal.accent); bars.visible = false; });
 
   // ---------- props ----------
@@ -776,7 +777,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   }
   const tells: THREE.Mesh[] = []; let nTell = 0;
   function tell(shape: 0 | 1, x: number, y: number, a: number, len: number, wid: number, k: number, col: string) {
-    let m = tells[nTell]; if (!m) { m = newDecal(); m.renderOrder = 0; tells[nTell] = m; } nTell++;
+    let m = tells[nTell]; if (!m) { m = newDecal(); m.renderOrder = 5.5; /* over the light of the hero's powers: a warning is never hidden */ tells[nTell] = m; } nTell++;
     m.visible = true; const u = (m.material as THREE.ShaderMaterial).uniforms;
     u.uCol.value.set(col); u.uShape.value = shape; u.uK.value = k; u.uFill.value = 0.14; u.uProg.value = 0.34; u.uLine.value = 0.9;
     if (shape === 0) { u.uEdge.value.set(3 / len, 0); placeDecal(m, x - len, y, len * 2, 0, 0, wid * 2); }
@@ -893,6 +894,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // follows the hero, clamped so it never looks past the near ledge or drops the far wall under the HUD.
   const FOV = 30, PITCH = 54 * Math.PI / 180, SP = Math.sin(PITCH), CP = Math.cos(PITCH), TF = Math.tan(FOV / 2 * Math.PI / 180);
   const camera = new THREE.PerspectiveCamera(FOV, o.W / o.H, 1, 160);
+  setTimeout(() => { if (!gone3) for (const m of auras.warm()) renderer.compile(m, camera, scene); }, 600);
   camera.rotation.set(-PITCH, 0, 0); scene.add(camera);
   // v17 round 3: a vignette to ink (#141824, 35% in the corners) on a quad in front of the lens, drawn last, so the eye
   // goes to the middle of the room; the 2D layer (health bars, numbers) stays above it.

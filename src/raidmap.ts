@@ -42,7 +42,7 @@ export function mapView() {
     return `<button class="node ${locked ? 'locked' : ''} ${active ? 'active' : ''} ${(openRift || r?.rift) === x.id ? 'sel' : ''}" data-rift="${x.id}" style="left:${x.x}%;top:${x.y}%;--i:${i}">
       <span class="node-art">${img(`rift-${x.id}-sm`, '', x.name)}</span>
       ${active ? `<span class="ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" pathLength="100"/></svg></span>` : ''}
-      <span class="node-tag">${locked ? svg(ICON.lock, 12) : ''}<b>${x.name}</b><small>${locked ? `Power ${p} of ${x.minPower}` : active ? (raidAlert() ? 'Needs you' : raidDone() ? 'Haul ready' : 'Raiding…') : `${x.seconds}s raid`}</small>${locked || active ? '' : wayTag(x.id)}</span>
+      <span class="node-tag">${locked ? svg(ICON.lock, 12) : ''}<b>${x.name}</b><small>${locked ? `Power ${p} of ${x.minPower}` : active ? (raidAlert() ? 'Needs you' : raidDone() ? 'Haul ready' : 'Raiding…') : `${x.seconds}s raid`}</small>${locked || active ? '' : wayTag(x.id, d.top3())}</span>
     </button>`;
   }).join('');
   const sel = openRift === '' ? null : openRift ?? r?.rift;
@@ -57,6 +57,7 @@ export function mapView() {
     </div>
     ${sel ? riftSheet(RIFTS.find(x => x.id === sel)!) : ''}
   </section>
+  <p class="map-key">${svg(ICON.lock, 14)}Diamonds show the hero rarity that opens a rift's sealed way. A green lock is one your squad can open today.</p>
   <div class="map-more"><div class="gate-strip">${img(`b-gate-${d.stageOf(Math.max(1, gl))}-sm`, 'gs-art', '')}<div><b>Raid Gate, level ${gl}</b><small>${gl ? `Raids ${4 * gl}% faster.` : 'Build it in Town.'}</small></div><button class="btn sm" id="gate-up">${d.building('gate') ? (Date.now() >= d.building('gate')!.ends ? 'Finish' : 'Building') : gl >= B_MAX ? 'Details' : 'Upgrade'}</button></div>
   ${d.expedHTML()}</div>`;
 }
@@ -65,7 +66,7 @@ function riftSheet(x: Rift) {
   const r = S.raid, p = d.squadPower();
   const here = r?.rift === x.id;
   const ally = here && r?.ally !== undefined ? ALLY_SQUADS[r.ally] : null;
-  const locked = p < x.minPower;
+  const locked = p < x.minPower; if (sealed && (sealedUsed(x.id) || !canOpen(x.id, d.top3()))) sealed = false;
   const squad = d.top3().map(h => `<span class="ava" style="--cc:${CLASSES[h.cls].color}">${img(heroArt(h), '', h.name)}</span>`).join('')
     + (ally ? `<span class="plus">+</span>${ally.heroes.map(c => `<span class="ava ally" style="--cc:${CLASSES[c].color}">${img(heroArt({ cls: c }))}</span>`).join('')}` : '');
   return `<aside class="sheet">

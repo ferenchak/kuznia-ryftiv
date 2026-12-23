@@ -166,7 +166,7 @@ function openItem(id: string) {
     <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[r]}">${RARITY[r]}</span><span>${SlotName(i.slot)}</span><span>Power <b>+${itemPower(i as never)}</b></span><span>Quality ${i.quality}</span></p>
     ${perkOf(i) ? `<div class="pf" style="--tc:${RARITY_COLOR[r]}"><b>In the Rift</b><p>${perkOf(i)!.text}.</p>${r < 3 ? `<small>${RARITY[r + 1]}: ${(i.cls ? armPerk(i.cls, (r + 1) as typeof i.rarity) : perkOf({ ...i, rarity: (r + 1) as typeof i.rarity })!).text}.</small>` : ''}</div>` : ''}
     ${i.props.length ? `<p class="sh16-line">${i.props.map(esc).join(', ')}</p>` : ''}${wearer ? '' : cmp(i)}
-    <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : `Forged by ${esc(i.by)}`) : 'Forged in your Furnace'}${wearer ? `. Worn by ${esc(wearer.name.split(',')[0])}` : ''}${lst ? '. Listed for sale' : ''}</p></div>
+    <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : i.by === 'Temple of Keys' ? 'From the Temple of Keys' : `Forged by ${esc(i.by)}`) : i.cls ? 'Found in a chest or on a raid' : 'Forged in your Furnace'}${wearer ? `. Worn by ${esc(wearer.name.split(',')[0])}` : ''}${lst ? '. Listed for sale' : ''}</p></div>
     <div class="sh16-act row">${wearer ? '<button class="btn" data-act="off">Unequip</button>' : ''}${wearer ? '' : `<button class="btn primary" data-act="equip" ${lst || !fit ? 'disabled' : ''}>Equip${fit ? ` on ${esc(who!.name.split(',')[0])}` : ''}</button>`}
       ${!wearer ? `<button class="btn ghost" data-act="sell">${lst ? 'Listing' : 'Sell'}</button>` : ''}</div>
     ${craft(i)}`;

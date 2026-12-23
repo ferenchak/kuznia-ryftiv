@@ -9,20 +9,20 @@
 import { HEROES, POWERS, type HeroClass, type PKind, type Power, type Tier } from './data';
 
 export type ArtId = 'fire' | 'swords' | 'blood' | 'frost' | 'storm' | 'heat' | 'ward' | 'stone' | 'light' | 'star' | 'echo' | 'seal';
-export interface Art { name: string; text: string; /** its picture: /img/v37/pw-<pic>.webp */ pic: string; col: string; /** seconds between, 0 = always there */ every: number; /** share of the hero's attack */ dmg: number; r: number }
+export interface Art { name: string; text: string; /** its picture: /img/v42/<pic>.webp, taken from the skill's own light (art-src/skills42) */ pic: string; col: string; /** seconds between, 0 = always there */ every: number; /** share of the hero's attack */ dmg: number; r: number }
 export const ARTS: Record<ArtId, Art> = {
-  fire: { name: 'Ring of fire', text: 'Every 7\u00a0s a ring of fire bursts outwards: 140% damage, and foes keep burning.', pic: 'lantern', col: '#ff6a22', every: 7, dmg: 1.4, r: 190 },
-  swords: { name: 'Circling swords', text: 'Three swords circle the hero and cut what they touch for 45%.', pic: 'blade', col: '#7fd4ff', every: 0, dmg: 0.45, r: 104 },
-  blood: { name: 'Blood aura', text: 'Foes close by lose 30% a second, and a fifth of it heals the hero.', pic: 'stone', col: '#e3152f', every: 0, dmg: 0.3, r: 150 },
-  frost: { name: 'Frost ring', text: 'Every 8\u00a0s ice bursts outwards: 100% damage and foes slow for 3\u00a0s.', pic: 'frost', col: '#8fdcff', every: 8, dmg: 1, r: 200 },
-  storm: { name: 'Storm crown', text: 'Every 3\u00a0s lightning strikes the two nearest foes for 110%.', pic: 'stone', col: '#6fc6ff', every: 3, dmg: 1.1, r: 420 },
-  heat: { name: 'Battle heat', text: 'After 12 hits: 30% more damage and attack speed for 5\u00a0s.', pic: 'hammer', col: '#ffb52e', every: 0, dmg: 0.3, r: 70 },
-  ward: { name: 'Rune ward', text: 'A shield stops one hit, then gathers again in 9\u00a0s.', pic: 'plate', col: '#48e0ff', every: 9, dmg: 0, r: 60 },
-  stone: { name: 'Stone answer', text: 'When the hero is hit, spikes burst up around them for 160%.', pic: 'spike', col: '#c98cff', every: 1.6, dmg: 1.6, r: 150 },
-  light: { name: 'Healing light', text: 'Every 10\u00a0s a pillar of light heals 6% of full health.', pic: 'leaf', col: '#6ff0a0', every: 10, dmg: 0, r: 70 },
-  star: { name: 'Falling star', text: 'Every 8\u00a0s a star falls on the toughest foe in sight for 260%.', pic: 'frost', col: '#ffd45e', every: 8, dmg: 2.6, r: 110 },
-  echo: { name: 'Blade echo', text: 'Every fifth attack sends a blade of light down the line for 150%.', pic: 'blade', col: '#ffc247', every: 0, dmg: 1.5, r: 0 },
-  seal: { name: 'Rune seal', text: 'Every 9\u00a0s a seal opens under the nearest foes: 70% a second for 3\u00a0s.', pic: 'mine', col: '#a066ff', every: 9, dmg: 0.7, r: 130 },
+  fire: { name: 'Ring of fire', text: 'Every 7\u00a0s a ring of fire bursts outwards: 140% damage, and foes keep burning.', pic: 'sk-fire', col: '#ff6a22', every: 7, dmg: 1.4, r: 190 },
+  swords: { name: 'Circling swords', text: 'Three swords circle the hero and cut what they touch for 45%.', pic: 'sk-swords', col: '#7fd4ff', every: 0, dmg: 0.45, r: 104 },
+  blood: { name: 'Blood aura', text: 'Foes close by lose 30% a second. It heals the hero, up to 1.6% of full health a second.', pic: 'sk-blood', col: '#a80f22', every: 0, dmg: 0.3, r: 150 },
+  frost: { name: 'Frost ring', text: 'Every 8\u00a0s ice bursts outwards: 100% damage and foes slow for 3\u00a0s.', pic: 'sk-frost', col: '#8fdcff', every: 8, dmg: 1, r: 200 },
+  storm: { name: 'Storm crown', text: 'Every 3\u00a0s lightning strikes the two nearest foes for 110%.', pic: 'sk-storm', col: '#6fc6ff', every: 3, dmg: 1.1, r: 420 },
+  heat: { name: 'Battle heat', text: 'After 12 hits: 30% more damage and attack speed for 5\u00a0s.', pic: 'sk-heat', col: '#ffb52e', every: 0, dmg: 0.3, r: 70 },
+  ward: { name: 'Rune ward', text: 'A shield stops one hit, then gathers again in 9\u00a0s.', pic: 'sk-ward', col: '#48e0ff', every: 9, dmg: 0, r: 60 },
+  stone: { name: 'Stone answer', text: 'When the hero is hit, spikes burst up around them for 160%, at most once in 1.6\u00a0s.', pic: 'sk-stone', col: '#c98cff', every: 1.6, dmg: 1.6, r: 150 },
+  light: { name: 'Healing light', text: 'Every 10\u00a0s a pillar of light heals 6% of full health.', pic: 'sk-light', col: '#6ff0a0', every: 10, dmg: 0, r: 70 },
+  star: { name: 'Falling star', text: 'Every 8\u00a0s a star falls on the toughest foe in sight for 260%.', pic: 'sk-star', col: '#ffd45e', every: 8, dmg: 2.6, r: 110 },
+  echo: { name: 'Blade echo', text: 'Every fifth attack sends a blade of light down the line for 150%.', pic: 'sk-echo', col: '#ffc247', every: 0, dmg: 1.5, r: 0 },
+  seal: { name: 'Rune seal', text: 'Every 9\u00a0s a seal opens under the nearest foes: 70% a second for 3\u00a0s.', pic: 'sk-seal', col: '#a066ff', every: 9, dmg: 0.7, r: 130 },
 };
 export const HEAT_HITS = 12, HEAT_T = 5, ECHO_N = 5, BLOOD_HEAL = 0.2;
 export const AWAKE = { t: 7, dmg: 0.35, aspd: 0.25 };
@@ -70,7 +70,7 @@ export function skillsOf(h: { hid?: string; cls: HeroClass }, sp: Power, superPi
     { at: 1, name: ARTS[a].name, text: ARTS[a].text, pic: ARTS[a].pic, kind: 'art' },
     { at: 2, name: m.name, text: m.text, pic: superPic, kind: 'mastery' },
     { at: 3, name: ARTS[b].name, text: ARTS[b].text, pic: ARTS[b].pic, kind: 'art' },
-    { at: 4, name: 'Awakening', text: `For ${AWAKE.t}\u00a0s after the superpower: ${AWAKE.dmg * 100}% more damage, ${AWAKE.aspd * 100}% faster attacks, and both skills come twice as fast.`, pic: 'lantern', kind: 'awake' },
+    { at: 4, name: 'Awakening', text: `For ${AWAKE.t}\u00a0s after the superpower: ${AWAKE.dmg * 100}% more damage, ${AWAKE.aspd * 100}% faster attacks, and both skills work twice as fast.`, pic: 'sk-awake', kind: 'awake' },
   ];
 }
 export const SKILLS = 6;

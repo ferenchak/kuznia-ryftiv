@@ -71,7 +71,7 @@ export function openRaidSend(heroId?: string) {
       return `<button class="up-h ${on ? 'on' : ''}" aria-pressed="${on}" data-rh="${h.id}" aria-label="${h.name}, power ${cx().heroPower(h)}">${cx().img(cx().heroArt(h), '', '')}<b>${cx().heroPower(h)}</b></button>`; }).join('')}</div>` : '<p class="ec-line">Every hero is busy.</p>';
     const rifts = `<ul class="rd-rifts" role="radiogroup" aria-label="Rift">${RIFTS.map(x => { const lock = p < x.minPower, on = x.id === pickR;
       return `<li><button role="radio" aria-checked="${on}" class="rd-rift ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-rr="${x.id}" ${lock ? 'aria-disabled="true"' : ''}>
-        <span class="rd-els" aria-hidden="true">${x.els.map(e => cx().matImg(e as El)).join('')}</span><span class="ec-what"><b>${x.name}</b><small>${lock ? `Needs power ${x.minPower}` : fmtLeft(raidMs(x.id))}</small>${lock ? '' : wayTag(x.id)}</span></button></li>`; }).join('')}</ul>`;
+        <span class="rd-els" aria-hidden="true">${x.els.map(e => cx().matImg(e as El)).join('')}</span><span class="ec-what"><b>${x.name}</b><small>${lock ? `Needs power ${x.minPower}` : fmtLeft(raidMs(x.id))}</small>${lock ? '' : wayTag(x.id, squad())}</span></button></li>`; }).join('')}</ul>`;
     if (sealed && (sealedUsed(pickR) || !canOpen(pickR, squad()))) sealed = false;
     const hl = haul(pickR, p);
     const ways = pickH.length && p >= rift.minPower ? waysHTML(pickR, squad(), sealed, { ore: [hl.ore, hl.ore], r: { gold: hl.gold, dust: hl.dust }, best: 'Now and then a relic too. More power brings more.' }, [fmtLeft(raidMs(pickR)), fmtLeft(raidMs(pickR, true))]) : '';

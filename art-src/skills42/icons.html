@@ -1,0 +1,29 @@
+<!doctype html><title>skill icons</title><style>body{margin:0;background:none}canvas{display:block}</style><script type="module">
+// Pictures of the skills (src/skills.ts ARTS), taken from their own light in the hall. shots.cjs saves them to public/img/v42.
+import * as THREE from 'three'; import { loadFoes } from '/src/foes3d.ts'; import { auras3d } from '/src/auras3d.ts'; import { powers3d } from '/src/powers3d.ts'; import { ARTS } from '/src/skills.ts';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const N = innerWidth, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(N, N); r.setClearColor(0, 0); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x121826); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.8;
+const c = new THREE.PerspectiveCamera(24, 1, 0.1, 50), k = new THREE.DirectionalLight(0xffe2b4, 3.6), m = new THREE.DirectionalLight(0x3ad6ff, 1.6); k.position.set(-2.4, 4, 4); m.position.set(3, 1, -3); s.add(new THREE.HemisphereLight(0xc9d2ff, 0x4a3a40, 1.6), k, m);
+const kit = await loadFoes({ value: new THREE.Vector2(9 / N, 9 / N) }, 'powers'), A = auras3d(s), P = powers3d(s, kit), hue = i => parseInt(ARTS[i].col.slice(1), 16);
+const g = (kind, h, rad, hh, a = 1, t = 2.3, o = {}) => A.add(kind, { x: 0, z: 0, rx: rad, rz: rad, h: hh, hue: h, a, t, y: 0, ...o }), p = (kind, h, x, y, z, size, yaw = 0, pitch = 0, roll = 0) => P.add(kind, h, x, y, z, size, yaw, pitch, roll);
+const ring = (n, f) => { for (let i = 0; i < n; i++) f(i / n * 6.2832 + 0.5, i); };
+const SET = {
+  fire() { const h = hue('fire'); g('fire', h, 0.95, 1.15, 1.2); g('fire', h, 0.55, 0.8, 0.9, 5); g('burst', h, 1, 0, 1); },
+  swords() { const h = hue('swords'); g('arc', h, 1.12, 0, 1.1, 0.5, { n: 3, y: 0.45 }); ring(3, a => p('blade', h, Math.cos(a) * 0.72, 0.45, Math.sin(a) * 0.72, 1.35, Math.atan2(-Math.sin(a), Math.cos(a)), Math.PI / 2)); },
+  blood() { const h = 0xd01428; g('blood', h, 1.1, 0, 1.25); ring(4, a => A.add('strand', { x: Math.cos(a), z: Math.sin(a), y: 0.2, x2: 0, z2: 0, y2: 1, rx: 1, rz: 1, h: 0.16, hue: h, a: 1.2, t: 2 })); p('leaf', h, 0, 0.3, 0.1, 1.1, 0.4, -0.9); },
+  frost() { const h = hue('frost'); g('ice', h, 0.95, 0.95, 1.2); g('burst', h, 1, 0, 0.8); p('frost', h, 0, 0.1, 0, 1.2, 0.3); },
+  storm() { const h = hue('storm'); g('storm', h, 0.85, 1.25, 1.3, 1.31); g('storm', h, 0.6, 1.1, 1.1, 3.7); p('stone', h, 0, 0.0, 0, 1.25, 0.4); },
+  heat() { const h = hue('heat'); g('fire', h, 0.42, 1.25, 1.2); g('rise', h, 0.8, 1.7, 1.2); p('hammer', h, 0, 0.0, 0.2, 1.45, 0.5, 0, 0.35); },
+  ward() { const h = hue('ward'); g('dome', h, 0.95, 1.35, 1.5); g('dome', h, 0.95, 1.35, 1, 5, { k: 0.12 }); p('plate', h, 0, 0.05, 0, 0.95, 0.3); g('rune', h, 1.05, 0, 0.9); },
+  stone() { const h = hue('stone'); ring(7, (a, i) => p('spike', h, Math.cos(a) * 0.68, 0, Math.sin(a) * 0.68, 0.8 + 0.3 * (i % 2), a, 0.3 * Math.sin(a), -0.3 * Math.cos(a))); g('thorn', h, 1, 0.5, 0.8); },
+  light() { const h = hue('light'); g('rise', h, 0.62, 1.9, 1.5); g('rise', h, 0.36, 1.9, 1.3, 6); g('rune', h, 1, 0, 1); p('leaf', h, 0, 0.2, 0, 1.25, 0.5); },
+  star() { const h = hue('star'); p('frost', h, 0.0, 0.35, 0, 1.15, 0.4, 0.3, 0.3); A.add('strand', { x: 0.1, z: 0, y: 1.1, x2: 0.8, z2: -0.5, y2: 1.9, rx: 1, rz: 1, h: 0.3, hue: h, a: 1.3, t: 2 }); g('fire', h, 0.85, 0.5, 1.1); g('burst', h, 1.05, 0, 1); },
+  echo() { const h = hue('echo'); for (let i = 0; i < 3; i++) p('blade', i ? 0xffe9a8 : h, -0.42 + i * 0.4, 0.3, 0.42 - i * 0.4, 1.75 - i * 0.25, 2.4, Math.PI / 2); g('rise', h, 0.9, 1.2, 0.7); },
+  seal() { const h = hue('seal'); g('rune', h, 1.12, 0, 1.4); g('rise', h, 0.95, 0.7, 1.1); },
+  awake() { const h = 0xffc247; g('rise', h, 0.7, 1.9, 1.5); g('fire', h, 0.5, 0.8, 1); g('rune', h, 1.1, 0, 1.2); ring(4, a => p('blade', h, Math.cos(a) * 0.8, 0.62, Math.sin(a) * 0.8, 1.15, Math.atan2(-Math.sin(a), Math.cos(a)), Math.PI / 2)); },
+};
+window.names = Object.keys(SET);
+window.shoot = n => { const flat = n === 'seal' || n === 'blood' || n === 'swords' || n === 'echo', tilt = flat ? 1.1 : 0.5, d = { seal: 5.4, blood: 5, swords: 5.2, echo: 4.6, ward: 5.4, light: 4.4, awake: 4.8, star: 4.8 }[n] ?? 5, y = flat ? 0.25 : 0.62; c.position.set(0, y + Math.sin(tilt) * d, Math.cos(tilt) * d); c.lookAt(0, y, 0); SET[n](); A.flush(); P.flush(); r.render(s, c); return r.domElement.toDataURL('image/png'); };
+window.ready = 1;
+</script>

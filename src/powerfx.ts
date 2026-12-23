@@ -23,7 +23,7 @@ export const ROSE = 0xff4f7d;
 export type Put = (kind: PowKind, hue: number, x: number, y: number, h: number, size: number, yaw: number, pitch?: number, roll?: number) => void;
 export interface At { x: number; y: number }
 /** t: its age (below 0 it still waits); k: 0..1 of its life. */
-interface Piece { worn?: boolean; t: number; life: number; end?: () => boolean; draw(k: number, t: number, put: Put, glow: GlowPut): void }
+interface Piece { worn?: boolean; shell?: At; t: number; life: number; end?: () => boolean; draw(k: number, t: number, put: Put, glow: GlowPut): void }
 
 const c01 = (v: number) => Math.max(0, Math.min(1, v)), ss = (v: number) => { v = c01(v); return v * v * (3 - 2 * v); };
 const back = (v: number) => { v = c01(v); const u = v - 1; return 1 + 2.7 * u * u * u + 1.7 * u * u; }; // comes up a little too far, then settles
@@ -67,6 +67,8 @@ export function powerFx(calm: () => boolean) {
 
   return {
     circle, wall, stand,
+    /** the one shield dome a hero wears: a new cast takes the old one's place */
+    shell: (o: At, r: number, h: number, hue: number, life: number, a: number, on: () => boolean) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].shell === o) list.splice(i, 1); stand(o, 'dome', r, h, hue, life, a, on); const p = list[list.length - 1]; if (p) p.shell = o; },
     emblem, list, spikes, drop, orbit, posts, hold, rise, fall, add,
     /** a line of things left on the ground until they go off */
     marks: (pts: At[], look: Look, life: number) => pts.forEach((q, i) => add(life, (k, t, put) => { const u = back(k / 0.25), b = 1 + (calm() ? 0 : 0.10 * Math.sin(t * 26) * k); put(look.prop, look.hue, q.x, q.y, 0, 58 * u * b, i + t * 2); })),
@@ -91,7 +93,7 @@ export function castLook(fx: PowerFx, c: Caster, sp: Power, hid: string | undefi
   switch (sp.kind) {
     case 'burst': { const d = look.prop === 'spike' ? 0 : 0.15; fx.wall(c, W, R, 96, look.hue, 0.7, d); if (r > 600) fx.wall(c, W, 520, 110, look.hue, 0.9, d + 0.12); break; }
     case 'control': fx.wall(c, W === 'fire' ? 'thorn' : W, R, 84, look.hue, 0.75); foes.slice(0, 5).forEach(e => fx.stand(e, 'thorn', (e.d?.r ?? 24) * 1.7, 40, look.hue, sp.t ?? 2, 0.7, () => !e.dead, 10)); break;
-    case 'shield': fx.stand(c, 'dome', 66, 132, look.hue, sp.t ?? 600, 0.95, on); break;
+    case 'shield': fx.shell(c, 66, 132, look.hue, sp.t ?? 600, 0.95, on); break;
     case 'heal': fx.stand(c, 'rise', 66, 230, look.hue, 1.5, 1.2); break;
     case 'buff': fx.stand(c, sp.v < 1 ? 'dome' : 'rise', sp.v < 1 ? 64 : 62, sp.v < 1 ? 130 : 190, look.hue, sp.t ?? 8, 0.85, on); if (sp.v > 1) fx.stand(c, 'fire', 44, 52, look.hue, sp.t ?? 8, 0.8, on); break;
     case 'summon': case 'dash': fx.stand({ x: c.x, y: c.y }, 'rise', 58, 170, look.hue, 0.9, 1.1); break;

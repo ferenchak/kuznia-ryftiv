@@ -457,7 +457,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       vx: 0, vy: 0, mx: 0, my: -1, pace: 0, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, /** health still to come from a dressing, over how long */ hot: 0, hotT: 0, hotL: 1, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
     };
     P.hp = P.max;
-    const lv: Record<string, number> = {}, val: Record<string, number> = { ...h.perk?.cards };
+    const lv: Record<string, number> = {}, val: Record<string, number> = { ...h.perk?.cards }; if (o.duel) { delete val.wind; if (val.frost) val.frost *= 0.35; } // a duel is between the heroes: no second life from a weapon, and it seldom freezes
+   
     const v = (id: string) => val[id] ?? 0;
     const st = {
       dmg: (): number => (o.twist?.hitAll ?? 1) * (1 + v('whet')) * (1 + v('fury') * Math.max(0, (1 - P.hp / P.max) * 100) / 100) * (P.buffK === 'dmg' && P.buffT > 0 ? h.sp.v : 1) * AR.dmgMul(),
@@ -785,7 +786,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       e.hp -= d; e.hitFlash = 0.1;
       // p10 r1: a 6 px visual knock away from the source (ease-out over 120 ms) and a short hit-stop on crits
       { const sx0 = opts.fromX ?? P.x, sy0 = opts.fromY ?? P.y, kl = Math.hypot(e.x - sx0, e.y - sy0) || 1; e.kbx = (e.x - sx0) / kl; e.kby = (e.y - sy0) / kl; e.kbT = 0.12; }
-      if (crit0 && !reduced()) stopT = Math.max(stopT, 0.045);
+      if (crit0 && !opts.noProc && !reduced()) stopT = Math.max(stopT, 0.045);
       if (fxs.length < 140) for (let i = 0, n = crit0 ? 9 : 6, a0 = Math.atan2(e.kby ?? 0, e.kbx ?? 0); i < n; i++) { const a = a0 + (rnd() - 0.5) * 1.5, sp = 180 + rnd() * 320; /* v35: they fly on past the foe, the way the blow went */ fxs.push({ kind: 'spark', x: e.x, y: e.y - e.d.r * 0.6, r: 3, t: 0, life: 0.16 + rnd() * 0.12, col: crit0 ? '#fff4c2' : opts.col ?? '#ffd27a', vx: Math.cos(a) * sp, vy: Math.sin(a) * sp }); }
       dmgNum(e, d, crit);
       if (opts.kb && e.k !== 'rival') { const a = Math.atan2(e.y - P.y, e.x - P.x); e.x += Math.cos(a) * opts.kb; e.y += Math.sin(a) * opts.kb; }
@@ -808,8 +809,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     function dmgNum(e: Enemy, d: number, crit: boolean) {
       const f = e.numFx;
       if (f && t - (e.numAt ?? -9) < 0.15 && f.t < f.life) { f.num = (f.num ?? 0) + d; if (crit && !f.crit) { f.crit = true; f.t = 0; f.life = 0.8; } e.numAt = t; return; }
+      // a blow on a crowd: five numbers at a time are read, the rest only cover each other
+      let busy = 0; for (const q of fxs) if (q.kind === 'num' && q.t < 0.25 && q.life > q.t) busy++; if (busy >= 5 && !e.d.boss && !e.d.mini && !e.d.elite) return;
       if (fxs.length >= 160) return;
-      const nf: Fx = { kind: 'num', x: e.x + (rnd() - 0.5) * 18, y: e.y - e.d.r * 1.5 * (r3 ? r3.foeK : 1) - (e.d.fly ? 26 : 0), r: 0, t: 0, life: crit ? 0.8 : 0.6, col: '#fff', num: d, crit };
+      const nf: Fx = { kind: 'num', x: e.x + (rnd() - 0.5) * 18, y: e.y - e.d.r * 1.5 * (r3 ? r3.foeK : 1) - (e.d.fly ? 26 : 0) - busy * 20, r: 0, t: 0, life: crit ? 0.8 : 0.6, col: '#fff', num: d, crit };
       fxs.push(nf); e.numFx = nf; e.numAt = t;
     }
     /** The duel is decided the moment the rival falls; nothing that lands later can turn it. */
@@ -970,7 +973,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // ---------- v42: skills of the hero's rarity, and the weapon's ----------
     const AR = artsRun<Enemy>([...(h.arts ?? []), ...(h.perk?.art ? [h.perk.art] : [])], {
       P, foes: enemies, atk: (): number => P.atk * st.dmg(), area: (): number => st.area(), calm: reduced, k: o.duel ? 0.6 : 1,
-      hit: (e, d, q) => hit(e, d, q), open: e => e.k !== 'rival' || (RV.shieldT <= 0 && RV.hits <= 0),
+      hit: (e, d, q) => hit(e, d, q), open: e => (e.emerge ?? 0) <= 0.12 && (e.k !== 'rival' || (RV.shieldT <= 0 && RV.hits <= 0)),
       ring: (x, y, r, col) => addFx(x, y, r, col, 0.35, true), spark: (x, y, col, n) => sparks(x, y, col, n, 150), shake: shakeIt,
       bolt: (x, y) => { if (fxs.length < 165) fxs.push({ kind: 'bolt', x, y, r: 0, t: 0, life: 0.24, col: '#dff4ff' }); },
       blade: (a, dmg, col) => { shots.push({ pow: 'blade', x: P.x, y: P.y, h: 44, h0: 44, vx: Math.cos(a) * 820, vy: Math.sin(a) * 820, dmg, r: 26, life: 0.9, life0: 0.9, pierce: 99, hit: new Set(), col }); },
@@ -1138,7 +1141,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const ALLY_FIG: NonNullable<FoePose['fig']> = { x: 0, y: 0, dx: 0, dy: 1, r: 17, act: '', wind: 0, since: 9, charging: false, hit: 0, kx: 0, ky: 0, slump: 0, born: 1, gone: 0, dt: 0, still: false };
     const ALLY_POSE: FoePose = { art: 1, col: 'h188', x: 0, top: 0, w: 60, h: 60, lift: 0, flip: 1, rot: 0, sx: 1, sy: 1, alpha: 1, flash: 0, ring: '#3fe6ff', ringRx: 30, ringRy: 23, ringY: 0, phase: 0, stride: 0, crouch: 0, recoil: 0, breathe: 0, time: 0, fig: ALLY_FIG };
     function drawPowers() {
-      const real = r3 && r3!.hasPow; if (real) { pfx.draw(PUT, GLOW); AR.draw(GLOW, PUT); } else if (!r3) AR.draw(flatGlow, () => {});
+      const real = r3 && r3!.hasPow; { const put: Put = real ? PUT : () => {}, gl = r3 ? GLOW : flatGlow; if (r3) pfx.draw(put, gl); AR.draw(gl, put); } // the light needs no models, so it shows while they still load
       for (const al of allies) {
         const u = Math.min(1, al.age / 0.25, al.t / 0.3);
         if (real && (al.kind === 'bee' || al.kind === 'blade')) { const yaw = Math.atan2(al.fx, al.fy), w = reduced() ? 0 : t * (al.kind === 'bee' ? 9 : 5); if (al.kind === 'bee') PUT('bee', 0xffb02e, al.x, al.y, 62 + 6 * Math.sin(w), 40 * u, yaw, 0, 0.12 * Math.sin(w * 6)); else PUT('blade', lookOf(h.hid, h.sp.kind).hue, al.x, al.y, 50, 74 * u, yaw, Math.PI / 2 - (al.since < 0.25 ? 1.5 * (1 - al.since / 0.25) : 0), 0.2 * Math.sin(w)); continue; }
@@ -1162,7 +1165,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       supers++; P.spT = o.trial ? Math.min(st.cd(), Math.max(4, (sp.t ?? 0) + 1.5)) : st.cd();
       const ang = Math.atan2(P.my, P.mx), tgt = nearest(P.x, P.y), aim = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : ang;
       // The one big moment of a fight: the power's name, a held breath, a wave of its light over the floor.
-      addFx(P.x, P.y - 150, 0, tier >= 4 ? '#ffd98a' : '#ffffff', 1.1, false, tier >= 4 ? `${sp.name}, awakened` : sp.name); if (fxs.length < 150) fxs.push({ kind: 'shock', x: P.x, y: P.y + 20, r: 150, a: 0, arc: Math.PI, t: 0, life: 0.4, col: hids });
+      addFx(P.x, P.y - 190, 0, tier >= 4 ? '#ffd98a' : '#ffffff', 1.1, false, tier >= 4 ? `${sp.name}, awakened` : sp.name); if (fxs.length < 150) fxs.push({ kind: 'shock', x: P.x, y: P.y + 20, r: 150, a: 0, arc: Math.PI, t: 0, life: 0.4, col: hids });
       sparks(P.x, P.y - 20, hids, 10, 160); if (!reduced()) stopT = Math.max(stopT, 0.07);
       castLook(pfx, P, sp, h.hid, r, enemies.filter(e => !e.dead && dist2(e, P) < r * r), () => sp.kind === 'shield' ? P.shieldT > 0 || P.shieldHits > 0 : P.buffT > 0, () => P.shieldHits);
       switch (sp.kind) {
@@ -1198,7 +1201,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           addFx(P.x, P.y, Math.min(r, 700), hids, 0.6, true); break;
         case 'summon': for (let i = 0; i < (sp.n ?? 1); i++) { const a = i / (sp.n ?? 1) * 6.283 + 0.6; allies.push({ x: P.x + Math.cos(a) * 60, y: P.y + Math.sin(a) * 60, fx: Math.cos(a), fy: Math.sin(a), ph: 0, age: 0, since: 9, t: (sp.t ?? 10) * (h.sp.passive.includes('Summons') ? 1.3 : 1), a: i * 2.1, dmg: A * sp.v, cd: 0.3, kind: h.hid === 'iryna' ? 'blade' : h.cls === 'medic' ? 'bee' : h.cls === 'scout' ? 'drone' : 'wolf' }); addFx(P.x + Math.cos(a) * 60, P.y + Math.sin(a) * 60, 50, hids, 0.4, true); } break;
         case 'shield': if (sp.t) P.shieldT = sp.t; else P.shieldHits = sp.v; shieldEnds = M; break;
-        case 'heal': if (h.hid === 'fedir') { P.hp = Math.min(P.max, P.hp + P.max * sp.v * m); P.buffK = 'speed'; P.buffT = sp.t ?? 8; } else { P.hot = P.max * sp.v * m; P.hotT = sp.t ?? 3; P.hotL = P.hotT; } addFx(P.x, P.y, 80, '#7ee0a8', 0.6, true); if (M) { P.shieldHits = 2; pfx.stand(P, 'dome', 60, 126, look.hue, 600, 0.8, () => P.shieldHits > 0); } break;
+        case 'heal': if (h.hid === 'fedir') { P.hp = Math.min(P.max, P.hp + P.max * sp.v * m); P.buffK = 'speed'; P.buffT = sp.t ?? 8; } else { P.hot = P.max * sp.v * m; P.hotT = sp.t ?? 3; P.hotL = P.hotT; } addFx(P.x, P.y, 80, '#7ee0a8', 0.6, true); if (M) { P.shieldHits = 2; pfx.shell(P, 60, 126, look.hue, 600, 0.8, () => P.shieldHits > 0); } break;
         case 'buff': if (M) P.hp = Math.min(P.max, P.hp + P.max * 0.15); P.buffT = sp.t ?? 8; P.buffK = sp.v < 1 ? 'guard' : sp.v > 1.2 && sp.v < 1.3 ? 'pull' : 'dmg';
           if (P.buffK === 'pull') for (const d of drops) d.t = -1; break;
         case 'dash': {
@@ -1450,7 +1453,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // timed powers
       if (v('nova')) { P.novaT -= dt; if (P.novaT <= 0) { P.novaT = 6; for (const e of enemies) if (dist2(e, P) < 170 * 170 * st.area()) hit(e, P.atk * v('nova') * st.dmg()); addFx(P.x, P.y, 170 * Math.sqrt(st.area()), '#14a596', 0.4, true); } }
       if (v('thunder')) { P.thunderT -= dt; if (P.thunderT <= 0 && enemies.length) { P.thunderT = 3; const up = enemies.filter(q => !q.dead), e = up[Math.floor(rnd() * up.length)]; if (e) { hit(e, P.atk * v('thunder') * st.dmg()); addFx(e.x, e.y, 46, '#bfe9ff', 0.3, true); fxs.push({ kind: 'bolt', x: e.x, y: e.y, r: 0, t: 0, life: 0.22, col: '#dff4ff' }); } } }
-      if (v('ember') || P.buffK === 'trail') { P.emberT -= dt; if (P.emberT <= 0) { P.emberT = 0.3; zones.push({ x: P.x + (rnd() - 0.5) * 10, y: P.y + 18, r: 40, dps: P.atk * (v('ember') + (P.buffK === 'trail' ? h.sp.v * st.spMul() : 0)), t: 2.5, t0: 2.5, fire: true }); } }
+      if (v('ember') || P.buffK === 'trail') { P.emberT -= dt; if (P.emberT <= 0) { P.emberT = 0.3; zones.push({ x: P.x + (rnd() - 0.5) * 10, y: P.y + 18, r: h.sp.kind === 'zone' && tier >= 2 && P.buffK === 'trail' ? 50 : 40, dps: P.atk * (v('ember') + (P.buffK === 'trail' ? h.sp.v * st.spMul() : 0)), t: 2.5, t0: 2.5, fire: true }); } }
 
       // a harpoon reels its catch in; stitched foes share a wound
       for (const e of enemies) { if ((e.link ?? 0) > 0) e.link! -= dt; if ((e.drag ?? 0) > 0 && !e.dead) { e.drag! -= dt; const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1; if (d > 95) { const q = Math.min(d - 95, 900 * dt); e.x += dx / d * q; e.y += dy / d * q; } if (fxs.length < 150) fxs.push({ kind: 'beam', x: P.x, y: P.y, h: 44, x2: e.x, y2: e.y, h2: 40, r: 0, t: 0, life: 0.05, col: hids }); } }
@@ -1528,8 +1531,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       for (const e of enemies) {
         if (e.dead) continue;
         e.t += dt; e.hitCd -= dt; if (e.emerge) e.emerge = Math.max(0, e.emerge - dt); e.hitFlash = Math.max(0, (e.hitFlash ?? 0) - dt); if (e.kbT) e.kbT = Math.max(0, e.kbT - dt);
-        if (e.poisonT > 0) { e.poisonT -= dt; e.hp -= e.poison * dt; if (e.hp <= 0) { kill(e); continue; } }
-        if ((e.burnT ?? 0) > 0) { e.burnT! -= dt; e.hp -= (e.burn ?? 0) * dt; if (e.hp <= 0) { kill(e); continue; } }
+        const safe = e.k === 'rival' && (RV.shieldT > 0 || RV.hits > 0); // a rival's shield stops what still burns too
+        if (e.poisonT > 0) { e.poisonT -= dt; if (!safe) e.hp -= e.poison * dt; if (e.hp <= 0) { kill(e); continue; } }
+        if ((e.burnT ?? 0) > 0) { e.burnT! -= dt; if (!safe) e.hp -= (e.burn ?? 0) * dt; if (e.hp <= 0) { kill(e); continue; } }
         if ((e.chill ?? 0) > 0) e.chill! -= dt;
         if ((e.hold ?? 0) > 0) { e.hold! -= dt; continue; }
         if (e.k === 'rival') { rivalTick(e, dt); continue; }

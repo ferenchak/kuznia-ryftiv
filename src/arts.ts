@@ -11,7 +11,7 @@ export interface ArtHost<E extends Foe> {
   P: { x: number; y: number; hp: number; max: number }; foes: E[];
   /** the hero's attack now, with every bonus */ atk(): number; area(): number; calm(): boolean;
   hit(e: E, dmg: number, o?: { kb?: number; fromX?: number; fromY?: number; noProc?: boolean; col?: string }): void;
-  /** false while a rival's shield is up: small steady harm would only wear it away */ open(e: E): boolean;
+  /** false while a foe steps out of the ground or a rival's shield is up: small steady harm would only wear it away */ open(e: E): boolean;
   ring(x: number, y: number, r: number, col: string): void; spark(x: number, y: number, col: string, n: number): void;
   bolt(x: number, y: number): void; blade(ang: number, dmg: number, col: string): void; heal(n: number): void; say(text: string, col: string): void; shake(n: number): void;
   /** how much of their strength skills keep here (a duel holds them back) */ k: number;
@@ -41,8 +41,8 @@ export function artsRun<E extends Foe>(ids: ArtId[], H: ArtHost<E>) {
     aspdMul: () => (heatT > 0 ? 1 + ARTS.heat.dmg * mul('heat') : 1) * (awakeT > 0 ? 1 + AWAKE.aspd : 1),
     awaken() { awakeT = AWAKE.t; H.ring(H.P.x, H.P.y, 170, '#ffc247'); },
     /** a blow of the hero's own weapon landed */
-    onHit() { if (!has('heat') || heatT > 0) return; if (++hits >= HEAT_HITS) { hits = 0; heatT = HEAT_T; H.say(ARTS.heat.name, ARTS.heat.col); H.spark(H.P.x, H.P.y - 20, ARTS.heat.col, 10); } },
-    onAttack(ang: number) { if (has('echo') && ++attacks >= ECHO_N) { attacks = 0; H.blade(ang, H.atk() * ARTS.echo.dmg * mul('echo'), ARTS.echo.col); } },
+    onHit() { if (!has('heat') || heatT > 0) return; if ((hits += awakeT > 0 ? 2 : 1) >= HEAT_HITS) { hits = 0; heatT = HEAT_T; H.say(ARTS.heat.name, ARTS.heat.col); H.spark(H.P.x, H.P.y - 20, ARTS.heat.col, 10); } },
+    onAttack(ang: number) { if (has('echo') && (attacks += awakeT > 0 ? 2 : 1) >= ECHO_N) { attacks = 0; H.blade(ang, H.atk() * ARTS.echo.dmg * mul('echo'), ARTS.echo.col); } },
     /** the ward takes this hit */
     block() { if (!has('ward') || (cd.ward ?? 0) > 0) return false; cd.ward = ARTS.ward.every / (1 + 0.5 * ((lv.ward ?? 1) - 1)); wardHit = 0; H.spark(H.P.x, H.P.y - 30, ARTS.ward.col, 8); return true; },
     onHurt() { if (has('stone') && (cd.stone ?? 0) <= 0) { cd.stone = ARTS.stone.every; wave('thorn', 'stone', ARTS.stone.r * H.area(), 74, H.atk() * ARTS.stone.dmg * mul('stone'), undefined, 0.42); H.shake(3); } },
@@ -51,7 +51,7 @@ export function artsRun<E extends Foe>(ids: ArtId[], H: ArtHost<E>) {
     leave() { waves.length = falls.length = seals.length = strands.length = 0; cut.clear(); },
     tick(dt: number, fight: boolean) {
       clock += dt; heatT -= dt; awakeT -= dt; if (wardHit >= 0) { wardHit += dt; if (wardHit > 0.4) wardHit = -1; } if (lightT >= 0) { lightT += dt; if (lightT > 1.3) lightT = -1; }
-      cd.stone = (cd.stone ?? 0) - dt; const P = H.P, A = H.atk();
+      cd.stone = (cd.stone ?? 0) - dt * (awakeT > 0 ? 2 : 1); const P = H.P, A = H.atk();
       if (has('ward')) { cd.ward = (cd.ward ?? 0) - dt * (awakeT > 0 ? 2 : 1); wardUp += ((cd.ward <= 0 ? 1 : 0) - wardUp) * Math.min(1, dt * 6); }
       if (ready('light', dt) && P.hp < P.max * 0.98) { cd.light = ARTS.light.every; lightT = 0; H.heal(P.max * 0.06 * (1 + 0.5 * ((lv.light ?? 1) - 1))); }
       if (fight) {
@@ -63,10 +63,10 @@ export function artsRun<E extends Foe>(ids: ArtId[], H: ArtHost<E>) {
         if (ready('seal', dt)) { const on = near(P.x, P.y, 460).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0]; if (on) { cd.seal = ARTS.seal.every; seals.push({ x: on.x, y: on.y, t: 0, tick: 0, dmg: A * ARTS.seal.dmg * mul('seal') }); } }
         if (has('swords')) { const r = swordR(); for (const [e, t] of cut) if (e.dead || t < clock) cut.delete(e);
           for (let i = 0; i < swordN(); i++) { const a = swordA(i), x = P.x + Math.cos(a) * r, y = P.y + 6 + Math.sin(a) * r; for (const e of H.foes) if (!e.dead && !cut.has(e) && H.open(e) && Math.hypot(e.x - x, e.y - y) < e.d.r + 26) { cut.set(e, clock + (awakeT > 0 ? 0.28 : 0.5)); H.hit(e, A * ARTS.swords.dmg * mul('swords'), { noProc: true, fromX: x, fromY: y, col: ARTS.swords.col }); } } }
-        if (has('blood') && (bloodT -= dt) <= 0) { bloodT = 0.5; let got = 0; for (const e of by('blood')) { if (!H.open(e)) continue; const d = Math.min(e.hp, A * ARTS.blood.dmg * mul('blood') * 0.5); got += d; H.hit(e, d, { noProc: true, col: ARTS.blood.col }); if (strands.length < 6) strands.push({ e, t: 0 }); }
+        if (has('blood') && (bloodT -= dt) <= 0) { bloodT = awakeT > 0 ? 0.25 : 0.5; let got = 0; for (const e of by('blood')) { if (!H.open(e)) continue; const d = Math.min(e.hp, A * ARTS.blood.dmg * mul('blood') * 0.5); got += d; H.hit(e, d, { noProc: true, col: ARTS.blood.col }); if (strands.length < 6) strands.push({ e, t: 0 }); }
           if (got) H.heal(Math.min(P.max * 0.008, got * BLOOD_HEAL)); }
       }
-      for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.t += dt; const r = w.r * out(w.t / (w.life * 0.72)); for (const e of [...H.foes]) if (!e.dead && !w.struck.has(e) && Math.hypot(e.x - w.x, e.y - w.y) < r + e.d.r) { w.struck.add(e); w.on?.(e); H.hit(e, w.dmg, { noProc: true, kb: 14, fromX: w.x, fromY: w.y, col: w.col }); } if (w.t >= w.life) waves.splice(i, 1); }
+      for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.t += dt; const r = w.r * out(w.t / (w.life * 0.72)); for (const e of [...H.foes]) if (!e.dead && !w.struck.has(e) && Math.hypot(e.x - w.x, e.y - w.y) < r + e.d.r) { w.struck.add(e); if (H.open(e)) w.on?.(e); H.hit(e, w.dmg, { noProc: true, kb: 14, fromX: w.x, fromY: w.y, col: w.col }); } if (w.t >= w.life) waves.splice(i, 1); }
       for (let i = falls.length - 1; i >= 0; i--) { const f = falls[i]; f.t += dt; if (f.t >= 0.6 && f.dmg) { for (const e of near(f.x, f.y, ARTS.star.r * H.area())) H.hit(e, f.dmg, { noProc: true, kb: 18, fromX: f.x, fromY: f.y, col: ARTS.star.col }); f.dmg = 0; H.ring(f.x, f.y, ARTS.star.r, ARTS.star.col); H.spark(f.x, f.y, ARTS.star.col, 12); H.shake(4); } if (f.t > 1.1) falls.splice(i, 1); }
       for (let i = seals.length - 1; i >= 0; i--) { const s = seals[i]; s.t += dt; if ((s.tick -= dt) <= 0 && s.t > 0.25) { s.tick = 0.5; for (const e of near(s.x, s.y, ARTS.seal.r * H.area())) if (H.open(e)) H.hit(e, s.dmg * 0.5, { noProc: true, col: ARTS.seal.col }); } if (s.t > 3.3) seals.splice(i, 1); }
       strandT += dt; for (let i = strands.length - 1; i >= 0; i--) { strands[i].t += dt; if (strands[i].t > 0.7) strands.splice(i, 1); }
