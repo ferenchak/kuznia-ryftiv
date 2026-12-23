@@ -3,6 +3,7 @@
 import { crispLayer } from './crisp';
 import type { Power } from './data';
 import { powerFx, castLook, zoneLook, rivalText, lookOf, ROSE, type Put } from './powerfx';
+import { guardFx } from './guardfx';
 import type { PowKind } from './powers3d';
 import { artsRun, type GlowPut } from './arts';
 import { ARTS, SUPER_STEP, type ArtId } from './skills';
@@ -845,6 +846,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (fxs.length < 150) for (let i = 0, n = reduced() ? 4 : 12; i < n; i++) { const a2 = -Math.PI / 2 + (rnd() - 0.5) * 2.4, sp = 140 + rnd() * 220; fxs.push({ kind: 'spark', x: e.x, y: e.y - e.d.r * 0.5, r: 3, t: 0, life: 0.3 + rnd() * 0.15, col: i % 3 ? '#ffb35a' : '#fff0c8', vx: Math.cos(a2) * sp, vy: Math.sin(a2) * sp }); }
       if (!reduced()) stopT = Math.max(stopT, e.d.boss ? 0.12 : e.d.mini ? 0.07 : e.d.elite ? 0.045 : 0.03);
       if ((e.d.boss || e.d.mini) && !reduced()) r3?.boom(e.x, e.y);
+      if ((e.d.boss || e.d.mini) && !o.duel) gfx.fall(e);
       if (o.duel) { shakeIt(8); if (!reduced()) slowT = 0.75; sparks(e.x, e.y - 20, '#ff8fab', 18, 200); addFx(e.x, e.y, 150, '#ff4f7d', 0.5, true); duelWon(); return; }
       if (o.trial) { addFx(e.x, e.y, e.d.r * 1.2, '#9fe9df', 0.3, true); drops.push({ x: e.x, y: e.y, k: 'xp', v: 0, t: 0 }); return; }
       const luck = (1 + v('lucky')) * (1 + PAS.rare);
@@ -1173,6 +1175,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if (s.pow === 'mill') PUT('mill', hue, s.x, s.y, 54, 108, Math.atan2(-s.vy, s.vx), 0, -age * 11); else PUT(s.pow, hue, s.x, s.y, s.h ?? 44, s.pow === 'harpoon' ? 130 : 66, yaw, Math.PI / 2, 0); }
     }
     const pfx = powerFx(reduced), hids = '#' + (lookOf(h.hid, h.sp.kind).hue.toString(16).padStart(6, '0'));
+    const gfx = guardFx(pfx, o.depth), in3d = () => !!r3?.hasPow; // v43: a guardian's blows in the hall's light
     let shieldEnds = false;
     function useSuper() {
       if (paused || ended || P.spT > 0) return;
@@ -1510,7 +1513,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       for (let i = haz.length - 1; i >= 0; i--) {
         const z = haz[i]; z.t -= dt; if (z.t > 0) continue; haz.splice(i, 1);
         if (dist2(z, P) < (z.r + P.r * 0.35) ** 2 && z.dmg > 0) hurt(z.dmg);
-        if (z.k !== 'blast' && fxs.length < 170) fxs.push({ kind: 'crag', x: z.x, y: z.y, r: z.r, a: (z.x * 7 + z.y * 3) % 6.28, t: 0, life: z.k === 'crag' ? 0.75 : 0.55, col: '#a86bff' });
+        if (z.k !== 'blast' && in3d()) gfx.crag(z.x, z.y, z.r, (z.x * 7 + z.y * 3) % 6.28);
+        else if (z.k !== 'blast' && fxs.length < 170) fxs.push({ kind: 'crag', x: z.x, y: z.y, r: z.r, a: (z.x * 7 + z.y * 3) % 6.28, t: 0, life: z.k === 'crag' ? 0.75 : 0.55, col: '#a86bff' });
         addFx(z.x, z.y, z.r * 1.15, z.k === 'blast' ? '#ff6b5b' : '#c79bff', 0.3, true); sparks(z.x, z.y, '#c79bff', 3, 110); if (z.k === 'fall') shakeIt(2);
       }
 
@@ -1616,7 +1620,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           // moment after. At half health it roars, uses its extra attack at once, then keeps it in the order.
           const dmgBig = e.d.dmg * eDmg, dmg = dmgBig * 0.6, tellOf = (a: BossAtk) => TELL[a] * (e.d.mini ? 0.85 : 1), top = ROOM_TOP + (innerWidth >= 1024 ? 140 : 50);
           const inRoom = (x: number, y: number): [number, number] => delve ? [clamp(x, 90, WW - 90), clamp(y, top, WH - 70)] : [clamp(x, 60, WW - 60), clamp(y, 60, WH - 60)];
-          const blast = (r: number) => { addFx(e.x, e.y, r, '#ff6b5b', 0.45, true); addFx(e.x, e.y, r * 0.6, '#ffd9a0', 0.3, true); sparks(e.x, e.y, '#ffb35a', 9, 170); if (d < 700) shakeIt(e.d.mini ? 5 : 8); };
+          const blast = (r: number) => { if (in3d()) gfx.slam(e, r); else { addFx(e.x, e.y, r, '#ff6b5b', 0.45, true); addFx(e.x, e.y, r * 0.6, '#ffd9a0', 0.3, true); } sparks(e.x, e.y, '#ffb35a', 9, 170); if (d < 700) shakeIt(e.d.mini ? 5 : 8); };
           if (e.air) { // in the air: it comes down where the mark was
             e.air = Math.max(0, e.air - dt); const k = 1 - e.air / 0.5; e.x = e.sx! + (e.tx! - e.sx!) * k; e.y = e.sy! + (e.ty! - e.sy!) * k; still = true; e.vx = e.tx! - e.sx! || 0.01; e.vy = e.ty! - e.sy!;
             if (!e.air) { if (Math.hypot(P.x - e.x, P.y - e.y) < 140 + P.r * 0.4) hurt(dmgBig, e); blast(150); e.lastAct = 'slam'; e.since = 0; e.rec = 0.7; if (e.enr) for (let i = 0; i < 6; i++) foeShot(e.x, e.y, i * Math.PI / 3 + e.t, 200, dmg, 11); }
@@ -1624,7 +1628,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
             const was = e.dig; e.dig = Math.max(0, e.dig - dt); still = true; e.emerge = 0.9 * Math.min(1, (1.9 - e.dig) / 0.4);
             if (e.dig > 0.6 && e.dig < 1.5) { const q = 1 - Math.exp(-dt * 3.2), [hx, hy] = inRoom(P.x, P.y); e.x += (hx - e.x) * q; e.y += (hy - e.y) * q; if (Math.floor(was * 9) !== Math.floor(e.dig * 9)) puff(e.x, e.y, 0, -0.4); }
             if (was > 0.6 && e.dig <= 0.6) haz.push({ x: e.x, y: e.y, r: 135, t: 0.6, t0: 0.6, dmg: dmgBig, k: 'blast' });
-            if (!e.dig) { e.emerge = 0.35; e.lastAct = 'roar'; e.since = 0; e.rec = 0.75; blast(135); for (let i = 0; i < 7; i++) fxs.push({ kind: 'crag', x: e.x + Math.cos(i * 0.9) * 105, y: e.y + Math.sin(i * 0.9) * 95, r: 38, a: i, t: 0, life: 0.6, col: '#a86bff' }); for (let i = 0; i < 8; i++) foeShot(e.x, e.y, i * Math.PI / 4 + e.t, 190, dmg, 11); }
+            if (!e.dig) { e.emerge = 0.35; e.lastAct = 'roar'; e.since = 0; e.rec = 0.75; blast(135); if (!in3d()) for (let i = 0; i < 7; i++) fxs.push({ kind: 'crag', x: e.x + Math.cos(i * 0.9) * 105, y: e.y + Math.sin(i * 0.9) * 95, r: 38, a: i, t: 0, life: 0.6, col: '#a86bff' }); for (let i = 0; i < 8; i++) foeShot(e.x, e.y, i * Math.PI / 4 + e.t, 190, dmg, 11); }
           } else if (e.spin) { // turning on the spot, throwing shots in a spiral
             const was = e.spin; e.spin = Math.max(0, e.spin - dt); still = true;
             if (Math.floor(was / 0.11) !== Math.floor(e.spin / 0.11)) { e.spinA = (e.spinA ?? 0) + 0.42; for (let i = 0; i < (e.enr ? 3 : 2); i++) foeShot(e.x, e.y, e.spinA + i * Math.PI * 2 / (e.enr ? 3 : 2), 185, dmg, 11); }
@@ -1648,22 +1652,22 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
                 if ((e.combo = (e.combo ?? 3) - 1) > 0) { e.intent = 'combo'; e.intentT = e.tellD = 0.42; e.rec = 0; } else e.rec = 0.7; }
               else if (it === 'leap') { e.air = 0.5; e.sx = e.x; e.sy = e.y; e.rec = 0; addFx(e.x, e.y, 80, '#c9bfae', 0.3, true); }
               else if (it === 'burrow') { e.dig = 1.9; e.rec = 0; addFx(e.x, e.y, 90, '#c9bfae', 0.4, true); }
-              else if (it === 'spiral') { e.spin = e.enr ? 1.8 : 1.4; e.spinA = a0; e.rec = 0; }
+              else if (it === 'spiral') { e.spin = e.enr ? 1.8 : 1.4; e.spinA = a0; e.rec = 0; gfx.spin(e, e.spin); }
               else if (it === 'bounce') { e.legs ??= 0; e.chargeT = 0.75; e.rec = 0; }
               else if (it === 'charge') { e.legs = 0; e.chargeT = 0.6; e.rec = 0; }
               else if (it === 'rain') { const n = e.enr ? 9 : 6; for (let i = 0; i < n; i++) { const a = rnd() * 6.28, q = i % 3 === 0 ? 0 : 70 + rnd() * 190, [hx, hy] = inRoom(P.x + P.vx * 0.25 + Math.cos(a) * q, P.y + P.vy * 0.25 + Math.sin(a) * q); haz.push({ x: hx, y: hy, r: 62, t: 0.85 + i * 0.17, t0: 0.85, dmg, k: 'fall' }); } }
               else if (it === 'fissure') { for (const da of e.enr ? [-0.45, 0, 0.45] : [0]) for (let i = 0; i < 9; i++) haz.push({ x: e.x + Math.cos(a0 + da) * (70 + i * 62), y: e.y + Math.sin(a0 + da) * (70 + i * 62), r: 44, t: 0.05 + i * 0.07, t0: 0.4, dmg: dmgBig * 0.8, k: 'crag' }); shakeIt(6); }
-              else if (it === 'summon') { const kid = o.depth >= 3 ? 'hound' : 'shard'; for (let i = 0; i < (e.d.mini ? 3 : 4); i++) spawn(i < 2 ? kid : 'shard', e.x + (rnd() - 0.5) * 160, e.y + (rnd() - 0.5) * 160); addFx(e.x, e.y, 130, '#b48cff', 0.5, true); }
+              else if (it === 'summon') { const kid = o.depth >= 3 ? 'hound' : 'shard'; for (let i = 0; i < (e.d.mini ? 3 : 4); i++) spawn(i < 2 ? kid : 'shard', e.x + (rnd() - 0.5) * 160, e.y + (rnd() - 0.5) * 160); if (in3d()) gfx.call(e); else addFx(e.x, e.y, 130, '#b48cff', 0.5, true); }
               else if (it === 'volley') for (let i = 0; i < 5; i++) foeShot(e.x, e.y, a0 + (i - 2) * 0.22, 240, dmg, 12);
               else if (it === 'ring') for (let i = 0; i < 10; i++) foeShot(e.x, e.y, i * Math.PI / 5 + e.t, 200, dmg, 12);
               else if (it === 'roar') { blast(190); e.rec = 0.25; e.intentT = 0.3; }
             }
           } else {
-            if (!e.enr && e.hp < e.max * 0.5) { e.enr = true; e.seqI = -2; e.intentT = 0; }
+            if (!e.enr && e.hp < e.max * 0.5) { e.enr = true; e.seqI = -2; e.intentT = 0; gfx.rage(e); }
             e.intentT = (e.intentT ?? 1.6) - dt;
             const sty = STYLES[Math.max(0, o.depth - 1) % STYLES.length], list = e.enr && !e.d.mini ? [...sty.seq, sty.extra] : sty.seq, i = e.seqI ?? 0, next: BossAtk = i === -2 ? 'roar' : i === -1 ? (e.d.mini ? sty.seq[0] : sty.extra) : list[i % list.length];
             const want = CLOSE[next], haste = e.intentT <= 0 && !!want && d > want && (e.hasteT = (e.hasteT ?? 0) + dt) < 1.6; // it runs in for a blow
-            if (e.intentT <= 0 && !haste && !(e.emerge ?? 0)) { e.intent = next; e.seqI = i < 0 ? i + 1 : i + 1; e.intentT = e.tellD = tellOf(next); e.vx = dx / d; e.vy = dy / d; e.hasteT = 0; if (next === 'combo') e.combo = 3; if (next === 'bounce') e.legs = e.enr ? 3 : 2; if (next === 'leap') [e.tx, e.ty] = inRoom(P.x, P.y); still = true; }
+            if (e.intentT <= 0 && !haste && !(e.emerge ?? 0)) { e.intent = next; e.seqI = i < 0 ? i + 1 : i + 1; e.intentT = e.tellD = tellOf(next); gfx.tell(e, e.tellD); e.vx = dx / d; e.vy = dy / d; e.hasteT = 0; if (next === 'combo') e.combo = 3; if (next === 'bounce') e.legs = e.enr ? 3 : 2; if (next === 'leap') [e.tx, e.ty] = inRoom(P.x, P.y); still = true; }
             else { RM.px = P.x; RM.py = P.y; prowl(e, sty.gait, RM, haste, ST); ux = ST.x; uy = ST.y; spd = Math.min(e.d.spd * slowK * ST.k, 215); }
           }
           if (still) spd = 0;
