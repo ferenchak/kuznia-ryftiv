@@ -200,5 +200,5 @@
   ]
  },
  "budget": "Gemini gives a limited number of pictures in each window (about 5 hours), shared by everything the owner makes in that account.",
- "crop": {"night-0": 0.38, "edge-0": 0.3, "edge-1": 0.4, "edge-2": 0.6, "edge-3": 0.2, "night-2": 0.7, "lanterns-0": 0.8, "lanterns-2": 0.45, "minisol-0": 0.75, "minisol-1": 0.25, "ground-1": 0.45, "prism-0": 0.55, "foundry-0": 0.65, "foundry-1": 0.75, "spire-0": 0.35, "spire-1": 0.42, "bottom-0": 0.45, "skip-0": 0.7, "firstcraft-0": 0.5, "breach-1": 0.5, "foundry-2": 0.8, "firstcraft-1": 0.45, "breach-2": 0.6, "minisol-2": 0.62, "ground-0": 0.45, "well-0": 0.6, "well-1": 0.5, "well-2": 0.6}
+ "crop": {"skip-1": 0.4, "prism-1": 0.2, "heart-1": 0.8, "heart-0": 0.51, "firstraid-1": 0.45, "night-0": 0.38, "edge-0": 0.5, "edge-1": 0.4, "edge-2": 0.6, "edge-3": 0.2, "night-2": 0.7, "lanterns-0": 0.8, "lanterns-2": 0.45, "minisol-0": 0.75, "minisol-1": 0.25, "ground-1": 0.65, "prism-0": 0.55, "foundry-0": 0.65, "foundry-1": 0.75, "spire-0": 0.35, "spire-1": 0.35, "bottom-0": 0.45, "skip-0": 0.7, "firstcraft-0": 0.5, "breach-1": 0.5, "foundry-2": 0.8, "firstcraft-1": 0.45, "breach-2": 0.6, "minisol-2": 0.62, "ground-0": 0.45, "well-0": 0.6, "well-1": 0.5, "well-2": 0.6}
 }

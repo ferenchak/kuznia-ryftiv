@@ -71,7 +71,7 @@ const reduced = () => rmOn;
 
 // ---------- power-ups ----------
 type Fam = 'Blade' | 'Ward' | 'Rift' | 'Fortune';
-interface Card { id: string; name: string; fam: Fam; text: (v: number) => string; base: number; glyph?: string }
+interface Card { id: string; name: string; fam: Fam; text: (v: number) => string; base: number; /** its cell in the third icon sheet (/img/v40/powers3.webp); the first 27 follow the list order */ pic?: number }
 // How the hero attacks, so the attack-changing powers can say what they do for this hero.
 let STYLE: 'melee' | 'shot' | 'orb' = 'shot';
 const foes = (n: number) => `${n} more ${n === 1 ? 'foe' : 'foes'}`;
@@ -105,15 +105,15 @@ const CARDS: Card[] = [
   { id: 'hearty', name: 'Hearty', fam: 'Fortune', base: 0.08, text: v => `Heal ${pc(v)} on each level-up` },
   { id: 'goldt', name: 'Gold tooth', fam: 'Fortune', base: 0.1, text: v => `+${pc(v)} gold` },
   // v13: five powers that change how the attack behaves. Each works for shooters, melee heroes and the oracle's motes.
-  { id: 'glance', name: 'Glancing sigil', fam: 'Blade', base: 1, glyph: '<path d="M3 18l7-9 4 6 7-11"/><circle cx="10" cy="9" r="1.6"/><circle cx="14" cy="15" r="1.6"/>',
+  { id: 'glance', name: 'Glancing sigil', fam: 'Blade', base: 1, pic: 0,
     text: v => STYLE === 'melee' ? `Each swing sends a shockwave into ${foes(Math.round(v))} beyond your reach` : STYLE === 'orb' ? `Mote hits arc on to ${foes(Math.round(v))}` : `Shots glance on to ${foes(Math.round(v))}` },
-  { id: 'flank', name: 'Flanking brands', fam: 'Blade', base: 0.4, glyph: '<path d="M12 4v16M4 12h5M15 12h5M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+  { id: 'flank', name: 'Flanking brands', fam: 'Blade', base: 0.4, pic: 1,
     text: v => STYLE === 'melee' ? `Your swing reaches ${pc(v)} wider to the sides` : STYLE === 'orb' ? `Two more motes circle you at ${pc(v)} damage` : `Two side shots at ${pc(v)} damage` },
-  { id: 'rear', name: 'Backbiter rune', fam: 'Blade', base: 0.5, glyph: '<path d="M20 12H5M9 7l-5 5 5 5"/><path d="M15 6l5 6-5 6"/>',
+  { id: 'rear', name: 'Backbiter rune', fam: 'Blade', base: 0.5, pic: 2,
     text: v => STYLE === 'melee' ? `A back-swing hits behind you for ${pc(v)}` : STYLE === 'orb' ? `A mote turns the other way for ${pc(v)}` : `A shot flies behind you for ${pc(v)}` },
-  { id: 'cinder', name: 'Cinder hex', fam: 'Rift', base: 0.3, glyph: '<path d="M12 3c3 4 6 6 6 11a6 6 0 01-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-7z"/>',
+  { id: 'cinder', name: 'Cinder hex', fam: 'Rift', base: 0.3, pic: 3,
     text: v => `Hits set foes burning for ${pc(v)} of your attack a second` },
-  { id: 'rime', name: 'Rimebound edge', fam: 'Rift', base: 0.12, glyph: '<path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/>',
+  { id: 'rime', name: 'Rimebound edge', fam: 'Rift', base: 0.12, pic: 4,
     text: v => `Hits chill foes; chilled foes take +${pc(v)} damage` },
 ];
 export const CARD_COUNT = CARDS.length;
@@ -1205,8 +1205,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const canTake = (c: Card) => (lv[c.id] ?? 0) < 5 && !(c.id === 'wind' && lv.wind);
     const wpick = (skip: Card[]) => { const pool = CARDS.filter(c => canTake(c) && !skip.includes(c)); if (!pool.length) return null;
       const tot = pool.reduce((a, c) => a + (lv[c.id] ? 2 : 1), 0); let x = rnd() * tot; for (const c of pool) { x -= lv[c.id] ? 2 : 1; if (x < 0) return c; } return pool[0]; };
-    const iconOf = (c: Card) => { if (c.glyph) return `<span class="hr-ic glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${c.glyph}</svg></span>`;
-      const ix = CARDS.indexOf(c), cell = ix % 16, sheet = o.iconArt ? o.iconArt(ix < 16 ? 1 : 2) : '';
+    const iconOf = (c: Card) => {
+      const ix = c.pic ?? CARDS.indexOf(c), cell = ix % 16, sheet = c.pic !== undefined ? '/img/v40/powers3.webp?v=1' : o.iconArt ? o.iconArt(ix < 16 ? 1 : 2) : '';
       return sheet ? `<span class="hr-ic" aria-hidden="true" style="background-image:url(${sheet});background-position:${(cell % 4) * 100 / 3}% ${Math.floor(cell / 4) * 100 / 3}%"></span>` : ''; };
     // An owned power shows what changes: "15% → 30%".
     const cardText = (c: Card, add: number) => { const now = v(c.id), nu = c.text(now + add); if (!lv[c.id]) return nu;

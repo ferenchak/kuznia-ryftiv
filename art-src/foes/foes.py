@@ -473,6 +473,7 @@ def chest(art, name, kind):                     # a chest that really opens: hol
             for (y0, z0), (y1, z1) in zip(P, P[1:]):
                 a = math.atan2(z1 - z0, y1 - y0); L = math.hypot(z1 - z0, y1 - y0); bx(col, (w, L + .035, th), (x, (y0 + y1) / 2 - math.sin(a) * out, (z0 + z1) / 2 + math.cos(a) * out), (math.degrees(a), 0, 0), m=mm, bevel=.012)
     shell(MAIN, (0,), W * 2, -.02, .05, m); shell(TRIM, (-W + .04, W - .04), .12, .015, .05, METAL); shell(EDGE, (-.30, .30), .055, .012, .045, METAL)
+    if kind == 'gear': shell((.30, .19, .23), (0,), W * 2 - .11, -.055, .025, SKIN)   # a dark wood lining: bare iron inside the lid looked like water
     for x in (-W + .03, W - .03): slab(MAIN, [(y * .97, z) for y, z in P], .05, (x, 0, 0), (0, 0, 90), m=m, bevel=.01)
     [bx(EDGE, (W * 2 + .07, .05, .05), (0, s * (D + .005), Z + .03)) for s in (1, -1)]
     fittings(kind, W, D, Z, MAIN, TRIM, EDGE, m); DK2 = tuple(c * .62 for c in MAIN); lidwork(P, W, D, Z, TRIM, EDGE, [(-.30, .062), (.30, .062), (-W + .04, .115), (W - .04, .115)])
@@ -519,7 +520,7 @@ def chest(art, name, kind):                     # a chest that really opens: hol
     if kind == 'res':
         on('body'); [rivet(EDGE, (x, -D - .012, z), k=.016) for x in (-.24, -.12, .12, .24) for z in (.20, .33)]; [bx(EDGE, (.05, .03, Z - .16), (x, -D - .006, .32), bevel=.006) for x in (-.30, .30)]; [bx((.27, .16, .11), (.006, .012, .30), (x, -D - .004, .30), m=SKIN, bevel=0) for x in (-.48, -.14, .08, .47)]
         for x, z, dx, l in ((-W + .10, .14, -.06, .24), (-W + .20, .10, -.02, .15), (W - .08, .12, .07, .27), (W - .19, .10, .02, .17), (W - .28, .08, -.02, .10)): cry((x, -D - .04, z), (x + dx, -D - .16, z + l), .055)
-        on('lid'); [cry((x, y, Z + .36), (x * 1.12, y * 1.5, Z + .36 + h), .045) for x, y, h in ((.46, .10, .16), (.40, -.06, .10), (-.44, .04, .13))]; bx(VIO, (.05, .012, .30), (0, -.25, Z + .325), (45, 0, 0), m=GLOW, bevel=0)
+        on('lid'); [cry((x, y, Z + .36), (x * 1.12, y * 1.5, Z + .36 + h), .045) for x, y, h in ((.46, .10, .16), (.40, -.06, .10), (-.44, .04, .13))]
 
 def dais():                                     # the step the chest stands on: two stone rings, a brass inlay, eight runes and six standing stones that rise
     foe(43, 'dais', 'dais'); bone('ring', 'root', (0, 0, 0)); S1, S2 = (.16, .18, .33), (.11, .125, .25)

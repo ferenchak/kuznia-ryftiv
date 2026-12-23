@@ -58,10 +58,6 @@
   .holdrun .hr-top.r13.delve .hr-hpn { display: inline-flex; }
   .holdrun .hr-top.r13.delve .hr-pause { width: 44px; height: 44px; }
 }
-/* Powers drawn as rune glyphs (the five attack-changing ones) sit in the same tile as the painted icons. */
-.hr-ic.glyph { display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #3a4252, #161a23); color: #ffc98a; }
-.hr-ic.glyph svg { width: 62%; height: 62%; }
-.hr-side .hr-ic.glyph { width: 32px; height: 32px; border-radius: 8px; flex: none; }
 /* Phones: compact cards, about 110 px tall, icon on the left, so three fit without scrolling. */
 @media (max-width: 520px) {
   .hr-cards h2 { font-size: 32px; }
