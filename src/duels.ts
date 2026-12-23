@@ -69,7 +69,7 @@ export function openDuels(dep: DuelDeps, sel = 1) {
       <button class="btn primary big du-go" data-go>Fight ${shortName(r.def.name)}</button>
       <div class="du-foot"><button class="btn ghost sm" data-swap ${pool.length < 2 ? 'hidden' : ''}>Change hero</button><button class="btn ghost sm" data-new>New rivals</button></div>
       <p class="du-note">The game leads these rivals for now. Leaving a fight counts as a loss. The first ${PAID_WINS} wins of a day pay gold and dust.</p></div>`;
-    G.bindArt(m); stand(m.querySelector('[data-me]'), me!, 0.62, my); stand(m.querySelector('[data-foe]'), { cls: r.def.cls, hid: r.hid, rarity: r.tier }, -0.62, my);
+    G.bindArt(m); stand(m.querySelector('[data-me]'), me!, 0.45, my); stand(m.querySelector('[data-foe]'), { cls: r.def.cls, hid: r.hid, rarity: r.tier }, -0.45, my);
     m.querySelector<HTMLButtonElement>('[data-ranks]')!.onclick = e => { const b = e.currentTarget as HTMLElement, l = m.querySelector<HTMLElement>('.du-ranks')!; l.hidden = !l.hidden; b.setAttribute('aria-expanded', String(!l.hidden)); m.querySelector('.du')!.classList.toggle('ranks', !l.hidden); sfx('tap'); };
     m.querySelector('[data-x]')!.addEventListener('click', done);
     m.querySelectorAll<HTMLButtonElement>('[data-r]').forEach(b => b.onclick = () => { sel = +b.dataset.r!; sfx('tap'); draw(); m.querySelector<HTMLElement>(`[data-r="${sel}"]`)?.focus(); });

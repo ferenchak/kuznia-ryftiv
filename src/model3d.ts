@@ -29,7 +29,7 @@ export interface StageOptions {
    *  controls laid over the stage's bottom, on a lit floor disc with a tier ring and a rim light in the tier colour.
    *  Default 0.8 on the showcase (bright) stage, off elsewhere (the portrait crops keep the sphere fit and zoom). */
   fill?: number;
-  /** v37: stand the body with its feet this many pixels above the stage's bottom, head near the top; no disc, no extra lights. */
+  /** v37: stand the body with its feet this many pixels above the stage's bottom, head near the top; no disc. */
   feet?: number;
 }
 
@@ -157,7 +157,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   scene.add(new THREE.HemisphereLight(0x8a96a8, PAL.slate, 1.3));
   const key = new THREE.DirectionalLight(0xffd2a8, 2.4); key.position.set(-4, 6, 4); scene.add(key);
   const rim = new THREE.DirectionalLight(PAL.tide, 1.6); rim.position.set(3, 3, -5); scene.add(rim);
-  if (bright) {
+  if (bright || opt.feet) {
     // The card showcase sits on a dark tier backdrop: lift the shadows and add a soft fill from the camera side.
     scene.add(new THREE.HemisphereLight(0xdfe6f2, 0x3a4252, 1.1));
     scene.add(new THREE.AmbientLight(0xffffff, 0.22)); // p10 r4: less flat fill, so the runes and the steel read
@@ -166,7 +166,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   }
   // Metal armour and the weapons' gunmetal read black without something to reflect: a soft studio room, made once per
   // stage (brighter on the showcase cards).
-  try { const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environment = env; scene.environmentIntensity = bright ? 0.55 : 0.35; } catch { /* no PMREM */ }
+  try { const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.environment = env; scene.environmentIntensity = bright || opt.feet ? 0.55 : 0.35; } catch { /* no PMREM */ }
 
   // Clone so the cached original stays untouched. SkeletonUtils rebinds bones, so rigged Meshy characters animate correctly.
   const model = cloneSkinned(source) as THREE.Group;

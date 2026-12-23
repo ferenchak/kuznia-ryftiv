@@ -10,7 +10,7 @@ import type { HeroClass } from './data';
 /** The hero in a model url (`h=`). */
 export const hidFromUrl = (url: string) => /[?&]h=([a-z]+)/.exec(url)?.[1] ?? null;
 
-type Mat = 'brass' | 'steel' | 'dark' | 'leather' | 'wood' | 'plank' | 'cloth' | 'fur' | 'bone' | 'fox' | 'stone' | 'moss' | 'wax' | 'cyan' | 'violet' | 'green' | 'gold' | 'crystal' | 'hair' | 'void' | 'plate';
+type Mat = 'brass' | 'steel' | 'dark' | 'leather' | 'wood' | 'plank' | 'cloth' | 'fur' | 'bone' | 'fox' | 'stone' | 'moss' | 'wax' | 'cyan' | 'violet' | 'green' | 'gold' | 'crystal' | 'hair' | 'void' | 'plate' | 'skin';
 type Bone = 'Head' | 'Spine' | 'LeftShoulder' | 'RightShoulder' | 'Hips' | 'Spine02';
 /** One piece: geometry, material, bone, and where its centre stands from the bone (x to the hero's left, y up, z forward). */
 type Piece = [THREE.BufferGeometry, Mat, Bone, number, number, number, number?, number?, number?, number?];
@@ -64,7 +64,7 @@ const drone = (x: number, y: number, z: number, glow: Mat = 'cyan'): Piece[] => 
   [box(0.2, 0.008, 0.055), 'brass', 'Spine', x - 0.12, y + 0.07, z, 0, 0, 0.35], [box(0.2, 0.008, 0.055), 'brass', 'Spine', x + 0.12, y + 0.07, z, 0, 0, -0.35], [cone(0.014, 0.07, 6), 'brass', 'Spine', x, y - 0.1, z, Math.PI]];
 const candle = (b: 'LeftShoulder' | 'RightShoulder', x: number, y: number, z: number): Piece[] => [[cyl(0.02, 0.026, 0.09, 8), 'wax', b, x, y, z], [ball(0.016, 1, 1.9, 1, 8), 'gold', b, x, y + 0.07, z]];
 /** The steel collar that comes up to a man's chin. */
-const gorget = (): Piece[] => [[cyl(0.185, 0.2, 0.13, 18, true).scale(1, 1, 1.12), 'plate', 'Head', 0, -0.045, 0.025], [ring(0.186, 0.014).scale(1, 1.12, 1).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.02, 0.025]];
+const gorget = (): Piece[] => [[ball(0.155, 1, 1.15, 1), 'skin', 'Head', 0, 0.07, -0.01], [cyl(0.185, 0.2, 0.13, 18, true).scale(1, 1, 1.12), 'plate', 'Head', 0, -0.045, 0.025], [ring(0.186, 0.014).scale(1, 1.12, 1).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.02, 0.025]];
 const satchel = (m: Mat): Piece[] => [[box(0.2, 0.2, 0.12), m, 'Hips', 0.3, -0.02, 0.02, 0, 0.5], [box(0.21, 0.09, 0.13), 'leather', 'Hips', 0.3, 0.05, 0.02, 0, 0.5], [box(0.04, 0.04, 0.14), 'brass', 'Hips', 0.305, 0, 0.025, 0, 0.5]];
 
 // ---------- who looks like what ----------
@@ -131,7 +131,7 @@ function mane(m: Mat): Piece[] {
 }
 
 // ---------- materials ----------
-const flat: Partial<Record<Mat, [color: number, metal: number, rough: number]>> = { brass: [0xb98d47, 0.85, 0.36], steel: [0x6a7484, 0.8, 0.42], dark: [0x2c313c, 0.6, 0.5], void: [0x05060a, 0, 1], plate: [0x353b47, 0.7, 0.45], leather: [0x402b1c, 0, 0.8], wood: [0x493222, 0, 0.85], plank: [0x6e5233, 0, 0.85], fur: [0xa7a49c, 0, 0.95], bone: [0x908268, 0, 0.7], fox: [0x90471f, 0, 0.9], stone: [0x383b42, 0.1, 0.85], moss: [0x446329, 0, 0.95], wax: [0xa79e8a, 0, 0.6] };
+const flat: Partial<Record<Mat, [color: number, metal: number, rough: number]>> = { brass: [0xb98d47, 0.85, 0.36], steel: [0x6a7484, 0.8, 0.42], dark: [0x2c313c, 0.6, 0.5], void: [0x05060a, 0, 1], skin: [0xb98470, 0, 0.7], plate: [0x353b47, 0.7, 0.45], leather: [0x402b1c, 0, 0.8], wood: [0x493222, 0, 0.85], plank: [0x6e5233, 0, 0.85], fur: [0xa7a49c, 0, 0.95], bone: [0x908268, 0, 0.7], fox: [0x90471f, 0, 0.9], stone: [0x383b42, 0.1, 0.85], moss: [0x446329, 0, 0.95], wax: [0xa79e8a, 0, 0.6] };
 const glow: Partial<Record<Mat, [number, number]>> = { cyan: [0x0fb4d8, 1.1], violet: [0x7a2cff, 1.2], green: [0x1fb866, 0.7], gold: [0xff8a12, 1.1] };
 const shared = new Map<string, THREE.MeshStandardMaterial>();
 function matOf(m: Mat, L: Look): THREE.MeshStandardMaterial {
