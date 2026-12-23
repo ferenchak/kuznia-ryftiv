@@ -77,7 +77,7 @@ export const SKILLS = 6;
 export const openSkills = (rarity: number) => 2 + Math.max(0, Math.min(4, rarity));
 
 /** Raising a hero's rarity: two more heroes of the same rarity, or one copy of the same hero, and gold and dust. */
-export const RAISE_COST = [{ gold: 150, dust: 15 }, { gold: 500, dust: 50 }, { gold: 1600, dust: 150 }, { gold: 5000, dust: 400 }];
+export const RAISE_COST = [{ gold: 150, dust: 30 }, { gold: 500, dust: 120 }, { gold: 1500, dust: 400 }, { gold: 4000, dust: 1200 }];
 /** Base power a step adds (chest heroes start 6 higher with each rarity, so a raised one ends level with them). */
 export const RAISE_BASE = 6;
 

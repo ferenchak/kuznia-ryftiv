@@ -10,7 +10,7 @@ import { track } from './analytics';
 
 export const raidMs = (riftId: string, sealed = false) => { const x = RIFTS.find(r => r.id === riftId)!; return Math.round(x.seconds * 20_000 * (sealed ? SEALED_TIME : 1) * (1 - 0.04 * cx().bl('gate'))); };
 /** What the open road brings a squad of this power. */
-const haul = (riftId: string, power: number) => { const x = RIFTS.find(r => r.id === riftId)!, k = 1 + 0.08 * talent('raid'); return { ore: Math.min(10, 2 + Math.floor(power / 30)), gold: Math.round((20 + x.minPower / 3 + power / 2) * k), dust: Math.round((5 + power / 15) * k) }; };
+const haul = (riftId: string, power: number) => { const x = RIFTS.find(r => r.id === riftId)!, k = 1 + 0.08 * talent('raid'); return { ore: Math.min(10, 2 + Math.floor(power / 30)), gold: Math.round((20 + x.minPower / 3 + Math.min(power / 2, 100 + power / 6)) * k), dust: Math.round((5 + power / 15) * k) }; };
 const qraids = () => (cx().S().qraids ??= []);
 export const slots = () => raidSlots(cx().bl('gate'));
 export const onRaid = (heroId: string) => (cx().S().qraids ?? []).some(r => r.heroes.includes(heroId));

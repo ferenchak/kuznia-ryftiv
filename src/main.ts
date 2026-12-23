@@ -27,6 +27,7 @@ import { glassPill, premiumSheet, glassBalance, spendGlass } from './premium';
 import { artsOf, TIER_POW } from './skills';
 import { skillLine } from './skillview';
 import { ladderHTML, startWave, waveDone } from './endless';
+import { melt, meltFor, meltHTML, meltText } from './refine';
 import { perkOf } from './perks';
 import { sealedInit } from './sealed';
 import { heroStats, itemPower, upgradesSheet } from './upgrades';
@@ -451,6 +452,7 @@ function buildingSheet(id: BId) {
   const costRow = !b && !max && !shut ? `<div class="bs-costs">${chips({ gold: bGold(id, next), dust: bDust(id, next) }, { gold: S.gold, dust: S.dust ?? 0 })}
       ${ore ? `<span class="ec-chip ${oreHave(d.el, ore[0]) >= ore[1] ? '' : 'short'}" aria-label="${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[d.el].name.toLowerCase()} ore">${matImg(d.el)}<b>${ore[1]}</b><small>${RARITY[ore[0]]}</small></span>` : ''}
       <span class="ec-chip time" aria-label="Takes ${fmtTime(bTime(id, next))}">${svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', 15)}<b>${fmtTime(bTime(id, next)).replace(/ 0 s$/, '')}</b></span></div>` : '';
+  const mix = costRow && ore && bl('keep') >= d.opens ? meltFor(d.el, ore[0], ore[1]) : null; // spare lower ore can pay for what is missing
   const main = ready ? '<button class="btn primary big" id="b-collect">Finish the upgrade</button>'
     : b ? `<div class="bs-run"><span class="bs-bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, 100 * (1 - (b.ends - Date.now()) / Math.max(1, b.starts ? b.ends - b.starts : bTime(id, next)))))}%"></i></span><span class="bs-left">${fmtTime(b.ends - Date.now())} left</span></div>
       <button class="btn ${glassBalance() >= fin ? 'teal' : ''} big" id="b-now" aria-label="Finish now for ${fin} Minisol${glassBalance() < fin ? '. Not enough Minisol, get more' : ''}">Finish now${chips({ glass: fin }, { glass: glassBalance() })}</button>`
@@ -465,7 +467,7 @@ function buildingSheet(id: BId) {
     <p class="bs-fx">${effectLine(id, l, max ? null : next)}</p>
     ${id === 'keep' && !max ? `<div class="g38 g38-in"><p class="g38-cap">Level ${next} also opens</p>${opensHTML(keepOpens(next))}</div>` : ''}
     ${st ? `<div class="bs-store"><span>Stored <b>${st.ore}</b> ore, <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}
-    ${costRow}
+    ${costRow}${mix ? meltHTML(mix) : ''}
     <div class="bs-act">${main}${goLabel && l ? `<button class="ec-link" id="b-go">${goLabel}</button>` : ''}</div>
     ${!shut && town3d && use3d() && !town3d.fixed?.(id) ? `<button class="ec-link bs-move" id="b-move">${svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', 16)}Move ${d.name}</button>` : ''}</div>`);
   const close = () => closeModal(m);
@@ -474,6 +476,7 @@ function buildingSheet(id: BId) {
   m.querySelector('#b-run')?.addEventListener('click', () => { close(); go('rift'); });
   m.querySelector('#bx')!.addEventListener('click', close);
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
+  m.querySelector('[data-melt]')?.addEventListener('click', () => { melt(mix!); sfx('hit'); toast(`${meltText(mix!)} melted into ${mix!.n} ${RARITY[mix!.r]}.`, 'ok'); track('ore_melted', { rarity: mix!.r }); close(); setTimeout(() => buildingSheet(id), 260); });
   m.querySelector('#b-up')?.addEventListener('click', () => { upgrade(id); close(); render(); });
   m.querySelector('#b-collect')?.addEventListener('click', () => { close(); finishWithMoment(id); });
   m.querySelector('#b-now')?.addEventListener('click', () => {
@@ -686,7 +689,7 @@ const warmed = new Set<Tab>();
 const LAND_ART = ['/img/v30/land-south.webp?v=1', '/img/v30/land-far.webp?v=1', '/img/v30/land-far.webp?v=1'];
 const runGo = (label = 'Start a run') => ({ label, run: () => go('rift') });
 /** Where to look for one kind of ore: raids bring only their own three, a run brings any of the eight. */
-const oreFrom = (el: El, r: Rarity) => `${['Often', 'Sometimes', 'Rarely', 'Very rarely'][r]} from a raid to ${RIFTS.filter(x => x.els.includes(el)).map(x => x.name).join(' or ')}${r > 1 ? ', best in Resource chests' : ''}`;
+const oreFrom = (el: El, r: Rarity) => `${['Often', 'Sometimes', 'Rarely', 'Very rarely'][r]} from a raid to ${RIFTS.filter(x => x.els.includes(el)).map(x => x.name).join(' or ')}${r > 1 ? ', best in Resource chests' : ''}${r ? `. Four ${RARITY[r - 1]} melt into one` : ''}`;
 /** The one goal the Town works towards: the next Keep level, and past the last one the next floor's power. */
 function goalNow(): Goal {
   const l = bl('keep'), next = l + 1, job = building('keep');
@@ -703,7 +706,7 @@ function goalNow(): Goal {
   if (job) { const done = Date.now() >= job.ends; return { title: `Keep level ${next} is going up`, line: done ? 'The work is done.' : `${fmtTime(job.ends - Date.now())} left.`, opens, needs: [], ready: done, share: done ? 1 : Math.max(0, 1 - (job.ends - Date.now()) / Math.max(1, job.starts ? job.ends - job.starts : bTime('keep', next))), strip: done ? `Keep ${next} is ready: ${first}` : `Keep ${next} is going up`, go: toKeep(done ? 'Finish the Keep' : 'See the Keep') }; }
   const lack = needs.find(x => x.have < x.need);
   return { title: `Next: Keep level ${next}`, opens, needs, ready, share: ready ? 1 : Math.min(0.99, share), strip: ready ? `Raise the Keep to level ${next}` : `Keep ${next} needs ${needs.filter(x => x.have < x.need).map(x => `${fmtN(x.need - x.have)} ${x === needs[0] ? 'gold' : x === needs[1] ? 'dust' : 'ore'}`).join(', ')}`,
-    go: ready ? toKeep('Raise the Keep') : lack === needs[2] && bl('gate') ? { label: 'Send a raid for ore', run: () => openRaidSend() } : runGo() };
+    go: ready ? toKeep('Raise the Keep') : lack === needs[2] && meltFor(el, ore![0], ore![1]) ? toKeep('Melt spare ore') : lack === needs[2] && bl('gate') ? { label: 'Send a raid for ore', run: () => openRaidSend() } : runGo() };
 }
 function wells(): Wells {
   const used = S.taps?.length ?? 0, open = openPlots(), cost = tapCost(used), more = islePlots() < ISLE_PLOTS, room = used < open;
@@ -1323,7 +1326,7 @@ function todayHTML() {
 
 // Hero levels: +2 power each, paid in gold and Rift Dust. The Hall of Oaths sets how high they go.
 const lvlCap = () => 3 + 3 * (S.bld?.hall ?? 0);
-const lvlCost = (h: Hero) => { const n = (h.lvl ?? 1) + 1; return { gold: 20 * n, dust: 5 * n }; };
+const lvlCost = (h: Hero) => { const n = (h.lvl ?? 1) + 1; return { gold: 20 * n, dust: 5 * n + Math.round(1.5 * Math.max(0, n - 10) ** 2) }; }; // v43: dust piled up unused past level 10 (art-src/balance)
 
 // ---------- market ----------
 // Guild gold economy: offers from other guilds refresh daily; your listings sell when the price is fair.

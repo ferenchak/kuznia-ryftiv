@@ -5,3 +5,10 @@
 .wl li.next { background: #14222c; box-shadow: inset 0 0 0 2px #3fe6ff; } .wl li i { display: grid; place-items: center; width: 44px; height: 44px; } .wl li img { width: 44px; height: 44px; object-fit: contain; }
 .wl li b { font: 700 13px/1.2 var(--ui); color: #fff; } .wl li span { font: 500 12px/1.25 var(--ui); color: #b9c2d3; } .wl li.got i { opacity: .4; } .wl li.got span { color: #8fe08a; }
 .wl p { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: #cdd4e0; }
+
+/* ---------- melting ore into the next rarity (refine.ts), inside the building sheet ---------- */
+.mlt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 2px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 170, 80, .07); box-shadow: inset 0 0 0 1px rgba(255, 170, 80, .28); color: #ffcf8f; }
+.mlt-a { display: flex; gap: 6px; }
+.mlt-o { --q: #9aa4b8; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px; border-radius: 9px; color: #f3efe6; background: rgba(10, 13, 22, .6); box-shadow: inset 0 -2px 0 var(--q); }
+.mlt .mlt-o > :first-child { width: 24px; height: 24px; min-width: 0; margin: 0; padding: 0; flex: none; }
+.mlt .btn { margin-left: auto; min-height: 44px; flex: none; }
