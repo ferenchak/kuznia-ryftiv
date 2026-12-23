@@ -115,7 +115,7 @@ export async function forgeStage(first: HTMLElement): Promise<ForgeStage | null>
   // ---------- state ----------
   let host = first, level = 0, want = 0, known = false, shiver = 0, knownT = 0, duelOn = false, lift = 0.15, hammer = 0.15, blow = 9, shake = 0, stop = 0, beat = -1, from = 0, due = 0, dead = false, raf = 0, last = 0, time = 0, off = 0, flash = 0, turn = 0;
   const hueTo = VIOLET.clone(), tmp = new THREE.Color(), view = { x: 0, y: 0, w: W, h: H }, box = { ...view };
-  const frameAt = (f: number) => { const w = mix(view.w, view.w * 0.5, f), h = mix(view.h, view.h * 0.5, f); box.w = w; box.h = h; box.x = mix(view.x, HIT[0] - 20 - w / 2, f); box.y = mix(view.y, 560 - h / 2, f); };
+  const frameAt = (f: number) => { const w = mix(view.w, view.w * 0.66, f), h = mix(view.h, view.h * 0.66, f); box.w = w; box.h = h; box.x = mix(view.x, HIT[0] - 20 - w / 2, f); box.y = mix(view.y, Math.max(214, 700 - h), f); };
   const fit = () => { const r = host.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return; const w = Math.round(r.width), h = Math.round(r.height); gl.setPixelRatio(crisp(3)); gl.setSize(w, h, false);
     // The crucible, the smith and the fires always fit: 1350 wide and 760 tall, with the floor cut before the smith's head is.
     const u = Math.max(1350 / w, 760 / h); view.w = w * u; view.h = h * u; view.x = 806 - view.w / 2; view.y = Math.max(560 - view.h / 2 + 22, 190 - Math.max(0, view.h - 800) * 0.5); frameAt(focus); };
@@ -130,7 +130,7 @@ export async function forgeStage(first: HTMLElement): Promise<ForgeStage | null>
     if (blow > FALL + 0.16) hammer += ((duelOn ? lift : 0) - hammer) * (1 - Math.exp(-dt * 12));
     if (due && blow >= FALL) { const score = due; due = 0; hammer = 0; heatTo = [0.62, 0.3, 0][Math.min(2, blows++)]; PU.uFlash.value = score >= 80 ? 0.9 : 0.35; land(score); }
     // in the duel the hammer falls from where the player let it go, springs off the steel, and goes back up at the player's pace
-    let h = 0; if (duelOn) { const s = blow - FALL; h = s < 0 ? from * (1 - Math.pow(blow / FALL, 2.2)) : Math.max(hammer, 0.17 * Math.exp(-s * 6) * Math.abs(Math.sin(s * 15))); }
+    let h = 0; if (duelOn) { const s = blow - FALL; h = 0.74 * (s < 0 ? from * (1 - Math.pow(blow / FALL, 2.2)) : Math.max(hammer, 0.17 * Math.exp(-s * 6) * Math.abs(Math.sin(s * 15)))); }
     else { const b = smithAt(time); h = b.up * 0.74; turn = b.turn; if (b.n !== beat) { if (beat >= 0 && !still) { flash = 0.55; spray(HIT[0], HIT[1] - 4, 18, 520, EMBER, 1); } beat = b.n; } }
     pose(h, h * 0.9 + (still ? 0 : 0.12 * Math.sin(time * 1.7)) - 0.35 * flash);
     heat += (heatTo - heat) * (1 - Math.exp(-dt * 5)); PU.uHeat.value = heat; PU.uFlash.value *= Math.exp(-dt * 10); const jump = duelOn && blow > FALL ? 9 * Math.exp(-(blow - FALL) * 9) * Math.abs(Math.sin((blow - FALL) * 26)) : 0;

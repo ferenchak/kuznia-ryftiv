@@ -12,7 +12,11 @@ from PIL import Image
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../icons44'))
 from key import key  # noqa: E402
 
-rgba = key(np.asarray(Image.open(sys.argv[1]).convert('RGB')).astype(np.float32)); H, W = rgba.shape[:2]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
+sheet = np.asarray(Image.open(sys.argv[1]).convert('RGB')); rgba = key(sheet.astype(np.float32)); H, W = rgba.shape[:2]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
+holes = np.zeros((H + 2, W + 2), np.uint8)
+for seed in [(597, 542), (135, 765), (630, 765)]:  # the sheet seen through the elbow and the two belt rings
+    cv2.floodFill(sheet.copy(), holes, seed, 0, (9,) * 3, (9,) * 3, 4 | (1 << 8) | cv2.FLOODFILL_MASK_ONLY)
+print('holes', int(holes[1:-1, 1:-1].sum()), 'px'); rgba[..., 3][cv2.dilate(holes[1:-1, 1:-1], np.ones((5, 5))) > 0] = 0
 soft = lambda m: cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.0)
 poly = lambda pts: cv2.fillPoly(np.zeros((H, W), np.uint8), [np.array(pts, np.int32)], 1) > 0
 disc = lambda x, y, r: np.hypot(X - x, Y - y) < r

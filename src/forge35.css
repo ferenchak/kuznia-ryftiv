@@ -78,9 +78,9 @@ html body .fg-bar #smelt:disabled { opacity: 1; filter: none; background: #2a324
 @keyframes fg-up { from { opacity: 0; transform: translateY(40px); } }
 .fg-duel h2 { margin: 0; font: 600 16px/1.35 var(--ui); color: #ece4d4; background: none; -webkit-text-fill-color: currentColor; filter: none; text-align: center; }
 .fg-blade { position: relative; height: 64px; margin: 44px 14px 0; } .fg-blade > svg { width: 100%; height: 100%; overflow: visible; }
-.fg-blade .hot { position: absolute; top: 20%; bottom: 20%; border-radius: 6px; background: radial-gradient(ellipse at center, #fff6cf 0, #ffc65c 30%, #ff7a2f 68%, #d8421a 100%); box-shadow: 0 0 22px #ff8a3dcc, 0 0 60px #ff7a2f66; }
+.fg-blade .hot { position: absolute; top: 20%; bottom: 20%; border-radius: 6px; background: radial-gradient(ellipse at center, #fff6cf 0, #ffc65c 30%, #ff7a2f 64%, #c8380f 86%, #7a1d0600 100%); box-shadow: 0 0 22px #ff8a3dcc, 0 0 60px #ff7a2f66; }
 .fg-blade .hot.in { animation: fg-heat .24s ease-out both; } @keyframes fg-heat { from { opacity: 0; transform: scaleX(.3); } }
-.fg-blade .ham { position: absolute; left: 0; bottom: calc(100% - 14px); width: 44px; height: 50px; translate: -50% 0; transform-origin: 50% 100%; } .fg-blade .ham svg { width: 100%; height: 100%; }
+.fg-blade .ham { position: absolute; left: 0; bottom: calc(100% - 14px); width: 62px; height: 62px; translate: -50% 0; transform-origin: 50% 100%; } .fg-blade .ham img { width: 100%; height: 100%; rotate: 180deg; filter: drop-shadow(0 -4px 6px #000a); }
 .fg-blade .ham::after { content: ''; position: absolute; left: 50%; top: 100%; width: 3px; height: 62px; translate: -50% -14px; background: #fff; box-shadow: 0 0 6px #000; }
 .fg-blade .ham.fall { animation: fg-fall .36s cubic-bezier(.3, 0, .4, 1) both; } @keyframes fg-fall { 0% { transform: translateY(-16px); } 18% { transform: translateY(20px) scaleY(.86); } 40% { transform: translateY(-3px); } 100% { transform: none; } }
 .fg-blows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }

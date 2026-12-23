@@ -215,7 +215,7 @@
   "minisol-2": 0.45,
   "prism-0": 0.4,
   "firstcraft-1": 0.55,
-  "firstraid-1": 0.35,
+  "firstraid-1": 0.25,
   "foundry-0": 0.4,
   "foundry-1": 0.75,
   "foundry-2": 0.75,
@@ -226,6 +226,13 @@
   "well-1": 0.45,
   "well-2": 0.4,
   "bottom-0": 0.45,
-  "bottom-1": 0.4
+  "bottom-1": 0.4,
+  "heart-0": 0.45,
+  "heart-1": 0.5,
+  "prism-1": 0.3,
+  "skip-0": 0.55,
+  "skip-1": 0.4,
+  "skip-2": 0.35,
+  "spire-0": 0.45
  }
 }
