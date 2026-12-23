@@ -66,7 +66,7 @@
 .rl-art .rl-img { width: 62%; max-width: 220px; height: auto; filter: drop-shadow(0 8px 10px #000a); }
 .rl-art.lk .rl-img { filter: brightness(0) drop-shadow(0 0 2px #3fe6ff) !important; }
 @media (max-width: 380px) { .rl-row { gap: 6px; } .rl-head h1 { font-size: 30px; } .rl-hall { width: 80px; } }
-@media (min-width: 700px) { .rl-sets { display: grid; } .rl { padding-top: 8px; } }
+@media (min-width: 700px) {  .rl { padding-top: 8px; } }
 
 /* relic tiles in a run result, a raid haul and a chest */
 .htile.relic .mimg.rl-img { width: 56px; height: 56px; object-fit: contain; }
@@ -175,7 +175,6 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 68.5%; width: 290px; }
 /* v20 r4 temple: a bigger reward at 1440, a contact shadow you can see, chips off the altar step. */
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 66%; width: 360px; }
 .vh16:has(.v20-temple) .vh16-chest::after { left: 4%; right: 4%; bottom: 14%; height: 12%; background: radial-gradient(closest-side, #141824e6 40%, #14182400); }
-html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 16px; }
 
 /* v20 r5 ---------------------------------------------------------------- */
 /* Gear: the hero stands in his ring, on a visible ink shadow; one name rule (one line with an ellipsis) at every width. */
@@ -188,8 +187,7 @@ html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 16px; }
 /* Rift rail: chests you have not reached are quiet; the power pill shows the visor. */
 .rs-rail .rs-chest:not(.done):not(.ready):not(.next) img { filter: saturate(.35) brightness(.7); }
 /* Temple: air between the counts and the buttons. */
-.vh16:has(.v20-temple) .vh16-counts { margin-bottom: 12px; }
-html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 6px; }
+
 /* Hero card facts stay on one row at 360. */
 @media (max-width: 380px) { .sh16-facts { gap: 4px; } .sh16-facts > span { padding: 2px 7px; font-size: 13px; } }
 .rs-pow .rs-face img { width: 300%; left: -100%; top: -4%; }
@@ -207,7 +205,6 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 64.6%; }
 @media (min-width: 700px) { .rl-row { display: flex; } .rl-row > .rl-t { flex: 1 1 0; max-width: 150px; } }
 /* Temple 1440: chest fits the slab, contact shadow, chips lower. */
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { width: 330px; top: 65%; }
-html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 10px; }
 
 /* v20 r7 ---------------------------------------------------------------- */
 .rl-key { margin: -2px 2px 0; font-size: 13px; line-height: 1.4; color: #8e96a8; }
@@ -215,7 +212,7 @@ html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 10px; }
 .gr-hero::before { bottom: 56px; left: 4%; right: 4%; }
 .gr-hero::after { bottom: 86px; left: 30%; right: 30%; height: 8px; background: radial-gradient(closest-side, #141824b3 50%, #14182400); filter: blur(3px); }
 @media (min-width: 700px) { .gr-hero::before { bottom: 68px; } .gr-hero::after { bottom: 98px; } }
-html.in-stage .vh16:has(.v20-temple) .vh16-counts { translate: 0 18px; }
+
 .gr-hero::before { bottom: 64px; }
 .gr-hero::after { bottom: 76px; }
 @media (min-width: 700px) { .gr-hero::before { bottom: 76px; } .gr-hero::after { bottom: 90px; } }
@@ -297,7 +294,7 @@ body:has(.t3-movebar) .g38-strip, body:has(.t3-movebar) .hub-rift, body:has(.t3-
 @media (max-width: 899px) { .riftside.t3on.t3on .hub-rift { bottom: calc(var(--dock-h) + var(--safe-b) + 14px) !important; } }
 @media (max-width: 370px) { .riftside.t3on.t3on .hubq .qb { width: 46px !important; } .riftside.t3on.t3on .hubq .qb .qb-ic { width: 32px !important; height: 32px !important; } }
 /* v23: the land line under Build a Rift Tap */
-.bsheet.v16 .bs-land { margin: 4px 0 0; font: 500 14px/1.4 var(--ui); color: #a9b0bd; }
+
 /* v23: a Rift Tap shows its plaque only when it has dust to collect (or has keyboard focus) */
 .t3l .plaque.tapq:not(.has-take) { visibility: hidden; }
 .t3l .tb:focus-visible .plaque.tapq { visibility: visible; }

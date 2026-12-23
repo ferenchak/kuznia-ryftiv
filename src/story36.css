@@ -5,7 +5,7 @@
 .story-play { position: fixed; inset: 0; z-index: 60; background: #070a12; color: #f3ead8; display: grid; grid-template-rows: minmax(0, 1fr) auto; transition: opacity .35s ease; }
 .story-play.closing { opacity: 0; pointer-events: none; }
 .story-play .sp-stage { position: relative; min-height: 0; overflow: hidden; }
-.story-play .sp-canvas, .story-play .sp-poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.story-play .sp-poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
 .story-play .sp-poster { z-index: 1; transition: opacity .5s ease; } .story-play .sp-poster.gone { opacity: 0; }
 .story-play .sp-stage::after { content: ''; position: absolute; z-index: 2; inset: auto 0 0; height: 34%; background: linear-gradient(0deg, #070a12 4%, #070a12a8 38%, transparent); pointer-events: none; }
 .story-play .sp-foot { position: relative; z-index: 3; padding: 0 22px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }

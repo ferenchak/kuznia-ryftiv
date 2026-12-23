@@ -25,7 +25,4 @@
 .hp-mode:has(> button:nth-child(3)) button small { font-size: 12.5px; }
 
 /* v27: six places in the dock (Shop joins on the left) */
-.dock.d6 { grid-template-columns: repeat(6, minmax(0, 100px)); }
-@media (max-width: 420px) { .dock.d6 .dk-plate { --pl: 48px; } .dock.d6 > button.dk.on .dk-plate { --pl: 56px; } .dock.d6 > button.dk { font-size: 12px; } }
-html .dock.d6, html.in-stage .dock.d6 { grid-template-columns: repeat(6, minmax(0, 108px)); }
-@media (max-width: 520px) { html .dock.d6 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+

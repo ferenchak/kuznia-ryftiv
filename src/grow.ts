@@ -30,10 +30,10 @@ export function growSheet(d: { goal: Goal; town: Row[]; rift: Row[]; wells: Well
   const row = (r: Row) => `<li class="g38-row"><img src="${r.art}" alt="" decoding="async"><span class="g38-rt"><b>${r.name}</b><small>${r.what}</small><span class="g38-at">${r.at}</span>${r.need ? bar(r.have ?? 0, r.need) : ''}</span>${r.go ? b(r.go, 'btn sm') : ''}</li>`;
   const w = d.wells, g = d.goal;
   const { m, close } = sheet('g38', 'What opens next', `<div class="ec-body">
-    <section class="g38-goal"><h3>${g.title}</h3>${g.line ? `<p>${g.line}</p>` : ''}${opensHTML(g.opens)}${needsHTML(g.needs)}${b(g.go, `btn ${g.ready ? 'primary' : 'teal'} big`)}</section>
+    <section class="g38-goal"><h3>${g.title}</h3>${g.line ? `<p>${g.line}</p>` : ''}${opensHTML(g.opens)}${needsHTML(g.needs)}${b(g.go, 'btn primary big')}</section>
     ${d.town.length ? `<section><h3>Town</h3><ul class="g38-rows">${d.town.map(row).join('')}</ul></section>` : ''}
-    <section><h3>Rift Taps</h3><div class="g38-wells"><span class="g38-dots" role="img" aria-label="${w.used} of ${w.open} open plots used, ${w.max} in all">${Array.from({ length: w.max }, (_, i) => `<i class="${i < w.used ? 'on' : i < w.open ? 'free' : ''}"></i>`).join('')}</span>
-      <p class="g38-key" aria-hidden="true"><span><i class="on"></i>Built</span>${w.open > w.used ? '<span><i class="free"></i>Free</span>' : ''}${w.max > w.open ? '<span><i></i>Not open yet</span>' : ''}</p>
+    <section><h3>Rift Taps</h3><div class="g38-wells"><span class="g38-dots" role="img" aria-label="${w.used} of ${w.open} open plots used, ${w.max} in all">${Array.from({ length: w.max }, (_, i) => `<i class="${i < w.used ? 'on' : i < w.open ? 'free' : ''}"><img src="/img/v31/thumb-tap.webp?v=3" alt="" decoding="async"></i>`).join('')}</span>
+      <p class="g38-key" aria-hidden="true"><b>${w.used} built</b>${w.open > w.used ? `, <b class="free">${w.open - w.used} free</b>` : ''}${w.max > w.open ? `, ${w.max - w.open} not open yet` : ''}</p>
       <p>A Tap draws Rift Dust while you are away.</p>
       ${w.build ? b(w.build, 'btn teal') + (w.warn ? `<p class="g38-why">${w.warn}</p>` : '') : `<p class="g38-why">${w.why}</p>`}
       ${w.need ? `<div class="g38-stone"><span><b>Next plot: ${w.bits} of ${w.need} Driftstone</b><small>${stoneLine(w)}</small></span>${bar(w.bits, w.need)}</div>` : ''}</div></section>

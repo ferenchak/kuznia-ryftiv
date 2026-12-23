@@ -26,10 +26,6 @@
 .g38-row:first-child { border-top: 0; }
 .g38-at { display: block; margin: 4px 0 5px; font: 600 14px/1.3 var(--ui); color: #7fe3f0; }
 .g38-wells { display: grid; gap: 12px; }
-.g38-dots { display: flex; gap: 6px; flex-wrap: wrap; }
-.g38-dots i, .g38-key i { width: 26px; height: 15px; border-radius: 50%; border: 1.5px dashed #57617a; }
-.g38-dots i.free, .g38-key i.free { border: 1.5px solid #3fe6ff; background: #3fe6ff1f; }
-.g38-dots i.on, .g38-key i.on { border: 1.5px solid #ffc247; background: #ffc247; }
 .g38 .g38-why { color: #ffb35a; }
 .g38-stone { display: grid; gap: 6px; } .g38-stone b { font: 700 15px var(--ui); color: #fff4de; }
 .g38 .g38-cap { font-size: 14px; color: var(--text2); }
@@ -73,7 +69,6 @@ html body .modal:has(.land-card) { align-items: end; place-items: end center; ba
 .k38-list span { flex: 1; } .k38-list b { display: block; font: 600 16px/1.3 var(--ui); } .k38-list small { display: block; margin-top: 2px; font: 500 14px/1.4 var(--ui); color: #b9c1d2; }
 .k38-list .btn { flex: none; min-height: 44px; }
 .g38-from { grid-column: 1 / -1; flex-basis: 100%; font: 500 14px/1.35 var(--ui); color: #b9c1d2; }
-.g38-key { display: flex; flex-wrap: wrap; gap: 4px 16px; } .g38-key span { display: inline-flex; align-items: center; gap: 6px; }
 html body .modal .land-card { background: #1b2130; }
 .rs-pow { min-height: 44px; }
 .rs-pow.low ~ .rs-raise { min-height: 44px; }

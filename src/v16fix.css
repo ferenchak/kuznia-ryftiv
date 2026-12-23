@@ -48,9 +48,8 @@
 .btn.primary .ec-chip, .btn.heat .ec-chip { background: #ffffff38; border-color: #1a0e0533; color: #1a0e05; }
 .hud .btn.teal { color: #f1f3f7; }
 .hud .btn.teal svg { stroke: #3fe6ff; }
-.rv-start.wait { background: linear-gradient(180deg, #4a5366, #3a4252); color: #f1f3f7; border-color: #3fe6ff; box-shadow: inset 0 1px 0 #ffffff22, 0 4px 0 #141824; }
+
 .btag.ready { background: linear-gradient(180deg, #4a5366, #3a4252); color: #3fe6ff; box-shadow: inset 0 0 0 1.5px #3fe6ff; }
-.hcard .h3d-btn { background: linear-gradient(180deg, #4a5366, #3a4252); color: #f1f3f7; border-color: #3fe6ff; }
 
 /* ---------- 4. hero backdrops: tier colour over gunmetal, never pale grey ---------- */
 .gt.hero:not(.lk) .gt-art, .sh16-art, .hc16-stage:not(.lk), .hcard .hc-bg {
@@ -65,12 +64,12 @@
   background: repeating-conic-gradient(from 0deg, #9b5cff26 0 5deg, transparent 5deg 18deg, #c99a4b26 18deg 23deg, transparent 23deg 36deg); }
 
 /* ---------- 9. contrast, sizes, targets, idle motion ---------- */
-.gt.lk .gt-txt b { color: #8e96a8; }
-.mtile small, .qbtn small, .recipe small, .quick > small { font-size: 13px; }
+
+.recipe small, .quick > small { font-size: 13px; }
 .t3 .plaque small, .plaque small { font-size: 13px; }
-.gt-txt small { font-size: 13px; }
+
 /* 44px hit areas without changing how the controls look */
-.b16::before, .c16::before, .rt-chest::before {
+.b16::before, .c16::before {
   content: ''; position: absolute; inset: -6px; }
 .t3l .tb::before { content: ''; position: absolute; inset: -9px -6px; }
 .mk16-note a::before { content: ''; position: absolute; inset: -13px -6px; }
@@ -147,13 +146,6 @@
 .mk16-stats > span { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ---------- 7. Neighbours: each island shows its keep stage and its buildings ---------- */
-.nb16-keep { width: 44%; bottom: 38%; }
-.nb16-keep.st2 { width: 50%; }
-.nb16-keep.st3 { width: 58%; }
-.nb16-bl { position: absolute; left: var(--bx); bottom: calc(var(--by) + 12%); z-index: 1; width: 25%; translate: -50% 0; pointer-events: none; }
-.nb16-bl.front { z-index: 2; width: 24%; }
-.nb16-bl img { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 3px #000a); }
-.nb16-isle.you .nb16-rock .top { box-shadow: inset 0 -3px 0 #262c38, 0 0 0 2.5px #3fe6ff, 0 0 24px #3fe6ff77; }
 
 /* ---------- 8. hero card in 3D: a lighter tier backdrop under the lit model ---------- */
 .hc16-stage.on3d { background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--tc, #8e96a8) 55%, #4a5366) 0%, color-mix(in srgb, var(--tc, #8e96a8) 18%, #262c39) 52%, #141824 86%); }
@@ -168,14 +160,7 @@
 .vh16-shafts i:nth-child(3) { width: 12%; left: 44%; background: linear-gradient(180deg, transparent, #ffe2a8b3 28%, #c99a4b40 74%, transparent); }
 .vh16-floor { background: radial-gradient(ellipse at 50% 35%, #9b5cff66 0%, #c99a4b2e 40%, transparent 70%); }
 /* the plinth: brass top ring, gunmetal drum with a brass band, cyan light pooling under it */
-.vh16-ped::after { content: ''; position: absolute; left: -8%; right: -8%; bottom: -16%; height: 44%; z-index: -1; border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 50%, #3fe6ffb3 0%, #3fe6ff40 45%, transparent 72%); filter: blur(6px); }
-.vh16-stone { background: linear-gradient(90deg, #1b2130 0%, #3a4252 28%, #586078 50%, #3a4252 72%, #1b2130 100%);
-  box-shadow: inset 0 -4px 0 #c99a4b99, inset 0 -7px 0 #141824, 0 0 0 1px #c99a4b55, 0 18px 30px #000c, 0 10px 34px #3fe6ff40; }
-.vh16-ring { border: 3px solid transparent;
-  background: radial-gradient(ellipse at 50% 45%, #4b4f6a 0%, #3a4252 55%, #262c39 100%) padding-box, linear-gradient(160deg, #f3d892 0%, #b88a38 42%, #6b4c1b 78%, #c9a24a 100%) border-box;
-  box-shadow: inset 0 0 0 4px #141824, inset 0 0 0 5.5px #3fe6ff88, 0 0 22px 2px #3fe6ff4d, 0 0 40px 6px #9b5cff33; }
-.vh16:has(#chestart.opening) .vh16-ring { box-shadow: inset 0 0 0 4px #141824, inset 0 0 0 5.5px #9ff4ff, 0 0 60px 14px #3fe6ff88, 0 0 120px 30px #ffc24766; }
+
 .vh16 .vh16-chest .chest-img { filter: drop-shadow(0 16px 16px #000d) drop-shadow(0 0 26px #9b5cff55); }
 /* the title sits where every other page's title sits */
 .vh16-title { left: 14px; top: 22px; font: 700 clamp(34px, 4.4vw, 52px)/1 var(--display); }
@@ -185,12 +170,9 @@
 /* ================= v17 review pass (art director round 1) ================= */
 
 /* ---------- 11. grid tiles: names on two lines, quantity as a corner badge ---------- */
-.gt-txt { align-items: flex-start; }
-.gt-txt b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.5em; overflow-wrap: break-word; hyphens: auto; }
+
 /* the name gets the full width of the tile, the level or power sits under it */
-.gt .gt-txt { flex-direction: column; gap: 0; }
-.gt .gt-txt small:empty { display: none; }
-.gt-txt small { padding-top: 1px; }
+
 .gt-n { top: 6px; right: 6px; bottom: auto; min-width: 24px; padding: 2px 7px; border-radius: 999px; background: #141824f0;
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc, #8e96a8) 70%, #141824); font-size: 13.5px; }
 /* chip rows that scroll fade at the right edge, and the last chip can scroll clear of the fade */
@@ -215,37 +197,24 @@
 .hg16-bar .f16-row { flex-wrap: nowrap; justify-content: flex-start; }
 .hg16-bar .seg16 { flex: none; margin: 0; }
 .hg16-bar .mk16-fbtn { margin: 0; }
-.hg16-bar .hg16-eq { margin: 0 0 0 auto; flex: none; min-height: 44px; }
-@media (max-width: 420px) { .hg16-bar .f16-row { flex-wrap: wrap; } .hg16-bar .hg16-eq { margin-left: 0; } }
+
+@media (max-width: 420px) { .hg16-bar .f16-row { flex-wrap: wrap; }  }
 /* upgrade pips: unfilled segments one neutral tone, filled violet */
 .hu-pips i, .hu-pips i.gl:not(.on) { background: #2a3140; }
 .hu-pips i.on { background: #9b5cff; box-shadow: 0 0 6px #9b5cff66; }
 
 /* ---------- 14. market tiles: rarity tag, serial, seller, last sale, a 44px Buy ---------- */
-.gt.mk .gt-txt { flex-direction: column; gap: 1px; }
-.gt.mk .gt-txt b { min-height: 0; }
-.gt.mk .gt-txt small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.mk-rar { position: absolute; left: 6px; top: 6px; padding: 2px 7px; border-radius: 6px; background: #141824eb; font: 700 13px/1.4 var(--ui);
-  color: color-mix(in srgb, var(--tc) 75%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc) 60%, transparent); }
+
 .mk-ser { position: absolute; right: 6px; top: 6px; padding: 2px 6px; border-radius: 6px; background: #141824eb; color: #f2d79a; font: 700 13px/1.4 var(--ui); font-variant-numeric: tabular-nums; }
 .gt.mk .gt-tag.st { top: auto; bottom: 6px; }
-.gt.mk .gt-sq { top: 32px; }
-.mk-pp { display: grid; gap: 1px; min-width: 0; }
-.mk-pp small { font: 500 13px var(--ui); color: #8e96a8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 .b16 { min-height: 44px; min-width: 52px; }
 
 /* ---------- 15. Vault: the chest sits on carved stone, two buttons and one link ---------- */
 .vh16 .vh16-chest .chest-img { margin-bottom: 10.5%; }
-.vh16-ring { background:
-    radial-gradient(ellipse 44% 34% at 50% 44%, #000000c4 0%, #00000070 48%, transparent 76%) padding-box,
-    radial-gradient(ellipse at 50% 40%, #59607a 0%, #3a4252 52%, #232937 100%) padding-box,
-    linear-gradient(160deg, #f3d892 0%, #b88a38 42%, #6b4c1b 78%, #c9a24a 100%) border-box; }
+
 /* the drum: carved stone flutes, lit from the left, a brass band under the lip and a darker foot */
-.vh16-stone { background:
-    linear-gradient(180deg, transparent 0 50%, #e0b866 50% 53%, #c99a4b 53% 58%, #6b4c1b 58% 61%, transparent 61%),
-    linear-gradient(180deg, transparent 0 84%, #0e1118b3 84%),
-    repeating-linear-gradient(90deg, #ffffff22 0 2px, transparent 2px 7%, #00000055 7% calc(7% + 3px), transparent calc(7% + 3px) 10%),
-    linear-gradient(90deg, #171c28 0%, #3a4252 24%, #6a7288 46%, #4a5366 62%, #262c39 86%, #141824 100%); }
+
 .vh16-more { align-items: center; gap: 4px 18px; }
 .vh16-link { position: relative; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #e6bd73; font: 600 15px var(--ui); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #c99a4b88; cursor: pointer; }
 .vh16-link:hover { color: #ffd89a; }

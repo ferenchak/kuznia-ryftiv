@@ -1,23 +1,22 @@
 // The quiet pages: the Book of Recipes, the Story list and Help. They only read the save and return HTML; main.ts binds their buttons.
 import { itemImg, matImg } from './cards';
-import { CHAPTERS, FAQ, RECIPES, type El } from './data';
+import { CHAPTERS, ELEMENTS, FAQ, RECIPES, slotName, type El } from './data';
 import { ICON, svg } from './icons';
 import { S, save } from './state';
 import { storyLength, storyPoster } from './storyplayer';
 
 export const head = (_kicker: string, title: string, sub = '') => `<div class="vhead"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>`;
 
+/** Every piece the Forge can make: the ones you know as pictures with their ore, the others as a dark shape by size of mix. */
 export function bookView() {
-  return `${head('Guild record', `Book of Recipes <span class="count">${Object.keys(S.found).length}/${RECIPES.length}</span>`)}
-  <section class="recipes">${RECIPES.map((r, i) => {
-    const f = S.found[r.key], sc = S.scrolls.includes(r.key);
-    const els = r.key.split('+') as El[];
-    return `<div class="recipe ${f ? 'found' : sc ? 'scroll' : 'locked'}" style="--i:${i}">
-      <div class="rec-ic">${itemImg(r.icon)}</div>
-      <b>${f || sc ? r.name : 'Unknown recipe'}</b>
-      <div class="rel">${f || sc ? els.map(e => matImg(e)).join('') : els.map(() => '<span class="q">?</span>').join('')}</div>
-      <small>${f ? `Discovered by ${f.by}` : sc ? 'Revealed by a scroll' : `${els.length} materials`}</small></div>`;
-  }).join('')}</section>`;
+  const known = (r: typeof RECIPES[number]) => !!S.found[r.key] || S.scrolls.includes(r.key);
+  const have = RECIPES.filter(known), left = RECIPES.filter(r => !known(r)).sort((a, b) => a.key.split('+').length - b.key.split('+').length);
+  return `${head('Guild record', `Book of Recipes <span class="count">${have.length} of ${RECIPES.length}</span>`)}
+  ${have.length ? `<ul class="rb-have">${have.map(r => `<li><div class="rb-pic">${itemImg(r.icon)}</div><div><b>${r.name}</b><div class="rel">${(r.key.split('+') as El[]).map(e => `<span>${matImg(e)}<small>${ELEMENTS[e].name}</small></span>`).join('')}</div>
+    <small>${S.found[r.key] ? S.found[r.key].by === 'You' ? 'You made it' : `First made by ${S.found[r.key].by}` : 'From a scroll, not made yet'}</small></div></li>`).join('')}</ul>` : ''}
+  ${left.length ? `<h2 class="rb-h">Still to find</h2><p class="rb-p">Mix ores in the Forge that you have not tried together. Raids sometimes bring a scroll that shows a recipe.</p>
+  <ul class="rb-left">${left.map(r => `<li aria-label="A ${slotName(r.slot)} not found yet, made of ${r.key.split('+').length} ore">${itemImg(r.icon)}<small>${r.key.split('+').length} ore</small></li>`).join('')}</ul>
+  <button class="btn primary big rb-go" data-tab="forge">Mix ores</button>` : '<p class="rb-p">Every recipe is found. The Book is full.</p>'}`;
 }
 
 /** `open` says which chapters the player has reached. The next one not heard yet is the big picture on top; every other

@@ -4,14 +4,10 @@
   .forge .stage { order: -2; }
   .forge .store { order: 0; }
   .forge .forged { order: 1; }
-  .forge .stage .stage-art { order: -1; height: 210px; padding: 6px; position: relative; overflow: hidden;
-    background: radial-gradient(60% 70% at 50% 72%, #ff8a3d55, #3a2a22 45%, #141824 85%); }
-  .forge .stage .stage-art img { height: 196px; }
-  .forge .stage .stage-art::after { content: ''; position: absolute; left: 50%; bottom: 4%; width: 60%; height: 40%; translate: -50% 0; border-radius: 50%; pointer-events: none;
-    background: radial-gradient(closest-side, #ffb35a66, transparent); mix-blend-mode: screen; animation: v27-hearth 3.2s ease-in-out infinite; }
+
+  
 }
 @keyframes v27-hearth { 0%, 100% { opacity: .55; scale: 1; } 50% { opacity: .9; scale: 1.06; } }
-@media (prefers-reduced-motion: reduce) { .forge .stage .stage-art::after { animation: none; } }
 
 /* v27 Neighbours: sectors, idle drift, warp between sectors, dive into a station */
 .nb27-sec { display: flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 10px; }

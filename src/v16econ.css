@@ -186,17 +186,8 @@
 @media (max-width: 360px) { .rd-rifts { grid-template-columns: 1fr; } }
 
 /* ---------- Town shortcuts: Upgrades has no painted icon, so it gets a drawn one in the same socket ---------- */
-.qb-svg { display: grid; place-items: center; width: 100%; height: 100%; color: #ffc247; filter: drop-shadow(0 2px 1px #000a); }
 
 /* ---------- Rift: the 50-room chest track ---------- */
-.rt-rail.t50 { position: relative; height: 40px; margin: 0 14px; }
-.rt-fill { position: absolute; left: 0; right: 0; bottom: 6px; height: 8px; border-radius: 4px; background: #232a37; border: 1px solid #3a4252; overflow: hidden; }
-.rt-fill i { display: block; height: 100%; background: linear-gradient(90deg, #1aa6c0, #5ff0ff); box-shadow: 0 0 8px #3fe6ff66; }
-.rt-rail.t50 .rt-chest { top: -10px; left: calc(var(--at) - 17px); width: 34px; min-height: 34px; }
-.rt-rail.t50 .rt-chest img { width: 32px; height: 28px; }
-.rt-rail.t50 .rt-chest[style*="100%"] { left: calc(100% - 17px); right: auto; }
-.v-rift .rv-track { padding-top: 22px; }
-.rv-start.wait { background: linear-gradient(180deg, #4ff0dc, #14a594); color: #08201d; box-shadow: inset 0 2px 0 #fff4, 0 4px 0 #0a5a51, 0 4px 0 2px var(--iron-d); }
 
 @media (prefers-reduced-motion: reduce) { .ec-sheet * { transition: none !important; } }
 

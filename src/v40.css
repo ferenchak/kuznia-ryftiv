@@ -149,6 +149,42 @@ html body .hres-stage h2 { position: relative; margin: 0; padding: 0 16px 16px; 
 .hres-way { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: #333d52; } .hres-way i { display: block; height: 100%; background: #3fe6ff; } .won .hres-way i { background: #ffc247; }
 /* a locked button is flat slate with readable words; the way out beside it leads */
 html body :is(.bsheet, .tsheet) .btn.big:disabled { background: #293041; color: #c3cad8; border: 1px solid #46516b; box-shadow: none; opacity: 1; filter: none; text-shadow: none; font-size: 16px; }
-.panel.tsheet, .panel.hero, .panel.lock, .panel:has(> .hc16) { scrollbar-gutter: auto; } .hc16.lk { padding-bottom: calc(6px + var(--safe-b, 0px)); }
+.panel.picker, .panel.tsheet, .panel.hero, .panel.lock, .panel:has(> .hc16) { scrollbar-gutter: auto; } .hc16.lk { padding-bottom: calc(6px + var(--safe-b, 0px)); }
 .holdres .haul-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .holdres .haul-grid .htile { flex: 0 1 calc((100% - 20px) / 3); } @media (min-width: 700px) { .holdres .haul-grid .htile { flex-basis: calc((100% - 40px) / 5); min-width: 88px; } }
 @media (max-height: 720px) { .bs-stage { height: 118px; } .bs-then { right: auto; left: 12px; } .bsheet.v16 .bs-act { position: sticky; bottom: -16px; z-index: 1; margin: 0 -16px -16px; padding: 10px 16px 14px; background: linear-gradient(#1a203000, #1a2030 16%); } }
+
+/* ---------- batch 4 ---------- */
+/* Notices (notices.ts): under the resource bar, so the purse and what was added to it are seen together */
+@media (max-width: 700px) { html body .toast.toast { top: calc(var(--safe-t) + var(--hud-h) + 8px) !important; } }
+.toast.toast { display: flex; align-items: center; gap: 12px; } .toast .tn-say { flex: 1; min-width: 0; text-wrap: balance; }
+.toast > img { flex: none; width: 60px; height: 60px; margin: -4px 0 -4px -6px; object-fit: contain; } .toast.wide > img { width: 104px; height: 62px; object-fit: cover; border-radius: 8px; }
+.toast .btn.sm { flex: none; min-height: 44px; }
+.tn-gains { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; } .tn-gains > span { display: inline-flex; align-items: center; gap: 5px; font: 700 16px/1 var(--ui); font-variant-numeric: tabular-nums; }
+.tn-gains .mat-ic { width: 24px; height: 24px; } .tn-gains i { flex: none; } .tn-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Picking a piece of gear: what is worn on top, then what each other piece would change */
+.picker h2 { padding-right: 52px; }
+.pk-now { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px; border-radius: 14px; background: radial-gradient(120% 140% at 12% 50%, color-mix(in srgb, var(--rc) 30%, transparent), transparent 62%), #141a26; border: 1px solid color-mix(in srgb, var(--rc) 50%, #2b3547); }
+.pk-now .eq-ic { width: 68px; height: 68px; filter: drop-shadow(0 6px 8px #0009); } .pk-now > span { flex: 1; min-width: 0; display: grid; gap: 3px; } .pk-now b { font: 700 20px/1.1 var(--display); } .pk-now small { font-size: 13.5px; color: var(--muted); } .pk-now .btn { flex: none; min-height: 44px; }
+.picker .pick { gap: 12px; padding: 8px 14px 8px 8px; border-left-width: 1px; min-height: 68px; } .picker .pick .eq-ic { width: 52px; height: 52px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--rc) 20%, #10151f); }
+.picker .pick > span { flex: 1; min-width: 0; gap: 2px; } .picker .pick b { font-size: 16px; } .picker .pick.best { border-color: #3fe6ff88; background: #14303a; }
+.picker .pick em { display: grid; justify-items: end; font: 700 19px/1 var(--ui); font-variant-numeric: tabular-nums; color: var(--muted); } .picker .pick em small { font: 500 12.5px/1.3 var(--ui); color: var(--muted); } .picker .pick em.up { color: #6fe3a0; } .picker .pick em.down { color: #ff9d8f; }
+/* Book of Recipes: known pieces as pictures with their ore, the rest as shapes */
+.rb-have, .rb-left { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; } .rb-have { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.rb-have li { display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border-radius: 16px; background: linear-gradient(#262e3d, #1b212d); border: 1px solid #3a4558; } .rb-pic { flex: none; width: 92px; height: 92px; border-radius: 12px; background: radial-gradient(circle at 50% 60%, #6a4bb0aa, #171c28 72%); } .rb-pic img { width: 100%; height: 100%; object-fit: contain; padding: 8px; filter: drop-shadow(0 6px 8px #000a); }
+.rb-have b { font: 700 21px/1.1 var(--display); } .rb-have .rel { gap: 12px; margin: 6px 0; } .rb-have .rel > span { display: inline-flex; align-items: center; gap: 4px; } .rb-have .rel .mat-ic { width: 28px; height: 28px; } .rb-have small { font-size: 13.5px; color: var(--muted); } .rb-have .rel small { color: var(--bone); }
+.rb-h { margin: 26px 0 4px; } .rb-p { margin: 0; max-width: 60ch; color: #b9c2d3; } .rb-left { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.rb-left li { display: grid; justify-items: center; gap: 6px; padding: 12px 6px 10px; border-radius: 12px; background: #171c28; border: 1px solid #2f394b; } .rb-left img { width: 56px; height: 56px; object-fit: contain; filter: brightness(0) drop-shadow(0 0 1px #a066ff) drop-shadow(0 0 4px #a066ff99); } .rb-left small { font-size: 13px; color: #b9c2d3; } .btn.big.rb-go { display: flex; width: min(100%, 360px); margin: 20px 0 8px; }
+/* Choosing a power: nothing of the room is written behind the cards, the picture leads, what you carry sits underneath */
+.holdrun:has(.hr-over:not([hidden])) .hr-hint { visibility: hidden; } .hr-over:has(.hr-cards) { background: radial-gradient(90% 60% at 50% 45%, #10151fee, #10151fc4); }
+.hr-card .hr-ic { box-shadow: 0 0 0 2px #0b0f15, 0 0 22px color-mix(in srgb, var(--fc) 55%, transparent), 0 6px 14px #0008; } @media (max-width: 700px) { .hr-card.hr-card { grid-template-columns: 76px minmax(0, 1fr) auto; padding: 12px 14px 13px 12px; } .hr-card.hr-card .hr-ic { width: 76px; } .hr-card.hr-card:not(:has(.hr-ic)) { grid-template-columns: 0 minmax(0, 1fr) auto; } .hr-card.hr-card span:not(.hr-ic) { font-size: 15px; } }
+.hr-have { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; color: #cbd5e1; font-size: 14px; } .hr-have li { position: relative; } .hr-have .hr-ic { display: block; width: 38px; aspect-ratio: 1; border-radius: 9px; background-size: 400% 400%; box-shadow: 0 0 0 2px #0b0f15; } .hr-have b { position: absolute; right: -5px; bottom: -5px; min-width: 18px; padding: 2px 4px; border-radius: 6px; background: #0b0f15; color: #3fe6ff; font: 700 12px/1 var(--ui); text-align: center; }
+.toast:has(.tn-gains) { flex-wrap: wrap; row-gap: 8px; } .toast:has(.tn-gains) .tn-say { flex: 1 1 auto; min-width: max-content; }
+/* What opens next: the Rift Taps as they stand on the island, two rows of five */
+.g38-dots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 380px; } .g38-dots i { display: block; padding: 3px; border-radius: 10px; background: #141a26; border: 1px solid #2b3547; } .g38-dots img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; filter: brightness(0); opacity: .5; }
+.g38-dots i.on { border-color: #ffb547aa; background: radial-gradient(circle at 50% 60%, #5b3d8c99, #141a26 72%); } .g38-dots i.on img { filter: none; opacity: 1; } .g38-dots i.free { border: 1px dashed #3fe6ff; } .g38-dots i.free img { filter: grayscale(1) brightness(.6); opacity: .8; }
+.g38-key { margin: 8px 0 4px; } .g38-key b { color: #ffc46b; } .g38-key b.free { color: #6fe9ff; }
+.holdrun:has(.hr-over:not([hidden]) .hr-cards) .hr-super { visibility: hidden; }
+.toast .tn-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -10px 0 -8px; border: 0; background: none; color: #cbd5e1; cursor: pointer; }
+@media (max-width: 700px) { .toast.toast { padding-block: 5px; } .toast.wide > img { width: 78px; height: 48px; } }
+.toast .tn-gains { justify-content: flex-start; } .pick small:has(.pk-best) { display: flex; flex-wrap: wrap; gap: 0 8px; } .pk-best { color: #6fe9ff; font-weight: 600; } .hr-card.hr-card i { font-size: 14px; color: #3fe6ff; }
+@media (max-height: 700px) { .holdrun:has(.hr-over:not([hidden]) .hr-cards) .hr-top { visibility: hidden; } }

@@ -2,20 +2,14 @@
    Plan: gunmetal #141824 and #10131b plates, brass #c99a4b for the pair's link, rift cyan #3fe6ff only for focus and what is
    picked, ember #ffb35a when power is short, moss #8fd18a when it is enough. Names in the display face, numbers in Chakra Petch.
    The two stand shoulder to shoulder on one plate joined by a brass rivet; that plate is the only new shape. */
-.hp-duo { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin: 4px 0 8px; border-radius: 14px; overflow: hidden; background: #c99a4b66; padding: 1px; }
-.hp-duo::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f1d59a, #c99a4b 45%, #6d4f22); box-shadow: 0 0 0 3px #141824; pointer-events: none; }
-.hp-side { position: relative; display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 8px; padding: 6px 12px 6px 6px; min-height: 64px; border: 0; background: #141824; color: #f3ead8; text-align: left; cursor: pointer; }
-.hp-side:first-child { border-radius: 13px 0 0 13px; } .hp-side:last-child { border-radius: 0 13px 13px 0; padding-left: 14px; }
-.hp-side.on { background: linear-gradient(180deg, #243044, #182030); box-shadow: inset 0 -3px 0 #3fe6ff; }
-.hp-side:focus-visible { outline: 3px solid #3fe6ff; outline-offset: -3px; }
-.hp-side small { display: block; font-size: 13px; line-height: 1.25; color: #a9b0bd; } .hp-side b { display: block; font: 700 17px/1.1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hp-side em { grid-column: 2; font: 700 15px/1 var(--ui); color: #cfd5e6; font-variant-numeric: tabular-nums; }
-.hp-side.none { cursor: default; color: #8e96a8; }
-.hp-face { grid-row: 1 / 3; position: relative; width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: radial-gradient(80% 80% at 50% 30%, color-mix(in srgb, var(--tc) 42%, #141824), #10131b); box-shadow: inset 0 0 0 1.5px var(--tc); }
-.hp-face img { position: absolute; width: 210%; max-width: none; left: -55%; top: -6%; }
+
+ 
+
+ 
+
 .hp-need { margin: 0 0 8px; font-size: 15px; line-height: 1.45; color: #cfd5e6; } .hp-need b { color: #f3ead8; font-variant-numeric: tabular-nums; }
 .hp-need.low { color: #ffcf95; } .hp-need.ok b:first-child { color: #8fd18a; }
-.hp-h.paired::after { content: ''; position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 50%; background: #c99a4b; box-shadow: 0 0 0 2px #141824; }
+
 .rs-face.two { margin-left: -12px; z-index: 1; box-shadow: inset 0 0 0 1.5px #c99a4b, 0 0 0 2px #141824; }
 .rs-pow > .rs-face + .rs-face { border-left: 0; }
 
@@ -42,7 +36,7 @@
 .gr-by { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: #141824; box-shadow: 0 0 0 1.5px #c99a4b; z-index: 3; } .gr-by img { position: absolute; width: 210%; max-width: none; left: -55%; top: -6%; }
 .gt.nofit { opacity: .55; }
 .hc16-lv small { display: block; font-size: 13px; color: #a9b0bd; }
-@media (max-width: 420px) { .hp-side { grid-template-columns: 44px 1fr; padding-right: 8px; } .hp-side:last-child { padding-left: 12px; } .hp-face { width: 44px; height: 44px; } .hp-side b { font-size: 16px; } .rs-face.two { margin-left: -16px; } }
+@media (max-width: 420px) {     .rs-face.two { margin-left: -16px; } }
 /* Desktop: the hero on the left; who wears it, the total, the class weapons and the bag share the right column. */
 @media (min-width: 1000px) {
   .gr { grid-template-rows: repeat(4, auto) 1fr; row-gap: 12px; }

@@ -52,53 +52,34 @@
 /* Forge: the ore slots sit under the furnace art (not over it), the art is shorter on phones so Smelt comes sooner,
    and the Rift Heart toggle is a 22 px brass box with a 44 px row. */
 .forge .slots { margin-top: 10px; }
-.forge .mixhint { position: relative; z-index: 1; }
-.heartopt { min-height: 44px; }
-.heartopt input { width: 22px; height: 22px; accent-color: #c99a4b; }
-.forge .stage-art img { height: calc(clamp(220px, 30vw, 320px) - 24px); }
-@media (max-width: 700px) { .forge .stage-art { height: 190px; } .forge .stage-art img { height: 166px; } }
+
 /* Forge on phones: the furnace and its slots first, the storehouse right under them. */
 /* Forge on phones: storehouse first (you tap ore there), then a compact furnace whose slots and Smelt button fit above
    the dock; the mix hint repeats the coach line, so it shows only once a mix is in; the Heart option sits under Smelt. */
 @media (max-width: 700px) {
   .forge .stage { gap: 10px; padding: 12px; }
-  .forge .stage-art { height: 112px; padding: 6px; } .forge .stage-art img { height: 100px; }
-  .forge .heartopt { order: 5; }
+
 }
 /* v18 pass 5: the ore slots, the Heart and Smelt form one furnace bar. On phones it is pinned above the dock, so the
    main action is always on screen; the storehouse tiles go flat (icon beside the count) to fit 3 x 2 above it. */
-.furnbar { display: flex; flex-direction: column; gap: 12px; }
-.forge .stage:has(#smelt:disabled) .mixhint { display: none; }
+
 .slot.full { background: radial-gradient(circle, color-mix(in srgb, var(--ec) 24%, #232a38), #141824 72%); }
 .forge .store .mats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (min-width: 701px) { .forge .stage-art { height: clamp(180px, 26vh, 320px); } .forge .stage-art img { height: calc(clamp(180px, 26vh, 320px) - 24px); } }
+
 @media (max-width: 700px) {
   .forge { padding-bottom: 150px; }
-  .forge .furnbar { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(var(--dock-h) + var(--safe-b));
-    display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center;
-    padding: 10px max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
-    background: #1b2130f2; border-top: 1px solid #c99a4b55; box-shadow: 0 -12px 24px #0b0d1499; backdrop-filter: blur(6px); }
-  .forge .furnbar .slots { grid-column: 1 / -1; margin: 0; gap: 8px; }
-  .forge .furnbar .slot { width: 52px; height: 52px; border-radius: 12px; font-size: 18px; }
-  .forge .furnbar .slot.full .mat-ic { width: 40px; height: 40px; }
-  .forge .furnbar .mixhint { grid-column: 1 / -1; min-height: 0; font-size: 14px; }
-  .forge .furnbar .heartopt { order: 0; padding: 0 10px; min-height: 48px; gap: 6px; }
-  .forge .furnbar .heartopt > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .forge .furnbar #smelt { min-height: 48px; margin: 0; }
-  .forge .store .mtile { display: grid; grid-template: "ic n" auto "ic s" auto / 36px 1fr; column-gap: 6px; align-content: center; align-items: center;
-    justify-items: start; padding: 6px 8px; min-height: 56px; text-align: left; }
-  .forge .store .mtile > img, .forge .store .mtile .mat-ic { grid-area: ic; width: 36px; height: 36px; }
-  .forge .store .mtile b { grid-area: n; }
-  .forge .store .mtile small { grid-area: s; font-size: 12px; line-height: 1.15; }
-  .forge .store .mtile .pip { top: 4px; right: 4px; }
+
+  
+
+  
+
+  
+
+  
+  
 }
 /* the Rift Heart toggle: a brass box drawn by us (the native box stayed white) */
-.heartopt input { appearance: none; -webkit-appearance: none; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; border-radius: 6px;
-  border: 2px solid #c99a4b; background: #141824; cursor: pointer; flex: none; }
-.heartopt input:checked { background: #c99a4b; }
-.heartopt input:checked::after { content: ''; width: 6px; height: 11px; border: solid #141824; border-width: 0 2.5px 2.5px 0; rotate: 45deg; translate: 0 -1px; }
-.heartopt input:disabled { opacity: .45; }
-.heartopt input:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hs-floor li { color: #c4cad6; } .hs-floor li.done { color: #9aa3b5; } .hs-floor li i { border-color: #8e96a8; }
 
@@ -121,9 +102,7 @@
 img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 
 /* Vault pass 5: the stone plinth is art now; the open chest is the same render as the closed one. */
-.vh16-ped.v18-ped { bottom: 0; height: auto; width: 84%; }
-.vh16-ped.v18-ped img { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 18px #000c); }
-.vh16-ped.v18-ped::after { display: none; }
+
 .vh16 .vh16-chest .chest-open { width: 70%; height: 70%; object-fit: contain; }
 /* The reveal's sunburst takes the tier colour (violet only for Mythic, which is the violet tier). */
 .reveal .rays { background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rc) 24%, transparent) 0 5deg, transparent 5deg 18deg); }
@@ -133,9 +112,7 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 .vh16 .vh16-chest .chest-shut { width: 58%; height: 58%; }
 .vh16 .vh16-chest .chest-open { width: 64%; height: 64%; }
 /* Story: each open chapter opens on a strip of floor art, faded into the page, so the scroll is not a wall of text. */
-.story .chapter .ch-art { display: block; width: 100%; aspect-ratio: 16 / 6; object-fit: cover; object-position: 50% 40%; border-radius: 10px; margin: 0 0 12px;
-  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
-.story .chapter .ch-art.fail { display: none; }
+
 /* Town: the best upgrade's arrow, inside its plaque */
 .t3 .plaque i.upg { display: grid; place-items: center; min-width: 0; width: 16px; height: 16px; margin: 0 4px 0 -1px; padding: 0; background: none; box-shadow: none; color: #ffb35a; }
 .t3 .plaque i.upg svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 3; fill: none; }
@@ -152,9 +129,8 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 /* Forge bar: a visible "Rift Heart" label, and room under the Forged list for the bar */
 @media (max-width: 700px) {
   .forge { padding-bottom: 210px; }
-  .forge .furnbar .heartopt > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font: 600 13px/1.2 var(--ui); }
-  .forge .furnbar .heartopt > span small { display: none; }
-  .forge .furnbar .heartopt .chip-ic { display: none; }
+
+  
 }
 /* Town rail clear of the screen edge */
 @media (max-width: 700px) { .riftside.t3on .hubq.left { left: max(20px, env(safe-area-inset-left)); } }
@@ -169,7 +145,7 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 @media (min-width: 760px) {
   .story { max-width: 720px; margin-inline: auto; }
   .story .chapter:not(.locked) > p:first-of-type::first-letter { font-size: 3.9em; line-height: .8; margin-top: 6px; }
-  .page-head:has(+ .story), .story ~ * { max-width: 720px; }
+  .story ~ * { max-width: 720px; }
 }
 /* Vault: the open render a shade darker, to match the closed one */
 .vh16 .vh16-chest .chest-open { filter: brightness(.92) saturate(.95) drop-shadow(0 16px 16px #000d); }
@@ -235,7 +211,7 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 .mk16-deal .b16.g17-buy { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; }
 @media (min-width: 700px) { .mk16-deal { max-width: 440px; } }
 /* r17 Forge: material names on one line; rarity is the tile's colour and its label. */
-.forge .store .mtile small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
 /* r17 Story: how much of the Marches is open. */
 .story-count { max-width: 720px; margin: 0 auto 12px; padding: 0 16px; font: 600 14px/1.4 var(--ui); color: #c99a4b; }
 .story > .story-count { margin: 0 0 12px; padding: 0; max-width: none; }

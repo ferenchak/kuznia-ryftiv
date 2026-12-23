@@ -1211,6 +1211,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     // An owned power shows what changes: "15% → 30%".
     const cardText = (c: Card, add: number) => { const now = v(c.id), nu = c.text(now + add); if (!lv[c.id]) return nu;
       const re = /\d+(?:\.\d+)?%?/, a = c.text(now).match(re), b = nu.match(re); return a && b && a[0] !== b[0] ? nu.replace(b[0], `${a[0]} → ${b[0]}`) : nu; };
+    // What this run already carries, as small pictures with their level.
+    const carried = () => { const own = CARDS.filter(c => lv[c.id]); return own.length ? `<ul class="hr-have" aria-label="Powers you carry">${own.map(c => `<li>${iconOf(c)}<b>${lv[c.id]}</b><span class="tn-name">${c.name}, level ${lv[c.id]}</span></li>`).join('')}</ul>` : ''; };
     const dots = (now: number) => `${'●'.repeat(Math.min(5, now + 1))}${'○'.repeat(Math.max(0, 4 - now))}`;
     function applyCard(c: Card, add: number) {
       lv[c.id] = (lv[c.id] ?? 0) + 1; val[c.id] = v(c.id) + add; picks.push(c.id); sidePowers();
@@ -1223,7 +1225,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       jId = -1; jdx = jdy = 0; joy.hidden = true; const openedAt = performance.now();
       const close = () => { over.hidden = true; over.innerHTML = ''; paused = false; restOffer = false; brokerOffer = false; last = performance.now(); };
       const early = () => performance.now() - openedAt < 300;
-      over.hidden = false;
+      over.hidden = false; clearSay = null;
       if (restOffer) {
         // The forge spirit: rest, or temper a power you already carry by one level.
         const owned = CARDS.filter(c => lv[c.id] && canTake(c)), up = owned.length ? owned[Math.floor(rnd() * owned.length)] : wpick([]);
@@ -1257,7 +1259,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       over.innerHTML = `<div class="hr-cards"><h2>${brokerOffer ? 'The pale broker' : `Level ${level}`}</h2><p>${brokerOffer ? 'He trades power for blood: 15% of your max health.' : 'Pick one. It lasts this run.'}</p><div class="hr-row">${rolled.map(({ c, r }, i) => {
         const now = lv[c.id] ?? 0, add = c.base * RAR[r].m;
         return `<button class="hr-card r${r}" data-i="${i}" style="--fc:${FAM_COL[c.fam]}">${iconOf(c)}<small>${c.fam}</small><b>${c.name}</b><span>${cardText(c, add)}</span><em>${RAR[r].n}</em><i>${dots(now)}</i></button>`;
-      }).join('')}</div>${brokerOffer ? '<button class="btn ghost hr-walk">Walk past</button>' : ''}${canRe ? `<button class="btn ghost sm hr-reroll">${freeReroll > 0 ? 'Reroll for free' : `Reroll (${rerolls} left)`}</button>` : ''}</div>`;
+      }).join('')}</div>${brokerOffer ? '<button class="btn ghost hr-walk">Walk past</button>' : ''}${canRe ? `<button class="btn ghost sm hr-reroll">${freeReroll > 0 ? 'Reroll for free' : `Reroll (${rerolls} left)`}</button>` : ''}${carried()}</div>`;
       over.querySelectorAll<HTMLButtonElement>('.hr-card').forEach(b => b.onclick = () => {
         if (early()) return;
         const { c, r } = rolled[+b.dataset.i!];

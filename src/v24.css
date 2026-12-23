@@ -8,47 +8,22 @@
 .nb24-threads line { stroke: #3fe6ff; stroke-opacity: .5; stroke-width: 1.6; stroke-dasharray: 2 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .nb24-threads.tall { display: none; }
 @media (orientation: portrait) { .nb24-threads.wide { display: none; } .nb24-threads.tall { display: block; } }
-.nb24-ruin, .nb24-rock { position: absolute; z-index: 0; left: calc(9% + var(--x) * .82); top: calc(10% + var(--y) * .78); translate: -50% -50%; pointer-events: none; user-select: none; }
-@media (orientation: portrait) { .nb24-ruin, .nb24-rock { left: var(--xt); top: calc(6% + var(--yt) * .86); } }
-.nb24-ruin { width: calc(64px * var(--s)); opacity: .5; filter: saturate(.5) brightness(.6) blur(1.2px); }
-.nb24-rock { width: var(--px); opacity: .78; filter: brightness(.8) drop-shadow(0 6px 8px #0007); }
-@media (min-width: 900px) and (orientation: landscape) { .nb24-ruin { width: calc(210px * var(--s)); } .nb24-rock { width: calc(var(--px) * 1.4); } }
+.nb24-rock { position: absolute; z-index: 0; left: calc(9% + var(--x) * .82); top: calc(10% + var(--y) * .78); translate: -50% -50%; pointer-events: none; user-select: none; }
+@media (orientation: portrait) { .nb24-rock { left: var(--xt); top: calc(6% + var(--yt) * .86); } }
 
-.nb24-isle { z-index: 2; width: calc(62px * var(--s)); display: flex; flex-direction: column; align-items: center; }
-@media (min-width: 900px) and (orientation: landscape) { .nb24-isle { width: calc(92px * var(--s)); } }
-.nb24-shard { display: block; width: 100%; height: auto; rotate: var(--tilt, 0deg); filter: hue-rotate(var(--hr, 0deg)) drop-shadow(0 14px 18px #0009); transition: filter .2s; }
-.nb24-shard.flip { transform: scaleX(-1); }
-.nb24-isle .nb16-plate { margin-top: -10%; }
-.nb24-isle.you { z-index: 3; }
-.nb24-isle.you .nb24-shard { filter: drop-shadow(0 0 2px #3fe6ff) drop-shadow(0 0 16px #3fe6ff88) drop-shadow(0 14px 18px #0009); }
-.nb24-isle[aria-pressed="true"]:not(.you) .nb24-shard { filter: hue-rotate(var(--hr, 0deg)) drop-shadow(0 0 2px #c99a4b) drop-shadow(0 0 12px #c99a4b77) drop-shadow(0 14px 18px #0009); }
-@media (hover: hover) { .nb24-isle:hover .nb24-shard { filter: hue-rotate(var(--hr, 0deg)) brightness(1.12) drop-shadow(0 14px 18px #0009); } }
+.nb24-rock { width: var(--px); opacity: .78; filter: brightness(.8) drop-shadow(0 6px 8px #0007); }
+@media (min-width: 900px) and (orientation: landscape) {  .nb24-rock { width: calc(var(--px) * 1.4); } }
+
 .nb16:has(.nb24-map) .nb16-card { background: #12162af0; box-shadow: inset 0 0 0 1px #3a4252, 0 -10px 30px #0c0f1e; }
-.nb24-isle.you { width: calc(74px * var(--s)); }
-@media (min-width: 900px) and (orientation: landscape) { .nb24-isle.you { width: calc(110px * var(--s)); } }
-.nb24-isle .nb16-plate { margin-top: -6px; }
-.nb24-ruin { width: calc(64px * var(--s)); }
+
 .nb16-blds li.more { padding-right: 10px; color: #a9b0bd; }
 /* r2: the selected guild gets a crisp brass rim; the rest step back */
-.nb24-isle[aria-pressed="true"]:not(.you) .nb24-shard { filter: hue-rotate(var(--hr, 0deg)) drop-shadow(0 0 0 #c99a4b) drop-shadow(1.5px 0 0 #e0b866) drop-shadow(-1.5px 0 0 #e0b866) drop-shadow(0 1.5px 0 #e0b866) drop-shadow(0 -1.5px 0 #e0b866) drop-shadow(0 0 12px #c99a4b88); }
-.nb24-map:has(.nb24-isle[aria-pressed="true"]:not(.you)) .nb24-isle:not([aria-pressed="true"]):not(.you) .nb24-shard { opacity: .82; }
-@media (max-width: 375px) { .nb24-isle .nb16-plate { max-width: 128px; font-size: 12.5px; } }
-@media (min-width: 1200px) and (orientation: landscape) { .nb24-isle { width: calc(120px * var(--s)); } .nb24-isle.you { width: calc(140px * var(--s)); } }
+
 /* town captions read at desktop size too */
 @media (min-width: 900px) and (orientation: landscape) { .t3 .plaque:not(.has-take):not(.tapq) b { font-size: 14px; } }
 /* r2b: the name plate sits just under the district, over the root, so the name stays with its town */
-.nb24-isle { width: calc(72px * var(--s)); }
-.nb24-isle.you { width: calc(82px * var(--s)); }
-.nb24-isle .nb16-plate { margin-top: -78%; }
-@media (min-width: 900px) and (orientation: landscape) { .nb24-isle { width: calc(96px * var(--s)); } .nb24-isle.you { width: calc(104px * var(--s)); } }
-@media (min-width: 1200px) and (orientation: landscape) { .nb24-isle { width: calc(108px * var(--s)); } .nb24-isle.you { width: calc(112px * var(--s)); } }
-@media (min-width: 1200px) and (orientation: landscape) { .nb24-isle { width: calc(140px * var(--s)); } .nb24-isle.you { width: calc(150px * var(--s)); } .nb24-isle .nb16-plate { font-size: 15px; } }
+
 /* r3: the plate sits lower on the root (the root shows above and below it); names are never cut */
-.nb24-isle .nb16-plate { margin-top: -46%; max-width: none; white-space: nowrap; }
-.nb24-isle.you .nb16-plate { margin-top: -78%; }
-.nb24-isle .nb16-plate b { overflow: visible; text-overflow: clip; }
-@media (max-width: 400px) { .nb24-isle .nb16-plate { font-size: 12px; padding: 2px 3px 2px 7px; gap: 4px; } }
+
 /* r4: small shards show more root above the plate; far shards sink into the haze */
-.nb24-isle:not(.you) .nb16-plate { margin-top: -36%; }
-.nb24-ruin { filter: saturate(.45) brightness(.5) hue-rotate(18deg) blur(1.8px) drop-shadow(0 0 14px #6b4bd055); }
-.nb24-isle.small .nb16-plate { margin-top: -26%; }
+
