@@ -19,6 +19,10 @@ export function bookView() {
   <button class="btn primary big rb-go" data-tab="forge">Mix ores</button>` : '<p class="rb-p">Every recipe is found. The Book is full.</p>'}`;
 }
 
+// The text stays open when a chapter heard to its end redraws the page; leaving the page folds it again.
+let textOpen = false;
+document.addEventListener('toggle', e => { const t = e.target as HTMLDetailsElement; if (t.isConnected && t.classList?.contains('stp-text')) textOpen = t.open; }, true);
+
 /** `open` says which chapters the player has reached. The next one not heard yet is the big picture on top; every other
  *  chapter is a small picture below it, in the order of the book. */
 export function storyView(open: (id: string) => boolean) {
@@ -34,7 +38,7 @@ export function storyView(open: (id: string) => boolean) {
     <ul class="stp-grid">${CHAPTERS.map(c => open(c.id)
       ? `<li><button type="button" class="stp-t ${heard(c.id) ? 'heard' : ''}" data-story="${c.id}" aria-label="${c.title}. ${heard(c.id) ? 'Heard. Listen again' : 'Listen'}, ${storyLength(c.id)}"><span class="stp-pic"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy" decoding="async">${heard(c.id) ? `<i>${svg('<path d="M5 12l5 5 9-10"/>', 15)}</i>` : ''}</span><b>${c.title}</b></button></li>`
       : `<li><div class="stp-t lk"><span class="stp-pic">${svg(ICON.lock, 22)}</span><b>${c.title}</b><small>Opens when you ${c.unlock}</small></div></li>`).join('')}</ul>
-    <details class="stp-text"><summary>Read the story as text</summary>${reached.map(c => `<h2>${c.title}</h2>${c.text.map(p => `<p>${p}</p>`).join('')}`).join('')}</details>
+    <details class="stp-text" ${textOpen ? 'open' : ''}><summary>Read the story as text</summary>${reached.map(c => `<article><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy" decoding="async"><h2>${c.title}</h2>${c.text.map(p => `<p>${p}</p>`).join('')}<button type="button" class="btn sm" data-story="${c.id}">${play}Listen to it</button></article>`).join('')}</details>
   </section>`;
 }
 

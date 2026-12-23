@@ -48,8 +48,8 @@ export function vaultView() {
       ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">Open the Hero chest<small>${free ? `A gift, ${free} waiting` : S.keys > 0 ? `Uses a Bridge key, ${S.keys} left` : `Uses ${HERO_KEYS} of your ${gk} Guild keys`}</small></button></div>`
         : `<p class="vh16-why">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${HERO_KEYS}</small></button></div>`}
       <div class="vh16-more">
-        <button class="vh16-link" id="vh-keys">Where keys come from</button>
-        <button class="vh16-link" id="vh-odds">Pool and rules</button>
+        <button class="vh16-link" id="vh-keys">Get keys</button>
+        <button class="vh16-link" id="vh-odds">Odds and rules</button>
         ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Buy a Bridge key</button>'}
         ${dev && /[?&]dev\b/.test(location.search) ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
       </div>

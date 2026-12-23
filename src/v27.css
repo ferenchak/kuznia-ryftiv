@@ -5,7 +5,6 @@
   .forge .store { order: 0; }
   .forge .forged { order: 1; }
 
-  
 }
 @keyframes v27-hearth { 0%, 100% { opacity: .55; scale: 1; } 50% { opacity: .9; scale: 1.06; } }
 

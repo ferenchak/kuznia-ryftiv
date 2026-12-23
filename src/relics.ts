@@ -98,7 +98,10 @@ export function relicsView() {
   const S = G.S; S.flags.relicNew = 0;
   const n = relicCount(), sp = [0, 1, 2, 3].map(r => RELICS.filter(x => x.r === r).reduce((a, x) => a + spare(x.id), 0));
   const fuseR = sp.findIndex(v => v >= 3);
-  const sets = SETS.map(s => {
+  // The sets you are closest to finishing come first; the deep sets stay together at the end.
+  const near = (id: number) => { const k = RELICS.filter(x => x.set === id && got(x.id)[0] > 0).length; return k > 0 && k < 5 ? k : k ? -1 : 0; };
+  const order = [...SETS.filter(s => s.id < 14).sort((a, b) => near(b.id) - near(a.id) || a.id - b.id), ...SETS.filter(s => s.id >= 14)];
+  const sets = order.map(s => {
     const deep = s.id === 14 ? '<p class="rl-deep">Deep sets. Each one ends in a Legendary.</p>' : '';
     const rs = RELICS.filter(x => x.set === s.id), have = rs.filter(x => got(x.id)[0] > 0).length, done = have === rs.length;
     return `${deep}<section class="rl-set ${s.id >= 14 ? 'deep' : ''} ${done ? 'done' : ''}" aria-labelledby="rls-${s.id}">
@@ -111,9 +114,9 @@ export function relicsView() {
   return `<section class="rl" aria-labelledby="rl-t">
     <div class="rl-head"><img class="rl-hall" src="/img/v22/b-relics.webp?v=1" alt="" decoding="async">
       <div><h1 id="rl-t">Relic Hall</h1><p class="rl-count"><b>${n}</b> of ${RELICS.length} found</p><p class="rl-pow">Power <b>+${relicPower()}</b> to every hero</p></div></div>
-    <div class="rl-altar"><p>${fuseR >= 0 ? `Three spare ${TIER[fuseR]} relics can fuse into one ${TIER[fuseR + 1]}.` : n ? 'Fuse 3 spares of one rarity into the next.' : 'A guardian waits every 10 rooms. Beat it for a chance at a relic.'}</p>
+    <div class="rl-altar ${fuseR < 0 && n ? 'plain' : ''}"><p>${fuseR >= 0 ? `Three spare ${TIER[fuseR]} relics can fuse into one ${TIER[fuseR + 1]}.` : n ? 'Three spares of one rarity fuse into one of the next. An ember ring means a relic can level up.' : 'A guardian waits every 10 rooms. Beat it for a chance at a relic.'}</p>
       ${fuseR >= 0 ? `<button class="btn primary" id="rl-fuse" data-r="${fuseR}">Fuse 3 ${TIER[fuseR]}</button>` : n ? '' : '<button class="btn primary" id="rl-go">Enter the Rift</button>'}</div>
-    ${n ? '<p class="rl-key">A glowing ember ring means a relic can level up. Tap it.</p>' : ''}
+    ${n && fuseR >= 0 ? '<p class="rl-key">A glowing ember ring means a relic can level up. Tap it.</p>' : ''}
     ${sets}</section>`;
 }
 const bonusText = (b: Bonus) => b.k === 'power' ? `+${b.v} power to every hero` : b.k === 'gold' ? `+${b.v}% gold from runs` : `+${b.v}% dust from runs`;

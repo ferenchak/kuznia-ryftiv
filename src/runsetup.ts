@@ -1,0 +1,57 @@
+// "Set up a run": the sheet before a Floor run, a Deep run or Endless. Who goes, how deep, and whether they are strong enough.
+// It only chooses; main.ts starts the run (holdRun) and hands over its helpers in RunDeps.
+import { heroArt, heroCut, img } from './cards';
+import { TIER_COLOR } from './data';
+import { boltIcon } from './econ';
+import { canRun, energy, energyCap, energySheet, msUntil, RUN_COST } from './energy';
+import { ICON, svg } from './icons';
+import { floorRooms, needPower } from './rooms';
+import { S, save, type Hero } from './state';
+
+export type RunMode = 'delve' | 'hold' | 'deep';
+export interface RunDeps {
+  modal(html: string): HTMLElement; closeModal(m: HTMLElement): void; bindArt(scope: ParentNode): void;
+  hold(): { depth: number; runs: number; mode?: RunMode; deep?: number; last?: string };
+  heroes(): Hero[]; lead(): Hero | undefined; heroPower(h: Hero): number; superHTML(h: Hero): string;
+  endless(): boolean; deep(): boolean; deepDepth(): number; reachOpen: number; floorImg(depth: number): string;
+  fmtLeft(ms: number): string; start(h: Hero, depth: number, practice: boolean, first: boolean, mode: RunMode): void;
+}
+
+export function runSetup(d: RunDeps) {
+  if (document.querySelector('.holdpick')) return;
+  const hs = d.hold(), pool = d.heroes(), first = !hs.runs;
+  let lead = d.lead()!, depth = Math.min(hs.depth, Math.max(1, +(S.flags.lastDepth ?? hs.depth)));
+  let mode: RunMode = hs.mode === 'deep' && d.deep() ? 'deep' : d.endless() && hs.mode === 'hold' ? 'hold' : 'delve';
+  const modes = ([['delve', 'Floor run', true], ['deep', 'Deep run', d.deep()], ['hold', 'Endless', d.endless()]] as [RunMode, string, boolean][]).filter(x => x[2]);
+  const TITLE = { delve: 'Floor run', deep: 'Deep run', hold: 'Endless' };
+
+  const draw = () => {
+    const name = lead.name.split(',')[0], have = d.heroPower(lead), floor = mode === 'deep' ? d.deepDepth() : first ? 1 : depth, need = needPower(floor), k = need / Math.max(1, have), low = k > 1.02;
+    const line = mode === 'delve' ? `${floorRooms(first)} rooms, a guardian in the last. Stop to attack, move to dodge.`
+      : mode === 'deep' ? `${floorRooms(false, true)} rooms with foes as on floor ${floor}. Clear it for two guild chests.${hs.deep ? ` Your best is room ${hs.deep}.` : ''}`
+        : 'One open field and no last room. You keep what you pick up.';
+    m.innerHTML = `<div class="panel holdpick rs40"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>
+      <div class="rs40-stage" style="--fl:url('${d.floorImg(Math.min(10, floor))}');--tc:${TIER_COLOR[lead.rarity]}">${img(heroCut(lead, false), 'rs40-hero', '')}<h2>${TITLE[mode]}</h2></div>
+      ${modes.length > 1 ? `<div class="rs40-modes" role="radiogroup" aria-label="Kind of run">${modes.map(([id, n]) => `<button role="radio" class="${mode === id ? 'on' : ''}" aria-checked="${mode === id}" data-m="${id}">${n}</button>`).join('')}</div>` : ''}
+      <p class="rs40-line">${line}</p>
+      ${first ? '' : `<div class="rs40-pow ${low ? 'low' : ''}"><p><b>${name} has ${have} power</b><span>${mode === 'deep' ? 'The Deep run' : `Floor ${floor}`} asks for ${need}</span></p><i aria-hidden="true"><u style="width:${Math.min(100, have / need * 100)}%"></u></i>${low ? `<small>Foes will be ${k >= 6 ? 'far too tough' : `${k.toFixed(1)} times tougher`}. You may still go.</small>` : ''}</div>`}
+      <div class="hp-row" role="listbox" aria-label="Who goes">${pool.slice(0, 16).map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${img(heroArt(h), '', '')}<b>${d.heroPower(h)}</b></button>`).join('')}</div>
+      ${d.superHTML(lead)}
+      ${first || mode === 'deep' ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, hs.depth) }, (_, i) => `<button class="dbtn ${i + 1 === depth ? 'on' : ''}" data-d="${i + 1}" aria-pressed="${i + 1 === depth}">${i + 1}</button>`).join('')}
+        <small>${hs.depth < 10 ? `Clear floor ${hs.depth}, or reach room ${d.reachOpen} there three times, to open floor ${hs.depth + 1}.` : 'All floors are open.'}</small></div>`}
+      <div class="rs40-go"><button class="btn primary big" id="hgo">${canRun() || first ? (mode === 'delve' ? 'Enter the Rift' : mode === 'deep' ? 'Start the Deep run' : 'Start Endless') : `${RUN_COST} energy in ${d.fmtLeft(msUntil())}`}<small>${first ? 'The first run is free' : `${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}`}</small></button></div></div>`;
+    d.bindArt(m);
+    const on = (sel: string, run: (b: HTMLButtonElement) => string) => m.querySelectorAll<HTMLButtonElement>(sel).forEach(b => b.onclick = () => { const back = run(b), at = (s: string) => m.querySelector<HTMLElement>(s)!, left = at('.hp-row').scrollLeft, top = at('.panel').scrollTop; draw(); at('.hp-row').scrollLeft = left; at('.panel').scrollTop = top; m.querySelector<HTMLElement>(back)?.focus({ preventScroll: true }); });
+    on('[data-h]', b => { lead = pool.find(x => x.id === b.dataset.h)!; hs.last = lead.id; save(); return `[data-h="${lead.id}"]`; });
+    on('[data-m]', b => { mode = hs.mode = b.dataset.m as RunMode; return `[data-m="${mode}"]`; });
+    on('[data-d]', b => { depth = +b.dataset.d!; return `[data-d="${depth}"]`; });
+    m.querySelector('#hx')!.addEventListener('click', () => d.closeModal(m));
+    m.querySelector('#hgo')!.addEventListener('click', () => {
+      d.closeModal(m);
+      if (!first && !canRun()) energySheet({ practise: () => d.start(lead, depth, true, false, mode) });
+      else d.start(lead, first ? 1 : depth, false, first, mode);
+    });
+  };
+  const m = d.modal(''); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') d.closeModal(m); });
+  draw(); requestAnimationFrame(() => m.querySelector<HTMLElement>('#hgo')?.focus({ preventScroll: true }));
+}

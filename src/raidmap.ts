@@ -43,8 +43,6 @@ export function mapView() {
   const sel = openRift === '' ? null : openRift ?? r?.rift;
   const gl = d.bl('gate');
   return `${head('The Marches', 'Rift map', 'Pick a rift. Your top three heroes go.')}
-  <div class="gate-strip">${img(`b-gate-${d.stageOf(Math.max(1, gl))}-sm`, 'gs-art', '')}<div><b>Raid Gate, level ${gl}</b><small>${gl ? `Raids ${4 * gl}% faster.` : 'Build it in Town.'}</small></div><button class="btn sm" id="gate-up">${d.building('gate') ? (Date.now() >= d.building('gate')!.ends ? 'Finish' : 'Building') : gl >= B_MAX ? 'Details' : 'Upgrade'}</button></div>
-  ${d.expedHTML()}
   <section class="mapwrap ${sel ? 'with-sheet' : ''}">
     <div class="map">
       ${img('map', 'map-bg')}
@@ -53,7 +51,9 @@ export function mapView() {
       ${nodes}
     </div>
     ${sel ? riftSheet(RIFTS.find(x => x.id === sel)!) : ''}
-  </section>`;
+  </section>
+  <div class="map-more"><div class="gate-strip">${img(`b-gate-${d.stageOf(Math.max(1, gl))}-sm`, 'gs-art', '')}<div><b>Raid Gate, level ${gl}</b><small>${gl ? `Raids ${4 * gl}% faster.` : 'Build it in Town.'}</small></div><button class="btn sm" id="gate-up">${d.building('gate') ? (Date.now() >= d.building('gate')!.ends ? 'Finish' : 'Building') : gl >= B_MAX ? 'Details' : 'Upgrade'}</button></div>
+  ${d.expedHTML()}</div>`;
 }
 
 function riftSheet(x: Rift) {
