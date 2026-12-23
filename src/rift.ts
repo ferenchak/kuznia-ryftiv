@@ -21,7 +21,7 @@ export interface RunHero {
 /** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
 export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
 import { shortName } from './data';
-export interface RunOpts { deep?: boolean; hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string;
+export interface RunOpts { /** v43: waves without an end (rooms.ts waveKind); the first wave of this run */ endless?: number; deep?: boolean; hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string;
   groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string;
   /** delve: closed rooms one after another, ROOMS to a floor (10 in the tutorial), a guardian in the last. hold: the endless open field. */
   mode?: 'hold' | 'delve';
@@ -51,7 +51,7 @@ export interface RunResult { /** v37: superpowers used and attacks slipped by a 
   oreRooms?: number }
 
 // ROOMS, floorRooms and roomKind live in rooms.ts so main.ts can use them without pulling in the run.
-import { floorRooms, needPower, roomKind } from './rooms';
+import { floorRooms, HALL, hallOf, needPower, roomKind, waveKind } from './rooms';
 import { accOf, backOf, CLOSE, dodge, prowl, STYLES, TELL, think, turnsFor, type BossAtk, type Mind, type Room, type Step } from './foeai';
 export { ROOMS, floorRooms, roomKind } from './rooms';
 /** v16 room types that change how a room plays (layout, floor, light or how foes arrive). */
@@ -318,21 +318,25 @@ const floorHp = (d: number) => { const e = needPower(d); return Math.pow((10 + 0
 const floorDmg = (d: number) => Math.pow((100 + 4 * needPower(d)) / 140, 0.7);
 /** v37: both sides of a duel carry this much more health, so it is decided by moves, not by the first volley. */
 export const DUEL_HP = 3.2;
-export function runRift(o: RunOpts): Promise<RunResult> {
+export function runRift(opts0: RunOpts): Promise<RunResult> {
+  const o = opts0.endless ? { ...opts0, depth: hallOf(opts0.endless) } : opts0; // Endless goes one floor deeper with each hall
   return new Promise(resolve => {
     const delve = o.mode === 'delve';
     STYLE = o.hero.cls === 'smith' || o.hero.cls === 'warden' ? 'melee' : o.hero.cls === 'oracle' ? 'orb' : 'shot';
     // v16 floor plan: ROOMS rooms (10 in the tutorial); see roomKind() for what each decade of ten holds.
     // ?debug3d&treasure makes every room a treasure cache (to check the chest opening)
     const forceT = location.search.includes('debug3d') && /[?&]treasure\b/.test(location.search);
-    const LAST = o.duel || o.trial ? 1 : floorRooms(o.tutorial, o.deep), kindOf = (r: number) => o.duel ? 'mini' as const : o.trial ? '' as const : forceT && r < LAST ? 'treasure' as const : roomKind(r, o.tutorial, o.deep);
-    const brokerAfter = (r: number) => !o.tutorial && (r === 15 || (!!o.deep && r === 35));
+    const EN = !!o.endless, WAVE = EN ? 'Wave' : 'Room';
+    const LAST = o.duel || o.trial ? 1 : EN ? 9999 : floorRooms(o.tutorial, o.deep), kindOf = (r: number) => o.duel ? 'mini' as const : o.trial ? '' as const : forceT && r < LAST ? 'treasure' as const : EN ? waveKind(r) : roomKind(r, o.tutorial, o.deep);
+    const brokerAfter = (r: number) => !o.tutorial && !EN && (r === 15 || (!!o.deep && r === 35));
     // Room types, planned once per floor: rooms 3 and 7 of the first decade ease them in (a pillar hall, a crystal
     // cave); later decades add the bridge and the ambush, then spike traps, then the dark room, and use them more often.
     const rtype: RoomType[] = [];
     { const unlock: RoomType[][] = [['pillars', 'crystal'], ['pillars', 'crystal', 'bridge', 'ambush'], ['pillars', 'crystal', 'bridge', 'ambush', 'spikes'], ['pillars', 'crystal', 'bridge', 'ambush', 'spikes', 'dark'], ['pillars', 'crystal', 'bridge', 'ambush', 'spikes', 'dark']];
       let prev: RoomType = '';
-      for (let r = 1; r <= LAST; r++) {
+      // Endless: one kind of hall for its four waves; the first is plain, and none that brings foes its own way
+      if (EN) for (let k = 0; k < 60; k++) { const pool = (['pillars', 'crystal', 'spikes', 'dark'] as RoomType[]).filter(x => x !== prev && (x !== 'dark' || k > 2)), ty = k && Math.random() < 0.6 ? pool[Math.floor(Math.random() * pool.length)] : ''; for (let i = 1; i < HALL; i++) rtype[o.endless! - (o.endless! - 1) % HALL + k * HALL + i - 1] = ty; prev = ty; }
+      else for (let r = 1; r <= LAST; r++) {
         const k = kindOf(r), dec = Math.floor((r - 1) / 10), d = r % 10; let ty: RoomType = '';
         if (!o.tutorial && (k === '' || k === 'elite') && !brokerAfter(r)) {
           if (dec === 0) ty = d === 3 ? 'pillars' : d === 7 ? 'crystal' : '';
@@ -343,7 +347,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     }
     const typeOf = (r: number) => rtype[r] ?? '';
     const labelOf = (r: number) => { const k = kindOf(r);
-      return k === 'boss' ? 'Guardian' : k === 'mini' ? 'Mini-guardian' : k === 'rest' ? 'Forge spirit' : k === 'treasure' ? 'Treasure cache' : k === 'elite' ? (brokerAfter(r) ? 'Elite, then the broker' : typeOf(r) ? `Elite, ${TYPE_NAME[typeOf(r)].toLowerCase()}` : 'Elite') : TYPE_NAME[typeOf(r)] || `Room ${r}`; };
+      return k === 'boss' ? 'Guardian' : k === 'mini' ? 'Mini-guardian' : k === 'rest' ? 'Forge spirit' : k === 'treasure' ? 'Treasure cache' : k === 'elite' ? (brokerAfter(r) ? 'Elite, then the broker' : typeOf(r) ? `Elite, ${TYPE_NAME[typeOf(r)].toLowerCase()}` : 'Elite') : TYPE_NAME[typeOf(r)] || `${WAVE} ${r}`; };
     // The strip and the side list show the ten rooms of the current decade.
     const stripHtml = (b: number) => Array.from({ length: Math.min(10, LAST - b) }, (_, i) => `<li data-r="${b + i + 1}" class="${kindOf(b + i + 1) === 'mini' ? 'boss mini' : kindOf(b + i + 1)}"></li>`).join('');
     const sideHtml = (b: number) => Array.from({ length: Math.min(10, LAST - b) }, (_, i) => `<li data-r="${b + i + 1}" class="${kindOf(b + i + 1) === 'mini' ? 'boss mini' : kindOf(b + i + 1)}"><i></i><span>${labelOf(b + i + 1)}</span></li>`).join('');
@@ -362,11 +366,11 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const root = document.createElement('div');
     root.className = o.duel ? 'holdrun duel' : o.trial ? 'holdrun trial' : 'holdrun';
     root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Rift run');
-    root.innerHTML = `<div class="hr-stage" style="aspect-ratio:${W} / ${H}"><canvas width="${W}" height="${H}"></canvas>${want3d ? `<div class="hr-cover" aria-hidden="true"${o.floorArt ? ` style="--fa:url('${o.floorArt}')"` : ''}><b>${o.floorName ? o.floorName.replace(/[<>&"]/g, '') : `Floor ${o.depth}`}</b>${delve && !o.trial && !o.duel ? `<small>${LAST} rooms</small>` : ''}</div>` : ''}
+    root.innerHTML = `<div class="hr-stage" style="aspect-ratio:${W} / ${H}"><canvas width="${W}" height="${H}"></canvas>${want3d ? `<div class="hr-cover" aria-hidden="true"${o.floorArt ? ` style="--fa:url('${o.floorArt}')"` : ''}><b>${o.floorName ? o.floorName.replace(/[<>&"]/g, '') : `Floor ${o.depth}`}</b>${delve && !o.trial && !o.duel ? `<small>${EN ? 'Waves without an end' : `${LAST} rooms`}</small>` : ''}</div>` : ''}
       <div class="hr-top r13${o.mode === 'delve' ? ' delve' : ''}"><div class="hr-hp"><i></i><span></span></div>
         <button class="hr-pause" aria-label="${o.trial ? 'Leave practice' : 'Pause'}">${o.trial ? '✕' : 'II'}</button>
         <div class="hr-xpw"><b class="hr-lv">Lv 1</b><span class="hr-hpn" role="img" aria-label="Health"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14S2 10 2 5.5A3 3 0 018 4a3 3 0 016 1.5C14 10 8 14 8 14z"/></svg><b aria-hidden="true"></b></span><div class="hr-xp"><i></i></div></div>
-        <div class="hr-stats">${o.mode === 'delve' ? '' : '<b class="hr-time">0:00</b>'}${o.mode === 'delve' ? '<span class="hr-gold" role="img" aria-label="0 gold banked"><i class="hr-coin" aria-hidden="true"></i><b aria-hidden="true">0</b></span>' : ''}<span class="hr-ore" role="img" aria-label="0 ore"><i class="hr-coin ore" aria-hidden="true"></i><b aria-hidden="true">0</b></span></div>${o.mode === 'delve' ? `<div class="hr-roomw"><ol class="hr-rooms" aria-hidden="true">${stripHtml(0)}</ol><b class="hr-rn">1/${LAST}</b><small class="hr-next" aria-live="polite"></small></div>` : ''}
+        <div class="hr-stats">${o.mode === 'delve' ? '' : '<b class="hr-time">0:00</b>'}${o.mode === 'delve' ? '<span class="hr-gold" role="img" aria-label="0 gold banked"><i class="hr-coin" aria-hidden="true"></i><b aria-hidden="true">0</b></span>' : ''}<span class="hr-ore" role="img" aria-label="0 ore"><i class="hr-coin ore" aria-hidden="true"></i><b aria-hidden="true">0</b></span></div>${o.mode === 'delve' ? `<div class="hr-roomw"><ol class="hr-rooms" aria-hidden="true">${stripHtml(0)}</ol><b class="hr-rn">${EN ? '' : `1/${LAST}`}</b><small class="hr-next" aria-live="polite"></small></div>` : ''}
         <div class="hr-boss" hidden><b></b><div><i></i></div></div>${o.duel ? `<div class="hr-vs" aria-hidden="true"><div><b>${o.hero.name.split(',')[0]}</b><i><u></u></i></div><div class="rv"><b>${o.duel.name.split(',')[0]}</b><i><u></u></i></div></div>` : ''}</div>
       <div class="hr-bossintro" hidden aria-live="polite" style="animation-duration:2.6s"><small>Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}</small><b></b><span class="hr-bossline" style="display:block;max-width:34ch;margin:6px auto 0;font:500 13px/1.35 var(--ui);color:#d9d2c3;text-wrap:balance"></span></div>
       <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><img class="ic" src="/img/v37/pw-${lookOf(o.hero.hid, o.hero.sp.kind).prop}.webp" alt=""><span>${o.hero.sp.name}</span></button>
@@ -374,7 +378,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       <p class="hr-hint">${o.trial ? (matchMedia('(pointer: coarse)').matches ? `Practice. Tap the round button for ${o.hero.sp.name}. It recharges faster here.` : `Practice. Press Space for ${o.hero.sp.name}. It recharges faster here.`) : o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still to attack. Clear the room, then take the gate at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p>
       <p class="hr-rname" hidden aria-live="polite"><b></b><span></span></p></div>${o.mode === 'delve' && !portrait ? `
       <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p>${o.hero.arts?.length || o.hero.perk ? `<h4>Skills</h4><ul class="hs-sk">${(o.hero.arts ?? []).map(a => `<li><b>${ARTS[a].name}</b><small>${ARTS[a].text}</small></li>`).join('')}${o.hero.perk ? `<li><b>Your weapon</b><small>${o.hero.perk.text}.</small></li>` : ''}</ul>` : ''}<h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
-      <aside class="hr-side r" aria-label="Floor"><h3>Floor ${o.depth}</h3><p class="hs-dec">Rooms 1 to ${Math.min(10, LAST)} of ${LAST}</p><ol class="hs-floor">${sideHtml(0)}</ol></aside>` : ''}`;
+      <aside class="hr-side r" aria-label="Floor"><h3>${EN ? 'Endless' : `Floor ${o.depth}`}</h3><p class="hs-dec">${WAVE}s 1 to 10${EN ? '' : ` of ${LAST}`}</p><ol class="hs-floor">${sideHtml(0)}</ol></aside>` : ''}`;
     document.body.appendChild(root);
     document.documentElement.classList.add('in-run');
     const cv = root.querySelector('canvas')!, ctx = cv.getContext('2d')!; crispLayer(cv, ctx, W, H);
@@ -471,7 +475,8 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     const pv = (re: RegExp) => { const m = h.sp.passive.match(re); return m ? +m[1] / 100 : 0; };
     const PAS = { crit: pv(/^\+(\d+)% crit/), speed: pv(/^Speed \+(\d+)%/), pickup: pv(/^Pickup radius \+(\d+)%/), heal: pv(/^Heal pickups \+(\d+)%/), dodge: pv(/^(\d+)% chance to dodge/),
       reflect: pv(/^Reflect (\d+)% of damage/), elite: pv(/^\+(\d+)% damage to elites/), ore: pv(/^Ore drops \+(\d+)%/), rare: pv(/^Rare drop chance \+(\d+)%/), revive: /^Revive once/.test(h.sp.passive) };
-    const short = Math.max(1, Math.min(6, o.short ?? 1)), depthHp = floorHp(o.depth) * Math.pow(short, 1.15), depthDmg = floorDmg(o.depth) * Math.pow(short, 0.85);
+    const short = Math.max(1, Math.min(6, o.short ?? 1));
+    let depthHp = floorHp(o.depth) * Math.pow(short, 1.15), depthDmg = floorDmg(o.depth) * Math.pow(short, 0.85);
 
     let pendingOffer = 0;
     let packT = 0, packA = 0, hurtT = 0;
@@ -505,7 +510,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     }
     // ---------- delve: rooms ----------
     let maxMul = 1, restOffer = false, brokerOffer = false, broker = false, brokerUsed = false;
-    let room = 1, roomOpen = false, waves: string[][] = [], floorDone = false, fade = 0, rest = false, restUsed = false;
+    let room = o.endless ?? 1, roomOpen = false, waves: string[][] = [], floorDone = false, fade = 0, rest = false, restUsed = false;
     // v13: loot at risk. Gold piles drop on each clear and are banked; dying loses what the current room gave.
     let bankGold = 0, oreRooms = 0, clearT = 9, treasure = false, chestOpen = false, tickAt = 0, bossN = 0, introT = 0, cardT = 0, landed = true;
     let snap = { ore: 0, hearts: 0, gkeys: 0, oreRooms: 0 };
@@ -527,7 +532,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     let supers = 0, calls = 0, callT = 0;
     /** An attack that passed close by a running hero: it gives a second of the superpower back. */
     function closeCall() { if (callT > t || P.inv > 0 || !P.moving || P.hp <= 0) return; callT = t + 0.6; calls++; if (P.spT > 0) P.spT = Math.max(0, P.spT - 1); addFx(P.x, P.y - 78, 0, '#9ff3ff', 0.7, false, calls <= 3 ? 'Close call, power -1 s' : 'Close call'); }
-    function vt() { return delve ? roomVt(room) + (o.depth - 1) * 40 : t; }
+    function vt() { return EN ? ((room - 1) % HALL) * 24 + (o.depth - 1) * 40 : delve ? roomVt(room) + (o.depth - 1) * 40 : t; }
+    const nextBig = () => waveKind(room - room % HALL + HALL) === 'boss' ? 'Guardian' : 'Mini-guardian';
+    /** Endless: another wave is still to come in this very hall, so the gate stays shut */
+    const stay = () => EN && room % HALL !== 0 && room % HALL !== HALL - 1, gated = () => room < LAST && !stay();
     const isBigRoom = () => kindOf(room) === 'boss' || kindOf(room) === 'mini';
     // Twenty hand-made layouts, shuffled once per floor; each comes mirrored, flipped front to back or jittered at
     // random, and every third plain room draws a procedural one, so a 50-room floor does not repeat itself.
@@ -563,18 +571,20 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       }
     }
     function roomWaves(): string[][] {
-      const kind = kindOf(room), dec = Math.floor((room - 1) / 10);
+      const kind = kindOf(room), dec = EN ? 0 : Math.floor((room - 1) / 10);
       const F = FLOOR_FOES[(o.depth - 1 + dec) % FLOOR_FOES.length];
       const late = room % 10 === 0 || room % 10 >= 6, known = FLOOR_FOES.slice(0, Math.min(o.depth + dec, FLOOR_FOES.length)), pool = [...new Set(known.flatMap(f => f === F && !late ? [f.foe] : [f.foe, f.late]))];
       const own = o.tutorial ? [F.foe] : late ? [F.late, F.foe] : [F.foe], rest = pool.filter(k => !own.includes(k)), kinds = ['shard', ...own];
       while (rest.length && kinds.length < 4) kinds.push(rest.splice(Math.floor(rnd0() * rest.length), 1)[0]);
       if (kind === 'boss') return [['boss', ...Array.from({ length: 3 + dec }, () => 'shard')]];
+      const n5 = (room - 1) % HALL;
       const pickK = () => { const ws = kinds.reduce((a, k) => a + (ENEMIES[k].w ?? 1), 0); let x = rnd0() * ws; for (const k of kinds) { x -= ENEMIES[k].w ?? 1; if (x < 0) return k; } return kinds[0]; };
       if (kind === 'mini') return [['mini', ...Array.from({ length: 3 + dec }, pickK)]];
       // Room 2 of the first decade shows the floor's new foe on its own; later decades mix the new foe with a known one
       // (v18: two silhouettes a room is the genre's main variety cue).
       if (room % 10 === 2) { const other = kinds.filter(k => k !== F.foe && k !== 'shard'); return [dec === 0 || !other.length ? Array.from({ length: 3 + dec }, () => F.foe) : [...Array.from({ length: 2 + dec }, () => F.foe), ...Array.from({ length: 2 }, () => other[Math.floor(rnd0() * other.length)])]]; }
       const count = o.tutorial && room === 1 ? 3 : 4 + Math.floor(Math.min(room, 10) * 1.2 + (o.depth - 1)) + Math.floor(Math.max(0, room - 10) / 8);
+      if (EN && kind === '') return [[...(n5 === 3 ? [room % 10 === 9 ? F.elite2 : F.elite] : []), ...Array.from({ length: Math.min(14, 5 + n5 * 2 + Math.floor(o.depth / 2)) }, pickK)]];
       // Elite rooms: the decade's elite with an escort (two elites in room 8 from the third decade on).
       if (kind === 'elite') {
         const w = [[room % 10 === 8 ? F.elite2 : F.elite, ...(room % 10 === 8 && dec >= 1 ? [FLOOR_FOES[(o.depth + dec) % FLOOR_FOES.length].elite] : []), ...Array.from({ length: Math.max(2, Math.round(count * 0.45)) }, pickK)]];
@@ -619,32 +629,39 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         stripBase = b;
         const strip = root.querySelector('.hr-rooms'), side = root.querySelector('.hs-floor'), dec = root.querySelector('.hs-dec');
         if (strip) strip.innerHTML = stripHtml(b); if (side) side.innerHTML = sideHtml(b);
-        if (dec) dec.textContent = `Rooms ${b + 1} to ${Math.min(LAST, b + 10)} of ${LAST}`;
+        if (dec) dec.textContent = `${WAVE}s ${b + 1} to ${Math.min(LAST, b + 10)}${EN ? '' : ` of ${LAST}`}`;
       }
       root.querySelectorAll<HTMLElement>('.hs-floor li, .hr-rooms li').forEach(li => { const r = +li.dataset.r!; li.classList.toggle('done', r < room); li.classList.toggle('now', r === room); if (r === room && treasure) li.classList.add('treasure'); if (r === room) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
     }
     /** The trial room's foes: a loose pack, near enough for any power to reach. */
     function trialWave() { ['shard', 'hound', 'shard', 'shard', 'hound', 'shard'].forEach((k, i) => { const a = -Math.PI / 2 + (i - 2.5) * 0.42; spawn(k, clamp(P.x + Math.cos(a) * 230, 70, WW - 70), clamp(P.y + Math.sin(a) * 230, ROOM_TOP + 60, WH - 70)); }); for (const e of enemies) if (!e.dead) { e.hp *= 3; e.max *= 3; } }
+    const split8 = (all: string[][]) => all.flatMap(w => { const out: string[][] = [], big = w.filter(k => k === 'boss' || k === 'mini'), rest2 = w.filter(k => k !== 'boss' && k !== 'mini');
+      for (let i = 0; i < rest2.length; i += 8) out.push(rest2.slice(i, i + 8)); if (big.length) (out[0] ??= []).unshift(...big); return out.length ? out : [w]; });
+    /** Endless: the next wave rises round the hero in the same hall. */
+    function nextWave() {
+      room++; sideFloor(); snap = { ore, hearts, gkeys, oreRooms }; landed = true; lastKill.x = lastKill.y = 0; roomOpen = false; clearT = -1; roomT = 0;
+      waves = split8(roomWaves()); spawnWave(waves.shift()!); clearSay = { text: `Wave ${room}`, t: 0 }; sfx('drop');
+    }
     function enterRoom() {
+      if (EN && o.depth !== hallOf(room)) { o.depth = hallOf(room); depthHp = floorHp(o.depth); depthDmg = floorDmg(o.depth); }
       pfx.leave(); AR.leave();
       rest = kindOf(room) === 'rest'; restUsed = false; broker = false; brokerUsed = false;
       // The sixth room of each decade holds a treasure cache instead of foes.
       treasure = kindOf(room) === 'treasure'; chestOpen = false;
-      rt = typeOf(room); decade = Math.min(4, Math.floor((room - 1) / 10)); bridgeHalf = rt === 'bridge' ? BRIDGE : 0; roomT = 0;
+      rt = typeOf(room); decade = EN ? (o.depth - 1) % 5 : Math.min(4, Math.floor((room - 1) / 10)); bridgeHalf = rt === 'bridge' ? BRIDGE : 0; roomT = 0;
       sideFloor();
       snap = { ore, hearts, gkeys, oreRooms }; landed = true; lastKill.x = lastKill.y = 0;
       layoutRoom(); r3?.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom() }); r3?.theme(decade, rt === 'dark'); r3?.bridge(bridgeHalf);
       roomOpen = rest; clearT = rest ? 9 : -1; shots.length = 0; zones.length = 0; haz.length = 0; pend = null;
       P.x = WW / 2; P.y = WH - 140; P.vx = P.vy = 0; cam.y = WH - H; camSnap = true;
-      supBtn.classList.toggle('nolabel', room > 1);
+      supBtn.classList.toggle('nolabel', room > (o.endless ?? 1));
       // v18: at most 8 foes come in at once (a 22-foe wave merged into one mass on a phone); the rest follow as more waves
       // of the same foes, so the room's total threat stays the same.
-      waves = rest || treasure ? [] : roomWaves().flatMap(w => { const out: string[][] = []; const big = w.filter(k => k === 'boss' || k === 'mini'); const rest2 = w.filter(k => k !== 'boss' && k !== 'mini');
-        for (let i = 0; i < rest2.length; i += 8) out.push(rest2.slice(i, i + 8)); if (big.length) (out[0] ??= []).unshift(...big); return out.length ? out : [w]; });
+      waves = rest || treasure ? [] : split8(roomWaves());
       if (o.duel) { waves = []; enterRival(); } else if (o.trial) { waves = []; P.spT = 0.8; if (h.sp.kind === 'heal' || /heal/i.test(h.sp.text)) P.hp = P.max * 0.5; trialWave(); } else if (waves.length) spawnWave(waves.shift()!);
       if (rest) plate(SPOT.x, SPOT.y - 190, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
       if (treasure) plate(SPOT.x, SPOT.y - 165, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
-      if (rt) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === 1 && TW.id) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
+      if (rt) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === (o.endless ?? 1) && TW.id) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
       // The how-to-play line belongs to the first two rooms only.
       if (delve && room > 2) hint.classList.add('gone');
       if (isBigRoom()) {
@@ -654,7 +671,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         const gi = Math.max(0, o.depth - 1) % MINIS.length;
         // The card stays up longer than the 1.2 s entrance (2.6 s) so its third line can be read.
         introT = 1.2; cardT = 2.6; surgeT = 2; introEl.querySelector('b')!.textContent = mini ? MINIS[gi] : guardianName(o.depth);
-        introEl.querySelector('small')!.textContent = mini ? `Mini-guardian, room ${room}` : `Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}`;
+        introEl.querySelector('small')!.textContent = mini ? `Mini-guardian, ${WAVE.toLowerCase()} ${room}`  : EN ? `Guardian, wave ${room}` : `Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}`;
         introEl.querySelector('.hr-bossline')!.textContent = mini ? MINI_LINE[gi] : guardianLine(o.depth); introEl.hidden = false;
         if (o.duel) { introEl.querySelector('b')!.textContent = o.duel.name; introEl.querySelector('small')!.textContent = 'Your rival'; introEl.querySelector('.hr-bossline')!.textContent = `${o.duel.sp.name}: ${rivalText(o.duel.sp, o.duel.hid)}`; }
         if (!reduced()) { shakeIt(mini ? 4 : 7); sfx('drop'); }
@@ -667,17 +684,17 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       roomOpen = true; clearT = 0; sfx('gate'); rig?.cheer(); r3?.cheer(); haz.length = 0; clearSay = { text: label, t: 0 }; for (const f of fxs) if (f.kind === 'num') f.life = Math.min(f.life, f.t + 0.12);
       // Room gold grows over the first decade, then only a little (one more per decade), so a 50-room floor pays
       // about ten times a 10-room one for five times the rooms. The depth multiplier comes from main.ts.
-      const base = 2 + Math.min(room, 10) + Math.floor(Math.max(0, room - 10) / 10);
+      const base = EN ? (6 + (room - 1) % HALL * 2) * (1 + 0.25 * (o.depth - 1)) : 2 + Math.min(room, 10) + Math.floor(Math.max(0, room - 10) / 10);
       const gv = Math.round(base * (treasure ? 2 : 1) * (1 + v('goldt')) * (o.goldMul ?? 1) * (TW.gold ?? 1));
       if (gx === 0 && gy === 0) { gx = WW / 2; gy = (ROOM_TOP + WH) / 2; } // a room cleared without a kill: the pile sits mid-room
       drops.push({ x: gx, y: gy, k: 'gold', v: gv, t: 0 });
       // Foe shots still in the air fade out: a cleared room is safe.
       for (let i = shots.length - 1; i >= 0; i--) if (shots[i].foe) shots.splice(i, 1);
       // A rest of 8% max health on every clear.
-      if (!treasure) { P.hp = Math.min(P.max, P.hp + P.max * 0.08); }
+      if (!treasure) { P.hp = Math.min(P.max, P.hp + P.max * (EN && kindOf(room) ? 0.25 : 0.08)); }
       landed = false;
       // Guaranteed ore: the elites of rooms 5 and 8 (the mini-guardians and the guardian drop theirs on the kill).
-      if ((room === 5 || room === 8) && !o.practice) drops.push({ x: gx + 22, y: gy + 6, k: 'ore', v: 1, t: 0, g: true });
+      if (!EN && (room === 5 || room === 8) && !o.practice) drops.push({ x: gx + 22, y: gy + 6, k: 'ore', v: 1, t: 0, g: true });
       let i = 0;
       for (const d of drops) { d.fx0 = d.x; d.fy0 = d.y; d.fl = reduced() ? 0.5 : -LIFT - Math.min(0.45, i++ * 0.035); }
     }
@@ -712,14 +729,15 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         else if (o.duel) { duelWon(); return; }
         else if (room >= LAST) { floorDone = true; roomClear('Floor cleared', lastKill.x, lastKill.y); if (kindOf(room) === 'boss') plate(WW / 2, ROOM_TOP + 40, '#ffc247', o.tutorial ? 'The Breachguard falls back.' : 'The guardian falls.', o.tutorial ? `It will wait for you in room ${floorRooms(false)}.` : o.depth >= 10 ? 'For a moment, nothing down here beats.' : 'The way down is open.'); return; }
         else {
-          roomClear('Room clear', lastKill.x, lastKill.y);
+          roomClear(EN ? `Wave ${room} clear` : 'Room clear', lastKill.x, lastKill.y);
           // After the elites of rooms 15 and 35 a warp broker appears: a power for part of your health, or walk past.
           if (brokerAfter(room)) { broker = true; plate(SPOT.x, SPOT.y - 175, '#b48cff', 'The pale broker waits'); }
         }
       }
       root.dataset.room = String(room); root.dataset.open = roomOpen ? '1' : ''; root.dataset.hx = String(Math.round(P.x - DOOR.x)); root.dataset.hy = String(Math.round(P.y));
       root.dataset.rt = rt;
-      if (roomOpen && room < LAST && P.y < DOOR.y + 70 && Math.abs(P.x - DOOR.x) < DOOR.w / 2 + 40) fade = FADE();
+      if (roomOpen && stay() && landed && clearT > 1.5 && !pendingOffer && xp < need && over.hidden) { nextWave(); return; }
+      if (roomOpen && gated() && P.y < DOOR.y + 70 && Math.abs(P.x - DOOR.x) < DOOR.w / 2 + 40) fade = FADE();
     }
     // ---------- input ----------
     const keys = new Set<string>();
@@ -1310,7 +1328,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       paused = !paused;
       if (paused) {
         over.hidden = false;
-        over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.trial ? h.sp.text : delve ? `Room ${Math.min(LAST, room)} of ${LAST}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.` : `${fmt(t)} held. ${kills} enemies down. ${ore} ore picked up.`}</p>
+        over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.trial ? h.sp.text : delve ? `${WAVE} ${Math.min(LAST, room)}${EN ? '' : ` of ${LAST}`}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.` : `${fmt(t)} held. ${kills} enemies down. ${ore} ore picked up.`}</p>
           <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">${o.duel ? 'Give up' : o.trial ? 'Done' : 'Leave with loot'}</button></div>`;
         over.querySelector('#hr-resume')!.addEventListener('click', () => togglePause());
         over.querySelector('#hr-leave')!.addEventListener('click', () => finish(true));
@@ -1348,7 +1366,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         root.remove(); document.documentElement.classList.remove('in-run');
         resolve({ supers, calls, rooms: delve ? roomsDone : room - 1, floorCleared: floorDone, seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left: left && !floorDone, ...(delve ? { bankGold: Math.round(bankGold), oreRooms, lostRoom: lost } : {}) });
       }, left ? 0 : reduced() ? 300 : 900);
-      if (!left) { over.hidden = false; over.innerHTML = `<div class="hr-fall"><h2>${o.duel ? `${shortName(o.duel.name)} wins` : 'The Rift pushes you back'}</h2><p>${o.duel ? 'The hall falls quiet.' : lost !== undefined ? `What room ${lost} gave is lost. ${Math.round(bankGold)} gold from cleared rooms is yours.` : delve ? `${Math.round(bankGold)} gold from cleared rooms is yours.` : `${fmt(t)} held`}</p></div>`; }
+      if (!left) { over.hidden = false; over.innerHTML = `<div class="hr-fall"><h2>${o.duel ? `${shortName(o.duel.name)} wins` : 'The Rift pushes you back'}</h2><p>${o.duel ? 'The hall falls quiet.' : lost !== undefined ? `What ${WAVE.toLowerCase()} ${lost} gave is lost. ${Math.round(bankGold)} gold from cleared ${WAVE.toLowerCase()}s is yours.` : delve ? `${Math.round(bankGold)} gold from cleared rooms is yours.` : `${fmt(t)} held`}</p></div>`; }
     }
 
     // ---------- loop ----------
@@ -1713,7 +1731,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (ore !== hud.ore) { hud.ore = ore; oEl.querySelector('b')!.textContent = String(ore); oEl.setAttribute('aria-label', `${ore} ore`); }
       if (gEl && Math.round(bankGold) !== hud.gold) { hud.gold = Math.round(bankGold); gEl.querySelector('b')!.textContent = String(hud.gold); gEl.setAttribute('aria-label', `${hud.gold} gold banked`); }
       if (level !== hud.lv) { hud.lv = level; lvEl.textContent = `Lv ${level}`; }
-      if (rnEl && room !== hud.room) { hud.room = room; rnEl.textContent = `${Math.min(LAST, room)}/${LAST}`; if (nxEl) { const nk = room < LAST ? kindOf(room + 1) : ''; nxEl.textContent = room < LAST ? `Next: ${KIND_LABEL[nk] ?? 'Fight'}` : 'Last room'; nxEl.dataset.k = nk || 'fight'; } }
+      if (rnEl && room !== hud.room) { hud.room = room; rnEl.textContent = EN ? `Wave ${room}` : `${Math.min(LAST, room)}/${LAST}`; if (nxEl) { const nk = room < LAST ? kindOf(room + 1) : ''; nxEl.textContent = room < LAST ? EN ? (kindOf(room) ? 'Guardian' : `${nextBig()} in ${HALL - room % HALL}`) : `Next: ${KIND_LABEL[nk] ?? 'Fight'}` : 'Last room'; nxEl.dataset.k = nk || 'fight'; } }
       if (!delve && t > 60) supBtn.classList.add('nolabel');
       // The guardian's name and health across the top while one is alive.
       const boss = enemies.find(e => (e.d.boss || e.d.mini) && !e.dead);
@@ -2080,15 +2098,15 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       }
       if (d3) {
         // The gate: bars down while the room is shut (and slammed by the guardian's entrance), lit once it opens.
-        const lift = !roomOpen ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT) / (r3!.hasLoot ? 0.95 : 0.3)), lit = !roomOpen || room >= LAST ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT - 0.5) / 0.25);
+        const lift = !roomOpen || stay() ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT) / (r3!.hasLoot ? 0.95 : 0.3)), lit = !roomOpen || !gated() ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT - 0.5) / 0.25);
         const slam = isBigRoom() && introT > 0 && !reduced() ? Math.min(1, (1.2 - introT) / 0.25) ** 2 : 1;
-        r3!.gate((1 - lift) * slam, lit, roomOpen && room < LAST, !roomOpen ? 0 : reduced() || clearT > 1.2 ? 1 : clamp((clearT - 0.05) / 0.6, 0.001, 1));
+        r3!.gate((1 - lift) * slam, lit, roomOpen && gated(), !roomOpen || stay() ? 0 : reduced() || clearT > 1.2 ? 1 : clamp((clearT - 0.05) / 0.6, 0.001, 1));
         r3!.render();
       }
     }
     // 3D mode: the lit gate's glow and the arrow over it stay in the 2D layer (the bars are geometry).
     function drawGateGlow() {
-      const lit = !roomOpen || room >= LAST ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT - 0.5) / 0.25);
+      const lit = !roomOpen || !gated() ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT - 0.5) / 0.25);
       if (lit <= 0) return;
       at(DOOR.x, ROOM_TOP);
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.teal, DOOR.x, 80, 120, 0.5 * lit); stamp(G.teal, DOOR.x, 60, 70, 0.9 * lit); ctx.restore();
@@ -2140,7 +2158,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       ctx.fillStyle = roomOpen ? '#0b2a2a' : '#0b0d14'; ctx.beginPath(); ctx.moveTo(gx, FB); ctx.lineTo(gx, CAP + 30); ctx.quadraticCurveTo(DOOR.x, -24, gr, CAP + 30); ctx.lineTo(gr, FB); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#c9a04a'; ctx.lineWidth = 5; ctx.stroke();
       // Clear: the bars lift over 0.3 s, then (once the loot has landed) the gate lights teal. No idle motion after that.
-      const lift = !roomOpen ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT) / 0.3), lit = !roomOpen || room >= LAST ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT - 0.5) / 0.25);
+      const lift = !roomOpen || stay() ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT) / 0.3), lit = !roomOpen || !gated() ? 0 : reduced() ? 1 : Math.min(1, Math.max(0, clearT - 0.5) / 0.25);
       if (lit > 0) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.teal, DOOR.x, 80, 120, 0.5 * lit); stamp(G.teal, DOOR.x, 60, 70, 0.9 * lit); ctx.restore();
         ctx.globalAlpha = lit; ctx.fillStyle = '#7cf3d4'; ctx.beginPath(); const ay = FB + 40; ctx.moveTo(DOOR.x, ay - 22); ctx.lineTo(DOOR.x + 18, ay); ctx.lineTo(DOOR.x - 18, ay); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
