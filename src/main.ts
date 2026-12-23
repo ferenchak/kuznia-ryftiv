@@ -179,6 +179,7 @@ function render() {
   if (!isOpen(tab)) { tab = 'home'; history.replaceState(null, '', '#home'); }
   renderInner();
   if (newlyOpen.length && !holdingToasts) { const t = newlyOpen.splice(0); setTimeout(() => toast(`New in the menu: ${t.map(x => TAB_NAME[x]).join(' and ')}.`, 'epic'), 700); }
+  if (S.flags.legendGift && !holdingToasts) { delete S.flags.legendGift; save(); setTimeout(() => toast('Your Legends reached their full Legendary rarity, free. They are a caste of their own now.', 'epic'), 1500); } // v44: once, for saves made before the Legends
   if (tab === 'home') { startAmbient(); mountTown(); }
   if (key) { try { app.querySelector<HTMLElement>(key)?.focus({ preventScroll: true }); } catch { /* selector */ } }
 }
@@ -1914,7 +1915,7 @@ function bind() {
     buildingSheet(id);
   });
   document.getElementById('hordiy')?.addEventListener('click', () => { sfx('tap'); hordiy(); });
-  if ((tab === 'rift' || tab === 'chests') && !warmed.has(tab)) { warmed.add(tab); const t = tab; setTimeout(() => void (t === 'rift' ? import('./foes3d').then(m => m.warmFoes('foes')) : import('./chest35').then(m => m.warmChest())).catch(() => {}), 900); } // the next scene's files, ahead of the tap
+  if ((tab === 'rift' || tab === 'chests' || tab === 'forge') && !warmed.has(tab)) { warmed.add(tab); const t = tab; setTimeout(() => void (t === 'rift' ? import('./foes3d').then(m => m.warmFoes()) : t === 'forge' ? import('./forge3d').then(m => m.warmForge()) : import('./chest35').then(m => m.warmChest())).catch(() => {}), 900); } // the next scene's files, ahead of the tap
   if (tab === 'rift') bindRiftScreen(); // v17: the tunnel row binds its own taps (riftscreen.ts)
   document.getElementById('gate-up')?.addEventListener('click', () => buildingSheet('gate'));
   app.querySelectorAll<HTMLButtonElement>('[data-ava]').forEach(b => b.onclick = () => { S.avatar = b.dataset.ava; save(); sfx('equip'); render(); });

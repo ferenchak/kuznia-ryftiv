@@ -54,19 +54,10 @@ export function smithAt(t: number): { up: number; wrist: number; since: number; 
   return { up: Math.max(bounce, h * raise * fall, idle), wrist: Math.max(bounce * 0.8, h * late * snap, idle * 0.5), since, turn: i === 2 ? c01((since - 0.42) / 0.72) : 0, side: k % 2, n: k * 3 + i + 1 };
 }
 
-/** Puts a set's files in the browser's cache ahead of time, so its first scene does not wait for them; `arts` are the chests whose painting is needed too. */
-export function warmFoes(set: 'foes' | 'chests', arts: number[] = []) {
-  for (const u of [`/models/foes/${set}.json?v=${V}`, `/models/foes/${set}.bin?v=${V}`, ...(set === 'chests' ? [...FINE_ART.map(n => `/tex/chest/${n}.webp?v=1`), ...arts.flatMap(sheetUrls)] : [])]) void fetch(u).catch(() => { /* asked for again when needed */ });
-}
-const FINE_ART = ['wood', 'metal', 'stone'];
-/** Chests that have a painting: art number -> middle height of the square its views were taken in (window.BOX of art-src/chest39/views.html). */
-const PAINTED: Record<number, number> = { 40: 0.60725, 41: 0.44975, 42: 0.53025 };
-/** That square's depth and half size, the same for all of them, and how a painting takes the light. */
-/** The painting and its depth picture. A phone gets the lighter sheet (2048 px), which takes less than half the memory. */
-const sheetUrls = (art: number) => [`/tex/chest/paint-${art}${Math.min(innerWidth, innerHeight) < 700 ? '-s' : ''}.webp?v=1`, `/tex/chest/depth-${art}.webp?v=1`];
-const PAINT_BOX = { z: 0.031, h: 0.8316 }, PAINT_LIT = { dark: '.84', own: '.34' };
+/** Puts the foes' files in the browser's cache ahead of time, so the first fight does not wait for them. */
+export function warmFoes() { for (const u of [`/models/foes/foes.json?v=${V}`, `/models/foes/foes.bin?v=${V}`]) void fetch(u).catch(() => { /* asked for again when needed */ }); }
 
-export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'forge' | 'chests' | 'gifts' | 'story' | 'loot' | 'powers' = 'foes'): Promise<FoeKit | null> {
+export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'loot' | 'powers' = 'foes'): Promise<FoeKit | null> {
   const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
   if (!meta || !buf) return null;
   if (buf.byteLength < Math.max(...(meta.foes as Rec[]).map(r => r.o + r.v * 14 + r.i * 2))) return null; // cut short, or not the file asked for
@@ -94,34 +85,12 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
     float fn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       return mix(mix(mix(fh(i), fh(i + vec3(1,0,0)), f.x), mix(fh(i + vec3(0,1,0)), fh(i + vec3(1,1,0)), f.x), f.y), mix(mix(fh(i + vec3(0,0,1)), fh(i + vec3(1,0,1)), f.x), mix(fh(i + vec3(0,1,1)), fh(i + vec3(1,1,1)), f.x), f.y), f.z); }\n`;
   interface U { uTop: { value: number }; uHue: { value: THREE.Color }; uGlow: { value: number }; uFlash: { value: THREE.Vector4 }; uDis: { value: number }; uEdge: { value: THREE.Color }; uRim: { value: number } }
-  // v38: the chests are seen close, so their boards, metal and stone get real surfaces: a height map per material
-  // (art-src/chest38/tex.py), laid on from the side each face looks at. Its slopes bend the light, its hollows hold dirt.
-  let fine: Record<'uWood' | 'uMetal' | 'uStone', { value: THREE.Texture }> | null = null;
-  if (set === 'chests') try {
-    const tl = new THREE.TextureLoader(), get = async (n: string) => { const t = await tl.loadAsync(`/tex/chest/${n}.webp?v=1`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return { value: t }; };
-    const got = await Promise.race([Promise.all(FINE_ART.map(get)), new Promise<null>(r => setTimeout(r, 900, null))]);
-    if (got) fine = { uWood: got[0], uMetal: got[1], uStone: got[2] }; // too slow: open the chest with the painted surfaces
-  } catch { /* without the pictures the painted surfaces stay */ }
-  const FINE_FN = /* glsl */`uniform sampler2D uWood, uMetal, uStone;
-    vec2 gA, gB; float hm(vec2 p, float k, float wd, float mt){ vec2 a = gA * k, b = gB * k; p *= k; return wd > .5 ? textureGrad(uWood, p, a, b).r : mt > .5 ? textureGrad(uMetal, p, a, b).r : textureGrad(uStone, p, a, b).r; }\n`;
-  // v39: a chest may also wear a painting: four straight views (art-src/chest39), each laid on what that view really sees.
-  // Everything the views miss (inside, behind the dial) keeps the surfaces above. The sheets arrive when they arrive.
-  let gone = false; const sheets = new Map<number, { uPaint: { value: THREE.Texture | null }; uDepth: { value: THREE.Texture | null }; uPa: { value: number }; uPy: { value: number } }>();
-  const sheetOf = (art: number) => {
-    if (!fine || !PAINTED[art]) return null; let s = sheets.get(art); if (s) return s; s = { uPaint: { value: null }, uDepth: { value: null }, uPa: { value: 0 }, uPy: { value: PAINTED[art] } }; sheets.set(art, s); const to = s, tl = new THREE.TextureLoader();
-    void Promise.all([...sheetUrls(art).map(u => tl.loadAsync(u))]).then(([a, d]) => { if (gone) { a.dispose(); d.dispose(); return; } a.colorSpace = THREE.SRGBColorSpace; a.anisotropy = 8; d.minFilter = d.magFilter = THREE.NearestFilter; d.generateMipmaps = false; to.uPaint.value = a; to.uDepth.value = d; to.uPa.value = 1; }).catch(() => { /* the plain surfaces stay */ });
-    return s;
-  };
-  const PAINT_FN = /* glsl */`uniform sampler2D uPaint, uDepth; uniform float uPa, uPy;
-    vec4 view(float w, vec2 p, float dep, vec2 cell, vec2 gx, vec2 gy){ if (w < .004) return vec4(0.); /* seen edge-on: no slope to sample by */ vec2 uv = clamp(p / ${(PAINT_BOX.h * 2).toFixed(4)} + .5, .004, .996), at = (uv + cell) * .5;
-      return vec4(textureGrad(uPaint, at, gx, gy).rgb, step(textureLod(uDepth, at, 0.).r - .014, dep)); }\n`;
-  const paint = (u: U, stone = false, art = 0) => {
+  const paint = (u: U) => {
     const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0 });
-    const sheet = sheetOf(art);
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, u, fine ?? {}, sheet ?? {});
+      Object.assign(sh.uniforms, u);
       sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vN0 = normal; vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
-      sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + NOISE + (fine ? FINE_FN : '') + (sheet ? PAINT_FN : '') + sh.fragmentShader
+      sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + NOISE + sh.fragmentShader
         .replace('#include <color_fragment>', `
           float dn = 0.0; if (uDis > 0.001) { dn = fn(vO * 11.0) * .7 + fn(vO * 27.0) * .3 - uDis * 1.12 + .06; if (dn < 0.0) discard; }
           float mt = step(.5, vMt) * step(vMt, 1.5), gl = step(1.5, vMt) * step(vMt, 2.5), fx = step(2.5, vMt) * step(vMt, 3.5), cr = step(3.5, vMt);
@@ -133,31 +102,19 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
           vec2 pn = q2 * vec2(5.2, 6.4); pn.x += .5 * mod(floor(pn.y), 2.); vec2 pe = min(fract(pn), 1. - fract(pn)) / vec2(5.2, 6.4); float seam = 1. - smoothstep(pw * .6, pw * 1.5 + .004, min(pe.x, pe.y)), lip = (1. - smoothstep(pw * 1.5 + .004, pw * 3. + .009, min(pe.x, pe.y))) * (1. - seam);
           float dent = fn(vO * 9.) - .5, scr = smoothstep(.70, .84, fn(vec3(q2.x * 9. + q2.y * 6., q2.y * 70. - q2.x * 30., 1.)));
           float iron = 1.0 + .34 * dent - .42 * seam * fad + .16 * lip * fad + .30 * scr * fad;
-          ${fine ? `scale = iron = 1.; dent *= .5; scr = seam = 0.;
-          float wd = ${stone ? '0.' : '1. - min(1., mt + gl + fx + cr)'}, K = wd > .5 ? 1.35 : mt > .5 ? 1.7 : 1.1, wear = 0., hh = .5, big = fn(vO * 4.3), e1 = 1. / 1024.; vec2 hg = vec2(0.);
-          { vec3 dx = dFdx(vO), dy = dFdy(vO); if (an.z > max(an.x, an.y)) { gA = dx.xy; gB = dy.xy; } else if (an.x > an.y) { gA = dx.zy; gB = dy.zy; } else { gA = dx.xz; gB = dy.xz; }
-            vec2 o = vec2(e1 / K, 0.); hh = hm(q2, K, wd, mt); hg = vec2(hm(q2 + o.xy, K, wd, mt) - hh, hm(q2 + o.yx, K, wd, mt) - hh);
-            float curv = length(fwidth(vN0)) / max(length(fwidth(vO)), 1e-4); wear = smoothstep(14., 55., curv) * smoothstep(.25, .75, hh * .6 + big * .7); }
-          ${stone ? 'if (mt + gl + fx + cr < .5) cc = mix(cc, vec3(.095, .105, .150), .8); // the baked shade leaves the step near black: bare stone under it' : ''}
-          cc *= wd > .5 ? vec3(mix(.34, 1.42, hh) * (.82 + .36 * big)) : mt > .5 ? vec3(mix(.62, 1.22, hh) * (.74 + .5 * big)) : mix(.45, 1.45, hh) * (.75 + .5 * big) * vec3(${stone ? '1.05' : '1.'});
-          cc = mix(cc, cc * (wd > .5 ? vec3(1.7, 1.5, 1.25) : vec3(1.55, 1.5, 1.42)) + .02, wear * (mt > .5 ? .75 : .55));
-          float grime = mt * smoothstep(.62, .30, hh * .55 + big * .55) * (1. - wear); cc = mix(cc, cc * vec3(.42, .40, .38), grime * .75);` : ''}
-          cc *= mix(1., scale * (1. + .30 * dent), sk) * mix(1., iron, mt) * mix(1., 1. + .34 * dent, 1. - max(sk, mt)); cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(1.05, 1.24, 1.60), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl); ${fine ? 'float glass = 1.; if (gl > .5 || cr > .5) { float sw = fn(vO * 9. + 3. * fn(vO * 5.)), vein = 1. - smoothstep(.0, .10, abs(fn(vO * 13.) - .5)); glass = (.42 + 1.05 * sw * sw + .55 * vein) * (.75 + .5 * smoothstep(.3, .9, hh)); cc *= mix(1., glass, cr > .5 ? .7 : 1.); }' : ''} 
-          float pt = 0.; ${sheet ? `if (uPa > .5) { vec3 P = (vO - vec3(0., uPy, ${PAINT_BOX.z})), D = P / ${(PAINT_BOX.h * 2).toFixed(4)} + .5, w3 = pow(an, vec3(14.)) / dot(pow(an, vec3(14.)), vec3(1.)), /* shares of the three directions, so a slope between two views is painted too */ X = dFdx(P) * ${(0.25 / PAINT_BOX.h).toFixed(4)}, Y = dFdy(P) * ${(0.25 / PAINT_BOX.h).toFixed(4)}; float zs = vN0.z < 0. ? -1. : 1.;
-            vec4 a = view(w3.z, vec2(P.x * zs, P.y), zs > 0. ? D.z : 1. - D.z, vec2(0., zs > 0. ? 1. : 0.), vec2(X.x * zs, X.y), vec2(Y.x * zs, Y.y)), b = view(w3.x, vec2(-P.z, P.y), abs(P.x) / ${(PAINT_BOX.h * 2).toFixed(4)} + .5, vec2(1., 1.), vec2(-X.z, X.y), vec2(-Y.z, Y.y)), c = view(w3.y * step(0., vN0.y), vec2(P.x, -P.z), D.y, vec2(1., 0.), vec2(X.x, -X.z), vec2(Y.x, -Y.z));
-            vec3 ww = vec3(a.a, b.a, c.a) * w3.zxy; float ws = ww.x + ww.y + ww.z; pt = smoothstep(.02, .10, ws); vec3 pc = (a.rgb * ww.x + b.rgb * ww.y + c.rgb * ww.z) / max(ws, 1e-4); pc = max(mix(vec3(dot(pc, vec3(.2126, .7152, .0722))), pc, 1.4), 0.); cc = mix(cc, pc * (.55 + 1.1 * sqrt(pc)), pt); /* the film curve greys colour and lifts shade: give both back */ }` : ''}
-          diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx)) * (1. - ${PAINT_LIT.dark} * pt); // a painting brings its own light and shade: the lamps only add to it`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.80, .40, mt); roughnessFactor = mix(roughnessFactor, .16, cr); roughnessFactor = clamp(roughnessFactor + mt * (.30 * dent + .25 * seam * fad - .14 * scr), .08, 1.);' + (fine ? 'if (mt > .5) roughnessFactor = clamp(.46 - .20 * (hh - .5) + .34 * grime - .16 * wear, .16, 1.); else if (wd > .5) roughnessFactor = clamp(.74 - .34 * (hh - .4) - .12 * wear, .34, 1.); else if (gl + cr > .5) roughnessFactor = .14; else if (fx < .5) roughnessFactor = 1. - .12 * hh; roughnessFactor = mix(roughnessFactor, max(roughnessFactor, mt > .5 ? .55 : .92), pt);' : ''))
-        .replace('#include <metalnessmap_fragment>', fine ? 'float metalnessFactor = mt * (.92 - .5 * grime) * (1. - .75 * pt);' : 'float metalnessFactor = mt * .62;')
-        .replace('#include <normal_fragment_maps>', fine ? `if (gl + fx + cr < .5) { vec3 p0 = dFdx(-vViewPosition), p1 = dFdy(-vViewPosition), c1 = cross(p1, normal), c0 = cross(normal, p0), Tn = c1 * gA.x + c0 * gB.x, Bn = c1 * gA.y + c0 * gB.y;
-          float dt = max(dot(Tn, Tn), dot(Bn, Bn)), kn = dt > 0. ? inversesqrt(dt) : 0.; normal = normalize(normal - (Tn * hg.x + Bn * hg.y) * kn * faceDirection * (wd > .5 ? 7. : mt > .5 ? 4.5 : 5.) * (1. - .85 * pt)); }` : '#include <normal_fragment_maps>')
+          
+          cc *= mix(1., scale * (1. + .30 * dent), sk) * mix(1., iron, mt) * mix(1., 1. + .34 * dent, 1. - max(sk, mt)); cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(1.05, 1.24, 1.60), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl);  
+          diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.80, .40, mt); roughnessFactor = mix(roughnessFactor, .16, cr); roughnessFactor = clamp(roughnessFactor + mt * (.30 * dent + .25 * seam * fad - .14 * scr), .08, 1.);')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mt * .62;')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>')
         .replace('#include <emissivemap_fragment>', `
           float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.4);
-          totalEmissiveRadiance += cc * ((gl + fx) * uGlow * 1.3 + cr * (.22 + .30 * uGlow)) * (1. - .75 * pt) + cc * pt * ${PAINT_LIT.own} + (vec3(.22, .46, .66) + uHue * .16) * rim * uRim * (1. - .9 * pt);
+          totalEmissiveRadiance += cc * ((gl + fx) * uGlow * 1.3 + cr * (.22 + .30 * uGlow)) + (vec3(.22, .46, .66) + uHue * .16) * rim * uRim;
           totalEmissiveRadiance = mix(totalEmissiveRadiance, uFlash.rgb * (.65 + .6 * rim), uFlash.a);
           if (uDis > 0.001) totalEmissiveRadiance += uEdge * smoothstep(.13, .0, dn) * 3.2;`);
     };
-    m.customProgramCacheKey = () => fine ? `foe-fine${stone ? 's' : ''}${sheet ? 'p' : ''}` : 'foe-fig'; return m;
+    m.customProgramCacheKey = () => 'foe-fig'; return m;
   };
   const inkMat = new THREE.MeshBasicMaterial({ color: 0x0b0f14, side: THREE.BackSide, toneMapped: false });
   inkMat.onBeforeCompile = sh => { sh.uniforms.uInk = inkPx; sh.vertexShader = 'uniform vec2 uInk; attribute vec3 aSm;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = aSm;').replace('#include <project_vertex>',
@@ -170,7 +127,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
     const r = recs.get(art)!, geo = geoOf(r), u: U = { uTop: { value: r.top }, uHue: { value: new THREE.Color(0xa050ff) }, uGlow: { value: 1 }, /* wide flat stone catches too much edge light */ uRim: { value: r.plan === 'dais' ? 0.06 : r.plan === 'chest' || r.plan === 'hearth' ? 0.45 : 1 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } };
     const bones: Bone[] = [], B: Record<string, Bone> = {}, rest: THREE.Vector3[] = [];
     for (const [n, p, x, y, z] of r.bones) { const b = new THREE.Bone(); b.name = n; const q = p < 0 ? [0, 0, 0] : r.bones[p].slice(2) as number[]; b.position.set(x - q[0], y - q[1], z - q[2]); rest.push(b.position.clone()); if (p >= 0) bones[p].add(b); bones.push(b); B[n] = b; }
-    const mat = paint(u, r.plan === 'dais', art), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
+    const mat = paint(u), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
     group.add(body); body.add(bones[0], mesh); bones[0].updateMatrixWorld(true);
     const sk = new THREE.Skeleton(bones, r.bones.map(b => new THREE.Matrix4().makeTranslation(-b[2], -b[3], -b[4]))); mesh.bind(sk, new THREE.Matrix4()); mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
     const ink = new THREE.SkinnedMesh(geo, inkMat); ink.bind(sk, new THREE.Matrix4()); ink.frustumCulled = false; body.add(ink);
@@ -337,21 +294,10 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
       R('head', 0.22 + 0.10 * hit - 0.10 * coil - 0.36 * near * (1 - lift), 0.22 * coil - 0.10 * hit + 0.10 * lift - near * 0.12, 0.06 * lift + 0.03 * sin(T0 * 0.6) * rest);
       R('beard', -0.14 * hit + 0.10 * coil + 0.05 * sin(T0 * 2.6), 0.06 * sin(T0 * 1.7), 0.05 * sin(T0 * 2.1)); B.beard.scale.set(1, 1 + 0.05 * sin(T0 * 6.3) + 0.16 * hit, 1); R('apron', -0.05 - 0.16 * hit + 0.08 * coil + 0.02 * br, 0, 0.03 * sin(T0 * 1.3));
     }
-    function hearth(p: FigPose) { // the furnace: gears turn, the melt stands as high as `wind`, the bowl shivers with `hit`
-      const T0 = p.time; R('gear', 0, 0, p.phase); R('gear2', 0, 0, -p.phase * 1.55 + 0.2); const lv = p.wind; O('melt', 0, 0.03 + 0.14 * Math.sqrt(lv) + 0.004 * sin(T0 * 3), 0); const m = B.melt; m.scale.setScalar(lv > 0.01 ? 0.82 + 0.18 * lv : 0.001); m.rotation.y = T0 * 0.6;
-      R('bowl', 0.05 * p.hit * sin(T0 * 46), 0, 0.05 * p.hit * cos(T0 * 39)); O('ring', 0, 0.01 + 0.02 * lv, 0); R('ring', 0, T0 * 0.35, 0);
-    }
     function broker(p: FigPose) { // he hangs in the air, the lantern swings, three coins go round his open hand
       const T0 = p.time; O('body', 0, 0.045 * sin(T0 * 1.3) + 0.03, 0); R('body', 0.03 * sin(T0 * 0.9), 0.06 * sin(T0 * 0.5), 0.025 * sin(T0 * 0.7)); R('head', 0.08 * sin(T0 * 0.8) - 0.06, 0.28 * sin(T0 * 0.45), 0.10 * sin(T0 * 0.6)); R('lamp', 0.16 * sin(T0 * 1.7), 0, 0.12 * sin(T0 * 1.3)); R('hand', 0.06 * sin(T0 * 1.1) - 0.05, 0, 0);
       for (let i = 0; i < 8; i++) { const an = PI * 2 * (i + 0.5) / 8, f = 0.13 + 0.10 * sin(T0 * 1.8 - i * 0.8); R(`f${i}`, sin(an) * f, 0, cos(an) * f); }
       for (let i = 0; i < 3; i++) { const an = T0 * 1.5 + i * PI * 2 / 3; O(`c${i}`, 0.33 + 0.13 * cos(an), 0.24 + 0.05 * sin(T0 * 2 + i * 2), 0.22 + 0.13 * sin(an)); R(`c${i}`, 0, T0 * 3 + i, 0); }
-    }
-    function chest(p: FigPose) { // phase: the dial, stride: the gears, wind: the lid in radians, since: bolts drawn, 0..3
-      R('lid', -p.wind, 0, 0); R('dial', 0, 0, p.phase); R('gear', 0, 0, p.stride); R('gear2', 0, 0, -p.stride);
-      for (let i = 0; i < 3; i++) { const an = PI * 2 * i / 3 - PI / 6, u = 0.085 * ease(p.since - i); O(`b${i}`, cos(an) * u, sin(an) * u, 0); }
-    }
-    function dais(p: FigPose) { // phase: the rune ring turns, wind: the standing stones rise
-      R('ring', 0, p.phase, 0); for (let i = 0; i < 6; i++) O(`r${i}`, 0, p.wind * (0.34 + 0.05 * sin(p.time * 2.2 + i * 1.05)), 0);
     }
     const FLASH = new THREE.Color();
     return {
@@ -369,7 +315,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
         if (Number.isNaN(s.yaw)) s.yaw = yaw; let dy = yaw - s.yaw; dy = Math.atan2(sin(dy), cos(dy)); s.yaw = yaw; s.turn += ((p.dt > 0 ? Math.max(-1, Math.min(1, dy / p.dt * 0.12)) : 0) - s.turn) * kS;
         s.hit = p.hit;
         body.rotation.set(0, yaw, 0);
-        ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly, smith, broker, hearth, chest, dais } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
+        ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly, smith, broker } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
         // the whole figure: it leans into a turn, a hit throws it back and up on its heels, a stun makes it reel
         const root = bones[0], hb = p.still ? 0 : p.hit, st = p.still ? 0 : p.stun; if (r.plan !== 'snake') { root.rotation.set(0.42 * hb * p.hz + 0.08 * st * sin(p.time * 5), 0.25 * hb * p.hx, -0.42 * hb * p.hx - 0.16 * s.turn + 0.10 * st * cos(p.time * 5)); }
         const born = ease(p.born), gone = p.gone; // it climbs out of the floor whole; it falls apart in embers from the hit side
@@ -384,5 +330,5 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'f
   }
   return { has: a => recs.has(a), top: a => recs.get(a)?.top ?? 1, make,
     prop: (a, hue) => { const r = recs.get(a)!; return { geo: geoOf(r), ink: inkMat, mat: paint({ uTop: { value: r.top }, uHue: { value: hue }, uGlow: { value: 1 }, uRim: { value: 0.8 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } }) }; },
-    dispose() { gone = true; sheets.forEach(s => { s.uPaint.value?.dispose(); s.uDepth.value?.dispose(); }); geos.forEach(g => g.dispose()); if (fine) Object.values(fine).forEach(t => t.value.dispose()); inkMat.dispose(); xMat.dispose(); } };
+    dispose() { geos.forEach(g => g.dispose()); inkMat.dispose(); xMat.dispose(); } };
 }

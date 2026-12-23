@@ -17,11 +17,11 @@ const relic = (luck: number) => grantRelics([rollRelic(luck)]).map(r => `the rel
 const keys = (n: number) => { const S = cx().S(); S.bkeys = (S.bkeys ?? 0) + n; return n === 1 ? 'a Guild key' : `${n} Guild keys`; };
 const dust = (n: number) => { const S = cx().S(); S.dust = (S.dust ?? 0) + n; return `${n} dust`; };
 export const WAYS: Record<string, Way> = {
-  rust: { need: 1, prize: 'A relic and 40 dust', pic: 'v36/r-dust', give: () => [...relic(2), dust(40)] },
-  prism: { need: 2, prize: '3 Rare ore and 60 dust', pic: 'v36/r-ore', give: () => { ore('prism', 1, 3); return ['3 Rare ore', dust(60)]; } },
-  bell: { need: 2, prize: 'A Guild key and a relic', pic: 'v36/r-key', give: () => [keys(1), ...relic(4)] },
-  hollow: { need: 3, prize: '3 Mythic ore and a recipe scroll (80 dust once you know them all)', pic: 'v36/r-ore', give: () => { ore('hollow', 2, 3); const s = d.scroll(); return ['3 Mythic ore', s ? `the scroll of ${s}` : dust(80)]; } },
-  spire: { need: 3, prize: 'A Gear chest and a Guild key', pic: 'v36/r-key', give: () => { d.gearChest(); return ['a Gear chest', keys(1)]; } },
+  rust: { need: 1, prize: 'A relic and 40 dust', pic: 'v44/r-dust', give: () => [...relic(2), dust(40)] },
+  prism: { need: 2, prize: '3 Rare ore and 60 dust', pic: 'v44/r-ore', give: () => { ore('prism', 1, 3); return ['3 Rare ore', dust(60)]; } },
+  bell: { need: 2, prize: 'A Guild key and a relic', pic: 'v44/r-key', give: () => [keys(1), ...relic(4)] },
+  hollow: { need: 3, prize: '3 Mythic ore and a recipe scroll (80 dust once you know them all)', pic: 'v44/r-ore', give: () => { ore('hollow', 2, 3); const s = d.scroll(); return ['3 Mythic ore', s ? `the scroll of ${s}` : dust(80)]; } },
+  spire: { need: 3, prize: 'A Gear chest and a Guild key', pic: 'v44/r-key', give: () => { d.gearChest(); return ['a Gear chest', keys(1)]; } },
   crack: { need: 4, prize: 'A Mythic weapon for the hero who opens it, and 2 Guild keys', pic: 'v37/pw-blade', give: hs => { const h = hs.find(x => x.rarity >= 4) ?? hs[0], w = d.weapon(2, h?.cls ?? 'warden'); d.addItem(w); return [w.name, keys(2)]; } },
 };
 /** A sealed way takes half as long again. */

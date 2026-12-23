@@ -61,7 +61,7 @@ let oddsOpen = false;
 document.addEventListener('toggle', e => { const t = e.target as HTMLDetailsElement; if (t.classList?.contains('hu-more')) oddsOpen = t.open; }, true);
 /** The hero card's upgrade block: five stat rows, each with its progress and an Upgrade button with the cost on it. */
 // v37: each upgrade has its own small thing, rendered from the game's models. The thing is what gets struck when you buy.
-const PIC: Record<string, string> = { atk: 'v37/pw-blade', hp: 'v36/r-heart', crit: 'v37/up-lens', aspd: 'v37/pw-hammer', mspd: 'v37/up-boot', gold: 'v36/r-gold', dust: 'v36/r-dust', regen: 'v37/up-glass', cap: 'v36/r-energy', patrol: 'v37/pw-lantern', raid: 'v37/up-wheel' };
+const PIC: Record<string, string> = { atk: 'v37/pw-blade', hp: 'v44/r-heart', crit: 'v37/up-lens', aspd: 'v37/pw-hammer', mspd: 'v37/up-boot', gold: 'v44/r-gold', dust: 'v44/r-dust', regen: 'v37/up-glass', cap: 'v44/r-energy', patrol: 'v37/pw-lantern', raid: 'v37/up-wheel' };
 const pic = (k: string) => `<span class="up-pic" aria-hidden="true"><img src="/img/${PIC[k]}.webp" alt=""></span>`;
 /** The one moment of the sheet: the bought row's picture is struck and lights up. */
 function struck(row: Element | null | undefined) {
