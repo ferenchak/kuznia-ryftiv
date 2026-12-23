@@ -3,8 +3,8 @@ import './style.css';
 import { crisp } from './crisp';
 import { growSheet, landSheet, planSheet, plotSheet, opensHTML, stripHTML, type Goal, type Need, type Opens, type Plan, type Row as GrowRow, type Wells } from './grow';
 import {
-  ALLY_SQUADS, HERO_HUE, HERO_BODY, HERO_WEAPON, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, ENCOUNTERS, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
-  RARITY, RARITY_COLOR, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift, type Tier,
+  HERO_HUE, HERO_BODY, HERO_WEAPON, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
+  RARITY, RARITY_COLOR, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type El, type HeroClass, type Rarity, type Tier,
   LAND,
   type PKind,
 } from './data';
@@ -13,11 +13,11 @@ import { connectWallet, devnetBalance, disconnectWallet, shortAddr } from './wal
 import { buyKeyOnDevnet, DEVNET_KEY_PRICE, signText } from './chain';
 import { sfx, setMuted, isMuted } from './sound';
 import { track } from './analytics';
-import { clash, GUARDIANS } from './combat';
+import { evAlert, fightAlert, loot, mapView, pickRift, raidAlert, raidDone, raidInit, showEncounter, startClash, startRaid } from './raidmap';
 // v16 economy: energy, Minisol, upgrades, gifts and sent raids live in their own modules (see econ.ts).
 import { ART, LIVE_THUMB, cardHTML, heroArt, heroCut, img, itemImg, matImg } from './cards';
 import { ICON, TABS, TAB_NAME, svg, type Tab } from './icons';
-import { bookView, faqView, head, storyView } from './pages';
+import { bookView, faqView, storyView } from './pages';
 import { S, dayKey, localDay, pick, rnd, save, type Daily, type Hero, type Item, uidGen } from './state';
 import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent, boltIcon } from './econ';
 import { energyPill, tickEnergy, refreshEnergy, energy, energyCap, canRun, spendEnergy, addEnergy, msUntil, energySheet, regenMs, RUN_COST } from './energy';
@@ -110,7 +110,6 @@ const oreRarity = (boost: number): Rarity => { const x = rnd(); return x < ORE_O
 
 // ---------- shell ----------
 let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.slice(1) as Tab) : 'home';
-let openRift: string | null = null;
 let installEvt: (Event & { prompt: () => void }) | null = null;
 let lastGold = S.gold;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e as typeof installEvt; render(); });
@@ -151,10 +150,6 @@ function checkChapters() {
   if (holdingToasts && nu.length === 1 && nu[0].id === 'skip') return; // the floor 10 result offers it with its own Read button
   setTimeout(() => toast(nu.length > 1 ? `${nu.length} new chapters in Story, starting with "${nu[0].title}".` : `New chapter: "${nu[0].title}". Open Story to read it.`, 'epic'), 900);
 }
-const evAlert = () => !!(S.raid?.ev && !S.raid.ev.done && S.raid.ev.paused !== undefined);
-const fightAlert = () => !!(S.raid?.fight && !S.raid.fight.done && S.raid.fight.paused !== undefined);
-const raidAlert = () => evAlert() || fightAlert();
-const raidDone = () => !!S.raid && !raidAlert() && Date.now() >= S.raid.ends;
 
 // In the desktop stage the game runs in a same-origin frame (boot.ts); keep the address bar's #tab in step.
 function syncTopHash() { try { if (self !== top) top!.history.replaceState(null, '', location.hash); } catch { /* not same origin */ } }
@@ -162,7 +157,7 @@ function go(t: Tab) {
   if (t === tab) return;
   if (!isOpen(t)) { toast(`${UNLOCK_WHY[t as Gated] ?? 'Reach room 10 on floor 1'} to open this.`); return; }
   if (tab === 'home' && coachVisit) { coachVisit = false; try { sessionStorage.setItem('rf-coach', '1'); } catch { /* storage */ } }
-  tab = t; openRift = null; history.replaceState(null, '', '#' + t); syncTopHash();
+  tab = t; pickRift(null); history.replaceState(null, '', '#' + t); syncTopHash();
   if (t === 'story') { S.flags.readCh = S.seenCh.length; save(); } sfx('tap'); track('tab_viewed', { tab: t });
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<unknown>; finished: Promise<unknown>; skipTransition(): void } };
   if (doc.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1414,73 +1409,9 @@ const listed = (id: string) => (S.listings ?? []).some(l => l.ref === id);
 // v16: the Market is a marketplace grid (market.ts).
 function marketView() { return marketView16(); }
 
-// ---------- map ----------
-function mapView() {
-  const p = squadPower(), r = S.raid;
-  const pts = RIFTS.map(x => `${x.x},${x.y}`).join(' ');
-  const nodes = RIFTS.map((x, i) => {
-    const locked = p < x.minPower, active = r?.rift === x.id;
-    return `<button class="node ${locked ? 'locked' : ''} ${active ? 'active' : ''} ${(openRift || r?.rift) === x.id ? 'sel' : ''}" data-rift="${x.id}" style="left:${x.x}%;top:${x.y}%;--i:${i}">
-      <span class="node-art">${img(`rift-${x.id}-sm`, '', x.name)}</span>
-      ${active ? `<span class="ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" pathLength="100"/></svg></span>` : ''}
-      <span class="node-tag">${locked ? svg(ICON.lock, 12) : ''}<b>${x.name}</b><small>${locked ? `Power ${p} of ${x.minPower}` : active ? (raidAlert() ? 'Needs you' : raidDone() ? 'Haul ready' : 'Raiding…') : `${x.seconds}s raid`}</small></span>
-    </button>`;
-  }).join('');
-  const sel = openRift === '' ? null : openRift ?? r?.rift;
-  const gl = bl('gate');
-  return `${head('The Marches', 'Rift map', 'Pick a rift. Your top three heroes go.')}
-  <div class="gate-strip">${img(`b-gate-${stageOf(Math.max(1, gl))}-sm`, 'gs-art', '')}<div><b>Raid Gate, level ${gl}</b><small>${gl ? `Raids ${4 * gl}% faster.` : 'Build it in Town.'}</small></div><button class="btn sm" id="gate-up">${building('gate') ? (Date.now() >= building('gate')!.ends ? 'Finish' : 'Building') : gl >= B_MAX ? 'Details' : 'Upgrade'}</button></div>
-  ${expedHTML()}
-  <section class="mapwrap ${sel ? 'with-sheet' : ''}">
-    <div class="map">
-      ${img('map', 'map-bg')}
-      <svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="8,84 ${pts}"/></svg>
-      <div class="home" style="left:8%;top:84%">${img('forge-sm', '', 'Your forge')}<span class="node-tag"><b>Your forge</b></span></div>
-      ${nodes}
-    </div>
-    ${sel ? riftSheet(RIFTS.find(x => x.id === sel)!) : ''}
-  </section>`;
-}
+raidInit({ render, go, modal, closeModal, toast, buzz, gainXp, top3, heroPower, squadPower, squadHas, bl, building, stageOf, expedHTML, addChests, addMat, oreRarity });
 
-function riftSheet(x: Rift) {
-  const r = S.raid, p = squadPower();
-  const here = r?.rift === x.id;
-  const ally = here && r?.ally !== undefined ? ALLY_SQUADS[r.ally] : null;
-  const locked = p < x.minPower;
-  const squad = top3().map(h => `<span class="ava" style="--cc:${CLASSES[h.cls].color}">${img(heroArt(h), '', h.name)}</span>`).join('')
-    + (ally ? `<span class="plus">+</span>${ally.heroes.map(c => `<span class="ava ally" style="--cc:${CLASSES[c].color}">${img(heroArt({ cls: c }))}</span>`).join('')}` : '');
-  return `<aside class="sheet">
-    <button class="iconbtn close" id="closesheet" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="sheet-art">${img(`rift-${x.id}`, '', x.name)}</div>
-    <div class="sheet-body">
-      <small class="kicker meta"><span>${x.minPower ? `Needs ${x.minPower} power` : 'Starter rift'}</span><span>${x.seconds}&nbsp;s raid</span></small>
-      <h2>${x.name}</h2><p class="lore">${x.lore}</p>
-      <div class="drops">${x.els.map(e => `<span class="drop">${matImg(e)}<small>${ELEMENTS[e].name}</small></span>`).join('')}</div>
-      <p class="guardian-line">Guardian: <b>${GUARDIANS[x.id]?.name ?? 'unknown'}</b>. You fight it near the end of the raid. ${S.flags[`won-${x.id}`] ? 'One win in four leaves a chest.' : 'The first win always leaves a chest.'}</p>
-      <div class="squadrow">${squad}<span class="sp">Squad power, your three strongest heroes <b>${p}</b></span></div>
-      ${ally ? `<p class="allyname">Travelling with ${ally.guild}, led by ${ally.lead}</p>` : ''}
-      ${here && r ? `
-        <div class="progress ${raidAlert() ? 'paused' : ''}"><div id="prog"></div></div>
-        ${fightAlert() ? `<button class="btn primary big pulse" id="fight">Fight the guardian</button>` : evAlert() ? `<button class="btn primary big pulse" id="event">Decide on the road</button>`
-          : `<button class="btn primary big" id="loot" ${raidDone() ? '' : 'disabled'}>${raidDone() ? 'Collect the haul' : 'Squad on the road…'}</button>`}
-        <div class="journal">${r.log.map(l => `<p>${l}</p>`).join('')}</div>`
-      : `<button class="btn primary big" id="send" data-go="${x.id}" ${r || locked ? 'disabled' : ''}>${locked ? `Need squad power ${x.minPower}` : r ? 'Squad is busy' : 'Send the squad'}</button>`}
-    </div></aside>`;
-}
-
-function startRaid(id: string) {
-  const x = RIFTS.find(r => r.id === id)!;
-  const total = Math.round(x.seconds * 1000 * (1 - 0.04 * (S.bld?.gate ?? 1)));
-  // Never the same road event as one of the last three raids.
-  const recent = String(S.flags.lastEv ?? '').split(',');
-  const pool = ENCOUNTERS.filter(e => (e.id !== 'bell' || ['bell', 'hollow', 'crack'].includes(x.id)) && (e.id !== 'gears' || x.id !== 'rust') && !recent.includes(e.id));
-  const ev = pick(pool);
-  S.flags.lastEv = [ev.id, ...recent].slice(0, 3).join(',');
-  S.raid = { rift: x.id, ends: Date.now() + total, total, power: squadPower(), mods: { loot: 0, gold: 0, rare: 0 },
-    ev: { id: ev.id, at: 0.3 + rnd() * 0.15, done: false }, fight: { at: 0.72 + rnd() * 0.1, done: false }, log: [`The squad heads into ${x.name}: ${top3().map(h => h.name).join(', ')}.`] };
-  openRift = x.id; save(); render(); buzz(30); sfx('go'); track('raid_started', { rift: x.id });
-}
-
+// ---------- clock ----------
 function tick() {
   if (tickEnergy() && !document.querySelector('.modal, .holdrun')) { save(); render(); }
   document.querySelectorAll<HTMLElement>('.btag.timer').forEach(e => { const left = +e.dataset.ends! - Date.now(); if (left <= 0 && !document.querySelector('.modal')) render(); else if (e.classList.contains('cbar')) { e.querySelector('b')!.textContent = fmtTime(Math.max(0, left)); e.querySelector('i')!.style.width = `${Math.max(2, Math.min(100, 100 * (1 - left / +e.dataset.total!)))}%`; } else e.textContent = fmtTime(Math.max(0, left)); });
@@ -1504,93 +1435,6 @@ function tick() {
   const el = document.getElementById('prog'); if (el) el.style.width = `${k * 100}%`;
   document.querySelectorAll<SVGCircleElement>('.node.active .ring circle').forEach(c => { c.style.strokeDashoffset = String(100 - k * 100); });
   if (k >= 1 && tab === 'map' && document.querySelector('#loot[disabled]')) render();
-}
-
-function showEncounter() {
-  const r = S.raid; if (!r?.ev || r.ev.done || document.querySelector('.modal')) return;
-  const ev = ENCOUNTERS.find(e => e.id === r.ev!.id)!;
-  const p = squadPower();
-  const m = modal(`<div class="panel encounter">${img(ev.art, 'enc-art')}<div class="enc-body">
-    <small class="kicker">On the road</small><h2>${ev.title}</h2><p>${ev.text}</p>
-    <div class="choices">${ev.choices.map((c, i) => {
-      const noHero = c.need && !squadHas(c.need), poor = c.cost && S.gold < c.cost;
-      const tag = c.need ? `<em style="--cc:${CLASSES[c.need].color}" class="need">${CLASSES[c.need].name}${noHero ? ', not in squad' : ''}</em>`
-        : c.power ? `<em class="risk">Risky, ${p >= c.power ? 100 : Math.round((p / c.power) * 60)}%</em>` : c.cost ? `<em>${c.cost} gold${poor ? ', not enough' : ''}</em>` : '<em>Safe</em>';
-      return `<button class="choice" data-ch="${i}" style="--i:${i}" ${noHero || poor ? 'disabled' : ''}><span>${c.label}</span>${tag}</button>`;
-    }).join('')}</div></div></div>`);
-  m.querySelectorAll<HTMLButtonElement>('[data-ch]').forEach(b => b.onclick = () => {
-    const c = ev.choices[+b.dataset.ch!];
-    const win = !c.power || p >= c.power || rnd() < (p / c.power) * 0.6;
-    const eff = win ? c.ok : (c.fail ?? {}); const txt = win ? c.okText : (c.failText ?? '');
-    if (c.cost) S.gold -= c.cost;
-    track('raid_event_choice', { event: ev.id, choice: +b.dataset.ch!, win });
-    applyEffect(eff, ev.id);
-    r.log.push(`<b>${ev.title}.</b> ${c.label}. ${txt}`);
-    r.ends = Date.now() + Math.max(1500, (r.ev!.paused ?? 0) + (eff.time ?? 0) * r.total);
-    r.ev!.done = true; delete r.ev!.paused;
-    save(); buzz(25); sfx(win ? 'good' : 'bad');
-    const gains = [eff.ally ? 'Allies joined' : '', eff.rare ? `+${eff.rare} rare ore` : '', eff.loot && eff.loot > 0 ? `+${eff.loot} ore` : '', eff.loot && eff.loot < 0 ? `${eff.loot} ore` : '', eff.gold ? `+${eff.gold} gold` : '', eff.scroll ? 'Recipe scroll' : '', eff.time && eff.time > 0 ? 'Slower raid' : '', eff.time && eff.time < 0 ? 'Shortcut' : '', eff.wound ? 'Wounded' : ''].filter(Boolean);
-    m.querySelector('.enc-body')!.innerHTML = `<small class="kicker ${win ? '' : 'bad'}">${win ? 'And so it went' : 'It went wrong'}</small><h2>${ev.title}</h2><p>${txt}</p>
-      ${gains.length ? `<div class="gains">${gains.map((g, i) => `<span style="--i:${i}">${g}</span>`).join('')}</div>` : ''}<button class="btn primary big" id="go">Continue</button>`;
-    m.querySelector('#go')!.addEventListener('click', () => { closeModal(m); render(); });
-  });
-}
-
-let clashing = false;
-async function startClash() {
-  const r = S.raid; if (!r?.fight || r.fight.done || clashing || document.querySelector('.modal')) return;
-  const rift = RIFTS.find(x => x.id === r.rift)!;
-  clashing = true;
-  // A fight left by reloading the page counts as a retreat, so a reload never resets a losing fight.
-  const res = r.fight.started ? { win: false, rounds: 0, retreat: true } : (r.fight.started = true, save(), await clash(rift, top3().map(h => ({ cls: h.cls, hid: h.hid, name: h.name, power: heroPower(h), rarity: h.rarity })),
-    { modal, closeModal, img, sfx, buzz, track, rnd }));
-  clashing = false;
-  const g = GUARDIANS[rift.id]?.name ?? 'The guardian';
-  if (!res.win && res.retreat && !res.rounds) toast('The fight was interrupted, so the squad fell back.', 'warn');
-  if (res.win) { gainXp('win'); r.mods.rare += 1;
-    // The first win over each guardian always leaves a chest; later wins do one time in four.
-    if (!S.flags[`won-${rift.id}`] || rnd() < 0.25) { addChests(1); r.log.push('<b>A sealed chest</b> lay in its hoard. It waits in the Temple of Keys.'); setTimeout(() => toast('A guardian\'s chest waits in the Temple.', 'epic'), 400); }
-    S.flags[`won-${rift.id}`] = true; r.mods.gold += 15 + rift.minPower / 5; r.mods.loot += 1; r.log.push(`<b>${g}.</b> Beaten in ${res.rounds} rounds. Its hoard is yours.`); }
-  else { r.mods.loot -= 2; r.wound = true; r.log.push(`<b>${g}.</b> ${res.retreat ? 'The squad retreated' : 'The squad was beaten back'} and lost part of the haul.`); }
-  r.ends = Date.now() + Math.max(1500, r.fight.paused ?? 0);
-  r.fight.done = true; r.fight.win = res.win; delete r.fight.paused;
-  save(); render();
-}
-
-function applyEffect(e: Effect, evId: string) {
-  const r = S.raid!;
-  r.mods.loot += e.loot ?? 0; r.mods.rare += e.rare ?? 0; r.mods.gold += e.gold ?? 0;
-  if (e.scroll) r.mods.scroll = true;
-  if (e.ally) r.ally = Math.floor(rnd() * ALLY_SQUADS.length);
-  if (e.wound) r.wound = true;
-  if (evId === 'squad') S.flags.squad = true;
-}
-
-function loot() {
-  const r = S.raid; if (!r || Date.now() < r.ends) return;
-  const rift = RIFTS.find(x => x.id === r.rift)!;
-  const n = Math.max(1, 3 + Math.floor(r.power / 40) + r.mods.loot - (r.wound ? 1 : 0));
-  const got: [El, Rarity][] = [];
-  for (let i = 0; i < n; i++) { const rar = oreRarity(rift.boost); const el = pick(rift.els); addMat(el, rar); got.push([el, rar]); }
-  for (let i = 0; i < r.mods.rare; i++) { const el = pick(rift.els); const rar: Rarity = rnd() < 0.25 ? 2 : 1; addMat(el, rar); got.push([el, rar]); }
-  let scroll = '';
-  if (r.mods.scroll) {
-    const hidden = RECIPES.filter(x => !S.found[x.key] && !S.scrolls.includes(x.key));
-    if (hidden.length) { const x = pick(hidden); S.scrolls.push(x.key); scroll = x.name; }
-  }
-  const rk = 1 + 0.08 * talent('raid'); // v16: the Sure roads talent
-  const gold = Math.round((10 + Math.floor(rnd() * 15) + r.mods.gold) * rk); S.gold += gold;
-  const dust = Math.round((5 + Math.floor(rnd() * 6)) * rk); S.dust = (S.dust ?? 0) + dust;
-  const shared = r.ally !== undefined;
-  const relic = rnd() < 0.5 ? grantRelics([rollRelic(2 + Math.floor(r.power / 40))])[0] : undefined; // v20: raids are where relics hide
-  gainXp('raid');
-  track('raid_finished', { rift: rift.id, items: got.length, shared });
-  S.flags.raid = true; S.flags.raids = +(S.flags.raids ?? 0) + 1; S.raid = null; openRift = null; save(); buzz([30, 30, 80]); sfx('loot');
-  const m = modal(`<div class="panel haul"><small class="kicker">${rift.name}</small><h2>The haul${shared ? ', shared with allies' : ''}</h2>
-    <div class="haul-grid">${got.map(([el, rar], i) => `<span class="htile r${rar}" style="--i:${i};--rc:${RARITY_COLOR[rar]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[rar]}</em></span>`).join('')}
-    <span class="htile gold" style="--i:${got.length}"><i class="coin big"></i><small>+${gold} gold</small></span><span class="htile"><i class="dust big"></i><small>+${dust} dust</small></span>${relic ? `<span class="htile relic t${relic.r}" style="--i:${got.length + 2};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${relic.fresh ? 'New ' : ''}${TIER[relic.r]} relic</em></span>` : ''}</div>
-    ${scroll ? `<p class="epic">Recipe scroll: ${scroll}</p>` : ''}<button class="btn primary big" id="ok">Take it to the forge</button></div>`);
-  m.querySelector('#ok')!.addEventListener('click', () => { closeModal(m); go('forge'); render(); });
 }
 
 // ---------- forge ----------
@@ -2113,8 +1957,8 @@ function bind() {
   document.getElementById('mute')!.onclick = () => { setMuted(!isMuted()); render(); };
   document.getElementById('install')?.addEventListener('click', () => { installEvt?.prompt(); installEvt = null; render(); });
   if (tab === 'forge') bindForge(app);
-  app.querySelectorAll<HTMLButtonElement>('.node[data-rift]').forEach(b => b.onclick = () => { openRift = b.dataset.rift!; sfx('tap'); render(); });
-  document.getElementById('closesheet')?.addEventListener('click', () => { openRift = ''; render(); });
+  app.querySelectorAll<HTMLButtonElement>('.node[data-rift]').forEach(b => b.onclick = () => { pickRift(b.dataset.rift!); sfx('tap'); render(); });
+  document.getElementById('closesheet')?.addEventListener('click', () => { pickRift(''); render(); });
   document.getElementById('send')?.addEventListener('click', e => startRaid((e.currentTarget as HTMLElement).dataset.go!));
   document.getElementById('event')?.addEventListener('click', showEncounter);
   document.getElementById('fight')?.addEventListener('click', startClash);

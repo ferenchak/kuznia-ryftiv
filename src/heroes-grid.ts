@@ -80,9 +80,9 @@ function heroesSide(found: number) {
   const missing = F.show === 'all' && !F.tiers.size ? HEROES.filter(d => !have.has(d.id) && (F.cls === 'all' || d.cls === F.cls)) : [];
   const tiles: Tile[] = [
     // Class mark top left, power top right (a sword in it for the raid squad), name and level on the art.
-    ...owned.map(h => ({ open: `data-hero="${h.id}"`, tier: h.rarity,
+    ...owned.map((h, i) => ({ open: `data-hero="${h.id}"`, tier: h.rarity,
       label: `${TIER[h.rarity]} ${CLASSES[h.cls].name} ${h.name}, level ${h.lvl ?? 1}, power ${G.heroPower(h)}${t3.has(h.id) ? ', in raid squad' : ''}${G.onExped(h.id) ? ', away' : G.listed(h.id) ? ', listed' : ''}`,
-      art: `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h), 'g16-hero', '')}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: `hero t${h.rarity}`,
+      art: `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h), 'g16-hero', '')}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: `hero t${h.rarity}${!i && F.sort === 'power' && owned.length > 2 ? ' chief' : ''}`,
       fact: G.onExped(h.id) ? 'Away' : G.listed(h.id) ? 'Listed' : `Lv ${h.lvl ?? 1}`,
       mark: `${classMark(h.cls, CLASSES[h.cls].name, t3.has(h.id))}<span class="g17-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
     ...missing.map(d => ({ open: `data-lock="${d.id}"`, label: `${short(d.name)}, ${CLASSES[d.cls].name}, not found yet`, locked: true,
@@ -141,7 +141,7 @@ function heroCard(h: CHero) {
       <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
     <div class="hc16-info"><h2>${esc(short(h.name))}</h2>
       <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[h.rarity]}">${TIER[h.rarity]}</span><span>${c.name}</span><span>Power <b>${G.heroPower(h)}</b></span>${h.serial && h.src === 'pool' ? `<span>#${h.serial}</span>` : ''}${sq ? '<span class="sq">Raid squad</span>' : ''}${away ? '<span>On expedition</span>' : ''}</p>
-      <div class="hc16-lv"><span>Level <b>${l}</b> of ${cap}<small>+${G.growOf(h)} power a level</small></span>
+      <div class="hc16-lv"><span>Level <b>${l}</b> of ${Math.max(l, cap)}<small>+${G.growOf(h)} power a level</small></span>
         ${l >= cap ? `<button class="btn sm" data-act="hall">${S.bld?.hall ? 'Upgrade the Hall' : 'Build the Hall'}</button>`
           : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold} <i class="dust"></i>${cost.dust}</small></button>`}</div>
       ${G.superHTML(h)}

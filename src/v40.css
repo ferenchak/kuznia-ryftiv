@@ -85,3 +85,45 @@ button.stp-t:hover .stp-pic { box-shadow: 0 0 0 2px #c99a4b, 0 6px 14px #0008; }
   .fg.fg { align-items: stretch; } .fg-left { position: static; } .fg-right { grid-template-rows: auto auto 1fr; align-content: start; }
   .fg-cards { flex-wrap: wrap; max-height: 268px; overflow: hidden auto; scrollbar-width: thin; }
 }
+
+/* ---------- batch 2 ---------- */
+/* Gifts: today's box is the one large thing, on the light of its own; the week is a quiet row of days under it. */
+html body .gd .gd-day { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; min-height: 0; padding: 0 14px 14px; border: 0; border-radius: 16px; overflow: hidden; background: radial-gradient(60% 58% at 50% 44%, #6b4a86 0, #33264f 52%, #0000 100%), #171c2a; box-shadow: inset 0 0 0 1px #4b3f63; }
+.gd .gd-day.now { background: radial-gradient(62% 60% at 50% 44%, #b9843a 0, #5b3f2c 46%, #0000 100%), #1c1a22; box-shadow: inset 0 0 0 1px #8a6a34; }
+.gd-stand { grid-column: 1 / -1; position: relative; display: grid; place-items: end center; height: 168px; } .gd-stand::before { content: ''; position: absolute; bottom: 14px; left: 50%; width: 170px; height: 34px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, #000b, #0000); }
+.gd-stand .gd-box { background-image: url(/img/v40/gift-day.webp?v=1); position: relative; width: 190px; height: 190px; margin-bottom: -16px; } .gd-stand .gd-box.big { background-image: url(/img/v40/gift-big.webp?v=1); } .gd .gd-day:not(.now) .gd-stand .gd-box:not(.done) { filter: brightness(.8) saturate(.85); }
+.gd-day.now .gd-box:not(.open) { animation: gd-call 2.6s ease-in-out infinite; }
+.gd-day .btn[data-gift] { min-width: 112px; min-height: 52px; font-size: 17px; }
+.gd-road::before, .gd-road::after { bottom: 31px; }
+/* each day shows the best thing inside, so the days differ; only the seventh is a casket */
+.gd-road button { min-height: 66px; } .gd-pip { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 12px; background: #1b2233; box-shadow: inset 0 0 0 1.5px #46516b; } .gd-pip :is(.coin, .dust, svg, img) { width: 24px; height: 24px; }
+.gd-pip[data-k=key] { color: #ffc247; } .gd-pip[data-k=ore] { color: #b98cff; } .gd-road .now .gd-pip { background: #4a3517; box-shadow: inset 0 0 0 2px #ffc247; } .gd-road .got .gd-pip { filter: saturate(.3) brightness(.7); } .gd-road .at .gd-pip { box-shadow: inset 0 0 0 2px #ffd27a; }
+.gd-road li:last-child .gd-box { width: 54px; height: 54px; margin: 0 -7px 3px; }
+@media (max-height: 720px) { .gd-stand { height: 124px; } .gd-stand .gd-box { width: 146px; height: 146px; } .gd-road button { min-height: 60px; } }
+@media (prefers-reduced-motion: reduce) { .gd-day.now .gd-box { animation: none !important; } }
+
+/* Heroes: the strongest hero stands large in the hall, the rest of the guild around them; faces to find are a quiet frieze. */
+.gt.hero.chief { grid-column: span 2; grid-row: span 2; align-self: stretch; height: auto; aspect-ratio: 3 / 4; } .gt.hero.chief .gt-hit { position: absolute; inset: 0; } .gt.hero.chief .gt-art { height: 100%; aspect-ratio: auto; }
+.gt.hero.chief .gt-art, .hc16-stage.m3d:not(.on3d), .hc16-stage.lk { background: radial-gradient(70% 45% at 50% 100%, color-mix(in srgb, var(--tc, #55617a) 38%, #0000), #0000 72%), linear-gradient(#0c101a4d, #0c101a00 30% 62%, #0c101ad9), url(/art/v3/bg-heroes.webp?r=12) 50% 62% / cover no-repeat #141824; }
+html body .gt.hero.chief .g17-name { font-size: 20px; } .gt.hero.chief .g17-pw { font-size: 17px; } .gt.hero.chief .g17-top small { font-size: 15px; }
+.gt.hero.chief .g16-hero { top: 9%; height: 86%; }
+.hc16-stage.lk .hc16-art { filter: brightness(0) drop-shadow(0 0 1px #3fe6ff) drop-shadow(0 0 9px #3fe6ff88); }
+@media (max-width: 700px) { .hc16-stage.m3d, .hc16-stage.lk { width: 100%; max-width: none; } }
+
+/* The story player on a phone: the picture runs down behind the words, so nothing between them stands empty. */
+@media (max-width: 759px) and (orientation: portrait) {
+  .story-play { display: block; } .story-play .sp-stage { position: absolute; inset: 0 0 118px; } .story-play .sp-stage::after { height: 58%; background: linear-gradient(0deg, #070a12 3%, #070a12e6 34%, #070a1299 62%, #070a1200); }
+  .story-play .sp-foot { position: absolute; inset: auto 0 0; } .story-play .sp-text { min-height: 0; text-shadow: 0 0 3px #070a12, 0 1px 10px #070a12; }
+}
+/* a still picture held by a slow hand: it comes a little closer while its paragraph is read */
+.story-play .sp-poster { animation: sp-near 16s cubic-bezier(.2, .2, .4, 1) both; } @keyframes sp-near { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+/* Town plaques: names large enough to read at arm's length, a level only where it says something */
+@media (max-width: 480px) { .t3 .plaque b { font-size: 13px; } .t3 .tb { position: relative; } .t3 .tb::after { content: ''; position: absolute; inset: -8px -4px; } }
+/* one mark for "can grow now": the level itself turns gold; every other level is quiet slate */
+.t3 .t3l .plaque:not(.tapq) > i:not(.updot, .upg, .g38-ds) { background: #333d52; color: #e4e8f0; box-shadow: none; }
+.t3 .t3l .plaque:not(.tapq):has(> .updot, > .upg) > i:not(.updot, .upg, .g38-ds) { background: #e2b45c; color: #1a1206; }
+.t3 .t3l .plaque > i:not(.updot, .upg) ~ .updot { display: none; }
+@media (max-width: 640px) { .hc16-stage.m3d { height: min(32vh, 272px); } }
+/* the first hint of a run stands in the lower third, clear of the door and the foes */
+html body .holdrun .hr-top.r13.delve ~ .hr-hint { top: auto; bottom: 24%; max-width: min(84%, 420px); text-wrap: balance; }
