@@ -10,7 +10,7 @@
 @media (max-width: 480px) { .up-pic { width: 42px; height: 42px; } .up-pic img { width: 34px; height: 34px; } .gu-row.gu-row { grid-template-columns: auto minmax(0, 1fr); } .gu-row.gu-row .btn { grid-column: 1 / -1; width: 100%; } :is(.hu-row.c, .tl-row) .btn .ec-chips { flex-direction: column; align-items: stretch; gap: 3px; } :is(.hu-row.c, .tl-row) .btn { padding: 4px 8px; } }
 @media (prefers-reduced-motion: reduce) { .lit { animation: none !important; } }
 .hu-next { color: #8e96a8; white-space: nowrap; } .hu-next b { color: #3fe6ff; font-size: 15px; }
-.hu-luck { margin: 0 0 4px; font: 500 14px/1.3 var(--ui); color: #c3cad6; }
+
 .hu .hu-odds { gap: 4px 14px; margin-bottom: 8px; font-size: 13.5px; }
 @media (max-width: 480px) { .hu .hu-odds.hu-odds { display: grid; grid-template-columns: auto auto; justify-content: start; font-size: 14px; } .hu-odds.hu-odds i { display: block; width: 9px; height: 9px; } }
 @media (max-width: 480px) { .hu-row.c .hu-name { white-space: nowrap; gap: 5px; } .hu-row.c .hu-name > small { display: none; } .du-r small { font-size: 13px; } }

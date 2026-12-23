@@ -72,10 +72,6 @@
   
 
   
-
-  
-
-  
   
 }
 /* the Rift Heart toggle: a brass box drawn by us (the native box stayed white) */
@@ -130,7 +126,6 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 @media (max-width: 700px) {
   .forge { padding-bottom: 210px; }
 
-  
 }
 /* Town rail clear of the screen edge */
 @media (max-width: 700px) { .riftside.t3on .hubq.left { left: max(20px, env(safe-area-inset-left)); } }

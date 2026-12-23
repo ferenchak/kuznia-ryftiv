@@ -89,8 +89,6 @@
 .en-bar { height: 12px; border-radius: 6px; background: #0b0d14; border: 1px solid #343c4b; overflow: hidden; }
 .en-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff9a3c, #ffc247); }
 .btn .rg-ic { margin-right: 2px; }
-.holdpick .en-line { display: flex; align-items: center; gap: 6px; }
-.holdpick .en-line b { font: 700 15px var(--ui); color: var(--bone); }
 
 /* ---------- Minisol ---------- */
 .rg-bal { margin: 0; display: flex; align-items: center; gap: 8px; }

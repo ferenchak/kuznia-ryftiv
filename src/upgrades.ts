@@ -56,6 +56,9 @@ const fmt = (s: Stat, n: number) => `+${Math.round(n * STATS[s].per * 10) / 10}$
 /** Ten pips, each coloured by the quality its roll landed on (grey when not bought yet). */
 const pips = (h: EHero, s: Stat, cap: number) => { const n = h.up?.[s] ?? 0, q = h.uq?.[s] ?? '';
   return `<span class="hu-pips" aria-hidden="true">${Array.from({ length: STEP_MAX }, (_, i) => `<i class="${i < n ? 'on' : i >= cap ? 'gl' : ''}"${i < n && q[i] ? ` style="--pc:${QUALITY[+q[i]].color}"` : ''}></i>`).join('')}</span>`; };
+// The odds stay open or shut while the block is redrawn after a purchase.
+let oddsOpen = false;
+document.addEventListener('toggle', e => { const t = e.target as HTMLDetailsElement; if (t.classList?.contains('hu-more')) oddsOpen = t.open; }, true);
 /** The hero card's upgrade block: five stat rows, each with its progress and an Upgrade button with the cost on it. */
 // v37: each upgrade has its own small thing, rendered from the game's models. The thing is what gets struck when you buy.
 const PIC: Record<string, string> = { atk: 'v37/pw-blade', hp: 'v36/r-heart', crit: 'v37/up-lens', aspd: 'v37/pw-hammer', mspd: 'v37/up-boot', gold: 'v36/r-gold', dust: 'v36/r-dust', regen: 'v37/up-glass', cap: 'v36/r-energy', patrol: 'v37/pw-lantern', raid: 'v37/up-wheel' };
@@ -68,12 +71,12 @@ function struck(row: Element | null | undefined) {
 }
 export function heroUpgradeBlock(h: EHero): string {
   const S = cx().S(), cap = stepCap();
-  return `<div class="hu" data-hu="${h.id}"><p class="hu-luck">A lucky strike counts more:</p><p class="hu-odds" aria-label="Each upgrade rolls its quality: Normal 66%, Rare 24% counts double, Mythic 8% counts three times, Legendary 2% counts five times">${QUALITY.map(q => `<span style="--gc:${q.color}"><i></i>${q.name} ${q.k > 1 ? `×${q.k}, ` : ''}${q.w}%</span>`).join('')}</p>${(Object.keys(STATS) as Stat[]).map(s => {
+  return `<div class="hu" data-hu="${h.id}">${(Object.keys(STATS) as Stat[]).map(s => {
     const st = STATS[s], n = h.up?.[s] ?? 0, c = stepCheck(h, s);
     const cost = c.why === 'Max' ? '' : chips({ gold: c.cost.gold, dust: c.cost.dust, glass: c.glass }, { gold: S.gold, dust: S.dust ?? 0, glass: glassBalance() });
     return `<div class="hu-row c">${pic(s)}<span class="hu-name">${st.name} <b>${fmt(s, pts(h, s))}</b>${c.why === 'Max' ? '' : `<span class="hu-next"><span aria-label="to at least">→</span> <b>${fmt(s, pts(h, s) + 1)}</b></span>`}<small>${n}/${STEP_MAX}</small></span>${pips(h, s, cap)}
       <button class="btn sm hu-buy ${c.ok ? 'teal' : ''}" data-hu-buy="${s}" ${c.why === 'Max' || c.why === 'Away' ? 'disabled' : ''} aria-label="${c.why === 'Max' ? `${st.name} at max` : `Roll an upgrade for ${st.name.toLowerCase()}${c.glass ? `, past the Hall's cap of ${cap}` : ''}${c.why ? `. ${c.why}` : ''}`}">${c.why === 'Max' ? 'Max' : cost}</button></div>`;
-  }).join('')}</div>`;
+  }).join('')}<details class="hu-more" ${oddsOpen ? 'open' : ''}><summary>A lucky strike counts more</summary><p class="hu-odds" aria-label="Each upgrade rolls its quality: Normal 66%, Rare 24% counts double, Mythic 8% counts three times, Legendary 2% counts five times">${QUALITY.map(q => `<span style="--gc:${q.color}"><i></i>${q.name} ${q.k > 1 ? `×${q.k}, ` : ''}${q.w}%</span>`).join('')}</p></details></div>`;
 }
 /** Plays the reel for a bought step over the whole screen, then resolves. */
 export function upgradeReel(title: string, s: Stat, q: number, total: number, art = ''): Promise<void> {
@@ -177,8 +180,8 @@ export function upgradesSheet(start: UTab = 'heroes', heroId?: string) {
     const S = cx().S(), heroes = [...S.heroes].sort((a, b) => cx().heroPower(b) - cx().heroPower(a));
     const h = heroes.find(x => x.id === hid) ?? heroes[0]; hid = h?.id;
     const seg = (k: UTab, l: string) => `<button role="tab" class="${t === k ? 'on' : ''}" aria-selected="${t === k}" data-ut="${k}">${l}</button>`;
-    const inner = t === 'heroes' ? (h ? `<div class="up-heroes" role="listbox" aria-label="Hero">${heroes.slice(0, 16).map(x => `<button role="option" class="up-h ${x.id === hid ? 'on' : ''}" aria-selected="${x.id === hid}" data-uh="${x.id}" aria-label="${x.name}, power ${cx().heroPower(x)}">${cx().img(cx().heroArt(x), '', '')}<b>${cx().heroPower(x)}</b></button>`).join('')}</div>
-        <p class="up-who"><b>${h.name.split(',')[0]}</b><span>Power <b>${cx().heroPower(h)}</b></span></p>${heroUpgradeBlock(h)}` : '<p class="ec-line">No heroes yet.</p>')
+    const inner = t === 'heroes' ? (h ? `<div class="up-stage">${cx().img(cx().heroArt(h).replace(/^h-(.*?)(-sm)?$/, 'c-$1'), 'up-cut', '')}<p class="up-who"><b>${h.name.split(',')[0]}</b><span>Power <b>${cx().heroPower(h)}</b></span></p></div><div class="up-heroes" role="listbox" aria-label="Hero">${heroes.slice(0, 16).map(x => `<button role="option" class="up-h ${x.id === hid ? 'on' : ''}" aria-selected="${x.id === hid}" data-uh="${x.id}" aria-label="${x.name}, power ${cx().heroPower(x)}">${cx().img(cx().heroArt(x), '', '')}<b>${cx().heroPower(x)}</b></button>`).join('')}</div>
+        ${heroUpgradeBlock(h)}` : '<p class="ec-line">No heroes yet.</p>')
       : t === 'gear' ? (S.items.length ? `<ul class="gu-list">${[...S.items].sort((a, b) => itemPower(b) - itemPower(a)).map(gearRow).join('')}</ul><p class="hu-note">Each level adds 8% of the item's power. Missing ore can be paid with Minisol, ${ORE_GLASS} a piece.</p>` : '<p class="ec-line">Forge gear at the Furnace first.</p>')
       : `<ul class="tl-list">${TALENTS.map(talentRow).join('')}</ul>`;
     return `<div class="ec-body"><div class="up-seg" role="tablist" aria-label="Upgrades">${seg('heroes', 'Heroes')}${seg('gear', 'Gear')}${seg('talents', 'Talents')}</div>${inner}</div>`;

@@ -18,10 +18,11 @@ import { evAlert, fightAlert, loot, mapView, pickRift, raidAlert, raidDone, raid
 import { ART, LIVE_THUMB, cardHTML, heroArt, heroCut, img, itemImg, matImg } from './cards';
 import { ICON, TABS, TAB_NAME, svg, type Tab } from './icons';
 import { toast, type Gain } from './notices';
+import { runSetup } from './runsetup';
 import { glassIcon } from './econ';
 import { bookView, faqView, storyView } from './pages';
 import { S, dayKey, localDay, pick, rnd, save, type Daily, type Hero, type Item, uidGen } from './state';
-import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent, boltIcon } from './econ';
+import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent } from './econ';
 import { energyPill, tickEnergy, refreshEnergy, energy, energyCap, canRun, spendEnergy, addEnergy, msUntil, energySheet, regenMs, RUN_COST } from './energy';
 import { glassPill, premiumSheet, glassBalance, spendGlass } from './premium';
 import { heroStats, itemPower, upgradesSheet } from './upgrades';
@@ -1032,44 +1033,12 @@ function holdState() {
   }
   return h;
 }
-const heroHp = (h: Hero) => Math.round((100 + 4 * heroPower(h)) * KIT[h.cls].hp);
-const heroAtk = (h: Hero) => Math.round(10 + 0.6 * heroPower(h));
 const powerOf = (h: Hero) => POWERS[h.hid ?? COMMON_HERO[h.cls]] ?? POWERS[COMMON_HERO[h.cls]];
 function holdStart() {
-  if (holdRunning || document.querySelector('.holdpick')) return;
-  const hs = holdState();
-  const pool = runPool();
-  if (!pool.length) { toast('All your heroes are away. Wait for them to come back.', 'warn'); return; }
-  let lead = leadHero()!, depth = Math.min(hs.depth, Math.max(1, +(S.flags.lastDepth ?? hs.depth)));
-  const first = !hs.runs;
-  let mode: 'delve' | 'hold' | 'deep' = hs.mode === 'deep' && deepOpen() ? 'deep' : endlessOpen() ? (hs.mode === 'deep' ? 'delve' : hs.mode ?? 'delve') : 'delve';
-  const draw = () => {
-    const sel = lead, p = powerOf(sel), team = heroPower(sel), floor = mode === 'deep' ? deepDepth() : first ? 1 : depth, need = needPower(floor), short = teamShort(floor, team);
-    if (m) dropStages(m);
-    m.innerHTML = `<div class="panel holdpick"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>
-      <div class="hp-mode" role="radiogroup" aria-label="Mode" ${endlessOpen() || deepOpen() ? '' : 'hidden'}>${([['delve', 'Floor run', `${floorRooms(false)} rooms, a guardian in the last`, true], ['deep', 'Deep run', `${floorRooms(false, true)} rooms, far tougher`, deepOpen()], ['hold', 'Endless', 'Open field, no last room', endlessOpen()]] as [string, string, string, boolean][]).filter(x => x[3]).map(([k, n, sub]) => `<button role="radio" class="${mode === k ? 'on' : ''}" aria-checked="${mode === k}" data-m="${k}"><b>${n}</b><small>${sub}</small></button>`).join('')}</div>
-      <p class="hp-lead">${mode === 'delve' ? 'Move to dodge. Stop to attack. Clear the room, take the gate.' : mode === 'deep' ? `Fifty rooms, foes as on floor ${deepDepth()}.${(hs.deep ?? 0) ? ` Your best: room ${hs.deep}.` : ''} Clear it for two guild chests.` : 'Survive as long as you can. You keep what you pick up.'}</p>
-      ${first ? '' : `<p class="hp-need ${short > 1.02 ? 'low' : 'ok'}">${sel.name.split(',')[0]} has <b>${team}</b> power. ${mode === 'deep' ? 'The Deep run' : `Floor ${floor}`} asks for <b>${need}</b>${short > 1.02 ? `, so foes will be ${short >= 6 ? 'far too tough' : `${short.toFixed(1)} times tougher`}. Rare heroes grow fastest.` : '. You are strong enough.'}</p>`}
-      <div class="hp-sel t${sel.rarity}" style="--tc:${TIER_COLOR[sel.rarity]}"><span class="hp-art3d m3d">${img(heroCut(sel), 'hp-art', '')}</span>
-        <div><h3>${sel.name.split(',')[0]}</h3><p class="meta"><span>${TIER[sel.rarity]}</span><span>${CLASSES[sel.cls].name}</span><span>Power ${heroPower(sel)}</span></p>
-        <p class="hp-stats"><span>Health <b>${heroHp(sel)}</b></span><span>Attack <b>${heroAtk(sel)}</b></span></p>
-        <p class="hp-sp">${powImg(sel.hid, p.kind)}<b>${p.name}</b> ${p.text} <small>Every ${Math.max(3, p.cd - sel.rarity)}&nbsp;s.</small></p><p class="hp-atk">${KIT[sel.cls].atk}. ${p.passive}.</p></div></div>
-      <div class="hp-row" role="listbox" aria-label="Hero">${pool.slice(0, 16).map(h => `<button class="hp-h t${h.rarity} ${h === sel ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${heroPower(h)}" aria-selected="${h === sel}">${img(heroArt(h), '', '')}<b>${heroPower(h)}</b></button>`).join('')}</div>
-      ${first || mode === 'deep' ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, hs.depth) }, (_, i) => `<button class="dbtn ${i + 1 === depth ? 'on' : ''}" data-d="${i + 1}" aria-pressed="${i + 1 === depth}">${i + 1}</button>`).join('')}
-        <small>${hs.depth < 10 ? `Clear floor ${hs.depth}, or reach room ${REACH_OPEN} there three times, to open floor ${hs.depth + 1}.` : 'All floors open.'}</small></div>`}
-      <div class="hp-go"><span class="charges en-line">${boltIcon(18)}<b>${energy()}/${energyCap()}</b><small>${first ? 'First run is free' : `${RUN_COST} energy a run`}</small></span>
-        <button class="btn primary big" id="hgo">${canRun() || first ? (mode === 'delve' ? 'Enter the Rift' : mode === 'deep' ? 'Start the Deep run' : 'Start endless') : `${RUN_COST} energy in ${fmtLeft(msUntil())}`}</button></div></div>`;
-    bindArt(m);
-    const mu = heroModel(sel); if (mu) stage3d(m.querySelector<HTMLElement>('.hp-art3d')!, mu, { clip: 'idle', spin: 0.4, drag: false, tilt: 0.1, zoom: 2.2 });
-    m.querySelector('#hx')!.addEventListener('click', () => closeModal(m));
-    m.querySelectorAll<HTMLButtonElement>('[data-h]').forEach(b => b.onclick = () => {
-      lead = pool.find(x => x.id === b.dataset.h)!; hs.last = lead.id; save(); draw(); m.querySelector<HTMLElement>(`[data-h="${lead.id}"]`)?.focus(); });
-    m.querySelectorAll<HTMLButtonElement>('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m as 'delve' | 'hold' | 'deep'; hs.mode = mode; draw(); m.querySelector<HTMLElement>(`[data-m="${mode}"]`)?.focus(); });
-    m.querySelectorAll<HTMLButtonElement>('[data-d]').forEach(b => b.onclick = () => { depth = +b.dataset.d!; draw(); m.querySelector<HTMLElement>(`[data-d="${depth}"]`)?.focus(); });
-    m.querySelector('#hgo')!.addEventListener('click', () => { closeModal(m); if (!first && !canRun()) { energySheet({ practise: () => holdRun(lead, depth, true, false, mode) }); return; } holdRun(lead, first ? 1 : depth, false, first, mode); });
-  };
-  const m = modal(''); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
-  draw(); requestAnimationFrame(() => m.querySelector<HTMLElement>('#hgo')?.focus());
+  if (holdRunning) return;
+  if (!runPool().length) { toast('All your heroes are away. Wait for them to come back.', 'warn'); return; }
+  runSetup({ modal, closeModal, bindArt, hold: holdState, heroes: runPool, lead: leadHero, heroPower, superHTML: h => superHTML(h, false), endless: endlessOpen, deep: deepOpen, deepDepth, reachOpen: REACH_OPEN,
+    floorImg: d => ART(floorArt(d)), fmtLeft, start: (h, d, practice, first, mode) => { void holdRun(h, d, practice, first, mode); } });
 }
 // Classes that have a rigged 3D model in public/models/heroes (Meshy, with idle, run and attack clips).
 const HERO3D: HeroClass[] = ['smith', 'hacker', 'hunter', 'oracle', 'warden', 'medic', 'scout'];
