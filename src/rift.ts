@@ -1178,7 +1178,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if (s.pow === 'mill') PUT('mill', hue, s.x, s.y, 54, 108, Math.atan2(-s.vy, s.vx), 0, -age * 11); else PUT(s.pow, hue, s.x, s.y, s.h ?? 44, s.pow === 'harpoon' ? 130 : 66, yaw, Math.PI / 2, 0); }
     }
     const pfx = powerFx(reduced), hids = '#' + (lookOf(h.hid, h.sp.kind).hue.toString(16).padStart(6, '0'));
-    const gfx = guardFx(pfx, () => o.depth), in3d = () => !!r3?.hasPow; // v43: a guardian's blows in the hall's light
+    const gfx = guardFx(pfx, () => o.depth, reduced, () => pfx.list.length > 40), in3d = () => !!r3?.hasPow; // v43: a guardian's blows in the hall's light
     let shieldEnds = false;
     function useSuper() {
       if (paused || ended || P.spT > 0) return;
@@ -1738,7 +1738,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (ore !== hud.ore) { hud.ore = ore; oEl.querySelector('b')!.textContent = String(ore); oEl.setAttribute('aria-label', `${ore} ore`); }
       if (gEl && Math.round(bankGold) !== hud.gold) { hud.gold = Math.round(bankGold); gEl.querySelector('b')!.textContent = String(hud.gold); gEl.setAttribute('aria-label', `${hud.gold} gold banked`); }
       if (level !== hud.lv) { hud.lv = level; lvEl.textContent = `Lv ${level}`; }
-      if (rnEl && room !== hud.room) { hud.room = room; rnEl.textContent = EN ? `Wave ${room}` : `${Math.min(LAST, room)}/${LAST}`; if (nxEl) { const nk = room < LAST ? kindOf(room + 1) : ''; nxEl.textContent = room < LAST ? EN ? (kindOf(room) ? 'Guardian' : `${nextBig()} in ${HALL - room % HALL}`) : `Next: ${KIND_LABEL[nk] ?? 'Fight'}` : 'Last room'; nxEl.dataset.k = nk || 'fight'; } }
+      if (rnEl && room !== hud.room) { hud.room = room; rnEl.textContent = EN ? `Wave ${room}` : `${Math.min(LAST, room)}/${LAST}`; if (nxEl) { const nk = room < LAST ? kindOf(room + 1) : ''; nxEl.textContent = room < LAST ? EN ? (kindOf(room) ? kindOf(room) === 'boss' ? 'Guardian' : 'Mini-guardian' : `${nextBig()} in ${HALL - room % HALL}`) : `Next: ${KIND_LABEL[nk] ?? 'Fight'}` : 'Last room'; nxEl.dataset.k = nk || 'fight'; } }
       if (!delve && t > 60) supBtn.classList.add('nolabel');
       // The guardian's name and health across the top while one is alive.
       const boss = enemies.find(e => (e.d.boss || e.d.mini) && !e.dead);

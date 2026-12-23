@@ -2,7 +2,7 @@
 // browser look the whole style up again; with a dozen numbers in the air that was half of a frame's work on a phone.
 interface Word { cv: HTMLCanvasElement; w: number; h: number }
 const FINE = 3, CAP = 240, kept = new Map<string, Word>();
-let ready = false; void document.fonts?.load('700 20px "Chakra Petch"').then(() => { ready = true; kept.clear(); }, () => { ready = true; });
+let ready = !document.fonts; void document.fonts?.load('700 20px "Chakra Petch"').then(() => { ready = true; kept.clear(); }, () => { ready = true; });
 
 /** Draws `txt` centred on x with its baseline on y. Sizes in the canvas's own units. */
 export function word(ctx: CanvasRenderingContext2D, txt: string, x: number, y: number, size: number, fill: string, stroke: string, line: number) {

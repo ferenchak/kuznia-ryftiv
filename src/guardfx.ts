@@ -8,16 +8,17 @@ export const guardHue = (depth: number) => HUES[(depth - 1) % HUES.length];
 type Body = At & { dead?: boolean; dig?: number; d: { r: number; mini?: boolean } };
 const c01 = (v: number) => Math.max(0, Math.min(1, v));
 
-export function guardFx(fx: PowerFx, depth: () => number) {
+/** `calm`: reduced motion, stone stands still. `full`: so much light is up already that a mark gets one stone, not three. */
+export function guardFx(fx: PowerFx, depth: () => number, calm: () => boolean, full: () => boolean) {
   const G = { get hue() { return guardHue(depth()); } }, up = (e: Body) => !e.dead && !(e.dig! > 0);
   /** one fang of stone, out in a blink, then it sinks back */
-  const fang = (x: number, y: number, size: number, life: number, i: number, delay = 0) => { const hue = G.hue; fx.add(life, (k, t, put) => { const u = c01(t / 0.09) * (1 - c01((k - 0.6) / 0.4)); put('spike', hue, x, y, 0, size * u, i * 1.7, 0.16 * Math.sin(i * 2.3), 0.16 * Math.cos(i * 1.9)); }, delay); };
+  const fang = (x: number, y: number, size: number, life: number, i: number, delay = 0) => { const hue = G.hue; fx.add(life, (k, t, put) => { const u = calm() ? 1 : c01(t / 0.09) * (1 - c01((k - 0.6) / 0.4)); put('spike', hue, x, y, 0, size * u, i * 1.7, 0.16 * Math.sin(i * 2.3), 0.16 * Math.cos(i * 1.9)); }, delay); };
   return {
     fang,
     /** it draws its next blow: the circle it stands in while the mark on the floor is young */
     tell: (e: Body, life: number) => fx.circle(e, e.d.r * 2.1, G.hue, life + 0.15, 14, () => up(e)),
     /** the floor breaks where a mark was */
-    crag: (x: number, y: number, r: number, i: number) => { for (let j = 0; j < 3; j++) { const a = i + j * 2.1, d = j ? r * 0.55 : 0; fang(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (j ? 1.1 : 1.7), 0.7, i + j, j * 0.03); } },
+    crag: (x: number, y: number, r: number, i: number) => { for (let j = 0; j < (full() ? 1 : 3); j++) { const a = i + j * 2.1, d = j ? r * 0.55 : 0; fang(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (j ? 1.1 : 1.7), 0.7, i + j, j * 0.03); } },
     /** a body or a fist comes down */
     slam: (e: At, r: number) => { const o = { x: e.x, y: e.y }; fx.wall(o, 'burst', r * 1.25, 0, G.hue, 0.5); fx.wall(o, 'thorn', r, 62, G.hue, 0.55); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + 0.3; fang(o.x + Math.cos(a) * r * 0.8, o.y + Math.sin(a) * r * 0.72, 58 + i * 7 % 22, 0.65, i, 0.05); } },
     /** half its health is gone: it calls out, and carries its fire from then on */

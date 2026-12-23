@@ -49,7 +49,7 @@ const TICK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke
 /** v43: one line under the rail says what a chest holds and how far it is. The next chest first; a tap on another asks for that one. */
 function chestLine(f: RsFloor, c?: RsChest) {
   const left = c ? c.at - f.best : 0;
-  return `<p class="rs-cl ${c?.state ?? ''}" aria-live="polite">${!c ? 'Every chest of this floor is open.' : `<b>${c.state === 'ready' ? 'Yours' : c.state === 'done' ? 'Taken' : f.best ? `${left} ${left === 1 ? 'room' : 'rooms'} to go` : `Room ${c.at}`}</b><span class="rs-vh">${esc(c.what)}</span><span aria-hidden="true">${c.brings}</span>`}</p>`;
+  return `<p class="rs-cl ${c?.state ?? ''}" aria-live="polite">${!c ? 'Every chest of this floor is open.' : `<b>${c.state === 'ready' ? 'Yours' : c.state === 'done' ? 'Taken' : f.best ? `${left} ${left === 1 ? 'room' : 'rooms'}` : `Room ${c.at}`}</b><span class="rs-vh">${esc(c.what)}</span><span aria-hidden="true">${c.brings}</span>`}</p>`;
 }
 // The ten-room first run can only reach the chests at rooms 5 and 10: the rail shows those two, at half and full.
 function rail(f: RsFloor, first = false) {
