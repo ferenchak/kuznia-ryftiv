@@ -6,6 +6,7 @@ import { POWERS, shortName, TIER, TIER_COLOR, type HeroClass, type Power, type T
 import { closeBtn, pipsHTML, sheet } from './grid';
 import { chips } from './econ';
 import { lookOf } from './powerfx';
+import { GIFTS, isLegend } from './legends';
 import { openSkills, RAISE_BASE, RAISE_COST, SKILLS, skillsOf, SUPER_STEP, TIER_POW } from './skills';
 import { sfx } from './sound';
 import { track } from './analytics';
@@ -18,9 +19,11 @@ const lock = () => G.svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path
 /** the hero whose newest skill was opened a moment ago: that rung lights up once */
 let fresh: { id: string; at: number } | null = null;
 
+/** v44: the gift only this Legend has. Empty for every other hero. */
+export const giftHTML = (hid?: string) => isLegend(hid) ? `<section class="gift44" style="--gc:${GIFTS[hid].col}" aria-label="Gift"><img src="/img/v44/lg-${hid}.webp" alt="" width="96" height="96"><div><h3>${GIFTS[hid].name}</h3><p>${GIFTS[hid].text}</p><small>A gift no other hero can learn</small></div></section>` : '';
 export function skillLadder(h: CHero, tryIt = true) {
   const sp = powerOf(h), open = openSkills(h.rarity), lit = fresh?.id === h.id && Date.now() - fresh.at < 1500;
-  return `<section class="sk" aria-label="Skills"><div class="sk-h"><h3>Skills</h3><span>${h.id ? `${open} of ${SKILLS} open` : `${SKILLS} to open`}</span><button class="sk-why" data-rarity-why>What rarity gives</button></div>
+  return `${giftHTML(h.hid)}<section class="sk" aria-label="Skills"><div class="sk-h"><h3>Skills</h3><span>${isLegend(h.hid) ? `All ${SKILLS} open from the start` : h.id ? `${open} of ${SKILLS} open` : `${SKILLS} to open`}</span><button class="sk-why" data-rarity-why>What rarity gives</button></div>
     <ol>${list(h).map((s, i) => { const on = s.at <= h.rarity, cd = Math.max(3, sp.cd - h.rarity);
       return `<li class="${on ? 'on' : 'off'} sk-${s.kind}${lit && s.at === h.rarity ? ' new' : ''}" style="--tc:${TIER_COLOR[s.at]}"><span class="sk-i" aria-hidden="true">${pic(s.pic)}</span>
         <div><b>${s.name}</b><p>${s.text}${s.kind === 'super' ? ` <span>Every ${cd}\u00a0s.</span>` : ''}</p>${on ? '' : `<small>${lock()}Opens at ${TIER[s.at]}</small>`}</div>
@@ -30,7 +33,7 @@ export function skillLadder(h: CHero, tryIt = true) {
 export function skillLine(h: CHero) {
   const sp = powerOf(h), l = list(h), on = l.filter(s => s.at <= h.rarity && s.kind !== 'super' && s.kind !== 'trait'), next = l.find(s => s.at > h.rarity);
   return `<div class="super"><span class="sp-ic pic" aria-hidden="true">${pic(l[0].pic)}</span><div><b>${sp.name}</b><p>${sp.text}</p><small><span>Every ${Math.max(3, sp.cd - h.rarity)}\u00a0s</span><span>${sp.passive}</span></small></div>
-    ${on.length ? `<ul class="sk-line">${on.map(s => `<li style="--tc:${TIER_COLOR[s.at]}">${pic(s.pic)}${s.name}</li>`).join('')}</ul>` : next ? `<p class="sk-next">At ${TIER[next.at]} this hero also learns ${next.name}.</p>` : ''}</div>`;
+    ${on.length || isLegend(h.hid) ? `<ul class="sk-line">${isLegend(h.hid) ? `<li class="lg" style="--tc:${GIFTS[h.hid].col}"><img src="/img/v44/lg-${h.hid}.webp" alt="" width="44" height="44">${GIFTS[h.hid].name}</li>` : ''}${on.map(s => `<li style="--tc:${TIER_COLOR[s.at]}">${pic(s.pic)}${s.name}</li>`).join('')}</ul>` : next ? `<p class="sk-next">At ${TIER[next.at]} this hero also learns ${next.name}.</p>` : ''}</div>`;
 }
 
 // ---------- raising a hero to the next rarity ----------
@@ -77,5 +80,6 @@ export function rarityPage(at?: number) {
   sheet('rar', () => `${closeBtn()}<div class="sh16-body rar"><h2>What rarity gives</h2><p class="sh16-line">The same hero can be of any rarity. Each step opens one more skill, adds power at once and makes every level count for more.</p>
     <ol>${TIER.map((n, i) => `<li class="${at === i ? 'me' : ''}" style="--tc:${TIER_COLOR[i]}"><div class="rar-t">${pipsHTML(i)}<b>${n}</b><span>${openSkills(i)} skills</span></div><p>${opens[i]}</p>
       <p class="rar-n"><span>${i ? `+${TIER_POW[i] + RAISE_BASE * i} power` : 'Base power'}</span><span>+${G.growOf({ rarity: i })} a level</span><span>${i ? `Superpower ${Math.round(SUPER_STEP * i * 100)}% harder` : 'Base superpower'}</span></p></li>`).join('')}</ol>
-    <p class="sh16-line">Raids have sealed ways with the best prizes, and each opens only for a hero of a set rarity. Raise a hero with two others of the same rarity, or one copy of the same hero.</p></div>`, () => { /* nothing to wire */ });
+    <p class="sh16-line">Raids have sealed ways with the best prizes, and each opens only for a hero of a set rarity. Raise a hero with two others of the same rarity, or one copy of the same hero.</p>
+    <p class="sh16-line">The seven Legends stand apart. They come only out of a Hero chest, are Legendary from the first day, and each has a gift no other hero can learn.</p></div>`, () => { /* nothing to wire */ });
 }

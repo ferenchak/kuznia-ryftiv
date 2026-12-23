@@ -2,6 +2,7 @@
 // from another trade, one a little weaker than your hero, one even, one stronger. Winning pays gold, dust and renown;
 // the third win of a day pays a Guild key, so duels feed the Hero chest.
 import { G, type CHero } from './ctx';
+import { isLegend } from './legends';
 import { shortName, CLASSES, HEROES, POWERS, TIER_COLOR, type HeroDef, type Power, type Tier } from './data';
 import { lookOf, rivalText } from './powerfx';
 import { track } from './analytics';
@@ -26,12 +27,12 @@ export function duelState(): DuelState {
 export const rankOf = (r: number) => { let i = 0; while (i + 1 < RANKS.length && r >= RANKS[i + 1][0]) i++; return { i, name: RANKS[i][1], from: RANKS[i][0], to: RANKS[i + 1]?.[0] }; };
 function reroll(me: CHero) {
   const d = duelState(), rnd = G.seeded(`duel${d.seed = (d.seed ?? Math.floor(Math.random() * 1e6)) + 1}`), out: DuelState['picks'] = [], cls = new Set<string>([me.cls]);
-  for (let i = 0; i < 3; i++) { let h = HEROES[0]; for (let k = 0; k < 40; k++) { h = HEROES[Math.floor(rnd() * HEROES.length)]; if (!cls.has(h.cls) && h.rarity <= 1 + i + Math.floor(rankOf(d.renown).i / 2)) break; } cls.add(h.cls); out.push({ hid: h.id, m: MULT[i], g: Math.floor(rnd() * GUILDS.length) }); }
+  for (let i = 0; i < 3; i++) { let h = HEROES[0]; for (let k = 0; k < 40; k++) { h = HEROES[Math.floor(rnd() * HEROES.length)]; if (!cls.has(h.cls) && (isLegend(h.id) ? i === 2 && rankOf(d.renown).i >= 3 : h.rarity <= 1 + i + Math.floor(rankOf(d.renown).i / 2))) break; } cls.add(h.cls); out.push({ hid: h.id, m: MULT[i], g: Math.floor(rnd() * GUILDS.length) }); }
   d.picks = out; G.save();
 }
 export function rivals(me: CHero): Rival[] {
   const d = duelState(); if (!d.picks?.length || d.picks.some(p => HEROES.find(h => h.id === p.hid)?.cls === me.cls)) reroll(me); const pw = G.heroPower(me);
-  return d.picks!.map(p => { const def = HEROES.find(h => h.id === p.hid) ?? HEROES[0]; return { hid: def.id, def, sp: POWERS[def.id], tier: def.rarity as Tier, power: Math.max(8, Math.round(pw * p.m)), m: p.m, guild: GUILDS[p.g % GUILDS.length], stake: p.m < 1 ? 12 : p.m > 1 ? 30 : 20, gold: Math.round((p.m < 1 ? 40 : p.m > 1 ? 110 : 70) * (1 + rankOf(d.renown).i * 0.2)), dust: p.m < 1 ? 4 : p.m > 1 ? 12 : 8 }; });
+  return d.picks!.map(p => { const def = HEROES.find(h => h.id === p.hid) ?? HEROES[0]; return { hid: def.id, def, sp: POWERS[def.id], tier: (isLegend(def.id) ? 4 : Math.min(3, def.rarity + (p.m > 1 ? 1 : 0))) as Tier, power: Math.max(8, Math.round(pw * p.m)), m: p.m, guild: GUILDS[p.g % GUILDS.length], stake: p.m < 1 ? 12 : p.m > 1 ? 30 : 20, gold: Math.round((p.m < 1 ? 40 : p.m > 1 ? 110 : 70) * (1 + rankOf(d.renown).i * 0.2)), dust: p.m < 1 ? 4 : p.m > 1 ? 12 : 8 }; });
 }
 
 const lossOf = (m: number) => m < 1 ? 14 : m > 1 ? 6 : 10;

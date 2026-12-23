@@ -1,0 +1,11 @@
+/* v44: the Legends. A frame of their own (a brass band with cut corners, not a brighter rarity colour) and the picture
+   of the gift on it, so a Legend is told from a hero raised to Legendary at a glance. */
+.gt.lg44::after { content: ''; position: absolute; inset: 4px; z-index: 2; pointer-events: none; border: 2px solid #e8c26a; clip-path: polygon(0 0, 26% 0, 26% 6px, 74% 6px, 74% 0, 100% 0, 100% 26%, calc(100% - 6px) 26%, calc(100% - 6px) 74%, 100% 74%, 100% 100%, 74% 100%, 74% calc(100% - 6px), 26% calc(100% - 6px), 26% 100%, 0 100%, 0 74%, 6px 74%, 6px 26%, 0 26%); }
+.gt.lg44.locked::after { border-color: #8f7a48; }
+.lg44-m { position: absolute; right: 6px; top: 36px; z-index: 3; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #e8c26a; background: #10141d; }
+.locked .lg44-m { border-color: #8f7a48; }
+.hg44-h { margin: 26px 0 12px; } .hg44-h h3 { margin: 0; font: 700 24px/1.1 var(--display); color: #f3ead8; } .hg44-h p { margin: 4px 0 0; max-width: 60ch; font-size: 15px; line-height: 1.45; color: #b9c2d3; }
+.gift44 { position: relative; display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; align-items: center; margin: 0 0 14px; padding: 14px; text-align: left; border: 2px solid #e8c26a; border-radius: 4px 18px 4px 18px; background: radial-gradient(120% 150% at 0 50%, color-mix(in srgb, var(--gc) 34%, #10141d), #10141d 70%); }
+.gift44 img { width: 88px; height: 88px; border-radius: 4px 14px 4px 14px; } .gift44 h3 { margin: 0; font: 700 22px/1.1 var(--display); color: #fff; }
+.gift44 p { margin: 5px 0 6px; font-size: 15px; line-height: 1.42; color: #dfe5ef; } .gift44 small { font: 600 13px var(--ui); color: #e8c26a; }
+.sk-line li.lg { color: #ffe3a0; }

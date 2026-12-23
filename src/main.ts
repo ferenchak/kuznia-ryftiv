@@ -4,7 +4,7 @@ import './style.css';
 import { crisp } from './crisp';
 import { growSheet, landSheet, planSheet, plotSheet, opensHTML, stripHTML, type Goal, type Need, type Opens, type Plan, type Row as GrowRow, type Wells } from './grow';
 import {
-  CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
+  CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, type HeroDef, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
   RARITY, RARITY_COLOR, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type El, type HeroClass, type Rarity, type Tier,
   LAND,
 } from './data';
@@ -27,6 +27,8 @@ import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent } from './
 import { energyPill, tickEnergy, refreshEnergy, energy, energyCap, canRun, spendEnergy, addEnergy, msUntil, energySheet, regenMs, RUN_COST } from './energy';
 import { glassPill, premiumSheet, glassBalance, spendGlass } from './premium';
 import { artsOf, TIER_POW } from './skills';
+import { giftHTML } from './skillview';
+import { chestWeight, drawHero, isLegend, LEGENDS, REST } from './legends';
 import { skillLine } from './skillview';
 import { ladderHTML, startWave, waveDone } from './endless';
 import { melt, meltBtn, meltFor, meltHTML, meltText } from './refine';
@@ -52,6 +54,7 @@ import './story36.css';
 import './up37.css';
 import './v40.css';
 import './v42.css';
+import './v44.css';
 import { storyPlayer, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
@@ -1100,7 +1103,7 @@ async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: bool
 }
 // v37: a duel. The rival's numbers come from the same rules as a player's hero of that trade and power.
 const DUEL: DuelDeps = { hero: () => leadHero() as Hero | undefined, pool: () => runPool(), pick: h => { holdState().last = h.id; save(); render(); }, fight: (h, r) => { void duelRun(h as Hero, r); } };
-const runHero = (h: Hero) => ({ hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + bl('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * bl('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul, arts: artsOf(h), perk: perkOf(S.items.find(i => i.id === (h.gear ?? {}).weapon)) ?? undefined });
+const runHero = (h: Hero) => ({ hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + bl('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * bl('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul, arts: artsOf(h), legend: isLegend(h.hid) ? h.hid : undefined, perk: perkOf(S.items.find(i => i.id === (h.gear ?? {}).weapon)) ?? undefined });
 async function duelRun(h: Hero, r: Rival) {
   if (holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('duel_started', { hero: h.hid ?? h.cls, rival: r.hid });
   try {
@@ -1347,7 +1350,7 @@ function offers(): Offer[] {
   // Other guilds sell up to Rare. Mythic and Legendary heroes only ever come out of chests, from the fixed pool.
   const tierOf = () => { const x = r(); return (x < .6 ? 0 : x < .9 ? 1 : 2) as Tier; };
   // Eight different heroes a day: shuffle the roster with the day's seed and take the first eight.
-  const deck = HEROES.map(d => ({ d, k: r() })).sort((a, b) => a.k - b.k).map(x => x.d);
+  const deck = REST.map(d => ({ d, k: r() })).sort((a, b) => a.k - b.k).map(x => x.d);
   return Array.from({ length: 8 }, (_, i) => {
     const d = deck[i], t = tierOf();
     const hero: Hero = { id: `o${i}-${dayKey()}`, src: 'market', hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4) };
@@ -1467,10 +1470,10 @@ function chestsView() { return vaultView(); }
 
 // How many of each hero, at each tier, the 10,000 chests hold on average: tier pool times the hero's share of the roster weights.
 function oddsTable() {
-  const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]), sum = w.reduce((a, b) => a + b, 0);
-  const f = (n: number) => { const p = n / 100; return p >= 1 ? p.toFixed(1) + '%' : p >= 0.01 ? p.toFixed(2) + '%' : p.toFixed(3) + '%'; };
+  const sum = REST.reduce((a, d) => a + chestWeight(d), 0), share = (d: HeroDef, t: number) => t === 4 ? (isLegend(d.id) ? 1 / LEGENDS.length : 0) : isLegend(d.id) ? 0 : chestWeight(d) / sum;
+  const f = (n: number) => { const p = n / 100; return !p ? '–' : p >= 1 ? p.toFixed(1) + '%' : p >= 0.01 ? p.toFixed(2) + '%' : p.toFixed(3) + '%'; };
   return `<p class="muted">Chance per Bridge key chest of each hero at each tier.</p><div class="otable" role="table"><div class="orow oh" role="row"><span role="columnheader">Hero</span>${TIER.map((t, i) => `<span role="columnheader" style="color:${TIER_COLOR[i]}">${t}</span>`).join('')}</div>
-    ${HEROES.map((d, j) => `<div class="orow" role="row"><span role="cell">${d.name.split(',')[0]}</span>${HERO_POOL.map(n => `<span role="cell">${f(n * w[j] / sum)}</span>`).join('')}</div>`).join('')}</div>`;
+    ${[...LEGENDS, ...REST].map(d => `<div class="orow" role="row"><span role="cell">${d.name.split(',')[0]}</span>${HERO_POOL.map((n, t) => `<span role="cell">${f(n * share(d, t))}</span>`).join('')}</div>`).join('')}</div>`;
 }
 
 // v27b (owner, 2026-12-15): three chests instead of one.
@@ -1517,15 +1520,14 @@ async function openHeroChest() {
   const reelT = TIER.map((n, i) => ({ name: n, color: TIER_COLOR[i], w: S.pool[i] + (i === rar ? 1 : 0) })).slice(LO);
   const firstPaid = paid && !S.flags.paidChest; if (paid) S.flags.paidChest = true;
   S.hearts++;
-  const def = (() => { const w = HEROES.map(d => [6, 3, 2, 1][d.rarity]); let y = rnd() * w.reduce((a, b) => a + b, 0);
-    for (let i = 0; i < HEROES.length; i++) { if (y < w[i]) return HEROES[i]; y -= w[i]; } return HEROES[0]; })();
+  const def = drawHero(rar, rnd);
   // v28 (owner): a hero from a Hero chest cannot be traded for 30 days.
   const hero: Hero = { id: uidGen(), hid: def.id, cls: def.cls, name: def.name, rarity: rar, base: 10 + rar * 6 + def.rarity * 2 + Math.floor(rnd() * 4), src: 'pool', serial, lockUntil: Date.now() + 30 * 864e5 };
   // the hero is in the guild before the show starts: closing the page halfway through loses nothing
   S.heroes.push(hero); milestones(); save();
   const o = await chestCeremony(reelT, rar - LO, 'hero');
-  lootSheet('hero', o, `<h2 style="--rc:${TIER_COLOR[rar]}"><small>${TIER[hero.rarity]} hero</small>${def.name}</h2><div class="lt lt-card" style="--rc:${TIER_COLOR[rar]}">${cardHTML(hero, hero.base, 'big')}</div>
-    <p class="lt-line">${firstPaid ? 'The key turns like it was cut for this lock alone.' : def.line}</p><div class="lt-row"><span class="lt lt-i">${img('heart-sm', 'mimg')}<b>+1</b><small>Rift Heart</small></span></div>
+  lootSheet('hero', o, `<h2 style="--rc:${TIER_COLOR[rar]}"><small>${isLegend(def.id) ? 'A Legend, one of seven' : `${TIER[hero.rarity]} hero`}</small>${def.name}</h2><div class="lt lt-card" style="--rc:${TIER_COLOR[rar]}">${cardHTML(hero, hero.base, 'big')}</div>
+    <p class="lt-line">${firstPaid ? 'The key turns like it was cut for this lock alone.' : def.line}</p>${giftHTML(def.id)}<div class="lt-row"><span class="lt lt-i">${img('heart-sm', 'mimg')}<b>+1</b><small>Rift Heart</small></span></div>
     <div class="lt-go">${againBtn('hero')}<button class="btn ${againBtn('hero') ? 'ghost' : 'primary'} big" id="ok">Add to squad</button></div>`);
 }
 const ITEM_W = [60, 30, 9, 1]; // gear chest: Common, Rare, Mythic, Legendary pieces

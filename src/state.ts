@@ -1,5 +1,6 @@
 // The save: its shape, a fresh one, loading it with every fix older saves need, and writing it back.
 // S is one object for the whole session: change its fields, never replace it.
+import { isLegend } from './legends';
 import { HEROES, HERO_POOL, type BId, type HeroClass, type Rarity, type Tier } from './data';
 import { type EconState } from './econ';
 export interface Hero { id: string; lvl?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
@@ -69,6 +70,8 @@ if (!S.flags.tiers) {
   for (const h of S.heroes) h.rarity = ([0, 2, 3, 4][h.rarity] ?? 0) as Tier;
   S.pool = [...HERO_POOL]; S.flags.tiers = true;
 }
+// v44: the seven Legends are always Legendary; a save that has one from before keeps the hero and gets the rarity.
+if (!S.flags.legends) { for (const h of S.heroes) if (isLegend(h.hid) && h.rarity < 4) { h.base += (4 - h.rarity) * 6; h.rarity = 4; S.flags.legendGift = true; } S.flags.legends = true; }
 // Saves from before the Guild/pool split: the pool counts only heroes drawn with bought keys.
 if (!S.flags.pool2) {
   S.pool = HERO_POOL.map((n, t) => n - S.heroes.filter(h => h.src === 'pool' && h.rarity === t).length);

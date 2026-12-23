@@ -68,7 +68,7 @@ function oddsSheet() {
   sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Pool and rules</h2>
     <h3 class="sh28-h">Hero chest</h3>
     <p class="sh16-line">One Hero chest for everyone. It holds one hero, drawn from a fixed public pool of 10,000 that is never refilled: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each tier is what is left of it in the pool.</p>
-    <p class="sh16-line">A higher tier starts stronger and gains more with every level.</p>
+    <p class="sh16-line">A Legendary draw is always one of the seven Legends. They come from nowhere else, and each has a gift no other hero can learn. Every other hero can still be raised up to Legendary.</p>
     <div class="pool vh16-pool">${poolOdds().map(o => `<div class="prow" style="--rc:${o.color}"><b>${o.name}</b><span class="pbar"><i style="width:${o.left / o.of * 100}%"></i></span><small>${o.left.toLocaleString('en')} left</small><em>${pct(o.pct)}%</em></div>`).join('')}</div>
     <p class="sh16-line">${HERO_KEYS} Guild keys or one Bridge key open it. The first guardian of floor 3 you drive back also gives one free. A hero from a Hero chest cannot be traded for 30 days.</p>
     <h3 class="sh28-h">Supply chests</h3>
