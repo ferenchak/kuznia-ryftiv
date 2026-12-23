@@ -1581,7 +1581,7 @@ interface Opened { mouth: { x: number; y: number } | null; end(): void }
 function chestCeremony(tiers: { name: string; color: string; w: number }[], rar: number, kind: ChestKind): Promise<Opened> {
   const ov = document.createElement('div'); ov.className = `co-ov co-${kind}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening the ${CHEST_NAME[kind].toLowerCase()}`);
   ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><div class="co-3d35" aria-hidden="true"></div><p class="co-kind">${CHEST_NAME[kind]}</p><div class="co-stage"><span class="co-rays" aria-hidden="true"></span><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
-    <img class="co-chest co-shut" src="/img/v38/chest-${kind}.webp?v=2" alt=""><img class="co-chest co-open" src="/img/v38/chest-${kind}-open.webp?v=2" alt=""><span class="co-beam" aria-hidden="true"></span></div>
+    <img class="co-chest co-shut" src="/img/v44/chest-${kind}.webp" alt=""><img class="co-chest co-open" src="/img/v44/chest-${kind}-open.webp" alt=""><span class="co-beam" aria-hidden="true"></span></div>
     <div class="co-foot"><div class="co-reel"></div><p class="co-tier" aria-live="polite"></p></div>`;
   document.body.appendChild(ov); app.inert = true;
   const st = ov.querySelector<HTMLElement>('.co-stage')!, col = tiers[rar].color;
@@ -1914,7 +1914,7 @@ function bind() {
     buildingSheet(id);
   });
   document.getElementById('hordiy')?.addEventListener('click', () => { sfx('tap'); hordiy(); });
-  if ((tab === 'rift' || tab === 'chests') && !warmed.has(tab)) { warmed.add(tab); const set = tab === 'rift' ? 'foes' : 'chests'; setTimeout(() => void import('./foes3d').then(m => m.warmFoes(set, [heroCh() && 40, S.bkeys && gearCh() && 41, S.bkeys && resCh() && 42].filter(n => !!n) as number[])), 1200); } // the next scene's files, ahead of the tap
+  if ((tab === 'rift' || tab === 'chests') && !warmed.has(tab)) { warmed.add(tab); const t = tab; setTimeout(() => void (t === 'rift' ? import('./foes3d').then(m => m.warmFoes('foes')) : import('./chest35').then(m => m.warmChest())).catch(() => {}), 900); } // the next scene's files, ahead of the tap
   if (tab === 'rift') bindRiftScreen(); // v17: the tunnel row binds its own taps (riftscreen.ts)
   document.getElementById('gate-up')?.addEventListener('click', () => buildingSheet('gate'));
   app.querySelectorAll<HTMLButtonElement>('[data-ava]').forEach(b => b.onclick = () => { S.avatar = b.dataset.ava; save(); sfx('equip'); render(); });
