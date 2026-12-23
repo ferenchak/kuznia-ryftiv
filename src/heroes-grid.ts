@@ -76,7 +76,7 @@ function gearSide() {
   </section>`;
 }
 
-const giftMark = (id: keyof typeof GIFTS) => `<img class="lg44-m" src="/img/v44/lg-${id}.webp" alt="" width="30" height="30" loading="lazy">`;
+const giftMark = (id: keyof typeof GIFTS) => `<img class="lg44-m" src="/img/v44/lg-${id}.webp?v=1" alt="" width="30" height="30" loading="lazy">`;
 function heroesSide(found: number) {
   const S = G.S, t3 = new Set(G.top3().map(h => h.id));
   const owned = S.heroes.filter(h => (!F.tiers.size || F.tiers.has(String(h.rarity))) && (F.cls === 'all' || h.cls === F.cls));

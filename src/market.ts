@@ -84,7 +84,7 @@ export function marketView() {
   const keyAct = capLeft <= 0 ? 'All 10 bought' : S.wallet ? `${DEVNET_KEY_PRICE} devnet SOL` : 'Connect wallet';
   const chev = G.svg('<path d="M9 5l7 7-7 7"/>', 16);
   const keyTile = `<button class="mk16-pr key" id="buykey-chain" ${capLeft <= 0 ? 'disabled' : ''} aria-label="Bridge key, ${DEVNET_KEY_PRICE} devnet SOL. ${capLeft <= 0 ? 'You bought all 10' : S.wallet ? 'Buy one' : 'Connect a wallet to buy one'}">
-    <span class="mk16-pi"><img class="g16-item" src="/img/v44/r-bridge.webp" alt=""></span>
+    <span class="mk16-pi"><img class="g16-item" src="/img/v44/r-bridge.webp?v=1" alt=""></span>
     <span class="mk16-pt"><b>Bridge key</b><small class="act">${capLeft > 0 ? '<i class="sol-ic" aria-hidden="true"></i>' : ''}${keyAct}</small></span>${chev}</button>`;
   const pk = premium && typeof premium.premiumSheet === 'function';
   const bal = pk && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;

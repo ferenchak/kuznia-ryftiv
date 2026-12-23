@@ -72,7 +72,7 @@ img[data-art].fail { display: none; }
 .chip.bump { animation: bump .5s var(--ease); }
 @keyframes bump { 40% { transform: scale(1.12); border-color: var(--gold); } }
 .chip-ic { width: 22px; height: 22px; object-fit: contain; }
-.coin { width: 18px; height: 18px; flex: none; background: url(/img/v44/r-gold.webp) center / contain no-repeat; }
+.coin { width: 18px; height: 18px; flex: none; background: url(/img/v44/r-gold.webp?v=1) center / contain no-repeat; }
 .coin.big { width: 44px; height: 44px; }
 .hud-r { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .iconbtn { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--surf); color: var(--muted); cursor: pointer; transition: color .2s, border-color .2s; }
@@ -800,7 +800,7 @@ select option { background: var(--surf); }
 .hud .chip { height: 34px; padding: 0 12px 0 6px; gap: 6px; border-radius: 10px; background: #1b2330; border: 1px solid #ffffff1f; box-shadow: inset 0 1px 0 #ffffff14; color: #f8fafc; font: 700 15px var(--ui); cursor: pointer; }
 .hud .chip small { font-weight: 500; color: #cbd5e1; font-size: 12px; }
 .hud .chip.bought { border-color: #9b5cff99; }
-.dust { width: 18px; height: 18px; flex: none; display: inline-block; background: url(/img/v44/r-dust.webp) center / contain no-repeat; }
+.dust { width: 18px; height: 18px; flex: none; display: inline-block; background: url(/img/v44/r-dust.webp?v=1) center / contain no-repeat; }
 .dust.big { width: 44px; height: 44px; }
 .hud .iconbtn { background: #1b2330; border-color: #ffffff1f; color: #e2e8f0; width: 40px; height: 40px; }
 .hud .btn.ghost { color: #f8fafc; border-color: #ffffff40; }
@@ -1559,7 +1559,7 @@ h1, h2, .vhead h1, .t-word, .t-guild h2, .hc-plate b, .recipe b, .hr-bossintro b
 .t-word { text-shadow: none; }
 :root { --brass-depth-sm: drop-shadow(0 1px 0 #4a3514) drop-shadow(0 2px 2px #000b); }
 .hc-plate b, .recipe b { filter: var(--brass-depth-sm); }
-.t4 .hc-plate b { background: none; -webkit-text-fill-color: #3a2608; filter: none; }
+.t4 .hc-plate b { background: none; -webkit-text-fill-color: #ffe2a0; filter: none; }
 @media (forced-colors: active) { h1, h2, .vhead h1, .t-word, .t-guild h2, .hc-plate b, .recipe b, .hr-bossintro b { -webkit-text-fill-color: CanvasText; color: CanvasText; background: none; filter: none; } }
 .pc-ava img, .pc-ava .ava-face img { animation: none; }
 .pc-ava .ava-face { animation: breathe 5.2s ease-in-out infinite; transform-origin: 50% 100%; }

@@ -20,7 +20,7 @@ const lock = () => G.svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path
 let fresh: { id: string; at: number } | null = null;
 
 /** v44: the gift only this Legend has. Empty for every other hero. */
-export const giftHTML = (hid?: string) => isLegend(hid) ? `<section class="gift44" style="--gc:${GIFTS[hid].col}" aria-label="Gift"><img src="/img/v44/lg-${hid}.webp" alt="" width="96" height="96"><div><h3>${GIFTS[hid].name}</h3><p>${GIFTS[hid].text}</p><small>A gift no other hero can learn</small></div></section>` : '';
+export const giftHTML = (hid?: string) => isLegend(hid) ? `<section class="gift44" style="--gc:${GIFTS[hid].col}" aria-label="Gift"><img src="/img/v44/lg-${hid}.webp?v=1" alt="" width="96" height="96"><div><h3>${GIFTS[hid].name}</h3><p>${GIFTS[hid].text}</p><small>A gift no other hero can learn</small></div></section>` : '';
 export function skillLadder(h: CHero, tryIt = true) {
   const sp = powerOf(h), open = openSkills(h.rarity), lit = fresh?.id === h.id && Date.now() - fresh.at < 1500;
   return `${giftHTML(h.hid)}<section class="sk" aria-label="Skills"><div class="sk-h"><h3>Skills</h3><span>${isLegend(h.hid) ? `All ${SKILLS} open from the start` : h.id ? `${open} of ${SKILLS} open` : `${SKILLS} to open`}</span><button class="sk-why" data-rarity-why>What rarity gives</button></div>
@@ -33,7 +33,7 @@ export function skillLadder(h: CHero, tryIt = true) {
 export function skillLine(h: CHero) {
   const sp = powerOf(h), l = list(h), on = l.filter(s => s.at <= h.rarity && s.kind !== 'super' && s.kind !== 'trait'), next = l.find(s => s.at > h.rarity);
   return `<div class="super"><span class="sp-ic pic" aria-hidden="true">${pic(l[0].pic)}</span><div><b>${sp.name}</b><p>${sp.text}</p><small><span>Every ${Math.max(3, sp.cd - h.rarity)}\u00a0s</span><span>${sp.passive}</span></small></div>
-    ${on.length || isLegend(h.hid) ? `<ul class="sk-line">${isLegend(h.hid) ? `<li class="lg" style="--tc:${GIFTS[h.hid].col}"><img src="/img/v44/lg-${h.hid}.webp" alt="" width="44" height="44">${GIFTS[h.hid].name}</li>` : ''}${on.map(s => `<li style="--tc:${TIER_COLOR[s.at]}">${pic(s.pic)}${s.name}</li>`).join('')}</ul>` : next ? `<p class="sk-next">At ${TIER[next.at]} this hero also learns ${next.name}.</p>` : ''}</div>`;
+    ${on.length || isLegend(h.hid) ? `<ul class="sk-line">${isLegend(h.hid) ? `<li class="lg" style="--tc:${GIFTS[h.hid].col}"><img src="/img/v44/lg-${h.hid}.webp?v=1" alt="" width="44" height="44">${GIFTS[h.hid].name}</li>` : ''}${on.map(s => `<li style="--tc:${TIER_COLOR[s.at]}">${pic(s.pic)}${s.name}</li>`).join('')}</ul>` : next ? `<p class="sk-next">At ${TIER[next.at]} this hero also learns ${next.name}.</p>` : ''}</div>`;
 }
 
 // ---------- raising a hero to the next rarity ----------
@@ -69,7 +69,7 @@ export function bindRaise(m: HTMLElement, h: CHero) {
     if (b.dataset.with !== mates.map(x => x.id).join()) { G.render(); return; } // someone left since the first tap: ask again with the new names
     delete b.dataset.armed; b.disabled = true;
     S.gold -= c.gold; S.dust = (S.dust ?? 0) - c.dust; const gone = new Set(mates.map(x => x.id)); S.heroes = S.heroes.filter(x => !gone.has(x.id));
-    h.rarity = (h.rarity + 1) as Tier; h.base += RAISE_BASE; fresh = { id: h.id, at: Date.now() };
+    h.rarity = (h.rarity + 1) as Tier; h.base += RAISE_BASE; delete h.serial; /* its number belonged to the old rarity */ fresh = { id: h.id, at: Date.now() };
     G.save(); sfx('epic'); track('hero_raised', { to: h.rarity }); G.render(); m.querySelector('.sk li.new')?.scrollIntoView({ block: 'center' }); G.toast(`${shortName(h.name)} is ${TIER[h.rarity]} now and learned ${list(h).find(s => s.at === h.rarity)!.name}.`, 'epic');
   };
 }

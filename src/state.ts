@@ -71,7 +71,7 @@ if (!S.flags.tiers) {
   S.pool = [...HERO_POOL]; S.flags.tiers = true;
 }
 // v44: the seven Legends are always Legendary; a save that has one from before keeps the hero and gets the rarity.
-if (!S.flags.legends) { for (const h of S.heroes) if (isLegend(h.hid) && h.rarity < 4) { h.base += (4 - h.rarity) * 6; h.rarity = 4; S.flags.legendGift = true; } S.flags.legends = true; }
+if (!S.flags.legends) { for (const h of S.heroes) if (isLegend(h.hid) && h.rarity < 4) { h.base += (4 - h.rarity) * 6; h.rarity = 4; delete h.serial; S.flags.legendGift = true; } S.flags.legends = true; }
 // Saves from before the Guild/pool split: the pool counts only heroes drawn with bought keys.
 if (!S.flags.pool2) {
   S.pool = HERO_POOL.map((n, t) => n - S.heroes.filter(h => h.src === 'pool' && h.rarity === t).length);

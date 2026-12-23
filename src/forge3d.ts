@@ -25,7 +25,7 @@ export interface ForgeStage {
   dispose(): void;
 }
 
-const DIR = '/img/v44/forge/', url = (n: string) => `${DIR}${n}.webp`;
+const DIR = '/img/v44/forge/', url = (n: string) => `${DIR}${n}.webp?v=1`;
 /** The room's size and the places in it, in picture pixels: the blow, the melt's middle; how long the player's hammer falls, in seconds. */
 const W = 1536, H = 1024, HIT = [1240, 627] as const, BOWL = [333, 621] as const, FALL = 0.075;
 /** Each part's box in the smith's sheet (printed by art-src/forge44/smith.py), and where the sheet lies in the room. */

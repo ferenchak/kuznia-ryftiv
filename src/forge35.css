@@ -65,7 +65,7 @@ html body .fg-bar #smelt:disabled { opacity: 1; filter: none; background: #2a324
 .fg-ore .mat-ic { width: 42px; height: 42px; }
 .fg-ore b { position: absolute; top: 4px; right: 7px; font: 700 15px/1.2 var(--ui); } .fg-ore small { font: 500 13px/1.2 var(--ui); color: #c0c7d6; white-space: nowrap; } .fg-ore em { font: 500 12px/1.2 var(--ui); color: var(--bone); opacity: .8; }
 .fg-ore:active:not([aria-disabled]) { scale: .94; }
-.fg-ore.none { background: #11141e; } .fg-ore.none .mat-ic, .fg-ore.none b, .fg-ore.none small { opacity: .42; }
+.fg-ore.none { background: #11141e; } .fg-ore.none .mat-ic { opacity: .42; } .fg-ore.none b, .fg-ore.none small { color: #8d96a8; }
 .fg-ore.off:not(.none) { opacity: .55; }
 .fg-ore.fit { border-color: #ffc247; background: linear-gradient(180deg, #41331c, #1d1a1a); } .fg-ore.fresh { border-color: #57507a; }
 .fg-ore.fit::before, .fg-ore.fresh::before { content: ''; position: absolute; top: 7px; left: 8px; width: 10px; height: 10px; rotate: 45deg; background: #ffc247; } .fg-ore.fresh::before { content: '?'; rotate: none; width: auto; height: auto; top: 3px; background: none; font: 700 15px/1.2 var(--ui); color: #d9bcff; }

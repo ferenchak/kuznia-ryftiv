@@ -10,11 +10,11 @@ import { S, save, pick } from './state';
 interface Prize { at: number; name: string; /** a shorter name for the tile */ tag?: string; pic: string; give(): void }
 const dust = (n: number) => { S.dust = (S.dust ?? 0) + n; };
 export const LADDER: Prize[] = [
-  { at: 10, name: '60 dust', pic: '/img/v44/r-dust.webp', give: () => dust(60) },
-  { at: 15, name: 'Guild key', pic: '/img/v44/r-key.webp', give: () => { S.bkeys = (S.bkeys ?? 0) + 1; } },
-  { at: 20, name: 'Gear chest', pic: '/img/v44/chest-gear-s.webp', give: () => { S.chests++; S.gearCh = (S.gearCh ?? 0) + 1; } },
-  { at: 30, name: '2 Mythic ore and a relic', tag: 'Ore, relic', pic: '/img/v44/r-ore.webp', give: () => { const all = ['iron', 'ash', 'crystal', 'copper'] as El[]; cx().addMat(pick(all), 2); cx().addMat(pick(all), 2); grantRelics([rollRelic(6)]); } },
-  { at: 40, name: 'Hero chest', pic: '/img/v44/chest-hero-s.webp', give: () => { S.hchest = (S.hchest ?? 0) + 1; } },
+  { at: 10, name: '60 dust', pic: '/img/v44/r-dust.webp?v=1', give: () => dust(60) },
+  { at: 15, name: 'Guild key', pic: '/img/v44/r-key.webp?v=1', give: () => { S.bkeys = (S.bkeys ?? 0) + 1; } },
+  { at: 20, name: 'Gear chest', pic: '/img/v44/chest-gear-s.webp?v=1', give: () => { S.chests++; S.gearCh = (S.gearCh ?? 0) + 1; } },
+  { at: 30, name: '2 Mythic ore and a relic', tag: 'Ore, relic', pic: '/img/v44/r-ore.webp?v=1', give: () => { const all = ['iron', 'ash', 'crystal', 'copper'] as El[]; cx().addMat(pick(all), 2); cx().addMat(pick(all), 2); grantRelics([rollRelic(6)]); } },
+  { at: 40, name: 'Hero chest', pic: '/img/v44/chest-hero-s.webp?v=1', give: () => { S.hchest = (S.hchest ?? 0) + 1; } },
 ];
 /** The guild's Endless record. `top` and `got` belong to the week in `week` (main.ts holdState keeps that). */
 export function waveState() {

@@ -7,7 +7,7 @@ import type { Put } from './powerfx';
 import { HEROES, type HeroDef } from './data';
 
 export type LegendId = 'kael' | 'vira' | 'zoryana' | 'vovk' | 'svit' | 'oles' | 'alder';
-export interface Gift { name: string; text: string; /** /img/v44/lg-<id>.webp */ col: string }
+export interface Gift { name: string; text: string; /** /img/v44/lg-<id>.webp?v=1 */ col: string }
 export const GIFTS: Record<LegendId, Gift> = {
   kael: { name: 'The gate holds', text: 'When a blow takes him under 40% health, crystal closes round him: nothing hurts him for 4\u00a0s, then it bursts for 300%. Once in 30\u00a0s.', col: '#8f7bff' },
   vira: { name: 'Struck from the page', text: 'Every 5\u00a0s she crosses out the weakest foe in sight: under 40% health it is simply gone, others take 200%.', col: '#c06bff' },

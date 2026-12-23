@@ -18,7 +18,7 @@
 .holdrun .hr-top.r13 .hr-stats { grid-area: stats; display: flex; align-items: center; gap: 16px; }
 .holdrun .hr-stats .hr-gold, .holdrun .hr-stats .hr-ore { display: inline-flex; align-items: center; gap: 6px; }
 .holdrun .hr-stats .hr-gold b, .holdrun .hr-stats .hr-ore b { font: 700 16px var(--ui); font-variant-numeric: tabular-nums; }
-.holdrun .hr-coin { width: 20px; height: 20px; background: url(/img/v44/r-gold.webp) center / contain no-repeat; } .holdrun .hr-coin.ore { background-image: url(/img/v44/r-ore.webp); }
+.holdrun .hr-coin { width: 20px; height: 20px; background: url(/img/v44/r-gold.webp?v=1) center / contain no-repeat; } .holdrun .hr-coin.ore { background-image: url(/img/v44/r-ore.webp?v=1); }
 .holdrun .hr-roomw { grid-area: rooms; display: flex; align-items: center; gap: 10px; }
 .holdrun .hr-roomw .hr-rooms { flex: 1; max-width: 320px; }
 .holdrun .hr-rooms li.treasure { background: #ffc24766; }

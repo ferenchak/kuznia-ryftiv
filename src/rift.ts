@@ -1348,7 +1348,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
 
     // What the hero has just picked up, in at most three rows over his head: one row a kind, and it counts up.
     const gains: { k: string; n: number; name: string; col: string; t: number }[] = []; let clearSay: { text: string; t: number } | null = null;
-    const GI: Record<string, HTMLImageElement> = {}; for (const k of ['ore', 'gold', 'heart', 'key']) { const i = new Image(); i.src = `/img/v44/r-${k}.webp`; GI[k] = i; }
+    const GI: Record<string, HTMLImageElement> = {}; for (const k of ['ore', 'gold', 'heart', 'key']) { const i = new Image(); i.src = `/img/v44/r-${k}.webp?v=1`; GI[k] = i; }
     function gain(k: string, n: number, name: string, col: string) { const g = gains.find(x => x.k === k); if (g) { g.n += n; g.t = Math.min(g.t, 0.12); } else { gains.push({ k, n, name, col, t: 0 }); if (gains.length > 3) gains.shift(); } }
     function collect(d: Drop) {
       if (d.k === 'xp') { xp += d.v * st.xp() * (TW.xp ?? 1) * (P.buffK === 'pull' ? 1.25 : 1); }

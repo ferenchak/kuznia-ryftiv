@@ -14,3 +14,7 @@
 @media (min-width: 1200px) { html body .toast.toast { top: calc(var(--safe-t) + 4px) !important; right: 240px; max-width: calc(100vw - 840px); min-height: 48px; padding-block: 5px; } }
 .tk-prize.tk-prize b { font-family: var(--ui); font-weight: 700; } /* Almendra's nought reads as a letter o */
 .lt-line.lt-line { padding: 8px 14px; border-radius: 12px; background: #10131ccc; } /* it lies over the open lid */
+@media (max-width: 700px) {
+  button.du-rank.du-rank { flex-wrap: wrap; } .du-rank svg { order: 1; } .du-rank span { order: 2; flex-basis: 100%; text-align: right; }
+}
+@media (max-width: 700px) and (min-height: 760px) { .l-hero .lt-line { margin-top: auto; } .l-hero .lt-go { margin-top: 0; padding-top: 16px; } } /* the open chest shows between the card and its words */

@@ -62,7 +62,7 @@ document.addEventListener('toggle', e => { const t = e.target as HTMLDetailsElem
 /** The hero card's upgrade block: five stat rows, each with its progress and an Upgrade button with the cost on it. */
 // v37: each upgrade has its own small thing, rendered from the game's models. The thing is what gets struck when you buy.
 const PIC: Record<string, string> = { atk: 'v37/pw-blade', hp: 'v44/r-heart', crit: 'v37/up-lens', aspd: 'v37/pw-hammer', mspd: 'v37/up-boot', gold: 'v44/r-gold', dust: 'v44/r-dust', regen: 'v37/up-glass', cap: 'v44/r-energy', patrol: 'v37/pw-lantern', raid: 'v37/up-wheel' };
-const pic = (k: string) => `<span class="up-pic" aria-hidden="true"><img src="/img/${PIC[k]}.webp" alt=""></span>`;
+const pic = (k: string) => `<span class="up-pic" aria-hidden="true"><img src="/img/${PIC[k]}.webp?v=1" alt=""></span>`;
 /** The one moment of the sheet: the bought row's picture is struck and lights up. */
 function struck(row: Element | null | undefined) {
   if (!row) return; const p = row.querySelector<HTMLElement>('.up-pic, .gu-art'); if (!p || matchMedia('(prefers-reduced-motion: reduce)').matches) return;

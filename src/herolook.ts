@@ -195,7 +195,7 @@ const tints = new Map<string, THREE.MeshStandardMaterial>();
 function tinted(base: THREE.MeshStandardMaterial, part: HeadPart): THREE.MeshStandardMaterial {
   if (part.tint === undefined && part.hair === undefined) return base;
   const key = base.uuid + (part.tint ?? '') + '|' + (part.hair ?? ''), hit = tints.get(key); if (hit) return hit;
-  const m = base.clone();
+  const m = base.clone(); m.userData = {}; // not the patches the class model already had
   if (part.tint !== undefined) m.color.set(part.tint).multiplyScalar(1.5);
   if (part.hair !== undefined) {
     const h = new THREE.Color(part.hair);

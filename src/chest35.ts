@@ -24,7 +24,7 @@ export async function chestStage(host: HTMLElement, tint: string, kind: keyof ty
   const el = gl.domElement; el.className = 'co-canvas'; gl.setClearColor(0, 0); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.15; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 0.5, 0.1, 60);
   const env = chestStudio(gl); scene.environment = env.texture; scene.environmentIntensity = 0.95;
-  const [c0, d0] = await Promise.all([realChest(kind, gl), realDais(gl).catch(() => null)]); if (!c0 || !d0) { c0?.dispose(); d0?.dispose(); env.dispose(); gl.dispose(); return null; } const chest = c0, dais = d0;
+  const [c0, d0] = await Promise.all([realChest(kind, gl), realDais(gl).catch(() => null)]); if (!c0 || !d0) { c0?.dispose(); d0?.dispose(); env.dispose(); gl.dispose(); gl.forceContextLoss(); return null; } const chest = c0, dais = d0;
   scene.add(chest.group, dais.group);
   const key = new THREE.DirectionalLight(0xffd6a0, 2.7); key.position.set(-2.6, 6, 4.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2.2, bottom: -1.4, near: 1, far: 14 });
   const rim = new THREE.DirectionalLight(0x3ad6ff, 1.5); rim.position.set(2.6, 2.6, -4); const inner = new THREE.PointLight(0xffffff, 0, 5, 1.5), front = new THREE.PointLight(0xffffff, 0, 3, 1.6); scene.add(new THREE.HemisphereLight(0x93a2da, 0x241d2a, 0.85), key, rim, inner, front);

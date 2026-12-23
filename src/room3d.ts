@@ -1024,7 +1024,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     debug: () => ({ dist, fz, zLo, zHi, inset, pos: camera.position.toArray(), aspect, scene, camera }),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms: +ms.toFixed(2) }),
     dispose() {
-      if (disposed) return; disposed = true; gone3 = true; loot?.dispose(); door?.dispose(); lootKit?.dispose(); auras.dispose(); pows?.dispose(); powKit?.dispose();
+      if (disposed) return; disposed = true; gone3 = true; for (const h of heroEmissive) h.m.emissive.copy(h.e); // shared materials: a blow at the end must not stay on them
+      loot?.dispose(); door?.dispose(); lootKit?.dispose(); auras.dispose(); pows?.dispose(); powKit?.dispose();
       ro.disconnect(); actor?.dispose(); mate?.dispose();
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
       for (const r of [...figRecs.values(), ...freeFigs]) { r.f.dispose(); r.ringMat.dispose(); } for (const n of npcs.values()) n.f.dispose(); foeKit?.dispose();
