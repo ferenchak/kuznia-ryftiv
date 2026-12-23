@@ -11,12 +11,12 @@ type Kind = 'beast' | 'golem' | 'wraith';
 type Intent = 'strike' | 'guard' | 'charge' | 'heavy' | 'drain';
 
 export const GUARDIANS: Record<string, { name: string; kind: Kind }> = {
-  rust: { name: 'Scrap Hound', kind: 'beast' },
-  prism: { name: 'Prism Golem', kind: 'golem' },
-  bell: { name: 'The Drowned Toll', kind: 'wraith' },
-  hollow: { name: 'The Clockwork Jailer', kind: 'golem' },
-  spire: { name: 'Bone Choir', kind: 'wraith' },
-  crack: { name: 'The First Wound', kind: 'beast' },
+  rust: { name: 'RX-3, the Scrap Hound', kind: 'beast' },
+  prism: { name: 'Kharzul, the Prism Golem', kind: 'golem' },
+  bell: { name: 'Ulmoor, the Drowned Toll', kind: 'wraith' },
+  hollow: { name: 'JL-7, the Clockwork Jailer', kind: 'golem' },
+  spire: { name: 'Ossuin, the Bone Choir', kind: 'wraith' },
+  crack: { name: 'Azh-Nar, the First Wound', kind: 'beast' },
 };
 
 const PATTERN: Record<Kind, Intent[]> = {

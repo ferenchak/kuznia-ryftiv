@@ -210,12 +210,13 @@ for (const a of Object.values(FOE_ATK)) { a.cd *= 0.82; // v37: they come again 
 // The order of attacks belongs to the floor (STYLES in foeai.ts); the four bodies here take turns.
 interface Guardian { name: string; art: number; r: number; filter: string }
 // v16: mini-guardians stand in rooms 10, 20, 30 and 40: the guardians' figures at lower health, with an escort.
-const MINIS = ['Breach sentry', 'Geode brood', 'Carapace knight', 'Hollow herald', 'Slag stoker',
-  'Reliquary acolyte', 'Lamp-snuffer', 'Glass novice', 'Engine warder', 'Heart warden'];
+const MINIS = ['Grukk, breach sentry', 'Chitra, geode brood', 'Skarrn, carapace knight', 'K-12, hollow herald', 'Brakka, slag stoker',
+  'Osseth, reliquary acolyte', 'Vrrsk, lamp-snuffer', 'Selith, glass novice', 'T-40, engine warder', 'Nhal, heart warden'];
 /** v17: one guardian per floor (index depth - 1): its name and the line under it on its entrance card. The four guardian
  *  bodies in BOSSES (art, size, attack order) still take turns; only who they are changes from floor to floor. */
-const GUARDIAN_NAME = ['The Breachguard', 'Mother Geode', 'The Carapace Tyrant', 'The Hollow Colossus', 'The Slag Marshal',
-  'The Reliquary Mother', 'The Lamp-Eater', 'The Glass Abbot', 'The Engine Knight', 'The Heartmother'];
+// Orcs hold the gate and the furnace, machines wear numbers, the shell folk hiss, the rest keep the names they prayed under.
+const GUARDIAN_NAME = ['Ghorzag the Breachguard', 'Quorra, Mother Geode', 'Skrixx the Carapace Tyrant', 'KX-0, the Hollow Colossus', 'Morgrat the Slag Marshal',
+  'Ossara, the Reliquary Mother', 'Vashk the Lamp-Eater', 'Iridion, the Glass Abbot', 'VX-9, the Engine Knight', 'Nyxatha, the Heartmother'];
 const GUARDIAN_LINE = [
   'It held the city gate. Now it holds the way down.',
   'She grows her children in the nave\'s ash. Break the shells first.',
@@ -247,10 +248,10 @@ const MINI_LINE = [
 const ofThe = (name: string) => 'the ' + name.replace(/^the\s+/i, '');
 const BOSSES: Guardian[] = [
   // v14: each guardian has its own painted figure (enemy-14..17), drawn in the same style as the heroes.
-  { name: 'The Breachguard', art: 14, r: 52, filter: 'none' },
-  { name: 'Mother Geode', art: 15, r: 58, filter: 'none' },
-  { name: 'The Carapace Tyrant', art: 16, r: 60, filter: 'none' },
-  { name: 'The Hollow Colossus', art: 17, r: 64, filter: 'none' },
+  { name: 'Ghorzag the Breachguard', art: 14, r: 52, filter: 'none' },
+  { name: 'Quorra, Mother Geode', art: 15, r: 58, filter: 'none' },
+  { name: 'Skrixx the Carapace Tyrant', art: 16, r: 60, filter: 'none' },
+  { name: 'KX-0, the Hollow Colossus', art: 17, r: 64, filter: 'none' },
 ];
 for (const g of BOSSES) g.r = Math.round(g.r * BODY * 1.3); // guardians shrink a little less, so they still tower
 // Hand-made room layouts in room units (0..1 across, 0..1 down the floor). p = rock pillar, c = crystal, b = low stone block.

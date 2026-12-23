@@ -65,7 +65,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     read.replaceChildren(...P.text.map(p => { const e = document.createElement('p'); e.textContent = p; return e; }));
     segs.innerHTML = o.tale ? parts.map(() => '<span class="sp-seg"><i></i></span>').join('') : P.text.map((_, j) => `<button type="button" class="sp-seg" data-j="${j}" aria-label="Go to part ${j + 1} of ${P.text.length}"><i></i></button>`).join('');
     segs.querySelectorAll<HTMLButtonElement>('button').forEach(b => { b.onclick = () => seek(starts[+b.dataset.j!]); }); showPara(0); bars(); o.onPart?.(P.id);
-    silent = false; audio.pause(); audio.src = `/audio/story/${P.id}.mp3`; audio.muted = isMuted(); if (go) { const p = audio.play(); audio.pause(); p?.catch(() => { /* stopped on purpose: it waits for the picture */ }); }
+    silent = false; audio.pause(); audio.src = `/audio/story/${P.id}.mp3?v=2`; audio.muted = isMuted(); if (go) { const p = audio.play(); audio.pause(); p?.catch(() => { /* stopped on purpose: it waits for the picture */ }); }
     playing = false; controls();
     const ready = show(P.id, 0);
     await Promise.race([ready, new Promise(r => setTimeout(r, 4500))]); if (dead || me !== loading) return; if (go) start();
