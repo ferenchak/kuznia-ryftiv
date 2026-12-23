@@ -12,3 +12,29 @@
 .mlt-o { --q: #9aa4b8; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px; border-radius: 9px; color: #f3efe6; background: rgba(10, 13, 22, .6); box-shadow: inset 0 -2px 0 var(--q); }
 .mlt .mlt-o > :first-child { width: 24px; height: 24px; min-width: 0; margin: 0; padding: 0; flex: none; }
 .mlt .btn { margin-left: auto; min-height: 44px; flex: none; }
+
+/* ---------- the light a hero stands in, one a rarity (art-src/rarity43): a mark on the floor, then rising light, a storm, a crown of fire ---------- */
+.rl43 { position: absolute; left: 50%; bottom: -5%; width: min(118%, 420px); aspect-ratio: 900 / 760; transform: translateX(-50%); background: center / 100% 100% no-repeat; mix-blend-mode: screen; pointer-events: none; -webkit-mask: linear-gradient(#0000, #000 22%); mask: linear-gradient(#0000, #000 22%); }
+.rl43.r1 { background-image: url(/img/v43/rar1.webp); } .rl43.r2 { background-image: url(/img/v43/rar2.webp); } .rl43.r3 { background-image: url(/img/v43/rar3.webp); } .rl43.r4 { background-image: url(/img/v43/rar4.webp); }
+.on3d .rl43 { display: none; }
+.gt.hero:not(.chief) .rl43 { display: none; }
+.gr-hero .rl43 { bottom: 9%; opacity: .9; } .gr-hero .gr-cut { z-index: 1; }
+.hc16-stage .hc16-3d { left: auto; right: 10px; translate: none; }
+
+/* ---------- the chest rail: four states told apart by picture, label and light, and one line that says what is in it ---------- */
+.rs-track .rs-cl { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 7px auto 0; min-height: 26px; max-width: 420px; font: 500 14px/1.35 var(--ui); color: #cdd4e0; text-align: center; }
+.rs-cl b { flex: none; font-weight: 700; color: #ecc985; } .rs-cl.ready b { color: #ffb35a; } .rs-cl.done b { color: #7ddc78; }
+.rs-track .rs-rail.rs-rail .rs-chest.rs-chest { cursor: pointer; }
+.rs-track .rs-rail.rs-rail .rs-chest.rs-chest small { display: grid; place-items: center; min-width: 26px; height: 20px; padding: 0 6px; border-radius: 10px; box-sizing: border-box; }
+.rs-track .rs-rail.rs-rail .rs-chest.rs-chest:not(.done, .ready, .next) img { filter: grayscale(.85) brightness(.55); }
+.rs-track .rs-rail.rs-rail .rs-chest.rs-chest:not(.done, .ready, .next) small { color: #97a1b3; }
+.rs-track .rs-rail.rs-rail .rs-chest.next img { filter: none; }
+.rs-track .rs-rail.rs-rail .rs-chest.next small { background: #3a2e1a; color: #ffdf9e; box-shadow: inset 0 0 0 1px #c99a4b; }
+.rs-track .rs-rail.rs-rail .rs-chest.next::after { display: none; }
+.rs-track .rs-rail.rs-rail .rs-chest.done img { filter: brightness(.72); }
+.rs-track .rs-rail.rs-rail .rs-chest.done small { background: #17301f; color: #7ddc78; }
+.rs-track .rs-rail.rs-rail .rs-chest.ready small { background: #ff9a3c; color: #1c1206; font-weight: 700; }
+.rs-track .rs-rail.rs-rail .rs-chest.sel small { box-shadow: 0 0 0 2px #3fe6ff; }
+.rs-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rs-cl .ec-chips { gap: 5px; } .rs-cl .ec-chip { min-height: 24px; padding: 1px 8px; font-size: 13px; }
+@media (max-height: 720px) and (max-width: 700px) { .rs-track .rs-cl:not(.asked) { display: none; } }

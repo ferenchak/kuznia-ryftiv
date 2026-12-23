@@ -21,7 +21,7 @@ export interface RunHero {
 }
 /** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
 export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
-import { shortName } from './data';
+import { shortName, TIER_COLOR } from './data';
 export interface RunOpts { /** v43: waves without an end (rooms.ts waveKind); the first wave of this run */ endless?: number; deep?: boolean; hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string;
   groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string;
   /** delve: closed rooms one after another, ROOMS to a floor (10 in the tutorial), a guardian in the last. hold: the endless open field. */
@@ -1175,7 +1175,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if (s.pow === 'mill') PUT('mill', hue, s.x, s.y, 54, 108, Math.atan2(-s.vy, s.vx), 0, -age * 11); else PUT(s.pow, hue, s.x, s.y, s.h ?? 44, s.pow === 'harpoon' ? 130 : 66, yaw, Math.PI / 2, 0); }
     }
     const pfx = powerFx(reduced), hids = '#' + (lookOf(h.hid, h.sp.kind).hue.toString(16).padStart(6, '0'));
-    const gfx = guardFx(pfx, o.depth), in3d = () => !!r3?.hasPow; // v43: a guardian's blows in the hall's light
+    const gfx = guardFx(pfx, () => o.depth), in3d = () => !!r3?.hasPow; // v43: a guardian's blows in the hall's light
     let shieldEnds = false;
     function useSuper() {
       if (paused || ended || P.spT > 0) return;
@@ -2489,6 +2489,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         freeze: false, adv(sec: number) { for (let i = 0; i < sec * 60 && !ended; i++) { if (pendingOffer > 0) { pendingOffer = 0; over.hidden = true; paused = false; } update(1 / 60); } } };
     }
     if (delve) enterRoom();
+    // v43: a raised hero steps in out of the light of their rarity, the same light as on their card (art-src/rarity43)
+    if (tier && !o.duel) { const hue = parseInt(TIER_COLOR[tier].slice(1), 16); pfx.circle(P, 60 + 14 * tier, hue, 1.8 + 0.2 * tier); if (tier > 1) pfx.stand(P, 'rise', 48 + 5 * tier, 90 + 36 * tier, hue, 1.4 + 0.2 * tier, 0.9); if (tier > 3) pfx.stand(P, 'fire', 66, 46, hue, 1.8, 0.8); }
     requestAnimationFrame(step);
     requestAnimationFrame(() => supBtn.focus({ preventScroll: true }));
   });
