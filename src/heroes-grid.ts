@@ -7,6 +7,7 @@ import type { CItem } from './ctx';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, RARITY_COLOR, RARITY_TIER, SlotName, TIER, TIER_COLOR, type HeroClass } from './data';
 import { sfx } from './sound';
+import { faceImg } from './avatars';
 import { track } from './analytics';
 import { bindFilters, chipsHTML, classMark, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 import { inventoryView, bindInventory, invFilter, mergeMates } from './inventory';
@@ -50,7 +51,7 @@ function gearSide() {
   const items = [...S.items].sort((a, b) => +mine(b.id) - +mine(a.id) || +fits(b) - +fits(a) || ip(b) - ip(a));
   const tiles: Tile[] = items.map(i => ({ open: `data-inv="it:${i.id}"`, label: `${i.name}, ${SlotName(i.slot)}, +${ip(i)} power${i.cls ? `, only for a ${CLASSES[i.cls].name.toLowerCase()}` : ''}${G.worn(i.id) ? `, worn by ${short(G.wearerOf(i.id)!.name)}` : ''}`,
     art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, name: `${esc(i.name)}${i.plus ? ` +${i.plus}` : ''}`, tc: RARITY_COLOR[i.rarity], cls: `inv gear ${mine(i.id) ? 'worn' : ''} ${fits(i) ? '' : 'nofit'}`, tier: RARITY_TIER[i.rarity],
-    fact: `+${ip(i)}`, mark: mine(i.id) ? `<span class="g17-st on" title="Equipped">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : G.worn(i.id) ? `<span class="gr-by" title="Worn by ${esc(short(G.wearerOf(i.id)!.name))}">${limg(G.heroCut(G.wearerOf(i.id)!), '', '')}</span>` : '' }));
+    fact: `+${ip(i)}`, mark: mine(i.id) ? `<span class="g17-st on" title="Equipped">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : G.worn(i.id) ? `<span class="gr-by" title="Worn by ${esc(short(G.wearerOf(i.id)!.name))}">${faceImg(G.wearerOf(i.id)!)}</span>` : '' }));
   const canMerge = S.items.some(x => !G.worn(x.id) && mergeMates(x.id).length >= 2);
   const canBetter = !!h && SLOTS.some(k => { const t = G.bestFor(h, k); return !!t && ip(t) > ipOf(S.items.find(y => y.id === kit[k])); });
   const rail = [...pr, ...[...S.heroes].filter(x => !pr.includes(x)).sort((a, b) => G.heroPower(b) - G.heroPower(a))].slice(0, 14);
@@ -59,10 +60,10 @@ function gearSide() {
     <ul class="ar42">${([0, 1, 2, 3] as const).map(r => { const has = (S.arms ?? []).includes(armKey(h.cls, r)), on = S.items.find(x => x.id === kit.weapon), held = on?.cls === h.cls && on.rarity === r; return `<li class="${has ? 'on' : ''} ${held ? 'held' : ''}" style="--tc:${RARITY_COLOR[r]}"><span>${limg(`item-${armIcon(h.cls, r)}-sm`, '', '')}</span><div><b>${ARSENAL[h.cls][r]}</b><small>${armPerk(h.cls, r).text}</small></div><em>${held ? 'In hand' : has ? 'Found' : RARITY[r]}</em></li>`; }).join('')}</ul>
     <p class="ar-n">${got === 4 ? `The set is whole: every ${trade} has +${4 * ARM_BONUS} power.` : `Gear chests hold them. Each one found gives every ${trade} +${ARM_BONUS} power for good.`}</p></div>` : '';
   return `<section class="gr" aria-label="Your gear">
-    ${rail.length > 1 ? `<div class="gr-rail" role="radiogroup" aria-label="Whose gear">${rail.map(x => `<button role="radio" aria-checked="${x === h}" class="${x === h ? 'on' : ''} ${pr.includes(x) ? 'in' : ''}" data-gh="${x.id}" style="--tc:${TIER_COLOR[x.rarity]}" aria-label="${esc(short(x.name))}, power ${G.heroPower(x)}${x === pr[0] ? ', goes into the Rift' : ''}"><span>${limg(G.heroCut(x), '', '')}</span><b>${G.heroPower(x)}</b></button>`).join('')}</div>` : ''}
+    ${rail.length > 1 ? `<div class="gr-rail" role="radiogroup" aria-label="Whose gear">${rail.map(x => `<button role="radio" aria-checked="${x === h}" class="${x === h ? 'on' : ''} ${pr.includes(x) ? 'in' : ''}" data-gh="${x.id}" style="--tc:${TIER_COLOR[x.rarity]}" aria-label="${esc(short(x.name))}, power ${G.heroPower(x)}${x === pr[0] ? ', goes into the Rift' : ''}"><span>${faceImg(x)}</span><b>${G.heroPower(x)}</b></button>`).join('')}</div>` : ''}
     <div class="gr-doll" style="--tc:${h ? TIER_COLOR[h.rarity] : '#3a4252'}">
       <div class="gr-col">${slot('weapon')}${slot('armor')}</div>
-      <div class="gr-hero">${h ? `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'gr-cut', '')}` : ''}
+      <div class="gr-hero">${h ? `<span class="g16-bd" aria-hidden="true"></span>${h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}${limg(G.heroCut(h, false), 'gr-cut', '')}` : ''}
         <p class="gr-pow">Power <b>${h ? G.heroPower(h) : 0}</b></p>${h ? `<button class="gr-who" data-hero="${h.id}">${esc(short(h.name))}</button>` : ''}</div>
       <div class="gr-col">${slot('amulet')}${slot('tool')}</div>
     </div>
@@ -84,7 +85,7 @@ function heroesSide(found: number) {
     // Class mark top left, power top right (a sword in it for the raid squad), name and level on the art.
     ...owned.map((h, i) => ({ open: `data-hero="${h.id}"`, tier: h.rarity,
       label: `${TIER[h.rarity]} ${CLASSES[h.cls].name} ${h.name}, level ${h.lvl ?? 1}, power ${G.heroPower(h)}${t3.has(h.id) ? ', in raid squad' : ''}${G.onExped(h.id) ? ', away' : G.listed(h.id) ? ', listed' : ''}`,
-      art: `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h), 'g16-hero', '')}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: `hero t${h.rarity}${!i && F.sort === 'power' && owned.length > 2 ? ' chief' : ''}`,
+      art: `<span class="g16-bd" aria-hidden="true"></span>${!i && h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}${limg(G.heroCut(h), 'g16-hero', '')}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: `hero t${h.rarity}${!i && F.sort === 'power' && owned.length > 2 ? ' chief' : ''}`,
       fact: G.onExped(h.id) ? 'Away' : G.listed(h.id) ? 'Listed' : `Lv ${h.lvl ?? 1}`,
       mark: `${classMark(h.cls, CLASSES[h.cls].name, t3.has(h.id))}<span class="g17-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
     ...missing.map(d => ({ open: `data-lock="${d.id}"`, label: `${short(d.name)}, ${CLASSES[d.cls].name}, not found yet`, locked: true,
@@ -137,8 +138,8 @@ function heroCard(h: CHero) {
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
   const model = G.heroModel(h);
   return `${closeBtn()}<div class="hc16" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color}">
-    <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'hc16-art', h.name)}
-      ${model ? `<button class="hc16-3d" data-act="3d">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}View in 3D</button>` : ''}
+    <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}${limg(G.heroCut(h, false), 'hc16-art', h.name)}
+      ${model ? `<button class="hc16-3d" data-act="3d" aria-label="View in 3D">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}<span>View in 3D</span></button>` : ''}
 </div>
       <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
     <div class="hc16-info"><h2>${esc(short(h.name))}</h2>

@@ -6,6 +6,7 @@ import { shortName, CLASSES, HEROES, POWERS, TIER_COLOR, type HeroDef, type Powe
 import { lookOf, rivalText } from './powerfx';
 import { track } from './analytics';
 import { sfx } from './sound';
+import { faceImg } from './avatars';
 import './duels.css';
 
 export interface DuelState { renown: number; best: number; wins: number; losses: number; streak: number; day: string; today: number; keyDay?: string; /** a duel that has begun and has no result yet */ /** the highest rank whose gift has been paid */ paid?: number; open?: { hid: string; m: number }; picks?: { hid: string; m: number; g: number }[]; seed?: number }
@@ -63,7 +64,7 @@ export function openDuels(dep: DuelDeps, sel = 1) {
       </div>
       <p class="du-sp"><img class="pw-img" src="/img/v37/pw-${lookOf(r.hid, r.sp.kind).prop}.webp" alt="" width="44" height="44"><span><b>${shortName(r.def.name)}'s superpower, ${r.sp.name}.</b> ${rivalText(r.sp, r.hid)}</span></p>
       <div class="du-list" role="radiogroup" aria-label="Choose a rival">${list.map((q, i) => `<button role="radio" aria-checked="${i === sel}" class="du-r ${i === sel ? 'on' : ''}" data-r="${i}" style="--tc:${TIER_COLOR[q.tier]}" aria-label="${KIND[i]}: ${q.def.name}, ${CLASSES[q.def.cls].name}, power ${q.power}, ${q.stake} renown">
-        <span class="du-face">${G.img(G.heroCut({ cls: q.def.cls, hid: q.hid }), '', '')}</span><b>${shortName(q.def.name)}</b><small>${KIND[i]}<i>, </i><span>power ${q.power}</span></small><em>+${q.stake} renown</em></button>`).join('')}</div>
+        <span class="du-face">${faceImg({ cls: q.def.cls, hid: q.hid })}</span><b>${shortName(q.def.name)}</b><small>${KIND[i]}<i>, </i><span>power ${q.power}</span></small><em>+${q.stake} renown</em></button>`).join('')}</div>
       <div class="du-win"><span>${pay ? `Win: ${r.gold} gold and ${r.dust} dust. Lose: ${risk ? `${risk} renown` : 'nothing'}.` : 'Today\'s paid wins are done. A win still gives renown.'}</span><span class="du-key ${d.keyDay === d.day ? 'got' : ''}"><img src="/img/v36/r-key.webp" alt="">${d.keyDay === d.day ? 'Guild key won today' : `${left} more ${left === 1 ? 'win' : 'wins'} for a Guild key`}</span></div>
       <button class="btn primary big du-go" data-go>Fight ${shortName(r.def.name)}</button>
       <div class="du-foot"><button class="btn ghost sm" data-swap ${pool.length < 2 ? 'hidden' : ''}>Change hero</button><button class="btn ghost sm" data-new>New rivals</button></div>

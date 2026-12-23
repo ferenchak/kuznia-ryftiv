@@ -14,7 +14,6 @@
 .gr-rail { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 8px; scrollbar-width: none; }
 .gr-rail button { flex: none; position: relative; display: grid; justify-items: center; gap: 3px; width: 60px; padding: 0; border: 0; background: none; cursor: pointer; color: #a9b0bd; }
 .gr-rail span { position: relative; width: 56px; height: 56px; border-radius: 12px; overflow: hidden; background: radial-gradient(80% 80% at 50% 30%, color-mix(in srgb, var(--tc) 36%, #141824), #10131b); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 70%, #141824); }
-.gr-rail img { position: absolute; width: 210%; max-width: none; left: -55%; top: -6%; }
 .gr-rail b { font: 600 14px/1 var(--ui); font-variant-numeric: tabular-nums; }
 .gr-rail .in span::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #c99a4b; }
 .gr-rail .on span { box-shadow: inset 0 0 0 2px #3fe6ff; } .gr-rail .on b { color: #f3ead8; }
@@ -30,7 +29,7 @@
 .ar li.on span { background: radial-gradient(75% 75% at 50% 42%, color-mix(in srgb, var(--tc) 30%, #161b26), #0c0f16); box-shadow: inset 0 -3px 0 var(--tc); } .ar li.on img { filter: drop-shadow(0 4px 5px #0009); }
 .ar li b { font: 500 13px/1.2 var(--ui); color: #8e96a8; } .ar li.on b { color: #f3ead8; }
 .ar-n { margin: 10px 0 0; font-size: 14px; line-height: 1.4; color: #a9b0bd; }
-.gr-by { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: #141824; box-shadow: 0 0 0 1.5px #c99a4b; z-index: 3; } .gr-by img { position: absolute; width: 210%; max-width: none; left: -55%; top: -6%; }
+.gr-by { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: #141824; box-shadow: 0 0 0 1.5px #c99a4b; z-index: 3; }
 .gt.nofit { opacity: .55; }
 .hc16-lv small { display: block; font-size: 13px; color: #a9b0bd; }
 @media (max-width: 420px) {     .rs-face.two { margin-left: -16px; } }

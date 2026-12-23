@@ -4,7 +4,7 @@
 // this file only draws it and wires the taps, so switching tunnels never re-renders the screen or the 3D hero.
 import './v17rift.css';
 
-export interface RsChest { id: string; at: number; what: string; state: 'done' | 'ready' | ''; pos: number }
+export interface RsChest { id: string; at: number; what: string; /** the same as icons, for the line under the rail */ brings: string; state: 'done' | 'ready' | ''; pos: number }
 export interface RsFloor {
   d: number; name: string; line?: string; art: string; best: number; rooms: number; rec: number; fill: number; chests: RsChest[];
   locked: boolean; lock: string; // why it is locked, in one sentence
@@ -45,6 +45,12 @@ function pow(m: RsModel, f: RsFloor) {
   // hero's face and opens the picker.
   return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, this floor asks for ${f.rec}${low ? ', so foes will be tougher' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Advised <b>${f.rec}</b></span></button>${low && m.canRaise ? '<button class="rs-gearb rs-raise" data-rs-raise>Get stronger</button>' : `<button class="rs-gearb" data-rs-gear aria-label="Gear: each hero's own weapon and armour"><img class="rs-pic" src="/img/v40/ri-gear.webp?v=1" alt="" width="24" height="24" decoding="async"><span>Gear</span></button>`}`;
 }
+const TICK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5 9-11"/></svg>';
+/** v43: one line under the rail says what a chest holds and how far it is. The next chest first; a tap on another asks for that one. */
+function chestLine(f: RsFloor, c?: RsChest) {
+  const left = c ? c.at - f.best : 0;
+  return `<p class="rs-cl ${c?.state ?? ''}" aria-live="polite">${!c ? 'Every chest of this floor is open.' : `<b>${c.state === 'ready' ? 'Yours' : c.state === 'done' ? 'Taken' : f.best ? `${left} ${left === 1 ? 'room' : 'rooms'}` : `Room ${c.at}`}</b><span class="rs-vh">${esc(c.what)}</span><span aria-hidden="true">${c.brings}</span>`}</p>`;
+}
 // The ten-room first run can only reach the chests at rooms 5 and 10: the rail shows those two, at half and full.
 function rail(f: RsFloor, first = false) {
   const chests = first ? f.chests.filter(c => c.at <= 10).map(c => ({ ...c, pos: c.at * 10 })) : f.chests;
@@ -52,7 +58,7 @@ function rail(f: RsFloor, first = false) {
   const next = chests.find(c => !c.state)?.id; // the next chest to reach gets a brass glow
   if (f.locked) return `<p class="rs-why">${esc(f.lock)}</p>`;
   return `<div class="rs-rail ${first ? 'short' : ''}"><span class="rs-fill" aria-hidden="true"><i style="width:${fill}%"></i></span>${chests.map((c, i) =>
-    `<button class="rs-chest ${c.state} ${c.id === next ? 'next' : ''}" style="--at:${c.pos}%" data-ms="${c.id}" ${c.state === 'ready' ? '' : 'aria-disabled="true"'} aria-label="Room ${c.at} chest, ${esc(c.what)}. ${c.state === 'done' ? 'Claimed' : c.state === 'ready' ? 'Tap to claim' : `Reach room ${c.at}`}"><img src="/img/v38/chest-${i === chests.length - 1 && chests.length > 1 ? 'hero' : i ? 'gear' : 'res'}${c.state === 'done' ? '-open' : ''}-s.webp?v=2" alt="" width="48" height="48" decoding="async" draggable="false"><small aria-hidden="true">${c.at}</small></button>`).join('')}</div>`;
+    `<button class="rs-chest ${c.state} ${c.id === next ? 'next' : ''}" style="--at:${c.pos}%" data-ms="${c.id}" aria-label="Room ${c.at} chest, ${esc(c.what)}. ${c.state === 'done' ? 'Claimed' : c.state === 'ready' ? 'Tap to claim' : `Reach room ${c.at}`}"><img src="/img/v38/chest-${i === chests.length - 1 && chests.length > 1 ? 'hero' : i ? 'gear' : 'res'}${c.state === 'done' ? '-open' : ''}-s.webp?v=2" alt="" width="48" height="48" decoding="async" draggable="false"><small aria-hidden="true">${c.state === 'ready' ? 'Open' : c.state === 'done' ? TICK : c.at}</small></button>`).join('')}</div>${chestLine(f, chests.find(c => c.state === 'ready') ?? chests.find(c => c.id === next))}`;
 }
 function go(m: RsModel, f: RsFloor, d: RsDeps) {
   const bolt = `<span class="rs-cost">${d.bolt}${m.start.cost}</span>`;
@@ -119,7 +125,7 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
     if (swiped) { swiped = false; e.preventDefault(); e.stopPropagation(); return; }
     const t = e.target as HTMLElement, f = m.floors[cur];
     const step = t.closest<HTMLElement>('[data-rs-step]'); if (step) { show(cur + +step.dataset.rsStep!); return; }
-    const ch = t.closest<HTMLElement>('[data-ms]'); if (ch) { if (ch.classList.contains('ready')) a.claim(ch.dataset.ms!); return; }
+    const ch = t.closest<HTMLElement>('[data-ms]'); if (ch) { if (ch.classList.contains('ready')) a.claim(ch.dataset.ms!); else { const c = f.chests.find(x => x.id === ch.dataset.ms), ln = sec.querySelector('.rs-cl'); if (c && ln) { ln.outerHTML = chestLine(f, c); sec.querySelector('.rs-cl')!.classList.add('asked'); } sec.querySelectorAll('.rs-chest').forEach(x => x.classList.toggle('sel', x === ch)); } return; }
     if (t.closest('[data-rs-raise]')) { a.raise(); return; }
     if (t.closest('[data-rs-gear]')) { a.gear(); return; }
     const ln = t.closest<HTMLElement>('[data-rs-line]'); if (ln) { const o = ln.getAttribute('aria-expanded') !== 'true'; ln.setAttribute('aria-expanded', String(o)); return; }
