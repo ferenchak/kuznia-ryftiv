@@ -49,8 +49,8 @@ export function vaultView() {
         : `<p class="vh16-why">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${HERO_KEYS}</small></button></div>`}
       <div class="vh16-more">
         <button class="vh16-link" id="vh-keys">Get keys</button>
-        <button class="vh16-link" id="vh-odds">Odds and rules</button>
-        ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Buy a Bridge key</button>'}
+        <button class="vh16-link" id="vh-odds">Odds</button>
+        ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Bridge keys</button>'}
         ${dev && /[?&]dev\b/.test(location.search) ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
       </div>
     </div>
@@ -65,7 +65,7 @@ function keySheet() {
 }
 function oddsSheet() {
   const S = G.S;
-  sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Pool and rules</h2>
+  sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Odds</h2>
     <h3 class="sh28-h">Hero chest</h3>
     <p class="sh16-line">One Hero chest for everyone. It holds one hero, drawn from a fixed public pool of 10,000 that is never refilled: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each tier is what is left of it in the pool.</p>
     <p class="sh16-line">A Legendary draw is always one of the seven Legends. They come from nowhere else, and each has a gift no other hero can learn. Every other hero can still be raised up to Legendary.</p>

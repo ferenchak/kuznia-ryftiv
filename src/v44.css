@@ -9,3 +9,8 @@
 .gift44 img { width: 88px; height: 88px; border-radius: 4px 14px 4px 14px; } .gift44 h3 { margin: 0; font: 700 22px/1.1 var(--display); color: #fff; }
 .gift44 p { margin: 5px 0 6px; font-size: 15px; line-height: 1.42; color: #dfe5ef; } .gift44 small { font: 600 13px var(--ui); color: #e8c26a; }
 .sk-line li.lg { color: #ffe3a0; }
+
+/* A notice on a wide screen sits in the empty middle of the top bar, so it never covers a title, a recipe or a button. */
+@media (min-width: 1200px) { html body .toast.toast { top: calc(var(--safe-t) + 4px) !important; right: 240px; max-width: calc(100vw - 840px); min-height: 48px; padding-block: 5px; } }
+.tk-prize.tk-prize b { font-family: var(--ui); font-weight: 700; } /* Almendra's nought reads as a letter o */
+.lt-line.lt-line { padding: 8px 14px; border-radius: 12px; background: #10131ccc; } /* it lies over the open lid */

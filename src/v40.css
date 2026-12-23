@@ -58,7 +58,8 @@ button.stp-t:hover .stp-pic { box-shadow: 0 0 0 2px #c99a4b, 0 6px 14px #0008; }
 .rs-why { margin: 0 auto; max-width: 34ch; min-height: 58px; display: grid; place-items: center; text-align: center; font: 600 16px/1.4 var(--ui); color: #d6dbe6; text-wrap: balance; }
 .rs-mode.rs-mode, .rs-line.rs-line, .gr-foot .gr-best.gr-best { min-height: 44px; }
 /* a short phone: the lore line gives its room to the arch, and Start stays above the dock */
-@media (max-height: 720px) and (max-width: 700px) { .rs.rs { min-height: 0; gap: 4px; } .rs .rs-line { display: none; } .rs.rs { grid-template-rows: auto minmax(200px, 1fr) auto auto; } .rs-track { min-height: 58px; } .rs .rs-start { min-height: 52px; } }
+@media (max-height: 780px) and (max-width: 700px) { .rs .rs-line { display: none; } }
+@media (max-height: 720px) and (max-width: 700px) { .rs.rs { min-height: 0; gap: 4px; } .rs.rs { grid-template-rows: auto minmax(200px, 1fr) auto auto; } .rs-track { min-height: 58px; } .rs .rs-start { min-height: 52px; } }
 
 /* ---------- Town on phones: the goal and the Rift button share one row, so two more plots are in sight ---------- */
 @media (max-width: 480px) {
