@@ -610,7 +610,7 @@ const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 /** v17 round 3: how much larger each weapon is drawn in the run (opts.run), on top of SIZE: Archero-style oversized props,
  *  so every class's weapon reads at a phone's distance (about 28 CSS px or more at 390 px). The card stages keep SIZE. */
 const RUN_SIZE: Record<string, number> = { crossbow: 0.88, rifle: 1.6, pistol: 1.75, hammer: 1.45, blade: 1.55, shield: 1.3, staff: 1.4, injector: 1.5, bow: 1.3 };
-export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
+export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v44: leave what the class model carries on its back (herolook.ts) */ keepBack?: boolean; /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
   /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE) and an ink outline of this view-depth factor (outlineMat). */ run?: { outline?: number }; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number } = {}): Armed | null {
   const kind = opts.wcls ? CLASS_WEAPON[opts.wcls] : cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
   const bones: THREE.Object3D[] = []; model.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o); });
@@ -623,7 +623,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   if (opts.debug) console.info('[weapons3d]', cls, kind, 'bones:', bones.map(b => b.name).join(', '));
   if (!B.rArm || !B.rFore || !B.rHand || !B.lArm || !B.lFore || !B.lHand) return null;
   refs++;
-  if (cls) stow(model, root, cls);
+  if (cls && !opts.keepBack) stow(model, root, cls);
   const reduced = opts.reduced ?? (() => false);
 
   // The weapons, children of the model root; their transforms are written in world space each frame from the hand.

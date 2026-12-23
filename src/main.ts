@@ -1,9 +1,10 @@
 import './fonts.css';
+import { heroUrl } from './herourl';
 import './style.css';
 import { crisp } from './crisp';
 import { growSheet, landSheet, planSheet, plotSheet, opensHTML, stripHTML, type Goal, type Need, type Opens, type Plan, type Row as GrowRow, type Wells } from './grow';
 import {
-  HERO_HUE, HERO_BODY, HERO_WEAPON, CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
+  CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, HEROES, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
   RARITY, RARITY_COLOR, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type El, type HeroClass, type Rarity, type Tier,
   LAND,
 } from './data';
@@ -1056,7 +1057,7 @@ function holdStart() {
 const HERO3D: HeroClass[] = ['smith', 'hacker', 'hunter', 'oracle', 'warden', 'medic', 'scout'];
 // v17: every hero of a class stands as the class's model, told apart by tier: `t=` (the hero's rarity) gives the body a
 // rim of tier colour and the weapon its tier's metal and runes (weapons3d.ts). Common heroes leave it out.
-const heroModel = (h: { cls: HeroClass; hid?: string; rarity?: number; gear?: Record<string, string> }) => HERO3D.includes(h.cls) ? `/models/heroes/${(h.hid && HERO_BODY[h.hid]) || h.cls}.glb?v=3${h.rarity ? `&t=${h.rarity}` : ''}${h.hid && HERO_HUE[h.hid] ? `&hue=${HERO_HUE[h.hid]}` : ''}${h.hid && HERO_WEAPON[h.hid] ? `&w=${HERO_WEAPON[h.hid]}` : ''}${armOf(h)}` : undefined;
+const heroModel = (h: { cls: HeroClass; hid?: string; rarity?: number; gear?: Record<string, string> }) => HERO3D.includes(h.cls) ? heroUrl(h) + armOf(h) : undefined;
 /** The equipped trade weapon, seen in the hero's hands. */
 const armOf = (h: { gear?: Record<string, string> }) => { const i = h.gear?.weapon && S.items.find(x => x.id === h.gear!.weapon); return i && i.cls ? `&wt=${armTier(i.rarity)}` : ''; };
 // Mounts a turning 3D model into host; closeModal disposes it. Resolves null if WebGL or the file fails (the painting stays).

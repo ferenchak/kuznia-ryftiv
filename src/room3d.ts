@@ -844,7 +844,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     heroHold.add(actor.root); actor.root.updateMatrixWorld(true);
     // The body alone sets the size (v17: the held weapon, a child of the root, would make heroes with tall weapons small).
     // v17 round 3: measured from the triangles still drawn (bodyBox), so a stowed tower shield doesn't shrink the warden.
-    const box = bodyBox(actor.model, heroHold, c => !!c.userData.ol), hgt = Math.max(0.1, box.max.y - box.min.y);
+    const box = bodyBox(actor.model, heroHold, c => !!c.userData.ol || !!c.userData.prop), hgt = Math.max(0.1, box.max.y - box.min.y);
     heroHold.scale.setScalar(H(px) / hgt);
     // Readable among everything: a cool rim light, and where a wall or prop hides the hero a flat cyan silhouette
     // drawn through it (depth test reversed, drawn before the hero writes its own depth, stencil so it blends once).

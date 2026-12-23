@@ -1,0 +1,7 @@
+<!doctype html><script type="module">
+import * as THREE from 'three'; import { load, normalise } from '/src/model3d.ts'; import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+for (const c of ['smith','hacker','hunter','oracle','warden','medic','scout']) { const m = clone(await load(`/models/heroes/${c}.glb?v=3`)), p = normalise(m, 2); p.updateMatrixWorld(true); const v = new THREE.Vector3(); let s = c + ': ';
+  m.traverse(o => { if (o.isBone && /^(Head|head_end|neck|Spine|Spine02|LeftArm|LeftForeArm|LeftHand|Hips|LeftLeg)$/.test(o.name)) { o.getWorldPosition(v); s += o.name + ' ' + v.toArray().map(x => x.toFixed(2)) + ' | '; }
+    if (o.isSkinnedMesh) { const g = o.geometry, W = g.attributes.skinWeight, J = g.attributes.skinIndex, H = new Set(o.skeleton.bones.map((b, i) => /^(Head|head_end|headfront)$/.test(b.name) ? i : -1)), b = new THREE.Box3(); let n = 0; for (let i = 0; i < W.count; i++) { let best = 0, bj = 0; for (const [w, j] of [[W.getX(i), J.getX(i)], [W.getY(i), J.getY(i)], [W.getZ(i), J.getZ(i)], [W.getW(i), J.getW(i)]]) if (w > best) { best = w; bj = j; } if (H.has(bj)) { n++; o.applyBoneTransform(i, v.fromBufferAttribute(g.attributes.position, i)); b.expandByPoint(v.applyMatrix4(o.matrixWorld)); } } s += `HEADBOX n=${n}/${W.count} tris=${g.index.count/3} ` + b.min.toArray().map(x => x.toFixed(2)) + ' .. ' + b.max.toArray().map(x => x.toFixed(2)) + ' | '; } }); console.log('BONE ' + s); }
+document.title = 'READY';
+</script>
