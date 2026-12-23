@@ -1,12 +1,12 @@
 // v29 Town: the owner's painted key art ("Grow the town") is the base itself. The 3D island of v15-v28 is gone from
-// the Town (town3d.ts stays for ?t3d). One painting per shape: town-wide (16:10, the owner's own art) and town-tall
+// the Town. One painting per shape: town-wide (16:10, the owner's own art) and town-tall
 // (9:16, the same place recomposed for phones). The Keep and the Rift are part of the painting; every other building
 // is a painted cut-out standing on one of the eight rune plots. Land the Rift gives back opens smaller rune pads on
 // the open ground, which the mist leaves as the shard grows.
 // three.js is only the light: one quad that adds the painting's own lanterns and circuits back as light
 // (cyan #2BD4C8 breathing, the Keep's circuits flowing outward, the Rift crack pulsing violet #9B5CFF) and a few
 // Rift motes at two depths that drift with the view (the parallax). Without WebGL the Town still works, unlit.
-// Same Town interface as town3d.ts, so main.ts keeps its labels, sheets and handlers.
+// The Town interface is in towntypes.ts; main.ts keeps its labels, sheets and handlers.
 import './v29town.css';
 import type { Town, TownOpts, TownPlot, Spot2, PlotKind } from './towntypes';
 
@@ -95,7 +95,7 @@ export function createTown(opts: TownOpts): Town | null {
   // ---------- DOM ----------
   const stage = document.createElement('div'); stage.className = 't2d';
   const world = document.createElement('div'); world.className = 't2w';
-  const paint = document.createElement('img'); paint.className = 't2-paint'; paint.alt = ''; paint.decoding = 'async'; paint.draggable = false;
+  const paint = document.createElement('img'); paint.className = 't2-paint'; paint.alt = ''; paint.decoding = 'async'; paint.draggable = false; paint.fetchPriority = 'high'; const painted = new Promise<void>(r => { paint.addEventListener('load', () => r(), { once: true }); setTimeout(r, 6000); }); // the plazas' models wait for the painting
   const mist = document.createElement('div'); mist.className = 't2-mist';
   const sprites = document.createElement('div'); sprites.className = 't2-spr';
   const marks = document.createElement('div'); marks.className = 't2-marks';
@@ -135,7 +135,7 @@ export function createTown(opts: TownOpts): Town | null {
     if (o.live || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return; o.live = 'loading';
     // one at a time, the Keep and the Furnace first, so the Town stays quick to the touch while they arrive
     const load = () => alive && o.turn === turn ? def === WELL ? makeWell() : import('./plaza3d').then(m => m.makePlaza(def.name)) : Promise.reject(new Error('gone'));
-    const mine = liveRank(o.key) > 1 ? queue.then(() => new Promise(res => setTimeout(res, 120))).then(load) : load(); queue = Promise.all([queue, Promise.race([mine.catch(() => 0), queue.then(() => new Promise(res => setTimeout(res, 10000)))])]); // a download that hangs does not hold the rest
+    const mine = liveRank(o.key) > 1 ? queue.then(() => new Promise(res => setTimeout(res, 120))).then(load) : painted.then(load); queue = Promise.all([queue, Promise.race([mine.catch(() => 0), queue.then(() => new Promise(res => setTimeout(res, 10000)))])]); // a download that hangs does not hold the rest
     mine.then(p => {
       if (!alive || spr.get(o.key)?.el !== o.el || o.turn !== turn) { p.dispose(); return; }
       slow = 0; o.live = p; p.level(o.lv, o.key === 'keep' ? keepGrowth(o.lv) : 1); sprites.appendChild(p.canvas);

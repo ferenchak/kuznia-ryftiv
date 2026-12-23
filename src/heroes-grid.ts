@@ -197,7 +197,8 @@ function openLocked(hid: string) {
   const d = HEROES.find(x => x.id === hid); if (!d) return;
   sheet('lock', () => `${closeBtn()}<div class="hc16 lk"><div class="hc16-stage lk"><span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'hc16-art', '')}<span class="gt-lock" aria-hidden="true">${G.svg(G.ICON.lock, 18)}</span></div>
     <div class="hc16-info"><h2>${esc(d.name.split(',')[0])}</h2><p class="sh16-facts"><span>Not found yet</span><span>${CLASSES[d.cls].name}</span></p>
-    <p class="sh16-line">Comes out of chests at any tier. Five Guild keys or one Bridge key open the Hero chest, with the same odds.</p>
+    <p class="sh16-line">${esc(d.line)}</p>${G.superHTML({ id: '', hid: d.id, cls: d.cls, name: d.name, rarity: 0, base: 0 }, false)}
+    <p class="sh16-line find">Can come out of any Hero chest. Five Guild keys or one Bridge key open one.</p>
     <div class="hc16-acts"><button class="btn primary" data-act="vault">Open chests</button></div></div></div>`,
     m => m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.go('chests'); }));
 }

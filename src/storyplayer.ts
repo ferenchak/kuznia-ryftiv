@@ -8,7 +8,7 @@ import { isMuted, setMuted } from './sound';
 export interface StoryPart { id: string; title: string; text: string[] }
 interface Opt {
   /** The opening tale: waits for one press, then runs its parts one after another. */
-  tale?: boolean; first?: number; endLabel?: string; svg(d: string, s?: number): string;
+  tale?: boolean; /** Said when the last open chapter ends: how the next one opens. */ after?: string; first?: number; endLabel?: string; svg(d: string, s?: number): string;
   /** A chapter begins (it counts as read). */
   onPart?(id: string): void; /** The chapter was heard to its end, or nearly. */ onHeard?(id: string): void; onClose(): void;
 }
@@ -31,7 +31,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   let began = 0, began0 = false, k = Math.max(0, Math.min(parts.length - 1, o.first ?? 0)), playing = false, waiting = !!o.tale, t = 0, silent = false, dead = false, last = performance.now(), para = -1, shown = 0, ended = false, loading = 0, spans: HTMLElement[] = [], times: number[] = [], starts: number[] = [0, 1], end = 1;
   el.innerHTML = `<div class="sp-stage"><img class="sp-poster" alt=""><img class="sp-poster gone" alt=""></div><div class="sp-foot">
       <h2 class="sp-title"></h2><div class="sp-read"></div><p class="sp-text" aria-hidden="true"></p>
-      <div class="sp-bar"><button class="iconbtn sp-play" type="button"></button><div class="sp-segs"></div><button class="iconbtn sp-voice" type="button"></button><button class="btn sp-next" type="button"></button></div></div>
+      <p class="sp-after" role="status"></p><div class="sp-bar"><button class="iconbtn sp-play" type="button"></button><div class="sp-segs"></div><button class="iconbtn sp-voice" type="button"></button><button class="btn sp-next" type="button"></button></div></div>
     <button class="iconbtn sp-close" type="button">${o.svg(I.close, 20)}</button>`;
   const $ = <T extends HTMLElement>(q: string) => el.querySelector<T>(q)!, text = $('.sp-text'), read = $('.sp-read'), segs = $('.sp-segs'), bPlay = $<HTMLButtonElement>('.sp-play'), bVoice = $<HTMLButtonElement>('.sp-voice'), bNext = $<HTMLButtonElement>('.sp-next'), bClose = $<HTMLButtonElement>('.sp-close'), pics = [...el.querySelectorAll<HTMLImageElement>('.sp-poster')];
   // Two sheets take turns: the next picture is loaded on the hidden one and shown once it can be drawn whole.
@@ -45,7 +45,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   const controls = () => {
     bPlay.innerHTML = o.svg(ended && !o.tale ? I.again : playing ? I.pause : I.play, 22); bPlay.setAttribute('aria-label', ended && !o.tale ? 'Play again' : playing ? 'Pause' : 'Play');
     bVoice.innerHTML = o.svg(isMuted() ? I.off : I.on, 20); bVoice.setAttribute('aria-label', isMuted() ? 'Turn the voice on' : 'Turn the voice off'); bVoice.setAttribute('aria-pressed', String(!isMuted()));
-    const more = k < parts.length - 1; el.classList.toggle('wait', waiting); el.classList.toggle('done', ended);
+    const more = k < parts.length - 1; $('.sp-after').textContent = !ended || o.tale ? '' : more ? `Next: ${parts[k + 1].title}` : o.after ?? 'That is the whole story so far.'; el.classList.toggle('wait', waiting); el.classList.toggle('done', ended);
     bNext.textContent = waiting ? 'Play the story' : o.tale ? (ended && !more ? o.endLabel ?? 'Done' : 'Skip') : more ? 'Next chapter' : 'Back to the list'; bNext.classList.toggle('primary', waiting || ended);
   };
   const startsOf = (id: string, n: number) => { const v = VOICE[id]; return v ? [...v.w.map((p, i) => i ? Math.max(0, p[0] / 100 - 0.25) : 0), v.d / 100 + TAIL] : Array.from({ length: n + 1 }, (_, i) => i * 6); };

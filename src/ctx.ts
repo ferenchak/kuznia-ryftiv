@@ -21,7 +21,7 @@ export interface Ctx {
   save(): void; render(): void; toast(msg: string, kind?: 'ok' | 'warn' | 'epic'): void;
   ART(n: string): string; img(n: string, cls?: string, alt?: string): string; svg(d: string, s?: number): string; ICON: Record<string, string>;
   modal(html: string): HTMLElement; closeModal(m: HTMLElement): void; bindArt(scope: ParentNode): void;
-  heroCut(h: { cls: HeroClass; hid?: string }, sm?: boolean): string; heroPower(h: CHero): number; superHTML(h: CHero): string;
+  heroCut(h: { cls: HeroClass; hid?: string }, sm?: boolean): string; heroPower(h: CHero): number; superHTML(h: CHero, tryIt?: boolean): string;
   top3(): CHero[]; onExped(id: string): boolean; listed(id: string): boolean; worn(id: string): boolean;
   offers(): COffer[]; heroValue(h: { rarity: number; base: number }): number; itemValue(i: CItem): number;
   exchLeft(): number; exchBudget(): number; saleDelay(price: number, value: number): number;

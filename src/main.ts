@@ -305,7 +305,7 @@ const bDef = (id: BId) => BUILDINGS.find(b => b.id === id)!;
 const builders = () => (bl('keep') >= 5 ? 2 : 1);
 const building = (id: BId) => S.builds!.find(b => b.id === id);
 // v16: Rift charges became energy (energy.ts): cap 20 plus the Wardtower, 5 a delve, 1 back every 12 minutes.
-const fmtTime = (ms: number) => { const s = Math.ceil(ms / 1000); return s >= 3600 ? `${Math.floor(s / 3600)}\u00a0h ${Math.ceil((s % 3600) / 60)}\u00a0min` : s >= 60 ? `${Math.floor(s / 60)}\u00a0min ${s % 60}\u00a0s` : `${s}\u00a0s`; };
+const fmtTime = (ms: number) => { const s = Math.ceil(ms / 1000); return s >= 3600 ? `${Math.floor(s / 3600)}\u00a0h ${Math.ceil((s % 3600) / 60)}\u00a0min` : s >= 60 ? `${Math.floor(s / 60)}\u00a0min${s % 60 ? ` ${s % 60}\u00a0s` : ''}` : `${s}\u00a0s`; };
 // Ore a level needs: n pieces of the building's element at that rarity or better.
 function oreHave(el: El, r: Rarity) { let n = 0; for (let x = r; x <= 3; x++) n += S.mats[`${el}:${x}`] ?? 0; return n; }
 function takeOre(el: El, r: Rarity, n: number) { for (let x = r; x <= 3 && n > 0; x++) { const k = `${el}:${x}`, t = Math.min(n, S.mats[k] ?? 0); S.mats[k] = (S.mats[k] ?? 0) - t; if (!S.mats[k]) delete S.mats[k]; n -= t; } }
@@ -441,9 +441,10 @@ function upgradeShort(id: BId) {
   if (bl('keep') < d.opens) return `Needs Keep ${d.opens}`;
   if (id !== 'keep' && next > bl('keep')) return `Needs Keep ${next}`;
   if (S.builds!.length >= builders()) return builders() > 1 ? 'Both builders busy' : 'Builder busy';
-  if (S.gold < bGold(id, next)) return `Need ${bGold(id, next) - S.gold} gold`;
-  if ((S.dust ?? 0) < bDust(id, next)) return `Need ${bDust(id, next) - (S.dust ?? 0)} dust`;
-  if (ore && oreHave(d.el, ore[0]) < ore[1]) return `Need ${ore[1] - oreHave(d.el, ore[0])} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[d.el].name.toLowerCase()}`;
+  // everything that is missing, in one line, so nothing is a surprise after the next run
+  const lack = [S.gold < bGold(id, next) && `${bGold(id, next) - S.gold} gold`, (S.dust ?? 0) < bDust(id, next) && `${bDust(id, next) - (S.dust ?? 0)} dust`,
+    ore && oreHave(d.el, ore[0]) < ore[1] && `${ore[1] - oreHave(d.el, ore[0])} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[d.el].name.toLowerCase()}`].filter(Boolean);
+  if (lack.length) return `Need ${lack.join(', ')}`;
   return '';
 }
 // v16 compact sheet: one line of what it does, the effect as "now → next", costs as one row, one main button.
@@ -464,8 +465,9 @@ function buildingSheet(id: BId) {
     : toKeep ? `<p class="bs-max">${shut ? `Opens at Keep level ${d.opens}` : `Level ${next} needs Keep level ${next}`}. Yours is ${bl('keep')}.</p><button class="btn primary big" id="b-keep">Go to the Keep</button>`
     : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>${lack ? `<button class="btn teal" id="b-run">Start a run for it</button>` : ''}`;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="bs-top">${id === 'keep' ? `<img class="bs-thumb keep-now" src="/img/v30/keep-thumb${stageOf(l)}.webp?v=1" alt="">` : l && LIVE_THUMB.has(id) ? `<img class="bs-thumb keep-now" src="/img/v31/thumb-${id}.webp?v=3" alt="">` : LIVE_THUMB.has(id) ? `<img class="bs-thumb keep-now" style="opacity:.75" src="/img/v31/thumb-${id}.webp?v=3" alt="">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', 'bs-thumb', '')}
-      <div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}${!max && l && !LIVE_THUMB.has(id) && stageOf(next) > stageOf(l) ? '<span class="bs-look">New look at the next level</span>' : ''}</p>
+    <div class="bs-stage${l ? '' : ' plan'}">${id === 'keep' || LIVE_THUMB.has(id) ? `<img src="${id === 'keep' ? `/img/v30/plaza-keep${stageOf(l)}.webp?v=1` : id === 'furnace' ? '/img/v30/plaza-furnace.webp?v=3' : `/img/v31/plaza-${id}.webp?v=3`}" alt="" decoding="async">` : img(l ? `b-${id}-${stageOf(l)}-sm` : 'ui-plot-open-sm', '', '')}
+      ${id === 'keep' && !max && stageOf(next) > stageOf(l) ? `<figure class="bs-then"><img src="/img/v30/keep-thumb${stageOf(next)}.webp?v=1" alt=""><figcaption>Level ${next}</figcaption></figure>` : ''}</div>
+    <div class="bs-top"><div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}${!max && l && !LIVE_THUMB.has(id) && stageOf(next) > stageOf(l) ? '<span class="bs-look">New look at the next level</span>' : ''}</p>
       <p class="bs-what">${BUILD_WHAT[id] ?? d.what.split('. ')[0].replace(/\.?$/, '.')}</p></div></div>
     <p class="bs-fx">${effectLine(id, l, max ? null : next)}</p>
     ${id === 'keep' && !max ? `<div class="g38 g38-in"><p class="g38-cap">Level ${next} also opens</p>${opensHTML(keepOpens(next))}</div>` : ''}
@@ -518,7 +520,7 @@ function homeView() {
     <div class="hubq left">${quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${quick('q-up', 'Upgrades', '')}${use3d() ? quick('q-build', 'Grow', '') : ''}${quick('', 'Story', '', 0, 'story')}${quick('q-nb', 'Neighbours', '')}</div>
     ${use3d() && !coachVisit ? stripHTML(goalNow()) : ''}${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
-  // v15: the Town in 3D (town3d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
+  // v15: the Town in 3D (town2d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
   // island clicks the same button, so every handler below stays the one the painted hub used.
   if (use3d()) {
     const upIds = (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).filter(id => upgradeGate(id).ok);
@@ -572,7 +574,7 @@ function homeView() {
   </section>`;
 }
 // ---------- v15: the Town in 3D ----------
-// town3d.ts loads on the first visit to Town and stays alive across re-renders (the canvas moves into each new host).
+// town2d.ts loads on the first visit to Town and stays alive across re-renders (the canvas moves into each new host).
 // If WebGL is missing or the context is lost, Town falls back to the painted hub above.
 let town3d: import('./towntypes').Town | null = null, town3dFailed = false, town3dLoading = false;
 const webgl = (() => { let ok: boolean | null = null; return () => { if (ok === null) { try { const c = document.createElement('canvas'), g = (c.getContext('webgl2') ?? c.getContext('webgl')) as WebGLRenderingContext | null; ok = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { ok = false; } } return ok; }; })();
@@ -787,7 +789,7 @@ function mountTown() {
   if (town3dLoading) return;
   town3dLoading = true;
   const fail = () => { town3dFailed = true; town3d?.dispose(); town3d = null; if (tab === 'home') render(); };
-  // v29: the painted Town from the owner's key art; ?t3d brings back the v15-v28 3D island
+  // v29: the painted Town from the owner's key art
   import('./town2d').then(m => {
     town3d = m.createTown({
       reduced,
@@ -1311,9 +1313,10 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     opened ? `Floor ${opened} is open: ${theFloor(opened)}.` : '',
     !practice && hs.gold > HOLD_GOLD_CAP ? `Past ${HOLD_GOLD_CAP.toLocaleString('en')} gold today, runs pay a quarter of their gold.` : '',
   ].filter(Boolean).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
-  const m = modal(`<div class="panel holdres"><h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${!delve && record && prevBest ? '<p class="hr-rec">New best</p>' : ''}
+  const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${ART(floorArt(depth))}')">${img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>
+      ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>${!delve && record && prevBest ? '<p class="hr-rec">New best</p>' : ''}
     ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
-    <dl class="hr-sum">${([['Foes beaten', r.kills], ['Powers used', r.supers], ['Close calls', r.calls], ['Time', fmtSec(r.seconds)]] as [string, string | number][]).map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>
+    <dl class="hr-sum">${([['Foes', r.kills], ['Powers', r.supers], ['Close calls', r.calls], ['Time', fmtSec(r.seconds)]] as [string, string | number][]).map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>
     ${notes}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
     <div class="bs-act">${!practice && delve && r.floorCleared && depth === FLOORS.length && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${ore.length && forgeable ? `<button class="btn ${!practice && delve && r.floorCleared && depth === FLOORS.length ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${ore.length && forgeable ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div>`);
@@ -1341,7 +1344,8 @@ function claimTasks() {
 
 function todayHTML() {
   const d = rollDay(), all = dailyAllDone();
-  return `<div class="ec-body"><ul class="ec-rows tk-list">${DAILY_TASKS.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
+  const n3 = DAILY_TASKS.filter(t => (d.done[t.k] ?? 0) >= t.n).length;
+  return `<div class="ec-body"><div class="tk-prize${all && !d.paid ? ' now' : ''}"><i class="gd-box big${d.paid ? ' done' : ''}" aria-hidden="true"></i><p><b>${d.paid ? 'Taken today' : all ? 'Yours to open' : `${n3} of 3 done`}</b>A Guild key and 60 gold for all three.</p></div><ul class="ec-rows tk-list">${DAILY_TASKS.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
       return `<li class="${n >= t.n ? 'ok' : ''}"><span class="ec-what"><b>${t.t}</b><span class="tk-bar" aria-hidden="true"><i style="width:${n / t.n * 100}%"></i></span></span><span class="tk-n">${n >= t.n ? svg('<path d="M5 12.5l4.5 4.5L19 7"/>', 18) : `${n}/${t.n}`}</span></li>`; }).join('')}</ul>
     ${d.paid ? '<p class="ec-line">Done for today. New tasks tomorrow.</p>' : `<button class="btn ${all ? 'primary' : ''} big" id="dpay" ${all ? '' : 'disabled'}>${all ? 'Claim' : 'Finish all three'}${chips({ key: 1, gold: 60 })}</button>`}</div>`;
 }
@@ -1728,9 +1732,9 @@ function fuse(keepId: string) {
 }
 
 const powImg = (hid: string | undefined, kind: PKind) => `<img class="pw-img" src="/img/v37/pw-${lookOf(hid, kind).prop}.webp" alt="" width="44" height="44">`;
-function superHTML(h: Hero) {
+function superHTML(h: Hero, tryIt = true) {
   const p = powerOf(h);
-  return `<div class="super"><span class="sp-ic pic" aria-hidden="true">${powImg(h.hid, p.kind)}</span><div><b>${p.name}</b><p>${p.text}</p><small><span>Every ${Math.max(3, p.cd - h.rarity)}&nbsp;s</span><span>${p.passive}</span></small></div>${onExped(h.id) ? '' : `<button class="btn sm sp-try" data-try="${h.id}">Try it</button>`}</div>`;
+  return `<div class="super"><span class="sp-ic pic" aria-hidden="true">${powImg(h.hid, p.kind)}</span><div><b>${p.name}</b><p>${p.text}</p><small><span>Every ${Math.max(3, p.cd - h.rarity)}&nbsp;s</span><span>${p.passive}</span></small></div>${!tryIt || onExped(h.id) ? '' : `<button class="btn sm sp-try" data-try="${h.id}">Try it</button>`}</div>`;
 }
 // v16: Heroes and Inventory grids with the hero card (heroes-grid.ts, inventory.ts).
 function squadView() { return heroesView(); }
@@ -1740,7 +1744,7 @@ function squadView() { return heroesView(); }
 function openStory(id: string, only = false) {
   const list = CHAPTERS.filter(c => only ? c.id === id : chapterOpen(c.id)); if (!list.some(c => c.id === id)) return;
   const prev = document.activeElement as HTMLElement | null, el = shell('story-play', '', 'Story');
-  storyPlayer(el, list, { first: list.findIndex(c => c.id === id), svg, onPart: c => { if (!S.seenCh.includes(c)) { S.seenCh.push(c); save(); } }, onHeard: c => { if (!S.flags[`heard-${c}`]) { S.flags[`heard-${c}`] = true; save(); if (tab === 'story') render(); } }, onClose: () => { leave(el); if (!document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; if (prev?.isConnected) setTimeout(() => prev.focus({ preventScroll: true }), 420); } } });
+  storyPlayer(el, list, { first: list.findIndex(c => c.id === id), svg, onPart: c => { if (!S.seenCh.includes(c)) { S.seenCh.push(c); save(); } }, onHeard: c => { if (!S.flags[`heard-${c}`]) { S.flags[`heard-${c}`] = true; save(); if (tab === 'story') render(); } }, after: CHAPTERS.filter(c => !chapterOpen(c.id)).slice(0, 1).map(c => `The next one opens when you ${c.unlock}.`)[0], onClose: () => { leave(el); if (!document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; if (prev?.isConnected) setTimeout(() => prev.focus({ preventScroll: true }), 420); } } });
 }
 
 // ---------- modal / intro ----------
