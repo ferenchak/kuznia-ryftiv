@@ -76,7 +76,8 @@ let live: { m: HTMLElement; body: () => string; bind: (m: HTMLElement) => void }
 export function sheet(cls: string, body: () => string, bind: (m: HTMLElement) => void) {
   const m = G.modal(`<div class="panel sh16 sh16-${cls}" role="document">${body()}</div>`);
   m.classList.add('m16');
-  const close = () => { if (live?.m === m) live = null; G.closeModal(m); };
+  const under = live; // a sheet opened over another gives the live redraw back when it closes
+  const close = () => { if (live?.m === m) live = under && under.m !== m && under.m.isConnected && !under.m.classList.contains('closing') ? under : null; G.closeModal(m); };
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
   m.addEventListener('click', e => { if (e.target === m) close(); });
   const wire = () => { m.querySelectorAll<HTMLElement>('[data-close]').forEach(b => b.onclick = close); bind(m); };

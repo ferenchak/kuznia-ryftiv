@@ -9,6 +9,7 @@ import { chipsHTML, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, s
 import { GEAR_GUILDS, openSell } from './market';
 import { gearCheck, upgradeGear, itemPower, PLUS_MAX } from './upgrades';
 import { chips, cx } from './econ';
+import { armPerk, perkOf } from './perks';
 import { canWear, reforge } from './arsenal';
 import { track } from './analytics';
 
@@ -116,7 +117,7 @@ const WHAT: Record<string, [string, string]> = {
   heart: ['A Rift Heart from a chest.', 'Add it to a smelt for a Legendary craft: quality 80+ and one Mythic ore.'],
   scroll: ['A recipe scroll from a chest.', 'Shows a recipe you have not forged yet. Forge it to add it to the Book.'],
   bkey: ['A Guild key, earned in play. Bound to you.', 'Opens a Gear chest or a Resource chest.'],
-  key: ['A Bridge key, cut on the bridge and bought on the Market.', 'Opens a Hero chest: the only source of Mythic and Legendary heroes.'],
+  key: ['A Bridge key, cut on the bridge and bought on the Market.', 'Opens a Hero chest: the quickest way to Mythic and Legendary heroes.'],
   chest: ['A Resource chest, a supply chest won from guardians. Bound to you, never sold.', 'Ore, gold, Rift Dust and sometimes a scroll. Open it with a Guild key.'],
   gchest: ['A Gear chest, a supply chest won from guardians. Bound to you, never sold.', 'Two weapons or armour pieces and a relic. Open it with a Guild key.'],
   hchest: ['A Hero chest, won from the guardian of floor 3.', 'One hero from the public pool of 10,000, any tier. Open it in the Temple, no key needed.'],
@@ -163,8 +164,9 @@ function openItem(id: string) {
     return `${closeBtn()}<div class="sh16-art small gear" style="--tc:${RARITY_COLOR[r]}">${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}</div>
     <div class="sh16-body"><h2>${esc(i.name)}${(i as CItem & { plus?: number }).plus ? ` +${(i as CItem & { plus?: number }).plus}` : ''}</h2>
     <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[r]}">${RARITY[r]}</span><span>${SlotName(i.slot)}</span><span>Power <b>+${itemPower(i as never)}</b></span><span>Quality ${i.quality}</span></p>
+    ${perkOf(i) ? `<div class="pf" style="--tc:${RARITY_COLOR[r]}"><b>In the Rift</b><p>${perkOf(i)!.text}.</p>${r < 3 ? `<small>${RARITY[r + 1]}: ${(i.cls ? armPerk(i.cls, (r + 1) as typeof i.rarity) : perkOf({ ...i, rarity: (r + 1) as typeof i.rarity })!).text}.</small>` : ''}</div>` : ''}
     ${i.props.length ? `<p class="sh16-line">${i.props.map(esc).join(', ')}</p>` : ''}${wearer ? '' : cmp(i)}
-    <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : `Forged by ${esc(i.by)}`) : 'Forged in your Furnace'}${wearer ? `. Worn by ${esc(wearer.name.split(',')[0])}` : ''}${lst ? '. Listed for sale' : ''}</p></div>
+    <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : i.by === 'Temple of Keys' ? 'From the Temple of Keys' : `Forged by ${esc(i.by)}`) : i.cls ? 'Found in a chest or on a raid' : 'Forged in your Furnace'}${wearer ? `. Worn by ${esc(wearer.name.split(',')[0])}` : ''}${lst ? '. Listed for sale' : ''}</p></div>
     <div class="sh16-act row">${wearer ? '<button class="btn" data-act="off">Unequip</button>' : ''}${wearer ? '' : `<button class="btn primary" data-act="equip" ${lst || !fit ? 'disabled' : ''}>Equip${fit ? ` on ${esc(who!.name.split(',')[0])}` : ''}</button>`}
       ${!wearer ? `<button class="btn ghost" data-act="sell">${lst ? 'Listing' : 'Sell'}</button>` : ''}</div>
     ${craft(i)}`;

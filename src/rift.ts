@@ -4,6 +4,8 @@ import { crispLayer } from './crisp';
 import type { Power } from './data';
 import { powerFx, castLook, zoneLook, rivalText, lookOf, ROSE, type Put } from './powerfx';
 import type { PowKind } from './powers3d';
+import { artsRun, type GlowPut } from './arts';
+import { ARTS, SUPER_STEP, type ArtId } from './skills';
 import type { FoePose } from './room3d';
 import { sfx } from './sound';
 import './run13.css';
@@ -13,6 +15,8 @@ export interface RunHero {
   name: string; cls: string; art: string; tier: number; power: number; hpMul: number; spdMul: number; sp: Power; startHp: number;
   /** v16 upgrades: attack multiplier and extra crit chance (0.03 = +3%) from the hero's stat steps. */
   atkMul?: number; crit?: number; aspd?: number; mspd?: number;
+  /** v42: the skills the hero's rarity has opened (skills.ts), and what the weapon in hand adds (perks.ts) */
+  arts?: ArtId[]; perk?: { text: string; cards?: Record<string, number>; art?: ArtId };
 }
 /** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
 export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
@@ -369,7 +373,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
       <p class="hr-hint">${o.trial ? (matchMedia('(pointer: coarse)').matches ? `Practice. Tap the round button for ${o.hero.sp.name}. It recharges faster here.` : `Practice. Press Space for ${o.hero.sp.name}. It recharges faster here.`) : o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still to attack. Clear the room, then take the gate at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p>
       <p class="hr-rname" hidden aria-live="polite"><b></b><span></span></p></div>${o.mode === 'delve' && !portrait ? `
-      <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p><h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
+      <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p>${o.hero.arts?.length || o.hero.perk ? `<h4>Skills</h4><ul class="hs-sk">${(o.hero.arts ?? []).map(a => `<li><b>${ARTS[a].name}</b><small>${ARTS[a].text}</small></li>`).join('')}${o.hero.perk ? `<li><b>Your weapon</b><small>${o.hero.perk.text}.</small></li>` : ''}</ul>` : ''}<h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
       <aside class="hr-side r" aria-label="Floor"><h3>Floor ${o.depth}</h3><p class="hs-dec">Rooms 1 to ${Math.min(10, LAST)} of ${LAST}</p><ol class="hs-floor">${sideHtml(0)}</ol></aside>` : ''}`;
     document.body.appendChild(root);
     document.documentElement.classList.add('in-run');
@@ -453,14 +457,15 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       vx: 0, vy: 0, mx: 0, my: -1, pace: 0, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, /** health still to come from a dressing, over how long */ hot: 0, hotT: 0, hotL: 1, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
     };
     P.hp = P.max;
-    const lv: Record<string, number> = {}, val: Record<string, number> = {};
+    const lv: Record<string, number> = {}, val: Record<string, number> = { ...h.perk?.cards }; if (o.duel) { delete val.wind; if (val.frost) val.frost *= 0.35; } // a duel is between the heroes: no second life from a weapon, and it seldom freezes
+   
     const v = (id: string) => val[id] ?? 0;
     const st = {
-      dmg: () => (o.twist?.hitAll ?? 1) * (1 + v('whet')) * (1 + v('fury') * Math.max(0, (1 - P.hp / P.max) * 100) / 100) * (P.buffK === 'dmg' && P.buffT > 0 ? h.sp.v : 1),
-      aspd: () => (1 + v('quick')) * (h.aspd ?? 1), proj: () => Math.round(v('split')), crit: () => 0.05 + v('keen') + PAS.crit + (h.crit ?? 0), area: () => 1 + v('reach'),
+      dmg: (): number => (o.twist?.hitAll ?? 1) * (1 + v('whet')) * (1 + v('fury') * Math.max(0, (1 - P.hp / P.max) * 100) / 100) * (P.buffK === 'dmg' && P.buffT > 0 ? h.sp.v : 1) * AR.dmgMul(),
+      aspd: () => (1 + v('quick')) * (h.aspd ?? 1) * AR.aspdMul(), proj: () => Math.round(v('split')), crit: () => 0.05 + v('keen') + PAS.crit + (h.crit ?? 0), area: () => 1 + v('reach'),
       armor: () => Math.min(0.6, v('iron')), speed: () => 260 * h.spdMul * (h.mspd ?? 1) * (1 + v('fleet') + PAS.speed) * (P.buffK === 'speed' && P.buffT > 0 ? 1.3 : 1),
       magnet: () => 150 * (1 + v('magnet') + PAS.pickup), xp: () => 1 + v('scholar'), cd: () => Math.max(3, (h.sp.cd - tier) * (o.twist?.cd ?? 1) * (h.sp.passive.startsWith('Superpower') ? 0.92 : 1) * (1 - Math.min(0.5, v('calm')))),
-      spMul: () => 1 + 0.15 * tier,
+      spMul: () => 1 + SUPER_STEP * tier,
     };
     // Passives that matter in a run, read from the hero's passive line.
     const pv = (re: RegExp) => { const m = h.sp.passive.match(re); return m ? +m[1] / 100 : 0; };
@@ -621,7 +626,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     /** The trial room's foes: a loose pack, near enough for any power to reach. */
     function trialWave() { ['shard', 'hound', 'shard', 'shard', 'hound', 'shard'].forEach((k, i) => { const a = -Math.PI / 2 + (i - 2.5) * 0.42; spawn(k, clamp(P.x + Math.cos(a) * 230, 70, WW - 70), clamp(P.y + Math.sin(a) * 230, ROOM_TOP + 60, WH - 70)); }); for (const e of enemies) if (!e.dead) { e.hp *= 3; e.max *= 3; } }
     function enterRoom() {
-      pfx.leave();
+      pfx.leave(); AR.leave();
       rest = kindOf(room) === 'rest'; restUsed = false; broker = false; brokerUsed = false;
       // The sixth room of each decade holds a treasure cache instead of foes.
       treasure = kindOf(room) === 'treasure'; chestOpen = false;
@@ -781,7 +786,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       e.hp -= d; e.hitFlash = 0.1;
       // p10 r1: a 6 px visual knock away from the source (ease-out over 120 ms) and a short hit-stop on crits
       { const sx0 = opts.fromX ?? P.x, sy0 = opts.fromY ?? P.y, kl = Math.hypot(e.x - sx0, e.y - sy0) || 1; e.kbx = (e.x - sx0) / kl; e.kby = (e.y - sy0) / kl; e.kbT = 0.12; }
-      if (crit0 && !reduced()) stopT = Math.max(stopT, 0.045);
+      if (crit0 && !opts.noProc && !reduced()) stopT = Math.max(stopT, 0.045);
       if (fxs.length < 140) for (let i = 0, n = crit0 ? 9 : 6, a0 = Math.atan2(e.kby ?? 0, e.kbx ?? 0); i < n; i++) { const a = a0 + (rnd() - 0.5) * 1.5, sp = 180 + rnd() * 320; /* v35: they fly on past the foe, the way the blow went */ fxs.push({ kind: 'spark', x: e.x, y: e.y - e.d.r * 0.6, r: 3, t: 0, life: 0.16 + rnd() * 0.12, col: crit0 ? '#fff4c2' : opts.col ?? '#ffd27a', vx: Math.cos(a) * sp, vy: Math.sin(a) * sp }); }
       dmgNum(e, d, crit);
       if (opts.kb && e.k !== 'rival') { const a = Math.atan2(e.y - P.y, e.x - P.x); e.x += Math.cos(a) * opts.kb; e.y += Math.sin(a) * opts.kb; }
@@ -795,6 +800,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           for (let i = 0; i < 3; i++) { const n = nearest(from.x, from.y, 200, seen); if (!n) break; seen.add(n); addFx((from.x + n.x) / 2, (from.y + n.y) / 2, 6, '#3fd6f0', 0.2); hit(n, dmg * 0.6, { noProc: true }); from = n; }
         }
         if (h.cls === 'medic') P.hp = Math.min(P.max, P.hp + 1);
+        if (!opts.raw) AR.onHit();
       }
       if (v('exec') && !e.d.elite && e.hp > 0 && e.hp < e.max * v('exec')) e.hp = 0;
       if (e.hp <= 0) kill(e);
@@ -803,8 +809,10 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     function dmgNum(e: Enemy, d: number, crit: boolean) {
       const f = e.numFx;
       if (f && t - (e.numAt ?? -9) < 0.15 && f.t < f.life) { f.num = (f.num ?? 0) + d; if (crit && !f.crit) { f.crit = true; f.t = 0; f.life = 0.8; } e.numAt = t; return; }
+      // a blow on a crowd: five numbers at a time are read, the rest only cover each other
+      let busy = 0; for (const q of fxs) if (q.kind === 'num' && q.t < 0.25 && q.life > q.t) busy++; if (busy >= 5 && !e.d.boss && !e.d.mini && !e.d.elite) return;
       if (fxs.length >= 160) return;
-      const nf: Fx = { kind: 'num', x: e.x + (rnd() - 0.5) * 18, y: e.y - e.d.r * 1.5 * (r3 ? r3.foeK : 1) - (e.d.fly ? 26 : 0), r: 0, t: 0, life: crit ? 0.8 : 0.6, col: '#fff', num: d, crit };
+      const nf: Fx = { kind: 'num', x: e.x + (rnd() - 0.5) * 18, y: e.y - e.d.r * 1.5 * (r3 ? r3.foeK : 1) - (e.d.fly ? 26 : 0) - busy * 20, r: 0, t: 0, life: crit ? 0.8 : 0.6, col: '#fff', num: d, crit };
       fxs.push(nf); e.numFx = nf; e.numAt = t;
     }
     /** The duel is decided the moment the rival falls; nothing that lands later can turn it. */
@@ -872,6 +880,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (P.shieldHits > 0) { P.shieldHits--; if (h.sp.kind === 'shield' && src) hit(src, P.atk * 1.5 * st.spMul()); }
         addFx(P.x, P.y, 44, '#3fd6f0', 0.25, true); P.inv = 0.2; return;
       }
+      if (AR.block()) { P.inv = 0.25; return; }
       if (v('orb') && P.orbT <= 0) { P.orbT = Math.max(1.5, 4 - (v('orb') - 1) * 0.5); addFx(P.x, P.y, 40, '#3f8fd9', 0.3, true); P.inv = 0.2; return; }
       if (PAS.dodge && rnd() < PAS.dodge) { addFx(P.x, P.y - 50, 0, '#bfa6ff', 0.6, false, 'Dodge'); P.inv = 0.2; return; }
       let d = dmg * (1 - st.armor());
@@ -883,6 +892,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       if (src) { const a = Math.atan2(P.y - src.y, P.x - src.x); P.x = clamp(P.x + Math.cos(a) * 14, 40, WW - 40); P.y = clamp(P.y + Math.sin(a) * 14, 40, WH - 40); }
       if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });
       if (over_()) { P.hp = Math.max(1, P.hp); return; }
+      if (P.hp > 0) AR.onHurt();
       if (o.trial) P.hp = Math.max(P.hp, P.max * 0.35);
       if (P.hp <= 0) {
         if ((v('wind') || PAS.revive) && !P.revived) { P.revived = true; P.hp = P.max * (PAS.revive && !v('wind') ? 0.4 : 0.3); P.inv = 2; addFx(P.x, P.y, 120, '#3fd6f0', 0.6, true); return; }
@@ -960,7 +970,17 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         hit(n, dmg, { fromX: at0.x, fromY: at0.y, col: wcol }); at0 = n;
       }
     }
+    // ---------- v42: skills of the hero's rarity, and the weapon's ----------
+    const AR = artsRun<Enemy>([...(h.arts ?? []), ...(h.perk?.art ? [h.perk.art] : [])], {
+      P, foes: enemies, atk: (): number => P.atk * st.dmg(), area: (): number => st.area(), calm: reduced, k: o.duel ? 0.6 : 1,
+      hit: (e, d, q) => hit(e, d, q), open: e => (e.emerge ?? 0) <= 0.12 && (e.k !== 'rival' || (RV.shieldT <= 0 && RV.hits <= 0)),
+      ring: (x, y, r, col) => addFx(x, y, r, col, 0.35, true), spark: (x, y, col, n) => sparks(x, y, col, n, 150), shake: shakeIt,
+      bolt: (x, y) => { if (fxs.length < 165) fxs.push({ kind: 'bolt', x, y, r: 0, t: 0, life: 0.24, col: '#dff4ff' }); },
+      blade: (a, dmg, col) => { shots.push({ pow: 'blade', x: P.x, y: P.y, h: 44, h0: 44, vx: Math.cos(a) * 820, vy: Math.sin(a) * 820, dmg, r: 26, life: 0.9, life0: 0.9, pierce: 99, hit: new Set(), col }); },
+      heal: n => { P.hp = Math.min(P.max, P.hp + n); }, say: (text, col) => addFx(P.x, P.y - 118, 0, col, 1, false, text),
+    });
     function release(p: Pend, A: number) {
+      AR.onAttack(p.tgt && !p.tgt.dead ? Math.atan2(p.tgt.y - P.y, p.tgt.x - P.x) : p.a0);
       for (let rep = 0; rep < p.reps; rep++) {
         // Aim again at the strike: the target may have moved or fallen since the swing began.
         const tg = p.tgt && !p.tgt.dead ? p.tgt : nearest(P.x, P.y, delve ? 2000 : 560 * st.area());
@@ -1115,10 +1135,13 @@ export function runRift(o: RunOpts): Promise<RunResult> {
 
     // ---------- superpower ----------
     const PUT: Put = (k, hue, x, y, hh, size, yaw, pitch, roll) => r3!.pow(k, hue, x, y, hh, size, yaw, pitch, roll);
+    const GLOW: GlowPut = (kind, hue, x, y, r, hh, a, tt, q) => r3!.glow(kind, hue, x, y, r, hh, a, tt, q);
+    /** without 3D a skill is a plain ring on the ground */
+    const flatGlow: GlowPut = (kind, hue, x, y, r, _h, a, _t, q) => { ctx.save(); ctx.globalAlpha = Math.min(1, a) * 0.7; ctx.strokeStyle = '#' + hue.toString(16).padStart(6, '0'); ctx.lineWidth = 4; ctx.beginPath(); if (kind === 'strand') { ctx.moveTo(x, y); ctx.lineTo(q?.x2 ?? x, q?.y2 ?? y); } else ctx.arc(x, y, Math.max(1, r), 0, 7); ctx.stroke(); ctx.restore(); };
     const ALLY_FIG: NonNullable<FoePose['fig']> = { x: 0, y: 0, dx: 0, dy: 1, r: 17, act: '', wind: 0, since: 9, charging: false, hit: 0, kx: 0, ky: 0, slump: 0, born: 1, gone: 0, dt: 0, still: false };
     const ALLY_POSE: FoePose = { art: 1, col: 'h188', x: 0, top: 0, w: 60, h: 60, lift: 0, flip: 1, rot: 0, sx: 1, sy: 1, alpha: 1, flash: 0, ring: '#3fe6ff', ringRx: 30, ringRy: 23, ringY: 0, phase: 0, stride: 0, crouch: 0, recoil: 0, breathe: 0, time: 0, fig: ALLY_FIG };
     function drawPowers() {
-      const real = r3 && r3!.hasPow; if (real) pfx.draw(PUT);
+      const real = r3 && r3!.hasPow; { const put: Put = real ? PUT : () => {}, gl = r3 ? GLOW : flatGlow; if (r3) pfx.draw(put, gl); AR.draw(gl, put); } // the light needs no models, so it shows while they still load
       for (const al of allies) {
         const u = Math.min(1, al.age / 0.25, al.t / 0.3);
         if (real && (al.kind === 'bee' || al.kind === 'blade')) { const yaw = Math.atan2(al.fx, al.fy), w = reduced() ? 0 : t * (al.kind === 'bee' ? 9 : 5); if (al.kind === 'bee') PUT('bee', 0xffb02e, al.x, al.y, 62 + 6 * Math.sin(w), 40 * u, yaw, 0, 0.12 * Math.sin(w * 6)); else PUT('blade', lookOf(h.hid, h.sp.kind).hue, al.x, al.y, 50, 74 * u, yaw, Math.PI / 2 - (al.since < 0.25 ? 1.5 * (1 - al.since / 0.25) : 0), 0.2 * Math.sin(w)); continue; }
@@ -1132,25 +1155,31 @@ export function runRift(o: RunOpts): Promise<RunResult> {
         if (s.pow === 'mill') PUT('mill', hue, s.x, s.y, 54, 108, Math.atan2(-s.vy, s.vx), 0, -age * 11); else PUT(s.pow, hue, s.x, s.y, s.h ?? 44, s.pow === 'harpoon' ? 130 : 66, yaw, Math.PI / 2, 0); }
     }
     const pfx = powerFx(reduced), hids = '#' + (lookOf(h.hid, h.sp.kind).hue.toString(16).padStart(6, '0'));
+    let shieldEnds = false;
     function useSuper() {
       if (paused || ended || P.spT > 0) return;
-      const sp = h.sp, look = lookOf(h.hid, sp.kind), m = st.spMul(), A = P.atk * m * (o.twist?.hitAll ?? 1), r = (sp.r ?? 200) * st.area();
+      // v42: from Rare on the superpower knows one thing more (skills.ts MASTERY)
+      const M = tier >= 2, sp0 = h.sp, sp: Power = !M ? sp0 : sp0.kind === 'fan' ? { ...sp0, n: Math.round((sp0.n ?? 8) * 1.5) } : sp0.kind === 'zone' ? { ...sp0, r: (sp0.r ?? 200) * 1.25, t: (sp0.t ?? 6) * 1.5 } : sp0.kind === 'summon' ? { ...sp0, n: (sp0.n ?? 1) + 1 } : sp0.kind === 'buff' ? { ...sp0, t: (sp0.t ?? 8) + 4 } : sp0;
+      const small = !!sp0.r && sp0.r < 100; // a trail of fire, not a stretch of ground
+      const look = lookOf(h.hid, sp.kind), m = st.spMul(), A = P.atk * m * (o.twist?.hitAll ?? 1), r = (sp.r ?? 200) * st.area();
       supers++; P.spT = o.trial ? Math.min(st.cd(), Math.max(4, (sp.t ?? 0) + 1.5)) : st.cd();
       const ang = Math.atan2(P.my, P.mx), tgt = nearest(P.x, P.y), aim = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : ang;
       // The one big moment of a fight: the power's name, a held breath, a wave of its light over the floor.
-      addFx(P.x, P.y - 150, 0, '#ffffff', 1.1, false, sp.name); if (fxs.length < 150) fxs.push({ kind: 'shock', x: P.x, y: P.y + 20, r: 150, a: 0, arc: Math.PI, t: 0, life: 0.4, col: hids });
+      addFx(P.x, P.y - 190, 0, tier >= 4 ? '#ffd98a' : '#ffffff', 1.1, false, tier >= 4 ? `${sp.name}, awakened` : sp.name); if (fxs.length < 150) fxs.push({ kind: 'shock', x: P.x, y: P.y + 20, r: 150, a: 0, arc: Math.PI, t: 0, life: 0.4, col: hids });
       sparks(P.x, P.y - 20, hids, 10, 160); if (!reduced()) stopT = Math.max(stopT, 0.07);
       castLook(pfx, P, sp, h.hid, r, enemies.filter(e => !e.dead && dist2(e, P) < r * r), () => sp.kind === 'shield' ? P.shieldT > 0 || P.shieldHits > 0 : P.buffT > 0, () => P.shieldHits);
       switch (sp.kind) {
         case 'burst': {
           // a hammer or a bell has to land first; the damage comes with it
-          const land = () => { let n = 0;
+          const land = (k = 1) => { let n = 0; if (ended) return;
             for (const e of [...enemies].sort((a, b) => dist2(a, P) - dist2(b, P))) {
               if (e.dead || dist2(e, P) > r * r) continue; if (sp.n && n++ >= sp.n) break;
-              if (sp.t) e.stun = Math.max(e.stun, sp.t); hit(e, A * sp.v, { kb: h.hid === 'yevka' ? 90 : 30 });
+              if (sp.t) e.stun = Math.max(e.stun, sp.t); hit(e, A * sp.v * k, { kb: h.hid === 'yevka' ? 90 : 30 });
             }
             addFx(P.x, P.y, Math.min(r, 700), hids, 0.45, true); shakeIt(8); };
-          if (look.prop === 'spike') land(); else { P.inv = Math.max(P.inv, 0.2); later.push({ t: 0.15, f: land }); } break;
+          if (look.prop === 'spike') land(); else { P.inv = Math.max(P.inv, 0.2); later.push({ t: 0.15, f: () => land() }); }
+          if (M) later.push({ t: 0.7, f: () => { pfx.wall(P, 'burst', Math.min(r, 520), 0, look.hue, 0.5); pfx.wall(P, 'fire', Math.min(r, 520) * 0.92, 70, look.hue, 0.6); land(0.6); } });
+          break;
         }
         case 'fan': {
           const n = sp.n ?? 8;
@@ -1164,24 +1193,26 @@ export function runRift(o: RunOpts): Promise<RunResult> {
           } else for (let i = 0; i < n; i++) { const a = aim + (i - (n - 1) / 2) * (n > 6 ? 0.16 : 0.35); shots.push({ pow: look.prop, x: P.x, y: P.y, h: 44, h0: 44, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, dmg: A * sp.v, r: 14, life: 1.2, life0: 1.2, pierce: 2, hit: new Set(), col: hids }); }
           break;
         }
-        case 'cone': shots.push({ pow: look.prop, x: P.x, y: P.y, h: 44, h0: 44, vx: Math.cos(aim) * (look.prop === 'mill' ? 620 : 1100), vy: Math.sin(aim) * (look.prop === 'mill' ? 620 : 1100), dmg: A * sp.v, r: look.prop === 'mill' ? 46 : 30, life: look.prop === 'mill' ? 1 : 0.6, life0: look.prop === 'mill' ? 1 : 0.6, pierce: 99, hit: new Set(), col: hids }); shakeIt(4); break;
-        case 'zone': { const near = /aura|near you/i.test(sp.text); const zn: Zone = { t0: sp.t ?? 6, x: P.x, y: P.y, r, dps: A * sp.v, t: sp.t ?? 6, slow: sp.r && sp.r < 100 ? 0 : 0.3, on: near, col: hids }; zones.push(zn); zoneLook(pfx, zn, sp, h.hid); if (h.hid === 'marta') enemies.filter(e => !e.dead).sort((a, b) => dist2(a, P) - dist2(b, P)).slice(0, 5).forEach(e => { e.link = sp.t ?? 6; }); if (sp.r && sp.r < 100) P.buffK = 'trail', P.buffT = sp.t ?? 6; break; }
+        case 'cone': for (const [da, k] of M ? [[0, 1], [-0.34, 0.6], [0.34, 0.6]] : [[0, 1]]) shots.push({ pow: look.prop, x: P.x, y: P.y, h: 44, h0: 44, vx: Math.cos(aim + da) * (look.prop === 'mill' ? 620 : 1100), vy: Math.sin(aim + da) * (look.prop === 'mill' ? 620 : 1100), dmg: A * sp.v * k, r: look.prop === 'mill' ? 46 : 30, life: look.prop === 'mill' ? 1 : 0.6, life0: look.prop === 'mill' ? 1 : 0.6, pierce: 99, hit: new Set(), col: hids }); shakeIt(4); break;
+        case 'zone': { const near = /aura|near you/i.test(sp.text); const zn: Zone = { t0: sp.t ?? 6, x: P.x, y: P.y, r, dps: A * sp.v, t: sp.t ?? 6, slow: small ? 0 : 0.3, on: near, col: hids }; zones.push(zn); zoneLook(pfx, zn, sp, h.hid); if (h.hid === 'marta') enemies.filter(e => !e.dead).sort((a, b) => dist2(a, P) - dist2(b, P)).slice(0, 5).forEach(e => { e.link = sp.t ?? 6; }); if (small) P.buffK = 'trail', P.buffT = sp.t ?? 6; break; }
         case 'control': for (const e of enemies) if (dist2(e, P) < r * r) { if (sp.v >= 1) e.stun = Math.max(e.stun, sp.t ?? 2); else e.slow = Math.max(e.slow, sp.t ?? 3); }
+          if (M) for (const e of [...enemies]) if (!e.dead && dist2(e, P) < r * r) hit(e, A * 1.2, { col: hids });
           if (/heal/i.test(sp.text)) { P.hp = Math.min(P.max, P.hp + P.max * 0.25); pfx.rise(P, { prop: 'leaf', hue: 0x3fe08a }); }
           addFx(P.x, P.y, Math.min(r, 700), hids, 0.6, true); break;
         case 'summon': for (let i = 0; i < (sp.n ?? 1); i++) { const a = i / (sp.n ?? 1) * 6.283 + 0.6; allies.push({ x: P.x + Math.cos(a) * 60, y: P.y + Math.sin(a) * 60, fx: Math.cos(a), fy: Math.sin(a), ph: 0, age: 0, since: 9, t: (sp.t ?? 10) * (h.sp.passive.includes('Summons') ? 1.3 : 1), a: i * 2.1, dmg: A * sp.v, cd: 0.3, kind: h.hid === 'iryna' ? 'blade' : h.cls === 'medic' ? 'bee' : h.cls === 'scout' ? 'drone' : 'wolf' }); addFx(P.x + Math.cos(a) * 60, P.y + Math.sin(a) * 60, 50, hids, 0.4, true); } break;
-        case 'shield': if (sp.t) P.shieldT = sp.t; else P.shieldHits = sp.v; break;
-        case 'heal': if (h.hid === 'fedir') { P.hp = Math.min(P.max, P.hp + P.max * sp.v * m); P.buffK = 'speed'; P.buffT = sp.t ?? 8; } else { P.hot = P.max * sp.v * m; P.hotT = sp.t ?? 3; P.hotL = P.hotT; } addFx(P.x, P.y, 80, '#7ee0a8', 0.6, true); break;
-        case 'buff': P.buffT = sp.t ?? 8; P.buffK = sp.v < 1 ? 'guard' : sp.v > 1.2 && sp.v < 1.3 ? 'pull' : 'dmg';
+        case 'shield': if (sp.t) P.shieldT = sp.t; else P.shieldHits = sp.v; shieldEnds = M; break;
+        case 'heal': if (h.hid === 'fedir') { P.hp = Math.min(P.max, P.hp + P.max * sp.v * m); P.buffK = 'speed'; P.buffT = sp.t ?? 8; } else { P.hot = P.max * sp.v * m; P.hotT = sp.t ?? 3; P.hotL = P.hotT; } addFx(P.x, P.y, 80, '#7ee0a8', 0.6, true); if (M) { P.shieldHits = 2; pfx.shell(P, 60, 126, look.hue, 600, 0.8, () => P.shieldHits > 0); } break;
+        case 'buff': if (M) P.hp = Math.min(P.max, P.hp + P.max * 0.15); P.buffT = sp.t ?? 8; P.buffK = sp.v < 1 ? 'guard' : sp.v > 1.2 && sp.v < 1.3 ? 'pull' : 'dmg';
           if (P.buffK === 'pull') for (const d of drops) d.t = -1; break;
         case 'dash': {
           const x0 = P.x, y0 = P.y, marks: { x: number; y: number }[] = [];
           P.x = clamp(P.x + Math.cos(ang) * r, 40, WW - 40); P.y = clamp(P.y + Math.sin(ang) * r, 40, WH - 40); P.inv = 0.4;
-          const n = h.hid === 'kit' ? 4 : 3;
+          const n = (h.hid === 'kit' ? 4 : 3) + (M ? 2 : 0);
           for (let i = 1; i <= n; i++) { const x = x0 + (P.x - x0) * i / n, y = y0 + (P.y - y0) * i / n; marks.push({ x, y }); zones.push({ x, y, r: 80, dps: 0, t: 0.6 + i * 0.07, boom: A * sp.v, col: hids }); }
           pfx.marks(marks, look, 0.75); break;
         }
       }
+      if (tier >= 4) AR.awaken();
       supBtn.classList.add('used');
     }
     const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
@@ -1202,7 +1233,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
     let shrineUsed = false;
     let picksN = 0, dry = 0, freeReroll = 1 + (o.town?.rerolls ?? 0);
     const rollR = (min = 0) => { const tot = RAR.slice(min).reduce((a, b) => a + b.w, 0); let x = rnd() * tot, r = min; for (; r < 3; r++) { if (x < RAR[r].w) break; x -= RAR[r].w; } return r; };
-    const canTake = (c: Card) => (lv[c.id] ?? 0) < 5 && !(c.id === 'wind' && lv.wind);
+    const canTake = (c: Card) => (lv[c.id] ?? 0) < 5 && !(c.id === 'wind' && v('wind'));
     const wpick = (skip: Card[]) => { const pool = CARDS.filter(c => canTake(c) && !skip.includes(c)); if (!pool.length) return null;
       const tot = pool.reduce((a, c) => a + (lv[c.id] ? 2 : 1), 0); let x = rnd() * tot; for (const c of pool) { x -= lv[c.id] ? 2 : 1; if (x < 0) return c; } return pool[0]; };
     const iconOf = (c: Card) => {
@@ -1422,13 +1453,14 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       // timed powers
       if (v('nova')) { P.novaT -= dt; if (P.novaT <= 0) { P.novaT = 6; for (const e of enemies) if (dist2(e, P) < 170 * 170 * st.area()) hit(e, P.atk * v('nova') * st.dmg()); addFx(P.x, P.y, 170 * Math.sqrt(st.area()), '#14a596', 0.4, true); } }
       if (v('thunder')) { P.thunderT -= dt; if (P.thunderT <= 0 && enemies.length) { P.thunderT = 3; const up = enemies.filter(q => !q.dead), e = up[Math.floor(rnd() * up.length)]; if (e) { hit(e, P.atk * v('thunder') * st.dmg()); addFx(e.x, e.y, 46, '#bfe9ff', 0.3, true); fxs.push({ kind: 'bolt', x: e.x, y: e.y, r: 0, t: 0, life: 0.22, col: '#dff4ff' }); } } }
-      if (v('ember') || P.buffK === 'trail') { P.emberT -= dt; if (P.emberT <= 0) { P.emberT = 0.3; zones.push({ x: P.x + (rnd() - 0.5) * 10, y: P.y + 18, r: 40, dps: P.atk * (v('ember') + (P.buffK === 'trail' ? h.sp.v * st.spMul() : 0)), t: 2.5, t0: 2.5, fire: true }); } }
+      if (v('ember') || P.buffK === 'trail') { P.emberT -= dt; if (P.emberT <= 0) { P.emberT = 0.3; zones.push({ x: P.x + (rnd() - 0.5) * 10, y: P.y + 18, r: h.sp.kind === 'zone' && tier >= 2 && P.buffK === 'trail' ? 50 : 40, dps: P.atk * (v('ember') + (P.buffK === 'trail' ? h.sp.v * st.spMul() : 0)), t: 2.5, t0: 2.5, fire: true }); } }
 
       // a harpoon reels its catch in; stitched foes share a wound
       for (const e of enemies) { if ((e.link ?? 0) > 0) e.link! -= dt; if ((e.drag ?? 0) > 0 && !e.dead) { e.drag! -= dt; const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1; if (d > 95) { const q = Math.min(d - 95, 900 * dt); e.x += dx / d * q; e.y += dy / d * q; } if (fxs.length < 150) fxs.push({ kind: 'beam', x: P.x, y: P.y, h: 44, x2: e.x, y2: e.y, h2: 40, r: 0, t: 0, life: 0.05, col: hids }); } }
       if (enemies.some(e => (e.link ?? 0) > 0) && (threadT -= dt) <= 0) { threadT = 0.12; const on = enemies.filter(e => !e.dead && (e.link ?? 0) > 0); for (let i = 1; i < on.length && fxs.length < 150; i++) fxs.push({ kind: 'beam', x: on[i - 1].x, y: on[i - 1].y, h: 44, x2: on[i].x, y2: on[i].y, h2: 44, r: 0, t: 0, life: 0.16, col: hids }); }
       // allies from superpowers
-      pfx.tick(dt);
+      pfx.tick(dt); AR.tick(dt, introT <= 0 && !ended && enemies.some(e => !e.dead));
+      if (shieldEnds && P.shieldT <= 0 && P.shieldHits <= 0) { shieldEnds = false; const A2 = P.atk * st.spMul() * 2.5, R2 = 190 * st.area(); pfx.wall(P, 'ice', R2, 90, lookOf(h.hid, h.sp.kind).hue, 0.6); for (const e of [...enemies]) if (!e.dead && dist2(e, P) < R2 * R2) hit(e, A2, { kb: 30, col: hids }); shakeIt(5); }
       for (const al of allies) {
         al.t -= dt; al.a += dt * 2; al.cd -= dt; al.age += dt; al.since += dt;
         // It runs at the nearest foe, bites, and comes back to its hero's side when nothing is left.
@@ -1499,8 +1531,9 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       for (const e of enemies) {
         if (e.dead) continue;
         e.t += dt; e.hitCd -= dt; if (e.emerge) e.emerge = Math.max(0, e.emerge - dt); e.hitFlash = Math.max(0, (e.hitFlash ?? 0) - dt); if (e.kbT) e.kbT = Math.max(0, e.kbT - dt);
-        if (e.poisonT > 0) { e.poisonT -= dt; e.hp -= e.poison * dt; if (e.hp <= 0) { kill(e); continue; } }
-        if ((e.burnT ?? 0) > 0) { e.burnT! -= dt; e.hp -= (e.burn ?? 0) * dt; if (e.hp <= 0) { kill(e); continue; } }
+        const safe = e.k === 'rival' && (RV.shieldT > 0 || RV.hits > 0); // a rival's shield stops what still burns too
+        if (e.poisonT > 0) { e.poisonT -= dt; if (!safe) e.hp -= e.poison * dt; if (e.hp <= 0) { kill(e); continue; } }
+        if ((e.burnT ?? 0) > 0) { e.burnT! -= dt; if (!safe) e.hp -= (e.burn ?? 0) * dt; if (e.hp <= 0) { kill(e); continue; } }
         if ((e.chill ?? 0) > 0) e.chill! -= dt;
         if ((e.hold ?? 0) > 0) { e.hold! -= dt; continue; }
         if (e.k === 'rival') { rivalTick(e, dt); continue; }
@@ -2429,7 +2462,7 @@ export function runRift(o: RunOpts): Promise<RunResult> {
       const q = new URLSearchParams(location.search), r0 = +(q.get('room') ?? 1), ty = q.get('rt') as RoomType | null;
       if (r0 > 1 && r0 <= LAST) room = r0;
       if (ty && ty in TYPE_NAME) rtype[room] = ty;
-      (globalThis as { __run?: unknown }).__run = { hero: h, get calls() { return calls; }, P, enemies, drops, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
+      (globalThis as { __run?: unknown }).__run = { hero: h, AR, sup: useSuper, get calls() { return calls; }, P, enemies, drops, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
         // freeze: the simulation stops (the picture keeps drawing); adv(s): step the simulation s seconds at once.
         freeze: false, adv(sec: number) { for (let i = 0; i < sec * 60 && !ended; i++) { if (pendingOffer > 0) { pendingOffer = 0; over.hidden = true; paused = false; } update(1 / 60); } } };
     }
