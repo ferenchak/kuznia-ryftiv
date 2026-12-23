@@ -1417,7 +1417,7 @@ function tick() {
 }
 
 // ---------- forge ----------
-const forgeCtx = (): ForgeCtx => ({ mats: S.mats, knows: k => !!S.found[k] || S.scrolls.includes(k) || (!S.items.length && RECIPES[0].key === k), hearts: S.hearts, empty: !Object.values(S.mats).some(n => n > 0), matImg, itemImg, art: bindArt, img, sfx, buzz, toRift: () => go('rift'), smelt,
+const forgeCtx = (): ForgeCtx => ({ mats: S.mats, knows: k => !!S.found[k] || S.scrolls.includes(k) || (!S.items.length && RECIPES[0].key === k), hearts: S.hearts, empty: !Object.values(S.mats).some(n => n > 0), first: !S.items.length && !Object.keys(S.found).length, matImg, itemImg, art: bindArt, img, sfx, buzz, toRift: () => go('rift'), smelt,
   forged: S.items.length ? `<details class="fg-made"><summary>Forged so far <b>${S.items.length}</b></summary><div class="items">${S.items.slice().reverse().slice(0, 30).map(itemTile).join('')}</div></details>` : '' });
 const forgeView = () => forgeHtml(forgeCtx());
 

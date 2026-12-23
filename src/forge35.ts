@@ -8,7 +8,7 @@ import { ELEMENTS, RARITY, RARITY_COLOR, RECIPES, RIFTS, recipeKey, slotName, ty
 import type { ForgeStage } from './forge3d';
 
 export interface ForgeCtx {
-  mats: Record<string, number>; knows(key: string): boolean; hearts: number; empty: boolean;
+  mats: Record<string, number>; knows(key: string): boolean; hearts: number; empty: boolean; first: boolean;
   matImg(el: El): string; itemImg(icon: number): string; art(scope: ParentNode): void; img(n: string, cls?: string): string;
   sfx(k: 'tap' | 'hit' | 'hitGood' | 'good' | 'bad'): void; buzz(p: number | number[]): void; toRift(): void; smelt(): void; forged: string;
 }
@@ -18,7 +18,7 @@ export const heart = { on: false };
 const ORDER: El[] = ['iron', 'ash', 'crystal', 'ether', 'bone', 'copper', 'thread', 'pearl'];
 const el = (k: string) => k.split(':')[0] as El, gr = (k: string) => +k.split(':')[1];
 const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-let made: DOMRect | null = null, grade = -1, stage: ForgeStage | null = null, making: Promise<ForgeStage | null> | null = null, C: ForgeCtx, root: HTMLElement | null = null, failed = false;
+let made: DOMRect | null = null, grade = -1, stage: ForgeStage | null = null, making: Promise<ForgeStage | null> | null = null, C: ForgeCtx, root: HTMLElement | null = null, failed = false, primed = false;
 
 const left = (k: string) => (C.mats[k] ?? 0) - mix.filter(m => m === k).length;
 const total = (e: El) => [0, 1, 2, 3].reduce((a, r) => a + Math.max(0, left(`${e}:${r}`)), 0);
@@ -70,6 +70,8 @@ const gradesHtml = () => { const gs = grades(); return gs.length < 2 ? '' : `<di
 export function forgeHtml(c: ForgeCtx): string {
   C = c; for (let i = mix.length - 1; i >= 0; i--) if (left(mix[i]) < 0) mix.splice(i, 1);
   if (!C.hearts) heart.on = false; if (!grades().includes(grade)) grade = grades()[0] ?? 0;
+  // The very first visit: the ore for the first piece is already in the furnace, so the one thing to do is to smelt it.
+  if (C.first && !primed && !mix.length) { const r = RECIPES.find(q => C.knows(q.key) && fillFor(q)); if (r) { primed = true; mix.push(...fillFor(r)!); } }
   const s = say(), r = match();
   return `<section class="fg" data-tone="${s.tone}">
     <div class="fg-left"><h1>The Furnace</h1>

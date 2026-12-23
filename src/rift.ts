@@ -4,6 +4,7 @@ import { crispLayer } from './crisp';
 import type { Power } from './data';
 import { powerFx, castLook, zoneLook, rivalText, lookOf, ROSE, type Put } from './powerfx';
 import { guardFx } from './guardfx';
+import { word } from './wordcache';
 import type { PowKind } from './powers3d';
 import { artsRun, type GlowPut } from './arts';
 import { ARTS, SUPER_STEP, type ArtId } from './skills';
@@ -128,6 +129,8 @@ const FAM_COL: Record<Fam, string> = { Blade: '#e2562a', Ward: '#3f8fd9', Rift: 
 
 // ---------- enemies ----------
 // v18 pass 7: hue turn for common foes per floor (the painted foes are mostly violet): cyan, moss, ember in turn.
+/** A desktop-wide window. Asked many times a frame: innerWidth would make the browser lay the page out each time. */
+const WIDE = matchMedia('(min-width: 1024px)');
 const FLOOR_HUE = [182, 92, 32, 182, 92, 182, 32, 92, 182, 32]; // target hues: cyan, moss, ember
 interface EDef { hp: number; dmg: number; spd: number; r: number; art: number; w?: number; elite?: boolean; boss?: boolean; mini?: boolean; at: number; fly?: boolean }
 const ENEMIES: Record<string, EDef> = {
@@ -607,7 +610,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         let x = 0, y = 0;
         if (side) { wall = -wall; x = wall < 0 ? 190 : WW - 190; y = ROOM_TOP + 120 + rnd0() * (WH - ROOM_TOP - 420); }
         else for (let i = 0; i < 30; i++) {
-          x = bridgeHalf ? WW / 2 + (rnd0() - 0.5) * 2 * (bridgeHalf - 40) : 140 + rnd0() * (WW - 280); y = ROOM_TOP + (innerWidth >= 1024 ? 140 : 50) + rnd0() * (WH * 0.5); // v18: inside the phone's view, never half off the screen
+          x = bridgeHalf ? WW / 2 + (rnd0() - 0.5) * 2 * (bridgeHalf - 40) : 140 + rnd0() * (WW - 280); y = ROOM_TOP + (WIDE.matches ? 140 : 50) + rnd0() * (WH * 0.5); // v18: inside the phone's view, never half off the screen
           if (Math.hypot(x - P.x, y - P.y) > 320 && !props.some(q => Math.hypot(q.x - x, q.y - y) < q.r + 40) && !enemies.some(o => !o.dead && Math.hypot(o.x - x, o.y - y) < 90)) break; // v18: 90px apart, no clumps
         }
         // The guardian stands well down the hall (30% of its depth), clear of the HUD and the gate.
@@ -1104,7 +1107,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const giveUp = rMelee && RV.moveT > 0 && RV.left <= 0 ? -0.5 : 1, off = clamp((d - want) / 90, -1, 1) * giveUp, hold = !rMelee && near && RV.moveT <= 0; let mx = 0, my = 0;
       if (RV.dodgeT > 0) { mx = RV.dx * 1.7; my = RV.dy * 1.7; }
       else if (!hold) { const turn = rMelee ? (d < 170 ? 0.75 : 0.25) : sees ? 0.95 : 0.8, f = sees ? off : 0.7; mx = ux * f - uy * RV.side * turn; my = uy * f + ux * RV.side * turn; const l = Math.hypot(mx, my) || 1; mx /= l; my /= l; }
-      const yLo = ROOM_TOP + (innerWidth >= 1024 ? 120 : 46), sp = e.d.spd * slowK * (rMelee ? 1.06 : 0.9) * rush, k = 1 - Math.exp(-dt * 12);
+      const yLo = ROOM_TOP + (WIDE.matches ? 120 : 46), sp = e.d.spd * slowK * (rMelee ? 1.06 : 0.9) * rush, k = 1 - Math.exp(-dt * 12);
       if (e.x < 130 && mx < 0 || e.x > WW - 130 && mx > 0 || e.y < yLo + 40 && my < 0 || e.y > WH - 110 && my > 0) { RV.side = -RV.side; RV.sideT = 1; mx += (WW / 2 - e.x) / WW * 2; my += ((yLo + WH) / 2 - e.y) / WH * 2; }
       RV.vx += (mx * sp - RV.vx) * k; RV.vy += (my * sp - RV.vy) * k; e.x = clamp(e.x + RV.vx * dt, 60, WW - 60); e.y = clamp(e.y + RV.vy * dt, yLo, WH - 60); pushOut(e, e.d.r);
       const g = Math.hypot(RV.vx, RV.vy); RV.moving = g > 40; if (g > 30) { RV.fx = RV.vx / g; RV.fy = RV.vy / g; RV.ph += dt * g / 34; if (Math.abs(RV.vx) > 12) RV.flip = Math.sign(RV.vx); }
@@ -1501,7 +1504,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           const k = (sm - sd) * 0.5 / sd, fa = a.d.boss || a.d.mini ? 0 : 1, fb = b.d.boss || b.d.mini ? 0 : 1;
           a.x += sx * k * fa * (fb ? 1 : 2); a.y += sy * k * fa * (fb ? 1 : 2); b.x -= sx * k * fb * (fa ? 1 : 2); b.y -= sy * k * fb * (fa ? 1 : 2);
           // keep both inside the room; a foe the wall stops leaves its share to the other
-          const yMin = ROOM_TOP + (innerWidth >= 1024 ? 140 : 50), xLo = bridgeHalf ? WW / 2 - bridgeHalf + 20 : 56, xHi = bridgeHalf ? WW / 2 + bridgeHalf - 20 : WW - 56;
+          const yMin = ROOM_TOP + (WIDE.matches ? 140 : 50), xLo = bridgeHalf ? WW / 2 - bridgeHalf + 20 : 56, xHi = bridgeHalf ? WW / 2 + bridgeHalf - 20 : WW - 56;
           for (const [e1, e2] of [[a, b], [b, a]] as const) { const cx = clamp(e1.x, xLo, xHi), cy = clamp(e1.y, yMin, WH - 50); if (!(e2.d.boss || e2.d.mini)) { e2.x -= cx - e1.x; e2.y -= cy - e1.y; } e1.x = cx; e1.y = cy; } } }
       for (const z of zones) { z.t -= dt; if (z.on) { const w = z.foe ? RV.e! : P; z.x = w.x; z.y = w.y; } if (z.foe) { if (z.t > 0 && dist2(P, z) < (z.r + P.r * 0.5) ** 2) { P.slowT = Math.max(P.slowT, 0.2); hurt(z.dps * 0.45); } } else if (z.dps) for (const e of enemies) if (!e.dead && dist2(e, z) < (z.r + e.d.r) ** 2) { if (e.k === 'rival' && (RV.shieldT > 0 || RV.hits > 0)) continue; e.hp -= z.dps * dt * (h.sp.passive.startsWith('Burn') ? 1.2 : 1) * (e.k === 'rival' ? late() * (RV.buffT > 0 && RV.buffK === 'guard' ? 0.4 : 1) : 1); if (z.slow) e.slow = Math.max(e.slow, 0.2); if (e.hp <= 0) kill(e); } }
       for (let i = zones.length - 1; i >= 0; i--) if (zones[i].t <= 0) {
@@ -1549,7 +1552,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
 
       // enemies
       let turns = 0, alive = 0; for (const e of enemies) if (!e.dead) { alive++; if (e.intent && !e.g) turns++; } const maxTurns = turnsFor(alive);
-      RM.hvx = P.vx; RM.hvy = P.vy; RM.w = WW; RM.top = delve ? ROOM_TOP + (innerWidth >= 1024 ? 140 : 50) : 20; RM.bottom = WH - 50; RM.mates = enemies; RM.see = true;
+      RM.hvx = P.vx; RM.hvy = P.vy; RM.w = WW; RM.top = delve ? ROOM_TOP + (WIDE.matches ? 140 : 50) : 20; RM.bottom = WH - 50; RM.mates = enemies; RM.see = true;
       for (const e of enemies) {
         if (e.dead) continue;
         e.t += dt; e.hitCd -= dt; if (e.emerge) e.emerge = Math.max(0, e.emerge - dt); e.hitFlash = Math.max(0, (e.hitFlash ?? 0) - dt); if (e.kbT) e.kbT = Math.max(0, e.kbT - dt);
@@ -1618,7 +1621,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if (e.g) {
           // A guardian follows its floor's order of attacks (foeai.ts). Each is announced first and leaves it open for a
           // moment after. At half health it roars, uses its extra attack at once, then keeps it in the order.
-          const dmgBig = e.d.dmg * eDmg, dmg = dmgBig * 0.6, tellOf = (a: BossAtk) => TELL[a] * (e.d.mini ? 0.85 : 1), top = ROOM_TOP + (innerWidth >= 1024 ? 140 : 50);
+          const dmgBig = e.d.dmg * eDmg, dmg = dmgBig * 0.6, tellOf = (a: BossAtk) => TELL[a] * (e.d.mini ? 0.85 : 1), top = ROOM_TOP + (WIDE.matches ? 140 : 50);
           const inRoom = (x: number, y: number): [number, number] => delve ? [clamp(x, 90, WW - 90), clamp(y, top, WH - 70)] : [clamp(x, 60, WW - 60), clamp(y, 60, WH - 60)];
           const blast = (r: number) => { if (in3d()) gfx.slam(e, r); else { addFx(e.x, e.y, r, '#ff6b5b', 0.45, true); addFx(e.x, e.y, r * 0.6, '#ffd9a0', 0.3, true); } sparks(e.x, e.y, '#ffb35a', 9, 170); if (d < 700) shakeIt(e.d.mini ? 5 : 8); };
           if (e.air) { // in the air: it comes down where the mark was
@@ -1681,7 +1684,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if ((e.chargeT ?? 0) > 0) { e.wx = ux * spd; e.wy = uy * spd; }
         else { const q = 1 - Math.exp(-dt * (spd === 0 ? 14 : e.dodgeT! > 0 ? 30 : e.g ? 5 : accOf(e.k))); e.wx = (e.wx ?? 0) + (ux * spd - (e.wx ?? 0)) * q; e.wy = (e.wy ?? 0) + (uy * spd - (e.wy ?? 0)) * q; }
         if (!e.air) { e.x += e.wx * dt; e.y += e.wy * dt; }
-        e.x = clamp(e.x, delve ? (bridgeHalf && !e.d.fly ? WW / 2 - bridgeHalf + 20 : 56) : 20, delve ? (bridgeHalf && !e.d.fly ? WW / 2 + bridgeHalf - 20 : WW - 56) : WW - 20); e.y = clamp(e.y, delve ? ROOM_TOP + (innerWidth >= 1024 ? 140 : 50) : 20, delve ? WH - 50 : WH - 20); if (!e.d.fly && delve && !e.d.boss && !e.d.mini) { for (const o of enemies) { if (o === e || o.dead || o.d.fly) continue; const sx = e.x - o.x, sy = e.y - o.y, sd = Math.hypot(sx, sy * 0.6), sm = (e.d.r + o.d.r) * 1.6; if (sd < sm && sd > 0.01) { e.x += sx / sd * (sm - sd); e.y += sy / sd * (sm - sd); } } } /* v18: foes keep apart while they move */ if (!e.d.fly) { const ox = e.x, oy = e.y; pushOut(e, e.d.r * 0.7); if (ox !== e.x || oy !== e.y) { e.x += -uy * spd * dt * 0.8; e.y += ux * spd * dt * 0.8; } }
+        e.x = clamp(e.x, delve ? (bridgeHalf && !e.d.fly ? WW / 2 - bridgeHalf + 20 : 56) : 20, delve ? (bridgeHalf && !e.d.fly ? WW / 2 + bridgeHalf - 20 : WW - 56) : WW - 20); e.y = clamp(e.y, delve ? ROOM_TOP + (WIDE.matches ? 140 : 50) : 20, delve ? WH - 50 : WH - 20); if (!e.d.fly && delve && !e.d.boss && !e.d.mini) { for (const o of enemies) { if (o === e || o.dead || o.d.fly) continue; const sx = e.x - o.x, sy = e.y - o.y, sd = Math.hypot(sx, sy * 0.6), sm = (e.d.r + o.d.r) * 1.6; if (sd < sm && sd > 0.01) { e.x += sx / sd * (sm - sd); e.y += sy / sd * (sm - sd); } } } /* v18: foes keep apart while they move */ if (!e.d.fly) { const ox = e.x, oy = e.y; pushOut(e, e.d.r * 0.7); if (ox !== e.x || oy !== e.y) { e.x += -uy * spd * dt * 0.8; e.y += ux * spd * dt * 0.8; } }
         if (delve && !e.d.fly && spd > 20 && dt > 0) {
           e.stk = Math.hypot(e.x - x0, e.y - y0) < spd * dt * 0.3 ? (e.stk ?? 0) + dt : Math.max(0, (e.stk ?? 0) - dt);
           if (e.stk > 0.45 && !(e.detour! > 0)) { const side = (e.x < WW / 2 ? 1 : -1) * ((e.t * 7 | 0) % 3 === 0 ? -1 : 1); e.dvx = side; e.dvy = 0.25; e.detour = 0.9; e.stk = 0; }
@@ -1982,8 +1985,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           const pop = rm ? 1 : (f.crit ? 1.6 : 1.4) + (1 - (f.crit ? 1.6 : 1.4)) * back, txt = String(Math.max(1, Math.round(f.num ?? 0)));
           const rise = rm ? 0 : 28 * (1 - Math.pow(1 - k, 3)), left = f.life - f.t;
           ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, left / 0.2)); ctx.translate(f.x, f.y - rise); { const m = ctx.getTransform(), pad = 22 * (devicePixelRatio || 1); m.e = Math.max(pad, Math.min(W - pad, m.e)); ctx.setTransform(m); } ctx.scale(pop, pop); // v18: never clipped at the screen edge
-          ctx.font = `700 ${Math.round((f.crit ? 22 : 16) * pxK)}px "Chakra Petch", sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b0d14'; ctx.lineWidth = f.crit ? 6 : 5;
-          ctx.strokeText(txt, 0, 0); ctx.fillStyle = f.crit ? '#ffc247' : '#fff'; ctx.fillText(txt, 0, 0); ctx.restore(); continue;
+          word(ctx, txt, 0, 0, Math.round((f.crit ? 22 : 16) * pxK), f.crit ? '#ffc247' : '#fff', '#0b0d14', f.crit ? 6 : 5); ctx.restore(); continue;
         }
         if (f.plate && f.text) {
           // Screen-sized: 17 px name, 13 px tip (CSS px), held still, fading in and out (no drift).
@@ -2002,7 +2004,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           if (f.sub) { ctx.font = f2; ctx.fillStyle = '#e4ddd0'; ctx.fillText(f.sub, cx, y0 + 40 * u); }
           ctx.restore(); continue;
         }
-        if (f.text) { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.col; ctx.font = '700 26px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y - k * 40); ctx.fillText(f.text, f.x, f.y - k * 40); ctx.globalAlpha = 1; continue; }
+        if (f.text) { ctx.globalAlpha = 1 - k; word(ctx, f.text, f.x, f.y - k * 40, 26, f.col, '#1b2330', 4); ctx.globalAlpha = 1; continue; }
         if (f.kind === 'crag') { // crystal shot up through the plates: out in a blink, a moment still, then it sinks back
           const up = reduced() ? 1 : Math.min(1, f.t / 0.07) * (k > 0.6 ? 1 - ((k - 0.6) / 0.4) ** 2 : 1); at(f.x, f.y, 40); ctx.save(); ctx.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1;
           for (const [q, w, hh, r] of [[-0.42, 0.42, 0.75, -0.30], [0.44, 0.38, 0.62, 0.34], [0, 0.55, 1.25, 0.05 * Math.sin(f.a!)]]) shardShape(f.x + q * f.r, f.y + (q ? 2 : 8), f.r * w, f.r * 1.5 * hh * up, r, f.col);
