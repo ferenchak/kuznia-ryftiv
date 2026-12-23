@@ -9,5 +9,7 @@ const k = new THREE.DirectionalLight(0xffd6a0, 3.1); k.position.set(-2.6, 6, 4.5
 const K = await loadFoes({ value: new THREE.Vector2(3 / innerWidth, 3 / innerHeight) }, G ? 'gifts' : 'chests'), f = K.make(a); f.group.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); s.add(f.group); const hue = { 40: 0xffb54a, 41: 0x3fd0ff, 42: 0x7fe06a, 44: 0xffc24a, 45: 0xb98aff }[a];
 f.hue(new THREE.Color(hue).multiplyScalar(0.42)); if (lid) { const p = new THREE.PointLight(hue, 5, 5, 1.5); p.position.set(0, 0.75, 0.05); s.add(p); }
 if (D) { const e = K.make(43); e.group.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); e.hue(new THREE.Color(hue).multiplyScalar(0.3)); e.pose({ phase: 0, stride: 0, time: 0, dt: 0.016, act: '', wind: 0, since: 0, charging: false, hit: 0, hx: 0, hz: 0, stun: 0, slump: 0, born: 1, gone: 0, flash: 0, burn: 0, still: true }, 1, 0.2); s.add(e.group); }
-f.pose({ phase: 0, stride: 0.2, time: 0, dt: 0.016, act: '', wind: lid, since: lid ? 3 : 0, charging: false, hit: 0, hx: 0, hz: 0, stun: 0, slump: 0, born: 1, gone: 0, flash: 0, burn: 0, still: true }, 1, -0.55); r.render(s, c); window.READY = 1;
+f.pose({ phase: 0, stride: 0.2, time: 0, dt: 0.016, act: '', wind: lid, since: lid ? 3 : 0, charging: false, hit: 0, hx: 0, hz: 0, stun: 0, slump: 0, born: 1, gone: 0, flash: 0, burn: 0, still: true }, 1, -0.55); r.render(s, c);
+if (a >= 40 && a <= 42) { await new Promise(e => setTimeout(e, 3500)); r.render(s, c); } // the painting arrives after the first drawing
+window.READY = 1;
 </script>

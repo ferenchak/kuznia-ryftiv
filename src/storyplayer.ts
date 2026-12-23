@@ -19,10 +19,10 @@ const I = {
 const TAIL = 1.3; // seconds the last picture holds after the last word
 export const storyLength = (id: string) => { const s = Math.round((VOICE[id]?.d ?? 0) / 100); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} seconds`; };
 /** Chapters whose first picture repeats another chapter's are shown on the Story page by a later one. */
-const COVER: Record<string, number> = { edge: 1, bottom: 1 };
-export const storyPoster = (id: string, big = false) => `/img/v38/story/${id}-${COVER[id] ?? 0}-${big ? 'w' : 's'}.webp?v=2`;
+const COVER: Record<string, number> = { bottom: 1 };
+export const storyPoster = (id: string, big = false) => `/img/v38/story/${id}-${COVER[id] ?? 0}-${big ? 'w' : 's'}.webp?v=3`;
 /** A paragraph's picture: tall for a phone held upright, wide for anything else, and the 4K file where the screen has the pixels for it. */
-const shotOf = (id: string, i: number) => { const wide = innerWidth >= 760 || innerWidth > innerHeight; return `/img/v38/story/${id}-${i}-${!wide ? 't' : innerWidth * devicePixelRatio > 2700 ? '4k' : 'w'}.webp?v=2`; };
+const shotOf = (id: string, i: number) => { const wide = innerWidth >= 760 || innerWidth > innerHeight; return `/img/v38/story/${id}-${i}-${!wide ? 't' : innerWidth * devicePixelRatio > 2700 ? '4k' : 'w'}.webp?v=3`; };
 /** Splits a paragraph into the words the times are counted in; a dash or a bare mark sticks to the word before it. */
 const words = (p: string) => p.split(/\s+/).reduce<string[]>((a, w) => { if (/[\p{L}\p{N}]/u.test(w) || !a.length) a.push(w); else a[a.length - 1] += ` ${w}`; return a; }, []);
 

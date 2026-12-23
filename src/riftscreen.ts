@@ -43,7 +43,7 @@ function pow(m: RsModel, f: RsFloor) {
   const low = h.power < f.rec;
   // v20: no hero stands in the tunnel art (the owner: it popped from 2D to 3D with broken shadows); the pill carries the
   // hero's face and opens the picker.
-  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, this floor asks for ${f.rec}${low ? ', so foes will be tougher' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Advised <b>${f.rec}</b></span></button>${low && m.canRaise ? '<button class="rs-gearb rs-raise" data-rs-raise>Get stronger</button>' : `<button class="rs-gearb" data-rs-gear aria-label="Gear: each hero's own weapon and armour"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l7 0 0 7-9 9-3-3-2 2-2-2 2-2-3-3z"/></svg><span>Gear</span></button>`}`;
+  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, this floor asks for ${f.rec}${low ? ', so foes will be tougher' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Advised <b>${f.rec}</b></span></button>${low && m.canRaise ? '<button class="rs-gearb rs-raise" data-rs-raise>Get stronger</button>' : `<button class="rs-gearb" data-rs-gear aria-label="Gear: each hero's own weapon and armour"><img class="rs-pic" src="/img/v40/ri-gear.webp?v=1" alt="" width="24" height="24" decoding="async"><span>Gear</span></button>`}`;
 }
 // The ten-room first run can only reach the chests at rooms 5 and 10: the rail shows those two, at half and full.
 function rail(f: RsFloor, first = false) {
@@ -52,7 +52,7 @@ function rail(f: RsFloor, first = false) {
   const next = chests.find(c => !c.state)?.id; // the next chest to reach gets a brass glow
   if (f.locked) return `<p class="rs-why">${esc(f.lock)}</p>`;
   return `<div class="rs-rail ${first ? 'short' : ''}"><span class="rs-fill" aria-hidden="true"><i style="width:${fill}%"></i></span>${chests.map((c, i) =>
-    `<button class="rs-chest ${c.state} ${c.id === next ? 'next' : ''}" style="--at:${c.pos}%" data-ms="${c.id}" ${c.state === 'ready' ? '' : 'aria-disabled="true"'} aria-label="Room ${c.at} chest, ${esc(c.what)}. ${c.state === 'done' ? 'Claimed' : c.state === 'ready' ? 'Tap to claim' : `Reach room ${c.at}`}"><img src="/img/v38/chest-${i === chests.length - 1 && chests.length > 1 ? 'hero' : i ? 'gear' : 'res'}${c.state === 'done' ? '-open' : ''}-s.webp" alt="" width="48" height="48" decoding="async" draggable="false"><small aria-hidden="true">${c.at}</small></button>`).join('')}</div>`;
+    `<button class="rs-chest ${c.state} ${c.id === next ? 'next' : ''}" style="--at:${c.pos}%" data-ms="${c.id}" ${c.state === 'ready' ? '' : 'aria-disabled="true"'} aria-label="Room ${c.at} chest, ${esc(c.what)}. ${c.state === 'done' ? 'Claimed' : c.state === 'ready' ? 'Tap to claim' : `Reach room ${c.at}`}"><img src="/img/v38/chest-${i === chests.length - 1 && chests.length > 1 ? 'hero' : i ? 'gear' : 'res'}${c.state === 'done' ? '-open' : ''}-s.webp?v=2" alt="" width="48" height="48" decoding="async" draggable="false"><small aria-hidden="true">${c.at}</small></button>`).join('')}</div>`;
 }
 function go(m: RsModel, f: RsFloor, d: RsDeps) {
   const bolt = `<span class="rs-cost">${d.bolt}${m.start.cost}</span>`;

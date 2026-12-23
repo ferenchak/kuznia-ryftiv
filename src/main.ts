@@ -717,8 +717,8 @@ function growNow() {
   add(!isOpen('forge') && { art: '/img/v31/dock-forge.webp?v=2', name: 'The Forge', what: 'Gear from ore, at no gold', at: 'Bring back any ore from a run', go: runGo('Run') });
   add(!isOpen('chests') && { art: '/img/v31/dock-temple.webp?v=2', name: 'Temple of Keys', what: 'New heroes', at: 'Win a chest: beat the guardian of your first run', go: runGo('Run') });
   if (hs.depth < 10) add({ art: '/img/v31/dock-rift.webp?v=2', name: `Floor ${hs.depth + 1}`, what: `${FLOORS[hs.depth]}. Better ore and more gold`, at: `Clear floor ${hs.depth}, or reach room ${REACH_OPEN} three times`, have: Math.max(((hs.rooms ?? {})[hs.depth] ?? 0) / floorRooms(false), (hs.r8?.[hs.depth] ?? 0) / 3) * 100, need: 100, go: runGo('Run') });
-  add(!deepOpen() && { art: '/img/v31/dock-rift.webp?v=2', name: 'Deep run', what: '50 rooms, two supply chests at the end', at: 'Clear floor 1' });
-  add(!endlessOpen() && { art: '/img/v31/dock-rift.webp?v=2', name: 'Endless', what: 'Hold out as long as you can', at: 'Clear floor 2' });
+  add(!deepOpen() && { art: '/img/v40/ri-deep.webp?v=1', name: 'Deep run', what: '50 rooms, two supply chests at the end', at: 'Clear floor 1' });
+  add(!endlessOpen() && { art: '/img/v40/ri-endless.webp?v=1', name: 'Endless', what: 'Hold out as long as you can', at: 'Clear floor 2' });
   add(isOpen('chests') && !canOpenKind('hero') && { art: '/img/v31/dock-temple.webp?v=2', name: 'Hero chest', what: 'Guild keys come from guild levels, daily tasks and three duel wins a day', at: `${Math.min(HERO_KEYS, S.bkeys ?? 0)} of ${HERO_KEYS} Guild keys`, have: S.bkeys ?? 0, need: HERO_KEYS });
   growSheet({ goal: goalNow(), town, rift, wells: wells() });
 }
@@ -875,17 +875,17 @@ function riftView() {
   const left: RsSide[] = first ? [] : [
     gather ? { key: 'collect', label: 'Collect', icon: img('ic-hold-sm', '', ''), badge: true, ember: true, aria: `Collect all: ${[haul, ...extra].filter(Boolean).join(', ')}` }
       : { key: 'patrol', label: 'Patrol', icon: img('ic-hold-sm', '', ''), ring: Math.min(1, ph.ms / patrolMax()), aria: `Patrol: ${haul || 'nothing yet'} gathered. Fills for up to ${Math.round(patrolMax() / 3600_000)} hours. Tap to collect` },
-    { key: 'quick', label: 'Quick', icon: svg(ICON.bolt, 24), aria: `Quick patrol: ${RUN_COST} energy for one hour of patrol, ${pr.gold} gold and ${pr.dust} dust` },
-    { key: 'tasks', label: 'Tasks', icon: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>', 24), badge: taskBadge, aria: `Daily tasks${taskBadge ? ', reward ready' : ''}` },
+    { key: 'quick', label: 'Quick', icon: rsPic('quick'), aria: `Quick patrol: ${RUN_COST} energy for one hour of patrol, ${pr.gold} gold and ${pr.dust} dust` },
+    { key: 'tasks', label: 'Tasks', icon: rsPic('tasks'), badge: taskBadge, aria: `Daily tasks${taskBadge ? ', reward ready' : ''}` },
   ];
   const modes: RsSide[] = first ? [] : [
-    { key: 'duel', label: 'Duels', icon: svg('<path d="M4 4l10.5 10.5M20 4L9.5 14.5"/><path d="M12 17l5-5M7 12l5 5M15 15l4.5 4.5M9 15l-4.5 4.5"/>', 24), aria: 'Duels: fight one rival, hero against hero. No energy needed' },
-    ...(deepOpen() ? [{ key: 'deep', label: 'Deep run', icon: svg('<path d="M6 4l6 5 6-5"/><path d="M6 10l6 5 6-5"/><path d="M6 16l6 5 6-5"/>', 24), aria: `Deep run: ${floorRooms(false, true)} rooms, far tougher${(holdState().deep ?? 0) ? `, your best is room ${holdState().deep}` : ''}` }] : []),
-    ...(endlessOpen() ? [{ key: 'endless', label: 'Endless', icon: svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', 24), aria: 'Endless: survive as long as you can and keep what you pick up' }] : []),
+    { key: 'duel', label: 'Duels', icon: rsPic('duel'), aria: 'Duels: fight one rival, hero against hero. No energy needed' },
+    ...(deepOpen() ? [{ key: 'deep', label: 'Deep run', icon: rsPic('deep'), aria: `Deep run: ${floorRooms(false, true)} rooms, far tougher${(holdState().deep ?? 0) ? `, your best is room ${holdState().deep}` : ''}` }] : []),
+    ...(endlessOpen() ? [{ key: 'endless', label: 'Endless', icon: rsPic('endless'), aria: 'Endless: survive as long as you can and keep what you pick up' }] : []),
   ];
   const tw = twistOf(dayKey());
   const right: RsSide[] = first ? [] : [
-    { key: 'twist', label: 'Today', icon: svg('<path d="M12 3a9 9 0 109 9"/><path d="M12 7v5l3 2"/><path d="M17 3l1 2.5L20.5 6.5 18 7.5 17 10l-1-2.5L13.5 6.5 16 5.5z"/>', 24), aria: `Today in the Rift: ${tw.name}. ${tw.text}` },
+    { key: 'twist', label: 'Today', icon: rsPic('today'), aria: `Today in the Rift: ${tw.name}. ${tw.text}` },
     ...(bl('gate') ? [{ key: 'raids', label: 'Raids', icon: img('ic-raids-sm', '', ''), badge: raidsReady() > 0, aria: `Raids${raidsReady() ? ', a haul is ready' : ''}` }] : []),
   ];
   rsModel = { floors, cur: viewDepth - 1, first, hero: hero && { name: hero.name.split(',')[0], power: heroPower(hero), cut: img(heroCut(hero), 'rs-cut', '') },
@@ -893,6 +893,8 @@ function riftView() {
   return riftScreen(rsModel, RS_DEPS);
 }
 let rsModel: RsModel | null = null;
+/** Painted pictures of the Rift buttons (sheet from Gemini, cut up into /img/v40/ri-*.webp). */
+function rsPic(k: 'quick' | 'tasks' | 'today' | 'duel' | 'deep' | 'endless') { return `<img class="rs-pic" src="/img/v40/ri-${k}.webp?v=1" alt="" width="44" height="44" decoding="async">`; }
 const RS_DEPS: RsDeps = { svg, lock: ICON.lock, bolt: svg(ICON.bolt, 18) };
 /** v37: how the Rift behaves today, and what comes next. */
 function twistSheet() {
@@ -1564,7 +1566,7 @@ interface Opened { mouth: { x: number; y: number } | null; end(): void }
 function chestCeremony(tiers: { name: string; color: string; w: number }[], rar: number, kind: ChestKind): Promise<Opened> {
   const ov = document.createElement('div'); ov.className = `co-ov co-${kind}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening the ${CHEST_NAME[kind].toLowerCase()}`);
   ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><div class="co-3d35" aria-hidden="true"></div><p class="co-kind">${CHEST_NAME[kind]}</p><div class="co-stage"><span class="co-rays" aria-hidden="true"></span><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
-    <img class="co-chest co-shut" src="/img/v38/chest-${kind}.webp?v=1" alt=""><img class="co-chest co-open" src="/img/v38/chest-${kind}-open.webp?v=1" alt=""><span class="co-beam" aria-hidden="true"></span></div>
+    <img class="co-chest co-shut" src="/img/v38/chest-${kind}.webp?v=2" alt=""><img class="co-chest co-open" src="/img/v38/chest-${kind}-open.webp?v=2" alt=""><span class="co-beam" aria-hidden="true"></span></div>
     <div class="co-foot"><div class="co-reel"></div><p class="co-tier" aria-live="polite"></p></div>`;
   document.body.appendChild(ov); app.inert = true;
   const st = ov.querySelector<HTMLElement>('.co-stage')!, col = tiers[rar].color;
@@ -1902,7 +1904,7 @@ function bind() {
     buildingSheet(id);
   });
   document.getElementById('hordiy')?.addEventListener('click', () => { sfx('tap'); hordiy(); });
-  if ((tab === 'rift' || tab === 'chests') && !warmed.has(tab)) { warmed.add(tab); const set = tab === 'rift' ? 'foes' : 'chests'; setTimeout(() => void import('./foes3d').then(m => m.warmFoes(set)), 1200); } // the next scene's files, ahead of the tap
+  if ((tab === 'rift' || tab === 'chests') && !warmed.has(tab)) { warmed.add(tab); const set = tab === 'rift' ? 'foes' : 'chests'; setTimeout(() => void import('./foes3d').then(m => m.warmFoes(set, [heroCh() && 40, S.bkeys && gearCh() && 41, S.bkeys && resCh() && 42].filter(n => !!n) as number[])), 1200); } // the next scene's files, ahead of the tap
   if (tab === 'rift') bindRiftScreen(); // v17: the tunnel row binds its own taps (riftscreen.ts)
   document.getElementById('gate-up')?.addEventListener('click', () => buildingSheet('gate'));
   app.querySelectorAll<HTMLButtonElement>('[data-ava]').forEach(b => b.onclick = () => { S.avatar = b.dataset.ava; save(); sfx('equip'); render(); });

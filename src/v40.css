@@ -214,3 +214,12 @@ html body .rs40-stage h2 { position: relative; margin: 0; padding: 0 var(--rs-pa
 .vh16 .vh16-more { flex-wrap: nowrap; gap: 8px; width: min(100%, 620px); margin-inline: auto; } .vh16 .vh16-more > .vh16-link { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 4px 8px; border-radius: 10px; background: #141a26d9; border: 1px solid #3a4558; color: #e5e9f2; text-decoration: none; font-size: 14.5px; line-height: 1.15; } .vh16 .vh16-more > .vh16-link:hover { background: #222b3b; color: #fff; }
 .node-tag.node-tag small { font-size: 12.5px; } .rl-altar.plain { padding: 0; border: 0; background: none; } .rl-altar.plain p { color: #b9c2d3; } .rl-t.lk .rl-img { opacity: 1; }
 .panel.rs40 { --rs-pad: 24px; } @media (max-width: 700px) { .panel.rs40 { --rs-pad: 18px; } }
+
+/* v41: painted pictures on the Rift buttons (they were thin line icons) */
+.rs-mode .rs-pic { width: 28px; height: 28px; margin: 0 0 0 -6px; filter: drop-shadow(0 1px 1px #000a); }
+.rs-disc .rs-pic { width: 42px; height: 42px; }
+@media (max-width: 480px) { .rs-disc .rs-pic { width: 38px; height: 38px; } .rs-mode.rs-mode { padding: 0 12px; } }
+@media (min-width: 1000px) { .rs-disc .rs-pic { width: 50px; height: 50px; } }
+.rs-gearb .rs-pic { width: 24px; height: 24px; margin-left: -3px; }
+/* The second line of a bright button: full strength, .85 faded it into the gold */
+.btn.primary.big small { opacity: 1; color: #2a1605; font-weight: 500; }

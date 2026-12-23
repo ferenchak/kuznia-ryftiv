@@ -20,5 +20,7 @@ def sheet(size, prefix, mode):
     return out
 
 
-sheet(SIZE, '', 'RGB').save(os.path.join(dst, f'paint-{art}.webp'), quality=88, method=6)
+full = sheet(SIZE, '', 'RGB')
+full.save(os.path.join(dst, f'paint-{art}.webp'), quality=88, method=6)
+full.resize((2048, 2048), Image.LANCZOS).save(os.path.join(dst, f'paint-{art}-s.webp'), quality=88, method=6)   # for phones
 sheet(512, 'depth-', 'L').save(os.path.join(dst, f'depth-{art}.webp'), lossless=True, method=6)
