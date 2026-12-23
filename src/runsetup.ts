@@ -1,10 +1,11 @@
 // "Set up a run": the sheet before a Floor run, a Deep run or Endless. Who goes, how deep, and whether they are strong enough.
 // It only chooses; main.ts starts the run (holdRun) and hands over its helpers in RunDeps.
-import { heroArt, heroCut, img } from './cards';
+import { heroCut, img } from './cards';
 import { TIER_COLOR } from './data';
 import { boltIcon } from './econ';
 import { canRun, energy, energyCap, energySheet, msUntil, RUN_COST } from './energy';
 import { ICON, svg } from './icons';
+import { faceImg } from './avatars';
 import { ladderHTML, startWave, waveState } from './endless';
 import { floorRooms, hallOf, needPower } from './rooms';
 import { S, save, type Hero } from './state';
@@ -35,10 +36,10 @@ export function runSetup(d: RunDeps) {
       <div class="rs40-stage" style="--fl:url('${d.floorImg(Math.min(10, floor))}');--tc:${TIER_COLOR[lead.rarity]}">${img(heroCut(lead, false), 'rs40-hero', '')}<h2>${TITLE[mode]}</h2></div>
       ${modes.length > 1 ? `<div class="rs40-modes" role="radiogroup" aria-label="Kind of run">${modes.map(([id, n]) => `<button role="radio" class="${mode === id ? 'on' : ''}" aria-checked="${mode === id}" data-m="${id}">${n}</button>`).join('')}</div>` : ''}
       <p class="rs40-line">${line}</p>
-      ${first ? '' : `<div class="rs40-pow ${low ? 'low' : ''}"><p><b>${name} has ${have} power</b><span>${mode === 'deep' ? 'The Deep run' : mode === 'hold' ? `Wave ${startWave()}` : `Floor ${floor}`} asks for ${need}</span></p><i aria-hidden="true"><u style="width:${Math.min(100, have / need * 100)}%"></u></i>${low ? `<small>Foes will be ${k >= 6 ? 'far too tough' : `${k.toFixed(1)} times tougher`}. You may still go.</small>` : ''}</div>`}
-      <div class="hp-row" role="listbox" aria-label="Who goes">${pool.slice(0, 16).map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${img(heroArt(h), '', '')}<b>${d.heroPower(h)}</b></button>`).join('')}</div>
-      ${d.superHTML(lead)}
       ${mode === 'hold' ? ladderHTML() : ''}
+      ${first ? '' : `<div class="rs40-pow ${low ? 'low' : ''}"><p><b>${name} has ${have} power</b><span>${mode === 'deep' ? 'The Deep run' : mode === 'hold' ? `Wave ${startWave()}` : `Floor ${floor}`} asks for ${need}</span></p><i aria-hidden="true"><u style="width:${Math.min(100, have / need * 100)}%"></u></i>${low ? `<small>Foes will be ${k >= 6 ? 'far too tough' : `${k.toFixed(1)} times tougher`}. You may still go.</small>` : ''}</div>`}
+      <div class="hp-row" role="listbox" aria-label="Who goes">${pool.slice(0, 16).map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${faceImg(h)}<b>${d.heroPower(h)}</b></button>`).join('')}</div>
+      ${d.superHTML(lead)}
       ${first || mode !== 'delve' ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, hs.depth) }, (_, i) => `<button class="dbtn ${i + 1 === depth ? 'on' : ''}" data-d="${i + 1}" aria-pressed="${i + 1 === depth}">${i + 1}</button>`).join('')}
         <small>${hs.depth < 10 ? `Clear floor ${hs.depth}, or reach room ${d.reachOpen} there three times, to open floor ${hs.depth + 1}.` : 'All floors are open.'}</small></div>`}
       <div class="rs40-go"><button class="btn primary big" id="hgo">${canRun() || first ? (mode === 'delve' ? 'Enter the Rift' : mode === 'deep' ? 'Start the Deep run' : `Start at wave ${startWave()}`) : `${RUN_COST} energy in ${d.fmtLeft(msUntil())}`}<small>${first ? 'The first run is free' : `${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}`}</small></button></div></div>`;

@@ -1,7 +1,7 @@
 // The guild: its level, name, crest and portrait, and the Profile page. Reads the save; main.ts binds the page's buttons.
-import { FACE } from './avatars';
-import { esc, img } from './cards';
-import { COMMON_HERO, HEROES, TIER, type HeroClass, type Tier } from './data';
+import { faceImg } from './avatars';
+import { esc } from './cards';
+import { HEROES, TIER, type HeroClass, type Tier } from './data';
 import { ICON, svg } from './icons';
 import { head } from './pages';
 import { isMuted } from './sound';
@@ -24,11 +24,7 @@ export const crest = () => S.crest ?? [0, 0];
 export const frameTier = () => { const l = level(); return l >= 20 ? 3 : l >= 10 ? 2 : l >= 5 ? 1 : 0; };
 const FRAME_NAME = ['Iron', 'Copper', 'Rift crystal', 'Gold'];
 const FRAME_AT = [1, 5, 10, 20];
-// A hero's face for avatars: the cut-out art cropped to head and shoulders (FACE in avatars.ts).
-function heroFace(h?: { cls: HeroClass; hid?: string }) {
-  const id = h ? h.hid ?? COMMON_HERO[h.cls] : 'bor', f = FACE[id] ?? [180, -40, -8];
-  return `<span class="ava-face">${img(`c-${id}-sm`, '', '').replace('<img ', `<img style="width:${f[0]}%;left:${f[1]}%;top:${f[2]}%" `)}</span>`;
-}
+const heroFace = (h?: { cls: HeroClass; hid?: string }) => `<span class="ava-face">${faceImg(h ?? { cls: 'smith', hid: 'bor' })}</span>`;
 // The guild master's portrait is a hero: the one picked in the profile, else the strongest hero.
 export function avatarImg(lead?: Hero) {
   const a = S.avatar;

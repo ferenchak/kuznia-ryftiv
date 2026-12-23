@@ -36,5 +36,5 @@ export function ladderHTML(now = waveState().top) {
   const w = waveState(), next = LADDER.find(p => !w.got.includes(p.at));
   return `<section class="wl" aria-label="This week's prizes"><h3>This week's prizes</h3><ol>${LADDER.map(p => { const got = w.got.includes(p.at);
     return `<li class="${got ? 'got' : p === next ? 'next' : ''}"><i><img src="${p.pic}" alt="" width="44" height="44"></i><b>Wave ${p.at}</b><span>${got ? 'Taken' : p.name}</span></li>`; }).join('')}</ol>
-    <p>${next ? `${now ? `Wave ${now} so far this week. ` : ''}Clear wave ${next.at} for ${next.name.replace(/^(Guild|Gear|Hero)/, 'a $1')}.` : 'All taken. New prizes on Monday.'}</p></section>`;
+    <p>${next ? `${now ? `Wave ${now} so far this week. ` : ''}Clear wave ${Math.max(next.at, startWave())} for ${next.name.replace(/^(Guild|Gear|Hero)/, 'a $1')}.` : 'All taken. New prizes on Monday.'}</p></section>`;
 }

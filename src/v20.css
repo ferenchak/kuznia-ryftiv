@@ -190,7 +190,6 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 66%; width: 360px; }
 
 /* Hero card facts stay on one row at 360. */
 @media (max-width: 380px) { .sh16-facts { gap: 4px; } .sh16-facts > span { padding: 2px 7px; font-size: 13px; } }
-.rs-pow .rs-face img { width: 300%; left: -100%; top: -4%; }
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 64.6%; }
 
 /* v20 r6 ---------------------------------------------------------------- */

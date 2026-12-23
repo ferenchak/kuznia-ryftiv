@@ -216,4 +216,3 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 .rs-pow#rv-hero { cursor: pointer; border: 0; align-items: center; padding: 4px 4px 4px 4px; }
 .rs-pow#rv-hero:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 .rs-face { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex: none; background: #1a1f2b; box-shadow: inset 0 0 0 1.5px #c99a4b; position: relative; margin-right: 2px; }
-.rs-face img { position: absolute; width: 230%; left: -65%; top: -8%; max-width: none; }
