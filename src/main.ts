@@ -542,7 +542,7 @@ function homeView() {
       const dot = !take && !tag && g.ok && l ? (id === bestUp ? `<i class="upg" aria-hidden="true">${svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 14)}</i>` : '<i class="updot" aria-hidden="true"></i>') : '';
       const sfx = take ? `<em class="take" aria-hidden="true">${take}</em>` : '';
       return `<div class="t3l" data-pick="${id}"><button class="tb ${locked ? 'locked' : ''}" data-b="${id}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep level ${d.opens}` : 'ready to build'}${b ? (Date.now() >= b.ends ? ', upgrade ready to finish' : `, upgrading, ${fmtTime(b.ends - Date.now())} left`) : ''}${!b && g.ok ? ', can upgrade now' : ''}${id === 'gate' && l ? '. Send heroes on raids' : ''}">${tag}
-        ${locked ? `<span class="lockpin">${svg(ICON.lock, 12)}</span>` : `<span class="plaque ${l >= B_MAX ? 'max' : ''} ${take ? 'has-take' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : '<small>Build</small>'}${dot}${sfx}</span>`}</button></div>`;
+        ${locked ? `<span class="lockpin">${svg(ICON.lock, 12)}<small>Keep ${d.opens}</small></span>` : `<span class="plaque ${l >= B_MAX ? 'max' : ''} ${take ? 'has-take' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : '<small>Build</small>'}${dot}${sfx}</span>`}</button></div>`;
     };
     return `<section class="riftside t3on">
     <div class="t3" id="t3"><div class="t3-labels">
@@ -666,7 +666,7 @@ function tapSheet(id: string) {
   const t = (S.taps ?? []).find(x => x.id === id); if (!t) return;
   const st = tapStored(t), up = t.lv < TAP_MAX ? tapUp(t.lv) : null, can = !!up && S.gold >= up.gold && (S.dust ?? 0) >= up.dust;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="bs-top"><img class="bs-thumb" src="/img/v22/b-tap-${t.lv}.webp?v=1" alt="" decoding="async">
+    <div class="bs-top"><img class="bs-thumb" src="/img/v45/thumb-tap.webp?v=1" alt="" decoding="async">
       <div><h2>Rift Tap</h2><p class="bs-lvl">Level ${t.lv}</p><p class="bs-what">Draws Rift Dust from the seam under the shard.</p></div></div>
     <p class="bs-fx">${TAP_RATE[t.lv]} dust an hour, holds ${TAP_RATE[t.lv] * TAP_HOURS}${up ? `.<br>Level ${t.lv + 1}: ${TAP_RATE[t.lv + 1]} an hour, holds ${TAP_RATE[t.lv + 1] * TAP_HOURS}.` : '.'}</p>
     <div class="bs-store">${st || tapsStored() ? `<span>Stored <b>${st}</b> Rift Dust</span><button class="btn teal sm" id="tap-take">${(S.taps ?? []).length > 1 ? 'Collect all' : 'Collect'}</button>` : `<span>Empty. It refills over ${TAP_HOURS} hours.</span>`}</div>
@@ -680,7 +680,7 @@ function tapSheet(id: string) {
 }
 function landGrew() {
   const ld = S.land; if (!ld || (ld.seen ?? 0) >= ld.pieces) return;
-  ld.seen = ld.pieces; save(); sfx('land'); town3d?.showPad?.(); toast('The mist lifted: a new plot is open. Grow has room for a Rift Tap.', 'epic');
+  ld.seen = ld.pieces; save(); sfx('land'); town3d?.showPad?.(); toast('New plot open. Build a Rift Tap there from Grow.', 'epic');
 }
 // ---------- v38: what opens next ----------
 const THUMB = (id: BId) => id === 'keep' ? `/img/v45/thumb-keep${stageOf(Math.max(1, bl('keep')))}.webp?v=1` : `/img/v45/thumb-${id}.webp?v=1`;

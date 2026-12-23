@@ -9,7 +9,7 @@
    ===================================================================== */
 .riftside.t3on { background: #0b0d14; }
 .riftside.t3on .t3.t2d-on::after { background: linear-gradient(180deg, #0b0d1466, transparent 8%, transparent 90%, #0b0d1499); }
-.t2d { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.t2d { position: absolute; inset: 0; background: center / 100% 100% no-repeat; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .t2d:active { cursor: grabbing; }
 .t2w { position: absolute; left: 0; top: 0; will-change: transform; }
 .t2w.ease { transition: transform .8s cubic-bezier(.2, .7, .2, 1); }
@@ -62,6 +62,9 @@
 .t2pad.free { opacity: .8; filter: brightness(.9); }
 .t2pad.free:not(.fresh) { display: none; }
 .t2-moving .t2pad.free { display: block; }
+/* the shade under each building: the moon stands upper left */
+.t2sh { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); width: calc(var(--pw) * var(--w) * 1.42); aspect-ratio: 1 / .62; translate: -44% -40%; background: radial-gradient(closest-side, #05060cd0 52%, #05060c80 72%, #05060c00); }
+.t2sh.big { translate: -45% -36%; }
 .t2fog { width: calc(var(--pw) * .8); aspect-ratio: 2 / 1; border-radius: 50%; filter: blur(6px);
   background: radial-gradient(closest-side, #b4a8d848, #6f63a024 55%, transparent); animation: t2fog 9s ease-in-out infinite alternate; }
 .t2fog.big { width: calc(var(--pw) * 1.05); }
@@ -106,3 +109,7 @@
 
 /* the Temple's button once filled a tile (.vault-obj): here its plaque sits centred under the building like the rest */
 .t3 .t3l .tb.vault-obj { position: absolute; width: max-content; }
+/* a closed place says which Keep level opens it; an open plot's Build is a small brass button */
+.t3l .lockpin:has(small) { display: inline-flex; align-items: center; gap: 4px; width: auto; height: 22px; padding: 0 8px 0 6px; border-radius: 11px; }
+.t3l .lockpin small { font: 600 13px/22px var(--ui); color: #e6e9f0; white-space: nowrap; }
+.t3 .t3l .plaque small:not(.landq small) { background: #f0b545; color: #1c1206; border-radius: 6px; padding: 2px 8px; font-weight: 700; }

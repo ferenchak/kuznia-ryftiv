@@ -43,7 +43,7 @@ const CORE = 8;
 const HOME: Record<string, number> = { vault: 6, furnace: 7, hall: 5, market: 4, gate: 3, tower: 2, sluice: 0, relics: 1, armory: 8, shrine: 9, beacon: 10, workshop: 11 };
 /** v30: a building is as big as it matters (sprite width / plot width): the three places used every session stand large in
  *  front, helpers small at the edges. Levels only nudge the size, so a tier never overtakes the next one. */
-const TIER: Record<string, number> = { furnace: 1.32, vault: 1.16, hall: 1.10, gate: 1.08, market: 0.90, tower: 0.86, sluice: 0.84, relics: 0.86, armory: 0.72, beacon: 0.66, workshop: 0.64, shrine: 0.66 };
+const TIER: Record<string, number> = { furnace: 1.32, vault: 1.16, hall: 1.10, gate: 1.08, market: 1.04, tower: 0.95, sluice: 0.94, relics: 0.95, armory: 0.72, beacon: 0.66, workshop: 0.64, shrine: 0.66 };
 const SMALL = new Set(['armory', 'shrine', 'workshop', 'beacon', 'plot']);
 const TAP = 0.42, growth = (sc: number) => 0.94 + (Math.min(1.24, sc) - 0.92) * 0.375;
 /** v45: every building is a photograph that moves (photoplaza.ts; sizes and motion in photos.json). Its still is the same
@@ -119,7 +119,7 @@ export function createTown(opts: TownOpts): Town | null {
   let well: { n: number; t: number; load: Promise<Plaza3> } | null = null;
   type Plaza3 = import('./photoplaza').Plaza;
   function makeWell(): Promise<Plaza3> {
-    const w = well ??= { n: 0, t: -1, load: import('./photoplaza').then(m => m.makePlaza(WELL.name)) }; w.n++;
+    const w = well ??= { n: 0, t: -1, load: import('./photoplaza').then(m => m.makePlaza(WELL.name, WELL.still)) }; w.n++;
     const leave = () => { if (--w.n > 0) return; if (well === w) well = null; w.load.then(p => p.dispose(), () => 0); };
     return w.load.then(p => {
       const canvas = document.createElement('canvas'), c = canvas.getContext('2d')!; canvas.className = 't2p';
@@ -132,7 +132,7 @@ export function createTown(opts: TownOpts): Town | null {
     const def = o.def!, turn = o.turn; if (liveRank(o.key) > liveMax) return;
     if (o.live || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return; o.live = 'loading';
     // one at a time, the Keep and the Furnace first, so the Town stays quick to the touch while they arrive
-    const load = () => alive && o.turn === turn ? def === WELL ? makeWell() : import('./photoplaza').then(m => m.makePlaza(def.name)) : Promise.reject(new Error('gone'));
+    const load = () => alive && o.turn === turn ? def === WELL ? makeWell() : import('./photoplaza').then(m => m.makePlaza(def.name, def.still)) : Promise.reject(new Error('gone'));
     const mine = liveRank(o.key) > 1 ? queue.then(() => new Promise(res => setTimeout(res, 120))).then(load) : painted.then(load); queue = Promise.all([queue, Promise.race([mine.catch(() => 0), queue.then(() => new Promise(res => setTimeout(res, 10000)))])]); // a download that hangs does not hold the rest
     mine.then(p => {
       if (!alive || spr.get(o.key)?.el !== o.el || o.turn !== turn) { p.dispose(); return; }
@@ -141,8 +141,9 @@ export function createTown(opts: TownOpts): Town | null {
       const copy = () => { p.canvas.className = `${o.el.className} t2p${o.el.style.opacity === '0' ? '' : ' lost'}`; p.canvas.style.cssText = o.el.style.cssText; p.canvas.style.opacity = ''; };
       (o.watch = new MutationObserver(copy)).observe(o.el, { attributes: true, attributeFilter: ['class', 'style'] });
       copy(); p.size(o.el.offsetWidth); show(o, p, (performance.now() - t0) / 1000); kick();
-    }).catch(() => { /* the still stays */ });
+    }).catch(() => { if (o.turn === turn && o.live === 'loading') { o.live = undefined; if (++fails < 12) setTimeout(() => { if (alive && spr.get(o.key) === o) goLive(o); }, 4000 * fails); } }); // the still stays, and it is asked for again later
   }
+  let fails = 0;
   /** one frame; the still comes back if the picture could not be drawn */
   function show(o: { el: HTMLImageElement; def: Live | null }, p: import('./photoplaza').Plaza, t: number) {
     const ok = p.draw(rd() ? 0.8 : t + (o.def?.off ?? 0)); if ((o.el.style.opacity === '0') !== ok) o.el.style.opacity = ok ? '0' : '';
@@ -242,7 +243,7 @@ export function createTown(opts: TownOpts): Town | null {
   function pickLook() {
     const name = W0 / H0 >= 1.05 ? 'wide' : 'tall';
     if (name === lookName) return false;
-    lookName = name; look = LOOKS[name]; paint.src = look.img; glow?.setLook(look); return true;
+    lookName = name; look = LOOKS[name]; paint.src = look.img; stage.style.backgroundImage = `url(/img/v45/back-${name}.webp?v=1)`; glow?.setLook(look); return true;
   }
   /** pads free of mist: two from the start, one more with every full set of Driftstone or docked rock (main.ts's shardStage) */
   const openPads = () => [...look.pads.keys()].filter(i => i < ISLE_PADS ? i < 2 + shard : landNow() >= 3 && docking !== 2);
@@ -339,13 +340,14 @@ export function createTown(opts: TownOpts): Town | null {
       if (!o) {
         const el = document.createElement('img'); el.className = 't2b'; el.alt = ''; el.decoding = 'async'; el.draggable = false; el.dataset.key = p.key;
         el.addEventListener('load', () => { labelsDirty = true; kick(); });
+        el.addEventListener('error', () => { if (o!.live || !o!.src) return; el.classList.add('none'); setTimeout(() => { if (alive && o!.src && spr.get(p.key) === o) { el.classList.remove('none'); el.src = o!.src; } }, 5000); }); // no broken-picture sign on the map; asked for again
         sprites.appendChild(el); o = { el, key: p.key, src: '', foot, w: 0, state: '', lv, def, turn: 0 }; spr.set(p.key, o);
       }
       if (o.def !== def) { unlive(o); o.def = def; o.el.style.opacity = ''; } // a new look: another model
       if (o.lv !== lv) { o.lv = lv; if (o.live && o.live !== 'loading') { o.live.level(lv, p.kind === 'big' ? keepGrowth(lv) : 1); show(o, o.live, (performance.now() - t0) / 1000); } } // drawn at once: a closing sheet, or reduced motion, may skip the loop's frame
       if (o.src !== src) { o.src = src; if (src) o.el.src = src; else o.el.removeAttribute('src'); }
       o.foot = foot; o.state = p.state;
-      o.w = p.kind === 'tap' ? TAP : p.kind === 'npc' ? 0.44 : (TIER[p.key] ?? 0.8) * growth(p.scale ?? 1) * (SMALL.has(p.key) && lookName === 'tall' ? 1.2 : 1); // on a phone the outer places need the size to be read
+      o.w = p.kind === 'tap' ? TAP : p.kind === 'npc' ? TAP : (TIER[p.key] ?? 0.8) * growth(p.scale ?? 1) * (SMALL.has(p.key) && lookName === 'tall' ? 1.2 : 1); // on a phone the outer places need the size to be read
       if (p.kind === 'big') o.w = keepGrowth(lv);
       if (def) { o.w *= def.k * def.on(look); if (src) wake.push(o); }
       scaffold(o, !!def && !!src && (p.state === 'building' || p.state === 'ready'));
@@ -367,6 +369,8 @@ export function createTown(opts: TownOpts): Town | null {
     const open = openPads(), next = [...look.pads.keys()].find(i => i < ISLE_PADS && !open.includes(i));
     at.delete('pad'); if (next !== undefined) at.set('pad', look.pads[next]); // main.ts's label 'pad': how much Driftstone is still missing
     look.pads.forEach(([x, y], i) => { if (open.includes(i)) html += `<i class="t2pad${used.has(`p${i}`) ? '' : ' free'}${i === cleared ? ' fresh' : ''}" style="--x:${x};--y:${y}"></i>`; else if (i < ISLE_PADS) html += `${i === next ? `<i class="t2pad ghost" style="--x:${x};--y:${y}"></i>` : ''}<i class="t2fog" style="--x:${x};--y:${y}"></i>`; });
+    // every building shades the ground: close under its rim, and longer away from the moon
+    for (const o of spr.values()) if (o.def && o.src) html += `<i class="t2sh${o.key === 'keep' ? ' big' : ''}" style="--x:${o.foot[0]};--y:${o.foot[1]};--w:${(o.w / o.def.k).toFixed(3)}"></i>`;
     if (html !== mistHtml) mist.innerHTML = mistHtml = html; // a rebuild would restart the docking
     layout();
   }
@@ -402,7 +406,7 @@ export function createTown(opts: TownOpts): Town | null {
     for (const [key, el] of labels) {
       const foot = at.get(key); if (!foot || (docking >= 0 && ROCKS[docking].slots.includes(+(slotOf.get(key) ?? '').slice(1)) && slotOf.get(key)![0] === 's')) { el.classList.add('off'); continue; }
       const o = spr.get(key), [fx, fy] = px(foot);
-      const w0 = o?.el.offsetWidth || pw * 0.8, x = fx + tx + (W0 <= 480 && key === 'vault' && landNow() > 0 ? w0 * 0.14 : 0), y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' || key === 'pad' ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : o.def === WELL ? (key === 'plot' ? 0.38 : 0.09) : SMALL.has(key) ? 0.23 : 0.27) : footOf(key, w0) - 6);
+      const w0 = o?.el.offsetWidth || pw * 0.8, x = fx + tx + (W0 <= 480 && key === 'vault' && landNow() > 0 ? w0 * 0.14 : 0), y = fy + ty + (key === 'keep' ? look.keepR * look.iw * s * 0.36 : key === 'land' || key === 'pad' || o?.el.classList.contains('none') ? 0 : o?.def ? w0 * (W0 <= 480 && key === 'furnace' ? 0.17 : o.def === WELL ? (key === 'plot' ? 0.38 : 0.09) : SMALL.has(key) ? 0.23 : 0.27) : footOf(key, w0) - 6);
       const h = key === 'keep' ? look.keepR * look.iw * s * 0.9 : o?.def ? w0 * 0.72 : o?.el.naturalWidth ? (o.el.offsetWidth * o.el.naturalHeight / o.el.naturalWidth) * 0.9 : pw * 0.5;
       el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
       el.style.setProperty('--h', `${Math.round(h)}px`); el.style.setProperty('--sb', '0px'); el.style.setProperty('--w', `${Math.round(o?.el.offsetWidth ?? pw)}px`);
