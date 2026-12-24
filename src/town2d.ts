@@ -27,12 +27,12 @@ interface Look {
   pads: P[];
 }
 const LOOKS: Record<'wide' | 'tall', Look> = {
-  wide: { img: '/img/v45/town-wide.webp?v=1', glow: '/img/v45/town-wide-glow.webp?v=1', iw: 1600, ih: 1067, rx: 0.073, flat: 0.56,
+  wide: { img: '/img/v45/town-wide.webp?v=2', glow: '/img/v45/town-wide-glow.webp?v=2', iw: 1600, ih: 1067, rx: 0.073, flat: 0.56,
     keep: [0.502, 0.441], keepR: 0.15, road: [[0.400, 0.295], [0.356, 0.323], [0.322, 0.370], [0.300, 0.426], [0.303, 0.487], [0.338, 0.553], [0.375, 0.604], [0.412, 0.642], [0.463, 0.661], [0.506, 0.647], [0.550, 0.647], [0.600, 0.642], [0.650, 0.614], [0.688, 0.562], [0.703, 0.497], [0.697, 0.436], [0.678, 0.375], [0.656, 0.328]], floor: 0.1145, rift: [0.856, 0.185], npc: [0.520, 0.703], box: [0.14, 0.05, 0.92, 0.93], boxLand: [[0.02, 0.05, 0.92, 0.95], [0.02, 0.05, 1.05, 0.95], [-0.05, 0.05, 1.05, 0.95]],
     slots: [[0.396, 0.1925], [0.602, 0.194], [0.230, 0.3345], [0.8045, 0.403], [0.221, 0.565], [0.794, 0.608], [0.405, 0.764], [0.632, 0.764],
       [0.090, 0.862], [0.220, 0.862], [0.951, 0.574], [0.951, 0.708]],
     pads: [[0.289, 0.717], [0.747, 0.716], [0.247, 0.439], [0.700, 0.281], [0.730, 0.487], [0.151, 0.415], [0.517, 0.859], [0.900, 0.412], [0.054, 0.414], [0.054, 0.522]] },
-  tall: { img: '/img/v45/town-tall.webp?v=1', glow: '/img/v45/town-tall-glow.webp?v=1', iw: 1080, ih: 1919, rx: 0.107, flat: 0.58,
+  tall: { img: '/img/v45/town-tall.webp?v=2', glow: '/img/v45/town-tall-glow.webp?v=2', iw: 1080, ih: 1919, rx: 0.107, flat: 0.58,
     keep: [0.510, 0.3666], keepR: 0.21, road: [[0.353, 0.266], [0.287, 0.281], [0.239, 0.316], [0.209, 0.360], [0.217, 0.400], [0.261, 0.441], [0.322, 0.478], [0.400, 0.500], [0.489, 0.497], [0.578, 0.494], [0.667, 0.485], [0.744, 0.460], [0.783, 0.419], [0.791, 0.375], [0.772, 0.331], [0.728, 0.300], [0.683, 0.285]], floor: 0.1645, rift: [0.7555, 0.117], npc: [0.359, 0.514], box: [0.02, 0.08, 0.99, 0.82], boxLand: [[0.02, 0.08, 0.99, 0.875], [0, 0.08, 0.99, 0.865], [0, 0.08, 1, 0.865]],
     slots: [[0.3815, 0.2004], [0.750, 0.2524], [0.159, 0.312], [0.894, 0.452], [0.147, 0.475], [0.684, 0.566], [0.312, 0.621], [0.634, 0.681],
       [0.428, 0.796], [0.700, 0.796], [0.102, 0.671], [0.102, 0.759]],
@@ -75,9 +75,9 @@ const liveOf = (key: string, lv = 1): Live | null => key === 'furnace' ? FURNACE
  *  they are, as a share of the picture's width. */
 const ISLE_PADS = 8; // pads on the island itself
 const ROCKS: { src: string; slots: number[]; pads?: number[]; keep: number; mid: number[]; ar: number; dist: number }[] = [
-  { src: '/img/v45/land-south.webp?v=1', slots: [8, 9], keep: 3, mid: [0.4692, 0.3361], ar: 0.6464, dist: 0.416 },
-  { src: '/img/v45/land-far.webp?v=1', slots: [10, 11], keep: 5, mid: [0.4968, 0.4013], ar: 1.2743, dist: 0.4138 },
-  { src: '/img/v45/land-far.webp?v=1', slots: [], pads: [8, 9], keep: 7, mid: [0.4968, 0.4013], ar: 1.2743, dist: 0.4138 },
+  { src: '/img/v45/land-south.webp?v=2', slots: [8, 9], keep: 3, mid: [0.4692, 0.3361], ar: 0.6464, dist: 0.416 },
+  { src: '/img/v45/land-far.webp?v=2', slots: [10, 11], keep: 5, mid: [0.4968, 0.4013], ar: 1.2743, dist: 0.4138 },
+  { src: '/img/v45/land-far.webp?v=2', slots: [], pads: [8, 9], keep: 7, mid: [0.4968, 0.4013], ar: 1.2743, dist: 0.4138 },
 ];
 const SLOT = 1000, PAD = 2000; // saved spots: [1000 + plot, 0] or [2000 + pad, 0] (older saves hold 3D ground spots, ignored)
 const kindOf = (p: TownPlot): PlotKind => p.kind;
@@ -243,7 +243,7 @@ export function createTown(opts: TownOpts): Town | null {
   function pickLook() {
     const name = W0 / H0 >= 1.05 ? 'wide' : 'tall';
     if (name === lookName) return false;
-    lookName = name; look = LOOKS[name]; paint.src = look.img; stage.style.backgroundImage = `url(/img/v45/back-${name}.webp?v=1)`; glow?.setLook(look); return true;
+    lookName = name; look = LOOKS[name]; paint.src = look.img; stage.style.backgroundImage = `url(/img/v45/back-${name}.webp?v=2)`; glow?.setLook(look); return true;
   }
   /** pads free of mist: two from the start, one more with every full set of Driftstone or docked rock (main.ts's shardStage) */
   const openPads = () => [...look.pads.keys()].filter(i => i < ISLE_PADS ? i < 2 + shard : landNow() >= 3 && docking !== 2);
@@ -376,7 +376,7 @@ export function createTown(opts: TownOpts): Town | null {
   }
   /** up while the next level is raised; it falls away when the work is done */
   function scaffold(o: Spr, on: boolean) {
-    if (on && !o.scaf) { const i = o.scaf = document.createElement('img'); i.className = 't2scaf'; i.alt = ''; i.draggable = false; i.src = '/img/v45/scaffold.webp?v=1'; sprites.appendChild(i); }
+    if (on && !o.scaf) { const i = o.scaf = document.createElement('img'); i.className = 't2scaf'; i.alt = ''; i.draggable = false; i.src = '/img/v45/scaffold.webp?v=2'; sprites.appendChild(i); }
     else if (!on && o.scaf) { const i = o.scaf; o.scaf = undefined; i.classList.add('fall'); setTimeout(() => i.remove(), rd() ? 0 : 700); }
   }
   /** how far below its plot's centre a sprite's bottom edge lies: its own round stone base is centred on the plot */

@@ -5,7 +5,7 @@
 - `data.ts`: heroes, recipes, rifts, buildings, chapters and help texts. Balance numbers and words live here, not in the screens.
 - `raidmap.ts`: the raid map, road events, guardian fight and haul.
 - `runsetup.ts`: the sheet before a run: kind of run, hero, floor, power asked
-- `notices.ts`: the small notices: queue, pictures, gains, one button
+- `notices.ts`: the small notices: queue, pictures, gains, one button; an answer to a tap goes before news, and a notice with a button leaves once its job is done elsewhere
 - `cards.ts`, `icons.ts`: pictures by name, hero cards, line icons. `pages.ts`: Book, Story page, Help. `guild.ts`: guild level, name, crest, portrait, Profile.
 - Screens with their own file: `market`, `heroes-grid`, `inventory`, `vaulthall`, `relics`, `neighbours`, `riftscreen`, `forge35`, `chest35`, `gifts`, `raids`, `duels`, `grow`. They reach the shared helpers through `ctx.ts` (`G`).
 - Heroes by rarity: `skills.ts` (the six skills, numbers), `skillview.ts` (ladder, raising a hero), `perks.ts` (what weapons do), `sealed.ts` (raid ways that need a rarity).
@@ -15,7 +15,7 @@
 - Economy: `refine.ts` (four ores of one rarity melt into one of the next); `art-src/balance/sim.mjs` plays 60 days of it, run it after changing any price.
 - `guardfx.ts` (guardians' strikes), `wordcache.ts` (numbers over the fight, drawn once and reused), `avatars.ts` (where each hero's face is on their picture; use `faceImg` for any small portrait).
 - The run: `rift.ts` (rules), `foeai.ts` (how foes think), `room3d.ts` and `roomlife.ts` (the room), `foes3d.ts` (figures), `powerfx.ts` and `arts.ts` (looks of superpowers; skills that work by themselves), `auras3d.ts` (rings, circles, domes of light), `twists.ts`, `rooms.ts`.
-- The Town: `town2d.ts` (painting, plots, labels), `photoplaza.ts` (the photographed buildings that move; sizes and motion in `photos.json`, made by `art-src/town45`), `towntypes.ts` (what main.ts may ask of it). Story player: `storyplayer.ts`, voice timings `storyvoice.ts`.
+- The Town: `town2d.ts` (painting, plots, labels), `photoplaza.ts` (the photographed buildings that move; sizes and motion in `photos.json`, made by `art-src/town45`; its colours are in `colour.py`, raise `?v=` on /img/v45 after a change), `towntypes.ts` (what main.ts may ask of it). Story player: `storyplayer.ts`, voice timings `storyvoice.ts`.
 - The chest: `chestreal.ts` (the realistic chest and its stone, `art-src/chest44`), `chest35.ts` (the opening). The Forge: `forge3d.ts` moves photographed layers (`art-src/forge44`), `forge35.ts` is the screen. Icons: `art-src/icons44` cuts them from sheets on flat grey. Fonts: Almendra for titles, Exo 2 for the rest (`fonts.css`).
 - Pictures and models come from `art-src/`; each folder says how its files are made.
 

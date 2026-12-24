@@ -8,6 +8,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..', 'icons44'))
 from key import key  # noqa: E402
+from colour import dye  # noqa: E402
 
 SRC, OUT = sys.argv[1], os.path.join(HERE, '..', '..', 'public', 'img', 'v45')
 rd = lambda n: key(np.asarray(Image.open(os.path.join(SRC, n + '.png')).convert('RGB')).astype(np.float32))  # noqa: E731
@@ -26,10 +27,10 @@ def save(im, n, w, q=88):
 
 # floating land: where the middle between its two plazas lies, and how far apart they are
 for n, W, pads in (('land-south', 1536, ((458, 377), (998, 377))), ('land-far', 1024, ((519, 434), (507, 817)))):
-    o, x0, y0 = crop(rd(n)); h, w = o.shape[:2]; (ax, ay), (bx, by) = pads
+    o, x0, y0 = crop(dye(rd(n), n)); h, w = o.shape[:2]; (ax, ay), (bx, by) = pads
     print(n, 'mid', [round(((ax + bx) / 2 - x0) / w, 4), round(((ay + by) / 2 - y0) / h, 4)], 'ar', round(h / w, 4), 'dist', round(float(np.hypot(ax - bx, ay - by)) / w, 4)); save(o, n, 1200)
 o, x0, y0 = crop(rd('scaffold')); print('scaffold ar', o.shape[0] / o.shape[1], 'foot', (752 - y0) / o.shape[0]); save(o, 'scaffold', 900)
-o, _, _ = crop(rd('pad')); print('pad ar', o.shape[0] / o.shape[1]); save(o, 'pad', 420)
+o, _, _ = crop(dye(rd('pad'), 'pad')); print('pad ar', o.shape[0] / o.shape[1]); save(o, 'pad', 420)
 
 
 def strip(n, cells, size, fill):

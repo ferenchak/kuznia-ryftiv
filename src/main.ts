@@ -56,6 +56,7 @@ import './up37.css';
 import './v40.css';
 import './v42.css';
 import './v44.css';
+import './v46.css';
 import { storyPlayer, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
@@ -470,7 +471,7 @@ function buildingSheet(id: BId) {
     : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>${lack ? `<button class="btn teal" id="b-run">Start a run for it</button>` : ''}`;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
     <div class="bs-stage${l ? '' : ' plan'}"><img src="${bPic(id)}" alt="" decoding="async">
-      ${id === 'keep' && !max && stageOf(next) > stageOf(l) ? `<figure class="bs-then"><img src="/img/v45/thumb-keep${stageOf(next)}.webp?v=1" alt=""><figcaption>Level ${next}</figcaption></figure>` : ''}</div>
+      ${id === 'keep' && !max && stageOf(next) > stageOf(l) ? `<figure class="bs-then"><img src="/img/v45/thumb-keep${stageOf(next)}.webp?v=2" alt=""><figcaption>Level ${next}</figcaption></figure>` : ''}</div>
     <div class="bs-top"><div><h2>${d.name}</h2><p class="bs-lvl">${l ? `Level ${l}` : 'Not built yet'}</p>
       <p class="bs-what">${BUILD_WHAT[id] ?? d.what.split('. ')[0].replace(/\.?$/, '.')}</p></div></div>
     <p class="bs-fx">${effectLine(id, l, max ? null : next)}</p>
@@ -533,7 +534,7 @@ function homeView() {
     const tBtn = (id: BId) => {
       const d = bDef(id), l = bl(id), b = building(id), g = upgradeGate(id), locked = !l && bl('keep') < d.opens;
       // Something to take (a finished upgrade, ore, a haul) is a suffix on the plaque itself, not a chip above it.
-      const take = id === 'gate' && ((S.raid && raidDone() && !raidAlert()) || raidsReady()) ? 'Haul ready' : b && Date.now() >= b.ends ? 'Finish' : !b && id === 'sluice' && l && sluiceStore().ore ? 'Collect' : '';
+      const take = id === 'gate' && !raidAlert() && gateWaits() ? 'Haul ready' : b && Date.now() >= b.ends ? 'Finish' : !b && id === 'sluice' && l && sluiceStore().ore ? 'Collect' : '';
       const tag = take ? '' : id === 'gate' && S.raid && raidAlert() ? '<span class="btag alert">Event</span>'
         : b ? buildBar(b)
         : id === 'gate' && S.raid ? '<span class="btag timer-static">On a raid</span>'
@@ -599,7 +600,7 @@ function townPlots(): import('./towntypes').TownPlot[] {
   out.push({ key: 'plot', kind: 'npc', art: ART('npc-hordiy-sm'), state: bl('keep') >= 6 ? 'empty' : 'locked' });
   out.push({ key: 'vault', kind: 'bld', art: ART(`b-vault-${stageOf(Math.max(1, bl('keep')))}-sm`), scale: 1.12, state: 'built', ring: ring === 'vault' }); // v20: the chest waits inside the Temple of Keys
   out.push({ key: 'relics', kind: 'bld', art: ART('b-relics-1-sm'), state: 'built' });
-  if (townPos()) for (const t of S.taps ?? []) if (S.town?.pos?.[t.id]) out.push({ key: t.id, kind: 'tap', art: '/img/v45/thumb-tap.webp?v=1', state: 'built' });
+  if (townPos()) for (const t of S.taps ?? []) if (S.town?.pos?.[t.id]) out.push({ key: t.id, kind: 'tap', art: '/img/v45/thumb-tap.webp?v=2', state: 'built' });
   return out;
 }
 // v16: the island grows. Keep 3 and Keep 5 each raise new land with two buildings; the first Town visit after
@@ -666,7 +667,7 @@ function tapSheet(id: string) {
   const t = (S.taps ?? []).find(x => x.id === id); if (!t) return;
   const st = tapStored(t), up = t.lv < TAP_MAX ? tapUp(t.lv) : null, can = !!up && S.gold >= up.gold && (S.dust ?? 0) >= up.dust;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="bs-top"><img class="bs-thumb" src="/img/v45/thumb-tap.webp?v=1" alt="" decoding="async">
+    <div class="bs-top"><img class="bs-thumb" src="/img/v45/thumb-tap.webp?v=2" alt="" decoding="async">
       <div><h2>Rift Tap</h2><p class="bs-lvl">Level ${t.lv}</p><p class="bs-what">Draws Rift Dust from the seam under the shard.</p></div></div>
     <p class="bs-fx">${TAP_RATE[t.lv]} dust an hour, holds ${TAP_RATE[t.lv] * TAP_HOURS}${up ? `.<br>Level ${t.lv + 1}: ${TAP_RATE[t.lv + 1]} an hour, holds ${TAP_RATE[t.lv + 1] * TAP_HOURS}.` : '.'}</p>
     <div class="bs-store">${st || tapsStored() ? `<span>Stored <b>${st}</b> Rift Dust</span><button class="btn teal sm" id="tap-take">${(S.taps ?? []).length > 1 ? 'Collect all' : 'Collect'}</button>` : `<span>Empty. It refills over ${TAP_HOURS} hours.</span>`}</div>
@@ -683,19 +684,19 @@ function landGrew() {
   ld.seen = ld.pieces; save(); sfx('land'); town3d?.showPad?.(); toast('New plot open. Build a Rift Tap there from Grow.', 'epic');
 }
 // ---------- v38: what opens next ----------
-const THUMB = (id: BId) => id === 'keep' ? `/img/v45/thumb-keep${stageOf(Math.max(1, bl('keep')))}.webp?v=1` : `/img/v45/thumb-${id}.webp?v=1`;
+const THUMB = (id: BId) => id === 'keep' ? `/img/v45/thumb-keep${stageOf(Math.max(1, bl('keep')))}.webp?v=2` : `/img/v45/thumb-${id}.webp?v=2`;
 /** What a Keep level brings besides the higher cap: the same list on the Keep's sheet, in Grow and on the land card. */
 function keepOpens(k: number): Opens[] {
   const land = LAND.find(l => l.keep === k), out: Opens[] = [];
   if (land) out.push({ name: `New land: ${land.name.toLowerCase()}`, what: land.ids.length ? 'A rock with room for two buildings' : 'A rock with two more plots for Rift Taps', art: LAND_ART[LAND.indexOf(land)] });
   for (const d of BUILDINGS) if (d.opens === k) out.push({ name: d.name, what: BUILD_WHAT[d.id] ?? d.what, art: THUMB(d.id) });
-  if (k === 5) out.push({ name: 'A second builder', what: 'Two buildings go up at once', art: '/img/v45/scaffold.webp?v=1' });
-  if (k === 6) out.push({ name: 'The Listening Well', what: 'A new story chapter with Orindel', art: '/img/v45/thumb-tap.webp?v=1' });
+  if (k === 5) out.push({ name: 'A second builder', what: 'Two buildings go up at once', art: '/img/v45/scaffold.webp?v=2' });
+  if (k === 6) out.push({ name: 'The Listening Well', what: 'A new story chapter with Orindel', art: '/img/v45/thumb-tap.webp?v=2' });
   if (!out.length) out.push({ name: `Level ${k} for every building`, what: 'No building rises above the Keep', art: THUMB('keep') });
   return out;
 }
 const warmed = new Set<Tab>();
-const LAND_ART = ['/img/v45/land-south.webp?v=1', '/img/v45/land-far.webp?v=1', '/img/v45/land-far.webp?v=1'];
+const LAND_ART = ['/img/v45/land-south.webp?v=2', '/img/v45/land-far.webp?v=2', '/img/v45/land-far.webp?v=2'];
 const runGo = (label = 'Start a run') => ({ label, run: () => go('rift') });
 /** Where to look for one kind of ore: raids bring only their own three, a run brings any of the eight. */
 const oreFrom = (el: El, r: Rarity) => `${['Often', 'Sometimes', 'Rarely', 'Very rarely'][r]} from a raid to ${RIFTS.filter(x => x.els.includes(el)).map(x => x.name).join(' or ')}${r > 1 ? ', best in Resource chests' : ''}${r ? `. Four ${RARITY[r - 1]} melt into one` : ''}`;
@@ -740,7 +741,7 @@ function growNow() {
 }
 function landNext() {
   const i = landStage(), l = LAND[i]; if (!l) return;
-  landSheet({ name: l.name, art: LAND_ART[i], opens: keepOpens(l.keep).slice(1).concat(l.ids.length ? [] : [{ name: 'Two plots for Rift Taps', what: 'More Rift Dust while you are away', art: '/img/v45/thumb-tap.webp?v=1' }]), keep: l.keep, at: bl('keep'), go: { label: 'Go to the Keep', run: () => buildingSheet('keep') } });
+  landSheet({ name: l.name, art: LAND_ART[i], opens: keepOpens(l.keep).slice(1).concat(l.ids.length ? [] : [{ name: 'Two plots for Rift Taps', what: 'More Rift Dust while you are away', art: '/img/v45/thumb-tap.webp?v=2' }]), keep: l.keep, at: bl('keep'), go: { label: 'Go to the Keep', run: () => buildingSheet('keep') } });
 }
 /** "Get stronger": every step the player can take now, the most power for the least first. */
 function strongerSheet(depth: number) {
@@ -1402,12 +1403,17 @@ raidInit({ render, go, modal, closeModal, toast, buzz, gainXp, top3, heroPower, 
 function tick() {
   if (tickEnergy() && !document.querySelector('.modal, .holdrun')) { save(); render(); }
   document.querySelectorAll<HTMLElement>('.btag.timer').forEach(e => { const left = +e.dataset.ends! - Date.now(); if (left <= 0 && !document.querySelector('.modal')) render(); else if (e.classList.contains('cbar')) { e.querySelector('b')!.textContent = fmtTime(Math.max(0, left)); e.querySelector('i')!.style.width = `${Math.max(2, Math.min(100, 100 * (1 - left / +e.dataset.total!)))}%`; } else e.textContent = fmtTime(Math.max(0, left)); });
-  if (S.exped && !S.flags.exReady && Date.now() >= S.exped.ends) { S.flags.exReady = true; render(); toast('The expedition is back. Tap the Raid Gate in Town.', 'epic'); }
+  // v46: whoever comes home says so with a button that does the thing; a notice never asks for a tap somewhere else
+  if (!document.querySelector('.title, .story-play, .holdrun')) {
+    if (!S.flags.exReady && expedBack()) { S.flags.exReady = true; save(); render(); toast('The expedition is back.', 'epic', { act: { label: 'Collect', run: takeExped, still: expedBack } }); }
+    const home = (S.qraids ?? []).filter(q => !q.told && Date.now() >= q.ends);
+    if (home.length) { home.forEach(q => { q.told = true; }); save(); if (!document.querySelector('.modal')) render(); toast('Your raiders are back.', 'epic', { act: { label: 'Collect', run: takeRaids, still: () => !!raidsReady() } }); }
+  }
   const r = S.raid; if (!r || document.querySelector('.title, .story-play, .holdrun')) return; // road events wait until the front door closes
   if (r.ev && !r.ev.done && r.ev.paused === undefined && 1 - (r.ends - Date.now()) / r.total >= r.ev.at) {
     r.ev.paused = Math.max(0, r.ends - Date.now()); save(); buzz([60, 40, 60]); sfx('alert');
     render();
-    if (tab === 'map') showEncounter(); else toast('Your squad stopped on the road. Tap the Raid Gate in Town.', 'warn');
+    if (tab === 'map') showEncounter(); else toast('Your squad stopped on the road.', 'warn', { act: { label: 'Decide', still: raidAlert, run: () => { go('map'); showEncounter(); } } });
     return;
   }
   if (raidAlert()) return;
@@ -1415,13 +1421,14 @@ function tick() {
   if (f && !f.done && f.paused === undefined && (!r.ev || r.ev.done) && 1 - (r.ends - Date.now()) / r.total >= f.at) {
     f.paused = Math.max(0, r.ends - Date.now()); save(); buzz([60, 40, 60]); sfx('alert');
     render();
-    if (tab === 'map') startClash(); else toast('A guardian blocks the road. Tap the Raid Gate in Town to fight.', 'warn');
+    if (tab === 'map') startClash(); else toast('A guardian blocks the road.', 'warn', { act: { label: 'Fight', still: raidAlert, run: () => { go('map'); startClash(); } } });
     return;
   }
   const k = Math.max(0, Math.min(1, 1 - (r.ends - Date.now()) / r.total));
   const el = document.getElementById('prog'); if (el) el.style.width = `${k * 100}%`;
   document.querySelectorAll<SVGCircleElement>('.node.active .ring circle').forEach(c => { c.style.strokeDashoffset = String(100 - k * 100); });
   if (k >= 1 && tab === 'map' && document.querySelector('#loot[disabled]')) render();
+  if (k >= 1 && !r.told) { r.told = true; save(); if (tab !== 'map') { if (!document.querySelector('.modal')) render(); toast('The squad is back with ore.', 'epic', { act: { label: 'Collect', run: loot, still: raidDone } }); } }
 }
 
 // ---------- forge ----------
@@ -1668,6 +1675,22 @@ function expedHTML() {
   return `<div class="box exped"><div><h3>Expedition</h3><p class="muted">${b.length ? `Send the ${b.length} ${b.length === 1 ? 'hero' : 'heroes'} outside your raid squad away for 4 hours. They bring back about ${4 + Math.floor(p / 15)} pieces of ore and ${40 + p} gold while you are gone.` : 'Heroes outside your raid squad can go on a 4 hour expedition. Find a fourth hero in a chest.'}</p></div>
     <button class="btn ${b.length ? 'primary' : 'ghost'}" id="exped-go" ${b.length ? '' : 'disabled'}>Send for 4 hours</button></div>`;
 }
+/** The hauls of finished quick raids, each said once. */
+function takeRaids() {
+  const lines = collectAllRaids(); if (!lines.length) return;
+  render(); lines.forEach(t => toast(t)); // an answer to a tap: before any news
+}
+const expedBack = () => !!S.exped && Date.now() >= S.exped.ends;
+/** Something at the Raid Gate needs the player: a haul, a road event, a guardian. */
+const gateWaits = () => raidAlert() || raidDone() || expedBack() || !!raidsReady();
+/** The Raid Gate and every sign that points to it: whatever is waiting there, on the first tap. */
+function gateTap() {
+  if (raidAlert()) { go('map'); return; }
+  if (raidDone()) { loot(); return; }
+  if (expedBack()) { takeExped(); return; }
+  if (raidsReady()) { takeRaids(); return; }
+  openRaidSend();
+}
 function startExped() {
   const b = bench(); if (!b.length || S.exped) return;
   S.flags.exReady = false; S.exped = { ends: Date.now() + EXPED_MS, heroes: b.map(h => h.id), power: b.reduce((a, h) => a + heroPower(h), 0) };
@@ -1902,7 +1925,7 @@ function bind() {
   app.querySelectorAll<HTMLButtonElement>('[data-run]').forEach(b => b.onclick = () => { holdState().last = b.dataset.run; save(); holdStart(); });
   document.getElementById('dpay')?.addEventListener('click', () => { claimTasks(); render(); });
   document.getElementById('freekey')?.addEventListener('click', () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.bkeys = (S.bkeys ?? 0) + 1; save(); sfx('coin'); render(); toast('A Guild key waits in the Temple. It is bound to you.'); });
-  app.querySelectorAll<HTMLButtonElement>('.res .chip[data-info]').forEach(c => c.onclick = () => toast(INFO[c.dataset.info as keyof typeof INFO]));
+  app.querySelectorAll<HTMLButtonElement>('.res .chip[data-info]').forEach(c => c.onclick = () => toast(INFO[c.dataset.info as keyof typeof INFO], 'ok', { now: true }));
   app.querySelector<HTMLButtonElement>('.res [data-en]')?.addEventListener('click', () => energySheet());
   app.querySelector<HTMLButtonElement>('.res [data-glass]')?.addEventListener('click', premiumSheet);
   document.getElementById('hold')?.addEventListener('click', () => go('home'));
@@ -1911,8 +1934,7 @@ function bind() {
     const onPlot = b.matches('.bld, .tb');
     if (onPlot && job && Date.now() >= job.ends) { finishWithMoment(id); return; }
     // v16: the Raid Gate opens the raid sheet (send, timers, collect); a guardian raid that needs you still opens the map.
-    if (onPlot && id === 'gate' && bl('gate') && (raidAlert() || raidDone())) { go('map'); return; }
-    if (onPlot && id === 'gate' && bl('gate') && !job) { openRaidSend(); return; }
+    if (onPlot && id === 'gate' && (gateWaits() || (bl('gate') && !job))) { gateTap(); return; }
     buildingSheet(id);
   });
   document.getElementById('hordiy')?.addEventListener('click', () => { sfx('tap'); hordiy(); });
@@ -1937,7 +1959,7 @@ function bind() {
     const from = [...app.querySelectorAll<HTMLElement>('.plaque.tapq.has-take .take')].map(e => e.getBoundingClientRect());
     const n = collectTaps(); render(); flyDust(from, n);
   });
-  document.getElementById('guide')?.addEventListener('click', () => { const st = nextStep(); if (st.tab === 'hold') go('rift'); else if (st.ring === 'tasks') tasksSheet(); else if (st.ring) buildingSheet(st.ring as BId); else { if (st.inv) showInventory(); go(st.tab as Tab); if (st.inv) render(); } });
+  document.getElementById('guide')?.addEventListener('click', () => { const st = nextStep(); if (st.tab === 'hold') go('rift'); else if (st.ring === 'tasks') tasksSheet(); else if (st.ring === 'gate' && raidsReady()) gateTap(); else if (st.ring) buildingSheet(st.ring as BId); else if (st.text.startsWith('Collect the')) gateTap(); else { if (st.inv) showInventory(); go(st.tab as Tab); if (st.inv) render(); } });
   document.getElementById('mute2')?.addEventListener('click', () => { setMuted(!isMuted()); render(); });
   document.getElementById('sc-prev')?.addEventListener('click', () => { showIdx--; sfx('tap'); render(); });
   document.getElementById('sc-next')?.addEventListener('click', () => { showIdx++; sfx('tap'); render(); });

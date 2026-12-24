@@ -30,11 +30,15 @@ export function poolOdds() {
   return HERO_POOL.map((n, i) => ({ i, name: TIER[i], color: TIER_COLOR[i], left: S.pool[i], of: n, pct: left ? S.pool[i] / left * 100 : 0 }));
 }
 const pct = (x: number) => x >= 10 ? x.toFixed(0) : x >= 0.1 ? x.toFixed(1) : x.toFixed(2);
+/** v46: the chances live behind one small sign: it explains the chest on hover, on focus and on a tap. */
+const infoHTML = () => `<span class="vh46-i"><button id="vh-info" type="button" aria-label="What is inside the Hero chest" aria-expanded="false" aria-controls="vh-tip">i</button>
+  <span class="vh46-tip" id="vh-tip" role="group" aria-label="Inside the Hero chest"><b>One hero inside</b><span>Drawn from a pool of 10,000 heroes that is never refilled. Your chances now:</span>
+    <span class="vh46-list">${poolOdds().map(o => `<span style="--rc:${o.color}"><i></i>${o.name}<em>${pct(o.pct)}%</em></span>`).join('')}</span>
+    <span>A Legendary is one of seven Legends, found only here. Any other hero can still be raised.</span><button class="vh46-more" id="vh-odds" type="button">All the rules</button></span></span>`;
 export function vaultView() {
   const S = G.S, n = chestCounts().hero, free = S.hchest ?? 0;
   const dev = `${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free Guild key</button>'}${!S.betaChest && S.items.length ? '<button class="btn sm" id="claim">Claim beta chest</button>' : ''}`;
   const gk = S.bkeys ?? 0, need = HERO_KEYS - gk;
-  const odds = poolOdds().map(o => `<li style="--rc:${o.color}"><b>${o.name}</b><em>${pct(o.pct)}%</em></li>`).join('');
   return `<section class="vh16 vh27 vh28" aria-labelledby="vh16-t">
     <div class="vh16-hall" aria-hidden="true"><picture><source media="(min-aspect-ratio: 1/1)" srcset="/img/v20/temple-wide.webp"><img class="vh16-bg v20-temple" src="/img/v20/temple-tall.webp" alt="" decoding="async"></picture><span class="vh16-vig"></span>
       <span class="vh16-shafts"><i></i><i></i><i></i><i></i><i></i></span><canvas class="vh16-motes"></canvas><span class="vh16-floor"></span></div>
@@ -43,13 +47,11 @@ export function vaultView() {
       <div id="chestart" class="chest-stage vh16-chest k-hero ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button><div class="plinth"></div><img class="chest-img chest-shut" src="/img/v44/chest-hero.webp?v=1" alt="${n ? 'The Hero chest on the altar' : 'The altar is empty'}" decoding="async"><img class="chest-img chest-open" src="/img/v44/chest-hero-open.webp?v=1" alt="" decoding="async"><div class="burst"></div></div>
     </div>
     <div class="vh16-ui">
-      <div class="vh28-card"><p class="vh27-what"><b>Hero chest${n ? ` ×${n}` : ''}</b><small>Odds from the pool of 10,000</small></p>
-      <ul class="vh28-odds" aria-label="Odds of the next Hero chest">${odds}</ul></div>
+      <div class="vh46-name"><b>Hero chest${n ? ` ×${n}` : ''}</b>${infoHTML()}</div>
       ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">Open the Hero chest<small>${free ? `A gift, ${free} waiting` : S.keys > 0 ? `Uses a Bridge key, ${S.keys} left` : `Uses ${HERO_KEYS} of your ${gk} Guild keys`}</small></button></div>`
         : `<p class="vh16-why">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${HERO_KEYS}</small></button></div>`}
       <div class="vh16-more">
         <button class="vh16-link" id="vh-keys">Get keys</button>
-        <button class="vh16-link" id="vh-odds">Odds</button>
         ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Bridge keys</button>'}
         ${dev && /[?&]dev\b/.test(location.search) ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
       </div>
@@ -128,5 +130,15 @@ export function bindVault(app: HTMLElement) {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) hall.querySelector<HTMLElement>('.chest-shut')?.animate([0, -7, 6, -4, 3, 0].map(x => ({ translate: `${x}px 0` })), { duration: 320 });
     hall.querySelector<HTMLElement>('.vh16-why')?.animate([{ background: '#5a3a18' }, { background: '#141824e0' }], { duration: 900 }); });
   document.getElementById('vh-keys')?.addEventListener('click', () => { sfx('tap'); keySheet(); });
-  document.getElementById('vh-odds')?.addEventListener('click', () => { sfx('tap'); oddsSheet(); });
+  const info = document.getElementById('vh-info'), box = info?.parentElement;
+  const show = (on: boolean) => { box?.classList.toggle('open', on); info?.setAttribute('aria-expanded', String(on)); };
+  // One state for a mouse over it, a finger on it and the keyboard. A click with a mouse only keeps it: hovering opened it already.
+  info?.addEventListener('click', e => { sfx('tap'); show((e as PointerEvent).pointerType === 'mouse' || !box!.classList.contains('open')); });
+  box?.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(true); });
+  box?.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !box.querySelector(':focus-visible')) show(false); });
+  box?.addEventListener('focusin', () => { if (info!.matches(':focus-visible')) show(true); });
+  box?.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget as Node) && !box.matches(':hover')) show(false); });
+  box?.addEventListener('keydown', e => { if (e.key === 'Escape') { info!.focus(); show(false); } });
+  hall.addEventListener('pointerdown', e => { if (box && !box.contains(e.target as Node)) show(false); });
+  document.getElementById('vh-odds')?.addEventListener('click', () => { sfx('tap'); info?.focus(); show(false); oddsSheet(); });
 }
