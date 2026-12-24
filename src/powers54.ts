@@ -55,9 +55,10 @@ export const BY54: Record<string, Power> = Object.fromEntries(POWERS54.map(p => 
 export const RAR54 = [{ n: 'Common', w: 60 }, { n: 'Rare', w: 28 }, { n: 'Mythic', w: 10 }, { n: 'Legendary', w: 2 }];
 export const rollRarity = (rnd: () => number, min = 0): R54 => { let tot = 0; for (let i = min; i < 4; i++) tot += RAR54[i].w; let x = rnd() * tot, r = min; for (; r < 3; r++) { if (x < RAR54[r].w) break; x -= RAR54[r].w; } return r as R54; };
 /** A power for one card: the rarity is rolled first, then a power of it. One you carry, or the other half of a pair, comes up twice as often.
- *  When a rarity has nothing left to give, the one below it does, then the one above. */
-export function pickPower(rnd: () => number, lv: Record<string, number>, skip: Power[], r: R54): Power | null {
-  for (const q of [r, r - 1, r - 2, r - 3, r + 1, r + 2, r + 3]) {
+ *  When a rarity has nothing left to give, the one below it does, then the one above; below `min` only when nothing finer is left. */
+export function pickPower(rnd: () => number, lv: Record<string, number>, skip: Power[], r: R54, min = 0): Power | null {
+  const order = [r, r - 1, r - 2, r - 3, r + 1, r + 2, r + 3];
+  for (const q of [...order.filter(q => q >= min), ...order.filter(q => q < min)]) {
     if (q < 0 || q > 3) continue; const pool = POWERS54.filter(p => p.r === q && (lv[p.id] ?? 0) < p.max && !skip.includes(p)); if (!pool.length) continue;
     const w = (p: Power) => lv[p.id] || (p.pair && lv[p.pair.with]) ? 2 : 1; let x = rnd() * pool.reduce((a, p) => a + w(p), 0); for (const p of pool) { x -= w(p); if (x < 0) return p; } return pool[0];
   }

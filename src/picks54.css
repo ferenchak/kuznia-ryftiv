@@ -42,13 +42,21 @@
 /* a Legendary takes the whole screen: the hall goes dark, a shaft of gold falls on the reel that still runs */
 .hr-over.pk-gold::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 46% at 50% 44%, #ffb52e4d, #1a0f02e8 78%); animation: pk-dark .5s ease-out both; }
 .hr-over.pk-gold .hr-cards { position: relative; } .hr-over.pk-gold .pk-row.spinning .pk:not(.k3, .set.r3) { filter: brightness(.45); }
-.pk.k3::before, .pk.set.r3::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 32%; width: 340%; aspect-ratio: 1; translate: -50% -50%; pointer-events: none;
-  background: repeating-conic-gradient(#ffcf6a55 0 7deg, #ffcf6a00 9deg 22deg); -webkit-mask: radial-gradient(closest-side, #000 20%, #0000); mask: radial-gradient(closest-side, #000 20%, #0000); animation: pk-rays 2.6s cubic-bezier(.1, .6, .3, 1) both; }
-@keyframes pk-dark { from { opacity: 0; } } @keyframes pk-rays { from { rotate: -70deg; opacity: 0; } 30% { opacity: 1; } to { rotate: 0deg; opacity: .75; } }
+.hr-cards.pk-all { position: relative; } .hr-cards.pk-all h2:focus { outline: none; } .pk-row { position: relative; isolation: isolate; }
+.pk-gold .pk-row::before { content: ''; position: absolute; z-index: -1; left: var(--lx, 50%); top: var(--ly, 30%); width: 560px; aspect-ratio: 1; translate: -50% -50%; opacity: .6; pointer-events: none;
+  background: repeating-conic-gradient(#ffcf6a66 0 7deg, #ffcf6a00 9deg 22deg); -webkit-mask: radial-gradient(closest-side, #000 20%, #0000); mask: radial-gradient(closest-side, #000 20%, #0000); animation: pk-rays 1.4s cubic-bezier(.1, .6, .3, 1) both; }
+/* the moment it lands: the card stands out and the light bursts once */
+.pk-row .pk.pk.set.r3 { transform: scale(1.04); z-index: 3; } .pk-row .pk.pk.hit.r3 { animation: pk-land .55s cubic-bezier(.2, .9, .3, 1) both; }
+.pk.hit.r3 .pk-win { animation-duration: .6s; }
+@keyframes pk-land { 0% { transform: scale(1.16); box-shadow: 0 0 0 4px #fff3cf, 0 0 0 6px #07090e, 0 0 120px 30px #ffcf6acc; } 100% { transform: scale(1.04); } }
+/* while it turns, the lower half says how far the reel has climbed */
+.pk-row .hr-card.pk .pk-up { position: absolute; inset: auto 0 0; height: 46%; display: none; place-items: center; color: var(--k); font: 700 clamp(18px, 5vw, 26px)/1 var(--display); pointer-events: none; }
+.pk-row .hr-card.pk.turning:is(.k1, .k2, .k3) .pk-up { display: grid; animation: pk-up .3s ease-out both; } @keyframes pk-up { from { opacity: 0; transform: scale(1.5); } }
+@keyframes pk-dark { from { opacity: 0; } } @keyframes pk-rays { from { rotate: -70deg; opacity: 0; } 30% { opacity: 1; } to { rotate: 0deg; opacity: .6; } }
 
 /* the small pictures: what a run already carries */
 .hr-have .hr-ic.pk-ic, .hs-pw .hr-ic.pk-ic { background: url(/img/v54/reel.webp?v=1) 0 0 / 600% 600% no-repeat; }
 .hr-cards.pk-all .hr-have { margin-top: 14px; }
 @media (max-height: 480px) { .hr-cards.pk-all { max-width: 700px; } .hr-cards.pk-all h2 { font-size: 24px; } .hr-cards.pk-all > p { display: none; }
-  .pk-row .hr-card.pk.pk { flex-direction: row; text-align: left; } .pk-row .hr-card.pk .pk-win { width: 42%; aspect-ratio: auto; min-height: 150px; border-radius: 10px 0 0 10px; } .pk-strip { inset: 0 auto 0 50%; height: 100%; aspect-ratio: 1; translate: -50% 0; } .pk-row .hr-card.pk .pk-say { align-items: flex-start; } .hr-cards.pk-all .hr-have { display: none; } }
-@media (prefers-reduced-motion: reduce) { .pk, .pk *, .pk::before, .hr-over.pk-gold::before { animation: none !important; transition: none !important; } }
+  .pk-row .hr-card.pk.pk { flex-direction: row; text-align: left; } .pk-row .hr-card.pk .pk-up { inset: 0 0 0 48%; height: auto; } .pk-row .hr-card.pk .pk-win { width: 48%; aspect-ratio: auto; min-height: 150px; border-radius: 10px 0 0 10px; } .pk-strip { inset: 0 auto 0 50%; height: 100%; aspect-ratio: 1; translate: -50% 0; } .pk-row .hr-card.pk .pk-say { align-items: flex-start; } .hr-cards.pk-all .hr-have { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pk, .pk *, .pk-row::before, .hr-over.pk-gold::before { animation: none !important; transition: none !important; } }

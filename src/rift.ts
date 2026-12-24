@@ -1,6 +1,6 @@
 // The Rift run: an endless defense on Canvas 2D. One hero, waves out of the crack, harder every second.
 // The run always ends in defeat; everything picked up is kept. main.ts turns the result into gold, dust and ore.
-import { cardHTML, chosen, powerPic, spin, warmPicks } from './picks54';
+import { cardHTML, chosen, focusOffer, powerPic, spin, warmPicks } from './picks54';
 import { crispLayer } from './crisp';
 import type { Power } from './data';
 import { powerFx, castLook, zoneLook, rivalText, lookOf, ROSE, type Put } from './powerfx';
@@ -1265,10 +1265,10 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           if (hurtNow) P.hp = Math.min(P.max, P.hp + P.max * 0.4 * (1 + (o.town?.spiritHeal ?? 0))); else { maxMul *= 1.1; const add2 = P.max * 0.1; P.max += add2; P.hp += add2; }
           addFx(P.x, P.y - 40, 90, '#7ee0a8', 0.6, true); close(); });
         over.querySelector('.hr-up')?.addEventListener('click', () => { if (early() || !up) return; applyCard(up); close(); });
-        requestAnimationFrame(() => over.querySelector<HTMLElement>('.hr-card')?.focus());
+        focusOffer(over);
         return;
       }
-      const rolled: Power54[] = [], add = (min: R54 = 0) => { const c = pickPower(rnd, lv, rolled, rollRarity(rnd, min)); if (c) rolled.push(c); return !!c; };
+      const rolled: Power54[] = [], add = (min: R54 = 0) => { const c = pickPower(rnd, lv, rolled, rollRarity(rnd, min), min); if (c) rolled.push(c); return !!c; };
       if (forced.length) rolled.push(...forced.splice(0)); else if (brokerOffer) { if (add(2)) add(2); } // the broker deals only Mythic or Legendary powers, two of them
       else {
         const first = picksN === 0 && !lv[FIRST54[h.cls]] ? BY54[FIRST54[h.cls]] : undefined; if (first) rolled.push(first);
@@ -1278,18 +1278,18 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (!rolled.length) { P.hp = Math.min(P.max, P.hp + P.max * 0.25); addFx(P.x, P.y - 118, 0, '#7ee0a8', 1.2, false, 'Every power is yours'); close(); return; }
       const canRe = !brokerOffer && (freeReroll > 0 || rerolls > 0);
       over.innerHTML = `<div class="hr-cards pk-all"><h2>${brokerOffer ? 'The pale broker' : `Level ${level}`}</h2><p>${brokerOffer ? 'He trades power for blood: 15% of your max health.' : 'Pick one. It lasts this run.'}</p><div class="hr-row pk-row ${rolled.length === 2 ? 'two' : ''}">${rolled.map((c, i) => cardHTML(c, i, L54(c.id), pairOf(c))).join('')}</div>${brokerOffer ? '<button class="btn ghost hr-walk">Walk past</button>' : ''}${canRe ? `<button class="btn ghost sm hr-reroll">${brokerOffer ? '' : `Reroll, ${freeReroll + rerolls} free left`}</button>` : ''}${carried()}</div>`;
-      let taken = false; const reels = spin(over.querySelector<HTMLElement>('.pk-row')!, rolled, reduced(), () => requestAnimationFrame(() => over.querySelector<HTMLElement>('.hr-card')?.focus({ preventScroll: true })));
+      let taken = false; const reels = spin(over.querySelector<HTMLElement>('.pk-row')!, rolled, reduced(), () => focusOffer(over)), broker = brokerOffer;
       over.onclick = e => { if (!over.querySelector('.pk-row.spinning')) return; if (!early() && !(e.target as Element).closest('.hr-reroll, .hr-walk')) reels.skip(); };
       over.querySelectorAll<HTMLButtonElement>('.hr-card').forEach(b => b.onclick = () => {
         if (early() || taken || !reels.done()) return; taken = true;
         chosen(b, reduced(), () => {
           if (ended) return; applyCard(rolled[+b.dataset.i!]);
-          if (brokerOffer) { maxMul *= 0.85; P.max *= 0.85; P.hp = Math.min(P.hp, P.max); addFx(P.x, P.y - 40, 0, '#b48cff', 1.2, false, '-15% health'); }
+          if (broker) { maxMul *= 0.85; P.max *= 0.85; P.hp = Math.min(P.hp, P.max); addFx(P.x, P.y - 40, 0, '#b48cff', 1.2, false, '-15% health'); }
           else { picksN++; dry = rolled.some(x => x.r >= 1) ? 0 : dry + 1; }
           close();
         });
       });
-      over.querySelector('.hr-walk')?.addEventListener('click', () => { if (early()) return; close(); });
+      over.querySelector('.hr-walk')?.addEventListener('click', () => { if (early() || taken) return; reels.skip(); close(); });
       over.querySelector('.hr-reroll')?.addEventListener('click', () => { if (taken) return; reels.skip(); over.classList.remove('pk-gold'); if (freeReroll > 0) freeReroll--; else rerolls--; offer(); });
     }
     if (h.sp.passive.startsWith('One free card reroll')) rerolls++;
