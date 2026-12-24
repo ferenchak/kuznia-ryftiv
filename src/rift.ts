@@ -1,5 +1,6 @@
 // The Rift run: an endless defense on Canvas 2D. One hero, waves out of the crack, harder every second.
 // The run always ends in defeat; everything picked up is kept. main.ts turns the result into gold, dust and ore.
+import { cardHTML, chosen, powerPic, spin, warmPicks } from './picks54';
 import { crispLayer } from './crisp';
 import type { Power } from './data';
 import { powerFx, castLook, zoneLook, rivalText, lookOf, ROSE, type Put } from './powerfx';
@@ -12,7 +13,7 @@ import { ARTS, SUPER_STEP, type ArtId } from './skills';
 import type { FoePose } from './room3d';
 import { livePowers } from './live54';
 import { flat54, K54 } from './lights54';
-import { BY54, FIRST54, GROW54, GROW54_LINE, pickPower, POWERS54, powersFromUrl, RAR54, rollRarity, type Power as Power54, type R54 } from './powers54';
+import { BY54, FIRST54, GROW54, GROW54_LINE, pickPower, POWERS54, powersFromUrl, rollRarity, type Power as Power54, type R54 } from './powers54';
 import { sfx, isMuted, setMuted } from './sound';
 import './run13.css';
 
@@ -337,7 +338,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const bossEl = root.querySelector<HTMLElement>('.hr-boss')!, bossBar = bossEl.querySelector<HTMLElement>('i')!, roomW = root.querySelector<HTMLElement>('.hr-roomw'), introEl = root.querySelector<HTMLElement>('.hr-bossintro')!;
     const hud = { ore: -1, gold: -1, lv: -1, room: -1, boss: '' };
     const supBtn = root.querySelector<HTMLButtonElement>('.hr-super')!, supRing = root.querySelector<SVGCircleElement>('.cd')!;
-    const over = root.querySelector<HTMLElement>('.hr-over')!, joy = root.querySelector<HTMLElement>('.hr-joy')!, hint = root.querySelector<HTMLElement>('.hr-hint')!;
+    warmPicks(); const over = root.querySelector<HTMLElement>('.hr-over')!, joy = root.querySelector<HTMLElement>('.hr-joy')!, hint = root.querySelector<HTMLElement>('.hr-hint')!;
     // v17 round 3: the room's name and how it plays, as a line of text under the HUD for a moment (never over the hero).
     const rnameEl = root.querySelector<HTMLElement>('.hr-rname')!; let rnameT = 0;
     const roomName = (name: string, tip: string) => { rnameEl.querySelector('b')!.textContent = name; rnameEl.querySelector('span')!.textContent = tip; rnameEl.hidden = false; rnameEl.classList.remove('on'); void rnameEl.offsetWidth; rnameEl.classList.add('on'); rnameT = 2.2; };
@@ -1237,30 +1238,29 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     let shrineUsed = false, eternal = false; // each works once a run
     let picksN = 0, dry = 0, freeReroll = 1 + (o.town?.rerolls ?? 0);
     /** the painted card, over today's icon until it is there */
-    const iconOf = (c: Power54) => { const own = c.pic > 26, cell = own ? c.pic - 27 : c.pic % 16, sheet = own ? '/img/v40/powers3.webp?v=1' : o.iconArt ? o.iconArt(c.pic < 16 ? 1 : 2) : '';
-      return `<span class="hr-ic" aria-hidden="true" style="background-image:url(/img/v54/pw/${c.id}.webp)${sheet ? `,url(${sheet})` : ''};background-size:cover,400% 400%;background-position:center,${(cell % 4) * 100 / 3}% ${Math.floor(cell / 4) * 100 / 3}%"></span>`; };
+    const iconOf = powerPic;
     /** the other half of a pair is already in hand: the card says what the two make */
     const pairOf = (c: Power54) => c.pair && lv[c.pair.with] ? `<u class="hr-pair">${c.pair.line}</u>` : '';
     // What this run already carries, as small pictures with their level.
     const carried = () => { const own = POWERS54.filter(c => lv[c.id]); return own.length ? `<ul class="hr-have" aria-label="Powers you carry">${own.map(c => `<li>${iconOf(c)}<b>${lv[c.id]}</b><span class="tn-name">${c.name}, level ${lv[c.id]}</span></li>`).join('')}</ul>` : ''; };
-    const dots = (c: Power54) => { const now = L54(c.id); return `${'●'.repeat(Math.min(c.max, now + 1))}${'○'.repeat(Math.max(0, c.max - 1 - now))}`; };
     function applyCard(c: Power54) { lv[c.id] = L54(c.id) + 1; picks.push(c.id); sidePowers(); }
+    let forced: Power54[] = [], still = 0;
     function offer() {
       if (ended) return;
       paused = true;
       if (!fontsOk) { fontsReady.then(() => { if (!ended) offer(); }); return; }
       jId = -1; jdx = jdy = 0; joy.hidden = true; const openedAt = performance.now();
-      const close = () => { over.hidden = true; over.innerHTML = ''; paused = false; restOffer = false; brokerOffer = false; last = performance.now(); };
+      const close = () => { over.hidden = true; over.innerHTML = ''; over.onclick = null; over.classList.remove('pk-gold'); paused = false; restOffer = false; brokerOffer = false; last = performance.now(); };
       const early = () => performance.now() - openedAt < 300;
-      over.hidden = false; clearSay = null;
+      over.hidden = false; clearSay = null; rnameEl.hidden = true;
       if (restOffer) {
         // The forge spirit: rest, or temper a power you already carry by one level.
         const owned = POWERS54.filter(c => lv[c.id] && lv[c.id] < c.max), up = owned.length ? owned[Math.floor(rnd() * owned.length)] : pickPower(rnd, lv, [], rollRarity(rnd)), now = up ? L54(up.id) : 0;
         // Below 80% health the spirit offers a rest; at or above it, more max health instead.
         const hurtNow = P.hp < P.max * 0.8;
-        over.innerHTML = `<div class="hr-cards"><h2>The forge spirit</h2><p>${hurtNow ? 'Rest here, or temper a power you carry.' : 'Harden your body, or temper a power you carry.'}</p><div class="hr-row">
-          <button class="hr-card r0 hr-heal" style="--fc:#3f8fd9"><small>${hurtNow ? 'Rest' : 'Harden'}</small><b>${hurtNow ? 'Heal 40%' : '+10% max health'}</b><span>${hurtNow ? 'Get back 40% of your max health.' : 'Your max health rises by 10% for this run.'}</span></button>
-          ${up ? `<button class="hr-card r${up.r} hr-up" style="--fc:${up.hue}">${iconOf(up)}<small>${now ? `Level ${now + 1}` : 'New power'}</small><b>${up.name}</b><span>${up.line(now + 1)}</span>${pairOf(up)}<em>${RAR54[up.r].n}</em><i>${dots(up)}</i></button>` : ''}</div></div>`;
+        over.innerHTML = `<div class="hr-cards pk-all"><h2>The forge spirit</h2><p>${hurtNow ? 'Rest here, or temper a power you carry.' : 'Harden your body, or temper a power you carry.'}</p><div class="hr-row pk-row two">
+          <button class="hr-card pk set r0 hr-heal"><span class="pk-win"><img class="pk-pic" src="/img/v54/pw/${hurtNow ? 'rest' : 'harden'}.webp?v=1" alt=""></span><span class="pk-say"><em>${hurtNow ? 'Rest' : 'Harden'}</em><b>${hurtNow ? 'Heal 40%' : 'A tougher body'}</b><span class="pk-line">${hurtNow ? 'Sit by the fire and get back 40% of your health.' : 'The fire hardens you: a tenth more health for this run.'}</span></span></button>
+          ${up ? cardHTML(up, 1, now, pairOf(up), 'hr-up set') : ''}</div></div>`;
         over.querySelector('.hr-heal')!.addEventListener('click', () => { if (early()) return;
           if (hurtNow) P.hp = Math.min(P.max, P.hp + P.max * 0.4 * (1 + (o.town?.spiritHeal ?? 0))); else { maxMul *= 1.1; const add2 = P.max * 0.1; P.max += add2; P.hp += add2; }
           addFx(P.x, P.y - 40, 90, '#7ee0a8', 0.6, true); close(); });
@@ -1269,7 +1269,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         return;
       }
       const rolled: Power54[] = [], add = (min: R54 = 0) => { const c = pickPower(rnd, lv, rolled, rollRarity(rnd, min)); if (c) rolled.push(c); return !!c; };
-      if (brokerOffer) { if (add(2)) add(2); } // the broker deals only Mythic or Legendary powers, two of them
+      if (forced.length) rolled.push(...forced.splice(0)); else if (brokerOffer) { if (add(2)) add(2); } // the broker deals only Mythic or Legendary powers, two of them
       else {
         const first = picksN === 0 && !lv[FIRST54[h.cls]] ? BY54[FIRST54[h.cls]] : undefined; if (first) rolled.push(first);
         while (rolled.length < 3 && add(dry >= 3 && rolled.length === 0 ? 1 : 0)) { /* three cards */ }
@@ -1277,20 +1277,20 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       }
       if (!rolled.length) { P.hp = Math.min(P.max, P.hp + P.max * 0.25); addFx(P.x, P.y - 118, 0, '#7ee0a8', 1.2, false, 'Every power is yours'); close(); return; }
       const canRe = !brokerOffer && (freeReroll > 0 || rerolls > 0);
-      over.innerHTML = `<div class="hr-cards"><h2>${brokerOffer ? 'The pale broker' : `Level ${level}`}</h2><p>${brokerOffer ? 'He trades power for blood: 15% of your max health.' : 'Pick one. It lasts this run.'}</p><div class="hr-row">${rolled.map((c, i) => {
-        const now = L54(c.id);
-        return `<button class="hr-card r${c.r}" data-i="${i}" data-id="${c.id}" style="--fc:${c.hue}"><kbd aria-hidden="true">${i + 1}</kbd>${iconOf(c)}<small>${now ? `Level ${now + 1}` : 'New power'}</small><b>${c.name}</b><span>${c.line(now + 1)}</span>${pairOf(c)}<em>${RAR54[c.r].n}</em><i>${dots(c)}</i></button>`;
-      }).join('')}</div>${brokerOffer ? '<button class="btn ghost hr-walk">Walk past</button>' : ''}${canRe ? `<button class="btn ghost sm hr-reroll">${brokerOffer ? '' : `Reroll, ${freeReroll + rerolls} free left`}</button>` : ''}${carried()}</div>`;
+      over.innerHTML = `<div class="hr-cards pk-all"><h2>${brokerOffer ? 'The pale broker' : `Level ${level}`}</h2><p>${brokerOffer ? 'He trades power for blood: 15% of your max health.' : 'Pick one. It lasts this run.'}</p><div class="hr-row pk-row ${rolled.length === 2 ? 'two' : ''}">${rolled.map((c, i) => cardHTML(c, i, L54(c.id), pairOf(c))).join('')}</div>${brokerOffer ? '<button class="btn ghost hr-walk">Walk past</button>' : ''}${canRe ? `<button class="btn ghost sm hr-reroll">${brokerOffer ? '' : `Reroll, ${freeReroll + rerolls} free left`}</button>` : ''}${carried()}</div>`;
+      let taken = false; const reels = spin(over.querySelector<HTMLElement>('.pk-row')!, rolled, reduced(), () => requestAnimationFrame(() => over.querySelector<HTMLElement>('.hr-card')?.focus({ preventScroll: true })));
+      over.onclick = e => { if (!over.querySelector('.pk-row.spinning')) return; if (!early() && !(e.target as Element).closest('.hr-reroll, .hr-walk')) reels.skip(); };
       over.querySelectorAll<HTMLButtonElement>('.hr-card').forEach(b => b.onclick = () => {
-        if (early()) return;
-        applyCard(rolled[+b.dataset.i!]);
-        if (brokerOffer) { maxMul *= 0.85; P.max *= 0.85; P.hp = Math.min(P.hp, P.max); addFx(P.x, P.y - 40, 0, '#b48cff', 1.2, false, '-15% health'); }
-        else { picksN++; dry = rolled.some(x => x.r >= 1) ? 0 : dry + 1; }
-        close();
+        if (early() || taken || !reels.done()) return; taken = true;
+        chosen(b, reduced(), () => {
+          if (ended) return; applyCard(rolled[+b.dataset.i!]);
+          if (brokerOffer) { maxMul *= 0.85; P.max *= 0.85; P.hp = Math.min(P.hp, P.max); addFx(P.x, P.y - 40, 0, '#b48cff', 1.2, false, '-15% health'); }
+          else { picksN++; dry = rolled.some(x => x.r >= 1) ? 0 : dry + 1; }
+          close();
+        });
       });
       over.querySelector('.hr-walk')?.addEventListener('click', () => { if (early()) return; close(); });
-      over.querySelector('.hr-reroll')?.addEventListener('click', () => { if (freeReroll > 0) freeReroll--; else rerolls--; offer(); });
-      requestAnimationFrame(() => over.querySelector<HTMLElement>('.hr-card')?.focus());
+      over.querySelector('.hr-reroll')?.addEventListener('click', () => { if (taken) return; reels.skip(); over.classList.remove('pk-gold'); if (freeReroll > 0) freeReroll--; else rerolls--; offer(); });
     }
     if (h.sp.passive.startsWith('One free card reroll')) rerolls++;
 
@@ -1359,7 +1359,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const frozen = (globalThis as { __run?: { freeze?: boolean } }).__run?.freeze === true;
       frameDt = ended || paused || frozen ? 0 : dt;
       if (!paused && !ended && dt > 0 && !frozen) update(dt);
-      draw();
+      if (!paused || !(still++ % 4)) draw(); // under a menu the hall is drawn at a quarter of the rate, so the reels run smoothly
       requestAnimationFrame(step);
     };
 
@@ -2447,6 +2447,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const q = new URLSearchParams(location.search), r0 = +(q.get('room') ?? 1), ty = q.get('rt') as RoomType | null;
       if (r0 > 1 && r0 <= LAST) room = r0;
       if (ty && ty in TYPE_NAME) rtype[room] = ty;
+      forced = (q.get('offer') ?? '').split(',').flatMap(x => BY54[x] ?? []); if (forced.length) pendingOffer++; // &offer=ring,chain,wyrm: the first choice
       for (const [id, n] of powersFromUrl(location.search)) for (let i = 0; i < n; i++) applyCard(BY54[id]);
       (globalThis as { __run?: unknown }).__run = { hero: h, AR, LV, lv, r3: () => r3, take: (id: string) => applyCard(BY54[id]), sup: useSuper, get calls() { return calls; }, P, enemies, drops, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
         // the balance autopilot (art-src/balance/autopilot.html) plays through these: one step of the clock, the stick, and what it must dodge

@@ -1,0 +1,11 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reels stage</title>
+<!-- The choice of a power alone, without the hall: /art-src/powers54/picks.html?ids=ring,chain,wyrm (npm run dev). Tap "again" to turn the reels again. -->
+<body style="background:#10141c url(/img/v48/none.webp)"><div class="holdrun"><div class="hr-over" style="position:fixed;inset:0;display:grid;place-items:center;align-content:center;padding:14px"></div></div>
+<script type="module">
+import '/src/fonts.css'; import '/src/style.css'; import '/src/run13.css'; import '/src/v40.css'; import '/src/v51.css';
+import { cardHTML, spin, chosen } from '/src/picks54.ts'; import { BY54 } from '/src/powers54.ts';
+const q = new URLSearchParams(location.search), ids = (q.get('ids') ?? 'ring,chain,wyrm').split(',').map(x => BY54[x]), over = document.querySelector('.hr-over');
+window.go = () => { over.classList.remove('pk-gold'); over.innerHTML = `<div class="hr-cards pk-all"><h2>Level 4</h2><p>Pick one. It lasts this run.</p><div class="hr-row pk-row">${ids.map((c, i) => cardHTML(c, i, i, '')).join('')}</div><button class="btn ghost sm" onclick="go()">Again</button></div>`;
+  window.t0 = performance.now(); window.end = 0; const s = spin(over.querySelector('.pk-row'), ids, false, () => { window.end = performance.now() - t0; }); over.querySelectorAll('.pk').forEach(b => b.onclick = () => s.done() ? chosen(b, false, go) : s.skip()); };
+const im = new Image(); im.src = '/img/v54/reel.webp?v=1'; im.onload = go;
+</script>
