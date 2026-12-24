@@ -120,7 +120,7 @@ function heroesSide() {
 </div></div>
     ${F.show === 'ten' ? tenHTML() : ''}${S.heroes.length && F.show !== 'ten' ? `<div class="way52 way53"><button data-pyre><img src="/img/v52/flame.webp?v=1" alt="" width="34" height="53"><span><b>The Pyre</b><small>Burn heroes, crown one</small></span></button><button data-roll><i class="way-pl">${castHTML(G.top3()[0] ?? S.heroes[0], 'face')}</i><span><b>The roll</b><small>Your guild's standing</small></span></button></div>` : ''}
     ${F.show !== 'ten' ? gridHTML(tiles, 'Heroes', 'No hero matches these filters.') : ''}
-    ${legends.length ? `<div class="hg44-h"><h3>The Legends</h3><p>${LEGENDS.length - legendsHave} of ${LEGENDS.length} still to find. They come only out of a Hero chest, and each has a gift of their own.</p></div>${gridHTML(legends.map(lockTile), 'The Legends', '')}` : ''}
+    ${legends.length ? `<div class="hg44-h"><h3>The Legends</h3><p>${LEGENDS.length - legendsHave} of ${LEGENDS.length} still to find. They come only out of a Hero chest, and each has a gift of their own.</p><button class="btn sm" data-thirty>The thirty Legendary numbers</button></div>${gridHTML(legends.map(lockTile), 'The Legends', '')}` : ''}
     ${rest.length ? `<div class="hg44-h"><h3>People you have not met</h3><p>${rest.length} of the forty have no number in your guild yet.</p></div>${gridHTML(rest.map(lockTile), 'Heroes still to find', '')}` : ''}`;
 }
 
@@ -245,6 +245,7 @@ export function bindHeroes(app: HTMLElement) {
   });
   app.querySelector<HTMLButtonElement>('[data-pyre]')?.addEventListener('click', () => { sfx('tap'); openPyre(); });
   if (app.querySelector('[data-pyre]')) pyrePictures().forEach(u => void keepPicture(u)); // the hall is there before the tap
+  app.querySelector<HTMLButtonElement>('[data-thirty]')?.addEventListener('click', () => { sfx('tap'); dispatchEvent(new Event('rf-thirty')); });
   app.querySelector<HTMLButtonElement>('[data-roll]')?.addEventListener('click', () => { sfx('tap'); rollSheet(); });
   app.querySelector<HTMLButtonElement>('.gr-say')?.addEventListener('click', e => { const h = G.gearHero(), host = (e.currentTarget as HTMLElement).parentElement!; if (h) { sfx('tap'); speak(host, h, host.querySelector<HTMLElement>('.gr-cut')); } });
   document.getElementById('hg-filt')?.addEventListener('click', () => { sfx('tap'); heroFilters(); });

@@ -1,5 +1,6 @@
 // The save: its shape, a fresh one, loading it with every fix older saves need, and writing it back.
 // S is one object for the whole session: change its fields, never replace it.
+import { hidOf } from '../shared/places.mjs';
 import { isLegend } from './legends';
 import { HEROES, HERO_POOL, type BId, type HeroClass, type Rarity, type Tier } from './data';
 import { type EconState } from './econ';
@@ -87,6 +88,8 @@ if (!S.flags.pool2) {
   for (const h of S.heroes) if (h.src !== 'pool') delete h.serial;
   S.flags.pool2 = true;
 }
+// v53: a number that does not exist (a damaged save) is dropped before anything reads it.
+for (const h of S.heroes) for (const k of ['born', 'old'] as const) { const x = h[k]; if (x && !(Number.isInteger(x.t) && Number.isInteger(x.n) && hidOf(x.t, x.n))) delete h[k]; }
 // Saves from before the Riftside: the Keep, Furnace and Raid Gate stand at level 1, the rest are empty plots.
 S.bld ??= { keep: 1, furnace: 1, gate: 1, hall: 0, tower: 0, sluice: 0 } as Record<BId, number>;
 for (const it of S.items ?? []) { if (it.name === 'Tinker Tongs' && it.icon === 6) it.icon = 16; if (it.name === 'Ember Bellows' && it.icon === 13) it.icon = 17; } // v18: tongs got their own icon

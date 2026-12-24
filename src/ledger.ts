@@ -170,7 +170,7 @@ async function agree() {
 }
 /** Once, from main.ts, before the first render. */
 export function openRecord() {
-  const known = rec().places; for (const h of S.heroes) { if (h.old && !(pair([h.old.t, h.old.n]))) delete h.old; if (h.born && !known[seat(h.born)]) putBack(h); }
+  const known = rec().places; for (const h of S.heroes) { if (h.born && !known[seat(h.born)]) putBack(h); if (h.old && !pair([h.old.t, h.old.n])) delete h.old; }
   if (!rec().id) S.pool = [...SUPPLY]; // the count of one browser, never the world's
   void look().then(async ok => { if (ok) { await agree(); void flush(); } });
   addEventListener('online', () => void look().then(ok => { if (ok) void flush(); }));
