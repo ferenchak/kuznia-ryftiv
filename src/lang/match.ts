@@ -19,7 +19,7 @@ export const numberIn = (t: string) => { const s = t.replace(/(\d)[\u00a0\u202f]
 
 const LIMIT = 1200;
 const SENTENCE = /(?<=[.!?]["”’]?)\s+(?=[A-Z“"\d+])/;
-const PAIRS = 'Rune [Hh]acker|Field [Mm]edic|Tunnel [Ss]cout|Rift [Bb]one|Silver [Tt]hread|Tide [Pp]earl', COUNT = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], NUMBER = `(\\d[\\d.,]*(?:[kKmM]|st|nd|rd|th)?|(?:${COUNT.slice(2).join('|')})(?![a-z])|(?:${COUNT.slice(2).map(x => x[0].toUpperCase() + x.slice(1)).join('|')})(?![a-z]))`;
+const PAIRS = 'Rune [Hh]acker|Field [Mm]edic|Tunnel [Ss]cout|Rift [Bb]one|Silver [Tt]hread|Tide [Pp]earl', COUNT = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], NUMBER = `(\\d[\\d.,]*(?:[kKmM%]|st|nd|rd|th)?|(?:${COUNT.slice(2).join('|')})(?![a-z])|(?:${COUNT.slice(2).map(x => x[0].toUpperCase() + x.slice(1)).join('|')})(?![a-z]))`;
 /** The key as a pattern. A hole behind a sign, in front of the "s" of seconds or in front of a counted word only takes a number; a class of two words stays one piece. */
 const pattern = (key: string, to: string) => { const count = /^\{0\} (?:of (?:\{1\}|\d+)|(?:Common|Uncommon|Rare|Mythic|Legendary)(?: ore)?|Minisol|[Dd]ust|Rift Dust|[Gg]old|energy|Laurels|Guild keys?)$/.test(key), x = key.split(/(\{\d+\})/); return new RegExp(`^${x.map((t, i) => (i % 2 ? (count || /[+×−]$/.test(x[i - 1]) || (/^[a-z]{1,2}$/.test(x[i + 1]) && i === x.length - 2) || to.includes(`${t.slice(0, -1)}|`) ? NUMBER : `(${PAIRS}|.*?)`) : safe(t))).join('')}$`, 's'); };
 /** "Bor, of the Lost Street", "TR-6, the Wall": people keep their names. */
@@ -86,7 +86,7 @@ export function matcher(lang: string, book: Book) {
   return (text: string, before?: () => string): string => {
     const own: string[] = [], src = text.includes('\u2060') ? text.replace(OWN, (_, n: string) => String.fromCharCode(MARK + own.push(n) - 1)) : text;
     if (!/[A-Za-z]/.test(src) || same === false && !(lang in { uk: 1, pl: 1 }) && /^[+−-]?\d[\d.,]*k$/.test(src)) return own.length ? text : nums(src); let r = memo.get(src);
-    if (r === undefined) { const t = src.trim(), one = t.replace(/\s+/g, ' '); work = 0; none.clear(); const f = find(one, 0); r = f === null || f === one ? (one.length < 25 ? nums(src) : src) : nums(src.replace(t, () => f)); if (memo.size > 6000) memo.clear(); memo.set(src, r); }
+    if (r === undefined) { const t = src.trim(), one = t.replace(/\s+/g, ' '); work = 0; none.clear(); const f = find(one, 0); r = f === null || f === one ? (one.length < 25 ? nums(src) : src) : nums(src.replace(t, () => f.replace(/([\dº])\.\.(?!\.)/g, '$1.'))); if (memo.size > 6000) memo.clear(); memo.set(src, r); }
     if (r.includes('{-|')) r = r.replace(/\{-\|([^}]*)\}/g, (_, f: string) => form(before?.() ?? '', f.split('|')));
     return own.length ? r.replace(MARKS, c => asIs(own[c.charCodeAt(0) - MARK] ?? c)) : r;
   };
