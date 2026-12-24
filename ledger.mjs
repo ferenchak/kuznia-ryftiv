@@ -49,7 +49,7 @@ export function openLedger(opt = {}) {
   if (!r.ok) { close(`event ${r.at}: ${r.why}`); lines = lines.slice(0, st.i + 1); }
   const evs = lines.map(l => JSON.parse(l)), dayOf = t => Math.floor(t / DAY);
   let today = { d: -1, world: 0, guild: new Map() };
-  const count = ev => { if (ev.op !== 'call' && ev.op !== 'claim') return; const d = dayOf(Date.parse(ev.at)); if (d !== today.d) today = { d, world: 0, guild: new Map() }; today.world++; today.guild.set(ev.g, (today.guild.get(ev.g) ?? 0) + 1); };
+  const count = ev => { if (ev.op !== 'call') return; /* first-age claims have caps of their own */ const d = dayOf(Date.parse(ev.at)); if (d !== today.d) today = { d, world: 0, guild: new Map() }; today.world++; today.guild.set(ev.g, (today.guild.get(ev.g) ?? 0) + 1); };
   evs.forEach(count);
 
   // ---------- writing ----------
@@ -84,12 +84,12 @@ export function openLedger(opt = {}) {
   let minute = { m: 0, n: new Map() }, ips = { d: 0, n: new Map() };
   const salt = randomBytes(16), who = ip => createHash('sha256').update(salt).update(String(ip)).digest('base64').slice(0, 16);
   const slow = (ip, kind, max) => { const m = Math.floor(clock() / 6e4); if (m !== minute.m) minute = { m, n: new Map() }; const k = kind + who(ip), n = (minute.n.get(k) ?? 0) + 1; minute.n.set(k, n); if (n > max) no(429, 'slow', 'Too many questions in one minute. Wait a moment.'); };
-  function gate(g, ip) {
+  function gate(g, ip, claim = false) {
     const d = dayOf(clock()); if (ips.d !== d) ips = { d, n: new Map() };
     const mine = today.d === d ? today.guild.get(g) ?? 0 : 0, all = today.d === d ? today.world : 0, w = ip && who(ip), here = w ? ips.n.get(w) ?? 0 : 0;
-    if (mine >= L.guildDay) no(429, 'guild-day', `A guild can wake at most ${L.guildDay} heroes a day. Your key is safe, come back tomorrow.`);
-    if (here >= L.ipDay) no(429, 'ip-day', 'Too many heroes were called from this connection today. Your key is safe, come back tomorrow.');
-    if (all >= L.worldDay) no(429, 'world-day', `The record wakes at most ${L.worldDay} heroes a day, and today's are gone. Your key is safe, come back tomorrow.`);
+    if (!claim && mine >= L.guildDay) no(429, 'guild-day', `A guild can wake at most ${L.guildDay} heroes a day. Your key is safe, come back tomorrow.`);
+    if (here >= L.ipDay) no(429, 'ip-day', `Too many heroes were called from this connection today. ${claim ? 'C' : 'Your key is safe, c'}ome back tomorrow.`);
+    if (!claim && all >= L.worldDay) no(429, 'world-day', `The record wakes at most ${L.worldDay} heroes a day, and today's are gone. Your key is safe, come back tomorrow.`);
     return () => { if (w) ips.n.set(w, here + 1); };
   }
 
@@ -121,7 +121,7 @@ export function openLedger(opt = {}) {
       if (mine.n >= RULES.claimGuild) no(409, 'guild-cap', `A guild can bring in at most ${RULES.claimGuild} heroes from the first age.`);
       if (b.t > 2 && mine.high >= RULES.claimHigh) no(409, 'guild-high', 'A guild can bring in one hero above Rare from the first age.');
       if (st.claimed[b.t] >= RULES.claimCap[b.t]) no(409, 'cap', 'All places kept for first-age heroes of this rarity are taken.');
-      const pass = gate(g, ip), s = nextSecret(), n = pickClaim(st, s.reveal, { g, nonce: b.nonce, k: s.k, t: b.t, hid: b.hid });
+      const pass = gate(g, ip, true), s = nextSecret(), n = pickClaim(st, s.reveal, { g, nonce: b.nonce, k: s.k, t: b.t, hid: b.hid });
       if (!n) no(409, 'none', 'No place of this rarity is this hero.');
       append({ op: 'claim', g, nonce: b.nonce, ...s, t: b.t, hid: b.hid, n }); pass(); return placeView(b.t, n);
     },

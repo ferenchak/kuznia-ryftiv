@@ -158,7 +158,8 @@ async function agree() {
   if (!S.seal) return; const at = moves, m = await mine().catch(() => null), g = m && await read<Mine>(`/guild/${m.code}`).catch(() => null); if (!g || at !== moves) return;
   const r = rec(), left = new Set(r.queue.flatMap(q => q.gone.map(([t, n]) => `${t}-${n}`))), asked = (S as unknown as { call?: { ns?: unknown } }).call?.ns, back: string[] = [];
   r.places = Object.fromEntries(g.holds.filter(p => !left.has(seat(p))).map(p => [seat(p), [p.i, p.how] as Spot])); r.wallet = g.wallet; r.walletAt = g.walletAt; r.claimed = g.claims;
-  for (const h of S.heroes) if (h.born && !r.places[seat(h.born)]) putBack(h); // burned or never held: an old save can not bring a number back
+  // An old save can not bring a number back: a burned one is gone (and is no first-age hero either), one never held here becomes a keepsake.
+  const ash = new Set(g.ash.map(seat)); for (const h of S.heroes) if (h.born && !r.places[seat(h.born)]) { const burned = ash.has(seat(h.born)); putBack(h); if (burned) delete h.old; }
   const here = new Set(S.heroes.flatMap(h => (h.born ? [seat(h.born)] : [])));
   for (const p of g.holds) {
     if (here.has(seat(p)) || left.has(seat(p)) || (Array.isArray(asked) && asked.includes(p.n))) continue;

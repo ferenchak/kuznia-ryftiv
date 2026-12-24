@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080d">
+<meta name="description" content="Every one of the 10,000 heroes of Riftforge: who sleeps, who is held, who burned. Check the list yourself.">
+<title>The devnet record of Riftforge</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/record/page.css">
+<script type="module" src="/record/page.mjs"></script>
+</head>
+<body>
+<header><a href="/">Back to Riftforge</a></header>
+<main>
+  <section class="top">
+    <div class="say">
+      <h1>10,000 heroes. Not one more, ever.</h1>
+      <p class="now" id="now" role="status">Reading the record.</p>
+      <p>Each point is one hero. The 30 born Legendary stand in the middle, the 6,000 Common on the edge. A lit point is held by a guild, a dark one burned.</p>
+      <form id="find"><label for="r">Look up a hero</label><div><select id="r" name="r"><option value="4">Legendary</option><option value="3">Mythic</option><option value="2">Rare</option><option value="1">Uncommon</option><option value="0">Common</option></select><input id="n" name="n" aria-label="Number" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="1"><button>Look</button></div></form>
+      <div id="one" aria-live="polite"></div>
+    </div>
+    <div class="field"><canvas id="sky" role="img" aria-label="All ten thousand heroes as points"></canvas></div>
+  </section>
+  <section>
+    <h2>The count</h2>
+    <table><thead><tr><th scope="col">Rarity</th><th scope="col">Asleep</th><th scope="col">Held</th><th scope="col">Ash</th><th scope="col">All</th></tr></thead><tbody id="count"></tbody></table>
+  </section>
+  <section>
+    <h2>Check it yourself</h2>
+    <p>Your browser downloads the whole record, repeats every draw and follows every hero from the first line to the last.</p>
+    <button class="gold" id="check">Check the record</button>
+    <progress id="bar" max="1" value="0" hidden aria-label="Checking"></progress>
+    <div id="result" role="status"></div>
+    <details><summary>Check without this page</summary>
+      <p>This page comes from the same server as the record, so a careful reader will not trust its button. Put these three files in one folder, read them, and run the first one with Node 20 or newer: <a href="/record/verify.mjs" download>verify.mjs</a>, <a href="/record/record.mjs" download>record.mjs</a>, <a href="/record/places.mjs" download>places.mjs</a>.</p>
+      <pre id="cmd">node verify.mjs</pre>
+      <p>Write down the last line's number and hash today. If they are not in the record tomorrow, it was rewritten.</p></details>
+  </section>
+  <section class="two">
+    <div><h2>What this proves</h2>
+      <ul><li>No number is held twice, and burned numbers never come back.</li><li>Every secret was fixed before the first draw. Each draw follows from the next secret and a random number made on the player's device.</li><li>No line was changed after somebody wrote down a later one.</li></ul></div>
+    <div><h2>What it can not prove</h2>
+      <ul><li>That every key was earned by playing. Keys live in the player's browser, and a clever cheat can make them. Daily limits slow that down, they do not stop it.</li><li>That we did not play ourselves. We hold the secrets of draws to come, so we could try many numbers until one pays.</li><li>That a draw we disliked was not dropped.</li><li>That this list lives for ever. It is a file on our server, not a chain.</li></ul></div>
+  </section>
+  <section>
+    <h2>The devnet record</h2>
+    <p>This is a prototype on a test network, and this is its record. A launch on mainnet would open a new one, with randomness nobody can know. Standing in this list is not money, and no reward is promised for it.</p>
+    <p id="rules"></p>
+  </section>
+  <section>
+    <h2>Last lines</h2>
+    <ol id="last"></ol>
+  </section>
+  <section>
+    <h2>Who holds what</h2>
+    <p>The list of holders at any line of the record, signed. The same line always gives the same list. A guild is a code of 16 letters and digits; a wallet stands next to it only if its owner asked for that.</p>
+    <p class="files"><a id="json" href="/api/ledger/snapshot.json">Holders as JSON</a><a id="csv" href="/api/ledger/snapshot.csv">Holders as CSV</a><a href="/api/ledger/log">The first 1,000 lines of the record</a></p>
+    <p class="sig" id="head"></p>
+  </section>
+</main>
+</body>
+</html>
