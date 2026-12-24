@@ -28,7 +28,7 @@ import { boltIcon, glassIcon, resIcon } from './econ';
 import { bookView, faqView, storyView } from './pages';
 import { checkPages } from './notebook';
 import { nightNote } from './night';
-import { S, dayKey, localDay, pick, rnd, save, saveText, putSave, tabAsleep, type Daily, type Hero, type Item, uidGen } from './state';
+import { S, dayKey, localDay, newDay, sameDay, WEEK_AHEAD, pick, rnd, save, saveText, putSave, tabAsleep, type Daily, type Hero, type Item, uidGen } from './state';
 import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent } from './econ';
 import { countRun, emberCost, LEGEND_GLASS, burnOre, oreFor, oreWorth, runLine, runPay, stoke, STOKE, stokesLeft, dustMul as slowDust } from './econ55';
 import { bindPurse, openPurse, purseHTML, purseInit } from './purse55';
@@ -98,8 +98,8 @@ import { dayOver, hires } from './hire';
 import { openPost, postLine, postOf, postRow, postsInit, works } from './posts';
 import { relicReady, relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
 import { twistOf } from './twists';
-import { duelBegins, type Rival } from './duels';
-import { arenaView, bindArena, counts, fightResult, giveUpText, lookOn, sealPower, type ArenaDeps } from './arena55';
+import { duelBegins, duelState, type Rival } from './duels';
+import { arenaState, arenaView, bindArena, counts, fightResult, giveUpText, lookOn, sealPower, type ArenaDeps } from './arena55';
 import { addLight, myRank, nextPlace, seasonOpen, seasonResult, seasonStar, winGlass, tributeReady } from './season';
 import { refreshSheet } from './grid';
 
@@ -110,8 +110,8 @@ function addXp(n: number) {
   const before = level(); S.xp = (S.xp ?? 0) + n; const up = level() - before;
   if (up > 0) { S.bkeys = (S.bkeys ?? 0) + up; setTimeout(() => toast(`Guild level ${level()}. The Guild sends you ${up > 1 ? `${up} Guild keys` : 'a Guild key'}.`, 'epic'), 600); }
 }
-function gainXp(kind: keyof typeof XP_FOR) {
-  addXp(XP_FOR[kind]);
+function gainXp(kind: keyof typeof XP_FOR, pay = 1) {
+  addXp(Math.round(XP_FOR[kind] * pay));
   const d = rollDay(), k = kind === 'recipe' ? 'forge' : kind; d.done[k] = (d.done[k] ?? 0) + 1;
 }
 // Keys you hold: bought keys (tradeable at launch) plus Guild keys earned in play (bound to you).
@@ -136,7 +136,7 @@ const doTask = (k: string, n = 1) => { if (n > 0) { const d = rollDay(); d.done[
 // v16: the daily gift ladder moved to gifts.ts (DAILY).
 function rollDay(): Daily {
   const today = dayKey(), d = S.daily;
-  if (d?.day === today) return d;
+  if (d && sameDay(d, 'day')) return d; sameDay(S, 'graceAt');
   // v51: one missed day in seven is forgiven, so an evening away does not cost the whole road
   const y = localDay(Date.now() - 864e5), y2 = localDay(Date.now() - 2 * 864e5), kept = d?.day === y2 && (S.graceAt ?? '') < localDay(Date.now() - 7 * 864e5); if (kept) S.graceAt = today;
   S.daily = { day: today, streak: d && (d.day === y || kept) ? d.streak % 7 + 1 : 1, gift: false, done: {}, paid: false, ...(kept ? { kept } : {}) };
@@ -547,7 +547,7 @@ function finishBuild(id: BId, quiet = false) {
 }
 // The Ore Sluice fills while you are away, up to 8 hours.
 function sluiceStore() {
-  const l = works('sluice'); if (!l || !S.sluiceAt) return { ore: 0, gold: 0 };
+  const l = works('sluice'); if (!l || !S.sluiceAt) return { ore: 0, gold: 0 }; if (S.sluiceAt > Date.now()) S.sluiceAt = Date.now();
   const h = Math.min(8, (Date.now() - S.sluiceAt) / 3600_000), per = l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4;
   return { ore: Math.floor(h * per), gold: Math.floor(h * 5 * l) };
 }
@@ -784,7 +784,7 @@ const STONE_SURE = 3, stoneSure = () => S.land ? Math.max(1, STONE_SURE - (S.lan
 const TAP_RATE = [0, 4, 8, 14], TAP_HOURS = 8, TAP_MAX = 3;
 const tapCost = (n: number) => Math.round(150 * Math.pow(1.6, n));
 const tapUp = (lv: number) => ({ gold: 300 * lv * lv, dust: 30 * lv });
-const tapStored = (t: { lv: number; t: number }, now = Date.now()) => Math.floor(Math.min(TAP_RATE[t.lv] * TAP_HOURS, TAP_RATE[t.lv] * (now - t.t) / 3600000));
+const tapStored = (t: { lv: number; t: number }, now = Date.now()) => { if (t.t > now) t.t = now; /* a clock that ran ahead does not stop the tap */ return Math.floor(Math.min(TAP_RATE[t.lv] * TAP_HOURS, TAP_RATE[t.lv] * (now - t.t) / 3600000)); };
 const tapsStored = () => (S.taps ?? []).reduce((a, t) => a + tapStored(t), 0);
 function collectTaps() {
   const n = tapsStored(); if (!n) return 0;
@@ -1207,8 +1207,8 @@ const KIT: Record<HeroClass, { hp: number; spd: number; atk: string }> = {
 const weekKey = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localDay(d.getTime()); };
 function holdState() {
   const h = (S.hold ??= { depth: 1, best: {}, day: '', gold: 0, week: '', hearts: 0, keys: 0, runs: 0, r50: true });
-  if (h.day !== dayKey()) { h.day = dayKey(); h.gold = 0; }
-  if (h.week !== weekKey()) { h.week = weekKey(); h.hearts = 0; h.keys = 0; }
+  if (newDay(h, 'day')) h.gold = 0;
+  if (newDay(h, 'week', weekKey(), WEEK_AHEAD)) { h.hearts = 0; h.keys = 0; }
   // Saves from before floors had a best room: every floor below the open one counts as cleared.
   if (!h.rooms) { h.rooms = {}; for (let d = 1; d < h.depth; d++) h.rooms[d] = floorRooms(false); }
   // v13 moved the floor chests from rooms 5 and 10 to rooms 3, 6 and 10. A claimed room 5 chest counts as rooms 3 and 6 claimed; room 10 keeps its id.
@@ -1283,7 +1283,7 @@ let holdRunning = false;
 /** v47: the page closed in the middle of a run. Once a day the energy comes back. */
 function cutRun() {
   const hs = holdState(); if (!hs.openRun) return; delete hs.openRun;
-  if (hs.cutBack !== dayKey()) { hs.cutBack = dayKey(); addEnergy(RUN_COST);
+  if (!sameDay(hs, 'cutBack')) { hs.cutBack = dayKey(); addEnergy(RUN_COST);
     const tell = () => { if (document.querySelector('.title, .story-play, .modal')) setTimeout(tell, 1000); else toast(`Your last run was cut off. Its ${RUN_COST} energy is back.`, 'ok'); }; setTimeout(tell, 1500); }
   save();
 }
@@ -1300,13 +1300,13 @@ async function duelRun(h: Hero, r: Rival) {
   if (holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('duel_started', { hero: h.hid ?? h.cls, rival: r.hid });
   try {
     const { runRift, DUEL_HP } = await import('./rift').catch(() => { toast('The hall did not load. Check your connection and try again.', 'warn'); render(); return { runRift: null, DUEL_HP: 1 }; }); if (!runRift) return;
-    await new Promise(f => setTimeout(f, 240)); app.inert = true; duelBegins(r); // the closing sheet has let go of the page by now
+    await new Promise(f => setTimeout(f, 240)); app.inert = true; duelBegins(r, counts(), arenaState()); // the closing sheet has let go of the page by now
     const kit = KIT[r.def.cls], boost = 1 + 0.02 * ((h.lvl ?? 1) - 1) * 0.5;
     const out = await runRift({ hero: runHero(h), depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, floorName: 'The arena',
       duel: { name: r.def.name, hid: r.hid, cls: r.def.cls, art: ART(heroCut({ cls: r.def.cls, hid: r.hid })), tier: r.tier, hp: Math.round((100 + 4 * r.power) * kit.hp * DUEL_HP * boost), atk: (10 + 0.6 * r.power) * 0.55, spd: 235 * kit.spd, sp: r.sp, model: heroModel({ cls: r.def.cls, hid: r.hid, rarity: r.tier }), giveUp: giveUpText(r.m) },
       enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: worldArt(1), hall: hallAt(1) });
     addDeed(h.id, { duels: out.floorCleared ? 1 : 0 });
-    if (out.floorCleared) { if (counts()) addLight({ duels: 1 }); const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; }
+    if (out.floorCleared) { if (duelState().open?.paid) addLight({ duels: 1 }); const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; }
     app.inert = false; fightResult(h, r, out.floorCleared, out.seconds, ARENA, !!out.left && !out.floorCleared);
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
 }
@@ -1401,7 +1401,7 @@ function flyDust(from: DOMRect[], n: number) {
   setTimeout(pulse, 600 + from.length * 90);
 }
 /** v51: a floor cleared before pays a supply chest once more each day, on the three deepest ones. */
-const dayChest = (d: number) => { const hs = holdState(); return hs.again !== dayKey() && d >= openWorlds() - 2 && !!hs.c5?.includes(d); };
+const dayChest = (d: number) => { const hs = holdState(); return !sameDay(hs, 'again') && d >= openWorlds() - 2 && !!hs.c5?.includes(d); };
 /** What a run did to the week: the place now, and what the next one asks. */
 function seasonNote(before: number) {
   const now = myRank(), nth = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`, up = nextPlace();
@@ -1468,7 +1468,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (delve && !deep) for (const m of MS(depth)) if (reached >= m.at) { const p = payMs(`${depth}:${m.at}`); if (p) msGot.push(p); }
     if (delve) hs.fails = died ? (hs.fails ?? 0) + 1 : r.floorCleared ? 0 : hs.fails ?? 0;
     // Softer failure: once a day, a fall before room 2 is cleared gives the energy back.
-    if (died && !tutorial && lost !== undefined && lost <= 1 && hs.refund !== dayKey()) { hs.refund = dayKey(); addEnergy(RUN_COST); refund = true; }
+    if (died && !tutorial && lost !== undefined && lost <= 1 && !sameDay(hs, 'refund')) { hs.refund = dayKey(); addEnergy(RUN_COST); refund = true; }
     const title0 = titleOf(h);
     addDeed(h.id, { runs: 1, rooms: delve ? reached : held, guards: delve && r.floorCleared ? 1 : 0, deep: delve ? depth : 0 });
     if (!tutorial) seat = musterRun(h, { halls: delve ? reached : 0, cleared: delve && r.floorCleared, left: r.left, supers: r.supers, depth });
@@ -1610,7 +1610,7 @@ function seeded(seed: string) { let h = 2166136261; for (const c of seed) h = Ma
 // The Exchange pays at most 1.1 times fair value, below the cheapest guild offer (1.05), so buying to resell never pays.
 const EXCH_CAP = 1.1;
 const exchBudget = () => 200 + 100 * level();
-const exchLeft = () => exchBudget() - (S.exch?.day === dayKey() ? S.exch.spent : 0);
+const exchLeft = () => exchBudget() - (S.exch && sameDay(S.exch, 'day') ? S.exch.spent : 0);
 function saleDelay(price: number, value: number) { const k = price / value; return k > EXCH_CAP ? 0 : Math.max(1, 20_000 * k ** 3 * (0.7 + rnd() * 0.6)); }
 function settleSales() {
   let sold = 0;
@@ -1619,9 +1619,9 @@ function settleSales() {
     const it = S.items.find(x => x.id === l.ref), value = it ? itemValue(it) : 0;
     if (!value || l.price > EXCH_CAP * value) { l.sellAt = 0; continue; } // listed under older, looser rules
     // Over today's budget: wait for tomorrow. The first sale of a day always goes through, so a Legendary can still sell.
-    if (l.price > exchLeft() && S.exch?.day === dayKey() && S.exch.spent > 0) continue;
+    if (l.price > exchLeft() && S.exch && sameDay(S.exch, 'day') && S.exch.spent > 0) continue;
     track('exchange_sale', { kind: l.kind, gold: l.price });
-    if (S.exch?.day !== dayKey()) S.exch = { ...S.exch, day: dayKey(), spent: 0 };
+    S.exch ??= { day: '', spent: 0 }; if (newDay(S.exch, 'day')) S.exch.spent = 0;
     S.exch.spent += l.price; l.sellAt = -1;
     const net = Math.floor(l.price * (1 - MARKET_FEE));
     S.items = S.items.filter(i => i.id !== l.ref); takeOff(l.ref);

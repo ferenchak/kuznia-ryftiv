@@ -13,6 +13,7 @@
 //   [rival][rival][rival]                 [ Fight ]
 //   [ Fight Lira ]
 // Money rules live in one table here: what a fight pays, what the shop asks and how often.
+import { newDay, WEEK_AHEAD } from './state';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, shortName, TIER_COLOR } from './data';
 import { duelEnds, duelState, fighting, lossOf, RANK_PAY, RANKS, rankOf, reroll, rivals, type Rival } from './duels';
@@ -46,8 +47,8 @@ export function arenaState(): ArenaState {
   const S = G.S, a = (S.ar ??= {} as ArenaState);
   if (!cleaned) { cleaned = true; S.laurels = int(S.laurels); const seals = S.seals && typeof S.seals === 'object' ? S.seals : {}; S.seals = Object.fromEntries(Object.entries(seals).map(([k, n]) => [k, int(n, SEAL_MAX)]).filter(([, n]) => n)) as Record<string, number>;
     a.day ??= ''; a.fights = int(a.fights, FIGHTS); a.wins = int(a.wins, FIGHTS); a.log = String(a.log ?? '').replace(/[^wl]/g, '').slice(0, FIGHTS); a.week ??= ''; a.keys = int(a.keys); a.gear = int(a.gear); a.own = Array.isArray(a.own) ? a.own.filter(k => k in PRICE) : []; a.frame = a.own.includes(`f${a.frame}`) ? a.frame : 0; a.look = !!a.look && a.own.includes('look'); a.title = a.own.includes('title') ? String(a.title ?? '') : ''; }
-  if (a.day !== G.dayKey()) { a.day = G.dayKey(); a.fights = a.wins = 0; a.log = ''; }
-  const w = weekOf(); if (a.week !== w) { a.week = w; a.keys = a.gear = 0; }
+  if (newDay(a, 'day')) { a.fights = a.wins = 0; a.log = ''; }
+  if (newDay(a, 'week', weekOf(), WEEK_AHEAD)) a.keys = a.gear = 0;
   return a;
 }
 /** The next fight is one of the five that count. */
@@ -120,19 +121,19 @@ function buy(k: Good): boolean {
 }
 function sealSheet() {
   let done = '';
-  sheet('arseal', () => { const S = G.S, l = [...S.heroes].sort((x, y) => G.heroPower(y) - G.heroPower(x));
+  sheet('arseal', () => { const S = G.S, l = S.heroes.filter(h => !h.hire).sort((x, y) => G.heroPower(y) - G.heroPower(x));
     return `${closeBtn()}<div class="sh16-body ar-pick"><h2>Arena seal</h2><p class="sh16-line">Each seal adds one power to the hero for good and stays with that hero. You have ${num(S.laurels ?? 0)} ${S.laurels === 1 ? 'Laurel' : 'Laurels'}.</p><p class="sr" role="status">${done}</p>
     <ul>${l.map(h => { const n = sealPower(h.id); return `<li style="--tc:${TIER_COLOR[h.rarity]}"><span class="ar-face">${faceImg(h)}</span><div><b>${esc(shortName(h.name))}</b><small>Power ${num(G.heroPower(h))}</small><span class="ar-pips" role="img" aria-label="${n} of ${SEAL_MAX} seals">${Array.from({ length: SEAL_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span></div>${n >= SEAL_MAX ? '<span class="ar-out">All ten</span>' : priceBtn(`seal-${esc(h.id)}`, sealCost(n), `A seal for ${esc(shortName(h.name))}`)}</li>`; }).join('')}</ul></div>`; }, m =>
     m.querySelectorAll<HTMLButtonElement>('[data-act^="seal-"]').forEach(b => b.onclick = () => {
-      const S = G.S, id = b.dataset.act!.slice(5), h = S.heroes.find(x => x.id === id), has = sealPower(id), c = sealCost(has); if (!h || has >= SEAL_MAX) return;
+      const S = G.S, id = b.dataset.act!.slice(5), h = S.heroes.find(x => x.id === id), has = sealPower(id), c = sealCost(has); if (!h || h.hire || has >= SEAL_MAX) return;
       if (need(c)) { sfx('tap'); G.toast(`You need ${num(need(c))} more Laurels for this seal.`, 'warn'); return; }
       S.laurels = (S.laurels ?? 0) - c; (S.seals ??= {})[id] = has + 1; done = `${shortName(h.name)} has power ${num(G.heroPower(h))} now.`; G.save(); sfx('good'); track('arena_bought', { what: 'seal', cost: c }); G.render(); }));
 }
 function titleSheet() {
-  const { close } = sheet('artitle', () => { const S = G.S, a = arenaState(), l = [...S.heroes].sort((x, y) => G.heroPower(y) - G.heroPower(x));
+  const { close } = sheet('artitle', () => { const S = G.S, a = arenaState(), l = S.heroes.filter(h => !h.hire).sort((x, y) => G.heroPower(y) - G.heroPower(x));
     return `${closeBtn()}<div class="sh16-body ar-pick"><h2>Laurel-bearer</h2><p class="sh16-line">One hero at a time wears this title. Passing it on is free.</p>
     <ul>${l.map(h => `<li style="--tc:${TIER_COLOR[h.rarity]}"><span class="ar-face">${faceImg(h)}</span><div><b>${esc(shortName(h.name))}</b><small>Power ${num(G.heroPower(h))}</small></div>${h.id === a.title ? '<span class="ar-out">Wears it</span>' : `<button class="btn sm" data-act="give-${esc(h.id)}" aria-label="Give the title to ${esc(shortName(h.name))}">Give</button>`}</li>`).join('')}</ul></div>`; }, m =>
-    m.querySelectorAll<HTMLButtonElement>('[data-act^="give-"]').forEach(b => b.onclick = () => { const id = b.dataset.act!.slice(5), h = G.S.heroes.find(x => x.id === id); if (!h) return; arenaState().title = id; G.save(); sfx('good'); close(); G.toast(`${shortName(h.name)} is the Laurel-bearer now.`, 'ok'); G.render(); }));
+    m.querySelectorAll<HTMLButtonElement>('[data-act^="give-"]').forEach(b => b.onclick = () => { const id = b.dataset.act!.slice(5), h = G.S.heroes.find(x => x.id === id); if (!h || h.hire) return; arenaState().title = id; G.save(); sfx('good'); close(); G.toast(`${shortName(h.name)} is the Laurel-bearer now.`, 'ok'); G.render(); }));
 }
 /** A look is seen on the player's own hero before it is paid for. */
 function lookSheet(k: 'f1' | 'f2' | 'f3' | 'look') {
@@ -169,17 +170,18 @@ export function bindArena(app: HTMLElement, dep: ArenaDeps) {
 }
 /** Books one fight: the medal, the Laurels, the renown. Only the first five of a day count. */
 function book(r: { m: number; stake: number }, won: boolean, left = false) {
-  const S = G.S, a = arenaState(), d = duelState(), paid = counts(); let pay = 0, bonus = 0, gain = 0, lost = 0;
+  const S = G.S, a = arenaState(), d = duelState(), o = d.open, paid = o?.paid ?? counts(), today = !o?.day || o.day >= a.day, wins = (o?.wins ?? a.wins) + 1; let pay = 0, bonus = 0, gain = 0, lost = 0;
   if (paid) {
-    a.fights++; a.log += won ? 'w' : 'l'; if (won) a.wins++;
-    pay = won ? winPay(r.m) : left ? 0 : LOSS_PAY; if (won && a.wins === BONUS_WINS) bonus = BONUS_PAY; S.laurels = (S.laurels ?? 0) + pay + bonus;
+    if (today) { a.fights++; a.log += won ? 'w' : 'l'; if (won) a.wins++; } // begun before midnight: it was one of yesterday's five
+    pay = won ? winPay(r.m) : left ? 0 : LOSS_PAY; if (won && wins === BONUS_WINS) bonus = BONUS_PAY; S.laurels = (S.laurels ?? 0) + pay + bonus;
     if (won) { d.wins++; d.streak++; d.today++; gain = r.stake + Math.min(10, (d.streak - 1) * 2); d.renown += gain; } else { d.losses++; d.streak = 0; lost = Math.min(d.renown, lossOf(r.m)); d.renown -= lost; }
   }
-  return { a, d, paid, pay, bonus, gain, lost };
+  return { a, d, paid, today, pay, bonus, gain, lost };
 }
 /** A fight the page was closed in: a loss, and it is said once. */
 function settle() {
-  const o = duelState().open; if (!o || fighting) return; const name = shortName(HEROES.find(h => h.id === o.hid)?.name ?? 'Your rival'), x = book({ m: o.m, stake: 0 }, false, true); duelEnds(); G.save();
+  const o = duelState().open; if (!o || fighting) return; if (!(o.paid ?? counts())) { duelEnds(); G.save(); return; } // a friendly fight costs nothing
+  const name = shortName(HEROES.find(h => h.id === o.hid)?.name ?? 'Your rival'), x = book({ m: o.m, stake: 0 }, false, true); duelEnds(); G.save();
   setTimeout(() => { G.toast(x.lost ? `You left the ring, so ${name} won that fight. ${x.lost} renown lost.` : `You left the ring, so ${name} won that fight.`, 'warn'); G.render(); }, 0);
 }
 /** What giving up costs, for the pause of a fight. */
@@ -194,7 +196,7 @@ export function fightResult(me: CHero, r: Rival, won: boolean, seconds: number, 
   d.best = Math.max(d.best, d.renown); G.save(); track('duel_finished', { won, hero: me.hid ?? me.cls, rival: r.hid, seconds, counted: x.paid });
   const now = rankOf(d.renown), up = now.i > was.i, left = FIGHTS - a.fights, foe = shortName(r.def.name); if (won) note('duel', me, up ? { rank: now.name } : { rival: r.def.name });
   const m = G.modal(`<div class="panel holdres ar-res ${won ? 'won' : 'lost'}"><h2 class="${won ? 'best' : ''}">${won ? `You beat ${foe}` : `${foe} wins this one`}</h2>
-    ${x.paid ? `${medals(a, a.fights - 1)}${gaveUp ? '<p class="ar-line">You gave up, so this fight pays no Laurels.</p>' : `<p class="ar-got">${laurel(44)}<b>+${x.pay + x.bonus}</b><span>${x.pay + x.bonus === 1 ? 'Laurel' : 'Laurels'}</span></p>`}
+    ${x.paid ? `${x.today ? medals(a, a.fights - 1) : ''}${gaveUp ? '<p class="ar-line">You gave up, so this fight pays no Laurels.</p>' : `<p class="ar-got">${laurel(44)}<b>+${x.pay + x.bonus}</b><span>${x.pay + x.bonus === 1 ? 'Laurel' : 'Laurels'}</span></p>`}
     ${x.bonus ? `<p class="ar-line">${x.bonus} of them for your third win today.</p>` : ''}
     <p class="ar-line">${won ? d.streak > 1 ? `${now.name}, +${x.gain} renown, ${d.streak} wins in a row.` : `${now.name}, +${x.gain} renown.` : x.lost ? `${now.name}, ${x.lost} renown lost.` : `${now.name}, no renown lost.`}</p>` : '<p class="ar-line">It was a friendly fight, so nothing was won or lost.</p>'}
     ${gifts.length ? `<div class="ar-up"><b>${up ? `New rank: ${now.name}` : 'Rank gifts'}</b>${gifts.map(k => `<span>${RANKS[k][1]} gift <em>${payText(k)}</em></span>`).join('')}</div>` : up ? `<div class="ar-up"><b>New rank: ${now.name}</b></div>` : ''}

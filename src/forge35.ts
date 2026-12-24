@@ -24,6 +24,8 @@ let made: DOMRect | null = null, grade = -1, stage: ForgeStage | null = null, ma
 const left = (k: string) => (C.mats[k] ?? 0) - mix.filter(m => m === k).length;
 const total = (e: El) => [0, 1, 2, 3].reduce((a, r) => a + Math.max(0, left(`${e}:${r}`)), 0);
 const grades = () => [0, 1, 2, 3].filter(r => ORDER.some(e => (C.mats[`${e}:${r}`] ?? 0) > 0));
+/** Without Hearts the Legendary button needs Minisol and Mythic ore: with either gone it is not there to switch off, so it lets go by itself. */
+export const heartOff = (c: Pick<ForgeCtx, 'mats' | 'hearts' | 'glass' | 'glassCost'>) => { if (!c.hearts && (c.glass < c.glassCost || !Object.entries(c.mats).some(([k, n]) => gr(k) >= 2 && n > 0))) heart.on = false; };
 const count = (a: string[]) => a.reduce<Record<string, number>>((o, x) => (o[x] = (o[x] ?? 0) + 1, o), {});
 /** What a recipe still wants on top of the elements `have`, or null when the two do not go together. */
 function rest(r: Recipe, have: El[]): El[] | null { const need = count(r.key.split('+')); for (const e of have) { if (!need[e]) return null; need[e]--; } return Object.entries(need).flatMap(([e, n]) => Array(n).fill(e) as El[]); }
@@ -75,7 +77,7 @@ const gradesHtml = () => { const gs = grades(); return gs.length < 2 ? '' : `<di
 
 export function forgeHtml(c: ForgeCtx): string {
   C = c; for (let i = mix.length - 1; i >= 0; i--) if (left(mix[i]) < 0) mix.splice(i, 1);
-  if (!C.hearts && C.glass < C.glassCost) heart.on = false; if (!grades().includes(grade)) grade = grades()[0] ?? 0;
+  heartOff(C); if (!grades().includes(grade)) grade = grades()[0] ?? 0;
   // The very first visit: the ore for the first piece is already in the furnace, so the one thing to do is to smelt it.
   if (C.first && !primed && !mix.length) { const r = RECIPES.find(q => C.knows(q.key) && fillFor(q)); if (r) { primed = true; mix.push(...fillFor(r)!); } }
   const s = say(), r = match();

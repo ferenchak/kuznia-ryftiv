@@ -8,7 +8,7 @@ import { HEROES, TIER, type HeroClass, type Tier } from './data';
 import { ICON, svg } from './icons';
 import { head } from './pages';
 import { isMuted } from './sound';
-import { S, dayKey, type Hero } from './state';
+import { S, sameDay, type Hero } from './state';
 import { shortAddr } from './wallet';
 
 export const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
@@ -81,7 +81,7 @@ export function profileView(lead?: Hero) {
       </ul>
       <p class="muted">This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.</p><button class="btn" id="roll52">See the roll of your heroes</button></div>
     <div class="box ledger"><h3>Gold today</h3>
-      <div class="lg-row"><span>Came in<b class="in">+${(S.ledger?.day === dayKey() ? S.ledger.in : 0).toLocaleString('en')}</b></span><span>Went out<b class="out">−${(S.ledger?.day === dayKey() ? S.ledger.out : 0).toLocaleString('en')}</b></span><span>You hold<b>${S.gold.toLocaleString('en')}</b></span></div>
+      <div class="lg-row"><span>Came in<b class="in">+${(S.ledger && sameDay(S.ledger, 'day') ? S.ledger.in : 0).toLocaleString('en')}</b></span><span>Went out<b class="out">−${(S.ledger && sameDay(S.ledger, 'day') ? S.ledger.out : 0).toLocaleString('en')}</b></span><span>You hold<b>${S.gold.toLocaleString('en')}</b></span></div>
       <p class="muted">Gold buys buildings, levels and blades for hire. It is never paid out in SOL.</p></div>
     <div class="box wallet-box"><h3>Wallet</h3>
       ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on devnet.</p>` : '<p class="muted">Connect Phantom to trade on devnet.</p>'}

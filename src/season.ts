@@ -3,7 +3,7 @@
 // screens say so. Minisol is counted here too: how much a guild may buy in a week, and how much it won. No screens: galaxy.ts draws.
 import { cx } from './econ';
 import { SYSTEMS, systemIx, type StarSystem } from './worlds';
-import { localDay } from './state';
+import { localDay, sameDay, WEEK_AHEAD } from './state';
 import { track } from './analytics';
 import { note } from './chronicle';
 import { addTrust } from './tale';
@@ -64,9 +64,9 @@ const gone = () => { const a = monday().getTime(); return Math.min(1, Math.max(0
 export function season(): SeasonState {
   const S = cx().S(), wk = weekOf();
   const s = (S.season ??= { week: wk, sys: pickStar([]), light: 0, from: { rooms: 0, guardians: 0, waves: 0, duels: 0 }, banners: {}, held: [], bought: 0, won: 0, pweek: wk });
-  if (wk > s.pweek) { // only forwards: a clock or a time zone set back is not a new week
+  if (!sameDay(s, 'pweek', wk, WEEK_AHEAD)) { // only forwards: a clock or a time zone set back is not a new week
     s.pweek = wk; s.bought = 0; s.won = 0; }
-  if (wk > s.week) {
+  if (!sameDay(s, 'week', wk, WEEK_AHEAD)) {
     if (s.light > 0) {
       const rank = rows(s, 1).findIndex(r => r.you) + 1, p = prizeOf(rank), had = s.held.includes(s.sys), n = Math.min(TAKE, (s.banners[s.sys] ?? 0) + p.banners), took = !had && n >= TAKE;
       s.banners[s.sys] = n; if (took) s.held.push(s.sys);
@@ -99,7 +99,7 @@ export function addLight(x: Partial<SeasonState['from']>) {
 
 /** What the held stars pay each day; the home star always gives a little dust. */
 export function tribute() { const n = season().held.length; return { dust: 15, gold: 60 * n, glass: 3 * n }; }
-export const tributeReady = () => seasonOpen() && (season().tribute ?? '') < cx().dayKey();
+export const tributeReady = () => seasonOpen() && !sameDay(season(), 'tribute');
 export function takeTribute() {
   if (!tributeReady()) return null; const t = tribute(), S = cx().S(); season().tribute = cx().dayKey();
   S.gold += t.gold; S.dust = (S.dust ?? 0) + t.dust; if (t.glass) winGlass(t.glass); cx().save(); track('tribute_taken', { stars: season().held.length }); return t;

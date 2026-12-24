@@ -5,7 +5,7 @@
 //   Any floor counts, so a weak hero can do its part on an easy one.
 import { CLASSES, shortName, TIER, TIER_COLOR, type HeroClass, type Tier } from './data';
 import { G } from './ctx';
-import { S, save, type Hero } from './state';
+import { S, sameDay, save, WEEK_AHEAD, type Hero } from './state';
 import { sheet } from './econ';
 import { faceImg } from './avatars';
 import { birthOf, flamesOf, nextFlame, tenth } from './flames';
@@ -48,7 +48,7 @@ export function seatsOf(week: string): Seat[] {
 }
 /** This week's Muster. A clock set back keeps the week it is in. */
 export function muster(): MusterSave {
-  const w = weekOf(), m = S.muster; if (!m || m.week < w) return (S.muster = { week: w, seats: Array(SEATS).fill(null) }); return m;
+  const w = weekOf(), m = S.muster; if (!m || !sameDay(m, 'week', w, WEEK_AHEAD)) return (S.muster = { week: w, seats: Array(SEATS).fill(null) }); return m;
 }
 export const musterOpen = () => (S.hold?.depth ?? 1) >= 3;
 const count = (m: MusterSave) => m.seats.filter(Boolean).length;
