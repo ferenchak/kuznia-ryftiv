@@ -1,4 +1,5 @@
 // The guild: its level, name, crest and portrait, and the Profile page. Reads the save; main.ts binds the page's buttons.
+import { oathLine } from './notebook';
 import { faceImg } from './avatars';
 import { esc } from './cards';
 import { HEROES, TIER, type HeroClass, type Tier } from './data';
@@ -34,7 +35,7 @@ export function avatarImg(lead?: Hero) {
 
 /** `lead` is the strongest hero: the portrait, unless the player picked another. */
 export function profileView(lead?: Hero) {
-  const value = S.heroes.reduce((a, h) => a + TIER_VALUE[h.rarity], 0) + S.items.reduce((a, i) => a + Math.round(i.power * (1 + i.rarity)), 0);
+  const value = S.heroes.reduce((a, h) => a + (h.hire ? 0 : TIER_VALUE[h.rarity]), 0) + S.items.reduce((a, i) => a + Math.round(i.power * (1 + i.rarity)), 0);
   const firsts = Object.values(S.found).filter(f => f.by === playerName()).length;
   const best = S.heroes.reduce<number>((a, h) => Math.max(a, h.rarity), 0) as Tier;
   const owned = new Set(S.heroes.map(h => h.hid)).size;
@@ -47,7 +48,7 @@ export function profileView(lead?: Hero) {
     <div class="box ident">
       <div class="id-top"><span class="pc-ava big fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(lead)}<b>${level()}</b></span>
         <div class="id-name"><label class="rename"><span class="sr">Guild name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
-          <p class="id-lv">Guild level ${level()}<span>${S.xp ?? 0} XP</span></p><div class="xpbar"><i style="width:${levelProgress() * 100}%"></i></div></div>
+          <p class="id-lv">Guild level ${level()}<span>${(S.xp ?? 0).toLocaleString('en')} XP</span></p><div class="xpbar"><i style="width:${levelProgress() * 100}%"></i></div></div>
         <span class="crest-big" style="--cc:${CREST_COL[crest()[1]]}">${svg(CRESTS[crest()[0]], 30)}</span></div>
       <p class="muted">Each guild level brings a gift and a Guild key. Squad power, the sum of your three strongest heroes, opens farther rifts.</p>
       <h3>Portrait</h3>
@@ -70,14 +71,15 @@ export function profileView(lead?: Hero) {
     <div class="box why"><h3>What you play for</h3>
       <ul>
         <li><b>Your name in the Book.</b> The first player to forge a recipe is written into it for good.</li>
-        <li><b>A collection that is scarce.</b> Only 30 Legendary heroes will ever come out of the chests. Any other hero can be raised to Legendary by hand.</li>
-        <li><b>Heroes that remember.</b> Burn heroes in the Pyre to light flames on one. Each number that burns is gone for good, and the rest grow rarer.</li>
+        <li><b>Ten thousand, and not one more.</b> Every numbered hero is one moment of the night the capital fell. That night happened once.</li>
+        ${oathLine() ? `<li><b>${oathLine()}</b> It stands in ink on the last page of Orindel's notebook.</li>` : ''}
+        <li><b>Heroes that remember.</b> Their deeds and days stay with them. In the Pyre one gives their fire to another: a number goes quiet for good, and the ten thousand are fewer.</li>
         <li><b>Keys and trading.</b> Keys and heroes can be traded in the market. Chests stay bound to you.</li>
       </ul>
       <p class="muted">This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.</p><button class="btn" id="roll52">See the roll of your heroes</button></div>
     <div class="box ledger"><h3>Gold today</h3>
       <div class="lg-row"><span>Came in<b class="in">+${(S.ledger?.day === dayKey() ? S.ledger.in : 0).toLocaleString('en')}</b></span><span>Went out<b class="out">−${(S.ledger?.day === dayKey() ? S.ledger.out : 0).toLocaleString('en')}</b></span><span>You hold<b>${S.gold.toLocaleString('en')}</b></span></div>
-      <p class="muted">Gold buys buildings, levels and market heroes. It is never paid out in SOL.</p></div>
+      <p class="muted">Gold buys buildings, levels and blades for hire. It is never paid out in SOL.</p></div>
     <div class="box wallet-box"><h3>Wallet</h3>
       ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on devnet.</p>` : '<p class="muted">Connect Phantom to trade on devnet.</p>'}
       <button class="btn ${S.wallet ? 'ghost' : 'primary'}" id="wallet2">${S.wallet ? 'Disconnect' : 'Connect wallet'}</button></div>

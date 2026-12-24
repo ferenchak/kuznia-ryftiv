@@ -178,7 +178,7 @@ type UTab = 'heroes' | 'gear' | 'talents';
 export function upgradesSheet(start: UTab = 'heroes', heroId?: string) {
   let t: UTab = start, hid = heroId;
   const body = () => {
-    const S = cx().S(), heroes = [...S.heroes].sort((a, b) => cx().heroPower(b) - cx().heroPower(a));
+    const S = cx().S(), heroes = S.heroes.filter(h => !(h as { hire?: number }).hire).sort((a, b) => cx().heroPower(b) - cx().heroPower(a));
     const h = heroes.find(x => x.id === hid) ?? heroes[0]; hid = h?.id;
     const seg = (k: UTab, l: string) => `<button role="tab" class="${t === k ? 'on' : ''}" aria-selected="${t === k}" data-ut="${k}">${l}</button>`;
     const inner = t === 'heroes' ? (h ? `<div class="up-stage">${cx().img(cx().heroArt(h).replace(/^h-(.*?)(-sm)?$/, 'c-$1'), 'up-cut', '')}<p class="up-who"><b>${h.name.split(',')[0]}</b><span>Power <b>${cx().heroPower(h)}</b></span></p></div><div class="up-heroes" role="listbox" aria-label="Hero">${heroes.slice(0, 16).map(x => `<button role="option" class="up-h ${x.id === hid ? 'on' : ''}" aria-selected="${x.id === hid}" data-uh="${x.id}" aria-label="${x.name}, power ${cx().heroPower(x)}">${faceImg(x)}<b>${cx().heroPower(x)}</b></button>`).join('')}</div>

@@ -1,26 +1,26 @@
-// v52: heroes answer when they are touched. One short line by trade, sometimes one that knows what the hero has been
-// through. Nobody says the same line twice in a row.
-import type { CHero } from './ctx';
-import type { HeroClass } from './data';
+// v52: heroes answer when they are touched. v53: each of the forty speaks as itself (the words are in voicetext.ts), and
+// a numbered hero also knows its own night, its friend under the same roof, its other self, and whose fire it carries.
+// Nobody says the same line twice in a row.
+import { G, type CHero } from './ctx';
+import { shortName } from './data';
 import { daysHeld, flamesOf } from './flames';
+import { carriedBy, firstAge } from './graves';
+import { personFor } from './people';
+import { FRIEND, MOURN, SAY } from './voicetext';
 
-const SAY: Record<HeroClass, string[]> = {
-  smith: ['Iron does not lie. People could learn.', 'Hold the light closer. Good. Now stand back.', 'I have broken better doors than that one.', 'Give me ore and an hour.'],
-  hacker: ['The slates hum louder at night.', 'Every lock wants to be asked nicely.', 'I was never here. Remember that.', 'Pay first, wonder later.'],
-  hunter: ['Quiet. Something is listening.', 'The wind turned. So should we.', 'One arrow is plenty.', 'Tracks go in. None come out.'],
-  oracle: ['The ore sang about you.', 'I saw this hall already, in ash.', 'Stars lie less than maps.', 'Ask again when the bell stops.'],
-  warden: ['Nothing passes. Not today.', 'Stand behind me and breathe.', 'Walls remember who held them.', 'I will be the last to leave.'],
-  medic: ['Sit down before you fall down.', 'Bleeding can wait its turn. You cannot.', 'Everyone comes back. That is the rule.', 'Drink this. Do not smell it.'],
-  scout: ['There is always a second way in.', 'I counted nine. Then ten.', 'Fast is just quiet with a smile.', 'Already been. You will hate it.'],
-};
 let last = '';
 export function sayOf(h: CHero): string {
-  const d = h.deed ?? {}, own: string[] = [];
-  if (flamesOf(h) >= 5) own.push('I have burned in so many names that death lost count.'); else if (flamesOf(h) >= 1) own.push('Their fire is warm. I will not waste it.');
+  const d = h.deed ?? {}, own: string[] = [], p = personFor(h), home = G.S.heroes, f = FRIEND[h.hid ?? ''], from = carriedBy(h.id);
+  if (p) own.push(p.memory); else if (!h.born && !firstAge(h)) own.push('I have no number. I was never kept. I just walked home.');
+  if (f && home.some(o => o.hid === f.hid)) own.push(f.line); else if (f && (G.S as { graves?: { hid: string }[] }).graves?.some(g => g.hid === f.hid) && MOURN[h.hid ?? '']) own.push(MOURN[h.hid ?? '']);
+  if (home.some(o => o.id !== h.id && o.hid === h.hid)) own.push(`There is another ${shortName(h.name)} at your table. We do not talk about that night.`);
+  if (from.length) { const g = from[Math.floor(Math.random() * from.length)]; own.push(`${g.name.split(',')[0]} said: \u2018${g.w}\u2019 I think about that.`); }
+  if (flamesOf(h) >= 5) own.push('I carry so many of them that death lost count.'); else if (flamesOf(h) >= 1) own.push('Their fire is warm. I will not waste it.');
   if ((d.guards ?? 0) >= 3) own.push(`${d.guards} guardians. I remember each one falling.`);
   if ((d.duels ?? 0) >= 5) own.push('Another duel? Let them come.');
   if (daysHeld(h) >= 7) own.push(`${daysHeld(h)} days under your banner. It suits me.`);
-  const all = [...SAY[h.cls], ...own, ...own].filter(x => x !== last); return last = all[Math.floor(Math.random() * all.length)];
+  const say = SAY[h.hid ?? ''] ?? ['Ready when you are.'], pool = own.length && Math.random() < 0.5 ? own : say, all = pool.filter(x => x !== last);
+  return last = (all.length ? all : say)[Math.floor(Math.random() * (all.length || say.length))];
 }
 /** Puts the words next to the hero for as long as they take to read, and lets the figure answer with a small step. */
 export function speak(host: HTMLElement, h: CHero, fig?: HTMLElement | null) {

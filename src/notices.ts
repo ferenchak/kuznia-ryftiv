@@ -1,4 +1,4 @@
-// The small notices ("toasts"): one at a time, under the resource bar, never over a run.
+// The small notices ("toasts"): one at a time, where the page has room for them, never over a run.
 // Plain words are the default. A notice can also carry a picture (a building, a story chapter), a row of gains with their
 // own icons, and one button.
 import { G } from './ctx';
@@ -9,7 +9,7 @@ export type Extra = { /** a tip about the page under it: waits while any sheet i
 type Note = Extra & { msg: string; kind: Kind };
 
 const queue: Note[] = [];
-let showing = false;
+let showing = false, wait = 0;
 /** The notice on screen: `aside` takes it down at once, news comes back afterwards. */
 let now: { kind: Kind; aside: () => void } | null = null;
 const RUN = '.holdrun, .co-ov, .fg-duel';
@@ -19,7 +19,8 @@ export function toast(msg: string, kind: Kind = 'ok', extra: Extra = {}) {
   const at = kind === 'epic' ? -1 : queue.findIndex(q => q.kind === 'epic'); // news waits, an answer to a tap does not
   queue.splice(extra.now ? 0 : at < 0 ? queue.length : at, 0, { msg, kind, ...extra });
   // An answer to a tap never waits behind news: the tap would look dead. `now` also replaces the answer before it.
-  if (now && kind !== 'epic' && (now.kind === 'epic' || extra.now)) now.aside(); else if (!showing) next();
+  if (now && kind !== 'epic' && (now.kind === 'epic' || extra.now)) now.aside();
+  else if (!showing || (!now && wait && kind !== 'epic')) { clearTimeout(wait); wait = 0; next(); } // an answer does not wait out the breath between two pieces of news
 }
 
 /** Notices wait until the run screen is gone; news and notices with a button also wait for an open sheet. */
@@ -28,9 +29,36 @@ const blocked = (q: Note) => !!document.querySelector(q.kind === 'epic' || q.act
 /** What its button is for was done another way (the haul was taken at the Raid Gate): the notice has nothing left to say. */
 const stale = (q: Note) => !!q.act?.still && !q.act.still();
 
+/** On a phone every screen is full: the notice takes the strip between the resource bar and the dock with the fewest
+ *  buttons under it, and leaves the main button of the page alone whatever happens. Between equal strips, the lowest. */
+function place(t: HTMLElement) {
+  if (!matchMedia('(max-width: 700px), (max-height: 500px)').matches || document.querySelector('body > .title')) return;
+  if (document.querySelector('main.v-squad') && !document.querySelector('.modal')) { t.style.setProperty('top', 'calc(var(--safe-t) + 5px)', 'important'); t.style.setProperty('bottom', 'auto', 'important'); return; } // Heroes: the figure, its slots and its tiles fill the page, so the notice lies over the top bar for its few seconds
+  const h = t.offsetHeight, box = t.getBoundingClientRect(), W = innerWidth, top = (document.querySelector('.hud')?.getBoundingClientRect().bottom ?? 60) + 4, dock = document.querySelector('.dock')?.getBoundingClientRect(), end = (dock && dock.width > dock.height ? dock.top : innerHeight) - 12, STEP = 6;
+  if (end - top < h) return;
+  const taps = t.style.pointerEvents; t.style.pointerEvents = 'none'; // so that it does not find itself
+  const cost: number[] = [];
+  for (let y = top; y <= end; y += STEP) {
+    const under = new Map<Element, number>(); let c = 0;
+    for (let i = 0; i < 9; i++) {
+      const el = document.elementFromPoint(Math.min(W - 2, box.left + 6 + (box.width - 12) * i / 8), y), b = el?.closest('button, a, input, select, [role="button"], [tabindex="0"]');
+      if (b) { if (b.getBoundingClientRect().height < innerHeight * .4) under.set(b, 1); } else if (el?.closest('h1, h2, h3, p, b, small')) c += .15;
+    }
+    for (const b of under.keys()) c += b.matches('.primary, .big') ? 12 : 2;
+    cost.push(c);
+  }
+  t.style.pointerEvents = taps;
+  const n = Math.ceil(h / STEP); let best = Infinity, at = -1;
+  for (let i = 0; i + n < cost.length; i++) { let c = 0; for (let j = 0; j <= n; j++) c += cost[i + j]; if (c <= best) { best = c; at = i; } }
+  if (at < 0) return;
+  t.style.setProperty('top', `${Math.round(top + at * STEP)}px`, 'important'); t.style.setProperty('bottom', 'auto', 'important');
+}
+/** News that came in together is read one at a time, with a breath between two. */
+let newsAt = 0; const BREATH = 2500;
+
 function next() {
   while (queue.length && stale(queue[0])) queue.shift();
-  if (queue.length && blocked(queue[0])) { showing = true; setTimeout(next, 800); return; }
+  if (queue.length && (blocked(queue[0]) || (queue[0].kind === 'epic' && !queue[0].act && Date.now() - newsAt < BREATH))) { showing = true; wait = window.setTimeout(next, 800); return; }
   const q = queue.shift(); if (!q) { showing = false; return; }
   showing = true;
   const t = document.createElement('div');
@@ -43,10 +71,11 @@ function next() {
     G.bindArt?.(row); t.append(row);
   }
   let gone = false;
-  const end = (wait = 450) => { if (gone) return; gone = true; now = null; clearInterval(watch); t.classList.add('out'); setTimeout(() => { t.remove(); next(); }, wait); };
+  const end = (wait = 450) => { if (gone) return; gone = true; now = null; if (q.kind === 'epic') newsAt = Date.now(); clearInterval(watch); t.classList.add('out'); setTimeout(() => { t.remove(); next(); }, wait); };
   now = { kind: q.kind, aside: () => { if (gone) return; gone = true; now = null; clearInterval(watch); t.remove(); if (q.kind === 'epic') { const at = queue.findIndex(n => n.kind === 'epic'); queue.splice(at < 0 ? queue.length : at, 0, q); } next(); } };
   // A sheet or a run opened while it was showing: it steps aside and comes back afterwards.
-  const watch = setInterval(() => { if (!gone && stale(q)) { end(0); return; } if (!gone && blocked(q)) { gone = true; now = null; clearInterval(watch); t.remove(); if (q.kind === 'epic' || q.act || q.home) queue.unshift(q); next(); } }, 200);
+  const page = () => document.querySelector('main')?.className ?? ''; let on = page();
+  const watch = setInterval(() => { if (page() !== on) { on = page(); place(t); setTimeout(() => { if (!gone) place(t); }, 300); /* the new page has settled */ } if (!gone && stale(q)) { end(0); return; } if (!gone && blocked(q)) { gone = true; now = null; clearInterval(watch); t.remove(); if (q.kind === 'epic' || q.act || q.home) queue.unshift(q); next(); } }, 200);
   if (q.act) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = q.act.label;
     // The button goes away with the notice, so what opens next must return the focus to the page itself.
@@ -56,7 +85,7 @@ function next() {
   }
   if (q.act) t.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('button')) t.querySelector<HTMLButtonElement>('.btn')!.click(); });
   else t.style.pointerEvents = 'none'; // only words: what is under it still takes the tap
-  document.body.appendChild(t);
+  document.body.appendChild(t); place(t);
   // One with a button stays long enough to reach it, and does not leave while it is under the pointer or focused.
   const life = q.act ? 6000 : queue.length ? 2200 : 3400;
   const leave = () => { if (gone) return; if (q.act && t.matches(':hover, :focus-within')) setTimeout(leave, 1500); else end(); };

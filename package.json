@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "start": "node server.mjs"
+    "build": "tsc --noEmit && vite build && node share/build.mjs",
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

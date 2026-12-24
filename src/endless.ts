@@ -9,16 +9,20 @@ import { S, save, pick } from './state';
 
 interface Prize { at: number; name: string; /** a shorter name for the tile */ tag?: string; pic: string; give(): void }
 const dust = (n: number) => { S.dust = (S.dust ?? 0) + n; };
+/** v53: a Hero chest once ever, three Guild keys in every week after: ten thousand heroes can not feed a weekly prize. */
+const had = (at: number) => !!S.flags[`wh-${at}`];
+const hero = (at: number): Prize => ({ at, get name() { return had(at) ? '3 Guild keys' : 'Hero chest'; }, get pic() { return had(at) ? '/img/v44/r-key.webp?v=1' : '/img/v44/chest-hero-s.webp?v=1'; },
+  give() { if (had(at)) S.bkeys = (S.bkeys ?? 0) + 3; else { S.flags[`wh-${at}`] = true; S.hchest = (S.hchest ?? 0) + 1; } } });
 export const LADDER: Prize[] = [
   { at: 10, name: '60 dust', pic: '/img/v44/r-dust.webp?v=1', give: () => dust(60) },
   { at: 15, name: 'Guild key', pic: '/img/v44/r-key.webp?v=1', give: () => { S.bkeys = (S.bkeys ?? 0) + 1; } },
   { at: 20, name: 'Gear chest', pic: '/img/v44/chest-gear-s.webp?v=1', give: () => { S.chests++; S.gearCh = (S.gearCh ?? 0) + 1; } },
   { at: 30, name: '2 Mythic ore and a relic', tag: 'Ore, relic', pic: '/img/v44/r-ore.webp?v=1', give: () => { const all = ['iron', 'ash', 'crystal', 'copper'] as El[]; cx().addMat(pick(all), 2); cx().addMat(pick(all), 2); grantRelics([rollRelic(6)]); } },
-  { at: 40, name: 'Hero chest', pic: '/img/v44/chest-hero-s.webp?v=1', give: () => { S.hchest = (S.hchest ?? 0) + 1; } },
+  hero(40),
   { at: 60, name: '200 dust', pic: '/img/v44/r-dust.webp?v=1', give: () => dust(200) },
   { at: 80, name: '2 Guild keys', pic: '/img/v44/r-key.webp?v=1', give: () => { S.bkeys = (S.bkeys ?? 0) + 2; } },
   { at: 100, name: 'Rift Heart', pic: '/img/v44/r-heart.webp?v=1', give: () => { S.hearts++; } },
-  { at: 120, name: 'Hero chest', pic: '/img/v44/chest-hero-s.webp?v=1', give: () => { S.hchest = (S.hchest ?? 0) + 1; } },
+  hero(120),
 ];
 /** The guild's Endless record. `top` and `got` belong to the week in `week` (main.ts holdState keeps that). */
 export function waveState() {
@@ -33,7 +37,7 @@ export function startWave(power: number) {
 }
 /** A run got to this wave: the record, and what the ladder pays for it. Prizes behind the start need a whole hall first. */
 export function waveDone(reached: number, start: number): { record: boolean; won: Prize[] } {
-  const w = waveState(), record = reached > w.best, won = LADDER.filter(p => reached >= p.at && (p.at >= start || reached >= start + HALL - 1) && !w.got.includes(p.at));
+  const w = waveState(), record = reached > w.best, won = LADDER.filter(p => reached >= p.at && (p.at >= start || reached >= start + HALL - 1) && !w.got.includes(p.at)).map(p => ({ ...p })); // as it stands before it is given
   w.best = Math.max(w.best, reached); w.top = Math.max(w.top, reached); for (const p of won) { w.got.push(p.at); p.give(); }
   save(); return { record, won };
 }

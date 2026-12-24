@@ -51,10 +51,10 @@ if (inFrame || force === '0' || (force !== '1' && !wantStage(false))) {
     @media (forced-colors: active) { .stage-box { border: 1px solid CanvasText; } }`;
   document.head.appendChild(css);
   const bd = document.createElement('div'); bd.className = 'stage-bd'; bd.setAttribute('aria-hidden', 'true');
-  bd.innerHTML = '<img alt="" src="/art/v3/key-wide.webp?r=11" decoding="async">';
+  bd.innerHTML = '<img alt="" src="/img/v53/title-wide.webp?v=1" decoding="async">';
   const box = document.createElement('div'); box.className = 'stage-box';
   const fr = document.createElement('iframe'); fr.className = 'stage-frame'; fr.title = 'Riftforge';
-  fr.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
+  fr.setAttribute('allow', 'autoplay; fullscreen; clipboard-write; web-share');
   fr.src = location.pathname + location.search + location.hash;
   box.appendChild(fr);
   const app = document.getElementById('app'); app?.remove();

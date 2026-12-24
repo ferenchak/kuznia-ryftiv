@@ -76,8 +76,9 @@ export function skillsOf(h: { hid?: string; cls: HeroClass }, sp: Power, superPi
 export const SKILLS = 6;
 export const openSkills = (rarity: number) => 2 + Math.max(0, Math.min(4, rarity));
 
-/** Raising a hero's rarity: two more heroes of the same rarity, or one copy of the same hero, and gold and dust. */
-export const RAISE_COST = [{ gold: 150, dust: 30 }, { gold: 500, dust: 120 }, { gold: 1500, dust: 400 }, { gold: 4000, dust: 1200 }];
+/** v53: raising a hero's rarity asks for what it did itself, halls cleared and days it went into the Rift, and gold and dust. No other
+ *  hero is used up for it: the Pyre is the one place where a hero ends. The pace is tried out in art-src/balance/sim.mjs. */
+export const RAISE_COST = [{ gold: 150, dust: 30, halls: 60, days: 2 }, { gold: 500, dust: 120, halls: 500, days: 8 }, { gold: 1500, dust: 400, halls: 1500, days: 18 }, { gold: 4000, dust: 1200, halls: 3500, days: 36 }];
 /** Base power a step adds (chest heroes start 6 higher with each rarity, so a raised one ends level with them). */
 export const RAISE_BASE = 6;
 

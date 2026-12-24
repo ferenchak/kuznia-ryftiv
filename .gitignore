@@ -9,3 +9,5 @@ art-src/plaza/__pycache__/
 public/models/plaza/barge.*
 public/models/plaza/scaf.*
 __pycache__/
+data
+build

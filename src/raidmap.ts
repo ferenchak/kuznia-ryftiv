@@ -1,15 +1,18 @@
 // The raid map (The Marches): sending the squad to a rift, the event on the road, the guardian's fight and the haul.
 // The raid itself lives in the save (S.raid). main.ts's clock decides when it stops, and hands over its helpers once in raidInit.
+import { works } from './posts';
 import { faceImg } from './avatars';
 import { track } from './analytics';
 import { img, matImg } from './cards';
 import { clash, GUARDIANS } from './combat';
-import { ALLY_SQUADS, B_MAX, CLASSES, ELEMENTS, ENCOUNTERS, RARITY, RARITY_COLOR, RECIPES, RIFTS, TIER, TIER_COLOR, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift } from './data';
+import { B_MAX, CLASSES, ELEMENTS, RARITY, RARITY_COLOR, RECIPES, RIFTS, TIER, TIER_COLOR, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift } from './data';
 import { talent } from './econ';
 import { ICON, svg } from './icons';
 import { head } from './pages';
 import { grantRelics, relicImg, rollRelic } from './relics';
 import { sfx } from './sound';
+import { askRoad, dealRoad, eventOf, roadHome } from './road';
+import { allyOf } from './rivals';
 import type { Extra } from './notices';
 import { canOpen, givePrize, sealedUsed, SEALED_TIME, spendSealed, waysHTML, wayTag, wayWhy } from './sealed';
 import { S, pick, rnd, save, type Hero } from './state';
@@ -30,7 +33,7 @@ export const pickRift = (id: string | null) => { openRift = id; sealed = false; 
 export const pickWay = (b: HTMLElement) => { const id = openRift || S.raid?.rift; if (!id) return; if (b.dataset.way === 'sealed' && b.getAttribute('aria-disabled')) { d.toast(wayWhy(id), 'warn'); return; } sealed = b.dataset.way === 'sealed'; d.render(); };
 /** The map raid's own haul for a squad of this power (loot()): the least and the most ore, before road events. */
 const baseOre = (p: number) => 3 + Math.floor(p / 40);
-const roadMs = (x: Rift, way: boolean) => Math.round(x.seconds * 1000 * (way ? SEALED_TIME : 1) * (1 - 0.04 * (S.bld?.gate ?? 1)));
+const roadMs = (x: Rift, way: boolean) => Math.round(x.seconds * 1000 * (way ? SEALED_TIME : 1) * (1 - 0.04 * (works('gate') || 1)));
 
 export const evAlert = () => !!(S.raid?.ev && !S.raid.ev.done && S.raid.ev.paused !== undefined);
 export const fightAlert = () => !!(S.raid?.fight && !S.raid.fight.done && S.raid.fight.paused !== undefined);
@@ -63,7 +66,7 @@ export function mapView() {
 function riftSheet(x: Rift) {
   const r = S.raid, p = d.squadPower();
   const here = r?.rift === x.id;
-  const ally = here && r?.ally !== undefined ? ALLY_SQUADS[r.ally] : null;
+  const ally = here && r?.ally !== undefined ? allyOf(r.ally) : null;
   const locked = p < x.minPower; if (sealed && (sealedUsed(x.id) || !canOpen(x.id, d.top3()))) sealed = false;
   const squad = d.top3().map(h => `<span class="ava" style="--cc:${CLASSES[h.cls].color}">${faceImg(h)}</span>`).join('')
     + (ally ? `<span class="plus">+</span>${ally.heroes.map(c => `<span class="ava ally" style="--cc:${CLASSES[c].color}">${faceImg({ cls: c })}</span>`).join('')}` : '');
@@ -89,44 +92,17 @@ function riftSheet(x: Rift) {
 export function startRaid(id: string) {
   const x = RIFTS.find(r => r.id === id)!;
   const way = sealed && !sealedUsed(id) && canOpen(id, d.top3()), total = roadMs(x, way); if (way) spendSealed(id); sealed = false;
-  // Never the same road event as one of the last three raids.
-  const recent = String(S.flags.lastEv ?? '').split(',');
-  const pool = ENCOUNTERS.filter(e => (e.id !== 'bell' || ['bell', 'hollow', 'crack'].includes(x.id)) && (e.id !== 'gears' || x.id !== 'rust') && !recent.includes(e.id));
-  const ev = pick(pool);
-  S.flags.lastEv = [ev.id, ...recent].slice(0, 3).join(',');
+  const ev = dealRoad(x.id); // v53: a mark left on the road may come back (road.ts)
   S.raid = { sealed: way || undefined, squad: d.top3().map(h => h.id), rift: x.id, ends: Date.now() + total, total, power: d.squadPower(), mods: { loot: 0, gold: 0, rare: 0 },
-    ev: { id: ev.id, at: 0.3 + rnd() * 0.15, done: false }, fight: { at: 0.72 + rnd() * 0.1, done: false }, log: [`The squad heads into ${x.name}: ${d.top3().map(h => h.name).join(', ')}.`] };
+    ev: { id: ev, at: 0.3 + rnd() * 0.15, done: false }, fight: { at: 0.72 + rnd() * 0.1, done: false }, log: [`The squad heads into ${x.name}: ${d.top3().map(h => h.name).join(', ')}.`] };
   openRift = x.id; save(); d.render(); d.buzz(30); sfx('go'); track('raid_started', { rift: x.id, sealed: way });
 }
 
 export function showEncounter() {
   const r = S.raid; if (!r?.ev || r.ev.done || document.querySelector('.modal')) return;
-  const ev = ENCOUNTERS.find(e => e.id === r.ev!.id)!;
-  const p = d.squadPower();
-  const m = d.modal(`<div class="panel encounter">${img(ev.art, 'enc-art')}<div class="enc-body">
-    <small class="kicker">On the road</small><h2>${ev.title}</h2><p>${ev.text}</p>
-    <div class="choices">${ev.choices.map((c, i) => {
-      const noHero = c.need && !d.squadHas(c.need), poor = c.cost && S.gold < c.cost;
-      const tag = c.need ? `<em style="--cc:${CLASSES[c.need].color}" class="need">${CLASSES[c.need].name}${noHero ? ', not in squad' : ''}</em>`
-        : c.power ? `<em class="risk">Risky, ${p >= c.power ? 100 : Math.round((p / c.power) * 60)}%</em>` : c.cost ? `<em>${c.cost} gold${poor ? ', not enough' : ''}</em>` : '<em>Safe</em>';
-      return `<button class="choice" data-ch="${i}" style="--i:${i}" ${noHero || poor ? 'disabled' : ''}><span>${c.label}</span>${tag}</button>`;
-    }).join('')}</div></div></div>`);
-  m.querySelectorAll<HTMLButtonElement>('[data-ch]').forEach(b => b.onclick = () => {
-    const c = ev.choices[+b.dataset.ch!];
-    const win = !c.power || p >= c.power || rnd() < (p / c.power) * 0.6;
-    const eff = win ? c.ok : (c.fail ?? {}); const txt = win ? c.okText : (c.failText ?? '');
-    if (c.cost) S.gold -= c.cost;
-    track('raid_event_choice', { event: ev.id, choice: +b.dataset.ch!, win });
-    applyEffect(eff, ev.id);
-    r.log.push(`<b>${ev.title}.</b> ${c.label}. ${txt}`);
-    r.ends = Date.now() + Math.max(1500, (r.ev!.paused ?? 0) + (eff.time ?? 0) * r.total);
-    r.ev!.done = true; delete r.ev!.paused;
-    save(); d.buzz(25); sfx(win ? 'good' : 'bad');
-    const gains = [eff.ally ? 'Allies joined' : '', eff.rare ? `+${eff.rare} rare ore` : '', eff.loot && eff.loot > 0 ? `+${eff.loot} ore` : '', eff.loot && eff.loot < 0 ? `${eff.loot} ore` : '', eff.gold ? `+${eff.gold} gold` : '', eff.scroll ? 'Recipe scroll' : '', eff.time && eff.time > 0 ? 'Slower raid' : '', eff.time && eff.time < 0 ? 'Shortcut' : '', eff.wound ? 'Wounded' : ''].filter(Boolean);
-    m.querySelector('.enc-body')!.innerHTML = `<small class="kicker ${win ? '' : 'bad'}">${win ? 'And so it went' : 'It went wrong'}</small><h2>${ev.title}</h2><p>${txt}</p>
-      ${gains.length ? `<div class="gains">${gains.map((g, i) => `<span style="--i:${i}">${g}</span>`).join('')}</div>` : ''}<button class="btn primary big" id="go">Continue</button>`;
-    m.querySelector('#go')!.addEventListener('click', () => { d.closeModal(m); d.render(); });
-  });
+  const ev = eventOf(r.ev.id); if (!ev) { r.ev.done = true; r.ends = Date.now() + Math.max(1500, r.ev.paused ?? 0); delete r.ev.paused; save(); return; }
+  askRoad(ev, { modal: d.modal, closeModal: d.closeModal, power: d.squadPower(), has: d.squadHas, after: d.render, sound: win => { d.buzz(25); sfx(win ? 'good' : 'bad'); },
+    done: a => { applyEffect(a.eff, a.ally); r.log.push(`<b>${ev.title}.</b> ${a.choice.label}. ${a.text}`); r.ends = Date.now() + Math.max(1500, (r.ev!.paused ?? 0) + (a.eff.time ?? 0) * r.total); r.ev!.done = true; delete r.ev!.paused; } });
 }
 
 let clashing = false;
@@ -150,13 +126,12 @@ export async function startClash() {
   save(); d.render();
 }
 
-function applyEffect(e: Effect, evId: string) {
+function applyEffect(e: Effect, ally?: number) {
   const r = S.raid!;
   r.mods.loot += e.loot ?? 0; r.mods.rare += e.rare ?? 0; r.mods.gold += e.gold ?? 0;
   if (e.scroll) r.mods.scroll = true;
-  if (e.ally) r.ally = Math.floor(rnd() * ALLY_SQUADS.length);
+  if (ally !== undefined) r.ally = ally;
   if (e.wound) r.wound = true;
-  if (evId === 'squad') S.flags.squad = true;
 }
 
 export function loot() {
@@ -179,7 +154,7 @@ export function loot() {
   const relic = rnd() < 0.5 ? grantRelics([rollRelic(2 + Math.floor(r.power / 40))])[0] : undefined; // v20: raids are where relics hide
   d.gainXp('raid');
   track('raid_finished', { rift: rift.id, items: got.length, shared });
-  S.flags.raid = true; S.flags.raids = +(S.flags.raids ?? 0) + 1; S.raid = null; openRift = null; save(); d.buzz([30, 30, 80]); sfx('loot');
+  S.flags.raid = true; S.flags.raids = +(S.flags.raids ?? 0) + 1; S.raid = null; openRift = null; roadHome(); save(); d.buzz([30, 30, 80]); sfx('loot');
   const m = d.modal(`<div class="panel haul"><small class="kicker">${rift.name}</small><h2>The haul${shared ? ', shared with allies' : ''}</h2>
     <div class="haul-grid">${got.map(([el, rar], i) => `<span class="htile r${rar}" style="--i:${i};--rc:${RARITY_COLOR[rar]}">${matImg(el)}<small>${ELEMENTS[el].name}</small><em>${RARITY[rar]}</em></span>`).join('')}
     <span class="htile gold" style="--i:${got.length}"><i class="coin big"></i><small>+${gold} gold</small></span><span class="htile"><i class="dust big"></i><small>+${dust} dust</small></span>${relic ? `<span class="htile relic t${relic.r}" style="--i:${got.length + 2};--rc:${TIER_COLOR[relic.r]}">${relicImg(relic, 'mimg')}<small>${relic.name}</small><em>${relic.fresh ? 'New ' : ''}${TIER[relic.r]} relic</em></span>` : ''}</div>

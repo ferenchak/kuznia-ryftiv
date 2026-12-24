@@ -283,7 +283,7 @@ export function createTown(opts: TownOpts): Town | null {
       const rift = ((W0 > 480 ? document.querySelector<HTMLElement>('.g38-strip') : null) ?? document.querySelector<HTMLElement>('.hub-rift'))?.getBoundingClientRect();
       if (rift && rift.width > hr.width * 0.5) b = Math.max(0, hr.bottom - rift.top + 6);
       const dock = document.querySelector<HTMLElement>('.dock')?.getBoundingClientRect();
-      if (dock && dock.height && dock.top < hr.bottom) b = Math.max(b, hr.bottom - dock.top);
+      if (dock && dock.width > dock.height && dock.top < hr.bottom) b = Math.max(b, hr.bottom - dock.top);
       const hud = document.querySelector<HTMLElement>('.hud')?.getBoundingClientRect();
       if (hud && hud.height && hud.bottom > hr.top && hud.bottom < hr.top + hr.height * 0.3) t = hud.bottom - hr.top;
       const rail = document.querySelector<HTMLElement>('.hubq.left')?.getBoundingClientRect();

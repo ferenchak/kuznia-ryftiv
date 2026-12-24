@@ -1,9 +1,10 @@
 // The save: its shape, a fresh one, loading it with every fix older saves need, and writing it back.
 // S is one object for the whole session: change its fields, never replace it.
+import { hidOf } from '../shared/places.mjs';
 import { isLegend } from './legends';
 import { HEROES, HERO_POOL, type BId, type HeroClass, type Rarity, type Tier } from './data';
 import { type EconState } from './econ';
-export interface Hero { id: string; lvl?: number; /** v51: the level it was bought with */ lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; /** v52 (flames.ts): fire taken from burned heroes */ fire?: number; /** what it did */ deed?: import('./flames').Deed; /** ids of the heroes burned for it */ kin?: string[]; /** when it joined; 'old' for heroes from before records were kept */ since?: number; from?: 'old'; /** the pool number it was drawn with, kept for good */ born?: { t: Tier; n: number }; /** under oath: never burned */ keep?: boolean; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
+export interface Hero { id: string; lvl?: number; /** v51: the level it was bought with */ lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; /** v52 (flames.ts): fire taken from burned heroes */ fire?: number; /** what it did */ deed?: import('./flames').Deed; /** ids of the heroes burned for it */ kin?: string[]; /** when it joined; 'old' for heroes from before records were kept */ since?: number; from?: 'old'; /** the pool number it was drawn with, kept for good */ born?: { t: Tier; n: number }; /** v53: its number from before the record, a keepsake */ old?: { t: Tier; n: number }; /** under oath: never burned */ keep?: boolean; /** v53: the rarity it counts from in standing (flames.ts birthOf) */ b0?: Tier; /** v53: halls and days counted for a hero from before v53 on the road to the next rarity */ road?: [number, number]; /** v53 (hire.ts): a hired blade, and when its day ends */ hire?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
 export interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; /** v36: a trade weapon (arsenal.ts) fits only this trade */ cls?: HeroClass }
 export interface Raid { /** v42: by the sealed way, and who went */ sealed?: boolean; squad?: string[];
   rift: string; ends: number; power: number; total: number;
@@ -14,7 +15,14 @@ export interface Raid { /** v42: by the sealed way, and who went */ sealed?: boo
 }
 export interface Listing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
 export interface State extends EconState {
+  /** v53: the book of ash (graves.ts) */ graves?: import('./graves').Grave[];
+  /** v53 (night.ts): beats of the night this guild let go: beat, who it was, who carries it */ quiet?: [number, string, string][]; /** beats whose heroes went back to the floor they stood on */ back?: number[];
+  /** v53 (tale.ts): letters, trust, marks on the road, the chronicle */ tale?: import('./tale').Tale;
   /** v52: heroes gone for good, and how many of them carried a pool number, by the rarity they were drawn at */ ash?: { n: number; nums: number[] };
+  /** v53 (ledger.ts): the guild's own key and what the devnet record said */ seal?: { x: string; y: string; d: string }; rec?: import('./ledger').Rec;
+  /** v53 (calling.ts): heroes called since then, and three who answered and wait for the choice */ called?: number; call?: { c?: { id: string; t: Tier; ns: number[] } };
+  /** v53 (muster.ts) */ muster?: import('./muster').MusterSave;
+  /** v53 (posts.ts): who keeps which building, and since when */ posts?: Partial<Record<BId, { h: string; at: number }>>;
   v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
   heroes: Hero[]; items: Item[]; found: Record<string, { by: string; at: number }>; scrolls: string[];
   chests: number; gearCh?: number; hchest?: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
@@ -53,8 +61,18 @@ export function fresh(): State {
     raid: null, flags: { tiers: true, pool2: true, gate: true, staged: true, placed: 'keep' }, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
   };
 }
+// v53: one tab plays. The tab opened last owns the save; another one stops writing, or its older state would wipe out what was won
+// here, and with it the guild's key. `known` is the text this tab last read or wrote: anything else in its place came from elsewhere.
+const TAB = `${KEY}:tab`, me = Math.random().toString(36).slice(2) + Date.now().toString(36); let frozen = false, asleep = false, known: string | null = null;
+try { localStorage.setItem(TAB, me); } catch { /* no storage: nothing to lose */ }
+/** This tab no longer writes: the game goes on in another one. */
+export const tabAsleep = () => asleep;
+const sleepTab = () => { if (asleep || frozen) return; asleep = frozen = true; dispatchEvent(new Event('rf-other-tab')); };
+/** True while the stored save is this tab's own. */
+function ours() { try { const t = localStorage.getItem(TAB), now = localStorage.getItem(KEY); return (t === null || t === me) && (now === null || now === known); } catch { return true; } }
+addEventListener('storage', e => { if ((e.key === KEY || e.key === TAB) && e.newValue !== null && !ours()) sleepTab(); });
 export let S: State = (() => {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || ''); if (s?.v === 3) return s; } catch { /* new state */ }
+  try { known = localStorage.getItem(KEY); const s = JSON.parse(known || ''); if (s?.v === 3) return s; } catch { /* new state */ }
   return fresh();
 })();
 // Saves from before the 20-hero roster: give each hero the closest roster entry of its own trade. Trade, rarity and power stay as saved.
@@ -80,6 +98,8 @@ if (!S.flags.pool2) {
   for (const h of S.heroes) if (h.src !== 'pool') delete h.serial;
   S.flags.pool2 = true;
 }
+// v53: a number that does not exist (a damaged save) is dropped before anything reads it.
+for (const h of S.heroes) for (const k of ['born', 'old'] as const) { const x = h[k]; if (x && !(Number.isInteger(x.t) && Number.isInteger(x.n) && hidOf(x.t, x.n))) delete h[k]; }
 // Saves from before the Riftside: the Keep, Furnace and Raid Gate stand at level 1, the rest are empty plots.
 S.bld ??= { keep: 1, furnace: 1, gate: 1, hall: 0, tower: 0, sluice: 0 } as Record<BId, number>;
 for (const it of S.items ?? []) { if (it.name === 'Tinker Tongs' && it.icon === 6) it.icon = 16; if (it.name === 'Ember Bellows' && it.icon === 13) it.icon = 17; } // v18: tongs got their own icon
@@ -120,19 +140,19 @@ export const saveText = () => { const { wallet: _w, ...rest } = S as State & { w
 /** Names and ids of a save are drawn as HTML: no text or key may carry a mark that ends an attribute or opens a tag. */
 const clean = (v: unknown): unknown => typeof v === 'string' ? v.replace(/[<>"`]/g, '') : Array.isArray(v) ? v.map(clean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [String(clean(k)), clean(x)])) : v;
 const whole = (x: unknown, nums: string[]) => { const o = x as Record<string, unknown> | null; return !!o && typeof o === 'object' && typeof o.id === 'string' && nums.every(k => Number.isFinite(o[k])); };
-let frozen = false;
 export function putSave(text: string): string | undefined {
   const t = text.trim(); if (!t.startsWith('RF1.')) return 'This is not a Riftforge save. It starts with RF1.';
   try {
     const raw = new TextDecoder().decode(Uint8Array.from(atob(t.slice(4)), c => c.charCodeAt(0))), s = clean(JSON.parse(raw)) as Record<string, unknown>;
     if (s.v !== 3 || !Array.isArray(s.heroes) || !s.heroes.length || !s.heroes.every(h => whole(h, ['rarity', 'base']) && typeof h.cls === 'string' && typeof h.name === 'string') || !Array.isArray(s.items) || !s.items.every(i => whole(i, ['rarity', 'power']) && typeof i.slot === 'string') || !Number.isFinite(s.gold) || !s.mats || typeof s.mats !== 'object') return 'This save is damaged. Copy it again, from RF1 to the end.';
-    delete s.wallet; if (S.wallet) s.wallet = S.wallet; const old = localStorage.getItem(KEY); if (old) localStorage.setItem(`${KEY}:bak`, old); localStorage.setItem(KEY, JSON.stringify(s)); frozen = true; return;
+    delete s.wallet; if (S.wallet) s.wallet = S.wallet; if (!s.seal && S.seal) { s.seal = S.seal; s.rec = S.rec; } /* a save from before the record joins the guild that is here */ const old = localStorage.getItem(KEY); if (old) localStorage.setItem(`${KEY}:bak`, old); localStorage.setItem(KEY, JSON.stringify(s)); frozen = true; return;
   } catch { return 'This save is damaged. Copy it again, from RF1 to the end.'; }
 }
 let prevGold = S.gold, saveFailed = false;
 export const save = () => {
   if (frozen) return; // a restored save waits for the reload
+  if (!ours()) { sleepTab(); return; }
   const today = dayKey(); if (S.ledger?.day !== today) S.ledger = { day: today, in: 0, out: 0 };
   const d = S.gold - prevGold; if (d > 0) S.ledger.in += d; else S.ledger.out -= d; prevGold = S.gold;
-  try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; } catch { if (!saveFailed) { saveFailed = true; dispatchEvent(new Event('rf-save-failed')); } }
+  try { const text = JSON.stringify(S); localStorage.setItem(KEY, text); known = text; saveFailed = false; } catch { if (!saveFailed) { saveFailed = true; dispatchEvent(new Event('rf-save-failed')); } }
 };
