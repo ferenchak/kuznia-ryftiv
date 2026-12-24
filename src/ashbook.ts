@@ -1,10 +1,12 @@
 // v53: two lists of people. The book of ash: everyone this guild has burned, with their last words. The thirty: every
 // Legendary number and who it is. Other screens open them with openAshBook() and openThirty().
 import { G } from './ctx';
-import { S } from './state';
+import { S, type Hero } from './state';
 import { HERO_POOL, HEROES, TIER, TIER_COLOR } from './data';
 import { closeBtn, esc, sheet } from './grid';
 import { faceImg } from './avatars';
+import { castHTML, paintCasts } from './cast';
+import { sealSVG } from './sealsvg';
 import { BOOK_MAX, unnamed, type Grave } from './graves';
 import { joinName, personOf } from './people';
 import { THIRTY } from './thirty';
@@ -28,11 +30,12 @@ export function openAshBook() {
     m.querySelector<HTMLButtonElement>('[data-act="more"]')?.addEventListener('click', () => { const at = show; show += 20; sfx('tap'); G.render(); const li = m.querySelectorAll<HTMLElement>('.ash53 li')[at]; if (li) { li.tabIndex = -1; li.focus(); } });
   });
 }
+const HERO = (hid: string, n: number): Hero => { const d = HEROES.find(h => h.id === hid)!; return { id: '', hid, cls: d.cls, name: d.name, rarity: 4, base: 0, born: { t: 4, n } }; };
 export function openThirty() {
   track('thirty_opened', {});
   sheet('thirty53', () => { const mine = new Set(G.S.heroes.filter(h => h.born?.t === 4 && personOf(4, h.born.n).hid === h.hid).map(h => h.born!.n));
     return `${closeBtn()}<div class="sh16-body ash53 thirty53"><h2>The thirty</h2><p class="ash-t">Thirty of the ten thousand are Legendary: the seven Legends, at thirty different moments of one night. There will not be a thirty-first. Any other hero can still be raised to Legendary by hand.</p>
-    <ol>${THIRTY.map((g, i) => `<li class="${mine.has(i + 1) ? 'on' : ''}" style="--tc:${TIER_COLOR[4]}"><i>${face(g.hid)}</i><div><b>${esc(joinName(personOf(4, i + 1).name, g.byname))}</b><small>Legendary ${i + 1} of 30${mine.has(i + 1) ? ', in your guild' : ''}</small><p>${esc(g.tale)}</p></div></li>`).join('')}</ol></div>`; }, () => { /* only to read */ });
+    <ol>${THIRTY.map((g, i) => `<li class="${mine.has(i + 1) ? 'on' : ''}" style="--tc:${TIER_COLOR[4]}"><button data-n="${i + 1}"><i>${castHTML(HERO(g.hid, i + 1), 'face')}</i><span><b>${esc(joinName(personOf(4, i + 1).name, g.byname))}</b><small>${sealSVG(4, i + 1, 30)}Legendary ${i + 1} of 30${mine.has(i + 1) ? ', in your guild' : ''}</small><em>${esc(g.tale)}</em></span></button></li>`).join('')}</ol></div>`; }, m => { paintCasts(m); m.querySelectorAll<HTMLButtonElement>('[data-n]').forEach(b => b.onclick = () => { sfx('tap'); void import('./ten').then(x => x.openPlace(4, Number(b.dataset.n))); }); });
 }
 // other screens may also just say it: dispatchEvent(new Event('rf-thirty'))
 addEventListener('rf-thirty', () => openThirty()); addEventListener('rf-ashbook', () => openAshBook());

@@ -1493,14 +1493,13 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const title = deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `Deep run, new best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : record ? `New best: wave ${r.rooms}` : held ? `Held to wave ${r.rooms}` : `Fell in wave ${wave1}`;
   const notes = [
     practice ? `Practice run, no rewards. Energy comes back 1 every ${Math.round(regenMs() / 60_000)} minutes.` : '',
-    !practice && delve && !deep ? nightNote(h, depth, reached, tutorial) : '', // v53: the night this floor fell
+    !practice && delve && !deep && !heard ? nightNote(h, depth, reached, tutorial) : '', // v53: the night this floor fell
     refund ? 'Your energy is back. One early fall a day is free.' : '',
     tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',
     !practice && delve && !deep && r.floorCleared && depth === HEART_WORLD ? 'The Heartmother falls. There is one more chapter to read, and stars beyond this one.' : '',
     !practice && deep && r.floorCleared ? 'Two supply chests wait in Heroes, under Inventory.' : '',
     !practice && delve && !deep && r.floorCleared && !tutorial ? [opened ? 'The way down is open.' : '', S.gifts?.got?.includes(`fc:${depth}`) ? '' : 'A floor gift waits in Gifts.'].filter(Boolean).join(' ') : '',
     !practice && died && r.fell ? r.fell : '', seasonLine,
-    heard ? 'Somebody down there heard you. Three of the ten thousand will answer this chest, and one can stay.' : '',
     opened === 3 ? 'The Muster is open on the Rift screen: five seats a week, five different heroes.' : '',
     opened ? `Floor ${opened} is open: ${theFloor(opened)}${systemOf(opened) !== systemOf(depth) ? `, under a new star, ${systemOf(opened).name}` : ''}.` : '',
     !practice && delve && !deep && !opened && depth === hs.depth && wayWon(depth) && chainShort(depth + 1) ? `The way to ${systemOf(depth + 1).name} is found. Raise the Keep to level ${keepFor(depth + 1)} and its chain will reach it.` : '',
@@ -1508,11 +1507,12 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   ].filter(Boolean).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   // v47: the next run starts from here. A clear that opened a floor offers that floor.
   const lastRead = !practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && delve && !deep && canRun();
-  const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${worldArt(Math.min(LAST_WORLD, depth))}')">${img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>
+  const sums = ([['Foes', r.kills], ['Powers', r.supers], ['Close calls', r.calls], ['Time', r.seconds >= 1 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
+  const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${worldArt(Math.min(LAST_WORLD, depth))}')">${img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. Three will answer your Hero chest, and one can stay.</p>' : ''}
       ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>
     ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
     ${!delve && !practice ? ladderHTML(heroPower(h)) : ''}
-    <dl class="hr-sum">${([['Foes', r.kills], ['Powers', r.supers], ['Close calls', r.calls], ['Time', fmtSec(r.seconds)]] as [string, string | number][]).map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>
+    ${sums.length ? `<dl class="hr-sum" style="grid-template-columns:repeat(${sums.length},1fr)">${sums.map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>` : ''}
     ${notes}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
     <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${!practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${again ? `<button class="btn ${lastRead || heard ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}</small></button>` : ''}<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);

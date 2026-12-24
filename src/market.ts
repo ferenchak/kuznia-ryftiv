@@ -222,7 +222,7 @@ function detailHTML(l: L) {
     <div class="sh16-body"><h2>${esc(l.name.split(',')[0])}</h2>
     <p class="sh16-facts"><span class="r" style="--tc:${l.tc}">${l.rname}</span>${h ? `<span>${CLASSES[h.cls].name}</span>` : `<span>${SlotName(i!.slot)}</span>`}<span>Power ${l.power}</span>${i ? `<span>Quality ${i.quality}</span>` : ''}</p>
     ${def ? `<p class="sh16-line">${esc(def.line)}</p>` : i ? `<p class="sh16-line">${i.props.map(esc).join(', ')}</p>` : ''}
-    <p class="sh16-from">${l.seller === 'You' ? 'Your listing' : `From ${esc(l.seller)}. ${h ? `Yours for a day: it fights and raids for you, then goes home. No number, no training, no Pyre. ${esc(hireWhy(l.seller))}${seatFor(h) ? ` It could take a seat at the Muster: ${seatFor(h)}.` : ''}` : `Usual price about ${lastSale(l).toLocaleString('en')} gold.`}`}</p></div>`;
+    ${h ? '<ul class="hire53"><li>With you for one day, then home</li><li>No number: not one of the ten thousand</li><li>Cannot be trained or raised</li></ul>' : ''}<p class="sh16-from">${l.seller === 'You' ? 'Your listing' : `From ${esc(l.seller)}. ${h ? `${esc(hireWhy(l.seller))}${seatFor(h) ? ` It could take a seat at the Muster: ${seatFor(h)}.` : ''}` : `Usual price about ${lastSale(l).toLocaleString('en')} gold.`}`}</p></div>`;
 }
 function openListing(id: string) {
   const find = () => browseListings().find(x => x.id === id);
@@ -230,9 +230,12 @@ function openListing(id: string) {
   sheet('lst', () => {
     const l = find(); if (!l) return `${closeBtn()}<p class="g16-empty">Taken.</p>`;
     const can = G.S.gold >= l.price;
+    if (l.hero) return `${closeBtn()}${detailHTML(l)}<div class="sh16-act"><button class="btn" data-act="no">Not now</button>
+      <button class="btn primary big" data-act="buy" ${can ? '' : 'disabled'}>${can ? `Hire ${coin(l.price)}` : `Need ${(l.price - G.S.gold).toLocaleString('en')} more gold`}</button></div>`;
     return `${closeBtn()}${detailHTML(l)}<div class="sh16-act">${coin(l.price)}
-      <button class="btn primary big" data-act="buy" ${can ? '' : 'disabled'}>${can ? (l.hero ? 'Hire for a day' : 'Buy') : `Need ${(l.price - G.S.gold).toLocaleString('en')} more gold`}</button></div>`;
-  }, m => { m.querySelector<HTMLButtonElement>('[data-act="buy"]')?.addEventListener('click', () => { if (buy(id)) m.querySelector<HTMLButtonElement>('[data-close]')?.click(); }); });
+      <button class="btn primary big" data-act="buy" ${can ? '' : 'disabled'}>${can ? 'Buy' : `Need ${(l.price - G.S.gold).toLocaleString('en')} more gold`}</button></div>`;
+  }, m => { m.querySelector('[data-act="no"]')?.addEventListener('click', () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
+    m.querySelector<HTMLButtonElement>('[data-act="buy"]')?.addEventListener('click', () => { if (buy(id)) m.querySelector<HTMLButtonElement>('[data-close]')?.click(); }); });
 }
 /** Sell sheet for a piece of gear (also opened from the inventory). */
 export function openSell(ref: string) {
@@ -270,7 +273,7 @@ export function bindMarket(app: HTMLElement) {
   document.getElementById('mk-filt')?.addEventListener('click', () => { sfx('tap'); filterSheet(); });
   document.getElementById('mk-clear')?.addEventListener('click', () => { clearFilters(); sfx('tap'); G.render(); });
   app.querySelectorAll<HTMLButtonElement>('[data-lst]').forEach(b => b.onclick = () => { sfx('tap'); openListing(b.dataset.lst!); });
-  app.querySelectorAll<HTMLButtonElement>('[data-buyl]').forEach(b => b.onclick = () => buy(b.dataset.buyl!));
+  app.querySelectorAll<HTMLButtonElement>('[data-buyl]').forEach(b => b.onclick = () => { const id = b.dataset.buyl!; if (G.offers().some(o => o.id === id)) { sfx('tap'); openListing(id); } else buy(id); }); // a hire is asked once more
   app.querySelectorAll<HTMLButtonElement>('[data-sel]').forEach(b => b.onclick = () => {
     const id = b.dataset.sel!, ref = id.startsWith('sh-') || id.startsWith('si-') ? id.slice(3) : (G.S.listings ?? []).find(l => l.id === id)?.ref;
     if (ref) { sfx('tap'); openSell(ref); }

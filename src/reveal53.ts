@@ -5,12 +5,12 @@
 // hall. If the choice cannot be recorded, call endReveal(). Everything here can be hurried by a tap.
 import { G, type CHero } from './ctx';
 import type { Hero } from './state';
-import { CLASSES, HERO_KIN, shortName, TIER, TIER_COLOR } from './data';
+import { CLASSES, HERO_KIN, POWERS, shortName, TIER, TIER_COLOR } from './data';
 import { SUPPLY } from '../shared/places.mjs';
 import { castHTML, isFirst, lookCss, paintCasts, warmCast } from './cast';
 import { blankSeal, sealSheet, sealSVG, strokes } from './seal';
 import { esc } from './grid';
-import { fullName, personOf } from './people';
+import { fullName, lifeOf, personOf } from './people';
 import { answerOf } from './ties';
 import { momentOf } from './night';
 import { savePlate } from './plate53';
@@ -21,6 +21,11 @@ const num = (n: number) => n.toLocaleString('en'), still = () => matchMedia('(pr
 const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* not allowed here */ } };
 const trade = (h: Hero) => { const k = h.hid && HERO_KIN[h.hid], c = CLASSES[h.cls].name.toLowerCase(); return k ? `${k} ${c}` : CLASSES[h.cls].name; };
 const who = (h: Hero) => { const p = h.born ? personOf(h.born.t, h.born.n) : null; const first = shortName(h.name); return { p, first, full: fullName(h) }; };
+
+/** What a hero brings on the first day: trade, power and the superpower they start with. */
+const brings = (h: Hero) => { const sp = POWERS[h.hid ?? '']; return `${esc(trade(h))}, power ${G.heroPower(h as CHero)} at level 1.${sp ? ` <b>${esc(sp.name)}:</b> ${esc(sp.text)}` : ''}`; };
+/** What is this hero's alone: a tie to the guild, or the mark that night left. */
+const alone = (h: Hero, tie: string) => { const p = h.born ? personOf(h.born.t, h.born.n) : null; return tie || (p ? lifeOf({ ...p, home: '', vow: '' }) : ''); };
 
 interface Hall { m: HTMLElement; heroes: Hero[]; at: number; wait(ms: number): Promise<void>; panel: HTMLElement; fail: number }
 let hall: Hall | null = null;
@@ -40,7 +45,7 @@ const figs = (H: Hall) => [...H.m.querySelectorAll<HTMLButtonElement>('.r53-fig'
 /** The one looked at stands in front; the rest to the left and right, in their own order. */
 function stand(H: Hall) { const others = H.heroes.map((_, i) => i).filter(i => i !== H.at); figs(H).forEach((b, i) => { const o = others.indexOf(i), k = o < 0 ? 'front' : others.length === 1 ? (H.at ? 'left' : 'right') : o ? 'right' : 'left';
   b.classList.remove('front', 'left', 'right'); b.classList.add(k); b.setAttribute('aria-pressed', String(k === 'front')); const h = H.heroes[i]; b.setAttribute('aria-label', `${who(h).full}, ${h.born ? `number ${num(h.born.n)} of ${num(SUPPLY[h.born.t])} ${TIER[h.born.t]}` : TIER[h.rarity]}, ${trade(h)}`);
-    const tag = k === 'front' ? null : H.m.querySelector<HTMLButtonElement>(`.r53-tag.${k[0]}`); if (tag) { tag.innerHTML = `<b>${esc(who(h).first)}</b>${h.born ? num(h.born.n) : ''}`; tag.dataset.i = String(i); tag.classList.add('on'); } });
+    const tag = k === 'front' ? null : H.m.querySelector<HTMLButtonElement>(`.r53-tag.${k[0]}`); if (tag) { tag.innerHTML = `<b>${esc(who(h).first)}</b><span>${esc(trade(h))}</span>${h.born ? num(h.born.n) : ''}`; tag.dataset.i = String(i); tag.classList.add('on'); } });
   H.m.querySelectorAll('.r53-tag').forEach(t => { if (H.heroes.length === 2 && t.classList.contains(H.at ? 'r' : 'l')) t.classList.remove('on'); }); }
 
 const numberLine = (h: Hero) => h.born ? `<button class="r53-num" data-seal aria-label="Number ${num(h.born.n)} of ${num(SUPPLY[h.born.t])} ${TIER[h.born.t]}. How to read the seal">${sealSVG(h.born.t, h.born.n, 56)}<span><b>${num(h.born.n)}</b><small>of ${num(SUPPLY[h.born.t])} <i style="color:${TIER_COLOR[h.born.t]}">${TIER[h.born.t]}</i></small></span></button>` : `<p class="r53-num">${blankSeal(56)}<span><small>No number</small></span></p>`;
@@ -52,7 +57,7 @@ export async function showThree(heroes: Hero[]): Promise<number> {
   await Promise.race([Promise.all(heroes.map(h => warmCast(h))), new Promise(r => setTimeout(r, 3000))]);
   const H = open(heroes); H.at = heroes.length === 3 ? 1 : 0; stand(H);
   const text = () => { const h = H.heroes[H.at], w = who(h), a = answerOf(h);
-    H.panel.innerHTML = `<h2>${esc(w.full)}</h2>${numberLine(h)}${a.say ? `<blockquote class="r53-say">\u201c${esc(a.say)}\u201d</blockquote>` : ''}<p class="r53-line two">${esc(trade(h))}. ${esc(a.tie)}</p>
+    H.panel.innerHTML = `<h2>${esc(w.full)}</h2>${numberLine(h)}${a.say ? `<blockquote class="r53-say">\u201c${esc(a.say)}\u201d</blockquote>` : ''}<p class="r53-line two">${brings(h)}</p><p class="r53-line own">${esc(alone(h, a.tie))}</p>
       <div class="r53-act"><button class="btn primary big" data-take data-focus>Take ${esc(w.first)} in</button><button class="btn ghost" data-later>Decide later</button></div>
       <p class="r53-rest">${heroes.length > 1 ? `The other ${heroes.length === 2 ? 'one goes' : 'two go'} back to sleep among the ten thousand.` : 'Nobody else of this rarity is left asleep.'}</p>`;
     if (h.born) H.panel.querySelector<HTMLButtonElement>('[data-seal]')!.onclick = () => { sfx('tap'); sealSheet(h.born!.t, h.born!.n); }; };
@@ -93,7 +98,7 @@ export async function strikeSeal(h: Hero): Promise<void> {
     const slot = H.panel.querySelector<SVGElement>('.r53-num svg')!, room = H.m.querySelector<HTMLElement>('.r53')!;
     H.panel.classList.add('hid'); await H.wait(620); if (hall !== H) return;
     // the sign is written in the air before the hero's heart, line by line
-    const box = room.getBoundingClientRect(), r = fig.getBoundingClientRect(), size = Math.min(box.width * 0.6, box.height * 0.33, 300), cx = box.width / 2, cy = r.top - box.top + r.height * 0.4;
+    const box = room.getBoundingClientRect(), r = fig.getBoundingClientRect(), size = Math.min(box.width * 0.6, box.height * 0.33, 300), cx = r.left - box.left + r.width / 2, cy = r.top - box.top + r.height * 0.4;
     const air = document.createElement('div'); air.className = 'r53-sign'; air.style.cssText = `left:${cx - size / 2}px;top:${cy - size / 2}px;width:${size}px;height:${size}px`;
     air.innerHTML = `<svg viewBox="4 2 40 40"><circle cx="24" cy="22" r="18.6" pathLength="1"/>${strokes(b.n).map(([a, c, d, e]) => `<path d="M${a} ${c}L${d} ${e}" pathLength="1"/>`).join('')}</svg>`; room.append(air); sfx('dial');
     const lines = [...air.querySelectorAll<SVGElement>('circle, path')], T = 780 / lines.length;

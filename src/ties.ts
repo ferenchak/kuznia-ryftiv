@@ -17,7 +17,7 @@ export const momentsOf = (hid: string) => [0, 1, 2, 3, 4].reduce((a, t) => a + c
 export function answerOf(h: Pick<Hero, 'hid' | 'id' | 'name'>): { say: string; tie: string } {
   const hid = h.hid ?? '', name = shortName(h.name), f = FRIEND[hid], twin = G.S.heroes.filter(o => o.hid === hid && o.id !== h.id).length;
   const tie = f && G.S.heroes.some(o => o.hid === f.hid) ? `An old friend of ${nameOf(f.hid)}, who is in your guild.` : f && S.graves?.some(g => g.hid === f.hid) ? `An old friend of ${nameOf(f.hid)}, whom your guild burned.`
-    : twin ? twin === 1 ? `Another ${name} is in your guild, from another moment.` : `${num(twin)} ${plural(name)} are in your guild, each from another moment.` : `One of the ${num(momentsOf(hid))} moments the night kept.`;
+    : twin ? twin === 1 ? `Another ${name} is in your guild, from another moment.` : `${num(twin)} ${plural(name)} are in your guild, each from another moment.` : '';
   return { say: GREET[hid] ?? '', tie };
 }
 export function tiesHTML(h: CHero): string {
