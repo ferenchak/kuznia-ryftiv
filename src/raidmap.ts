@@ -47,7 +47,7 @@ export function mapView() {
   const what = RIFTS.map((x, i) => { const locked = p < x.minPower, active = r?.rift === x.id;
     return { x, i, locked, active, cls: `${locked ? 'locked' : ''} ${active ? 'active' : ''} ${sel === x.id ? 'sel' : ''}`, say: locked ? `Needs squad power ${x.minPower}` : active ? (raidAlert() ? 'Needs you' : raidDone() ? 'Haul ready' : 'Your squad is here') : `${x.seconds}\u00a0s, you fight the guardian`, way: locked || active ? '' : wayTag(x.id, d.top3()) }; });
   const pins = what.map(w => `<button class="mp-pin ${w.cls}" data-rift="${w.x.id}" style="left:${PLACE[w.x.id][0]}%;top:${PLACE[w.x.id][1]}%" aria-label="${w.x.name}. ${w.say}"><i aria-hidden="true">${w.locked ? svg(ICON.lock, 14) : w.i + 1}</i><span class="mp-tag" aria-hidden="true"><b>${w.x.name}</b><small>${w.say}</small>${w.way}</span></button>`).join('');
-  const rows = what.map(w => `<button class="mp-row ${w.cls}" data-rift="${w.x.id}"><i aria-hidden="true">${w.locked ? svg(ICON.lock, 14) : w.i + 1}</i><span><b>${w.x.name}</b><small>${w.say}</small></span>${w.way}</button>`).join('');
+  const rows = what.map(w => `<button class="mp-row ${w.cls}" id="mr-${w.x.id}" data-rift="${w.x.id}"><i aria-hidden="true">${w.locked ? svg(ICON.lock, 14) : w.i + 1}</i><span><b>${w.x.name}</b><small>${w.say}</small></span>${w.way}</button>`).join('');
   const gl = d.bl('gate');
   return `${head('The Marches', 'Rift map', 'Pick a rift. Your top three heroes go.')}
   <section class="mapwrap mp47 ${sel ? 'with-sheet' : ''}">

@@ -28,7 +28,7 @@ const words = (p: string) => p.split(/\s+/).reduce<string[]>((a, w) => { if (/[\
 
 export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, audio = new Audio(); audio.preload = 'auto';
-  let began = 0, began0 = false, k = Math.max(0, Math.min(parts.length - 1, o.first ?? 0)), playing = false, waiting = !!o.tale && !o.begin, t = 0, silent = false, dead = false, last = performance.now(), para = -1, shown = 0, ended = false, loading = 0, spans: HTMLElement[] = [], times: number[] = [], starts: number[] = [0, 1], end = 1;
+  let began = o.begin ? performance.now() : 0, began0 = false, k = Math.max(0, Math.min(parts.length - 1, o.first ?? 0)), playing = false, waiting = !!o.tale && !o.begin, t = 0, silent = false, dead = false, last = performance.now(), para = -1, shown = 0, ended = false, loading = 0, spans: HTMLElement[] = [], times: number[] = [], starts: number[] = [0, 1], end = 1;
   el.innerHTML = `<div class="sp-stage"><img class="sp-poster" alt=""><img class="sp-poster gone" alt=""></div><div class="sp-foot">
       <h2 class="sp-title"></h2><div class="sp-read"></div><p class="sp-text" aria-hidden="true"></p>
       <p class="sp-after" role="status"></p><div class="sp-bar"><button class="iconbtn sp-play" type="button"></button><div class="sp-segs"></div><button class="iconbtn sp-voice" type="button"></button><button class="btn sp-next" type="button"></button></div></div>

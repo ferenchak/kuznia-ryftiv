@@ -42,7 +42,7 @@ export function vaultView() {
   const gk = S.bkeys ?? 0, need = HERO_KEYS - gk;
   return `<section class="vh16 vh27 vh28 vh47" aria-labelledby="vh16-t">
     <div class="rm47-scene"><div class="rm47-pic r-temple">${roomPicture('temple')}
-      <div id="chestart" class="vh47-chest ${n ? 'ready' : 'empty'}"><span class="vh47-flare" aria-hidden="true"></span><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button></div></div>
+      <div id="chestart" class="vh47-chest ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button></div></div>
       <canvas class="vh16-motes" aria-hidden="true"></canvas><span class="vh47-dusk" aria-hidden="true"></span></div>
     <h1 id="vh16-t" class="vh16-title">Temple of Keys</h1>
     <div class="vh16-ui">

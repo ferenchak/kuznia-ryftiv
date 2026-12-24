@@ -14,16 +14,22 @@
 .vh47 .vh47-chest .vh36-tap.vh36-tap { inset: -4% -2% -6%; }
 @media (min-aspect-ratio: 1/1) { .vh47 .vh47-chest { left: 40%; right: 40%; top: 36%; height: 24%; } }
 .vh47-dusk { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, #0b0d1480 0, #0b0d1400 15%, #0b0d1400 62%, #0b0d14b3 86%, #0b0d14e6 100%); transition: background .6s; }
-/* opening: light wells out of the seams, and the hall falls dark around it */
-.vh47-flare { position: absolute; inset: -30% -25%; pointer-events: none; opacity: 0; mix-blend-mode: screen; background: radial-gradient(50% 42% at 50% 52%, #fff3d0, #ffc24799 34%, #ff8a2a40 62%, #ff8a2a00); }
-.vh47-chest.opening .vh47-flare { animation: vh47-flare 1.5s cubic-bezier(.5,0,.3,1) forwards; }
-.vh47:has(.opening) .rm47-pic { animation: vh47-near 1.6s cubic-bezier(.4,0,.2,1) forwards; transform-origin: 50% 46%; }
-.vh47:has(.opening) .vh47-dusk { background: radial-gradient(52% 34% at 50% 46%, #0b0d1400, #07080dd9 100%); }
-@keyframes vh47-flare { 0% { opacity: 0; scale: .5; } 45% { opacity: .55; scale: .8; } 100% { opacity: 1; scale: 1.15; } }
-@keyframes vh47-near { to { scale: 1.12; } }
-@media (prefers-reduced-motion: reduce) { .vh47-chest.opening .vh47-flare { animation: none; opacity: .8; } .vh47:has(.opening) .rm47-pic { animation: none; } .vh47-dusk { transition: none; } }
-html body .co-bg { background-image: url(/img/v47/altar-tall.webp?v=1); filter: brightness(.5) blur(1.5px); }
-@media (min-aspect-ratio: 1/1) { html body .co-bg { background-image: url(/img/v47/altar-wide.webp?v=1); } }
+/* opening: the same hall and the same altar, the 3D chest stands where the picture had it (chest35.ts moves both as one) */
+html body .co-ov.co-ov.co-ov { background: #0b0d14; }
+html body .co-ov.at { transition: opacity .3s; }
+html body .co-ov .co-view { position: absolute; inset: 0; z-index: 0; container-type: size; overflow: clip; }
+html body .co-ov .co-bg.co-bg { inset: auto; left: calc((100cqw - var(--w)) / 2); top: calc((100cqh - var(--w) / var(--ar)) / 2); z-index: 0; scale: 1; filter: none; background: none; will-change: transform; }
+.co-bg::after { content: ''; position: absolute; inset: 0 0 60%; opacity: 0; transition: opacity .5s; background: linear-gradient(180deg, #0b0d14 4%, #0b0d1400); } .co-ov.loot .co-bg::after { opacity: 1; }
+/* the still chest on the altar: seen until the 3D one is ready, and all the way where 3D cannot run */
+html body .co-ov .co-stage { --x: .528; --y: .486; --cw: .47; position: absolute; width: calc(var(--cw) * 128.8%); aspect-ratio: 1350 / 1140; left: calc((var(--x) - var(--cw) * .668) * 100%); top: calc((var(--y) - var(--cw) * var(--ar) * .903) * 100%); margin: 0; }
+@media (min-aspect-ratio: 1/1) { html body .co-ov .co-stage { --x: .513; --y: .587; --cw: .28; } }
+html body .co-ov .co-stage .co-chest { width: 100%; height: 100%; animation: none; filter: brightness(.8) saturate(.92); }
+html body .co-ov .co-stage.knock .co-shut { animation: co-knock .3s cubic-bezier(.3,1.6,.5,1); }
+html body .co-ov.at.in:not(.has35) .co-stage { visibility: visible; }
+.co-dim { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .75; transition: opacity .8s; background: linear-gradient(180deg, #0b0d14cc 0, #0b0d1400 20%, #0b0d1400 60%, #0b0d14e0 84%), radial-gradient(70% 46% at 50% 48%, #05060a00 30%, #05060ab8 100%); }
+.co-dim::after { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .7s; background: linear-gradient(180deg, #0b0d14 0, #0b0d14 13%, #0b0d1499 34%, #0b0d1433 62%, #0b0d14b3 82%, #0b0d14 100%); }
+.co-ov:is(.charge, .open) .co-dim { opacity: 1; }
+.co-ov.loot .co-dim::after { opacity: 1; }
 
 /* ---------- Heroes, Gear: the hero stands on the dais of the Hall of Heroes ---------- */
 .gr.gr .gr-doll { overflow: visible; border-radius: 0; box-shadow: none; background: none; isolation: auto; }
@@ -170,3 +176,31 @@ summary.ar-t b { margin-right: auto; }
 .rd-go.rd-go { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -14px 18px 6px #1b2130, 0 3px 0 #a4481a; }
 .nb47-gift { margin: 4px auto 14px; } @media (max-width: 480px) { .nb16-bar h2 { font-size: 24px; } .nb16-bar { gap: 6px; } }
 .sh16-body h2 { padding-right: 52px; min-height: 44px; }
+
+/* ---- after the v47 design review ---- */
+/* one main button everywhere: the raised orange one */
+html body .btn.primary.vh27-hero { background: linear-gradient(#ffb35c, #ff8a3a); color: #1a0f06; border-color: transparent; box-shadow: 0 4px 0 #a4481a, 0 10px 22px #000a; } html body .btn.primary.vh27-hero small { color: #2c1607; }
+/* a sheet's main button stays in reach while the rest scrolls */
+.du-go.du-go { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -14px 18px 6px #1b2130, 0 3px 0 #a4481a; }
+@media (max-width: 700px) { .du-ring.du-ring { height: clamp(200px, 31dvh, 300px); } }
+/* someone you have not found stands in the dark of the same hall: the shape is there, the detail is not */
+html body :is(.gt.lk .g16-hero, .gt.g17.hero.lk .g16-hero, .hc16-stage.lk .hc16-art) { filter: brightness(.34) saturate(.3) contrast(1.1) drop-shadow(0 8px 8px #000c); opacity: 1; }
+/* things in the bag: the picture above, the words on their own dark strip below */
+.gt.g17.inv .g17-cap.g17-cap { padding: 7px 6px 6px; background: #0b0d14e0; } html body .gt.g17.inv .gt-art.gt-art { height: auto; aspect-ratio: 4 / 5; }
+html body .g16.g16 .gt.g17.inv .g16-item { align-self: start; margin-top: 3%; translate: none; scale: .84; } html body .g16.g16 .gt.g17.inv .g16-gem { display: none; } html body .g16.g16 .gt.g17.inv .g17-name.g17-name { -webkit-line-clamp: 1; white-space: nowrap; display: block; text-overflow: ellipsis; }
+/* the raid map: names on the map, the rest for the one you point at */
+@media (min-width: 900px) { .mp-pin:not(.sel, :hover, :focus-visible) .mp-tag :is(small, .wy-tag) { display: none; } .mp-pin:is(:hover, :focus-visible) { z-index: 3; } }
+/* story: each title on the card of its picture */
+.stp-t.stp-t { padding-bottom: 10px; border-radius: 12px; background: #0f1320eb; } .stp-t :is(b, small) { padding: 0 10px; }
+/* a run's end: the hero from the knees up in the room where it ended, the words under them */
+.hres-stage .hres-hero.hres-hero { height: 128%; bottom: -46%; } .hres-stage.fell .hres-hero.hres-hero { filter: brightness(.72) saturate(.8); }
+.hres-stage::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(#141a2700, #141a27f5 62%, #141a27); } .hres-stage :is(h2, .hres-way) { z-index: 1; }
+/* building sheet: the town's own evening air behind the building and its shadow under it */
+.bs-stage.bs-stage { background: linear-gradient(#0b0d1499, #0b0d1433 40%, #0b0d14b3), url(/img/v45/back-wide.webp) 50% 50% / cover #131826; }
+.bs-stage::before { content: ''; position: absolute; left: 24%; right: 24%; bottom: 1%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, #000d, #0000); }
+/* neighbours: their yards lie under the same sky as yours */
+.nb16.nb16 { background: linear-gradient(#0b0d14cc, #0b0d1466 30%, #0b0d14d9), url(/img/v47/guild-wide.webp?v=1) 50% 30% / cover #0b0d14; } .nb16-b.nb16-b { background: #11151feb; }
+@media (max-aspect-ratio: 1/1) { .nb16.nb16 { background-image: linear-gradient(#0b0d14cc, #0b0d1466 30%, #0b0d14d9), url(/img/v47/guild-tall.webp?v=1); } }
+.mk16-stats { width: fit-content; padding: 3px 10px; border-radius: 6px; background: #0b0d14b8; }
+/* hero sheet on a wide screen: the hero fills the frame */
+@media (min-width: 700px) { .hc16-stage.m3d:not(.on3d) .hc16-art { top: auto; bottom: 2%; height: 84%; } }

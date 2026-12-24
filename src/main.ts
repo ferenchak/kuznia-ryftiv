@@ -21,7 +21,7 @@ import { ICON, TABS, TAB_NAME, svg, type Tab } from './icons';
 import { faceImg } from './avatars';
 import { toast, type Gain } from './notices';
 import { runSetup } from './runsetup';
-import { roomBg, type Room } from './rooms47';
+import { roomBg, roomPicture, type Room } from './rooms47';
 import { boltIcon, glassIcon } from './econ';
 import { bookView, faqView, storyView } from './pages';
 import { S, dayKey, localDay, pick, rnd, save, type Daily, type Hero, type Item, uidGen } from './state';
@@ -491,7 +491,7 @@ function buildingSheet(id: BId) {
   m.querySelector('#bx')!.addEventListener('click', close);
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
   m.querySelector('[data-melt]')?.addEventListener('click', () => { if (!melt(mix!)) return; sfx('hit'); toast(`${meltText(mix!)} melted into ${mix!.n} ${RARITY[mix!.r]}.`, 'ok'); track('ore_melted', { rarity: mix!.r }); close(); setTimeout(() => buildingSheet(id), 260); }, { once: true });
-  m.querySelector('#b-tap')?.addEventListener('click', () => { collectTaps(); close(); render(); setTimeout(() => buildingSheet(id), 260); });
+  m.querySelector('#b-tap')?.addEventListener('click', () => { collectTaps(); close(); render(); setTimeout(() => buildingSheet(id), 260); }, { once: true });
   m.querySelector('#b-up')?.addEventListener('click', () => { upgrade(id); close(); render(); });
   m.querySelector('#b-collect')?.addEventListener('click', () => { close(); finishWithMoment(id); });
   m.querySelector('#b-now')?.addEventListener('click', () => {
@@ -895,11 +895,11 @@ function riftView() {
   const extra = [col.ms.length && `${col.ms.length} ${col.ms.length === 1 ? 'chest' : 'chests'}`, col.builds.length && `${col.builds.length} ${col.builds.length === 1 ? 'build' : 'builds'}`, (col.raid || col.qr) && 'raid haul', col.exped && 'expedition'].filter(Boolean) as string[];
   const gather = extra.length > 0; // patrol alone is collected by the Patrol button itself
   const d0 = rollDay(), taskBadge = !d0.paid && dailyAllDone();
-  const pr = patrolRate(), haul = [ph.gold && `${ph.gold} gold`, ph.dust && `${ph.dust} dust`].filter(Boolean).join(' and ');
+  const haul = [ph.gold && `${ph.gold} gold`, ph.dust && `${ph.dust} dust`].filter(Boolean).join(' and ');
   const left: RsSide[] = first ? [] : [
     gather ? { key: 'collect', label: 'Collect', icon: img('ic-hold-sm', '', ''), badge: true, ember: true, aria: `Collect all: ${[haul, ...extra].filter(Boolean).join(', ')}` }
       : { key: 'patrol', label: 'Patrol', icon: img('ic-hold-sm', '', ''), ring: Math.min(1, ph.ms / patrolMax()), aria: `Patrol: ${haul || 'nothing yet'} gathered. Fills for up to ${Math.round(patrolMax() / 3600_000)} hours. Tap to collect` },
-    { key: 'quick', label: 'Quick', icon: rsPic('quick'), aria: `Quick patrol: ${RUN_COST} energy for one hour of patrol, ${pr.gold} gold and ${pr.dust} dust` },
+    { key: 'quick', label: 'Quick', icon: rsPic('quick'), aria: `Quick patrol: ${RUN_COST} energy for ${QUICK_PATROL / 3600_000} hours of patrol at once` },
     { key: 'tasks', label: 'Tasks', icon: rsPic('tasks'), badge: taskBadge, aria: `Daily tasks${taskBadge ? ', reward ready' : ''}` },
   ];
   const modes: RsSide[] = first ? [] : [
@@ -1016,7 +1016,7 @@ function quickPatrol() {
     closeModal(m); if (!spendEnergy(RUN_COST)) { energySheet(); return; }
     capGold(full); S.gold += g; S.dust = (S.dust ?? 0) + du; save(); sfx('coin'); track('quick_patrol', { gold: g });
     render(); toast('The patrol is back', 'ok', { gains: gainsOf(g, du) });
-  });
+  }, { once: true });
   requestAnimationFrame(() => m.querySelector<HTMLElement>('[data-ok]')?.focus({ preventScroll: true }));
 }
 // ---------- Hold the Rift ----------
@@ -1119,7 +1119,8 @@ let holdRunning = false;
 /** v47: the page closed in the middle of a run. Once a day the energy comes back. */
 function cutRun() {
   const hs = holdState(); if (!hs.openRun) return; delete hs.openRun;
-  if (hs.cutBack !== dayKey()) { hs.cutBack = dayKey(); addEnergy(RUN_COST); setTimeout(() => toast(`Your last run was cut off. Its ${RUN_COST} energy is back.`, 'ok'), 1500); }
+  if (hs.cutBack !== dayKey()) { hs.cutBack = dayKey(); addEnergy(RUN_COST);
+    const tell = () => { if (document.querySelector('.title, .story-play, .modal')) setTimeout(tell, 1000); else toast(`Your last run was cut off. Its ${RUN_COST} energy is back.`, 'ok'); }; setTimeout(tell, 1500); }
   save();
 }
 async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: 'delve' | 'hold' | 'deep' = 'delve') {
@@ -1440,7 +1441,7 @@ raidInit({ render, go, modal, closeModal, toast, buzz, gainXp, top3, heroPower, 
 // ---------- clock ----------
 function tick() {
   // v47: a new point of energy redraws the purse alone; only the two screens that spend it are drawn again
-  if (tickEnergy() && !document.querySelector('.modal, .holdrun')) { save(); if (tab === 'rift' || tab === 'home') render(); else { const p = document.querySelector('.en-chip'); if (p) { p.outerHTML = energyPill(); document.querySelector<HTMLElement>('.en-chip')!.onclick = () => energySheet(); } } }
+  if (tickEnergy() && !document.querySelector('.modal, .holdrun')) { save(); if (tab === 'rift' || tab === 'home') render(); else { const p = document.querySelector('.en-chip'); if (p) { const held = document.activeElement === p; p.outerHTML = energyPill(); const q = document.querySelector<HTMLElement>('.en-chip')!; q.onclick = () => energySheet(); if (held) q.focus({ preventScroll: true }); } } }
   document.querySelectorAll<HTMLElement>('.btag.timer').forEach(e => { const left = +e.dataset.ends! - Date.now(); if (left <= 0 && !document.querySelector('.modal')) render(); else if (e.classList.contains('cbar')) { e.querySelector('b')!.textContent = fmtTime(Math.max(0, left)); e.querySelector('i')!.style.width = `${Math.max(2, Math.min(100, 100 * (1 - left / +e.dataset.total!)))}%`; } else e.textContent = fmtTime(Math.max(0, left)); });
   // v46: whoever comes home says so with a button that does the thing; a notice never asks for a tap somewhere else
   if (!document.querySelector('.title, .story-play, .holdrun')) {
@@ -1633,17 +1634,20 @@ async function openResChest() {
 interface Opened { mouth: { x: number; y: number } | null; end(): void }
 function chestCeremony(tiers: { name: string; color: string; w: number }[], rar: number, kind: ChestKind): Promise<Opened> {
   const ov = document.createElement('div'); ov.className = `co-ov co-${kind}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening the ${CHEST_NAME[kind].toLowerCase()}`);
-  ov.innerHTML = `<div class="co-bg" aria-hidden="true"></div><div class="co-3d35" aria-hidden="true"></div><p class="co-kind">${CHEST_NAME[kind]}</p><div class="co-stage"><span class="co-rays" aria-hidden="true"></span><span class="co-glow" aria-hidden="true"></span><span class="co-floor" aria-hidden="true"></span>
-    <img class="co-chest co-shut" src="/img/v44/chest-${kind}.webp?v=1" alt=""><img class="co-chest co-open" src="/img/v44/chest-${kind}-open.webp?v=1" alt=""><span class="co-beam" aria-hidden="true"></span></div>
+  ov.innerHTML = `<div class="co-view" aria-hidden="true"><div class="co-bg rm47-pic">${roomPicture('altar')}<div class="co-stage"><span class="co-rays"></span><span class="co-glow"></span>
+    <img class="co-chest co-shut" src="/img/v47/chest-${kind}.webp?v=1" alt=""><img class="co-chest co-open" src="/img/v47/chest-${kind}-open.webp?v=1" alt=""><span class="co-beam"></span></div></div><span class="co-dim"></span><div class="co-3d35"></div></div><p class="co-kind">${CHEST_NAME[kind]}</p>
     <div class="co-foot"><div class="co-reel"></div><p class="co-tier" aria-live="polite"></p></div>`;
+  // From the Temple the view starts exactly on the hall as it was and steps closer; the chest never leaves its altar.
+  const altar = kind === 'hero' ? document.querySelector<HTMLElement>('.vh47 .rm47-pic')?.getBoundingClientRect() : undefined, fromAltar = !!altar; if (fromAltar) ov.classList.add('at');
   document.body.appendChild(ov); app.inert = true;
+  if (altar && !reduced()) { const to = ov.querySelector<HTMLElement>('.co-bg')!.getBoundingClientRect(), k = altar.width / to.width; ov.querySelector<HTMLElement>('.co-view')!.animate([{ transformOrigin: '0 0', transform: `translate(${altar.x - k * to.x}px, ${altar.y - k * to.y}px) scale(${k})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)' }); }
   const st = ov.querySelector<HTMLElement>('.co-stage')!, col = tiers[rar].color;
   ov.style.setProperty('--tc', col);
   const skipFns: (() => void)[] = []; let skipping = false;
   const wait = (ms: number) => new Promise<void>(r => { const t = setTimeout(r, ms); skipFns.push(() => { clearTimeout(t); r(); }); });
   ov.addEventListener('click', () => { skipping = true; skipFns.splice(0).forEach(f => f()); });
   let gone = false;
-  const c3p = import('./chest35').then(m => m.chestStage(ov.querySelector<HTMLElement>('.co-3d35')!, col, kind, reduced())).then(c => { if (gone) { c?.dispose(); return null; } if (c) ov.classList.add('has35'); return c; }).catch(() => null);
+  const c3p = import('./chest35').then(m => m.chestStage(ov.querySelector<HTMLElement>('.co-3d35')!, col, kind, reduced(), ov.querySelector<HTMLElement>('.co-bg'), !fromAltar)).then(c => { if (gone) { c?.dispose(); return null; } if (c) ov.classList.add('has35'); return c; }).catch(() => null);
   const end = () => { gone = true; ov.classList.add('closing'); setTimeout(() => { ov.remove(); c3p.then(c => c?.dispose()); }, 240); };
   // v27e: the rolled rarity sets the size of the moment (0 Common .. 4 Legendary); ?colv=N previews one, look only.
   const lvl = +(new URLSearchParams(location.search).get('colv') ?? Math.max(0, TIER_COLOR.indexOf(col)));
@@ -1653,7 +1657,7 @@ function chestCeremony(tiers: { name: string; color: string; w: number }[], rar:
     if (!c3) { gone = true; ov.classList.add('flat'); }
     if (reduced()) { ov.classList.add('open'); tier.textContent = tiers[rar].name; c3?.open(lvl); c3?.settle(); await new Promise(r => setTimeout(r, 700)); }
     else {
-      sfx('drop'); await wait(620);
+      if (!fromAltar) sfx('drop'); await wait(fromAltar ? 350 : 620);
       for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); c3?.knock(i); sfx('bolt'); buzz(30 + i * 20); await wait(380 - i * 50); }
       const ms = skipping ? 200 : 1900, reel = spinReel(ov.querySelector<HTMLElement>('.co-reel')!, tiers, rar, ms); c3?.build(ms); if (!skipping) sfx('dial');
       ov.addEventListener('click', () => ov.querySelector<HTMLElement>('.rl')?.click(), { once: true });
@@ -1675,7 +1679,7 @@ function lootSheet(k: ChestKind, o: Opened, html: string, goTo?: Tab, then?: () 
   const m = modal(`<div class="loot35 l-${k}">${html}</div>`); m.classList.add('loot-m'); let closed = false; const close = (then: () => void) => { if (closed) return; closed = true; closeModal(m); o.end(); then(); };
   m.querySelector('#ok')!.addEventListener('click', () => close(() => { if (goTo && goTo !== tab) go(goTo); else render(); then?.(); }));
   m.querySelector('#again')?.addEventListener('click', () => close(() => { render(); setTimeout(() => openChest(k), 300); }));
-  requestAnimationFrame(() => requestAnimationFrame(() => m.querySelector<HTMLElement>('#ok')?.focus({ preventScroll: true })));
+  requestAnimationFrame(() => requestAnimationFrame(() => m.querySelector<HTMLElement>('.lt-go .primary')?.focus({ preventScroll: true })));
   const tiles = [...m.querySelectorAll<HTMLElement>('.lt')];
   if (reduced()) return m;
   const from = o.mouth ?? { x: innerWidth / 2, y: innerHeight * 0.8 };
@@ -2049,8 +2053,7 @@ setCtx({
 });
 
 const fx = import('./fx');
-render();
-cutRun(); intro();
+cutRun(); render(); intro();
 if (/[?&]howto\b/.test(location.search)) setTimeout(howTo, 900);
 window.setInterval(tick, 250);
 window.setInterval(() => { if ((S.listings ?? []).length && settleSales() && !document.querySelector('.modal, .title, .story-play')) render(); }, 2000);

@@ -91,7 +91,7 @@ export function openRaidSend(heroId?: string) {
   // v47: the four-hour expedition of everyone who stays home, in the same sheet as the raids
   const expedRow = () => { const e = cx().exped(); if (!e.out && !e.bench) return '';
     const left = e.out ? e.out.ends - Date.now() : 0;
-    return `<div class="rd-exp"><span class="ec-what"><b>Expedition</b><small>${e.out ? `${e.out.n} ${e.out.n === 1 ? 'hero' : 'heroes'}, ${left > 0 ? `back in ${fmtLeft(left)}` : 'back with ore and gold'}` : `4 hours, ${e.bench} ${e.bench === 1 ? 'hero' : 'heroes'} outside your squad. They bring ore and gold.`}</small></span>${!e.out ? '<button class="btn sm" data-exp="go">Send</button>' : left <= 0 ? '<button class="btn sm primary" data-exp="take">Collect</button>' : ''}</div>`; };
+    return `<div class="rd-exp"><span class="ec-what"><b>Expedition</b><small>${e.out ? `${e.out.n} ${e.out.n === 1 ? 'hero' : 'heroes'}, ${left > 0 ? `back in <span data-rd-t="${e.out.ends}">${fmtClock(left)}</span>` : 'back with ore and gold'}` : `4 hours, ${e.bench} ${e.bench === 1 ? 'hero' : 'heroes'} outside your squad. They bring ore and gold.`}</small></span>${!e.out ? '<button class="btn sm" data-exp="go">Send</button>' : left <= 0 ? '<button class="btn sm primary" data-exp="take">Collect</button>' : ''}</div>`; };
   const { m, close } = sheet('rd-sheet', 'Send on a raid', body());
   const again = (f?: string) => { redraw(m, body(), f); bindAll(); };
   const timer = setInterval(() => {
@@ -102,7 +102,7 @@ export function openRaidSend(heroId?: string) {
   }, 1000);
   const bindAll = () => {
     m.querySelector('[data-town]')?.addEventListener('click', () => { close(); cx().go('home'); });
-    m.querySelector<HTMLElement>('[data-exp]')?.addEventListener('click', e => { if ((e.currentTarget as HTMLElement).dataset.exp === 'go') { cx().exped().send(); again(); } else { close(); cx().exped().take(); } });
+    m.querySelector<HTMLElement>('[data-exp]')?.addEventListener('click', e => { if ((e.currentTarget as HTMLElement).dataset.exp === 'go') { cx().exped().send(); pickH = pickH.filter(id => !cx().busy(id)); pickR = [...RIFTS].reverse().find(q => q.minPower <= powerOf())?.id ?? RIFTS[0].id; again(); } else { close(); cx().exped().take(); } });
     m.querySelector('[data-map]')?.addEventListener('click', () => { close(); cx().go('map'); });
     m.querySelectorAll<HTMLButtonElement>('[data-collect]').forEach(b => b.onclick = () => { const t = collectRaid(b.dataset.collect!); if (t) { cx().save(); sfx('loot'); cx().toast(t.text, 'epic', { gains: t.gains }); again(); cx().render(); } });
     m.querySelectorAll<HTMLButtonElement>('[data-rh]').forEach(b => b.onclick = () => {
