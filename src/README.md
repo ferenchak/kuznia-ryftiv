@@ -84,6 +84,15 @@ Canon: the Rift's heart beat 10,000 times in the night the capital fell; every b
 - Pictures: `public/img/v54/pw/<id>.webp` and one sheet for the reels, cut by `art-src/powers54/cut.py` from nine painted 2x2 sheets.
 - In a test run `&offer=ring,chain,wyrm` sets the first choice.
 
+## v55: the economy and the arena
+- Seven resources, each with a use and a burn: energy, gold, Rift Dust, ore, key, Laurels, Minisol. `purse55.ts` is the sheet a tap on any of them opens (next step, uses, sources, today's limit).
+- `econ55.ts`: the day's soft limits. Runs pay in full 6 times, half 6 times, then a tenth; raids in full 6 times, then a quarter. Runs are never refused and records always count. Day counters go through `sameDay`/`newDay` in `state.ts`, which only move forward.
+- `exchange55.ts`: gold to Minisol, one way, 200 each for ten a day, 400 for ten more, inside the weekly stock of 500. Minisol pays for the rarest: burning a Mythic (30) or Legendary (100) hero, the fifth flame (300), a Legendary piece (60).
+- Talents: nine, among them building speed, cheaper calls and more fire. Ore can be stoked into a building (30 minutes each, 5 a day) and feeds the Keep's ember.
+- `arena55.ts`: PvP as its own tab. Five counted fights a day against rivals the game leads, Laurels 10/15/25, 3 for a loss, 0 for giving up; the shop is the only place that takes them. Seals add 1 power each, up to 10 a hero.
+- Numbers: `node art-src/balance/sim.mjs` (v55 rules), `v53` for the old ones, `flow` for the purse by day.
+- Minisol is a game number on devnet. Gold and deeds live in the browser, so nothing here may be tied to a token with value before the server counts them.
+
 ## v55: languages
 The game goes on writing English. `src/lang/lang.ts` turns every text that appears into the chosen language before it is painted and keeps the English one next to it, so a switch in the profile works at once. English loads nothing extra; every other language is one file, fetched when it is chosen. A first visit is English unless the browser asks for a finished language; `?lang=de` tries one out.
 - **A new or changed text:** write it in English as always, then run `node src/lang/extract.mjs`. It adds the text to `src/lang/en/`. Translate it in the same file name under every other language; `npm test` names what is missing. A hole is `{0}`, a plural is `{0} {0|foe|foes}` (three forms for uk and pl, two for the others; the form does not print the number, so write `{0}` in front), `{-|…}` takes the number that stands before the text. The full format is in the head of `src/lang/books.mjs`.
