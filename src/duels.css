@@ -2,34 +2,6 @@
 .pw-img { width: 44px; height: 44px; object-fit: contain; flex: none; }
 .holdrun .hr-super img.ic { position: absolute; top: 14px; left: 50%; translate: -50% 0; width: 52px; height: 52px; object-fit: contain; opacity: .55; } .holdrun .hr-super.ready img.ic { opacity: 1; }
 .super .sp-ic.pic { background: none; border: 0; box-shadow: none; width: 48px; height: 48px; } 
-/* Duels (v37). Two fighters face each other over one stone ring: yours stands in cyan light, the rival in rose. Rose means
-   "against you" here and in the hall; nothing else on the screen is rose. */
-.panel.du { width: min(620px, 100vw - 20px); max-height: calc(100dvh - 20px); overflow: auto; padding: 18px 18px 14px; display: grid; gap: 10px; }
-.du-head { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 4px 14px; padding-right: 44px; }
-.du-head h2 { margin: 0; }
-.du-rank { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; font: 500 15px/1.3 var(--ui); color: #c6cbd8; }
-.du-head .du-rank { justify-content: flex-end; } .du-rank b { color: #f2d79a; font-weight: 700; }
-.du-bar { grid-column: 1 / -1; height: 8px; border-radius: 3px; background: #0d1019; box-shadow: inset 0 0 0 1px #ffffff14; overflow: hidden; }
-.du-bar i { display: block; height: 100%; background: linear-gradient(#f2cf86, #c08a3c); }
-.du-ring { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: clamp(190px, 33dvh, 300px); border-radius: 10px; overflow: hidden; isolation: isolate;
-  background: radial-gradient(60% 46% at 25% 96%, #1fb6c955, transparent 70%), radial-gradient(60% 46% at 75% 96%, #ff4f7d4d, transparent 70%), linear-gradient(#10131f, #1c1f2e 62%, #2a2a38 62.4%, #171824); box-shadow: inset 0 0 0 1px #c9a15a66; }
-.du-ring::after { content: ''; position: absolute; left: 50%; top: 8%; bottom: 0; width: 2px; background: linear-gradient(transparent, #c9a15a 30%, #c9a15a 80%, transparent); transform: rotate(9deg); z-index: 1; }
-.du-side { position: relative; min-width: 0; }
-.du-side::before { content: ''; position: absolute; left: 50%; bottom: 56px; width: min(76%, 210px); height: 40px; translate: -50% 0; border-radius: 50%; border: 2px solid var(--dc); box-shadow: 0 0 18px var(--dc), inset 0 0 14px var(--dc); opacity: .8; }
-.du-side.me { --dc: #3fe6ff; } .du-side.foe { --dc: #ff4f7d; }
-.du-3d { position: absolute; inset: 4px 0 34px; display: block; } .du-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.du-cut { position: absolute; left: 50%; bottom: 6px; height: 88%; max-width: 100%; object-fit: contain; translate: -50% 0; } .du-side.foe .du-cut { scale: -1 1; } .du-3d.ready .du-cut { visibility: hidden; }
-.du-name { position: absolute; inset: auto 6px 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 10px; border-radius: 6px; background: #0d1019d9; border-bottom: 2px solid var(--dc); font: 500 14px/1.3 var(--ui); color: #c6cbd8; z-index: 2; }
-.du-name b { color: #fff; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .du-name span { white-space: nowrap; }
-.du-sp { display: flex; align-items: center; gap: 10px; margin: 0; font: 500 15px/1.4 var(--ui); color: #c6cbd8; min-height: 2.8em; } .du-sp b { color: #ffb3c5; }
-.du-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.du-r { display: grid; grid-template-columns: 46px 1fr; gap: 0 8px; align-items: center; text-align: left; padding: 7px; border: 1px solid #ffffff1f; border-radius: 8px; background: #161a26; color: #c6cbd8; font: 500 14px/1.3 var(--ui); cursor: pointer; }
-.du-r .du-face { grid-row: span 3; position: relative; width: 50px; height: 50px; border-radius: 6px; overflow: hidden; background: #0d1019; box-shadow: inset 0 0 0 2px var(--tc); }
-.du-r b { color: #fff; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .du-r small { font-size: 13.5px; } .du-r em { font-style: normal; font-size: 13.5px; color: #f2d79a; }
-.du-r.on { border-color: #ff4f7d; background: #2a1a26; box-shadow: 0 0 0 1px #ff4f7d; } .du-r:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
-.du-win { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; font: 500 15px/1.4 var(--ui); color: #e6e8ef; } .du-key { display: inline-flex; align-items: center; gap: 6px; color: #f2d79a; } .du-key img { width: 22px; height: 22px; object-fit: contain; } .du-key.got { color: #9fe3b8; }
-.du-go { width: 100%; } .du-foot { display: flex; justify-content: center; gap: 8px; } .du-note { margin: 0; text-align: center; font: 500 13.5px/1.4 var(--ui); color: #9aa1b3; }
-.du-res .du-rank { justify-content: center; }
 .holdrun.duel :is(.hr-stats, .hr-roomw, .hr-xp, .hr-lv, .hr-hpn, .hr-boss, .hr-side) { display: none !important; }
 /* the two bars grow from the middle, so the shorter one is the one in trouble */
 .hr-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -37,20 +9,3 @@
 .holdrun.duel .hr-vs { grid-area: vs; } .holdrun.duel .hr-xpw { display: none; }
 .hr-vs b { display: block; font: 700 15px/1.3 var(--ui); color: #c9f7ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; } .hr-vs .rv b { color: #ffc2d0; text-align: right; }
 .hr-vs i { display: block; height: 14px; border-radius: 4px; background: #0d1019e6; box-shadow: inset 0 0 0 1px #ffffff29; overflow: hidden; } .hr-vs u { display: block; height: 100%; margin-left: auto; text-decoration: none; background: linear-gradient(#7df0ff, #1899b5); transition: width .18s ease-out; } .hr-vs .rv u { margin-left: 0; background: linear-gradient(#ff86a3, #d92f5e); }
-@media (max-width: 480px) { .du-r { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 6px 4px; } .du-r .du-face { grid-row: auto; width: 52px; height: 52px; margin-bottom: 4px; } .panel.du { padding: 14px 12px 10px; gap: 8px; } .du-head { gap: 4px 10px; } }
-@media (max-height: 740px) { .du-ring { height: clamp(170px, 32dvh, 230px); } }
-.du-res .haul-grid { display: flex; justify-content: center; } .du-res .htile { flex: 0 0 106px; }
-.modal .panel.du, .modal .panel.du-res, .modal .panel.up-sheet, .up-sheet .panel.panel { scrollbar-gutter: auto; scrollbar-width: thin; }
-@media (max-width: 480px) { .du-r.du-r small { font-size: 14px; } .du-r.du-r small span { display: block; } .du-r small span::first-letter { text-transform: uppercase; } }
-
-/* v37 round 4: the rank road */
-button.du-rank { background: none; border: 0; min-height: 44px; padding: 4px 6px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 4px 10px; font: 500 15px/1.3 var(--ui); color: #c6cbd8; } button.du-rank:hover { background: #ffffff0d; } button.du-rank svg { color: #f2d79a; transition: rotate .2s; } button.du-rank[aria-expanded=true] svg { rotate: 180deg; }
-.du-ranks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .du-ranks[hidden] { display: none; }
-.du-ranks li { display: grid; grid-template-columns: 9em 1fr auto; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px; border-radius: 6px; background: #161a26; font: 500 14.5px/1.3 var(--ui); color: #aeb5c4; } .du-ranks b { color: #e9e4d8; }
-.du-ranks li.got b { color: #aeb5c4; } .du-ranks li.now { background: #3a2f1c; box-shadow: inset 3px 0 #f2cf86; } .du-ranks li.now b { color: #f2d79a; }
-.du-ranks em, .du-up em { font-style: normal; font-weight: 700; color: #f2d79a; display: inline-flex; align-items: center; gap: 4px; } .du-ranks img, .du-up img { width: 20px; height: 20px; object-fit: contain; } .du-ranks li.got em { color: #7ee0a8; font-weight: 500; }
-.du.ranks > :not(.du-head, .du-ranks, .x) { display: none; }
-.du-up { display: grid; justify-items: center; gap: 4px; padding: 12px; border-radius: 8px; background: #3a2f1c; box-shadow: inset 0 0 0 1px #c9a15a; color: #e9e4d8; font: 500 15px/1.4 var(--ui); } .du-up b { font: 700 20px/1.1 var(--display); color: #f2d79a; } .du-up span { display: inline-flex; align-items: center; gap: 8px; }
-@media (max-width: 480px) { .du-ranks li { grid-template-columns: 1fr auto; gap: 0 8px; } .du-ranks li span { grid-row: 2; } .du-ranks li em { grid-row: span 2; } }
-.du-ranks li.du-rk { display: block; min-height: 0; background: none; padding: 2px 0 4px; } .du-ranks span.got { color: #7ee0a8; font-weight: 500; } .du-ranks li.got :is(img, i) { opacity: .6; }
-.du-r small i { font-style: normal; white-space: pre; } @media (max-width: 480px) { .du-r small i { display: none; } }

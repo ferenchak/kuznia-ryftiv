@@ -97,7 +97,8 @@ import { dayOver, hires } from './hire';
 import { openPost, postLine, postOf, postRow, postsInit, works } from './posts';
 import { relicReady, relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
 import { twistOf } from './twists';
-import { openDuels, duelResult, duelBegins, duelState, PAID_WINS, type Rival, type DuelDeps } from './duels';
+import { duelBegins, type Rival } from './duels';
+import { arenaView, bindArena, counts, fightResult, lookOn, sealPower, type ArenaDeps } from './arena55';
 import { addLight, myRank, nextPlace, seasonOpen, seasonResult, seasonStar, winGlass, tributeReady } from './season';
 import { refreshSheet } from './grid';
 
@@ -116,10 +117,10 @@ function gainXp(kind: keyof typeof XP_FOR) {
 const keyCount = () => S.keys + (S.bkeys ?? 0);
 // v13: all three can be done inside runs (rooms and offers) plus one strike at the Furnace.
 // v51: a pool of nine. Each day has one task of the Rift, one of a fight elsewhere and one of the workshop, and only from places that are open.
-interface Task { k: string; n: number; t: string; kind: 0 | 1 | 2; /** where it is done */ to: Tab | 'duel' | 'endless' | 'raid'; open?: () => boolean }
+interface Task { k: string; n: number; t: string; kind: 0 | 1 | 2; /** where it is done */ to: Tab | 'endless' | 'raid'; open?: () => boolean }
 const TASKS: Task[] = [
   { k: 'rooms', n: 30, t: 'Clear 30 rooms', kind: 0, to: 'rift' }, { k: 'elite', n: 4, t: 'Clear 4 elite rooms', kind: 0, to: 'rift' }, { k: 'mini', n: 2, t: 'Beat 2 guardians of any rank', kind: 0, to: 'rift' },
-  { k: 'duel', n: 1, t: 'Win a duel', kind: 1, to: 'duel' }, { k: 'waves', n: 10, t: 'Hold 10 Endless waves', kind: 1, to: 'endless', open: () => endlessOpen() }, { k: 'raid', n: 1, t: 'Bring a raid home', kind: 1, to: 'raid', open: () => bl('gate') > 0 },
+  { k: 'duel', n: 1, t: 'Win a duel', kind: 1, to: 'arena' }, { k: 'waves', n: 10, t: 'Hold 10 Endless waves', kind: 1, to: 'endless', open: () => endlessOpen() }, { k: 'raid', n: 1, t: 'Bring a raid home', kind: 1, to: 'raid', open: () => bl('gate') > 0 },
   { k: 'forge', n: 1, t: 'Forge 1 item', kind: 2, to: 'forge' }, { k: 'lvl', n: 1, t: 'Raise a hero by a level', kind: 2, to: 'squad', open: () => isOpen('squad') && S.heroes.some(h => (h.lvl ?? 1) < lvlCap()) }, { k: 'chest', n: 1, t: 'Open a chest', kind: 2, to: 'chests', open: () => canOpenKind('hero') || canOpenKind('gear') || canOpenKind('res') },
 ];
 /** Today's three, picked once a day. */
@@ -161,7 +162,7 @@ const GROW = [2, 3, 4, 6, 8];
 const growOf = (h: { rarity: number }) => GROW[h.rarity] ?? 2;
 const foundArm = (i: { cls?: HeroClass; rarity: Rarity }) => { if (!i.cls) return false; const k = armKey(i.cls, i.rarity); if ((S.arms ??= []).includes(k)) return false; S.arms.push(k); return true; };
 // v16: stat steps add +1 power each, gear levels add to the item's power (upgrades.ts).
-const heroPower = (h: Hero) => h.base + (TIER_POW[h.rarity] ?? 0) + growOf(h) * ((h.lvl ?? 1) - 1) + heroStats(h).power + relicPower() + ARM_BONUS * foundArms(S.arms, h.cls) + (S.ember ?? 0) + flamePower(h) + Math.round(Object.values(h.gear ?? {}).reduce((a, id) => { const it = S.items.find(i => i.id === id); return a + (it ? itemPower(it) : 0); }, 0) * (h.hid === 'bor' ? 1.1 : h.hid === 'zoryana' ? 1.2 : 1));
+const heroPower = (h: Hero) => h.base + (TIER_POW[h.rarity] ?? 0) + growOf(h) * ((h.lvl ?? 1) - 1) + heroStats(h).power + relicPower() + ARM_BONUS * foundArms(S.arms, h.cls) + (S.ember ?? 0) + sealPower(h.id) + flamePower(h) + Math.round(Object.values(h.gear ?? {}).reduce((a, id) => { const it = S.items.find(i => i.id === id); return a + (it ? itemPower(it) : 0); }, 0) * (h.hid === 'bor' ? 1.1 : h.hid === 'zoryana' ? 1.2 : 1));
 // Away: on the expedition or on a sent raid (raids.ts). Away heroes skip runs, the raid squad and the market.
 const onExped = (id: string) => !!S.exped?.heroes.includes(id) || onRaid(id) || isLent(id);
 const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === h.id) && !onExped(h.id) && !postOf(h.id)).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
@@ -245,7 +246,7 @@ function renderInner() {
   // Only the active tab shows its label; every tab carries an aria-label. Locked tabs (new saves) stay in place as dim locks.
   const arrived = dockTab !== tab; dockTab = tab; // the arch rises only when the player changes place, not on every redraw
   const dockBtn = (t: Tab, label = TAB_NAME[t]) => { const on = t === tab, open = isOpen(t);
-    return `<button ${t === 'home' ? 'id="hold"' : `data-tab="${t}"`} class="dt${on ? ' on' : ''}${on && arrived ? ' in' : ''}${open ? '' : ' shut'}" ${on ? 'aria-current="page"' : ''} ${open ? `aria-label="${t === 'home' ? 'Town, your base' : label}${t === dotOn ? `. ${dotWhy(t)}` : ''}"` : `aria-disabled="true" aria-label="${label}, locked. ${UNLOCK_WHY[t as Gated]} to open it"`}>${on ? DOCK_ARCH : ''}<i class="dt-ic"><img src="/img/v44/dock-${DOCK_IC[t]}.webp?v=1" alt="" width="60" height="60" draggable="false">${open ? dot(t) : `<b class="dt-lock">${svg(ICON.lock, 13)}</b>`}</i><span aria-hidden="true">${label}</span></button>`; };
+    return `<button ${t === 'home' ? 'id="hold"' : `data-tab="${t}"`} class="dt${on ? ' on' : ''}${on && arrived ? ' in' : ''}${open ? '' : ' shut'}" ${on ? 'aria-current="page"' : ''} ${open ? `aria-label="${t === 'home' ? 'Town, your base' : label}${t === dotOn ? `. ${dotWhy(t)}` : ''}"` : `aria-disabled="true" aria-label="${label}, locked. ${UNLOCK_WHY[t as Gated]} to open it"`}>${on ? DOCK_ARCH : ''}<i class="dt-ic"><img src="/img/${t === 'arena' ? 'v55' : 'v44'}/dock-${DOCK_IC[t]}.webp?v=1" alt="" width="60" height="60" draggable="false">${open ? dot(t) : `<b class="dt-lock">${svg(ICON.lock, 13)}</b>`}</i><span aria-hidden="true">${label}</span></button>`; };
   const lead = top3()[0];
   const backTo: Tab = 'home';
   app.innerHTML = `
@@ -263,8 +264,8 @@ function renderInner() {
     </div>
   </header>
   ${VIEW_ROOM[tab] ? roomBg(VIEW_ROOM[tab]!) : ''}
-  <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: () => profileView(top3()[0]), map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView }[tab]()}</main>
-  <nav class="dock d31" aria-label="Main"><div class="d31-in">${dockBtn('market', 'Market')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}${dockBtn('home', 'Town')}${dockBtn('forge')}${dockBtn('chests', 'Temple')}</div></nav>`;
+  <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: () => profileView(top3()[0]), map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView, arena: () => arenaView(ARENA) }[tab]()}</main>
+  <nav class="dock d31" aria-label="Main"><div class="d31-in">${dockBtn('arena')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}${dockBtn('home', 'Town')}${dockBtn('forge')}${dockBtn('chests', 'Temple')}</div></nav>`;
   bind();
   const goldEl = document.getElementById('gold'); if (goldEl && S.gold !== lastGold) countUp(goldEl, lastGold, S.gold);
   lastGold = S.gold;
@@ -283,7 +284,7 @@ function countUp(el: HTMLElement, from: number, to: number) {
 // ---------- v13: unlock over time ----------
 // New saves (flags.gate) open the screens one by one as the player meets them; saves from before v13 see everything.
 type Gated = 'squad' | 'forge' | 'chests' | 'home';
-const UNLOCK_WHY: Partial<Record<Tab, string>> = { squad: 'Reach room 5 on floor 1, or play three runs', forge: 'Bring ore back from a run', chests: 'Win your first chest', home: 'Drive back the first guardian in room 10', map: 'Drive back the first guardian in room 10', market: 'Drive back the first guardian in room 10' };
+const UNLOCK_WHY: Partial<Record<Tab, string>> = { arena: 'Finish your first run in the Rift', squad: 'Reach room 5 on floor 1, or play three runs', forge: 'Bring ore back from a run', chests: 'Win your first chest', home: 'Drive back the first guardian in room 10', map: 'Drive back the first guardian in room 10', market: 'Drive back the first guardian in room 10' };
 const newlyOpen: Tab[] = [];
 let holdingToasts = false; // true while a run's result is on screen
 function unlockNow(t: Gated) {
@@ -293,6 +294,7 @@ function unlockNow(t: Gated) {
 }
 function isOpen(t: Tab): boolean {
   if (!S.flags.gate) return true;
+  if (t === 'arena') { if (!S.hold?.runs) return false; if (!S.flags['u-arena']) { S.flags['u-arena'] = true; newlyOpen.push(t); save(); } return true; } // v55
   if (t === 'market') return placeOpen('market'); // v27: the shop sits in the dock from the start; v50: a new guild meets it in the Town first
   if (t === 'map') return isOpen('home') && placeOpen('gate');
   if (!['squad', 'forge', 'chests'].includes(t) || S.flags[`u-${t}`]) return true;
@@ -361,13 +363,13 @@ function takeOre(el: El, r: Rarity, n: number) { for (let x = r; x <= 3 && n > 0
 interface Gate { ok: boolean; why: string }
 // ---------- v6: identity, building stages ----------
 /** side shortcuts drawn with the dock icons (art-src/plaza/icons_side.py) */
-const SIDE_IC: Record<string, string> = { Gifts: 'gift', Upgrades: 's-upgrades', Grow: 'r-hammer', Story: 'r-book', Galaxy: '1' };
-const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'rift', home: 'town', squad: 'heroes', forge: 'forge', chests: 'temple', market: 'shop' };
+const SIDE_IC: Record<string, string> = { Gifts: 'gift', Upgrades: 's-upgrades', Grow: 'r-hammer', Story: 'r-book', Galaxy: '1', Market: 'dock-shop' };
+const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'rift', home: 'town', squad: 'heroes', forge: 'forge', chests: 'temple', arena: 'arena' };
 /** the lit tab stands in a pointed arch, like the ones round the Keep, with the Rift behind it */
 const DOCK_ARCH = '<svg class="dt-arch" viewBox="0 0 84 112" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dt-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a9db0"/><stop offset=".55" stop-color="#1d5a6b"/><stop offset="1" stop-color="#112f3b"/></linearGradient></defs><path class="a0" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64z"/><path class="a1" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64"/><path class="a2" d="M12 114V52c0-20 16-32 30-41 14 9 30 21 30 41v62"/></svg>';
 let dockTab: Tab | null = null;
-const DOCK_TABS: Tab[] = ['market', 'rift', 'home', 'squad', 'forge', 'chests'];
-const VIEW_ROOM: Partial<Record<Tab, Room>> = { squad: 'heroes', market: 'market', profile: 'guild', book: 'guild', story: 'guild', faq: 'guild', relics: 'guild', map: 'guild', forge: 'forge' };
+const DOCK_TABS: Tab[] = ['arena', 'rift', 'home', 'squad', 'forge', 'chests'];
+const VIEW_ROOM: Partial<Record<Tab, Room>> = { squad: 'heroes', market: 'market', arena: 'arena', profile: 'guild', book: 'guild', story: 'guild', faq: 'guild', relics: 'guild', map: 'guild', forge: 'forge' };
 const stageOf = (l: number) => l >= 7 ? 3 : l >= 4 ? 2 : 1;
 const STAGE_NAME: Record<BId, string[]> = {
   keep: ['a watch keep', 'a walled keep', 'a crystal citadel'], furnace: ['an open hearth', 'a smithy', 'a foundry'],
@@ -826,7 +828,7 @@ function warmNext() {
     else { void import('./chest35').then(m => m.warmChest()).catch(() => {}); void keepPicture(roomSrc('altar', innerWidth >= innerHeight)); for (const k of ['hero', 'gear', 'res']) for (const s of ['', '-open']) void keepPicture(`/img/v47/chest-${k}${s}.webp?v=1`); }
   }, 700); }
   // once the first screen stands, the other halls one by one
-  if (!warmed.has('halls')) { warmed.add('halls'); setTimeout(async () => { const wide = innerWidth >= innerHeight; void import('./forge3d').catch(() => {}); for (const r of ['rift', 'temple', 'heroes', 'forge', 'market', 'guild'] as Room[]) await keepPicture(roomSrc(r, wide)); await keepPicture('/img/v44/forge/still.webp?v=1'); }, 3500); }
+  if (!warmed.has('halls')) { warmed.add('halls'); setTimeout(async () => { const wide = innerWidth >= innerHeight; void import('./forge3d').catch(() => {}); for (const r of ['rift', 'temple', 'heroes', 'forge', 'arena', 'market', 'guild'] as Room[]) await keepPicture(roomSrc(r, wide)); await keepPicture('/img/v44/forge/still.webp?v=1'); }, 3500); }
 }
 const LAND_ART = ['/img/v45/land-south.webp?v=2', '/img/v45/land-far.webp?v=2', '/img/v45/land-far.webp?v=2'];
 const runGo = (label = 'Start a run') => ({ label, run: () => go('rift') });
@@ -868,7 +870,7 @@ function growNow() {
   if (hs.depth < LAST_WORLD) add({ art: '/img/v44/dock-rift.webp?v=1', name: `Floor ${hs.depth + 1}`, what: `${FLOORS[hs.depth]}. Better ore and more gold`, at: `Clear floor ${hs.depth}, or reach room ${REACH_OPEN} three times`, have: Math.max(((hs.rooms ?? {})[hs.depth] ?? 0) / floorRooms(false), (hs.r8?.[hs.depth] ?? 0) / 3) * 100, need: 100, go: runGo('Run') });
   add(!deepOpen() && { art: '/img/v44/ri-deep.webp?v=1', name: 'Deep run', what: '50 rooms, two supply chests at the end', at: 'Clear floor 1' });
   add(!endlessOpen() && { art: '/img/v44/r-glass.webp?v=1', name: 'Endless', what: 'Waves without an end, prizes every week', at: 'Clear floor 2' });
-  add(isOpen('chests') && !canOpenKind('hero') && { art: '/img/v44/chest-hero-s.webp?v=1', name: 'Hero chest', what: 'Guild keys come from guild levels, daily tasks and three duel wins a day', at: `${Math.min(heroKeys(), S.bkeys ?? 0)} of ${heroKeys()} Guild keys`, have: S.bkeys ?? 0, need: heroKeys() });
+  add(isOpen('chests') && !canOpenKind('hero') && { art: '/img/v44/chest-hero-s.webp?v=1', name: 'Hero chest', what: 'Guild keys come from guild levels, daily tasks and the arena shop', at: `${Math.min(heroKeys(), S.bkeys ?? 0)} of ${heroKeys()} Guild keys`, have: S.bkeys ?? 0, need: heroKeys() });
   growSheet({ goal: goalNow(), town, rift, wells: wells() });
 }
 function landNext() {
@@ -1043,7 +1045,7 @@ function riftView() {
     { key: 'tasks', label: 'Tasks', icon: rsPic('tasks'), badge: taskBadge, aria: `Daily tasks${taskBadge ? ', reward ready' : ''}` },
   ];
   const modes: RsSide[] = first ? [] : [
-    { key: 'duel', label: 'Duels', icon: rsPic('duel'), aria: 'Duels: fight one rival, hero against hero. No energy needed' },
+    { key: 'duel', label: 'Arena', icon: rsPic('duel'), aria: 'Go to the arena: one hero against one rival. No energy needed' },
     ...(deepOpen() ? [{ key: 'deep', label: 'Deep run', icon: rsPic('deep'), aria: `Deep run: ${floorRooms(false, true)} rooms, far tougher${(holdState().deep ?? 0) ? `, your best is room ${holdState().deep}` : ''}` }] : []),
     ...(endlessOpen() ? [{ key: 'endless', label: 'Endless', icon: rsPic('endless'), aria: 'Endless: waves without an end, with prizes every week' }] : []),
   ];
@@ -1091,7 +1093,7 @@ function bindRiftScreen() {
     hero: () => { holdState().mode = 'delve'; holdStart(); },
     locked: msg => toast(msg),
     side: k => ({ muster: musterSheet, collect: collectAll, patrol: patrolCollect, quick: quickPatrol, gifts: giftSheet, tasks: tasksSheet, raids: () => openRaidSend(), twist: twistSheet,
-      duel: () => openDuels(DUEL), endless: () => { holdState().mode = 'hold'; holdStart(); }, deep: () => { holdState().mode = 'deep'; holdStart(); } } as Record<string, () => void>)[k]?.(),
+      duel: () => go('arena'), endless: () => { holdState().mode = 'hold'; holdStart(); }, deep: () => { holdState().mode = 'deep'; holdStart(); } } as Record<string, () => void>)[k]?.(),
     mountHero: host => { const mu = hero && heroModel(hero); if (mu) stage3d(host, mu, { clip: 'idle', spin: 0, drag: false, tilt: 0.12, zoom: 2.1 }).then(st => { if (st) st.pivot.rotation.y = RV_YAW; }); },
   });
 }
@@ -1178,7 +1180,6 @@ const KIT: Record<HeroClass, { hp: number; spd: number; atk: string }> = {
   scout: { hp: 0.9, spd: 1.15, atk: 'Twin daggers, very fast' },
 };
 // v55: the day's gold limit is gone; runs and raids pay less past the first ones of a day instead (econ55.ts).
-const capGold = (g: number) => g; // duels only, until the arena pays in Laurels
 const weekKey = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localDay(d.getTime()); };
 function holdState() {
   const h = (S.hold ??= { depth: 1, best: {}, day: '', gold: 0, week: '', hearts: 0, keys: 0, runs: 0, r50: true });
@@ -1222,7 +1223,7 @@ const HERO3D: HeroClass[] = ['smith', 'hacker', 'hunter', 'oracle', 'warden', 'm
 // rim of tier colour and the weapon its tier's metal and runes (weapons3d.ts). Common heroes leave it out.
 const heroModel = (h: { cls: HeroClass; hid?: string; rarity?: number; gear?: Record<string, string> }) => HERO3D.includes(h.cls) ? heroUrl(h) + armOf(h) : undefined;
 /** The equipped trade weapon, seen in the hero's hands. */
-const armOf = (h: { gear?: Record<string, string> }) => { const i = h.gear?.weapon && S.items.find(x => x.id === h.gear!.weapon); return i && i.cls ? `&wt=${armTier(i.rarity)}` : ''; };
+const armOf = (h: { gear?: Record<string, string> }) => { const i = h.gear?.weapon && S.items.find(x => x.id === h.gear!.weapon); return (i && i.cls ? `&wt=${armTier(i.rarity)}` : '') + ('id' in h && lookOn() ? '&wl=1' : ''); };
 // Mounts a turning 3D model into host; closeModal disposes it. Resolves null if WebGL or the file fails (the painting stays).
 async function stage3d(host: HTMLElement, url: string, opt: import('./model3d').StageOptions) {
   if (!host) return null;
@@ -1269,7 +1270,7 @@ async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: bool
   try { await holdRunInner(h, depth, practice, tutorial, mode); } finally { holdRunning = false; }
 }
 // v37: a duel. The rival's numbers come from the same rules as a player's hero of that trade and power.
-const DUEL: DuelDeps = { stronger: () => strongerSheet(viewDepth), hero: () => leadHero() as Hero | undefined, pool: () => runPool(), pick: h => { holdState().last = h.id; save(); render(); }, fight: (h, r) => { void duelRun(h as Hero, r); } };
+const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth), hero: () => leadHero() as Hero | undefined, pool: () => runPool(), pick: h => { holdState().last = h.id; save(); render(); }, fight: (h, r) => { void duelRun(h as Hero, r); } };
 const runHero = (h: Hero) => ({ hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + works('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * works('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul, arts: artsOf(h), legend: isLegend(h.hid) ? h.hid : undefined, flames: flamesOf(h), perk: perkOf(S.items.find(i => i.id === (h.gear ?? {}).weapon)) ?? undefined });
 async function duelRun(h: Hero, r: Rival) {
   if (holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('duel_started', { hero: h.hid ?? h.cls, rival: r.hid });
@@ -1277,12 +1278,12 @@ async function duelRun(h: Hero, r: Rival) {
     const { runRift, DUEL_HP } = await import('./rift').catch(() => { toast('The hall did not load. Check your connection and try again.', 'warn'); render(); return { runRift: null, DUEL_HP: 1 }; }); if (!runRift) return;
     await new Promise(f => setTimeout(f, 240)); app.inert = true; duelBegins(r); // the closing sheet has let go of the page by now
     const kit = KIT[r.def.cls], boost = 1 + 0.02 * ((h.lvl ?? 1) - 1) * 0.5;
-    const out = await runRift({ hero: runHero(h), depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, floorName: 'The Oath Ring',
+    const out = await runRift({ hero: runHero(h), depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, floorName: 'The arena',
       duel: { name: r.def.name, hid: r.hid, cls: r.def.cls, art: ART(heroCut({ cls: r.def.cls, hid: r.hid })), tier: r.tier, hp: Math.round((100 + 4 * r.power) * kit.hp * DUEL_HP * boost), atk: (10 + 0.6 * r.power) * 0.55, spd: 235 * kit.spd, sp: r.sp, model: heroModel({ cls: r.def.cls, hid: r.hid, rarity: r.tier }) },
       enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: worldArt(1), hall: hallAt(1) });
     addDeed(h.id, { duels: out.floorCleared ? 1 : 0 });
-    if (out.floorCleared) { if (duelState().today < PAID_WINS) addLight({ duels: 1 }); const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; }
-    app.inert = false; duelResult(h, r, out.floorCleared, out.seconds, DUEL, capGold);
+    if (out.floorCleared) { if (counts()) addLight({ duels: 1 }); const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; }
+    app.inert = false; fightResult(h, r, out.floorCleared, out.seconds, ARENA);
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
 }
 /** v37: a hero's superpower, tried out on foes that keep coming. Costs nothing, pays nothing. */
@@ -1553,8 +1554,8 @@ function tasksSheet() {
 }
 /** Every task takes the player to where it is done. */
 function taskGo(k: string) {
-  const to = TASKS.find(t => t.k === k)?.to ?? 'rift'; sfx('tap'); if (k === 'chest' && !canOpenKind('hero')) { showInventory(); go('squad'); return; } go(to === 'duel' || to === 'endless' ? 'rift' : to === 'raid' ? 'home' : to);
-  if (to === 'duel') setTimeout(() => openDuels(DUEL), 260); else if (to === 'endless') setTimeout(() => { holdState().mode = 'hold'; holdStart(); }, 260); else if (to === 'raid') setTimeout(() => (gateWaits() ? gateTap() : openRaidSend()), 260);
+  const to = TASKS.find(t => t.k === k)?.to ?? 'rift'; sfx('tap'); if (k === 'chest' && !canOpenKind('hero')) { showInventory(); go('squad'); return; } go(to === 'endless' ? 'rift' : to === 'raid' ? 'home' : to);
+  if (to === 'endless') setTimeout(() => { holdState().mode = 'hold'; holdStart(); }, 260); else if (to === 'raid') setTimeout(() => (gateWaits() ? gateTap() : openRaidSend()), 260);
 }
 function claimTasks() {
   const d = rollDay(); if (d.paid || !dailyAllDone()) return; d.paid = true;
@@ -1723,7 +1724,7 @@ function addChests(n: number) { for (let i = 0; i < n; i++) { S.chests++; if (rn
 const canOpenKind = (k: ChestKind) => k === 'hero' ? heroCh() > 0 : (S.bkeys ?? 0) > 0 && (k === 'gear' ? gearCh() : resCh()) > 0;
 const CHEST_NAME: Record<ChestKind, string> = { hero: 'Hero chest', gear: 'Gear chest', res: 'Resource chest' };
 // v28: the Inventory's sheets ask for a supply chest to open through this event (inventory.ts cannot reach openChest).
-document.addEventListener('rf-open', e => { if ((e as CustomEvent<string>).detail === 'duel') openDuels(DUEL); else tasksSheet(); });
+document.addEventListener('rf-open', e => { if ((e as CustomEvent<string>).detail === 'duel') go('arena'); else tasksSheet(); });
 document.addEventListener('rf-supply', e => { const d = (e as CustomEvent<string>).detail, k = (d === 'any' ? (['gear', 'res'] as ChestKind[]).find(canOpenKind) : d) as ChestKind | undefined;
   if (k && canOpenKind(k)) setTimeout(() => openChest(k), 240); else toast((S.bkeys ?? 0) > 0 ? 'No supply chest yet. Guardians in the Rift drop them.' : 'You need a Guild key. Daily tasks, guild levels and deep runs give them.'); });
 async function openChest(kind: ChestKind | boolean = 'res') {
@@ -2163,7 +2164,7 @@ warmNext();
 }
 // v16 screens hook: wire the Market, Heroes/Inventory and Vault views, the Neighbours button, and refresh an open sheet.
 function bindV16() {
-  bindMarket(app); bindHeroes(app); bindVault(app); bindRelics(app); refreshSheet();
+  bindMarket(app); bindHeroes(app); bindVault(app); bindRelics(app); if (tab === 'arena') bindArena(app, ARENA); refreshSheet();
   // p10 r11: the Story chapter list jumps to a chapter
   app.querySelectorAll<HTMLButtonElement>('[data-story]').forEach(b => { b.onclick = () => openStory(b.dataset.story!); });
   document.getElementById('q-nb')?.addEventListener('click', () => { sfx('tap'); openGalaxy(); });

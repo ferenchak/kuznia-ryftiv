@@ -21,6 +21,7 @@ export interface State extends EconState {
   /** v52: heroes gone for good, and how many of them carried a pool number, by the rarity they were drawn at */ ash?: { n: number; nums: number[] };
   /** v53 (ledger.ts): the guild's own key and what the devnet record said */ seal?: { x: string; y: string; d: string }; rec?: import('./ledger').Rec;
   /** v53 (calling.ts): heroes called since then, and three who answered and wait for the choice */ called?: number; call?: { c?: { id: string; t: Tier; ns: number[] } };
+  /** v55 (arena55.ts): won only in the arena */ laurels?: number; /** arena seals by hero id, +1 power each */ seals?: Record<string, number>; /** today's fights and the arena shop */ ar?: import('./arena55').ArenaState;
   /** v53 (muster.ts) */ muster?: import('./muster').MusterSave;
   /** v53 (posts.ts): who keeps which building, and since when */ posts?: Partial<Record<BId, { h: string; at: number }>>;
   v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
@@ -30,7 +31,6 @@ export interface State extends EconState {
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
   bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number; /** v55 (exchange55.ts): gold turned into Minisol today */ d?: string; n?: number };
   /** v55 (econ55.ts): runs, raids and stokes of a day */ runsDay?: { d: string; n: number }; raidsDay?: { d: string; n: number }; stokeDay?: { d: string; n: number };
-  /** v55, the arena (arena55.ts) */ laurels?: number; seals?: Record<string, number>;
   /** before v36: one set of gear for the whole guild (now Hero.gear) */ kit?: Record<string, string>; /** v36: trade weapons found so far, armKey() */ arms?: string[]; relics?: Record<number, [number, number]>;
   /** v21 build anywhere: where the player put each building on the shard (island units). */
   town?: { pos?: Record<string, [number, number]> };

@@ -7,6 +7,7 @@ export interface CItem { id: string; name: string; slot: string; rarity: Rarity;
 export interface CListing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
 export interface COffer { id: string; hero: CHero; price: number; guild: string }
 export interface CState {
+  /** v55 (arena55.ts): won only in the arena */ laurels?: number; /** arena seals by hero id, +1 power each */ seals?: Record<string, number>; /** today's fights and the arena shop */ ar?: import('./arena55').ArenaState;
   wallet: string | null; gold: number; dust?: number; mats: Record<string, number>; hearts: number;
   heroes: CHero[]; items: CItem[]; scrolls: string[]; found: Record<string, { by: string; at: number }>;
   arms?: string[]; chests: number; gearCh?: number; hchest?: number; called?: number; betaChest: boolean; keys: number; keysBought: number; bkeys?: number; pool: number[];
