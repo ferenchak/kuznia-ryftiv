@@ -1,0 +1,56 @@
+/* ---------- v53: one of ten thousand ----------
+   PLAN  night #0b0d14, bone #ece3d0, seal gold #ffc247, old brass #b98d47, rift light #3fe6ff (focus and light), ash #8b8792.
+         Almendra for names and for the number, Exo 2 for the rest. The seal is the one bold thing; everything near it is quiet.
+   One great moment: the number struck into the hero (reveal53.ts). Nothing else here moves by itself. */
+.casting { opacity: 0 !important; }
+.seal53 { display: block; flex: none; color: #fff3d8; }
+
+/* the Temple floor: three answer, one stays */
+.modal.m-r53.m-r53 { padding: 0; background: #07080d !important; place-items: stretch; z-index: 97; }
+.m-r53 ~ .modal { z-index: 98; } /* the seal sheet and the plate open over it */
+.r53 { --feet: 65dvh; --hh: 51dvh; --side: 40vw; --back: .66; position: relative; width: 100%; height: 100dvh; overflow: hidden; color: #ece3d0; }
+.r53-room { position: absolute; inset: 0; }
+.r53-room img { position: absolute; --ph: max(114dvh, 178vw); height: var(--ph); width: auto; max-width: none; left: 50%; top: calc(var(--feet) - var(--ph) * .85); translate: -50% 0; transition: filter .5s; }
+.r53-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#07080d80, #07080d00 20%, #07080d00 56%, #07080dd9 70%, #07080d 79%); }
+.r53-shaft { position: absolute; left: 50%; top: 0; width: 88vw; max-width: 760px; height: var(--feet); translate: -50% 0; background: linear-gradient(color-mix(in srgb, var(--sh) 22%, #0000), color-mix(in srgb, var(--sh) 9%, #0000) 70%, #0000); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); -webkit-mask: linear-gradient(90deg, #0000 4%, #000 42% 58%, #0000 96%); mask: linear-gradient(90deg, #0000 4%, #000 42% 58%, #0000 96%); }
+.r53-tag { position: absolute; z-index: 4; top: calc(var(--feet) - 5dvh); display: none; min-height: 44px; min-width: 60px; padding: 0 12px; border: 0; background: none; color: #ddd6c8; font: 500 14px/1.25 var(--ui); text-shadow: 0 0 4px #000, 0 1px 6px #000, 0 0 12px #000; cursor: pointer; } .r53-tag b { display: block; font: 700 16px/1.15 var(--display); color: #fff3d8; } .r53-tag.on { display: block; } .r53-tag.l { left: 0; text-align: left; } .r53-tag.r { right: 0; text-align: right; } .m-r53.chosen .r53-tag { display: none; }
+.r53-floor { position: absolute; inset: 0; touch-action: pan-y; }
+.r53-fig { position: absolute; left: 50%; top: var(--feet); width: min(48vw, 380px); height: var(--hh); padding: 0; border: 0; background: none; cursor: pointer; translate: -50% -100%; transform-origin: 50% 100%; transition: transform .46s cubic-bezier(.3,.1,.2,1), filter .46s; -webkit-tap-highlight-color: transparent; }
+.r53-fig > img, .r53-wave img { position: absolute; left: 50%; bottom: 0; height: 100%; width: auto; max-width: none; translate: -50% 0; pointer-events: none; }
+.r53-fig::before { content: ''; position: absolute; left: 50%; bottom: -3.2%; width: 82%; height: 9%; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, #000000e6, #00000099 50%, #0000); }
+.r53-fig::after { content: ''; position: absolute; left: 50%; bottom: -5%; width: 120%; height: 14%; translate: -50% 0; border-radius: 50%; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--li) 55%, #0000), #0000); opacity: 0; transition: opacity .46s; }
+.r53-fig.front { z-index: 3; filter: brightness(1.06) drop-shadow(0 0 1px #ffe2a680); } .r53-fig.front::after { opacity: .55; }
+.r53-fig.left, .r53-fig.right { z-index: 2; filter: brightness(.62) saturate(.85); }
+.r53-fig.left { transform: translate(calc(var(--side) * -1), -6.5dvh) scale(var(--back)); } .r53-fig.right { transform: translate(var(--side), -6.5dvh) scale(var(--back)); }
+@media (hover: hover) { .r53-fig:not(.front):not(:disabled):hover { filter: brightness(.86); } }
+.r53-fig:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 18px; } .r53-fig.asleep > img { opacity: 0; } .r53-fig.asleep::before, .r53-fig.asleep::after { display: none; }
+.r53-fig:disabled { cursor: default; color: inherit; opacity: 1; }
+.r53-panel { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; top: calc(var(--feet) + 12px); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 18px calc(14px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+.r53-panel h2 { margin: 0; font: 700 32px/1.05 var(--display); letter-spacing: 0; text-transform: none; color: #fff3d8; background: none; -webkit-text-fill-color: currentColor; filter: none; text-shadow: 0 2px 10px #000; text-wrap: balance; }
+.r53-num { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 0; padding: 0 10px 0 0; border: 0; border-radius: 30px; background: none; color: inherit; text-align: left; cursor: pointer; }
+.r53-num span { display: flex; align-items: baseline; gap: 8px; } .r53-num b { font: 700 42px/1 var(--display); color: #ffc247; } .r53-num small { font: 500 16px/1.2 var(--ui); color: #ece3d0; } .r53-num i { font-style: normal; font-weight: 600; }
+.r53-num:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 3px; }
+.r53-panel p { margin: 0; } .r53-line { max-width: 46ch; font: 400 15px/1.4 var(--ui); color: #ddd6c8; min-height: 2.8em; text-wrap: pretty; } .r53-rest { font: 400 13.5px/1.35 var(--ui); color: #a9a4ad; }
+.r53-act { display: flex; gap: 10px; width: min(460px, 100%); margin-top: auto; } .r53-act .btn { min-height: 54px; margin: 0; } .r53-act .primary { flex: 1.7; } .r53-act .ghost { flex: 1; background: #171a24; color: #ece3d0; box-shadow: inset 0 0 0 1px #ffffff38; border: 0; }
+.m-r53.chosen .r53-rest { visibility: hidden; } .m-r53.chosen:not(.strike) .r53-panel { opacity: .45; transition: opacity .3s; }
+
+/* the strike: the eye goes in close, and back out once the seal has landed */
+.r53-room, .r53-floor { transform-origin: 50% 55%; transition: transform .6s cubic-bezier(.4,0,.2,1); } .m-r53.strike:not(.done) :is(.r53-room, .r53-floor) { transform: translateY(8dvh) scale(1.24); }
+.r53-room::after { transition: opacity .5s; } .m-r53.strike:not(.done) .r53-room::after { opacity: .3; }
+.r53-panel.hid { opacity: 0; } .m-r53.dusk .r53-room img { filter: brightness(.38); } .m-r53.lit .r53-room img { filter: brightness(1.15); transition-duration: .12s; }
+.r53-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
+.r53-sign { position: absolute; z-index: 7; pointer-events: none; } .r53-sign svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px #ff9a2e) drop-shadow(0 0 20px #ff7a18b3); }
+.r53-sign path, .r53-sign circle { fill: none; stroke: #ffe6ae; stroke-width: 2.1; stroke-linecap: square; stroke-dasharray: 1; } .r53-sign circle { stroke-width: 1.1; stroke: #ffc247; } .r53-sign path { stroke-linecap: butt; }
+.r53-sign.hot path, .r53-sign.hot circle { stroke: #fff9e8; }
+@property --r53w { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+.r53-wave { position: absolute; inset: 0; display: block; animation: r53w .74s cubic-bezier(.2,.5,.4,1) both; } .r53-wave img { filter: brightness(2.5) saturate(1.25) contrast(.95); -webkit-mask: radial-gradient(circle at 50% 40%, #0000 calc(var(--r53w) - 26%), #000 calc(var(--r53w) - 5%), #0000 var(--r53w)); mask: radial-gradient(circle at 50% 40%, #0000 calc(var(--r53w) - 26%), #000 calc(var(--r53w) - 5%), #0000 var(--r53w)); }
+@keyframes r53w { from { --r53w: 6%; } to { --r53w: 126%; } }
+@media (min-aspect-ratio: 1/1) { .r53 { --feet: 69dvh; --hh: 62dvh; --side: min(27vw, 52dvh); --back: .8; } .r53-tag.r53-tag { translate: -50% 0; text-align: center; left: calc(50% - var(--side)); right: auto; } .r53-tag.r53-tag.r { left: calc(50% + var(--side)); } .r53-room img { --ph: max(118dvh, 62vw); top: calc(var(--feet) - var(--ph) * .87); } .r53-line { min-height: 1.4em; max-width: 70ch; } .r53-panel { gap: 6px; } .r53-act { margin-top: 6px; } .r53-fig.left, .r53-fig.right { filter: brightness(.72) saturate(.9); } }
+@media (max-aspect-ratio: 1/1) and (max-height: 760px) { .r53 { --feet: 58dvh; --hh: 46dvh; } .r53-panel h2 { font-size: 27px; } .r53-num b { font-size: 34px; } .r53-panel { gap: 5px; } }
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) { .r53 { --feet: 92dvh; --hh: 82dvh; --side: 17vw; } .r53-floor { right: 44%; } .r53-panel { left: 56%; top: 0; justify-content: center; } .r53-act { margin-top: 0; } .r53-room::after { background: linear-gradient(90deg, #07080d00 40%, #07080de6 60%); } }
+
+/* how to read a seal */
+.seal-sh { display: grid; gap: 12px; } .seal-big { display: flex; align-items: center; justify-content: center; gap: 22px; } .seal-big b { font: 700 58px/1 var(--display); color: #ffc247; }
+.seal-sh ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; } .seal-sh li { display: flex; align-items: center; gap: 12px; } .seal-sh li span { font: 400 14px/1.35 var(--ui); color: #d9d3c6; } .seal-sh li b { display: block; font: 700 22px/1.1 var(--display); color: #fff3d8; }
+@media (max-width: 420px) { .seal-sh ul { grid-template-columns: 1fr; gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { .r53-fig, .r53-room, .r53-floor, .r53-room img, .r53-room::after { transition: none; } }

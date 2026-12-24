@@ -1,6 +1,9 @@
 // Pictures by name (ART), and the pieces of HTML that show a hero, an item or a material.
 import { elementIcon } from './art';
-import { CLASSES, COMMON_HERO, ELEMENTS, HERO_POOL, TIER, TIER_COLOR, type El, type HeroClass, type Tier } from './data';
+import { castHTML } from './cast';
+import { sealSVG } from './seal';
+import type { Hero } from './state';
+import { CLASSES, COMMON_HERO, ELEMENTS, TIER, TIER_COLOR, type El, type HeroClass, type Tier } from './data';
 /** Text a player typed, made safe to put into HTML. */
 export const esc = (t: string) => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 // Art that was redrawn after launch carries a revision so browsers drop the cached copy.
@@ -17,13 +20,13 @@ export const heroCut = (h: { cls: HeroClass; hid?: string }, sm = true) => `c-${
 export const itemImg = (icon: number, cls = '') => img(`item-${icon}-sm`, cls);
 
 // Collectible hero card. Same painted hero on every tier; the tier changes the backdrop, frame and small details.
-export function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier; src?: string; serial?: number; lockUntil?: number }, power: number, extra = '') {
+export function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity: Tier; src?: string; serial?: number; lockUntil?: number; born?: { t: Tier; n: number } }, power: number, extra = '') {
   const c = CLASSES[h.cls], lockD = h.lockUntil && h.lockUntil > Date.now() ? Math.ceil((h.lockUntil - Date.now()) / 864e5) : 0;
   return `<div class="hcard t${h.rarity} ${extra}" style="--cc:${c.color};--tc:${TIER_COLOR[h.rarity]}">
-    <div class="hc-bg"></div>${img(heroCut(h), 'hc-art', h.name)}
+    <div class="hc-bg"></div>${castHTML(h as Hero, 'small', 'hc-art', h.name)}
     <div class="hc-frame"></div>
     <div class="hc-top"><span class="hc-pow" title="Power">${power}</span><span class="hc-gems" aria-hidden="true">${'<i></i>'.repeat(h.rarity + 1)}</span></div>
-    ${h.src === 'pool' && h.serial ? `<span class="hc-src pool" title="From the fixed pool">#${h.serial} of ${HERO_POOL[h.rarity].toLocaleString('en')}</span>` : h.src === 'guild' ? '<span class="hc-src" title="From a Guild chest: bound, not from the fixed pool">Guild</span>' : ''}
+    ${h.born ? `<span class="tag53 on-card">${sealSVG(h.born.t, h.born.n, 34)}<b>${h.born.n.toLocaleString('en')}</b></span>` : ''}
     ${lockD ? `<span class="hc-lock" title="Drawn from a Hero chest: it can be traded in ${lockD} ${lockD === 1 ? 'day' : 'days'}">Tradable in ${lockD}&nbsp;d</span>` : ''}
     <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}<em>${TIER[h.rarity]}</em></small></div>
   </div>`;
