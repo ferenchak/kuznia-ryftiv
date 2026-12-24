@@ -7,10 +7,11 @@ import { closeBtn, pipsHTML, sheet } from './grid';
 import { chips } from './econ';
 import { lookOf } from './powerfx';
 import { GIFTS, isLegend } from './legends';
-import { faceImg } from './avatars';
 import { openSkills, RAISE_BASE, RAISE_COST, SKILLS, skillsOf, SUPER_STEP, TIER_POW } from './skills';
 import { sfx } from './sound';
-import { passFire, toAsh, underOath } from './flames';
+import { birthOf, roadOf } from './flames';
+import { note } from './chronicle';
+import { postHolders } from './posts';
 import { track } from './analytics';
 
 const LEAD: Record<HeroClass, string> = { smith: 'bor', hacker: 'lira', hunter: 'wren', oracle: 'eos', warden: 'tor', medic: 'olena', scout: 'pylyp' };
@@ -39,57 +40,43 @@ export function skillLine(h: CHero) {
 }
 
 // ---------- raising a hero to the next rarity ----------
-/** v51: who the player chose to use up; empty means the two weakest are proposed. */
-let picked: { id: string; with: string[] } = { id: '', with: [] };
-const eligible = (h: CHero, keep: Set<string>) => G.S.heroes.filter(o => o.id !== h.id && o.rarity === h.rarity && !keep.has(o.id) && !G.listed(o.id) && !G.onExped(o.id) && !underOath(o));
-export const keepers = () => { const keep = new Set(G.top3().map(x => x.id)); keep.add(String((G.S as unknown as { hold?: { last?: string } }).hold?.last ?? '')); return keep; };
+/** Who is never offered to the Pyre: the three strongest, whoever ran last, and whoever keeps a post. */
+export const keepers = () => { const keep = new Set(G.top3().map(x => x.id)); keep.add(String((G.S as unknown as { hold?: { last?: string } }).hold?.last ?? '')); for (const id of postHolders()) keep.add(id); return keep; };
 /** Half of what their levels cost comes back; levels a bought hero came with were not paid for here. */
 export const refundOf = (ms: CHero[]) => ms.reduce((a, m) => { for (let l = m.lvl0 ?? 1; l < (m.lvl ?? 1); l++) { const c = G.lvlCost({ ...m, lvl: l }); a.gold += c.gold / 2; a.dust += c.dust / 2; } return a; }, { gold: 0, dust: 0 });
-/** Who can be used up for it: heroes of the same rarity who are home, not on sale and not among the three strongest. A copy of the same hero is worth two. */
-export function raiseMates(h: CHero): CHero[] {
-  const keep = keepers();
-  const pool = eligible(h, keep), hand = picked.id === h.id ? pool.filter(o => picked.with.includes(o.id)) : []; if (hand.length) return hand;
-  const twin = pool.filter(o => !!h.hid && o.hid === h.hid).sort((a, b) => G.heroPower(a) - G.heroPower(b))[0]; if (twin) return [twin];
-  return pool.sort((a, b) => G.heroPower(a) - G.heroPower(b)).slice(0, 2);
+const gainOf = (h: CHero) => { const to = h.rarity + 1; return TIER_POW[to] - TIER_POW[h.rarity] + RAISE_BASE + (G.growOf({ rarity: to }) - G.growOf(h)) * ((h.lvl ?? 1) - 1); };
+/** What the next rarity asks of this hero, and what is done. Null for a Legendary one and for a hired blade. */
+export function roadTo(h: CHero) {
+  if (h.rarity >= 4 || h.hire) return null; const c = RAISE_COST[h.rarity], r = roadOf(h), S = G.S;
+  const walked = r.halls >= c.halls && r.days >= c.days, pay = S.gold >= c.gold && (S.dust ?? 0) >= c.dust, away = G.onExped(h.id) || G.listed(h.id);
+  return { to: (h.rarity + 1) as Tier, c, r, walked, pay, away, ready: walked && pay && !away };
 }
-const enough = (h: CHero, m: CHero[]) => m.length >= 2 || (m.length === 1 && !!h.hid && m[0].hid === h.hid);
 /** For the "Get stronger" list: what raising brings, when it can be done now. */
-export function raiseReady(h: CHero) {
-  if (h.rarity >= 4 || G.onExped(h.id) || G.listed(h.id)) return null; const c = RAISE_COST[h.rarity], m = raiseMates(h), to = h.rarity + 1; if (!enough(h, m) || G.S.gold < c.gold || (G.S.dust ?? 0) < c.dust) return null;
-  return { gain: TIER_POW[to] - TIER_POW[h.rarity] + RAISE_BASE + (G.growOf({ rarity: to }) - G.growOf(h)) * ((h.lvl ?? 1) - 1), names: m.map(x => shortName(x.name)).join(' and ') };
-}
+export const raiseReady = (h: CHero) => roadTo(h)?.ready ? { gain: gainOf(h) } : null;
+const n = (x: number) => x.toLocaleString('en');
+const step = (have: number, need: number, one: string, what: string) => { const ok = have >= need; return `<li class="${ok ? 'ok' : ''}"><span><b>${what}</b><em>${n(Math.min(have, need))} of ${n(need)}</em></span><i role="img" aria-label="${ok ? 'Done' : `${n(need - have)} ${one} to go`}"><s style="width:${Math.min(100, 100 * have / need)}%"></s></i></li>`; };
 export function raiseHTML(h: CHero) {
-  if (h.rarity >= 4) return ''; const S = G.S, to = (h.rarity + 1) as Tier, c = RAISE_COST[h.rarity], mates = raiseMates(h), ok = enough(h, mates), away = G.onExped(h.id) || G.listed(h.id), pay = S.gold >= c.gold && (S.dust ?? 0) >= c.dust;
-  const learn = list(h).find(s => s.at === to)!, lvl = h.lvl ?? 1, was = G.heroPower(h), will = was + TIER_POW[to] - TIER_POW[h.rarity] + RAISE_BASE + (G.growOf({ rarity: to }) - G.growOf(h)) * (lvl - 1);
-  const back = refundOf(mates), pool = eligible(h, keepers()).sort((a, b) => G.heroPower(a) - G.heroPower(b));
-  const names = mates.map(m => `${shortName(m.name)} (level ${m.lvl ?? 1})`).join(' and ');
-  return `<section class="rz" style="--tc:${TIER_COLOR[to]}" aria-label="Raise to ${TIER[to]}"><h3>Raise to ${TIER[to]}</h3>
-    <p class="rz-w"><span>Power <b>${was}</b> to <b class="up">${will}</b></span><span>Learns <b>${learn.name}</b></span></p>
-    <p class="rz-n">${ok ? `${names} ${mates.length > 1 ? 'are' : 'is'} used up and ${mates.length > 1 ? 'leave' : 'leaves'} the guild. Their gear stays with you${back.gold ? `, and half of their training comes back: ${Math.round(back.gold)} gold and ${Math.round(back.dust)} dust` : ''}.` : `Needs two more ${TIER[h.rarity]} heroes, or one copy of ${shortName(h.name)}. Your three strongest and heroes under oath are never used. Hero chests bring more.`}</p>
-    ${pool.length > 1 ? `<div class="rz-pick" role="group" aria-label="Who is used up">${pool.slice(0, 12).map(o => { const on = mates.some(x => x.id === o.id); return `<button data-mate="${o.id}" aria-pressed="${on}" aria-label="${shortName(o.name)}, level ${o.lvl ?? 1}, power ${G.heroPower(o)}${h.hid && o.hid === h.hid ? ', a copy, counts for two' : ''}">${faceImg(o)}<b>${shortName(o.name)}</b><small>${h.hid && o.hid === h.hid ? 'Copy' : `Level ${o.lvl ?? 1}`}</small></button>`; }).join('')}</div>` : ''}
-    <button class="btn ${ok && pay && !away ? 'primary' : ''}" data-act="raise" ${ok && pay && !away ? '' : 'disabled'}>${away ? 'Away now' : !ok ? `${mates.length} of 2 heroes ready` : 'Raise'} ${chips({ gold: c.gold, dust: c.dust }, { gold: S.gold, dust: S.dust ?? 0 })}</button></section>`;
+  const q = roadTo(h); if (!q) return ''; const { to, c, r } = q, S = G.S, name = shortName(h.name), was = G.heroPower(h), learn = list(h).find(s => s.at === to)!, b = h.born?.t ?? (h as { old?: { t: Tier } }).old?.t ?? (h.src === 'start' ? 0 : to);
+  return `<section class="rz rz53" style="--tc:${TIER_COLOR[to]}" aria-label="The road to ${TIER[to]}"><h3>The road to ${TIER[to]}</h3>
+    <p class="rz-w"><span>Power <b>${was}</b> to <b class="up">${was + gainOf(h)}</b></span><span>Learns <b>${learn.name}</b></span></p>
+    <ul class="rz-road">${step(r.halls, c.halls, 'halls', 'Halls cleared')}${step(r.days, c.days, 'days', 'Days in the Rift')}</ul>
+    <p class="rz-n">${q.walked ? `${name} has walked it. No other hero is needed.` : r.halls >= c.halls ? 'One run a day counts as a day.' : `${name} clears halls by going into the Rift. No other hero is used up.`}${h.road?.[0] ? ` Halls from before the count are reckoned from level: ${n(h.road[0])}.` : ''} ${b < to ? `Born ${TIER[b]}, and that never changes.` : ''}</p>
+    <button class="btn ${q.ready ? 'primary' : ''}" data-act="raise" ${q.ready ? '' : 'disabled'}>${q.away ? 'Away now' : !q.walked ? 'The road is not walked yet' : q.pay ? `Raise ${name}` : S.gold < c.gold ? 'Not enough gold' : 'Not enough dust'} ${chips({ gold: c.gold, dust: c.dust }, { gold: S.gold, dust: S.dust ?? 0 })}</button></section>`;
 }
 /** Right under the level: what the next rarity brings. A tap goes down to the block that does it. */
 export function raiseStrip(h: CHero) {
-  if (h.rarity >= 4) return ''; const S = G.S, to = (h.rarity + 1) as Tier, c = RAISE_COST[h.rarity], m = raiseMates(h), ready = enough(h, m) && S.gold >= c.gold && (S.dust ?? 0) >= c.dust && !G.onExped(h.id) && !G.listed(h.id);
-  return `<button class="rs42 ${ready ? 'ready' : ''}" data-raise-go style="--tc:${TIER_COLOR[to]}"><span>Next rarity: <b>${TIER[to]}</b><small>Learns ${list(h).find(s => s.at === to)!.name}</small></span><em>${ready ? 'Raise now' : 'See how'}</em></button>`;
+  const q = roadTo(h); if (!q) return ''; const { to, c, r } = q, done = Math.min(1, r.halls / c.halls, r.days / c.days);
+  return `<button class="rs42 rs53 ${q.ready ? 'ready' : ''}" data-raise-go style="--tc:${TIER_COLOR[to]};--done:${Math.round(done * 100)}%"><span>Next rarity: <b>${TIER[to]}</b><small>Learns ${list(h).find(s => s.at === to)!.name}</small></span><em>${q.ready ? 'Raise now' : `${Math.floor(done * 100)}% there`}</em></button>`;
 }
 export function bindRaise(m: HTMLElement, h: CHero) {
   m.querySelector<HTMLButtonElement>('[data-raise-go]')?.addEventListener('click', () => { const z = m.querySelector<HTMLElement>('.rz'); z?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); z?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true }); });
   m.querySelector<HTMLButtonElement>('[data-rarity-why]')?.addEventListener('click', () => rarityPage(h.rarity));
-  m.querySelectorAll<HTMLButtonElement>('[data-mate]').forEach(q => q.onclick = () => {
-    const id = q.dataset.mate!, now = raiseMates(h).map(x => x.id), twin = (x: string) => !!h.hid && G.S.heroes.find(o => o.id === x)?.hid === h.hid;
-    picked = { id: h.id, with: now.includes(id) ? now.filter(x => x !== id) : twin(id) ? [id] : [...now.filter(x => !twin(x)).slice(-1), id] };
-    G.render(); m.querySelector<HTMLElement>(`[data-mate="${id}"]`)?.focus({ preventScroll: true });
-  });
   const b = m.querySelector<HTMLButtonElement>('[data-act="raise"]'); if (!b) return;
   b.onclick = () => {
-    const S = G.S, c = RAISE_COST[h.rarity], mates = raiseMates(h); if (h.rarity >= 4 || !enough(h, mates) || S.gold < c.gold || (S.dust ?? 0) < c.dust || G.onExped(h.id)) return;
-    if (!b.dataset.armed) { b.dataset.armed = '1'; b.dataset.with = mates.map(x => x.id).join(); b.textContent = `Tap again: ${mates.map(x => shortName(x.name)).join(' and ')} ${mates.length > 1 ? 'are' : 'is'} used up`; return; }
-    if (b.dataset.with !== mates.map(x => x.id).join()) { G.render(); return; } // someone left since the first tap: ask again with the new names
-    delete b.dataset.armed; b.disabled = true;
-    S.gold -= c.gold; const back = refundOf(mates); S.gold += Math.round(back.gold); S.dust = (S.dust ?? 0) - c.dust + Math.round(back.dust); picked = { id: '', with: [] }; passFire(mates, h); toAsh(mates, h); const gone = new Set(mates.map(x => x.id)); S.heroes = S.heroes.filter(x => !gone.has(x.id));
-    h.rarity = (h.rarity + 1) as Tier; h.base += RAISE_BASE; delete h.serial; /* its number belonged to the old rarity */ fresh = { id: h.id, at: Date.now() };
+    const S = G.S, q = roadTo(h); if (!q?.ready) return; b.disabled = true;
+    S.gold -= q.c.gold; S.dust = (S.dust ?? 0) - q.c.dust; h.b0 = birthOf(h); /* what it was born as stays known */
+    h.rarity = q.to; h.base += RAISE_BASE; delete h.serial; /* its number belongs to the rarity it was born with (h.born) */ fresh = { id: h.id, at: Date.now() };
+    note('risen', { name: h.name, born: h.born }, { to: h.rarity });
     G.save(); sfx('epic'); track('hero_raised', { to: h.rarity }); G.render(); m.querySelector('.sk li.new')?.scrollIntoView({ block: 'center' }); G.toast(`${shortName(h.name)} is ${TIER[h.rarity]} now and learned ${list(h).find(s => s.at === h.rarity)!.name}.`, 'epic');
   };
 }
@@ -100,6 +87,6 @@ export function rarityPage(at?: number) {
   sheet('rar', () => `${closeBtn()}<div class="sh16-body rar"><h2>What rarity gives</h2><p class="sh16-line">The same hero can be of any rarity. Each step opens one more skill, adds power at once and makes every level count for more.</p>
     <ol>${TIER.map((n, i) => `<li class="${at === i ? 'me' : ''}" style="--tc:${TIER_COLOR[i]}"><div class="rar-t">${pipsHTML(i)}<b>${n}</b><span>${openSkills(i)} skills</span></div><p>${opens[i]}</p>
       <p class="rar-n"><span>${i ? `+${TIER_POW[i] + RAISE_BASE * i} power` : 'Base power'}</span><span>+${G.growOf({ rarity: i })} a level</span><span>${i ? `Superpower ${Math.round(SUPER_STEP * i * 100)}% harder` : 'Base superpower'}</span></p></li>`).join('')}</ol>
-    <p class="sh16-line">Raids have sealed ways with the best prizes, and each opens only for a hero of a set rarity. Raise a hero with two others of the same rarity, or one copy of the same hero.</p>
-    <p class="sh16-line">The seven Legends stand apart. They come only out of a Hero chest, are Legendary from the first day, and each has a gift no other hero can learn.</p></div>`, () => { /* nothing to wire */ });
+    <p class="sh16-line">Raids have sealed ways with the best prizes, and each opens only for a hero of a set rarity. A hero is raised by its own deeds: halls cleared, days in the Rift, then gold and dust. The rarity it was born with stays on its record for good.</p>
+    <p class="sh16-line">The seven Legends stand apart. They come only out of a Hero chest, are born Legendary, and nobody else ever is. Each has a gift no other hero can learn.</p></div>`, () => { /* nothing to wire */ });
 }

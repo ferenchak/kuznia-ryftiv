@@ -1,5 +1,6 @@
 // The raid map (The Marches): sending the squad to a rift, the event on the road, the guardian's fight and the haul.
 // The raid itself lives in the save (S.raid). main.ts's clock decides when it stops, and hands over its helpers once in raidInit.
+import { works } from './posts';
 import { faceImg } from './avatars';
 import { track } from './analytics';
 import { img, matImg } from './cards';
@@ -30,7 +31,7 @@ export const pickRift = (id: string | null) => { openRift = id; sealed = false; 
 export const pickWay = (b: HTMLElement) => { const id = openRift || S.raid?.rift; if (!id) return; if (b.dataset.way === 'sealed' && b.getAttribute('aria-disabled')) { d.toast(wayWhy(id), 'warn'); return; } sealed = b.dataset.way === 'sealed'; d.render(); };
 /** The map raid's own haul for a squad of this power (loot()): the least and the most ore, before road events. */
 const baseOre = (p: number) => 3 + Math.floor(p / 40);
-const roadMs = (x: Rift, way: boolean) => Math.round(x.seconds * 1000 * (way ? SEALED_TIME : 1) * (1 - 0.04 * (S.bld?.gate ?? 1)));
+const roadMs = (x: Rift, way: boolean) => Math.round(x.seconds * 1000 * (way ? SEALED_TIME : 1) * (1 - 0.04 * (works('gate') || 1)));
 
 export const evAlert = () => !!(S.raid?.ev && !S.raid.ev.done && S.raid.ev.paused !== undefined);
 export const fightAlert = () => !!(S.raid?.fight && !S.raid.fight.done && S.raid.fight.paused !== undefined);

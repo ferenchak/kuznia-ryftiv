@@ -1,5 +1,6 @@
 // v16 energy, Archero-style: a bar of 20 (the Wardtower and a Guild talent raise it), a delve costs 5,
 // one point comes back every 12 minutes. Gifts and refills may push it above the cap; regen stops there.
+import { works } from './posts';
 import { cx, talent, sheet, redraw, boltIcon, fmtClock, fmtLeft, chips } from './econ';
 import { sfx } from './sound';
 import { track } from './analytics';
@@ -14,7 +15,7 @@ const refillN = () => { const g = cx().S().gifts; return g?.refill?.day === cx()
 export const refillPrice = () => (30 + 15 * cx().bl('keep')) * (1 + refillN());
 export const refillsLeft = () => Math.max(0, REFILLS - refillN());
 
-export const energyCap = () => ENERGY_BASE + 2 * cx().bl('tower') + talent('cap');
+export const energyCap = () => ENERGY_BASE + 2 * works('tower') + talent('cap');
 export const regenMs = () => (REGEN_MIN * 60 - 30 * talent('regen')) * 1000;
 
 /** Brings the bar up to date. Saves from before v16 turn their charges into energy (4 per charge, up to the cap). */

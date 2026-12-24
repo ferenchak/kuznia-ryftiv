@@ -34,7 +34,7 @@ export function avatarImg(lead?: Hero) {
 
 /** `lead` is the strongest hero: the portrait, unless the player picked another. */
 export function profileView(lead?: Hero) {
-  const value = S.heroes.reduce((a, h) => a + TIER_VALUE[h.rarity], 0) + S.items.reduce((a, i) => a + Math.round(i.power * (1 + i.rarity)), 0);
+  const value = S.heroes.reduce((a, h) => a + (h.hire ? 0 : TIER_VALUE[h.rarity]), 0) + S.items.reduce((a, i) => a + Math.round(i.power * (1 + i.rarity)), 0);
   const firsts = Object.values(S.found).filter(f => f.by === playerName()).length;
   const best = S.heroes.reduce<number>((a, h) => Math.max(a, h.rarity), 0) as Tier;
   const owned = new Set(S.heroes.map(h => h.hid)).size;
@@ -77,7 +77,7 @@ export function profileView(lead?: Hero) {
       <p class="muted">This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.</p><button class="btn" id="roll52">See the roll of your heroes</button></div>
     <div class="box ledger"><h3>Gold today</h3>
       <div class="lg-row"><span>Came in<b class="in">+${(S.ledger?.day === dayKey() ? S.ledger.in : 0).toLocaleString('en')}</b></span><span>Went out<b class="out">−${(S.ledger?.day === dayKey() ? S.ledger.out : 0).toLocaleString('en')}</b></span><span>You hold<b>${S.gold.toLocaleString('en')}</b></span></div>
-      <p class="muted">Gold buys buildings, levels and market heroes. It is never paid out in SOL.</p></div>
+      <p class="muted">Gold buys buildings, levels and blades for hire. It is never paid out in SOL.</p></div>
     <div class="box wallet-box"><h3>Wallet</h3>
       ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on devnet.</p>` : '<p class="muted">Connect Phantom to trade on devnet.</p>'}
       <button class="btn ${S.wallet ? 'ghost' : 'primary'}" id="wallet2">${S.wallet ? 'Disconnect' : 'Connect wallet'}</button></div>

@@ -31,7 +31,7 @@ export const pyrePictures = () => [`${ART}pyre-${innerWidth >= innerHeight ? 'wi
 
 const canGive = (h: CHero, heir: CHero, keep: Set<string>) => h.id !== heir.id && !keep.has(h.id) && !G.listed(h.id) && !G.onExped(h.id) && !underOath(h);
 const givers = (heir: CHero) => { const keep = keepers(); return G.S.heroes.filter(h => canGive(h, heir, keep)).sort((a, b) => fireFrom(heir, a) - fireFrom(heir, b) || G.heroPower(a) - G.heroPower(b)); };
-const canTake = (h: CHero) => !G.onExped(h.id) && !G.listed(h.id);
+const canTake = (h: CHero) => !h.hire && !G.onExped(h.id) && !G.listed(h.id);
 
 /** For the "Get stronger" list: enough spare heroes to light a flame right now. */
 export function flameReady(h: CHero) {
