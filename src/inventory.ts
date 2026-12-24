@@ -5,7 +5,7 @@ import { G, type CItem } from './ctx';
 import { CLASSES, ELEMENTS, RARITY, RARITY_COLOR, RARITY_TIER, RECIPES, SlotName, slotName, type El } from './data';
 import { elementIcon } from './art';
 import { sfx } from './sound';
-import { HERO_KEYS } from './vaulthall';
+import { heroKeys } from './calling';
 import { chipsHTML, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 import { GEAR_GUILDS, openSell } from './market';
 import { gearCheck, upgradeGear, itemPower, PLUS_MAX } from './upgrades';
@@ -117,17 +117,17 @@ const WHAT: Record<string, [string, string]> = {
   dust: ['Rift Dust from runs and patrols.', 'Spent on hero levels and buildings.'],
   heart: ['A Rift Heart from a chest.', 'Add it to a smelt for a Legendary craft: quality 80+ and one Mythic ore.'],
   scroll: ['A recipe scroll from a chest.', 'Shows a recipe you have not forged yet. Forge it to add it to the Book.'],
-  bkey: ['A Guild key, earned in play. Bound to you.', `One opens a supply chest. ${HERO_KEYS} open the Hero chest in the Temple.`],
+  bkey: ['A Guild key, earned in play. Bound to you.', `One opens a supply chest. ${heroKeys()} open the next Hero chest in the Temple.`],
   key: ['A Bridge key, cut on the bridge and bought on the Market.', 'Opens a Hero chest: the quickest way to Mythic and Legendary heroes.'],
   chest: ['A Resource chest, a supply chest won from guardians. Bound to you, never sold.', 'Ore, gold, Rift Dust and sometimes a scroll. Open it with a Guild key.'],
   gchest: ['A Gear chest, a supply chest won from guardians. Bound to you, never sold.', 'Two weapons or armour pieces and a relic. Open it with a Guild key.'],
-  hchest: ['A Hero chest, won from the guardian of floor 3.', 'One hero from the public pool of 10,000, any tier. Open it in the Temple, no key needed.'],
+  hchest: ['A Hero chest, given to you.', 'Three of the ten thousand answer it and one stays, any rarity. Open it in the Temple, no key needed.'],
 };
 function openEntry(key: string) {
   if (key.startsWith('it:')) return openItem(key.slice(3));
   const e0 = entries().find(e => e.key === key); if (!e0) return;
   const kind = key.startsWith('ore:') ? 'ore' : key.startsWith('scroll:') ? 'scroll' : key;
-  const five = (G.S.bkeys ?? 0) >= HERO_KEYS;
+  const five = (G.S.bkeys ?? 0) >= heroKeys();
   const go: Record<string, [string, string]> = { ore: ['Open the Forge', 'forge'], dust: ['Level up heroes', 'squad'], heart: ['Open the Forge', 'forge'], scroll: ['Open the Book', 'book'], bkey: five ? ['Open the Hero chest', 'chests'] : ['Open a supply chest', 'sup:any'], key: ['Open a chest', 'chests'], chest: ['Open it', 'sup:res'], gchest: ['Open it', 'sup:gear'], hchest: ['Open in the Temple', 'chests'] };
   sheet('inv', () => {
     const e = entries().find(x => x.key === key) ?? { ...e0, n: 0 };

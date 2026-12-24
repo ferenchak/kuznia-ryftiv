@@ -10,6 +10,7 @@ import { closeBtn, sheet } from './grid';
 import { roomPicture } from './rooms47';
 import { onWorld } from './ledger';
 import { countLine, recordSheet } from './recordsheet';
+import { chestsNow, heroKeys, payWith, priceOf, waiting } from './calling';
 
 // v28 (owner 2026-12-15): the Temple holds one chest, the same for everyone: the Hero chest. It draws a hero of any
 // tier (Common, Uncommon, Rare, Mythic, Legendary) by what is left in the fixed public pool of 10,000, so the odds are
@@ -17,15 +18,13 @@ import { countLine, recordSheet } from './recordsheet';
 // Inventory (inventory.ts supplyHTML), opened with Guild keys.
 export type ChestKind = 'hero' | 'gear' | 'res';
 export const KIND_INFO: Record<ChestKind, { name: string; what: string; key: string }> = {
-  hero: { name: 'Hero chest', what: 'One hero from the public pool of 10,000. Any tier can come out; the odds are what is left in the pool.', key: '5 Guild keys or a Bridge key' },
+  hero: { name: 'Hero chest', what: 'Three of the ten thousand answer it and one stays. The odds are what still sleeps.', key: 'Guild keys or a Bridge key' },
   gear: { name: 'Gear chest', what: 'Two pieces of weapons or armour and a relic.', key: 'Guild key' },
   res: { name: 'Resource chest', what: 'Ore, gold, Rift Dust, sometimes a Rift Heart.', key: 'Guild key' },
 };
-/** What a Hero chest costs in Guild keys, for those without a Bridge key. */
-export const HERO_KEYS = 5;
 export function chestCounts() {
   const S = G.S, gear = Math.min(S.chests, S.gearCh ?? 0);
-  return { hero: (S.hchest ?? 0) + (S.pool.some(n => n > 0) ? S.keys + Math.floor((S.bkeys ?? 0) / HERO_KEYS) : 0), gear, res: S.chests - gear } as Record<ChestKind, number>;
+  return { hero: chestsNow(), gear, res: S.chests - gear } as Record<ChestKind, number>;
 }
 /** The pool's live odds, one line per tier, for the Temple and the odds sheet. */
 export function poolOdds() {
@@ -35,23 +34,23 @@ export function poolOdds() {
 const pct = (x: number) => x >= 10 ? x.toFixed(0) : x >= 0.1 ? x.toFixed(1) : x.toFixed(2);
 /** v46: the chances live behind one small sign: it explains the chest on hover, on focus and on a tap. */
 const infoHTML = () => `<span class="vh46-i"><button id="vh-info" type="button" aria-label="What is inside the Hero chest" aria-expanded="false" aria-controls="vh-tip">i</button>
-  <span class="vh46-tip" id="vh-tip" role="group" aria-label="Inside the Hero chest"><b>One hero inside</b><span>Drawn from a pool of 10,000 heroes that is never refilled. Your chances now:</span>
+  <span class="vh46-tip" id="vh-tip" role="group" aria-label="Inside the Hero chest"><b>Three answer, one stays</b><span>All of one rarity, out of 10,000 heroes and not one more. Your chances now:</span>
     <span class="vh46-list">${poolOdds().map(o => `<span style="--rc:${o.color}"><i></i>${o.name}<em>${pct(o.pct)}%</em></span>`).join('')}</span>
     <span>A Legendary is one of seven Legends, found only here. Any other hero can still be raised.</span><button class="vh46-more" id="vh-odds" type="button">All the rules</button></span></span>`;
 export function vaultView() {
   const S = G.S, n = chestCounts().hero, free = S.hchest ?? 0;
   const dev = `${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free Guild key</button>'}${!S.betaChest && S.items.length ? '<button class="btn sm" id="claim">Claim beta chest</button>' : ''}`;
-  const gk = S.bkeys ?? 0, need = HERO_KEYS - gk;
+  const gk = S.bkeys ?? 0, price = heroKeys(), need = price - gk, by = payWith(), wait = waiting();
   return `<section class="vh16 vh27 vh28 vh47" aria-labelledby="vh16-t">
     <div class="rm47-scene"><div class="rm47-pic r-temple">${roomPicture('temple')}
-      <div id="chestart" class="vh47-chest ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button></div></div>
+      <div id="chestart" class="vh47-chest ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? (wait ? 'Choose who stays' : 'Open the Hero chest') : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button></div></div>
       <canvas class="vh16-motes" aria-hidden="true"></canvas><span class="vh47-dusk" aria-hidden="true"></span></div>
     <h1 id="vh16-t" class="vh16-title">Temple of Keys</h1>
     <div class="vh16-ui"><button class="vh53-count" id="vh-count">${countLine()}</button>
       <div class="vh46-name"><b>Hero chest${n ? ` ×${n}` : ''}</b>${infoHTML()}</div>
-      ${n && !free && !S.keys ? `<p class="vh16-why has"><img src="/img/v44/r-key.webp?v=1" alt="" width="26" height="26">${gk} keys, ${HERO_KEYS} open a chest.</p>` : ''}
-      ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">Open the Hero chest<small>${free ? `A gift, ${free} waiting` : S.keys > 0 ? `Uses a Bridge key, ${S.keys} left` : `Uses ${HERO_KEYS} of your ${gk} Guild keys`}</small></button></div>`
-        : `<p class="vh16-why"><img src="/img/v44/r-key.webp?v=1" alt="" width="26" height="26">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${HERO_KEYS}</small></button></div>`}
+      <p class="vh53-rule">${wait ? 'Those who answered still wait for you. One of them stays, the others go back to sleep.' : 'Three heroes answer. You take one in, the others go back to sleep.'}</p>
+      ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">${wait ? 'Choose who stays' : 'Open the Hero chest'}<small>${wait ? 'The key is already spent' : by === 'gift' ? `A gift, ${free} waiting` : by === 'bridge' ? `Uses a Bridge key, you have ${S.keys}` : `Uses ${price} of your ${gk} Guild keys`}</small></button></div>`
+        : `<p class="vh16-why"><img src="/img/v44/r-key.webp?v=1" alt="" width="26" height="26">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${price}</small></button></div>`}
       <div class="vh16-more">
         <button class="vh16-link" id="vh-keys">Get keys</button>
         ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Bridge keys</button>'}
@@ -64,17 +63,17 @@ export function vaultView() {
 export function keySheet() {
   const gk = G.S.bkeys ?? 0, row = (a: string, b: string, tab: string, go: string) => `<li><span><b>${a}</b><small>${b}</small></span><button class="btn" type="button" data-tab="${tab}">${go}</button></li>`;
   sheet('keys', () => `${closeBtn()}<div class="sh16-body"><h2>Where keys come from</h2>
-    <p class="sh16-line">A Hero chest opens with ${HERO_KEYS} Guild keys or one Bridge key, a supply chest with one Guild key. You have ${gk} Guild ${gk === 1 ? 'key' : 'keys'} and ${G.S.keys} Bridge ${G.S.keys === 1 ? 'key' : 'keys'}.</p>
+    <p class="sh16-line">The next Hero chest opens with ${heroKeys()} Guild keys or one Bridge key, a supply chest with one Guild key. You have ${gk} Guild ${gk === 1 ? 'key' : 'keys'} and ${G.S.keys} Bridge ${G.S.keys === 1 ? 'key' : 'keys'}.</p>
     <ul class="k38-list">${row('Guild level', 'One key every time the guild gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('Three duel wins', 'One key a day, for the third win.', 'duel', 'Go to duels')}${row('Daily tasks and gifts', 'All three tasks done, and day 7 of the gift road.', 'tasks', 'See the tasks')}${row('Deep run', 'Fifty rooms in one go, with keys on the way.', 'rift', 'Go to the Rift')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (t === 'duel') { G.go('rift'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'duel' })), 260); } else if (t === 'tasks') { G.go('home'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'tasks' })), 260); } else G.go(t); }; }));
 }
 function oddsSheet() {
   const S = G.S;
   sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Odds</h2>
     <h3 class="sh28-h">Hero chest</h3>
-    <p class="sh16-line">One Hero chest for everyone. It holds one hero, drawn from a fixed public pool of 10,000 that is never refilled: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each tier is what is left of it in the pool.</p>
+    <p class="sh16-line">One Hero chest for everyone. First the rarity is drawn, then up to three sleeping heroes of that rarity answer and you take one in. The others go back to sleep and nobody loses them. There are 10,000 heroes and never more: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each rarity is what still sleeps of it.</p>
     <p class="sh16-line">A Legendary draw is always one of the seven Legends. They come from nowhere else, and each has a gift no other hero can learn. Every other hero can still be raised up to Legendary.</p>
     <div class="pool vh16-pool">${poolOdds().map(o => `<div class="prow" style="--rc:${o.color}"><b>${o.name}</b><span class="pbar"><i style="width:${o.left / o.of * 100}%"></i></span><small>${o.left.toLocaleString('en')} left</small><em>${pct(o.pct)}%</em></div>`).join('')}</div>
-    <p class="sh16-line">${HERO_KEYS} Guild keys or one Bridge key open it. The first guardian of floor 3 you drive back also gives one free. A hero from a Hero chest cannot be traded for 30 days.</p>
+    <p class="sh16-line">Guild keys or one Bridge key open it. Your first three calls cost ${priceOf(0)} Guild keys each, the next three ${priceOf(3)}, the three after that ${priceOf(6)}, and every later one ${priceOf(9)}. This guild has made ${S.called ?? 0}, so the next one costs ${heroKeys()}. The first run brings one free. A key is spent only after someone has answered, and those who answered wait until you choose.</p>
     <h3 class="sh28-h">Supply chests</h3>
     <p class="sh16-line">They live in the Inventory and open with a Guild key.</p>
     <p class="sh16-line"><b>Gear chest:</b> two pieces of weapons or armour and a relic. Each piece is Common 60%, Rare 30%, Mythic 9% or Legendary 1%.</p>

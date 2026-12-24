@@ -1,6 +1,7 @@
 // v16 raids you send and forget: pick heroes, pick a rift, go. They come back with ore, gold and dust.
 // The Raid Gate's level sets how many can be out at once (1, 2 at level 3, 3 at level 6, 4 at level 9).
 // Guardian raids with road events stay on the Raids map; this sheet links there.
+import { works } from './posts';
 import { faceImg } from './avatars';
 import { grantRelics, rollRelic } from './relics';
 import { cx, sheet, redraw, fmtClock, fmtLeft, raidSlots, talent, type QRaid, type EHero } from './econ';
@@ -10,11 +11,11 @@ import { canOpen, givePrize, sealedUsed, SEALED_TIME, spendSealed, waysHTML, way
 import { track } from './analytics';
 import type { Gain } from './notices';
 
-export const raidMs = (riftId: string, sealed = false) => { const x = RIFTS.find(r => r.id === riftId)!; return Math.round(x.seconds * 20_000 * (sealed ? SEALED_TIME : 1) * (1 - 0.04 * cx().bl('gate'))); };
+export const raidMs = (riftId: string, sealed = false) => { const x = RIFTS.find(r => r.id === riftId)!; return Math.round(x.seconds * 20_000 * (sealed ? SEALED_TIME : 1) * (1 - 0.04 * works('gate'))); };
 /** What the open road brings a squad of this power. */
 const haul = (riftId: string, power: number) => { const x = RIFTS.find(r => r.id === riftId)!, k = 1 + 0.08 * talent('raid'); return { ore: Math.min(10, 2 + Math.floor(power / 30)), gold: Math.round((20 + x.minPower / 3 + Math.min(power / 2, 100 + power / 6)) * k), dust: Math.round((5 + power / 15) * k) }; };
 const qraids = () => (cx().S().qraids ??= []);
-export const slots = () => raidSlots(cx().bl('gate'));
+export const slots = () => raidSlots(works('gate'));
 export const onRaid = (heroId: string) => (cx().S().qraids ?? []).some(r => r.heroes.includes(heroId));
 export const raidsReady = () => (cx().S().qraids ?? []).filter(r => Date.now() >= r.ends).length;
 export const raidsOut = () => (cx().S().qraids ?? []).length;

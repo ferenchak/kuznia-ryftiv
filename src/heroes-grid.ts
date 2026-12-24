@@ -9,7 +9,7 @@ import type { CItem } from './ctx';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, HERO_KIN, RARITY_COLOR, RARITY_TIER, SlotName, TIER, TIER_COLOR, type HeroClass } from './data';
 import { sfx } from './sound';
-import { HERO_KEYS, keySheet } from './vaulthall';
+import { keySheet } from './vaulthall';
 import { faceImg } from './avatars';
 import { track } from './analytics';
 import { bindFilters, chipsHTML, classMark, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
@@ -18,13 +18,15 @@ import { itemPower } from './upgrades';
 import { cx } from './econ';
 import { bindRaise, raiseHTML, raiseStrip, rarityPage, skillLadder } from './skillview';
 import { armPerk } from './perks';
-import { titleOf, underOath } from './flames';
+import { titleOf } from './flames';
 import { bindHolder, flameStrip, recordHTML, rollSheet } from './holder';
 import { flameArc, flameRow, openPyre, pyrePictures } from './pyre';
 import { keepPicture } from './rooms47';
 import { speak } from './voices';
 const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Parameters<typeof itemPower>[0]) => x ? itemPower(x) : 0;
-import { openSell } from './market';
+import { heroKeys } from './calling';
+import { hireSheet } from './hire';
+import { postLine } from './posts';
 
 // Hero upgrades (upgrades.ts, the economy engineer's file) are optional at build time; if the file exports
 // heroUpgradeBlock / bindHeroUpgrades, the hero card shows that block.
@@ -101,7 +103,7 @@ function heroesSide(found: number) {
     ...owned.map((h, i) => ({ open: `data-hero="${h.id}"`, tier: h.rarity,
       label: `${TIER[h.rarity]} ${CLASSES[h.cls].name} ${h.name}, level ${h.lvl ?? 1}, power ${G.heroPower(h)}${t3.has(h.id) ? ', in raid squad' : ''}${G.onExped(h.id) ? ', away' : G.listed(h.id) ? ', listed' : ''}`,
       art: `<span class="g16-bd" aria-hidden="true"></span>${!i && h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}${limg(G.heroCut(h), 'g16-hero', '')}${isLegend(h.hid) ? giftMark(h.hid) : ''}${flameRow(h, false)}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: `hero t${h.rarity}${isLegend(h.hid) ? ' lg44' : ''}${!i && F.sort === 'power' && owned.length > 2 ? ' chief' : ''}`,
-      fact: G.onExped(h.id) ? 'Away' : G.listed(h.id) ? 'Listed' : `Lv ${h.lvl ?? 1}`,
+      fact: G.onExped(h.id) ? 'Away' : postLine(h.id) ? 'On post' : h.hire ? 'For hire' : `Lv ${h.lvl ?? 1}`,
       mark: `${classMark(h.cls, CLASSES[h.cls].name, t3.has(h.id))}<span class="g17-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
   ];
   const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
@@ -141,11 +143,6 @@ function heroFilters() {
 }
 
 // ---------- hero card ----------
-const canFuse = (h: CHero) => {
-  const S = G.S, t3 = new Set(G.top3().map(x => x.id));
-  return !G.onExped(h.id) && S.heroes.some(o => o.hid === h.hid && o.id !== h.id && !t3.has(o.id) && !G.listed(o.id) && !G.onExped(o.id) && (o.rarity < h.rarity || h.rarity >= 4) && !underOath(o)) // a copy of the same rarity raises the hero instead (skillview.ts)
-    && (t3.has(h.id) || S.heroes.filter(o => o.hid === h.hid).sort((a, b) => b.rarity - a.rarity || b.base - a.base)[0].id === h.id);
-};
 /** v51: how many levels the purse pays for right now, up to what the Hall allows, and what they cost together. */
 function levelsFor(h: CHero) {
   let n = 0, gold = 0, dust = 0; const l = h.lvl ?? 1;
@@ -166,7 +163,7 @@ function heroCard(h: CHero) {
 </div>
       <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
     <div class="hc16-info"><h2>${esc(short(h.name))}</h2>
-      <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : TIER[h.rarity]}</span><span>${kinClass(h.hid, c.name)}</span><span>Power <b>${G.heroPower(h)}</b></span>${h.serial && h.src === 'pool' ? `<span>#${h.serial}</span>` : ''}${titleOf(h) ? `<span class="ti52">${titleOf(h)}</span>` : ''}${sq ? '<span class="sq">Raid squad</span>' : ''}${away ? '<span>On expedition</span>' : ''}</p>
+      <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : TIER[h.rarity]}</span><span>${kinClass(h.hid, c.name)}</span><span>Power <b>${G.heroPower(h)}</b></span>${h.serial && h.src === 'pool' ? `<span>#${h.serial}</span>` : ''}${titleOf(h) ? `<span class="ti52">${titleOf(h)}</span>` : ''}${sq ? '<span class="sq">Raid squad</span>' : ''}${away ? '<span>On expedition</span>' : ''}${postLine(h.id) ? `<span>${postLine(h.id)}</span>` : ''}</p>
       <div class="hc16-lv"><span>Level <b>${l}</b> of ${Math.max(l, cap)}<small>+${G.growOf(h)} power a level</small></span>
         ${l >= cap ? `<button class="btn sm" data-act="hall">${S.bld?.hall ? 'Upgrade the Hall' : 'Build the Hall'}</button>`
           : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold} <i class="dust"></i>${cost.dust}</small></button>${many && many.n > 1 ? `<button class="btn sm ghost hc-many" data-act="many">Up to ${l + many.n} <small><i class="coin"></i>${many.gold} <i class="dust"></i>${many.dust}</small></button>` : ''}`}</div>
@@ -177,13 +174,11 @@ function heroCard(h: CHero) {
       <div class="hc16-gear">${gear}</div>
       ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}
       ${def ? `<p class="sh16-line">${esc(def.line)}</p>` : ''}
-      <div class="hc16-acts"><button class="btn primary" data-act="run" ${away ? 'disabled' : ''}>Take into the Rift</button>
-        ${canFuse(h) ? '<button class="btn" data-act="fuse">Fuse a copy</button>' : ''}
-        ${!sq && !away && h.rarity <= 2 ? `<button class="btn ghost" data-act="sell">${G.listed(h.id) ? 'Listed' : 'Sell'}</button>` : ''}</div>
+      <div class="hc16-acts"><button class="btn primary" data-act="run" ${away ? 'disabled' : ''}>Take into the Rift</button></div>
     </div></div>`;
 }
 export function openHero(id: string) {
-  const h0 = G.S.heroes.find(x => x.id === id); if (!h0) return;
+  const h0 = G.S.heroes.find(x => x.id === id); if (!h0) return; if (h0.hire) return hireSheet(id);
   track('hero_card_opened', { tier: h0.rarity });
   sheet('hero', () => { const h = G.S.heroes.find(x => x.id === id); return h ? heroCard(h) : `${closeBtn()}<p class="g16-empty">This hero has left the guild.</p>`; }, m => {
     const h = G.S.heroes.find(x => x.id === id); if (!h) return;
@@ -198,12 +193,6 @@ export function openHero(id: string) {
     m.querySelector<HTMLButtonElement>('[data-try]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.tryPower(h.id); });
     bindRaise(m, h); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
     act('say', () => { sfx('tap'); speak(m.querySelector<HTMLElement>('.hc16-stage')!, h, m.querySelector<HTMLElement>('.hc16-art')); });
-    act('sell', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => openSell(h.id), 240); });
-    m.querySelector<HTMLButtonElement>('[data-act="fuse"]')?.addEventListener('click', e => {
-      const b = e.currentTarget as HTMLButtonElement;
-      if (b.dataset.armed) { G.fuse(h.id); return; }
-      b.dataset.armed = '1'; b.textContent = 'Tap again: the weaker copy is used up';
-    });
     act('gear', () => { F.seg = 'gear'; G.S.flags.gearHero = h.id; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.render(), 240); });
     up?.bindHeroUpgrades?.(m, h, () => G.render());
     act('3d', () => show3d(m, h));
@@ -228,11 +217,11 @@ function show3d(m: HTMLElement, h: CHero) {
 /** "Dwarf smith", "Elf medic". */
 const kinClass = (hid: string | undefined, cls: string) => { const k = hid && HERO_KIN[hid]; return k ? `${k} ${cls.toLowerCase()}` : cls; };
 function openLocked(hid: string) {
-  const d = HEROES.find(x => x.id === hid); if (!d) return; const gk = Math.min(HERO_KEYS, G.S.bkeys ?? 0), can = gk >= HERO_KEYS || G.S.keys > 0 || (G.S.hchest ?? 0) > 0;
+  const d = HEROES.find(x => x.id === hid); if (!d) return; const gk = Math.min(heroKeys(), G.S.bkeys ?? 0), can = gk >= heroKeys() || G.S.keys > 0 || (G.S.hchest ?? 0) > 0;
   sheet('lock', () => `${closeBtn()}<div class="hc16 lk"><div class="hc16-stage lk"><span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'hc16-art', '')}<span class="gt-lock" aria-hidden="true">${G.svg(G.ICON.lock, 18)}</span></div>
     <div class="hc16-info"><h2>${esc(d.name.split(',')[0])}</h2><p class="sh16-facts"><span>Not found yet</span><span>${kinClass(d.id, CLASSES[d.cls].name)}</span></p>
     <p class="sh16-line">${esc(d.line)}</p>${skillLadder({ id: '', hid: d.id, cls: d.cls, name: d.name, rarity: isLegend(d.id) ? 4 : 0, base: 0 }, false)}
-    <p class="sh16-line find">${isLegend(d.id) ? 'One of the seven Legends. They come only out of a Hero chest, as its Legendary draw.' : 'Can come out of any Hero chest.'} ${can ? 'You can open one now.' : `You have ${gk} of ${HERO_KEYS} Guild keys.`}</p>
+    <p class="sh16-line find">${isLegend(d.id) ? 'One of the seven Legends. They come only out of a Hero chest, as its Legendary draw.' : 'Can come out of any Hero chest.'} ${can ? 'You can open one now.' : `You have ${gk} of ${heroKeys()} Guild keys.`}</p>
     <div class="hc16-acts"><button class="btn primary" data-act="vault">${can ? 'Go to the Temple' : 'Get keys'}</button></div></div></div>`,
     m => { m.querySelector('[data-rarity-why]')?.addEventListener('click', () => rarityPage()); m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (can) G.go('chests'); else setTimeout(keySheet, 220); }); });
 }
