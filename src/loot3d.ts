@@ -21,7 +21,7 @@ export interface Loot3D {
 export function loot3d(scene: THREE.Scene, kit: FoeKit): Loot3D {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color(), MID = new THREE.Matrix4().makeTranslation(0, -0.5, 0); // things turn round their middle
   const inst = (g: THREE.BufferGeometry, mat: THREE.Material, n: number, order: number) => { const im = new THREE.InstancedMesh(g, mat, n); im.count = 0; im.frustumCulled = false; im.renderOrder = order; scene.add(im); return im; };
-  const sets = (Object.keys(KIND) as LootKind[]).map(k => { const d = KIND[k], r = kit.prop(d.art, new THREE.Color(d.hue)), body = inst(r.geo, r.mat, d.cap, 2), ink = inst(r.geo, r.ink, d.cap, 2); ink.instanceMatrix = body.instanceMatrix; return { k, d, body, ink, mat: r.mat, n: 0 }; });
+  const sets = (Object.keys(KIND) as LootKind[]).map(k => { const d = KIND[k], r = kit.prop(d.art, new THREE.Color(d.hue)), body = inst(r.geo, r.mat, d.cap, 2); return { k, d, body, mat: r.mat, n: 0 }; });
   const by = Object.fromEntries(sets.map(x => [x.k, x])) as Record<LootKind, typeof sets[number]>;
 
   const uT = { value: 0 }, glowG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), GN = 400;
@@ -44,29 +44,9 @@ export function loot3d(scene: THREE.Scene, kit: FoeKit): Loot3D {
     },
     flush(t) {
       uT.value = t;
-      for (const r of sets) { r.body.count = r.ink.count = r.n; r.body.visible = r.ink.visible = r.n > 0; if (r.n) r.body.instanceMatrix.needsUpdate = true; r.n = 0; }
+      for (const r of sets) { r.body.count = r.n; r.body.visible = r.n > 0; if (r.n) r.body.instanceMatrix.needsUpdate = true; r.n = 0; }
       for (const [im, n] of [[glow, ng], [beam, nb]] as const) { im.count = n; im.visible = n > 0; if (n) { im.instanceMatrix.needsUpdate = true; im.instanceColor!.needsUpdate = true; } } ng = nb = 0;
     },
-    dispose() { for (const r of sets) { r.body.dispose(); r.ink.dispose(); r.mat.dispose(); } for (const x of [glow, beam]) x.dispose(); glowG.dispose(); glowM.dispose(); beamG.dispose(); beamM.dispose(); },
-  };
-}
-
-/** The hall's gate: two iron leaves held by a wheel lock. open(0..1): the wheel turns and lets its bolts go, then the
- *  leaves slide into the wall. */
-export function hallDoor(scene: THREE.Scene, kit: FoeKit, x: number, z: number, accent: THREE.Color) {
-  const f = kit.make(90); f.group.position.set(x, 0, z); scene.add(f.group); f.mesh.renderOrder = f.ink.renderOrder = 0;
-  f.pose({ phase: 0, stride: 0, time: 0, dt: 0.016, act: '', wind: 0, since: 9, charging: false, hit: 0, hx: 0, hz: 0, stun: 0, slump: 0, born: 1, gone: 0, flash: 0, burn: 0, still: true }, 1, 0); f.xray.visible = false;
-  const B = Object.fromEntries(['L', 'R', 'wheel', 'k0', 'k1', 'k2', 'k3'].map(n => [n, f.bone(n)!])), shut = new THREE.Color(0xff5a2a).multiplyScalar(0.55), c = new THREE.Color();
-  const ss = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-  return {
-    /** o: 0 shut .. 1 open; won: the lock has let go and the runes burn in the floor's colour. */
-    set(o: number) {
-      const turn = ss(0, 0.42, o), free = ss(0.26, 0.46, o), part = Math.max(0, Math.min(1, (o - 0.42) / 0.58)), ease = part * part * (3 - 2 * part), jolt = part > 0 && part < 1 ? Math.sin(o * 90) * 0.006 : 0;
-      f.group.visible = o < 0.94; f.hue(c.copy(shut).lerp(accent, ss(0.05, 0.3, o)));
-      B.wheel.b.rotation.z = -turn * Math.PI * 1.25;
-      for (let i = 0; i < 4; i++) { const k = B['k' + i], a = Math.PI / 2 * i + Math.PI / 4; k.b.position.set(k.rest.x - Math.cos(a) * 0.20 * free, k.rest.y - Math.sin(a) * 0.20 * free, k.rest.z); }
-      B.L.b.position.x = B.L.rest.x - ease * 1.25; B.R.b.position.x = B.R.rest.x + ease * 1.0; B.L.b.position.y = B.R.b.position.y = jolt;
-    },
-    dispose() { scene.remove(f.group); f.dispose(); },
+    dispose() { for (const r of sets) { r.body.dispose(); r.mat.dispose(); } for (const x of [glow, beam]) x.dispose(); glowG.dispose(); glowM.dispose(); beamG.dispose(); beamM.dispose(); },
   };
 }

@@ -1,3 +1,4 @@
+import { hallAt, warmHall } from './halls';
 import './fonts.css';
 import { heroUrl } from './herourl';
 import './style.css';
@@ -701,11 +702,14 @@ function keepOpens(k: number): Opens[] {
   return out;
 }
 const warmed = new Set<Tab | 'halls'>();
+let floorT = 0;
+/** The floor the player stopped on: its hall comes while they read about it. */
+function warmFloor(d: number) { clearTimeout(floorT); if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return; floorT = window.setTimeout(() => warmHall(hallAt(d)), 500); }
 /** The next scene's files, ahead of the tap: a tap must open the finished scene, not a bare or an older stand-in for it. */
 function warmNext() {
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
   if ((tab === 'rift' || tab === 'chests' || tab === 'forge') && !warmed.has(tab)) { warmed.add(tab); const t = tab; setTimeout(() => {
-    if (t === 'rift') { const h = leadHero(), m = h && heroModel(h); void import('./foes3d').then(m => m.warmFoes()).catch(() => {}); void import('./room3d').then(r => r.warmRoom(m)).catch(() => {}); }
+    if (t === 'rift') { const h = leadHero(), m = h && heroModel(h); void import('./foes3d').then(m => m.warmFoes()).catch(() => {}); void import('./room3d').then(r => r.warmRoom(hallAt(viewDepth || holdState().depth), m)).catch(() => {}); }
     else if (t === 'forge') void import('./forge3d').then(m => m.warmForge()).catch(() => {});
     else { void import('./chest35').then(m => m.warmChest()).catch(() => {}); void keepPicture(roomSrc('altar', innerWidth >= innerHeight)); for (const k of ['hero', 'gear', 'res']) for (const s of ['', '-open']) void keepPicture(`/img/v47/chest-${k}${s}.webp?v=1`); }
   }, 700); }
@@ -949,7 +953,7 @@ function bindRiftScreen() {
   const hero = leadHero();
   bindRift(app, rsModel, RS_DEPS, {
     art: bindArt,
-    floor: d => { viewDepth = d; if (d <= Math.min(10, holdState().depth)) { S.flags.lastDepth = d; save(); } sfx('tap'); },
+    floor: d => { viewDepth = d; if (d <= Math.min(10, holdState().depth)) { S.flags.lastDepth = d; save(); warmFloor(d); } sfx('tap'); },
     start: riftStart, claim: claimMilestone, raise: () => strongerSheet(viewDepth), gear: () => { openGear(); go('squad'); },
     hero: () => { holdState().mode = 'delve'; holdStart(); },
     locked: msg => toast(msg),
@@ -1151,7 +1155,7 @@ async function duelRun(h: Hero, r: Rival) {
     const kit = KIT[r.def.cls], boost = 1 + 0.02 * ((h.lvl ?? 1) - 1) * 0.5;
     const out = await runRift({ hero: runHero(h), depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, mode: 'delve', floorName: 'The Oath Ring',
       duel: { name: r.def.name, hid: r.hid, cls: r.def.cls, art: ART(heroCut({ cls: r.def.cls, hid: r.hid })), tier: r.tier, hp: Math.round((100 + 4 * r.power) * kit.hp * DUEL_HP * boost), atk: (10 + 0.6 * r.power) * 0.55, spd: 235 * kit.spd, sp: r.sp, model: heroModel({ cls: r.def.cls, hid: r.hid, rarity: r.tier }) },
-      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
+      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`), hall: hallAt(1) });
     if (out.floorCleared) { const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; }
     app.inert = false; duelResult(h, r, out.floorCleared, out.seconds, DUEL, capGold);
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
@@ -1163,7 +1167,7 @@ async function trialRun(id: string) {
     const mod = await import('./rift').catch(() => null); if (!mod) { toast('The practice hall did not load. Check your connection and try again.', 'warn'); render(); return; }
     await new Promise(f => setTimeout(f, 240)); app.inert = true;
     await mod.runRift({ hero: runHero(h), trial: true, depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, mode: 'delve', floorName: 'Practice hall',
-      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`) });
+      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: ART(`${floorArt(1)}-sm`), hall: hallAt(1) });
     render(); openHero(id);
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
 }
@@ -1191,7 +1195,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
     short: tutorial || wave1 ? 1 : teamShort(runDepth, heroPower(h)),
     endless: wave1 || undefined, goldMul: (wave1 ? 1 : 1 + 0.25 * (depth - 1)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * bl('beacon')), depth: mode === 'deep' ? deepDepth() : depth, floorName: wave1 ? 'Endless' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
     town: { spiritHeal: 0.04 * bl('shrine'), revive: bl('shrine') >= 3 ? 0.2 + 0.02 * bl('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 2 - hs.hearts, keysLeft: 1 - hs.keys, enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), mode: 'delve', deep: mode === 'deep', heroModel: heroModel(h),
-    floorArt: ART(`${floorArt((depth - 1) % FLOORS.length + 1)}-sm`), chestModel: '/models/chest/rift-chest.glb',
+    floorArt: ART(`${floorArt((depth - 1) % FLOORS.length + 1)}-sm`), hall: hallAt(depth), chestModel: '/models/chest/rift-chest.glb',
   });
   app.inert = false;
   if (mode !== 'hold') track('delve_finished', { depth, rooms: r.rooms, cleared: r.floorCleared, seconds: r.seconds, kills: r.kills });

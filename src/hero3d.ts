@@ -5,7 +5,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { hidFromUrl, lookOf } from './herolook';
 import { bodyBox, dress, hueFromUrl, load, normalise, recolour } from './model3d';
 import { PAL } from './scene3d';
-import { armHero, classFromUrl, outlineAll, tierFromUrl, tierRing, weaponFromUrl, armFromUrl } from './weapons3d';
+import { armHero, classFromUrl, tierFromUrl, tierRing, weaponFromUrl, armFromUrl } from './weapons3d';
 
 export interface HeroRig { canvas: HTMLCanvasElement; step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number, aimYaw?: number): void; hit(): void; cheer(): void; dispose(): void; strikeAt: number }
 /** The rigged hero without a renderer, for a scene of its own (room3d.ts) or the offscreen view below. */
@@ -46,7 +46,7 @@ export async function heroRig(url: string, px = 320): Promise<HeroRig | null> {
 }
 
 /** Load the GLB, wrap it with normalise() (centred, on the floor, largest side = size) and drive its clips. */
-/** opts.run (v17 round 3): dressed for the run: oversized weapon, an ink outline round hero and weapon, a tier ring. */
+/** opts.run (v17 round 3): dressed for the run: oversized weapon, a tier ring. */
 export async function heroActor(url: string, size = 2, cls?: string, opts: { run?: boolean } = {}): Promise<HeroActor | null> {
   let source: THREE.Group;
   try { source = await load(url); } catch { return null; }
@@ -59,13 +59,12 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
   // v17: the class weapon in the hands, and the upper-body poses that use it (weapons3d.ts). With it the attack clip
   // (a generic library swing, often an empty-handed wave) is not played: the arms draw, aim and fire procedurally.
   // The hero's tier (the url's t=) shows in the weapon's metal and runes, and as a ring on the floor (not on the body).
-  const tier = tierFromUrl(url), OUTLINE = 0.0011;
-  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { wcls: weaponFromUrl(url), reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, arm: armFromUrl(url), keepBack: lookOf(hid)?.keepBack, run: opts.run ? { outline: OUTLINE } : undefined });
-  if (opts.run) outlineAll(model, OUTLINE * 0.8);
+  const tier = tierFromUrl(url);
+  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { wcls: weaponFromUrl(url), reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, arm: armFromUrl(url), keepBack: lookOf(hid)?.keepBack, run: opts.run });
   // The ring lies on the floor in root units (the pivot is scaled by normalise), a little wider than the body's footprint.
   const ring = tierRing(tier, () => reduced.matches);
   if (ring) {
-    const b = bodyBox(model, pivot, o => o.userData.ol || o.userData.prop), k = pivot.scale.x, rad = Math.max(0.38, Math.min(0.78, 0.62 * Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * k + 0.12)); // v18: 1.25x the footprint, so the body never hides the back of the ring
+    const b = bodyBox(model, pivot, o => o.userData.prop), k = pivot.scale.x, rad = Math.max(0.38, Math.min(0.78, 0.62 * Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * k + 0.12)); // v18: 1.25x the footprint, so the body never hides the back of the ring
     const hold = new THREE.Group(); hold.scale.setScalar(rad / k); hold.position.y = 0.012 / k; hold.add(ring.obj); pivot.add(hold);
   }
   const mixer = new THREE.AnimationMixer(model);
