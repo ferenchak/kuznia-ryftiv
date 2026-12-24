@@ -212,6 +212,9 @@ let lostCanvas: HTMLCanvasElement | null = null;
 /** False while a lost WebGL context has not been restored yet. */
 export const gpuReady = () => lostCanvas === null;
 
+/** Asks for the room's files and the hero's model early, so a run opens on the finished hall. */
+export function warmRoom(hero?: string) { for (const n of RUN_FILES) void fetch(`${RUN_TEX}${n}.webp?v=${RUN_V}`).catch(() => { /* asked for again when needed */ }); if (hero) void loadGlb(hero).catch(() => {}); void fetch('/models/weapons/weapons.json?v=4').catch(() => {}); }
+const RUN_TEX = '/tex/run/', RUN_V = 2, RUN_FILES = ['floor_d', 'floor_n', 'wall_d', 'wall_n'];
 export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   if (lostCanvas) return null;
   let renderer: THREE.WebGLRenderer;
@@ -240,8 +243,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const [groundIm, floorIm] = await Promise.all([img(o.ground), o.floorArt ? img(o.floorArt).catch(() => null) : Promise.resolve(null)]).catch(() => [null, null] as const);
   // v17: stylized stone from Poly Haven CC0 scans (art-src/weapons/textures.py): grey albedo with the scan's AO, tinted
   // by the material colour, and its normal map (v17b: pebbled poured stone on the deck, plaster and field stone on the walls). Any that fails to load leaves the painted ground in its place.
-  const RUN_TEX = '/tex/run/', RUN_V = 2;
-  const [floorD, floorN, wallDi, wallNi] = await Promise.all(['floor_d', 'floor_n', 'wall_d', 'wall_n'].map(n => img(`${RUN_TEX}${n}.webp?v=${RUN_V}`).catch(() => null)));
+  const [floorD, floorN, wallDi, wallNi] = await Promise.all(RUN_FILES.map(n => img(`${RUN_TEX}${n}.webp?v=${RUN_V}`).catch(() => null)));
   if (!groundIm) { renderer.dispose(); return null; }
   const pal = paletteOf(floorIm);
 

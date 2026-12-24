@@ -6,6 +6,7 @@
 // The strike runs on the same screen: the spirit in the furnace scene swings the hammer the player drops.
 import { ELEMENTS, RARITY, RARITY_COLOR, RECIPES, RIFTS, recipeKey, slotName, type El, type Recipe } from './data';
 import type { ForgeStage } from './forge3d';
+import { FORGE_STILL, placeStill } from './forgeview';
 
 export interface ForgeCtx {
   mats: Record<string, number>; knows(key: string): boolean; hearts: number; empty: boolean; first: boolean;
@@ -75,7 +76,7 @@ export function forgeHtml(c: ForgeCtx): string {
   const s = say(), r = match();
   return `<section class="fg" data-tone="${s.tone}">
     <div class="fg-left"><h1>The Forge</h1>
-      <div class="fg-scene"><div class="fg-still">${C.img('forge')}</div><div class="fg-ghost${r ? ' on' : ''}" aria-hidden="true">${r ? thing(r) : ''}</div></div>
+      <div class="fg-scene"><div class="fg-still" aria-hidden="true"><img src="${FORGE_STILL}" alt="" fetchpriority="high"></div><div class="fg-ghost${r ? ' on' : ''}" aria-hidden="true">${r ? thing(r) : ''}</div></div>
       <p class="fg-say" role="status"><b>${s.a}</b><span>${s.b}</span></p>
       <div class="fg-bar"><div class="fg-socks">${[0, 1, 2, 3].map(socket).join('')}</div>
         ${C.hearts ? `<button class="fg-heart" aria-pressed="${heart.on}" aria-label="Rift Heart: makes a Legendary piece. Needs one Mythic ore and a strike of 80 or better.">${C.img('heart-sm')}<span>Heart <b>${C.hearts}</b></span></button>` : ''}
@@ -141,7 +142,9 @@ function wire() {
 export function bindForge(app: HTMLElement) {
   root = app.querySelector<HTMLElement>('.fg'); if (!root) return; wire(); const r = match(); root.querySelector<HTMLElement>('.fg-ghost')!.dataset.k = r ? (C.knows(r.key) ? r.key : '?') : '';
   const host = root.querySelector<HTMLElement>('.fg-scene')!, on = (s: ForgeStage) => { host.classList.add('live'); s.attach(host); s.fill(mix.map(k => ELEMENTS[el(k)].color), !!match()); const p = s.at('bowl'); host.style.setProperty('--bx', `${p.x}%`); host.style.setProperty('--by', `${p.y}%`); };
-  if (stage) { on(stage); return; } if (failed) return;
+  if (stage) { on(stage); return; }
+  placeStill(host); const ro = new ResizeObserver(() => { if (!host.isConnected || host.classList.contains('live')) ro.disconnect(); else placeStill(host); }); ro.observe(host);
+  if (failed) return;
   making ??= import('./forge3d').then(m => m.forgeStage(host)).catch(() => null);
   making.then(s => { making = null; if (!s) { failed = true; return; } if (stage && stage !== s) return; stage = s; (s as ForgeStage & { onGone(f: () => void): void }).onGone(() => { if (stage === s) stage = null; }); const h = root?.isConnected ? root.querySelector<HTMLElement>('.fg-scene') : null; if (h) { h.classList.add('live'); s.attach(h); s.fill(mix.map(k => ELEMENTS[el(k)].color), !!match()); const p = s.at('bowl'); h.style.setProperty('--bx', `${p.x}%`); h.style.setProperty('--by', `${p.y}%`); } });
 }

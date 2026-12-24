@@ -21,7 +21,7 @@ import { ICON, TABS, TAB_NAME, svg, type Tab } from './icons';
 import { faceImg } from './avatars';
 import { toast, type Gain } from './notices';
 import { runSetup } from './runsetup';
-import { roomBg, roomPicture, type Room } from './rooms47';
+import { keepPicture, roomBg, roomPicture, roomSrc, type Room } from './rooms47';
 import { boltIcon, glassIcon } from './econ';
 import { bookView, faqView, storyView } from './pages';
 import { S, dayKey, localDay, pick, rnd, save, type Daily, type Hero, type Item, uidGen } from './state';
@@ -700,7 +700,18 @@ function keepOpens(k: number): Opens[] {
   if (!out.length) out.push({ name: `Level ${k} for every building`, what: 'No building rises above the Keep', art: THUMB('keep') });
   return out;
 }
-const warmed = new Set<Tab>();
+const warmed = new Set<Tab | 'halls'>();
+/** The next scene's files, ahead of the tap: a tap must open the finished scene, not a bare or an older stand-in for it. */
+function warmNext() {
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  if ((tab === 'rift' || tab === 'chests' || tab === 'forge') && !warmed.has(tab)) { warmed.add(tab); const t = tab; setTimeout(() => {
+    if (t === 'rift') { const h = leadHero(), m = h && heroModel(h); void import('./foes3d').then(m => m.warmFoes()).catch(() => {}); void import('./room3d').then(r => r.warmRoom(m)).catch(() => {}); }
+    else if (t === 'forge') void import('./forge3d').then(m => m.warmForge()).catch(() => {});
+    else { void import('./chest35').then(m => m.warmChest()).catch(() => {}); void keepPicture(roomSrc('altar', innerWidth >= innerHeight)); for (const k of ['hero', 'gear', 'res']) for (const s of ['', '-open']) void keepPicture(`/img/v47/chest-${k}${s}.webp?v=1`); }
+  }, 700); }
+  // once the first screen stands, the other halls one by one
+  if (!warmed.has('halls')) { warmed.add('halls'); setTimeout(async () => { const wide = innerWidth >= innerHeight; void import('./forge3d').catch(() => {}); for (const r of ['rift', 'temple', 'heroes', 'forge', 'market', 'guild'] as Room[]) await keepPicture(roomSrc(r, wide)); await keepPicture('/img/v44/forge/still.webp?v=1'); }, 3500); }
+}
 const LAND_ART = ['/img/v45/land-south.webp?v=2', '/img/v45/land-far.webp?v=2', '/img/v45/land-far.webp?v=2'];
 const runGo = (label = 'Start a run') => ({ label, run: () => go('rift') });
 /** Where to look for one kind of ore: raids bring only their own three, a run brings any of the eight. */
@@ -1632,14 +1643,16 @@ async function openResChest() {
 // reel spins under it and settles on the result already drawn, then the lid is thrown open in that colour. Tap skips
 // ahead. The open chest stays at the foot of the screen for the loot: end() takes it away when the loot is closed.
 interface Opened { mouth: { x: number; y: number } | null; end(): void }
-function chestCeremony(tiers: { name: string; color: string; w: number }[], rar: number, kind: ChestKind): Promise<Opened> {
+async function chestCeremony(tiers: { name: string; color: string; w: number }[], rar: number, kind: ChestKind): Promise<Opened> {
   const ov = document.createElement('div'); ov.className = `co-ov co-${kind}`; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', `Opening the ${CHEST_NAME[kind].toLowerCase()}`);
-  ov.innerHTML = `<div class="co-view" aria-hidden="true"><div class="co-bg rm47-pic">${roomPicture('altar')}<div class="co-stage"><span class="co-rays"></span><span class="co-glow"></span>
+  ov.innerHTML = `<div class="co-view" aria-hidden="true"><div class="co-bg rm47-pic">${kind === 'hero' && document.querySelector('.vh47') ? roomPicture('temple') : ''}${roomPicture('altar')}<div class="co-stage"><span class="co-rays"></span><span class="co-glow"></span>
     <img class="co-chest co-shut" src="/img/v47/chest-${kind}.webp?v=1" alt=""><img class="co-chest co-open" src="/img/v47/chest-${kind}-open.webp?v=1" alt=""><span class="co-beam"></span></div></div><span class="co-dim"></span><div class="co-3d35"></div></div><p class="co-kind">${CHEST_NAME[kind]}</p>
     <div class="co-foot"><div class="co-reel"></div><p class="co-tier" aria-live="polite"></p></div>`;
   // From the Temple the view starts exactly on the hall as it was and steps closer; the chest never leaves its altar.
   const altar = kind === 'hero' ? document.querySelector<HTMLElement>('.vh47 .rm47-pic')?.getBoundingClientRect() : undefined, fromAltar = !!altar; if (fromAltar) ov.classList.add('at');
   document.body.appendChild(ov); app.inert = true;
+  // the Temple stays in view until the pictures of the opening are ready to paint
+  ov.style.visibility = 'hidden'; await Promise.race([Promise.all([...ov.querySelectorAll('img')].map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 1500))]); ov.style.visibility = '';
   if (altar && !reduced()) { const to = ov.querySelector<HTMLElement>('.co-bg')!.getBoundingClientRect(), k = altar.width / to.width; ov.querySelector<HTMLElement>('.co-view')!.animate([{ transformOrigin: '0 0', transform: `translate(${altar.x - k * to.x}px, ${altar.y - k * to.y}px) scale(${k})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)' }); }
   const st = ov.querySelector<HTMLElement>('.co-stage')!, col = tiers[rar].color;
   ov.style.setProperty('--tc', col);
@@ -1978,7 +1991,7 @@ function bind() {
     buildingSheet(id);
   });
   document.getElementById('hordiy')?.addEventListener('click', () => { sfx('tap'); hordiy(); });
-  if ((tab === 'rift' || tab === 'chests' || tab === 'forge') && !warmed.has(tab)) { warmed.add(tab); const t = tab; setTimeout(() => void (t === 'rift' ? import('./foes3d').then(m => m.warmFoes()) : t === 'forge' ? import('./forge3d').then(m => m.warmForge()) : import('./chest35').then(m => m.warmChest())).catch(() => {}), 900); } // the next scene's files, ahead of the tap
+warmNext();
   if (tab === 'rift') bindRiftScreen(); // v17: the tunnel row binds its own taps (riftscreen.ts)
   document.getElementById('gate-up')?.addEventListener('click', () => buildingSheet('gate'));
   app.querySelectorAll<HTMLButtonElement>('[data-ava]').forEach(b => b.onclick = () => { S.avatar = b.dataset.ava; save(); sfx('equip'); render(); });
