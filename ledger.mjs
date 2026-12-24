@@ -8,16 +8,19 @@
 // Storage: LEDGER_DIR, or /data/ledger where the Railway volume is, or ./data. Exactly ONE server may write to it: keep one replica.
 //   ledger.jsonl  the record, only ever added to, flushed to disk before a player hears the answer
 //   secrets.json  the secrets of draws to come. Whoever reads it knows them. Never served, never logged
+//   near.json     how much each address asked for, under salted marks: no address is written down. Never served
 //   sign.pem      the key that signs the head and the snapshots
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign, verify } from 'node:crypto';
 import { closeSync, existsSync, fstatSync, fsyncSync, ftruncateSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 import bs58 from 'bs58';
+import { callerOf } from './client.mjs';
 import { countOf, hidOf, placesText, SUPPLY } from './shared/places.mjs';
 import { apply, freshState, key, lineOf, pickCall, pickClaim, replay, rowsOf, RULES, sha, TIERS } from './shared/record.mjs';
 
 const DAY = 864e5, HEX32 = /^[0-9a-f]{32}$/;
-export const LIMITS = { guildDay: 12, ipDay: 40, worldDay: 500, postMinute: 30, getMinute: 240, body: 4096 };
+/** A guild's key costs nothing to make, so what counts is the address. Families and phone networks share one: 24 is two full guilds a day. */
+export const LIMITS = { guildDay: 12, ipDay: 24, worldDay: 500, /** calls waiting for a choice */ ipOpen: 8, worldOpen: 300, /** first-age heroes, over the whole thirty days */ ipClaim: 5, ipClaimHigh: 1, /** wallets shown a day; hiding one is always allowed */ guildLinks: 3, ipLinks: 6, /** old snapshots made again, for everybody together */ shotMinute: 10, postMinute: 30, getMinute: 240, body: 4096 };
 export const linkText = (id, g, wallet) => `Riftforge devnet record\nShow this wallet next to the heroes of guild ${g}.\nWallet: ${wallet}\nRecord: ${id}\nThis is public. It moves no funds.`;
 class Refusal extends Error { constructor(status, code, text) { super(text); this.status = status; this.code = code; } }
 const no = (status, code, text) => { throw new Refusal(status, code, text); };
@@ -29,7 +32,7 @@ export function openLedger(opt = {}) {
   // On Railway without its volume the disk is thrown away at each deploy: a record opened there would be a lie.
   if (!opt.dir && process.env.RAILWAY_ENVIRONMENT_NAME && !process.env.LEDGER_DIR && !existsSync('/data')) throw new Error('no volume at /data, the record stays closed');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const FILE = join(dir, 'ledger.jsonl'), SECRETS = join(dir, 'secrets.json'), PEM = join(dir, 'sign.pem');
+  const FILE = join(dir, 'ledger.jsonl'), SECRETS = join(dir, 'secrets.json'), PEM = join(dir, 'sign.pem'), NEAR = join(dir, 'near.json');
   const put = (f, text) => { const fd = openSync(`${f}.new`, 'w', 0o600); try { writeSync(fd, text); fsyncSync(fd); } finally { closeSync(fd); } renameSync(`${f}.new`, f); const d = openSync(dir, 'r'); try { fsyncSync(d); } finally { closeSync(d); } };
   const pem = process.env.LEDGER_KEY?.replace(/\\n/g, '\n');
   if (!pem && !existsSync(PEM)) put(PEM, generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' }));
@@ -48,8 +51,8 @@ export function openLedger(opt = {}) {
   const r = replay(lines, st);
   if (!r.ok) { close(`event ${r.at}: ${r.why}`); lines = lines.slice(0, st.i + 1); }
   const evs = lines.map(l => JSON.parse(l)), dayOf = t => Math.floor(t / DAY);
-  let today = { d: -1, world: 0, guild: new Map() };
-  const count = ev => { if (ev.op !== 'call') return; /* first-age claims have caps of their own */ const d = dayOf(Date.parse(ev.at)); if (d !== today.d) today = { d, world: 0, guild: new Map() }; today.world++; today.guild.set(ev.g, (today.guild.get(ev.g) ?? 0) + 1); };
+  let today = { d: -1, world: 0, guild: new Map(), links: new Map() };
+  const count = ev => { if (ev.op !== 'call' && ev.op !== 'link') return; /* first-age claims have caps of their own */ const d = dayOf(Date.parse(ev.at)); if (d !== today.d) today = { d, world: 0, guild: new Map(), links: new Map() }; if (ev.op === 'link') { today.links.set(ev.g, (today.links.get(ev.g) ?? 0) + 1); return; } today.world++; today.guild.set(ev.g, (today.guild.get(ev.g) ?? 0) + 1); };
   evs.forEach(count);
 
   // ---------- writing ----------
@@ -78,23 +81,31 @@ export function openLedger(opt = {}) {
   }
   /** The secret of the next draw. A new chain of secrets is promised in the record before any of it is used. */
   const nextSecret = () => { if (shut) no(503, 'closed', 'The record is closed for writing. Nothing was changed.'); if (!st.left) append({ op: 'root', root: newBank(), len }); return { k: st.k + 1, reveal: bank[st.k + 1] }; };
-  const release = () => { const t = clock(); for (const i of [...st.openCall.values()]) { const c = st.calls.get(i); if (t - c.at >= RULES.holdDays * DAY) append({ op: 'release', call: i }); } };
+  const release = () => { const t = clock(); for (const i of [...st.openCall.values()]) { const c = st.calls.get(i); if (t - c.at >= RULES.holdHours * 36e5) append({ op: 'release', call: i }); } };
 
   // ---------- limits ----------
-  let minute = { m: 0, n: new Map() }, ips = { d: 0, n: new Map() };
-  const salt = randomBytes(16), who = ip => createHash('sha256').update(salt).update(String(ip)).digest('base64').slice(0, 16);
+  let minute = { m: 0, n: new Map() }, shotsMade = { m: 0, n: 0 };
+  // What each address did is kept through a restart, or every new version of the game would open the gates again.
+  const plain = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}); let near = {}; try { near = plain(JSON.parse(readFileSync(NEAR, 'utf8'))); } catch { /* none yet */ }
+  near = { salt: /^[0-9a-f]{32}$/.test(near.salt) ? near.salt : randomBytes(16).toString('hex'), d: near.d | 0, calls: plain(near.calls), links: plain(near.links), open: plain(near.open), first: plain(near.first) };
+  const keepNear = () => { try { put(NEAR, JSON.stringify(near)); } catch (e) { console.error('ledger: limits not saved:', e.message); } };
+  const waits = i => { const c = st.calls.get(i); return !!c && !c.done; };
+  const freshDay = () => { const d = dayOf(clock()); if (near.d === d) return; near.d = d; near.calls = {}; near.links = {}; near.open = Object.fromEntries(Object.entries(near.open).filter(([, l]) => l.some(waits))); if (st.open && clock() - Date.parse(st.open.at) >= RULES.claimDays * DAY) near.first = {}; };
+  const who = ip => createHash('sha256').update(near.salt).update(String(ip)).digest('base64').slice(0, 16);
   const slow = (ip, kind, max) => { const m = Math.floor(clock() / 6e4); if (m !== minute.m) minute = { m, n: new Map() }; const k = kind + who(ip), n = (minute.n.get(k) ?? 0) + 1; minute.n.set(k, n); if (n > max) no(429, 'slow', 'Too many questions in one minute. Wait a moment.'); };
-  function gate(g, ip, claim = false) {
-    const d = dayOf(clock()); if (ips.d !== d) ips = { d, n: new Map() };
-    const mine = today.d === d ? today.guild.get(g) ?? 0 : 0, all = today.d === d ? today.world : 0, w = ip && who(ip), here = w ? ips.n.get(w) ?? 0 : 0;
-    if (!claim && mine >= L.guildDay) no(429, 'guild-day', `A guild can wake at most ${L.guildDay} heroes a day. Your key is safe, come back tomorrow.`);
-    if (here >= L.ipDay) no(429, 'ip-day', `Too many heroes were called from this connection today. ${claim ? 'C' : 'Your key is safe, c'}ome back tomorrow.`);
-    if (!claim && all >= L.worldDay) no(429, 'world-day', `The record wakes at most ${L.worldDay} heroes a day, and today's are gone. Your key is safe, come back tomorrow.`);
-    return () => { if (w) ips.n.set(w, here + 1); };
+  /** May this guild, from this address, wake one more? Answers with what to note down once it is written. */
+  function gate(g, ip) {
+    freshDay(); const d = near.d, w = ip && who(ip), mine = today.d === d ? today.guild.get(g) ?? 0 : 0, all = today.d === d ? today.world : 0, here = near.calls[w] ?? 0, open = (near.open[w] ?? []).filter(waits);
+    if (mine >= L.guildDay) no(429, 'guild-day', `A guild can wake at most ${L.guildDay} heroes a day. Your key is safe, come back tomorrow.`);
+    if (w && here >= L.ipDay) no(429, 'ip-day', 'Too many heroes were called from this connection today. Your key is safe, come back tomorrow.');
+    if (w && open.length >= L.ipOpen) no(429, 'ip-open', 'Too many calls from this connection wait for a choice. Your key is safe, try again when some are settled.');
+    if (all >= L.worldDay) no(429, 'world-day', `The record wakes at most ${L.worldDay} heroes a day, and today's are gone. Your key is safe, come back tomorrow.`);
+    if (st.openCall.size >= L.worldOpen) no(429, 'world-open', 'Too many heroes stand waiting for a choice. Your key is safe, try again later.');
+    return i => { if (!w) return; near.calls[w] = here + 1; near.open[w] = [...open, i]; keepNear(); };
   }
 
   // ---------- what players ask for (all of it runs without a pause between the check and the write, so two requests can not cross) ----------
-  const callView = c => ({ id: String(c.i), t: c.t, ns: c.ns, kept: c.kept, until: new Date(c.at + RULES.holdDays * DAY).toISOString() });
+  const callView = c => ({ id: String(c.i), t: c.t, ns: c.ns, kept: c.kept, until: new Date(c.at + RULES.holdHours * 36e5).toISOString() });
   const placeView = (t, n) => { const k = key(t, n); return { t, n, i: st.since.get(k), how: st.how.get(k) }; };
   const DO = {
     call(g, b, ip) {
@@ -104,12 +115,12 @@ export function openLedger(opt = {}) {
       const open = st.openCall.get(g); if (open !== undefined) return callView(st.calls.get(open));
       const pass = gate(g, ip), s = nextSecret(), p = pickCall(st, s.reveal, { g, nonce: b.nonce, k: s.k });
       if (!p) no(410, 'empty', 'Nobody is left to call. Every one of the ten thousand is awake or gone.');
-      const ev = append({ op: 'call', g, nonce: b.nonce, ...s, ...p }); pass(); return callView(st.calls.get(ev.i));
+      const ev = append({ op: 'call', g, nonce: b.nonce, ...s, ...p }); pass(ev.i); return callView(st.calls.get(ev.i));
     },
     keep(g, b) {
       const c = st.calls.get(Number(b.call)); if (!c || c.g !== g) no(404, 'no-call', 'The record does not know this call.');
       if (c.kept) return placeView(c.t, c.kept); // the answer got lost, or another device was faster: what was kept stays kept
-      release(); if (c.done) no(410, 'expired', 'This call ran out after 7 days and its heroes went back to sleep. Call again, it costs nothing.');
+      release(); if (c.done) no(410, 'expired', 'This call ran out after 48 hours and its heroes went back to sleep. Call again, it costs nothing.');
       if (!c.ns.includes(b.n)) no(400, 'bad', 'This number did not answer the call.');
       append({ op: 'keep', g, call: c.i, t: c.t, n: b.n }); return placeView(c.t, b.n);
     },
@@ -121,9 +132,12 @@ export function openLedger(opt = {}) {
       if (mine.n >= RULES.claimGuild) no(409, 'guild-cap', `A guild can bring in at most ${RULES.claimGuild} heroes from the first age.`);
       if (b.t > 2 && mine.high >= RULES.claimHigh) no(409, 'guild-high', 'A guild can bring in one hero above Rare from the first age.');
       if (st.claimed[b.t] >= RULES.claimCap[b.t]) no(409, 'cap', 'All places kept for first-age heroes of this rarity are taken.');
-      const pass = gate(g, ip, true), s = nextSecret(), n = pickClaim(st, s.reveal, { g, nonce: b.nonce, k: s.k, t: b.t, hid: b.hid });
+      freshDay(); const w = ip && who(ip), here = near.first[w] ?? [0, 0];
+      if (w && here[0] >= L.ipClaim) no(429, 'ip-claim', `At most ${L.ipClaim} heroes from the first age can come from one connection.`);
+      if (w && b.t > 2 && here[1] >= L.ipClaimHigh) no(429, 'ip-claim', 'One hero above Rare from the first age can come from one connection.');
+      const s = nextSecret(), n = pickClaim(st, s.reveal, { g, nonce: b.nonce, k: s.k, t: b.t, hid: b.hid });
       if (!n) no(409, 'none', 'No place of this rarity is this hero.');
-      append({ op: 'claim', g, nonce: b.nonce, ...s, t: b.t, hid: b.hid, n }); pass(); return placeView(b.t, n);
+      append({ op: 'claim', g, nonce: b.nonce, ...s, t: b.t, hid: b.hid, n }); if (w) { near.first[w] = [here[0] + 1, here[1] + (b.t > 2 ? 1 : 0)]; keepNear(); } return placeView(b.t, n);
     },
     burn(g, b) {
       const P = x => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && Number.isInteger(x[1]) && !!hidOf(x[0], x[1]);
@@ -136,12 +150,16 @@ export function openLedger(opt = {}) {
       }
       return { done, not };
     },
-    link(g, b) {
+    link(g, b, ip) {
       const had = st.walletAt.get(g) ?? 0; if (b.last !== had) no(409, 'stale', 'The record has moved on. Try again.');
       if (b.wallet === null) { if (st.wallets.has(g)) append({ op: 'unlink', g }); return guildView(g); }
       let ok = false; try { const pk = bs58.decode(b.wallet), sg = bs58.decode(b.sig); ok = pk.length === 32 && verify(null, Buffer.from(linkText(st.id, g, b.wallet)), createPublicKey({ key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), pk]), format: 'der', type: 'spki' }), sg); } catch { /* not a wallet or not a signature */ }
       if (!ok) no(401, 'wallet', 'The wallet did not sign this.');
-      if (st.wallets.get(g) !== b.wallet) append({ op: 'link', g, wallet: b.wallet, sig: b.sig });
+      if (st.wallets.get(g) === b.wallet) return guildView(g);
+      if (!guildView(g).holds.length) no(409, 'no-hero', 'A wallet stands next to heroes. Your guild holds none with a number yet.');
+      freshDay(); const w = ip && who(ip), here = near.links[w] ?? 0;
+      if ((today.d === near.d ? today.links.get(g) ?? 0 : 0) >= L.guildLinks || (w && here >= L.ipLinks)) no(429, 'link-day', 'The wallet was changed too often today. Come back tomorrow. Hiding it is always possible.');
+      append({ op: 'link', g, wallet: b.wallet, sig: b.sig }); if (w) { near.links[w] = here + 1; keepNear(); }
       return guildView(g);
     },
   };
@@ -162,14 +180,16 @@ export function openLedger(opt = {}) {
     return { record: st.id, t, n, rarity: TIERS[t], hid, state: ['asleep', 'asleep', 'held', 'ash'][w], guild: g, how: w > 1 ? st.how.get(k) : null, event: since ?? null, since: since !== undefined ? evs[since].at : null, ashAt: w === 3 ? trail.findLast(e => e.op === 'burn' && e.n === n && e.t === t).at : null, heir, burnedFor: st.fed.get(k) ?? 0, kin, trail };
   }
   function guildView(g) {
-    const holds = [], ash = []; for (const [k, o] of st.owner) if (o === g) { const [t, n] = k.split('-').map(Number); (st.st[t][n - 1] === 2 ? holds : ash).push({ t, n, i: st.since.get(k), how: st.how.get(k) }); }
+    const holds = [], ash = []; for (const [k, o] of st.owner) if (o === g) { const [t, n] = k.split('-').map(Number); (st.st[t][n - 1] === 2 ? holds : ash).push({ t, n, i: st.since.get(k), how: st.how.get(k), ...(st.how.get(k) === 'claim' ? { nonce: evs[st.since.get(k)].nonce } : {}) }); }
     const open = st.openCall.get(g); return { id: st.id, guild: g, holds, ash, call: open === undefined ? null : callView(st.calls.get(open)), wallet: st.wallets.get(g) ?? null, walletAt: st.walletAt.get(g) ?? 0, claims: st.guildClaims.get(g) ?? { n: 0, high: 0 } };
   }
   const shots = new Map();
   /** All holders as they stood after event `at`. The same `at` gives the same bytes for ever. */
   function snapshot(at) {
     let s = shots.get(at); if (s) return s;
-    let v = st; if (at < st.i) { v = freshState(); for (let i = 0; i <= at; i++) apply(v, evs[i], evs[i].hash, false, true); }
+    let v = st; if (at < st.i) {
+      const m = Math.floor(clock() / 6e4); if (shotsMade.m !== m) shotsMade = { m, n: 0 }; if (++shotsMade.n > L.shotMinute) no(429, 'slow', 'Too many old lists were asked for in this minute. Wait a moment.');
+      v = freshState(); for (let i = 0; i <= at; i++) apply(v, evs[i], evs[i].hash, false, true); }
     const rows = rowsOf(v);
     const body = JSON.stringify({ game: 'Riftforge', kind: 'holders', network: 'devnet prototype', note: 'A list of who holds which hero. No reward is promised for it.', record: st.id, event: at, hash: v.head, time: v.at, count: rows.length, holders: rows });
     const cols = ['rarity', 'number', 'character', 'guild', 'wallet', 'came_by', 'since_event', 'burned_for_it'], csv = `${cols.join(',')}\n${rows.map(x => cols.map(c => x[c]).join(',')).join('\n')}\n`;
@@ -177,14 +197,12 @@ export function openLedger(opt = {}) {
   }
 
   // ---------- HTTP ----------
-  const local = a => a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
   /** Answers everything under /api/ledger. Returns false when the address is not its own. */
   async function handle(req, res) {
     const u = new URL(req.url || '/', 'http://x'), path = u.pathname; if (path !== '/api/ledger' && !path.startsWith('/api/ledger/')) return false;
     const say = (status, body, type = 'application/json; charset=utf-8', more = {}) => { const b = Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)); res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-length': b.length, ...(req.method === 'POST' ? {} : { 'access-control-allow-origin': '*' }), ...more }).end(b); return true; };
     try {
-      // Railway's edge writes x-real-ip itself; anywhere else only the socket is believed.
-      const sock = req.socket.remoteAddress ?? '', ip = opt.ip?.(req) ?? (process.env.RAILWAY_ENVIRONMENT_NAME ? String(req.headers['x-real-ip'] ?? sock) : sock), part = path.slice(12).split('/').filter(Boolean);
+      const ip = opt.ip?.(req) ?? callerOf(req), part = path.slice(12).split('/').filter(Boolean);
       if (req.method === 'POST') {
         slow(ip, 'p', L.postMinute); const act = DO[part[0]] && Object.hasOwn(DO, part[0]) && part.length === 1 ? DO[part[0]] : no(404, 'path', 'No such address.');
         const chunks = []; let n = 0; for await (const c of req) { n += c.length; if (n > L.body) no(413, 'big', 'Too long.'); chunks.push(c); } const raw = Buffer.concat(chunks);
@@ -192,9 +210,10 @@ export function openLedger(opt = {}) {
         try { ok = pk.length === 65 && sg.length === 64 && verify('sha256', Buffer.concat([Buffer.from(`riftforge|${st.id}|${path}|`), raw]), { key: createPublicKey({ key: Buffer.concat([Buffer.from('3059301306072a8648ce3d020106082a8648ce3d030107034200', 'hex'), pk]), format: 'der', type: 'spki' }), dsaEncoding: 'ieee-p1363' }, sg); } catch { /* not a key */ }
         if (!ok) no(401, 'sig', 'The guild\'s signature does not fit.');
         let b; try { b = JSON.parse(raw.toString('utf8')); } catch { b = null; } if (!b || typeof b !== 'object' || Array.isArray(b)) no(400, 'bad', 'The question was damaged.');
-        return say(200, act(createHash('sha256').update(pk).digest('hex').slice(0, 16), b, local(ip) ? '' : ip));
+        return say(200, act(createHash('sha256').update(pk).digest('hex').slice(0, 16), b, ip));
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') no(405, 'method', 'Only GET and POST.');
+      if (part[0] === 'status' && part.length === 1) return say(shut || !st.open ? 503 : 200, { closed: !!shut || !st.open, lines: st.i + 1 }); // for a monitor: 503 while nothing can be written
       slow(ip, 'g', L.getMinute); if (!st.open) no(503, 'closed', 'The record can not be read.');
       const whole = (name, def) => { const v = u.searchParams.get(name); if (v === null) return def; if (!/^\d{1,9}$/.test(v)) no(400, 'bad', `${name} must be a whole number.`); return +v; };
       switch (part[0]) {
@@ -224,5 +243,5 @@ export function ledger() { if (!tried) { tried = true; try { one = openLedger();
 export const placeRecord = (t, n) => { try { return ledger()?.placeRecord(t, n) ?? null; } catch { return null; } };
 export async function handleLedger(req, res) {
   if (!/^\/api\/ledger(\/|\?|$)/.test(req.url || '')) return false; const l = ledger(); if (l) return l.handle(req, res);
-  res.writeHead(503, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end('{"error":"closed","text":"The record can not be reached."}'); return true;
+  res.writeHead(503, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end('{"error":"closed","closed":true,"text":"The record can not be reached."}'); return true;
 }

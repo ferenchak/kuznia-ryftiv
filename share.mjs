@@ -3,8 +3,11 @@
 // A light page of its own: no script, no game code. It says only what the devnet record knows (ledger.mjs) and what is fixed for
 // ever: who a number is (shared/places.mjs) and the story's words for it (build/words.mjs, made from src by `npm run build`).
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { callerOf } from './client.mjs';
 import { hidOf, rng, SUPPLY } from './shared/places.mjs';
 import { BEATS, beatOf } from './shared/night.mjs';
 
@@ -93,14 +96,29 @@ async function draw(a, day) {
   put(name, 34); put(n, 26); put(of, 0); L.push({ input: foot.data, left: x, top: 506 }, { input: game.data, left: x, top: 552 });
   return (await sharp(await hall)).composite(L).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
 }
-// Pictures are drawn one after another and the last 80 are kept, so a flood of links can not take the processor from the game.
-const pics = new Map(); let turn = Promise.resolve(), waiting = 0;
-/** The picture under this key, or null when too many are waiting. */
-function once(k, make) {
+/** Files on a disk that never take more than `cap` bytes together: the one unused for longest goes first. */
+export function shelf(dir, cap) {
+  const had = new Map(); let sum = 0, ok = true; const file = k => join(dir, createHash('sha256').update(k).digest('hex').slice(0, 32));
+  try { mkdirSync(dir, { recursive: true, mode: 0o700 }); for (const [f, s] of readdirSync(dir).map(n => join(dir, n)).map(f => [f, statSync(f)]).sort((x, y) => x[1].mtimeMs - y[1].mtimeMs)) { had.set(f, s.size); sum += s.size; } } catch (e) { ok = false; console.warn('share: no shelf:', e.message); }
+  const drop = f => { sum -= had.get(f) ?? 0; had.delete(f); rmSync(f, { force: true }); }, room = n => { while (had.size && sum + n > cap) drop(had.keys().next().value); };
+  room(0);
+  return { get size() { return sum; }, has: k => had.has(file(k)),
+    get(k) { const f = file(k), n = had.get(f); if (n === undefined) return null; try { const b = readFileSync(f); had.delete(f); had.set(f, n); return b; } catch { drop(f); return null; } },
+    put(k, b) { if (!ok || b.length > cap) return; const f = file(k); try { if (had.has(f)) drop(f); room(b.length); writeFileSync(`${f}.new`, b, { mode: 0o600 }); renameSync(`${f}.new`, f); had.set(f, b.length); sum += b.length; } catch (e) { rmSync(`${f}.new`, { force: true }); console.warn('share: shelf:', e.message); } } };
+}
+// Drawn pictures are kept: 80 in memory, 60 MB in the temp folder and never on the volume, where a full disk would close the record.
+// A new version of the painter has a shelf of its own. One is drawn after another and an address may ask for 12 new ones a minute,
+// so a flood of links can not take the processor from the game.
+const mark = [import.meta.filename, join(HERE, 'build/words.mjs')].filter(existsSync).reduce((h, f) => h.update(readFileSync(f)), createHash('sha256')).digest('hex').slice(0, 12);
+export const NEW_A_MINUTE = 12; let disk; const pics = new Map(); let turn = Promise.resolve(), waiting = 0, minute = { m: 0, n: new Map() };
+/** The picture under this key, or null when too many are waiting or this address has had its share. */
+export function once(k, make, ip = '') {
   const had = pics.get(k); if (had) { pics.delete(k); pics.set(k, had); return had; }
-  if (waiting > 24) return null; waiting++;
-  const p = turn.then(make).finally(() => { waiting--; }); turn = p.catch(() => {}); p.catch(() => pics.delete(k));
-  pics.set(k, p); if (pics.size > 80) pics.delete(pics.keys().next().value); return p;
+  const keep = p => { pics.set(k, p); if (pics.size > 80) pics.delete(pics.keys().next().value); return p; };
+  disk ??= shelf(join(process.env.PICS_DIR || join(tmpdir(), 'riftforge-pics'), mark), 60e6); const old = disk.get(k); if (old) return keep(Promise.resolve(old));
+  if (waiting > 24) return null; const m = Math.floor(Date.now() / 6e4); if (minute.m !== m) minute = { m, n: new Map() };
+  if (ip) { const n = minute.n.get(ip) ?? 0; if (n >= NEW_A_MINUTE) return null; minute.n.set(ip, n + 1); } waiting++;
+  const p = turn.then(make).then(b => { disk.put(k, b); return b; }).finally(() => { waiting--; }); turn = p.catch(() => {}); p.catch(() => pics.delete(k)); return keep(p);
 }
 
 // ---------- the page ----------
@@ -164,11 +182,11 @@ export async function handleShare(req, res) {
   const m = /^\/hero\/([a-z]{4,9})\/(\d{1,4})(\.jpg|\.webp)?\/?$/i.exec(path), [t, n] = dm ? heroOfDay(+dm[1], +dm[2]) : m ? [TIERS.indexOf(m[1].toLowerCase()), +m[2]] : [-1, 0], ext = dm ? dm[3] : m?.[3], day = dm && { id: `${+dm[1]}-${+dm[2]}`, words: dayWords(+dm[1], +dm[2]) };
   if (t < 0 || !hidOf(t, n)) return page(404, lost(req));
   if (ext === '.webp') { const hid = hidOf(t, n);
-    try { const p = once(`f-${t}-${n}`, async () => (await figure({ t, n, hid })).webp({ quality: 86, effort: 2 }).toBuffer()); if (p) return say(200, 'image/webp', await p, { 'cache-control': 'public, max-age=86400' }); } catch (e) { console.error('share: figure:', e.message); }
+    try { const p = once(`f-${t}-${n}`, async () => (await figure({ t, n, hid })).webp({ quality: 86, effort: 2 }).toBuffer(), callerOf(req)); if (p) return say(200, 'image/webp', await p, { 'cache-control': 'public, max-age=86400' }); } catch (e) { console.error('share: figure:', e.message); }
     return say(302, 'text/plain', '', { location: `/img/v47/h/${hid}.webp?v=1`, 'cache-control': 'no-store' }); }
   const a = await about(t, n);
   if (!ext) return page(200, await heroPage(req, a, day));
-  try { const p = once(`${t}-${n}-${a.rec?.state === 'ash'}-${day?.id ?? ''}`, () => draw(a, day?.words)); if (p) return say(200, 'image/jpeg', await p, { 'cache-control': 'public, max-age=3600' }); } catch (e) { console.error('share: picture:', e.message); }
+  try { const p = once(`${t}-${n}-${a.rec?.state === 'ash'}-${day?.id ?? ''}`, () => draw(a, day?.words), callerOf(req)); if (p) return say(200, 'image/jpeg', await p, { 'cache-control': 'public, max-age=3600' }); } catch (e) { console.error('share: picture:', e.message); }
   // the picture of the game stands in when this one can not be drawn
   const f = [join(HERE, 'dist/og.jpg'), join(HERE, 'public/og.jpg')].find(existsSync); return f ? say(200, 'image/jpeg', await readFile(f), { 'cache-control': 'no-store' }) : say(503, 'text/plain', 'Later');
 }

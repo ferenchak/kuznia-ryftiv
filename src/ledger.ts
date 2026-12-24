@@ -2,7 +2,7 @@
 // A guild is a key pair made on the player's device and kept in the save: whoever has the save has the guild. The record knows a
 // guild by a code of 16 letters, never by a name. No answer from the record means no draw: nothing is ever guessed or made up here.
 import { hidOf, SUPPLY } from '../shared/places.mjs';
-import { S, save, type Hero } from './state';
+import { S, save, tabAsleep, type Hero } from './state';
 import { shortName, type Tier } from './data';
 import { heroOf } from './calling';
 import { G } from './ctx';
@@ -41,6 +41,7 @@ interface Me { key: CryptoKey; pub: string; code: string }
 let me: Promise<Me> | null = null;
 /** The guild's key, made at the first question that needs one. */
 const mine = () => me ??= (async () => {
+  if (tabAsleep()) throw new Error(AWAY); // a key made here could never be kept
   if (!crypto.subtle) throw new Error('This browser can not sign for your guild. Open the game over https.');
   const alg = { name: 'ECDSA', namedCurve: 'P-256' }, s = S.seal;
   if (!obj(s) || ![s.x, s.y, s.d].every(v => typeof v === 'string' && /^[\w-]{43}$/.test(v))) { const j = await crypto.subtle.exportKey('jwk', (await crypto.subtle.generateKey(alg, true, ['sign'])).privateKey); S.seal = { x: j.x!, y: j.y!, d: j.d! }; save(); }
@@ -53,16 +54,18 @@ export const guildCode = async () => { if (!S.seal) return ''; try { return (awa
 
 // ---------- asking ----------
 const GONE = 'The record can not be reached. Nothing was spent, try again in a moment.';
+const AWAY = 'The game is open in another tab. Continue there, or load this page again.';
 const wait = (ms: number) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
 async function read<T>(path: string): Promise<T> { const r = await fetch(`/api/ledger${path}`, { signal: wait(9000), cache: 'no-store' }); if (!r.ok) throw new Error(String(r.status)); return await r.json() as T; }
 async function ask<T extends object>(op: string, body: object): Promise<T | Refused> {
   try {
+    if (tabAsleep()) return { error: AWAY, code: 'tab' };
     if (!full && !(await look())) return { error: GONE, code: 'offline' };
     const m = await mine(), raw = JSON.stringify(body), sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, m.key, new TextEncoder().encode(`riftforge|${full!.id}|/api/ledger/${op}|${raw}`));
     const r = await fetch(`/api/ledger/${op}`, { method: 'POST', body: raw, signal: wait(12000), headers: { 'content-type': 'application/json', 'x-rf-key': m.pub, 'x-rf-sig': b64(new Uint8Array(sig)) } }), j = await r.json().catch(() => null);
     if (r.ok && obj(j)) return j as T; if (r.status === 401) void look(); // another record may stand there now
     return obj(j) && typeof j.text === 'string' && r.status < 500 ? { error: j.text, code: String(j.error) } : { error: GONE, code: 'offline' };
-  } catch (e) { return { error: (e as Error).message.startsWith('This browser') ? (e as Error).message : GONE, code: 'offline' }; }
+  } catch (e) { return { error: ((m: string) => m === AWAY || m.startsWith('This browser'))((e as Error).message) ? (e as Error).message : GONE, code: 'offline' }; }
 }
 export const refused = (x: object): x is Refused => 'error' in x;
 
@@ -96,7 +99,7 @@ export const passportUrl = (t: number, n: number) => `/hero/${['common', 'uncomm
 // ---------- a Hero chest ----------
 let calling: Promise<Call | Refused> | null = null;
 /** Up to three sleeping numbers of one rarity answer a Hero chest. An open call is answered again with the same three, at no cost.
- *  Spend the key only after this has returned a call. A call waits 7 days, then its heroes go back to sleep: `choose` then answers
+ *  Spend the key only after this has returned a call. A call waits 48 hours, then its heroes go back to sleep: `choose` then answers
  *  with code 'expired', and the next callThree() brings three of the same rarity. It must not cost a second key. */
 export const callThree = () => calling ??= (async (): Promise<Call | Refused> => {
   try {
@@ -130,16 +133,20 @@ async function flush() {
 
 // ---------- heroes from the first age ----------
 /** Another record stands here than the one this save knows: its numbers mean nothing in the new one. */
-function otherRecord() { const r = rec(); for (const h of S.heroes) putBack(h); Object.assign(r, { places: {}, nonce: undefined, claims: {}, queue: [], head: undefined, broken: false, wallet: null, walletAt: 0, claimed: undefined }); delete S.flags.firstAge; }
+function otherRecord() { const r = rec(); for (const h of S.heroes) putBack(h); Object.assign(r, { places: {}, nonce: undefined, claims: {}, queue: [], head: undefined, broken: false, wallet: null, walletAt: 0, claimed: undefined }); delete S.flags.firstAge;
+  if (S.call) S.call = {}; /* the key was paid, so the next call is free */ }
 /** The number was counted in one browser only, or in a record that is gone: it stays as a keepsake. The hero loses nothing else. */
 function putBack(h: Hero) { if (!h.born) return; if (h.keep === undefined && h.born.t >= 3) h.keep = true; h.old = { t: h.born.t, n: h.born.n }; delete h.born; delete h.serial; }
 /** Heroes with a number from before the record who may still get a true one. */
 export const firstAge = () => S.heroes.filter(h => h.old && !h.born);
+/** An old hero takes the number the record gave it. */
+function seatClaim(h: Hero, p: { t: Tier; n: number; i: number }) { const r = rec(); r.places[seat(p)] = [p.i, 'claim']; h.born = { t: p.t, n: p.n }; h.src = 'pool'; if (h.rarity === p.t) h.serial = p.n; delete r.claims?.[h.id]; }
 export async function claim(h: Hero): Promise<Place | Refused> {
   if (!h.old || h.born) return { error: 'This hero has no old number to change.' };
   const r = rec(), c = (r.claims ??= {}), n = c[h.id] ??= nonce(); save();
   const a = await ask<Place>('claim', { nonce: n, t: h.old.t, hid: h.hid }); if (refused(a)) return a;
-  moves++; r.places[seat(a)] = [a.i, 'claim']; h.born = { t: a.t, n: a.n }; h.src = 'pool'; if (h.rarity === a.t) h.serial = a.n; r.claimed = { n: (r.claimed?.n ?? 0) + 1, high: (r.claimed?.high ?? 0) + (a.t > 2 ? 1 : 0) }; save(); tell(); return { t: a.t, n: a.n, i: a.i, how: 'claim' };
+  if (S.heroes.some(x => x !== h && x.born && seat(x.born) === seat(a))) { delete c[h.id]; save(); return { error: 'This number is already with another of your heroes. Try again.' }; }
+  moves++; seatClaim(h, a); r.claimed = { n: (r.claimed?.n ?? 0) + 1, high: (r.claimed?.high ?? 0) + (a.t > 2 ? 1 : 0) }; save(); tell(); return { t: a.t, n: a.n, i: a.i, how: 'claim' };
 }
 
 // ---------- a wallet next to the guild (only if the player asks) ----------
@@ -155,7 +162,7 @@ export async function showWallet(on: boolean): Promise<Refused | null> {
 }
 
 // ---------- at the start ----------
-interface Mine { holds: { t: Tier; n: number; i: number; how: 'draw' | 'claim' }[]; ash: { t: number; n: number }[]; wallet: string | null; walletAt: number; claims: { n: number; high: number } }
+interface Mine { holds: { t: Tier; n: number; i: number; how: 'draw' | 'claim'; /** of a claim */ nonce?: string }[]; ash: { t: number; n: number }[]; wallet: string | null; walletAt: number; claims: { n: number; high: number } }
 /** Makes the save and the record agree. Only at the start, before any chest is opened. */
 async function agree() {
   if (!S.seal) return; const at = moves, m = await mine().catch(() => null), g = m && await read<Mine>(`/guild/${m.code}`).catch(() => null); if (!g || at !== moves) return;
@@ -166,6 +173,9 @@ async function agree() {
   const here = new Set(S.heroes.flatMap(h => (h.born ? [seat(h.born)] : [])));
   for (const p of g.holds) {
     if (here.has(seat(p)) || left.has(seat(p))) continue;
+    // A first-age hero whose answer was lost is still here without a number: it takes the number, no second hero appears.
+    const old = p.how === 'claim' ? S.heroes.filter(x => x.old && !x.born && x.hid === hidOf(p.t, p.n) && x.old.t === p.t && r.claims?.[x.id]) : [], own = p.nonce ? old.find(x => r.claims![x.id] === p.nonce) : old[0];
+    if (own) { seatClaim(own, p); continue; }
     const h = heroOf(p.t, p.n), c = S.call?.c; S.heroes.push(h); back.push(shortName(h.name));
     if (c && c.t === p.t && c.ns.includes(p.n)) { delete S.call; S.hearts++; } // the choice had reached the record, only its answer was lost
   }

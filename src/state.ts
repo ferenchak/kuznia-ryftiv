@@ -61,8 +61,18 @@ export function fresh(): State {
     raid: null, flags: { tiers: true, pool2: true, gate: true, staged: true, placed: 'keep' }, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
   };
 }
+// v53: one tab plays. The tab opened last owns the save; another one stops writing, or its older state would wipe out what was won
+// here, and with it the guild's key. `known` is the text this tab last read or wrote: anything else in its place came from elsewhere.
+const TAB = `${KEY}:tab`, me = Math.random().toString(36).slice(2) + Date.now().toString(36); let frozen = false, asleep = false, known: string | null = null;
+try { localStorage.setItem(TAB, me); } catch { /* no storage: nothing to lose */ }
+/** This tab no longer writes: the game goes on in another one. */
+export const tabAsleep = () => asleep;
+const sleepTab = () => { if (asleep || frozen) return; asleep = frozen = true; dispatchEvent(new Event('rf-other-tab')); };
+/** True while the stored save is this tab's own. */
+function ours() { try { const t = localStorage.getItem(TAB), now = localStorage.getItem(KEY); return (t === null || t === me) && (now === null || now === known); } catch { return true; } }
+addEventListener('storage', e => { if ((e.key === KEY || e.key === TAB) && e.newValue !== null && !ours()) sleepTab(); });
 export let S: State = (() => {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || ''); if (s?.v === 3) return s; } catch { /* new state */ }
+  try { known = localStorage.getItem(KEY); const s = JSON.parse(known || ''); if (s?.v === 3) return s; } catch { /* new state */ }
   return fresh();
 })();
 // Saves from before the 20-hero roster: give each hero the closest roster entry of its own trade. Trade, rarity and power stay as saved.
@@ -130,7 +140,6 @@ export const saveText = () => { const { wallet: _w, ...rest } = S as State & { w
 /** Names and ids of a save are drawn as HTML: no text or key may carry a mark that ends an attribute or opens a tag. */
 const clean = (v: unknown): unknown => typeof v === 'string' ? v.replace(/[<>"`]/g, '') : Array.isArray(v) ? v.map(clean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [String(clean(k)), clean(x)])) : v;
 const whole = (x: unknown, nums: string[]) => { const o = x as Record<string, unknown> | null; return !!o && typeof o === 'object' && typeof o.id === 'string' && nums.every(k => Number.isFinite(o[k])); };
-let frozen = false;
 export function putSave(text: string): string | undefined {
   const t = text.trim(); if (!t.startsWith('RF1.')) return 'This is not a Riftforge save. It starts with RF1.';
   try {
@@ -142,7 +151,8 @@ export function putSave(text: string): string | undefined {
 let prevGold = S.gold, saveFailed = false;
 export const save = () => {
   if (frozen) return; // a restored save waits for the reload
+  if (!ours()) { sleepTab(); return; }
   const today = dayKey(); if (S.ledger?.day !== today) S.ledger = { day: today, in: 0, out: 0 };
   const d = S.gold - prevGold; if (d > 0) S.ledger.in += d; else S.ledger.out -= d; prevGold = S.gold;
-  try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; } catch { if (!saveFailed) { saveFailed = true; dispatchEvent(new Event('rf-save-failed')); } }
+  try { const text = JSON.stringify(S); localStorage.setItem(KEY, text); known = text; saveFailed = false; } catch { if (!saveFailed) { saveFailed = true; dispatchEvent(new Event('rf-save-failed')); } }
 };

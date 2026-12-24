@@ -8,11 +8,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import bs58 from 'bs58';
+import { callerOf, netOf } from '../client.mjs';
 import { linkText, openLedger } from '../ledger.mjs';
+import { NEW_A_MINUTE, once, shelf } from '../share.mjs';
 import { countOf, hidOf, SUPPLY } from '../shared/places.mjs';
 import { dice, freshState, hex, hmac, lineOf, replay, sha } from '../shared/record.mjs';
 
-const R = n => randomBytes(n).toString('hex'), wide = { guildDay: 1e9, ipDay: 1e9, worldDay: 1e9, postMinute: 1e9, getMinute: 1e9 }, DAY = 864e5;
+const R = n => randomBytes(n).toString('hex'), wide = { guildDay: 1e9, ipDay: 1e9, worldDay: 1e9, ipOpen: 1e9, worldOpen: 1e9, postMinute: 1e9, getMinute: 1e9 }, DAY = 864e5;
 const temp = t => { const d = mkdtempSync(join(tmpdir(), 'rf-')); t.after(() => rmSync(d, { recursive: true, force: true })); return d; };
 const start = async (t, opt = {}) => {
   const dir = opt.dir ?? temp(t), l = openLedger({ secrets: 3000, limits: wide, ...opt, dir }), s = createServer(async (q, a) => { if (!(await l.handle(q, a))) a.writeHead(404).end(); });
@@ -66,9 +68,9 @@ test('limits: guild a day, address a day, world a day, questions a minute; a ref
   assert.equal(await full(a), 'ok'); assert.equal(await full(a), 'ok'); assert.equal(await full(a), 'guild-day'); assert.equal(await full(player()), 'ok'); assert.equal(await full(player()), 'ip-day'); ip = '2'; assert.equal(await full(player()), 'ok'); assert.equal(await full(player()), 'ok'); const n = x.l.lines.length; ip = '3'; assert.equal(await full(player()), 'world-day'); assert.equal(x.l.lines.length, n);
   T += DAY; assert.equal(await full(a), 'ok'); for (let i = 0; i < 5; i++) assert.equal((await x.get('')).s, 200); assert.equal((await x.get('')).s, 429); let s = 0; for (let i = 0; i < 21; i++) s = (await a.post(x, 'nope', {})).s; assert.equal(s, 429);
 });
-test('an unanswered call runs out after 7 days; the next one is of the same rarity', async t => {
+test('an unanswered call runs out after 48 hours; the next one is of the same rarity', async t => {
   let T = Date.UTC(2027, 0, 1); const x = await start(t, { now: () => T }), l = x.l, seen = [];
-  for (let i = 0; i < 60; i++) { const g = R(8); seen.push([g, l.do.call(g, { nonce: R(16) }, '')]); } T += 7 * DAY;
+  for (let i = 0; i < 60; i++) { const g = R(8); seen.push([g, l.do.call(g, { nonce: R(16) }, '')]); } T += 2 * DAY - 1; assert.equal(l.do.call(seen[0][0], { nonce: R(16) }, '').id, seen[0][1].id); T += 1;
   assert.throws(() => l.do.keep(seen[0][0], { call: seen[0][1].id, n: seen[0][1].ns[0] }), /ran out/); assert.deepEqual(l.state.called, [0, 0, 0, 0, 0]);
   for (const [g, c] of seen) assert.equal(l.do.call(g, { nonce: R(16) }, '').t, c.t); assert.ok(replay(l.lines).ok);
 });
@@ -107,4 +109,30 @@ test('killed in the middle of writing, the record starts again whole', async t =
 test('all ten thousand wake, exactly as many of each rarity as promised, then nobody', () => {
   const l = openLedger({ dir: mkdtempSync(join(tmpdir(), 'rf-')), limits: wide }), first = [0, 0, 0, 0, 0]; let n = 0; try { for (;;) { const h = pull(l); if (n++ < 1000) first[h.t]++; } } catch (e) { assert.match(e.message, /Nobody is left/); }
   assert.equal(n, 10000); assert.deepEqual(l.state.held, SUPPLY); assert.ok(Math.abs(first[0] - 600) < 75, `commons ${first}`); assert.ok(Math.abs(first[1] - 250) < 65, `uncommons ${first}`); l.stop();
+});
+test('one address: an IPv4, or an IPv6 /64; the header counts on Railway only', () => {
+  assert.equal(netOf('2001:db8:1:2:aaaa::1'), netOf('2001:0db8:0001:0002::ffff:1')); assert.notEqual(netOf('2001:db8:1:2::1'), netOf('2001:db8:1:3::1')); assert.equal(netOf('::ffff:9.8.7.6'), '9.8.7.6'); assert.equal(netOf('::1'), '0:0:0:0::/64');
+  const q = (real, sock) => ({ headers: real ? { 'x-real-ip': real } : {}, socket: { remoteAddress: sock } });
+  assert.equal(callerOf(q('9.9.9.9', '5.5.5.5'), false), '5.5.5.5'); assert.equal(callerOf(q('9.9.9.9', '5.5.5.5'), true), '9.9.9.9'); assert.equal(callerOf(q('nonsense', '100.64.0.3'), true), '100.64.0.3'); assert.equal(callerOf(q('', '::ffff:127.0.0.1'), false), ''); assert.equal(callerOf(q('127.0.0.1', '10.0.0.1'), true), '127.0.0.1');
+});
+test('open calls: a cap for an address and for the world, free again once chosen; addresses are remembered through a restart', t => {
+  let T = Date.UTC(2027, 0, 1); const dir = temp(t), opt = { dir, secrets: 200, now: () => T, limits: { ipOpen: 2, worldOpen: 3, ipDay: 4 } }; let l = openLedger(opt); const ask = (ip, g = R(8)) => ({ g, ...l.do.call(g, { nonce: R(16) }, ip) }), a = ask('x'); ask('x');
+  assert.throws(() => ask('x'), /connection wait/); l.stop(); l = openLedger(opt); assert.throws(() => ask('x'), /connection wait/); ask('y'); assert.throws(() => ask('z'), /stand waiting/); l.do.keep(a.g, { call: a.id, n: a.ns[0] }); const b = ask('x'); l.do.keep(b.g, { call: b.id, n: b.ns[0] }); const c = ask('x'); l.do.keep(c.g, { call: c.id, n: c.ns[0] });
+  assert.throws(() => ask('x'), /connection today/); assert.ok(!readFileSync(join(dir, 'near.json'), 'utf8').includes('"x"')); T += 2 * DAY; ask('x'); assert.equal(l.state.openCall.size, 1); assert.ok(replay(l.lines).ok); l.stop();
+});
+test('first age from one address: five, one of them above Rare, also from fresh guilds and after a restart', t => {
+  const dir = temp(t), opt = { dir, secrets: 200 }; let l = openLedger(opt); const claim = (ip, tt = 0) => l.do.claim(R(8), { nonce: R(16), t: tt, hid: 'bor' }, ip);
+  claim('x', 3); assert.throws(() => claim('x', 3), /One hero above Rare/); claim('x'); claim('x'); l.stop(); l = openLedger(opt); claim('x'); claim('x'); const n = l.lines.length; assert.throws(() => claim('x'), /At most 5/); assert.equal(l.lines.length, n); claim('y', 3); l.stop();
+});
+test('a wallet needs a hero, changes a few times a day, and can always be hidden', t => {
+  const l = openLedger({ dir: temp(t), secrets: 200, limits: { ipLinks: 4 } }), w = () => { const k = generateKeyPairSync('ed25519'), wallet = bs58.encode(k.publicKey.export({ type: 'spki', format: 'der' }).subarray(-32)); return g => l.do.link(g, { wallet, sig: bs58.encode(sign(null, Buffer.from(linkText(l.state.id, g, wallet)), k.privateKey)), last: l.state.walletAt.get(g) ?? 0 }, 'x'); };
+  assert.throws(() => w()(R(8)), /holds none/); const { g } = pull(l), h = pull(l).g; for (let i = 0; i < 3; i++) w()(g); assert.throws(() => w()(g), /too often/); assert.equal(l.do.link(g, { wallet: null, last: l.state.walletAt.get(g) }, 'x').wallet, null); w()(h); assert.throws(() => w()(h), /too often/); assert.ok(replay(l.lines).ok); l.stop();
+});
+test('old snapshots: a few new ones a minute for everybody, kept ones and the newest always', async t => {
+  const x = await start(t, { limits: { ...wide, shotMinute: 3 } }); for (let i = 0; i < 5; i++) pull(x.l); for (const at of [1, 2, 3]) assert.equal((await x.get(`/snapshot.json?at=${at}`)).s, 200); assert.equal((await x.get('/snapshot.json?at=4')).s, 429); assert.equal((await x.get('/snapshot.json?at=2')).s, 200); assert.equal((await x.get('/snapshot.json')).s, 200);
+});
+test('the status says when the record is closed', async t => { const x = await start(t); assert.deepEqual(await x.get('/status'), { s: 200, b: { closed: false, lines: 1 } }); x.l.stop(); assert.deepEqual(await x.get('/status'), { s: 503, b: { closed: true, lines: 1 } }); });
+test('drawn pictures: a limit for new ones per address, kept ones free, and the shelf never grows over its cap', async t => {
+  process.env.PICS_DIR = temp(t); let n = 0; const make = async () => Buffer.from(`${n++}`), k = R(4); for (let i = 0; i < NEW_A_MINUTE; i++) assert.ok(await once(`${k}-${i}`, make, 'a')); assert.equal(once(`${k}-x`, make, 'a'), null); assert.equal(String(await once(`${k}-3`, make, 'a')), '3'); assert.ok(await once(`${k}-x`, make, 'b')); assert.equal(n, NEW_A_MINUTE + 1);
+  const dir = temp(t), size = () => readdirSync(dir).reduce((s, f) => s + readFileSync(join(dir, f)).length, 0); let s = shelf(dir, 1000); for (let i = 0; i < 9; i++) { s.put(`p${i}`, Buffer.alloc(300, i)); s.get('p0'); assert.ok(size() <= 1000); } s.put('big', Buffer.alloc(1001)); assert.equal(size(), 900); assert.equal(s.get('p0')[0], 0); assert.equal(s.get('p1'), null); s = shelf(dir, 1000); assert.equal(s.size, 900); assert.equal(s.get('p8')[0], 8); s = shelf(dir, 500); assert.equal(size(), 300);
 });

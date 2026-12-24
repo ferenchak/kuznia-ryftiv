@@ -39,7 +39,8 @@ The odds are the pool itself. The game shows how many of each tier are left and 
 - **It proves** that no number is held twice, that the count only falls, and that every draw follows from a secret fixed before the first draw and a number from the player's device.
 - **It does not prove** that a key was earned (keys live in the player's browser), that the operator did not withhold a draw, or that he did not play knowing the secrets. It is not on-chain and not VRF.
 - Storage: `LEDGER_DIR`, else `/data/ledger` when a volume is mounted at `/data`, else `./data`. On Railway without the volume it refuses to open. Run exactly one replica. `secrets.json` in that directory must stay private; back up the whole directory, because it can not be rebuilt from the public log.
-- Limits: 12 heroes a guild, 40 an address and 500 for the world each day. They slow bots down; they do not stop them.
+- Limits: 12 heroes a guild, 24 an address and 500 for the world each day; 8 unanswered calls an address and 300 in all, each for 48 hours; 5 first-age heroes an address, one of them above Rare. An address is an IPv4 address or an IPv6 /64, on Railway as its edge gives it in `X-Real-IP`; only a salted mark of it is kept. They slow bots down; they do not stop them.
+- `/health` says that the game runs. `/api/ledger/status` says whether the record can be written: 200, or 503 with `"closed": true`.
 - Tests: `npm test`.
 
 Supply chests (Gear and Resources) are separate. You win them in the Rift and open them with Guild keys, which you earn by playing. They never contain heroes.

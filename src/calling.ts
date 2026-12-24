@@ -49,7 +49,7 @@ export async function chooseOne(call: Call): Promise<Hero | null> {
       if (S.heroes.some(x => x.born?.t === p.t && x.born.n === p.n)) { delete S.call; save(); return null; }
       S.heroes.push(h); delete S.call; S.pool[p.t] = Math.max(0, Math.min(S.pool[p.t], HERO_POOL[p.t]) - 1); S.hearts++; note('drawn', { name: h.name, born: h.born }, { of: c.ns.length }); save(); return h;
     }
-    G.toast(p.error, 'warn'); if ((p as { code?: string }).code !== 'expired') return null;
+    G.toast(p.error, 'warn'); if (!['expired', 'no-call'].includes((p as { code?: string }).code ?? '')) return null; // no-call: a record that never knew it, the key was paid all the same
     S.call = {}; save(); const next = await askThree(); if (!next) return null; c = next.call; // they went back to sleep: three others answer, free of charge
   }
 }

@@ -28,7 +28,7 @@ import { boltIcon, glassIcon } from './econ';
 import { bookView, faqView, storyView } from './pages';
 import { checkPages } from './notebook';
 import { nightNote } from './night';
-import { S, dayKey, localDay, pick, rnd, save, saveText, putSave, type Daily, type Hero, type Item, uidGen } from './state';
+import { S, dayKey, localDay, pick, rnd, save, saveText, putSave, tabAsleep, type Daily, type Hero, type Item, uidGen } from './state';
 import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent } from './econ';
 import { energyPill, tickEnergy, refreshEnergy, energy, energyCap, canRun, spendEnergy, addEnergy, msUntil, energySheet, regenMs, RUN_COST } from './energy';
 import { glassPill, premiumSheet, glassBalance, spendGlass, grantGlass } from './premium';
@@ -1531,6 +1531,13 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
 }
 const fmtSec = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+/** v53: another tab plays on. This one stands still until the player takes the game back; it can not be closed, as nothing here is saved. */
+const otherTab = () => {
+  if (document.querySelector('.tab53')) return; const d = document.createElement('dialog'); d.className = 'tab53'; d.setAttribute('aria-labelledby', 'tab53-h');
+  d.innerHTML = '<h2 id="tab53-h">The game is open in another tab.</h2><button class="btn big primary">Continue here</button>';
+  d.addEventListener('close', () => d.showModal()); d.querySelector('button')!.onclick = () => location.reload(); document.body.append(d); d.showModal();
+};
+addEventListener('rf-other-tab', otherTab); if (tabAsleep()) otherTab();
 addEventListener('rf-save-failed', () => toast('This browser is not saving your progress. Free some space or leave private mode, and copy your save on the Guild page.', 'warn'));
 /** v51: the save as text. With a text it is there to be copied by hand; without one it takes a text in. */
 function saveSheet(out = '') {

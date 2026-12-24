@@ -19,7 +19,7 @@ const cv = $('sky'), P = []; let states = null, chosen = null, size = 0;
 function draw() {
   const w = cv.clientWidth, d = Math.min(3, devicePixelRatio || 1); if (!w) return; size = w; cv.width = cv.height = Math.round(w * d); const c = cv.getContext('2d'), R = w * .49, s = w / 100 * .42; c.scale(d, d); c.translate(w / 2, w / 2);
   for (const lit of [false, true]) for (const p of P) { const q = states?.[p.t][p.n - 1] ?? '0'; if ((q === '2') !== lit) continue;
-    c.globalAlpha = q === '2' ? 1 : q === '3' ? .9 : p.t > 2 ? .5 : .34; c.fillStyle = q === '3' ? '#3a2220' : COLOR[p.t]; c.beginPath(); c.arc(p.x * R, p.y * R, q === '2' ? s * 1.25 : s * .72, 0, 7); c.fill();
+    c.globalAlpha = q === '2' ? 1 : q === '3' ? .9 : p.t > 2 ? .85 : .72; c.fillStyle = q === '3' ? '#3a2220' : COLOR[p.t]; c.beginPath(); c.arc(p.x * R, p.y * R, q === '2' ? s * 1.25 : s * .8, 0, 7); c.fill();
     if (q === '2') { c.globalAlpha = .28; c.beginPath(); c.arc(p.x * R, p.y * R, s * 2.6, 0, 7); c.fill(); } }
   c.globalAlpha = 1; if (chosen) { c.strokeStyle = '#fff3d8'; c.lineWidth = 2; c.beginPath(); c.arc(chosen.x * R, chosen.y * R, 9, 0, 7); c.stroke(); }
 }
@@ -65,7 +65,7 @@ async function load() {
     $('now').textContent = `${num(sum(w.asleep))} asleep, ${num(sum(w.held))} held, ${num(sum(w.ash))} ash.`;
     $('count').replaceChildren(...[4, 3, 2, 1, 0].map(t => { const r = el('tr'), h = el('th', cap(TIERS[t])); h.scope = 'row'; h.style.color = COLOR[t]; r.append(h, ...[w.asleep[t], w.held[t], w.ash[t], SUPPLY[t]].map(n => el('td', num(n)))); return r; }));
     $('last').replaceChildren(...w.recent.slice(0, 12).map(e => { const l = el('li'); l.append(el('span', num(e.i)), el('div', said(e))); l.lastChild.append(document.createElement('br'), el('span', when(e.at))); return l; }));
-    $('rules').textContent = `It opened on ${day(w.opened)}. A guild can wake at most ${w.limits.guild} heroes a day, the whole world ${w.limits.world}. An unanswered call waits ${RULES.holdDays} days. Heroes from the first age, before one record was kept, took ${sum(w.firstAge.taken)} of ${sum(w.firstAge.of)} places kept for them${w.firstAge.open ? `, open until ${day(w.firstAge.until)}` : ', and that time is over'}. Nobody could prove those old draws.`;
+    $('rules').textContent = `It opened on ${day(w.opened)}. A guild can wake at most ${w.limits.guild} heroes a day, the whole world ${w.limits.world}. An unanswered call waits ${RULES.holdHours} hours. Heroes from the first age, before one record was kept, took ${sum(w.firstAge.taken)} of ${sum(w.firstAge.of)} places kept for them${w.firstAge.open ? `, open until ${day(w.firstAge.until)}` : ', and that time is over'}. Nobody could prove those old draws.`;
     $('head').textContent = `Record ${w.id}. Last line ${w.head.i}, hash ${w.head.hash}`; $('json').href = `/api/ledger/snapshot.json?at=${w.head.i}`; $('csv').href = `/api/ledger/snapshot.csv?at=${w.head.i}`; if (w.closed) $('now').textContent += ' The record is closed for writing just now.';
   } catch (e) { $('now').textContent = e.message; }
 }

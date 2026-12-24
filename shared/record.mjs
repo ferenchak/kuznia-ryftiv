@@ -2,7 +2,7 @@
 // The record is a text file, one event a line, each carrying the hash of the line before. No clock, no disk, no network here.
 import { hidOf, placesText, SUPPLY } from './places.mjs';
 
-export const RULES = { pick: 3, holdDays: 7, claimDays: 30, claimCap: [300, 125, 60, 13, 3], claimGuild: 5, claimHigh: 1 };
+export const RULES = { pick: 3, holdHours: 48, claimDays: 30, claimCap: [300, 125, 60, 13, 3], claimGuild: 5, claimHigh: 1 };
 export const TIERS = ['common', 'uncommon', 'rare', 'mythic', 'legendary'];
 const DAY = 864e5, HEX64 = /^[0-9a-f]{64}$/, GUILD = /^[0-9a-f]{16}$/, NONCE = /^[0-9a-f]{32}$/;
 
@@ -104,7 +104,7 @@ export function apply(st, ev, hash, dry = false, known = false) {
       book = () => { spend(); const c = { i: ev.i, g: ev.g, t: ev.t, ns: ev.ns, at: now, done: false, kept: 0 }; st.calls.set(ev.i, c); st.openCall.set(ev.g, ev.i); st.again.delete(ev.g); for (const n of ev.ns) st.st[ev.t][n - 1] = 1; st.called[ev.t] += ev.ns.length; }; break;
     }
     case 'keep': { const c = st.calls.get(ev.call); need(c && !c.done && c.g === ev.g && c.t === ev.t && c.ns.includes(ev.n), 'the number was not in that call'); book = () => { wake(c); c.kept = ev.n; take(ev.t, ev.n, ev.g, 'draw'); }; break; }
-    case 'release': { const c = st.calls.get(ev.call); need(c && !c.done && now - c.at >= RULES.holdDays * DAY, 'the call had not run out'); book = () => { wake(c); st.again.set(c.g, c.t); }; break; }
+    case 'release': { const c = st.calls.get(ev.call); need(c && !c.done && now - c.at >= RULES.holdHours * 36e5, 'the call had not run out'); book = () => { wake(c); st.again.set(c.g, c.t); }; break; }
     case 'claim': {
       const mine = st.guildClaims.get(ev.g) ?? { n: 0, high: 0 }; secret(); need(place(ev.t, ev.n), 'no such place'); need(now - Date.parse(st.open.at) < RULES.claimDays * DAY, 'the time for old heroes is over');
       need(st.claimed[ev.t] < RULES.claimCap[ev.t], 'too many old heroes of this rarity'); need(mine.n < RULES.claimGuild && (ev.t < 3 || mine.high < RULES.claimHigh), 'too many old heroes for one guild');
