@@ -1,5 +1,6 @@
 // "Set up a run": the sheet before a Floor run, a Deep run or Endless. Who goes, how deep, and whether they are strong enough.
 // It only chooses; main.ts starts the run (holdRun) and hands over its helpers in RunDeps.
+import { LAST_WORLD } from './worlds';
 import { heroCut, img } from './cards';
 import { TIER_COLOR } from './data';
 import { boltIcon } from './econ';
@@ -33,15 +34,15 @@ export function runSetup(d: RunDeps) {
       : mode === 'deep' ? `${floorRooms(false, true)} rooms with foes as on floor ${floor}. Clear it for two supply chests.${hs.deep ? ` Your best is room ${hs.deep}.` : ''}`
         : `A guardian every fifth wave. You keep what cleared waves gave.${waveState().best ? ` Your best is wave ${waveState().best}.` : ''}`;
     m.innerHTML = `<div class="panel holdpick rs40 ${mode}"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>
-      <div class="rs40-stage" style="--fl:url('${d.floorImg(Math.min(10, floor))}');--tc:${TIER_COLOR[lead.rarity]}">${img(heroCut(lead, false), 'rs40-hero', '')}<h2>${TITLE[mode]}</h2></div>
+      <div class="rs40-stage" style="--fl:url('${d.floorImg(floor)}');--tc:${TIER_COLOR[lead.rarity]}">${img(heroCut(lead, false), 'rs40-hero', '')}<h2>${TITLE[mode]}</h2></div>
       ${modes.length > 1 ? `<div class="rs40-modes" role="radiogroup" aria-label="Kind of run">${modes.map(([id, n]) => `<button role="radio" class="${mode === id ? 'on' : ''}" aria-checked="${mode === id}" data-m="${id}">${n}</button>`).join('')}</div>` : ''}
       <p class="rs40-line">${line}</p>
       ${mode === 'hold' ? ladderHTML(have) : ''}
       ${first ? '' : `<div class="rs40-pow ${low ? 'low' : ''}"><p><b>${name} has ${have} power</b><span>${mode === 'deep' ? 'The Deep run' : mode === 'hold' ? `Wave ${startWave(have)}` : `Floor ${floor}`} asks for ${need}</span></p><i aria-hidden="true"><u style="width:${Math.min(100, have / need * 100)}%"></u></i>${low ? `<small>Foes will be ${k >= 6 ? 'far too tough' : `${k.toFixed(1)} times tougher`}. You may still go.</small>` : ''}</div>`}
       <div class="hp-row" role="listbox" aria-label="Who goes">${pool.map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${faceImg(h)}<b>${d.heroPower(h)}</b></button>`).join('')}</div>
       ${d.superHTML(lead)}
-      ${first || mode !== 'delve' ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, hs.depth) }, (_, i) => `<button class="dbtn ${i + 1 === depth ? 'on' : ''}" data-d="${i + 1}" aria-pressed="${i + 1 === depth}">${i + 1}</button>`).join('')}
-        <small>${hs.depth < 10 ? `Clear floor ${hs.depth}, or reach room ${d.reachOpen} there three times, to open floor ${hs.depth + 1}.` : 'All floors are open.'}</small></div>`}
+      ${first || mode !== 'delve' ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, LAST_WORLD, hs.depth) }, (_, k) => Math.min(LAST_WORLD, hs.depth) - Math.min(10, hs.depth) + k + 1).map(i => `<button class="dbtn ${i === depth ? 'on' : ''}" data-d="${i}" aria-pressed="${i === depth}">${i}</button>`).join('')}
+        <small>${hs.depth < LAST_WORLD ? `Clear floor ${hs.depth}, or reach room ${d.reachOpen} there three times, to open floor ${hs.depth + 1}.` : 'All floors are open.'}</small></div>`}
       <div class="rs40-go"><button class="btn primary big" id="hgo">${canRun() || first ? (mode === 'delve' ? 'Enter the Rift' : mode === 'deep' ? 'Start the Deep run' : `Start at wave ${startWave(have)}`) : `${RUN_COST} energy in ${d.fmtLeft(msUntil())}`}<small>${first ? 'The first run is free' : `${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}`}</small></button></div></div>`;
     d.bindArt(m);
     const on = (sel: string, run: (b: HTMLButtonElement) => string) => m.querySelectorAll<HTMLButtonElement>(sel).forEach(b => b.onclick = () => { const back = run(b), at = (s: string) => m.querySelector<HTMLElement>(s)!, left = at('.hp-row').scrollLeft, top = at('.panel').scrollTop; draw(); at('.hp-row').scrollLeft = left; at('.panel').scrollTop = top; m.querySelector<HTMLElement>(back)?.focus({ preventScroll: true }); });

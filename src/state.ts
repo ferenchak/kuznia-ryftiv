@@ -48,7 +48,7 @@ export function fresh(): State {
       { id: uidGen(), hid: 'wren', cls: 'hunter', name: 'Wren Greycoat', rarity: 0, base: 10 },
     ],
     items: [], found: {}, scrolls: [], chests: 0, betaChest: false, keys: 0, keysBought: 0, legendSerial: 0,
-    raid: null, flags: { tiers: true, pool2: true, gate: true }, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
+    raid: null, flags: { tiers: true, pool2: true, gate: true, staged: true, placed: 'keep' }, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
   };
 }
 export let S: State = (() => {

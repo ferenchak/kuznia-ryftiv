@@ -1,6 +1,7 @@
 // v16 gifts: always something to collect. A daily gift on a 7-day ladder, a free gift every 4 hours, a gift for
 // every guild level, a gift for the first clear of each floor, and the daily tasks. Gifts give gold, dust, energy,
 // Minisol, Rare ore and Guild keys (Common to Rare chests): never anything only bought keys can give.
+import { LAST_WORLD } from './worlds';
 import './gifts35.css';
 import { cx, sheet, redraw, boltIcon, glassIcon, resIcon, fmtN, fmtClock, type Reward } from './econ';
 import { addEnergy, energy } from './energy';
@@ -16,7 +17,7 @@ export const DAILY: Reward[] = [
 export const FREE_MS = 4 * 3600_000;
 const freeGift = (n: number): Reward => { const l = cx().level(); return [{ gold: 40 + 10 * l }, { energy: 5 }, { dust: 15 + 2 * l }, { glass: 3 }][n % 4]; };
 const levelGift = (l: number): Reward => ({ glass: 5 + Math.min(l, 25), energy: 10 });
-const clearGift = (d: number): Reward => ({ glass: 10 + 5 * d, energy: 10, dust: 30 * d });
+const clearGift = (d: number): Reward => ({ glass: 10 + 5 * Math.min(d, 10) + Math.max(0, d - 10), energy: 10, dust: 30 * d });
 const TASK_GIFT: Reward = { key: 1, gold: 60 };
 
 export function grant(r: Reward, why: string) {
@@ -41,7 +42,7 @@ export function gifts(): Gift[] {
   // each level gift is its own entry: claiming a higher one first must not drop the lower ones
   for (let l = G.lv! + 1; l <= cx().level(); l++) if (!G.got!.includes(`lv:${l}`)) out.push({ id: `lv:${l}`, title: `Guild level ${l}`, r: levelGift(l), ready: true, claim: () => { grant(levelGift(l), 'level'); G.got!.push(`lv:${l}`); track('level_gift_claimed', { level: l }); } });
   const hs = cx().holdState(), full = floorRooms(false);
-  for (let fl = 1; fl <= Math.min(10, hs.depth); fl++) if (((hs.rooms ?? {})[fl] ?? 0) >= full && !G.got!.includes(`fc:${fl}`))
+  for (let fl = 1; fl <= Math.min(LAST_WORLD, hs.depth); fl++) if (((hs.rooms ?? {})[fl] ?? 0) >= full && !G.got!.includes(`fc:${fl}`))
     out.push({ id: `fc:${fl}`, title: `Floor ${fl} cleared`, r: clearGift(fl), ready: true, claim: () => { grant(clearGift(fl), 'floor'); G.got!.push(`fc:${fl}`); track('floor_gift_claimed', { depth: fl }); } });
   if (!d.paid) out.push({ id: 'tasks', title: 'Daily tasks', r: TASK_GIFT, ready: cx().dailyAllDone(), claim: () => cx().claimTasks() });
   return out.sort((a, b) => +b.ready - +a.ready);
