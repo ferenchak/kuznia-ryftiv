@@ -66,6 +66,10 @@ import './v46.css';
 import './v47.css';
 import './v51.css';
 import './v52.css';
+import './v53-story-events.css';
+import { isLent, letterIcon, letterWaits, openLetters, postOpen } from './letters';
+import { GUILD_NAMES, priceFactor } from './rivals';
+import { note } from './chronicle';
 import { storyPlayer, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
@@ -141,7 +145,7 @@ const foundArm = (i: { cls?: HeroClass; rarity: Rarity }) => { if (!i.cls) retur
 // v16: stat steps add +1 power each, gear levels add to the item's power (upgrades.ts).
 const heroPower = (h: Hero) => h.base + (TIER_POW[h.rarity] ?? 0) + growOf(h) * ((h.lvl ?? 1) - 1) + heroStats(h).power + relicPower() + ARM_BONUS * foundArms(S.arms, h.cls) + (S.ember ?? 0) + flamePower(h) + Math.round(Object.values(h.gear ?? {}).reduce((a, id) => { const it = S.items.find(i => i.id === id); return a + (it ? itemPower(it) : 0); }, 0) * (h.hid === 'bor' ? 1.1 : h.hid === 'zoryana' ? 1.2 : 1));
 // Away: on the expedition or on a sent raid (raids.ts). Away heroes skip runs, the raid squad and the market.
-const onExped = (id: string) => !!S.exped?.heroes.includes(id) || onRaid(id);
+const onExped = (id: string) => !!S.exped?.heroes.includes(id) || onRaid(id) || isLent(id);
 const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === h.id) && !onExped(h.id)).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
 const squadPower = () => top3().reduce((a, h) => a + heroPower(h), 0);
 const squadHas = (c: HeroClass) => top3().some(h => h.cls === c);
@@ -612,7 +616,7 @@ function homeView() {
   if (!coachVisit && !coachSeen()) coachVisit = true;
   const en = energy();
   const overlays = `<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy"><img class="hr-ic" src="/img/v44/dock-rift.webp?v=1" alt=""><span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
-    <div class="hubq left">${early() ? '' : quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') && placeOpen('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${S.flags.staged && !isOpen('squad') ? '' : quick('q-up', 'Upgrades', '')}${use3d() && !early() ? quick('q-build', 'Grow', '') : ''}${quick('', 'Story', '', 0, 'story')}${mapOpen() ? quick('q-nb', 'Galaxy', '', +(tributeReady() || !!seasonResult())) : ''}</div>
+    <div class="hubq left">${early() ? '' : quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') && placeOpen('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${S.flags.staged && !isOpen('squad') ? '' : quick('q-up', 'Upgrades', '')}${use3d() && !early() ? quick('q-build', 'Grow', '') : ''}${quick('', 'Story', '', 0, 'story')}${postOpen() && !early() ? `<button class="qb ${letterWaits() ? 'has' : ''}" id="q-post" aria-label="Letters${letterWaits() ? ', one is waiting' : ''}"><span class="qb-sock">${letterIcon(letterWaits())}</span><span class="qb-l">Letters</span>${letterWaits() ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>` : ''}${mapOpen() ? quick('q-nb', 'Galaxy', '', +(tributeReady() || !!seasonResult())) : ''}</div>
     ${use3d() && !coachVisit ? stripHTML(goalNow()) : ''}${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
   // v15: the Town in 3D (town2d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
@@ -1411,6 +1415,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
       if (delve && reached >= REACH_OPEN && !r.floorCleared) (hs.r8 ??= {})[depth] = (hs.r8[depth] ?? 0) + 1;
       // the 10-room tutorial is not the 50-room floor: it never opens the next depth
       if (delve && !(tutorial && r.floorCleared)) opened = openNext();
+      if (opened) note('floor', h, { floor: depth, guardian: WORLDS[depth - 1]?.boss ?? '' });
     }
     if (tutorial && r.floorCleared && !S.flags.tutChest) { S.flags.tutChest = true; addChests(1); chest = true; }
     else if (deep && r.floorCleared) { addChests(2); chest = true; }
@@ -1545,7 +1550,7 @@ const lvlCost = (h: Hero) => { const n = (h.lvl ?? 1) + 1; return { gold: 20 * n
 const MARKET_FEE = 0.05;
 const heroValue = (h: { rarity: number; base: number; lvl?: number }) => { let lv = 0; for (let n = 2; n <= (h.lvl ?? 1); n++) lv += 10 * n; return TIER_VALUE[h.rarity] + h.base * 2 + lv; }; // v51: half of the gold spent on levels
 const itemValue = (i: Item) => Math.round(i.power * (1 + i.rarity) * 2);
-const GUILDS = ['Ashen Lanterns', 'Copper Choir', 'The Ninth Gate', 'Saltmarsh Wardens', 'Hollow Bell Company', 'Grey Ferrymen'];
+const GUILDS = GUILD_NAMES.slice(0, 6);
 interface Offer { id: string; hero: Hero; price: number; guild: string }
 function seeded(seed: string) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 2 ** 32; }; }
 function offers(): Offer[] {
@@ -1559,7 +1564,7 @@ function offers(): Offer[] {
   return Array.from({ length: 8 }, (_, i) => {
     const d = deck[i], t = tierOf();
     const hero: Hero = { id: `o${i}-${dayKey()}`, src: 'market', hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4), lvl: Math.max(1, Math.round(lead * (.35 + r() * .3))) }; hero.lvl0 = hero.lvl;
-    return { id: hero.id, hero, guild: GUILDS[Math.floor(r() * GUILDS.length)], price: Math.round(heroValue(hero) * (1.05 + r() * 0.45)) };
+    const guild = GUILDS[Math.floor(r() * GUILDS.length)]; return { id: hero.id, hero, guild, price: Math.round(heroValue(hero) * Math.max(1.05, (1.05 + r() * 0.45) * priceFactor(guild))) }; // v53: a guild that trusts you asks less
   }).filter(o => !(S.bought ?? []).includes(o.id));
 }
 // When a fair listing finds a buyer: a fair price sells in about half a minute, a greedy one takes longer or never sells.
@@ -2160,6 +2165,7 @@ warmNext();
   app.querySelectorAll<HTMLButtonElement>('[data-sup]').forEach(b => b.onclick = () => { const k = b.dataset.sup as ChestKind; if (canOpenKind(k)) openChest(k); else { sfx('tap'); toast((S.bkeys ?? 0) > 0 ? 'No chest of this kind yet. Guardians in the Rift drop them.' : 'You need a Guild key. Daily tasks, guild levels and deep runs give them.'); } });
   document.getElementById('q-tasks')?.addEventListener('click', tasksSheet);
   document.getElementById('q-gift')?.addEventListener('click', giftSheet);
+  document.getElementById('q-post')?.addEventListener('click', () => { sfx('tap'); openLetters(); });
   document.getElementById('q-raid')?.addEventListener('click', () => openRaidSend());
   document.getElementById('q-up')?.addEventListener('click', () => upgradesSheet());
   document.getElementById('q-build')?.addEventListener('click', () => { sfx('tap'); growNow(); });

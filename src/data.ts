@@ -209,12 +209,6 @@ export type Effect = { loot?: number; gold?: number; time?: number; rare?: numbe
 export interface Choice { label: string; need?: HeroClass; power?: number; cost?: number; ok: Effect; okText: string; fail?: Effect; failText?: string }
 export interface Encounter { id: string; art: string; title: string; text: string; choices: Choice[] }
 
-export const ALLY_SQUADS = [
-  { guild: 'Grey Ferrymen', lead: 'Selma Spark', heroes: ['hunter', 'warden'] as HeroClass[] },
-  { guild: 'Copper Bridge Forge', lead: 'Yara Rift', heroes: ['smith', 'medic'] as HeroClass[] },
-  { guild: 'Lower Level Crew', lead: 'Dax Cipher', heroes: ['hacker', 'scout'] as HeroClass[] },
-];
-
 export const ENCOUNTERS: Encounter[] = [
   { id: 'squad', art: 'enc-squad', title: 'Strange lanterns', text: 'Light ahead in the tunnel. Another squad, four of them, weapons ready. They have seen you too.', choices: [
     { label: 'Join forces', ok: { ally: true, loot: 2 }, okText: 'The squads move on together. Loot is split evenly, but there is more of it.' },
