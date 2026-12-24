@@ -1,5 +1,5 @@
 // The living powers in a real hall, to look at. `npx vite --port 4286`, then /art-src/powers54/stage.html?debug3d&powers=ring,frost:3&cls=hunter
-// &foes=8 how many (they are tough and stand near), &floor=3 the hall, &room=2, &flat=1 without WebGL. In the page: window.show(seconds) steps the fight and stops it.
+// &foes=8 how many (they are tough and stand near), &floor=3 the hall, &room=2, &flat=1 without WebGL, &duel, &trial, &endless=11, &perk=nova:1.2,orb:1 what a weapon adds. In the page: window.show(seconds) steps the fight and stops it.
 import { runRift } from '../../src/rift.ts';
 import { needPower } from '../../src/rooms.ts';
 import { POWERS } from '../../src/data.ts';
@@ -8,7 +8,8 @@ import { hallAt } from '../../src/halls.ts';
 import { heroUrl } from '../../src/herourl.ts';
 const q = new URLSearchParams(location.search), cls = q.get('cls') ?? 'hunter', floor = +(q.get('floor') ?? 1), hid = { smith: 'bor', hacker: 'lira', hunter: 'wren', oracle: 'vira', warden: 'tor', medic: 'olena', scout: 'mia' }[cls];
 if (q.has('flat')) HTMLCanvasElement.prototype.getContext = (g => function (k, ...a) { return /webgl/.test(k) ? null : g.call(this, k, ...a); })(HTMLCanvasElement.prototype.getContext);
-runRift({ hero: { hid, name: 'Wren', cls, art: ART(`h-${hid}`), tier: 1, power: needPower(floor), hpMul: 1, spdMul: 1, sp: POWERS[hid], startHp: 1, atkMul: 1, crit: 0, aspd: 1, mspd: 1, arts: [] }, depth: floor, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0,
+runRift({ hero: { hid, name: 'Wren', cls, art: ART(`h-${hid}`), tier: 1, power: needPower(floor), hpMul: 1, spdMul: 1, sp: POWERS[hid], startHp: 1, atkMul: 1, crit: 0, aspd: 1, mspd: 1, arts: [], perk: q.get('perk') ? { text: '', cards: Object.fromEntries(q.get('perk').split(',').map(x => x.split(':')).map(([a, n]) => [a, +n])) } : undefined }, depth: floor, endless: +(q.get('endless') ?? 0) || undefined, trial: q.has('trial') || undefined,
+  duel: q.has('duel') ? { name: 'Tor', hid: 'tor', cls: 'warden', art: ART('h-tor'), tier: 1, hp: 900, atk: 8, spd: 220, sp: POWERS.tor, model: heroUrl({ cls: 'warden', hid: 'tor' }) } : undefined, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0,
   enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: q.has('flat') ? undefined : heroUrl({ cls, hid }), hall: hallAt(floor) });
 const R = () => globalThis.__run;
 /** a ring of foes round the hero that lasts, the hero in the middle of the hall */

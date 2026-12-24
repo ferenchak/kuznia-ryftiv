@@ -11,6 +11,7 @@ export interface Lights54 {
   at(kind: Kind54, hue: number, x: number, y: number, h: number, size: number, a: number, rot?: number, k?: number): void;
   on(kind: Kind54, hue: number, x: number, y: number, r: number, a: number, rot?: number, k?: number): void;
   line(kind: Kind54, hue: number, x1: number, y1: number, h1: number, x2: number, y2: number, h2: number, w: number, a: number, k?: number): void;
+  /** how strongly everything shows: turned down while a foe's mark lies on the floor */ dim?: number;
 }
 export interface Lights3D extends Lights54 { mesh: THREE.Mesh; flush(t: number): void; dispose(): void; readonly drawn: number }
 
@@ -69,13 +70,13 @@ export function lights3d(scene: THREE.Scene, u: Units54): Lights3D {
   const A = mk(4), B = mk(4), C = mk(4), D = mk(2); geo.setAttribute('iA', A); geo.setAttribute('iB', B); geo.setAttribute('iC', C); geo.setAttribute('iD', D); geo.instanceCount = 0;
   const mat = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, vertexShader: VERT, fragmentShader: FRAG, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 7; mesh.visible = false; scene.add(mesh);
-  const a = A.array as Float32Array, b = B.array as Float32Array, c = C.array as Float32Array, d = D.array as Float32Array, col = new Map<number, THREE.Color>(); let n = 0, last = 0;
+  const a = A.array as Float32Array, b = B.array as Float32Array, c = C.array as Float32Array, d = D.array as Float32Array, col = new Map<number, THREE.Color>(); let n = 0, last = 0, dim = 1;
   const colOf = (hue: number) => { let q = col.get(hue); if (!q) col.set(hue, q = new THREE.Color(hue)); return q; };
   const put = (kind: number, hue: number, x: number, h: number, z: number, s: number, bx: number, by: number, bz: number, mode: number, al: number, k: number) => {
-    if (n >= CAP || al < 0.012 || s < 0.5) return; const i = n * 4, q = colOf(hue); a[i] = x; a[i + 1] = h; a[i + 2] = z; a[i + 3] = s / u.U; b[i] = bx; b[i + 1] = by; b[i + 2] = bz; b[i + 3] = mode; c[i] = q.r; c[i + 1] = q.g; c[i + 2] = q.b; c[i + 3] = al; d[n * 2] = kind; d[n * 2 + 1] = k; n++; };
+    al *= dim; if (n >= CAP || al < 0.012 || s < 0.5) return; const i = n * 4, q = colOf(hue); a[i] = x; a[i + 1] = h; a[i + 2] = z; a[i + 3] = s / u.U; b[i] = bx; b[i + 1] = by; b[i + 2] = bz; b[i + 3] = mode; c[i] = q.r; c[i + 1] = q.g; c[i + 2] = q.b; c[i + 3] = al; d[n * 2] = kind; d[n * 2 + 1] = k; n++; };
   const FL = 0.06;
   return {
-    mesh, get drawn() { return last; },
+    mesh, get drawn() { return last; }, set dim(v: number) { dim = v; },
     at(kind, hue, x, y, h, size, al, rot = 0, k = 0) { put(kind, hue, u.X(x), FL + u.H(h), u.Z(y), size, rot, 0, 0, 0, al, k); },
     on(kind, hue, x, y, r, al, rot = 0, k = 0) { put(kind, hue, u.X(x), FL + 0.05 + (n % 16) * 0.0012, u.Z(y), r, rot, 1 / u.S, 0, 1, al, k); },
     line(kind, hue, x1, y1, h1, x2, y2, h2, w, al, k = 0) { put(kind, hue, u.X(x1), FL + u.H(h1), u.Z(y1), w, u.X(x2), FL + u.H(h2), u.Z(y2), 2, al, k); },

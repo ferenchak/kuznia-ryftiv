@@ -1143,7 +1143,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const ALLY_FIG: NonNullable<FoePose['fig']> = { x: 0, y: 0, dx: 0, dy: 1, r: 17, act: '', wind: 0, since: 9, charging: false, hit: 0, kx: 0, ky: 0, slump: 0, born: 1, gone: 0, dt: 0, still: false };
     const ALLY_POSE: FoePose = { art: 1, col: 'h188', x: 0, top: 0, w: 60, h: 60, lift: 0, flip: 1, rot: 0, sx: 1, sy: 1, alpha: 1, flash: 0, ring: '#3fe6ff', ringRx: 30, ringRy: 23, ringY: 0, phase: 0, stride: 0, crouch: 0, recoil: 0, breathe: 0, time: 0, fig: ALLY_FIG };
     function drawPowers() {
-      const real = r3 && r3!.hasPow; { const put: Put = real ? PUT : () => {}, gl = r3 ? GLOW : flatGlow; if (r3) pfx.draw(put, gl); AR.draw(gl, put); LV.draw(r3 ? r3.lights : flat, gl, put, !!real); } // the light needs no models, so it shows while they still load
+      const real = r3 && r3!.hasPow; { const put: Put = real ? PUT : () => {}, gl = r3 ? GLOW : flatGlow; if (r3) { r3.lights.dim = haz.length ? 0.55 : 1; pfx.draw(put, gl); } AR.draw(gl, put); LV.draw(r3 ? r3.lights : flat, gl, put, !!real); } // the light needs no models, so it shows while they still load
       for (const al of allies) {
         const u = Math.min(1, al.age / 0.25, al.t / 0.3);
         if (real && (al.kind === 'bee' || al.kind === 'blade')) { const yaw = Math.atan2(al.fx, al.fy), w = reduced() ? 0 : t * (al.kind === 'bee' ? 9 : 5); if (al.kind === 'bee') PUT('bee', 0xffb02e, al.x, al.y, 62 + 6 * Math.sin(w), 40 * u, yaw, 0, 0.12 * Math.sin(w * 6)); else PUT('blade', lookOf(h.hid, h.sp.kind).hue, al.x, al.y, 50, 74 * u, yaw, Math.PI / 2 - (al.since < 0.25 ? 1.5 * (1 - al.since / 0.25) : 0), 0.2 * Math.sin(w)); continue; }
