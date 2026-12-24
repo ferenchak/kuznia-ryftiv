@@ -31,6 +31,32 @@ export function witnesses(): Map<number, Witness[]> {
   return m;
 }
 
+// ---------- going back ----------
+/** What is left there now, floor by floor. {n} is the hero; no line says he or she. */
+const RETURN = [
+  '{n} found the toll house. The hole in its floor is still there, and somebody has put a chair beside it.',
+  '{n} stood under the west door. The lamp is out, but the hook it hangs from has been polished.',
+  '{n} put a hand on the wall, going down. The stone is worn smooth at that height, all the way.',
+  '{n} touched one wire, very lightly. After a while something a long way up touched it back.',
+  '{n} read half a recipe off the wall. The coin is still on the barrel.',
+  '{n} looked in at the upper window. A boat is tied there on a short rope, as if for an hour.',
+  '{n} counted the steps. Somebody has swept them, as far as the four hundredth.',
+  '{n} leaned close to the wall. The one in the glass was already looking.',
+  '{n} asked the great wheel for the time. It has not lost a minute.',
+  '{n} sat down where there is room for two. There are crumbs.',
+];
+/** Rooms a hero has to clear on the floor of their own beat to find the place again. */
+export const BACK_ROOMS = 10;
+if (S.back) S.back = Array.isArray(S.back) ? S.back.filter(b => Number.isInteger(b) && b >= 1 && b <= 10000).slice(-2000) : [];
+/** What this hero found where they once stood, '' while they have not gone back. */
+export const foundBack = (beat: number, name: string) => S.back?.includes(beat) ? RETURN[Math.floor((beat - 1) / 1000)].replace('{n}', name) : '';
+/** After a run: the first run says what this place was; later a hero who cleared ten rooms on the floor of their own beat finds the place where they stood. Text only, once a hero. */
+export function nightNote(h: Pick<Hero, 'born' | 'name'>, floor: number, rooms: number, first: boolean): string {
+  if (first) return 'On the night the capital fell this gate was the first of ten floors to go. Ten thousand moments of that night are people now, each with a number. One of them will answer your Hero chest.';
+  if (!h.born || rooms < BACK_ROOMS) return ''; const m = momentOf(h.born.t, h.born.n); if (m.floor !== floor || S.back?.includes(m.beat)) return '';
+  S.back = [...(S.back ?? []), m.beat].slice(-2000); G.save?.(); return `At ${m.time} that night, ${h.name.split(',')[0]} stood on this floor. ${foundBack(m.beat, h.name.split(' ')[0].replace(',', ''))}`;
+}
+
 // ---------- the world, as the count falls ----------
 /** From how many quiet beats on, and what the Marches notice. It never says which of the two endings is coming. */
 const STAGES: [number, string][] = [

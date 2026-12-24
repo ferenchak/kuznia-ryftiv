@@ -10,7 +10,7 @@ export const RULE = '10,000 heroes. Not one more, ever.';
 function under(back: boolean) {
   const all = S.heroes.length, own = S.heroes.filter(h => placeOf(h)).length;
   if (back && own) return `Your guild holds ${num(all)} ${all === 1 ? 'hero' : 'heroes'}, ${num(own)} of them numbered.`;
-  return 'Each has a number. Find one in a chest, take them into the Rift, or burn one to raise another.';
+  return 'A city fell in one night. The Rift’s heart beat ten thousand times, and each beat kept one person. Call them, lead them, or burn one to raise another.';
 }
 export const titleHTML = (back: boolean) => `<section class="t-hero t53">
     <picture class="t-art"><source media="(max-aspect-ratio: 4/5)" srcset="/img/v53/title-tall.webp?v=1"><img src="/img/v53/title-wide.webp?v=1" alt="Three heroes in front of the crystal heart of the Rift" fetchpriority="high" decoding="async"></picture>

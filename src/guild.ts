@@ -1,4 +1,5 @@
 // The guild: its level, name, crest and portrait, and the Profile page. Reads the save; main.ts binds the page's buttons.
+import { oathLine } from './notebook';
 import { faceImg } from './avatars';
 import { esc } from './cards';
 import { HEROES, TIER, type HeroClass, type Tier } from './data';
@@ -71,6 +72,7 @@ export function profileView(lead?: Hero) {
       <ul>
         <li><b>Your name in the Book.</b> The first player to forge a recipe is written into it for good.</li>
         <li><b>Ten thousand, and not one more.</b> Every numbered hero is one moment of the night the capital fell. That night happened once.</li>
+        ${oathLine() ? `<li><b>${oathLine()}</b> It stands in ink on the last page of Orindel's notebook.</li>` : ''}
         <li><b>Heroes that remember.</b> Their deeds and days stay with them. In the Pyre one gives their fire to another: a number goes quiet for good, and the ten thousand are fewer.</li>
         <li><b>Keys and trading.</b> Keys and heroes can be traded in the market. Chests stay bound to you.</li>
       </ul>
