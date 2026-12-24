@@ -11,7 +11,7 @@ import { isLegend } from './legends';
 import { reportAsh } from './ledger';
 import { dayKey } from './state';
 
-export interface Deed { /** v53: days it went into the Rift, and the last of them */ days?: number; last?: string; runs?: number; rooms?: number; guards?: number; duels?: number; deep?: number }
+export interface Deed { /** v53: fires it got from a full Muster */ musters?: number; /** v53: days it went into the Rift, and the last of them */ days?: number; last?: string; runs?: number; rooms?: number; guards?: number; duels?: number; deep?: number }
 export interface Born { t: Tier; n: number }
 type H = Pick<Hero, 'id' | 'rarity' | 'hid' | 'name' | 'serial' | 'src' | 'fire' | 'deed' | 'kin' | 'since' | 'from' | 'born' | 'keep' | 'lvl' | 'cls' | 'b0' | 'road' | 'hire'>;
 const num = (x: unknown) => Number.isFinite(x) ? Math.max(0, Number(x)) : 0;

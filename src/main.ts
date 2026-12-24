@@ -40,6 +40,7 @@ import { ladderHTML, startWave, waveDone } from './endless';
 import { melt, meltBtn, meltFor, meltHTML, meltText } from './refine';
 import { perkOf } from './perks';
 import { sealedInit } from './sealed';
+import { musterMark, musterOpen, musterRun, musterSheet } from './muster';
 import { addDeed, flamePower, flamesOf, titleOf } from './flames';
 import { gearCheck, heroStats, itemPower, upgradesSheet } from './upgrades';
 import { spinReel } from './reel';
@@ -1028,6 +1029,7 @@ function riftView() {
   const tw = twistOf(dayKey());
   const right: RsSide[] = first ? [] : [
     { key: 'twist', label: 'Today', icon: rsPic('today'), aria: `Today in the Rift: ${tw.name}. ${tw.text}` },
+    ...(musterOpen() ? [(mk => ({ key: 'muster', label: 'Muster', icon: '<img class="rs-pic" src="/img/v44/s-guild.webp?v=1" alt="" width="44" height="44" decoding="async">', ring: mk.ring, badge: mk.ready, aria: `The Muster: ${mk.n} of 5 seats filled${mk.ready ? ', the fire waits' : ''}` }))(musterMark())] : []),
     ...(bl('gate') && placeOpen('gate') ? [{ key: 'raids', label: 'Raids', icon: '<img class="rs-pic" src="/img/v44/r-map.webp?v=1" alt="" width="44" height="44" decoding="async">', badge: raidsReady() > 0, aria: `Raids${raidsReady() ? ', a haul is ready' : ''}` }] : []),
   ];
   rsModel = { floors, cur: viewDepth - 1, first, hero: hero && { name: hero.name.split(',')[0], power: heroPower(hero), cut: faceImg(hero) },
@@ -1067,7 +1069,7 @@ function bindRiftScreen() {
     start: riftStart, claim: claimMilestone, raise: () => strongerSheet(viewDepth), gear: () => { openGear(); go('squad'); },
     hero: () => { holdState().mode = 'delve'; holdStart(); },
     locked: msg => toast(msg),
-    side: k => ({ collect: collectAll, patrol: patrolCollect, quick: quickPatrol, gifts: giftSheet, tasks: tasksSheet, raids: () => openRaidSend(), twist: twistSheet,
+    side: k => ({ muster: musterSheet, collect: collectAll, patrol: patrolCollect, quick: quickPatrol, gifts: giftSheet, tasks: tasksSheet, raids: () => openRaidSend(), twist: twistSheet,
       duel: () => openDuels(DUEL), endless: () => { holdState().mode = 'hold'; holdStart(); }, deep: () => { holdState().mode = 'deep'; holdStart(); } } as Record<string, () => void>)[k]?.(),
     mountHero: host => { const mu = hero && heroModel(hero); if (mu) stage3d(host, mu, { clip: 'idle', spin: 0, drag: false, tilt: 0.12, zoom: 2.1 }).then(st => { if (st) st.pivot.rotation.y = RV_YAW; }); },
   });
@@ -1384,7 +1386,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const sec = delve ? (r.floorCleared ? 300 : r.rooms * 300 / floorRooms(false)) : r.seconds;
   const died = delve && !r.floorCleared && !r.left, lost = r.lostRoom ?? (died ? r.rooms + 1 : undefined);
   let seasonLine = '', gold = 0, dust = 0, light = 0, chest = false, opened = 0, refund = false, landGot = 0, relicsGot: import('./relics').Relic[] = [];
-  const ore: [El, Rarity][] = [], msGot: Ms[] = [];
+  const ore: [El, Rarity][] = [], msGot: Ms[] = []; let seat: ReturnType<typeof musterRun> = null;
   if (!practice) {
     hs.runs++;
     if (deep) hs.deep = Math.max(prevRooms, reached);
@@ -1433,6 +1435,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (died && !tutorial && lost !== undefined && lost <= 1 && hs.refund !== dayKey()) { hs.refund = dayKey(); addEnergy(RUN_COST); refund = true; }
     const title0 = titleOf(h);
     addDeed(h.id, { runs: 1, rooms: delve ? reached : held, guards: delve && r.floorCleared ? 1 : 0, deep: delve ? depth : 0 });
+    if (!tutorial) seat = musterRun(h, { halls: delve ? reached : 0, cleared: delve && r.floorCleared, left: r.left, supers: r.supers, depth });
     if (titleOf(h) !== title0) setTimeout(() => toast(`${h.name.split(',')[0]} earned a title: ${titleOf(h)}.`, 'epic'), 1200);
     const place0 = seasonOpen() ? myRank() : 0;
     light = addLight(delve ? { rooms: reached, guardians: r.floorCleared ? 1 : 0 } : { waves: held });
@@ -1461,6 +1464,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
       tile(`r${best} ore`, `${matImg(el)}<small>${ELEMENTS[el].name}${rs.length > 1 ? ` ×${rs.length}` : ''}</small><span class="pips" aria-hidden="true">${rs.map(x => `<i style="--pc:${RARITY_COLOR[x]}"></i>`).join('')}</span>`, RARITY_COLOR[best], `${ELEMENTS[el].name} ore: ${said}`); }
     for (const m of msGot) if (m.gold > 0 || m.dust > 0 || m.ore || m.glass) tile(`msc ${m.ore ? 'r1' : ''}`, `${m.ore ? matImg(m.ore) : img('chest-sm', 'mimg', '')}<small>${m.ore ? `Room ${m.at}: ${m.oreN === 2 ? '2 ' : ''}Rare ${ELEMENTS[m.ore].name.toLowerCase()}` : `Room ${m.at}: ${[m.gold && `+${m.gold} gold`, m.dust && `+${m.dust} dust`, m.glass && `+${m.glass} Minisol`].filter(Boolean).join(', ')}`}</small>`, m.ore ? RARITY_COLOR[1] : '#ffc247');
     if (r.hearts) tile('', `${img('heart-sm', 'mimg')}<small>Rift Heart</small>`);
+    if (seat) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Guild key</small><em>Muster, ${seat.n} of 5</em>`, '#ffc247', `A seat at the Muster, ${seat.n} of 5 filled: a Guild key`);
     if (r.gkeys) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Guild key</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Supply chest</small>`);
     for (const p of waves.won) tile('', `<img class="mimg" src="${p.pic}" alt=""><small>${p.name}</small><em>Wave ${p.at}</em>`, '#ffc247');
