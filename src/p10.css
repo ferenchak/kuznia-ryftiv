@@ -73,8 +73,9 @@ html body .gr .g16-wrap, html body .f16-row { -webkit-mask-image: linear-gradien
 html body .rl-t .rl-sp { display: none; }
 html body .rl-t.ready { border-color: #ff9a3c; box-shadow: 0 0 0 2px #ff9a3c, 0 0 14px #ff7a2f66; }
 /* p10 r11: Story gets a chapter list to jump through the long read */
-.hr-cover { grid-template-rows: auto auto; align-content: center; gap: 8px; }
+.hr-cover { grid-template-rows: auto; align-content: center; gap: 8px; }
 .hr-cover small { font: 600 15px/1 var(--ui); color: #d6dbe4; text-align: center; }
+.hr-cover em { font: 500 15px/1 var(--ui); color: #b9c0d0; text-align: center; opacity: 0; transition: opacity .4s; } .hr-cover.slow em { opacity: 1; }
 /* p10 r14: on short phones the furnace art gives way, so both storehouse rows sit above the ore bar */
 
 /* p10 r15: one line under the room bar says what the next room holds, in its segment's colour */

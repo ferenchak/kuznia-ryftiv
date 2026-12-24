@@ -207,3 +207,5 @@ html body .g16.g16 .gt.g17.inv .g16-item { align-self: start; margin-top: 3%; tr
 /* hero sheet on a wide screen: the hero fills the frame */
 @media (min-width: 700px) { .hc16-stage.m3d:not(.on3d) .hc16-art { top: auto; bottom: 2%; height: 84%; } }
 @media (max-width: 380px) { .us47 { display: none; } }
+/* on phones the furnace scene is the top of the Forge: its hall only gives the floor below, so no other fire shows first */
+@media (max-aspect-ratio: 1/1) { .rm47-bg.r-forge img { mask-image: linear-gradient(#0000 42%, #000 60%); } }

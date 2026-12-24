@@ -5,6 +5,7 @@
 // One renderer, kept while the Forge is open.
 import { crisp, paceGuard } from './crisp';
 import * as THREE from 'three';
+import { FORGE_STILL, forgeView } from './forgeview';
 import { smithAt } from './foes3d';
 
 export interface ForgeStage {
@@ -35,7 +36,7 @@ const AT = { x: 1100, y: 196, k: 0.48 }, SHOULDER = [1153, 356] as const;
 const J = { s: [985, 345], e: [920, 550], w: [945, 785] } as const;
 const VIOLET = new THREE.Color(0x8f35ff);
 /** Asks for the pictures early, so the first visit does not wait. */
-export function warmForge() { for (const n of ['room', 'anvil', ...Object.keys(PART)]) void fetch(url(n)).catch(() => { /* asked for again when needed */ }); }
+export function warmForge() { void fetch(FORGE_STILL).catch(() => { /* asked for again when needed */ }); for (const n of ['room', 'anvil', ...Object.keys(PART)]) void fetch(url(n)).catch(() => { /* asked for again when needed */ }); }
 
 const VERT = 'varying vec2 vU, vP; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }';
 /** The light every layer shares: the glow of a blow, falling off from the anvil. */
@@ -121,8 +122,7 @@ export async function forgeStage(first: HTMLElement): Promise<ForgeStage | null>
   const hueTo = VIOLET.clone(), tmp = new THREE.Color(), view = { x: 0, y: 0, w: W, h: H }, box = { ...view };
   const frameAt = (f: number) => { const w = mix(view.w, view.w * 0.66, f), h = mix(view.h, view.h * 0.66, f); box.w = w; box.h = h; box.x = mix(view.x, HIT[0] - 20 - w / 2, f); box.y = mix(view.y, Math.max(214, 700 - h), f); };
   const fit = () => { const r = host.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return; const w = Math.round(r.width), h = Math.round(r.height); gl.setPixelRatio(crisp(3)); gl.setSize(w, h, false);
-    // The crucible, the smith and the fires always fit: 1350 wide and 760 tall, with the floor cut before the smith's head is.
-    const u = Math.max(1350 / w, 760 / h); view.w = w * u; view.h = h * u; view.x = 806 - view.w / 2; view.y = Math.max(560 - view.h / 2 + 22, 190 - Math.max(0, view.h - 800) * 0.5); frameAt(focus); };
+    const v = forgeView(w, h); view.x = v.x; view.y = v.y; view.w = v.w; view.h = v.h; frameAt(focus); };
   const ro = new ResizeObserver(fit), pace = paceGuard(fit);
   const land = (score: number) => { const good = score >= 80; if (!still) { shake = good ? 1 : 0.45; stop = good ? 0.06 : 0; } flash = good ? 1 : 0.6; spray(HIT[0], HIT[1] - 4, good ? 54 : score >= 50 ? 26 : 10, good ? 760 : 480, EMBER, 1); };
   function frame(now: number) {
