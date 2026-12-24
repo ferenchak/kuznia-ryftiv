@@ -3,6 +3,7 @@
 // The clock is the recording. With the sound off it still runs (muted), and if the file cannot play at all, the page's own clock does.
 // Nothing is heard before the player presses a button. With reduced motion the pictures change at once and each paragraph is there whole.
 import { VOICE } from './storyvoice';
+import { tr } from './lang/lang';
 import { isMuted, setMuted } from './sound';
 
 export interface StoryPart { id: string; title: string; text: string[] }
@@ -50,8 +51,8 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   };
   const startsOf = (id: string, n: number) => { const v = VOICE[id]; return v ? [...v.w.map((p, i) => i ? Math.max(0, p[0] / 100 - 0.25) : 0), v.d / 100 + TAIL] : Array.from({ length: n + 1 }, (_, i) => i * 6); };
   function showPara(i: number) {
-    para = i; const P = parts[k]; void show(P.id, i); ahead(P.id, i + 1); const ws = words(P.text[i]), tm = VOICE[P.id]?.w[i] ?? []; text.replaceChildren(); spans = ws.map(w => { const s = document.createElement('span'); s.textContent = w; text.append(s, ' '); return s; });
-    times = ws.map((_, j) => tm.length === ws.length ? tm[j] / 100 : starts[i] + j * 0.32); shown = 0; if (still) { spans.forEach(s => s.classList.add('on')); shown = spans.length; }
+    para = i; const P = parts[k]; void show(P.id, i); ahead(P.id, i + 1); const ws = words(tr(P.text[i])), tm = VOICE[P.id]?.w[i] ?? []; text.replaceChildren(); text.translate = false; spans = ws.map(w => { const s = document.createElement('span'); s.textContent = w; text.append(s, ' '); return s; });
+    times = ws.map((_, j) => tm.length === ws.length ? tm[j] / 100 : tm.length ? tm[Math.floor(j / ws.length * tm.length)] / 100 : starts[i] + j * 0.32); shown = 0; if (still) { spans.forEach(s => s.classList.add('on')); shown = spans.length; }
     text.style.animation = 'none'; void text.offsetWidth; text.style.animation = '';
   }
   function bars() {

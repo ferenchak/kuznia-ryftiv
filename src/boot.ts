@@ -5,6 +5,7 @@
 //   (three.js raycasts, drags) all work in stage pixels with no maths in the game code.
 // - Phone, portrait tablet, small window: the full-viewport layout, unchanged.
 // ?stage=0 forces the full-viewport layout (handy for tests), ?stage=1 forces the stage.
+import { startLang } from './lang/lang';
 const STAGE_W = 1600, STAGE_H = 900;
 const q = new URLSearchParams(location.search);
 const force = q.get('stage');
@@ -38,7 +39,8 @@ if (inFrame || force === '0' || (force !== '1' && !wantStage(false))) {
     const w = window as unknown as Record<string, unknown>, t = top as unknown as Record<string, unknown>;
     for (const k of ['phantom', 'solana']) if (!(k in w)) Object.defineProperty(w, k, { configurable: true, get: () => { try { return t[k]; } catch { return undefined; } } });
   } else if (force !== '0') watchLayout(() => wantStage(false), () => document);
-  import('./main');
+  // the language first, so that nothing English flashes by; English itself costs nothing
+  void startLang().then(() => import('./main'));
 } else {
   const css = document.createElement('style');
   css.textContent = `

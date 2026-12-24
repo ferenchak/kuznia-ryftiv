@@ -1,0 +1,60 @@
+// v55: finds the words of another language for an English text that is already on the screen. No page and no document in here (tested in
+// tests/lang55.test.mjs). A book is { English: translation }. "{0}" is a hole: whatever stood there comes back, translated if it can be.
+// Counting: {0|герой|герої|героїв} picks the form for the number in hole 0; {-|…} for the last number before this text on the screen.
+export type Book = Record<string, string>;
+interface Pat { key: string; to: string; holes: number[]; size: number; re?: RegExp }
+/** The plural forms a language writes down, in this order; what Intl says beyond them takes the form behind the arrow. */
+const FORMS: Record<string, string[]> = { uk: ['one', 'few', 'many'], pl: ['one', 'few', 'many'] }, ELSE: Record<string, number> = { uk: 1, pl: 1 };
+const HOLE = /\{(\d+)\}/g, WORD = /[A-Za-z][A-Za-z']*/g, MONTH = 'January|February|March|April|May|June|July|August|September|October|November|December', DAYS = 'Mon|Tue|Wed|Thu|Fri|Sat|Sun';
+const DATE = new RegExp(`^(\\d{1,2}) (${MONTH})(?: (\\d{4}))?$`), WEEKDAY = new RegExp(`^(${DAYS}),? (\\d{1,2})$`);
+const safe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const numberIn = (s: string) => { const m = /-?\d[\d,]*(?:\.\d+)?(?=\D*$)/.exec(s); return m ? { n: Number(m[0].replace(/,/g, '')), big: /^\s*[kKmM]/.test(s.slice(m.index + m[0].length)) } : null; };
+
+export function matcher(lang: string, book: Book) {
+  const exact = new Map<string, string>(), low = new Map<string, string>(), byWord = new Map<string, Pat[]>(), any: Pat[] = [], memo = new Map<string, string>(), rules = new Intl.PluralRules(lang), forms = FORMS[lang] ?? ['one', 'other'];
+  const pats: { p: Pat; w: string[] }[] = [], often = new Map<string, number>();
+  for (const [key, to] of Object.entries(book)) {
+    if (!to) continue; if (!key.includes('{')) { exact.set(key, to); const l = key.toLowerCase(); if (!low.has(l)) low.set(l, to); continue; }
+    const holes = [...key.matchAll(HOLE)].map(m => +m[1]), bones = key.replace(HOLE, '\u0001'), w = [...new Set((bones.match(/[^\s]*\u0001[^\s]*|[A-Za-z][A-Za-z']*/g) ?? []).filter(x => !x.includes('\u0001')))];
+    for (const x of w) often.set(x, (often.get(x) ?? 0) + 1); pats.push({ p: { key, to, holes, size: bones.replace(/[\u0001\s]/g, '').length }, w });
+  }
+  for (const { p, w } of pats) { const best = w.sort((a, b) => often.get(a)! - often.get(b)!)[0]; if (!best) any.push(p); else { const l = byWord.get(best); if (l) l.push(p); else byWord.set(best, [p]); } }
+  const form = (s: string, list: string[]) => { const q = numberIn(s); if (!q) return list[list.length - 1]; const i = q.big ? list.length - 1 : forms.indexOf(rules.select(Math.abs(q.n))); return list[i >= 0 ? Math.min(i, list.length - 1) : ELSE[lang] ?? list.length - 1]; };
+  const month = (d: string, m: string, y?: string) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', ...(y ? { year: 'numeric' as const } : {}) }).format(new Date(Date.UTC(+(y ?? 2024), MONTH.split('|').indexOf(m), +d, 12)));
+
+  /** The translation of one trimmed text, or null when the book has none. `{-|…}` is still in it. */
+  function find(s: string, depth: number): string | null {
+    const e = exact.get(s); if (e !== undefined) return e; if (!/[A-Za-z]/.test(s)) return s;
+    const d = DATE.exec(s); if (d) return month(d[1], d[2], d[3]); const wd = WEEKDAY.exec(s); if (wd) return new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(new Date(Date.UTC(2024, 0, 1 + DAYS.split('|').indexOf(wd[1]), 12))) + ` ${wd[2]}`;
+    if (depth > 3) return null;
+    const list: Pat[] = []; for (const w of new Set(s.match(WORD) ?? [])) { const l = byWord.get(w); if (l) list.push(...l); } list.push(...any); list.sort((a, b) => b.size - a.size);
+    let spare: string | null = null;
+    for (const p of list) {
+      const m = (p.re ??= new RegExp(`^${p.key.split(/(\{\d+\})/).map(x => (/^\{\d+\}$/.test(x) ? '(.*?)' : safe(x))).join('')}$`, 's')).exec(s); if (!m) continue;
+      const got: string[] = [], raw: string[] = []; let clean = true, clash = false;
+      p.holes.forEach((h, i) => { const v = m[i + 1]; if (raw[h] !== undefined) { if (raw[h] !== v) clash = true; return; } raw[h] = v; const t = v.trim(), r = t ? find(t, depth + 1) : ''; if (r === null) { got[h] = v; if (!named(t)) clean = false; } else got[h] = v.replace(t, () => r.replace(/\{-\|([^}]*)\}/g, (_, f: string) => form('', f.split('|')))); });
+      if (clash || (!clean && (spare !== null || p.size < 6))) continue;
+      const out = p.to.replace(/\{(\d+)(?:\|([^}]*))?\}/g, (_, h: string, f?: string) => (f === undefined ? got[+h] ?? '' : form(raw[+h] ?? '', f.split('|')))); if (clean) return out; spare = out;
+    }
+    if (depth < 3) { // several sentences in one text, each known on its own
+      const parts = s.split(/(?<=[.!?]["”’]?)\s+(?=[A-Z“"\d+])/); if (parts.length > 1) { const all = parts.map(x => find(x, depth + 1)); if (all.every(x => x !== null) || spare === null && all.filter(x => x !== null).length * 2 >= parts.length) return all.map((x, i) => x ?? parts[i]).join(' '); }
+    }
+    if (spare !== null) return spare;
+    const l = low.get(s.toLowerCase()); if (l !== undefined) return /^[a-z]/.test(s) ? l[0].toLowerCase() + l.slice(1) : /^[A-Z]/.test(s) ? l[0].toUpperCase() + l.slice(1) : l;
+    // Put together from known pieces: "“…”", "40 dust", "Rift Dust, 9,000", "Rich seams: +5% gold from rooms". All of it has to be known.
+    const q = /^“(.+)”$/s.exec(s); if (q) { const r = find(q[1], depth + 1); return r === null ? null : `“${r}”`; }
+    const pre = /^([+×-]?\d[\d.,/]*%?|×) ?([A-Za-z].*)$/.exec(s); if (pre) { const r = find(pre[2], depth + 1); if (r !== null) return `${pre[1]}${s[pre[1].length] === ' ' ? ' ' : ''}${r}`; }
+    for (const cut of [/: /, /, /, / and /]) { const l = s.split(cut); if (l.length < 2 || l.length > 14) continue; const got = l.map(x => find(x.trim(), depth + 1) ?? (named(x) ? x : null)); if (got.every(x => x !== null) && got.some((x, i) => x !== l[i])) return got.join(cut.source === ' and ' ? ` ${exact.get('and') ?? 'and'} ` : cut.source); }
+    const two = /^([A-Za-z]+) ([A-Za-z][A-Za-z ]*)$/.exec(s); if (two) { const a = word(two[1]), b = word(two[2]); if (a && b) return `${a}, ${b[0].toLowerCase()}${b.slice(1)}`; } // "Gnome rune hacker"
+    return null;
+  }
+  const word = (s: string) => exact.get(s) ?? low.get(s.toLowerCase());
+  /** A name or a code: nothing to translate, nothing missing. */
+  const named = (t: string) => /^(?:[A-Z0-9“"][\w'’“”".-]*,?\s*|(?:of|the|to|and|from)\s+)+$/.test(t) || !/[A-Za-z]{2}/.test(t);
+  /** `before` gives the text that stands in front, for {-|…}. */
+  return (text: string, before?: () => string): string => {
+    if (!/[A-Za-z]/.test(text)) return text; let r = memo.get(text);
+    if (r === undefined) { const t = text.trim(), one = t.replace(/\s+/g, ' '), f = find(one, 0); r = f === null || f === one ? text : text.replace(t, () => f); if (memo.size > 6000) memo.clear(); memo.set(text, r); }
+    return r.includes('{-|') ? r.replace(/\{-\|([^}]*)\}/g, (_, f: string) => form(before?.() ?? '', f.split('|'))) : r;
+  };
+}

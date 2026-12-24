@@ -96,7 +96,7 @@ export function forgeHtml(c: ForgeCtx): string {
 /** Redraws only what a pick changes, so the scene, the scroll and the focus stay where they are. */
 function update(hideFrom = 9) {
   if (!root?.isConnected) return; const q = (s: string) => root!.querySelector<HTMLElement>(s)!, s = say(), r = match(), ae = document.activeElement as HTMLElement | null, f = ae && root.contains(ae) ? ['data-ore', 'data-make', 'data-grade'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean) ?? (ae.dataset.out ? '.fg-sock.full:last-of-type, [data-ore]' : '') : '';
-  root.dataset.tone = s.tone; const line = q('.fg-say'); if (line.textContent !== s.a + s.b) { line.innerHTML = `<b>${s.a}</b><span>${s.b}</span>`; }
+  root.dataset.tone = s.tone; const line = q('.fg-say'); if (line.dataset.said !== s.a + s.b) { line.dataset.said = s.a + s.b; line.innerHTML = `<b>${s.a}</b><span>${s.b}</span>`; }
   q('.fg-socks').innerHTML = [0, 1, 2, 3].map(socket).join(''); root.querySelectorAll('.fg-sock').forEach((e, i) => { if (i >= hideFrom && i < mix.length) e.classList.add('coming'); });
   const cards = q('.fg-cards'); cards.querySelectorAll<HTMLElement>('[data-make]').forEach(b => { const on = mix.length > 0 && b.dataset.make === recipeKey(mix.map(el)); b.classList.toggle('on', on); b.classList.toggle('can', !on && opens(b.dataset.make!)); b.setAttribute('aria-pressed', String(on)); });
   // the tiles stay, only their numbers and marks change: rebuilt pictures would blink

@@ -1,5 +1,6 @@
 // The guild: its level, name, crest and portrait, and the Profile page. Reads the save; main.ts binds the page's buttons.
 import { oathLine } from './notebook';
+import { lang, ready } from './lang/lang';
 import { faceImg } from './avatars';
 import { esc } from './cards';
 import { HEROES, TIER, type HeroClass, type Tier } from './data';
@@ -44,7 +45,8 @@ export function profileView(lead?: Hero) {
   <section class="profile">
     <div class="set-row" role="group" aria-label="Settings">
       <button class="btn ghost" id="mute2">${svg(isMuted() ? ICON.mute : ICON.sound, 18)}${isMuted() ? 'Sound is off' : 'Sound is on'}</button>
-      <button class="btn ghost" data-tab="book">Recipes</button><button class="btn ghost" data-tab="faq">Help</button></div>
+      <button class="btn ghost" data-tab="book">Recipes</button><button class="btn ghost" data-tab="faq">Help</button>
+      <label class="lang-row"><span>Language</span><select id="lang" translate="no">${ready().map(([c, n]) => `<option value="${c}" lang="${c}" ${c === lang() ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
     <div class="box ident">
       <div class="id-top"><span class="pc-ava big fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(lead)}<b>${level()}</b></span>
         <div class="id-name"><label class="rename"><span class="sr">Guild name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
