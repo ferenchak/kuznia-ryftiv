@@ -8,6 +8,7 @@
 import { S, type Hero } from './state';
 import { HERO_POOL, HEROES, shortName, TIER, type Tier } from './data';
 import { isLegend } from './legends';
+import { keepQuiet } from './night';
 
 export interface Deed { runs?: number; rooms?: number; guards?: number; duels?: number; deep?: number }
 export interface Born { t: Tier; n: number }
@@ -50,6 +51,7 @@ export const passFire = (gone: H[], heir: H) => { const f = gone.reduce((a, h) =
 export function toAsh(gone: H[], heir?: H) {
   const a = (S.ash ??= { n: 0, nums: [0, 0, 0, 0, 0] });
   for (const h of gone) { a.n++; if (h.born) a.nums[h.born.t] = num(a.nums[h.born.t]) + 1; }
+  keepQuiet(gone, heir); // v53: their moments of the night turn to ash (night.ts)
   if (!heir) return;
   const d = (heir.deed ??= {});
   for (const h of gone) {
