@@ -5,6 +5,7 @@ import { G, type CHero } from './ctx';
 import { HERO_POOL, shortName, TIER } from './data';
 import { flamesOf } from './flames';
 import { passportUrl, placeOf } from './ledger';
+import { personOf } from './people';
 import { track } from './analytics';
 
 const num = (n: number) => n.toLocaleString('en');
@@ -15,7 +16,8 @@ export function shareText(h: CHero) {
   const fire = gave ? ` ${gave === 1 ? 'One hero' : `${num(gave)} heroes`} burned so ${name} could carry this fire.` : '';
   if (!p) return `${name} stands in my guild in Riftforge, a game with 10,000 numbered heroes and not one more.${fire}`;
   const no = `${TIER[p.t]} ${num(p.n)} of ${num(HERO_POOL[p.t])}`;
-  return p.t >= 3 ? `${name}, ${no}. In the whole world.${fire}` : `${name}, ${no}. There are 10,000 heroes in Riftforge, and this one is mine.${fire}`;
+  const one = personOf(p.t, p.n), full = one.byname ? `${name}${/^(the|of|from|with|who)\b/i.test(one.byname) ? ', ' : ' '}${one.byname}` : name;
+  return p.t >= 3 ? `${full}, ${no}. In the whole world.${fire}` : `${full}, ${no}. There are 10,000 heroes in Riftforge, and this one is mine.${fire}`;
 }
 export const canShare = () => typeof navigator.share === 'function';
 export async function copyLink(h: CHero) {

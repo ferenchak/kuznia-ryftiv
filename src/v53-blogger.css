@@ -49,3 +49,4 @@ body:has(.loot-m) .modal:has(> .sh16-plate) { z-index: 97; }
 body:has(.loot-m) .toast { z-index: 98; }
 .l-hero .lt-show { display: block; margin: 4px auto -8px; min-height: 44px; padding: 0 14px; border: 0; background: none; color: #ffd98a; font: 600 16px/1 var(--ui); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 html body:has(> .title) .toast.toast.toast { top: calc(var(--safe-t, 0px) + 12px) !important; bottom: auto !important; } /* news never covers the rule or the button */
+.title .t-day { width: auto; min-height: 50px; margin-top: 22px; padding: 0 22px; display: inline-flex; align-items: center; text-decoration: none; font-size: 16px; }
