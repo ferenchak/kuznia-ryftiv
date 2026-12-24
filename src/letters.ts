@@ -69,7 +69,7 @@ function subject(l: Letter): string {
 }
 /** The weakest hero at home, never the only one and never the strongest. */
 function helper(cls: HeroClass | 'any'): Hero | undefined {
-  const home = S.heroes.filter(h => !cx().busy(h.id)).sort((a, b) => cx().heroPower(b) - cx().heroPower(a)).slice(1);
+  const home = S.heroes.filter(h => !h.hire && !cx().busy(h.id)).sort((a, b) => cx().heroPower(b) - cx().heroPower(a)).slice(1);
   return home.filter(h => cls === 'any' || h.cls === cls).pop();
 }
 /** Everything a letter may say about the number it is about. */

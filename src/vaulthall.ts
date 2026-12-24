@@ -49,7 +49,7 @@ export function vaultView() {
     <div class="vh16-ui"><button class="vh53-count" id="vh-count">${countLine()}</button>
       <div class="vh46-name"><b>Hero chest${n ? ` ×${n}` : ''}</b>${infoHTML()}</div>
       <p class="vh53-rule">${wait ? 'Those who answered still wait for you. One of them stays, the others go back to sleep.' : 'Three heroes answer. You take one in, the others go back to sleep.'}</p>
-      ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">${wait ? 'Choose who stays' : 'Open the Hero chest'}<small>${wait ? 'The key is already spent' : by === 'gift' ? `A gift, ${free} waiting` : by === 'bridge' ? `Uses a Bridge key, you have ${S.keys}` : `Uses ${price} of your ${gk} Guild keys`}</small></button></div>`
+      ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">${wait ? 'Choose who stays' : 'Open the Hero chest'}<small>${wait ? 'The key is already spent' : by === 'gift' ? `A gift, ${free} waiting` : by === 'bridge' ? `Uses a Bridge key, you have ${S.keys}` : `Uses ${price} of your ${gk} Guild keys${priceOf((S.called ?? 0) + 1) > price ? `, the next will ask ${priceOf((S.called ?? 0) + 1)}` : ''}`}</small></button></div>`
         : `<p class="vh16-why"><img src="/img/v44/r-key.webp?v=1" alt="" width="26" height="26">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${price}</small></button></div>`}
       <div class="vh16-more">
         <button class="vh16-link" id="vh-keys">Get keys</button>

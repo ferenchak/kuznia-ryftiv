@@ -3,7 +3,8 @@
 // v53: no hero is sold or bought here. Heroes come out of Hero chests, the Market hires out blades for a day (hire.ts).
 // chests and Guild keys are bound and never listed; the Exchange pays at most 1.1x fair value, below the cheapest
 // offer (1.05x), so buying to resell never pays; gold never turns into SOL.
-import { hire } from './hire';
+import { hire, hireWhy } from './hire';
+import { seatFor } from './muster';
 import { G, type CHero, type CItem, type CListing } from './ctx';
 import { CLASSES, ELEMENTS, HEROES, KEY_LIMIT_PER_WALLET, RARITY, RARITY_COLOR, RARITY_TIER, RECIPES, SlotName, TIER, TIER_COLOR, type El, type HeroClass, type Rarity } from './data';
 import { DEVNET_KEY_PRICE, signText } from './chain';
@@ -221,7 +222,7 @@ function detailHTML(l: L) {
     <div class="sh16-body"><h2>${esc(l.name.split(',')[0])}</h2>
     <p class="sh16-facts"><span class="r" style="--tc:${l.tc}">${l.rname}</span>${h ? `<span>${CLASSES[h.cls].name}</span>` : `<span>${SlotName(i!.slot)}</span>`}<span>Power ${l.power}</span>${i ? `<span>Quality ${i.quality}</span>` : ''}</p>
     ${def ? `<p class="sh16-line">${esc(def.line)}</p>` : i ? `<p class="sh16-line">${i.props.map(esc).join(', ')}</p>` : ''}
-    <p class="sh16-from">${l.seller === 'You' ? 'Your listing' : `From ${esc(l.seller)}. ${h ? `Yours for a day: it fights and raids for you, then goes home. No number, no training, no Pyre.` : `Usual price about ${lastSale(l).toLocaleString('en')} gold.`}`}</p></div>`;
+    <p class="sh16-from">${l.seller === 'You' ? 'Your listing' : `From ${esc(l.seller)}. ${h ? `Yours for a day: it fights and raids for you, then goes home. No number, no training, no Pyre. ${esc(hireWhy(l.seller))}${seatFor(h) ? ` It could take a seat at the Muster: ${seatFor(h)}.` : ''}` : `Usual price about ${lastSale(l).toLocaleString('en')} gold.`}`}</p></div>`;
 }
 function openListing(id: string) {
   const find = () => browseListings().find(x => x.id === id);

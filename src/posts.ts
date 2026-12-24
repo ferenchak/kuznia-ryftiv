@@ -44,6 +44,11 @@ export function postRow(id: BId) {
   return `<button class="post53 ${h ? 'on' : ''}" data-post="${id}">${h ? `<i>${faceImg(h)}</i><span><b>${shortName(h.name)} ${DOES[id]}</b><small>Works as level ${bl(id) + add}: ${effectLine(id, bl(id) + add, null)}</small><small>${d ? `${d} ${d === 1 ? 'day' : 'days'} on post` : 'Came today'}${next ? `, one level more ${next - d === 1 ? 'tomorrow' : `in ${next - d} days`}` : ''}</small></span><em>Change</em>`
     : `<i class="none" aria-hidden="true"></i><span><b>No keeper</b><small>${/^[aeiou]/.test(trade) ? 'An' : 'A'} ${trade} of any rarity lifts it by a level, by three after 30 days.</small></span><em>Choose</em>`}</button>`;
 }
+/** On a hero's card: the post they keep, or an empty one of their trade. Every hero has work, whatever the rarity. */
+export function postCard(h: Pick<Hero, 'id' | 'cls' | 'hire' | 'name'>) {
+  if (h.hire) return ''; const at = postOf(h.id), id = at ?? (Object.keys(POSTS) as BId[]).find(b => POSTS[b] === h.cls && bl(b) && !keeperOf(b)); if (!id) return ''; const d = postDays(id);
+  return `<button class="post53 ${at ? 'on' : ''}" data-post-of="${id}"><span><b>${at ? `Keeps the ${nameOf(id)}` : `The ${nameOf(id)} has no keeper`}</b><small>${at ? `${d ? `${d} ${d === 1 ? 'day' : 'days'} on post` : 'Came today'}, it works as level ${works(id)}` : `${shortName(h.name)} could keep it: a level more at once, three after 30 days`}</small></span><em>${at ? 'Change' : 'See'}</em></button>`;
+}
 export function openPost(id: BId, done: () => void) {
   const cls = POSTS[id]!, now = keeperOf(id), trade = CLASSES[cls].name.toLowerCase(), all = S.heroes.filter(h => h.cls === cls && !h.hire && h !== now).sort((a, b) => cx().heroPower(a) - cx().heroPower(b));
   const why = (h: Hero) => { const p = postOf(h.id); return p ? `Keeps the ${nameOf(p)}` : cx().busy(h.id) ? 'Away now' : !spare(h.id) ? 'The only one left for the Rift' : ''; };

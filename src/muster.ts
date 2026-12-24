@@ -10,7 +10,7 @@ import { sheet } from './econ';
 import { faceImg } from './avatars';
 import { birthOf, flamesOf, nextFlame } from './flames';
 import { hires } from './hire';
-import { postOf } from './posts';
+import { postLine, postOf } from './posts';
 import { weekOf } from './season';
 import { note } from './chronicle';
 import { sfx } from './sound';
@@ -28,7 +28,7 @@ const trade = (a: HeroClass, b: HeroClass, n = 8): Seat => ({ id: `${a}-${b}`, w
 /** Three lists, two seats from the first, one from the second, two from the third. */
 const LISTS: [number, Seat[]][] = [
   [2, [
-    { id: 'common', who: 'A hero born Common', what: 'Clears 5 halls in one run', fits: h => !h.hire && birthOf(h) === 0, done: halls(5) },
+    { id: 'common', who: 'A hero born Common', what: 'Clears 5 halls in one run', fits: h => h.src === 'start' || (!h.hire && birthOf(h) === 0), done: halls(5) },
     { id: 'row2', who: 'Someone outside your three strongest', what: 'Clears 6 halls in one run', fits: h => !strongest().has(h.id), done: halls(6) },
     { id: 'cold', who: 'A hero without a flame', what: 'Clears 10 halls in one run', fits: h => !flamesOf(h), done: halls(10) },
     { id: 'low', who: 'A hero of level 10 or lower', what: 'Clears 4 halls in one run', fits: h => (h.lvl ?? 1) <= 10, done: halls(4) },
@@ -57,6 +57,13 @@ const free = (h: Hero) => !postOf(h.id) && !G.onExped(h.id);
 /** Heroes at home who could take this seat now, the strongest first. */
 const fitting = (m: MusterSave, s: Seat) => S.heroes.filter(h => !sits(m, h.id) && free(h) && s.fits(h)).sort((a, b) => G.heroPower(b) - G.heroPower(a));
 
+/** For a blade in the Market: the first open seat it could take, in words. */
+export const seatFor = (h: Pick<Hero, 'id'>) => { if (!musterOpen()) return ''; const m = muster(), s = seatsOf(m.week).find((x, i) => !m.seats[i] && x.fits(h as Hero)); return s ? `${s.what.charAt(0).toLowerCase()}${s.what.slice(1)}` : ''; };
+/** Why nobody can go for this seat now: who would fit, and where they are. */
+function whyNot(m: MusterSave, s: Seat) {
+  const all = S.heroes.filter(h => !sits(m, h.id) && s.fits(h)), kept = all.find(h => postOf(h.id)), out = all.find(h => G.onExped(h.id));
+  return out ? `${shortName(out.name)} fits, but is away now.` : kept ? `${shortName(kept.name)} fits, but ${postLine(kept.id).replace(/^K/, 'k')}.` : S.heroes.some(h => s.fits(h)) ? 'Whoever fits has a seat already.' : 'Nobody in the guild fits.';
+}
 /** After an ordinary run: takes the seat this hero earned. Of several, the one fewest others could take. Pays at once. */
 export function musterRun(h: Hero, r: Ran): { n: number; what: string } | null {
   if (!musterOpen()) return null; const m = muster(); if (sits(m, h.id)) return null;
@@ -81,7 +88,7 @@ export function musterSheet() {
   const row = (s: Seat, i: number) => {
     const by = m.seats[i]; if (by) return `<li><div class="ms53 on"><i>${faceImg(by)}</i><span><b>${by.name}</b><small>${s.what}</small></span><em>Seated</em></div></li>`;
     const f = send.get(s), blade = !f && hires().find(o => s.fits(o.hero as Hero));
-    return `<li>${f ? `<button class="ms53 can" data-send="${f.id}"><i class="want">${faceImg(f)}</i><span><b>${s.who}</b><small>${s.what}</small></span><em>Send ${shortName(f.name)}</em></button>` : `<div class="ms53"><i class="none" aria-hidden="true"></i><span><b>${s.who}</b><small>${s.what}</small><small>${blade ? 'Nobody at home fits. The Market has one for hire.' : 'Nobody free at home fits right now.'}</small></span></div>`}</li>`;
+    return `<li>${f ? `<button class="ms53 can" data-send="${f.id}"><i class="want">${faceImg(f)}</i><span><b>${s.who}</b><small>${s.what}</small></span><em>Send ${shortName(f.name)}</em></button>` : `<div class="ms53"><i class="none" aria-hidden="true"></i><span><b>${s.who}</b><small>${s.what}</small><small>${whyNot(m, s)}${blade ? ' The Market has one for hire.' : ''}</small></span></div>`}</li>`;
   };
   const heirs = all && !m.fire ? S.heroes.filter(h => !h.hire).sort((a, b) => (b.fire ?? 0) - (a.fire ?? 0) || G.heroPower(b) - G.heroPower(a)) : [];
   const next = (h: Hero) => { const x = nextFlame(h); return x ? `${x.at - (h.fire ?? 0)} fire to the next flame` : 'Carries every flame it can'; };

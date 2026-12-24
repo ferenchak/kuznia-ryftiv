@@ -27,6 +27,11 @@ export function hires(): COffer[] {
     return { id: hero.id, hero, guild, price: Math.max(15, Math.round(G.heroValue(hero) * (.26 + r() * .1) * priceFactor(guild))) }; // a guild that trusts you asks less
   }).filter(o => !(S.bought ?? []).includes(o.id));
 }
+/** What the lender thinks of you, and what that did to the price. */
+export function hireWhy(guild: string) {
+  const f = priceFactor(guild), p = Math.round(Math.abs(1 - f) * 100); if (!p) return `${guild} asks its usual price. Answer their letters well and it falls.`;
+  return f < 1 ? `${guild} trusts you and asks ${p}% less.` : `${guild} is cold to you and asks ${p}% more.`;
+}
 export function hire(id: string) {
   const o = hires().find(x => x.id === id); if (!o || S.gold < o.price) return false;
   S.gold -= o.price; (S.bought ??= []).push(id); S.heroes.push({ ...o.hero, id: uidGen(), since: Date.now(), hire: Date.now() + HIRE_DAY } as typeof S.heroes[number]);

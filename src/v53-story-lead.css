@@ -60,5 +60,5 @@
 @media (min-width: 700px) { .leaf53 { padding: 34px 44px 36px 66px; } .leaf53::before { width: 40px; } }
 @media (prefers-reduced-motion: reduce) { .nt-shaft img { transition: none; } .lf-ink.wet p { animation: none; } }
 .nf-back { margin: 2px 0 12px; padding-left: 14px; border-left: 2px solid #ffc247; font: 500 15.5px/1.5 var(--ui); color: #e9dfc8; text-wrap: pretty; }
-.howto p { text-wrap: balance; } .btn.hide53 { display: none; }
+.howto p { text-wrap: balance; }
 @media (max-height: 720px) { .bsheet.v16 .bs-act:has(#hr-chest) { bottom: 0; } }
