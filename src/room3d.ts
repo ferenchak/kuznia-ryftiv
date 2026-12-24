@@ -18,7 +18,7 @@ import { hallPics, photoHall, warmHall, RUNE_GLSL, type HallName, type HallPics 
 import { powers3d, type PowKind, type Powers3D } from './powers3d';
 import { auras3d, type GlowKind } from './auras3d';
 import { loot3d, type LootKind, type Loot3D } from './loot3d';
-import { loadFoes, smithAt, type FigAct, type FoeFig } from './foes3d';
+import { keepSkins, loadFoes, smithAt, type FigAct, type FoeFig } from './foes3d';
 
 export const TILT = 52 * Math.PI / 180;
 const S = Math.sin(TILT), C = Math.cos(TILT), U = 100;
@@ -52,6 +52,7 @@ export interface ViewBox { x: number; y: number; w: number; h: number }
 export interface Proj { x: number; y: number; k: number }
 export interface Room3DOpts {
   stage: HTMLElement; W: number; H: number; WW: number; WH: number; top: number; door: { x: number; w: number }; spot: { x: number; y: number };
+  /** the figures this floor will bring, the first room's first */ arts?: number[];
   hall: HallName; props: HTMLImageElement[]; foes: HTMLImageElement[]; heroArt: HTMLImageElement;
   heroModel?: string; mateModel?: string; chestModel?: string; phone: boolean; reduced: () => boolean;
   /** The WebGL context was lost mid-run: the caller drops this room and draws the rest of the run in 2D. */
@@ -156,7 +157,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const pal = { accent: new THREE.Color(pics.art.accent), sky: new THREE.Color(pics.art.sky) };
 
   const scene = new THREE.Scene();
-  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes(), lootKitP = loadFoes('loot');
+  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes(), lootKitP = loadFoes('loot'), skinsP = keepSkins((o.arts ?? []).slice(0, 5));
   const { WW, WH, top: FB } = o;
   const zF = Z(FB), zN = Z(WH - 30), xL = X(34), xR = X(WW - 34);
   const gx0 = X(o.door.x - o.door.w / 2), gx1 = X(o.door.x + o.door.w / 2);
@@ -395,7 +396,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     m4.makeScale(rx * 2, 1, rx * 1.1); m4.setPosition(x, DEC_H - 0.01, z + decZ); blobs.setMatrixAt(nBlob, m4); blobs.setColorAt(nBlob, bCol.setScalar(a)); nBlob++;
   };
   // v35: the jointed figures. Until they arrive (or if they fail) the painted cut-outs stand in.
-  const foeKit = await Promise.race([foeKitP, new Promise<null>(r => setTimeout(() => r(null), 2500))]); const figRecs = new Map<object, { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }>(), freeFigs: { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }[] = [];
+  const foeKit = await Promise.race([foeKitP, new Promise<null>(r => setTimeout(() => r(null), 18000))]); if (foeKit) { await Promise.race([skinsP, new Promise(r => setTimeout(r, 5000))]); void keepSkins(o.arts ?? []); } const figRecs = new Map<object, { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }>(), freeFigs: { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }[] = [];
   /** Size of each figure for a footprint radius of one world unit. */
   const FIG_K: Record<number, number> = { 0: 7.6, 1: 7.4, 2: 5.6, 3: 6.6, 4: 6.0, 5: 6.4, 6: 6.4, 8: 5.2, 9: 7.4, 10: 5.9, 11: 5.5, 12: 6.4, 13: 5.6, 14: 5.4, 15: 4.5, 16: 4.7, 17: 5.4, 30: 6.0, 31: 6.7, 32: 6.6, 33: 6.2, 34: 5.6, 35: 6.4, 36: 6.0, 37: 6.3 };
   const npcs = new Map<number, { f: FoeFig; stamp: number; yaw: number; near: number }>();

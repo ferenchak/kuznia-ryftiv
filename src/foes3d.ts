@@ -35,7 +35,21 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
   prop(art: number, hue: THREE.Color): { geo: THREE.BufferGeometry; mat: THREE.Material };
   dispose(): void }
 
-const V = 10; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
+const V = 11; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
+/** The five painted views on one sheet of 3 x 2 squares: front, left, back / right, top. */
+const SKIN_GLSL = /* glsl */`uniform sampler2D uSheet; uniform vec4 uBox; uniform float uHas; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;
+  const float uRelief = .008;
+  vec3 view(vec2 q, vec2 cell){ q = clamp(q / uBox.w * .5 + .5, .004, .996); return texture2D(uSheet, vec2((cell.x + q.x) / 3., (1. - cell.y + q.y) / 2.)).rgb; }
+  vec3 skin(vec3 base, out float l){ vec3 q = vRaw - uBox.xyz; vec4 w = vSee * uHas; float tp = vTopW * uHas, s = w.x + w.y + w.z + w.w + tp; vec3 c = base * max(0., 1. - s);
+    c += view(vec2(q.x, q.y), vec2(0., 0.)) * w.x + view(vec2(-q.z, q.y), vec2(1., 0.)) * w.y + view(vec2(-q.x, q.y), vec2(2., 0.)) * w.z + view(vec2(q.z, q.y), vec2(0., 1.)) * w.w + view(vec2(q.x, -q.z), vec2(1., 1.)) * tp;
+    l = dot(c, vec3(.333)); return c; }\n`;
+/** The middle and half size of the square every view was drawn in (views.html). */
+const viewOf = (g: THREE.BufferGeometry) => { g.computeBoundingBox(); const b = g.boundingBox!, c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); return new THREE.Vector4(c.x, c.y, c.z, Math.max(z.x, z.y, z.z) * 0.54); };
+const smallSheets = () => Math.min(innerWidth, innerHeight) < 700;
+const sheetUrl = (art: number, small: boolean) => `/img/v49/foe-${art}${small ? '-s' : ''}.webp?v=${SKIN_V}`;
+const kept = new Map<string, Promise<HTMLImageElement>>();
+const keepPic = (u: string) => { let p = kept.get(u); if (!p) { p = new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => { i.decode().catch(() => { /* drawn later */ }).then(() => res(i)); }; i.onerror = rej; i.src = u; }); kept.set(u, p); p.catch(() => kept.delete(u)); } return p; };
+const SKIN_V = 1; // bump when a sheet changes
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -55,12 +69,18 @@ export function smithAt(t: number): { up: number; wrist: number; since: number; 
 }
 
 /** Puts the foes' files in the browser's cache ahead of time, so the first fight does not wait for them. */
-export function warmFoes() { for (const u of [`/models/foes/foes.json?v=${V}`, `/models/foes/foes.bin?v=${V}`]) void fetch(u).catch(() => { /* asked for again when needed */ }); }
+/** The painted sheets of these figures, fetched and decoded ahead of the room that needs them. */
+export const keepSkins = (arts: number[]) => Promise.allSettled(arts.map(a => keepPic(sheetUrl(a, smallSheets()))));
+export function warmFoes(arts: number[] = []) { void keepSkins(arts); for (const u of [`/models/foes/foes.json?v=${V}`, `/models/foes/foes.bin?v=${V}`, `/models/foes/skin.bin?v=${V}`]) void fetch(u).catch(() => { /* asked for again when needed */ }); }
 
 export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promise<FoeKit | null> {
   const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
   if (!meta || !buf) return null;
   if (buf.byteLength < Math.max(...(meta.foes as Rec[]).map(r => r.o + r.v * 14 + r.i * 2))) return null; // cut short, or not the file asked for
+  // v49: the photographed skins. skin.bin has, for every corner of every figure, how much it takes from each of the five
+  // painted views and its colour where no view reaches (art-src/foes49/paint.py). A figure without one keeps its drawn look.
+  const sk49 = set === 'foes' ? await fetch(`/models/foes/skin.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null) : null, skin = sk49 && sk49.byteLength === (meta.foes as Rec[]).reduce((a, r) => a + r.v * 8, 0) ? new Uint8Array(sk49) : null;
+  const skinAt = new Map<number, number>(); if (skin) { let at = 0; for (const r of meta.foes as Rec[]) { let any = false; for (let i = at; i < at + r.v * 8 && !any; i++) any = skin[i] > 0; if (any) skinAt.set(r.art, at); at += r.v * 8; } }
   const recs = new Map<number, Rec>(); for (const r of meta.foes as Rec[]) recs.set(r.art, r);
   const geos = new Map<number, THREE.BufferGeometry>();
   const dv = new DataView(buf);
@@ -78,17 +98,27 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promis
     g.setAttribute('position', new THREE.BufferAttribute(pf, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
     g.setAttribute('aCol', new THREE.BufferAttribute(col, 3, true)); g.setAttribute('aMat', new THREE.BufferAttribute(mat, 1)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(r.o + n * 14, r.o + n * 14 + r.i * 2)), 1));
+    const at = skinAt.get(r.art);
+    if (at !== undefined && skin) { const see = new Uint8Array(n * 4), top = new Uint8Array(n); for (let k = 0; k < n; k++) { const o = at + k * 8; for (let j = 0; j < 4; j++) see[k * 4 + j] = skin[o + j]; top[k] = skin[o + 4]; for (let j = 0; j < 3; j++) col[k * 3 + j] = skin[o + 5 + j]; }
+      g.setAttribute('aSee', new THREE.BufferAttribute(see, 4, true)); g.setAttribute('aTop', new THREE.BufferAttribute(top, 1, true)); }
     geos.set(r.art, g); return g;
   };
   const NOISE = /* glsl */`
     float fh(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
     float fn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       return mix(mix(mix(fh(i), fh(i + vec3(1,0,0)), f.x), mix(fh(i + vec3(0,1,0)), fh(i + vec3(1,1,0)), f.x), f.y), mix(mix(fh(i + vec3(0,0,1)), fh(i + vec3(1,0,1)), f.x), mix(fh(i + vec3(0,1,1)), fh(i + vec3(1,1,1)), f.x), f.y), f.z); }\n`;
+  const small = smallSheets(), blank = new THREE.DataTexture(new Uint8Array([90, 90, 96, 255]), 1, 1); blank.needsUpdate = true;
+  const sheets = new Map<number, { value: THREE.Texture; has: { value: number } }>();
+  /** The painted sheet of one figure, asked for when the figure is first needed; till it comes the figure wears the paint's own flat colours. */
+  const sheetOf = (art: number) => { let u = sheets.get(art); if (!u) { const v = u = { value: blank as THREE.Texture, has: { value: 0 } }; sheets.set(art, v);
+    void keepPic(sheetUrl(art, small)).then(im => { if (gone) return; const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; v.value = t; v.has.value = 1; }).catch(() => { /* flat colours stay */ }); } return u; };
+  let gone = false;
   interface U { uTop: { value: number }; uHue: { value: THREE.Color }; uGlow: { value: number }; uFlash: { value: THREE.Vector4 }; uDis: { value: number }; uEdge: { value: THREE.Color }; uRim: { value: number } }
-  const paint = (u: U) => {
+  const paint = (u: U, art = -1) => {
+    const box = skinAt.has(art) ? viewOf(geoOf(recs.get(art)!)) : null, uSheet = box ? sheetOf(art) : null;
     const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0, envMapIntensity: 0.6 });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, u);
+      Object.assign(sh.uniforms, u); if (box) Object.assign(sh.uniforms, { uSheet, uHas: uSheet!.has, uBox: { value: box } });
       sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vN0 = normal; vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
       sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + NOISE + sh.fragmentShader
         .replace('#include <color_fragment>', `
@@ -114,6 +144,17 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promis
           totalEmissiveRadiance = mix(totalEmissiveRadiance, uFlash.rgb * (.65 + .6 * rim), uFlash.a);
           if (uDis > 0.001) totalEmissiveRadiance += uEdge * smoothstep(.13, .0, dn) * 3.2;`);
     };
+    if (box) { const base = m.onBeforeCompile.bind(m); m.onBeforeCompile = (sh, rr) => { base(sh, rr);
+      sh.vertexShader = 'attribute vec4 aSee; attribute float aTop; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSee = aSee; vTopW = aTop; vRaw = position; vTopY = uTop;');
+      sh.fragmentShader = SKIN_GLSL + sh.fragmentShader.replace('diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));', `
+          float pl; { vec3 pc = skin(pow(vC, vec3(2.2)), pl); pc = mix(pc, pc * (.55 + .75 * hu / max(max(hu.r, hu.g), max(hu.b, .05))), (gl + cr) * .55); cc = pow(max(pc, 0.), vec3(1.18)) * .74 * mix(.62, 1.12, smoothstep(.0, .75, vRaw.y / vTopY)); }
+          diffuseColor.rgb = cc * (1.0 - .45 * (gl + fx));`)
+        .replace('rim * uRim * .85', 'rim * uRim * .09')
+        .replace('#include <opaque_fragment>', 'outgoingLight -= totalSpecular * mix(.72, .25, max(mt, cr)); /* painted cloth and hide already hold their own sheen: a second one lies on them like fog */\n#include <opaque_fragment>')
+        .replace('float metalnessFactor = mt * .4;', 'float metalnessFactor = mt * .35;')
+        .replace('float roughnessFactor = mix(.80, .60, mt);', 'float roughnessFactor = mix(.92, .62, mt) - .16 * smoothstep(.1, .45, pl) * mt;')
+        .replace('#include <normal_fragment_maps>', '{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a = cross(dy, normal), b = cross(normal, dx); float h = pl * uRelief, dt = dot(dx, a); vec3 g = sign(dt) * (dFdx(h) * a + dFdy(h) * b); normal = normalize(abs(dt) * normal - g); }'); };
+      const key = 'foe-skin'; m.customProgramCacheKey = () => key; return m; }
     m.customProgramCacheKey = () => 'foe-fig'; return m;
   };
   // Where a pillar hides a foe, a faint warm shape shows through it, so the player still sees what the bolts fly at.
@@ -123,7 +164,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promis
     const r = recs.get(art)!, geo = geoOf(r), u: U = { uTop: { value: r.top }, uHue: { value: new THREE.Color(0xa050ff) }, uGlow: { value: 1 }, /* wide flat stone catches too much edge light */ uRim: { value: r.plan === 'dais' ? 0.06 : r.plan === 'chest' || r.plan === 'hearth' ? 0.45 : 1 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } };
     const bones: Bone[] = [], B: Record<string, Bone> = {}, rest: THREE.Vector3[] = [];
     for (const [n, p, x, y, z] of r.bones) { const b = new THREE.Bone(); b.name = n; const q = p < 0 ? [0, 0, 0] : r.bones[p].slice(2) as number[]; b.position.set(x - q[0], y - q[1], z - q[2]); rest.push(b.position.clone()); if (p >= 0) bones[p].add(b); bones.push(b); B[n] = b; }
-    const mat = paint(u), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
+    const mat = paint(u, art), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
     group.add(body); body.add(bones[0], mesh); bones[0].updateMatrixWorld(true);
     const sk = new THREE.Skeleton(bones, r.bones.map(b => new THREE.Matrix4().makeTranslation(-b[2], -b[3], -b[4]))); mesh.bind(sk, new THREE.Matrix4()); mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
     const xray = new THREE.SkinnedMesh(geo, xMat); xray.bind(sk, new THREE.Matrix4()); xray.frustumCulled = false; xray.renderOrder = 1; mesh.renderOrder = 2; body.add(xray);
@@ -325,5 +366,5 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promis
   }
   return { has: a => recs.has(a), top: a => recs.get(a)?.top ?? 1, make,
     prop: (a, hue) => { const r = recs.get(a)!; return { geo: geoOf(r), mat: paint({ uTop: { value: r.top }, uHue: { value: hue }, uGlow: { value: 1 }, uRim: { value: 0.8 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } }) }; },
-    dispose() { geos.forEach(g => g.dispose()); xMat.dispose(); } };
+    dispose() { gone = true; geos.forEach(g => g.dispose()); sheets.forEach(u => u.value.dispose()); xMat.dispose(); } };
 }
