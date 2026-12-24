@@ -49,7 +49,7 @@ export function storyView(open: (id: string) => boolean) {
 }
 
 const FAQ_GROUPS: [string, string[]][] = [
-  ['Play', ['What is Riftforge?', 'What is the Rift?', 'What changes every day?', 'How do duels work?', 'How do I use a superpower well?', 'How does co-op work in raids?', 'Can I play on my phone?', 'Is my progress saved?']],
+  ['Play', ['What is Riftforge?', 'What is the Rift?', 'What changes every day?', 'How do duels work?', 'What are Laurels?', 'How do I use a superpower well?', 'How does co-op work in raids?', 'Can I play on my phone?', 'Is my progress saved?']],
   ['Heroes and gear', ['What are heroes for?', 'Why are there exactly ten thousand?', 'What is a hero\'s rarity for?', 'What is the Pyre?', 'What is standing?', 'What do weapons do?', 'What are relics?', 'What is inside a chest?']],
   ['Guild and season', ['What do guilds fight for?', 'What is Minisol?', 'What is gold for?']]];
 const ASKED = new Set(FAQ_GROUPS.flatMap(g => g[1])); FAQ_GROUPS.push(['Keys and money', FAQ.map(f => f[0]).filter(q => !ASKED.has(q))]); // a new question is never lost

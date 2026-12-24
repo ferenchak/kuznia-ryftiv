@@ -2,6 +2,7 @@
 // or given as gifts. It is bound to the player: it cannot be sold, listed, traded, or turned into SOL or gold.
 // v50: there is only so much of it. The Market sells WEEK_STOCK a week to one guild, the rest is won. It is spent only on upgrades:
 // finishing a building now, hero steps past the Hall's cap, gear upgrades. Energy is refilled with Rift Dust (energy.ts).
+import { exchangeSheet, exOpen } from './exchange55';
 import { cx, sheet, redraw, glassIcon, fmtN, chips } from './econ';
 import { winGlass, stockLeft, season, seasonOpen, WEEK_STOCK, SEASON_FLOOR } from './season';
 import { payOnDevnet, explorerTx } from './chain';
@@ -55,7 +56,8 @@ export function premiumSheet(done?: () => void) {
     return `<div class="ec-body">
       <p class="rg-bal">${glassIcon(30)}<b>${fmtN(glassBalance())}</b></p>
       <p class="ec-line">Minisol speeds up your guild. Win it in the season and on floors, or buy a little each week.</p>
-      <h3 class="mn-h">What it does</h3><ul class="mn-ways"><li><b>Buildings</b><span>Finishes an upgrade now</span></li><li><b>Heroes</b><span>Trains them past the Hall's level limit</span></li><li><b>Gear</b><span>Pays for the last levels of a weapon or armour</span></li></ul>
+      <h3 class="mn-h">What it does</h3><ul class="mn-ways"><li><b>Buildings</b><span>Finishes an upgrade now</span></li><li><b>Heroes</b><span>Trains them past the Hall's level limit</span></li><li><b>Gear</b><span>Pays for the last levels, and for a sure Legendary piece</span></li><li><b>The Pyre</b><span>Burns a Mythic or a Legendary, and lights the fifth flame</span></li></ul>
+      ${exOpen() ? '<button class="btn big" data-gold>Trade gold for Minisol</button>' : ''}
       <h3 class="mn-h">Where to win it</h3><ul class="mn-ways">
         <li><b>Guild season</b><span>${seasonOpen() ? 'Up to 120 every Monday, by your place' : `Up to 120 every Monday. Opens after floor ${SEASON_FLOOR}`}</span></li>
         <li><b>Your stars</b><span>3 a day from each star you hold</span></li><li><b>Floors</b><span>20 from the chests on each new floor, plus a bonus for clearing it</span></li><li><b>Gifts</b><span>Daily gifts and new guild levels</span></li></ul>
@@ -68,6 +70,7 @@ export function premiumSheet(done?: () => void) {
     </div>`;
   };
   const { m } = sheet('rg-sheet', PREMIUM_NAME, body());
+  m.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-gold]')) { m.querySelector<HTMLElement>('[data-close]')?.click(); setTimeout(exchangeSheet, 240); } });
   const bindAll = () => m.querySelectorAll<HTMLButtonElement>('[data-pack]').forEach(b => b.onclick = async () => {
     if (!cx().S().wallet) { document.getElementById('wallet')?.click(); return; }
     m.querySelectorAll<HTMLButtonElement>('[data-pack]').forEach(x => x.disabled = true);

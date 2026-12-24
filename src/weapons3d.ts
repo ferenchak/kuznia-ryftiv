@@ -45,18 +45,21 @@ export interface Armed {
 /** v36: the tier of the class weapon the hero carries (url wt=0..4), or -1 when they fight with their own plain one. */
 export const armFromUrl = (url: string) => { const m = /[?&]wt=(\d)/.exec(url); return m ? Math.min(4, +m[1]) : -1; };
 /** Hero tier from a model url such as /models/heroes/hunter.glb?v=3&t=4 (data.ts TIER: 0 Common .. 4 Legendary). */
+/** v55: the arena's weapon look (url wl=1), green-gold metal with laurel light, whatever the weapon's rarity. */
+export const lookFromUrl = (url: string) => /[?&]wl=1/.test(url);
+const LAUREL = 5;
 export const tierFromUrl = (url: string) => { const m = /[?&]t=(\d)/.exec(url); return m ? Math.max(0, Math.min(4, +m[1])) : 0; };
 // Per tier: the weapon's body metal, its rune colour and how bright the runes burn. Common is plain gunmetal with cyan
 // runes; Uncommon moss-green runes, Rare blue, Mythic violet; Legendary gilds the metal and its runes glow gold.
-const TIER_METAL = [0x3a4252, 0x3b4842, 0x33486a, 0x3f3366, 0x4a4438]; // v18: Legendary is dark gunmetal under brass trim and gold runes, not a gold slab
-export const TIER_RUNE = [0x3fe6ff, 0x9cc47a, 0x3f9cff, 0x9b5cff, 0xffc247];
-const TIER_RUNE_I = [1.2, 1.2, 1.3, 1.4, 1.9];
+const TIER_METAL = [0x3a4252, 0x3b4842, 0x33486a, 0x3f3366, 0x4a4438, 0x7d8a45]; // v18: Legendary is dark gunmetal under brass trim and gold runes, not a gold slab
+export const TIER_RUNE = [0x3fe6ff, 0x9cc47a, 0x3f9cff, 0x9b5cff, 0xffc247, 0xd6f27a];
+const TIER_RUNE_I = [1.2, 1.2, 1.3, 1.4, 1.9, 1.7];
 
 /** v17 round 3: the hero's tier is no longer painted over the body (a tier-coloured rim washed every texture out). It
  *  shows as a ring on the floor under the hero (tierRing) and in the weapon: its metal, its rune colour and a faint
  *  fresnel edge on the authored weapon in the tier colour (worn()). One ramp for both, from the shared palette:
  *  moss for Uncommon, rift cyan for Rare, violet for Mythic, brass for Legendary; Common has no ring. */
-export const RING_COL = [0, 0x8fb46e, 0x3fe6ff, 0x9b5cff, 0xd9a64e];
+export const RING_COL = [0, 0x8fb46e, 0x3fe6ff, 0x9b5cff, 0xd9a64e, 0xb7d06a];
 /** A tier ring on the floor: a thin bright line round a soft inner glow, in the tier colour, made from one small canvas
  *  texture. Lies flat at y = 0 of its parent (the hero's root), radius 1 (scale it). On mount it swells once from the
  *  hero's feet (0.7 s); after that it is still. With reduced motion it simply shows. Null for Common. */
@@ -153,7 +156,7 @@ const matsFor = (tier: number, glb = false): Mats => {
   }
   const std = (color: number, metalness: number, roughness: number, emissive = 0, emissiveIntensity = 0, extra: THREE.MeshStandardMaterialParameters = {}) =>
     new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive, emissiveIntensity, ...extra });
-  const rune = TIER_RUNE[tier], gold = tier === 4;
+  const rune = TIER_RUNE[tier], gold = tier >= 4;
   const m: Mats = {
     metal: std(TIER_METAL[tier], gold ? 0.9 : 0.7, gold ? 0.35 : 0.45),
     brass: std(0xc99a4b, 0.8, 0.35),
@@ -572,7 +575,7 @@ const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
  *  so every class's weapon reads at a phone's distance (about 28 CSS px or more at 390 px). The card stages keep SIZE. */
 const RUN_SIZE: Record<string, number> = { crossbow: 0.88, rifle: 1.6, pistol: 1.75, hammer: 1.45, blade: 1.55, shield: 1.3, staff: 1.4, injector: 1.5, bow: 1.3 };
 export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v44: leave what the class model carries on its back (herolook.ts) */ keepBack?: boolean; /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
-  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number } = {}): Armed | null {
+  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number; /** v55: the arena's look (url wl=) */ look?: boolean } = {}): Armed | null {
   const kind = opts.wcls ? CLASS_WEAPON[opts.wcls] : cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
   const bones: THREE.Object3D[] = []; model.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o); });
   const find = (...res: RegExp[]) => { for (const re of res) { const b = bones.find(o => re.test(o.name.replace(/^mixamorig:?/i, ''))); if (b) return b; } return undefined; };
@@ -588,7 +591,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const reduced = opts.reduced ?? (() => false);
 
   // The weapons, children of the model root; their transforms are written in world space each frame from the hand.
-  const arm = opts.arm ?? -1, tierN = Math.max(0, Math.min(4, Math.round(arm >= 0 ? arm : opts.tier ?? 0))), M = matsFor(tierN);
+  const arm = opts.arm ?? -1, tierN = Math.max(0, Math.min(4, Math.round(arm >= 0 ? arm : opts.tier ?? 0))), tierM = opts.look ? LAUREL : tierN, M = matsFor(tierM);
   const mainName = kind === 'pistols' ? 'pistol' : kind, secName = kind === 'pistols' ? 'pistol' : kind === 'blade' ? 'shield' : '';
   const main = build(mainName, M), second = secName ? build(secName as 'pistol' | 'shield', M) : null;
   // In the run the weapon grows around its grip; `big` keeps the off hand's hold (sup) at its old distance from the grip,
@@ -610,9 +613,9 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const glbName = (kind === 'pistols' ? 'pistol' : kind) as GlbName;
   const take = (b: Built, name: GlbName) => glbWeapon(name).then(({ scene, meta }) => {
     if (dead) return;
-    const w = adopt(b, scene, meta, matsFor(tierN, true));
+    const w = adopt(b, scene, meta, matsFor(tierM, true));
     // r15: the crossbow's rune lines burn cyan at every tier (Legendary gold on its brass would vanish); the tier shows in the metal.
-    if (kind === 'crossbow' && tierN) { const gold = matsFor(tierN, true).rune, cyan = matsFor(0, true).rune; w.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.material === gold) m.material = cyan; }); }
+    if (kind === 'crossbow' && tierN && !opts.look) { const gold = matsFor(tierN, true).rune, cyan = matsFor(0, true).rune; w.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.material === gold) m.material = cyan; }); }
     for (const f of flashes) if (f.parent === b.g) { f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.2)); f.updateMatrix(); }
     if (b !== main || kind !== 'bow') return;
     str = []; arrow = null;

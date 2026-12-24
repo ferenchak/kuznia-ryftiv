@@ -1,17 +1,19 @@
 // The guild: its level, name, crest and portrait, and the Profile page. Reads the save; main.ts binds the page's buttons.
+import { asIs } from './lang/match';
 import { oathLine } from './notebook';
+import { lang, ready } from './lang/lang';
 import { faceImg } from './avatars';
 import { esc } from './cards';
 import { HEROES, TIER, type HeroClass, type Tier } from './data';
 import { ICON, svg } from './icons';
 import { head } from './pages';
 import { isMuted } from './sound';
-import { S, dayKey, type Hero } from './state';
+import { S, sameDay, type Hero } from './state';
 import { shortAddr } from './wallet';
 
 export const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
 export const levelProgress = () => { const l = level(), a = (l - 1) ** 2 * 40, b = l ** 2 * 40; return ((S.xp ?? 0) - a) / (b - a); };
-export const guildName = () => esc(S.guild || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild'));
+export const guildName = () => esc(asIs(S.guild ?? '') || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild'));
 export const playerName = () => (S.wallet ? shortAddr(S.wallet) : 'You');
 // Worth of a hero card in guild gold, by tier. Shown as collection value, used later by the market.
 export const TIER_VALUE = [20, 60, 180, 600, 2500];
@@ -44,7 +46,8 @@ export function profileView(lead?: Hero) {
   <section class="profile">
     <div class="set-row" role="group" aria-label="Settings">
       <button class="btn ghost" id="mute2">${svg(isMuted() ? ICON.mute : ICON.sound, 18)}${isMuted() ? 'Sound is off' : 'Sound is on'}</button>
-      <button class="btn ghost" data-tab="book">Recipes</button><button class="btn ghost" data-tab="faq">Help</button></div>
+      <button class="btn ghost" data-tab="book">Recipes</button><button class="btn ghost" data-tab="faq">Help</button>
+      <label class="lang-row"><span>Language</span><select id="lang" translate="no">${ready().map(([c, n]) => `<option value="${c}" lang="${c}" ${c === lang() ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
     <div class="box ident">
       <div class="id-top"><span class="pc-ava big fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(lead)}<b>${level()}</b></span>
         <div class="id-name"><label class="rename"><span class="sr">Guild name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
@@ -78,7 +81,7 @@ export function profileView(lead?: Hero) {
       </ul>
       <p class="muted">This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.</p><button class="btn" id="roll52">See the roll of your heroes</button></div>
     <div class="box ledger"><h3>Gold today</h3>
-      <div class="lg-row"><span>Came in<b class="in">+${(S.ledger?.day === dayKey() ? S.ledger.in : 0).toLocaleString('en')}</b></span><span>Went out<b class="out">−${(S.ledger?.day === dayKey() ? S.ledger.out : 0).toLocaleString('en')}</b></span><span>You hold<b>${S.gold.toLocaleString('en')}</b></span></div>
+      <div class="lg-row"><span>Came in<b class="in">+${(S.ledger && sameDay(S.ledger, 'day') ? S.ledger.in : 0).toLocaleString('en')}</b></span><span>Went out<b class="out">−${(S.ledger && sameDay(S.ledger, 'day') ? S.ledger.out : 0).toLocaleString('en')}</b></span><span>You hold<b>${S.gold.toLocaleString('en')}</b></span></div>
       <p class="muted">Gold buys buildings, levels and blades for hire. It is never paid out in SOL.</p></div>
     <div class="box wallet-box"><h3>Wallet</h3>
       ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on devnet.</p>` : '<p class="muted">Connect Phantom to trade on devnet.</p>'}

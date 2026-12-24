@@ -16,7 +16,7 @@ export interface Full extends World { id: string; opened: string; guilds: number
 
 // ---------- what is kept in the save ----------
 type Spot = [number, 'draw' | 'claim'];
-export interface Rec { id?: string; /** numbers the record says this guild holds */ places: Record<string, Spot>; /** the question on its way: asked again word for word after a lost answer */ nonce?: string; claims?: Record<string, string>; queue: { gone: [number, number][]; heir?: [number, number] }[]; head?: { i: number; hash: string }; /** the record no longer holds a line seen before */ broken?: boolean; wallet?: string | null; walletAt?: number; claimed?: { n: number; high: number } }
+export interface Rec { id?: string; /** numbers the record says this guild holds */ places: Record<string, Spot>; /** the question on its way: asked again word for word after a lost answer */ nonce?: string; claims?: Record<string, string>; queue: { gone: [number, number][]; heir?: [number, number]; /** Minisol paid for each, given back when the record refuses it */ fee?: number[] }[]; head?: { i: number; hash: string }; /** the record no longer holds a line seen before */ broken?: boolean; wallet?: string | null; walletAt?: number; claimed?: { n: number; high: number } }
 const obj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
 const pair = (x: unknown): x is [number, number] => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && !!hidOf(x[0], x[1]);
 const seat = (x: { t: number; n: number }) => `${x.t}-${x.n}`;
@@ -27,7 +27,7 @@ function rec(): Rec {
   if (obj(r.places)) for (const [k, v] of Object.entries(r.places)) if (pair(k.split('-').map(Number)) && Array.isArray(v) && Number.isInteger(v[0])) places[k] = [v[0], v[1] === 'claim' ? 'claim' : 'draw'];
   const hex = (x: unknown) => typeof x === 'string' && /^[0-9a-f]{32}$/.test(x);
   return S.rec = { id: typeof r.id === 'string' ? r.id.replace(/[^\w-]/g, '') : undefined, places, nonce: hex(r.nonce) ? r.nonce : undefined, claims: obj(r.claims) ? Object.fromEntries(Object.entries(r.claims).filter(([, v]) => hex(v))) as Record<string, string> : {},
-    queue: Array.isArray(r.queue) ? r.queue.filter(q => obj(q) && Array.isArray(q.gone) && q.gone.length && q.gone.every(pair)).map(q => ({ gone: q.gone, heir: pair(q.heir) ? q.heir : undefined })) : [],
+    queue: Array.isArray(r.queue) ? r.queue.filter(q => obj(q) && Array.isArray(q.gone) && q.gone.length && q.gone.every(pair)).map(q => ({ gone: q.gone, heir: pair(q.heir) ? q.heir : undefined, fee: Array.isArray(q.fee) && q.fee.length === q.gone.length && q.fee.every((x: unknown) => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 100) ? q.fee : undefined })) : [],
     head: obj(r.head) && Number.isInteger(r.head.i) && typeof r.head.hash === 'string' ? { i: r.head.i, hash: r.head.hash } : undefined, broken: r.broken === true, wallet: typeof r.wallet === 'string' ? r.wallet : null, walletAt: Number.isInteger(r.walletAt) ? r.walletAt : 0, claimed: obj(r.claimed) && Number.isInteger(r.claimed.n) && Number.isInteger(r.claimed.high) ? { n: r.claimed.n, high: r.claimed.high } : undefined };
 }
 let checked = false;
@@ -125,15 +125,17 @@ export async function choose(call: Call, n: number): Promise<Place | Refused> {
 
 // ---------- ash ----------
 /** Called by toAsh for every hero that is gone for good. Works without a connection: the news waits in the save. */
-export function reportAsh(gone: Pick<Hero, 'born'>[], heir?: Pick<Hero, 'born'>) {
-  const r = rec(), out = gone.filter(h => placeOf(h)).map(h => [h.born!.t, h.born!.n] as [number, number]); if (!out.length) return;
+export function reportAsh(gone: Pick<Hero, 'born'>[], heir?: Pick<Hero, 'born'>, fees?: number[]) {
+  const r = rec(), kept = gone.map((h, i) => ({ h, fee: fees?.[i] ?? 0 })).filter(x => placeOf(x.h)), out = kept.map(x => [x.h.born!.t, x.h.born!.n] as [number, number]), fee = kept.map(x => x.fee); if (!out.length) return;
   const to = heir && placeOf(heir) ? [heir.born!.t, heir.born!.n] as [number, number] : undefined;
-  for (const [t, n] of out) delete r.places[`${t}-${n}`]; for (let i = 0; i < out.length; i += 60) r.queue.push({ gone: out.slice(i, i + 60), heir: to }); setTimeout(() => void flush(), 0);
+  for (const [t, n] of out) delete r.places[`${t}-${n}`]; for (let i = 0; i < out.length; i += 60) r.queue.push({ gone: out.slice(i, i + 60), heir: to, fee: fee.slice(i, i + 60) }); setTimeout(() => void flush(), 0);
 }
+/** The Minisol for the burnings the record did not take. */
+export const unpaid = (q: Rec['queue'][number], not: unknown) => { const no = new Set((Array.isArray(not) ? not : []).filter(pair).map(p => p.join())); return q.gone.reduce((a, p, i) => a + (no.has(p.join()) ? q.fee?.[i] ?? 0 : 0), 0); };
 let flushing = false;
 async function flush() {
   const r = rec(); if (flushing) return; flushing = true;
-  try { let any = false; while (r.queue.length) { const q = r.queue[0], a = await ask('burn', q); if (refused(a) && !['bad', 'big'].includes(a.code ?? '')) return; r.queue.shift(); any = true; save(); } if (any) await look(); } finally { flushing = false; }
+  try { let any = false; while (r.queue.length) { const q = r.queue[0], a = await ask<{ not?: [number, number][] }>('burn', { gone: q.gone, heir: q.heir }); if (refused(a) && !['bad', 'big'].includes(a.code ?? '')) return; if (r.queue[0] !== q) continue; const back = unpaid(q, refused(a) ? q.gone : a.not); if (back) S.glass = (S.glass ?? 0) + back; r.queue.shift(); any = true; save(); } if (any) await look(); } finally { flushing = false; }
 }
 
 // ---------- heroes from the first age ----------
@@ -182,7 +184,7 @@ async function agree() {
     const old = p.how === 'claim' ? S.heroes.filter(x => x.old && !x.born && x.hid === hidOf(p.t, p.n) && x.old.t === p.t && r.claims?.[x.id]) : [], own = p.nonce ? old.find(x => r.claims![x.id] === p.nonce) : old[0];
     if (own) { seatClaim(own, p); continue; }
     const h = heroOf(p.t, p.n), c = S.call?.c; S.heroes.push(h); back.push(shortName(h.name));
-    if (c && c.t === p.t && c.ns.includes(p.n)) { delete S.call; S.hearts++; } // the choice had reached the record, only its answer was lost
+    if (c && c.t === p.t && c.ns.includes(p.n)) delete S.call; // the choice had reached the record, only its answer was lost
   }
   save(); if (back.length) { G.render(); G.toast(`The record says ${back.length > 1 ? `${back.length} more heroes are` : `${back[0]} is`} yours. ${back.length > 1 ? 'They are' : 'The hero is'} back in the guild.`, 'epic'); } else if (S.heroes.some(h => h.born)) tell();
 }

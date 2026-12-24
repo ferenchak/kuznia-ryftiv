@@ -11,12 +11,12 @@ import { S, type Hero } from './state';
 import { HERO_POOL, HEROES, shortName, TIER, type Tier } from './data';
 import { isLegend } from './legends';
 import { reportAsh } from './ledger';
-import { dayKey } from './state';
+import { dayKey, sameDay } from './state';
 import { keepQuiet } from './night';
 
 export interface Deed { /** v53: fires it got from a full Muster */ musters?: number; /** v53: days it went into the Rift, and the last of them */ days?: number; last?: string; runs?: number; rooms?: number; guards?: number; duels?: number; deep?: number }
 export interface Born { t: Tier; n: number }
-type H = Pick<Hero, 'id' | 'rarity' | 'hid' | 'name' | 'serial' | 'src' | 'fire' | 'deed' | 'kin' | 'since' | 'from' | 'born' | 'old' | 'keep' | 'lvl' | 'cls' | 'b0' | 'road' | 'hire'>;
+type H = Pick<Hero, 'crown' | 'id' | 'rarity' | 'hid' | 'name' | 'serial' | 'src' | 'fire' | 'deed' | 'kin' | 'since' | 'from' | 'born' | 'old' | 'keep' | 'lvl' | 'cls' | 'b0' | 'road' | 'hire'>;
 const num = (x: unknown) => Number.isFinite(x) ? Math.max(0, Number(x)) : 0;
 
 // ---------- fire and flames ----------
@@ -37,13 +37,18 @@ export const FLAME = [
 ];
 /** How many flames this rarity can carry. */
 export const flameCap = (h: { rarity: number }) => Math.min(FLAMES, h.rarity + 1);
-export const flamesAt = (fire: number, rarity: number) => Math.min(flameCap({ rarity }), AT.filter(n => fire >= n).length);
-export const flamesOf = (h: { fire?: number; rarity: number }) => flamesAt(num(h.fire), h.rarity);
-export const flamePower = (h: { fire?: number; rarity: number }) => FLAME.slice(0, flamesOf(h)).reduce((a, f) => a + f.pow, 0);
+export const flamesAt = (fire: number, rarity: number, crown = false) => Math.min(flameCap({ rarity }), crown ? FLAMES : FLAMES - 1, AT.filter(n => fire >= n).length);
+type Lit = { fire?: number; rarity: number; crown?: boolean };
+export const flamesOf = (h: Lit) => flamesAt(num(h.fire), h.rarity, h.crown);
+/** v55: all the fire is there and the hero can carry it, but the fifth flame has not been lit (pyre.ts, for Minisol). */
+export const crownWaits = (h: Lit) => !h.crown && h.rarity >= 4 && num(h.fire) >= FULL;
+/** Fire with one decimal: the Deep fire talent adds a few hundredths of a hero. */
+export const tenth = (n: number) => Math.round(n * 10) / 10;
+export const flamePower = (h: Lit) => FLAME.slice(0, flamesOf(h)).reduce((a, f) => a + f.pow, 0);
 /** Fire the next flame starts from and the fire it is lit at; null when the hero carries all it can. */
-export const nextFlame = (h: { fire?: number; rarity: number }) => { const n = flamesOf(h); return n >= flameCap(h) ? null : { n, from: n ? AT[n - 1] : 0, at: AT[n] }; };
-/** What burning `o` for `heir` gives: its own worth, twice for a copy, and all the fire it already carried. */
-export const fireFrom = (heir: { hid?: string }, o: { rarity: number; hid?: string; fire?: number }) => FIRE[o.rarity] * (heir.hid && heir.hid === o.hid ? 2 : 1) + num(o.fire);
+export const nextFlame = (h: Lit) => { const n = flamesOf(h); return n >= flameCap(h) ? null : { n, from: n ? AT[n - 1] : 0, at: AT[n] }; };
+/** What burning `o` for `heir` gives: its own worth, twice for a copy, 3% more for each level of Deep fire, and all the fire it already carried. */
+export const fireFrom = (heir: { hid?: string }, o: { rarity: number; hid?: string; fire?: number }) => tenth(FIRE[o.rarity] * (heir.hid && heir.hid === o.hid ? 2 : 1) * (1 + 0.03 * num(S.talents?.fire)) + num(o.fire));
 
 // ---------- under oath ----------
 /** Never burned, fused or used up until the player lifts it. Legends, numbered Mythic and Legendary heroes and whoever carries fire start under it. */
@@ -53,10 +58,10 @@ export const bound = (h: Pick<H, 'src' | 'hire'>) => h.src === 'start' || !!h.hi
 
 // ---------- ash ----------
 /** Books heroes that are gone for good. Numbered ones leave the 10,000 for ever. */
-export function toAsh(gone: H[], heir?: H) {
+export function toAsh(gone: H[], heir?: H, /** Minisol paid for each */ fees?: number[]) {
   const a = (S.ash ??= { n: 0, nums: [0, 0, 0, 0, 0] });
   for (const h of gone) { a.n++; if (h.born) a.nums[h.born.t] = num(a.nums[h.born.t]) + 1; }
-  reportAsh(gone, heir);
+  reportAsh(gone, heir, fees);
   keepQuiet(gone, heir); // v53: their moments of the night turn to ash (night.ts)
   if (!heir) return;
   const d = (heir.deed ??= {});
@@ -74,7 +79,7 @@ export const POOL_ALL = HERO_POOL.reduce((a, b) => a + b, 0);
 export function addDeed(id: string, x: Deed) {
   const h = S.heroes.find(q => q.id === id); if (!h) return; const d = (h.deed ??= {});
   for (const k of ['runs', 'rooms', 'guards', 'duels'] as const) if (x[k]) d[k] = num(d[k]) + x[k]!;
-  if (x.runs && x.rooms && (d.last ?? '') < dayKey()) { d.last = dayKey(); d.days = num(d.days) + 1; }
+  if (x.runs && x.rooms && !sameDay(d, 'last')) { d.last = dayKey(); d.days = num(d.days) + 1; }
   if (x.deep) d.deep = Math.max(num(d.deep), x.deep);
 }
 export const daysHeld = (h: H, now = Date.now()) => Math.max(0, Math.floor((now - (num(h.since) || now)) / 864e5));
@@ -84,7 +89,9 @@ const TITLES: [string, (h: H) => boolean][] = [
   ['Keeper of the oath', h => daysHeld(h) >= 60], ['Hallwalker', h => num(h.deed?.rooms) >= 200], ['Duellist', h => num(h.deed?.duels) >= 10],
   ['First through the gate', h => num(h.deed?.guards) >= 1], ['Fire-bearer', h => flamesOf(h) >= 1],
 ];
-export const titleOf = (h: H) => TITLES.find(([, ok]) => ok(h))?.[0] ?? '';
+/** v55: the one title that is bought, with Laurels, for one hero (arena55.ts) */
+export const LAUREL_TITLE = 'Laurel-bearer';
+export const titleOf = (h: H) => ('id' in h && !!S.ar?.title && S.ar.title === h.id) ? LAUREL_TITLE : TITLES.find(([, ok]) => ok(h))?.[0] ?? '';
 /** What the next title asks, for the card. */
 export function nextTitle(h: H): string {
   const d = h.deed ?? {}, L: [string, number, number, string][] = [['Gatebreaker', num(d.guards), 10, 'guardians'], ['Hallwalker', num(d.rooms), 200, 'halls'], ['Duellist', num(d.duels), 10, 'duel wins'], ['Bane of guardians', num(d.guards), 50, 'guardians'], ['Deepwalker', num(d.rooms), 1000, 'halls'], ['Oath Ring champion', num(d.duels), 50, 'duel wins']];
@@ -125,7 +132,7 @@ export function originOf(h: H) {
 // A save pasted by hand may hold anything in the new fields: they are set right once, here.
 if (S.ash) S.ash = { n: num(S.ash.n), nums: Array.from({ length: 5 }, (_, i) => num(S.ash!.nums?.[i])) };
 for (const h of S.heroes) {
-  if (h.fire !== undefined) h.fire = Math.round(num(h.fire)); if (h.kin && !(Array.isArray(h.kin) && h.kin.every(k => HEROES.some(d => d.id === k)))) delete h.kin;
+  if (h.fire !== undefined) h.fire = Math.round(num(h.fire) * 10) / 10; if (h.kin && !(Array.isArray(h.kin) && h.kin.every(k => HEROES.some(d => d.id === k)))) delete h.kin;
   if (h.born && !(HERO_POOL[h.born.t] && Number.isFinite(h.born.n))) delete h.born; if (h.deed && typeof h.deed !== 'object') delete h.deed; if (h.since !== undefined && !num(h.since)) delete h.since; if (h.keep !== undefined && typeof h.keep !== 'boolean') delete h.keep;
 }
 for (const h of S.heroes) { if (!h.since) { h.since = Date.now(); h.from = 'old'; } if (!h.born && h.src === 'pool' && num(h.serial)) h.born = { t: h.rarity, n: h.serial! }; }

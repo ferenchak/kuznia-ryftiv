@@ -18,9 +18,9 @@ import { chestsNow, heroKeys, payWith, priceOf, waiting } from './calling';
 // Inventory (inventory.ts supplyHTML), opened with Guild keys.
 export type ChestKind = 'hero' | 'gear' | 'res';
 export const KIND_INFO: Record<ChestKind, { name: string; what: string; key: string }> = {
-  hero: { name: 'Hero chest', what: 'Three of the ten thousand answer it and one stays. The odds are what still sleeps.', key: 'Guild keys or a Bridge key' },
+  hero: { name: 'Hero chest', what: 'Three of the ten thousand answer it and one stays. The odds are what still sleeps.', key: 'Guild keys' },
   gear: { name: 'Gear chest', what: 'Two pieces of weapons or armour and a relic.', key: 'Guild key' },
-  res: { name: 'Resource chest', what: 'Ore, gold, Rift Dust, sometimes a Rift Heart.', key: 'Guild key' },
+  res: { name: 'Resource chest', what: 'Ore, gold and Rift Dust.', key: 'Guild key' },
 };
 export function chestCounts() {
   const S = G.S, gear = Math.min(S.chests, S.gearCh ?? 0);
@@ -39,7 +39,7 @@ const infoHTML = () => `<span class="vh46-i"><button id="vh-info" type="button" 
     <span>A Legendary is one of seven Legends, found only here. Any other hero can still be raised.</span><button class="vh46-more" id="vh-odds" type="button">All the rules</button></span></span>`;
 export function vaultView() {
   const S = G.S, n = chestCounts().hero, free = S.hchest ?? 0;
-  const dev = `${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free Guild key</button>'}${!S.betaChest && S.items.length ? '<button class="btn sm" id="claim">Claim beta chest</button>' : ''}`;
+  const dev = `${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free Guild key</button>'}`;
   const gk = S.bkeys ?? 0, price = heroKeys(), need = price - gk, by = payWith(), wait = waiting();
   return `<section class="vh16 vh27 vh28 vh47" aria-labelledby="vh16-t">
     <div class="rm47-scene"><div class="rm47-pic r-temple">${roomPicture('temple')}
@@ -49,11 +49,12 @@ export function vaultView() {
     <div class="vh16-ui"><button class="vh53-count" id="vh-count">${countLine()}</button>
       <div class="vh46-name"><b>Hero chest${n ? ` ×${n}` : ''}</b>${infoHTML()}</div>
       <p class="vh53-rule">${wait ? 'Those who answered still wait for you. One of them stays, the others go back to sleep.' : 'Three heroes answer. You take one in, the others go back to sleep.'}</p>
-      ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">${wait ? 'Choose who stays' : 'Open the Hero chest'}<small>${wait ? 'The key is already spent' : by === 'gift' ? `A gift, ${free} waiting` : by === 'bridge' ? `Uses a Bridge key, you have ${S.keys}` : `Uses ${price} of your ${gk} Guild keys${priceOf((S.called ?? 0) + 1) > price ? `, the next will ask ${priceOf((S.called ?? 0) + 1)}` : ''}`}</small></button></div>`
+      ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">${wait ? 'Choose who stays' : 'Open the Hero chest'}<small>${wait ? 'The key is already spent' : by === 'gift' ? `Yours without a key, ${free} waiting` : `Uses ${price} of your ${gk} Guild keys${priceOf((S.called ?? 0) + 1) > price ? `, the next will ask ${priceOf((S.called ?? 0) + 1)}` : ''}`}</small></button></div>`
         : `<p class="vh16-why"><img src="/img/v44/r-key.webp?v=1" alt="" width="26" height="26">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${price}</small></button></div>`}
       <div class="vh16-more">
         <button class="vh16-link" id="vh-keys">Get keys</button>
-        ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Bridge keys</button>'}
+        ${!S.flags.test55 && (S.called ?? 0) > 0 ? '<button class="vh16-link" id="claim">Take the tester pack</button>' : ''}
+        ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Buy a Hero chest</button>'}
         ${dev && /[?&]dev\b/.test(location.search) ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
       </div>
     </div>
@@ -63,8 +64,8 @@ export function vaultView() {
 export function keySheet() {
   const gk = G.S.bkeys ?? 0, row = (a: string, b: string, tab: string, go: string) => `<li><span><b>${a}</b><small>${b}</small></span><button class="btn" type="button" data-tab="${tab}">${go}</button></li>`;
   sheet('keys', () => `${closeBtn()}<div class="sh16-body"><h2>Where keys come from</h2>
-    <p class="sh16-line">The next Hero chest opens with ${heroKeys()} Guild keys or one Bridge key, a supply chest with one Guild key. You have ${gk} Guild ${gk === 1 ? 'key' : 'keys'} and ${G.S.keys} Bridge ${G.S.keys === 1 ? 'key' : 'keys'}.</p>
-    <ul class="k38-list">${row('Guild level', 'One key every time the guild gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('Three duel wins', 'One key a day, for the third win.', 'duel', 'Go to duels')}${row('Daily tasks and gifts', 'All three tasks done, and day 7 of the gift road.', 'tasks', 'See the tasks')}${row('Deep run', 'Fifty rooms in one go, with keys on the way.', 'rift', 'Go to the Rift')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (t === 'duel') { G.go('rift'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'duel' })), 260); } else if (t === 'tasks') { G.go('home'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'tasks' })), 260); } else G.go(t); }; }));
+    <p class="sh16-line">The next Hero chest opens with ${heroKeys()} Guild keys, a supply chest with one. You have ${gk} Guild ${gk === 1 ? 'key' : 'keys'}.</p>
+    <ul class="k38-list">${row('Guild level', 'One key every time the guild gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('The arena shop', 'A key for 60 Laurels, up to four a week.', 'arena', 'Go to the arena')}${row('Daily tasks and gifts', 'All three tasks done, and day 7 of the gift road.', 'tasks', 'See the tasks')}${row('Deep run', 'Fifty rooms in one go, with keys on the way.', 'rift', 'Go to the Rift')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (t === 'tasks') { G.go('home'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'tasks' })), 260); } else G.go(t); }; }));
 }
 function oddsSheet() {
   const S = G.S;
@@ -73,7 +74,7 @@ function oddsSheet() {
     <p class="sh16-line">One Hero chest for everyone. First the rarity is drawn, then up to three sleeping heroes of that rarity answer and you take one in. The others go back to sleep and nobody loses them. There are 10,000 heroes and never more: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each rarity is what still sleeps of it.</p>
     <p class="sh16-line">A Legendary draw is always one of the seven Legends. They come from nowhere else, and each has a gift no other hero can learn. Every other hero can still be raised up to Legendary.</p>
     <div class="pool vh16-pool">${poolOdds().map(o => `<div class="prow" style="--rc:${o.color}"><b>${o.name}</b><span class="pbar"><i style="width:${o.left / o.of * 100}%"></i></span><small>${o.left.toLocaleString('en')} left</small><em>${pct(o.pct)}%</em></div>`).join('')}</div>
-    <p class="sh16-line">Guild keys or one Bridge key open it. Your first three calls cost ${priceOf(0)} Guild keys each, the next three ${priceOf(3)}, the three after that ${priceOf(6)}, and every later one ${priceOf(9)}. This guild has made ${S.called ?? 0}, so the next one costs ${heroKeys()}. The first run brings one free. A key is spent only after someone has answered, and those who answered wait until you choose.</p>
+    <p class="sh16-line">Guild keys open it. Your first three calls cost ${priceOf(0)} Guild keys each, the next three ${priceOf(3)}, the three after that ${priceOf(6)}, and every later one ${priceOf(9)}. This guild has made ${S.called ?? 0}, so the next one costs ${heroKeys()}. The first run brings one free. A key is spent only after someone has answered, and those who answered wait until you choose.</p>
     <h3 class="sh28-h">Supply chests</h3>
     <p class="sh16-line">They live in the Inventory and open with a Guild key.</p>
     <p class="sh16-line"><b>Gear chest:</b> two pieces of weapons or armour and a relic. Each piece is Common 60%, Rare 30%, Mythic 9% or Legendary 1%.</p>

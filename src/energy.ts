@@ -4,6 +4,7 @@ import { works } from './posts';
 import { cx, talent, sheet, redraw, boltIcon, fmtClock, fmtLeft, chips } from './econ';
 import { sfx } from './sound';
 import { track } from './analytics';
+import { newDay, sameDay } from './state';
 
 export const RUN_COST = 5;
 export const ENERGY_BASE = 20;
@@ -11,7 +12,7 @@ export const REGEN_MIN = 12;
 /** v50: a refill costs Rift Dust, not Minisol (that is for upgrades alone): +20 energy, dearer with each refill of the day and with the Keep. */
 export const REFILL_ENERGY = 20;
 export const REFILLS = 4;
-const refillN = () => { const g = cx().S().gifts; return g?.refill?.day === cx().dayKey() ? g.refill.n : 0; };
+const refillN = () => { const g = cx().S().gifts; return g?.refill && sameDay(g.refill, 'day') ? g.refill.n : 0; };
 export const refillPrice = () => (30 + 15 * cx().bl('keep')) * (1 + refillN());
 export const refillsLeft = () => Math.max(0, REFILLS - refillN());
 
@@ -23,7 +24,8 @@ export function refreshEnergy() {
   const S = cx().S(), cap = energyCap(), ms = regenMs(), now = Date.now();
   if (!S.energy) { S.energy = { n: Math.min(cap, Math.max(0, S.charges?.n ?? 5) * 4), at: now }; delete S.charges; }
   const e = S.energy;
-  if (e.n >= cap) { e.at = now; return e; }
+  if (e.n >= cap || e.at > now) e.at = now; // a clock that ran ahead does not stop the bar
+  if (e.n >= cap) return e;
   const k = Math.floor((now - e.at) / ms);
   if (k > 0) { e.n = Math.min(cap, e.n + k); e.at += k * ms; }
   if (e.n >= cap) e.at = now;
@@ -84,7 +86,7 @@ export async function energySheet(opts: { practise?: () => void } = {}) {
     m.querySelector('[data-refill]')?.addEventListener('click', () => {
       const price = refillPrice();
       const S = cx().S(); if (!refillsLeft() || (S.dust ?? 0) < price) return; S.dust = (S.dust ?? 0) - price;
-      const g = (S.gifts ??= {}); g.refill = { day: cx().dayKey(), n: (g.refill?.day === cx().dayKey() ? g.refill.n : 0) + 1 };
+      const g = (S.gifts ??= {}), f = (g.refill ??= { day: '', n: 0 }); if (newDay(f, 'day')) f.n = 0; f.n++;
       addEnergy(REFILL_ENERGY); cx().save(); sfx('good'); track('energy_refill', { price });
       cx().toast(`+${REFILL_ENERGY} energy`); redraw(m, body(), '[data-refill]'); bindAll(); cx().render();
     });

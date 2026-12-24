@@ -1,0 +1,15 @@
+/* v55: room for the longer words of other languages. English is not touched. */
+@media (max-width: 480px) {
+  html:not(:lang(en)) .fg-grades.fg-grades { overflow-x: auto; scrollbar-width: none; }
+  html:not(:lang(en)) .fg-grades.fg-grades button { flex: none; padding: 0 9px; font-size: 13px; }
+}
+html:not(:lang(en)) .fg-ore small { white-space: normal; text-align: center; overflow-wrap: anywhere; }
+html:not(:lang(en)) .mk16-deal-txt b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+html:not(:lang(en)) .g17-vs .us47 { display: none; }
+html:not(:lang(en)) .hu .hu-odds.hu-odds { flex-wrap: wrap; gap: 4px 12px; }
+html:lang(zh) .plaque, html:lang(zh) .plaque *, html:lang(ja) .plaque, html:lang(ja) .plaque * { white-space: nowrap; }
+html:lang(zh) { text-autospace: normal; }
+@media (max-width: 370px) {
+  html:not(:lang(en)) .fg-bar #smelt.big { padding: 0 6px; font-size: 16px; }
+  html:not(:lang(en)) .d31 .dt > span { letter-spacing: -.02em; }
+}

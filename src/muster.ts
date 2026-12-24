@@ -5,10 +5,10 @@
 //   Any floor counts, so a weak hero can do its part on an easy one.
 import { CLASSES, shortName, TIER, TIER_COLOR, type HeroClass, type Tier } from './data';
 import { G } from './ctx';
-import { S, save, type Hero } from './state';
+import { S, sameDay, save, WEEK_AHEAD, type Hero } from './state';
 import { sheet } from './econ';
 import { faceImg } from './avatars';
-import { birthOf, flamesOf, nextFlame } from './flames';
+import { birthOf, flamesOf, nextFlame, tenth } from './flames';
 import { hires } from './hire';
 import { postLine, postOf } from './posts';
 import { weekOf } from './season';
@@ -48,7 +48,7 @@ export function seatsOf(week: string): Seat[] {
 }
 /** This week's Muster. A clock set back keeps the week it is in. */
 export function muster(): MusterSave {
-  const w = weekOf(), m = S.muster; if (!m || m.week < w) return (S.muster = { week: w, seats: Array(SEATS).fill(null) }); return m;
+  const w = weekOf(), m = S.muster; if (!m || !sameDay(m, 'week', w, WEEK_AHEAD)) return (S.muster = { week: w, seats: Array(SEATS).fill(null) }); return m;
 }
 export const musterOpen = () => (S.hold?.depth ?? 1) >= 3;
 const count = (m: MusterSave) => m.seats.filter(Boolean).length;
@@ -74,7 +74,7 @@ export function musterRun(h: Hero, r: Ran): { n: number; what: string } | null {
 /** The fire for five seats, once a week. */
 function giveFire(h: Hero) {
   const m = muster(); if (count(m) < SEATS || m.fire || h.hire) return false; const was = flamesOf(h);
-  h.fire = (h.fire ?? 0) + 1; (h.deed ??= {}).musters = (h.deed.musters ?? 0) + 1; m.fire = h.id; const now = flamesOf(h);
+  h.fire = tenth((h.fire ?? 0) + 1); (h.deed ??= {}).musters = (h.deed.musters ?? 0) + 1; m.fire = h.id; const now = flamesOf(h);
   if (now > was) note('flame', { name: h.name, born: h.born }, { n: now }); track('muster_fire', { flames: now }); save(); return true;
 }
 
@@ -91,7 +91,7 @@ export function musterSheet() {
     return `<li>${f ? `<button class="ms53 can" data-send="${f.id}"><i class="want">${faceImg(f)}</i><span><b>${s.who}</b><small>${s.what}</small></span><em>Send ${shortName(f.name)}</em></button>` : `<div class="ms53"><i class="none" aria-hidden="true"></i><span><b>${s.who}</b><small>${s.what}</small><small>${whyNot(m, s)}${blade ? ' The Market has one for hire.' : ''}</small></span></div>`}</li>`;
   };
   const heirs = all && !m.fire ? S.heroes.filter(h => !h.hire).sort((a, b) => (b.fire ?? 0) - (a.fire ?? 0) || G.heroPower(b) - G.heroPower(a)) : [];
-  const next = (h: Hero) => { const x = nextFlame(h); return x ? `${x.at - (h.fire ?? 0)} fire to the next flame` : 'Carries every flame it can'; };
+  const next = (h: Hero) => { const x = nextFlame(h); return x ? x.at > (h.fire ?? 0) ? `${tenth(x.at - (h.fire ?? 0))} fire to the next flame` : 'The fifth flame waits in the Pyre' : 'Carries every flame it can'; };
   const { m: el, close } = sheet('ms53-s', all ? 'The Muster is full' : 'The Muster', `<div class="ec-body"><p class="ec-line">${all ? taker ? `${shortName(taker.name)} took the fire of this week. New seats on Monday.` : m.fire ? 'The fire of this week is given. New seats on Monday.' : 'Five heroes answered. Their fire goes to one of yours, and nobody has to burn for it.' : `Five seats, five different heroes, ${left === 1 ? 'until tonight' : `${left} days left`}. Each pays a Guild key; all five give one fire to a hero you choose. Any floor counts.`}</p>
     ${heirs.length ? `<ul class="post53-l">${heirs.map(h => `<li><button data-heir="${h.id}" style="--tc:${TIER_COLOR[h.rarity as Tier]}"><i>${faceImg(h)}</i><span><b>${shortName(h.name)}</b><small>${TIER[h.rarity]}. ${next(h)}</small></span><em>Give fire</em></button></li>`).join('')}</ul>` : `<ol class="ms53-l">${seats.map(row).join('')}</ol>`}</div>`);
   el.querySelectorAll<HTMLButtonElement>('[data-send]').forEach(b => b.onclick = () => { sfx('tap'); close(); setTimeout(() => G.runHero(b.dataset.send!), 260); });

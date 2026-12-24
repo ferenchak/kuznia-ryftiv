@@ -1,6 +1,7 @@
 // v42 (owner): what a raid brings, said plainly, and the sealed ways. Every rift has an open road and one sealed way:
 // a door that opens once a day for a hero of enough rarity, with a prize that is always there. Both kinds of raid use
 // it, the one you send (raids.ts) and the one on the map (raidmap.ts), so a rift opened in one is spent in the other.
+import { sameDay } from './state';
 import { cx, chips, type EHero, type EItem, type Reward } from './econ';
 import { RIFTS, TIER, TIER_COLOR, type El, type HeroClass, type Rarity, type Tier } from './data';
 import { pipsHTML } from './grid';
@@ -27,7 +28,7 @@ export const WAYS: Record<string, Way> = {
 /** A sealed way takes half as long again. */
 export const SEALED_TIME = 1.5;
 const flag = (id: string) => `sealed-${id}`;
-export const sealedUsed = (id: string) => cx().S().flags[flag(id)] === cx().dayKey();
+export const sealedUsed = (id: string) => sameDay(cx().S().flags, flag(id));
 export const canOpen = (id: string, heroes: { rarity: number }[]) => heroes.some(h => h.rarity >= WAYS[id].need);
 export const spendSealed = (id: string) => { cx().S().flags[flag(id)] = cx().dayKey(); };
 export const givePrize = (id: string, heroes: EHero[]) => WAYS[id].give(heroes).join(' and ');

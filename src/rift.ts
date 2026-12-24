@@ -34,11 +34,11 @@ export interface RunOpts { /** v43: waves without an end (rooms.ts waveKind); th
   /** A rigged GLB with run, idle and attack clips; when it loads, it replaces the painted hero in the run. */
   heroModel?: string;
   /** v37: a duel, one against one, in a single hall: this rival instead of foes. No experience, no drops. */
-  /** v37: try a hero's superpower: one room, foes keep coming, nothing is won or lost */ trial?: boolean; duel?: { name: string; hid?: string; cls: string; art: string; tier: number; hp: number; atk: number; spd: number; sp: Power; model?: string };
+  /** v37: try a hero's superpower: one room, foes keep coming, nothing is won or lost */ trial?: boolean; duel?: { name: string; hid?: string; cls: string; art: string; tier: number; hp: number; atk: number; spd: number; sp: Power; model?: string; /** what giving up costs, in whole sentences */ giveUp?: string };
   /** v36: how short the hero is of the floor's power (1 = enough). Foes get that much tougher and hit that much harder. */
   short?: number;
   /** delve: the depth's gold multiplier, so the gold in the HUD is the gold that is paid. */
-  goldMul?: number;
+  goldMul?: number; /** v55: the share of ore this run drops (econ55.ts) */ oreMul?: number;
   /** v37: how the Rift behaves today (twists.ts) */
   twist?: import('./twists').Twist;
   /** delve: the floor's painting (fl-<depth>); the 3D room takes its tint and accent from it. */
@@ -452,6 +452,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     let maxMul = 1, restOffer = false, brokerOffer = false, broker = false, brokerUsed = false;
     let room = o.endless ?? 1, roomOpen = false, waves: string[][] = [], floorDone = false, fade = 0, rest = false, restUsed = false;
     // v13: loot at risk. Gold piles drop on each clear and are banked; dying loses what the current room gave.
+    const OM = o.oreMul ?? 1;
     let bankGold = 0, oreRooms = 0, clearT = 9, treasure = false, chestOpen = false, tickAt = 0, introT = 0, cardT = 0, landed = true;
     let snap = { ore: 0, hearts: 0, gkeys: 0, oreRooms: 0 };
     const lastKill = { x: 0, y: 0 };
@@ -641,9 +642,9 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (!treasure) { P.hp = Math.min(P.max, P.hp + P.max * (EN && kindOf(room) ? 0.25 : law === 'first' ? 0.16 : 0.08)); }
       landed = false;
       // Guaranteed ore: every elite room (the mini-guardians and the guardian drop theirs on the kill).
-      if (!EN && kindOf(room) === 'elite' && !o.practice) drops.push({ x: gx + 22, y: gy + 6, k: 'ore', v: 1, t: 0, g: true });
+      if (!EN && kindOf(room) === 'elite' && !o.practice && rnd() < OM) drops.push({ x: gx + 22, y: gy + 6, k: 'ore', v: 1, t: 0, g: true });
       // A cache holds an ore, and one time in four a power as well.
-      if (!EN && treasure) { if (!o.practice) drops.push({ x: gx - 22, y: gy + 6, k: 'ore', v: 1, t: 0, g: true }); if (rnd() < 0.25) { pendingOffer++; addFx(P.x, P.y - 90, 0, '#ffe2a0', 1.6, false, 'And a power'); } }
+      if (!EN && treasure) { if (!o.practice && rnd() < OM) drops.push({ x: gx - 22, y: gy + 6, k: 'ore', v: 1, t: 0, g: true }); if (rnd() < 0.25) { pendingOffer++; addFx(P.x, P.y - 90, 0, '#ffe2a0', 1.6, false, 'And a power'); } }
       let i = 0;
       for (const d of drops) { d.fx0 = d.x; d.fy0 = d.y; d.fl = reduced() ? 0.5 : -LIFT - Math.min(0.45, i++ * 0.035); }
     }
@@ -808,10 +809,10 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (law === 'ember' && e.d.elite && !e.d.boss && !e.d.mini) haz.push({ x: e.x, y: e.y, r: 78, t: 1, t0: 1, dmg: e.d.dmg * eDmgCur * 0.8, k: 'blast' });
       const luck = 1 + PAS.rare;
       drops.push({ x: e.x, y: e.y, k: 'xp', v: e.d.boss ? 25 : e.d.mini ? 12 : e.d.elite ? 4 : 1, t: 0 });
-      if (e.d.mini && !o.practice) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0, g: true }); // a mini-guardian always drops ore
+      if (e.d.mini && !o.practice && rnd() < OM) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0, g: true }); // a mini-guardian always drops ore
       const oreCh = (h.sp.passive.startsWith('Frozen') && e.stun > 0 ? 1.1 : 1) * (e.d.boss ? 1 : e.d.elite ? 0.05 : 0.003) * (TW.ore ?? 1) * (1 + PAS.ore) * (o.tutorial && e.d.boss ? 3 : 1);
-      if (e.d.boss && !o.practice) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0, g: true }); // the guardian always drops ore
-      else if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < oreCh) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0 });
+      if (e.d.boss && !o.practice && rnd() < OM) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0, g: true }); // the guardian always drops ore
+      else if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < oreCh * OM) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0 });
       if (rnd() < 0.015 * (TW.heal ?? 1)) drops.push({ x: e.x - 12, y: e.y, k: 'heal', v: 0.15, t: 0 });
       if (e.d.boss) {
         bosses++; shakeIt(10); if (!reduced()) slowT = 0.75;
@@ -926,7 +927,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       r3?.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom(), enter: false });
       sparks(q.x, q.y - 24, '#3fe6ff', 8, 160); addFx(q.x, q.y, 50, '#bfe9ff', 0.3, true);
       drops.push({ x: q.x, y: q.y, k: 'xp', v: 2, t: 0 }, { x: q.x + 10, y: q.y + 6, k: 'gold', v: Math.round((1 + room / 10) * (o.goldMul ?? 1) * (TW.gold ?? 1)), t: 0 });
-      if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < 0.22 * (TW.ore ?? 1) * (1 + PAS.ore)) drops.push({ x: q.x - 12, y: q.y, k: 'ore', v: 1, t: 0 });
+      if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < 0.22 * (TW.ore ?? 1) * (1 + PAS.ore) * OM) drops.push({ x: q.x - 12, y: q.y, k: 'ore', v: 1, t: 0 });
     }
     /** A melee arc: every foe (and breakable crystal) within reach and inside the arc takes the hit. */
     function sweepArc(ang: number, half: number, reach: number, dmg: number, kb: number, struck: Set<Enemy>) {
@@ -1300,7 +1301,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       paused = !paused; keys.clear();
       if (paused) {
         over.hidden = false;
-        over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.trial ? h.sp.text : `${WAVE} ${Math.min(LAST, room)}${EN ? '' : ` of ${LAST}`}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.`}</p>
+        over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.duel ? o.duel.giveUp ?? '' : o.trial ? h.sp.text : `${WAVE} ${Math.min(LAST, room)}${EN ? '' : ` of ${LAST}`}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.`}</p>
           <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">${o.duel ? 'Give up' : o.trial ? 'Done' : 'Leave with loot'}</button>
           <button class="hr-snd" type="button" aria-pressed="${!isMuted()}">${sndText()}</button>${carried()}${o.duel || o.trial ? '' : `<p class="hr-grow">${GROW54_LINE}</p>`}</div>`;
         over.querySelector<HTMLButtonElement>('.hr-snd')!.onclick = e => { setMuted(!isMuted()); const b = e.currentTarget as HTMLElement; b.textContent = sndText(); b.setAttribute('aria-pressed', String(!isMuted())); };

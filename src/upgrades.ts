@@ -62,7 +62,7 @@ let oddsOpen = false;
 document.addEventListener('toggle', e => { const t = e.target as HTMLDetailsElement; if (t.classList?.contains('hu-more')) oddsOpen = t.open; }, true);
 /** The hero card's upgrade block: five stat rows, each with its progress and an Upgrade button with the cost on it. */
 // v37: each upgrade has its own small thing, rendered from the game's models. The thing is what gets struck when you buy.
-const PIC: Record<string, string> = { atk: 'v37/pw-blade', hp: 'v44/r-heart', crit: 'v37/up-lens', aspd: 'v37/pw-hammer', mspd: 'v37/up-boot', gold: 'v44/r-gold', dust: 'v44/r-dust', regen: 'v37/up-glass', cap: 'v44/r-energy', patrol: 'v37/pw-lantern', raid: 'v37/up-wheel' };
+const PIC: Record<string, string> = { atk: 'v37/pw-blade', hp: 'v44/r-heart', crit: 'v37/up-lens', aspd: 'v37/pw-hammer', mspd: 'v37/up-boot', gold: 'v44/r-gold', dust: 'v44/r-dust', regen: 'v37/up-glass', cap: 'v44/r-energy', patrol: 'v37/pw-lantern', raid: 'v37/up-wheel', build: 'v44/r-hammer', call: 'v44/r-key', fire: 'v52/flame' };
 const pic = (k: string) => `<span class="up-pic" aria-hidden="true"><img src="/img/${PIC[k]}.webp?v=1" alt=""></span>`;
 /** The one moment of the sheet: the bought row's picture is struck and lights up. */
 function struck(row: Element | null | undefined) {
@@ -150,10 +150,13 @@ export const TALENTS: { id: string; name: string; v: (l: number) => string; unit
   { id: 'cap', name: 'Deep reserves', v: l => `+${l}`, unit: 'energy cap' },
   { id: 'patrol', name: 'Long watch', v: l => `${12 + l}\u00a0h`, unit: 'of patrol' },
   { id: 'raid', name: 'Sure roads', v: l => `+${8 * l}%`, unit: 'raid gold and dust' },
+  { id: 'build', name: 'Quick hands', v: l => l ? `\u2212${4 * l}%` : '0%', unit: 'building time' },
+  { id: 'call', name: 'Clear call', v: l => l ? `\u2212${2 * l}%` : '0%', unit: 'keys for a hero call' },
+  { id: 'fire', name: 'Deep fire', v: l => `+${3 * l}%`, unit: 'fire from a burned hero' },
 ];
 const talentFx = (d: (typeof TALENTS)[number], l: number) => `${d.v(l)} ${d.unit}`;
 const fmtMinSec = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-export const talentCost = (next: number) => ({ gold: 100 * next * next, dust: 10 * next });
+export const talentCost = (next: number) => ({ gold: 100 * next * next, dust: 40 * next * next });
 function talentCheck(id: string) {
   const S = cx().S(), l = talent(id), next = l + 1, c = talentCost(next);
   if (l >= TALENT_MAX) return { ok: false, why: 'Max', next, c };

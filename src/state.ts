@@ -4,9 +4,9 @@ import { hidOf } from '../shared/places.mjs';
 import { isLegend } from './legends';
 import { HEROES, HERO_POOL, type BId, type HeroClass, type Rarity, type Tier } from './data';
 import { type EconState } from './econ';
-export interface Hero { id: string; lvl?: number; /** v51: the level it was bought with */ lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; /** v52 (flames.ts): fire taken from burned heroes */ fire?: number; /** what it did */ deed?: import('./flames').Deed; /** ids of the heroes burned for it */ kin?: string[]; /** when it joined; 'old' for heroes from before records were kept */ since?: number; from?: 'old'; /** the pool number it was drawn with, kept for good */ born?: { t: Tier; n: number }; /** v53: its number from before the record, a keepsake */ old?: { t: Tier; n: number }; /** under oath: never burned */ keep?: boolean; /** v53: the rarity it counts from in standing (flames.ts birthOf) */ b0?: Tier; /** v53: halls and days counted for a hero from before v53 on the road to the next rarity */ road?: [number, number]; /** v53 (hire.ts): a hired blade, and when its day ends */ hire?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
+export interface Hero { /** v55: the price of the fifth flame is paid */ crown?: boolean; id: string; lvl?: number; /** v51: the level it was bought with */ lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; /** v52 (flames.ts): fire taken from burned heroes */ fire?: number; /** what it did */ deed?: import('./flames').Deed; /** ids of the heroes burned for it */ kin?: string[]; /** when it joined; 'old' for heroes from before records were kept */ since?: number; from?: 'old'; /** the pool number it was drawn with, kept for good */ born?: { t: Tier; n: number }; /** v53: its number from before the record, a keepsake */ old?: { t: Tier; n: number }; /** under oath: never burned */ keep?: boolean; /** v53: the rarity it counts from in standing (flames.ts birthOf) */ b0?: Tier; /** v53: halls and days counted for a hero from before v53 on the road to the next rarity */ road?: [number, number]; /** v53 (hire.ts): a hired blade, and when its day ends */ hire?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
 export interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; /** v36: a trade weapon (arsenal.ts) fits only this trade */ cls?: HeroClass }
-export interface Raid { /** v42: by the sealed way, and who went */ sealed?: boolean; squad?: string[];
+export interface Raid { /** v55: the share it pays */ pay?: number; /** v42: by the sealed way, and who went */ sealed?: boolean; squad?: string[];
   rift: string; ends: number; power: number; total: number;
   ev?: { id: string; at: number; done: boolean; paused?: number };
   mods: { loot: number; gold: number; rare: number; scroll?: boolean };
@@ -21,6 +21,7 @@ export interface State extends EconState {
   /** v52: heroes gone for good, and how many of them carried a pool number, by the rarity they were drawn at */ ash?: { n: number; nums: number[] };
   /** v53 (ledger.ts): the guild's own key and what the devnet record said */ seal?: { x: string; y: string; d: string }; rec?: import('./ledger').Rec;
   /** v53 (calling.ts): heroes called since then, and three who answered and wait for the choice */ called?: number; call?: { c?: { id: string; t: Tier; ns: number[] } };
+  /** v55 (arena55.ts): won only in the arena */ laurels?: number; /** arena seals by hero id, +1 power each */ seals?: Record<string, number>; /** today's fights and the arena shop */ ar?: import('./arena55').ArenaState;
   /** v53 (muster.ts) */ muster?: import('./muster').MusterSave;
   /** v53 (posts.ts): who keeps which building, and since when */ posts?: Partial<Record<BId, { h: string; at: number }>>;
   v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
@@ -28,7 +29,8 @@ export interface State extends EconState {
   chests: number; gearCh?: number; hchest?: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
   raid: Raid | null; flags: Record<string, boolean | number | string>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
-  bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number };
+  bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number; /** v55 (exchange55.ts): gold turned into Minisol today */ d?: string; n?: number };
+  /** v55 (econ55.ts): runs, raids and stokes of a day */ runsDay?: { d: string; n: number }; raidsDay?: { d: string; n: number }; stokeDay?: { d: string; n: number }; /** chests the guardians of raids left today */ raidChest?: { d: string; n: number };
   /** before v36: one set of gear for the whole guild (now Hero.gear) */ kit?: Record<string, string>; /** v36: trade weapons found so far, armKey() */ arms?: string[]; relics?: Record<number, [number, number]>;
   /** v21 build anywhere: where the player put each building on the shard (island units). */
   town?: { pos?: Record<string, [number, number]> };
@@ -117,15 +119,30 @@ if (!S.flags.plots30) {
   if (pos) for (const [a, x, b, y] of [['hall', 4, 'market', 5], ['gate', 2, 'tower', 3]] as [string, number, string, number][]) if (at(a, x) && at(b, y)) { pos[a] = [1000 + y, 0]; pos[b] = [1000 + x, 0]; }
   S.flags.plots30 = true;
 }
-// v27 test gift (owner, 2026-12-15): 20 Guild chests and 20 Guild keys, once, for saves that have played.
-if (!S.flags.gift27 && (S.xp ?? 0) > 0) { S.chests += 20; S.bkeys = (S.bkeys ?? 0) + 20; S.flags.gift27 = true; }
+// v27 test gift (owner, 2026-12-15): 20 Guild chests and 20 Guild keys, once, for saves that have played. v55: a guild that began under the
+// new pace (step55) does not get it on its second visit; the tester pack in the Temple is for trying things out.
+if (!S.flags.gift27 && S.flags.step55 === undefined && (S.xp ?? 0) > 0) { S.chests += 20; S.bkeys = (S.bkeys ?? 0) + 20; S.flags.gift27 = true; }
 // v27b: guild chests split into gear and resource chests (half each); testers get three hero chests to try the new chest
 if (!S.flags.ch3) { S.gearCh = Math.floor(S.chests / 2); S.flags.ch3 = true; }
-if (!S.flags.gift27h && (S.xp ?? 0) > 0) { S.hchest = (S.hchest ?? 0) + 3; S.flags.gift27h = true; }
+if (!S.flags.gift27h && S.flags.step55 === undefined && (S.xp ?? 0) > 0) { S.hchest = (S.hchest ?? 0) + 3; S.flags.gift27h = true; }
 
 // Days turn at the player's local midnight.
 export const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export function dayKey() { return localDay(Date.now()); }
+// v55: a counted day only moves forward. A clock set back stays in the day that was saved, so nothing is counted anew. A day far ahead
+// (the clock was wrong once) becomes today and keeps its counts, so nobody is locked out until that day comes.
+/** For week keys: one Monday ahead still counts as the saved week. */
+export const WEEK_AHEAD = 9;
+/** The day (or week) kept in o[k] has not passed yet: its counts and marks still hold. */
+export function sameDay<T extends object>(o: T, k: keyof T, now = dayKey(), ahead = 2): boolean {
+  const d = o[k] as unknown; if (typeof d !== 'string' || d < now) return false;
+  if (d > now && !((Date.parse(d) - Date.parse(now)) / 864e5 <= ahead)) (o as Record<keyof T, unknown>)[k] = now;
+  return true;
+}
+/** Turns o[k] to today when its day has passed. True: the counts beside it start again. */
+export function newDay<T extends object>(o: T, k: keyof T, now = dayKey(), ahead = 2): boolean {
+  if (sameDay(o, k, now, ahead)) return false; (o as Record<keyof T, unknown>)[k] = now; return true;
+}
 
 if (S.daily && !S.daily.paid && (S.daily.done.offers ?? 0) >= 2 && !S.daily.done.duel) S.daily.done.duel = 1; // the day the duel task took the place of "Pick 2 powers"
 if (S.kit) {
@@ -152,7 +169,7 @@ let prevGold = S.gold, saveFailed = false;
 export const save = () => {
   if (frozen) return; // a restored save waits for the reload
   if (!ours()) { sleepTab(); return; }
-  const today = dayKey(); if (S.ledger?.day !== today) S.ledger = { day: today, in: 0, out: 0 };
+  S.ledger ??= { day: '', in: 0, out: 0 }; if (newDay(S.ledger, 'day')) S.ledger.in = S.ledger.out = 0;
   const d = S.gold - prevGold; if (d > 0) S.ledger.in += d; else S.ledger.out -= d; prevGold = S.gold;
   try { const text = JSON.stringify(S); localStorage.setItem(KEY, text); known = text; saveFailed = false; } catch { if (!saveFailed) { saveFailed = true; dispatchEvent(new Event('rf-save-failed')); } }
 };

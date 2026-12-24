@@ -4,7 +4,7 @@ import './v16econ.css';
 import { BUILDINGS, type BId, type El, type Rarity } from './data';
 
 export interface Energy { n: number; at: number }
-export interface QRaid { id: string; rift: string; heroes: string[]; power: number; starts: number; ends: number; /** v42: went by the sealed way (sealed.ts) */ sealed?: boolean; /** v46: its return has been said */ told?: boolean; /** v53 (road.ts): what it met, until it is decided; then what that brought */ ev?: string; got?: { ore: number; rare: number; gold: number; scroll?: boolean } }
+export interface QRaid { id: string; rift: string; heroes: string[]; power: number; starts: number; ends: number; /** v42: went by the sealed way (sealed.ts) */ sealed?: boolean; /** v55 (econ55.ts): the share it pays, by how many went that day */ pay?: number; /** v46: its return has been said */ told?: boolean; /** v53 (road.ts): what it met, until it is decided; then what that brought */ ev?: string; got?: { ore: number; rare: number; gold: number; scroll?: boolean } }
 export type Stat = 'atk' | 'hp' | 'crit' | 'aspd' | 'mspd';
 export interface EconState {
   /** Archero-style energy: n can sit above the cap when it came from gifts. */
@@ -33,7 +33,7 @@ export interface Ctx {
   rollDay(): { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean; kept?: boolean };
   dailyAllDone(): boolean; taskGift(): { key: number; gold: number; dust: number }; nextTask(): string; didTask(k: string, n?: number): void; /** the ore the next Keep level still lacks */ keepWants(): El | ''; tasksDone(): [number, number]; claimTasks(): void; tasksSheet(): void;
   addMat(el: El, r: Rarity, n?: number): void; oreHave(el: El, r: Rarity): number; takeOre(el: El, r: Rarity, n: number): void; oreRarity(boost: number): Rarity;
-  gainXp(k: 'raid'): void; busy(id: string): boolean; squadPower(): number;
+  gainXp(k: 'raid', pay?: number): void; busy(id: string): boolean; squadPower(): number;
   /** the long expedition: who is out, how many could go, and the two steps */
   exped(): { out?: { ends: number; n: number }; bench: number; send(): void; take(): void };
 }
@@ -46,7 +46,7 @@ export const BOLT = '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>';
 export const CLOSE = '<path d="M6 6l12 12M18 6L6 18"/>';
 /** Minisol: one violet (#9b5cff) cut gem, the same everywhere (top bar, market, costs, packs). Inline so it never waits on art. */
 /** v36: what a purse holds, one modelled set (art-src/foes loot): gold, dust, energy, minisol, key, bridge, ore, heart, shard, heal. */
-export const resIcon = (n: string, s = 18, cls = '') => `<img class="res-ic ${cls}" src="/img/v44/r-${n}.webp?v=1" width="${s}" height="${s}" alt="" draggable="false" decoding="async">`;
+export const resIcon = (n: string, s = 18, cls = '') => `<img class="res-ic ${cls}" src="${n === 'laurel' ? '/img/v55/laurel' : `/img/v44/r-${n}`}.webp?v=1" width="${s}" height="${s}" alt="" draggable="false" decoding="async">`;
 export const glassIcon = (s = 18) => resIcon('minisol', s, 'rg-ic');
 export const boltIcon = (s = 16) => resIcon('energy', s, 'en-ic');
 

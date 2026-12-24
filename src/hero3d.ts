@@ -5,7 +5,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { hidFromUrl, lookOf } from './herolook';
 import { bodyBox, dress, hueFromUrl, load, normalise, recolour } from './model3d';
 import { PAL } from './scene3d';
-import { armHero, classFromUrl, tierFromUrl, tierRing, weaponFromUrl, armFromUrl } from './weapons3d';
+import { armHero, classFromUrl, tierFromUrl, tierRing, weaponFromUrl, armFromUrl, lookFromUrl } from './weapons3d';
 
 export interface HeroRig { canvas: HTMLCanvasElement; step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number, aimYaw?: number): void; hit(): void; cheer(): void; dispose(): void; strikeAt: number }
 /** The rigged hero without a renderer, for a scene of its own (room3d.ts) or the offscreen view below. */
@@ -60,7 +60,7 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
   // (a generic library swing, often an empty-handed wave) is not played: the arms draw, aim and fire procedurally.
   // The hero's tier (the url's t=) shows in the weapon's metal and runes, and as a ring on the floor (not on the body).
   const tier = tierFromUrl(url);
-  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { wcls: weaponFromUrl(url), reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, arm: armFromUrl(url), keepBack: lookOf(hid)?.keepBack, run: opts.run });
+  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { wcls: weaponFromUrl(url), reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, arm: armFromUrl(url), look: lookFromUrl(url), keepBack: lookOf(hid)?.keepBack, run: opts.run });
   // The ring lies on the floor in root units (the pivot is scaled by normalise), a little wider than the body's footprint.
   const ring = tierRing(tier, () => reduced.matches);
   if (ring) {

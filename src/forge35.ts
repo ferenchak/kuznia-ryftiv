@@ -9,7 +9,7 @@ import type { ForgeStage } from './forge3d';
 import { FORGE_STILL, placeStill } from './forgeview';
 
 export interface ForgeCtx {
-  mats: Record<string, number>; knows(key: string): boolean; hearts: number; empty: boolean; first: boolean;
+  mats: Record<string, number>; knows(key: string): boolean; hearts: number; glass: number; glassCost: number; empty: boolean; first: boolean;
   matImg(el: El): string; itemImg(icon: number): string; art(scope: ParentNode): void; img(n: string, cls?: string): string;
   sfx(k: 'tap' | 'hit' | 'hitGood' | 'good' | 'bad'): void; buzz(p: number | number[]): void; toRift(): void; smelt(): void; forged: string;
 }
@@ -24,6 +24,8 @@ let made: DOMRect | null = null, grade = -1, stage: ForgeStage | null = null, ma
 const left = (k: string) => (C.mats[k] ?? 0) - mix.filter(m => m === k).length;
 const total = (e: El) => [0, 1, 2, 3].reduce((a, r) => a + Math.max(0, left(`${e}:${r}`)), 0);
 const grades = () => [0, 1, 2, 3].filter(r => ORDER.some(e => (C.mats[`${e}:${r}`] ?? 0) > 0));
+/** Without Hearts the Legendary button needs Minisol and Mythic ore: with either gone it is not there to switch off, so it lets go by itself. */
+export const heartOff = (c: Pick<ForgeCtx, 'mats' | 'hearts' | 'glass' | 'glassCost'>) => { if (!c.hearts && (c.glass < c.glassCost || !Object.entries(c.mats).some(([k, n]) => gr(k) >= 2 && n > 0))) heart.on = false; };
 const count = (a: string[]) => a.reduce<Record<string, number>>((o, x) => (o[x] = (o[x] ?? 0) + 1, o), {});
 /** What a recipe still wants on top of the elements `have`, or null when the two do not go together. */
 function rest(r: Recipe, have: El[]): El[] | null { const need = count(r.key.split('+')); for (const e of have) { if (!need[e]) return null; need[e]--; } return Object.entries(need).flatMap(([e, n]) => Array(n).fill(e) as El[]); }
@@ -47,8 +49,8 @@ function better() {
 }
 function say(): { a: string; b: string; go: string; ready: boolean; tone: string } {
   const r = match(), L = leads(), more = L.known.size + L.fresh.size > 0;
-  if (heart.on && mix.length > 1 && !mix.some(k => gr(k) >= 2)) return { a: 'The Rift Heart wants Mythic ore', b: 'Put one Mythic ore in, or take the Heart out.', go: 'Smelt', ready: false, tone: 'no' };
-  if (r) { const g = gradeOf(mix), kn = C.knows(r.key); return { a: kn ? r.name : 'A new recipe', b: `${kn ? `${heart.on ? 'Legendary' : RARITY[g]} ${slotName(r.slot)}, up to +${Math.round(r.base * (1 + (heart.on ? 3 : g) * 0.6) * 1.5)} power.` : 'These fuse, and nobody here has made it yet.'}${heart.on ? ' Strike 80 or better, or it comes out plain. The Heart is kept then.' : better()}`, go: 'Smelt', ready: true, tone: kn ? 'yes' : 'new' }; }
+  if (heart.on && mix.length > 1 && !mix.some(k => gr(k) >= 2)) return { a: 'A Legendary piece wants Mythic ore', b: C.hearts ? 'Put one Mythic ore in, or take the Heart out.' : 'Put one Mythic ore in, or take the Minisol out.', go: 'Smelt', ready: false, tone: 'no' };
+  if (r) { const g = gradeOf(mix), kn = C.knows(r.key); return { a: kn ? r.name : 'A new recipe', b: `${kn ? `${heart.on ? 'Legendary' : RARITY[g]} ${slotName(r.slot)}, up to +${Math.round(r.base * (1 + (heart.on ? 3 : g) * 0.6) * 1.5)} power.` : 'These fuse, and nobody here has made it yet.'}${heart.on ? C.hearts ? ' Strike 80 or better, or it comes out plain. The Heart is kept then.' : ' Strike 80 or better, or it comes out plain. The Minisol is kept then.' : better()}`, go: 'Smelt', ready: true, tone: kn ? 'yes' : 'new' }; }
   if (!mix.length) return C.empty ? { a: 'The storehouse is empty', b: 'Runs in the Rift bring ore home.', go: 'Go to the Rift', ready: true, tone: '' } : { a: 'What will you make?', b: RECIPES.some(q => C.knows(q.key) && fillFor(q)) ? 'Pick a piece, or mix 2 to 4 ore yourself.' : 'Tap 2 to 4 ore to mix them.', go: 'Pick ore', ready: false, tone: '' };
   const names = [...new Set(mix.map(k => ELEMENTS[el(k)].name))].join(' and ');
   if (more) return { a: names, b: !L.fresh.size ? 'Gold ore finishes a piece you know.' : !L.known.size ? 'Ore marked ? is untried with this.' : 'Gold makes a known piece, ? is untried.', go: 'Add ore', ready: false, tone: '' };
@@ -75,7 +77,7 @@ const gradesHtml = () => { const gs = grades(); return gs.length < 2 ? '' : `<di
 
 export function forgeHtml(c: ForgeCtx): string {
   C = c; for (let i = mix.length - 1; i >= 0; i--) if (left(mix[i]) < 0) mix.splice(i, 1);
-  if (!C.hearts) heart.on = false; if (!grades().includes(grade)) grade = grades()[0] ?? 0;
+  heartOff(C); if (!grades().includes(grade)) grade = grades()[0] ?? 0;
   // The very first visit: the ore for the first piece is already in the furnace, so the one thing to do is to smelt it.
   if (C.first && !primed && !mix.length) { const r = RECIPES.find(q => C.knows(q.key) && fillFor(q)); if (r) { primed = true; mix.push(...fillFor(r)!); } }
   const s = say(), r = match();
@@ -84,7 +86,7 @@ export function forgeHtml(c: ForgeCtx): string {
       <div class="fg-scene"><div class="fg-still" aria-hidden="true"><img src="${FORGE_STILL}" alt="" fetchpriority="high"></div><div class="fg-ghost${r ? ' on' : ''}" aria-hidden="true">${r ? thing(r) : ''}</div></div>
       <p class="fg-say" role="status"><b>${s.a}</b><span>${s.b}</span></p>
       <div class="fg-bar"><div class="fg-socks">${[0, 1, 2, 3].map(socket).join('')}</div>
-        ${C.hearts ? `<button class="fg-heart" aria-pressed="${heart.on}" aria-label="Rift Heart: makes a Legendary piece. Needs one Mythic ore and a strike of 80 or better.">${C.img('heart-sm')}<span>Heart <b>${C.hearts}</b></span></button>` : ''}
+        ${C.hearts ? `<button class="fg-heart" aria-pressed="${heart.on}" aria-label="Rift Heart: makes a Legendary piece. Needs one Mythic ore and a strike of 80 or better.">${C.img('heart-sm')}<span>Heart <b>${C.hearts}</b></span></button>` : grades().some(g => g >= 2) ? `<button class="fg-heart fg-ms${C.glass < C.glassCost ? ' short' : ''}" aria-pressed="${heart.on}" aria-label="Legendary piece for ${C.glassCost} Minisol. Needs one Mythic ore and a strike of 80 or better."><img src="/img/v44/r-minisol.webp?v=1" alt=""><span>Legendary <b>${C.glassCost}</b></span></button>` : ''}
         <button class="btn primary big" id="smelt" ${s.ready ? '' : 'disabled'}>${s.go}</button></div></div>
     <div class="fg-right">
       <div class="fg-know"><h2>${RECIPES.some(r => C.knows(r.key)) ? 'You can make' : 'Recipes to find'}</h2><div class="fg-cards">${cardsHtml()}</div></div>
@@ -96,7 +98,7 @@ export function forgeHtml(c: ForgeCtx): string {
 /** Redraws only what a pick changes, so the scene, the scroll and the focus stay where they are. */
 function update(hideFrom = 9) {
   if (!root?.isConnected) return; const q = (s: string) => root!.querySelector<HTMLElement>(s)!, s = say(), r = match(), ae = document.activeElement as HTMLElement | null, f = ae && root.contains(ae) ? ['data-ore', 'data-make', 'data-grade'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean) ?? (ae.dataset.out ? '.fg-sock.full:last-of-type, [data-ore]' : '') : '';
-  root.dataset.tone = s.tone; const line = q('.fg-say'); if (line.textContent !== s.a + s.b) { line.innerHTML = `<b>${s.a}</b><span>${s.b}</span>`; }
+  root.dataset.tone = s.tone; const line = q('.fg-say'); if (line.dataset.said !== s.a + s.b) { line.dataset.said = s.a + s.b; line.innerHTML = `<b>${s.a}</b><span>${s.b}</span>`; }
   q('.fg-socks').innerHTML = [0, 1, 2, 3].map(socket).join(''); root.querySelectorAll('.fg-sock').forEach((e, i) => { if (i >= hideFrom && i < mix.length) e.classList.add('coming'); });
   const cards = q('.fg-cards'); cards.querySelectorAll<HTMLElement>('[data-make]').forEach(b => { const on = mix.length > 0 && b.dataset.make === recipeKey(mix.map(el)); b.classList.toggle('on', on); b.classList.toggle('can', !on && opens(b.dataset.make!)); b.setAttribute('aria-pressed', String(on)); });
   // the tiles stay, only their numbers and marks change: rebuilt pictures would blink
@@ -142,7 +144,7 @@ function wire() {
   const all = (s: string, f: (b: HTMLElement) => void) => root!.querySelectorAll<HTMLElement>(s).forEach(b => { b.onclick = () => f(b); });
   all('[data-ore]', b => put(b.dataset.ore!, (b.querySelector('.mat-ic') ?? b).getBoundingClientRect())); all('[data-out]', b => out(+b.dataset.out!, b.getBoundingClientRect()));
   all('[data-make]', b => make(b.dataset.make!, b)); all('[data-unk]', b => { C.sfx('tap'); note('Not found yet', `It takes ${b.dataset.unk} ore. Mix them and see what comes out.`); }); all('[data-grade]', b => { grade = +b.dataset.grade!; C.sfx('tap'); update(); });
-  all('.fg-heart', () => { heart.on = !heart.on; C.sfx('tap'); update(); }); all('#smelt', () => C.empty && !mix.length ? C.toRift() : C.smelt());
+  all('.fg-heart', () => { if (!C.hearts && C.glass < C.glassCost) { C.sfx('bad'); note('Not enough Minisol', `A Legendary piece takes ${C.glassCost}. You have ${C.glass}.`); return; } heart.on = !heart.on; C.sfx('tap'); update(); }); all('#smelt', () => C.empty && !mix.length ? C.toRift() : C.smelt());
 }
 export function bindForge(app: HTMLElement) {
   root = app.querySelector<HTMLElement>('.fg'); if (!root) return; wire(); const r = match(); root.querySelector<HTMLElement>('.fg-ghost')!.dataset.k = r ? (C.knows(r.key) ? r.key : '?') : '';
@@ -163,7 +165,7 @@ export function strikeGame(width: number, onBlow: (score: number) => void): Prom
     root!.querySelectorAll<HTMLElement>('.fg-sock.full').forEach((s, i) => { const c = ELEMENTS[el(mix[i])].color; fly(pic(el(mix[i])), s.getBoundingClientRect(), to, i * 90, () => { stage?.splash(c); C.buzz(8); }); s.classList.add('spent'); });
     const ghost = scene.querySelector<HTMLElement>('.fg-ghost')!, ap = stage?.at('anvil') ?? { x: 70, y: 64 }; if (!C.knows(recipeKey(mix.map(el)))) ghost.innerHTML = C.itemImg(match()!.icon); C.art(ghost); ghost.style.setProperty('--ax', `${ap.x}%`); ghost.style.setProperty('--ay', `${ap.y}%`); ghost.dataset.heat = '0'; ghost.classList.add('work');
     const W = Math.max(16, Math.min(38, width)), d = document.createElement('div'); d.className = 'fg-duel'; d.setAttribute('role', 'dialog'); for (const [k, v] of [['x', bowl.x], ['y', bowl.y], ['w', bowl.width], ['h', bowl.height]] as const) d.style.setProperty(`--s${k}`, `${v}px`); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'fg-dh');
-    d.innerHTML = `<div class="fg-dbox"><h2 id="fg-dh">Strike when the hammer is over the glow</h2>${heart.on ? '<p class="fg-hn">The Rift Heart takes hold from an average of 80.</p>' : ''}
+    d.innerHTML = `<div class="fg-dbox"><h2 id="fg-dh">Strike when the hammer is over the glow</h2>${heart.on ? '<p class="fg-hn">It becomes Legendary from an average of 80.</p>' : ''}
       <div class="fg-blade"><svg viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fgb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9aa0ab"/><stop offset=".1" stop-color="#4d525d"/><stop offset=".47" stop-color="#2b2f38"/><stop offset=".5" stop-color="#7d838f"/><stop offset=".56" stop-color="#3a3e48"/><stop offset="1" stop-color="#15171c"/></linearGradient></defs><path d="M0 12H352L400 32L352 52H0Z" fill="url(#fgb)" stroke="#0b0d12" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><i class="hot"></i><i class="ham"><img src="/img/v44/r-hammer.webp?v=1" alt=""></i></div>
       <ol class="fg-blows" aria-live="polite"><li class="now">1</li><li>2</li><li>3</li></ol><button class="btn primary big" id="hit">Strike</button></div>`;
     document.body.append(d); const hot = d.querySelector<HTMLElement>('.hot')!, ham = d.querySelector<HTMLElement>('.ham')!, btn = d.querySelector<HTMLButtonElement>('#hit')!, lis = d.querySelectorAll('li'), app = root!.closest<HTMLElement>('#app'); app?.setAttribute('inert', '');

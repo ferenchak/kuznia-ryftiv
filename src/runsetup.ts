@@ -1,5 +1,6 @@
 // "Set up a run": the sheet before a Floor run, a Deep run or Endless. Who goes, how deep, and whether they are strong enough.
 // It only chooses; main.ts starts the run (holdRun) and hands over its helpers in RunDeps.
+import { runLine } from './econ55';
 import { LAST_WORLD } from './worlds';
 import { heroCut, img } from './cards';
 import { TIER_COLOR } from './data';
@@ -31,7 +32,7 @@ export function runSetup(d: RunDeps) {
   const draw = () => {
     const name = lead.name.split(',')[0], have = d.heroPower(lead), floor = mode === 'hold' ? hallOf(startWave(have)) : mode === 'deep' ? d.deepDepth() : first ? 1 : depth, need = needPower(floor), k = need / Math.max(1, have), low = mode !== 'hold' && k > 1.02;
     const line = mode === 'delve' ? `${floorRooms(first)} rooms, a guardian in the last. Stop to attack, move to dodge.`
-      : mode === 'deep' ? `${floorRooms(false, true)} rooms with foes as on floor ${floor}. Clear it for two supply chests.${hs.deep ? ` Your best is room ${hs.deep}.` : ''}`
+      : mode === 'deep' ? `${floorRooms(false, true)} rooms with foes as on floor ${floor}. ${(hs.deep ?? 0) >= floorRooms(false, true) ? 'Its two supply chests are yours already.' : 'The first clear leaves two supply chests.'}${hs.deep ? ` Your best is room ${hs.deep}.` : ''}`
         : `A guardian every fifth wave. You keep what cleared waves gave.${waveState().best ? ` Your best is wave ${waveState().best}.` : ''}`;
     m.innerHTML = `<div class="panel holdpick rs40 ${mode}"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>
       <div class="rs40-stage" style="--fl:url('${d.floorImg(floor)}');--tc:${TIER_COLOR[lead.rarity]}">${img(heroCut(lead, false), 'rs40-hero', '')}<h2>${TITLE[mode]}</h2></div>
@@ -43,7 +44,7 @@ export function runSetup(d: RunDeps) {
       ${d.superHTML(lead)}
       ${first || mode !== 'delve' ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, LAST_WORLD, hs.depth) }, (_, k) => Math.min(LAST_WORLD, hs.depth) - Math.min(10, hs.depth) + k + 1).map(i => `<button class="dbtn ${i === depth ? 'on' : ''}" data-d="${i}" aria-pressed="${i === depth}">${i}</button>`).join('')}
         <small>${hs.depth < LAST_WORLD ? `Clear floor ${hs.depth}, or reach room ${d.reachOpen} there three times, to open floor ${hs.depth + 1}.` : 'All floors are open.'}</small></div>`}
-      <div class="rs40-go"><button class="btn primary big" id="hgo">${canRun() || first ? (mode === 'delve' ? 'Enter the Rift' : mode === 'deep' ? 'Start the Deep run' : `Start at wave ${startWave(have)}`) : `${RUN_COST} energy in ${d.fmtLeft(msUntil())}`}<small>${first ? 'The first run is free' : `${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}`}</small></button></div></div>`;
+      <div class="rs40-go"><button class="btn primary big" id="hgo">${canRun() || first ? (mode === 'delve' ? 'Enter the Rift' : mode === 'deep' ? 'Start the Deep run' : `Start at wave ${startWave(have)}`) : `${RUN_COST} energy in ${d.fmtLeft(msUntil())}`}<small>${first ? 'The first run is free' : `${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}`}</small></button>${first ? '' : `<p class="rs-pay">${runLine()}</p>`}</div></div>`;
     d.bindArt(m);
     const on = (sel: string, run: (b: HTMLButtonElement) => string) => m.querySelectorAll<HTMLButtonElement>(sel).forEach(b => b.onclick = () => { const back = run(b), at = (s: string) => m.querySelector<HTMLElement>(s)!, left = at('.hp-row').scrollLeft, top = at('.panel').scrollTop; draw(); at('.hp-row').scrollLeft = left; at('.panel').scrollTop = top; m.querySelector<HTMLElement>(back)?.focus({ preventScroll: true }); });
     on('[data-h]', b => { lead = pool.find(x => x.id === b.dataset.h)!; hs.last = lead.id; save(); return `[data-h="${lead.id}"]`; });

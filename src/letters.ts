@@ -1,5 +1,6 @@
 // v53: one letter a day. It waits until it is answered, letters never pile up and a missed day costs nothing. Every answer
 // says its price before the tap; some of them come back as another letter. A guild reads each letter once.
+import { asIs } from './lang/match';
 import { cx, chips, sheet, type Reward } from './econ';
 import { grant } from './gifts';
 import { type HeroClass, shortName } from './data';
@@ -79,7 +80,7 @@ function facts(b?: Seat): Record<string, string> {
 }
 const say = (t: string, hero: string, f: Record<string, string>) => midway(t, '{hero}', hero).replace(/\{(memory|vow|mark|town|beat|time|seat|asleep)\}/g, (_, k) => f[k] ?? '');
 const fill = (t0: string, hero: string, l: Letter, f: Record<string, string> = {}) => { const t = say(t0, hero, f); const g = l.answers.find(a => a.gold)?.gold, d = l.answers.find(a => a.dust)?.dust, gain = l.answers.find(a => a.gain?.gold)?.gain?.gold;
-  return esc(t.replace(/\{guild\}/g, S.guild || 'your guild').replace(/\{gold\}/g, price(g).toLocaleString('en')).replace(/\{dust\}/g, price(d).toLocaleString('en')).replace(/\{gain\}/g, price(gain).toLocaleString('en'))); };
+  return esc(t.replace(/\{guild\}/g, asIs(S.guild ?? '') || 'your guild').replace(/\{gold\}/g, price(g).toLocaleString('en')).replace(/\{dust\}/g, price(d).toLocaleString('en')).replace(/\{gain\}/g, price(gain).toLocaleString('en'))); };
 
 const DARK = ['#6b7384', '#3f8f3c', '#2a72b8', '#7a48c8', '#b8861f'], FLAME = '<path d="M24 5c2 8 11 12 11 23a11 11 0 0 1-22 0c0-6 4-8 5-14 3 2 4 4 4 7 3-4 3-10 2-16z"/>';
 const QUILL = '<path d="M38 6C22 8 13 19 11 34l-3 8 3 1 3-8c12 0 20-6 22-16l-6 1 8-6c1-3 1-6 0-8z"/>', EYE = '<path d="M24 12c9 0 15 6 19 12-4 6-10 12-19 12S9 30 5 24c4-6 10-12 19-12z"/><circle cx="24" cy="24" r="6" fill="var(--wx)"/>';

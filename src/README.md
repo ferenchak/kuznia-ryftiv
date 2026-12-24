@@ -12,7 +12,7 @@
 - Names follow the hero's or monster's people (`HERO_KIN` in `data.ts`): dwarves, elves, orcs, machines and so on; never Ukrainian. Legends: `legends.ts` (the seven, their gifts); they drop only from the Hero chest, any other hero can be raised to Legendary.
 - 3D heroes: `model3d.ts` loads the class model, `herolook.ts` dresses it as that hero (heads, colours, props), `herourl.ts` names the look, `weapons3d.ts` the weapon.
 - Endless: `endless.ts` (weekly prizes, which wave a run starts at), waves and halls in `rooms.ts`, the run itself is `rift.ts` with `endless` on.
-- Economy: `refine.ts` (four ores of one rarity melt into one of the next); `art-src/balance/sim.mjs` plays 60 days of it, run it after changing any price.
+- Economy: `refine.ts` (four ores of one rarity melt into one of the next); `art-src/balance/sim.mjs` plays 60 days of it, run it after changing any price (`v53 flow` against `flow` compares the purse before and after v55).
 - `guardfx.ts` (guardians' strikes), `wordcache.ts` (numbers over the fight, drawn once and reused), `avatars.ts` (where each hero's face is on their picture; use `faceImg` for any small portrait).
 - The run: `rift.ts` (rules), `foeai.ts` (how foes think), `room3d.ts` and `roomlife.ts` (the room), `foes3d.ts` (figures), `powerfx.ts` and `arts.ts` (looks of superpowers; skills that work by themselves), `auras3d.ts` (rings, circles, domes of light), `twists.ts`, `rooms.ts`.
 - The Town: `town2d.ts` (painting, plots, labels), `photoplaza.ts` (the photographed buildings that move; sizes and motion in `photos.json`, made by `art-src/town45`; its colours are in `colour.py`, raise `?v=` on /img/v45 after a change), `towntypes.ts` (what main.ts may ask of it). Story player: `storyplayer.ts`, voice timings `storyvoice.ts`.
@@ -53,7 +53,7 @@ Styles: each screen's file, then `v40.css` and the newest `v4x.css` last. The co
 ## v51: worlds are shards of rock, 50 improvements
 - **Shards**: `public/img/v51/<star>-<1..5>.webp` (640 px) and `-s.webp` (256 px); each shows the place of its fight. `worldShard()` in `worlds.ts`; `place()` in `galaxy.ts` sets size and names. Originals and `cut.py`: `art-src/shards51` on the project disk.
 - **Star laws** (`rift.ts` `LAWS`): from the third star each has one rule, told in the first room; its guardians get a second wind at 40% health.
-- **Pace**: `goldCap()`, `runOre()`, `taskGift()`, the Keep's ember (`emberCost`), the day's repeat chest. `art-src/balance/sim.mjs` carries the same numbers, except the ore odds.
+- **Pace**: `runPay()` and `raidPay()` (`econ55.ts`: what a run or raid of today still pays), `runOre()`, `taskGift()`, the Keep's ember (`emberCost`), the day's repeat chest. `art-src/balance/sim.mjs` carries the same numbers, except the ore odds.
 - **Tasks**: three a day from a pool of nine (`TASKS` in `main.ts`).
 - **Save as text**: `saveText`/`putSave` in `state.ts`. Input is stripped of markup and checked; the old save stays under `<key>:bak`; the wallet is never in the text.
 - **Styles**: `v50.css` belongs to the lazy star map, `v51.css` to the rest.
@@ -83,3 +83,19 @@ Canon: the Rift's heart beat 10,000 times in the night the capital fell; every b
 - `picks54.ts` + `picks54.css`: the choice turns like reels. The result is drawn first, the show never changes the odds. Rare is struck again once, Mythic twice, Legendary three times with the whole screen in gold. First tap ends the show, the next one chooses. Reduced motion: no show. Stage: `/art-src/powers54/picks.html?ids=orb,stars,phoenix`.
 - Pictures: `public/img/v54/pw/<id>.webp` and one sheet for the reels, cut by `art-src/powers54/cut.py` from nine painted 2x2 sheets.
 - In a test run `&offer=ring,chain,wyrm` sets the first choice.
+
+## v55: the economy and the arena
+- Seven resources, each with a use and a burn: energy, gold, Rift Dust, ore, key, Laurels, Minisol. `purse55.ts` is the sheet a tap on any of them opens (next step, uses, sources, today's limit).
+- `econ55.ts`: the day's soft limits. Runs pay in full 6 times, half 6 times, then a tenth; raids in full 6 times, then a quarter. Runs are never refused and records always count. Day counters go through `sameDay`/`newDay` in `state.ts`, which only move forward.
+- `exchange55.ts`: gold to Minisol, one way, 200 each for ten a day, 400 for ten more, inside the weekly stock of 500. Minisol pays for the rarest: burning a Mythic (30) or Legendary (100) hero, the fifth flame (300), a Legendary piece (60).
+- Talents: nine, among them building speed, cheaper calls and more fire. Ore can be stoked into a building (30 minutes each, 5 a day) and feeds the Keep's ember.
+- `arena55.ts`: PvP as its own tab. Five counted fights a day against rivals the game leads, Laurels 10/15/25, 3 for a loss, 0 for giving up; the shop is the only place that takes them. Seals add 1 power each, up to 10 a hero.
+- Numbers: `node art-src/balance/sim.mjs` (v55 rules), `v53` for the old ones, `flow` for the purse by day.
+- Minisol is a game number on devnet. Gold and deeds live in the browser, so nothing here may be tied to a token with value before the server counts them.
+
+## v55: languages
+The game goes on writing English. `src/lang/lang.ts` turns every text that appears into the chosen language before it is painted and keeps the English one next to it, so a switch in the profile works at once. English loads nothing extra; every other language is one file, fetched when it is chosen. A first visit is English unless the browser asks for a finished language; `?lang=de` tries one out.
+- **A new or changed text:** write it in English as always, then run `node src/lang/extract.mjs`. It adds the text to `src/lang/en/`. Translate it in the same file name under every other language; `npm test` names what is missing. A hole is `{0}`, a plural is `{0} {0|foe|foes}` (three forms for uk and pl, two for the others; the form does not print the number, so write `{0}` in front), `{-|…}` takes the number that stands before the text. The full format is in the head of `src/lang/books.mjs`.
+- **A new language:** put its code and its own name in `LANGS` (`lang.ts`), copy the files of `src/lang/en/` to `src/lang/<code>/` and put your text in the place of every value (in `en` a value only says where the text is used). It shows up in the profile by itself once nothing is missing. In `match.ts` add how it writes quotes and joins (`JOIN`), its ordinals (`NTH`) and, if it has more than two plural forms, `FORMS`. Then look at the screens at 360 px: prefer a shorter word, use `lang.css` only when there is none.
+- **Kept as they are:** names of people and places, and what the player typed. Wrap a typed name in `asIs()` (`guildName()` does it), or put `translate="no"` on its element.
+- A text the book does not know stays English as a whole. The server pages `/hero` and `/record` are English for now.
