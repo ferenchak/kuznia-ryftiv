@@ -48,7 +48,7 @@ export function profileView(lead?: Hero) {
     <div class="box ident">
       <div class="id-top"><span class="pc-ava big fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(lead)}<b>${level()}</b></span>
         <div class="id-name"><label class="rename"><span class="sr">Guild name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
-          <p class="id-lv">Guild level ${level()}<span>${S.xp ?? 0} XP</span></p><div class="xpbar"><i style="width:${levelProgress() * 100}%"></i></div></div>
+          <p class="id-lv">Guild level ${level()}<span>${(S.xp ?? 0).toLocaleString('en')} XP</span></p><div class="xpbar"><i style="width:${levelProgress() * 100}%"></i></div></div>
         <span class="crest-big" style="--cc:${CREST_COL[crest()[1]]}">${svg(CRESTS[crest()[0]], 30)}</span></div>
       <p class="muted">Each guild level brings a gift and a Guild key. Squad power, the sum of your three strongest heroes, opens farther rifts.</p>
       <h3>Portrait</h3>

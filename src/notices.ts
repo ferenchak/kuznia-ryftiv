@@ -33,7 +33,8 @@ const stale = (q: Note) => !!q.act?.still && !q.act.still();
  *  buttons under it, and leaves the main button of the page alone whatever happens. Between equal strips, the lowest. */
 function place(t: HTMLElement) {
   if (!matchMedia('(max-width: 700px), (max-height: 500px)').matches || document.querySelector('body > .title')) return;
-  const h = t.offsetHeight, box = t.getBoundingClientRect(), W = innerWidth, top = (document.querySelector('.hud')?.getBoundingClientRect().bottom ?? 60) + 4, end = (document.querySelector('.dock')?.getBoundingClientRect().top ?? innerHeight) - 12, STEP = 6;
+  if (document.querySelector('main.v-squad') && !document.querySelector('.modal')) { t.style.setProperty('top', 'calc(var(--safe-t) + 5px)', 'important'); t.style.setProperty('bottom', 'auto', 'important'); return; } // Heroes: the figure, its slots and its tiles fill the page, so the notice lies over the top bar for its few seconds
+  const h = t.offsetHeight, box = t.getBoundingClientRect(), W = innerWidth, top = (document.querySelector('.hud')?.getBoundingClientRect().bottom ?? 60) + 4, dock = document.querySelector('.dock')?.getBoundingClientRect(), end = (dock && dock.width > dock.height ? dock.top : innerHeight) - 12, STEP = 6;
   if (end - top < h) return;
   const taps = t.style.pointerEvents; t.style.pointerEvents = 'none'; // so that it does not find itself
   const cost: number[] = [];
