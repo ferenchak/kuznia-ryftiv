@@ -71,9 +71,10 @@ export function profileView(lead?: Hero) {
       <ul>
         <li><b>Your name in the Book.</b> The first player to forge a recipe is written into it for good.</li>
         <li><b>A collection that is scarce.</b> Only 30 Legendary heroes will ever come out of the chests. Any other hero can be raised to Legendary by hand.</li>
+        <li><b>Heroes that remember.</b> Burn heroes in the Pyre to light flames on one. Each number that burns is gone for good, and the rest grow rarer.</li>
         <li><b>Keys and trading.</b> Keys and heroes can be traded in the market. Chests stay bound to you.</li>
       </ul>
-      <p class="muted">This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.</p></div>
+      <p class="muted">This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.</p><button class="btn" id="roll52">See the roll of your heroes</button></div>
     <div class="box ledger"><h3>Gold today</h3>
       <div class="lg-row"><span>Came in<b class="in">+${(S.ledger?.day === dayKey() ? S.ledger.in : 0).toLocaleString('en')}</b></span><span>Went out<b class="out">−${(S.ledger?.day === dayKey() ? S.ledger.out : 0).toLocaleString('en')}</b></span><span>You hold<b>${S.gold.toLocaleString('en')}</b></span></div>
       <p class="muted">Gold buys buildings, levels and market heroes. It is never paid out in SOL.</p></div>

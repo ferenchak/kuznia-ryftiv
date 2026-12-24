@@ -10,6 +10,7 @@ import { GIFTS, isLegend } from './legends';
 import { faceImg } from './avatars';
 import { openSkills, RAISE_BASE, RAISE_COST, SKILLS, skillsOf, SUPER_STEP, TIER_POW } from './skills';
 import { sfx } from './sound';
+import { passFire, toAsh, underOath } from './flames';
 import { track } from './analytics';
 
 const LEAD: Record<HeroClass, string> = { smith: 'bor', hacker: 'lira', hunter: 'wren', oracle: 'eos', warden: 'tor', medic: 'olena', scout: 'pylyp' };
@@ -40,10 +41,10 @@ export function skillLine(h: CHero) {
 // ---------- raising a hero to the next rarity ----------
 /** v51: who the player chose to use up; empty means the two weakest are proposed. */
 let picked: { id: string; with: string[] } = { id: '', with: [] };
-const eligible = (h: CHero, keep: Set<string>) => G.S.heroes.filter(o => o.id !== h.id && o.rarity === h.rarity && !keep.has(o.id) && !G.listed(o.id) && !G.onExped(o.id) && !(o.rarity >= 3 && o.serial));
-const keepers = () => { const keep = new Set(G.top3().map(x => x.id)); keep.add(String((G.S as unknown as { hold?: { last?: string } }).hold?.last ?? '')); return keep; };
+const eligible = (h: CHero, keep: Set<string>) => G.S.heroes.filter(o => o.id !== h.id && o.rarity === h.rarity && !keep.has(o.id) && !G.listed(o.id) && !G.onExped(o.id) && !underOath(o));
+export const keepers = () => { const keep = new Set(G.top3().map(x => x.id)); keep.add(String((G.S as unknown as { hold?: { last?: string } }).hold?.last ?? '')); return keep; };
 /** Half of what their levels cost comes back; levels a bought hero came with were not paid for here. */
-const refundOf = (ms: CHero[]) => ms.reduce((a, m) => { for (let l = m.lvl0 ?? 1; l < (m.lvl ?? 1); l++) { const c = G.lvlCost({ ...m, lvl: l }); a.gold += c.gold / 2; a.dust += c.dust / 2; } return a; }, { gold: 0, dust: 0 });
+export const refundOf = (ms: CHero[]) => ms.reduce((a, m) => { for (let l = m.lvl0 ?? 1; l < (m.lvl ?? 1); l++) { const c = G.lvlCost({ ...m, lvl: l }); a.gold += c.gold / 2; a.dust += c.dust / 2; } return a; }, { gold: 0, dust: 0 });
 /** Who can be used up for it: heroes of the same rarity who are home, not on sale and not among the three strongest. A copy of the same hero is worth two. */
 export function raiseMates(h: CHero): CHero[] {
   const keep = keepers();
@@ -64,7 +65,7 @@ export function raiseHTML(h: CHero) {
   const names = mates.map(m => `${shortName(m.name)} (level ${m.lvl ?? 1})`).join(' and ');
   return `<section class="rz" style="--tc:${TIER_COLOR[to]}" aria-label="Raise to ${TIER[to]}"><h3>Raise to ${TIER[to]}</h3>
     <p class="rz-w"><span>Power <b>${was}</b> to <b class="up">${will}</b></span><span>Learns <b>${learn.name}</b></span></p>
-    <p class="rz-n">${ok ? `${names} ${mates.length > 1 ? 'are' : 'is'} used up and ${mates.length > 1 ? 'leave' : 'leaves'} the guild. Their gear stays with you${back.gold ? `, and half of their training comes back: ${Math.round(back.gold)} gold and ${Math.round(back.dust)} dust` : ''}.` : `Needs two more ${TIER[h.rarity]} heroes, or one copy of ${shortName(h.name)}. Your three strongest are never used. Hero chests bring more.`}</p>
+    <p class="rz-n">${ok ? `${names} ${mates.length > 1 ? 'are' : 'is'} used up and ${mates.length > 1 ? 'leave' : 'leaves'} the guild. Their gear stays with you${back.gold ? `, and half of their training comes back: ${Math.round(back.gold)} gold and ${Math.round(back.dust)} dust` : ''}.` : `Needs two more ${TIER[h.rarity]} heroes, or one copy of ${shortName(h.name)}. Your three strongest and heroes under oath are never used. Hero chests bring more.`}</p>
     ${pool.length > 1 ? `<div class="rz-pick" role="group" aria-label="Who is used up">${pool.slice(0, 12).map(o => { const on = mates.some(x => x.id === o.id); return `<button data-mate="${o.id}" aria-pressed="${on}" aria-label="${shortName(o.name)}, level ${o.lvl ?? 1}, power ${G.heroPower(o)}${h.hid && o.hid === h.hid ? ', a copy, counts for two' : ''}">${faceImg(o)}<b>${shortName(o.name)}</b><small>${h.hid && o.hid === h.hid ? 'Copy' : `Level ${o.lvl ?? 1}`}</small></button>`; }).join('')}</div>` : ''}
     <button class="btn ${ok && pay && !away ? 'primary' : ''}" data-act="raise" ${ok && pay && !away ? '' : 'disabled'}>${away ? 'Away now' : !ok ? `${mates.length} of 2 heroes ready` : 'Raise'} ${chips({ gold: c.gold, dust: c.dust }, { gold: S.gold, dust: S.dust ?? 0 })}</button></section>`;
 }
@@ -87,7 +88,7 @@ export function bindRaise(m: HTMLElement, h: CHero) {
     if (!b.dataset.armed) { b.dataset.armed = '1'; b.dataset.with = mates.map(x => x.id).join(); b.textContent = `Tap again: ${mates.map(x => shortName(x.name)).join(' and ')} ${mates.length > 1 ? 'are' : 'is'} used up`; return; }
     if (b.dataset.with !== mates.map(x => x.id).join()) { G.render(); return; } // someone left since the first tap: ask again with the new names
     delete b.dataset.armed; b.disabled = true;
-    S.gold -= c.gold; const back = refundOf(mates); S.gold += Math.round(back.gold); S.dust = (S.dust ?? 0) - c.dust + Math.round(back.dust); picked = { id: '', with: [] }; const gone = new Set(mates.map(x => x.id)); S.heroes = S.heroes.filter(x => !gone.has(x.id));
+    S.gold -= c.gold; const back = refundOf(mates); S.gold += Math.round(back.gold); S.dust = (S.dust ?? 0) - c.dust + Math.round(back.dust); picked = { id: '', with: [] }; passFire(mates, h); toAsh(mates, h); const gone = new Set(mates.map(x => x.id)); S.heroes = S.heroes.filter(x => !gone.has(x.id));
     h.rarity = (h.rarity + 1) as Tier; h.base += RAISE_BASE; delete h.serial; /* its number belonged to the old rarity */ fresh = { id: h.id, at: Date.now() };
     G.save(); sfx('epic'); track('hero_raised', { to: h.rarity }); G.render(); m.querySelector('.sk li.new')?.scrollIntoView({ block: 'center' }); G.toast(`${shortName(h.name)} is ${TIER[h.rarity]} now and learned ${list(h).find(s => s.at === h.rarity)!.name}.`, 'epic');
   };

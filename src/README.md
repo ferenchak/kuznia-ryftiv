@@ -59,3 +59,11 @@ Styles: each screen's file, then `v40.css` and the newest `v4x.css` last. The co
 - **Styles**: `v50.css` belongs to the lazy star map, `v51.css` to the rest.
 - The open-field mode is gone from `rift.ts`: every run is rooms.
 - Test hook: add `?debug3d` only after the run has started to get `__run` in a paid run.
+
+## v52: heroes worth keeping
+- `flames.ts`: all the rules. A hero burned in the Pyre gives fire by rarity (1, 3, 9, 27, 81; a copy of the heir gives double; fire already carried is passed on). Flames light at 3, 9, 27, 60 and 120 more fire (219 in all), and a hero holds one flame per rarity step. Standing = rarity + number + flames + deeds + days held; `snapshot()` lists it for the whole guild.
+- `pyre.ts`: the hall, the choice, the burning. The save is written before the show starts. "Enough for a flame" never picks a Mythic or Legendary; those are named on the button and the second tap counts after 0.9 s.
+- `underOath(h)`: Legends, numbered Mythic and Legendary heroes and whoever carries fire cannot be burned, fused, used in a raise or sold until the player lifts the oath. Raising and fusing hand on the fire (`passFire`).
+- `holder.ts`: the record on the hero card, the roll, the plate (a picture drawn on a canvas). `voices.ts`: what a hero says when tapped.
+- In a run (`rift.ts`): second flame heals 4% at every door, third keeps the superpower ready, fourth hits 12% harder, fifth gets up once at half health. None of it counts in duels.
+- No text in the game promises tokens or a drop. Art: `public/img/v52/`, cut by `art-src/pyre52/cut.py`.

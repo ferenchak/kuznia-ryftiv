@@ -3,7 +3,7 @@
 import { isLegend } from './legends';
 import { HEROES, HERO_POOL, type BId, type HeroClass, type Rarity, type Tier } from './data';
 import { type EconState } from './econ';
-export interface Hero { id: string; lvl?: number; /** v51: the level it was bought with */ lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
+export interface Hero { id: string; lvl?: number; /** v51: the level it was bought with */ lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; /** v52 (flames.ts): fire taken from burned heroes */ fire?: number; /** what it did */ deed?: import('./flames').Deed; /** ids of the heroes burned for it */ kin?: string[]; /** when it joined; 'old' for heroes from before records were kept */ since?: number; from?: 'old'; /** the pool number it was drawn with, kept for good */ born?: { t: Tier; n: number }; /** under oath: never burned */ keep?: boolean; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
 export interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; /** v36: a trade weapon (arsenal.ts) fits only this trade */ cls?: HeroClass }
 export interface Raid { /** v42: by the sealed way, and who went */ sealed?: boolean; squad?: string[];
   rift: string; ends: number; power: number; total: number;
@@ -14,6 +14,7 @@ export interface Raid { /** v42: by the sealed way, and who went */ sealed?: boo
 }
 export interface Listing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
 export interface State extends EconState {
+  /** v52: heroes gone for good, and how many of them carried a pool number, by the rarity they were drawn at */ ash?: { n: number; nums: number[] };
   v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
   heroes: Hero[]; items: Item[]; found: Record<string, { by: string; at: number }>; scrolls: string[];
   chests: number; gearCh?: number; hchest?: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
@@ -44,9 +45,9 @@ export function fresh(): State {
   return {
     v: 3, wallet: null, gold: 50, mats: { 'iron:0': 3, 'ash:0': 2, 'crystal:0': 2, 'copper:0': 1 }, hearts: 0,
     heroes: [
-      { id: uidGen(), hid: 'bor', cls: 'smith', name: 'Bor Anvilson', rarity: 0, base: 10 },
-      { id: uidGen(), hid: 'lira', cls: 'hacker', name: 'Lira Null', rarity: 0, base: 10 },
-      { id: uidGen(), hid: 'wren', cls: 'hunter', name: 'Wren Greycoat', rarity: 0, base: 10 },
+      { id: uidGen(), hid: 'bor', cls: 'smith', name: 'Bor Anvilson', rarity: 0, base: 10, src: 'start', since: Date.now() },
+      { id: uidGen(), hid: 'lira', cls: 'hacker', name: 'Lira Null', rarity: 0, base: 10, src: 'start', since: Date.now() },
+      { id: uidGen(), hid: 'wren', cls: 'hunter', name: 'Wren Greycoat', rarity: 0, base: 10, src: 'start', since: Date.now() },
     ],
     items: [], found: {}, scrolls: [], chests: 0, betaChest: false, keys: 0, keysBought: 0, legendSerial: 0,
     raid: null, flags: { tiers: true, pool2: true, gate: true, staged: true, placed: 'keep' }, seenCh: ['night'], pool: [...HERO_POOL], intro: false,
