@@ -1,5 +1,6 @@
 // The Rift run: an endless defense on Canvas 2D. One hero, waves out of the crack, harder every second.
 // The run always ends in defeat; everything picked up is kept. main.ts turns the result into gold, dust and ore.
+import { cardHTML, chosen, focusOffer, powerPic, spin, warmPicks } from './picks54';
 import { crispLayer } from './crisp';
 import type { Power } from './data';
 import { powerFx, castLook, zoneLook, rivalText, lookOf, ROSE, type Put } from './powerfx';
@@ -10,6 +11,9 @@ import { artsRun, type GlowPut } from './arts';
 import { GIFTS, type LegendId } from './legends';
 import { ARTS, SUPER_STEP, type ArtId } from './skills';
 import type { FoePose } from './room3d';
+import { livePowers } from './live54';
+import { flat54, K54 } from './lights54';
+import { BY54, FIRST54, GROW54, GROW54_LINE, pickPower, POWERS54, powersFromUrl, rollRarity, type Power as Power54, type R54 } from './powers54';
 import { sfx, isMuted, setMuted } from './sound';
 import './run13.css';
 
@@ -77,56 +81,7 @@ let rmOn = rmq.matches; rmq.addEventListener?.('change', e => { rmOn = e.matches
 const reduced = () => rmOn;
 
 // ---------- power-ups ----------
-type Fam = 'Blade' | 'Ward' | 'Rift' | 'Fortune';
-interface Card { id: string; name: string; fam: Fam; text: (v: number) => string; base: number; /** its cell in the third icon sheet (/img/v40/powers3.webp); the first 27 follow the list order */ pic?: number }
-// How the hero attacks, so the attack-changing powers can say what they do for this hero.
-let STYLE: 'melee' | 'shot' | 'orb' = 'shot';
-const foes = (n: number) => `${n} more ${n === 1 ? 'foe' : 'foes'}`;
-const CARDS: Card[] = [
-  { id: 'whet', name: 'Whetstone', fam: 'Blade', base: 0.15, text: v => `+${pc(v)} damage` },
-  { id: 'quick', name: 'Quick hands', fam: 'Blade', base: 0.12, text: v => `+${pc(v)} attack speed` },
-  { id: 'split', name: 'Split shot', fam: 'Blade', base: 1, text: v => `+${Math.round(v)} projectiles or swings` },
-  { id: 'keen', name: 'Keen edge', fam: 'Blade', base: 0.08, text: v => `+${pc(v)} crit chance, crits deal double` },
-  { id: 'reach', name: 'Long reach', fam: 'Blade', base: 0.15, text: v => `+${pc(v)} range and area` },
-  { id: 'exec', name: 'Executioner', fam: 'Blade', base: 0.06, text: v => `Finish non-elites under ${pc(v)} health` },
-  { id: 'fury', name: 'Bloodied fury', fam: 'Blade', base: 0.5, text: v => `+${pc(v / 100)} damage per 1% health missing` },
-  { id: 'hide', name: 'Thick hide', fam: 'Ward', base: 0.15, text: v => `+${pc(v)} max health` },
-  { id: 'regen', name: 'Regrowth', fam: 'Ward', base: 0.008, text: v => `Heal ${(v * 100).toFixed(1)}% a second` },
-  { id: 'iron', name: 'Iron skin', fam: 'Ward', base: 0.08, text: v => `${pc(v)} less damage taken` },
-  { id: 'thorns', name: 'Thorns', fam: 'Ward', base: 0.3, text: v => `Reflect ${pc(v)} of contact damage` },
-  { id: 'wind', name: 'Second wind', fam: 'Ward', base: 1, text: () => 'Come back once at 30% health' },
-  { id: 'fleet', name: 'Fleet foot', fam: 'Ward', base: 0.1, text: v => `+${pc(v)} move speed` },
-  { id: 'orb', name: 'Guard orb', fam: 'Ward', base: 1, text: v => `Block one hit every ${Math.max(1.5, 4 - (v - 1) * 0.5).toFixed(1)} s` },
-  { id: 'ember', name: 'Ember trail', fam: 'Rift', base: 0.25, text: v => `Your steps burn the ground for ${pc(v)} a second` },
-  { id: 'spark', name: 'Chain spark', fam: 'Rift', base: 0.1, text: v => `${pc(v)} of hits jump to 3 more enemies` },
-  { id: 'frost', name: 'Frost shard', fam: 'Rift', base: 0.15, text: v => `${pc(v)} chance to freeze for 1 s` },
-  { id: 'shards', name: 'Orbit shards', fam: 'Rift', base: 2, text: v => `${Math.round(v)} shards circle you for 40%` },
-  { id: 'nova', name: 'Rift nova', fam: 'Rift', base: 1.2, text: v => `Every 6 s, ${pc(v)} around you` },
-  { id: 'thunder', name: 'Thunder call', fam: 'Rift', base: 2, text: v => `Every 3 s, ${pc(v)} on a random enemy` },
-  { id: 'venom', name: 'Venom', fam: 'Rift', base: 0.1, text: v => `Hits poison for ${pc(v)} a second` },
-  { id: 'magnet', name: 'Magnet', fam: 'Fortune', base: 0.35, text: v => `+${pc(v)} pickup radius` },
-  { id: 'scholar', name: 'Scholar', fam: 'Fortune', base: 0.15, text: v => `+${pc(v)} experience` },
-  { id: 'prosp', name: 'Prospector', fam: 'Fortune', base: 0.12, text: v => `+${pc(v)} ore drop chance` },
-  { id: 'lucky', name: 'Lucky star', fam: 'Fortune', base: 0.25, text: v => `Rare drops x${(1 + v).toFixed(2)}` },
-  { id: 'calm', name: 'Calm mind', fam: 'Fortune', base: 0.1, text: v => `Superpower ${pc(v)} faster` },
-  { id: 'hearty', name: 'Hearty', fam: 'Fortune', base: 0.08, text: v => `Heal ${pc(v)} on each level-up` },
-  { id: 'goldt', name: 'Gold tooth', fam: 'Fortune', base: 0.1, text: v => `+${pc(v)} gold` },
-  // v13: five powers that change how the attack behaves. Each works for shooters, melee heroes and the oracle's motes.
-  { id: 'glance', name: 'Glancing sigil', fam: 'Blade', base: 1, pic: 0,
-    text: v => STYLE === 'melee' ? `Each swing sends a shockwave into ${foes(Math.round(v))} beyond your reach` : STYLE === 'orb' ? `Mote hits arc on to ${foes(Math.round(v))}` : `Shots glance on to ${foes(Math.round(v))}` },
-  { id: 'flank', name: 'Flanking brands', fam: 'Blade', base: 0.4, pic: 1,
-    text: v => STYLE === 'melee' ? `Your swing reaches ${pc(v)} wider to the sides` : STYLE === 'orb' ? `Two more motes circle you at ${pc(v)} damage` : `Two side shots at ${pc(v)} damage` },
-  { id: 'rear', name: 'Backbiter rune', fam: 'Blade', base: 0.5, pic: 2,
-    text: v => STYLE === 'melee' ? `A back-swing hits behind you for ${pc(v)}` : STYLE === 'orb' ? `A mote turns the other way for ${pc(v)}` : `A shot flies behind you for ${pc(v)}` },
-  { id: 'cinder', name: 'Cinder hex', fam: 'Rift', base: 0.3, pic: 3,
-    text: v => `Hits set foes burning for ${pc(v)} of your attack a second` },
-  { id: 'rime', name: 'Rimebound edge', fam: 'Rift', base: 0.12, pic: 4,
-    text: v => `Hits chill foes; chilled foes take +${pc(v)} damage` },
-];
-export const CARD_COUNT = CARDS.length;
-const pc = (v: number) => `${Math.round(v * 100)}%`;
-const RAR = [{ n: 'Common', m: 1, w: 60 }, { n: 'Rare', m: 1.5, w: 28 }, { n: 'Mythic', m: 2, w: 10 }, { n: 'Legendary', m: 3, w: 2 }];
-const FAM_COL: Record<Fam, string> = { Blade: '#e2562a', Ward: '#3f8fd9', Rift: '#14a596', Fortune: '#c4901f' };
+// v54: the list is powers54.ts, what they do and look like live54.ts. `val` holds what a weapon adds (perks.ts), `lv` the levels taken in the run.
 
 // ---------- enemies ----------
 // v18 pass 7: hue turn for common foes per floor (the painted foes are mostly violet): cyan, moss, ember in turn.
@@ -295,14 +250,14 @@ interface Enemy extends Mind { ph?: number; /** seconds to the next beat of a gu
   air?: number; sx?: number; sy?: number; tx?: number; ty?: number; dig?: number; spin?: number; spinA?: number; combo?: number; legs?: number; hasteT?: number;
   k: string; d: EDef; x: number; y: number; hp: number; max: number; slow: number; stun: number; hitCd: number; t: number; poison: number; poisonT: number; intent?: string; intentT?: number; vx?: number; vy?: number; fuse?: number; dead?: boolean; hitFlash?: number; kbx?: number; kby?: number; kbT?: number; touch?: number; chargeT?: number; pop?: number; emerge?: number; hold?: number; g?: Guardian; seqI?: number; enr?: boolean; numFx?: Fx; numAt?: number; burn?: number; burnT?: number; chill?: number; stk?: number; detour?: number; dvx?: number; dvy?: number;
   /** v16 attack state: tell length, recovery left (open to +25% damage), time to the next attack, lunge already hit, spit recoil. */
-  tellD?: number; /** v35: how long its fall takes, and the attack it last wound up with the seconds since. */ pop0?: number; lastAct?: string; since?: number; hx?: number; hy?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number }
-interface Shot { near?: boolean; /** v37: a superpower's thing in flight */ pow?: PowKind; spun?: number; kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string }
+  tellD?: number; /** v35: how long its fall takes, and the attack it last wound up with the seconds since. */ pop0?: number; lastAct?: string; since?: number; hx?: number; hy?: number; rec?: number; atkCd?: number; struck?: boolean; spit?: number; /** v54 (live54.ts) */ w54?: Float64Array; fz?: number; sd54?: number }
+interface Shot { near?: boolean; /** v37: a superpower's thing in flight */ pow?: PowKind; spun?: number; kind?: 'arrow' | 'bolt' | 'knife' | 'bullet' | 'orb' | 'flask'; /** height above the ground in game px (shots leave from the weapon hand) */ h?: number; h0?: number; life0?: number; land?: boolean; x: number; y: number; vx: number; vy: number; dmg: number; r: number; life: number; foe?: boolean; chain?: number; splash?: number; pierce?: number; hit?: Set<Enemy>; col: string; /** v54: walls it may still bounce off, ice, what a pass through a foe leaves of its harm */ bounce?: number; ice?: boolean; fade?: number; tint?: number }
 interface Drop { x: number; y: number; k: 'xp' | 'ore' | 'heal' | 'heart' | 'key' | 'gold'; v: number; t: number; g?: boolean; fl?: number; fx0?: number; fy0?: number;
   /** v36: seconds since it fell, where it sprang from, how high it is (game px) and which way it faces. */ a?: number; ox?: number; oy?: number; tx?: number; ty?: number; h?: number; sp?: number }
 interface Fx { x: number; y: number; r: number; t: number; life: number; col: string; ring?: boolean; text?: string; /** a label on an ink plate, with an optional tip line under it */ plate?: boolean; sub?: string; kind?: 'spawn' | 'muzzle' | 'slash' | 'spark' | 'dust' | 'bolt' | 'poof' | 'num' | 'shock' | 'beam' | 'spike' | 'crag'; x2?: number; y2?: number; h?: number; h2?: number; a?: number; arc?: number; vx?: number; vy?: number; num?: number; crit?: boolean; t1?: number }
 interface Zone { x: number; y: number; r: number; dps: number; t: number; slow?: number; heal?: number; boom?: number; fire?: boolean; t0?: number; /** v37: a rival's ground: it hurts the hero */ foe?: boolean; /** an aura: it stays on its hero */ on?: boolean; col?: string }
 interface Prop { x: number; y: number; r: number; art: number; s: number; block?: boolean; /** a crystal that breaks */ hp?: number; max?: number; hitT?: number }
-interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' | 'blade'; x: number; y: number; fx: number; fy: number; ph: number; age: number; since: number; go?: number; /** the wolf that never leaves (legends.ts) */ own?: boolean }
+interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' | 'blade'; x: number; y: number; fx: number; fy: number; ph: number; age: number; since: number; go?: number; /** the wolf that never leaves (legends.ts) */ own?: boolean; /** v54: one of the Spirit wolves */ pack?: boolean }
 
 // v36: foes grow with the power a floor asks for (rooms.ts NEED), so a hero who meets it fights as hard as on floor 1.
 const floorHp = (d: number) => { const e = needPower(d); return Math.pow((10 + 0.6 * e) / 16, 0.95); };
@@ -314,7 +269,6 @@ export const DUEL_HP = 3.2;
 export function runRift(opts0: RunOpts): Promise<RunResult> {
   const o = opts0.endless ? { ...opts0, depth: hallOf(opts0.endless) } : opts0; // Endless goes one floor deeper with each hall
   return new Promise(resolve => {
-    STYLE = o.hero.cls === 'smith' || o.hero.cls === 'warden' ? 'melee' : o.hero.cls === 'oracle' ? 'orb' : 'shot';
     // v16 floor plan: ROOMS rooms (10 in the tutorial); see roomKind() for what each decade of ten holds.
     // ?debug3d&treasure makes every room a treasure cache (to check the chest opening)
     const forceT = location.search.includes('debug3d') && /[?&]treasure\b/.test(location.search);
@@ -384,7 +338,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const bossEl = root.querySelector<HTMLElement>('.hr-boss')!, bossBar = bossEl.querySelector<HTMLElement>('i')!, roomW = root.querySelector<HTMLElement>('.hr-roomw'), introEl = root.querySelector<HTMLElement>('.hr-bossintro')!;
     const hud = { ore: -1, gold: -1, lv: -1, room: -1, boss: '' };
     const supBtn = root.querySelector<HTMLButtonElement>('.hr-super')!, supRing = root.querySelector<SVGCircleElement>('.cd')!;
-    const over = root.querySelector<HTMLElement>('.hr-over')!, joy = root.querySelector<HTMLElement>('.hr-joy')!, hint = root.querySelector<HTMLElement>('.hr-hint')!;
+    warmPicks(); const over = root.querySelector<HTMLElement>('.hr-over')!, joy = root.querySelector<HTMLElement>('.hr-joy')!, hint = root.querySelector<HTMLElement>('.hr-hint')!;
     // v17 round 3: the room's name and how it plays, as a line of text under the HUD for a moment (never over the hero).
     const rnameEl = root.querySelector<HTMLElement>('.hr-rname')!; let rnameT = 0;
     const roomName = (name: string, tip: string) => { rnameEl.querySelector('b')!.textContent = name; rnameEl.querySelector('span')!.textContent = tip; rnameEl.hidden = false; rnameEl.classList.remove('on'); void rnameEl.offsetWidth; rnameEl.classList.add('on'); rnameT = 2.2; };
@@ -451,17 +405,17 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const h = o.hero, tier = h.tier;
     const P = {
       x: RIFT.x, y: WH - 140, r: 28 * BODY, slowT: 0, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp * (o.duel ? DUEL_HP : 1), hp: 0, atk: (10 + 0.6 * h.power) * (h.atkMul ?? 1) * (!o.duel && (h.flames ?? 0) >= 4 ? 1.12 : 1), face: 0, inv: 0,
-      vx: 0, vy: 0, mx: 0, my: -1, pace: 0, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, /** health still to come from a dressing, over how long */ hot: 0, hotT: 0, hotL: 1, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
+      vx: 0, vy: 0, mx: 0, my: -1, pace: 0, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, /** health still to come from a dressing, over how long */ hot: 0, hotT: 0, hotL: 1, emberT: 0, revived: false, dashT: 0,
     };
     P.hp = P.max;
-    const lv: Record<string, number> = {}, val: Record<string, number> = { ...h.perk?.cards }; if (o.duel) { delete val.wind; if (val.frost) val.frost *= 0.35; } // a duel is between the heroes: no second life from a weapon, and it seldom freezes
+    const lv: Record<string, number> = {}, L54 = (id: string) => lv[id] ?? 0, val: Record<string, number> = { ...h.perk?.cards }; if (o.duel) { delete val.wind; if (val.frost) val.frost *= 0.35; } // a duel is between the heroes: no second life from a weapon, and it seldom freezes
    
     const v = (id: string) => val[id] ?? 0;
     const st = {
-      dmg: (): number => (o.twist?.hitAll ?? 1) * (1 + v('whet')) * (1 + v('fury') * Math.max(0, (1 - P.hp / P.max) * 100) / 100) * (P.buffK === 'dmg' && P.buffT > 0 ? h.sp.v : 1) * AR.dmgMul(),
-      aspd: () => (1 + v('quick')) * (h.aspd ?? 1) * AR.aspdMul(), proj: () => Math.round(v('split')), crit: () => 0.05 + v('keen') + PAS.crit + (h.crit ?? 0), area: () => 1 + v('reach'),
+      dmg: (): number => (o.twist?.hitAll ?? 1) * (1 + v('whet')) * (1 + GROW54.dmg * (level - 1)) * (P.buffK === 'dmg' && P.buffT > 0 ? h.sp.v : 1) * AR.dmgMul(),
+      aspd: () => (1 + v('quick') + 0.1 * L54('quick')) * (h.aspd ?? 1) * AR.aspdMul(), proj: () => Math.round(v('split')) + L54('split'), crit: () => 0.05 + v('keen') + PAS.crit + (h.crit ?? 0), area: () => 1 + v('reach'),
       armor: () => Math.min(0.6, v('iron')), speed: () => 260 * h.spdMul * (h.mspd ?? 1) * (1 + v('fleet') + PAS.speed) * (P.buffK === 'speed' && P.buffT > 0 ? 1.3 : 1),
-      magnet: () => 150 * (1 + v('magnet') + PAS.pickup), xp: () => 1 + v('scholar'), cd: () => Math.max(3, (h.sp.cd - tier) * (o.twist?.cd ?? 1) * (h.sp.passive.startsWith('Superpower') ? 0.92 : 1) * (1 - Math.min(0.5, v('calm')))),
+      magnet: () => 150 * (1 + PAS.pickup) * LV.magnet(), cd: () => Math.max(3, (h.sp.cd - tier) * (o.twist?.cd ?? 1) * (h.sp.passive.startsWith('Superpower') ? 0.92 : 1)),
       spMul: () => 1 + SUPER_STEP * tier,
     };
     // Passives that matter in a run, read from the hero's passive line.
@@ -606,8 +560,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     // Desktop side panels: the powers picked so far, and the decade's ten rooms with the current one lit.
     function sidePowers() {
       const ul = root.querySelector('.hs-pw'); if (!ul) return;
-      ul.innerHTML = Object.keys(lv).map(id => { const c = CARDS.find(x => x.id === id)!;
-        return `<li>${iconOf(c)}<b>${c.name}</b><small>Level ${lv[id]} of 5</small></li>`; }).join('');
+      ul.innerHTML = Object.keys(lv).map(id => { const c = BY54[id]!;
+        return `<li>${iconOf(c)}<b>${c.name}</b><small>Level ${lv[id]} of ${c.max}</small></li>`; }).join('');
     }
     function sideFloor() {
       const b = Math.floor((Math.min(room, LAST) - 1) / 10) * 10;
@@ -636,7 +590,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     }
     function enterRoom() {
       if (EN && o.depth !== hallOf(room)) { o.depth = hallOf(room); depthHp = floorHp(o.depth); depthDmg = floorDmg(o.depth); }
-      pfx.leave(); AR.leave();
+      pfx.leave(); AR.leave(); LV.leave();
       rest = kindOf(room) === 'rest'; restUsed = false; broker = false; brokerUsed = false;
       // The sixth room of each decade holds a treasure cache instead of foes.
       treasure = kindOf(room) === 'treasure'; chestOpen = false;
@@ -678,7 +632,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       // Room gold grows over the first decade, then only a little (one more per decade), so a 50-room floor pays
       // about ten times a 10-room one for five times the rooms. The depth multiplier comes from main.ts.
       const base = EN ? (6 + (room - 1) % HALL * 2) * payMul(o.depth) : 2 + Math.min(room, 10) + Math.floor(Math.max(0, room - 10) / 10);
-      const gv = Math.round(base * (treasure ? 2 : 1) * (1 + v('goldt')) * (o.goldMul ?? 1) * (TW.gold ?? 1));
+      const gv = Math.round(base * (treasure ? 2 : 1) * (o.goldMul ?? 1) * (TW.gold ?? 1));
       if (gx === 0 && gy === 0) { gx = WW / 2; gy = (ROOM_TOP + WH) / 2; } // a room cleared without a kill: the pile sits mid-room
       drops.push({ x: gx, y: gy, k: 'gold', v: gv, t: 0 });
       // Foe shots still in the air fade out: a cleared room is safe.
@@ -786,7 +740,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
 
     /** col: the colour of the sparks, matched to the weapon that struck. */
     let threadT = 0;
-    function hit(e: Enemy, dmg: number, opts: { kb?: number; fromX?: number; fromY?: number; noProc?: boolean; col?: string; /** a share of another blow: no bonuses or crit of its own */ raw?: boolean } = {}) {
+    function hit(e: Enemy, dmg: number, opts: { kb?: number; fromX?: number; fromY?: number; noProc?: boolean; col?: string; /** a share of another blow: no bonuses or crit of its own */ raw?: boolean; /** v54: a small steady touch (a ring, a cloud): no sparks, no knock, its numbers gathered */ soft?: boolean } = {}) {
       if (e.dead || (e.emerge ?? 0) > 0.12) return; // p10 r3: a foe still stepping out of its tell can't be hit
       let d = dmg;
       if (e.k === 'rival') { if (!guardRival(e)) return; d *= late() * (RV.buffK === 'guard' && RV.buffT > 0 ? 0.4 : 1); }
@@ -798,10 +752,11 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (e.d.elite && !opts.raw) d *= 1 + PAS.elite;
       if ((e.rec ?? 0) > 0 && !opts.raw) d *= 1.25; // recovering from its own attack: open
       if ((e.chill ?? 0) > 0 && v('rime') && !opts.raw) d *= 1 + v('rime');
-      const crit = !opts.raw && rnd() < st.crit(); if (crit) d *= 2; const crit0 = crit;
+      const crit = !opts.raw && !opts.soft && rnd() < st.crit(); if (crit) d *= 2; const crit0 = crit;
       if ((e.link ?? 0) > 0 && !opts.noProc) for (const q of [...enemies]) if (q !== e && !q.dead && (q.link ?? 0) > 0) hit(q, d * 0.6, { noProc: true, raw: true, col: opts.col });
       if (e.dead) return;
-      e.hp -= d; e.hitFlash = 0.1;
+      e.hp -= d; if (opts.soft) { e.sd54 = (e.sd54 ?? 0) + d; if (t - (e.numAt ?? -9) > 0.6) { dmgNum(e, e.sd54, false); e.sd54 = 0; } if (e.hp <= 0) kill(e); return; }
+      e.hitFlash = 0.1;
       // p10 r1: a 6 px visual knock away from the source (ease-out over 120 ms) and a short hit-stop on crits
       { const sx0 = opts.fromX ?? P.x, sy0 = opts.fromY ?? P.y, kl = Math.hypot(e.x - sx0, e.y - sy0) || 1; e.kbx = (e.x - sx0) / kl; e.kby = (e.y - sy0) / kl; e.kbT = 0.12; }
       if (crit0 && !opts.noProc && !reduced()) stopT = Math.max(stopT, 0.045);
@@ -818,7 +773,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           for (let i = 0; i < 3; i++) { const n = nearest(from.x, from.y, 200, seen); if (!n) break; seen.add(n); addFx((from.x + n.x) / 2, (from.y + n.y) / 2, 6, '#3fd6f0', 0.2); hit(n, dmg * 0.6, { noProc: true }); from = n; }
         }
         if (h.cls === 'medic') P.hp = Math.min(P.max, P.hp + 1);
-        if (!opts.raw) AR.onHit();
+        if (!opts.raw) { AR.onHit(); LV.onHit(e); }
       }
       if (v('exec') && !e.d.elite && e.hp > 0 && e.hp < e.max * v('exec')) e.hp = 0;
       if (e.hp <= 0) kill(e);
@@ -841,7 +796,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     }
     function kill(e: Enemy) {
       if (o.duel) { if (e.k !== 'rival') { e.dead = true; addFx(e.x, e.y, 40, '#ff8fab', 0.3, true); return; } for (const q of enemies) if (q !== e) q.dead = true; }
-      AR.onKill(); e.dead = true; kills++; lastKill.x = e.x; lastKill.y = e.y;
+      AR.onKill(); LV.onKill(e); e.dead = true; kills++; lastKill.x = e.x; lastKill.y = e.y;
       // p10 r4: the kill moment, an ember burst that rises as the figure shrinks away
       if (fxs.length < 150) for (let i = 0, n = reduced() ? 4 : 12; i < n; i++) { const a2 = -Math.PI / 2 + (rnd() - 0.5) * 2.4, sp = 140 + rnd() * 220; fxs.push({ kind: 'spark', x: e.x, y: e.y - e.d.r * 0.5, r: 3, t: 0, life: 0.3 + rnd() * 0.15, col: i % 3 ? '#ffb35a' : '#fff0c8', vx: Math.cos(a2) * sp, vy: Math.sin(a2) * sp }); }
       if (!reduced()) stopT = Math.max(stopT, e.d.boss ? 0.12 : e.d.mini ? 0.07 : e.d.elite ? 0.045 : 0.03);
@@ -851,10 +806,10 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (o.duel) { shakeIt(8); if (!reduced()) slowT = 0.75; sparks(e.x, e.y - 20, '#ff8fab', 18, 200); addFx(e.x, e.y, 150, '#ff4f7d', 0.5, true); duelWon(); return; }
       if (o.trial) { addFx(e.x, e.y, e.d.r * 1.2, '#9fe9df', 0.3, true); drops.push({ x: e.x, y: e.y, k: 'xp', v: 0, t: 0 }); return; }
       if (law === 'ember' && e.d.elite && !e.d.boss && !e.d.mini) haz.push({ x: e.x, y: e.y, r: 78, t: 1, t0: 1, dmg: e.d.dmg * eDmgCur * 0.8, k: 'blast' });
-      const luck = (1 + v('lucky')) * (1 + PAS.rare);
+      const luck = 1 + PAS.rare;
       drops.push({ x: e.x, y: e.y, k: 'xp', v: e.d.boss ? 25 : e.d.mini ? 12 : e.d.elite ? 4 : 1, t: 0 });
       if (e.d.mini && !o.practice) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0, g: true }); // a mini-guardian always drops ore
-      const oreCh = (h.sp.passive.startsWith('Frozen') && e.stun > 0 ? 1.1 : 1) * (e.d.boss ? 1 : e.d.elite ? 0.05 : 0.003) * (TW.ore ?? 1) * (1 + v('prosp') + PAS.ore) * (o.tutorial && e.d.boss ? 3 : 1);
+      const oreCh = (h.sp.passive.startsWith('Frozen') && e.stun > 0 ? 1.1 : 1) * (e.d.boss ? 1 : e.d.elite ? 0.05 : 0.003) * (TW.ore ?? 1) * (1 + PAS.ore) * (o.tutorial && e.d.boss ? 3 : 1);
       if (e.d.boss && !o.practice) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0, g: true }); // the guardian always drops ore
       else if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < oreCh) drops.push({ x: e.x + 14, y: e.y, k: 'ore', v: 1, t: 0 });
       if (rnd() < 0.015 * (TW.heal ?? 1)) drops.push({ x: e.x - 12, y: e.y, k: 'heal', v: 0.15, t: 0 });
@@ -910,7 +865,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         addFx(P.x, P.y, 44, '#3fd6f0', 0.25, true); P.inv = 0.2; return;
       }
       if (AR.block()) { P.inv = 0.25; return; }
-      if (v('orb') && P.orbT <= 0) { P.orbT = Math.max(1.5, 4 - (v('orb') - 1) * 0.5); addFx(P.x, P.y, 40, '#3f8fd9', 0.3, true); P.inv = 0.2; return; }
+      if (LV.block(src)) { P.inv = 0.25; return; }
       if (PAS.dodge && rnd() < PAS.dodge) { addFx(P.x, P.y - 50, 0, '#bfa6ff', 0.6, false, 'Dodge'); P.inv = 0.2; return; }
       let d = dmg * (1 - st.armor());
       if (src && PAS.reflect) hit(src, dmg * PAS.reflect, { noProc: true });
@@ -921,9 +876,10 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (src) { const a = Math.atan2(P.y - src.y, P.x - src.x); P.x = clamp(P.x + Math.cos(a) * 14, 40, WW - 40); P.y = clamp(P.y + Math.sin(a) * 14, 40, WH - 40); }
       if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });
       if (over_()) { P.hp = Math.max(1, P.hp); return; }
-      if (P.hp > 0) AR.onHurt();
+      if (P.hp > 0) { AR.onHurt(); LV.onHurt(); }
       if (o.trial) P.hp = Math.max(P.hp, P.max * 0.35);
       if (P.hp <= 0) {
+        { const up = LV.onFall(); if (up) { P.hp = P.max * up; P.inv = 2; return; } }
         if ((v('wind') || PAS.revive) && !P.revived) { P.revived = true; P.hp = P.max * (PAS.revive && !v('wind') ? 0.4 : 0.3); P.inv = 2; addFx(P.x, P.y, 120, '#3fd6f0', 0.6, true); return; }
         if ((o.town?.revive ?? 0) > 0 && !shrineUsed) { shrineUsed = true; P.hp = P.max * o.town!.revive!; P.inv = 2; addFx(P.x, P.y, 140, '#3fe6ff', 0.7, true); addFx(P.x, P.y - 90, 0, '#3fe6ff', 2, false, 'The shrine holds you'); return; }
         if (!o.duel && (h.flames ?? 0) >= 5 && !eternal) { eternal = true; P.hp = P.max * 0.5; P.inv = 2; addFx(P.x, P.y, 150, '#ffd27a', 0.8, true); addFx(P.x, P.y - 90, 0, '#ffd27a', 2, false, 'The eternal flame holds'); return; }
@@ -970,7 +926,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       r3?.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom(), enter: false });
       sparks(q.x, q.y - 24, '#3fe6ff', 8, 160); addFx(q.x, q.y, 50, '#bfe9ff', 0.3, true);
       drops.push({ x: q.x, y: q.y, k: 'xp', v: 2, t: 0 }, { x: q.x + 10, y: q.y + 6, k: 'gold', v: Math.round((1 + room / 10) * (o.goldMul ?? 1) * (TW.gold ?? 1)), t: 0 });
-      if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < 0.22 * (TW.ore ?? 1) * (1 + v('prosp') + PAS.ore)) drops.push({ x: q.x - 12, y: q.y, k: 'ore', v: 1, t: 0 });
+      if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < 0.22 * (TW.ore ?? 1) * (1 + PAS.ore)) drops.push({ x: q.x - 12, y: q.y, k: 'ore', v: 1, t: 0 });
     }
     /** A melee arc: every foe (and breakable crystal) within reach and inside the arc takes the hit. */
     function sweepArc(ang: number, half: number, reach: number, dmg: number, kb: number, struck: Set<Enemy>) {
@@ -978,7 +934,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       for (const e of enemies) {
         if (e.dead || struck.has(e)) continue; if (dist2(e, P) > (reach + e.d.r) ** 2) continue;
         let da = Math.atan2(e.y - P.y, e.x - P.x) - ang; da = Math.atan2(Math.sin(da), Math.cos(da));
-        if (Math.abs(da) < half) { struck.add(e); n++; hit(e, dmg, { kb, fromX: P.x, fromY: P.y, col: wcol }); }
+        if (Math.abs(da) < half) { struck.add(e); n++; hit(e, dmg, { kb, fromX: P.x, fromY: P.y, col: wcol }); if (LV.ice && !e.dead) LV.onIce(e); }
       }
       for (const q of [...props]) { if (!((q.hp ?? 0) > 0) || dist2(q, P) > (reach + q.r) ** 2) continue; let da = Math.atan2(q.y - P.y, q.x - P.x) - ang; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) < half) { crystalHit(q, dmg); n++; } }
       return n;
@@ -992,7 +948,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (fxs.length < 160) fxs.push({ kind: 'beam', x: from.x, y: from.y, h: from.h, x2: end.x, y2: end.y, h2: end.h, r: 0, t: 0, life: 0.22, col: wcol });
       if (wall?.hp) crystalHit(wall, dmg); else if (wall) sparks(end.x, end.y, '#8c93a3', 3);
       if (!best) return;
-      hit(best, dmg, { fromX: from.x, fromY: from.y, col: wcol });
+      hit(best, dmg, { fromX: from.x, fromY: from.y, col: wcol }); if (LV.ice && !best.dead) LV.onIce(best);
       const seen = new Set<Enemy>([best]); let at0 = best;
       for (let i = 0; i < chains; i++) {
         const n = nearest(at0.x, at0.y, 220, seen); if (!n) break; seen.add(n);
@@ -1010,6 +966,26 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       heal: n => { P.hp = Math.min(P.max, P.hp + n); }, say: (text, col) => addFx(P.x, P.y - 118, 0, col, 1, false, text),
       wolf: (t, dmg) => { const own = allies.find(a => a.own); if (own) { own.t = t; own.dmg = dmg; } else allies.push({ own: true, x: P.x - 50, y: P.y + 30, fx: 1, fy: 0, ph: 0, age: 0, since: 9, t, a: 2.4, dmg, cd: 0.3, kind: 'wolf' }); },
     }, h.legend);
+    // ---------- v54: the living powers ----------
+    /** the hits a blow leaps on to: Ricochet and a weapon's own */
+    const leaps = () => Math.round(v('glance')) + L54('rico');
+    const LV = livePowers<Enemy>({
+      P, foes: enemies, shots, atk: (): number => P.atk * st.dmg(), area: (): number => st.area(), calm: reduced, k: o.duel ? 0.6 : 1, box: { x0: 44, x1: WW - 44, y0: ROOM_TOP + 6, y1: WH - 44 },
+      hit: (e, d, q) => hit(e, d, q), open: e => (e.emerge ?? 0) <= 0.12 && (e.k !== 'rival' || (RV.shieldT <= 0 && RV.hits <= 0)),
+      shot: (x, y, a, mul, tint, life = 0.9) => {
+        const wave = MELEE.has(h.cls) || life > 1, k: Shot['kind'] = wave ? undefined : h.cls === 'hunter' ? 'arrow' : h.cls === 'scout' ? 'bullet' : h.cls === 'medic' ? 'flask' : h.cls === 'oracle' ? 'orb' : 'bolt', sp2 = wave ? 720 : k === 'flask' ? 520 : 760;
+        if (shots.length < 120) shots.push({ kind: k, ...(wave ? { pow: 'blade' as const } : {}), x: x + Math.cos(a) * 18, y: y + Math.sin(a) * 18, h: 42, h0: 42, life0: life, vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2, r: wave ? 22 : 10, life, dmg: P.atk * st.dmg() * mul, splash: k === 'flask' ? 60 : 0, hit: new Set(), col: wcol, tint, ...flight54() });
+      },
+      turn: (r, dmg) => { let n = 0; for (const s of shots) if (s.foe && s.life > 0 && dist2(s, P) < r * r) { n++; s.foe = false; s.near = false; s.land = false; s.vx *= -1.9; s.vy *= -1.9; s.life = 1.2; s.dmg = dmg; s.hit = new Set(); s.col = '#b9f3ff'; } return n; },
+      heal: n => { P.hp = Math.min(P.max, P.hp + n); }, shake: shakeIt, stop: s => { if (!reduced()) stopT = Math.max(stopT, s); }, sound: k => blow(k), say: (text, col) => addFx(P.x, P.y - 118, 0, col, 1.1, false, text),
+      wolf: (n, dmg) => { let i = 0; for (const a of allies) if (a.pack) { a.t = 1; a.dmg = dmg; i++; } for (; i < n; i++) allies.push({ pack: true, x: P.x + (i % 2 ? 60 : -60), y: P.y + 30, fx: 1, fy: 0, ph: i, age: 0, since: 9, t: 1, a: 2.4 + i * 2.1, dmg, cd: 0.3 + i * 0.2, kind: 'wolf' }); },
+      ghost: (i, dx, dy, a) => !!r3?.ghost(i, dx, dy, a), heroPx: () => r3 ? r3.heroPx : 112,
+    }, lv, val);
+    /** what Wall bounce, Piercing, Ricochet and Ice bolts lend a shot as it leaves */
+    const flight54 = () => { const b = LV.bounce(), p = Math.max(LV.pierce(), b); return { bounce: b, pierce: p, fade: b ? 0.75 : 1, chain: leaps(), ice: LV.ice }; };
+    /** a shot meets a wall or a pillar and still has a bounce left */
+    const reflect = (s: Shot, nx: number, ny: number) => { const d = s.vx * nx + s.vy * ny; if (d < 0) { s.vx -= 2 * d * nx; s.vy -= 2 * d * ny; } s.bounce!--; s.hit!.clear(); s.life = Math.max(s.life, 0.7); LV.onBounce(s.x, s.y, s.h ?? 40); };
+    const flat = flat54(ctx, () => performance.now() / 1000);
     function release(p: Pend, A: number) {
       AR.onAttack(p.tgt && !p.tgt.dead ? Math.atan2(p.tgt.y - P.y, p.tgt.x - P.x) : p.a0);
       for (let rep = 0; rep < p.reps; rep++) {
@@ -1017,39 +993,37 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         const tg = p.tgt && !p.tgt.dead ? p.tgt : nearest(P.x, P.y, 2000);
         const aim: { x: number; y: number } | null = tg ?? (p.crys && (p.crys.hp ?? 0) > 0 ? p.crys : null);
         const a0 = aim ? Math.atan2(aim.y - P.y, aim.x - P.x) : p.a0, extra = st.proj();
-        P.face = a0;
+        P.face = a0; LV.onAttack(a0, MELEE.has(h.cls) || h.cls === 'hacker' || (h.cls === 'scout' && !!tg && Math.hypot(tg.x - P.x, tg.y - P.y) < 150 + tg.d.r));
         if (MELEE.has(h.cls)) {
           // Flanking brands widen the arc; Backbiter adds a back-swing; Glancing sigil sends a shockwave past the reach.
-          const smith = h.cls === 'smith', rr = (smith ? 125 : 145) * MREACH * st.area(), arc = Math.min(Math.PI, ((smith ? 1.3 : 1.0) + extra * 0.3) * (1 + v('flank'))), struck = new Set<Enemy>();
+          const smith = h.cls === 'smith', rr = (smith ? 125 : 145) * MREACH * st.area(), arc = Math.min(Math.PI, ((smith ? 1.3 : 1.0) + extra * 0.3)), struck = new Set<Enemy>();
           const mul = smith ? 1.1 : 0.9, kb = smith ? 8 : 26;
-          let n = sweepArc(a0, arc, rr, A * mul, kb, struck);
-          if (v('rear')) { n += sweepArc(a0 + Math.PI, 0.9, rr, A * mul * v('rear'), kb, struck); if (smith) shock(a0 + Math.PI, rr * 0.8, 0.9); else if (fxs.length < 150) fxs.push({ kind: 'slash', x: P.x, y: P.y - 10, r: rr * 0.85, a: a0 + Math.PI, arc: 0.9, t: 0, life: 0.24, col: wcol }); }
-          if (v('glance')) { let g = Math.round(v('glance'));
+          const n = sweepArc(a0, arc, rr, A * mul, kb, struck);
+          if (leaps()) { let g = leaps(); // a blow leaps past the reach
             for (const e of [...enemies].sort((a, b) => dist2(a, P) - dist2(b, P))) { if (g <= 0) break; if (e.dead || struck.has(e) || dist2(e, P) > (rr + 170) ** 2) continue;
-              g--; struck.add(e); hit(e, A * 0.6, { fromX: P.x, fromY: P.y, col: wcol }); addFx(e.x, e.y, 48, '#ffd27a', 0.3, true); } }
+              g--; struck.add(e); hit(e, A * 0.6, { fromX: P.x, fromY: P.y, col: wcol }); LV.onLeap(P.x, P.y, e.x, e.y); } }
           if (smith) shock(a0, rr, arc);
           else if (fxs.length < 150) fxs.push({ kind: 'slash', x: P.x, y: P.y - 10, r: rr, a: a0, arc, t: 0, life: 0.22, col: wcol });
           P.lunge = 0.14;
           if (n && !reduced()) stopT = Math.max(stopT, smith ? 0.045 : 0.03);
         } else if (h.cls === 'scout' && tg && Math.hypot(tg.x - P.x, tg.y - P.y) < 150 + tg.d.r) {
           // Up close the daggers slash twice, crossing, 0.08 s apart.
-          const half = 0.8 * (1 + v('flank')), struck1 = new Set<Enemy>(), struck2 = new Set<Enemy>();
+          const half = 0.8, struck1 = new Set<Enemy>(), struck2 = new Set<Enemy>();
           const cut = (a: number, set: Set<Enemy>) => { const n = sweepArc(a, half, 125, A * 0.55, 6, set); if (fxs.length < 150) fxs.push({ kind: 'slash', x: P.x, y: P.y - 10, r: 112, a, arc: half, t: 0, life: 0.16, col: wcol }); if (n && !reduced()) stopT = Math.max(stopT, 0.02); };
           cut(a0 + 0.25, struck1); later.push({ t: 0.08, f: () => cut(a0 - 0.25, struck2) });
-          if (v('rear')) later.push({ t: 0.12, f: () => cut(a0 + Math.PI, new Set()) });
           P.lunge = 0.12;
         } else {
           const from = handPos(a0);
           const fire = (a: number, mul: number, src = from) => {
-            if (h.cls === 'hacker') { beam(src, a, A * mul * 0.9, 1 + (h.sp.passive.startsWith('+1 chain') ? 1 : 0) + Math.round(v('glance'))); return; }
+            if (h.cls === 'hacker') { beam(src, a, A * mul * 0.9, 1 + (h.sp.passive.startsWith('+1 chain') ? 1 : 0) + leaps()); return; }
             const k: Shot['kind'] = h.cls === 'hunter' ? 'arrow' : h.cls === 'scout' ? 'bullet' : h.cls === 'medic' ? 'flask' : h.cls === 'oracle' ? 'orb' : 'bolt';
             const sp2 = { hunter: 780, scout: 820, medic: 520, oracle: 600 }[h.cls] ?? 640;
             if (k !== 'flask' && fxs.length < 160) fxs.push({ kind: 'muzzle', x: src.x, y: src.y - (src.h ?? 34), r: k === 'arrow' ? 16 : 20, t: 0, life: 0.06, col: k === 'orb' ? 'violet' : k === 'bolt' ? 'teal' : 'gold' }); // p10 r1: a 50 ms flash where the shot leaves
             // The flask is lobbed to where the target stands and bursts there.
-            const dist = aim ? Math.hypot(aim.x - src.x, aim.y - src.y) : 400, life0 = k === 'flask' ? Math.max(0.25, Math.min(0.95, dist / sp2)) : 0.9;
+            const dist = aim ? Math.hypot(aim.x - src.x, aim.y - src.y) : 400, fl = flight54(), life0 = k === 'flask' ? (fl.pierce ? 1.1 : Math.max(0.25, Math.min(0.95, dist / sp2))) : 0.9;
             shots.push({ kind: k, x: src.x, y: src.y, h: src.h, h0: src.h, life0, land: k === 'flask', vx: Math.cos(a) * sp2, vy: Math.sin(a) * sp2, r: k === 'flask' ? 12 : 9, life: life0,
-              dmg: A * mul * ({ hunter: 1.1, scout: 0.5, medic: 0.8, oracle: 0.6 }[h.cls] ?? 0.9), chain: Math.round(v('glance')),
-              splash: k === 'flask' ? 70 : 0, pierce: 0, hit: new Set(), col: wcol });
+              dmg: A * mul * ({ hunter: 1.1, scout: 0.5, medic: 0.8, oracle: 0.6 }[h.cls] ?? 0.9),
+              splash: k === 'flask' ? 70 : 0, hit: new Set(), col: wcol, ...fl });
           };
           const n = (h.cls === 'scout' ? 2 : 1) + extra, spread = h.cls === 'scout' ? 0.12 : 0.18;
           // aimed from the hand, not the body, so a beam or a bolt runs true to the target
@@ -1068,8 +1042,6 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
             const ex = e2 ? e2.x : src.x + Math.cos(aH) * 420, ey = e2 ? e2.y : src.y + Math.sin(aH) * 420;
             fxs.push({ kind: 'beam', x: src.x, y: src.y, h: src.h, x2: ex + (rnd() - 0.5) * 16, y2: ey + (rnd() - 0.5) * 10, h2: e2 ? 46 : src.h * 0.8, r: 0, t: 0, life: 0.14, col: wcol });
           } });
-          // The oracle's motes already take Flanking brands and Backbiter; for the others they add side and back shots.
-          if (h.cls !== 'oracle') { if (v('flank')) { fire(a0 - Math.PI / 2, v('flank')); fire(a0 + Math.PI / 2, v('flank')); } if (v('rear')) fire(a0 + Math.PI, v('rear')); }
           P.lunge = 0.08;
         }
       }
@@ -1172,13 +1144,15 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const ALLY_FIG: NonNullable<FoePose['fig']> = { x: 0, y: 0, dx: 0, dy: 1, r: 17, act: '', wind: 0, since: 9, charging: false, hit: 0, kx: 0, ky: 0, slump: 0, born: 1, gone: 0, dt: 0, still: false };
     const ALLY_POSE: FoePose = { art: 1, col: 'h188', x: 0, top: 0, w: 60, h: 60, lift: 0, flip: 1, rot: 0, sx: 1, sy: 1, alpha: 1, flash: 0, ring: '#3fe6ff', ringRx: 30, ringRy: 23, ringY: 0, phase: 0, stride: 0, crouch: 0, recoil: 0, breathe: 0, time: 0, fig: ALLY_FIG };
     function drawPowers() {
-      const real = r3 && r3!.hasPow; { const put: Put = real ? PUT : () => {}, gl = r3 ? GLOW : flatGlow; if (r3) pfx.draw(put, gl); AR.draw(gl, put); } // the light needs no models, so it shows while they still load
+      const real = r3 && r3!.hasPow; { const put: Put = real ? PUT : () => {}, gl = r3 ? GLOW : flatGlow; if (r3) { r3.lights.dim = haz.length ? 0.55 : 1; pfx.draw(put, gl); } AR.draw(gl, put); LV.draw(r3 ? r3.lights : flat, gl, put, !!real); } // the light needs no models, so it shows while they still load
       for (const al of allies) {
         const u = Math.min(1, al.age / 0.25, al.t / 0.3);
         if (real && (al.kind === 'bee' || al.kind === 'blade')) { const yaw = Math.atan2(al.fx, al.fy), w = reduced() ? 0 : t * (al.kind === 'bee' ? 9 : 5); if (al.kind === 'bee') PUT('bee', 0xffb02e, al.x, al.y, 62 + 6 * Math.sin(w), 40 * u, yaw, 0, 0.12 * Math.sin(w * 6)); else PUT('blade', lookOf(h.hid, h.sp.kind).hue, al.x, al.y, 50, 74 * u, yaw, Math.PI / 2 - (al.since < 0.25 ? 1.5 * (1 - al.since / 0.25) : 0), 0.2 * Math.sin(w)); continue; }
         const art = al.kind === 'drone' ? 9 : 1;
         if (r3 && r3!.hasFig(art) && (al.kind === 'wolf' || al.kind === 'drone')) {
-          const f = ALLY_FIG, q = ALLY_POSE; q.art = art; q.phase = al.ph; q.stride = al.go ?? 0; q.time = al.age; f.x = al.x; f.y = al.y + 14; f.dx = al.fx; f.dy = al.fy; f.r = al.kind === 'drone' ? 13 : 18; f.act = 'lunge'; f.wind = 0; f.since = al.since; f.born = Math.min(1, al.age / 0.4); f.gone = al.t < 0.35 ? 1 - Math.max(0, al.t) / 0.35 : 0; f.dt = frameDt; f.run = (al.go ?? 0) > 0.6 ? 1 : 0; f.still = reduced(); r3!.foe(al, q); continue;
+          const f = ALLY_FIG, q = ALLY_POSE; q.art = art; q.phase = al.ph; q.stride = al.go ?? 0; q.time = al.age; f.x = al.x; f.y = al.y + 14; f.dx = al.fx; f.dy = al.fy; f.r = al.kind === 'drone' ? 13 : 18; f.act = 'lunge'; f.wind = 0; f.since = al.since; f.born = Math.min(1, al.age / 0.4); f.gone = al.t < 0.35 ? 1 - Math.max(0, al.t) / 0.35 : 0; f.dt = frameDt; f.run = (al.go ?? 0) > 0.6 ? 1 : 0; f.still = reduced(); q.flash = al.pack ? 0.42 : 0; r3!.foe(al, q);
+          if (al.pack) { const D = r3!.lights; D.at(K54.glow, 0x2fb8ff, al.x, al.y + 14, 20, 46, 0.85 * u); D.on(K54.glow, 0x7fe6ff, al.x, al.y + 14, 48, 0.55 * u); if ((al.go ?? 0) > 0.3) D.line(K54.streak, 0x7fe6ff, al.x - al.fx * 86, al.y + 14 - al.fy * 86, 22, al.x, al.y + 14, 24, 20, 0.8 * u); }
+          continue;
         }
         at(al.x, al.y); ctx.fillStyle = al.kind === 'bee' ? '#ffd36b' : al.kind === 'drone' ? '#cfd8e6' : '#9aa7b8'; ctx.beginPath(); ctx.arc(al.x, al.y, al.kind === 'bee' ? 7 : 14, 0, 7); ctx.fill(); ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 2; ctx.stroke();
       }
@@ -1252,88 +1226,71 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     // ---------- level-up ----------
     function levelUp() {
       blow('item'); level++; xp -= need; need = Math.round(5 + 4 * Math.pow(level, 1.3));
-      if (v('hearty')) P.hp = Math.min(P.max, P.hp + P.max * v('hearty'));
+      { const more = (100 + 4 * h.power) * h.hpMul * o.hero.startHp * GROW54.hp * maxMul; P.max += more; P.hp += more; } // v54: each level makes the hero a little tougher by itself
       stopT = reduced() ? 0 : 0.3;
       pendingOffer++;
       addFx(P.x, P.y - 30, 150, '#ffd27a', 0.5, true); addFx(P.x, P.y - 30, 90, '#fff4c2', 0.35, true);
       // Every level-up pulls in all the loot on screen, so the player never has to fight their way to it.
       for (const d of drops) if (d.x > cam.x - 40 && d.x < cam.x + VW + 40 && d.y > cam.y - 40 && d.y < cam.y + VH + 40) d.t = -1;
     }
-    // v13 fair draws: the first offer holds a damage card and one that suits the hero; owned cards come up twice as often;
+    // Fair draws: the first offer holds a power that suits the hero; powers you carry and the other half of a pair come up twice as often;
     // after three offers with nothing Rare or better the next one has one; one free reroll a floor.
-    const CLASS_CARD: Record<string, string> = { smith: 'reach', warden: 'thorns', hunter: 'keen', scout: 'quick', medic: 'regen', hacker: 'spark', oracle: 'shards' };
     let shrineUsed = false, eternal = false; // each works once a run
     let picksN = 0, dry = 0, freeReroll = 1 + (o.town?.rerolls ?? 0);
-    const rollR = (min = 0) => { const tot = RAR.slice(min).reduce((a, b) => a + b.w, 0); let x = rnd() * tot, r = min; for (; r < 3; r++) { if (x < RAR[r].w) break; x -= RAR[r].w; } return r; };
-    const canTake = (c: Card) => (lv[c.id] ?? 0) < 5 && !(c.id === 'wind' && v('wind'));
-    const wpick = (skip: Card[]) => { const pool = CARDS.filter(c => canTake(c) && !skip.includes(c)); if (!pool.length) return null;
-      const tot = pool.reduce((a, c) => a + (lv[c.id] ? 2 : 1), 0); let x = rnd() * tot; for (const c of pool) { x -= lv[c.id] ? 2 : 1; if (x < 0) return c; } return pool[0]; };
-    const iconOf = (c: Card) => {
-      const ix = c.pic ?? CARDS.indexOf(c), cell = ix % 16, sheet = c.pic !== undefined ? '/img/v40/powers3.webp?v=1' : o.iconArt ? o.iconArt(ix < 16 ? 1 : 2) : '';
-      return sheet ? `<span class="hr-ic" aria-hidden="true" style="background-image:url(${sheet});background-position:${(cell % 4) * 100 / 3}% ${Math.floor(cell / 4) * 100 / 3}%"></span>` : ''; };
-    // An owned power shows what changes: "15% → 30%".
-    const cardText = (c: Card, add: number) => { const now = v(c.id), nu = c.text(now + add); if (!lv[c.id]) return nu;
-      const re = /\d+(?:\.\d+)?%?/, a = c.text(now).match(re), b = nu.match(re); return a && b && a[0] !== b[0] ? nu.replace(b[0], `${a[0]} → ${b[0]}`) : nu; };
+    /** the painted card, over today's icon until it is there */
+    const iconOf = powerPic;
+    /** the other half of a pair is already in hand: the card says what the two make */
+    const pairOf = (c: Power54) => c.pair && lv[c.pair.with] ? `<u class="hr-pair">${c.pair.line}</u>` : '';
     // What this run already carries, as small pictures with their level.
-    const carried = () => { const own = CARDS.filter(c => lv[c.id]); return own.length ? `<ul class="hr-have" aria-label="Powers you carry">${own.map(c => `<li>${iconOf(c)}<b>${lv[c.id]}</b><span class="tn-name">${c.name}, level ${lv[c.id]}</span></li>`).join('')}</ul>` : ''; };
-    const dots = (now: number) => `${'●'.repeat(Math.min(5, now + 1))}${'○'.repeat(Math.max(0, 4 - now))}`;
-    function applyCard(c: Card, add: number) {
-      lv[c.id] = (lv[c.id] ?? 0) + 1; val[c.id] = v(c.id) + add; picks.push(c.id); sidePowers();
-      if (c.id === 'hide') { const k = P.hp / P.max; P.max = (100 + 4 * h.power) * h.hpMul * o.hero.startHp * (1 + v('hide')) * maxMul; P.hp = P.max * k; }
-    }
+    const carried = () => { const own = POWERS54.filter(c => lv[c.id]); return own.length ? `<ul class="hr-have" aria-label="Powers you carry">${own.map(c => `<li>${iconOf(c)}<b>${lv[c.id]}</b><span class="tn-name">${c.name}, level ${lv[c.id]}</span></li>`).join('')}</ul>` : ''; };
+    function applyCard(c: Power54) { lv[c.id] = L54(c.id) + 1; picks.push(c.id); sidePowers(); }
+    let forced: Power54[] = [], still = 0;
     function offer() {
       if (ended) return;
       paused = true;
       if (!fontsOk) { fontsReady.then(() => { if (!ended) offer(); }); return; }
       jId = -1; jdx = jdy = 0; joy.hidden = true; const openedAt = performance.now();
-      const close = () => { over.hidden = true; over.innerHTML = ''; paused = false; restOffer = false; brokerOffer = false; last = performance.now(); };
+      const close = () => { over.hidden = true; over.innerHTML = ''; over.onclick = null; over.classList.remove('pk-gold'); paused = false; restOffer = false; brokerOffer = false; last = performance.now(); };
       const early = () => performance.now() - openedAt < 300;
-      over.hidden = false; clearSay = null;
+      over.hidden = false; clearSay = null; rnameEl.hidden = true;
       if (restOffer) {
         // The forge spirit: rest, or temper a power you already carry by one level.
-        const owned = CARDS.filter(c => lv[c.id] && canTake(c)), up = owned.length ? owned[Math.floor(rnd() * owned.length)] : wpick([]);
-        const add = up ? up.base * RAR[1].m : 0, now = up ? lv[up.id] ?? 0 : 0;
+        const owned = POWERS54.filter(c => lv[c.id] && lv[c.id] < c.max), up = owned.length ? owned[Math.floor(rnd() * owned.length)] : pickPower(rnd, lv, [], rollRarity(rnd)), now = up ? L54(up.id) : 0;
         // Below 80% health the spirit offers a rest; at or above it, more max health instead.
         const hurtNow = P.hp < P.max * 0.8;
-        over.innerHTML = `<div class="hr-cards"><h2>The forge spirit</h2><p>${hurtNow ? 'Rest here, or temper a power you carry.' : 'Harden your body, or temper a power you carry.'}</p><div class="hr-row">
-          <button class="hr-card r0 hr-heal" style="--fc:${FAM_COL.Ward}"><small>${hurtNow ? 'Rest' : 'Harden'}</small><b>${hurtNow ? 'Heal 40%' : '+10% max health'}</b><span>${hurtNow ? 'Get back 40% of your max health.' : 'Your max health rises by 10% for this run.'}</span></button>
-          ${up ? `<button class="hr-card r1 hr-up" style="--fc:${FAM_COL[up.fam]}">${iconOf(up)}<small>${up.fam}</small><b>${up.name}</b><span>${cardText(up, add)}</span><em>${now ? `Level ${now + 1}` : 'New power'}</em><i>${dots(now)}</i></button>` : ''}</div></div>`;
+        over.innerHTML = `<div class="hr-cards pk-all"><h2>The forge spirit</h2><p>${hurtNow ? 'Rest here, or temper a power you carry.' : 'Harden your body, or temper a power you carry.'}</p><div class="hr-row pk-row two">
+          <button class="hr-card pk set r0 hr-heal"><span class="pk-win"><img class="pk-pic" src="/img/v54/pw/${hurtNow ? 'rest' : 'harden'}.webp?v=1" alt=""></span><span class="pk-say"><em>${hurtNow ? 'Rest' : 'Harden'}</em><b>${hurtNow ? 'Heal 40%' : 'A tougher body'}</b><span class="pk-line">${hurtNow ? 'Sit by the fire and get back 40% of your health.' : 'The fire hardens you: a tenth more health for this run.'}</span></span></button>
+          ${up ? cardHTML(up, 1, now, pairOf(up), 'hr-up set') : ''}</div></div>`;
         over.querySelector('.hr-heal')!.addEventListener('click', () => { if (early()) return;
           if (hurtNow) P.hp = Math.min(P.max, P.hp + P.max * 0.4 * (1 + (o.town?.spiritHeal ?? 0))); else { maxMul *= 1.1; const add2 = P.max * 0.1; P.max += add2; P.hp += add2; }
           addFx(P.x, P.y - 40, 90, '#7ee0a8', 0.6, true); close(); });
-        over.querySelector('.hr-up')?.addEventListener('click', () => { if (early() || !up) return; applyCard(up, add); close(); });
-        requestAnimationFrame(() => over.querySelector<HTMLElement>('.hr-card')?.focus());
+        over.querySelector('.hr-up')?.addEventListener('click', () => { if (early() || !up) return; applyCard(up); close(); });
+        focusOffer(over);
         return;
       }
-      let rolled: { c: Card; r: number }[] = [];
-      if (brokerOffer) {
-        // The broker deals only Epic or rift-touched powers, two of them.
-        const chosen: Card[] = []; while (chosen.length < 2) { const c = wpick(chosen); if (!c) break; chosen.push(c); }
-        rolled = chosen.map(c => ({ c, r: rollR(2) }));
-      } else {
-        const chosen: Card[] = [];
-        if (picksN === 0) for (const id of ['whet', CLASS_CARD[h.cls] ?? 'quick']) { const c = CARDS.find(x => x.id === id)!; if (canTake(c) && !chosen.includes(c)) chosen.push(c); }
-        while (chosen.length < 3) { const c = wpick(chosen); if (!c) break; chosen.push(c); }
-        chosen.sort(() => rnd() - 0.5);
-        rolled = chosen.map(c => ({ c, r: rollR() }));
-        if (dry >= 3 && rolled.length && !rolled.some(x => x.r >= 1)) rolled[Math.floor(rnd() * rolled.length)].r = rollR(1);
+      const rolled: Power54[] = [], add = (min: R54 = 0) => { const c = pickPower(rnd, lv, rolled, rollRarity(rnd, min), min); if (c) rolled.push(c); return !!c; };
+      if (forced.length) rolled.push(...forced.splice(0)); else if (brokerOffer) { if (add(2)) add(2); } // the broker deals only Mythic or Legendary powers, two of them
+      else {
+        const first = picksN === 0 && !lv[FIRST54[h.cls]] ? BY54[FIRST54[h.cls]] : undefined; if (first) rolled.push(first);
+        while (rolled.length < 3 && add(dry >= 3 && rolled.length === 0 ? 1 : 0)) { /* three cards */ }
+        rolled.sort(() => rnd() - 0.5);
       }
+      if (!rolled.length) { P.hp = Math.min(P.max, P.hp + P.max * 0.25); addFx(P.x, P.y - 118, 0, '#7ee0a8', 1.2, false, 'Every power is yours'); close(); return; }
       const canRe = !brokerOffer && (freeReroll > 0 || rerolls > 0);
-      over.innerHTML = `<div class="hr-cards"><h2>${brokerOffer ? 'The pale broker' : `Level ${level}`}</h2><p>${brokerOffer ? 'He trades power for blood: 15% of your max health.' : 'Pick one. It lasts this run.'}</p><div class="hr-row">${rolled.map(({ c, r }, i) => {
-        const now = lv[c.id] ?? 0, add = c.base * RAR[r].m;
-        return `<button class="hr-card r${r}" data-i="${i}" style="--fc:${FAM_COL[c.fam]}"><kbd aria-hidden="true">${i + 1}</kbd>${iconOf(c)}<small>${c.fam}</small><b>${c.name}</b><span>${cardText(c, add)}</span><em>${RAR[r].n}</em><i>${dots(now)}</i></button>`;
-      }).join('')}</div>${brokerOffer ? '<button class="btn ghost hr-walk">Walk past</button>' : ''}${canRe ? `<button class="btn ghost sm hr-reroll">${brokerOffer ? '' : `Reroll, ${freeReroll + rerolls} free left`}</button>` : ''}${carried()}</div>`;
+      over.innerHTML = `<div class="hr-cards pk-all"><h2>${brokerOffer ? 'The pale broker' : `Level ${level}`}</h2><p>${brokerOffer ? 'He trades power for blood: 15% of your max health.' : 'Pick one. It lasts this run.'}</p><div class="hr-row pk-row ${rolled.length === 2 ? 'two' : ''}">${rolled.map((c, i) => cardHTML(c, i, L54(c.id), pairOf(c))).join('')}</div>${brokerOffer ? '<button class="btn ghost hr-walk">Walk past</button>' : ''}${canRe ? `<button class="btn ghost sm hr-reroll">${brokerOffer ? '' : `Reroll, ${freeReroll + rerolls} free left`}</button>` : ''}${carried()}</div>`;
+      let taken = false; const reels = spin(over.querySelector<HTMLElement>('.pk-row')!, rolled, reduced(), () => focusOffer(over)), broker = brokerOffer;
+      over.onclick = e => { if (!over.querySelector('.pk-row.spinning')) return; if (!early() && !(e.target as Element).closest('.hr-reroll, .hr-walk')) reels.skip(); };
       over.querySelectorAll<HTMLButtonElement>('.hr-card').forEach(b => b.onclick = () => {
-        if (early()) return;
-        const { c, r } = rolled[+b.dataset.i!];
-        applyCard(c, c.base * RAR[r].m);
-        if (brokerOffer) { maxMul *= 0.85; P.max *= 0.85; P.hp = Math.min(P.hp, P.max); addFx(P.x, P.y - 40, 0, '#b48cff', 1.2, false, '-15% health'); }
-        else { picksN++; dry = rolled.some(x => x.r >= 1) ? 0 : dry + 1; }
-        close();
+        if (early() || taken || !reels.done()) return; taken = true;
+        chosen(b, reduced(), () => {
+          if (ended) return; applyCard(rolled[+b.dataset.i!]);
+          if (broker) { maxMul *= 0.85; P.max *= 0.85; P.hp = Math.min(P.hp, P.max); addFx(P.x, P.y - 40, 0, '#b48cff', 1.2, false, '-15% health'); }
+          else { picksN++; dry = rolled.some(x => x.r >= 1) ? 0 : dry + 1; }
+          close();
+        });
       });
-      over.querySelector('.hr-walk')?.addEventListener('click', () => { if (early()) return; close(); });
-      over.querySelector('.hr-reroll')?.addEventListener('click', () => { if (freeReroll > 0) freeReroll--; else rerolls--; offer(); });
-      requestAnimationFrame(() => over.querySelector<HTMLElement>('.hr-card')?.focus());
+      over.querySelector('.hr-walk')?.addEventListener('click', () => { if (early() || taken) return; reels.skip(); close(); });
+      over.querySelector('.hr-reroll')?.addEventListener('click', () => { if (taken) return; reels.skip(); over.classList.remove('pk-gold'); if (freeReroll > 0) freeReroll--; else rerolls--; offer(); });
     }
     if (h.sp.passive.startsWith('One free card reroll')) rerolls++;
 
@@ -1345,7 +1302,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         over.hidden = false;
         over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.trial ? h.sp.text : `${WAVE} ${Math.min(LAST, room)}${EN ? '' : ` of ${LAST}`}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.`}</p>
           <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">${o.duel ? 'Give up' : o.trial ? 'Done' : 'Leave with loot'}</button>
-          <button class="hr-snd" type="button" aria-pressed="${!isMuted()}">${sndText()}</button>${carried()}</div>`;
+          <button class="hr-snd" type="button" aria-pressed="${!isMuted()}">${sndText()}</button>${carried()}${o.duel || o.trial ? '' : `<p class="hr-grow">${GROW54_LINE}</p>`}</div>`;
         over.querySelector<HTMLButtonElement>('.hr-snd')!.onclick = e => { setMuted(!isMuted()); const b = e.currentTarget as HTMLElement; b.textContent = sndText(); b.setAttribute('aria-pressed', String(!isMuted())); };
         over.querySelector('#hr-resume')!.addEventListener('click', () => togglePause());
         // leaving ends a paid run: the first tap says what that means, the second one leaves
@@ -1360,7 +1317,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const GI: Record<string, HTMLImageElement> = {}; for (const k of ['ore', 'gold', 'heart', 'key']) { const i = new Image(); i.src = `/img/v44/r-${k}.webp?v=1`; GI[k] = i; }
     function gain(k: string, n: number, name: string, col: string) { const g = gains.find(x => x.k === k); if (g) { g.n += n; g.t = Math.min(g.t, 0.12); } else { gains.push({ k, n, name, col, t: 0 }); if (gains.length > 3) gains.shift(); } }
     function collect(d: Drop) {
-      if (d.k === 'xp') { xp += d.v * st.xp() * (TW.xp ?? 1) * (P.buffK === 'pull' ? 1.25 : 1); }
+      if (d.k === 'xp') { xp += d.v * (TW.xp ?? 1) * (P.buffK === 'pull' ? 1.25 : 1); LV.onGem(); }
       else if (d.k === 'ore') { ore++; if (d.g) oreRooms++; gain('ore', 1, 'ore', '#ffc46a'); }
       else if (d.k === 'gold') { bankGold += d.v; gain('gold', d.v, 'gold', '#ffd76a'); coinFly(d.x, d.y); }
       else if (d.k === 'heal') P.hp = Math.min(P.max, P.hp + P.max * d.v * (1 + PAS.heal));
@@ -1402,7 +1359,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const frozen = (globalThis as { __run?: { freeze?: boolean } }).__run?.freeze === true;
       frameDt = ended || paused || frozen ? 0 : dt;
       if (!paused && !ended && dt > 0 && !frozen) update(dt);
-      draw();
+      if (!paused || !(still++ % 4)) draw(); // under a menu the hall is drawn at a quarter of the rate, so the reels run smoothly
       requestAnimationFrame(step);
     };
 
@@ -1434,7 +1391,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const intro = introT > 0 && (WH > H || r3 !== null) && !reduced() ? enemies.find(e => (e.d.boss || e.d.mini) && !e.dead) : undefined;
       if (r3) { r3.frame(intro ? intro.y + 120 : P.y + P.my * lead, dt, camSnap, vbox); camSnap = false; cam.x = vbox.x; cam.y = vbox.y; VW = vbox.w; VH = vbox.h; }
       else { cam.x += (camT(P.x + P.mx * lead, W, WW) - cam.x) * Math.min(1, dt * 6); cam.y += (camT(intro ? intro.y + H * 0.1 : P.y + P.my * lead, H, WH, true) - cam.y) * Math.min(1, dt * (intro ? 4 : 6)); }
-      P.inv -= dt; P.spT -= dt; P.buffT -= dt; P.shieldT -= dt; P.orbT -= dt;
+      P.inv -= dt; P.spT -= dt; P.buffT -= dt; P.shieldT -= dt;
       if (P.buffT <= 0) P.buffK = '';
       if (v('regen')) P.hp = Math.min(P.max, P.hp + P.max * v('regen') * dt);
       if (P.hotT > 0) { P.hp = Math.min(P.max, P.hp + P.hot * Math.min(dt, P.hotT) / P.hotL); P.hotT -= dt; }
@@ -1463,7 +1420,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         else { pend.t -= dt; if (pend.t <= 0) { const p0 = pend; pend = null; release(p0, A); } }
       }
       // Melee heroes only swing when a foe is within reach (or the shockwave's); shooters fire at any foe in sight.
-      else if (P.atkT <= 0 && (tgt || crys) && !P.moving && !(MELEE.has(h.cls) && Math.sqrt(dist2((tgt ?? crys)!, P)) > (h.cls === 'smith' ? 125 : 145) * MREACH * st.area() + (tgt ? tgt.d.r : 30) + (v('glance') && tgt ? 170 : 30))) {
+      else if (P.atkT <= 0 && (tgt || crys) && !P.moving && !(MELEE.has(h.cls) && Math.sqrt(dist2((tgt ?? crys)!, P)) > (h.cls === 'smith' ? 125 : 145) * MREACH * st.area() + (tgt ? tgt.d.r : 30) + (leaps() && tgt ? 170 : 30))) {
         const aim = tgt ?? crys!, a0 = Math.atan2(aim.y - P.y, aim.x - P.x);
         P.face = a0; atkFlag = true; P.atkT = ATK_GAP[h.cls] ?? 0.8;
         pend = { t: reduced() ? 0.06 : Math.min(0.3, r3?.heroStrike ?? rig?.strikeAt ?? 0.12), a0, tgt, crys, reps: P.buffK === 'dmg' && h.sp.v === 2 ? 2 : 1 };
@@ -1473,25 +1430,19 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const nm = (h.cls === 'oracle' ? 2 + st.proj() : 0), ns = Math.round(v('shards'));
       // v16: the motes hit a little softer (0.55) now that the oracle's staff also casts bolts.
       for (let i = 0; i < nm; i++) { const a = t * 3 + i * Math.PI * 2 / nm; motes.push({ x: P.x + Math.cos(a) * 95 * st.area(), y: P.y + Math.sin(a) * 95 * st.area(), dmg: A * 0.55 }); }
-      if (h.cls === 'oracle') {
-        // The oracle's motes take the attack powers: two flanking motes, one turning the other way, hits that arc on.
-        if (v('flank')) for (let i = 0; i < 2; i++) { const a = t * 3 + Math.PI / 2 + i * Math.PI; motes.push({ x: P.x + Math.cos(a) * 125 * st.area(), y: P.y + Math.sin(a) * 125 * st.area(), dmg: A * 0.7 * v('flank') }); }
-        if (v('rear')) { const a = -t * 3.4; motes.push({ x: P.x + Math.cos(a) * 70 * st.area(), y: P.y + Math.sin(a) * 70 * st.area(), dmg: A * 0.7 * v('rear') }); }
-      }
       for (let i = 0; i < ns; i++) { const a = -t * 2.4 + i * Math.PI * 2 / ns; motes.push({ x: P.x + Math.cos(a) * 140, y: P.y + Math.sin(a) * 140, dmg: P.atk * 0.4 * st.dmg() }); }
-      for (const m of motes) for (const e of enemies) if (!e.dead && e.hitCd <= 0 && dist2(e, m) < (e.d.r + 16) ** 2) { e.hitCd = 0.45; hit(e, m.dmg);
-        if (h.cls === 'oracle' && v('glance')) { const seen = new Set([e]); let from = e; for (let i = 0; i < Math.round(v('glance')); i++) { const nx = nearest(from.x, from.y, 220, seen); if (!nx) break; seen.add(nx); addFx((from.x + nx.x) / 2, (from.y + nx.y) / 2, 6, '#bfa6ff', 0.2); hit(nx, m.dmg * 0.6, { noProc: true }); from = nx; } } }
+      for (const m of motes) for (const e of enemies) if (!e.dead && e.hitCd <= 0 && dist2(e, m) < (e.d.r + 16) ** 2) { e.hitCd = 0.45; hit(e, m.dmg); if (LV.ice && !e.dead) LV.onIce(e);
+        if (h.cls === 'oracle' && leaps()) { const seen = new Set([e]); let from = e; for (let i = 0; i < leaps(); i++) { const nx = nearest(from.x, from.y, 220, seen); if (!nx) break; seen.add(nx); LV.onLeap(from.x, from.y, nx.x, nx.y); hit(nx, m.dmg * 0.6, { noProc: true }); from = nx; } } }
       (P as unknown as { motes: typeof motes }).motes = motes;
       // timed powers
-      if (v('nova')) { P.novaT -= dt; if (P.novaT <= 0) { P.novaT = 6; for (const e of enemies) if (dist2(e, P) < 170 * 170 * st.area()) hit(e, P.atk * v('nova') * st.dmg()); addFx(P.x, P.y, 170 * Math.sqrt(st.area()), '#14a596', 0.4, true); } }
-      if (v('thunder')) { P.thunderT -= dt; if (P.thunderT <= 0 && enemies.length) { P.thunderT = 3; const up = enemies.filter(q => !q.dead), e = up[Math.floor(rnd() * up.length)]; if (e) { hit(e, P.atk * v('thunder') * st.dmg()); addFx(e.x, e.y, 46, '#bfe9ff', 0.3, true); fxs.push({ kind: 'bolt', x: e.x, y: e.y, r: 0, t: 0, life: 0.22, col: '#dff4ff' }); } } }
-      if (v('ember') || P.buffK === 'trail') { P.emberT -= dt; if (P.emberT <= 0) { P.emberT = 0.3; zones.push({ x: P.x + (rnd() - 0.5) * 10, y: P.y + 18, r: h.sp.kind === 'zone' && tier >= 2 && P.buffK === 'trail' ? 50 : 40, dps: P.atk * (v('ember') + (P.buffK === 'trail' ? h.sp.v * st.spMul() : 0)), t: 2.5, t0: 2.5, fire: true }); } }
+      if (P.buffK === 'trail') { P.emberT -= dt; if (P.emberT <= 0) { P.emberT = 0.3; zones.push({ x: P.x + (rnd() - 0.5) * 10, y: P.y + 18, r: h.sp.kind === 'zone' && tier >= 2 ? 50 : 40, dps: P.atk * h.sp.v * st.spMul(), t: 2.5, t0: 2.5, fire: true }); } }
 
       // a harpoon reels its catch in; stitched foes share a wound
       for (const e of enemies) { if ((e.link ?? 0) > 0) e.link! -= dt; if ((e.drag ?? 0) > 0 && !e.dead) { e.drag! -= dt; const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1; if (d > 95) { const q = Math.min(d - 95, 900 * dt); e.x += dx / d * q; e.y += dy / d * q; } if (fxs.length < 150) fxs.push({ kind: 'beam', x: P.x, y: P.y, h: 44, x2: e.x, y2: e.y, h2: 40, r: 0, t: 0, life: 0.05, col: hids }); } }
       if (enemies.some(e => (e.link ?? 0) > 0) && (threadT -= dt) <= 0) { threadT = 0.12; const on = enemies.filter(e => !e.dead && (e.link ?? 0) > 0); for (let i = 1; i < on.length && fxs.length < 150; i++) fxs.push({ kind: 'beam', x: on[i - 1].x, y: on[i - 1].y, h: 44, x2: on[i].x, y2: on[i].y, h2: 44, r: 0, t: 0, life: 0.16, col: hids }); }
       // allies from superpowers
-      pfx.tick(dt); AR.tick(dt, introT <= 0 && !ended && enemies.some(e => !e.dead));
+      { const fight = introT <= 0 && !ended && enemies.some(e => !e.dead); pfx.tick(dt); AR.tick(dt, fight); LV.tick(dt, fight); }
+      const dtF = dt * LV.foeTime(); // v54, Slow time: foes and what they throw run on this clock
       if (shieldEnds && P.shieldT <= 0 && P.shieldHits <= 0) { shieldEnds = false; const A2 = P.atk * st.spMul() * 2.5, R2 = 190 * st.area(); pfx.wall(P, 'ice', R2, 90, lookOf(h.hid, h.sp.kind).hue, 0.6); for (const e of [...enemies]) if (!e.dead && dist2(e, P) < R2 * R2) hit(e, A2, { kb: 30, col: hids }); shakeIt(5); }
       for (const al of allies) {
         al.t -= dt; al.a += dt * 2; al.cd -= dt; al.age += dt; al.since += dt;
@@ -1522,7 +1473,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
 
       // The guardians' marked spots: falling rock, crystal breaking up through the floor, a body coming up under it.
       for (let i = haz.length - 1; i >= 0; i--) {
-        const z = haz[i]; z.t -= dt; if (z.t > 0) continue; haz.splice(i, 1);
+        const z = haz[i]; z.t -= dtF; if (z.t > 0) continue; haz.splice(i, 1);
         if (dist2(z, P) < (z.r + P.r * 0.35) ** 2 && z.dmg > 0) hurt(z.dmg, undefined, 'A marked spot got you. Leave the red mark before it fills.');
         if (z.k !== 'blast' && in3d()) gfx.crag(z.x, z.y, z.r, (z.x * 7 + z.y * 3) % 6.28);
         else if (z.k !== 'blast' && fxs.length < 170) fxs.push({ kind: 'crag', x: z.x, y: z.y, r: z.r, a: (z.x * 7 + z.y * 3) % 6.28, t: 0, life: z.k === 'crag' ? 0.75 : 0.55, col: '#a86bff' });
@@ -1537,33 +1488,35 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const splash = (s: Shot, first: Enemy | null) => { if (s.foe) { if (dist2(s, P) < s.splash! ** 2) hurt(s.dmg * 0.8); } else for (const o2 of enemies) if (o2 !== first && !o2.dead && dist2(o2, s) < s.splash! ** 2) hit(o2, s.dmg * 0.6, { noProc: true, col: s.col }); addFx(s.x, s.y, s.splash!, s.col, 0.25, true); sparks(s.x, s.y, s.col, 5, 80); };
       for (const s of shots) {
         if (law === 'verge' && s.foe && !s.land && s.life > 2.8) { const sp = Math.hypot(s.vx, s.vy), a = Math.atan2(s.vy, s.vx), w = Math.atan2(P.y - s.y, P.x - s.x) - a, b = a + clamp(Math.atan2(Math.sin(w), Math.cos(w)), -0.6 * dt, 0.6 * dt); s.vx = Math.cos(b) * sp; s.vy = Math.sin(b) * sp; } // the Hollow law
-        s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+        { const d1 = s.foe ? dtF : dt; s.x += s.vx * d1; s.y += s.vy * d1; s.life -= d1; }
+        if (s.bounce && !s.foe && s.life > 0) { if (s.x < 44) { s.x = 44; reflect(s, 1, 0); } else if (s.x > WW - 44) { s.x = WW - 44; reflect(s, -1, 0); } else if (s.y < ROOM_TOP + 6) { s.y = ROOM_TOP + 6; reflect(s, 0, 1); } else if (s.y > WH - 44) { s.y = WH - 44; reflect(s, 0, -1); } }
         // The flask flies in an arc and bursts where it lands; other shots ease down to chest height of the foes.
         if (s.kind === 'flask' && s.life0) { const k = Math.min(1, 1 - s.life / s.life0); s.h = s.h0! * (1 - k) + 18 * k + Math.sin(Math.PI * k) * 70; if (s.life <= 0 && s.land) { s.land = false; splash(s, null); } }
         else if (s.h !== undefined && s.h0 !== undefined) s.h += (46 - s.h) * Math.min(1, dt * 4);
         // In the delve, pillars and cover blocks stop shots from both sides; a crystal in a crystal cave takes the hit.
         if (props.length) { let blocked: Prop | null = null; for (const q of props) if (q.block && dist2(s, q) < (q.r * 0.85) ** 2) { blocked = q; break; }
-          if (blocked) { s.life = 0; if (!s.foe && blocked.hp) crystalHit(blocked, s.dmg); else if (fxs.length < 140) fxs.push({ kind: 'dust', x: s.x, y: s.y, r: 8, t: 0, life: 0.3, col: '#8c93a3', vx: -s.vx * 0.1, vy: -s.vy * 0.1 }); if (s.land) { s.land = false; splash(s, null); } continue; } }
+          if (blocked && s.bounce && !s.foe) { if (blocked.hp) crystalHit(blocked, s.dmg); const l = Math.sqrt(dist2(s, blocked)) || 1, nx = (s.x - blocked.x) / l, ny = (s.y - blocked.y) / l; s.x = blocked.x + nx * blocked.r * 0.87; s.y = blocked.y + ny * blocked.r * 0.87; reflect(s, nx, ny); }
+          else if (blocked) { s.life = 0; if (!s.foe && blocked.hp) crystalHit(blocked, s.dmg); else if (fxs.length < 140) fxs.push({ kind: 'dust', x: s.x, y: s.y, r: 8, t: 0, life: 0.3, col: '#8c93a3', vx: -s.vx * 0.1, vy: -s.vy * 0.1 }); if (s.land) { s.land = false; splash(s, null); } continue; } }
         if (s.foe) { if (dist2(s, P) < (P.r + s.r) ** 2) { const had = P.hp; hurt(s.dmg); if (law === 'salt' && P.hp < had) P.slowT = Math.max(P.slowT, 0.9); if (s.land) { s.land = false; addFx(s.x, s.y, s.splash!, s.col, 0.25, true); } if (!s.pierce) s.life = 0; s.near = false; } else { const q = dist2(s, P), R = P.r + s.r + 26; if (q < R * R) s.near = true; else if (s.near) { s.near = false; closeCall(); } } continue; }
         for (const e of enemies) {
           if (e.dead || s.hit!.has(e) || dist2(s, e) > (s.r + e.d.r) ** 2) continue;
-          s.hit!.add(e); hit(e, s.dmg, { fromX: s.x - s.vx * 0.05, fromY: s.y - s.vy * 0.05, col: s.col });
+          s.hit!.add(e); hit(e, s.dmg, { fromX: s.x - s.vx * 0.05, fromY: s.y - s.vy * 0.05, col: s.col }); if (s.ice && !e.dead) LV.onIce(e);
           if (s.pow === 'harpoon' && !e.dead && !e.d.boss && !e.d.mini && e.k !== 'rival') { e.drag = 0.45; e.stun = Math.max(e.stun, 0.8); }
           // A small flash where it lands, in the weapon's colour.
           if (fxs.length < 150) addFx(s.x, s.y, 22, s.col, 0.14, true);
           if (s.splash) { s.land = false; splash(s, e); }
-          if (s.chain && s.chain > 0) { const n = nearest(e.x, e.y, 220, s.hit); if (n) { const a = Math.atan2(n.y - e.y, n.x - e.x), sp = Math.hypot(s.vx, s.vy); s.x = e.x; s.y = e.y; s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp; s.chain--; s.life = 0.5; s.life0 = 0.5; s.land = false; break; } }
-          if ((s.pierce ?? 0) > 0) { s.pierce!--; continue; }
+          if (s.chain && s.chain > 0) { const n = nearest(e.x, e.y, 220, s.hit); if (n) { const a = Math.atan2(n.y - e.y, n.x - e.x), sp = Math.hypot(s.vx, s.vy); LV.onLeap(e.x, e.y, n.x, n.y); s.x = e.x; s.y = e.y; s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp; s.chain--; s.life = 0.5; s.life0 = 0.5; s.land = false; break; } }
+          if ((s.pierce ?? 0) > 0) { s.pierce!--; if (s.fade) s.dmg *= s.fade; continue; }
           s.life = 0; break;
         }
       }
-      for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; if (s.life <= 0 || s.x < cam.x - 80 || s.x > cam.x + VW + 80 || s.y < cam.y - 80 || s.y > cam.y + VH + 80) shots.splice(i, 1); }
+      for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; if (s.life <= 0 || !s.bounce && (s.x < cam.x - 80 || s.x > cam.x + VW + 80 || s.y < cam.y - 80 || s.y > cam.y + VH + 80)) shots.splice(i, 1); }
 
       // enemies
       let turns = 0, alive = 0; for (const e of enemies) if (!e.dead) { alive++; if (e.intent && !e.g) turns++; } const maxTurns = turnsFor(alive);
       RM.hvx = P.vx; RM.hvy = P.vy; RM.w = WW; RM.top = ROOM_TOP + (WIDE.matches ? 140 : 50); RM.bottom = WH - 50; RM.mates = enemies; RM.see = true;
       for (const e of enemies) {
-        if (e.dead) continue;
+        const dt = dtF; if (e.dead) continue;
         e.t += dt; e.hitCd -= dt; if (e.emerge) e.emerge = Math.max(0, e.emerge - dt); e.hitFlash = Math.max(0, (e.hitFlash ?? 0) - dt); if (e.kbT) e.kbT = Math.max(0, e.kbT - dt);
         const safe = e.k === 'rival' && (RV.shieldT > 0 || RV.hits > 0); // a rival's shield stops what still burns too
         if (e.poisonT > 0) { e.poisonT -= dt; if (!safe) e.hp -= e.poison * dt; if (e.hp <= 0) { kill(e); continue; } }
@@ -2494,7 +2447,11 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const q = new URLSearchParams(location.search), r0 = +(q.get('room') ?? 1), ty = q.get('rt') as RoomType | null;
       if (r0 > 1 && r0 <= LAST) room = r0;
       if (ty && ty in TYPE_NAME) rtype[room] = ty;
-      (globalThis as { __run?: unknown }).__run = { hero: h, AR, sup: useSuper, get calls() { return calls; }, P, enemies, drops, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
+      forced = (q.get('offer') ?? '').split(',').flatMap(x => BY54[x] ?? []); if (forced.length) pendingOffer++; // &offer=ring,chain,wyrm: the first choice
+      for (const [id, n] of powersFromUrl(location.search)) for (let i = 0; i < n; i++) applyCard(BY54[id]);
+      (globalThis as { __run?: unknown }).__run = { hero: h, AR, LV, lv, r3: () => r3, take: (id: string) => applyCard(BY54[id]), sup: useSuper, get calls() { return calls; }, P, enemies, drops, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
+        // the balance autopilot (art-src/balance/autopilot.html) plays through these: one step of the clock, the stick, and what it must dodge
+        haz, get open() { return roomOpen; }, get kind() { return kindOf(room); }, get done() { return ended; }, get paused() { return paused; }, get level() { return level; }, joy(x: number, y: number) { jdx = x; jdy = y; }, tick(dt: number) { if (pendingOffer > 0) { pendingOffer--; offer(); } else if (!paused && !ended) update(dt); },
         // freeze: the simulation stops (the picture keeps drawing); adv(s): step the simulation s seconds at once.
         freeze: false, adv(sec: number) { for (let i = 0; i < sec * 60 && !ended; i++) { if (pendingOffer > 0) { pendingOffer = 0; over.hidden = true; paused = false; } update(1 / 60); } } };
     }

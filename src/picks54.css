@@ -1,0 +1,62 @@
+/* v54: the choice of a power. Three windows in one forged frame; the metal of a card tells its rarity. */
+.hr-cards.pk-all { max-width: 660px; }
+.hr-cards.pk-all h2 { color: #ffe3ad; }
+.hr-cards .hr-row.pk-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 2vw, 16px); align-items: stretch; }
+.hr-cards .hr-row.pk-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 440px; margin-inline: auto; }
+.pk-row .hr-card.pk.pk { --m: #8d97a8; --m2: #3b4352; position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; min-width: 0; min-height: 0; padding: 0; overflow: visible; text-align: center;
+  border: 0; border-radius: 12px; background: linear-gradient(180deg, #1c222e, #10141d); color: #ece4d4; animation: none; box-shadow: 0 0 0 2px var(--m2), 0 0 0 4px #07090e, 0 14px 30px #000a; cursor: pointer; transition: transform .16s, opacity .2s; }
+.pk-row .pk.pk.set { box-shadow: 0 0 0 2px var(--m), 0 0 0 4px #07090e, 0 14px 30px #000a; }
+.pk-row .pk.set.r1 { --m: #4bb8ff; } .pk-row .pk.set.r2 { --m: #b07bff; } .pk-row .pk.set.r3 { --m: #ffc247; }
+.pk-row .pk.pk.set.r2 { box-shadow: 0 0 0 2px var(--m), 0 0 0 4px #07090e, 0 0 30px #9b5cff88, 0 14px 30px #000a; }
+.pk-row .pk.pk.set.r3 { box-shadow: 0 0 0 3px var(--m), 0 0 0 5px #07090e, 0 0 46px #ffb52e99, 0 14px 30px #000a; background: linear-gradient(180deg, #2e2414, #14110c); }
+.pk-win { position: relative; display: block; aspect-ratio: 1 / 1.12; overflow: hidden; border-radius: 10px 10px 0 0; background: #06080c; }
+.pk-row .hr-card.pk .pk-win { flex: none; }
+.pk-strip { position: absolute; inset: 0; display: block; will-change: transform; }
+.pk-strip > span { display: block; width: 100%; height: 100%; background: url(/img/v54/reel.webp?v=1) 0 0 / 600% 600% no-repeat; }
+.pk-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.pk.set .pk-pic { opacity: 1; }
+/* the drum: dark towards both edges while it turns, a clear picture once it stands */
+.pk-win::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #06080ce6, #06080c00 32% 68%, #06080ce6); opacity: 0; transition: opacity .2s; }
+.pk.turning .pk-win::after { opacity: 1; }
+.pk-sheen { position: absolute; inset: -20% -60%; opacity: 0; background: linear-gradient(100deg, #fff0 42%, var(--k, #fff) 50%, #fff0 58%); mix-blend-mode: screen; pointer-events: none; }
+.pk.k1 { --k: #6fd0ff; } .pk.k2 { --k: #c59aff; } .pk.k3 { --k: #ffd36b; }
+.pk-row .pk.pk:is(.k1, .k2, .k3) { box-shadow: 0 0 0 3px var(--k), 0 0 0 5px #07090e, 0 0 34px var(--k); }
+.pk:is(.k1, .k2, .k3) .pk-sheen { animation: pk-sheen .5s ease-out both; }
+.pk.k3 .pk-sheen { animation-duration: .75s; }
+@keyframes pk-sheen { 0% { opacity: 1; transform: translateX(-55%); } 100% { opacity: 0; transform: translateX(55%); } }
+.pk-row .pk.k2 { transform: scale(1.03); z-index: 2; } .pk-row .pk.k3 { transform: scale(1.08); z-index: 3; }
+.pk.hit .pk-win { animation: pk-hit .3s ease-out; } @keyframes pk-hit { 0% { filter: brightness(1.7); } 100% { filter: none; } }
+
+.pk-row .hr-card.pk .pk-say { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 8px 6px 11px; transition: opacity .18s; }
+.pk.turning .pk-say { opacity: 0; }
+.pk-row .hr-card.pk em { margin: 0; padding: 0; background: none; color: var(--m); font: 700 13px/1.2 var(--ui); }
+.pk-row .hr-card.pk b { font: 700 clamp(17px, 4.6vw, 23px)/1.06 var(--display); color: #fff3d8; text-wrap: balance; }
+.pk-row .hr-card.pk .pk-line { flex: 1; font: 500 clamp(13px, 3.5vw, 15px)/1.32 var(--ui); color: #cfd5e0; text-wrap: pretty; }
+.pk-row .hr-card.pk .hr-pair { font: 600 13px/1.3 var(--ui); color: #ffd98a; text-decoration: none; }
+.pk-row .hr-card.pk .pk-pips { display: flex; gap: 5px; min-height: 8px; margin-top: 4px; letter-spacing: 0; }
+.pk-pips s { width: 8px; height: 8px; rotate: 45deg; background: #3a4252; } .pk-pips s.on { background: var(--m); } .pk-pips s.new { background: #fff3d8; box-shadow: 0 0 8px var(--fc); }
+.pk-row .hr-card.pk kbd { z-index: 2; }
+@media (hover: hover) { .pk-row:not(.spinning) .pk:hover { transform: translateY(-4px); } }
+.pk-row.gone .pk { opacity: 0; } .pk-row.gone .pk.taken { opacity: 1; transform: translateY(-12px) scale(1.05); }
+
+/* a Legendary takes the whole screen: the hall goes dark, a shaft of gold falls on the reel that still runs */
+.hr-over.pk-gold::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 46% at 50% 44%, #ffb52e4d, #1a0f02e8 78%); animation: pk-dark .5s ease-out both; }
+.hr-over.pk-gold .hr-cards { position: relative; } .hr-over.pk-gold .pk-row.spinning .pk:not(.k3, .set.r3) { filter: brightness(.45); }
+.hr-cards.pk-all { position: relative; } .hr-cards.pk-all h2:focus { outline: none; } .pk-row { position: relative; isolation: isolate; }
+.pk-gold .pk-row::before { content: ''; position: absolute; z-index: -1; left: var(--lx, 50%); top: var(--ly, 30%); width: 560px; aspect-ratio: 1; translate: -50% -50%; opacity: .6; pointer-events: none;
+  background: repeating-conic-gradient(#ffcf6a66 0 7deg, #ffcf6a00 9deg 22deg); -webkit-mask: radial-gradient(closest-side, #000 20%, #0000); mask: radial-gradient(closest-side, #000 20%, #0000); animation: pk-rays 1.4s cubic-bezier(.1, .6, .3, 1) both; }
+/* the moment it lands: the card stands out and the light bursts once */
+.pk-row .pk.pk.set.r3 { transform: scale(1.04); z-index: 3; } .pk-row .pk.pk.hit.r3 { animation: pk-land .55s cubic-bezier(.2, .9, .3, 1) both; }
+.pk.hit.r3 .pk-win { animation-duration: .6s; }
+@keyframes pk-land { 0% { transform: scale(1.16); box-shadow: 0 0 0 4px #fff3cf, 0 0 0 6px #07090e, 0 0 120px 30px #ffcf6acc; } 100% { transform: scale(1.04); } }
+/* while it turns, the lower half says how far the reel has climbed */
+.pk-row .hr-card.pk .pk-up { position: absolute; inset: auto 0 0; height: 46%; display: none; place-items: center; color: var(--k); font: 700 clamp(18px, 5vw, 26px)/1 var(--display); pointer-events: none; }
+.pk-row .hr-card.pk.turning:is(.k1, .k2, .k3) .pk-up { display: grid; animation: pk-up .3s ease-out both; } @keyframes pk-up { from { opacity: 0; transform: scale(1.5); } }
+@keyframes pk-dark { from { opacity: 0; } } @keyframes pk-rays { from { rotate: -70deg; opacity: 0; } 30% { opacity: 1; } to { rotate: 0deg; opacity: .6; } }
+
+/* the small pictures: what a run already carries */
+.hr-have .hr-ic.pk-ic, .hs-pw .hr-ic.pk-ic { background: url(/img/v54/reel.webp?v=1) 0 0 / 600% 600% no-repeat; }
+.hr-cards.pk-all .hr-have { margin-top: 14px; }
+@media (max-height: 480px) { .hr-cards.pk-all { max-width: 700px; } .hr-cards.pk-all h2 { font-size: 24px; } .hr-cards.pk-all > p { display: none; }
+  .pk-row .hr-card.pk.pk { flex-direction: row; text-align: left; } .pk-row .hr-card.pk .pk-up { inset: 0 0 0 48%; height: auto; } .pk-row .hr-card.pk .pk-win { width: 48%; aspect-ratio: auto; min-height: 150px; border-radius: 10px 0 0 10px; } .pk-strip { inset: 0 auto 0 50%; height: 100%; aspect-ratio: 1; translate: -50% 0; } .pk-row .hr-card.pk .pk-say { align-items: flex-start; } .hr-cards.pk-all .hr-have { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pk, .pk *, .pk-row::before, .hr-over.pk-gold::before { animation: none !important; transition: none !important; } }

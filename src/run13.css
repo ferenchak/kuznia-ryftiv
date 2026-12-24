@@ -111,3 +111,7 @@
 @keyframes rname { 0% { opacity: 0; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 @media (min-width: 701px) { .holdrun .hr-rname { top: calc(var(--safe-t, 0px) + 104px); } }
 @media (prefers-reduced-motion: reduce) { .holdrun .hr-rname.on { animation: none; } }
+/* v54: a power whose other half you already carry says what the two make together */
+@media (max-width: 520px) { .hr-card .hr-pair { grid-column: 2 / -1; } .hr-card:has(.hr-pair) .hr-ic { grid-row: 1 / span 4; } }
+.hr-card .hr-pair { font: 600 13.5px/1.35 var(--ui); text-decoration: none; color: #ffd98a; }
+.hr-pausebox .hr-grow { margin: 12px 0 0; font-size: 14px; color: #cbd5e1; }

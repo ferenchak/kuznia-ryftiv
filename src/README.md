@@ -76,3 +76,10 @@ Canon: the Rift's heart beat 10,000 times in the night the capital fell; every b
 - `ten.ts` the wall of ten thousand, `ashbook.ts` the book of ash and the thirty, `recordsheet.ts` first-age claims (30 days from the opening of the record).
 - `hire.ts` heroes for a day (heroes are never sold), `posts.ts` keepers of buildings, `muster.ts` five seats a week, `letters.ts`, `chronicle.ts`, `rivals.ts`.
 - `share.mjs`: `/hero/<rarity>/<n>`, `/hero/day`, link previews; its words come from `share/words-entry.ts`, bundled to `build/words.mjs` by `npm run build`.
+
+## v54: living powers and the reels
+- `powers54.ts`: the 34 powers of a run (name, rarity, levels, lines, pairs), the odds of a card, `pickPower`. No card is only a number; each is something you see.
+- `live54.ts` runs them, `lights54.ts` draws their light. Stage: `/art-src/powers54/stage.html?debug3d&powers=ring,frost:3`.
+- `picks54.ts` + `picks54.css`: the choice turns like reels. The result is drawn first, the show never changes the odds. Rare is struck again once, Mythic twice, Legendary three times with the whole screen in gold. First tap ends the show, the next one chooses. Reduced motion: no show. Stage: `/art-src/powers54/picks.html?ids=orb,stars,phoenix`.
+- Pictures: `public/img/v54/pw/<id>.webp` and one sheet for the reels, cut by `art-src/powers54/cut.py` from nine painted 2x2 sheets.
+- In a test run `&offer=ring,chain,wyrm` sets the first choice.
