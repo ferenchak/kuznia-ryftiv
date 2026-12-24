@@ -11,7 +11,7 @@ import { sfx } from './sound';
 import { castHTML, lookCss, paintCasts } from './cast';
 import { sealSVG } from './seal';
 import { fullName } from './ten';
-import { world } from './ledger';
+import { placeOf, proofUrl, world } from './ledger';
 import { track } from './analytics';
 
 const num = (n: number) => n.toLocaleString('en');
@@ -33,7 +33,7 @@ function deedLines(h: CHero) {
 export function recordHTML(h: CHero) {
   const t = titleOf(h), L = deedLines(h), kin = [...new Set((h.kin ?? []).slice().reverse())], s = standing(h), oath = underOath(h), nt = nextTitle(h), days = daysHeld(h);
   return `<section class="rec52" aria-label="Record"><div class="rec-h"><h3>${t || 'Record'}</h3><button class="rec-s" data-act="roll" aria-label="Standing ${num(s.all)}. What it is made of">Standing <b>${num(s.all)}</b></button></div>
-    <p>${originOf(h)}${days ? ` ${some(days, 'day')} with you.` : ''}</p>${L.length ? `<p>${L.join(' ')}</p>` : '<p>No deeds yet. The first run writes the first line.</p>'}
+    <p>${originOf(h)}${days ? ` ${some(days, 'day')} with you.` : ''}</p>${placeOf(h) ? `<a class="rec-l53" href="${proofUrl(h.born!.t, h.born!.n)}" target="_blank" rel="noopener">See how this number was drawn</a>` : ''}${L.length ? `<p>${L.join(' ')}</p>` : '<p>No deeds yet. The first run writes the first line.</p>'}
     ${kin.length ? `<div class="rec-kin"><span>${kin.slice(0, 7).map(k => `<i>${faceImg({ cls: 'smith', hid: k })}</i>`).join('')}</span><p>${some((h.kin ?? []).length, 'hero gave themselves', 'heroes gave themselves')} for ${esc(shortName(h.name))}. Their deeds are counted here.</p></div>` : ''}
     ${nt ? `<p class="rec-n">${nt}.</p>` : ''}
     <div class="rec-a">${bound(h) ? '' : `<button class="btn sm" data-act="oath" role="switch" aria-checked="${oath}">${G.svg(oath ? '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' : '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>', 17)}${oathWord(oath)}</button>`}<button class="btn sm" data-act="plate">Show this hero</button></div></section>`;

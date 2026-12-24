@@ -41,6 +41,13 @@ test('the same nonce, sent many times at once, is one call; a new nonce finds th
   const b = await p.post(x, 'call', { nonce: R(16) }); assert.equal(b.b.id, a[0].b.id); const ks = await Promise.all(a[0].b.ns.map(n => p.post(x, 'keep', { call: b.b.id, n }))); assert.equal(new Set(ks.map(r => r.b.n)).size, 1);
   assert.equal((await p.post(x, 'call', { nonce })).b.kept, ks[0].b.n); assert.equal(x.l.lines.length, 3);
 });
+test('two quick calls, a restart in between, answers asked for again: one call, one hero', async t => {
+  const dir = temp(t), p = player(), n1 = R(16), n2 = R(16); let x = await start(t, { dir });
+  const [a, b] = await Promise.all([p.post(x, 'call', { nonce: n1 }), p.post(x, 'call', { nonce: n2 })]); assert.deepEqual([a.s, b.s], [200, 200]); assert.equal(a.b.id, b.b.id); x.l.stop();
+  assert.equal((await p.post(x, 'keep', { call: a.b.id, n: a.b.ns[0] })).s, 503); // the server goes down before the choice
+  x = await start(t, { dir }); assert.deepEqual((await p.post(x, 'call', { nonce: n1 })).b.ns, a.b.ns); const k = await p.post(x, 'keep', { call: a.b.id, n: a.b.ns[2] }); assert.equal(k.s, 200); x.l.stop();
+  x = await start(t, { dir }); assert.deepEqual((await p.post(x, 'keep', { call: a.b.id, n: a.b.ns[2] })).b, k.b); assert.equal((await x.get(`/guild/${p.g}`)).b.holds.length, 1); assert.deepEqual(x.l.lines.map(q => JSON.parse(q).op), ['open', 'call', 'keep']);
+});
 test('wrong signatures, other places, other records, damaged and long questions are refused', async t => {
   const x = await start(t), p = player(), b = { nonce: R(16) };
   assert.equal((await p.post(x, 'call', b, { signed: '{}' })).s, 401); assert.equal((await p.post(x, 'call', b, { id: 'devnet-other' })).s, 401); assert.equal((await p.post(x, 'call', b, { path: 'keep' })).s, 401); assert.equal((await p.post(x, 'call', b, { headers: { 'x-rf-key': 'zz' } })).s, 401);

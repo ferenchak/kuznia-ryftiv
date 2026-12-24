@@ -2,8 +2,9 @@
 // A guild is a key pair made on the player's device and kept in the save: whoever has the save has the guild. The record knows a
 // guild by a code of 16 letters, never by a name. No answer from the record means no draw: nothing is ever guessed or made up here.
 import { hidOf, SUPPLY } from '../shared/places.mjs';
-import { S, save, uidGen, type Hero } from './state';
-import { HEROES, type Tier } from './data';
+import { S, save, type Hero } from './state';
+import { shortName, type Tier } from './data';
+import { heroOf } from './calling';
 import { G } from './ctx';
 
 export interface World { /** by rarity */ asleep: number[]; held: number[]; ash: number[]; drawn: number; at: number }
@@ -88,6 +89,8 @@ export const look = () => looking ??= (async () => {
 
 /** The hero's place among the ten thousand, or null for one who has none. */
 export const placeOf = (h: Pick<Hero, 'born'>): Place | null => { const p = h.born && rec().places[seat(h.born)]; return p ? { t: h.born!.t, n: h.born!.n, i: p[0], how: p[1] } : null; };
+/** The page that repeats the draw of this number, step by step. */
+export const proofUrl = (t: number, n: number) => `/record?hero=${['common', 'uncommon', 'rare', 'mythic', 'legendary'][t]}-${n}`;
 export const passportUrl = (t: number, n: number) => `/hero/${['common', 'uncommon', 'rare', 'mythic', 'legendary'][t]}/${n}`;
 
 // ---------- a Hero chest ----------
@@ -156,15 +159,15 @@ interface Mine { holds: { t: Tier; n: number; i: number; how: 'draw' | 'claim' }
 /** Makes the save and the record agree. Only at the start, before any chest is opened. */
 async function agree() {
   if (!S.seal) return; const at = moves, m = await mine().catch(() => null), g = m && await read<Mine>(`/guild/${m.code}`).catch(() => null); if (!g || at !== moves) return;
-  const r = rec(), left = new Set(r.queue.flatMap(q => q.gone.map(([t, n]) => `${t}-${n}`))), asked = (S as unknown as { call?: { ns?: unknown } }).call?.ns, back: string[] = [];
+  const r = rec(), left = new Set(r.queue.flatMap(q => q.gone.map(([t, n]) => `${t}-${n}`))), back: string[] = [];
   r.places = Object.fromEntries(g.holds.filter(p => !left.has(seat(p))).map(p => [seat(p), [p.i, p.how] as Spot])); r.wallet = g.wallet; r.walletAt = g.walletAt; r.claimed = g.claims;
   // An old save can not bring a number back: a burned one is gone (and is no first-age hero either), one never held here becomes a keepsake.
   const ash = new Set(g.ash.map(seat)); for (const h of S.heroes) if (h.born && !r.places[seat(h.born)]) { const burned = ash.has(seat(h.born)); putBack(h); if (burned) delete h.old; }
   const here = new Set(S.heroes.flatMap(h => (h.born ? [seat(h.born)] : [])));
   for (const p of g.holds) {
-    if (here.has(seat(p)) || left.has(seat(p)) || (Array.isArray(asked) && asked.includes(p.n))) continue;
-    const d = HEROES.find(x => x.id === hidOf(p.t, p.n)); if (!d) continue;
-    S.heroes.push({ id: uidGen(), hid: d.id, cls: d.cls, name: d.name, rarity: p.t, base: 11 + p.t * 6 + d.rarity * 2, src: 'pool', serial: p.n, since: Date.now(), born: { t: p.t, n: p.n } }); back.push(d.name.split(',')[0]);
+    if (here.has(seat(p)) || left.has(seat(p))) continue;
+    const h = heroOf(p.t, p.n), c = S.call?.c; S.heroes.push(h); back.push(shortName(h.name));
+    if (c && c.t === p.t && c.ns.includes(p.n)) { delete S.call; S.hearts++; } // the choice had reached the record, only its answer was lost
   }
   save(); if (back.length) { G.render(); G.toast(`The record says ${back.length > 1 ? `${back.length} more heroes are` : `${back[0]} is`} yours. ${back.length > 1 ? 'They are' : 'The hero is'} back in the guild.`, 'epic'); } else if (S.heroes.some(h => h.born)) tell();
 }

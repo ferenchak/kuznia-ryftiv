@@ -79,7 +79,7 @@ function oddsSheet() {
     <p class="sh16-line"><b>Gear chest:</b> two pieces of weapons or armour and a relic. Each piece is Common 60%, Rare 30%, Mythic 9% or Legendary 1%.</p>
     <p class="sh16-line"><b>Resource chest:</b> Normal 66%, Rich 24%, Hoard 8% or Treasury 2%. A richer chest holds more ore, gold and dust.</p>
     <h3 class="sh28-h">Keys</h3>
-    <p class="sh16-from">${S.keysBought} of ${KEY_LIMIT_PER_WALLET} keys bought. At launch: about 1 SOL a key, ${TOTAL_KEYS.toLocaleString('en')} in total, draws by on-chain VRF. Chests and Guild keys are bound to you.</p>
+    <p class="sh16-from">${S.keysBought} of ${KEY_LIMIT_PER_WALLET} keys bought. At launch: about 1 SOL a key, ${TOTAL_KEYS.toLocaleString('en')} in total. Chests and Guild keys are bound to you.</p>
     <details class="odds"><summary>Odds for each hero</summary>${G.oddsTable()}</details></div>`, () => {});
 }
 
