@@ -1009,8 +1009,8 @@ function riftView() {
   const d0 = rollDay(), taskBadge = !d0.paid && dailyAllDone();
   const haul = [ph.gold && `${ph.gold} gold`, ph.dust && `${ph.dust} dust`].filter(Boolean).join(' and ');
   const left: RsSide[] = first ? [] : [
-    gather ? { key: 'collect', label: 'Collect', icon: img('ic-hold-sm', '', ''), badge: true, ember: true, aria: `Collect all: ${[haul, ...extra].filter(Boolean).join(', ')}` }
-      : { key: 'patrol', label: 'Patrol', icon: img('ic-hold-sm', '', ''), ring: Math.min(1, ph.ms / patrolMax()), aria: `Patrol: ${haul || 'nothing yet'} gathered. Fills for up to ${Math.round(patrolMax() / 3600_000)} hours. Tap to collect` },
+    gather ? { key: 'collect', label: 'Collect', icon: img('chest-sm', '', ''), badge: true, ember: true, aria: `Collect all: ${[haul, ...extra].filter(Boolean).join(', ')}` }
+      : { key: 'patrol', label: 'Patrol', icon: img('chest-sm', '', ''), ring: Math.min(1, ph.ms / patrolMax()), aria: `Patrol: ${haul || 'nothing yet'} gathered. Fills for up to ${Math.round(patrolMax() / 3600_000)} hours. Tap to collect` },
     { key: 'quick', label: 'Quick', icon: rsPic('quick'), aria: `Quick patrol: ${RUN_COST} energy for ${QUICK_PATROL / 3600_000} hours of patrol at once` },
     { key: 'tasks', label: 'Tasks', icon: rsPic('tasks'), badge: taskBadge, aria: `Daily tasks${taskBadge ? ', reward ready' : ''}` },
   ];
@@ -2047,7 +2047,7 @@ function intro() {
 // v47: one card and one action before the first run. What the Town is for is said when the Town first has a job (townTip).
 function howTo() {
   if (document.querySelector('.howto')) return;
-  const m = modal(`<div class="panel howto"><span class="ht-ic">${img('ic-hold-sm', '', '')}</span>
+  const m = modal(`<div class="panel howto"><span class="ht-ic">${img('chest-sm', '', '')}</span>
       <h3 id="ht-t">Fight in the Rift</h3><p>Drag to run, stop to strike. Clear each room, then take the gate.</p>
       <div class="ht-nav"><button class="t-link" id="ht-skip">Look around first</button><button class="btn primary" id="ht-next">Enter the Rift</button></div></div>`);
   m.classList.add('howto-m'); bindArt(m); m.setAttribute('aria-labelledby', 'ht-t'); setTimeout(() => m.querySelector<HTMLElement>('#ht-next')?.focus(), 40);
