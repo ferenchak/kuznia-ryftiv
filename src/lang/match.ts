@@ -14,7 +14,7 @@ export const numberIn = (t: string) => { const s = t.replace(/(\d)[\u00a0\u202f]
 const SENTENCE = /(?<=[.!?]["”’]?)\s+(?=[A-Z“"\d+])/;
 const PAIRS = 'Rune [Hh]acker|Field [Mm]edic|Tunnel [Ss]cout|Rift [Bb]one|Silver [Tt]hread|Tide [Pp]earl', NUMBER = '(\\d[\\d.,]*[kKmM]?)';
 /** The key as a pattern. A hole behind a sign, in front of the "s" of seconds or in front of a counted word only takes a number; a class of two words stays one piece. */
-const pattern = (key: string, to: string) => { const count = /^\{0\} of \{1\}$/.test(key), x = key.split(/(\{\d+\})/); return new RegExp(`^${x.map((t, i) => (i % 2 ? (count || /[+×−]$/.test(x[i - 1]) || (/^[a-z]{1,2}$/.test(x[i + 1]) && i === x.length - 2) || to.includes(`${t.slice(0, -1)}|`) ? NUMBER : `(${PAIRS}|.*?)`) : safe(t))).join('')}$`, 's'); };
+const pattern = (key: string, to: string) => { const count = /^\{0\} (?:of \{1\}|Minisol|[Dd]ust|Rift Dust|[Gg]old|energy|Laurels|Guild keys?)$/.test(key), x = key.split(/(\{\d+\})/); return new RegExp(`^${x.map((t, i) => (i % 2 ? (count || /[+×−]$/.test(x[i - 1]) || (/^[a-z]{1,2}$/.test(x[i + 1]) && i === x.length - 2) || to.includes(`${t.slice(0, -1)}|`) ? NUMBER : `(${PAIRS}|.*?)`) : safe(t))).join('')}$`, 's'); };
 /** "Bor, of the Lost Street", "TR-6, the Wall": people keep their names. */
 const PERSON = /^[A-Z][\w'’-]*(?: [A-Z][\w'’-]*){0,2}, (?:the|of the|who|Who|from(?: the)?|with the) (?:[A-Z][\w'’-]*|[a-z]{2,3})(?: (?:[A-Z][\w'’-]*|[a-z]{2,3}))*$/;
 
@@ -56,7 +56,7 @@ export function matcher(lang: string, book: Book) {
     if (spare !== null) return spare;
     // Put together from known pieces: "“…”", "40 dust", "Rift Dust, 9,000", "Rich seams: +5% gold from rooms". All of it has to be known.
     const q = /^“(.+)”$/s.exec(s); if (q) { const r = find(q[1], depth + 1); return r === null ? null : `“${r}”`; }
-    const pre = /^([+×-]?\d[\d.,/]*%?|×) ?([A-Za-z].*)$/.exec(s); if (pre && !pre[2].includes(', ')) { const r = find(pre[2], depth + 1); if (r !== null) return `${pre[1]}${s[pre[1].length] === ' ' ? ' ' : ''}${r}`; }
+    const pre = /^([+×-]?\d[\d.,/]*%?|×) ?([A-Za-z].*)$/.exec(s); if (pre && !pre[2].includes(', ')) { const r = find(pre[2], depth + 1); if (r !== null) return `${pre[1]}${s[pre[1].length] === ' ' ? ' ' : ''}${r.replace(/\{-\|([^}]*)\}/g, (_, f: string) => form(pre[1], f.split('|')))}`; }
     const post = /^([A-Za-z].*?) ([+×-]?\d[\d.,/]*%?)$/.exec(s); if (post) { const r = find(post[1], depth + 1); if (r !== null) return `${r} ${post[2]}`; }
     for (const cut of [/: /, /, /, / and /]) { const l = s.split(cut); if (l.length < 2 || l.length > 14) continue; const got = l.map(x => find(x.trim(), depth + 1) ?? (named(x) ? x : null)); if (got.every(x => x !== null) && got.some((x, i) => x !== l[i])) return got.join(cut.source === ' and ' ? ` ${exact.get('and') ?? 'and'} ` : cut.source); }
     const end = /^(.*[^.:,;!?…\s])([.:,;!?…]+)$/s.exec(s); if (end) { const r = find(end[1], depth + 1); if (r !== null) return r + end[2]; } // "Foresight:", "Speed +10%."

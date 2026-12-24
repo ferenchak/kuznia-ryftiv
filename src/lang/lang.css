@@ -6,3 +6,4 @@
 html:not(:lang(en)) .fg-ore small { white-space: normal; text-align: center; overflow-wrap: anywhere; }
 html:not(:lang(en)) .mk16-deal-txt b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 html:not(:lang(en)) .g17-vs .us47 { display: none; }
+html:not(:lang(en)) .hu .hu-odds.hu-odds { flex-wrap: wrap; gap: 4px 12px; }
