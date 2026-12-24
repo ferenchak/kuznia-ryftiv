@@ -29,7 +29,7 @@ export async function about(t, n) {
   const hid = hidOf(t, n), w = await story(), safe = f => { try { return f() ?? {}; } catch { return {}; } };
   const base = safe(() => w.heroOf(hid)), p = safe(() => w.personOf(t, n)), m = safe(() => w.momentOf(t, n));
   const name = (p.name || base.name || 'A hero').replace(/,$/, ''), by = p.byname || '';
-  return { t, n, hid, name, by, full: by ? `${name}${/^(the|of|from|with|who)\b/i.test(by) ? ', ' : ' '}${by}` : base.short || name, vow: p.vow || base.line || '', home: p.home || '', mark: p.mark || '', memory: p.memory || '', moment: m.line || '', time: m.line ? m.time : '', beat: m.line ? m.beat : 0, seal: safe(() => ({ s: w.sealSVG(t, n, 480) })).s || '', rec: await place(t, n) };
+  return { t, n, hid, name, by, full: by ? `${name}${/^(the|of|from|with|who)\b/i.test(by) ? ', ' : ' '}${by}` : base.short || name, vow: p.vow || base.line || '', home: p.home || '', mark: p.mark || '', life: safe(() => ({ s: w.lifeOf({ ...p, vow: '' }) })).s || '', memory: p.memory || '', moment: m.line || '', time: m.line ? m.time : '', beat: m.line ? m.beat : 0, seal: safe(() => ({ s: w.sealSVG(t, n, 480) })).s || '', rec: await place(t, n) };
 }
 const which = a => `${TIER[a.t]} ${num(a.n)} of ${num(SUPPLY[a.t])}`;
 /** One sentence on where this number is now, from the record alone. */
@@ -102,7 +102,7 @@ function html(req, path, { title, desc, pic, body, cls = '', color = '#ffc247' }
 }
 const GO = '<a class="go" href="/">Find your own hero</a><a class="more" href="/record">The record of the ten thousand</a><p class="small">There are 10,000 heroes in Riftforge and never one more. This is a prototype on a test network: a number is a place in a game’s story, and no reward is promised for it.</p>';
 function heroPage(req, a) {
-  const path = `/hero/${TIERS[a.t]}/${a.n}`, ash = a.rec?.state === 'ash', from = [a.home, a.mark].filter(Boolean).map(s => (/[.!?]$/.test(s) ? s : `${s}.`)).join(' ');
+  const path = `/hero/${TIERS[a.t]}/${a.n}`, ash = a.rec?.state === 'ash', from = a.life || [a.home, a.mark].filter(Boolean).map(s => (/[.!?]$/.test(s) ? s : `${s}.`)).join(' ');
   return html(req, path, { title: `${a.full}. ${which(a)}`, desc: `${ash ? 'Burned in the Pyre, and gone for good. ' : ''}One of 10,000 heroes in Riftforge. No more will ever be made.`, pic: `${path}.jpg${ash ? '?ash' : ''}`, cls: ash ? 'ash' : '', color: COL[a.t],
     body: `<div class="wrap"><div class="pic"><img src="/img/v47/h/${a.hid}.webp?v=1" alt="${esc(a.full)}"></div><main><h1>${esc(a.full)}</h1><div class="no"><b>${num(a.n)}</b><span>of ${num(SUPPLY[a.t])}<br>${TIER[a.t]}</span>${a.seal.replace(/(width|height)="\d+"/g, '')}</div>
 <p class="vow">${esc(a.vow)}</p>${from ? `<p>${esc(from)}</p>` : ''}${a.moment ? `<p>${a.time ? `${esc(a.time)} on the night the capital fell. ` : ''}${esc(a.moment)}</p>` : ''}${a.memory ? `<p>${esc(a.memory)}</p>` : ''}

@@ -39,6 +39,23 @@ export const fullName = (h: Pick<Hero, 'born' | 'hid' | 'name'>) => { const p = 
 /** Heroes without a number. */
 export const FOUNDER = { word: 'Founder', line: 'No number. A Founder lives now, and was never one of the ten thousand.' };
 
+const SHE = new Set(['lira', 'eos', 'olena', 'danka', 'ruzha', 'mia', 'nyx', 'vixen', 'vira', 'yevka', 'zoryana', 'lesya', 'bila', 'zina', 'iryna', 'svit', 'halyna', 'lada', 'orysia']);
+const IT = (hid: string) => (MACHINE.has(hid) ? 'It' : SHE.has(hid) ? 'She' : 'He');
+/** Home, mark and vow told as one short paragraph: "Bor settled in Saltbridge, where ... He limps before rain ..." */
+export function lifeOf(p: Person): string {
+  const it = IT(p.hid), verb = /^(Has|Is|Carries|Limps|Cannot|Leaves|Casts|Coughs|Wears|Hums|Keeps|Smells|Bruises|Wakes|Holds|Sleeps|Turns|Runs|Stops|Leaks|Never|Always|Settled|Lives|Stands)\b/, low = (s: string) => s[0].toLowerCase() + s.slice(1);
+  const say = (s: string, who: string) => (verb.test(s) ? `${who} ${low(s)}` : s);
+  return [say(p.home, p.name), say(p.mark, it), say(p.vow, it)].filter(Boolean).join(' ');
+}
+/** "Bor", "two Bors", "three TR-6s" in one sentence: "Strixa, two Bors and 4 more". */
+export function crowd(heroes: Pick<Hero, 'name'>[], most = 3): string {
+  const by = new Map<string, number>(); for (const h of heroes) { const n = shortName(h.name); by.set(n, (by.get(n) ?? 0) + 1); }
+  const W = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], all = [...by].sort((a, b) => b[1] - a[1]), head = all.slice(0, most), rest = all.slice(most).reduce((a, x) => a + x[1], 0);
+  const L = head.map(([n, k]) => (k > 1 ? `${W[k] ?? k} ${plural(n)}` : n)); if (rest) L.push(`${rest} more`);
+  return L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L[L.length - 1]}` : L[0] ?? '';
+}
+export const plural = (n: string) => (/(s|x|z|ch|sh)$/i.test(n) ? `${n}es` : `${n}s`);
+
 const seed = (h: Pick<Hero, 'born' | 'id'>) => h.born ? h.born.t * 7 + Math.floor(h.born.n * 7.3) : [...h.id].reduce((a, c) => a + c.charCodeAt(0), 0);
 /** What a hero says before the fire, always the same for the same hero: words of its own trade, or what is left of that night. */
 export const lastWords = (h: Hero) => { const p = personFor(h), l = [...(LAST[h.hid ?? ''] ?? ['Keep the fire.']), ...(p ? [p.memory] : [])]; return l[seed(h) % l.length]; };

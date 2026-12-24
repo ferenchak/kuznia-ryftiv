@@ -7,7 +7,7 @@ import { CLASSES, HEROES, HERO_KIN, TIER, TIER_COLOR, type Tier } from './data';
 import { hidOf, SUPPLY } from '../shared/places.mjs';
 import { castHTML, isFirst, lookCss, lookText, paintCasts } from './cast';
 import { sealSheet, sealSVG } from './seal';
-import { fullName, personOf } from './people';
+import { fullName, lifeOf, personOf } from './people';
 import { momentOf } from './night';
 import { onWorld, passportUrl, world } from './ledger';
 import { closeBtn, esc, sheet } from './grid';
@@ -29,7 +29,7 @@ export const numberHTML = (t: number, n: number, size = 52) => `<button class="n
 export const bindSeal = (m: ParentNode) => m.querySelectorAll<HTMLButtonElement>('[data-act="seal"]').forEach(b => b.onclick = () => { sfx('tap'); sealSheet(Number(b.dataset.t), Number(b.dataset.n)); });
 /** Who this number is: what they say, where they are from, the moment that kept them. */
 export function personHTML(t: number, n: number): string {
-  const p = personOf(t, n), m = momentOf(t, n), facts = [p.home, p.mark, p.memory ? p.vow : ''].filter(Boolean).join(' '), said = p.memory || p.vow;
+  const p = personOf(t, n), m = momentOf(t, n), facts = lifeOf(p), said = p.memory || p.vow;
   return `<div class="who53">${said ? `<blockquote>${esc(said)}</blockquote>` : ''}${facts ? `<p>${esc(facts)}</p>` : ''}${m.line ? `<p class="when">Beat ${num(m.beat)} of that night, ${esc(m.time)}. ${esc(m.line)}</p>` : ''}</div>`;
 }
 

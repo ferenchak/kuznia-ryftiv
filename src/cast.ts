@@ -53,6 +53,7 @@ function trim(big: boolean) { const own = [...done].filter(([, v]) => v.big === 
 
 /** Paints the hero's own casting into an <img> whose src shows the plain figure until it is ready. */
 export function castInto(img: HTMLImageElement, h: Pick<Hero, 'born' | 'hid'>): void {
+  img.classList.remove('casting'); // castHTML hides it until now: the early ways out below must leave it in sight
   const src = img.dataset.plain ?? img.getAttribute('src') ?? ''; if (!h.born || !RE.test(src)) return; const look = lookOf(h.born.t, h.born.n); if (!look.metal && !look.cloth && !look.light) return;
   img.dataset.plain = src; const hit = done.get(keyOf(src, look)); if (hit) { img.src = hit.url; return; }
   img.classList.add('casting'); const show = () => img.classList.remove('casting'), t = setTimeout(show, 900); // never an empty place: after a moment the plain figure stands in
