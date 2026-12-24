@@ -29,6 +29,12 @@ Styles: each screen's file, then `v40.css` and the newest `v4x.css` last. The co
 - `chest-<kind>[-open].webp`: stills of the same model for phones without 3D (`art-src/chest44/altar-stills.sh`).
 - Files in `/img/v47` are cached for a year: raise `?v=` when one changes.
 
+## v49: photoreal foes and guardians
+- `foes3d.ts`: the 27 moving figures keep their shapes and motion and wear a painted sheet each (`public/img/v49/foe-<art>.webp`, `-s` for phones): five views projected on the body. `public/models/foes/skin.bin` holds, for every corner, its share of each view and a flat colour where no view reaches.
+- Made by `art-src/foes49/views.html` (the views), a repaint of each sheet, then `art-src/foes49/paint.py` (lines the paint up, evens the light, tints look-alikes in `TINT`). Raise `SKIN_V` or `V` in `foes3d.ts` when those files change.
+- Loading: `floorArts()` in `rift.ts` names a floor's figures; the cover waits for the first room's sheets, all under one deadline (`wait()` in `room3d.ts`). The old flat sprites are only for devices without WebGL.
+- `photoplaza.ts` checks each building's frame (`sane()`): iOS can drop a texture silently and WebGL then paints solid black. A bad frame is cleared, the photograph stands in, and the context is rebuilt.
+
 ## v48: photographed battle halls
 - `halls.ts` (no three.js): which floor has which of the six halls, their pictures and light. `hall48.ts` builds one: the deck is a single photograph from above, the gate wall one from the front, the two leaves are cut from the same picture. `room3d.ts` lights it and stands cover in it; `roomlife.ts` runs light through the carved channels.
 - Cyan in a hall picture means rune light and nothing else: the shader finds it and gives it the hall's colour.

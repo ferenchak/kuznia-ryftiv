@@ -709,7 +709,7 @@ function warmFloor(d: number) { clearTimeout(floorT); if ((navigator as { connec
 function warmNext() {
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
   if ((tab === 'rift' || tab === 'chests' || tab === 'forge') && !warmed.has(tab)) { warmed.add(tab); const t = tab; setTimeout(() => {
-    if (t === 'rift') { const h = leadHero(), m = h && heroModel(h); void import('./foes3d').then(m => m.warmFoes()).catch(() => {}); void import('./room3d').then(r => r.warmRoom(hallAt(viewDepth || holdState().depth), m)).catch(() => {}); }
+    if (t === 'rift') { const h = leadHero(), m = h && heroModel(h); void Promise.all([import('./foes3d'), import('./rift')]).then(([m, r]) => m.warmFoes(r.floorArts(viewDepth || holdState().depth))).catch(() => {}); void import('./room3d').then(r => r.warmRoom(hallAt(viewDepth || holdState().depth), m)).catch(() => {}); }
     else if (t === 'forge') void import('./forge3d').then(m => m.warmForge()).catch(() => {});
     else { void import('./chest35').then(m => m.warmChest()).catch(() => {}); void keepPicture(roomSrc('altar', innerWidth >= innerHeight)); for (const k of ['hero', 'gear', 'res']) for (const s of ['', '-open']) void keepPicture(`/img/v47/chest-${k}${s}.webp?v=1`); }
   }, 700); }

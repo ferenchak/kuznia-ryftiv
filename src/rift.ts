@@ -256,6 +256,11 @@ const BOSSES: Guardian[] = [
   { name: 'Skrixx the Carapace Tyrant', art: 16, r: 60, filter: 'none' },
   { name: 'KX-0, the Hollow Colossus', art: 17, r: 64, filter: 'none' },
 ];
+/** The figures a floor will bring, first come first: its own foes, those met on the floors above, its elites, its guardian, then the smith and the broker. */
+export function floorArts(depth: number): number[] {
+  const n = FLOOR_FOES.length, F = FLOOR_FOES[(depth - 1) % n], next = FLOOR_FOES[depth % n], known = FLOOR_FOES.slice(0, Math.min(depth + 1, n));
+  return [...new Set([...['shard', F.foe, F.late, ...known.flatMap(f => [f.foe, f.late]), F.elite, F.elite2, next.elite, next.elite2].map(k => ENEMIES[k].art), BOSSES[(depth - 1) % BOSSES.length].art, 20, 21])];
+}
 for (const g of BOSSES) g.r = Math.round(g.r * BODY * 1.3); // guardians shrink a little less, so they still tower
 // Hand-made room layouts in room units (0..1 across, 0..1 down the floor). p = rock pillar, c = crystal, b = low stone block.
 type LayoutItem = [kind: 'p' | 'c' | 'b' | 'x', x: number, y: number]; // x = a crystal that breaks (crystal caves)
@@ -419,8 +424,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if ((globalThis as { __r3?: unknown }).__r3 === r) delete (globalThis as { __r3?: unknown }).__r3;
     };
     const loadRig = () => { if (o.heroModel) import('./hero3d').then(m => m.heroRig(o.heroModel!)).then(r => { if (ended) r?.dispose(); else rig = r; }).catch(() => {}); };
-    if (want3d) import('./room3d').then(m => m.createRoom3D({ stage: root.querySelector<HTMLElement>('.hr-stage')!, W, H, WW, WH, top: ROOM_TOP, door: DOOR, spot: SPOT, hall: o.hall ?? 'citadel',
-      props: pImg, foes: eImg, heroArt: heroImg, heroModel: o.heroModel, mateModel: o.duel?.model, chestModel: o.chestModel, phone: matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600, reduced, onLost: drop3d }))
+    if (want3d) import('./room3d').then(m => { const now = [...new Set([...enemies.map(e => e.g?.art ?? e.d.art), ...waves.flat().flatMap(k => ENEMIES[k] && !ENEMIES[k].boss && !ENEMIES[k].mini ? [ENEMIES[k].art] : [])])]; return m.createRoom3D({ stage: root.querySelector<HTMLElement>('.hr-stage')!, W, H, WW, WH, top: ROOM_TOP, door: DOOR, spot: SPOT, hall: o.hall ?? 'citadel', arts: o.duel ? [] : [...new Set([...now, ...floorArts(o.depth)])], first: now.length || 5,
+      props: pImg, foes: eImg, heroArt: heroImg, heroModel: o.heroModel, mateModel: o.duel?.model, chestModel: o.chestModel, phone: matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600, reduced, onLost: drop3d }); })
       .then(r => { r3Done = true; if (!r) { loadRig(); return; } if (ended) { r.dispose(); return; } r3 = r; if (location.search.includes('debug3d')) (globalThis as { __r3?: unknown }).__r3 = r; cv.before(r.canvas); r.canvas.insertAdjacentHTML('afterend', '<i class="hr-vig" aria-hidden="true"></i>'); r.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom() }); r.theme(decade, rt === 'dark'); r.bridge(bridgeHalf); })
       .catch(e => { if (location.search.includes('debug3d')) console.error(e); r3Done = true; loadRig(); });
     else loadRig();
