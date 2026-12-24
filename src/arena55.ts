@@ -182,14 +182,19 @@ function settle() {
   const o = duelState().open; if (!o || fighting) return; const name = shortName(HEROES.find(h => h.id === o.hid)?.name ?? 'Your rival'), x = book({ m: o.m, stake: 0 }, false, true); duelEnds(); G.save();
   setTimeout(() => { G.toast(x.lost ? `You left the ring, so ${name} won that fight. ${x.lost} renown lost.` : `You left the ring, so ${name} won that fight.`, 'warn'); G.render(); }, 0);
 }
+/** What giving up costs, for the pause of a fight. */
+export function giveUpText(m: number) {
+  if (!counts()) return 'This is a friendly fight, so giving up costs nothing.';
+  const lost = Math.min(duelState().renown, lossOf(m)); return lost ? `Giving up uses this fight, takes ${lost} renown and pays no Laurels. If you fight on and lose, you still get ${LOSS_PAY} Laurels.` : `Giving up uses this fight and pays no Laurels. If you fight on and lose, you still get ${LOSS_PAY} Laurels.`;
+}
 /** Books the result and shows it. The medal of this fight turns over: the one motion of the arena. */
-export function fightResult(me: CHero, r: Rival, won: boolean, seconds: number, dep: ArenaDeps) {
-  const S = G.S, was = rankOf(duelState().renown), x = book(r, won), { a, d } = x; duelEnds();
+export function fightResult(me: CHero, r: Rival, won: boolean, seconds: number, dep: ArenaDeps, gaveUp = false) {
+  const S = G.S, was = rankOf(duelState().renown), x = book(r, won, gaveUp), { a, d } = x; duelEnds();
   const gifts: number[] = []; { const i = rankOf(Math.max(d.best, d.renown)).i; for (let k = (d.paid ?? 0) + 1; k <= i; k++) { const p = RANK_PAY[k]; S.gold += p.gold ?? 0; S.dust = (S.dust ?? 0) + (p.dust ?? 0); S.bkeys = (S.bkeys ?? 0) + (p.keys ?? 0); d.paid = k; gifts.push(k); } }
   d.best = Math.max(d.best, d.renown); G.save(); track('duel_finished', { won, hero: me.hid ?? me.cls, rival: r.hid, seconds, counted: x.paid });
   const now = rankOf(d.renown), up = now.i > was.i, left = FIGHTS - a.fights, foe = shortName(r.def.name); if (won) note('duel', me, up ? { rank: now.name } : { rival: r.def.name });
   const m = G.modal(`<div class="panel holdres ar-res ${won ? 'won' : 'lost'}"><h2 class="${won ? 'best' : ''}">${won ? `You beat ${foe}` : `${foe} wins this one`}</h2>
-    ${x.paid ? `${medals(a, a.fights - 1)}<p class="ar-got">${laurel(44)}<b>+${x.pay + x.bonus}</b><span>${x.pay + x.bonus === 1 ? 'Laurel' : 'Laurels'}</span></p>
+    ${x.paid ? `${medals(a, a.fights - 1)}${gaveUp ? '<p class="ar-line">You gave up, so this fight pays no Laurels.</p>' : `<p class="ar-got">${laurel(44)}<b>+${x.pay + x.bonus}</b><span>${x.pay + x.bonus === 1 ? 'Laurel' : 'Laurels'}</span></p>`}
     ${x.bonus ? `<p class="ar-line">${x.bonus} of them for your third win today.</p>` : ''}
     <p class="ar-line">${won ? d.streak > 1 ? `${now.name}, +${x.gain} renown, ${d.streak} wins in a row.` : `${now.name}, +${x.gain} renown.` : x.lost ? `${now.name}, ${x.lost} renown lost.` : `${now.name}, no renown lost.`}</p>` : '<p class="ar-line">It was a friendly fight, so nothing was won or lost.</p>'}
     ${gifts.length ? `<div class="ar-up"><b>${up ? `New rank: ${now.name}` : 'Rank gifts'}</b>${gifts.map(k => `<span>${RANKS[k][1]} gift <em>${payText(k)}</em></span>`).join('')}</div>` : up ? `<div class="ar-up"><b>New rank: ${now.name}</b></div>` : ''}

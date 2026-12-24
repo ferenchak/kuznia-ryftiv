@@ -20,9 +20,9 @@ export const countRaid = () => { S.raidsDay = { d: dayKey(), n: raidsToday() + 1
 /** Whole sentences, one for each case, so they can be translated as they stand. */
 export function runLine(n = runsToday()) {
   const full = RUNS_FULL - n, half = RUNS_HALF - n;
-  return full > 1 ? `Full pay for ${full} more runs today` : full === 1 ? 'Full pay for 1 more run today' : half > 1 ? `Half pay for ${half} more runs today` : half === 1 ? 'Half pay for 1 more run today' : 'Runs pay a tenth until tomorrow';
+  return full > 1 ? `Full pay for ${full} more runs today, then half for ${RUNS_HALF - RUNS_FULL}.` : full === 1 ? `Full pay for 1 more run today, then half for ${RUNS_HALF - RUNS_FULL}.` : half > 1 ? `Half pay for ${half} more runs today, then a tenth.` : half === 1 ? 'Half pay for 1 more run today, then a tenth.' : 'Runs pay a tenth until tomorrow.';
 }
-export function raidLine(n = raidsToday()) { const k = RAIDS_FULL - n; return k > 1 ? `Full pay for ${k} more raids today` : k === 1 ? 'Full pay for 1 more raid today' : 'Raids pay a quarter until tomorrow'; }
+export function raidLine(n = raidsToday()) { const k = RAIDS_FULL - n; return k > 1 ? `Full pay for ${k} more raids today, then a quarter.` : k === 1 ? 'Full pay for 1 more raid today, then a quarter.' : 'Raids pay a quarter until tomorrow.'; }
 /** Dust grows slower with the floors than gold does. */
 export const dustMul = (payMul: number) => 1 + 0.4 * (payMul - 1);
 

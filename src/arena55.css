@@ -16,7 +16,7 @@
 .ar55 :is(button, .btn):focus-visible, .ar-pick button:focus-visible, .ar-look .btn:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 
 /* the day */
-.ar-day { z-index: 2; margin-top: 10px; text-align: center; } .ar-day p { font-size: 15px; text-shadow: 0 1px 2px #000, 0 0 8px #0b0d14; }
+.ar-day { z-index: 2; margin-top: 10px; text-align: center; } .ar-day p { width: fit-content; margin-inline: auto; padding: 4px 12px; border-radius: 8px; background: #0b0d14c7; font-size: 15px; }
 .ar-medals { list-style: none; margin: 0 0 4px; padding: 0; display: flex; justify-content: center; gap: 8px; }
 .ar-medals li, .ar-medals img { display: block; width: 46px; height: 46px; } .ar-medals .lit img { filter: drop-shadow(0 0 7px #ffab5a8c); }
 
@@ -40,7 +40,7 @@
 .ar-nm { display: grid; justify-items: center; max-width: 100%; } .ar-list b, .ar-pool b { max-width: 100%; color: #fff; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ar-list small, .ar-pool small { font-size: 13.5px; }
 .ar-list em { display: inline-flex; align-items: center; gap: 4px; font: 700 16px/1.2 var(--ui); color: #dcefa0; } .ar-list em.pw { font-weight: 500; color: #cfd5e2; }
 .ar-pool { display: grid; grid-auto-flow: column; grid-auto-columns: 92px; justify-content: safe center; gap: 8px; overflow-x: auto; padding: 3px; scrollbar-width: thin; }
-.ar-go.btn { width: 100%; min-height: 52px; } .ar-pay { text-align: center; } .ar-day p, .ar-pay, .ar-note { text-wrap: balance; }
+.ar-go.btn { width: 100%; min-height: 52px; } .ar-pay { justify-self: center; padding: 6px 12px; border-radius: 8px; background: #0b0d14c7; color: #e6e8ef; text-align: center; } .ar-day p, .ar-pay, .ar-note { text-wrap: balance; }
 .ar-foot { display: flex; justify-content: center; gap: 8px; } .ar-foot .btn { min-height: 44px; }
 .ar-sp { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: #0b0d14b8; color: #cfd5e2; } .ar-sp img { width: 40px; height: 40px; object-fit: contain; flex: none; } .ar-sp b { color: #ffb3c5; }
 .ar-note { text-align: center; font-size: 14px; color: #b3bacb; }
@@ -89,7 +89,8 @@
   .ar-list button { padding: 5px 4px; } .ar-list .ar-face { width: 36px; height: 36px; } .ar-go.btn { min-height: 46px; }
 }
 @media (forced-colors: active) { .ar-list button[aria-pressed=true], .ar-pool button[aria-pressed=true] { outline: 2px solid Highlight; } }
-/* short phones: the button comes before its small print, and the ring gives up some height, so Fight is on the first screen */
-@media (max-width: 480px) and (max-height: 800px) and (orientation: portrait) { .ar-pay { order: 1; } .ar-foot { order: 2; } .ar-sp { order: 3; } .ar-note { order: 4; } .ar55 .ar-ring { height: 186px; } .ar55 .ar-medals :is(li, img) { width: 40px; height: 40px; } .ar-day { margin-top: 6px; } }
+/* short phones: the ring gives up some height, so what a win pays and Fight are both on the first screen */
+@media (max-width: 480px) and (max-height: 800px) and (orientation: portrait) { .ar55 .ar-ring { height: 156px; margin-bottom: 6px; } .ar55 .ar-medals :is(li, img) { width: 34px; height: 34px; } .ar-day { margin-top: 4px; } .ar55 .ar-day p { padding: 2px 10px; font-size: 14px; } .ar55 .ar-face { width: 40px; height: 40px; } .ar-list button { padding: 6px 4px; } .ar55 .ar-pay { padding: 2px 10px; font-size: 14px; } .ar55 .ar-side { gap: 6px; } }
+@media (max-width: 480px) and (min-height: 801px) and (orientation: portrait) { .ar55 .ar-ring { height: clamp(200px, 25.5dvh, 320px); } }
 /* seven shortcuts in the Town of a phone on its side: the Market took a place there */
 @media (orientation: landscape) and (max-height: 500px) { html body .riftside .hubq.left:has(.qb:nth-child(7)) { row-gap: 0; } html body .riftside .hubq.left:has(.qb:nth-child(7)) .qb .qb-sock { width: 36px; height: 36px; } }
