@@ -118,7 +118,7 @@ export function originOf(h: H) {
   if (h.old && !h.born) return `Drawn in the first age, before the world kept one record. The old number was ${TIER[h.old.t]} ${h.old.n.toLocaleString('en')}, and it is not one of the ten thousand.`;
   const day = h.since ? new Date(h.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   if (h.born) return `${h.from === 'old' ? 'Drawn from a Hero chest' : `Drawn from a Hero chest on ${day}`} as number ${h.born.n.toLocaleString('en')} of ${HERO_POOL[h.born.t].toLocaleString('en')} ${TIER[h.born.t]} heroes${h.rarity > h.born.t ? `, and raised to ${TIER[h.rarity]} in this guild` : ''}.`;
-  return (h.src === 'pool' ? '' : `${FOUNDER.line} `) + (h.from === 'old' ? `In the guild since before ${day}, when its records began.` : h.src === 'market' ? `Joined from the market on ${day}.` : `Joined the guild on ${day}.`);
+  return (h.src === 'pool' ? '' : h.src === 'start' ? `${FOUNDER.line} ` : 'No number: here before the ten thousand were counted. ') + (h.from === 'old' ? `In the guild since before ${day}, when its records began.` : h.src === 'market' ? `Joined from the market on ${day}.` : `Joined the guild on ${day}.`);
 }
 
 // Saves from before v52: numbers and joining days start to be kept now.
@@ -129,6 +129,9 @@ for (const h of S.heroes) {
   if (h.born && !(HERO_POOL[h.born.t] && Number.isFinite(h.born.n))) delete h.born; if (h.deed && typeof h.deed !== 'object') delete h.deed; if (h.since !== undefined && !num(h.since)) delete h.since; if (h.keep !== undefined && typeof h.keep !== 'boolean') delete h.keep;
 }
 for (const h of S.heroes) { if (!h.since) { h.since = Date.now(); h.from = 'old'; } if (!h.born && h.src === 'pool' && num(h.serial)) h.born = { t: h.rarity, n: h.serial! }; }
+
+// The three every guild began with are Founders. Saves from before v52 did not say so: the first unmarked Bor, Lira and Wren are they.
+if (!S.heroes.some(h => h.src === 'start')) for (const hid of ['bor', 'lira', 'wren']) { const h = S.heroes.find(x => x.hid === hid && !x.src && !x.born && !num(x.serial) && !(x as { old?: Born }).old); if (h) h.src = 'start'; }
 
 // v53: raising asks for deeds and no longer for other heroes. Whoever was here before gets halls and days counted from the level reached,
 // and whoever was raised before keeps the standing of that rarity.

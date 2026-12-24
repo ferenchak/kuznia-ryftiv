@@ -29,7 +29,7 @@ import { flamesOf } from './flames';
 const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Parameters<typeof itemPower>[0]) => x ? itemPower(x) : 0;
 import { heroKeys } from './calling';
 import { hireSheet } from './hire';
-import { postLine } from './posts';
+import { openPost, postCard, postLine } from './posts';
 
 // Hero upgrades (upgrades.ts, the economy engineer's file) are optional at build time; if the file exports
 // heroUpgradeBlock / bindHeroUpgrades, the hero card shows that block.
@@ -167,10 +167,11 @@ function heroCard(h: CHero) {
       <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
     <div class="hc16-info"><h2>${esc(fullName(h))}</h2>
       ${h.born ? numberHTML(h.born.t, h.born.n, 56) : ''}
-      <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b> ${kinClass(h.hid, c.name).toLowerCase()}, power <b>${G.heroPower(h)}</b>${sq ? ', in the raid squad' : ''}${away ? ', away on an expedition' : ''}</p>${postLine(h.id) ? `<p class="fact53">${postLine(h.id)}</p>` : ''}
+      <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b> ${kinClass(h.hid, c.name).toLowerCase()}, power <b>${G.heroPower(h)}</b>${sq ? ', in the raid squad' : ''}${away ? ', away now' : ''}</p>
       <div class="hc16-lv"><span>Level <b>${l}</b> of ${Math.max(l, cap)}<small>+${G.growOf(h)} power a level</small></span>
         ${l >= cap ? `<button class="btn sm" data-act="hall">${S.bld?.hall ? 'Upgrade the Hall' : 'Build the Hall'}</button>`
           : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold} <i class="dust"></i>${cost.dust}</small></button>${many && many.n > 1 ? `<button class="btn sm ghost hc-many" data-act="many">Up to ${l + many.n} <small><i class="coin"></i>${many.gold} <i class="dust"></i>${many.dust}</small></button>` : ''}`}</div>
+      ${postCard(h)}
       ${h.born ? personHTML(h.born.t, h.born.n) : ''}
       ${recordHTML(h)}
       ${raiseStrip(h)}${flameStrip(h)}
@@ -201,6 +202,7 @@ export function openHero(id: string) {
     act('gear', () => { F.seg = 'gear'; G.S.flags.gearHero = h.id; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.render(), 240); });
     up?.bindHeroUpgrades?.(m, h, () => G.render());
     act('3d', () => show3d(m, h));
+    m.querySelector<HTMLButtonElement>('[data-post-of]')?.addEventListener('click', e => { const b = (e.currentTarget as HTMLElement).dataset.postOf as Parameters<typeof openPost>[0]; sfx('tap'); m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => openPost(b, () => openHero(h.id)), 240); });
   });
 }
 // 3D only on request, inside the card: the painting stays until the model is ready, then the model turns on the same spot.

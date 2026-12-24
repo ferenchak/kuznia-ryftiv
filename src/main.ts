@@ -185,12 +185,14 @@ const chapterOpen = (id: string) => ({
   breach: (holdState().rooms?.[1] ?? 0) >= floorRooms(false) || holdState().depth > 1, foundry: holdState().depth >= 5,
   minisol: (S.glass ?? 0) > 0 || !!S.flags.glassSeen, skip: (holdState().rooms?.[10] ?? 0) >= floorRooms(false),
 } as Record<string, boolean>)[id];
+/** The first run is behind and its free Hero chest is still shut. */
+const firstCall = () => !!S.flags.tnPass && !S.called && (S.hchest ?? 0) > 0 && !S.call;
 function checkChapters() {
   if ((S.glass ?? 0) > 0 && !S.flags.glassSeen) S.flags.glassSeen = true;
   if (S.flags.gate && !holdState().runs) return; // v43: nothing calls a new player away before their first run; the chapter is told after it
   checkPages(); // v53: Orindel's notebook
   const nu = CHAPTERS.filter(c => chapterOpen(c.id) && !S.seenCh.includes(c.id));
-  if (!nu.length) return;
+  if (!nu.length || (firstCall() && holdState().runs < 3)) return; // the first hero of the ten thousand comes before the next chapter
   S.seenCh.push(...nu.map(c => c.id)); save();
   if (holdingToasts && nu.length === 1 && nu[0].id === 'skip') return; // the floor 10 result offers it with its own Read button
   setTimeout(() => toast(nu.length > 1 ? `${nu.length} new chapters. First: ${nu[0].title}` : `New chapter: ${nu[0].title}`, 'epic', { pic: storyPoster(nu[0].id), wide: true, act: { label: 'Listen', run: () => openStory(nu[0].id) } }), 900);
@@ -288,7 +290,7 @@ let holdingToasts = false; // true while a run's result is on screen
 function unlockNow(t: Gated) {
   const hs = holdState(), r1 = Math.max((hs.rooms ?? {})[1] ?? 0, hs.depth > 1 ? floorRooms(false) : 0);
   // Heroes also open after two falls or three runs, so a stuck player always has a way to more power.
-  return t === 'squad' ? r1 >= 5 || (hs.fails ?? 0) >= 2 || hs.runs >= 3 : t === 'forge' ? !!S.flags.oreRun || S.items.length > 0 : t === 'chests' ? S.chests > 0 || (S.hchest ?? 0) > 0 || !!S.call || !!S.flags.chest || keyCount() > 0 : r1 >= 10;
+  return t === 'squad' ? (S.called ?? 0) > 0 || r1 >= 5 || (hs.fails ?? 0) >= 2 || hs.runs >= 3 : t === 'forge' ? !!S.flags.oreRun || S.items.length > 0 : t === 'chests' ? S.chests > 0 || (S.hchest ?? 0) > 0 || !!S.call || !!S.flags.chest || keyCount() > 0 : r1 >= 10;
 }
 function isOpen(t: Tab): boolean {
   if (!S.flags.gate) return true;
@@ -1400,7 +1402,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const sec = delve ? (r.floorCleared ? 300 : r.rooms * 300 / floorRooms(false)) : r.seconds;
   const died = delve && !r.floorCleared && !r.left, lost = r.lostRoom ?? (died ? r.rooms + 1 : undefined);
   let seasonLine = '', gold = 0, dust = 0, light = 0, chest = false, opened = 0, refund = false, landGot = 0, relicsGot: import('./relics').Relic[] = [];
-  const ore: [El, Rarity][] = [], msGot: Ms[] = []; let seat: ReturnType<typeof musterRun> = null;
+  const ore: [El, Rarity][] = [], msGot: Ms[] = []; let heard = false, seat: ReturnType<typeof musterRun> = null;
   if (!practice) {
     hs.runs++;
     if (deep) hs.deep = Math.max(prevRooms, reached);
@@ -1442,7 +1444,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     // v51: a floor cleared before pays once more each day, on the three deepest ones, so the front line is worth a second run
     else if (dayChest(depth) && r.floorCleared && delve && !tutorial && !deep) { hs.again = dayKey(); addChests(1); chest = true; }
     // v53: the one free Hero chest comes after the first run, whatever its end (before: from the guardian of floor 3).
-    if (!S.flags.tnPass) { S.flags.tnPass = true; S.hchest = (S.hchest ?? 0) + 1; setTimeout(() => toast('Someone heard you down there. A free Hero chest waits in the Temple.', 'epic'), 1800); }
+    if (!S.flags.tnPass) { S.flags.tnPass = true; S.hchest = (S.hchest ?? 0) + 1; heard = true; }
     // Floor chests reached in this run open here; the track on the Rift screen keeps any left over.
     if (delve && !deep) for (const m of MS(depth)) if (reached >= m.at) { const p = payMs(`${depth}:${m.at}`); if (p) msGot.push(p); }
     if (delve) hs.fails = died ? (hs.fails ?? 0) + 1 : r.floorCleared ? 0 : hs.fails ?? 0;
@@ -1471,6 +1473,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const tile = (cls: string, inner: string, rc = '', label = '') => tiles.push(`<span class="htile ${cls}" style="--i:${tiles.length};${rc ? `--rc:${rc}` : ''}" ${label ? `aria-label="${label}"` : ''}>${inner}</span>`);
   if (!practice) {
     // Only what was actually won shows: no "+0" tiles, on a clear or a fall.
+    if (heard) tile('', '<img class="mimg" src="/img/v44/chest-hero-s.webp?v=1" alt=""><small>Hero chest</small><em>Yours, no key</em>', '#ffc247', 'A Hero chest, yours without a key');
     if (light > 0) tile('light', `<img class="mimg" src="/img/v50/${seasonStar().id}-star.webp?v=1" alt=""><small>+${light} light</small><em>${seasonStar().name}</em>`, '#ffc247', `${light} light for your guild over ${seasonStar().name}`);
     if (gold > 0) tile('gold', `<i class="coin big"></i><small>+${gold} gold</small>`);
     if (dust > 0) tile('tdust', `<i class="dust big"></i><small>+${dust} dust</small>`);
@@ -1495,6 +1498,8 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     !practice && deep && r.floorCleared ? 'Two supply chests wait in Heroes, under Inventory.' : '',
     !practice && delve && !deep && r.floorCleared && !tutorial ? [opened ? 'The way down is open.' : '', S.gifts?.got?.includes(`fc:${depth}`) ? '' : 'A floor gift waits in Gifts.'].filter(Boolean).join(' ') : '',
     !practice && died && r.fell ? r.fell : '', seasonLine,
+    heard ? 'Somebody down there heard you. Three of the ten thousand will answer this chest, and one can stay.' : '',
+    opened === 3 ? 'The Muster is open on the Rift screen: five seats a week, five different heroes.' : '',
     opened ? `Floor ${opened} is open: ${theFloor(opened)}${systemOf(opened) !== systemOf(depth) ? `, under a new star, ${systemOf(opened).name}` : ''}.` : '',
     !practice && delve && !deep && !opened && depth === hs.depth && wayWon(depth) && chainShort(depth + 1) ? `The way to ${systemOf(depth + 1).name} is found. Raise the Keep to level ${keepFor(depth + 1)} and its chain will reach it.` : '',
     !practice && hs.gold > goldCap() ? `Past ${goldCap().toLocaleString('en')} gold today, runs pay a quarter of their gold.` : '',
@@ -1508,10 +1513,11 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     <dl class="hr-sum">${([['Foes', r.kills], ['Powers', r.supers], ['Close calls', r.calls], ['Time', fmtSec(r.seconds)]] as [string, string | number][]).map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>
     ${notes}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
-    <div class="bs-act">${!practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${again ? `<button class="btn ${lastRead ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}</small></button>` : ''}<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || lastRead ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || lastRead || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);
+    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${!practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${again ? `<button class="btn ${lastRead || heard ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}</small></button>` : ''}<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);
   m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, 'delve'); });
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); };
+  m.querySelector('#hr-heard')?.addEventListener('click', () => leave('chests'));
   m.querySelector('#hr-forge')?.addEventListener('click', () => leave('forge'));
   m.querySelector('#hr-read')?.addEventListener('click', () => { leave('rift'); setTimeout(() => openStory('skip', true), 380); });
   m.querySelector('#hr-tip')?.addEventListener('click', e => {
@@ -1739,7 +1745,10 @@ async function openHeroChest() {
   const hero = await chooseOne(a.call); o?.end();
   if (!hero) { render(); if (!document.querySelector('.modal')) app.inert = false; if (waiting()) toast('They wait in the Temple until you choose.'); return; }
   track('chest_opened', { kind: 'hero', rarity: hero.rarity, key_type: a.paid || 'waiting' }); milestones(); save();
-  await strikeSeal(hero); if (!document.querySelector('.modal')) app.inert = false; go('squad'); setTimeout(() => openHero(hero.id), 200);
+  await strikeSeal(hero); if (!document.querySelector('.modal')) app.inert = false;
+  // The first of them leads the next run when they are the stronger one: the new face goes straight down.
+  if (S.called === 1 && heroPower(hero) >= heroPower(leadHero() ?? hero)) { holdState().last = hero.id; save(); }
+  go('squad'); render(); setTimeout(() => openHero(hero.id), 200);
 }
 const ITEM_W = [60, 30, 9, 1]; // gear chest: Common, Rare, Mythic, Legendary pieces
 /** Two weapons in three are made for a trade, and most of those for a trade you have a hero of. */
