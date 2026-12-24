@@ -62,7 +62,7 @@ const footer = '<div class="lt53-foot"><button class="btn" data-book>Guild chron
 export function openLetters() {
   const l = letterNow(); track('letter_opened', { letter: l?.id ?? 'none' });
   const away = lentNow(), who = away && S.heroes.find(h => h.id === away.h);
-  const none = () => `<p class="lt53-none"><b>No letter today.</b> ${tale().due.length || LETTERS.some(fits) ? 'The next rider comes tomorrow.' : 'You have read everything the riders carried this season.'}${who ? ` ${esc(shortName(who.name))} is away helping and will be home in ${left(away!.until)}.` : ''}</p>${footer}`;
+  const none = () => `<p class="lt53-none"><b>No letter today.</b> ${tale().due.length || LETTERS.some(fits) ? 'The next rider comes tomorrow.' : 'You have read every letter the riders carried. What you answered stands in the chronicle.'}${who ? ` ${esc(shortName(who.name))} is away helping and will be home in ${left(away!.until)}.` : ''}</p>${footer}`;
   const { m } = sheet('lt53', l ? 'A letter' : 'Letters', `<div class="ec-body">${l ? '' : none()}</div>`), body = m.querySelector<HTMLElement>('.ec-body')!;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const foot = () => { m.querySelector('[data-book]')?.addEventListener('click', openChronicle); m.querySelector('[data-guilds]')?.addEventListener('click', guildsSheet); };

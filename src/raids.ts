@@ -64,7 +64,7 @@ export function collectAllRaids() {
 const waits = (r: QRaid) => !!r.ev && !r.got && !!eventOf(r.ev);
 let soon = 0;
 /** Asks as soon as nothing else has the screen. */
-function decideSoon(id: string, n = 0) { clearTimeout(soon); soon = window.setTimeout(() => { if (document.querySelector('.modal, .holdrun, .story-play, .title')) { if (n < 80) decideSoon(id, n + 1); } else decide(id); }, n ? 500 : 60); }
+function decideSoon(id: string, n = 0) { clearTimeout(soon); soon = window.setTimeout(() => { if (document.querySelector('.modal, .holdrun, .story-play, .title, .toast')) { if (n < 120) decideSoon(id, n + 1); } else decide(id); }, n ? 500 : 60); }
 export function decide(id: string, then?: () => void) {
   const r = qraids().find(q => q.id === id); if (!r || !waits(r)) return; const crew = SAVE.heroes.filter(h => r.heroes.includes(h.id));
   askRoad(eventOf(r.ev!)!, { modal: cx().modal, closeModal: cx().closeModal, power: r.power, has: (c: HeroClass) => crew.some(h => h.cls === c), quick: true, sound: win => sfx(win ? 'good' : 'bad'),

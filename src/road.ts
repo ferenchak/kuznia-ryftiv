@@ -61,7 +61,7 @@ interface Dep { modal(html: string): HTMLElement; closeModal(m: HTMLElement): vo
 /** What the effect means in plain words. A raid that is already home pays in ore for lost time. */
 export function gainsOf(e: Effect, quick: boolean, ally?: number): string[] {
   const n = quick ? roadOre(e) : e.loot ?? 0;
-  return [ally !== undefined ? `${allyOf(ally).guild} walk with you${quick ? '' : ', the haul is shared'}` : '', e.rare ? `+${e.rare} rare ore` : '', n ? `${n > 0 ? '+' : ''}${n} ore` : '', e.gold ? `+${e.gold} gold` : '', e.scroll ? 'Recipe scroll' : '',
+  return [ally !== undefined ? `${allyOf(ally).guild} ${quick ? 'walked with you' : 'walk with you'}${quick ? '' : ', the haul is shared'}` : '', e.rare ? `+${e.rare} rare ore` : '', n ? `${n > 0 ? '+' : ''}${n} ore` : '', e.gold ? `+${e.gold} gold` : '', e.scroll ? 'Recipe scroll' : '',
     quick ? '' : e.time && e.time > 0 ? 'Slower raid' : e.time && e.time < 0 ? 'Shorter way' : '', e.wound ? (quick ? '' : 'Wounded') : ''].filter(Boolean);
 }
 /** Ore a quick raid gains or loses by a choice: time and wounds are counted in ore, because the squad is already home. */

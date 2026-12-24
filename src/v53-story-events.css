@@ -56,3 +56,4 @@
 .rd53-ally { display: flex; align-items: center; gap: 12px; } .rd53-ally span { display: grid; } .rd53-ally b { font: 700 18px/1.2 var(--display); }
 .rd53 .gains span { font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .lt53-page.unfold { animation: none; } .lt53-shut *, .rd53 .gains span { transition: none; animation: none; } }
+.rd53 .choice:disabled { opacity: .68; }
