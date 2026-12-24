@@ -34,7 +34,7 @@ export interface RunOpts { /** v43: waves without an end (rooms.ts waveKind); th
   /** A rigged GLB with run, idle and attack clips; when it loads, it replaces the painted hero in the run. */
   heroModel?: string;
   /** v37: a duel, one against one, in a single hall: this rival instead of foes. No experience, no drops. */
-  /** v37: try a hero's superpower: one room, foes keep coming, nothing is won or lost */ trial?: boolean; duel?: { name: string; hid?: string; cls: string; art: string; tier: number; hp: number; atk: number; spd: number; sp: Power; model?: string };
+  /** v37: try a hero's superpower: one room, foes keep coming, nothing is won or lost */ trial?: boolean; duel?: { name: string; hid?: string; cls: string; art: string; tier: number; hp: number; atk: number; spd: number; sp: Power; model?: string; /** what giving up costs, in whole sentences */ giveUp?: string };
   /** v36: how short the hero is of the floor's power (1 = enough). Foes get that much tougher and hit that much harder. */
   short?: number;
   /** delve: the depth's gold multiplier, so the gold in the HUD is the gold that is paid. */
@@ -1301,7 +1301,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       paused = !paused; keys.clear();
       if (paused) {
         over.hidden = false;
-        over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.trial ? h.sp.text : `${WAVE} ${Math.min(LAST, room)}${EN ? '' : ` of ${LAST}`}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.`}</p>
+        over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.duel ? o.duel.giveUp ?? '' : o.trial ? h.sp.text : `${WAVE} ${Math.min(LAST, room)}${EN ? '' : ` of ${LAST}`}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.`}</p>
           <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">${o.duel ? 'Give up' : o.trial ? 'Done' : 'Leave with loot'}</button>
           <button class="hr-snd" type="button" aria-pressed="${!isMuted()}">${sndText()}</button>${carried()}${o.duel || o.trial ? '' : `<p class="hr-grow">${GROW54_LINE}</p>`}</div>`;
         over.querySelector<HTMLButtonElement>('.hr-snd')!.onclick = e => { setMuted(!isMuted()); const b = e.currentTarget as HTMLElement; b.textContent = sndText(); b.setAttribute('aria-pressed', String(!isMuted())); };
