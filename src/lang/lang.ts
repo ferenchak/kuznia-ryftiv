@@ -4,6 +4,7 @@
 // A new text needs no work here: run `node src/lang/extract.mjs` and translate what it adds. translate="no" keeps a part as it is.
 import { load } from 'virtual:rf-langs';
 import { matcher } from './match';
+import './lang.css';
 
 export const LANGS: [code: string, name: string][] = [['en', 'English'], ['uk', 'Українська'], ['fr', 'Français'], ['it', 'Italiano'], ['pl', 'Polski'], ['zh', '中文'], ['de', 'Deutsch'], ['es', 'Español'], ['pt', 'Português'], ['tr', 'Türkçe'], ['ja', '日本語']];
 /** The ones that can be chosen: English and every language whose files are complete. */
