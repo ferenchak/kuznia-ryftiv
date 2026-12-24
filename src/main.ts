@@ -71,7 +71,7 @@ import { vaultView, bindVault, chestCounts, HERO_KEYS } from './vaulthall';
 import { relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
 import { twistOf } from './twists';
 import { openDuels, duelResult, duelBegins, duelState, PAID_WINS, type Rival, type DuelDeps } from './duels';
-import { openGalaxy, setGalaxy } from './galaxy';
+import { openGalaxy, setGalaxy, resultSheet } from './galaxy';
 import { addLight, seasonResult, seasonStar, winGlass, tributeReady } from './season';
 import { refreshSheet } from './grid';
 
@@ -417,6 +417,9 @@ const townIds = () => (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ..
 const placed = () => String(S.flags.placed ?? '').split(',');
 /** The next place that has come back and was not shown yet. */
 const placeNew = () => (S.flags.staged ? (Object.keys(PLACES) as Place[]).find(k => PLACES[k]!.name && placeOpen(k) && !placed().includes(k)) : undefined);
+/** The end of a season week is said once, on Town, when nothing else is open. */
+let weekSaid = false;
+function weekSeen() { if (weekSaid || !seasonResult()) return; weekSaid = true; setTimeout(() => { if (tab === 'home' && !document.querySelector('.modal') && !placePending) resultSheet(); else weekSaid = false; }, 2600); }
 let placePending = false;
 /** One card for one new place, on Town, when nothing else is on the screen. */
 function placeSeen() {
@@ -821,7 +824,10 @@ function strongerSheet(depth: number) {
   if (isOpen('forge')) { if (mats >= 2) steps.push({ w: 700, icon: svg('<path d="M4 9h11a4 4 0 004-3h1v4a5 5 0 01-5 5v2h2v3H7v-3h2v-2a6 6 0 01-5-6z"/>', 20), what: 'Forge gear', gain: '+10 to +30', cost: `You have ${mats} ore, no gold needed`, go: { label: 'Forge', run: () => go('forge') } }); else locked.push('Bring ore back to forge gear.'); }
   else locked.push('The Forge opens with your first ore.');
   if (isOpen('chests')) steps.push({ w: canOpenKind('hero') ? 650 : 40, icon: svg(ICON.key, 20), what: 'Find a rarer hero', gain: `+${GROW[2]} to +${GROW[4]} a level`, cost: canOpenKind('hero') ? 'You can open a Hero chest now' : `${Math.min(HERO_KEYS, S.bkeys ?? 0)} of ${HERO_KEYS} Guild keys`, go: { label: 'Temple', run: () => go('chests') } });
-  planSheet({ hero: name, have: heroPower(h), need: needPower(depth), steps: steps.sort((a, b) => b.w - a.w).slice(0, 5), locked });
+  // v50 (owner: "my Legendary has 187 of 250"): a rare hero starts near the others and pulls away level by level, so say how far it goes
+  const full = 3 + 3 * B_MAX, far = heroPower(h) + growOf(h) * Math.max(0, full - l), floor = WORLDS.reduce((a, _, i) => (needPower(i + 1) <= far ? i + 1 : a), 1);
+  const road = l < full ? `${name} is ${/^[AEIOU]/.test(TIER[h.rarity]) ? 'an' : 'a'} ${TIER[h.rarity]} hero: +${growOf(h)} power with each level. At level ${full}, with the Hall full, that is <b>${fmtN(far)}</b>, enough for ${theFloor(floor)}, floor ${floor}.` : '';
+  planSheet({ road, hero: name, have: heroPower(h), need: needPower(depth), steps: steps.sort((a, b) => b.w - a.w).slice(0, 5), locked });
 }
 const MOVE_NAME: Record<string, string> = { market: 'Market', vault: 'Temple of Keys', relics: 'Relic Hall', plot: 'Listening Well' };
 function startMove(key: string, o: { title?: string; say?: string; done?: () => void; noCancel?: boolean; cancel?: () => void } = {}) {
@@ -853,7 +859,7 @@ function startMove(key: string, o: { title?: string; say?: string; done?: () => 
 }
 function mountTown() {
   const host = app.querySelector<HTMLElement>('#t3'); if (!host) return;
-  if (town3d) { town3d.setLayout(townPos(), shardStage()); town3d.attach(host); town3d.update(townPlots()); landSeen(); landGrew(); placeSeen(); return; }
+  if (town3d) { town3d.setLayout(townPos(), shardStage()); town3d.attach(host); town3d.update(townPlots()); landSeen(); landGrew(); placeSeen(); weekSeen(); return; }
   if (town3dLoading) return;
   town3dLoading = true;
   const fail = () => { town3dFailed = true; town3d?.dispose(); town3d = null; if (tab === 'home') render(); };

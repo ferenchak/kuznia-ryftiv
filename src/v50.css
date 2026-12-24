@@ -132,3 +132,4 @@
 .pl50 .x { position: absolute; right: 10px; top: 10px; z-index: 1; width: 44px; height: 44px; }
 .pl50-pic { display: grid; place-items: center; height: 236px; background: radial-gradient(60% 62% at 50% 62%, #ffb45c59, #0000), #10141c; } .pl50-pic img { height: 218px; filter: drop-shadow(0 14px 16px #000a); }
 .pl50 h2 { margin: 16px 20px 6px; font: 700 27px/1.1 var(--display); } .pl50 p { margin: 0 24px 16px; font-size: 16px; line-height: 1.45; } .pl50 .btn { width: calc(100% - 40px); }
+.g38-road { margin: 12px 0 0; padding: 11px 13px; border-radius: 12px; background: #ffffff0f; font-size: 15px; line-height: 1.42; }
