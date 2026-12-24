@@ -31,7 +31,7 @@ export function grant(r: Reward, why: string) {
 const add = (a: Reward, b: Reward) => { const o: Reward = { ...a }; for (const k of Object.keys(b) as (keyof Reward)[]) o[k] = (o[k] ?? 0) + (b[k] ?? 0); return o; };
 
 interface Gift { id: string; title: string; r: Reward; ready: boolean; wait?: number; claim(): void }
-function g() { const S = cx().S(); const x = (S.gifts ??= {}); if (x.lv === undefined) x.lv = Math.max(0, cx().level() - 1); x.got ??= []; return x; }
+function g() { const S = cx().S(); const x = (S.gifts ??= {}); if (x.lv === undefined) x.lv = Math.max(0, cx().level() - 1); x.got ??= []; if ((x.free ?? 0) > Date.now()) x.free = Date.now(); /* a clock that ran ahead does not stop the courier */ return x; }
 /** Everything on the gift list right now, ready ones first. */
 export function gifts(): Gift[] {
   const G = g(), d = cx().rollDay(), out: Gift[] = [];

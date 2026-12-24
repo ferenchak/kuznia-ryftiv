@@ -1,22 +1,34 @@
 // v55: the rules of the seven resources. What a run or a raid pays by how many there were today, what ore is worth when it goes into
 // a fire, stoking the builders' works, the ember's price, and what the rarest burning costs in Minisol. No pictures here: purse55.ts
 // shows it, art-src/balance/sim.mjs runs the same numbers for sixty days. Nothing here ever takes away what a guild already holds.
-import { S, dayKey } from './state';
+import { S, newDay, rnd, sameDay } from './state';
 import type { El, Rarity } from './data';
 
-const uses = (x?: { d: string; n: number }) => x?.d === dayKey() ? x.n : 0;
+type Uses = { d: string; n: number };
+const uses = (x?: Uses) => x && sameDay(x, 'd') ? x.n : 0;
+const oneMore = (x: Uses = { d: '', n: 0 }) => { if (newDay(x, 'd')) x.n = 0; x.n++; return x; };
 
 // ---------- what a day pays ----------
 /** Runs of a day that pay in full, and up to where they pay half; past that a tenth. */
-export const RUNS_FULL = 6, RUNS_HALF = 12, RAIDS_FULL = 6;
+export const RUNS_FULL = 6, RUNS_HALF = 12, RAIDS_FULL = 6, RAID_CHESTS = 3;
 export const RUN_PAY = [1, 0.5, 0.1], RAID_LATE = 0.25;
 export const runsToday = () => uses(S.runsDay);
 export const raidsToday = () => uses(S.raidsDay);
 /** The share of gold, dust and ore the next run pays. Halls, records, deeds, light and chests always count in full. */
 export const runPay = (n = runsToday()) => RUN_PAY[n < RUNS_FULL ? 0 : n < RUNS_HALF ? 1 : 2];
 export const raidPay = (n = raidsToday()) => n < RAIDS_FULL ? 1 : RAID_LATE;
-export const countRun = () => { S.runsDay = { d: dayKey(), n: runsToday() + 1 }; };
-export const countRaid = () => { S.raidsDay = { d: dayKey(), n: raidsToday() + 1 }; };
+export const countRun = () => { S.runsDay = oneMore(S.runsDay); };
+export const countRaid = () => { S.raidsDay = oneMore(S.raidsDay); };
+/** Things that can not be cut in parts: the whole ones for sure, the rest by chance. */
+export const partOf = (n: number, pay: number) => { const x = Math.max(0, n) * pay, k = Math.floor(x); return k + (rnd() < x - k ? 1 : 0); };
+export const raidChestsLeft = () => Math.max(0, RAID_CHESTS - uses(S.raidChest));
+/** A beaten guardian's chest. The first win over each always leaves one; when the day's are gone, the next win brings it. */
+export function guardianChest(rift: string, pay: number) {
+  const won = `won-${rift}`, owed = `owed-${rift}`, sure = !S.flags[won] || !!S.flags[owed]; S.flags[won] = true;
+  if (!sure && rnd() >= 0.25 * pay) return false;
+  if (!raidChestsLeft()) { if (sure) S.flags[owed] = true; return false; }
+  delete S.flags[owed]; S.raidChest = oneMore(S.raidChest); return true;
+}
 /** Whole sentences, one for each case, so they can be translated as they stand. */
 export function runLine(n = runsToday()) {
   const full = RUNS_FULL - n, half = RUNS_HALF - n;
@@ -49,7 +61,7 @@ export const stokesLeft = () => Math.max(0, STOKE.day - uses(S.stokeDay));
 /** Burns the ore and takes half an hour off the build. */
 export function stoke(job: { ends: number }, spare?: El | '') {
   const list = oreFor(STOKE.ore, spare); if (!list || !stokesLeft() || job.ends <= Date.now()) return false;
-  burnOre(list); job.ends = Math.max(Date.now(), job.ends - STOKE.ms); S.stokeDay = { d: dayKey(), n: uses(S.stokeDay) + 1 }; return true;
+  burnOre(list); job.ends = Math.max(Date.now(), job.ends - STOKE.ms); S.stokeDay = oneMore(S.stokeDay); return true;
 }
 
 // ---------- the ember of a full Keep ----------
@@ -65,7 +77,7 @@ export const CROWN_GLASS = 300, LEGEND_GLASS = 60;
 
 // ---------- a save from before ----------
 const day = (x: unknown) => { const o = x as { d?: unknown; n?: unknown } | undefined; return !!o && typeof o === 'object' && typeof o.d === 'string' && Number.isFinite(o.n) && (o.n as number) >= 0; };
-for (const k of ['runsDay', 'raidsDay', 'stokeDay'] as const) if (S[k] !== undefined && !day(S[k])) delete S[k];
+for (const k of ['runsDay', 'raidsDay', 'stokeDay', 'raidChest'] as const) if (S[k] !== undefined) { if (day(S[k])) sameDay(S[k]!, 'd'); else delete S[k]; }
 if (S.exch) { const e = S.exch; e.spent = Number.isFinite(e.spent) ? Math.max(0, e.spent) : 0; if (!Number.isFinite(e.n) || typeof e.d !== 'string') { delete e.n; delete e.d; } }
 if (S.laurels !== undefined && !(Number.isFinite(S.laurels) && S.laurels >= 0)) S.laurels = 0;
 if (S.seals !== undefined && (!S.seals || typeof S.seals !== 'object' || Array.isArray(S.seals))) S.seals = {};

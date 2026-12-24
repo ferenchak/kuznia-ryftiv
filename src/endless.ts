@@ -6,7 +6,7 @@ import { cx } from './econ';
 import type { El } from './data';
 import { grantRelics, rollRelic } from './relics';
 import { firstWave, HALL, needPower, hallOf } from './rooms';
-import { S, save, pick } from './state';
+import { S, newDay, save, pick, WEEK_AHEAD } from './state';
 
 interface Prize { at: number; name: string; /** a shorter name for the tile */ tag?: string; pic: string; give(): void }
 const dust = (n: number) => { S.dust = (S.dust ?? 0) + n; };
@@ -28,7 +28,7 @@ export const LADDER: Prize[] = [
 /** The guild's Endless record. `top` and `got` belong to the week in `week` (main.ts holdState keeps that). */
 export function waveState() {
   const h = S.hold! as NonNullable<typeof S.hold>, w = (h.wave ??= { best: 0, week: h.week, top: 0, got: [] });
-  if (w.week !== h.week) { w.week = h.week; w.top = 0; w.got = []; }
+  if (newDay(w, 'week', h.week, WEEK_AHEAD)) { w.top = 0; w.got = []; }
   return w;
 }
 /** Where a hero of this power starts: two halls behind the record (floors behind the guild count as halls), but never in

@@ -30,7 +30,7 @@ export interface State extends EconState {
   raid: Raid | null; flags: Record<string, boolean | number | string>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
   bkeys?: number; exped?: { ends: number; heroes: string[]; power: number }; daily?: Daily; ledger?: { day: string; in: number; out: number }; exch?: { day: string; spent: number; /** v55 (exchange55.ts): gold turned into Minisol today */ d?: string; n?: number };
-  /** v55 (econ55.ts): runs, raids and stokes of a day */ runsDay?: { d: string; n: number }; raidsDay?: { d: string; n: number }; stokeDay?: { d: string; n: number };
+  /** v55 (econ55.ts): runs, raids and stokes of a day */ runsDay?: { d: string; n: number }; raidsDay?: { d: string; n: number }; stokeDay?: { d: string; n: number }; /** chests the guardians of raids left today */ raidChest?: { d: string; n: number };
   /** before v36: one set of gear for the whole guild (now Hero.gear) */ kit?: Record<string, string>; /** v36: trade weapons found so far, armKey() */ arms?: string[]; relics?: Record<number, [number, number]>;
   /** v21 build anywhere: where the player put each building on the shard (island units). */
   town?: { pos?: Record<string, [number, number]> };
@@ -129,6 +129,20 @@ if (!S.flags.gift27h && S.flags.step55 === undefined && (S.xp ?? 0) > 0) { S.hch
 // Days turn at the player's local midnight.
 export const localDay = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export function dayKey() { return localDay(Date.now()); }
+// v55: a counted day only moves forward. A clock set back stays in the day that was saved, so nothing is counted anew. A day far ahead
+// (the clock was wrong once) becomes today and keeps its counts, so nobody is locked out until that day comes.
+/** For week keys: one Monday ahead still counts as the saved week. */
+export const WEEK_AHEAD = 9;
+/** The day (or week) kept in o[k] has not passed yet: its counts and marks still hold. */
+export function sameDay<T extends object>(o: T, k: keyof T, now = dayKey(), ahead = 2): boolean {
+  const d = o[k] as unknown; if (typeof d !== 'string' || d < now) return false;
+  if (d > now && !((Date.parse(d) - Date.parse(now)) / 864e5 <= ahead)) (o as Record<keyof T, unknown>)[k] = now;
+  return true;
+}
+/** Turns o[k] to today when its day has passed. True: the counts beside it start again. */
+export function newDay<T extends object>(o: T, k: keyof T, now = dayKey(), ahead = 2): boolean {
+  if (sameDay(o, k, now, ahead)) return false; (o as Record<keyof T, unknown>)[k] = now; return true;
+}
 
 if (S.daily && !S.daily.paid && (S.daily.done.offers ?? 0) >= 2 && !S.daily.done.duel) S.daily.done.duel = 1; // the day the duel task took the place of "Pick 2 powers"
 if (S.kit) {
@@ -155,7 +169,7 @@ let prevGold = S.gold, saveFailed = false;
 export const save = () => {
   if (frozen) return; // a restored save waits for the reload
   if (!ours()) { sleepTab(); return; }
-  const today = dayKey(); if (S.ledger?.day !== today) S.ledger = { day: today, in: 0, out: 0 };
+  S.ledger ??= { day: '', in: 0, out: 0 }; if (newDay(S.ledger, 'day')) S.ledger.in = S.ledger.out = 0;
   const d = S.gold - prevGold; if (d > 0) S.ledger.in += d; else S.ledger.out -= d; prevGold = S.gold;
   try { const text = JSON.stringify(S); localStorage.setItem(KEY, text); known = text; saveFailed = false; } catch { if (!saveFailed) { saveFailed = true; dispatchEvent(new Event('rf-save-failed')); } }
 };

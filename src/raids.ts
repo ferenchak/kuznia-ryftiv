@@ -1,7 +1,7 @@
 // v16 raids you send and forget: pick heroes, pick a rift, go. They come back with ore, gold and dust.
 // The Raid Gate's level sets how many can be out at once (1, 2 at level 3, 3 at level 6, 4 at level 9).
 // Guardian raids with road events stay on the Raids map; this sheet links there.
-import { countRaid, raidLine, raidPay } from './econ55';
+import { countRaid, partOf, raidLine, raidPay } from './econ55';
 import { works } from './posts';
 import { faceImg } from './avatars';
 import { grantRelics, rollRelic } from './relics';
@@ -39,17 +39,17 @@ export function sendRaid(riftId: string, heroIds: string[], sealed = false) {
 /** Collects one finished raid. Returns a short line of what it brought. */
 export function collectRaid(id: string): { text: string; gains: Gain[] } | null {
   const S = cx().S(), r = qraids().find(q => q.id === id); if (!r || Date.now() < r.ends || waits(r)) return null;
-  const x = RIFTS.find(q => q.id === r.rift)!, h = haul(r.rift, r.power, r.pay ?? 1), n = Math.max(1, h.ore + (r.got?.ore ?? 0)), gold = h.gold + (r.got?.gold ?? 0), dust = h.dust;
+  const x = RIFTS.find(q => q.id === r.rift)!, pay = r.pay ?? 1, h = haul(r.rift, r.power, pay), n = Math.max(1, h.ore + Math.round((r.got?.ore ?? 0) * pay)), gold = h.gold + Math.round((r.got?.gold ?? 0) * pay), dust = h.dust;
   const best: Rarity[] = [];
   for (let i = 0; i < n; i++) { const el = x.els[Math.floor(Math.random() * x.els.length)] as El, rr = cx().oreRarity(x.boost); cx().addMat(el, rr); best.push(rr); }
-  for (let i = 0; i < (r.got?.rare ?? 0); i++) { const rr: Rarity = rnd() < .25 ? 2 : 1; cx().addMat(pick(x.els) as El, rr); best.push(rr); }
+  for (let i = partOf(r.got?.rare ?? 0, pay); i > 0; i--) { const rr: Rarity = rnd() < .25 ? 2 : 1; cx().addMat(pick(x.els) as El, rr); best.push(rr); }
   let scroll = ''; if (r.got?.scroll) { const left = RECIPES.filter(q => !SAVE.found[q.key] && !SAVE.scrolls.includes(q.key)); if (left.length) { const q = pick(left); SAVE.scrolls.push(q.key); scroll = q.name; } }
   S.gold += gold; S.dust = (S.dust ?? 0) + dust; S.flags.oreRun = true; roadHome();
-  S.qraids = qraids().filter(q => q !== r); cx().gainXp('raid');
+  S.qraids = qraids().filter(q => q !== r); cx().gainXp('raid', pay);
   track('raid_finished', { rift: x.id, quick: true, items: n });
   const top = Math.max(...best) as Rarity;
   // v20: a raid finds a relic a third of the time, a strong squad on a far rift more often
-  const rel = Math.random() < 0.33 + Math.min(0.3, r.power / 600) ? grantRelics([rollRelic(1 + x.minPower / 30)])[0] : undefined;
+  const rel = Math.random() < (0.33 + Math.min(0.3, r.power / 600)) * pay ? grantRelics([rollRelic(1 + x.minPower / 30)])[0] : undefined;
   const prize = r.sealed ? givePrize(r.rift, S.heroes.filter(h => r.heroes.includes(h.id))) : '';
   return { text: `Back from ${x.name}${prize ? `, from the sealed way ${prize}` : ''}${rel ? `, a relic: ${rel.name}` : ''}${scroll ? `, the recipe scroll of ${scroll}` : ''}`,
     gains: [{ icon: cx().matImg(x.els[0] as El), n: best.length, name: top ? `ore, best ${RARITY[top].toLowerCase()}` : 'ore' }, { icon: '<i class="coin"></i>', n: gold, name: 'gold' }, { icon: '<i class="dust"></i>', n: dust, name: 'dust' }] };

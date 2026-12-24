@@ -1,14 +1,14 @@
 // v55: gold for Minisol. One way, a little each day, and out of the same weekly stock as the packs, so there is never more of it
 // than the week holds. The first ten of a day cost 200 gold each, the next ten 400. Minisol never turns back into gold.
 import { cx, fmtN, glassIcon, sheet, redraw } from './econ';
-import { S, dayKey, save } from './state';
+import { S, newDay, sameDay, save } from './state';
 import { season, stockLeft, WEEK_STOCK } from './season';
 import { track } from './analytics';
 import { sfx } from './sound';
 
 export const EX_DAY = 20, EX_CHEAP = 10, EX_PRICE = [200, 400], EX_KEEP = 4;
 export const exOpen = () => cx().bl('keep') >= EX_KEEP;
-const done = () => S.exch?.d === dayKey() ? S.exch.n ?? 0 : 0;
+const done = () => S.exch && sameDay(S.exch, 'd') ? S.exch.n ?? 0 : 0;
 export const exLeft = () => Math.max(0, Math.min(EX_DAY - done(), stockLeft()));
 /** What the next `k` of today cost together. */
 export const exCost = (k: number, from = done()) => { let g = 0; for (let i = from; i < from + k; i++) g += EX_PRICE[i < EX_CHEAP ? 0 : 1]; return g; };
@@ -17,7 +17,7 @@ export const exMax = () => { let k = 0; while (k < exLeft() && exCost(k + 1) <= 
 export function exchange(k: number) {
   const cost = exCost(k); if (!exOpen() || k < 1 || k > exLeft() || S.gold < cost) return false;
   const n = done() + k; S.gold -= cost; S.glass = (S.glass ?? 0) + k; season().bought += k;
-  S.exch = { ...(S.exch ?? { day: dayKey(), spent: 0 }), d: dayKey(), n }; save(); track('gold_exchanged', { amount: k, gold: cost }); return true;
+  const e = (S.exch ??= { day: '', spent: 0 }); newDay(e, 'd'); e.n = n; save(); track('gold_exchanged', { amount: k, gold: cost }); return true;
 }
 export function exchangeSheet() {
   let k = Math.max(1, Math.min(10, exMax()));

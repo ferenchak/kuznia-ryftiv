@@ -1,6 +1,6 @@
 // The raid map (The Marches): sending the squad to a rift, the event on the road, the guardian's fight and the haul.
 // The raid itself lives in the save (S.raid). main.ts's clock decides when it stops, and hands over its helpers once in raidInit.
-import { countRaid, raidLine, raidPay } from './econ55';
+import { countRaid, guardianChest, partOf, raidChestsLeft, raidLine, raidPay } from './econ55';
 import { works } from './posts';
 import { faceImg } from './avatars';
 import { track } from './analytics';
@@ -20,7 +20,7 @@ import { S, pick, rnd, save, type Hero } from './state';
 
 interface Deps {
   render(): void; go(t: 'forge'): void; modal(html: string): HTMLElement; closeModal(m: HTMLElement): void;
-  toast(msg: string, kind?: 'ok' | 'warn' | 'epic', extra?: Extra): void; buzz(p: number | number[]): void; gainXp(kind: 'win' | 'raid'): void;
+  toast(msg: string, kind?: 'ok' | 'warn' | 'epic', extra?: Extra): void; buzz(p: number | number[]): void; gainXp(kind: 'win' | 'raid', pay?: number): void;
   top3(): Hero[]; heroPower(h: Hero): number; squadPower(): number; squadHas(c: HeroClass): boolean;
   bl(id: BId): number; building(id: BId): { ends: number } | undefined; stageOf(l: number): number; expedHTML(): string;
   addChests(n: number): void; addMat(el: El, r: Rarity): void; oreRarity(boost: number): Rarity;
@@ -79,7 +79,7 @@ function riftSheet(x: Rift) {
       <h2>${x.name}</h2><p class="lore">${x.lore}</p>
       ${here || locked ? `<div class="drops">${x.els.map(e => `<span class="drop">${matImg(e)}<small>${ELEMENTS[e].name}</small></span>`).join('')}</div>` : waysHTML(x.id, d.top3(), sealed, { ore: [Math.max(1, Math.round(baseOre(p) * raidPay())), Math.max(1, Math.round((baseOre(p) + 2) * raidPay()))], r: { gold: Math.round((33 + x.minPower / 5) * raidPay()), dust: Math.round(8 * raidPay()) }, best: 'A relic every other raid. Beat the guardian for the full haul.' }, [`${Math.round(roadMs(x, false) / 1000)}\u00a0s`, `${Math.round(roadMs(x, true) / 1000)}\u00a0s`])}
       ${here || locked ? '' : `<p class="ec-fine rd-pay">${raidLine()}</p>`}
-      <p class="guardian-line">Guardian: <b>${GUARDIANS[x.id]?.name ?? 'unknown'}</b>. You fight it near the end of the raid. ${S.flags[`won-${x.id}`] ? 'One win in four leaves a chest.' : 'The first win always leaves a chest.'}</p>
+      ${S.flags[`won-${x.id}`] && (raidPay() < 1 || !raidChestsLeft()) ? `<p class="guardian-line">Guardian: <b>${GUARDIANS[x.id]?.name ?? 'unknown'}</b></p>` : `<p class="guardian-line">Guardian: <b>${GUARDIANS[x.id]?.name ?? 'unknown'}</b>. You fight it near the end of the raid. ${S.flags[`won-${x.id}`] ? 'One win in four leaves a chest.' : 'The first win always leaves a chest.'}</p>`}
       <div class="squadrow">${squad}<span class="sp">Squad power, your three strongest heroes <b>${p}</b></span></div>
       ${ally ? `<p class="allyname">Travelling with ${ally.guild}, led by ${ally.lead}</p>` : ''}
       ${here && r ? `
@@ -118,10 +118,10 @@ export async function startClash() {
   clashing = false;
   const g = GUARDIANS[rift.id]?.name ?? 'The guardian';
   if (!res.win && res.retreat && !res.rounds) d.toast('The fight was interrupted, so the squad fell back.', 'warn');
-  if (res.win) { d.gainXp('win'); r.mods.rare += 1;
-    // The first win over each guardian always leaves a chest; later wins do one time in four.
-    if (!S.flags[`won-${rift.id}`] || rnd() < 0.25) { d.addChests(1); r.log.push('<b>A sealed chest</b> lay in its hoard. It waits in Heroes, Inventory.'); setTimeout(() => d.toast('The guardian left a supply chest.', 'epic', { act: { label: 'Open', run: () => document.dispatchEvent(new CustomEvent('rf-supply', { detail: 'any' })), still: () => S.chests > 0 } }), 400); }
-    S.flags[`won-${rift.id}`] = true; r.mods.gold += 15 + rift.minPower / 5; r.mods.loot += 1; r.log.push(`<b>${g}.</b> Beaten in ${res.rounds} rounds. Its hoard is yours.`); }
+  if (res.win) { d.gainXp('win', r.pay); r.mods.rare += 1;
+    // The first win over each guardian always leaves a chest; later wins do one time in four, less when raids pay less.
+    if (guardianChest(rift.id, r.pay ?? 1)) { d.addChests(1); r.log.push('<b>A sealed chest</b> lay in its hoard. It waits in Heroes, Inventory.'); setTimeout(() => d.toast('The guardian left a supply chest.', 'epic', { act: { label: 'Open', run: () => document.dispatchEvent(new CustomEvent('rf-supply', { detail: 'any' })), still: () => S.chests > 0 } }), 400); }
+    r.mods.gold += 15 + rift.minPower / 5; r.mods.loot += 1; r.log.push(`<b>${g}.</b> Beaten in ${res.rounds} rounds. Its hoard is yours.`); }
   else { r.mods.loot -= 2; r.wound = true; r.log.push(`<b>${g}.</b> ${res.retreat ? 'The squad retreated' : 'The squad was beaten back'} and lost part of the haul.`); }
   r.ends = Date.now() + Math.max(1500, r.fight.paused ?? 0);
   r.fight.done = true; r.fight.win = res.win; delete r.fight.paused;
@@ -142,7 +142,7 @@ export function loot() {
   const pay = r.pay ?? 1, n = Math.max(1, Math.round((3 + Math.floor(r.power / 40) + r.mods.loot - (r.wound ? 1 : 0)) * pay));
   const got: [El, Rarity][] = [];
   for (let i = 0; i < n; i++) { const rar = d.oreRarity(rift.boost); const el = pick(rift.els); d.addMat(el, rar); got.push([el, rar]); }
-  for (let i = 0; i < r.mods.rare; i++) { const el = pick(rift.els); const rar: Rarity = rnd() < 0.25 ? 2 : 1; d.addMat(el, rar); got.push([el, rar]); }
+  for (let i = partOf(r.mods.rare, pay); i > 0; i--) { const el = pick(rift.els); const rar: Rarity = rnd() < 0.25 ? 2 : 1; d.addMat(el, rar); got.push([el, rar]); }
   let scroll = '';
   if (r.mods.scroll) {
     const hidden = RECIPES.filter(x => !S.found[x.key] && !S.scrolls.includes(x.key));
@@ -153,8 +153,8 @@ export function loot() {
   const dust = Math.round((5 + Math.floor(rnd() * 6)) * rk * pay); S.dust = (S.dust ?? 0) + dust;
   const prize = r.sealed ? givePrize(rift.id, S.heroes.filter(h => (r.squad ?? []).includes(h.id))) : '';
   const shared = r.ally !== undefined;
-  const relic = rnd() < 0.5 ? grantRelics([rollRelic(2 + Math.floor(r.power / 40))])[0] : undefined; // v20: raids are where relics hide
-  d.gainXp('raid');
+  const relic = rnd() < 0.5 * pay ? grantRelics([rollRelic(2 + Math.floor(r.power / 40))])[0] : undefined; // v20: raids are where relics hide
+  d.gainXp('raid', pay);
   track('raid_finished', { rift: rift.id, items: got.length, shared });
   S.flags.raid = true; S.flags.raids = +(S.flags.raids ?? 0) + 1; S.raid = null; openRift = null; roadHome(); save(); d.buzz([30, 30, 80]); sfx('loot');
   const m = d.modal(`<div class="panel haul"><small class="kicker">${rift.name}</small><h2>The haul${shared ? ', shared with allies' : ''}</h2>

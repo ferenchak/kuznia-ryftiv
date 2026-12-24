@@ -1,13 +1,14 @@
 // Duels (v37): one against one in a small hall, for now against fighters the game runs. Three rivals wait at a time, each
 // from another trade, one a little weaker than your hero, one even, one stronger. This file knows the rivals, the renown and the
 // ranks; the place they are fought in, the Laurels and the shop are arena55.ts (v55: duels no longer pay gold, dust or a daily key).
+import { newDay } from './state';
 import { G, type CHero } from './ctx';
 import { isLegend } from './legends';
 import { HEROES, POWERS, type HeroDef, type Power, type Tier } from './data';
 import './duels.css';
 import { GUILD_NAMES } from './rivals';
 
-export interface DuelState { renown: number; best: number; wins: number; losses: number; streak: number; day: string; today: number; keyDay?: string; /** a duel that has begun and has no result yet */ /** the highest rank whose gift has been paid */ paid?: number; open?: { hid: string; m: number }; picks?: { hid: string; m: number; g: number }[]; seed?: number }
+export interface DuelState { renown: number; best: number; wins: number; losses: number; streak: number; day: string; today: number; keyDay?: string; /** a duel that has begun and has no result yet */ /** the highest rank whose gift has been paid */ paid?: number; open?: { hid: string; m: number; /** v55: the day it began, whether it is one of the five, and the wins before it */ day?: string; paid?: boolean; wins?: number }; picks?: { hid: string; m: number; g: number }[]; seed?: number }
 export interface Rival { hid: string; def: HeroDef; sp: Power; tier: Tier; power: number; m: number; guild: string; stake: number }
 const GUILDS = GUILD_NAMES; // v53: one list of guilds for the whole game
 export const RANKS: [number, string][] = [[0, 'Newcomer'], [60, 'Sworn blade'], [160, 'Hall fighter'], [320, 'Oathkeeper'], [560, 'Champion'], [900, 'Riftlord']];
@@ -17,7 +18,7 @@ const MULT = [0.85, 1, 1.2];
 
 export function duelState(): DuelState {
   const S = G.S as typeof G.S & { duel?: DuelState }, d = (S.duel ??= { renown: 0, best: 0, wins: 0, losses: 0, streak: 0, day: '', today: 0 });
-  if (d.day !== G.dayKey()) { d.day = G.dayKey(); d.today = 0; } return d;
+  if (newDay(d, 'day')) d.today = 0; return d;
 }
 export const rankOf = (r: number) => { let i = 0; while (i + 1 < RANKS.length && r >= RANKS[i + 1][0]) i++; return { i, name: RANKS[i][1], from: RANKS[i][0], to: RANKS[i + 1]?.[0] }; };
 export function reroll(me: CHero) {
@@ -35,5 +36,5 @@ export const lossOf = (m: number) => m < 1 ? 14 : m > 1 ? 6 : 10;
 /** A duel is being fought on this page right now. */
 export let fighting = false;
 /** Called as a fight starts: leaving the page in the middle counts as a loss. */
-export function duelBegins(r: Rival) { fighting = true; duelState().open = { hid: r.hid, m: r.m }; G.save(); }
+export function duelBegins(r: Rival, paid: boolean, a: { day: string; wins: number }) { fighting = true; duelState().open = { hid: r.hid, m: r.m, day: a.day, paid, wins: a.wins }; G.save(); }
 export const duelEnds = () => { fighting = false; const d = duelState(); d.open = undefined; d.picks = undefined; };

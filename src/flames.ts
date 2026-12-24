@@ -11,7 +11,7 @@ import { S, type Hero } from './state';
 import { HERO_POOL, HEROES, shortName, TIER, type Tier } from './data';
 import { isLegend } from './legends';
 import { reportAsh } from './ledger';
-import { dayKey } from './state';
+import { dayKey, sameDay } from './state';
 import { keepQuiet } from './night';
 
 export interface Deed { /** v53: fires it got from a full Muster */ musters?: number; /** v53: days it went into the Rift, and the last of them */ days?: number; last?: string; runs?: number; rooms?: number; guards?: number; duels?: number; deep?: number }
@@ -58,10 +58,10 @@ export const bound = (h: Pick<H, 'src' | 'hire'>) => h.src === 'start' || !!h.hi
 
 // ---------- ash ----------
 /** Books heroes that are gone for good. Numbered ones leave the 10,000 for ever. */
-export function toAsh(gone: H[], heir?: H) {
+export function toAsh(gone: H[], heir?: H, /** Minisol paid for each */ fees?: number[]) {
   const a = (S.ash ??= { n: 0, nums: [0, 0, 0, 0, 0] });
   for (const h of gone) { a.n++; if (h.born) a.nums[h.born.t] = num(a.nums[h.born.t]) + 1; }
-  reportAsh(gone, heir);
+  reportAsh(gone, heir, fees);
   keepQuiet(gone, heir); // v53: their moments of the night turn to ash (night.ts)
   if (!heir) return;
   const d = (heir.deed ??= {});
@@ -79,7 +79,7 @@ export const POOL_ALL = HERO_POOL.reduce((a, b) => a + b, 0);
 export function addDeed(id: string, x: Deed) {
   const h = S.heroes.find(q => q.id === id); if (!h) return; const d = (h.deed ??= {});
   for (const k of ['runs', 'rooms', 'guards', 'duels'] as const) if (x[k]) d[k] = num(d[k]) + x[k]!;
-  if (x.runs && x.rooms && (d.last ?? '') < dayKey()) { d.last = dayKey(); d.days = num(d.days) + 1; }
+  if (x.runs && x.rooms && !sameDay(d, 'last')) { d.last = dayKey(); d.days = num(d.days) + 1; }
   if (x.deep) d.deep = Math.max(num(d.deep), x.deep);
 }
 export const daysHeld = (h: H, now = Date.now()) => Math.max(0, Math.floor((now - (num(h.since) || now)) / 864e5));
