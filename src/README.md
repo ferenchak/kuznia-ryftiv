@@ -67,3 +67,12 @@ Styles: each screen's file, then `v40.css` and the newest `v4x.css` last. The co
 - `holder.ts`: the record on the hero card, the roll, the plate (a picture drawn on a canvas). `voices.ts`: what a hero says when tapped.
 - In a run (`rift.ts`): second flame heals 4% at every door, third keeps the superpower ready, fourth hits 12% harder, fifth gets up once at half health. None of it counts in duels.
 - No text in the game promises tokens or a drop. Art: `public/img/v52/`, cut by `art-src/pyre52/cut.py`.
+
+## v53: exactly ten thousand
+Canon: the Rift's heart beat 10,000 times in the night the capital fell; every beat kept one of forty people as they were at that moment. A number is one beat plus one person. Heroes without a number are Founders.
+- `shared/places.mjs`: who stands at each number (frozen, never change it). `shared/night.mjs`, `night.ts`: the moment of a beat. `people.ts`, `peopletext.ts`: name, home, mark, vow, memory. `sealsvg.ts`: the seal (no page needed, the server draws it too). `cast.ts`: the look.
+- `ledger.mjs` (server) and `ledger.ts` (client): the shared devnet record. One replica only; files in `/data/ledger`. `/api/ledger/status` answers 503 when the record closed itself after a failed write. `secrets.json` there is private, back the folder up as a whole.
+- A Hero chest: `calling.ts` asks `callThree()`, `reveal53.ts` shows three, `choose()` settles it. An open call waits 48 hours and costs no second key.
+- `ten.ts` the wall of ten thousand, `ashbook.ts` the book of ash and the thirty, `recordsheet.ts` first-age claims (30 days from the opening of the record).
+- `hire.ts` heroes for a day (heroes are never sold), `posts.ts` keepers of buildings, `muster.ts` five seats a week, `letters.ts`, `chronicle.ts`, `rivals.ts`.
+- `share.mjs`: `/hero/<rarity>/<n>`, `/hero/day`, link previews; its words come from `share/words-entry.ts`, bundled to `build/words.mjs` by `npm run build`.
