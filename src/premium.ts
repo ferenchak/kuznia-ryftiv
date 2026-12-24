@@ -49,16 +49,16 @@ export async function buyPremiumPack(id: PremiumPack['id']): Promise<boolean> {
 export const glassPill = () => `<button class="chip rg-chip" data-glass aria-label="${glassBalance()} Minisol. Get more">${glassIcon(18)}<b>${fmtN(glassBalance())}</b></button>`;
 
 // ---------- the Minisol sheet ----------
-export function premiumSheet() {
+export function premiumSheet(done?: () => void) {
   const body = () => {
     const S = cx().S(), last = (S.trades ?? []).find(t => t.text.includes('Minisol') && t.sig);
     return `<div class="ec-body">
       <p class="rg-bal">${glassIcon(30)}<b>${fmtN(glassBalance())}</b></p>
-      <p class="ec-line">The one thing that hurries growth, and there is only so much of it. It is spent on upgrades alone, and never leaves your guild.</p>
-      <h3 class="mn-h">Win it</h3><ul class="mn-ways">
-        <li><b>The guild season</b><span>${seasonOpen() ? 'Up to 120 every Monday, by your place' : `Opens after floor ${SEASON_FLOOR}. Up to 120 every Monday`}</span></li>
-        <li><b>Stars you hold</b><span>3 a day for each</span></li><li><b>Floors</b><span>20 in the chests of each, and a gift for a clear</span></li><li><b>Gifts</b><span>Daily gifts and guild levels</span></li></ul>
-      <h3 class="mn-h">Spend it</h3><ul class="mn-ways"><li><b>Buildings</b><span>Finish an upgrade now</span></li><li><b>Heroes</b><span>Train past what the Hall allows</span></li><li><b>Gear</b><span>The last levels of a weapon or armour</span></li></ul>
+      <p class="ec-line">Minisol speeds up your guild. Win it in the season and on floors, or buy a little each week.</p>
+      <h3 class="mn-h">What it does</h3><ul class="mn-ways"><li><b>Buildings</b><span>Finishes an upgrade now</span></li><li><b>Heroes</b><span>Trains them past the Hall's level limit</span></li><li><b>Gear</b><span>Pays for the last levels of a weapon or armour</span></li></ul>
+      <h3 class="mn-h">Where to win it</h3><ul class="mn-ways">
+        <li><b>Guild season</b><span>${seasonOpen() ? 'Up to 120 every Monday, by your place' : `Up to 120 every Monday. Opens after floor ${SEASON_FLOOR}`}</span></li>
+        <li><b>Your stars</b><span>3 a day from each star you hold</span></li><li><b>Floors</b><span>20 from the chests on each new floor, plus a bonus for clearing it</span></li><li><b>Gifts</b><span>Daily gifts and new guild levels</span></li></ul>
       <h3 class="mn-h">Buy it</h3>
       <div class="mn-stock"><span><b>${stockLeft()}</b> of ${WEEK_STOCK} left for your guild this week</span><i><em style="width:${stockLeft() / WEEK_STOCK * 100}%"></em></i></div>
       <ul class="rg-packs">${PREMIUM_PACKS.map(p => { const out = stockLeft() < p.glass; return `<li><span class="rg-pk">${glassIcon(22)}<b>${p.glass.toLocaleString('en')}</b><small>${p.name}</small></span>
@@ -73,7 +73,7 @@ export function premiumSheet() {
     m.querySelectorAll<HTMLButtonElement>('[data-pack]').forEach(x => x.disabled = true);
     b.textContent = 'Waiting for your wallet…';
     await buyPremiumPack(b.dataset.pack as PremiumPack['id']);
-    if (m.isConnected) { redraw(m, body(), `[data-pack="${b.dataset.pack}"]`); bindAll(); }
+    done?.(); if (m.isConnected) { redraw(m, body(), `[data-pack="${b.dataset.pack}"]`); bindAll(); }
   });
   bindAll();
 }

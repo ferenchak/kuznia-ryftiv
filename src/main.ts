@@ -252,7 +252,7 @@ function unlockNow(t: Gated) {
 function isOpen(t: Tab): boolean {
   if (!S.flags.gate) return true;
   if (t === 'market') return placeOpen('market'); // v27: the shop sits in the dock from the start; v50: a new guild meets it in the Town first
-  if (t === 'map') return isOpen('home');
+  if (t === 'map') return isOpen('home') && placeOpen('gate');
   if (!['squad', 'forge', 'chests'].includes(t) || S.flags[`u-${t}`]) return true;
   if (!unlockNow(t as Gated)) return false;
   S.flags[`u-${t}`] = true; newlyOpen.push(t); save(); return true;
@@ -288,9 +288,10 @@ function nextStep(): Step {
   const up = (['keep', 'hall', 'furnace', 'tower', 'gate', 'sluice', ...landIds()] as BId[]).find(id => upgradeGate(id).ok);
   if (up) return { text: `${bl(up) ? 'Upgrade' : 'Build'} the ${bDef(up).name.replace('Riftwatch ', '')}`, sub: bDef(up).effect(bl(up) + 1), tab: 'home', ring: up };
   if (r) return { text: 'Squad on the road', sub: `${Math.max(0, Math.ceil((r.ends - Date.now()) / 1000))} seconds left in ${rift?.name}.`, tab: 'map' };
-  if (!S.flags.raid) return { text: 'Send a squad into a rift', sub: 'Raids bring back one rift\'s own ore and guardian chests.', tab: 'map' };
+  if (!S.flags.raid && placeOpen('gate')) return { text: 'Send a squad into a rift', sub: 'Raids bring back one rift\'s own ore and guardian chests.', tab: 'map' };
   if (matCount >= 2) return { text: 'Forge with your ore', sub: `${matCount} pieces wait in the storehouse.`, tab: 'forge' };
   if (canRun()) return { text: 'Start a run', sub: 'Dust for buildings, ore for the Forge.', tab: 'hold' };
+  if (!placeOpen('gate')) return { text: 'Rest, or raise the Keep', sub: `Your next run is ready in ${fmtLeft(msUntil())}.`, tab: 'home', ring: 'keep' };
   return { text: 'Raid a farther rift', sub: 'Stronger gear opens rifts with rarer ore.', tab: 'map' };
 }
 
@@ -413,25 +414,34 @@ const PLACES: Partial<Record<Place, PlaceDef>> = {
 /** A new guild before its first run: only the Keep, the Story and the way down. */
 const early = () => !!S.flags.staged && !S.hold?.runs;
 const placeOpen = (id: Place) => !S.flags.staged || (PLACES[id]?.open() ?? true);
-const townIds = () => (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).filter(placeOpen);
+/** Its card was read: from then on it stands in the Town. */
+const placeShown = (id: Place) => placeOpen(id) && (!S.flags.staged || !PLACES[id]?.name || placed().includes(id));
+let justPlaced: Place | '' = '';
+const townIds = () => (['keep', 'furnace', 'hall', 'gate', 'tower', 'sluice', ...landIds()] as BId[]).filter(placeShown);
 const placed = () => String(S.flags.placed ?? '').split(',');
+/** Something else has the screen: a sheet, the title, a story, a run, a building being moved. */
+const screenBusy = () => !!document.querySelector('.modal, .title, .story-play, .holdrun, .t3-movebar');
 /** The next place that has come back and was not shown yet. */
 const placeNew = () => (S.flags.staged ? (Object.keys(PLACES) as Place[]).find(k => PLACES[k]!.name && placeOpen(k) && !placed().includes(k)) : undefined);
 /** The end of a season week is said once, on Town, when nothing else is open. */
 let weekSaid = false;
-function weekSeen() { if (weekSaid || !seasonResult()) return; weekSaid = true; setTimeout(() => { if (tab === 'home' && !document.querySelector('.modal') && !placePending) resultSheet(); else weekSaid = false; }, 2600); }
+function weekSeen() {
+  if (weekSaid || !seasonResult()) return; weekSaid = true;
+  const show = (n: number) => { if (tab !== 'home' || !seasonResult()) weekSaid = false; else if (screenBusy() || placePending) setTimeout(() => n < 60 ? show(n + 1) : (weekSaid = false), 1500); else resultSheet(); };
+  setTimeout(() => show(0), 2600);
+}
 let placePending = false;
 /** One card for one new place, on Town, when nothing else is on the screen. */
 function placeSeen() {
   const k = placeNew(); if (!k || placePending) return; placePending = true; const d = PLACES[k]!;
   const show = (n: number) => {
     if (tab !== 'home') { placePending = false; return; }
-    if (document.querySelector('.modal')) { if (n < 40) setTimeout(() => show(n + 1), 1200); else placePending = false; return; }
-    placePending = false; S.flags.placed = [...placed(), k].join(','); save(); sfx('land'); track('place_opened', { place: k });
-    const m = modal(`<div class="panel pl50"><button class="iconbtn x" data-x aria-label="Close">${svg(ICON.close, 18)}</button><span class="pl50-pic"><img src="/img/v45/thumb-${d.art}.webp?v=2" alt=""></span><h2>${d.name}</h2><p>${d.line}</p><button class="btn primary big" data-go>${d.go}</button></div>`);
+    if (screenBusy()) { if (n < 40) setTimeout(() => show(n + 1), 1200); else placePending = false; return; }
+    placePending = false; S.flags.placed = [...placed(), k].join(','); justPlaced = k; save(); render(); sfx('land'); track('place_opened', { place: k });
+    const m = modal(`<div class="panel pl50"><button class="iconbtn x" data-x aria-label="Close">${svg(ICON.close, 18)}</button><span class="pl50-pic"><img src="/img/v45/thumb-${d.art}.webp?v=2" alt=""></span><h2>${d.name}</h2><p>${d.line}</p><button class="btn primary big" data-focus data-go>${d.go}</button></div>`);
     const close = () => { closeModal(m); if (placeNew()) setTimeout(placeSeen, 600); };
     m.querySelector('[data-x]')!.addEventListener('click', close); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
-    m.querySelector<HTMLElement>('[data-go]')!.addEventListener('click', () => { closeModal(m); setTimeout(d.run, 260); }); m.querySelector<HTMLElement>('[data-go]')!.focus({ preventScroll: true });
+    m.querySelector<HTMLElement>('[data-go]')!.addEventListener('click', () => { closeModal(m); setTimeout(d.run, 260); });
   };
   setTimeout(() => show(0), reduced() ? 300 : 1800);
 }
@@ -488,6 +498,7 @@ function takeSluice() {
 const finishNowCost = (b: { ends: number }) => Math.max(2, Math.ceil((b.ends - Date.now()) / 120_000));
 // The short reason a building can't be upgraded yet, for the button itself.
 function upgradeShort(id: BId) {
+  if (!placeOpen(id)) return 'Build the Hall of Oaths first';
   const l = bl(id), d = bDef(id), next = l + 1, ore = bOre(next);
   if (bl('keep') < d.opens) return `Needs Keep ${d.opens}`;
   if (id !== 'keep' && next > bl('keep')) return `Needs Keep ${next}`;
@@ -529,7 +540,7 @@ function buildingSheet(id: BId) {
     ${st ? `<div class="bs-store"><span>Stored <b>${st.ore}</b> ore, <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}
     ${costRow}${mix ? meltHTML(mix) : ''}
     <div class="bs-act">${main}${goLabel && l ? `<button class="ec-link" id="b-go">${goLabel}</button>` : ''}</div>
-    ${!shut && town3d && use3d() && !town3d.fixed?.(id) ? `<button class="ec-link bs-move" id="b-move">${svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', 16)}Move ${d.name}</button>` : ''}</div>`);
+    ${!shut && placeOpen(id) && town3d && use3d() && !town3d.fixed?.(id) ? `<button class="ec-link bs-move" id="b-move">${svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', 16)}Move ${d.name}</button>` : ''}</div>`);
   const close = () => closeModal(m);
   m.querySelector('#b-move')?.addEventListener('click', () => { close(); setTimeout(() => startMove(id), 260); });
   m.querySelector('#b-keep')?.addEventListener('click', () => { close(); setTimeout(() => buildingSheet('keep'), 260); });
@@ -601,12 +612,12 @@ function homeView() {
       ${townIds().map(tBtn).join('')}
       ${LAND[landStage()] && (!S.flags.staged || bl('keep') >= 2) ? `<div class="t3l" data-pick="land"><button class="tb" id="land-next" aria-label="New land, ${LAND[landStage()].name}: docks at Keep level ${LAND[landStage()].keep}, yours is ${bl('keep')}"><span class="plaque landq"><b>New land</b><small>at Keep ${LAND[landStage()].keep}</small></span></button></div>` : ''}
       ${islePlots() < ISLE_PLOTS && (S.hold?.runs ?? 0) > 0 && placeOpen('pad') ? `<div class="t3l" data-pick="pad"><button class="tb" id="pad-next" aria-label="Next plot: ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} Driftstone"><span class="plaque landq"><i class="g38-ds" aria-hidden="true"></i><b>${S.land?.bits ?? 0}/${landNeed(S.land?.pieces ?? 0)}</b></span></button></div>` : ''}
-      ${placeOpen('market') ? `<div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>` : ''}
+      ${placeShown('market') ? `<div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>` : ''}
       ${placeOpen('plot') ? `<div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Orindel the Surveyor, on the last plot">${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : '<span class="npcpin">!</span>'}</button></div>` : ''}
-      <div class="t3l t3-vault" ${placeOpen('vault') ? '' : 'hidden'} data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
+      <div class="t3l t3-vault" ${placeShown('vault') ? '' : 'hidden'} data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
         ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open the Hero chest. Temple of Keys: ${heroCh()} ${heroCh() === 1 ? 'Hero chest' : 'Hero chests'}"><span class="plaque has-take"><b>Temple of Keys</b><em class="take" aria-hidden="true">Open${heroCh() > 1 ? ` ×${heroCh()}` : ''}</em></span></button>`
           : `<button class="tb vault-obj" data-tab="chests" aria-label="Temple of Keys: the Hero chest"><span class="plaque"><b>Temple of Keys</b></span></button>`}</div>
-      ${placeOpen('relics') ? `<div class="t3l" data-pick="relics"><button class="tb" data-tab="relics" aria-label="Relic Hall: ${relicCount()} of ${RELICS.length} relics found"><span class="plaque"><b>Relic Hall</b>${relicNew() ? '<i class="updot" aria-hidden="true"></i>' : ''}</span></button></div>` : ''}
+      ${placeShown('relics') ? `<div class="t3l" data-pick="relics"><button class="tb" data-tab="relics" aria-label="Relic Hall: ${relicCount()} of ${RELICS.length} relics found"><span class="plaque"><b>Relic Hall</b>${relicNew() ? '<i class="updot" aria-hidden="true"></i>' : ''}</span></button></div>` : ''}
       ${(() => { // v23: one bubble for all ready taps, on the front-most one, with the total they hold
         const rdy = (t: { lv: number; t: number }) => tapStored(t) >= TAP_RATE[t.lv] * TAP_HOURS / 4, lead = (S.taps ?? []).filter(rdy).sort((a, b) => (S.town?.pos?.[a.id]?.[1] ?? 0) - (S.town?.pos?.[b.id]?.[1] ?? 0))[0]?.id;
         return (S.taps ?? []).map(t => { const ready = t.id === lead, st = ready ? tapsStored() : tapStored(t); return `<div class="t3l" data-pick="${t.id}"><button class="tb" data-tap="${t.id}" aria-label="${ready ? `Rift Tap, level ${t.lv}: collect ${tapsStored()} Rift Dust` : `Rift Tap, level ${t.lv}, ${st} Rift Dust stored`}"><span class="plaque tapq tl${t.lv} ${ready ? 'has-take' : ''}"><b>Rift Tap</b><i>${t.lv}</i>${ready ? `<em class="take" aria-hidden="true"><img src="${ART('ic-dust-sm')}" alt="">+${st}</em>` : ''}</span></button></div>`; }).join(''); })()}
@@ -645,12 +656,12 @@ function townPlots(): import('./towntypes').TownPlot[] {
   const out: import('./towntypes').TownPlot[] = townIds().map(id => {
     const l = bl(id), b = building(id), ready = !!b && Date.now() >= b.ends, lv = ready ? l + 1 : l, locked = !l && !b && bl('keep') < bDef(id).opens;
     return { key: id, kind: id === 'keep' ? 'big' : 'bld', art: lv ? ART(`b-${id}-${stageOf(lv)}-sm`) : !locked ? ART(`b-${id}-1-sm`) : undefined, scale: lv ? stageScale(lv) : 1, lv: Math.max(1, l),
-      state: locked ? 'locked' : b ? (ready ? 'ready' : 'building') : l ? 'built' : 'empty', ring: ring === id, fresh: fresh.has(id) || placeNew() === id };
+      state: locked ? 'locked' : b ? (ready ? 'ready' : 'building') : l ? 'built' : 'empty', ring: ring === id, fresh: fresh.has(id) || justPlaced === id };
   });
-  if (placeOpen('market')) out.push({ key: 'market', kind: 'bld', art: ART(`b-market-${marketStage()}-sm`), scale: [1, 1.12, 1.24][marketStage() - 1], state: 'built' });
+  if (placeShown('market')) out.push({ key: 'market', kind: 'bld', art: ART(`b-market-${marketStage()}-sm`), scale: [1, 1.12, 1.24][marketStage() - 1], state: 'built' });
   if (placeOpen('plot')) out.push({ key: 'plot', kind: 'npc', art: ART('npc-hordiy-sm'), state: bl('keep') >= 6 ? 'empty' : 'locked' });
-  if (placeOpen('vault')) out.push({ key: 'vault', kind: 'bld', art: ART(`b-vault-${stageOf(Math.max(1, bl('keep')))}-sm`), scale: 1.12, state: 'built', ring: ring === 'vault' }); // v20: the chest waits inside the Temple of Keys
-  if (placeOpen('relics')) out.push({ key: 'relics', kind: 'bld', art: ART('b-relics-1-sm'), state: 'built' });
+  if (placeShown('vault')) out.push({ key: 'vault', kind: 'bld', art: ART(`b-vault-${stageOf(Math.max(1, bl('keep')))}-sm`), scale: 1.12, state: 'built', ring: ring === 'vault' }); // v20: the chest waits inside the Temple of Keys
+  if (placeShown('relics')) out.push({ key: 'relics', kind: 'bld', art: ART('b-relics-1-sm'), state: 'built' });
   if (townPos()) for (const t of S.taps ?? []) if (S.town?.pos?.[t.id]) out.push({ key: t.id, kind: 'tap', art: '/img/v45/thumb-tap.webp?v=2', state: 'built' });
   return out;
 }
@@ -781,7 +792,7 @@ function goalNow(): Goal {
   if (job) { const done = Date.now() >= job.ends; return { title: `Keep level ${next} is going up`, line: done ? 'The work is done.' : `${fmtTime(job.ends - Date.now())} left.`, opens, needs: [], ready: done, share: done ? 1 : Math.max(0, 1 - (job.ends - Date.now()) / Math.max(1, job.starts ? job.ends - job.starts : bTime('keep', next))), strip: done ? `Keep ${next} is ready: ${first}` : `Keep ${next} is going up`, go: toKeep(done ? 'Finish the Keep' : 'See the Keep') }; }
   const lack = needs.find(x => x.have < x.need);
   return { title: `Next: Keep level ${next}`, opens, needs, ready, share: ready ? 1 : Math.min(0.99, share), strip: ready ? `Raise the Keep to level ${next}` : `Keep ${next} needs ${needs.filter(x => x.have < x.need).map(x => `${fmtN(x.need - x.have)} ${x === needs[0] ? 'gold' : x === needs[1] ? 'dust' : 'ore'}`).join(', ')}`,
-    go: ready ? toKeep('Raise the Keep') : lack === needs[2] && meltFor(el, ore![0], ore![1]) ? toKeep('Melt spare ore') : lack === needs[2] && bl('gate') ? { label: 'Send a raid for ore', run: () => openRaidSend() } : runGo() };
+    go: ready ? toKeep('Raise the Keep') : lack === needs[2] && meltFor(el, ore![0], ore![1]) ? toKeep('Melt spare ore') : lack === needs[2] && bl('gate') && placeOpen('gate') ? { label: 'Send a raid for ore', run: () => openRaidSend() } : runGo() };
 }
 function wells(): Wells {
   const used = S.taps?.length ?? 0, open = openPlots(), cost = tapCost(used), more = islePlots() < ISLE_PLOTS, room = used < open;
@@ -792,7 +803,7 @@ function wells(): Wells {
 }
 function growNow() {
   const k = bl('keep'), hs = holdState(), best = Math.max((hs.rooms ?? {})[1] ?? 0, hs.depth > 1 ? floorRooms(false) : 0), town: GrowRow[] = [], rift: GrowRow[] = [];
-  for (const d of BUILDINGS) if (!bl(d.id) && k >= d.opens && !building(d.id)) town.push({ art: THUMB(d.id), name: d.name, what: BUILD_WHAT[d.id] ?? d.what, at: 'Its plot is ready.', go: { label: 'Build', run: () => buildingSheet(d.id) } });
+  for (const d of BUILDINGS) if (!bl(d.id) && k >= d.opens && !building(d.id) && placeOpen(d.id)) town.push({ art: THUMB(d.id), name: d.name, what: BUILD_WHAT[d.id] ?? d.what, at: 'Its plot is ready.', go: { label: 'Build', run: () => buildingSheet(d.id) } });
   for (let n = k + 2; n <= B_MAX && town.length < 4; n++) { const o = keepOpens(n)[0]; if (o.name.startsWith('Level')) continue; const all = keepOpens(n); town.push({ art: o.art, name: o.name, what: all.length > 1 ? `With ${all.slice(1).map(x => x.name).join(', ')}` : o.what, at: `Keep level ${n}`, have: k, need: n }); }
   const add = (r: GrowRow | false) => { if (r) rift.push(r); };
   add(!isOpen('squad') && { art: '/img/v44/dock-heroes.webp?v=1', name: 'Heroes', what: 'Levels, gear and superpowers', at: 'Reach room 5 on floor 1, or play three runs', have: Math.max(Math.min(5, best) / 5, Math.min(3, hs.runs) / 3) * 100, need: 100, go: runGo('Run') });
@@ -985,8 +996,8 @@ let rsModel: RsModel | null = null;
 /** Photographed props on the Rift buttons (art-src/icons44). */
 function rsPic(k: 'quick' | 'tasks' | 'today' | 'duel' | 'deep' | 'endless') { return `<img class="rs-pic" src="/img/v44/${k === 'endless' ? 'r-glass' : `ri-${k}`}.webp?v=1" alt="" width="44" height="44" decoding="async">`; }
 // v50: the star map asks main.ts what is open and hands back where to go.
-setGalaxy({ open: openWorlds, best: d => (holdState().rooms ?? {})[d] ?? 0, rooms: floorRooms(false), power: () => { const h = leadHero(); return h ? heroPower(h) : 0; }, lock: lockOf,
-  enter: d => { viewDepth = d; S.flags.lastDepth = d; save(); go('rift'); }, keep: () => { go('home'); setTimeout(() => buildingSheet('keep'), 300); } });
+setGalaxy({ open: openWorlds, level: () => bl('keep'), best: d => (holdState().rooms ?? {})[d] ?? 0, rooms: floorRooms(false), power: () => { const h = leadHero(); return h ? heroPower(h) : 0; }, lock: lockOf,
+  enter: d => { viewDepth = d; S.flags.lastDepth = d; save(); if (tab === 'rift') render(); else go('rift'); }, keep: () => { go('home'); setTimeout(() => buildingSheet('keep'), 300); } });
 const RS_DEPS: RsDeps = { svg, lock: ICON.lock, bolt: svg(ICON.bolt, 18) };
 /** v37: how the Rift behaves today, and what comes next. */
 function twistSheet() {
@@ -1887,7 +1898,7 @@ function modal(html: string) {
   const prev = document.activeElement as HTMLElement | null;
   (m as HTMLElement & { _prev?: HTMLElement | null })._prev = prev;
   app.inert = true; document.body.appendChild(m); bindArt(m);
-  requestAnimationFrame(() => (m.querySelector<HTMLElement>('button:not(:disabled)') ?? m).focus());
+  requestAnimationFrame(() => (m.querySelector<HTMLElement>('[data-focus]') ?? m.querySelector<HTMLElement>('button:not(:disabled)') ?? m).focus());
   return m;
 }
 function closeModal(m: HTMLElement) {
@@ -1895,6 +1906,8 @@ function closeModal(m: HTMLElement) {
   m.classList.add('closing');
   setTimeout(() => {
     m.remove();
+    const under = [...document.querySelectorAll<HTMLElement>('.modal:not(.closing)')].pop(), back = (m as HTMLElement & { _prev?: HTMLElement | null })._prev;
+    if (under) { if (!under.contains(document.activeElement)) (back?.isConnected && under.contains(back) ? back : under.querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true }); }
     if (!document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; const pv = (m as HTMLElement & { _prev?: HTMLElement | null })._prev; (pv?.isConnected ? pv : pv?.dataset.b ? app.querySelector<HTMLElement>(`[data-b="${pv.dataset.b}"]`) : null)?.focus?.(); }
   }, 220);
 }
@@ -1964,7 +1977,7 @@ function howTo() {
 /** The first look at the Town after a run: what the ore and dust are for. */
 function townTip() {
   if (S.flags.townTip || tab !== 'home' || !S.hold?.runs || document.querySelector('.modal, .title, .story-play')) return;
-  S.flags.townTip = true; save(); toast('This is your base. Tap a building to upgrade it, drag it to move it.', 'ok');
+  S.flags.townTip = true; save(); toast('This is your base. Tap a building to upgrade it, drag it to move it.', 'ok', { home: true });
 }
 function tale(begin = false) {
   const el = shell('story-play', '', 'The story');
@@ -2042,7 +2055,7 @@ function bind() {
   document.getElementById('freekey')?.addEventListener('click', () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.bkeys = (S.bkeys ?? 0) + 1; save(); sfx('coin'); render(); toast('A Guild key waits in the Temple. It is bound to you.'); });
   app.querySelectorAll<HTMLButtonElement>('.res .chip[data-info]').forEach(c => c.onclick = () => toast(INFO[c.dataset.info as keyof typeof INFO], 'ok', { now: true }));
   app.querySelector<HTMLButtonElement>('.res [data-en]')?.addEventListener('click', () => energySheet());
-  app.querySelector<HTMLButtonElement>('.res [data-glass]')?.addEventListener('click', premiumSheet);
+  app.querySelector<HTMLButtonElement>('.res [data-glass]')?.addEventListener('click', () => premiumSheet());
   document.getElementById('hold')?.addEventListener('click', () => go('home'));
   app.querySelectorAll<HTMLButtonElement>('[data-b]').forEach(b => b.onclick = () => {
     const id = b.dataset.b as BId, job = building(id); sfx('tap');
