@@ -62,14 +62,15 @@ function ways(n, rest, depth = 0) {
   return [[{ h: n.getText() }]];
 }
 
-const found = new Map(); let file = '';
+const found = new Map(); let file = '', homes = false; // homes: "place|what is said of it", and a place keeps its name
 const add = (s, sure) => {
+  if (s.includes('|') && (STORY.has(file) || SAYINGS.has(file)) && !/[<{]/.test(s)) { const l = s.split(/[|\n]/); (homes ? l.slice(1) : l).forEach(t => add(t, true)); return; } // a list written as one string
   s = plainText(s).replace(/\s+/g, ' ').trim(); if (!s) return; const words = s.replace(/\{\d+\}/g, ' '); if (!/[A-Za-z]{2}/.test(words) && !/(^|[^A-Za-z])[a-z]($|[^A-Za-z])/.test(words)) return;
   if (!sure) { // a string that may be a name in the code
     if (/^[^A-Z]*$/.test(s) && (!/ /.test(s) || words.split(' ').every(w => !w || classes.has(w) || /[-_#:.=]/.test(w)))) return; if (/^[\w$./#:%{}-]+$/.test(s) && !/^[A-Z][a-z]+$/.test(s) && !/^[A-Z][a-z']+[.!?]?$/.test(s)) return;
     if (/^[A-Z]?[a-z]+[A-Z]\w*$|^(M|m)\d|^[MmLlHhVvCcSsQqTtAaZz\d\s.,-]+$/.test(s) || /^(Arrow|Escape|Enter|Tab|Space|Home|End|Page|Key|Digit|Shift)\w*$/.test(s) || /^(GET|POST|HEAD)$/.test(s)) return;
   }
-  if (/^\w+\(\{?\d|\btranslate|\bcubic-bezier|\{\d+\}(px|deg|%) \{|\w \*?= |; *$|[a-z] \* [a-z(.\d]|\w\(\w+\.|scale\(|^[\w-]+=|gl_|vec[234]\b|uniform |varying |\bfloat |precision |#include|=>|\bvar\(|rgba?\(|\d(px|deg|ms|em|vh|vw)\b|url\(|calc\(|ease-|^[\w-]+: ?[\w#-]+;|[{};]\s*[\w-]+\s*:|https?:\/\/|\bsans-serif|image\/|^application\//.test(s)) return;
+  if (/^\w+\(\{?\d|\btranslate|\bcubic-bezier|\{\d+\}(px|deg|%) \{|\w \*?= |; *$|[a-z] \* [a-z(.\d]|\w\(\w+\.|scale\(|^[\w-]+=|gl_|vec[234]\b|uniform |varying |\bfloat |precision |#include|=>|\bvar\(|rgba?\(|\d(px|deg|ms|em|vh|vw)\b|url\(|calc\(|ease-|^[\w-]+: ?[\w#-]+;|https?:\/\/|\bsans-serif|image\/|^application\//.test(s) || /[{};]\s*[\w-]+\s*:/.test(words)) return;
   const e = found.get(s); if (e) e.add(file); else found.set(s, new Set([file]));
 };
 function cut(way, sure) {
@@ -84,6 +85,7 @@ function look(n, sure = false) {
   if (!n) return; if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n) || ts.isTypeNode(n) || ts.isInterfaceDeclaration(n) || ts.isTypeAliasDeclaration(n)) return;
   if (ts.isCaseClause(n)) { n.statements.forEach(x => look(x)); return; }
   if (ts.isTaggedTemplateExpression(n)) return;
+  if (ts.isVariableDeclaration(n) && n.name.getText() === 'BYNAMES') return; if (ts.isVariableDeclaration(n) && n.name.getText() === 'HOMES') { homes = true; look(n.initializer); homes = false; return; }
   if (ts.isPropertyAssignment(n)) { look(n.initializer, SURE.test(n.name.getText())); return; }
   if (ts.isBinaryExpression(n) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.InKeyword, ts.SyntaxKind.EqualsEqualsToken].includes(n.operatorToken.kind)) { for (const x of [n.left, n.right]) if (!isStr(bare(x))) look(x); return; }
   if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken) { const k = lastName(n.left); if (/^(className|id|src|href|type|cssText|font|fillStyle|strokeStyle|textAlign|background|transform|cursor|filter|animation|transition)$/.test(k) || /\.(style|dataset)\./.test(n.left.getText())) return; look(n.right, SURE.test(k) || k === 'textContent'); return; }

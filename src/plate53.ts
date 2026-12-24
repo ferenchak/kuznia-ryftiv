@@ -1,5 +1,6 @@
 // v53: the plate, a picture of one hero to keep and show (owner of this file: blogger). Two shapes: a card in the forged frame and
 // a tall one for stories. After the figure, the number is the loudest thing on it, because the number is what nobody else has.
+import { tr } from './lang/lang';
 import { G, type CHero } from './ctx';
 import { CLASSES, HERO_POOL, HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { closeBtn, esc, sheet } from './grid';
@@ -30,8 +31,8 @@ export async function drawPlate(h: CHero, shape: Shape = 'card', frame = frameOn
     document.fonts.load('700 60px Almendra'), ...[500, 600, 700].map(w => document.fonts.load(`${w} 30px "Exo 2"`))]);
   const cut = (t: string, w: number) => { while (x.measureText(t).width > w && t.length > 3) t = t.slice(0, -2).trimEnd() + '\u2026'; return t; };
   /** as large as it can be on one line */
-  const fit = (t: string, w: number, px: number, min: number, font: (px: number) => string) => { do { x.font = font(px); px -= 2; } while (px >= min && x.measureText(t).width > w); return cut(t, w); };
-  const wrap = (t: string, w: number, max: number) => { const L: string[] = []; let l = ''; for (const s of t.split(' ')) { if (l && x.measureText(`${l} ${s}`).width > w) { L.push(l); l = s; } else l = l ? `${l} ${s}` : s; } if (l) L.push(l); if (L.length > max) { L.length = max; L[max - 1] = cut(`${L[max - 1]}\u2026\u2026`, w); } return L; };
+  const fit = (t: string, w: number, px: number, min: number, font: (px: number) => string) => { t = tr(t); do { x.font = font(px); px -= 2; } while (px >= min && x.measureText(t).width > w); return cut(t, w); };
+  const wrap = (t: string, w: number, max: number) => { const L: string[] = []; let l = ''; for (const s of tr(t).split(' ')) { if (l && x.measureText(`${l} ${s}`).width > w) { L.push(l); l = s; } else l = l ? `${l} ${s}` : s; } if (l) L.push(l); if (L.length > max) { L.length = max; L[max - 1] = cut(`${L[max - 1]}\u2026\u2026`, w); } return L; };
   /** the window the hero stands in, and where the feet and the first words are */
   const w0 = card ? { x: 80, y: 82, w: 962, h: 1052 } : { x: 0, y: 0, w: W, h: H }, feet = card ? 884 : 1190, tall = card ? 768 : 960, top = card ? 944 : 1300;
   if (plate) x.drawImage(plate, 0, 0, W, H);

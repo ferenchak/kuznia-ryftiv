@@ -21,7 +21,7 @@ export const tr = (s: string) => (say ? say(s) : s);
 const front = (n: Node) => () => { let s = '', x: Node | null = n; for (let i = 0; x && i < 6 && !/\d/.test(s); i++) { while (x && !x.previousSibling && x.parentElement && /^(B|I|SPAN|EM|STRONG|SMALL)$/.test(x.parentElement.tagName)) x = x.parentElement; x = x?.previousSibling ?? null; if (x) s = (x.textContent ?? '') + s; } return s; };
 const off = (e: Element | null) => !e || /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(e.tagName) || !!e.closest('[translate=no]');
 function text(n: Text) {
-  const k = texts.get(n); if (k && n.data === k.out) return; const en = n.data; if (!say || !/[A-Za-z]/.test(en) || off(n.parentElement)) { if (k) texts.delete(n); return; }
+  const k = texts.get(n); if (k && n.data === k.out) return; const en = n.data; if (!say || !/[A-Za-z]|\d[.,]\d/.test(en) || off(n.parentElement)) { if (k) texts.delete(n); return; }
   const out = say(en, front(n)); if (out === en) { if (k) texts.delete(n); return; } texts.set(n, { en, out }); n.data = out;
 }
 function marks(e: Element) {
@@ -54,6 +54,8 @@ function paint() {
 async function use(code: string) {
   const book = code === 'en' ? null : (await load[code]()).default; eye?.disconnect(); if (document.body) undo();
   now = code; say = book && matcher(code, book); document.documentElement.lang = code; if (!say) return;
+  // a canvas does not fetch a font by itself: ask for the letters of this alphabet before the first word is drawn
+  const letters = { uk: 'Жґ', pl: 'łę', tr: 'ğş' }[code]; if (letters) for (const f of ['500 20px "Exo 2"', '600 20px "Exo 2"', '700 20px "Exo 2"', '700 20px Almendra']) void document.fonts?.load(f, letters);
   paint(); watch();
 }
 /** The language of the last visit; at the first one what the browser asks for, if the game speaks it. */

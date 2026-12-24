@@ -5,3 +5,21 @@
 @font-face { font-family: 'Exo 2'; font-weight: 600; font-style: normal; font-display: swap; src: url(/fonts/exo2-600.woff2) format('woff2'); }
 @font-face { font-family: 'Exo 2'; font-weight: 700; font-style: normal; font-display: swap; src: url(/fonts/exo2-700.woff2) format('woff2'); }
 @font-face { font-family: 'Almendra'; font-weight: 500 800; font-style: normal; font-display: swap; src: url(/fonts/almendra-700.woff2) format('woff2'); }
+
+/* v55: other alphabets under the same two names. A file is only fetched when a text on the page needs a letter from its range, so English
+   loads none of them. Almendra has no Cyrillic: Alegreya by Juan Pablo del Peral (OFL 1.1), the same broad pen, takes its place there. */
+@font-face { font-family: 'Exo 2'; font-weight: 400; font-style: normal; font-display: swap; src: url(/fonts/exo2-cyr-400.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Exo 2'; font-weight: 500; font-style: normal; font-display: swap; src: url(/fonts/exo2-cyr-500.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Exo 2'; font-weight: 600; font-style: normal; font-display: swap; src: url(/fonts/exo2-cyr-600.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Exo 2'; font-weight: 700; font-style: normal; font-display: swap; src: url(/fonts/exo2-cyr-700.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Exo 2'; font-weight: 500; font-style: italic; font-display: swap; src: url(/fonts/exo2-cyr-500i.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Exo 2'; font-weight: 400; font-style: normal; font-display: swap; src: url(/fonts/exo2-ext-400.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: 'Exo 2'; font-weight: 500; font-style: normal; font-display: swap; src: url(/fonts/exo2-ext-500.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: 'Exo 2'; font-weight: 600; font-style: normal; font-display: swap; src: url(/fonts/exo2-ext-600.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: 'Exo 2'; font-weight: 700; font-style: normal; font-display: swap; src: url(/fonts/exo2-ext-700.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: 'Exo 2'; font-weight: 500; font-style: italic; font-display: swap; src: url(/fonts/exo2-ext-500i.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: 'Almendra'; font-weight: 500 800; font-style: normal; font-display: swap; size-adjust: 96%; src: url(/fonts/alegreya-cyr-700.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+/* Almendra lacks half of the Polish and Turkish letters; one word in two faces looks broken, so these two languages take Alegreya for all of it. */
+@font-face { font-family: 'Alegreya'; font-weight: 500 800; font-style: normal; font-display: swap; src: url(/fonts/alegreya-700.woff2) format('woff2'); }
+@font-face { font-family: 'Alegreya'; font-weight: 500 800; font-style: normal; font-display: swap; src: url(/fonts/alegreya-ext-700.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+20A0-20C0; }
+html:lang(pl), html:lang(tr) { --display: 'Alegreya', Georgia, serif; }
