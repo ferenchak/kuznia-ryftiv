@@ -83,7 +83,7 @@ export async function strikeSeal(h: Hero): Promise<void> {
   const H = same ? hall! : open([h]); clearTimeout(H.fail); if (!same) { H.at = 0; stand(H); }
   H.m.classList.add('chosen', 'strike'); H.panel.inert = true; const fig = figs(H)[H.at], img = fig.querySelector('img')!, w = who(h), b = h.born; fig.disabled = true;
   const words = () => { const mo = b ? momentOf(b.t, b.n) : null, first = b && isFirst(b.t, b.n), n = Math.max(1, Math.floor(SUPPLY[b?.t ?? 0] / 100));
-    H.panel.innerHTML = `<h2>${esc(w.full)}</h2>${numberLine(h)}<p class="r53-line">${esc(mo?.line || w.p?.vow || '')}${first ? ` ${n === 1 ? 'The first of all Legendary heroes' : `One of the first ${n}`}, cast in black steel.` : ''}</p>
+    H.panel.innerHTML = `<h2>${esc(w.full)}</h2>${numberLine(h)}<p class="r53-line">${mo?.line ? `At ${mo.time}, on the night the capital fell: ${esc(mo.line)}` : esc(w.p?.vow || '')}${first ? ` ${n === 1 ? 'The first of all Legendary heroes' : `One of the first ${n}`}, cast in black steel.` : ''}</p>
       <div class="r53-act"><button class="btn primary big" data-on>Welcome ${esc(w.first)}</button><button class="btn ghost" data-plate>Show this hero</button></div>`;
     if (b) H.panel.querySelector<HTMLButtonElement>('[data-seal]')!.onclick = () => { sfx('tap'); sealSheet(b.t, b.n); };
     H.panel.querySelector<HTMLButtonElement>('[data-plate]')!.onclick = () => { sfx('tap'); void savePlate(h as CHero, H.m); }; };

@@ -27,6 +27,7 @@ import { keepPicture, roomBg, roomPicture, roomSrc, type Room } from './rooms47'
 import { boltIcon, glassIcon } from './econ';
 import { bookView, faqView, storyView } from './pages';
 import { checkPages } from './notebook';
+import { nightNote } from './night';
 import { S, dayKey, localDay, pick, rnd, save, saveText, putSave, type Daily, type Hero, type Item, uidGen } from './state';
 import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent } from './econ';
 import { energyPill, tickEnergy, refreshEnergy, energy, energyCap, canRun, spendEnergy, addEnergy, msUntil, energySheet, regenMs, RUN_COST } from './energy';
@@ -288,7 +289,7 @@ let holdingToasts = false; // true while a run's result is on screen
 function unlockNow(t: Gated) {
   const hs = holdState(), r1 = Math.max((hs.rooms ?? {})[1] ?? 0, hs.depth > 1 ? floorRooms(false) : 0);
   // Heroes also open after two falls or three runs, so a stuck player always has a way to more power.
-  return t === 'squad' ? r1 >= 5 || (hs.fails ?? 0) >= 2 || hs.runs >= 3 : t === 'forge' ? !!S.flags.oreRun || S.items.length > 0 : t === 'chests' ? S.chests > 0 || (S.hchest ?? 0) > 0 || !!S.call || !!S.flags.chest || keyCount() > 0 : r1 >= 10;
+  return t === 'squad' ? S.heroes.some(h => h.born) || r1 >= 5 || (hs.fails ?? 0) >= 2 || hs.runs >= 3 : t === 'forge' ? !!S.flags.oreRun || S.items.length > 0 : t === 'chests' ? S.chests > 0 || (S.hchest ?? 0) > 0 || !!S.call || !!S.flags.chest || keyCount() > 0 : r1 >= 10;
 }
 function isOpen(t: Tab): boolean {
   if (!S.flags.gate) return true;
@@ -1489,6 +1490,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const title = deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `Deep run, new best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : record ? `New best: wave ${r.rooms}` : held ? `Held to wave ${r.rooms}` : `Fell in wave ${wave1}`;
   const notes = [
     practice ? `Practice run, no rewards. Energy comes back 1 every ${Math.round(regenMs() / 60_000)} minutes.` : '',
+    !practice && delve && !deep ? nightNote(h, depth, reached, tutorial) : '', // v53: the night this floor fell
     refund ? 'Your energy is back. One early fall a day is free.' : '',
     tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',
     !practice && delve && !deep && r.floorCleared && depth === HEART_WORLD ? 'The Heartmother falls. There is one more chapter to read, and stars beyond this one.' : '',
@@ -1500,6 +1502,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     !practice && hs.gold > goldCap() ? `Past ${goldCap().toLocaleString('en')} gold today, runs pay a quarter of their gold.` : '',
   ].filter(Boolean).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   // v47: the next run starts from here. A clear that opened a floor offers that floor.
+  const call1 = !practice && tutorial && (S.hchest ?? 0) > 0 && !S.called; // the first run leads straight to the first of the ten thousand
   const lastRead = !practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && delve && !deep && canRun();
   const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${worldArt(Math.min(LAST_WORLD, depth))}')">${img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>
       ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>
@@ -1508,10 +1511,11 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     <dl class="hr-sum">${([['Foes', r.kills], ['Powers', r.supers], ['Close calls', r.calls], ['Time', fmtSec(r.seconds)]] as [string, string | number][]).map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>
     ${notes}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
-    <div class="bs-act">${!practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${again ? `<button class="btn ${lastRead ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}</small></button>` : ''}<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || lastRead ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || lastRead || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);
+    <div class="bs-act">${!practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${again ? `<button class="btn ${lastRead ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}</small></button>` : ''}<div class="hr-two">${call1 ? '<button class="btn primary big" id="hr-chest">Open the Hero chest</button>' : ''}${ore.length && forgeable ? `<button class="btn ${again || lastRead || call1 ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${call1 ? 'hide53' : ''} ${again || lastRead || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);
   m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, 'delve'); });
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); };
+  m.querySelector('#hr-chest')?.addEventListener('click', () => leave('chests'));
   m.querySelector('#hr-forge')?.addEventListener('click', () => leave('forge'));
   m.querySelector('#hr-read')?.addEventListener('click', () => { leave('rift'); setTimeout(() => openStory('skip', true), 380); });
   m.querySelector('#hr-tip')?.addEventListener('click', e => {
@@ -2025,7 +2029,7 @@ function intro() {
 function howTo() {
   if (document.querySelector('.howto')) return;
   const m = modal(`<div class="panel howto"><span class="ht-ic">${img('chest-sm', '', '')}</span>
-      <h3 id="ht-t">Fight in the Rift</h3><p>Drag to run, stop to strike. Clear each room, then take the gate.</p>
+      <h3 id="ht-t">Fight in the Rift</h3><p>Drag to run, stop to strike. Clear each room, then take the gate.</p><p>After this run a free Hero chest is yours. Three of the ten thousand will answer.</p>
       <div class="ht-nav"><button class="t-link" id="ht-skip">Look around first</button><button class="btn primary" id="ht-next">Enter the Rift</button></div></div>`);
   m.classList.add('howto-m'); bindArt(m); m.setAttribute('aria-labelledby', 'ht-t'); setTimeout(() => m.querySelector<HTMLElement>('#ht-next')?.focus(), 40);
   const done = () => { S.flags.howto = true; save(); closeModal(m); };

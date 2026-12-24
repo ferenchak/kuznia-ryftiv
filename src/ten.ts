@@ -30,7 +30,7 @@ export const bindSeal = (m: ParentNode) => m.querySelectorAll<HTMLButtonElement>
 /** Who this number is: what they say, where they are from, the moment that kept them. */
 export function personHTML(t: number, n: number): string {
   const p = personOf(t, n), m = momentOf(t, n), facts = [p.home, p.mark, p.memory ? p.vow : ''].filter(Boolean).join(' '), said = p.memory || p.vow;
-  return `<div class="who53">${said ? `<blockquote>${esc(said)}</blockquote>` : ''}${facts ? `<p>${esc(facts)}</p>` : ''}${m.line ? `<p class="when">Beat ${num(m.beat)} of that night, ${esc(m.time)}. ${esc(m.line)}</p>` : ''}</div>`;
+  return `<div class="who53">${said ? `<blockquote>${esc(said)}</blockquote>` : ''}${facts ? `<p>${esc(facts)}</p>` : ''}${m.line ? `<p class="when">Beat ${num(m.beat)} of the night the capital fell, ${esc(m.time)} in the ${esc(m.name)}. ${esc(m.line)}</p>` : ''}</div>`;
 }
 
 let sel: { t: number; n: number } | null = null, off: (() => void) | null = null;

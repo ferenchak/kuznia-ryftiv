@@ -16,7 +16,7 @@ export interface Raid { /** v42: by the sealed way, and who went */ sealed?: boo
 export interface Listing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
 export interface State extends EconState {
   /** v53: the book of ash (graves.ts) */ graves?: import('./graves').Grave[];
-  /** v53 (night.ts): beats of the night this guild let go: beat, who it was, who carries it */ quiet?: [number, string, string][];
+  /** v53 (night.ts): beats of the night this guild let go: beat, who it was, who carries it */ quiet?: [number, string, string][]; /** beats whose heroes went back to the floor they stood on */ back?: number[];
   /** v53 (tale.ts): letters, trust, marks on the road, the chronicle */ tale?: import('./tale').Tale;
   /** v52: heroes gone for good, and how many of them carried a pool number, by the rarity they were drawn at */ ash?: { n: number; nums: number[] };
   /** v53 (ledger.ts): the guild's own key and what the devnet record said */ seal?: { x: string; y: string; d: string }; rec?: import('./ledger').Rec;
