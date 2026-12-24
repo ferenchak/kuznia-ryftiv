@@ -29,6 +29,14 @@ Styles: each screen's file, then `v40.css` and the newest `v4x.css` last. The co
 - `chest-<kind>[-open].webp`: stills of the same model for phones without 3D (`art-src/chest44/altar-stills.sh`).
 - Files in `/img/v47` are cached for a year: raise `?v=` when one changes.
 
+## v50: the galaxy, guild seasons, Minisol and the pace of growth
+- `worlds.ts`: thirty worlds under six stars (one floor each); `rooms.ts` holds the advised power up to floor 30. In `rift.ts` `depthVt()` sets how fast foes harden with depth, so advised power means the same thing on every floor.
+- `galaxy.ts` + `v50.css`: the star map. The galaxy, one star system, or a flight between them. `place()` stands the worlds by their real order and size, `placeSky()` fits the galaxy between the header and the card. Opens with the second world.
+- `season.ts`: the weekly guild season. Light (rooms, guardians, Endless waves, paid duels) sets the place, the first three hang banners, three banners take the star, a held star pays daily. A week only rolls forwards. The other guilds are run by the game; everything is kept in the save.
+- `premium.ts`: Minisol buys only upgrades. 500 a week can be bought, the rest is won. Energy refills cost Rift Dust.
+- One building first: `PLACES`, `placeOpen`, `placeShown` in `main.ts`. New guilds start with the Keep, each other place comes with its own card. Older saves keep all they have (`flags.staged` is only on new ones).
+- Art: `public/img/v50`, cut by `art-src/galaxy50/cut.py`.
+
 ## v49: photoreal foes and guardians
 - `foes3d.ts`: the 27 moving figures keep their shapes and motion and wear a painted sheet each (`public/img/v49/foe-<art>.webp`, `-s` for phones): five views projected on the body. `public/models/foes/skin.bin` holds, for every corner, its share of each view and a flat colour where no view reaches.
 - Made by `art-src/foes49/views.html` (the views), a repaint of each sheet, then `art-src/foes49/paint.py` (lines the paint up, evens the light, tints look-alikes in `TINT`). Raise `SKIN_V` or `V` in `foes3d.ts` when those files change.

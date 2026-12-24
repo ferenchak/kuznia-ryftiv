@@ -5,7 +5,7 @@ import { G } from './ctx';
 
 export type Kind = 'ok' | 'warn' | 'epic';
 export type Gain = { icon: string; n: number; name: string };
-export type Extra = { now?: boolean; pic?: string; wide?: boolean; gains?: Gain[]; act?: { label: string; run: () => void; still?: () => boolean } };
+export type Extra = { /** a tip about the page under it: waits while any sheet is open */ home?: boolean; now?: boolean; pic?: string; wide?: boolean; gains?: Gain[]; act?: { label: string; run: () => void; still?: () => boolean } };
 type Note = Extra & { msg: string; kind: Kind };
 
 const queue: Note[] = [];
@@ -23,7 +23,7 @@ export function toast(msg: string, kind: Kind = 'ok', extra: Extra = {}) {
 }
 
 /** Notices wait until the run screen is gone; news and notices with a button also wait for an open sheet. */
-const blocked = (q: Note) => !!document.querySelector(q.kind === 'epic' || q.act ? `${RUN}, .modal, .story-play` : `${RUN}, .modal .du`);
+const blocked = (q: Note) => !!document.querySelector(q.kind === 'epic' || q.act || q.home ? `${RUN}, .modal, .story-play` : `${RUN}, .modal .du`);
 
 /** What its button is for was done another way (the haul was taken at the Raid Gate): the notice has nothing left to say. */
 const stale = (q: Note) => !!q.act?.still && !q.act.still();
@@ -46,7 +46,7 @@ function next() {
   const end = (wait = 450) => { if (gone) return; gone = true; now = null; clearInterval(watch); t.classList.add('out'); setTimeout(() => { t.remove(); next(); }, wait); };
   now = { kind: q.kind, aside: () => { if (gone) return; gone = true; now = null; clearInterval(watch); t.remove(); if (q.kind === 'epic') { const at = queue.findIndex(n => n.kind === 'epic'); queue.splice(at < 0 ? queue.length : at, 0, q); } next(); } };
   // A sheet or a run opened while it was showing: it steps aside and comes back afterwards.
-  const watch = setInterval(() => { if (!gone && stale(q)) { end(0); return; } if (!gone && blocked(q)) { gone = true; now = null; clearInterval(watch); t.remove(); if (q.kind === 'epic' || q.act) queue.unshift(q); next(); } }, 200);
+  const watch = setInterval(() => { if (!gone && stale(q)) { end(0); return; } if (!gone && blocked(q)) { gone = true; now = null; clearInterval(watch); t.remove(); if (q.kind === 'epic' || q.act || q.home) queue.unshift(q); next(); } }, 200);
   if (q.act) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = q.act.label;
     // The button goes away with the notice, so what opens next must return the focus to the page itself.

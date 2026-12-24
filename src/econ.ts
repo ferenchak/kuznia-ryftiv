@@ -12,6 +12,7 @@ export interface EconState {
   /** Minisol: bought on devnet or given as gifts. Bound to the player: never sold, listed, traded or converted. */
   glass?: number; glassBought?: number;
   talents?: Record<string, number>;
+  /** v50: the guild season and the week's Minisol (season.ts) */ season?: import('./season').SeasonState; hchest?: number;
   gifts?: { free?: number; freeN?: number; lv?: number; got?: string[]; refill?: { day: string; n: number } };
   qraids?: QRaid[];
 }

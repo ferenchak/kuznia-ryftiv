@@ -12,7 +12,7 @@ export interface Goal { title: string; opens: Opens[]; line?: string; needs: Nee
 /** One thing on the road ahead. `at` is the condition in words; have/need draw its bar. */
 export interface Row { art: string; name: string; what: string; at: string; have?: number; need?: number; go?: Go }
 export interface Wells { used: number; open: number; max: number; bits: number; need: number; sure: number; cost: number; build?: Go; /** what building one now would cost the goal */ warn?: string; why: string; run: Go }
-export interface Plan { hero: string; have: number; need: number; steps: { icon: string; what: string; gain: string; cost: string; go: Go }[]; locked: string[] }
+export interface Plan { hero: string; have: number; need: number; steps: { icon: string; what: string; gain: string; cost: string; go: Go }[]; /** how far this hero can still go */ road?: string; locked: string[] }
 
 const n = (x: number) => x.toLocaleString('en');
 const bar = (have: number, need: number) => `<span class="g38-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * have / Math.max(1, need)))}%"></i></span>`;
@@ -63,6 +63,7 @@ export function planSheet(p: Plan) {
   const { m, close } = sheet('g38', p.need > p.have ? `${n(p.need - p.have)} more power` : 'Strong enough', `<div class="ec-body">
     <p>${p.hero} has <b>${n(p.have)}</b>. This floor asks for <b>${n(p.need)}</b>. With less, foes are tougher, but you may still go.</p>${bar(p.have, p.need)}
     <ol class="g38-steps">${p.steps.map((s, i) => `<li><span class="g38-ic" aria-hidden="true">${s.icon}</span><span class="g38-rt"><b>${s.what}</b><small>${s.cost}</small></span><b class="g38-gain">${s.gain}</b><button class="btn sm" data-g="${i}">${s.go.label}</button></li>`).join('')}</ol>
+    ${p.road ? `<p class="g38-road">${p.road}</p>` : ''}
     ${p.locked.length ? `<p class="g38-cap">Later: ${p.locked.join(' ')}</p>` : ''}</div>`);
   wire(m, close, p.steps.map(s => s.go));
 }

@@ -1,5 +1,6 @@
 // Which photographed hall each floor of the Rift has, and its pictures (v48). No three.js here: the main screen asks too.
 // Pictures: public/img/v48, made by art-src/halls48. They are cached for a year: raise V when one changes.
+import { worldAt } from './worlds';
 const V = 1, DIR = '/img/v48/';
 export type HallName = 'citadel' | 'cinder' | 'crypt' | 'drowned' | 'glass' | 'engine';
 /** Where the doorway stands in every wall picture (parts of its width and height, from the bottom left). */
@@ -13,9 +14,8 @@ export const HALLS: Record<HallName, HallArt> = {
   glass: { crystal: 'violet', accent: 0xb06bff, sky: 0xb0a0d8, deck: 0.62 },
   engine: { crystal: 'ember', accent: 0xffb35a, sky: 0xa8b0bc, deck: 0.75 },
 };
-/** The hall of each of the ten floors, in the order of FLOORS (main.ts). */
-const BY_FLOOR: HallName[] = ['citadel', 'cinder', 'crypt', 'crypt', 'cinder', 'drowned', 'citadel', 'glass', 'engine', 'glass'];
-export const hallAt = (floor: number): HallName => BY_FLOOR[(Math.max(1, Math.round(floor)) - 1) % BY_FLOOR.length];
+/** The hall of each world (worlds.ts). */
+export const hallAt = (floor: number): HallName => worldAt(floor).hall;
 
 const url = (n: string) => `${DIR}${n}.webp?v=${V}`;
 export const files = (h: HallName) => [`${h}-deck`, `${h}-wall`, `pillar-${h}`, h === 'cinder' || h === 'engine' ? 'block-dark' : 'block-light', `crystal-${HALLS[h].crystal}`, 'brazier'];

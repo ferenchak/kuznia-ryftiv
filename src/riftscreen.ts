@@ -1,4 +1,4 @@
-// v17: the Rift main screen. Ten tunnels in a row, one in front of the hero; swipe or the arrows to walk the row.
+// v17: the Rift main screen. All tunnels in a row, one in front of the hero; swipe or the arrows to walk the row.
 // Side columns of round buttons (patrol, quick patrol, tasks on the left; endless and raids on the right; gifts live in Town),
 // the floor's chest rail and the Start button below. main.ts builds the model (all game state lives there);
 // this file only draws it and wires the taps, so switching tunnels never re-renders the screen or the 3D hero.
@@ -7,7 +7,7 @@ import { roomPicture } from './rooms47';
 
 export interface RsChest { id: string; at: number; what: string; /** the same as icons, for the line under the rail */ brings: string; state: 'done' | 'ready' | ''; pos: number }
 export interface RsFloor {
-  d: number; name: string; line?: string; art: string; best: number; rooms: number; rec: number; fill: number; chests: RsChest[];
+  d: number; name: string; line?: string; /** v50: the star it circles; none until the map is known */ star?: { id: string; name: string }; art: string; best: number; rooms: number; rec: number; fill: number; chests: RsChest[];
   locked: boolean; lock: string; // why it is locked, in one sentence
 }
 export interface RsSide { key: string; label: string; aria: string; icon: string; badge?: boolean; ring?: number; ember?: boolean }
@@ -22,7 +22,7 @@ export interface RsModel {
 }
 export interface RsDeps { svg: (d: string, s?: number) => string; lock: string; bolt: string }
 export interface RsActions {
-  floor(d: number): void; start(): void; hero(): void; claim(id: string): void; raise(): void; gear(): void;
+  floor(d: number): void; map(d: number): void; start(): void; hero(): void; claim(id: string): void; raise(): void; gear(): void;
   side(key: string): void; locked(msg: string): void; mountHero(host: HTMLElement): void; art(scope: ParentNode): void;
 }
 
@@ -31,7 +31,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 // v17 round 3: the header is the floor number, the name and one line of lore (tap it for the rest). The best room is
 // a chip on the arch's crown, so the tunnel gets the height.
 function info(f: RsFloor) {
-  return `<p class="rs-no">Floor ${f.d}</p><h1 class="rs-name">${esc(f.name)}</h1>${f.line ? `<button class="rs-line" data-rs-line aria-expanded="false">${esc(f.line)}</button>` : ''}`;
+  return `<button class="rs-no ${f.star ? 'rs-map' : ''}" data-rs-map ${f.star ? '' : 'disabled'} aria-label="Floor ${f.d}${f.star ? `, ${esc(f.star.name)}. Open the star map` : ''}">${f.star ? `<img src="/img/v50/${f.star.id}-star.webp?v=1" alt="" width="22" height="22">${esc(f.star.name)}<span>Floor ${f.d}</span>` : `Floor ${f.d}`}</button><h1 class="rs-name">${esc(f.name)}</h1>${f.line ? `<button class="rs-line" data-rs-line aria-expanded="false">${esc(f.line)}</button>` : ''}`;
 }
 function best(f: RsFloor, first: boolean) {
   const t = f.locked ? '' : first ? 'Ten rooms, a guardian in the last' : f.best >= f.rooms ? `Cleared, ${f.rooms} of ${f.rooms}` : f.best ? `Best ${f.best} of ${f.rooms}` : 'Not entered yet';
@@ -70,7 +70,7 @@ function go(m: RsModel, f: RsFloor, d: RsDeps) {
 }
 /** v47: the tunnels are seen through the arches of a photographed hall (its openings are cut out), so they have real stone around them */
 function tunnel(f: RsFloor, i: number, cur: number, d: RsDeps) {
-  return `<div class="rw-slide ${i === cur ? 'on' : ''} ${f.locked ? 'locked' : ''}" data-i="${i}" aria-hidden="${i !== cur}"><img class="rw-far" src="${f.art}" alt="" decoding="async" draggable="false" ${Math.abs(i - cur) > 1 ? 'loading="lazy"' : ''}>${f.locked ? `<span class="rw-lock">${d.svg(d.lock, 34)}</span>` : ''}</div>`;
+  return `<div class="rw-slide ${i === cur ? 'on' : ''} ${f.locked ? 'locked' : ''}" data-i="${i}" aria-hidden="${i !== cur}"><img class="rw-far" ${Math.abs(i - cur) > 1 ? `data-far="${f.art}"` : `src="${f.art}"`} alt="" decoding="async" draggable="false">${f.locked ? `<span class="rw-lock">${d.svg(d.lock, 34)}</span>` : ''}</div>`;
 }
 const besides = (m: RsModel, cur: number, d: RsDeps) => [-1, 1].map(k => { const f = m.floors[cur + k]; return `<span class="rw-win ${k < 0 ? 'l' : 'r'} ${f?.locked ? 'locked' : ''}" ${f ? `data-rs-step="${k}"` : ''}>${f ? `<img class="rw-far" src="${f.art}" alt="" decoding="async" draggable="false">${f.locked ? `<span class="rw-lock">${d.svg(d.lock, 26)}</span>` : ''}` : ''}</span>`; }).join('');
 function side(s: RsSide) {
@@ -107,7 +107,7 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
     i = Math.max(0, Math.min(m.floors.length - 1, i)); if (i === cur) { strip.style.setProperty('--dx', '0px'); return; }
     cur = i; const f = m.floors[i];
     strip.style.setProperty('--i', String(i)); strip.style.setProperty('--dx', '0px');
-    strip.querySelectorAll<HTMLElement>('.rw-slide').forEach((s, k) => { s.classList.toggle('on', k === i); s.setAttribute('aria-hidden', String(k !== i)); });
+    strip.querySelectorAll<HTMLElement>('.rw-slide').forEach((s, k) => { const im = s.querySelector<HTMLImageElement>('[data-far]'); if (im && Math.abs(k - i) <= 1) { im.src = im.dataset.far!; delete im.dataset.far; } s.classList.toggle('on', k === i); s.setAttribute('aria-hidden', String(k !== i)); });
     sec.querySelector('.rs-info')!.innerHTML = info(f);
     sec.querySelector('.rs-bestrow')!.innerHTML = best(f, m.first);
     sec.querySelector('.rs-powrow')!.innerHTML = pow(m, f);
@@ -126,6 +126,7 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
     const step = t.closest<HTMLElement>('[data-rs-step]'); if (step) { show(cur + +step.dataset.rsStep!); return; }
     const ch = t.closest<HTMLElement>('[data-ms]'); if (ch) { if (ch.classList.contains('ready')) a.claim(ch.dataset.ms!); else { const c = f.chests.find(x => x.id === ch.dataset.ms), ln = sec.querySelector('.rs-cl'); if (c && ln) { ln.outerHTML = chestLine(f, c); sec.querySelector('.rs-cl')!.classList.add('asked'); } sec.querySelectorAll('.rs-chest').forEach(x => x.classList.toggle('sel', x === ch)); } return; }
     if (t.closest('[data-rs-raise]')) { a.raise(); return; }
+    if (t.closest('[data-rs-map]')) { a.map(f.d); return; }
     if (t.closest('[data-rs-gear]')) { a.gear(); return; }
     const ln = t.closest<HTMLElement>('[data-rs-line]'); if (ln) { const o = ln.getAttribute('aria-expanded') !== 'true'; ln.setAttribute('aria-expanded', String(o)); return; }
     const sb = t.closest<HTMLElement>('[data-rs-side]'); if (sb) { a.side(sb.dataset.rsSide!); return; }

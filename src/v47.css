@@ -162,7 +162,6 @@ summary.ar-t b { margin-right: auto; }
 .rd-exp { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #ffffff0a; box-shadow: inset 0 0 0 1px #c9a56a33; }
 .rd-exp .ec-what { flex: 1; min-width: 0; }
 .stp-pic { position: relative; } .stp-gem { position: absolute; right: 6px; top: 6px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px 3px 5px; border-radius: 6px; background: #0b0d14d9; color: #d9f6ff; font: 600 14px/1 var(--ui); font-style: normal; }
-.nb47-gift { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin: 14px auto 0; color: #d9d2c3; } .nb47-gift p { margin: 0; max-width: 46ch; }
 .t-art { background-size: cover; background-position: center; } .t-art img { animation: tart47 .5s ease-out both; }
 @keyframes tart47 { from { opacity: 0; } }
 @media (max-width: 700px) { .riftside.t3on .hubq .qb-l { padding: 1px 6px 2px; border-radius: 5px; background: #0b0d14cc; } }
@@ -176,7 +175,7 @@ summary.ar-t b { margin-right: auto; }
 .stp-gem img, .stp-gem svg { width: 16px !important; height: 16px !important; object-fit: contain; }
 .qp47 .btn.big small { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 14px; opacity: 1; }
 .rd-go.rd-go { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -14px 18px 6px #1b2130, 0 3px 0 #a4481a; }
-.nb47-gift { margin: 4px auto 14px; } @media (max-width: 480px) { .nb16-bar h2 { font-size: 24px; } .nb16-bar { gap: 6px; } }
+ 
 .sh16-body h2 { padding-right: 52px; min-height: 44px; }
 
 /* ---- after the v47 design review ---- */
@@ -200,9 +199,6 @@ html body .g16.g16 .gt.g17.inv .g16-item { align-self: start; margin-top: 3%; tr
 /* building sheet: the town's own evening air behind the building and its shadow under it */
 .bs-stage.bs-stage { background: linear-gradient(#0b0d1499, #0b0d1433 40%, #0b0d14b3), url(/img/v45/back-wide.webp) 50% 50% / cover #131826; }
 .bs-stage::before { content: ''; position: absolute; left: 24%; right: 24%; bottom: 1%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, #000d, #0000); }
-/* neighbours: their yards lie under the same sky as yours */
-.nb16.nb16 { background: linear-gradient(#0b0d14cc, #0b0d1466 30%, #0b0d14d9), url(/img/v47/guild-wide.webp?v=1) 50% 30% / cover #0b0d14; } .nb16-b.nb16-b { background: #11151feb; }
-@media (max-aspect-ratio: 1/1) { .nb16.nb16 { background-image: linear-gradient(#0b0d14cc, #0b0d1466 30%, #0b0d14d9), url(/img/v47/guild-tall.webp?v=1); } }
 .mk16-stats { width: fit-content; padding: 3px 10px; border-radius: 6px; background: #0b0d14b8; }
 /* hero sheet on a wide screen: the hero fills the frame */
 @media (min-width: 700px) { .hc16-stage.m3d:not(.on3d) .hc16-art { top: auto; bottom: 2%; height: 84%; } }

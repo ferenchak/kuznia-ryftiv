@@ -1,15 +1,18 @@
 // v16 energy, Archero-style: a bar of 20 (the Wardtower and a Guild talent raise it), a delve costs 5,
 // one point comes back every 12 minutes. Gifts and refills may push it above the cap; regen stops there.
-import { cx, talent, sheet, redraw, boltIcon, glassIcon, fmtClock, fmtLeft, chips } from './econ';
+import { cx, talent, sheet, redraw, boltIcon, fmtClock, fmtLeft, chips } from './econ';
 import { sfx } from './sound';
 import { track } from './analytics';
 
 export const RUN_COST = 5;
 export const ENERGY_BASE = 20;
 export const REGEN_MIN = 12;
-/** Minisol refill: +20 energy. The price rises by 10 with each refill on the same day, up to 50. */
+/** v50: a refill costs Rift Dust, not Minisol (that is for upgrades alone): +20 energy, dearer with each refill of the day and with the Keep. */
 export const REFILL_ENERGY = 20;
-export const refillPrice = () => { const g = cx().S().gifts, n = g?.refill?.day === cx().dayKey() ? g.refill.n : 0; return Math.min(50, 10 + 10 * n); };
+export const REFILLS = 4;
+const refillN = () => { const g = cx().S().gifts; return g?.refill?.day === cx().dayKey() ? g.refill.n : 0; };
+export const refillPrice = () => (30 + 15 * cx().bl('keep')) * (1 + refillN());
+export const refillsLeft = () => Math.max(0, REFILLS - refillN());
 
 export const energyCap = () => ENERGY_BASE + 2 * cx().bl('tower') + talent('cap');
 export const regenMs = () => (REGEN_MIN * 60 - 30 * talent('regen')) * 1000;
@@ -59,9 +62,9 @@ export function tickEnergy() {
 // ---------- refill ----------
 /** The energy sheet: what you have, when the next run is affordable, and the ways to fill up now. */
 export async function energySheet(opts: { practise?: () => void } = {}) {
-  const [{ giftEnergyReady, giftSheet }, { glassBalance, spendGlass, premiumSheet }] = await Promise.all([import('./gifts'), import('./premium')]);
+  const { giftEnergyReady, giftSheet } = await import('./gifts');
   const body = () => {
-    const n = energy(), cap = energyCap(), wait = msUntil(RUN_COST), price = refillPrice(), gifts = giftEnergyReady();
+    const n = energy(), cap = energyCap(), wait = msUntil(RUN_COST), price = refillPrice(), left = refillsLeft(), dust = cx().S().dust ?? 0, gifts = giftEnergyReady();
     return `<div class="ec-body">
       <p class="rg-lore">Each run, the Keep's chains hold the way down open. Then they need time to draw tight again.</p>
       <div class="en-meter" role="img" aria-label="${n} of ${cap} energy"><span class="en-big">${boltIcon(28)}<b>${n}</b><small>/ ${cap}</small></span>
@@ -69,7 +72,7 @@ export async function energySheet(opts: { practise?: () => void } = {}) {
       <p class="ec-line">${n >= RUN_COST ? `Enough for ${Math.floor(n / RUN_COST)} ${Math.floor(n / RUN_COST) === 1 ? 'run' : 'runs'}.` : `Next run in ${fmtLeft(wait)}.`} A run costs ${RUN_COST}. One point every ${Math.round(regenMs() / 60000)} min${n >= cap ? ', paused while full' : ''}.</p>
       <ul class="ec-rows">
         ${gifts ? `<li><span class="ec-what"><b>Gifts</b>${chips({ energy: gifts })}</span><button class="btn sm primary" data-gifts>Open gifts</button></li>` : ''}
-        <li><span class="ec-what"><b>Refill</b>${chips({ energy: REFILL_ENERGY })}</span><button class="btn sm ${glassBalance() >= price ? 'teal' : ''}" data-refill>${glassBalance() >= price ? `${glassIcon(16)}${price}` : `Get Minisol`}</button></li>
+        <li><span class="ec-what"><b>Refill</b>${chips({ energy: REFILL_ENERGY })}</span>${left ? `<button class="btn sm ${dust >= price ? 'teal' : ''}" data-refill ${dust >= price ? '' : 'disabled'} aria-label="Refill for ${price} Rift Dust"><i class="dust"></i>${price}</button>` : '<small>Four a day. More tomorrow.</small>'}</li>
       </ul>
       ${opts.practise && n < RUN_COST ? '<button class="ec-link" data-practise>Practise without rewards</button>' : ''}</div>`;
   };
@@ -79,8 +82,8 @@ export async function energySheet(opts: { practise?: () => void } = {}) {
     m.querySelector('[data-practise]')?.addEventListener('click', () => { close(); opts.practise!(); });
     m.querySelector('[data-refill]')?.addEventListener('click', () => {
       const price = refillPrice();
-      if (!spendGlass(price, 'energy_refill')) { close(); premiumSheet(); return; }
-      const S = cx().S(), g = (S.gifts ??= {}); g.refill = { day: cx().dayKey(), n: (g.refill?.day === cx().dayKey() ? g.refill.n : 0) + 1 };
+      const S = cx().S(); if (!refillsLeft() || (S.dust ?? 0) < price) return; S.dust = (S.dust ?? 0) - price;
+      const g = (S.gifts ??= {}); g.refill = { day: cx().dayKey(), n: (g.refill?.day === cx().dayKey() ? g.refill.n : 0) + 1 };
       addEnergy(REFILL_ENERGY); cx().save(); sfx('good'); track('energy_refill', { price });
       cx().toast(`+${REFILL_ENERGY} energy`); redraw(m, body(), '[data-refill]'); bindAll(); cx().render();
     });
