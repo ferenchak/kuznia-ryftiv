@@ -647,7 +647,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (o.duel) { waves = []; enterRival(); } else if (o.trial) { waves = []; P.spT = 0.8; if (h.sp.kind === 'heal' || /heal/i.test(h.sp.text)) P.hp = P.max * 0.5; trialWave(); } else if (waves.length) spawnWave(waves.shift()!);
       if (rest) plate(SPOT.x, SPOT.y - 190, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
       if (treasure) plate(SPOT.x, SPOT.y - 165, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
-      if (rt) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === 1 && law) roomName(LAWS[law].name, LAWS[law].text); else if (room === (law ? 2 : o.endless ?? 1) && TW.id) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
+      if (rt) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === (o.endless ?? 1) && law) roomName(LAWS[law].name, LAWS[law].text); else if (room === (o.endless ?? 1) + (law ? 1 : 0) && TW.id) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
       // The how-to-play line belongs to the first two rooms only.
       if (room > 2) hint.classList.add('gone');
       if (isBigRoom()) {
@@ -732,7 +732,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const onKey = (e: KeyboardEvent) => {
       if (ended) return;
       const k = e.key.toLowerCase();
-      if (e.type === 'keydown' && !over.hidden && !e.repeat && over.querySelector('.hr-card')) { // the offer answers to 1, 2, 3 and R
+      if (e.type === 'keydown' && !over.hidden && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && over.querySelector('.hr-card')) { // the offer answers to 1, 2, 3 and R
         const b = /^[1-3]$/.test(k) ? over.querySelectorAll<HTMLElement>('.hr-card')[+k - 1] : k === 'r' ? over.querySelector<HTMLElement>('.hr-reroll') : null; if (b) { e.preventDefault(); b.click(); return; }
       }
       if (e.type === 'keydown') {
@@ -1528,6 +1528,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       for (const q of props) if ((q.hitT ?? 0) > 0) q.hitT! -= dt;
       const splash = (s: Shot, first: Enemy | null) => { if (s.foe) { if (dist2(s, P) < s.splash! ** 2) hurt(s.dmg * 0.8); } else for (const o2 of enemies) if (o2 !== first && !o2.dead && dist2(o2, s) < s.splash! ** 2) hit(o2, s.dmg * 0.6, { noProc: true, col: s.col }); addFx(s.x, s.y, s.splash!, s.col, 0.25, true); sparks(s.x, s.y, s.col, 5, 80); };
       for (const s of shots) {
+        if (law === 'verge' && s.foe && !s.land && s.life > 2.8) { const sp = Math.hypot(s.vx, s.vy), a = Math.atan2(s.vy, s.vx), w = Math.atan2(P.y - s.y, P.x - s.x) - a, b = a + clamp(Math.atan2(Math.sin(w), Math.cos(w)), -0.6 * dt, 0.6 * dt); s.vx = Math.cos(b) * sp; s.vy = Math.sin(b) * sp; } // the Hollow law
         s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
         // The flask flies in an arc and bursts where it lands; other shots ease down to chest height of the foes.
         if (s.kind === 'flask' && s.life0) { const k = Math.min(1, 1 - s.life / s.life0); s.h = s.h0! * (1 - k) + 18 * k + Math.sin(Math.PI * k) * 70; if (s.life <= 0 && s.land) { s.land = false; splash(s, null); } }
@@ -1535,7 +1536,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         // In the delve, pillars and cover blocks stop shots from both sides; a crystal in a crystal cave takes the hit.
         if (props.length) { let blocked: Prop | null = null; for (const q of props) if (q.block && dist2(s, q) < (q.r * 0.85) ** 2) { blocked = q; break; }
           if (blocked) { s.life = 0; if (!s.foe && blocked.hp) crystalHit(blocked, s.dmg); else if (fxs.length < 140) fxs.push({ kind: 'dust', x: s.x, y: s.y, r: 8, t: 0, life: 0.3, col: '#8c93a3', vx: -s.vx * 0.1, vy: -s.vy * 0.1 }); if (s.land) { s.land = false; splash(s, null); } continue; } }
-        if (s.foe) { if (dist2(s, P) < (P.r + s.r) ** 2) { hurt(s.dmg); if (law === 'salt') P.slowT = Math.max(P.slowT, 0.9); if (s.land) { s.land = false; addFx(s.x, s.y, s.splash!, s.col, 0.25, true); } if (!s.pierce) s.life = 0; s.near = false; } else { const q = dist2(s, P), R = P.r + s.r + 26; if (q < R * R) s.near = true; else if (s.near) { s.near = false; closeCall(); } } continue; }
+        if (s.foe) { if (dist2(s, P) < (P.r + s.r) ** 2) { const had = P.hp; hurt(s.dmg); if (law === 'salt' && P.hp < had) P.slowT = Math.max(P.slowT, 0.9); if (s.land) { s.land = false; addFx(s.x, s.y, s.splash!, s.col, 0.25, true); } if (!s.pierce) s.life = 0; s.near = false; } else { const q = dist2(s, P), R = P.r + s.r + 26; if (q < R * R) s.near = true; else if (s.near) { s.near = false; closeCall(); } } continue; }
         for (const e of enemies) {
           if (e.dead || s.hit!.has(e) || dist2(s, e) > (s.r + e.d.r) ** 2) continue;
           s.hit!.add(e); hit(e, s.dmg, { fromX: s.x - s.vx * 0.05, fromY: s.y - s.vy * 0.05, col: s.col });

@@ -42,8 +42,8 @@ export function skillLine(h: CHero) {
 let picked: { id: string; with: string[] } = { id: '', with: [] };
 const eligible = (h: CHero, keep: Set<string>) => G.S.heroes.filter(o => o.id !== h.id && o.rarity === h.rarity && !keep.has(o.id) && !G.listed(o.id) && !G.onExped(o.id) && !(o.rarity >= 3 && o.serial));
 const keepers = () => { const keep = new Set(G.top3().map(x => x.id)); keep.add(String((G.S as unknown as { hold?: { last?: string } }).hold?.last ?? '')); return keep; };
-/** Half of what their levels cost comes back. */
-const refundOf = (ms: CHero[]) => ms.reduce((a, m) => { for (let l = 1; l < (m.lvl ?? 1); l++) { const c = G.lvlCost({ ...m, lvl: l }); a.gold += c.gold / 2; a.dust += c.dust / 2; } return a; }, { gold: 0, dust: 0 });
+/** Half of what their levels cost comes back; levels a bought hero came with were not paid for here. */
+const refundOf = (ms: CHero[]) => ms.reduce((a, m) => { for (let l = m.lvl0 ?? 1; l < (m.lvl ?? 1); l++) { const c = G.lvlCost({ ...m, lvl: l }); a.gold += c.gold / 2; a.dust += c.dust / 2; } return a; }, { gold: 0, dust: 0 });
 /** Who can be used up for it: heroes of the same rarity who are home, not on sale and not among the three strongest. A copy of the same hero is worth two. */
 export function raiseMates(h: CHero): CHero[] {
   const keep = keepers();

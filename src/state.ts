@@ -3,7 +3,7 @@
 import { isLegend } from './legends';
 import { HEROES, HERO_POOL, type BId, type HeroClass, type Rarity, type Tier } from './data';
 import { type EconState } from './econ';
-export interface Hero { id: string; lvl?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
+export interface Hero { id: string; lvl?: number; /** v51: the level it was bought with */ lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
 export interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; /** v36: a trade weapon (arsenal.ts) fits only this trade */ cls?: HeroClass }
 export interface Raid { /** v42: by the sealed way, and who went */ sealed?: boolean; squad?: string[];
   rift: string; ends: number; power: number; total: number;
@@ -115,15 +115,17 @@ if (S.kit) {
 
 // Every gold change is counted in today's ledger, so the profile can show what came in and what went out.
 /** v51: the save as text, without the wallet; and back. Returns why a text can not be used, or nothing when it was written (the page then reloads). */
-export const saveText = () => { const { wallet: _w, ...rest } = S as State & { wallet?: string }; void _w; return `RF1.${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(rest))))}`; };
+export const saveText = () => { const { wallet: _w, ...rest } = S as State & { wallet?: string }; void _w; const b = new TextEncoder().encode(JSON.stringify(rest)); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return `RF1.${btoa(s)}`; };
+/** Names and ids of a save are drawn as HTML: no text or key may carry a mark that ends an attribute or opens a tag. */
+const clean = (v: unknown): unknown => typeof v === 'string' ? v.replace(/[<>"`]/g, '') : Array.isArray(v) ? v.map(clean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [String(clean(k)), clean(x)])) : v;
+const whole = (x: unknown, nums: string[]) => { const o = x as Record<string, unknown> | null; return !!o && typeof o === 'object' && typeof o.id === 'string' && nums.every(k => Number.isFinite(o[k])); };
 let frozen = false;
 export function putSave(text: string): string | undefined {
   const t = text.trim(); if (!t.startsWith('RF1.')) return 'This is not a Riftforge save. It starts with RF1.';
   try {
-    const raw = new TextDecoder().decode(Uint8Array.from(atob(t.slice(4)), c => c.charCodeAt(0))), s = JSON.parse(raw) as Record<string, unknown>;
-    // names and texts of a save are drawn as HTML, so nothing that looks like markup may come in
-    if (/[<>]|\\u003[ce]/i.test(raw) || !Array.isArray(s.heroes) || !Array.isArray(s.items) || typeof s.gold !== 'number' || typeof s.mats !== 'object') return 'This save is damaged. Copy it again, from RF1 to the end.';
-    delete s.wallet; if (S.wallet) s.wallet = S.wallet; localStorage.setItem(KEY, JSON.stringify(s)); frozen = true; return;
+    const raw = new TextDecoder().decode(Uint8Array.from(atob(t.slice(4)), c => c.charCodeAt(0))), s = clean(JSON.parse(raw)) as Record<string, unknown>;
+    if (s.v !== 3 || !Array.isArray(s.heroes) || !s.heroes.length || !s.heroes.every(h => whole(h, ['rarity', 'base']) && typeof h.cls === 'string' && typeof h.name === 'string') || !Array.isArray(s.items) || !s.items.every(i => whole(i, ['rarity', 'power']) && typeof i.slot === 'string') || !Number.isFinite(s.gold) || !s.mats || typeof s.mats !== 'object') return 'This save is damaged. Copy it again, from RF1 to the end.';
+    delete s.wallet; if (S.wallet) s.wallet = S.wallet; const old = localStorage.getItem(KEY); if (old) localStorage.setItem(`${KEY}:bak`, old); localStorage.setItem(KEY, JSON.stringify(s)); frozen = true; return;
   } catch { return 'This save is damaged. Copy it again, from RF1 to the end.'; }
 }
 let prevGold = S.gold, saveFailed = false;

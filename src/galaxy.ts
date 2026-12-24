@@ -26,7 +26,7 @@ const first = (d: number) => (d - 1) * PER_SYSTEM + 1;
 
 /** What a star is to this guild now, in a few words under its name. */
 function standingOf(s: StarSystem, i: number) {
-  if (!reach(i)) return D.level() < s.keep ? `Needs Keep ${s.keep}` : `Clear ${SYSTEMS[i - 1].name} first`;
+  if (!reach(i)) return D.level() < s.keep ? `Needs Keep ${s.keep}` : `After ${SYSTEMS[i - 1].name}`;
   if (holds(s.id)) return 'Yours';
   if (seasonOpen() && seasonStar().id === s.id) return 'Fought over now';
   const n = s.worlds.filter((_, k) => D.best(first(i + 1) + k) >= D.rooms).length; return n === PER_SYSTEM ? 'All cleared' : `${n} of ${PER_SYSTEM} cleared`;
@@ -134,10 +134,10 @@ function placeSky(e: HTMLElement, view: HTMLElement, foot: HTMLElement) {
 /** Puts the star, the orbits and the worlds where they stand. On a phone the star hangs over the top edge; on a wide screen, over the left one. */
 function place(e: HTMLElement, s: StarSystem, foot: number) {
   const w = wide(), low = w && e.clientHeight < 500, head = w ? (low ? 44 : 84) : 0, W = e.clientWidth - (low ? 310 : 0), H = e.clientHeight - (low ? 0 : Math.max(0, foot - (w ? 30 : 44))), long = w ? W : H, across = w ? H - head - (low ? 32 : 0) : W;
-  const sun = Math.min(across * (w ? 1.05 : .72), long * .5), c = (s.id === 'verge' ? .1 : -.1) * sun, r0 = Math.max(c + sun / 2, w ? 0 : 128), room = long - r0 - (w ? 90 : 46), base = Math.min(across * (low ? .3 : w ? .38 : .36), long * (low ? .165 : .2)), mid = head + across / 2;
+  const sun = Math.min(across * (w ? 1.05 : .72), long * (low ? .36 : .5)), c = (s.id === 'verge' ? .1 : -.1) * sun, r0 = Math.max(c + sun / 2, w ? 0 : 128), room = long - r0 - (w ? 90 : 46), base = Math.min(across * (low ? .3 : w ? .38 : .32), long * (low ? .165 : .2)), mid = head + across / 2;
   const put = (el: HTMLElement | SVGElement, x: number, y: number, size: number) => { const q = (el as HTMLElement).style; q.left = `${w ? x : y}px`; q.top = `${w ? y : x}px`; q.setProperty('--s', `${size}px`); };
   put(e.querySelector<HTMLElement>('.gx-sun')!, c, mid, sun);
-  const at = s.worlds.map(q => { const [dist, deg, size] = q.map, R = r0 - c + room * (dist - .55) / 4.55, px = base * (.78 + .22 * size), lim = Math.max(0, across / 2 - px * .5 - (low ? 46 : w ? 62 : 34));
+  const at = s.worlds.map(q => { const [dist, deg, size] = q.map, R = r0 - c + room * (dist - .55) / 4.55, px = base * (.78 + .22 * size), lim = Math.max(0, across / 2 - px * .5 - (low ? 46 : w ? 86 : 34));
     const side = -R * Math.cos(deg * Math.PI / 180) * (w ? .9 : .85), off = low ? Math.sign(side) * lim : Math.max(-lim, Math.min(lim, side)); return { px, off, x: c + Math.sqrt(Math.max(0, R * R - off * off)) }; });
   // names never print over each other: neighbours keep a gap along the way out, first pushed outwards, then back from the edge
   const gap = Math.min(w ? 96 : 66, room / 5), last = long - (w ? 90 : 44);

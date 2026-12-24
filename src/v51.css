@@ -30,7 +30,7 @@
 .holdrun .hr-hp.shield { box-shadow: 0 0 0 2px #8ae6ff; }
 /* keys for the offer, only where there is a keyboard */
 .hr-card kbd { display: none; }
-@media (hover: hover) and (pointer: fine) { .hr-card { position: relative; } .hr-card kbd { display: grid; place-items: center; position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; border-radius: 6px; font: 700 14px var(--ui); color: #ece4d4; background: #0b0d14b8; box-shadow: inset 0 0 0 1px #ffffff40; } }
+@media (hover: hover) and (pointer: fine) and (min-width: 521px) { .hr-card { position: relative; } .hr-card kbd { display: grid; place-items: center; position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; border-radius: 6px; font: 700 14px var(--ui); color: #ece4d4; background: #0b0d14b8; box-shadow: inset 0 0 0 1px #ffffff40; } }
 
 /* the Rift: a chest again today, and the way back to the deepest floor */
 .rs-again { margin-left: 9px; color: #7fe6dc; font-weight: 700; }
@@ -39,12 +39,12 @@
 .rs-deep:focus-visible { outline: 3px solid #3fe6ff; border-radius: 10px; }
 
 /* Heroes on a wide screen: the hall behind may be wider than the page, the page may not */
-html:has(main.v-squad) { overflow-x: hidden; }
+html:has(main.v-squad), html:has(main.v-rift) { overflow-x: hidden; }
 .v-squad > .hg16-head.hg16-head { position: relative; z-index: 3; }
 /* 360 px: energy is read whole; the wallet has its own button on the Guild page and in the Market */
 @media (max-width: 379px) { .hud #wallet { display: none; } }
 /* a phone: a notice stands above the dock, so it never covers what was just tapped */
-@media (max-width: 700px) { html body:not(:has(.t2d)):not(:has(.modal)):not(:has(.holdrun)) .toast.toast { top: auto !important; bottom: calc(var(--dock-h) + var(--safe-b) + 14px) !important; } }
+@media (max-width: 700px), (max-height: 500px) { html body:not(:has(.t2d)):not(:has(.modal)):not(:has(.holdrun)) .toast.toast { top: auto !important; bottom: calc(var(--dock-h) + var(--safe-b) + 14px) !important; } }
 
 /* get stronger: the words keep their width on a phone */
 @media (max-width: 480px) { .g38-steps li { grid-template-columns: 26px 1fr auto; row-gap: 2px; } .g38-steps .g38-rt { grid-column: 2; grid-row: 1; } .g38-steps .g38-gain { grid-column: 2; grid-row: 2; } .g38-steps .btn { grid-column: 3; grid-row: 1 / span 2; } }
@@ -69,7 +69,7 @@ html:has(main.v-squad) { overflow-x: hidden; }
 .rl-fold { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: baseline; width: 100%; min-height: 52px; padding: 10px 14px; border: 0; border-radius: 14px; background: #141824e0; box-shadow: inset 0 0 0 1px #3a4252; color: #f3ead8; text-align: left; cursor: pointer; }
 .rl-fold b { font: 700 19px/1.15 var(--display); } .rl-fold span { font: 600 15px var(--ui); color: #cdd4e0; } .rl-fold small { grid-column: 1 / -1; font-size: 14px; color: #b9c2d3; }
 .rl-fold:focus-visible, .rl-up:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
-.rl-up { justify-self: start; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #141824e6; box-shadow: inset 0 0 0 1px #c99a4b; color: #f3ead8; font: 600 15px var(--ui); cursor: pointer; } .rl-up b { margin-left: 5px; color: #ffc247; } .rl-up[aria-pressed="true"] { background: #ffc247; color: #1a1206; } .rl-up[aria-pressed="true"] b { color: #1a1206; }
+.rl-up { justify-self: start; align-self: flex-start; width: auto; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #141824e6; box-shadow: inset 0 0 0 1px #c99a4b; color: #f3ead8; font: 600 15px var(--ui); cursor: pointer; } .rl-up b { margin-left: 5px; color: #ffc247; } .rl-up[aria-pressed="true"] { background: #ffc247; color: #1a1206; } .rl-up[aria-pressed="true"] b { color: #1a1206; }
 
 /* questions by topic */
 .faq-go { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; } .faq-go a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #141824e6; box-shadow: inset 0 0 0 1px #3a4252; color: #f3ead8; font-weight: 600; text-decoration: none; }
@@ -90,3 +90,11 @@ html:has(main.v-squad) { overflow-x: hidden; }
 @media (max-aspect-ratio: 1/1) { .gr47-room { -webkit-mask-image: linear-gradient(180deg, #0000 0, #000 12%, #000 70%, #0000 97%); mask-image: linear-gradient(180deg, #0000 0, #000 12%, #000 70%, #0000 97%); } }
 /* the side plates need room: below this width the fight takes the whole screen */
 @media (max-width: 1239px) { .hr-side.hr-side { display: none; } .holdrun:has(.hr-side) { grid-template-columns: 1fr; } .holdrun:has(.hr-side) .hr-stage { grid-column: 1; } }
+
+/* after the design review */
+@media (max-width: 700px), (max-height: 500px) { html body:has(main.v-rift):not(:has(.modal)):not(:has(.holdrun)) .toast.toast { bottom: calc(var(--dock-h) + var(--safe-b) + 98px) !important; } }
+@media (orientation: portrait) { .gx.in .gx-bar { background: linear-gradient(#000000e6, #000000b8 68%, #0000); } .gx-ball { transform-origin: 50% 90%; } .gx-world[aria-pressed="true"] .gx-ball { scale: 1.08; } }
+.hc-many.hc-many small, .btn.big > small { display: inline-flex; align-items: center; justify-content: center; gap: 4px; } .hc-many.hc-many small { color: #f3ead8; opacity: 1; } .hc-many .coin { display: inline-block; }
+@media (max-width: 480px) { .hc-many { flex: 1 1 100%; } }
+.modal .iconbtn.iconbtn { width: 44px; height: 44px; }
+@media (max-height: 500px) { .gd .gd-foot.gd-foot { position: static; } .save51-s textarea { height: 70px; } }

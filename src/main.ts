@@ -94,7 +94,7 @@ interface Task { k: string; n: number; t: string; kind: 0 | 1 | 2; /** where it 
 const TASKS: Task[] = [
   { k: 'rooms', n: 30, t: 'Clear 30 rooms', kind: 0, to: 'rift' }, { k: 'elite', n: 4, t: 'Clear 4 elite rooms', kind: 0, to: 'rift' }, { k: 'mini', n: 2, t: 'Beat 2 guardians of any rank', kind: 0, to: 'rift' },
   { k: 'duel', n: 1, t: 'Win a duel', kind: 1, to: 'duel' }, { k: 'waves', n: 10, t: 'Hold 10 Endless waves', kind: 1, to: 'endless', open: () => endlessOpen() }, { k: 'raid', n: 1, t: 'Bring a raid home', kind: 1, to: 'raid', open: () => bl('gate') > 0 },
-  { k: 'forge', n: 1, t: 'Forge 1 item', kind: 2, to: 'forge' }, { k: 'lvl', n: 1, t: 'Raise a hero by a level', kind: 2, to: 'squad', open: () => isOpen('squad') && S.heroes.some(h => (h.lvl ?? 1) < lvlCap()) }, { k: 'chest', n: 1, t: 'Open a chest', kind: 2, to: 'chests', open: () => S.chests > 0 || (S.hchest ?? 0) > 0 || canOpenKind('hero') },
+  { k: 'forge', n: 1, t: 'Forge 1 item', kind: 2, to: 'forge' }, { k: 'lvl', n: 1, t: 'Raise a hero by a level', kind: 2, to: 'squad', open: () => isOpen('squad') && S.heroes.some(h => (h.lvl ?? 1) < lvlCap()) }, { k: 'chest', n: 1, t: 'Open a chest', kind: 2, to: 'chests', open: () => canOpenKind('hero') || canOpenKind('gear') || canOpenKind('res') },
 ];
 /** Today's three, picked once a day. */
 function dayTasks(): Task[] {
@@ -1030,7 +1030,7 @@ const galaxyDeps: import('./galaxy').GalaxyDeps = { open: openWorlds, level: () 
   enter: d => { viewDepth = d; S.flags.lastDepth = d; save(); if (tab === 'rift') render(); else go('rift'); }, keep: () => { go('home'); setTimeout(() => buildingSheet('keep'), 300); } };
 /** v51: the map and its styles come with the first look at the Rift, not with the first screen. */
 const galaxy = () => import('./galaxy').then(m => { m.setGalaxy(galaxyDeps); return m; });
-const openGalaxy = (d?: number) => void galaxy().then(m => { if (!document.querySelector('.gx')) m.openGalaxy(d); }).catch(() => toast('The map did not load. Check your connection and try again.', 'warn'));
+const openGalaxy = (d?: number) => { const from = tab; void galaxy().then(m => { if (tab === from && !document.querySelector('.gx, .holdrun, .title, .story-play')) m.openGalaxy(d); }).catch(() => toast('The map did not load. Check your connection and try again.', 'warn')); };
 const resultSheet = () => void galaxy().then(m => { if (tab === 'home' && !screenBusy()) m.resultSheet(); }).catch(() => {});
 const RS_DEPS: RsDeps = { svg, lock: ICON.lock, bolt: svg(ICON.bolt, 18) };
 /** v37: how the Rift behaves today, and what comes next. */
@@ -1510,7 +1510,7 @@ function tasksSheet() {
 }
 /** Every task takes the player to where it is done. */
 function taskGo(k: string) {
-  const to = TASKS.find(t => t.k === k)?.to ?? 'rift'; sfx('tap'); go(to === 'duel' || to === 'endless' ? 'rift' : to === 'raid' ? 'home' : to);
+  const to = TASKS.find(t => t.k === k)?.to ?? 'rift'; sfx('tap'); if (k === 'chest' && !canOpenKind('hero')) { showInventory(); go('squad'); return; } go(to === 'duel' || to === 'endless' ? 'rift' : to === 'raid' ? 'home' : to);
   if (to === 'duel') setTimeout(() => openDuels(DUEL), 260); else if (to === 'endless') setTimeout(() => { holdState().mode = 'hold'; holdStart(); }, 260); else if (to === 'raid') setTimeout(() => (gateWaits() ? gateTap() : openRaidSend()), 260);
 }
 function claimTasks() {
@@ -1523,7 +1523,7 @@ function todayHTML() {
   const n3 = list.filter(t => (d.done[t.k] ?? 0) >= t.n).length;
   return `<div class="ec-body"><div class="tk-prize${all && !d.paid ? ' now' : ''}"><i class="gd-box big${d.paid ? ' done' : ''}" aria-hidden="true"></i><p><b>${d.paid ? 'Taken today' : all ? 'Yours to open' : `${n3} of 3 done`}</b>A Guild key, ${g.gold} gold and ${g.dust} dust for all three.</p></div><ul class="ec-rows tk-list">${list.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
       const did = n >= t.n; return `<li class="${did ? 'ok' : ''}">${did ? '<span class="tk-go">' : `<button class="tk-go" data-tk="${t.k}">`}<span class="ec-what"><b>${t.t}</b><span class="tk-bar" aria-hidden="true"><i style="width:${n / t.n * 100}%"></i></span></span><span class="tk-n">${n >= t.n ? svg('<path d="M5 12.5l4.5 4.5L19 7"/>', 18) : `${n}/${t.n}`}</span>${did ? '</span>' : `${svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`}</li>`; }).join('')}</ul>
-    ${d.paid ? '<p class="ec-line">Done for today. New tasks tomorrow.</p>' : `<button class="btn ${all ? 'primary' : ''} big" id="dpay" ${all ? '' : 'disabled'}>${all ? 'Claim' : 'Finish all three'}${chips(g)}</button>`}</div>`;
+    ${d.paid ? '<p class="ec-line">Done for today. New tasks tomorrow.</p>' : `<button class="btn ${all ? 'primary' : ''} big" id="dpay" ${all ? '' : 'disabled'}>${all ? `Claim${chips(g)}` : 'Finish all three'}</button>`}</div>`;
 }
 
 // Hero levels: +2 power each, paid in gold and Rift Dust. The Hall of Oaths sets how high they go.
@@ -1549,7 +1549,7 @@ function offers(): Offer[] {
   const deck = REST.map(d => ({ d, k: r() })).sort((a, b) => a.k - b.k).map(x => x.d);
   return Array.from({ length: 8 }, (_, i) => {
     const d = deck[i], t = tierOf();
-    const hero: Hero = { id: `o${i}-${dayKey()}`, src: 'market', hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4), lvl: Math.max(1, Math.round(lead * (.35 + r() * .3))) };
+    const hero: Hero = { id: `o${i}-${dayKey()}`, src: 'market', hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4), lvl: Math.max(1, Math.round(lead * (.35 + r() * .3))) }; hero.lvl0 = hero.lvl;
     return { id: hero.id, hero, guild: GUILDS[Math.floor(r() * GUILDS.length)], price: Math.round(heroValue(hero) * (1.05 + r() * 0.45)) };
   }).filter(o => !(S.bought ?? []).includes(o.id));
 }
