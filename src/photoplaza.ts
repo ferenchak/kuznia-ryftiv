@@ -73,6 +73,16 @@ const puff = () => dot('126,128,146', [[0, 0.5], [0.4, 0.34], [0.75, 0.1], [1, 0
 const sm = (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const load = async (src: string) => { const i = new Image(); i.decoding = 'async'; i.src = src; await i.decode(); return i; };
 
+// iOS can take the graphics memory away without a word: the picture is then missing and WebGL paints a solid black square.
+// Every building has clear corners and a solid middle, so two points of the finished frame tell a good one from a bad one.
+let eye: CanvasRenderingContext2D | null = null;
+function sane(cv: HTMLCanvasElement) {
+  if (!eye) { const c = document.createElement('canvas'); c.width = 3; c.height = 1; eye = c.getContext('2d', { willReadFrequently: true })!; }
+  const W = cv.width, H = cv.height; eye.clearRect(0, 0, 3, 1); eye.drawImage(cv, 0, 0, 1, 1, 0, 0, 1, 1); eye.drawImage(cv, W - 1, H - 1, 1, 1, 1, 0, 1, 1); eye.drawImage(cv, W >> 1, H >> 1, 1, 1, 2, 0, 1, 1);
+  const d = eye.getImageData(0, 0, 3, 1).data; return d[3] < 40 && d[7] < 40 && d[11] > 40;
+}
+let woke = 0; if (typeof document !== 'undefined') for (const e of ['visibilitychange', 'pageshow']) addEventListener(e, () => { woke = performance.now(); }, true);
+
 /** src: the still that already stands there, so nothing is loaded twice */
 export async function makePlaza(name: string, src = photoSrc(name)): Promise<Plaza> {
   const P = photo(name), [img, shard] = await Promise.all([load(src), P.orbit ? load('/img/v45/shards.webp?v=1').catch(() => null) : null]);
@@ -85,6 +95,7 @@ export async function makePlaza(name: string, src = photoSrc(name)): Promise<Pla
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img); g.generateMipmap(g.TEXTURE_2D);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); return tex;
   }
+  let looked = -1e9, bad = 0, rest = 0;
   let last = -1, turn = 0, cue = -1, called = false, hit = 0, lv = 1;
   /** seconds into the moment, or -1 */
   function moment(t: number) {
@@ -119,6 +130,8 @@ export async function makePlaza(name: string, src = photoSrc(name)): Promise<Pla
     size(cssW) { const d = Math.max(1.5, crisp(3)), w = Math.min(1600, Math.ceil(cssW * d / 60) * 60), h = Math.round(w * P.ar); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; return true; } return false; },
     answer() { called = true; }, busy: () => called || hit > 0.02,
     draw(t) {
+      if (bad > 2 && looked < woke) bad = 2; // back from another tab: one more try
+      if (bad > 3 || performance.now() < rest) return false; // the still photograph stands instead
       let c: GL; try { c = gl(); } catch { return false; } const { g, cv, u } = c, W = canvas.width, H = canvas.height; if (g.isContextLost()) return false;
       const dt = last < 0 || t < last || t - last > 0.5 ? 0 : t - last, first = last < 0; last = t;
       const m = moment(t); hit = m < 0 ? 0 : sm(0, 0.35, m) * (1 - sm(0.9, LASTS, m)); turn += dt * (1 + 2.5 * hit);
@@ -128,7 +141,11 @@ export async function makePlaza(name: string, src = photoSrc(name)): Promise<Pla
       g.uniform1i(u.map, 0); g.uniform1f(u.t, t % 3600); g.uniform1f(u.hit, hit); g.uniform1f(u.turn, turn); g.uniform1f(u.ar, P.ar); g.uniform1f(u.lod, Math.max(0, Math.log2(img.naturalWidth / W) - 0.35)); g.uniform4fv(u.box, box); g.uniform4fv(u.par, par);
       g.drawArrays(g.TRIANGLES, 0, 3);
       // what is behind, the building, then light and smoke
-      ctx.clearRect(0, 0, W, H); shards(t, false, W, H); ctx.drawImage(cv, 0, cv.height - H, W, H, 0, 0, W, H); shards(t, true, W, H);
+      ctx.clearRect(0, 0, W, H); shards(t, false, W, H); ctx.drawImage(cv, 0, cv.height - H, W, H, 0, 0, W, H);
+      { const now = performance.now(), fresh = now - woke < 3000; if (looked < woke || now - looked > (fresh ? 0 : 700)) { looked = now; if (sane(canvas)) { if (!fresh) bad = 0; } else {
+        // a bad frame is never seen: clear it, forget the texture, the second time the whole context, and try again a little later
+        ctx.clearRect(0, 0, W, H); if (tex && of && !of.isContextLost()) of.deleteTexture(tex); tex = of = null; if (++bad > 1 && G === c) { g.getExtension('WEBGL_lose_context')?.loseContext(); G = null; } rest = now + 600 * bad; return false; } } }
+      shards(t, true, W, H);
       ctx.globalCompositeOperation = 'lighter';
       for (const [x, y, r, col, a, more] of P.glow ?? []) { const R = r * W * (1 + 0.25 * hit), fl = col === 'fire' ? 0.86 + 0.14 * Math.sin(t * 9.1 + x * 9) * Math.sin(t * 5.3) : 0.92 + 0.08 * Math.sin(t * 1.7 + x * 9); ctx.globalAlpha = Math.min(1, (a + more * hit) * fl); ctx.drawImage(light(col), x * W - R, y * H - R, R * 2, R * 2); }
       for (const b of bits) if (b.k !== 'smoke') { const q = b.age / b.life, R = b.s * W; ctx.globalAlpha = Math.min(1, q * 8) * (1 - q) * 0.95; ctx.drawImage(light(b.k), b.x * W - R, b.y * W - R, R * 2, R * 2); }

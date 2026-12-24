@@ -52,7 +52,7 @@ export interface ViewBox { x: number; y: number; w: number; h: number }
 export interface Proj { x: number; y: number; k: number }
 export interface Room3DOpts {
   stage: HTMLElement; W: number; H: number; WW: number; WH: number; top: number; door: { x: number; w: number }; spot: { x: number; y: number };
-  /** the figures this floor will bring, the first room's first */ arts?: number[];
+  /** the figures this floor will bring, the first room's first */ arts?: number[]; /** how many of them stand in the first room */ first?: number;
   hall: HallName; props: HTMLImageElement[]; foes: HTMLImageElement[]; heroArt: HTMLImageElement;
   heroModel?: string; mateModel?: string; chestModel?: string; phone: boolean; reduced: () => boolean;
   /** The WebGL context was lost mid-run: the caller drops this room and draws the rest of the run in 2D. */
@@ -157,7 +157,10 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const pal = { accent: new THREE.Color(pics.art.accent), sky: new THREE.Color(pics.art.sky) };
 
   const scene = new THREE.Scene();
-  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes(), lootKitP = loadFoes('loot'), skinsP = keepSkins((o.arts ?? []).slice(0, 5));
+  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes(), lootKitP = loadFoes('loot'), arts = o.arts ?? [], first = arts.slice(0, o.first ?? 5), skinsP = keepSkins(first);
+  // One deadline for everything the cover waits for: it lifts by itself at 25 s, and the room must be there first.
+  const t0 = performance.now(), wait = (ms: number, by = 21000) => new Promise<null>(r => setTimeout(() => r(null), Math.max(0, Math.min(ms, t0 + by - performance.now()))));
+  const heroP = o.heroModel ? heroActor(o.heroModel, 2, undefined, { run: true }).catch(() => null) : null;
   const { WW, WH, top: FB } = o;
   const zF = Z(FB), zN = Z(WH - 30), xL = X(34), xR = X(WW - 34);
   const gx0 = X(o.door.x - o.door.w / 2), gx1 = X(o.door.x + o.door.w / 2);
@@ -396,7 +399,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     m4.makeScale(rx * 2, 1, rx * 1.1); m4.setPosition(x, DEC_H - 0.01, z + decZ); blobs.setMatrixAt(nBlob, m4); blobs.setColorAt(nBlob, bCol.setScalar(a)); nBlob++;
   };
   // v35: the jointed figures. Until they arrive (or if they fail) the painted cut-outs stand in.
-  const foeKit = await Promise.race([foeKitP, new Promise<null>(r => setTimeout(() => r(null), 18000))]); if (foeKit) { await Promise.race([skinsP, new Promise(r => setTimeout(r, 5000))]); void keepSkins(o.arts ?? []); } const figRecs = new Map<object, { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }>(), freeFigs: { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }[] = [];
+  const foeKit = await Promise.race([foeKitP, wait(arts.length ? 15000 : 2500)]); if (foeKit) { await Promise.race([skinsP.then(() => foeKit.upload(first, renderer)), wait(5000)]); if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) void keepSkins(arts); } const figRecs = new Map<object, { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }>(), freeFigs: { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }[] = [];
   /** Size of each figure for a footprint radius of one world unit. */
   const FIG_K: Record<number, number> = { 0: 7.6, 1: 7.4, 2: 5.6, 3: 6.6, 4: 6.0, 5: 6.4, 6: 6.4, 8: 5.2, 9: 7.4, 10: 5.9, 11: 5.5, 12: 6.4, 13: 5.6, 14: 5.4, 15: 4.5, 16: 4.7, 17: 5.4, 30: 6.0, 31: 6.7, 32: 6.6, 33: 6.2, 34: 5.6, 35: 6.4, 36: 6.0, 37: 6.3 };
   const npcs = new Map<number, { f: FoeFig; stamp: number; yaw: number; near: number }>();
@@ -609,7 +612,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // rim from behind, both short-range and following the hero (they also lift the floor right around the hero a little).
   const heroFill = new THREE.PointLight(0xfff1dc, 2.4, 2.6, 2), heroRim = new THREE.PointLight(0xffd27a, 3.2, 2.4, 2); // p10 r3: the hero is the brightest figure
   scene.add(heroFill, heroRim);
-  if (o.heroModel) actor = await Promise.race([heroActor(o.heroModel, 2, undefined, { run: true }), new Promise<null>(r => setTimeout(() => r(null), 8000))]).catch(() => null);
+  if (heroP) actor = await Promise.race([heroP, wait(8000)]);
   /** Dresses a rigged hero for the run: its size on screen, the x-ray silhouette and the warm rim. */
   const dress = (actor: HeroActor, heroHold: THREE.Group, px: number, glow: typeof heroEmissive) => {
     heroHold.add(actor.root); actor.root.updateMatrixWorld(true);
@@ -651,7 +654,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const mateRing = newDecal(); { const u = (mateRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#ff4f7d'); u.uFill.value = 0.16; u.uProg.value = 0; u.uLine.value = 0.8; u.uEdge.value.set(0.09, 0); mats.push(mateRing.material as THREE.ShaderMaterial); }
   mateRing.visible = false;
   if (o.mateModel) heroActor(o.mateModel, 2, undefined, { run: true }).then(a => { if (!a) return; if (disposed) { a.dispose(); return; } dress(a, mateHold, HERO_PX * 0.94, []); mate = a; }).catch(() => { /* the partner stays a picture */ });
-  await Promise.race([chestReady, new Promise(r => setTimeout(r, 3000))]);
+  await Promise.race([chestReady, wait(3000, 23000)]);
   const heroPx = actor ? HERO_PX + 5 : 118 * FOE_K * 0.5; // the top of the head sits a little above the body's height on screen (seen from above)
 
   // ---------- frame ----------

@@ -71,6 +71,16 @@ def apart(im, ref):
         out[y:y + C, x:x + C] = cv2.warpAffine(im, np.array([[sx, 0, a[0] - b[0] * sx], [0, sy, a[1] - b[1] * sy]], np.float32), (C, C), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
     return out
 
+# Kinds that came out too alike, or too much like the stone round them. (which pixels, colour they are multiplied by), as RGB
+STEEL = lambda h, s, v: np.clip((.30 - s) / .12, 0, 1)
+RED = lambda h, s, v: np.clip((s - .45) / .15, 0, 1) * ((h < 14) | (h > 168))
+YELLOW = lambda h, s, v: np.clip((s - .5) / .15, 0, 1) * ((h > 15) & (h < 32))
+TINT = {2: (STEEL, (.62, .64, .72)), 11: (STEEL, (.78, .50, .44)), 17: (STEEL, (1.0, .90, .70)), 36: (lambda h, s, v: np.ones_like(s), (.74, .67, .60)), 34: (RED, (.62, .50, .52)), 16: (YELLOW, (.72, .66, .62))}
+def tint(art, im):
+    if art not in TINT: return im
+    which, mul = TINT[art]; hsv = cv2.cvtColor(np.clip(im, 0, 255).astype(np.uint8), cv2.COLOR_BGR2HSV); k = which(hsv[..., 0].astype(int), hsv[..., 1] / 255.0, hsv[..., 2] / 255.0)[..., None]
+    return im * (1 - k + k * np.array(mul[::-1]))
+
 def skin(r, sheet):
     p, nrm, col, mat, tri = geo(r); cam = cams[str(r['art'])]; ref = cv2.imread(f"{HERE}/views/{r['art']}.jpg"); im = cv2.resize(sheet, (C * 3, C * 2), interpolation=cv2.INTER_AREA if sheet.shape[1] > C * 3 else cv2.INTER_CUBIC)
     a, b = box(ink(im)), box(ink(ref)); sx, sy = (a[2] - a[0]) / (b[2] - b[0]), (a[3] - a[1]) / (b[3] - b[1]) # the whole sheet first: some come back moved or grown
@@ -94,7 +104,7 @@ def skin(r, sheet):
     k = np.clip(t / .12, 0, 1); W = w * k[:, None]; print(r['art'], r['name'], 'fit', fits, 'seen', round(float(full.mean()), 2))
     # every figure about as bright as the main guardian, so none sinks into a dark floor
     lum = np.median(seen[full].mean(1)) / 255; g = np.clip(np.log(.36) / np.log(np.clip(lum, .05, .9)), .74, 1.1); lift = lambda a: np.clip(a * np.power(np.clip(a.mean(-1, keepdims=True) / 255.0, .02, 1), g - 1), 0, 255); print('   brightness', round(float(lum), 2), 'gamma', round(float(g), 2))
-    return lift(out).astype(np.uint8), np.concatenate([np.round(W * 255), lift(new)[:, ::-1]], 1).astype(np.uint8)
+    return tint(r['art'], lift(out)).astype(np.uint8), np.concatenate([np.round(W * 255), tint(r['art'], lift(new)[None])[0][:, ::-1]], 1).astype(np.uint8)
 
 if __name__ == '__main__':
     src = sys.argv[1]; only = {int(a) for a in sys.argv[2:]}; os.makedirs(OUT, exist_ok=True); path = f'{FOES}/skin.bin'; total = sum(r['v'] for r in meta)
