@@ -166,10 +166,10 @@ export function buyTalent(id: string) {
   cx().save(); sfx('equip'); track('talent_up', { talent: id, level: t.next }); return true;
 }
 function talentRow(d: (typeof TALENTS)[number]) {
-  const S = cx().S(), l = talent(d.id), t = talentCheck(d.id), lock = t.why.startsWith('Guild');
+  const S = cx().S(), l = talent(d.id), t = talentCheck(d.id), lock = t.why.startsWith('Needs');
   return `<li class="tl-row">${pic(d.id)}<span class="tl-txt"><b>${d.name}<em>${l}/${TALENT_MAX}</em></b><small>${l < TALENT_MAX ? `<b class="tl-v">${d.v(l)}</b> <span class="ec-arrow" aria-label="to">→</span> <b class="tl-v ec-next">${d.v(l + 1)}</b> ${d.unit}` : talentFx(d, l)}</small>
       <span class="tl-bar" aria-hidden="true"><i style="width:${l * 10}%"></i></span></span>
-    <button class="btn sm ${t.ok ? 'teal' : ''}" data-tl="${d.id}" ${t.why === 'Max' || lock ? 'disabled' : ''} aria-label="${t.why === 'Max' ? `${d.name} at max` : lock ? `${d.name}: needs ${t.why}` : `Learn ${d.name} level ${t.next}${t.why ? `. ${t.why}` : ''}`}">${t.why === 'Max' ? 'Max' : lock ? `Needs level ${t.next}` : chips({ gold: t.c.gold, dust: t.c.dust }, { gold: S.gold, dust: S.dust ?? 0 })}</button></li>`;
+    <button class="btn sm ${t.ok ? 'teal' : ''}" data-tl="${d.id}" ${t.why === 'Max' || lock ? 'disabled' : ''} aria-label="${t.why === 'Max' ? `${d.name} at max` : lock ? `${d.name}: ${t.why.replace('Needs', 'needs')}` : `Learn ${d.name} level ${t.next}${t.why ? `. ${t.why}` : ''}`}">${t.why === 'Max' ? 'Max' : lock ? `Needs level ${t.next}` : chips({ gold: t.c.gold, dust: t.c.dust }, { gold: S.gold, dust: S.dust ?? 0 })}</button></li>`;
 }
 
 // ---------- the Upgrades sheet ----------

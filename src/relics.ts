@@ -59,6 +59,10 @@ export const relicPowerOf = (x: Relic) => { const lv = got(x.id)[1]; return lv ?
 export const setDone = (s: number) => RELICS.filter(x => x.set === s).every(x => got(x.id)[0] > 0);
 const bonusSum = (k: Bonus['k']) => SETS.filter(s => s.bonus.k === k && setDone(s.id)).reduce((a, s) => a + s.bonus.v, 0);
 /** Power every hero gets from the hall: each found relic, plus the bonus of every full power set. */
+/** The relic that gains most from a level it can take now. */
+export function relicReady() {
+  return RELICS.filter(x => { const [c, lv] = got(x.id); return c > 0 && lv < MAX_LV && spare(x.id) >= upCost(lv); }).map(x => ({ x, gain: Math.round(POWER[x.r] * (1 + 0.5 * got(x.id)[1])) - relicPowerOf(x) })).filter(q => q.gain > 0).sort((a, b) => b.gain - a.gain)[0];
+}
 export const relicPower = () => RELICS.reduce((a, x) => a + relicPowerOf(x), 0) + bonusSum('power');
 export const relicGoldPct = () => bonusSum('gold');
 export const relicDustPct = () => bonusSum('dust');
@@ -94,6 +98,8 @@ export function runRelics(depth: number, rooms: number, cleared: boolean) {
 }
 
 // ---------- the hall ----------
+/** Folded sets the player opened, and whether only relics that can level up are shown. */
+const shown = new Set<number>(); let upOnly = false;
 export function relicsView() {
   const S = G.S; S.flags.relicNew = 0;
   const n = relicCount(), sp = [0, 1, 2, 3].map(r => RELICS.filter(x => x.r === r).reduce((a, x) => a + spare(x.id), 0));
@@ -101,9 +107,12 @@ export function relicsView() {
   // The sets you are closest to finishing come first; the deep sets stay together at the end.
   const near = (id: number) => { const k = RELICS.filter(x => x.set === id && got(x.id)[0] > 0).length; return k > 0 && k < 5 ? k : k ? -1 : 0; };
   const order = [...SETS.filter(s => s.id < 14).sort((a, b) => near(b.id) - near(a.id) || a.id - b.id), ...SETS.filter(s => s.id >= 14)];
-  const sets = order.map(s => {
+  const up = RELICS.filter(x => { const [c, lv] = got(x.id); return c > 0 && lv < MAX_LV && spare(x.id) >= upCost(lv); }), only = upOnly && up.length > 0, inUp = new Set(up.map(x => x.set));
+  const sets = order.filter(s => !only || inUp.has(s.id)).map(s => {
     const deep = s.id === 14 ? '<p class="rl-deep">Deep sets. Each one ends in a Legendary.</p>' : '';
     const rs = RELICS.filter(x => x.set === s.id), have = rs.filter(x => got(x.id)[0] > 0).length, done = have === rs.length;
+    // v51: a set with nothing found yet is one line, open on a tap
+    if (!have && !shown.has(s.id)) return `${deep}<button class="rl-fold" data-set="${s.id}" aria-expanded="false"><b>${esc(s.name)}</b><span>0 of 5</span><small>${bonusText(s.bonus)}</small></button>`;
     return `${deep}<section class="rl-set ${s.id >= 14 ? 'deep' : ''} ${done ? 'done' : ''}" aria-labelledby="rls-${s.id}">
       <header><h2 id="rls-${s.id}">${esc(s.name)}</h2><span class="rl-prog">${have === 4 ? 'One to go' : `${have} of 5`}</span><i class="rl-bar" aria-hidden="true" style="--p:${have / 5 * 100}%"></i></header>
       <p class="rl-line">${esc(s.line)}</p>
@@ -117,6 +126,7 @@ export function relicsView() {
     <div class="rl-altar ${fuseR < 0 && n ? 'plain' : ''}"><p>${fuseR >= 0 ? `Three spare ${TIER[fuseR]} relics can fuse into one ${TIER[fuseR + 1]}.` : n ? 'Three spares of one rarity fuse into one of the next. An ember ring means a relic can level up.' : 'A guardian waits every 10 rooms. Beat it for a chance at a relic.'}</p>
       ${fuseR >= 0 ? `<button class="btn primary" id="rl-fuse" data-r="${fuseR}">Fuse 3 ${TIER[fuseR]}</button>` : n ? '' : '<button class="btn primary" id="rl-go">Enter the Rift</button>'}</div>
     ${n && fuseR >= 0 ? '<p class="rl-key">A glowing ember ring means a relic can level up. Tap it.</p>' : ''}
+    ${up.length ? `<button class="rl-up" id="rl-up" aria-pressed="${only}">Can level up <b>${up.length}</b></button>` : ''}
     ${sets}</section>`;
 }
 const bonusText = (b: Bonus) => b.k === 'power' ? `+${b.v} power to every hero` : b.k === 'gold' ? `+${b.v}% gold from runs` : `+${b.v}% dust from runs`;
@@ -124,6 +134,8 @@ const bonusText = (b: Bonus) => b.k === 'power' ? `+${b.v} power to every hero` 
 export function bindRelics(app: HTMLElement) {
   if (!app.querySelector('.rl')) return;
   app.querySelectorAll<HTMLButtonElement>('[data-relic]').forEach(b => b.onclick = () => { sfx('tap'); openRelic(+b.dataset.relic!); });
+  app.querySelectorAll<HTMLButtonElement>('[data-set]').forEach(b => b.onclick = () => { const id = +b.dataset.set!; sfx('tap'); shown.add(id); G.render(); const h = document.getElementById(`rls-${id}`); h?.closest('section')?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); });
+  app.querySelector<HTMLButtonElement>('#rl-up')?.addEventListener('click', () => { sfx('tap'); upOnly = !upOnly; G.render(); app.querySelector<HTMLElement>('#rl-up')?.focus({ preventScroll: true }); });
   app.querySelector<HTMLButtonElement>('#rl-fuse')?.addEventListener('click', e => fuse(+(e.currentTarget as HTMLElement).dataset.r!));
   app.querySelector<HTMLButtonElement>('#rl-go')?.addEventListener('click', () => G.go('rift'));
 }

@@ -30,8 +30,8 @@ export interface Ctx {
   img(n: string, cls?: string, alt?: string): string; bindArt(scope: ParentNode): void; matImg(el: El): string; heroArt(h: EHero): string; itemArt(icon: number): string;
   bl(id: BId): number; level(): number; heroPower(h: EHero): number; go(tab: string): void; dayKey(): string;
   holdState(): { depth: number; rooms?: Record<number, number>; runs: number };
-  rollDay(): { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean };
-  dailyAllDone(): boolean; tasksDone(): [number, number]; claimTasks(): void; tasksSheet(): void;
+  rollDay(): { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean; kept?: boolean };
+  dailyAllDone(): boolean; taskGift(): { key: number; gold: number; dust: number }; nextTask(): string; didTask(k: string, n?: number): void; /** the ore the next Keep level still lacks */ keepWants(): El | ''; tasksDone(): [number, number]; claimTasks(): void; tasksSheet(): void;
   addMat(el: El, r: Rarity, n?: number): void; oreHave(el: El, r: Rarity): number; takeOre(el: El, r: Rarity, n: number): void; oreRarity(boost: number): Rarity;
   gainXp(k: 'raid'): void; busy(id: string): boolean; squadPower(): number;
   /** the long expedition: who is out, how many could go, and the two steps */

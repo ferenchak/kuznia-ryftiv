@@ -78,4 +78,6 @@ export const keepFor = (d: number) => (d > 1 && (d - 1) % PER_SYSTEM === 0 ? sys
 /** Gold and dust a world pays, against the first: steep over the first ten, then gently, so the far stars pay more without printing gold. */
 export const payMul = (d: number) => 1 + 0.25 * (Math.min(d, 10) - 1) + 0.08 * Math.max(0, d - 10);
 /** The picture of a world. */
+/** v51: the world as a shard of rock with the place of the fight on it (640 px, or 256 px as `small`). */
+export const worldShard = (d: number, small = false) => { const n = Math.max(1, Math.min(d, WORLDS.length)) - 1; return `/img/v51/${SYSTEMS[Math.floor(n / PER_SYSTEM)].id}-${n % PER_SYSTEM + 1}${small ? '-s' : ''}.webp?v=1`; };
 export const worldArt = (d: number) => `/img/v50/world-${(Math.max(1, d) - 1) % WORLDS.length + 1}.webp?v=1`;

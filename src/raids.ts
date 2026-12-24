@@ -72,9 +72,10 @@ export function openRaidSend(heroId?: string) {
     const canSend = out.length < n;
     const heroes = list.length ? `<div class="rd-heroes" role="group" aria-label="Heroes, up to 3">${list.map(h => { const on = pickH.includes(h.id);
       return `<button class="up-h ${on ? 'on' : ''}" aria-pressed="${on}" data-rh="${h.id}" aria-label="${h.name}, power ${cx().heroPower(h)}">${faceImg(h)}<b>${cx().heroPower(h)}</b></button>`; }).join('')}</div>` : '<p class="ec-line">Every hero is busy.</p>';
+    const wants = cx().keepWants();
     const rifts = `<ul class="rd-rifts" role="radiogroup" aria-label="Rift">${RIFTS.map(x => { const lock = p < x.minPower, on = x.id === pickR;
       return `<li><button role="radio" aria-checked="${on}" class="rd-rift ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-rr="${x.id}" ${lock ? 'aria-disabled="true"' : ''}>
-        <span class="rd-els" aria-hidden="true">${x.els.map(e => cx().matImg(e as El)).join('')}</span><span class="ec-what"><b>${x.name}</b><small>${lock ? `Needs power ${x.minPower}` : fmtLeft(raidMs(x.id))}</small>${lock ? '' : wayTag(x.id, squad())}</span></button></li>`; }).join('')}</ul>`;
+        <span class="rd-els" aria-hidden="true">${x.els.map(e => cx().matImg(e as El)).join('')}</span><span class="ec-what"><b>${x.name}</b><small>${lock ? `Needs power ${x.minPower}` : fmtLeft(raidMs(x.id))}</small>${lock ? '' : (q => `<small class="rd-pay"><i class="coin"></i>${q.gold}<span>${q.ore} ore</span></small>`)(haul(x.id, p))}${wants && x.els.includes(wants) ? '<small class="rd-keep">For the Keep</small>' : ''}${lock ? '' : wayTag(x.id, squad())}</span></button></li>`; }).join('')}</ul>`;
     if (sealed && (sealedUsed(pickR) || !canOpen(pickR, squad()))) sealed = false;
     const hl = haul(pickR, p);
     const ways = pickH.length && p >= rift.minPower ? waysHTML(pickR, squad(), sealed, { ore: [hl.ore, hl.ore], r: { gold: hl.gold, dust: hl.dust }, best: 'Now and then a relic too. More power brings more.' }, [fmtLeft(raidMs(pickR)), fmtLeft(raidMs(pickR, true))]) : '';

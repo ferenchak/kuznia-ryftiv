@@ -41,9 +41,12 @@ function hash(s: string) { let h = 2166136261; for (const c of s) h = Math.imul(
 /** What each of the eight brings in a whole week, before chance: a guild that plays about ten runs a day ends near the third. */
 const PACE = [1900, 1500, 1150, 880, 650, 460, 300, 160];
 export interface Row { name: string; light: number; you: boolean }
+/** Every star a guild holds makes its rivals try harder. */
+const harder = (held: number) => 1 + .12 * held;
+export const rivalsUp = () => Math.round((harder(season().held.length) - 1) * 100);
 /** The standings at a moment of a week: `f` is the part of the week gone. */
 function rows(s: SeasonState, f: number): Row[] {
-  const sys = byId(s.sys), hard = 1 + .12 * s.held.length;
+  const sys = byId(s.sys), hard = harder(s.held.length);
   const out: Row[] = sys.guilds.map((name, i) => {
     const total = PACE[(i + Math.floor(hash(s.week + s.sys) * 8)) % 8] * (.86 + .28 * hash(name + s.week)) * hard, days = f * 7, d = Math.floor(days);
     // a guild plays harder on some days than on others; the seven shares add up to one
@@ -75,6 +78,10 @@ export function season(): SeasonState {
 export const seasonStar = (): StarSystem => byId(season().sys);
 export const standings = () => rows(season(), gone());
 export const myRank = () => standings().findIndex(r => r.you) + 1;
+/** Light still needed to stand a place higher, and which place that is. */
+export function nextPlace() { const l = standings(), i = l.findIndex(r => r.you); return i > 0 ? { place: i, light: l[i - 1].light - l[i].light + 1 } : null; }
+/** Light still needed for a place that hangs banners; 0 once the guild stands there. */
+export function toBanner() { const l = standings(), i = l.findIndex(r => r.you), t = PRIZES.filter(p => p.p.banners).length; return i < t ? 0 : l[t - 1].light - l[i].light + 1; }
 export const holds = (id: string) => season().held.includes(id);
 export const bannersOn = (id: string) => season().banners[id] ?? 0;
 /** Light from a run or a duel. Returns what was added, 0 while the season is still closed to the guild. */

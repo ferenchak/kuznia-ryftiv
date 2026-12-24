@@ -6,7 +6,7 @@
 import { G, type CHero, type CItem, type CListing } from './ctx';
 import { CLASSES, ELEMENTS, HEROES, HERO_POOL, KEY_LIMIT_PER_WALLET, RARITY, RARITY_COLOR, RARITY_TIER, RECIPES, SlotName, TIER, TIER_COLOR, type El, type HeroClass, type Rarity } from './data';
 import { DEVNET_KEY_PRICE, signText } from './chain';
-import { glassIcon } from './econ';
+import { cx, glassIcon } from './econ';
 import { sfx } from './sound';
 import { track } from './analytics';
 import { bindFilters, chipsHTML, classMark, closeBtn, coin, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
@@ -31,13 +31,13 @@ const itemL = (i: CItem, price: number, seller: string, id: string, at: number):
 export const heroArtHTML = (h: { cls: HeroClass; hid?: string; name: string }) => `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h), 'g16-hero', '')}`;
 export const itemArtHTML = (i: { icon: number; slot: string }) => `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`;
 
-// Other guilds' gear: four pieces a day, Common or Rare, priced like their heroes (1.05x to 1.5x fair value).
+// Other guilds' gear: four pieces a day, Common or Rare (now and then Mythic, once a guild is past floor 10), priced like their heroes (1.05x to 1.5x fair value).
 export const GEAR_GUILDS = ['Ashen Lanterns', 'Copper Choir', 'The Ninth Gate', 'Saltmarsh Wardens', 'Hollow Bell Company', 'Grey Ferrymen'];
 function gearOffers(): { id: string; item: CItem; price: number; guild: string }[] {
   const day = G.dayKey(), r = G.seeded('gear-' + day);
   const deck = RECIPES.map(x => ({ x, k: r() })).sort((a, b) => a.k - b.k).map(o => o.x);
   return Array.from({ length: 4 }, (_, i) => {
-    const rec = deck[i], rarity = (r() < 0.7 ? 0 : 1) as Rarity, quality = 35 + Math.floor(r() * 30);
+    const rec = deck[i], roll = r(), rarity = (cx().holdState().depth >= 11 && roll > 0.9 ? 2 : roll < 0.7 ? 0 : 1) as Rarity, quality = 35 + Math.floor(r() * 30);
     const power = Math.round(rec.base * (1 + rarity * 0.6) * (0.5 + quality / 100));
     const els = rec.key.split('+') as El[];
     const item: CItem = { id: `g${i}-${day}`, name: rec.name, slot: rec.slot, rarity, quality, power, icon: rec.icon,
@@ -95,6 +95,7 @@ export function marketView() {
   const keysOnly = F.cat === 'keys';
   const nf = nFilters();
   const floor = shown.length ? Math.min(...shown.map(l => l.price)) : 0;
+  const deal = F.mode === 'browse' && !keysOnly ? bestDeal(shown) : null; // stands on its own above the grid, so the grid leaves it out
   const info = F.mode === 'browse' ? `<button class="g17-info" id="mk-info" aria-haspopup="dialog" aria-label="About Bridge keys and devnet SOL">${G.svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', 20)}</button>` : '';
   return `<div class="vhead mk16-head"><h1>Market</h1>
     <div class="mk16-mode g17-mode">${info}${segHTML('mkm', [['browse', 'Buy'], ['sell', `Sell${mine ? ` <i class="mk16-n">${mine}</i>` : ''}`]], F.mode, 'Buy or sell')}</div></div>
@@ -103,9 +104,9 @@ export function marketView() {
     <div class="mk16-bar">${segHTML('mkc', F.mode === 'sell' ? catOpts.slice(0, 3) : catOpts, F.cat, 'Category')}
       ${keysOnly ? '' : `<button class="mk16-fbtn ${nf ? 'on' : ''}" id="mk-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>`}</div>
     ${keysOnly ? '' : `<p class="mk16-stats" aria-live="polite"><span>${shown.length} ${F.mode === 'browse' ? 'listed' : shown.length === 1 ? 'item' : 'items'}</span>${shown.length ? `<span>From ${coin(floor)}</span>` : ''}${nf ? '<button class="mk16-clear" id="mk-clear">Clear filters</button>' : ''}</p>`}
-    ${F.mode === 'browse' && !keysOnly ? bestDeal(shown) : ''}
+    ${F.mode === 'browse' && !keysOnly ? dealHTML(deal) : ''}
     ${keysOnly ? `<p class="g16-empty">Bridge keys are sold above. Guild keys are bound to you and are never listed.</p>`
-      : gridHTML(shown.map(F.mode === 'browse' ? browseTile : sellTile), F.mode === 'browse' ? 'Listings' : 'Your listings and things to sell',
+      : gridHTML(shown.filter(l => l.id !== deal?.id).map(F.mode === 'browse' ? browseTile : sellTile), F.mode === 'browse' ? 'Listings' : 'Your listings and things to sell',
         F.mode === 'browse' ? (all.length ? 'Nothing matches these filters.' : 'You bought every offer today. New ones come tomorrow.') : 'Nothing to sell yet. Heroes outside your raid squad and gear you have not equipped can be sold.')}
     ${F.mode === 'sell' && (S.trades ?? []).length ? `<details class="mk16-trades"><summary>Your trades</summary>${S.trades!.slice(0, 8).map(t => `<p>${esc(t.text)}</p>`).join('')}</details>` : ''}
   </section>`;
@@ -157,12 +158,15 @@ function vsLast(l: L) {
   return `<span class="g17-vs ${d < 0 ? 'lo' : 'hi'}" title="Against the usual price"><i aria-hidden="true">${d < 0 ? '▼' : '▲'}</i>${Math.abs(d).toLocaleString('en')} ${d < 0 ? 'below' : 'above'}<span class="us47"> usual</span></span>`;
 }
 /** r16: the listing furthest under its usual price, as one featured row above the grid (none if nothing is under). */
-function bestDeal(shown: L[]) {
+function bestDeal(shown: L[]): (L & { gap: number }) | null {
   let best: L | null = null, gap = 0;
   for (const l of shown) { const g = lastSale(l) - l.price; if (g > gap) { gap = g; best = l; } }
-  if (!best) return '';
+  return best ? { ...best as L, gap } : null;
+}
+function dealHTML(best: (L & { gap: number }) | null) {
+  if (!best) return ''; const gap = best.gap;
   const can = G.S.gold >= best.price, nm = esc(best.name.split(',')[0]);
-  return `<div class="mk16-deal" style="--tc:${best.tc}"><button class="mk16-deal-open" data-lst="${best.id}" aria-label="Best deal today: ${nm}, ${gap} under the usual price"><span class="mk16-deal-art">${best.art}</span><span class="mk16-deal-txt"><small>Best deal today</small><b>${nm}</b><em>${gap.toLocaleString("en")} under usual price</em></span></button><button class="b16 g17-buy ${can ? 'can deal' : ''}" data-buyl="${best.id}" ${can ? '' : 'disabled'} aria-label="Buy ${nm} for ${best.price} gold">Buy ${coin(best.price)}</button></div>`;
+  return `<div class="mk16-deal" style="--tc:${best.tc}"><button class="mk16-deal-open" data-lst="${best.id}" aria-label="Best deal today: ${nm}, ${gap} under the usual price"><span class="mk16-deal-art">${best.art}</span><span class="mk16-deal-txt"><small>Best deal today</small><b>${nm}</b><small class="mk16-deal-f">${best.rname}, power ${best.kind === 'hero' ? '' : '+'}${best.power}</small><em>${gap.toLocaleString("en")} under usual price</em></span></button><button class="b16 g17-buy ${can ? 'can deal' : ''}" data-buyl="${best.id}" ${can ? '' : 'disabled'} aria-label="Buy ${nm} for ${best.price} gold">Buy ${coin(best.price)}</button></div>`;
 }
 function browseTile(l: L): Tile {
   const can = G.S.gold >= l.price, last = lastSale(l);

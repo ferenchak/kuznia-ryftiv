@@ -1,0 +1,100 @@
+/* ---------- v51: what the star map no longer carries, and the fifty improvements ----------
+   The map's own styles (v50.css) load with galaxy.ts; what other screens use stands here. */
+/* the Rift header: the star this tunnel lies under opens the map */
+.rs-info .rs-no { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: #ffd78f; font: 600 15px/1.3 var(--ui); cursor: default; }
+.rs-info .rs-map { min-height: 44px; margin: -6px 0; padding: 4px 13px 4px 7px; cursor: pointer; }
+.rs-info .rs-map img { width: 26px; height: 26px; }
+.rs-info .rs-map span { color: #e6e1d4; font-weight: 500; }
+.rs-info .rs-map::after { content: ""; width: 7px; height: 7px; margin-left: 1px; border: solid #ffd78f; border-width: 2px 2px 0 0; rotate: 45deg; }
+.rs-info .rs-map:focus-visible { outline: 3px solid #ffc247; border-radius: 12px; }
+
+/* Minisol: where from, what for, how much is left */
+.mn-h { margin: 16px 0 4px; font: 700 19px/1.2 var(--display); text-transform: none; letter-spacing: 0; }
+.mn-ways { list-style: none; margin: 0; padding: 0; } .mn-ways li { display: grid; grid-template-columns: 132px 1fr; gap: 10px; padding: 5px 0; font-size: 15px; line-height: 1.35; } .mn-ways span { color: var(--text2); }
+.mn-stock { display: grid; gap: 6px; font-size: 15px; } .mn-stock b { font-size: 18px; } .mn-stock i { display: block; height: 7px; border-radius: 4px; background: #0b0d14; box-shadow: inset 0 0 0 1px #ffffff24; overflow: hidden; } .mn-stock em { display: block; height: 100%; background: #b06bff; border-radius: 4px; }
+
+/* a place comes back to the Town */
+.panel.pl50 { scrollbar-gutter: auto; position: relative; width: min(420px, calc(100vw - 32px)); padding: 0 0 20px; text-align: center; overflow: hidden; }
+.pl50 .x { position: absolute; right: 10px; top: 10px; z-index: 1; width: 44px; height: 44px; }
+.pl50-pic { display: grid; place-items: center; height: 236px; background: radial-gradient(60% 62% at 50% 62%, #ffb45c59, #0000), #10141c; } .pl50-pic img { height: 218px; filter: drop-shadow(0 14px 16px #000a); }
+.pl50 h2 { margin: 16px 20px 6px; font: 700 27px/1.1 var(--display); } .pl50 p { margin: 0 24px 16px; font-size: 16px; line-height: 1.45; } .pl50 .btn { width: calc(100% - 40px); }
+.g38-road { margin: 12px 0 0; padding: 11px 13px; border-radius: 12px; background: #ffffff0f; font-size: 15px; line-height: 1.42; }
+/* a big building's name reads from afar on a wide screen */
+@media (min-width: 900px) and (orientation: landscape) { .t3 .plaque:not(.has-take):not(.tapq) b { font-size: 14px; } }
+
+.rs-info .rs-map { padding-left: 4px; } .rs-info .rs-map img { width: 40px; height: 40px; margin: -4px 0; }
+
+/* health with its maximum, and a shield you can see */
+@media (min-width: 430px) { .holdrun .hr-hpn b::after { content: ""; } .holdrun .hr-hpn::after { content: attr(data-max); font: 600 13px var(--ui); color: #d3d9e4; } }
+.holdrun .hr-hpn.shield b { color: #a9ecff; } .holdrun .hr-hpn.shield svg { fill: #6fe0ff; }
+.holdrun .hr-hp.shield { box-shadow: 0 0 0 2px #8ae6ff; }
+/* keys for the offer, only where there is a keyboard */
+.hr-card kbd { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 521px) { .hr-card { position: relative; } .hr-card kbd { display: grid; place-items: center; position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; border-radius: 6px; font: 700 14px var(--ui); color: #ece4d4; background: #0b0d14b8; box-shadow: inset 0 0 0 1px #ffffff40; } }
+
+/* the Rift: a chest again today, and the way back to the deepest floor */
+.rs-again { margin-left: 9px; color: #7fe6dc; font-weight: 700; }
+.rs-deeprow { position: absolute; z-index: 5; left: 0; right: 0; bottom: 94px; display: flex; justify-content: center; pointer-events: none; }
+.rs-deep { pointer-events: auto; min-height: 44px; padding: 0 14px; border: 0; background: none; color: #ffe2a6; font: 600 15px var(--ui); text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 1px 3px #000, 0 0 10px #000; cursor: pointer; }
+.rs-deep:focus-visible { outline: 3px solid #3fe6ff; border-radius: 10px; }
+
+/* Heroes on a wide screen: the hall behind may be wider than the page, the page may not */
+html:has(main.v-squad), html:has(main.v-rift) { overflow-x: hidden; }
+.v-squad > .hg16-head.hg16-head { position: relative; z-index: 3; }
+/* 360 px: energy is read whole; the wallet has its own button on the Guild page and in the Market */
+@media (max-width: 379px) { .hud #wallet { display: none; } }
+/* a phone: a notice stands above the dock, so it never covers what was just tapped */
+@media (max-width: 700px), (max-height: 500px) { html body:not(:has(.t2d)):not(:has(.modal)):not(:has(.holdrun)) .toast.toast { top: auto !important; bottom: calc(var(--dock-h) + var(--safe-b) + 14px) !important; } }
+
+/* get stronger: the words keep their width on a phone */
+@media (max-width: 480px) { .g38-steps li { grid-template-columns: 26px 1fr auto; row-gap: 2px; } .g38-steps .g38-rt { grid-column: 2; grid-row: 1; } .g38-steps .g38-gain { grid-column: 2; grid-row: 2; } .g38-steps .btn { grid-column: 3; grid-row: 1 / span 2; } }
+.hc-many { margin-top: 6px; } .hc16-lv:has(.hc-many) { flex-wrap: wrap; }
+
+/* who is used up when a hero is raised */
+.rz-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin: 0 0 12px; }
+.rz-pick button { display: grid; justify-items: center; gap: 1px; padding: 6px 2px; border: 0; border-radius: 12px; background: #0f131c; box-shadow: inset 0 0 0 1px #3a4252; color: #dfe4ee; cursor: pointer; }
+.rz-pick img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; } .rz-pick b { font: 700 14px/1.2 var(--ui); } .rz-pick small { font-size: 13px; color: #b9c2d3; }
+.rz-pick [aria-pressed="true"] { background: #3a2412; box-shadow: inset 0 0 0 2px #ff9a3c; } .rz-pick button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+
+/* raids say what they pay before the choice */
+.rd-pay { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #ffe2a6; } .rd-pay span { margin-left: 7px; color: #d6dcea; } .rd-pay .coin { width: 15px; height: 15px; }
+.rd-keep { color: #7fe6dc; font-weight: 700; }
+.fg-hn { margin: 0 0 8px; font-size: 15px; color: #ffb4a0; }
+.cr .cr-row .warn51 { background: #8e2b1f; color: #fff; }
+.mk16-deal .mk16-deal-f { display: block; font-size: 14px; color: #d6dcea; }
+
+/* relics: words on a plate, empty sets on one line */
+.rl .rl-head { padding: 12px 14px; border-radius: 16px; background: #11151fdb; box-shadow: inset 0 0 0 1px #ffffff1f; }
+.rl .rl-altar.plain, .rl .rl-key { padding: 10px 14px; border-radius: 14px; background: #11151fdb; }
+.rl-fold { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: baseline; width: 100%; min-height: 52px; padding: 10px 14px; border: 0; border-radius: 14px; background: #141824e0; box-shadow: inset 0 0 0 1px #3a4252; color: #f3ead8; text-align: left; cursor: pointer; }
+.rl-fold b { font: 700 19px/1.15 var(--display); } .rl-fold span { font: 600 15px var(--ui); color: #cdd4e0; } .rl-fold small { grid-column: 1 / -1; font-size: 14px; color: #b9c2d3; }
+.rl-fold:focus-visible, .rl-up:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+.rl-up { justify-self: start; align-self: flex-start; width: auto; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #141824e6; box-shadow: inset 0 0 0 1px #c99a4b; color: #f3ead8; font: 600 15px var(--ui); cursor: pointer; } .rl-up b { margin-left: 5px; color: #ffc247; } .rl-up[aria-pressed="true"] { background: #ffc247; color: #1a1206; } .rl-up[aria-pressed="true"] b { color: #1a1206; }
+
+/* questions by topic */
+.faq-go { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; } .faq-go a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #141824e6; box-shadow: inset 0 0 0 1px #3a4252; color: #f3ead8; font-weight: 600; text-decoration: none; }
+.faq51 { display: grid; gap: 26px; } .faq51 .faq { max-width: none; align-content: start; scroll-margin-top: 90px; outline: 0; } .faq51 h2 { margin: 0 0 4px; font: 700 24px/1.15 var(--display); text-transform: none; letter-spacing: 0; }
+@media (min-width: 1000px) { .faq51 { grid-template-columns: 1fr 1fr; gap: 30px 28px; } }
+
+/* the save as text */
+.save51-a { display: flex; flex-wrap: wrap; gap: 10px; } .save51-a .btn { flex: 1 1 140px; min-height: 48px; }
+.save51-s textarea { width: 100%; box-sizing: border-box; margin: 10px 0 0; padding: 10px; border-radius: 12px; border: 1px solid #56617a; background: #0b0d14; color: #dfe4ee; font: 14px/1.4 ui-monospace, monospace; resize: vertical; } .save51-s textarea:focus-visible { outline: 3px solid #3fe6ff; }
+.save51-s .sv-why { min-height: 21px; color: #ffb35a; }
+
+/* the floor's place stays on one line on narrow phones; intro lines lie on a plate, not on the bright glass */
+.rs-info .rs-map { white-space: nowrap; }
+@media (max-width: 379px) { .rs-info .rs-map { padding-left: 13px; } .rs-info .rs-map img { display: none; } }
+.vhead > p, .rb-p { justify-self: start; width: fit-content; padding: 7px 12px; border-radius: 10px; background: #11151fd9; color: #dfe4ee; }
+.rb-p { margin: 4px 0 10px; }
+/* on phones the hall's picture starts below the tabs: it comes out of the dark instead of with a hard edge */
+@media (max-aspect-ratio: 1/1) { .gr47-room { -webkit-mask-image: linear-gradient(180deg, #0000 0, #000 12%, #000 70%, #0000 97%); mask-image: linear-gradient(180deg, #0000 0, #000 12%, #000 70%, #0000 97%); } }
+/* the side plates need room: below this width the fight takes the whole screen */
+@media (max-width: 1239px) { .hr-side.hr-side { display: none; } .holdrun:has(.hr-side) { grid-template-columns: 1fr; } .holdrun:has(.hr-side) .hr-stage { grid-column: 1; } }
+
+/* after the design review */
+@media (max-width: 700px), (max-height: 500px) { html body:has(main.v-rift):not(:has(.modal)):not(:has(.holdrun)) .toast.toast { bottom: calc(var(--dock-h) + var(--safe-b) + 98px) !important; } }
+@media (orientation: portrait) { .gx.in .gx-bar { background: linear-gradient(#000000e6, #000000b8 68%, #0000); } .gx-ball { transform-origin: 50% 90%; } .gx-world[aria-pressed="true"] .gx-ball { scale: 1.08; } }
+.hc-many.hc-many small, .btn.big > small { display: inline-flex; align-items: center; justify-content: center; gap: 4px; } .hc-many.hc-many small { color: #f3ead8; opacity: 1; } .hc-many .coin { display: inline-block; }
+@media (max-width: 480px) { .hc-many { flex: 1 1 100%; } }
+.modal .iconbtn.iconbtn { width: 44px; height: 44px; }
+@media (max-height: 500px) { .gd .gd-foot.gd-foot { position: static; } .save51-s textarea { height: 70px; } }

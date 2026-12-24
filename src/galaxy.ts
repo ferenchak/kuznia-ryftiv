@@ -3,9 +3,9 @@
 // chosen world asks, and the one button that acts on it. Rules of the season live in season.ts, worlds in worlds.ts.
 import { G } from './ctx';
 import { cx, chips, glassIcon, fmtN, fmtLeft, svg, CLOSE, sheet } from './econ';
-import { SYSTEMS, WORLDS, LAST_WORLD, PER_SYSTEM, systemIx, worldArt, type StarSystem } from './worlds';
+import { SYSTEMS, WORLDS, LAST_WORLD, PER_SYSTEM, systemIx, worldArt, worldShard, type StarSystem } from './worlds';
 import { needPower } from './rooms';
-import { season, seasonOpen, seasonStar, standings, myRank, bannersOn, holds, tributeReady, takeTribute, tribute, takeResult, seasonResult, weekEnds, prizeOf, PRIZES, TAKE, LIGHT, SEASON_FLOOR } from './season';
+import { season, seasonOpen, seasonStar, standings, myRank, bannersOn, holds, tributeReady, takeTribute, tribute, takeResult, seasonResult, weekEnds, prizeOf, rivalsUp, toBanner, PRIZES, TAKE, LIGHT, SEASON_FLOOR } from './season';
 import { sfx } from './sound';
 import { track } from './analytics';
 import { esc } from './grid';
@@ -15,7 +15,7 @@ export interface GalaxyDeps { /** the deepest world open now */ open(): number; 
 let D: GalaxyDeps;
 export const setGalaxy = (d: GalaxyDeps) => { D = d; };
 
-const V = 1, star = (s: StarSystem) => `/img/v50/${s.id}-star.webp?v=${V}`, planet = (d: number) => `/img/v50/${SYSTEMS[systemIx(d)].id}-${(d - 1) % PER_SYSTEM + 1}.webp?v=${V}`;
+const V = 1, star = (s: StarSystem) => `/img/v50/${s.id}-star.webp?v=${V}`, shard = worldShard;
 const CROWN = '<path d="M5 3v18M5 4h13l-3.5 4.5L18 13H5"/>', LOCK = '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', BACK = '<path d="M15 5l-7 7 7 7"/>', TICK = '<path d="M5 13l5 5 9-11"/>';
 const reach = (i: number) => i <= systemIx(D.open());
 const nth = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
@@ -26,7 +26,7 @@ const first = (d: number) => (d - 1) * PER_SYSTEM + 1;
 
 /** What a star is to this guild now, in a few words under its name. */
 function standingOf(s: StarSystem, i: number) {
-  if (!reach(i)) return D.level() < s.keep ? `Needs Keep ${s.keep}` : `Clear ${SYSTEMS[i - 1].name} first`;
+  if (!reach(i)) return D.level() < s.keep ? `Needs Keep ${s.keep}` : `After ${SYSTEMS[i - 1].name}`;
   if (holds(s.id)) return 'Yours';
   if (seasonOpen() && seasonStar().id === s.id) return 'Fought over now';
   const n = s.worlds.filter((_, k) => D.best(first(i + 1) + k) >= D.rooms).length; return n === PER_SYSTEM ? 'All cleared' : `${n} of ${PER_SYSTEM} cleared`;
@@ -43,19 +43,19 @@ function flags(id: string) { const n = bannersOn(id); return `<span class="gx-fl
 function galaxyCard() {
   if (!seasonOpen()) return `<div class="gx-card"><h3>Six stars, and the guilds that want them</h3><p>Your chain reaches ${esc(SYSTEMS[systemIx(D.open())].name)}. Beat the guardian of floor ${SEASON_FLOOR} and your guild may raise its banner: the stars pay in Minisol.</p><div class="gx-acts"><button class="btn primary" data-gx="go">Go to floor ${D.open()}</button></div></div>`;
   const s = season(), st = seasonStar(), r = myRank(), t = tribute(), ready = tributeReady(), p = prizeOf(r);
-  const n = bannersOn(st.id);
+  const n = bannersOn(st.id), lack = s.light ? toBanner() : 0;
   return `<div class="gx-card"><h3>Fight for ${esc(st.name)}</h3>
-    <p>${s.light ? `You are <b>${nth(r)} of 9</b>. Finish there on Monday and win <b>${p.glass} Minisol</b>. <span class="gx-more">Cleared rooms bring light, and light lifts you.</span>` : 'Cleared rooms bring light. The brightest guild wins <b>120 Minisol</b> on Monday, and every place pays something.'}</p>
+    <p>${s.light ? `You are <b>${nth(r)} of 9</b>. Finish there on Monday and win <b>${p.glass} Minisol</b>. <span class="gx-more">${lack ? `${lack.toLocaleString('en')} more light brings a banner.` : 'A banner is yours if you hold the place.'}${rivalsUp() ? ` The rivals are ${rivalsUp()}% stronger, because you hold ${season().held.length === 1 ? 'a star' : `${season().held.length} stars`}.` : ''}</span>` : 'Cleared rooms bring light. The brightest guild wins <b>120 Minisol</b> on Monday, and one cleared room is enough to take part.'}</p>
     <p class="gx-when"><span>${flags(st.id)}${n} of ${TAKE} banners</span><span>${timeLeft()} left</span></p>
     <div class="gx-acts"><button class="btn ${ready ? '' : 'primary'}" data-gx="rank">Standings</button>${ready ? `<button class="btn primary" data-gx="tribute">Today's pay${chips({ glass: t.glass, gold: t.gold, dust: t.dust })}</button>` : `<button class="btn" data-gx="fly">Fly to it</button>`}</div></div>`;
 }
-/** A star with its five worlds: the star is many times bigger than they are, and each keeps its own distance. */
+/** A star with its five shards of rock, each with the place of its fight on it. */
 function systemHTML(i: number, sel: number) {
   const s = SYSTEMS[i], side = (k: number) => { const n = SYSTEMS[i + k]; return n ? `<button class="gx-next ${k < 0 ? 'l' : 'r'} ${reach(i + k) ? '' : 'far'}" data-to="${i + k}" aria-label="Fly to ${esc(n.name)}"><img src="${star(n)}" alt="" draggable="false"><span>${esc(n.name)}</span></button>` : ''; };
   return `<div class="gx-sys" style="--sun:${s.light}"><svg class="gx-orbits" aria-hidden="true">${s.worlds.map(() => '<circle/>').join('')}</svg>
     <span class="gx-sun ${s.id === 'verge' ? 'hole' : ''}" aria-hidden="true"><img src="${star(s)}" alt="" draggable="false"></span>
     ${s.worlds.map((w, k) => { const d = first(i + 1) + k, shut = d > D.open(), done = D.best(d) >= D.rooms;
-      return `<button class="gx-world ${shut ? 'shut' : ''} ${done ? 'done' : ''} ${d === D.open() ? 'now' : ''}" data-w="${d}" aria-pressed="${d === sel}" aria-label="Floor ${d}, ${esc(w.name)}. ${shut ? 'Closed' : done ? 'Cleared' : `Best room ${D.best(d)} of ${D.rooms}`}"><i class="gx-ball"><img src="${planet(d)}" alt="" draggable="false" decoding="async"></i><span class="gx-n"><b>${esc(w.name)}</b><small>${shut ? svg(LOCK, 13) : done ? svg(TICK, 13) : ''}${shut ? `Power ${needPower(d)}` : done ? 'Cleared' : D.best(d) ? `Room ${D.best(d)} of ${D.rooms}` : 'New'}</small></span></button>`; }).join('')}
+      return `<button class="gx-world ${shut ? 'shut' : ''} ${done ? 'done' : ''} ${d === D.open() ? 'now' : ''}" data-w="${d}" aria-pressed="${d === sel}" aria-label="Floor ${d}, ${esc(w.name)}. ${shut ? 'Closed' : done ? 'Cleared' : `Best room ${D.best(d)} of ${D.rooms}`}"><i class="gx-ball"><img src="${shard(d)}" alt="" draggable="false" decoding="async"></i><span class="gx-n"><b>${esc(w.name)}</b><small>${shut ? svg(LOCK, 13) : done ? svg(TICK, 13) : ''}${shut ? `Power ${needPower(d)}` : done ? 'Cleared' : D.best(d) ? `Room ${D.best(d)} of ${D.rooms}` : 'New'}</small></span></button>`; }).join('')}
     ${side(-1)}${side(1)}</div>`;
 }
 function worldCard(d: number) {
@@ -133,12 +133,12 @@ function placeSky(e: HTMLElement, view: HTMLElement, foot: HTMLElement) {
 }
 /** Puts the star, the orbits and the worlds where they stand. On a phone the star hangs over the top edge; on a wide screen, over the left one. */
 function place(e: HTMLElement, s: StarSystem, foot: number) {
-  const w = wide(), low = w && e.clientHeight < 500, head = w ? (low ? 44 : 84) : 0, W = e.clientWidth - (low ? 310 : 0), H = e.clientHeight - (low ? 0 : Math.max(0, foot - (w ? 30 : 44))), long = w ? W : H, across = w ? H - head : W;
-  const sun = Math.min(across * (w ? 1.05 : .72), long * .5), c = (s.id === 'verge' ? .1 : -.1) * sun, r0 = Math.max(c + sun / 2, w ? 0 : 128), room = long - r0 - (w ? 90 : 46), base = Math.min(across * (low ? .14 : w ? .2 : .25), long * .15), mid = head + across / 2;
+  const w = wide(), low = w && e.clientHeight < 500, head = w ? (low ? 44 : 84) : 0, W = e.clientWidth - (low ? 310 : 0), H = e.clientHeight - (low ? 0 : Math.max(0, foot - (w ? 30 : 44))), long = w ? W : H, across = w ? H - head - (low ? 32 : 0) : W;
+  const sun = Math.min(across * (w ? 1.05 : .72), long * (low ? .36 : .5)), c = (s.id === 'verge' ? .1 : -.1) * sun, r0 = Math.max(c + sun / 2, w ? 0 : 128), room = long - r0 - (w ? 90 : 46), base = Math.min(across * (low ? .3 : w ? .38 : .32), long * (low ? .165 : .2)), mid = head + across / 2;
   const put = (el: HTMLElement | SVGElement, x: number, y: number, size: number) => { const q = (el as HTMLElement).style; q.left = `${w ? x : y}px`; q.top = `${w ? y : x}px`; q.setProperty('--s', `${size}px`); };
   put(e.querySelector<HTMLElement>('.gx-sun')!, c, mid, sun);
-  const at = s.worlds.map(q => { const [dist, deg, size] = q.map, R = r0 - c + room * (dist - .55) / 4.55, px = base * size, lim = Math.max(0, across / 2 - px * .5 - (w ? 62 : 34));
-    const off = Math.max(-lim, Math.min(lim, -R * Math.cos(deg * Math.PI / 180) * (w ? .9 : .85))); return { px, off, x: c + Math.sqrt(Math.max(0, R * R - off * off)) }; });
+  const at = s.worlds.map(q => { const [dist, deg, size] = q.map, R = r0 - c + room * (dist - .55) / 4.55, px = base * (.78 + .22 * size), lim = Math.max(0, across / 2 - px * .5 - (low ? 46 : w ? 86 : 34));
+    const side = -R * Math.cos(deg * Math.PI / 180) * (w ? .9 : .85), off = low ? Math.sign(side) * lim : Math.max(-lim, Math.min(lim, side)); return { px, off, x: c + Math.sqrt(Math.max(0, R * R - off * off)) }; });
   // names never print over each other: neighbours keep a gap along the way out, first pushed outwards, then back from the edge
   const gap = Math.min(w ? 96 : 66, room / 5), last = long - (w ? 90 : 44);
   at.forEach((q, k) => { q.x = Math.max(q.x, k ? at[k - 1].x + gap : (w ? r0 + 40 : 172)); });
@@ -154,10 +154,10 @@ function prizeText(p: { glass: number; hero?: number; chests?: number }) { retur
 export function standingsSheet() {
   const s = season(), rows = standings(), top = Math.max(1, rows[0].light), st = seasonStar();
   sheet('gx-rank', 'Season standings', `<div class="ec-body"><p class="ec-line">The guilds fight for <b>${esc(st.name)}</b>, ${timeLeft()} left. The first three hang banners. Three banners take the star, and a star you hold pays 3 Minisol and 60 gold every day.</p>
-    <ol class="gx-rows">${rows.map((r, i) => `<li class="${r.you ? 'you' : ''}"><b class="gx-p">${i + 1}</b><span class="gx-who">${r.you ? esc(G.guildName()) : esc(r.name)}<i style="width:${Math.max(1, r.light / top * 100)}%"></i></span><span class="gx-li">${r.light.toLocaleString('en')}</span>${chips({ glass: prizeOf(i + 1).glass })}</li>`).join('')}</ol>
+    <ol class="gx-rows">${rows.map((r, i) => `<li class="${r.you ? 'you' : ''}"><b class="gx-p">${i + 1}</b><span class="gx-who">${r.you ? esc(G.guildName()) : esc(r.name)}<i style="width:${Math.max(1, r.light / top * 100)}%"></i></span><span class="gx-li">${r.light.toLocaleString('en')}</span>${r.you && !r.light ? '<small class="gx-none">No prize yet</small>' : chips({ glass: prizeOf(i + 1).glass })}</li>`).join('')}</ol>
     <h3>Prizes on Monday</h3><ul class="gx-prizes">${PRIZES.map(x => `<li><b>${x.say}</b><span>${prizeText(x.p)}${x.p.banners ? `<em>${x.p.banners} ${x.p.banners === 1 ? 'banner' : 'banners'}</em>` : ''}</span></li>`).join('')}</ul>
     <h3>What brings light</h3><ul class="gx-from"><li><span>A cleared room</span><b>${LIGHT.room}</b></li><li><span>A guardian</span><b>${LIGHT.guardian}</b></li><li><span>An Endless wave</span><b>${LIGHT.wave}</b></li><li><span>A paid duel won</span><b>${LIGHT.duel}</b></li></ul>
-    <p class="ec-fine">You have brought ${s.light.toLocaleString('en')} light this week. The other guilds are run by the game for now.</p></div>`);
+    <p class="ec-fine">${s.light ? `You have brought ${s.light.toLocaleString('en')} light this week.` : 'Clear one room to enter this week.'} The other guilds are run by the game for now.</p></div>`);
 }
 /** The end of a week: the place, the banner, the prize. It opens by itself once, on the map or on Town. */
 export function resultSheet(done?: () => void) {

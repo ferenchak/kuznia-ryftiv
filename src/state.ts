@@ -3,7 +3,7 @@
 import { isLegend } from './legends';
 import { HEROES, HERO_POOL, type BId, type HeroClass, type Rarity, type Tier } from './data';
 import { type EconState } from './econ';
-export interface Hero { id: string; lvl?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
+export interface Hero { id: string; lvl?: number; /** v51: the level it was bought with */ lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
 export interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; /** v36: a trade weapon (arsenal.ts) fits only this trade */ cls?: HeroClass }
 export interface Raid { /** v42: by the sealed way, and who went */ sealed?: boolean; squad?: string[];
   rift: string; ends: number; power: number; total: number;
@@ -27,10 +27,11 @@ export interface State extends EconState {
   taps?: { id: string; lv: number; t: number }[]; land?: { pieces: number; bits: number; seen?: number; dry?: number };
   dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
   avatar?: string; crest?: [number, number];
-  hold?: { depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; openRun?: string; cutBack?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean; /** v43 Endless (endless.ts): the best wave ever, this week's best, the week's prizes taken */ wave?: { best: number; week: string; top: number; got: number[] } };
+  /** v51: power every hero gained from the Keep's ember */ ember?: number; /** the day a missed day was last forgiven */ graceAt?: string;
+  hold?: { /** the day of the last repeat chest */ again?: string; depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; openRun?: string; cutBack?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean; /** v43 Endless (endless.ts): the best wave ever, this week's best, the week's prizes taken */ wave?: { best: number; week: string; top: number; got: number[] } };
 }
 // One day of play: a login streak (gift once a day) and three small tasks that pay a Guild key.
-export interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean }
+export interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean; /** v51: today's three, by key */ tasks?: string[]; /** the missed day before this one was forgiven */ kept?: boolean }
 
 // ?slot=<name> keeps a separate save (for test runs and screenshots) without touching the main one.
 export const SLOT = new URLSearchParams(location.search).get('slot')?.replace(/[^a-z0-9-]/gi, '').slice(0, 20);
@@ -113,9 +114,24 @@ if (S.kit) {
 }
 
 // Every gold change is counted in today's ledger, so the profile can show what came in and what went out.
-let prevGold = S.gold;
+/** v51: the save as text, without the wallet; and back. Returns why a text can not be used, or nothing when it was written (the page then reloads). */
+export const saveText = () => { const { wallet: _w, ...rest } = S as State & { wallet?: string }; void _w; const b = new TextEncoder().encode(JSON.stringify(rest)); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return `RF1.${btoa(s)}`; };
+/** Names and ids of a save are drawn as HTML: no text or key may carry a mark that ends an attribute or opens a tag. */
+const clean = (v: unknown): unknown => typeof v === 'string' ? v.replace(/[<>"`]/g, '') : Array.isArray(v) ? v.map(clean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [String(clean(k)), clean(x)])) : v;
+const whole = (x: unknown, nums: string[]) => { const o = x as Record<string, unknown> | null; return !!o && typeof o === 'object' && typeof o.id === 'string' && nums.every(k => Number.isFinite(o[k])); };
+let frozen = false;
+export function putSave(text: string): string | undefined {
+  const t = text.trim(); if (!t.startsWith('RF1.')) return 'This is not a Riftforge save. It starts with RF1.';
+  try {
+    const raw = new TextDecoder().decode(Uint8Array.from(atob(t.slice(4)), c => c.charCodeAt(0))), s = clean(JSON.parse(raw)) as Record<string, unknown>;
+    if (s.v !== 3 || !Array.isArray(s.heroes) || !s.heroes.length || !s.heroes.every(h => whole(h, ['rarity', 'base']) && typeof h.cls === 'string' && typeof h.name === 'string') || !Array.isArray(s.items) || !s.items.every(i => whole(i, ['rarity', 'power']) && typeof i.slot === 'string') || !Number.isFinite(s.gold) || !s.mats || typeof s.mats !== 'object') return 'This save is damaged. Copy it again, from RF1 to the end.';
+    delete s.wallet; if (S.wallet) s.wallet = S.wallet; const old = localStorage.getItem(KEY); if (old) localStorage.setItem(`${KEY}:bak`, old); localStorage.setItem(KEY, JSON.stringify(s)); frozen = true; return;
+  } catch { return 'This save is damaged. Copy it again, from RF1 to the end.'; }
+}
+let prevGold = S.gold, saveFailed = false;
 export const save = () => {
+  if (frozen) return; // a restored save waits for the reload
   const today = dayKey(); if (S.ledger?.day !== today) S.ledger = { day: today, in: 0, out: 0 };
   const d = S.gold - prevGold; if (d > 0) S.ledger.in += d; else S.ledger.out -= d; prevGold = S.gold;
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; } catch { if (!saveFailed) { saveFailed = true; dispatchEvent(new Event('rf-save-failed')); } }
 };

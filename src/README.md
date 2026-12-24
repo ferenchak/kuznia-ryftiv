@@ -49,3 +49,13 @@ Styles: each screen's file, then `v40.css` and the newest `v4x.css` last. The co
 - No drawn outlines on heroes, foes or things. What separates them from the stone: a deck kept darker than the figures, a dark foot under everything, and a dark edge on every floor ring and warning.
 - `?debug3d&hall=glass` shows any hall. Pictures are cached for a year: raise `V` in `halls.ts` when one changes. Art scripts: `art-src/halls48`.
 - A scene never opens on an older stand-in: `warmNext` and `warmFloor` (main.ts) fetch the next scene ahead of the tap.
+
+## v51: worlds are shards of rock, 50 improvements
+- **Shards**: `public/img/v51/<star>-<1..5>.webp` (640 px) and `-s.webp` (256 px); each shows the place of its fight. `worldShard()` in `worlds.ts`; `place()` in `galaxy.ts` sets size and names. Originals and `cut.py`: `art-src/shards51` on the project disk.
+- **Star laws** (`rift.ts` `LAWS`): from the third star each has one rule, told in the first room; its guardians get a second wind at 40% health.
+- **Pace**: `goldCap()`, `runOre()`, `taskGift()`, the Keep's ember (`emberCost`), the day's repeat chest. `art-src/balance/sim.mjs` carries the same numbers, except the ore odds.
+- **Tasks**: three a day from a pool of nine (`TASKS` in `main.ts`).
+- **Save as text**: `saveText`/`putSave` in `state.ts`. Input is stripped of markup and checked; the old save stays under `<key>:bak`; the wallet is never in the text.
+- **Styles**: `v50.css` belongs to the lazy star map, `v51.css` to the rest.
+- The open-field mode is gone from `rift.ts`: every run is rooms.
+- Test hook: add `?debug3d` only after the run has started to get `__run` in a paid run.
