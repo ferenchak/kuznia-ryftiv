@@ -30,7 +30,7 @@ export function runSetup(d: RunDeps) {
   const draw = () => {
     const name = lead.name.split(',')[0], have = d.heroPower(lead), floor = mode === 'hold' ? hallOf(startWave(have)) : mode === 'deep' ? d.deepDepth() : first ? 1 : depth, need = needPower(floor), k = need / Math.max(1, have), low = mode !== 'hold' && k > 1.02;
     const line = mode === 'delve' ? `${floorRooms(first)} rooms, a guardian in the last. Stop to attack, move to dodge.`
-      : mode === 'deep' ? `${floorRooms(false, true)} rooms with foes as on floor ${floor}. Clear it for two guild chests.${hs.deep ? ` Your best is room ${hs.deep}.` : ''}`
+      : mode === 'deep' ? `${floorRooms(false, true)} rooms with foes as on floor ${floor}. Clear it for two supply chests.${hs.deep ? ` Your best is room ${hs.deep}.` : ''}`
         : `A guardian every fifth wave. You keep what cleared waves gave.${waveState().best ? ` Your best is wave ${waveState().best}.` : ''}`;
     m.innerHTML = `<div class="panel holdpick rs40 ${mode}"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>
       <div class="rs40-stage" style="--fl:url('${d.floorImg(Math.min(10, floor))}');--tc:${TIER_COLOR[lead.rarity]}">${img(heroCut(lead, false), 'rs40-hero', '')}<h2>${TITLE[mode]}</h2></div>
@@ -38,7 +38,7 @@ export function runSetup(d: RunDeps) {
       <p class="rs40-line">${line}</p>
       ${mode === 'hold' ? ladderHTML(have) : ''}
       ${first ? '' : `<div class="rs40-pow ${low ? 'low' : ''}"><p><b>${name} has ${have} power</b><span>${mode === 'deep' ? 'The Deep run' : mode === 'hold' ? `Wave ${startWave(have)}` : `Floor ${floor}`} asks for ${need}</span></p><i aria-hidden="true"><u style="width:${Math.min(100, have / need * 100)}%"></u></i>${low ? `<small>Foes will be ${k >= 6 ? 'far too tough' : `${k.toFixed(1)} times tougher`}. You may still go.</small>` : ''}</div>`}
-      <div class="hp-row" role="listbox" aria-label="Who goes">${pool.slice(0, 16).map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${faceImg(h)}<b>${d.heroPower(h)}</b></button>`).join('')}</div>
+      <div class="hp-row" role="listbox" aria-label="Who goes">${pool.map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${faceImg(h)}<b>${d.heroPower(h)}</b></button>`).join('')}</div>
       ${d.superHTML(lead)}
       ${first || mode !== 'delve' ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, hs.depth) }, (_, i) => `<button class="dbtn ${i + 1 === depth ? 'on' : ''}" data-d="${i + 1}" aria-pressed="${i + 1 === depth}">${i + 1}</button>`).join('')}
         <small>${hs.depth < 10 ? `Clear floor ${hs.depth}, or reach room ${d.reachOpen} there three times, to open floor ${hs.depth + 1}.` : 'All floors are open.'}</small></div>`}

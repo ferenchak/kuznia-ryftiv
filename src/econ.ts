@@ -17,13 +17,14 @@ export interface EconState {
 }
 export interface EHero { id: string; name: string; cls: string; hid?: string; rarity: number; base: number; lvl?: number; up?: Partial<Record<Stat, number>>; upv?: Partial<Record<Stat, number>>; uq?: Partial<Record<Stat, string>>; gear?: Record<string, string> }
 export interface EItem { id: string; name: string; slot: string; rarity: number; power: number; plus?: number; icon: number }
+import type { Extra } from './notices';
 export type EState = EconState & {
   gold: number; dust?: number; heroes: EHero[]; items: EItem[]; mats: Record<string, number>; bkeys?: number; xp?: number; chests: number;
   flags: Record<string, boolean | number | string>; wallet: string | null; bld?: Record<string, number>; charges?: { n: number; at: number };
   trades?: { at: number; text: string; sig?: string }[];
 };
 export interface Ctx {
-  S(): EState; save(): void; render(): void; toast(m: string, k?: 'ok' | 'warn' | 'epic'): void;
+  S(): EState; save(): void; render(): void; toast(m: string, k?: 'ok' | 'warn' | 'epic', x?: Extra): void;
   modal(html: string): HTMLElement; closeModal(m: HTMLElement): void;
   img(n: string, cls?: string, alt?: string): string; bindArt(scope: ParentNode): void; matImg(el: El): string; heroArt(h: EHero): string; itemArt(icon: number): string;
   bl(id: BId): number; level(): number; heroPower(h: EHero): number; go(tab: string): void; dayKey(): string;
@@ -32,6 +33,8 @@ export interface Ctx {
   dailyAllDone(): boolean; tasksDone(): [number, number]; claimTasks(): void; tasksSheet(): void;
   addMat(el: El, r: Rarity, n?: number): void; oreHave(el: El, r: Rarity): number; takeOre(el: El, r: Rarity, n: number): void; oreRarity(boost: number): Rarity;
   gainXp(k: 'raid'): void; busy(id: string): boolean; squadPower(): number;
+  /** the long expedition: who is out, how many could go, and the two steps */
+  exped(): { out?: { ends: number; n: number }; bench: number; send(): void; take(): void };
 }
 let C: Ctx;
 export const setCtx = (c: Ctx) => { C = c; };
@@ -85,7 +88,8 @@ const SHORT: Partial<Record<BId, (l: number) => [string, string]>> = {
   hall: l => [String(3 + 3 * l), 'hero level cap'],
   tower: l => [String(20 + 2 * l), 'energy cap'],
   gate: l => [String(raidSlots(l)), l >= 1 ? `raid ${raidSlots(l) === 1 ? 'slot' : 'slots'}, ${4 * l}% faster` : 'raid slots'],
-  sluice: l => [`${l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4}`, `ore and ${5 * l} gold an hour`],  armory: l => [`+${3 * l}%`, 'attack in runs'],
+  sluice: l => [`${5 * l}`, `gold an hour, with ${l < 4 ? 1 : l < 7 ? 2 : l < 10 ? 3 : 4} ore`],
+  armory: l => [`+${3 * l}%`, 'attack in runs'],
   shrine: l => [`+${4 * l}%`, l >= 3 ? `spirit healing, revive at ${20 + 2 * l}%` : 'spirit healing'],
   workshop: l => { const n = l ? 1 + Math.floor((l - 1) / 3) : 0; return [String(n), n === 1 ? 'extra reroll a run' : 'extra rerolls a run']; },
   beacon: l => [`+${4 * l}%`, 'gold from rooms'],

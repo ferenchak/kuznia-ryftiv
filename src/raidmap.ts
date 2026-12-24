@@ -1,7 +1,8 @@
 // The raid map (The Marches): sending the squad to a rift, the event on the road, the guardian's fight and the haul.
 // The raid itself lives in the save (S.raid). main.ts's clock decides when it stops, and hands over its helpers once in raidInit.
+import { faceImg } from './avatars';
 import { track } from './analytics';
-import { heroArt, img, matImg } from './cards';
+import { img, matImg } from './cards';
 import { clash, GUARDIANS } from './combat';
 import { ALLY_SQUADS, B_MAX, CLASSES, ELEMENTS, ENCOUNTERS, RARITY, RARITY_COLOR, RECIPES, RIFTS, TIER, TIER_COLOR, type BId, type Effect, type El, type HeroClass, type Rarity, type Rift } from './data';
 import { talent } from './econ';
@@ -9,12 +10,13 @@ import { ICON, svg } from './icons';
 import { head } from './pages';
 import { grantRelics, relicImg, rollRelic } from './relics';
 import { sfx } from './sound';
+import type { Extra } from './notices';
 import { canOpen, givePrize, sealedUsed, SEALED_TIME, spendSealed, waysHTML, wayTag, wayWhy } from './sealed';
 import { S, pick, rnd, save, type Hero } from './state';
 
 interface Deps {
   render(): void; go(t: 'forge'): void; modal(html: string): HTMLElement; closeModal(m: HTMLElement): void;
-  toast(msg: string, kind?: 'ok' | 'warn' | 'epic'): void; buzz(p: number | number[]): void; gainXp(kind: 'win' | 'raid'): void;
+  toast(msg: string, kind?: 'ok' | 'warn' | 'epic', extra?: Extra): void; buzz(p: number | number[]): void; gainXp(kind: 'win' | 'raid'): void;
   top3(): Hero[]; heroPower(h: Hero): number; squadPower(): number; squadHas(c: HeroClass): boolean;
   bl(id: BId): number; building(id: BId): { ends: number } | undefined; stageOf(l: number): number; expedHTML(): string;
   addChests(n: number): void; addMat(el: El, r: Rarity): void; oreRarity(boost: number): Rarity;
@@ -34,28 +36,24 @@ export const evAlert = () => !!(S.raid?.ev && !S.raid.ev.done && S.raid.ev.pause
 export const fightAlert = () => !!(S.raid?.fight && !S.raid.fight.done && S.raid.fight.paused !== undefined);
 export const raidAlert = () => evAlert() || fightAlert();
 export const raidDone = () => !!S.raid && !raidAlert() && Date.now() >= S.raid.ends;
+/** v47: where each rift stands on the photographed table map (public/img/v47/map.webp), in percent of the picture */
+const PLACE: Record<string, [number, number]> = { rust: [21, 69], prism: [19.5, 48], bell: [20, 22], hollow: [41, 25], spire: [64.5, 22], crack: [86, 30] };
+const MAP = '/img/v47/map.webp?v=1';
+/** The rift's own corner of the map, for its sheet. */
+const closeUp = (id: string) => { const [x, y] = PLACE[id], k = 3.2, at = (v: number) => Math.max(0, Math.min(100, (v * k - 50) / (k - 1))); return `<div class="sheet-art mp47-near" role="img" aria-label="${RIFTS.find(r => r.id === id)!.name}" style="background-image:url('${MAP}');background-size:${k * 100}% auto;background-position:${at(x).toFixed(1)}% ${at(y).toFixed(1)}%"></div>`; };
 export function mapView() {
   const p = d.squadPower(), r = S.raid;
-  const pts = RIFTS.map(x => `${x.x},${x.y}`).join(' ');
-  const nodes = RIFTS.map((x, i) => {
-    const locked = p < x.minPower, active = r?.rift === x.id;
-    return `<button class="node ${locked ? 'locked' : ''} ${active ? 'active' : ''} ${(openRift || r?.rift) === x.id ? 'sel' : ''}" data-rift="${x.id}" style="left:${x.x}%;top:${x.y}%;--i:${i}">
-      <span class="node-art">${img(`rift-${x.id}-sm`, '', x.name)}</span>
-      ${active ? `<span class="ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" pathLength="100"/></svg></span>` : ''}
-      <span class="node-tag">${locked ? svg(ICON.lock, 12) : ''}<b>${x.name}</b><small>${locked ? `Power ${p} of ${x.minPower}` : active ? (raidAlert() ? 'Needs you' : raidDone() ? 'Haul ready' : 'Raiding…') : `${x.seconds}s raid`}</small>${locked || active ? '' : wayTag(x.id, d.top3())}</span>
-    </button>`;
-  }).join('');
   const sel = openRift === '' ? null : openRift ?? r?.rift;
+  const what = RIFTS.map((x, i) => { const locked = p < x.minPower, active = r?.rift === x.id;
+    return { x, i, locked, active, cls: `${locked ? 'locked' : ''} ${active ? 'active' : ''} ${sel === x.id ? 'sel' : ''}`, say: locked ? `Needs squad power ${x.minPower}` : active ? (raidAlert() ? 'Needs you' : raidDone() ? 'Haul ready' : 'Your squad is here') : `${x.seconds}\u00a0s, you fight the guardian`, way: locked || active ? '' : wayTag(x.id, d.top3()) }; });
+  const pins = what.map(w => `<button class="mp-pin ${w.cls}" data-rift="${w.x.id}" style="left:${PLACE[w.x.id][0]}%;top:${PLACE[w.x.id][1]}%" aria-label="${w.x.name}. ${w.say}"><i aria-hidden="true">${w.locked ? svg(ICON.lock, 14) : w.i + 1}</i><span class="mp-tag" aria-hidden="true"><b>${w.x.name}</b><small>${w.say}</small>${w.way}</span></button>`).join('');
+  const rows = what.map(w => `<button class="mp-row ${w.cls}" data-rift="${w.x.id}"><i aria-hidden="true">${w.locked ? svg(ICON.lock, 14) : w.i + 1}</i><span><b>${w.x.name}</b><small>${w.say}</small></span>${w.way}</button>`).join('');
   const gl = d.bl('gate');
   return `${head('The Marches', 'Rift map', 'Pick a rift. Your top three heroes go.')}
-  <section class="mapwrap ${sel ? 'with-sheet' : ''}">
-    <div class="map">
-      ${img('map', 'map-bg')}
-      <svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="8,84 ${pts}"/></svg>
-      <div class="home" style="left:8%;top:84%">${img('forge-sm', '', 'Your forge')}<span class="node-tag"><b>Your forge</b></span></div>
-      ${nodes}
-    </div>
+  <section class="mapwrap mp47 ${sel ? 'with-sheet' : ''}">
+    <div class="mp-map"><img class="mp-pic" src="${MAP}" alt="" decoding="async">${pins}</div>
     ${sel ? riftSheet(RIFTS.find(x => x.id === sel)!) : ''}
+    <div class="mp-rows">${rows}</div>
   </section>
   <p class="map-key">${svg(ICON.lock, 14)}Diamonds show the hero rarity that opens a rift's sealed way. A green lock is one your squad can open today.</p>
   <div class="map-more"><div class="gate-strip">${img(`b-gate-${d.stageOf(Math.max(1, gl))}-sm`, 'gs-art', '')}<div><b>Raid Gate, level ${gl}</b><small>${gl ? `Raids ${4 * gl}% faster.` : 'Build it in Town.'}</small></div><button class="btn sm" id="gate-up">${d.building('gate') ? (Date.now() >= d.building('gate')!.ends ? 'Finish' : 'Building') : gl >= B_MAX ? 'Details' : 'Upgrade'}</button></div>
@@ -67,11 +65,11 @@ function riftSheet(x: Rift) {
   const here = r?.rift === x.id;
   const ally = here && r?.ally !== undefined ? ALLY_SQUADS[r.ally] : null;
   const locked = p < x.minPower; if (sealed && (sealedUsed(x.id) || !canOpen(x.id, d.top3()))) sealed = false;
-  const squad = d.top3().map(h => `<span class="ava" style="--cc:${CLASSES[h.cls].color}">${img(heroArt(h), '', h.name)}</span>`).join('')
-    + (ally ? `<span class="plus">+</span>${ally.heroes.map(c => `<span class="ava ally" style="--cc:${CLASSES[c].color}">${img(heroArt({ cls: c }))}</span>`).join('')}` : '');
+  const squad = d.top3().map(h => `<span class="ava" style="--cc:${CLASSES[h.cls].color}">${faceImg(h)}</span>`).join('')
+    + (ally ? `<span class="plus">+</span>${ally.heroes.map(c => `<span class="ava ally" style="--cc:${CLASSES[c].color}">${faceImg({ cls: c })}</span>`).join('')}` : '');
   return `<aside class="sheet">
     <button class="iconbtn close" id="closesheet" aria-label="Close">${svg(ICON.close, 18)}</button>
-    <div class="sheet-art">${img(`rift-${x.id}`, '', x.name)}</div>
+    ${closeUp(x.id)}
     <div class="sheet-body">
       <small class="kicker meta"><span>${x.minPower ? `Needs ${x.minPower} power` : 'Starter rift'}</span><span>${x.seconds}&nbsp;s raid</span></small>
       <h2>${x.name}</h2><p class="lore">${x.lore}</p>
@@ -144,7 +142,7 @@ export async function startClash() {
   if (!res.win && res.retreat && !res.rounds) d.toast('The fight was interrupted, so the squad fell back.', 'warn');
   if (res.win) { d.gainXp('win'); r.mods.rare += 1;
     // The first win over each guardian always leaves a chest; later wins do one time in four.
-    if (!S.flags[`won-${rift.id}`] || rnd() < 0.25) { d.addChests(1); r.log.push('<b>A sealed chest</b> lay in its hoard. It waits in the Temple of Keys.'); setTimeout(() => d.toast('A guardian\'s chest waits in the Temple.', 'epic'), 400); }
+    if (!S.flags[`won-${rift.id}`] || rnd() < 0.25) { d.addChests(1); r.log.push('<b>A sealed chest</b> lay in its hoard. It waits in Heroes, Inventory.'); setTimeout(() => d.toast('The guardian left a supply chest.', 'epic', { act: { label: 'Open', run: () => document.dispatchEvent(new CustomEvent('rf-supply', { detail: 'any' })), still: () => S.chests > 0 } }), 400); }
     S.flags[`won-${rift.id}`] = true; r.mods.gold += 15 + rift.minPower / 5; r.mods.loot += 1; r.log.push(`<b>${g}.</b> Beaten in ${res.rounds} rounds. Its hoard is yours.`); }
   else { r.mods.loot -= 2; r.wound = true; r.log.push(`<b>${g}.</b> ${res.retreat ? 'The squad retreated' : 'The squad was beaten back'} and lost part of the haul.`); }
   r.ends = Date.now() + Math.max(1500, r.fight.paused ?? 0);

@@ -27,7 +27,7 @@ export interface State extends EconState {
   taps?: { id: string; lv: number; t: number }[]; land?: { pieces: number; bits: number; seen?: number; dry?: number };
   dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
   avatar?: string; crest?: [number, number];
-  hold?: { depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean; /** v43 Endless (endless.ts): the best wave ever, this week's best, the week's prizes taken */ wave?: { best: number; week: string; top: number; got: number[] } };
+  hold?: { depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; openRun?: string; cutBack?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean; /** v43 Endless (endless.ts): the best wave ever, this week's best, the week's prizes taken */ wave?: { best: number; week: string; top: number; got: number[] } };
 }
 // One day of play: a login streak (gift once a day) and three small tasks that pay a Guild key.
 export interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean }
