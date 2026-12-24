@@ -1,22 +1,25 @@
 // The life of a run room (v35): what moves or glows in the hall while nobody fights.
-//  - a rune circuit inlaid in the deck, drawn anew for each room. It breathes faintly in a fight; when the room is won,
-//    one wave of light runs along it to the gate, and the gate answers (the room's one main moment);
-//  - braziers with real flames on the buttresses, two banners by the gate, motes in the shaft of light;
+//  - the light in the deck's carved channels. It breathes faintly in a fight; when the room is won, one wave runs along
+//    it to the gate, and the gate answers (the room's one main moment);
+//  - flames on the braziers and motes in the shaft of light;
 //  - the open gate is a turning rift instead of a flat glow.
-// It all costs five draw calls. With reduced motion everything stands still, lit.
+// It all costs three draw calls. With reduced motion everything stands still, lit.
 import * as THREE from 'three';
+import { RUNE_GLSL } from './hall48';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export interface LifeOpts {
-  scene: THREE.Scene; floor: THREE.MeshStandardMaterial; accent: THREE.Color; still: boolean;
+  scene: THREE.Scene; floor: THREE.MeshLambertMaterial; accent: { value: THREE.Color }; still: boolean;
   deck: { x0: number; x1: number; z0: number; z1: number }; gate: { x0: number; x1: number; z: number; spring: number; top: number };
-  braziers: { x: number; y: number; z: number }[]; banners: { x: number; y: number; z: number }[];
+  braziers: { x: number; y: number; z: number }[];
 }
 export interface RoomLife {
-  /** A new deck for the room: `seed` picks the pattern and the wear, `hall` gives a guardian's hall its great seal. */
-  room(seed: number, hall: boolean): void;
+  /** A new room: a guardian's hall burns brighter. */
+  room(hall: boolean): void;
   /** t: seconds; run: 0..1 the wave's way to the gate (0 while the room is shut); lit: 0..1 how far the gate is open. */
   tick(t: number, run: number, lit: number): void;
+  /** A blow is announced on the floor: the channels dim, so the warning is the brightest line there. */
+  warn(on: boolean): void;
   /** A wave of light runs out along the runes from the world point (x, z). */
   boom(x: number, z: number): void;
   dispose(): void;
@@ -44,84 +47,26 @@ export function flameQuads(list: { x: number; y: number; z: number; w: number; h
 }
 
 export function roomLife(o: LifeOpts): RoomLife {
-  const { deck, gate } = o, DW = deck.x1 - deck.x0, DH = deck.z1 - deck.z0, CW = 512, CH = Math.round(CW * DH / DW);
-  const uT = { value: 0 }, uAcc = { value: o.accent }, uRun = { value: 0 }, uLit = { value: 0 }, uBoom = { value: new THREE.Vector3(0, 0, 9) }; let boomT = -9;
+  const { deck, gate } = o, DW = deck.x1 - deck.x0, DH = deck.z1 - deck.z0;
+  const uT = { value: 0 }, uAcc = o.accent, uRun = { value: 0 }, uLit = { value: 0 }, uBoom = { value: new THREE.Vector3(0, 0, 9) }; let boomT = -9, dimTo = 1;
 
-  // ---------- the deck's inlay: red = brass band, green = wear and cracks, blue = the rune line ----------
-  const c = document.createElement('canvas'); c.width = CW; c.height = CH; const g = c.getContext('2d', { alpha: false })!;
-  const inl = new THREE.CanvasTexture(c); inl.colorSpace = THREE.NoColorSpace; inl.anisotropy = 4;
-  const uDeck = { value: new THREE.Vector4(deck.x0, deck.z0, DW, DH) }, uInl = { value: inl }, uGate = { value: new THREE.Vector2(((gate.x0 + gate.x1) / 2 - deck.x0) / DW, 0) };
+  // ---------- the deck's channels: the photograph's own rune light, breathing in a fight and running to the gate ----------
+  const uDeck = { value: new THREE.Vector4(deck.x0, deck.z0, DW, DH) }, uHall = { value: 0 }, uDim = { value: 1 }, uGate = { value: new THREE.Vector2(((gate.x0 + gate.x1) / 2 - deck.x0) / DW, 0) };
   o.floor.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uT, uAcc, uRun, uDeck, uInl, uGate, uBoom });
+    Object.assign(sh.uniforms, { uT, uAcc, uRun, uDeck, uHall, uGate, uBoom, uDim });
     sh.vertexShader = 'varying vec2 vDeck; uniform vec4 uDeck;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDeck = (position.xz - uDeck.xy) / uDeck.zw;');
-    sh.fragmentShader = 'varying vec2 vDeck; uniform vec4 uDeck; uniform sampler2D uInl; uniform vec3 uAcc; uniform float uT, uRun; uniform vec2 uGate; uniform vec3 uBoom; vec3 inl; float brassK;\n' + sh.fragmentShader
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        inl = (vDeck.y < 0.0 || vDeck.y > 1.0) ? vec3(0.0) : texture2D(uInl, vec2(vDeck.x, 1.0 - vDeck.y)).rgb; brassK = inl.r;
-        diffuseColor.rgb *= 1.0 - .62 * inl.g; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40, .235, .075), brassK * (uRun > 0.0 ? .75 : .45)); diffuseColor.rgb = mix(diffuseColor.rgb, uAcc * .05, inl.b * .8);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .42, brassK);')
+    sh.fragmentShader = 'varying vec2 vDeck; uniform vec4 uDeck; uniform vec3 uAcc; uniform float uT, uRun, uHall, uDim; uniform vec2 uGate; uniform vec3 uBoom; float rk;\n' + RUNE_GLSL + sh.fragmentShader
+      .replace('#include <map_fragment>', '#include <map_fragment>\n rk = runeOf(diffuseColor.rgb); diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.22)) * 1.5 * (1.0 - .94 * rk);\n { float l = dot(diffuseColor.rgb, vec3(.3, .55, .15)); diffuseColor.rgb *= 1.0 / (1.0 + 3.2 * max(0.0, l - .07)); /* the seal\'s pale metal steps back behind the fight */ diffuseColor.rgb *= 1.0 - .55 * smoothstep(.05, 0.0, vDeck.y) ; float out1 = max(-vDeck.x, vDeck.x - 1.0); diffuseColor.rgb *= 1.0 - .96 * smoothstep(-.005, .05, out1); }')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { float d = length((vDeck - uGate) * vec2(uDeck.z / uDeck.w, 1.0)), front = 1.12 - uRun * 1.2, past = uRun > 0.0 ? smoothstep(front - .03, front + .05, d) : 0.0, wave = uRun > 0.0 && uRun < 1.0 ? exp(-pow((d - front) * 11.0, 2.0)) : 0.0;
-          float breath = (.30 + .08 * sin(uT * 1.1 + d * 9.0)) * (uRun > 0.0 ? 1.0 : .45); totalEmissiveRadiance += uAcc * (inl.b * (breath + past * (1.0 + .22 * sin(uT * 2.6 + d * 16.0)) + wave * 2.6) + wave * .10);
-          if (uBoom.z < 1.6) { float bd = length((vDeck * uDeck.zw + uDeck.xy) - uBoom.xy), bf = uBoom.z * 7.5, bw = exp(-pow((bd - bf) * 1.5, 2.0)) * (1.0 - uBoom.z / 1.6); totalEmissiveRadiance += (uAcc * inl.b * 4.0 + mix(uAcc, vec3(1.0), .4) * .30) * bw; } }`);
+          float breath = 1.0 + .22 * sin(uT * 1.1 + d * 9.0) + .25 * uHall; totalEmissiveRadiance += pow(uAcc, vec3(1.5)) * (rk * uDim * (breath + past * (1.3 + .2 * sin(uT * 2.6 + d * 16.0)) + wave * 2.4) + wave * .06);
+          if (uBoom.z < 1.6) { float bd = length((vDeck * uDeck.zw + uDeck.xy) - uBoom.xy), bf = uBoom.z * 7.5, bw = exp(-pow((bd - bf) * 1.5, 2.0)) * (1.0 - uBoom.z / 1.6); totalEmissiveRadiance += (uAcc * rk * 4.0 + mix(uAcc, vec3(1.0), .4) * .22) * bw; } }`);
   };
-  o.floor.customProgramCacheKey = () => 'deck-inlay';
+  o.floor.customProgramCacheKey = () => 'deck48';
 
-  function room(seed: number, hall: boolean) {
-    let sd = (Math.abs(Math.round(seed)) % 2147483646) + 1; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 4; i++) r();
-    g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, CW, CH); g.globalCompositeOperation = 'lighter';
-    const TAU = Math.PI * 2, gx = uGate.value.x * CW, cx = gx, cy = CH * (hall ? 0.5 : 0.46 + r() * 0.08);
-    const stroke = (w: number, col: string, f: () => void) => { g.lineWidth = w; g.strokeStyle = col; g.lineCap = 'butt'; g.lineJoin = 'miter'; g.beginPath(); f(); g.stroke(); };
-    /** An inlaid line: a brass band with the rune line sunk in its middle. */
-    const line = (w: number, f: () => void) => { stroke(w, '#f00', f); g.globalCompositeOperation = 'source-over'; stroke(w * 0.52, '#0000ff', f); g.globalCompositeOperation = 'lighter'; };
-    const brass = (w: number, f: () => void) => stroke(w, '#d00', f);
-    const ring = (x: number, y: number, q: number) => () => { g.moveTo(x + q, y); g.arc(x, y, q, 0, TAU); };
-    const poly = (x: number, y: number, q: number, n: number, a0: number) => () => { for (let i = 0; i <= n; i++) { const a = a0 + i / n * TAU; i ? g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : g.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } };
-    const RUNES = ['M0-9V9M-5-4L0-9L5-4', 'M-5-9V9M-5 0L5-7M-5 0L5 7', 'M0-9V9M-6-5L6 5', 'M-5-9L5 9M5-9L-5 9', 'M0-9L6 0L0 9L-6 0Z', 'M-5 9V-9L5-2L-5 3'];
-    const rune = (x: number, y: number, k: number, a: number) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(k, k); g.lineWidth = 2.4; g.strokeStyle = '#00f'; g.stroke(new Path2D(RUNES[Math.floor(r() * RUNES.length)])); g.restore(); };
-    const seal = (x: number, y: number, q: number, n: number) => { line(8, ring(x, y, q)); brass(3, ring(x, y, q * 0.80)); for (let i = 0; i < n; i++) { const a = i / n * TAU + Math.PI / 2; rune(x + Math.cos(a) * q * 0.9, y + Math.sin(a) * q * 0.9, q * 0.0085, a + Math.PI / 2); } };
-    const kind = hall ? 3 : Math.floor(r() * 3), R = CW * (hall ? 0.40 : 0.30);
-    if (kind === 0) { // one great seal on the spine
-      seal(cx, cy, R, 8); line(5, poly(cx, cy, R * 0.78, 4, Math.PI / 4)); brass(3, poly(cx, cy, R * 0.78, 4, 0)); line(5, ring(cx, cy, R * 0.26));
-      line(6, () => { g.moveTo(gx, 0); g.lineTo(cx, cy - R); g.moveTo(cx, cy + R); g.lineTo(cx, CH); });
-    } else if (kind === 1) { // two lanes that leave the spine, step round the middle like tracks on a board, and meet again
-      const w = CW * 0.27, a = cy - R * 0.95, b = cy + R * 0.95;
-      line(6, () => { g.moveTo(gx, 0); g.lineTo(gx, a - 40); g.moveTo(gx, b + 40); g.lineTo(gx, CH); for (const s of [-1, 1]) { g.moveTo(gx, a - 40); g.lineTo(gx + s * 40, a); g.lineTo(gx + s * (w - 40), a); g.lineTo(gx + s * w, a + 40); g.lineTo(gx + s * w, b - 40); g.lineTo(gx + s * (w - 40), b); g.lineTo(gx + s * 40, b); g.lineTo(gx, b + 40); } });
-      for (const s of [-1, 1]) { line(4, () => { g.moveTo(gx + s * w, cy); g.lineTo(gx + s * (w + 46), cy); }); brass(4, ring(gx + s * (w + 58), cy, 12)); for (let i = -1; i < 2; i++) rune(gx + s * (w - 24), cy + i * 44, 1.1, 0); }
-      line(6, poly(cx, cy, R * 0.46, 6, 0)); brass(3, ring(cx, cy, R * 0.60));
-    } else if (kind === 2) { // three small seals strung along the spine
-      const q = R * 0.52, ys = [CH * 0.24, CH * 0.50, CH * 0.76]; ys.forEach((y, i) => { seal(cx, y, i === 1 ? q * 1.25 : q, i === 1 ? 6 : 4); line(4, poly(cx, y, q * 0.6, 3, i % 2 ? Math.PI / 2 : -Math.PI / 2)); });
-      line(6, () => { g.moveTo(gx, 0); g.lineTo(cx, ys[0] - q); g.moveTo(cx, ys[0] + q); g.lineTo(cx, ys[1] - q * 1.25); g.moveTo(cx, ys[1] + q * 1.25); g.lineTo(cx, ys[2] - q); g.moveTo(cx, ys[2] + q); g.lineTo(cx, CH); });
-      for (const s of [-1, 1]) line(4, () => { g.moveTo(cx + s * q * 1.25, ys[1]); g.lineTo(cx + s * CW * 0.30, ys[1]); g.lineTo(cx + s * CW * 0.36, ys[1] - 34); g.lineTo(cx + s * CW * 0.36, ys[0]); });
-    } else { // a guardian's hall: the double seal it is bound to
-      seal(cx, cy, R, 12); line(6, ring(cx, cy, R * 0.60)); brass(3, ring(cx, cy, R * 0.52)); line(4, poly(cx, cy, R * 0.60, 3, Math.PI / 2)); line(4, poly(cx, cy, R * 0.60, 3, -Math.PI / 2));
-      line(6, () => { g.moveTo(gx, 0); g.lineTo(cx, cy - R); g.moveTo(cx, cy + R); g.lineTo(cx, CH); for (const s of [-1, 1]) { g.moveTo(cx + s * R, cy); g.lineTo(cx + s * CW * 0.5, cy); } });
-    }
-    // Wear: broken stretches of the inlay, soot, cracks. No two rooms the same.
-    g.globalCompositeOperation = 'source-over'; for (let i = 0; i < 7; i++) { const x = r() * CW, y = r() * CH, q = 14 + r() * 34, w = g.createRadialGradient(x, y, 0, x, y, q); w.addColorStop(0, '#000000ee'); w.addColorStop(0.6, '#00000099'); w.addColorStop(1, '#00000000'); g.fillStyle = w; g.fillRect(x - q, y - q, q * 2, q * 2); }
-    g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 9; i++) { const x = r() * CW, y = r() * CH, q = 30 + r() * 90, w = g.createRadialGradient(x, y, 0, x, y, q); w.addColorStop(0, '#006000'); w.addColorStop(1, '#000000'); g.fillStyle = w; g.fillRect(x - q, y - q, q * 2, q * 2); }
-    const crack = (x: number, y: number, a: number, n: number, w: number) => { for (let i = 0; i < n; i++) { const nx = x + Math.cos(a) * 16, ny = y + Math.sin(a) * 16, k = w * (1 - i / n) + 0.6; stroke(k, '#00e000', () => { g.moveTo(x, y); g.lineTo(nx, ny); }); x = nx; y = ny; a += (r() - 0.5) * 1.3; if (w > 2 && r() < 0.3) crack(x, y, a + (r() < 0.5 ? -1 : 1) * 0.9, Math.ceil(n * 0.5), w * 0.6); } };
-    for (let i = 0; i < 4; i++) crack(CW * (0.08 + 0.84 * r()), CH * (0.08 + 0.84 * r()), r() * TAU, 5 + Math.floor(r() * 6), 3.4);
-    inl.needsUpdate = true;
-  }
-
-  // ---------- braziers and their flames ----------
-  const iron = new THREE.MeshStandardMaterial({ color: 0x3b4356, roughness: 0.5, metalness: 0.6 });
-  const bowl = new THREE.LatheGeometry([[0.05, 0], [0.09, 0.02], [0.04, 0.06], [0.05, 0.10], [0.17, 0.17], [0.20, 0.25], [0.16, 0.25], [0.12, 0.20], [0, 0.18]].map(([x, y]) => new THREE.Vector2(x, y)), 8);
-  const bowls = new THREE.Mesh(mergeGeometries(o.braziers.map(b => bowl.clone().translate(b.x, b.y, b.z)))!, iron); bowls.castShadow = true; bowl.dispose();
+  // ---------- the braziers' flames ----------
   const { geo: flameG, mat: flameM } = flameQuads(o.braziers.map(b => ({ x: b.x, y: b.y + 0.135, z: b.z, w: 0.62, h: 1.05 })), uT);
   const flames = new THREE.Mesh(flameG, flameM); flames.renderOrder = 4;
-
-  // ---------- banners: the forge's crest on indigo cloth, moved by the draught from the gate ----------
-  const bc = document.createElement('canvas'); bc.width = 128; bc.height = 384; { const b = bc.getContext('2d')!; const cut = () => { b.beginPath(); b.moveTo(0, 0); b.lineTo(128, 0); b.lineTo(128, 330); b.lineTo(96, 382); b.lineTo(64, 336); b.lineTo(32, 382); b.lineTo(0, 330); b.closePath(); };
-    cut(); const f = b.createLinearGradient(0, 0, 0, 384); f.addColorStop(0, '#4a3a8c'); f.addColorStop(1, '#241c4e'); b.fillStyle = f; b.fill(); b.save(); b.clip(); cut(); b.lineWidth = 18; b.strokeStyle = '#d9a852'; b.stroke(); b.lineWidth = 8; b.strokeStyle = '#6a4a22'; b.stroke(); b.restore();
-    b.strokeStyle = '#e4b766'; b.lineWidth = 7; b.beginPath(); b.arc(64, 140, 34, 0, 7); b.stroke(); b.fillStyle = '#7ff0ff'; b.beginPath(); b.moveTo(64, 98); b.lineTo(80, 140); b.lineTo(64, 182); b.lineTo(48, 140); b.closePath(); b.fill();
-    b.fillStyle = '#e4b766'; b.fillRect(59, 196, 10, 72); b.fillRect(38, 196, 52, 20); for (const y of [44, 292]) { b.fillRect(28, y, 72, 6); } }
-  const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; bt.anisotropy = 4;
-  const clothM = new THREE.MeshLambertMaterial({ map: bt, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: bt, emissiveIntensity: 0.10 });
-  clothM.onBeforeCompile = sh => { sh.uniforms.uT = uT; sh.vertexShader = 'uniform float uT; attribute float ph;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float dn = 1.0 - uv.y, sw = sin(uT * 1.5 - dn * 3.4 + ph) * .6 + sin(uT * 2.7 - dn * 5.0 + ph * 2.0) * .4; transformed.z += dn * (.05 + .10 * sw) + .035 * dn * sin(uv.x * 7.0 + uT * 2.0 + ph); transformed.x += dn * dn * .04 * sin(uT * 1.1 + ph);`); };
-  const cloth = new THREE.Mesh(mergeGeometries(o.banners.map((b, i) => { const q = new THREE.PlaneGeometry(0.46, 1.46, 4, 12).translate(b.x, b.y - 0.73, b.z); q.setAttribute('ph', new THREE.Float32BufferAttribute(new Array(q.attributes.position.count).fill(i * 2.1), 1)); return q; }))!, clothM); cloth.castShadow = false; cloth.frustumCulled = false;
 
   // ---------- motes that rise through the light ----------
   const N = 44, mp = new Float32Array(N * 3), ms = new Float32Array(N); let s0 = 9; const rr = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
@@ -145,11 +90,12 @@ export function roomLife(o: LifeOpts): RoomLife {
         gl_FragColor = vec4(col, clamp(open + lip, 0.0, 1.0) * step(.001, uLit)); }` });
   const rift = new THREE.Mesh(new THREE.ShapeGeometry(sh, 10).translate(0, 0, gate.z), riftM); rift.visible = false; rift.renderOrder = 1;
 
-  o.scene.add(bowls, flames, cloth, motes, rift);
+  o.scene.add(flames, motes, rift);
   return {
-    room,
+    room(hall) { uHall.value = hall ? 1 : 0; },
+    warn(on) { dimTo = on ? 0.5 : 1; },
     boom(x, z) { uBoom.value.x = x; uBoom.value.y = z; boomT = performance.now() / 1000; },
-    tick(t, run, lit) { uBoom.value.z = o.still ? 9 : t - boomT; uT.value = o.still ? 3.2 : t; uRun.value = run; uLit.value = lit; rift.visible = lit > 0.001; },
-    dispose() { for (const m of [bowls, flames, cloth, motes, rift]) { m.geometry.dispose(); m.removeFromParent(); } for (const m of [iron, flameM, clothM, moteM, riftM]) m.dispose(); inl.dispose(); bt.dispose(); },
+    tick(t, run, lit) { uDim.value += (dimTo - uDim.value) * 0.18; uBoom.value.z = o.still ? 9 : t - boomT; uT.value = o.still ? 3.2 : t; uRun.value = run; uLit.value = lit; rift.visible = lit > 0.001; },
+    dispose() { for (const m of [flames, motes, rift]) { m.geometry.dispose(); m.removeFromParent(); } for (const m of [flameM, moteM, riftM]) m.dispose(); },
   };
 }

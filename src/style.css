@@ -1274,7 +1274,10 @@ body { background: radial-gradient(900px 500px at 85% -10%, #ff7a2f22, transpare
 @media (max-width: 520px) { .pc-ava { width: 48px; height: 48px; } }
 .crest-row:first-of-type { display: grid; grid-template-columns: repeat(6, 1fr); }
 .crest-pick { width: auto; }
-@media (min-width: 1024px) { .profile { display: grid; grid-template-columns: 560px 1fr; gap: 20px; align-items: start; } .profile > .ident { grid-row: span 6; } }
+@media (min-width: 1024px) { .profile { display: grid; grid-template-columns: 560px 1fr; gap: 20px; align-items: start; } .profile > .ident { grid-column: 1; grid-row: 1 / span 7; } .profile > :not(.ident) { grid-column: 2; } }
+/* v48: sound and help sit first, no scrolling to the foot of the page to silence the game */
+.set-row { grid-column: 1 / -1; align-self: start; display: flex; flex-wrap: wrap; gap: 8px; }
+.set-row .btn { flex: 1 1 auto; min-height: 44px; margin: 0; padding: 0 14px; white-space: nowrap; }
 .pennant { width: clamp(12px, 9%, 20px); }
 .bld .b-wrap.max .b-art { filter: drop-shadow(0 0 16px #3fe6ffaa) drop-shadow(0 6px 5px #0b0d1488); }
 .scene-bg { filter: saturate(1.08) brightness(.9) hue-rotate(-6deg); }

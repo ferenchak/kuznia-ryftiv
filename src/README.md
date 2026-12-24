@@ -28,3 +28,10 @@ Styles: each screen's file, then `v40.css` and the newest `v4x.css` last. The co
 - `chest35.ts`: the chest opens on the Temple's own altar. `SPOT` holds the altar's place in each picture, `aim()` moves picture and chest as one camera. The `altar` pictures are the Temple without its chest (`art-src/heroes47/altar.py` lines them up pixel for pixel).
 - `chest-<kind>[-open].webp`: stills of the same model for phones without 3D (`art-src/chest44/altar-stills.sh`).
 - Files in `/img/v47` are cached for a year: raise `?v=` when one changes.
+
+## v48: photographed battle halls
+- `halls.ts` (no three.js): which floor has which of the six halls, their pictures and light. `hall48.ts` builds one: the deck is a single photograph from above, the gate wall one from the front, the two leaves are cut from the same picture. `room3d.ts` lights it and stands cover in it; `roomlife.ts` runs light through the carved channels.
+- Cyan in a hall picture means rune light and nothing else: the shader finds it and gives it the hall's colour.
+- No drawn outlines on heroes, foes or things. What separates them from the stone: a deck kept darker than the figures, a dark foot under everything, and a dark edge on every floor ring and warning.
+- `?debug3d&hall=glass` shows any hall. Pictures are cached for a year: raise `V` in `halls.ts` when one changes. Art scripts: `art-src/halls48`.
+- A scene never opens on an older stand-in: `warmNext` and `warmFloor` (main.ts) fetch the next scene ahead of the tap.

@@ -21,7 +21,7 @@ export interface FigPose {
 type Bone = THREE.Bone;
 interface Rec { art: number; name: string; plan: string; v: number; i: number; o: number; top: number; w: number; bones: [string, number, number, number, number][] }
 export interface FoeFig {
-  group: THREE.Group; mesh: THREE.SkinnedMesh; ink: THREE.SkinnedMesh; xray: THREE.SkinnedMesh; art: number; plan: string; top: number; width: number;
+  group: THREE.Group; mesh: THREE.SkinnedMesh; xray: THREE.SkinnedMesh; art: number; plan: string; top: number; width: number;
   /** Forget the foe this figure played before (figures are reused). */
   reset(): void;
   /** One bone and where it rests, for scenes that move parts by hand (after pose()). */
@@ -31,8 +31,8 @@ export interface FoeFig {
   hue(c: THREE.Color): void; pose(p: FigPose, scale: number, yaw: number): void; dispose(): void;
 }
 export interface FoeKit { has(art: number): boolean; top(art: number): number; make(art: number): FoeFig;
-  /** The bare shape and its two materials, for things drawn many at a time (InstancedMesh). */
-  prop(art: number, hue: THREE.Color): { geo: THREE.BufferGeometry; mat: THREE.Material; ink: THREE.Material };
+  /** The bare shape and its material, for things drawn many at a time (InstancedMesh). */
+  prop(art: number, hue: THREE.Color): { geo: THREE.BufferGeometry; mat: THREE.Material };
   dispose(): void }
 
 const V = 10; // bump with every rebuild of foes.bin: the server lets browsers keep it for a year
@@ -57,7 +57,7 @@ export function smithAt(t: number): { up: number; wrist: number; since: number; 
 /** Puts the foes' files in the browser's cache ahead of time, so the first fight does not wait for them. */
 export function warmFoes() { for (const u of [`/models/foes/foes.json?v=${V}`, `/models/foes/foes.bin?v=${V}`]) void fetch(u).catch(() => { /* asked for again when needed */ }); }
 
-export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'loot' | 'powers' = 'foes'): Promise<FoeKit | null> {
+export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promise<FoeKit | null> {
   const [meta, buf] = await Promise.all([fetch(`/models/foes/${set}.json?v=${V}`).then(r => r.ok ? r.json() : null), fetch(`/models/foes/${set}.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null)]).catch(() => [null, null]);
   if (!meta || !buf) return null;
   if (buf.byteLength < Math.max(...(meta.foes as Rec[]).map(r => r.o + r.v * 14 + r.i * 2))) return null; // cut short, or not the file asked for
@@ -66,16 +66,16 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'l
   const dv = new DataView(buf);
   const geoOf = (r: Rec) => {
     let g = geos.get(r.art); if (g) return g;
-    const n = r.v, pos = new Int16Array(n * 3), nor = new Int8Array(n * 3), sm = new Float32Array(n * 3), col = new Uint8Array(n * 3), mat = new Uint8Array(n), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4);
+    const n = r.v, pos = new Int16Array(n * 3), nor = new Int8Array(n * 3), col = new Uint8Array(n * 3), mat = new Uint8Array(n), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4);
     const pf = new Float32Array(n * 3), sum = new Map<string, number[]>(), key: string[] = [];
     for (let k = 0, o = r.o; k < n; k++, o += 14) {
       for (let j = 0; j < 3; j++) { pos[k * 3 + j] = dv.getInt16(o + j * 2, true); pf[k * 3 + j] = pos[k * 3 + j] / 2000; nor[k * 3 + j] = dv.getInt8(o + 6 + j); col[k * 3 + j] = dv.getUint8(o + 9 + j); }
       mat[k] = dv.getUint8(o + 12); si[k * 4] = dv.getUint8(o + 13); sw[k * 4] = 255;
       const q = `${pos[k * 3]},${pos[k * 3 + 1]},${pos[k * 3 + 2]},${si[k * 4]}`; key.push(q); const s = sum.get(q) ?? [0, 0, 0]; for (let j = 0; j < 3; j++) s[j] += nor[k * 3 + j]; sum.set(q, s);
     }
-    for (let k = 0; k < n; k++) { const s = sum.get(key[k])!, l = Math.hypot(s[0], s[1], s[2]) || 1; for (let j = 0; j < 3; j++) sm[k * 3 + j] = s[j] / l; } // one direction per corner, so the ink edge never splits
+    for (let k = 0; k < n; k++) { const s = sum.get(key[k])!, l = Math.hypot(s[0], s[1], s[2]) || 1; let d = 0; for (let j = 0; j < 3; j++) d += nor[k * 3 + j] / 127 * s[j] / l; if (d > 0.62) for (let j = 0; j < 3; j++) nor[k * 3 + j] = Math.round(127 * s[j] / l); } // v48: soft bends are round, hard edges stay sharp
     g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pf, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true)); g.setAttribute('aSm', new THREE.BufferAttribute(sm, 3));
+    g.setAttribute('position', new THREE.BufferAttribute(pf, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
     g.setAttribute('aCol', new THREE.BufferAttribute(col, 3, true)); g.setAttribute('aMat', new THREE.BufferAttribute(mat, 1)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(r.o + n * 14, r.o + n * 14 + r.i * 2)), 1));
     geos.set(r.art, g); return g;
@@ -86,7 +86,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'l
       return mix(mix(mix(fh(i), fh(i + vec3(1,0,0)), f.x), mix(fh(i + vec3(0,1,0)), fh(i + vec3(1,1,0)), f.x), f.y), mix(mix(fh(i + vec3(0,0,1)), fh(i + vec3(1,0,1)), f.x), mix(fh(i + vec3(0,1,1)), fh(i + vec3(1,1,1)), f.x), f.y), f.z); }\n`;
   interface U { uTop: { value: number }; uHue: { value: THREE.Color }; uGlow: { value: number }; uFlash: { value: THREE.Vector4 }; uDis: { value: number }; uEdge: { value: THREE.Color }; uRim: { value: number } }
   const paint = (u: U) => {
-    const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0 });
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0, envMapIntensity: 0.6 });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vN0 = normal; vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
@@ -103,23 +103,19 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'l
           float dent = fn(vO * 9.) - .5, scr = smoothstep(.70, .84, fn(vec3(q2.x * 9. + q2.y * 6., q2.y * 70. - q2.x * 30., 1.)));
           float iron = 1.0 + .34 * dent - .42 * seam * fad + .16 * lip * fad + .30 * scr * fad;
           
-          cc *= mix(1., scale * (1. + .30 * dent), sk) * mix(1., iron, mt) * mix(1., 1. + .34 * dent, 1. - max(sk, mt)); cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(1.05, 1.24, 1.60), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl);  
+          cc *= mix(1., scale * (1. + .30 * dent), sk) * mix(1., iron, mt) * mix(1., 1. + .34 * dent, 1. - max(sk, mt)); cc = mix(cc * mix(vec3(.98, .96, 1.16), vec3(.92, .98, 1.12), mt) * vH, mix(cc, hu, .72) * .55, cr); cc = mix(cc, hu, gl); cc = mix(cc, pow(max(cc, 0.), vec3(1.28)) * 1.22, 1. - max(gl, cr));  
           diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.80, .40, mt); roughnessFactor = mix(roughnessFactor, .16, cr); roughnessFactor = clamp(roughnessFactor + mt * (.30 * dent + .25 * seam * fad - .14 * scr), .08, 1.);')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mt * .62;')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.80, .60, mt); roughnessFactor = mix(roughnessFactor, .16, cr); roughnessFactor = clamp(roughnessFactor + mt * (.30 * dent + .25 * seam * fad - .14 * scr), .08, 1.);')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mt * .4;')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>')
         .replace('#include <emissivemap_fragment>', `
           float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.4);
-          totalEmissiveRadiance += cc * ((gl + fx) * uGlow * 1.3 + cr * (.22 + .30 * uGlow)) + (vec3(.22, .46, .66) + uHue * .16) * rim * uRim;
+          totalEmissiveRadiance += cc * ((gl + fx) * uGlow * 1.3 + cr * (.22 + .30 * uGlow)) + (vec3(.20, .30, .42) + uHue * .20) * rim * uRim * .85;
           totalEmissiveRadiance = mix(totalEmissiveRadiance, uFlash.rgb * (.65 + .6 * rim), uFlash.a);
           if (uDis > 0.001) totalEmissiveRadiance += uEdge * smoothstep(.13, .0, dn) * 3.2;`);
     };
     m.customProgramCacheKey = () => 'foe-fig'; return m;
   };
-  const inkMat = new THREE.MeshBasicMaterial({ color: 0x0b0f14, side: THREE.BackSide, toneMapped: false });
-  inkMat.onBeforeCompile = sh => { sh.uniforms.uInk = inkPx; sh.vertexShader = 'uniform vec2 uInk; attribute vec3 aSm;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = aSm;').replace('#include <project_vertex>',
-    '#include <project_vertex>\n#ifndef USE_SKINNING\n vec3 objectNormal = aSm;\n#endif\n vec4 nI = vec4(objectNormal, 0.0);\n#ifdef USE_INSTANCING\n nI = instanceMatrix * nI;\n#endif\n vec4 nC = projectionMatrix * modelViewMatrix * nI; if (length(nC.xy) > 0.0) gl_Position.xy += normalize(nC.xy) * uInk * 1.15 * gl_Position.w;'); };
-  inkMat.customProgramCacheKey = () => 'foe-ink';
   // Where a pillar hides a foe, a faint warm shape shows through it, so the player still sees what the bolts fly at.
   const xMat = new THREE.MeshBasicMaterial({ color: 0xffb259, transparent: false, blending: THREE.CustomBlending, opacity: 0.32, /* custom blending keeps it in the opaque pass: after the room, before any figure, so a figure never washes itself */ depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false, stencilWrite: true, stencilRef: 7, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
 
@@ -130,8 +126,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'l
     const mat = paint(u), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
     group.add(body); body.add(bones[0], mesh); bones[0].updateMatrixWorld(true);
     const sk = new THREE.Skeleton(bones, r.bones.map(b => new THREE.Matrix4().makeTranslation(-b[2], -b[3], -b[4]))); mesh.bind(sk, new THREE.Matrix4()); mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
-    const ink = new THREE.SkinnedMesh(geo, inkMat); ink.bind(sk, new THREE.Matrix4()); ink.frustumCulled = false; body.add(ink);
-    const xray = new THREE.SkinnedMesh(geo, xMat); xray.bind(sk, new THREE.Matrix4()); xray.frustumCulled = false; xray.renderOrder = 1; mesh.renderOrder = ink.renderOrder = 2; body.add(xray);
+    const xray = new THREE.SkinnedMesh(geo, xMat); xray.bind(sk, new THREE.Matrix4()); xray.frustumCulled = false; xray.renderOrder = 1; mesh.renderOrder = 2; body.add(xray);
     const bx = (n: string) => B[n];
     const restOf = (n: string) => rest[bones.indexOf(B[n])];
     const R = (n: string, x: number, y = 0, z = 0) => { const b = B[n]; if (b) b.rotation.set(x, y, z); };
@@ -301,7 +296,7 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'l
     }
     const FLASH = new THREE.Color();
     return {
-      group, mesh, ink, xray, art, plan: r.plan, top: r.top, width: r.w,
+      group, mesh, xray, art, plan: r.plan, top: r.top, width: r.w,
       reset() { Object.assign(s, { stride: 0, wind: 0, slump: 0, turn: 0, yaw: NaN, act: '' }); chain.length = 0; },
       show: (n, on) => { B[n]?.scale.setScalar(on ? 1 : 0.0001); },
       bone: n => { const i = bones.indexOf(B[n]); return i < 0 ? null : { b: bones[i], rest: rest[i] }; },
@@ -323,12 +318,12 @@ export async function loadFoes(inkPx: { value: THREE.Vector2 }, set: 'foes' | 'l
         const sq = 1 + 0.10 * hb, big = 1 + 0.10 * ease(gone * 3) * (HEAVY ? 0 : 1); body.scale.set(scale * sq * big, scale * (2 - sq) * big, scale * sq * big); if (gone > 0 && r.plan !== 'snake') root.rotation.x += ease(gone) * (HEAVY ? 0.55 : -0.5);
         u.uDis.value = Math.max(gone > 0 ? 0.04 + gone * 0.96 : 0, p.born < 1 ? (1 - born) * 0.55 : 0); u.uEdge.value.setHex(gone > 0 ? 0xff8a3a : 0x3fe6d0);
         u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + 1.9 * w + 1.2 * k; FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash);
-        mesh.castShadow = gone < 0.35 && p.born > 0.3; ink.visible = gone < 0.12 && p.born > 0.9; xray.visible = gone <= 0 && p.born >= 1;
+        mesh.castShadow = gone < 0.35 && p.born > 0.3; xray.visible = gone <= 0 && p.born >= 1;
       },
       dispose() { sk.dispose(); mat.dispose(); group.removeFromParent(); },
     };
   }
   return { has: a => recs.has(a), top: a => recs.get(a)?.top ?? 1, make,
-    prop: (a, hue) => { const r = recs.get(a)!; return { geo: geoOf(r), ink: inkMat, mat: paint({ uTop: { value: r.top }, uHue: { value: hue }, uGlow: { value: 1 }, uRim: { value: 0.8 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } }) }; },
-    dispose() { geos.forEach(g => g.dispose()); inkMat.dispose(); xMat.dispose(); } };
+    prop: (a, hue) => { const r = recs.get(a)!; return { geo: geoOf(r), mat: paint({ uTop: { value: r.top }, uHue: { value: hue }, uGlow: { value: 1 }, uRim: { value: 0.8 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } }) }; },
+    dispose() { geos.forEach(g => g.dispose()); xMat.dispose(); } };
 }

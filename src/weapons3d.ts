@@ -81,48 +81,6 @@ export function tierRing(tier: number, reduced: () => boolean): { obj: THREE.Mes
   return { obj, update(dt) { if (t >= 1.4) return; t = reduced() ? 9 : t + dt; apply(); }, dispose() { obj.removeFromParent(); geo.dispose(); mat.dispose(); tex.dispose(); } };
 }
 
-/** v17 round 3: a dark ink outline (#141824) for the run, so weapons and heroes separate from the slate floor at a
- *  phone's distance. An inverted hull: the back faces drawn again, pushed out along the normal by k times the view
- *  depth, so the line keeps about the same width on screen (k 0.0011 is about 2 device px on a 390 px phone).
- *  Works for skinned meshes too (the skinned normal). One material per width and skinning, shared. */
-const olMats = new Map<string, THREE.MeshBasicMaterial>();
-export function outlineMat(k: number): THREE.MeshBasicMaterial {
-  const key = k.toFixed(5); let m = olMats.get(key); if (m) return m;
-  m = new THREE.MeshBasicMaterial({ color: 0x141824, side: THREE.BackSide });
-  m.onBeforeCompile = sh => {
-    sh.uniforms.olK = { value: k };
-    sh.vertexShader = 'uniform float olK;\n' + sh.vertexShader.replace('#include <project_vertex>', `
-      #ifdef USE_SKINNING
-        vec3 olN = objectNormal;
-      #else
-        vec3 olN = normal;
-      #endif
-      vec4 mvPosition = modelViewMatrix * vec4( transformed, 1.0 );
-      mvPosition.xyz += normalize( normalMatrix * olN ) * olK * max( 0.01, -mvPosition.z );
-      gl_Position = projectionMatrix * mvPosition;`);
-  };
-  m.customProgramCacheKey = () => 'ol' + key; olMats.set(key, m); return m;
-}
-/** Give every visible mesh under o (not effects, glass or strings) an outline child sharing its geometry. */
-export function outlineAll(o: THREE.Object3D, k: number) {
-  if (!(k > 0)) return;
-  const list: THREE.Mesh[] = [];
-  o.traverse(c => { const m = c as THREE.Mesh; if (!m.isMesh || c.userData.fx || c.userData.ol) return;
-    const mt = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.MeshStandardMaterial;
-    if (mt && (mt.transparent && (mt.opacity ?? 1) < 0.5 || (mt as unknown as THREE.MeshBasicMaterial).isMeshBasicMaterial)) return; // glass, the bow string
-    list.push(m); });
-  for (const m of list) {
-    const sk = (m as THREE.SkinnedMesh).isSkinnedMesh;
-    let ol: THREE.Mesh;
-    if (sk) { const s = m as THREE.SkinnedMesh, c = new THREE.SkinnedMesh(s.geometry, outlineMat(k)); c.bind(s.skeleton, s.bindMatrix); c.bindMode = s.bindMode;
-      c.position.copy(s.position); c.quaternion.copy(s.quaternion); c.scale.copy(s.scale); s.parent!.add(c); ol = c; }
-    else { ol = new THREE.Mesh(m.geometry, outlineMat(k)); m.add(ol); }
-    ol.userData.fx = true; ol.userData.ol = true; ol.castShadow = false; ol.frustumCulled = false;
-    // After the hero and its x-ray pass (room3d.ts draws those at 5 and 6): drawn earlier, the hull's depth would let
-    // the x-ray show through as cyan seams round the arms.
-    ol.renderOrder = 7;
-  }
-}
 
 // ---------- shared kit: geometries (all tiers) and materials (per tier), made once, released with the last armed hero ----------
 type Mats = Record<'metal' | 'brass' | 'dark' | 'wood' | 'steel' | 'rune' | 'crystal' | 'salve' | 'glass' | 'string', THREE.Material>;
@@ -418,7 +376,10 @@ function adopt(b: Built, src: THREE.Object3D, meta: GlbMeta, M: Mats): THREE.Obj
     m.material = Array.isArray(m.material) ? m.material.map(x => glbMat(M, m, w, x)) : glbMat(M, m, w, m.material);
     m.castShadow = true; m.frustumCulled = false;
   });
-  for (const c of [...b.g.children]) if (!c.userData.fx && !c.userData.orn) b.g.remove(c);
+  // it takes the drawing order of what it replaces: a run gives the hero his own, so his silhouette never shows through his weapon
+  const old = b.g.children.filter(c => !c.userData.fx && !c.userData.orn), order = Math.max(0, ...old.map(c => { let n = 0; c.traverse(o => { n = Math.max(n, o.renderOrder); }); return n; }));
+  w.traverse(o => { o.renderOrder = order; });
+  for (const c of old) b.g.remove(c);
   b.g.add(w);
   b.tip.fromArray(meta.tip);
   if (meta.sup) (b.sup ??= new THREE.Vector3()).fromArray(meta.sup);
@@ -611,7 +572,7 @@ const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
  *  so every class's weapon reads at a phone's distance (about 28 CSS px or more at 390 px). The card stages keep SIZE. */
 const RUN_SIZE: Record<string, number> = { crossbow: 0.88, rifle: 1.6, pistol: 1.75, hammer: 1.45, blade: 1.55, shield: 1.3, staff: 1.4, injector: 1.5, bow: 1.3 };
 export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v44: leave what the class model carries on its back (herolook.ts) */ keepBack?: boolean; /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
-  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE) and an ink outline of this view-depth factor (outlineMat). */ run?: { outline?: number }; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number } = {}): Armed | null {
+  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number } = {}): Armed | null {
   const kind = opts.wcls ? CLASS_WEAPON[opts.wcls] : cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
   const bones: THREE.Object3D[] = []; model.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o); });
   const find = (...res: RegExp[]) => { for (const re of res) { const b = bones.find(o => re.test(o.name.replace(/^mixamorig:?/i, ''))); if (b) return b; } return undefined; };
@@ -632,7 +593,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const main = build(mainName, M), second = secName ? build(secName as 'pistol' | 'shield', M) : null;
   // In the run the weapon grows around its grip; `big` keeps the off hand's hold (sup) at its old distance from the grip,
   // so a two-handed weapon is still held within reach.
-  const big = opts.run ? RUN_SIZE[mainName] ?? 1 : 1, ol = opts.run?.outline ?? 0;
+  const big = opts.run ? RUN_SIZE[mainName] ?? 1 : 1;
   if (opts.run) { main.k.multiplyScalar(big); second?.k.multiplyScalar(RUN_SIZE[secName] ?? 1); }
   if (arm >= 0) { ornament(main, mainName, arm, M); if (second && secName === 'pistol') ornament(second, secName, arm, M); }
   root.add(main.g); if (second) root.add(second.g);
@@ -649,7 +610,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const glbName = (kind === 'pistols' ? 'pistol' : kind) as GlbName;
   const take = (b: Built, name: GlbName) => glbWeapon(name).then(({ scene, meta }) => {
     if (dead) return;
-    const w = adopt(b, scene, meta, matsFor(tierN, true)); outlineAll(w, ol);
+    const w = adopt(b, scene, meta, matsFor(tierN, true));
     // r15: the crossbow's rune lines burn cyan at every tier (Legendary gold on its brass would vanish); the tier shows in the metal.
     if (kind === 'crossbow' && tierN) { const gold = matsFor(tierN, true).rune, cyan = matsFor(0, true).rune; w.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.material === gold) m.material = cyan; }); }
     for (const f of flashes) if (f.parent === b.g) { f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.2)); f.updateMatrix(); }
@@ -663,7 +624,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       const pos = new Float32Array(n * 3), q = new THREE.Vector3();
       for (let i = 0; i < n; i++) { q.fromBufferAttribute(p, i).applyMatrix4(rel); pos[i * 3] = q.x; pos[i * 3 + 1] = q.y; pos[i * 3 + 2] = q.z; if (Math.abs(q.y - nk.y) < 0.3) mids.push([i, q.x - nk.x, q.y - nk.y, q.z - nk.z]); }
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (g.index) sg.setIndex(Array.from(g.index.array as ArrayLike<number>)); sg.computeVertexNormals();
-      glbStr = new THREE.Mesh(sg, M.string); glbStr.frustumCulled = false; glbStr.castShadow = true; sm.removeFromParent(); b.g.add(glbStr);
+      glbStr = new THREE.Mesh(sg, M.string); glbStr.frustumCulled = false; glbStr.castShadow = true; glbStr.renderOrder = sm.renderOrder; sm.removeFromParent(); b.g.add(glbStr);
     }
     if (aNode) {
       // A holder at the nock, aimed each frame; the arrow node inside it keeps its own (dequantising) transform.
@@ -683,7 +644,6 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     }
     b.g.add(f); return f;
   });
-  outlineAll(main.g, ol); if (second) outlineAll(second.g, ol);
   take(main, glbName); if (second) take(second, kind === 'blade' ? 'shield' : glbName);
 
   let t = 99, wA = 0, hold = 0, cheerOn = false, wC = 0, twist = 0;
@@ -805,7 +765,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     },
     dispose() {
       dead = true; main.g.removeFromParent(); second?.g.removeFromParent(); flashMat.dispose(); glbStr?.geometry.dispose();
-      if (--refs <= 0 && kit) { refs = 0; for (const g of kit.geo.values()) g.dispose(); const seen = new Set<THREE.Material>(); for (const ms of kit.mats.values()) for (const m of Object.values(ms)) if (!seen.has(m)) { seen.add(m); m.dispose(); } kit.flash.dispose(); if (kit.tex) for (const t of Object.values(kit.tex)) t.dispose(); kit = null; olMats.forEach(m => m.dispose()); olMats.clear(); }
+      if (--refs <= 0 && kit) { refs = 0; for (const g of kit.geo.values()) g.dispose(); const seen = new Set<THREE.Material>(); for (const ms of kit.mats.values()) for (const m of Object.values(ms)) if (!seen.has(m)) { seen.add(m); m.dispose(); } kit.flash.dispose(); if (kit.tex) for (const t of Object.values(kit.tex)) t.dispose(); kit = null; }
     },
   };
 }

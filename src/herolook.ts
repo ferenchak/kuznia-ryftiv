@@ -152,7 +152,7 @@ const dominant = (m: THREE.SkinnedMesh, re = HEADS) => {
   for (let i = 0; i < W.count; i++) { let s = 0; if (on[J.getX(i)]) s += W.getX(i); if (on[J.getY(i)]) s += W.getY(i); if (on[J.getZ(i)]) s += W.getZ(i); if (on[J.getW(i)]) s += W.getW(i); out[i] = s > 0.5 ? 1 : 0; }
   return out;
 };
-const eachSkin = (o: THREE.Object3D, f: (m: THREE.SkinnedMesh) => void) => o.traverse(c => { if ((c as THREE.SkinnedMesh).isSkinnedMesh && !c.userData.ol) f(c as THREE.SkinnedMesh); });
+const eachSkin = (o: THREE.Object3D, f: (m: THREE.SkinnedMesh) => void) => o.traverse(c => { if ((c as THREE.SkinnedMesh).isSkinnedMesh) f(c as THREE.SkinnedMesh); });
 const boneOf = (o: THREE.Object3D, n: string) => { let b: THREE.Object3D | null = null; o.traverse(c => { if (!b && (c as THREE.Bone).isBone && c.name === n) b = c; }); return b as THREE.Object3D | null; };
 interface HeadGeo { geo: THREE.BufferGeometry; map: THREE.MeshStandardMaterial }
 const headCache = new Map<string, HeadGeo[]>();

@@ -652,7 +652,7 @@ export function createTown(opts: TownOpts): Town | null {
     const changed = pickLook();
     if (changed && lastPlots.length) draw();
     fit(); layout(); glow?.resize();
-    if (!aimed || changed || (sizeChanged && !panned)) { aimed = true; aim([(look.box[0] + look.box[2]) / 2, (look.box[1] + look.box[3]) / 2]); }
+    if (!aimed || changed || (sizeChanged && !panned)) { aimed = true; aim([(look.box[0] + look.box[2]) / 2, (look.box[1] + look.box[3]) / 2]); if (W0 <= 480) { ty -= 40; clamp(); } /* v48: a phone starts lower on the island, so its front row is clear of the goal card */ }
     kick();
   }
   (window as unknown as { __town2d?: unknown }).__town2d = { view: () => ({ zoom, tx, ty, s, look: lookName }), at: () => Object.fromEntries(at) };

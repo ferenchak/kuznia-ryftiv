@@ -41,6 +41,8 @@ export interface RunOpts { /** v43: waves without an end (rooms.ts waveKind); th
   twist?: import('./twists').Twist;
   /** delve: the floor's painting (fl-<depth>); the 3D room takes its tint and accent from it. */
   floorArt?: string;
+  /** v48: which photographed hall the 3D room is (halls.ts). */
+  hall?: import('./halls').HallName;
   /** delve: the treasure cache as a GLB, shown in the 3D room. */
   chestModel?: string;
   /** delve: the floor's name (FLOORS[depth - 1] in main.ts), for the guardian's card; default `Floor <depth>`. */
@@ -417,7 +419,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if ((globalThis as { __r3?: unknown }).__r3 === r) delete (globalThis as { __r3?: unknown }).__r3;
     };
     const loadRig = () => { if (o.heroModel) import('./hero3d').then(m => m.heroRig(o.heroModel!)).then(r => { if (ended) r?.dispose(); else rig = r; }).catch(() => {}); };
-    if (want3d) import('./room3d').then(m => m.createRoom3D({ stage: root.querySelector<HTMLElement>('.hr-stage')!, W, H, WW, WH, top: ROOM_TOP, door: DOOR, spot: SPOT, ground: o.groundArt ?? '', floorArt: o.floorArt,
+    if (want3d) import('./room3d').then(m => m.createRoom3D({ stage: root.querySelector<HTMLElement>('.hr-stage')!, W, H, WW, WH, top: ROOM_TOP, door: DOOR, spot: SPOT, hall: o.hall ?? 'citadel',
       props: pImg, foes: eImg, heroArt: heroImg, heroModel: o.heroModel, mateModel: o.duel?.model, chestModel: o.chestModel, phone: matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600, reduced, onLost: drop3d }))
       .then(r => { r3Done = true; if (!r) { loadRig(); return; } if (ended) { r.dispose(); return; } r3 = r; if (location.search.includes('debug3d')) (globalThis as { __r3?: unknown }).__r3 = r; cv.before(r.canvas); r.canvas.insertAdjacentHTML('afterend', '<i class="hr-vig" aria-hidden="true"></i>'); r.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom() }); r.theme(decade, rt === 'dark'); r.bridge(bridgeHalf); })
       .catch(e => { if (location.search.includes('debug3d')) console.error(e); r3Done = true; loadRig(); });
@@ -435,7 +437,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         for (let a = 0; a < 16; a++) y.drawImage(im, pad + Math.round(Math.cos(a * Math.PI / 8) * r), pad + Math.round(Math.sin(a * Math.PI / 8) * r));
         y.globalCompositeOperation = 'source-in'; y.fillStyle = fill; y.fillRect(0, 0, t.width, t.height); x.drawImage(t, 0, 0); };
       ring(pad, '#0b0d14'); ring(inner, col); return (rims[key] = { c, pad }); };
-    const roleCol = (e: Enemy) => e.d.elite ? '#e0b866' : RANGED.has(e.k) ? '#ff6f91' : '#ffb35a'; // brass, rose for those that shoot, ember; cyan belongs to the hero alone
+    const roleCol = (e: Enemy) => e.d.elite ? '#e0b866' : RANGED.has(e.k) ? '#ff6f91' : '#ffe9c4'; // brass, rose for those that shoot, bone; cyan belongs to the hero alone
     // v13: the hero gets a light 2 px outline. A scratch canvas makes the silhouette each frame (the 3D rig changes every frame).
     const scratch = document.createElement('canvas'), sx = scratch.getContext('2d')!;
     function outlined(src: CanvasImageSource, x: number, y: number, w: number, hh: number) {
@@ -967,7 +969,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (q.hp! > 0) return;
       // A broken crystal: a burst of shards, a little experience and gold, and a fair chance of ore.
       const i = props.indexOf(q); if (i >= 0) props.splice(i, 1);
-      r3?.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom() });
+      r3?.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom(), enter: false });
       sparks(q.x, q.y - 24, '#3fe6ff', 8, 160); addFx(q.x, q.y, 50, '#bfe9ff', 0.3, true);
       drops.push({ x: q.x, y: q.y, k: 'xp', v: 2, t: 0 }, { x: q.x + 10, y: q.y + 6, k: 'gold', v: Math.round((1 + room / 10) * (o.goldMul ?? 1) * (TW.gold ?? 1)), t: 0 });
       if (!o.practice && ore + drops.filter(d => d.k === 'ore').length < 15 && rnd() < 0.22 * (TW.ore ?? 1) * (1 + v('prosp') + PAS.ore)) drops.push({ x: q.x - 12, y: q.y, k: 'ore', v: 1, t: 0 });
