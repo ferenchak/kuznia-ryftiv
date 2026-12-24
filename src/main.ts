@@ -78,6 +78,9 @@ import './v53art.css';
 import './v53-story-events.css';
 import { isLent, letterIcon, letterWaits, openLetters, postOpen } from './letters';
 import { note } from './chronicle';
+import './v53-blogger.css';
+import './share';
+import { bindTitle, titleHTML } from './title53';
 import { storyPlayer, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
@@ -2002,21 +2005,12 @@ function intro() {
   const back = S.intro;
   const cls = Object.keys(CLASSES) as HeroClass[];
   const t = shell('title', `
-    <section class="t-hero">
-      <picture class="t-art" style="background-image:url(/img/v38/story/night-0-s.webp)"><source media="(max-aspect-ratio: 4/5)" srcset="${ART('key-tall')}">${img('key-wide', '', 'Seven heroes on a ridge, facing a giant rift in the night sky')}</picture>
-      <div class="t-copy">
-        <h2 class="t-word" aria-label="Riftforge">Rift<span>forge</span></h2>
-        <p>The sky cracked open over the Marches. What falls through is worth forging, if your squad comes back.</p>
-        <div class="t-cta"><button class="btn primary big" id="t-go">${back ? 'Continue' : 'Play'}</button>
-        ${back ? '<button class="t-link" id="t-tale">Watch the story</button>' : ''}</div>
-      </div>
-      <a class="t-more" href="#t-guild">Meet the guild</a>
-    </section>
+    ${titleHTML(back)}
     <section class="t-guild" id="t-guild" aria-labelledby="t-gh">
       <h2 id="t-gh">Seven trades, one squad</h2>
       <p class="t-sub">One hero goes down the Rift. Three go on raids. Some roads open only for the right trade.</p>
       <ul class="t-line">${cls.map(c => `<li style="--cc:${CLASSES[c].color}"><span class="t-arch">${img(heroCut({ cls: c }, false), '', '')}</span><b>${CLASSES[c].name}</b><small>${CLASSES[c].skill}</small></li>`).join('')}</ul>
-      <button class="btn primary big" id="t-go2">${back ? 'Continue' : 'Play'}</button>
+      <button class="btn primary big" id="t-go2">${back ? 'Continue' : 'Play free'}</button>
     </section>`, 'Riftforge');
   requestAnimationFrame(() => t.querySelector<HTMLElement>('#t-go')?.focus({ preventScroll: true }));
   let started = false;
@@ -2024,7 +2018,8 @@ function intro() {
   t.querySelector('#t-go')!.addEventListener('click', go);
   t.querySelector('#t-go2')!.addEventListener('click', go);
   t.querySelector('#t-tale')?.addEventListener('click', () => { if (started) return; started = true; leave(t); tale(); });
-  t.querySelector<HTMLAnchorElement>('.t-more')!.onclick = e => { e.preventDefault(); t.querySelector('#t-guild')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  bindTitle(t);
+  t.querySelector<HTMLAnchorElement>('.t-more')!.onclick = e => { e.preventDefault(); t.querySelector('#t-all')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 }
 // v47: one card and one action before the first run. What the Town is for is said when the Town first has a job (townTip).
 function howTo() {

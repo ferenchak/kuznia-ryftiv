@@ -36,7 +36,7 @@ export function recordHTML(h: CHero) {
     <p>${originOf(h)}${days ? ` ${some(days, 'day')} with you.` : ''}</p>${L.length ? `<p>${L.join(' ')}</p>` : '<p>No deeds yet. The first run writes the first line.</p>'}
     ${kin.length ? `<div class="rec-kin"><span>${kin.slice(0, 7).map(k => `<i>${faceImg({ cls: 'smith', hid: k })}</i>`).join('')}</span><p>${some((h.kin ?? []).length, 'hero gave themselves', 'heroes gave themselves')} for ${esc(shortName(h.name))}. Their deeds are counted here.</p></div>` : ''}
     ${nt ? `<p class="rec-n">${nt}.</p>` : ''}
-    <div class="rec-a">${bound(h) ? '' : `<button class="btn sm" data-act="oath" role="switch" aria-checked="${oath}">${G.svg(oath ? '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' : '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>', 17)}${oathWord(oath)}</button>`}<button class="btn sm" data-act="plate">See the plate</button></div></section>`;
+    <div class="rec-a">${bound(h) ? '' : `<button class="btn sm" data-act="oath" role="switch" aria-checked="${oath}">${G.svg(oath ? '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' : '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>', 17)}${oathWord(oath)}</button>`}<button class="btn sm" data-act="plate">Show this hero</button></div></section>`;
 }
 export function bindHolder(m: HTMLElement, h: CHero, shut: () => void) {
   const on = (k: string, f: () => void) => m.querySelector<HTMLButtonElement>(`[data-act="${k}"]`)?.addEventListener('click', f);
