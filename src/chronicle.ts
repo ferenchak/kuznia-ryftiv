@@ -14,20 +14,23 @@ type More = Record<string, string | number>;
 const LIMIT = 200, KEPT = 400;
 const num = (n: number) => n.toLocaleString('en'), nth = ['first', 'second', 'third', 'fourth', 'fifth'];
 const seat = (b: { t: number; n: number }) => `${TIER[b.t]} ${num(b.n)} of ${num(HERO_POOL[b.t])}`;
+/** A number's own full name (people.ts) stands as it is; a character's name is said short. */
+const called = (n: string) => (HEROES.some(h => h.name === n) ? shortName(n) : n);
+const FLAMES = ['Kindled', 'Fireborn', 'Blazing', 'Starfire', 'Eternal'];
 const first = (m: More, ...ks: string[]) => { for (const k of ks) if (m[k] !== undefined && m[k] !== '') return m[k]; };
 const day = (t: number) => new Date(t).toDateString();
 
-/** The line for one fact. Keys other files may pass in `more`: text (used as it is), heir, n (which flame), to (rarity), floor, guardian, rival, rank, place, days. */
+/** The line for one fact. Keys other files may pass in `more`: text (used as it is), heir, n (which flame, or its name), to (rarity), floor, guardian, rival, rank, place, days. */
 function words(kind: Deedline, who: Who | undefined, m: More): { t: string; keep?: boolean } {
   const ready = first(m, 'text'); if (ready !== undefined) return { t: String(ready), keep: m.keep === 1 };
-  const w = who ? shortName(who.name) : 'Someone', b = who?.born, had = (k: string) => tale().log.some(l => l.k === k), one = !had(kind);
+  const w = who ? called(who.name) : 'Someone', b = who?.born, had = (k: string) => tale().log.some(l => l.k === k), one = !had(kind);
   switch (kind) {
     case 'drawn': return b ? { t: `${w} woke. ${seat(b)}, and there is only one of that number.`, keep: true } : { t: `${w} joined the guild.` };
-    case 'burned': { const h = first(m, 'heir', 'for', 'to'), into = h ? `for ${shortName(String(h))}` : 'into the fire'; return b ? { t: `${w} went into the fire${h ? ` ${into}` : ''}. ${seat(b)} is quiet now, and stays quiet.`, keep: true } : { t: `${w} went into the fire${h ? ` ${into}` : ''}. The Pyre does not ask twice.`, keep: one }; }
-    case 'flame': { const n = Number(first(m, 'n', 'flames', 'flame') ?? 0), name = first(m, 'name'); return { t: n >= 5 ? `${w} carries five flames. The hall was too bright to stand in.` : `The ${nth[n - 1] ?? 'next'} flame lit behind ${w}${name ? `. They call it ${name}` : ''}.`, keep: one || n >= 4 }; }
+    case 'burned': { const h = first(m, 'heir', 'for', 'to'), into = h ? `for ${called(String(h))}` : 'into the fire'; return b ? { t: `${w} went into the fire${h ? ` ${into}` : ''}. ${seat(b)} is quiet now, and stays quiet.`, keep: true } : { t: `${w} went into the fire${h ? ` ${into}` : ''}. The Pyre does not ask twice.`, keep: one }; }
+    case 'flame': { const f = first(m, 'n', 'flames', 'flame', 'name'), n = Number(f) || FLAMES.indexOf(String(f)) + 1, name = FLAMES[n - 1]; return { t: n >= 5 ? `${w} carries five flames. The hall was too bright to stand in.` : `The ${nth[n - 1] ?? 'next'} flame lit behind ${w}${name ? `. They call it ${name}` : ''}.`, keep: one || n >= 4 }; }
     case 'risen': { const x = first(m, 'to', 't', 'tier', 'rarity'), to = typeof x === 'number' ? TIER[x] : x; return { t: `${w} rose${to ? ` to ${to}` : ' in rank'}. Nobody had to make room.`, keep: one || x === 4 || x === 'Legendary' }; }
     case 'floor': { const f = first(m, 'floor', 'depth', 'd', 'n'), g = first(m, 'guardian', 'boss'); return { t: `${g ? `${g} fell for the first time` : f ? `Floor ${f} was cleared for the first time` : 'A guardian fell'}${who ? `. ${w} struck last` : ''}.`, keep: true }; }
-    case 'duel': { const r = first(m, 'rival', 'vs'), k = first(m, 'rank'); return k ? { t: `${w} left the ring a ${String(k).toLowerCase()}.`, keep: true } : { t: r ? `${w} beat ${shortName(String(r))} in the ring.` : `${w} won in the ring.`, keep: one }; }
+    case 'duel': { const r = first(m, 'rival', 'vs'), k = first(m, 'rank'); return k ? { t: `${w} left the ring a ${String(k).toLowerCase()}.`, keep: true } : { t: r ? `${w} beat ${called(String(r))} in the ring.` : `${w} won in the ring.`, keep: one }; }
     case 'post': { const p = first(m, 'place', 'post', 'building'), d = Number(first(m, 'days') ?? 0); return { t: d ? `${w} has kept ${p ? `the ${String(p).replace(/^the /i, '')}` : 'one post'} for ${d} days.` : `${w} took charge of ${p ? `the ${String(p).replace(/^the /i, '')}` : 'a post'}.`, keep: one }; }
     case 'hired': return { t: `${w} was hired for the day. A blade for hire has no number and makes no promises.`, keep: one };
     default: return { t: '' };
