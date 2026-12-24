@@ -44,7 +44,7 @@ export async function drawPlate(h: CHero, shape: Shape = 'card'): Promise<HTMLCa
   x.shadowColor = '#ff9d3a'; x.shadowBlur = n * 9; x.drawImage(hero, W / 2 - tw / 2, feet - th, tw, th); x.shadowBlur = 0;
   const shade = feet - 70, g = x.createLinearGradient(0, shade, 0, w0.y + w0.h); g.addColorStop(0, '#06081200'); g.addColorStop(card ? 0.3 : 0.16, '#060812c8'); g.addColorStop(1, '#060812fa'); x.fillStyle = g; x.fillRect(w0.x, shade, w0.w, w0.y + w0.h - shade);
   x.restore(); // the seal stands by the number it is made of
-  if (seal) { if (card) x.drawImage(seal, 122, 1198, 106, 106); else x.drawImage(seal, 74, 1236, 150, 150); }
+  if (seal && card) x.drawImage(seal, 122, 1198, 106, 106);
   const shine = x.createLinearGradient(0, top + (card ? 0 : 252) - 70, 0, top + (card ? 0 : 252) + 6); shine.addColorStop(0, '#fff6d6'); shine.addColorStop(0.55, '#ffc247'); shine.addColorStop(1, '#e07b1c');
   if (gold && card) { x.save(); x.strokeStyle = shine; x.lineWidth = 6; x.shadowColor = '#ffb347'; x.shadowBlur = 26; x.beginPath(); x.roundRect(83, 85, 956, 1046, 42); x.stroke(); x.restore(); }
 
@@ -58,7 +58,7 @@ export async function drawPlate(h: CHero, shape: Shape = 'card'): Promise<HTMLCa
   const number = (yy: number, px: number) => {
     if (!p) { x.fillStyle = '#fff3d8'; x.fillText(fit((h as { old?: unknown }).old ? 'Drawn before the record began' : 'A Founder, without a number', wide - 60, card ? 54 : 64, 36, UI(600)), W / 2, yy - (card ? 26 : 60)); return; }
     const a = num(p.n), b = `of ${num(HERO_POOL[p.t])} ${TIER[p.t]}`; x.fillStyle = col;
-    if (!card) { x.font = UI(700)(px); x.fillText(a, W / 2, yy); x.fillStyle = '#fff3d8'; x.font = UI(600)(58); x.fillText(b, W / 2, yy + 76); return; }
+    if (!card) { x.font = UI(700)(px); const wa = x.measureText(a).width, sw = seal ? 184 : 0; x.fillText(a, W / 2 + sw / 2, yy); if (seal) x.drawImage(seal, W / 2 - (wa + sw) / 2, yy - 150, 150, 150); x.fillStyle = '#fff3d8'; x.font = UI(600)(58); x.fillText(b, W / 2, yy + 76); return; }
     x.font = UI(700)(px); const wa = x.measureText(a).width; x.font = UI(600)(50); const wb = x.measureText(b).width, x0 = W / 2 + (seal ? 56 : 0) - (wa + 26 + wb) / 2; x.textAlign = 'left'; x.fillStyle = '#fff3d8'; x.fillText(b, x0 + wa + 26, yy); x.fillStyle = col; x.font = UI(700)(px); x.fillText(a, x0, yy); x.textAlign = 'center';
   };
   if (!card) { number(y + 74, 210); y += 252; }
@@ -66,7 +66,7 @@ export async function drawPlate(h: CHero, shape: Shape = 'card'): Promise<HTMLCa
   x.fillStyle = `${TIER_COLOR[h.rarity]}`; x.fillText(fit(rank, wide, card ? 38 : 42, 30, UI(600)), W / 2, y); y += card ? 42 : 56;
   x.fillStyle = '#e6e0d3'; x.font = UI(500)(card ? 32 : 38); for (const l of facts ? [fit(facts, wide, card ? 36 : 40, 30, UI(500))] : wrap(say, card ? 840 : 900, 2)) { x.fillText(l, W / 2, y); y += card ? 38 : 48; }
   if (card) { number(1290, 114); x.fillStyle = '#ffd98a'; x.font = UI(600)(28); x.fillText('Riftforge, 10,000 heroes and not one more', W / 2, 1117); }
-  else { x.fillStyle = '#ffc247'; x.font = DISPLAY(64); x.fillText('Riftforge', W / 2, 1782); x.fillStyle = '#e6e0d3'; x.font = UI(500)(36); x.fillText('10,000 heroes. Not one more, ever.', W / 2, 1838); }
+  else { x.fillStyle = '#ffc247'; x.font = DISPLAY(64); x.fillText('Riftforge', W / 2, 1802); x.fillStyle = '#e6e0d3'; x.font = UI(500)(36); x.fillText('10,000 heroes. Not one more, ever.', W / 2, 1856); }
   return c;
 }
 

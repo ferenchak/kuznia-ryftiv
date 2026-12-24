@@ -19,7 +19,7 @@ export const titleHTML = (back: boolean) => `<section class="t-hero t53">
   </section>
   <section class="t-all" id="t-all" aria-labelledby="t-ah" tabindex="-1"><div class="t-disc"><canvas role="img" aria-label="Ten thousand lights in five colours, one for each hero: ${HERO_POOL.map((n, i) => `${num(n)} ${TIER[i]}`).reverse().join(', ')}"></canvas></div>
     <div><h2 id="t-ah">Every light is a hero</h2><p>The night the capital fell, the Rift’s heart beat ten thousand times. Each beat kept one person as they were at that moment. No chest will ever hold another.</p>
-      <ul>${HERO_POOL.map((n, i) => `<li style="--c:${TIER_COLOR[i]}"><b>${num(n)}</b> ${TIER[i]}</li>`).reverse().join('')}</ul></div></section>`;
+      <ul>${HERO_POOL.map((n, i) => `<li style="--c:${TIER_COLOR[i]}"><b>${num(n)}</b> ${TIER[i]}</li>`).reverse().join('')}</ul><a class="btn t-day" href="/hero/day" target="_blank" rel="noopener">Find the hero of your birthday</a></div></section>`;
 
 /** Lights on a sunflower's spiral, rarest at the heart: dot k is the k-th rarest of the ten thousand. */
 export function bindTitle(t: HTMLElement) {
