@@ -27,7 +27,7 @@ function deedLines(h: CHero) {
   const d = h.deed ?? {}, L: string[] = []; if (d.musters) L.push(`Took the fire of ${some(d.musters, 'Muster')}.`);
   if (d.rooms) L.push(`Cleared <b>${some(d.rooms, 'hall')}</b>${d.deep ? `, down to floor ${d.deep}` : ''}.`);
   if (d.guards) L.push(`Brought down <b>${some(d.guards, 'guardian')}</b>.`);
-  if (d.duels) L.push(`Won <b>${some(d.duels, 'duel')}</b> in the Oath Ring.`);
+  if (d.duels) L.push(`Won <b>${some(d.duels, 'duel')}</b> in the arena.`);
   return L;
 }
 export function recordHTML(h: CHero) {

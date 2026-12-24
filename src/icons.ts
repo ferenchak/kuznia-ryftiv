@@ -1,9 +1,9 @@
 // The tabs of the game (names, icons) and the small line icons.
-export type Tab = 'rift' | 'home' | 'map' | 'forge' | 'squad' | 'chests' | 'market' | 'book' | 'story' | 'faq' | 'profile' | 'relics';
-export const TABS: Tab[] = ['rift', 'home', 'forge', 'map', 'squad', 'chests', 'market', 'book', 'story', 'faq', 'profile', 'relics'];
+export type Tab = 'rift' | 'home' | 'map' | 'forge' | 'squad' | 'chests' | 'market' | 'book' | 'story' | 'faq' | 'profile' | 'relics' | 'arena';
+export const TABS: Tab[] = ['rift', 'home', 'forge', 'map', 'squad', 'chests', 'market', 'book', 'story', 'faq', 'profile', 'relics', 'arena'];
 // The phone bar holds the core loop; the rest is reached from Home.
 export const PHONE_TABS: Tab[] = ['home', 'forge', 'map', 'squad', 'chests'];
-export const TAB_NAME: Record<Tab, string> = { rift: 'Rift', home: 'Town', map: 'Raids', forge: 'Forge', squad: 'Heroes', chests: 'Temple', market: 'Market', book: 'Book', story: 'Story', faq: 'Help', profile: 'Profile', relics: 'Relic Hall' };
+export const TAB_NAME: Record<Tab, string> = { rift: 'Rift', home: 'Town', map: 'Raids', forge: 'Forge', squad: 'Heroes', chests: 'Temple', market: 'Market', book: 'Book', story: 'Story', faq: 'Help', profile: 'Profile', relics: 'Relic Hall', arena: 'Arena' };
 export const TAB_ICON: Record<Tab, string> = {
   rift: '<path d="M12 3l2 6 6 1-5 4 2 7-5-4-5 4 2-7-5-4 6-1z"/>',
   home: '<path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/>',
@@ -13,6 +13,7 @@ export const TAB_ICON: Record<Tab, string> = {
   forge: '<path d="M4 15h11l3-4H8L6 8H3zM9 15v5m6-5v5M7 20h10"/>',
   squad: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c1-4 4-6 6-6s5 2 6 6M10 20c1-4 4-6 6-6s5 2 6 6"/>',
   chests: '<path d="M3 10h18v10H3zM3 10l2-5h14l2 5M12 13v3"/>',
+  arena: '<path d="M4 4l12 12M20 4L8 16M6 14l4 4M18 14l-4 4"/>',
   relics: '<path d="M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7zM9 12l3-3 3 3-3 3z"/>',
   book: '<path d="M4 4h7v16H4zM13 4h7v16h-7"/>',
   story: '<path d="M6 3h10l3 3v15H6zM9 9h7M9 13h7M9 17h4"/>',

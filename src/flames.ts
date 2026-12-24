@@ -84,7 +84,9 @@ const TITLES: [string, (h: H) => boolean][] = [
   ['Keeper of the oath', h => daysHeld(h) >= 60], ['Hallwalker', h => num(h.deed?.rooms) >= 200], ['Duellist', h => num(h.deed?.duels) >= 10],
   ['First through the gate', h => num(h.deed?.guards) >= 1], ['Fire-bearer', h => flamesOf(h) >= 1],
 ];
-export const titleOf = (h: H) => TITLES.find(([, ok]) => ok(h))?.[0] ?? '';
+/** v55: the one title that is bought, with Laurels, for one hero (arena55.ts) */
+export const LAUREL_TITLE = 'Laurel-bearer';
+export const titleOf = (h: H) => ('id' in h && !!S.ar?.title && S.ar.title === h.id) ? LAUREL_TITLE : TITLES.find(([, ok]) => ok(h))?.[0] ?? '';
 /** What the next title asks, for the card. */
 export function nextTitle(h: H): string {
   const d = h.deed ?? {}, L: [string, number, number, string][] = [['Gatebreaker', num(d.guards), 10, 'guardians'], ['Hallwalker', num(d.rooms), 200, 'halls'], ['Duellist', num(d.duels), 10, 'duel wins'], ['Bane of guardians', num(d.guards), 50, 'guardians'], ['Deepwalker', num(d.rooms), 1000, 'halls'], ['Oath Ring champion', num(d.duels), 50, 'duel wins']];

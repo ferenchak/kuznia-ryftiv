@@ -13,6 +13,7 @@ import { SPOTS } from './pyre';
 import { canShare, copyLink, shareHero } from './share';
 import { sfx } from './sound';
 import { track } from './analytics';
+import { frameOn } from './arena55';
 
 const num = (n: number) => n.toLocaleString('en');
 const some = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
@@ -21,10 +22,10 @@ const SIZE: Record<Shape, [number, number]> = { card: [1122, 1402], story: [1080
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const UI = (w: number) => (p: number) => `${w} ${p}px "Exo 2"`, DISPLAY = (p: number) => `700 ${p}px Almendra`;
 
-export async function drawPlate(h: CHero, shape: Shape = 'card'): Promise<HTMLCanvasElement> {
+export async function drawPlate(h: CHero, shape: Shape = 'card', frame = frameOn()): Promise<HTMLCanvasElement> {
   const [W, H] = SIZE[shape], card = shape === 'card', c = document.createElement('canvas'), x = c.getContext('2d')!; c.width = W; c.height = H;
   const n = flamesOf(h), gold = n >= FLAMES, p = placeOf(h), col = TIER_COLOR[p?.t ?? h.rarity], sealCol = `color-mix(in srgb, ${col} 70%, #fff)`;
-  const [plate, hall, hero, fl, seal] = await Promise.all([card ? load('/img/v52/plate.webp?v=1') : null, load('/img/v52/pyre-tall.webp?v=1'), castImage(h), load('/img/v52/flame.webp?v=1'),
+  const [plate, orn, hall, hero, fl, seal] = await Promise.all([card ? load(frame ? `/img/v55/plate-${frame}.webp?v=1` : '/img/v52/plate.webp?v=1') : null, card && frame ? load(`/img/v55/orn-${frame}.webp?v=1`) : null, load('/img/v52/pyre-tall.webp?v=1'), castImage(h), load('/img/v52/flame.webp?v=1'),
     p ? load(`data:image/svg+xml,${encodeURIComponent(sealSVG(p.t, p.n, 400).replace(/<svg (?![^>]*xmlns)/, '<svg xmlns="http://www.w3.org/2000/svg" ').replace('<svg ', `<svg style="color:${sealCol}" `))}`).catch(() => null) : null,
     document.fonts.load('700 60px Almendra'), ...[500, 600, 700].map(w => document.fonts.load(`${w} 30px "Exo 2"`))]);
   const cut = (t: string, w: number) => { while (x.measureText(t).width > w && t.length > 3) t = t.slice(0, -2).trimEnd() + '\u2026'; return t; };
@@ -39,6 +40,7 @@ export async function drawPlate(h: CHero, shape: Shape = 'card'): Promise<HTMLCa
   const S = SPOTS.tall, hh = card ? 1500 : 1980, hw = hh * hall.width / hall.height, X = W / 2 - hw / 2, Y = Math.min(w0.y, feet - hh * S.feet[1] / 100), fw = hw * 0.16, fh = fw * fl.height / fl.width; x.drawImage(hall, X, Y, hw, hh);
   const back = x.createRadialGradient(W / 2, feet - tall * 0.55, 0, W / 2, feet - tall * 0.55, tall * 0.62); back.addColorStop(0, `${col}66`); back.addColorStop(1, `${col}00`); x.fillStyle = back; x.fillRect(w0.x, w0.y, w0.w, w0.h);
   S.bowls.slice(0, n).forEach(([bx, by]) => { const cx = X + hw * bx / 100, cy = Y + hh * by / 100, g = x.createRadialGradient(cx, cy - fh / 2, 0, cx, cy - fh / 2, fw * 1.3); g.addColorStop(0, '#ff9a2e66'); g.addColorStop(1, '#ff9a2e00'); x.fillStyle = g; x.fillRect(cx - fw * 1.3, cy - fh / 2 - fw * 1.3, fw * 2.6, fw * 2.6); x.drawImage(fl, cx - fw / 2, cy - fh * 0.96, fw, fh); });
+  if (orn) { x.restore(); x.drawImage(orn, 0, 0, W, H); x.save(); x.beginPath(); x.roundRect(w0.x, w0.y, w0.w, w0.h, 44); x.clip(); } // the crest hangs behind the hero
   let th = tall, tw = th * hero.width / hero.height; if (tw > w0.w * 0.96) { th *= w0.w * 0.96 / tw; tw = w0.w * 0.96; }
   x.save(); x.fillStyle = '#000b'; x.filter = 'blur(12px)'; x.beginPath(); x.ellipse(W / 2, feet - 6, tw * 0.36, 24, 0, 0, 7); x.fill(); x.restore();
   x.shadowColor = '#ff9d3a'; x.shadowBlur = n * 9; x.drawImage(hero, W / 2 - tw / 2, feet - th, tw, th); x.shadowBlur = 0;
