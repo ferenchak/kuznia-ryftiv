@@ -14,15 +14,16 @@ export const numberIn = (t: string) => { const s = t.replace(/(\d)[\u00a0\u202f]
 const SENTENCE = /(?<=[.!?]["”’]?)\s+(?=[A-Z“"\d+])/;
 const PAIRS = 'Rune [Hh]acker|Field [Mm]edic|Tunnel [Ss]cout|Rift [Bb]one|Silver [Tt]hread|Tide [Pp]earl', NUMBER = '(\\d[\\d.,]*[kKmM]?)';
 /** The key as a pattern. A hole behind a sign, in front of the "s" of seconds or in front of a counted word only takes a number; a class of two words stays one piece. */
-const pattern = (key: string, to: string) => { const x = key.split(/(\{\d+\})/); return new RegExp(`^${x.map((t, i) => (i % 2 ? (/[+×−]$/.test(x[i - 1]) || (/^[a-z]{1,2}$/.test(x[i + 1]) && i === x.length - 2) || to.includes(`${t.slice(0, -1)}|`) ? NUMBER : `(${PAIRS}|.*?)`) : safe(t))).join('')}$`, 's'); };
+const pattern = (key: string, to: string) => { const count = /^\{0\} of \{1\}$/.test(key), x = key.split(/(\{\d+\})/); return new RegExp(`^${x.map((t, i) => (i % 2 ? (count || /[+×−]$/.test(x[i - 1]) || (/^[a-z]{1,2}$/.test(x[i + 1]) && i === x.length - 2) || to.includes(`${t.slice(0, -1)}|`) ? NUMBER : `(${PAIRS}|.*?)`) : safe(t))).join('')}$`, 's'); };
 /** "Bor, of the Lost Street", "TR-6, the Wall": people keep their names. */
 const PERSON = /^[A-Z][\w'’-]*(?: [A-Z][\w'’-]*){0,2}, (?:the|of the|who|Who|from(?: the)?|with the) (?:[A-Z][\w'’-]*|[a-z]{2,3})(?: (?:[A-Z][\w'’-]*|[a-z]{2,3}))*$/;
 
 export function matcher(lang: string, book: Book) {
   const exact = new Map<string, string>(), low = new Map<string, string>(), byWord = new Map<string, Pat[]>(), any: Pat[] = [], memo = new Map<string, string>(), rules = new Intl.PluralRules(lang), forms = FORMS[lang] ?? ['one', 'other'];
   const pats: { p: Pat; w: string[] }[] = [], often = new Map<string, number>();
-  for (const [key, to] of Object.entries(book)) {
-    if (!to) continue; if (!key.includes('{')) { exact.set(key, to); const l = key.toLowerCase(); if (!low.has(l)) low.set(l, to); continue; }
+  for (const [k0, t0] of Object.entries(book)) {
+    const names = [...new Set(k0.match(/\{[a-z]+\}/g) ?? [])], hole = (t: string) => t.replace(/\{[a-z]+\}/g, n => (names.includes(n) ? `{${90 + names.indexOf(n)}}` : n)); // the letters write {hero}, {gold}
+    const key = names.length ? hole(k0) : k0, to = names.length ? hole(t0) : t0; if (!to || /^\{\d+\}$/.test(key)) continue; if (!key.includes('{')) { exact.set(key, to); const l = key.toLowerCase(); if (!low.has(l)) low.set(l, to); continue; }
     const holes = [...key.matchAll(HOLE)].map(m => +m[1]), bones = key.replace(HOLE, '\u0001'), w = [...new Set((bones.match(/[^\s]*\u0001[^\s]*|[A-Za-z][A-Za-z']*/g) ?? []).filter(x => !x.includes('\u0001')))];
     for (const x of w) often.set(x, (often.get(x) ?? 0) + 1); pats.push({ p: { key, to, holes, size: bones.replace(/[\u0001\s]/g, '').length }, w });
   }
@@ -36,13 +37,14 @@ export function matcher(lang: string, book: Book) {
     const d = DATE.exec(s); if (d) return month(d[1], d[2], d[3]); const wd = WEEKDAY.exec(s); if (wd) return new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(new Date(Date.UTC(2024, 0, 1 + DAYS.split('|').indexOf(wd[1]), 12))) + ` ${wd[2]}`;
     const lo = low.get(s.toLowerCase()); if (lo !== undefined) return /^[a-z]/.test(s) ? lo[0].toLowerCase() + lo.slice(1) : /^[A-Z]/.test(s) ? lo[0].toUpperCase() + lo.slice(1) : lo;
     const dot = /^(.*[A-Za-z%)])([.:!?…])$/s.exec(s), de = dot && exact.get(dot[1]); if (de) return de + dot[2];
-    if (depth > 3) return null;
+    if (depth > 4) return null;
+    const it = /^(?:He|She|It) ([a-z].*)$/s.exec(s); if (it) { const r = exact.get(it[1][0].toUpperCase() + it[1].slice(1)); if (r) return r; } // "He has a scar …" is "Has a scar …" with the hero in front
     const list: Pat[] = []; for (const w of new Set(s.match(WORD) ?? [])) { const l = byWord.get(w); if (l) list.push(...l); } list.push(...any); list.sort((a, b) => b.size - a.size);
     if (PERSON.test(s)) return depth ? s : null;
     let spare: string | null = null, split: string | null | undefined; const cut2 = () => { if (depth >= 3) return null; const l = s.split(SENTENCE); if (l.length < 2) return null; const r = l.map(x => find(x, depth + 1)); return r.every(x => x !== null) ? r.join(' ') : null; };
     for (const p of list) {
       const m = (p.re ??= pattern(p.key, p.to)).exec(s); if (!m) continue;
-      if (p.size < 12 && !/[.!?] /.test(p.key)) { split ??= cut2(); if (split) return split; } // "Blades for hire. Hire" is two texts, not "{0} for {1}"
+      if ((p.size < 12 || /^\{\d+\} \{/.test(p.key)) && !/[.!?] /.test(p.key)) { split ??= cut2(); if (split) return split; } // "Blades for hire. Hire" is two texts, not "{0} for {1}"
       const got: string[] = [], raw: string[] = []; let clean = true, clash = false;
       p.holes.forEach((h, i) => { const v = m[i + 1]; if (raw[h] !== undefined) { if (raw[h] !== v) clash = true; return; } raw[h] = v; const t = v.trim(), r = t ? find(t, depth + 1) : ''; if (r === null) { got[h] = v; if (!named(t)) clean = false; } else got[h] = v.replace(t, () => r.replace(/\{-\|([^}]*)\}/g, (_, f: string) => form('', f.split('|')))); });
       if (clash || (!clean && (spare !== null || p.size < 6))) continue;

@@ -268,5 +268,10 @@
  "{0} Uncommon": "extra",
  "{0} Rare": "extra",
  "{0} Mythic": "extra",
- "{0} Legendary": "extra"
+ "{0} Legendary": "extra",
+ "{0} waits in the last room.": "extra",
+ "Drawn in the first age, before the world kept one record.": "extra",
+ "The old number was {0} {1}, and it is not one of the ten thousand.": "extra",
+ "a relic": "extra",
+ "a Hero chest": "extra"
 }

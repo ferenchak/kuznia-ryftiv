@@ -182,5 +182,12 @@
 "{0} Uncommon",
 "{0} Rare",
 "{0} Mythic",
-"{0} Legendary"
+"{0} Legendary",
+"{0} waits in the last room.",
+"Drawn in the first age, before the world kept one record.",
+"The old number was {0} {1}, and it is not one of the ten thousand.",
+"a relic",
+"a Hero chest",
+"a Gear chest",
+"a Guild key"
 ]

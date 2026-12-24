@@ -1,5 +1,9 @@
 // Joins the translators' files: src/lang/<code>/<part>.json, the same names as in en/. A language is offered in the game once every
 // interface text (ui-…) has a translation; the story parts may follow later and stay English until then.
+// For a translator: take en/<part>.json, write <code>/<part>.json with the same keys and your text as the value (en holds the modules a text
+// comes from there). Every hole {0} of the English text has to be in yours, in any order. Counting: {0|герой|герої|героїв} are the forms
+// one|few|many (uk, pl) or one|other (the rest); {-|…} takes the last number standing in front on the screen, one form more is for the word
+// alone. Names of people, places, guilds and monsters stay as they are. A text left out or empty stays English.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 const HERE = import.meta.dirname, PART = /^(ui|story|sayings)-\d+\.json$/;
