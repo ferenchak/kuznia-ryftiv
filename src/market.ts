@@ -154,7 +154,7 @@ function cues(l: L) {
 function vsLast(l: L) {
   const last = lastSale(l), d = l.price - last;
   if (!d) return '';
-  return `<span class="g17-vs ${d < 0 ? 'lo' : 'hi'}" title="Against the usual price"><i aria-hidden="true">${d < 0 ? '▼' : '▲'}</i>${Math.abs(d).toLocaleString('en')} ${d < 0 ? 'below usual' : 'above usual'}</span>`;
+  return `<span class="g17-vs ${d < 0 ? 'lo' : 'hi'}" title="Against the usual price"><i aria-hidden="true">${d < 0 ? '▼' : '▲'}</i>${Math.abs(d).toLocaleString('en')} ${d < 0 ? 'below' : 'above'}<span class="us47"> usual</span></span>`;
 }
 /** r16: the listing furthest under its usual price, as one featured row above the grid (none if nothing is under). */
 function bestDeal(shown: L[]) {

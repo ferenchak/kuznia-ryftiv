@@ -39,7 +39,7 @@ export async function chestStage(host: HTMLElement, tint: string, kind: keyof ty
   const flat = (w: number, d: number, m: THREE.Material, y: number) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m); o.position.y = y; scene.add(o); return o; };
   const darkT = blot([[0, 'rgba(0,0,0,.95)'], [0.45, 'rgba(0,0,0,.8)'], [0.75, 'rgba(0,0,0,.28)'], [1, 'rgba(0,0,0,0)']]), glowT = blot([[0, '#fff'], [0.35, '#999'], [0.7, '#2a2a2a'], [1, '#000']]);
   const shadeM = new THREE.ShadowMaterial({ opacity: 0.7 }), darkM = new THREE.MeshBasicMaterial({ map: darkT, transparent: true, depthWrite: false }), poolM = new THREE.MeshBasicMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, toneMapped: false });
-  const shade = flat(2 * CW, 2 * CW, shadeM, 0), dark = flat(CW * 1.12, CW * 0.72, darkM, 0.003), pool = flat(CW * 1.45, CW * 1.45, poolM, 0.006); shade.receiveShadow = true;
+  const shade = flat(2 * CW, 1.3 * CW, shadeM, 0), dark = flat(CW * 1.12, CW * 0.72, darkM, 0.003), pool = flat(CW * 1.45, CW * 0.8, poolM, 0.006); shade.position.z = 0.6 * CW; pool.position.z = 0.36 * CW; /* the altar's far edge is just behind the chest */ shade.receiveShadow = true;
 
   // ---------- the light that comes out ----------
   const U = { uT: { value: 0 }, uC: { value: TC }, uP: { value: 0 }, uH: { value: 0 } };
@@ -66,8 +66,8 @@ export async function chestStage(host: HTMLElement, tint: string, kind: keyof ty
   const fit = () => { W = host.clientWidth || 390; H = host.clientHeight || 844; spot = W >= H ? SPOT.wide : SPOT.tall; const w = Math.max(W, H * spot.ar), h = w / spot.ar; P = { w, h, x: (W - w) / 2, y: (H - h) / 2 }; shade.scale.setScalar(spot.r / spot.w); gl.setPixelRatio(crisp(3)); gl.setSize(W, H, false); cam.aspect = W / H; };
   /** e 0: the altar where the picture has it; e 1: the view has sunk, the chest is at the foot of the screen. */
   const aim = () => {
-    const e = down * down * (3 - 2 * down), near = (1 + 0.05 * e) * (1 + 0.05 * Math.min(1, tremble * 8)), x0 = P.x + P.w * spot.x, y0 = P.y + P.h * spot.y, jx = shake > 0 && !still ? Math.sin(T * 71) * 7 * shake : 0, jy = shake > 0 && !still ? Math.cos(T * 63) * 7 * shake : 0;
-    const x = x0 + (W / 2 - x0) * e + jx, y = y0 + (Math.max(y0, H * (W >= H ? 0.93 : 0.7)) - y0) * e + jy, unit = P.w * spot.w / CW * near;
+    const e = down * down * (3 - 2 * down), near = (1 + (W >= H ? -0.24 : 0.05) * e) * (1 + 0.05 * Math.min(1, tremble * 8)), x0 = P.x + P.w * spot.x, y0 = P.y + P.h * spot.y, jx = shake > 0 && !still ? Math.sin(T * 71) * 7 * shake : 0, jy = shake > 0 && !still ? Math.cos(T * 63) * 7 * shake : 0;
+    const x = x0 + (W / 2 - x0) * e + jx, y = y0 + (Math.max(y0, H * (W >= H ? 0.83 : 0.7)) - y0) * e + jy, unit = P.w * spot.w / CW * near;
     cam.fov = 360 / Math.PI * Math.atan(H / 2 / (unit * DIST)); cam.position.set(0, Math.sin(TILT) * DIST, Math.cos(TILT) * DIST); cam.lookAt(0, 0, 0); cam.setViewOffset(W, H, W / 2 - x, H / 2 - y, W, H); cam.updateProjectionMatrix();
     if (pic) { pic.style.transformOrigin = `${spot.x * 100}% ${spot.y * 100}%`; pic.style.transform = `translate(${x - x0}px, ${y - y0}px) scale(${near})`; }
   };
@@ -84,7 +84,7 @@ export async function chestStage(host: HTMLElement, tint: string, kind: keyof ty
     const shut = bMs && !open ? tremble * Math.max(0, Math.sin(now * 0.047)) : 0; hue.copy(HC).lerp(TC, tint01);
     chest.hue(tmp.copy(hue).multiplyScalar(0.85 + 0.5 * leak + 0.5 * Math.min(1, power))); chest.fire(power * 1.1); poolM.color.copy(hue).multiplyScalar((0.1 * leak + 0.34 * Math.min(1.6, power)) * (still ? 1 : 0.94 + 0.06 * Math.sin(T * 21)));
     chest.pose({ dial, gear, lid: lid + shut, bolts, yaw: yaw + (tremble && !still ? Math.sin(now * 0.061) * tremble * 0.25 : 0) });
-    const lift = rise * (open ? 0 : 0.2) + 0, g = chest.group; g.position.set(0, hopY + lift, 0); darkM.opacity = 1 / (1 + 5 * (hopY + lift)); const S = 1 + sq * 0.05; g.scale.set(1 / Math.sqrt(S), S, 1 / Math.sqrt(S));
+    const lift = rise * (open ? 0 : 0.2) + 0, g = chest.group; g.position.set(0, hopY + lift, 0); darkM.opacity = 1 / (1 + 5 * (hopY + lift)); shadeM.opacity = 0.7 / (1 + 7 * (hopY + lift)); poolM.color.multiplyScalar(1 / (1 + 2 * (hopY + lift))); const S = 1 + sq * 0.05; g.scale.set(1 / Math.sqrt(S), S, 1 / Math.sqrt(S));
     const fl = still ? 1 : 0.92 + 0.08 * Math.sin(T * 21); inner.color.copy(hue).lerp(WHITE, 0.25); inner.position.set(0, 0.75 + lift, 0.05); inner.intensity = (leak * 1.4 + power * 5) * fl; front.color.copy(hue); front.position.set(0, 0.7, 1.1); front.intensity = (leak * 1.2 + power * 2.4) * fl;
     U.uT.value = still ? 1 : T; U.uP.value = power * 0.62 * fl * (1 - 0.2 * down); U.uH.value = 0.2 + 0.8 * reach; beam.visible = power > 0.01; beam.lookAt(cam.position.x, beam.position.y, cam.position.z);
     const ru = ringT / 0.75; ring.scale.setScalar(0.5 + 0.72 * Math.min(1, ru) ** 0.6); ringM.opacity = ru < 1 ? 0.8 * (1 - ru) : 0; ring.visible = ru < 1;
