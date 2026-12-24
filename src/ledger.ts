@@ -87,6 +87,11 @@ export const look = () => looking ??= (async () => {
   } catch { return false; } finally { looking = null; tell(); }
 })();
 
+/** What the record says of every number: a line of digits for each rarity (0 asleep, 2 held, 3 ash), or null while it is not known. */
+export async function places(): Promise<string[] | null> {
+  try { const r = await fetch('/api/ledger/places', { signal: wait(9000), cache: 'no-store' }); if (!r.ok) return null; const l = (await r.text()).trim().split('\n'); return l.length === 5 && l.every((x, t) => x.length === SUPPLY[t] && /^[023]+$/.test(x)) ? l : null; } catch { return null; }
+}
+
 /** The hero's place among the ten thousand, or null for one who has none. */
 export const placeOf = (h: Pick<Hero, 'born'>): Place | null => { const p = h.born && rec().places[seat(h.born)]; return p ? { t: h.born!.t, n: h.born!.n, i: p[0], how: p[1] } : null; };
 /** The page that repeats the draw of this number, step by step. */

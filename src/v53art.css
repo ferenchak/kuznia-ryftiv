@@ -11,9 +11,10 @@
 .r53 { --feet: 65dvh; --hh: 51dvh; --side: 40vw; --back: .66; position: relative; width: 100%; height: 100dvh; overflow: hidden; color: #ece3d0; }
 .r53-room { position: absolute; inset: 0; }
 .r53-room img { position: absolute; --ph: max(114dvh, 178vw); height: var(--ph); width: auto; max-width: none; left: 50%; top: calc(var(--feet) - var(--ph) * .85); translate: -50% 0; transition: filter .5s; }
+.r53-room img { -webkit-mask: linear-gradient(#000 80%, #0000 99%); mask: linear-gradient(#000 80%, #0000 99%); }
 .r53-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#07080d80, #07080d00 20%, #07080d00 56%, #07080dd9 70%, #07080d 79%); }
 .r53-shaft { position: absolute; left: 50%; top: 0; width: 88vw; max-width: 760px; height: var(--feet); translate: -50% 0; background: linear-gradient(color-mix(in srgb, var(--sh) 22%, #0000), color-mix(in srgb, var(--sh) 9%, #0000) 70%, #0000); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); -webkit-mask: linear-gradient(90deg, #0000 4%, #000 42% 58%, #0000 96%); mask: linear-gradient(90deg, #0000 4%, #000 42% 58%, #0000 96%); }
-.r53-tag { position: absolute; z-index: 4; top: calc(var(--feet) - 5dvh); display: none; min-height: 44px; min-width: 60px; padding: 0 12px; border: 0; background: none; color: #ddd6c8; font: 500 14px/1.25 var(--ui); text-shadow: 0 0 4px #000, 0 1px 6px #000, 0 0 12px #000; cursor: pointer; } .r53-tag b { display: block; font: 700 16px/1.15 var(--display); color: #fff3d8; } .r53-tag.on { display: block; } .r53-tag.l { left: 0; text-align: left; } .r53-tag.r { right: 0; text-align: right; } .m-r53.chosen .r53-tag { display: none; }
+.r53-tag { position: absolute; z-index: 4; top: calc(var(--feet) - 5dvh); display: none; min-height: 44px; min-width: 60px; padding: 0 12px; border: 0; background: none; color: #ddd6c8; font: 500 14px/1.25 var(--ui); text-shadow: 0 0 4px #000, 0 1px 6px #000, 0 0 12px #000; cursor: pointer; } .r53-tag span { display: block; max-width: 96px; color: #ece3d0; } .r53-tag.r span { margin-left: auto; } .r53-tag b { display: block; font: 700 16px/1.15 var(--display); color: #fff3d8; } .r53-tag.on { display: block; } .r53-tag.l { left: 0; text-align: left; } .r53-tag.r { right: 0; text-align: right; } .m-r53.chosen .r53-tag { display: none; }
 .r53-floor { position: absolute; inset: 0; touch-action: pan-y; }
 .r53-fig { position: absolute; left: 50%; top: var(--feet); width: min(48vw, 380px); height: var(--hh); padding: 0; border: 0; background: none; cursor: pointer; translate: -50% -100%; transform-origin: 50% 100%; transition: transform .46s cubic-bezier(.3,.1,.2,1), filter .46s; -webkit-tap-highlight-color: transparent; }
 .r53-fig > img, .r53-wave img { position: absolute; left: 50%; bottom: 0; height: 100%; width: auto; max-width: none; translate: -50% 0; pointer-events: none; }
@@ -99,19 +100,38 @@ html body .way53.way52 button { min-height: 56px; padding: 6px 12px; } .way53 > 
 
 /* ---------- the ten thousand ---------- */
 .ten53 { position: relative; isolation: isolate; display: grid; gap: 18px; max-width: 1120px; margin: 4px auto 0; padding: 12px 0 28px; }
-.ten53::before { content: ''; position: absolute; z-index: -1; inset: 0 -50vw -40px; background: linear-gradient(#090b12d9, #090b12f2 90px); }
+.ten53::before { content: ''; position: absolute; z-index: -1; inset: 0 -50vw; background: linear-gradient(#090b12d9, #090b12f2 90px); }
 .ten53 h2, .ten53 h3 { margin: 0; font-family: var(--display); letter-spacing: 0; text-transform: none; color: #fff3d8; }
 .ten-say h2 { font-size: clamp(25px, 6.6vw, 38px); line-height: 1.05; text-wrap: balance; } .ten-say p { margin: 8px 0 0; font: 400 16px/1.45 var(--ui); color: #c9c2b4; }
 .ten-who { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; align-items: center; min-height: 158px; } .ten-who h3 { font-size: 25px; line-height: 1.05; margin-bottom: 8px; } .ten-who p { margin: 8px 0 0; font: 400 15px/1.4 var(--ui); color: #c9c2b4; } .ten-who p b { display: block; color: #ffd98a; font-weight: 600; }
 .ten-fig { position: relative; width: 112px; height: 158px; padding: 0; border: 0; cursor: pointer; background: radial-gradient(60% 46% at 50% 56%, color-mix(in srgb, var(--li) 34%, #0000), #0000), radial-gradient(46% 7% at 50% 96%, #000, #0000); } .ten-fig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 .ten-wall canvas { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; }
-.ten-ask { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin: 0; } .ten-ask label { display: grid; gap: 5px; font: 500 14px/1.2 var(--ui); color: #c9c2b4; min-width: 0; }
+.ten-ask { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin: 0; } .ten-ask label { display: grid; gap: 5px; font: 500 14px/1.2 var(--ui); color: #c9c2b4; min-width: 0; }
 .ten-ask :is(input, select) { width: 100%; min-width: 0; height: 48px; padding: 0 10px; border: 1px solid #5b5748; border-radius: 10px; background: #12151f; color: #fff3d8; font: 500 16px/1 var(--ui); } .ten-ask :is(input, select):focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; } .ten-ask .btn { min-height: 48px; }
 .ten-count h3 { font-size: 22px; } .ten-count table { width: 100%; border-collapse: collapse; margin: 8px 0; font: 500 16px/1 var(--ui); font-variant-numeric: tabular-nums; } .ten-count :is(th, td) { padding: 11px 4px; text-align: right; border-bottom: 1px solid #ffffff1c; letter-spacing: 0; text-transform: none; color: #ece3d0; } .ten-count th:first-child { text-align: left; font-weight: 600; } .ten-count tbody th { color: color-mix(in srgb, var(--tc) 70%, #fff); } .ten-count thead th { font-size: 14px; font-weight: 500; color: #aeb6c4; } .ten-count p { margin: 0; font: 400 14px/1.45 var(--ui); color: #aeb6c4; }
 @media (max-width: 899px) { .ten-who { position: sticky; z-index: 2; top: calc(var(--hud-h) + var(--safe-t)); margin: 0 -16px; padding: 8px 16px; background: linear-gradient(#0a0c13 88%, #0a0c1300); } }
 @media (min-width: 900px) {
-  .ten53 { grid-template-columns: 330px minmax(0, 1fr); column-gap: 44px; align-items: start; grid-template-rows: auto auto auto 1fr; } .ten-say { grid-column: 1; } .ten-wall { grid-column: 2; grid-row: 1 / 5; } .ten-who { grid-template-columns: 130px minmax(0, 1fr); } .ten-fig { width: 130px; height: 190px; }
+  .ten53 .ten-look { display: contents; } .ten53 { grid-template-columns: 330px minmax(0, 1fr); column-gap: 44px; align-items: start; grid-template-rows: auto auto auto 1fr; } .ten-say { grid-column: 1; } .ten-wall { grid-column: 2; grid-row: 1 / 5; } .ten-who { grid-template-columns: 130px minmax(0, 1fr); } .ten-fig { width: 130px; height: 190px; }
 }
+
+/* the person, the wall and the questions stand together, so the person stays in sight only as long as the wall does */
+.ten-look { display: grid; gap: 14px; } .ten-wall { position: relative; } .ten-wall canvas { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ten-wall .ten-lens { position: absolute; z-index: 3; left: 0; top: 0; width: 124px; height: 124px; border-radius: 50%; border: 3px solid #d9ae5b; box-shadow: 0 6px 22px #000; pointer-events: none; } .ten-lens[hidden] { display: none; }
+.ten-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font: 500 14px/1.4 var(--ui); color: #c9c2b4; } :where(.ten-key span[class])::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: #eef2fa; } .ten-key .held::before { background: #ffc247; } .ten-key .sleep::before { opacity: .4; } .ten-key .ash::before { background: #33292b; box-shadow: 0 0 0 1px #6b5a5c; } .ten-key .own::before { background: #fff; box-shadow: 0 0 7px 2px #ffe9b0; }
+.ten-step { grid-column: 1 / -1; display: grid; grid-template-columns: 60px 1fr 60px; gap: 10px; } .ten-step .btn { margin: 0; padding: 0; justify-content: center; }
+.ten-who p span { display: block; color: #aeb6c4; }
+/* the thirty: every row is a person to open */
+.thirty53 ol li { display: block; } .thirty53 li button { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; align-items: start; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; } .thirty53 li button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 5px; border-radius: 10px; }
+.thirty53 li i { position: relative; display: block; width: 76px; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: radial-gradient(70% 70% at 50% 40%, #4a3a20, #171a26); border-bottom: 3px solid var(--tc); } .thirty53 li i img { width: 100%; height: 100%; object-fit: cover; }
+.thirty53 li small { display: flex; align-items: center; gap: 8px; } .thirty53 li em { display: block; margin-top: 4px; font: 400 14.5px/1.45 var(--ui); font-style: normal; color: #c9c5bd; } @media (hover: hover) { .thirty53 li button:hover b { color: #ffd98a; } }
+/* the choice of three: what each one brings, with room for it */
+.m-r53 .r53-tag.r53-tag { top: auto; bottom: calc(100dvh - var(--feet) + 1.5dvh); } .r53-panel .r53-line.r53-line { min-height: 0; flex: none; } .r53-line b { color: #fff3d8; font-weight: 600; } .r53-panel .r53-line.own { color: #ffd98a; }
+@media (max-aspect-ratio: 1/1) { .m-r53 .r53 { --feet: 55dvh; --hh: 45dvh; } .r53-panel .r53-say.r53-say { min-height: 0; } }
+@media (max-aspect-ratio: 1/1) and (max-height: 760px) { .m-r53 .r53 { --feet: 45dvh; --hh: 37dvh; } }
+.sh16-act .btn.primary .ec-chip, .sh16-act .btn.primary :is(b, span) { color: #241503; }
+/* first run: the good news stands under the title */
+.hres-stage:has(.hres-heard) { align-content: end; } .hres-stage .hres-heard { position: relative; z-index: 1; margin: -10px 0 0; padding: 0 16px 14px; text-align: center; font: 500 15.5px/1.4 var(--ui); color: #f3e6c8; text-wrap: balance; }
+.hire53 { list-style: none; display: grid; gap: 5px; margin: 10px 0; padding: 0; font: 500 15px/1.4 var(--ui); color: #ece3d0; } .hire53 li { padding-left: 14px; border-left: 3px solid var(--gold); }
 
 /* ---------- the roll: three stand, the rest are listed ---------- */
 .top53 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
@@ -168,8 +188,9 @@ html body .way53.way52 button { min-height: 56px; padding: 6px 12px; } .way53 > 
   .vh16.vh16 > .rm47-scene { left: -24%; right: auto; width: 112%; -webkit-mask: linear-gradient(90deg, #000 66%, #0000 98%); mask: linear-gradient(90deg, #000 66%, #0000 98%); }
   html body .vh16.vh16 > .vh16-ui { left: 54%; right: 14px; width: auto; bottom: 10px; padding: 0; } .vh16-ui > * { max-width: 100%; }
   /* the ten thousand: the person stays on the left, the wall runs on the right */
-  .ten53.ten53 { grid-template-columns: 236px minmax(0, 1fr); column-gap: 20px; align-items: start; grid-template-rows: auto auto auto 1fr; } .ten53 > .ten-say { grid-column: 1 / -1; } .ten53 > .ten-wall { grid-column: 2; grid-row: 2 / 6; } .ten53 .ten-who { margin: 0; padding: 6px 0; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; } .ten53 .ten-fig { width: 84px; height: 140px; } .ten53 .ten-who h3 { font-size: 20px; }
-  .ten53 .ten-ask { grid-template-columns: 1fr 1fr; } .ten53 .ten-ask .btn { grid-column: 1 / -1; min-height: 44px; }
+  .ten53 .ten-look { display: contents; } .ten53 .ten-step { grid-template-columns: 48px 1fr 48px; }
+  .ten53.ten53 { grid-template-columns: 236px minmax(0, 1fr); column-gap: 20px; align-items: start; grid-template-rows: auto auto auto 1fr; } .ten53 > .ten-say { grid-column: 1 / -1; } .ten53 .ten-wall { grid-column: 2; grid-row: 2 / 6; } .ten53 .ten-who { margin: 0; padding: 6px 0; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; } .ten53 .ten-fig { width: 84px; height: 140px; } .ten53 .ten-who h3 { font-size: 20px; }
+  .ten53 .ten-ask { grid-template-columns: 1fr 1fr; } .ten53 .ten-ask .btn { min-height: 44px; }
   html body .m-r53 .r53-act .btn { padding-inline: 10px; font-size: 15px; white-space: nowrap; } .m-r53 .r53-num b { font-size: 34px; margin-right: 4px; } .m-r53 .r53-num small { white-space: nowrap; font-size: 15px; }
   /* hero card and Pyre */
   html body .hc53.hc16 { --sh: calc(100dvh - 64px); grid-template-columns: 236px minmax(0, 1fr); gap: 18px; } .hc53 .hc16-3d span { display: none; } html body .hc53 .hc16-3d { width: 44px; padding: 0; justify-content: center; }
@@ -187,3 +208,14 @@ html body .r53-act .btn.ghost { white-space: nowrap; padding-inline: 14px; }
 /* Gear on an upright phone: the hero gives up a little height, so the first row of the bag stands whole above the dock */
 @media (max-width: 700px) and (orientation: portrait) { .gr.gr .gr-doll { height: clamp(296px, calc(100dvh - 500px), 440px); } .gr-foot .gr-line:first-child:nth-last-child(2) { flex: 1; } }
 @media (max-width: 700px) and (max-height: 720px) and (orientation: portrait) { .gr.gr .gr-doll { height: 272px; } .gr.gr .gr-foot { position: sticky; z-index: 4; bottom: calc(var(--dock-h) + var(--safe-b) + 8px); justify-content: flex-end; pointer-events: none; } .gr-foot > button { pointer-events: auto; } .gr-foot .gr-line { display: none; } }
+/* round 3: nothing under 13 px in the sheets, nothing to tap under 44 px */
+html body .ec-chip.ec-chip small, html body .ec-what.ec-what small, html body .ec-what.ec-what .rd-pay span, html body .wy-tag.wy-tag, html body .gt.mk.mk .g17-top small .g17-vs, html body .gt.mk .g17-vs.g17-vs { font-size: 13px; }
+@media (max-width: 370px) { html body .d31.d31 .dt > span { font-size: 13px; } }
+html body .c16.c16 { min-height: 44px; } html body .ec-link.ec-link { display: inline-flex; align-items: center; min-height: 44px; }
+.sheet16:has(.hire53) .sh16-art, .sh16:has(.hire53) .sh16-art { height: min(300px, 32dvh); min-height: 0; }
+html body .hud.hud .chip { height: 44px; min-width: 44px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .sh16:has(.hire53) .sh16-art { float: left; width: 150px; height: 170px; margin: 0 18px 0 0; } .sh16:has(.hire53) .sh16-body { overflow: hidden; } .sh16:has(.hire53) .sh16-act { clear: both; position: sticky; bottom: -16px; z-index: 2; padding: 8px 0 16px; background: #171c29; }
+  .ten53.ten53 .ten-look > .ten-wall { grid-row: 2; } .ten53 .ten-look > .ten-ask { grid-column: 2; grid-row: 3; } .ten53 .ten-look > .ten-who { grid-row: 2 / 5; } .ten53 > .ten-count { grid-column: 2; grid-row: 4; }
+  .m-r53 .r53-rest { display: none; } .m-r53 .r53-panel .r53-say.r53-say { font-size: 17px; min-height: 0; } .m-r53 .r53-panel .r53-line.r53-line { font-size: 14px; }
+}
