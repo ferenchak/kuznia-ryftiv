@@ -76,9 +76,11 @@ export const musterMark = () => { const m = muster(), n = count(m); return { n, 
 
 export function musterSheet() {
   const m = muster(), seats = seatsOf(m.week), n = count(m), all = n === SEATS, left = 7 - (new Date().getDay() + 6) % 7, taker = m.fire && S.heroes.find(h => h.id === m.fire);
+  // A different hero is named for each open seat where that can be done: the seats fewest can take choose first.
+  const send = new Map<Seat, Hero>(), taken = new Set<string>(); for (const { s, f } of seats.filter((_, i) => !m.seats[i]).map(s => ({ s, f: fitting(m, s) })).sort((a, b) => a.f.length - b.f.length)) { const h = f.find(x => !taken.has(x.id)) ?? f[0]; if (h) { send.set(s, h); taken.add(h.id); } }
   const row = (s: Seat, i: number) => {
     const by = m.seats[i]; if (by) return `<li><div class="ms53 on"><i>${faceImg(by)}</i><span><b>${by.name}</b><small>${s.what}</small></span><em>Seated</em></div></li>`;
-    const f = fitting(m, s)[0], blade = !f && hires().find(o => s.fits(o.hero as Hero));
+    const f = send.get(s), blade = !f && hires().find(o => s.fits(o.hero as Hero));
     return `<li>${f ? `<button class="ms53 can" data-send="${f.id}"><i class="want">${faceImg(f)}</i><span><b>${s.who}</b><small>${s.what}</small></span><em>Send ${shortName(f.name)}</em></button>` : `<div class="ms53"><i class="none" aria-hidden="true"></i><span><b>${s.who}</b><small>${s.what}</small><small>${blade ? 'Nobody at home fits. The Market has one for hire.' : 'Nobody free at home fits right now.'}</small></span></div>`}</li>`;
   };
   const heirs = all && !m.fire ? S.heroes.filter(h => !h.hire).sort((a, b) => (b.fire ?? 0) - (a.fire ?? 0) || G.heroPower(b) - G.heroPower(a)) : [];

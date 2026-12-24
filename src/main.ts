@@ -1687,8 +1687,8 @@ function oddsTable() {
 }
 
 // v27b (owner, 2026-12-15): three chests instead of one.
-//  - Hero chest: heroes only, the rarest. The guardian of floor 3 gives one free; after that five Guild keys
-//    or one Bridge key open it. Draws from the fixed hero pool.
+//  - Hero chest: heroes only, the rarest. The first run brings one free; after that Guild keys (5 to 20, calling.ts)
+//    or one Bridge key open it. v53: three answer, one stays.
 //  - Gear chest: weapons and armour (two pieces). Opened with a Guild key.
 //  - Resource chest: ore, dust, gold, sometimes a Rift Heart or a recipe scroll. Opened with a Guild key.
 // Guild chests won in play are S.chests in total; S.gearCh of them are gear chests, the rest resource chests.

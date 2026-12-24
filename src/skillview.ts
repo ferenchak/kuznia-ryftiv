@@ -60,7 +60,7 @@ export function raiseHTML(h: CHero) {
   return `<section class="rz rz53" style="--tc:${TIER_COLOR[to]}" aria-label="The road to ${TIER[to]}"><h3>The road to ${TIER[to]}</h3>
     <p class="rz-w"><span>Power <b>${was}</b> to <b class="up">${was + gainOf(h)}</b></span><span>Learns <b>${learn.name}</b></span></p>
     <ul class="rz-road">${step(r.halls, c.halls, 'halls', 'Halls cleared')}${step(r.days, c.days, 'days', 'Days in the Rift')}</ul>
-    <p class="rz-n">${q.walked ? `${name} has walked it. No other hero is needed.` : r.halls >= c.halls ? 'One run a day counts as a day.' : `${name} clears halls by going into the Rift. No other hero is used up.`}${h.road?.[0] ? ` Halls from before the count are reckoned from level: ${n(h.road[0])}.` : ''} ${b < to ? `Born ${TIER[b]}, and that never changes.` : ''}</p>
+    <p class="rz-n">${q.walked ? `${name} has walked it. No other hero is needed.` : r.halls >= c.halls ? 'A day counts once at least one hall is cleared.' : `${name} clears halls by going into the Rift. No other hero is used up.`}${h.road?.[0] ? ` Halls from before the count are reckoned from level: ${n(h.road[0])}.` : ''} ${b < to ? `Born ${TIER[b]}, and that never changes.` : ''}</p>
     <button class="btn ${q.ready ? 'primary' : ''}" data-act="raise" ${q.ready ? '' : 'disabled'}>${q.away ? 'Away now' : !q.walked ? 'The road is not walked yet' : q.pay ? `Raise ${name}` : S.gold < c.gold ? 'Not enough gold' : 'Not enough dust'} ${chips({ gold: c.gold, dust: c.dust }, { gold: S.gold, dust: S.dust ?? 0 })}</button></section>`;
 }
 /** Right under the level: what the next rarity brings. A tap goes down to the block that does it. */

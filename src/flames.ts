@@ -69,7 +69,7 @@ export const POOL_ALL = HERO_POOL.reduce((a, b) => a + b, 0);
 export function addDeed(id: string, x: Deed) {
   const h = S.heroes.find(q => q.id === id); if (!h) return; const d = (h.deed ??= {});
   for (const k of ['runs', 'rooms', 'guards', 'duels'] as const) if (x[k]) d[k] = num(d[k]) + x[k]!;
-  if (x.runs && (d.last ?? '') < dayKey()) { d.last = dayKey(); d.days = num(d.days) + 1; }
+  if (x.runs && x.rooms && (d.last ?? '') < dayKey()) { d.last = dayKey(); d.days = num(d.days) + 1; }
   if (x.deep) d.deep = Math.max(num(d.deep), x.deep);
 }
 export const daysHeld = (h: H, now = Date.now()) => Math.max(0, Math.floor((now - (num(h.since) || now)) / 864e5));
