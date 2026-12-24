@@ -13,11 +13,11 @@ import { note } from './chronicle';
 import { track } from './analytics';
 
 /** Guild keys a call costs, by how many this guild has made since v53: every hero called makes the next one a little dearer. */
-export const priceOf = (n: number) => n < 3 ? 5 : n < 6 ? 10 : n < 9 ? 15 : 20;
+export const priceOf = (n: number) => Math.max(4, Math.round((n < 3 ? 5 : n < 6 ? 10 : n < 9 ? 15 : 20) * (1 - 0.02 * (S.talents?.call ?? 0)))); // v55: the Clear call talent, 2% fewer keys a level
 export const heroKeys = () => priceOf(S.called ?? 0);
 /** Three already answered and wait, or a call is paid for and may be made again. */
 export const waiting = () => !!S.call;
-/** Hero chests that can be opened now: gifts, Bridge keys, and Guild keys at the price as it rises. */
+/** Hero chests that can be opened now: gifts and Guild keys at the price as it rises. */
 export function chestsNow() {
   let gk = S.bkeys ?? 0, n = S.called ?? 0, c = (S.hchest ?? 0) + (S.call ? 1 : 0); if (!S.pool.some(x => x > 0)) return c;
   for (n += c + S.keys, c += S.keys; gk >= priceOf(n); n++, c++) gk -= priceOf(n); return c;
@@ -47,7 +47,7 @@ export async function chooseOne(call: Call): Promise<Hero | null> {
     if (!failed(p)) {
       const h = p.t === c.t && p.n === c.ns[i] ? three[i] : heroOf(p.t, p.n); // another device may have been faster: the record's word counts
       if (S.heroes.some(x => x.born?.t === p.t && x.born.n === p.n)) { delete S.call; save(); return null; }
-      S.heroes.push(h); delete S.call; S.pool[p.t] = Math.max(0, Math.min(S.pool[p.t], HERO_POOL[p.t]) - 1); S.hearts++; note('drawn', { name: h.name, born: h.born }, { of: c.ns.length }); save(); return h;
+      S.heroes.push(h); delete S.call; S.pool[p.t] = Math.max(0, Math.min(S.pool[p.t], HERO_POOL[p.t]) - 1); note('drawn', { name: h.name, born: h.born }, { of: c.ns.length }); save(); return h;
     }
     G.toast(p.error, 'warn'); if (!['expired', 'no-call'].includes((p as { code?: string }).code ?? '')) return null; // no-call: a record that never knew it, the key was paid all the same
     S.call = {}; save(); const next = await askThree(); if (!next) return null; c = next.call; // they went back to sleep: three others answer, free of charge

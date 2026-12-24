@@ -182,7 +182,7 @@ async function agree() {
     const old = p.how === 'claim' ? S.heroes.filter(x => x.old && !x.born && x.hid === hidOf(p.t, p.n) && x.old.t === p.t && r.claims?.[x.id]) : [], own = p.nonce ? old.find(x => r.claims![x.id] === p.nonce) : old[0];
     if (own) { seatClaim(own, p); continue; }
     const h = heroOf(p.t, p.n), c = S.call?.c; S.heroes.push(h); back.push(shortName(h.name));
-    if (c && c.t === p.t && c.ns.includes(p.n)) { delete S.call; S.hearts++; } // the choice had reached the record, only its answer was lost
+    if (c && c.t === p.t && c.ns.includes(p.n)) delete S.call; // the choice had reached the record, only its answer was lost
   }
   save(); if (back.length) { G.render(); G.toast(`The record says ${back.length > 1 ? `${back.length} more heroes are` : `${back[0]} is`} yours. ${back.length > 1 ? 'They are' : 'The hero is'} back in the guild.`, 'epic'); } else if (S.heroes.some(h => h.born)) tell();
 }

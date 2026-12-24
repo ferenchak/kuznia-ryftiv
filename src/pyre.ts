@@ -6,7 +6,7 @@ import { G, type CHero } from './ctx';
 import { HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { esc } from './grid';
 import { faceImg } from './avatars';
-import { ashNumbers, FLAME, FLAMES, flameCap, flamesAt, flamesOf, fireFrom, nextFlame, POOL_ALL, toAsh, underOath } from './flames';
+import { ashNumbers, FLAME, FLAMES, flameCap, flamesAt, flamesOf, fireFrom, nextFlame, crownWaits, tenth, POOL_ALL, toAsh, underOath } from './flames';
 import { keepers, refundOf } from './skillview';
 import { sfx } from './sound';
 import { speak } from './voices';
@@ -18,6 +18,10 @@ import { firstAge } from './graves';
 import { openAshBook } from './ashbook';
 import { track } from './analytics';
 import { crisp } from './crisp';
+import { BURN_GLASS, CROWN_GLASS } from './econ55';
+import { glassBalance, spendGlass } from './premium';
+import { chips } from './econ';
+import { openPurse } from './purse55';
 
 const V = '?v=1', ART = '/img/v52/';
 /** Where things stand in the two pictures, in percent of the picture: the dais under the feet, the hero's height, the mouths of the bowls. */
@@ -31,9 +35,9 @@ const num = (n: number) => n.toLocaleString('en');
 const nth = ['first', 'second', 'third', 'fourth', 'fifth'];
 
 /** Five small flames in a row: how many burn, and how many this rarity can carry. */
-export const flameRow = (h: { fire?: number; rarity: number }, all = true) => { const n = flamesOf(h), cap = flameCap(h); return !n && !all ? '' : `<span class="fl52" role="img" aria-label="${n} of ${FLAMES} flames">${Array.from({ length: all ? FLAMES : n }, (_, i) => `<i class="${i < n ? 'on' : i < cap ? '' : 'shut'}"></i>`).join('')}</span>`; };
+export const flameRow = (h: { fire?: number; rarity: number; crown?: boolean }, all = true) => { const n = flamesOf(h), cap = flameCap(h); return !n && !all ? '' : `<span class="fl52" role="img" aria-label="${n} of ${FLAMES} flames">${Array.from({ length: all ? FLAMES : n }, (_, i) => `<i class="${i < n ? 'on' : i < cap ? '' : 'shut'}"></i>`).join('')}</span>`; };
 /** Behind the hero on the card: the flames it carries, standing in an arc. */
-export const flameArc = (h: { fire?: number; rarity: number }) => { const n = flamesOf(h); return n ? `<span class="arc52 n${n}" aria-hidden="true">${Array.from({ length: n }, () => `<img src="${ART}flame.webp${V}" alt="">`).join('')}</span>` : ''; };
+export const flameArc = (h: { fire?: number; rarity: number; crown?: boolean }) => { const n = flamesOf(h); return n ? `<span class="arc52 n${n}" aria-hidden="true">${Array.from({ length: n }, () => `<img src="${ART}flame.webp${V}" alt="">`).join('')}</span>` : ''; };
 export const pyrePictures = () => [`${ART}pyre-${innerWidth >= innerHeight ? 'wide' : 'tall'}.webp${V}`, `${ART}flame.webp${V}`];
 
 const canGive = (h: CHero, heir: CHero, keep: Set<string>) => h.id !== heir.id && !keep.has(h.id) && !G.listed(h.id) && !G.onExped(h.id) && !underOath(h);
@@ -42,7 +46,7 @@ const canTake = (h: CHero) => !h.hire && !G.onExped(h.id) && !G.listed(h.id);
 
 /** For the "Get stronger" list: enough spare heroes to light a flame right now. */
 export function flameReady(h: CHero) {
-  const n = nextFlame(h); if (!n || !canTake(h)) return null; const have = givers(h).filter(o => o.rarity <= 1).reduce((a, o) => a + fireFrom(h, o), 0);
+  const n = nextFlame(h); if (!n || !canTake(h) || crownWaits(h)) return null; const have = givers(h).filter(o => o.rarity <= 1).reduce((a, o) => a + fireFrom(h, o), 0);
   return have >= n.at - (h.fire ?? 0) ? { nth: nth[n.n], gain: FLAME[n.n].pow } : null;
 }
 export function openPyre(heirId?: string) {
@@ -81,19 +85,29 @@ export function openPyre(heirId?: string) {
       panel.querySelectorAll<HTMLButtonElement>('[data-heir]').forEach(b => b.onclick = () => { heir = S.heroes.find(h => h.id === b.dataset.heir)!; choosing = false; sel = new Set(); sfx('tap'); stage(); draw(); panel.querySelector<HTMLElement>('[data-pick], button')?.focus({ preventScroll: true }); });
       panel.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true }); return;
     }
-    const pool = givers(heir), mine = pool.filter(h => sel.has(h.id)), add = mine.reduce((a, h) => a + fireFrom(heir, h), 0), after = flamesAt(have + add, heir.rarity), lights = after - flamesOf(heir);
+    if (crownWaits(heir)) { // v55: all the fire is there; the fifth flame itself takes Minisol
+      const poor = glassBalance() < CROWN_GLASS;
+      panel.innerHTML = `<div class="py-h"><h3>${name}</h3>${flameRow(heir)}<button class="btn sm" data-choose>Change</button></div>
+        <p class="py-goal">The fifth flame is ready: <b>${FLAME[4].name}</b> ${FLAME[4].text} <span>+${FLAME[4].pow} power</span></p>
+        <p class="py-n">${poor ? `It takes ${CROWN_GLASS} Minisol to light, and you have ${num(glassBalance())}. The fire waits for as long as you need.` : `It takes ${CROWN_GLASS} Minisol to light, and it burns for good.`}</p>
+        <div class="py-act"><button class="btn primary big" data-crown>${poor ? 'Get Minisol' : 'Light the fifth flame'}${poor ? '' : chips({ glass: CROWN_GLASS })}</button></div>`;
+      panel.querySelector<HTMLButtonElement>('[data-choose]')!.onclick = () => { choosing = true; sfx('tap'); draw(); };
+      panel.querySelector<HTMLButtonElement>('[data-crown]')!.onclick = () => { if (poor) { close(); setTimeout(() => openPurse('minisol'), 220); return; } void crown(); }; return;
+    }
+    const pool = givers(heir), mine = pool.filter(h => sel.has(h.id)), add = tenth(mine.reduce((a, h) => a + fireFrom(heir, h), 0)), after = flamesAt(have + add, heir.rarity, heir.crown), lights = after - flamesOf(heir);
     const oath = S.heroes.filter(h => h !== heir && underOath(h)).length, span = next ? next.at - next.from : 1, pct = next ? (have - next.from) / span * 100 : 100, pct2 = next ? Math.min(100, (have + add - next.from) / span * 100) : 100;
-    const need = next ? next.at - have : 0, numbered = mine.filter(h => h.born).length, easy = pool.filter(h => h.rarity <= 2), can = easy.reduce((a, h) => a + fireFrom(heir, h), 0) >= need, dear = [...mine].sort((a, b) => b.rarity - a.rarity)[0];
+    const need = next ? tenth(next.at - have) : 0, fee = mine.reduce((a, h) => a + BURN_GLASS[h.rarity], 0), poor = fee > glassBalance(), numbered = mine.filter(h => h.born).length, easy = pool.filter(h => h.rarity <= 2), can = easy.reduce((a, h) => a + fireFrom(heir, h), 0) >= need, dear = [...mine].sort((a, b) => b.rarity - a.rarity)[0];
     const who = mine.find(h => h.id === lastPick) ?? mine[mine.length - 1], words = who ? `<blockquote class="py-last">\u201c${esc(lastWords(who))}\u201d <cite>${esc(fullName(who))}</cite>${mine.filter(h => gaveWord(h.born)).map(h => `<p class="py-word">You gave your word: never ${esc(fullName(h))}.</p>`).join('')}</blockquote>` : '';
     panel.innerHTML = `<div class="py-h"><h3>${name}</h3>${flameRow(heir)}<button class="btn sm" data-choose>Change</button></div>
       ${next ? `<p class="py-goal">Next flame: <b>${FLAME[next.n].name}</b> ${mine.length ? '' : FLAME[next.n].text} <span>+${FLAME[next.n].pow} power</span></p>
         <div class="py-bar" role="img" aria-label="${have - next.from} of ${span} fire to the ${nth[next.n]} flame"><i style="width:${pct2}%"></i><b style="width:${pct}%"></b></div>
-        <p class="py-n">${add ? (lights ? `${lights > 1 ? `${lights} flames light` : `The ${nth[next.n]} flame lights`}${after < flameCap(heir) ? '' : `. ${name} then carries all a ${TIER[heir.rarity]} hero can`}.` : `${num(need - add)} fire still to go after this.`) : pool.length ? `Burn heroes to give ${name} their fire. ${num(need)} more lights the ${nth[next.n]} flame.` : `${num(need)} fire to the ${nth[next.n]} flame.`}</p>`
+        <p class="py-n">${add ? (lights ? `${lights > 1 ? `${lights} flames light` : `The ${nth[next.n]} flame lights`}${after < flameCap(heir) ? '' : `. ${name} then carries all a ${TIER[heir.rarity]} hero can`}.` : `${num(tenth(need - add))} fire still to go after this.`) : pool.length ? `Burn heroes to give ${name} their fire. ${num(need)} more lights the ${nth[next.n]} flame.` : `${num(need)} fire to the ${nth[next.n]} flame.`}</p>`
       : `<p class="py-goal">${flamesOf(heir) >= FLAMES ? `${name} is Eternal. No hero can carry more.` : `${name} carries all the fire a ${TIER[heir.rarity]} hero can. Raise ${name} to ${TIER[heir.rarity + 1]} to make room for the ${nth[flamesOf(heir)]} flame.`}</p>`}
       ${next && pool.length ? `<div class="py-h2">${words || '<h4>Who burns</h4>'}${pool.length > 1 && (can || mine.length) ? `<button class="btn sm ghost" data-fill>${add >= need || !can ? 'Clear' : 'Enough for a flame'}</button>` : ''}</div>
         <div class="py-row" role="group" aria-label="Who burns">${pool.map(h => { const f = fireFrom(heir, h), twin = !!heir.hid && heir.hid === h.hid; return `<button data-pick="${h.id}" aria-pressed="${sel.has(h.id)}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${esc(fullName(h))}, ${TIER[h.rarity]}, level ${h.lvl ?? 1}, gives ${f} fire${twin ? `, another ${esc(shortName(h.name))}, so the fire counts twice` : ''}"><span>${faceImg(h)}</span><b>${esc(shortName(h.name))}</b><small class="by">${esc(personFor(h)?.byname || (h.born ? `Number ${num(h.born.n)}` : firstAge(h) ? 'First age' : 'Founder'))}</small><small class="r">${TIER[h.rarity]}</small><small>${f} fire${twin ? ', twice' : ''}</small></button>`; }).join('')}</div>`
       : next ? `<p class="py-n">Nobody here can burn. Your three strongest are safe${oath ? `, and so ${oath === 1 ? 'is the one' : `are the ${oath}`} under oath` : ''}. New heroes come out of the Hero chest.</p>` : ''}
-      ${next ? `<div class="py-act">${pool.length ? `<button class="btn big ${mine.length ? 'primary' : ''}" data-burn ${mine.length ? '' : 'disabled'}>${mine.length ? `Burn ${mine.length === 1 ? shortName(mine[0].name) : `${mine.length} heroes`} for ${add} fire` : 'Pick who burns'}</button>` : '<button class="btn primary big" data-temple>Go to the Temple</button>'}</div>
+      ${fee ? `<p class="py-n py-fee${poor ? ' no' : ''}">${poor ? `A fire this rare also takes ${fee} Minisol, and you have ${num(glassBalance())}. Tap the button to see how to get more.` : `A fire this rare also takes ${fee} Minisol. You have ${num(glassBalance())}.`}</p>` : ''}
+      ${next ? `<div class="py-act">${pool.length ? `<button class="btn big ${mine.length ? 'primary' : ''}" data-burn ${mine.length ? '' : 'disabled'}>${mine.length ? `Burn ${mine.length === 1 ? shortName(mine[0].name) : `${mine.length} heroes`} for ${add} fire${fee ? chips({ glass: fee }, { glass: glassBalance() }) : ''}` : 'Pick who burns'}</button>` : '<button class="btn primary big" data-temple>Go to the Temple</button>'}</div>
       <p class="py-ash ${mine.length ? 'now' : ''}">${mine.length ? `Gone for good. ${numbered ? `${numbered === 1 ? 'One number' : `${numbered} numbers`} of the ${num(POOL_ALL)} ${numbered === 1 ? 'goes' : 'go'} quiet for ever.` : `${mine.length === 1 ? 'This hero has' : 'They have'} no number, so the ${num(POOL_ALL)} stay as they are.`} Gear and half of their training stay.` : ashNumbers() ? `Your guild has let ${num(ashNumbers())} of the ${num(POOL_ALL)} go quiet. No chest will ever bring ${ashNumbers() === 1 ? 'that one' : 'them'} back.` : 'Each number is one beat of the night the capital fell. Here a beat goes quiet, and whoever stands on the dais carries its fire.'}</p>` : `<div class="py-act">${flamesOf(heir) >= FLAMES ? '<button class="btn primary big" data-plate>Show this hero</button>' : `<button class="btn primary big" data-raise>Raise ${name}</button>`}</div>`}`;
     panel.querySelector<HTMLButtonElement>('[data-plate]')?.addEventListener('click', () => void import('./plate53').then(x => x.savePlate(heir)));
     panel.querySelector<HTMLButtonElement>('[data-raise]')?.addEventListener('click', () => { const id = heir.id; close(); setTimeout(() => { dispatchEvent(new CustomEvent('rf-hero', { detail: id })); setTimeout(() => document.querySelector('.sh16-hero .rz')?.scrollIntoView({ block: 'center' }), 60); }, 240); });
@@ -105,6 +119,7 @@ export function openPyre(heirId?: string) {
     panel.querySelector<HTMLButtonElement>('[data-temple]')?.addEventListener('click', () => { close(); setTimeout(() => G.go('chests'), 220); });
     panel.querySelector<HTMLButtonElement>('[data-burn]')?.addEventListener('click', e => {
       const b = e.currentTarget as HTMLButtonElement;
+      if (poor) { close(); setTimeout(() => openPurse('minisol'), 220); return; }
       // a Mythic or a Legendary is named, and its second tap counts only after a breath
       if (!armed) { armed = true; ready = performance.now() + (dear.rarity >= 3 ? 900 : 250); b.classList.add('sure'); b.innerHTML = dear.rarity >= 3 ? `Burn ${esc(shortName(dear.name))}, a ${TIER[dear.rarity]}? Tap again` : 'Tap again, gone for good'; sfx('alert'); return; }
       if (performance.now() < ready) return;
@@ -112,11 +127,19 @@ export function openPyre(heirId?: string) {
     });
   };
 
+  /** v55: the fifth flame, paid in Minisol. Saved before the show, like every burning. */
+  async function crown() {
+    if (busy || !crownWaits(heir) || !spendGlass(CROWN_GLASS, 'fifth_flame')) return; busy = true; heir.crown = true; G.save(); track('fifth_flame', {});
+    note('flame', { name: fullName(heir), born: heir.born }, { flame: FLAME[4].name }); sfx('epic');
+    panel.innerHTML = `<div class="py-done"><h3>${esc(shortName(heir.name))} is Eternal</h3><p><b>${FLAME[4].name}.</b> ${FLAME[4].text} Power ${num(G.heroPower(heir))}.</p><div class="py-act"><button class="btn primary big" data-on>Continue</button></div></div>`;
+    if (!reduced()) { const f = $('.py-hero').getBoundingClientRect(), q = m.querySelector('.b4')?.getBoundingClientRect(); if (q) await fx.shoot({ x: f.left + f.width / 2, y: f.top + f.height * 0.38 }, { x: q.left, y: q.top - innerHeight * 0.03 }); }
+    stage(FLAMES); busy = false; const on = panel.querySelector<HTMLButtonElement>('[data-on]')!; on.onclick = () => { sfx('tap'); draw(); refocus('[data-plate], [data-choose]'); }; on.focus({ preventScroll: true });
+  }
   async function burn(list: CHero[]) {
     // Everything is checked and saved before the show: closing the page halfway through changes nothing.
-    const now = givers(heir), gone = list.filter(h => now.includes(h)); if (busy || !gone.length || gone.length !== list.length) { sel.clear(); draw(); return; }
-    busy = true; const was = flamesOf(heir), add = gone.reduce((a, h) => a + fireFrom(heir, h), 0), back = refundOf(gone), faces = [...panel.querySelectorAll<HTMLElement>('[data-pick][aria-pressed="true"] img')].map(x => ({ img: x as HTMLImageElement, r: x.getBoundingClientRect() }));
-    heir.fire = Number(heir.fire ?? 0) + add; if (heir.keep === false) delete heir.keep; /* whoever carries fire is under oath again */ toAsh(gone, heir); const ids = new Set(gone.map(h => h.id)); S.heroes = S.heroes.filter(h => !ids.has(h.id)); S.gold += Math.round(back.gold); S.dust = (S.dust ?? 0) + Math.round(back.dust); G.save(); sel.clear();
+    const now = givers(heir), gone = list.filter(h => now.includes(h)); const fee = gone.reduce((a, h) => a + BURN_GLASS[h.rarity], 0); if (busy || !gone.length || gone.length !== list.length || (fee && !spendGlass(fee, 'pyre_burn'))) { sel.clear(); draw(); return; }
+    busy = true; const was = flamesOf(heir), add = tenth(gone.reduce((a, h) => a + fireFrom(heir, h), 0)), back = refundOf(gone), faces = [...panel.querySelectorAll<HTMLElement>('[data-pick][aria-pressed="true"] img')].map(x => ({ img: x as HTMLImageElement, r: x.getBoundingClientRect() }));
+    heir.fire = tenth(Number(heir.fire ?? 0) + add); if (heir.keep === false) delete heir.keep; /* whoever carries fire is under oath again */ toAsh(gone, heir); const ids = new Set(gone.map(h => h.id)); S.heroes = S.heroes.filter(h => !ids.has(h.id)); S.gold += Math.round(back.gold); S.dust = (S.dust ?? 0) + Math.round(back.dust); G.save(); sel.clear();
     const lit = flamesOf(heir); track('heroes_burned', { n: gone.length, fire: add, flames: lit });
     for (const h of gone) note('burned', { name: fullName(h), born: h.born }, { heir: fullName(heir) }); if (lit > was) note('flame', { name: fullName(heir), born: heir.born }, { flame: FLAME[lit - 1].name });
     panel.inert = true; panel.classList.add('gone'); sfx('gate');
@@ -128,7 +151,7 @@ export function openPyre(heirId?: string) {
     }
     const one = gone.length === 1, tail = one ? fullName(gone[0]) : crowd(gone), sad = gone.map(g => FRIEND[g.hid ?? '']?.hid).find(f => f && f !== heir.hid && S.heroes.some(h => h.hid === f)) ?? (gone.some(g => FRIEND[g.hid ?? '']?.hid === heir.hid) ? heir.hid : undefined);
     panel.innerHTML = `<div class="py-done"><h3>${lit >= FLAMES && was < FLAMES ? `${esc(shortName(heir.name))} is Eternal` : lit > was ? `${lit - was > 1 ? `${lit - was} flames light` : `The ${nth[lit - 1]} flame lights`}` : `${add} fire taken in`}</h3>
-      <p>${lit > was ? `<b>${FLAME[lit - 1].name}.</b> ${FLAME[lit - 1].text} Power ${num(G.heroPower(heir))}.` : (n => n ? `${num(n.at - (heir.fire ?? 0))} fire to the ${nth[n.n]} flame.` : '')(nextFlame(heir))}</p>
+      <p>${lit > was ? `<b>${FLAME[lit - 1].name}.</b> ${FLAME[lit - 1].text} Power ${num(G.heroPower(heir))}.` : (n => n ? `${num(tenth(n.at - (heir.fire ?? 0)))} fire to the ${nth[n.n]} flame.` : '')(crownWaits(heir) ? null : nextFlame(heir))}${crownWaits(heir) ? 'All the fire for the fifth flame is here. Light it when you are ready.' : ''}</p>
       ${sad && MOURN[sad] ? `<blockquote class="py-last">\u201c${esc(MOURN[sad])}\u201d <cite>${esc(shortName(HEROES.find(h => h.id === sad)!.name))}, in your guild</cite></blockquote>` : ''}<p class="py-kin">${esc(shortName(heir.name))} now carries the fire of ${esc(tail)}. ${one ? 'The name stands' : 'All the names stand'} in the book of ash. ${back.gold ? `${num(Math.round(back.gold))} gold and ${num(Math.round(back.dust))} dust came back from training.` : ''}</p>
       <div class="py-act"><button class="btn primary big" data-on>Continue</button></div></div>`;
     panel.inert = false; panel.classList.remove('gone'); busy = false; const on = panel.querySelector<HTMLButtonElement>('[data-on]')!; on.onclick = () => { sfx('tap'); draw(); refocus('[data-pick], [data-plate], [data-raise], [data-temple]'); }; on.focus({ preventScroll: true });

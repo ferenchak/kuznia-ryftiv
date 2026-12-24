@@ -1,5 +1,6 @@
 // The raid map (The Marches): sending the squad to a rift, the event on the road, the guardian's fight and the haul.
 // The raid itself lives in the save (S.raid). main.ts's clock decides when it stops, and hands over its helpers once in raidInit.
+import { countRaid, raidLine, raidPay } from './econ55';
 import { works } from './posts';
 import { faceImg } from './avatars';
 import { track } from './analytics';
@@ -76,7 +77,8 @@ function riftSheet(x: Rift) {
     <div class="sheet-body">
       <small class="kicker meta"><span>${x.minPower ? `Needs ${x.minPower} power` : 'Starter rift'}</span><span>${x.seconds}&nbsp;s raid</span></small>
       <h2>${x.name}</h2><p class="lore">${x.lore}</p>
-      ${here || locked ? `<div class="drops">${x.els.map(e => `<span class="drop">${matImg(e)}<small>${ELEMENTS[e].name}</small></span>`).join('')}</div>` : waysHTML(x.id, d.top3(), sealed, { ore: [baseOre(p), baseOre(p) + 2], r: { gold: Math.round(33 + x.minPower / 5), dust: 8 }, best: 'A relic every other raid. Beat the guardian for the full haul.' }, [`${Math.round(roadMs(x, false) / 1000)}\u00a0s`, `${Math.round(roadMs(x, true) / 1000)}\u00a0s`])}
+      ${here || locked ? `<div class="drops">${x.els.map(e => `<span class="drop">${matImg(e)}<small>${ELEMENTS[e].name}</small></span>`).join('')}</div>` : waysHTML(x.id, d.top3(), sealed, { ore: [Math.max(1, Math.round(baseOre(p) * raidPay())), Math.max(1, Math.round((baseOre(p) + 2) * raidPay()))], r: { gold: Math.round((33 + x.minPower / 5) * raidPay()), dust: Math.round(8 * raidPay()) }, best: 'A relic every other raid. Beat the guardian for the full haul.' }, [`${Math.round(roadMs(x, false) / 1000)}\u00a0s`, `${Math.round(roadMs(x, true) / 1000)}\u00a0s`])}
+      ${here || locked ? '' : `<p class="ec-fine rd-pay">${raidLine()}</p>`}
       <p class="guardian-line">Guardian: <b>${GUARDIANS[x.id]?.name ?? 'unknown'}</b>. You fight it near the end of the raid. ${S.flags[`won-${x.id}`] ? 'One win in four leaves a chest.' : 'The first win always leaves a chest.'}</p>
       <div class="squadrow">${squad}<span class="sp">Squad power, your three strongest heroes <b>${p}</b></span></div>
       ${ally ? `<p class="allyname">Travelling with ${ally.guild}, led by ${ally.lead}</p>` : ''}
@@ -93,9 +95,9 @@ export function startRaid(id: string) {
   const x = RIFTS.find(r => r.id === id)!;
   const way = sealed && !sealedUsed(id) && canOpen(id, d.top3()), total = roadMs(x, way); if (way) spendSealed(id); sealed = false;
   const ev = dealRoad(x.id); // v53: a mark left on the road may come back (road.ts)
-  S.raid = { sealed: way || undefined, squad: d.top3().map(h => h.id), rift: x.id, ends: Date.now() + total, total, power: d.squadPower(), mods: { loot: 0, gold: 0, rare: 0 },
+  S.raid = { pay: raidPay(), sealed: way || undefined, squad: d.top3().map(h => h.id), rift: x.id, ends: Date.now() + total, total, power: d.squadPower(), mods: { loot: 0, gold: 0, rare: 0 },
     ev: { id: ev, at: 0.3 + rnd() * 0.15, done: false }, fight: { at: 0.72 + rnd() * 0.1, done: false }, log: [`The squad heads into ${x.name}: ${d.top3().map(h => h.name).join(', ')}.`] };
-  openRift = x.id; save(); d.render(); d.buzz(30); sfx('go'); track('raid_started', { rift: x.id, sealed: way });
+  countRaid(); openRift = x.id; save(); d.render(); d.buzz(30); sfx('go'); track('raid_started', { rift: x.id, sealed: way });
 }
 
 export function showEncounter() {
@@ -137,7 +139,7 @@ function applyEffect(e: Effect, ally?: number) {
 export function loot() {
   const r = S.raid; if (!r || Date.now() < r.ends) return;
   const rift = RIFTS.find(x => x.id === r.rift)!;
-  const n = Math.max(1, 3 + Math.floor(r.power / 40) + r.mods.loot - (r.wound ? 1 : 0));
+  const pay = r.pay ?? 1, n = Math.max(1, Math.round((3 + Math.floor(r.power / 40) + r.mods.loot - (r.wound ? 1 : 0)) * pay));
   const got: [El, Rarity][] = [];
   for (let i = 0; i < n; i++) { const rar = d.oreRarity(rift.boost); const el = pick(rift.els); d.addMat(el, rar); got.push([el, rar]); }
   for (let i = 0; i < r.mods.rare; i++) { const el = pick(rift.els); const rar: Rarity = rnd() < 0.25 ? 2 : 1; d.addMat(el, rar); got.push([el, rar]); }
@@ -147,8 +149,8 @@ export function loot() {
     if (hidden.length) { const x = pick(hidden); S.scrolls.push(x.key); scroll = x.name; }
   }
   const rk = 1 + 0.08 * talent('raid'); // v16: the Sure roads talent
-  const gold = Math.round((10 + Math.floor(rnd() * 15) + r.mods.gold) * rk); S.gold += gold;
-  const dust = Math.round((5 + Math.floor(rnd() * 6)) * rk); S.dust = (S.dust ?? 0) + dust;
+  const gold = Math.round((10 + Math.floor(rnd() * 15) + r.mods.gold) * rk * pay); S.gold += gold;
+  const dust = Math.round((5 + Math.floor(rnd() * 6)) * rk * pay); S.dust = (S.dust ?? 0) + dust;
   const prize = r.sealed ? givePrize(rift.id, S.heroes.filter(h => (r.squad ?? []).includes(h.id))) : '';
   const shared = r.ally !== undefined;
   const relic = rnd() < 0.5 ? grantRelics([rollRelic(2 + Math.floor(r.power / 40))])[0] : undefined; // v20: raids are where relics hide

@@ -18,6 +18,7 @@ export interface RsModel {
   canRaise: boolean;
   /** p10 r5: the other run modes (Deep run, Endless), as a quiet row above Start instead of rail buttons */
   modes?: RsSide[];
+  /** v55: how the next run pays, in one sentence */ pay?: string;
   start: { afford: boolean; cost: number; wait: string };
   left: RsSide[]; right: RsSide[];
 }
@@ -66,7 +67,7 @@ function go(m: RsModel, f: RsFloor, d: RsDeps) {
   const bolt = `<span class="rs-cost">${d.bolt}${m.start.cost}</span>`;
   if (f.locked) return `<button class="btn secondary big rs-start lk" id="rs-start" aria-disabled="true" aria-label="Locked. ${esc(f.lock)}">${d.svg(d.lock, 20)}Locked</button>`;
   if (m.first) return `<button class="btn primary big rs-start" id="rs-start" aria-label="Start. The first run is free">Start<small>First run is free</small></button>`;
-  if (m.start.afford) return `<button class="btn primary big rs-start" id="rs-start" aria-label="Start. Costs ${m.start.cost} energy">Start${bolt}</button>`;
+  if (m.start.afford) return `<button class="btn primary big rs-start" id="rs-start" aria-label="Start. Costs ${m.start.cost} energy">Start${bolt}</button>${m.pay ? `<p class="rs-pay">${m.pay}</p>` : ''}`;
   return `<button class="btn secondary big rs-start wait" id="rs-start" aria-label="Not enough energy: ${m.start.cost} in ${m.start.wait}. Refill">Refill<small>${m.start.cost} energy in ${m.start.wait}</small></button>`;
 }
 /** v47: the tunnels are seen through the arches of a photographed hall (its openings are cut out), so they have real stone around them */

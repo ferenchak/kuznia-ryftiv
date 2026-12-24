@@ -80,9 +80,9 @@ export function marketView() {
   // The two things sold for real money sit in one compact row, so the first listings show above the fold on a phone.
   const keyAct = capLeft <= 0 ? 'All 10 bought' : S.wallet ? `${DEVNET_KEY_PRICE} devnet SOL` : 'Connect wallet';
   const chev = G.svg('<path d="M9 5l7 7-7 7"/>', 16);
-  const keyTile = `<button class="mk16-pr key" id="buykey-chain" ${capLeft <= 0 ? 'disabled' : ''} aria-label="Bridge key, ${DEVNET_KEY_PRICE} devnet SOL. ${capLeft <= 0 ? 'You bought all 10' : S.wallet ? 'Buy one' : 'Connect a wallet to buy one'}">
-    <span class="mk16-pi"><img class="g16-item" src="/img/v44/r-bridge.webp?v=1" alt=""></span>
-    <span class="mk16-pt"><b>Bridge key</b><small class="act">${capLeft > 0 ? '<i class="sol-ic" aria-hidden="true"></i>' : ''}${keyAct}</small></span>${chev}</button>`;
+  const keyTile = `<button class="mk16-pr key" id="buykey-chain" ${capLeft <= 0 ? 'disabled' : ''} aria-label="Hero chest, ${DEVNET_KEY_PRICE} devnet SOL. ${capLeft <= 0 ? 'You bought all 10' : S.wallet ? 'Buy one' : 'Connect a wallet to buy one'}">
+    <span class="mk16-pi"><img class="g16-item" src="/img/v44/chest-hero-s.webp?v=1" alt=""></span>
+    <span class="mk16-pt"><b>Hero chest</b><small class="act">${capLeft > 0 ? '<i class="sol-ic" aria-hidden="true"></i>' : ''}${keyAct}</small></span>${chev}</button>`;
   const pk = premium && typeof premium.premiumSheet === 'function';
   const bal = pk && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;
   const glassTile = pk ? `<button class="mk16-pr glass" id="mk-glass" aria-label="Minisol, you have ${bal}. Buy more">
@@ -93,7 +93,7 @@ export function marketView() {
   const nf = nFilters();
   const floor = shown.length ? Math.min(...shown.map(l => l.price)) : 0;
   const deal = F.mode === 'browse' && !keysOnly ? bestDeal(shown) : null; // stands on its own above the grid, so the grid leaves it out
-  const info = F.mode === 'browse' ? `<button class="g17-info" id="mk-info" aria-haspopup="dialog" aria-label="About Bridge keys and devnet SOL">${G.svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', 20)}</button>` : '';
+  const info = F.mode === 'browse' ? `<button class="g17-info" id="mk-info" aria-haspopup="dialog" aria-label="About Hero chests and devnet SOL">${G.svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', 20)}</button>` : '';
   return `<div class="vhead mk16-head"><h1>Market</h1>
     <div class="mk16-mode g17-mode">${info}${segHTML('mkm', [['browse', 'Buy'], ['sell', `Sell${mine ? ` <i class="mk16-n">${mine}</i>` : ''}`]], F.mode, 'Buy or sell')}</div></div>
   <section class="mk16">
@@ -102,7 +102,7 @@ export function marketView() {
       ${keysOnly ? '' : `<button class="mk16-fbtn ${nf ? 'on' : ''}" id="mk-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>`}</div>
     ${keysOnly ? '' : `<p class="mk16-stats" aria-live="polite"><span>${shown.length} ${F.mode === 'browse' ? 'listed' : shown.length === 1 ? 'item' : 'items'}</span>${shown.length ? `<span>From ${coin(floor)}</span>` : ''}${nf ? '<button class="mk16-clear" id="mk-clear">Clear filters</button>' : ''}</p>`}
     ${F.mode === 'browse' && !keysOnly ? dealHTML(deal) : ''}
-    ${keysOnly ? `<p class="g16-empty">Bridge keys are sold above. Guild keys are bound to you and are never listed.</p>`
+    ${keysOnly ? `<p class="g16-empty">Hero chests are sold above. Guild keys are bound to you and are never listed.</p>`
       : gridHTML(shown.filter(l => l.id !== deal?.id).map(F.mode === 'browse' ? browseTile : sellTile), F.mode === 'browse' ? 'Listings' : 'Your listings and things to sell',
         F.mode === 'browse' ? (all.length ? 'Nothing matches these filters.' : 'Everything was taken today. New ones come tomorrow.') : 'Nothing to sell yet. Gear nobody wears can be sold. Heroes are never sold: a hero leaves a guild only through the Pyre.')}
     ${F.mode === 'sell' && (S.trades ?? []).length ? `<details class="mk16-trades"><summary>Your trades</summary>${S.trades!.slice(0, 8).map(t => `<p>${esc(t.text)}</p>`).join('')}</details>` : ''}
@@ -212,7 +212,7 @@ export async function listForSale(ref: string, price: number) {
 /** The devnet notes, one tap away from the key row instead of two lines above the listings. */
 function devnetSheet() {
   sheet('info', () => `${closeBtn()}<div class="sh16-body"><h2>Devnet keys</h2>
-    <p class="sh16-line">This is a test build on Solana devnet. A Bridge key costs ${DEVNET_KEY_PRICE} devnet SOL, which is free test money: no real SOL is ever charged.</p>
+    <p class="sh16-line">This is a test build on Solana devnet. A Hero chest costs ${DEVNET_KEY_PRICE} devnet SOL, which is free test money: no real SOL is ever charged.</p>
     <p class="sh16-line">You have bought ${G.S.keysBought} of ${KEY_LIMIT_PER_WALLET}. Each wallet can buy up to ${KEY_LIMIT_PER_WALLET}.</p>
     <div class="sh16-act"><a class="btn" href="https://faucet.solana.com" target="_blank" rel="noopener">Get devnet SOL</a></div></div>`, () => {});
 }

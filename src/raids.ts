@@ -1,6 +1,7 @@
 // v16 raids you send and forget: pick heroes, pick a rift, go. They come back with ore, gold and dust.
 // The Raid Gate's level sets how many can be out at once (1, 2 at level 3, 3 at level 6, 4 at level 9).
 // Guardian raids with road events stay on the Raids map; this sheet links there.
+import { countRaid, raidLine, raidPay } from './econ55';
 import { works } from './posts';
 import { faceImg } from './avatars';
 import { grantRelics, rollRelic } from './relics';
@@ -16,7 +17,7 @@ import { S as SAVE, pick, rnd } from './state';
 
 export const raidMs = (riftId: string, sealed = false) => { const x = RIFTS.find(r => r.id === riftId)!; return Math.round(x.seconds * 20_000 * (sealed ? SEALED_TIME : 1) * (1 - 0.04 * works('gate'))); };
 /** What the open road brings a squad of this power. */
-const haul = (riftId: string, power: number) => { const x = RIFTS.find(r => r.id === riftId)!, k = 1 + 0.08 * talent('raid'); return { ore: Math.min(10, 2 + Math.floor(power / 30)), gold: Math.round((20 + x.minPower / 3 + Math.min(power / 2, 100 + power / 6)) * k), dust: Math.round((5 + power / 15) * k) }; };
+const haul = (riftId: string, power: number, pay = 1) => { const x = RIFTS.find(r => r.id === riftId)!, k = 1 + 0.08 * talent('raid'); return { ore: Math.max(1, Math.round(Math.min(10, 2 + Math.floor(power / 30)) * pay)), gold: Math.round((20 + x.minPower / 3 + Math.min(power / 2, 100 + power / 6)) * k * pay), dust: Math.round((5 + power / 15) * k * pay) }; };
 const qraids = () => (cx().S().qraids ??= []);
 export const slots = () => raidSlots(works('gate'));
 export const onRaid = (heroId: string) => (cx().S().qraids ?? []).some(r => r.heroes.includes(heroId));
@@ -31,14 +32,14 @@ export function sendRaid(riftId: string, heroIds: string[], sealed = false) {
   const power = hs.reduce((a, h) => a + cx().heroPower(h), 0);
   if (power < x.minPower) return null;
   if (sealed) { if (sealedUsed(x.id) || !canOpen(x.id, hs)) return null; spendSealed(x.id); }
-  const r: QRaid = { id: Math.random().toString(36).slice(2, 8), rift: x.id, heroes: hs.map(h => h.id), power, starts: Date.now(), ends: Date.now() + raidMs(x.id, sealed), sealed: sealed || undefined, ...(rnd() < 1 / 3 ? { ev: dealRoad(x.id) } : {}) };
-  qraids().push(r); cx().save(); sfx('go'); track('raid_started', { rift: x.id, quick: true, heroes: hs.length, sealed });
+  const r: QRaid = { id: Math.random().toString(36).slice(2, 8), rift: x.id, heroes: hs.map(h => h.id), power, starts: Date.now(), ends: Date.now() + raidMs(x.id, sealed), pay: raidPay(), sealed: sealed || undefined, ...(rnd() < 1 / 3 ? { ev: dealRoad(x.id) } : {}) };
+  countRaid(); qraids().push(r); cx().save(); sfx('go'); track('raid_started', { rift: x.id, quick: true, heroes: hs.length, sealed });
   return r;
 }
 /** Collects one finished raid. Returns a short line of what it brought. */
 export function collectRaid(id: string): { text: string; gains: Gain[] } | null {
   const S = cx().S(), r = qraids().find(q => q.id === id); if (!r || Date.now() < r.ends || waits(r)) return null;
-  const x = RIFTS.find(q => q.id === r.rift)!, h = haul(r.rift, r.power), n = Math.max(1, h.ore + (r.got?.ore ?? 0)), gold = h.gold + (r.got?.gold ?? 0), dust = h.dust;
+  const x = RIFTS.find(q => q.id === r.rift)!, h = haul(r.rift, r.power, r.pay ?? 1), n = Math.max(1, h.ore + (r.got?.ore ?? 0)), gold = h.gold + (r.got?.gold ?? 0), dust = h.dust;
   const best: Rarity[] = [];
   for (let i = 0; i < n; i++) { const el = x.els[Math.floor(Math.random() * x.els.length)] as El, rr = cx().oreRarity(x.boost); cx().addMat(el, rr); best.push(rr); }
   for (let i = 0; i < (r.got?.rare ?? 0); i++) { const rr: Rarity = rnd() < .25 ? 2 : 1; cx().addMat(pick(x.els) as El, rr); best.push(rr); }
@@ -97,13 +98,13 @@ export function openRaidSend(heroId?: string) {
       return `<li><button role="radio" aria-checked="${on}" class="rd-rift ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-rr="${x.id}" ${lock ? 'aria-disabled="true"' : ''}>
         <span class="rd-els" aria-hidden="true">${x.els.map(e => cx().matImg(e as El)).join('')}</span><span class="ec-what"><b>${x.name}</b><small>${lock ? `Needs power ${x.minPower}` : fmtLeft(raidMs(x.id))}</small>${lock ? '' : (q => `<small class="rd-pay"><i class="coin"></i>${q.gold}<span>${q.ore} ore</span></small>`)(haul(x.id, p))}${wants && x.els.includes(wants) ? '<small class="rd-keep">For the Keep</small>' : ''}${lock ? '' : wayTag(x.id, squad())}</span></button></li>`; }).join('')}</ul>`;
     if (sealed && (sealedUsed(pickR) || !canOpen(pickR, squad()))) sealed = false;
-    const hl = haul(pickR, p);
+    const hl = haul(pickR, p, raidPay());
     const ways = pickH.length && p >= rift.minPower ? waysHTML(pickR, squad(), sealed, { ore: [hl.ore, hl.ore], r: { gold: hl.gold, dust: hl.dust }, best: 'Now and then a relic too. More power brings more.' }, [fmtLeft(raidMs(pickR)), fmtLeft(raidMs(pickR, true))]) : '';
     const why = !pickH.length ? 'Pick a hero' : p < rift.minPower ? `Needs power ${rift.minPower}` : '';
     return `<div class="ec-body">
       ${out.length ? `<ul class="ec-rows rd-list">${running}</ul>` : ''}
       ${canSend ? `<h3 class="rd-h">Heroes <small>${pickH.length}/3, power ${p}</small></h3>${heroes}
-        <h3 class="rd-h">Rift</h3>${rifts}${ways}
+        <h3 class="rd-h">Rift</h3>${rifts}${ways}<p class="ec-fine rd-pay">${raidLine()}</p>
         <button class="btn primary big rd-go" data-send ${why ? 'disabled' : ''}>${why || `Send to ${rift.name}`}<small>${why ? '' : `${fmtLeft(raidMs(rift.id, sealed))}, they go alone`}</small></button>`
         : `<p class="ec-line">${n === 1 ? 'Your one raid is out' : `All ${n} raids are out`}.${n < 4 ? ` Raid Gate level ${3 * n} lets one more go.` : ''}</p>`}
       ${expedRow()}

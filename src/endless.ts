@@ -1,5 +1,6 @@
 // v43: Endless. The waves themselves are in rift.ts (o.endless) and rooms.ts (waveKind, hallOf); this file keeps the
 // guild's best wave and the week's ladder: nine prizes, each paid once a week when a run gets that far.
+import { winGlass } from './season';
 import './v43.css';
 import { cx } from './econ';
 import type { El } from './data';
@@ -21,7 +22,7 @@ export const LADDER: Prize[] = [
   hero(40),
   { at: 60, name: '200 dust', pic: '/img/v44/r-dust.webp?v=1', give: () => dust(200) },
   { at: 80, name: '2 Guild keys', pic: '/img/v44/r-key.webp?v=1', give: () => { S.bkeys = (S.bkeys ?? 0) + 2; } },
-  { at: 100, name: 'Rift Heart', pic: '/img/v44/r-heart.webp?v=1', give: () => { S.hearts++; } },
+  { at: 100, name: '40 Minisol', pic: '/img/v44/r-minisol.webp?v=1', give: () => winGlass(40) },
   hero(120),
 ];
 /** The guild's Endless record. `top` and `got` belong to the week in `week` (main.ts holdState keeps that). */

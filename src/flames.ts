@@ -16,7 +16,7 @@ import { keepQuiet } from './night';
 
 export interface Deed { /** v53: fires it got from a full Muster */ musters?: number; /** v53: days it went into the Rift, and the last of them */ days?: number; last?: string; runs?: number; rooms?: number; guards?: number; duels?: number; deep?: number }
 export interface Born { t: Tier; n: number }
-type H = Pick<Hero, 'id' | 'rarity' | 'hid' | 'name' | 'serial' | 'src' | 'fire' | 'deed' | 'kin' | 'since' | 'from' | 'born' | 'old' | 'keep' | 'lvl' | 'cls' | 'b0' | 'road' | 'hire'>;
+type H = Pick<Hero, 'crown' | 'id' | 'rarity' | 'hid' | 'name' | 'serial' | 'src' | 'fire' | 'deed' | 'kin' | 'since' | 'from' | 'born' | 'old' | 'keep' | 'lvl' | 'cls' | 'b0' | 'road' | 'hire'>;
 const num = (x: unknown) => Number.isFinite(x) ? Math.max(0, Number(x)) : 0;
 
 // ---------- fire and flames ----------
@@ -37,13 +37,18 @@ export const FLAME = [
 ];
 /** How many flames this rarity can carry. */
 export const flameCap = (h: { rarity: number }) => Math.min(FLAMES, h.rarity + 1);
-export const flamesAt = (fire: number, rarity: number) => Math.min(flameCap({ rarity }), AT.filter(n => fire >= n).length);
-export const flamesOf = (h: { fire?: number; rarity: number }) => flamesAt(num(h.fire), h.rarity);
-export const flamePower = (h: { fire?: number; rarity: number }) => FLAME.slice(0, flamesOf(h)).reduce((a, f) => a + f.pow, 0);
+export const flamesAt = (fire: number, rarity: number, crown = false) => Math.min(flameCap({ rarity }), crown ? FLAMES : FLAMES - 1, AT.filter(n => fire >= n).length);
+type Lit = { fire?: number; rarity: number; crown?: boolean };
+export const flamesOf = (h: Lit) => flamesAt(num(h.fire), h.rarity, h.crown);
+/** v55: all the fire is there and the hero can carry it, but the fifth flame has not been lit (pyre.ts, for Minisol). */
+export const crownWaits = (h: Lit) => !h.crown && h.rarity >= 4 && num(h.fire) >= FULL;
+/** Fire with one decimal: the Deep fire talent adds a few hundredths of a hero. */
+export const tenth = (n: number) => Math.round(n * 10) / 10;
+export const flamePower = (h: Lit) => FLAME.slice(0, flamesOf(h)).reduce((a, f) => a + f.pow, 0);
 /** Fire the next flame starts from and the fire it is lit at; null when the hero carries all it can. */
-export const nextFlame = (h: { fire?: number; rarity: number }) => { const n = flamesOf(h); return n >= flameCap(h) ? null : { n, from: n ? AT[n - 1] : 0, at: AT[n] }; };
-/** What burning `o` for `heir` gives: its own worth, twice for a copy, and all the fire it already carried. */
-export const fireFrom = (heir: { hid?: string }, o: { rarity: number; hid?: string; fire?: number }) => FIRE[o.rarity] * (heir.hid && heir.hid === o.hid ? 2 : 1) + num(o.fire);
+export const nextFlame = (h: Lit) => { const n = flamesOf(h); return n >= flameCap(h) ? null : { n, from: n ? AT[n - 1] : 0, at: AT[n] }; };
+/** What burning `o` for `heir` gives: its own worth, twice for a copy, 3% more for each level of Deep fire, and all the fire it already carried. */
+export const fireFrom = (heir: { hid?: string }, o: { rarity: number; hid?: string; fire?: number }) => tenth(FIRE[o.rarity] * (heir.hid && heir.hid === o.hid ? 2 : 1) * (1 + 0.03 * num(S.talents?.fire)) + num(o.fire));
 
 // ---------- under oath ----------
 /** Never burned, fused or used up until the player lifts it. Legends, numbered Mythic and Legendary heroes and whoever carries fire start under it. */
@@ -125,7 +130,7 @@ export function originOf(h: H) {
 // A save pasted by hand may hold anything in the new fields: they are set right once, here.
 if (S.ash) S.ash = { n: num(S.ash.n), nums: Array.from({ length: 5 }, (_, i) => num(S.ash!.nums?.[i])) };
 for (const h of S.heroes) {
-  if (h.fire !== undefined) h.fire = Math.round(num(h.fire)); if (h.kin && !(Array.isArray(h.kin) && h.kin.every(k => HEROES.some(d => d.id === k)))) delete h.kin;
+  if (h.fire !== undefined) h.fire = Math.round(num(h.fire) * 10) / 10; if (h.kin && !(Array.isArray(h.kin) && h.kin.every(k => HEROES.some(d => d.id === k)))) delete h.kin;
   if (h.born && !(HERO_POOL[h.born.t] && Number.isFinite(h.born.n))) delete h.born; if (h.deed && typeof h.deed !== 'object') delete h.deed; if (h.since !== undefined && !num(h.since)) delete h.since; if (h.keep !== undefined && typeof h.keep !== 'boolean') delete h.keep;
 }
 for (const h of S.heroes) { if (!h.since) { h.since = Date.now(); h.from = 'old'; } if (!h.born && h.src === 'pool' && num(h.serial)) h.born = { t: h.rarity, n: h.serial! }; }
