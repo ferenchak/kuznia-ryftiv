@@ -1,0 +1,12 @@
+<!doctype html><title>foe views</title><style>body{margin:0;background:#8a8f98}canvas{display:block}</style><script type="module">
+// Five straight views of one figure at rest on one sheet of 3 x 2 squares: front, left, back / right, top, and a three-quarter
+// look. ?a=<art>&cell=512, &depth=1 gives the distance instead. paint.py lays the painted sheet back on the figure.
+import * as THREE from 'three'; import { loadFoes } from '/src/foes3d.ts'; import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search), C = +(q.get('cell') ?? 512), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(C * 3, C * 2); document.body.append(r.domElement); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.2;
+const s = new THREE.Scene(); s.background = new THREE.Color(0x8a8f98); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .5;
+s.add(new THREE.HemisphereLight(0xffffff, 0x8a8078, 2.6)); const head = new THREE.DirectionalLight(0xffffff, 1.6); s.add(head, head.target);
+const kit = await loadFoes(), p = kit.prop(+q.get('a'), new THREE.Color(0xa050ff)), m = new THREE.Mesh(p.geo, p.mat); s.add(m); p.geo.computeBoundingBox(); const b = p.geo.boundingBox, c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), R = Math.max(z.x, z.y, z.z) * .54;
+const cam = new THREE.OrthographicCamera(-R, R, R, -R, .01, 50), V = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0], [0, 1, 0], [.62, .62, .75]]; r.setScissorTest(true);
+V.forEach((v, i) => { cam.up.set(0, i === 4 ? 0 : 1, i === 4 ? -1 : 0); cam.position.copy(c).addScaledVector(new THREE.Vector3(...v), 10); cam.lookAt(c); head.position.copy(cam.position).add(new THREE.Vector3(0, 6, 0)); head.target.position.copy(c); const x = i % 3 * C, y = (1 - Math.floor(i / 3)) * C; r.setViewport(x, y, C, C); r.setScissor(x, y, C, C); r.render(s, cam); });
+window.READY = JSON.stringify({ a: +q.get('a'), c: c.toArray(), R });
+</script>
