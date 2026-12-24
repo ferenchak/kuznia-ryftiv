@@ -8,10 +8,11 @@
 import { S, type Hero } from './state';
 import { HERO_POOL, HEROES, shortName, TIER, type Tier } from './data';
 import { isLegend } from './legends';
+import { reportAsh } from './ledger';
 
 export interface Deed { runs?: number; rooms?: number; guards?: number; duels?: number; deep?: number }
 export interface Born { t: Tier; n: number }
-type H = Pick<Hero, 'id' | 'rarity' | 'hid' | 'name' | 'serial' | 'src' | 'fire' | 'deed' | 'kin' | 'since' | 'from' | 'born' | 'keep' | 'lvl' | 'cls'>;
+type H = Pick<Hero, 'id' | 'rarity' | 'hid' | 'name' | 'serial' | 'src' | 'fire' | 'deed' | 'kin' | 'since' | 'from' | 'born' | 'old' | 'keep' | 'lvl' | 'cls'>;
 const num = (x: unknown) => Number.isFinite(x) ? Math.max(0, Number(x)) : 0;
 
 // ---------- fire and flames ----------
@@ -50,6 +51,7 @@ export const passFire = (gone: H[], heir: H) => { const f = gone.reduce((a, h) =
 export function toAsh(gone: H[], heir?: H) {
   const a = (S.ash ??= { n: 0, nums: [0, 0, 0, 0, 0] });
   for (const h of gone) { a.n++; if (h.born) a.nums[h.born.t] = num(a.nums[h.born.t]) + 1; }
+  reportAsh(gone, heir);
   if (!heir) return;
   const d = (heir.deed ??= {});
   for (const h of gone) {
@@ -99,6 +101,7 @@ export function snapshot(now = Date.now()) {
 
 /** Where the hero came from, in one sentence. */
 export function originOf(h: H) {
+  if (h.old && !h.born) return `Drawn in the first age, before the world kept one record. The old number was ${TIER[h.old.t]} ${h.old.n.toLocaleString('en')}, and it is not one of the ten thousand.`;
   const day = h.since ? new Date(h.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   if (h.born) return `${h.from === 'old' ? 'Drawn from a Hero chest' : `Drawn from a Hero chest on ${day}`} as number ${h.born.n.toLocaleString('en')} of ${HERO_POOL[h.born.t].toLocaleString('en')} ${TIER[h.born.t]} heroes${h.rarity > h.born.t ? `, and raised to ${TIER[h.rarity]} in this guild` : ''}.`;
   return h.from === 'old' ? `In the guild since before ${day}, when its records began.` : h.src === 'market' ? `Joined from the market on ${day}.` : `Joined the guild on ${day}.`;

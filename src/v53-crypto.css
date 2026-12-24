@@ -1,0 +1,14 @@
+/* v53: the devnet record in the game. Quiet on purpose: a table, plain words, one gold button. */
+.vh53-count { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #fff3d8; font: 600 16px/1.2 var(--ui); font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px #000, 0 0 14px #000c; text-decoration: underline; text-decoration-color: #ffc24799; text-underline-offset: 5px; cursor: pointer; }
+.vh53-count:hover { color: #ffc247; }
+.vh53-count:focus-visible, .rc53 :focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 8px; }
+.rc53 { display: grid; gap: 10px; justify-items: start; } .rc53 > * { margin: 0; } .rc53 p { margin: 0; max-width: 62ch; font: 400 15px/1.5 var(--ui); color: #cfd5e6; }
+.rc53 h3 { margin: 12px 0 0; font: 700 20px/1.2 var(--display); color: #fff3d8; text-transform: none; letter-spacing: 0; background: none; -webkit-text-fill-color: currentColor; filter: none; }
+.rc53 .rc53-l { font-size: 17px; color: #ece3d0; }
+.rc53 table { width: 100%; border-collapse: collapse; font: 500 15px/1 var(--ui); font-variant-numeric: tabular-nums; } .rc53 th, .rc53 td { padding: 10px 0; text-align: right; border-bottom: 1px solid #ffffff1a; color: #e8ebf1; } .rc53 th:first-child { text-align: left; } .rc53 thead th { color: #aab2c2; font-weight: 500; font-size: 14px; } .rc53 tbody th { color: var(--tc); font-weight: 600; }
+.rc53-old { display: grid; gap: 10px; justify-items: start; width: 100%; } .rc53-old .btn { margin: 0; }
+.rc53-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; width: 100%; }
+.rc53-row button { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border: 2px solid #ffffff1f; border-radius: 12px; background: #0d1119; color: #ece3d0; cursor: pointer; } .rc53-row img { width: 56px; height: 56px; object-fit: contain; }
+.rc53-row b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/1.2 var(--ui); } .rc53-row small { font: 500 13px/1.2 var(--ui); color: var(--tc); } .rc53-row [aria-pressed="true"] { border-color: #ffc247; background: #2a2112; } .rc53-row :disabled { opacity: .55; cursor: default; }
+.rc53 .rc53-s { font-size: 14px; color: #aab2c2; } .rc53 .rc53-won { color: #ffd98a; } .rc53 .rc53-m:empty { display: none; } .rc53 .rc53-m { color: #ffc247; } .rc53-c { color: #fff3d8; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rc53 .rc53-bad { padding: 12px 14px; border-left: 4px solid #ff5d73; background: #3a1219; color: #ffd9de; }

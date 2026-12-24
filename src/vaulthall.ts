@@ -8,6 +8,8 @@ import { HERO_POOL, KEY_LIMIT_PER_WALLET, TIER, TIER_COLOR, TOTAL_KEYS } from '.
 import { sfx } from './sound';
 import { closeBtn, sheet } from './grid';
 import { roomPicture } from './rooms47';
+import { onWorld } from './ledger';
+import { countLine, recordSheet } from './recordsheet';
 
 // v28 (owner 2026-12-15): the Temple holds one chest, the same for everyone: the Hero chest. It draws a hero of any
 // tier (Common, Uncommon, Rare, Mythic, Legendary) by what is left in the fixed public pool of 10,000, so the odds are
@@ -45,7 +47,7 @@ export function vaultView() {
       <div id="chestart" class="vh47-chest ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? 'Open the Hero chest' : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button></div></div>
       <canvas class="vh16-motes" aria-hidden="true"></canvas><span class="vh47-dusk" aria-hidden="true"></span></div>
     <h1 id="vh16-t" class="vh16-title">Temple of Keys</h1>
-    <div class="vh16-ui">
+    <div class="vh16-ui"><button class="vh53-count" id="vh-count">${countLine()}</button>
       <div class="vh46-name"><b>Hero chest${n ? ` ×${n}` : ''}</b>${infoHTML()}</div>
       ${n && !free && !S.keys ? `<p class="vh16-why has"><img src="/img/v44/r-key.webp?v=1" alt="" width="26" height="26">${gk} keys, ${HERO_KEYS} open a chest.</p>` : ''}
       ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">Open the Hero chest<small>${free ? `A gift, ${free} waiting` : S.keys > 0 ? `Uses a Bridge key, ${S.keys} left` : `Uses ${HERO_KEYS} of your ${gk} Guild keys`}</small></button></div>`
@@ -129,6 +131,7 @@ export function bindVault(app: HTMLElement) {
   hall.querySelector<HTMLElement>('#vh-tap')?.addEventListener('click', () => { const b = document.getElementById('open'); if (b) { b.click(); return; } sfx('thump');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) hall.querySelector<HTMLElement>('.vh16-ui .btn.big')?.animate([0, -5, 4, -3, 2, 0].map(x => ({ translate: `${x}px 0` })), { duration: 320 }); // the chest is part of the room: the button that says what is missing answers
     hall.querySelector<HTMLElement>('.vh16-why')?.animate([{ background: '#5a3a18' }, { background: '#141824e0' }], { duration: 900 }); });
+  document.getElementById('vh-count')?.addEventListener('click', () => { sfx('tap'); recordSheet(); });
   document.getElementById('vh-keys')?.addEventListener('click', () => { sfx('tap'); keySheet(); });
   const info = document.getElementById('vh-info'), box = info?.parentElement;
   const show = (on: boolean) => { box?.classList.toggle('open', on); info?.setAttribute('aria-expanded', String(on)); };
@@ -142,3 +145,6 @@ export function bindVault(app: HTMLElement) {
   hall.addEventListener('pointerdown', e => { if (box && !box.contains(e.target as Node)) show(false); });
   document.getElementById('vh-odds')?.addEventListener('click', () => { sfx('tap'); info?.focus(); show(false); oddsSheet(); });
 }
+
+// The count is read from the record while the Temple is open: only its line changes, never the page.
+onWorld(() => { const b = document.getElementById('vh-count'); if (b) b.textContent = countLine(); });
