@@ -354,7 +354,7 @@ const bDef = (id: BId) => BUILDINGS.find(b => b.id === id)!;
 const builders = () => (bl('keep') >= 5 ? 2 : 1);
 const building = (id: BId) => S.builds!.find(b => b.id === id);
 // v16: Rift charges became energy (energy.ts): cap 20 plus the Wardtower, 5 a delve, 1 back every 12 minutes.
-const fmtTime = (ms: number) => { const s = Math.ceil(ms / 1000); return s >= 3600 ? `${Math.floor(s / 3600)}\u00a0h ${Math.ceil((s % 3600) / 60)}\u00a0min` : s >= 60 ? `${Math.floor(s / 60)}\u00a0min${s % 60 ? ` ${s % 60}\u00a0s` : ''}` : `${s}\u00a0s`; };
+const fmtTime = (ms: number) => { const s = Math.ceil(ms / 1000); return s >= 3600 ? `${Math.floor(Math.ceil(s / 60) / 60)}\u00a0h ${Math.ceil(s / 60) % 60}\u00a0min` : s >= 60 ? `${Math.floor(s / 60)}\u00a0min${s % 60 ? ` ${s % 60}\u00a0s` : ''}` : `${s}\u00a0s`; };
 // Ore a level needs: n pieces of the building's element at that rarity or better.
 function oreHave(el: El, r: Rarity) { let n = 0; for (let x = r; x <= 3; x++) n += S.mats[`${el}:${x}`] ?? 0; return n; }
 function takeOre(el: El, r: Rarity, n: number) { for (let x = r; x <= 3 && n > 0; x++) { const k = `${el}:${x}`, t = Math.min(n, S.mats[k] ?? 0); S.mats[k] = (S.mats[k] ?? 0) - t; if (!S.mats[k]) delete S.mats[k]; n -= t; } }

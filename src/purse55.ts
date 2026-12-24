@@ -51,7 +51,7 @@ const pic = (r: Res, s: number, cls = '') => resIcon(r === 'laurels' ? 'laurel' 
 /** The chips of the top bar. `shown` is the gold still on screen while it counts up. */
 export function purseHTML(tab: string, shown = S.gold) {
   return (PLACE[tab] ?? ['energy', 'gold', 'dust', 'key']).filter(known).slice(0, 4).map(r => r === 'energy' ? energyPill()
-    : `<button class="chip p55 ${r}" data-info="${r}" aria-label="${have(r).toLocaleString('en')} ${NAME[r]}">${pic(r, 24)}<b${r === 'gold' ? ' id="gold"' : ''}>${fmtN(r === 'gold' ? shown : have(r))}</b></button>`).join('');
+    : `<button class="chip p55 p-${r}" data-info="${r}" aria-label="${have(r).toLocaleString('en')} ${NAME[r]}">${pic(r, 24)}<b${r === 'gold' ? ' id="gold"' : ''}>${fmtN(r === 'gold' ? shown : have(r))}</b></button>`).join('');
 }
 export function bindPurse(app: ParentNode) {
   app.querySelectorAll<HTMLButtonElement>('.res .chip').forEach(c => c.onclick = () => openPurse((c.dataset.info ?? 'energy') as Res));
@@ -74,7 +74,7 @@ function from(r: Res): Way[] {
   }
 }
 function into(r: Res): Way[] {
-  const home = isOpen('home'), squad = isOpen('squad'), keep = S.bld?.keep ?? 0;
+  const home = isOpen('home'), squad = isOpen('squad'), rare = squad && S.heroes.some(h => h.rarity >= 2), keep = S.bld?.keep ?? 0;
   const talents = home && { a: 'Guild talents', b: 'Better runs, faster works, cheaper calls', go: 'Learn', run: D.talents }, build = home && { a: 'Buildings', b: 'Each level opens something new', go: 'Build', run: () => D.build(D.next()) };
   const ember = keep >= EMBER_AT && { a: 'The Keep\'s ember', b: 'Every hero grows by 1 power', go: 'Feed', run: () => D.build('keep') };
   switch (r) {
@@ -84,7 +84,7 @@ function into(r: Res): Way[] {
     case 'ore': return upTo([isOpen('forge') && { a: 'New gear', b: 'Two to four ore a piece', go: 'Forge', run: () => D.go('forge') }, squad && S.items.length > 0 && { a: 'Better gear', b: 'Up to +10 on every piece', go: 'Improve', run: D.gear }, home && { a: 'Stoking the works', b: stokesLeft() ? `30 minutes off a building, ${stokesLeft()} left today` : 'Done for today', go: S.builds?.length ? 'Stoke' : undefined, run: () => D.build(D.next()) }, build, ember]);
     case 'key': return upTo([{ a: 'The Hero chest', b: `The next call takes ${heroKeys()} keys`, go: 'Go', run: () => D.go('chests') }, { a: 'Supply chests', b: S.chests ? (S.chests === 1 ? 'One key each, 1 chest waits' : `One key each, ${S.chests} chests wait`) : 'One key each', go: isOpen('squad') ? 'See' : undefined, run: () => document.dispatchEvent(new CustomEvent('rf-supply', { detail: 'any' })) }]);
     case 'laurels': return [{ a: 'The arena shop', b: 'Keys, gear chests, seals and looks', go: 'Go', run: () => D.go('arena') }];
-    default: return upTo([S.heroes.some(h => h.born) && { a: 'Burning a Mythic or a Legendary', b: '30 or 100 for the fire they leave', go: 'Pyre', run: D.pyre }, S.heroes.some(h => h.born) && { a: 'The fifth flame', b: '300, once for a hero', go: 'Pyre', run: D.pyre }, isOpen('forge') && { a: 'A Legendary piece', b: '60, with Mythic ore and a good strike', go: 'Forge', run: () => D.go('forge') }, home && { a: 'Finishing a building now', b: '1 for every ten minutes', go: 'Build', run: () => D.build(D.next()) }, squad && { a: 'Training past the Hall', b: 'And the ore a gear upgrade lacks', go: 'Train', run: D.steps }]);
+    default: return upTo([rare && { a: 'Burning a Mythic or a Legendary', b: '30 or 100 for the fire they leave', go: 'Pyre', run: D.pyre }, rare && { a: 'The fifth flame', b: '300, once for a hero', go: 'Pyre', run: D.pyre }, isOpen('forge') && { a: 'A Legendary piece', b: '60, with Mythic ore and a good strike', go: 'Forge', run: () => D.go('forge') }, home && { a: 'Finishing a building now', b: '1 for every ten minutes', go: 'Build', run: () => D.build(D.next()) }, squad && { a: 'Training past the Hall', b: 'And the ore a gear upgrade lacks', go: 'Train', run: D.steps }]);
   }
 }
 /** Twelve marks for the runs of a day: tall ones pay in full, short ones half. What is spent has gone dark. */

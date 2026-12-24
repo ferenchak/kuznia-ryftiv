@@ -55,3 +55,5 @@
 .bs-act .ec-fine { text-align: center; }
 .py-fee { color: #d9c6ff; } .py-fee.no { color: #ffb3bd; }
 .fg-heart.fg-ms.short { opacity: .75; }
+.res .chip.p55 { flex-wrap: nowrap; white-space: nowrap; } .res .chip.p55 .res-ic { flex: none; }
+.pu-runs .out { box-shadow: inset 0 0 0 1px #4a5468; }
