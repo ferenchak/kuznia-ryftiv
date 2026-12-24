@@ -39,6 +39,6 @@ export const fullName = (h: Pick<Hero, 'born' | 'hid' | 'name'>) => { const p = 
 /** Heroes without a number. */
 export const FOUNDER = { word: 'Founder', line: 'No number. A Founder lives now, and was never one of the ten thousand.' };
 
-const seed = (h: Pick<Hero, 'born' | 'id'>) => h.born ? h.born.t * 7 + h.born.n : [...h.id].reduce((a, c) => a + c.charCodeAt(0), 0);
-/** What a hero says before the fire: their own words, always the same ones for the same hero. */
-export const lastWords = (h: Hero) => { const l = LAST[h.hid ?? '']; return l ? l[seed(h) % l.length] : 'Keep the fire.'; };
+const seed = (h: Pick<Hero, 'born' | 'id'>) => h.born ? h.born.t * 7 + Math.floor(h.born.n * 7.3) : [...h.id].reduce((a, c) => a + c.charCodeAt(0), 0);
+/** What a hero says before the fire, always the same for the same hero: words of its own trade, or what is left of that night. */
+export const lastWords = (h: Hero) => { const p = personFor(h), l = [...(LAST[h.hid ?? ''] ?? ['Keep the fire.']), ...(p ? [p.memory] : [])]; return l[seed(h) % l.length]; };

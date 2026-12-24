@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { SUPPLY, hidOf } from '../shared/places.mjs';
-const WANT = 'c788849ad76081f9';
+const WANT = '710b7f3ced04d656';
 const r = await build({ stdin: { contents: "export * from './src/people'; export * from './src/voicetext'; export { BYNAMES, HOMES, MARKS, PLATES, VOWS, MEMORIES, LOGS } from './src/peopletext'; export { THIRTY } from './src/thirty'; export { HEROES } from './src/data';", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node' });
 const m = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
 let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log('FAIL', t); } };

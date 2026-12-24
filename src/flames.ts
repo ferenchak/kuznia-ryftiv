@@ -6,6 +6,7 @@
 //  Standing one number a hero, the same for everybody, made of rarity, flames, deeds and time. The guild's roll is the
 //           list of them. It is what a snapshot of holders would read; the game itself promises nothing for it.
 import { bury } from './graves';
+import { FOUNDER } from './people';
 import { S, type Hero } from './state';
 import { HERO_POOL, HEROES, shortName, TIER, type Tier } from './data';
 import { isLegend } from './legends';
@@ -103,7 +104,7 @@ export function snapshot(now = Date.now()) {
 export function originOf(h: H) {
   const day = h.since ? new Date(h.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   if (h.born) return `${h.from === 'old' ? 'Drawn from a Hero chest' : `Drawn from a Hero chest on ${day}`} as number ${h.born.n.toLocaleString('en')} of ${HERO_POOL[h.born.t].toLocaleString('en')} ${TIER[h.born.t]} heroes${h.rarity > h.born.t ? `, and raised to ${TIER[h.rarity]} in this guild` : ''}.`;
-  return h.from === 'old' ? `In the guild since before ${day}, when its records began.` : h.src === 'market' ? `Joined from the market on ${day}.` : `Joined the guild on ${day}.`;
+  return (h.src === 'pool' ? '' : `${FOUNDER.line} `) + (h.from === 'old' ? `In the guild since before ${day}, when its records began.` : h.src === 'market' ? `Joined from the market on ${day}.` : `Joined the guild on ${day}.`);
 }
 
 // Saves from before v52: numbers and joining days start to be kept now.

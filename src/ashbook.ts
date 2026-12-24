@@ -31,6 +31,8 @@ export function openAshBook() {
 export function openThirty() {
   track('thirty_opened', {});
   sheet('thirty53', () => { const mine = new Set(G.S.heroes.filter(h => h.born?.t === 4 && personOf(4, h.born.n).hid === h.hid).map(h => h.born!.n));
-    return `${closeBtn()}<div class="sh16-body ash53 thirty53"><h2>The thirty</h2><p class="ash-t">Thirty of the ten thousand were kept whole: the seven Legends, at thirty different moments. There will not be a thirty-first. Any other hero can still be raised to Legendary by hand.</p>
+    return `${closeBtn()}<div class="sh16-body ash53 thirty53"><h2>The thirty</h2><p class="ash-t">Thirty of the ten thousand are Legendary: the seven Legends, at thirty different moments of one night. There will not be a thirty-first. Any other hero can still be raised to Legendary by hand.</p>
     <ol>${THIRTY.map((g, i) => `<li class="${mine.has(i + 1) ? 'on' : ''}" style="--tc:${TIER_COLOR[4]}"><i>${face(g.hid)}</i><div><b>${esc(joinName(personOf(4, i + 1).name, g.byname))}</b><small>Legendary ${i + 1} of 30${mine.has(i + 1) ? ', in your guild' : ''}</small><p>${esc(g.tale)}</p></div></li>`).join('')}</ol></div>`; }, () => { /* only to read */ });
 }
+// other screens may also just say it: dispatchEvent(new Event('rf-thirty'))
+addEventListener('rf-thirty', () => openThirty()); addEventListener('rf-ashbook', () => openAshBook());
