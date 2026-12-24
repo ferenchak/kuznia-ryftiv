@@ -1,4 +1,5 @@
 // The guild: its level, name, crest and portrait, and the Profile page. Reads the save; main.ts binds the page's buttons.
+import { asIs } from './lang/match';
 import { oathLine } from './notebook';
 import { lang, ready } from './lang/lang';
 import { faceImg } from './avatars';
@@ -12,7 +13,7 @@ import { shortAddr } from './wallet';
 
 export const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
 export const levelProgress = () => { const l = level(), a = (l - 1) ** 2 * 40, b = l ** 2 * 40; return ((S.xp ?? 0) - a) / (b - a); };
-export const guildName = () => esc(S.guild || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild'));
+export const guildName = () => esc(asIs(S.guild ?? '') || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild'));
 export const playerName = () => (S.wallet ? shortAddr(S.wallet) : 'You');
 // Worth of a hero card in guild gold, by tier. Shown as collection value, used later by the market.
 export const TIER_VALUE = [20, 60, 180, 600, 2500];

@@ -73,7 +73,7 @@
  "Nobody here can burn. Your three strongest are safe. New heroes come out of the Hero chest.": "Qui nessuno può bruciare. I tuoi tre più forti sono al sicuro. Nuovi eroi escono dal forziere dell'eroe.",
  "{0}, {1}, level {2}, gives {3} fire, another {4}, so the fire counts twice": "{0}, {1}, livello {2}, dà {3} fuoco, un altro {4}, quindi il fuoco vale doppio",
  "{0} fire, twice": "{0} fuoco, doppio",
- "{0} fire": "{0} fuoco",
+ "{0} fire": "{0} {0|fuoco|fuochi}",
  "{0}, {1}, level {2}, gives {3} fire": "{0}, {1}, livello {2}, dà {3} fuoco",
  "Number {0}": "Numero {0}",
  "First age": "Prima era",
