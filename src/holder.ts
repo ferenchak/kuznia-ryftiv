@@ -4,11 +4,14 @@ import { G, type CHero } from './ctx';
 import { HERO_POOL, shortName, TIER, TIER_COLOR } from './data';
 import { closeBtn, esc, sheet } from './grid';
 import { faceImg } from './avatars';
-import { isLegend } from './legends';
-import { bound, ashNumbers, FLAME, flameCap, FLAMES, flamesOf, daysHeld, nextFlame, nextTitle, originOf, POOL_ALL, rollOf, snapshot, standing, titleOf, underOath } from './flames';
+import { bound, ashNumbers, FLAME, flameCap, FLAMES, flamesOf, daysHeld, nextFlame, nextTitle, originOf, rollOf, snapshot, standing, titleOf, underOath } from './flames';
 import { flameRow, openPyre } from './pyre';
 import { savePlate } from './plate53';
 import { sfx } from './sound';
+import { castHTML, lookCss, paintCasts } from './cast';
+import { sealSVG } from './seal';
+import { fullName } from './ten';
+import { world } from './ledger';
 import { track } from './analytics';
 
 const num = (n: number) => n.toLocaleString('en');
@@ -47,15 +50,16 @@ export function bindHolder(m: HTMLElement, h: CHero, shut: () => void) {
 const NONE = 'This is a prototype on a test network. Standing is a count of what you own and did, not money, and no reward is promised for it.';
 export function rollSheet() {
   track('roll_opened', {}); let allRoll = false;
-  sheet('roll', () => { const r = rollOf(), all = r.reduce((a, x) => a + x.s.all, 0), ash = ashNumbers(), left = G.S.pool.reduce((a, b) => a + b, 0);
+  sheet('roll', () => { const r = rollOf(), all = r.reduce((a, x) => a + x.s.all, 0), ash = ashNumbers(), w = world(), sum = (a: number[]) => num(a.reduce((x, y) => x + y, 0));
     return `${closeBtn()}<div class="sh16-body roll52"><h2>The roll</h2>
     <p class="roll-t">Your guild stands at <b>${num(all)}</b> with ${some(r.length, 'hero', 'heroes')}.</p>
-    <ol>${r.slice(0, allRoll ? r.length : 6).map(({ h, s }) => `<li style="--tc:${TIER_COLOR[h.rarity]}"><button data-open="${h.id}" aria-label="${esc(shortName(h.name))}, standing ${num(s.all)}"><i>${faceImg(h)}</i><span><b>${esc(shortName(h.name))}${flameRow(h, false)}</b><small>${titleOf(h) || (h.born ? `${TIER[h.born.t]} number ${num(h.born.n)}` : isLegend(h.hid) ? 'Legend' : TIER[h.rarity])}</small></span><em>${num(s.all)}</em></button></li>`).join('')}</ol>${r.length > 6 && !allRoll ? `<button class="btn" data-act="all">Show all ${r.length}</button>` : ''}
-    <h3>What makes standing</h3><ul class="roll-w"><li><b>Rarity</b>From 10 for a Common to 1,500 for a Legendary, and twice that for a Legend.</li><li><b>Flames</b>50 for the first, 4,600 for all five.</li><li><b>Deeds</b>One for ten halls, two for a duel won, five for a guardian, up to 1,000.</li><li><b>Time</b>Each day with you counts one, and one more for each step of rarity, for a year.</li></ul>
-    <h3>The ten thousand</h3><div class="roll-ash"><img src="/img/v52/ash.webp?v=1" alt="" width="112" height="41"><p>${num(HERO_POOL.reduce((a, b) => a + b, 0))} numbered heroes, never more. ${num(left)} still sleep in chests, ${num(POOL_ALL - left)} were drawn${ash ? `, and ${some(ash, 'number is', 'numbers are')} ash for good` : ''}. Every hero burned makes the rest rarer.</p></div>
+    <div class="top53">${r.slice(0, 3).map(({ h, s }) => `<button data-open="${h.id}" style="--tc:${TIER_COLOR[h.rarity]};--li:${lookCss(h).light}" aria-label="${esc(fullName(h))}, ${h.born ? `number ${num(h.born.n)} of the ${TIER[h.born.t]}, ` : ''}standing ${num(s.all)}"><span>${castHTML(h, 'small')}</span><b>${esc(shortName(h.name))}</b>${flameRow(h, false)}<small>${h.born ? `${sealSVG(h.born.t, h.born.n, 26)}${num(h.born.n)}` : 'No number'}</small><em>${num(s.all)}</em></button>`).join('')}</div>
+    ${r.length > 3 ? `<ol>${r.slice(3, allRoll ? r.length : 9).map(({ h, s }) => `<li style="--tc:${TIER_COLOR[h.rarity]}"><button data-open="${h.id}" aria-label="${esc(fullName(h))}, standing ${num(s.all)}"><i>${castHTML(h, 'face')}</i><span><b>${esc(fullName(h))}${flameRow(h, false)}</b><small>${h.born ? `${TIER[h.born.t]} ${num(h.born.n)}` : TIER[h.rarity]}${titleOf(h) ? `, ${titleOf(h)}` : ''}</small></span><em>${num(s.all)}</em></button></li>`).join('')}</ol>` : ''}${r.length > 9 && !allRoll ? `<button class="btn" data-act="all">Show all ${r.length}</button>` : ''}
+    <details class="why53"><summary>What makes standing</summary><ul class="roll-w"><li><b>Rarity</b>From 10 for a Common to 1,500 for a Legendary, and twice that for a Legend.</li><li><b>Flames</b>50 for the first, 4,600 for all five.</li><li><b>Deeds</b>One for ten halls, two for a duel won, five for a guardian, up to 1,000.</li><li><b>Time</b>Each day with you counts one, and one more for each step of rarity, for a year.</li></ul></details>
+    <h3>The ten thousand</h3><div class="roll-ash"><img src="/img/v52/ash.webp?v=1" alt="" width="112" height="41"><p>${num(HERO_POOL.reduce((a, b) => a + b, 0))} numbered heroes, never more. ${w ? `${sum(w.asleep)} are asleep, ${sum(w.held)} are held and ${sum(w.ash)} are ash, by the devnet record. ` : ''}${ash ? `${some(ash, 'number', 'numbers')} went to ash in this guild. ` : ''}Every hero burned makes the rest rarer.</p></div>
     <p class="sh16-line">${NONE}</p><div class="sh16-act"><button class="btn" data-act="copy">Copy the roll as text</button></div></div>`; }, m => {
-    m.querySelectorAll<HTMLButtonElement>('[data-open]').forEach(b => b.onclick = () => { sfx('tap'); m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (!document.querySelector('.sh16-hero')) setTimeout(() => dispatchEvent(new CustomEvent('rf-hero', { detail: b.dataset.open })), 240); else { document.querySelectorAll<HTMLButtonElement>('.sh16-hero [data-close]').forEach(x => x.click()); setTimeout(() => dispatchEvent(new CustomEvent('rf-hero', { detail: b.dataset.open })), 260); } });
-    m.querySelector<HTMLButtonElement>('[data-act="all"]')?.addEventListener('click', () => { allRoll = true; G.render(); m.querySelectorAll<HTMLElement>('[data-open]')[6]?.focus(); });
+    paintCasts(m); m.querySelectorAll<HTMLButtonElement>('[data-open]').forEach(b => b.onclick = () => { sfx('tap'); m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (!document.querySelector('.sh16-hero')) setTimeout(() => dispatchEvent(new CustomEvent('rf-hero', { detail: b.dataset.open })), 240); else { document.querySelectorAll<HTMLButtonElement>('.sh16-hero [data-close]').forEach(x => x.click()); setTimeout(() => dispatchEvent(new CustomEvent('rf-hero', { detail: b.dataset.open })), 260); } });
+    m.querySelector<HTMLButtonElement>('[data-act="all"]')?.addEventListener('click', () => { allRoll = true; G.render(); m.querySelectorAll<HTMLElement>('[data-open]')[9]?.focus(); });
     m.querySelector<HTMLButtonElement>('[data-act="copy"]')?.addEventListener('click', async () => { const t = JSON.stringify(snapshot(), null, 1); try { await navigator.clipboard.writeText(t); G.toast('The roll is copied: heroes, numbers and deeds, nothing about you.'); } catch { G.toast('The browser did not let the game copy. Try again after a tap.', 'warn'); } });
   });
 }
