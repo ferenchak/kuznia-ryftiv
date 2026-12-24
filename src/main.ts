@@ -71,6 +71,7 @@ import './v53-crypto.css';
 import { openRecord } from './ledger';
 import { offerFirstAge } from './recordsheet';
 import './v53-gamedev.css';
+import './v53-story-heroes.css';
 import { storyPlayer, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
@@ -2063,7 +2064,7 @@ function bind() {
     if (a) { S.wallet = a; save(); render(); track('wallet_connected'); toast(`Wallet connected: ${shortAddr(a)}`); }
     else toast('Phantom not found. Install the extension, or open the game inside the Phantom app.', 'warn');
   };
-  document.getElementById('save-copy')?.addEventListener('click', async () => { const t = saveText(); try { await navigator.clipboard.writeText(t); toast('Your save is copied. Keep it somewhere safe.'); } catch { saveSheet(t); } });
+  document.getElementById('save-copy')?.addEventListener('click', async () => { const t = saveText(); try { await navigator.clipboard.writeText(t); toast('Your save is copied. Whoever has this text has your guild and its heroes, so show it to nobody.'); } catch { saveSheet(t); } });
   document.getElementById('roll52')?.addEventListener('click', () => rollSheet());
   document.getElementById('save-put')?.addEventListener('click', () => saveSheet());
   document.querySelectorAll<HTMLAnchorElement>('[data-faq]').forEach(a => a.onclick = e => { e.preventDefault(); const s = document.getElementById(`faq-${a.dataset.faq}`); s?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' }); s?.focus({ preventScroll: true }); });

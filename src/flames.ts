@@ -5,6 +5,8 @@
 //  Deeds    every hero remembers what it did and who burned for it. Titles come from deeds alone.
 //  Standing one number a hero, the same for everybody, made of rarity, flames, deeds and time. The guild's roll is the
 //           list of them. It is what a snapshot of holders would read; the game itself promises nothing for it.
+import { bury } from './graves';
+import { FOUNDER } from './people';
 import { S, type Hero } from './state';
 import { HERO_POOL, HEROES, shortName, TIER, type Tier } from './data';
 import { isLegend } from './legends';
@@ -60,6 +62,7 @@ export function toAsh(gone: H[], heir?: H) {
     const o = h.deed ?? {};
     d.runs = num(d.runs) + num(o.runs); d.rooms = num(d.rooms) + num(o.rooms); d.guards = num(d.guards) + num(o.guards); d.duels = num(d.duels) + num(o.duels); d.deep = Math.max(num(d.deep), num(o.deep));
     heir.kin = [...(heir.kin ?? []), ...(h.kin ?? []), h.hid ?? ''].filter(Boolean).slice(-300);
+    bury(h, heir);
   }
 }
 export const ashNumbers = () => (S.ash?.nums ?? []).reduce((a, n) => a + num(n), 0);
@@ -113,7 +116,7 @@ export function originOf(h: H) {
   if (h.old && !h.born) return `Drawn in the first age, before the world kept one record. The old number was ${TIER[h.old.t]} ${h.old.n.toLocaleString('en')}, and it is not one of the ten thousand.`;
   const day = h.since ? new Date(h.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   if (h.born) return `${h.from === 'old' ? 'Drawn from a Hero chest' : `Drawn from a Hero chest on ${day}`} as number ${h.born.n.toLocaleString('en')} of ${HERO_POOL[h.born.t].toLocaleString('en')} ${TIER[h.born.t]} heroes${h.rarity > h.born.t ? `, and raised to ${TIER[h.rarity]} in this guild` : ''}.`;
-  return h.from === 'old' ? `In the guild since before ${day}, when its records began.` : h.src === 'market' ? `Joined from the market on ${day}.` : `Joined the guild on ${day}.`;
+  return (h.src === 'pool' ? '' : `${FOUNDER.line} `) + (h.from === 'old' ? `In the guild since before ${day}, when its records began.` : h.src === 'market' ? `Joined from the market on ${day}.` : `Joined the guild on ${day}.`);
 }
 
 // Saves from before v52: numbers and joining days start to be kept now.
