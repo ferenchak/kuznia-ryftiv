@@ -3,6 +3,7 @@
 // the floor's chest rail and the Start button below. main.ts builds the model (all game state lives there);
 // this file only draws it and wires the taps, so switching tunnels never re-renders the screen or the 3D hero.
 import './v17rift.css';
+import { roomPicture } from './rooms47';
 
 export interface RsChest { id: string; at: number; what: string; /** the same as icons, for the line under the rail */ brings: string; state: 'done' | 'ready' | ''; pos: number }
 export interface RsFloor {
@@ -67,14 +68,11 @@ function go(m: RsModel, f: RsFloor, d: RsDeps) {
   if (m.start.afford) return `<button class="btn primary big rs-start" id="rs-start" aria-label="Start. Costs ${m.start.cost} energy">Start${bolt}</button>`;
   return `<button class="btn secondary big rs-start wait" id="rs-start" aria-label="Not enough energy: ${m.start.cost} in ${m.start.wait}. Refill">Refill<small>${m.start.cost} energy in ${m.start.wait}</small></button>`;
 }
+/** v47: the tunnels are seen through the arches of a photographed hall (its openings are cut out), so they have real stone around them */
 function tunnel(f: RsFloor, i: number, cur: number, d: RsDeps) {
-  return `<div class="rs-slide ${i === cur ? 'on' : Math.abs(i - cur) > 1 ? 'far' : ''} ${f.locked ? 'locked' : ''}" data-i="${i}" aria-hidden="${i !== cur}">
-    <span class="rs-spill" aria-hidden="true"></span>
-    <div class="rs-mouth"><img class="rs-far" src="${f.art}" alt="" decoding="async" draggable="false" ${Math.abs(i - cur) > 2 ? 'loading="lazy"' : ''}>
-      <span class="rs-glow"></span><span class="rs-fog f2"></span><span class="rs-rib r3"></span><span class="rs-rib r2"></span><span class="rs-fog f1"></span><span class="rs-rib r1"></span><span class="rs-shade"></span><span class="rs-rim"></span></div>
-    ${f.locked ? `<span class="rs-lock">${d.svg(d.lock, 34)}</span>` : ''}
-  </div>`;
+  return `<div class="rw-slide ${i === cur ? 'on' : ''} ${f.locked ? 'locked' : ''}" data-i="${i}" aria-hidden="${i !== cur}"><img class="rw-far" src="${f.art}" alt="" decoding="async" draggable="false" ${Math.abs(i - cur) > 1 ? 'loading="lazy"' : ''}>${f.locked ? `<span class="rw-lock">${d.svg(d.lock, 34)}</span>` : ''}</div>`;
 }
+const besides = (m: RsModel, cur: number, d: RsDeps) => [-1, 1].map(k => { const f = m.floors[cur + k]; return `<span class="rw-win ${k < 0 ? 'l' : 'r'} ${f?.locked ? 'locked' : ''}" ${f ? `data-rs-step="${k}"` : ''}>${f ? `<img class="rw-far" src="${f.art}" alt="" decoding="async" draggable="false">${f.locked ? `<span class="rw-lock">${d.svg(d.lock, 26)}</span>` : ''}` : ''}</span>`; }).join('');
 function side(s: RsSide) {
   return `<button class="rs-sb ${s.ember ? 'ember' : ''}" data-rs-side="${s.key}" aria-label="${esc(s.aria)}">
     <span class="rs-disc" ${s.ring !== undefined ? `style="--ring:${Math.round(s.ring * 100)}%"` : ''}>${s.ring !== undefined ? '<i class="rs-ring" aria-hidden="true"></i>' : ''}${s.icon}</span>
@@ -87,9 +85,10 @@ export function riftScreen(m: RsModel, d: RsDeps) {
     <header class="rs-info" aria-live="polite">${info(f)}</header>
     ${m.left.length ? `<nav class="rs-side l" aria-label="Patrol and tasks">${m.left.map(side).join('')}</nav>` : ''}
     ${m.right.length ? `<nav class="rs-side r" aria-label="Modes and tasks">${m.right.map(side).join('')}</nav>` : ''}
-    <div class="rs-stage"><div class="rs-back" aria-hidden="true"><img src="${f.art}" alt="" decoding="async" draggable="false"></div><div class="rs-in">
-      <div class="rs-strip" style="--i:${m.cur}">${m.floors.map((x, i) => tunnel(x, i, m.cur, d)).join('')}</div>
-      <span class="rs-ledge" aria-hidden="true"></span><div class="rs-bestrow">${best(f, m.first)}</div>
+    <div class="rs-stage rw"><div class="rw-room"><div class="rw-beside" aria-hidden="true">${besides(m, m.cur, d)}</div>
+      <div class="rw-win m"><div class="rw-strip" style="--i:${m.cur}">${m.floors.map((x, i) => tunnel(x, i, m.cur, d)).join('')}</div></div>
+      ${roomPicture('rift', 'rw-pic')}<span class="rw-light" aria-hidden="true"><img src="${f.art}" alt="" decoding="async" draggable="false"></span></div>
+    <div class="rw-ui"><div class="rs-bestrow">${best(f, m.first)}</div>
       ${many ? `<button class="rs-arrow l" data-rs-step="-1" aria-label="Previous floor" ${m.cur <= 0 ? 'disabled' : ''}>${d.svg('<path d="M15 5l-7 7 7 7"/>', 22)}</button>
       <button class="rs-arrow r" data-rs-step="1" aria-label="Next floor" ${m.cur >= m.floors.length - 1 ? 'disabled' : ''}>${d.svg('<path d="M9 5l7 7-7 7"/>', 22)}</button>` : ''}
       <div class="rs-powrow">${pow(m, f)}</div>
@@ -102,18 +101,18 @@ export function riftScreen(m: RsModel, d: RsDeps) {
 
 export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) {
   const sec = root.querySelector<HTMLElement>('.rs'); if (!sec) return;
-  const strip = sec.querySelector<HTMLElement>('.rs-strip')!, stage = sec.querySelector<HTMLElement>('.rs-stage')!;
+  const strip = sec.querySelector<HTMLElement>('.rw-strip')!, stage = sec.querySelector<HTMLElement>('.rs-stage')!;
   let cur = m.cur;
   const show = (i: number) => {
     i = Math.max(0, Math.min(m.floors.length - 1, i)); if (i === cur) { strip.style.setProperty('--dx', '0px'); return; }
     cur = i; const f = m.floors[i];
     strip.style.setProperty('--i', String(i)); strip.style.setProperty('--dx', '0px');
-    strip.querySelectorAll<HTMLElement>('.rs-slide').forEach((s, k) => { s.classList.toggle('on', k === i); s.classList.toggle('far', Math.abs(k - i) > 1); s.setAttribute('aria-hidden', String(k !== i)); });
+    strip.querySelectorAll<HTMLElement>('.rw-slide').forEach((s, k) => { s.classList.toggle('on', k === i); s.setAttribute('aria-hidden', String(k !== i)); });
     sec.querySelector('.rs-info')!.innerHTML = info(f);
     sec.querySelector('.rs-bestrow')!.innerHTML = best(f, m.first);
     sec.querySelector('.rs-powrow')!.innerHTML = pow(m, f);
     sec.querySelector('.rs-track')!.innerHTML = rail(f, m.first);
-    const back = sec.querySelector<HTMLImageElement>('.rs-back img'); if (back) back.src = f.art;
+    sec.querySelector('.rw-beside')!.innerHTML = besides(m, i, d); const light = sec.querySelector<HTMLImageElement>('.rw-light img'); if (light) light.src = f.art;
     sec.querySelector('.rs-go')!.innerHTML = go(m, f, d);
     a.art(sec.querySelector('.rs-powrow')!);
     sec.querySelectorAll<HTMLButtonElement>('[data-rs-step]').forEach(b => b.disabled = +b.dataset.rsStep! < 0 ? i <= 0 : i >= m.floors.length - 1);
@@ -132,8 +131,6 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
     const sb = t.closest<HTMLElement>('[data-rs-side]'); if (sb) { a.side(sb.dataset.rsSide!); return; }
     if (t.closest('#rs-start')) { if (f.locked) a.locked(f.lock); else a.start(); return; }
     if (t.closest('#rv-hero')) { a.hero(); return; }
-    // a tap on a neighbouring tunnel walks to it
-    const sl = t.closest<HTMLElement>('.rs-slide'); if (sl && !sl.classList.contains('on')) show(+sl.dataset.i!);
   }, true);
   sec.addEventListener('keydown', e => {
     if ((e.target as HTMLElement).closest('input, select, textarea')) return;
@@ -152,7 +149,7 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
   const end = (e: PointerEvent) => {
     if (e.pointerId !== id) return; id = -1; strip.classList.remove('drag');
     if (!horiz) return;
-    const dx = e.clientX - x0, w = strip.querySelector<HTMLElement>('.rs-slide')!.offsetWidth;
+    const dx = e.clientX - x0, w = strip.querySelector<HTMLElement>('.rw-slide')!.offsetWidth;
     swiped = Math.abs(dx) > 8;
     if (Math.abs(dx) > Math.min(70, w / 3)) show(cur + (dx < 0 ? 1 : -1)); else strip.style.setProperty('--dx', '0px');
     setTimeout(() => { swiped = false; }, 50);

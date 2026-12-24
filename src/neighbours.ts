@@ -71,11 +71,11 @@ function cardHTML(b: Base) {
     <ul class="nb16-blds">${(() => { const ids = IDS.filter(id => b.bld[id]).sort((p, q) => b.bld[q] - b.bld[p]); return ids.slice(0, 6).map(id => `<li>${BUILDINGS.find(d => d.id === id)!.name}<i>${b.bld[id]}</i></li>`).join('') + (ids.length > 6 ? `<li class="more">${ids.length - 6} more</li>` : ''); })()}</ul>
     <div class="nb16-acts">${b.you ? '<button class="btn" data-nb="home">Go to your Town</button>' : '<button class="btn primary" data-nb="visit">Visit</button>'}</div></div>`;
 }
+const shared = () => G.S.flags.lantern === G.dayKey();
 function visitHTML(b: Base) {
   return `<div class="nb16-visit"><div class="nb16-vhead"><button class="btn sm" data-nb="back">${G.svg('<path d="M15 5l-7 7 7 7"/>', 16)}Map</button><h2>${esc(b.name)}</h2><span class="sh16-facts"><span>Level ${b.level}</span></span></div>
-    <div class="nb16-vgrid">${IDS.map(id => b.bld[id] ? `<div class="nb16-b"><span>${limg(`b-${id}-${stage(b.bld[id])}-sm`, '', '')}</span><b>${BUILDINGS.find(d => d.id === id)!.name.replace('Riftwatch ', '')}</b><i>${b.bld[id]}</i></div>`
-      : `<div class="nb16-b empty"><span>${limg('ui-plot-open-sm', '', '')}</span><b>Empty plot</b></div>`).join('')}</div>
-    <p class="nb16-ro">You are visiting. Nothing here can be changed.</p></div>`;
+    <div class="nb47-gift"><p>${shared() ? 'Your lantern burns here tonight. Come back tomorrow.' : 'Leave a lantern on their wall. Their guild thanks you with 15 dust, once a day.'}</p>${shared() ? '' : '<button class="btn primary" data-nb="lantern">Share a lantern<small>+15 dust</small></button>'}</div>
+    <div class="nb16-vgrid">${IDS.filter(id => b.bld[id]).map(id => `<div class="nb16-b"><span>${limg(`b-${id}-${stage(b.bld[id])}-sm`, '', '')}</span><b>${BUILDINGS.find(d => d.id === id)!.name.replace('Riftwatch ', '')}</b><i>${b.bld[id]}</i></div>`).join('')}</div></div>`;
 }
 
 // The astral between the shards: threads of Rift light from your shard to each neighbour, small pieces of the broken
@@ -128,6 +128,7 @@ export function openNeighbours() {
       const map = body.querySelector<HTMLElement>('.nb25-map'), isle = body.querySelector<HTMLElement>(`[data-isle="${sel}"]`);
       if (map && isle) { const r = map.getBoundingClientRect(), q = isle.getBoundingClientRect(); map.style.transformOrigin = `${q.left + q.width / 2 - r.left}px ${q.top + q.height / 2 - r.top}px`; map.classList.add('dive'); await later(520); }
       busy = false; visiting = sel; track('neighbour_visited', {}); draw(); body.querySelector<HTMLButtonElement>('[data-nb="back"]')?.focus(); });
+    body.querySelector<HTMLButtonElement>('[data-nb="lantern"]')?.addEventListener('click', () => { if (shared()) return; G.S.flags.lantern = G.dayKey(); G.S.dust = (G.S.dust ?? 0) + 15; G.save(); sfx('good'); track('lantern_shared', {}); G.render(); draw(); body.querySelector<HTMLButtonElement>('[data-nb="back"]')?.focus(); });
     body.querySelector<HTMLButtonElement>('[data-nb="back"]')?.addEventListener('click', () => { visiting = -1; sfx('tap'); draw(true); });
     body.querySelector<HTMLButtonElement>('[data-nb="home"]')?.addEventListener('click', () => { close(); G.go('home'); });
     if (focusSel) body.querySelector<HTMLButtonElement>(`[data-isle="${sel}"]`)?.focus({ preventScroll: true });

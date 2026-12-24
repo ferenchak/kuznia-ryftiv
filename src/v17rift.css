@@ -54,29 +54,11 @@
   background: radial-gradient(ellipse 38% 46% at 50% 60%, #c99a4b2e, transparent 70%),
     linear-gradient(180deg, #141824 0%, #14182400 22%, #14182400 62%, #141824e6 100%); }
 .rs-in { position: absolute; inset: 0; --th: min(calc(100cqh - 48px), 560px); --tw: min(calc(var(--th) * .74), 72cqw); --gap: 14px; }
-.rs-strip { position: absolute; top: 0; left: 50%; height: var(--th); display: flex; gap: var(--gap);
-  transform: translateX(calc(var(--i) * -1 * (var(--tw) + var(--gap)) - var(--tw) / 2 + var(--dx, 0px))); transition: transform .38s var(--rs-ease); }
-.rs-strip.drag { transition: none; }
-.rs-slide { position: relative; flex: 0 0 var(--tw); height: 100%; transform-origin: 50% 78%; transition: transform .38s var(--rs-ease), opacity .38s, filter .38s; cursor: pointer; }
-.rs-slide:not(.on) { transform: scale(.9); filter: brightness(.55) saturate(.85) blur(2px); }
-.rs-slide.far { opacity: .3; }
-.rs-slide.on { cursor: default; }
 /* the mouth: a stone arch with a brass lip; inside, ribbed arches recede to the floor's painting */
 /* the arch is carved stone: lit from above, a brass lip, and warm rim light on its inner edge */
-.rs-mouth { position: absolute; inset: 0; overflow: hidden; border-radius: 50% 50% 16px 16px / 32% 32% 16px 16px; perspective: 420px;
-  perspective-origin: calc(50% - var(--dx, 0px) * .35) 50%; transition: perspective-origin .38s var(--rs-ease);
-  border: 10px solid transparent;
-  background: #0c0f17 padding-box, linear-gradient(180deg, #6a7388 0%, #3a4252 26%, #262c3b 70%, #1b2030 100%) border-box;
-  box-shadow: 0 0 0 2px #141824, 0 0 0 4px #c99a4b, 0 0 0 6px #141824, 0 0 34px #c99a4b33, 0 26px 50px #000c; }
-.rs-strip.drag .rs-mouth { transition: none; }
-.rs-mouth > * { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 .rs-far { width: 100%; height: 100%; object-fit: cover; transform: translateZ(-300px) scale(1.55); filter: brightness(1.15) saturate(1.15); transition: transform .62s cubic-bezier(.55, 0, .85, .35), filter .38s; }
 .rs-glow { transform: translateZ(-260px) scale(1.5); background: radial-gradient(closest-side at 50% 56%, #3fe6ff66, #3fe6ff00 75%); mix-blend-mode: screen; }
-.rs-rib { border: 12px solid; border-bottom-width: 0; transition: transform .62s cubic-bezier(.55, 0, .85, .35), opacity .5s; }
 /* the ribs are arches of the same stone; the space between them is only tinted, so the painting reads through */
-.rs-rib.r1 { transform: translateZ(-50px); border-color: #303747; box-shadow: 0 0 0 600px #1c2130a6, inset 0 0 0 1.5px #c99a4b80, 0 0 0 1px #0c0f17, inset 0 0 22px #0009; }
-.rs-rib.r2 { transform: translateZ(-130px); border-color: #262c3a; box-shadow: 0 0 0 600px #161a2680, inset 0 0 0 1.5px #c99a4b4d, 0 0 0 1px #0c0f17, inset 0 0 20px #0008; }
-.rs-rib.r3 { transform: translateZ(-220px); border-color: #1f2431; box-shadow: 0 0 0 600px #10131c66, inset 0 0 0 1.5px #3fe6ff59, inset 0 0 18px #0007; }
 /* fog between the arches: two layers at different depths, so it parallaxes with the drag */
 .rs-fog { background: radial-gradient(ellipse 60% 22% at 30% 84%, #bfeaff2e, transparent 70%), radial-gradient(ellipse 55% 18% at 72% 90%, #bfeaff24, transparent 70%),
   linear-gradient(180deg, transparent 58%, #9fd8f01f 84%, #9fd8f033 100%); }
@@ -86,27 +68,15 @@
 /* warm rim light on the inner edge of the stone, strongest at the floor where the ember light comes out */
 .rs-rim { box-shadow: inset 0 0 0 2px #c99a4b99, inset 0 0 26px #c99a4b55; background: radial-gradient(ellipse 70% 16% at 50% 100%, #ffb35a55, transparent 75%); mix-blend-mode: screen; }
 /* the ember light spilling out of the open tunnel onto the floor in front of it */
-.rs-spill { position: absolute; left: -40%; right: -40%; top: 88%; height: 40%; pointer-events: none; opacity: 0; transition: opacity .38s;
-  background: radial-gradient(ellipse 46% 42% at 50% 22%, #ffb35a80, #ff7a2f2e 50%, transparent 78%); }
-.rs-slide.on .rs-spill { opacity: 1; }
-.rs-slide.locked .rs-far { filter: grayscale(.85) brightness(.4); }
-.rs-slide.locked .rs-rim { box-shadow: inset 0 0 0 2px #3a4252; background: none; }
-.rs-slide.locked .rs-glow { opacity: 0; }
-.rs-slide.locked .rs-mouth { box-shadow: 0 0 0 2px #141824, 0 0 0 4px #3a4252, 0 0 0 6px #141824, 0 26px 50px #000c; }
 .rs-lock { position: absolute; z-index: 2; left: 50%; top: 40%; translate: -50% -50%; display: grid; justify-items: center; gap: 8px; width: 78%; color: #cfd5e6; text-align: center; pointer-events: none; }
 .rs-lock svg { color: #8e96a8; }
 .rs-lock small { padding: 8px 10px; border-radius: 10px; background: #141824e0; box-shadow: inset 0 0 0 1px #3a4252; font: 600 14px/1.35 var(--ui); }
-.rs-slide:not(.on) .rs-lock small { display: none; }
 
 /* the hero stands on the lip, in front of the open tunnel */
 /* the lit floor: a stone apron in front of the arch, warm where the tunnel's light falls, a contact shadow under the feet */
 .rs-in::before { content: ''; position: absolute; left: 0; right: 0; top: calc(var(--th) - 6px); bottom: 0; pointer-events: none;
   border-top: 1px solid #c99a4b2e;
   background: radial-gradient(ellipse 34% 90% at 50% 0%, #ffb35a3d, #ff7a2f14 55%, transparent 80%), linear-gradient(180deg, #2a3142d9 0%, #1c2130a0 40%, #14182400 100%); }
-.rs-ledge { position: absolute; z-index: 2; left: 50%; top: calc(var(--th) - 40px); width: calc(var(--tw) * 1.1); height: 80px; translate: -50% 0; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, #ffd79aad 0%, #ffb35a6b 34%, #ff7a2f29 64%, transparent 100%); mix-blend-mode: screen; }
-.rs-ledge::after { content: ''; position: absolute; left: 50%; top: 42%; mix-blend-mode: normal; width: calc(var(--th) * .26); height: 16px; translate: -50% 0; border-radius: 50%;
-  background: radial-gradient(closest-side, #000000c0, #00000000); }
 
 .rs-arrow { position: absolute; z-index: 4; top: calc(var(--th) * .62); translate: 0 -50%; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #f1f3f7;
   border: 2px solid #c99a4b; background: linear-gradient(180deg, #4a5366, #3a4252); box-shadow: inset 0 1px 0 #ffffff22, 0 3px 0 #141824, 0 6px 12px #0008; }
@@ -159,10 +129,8 @@
 .rs .btn.rs-start.wait { border-color: #3fe6ff; }
 
 /* ---------- the moment: the hero walks in and the depths rush up ---------- */
-.rs.descend .rs-slide.on .rs-far { transform: translateZ(-60px) scale(1.55); }
-.rs.descend .rs-slide.on .rs-rib { transform: translateZ(360px); opacity: 0; }
 
-.rs.descend .rs-info, .rs.descend .rs-side, .rs.descend .rs-track, .rs.descend .rs-go, .rs.descend .rs-powrow, .rs.descend .rs-arrow, .rs.descend .rs-slide:not(.on) { opacity: 0; transition: opacity .25s; }
+.rs.descend .rs-info, .rs.descend .rs-side, .rs.descend .rs-track, .rs.descend .rs-go, .rs.descend .rs-powrow, .rs.descend .rs-arrow { opacity: 0; transition: opacity .25s; }
 
 /* first run: one tunnel, nothing at the sides */
 .rs.first .rs-info { padding: 0 16px; }
@@ -199,8 +167,6 @@
   .rs-sb { width: 84px; font-size: 14px; }
   .rs-disc { width: 64px; height: 64px; }
   .rs-disc img { width: 46px; height: 46px; }
-  .rs-slide:not(.on) { transform: scale(.9); }
-  .rs-slide.far { opacity: .35; }
   .rs-arrow { width: 52px; height: 52px; }
   .rs-arrow.l { left: calc(50% - var(--tw) / 2 - 30px); }
   .rs-arrow.r { right: calc(50% - var(--tw) / 2 - 30px); }
@@ -208,6 +174,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rs-strip, .rs-slide, .rs-far, .rs-rib, .rs-mouth, .rs-spill, .rs-back img { transition: none; }
+  .rs-far, .rs-back img { transition: none; }
   .rs-chest.pop img { animation: none; }
 }

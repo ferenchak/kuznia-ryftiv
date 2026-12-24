@@ -22,3 +22,9 @@
 A new screen: its own file, HTML out of a function that reads the save, buttons bound in one `bind…` function, one line in `main.ts`. A finished picture or model that changes needs a new `?v=`, because the server lets browsers keep files for a year.
 
 Styles: each screen's file, then `v40.css` and the newest `v4x.css` last. The compiler refuses unused code (`noUnusedLocals`), so what is no longer called has to go.
+
+## v47: rooms, heroes and the altar
+- `rooms47.ts` + `v47.css`: each screen is one photographed hall (`public/img/v47/<room>-tall|wide.webp`). Things stand in the hall at measured points, with their own shadow and light. Never lay a cut-out over a blurred backdrop.
+- `chest35.ts`: the chest opens on the Temple's own altar. `SPOT` holds the altar's place in each picture, `aim()` moves picture and chest as one camera. The `altar` pictures are the Temple without its chest (`art-src/heroes47/altar.py` lines them up pixel for pixel).
+- `chest-<kind>[-open].webp`: stills of the same model for phones without 3D (`art-src/chest44/altar-stills.sh`).
+- Files in `/img/v47` are cached for a year: raise `?v=` when one changes.

@@ -16,7 +16,7 @@ const LOOK: Record<ChestKind3, { oak: number; iron: number; gold: number; leathe
   res: { oak: 0xffd2a0, iron: 0xb4ada2, gold: 0xffc8a0, leather: 0x173d2a, steel: 0x8a867e, hueWood: 1.15, hueGold: 1 },
 };
 /** Asks for the files early, so the first opening does not wait. */
-export function warmChest() { for (const u of [URL3, tex(small() ? 'mask-s' : 'mask'), ...NAMES.map(tex), ...DAIS.map(tex)]) void fetch(u).catch(() => { /* asked for again when needed */ }); }
+export function warmChest() { for (const u of [URL3, tex(small() ? 'mask-s' : 'mask'), ...NAMES.map(tex)]) void fetch(u).catch(() => { /* asked for again when needed */ }); }
 
 export interface RealChest {
   group: THREE.Group;

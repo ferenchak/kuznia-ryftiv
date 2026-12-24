@@ -10,7 +10,7 @@ import { artsRun, type GlowPut } from './arts';
 import { GIFTS, type LegendId } from './legends';
 import { ARTS, SUPER_STEP, type ArtId } from './skills';
 import type { FoePose } from './room3d';
-import { sfx } from './sound';
+import { sfx, isMuted, setMuted } from './sound';
 import './run13.css';
 
 export interface RunHero {
@@ -379,7 +379,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         <div class="hr-stats">${o.mode === 'delve' ? '' : '<b class="hr-time">0:00</b>'}${o.mode === 'delve' ? '<span class="hr-gold" role="img" aria-label="0 gold banked"><i class="hr-coin" aria-hidden="true"></i><b aria-hidden="true">0</b></span>' : ''}<span class="hr-ore" role="img" aria-label="0 ore"><i class="hr-coin ore" aria-hidden="true"></i><b aria-hidden="true">0</b></span></div>${o.mode === 'delve' ? `<div class="hr-roomw"><ol class="hr-rooms" aria-hidden="true">${stripHtml(0)}</ol><b class="hr-rn">${EN ? '' : `1/${LAST}`}</b><small class="hr-next" aria-live="polite"></small></div>` : ''}
         <div class="hr-boss" hidden><b></b><div><i></i></div></div>${o.duel ? `<div class="hr-vs" aria-hidden="true"><div><b>${o.hero.name.split(',')[0]}</b><i><u></u></i></div><div class="rv"><b>${o.duel.name.split(',')[0]}</b><i><u></u></i></div></div>` : ''}</div>
       <div class="hr-bossintro" hidden aria-live="polite" style="animation-duration:2.6s"><small>Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}</small><b></b><span class="hr-bossline" style="display:block;max-width:34ch;margin:6px auto 0;font:500 13px/1.35 var(--ui);color:#d9d2c3;text-wrap:balance"></span></div>
-      <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><img class="ic" src="/img/v37/pw-${lookOf(o.hero.hid, o.hero.sp.kind).prop}.webp" alt=""><span>${o.hero.sp.name}</span></button>
+      <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><img class="ic" src="/img/v37/pw-${lookOf(o.hero.hid, o.hero.sp.kind).prop}.webp" alt=""><kbd class="hr-key" aria-hidden="true">Space</kbd><span>${o.hero.sp.name}</span></button>
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
       <p class="hr-hint">${o.trial ? (matchMedia('(pointer: coarse)').matches ? `Practice. Tap the round button for ${o.hero.sp.name}. It recharges faster here.` : `Practice. Press Space for ${o.hero.sp.name}. It recharges faster here.`) : o.tutorial ? (o.mode === 'delve' ? 'Drag to run. Stand still to attack. Clear the room, then take the gate at the top.' : 'Drag anywhere to run. Your hero attacks on their own. Foes come from every side.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p>
       <p class="hr-rname" hidden aria-live="polite"><b></b><span></span></p></div>${o.mode === 'delve' && !portrait ? `
@@ -830,13 +830,14 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (e.hp <= 0) kill(e);
     }
     // v13: a number on every hit. Hits on one foe within 0.15 s add up into one number; crits are gold and larger.
+    let numSide = 1; // v47: numbers leave to the left and right in turn, so the foe stays in sight
     function dmgNum(e: Enemy, d: number, crit: boolean) {
       const f = e.numFx;
       if (f && t - (e.numAt ?? -9) < 0.15 && f.t < f.life) { f.num = (f.num ?? 0) + d; if (crit && !f.crit) { f.crit = true; f.t = 0; f.life = 0.8; } e.numAt = t; return; }
       // a blow on a crowd: five numbers at a time are read, the rest only cover each other
       let busy = 0; for (const q of fxs) if (q.kind === 'num' && q.t < 0.25 && q.life > q.t) busy++; if (busy >= 5 && !e.d.boss && !e.d.mini && !e.d.elite) return;
       if (fxs.length >= 160) return;
-      const nf: Fx = { kind: 'num', x: e.x + (rnd() - 0.5) * 18, y: e.y - e.d.r * 1.5 * (r3 ? r3.foeK : 1) - (e.d.fly ? 26 : 0) - busy * 20, r: 0, t: 0, life: crit ? 0.8 : 0.6, col: '#fff', num: d, crit };
+      const nf: Fx = { kind: 'num', x: e.x + (numSide = -numSide) * (e.d.r * 0.5 + 6 + rnd() * 10), y: e.y - e.d.r * 1.35 * (r3 ? r3.foeK : 1) - (e.d.fly ? 26 : 0) - busy * 20, r: 0, t: 0, life: crit ? 0.8 : 0.6, col: '#fff', num: d, crit };
       fxs.push(nf); e.numFx = nf; e.numAt = t;
     }
     /** The duel is decided the moment the rival falls; nothing that lands later can turn it. */
@@ -850,6 +851,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       // p10 r4: the kill moment, an ember burst that rises as the figure shrinks away
       if (fxs.length < 150) for (let i = 0, n = reduced() ? 4 : 12; i < n; i++) { const a2 = -Math.PI / 2 + (rnd() - 0.5) * 2.4, sp = 140 + rnd() * 220; fxs.push({ kind: 'spark', x: e.x, y: e.y - e.d.r * 0.5, r: 3, t: 0, life: 0.3 + rnd() * 0.15, col: i % 3 ? '#ffb35a' : '#fff0c8', vx: Math.cos(a2) * sp, vy: Math.sin(a2) * sp }); }
       if (!reduced()) stopT = Math.max(stopT, e.d.boss ? 0.12 : e.d.mini ? 0.07 : e.d.elite ? 0.045 : 0.03);
+      if (e.d.boss || e.d.mini || e.d.elite) blow('hitGood');
       if ((e.d.boss || e.d.mini) && !reduced()) r3?.boom(e.x, e.y);
       if ((e.d.boss || e.d.mini) && !o.duel) gfx.fall(e);
       if (o.duel) { shakeIt(8); if (!reduced()) slowT = 0.75; sparks(e.x, e.y - 20, '#ff8fab', 18, 200); addFx(e.x, e.y, 150, '#ff4f7d', 0.5, true); duelWon(); return; }
@@ -899,6 +901,9 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       shots.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, life: 4, foe: true, dmg, col: '#ff4d6d' });
     }
     function shakeIt(n: number) { if (!reduced()) shake = Math.max(shake, n); }
+    let heardAt = -9;
+    /** v47: battle sounds never pile up: one at a time, 0.12 s apart */
+    const blow = (c: 'thump' | 'go' | 'item' | 'hitGood') => { if (performance.now() - heardAt < 120) return; heardAt = performance.now(); sfx(c); };
     function hurt(dmg: number, src?: Enemy) {
       if (P.inv > 0 || ended || (o.duel && floorDone)) return;
       if (P.shieldHits > 0 || P.shieldT > 0) {
@@ -912,7 +917,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (src && PAS.reflect) hit(src, dmg * PAS.reflect, { noProc: true });
       const over_ = () => !!o.duel && floorDone; if (over_()) return;
       if (P.buffK === 'guard' && P.buffT > 0) { d *= h.sp.v; if (src) hit(src, dmg * 0.5); if (over_()) return; }
-      P.hp -= d; P.inv = 0.35; hurtT = 0.18; shakeIt(3); rig?.hit(); r3?.hit();
+      P.hp -= d; P.inv = 0.35; hurtT = 0.18; blow('thump'); shakeIt(3); rig?.hit(); r3?.hit();
       if (fxs.length < 150) fxs.push({ x: P.x, y: P.y - 70, r: 0, t: 0, life: 0.6, col: '#ff6b6b', text: `-${Math.round(d)}` });
       if (src) { const a = Math.atan2(P.y - src.y, P.x - src.x); P.x = clamp(P.x + Math.cos(a) * 14, 40, WW - 40); P.y = clamp(P.y + Math.sin(a) * 14, 40, WH - 40); }
       if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });
@@ -1184,7 +1189,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const gfx = guardFx(pfx, () => o.depth, reduced, () => pfx.list.length > 40), in3d = () => !!r3?.hasPow; // v43: a guardian's blows in the hall's light
     let shieldEnds = false;
     function useSuper() {
-      if (paused || ended || P.spT > 0) return;
+      if (paused || ended || P.spT > 0) return; blow('go');
       // v42: from Rare on the superpower knows one thing more (skills.ts MASTERY)
       const M = tier >= 2, sp0 = h.sp, sp: Power = !M ? sp0 : sp0.kind === 'fan' ? { ...sp0, n: Math.round((sp0.n ?? 8) * 1.5) } : sp0.kind === 'zone' ? { ...sp0, r: (sp0.r ?? 200) * 1.25, t: (sp0.t ?? 6) * 1.5 } : sp0.kind === 'summon' ? { ...sp0, n: (sp0.n ?? 1) + 1 } : sp0.kind === 'buff' ? { ...sp0, t: (sp0.t ?? 8) + 4 } : sp0;
       const small = !!sp0.r && sp0.r < 100; // a trail of fire, not a stretch of ground
@@ -1246,7 +1251,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
 
     // ---------- level-up ----------
     function levelUp() {
-      level++; xp -= need; need = Math.round(5 + 4 * Math.pow(level, 1.3));
+      blow('item'); level++; xp -= need; need = Math.round(5 + 4 * Math.pow(level, 1.3));
       if (v('hearty')) P.hp = Math.min(P.max, P.hp + P.max * v('hearty'));
       stopT = reduced() ? 0 : 0.3;
       pendingOffer++;
@@ -1334,11 +1339,14 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
 
     function togglePause() {
       if (ended || (!over.hidden && !over.querySelector('.hr-pausebox'))) return;
+      const sndText = () => isMuted() ? 'Turn sound on' : 'Turn sound off';
       paused = !paused;
       if (paused) {
         over.hidden = false;
         over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.trial ? h.sp.text : delve ? `${WAVE} ${Math.min(LAST, room)}${EN ? '' : ` of ${LAST}`}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.` : `${fmt(t)} held. ${kills} enemies down. ${ore} ore picked up.`}</p>
-          <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">${o.duel ? 'Give up' : o.trial ? 'Done' : 'Leave with loot'}</button></div>`;
+          <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">${o.duel ? 'Give up' : o.trial ? 'Done' : 'Leave with loot'}</button>
+          <button class="hr-snd" type="button" aria-pressed="${!isMuted()}">${sndText()}</button>${carried()}</div>`;
+        over.querySelector<HTMLButtonElement>('.hr-snd')!.onclick = e => { setMuted(!isMuted()); const b = e.currentTarget as HTMLElement; b.textContent = sndText(); b.setAttribute('aria-pressed', String(!isMuted())); };
         over.querySelector('#hr-resume')!.addEventListener('click', () => togglePause());
         over.querySelector('#hr-leave')!.addEventListener('click', () => finish(true));
         requestAnimationFrame(() => over.querySelector<HTMLElement>('#hr-resume')?.focus());
@@ -1741,7 +1749,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (ore !== hud.ore) { hud.ore = ore; oEl.querySelector('b')!.textContent = String(ore); oEl.setAttribute('aria-label', `${ore} ore`); }
       if (gEl && Math.round(bankGold) !== hud.gold) { hud.gold = Math.round(bankGold); gEl.querySelector('b')!.textContent = String(hud.gold); gEl.setAttribute('aria-label', `${hud.gold} gold banked`); }
       if (level !== hud.lv) { hud.lv = level; lvEl.textContent = `Lv ${level}`; }
-      if (rnEl && room !== hud.room) { hud.room = room; rnEl.textContent = EN ? `Wave ${room}` : `${Math.min(LAST, room)}/${LAST}`; if (nxEl) { const nk = room < LAST ? kindOf(room + 1) : ''; nxEl.textContent = room < LAST ? EN ? (kindOf(room) ? kindOf(room) === 'boss' ? 'Guardian' : 'Mini-guardian' : `${nextBig()} in ${HALL - room % HALL}`) : `Next: ${KIND_LABEL[nk] ?? 'Fight'}` : 'Last room'; nxEl.dataset.k = nk || 'fight'; } }
+      if (rnEl && room !== hud.room) { hud.room = room; rnEl.textContent = EN ? `Wave ${room}` : `${Math.min(LAST, room)}/${LAST}`; if (nxEl) { const nk = room < LAST ? kindOf(room + 1) : ''; nxEl.textContent = room < LAST ? EN ? (kindOf(room) ? kindOf(room) === 'boss' ? 'Guardian' : 'Mini-guardian' : `${nextBig()} in ${HALL - room % HALL}`) : nk && KIND_LABEL[nk] ? `Next: ${KIND_LABEL[nk]}` : '' : 'Last room'; nxEl.dataset.k = nk || 'fight'; } }
       if (!delve && t > 60) supBtn.classList.add('nolabel');
       // The guardian's name and health across the top while one is alive.
       const boss = enemies.find(e => (e.d.boss || e.d.mini) && !e.dead);
@@ -1750,7 +1758,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (boss?.g) { if (hud.boss !== boss.g.name) { hud.boss = boss.g.name; bossEl.querySelector('b')!.textContent = boss.g.name; } bossEl.hidden = false; if (roomW) roomW.hidden = true; bossBar.style.width = `${Math.max(0, boss.hp / boss.max) * 100}%`; }
       else if (!bossEl.hidden) { bossEl.hidden = true; hud.boss = ''; if (roomW) roomW.hidden = false; }
       const k = Math.max(0, P.spT) / st.cd();
-      supRing.style.strokeDashoffset = String(113 * k); supBtn.classList.toggle('ready', P.spT <= 0);
+      supRing.style.strokeDashoffset = String(113 * k); { const on = P.spT <= 0; if (on && !supBtn.classList.contains('ready') && t > 1) sfx('tick'); supBtn.classList.toggle('ready', on); }
       if (t > 6) hint.classList.add('gone');
     }
 
@@ -1775,7 +1783,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     };
     const scr = (x: number, y: number, h = 0) => { if (!d3now) return { x, y: y - h }; const q = { x: 0, y: 0, k: 1 }; r3!.proj(x, y, q, h); return { x: q.x, y: q.y }; };
     // A soft vignette at the edges only, made once per canvas size (3D only; the 2D room draws its own walls).
-    let vig: CanvasGradient | null = null;
+    let vig: CanvasGradient | null = null, low: CanvasGradient | null = null;
     function draw() {
       if (t - pxAt > 1 || pxAt < 0) { pxAt = t; const cw = cv.getBoundingClientRect().width; pxK = cw > 0 ? Math.max(1, Math.min(2, W / cw)) : 1; }
       const vis = (x: number, y: number, m = 120) => x > cam.x - m && x < cam.x + VW + m && y > cam.y - m && y < cam.y + VH + m;
@@ -2093,8 +2101,11 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         ctx.save(); ctx.translate(ex, ey); ctx.rotate(a); ctx.fillStyle = e.d.boss ? '#ff6b5b' : '#ffb35c'; ctx.strokeStyle = '#1b2330'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -13); ctx.lineTo(-4, 0); ctx.lineTo(-10, 13); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
       }
+      if (!o.trial && P.hp > 0 && P.hp < P.max * 0.3) { // v47: low health, a red edge that leaves the fight readable and does not blink
+        if (!low) { low = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.5, W / 2, H / 2, Math.hypot(W, H) * 0.52); low.addColorStop(0, 'rgba(200,24,36,0)'); low.addColorStop(0.62, 'rgba(200,24,36,0)'); low.addColorStop(1, 'rgba(200,24,36,.42)'); }
+        ctx.fillStyle = low; ctx.fillRect(0, 0, W, H);
+      }
       if (hurtT > 0) { ctx.fillStyle = `rgba(220,30,40,${Math.min(0.35, hurtT * 2)})`; ctx.fillRect(0, 0, W, 10); ctx.fillRect(0, H - 10, W, 10); ctx.fillRect(0, 0, 10, H); ctx.fillRect(W - 10, 0, 10, H); }
-      if (P.hp < P.max * 0.3) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.7); g.addColorStop(0, 'rgba(255,40,40,0)'); g.addColorStop(1, `rgba(200,20,30,${0.35 + (reduced() ? 0 : 0.1 * Math.sin(t * 6))})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       if (surgeT > 0) { ctx.fillStyle = `rgba(255,107,91,${Math.min(0.25, surgeT / 8)})`; ctx.fillRect(0, 0, W, 8); }
       if (fade > 0 && reduced()) { ctx.fillStyle = `rgba(11,13,20,${Math.min(1, (0.4 - Math.abs(fade - 0.2)) / 0.2)})`; ctx.fillRect(0, 0, W, H); }
       else if (fade > 0) {

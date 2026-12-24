@@ -66,7 +66,11 @@ const PARTF = `varying vec2 vU, vP; uniform sampler2D map; uniform vec3 uDim; ${
   }`;
 // The piece under the hammer: its own picture laid flat, white hot at first and cooling blow by blow; without a picture, a hot bar.
 const PIECE = `varying vec2 vU; uniform sampler2D map; uniform float uHeat, uFlash, uBar; void main(){
-    if (uBar > .5) { vec2 q = (vU - .5) * vec2(1., .30); float d = length(max(abs(q) - vec2(.36, .018), 0.)) - .022, a = smoothstep(.012, 0., d); vec3 c = mix(vec3(1., .30, .04), vec3(1., .86, .5), smoothstep(.0, -.03, d) * (.6 + .4 * uHeat) * (1. - abs(q.x) * 1.1)); float g = exp(-max(d, 0.) * 26.) * .55; gl_FragColor = vec4(mix(vec3(1., .38, .08) * g, c * 1.15, a), max(a, g * .8)); }
+    if (uBar > .5) { // a drawn-out billet lying on the anvil: a bright top face, a darker front face, scale on it, a tapered end
+      vec2 q = (vU - .5) * vec2(1., .30); float th = mix(.030, .016, smoothstep(.12, .37, q.x)), d = length(max(abs(q) - vec2(.36, th), 0.)) - .010, a = smoothstep(.007, 0., d);
+      float scale = smoothstep(.55, 1., sin(q.x * 61. + sin(q.y * 190.) * 1.7) * sin(q.x * 23. + 1.3)) * (.75 - .5 * uHeat), core = 1. - smoothstep(.05, .38, abs(q.x + .04)), top = smoothstep(-.006, .002, q.y - th * .05);
+      vec3 front = mix(vec3(.62, .09, .01), vec3(1., .40, .07), core * (.5 + .5 * uHeat)), face = mix(vec3(1., .34, .05), vec3(1., .90, .62), core * (.45 + .55 * uHeat)), c = mix(front, face, top) * (1. - .5 * scale);
+      c += vec3(1., .85, .5) * exp(-abs(q.y - th * .05) * 300.) * .25; float g = exp(-max(d, 0.) * 22.) * .5; gl_FragColor = vec4(mix(vec3(1., .38, .08) * g, c, a), max(a, g * .75)); }
     else { vec4 t = texture2D(map, vU); if (t.a < .04) discard; float l = dot(t.rgb, vec3(.3, .59, .11)); vec3 hot = mix(vec3(.75, .10, .01), vec3(1., .42, .06), smoothstep(.0, .22, l)); hot = mix(hot, vec3(1., .86, .5), smoothstep(.18, .7, l)); gl_FragColor = vec4(mix(t.rgb, hot * (1.05 + .3 * uHeat), clamp(uHeat * 1.25, 0., 1.)) + vec3(1., .8, .5) * uFlash * .7, t.a); }
     #include <colorspace_fragment>
   }`;

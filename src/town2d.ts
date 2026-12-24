@@ -312,7 +312,7 @@ export function createTown(opts: TownOpts): Town | null {
     // a side the painting does not fill stays centred on the island; a side it overfills pans within the painting
     const u = usable(), [x0, y0, x1, y1] = boxNow();
     tx = Ww >= W0 ? Math.min(0, Math.max(W0 - Ww, tx)) : u.l + (u.w - (x1 - x0) * Ww) / 2 - x0 * Ww;
-    ty = (y1 - y0) * Hw > u.h + 1 ? Math.min(Math.max(0, u.t - y0 * Hw), Math.max(Math.min(H0 - Hw, u.t + u.h - y1 * Hw), ty)) : Hw >= H0 ? Math.min(0, Math.max(H0 - Hw, ty)) : Math.min(u.t, Math.max(u.t + u.h - Hw, u.t + (u.h - (y1 - y0) * Hw) / 2 - y0 * Hw));
+    ty = (y1 - y0) * Hw > u.h + 1 ? Math.min(Math.max(0, u.t - y0 * Hw), Math.max(Math.min(H0 - Hw, u.t + u.h - y1 * Hw) - (W0 <= 480 ? 64 : 0), ty)) : Hw >= H0 ? Math.min(0, Math.max(H0 - Hw, ty)) : Math.min(u.t, Math.max(u.t + u.h - Hw, u.t + (u.h - (y1 - y0) * Hw) / 2 - y0 * Hw));
     world.style.transform = `translate3d(${Math.round(tx)}px,${Math.round(ty)}px,0)`;
     shade.classList.toggle('on', W0 <= 480 && (y1 - y0) * Hw > u.h + 1); shade.style.setProperty('--ut', `${Math.round(u.t)}px`); shade.style.setProperty('--ub', `${Math.round(H0 - u.t - u.h)}px`);
     glow?.motes(tx, ty);

@@ -8,7 +8,7 @@ import { isMuted, setMuted } from './sound';
 export interface StoryPart { id: string; title: string; text: string[] }
 interface Opt {
   /** The opening tale: waits for one press, then runs its parts one after another. */
-  tale?: boolean; /** Said when the last open chapter ends: how the next one opens. */ after?: string; first?: number; endLabel?: string; svg(d: string, s?: number): string;
+  tale?: boolean; /** The tap that opened it already asked for the story: play at once. */ begin?: boolean; /** Said when the last open chapter ends: how the next one opens. */ after?: string; first?: number; endLabel?: string; svg(d: string, s?: number): string;
   /** A chapter begins (it counts as read). */
   onPart?(id: string): void; /** The chapter was heard to its end, or nearly. */ onHeard?(id: string): void; onClose(): void;
 }
@@ -28,7 +28,7 @@ const words = (p: string) => p.split(/\s+/).reduce<string[]>((a, w) => { if (/[\
 
 export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, audio = new Audio(); audio.preload = 'auto';
-  let began = 0, began0 = false, k = Math.max(0, Math.min(parts.length - 1, o.first ?? 0)), playing = false, waiting = !!o.tale, t = 0, silent = false, dead = false, last = performance.now(), para = -1, shown = 0, ended = false, loading = 0, spans: HTMLElement[] = [], times: number[] = [], starts: number[] = [0, 1], end = 1;
+  let began = o.begin ? performance.now() : 0, began0 = false, k = Math.max(0, Math.min(parts.length - 1, o.first ?? 0)), playing = false, waiting = !!o.tale && !o.begin, t = 0, silent = false, dead = false, last = performance.now(), para = -1, shown = 0, ended = false, loading = 0, spans: HTMLElement[] = [], times: number[] = [], starts: number[] = [0, 1], end = 1;
   el.innerHTML = `<div class="sp-stage"><img class="sp-poster" alt=""><img class="sp-poster gone" alt=""></div><div class="sp-foot">
       <h2 class="sp-title"></h2><div class="sp-read"></div><p class="sp-text" aria-hidden="true"></p>
       <p class="sp-after" role="status"></p><div class="sp-bar"><button class="iconbtn sp-play" type="button"></button><div class="sp-segs"></div><button class="iconbtn sp-voice" type="button"></button><button class="btn sp-next" type="button"></button></div></div>

@@ -204,7 +204,7 @@ small.muted { display: block; font-size: 13px; margin-top: 8px; }
 
 /* ---------- modals ---------- */
 .modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: #1b2330b3; backdrop-filter: blur(6px); animation: fade .25s both; }
-.modal.closing { animation: fadeout .22s both; }
+.modal.closing { animation: fadeout .22s both; pointer-events: none; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes fadeout { to { opacity: 0; } }
 .panel { position: relative; overflow: hidden; width: min(560px, 100%); padding: 24px; border-radius: 22px; background: var(--surf); border: 1px solid var(--line);

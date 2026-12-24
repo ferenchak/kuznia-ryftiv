@@ -43,10 +43,10 @@ function say(): { a: string; b: string; go: string; ready: boolean; tone: string
   const r = match(), L = leads(), more = L.known.size + L.fresh.size > 0;
   if (heart.on && mix.length > 1 && !mix.some(k => gr(k) >= 2)) return { a: 'The Rift Heart wants Mythic ore', b: 'Put one Mythic ore in, or take the Heart out.', go: 'Smelt', ready: false, tone: 'no' };
   if (r) { const g = gradeOf(mix), kn = C.knows(r.key); return { a: kn ? r.name : 'A new recipe', b: `${kn ? `${heart.on ? 'Legendary' : RARITY[g]} ${slotName(r.slot)}, up to +${Math.round(r.base * (1 + (heart.on ? 3 : g) * 0.6) * 1.5)} power.` : 'These fuse, and nobody here has made it yet.'}`, go: 'Smelt', ready: true, tone: kn ? 'yes' : 'new' }; }
-  if (!mix.length) return C.empty ? { a: 'The storehouse is empty', b: 'Raids bring ore home.', go: 'Go to the Rift', ready: true, tone: '' } : { a: 'What will you make?', b: RECIPES.some(q => C.knows(q.key) && fillFor(q)) ? 'Pick a piece, or mix 2 to 4 ore yourself.' : 'Tap 2 to 4 ore to mix them.', go: 'Pick ore', ready: false, tone: '' };
+  if (!mix.length) return C.empty ? { a: 'The storehouse is empty', b: 'Runs in the Rift bring ore home.', go: 'Go to the Rift', ready: true, tone: '' } : { a: 'What will you make?', b: RECIPES.some(q => C.knows(q.key) && fillFor(q)) ? 'Pick a piece, or mix 2 to 4 ore yourself.' : 'Tap 2 to 4 ore to mix them.', go: 'Pick ore', ready: false, tone: '' };
   const names = [...new Set(mix.map(k => ELEMENTS[el(k)].name))].join(' and ');
   if (more) return { a: names, b: !L.fresh.size ? 'Gold ore finishes a piece you know.' : !L.known.size ? 'Ore marked ? is untried with this.' : 'Gold makes a known piece, ? is untried.', go: 'Add ore', ready: false, tone: '' };
-  return { a: `${names} ${mix.length > 1 ? 'do not fuse' : 'has no partner here'}`, b: mix.length > 1 ? 'Tap an ore in a socket to take it out.' : 'Take it out, or bring other ore home from a raid.', go: 'Smelt', ready: false, tone: 'no' };
+  return { a: `${names} ${mix.length > 1 ? 'do not fuse' : 'has no partner here'}`, b: mix.length > 1 ? 'Tap an ore in a socket to take it out.' : 'Take it out, or bring other ore home from a run or a raid.', go: 'Smelt', ready: false, tone: 'no' };
 }
 
 /** An ore or item picture that is already on the page once: shown at once, without waiting for its load event. */
@@ -179,7 +179,7 @@ export function strikeGame(width: number, onBlow: (score: number) => void): Prom
 }
 
 
-export interface Forged { icon: number; name: string; rarity: number; slot: string; quality: number; power: number; props: string[]; head: string; best: number; first: boolean }
+export interface Forged { icon: number; name: string; rarity: number; slot: string; quality: number; power: number; props: string[]; head: string; best: number; first: boolean; equip?: { label: string; gain: number } }
 /** What came off the anvil. The piece is the picture; how well it was struck is a blade that fills to its mark. */
 export function forgedHtml(f: Forged, itemImg: (icon: number) => string): string {
   const rank = f.best < 0 ? `Your first ${f.slot}` : f.power > f.best ? `Your strongest ${f.slot}, ${f.power - f.best} above the last best` : `Your best ${f.slot} has +${f.best}`;
@@ -187,10 +187,10 @@ export function forgedHtml(f: Forged, itemImg: (icon: number) => string): string
     <div class="fgr-art"><i class="fgr-rays"></i>${itemImg(f.icon)}</div>
     <h2>${f.name}</h2><p class="fgr-kind"><b>${RARITY[f.rarity]}</b> ${f.slot}</p>
     <p class="fgr-pow" aria-label="+${f.power} power"><b data-n="${f.power}">+${f.power}</b> power</p><p class="fgr-rank${f.power > f.best ? ' up' : ''}">${rank}</p>
-    <div class="fgr-q"><span>Strike quality</span><b>${f.quality}</b><i><em></em></i></div>
+    <div class="fgr-q"><span>Strike quality</span><b>${f.quality}</b><i class="q90"><em></em></i></div>${f.quality < 90 ? '<p class="fgr-tip">90 or better can raise the rarity.</p>' : ''}
     <ul class="fgr-props">${f.props.map(p => `<li>${p}</li>`).join('')}</ul>
     ${f.first ? '<p class="fgr-note">Your name is now in the Book of Recipes as its discoverer.</p>' : ''}
-    <div class="fgr-go"><button class="btn ghost" id="stay">Forge another</button><button class="btn primary" id="ok">Equip it</button></div></div>`;
+    <div class="fgr-go"><button class="btn ghost" id="stay">Forge another</button><button class="btn primary" id="ok">${f.equip ? `${f.equip.label}<small>+${f.equip.gain} power</small>` : 'See it in Heroes'}</button></div></div>`;
 }
 /** The piece leaves the anvil and lands in the middle; the light, the numbers and the blade follow it. */
 export function playForged(m: HTMLElement, landed: () => void) {
