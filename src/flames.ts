@@ -12,6 +12,7 @@ import { HERO_POOL, HEROES, shortName, TIER, type Tier } from './data';
 import { isLegend } from './legends';
 import { reportAsh } from './ledger';
 import { dayKey } from './state';
+import { keepQuiet } from './night';
 
 export interface Deed { /** v53: fires it got from a full Muster */ musters?: number; /** v53: days it went into the Rift, and the last of them */ days?: number; last?: string; runs?: number; rooms?: number; guards?: number; duels?: number; deep?: number }
 export interface Born { t: Tier; n: number }
@@ -56,6 +57,7 @@ export function toAsh(gone: H[], heir?: H) {
   const a = (S.ash ??= { n: 0, nums: [0, 0, 0, 0, 0] });
   for (const h of gone) { a.n++; if (h.born) a.nums[h.born.t] = num(a.nums[h.born.t]) + 1; }
   reportAsh(gone, heir);
+  keepQuiet(gone, heir); // v53: their moments of the night turn to ash (night.ts)
   if (!heir) return;
   const d = (heir.deed ??= {});
   for (const h of gone) {

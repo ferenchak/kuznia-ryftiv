@@ -5,6 +5,8 @@ import { CHAPTERS, ELEMENTS, FAQ, RECIPES, slotName, type El } from './data';
 import { ICON, svg } from './icons';
 import { S, save } from './state';
 import { storyLength, storyPoster } from './storyplayer';
+import { nightSection } from './nightview';
+import { notebookSection } from './notebook';
 
 export const head = (_kicker: string, title: string, sub = '') => `<div class="vhead"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>`;
 
@@ -35,7 +37,9 @@ export function storyView(open: (id: string) => boolean) {
   <section class="stp">
     ${lead ? `<button type="button" class="stp-lead" data-story="${lead.id}"><img src="${storyPoster(lead.id, true)}" alt="" width="1600" height="900" decoding="async">
       <span class="stp-cap"><i aria-hidden="true">${play}</i><span><b>${lead.title}</b><small>${next ? 'Listen' : 'Listen again'}, ${storyLength(lead.id)}${next ? '. 5 Minisol for hearing it to the end' : ''}</small></span></span></button>` : ''}
-    <p class="stp-sum">${reached.length} of ${CHAPTERS.length} chapters open${said && said < reached.length ? `, ${said} not heard yet` : ''}</p>
+    ${nightSection()}
+    ${notebookSection()}
+    <h2 class="stp-h">Chapters</h2><p class="stp-sum">${reached.length} of ${CHAPTERS.length} open${said && said < reached.length ? `, ${said} not heard yet` : ''}</p>
     <ul class="stp-grid">${CHAPTERS.filter(c => c.id !== lead?.id).map(c => open(c.id)
       ? `<li><button type="button" class="stp-t ${heard(c.id) ? 'heard' : ''}" data-story="${c.id}" aria-label="${c.title}. ${heard(c.id) ? 'Heard. Listen again' : 'Listen'}, ${storyLength(c.id)}"><span class="stp-pic"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy" decoding="async">${heard(c.id) ? `<i>${svg('<path d="M5 12l5 5 9-10"/>', 15)}</i>` : `<em class="stp-gem">${glassIcon(16)}5</em>`}</span><b>${c.title}</b></button></li>`
       : `<li><div class="stp-t lk"><span class="stp-pic">${svg(ICON.lock, 22)}</span><b>${c.title}</b><small>Opens when you ${c.unlock}</small></div></li>`).join('')}</ul>
@@ -45,7 +49,7 @@ export function storyView(open: (id: string) => boolean) {
 
 const FAQ_GROUPS: [string, string[]][] = [
   ['Play', ['What is Riftforge?', 'What is the Rift?', 'What changes every day?', 'How do duels work?', 'How do I use a superpower well?', 'How does co-op work in raids?', 'Can I play on my phone?', 'Is my progress saved?']],
-  ['Heroes and gear', ['What are heroes for?', 'What is a hero\'s rarity for?', 'What is the Pyre?', 'What is standing?', 'What do weapons do?', 'What are relics?', 'What is inside a chest?']],
+  ['Heroes and gear', ['What are heroes for?', 'Why are there exactly ten thousand?', 'What is a hero\'s rarity for?', 'What is the Pyre?', 'What is standing?', 'What do weapons do?', 'What are relics?', 'What is inside a chest?']],
   ['Guild and season', ['What do guilds fight for?', 'What is Minisol?', 'What is gold for?']]];
 const ASKED = new Set(FAQ_GROUPS.flatMap(g => g[1])); FAQ_GROUPS.push(['Keys and money', FAQ.map(f => f[0]).filter(q => !ASKED.has(q))]); // a new question is never lost
 export function faqView() {

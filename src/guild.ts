@@ -70,8 +70,8 @@ export function profileView(lead?: Hero) {
     <div class="box why"><h3>What you play for</h3>
       <ul>
         <li><b>Your name in the Book.</b> The first player to forge a recipe is written into it for good.</li>
-        <li><b>A collection that is scarce.</b> Only 30 Legendary heroes will ever come out of the chests. Any other hero can be raised to Legendary by hand.</li>
-        <li><b>Heroes that remember.</b> Burn heroes in the Pyre to light flames on one. Each number that burns is gone for good, and the rest grow rarer.</li>
+        <li><b>Ten thousand, and not one more.</b> Every numbered hero is one moment of the night the capital fell. That night happened once.</li>
+        <li><b>Heroes that remember.</b> Their deeds and days stay with them. In the Pyre one gives their fire to another: a number goes quiet for good, and the ten thousand are fewer.</li>
         <li><b>Keys and trading.</b> Keys and heroes can be traded in the market. Chests stay bound to you.</li>
       </ul>
       <p class="muted">This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.</p><button class="btn" id="roll52">See the roll of your heroes</button></div>
