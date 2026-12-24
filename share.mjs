@@ -28,7 +28,7 @@ async function place(t, n) {
 export async function about(t, n) {
   const hid = hidOf(t, n), w = await story(), safe = f => { try { return f() ?? {}; } catch { return {}; } };
   const base = safe(() => w.heroOf(hid)), p = safe(() => w.personOf(t, n)), m = safe(() => w.momentOf(t, n));
-  const name = p.name || base.name || 'A hero', by = p.byname || '';
+  const name = (p.name || base.name || 'A hero').replace(/,$/, ''), by = p.byname || '';
   return { t, n, hid, name, by, full: by ? `${name}${/^(the|of|from|with|who)\b/i.test(by) ? ', ' : ' '}${by}` : base.short || name, vow: p.vow || base.line || '', home: p.home || '', mark: p.mark || '', memory: p.memory || '', moment: m.line || '', time: m.line ? m.time : '', beat: m.line ? m.beat : 0, seal: safe(() => ({ s: w.sealSVG(t, n, 480) })).s || '', rec: await place(t, n) };
 }
 const which = a => `${TIER[a.t]} ${num(a.n)} of ${num(SUPPLY[a.t])}`;

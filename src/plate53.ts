@@ -49,7 +49,7 @@ export async function drawPlate(h: CHero, shape: Shape = 'card'): Promise<HTMLCa
   if (gold && card) { x.save(); x.strokeStyle = shine; x.lineWidth = 6; x.shadowColor = '#ffb347'; x.shadowBlur = 26; x.beginPath(); x.roundRect(83, 85, 956, 1046, 42); x.stroke(); x.restore(); }
 
   // who it is
-  const one = p && personOf(p.t, p.n), who = one?.hid === h.hid ? one : null, by = who?.byname, name = by ? `${who.name}${/^(the|of|from|with|who)\b/i.test(by) ? ', ' : ' '}${by}` : shortName(h.name), wide = card ? 880 : 920;
+  const one = p && personOf(p.t, p.n), who = one?.hid === h.hid ? one : null, by = who?.byname, name = by ? `${who.name.replace(/,$/, "")}${/^(the|of|from|with|who)\b/i.test(by) ? ', ' : ' '}${by}` : shortName(h.name), wide = card ? 880 : 920;
   const rank = `${isLegend(h.hid) ? 'Legend' : TIER[h.rarity]} ${CLASSES[h.cls].name.toLowerCase()}${p && h.rarity > p.t ? `, born ${TIER[p.t]}` : ''}${titleOf(h) ? `, ${titleOf(h)}` : ''}`;
   const d = h.deed ?? {}, facts = [d.rooms ? some(d.rooms, 'hall') : '', d.guards ? some(d.guards, 'guardian') : '', d.duels ? some(d.duels, 'duel') : '', n ? some(n, 'flame') : ''].filter(Boolean).join(', ');
   const say = who?.vow || HEROES.find(q => q.id === h.hid)?.line || '';
