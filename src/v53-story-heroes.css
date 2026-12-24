@@ -20,3 +20,17 @@
 .thirty53 li small { color: var(--gold); filter: none; }
 .thirty53 li.on > i { box-shadow: 0 0 0 2px var(--gold); }
 @media (min-width: 900px) { .ash53 ol { grid-template-columns: 1fr 1fr; gap: 24px 30px; } .sh16.sh16-ash53, .sh16.sh16-thirty53 { width: min(860px, 92vw); max-width: none; } }
+/* round 2: what the three say, and who a hero knows */
+.r53-panel .r53-say { margin: 0; max-width: 34ch; font: 600 20px/1.3 var(--display); color: #fff3d8; text-wrap: balance; min-height: 2.6em; display: grid; place-content: center; }
+.r53-panel .r53-line.two { min-height: 0; }
+.tie53 { display: grid; gap: 10px; padding: 14px 0 4px; } .tie53 > p { margin: 0; font: 400 15px/1.45 var(--ui); color: #b9b5bd; max-width: 58ch; }
+.tie-r { display: grid; grid-template-columns: 60px 1fr; gap: 14px; align-items: center; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: #ece3d0; }
+.tie-r.on { cursor: pointer; min-height: 60px; } .tie-r:focus-visible { outline: 3px solid var(--focus); outline-offset: 5px; border-radius: 10px; }
+.tie-r > i { position: relative; width: 60px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #232838; box-shadow: 0 0 0 2px #ffffff2b; } .tie-r.on > i { box-shadow: 0 0 0 2px var(--gold); } .tie-r.ash > i { filter: grayscale(.85) brightness(.7); }
+.tie-r b { display: block; font: 600 15px/1.3 var(--ui); } .tie-r q { display: block; margin: 2px 0 3px; font: 600 17px/1.3 var(--display); color: #f0e3c6; quotes: '\201c' '\201d'; } .tie-r small { font: 500 13.5px/1.35 var(--ui); color: #b9b5bd; } .tie-r.on small { color: var(--gold); }
+/* the panel holds one more line, so the figures stand a little higher */
+.m-r53 .r53-panel .r53-num { min-height: 48px; } .m-r53 .r53-panel .r53-line.two { max-width: 60ch; }
+.m-r53 .r53 { --feet: 60dvh; --hh: 48dvh; }
+@media (max-aspect-ratio: 1/1) and (max-height: 760px) { .m-r53 .r53 { --feet: 48dvh; --hh: 39dvh; } .m-r53 .r53-panel .r53-say { font-size: 18px; } .m-r53 .r53-panel .r53-line { font-size: 14px; } }
+@media (min-aspect-ratio: 1/1) { .m-r53 .r53 { --feet: 63dvh; --hh: 57dvh; } .m-r53 .r53-panel .r53-say { max-width: 60ch; min-height: 1.3em; } }
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) { .m-r53 .r53 { --feet: 92dvh; --hh: 82dvh; } }

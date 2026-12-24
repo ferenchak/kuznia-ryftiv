@@ -2,7 +2,7 @@
 // burn are picked below. The one big moment is the burning itself: each face breaks into embers of its own colours,
 // they fly into the heir, and the next bowl takes fire. The rules are in flames.ts.
 import { G, type CHero } from './ctx';
-import { shortName, TIER, TIER_COLOR } from './data';
+import { HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { esc } from './grid';
 import { faceImg } from './avatars';
 import { ashNumbers, FLAME, FLAMES, flameCap, flamesAt, flamesOf, fireFrom, nextFlame, POOL_ALL, toAsh, underOath } from './flames';
@@ -11,7 +11,8 @@ import { sfx } from './sound';
 import { speak } from './voices';
 import { castInto } from './cast';
 import { note } from './chronicle';
-import { fullName, joinName, lastWords, personFor } from './people';
+import { crowd, fullName, lastWords, personFor } from './people';
+import { FRIEND, MOURN } from './voicetext';
 import { firstAge } from './graves';
 import { openAshBook } from './ashbook';
 import { track } from './analytics';
@@ -124,10 +125,10 @@ export function openPyre(heirId?: string) {
       for (let i = was; i < lit; i++) { const q = m.querySelector(`.b${i}`)?.getBoundingClientRect(); if (q) await fx.shoot(heart, { x: q.left, y: q.top - innerHeight * 0.03 }); stage(i + 1); m.querySelector(`.b${i}`)?.classList.add('new'); sfx(i === lit - 1 ? 'epic' : 'go'); $('.py-pic').animate([{ filter: 'brightness(1.45)' }, { filter: 'brightness(1)' }], { duration: 700, easing: 'ease-out' }); }
       setTimeout(() => $('.py-hero')?.classList.remove('take'), 900); if (lit >= FLAMES && was < FLAMES) await new Promise(r => setTimeout(r, 1100));
     }
-    const names = gone.slice(-3).map(h => { const p = personFor(h); return p ? joinName(p.name, p.byname) : shortName(h.name); }), more = gone.length - names.length;
+    const one = gone.length === 1, tail = one ? fullName(gone[0]) : crowd(gone), sad = gone.map(g => FRIEND[g.hid ?? '']?.hid).find(f => f && f !== heir.hid && S.heroes.some(h => h.hid === f)) ?? (gone.some(g => FRIEND[g.hid ?? '']?.hid === heir.hid) ? heir.hid : undefined);
     panel.innerHTML = `<div class="py-done"><h3>${lit >= FLAMES && was < FLAMES ? `${esc(shortName(heir.name))} is Eternal` : lit > was ? `${lit - was > 1 ? `${lit - was} flames light` : `The ${nth[lit - 1]} flame lights`}` : `${add} fire taken in`}</h3>
       <p>${lit > was ? `<b>${FLAME[lit - 1].name}.</b> ${FLAME[lit - 1].text} Power ${num(G.heroPower(heir))}.` : (n => n ? `${num(n.at - (heir.fire ?? 0))} fire to the ${nth[n.n]} flame.` : '')(nextFlame(heir))}</p>
-      <p class="py-kin">${esc(shortName(heir.name))} carries the fire of ${esc(names.join('; '))}${more > 0 ? ` and ${more} more` : ''} now. ${gone.length === 1 ? 'The name stands' : 'The names stand'} in the book of ash. ${back.gold ? `${num(Math.round(back.gold))} gold and ${num(Math.round(back.dust))} dust came back from training.` : ''}</p>
+      ${sad && MOURN[sad] ? `<blockquote class="py-last">\u201c${esc(MOURN[sad])}\u201d <cite>${esc(shortName(HEROES.find(h => h.id === sad)!.name))}, in your guild</cite></blockquote>` : ''}<p class="py-kin">${esc(shortName(heir.name))} now carries the fire of ${esc(tail)}. ${one ? 'The name stands' : 'All the names stand'} in the book of ash. ${back.gold ? `${num(Math.round(back.gold))} gold and ${num(Math.round(back.dust))} dust came back from training.` : ''}</p>
       <div class="py-act"><button class="btn primary big" data-on>Continue</button></div></div>`;
     panel.inert = false; panel.classList.remove('gone'); busy = false; const on = panel.querySelector<HTMLButtonElement>('[data-on]')!; on.onclick = () => { sfx('tap'); draw(); refocus('[data-pick], [data-plate], [data-raise], [data-temple]'); }; on.focus({ preventScroll: true });
   }

@@ -18,6 +18,7 @@ import { itemPower } from './upgrades';
 import { cx } from './econ';
 import { bindRaise, raiseHTML, raiseStrip, rarityPage, skillLadder } from './skillview';
 import { armPerk } from './perks';
+import { bindTies, tiesHTML } from './ties';
 import { bindHolder, flameStrip, recordHTML, rollSheet } from './holder';
 import { flameRow, openPyre, pyrePictures } from './pyre';
 import { keepPicture } from './rooms47';
@@ -172,6 +173,7 @@ function heroCard(h: CHero) {
         ${l >= cap ? `<button class="btn sm" data-act="hall">${S.bld?.hall ? 'Upgrade the Hall' : 'Build the Hall'}</button>`
           : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold} <i class="dust"></i>${cost.dust}</small></button>${many && many.n > 1 ? `<button class="btn sm ghost hc-many" data-act="many">Up to ${l + many.n} <small><i class="coin"></i>${many.gold} <i class="dust"></i>${many.dust}</small></button>` : ''}`}</div>
       ${h.born ? personHTML(h.born.t, h.born.n) : ''}
+      ${tiesHTML(h)}
       ${recordHTML(h)}
       ${raiseStrip(h)}${flameStrip(h)}
       ${skillLadder(h)}
@@ -196,7 +198,7 @@ export function openHero(id: string) {
     act('hall', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.buildingSheet('hall'), 240); });
     act('run', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.runHero(h.id), 240); });
     m.querySelector<HTMLButtonElement>('[data-try]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.tryPower(h.id); });
-    paintCasts(m); bindSeal(m); bindRaise(m, h); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
+    paintCasts(m); bindSeal(m); bindRaise(m, h); bindTies(m); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
     act('say', () => { sfx('tap'); speak(m.querySelector<HTMLElement>('.hc16-stage')!, h, m.querySelector<HTMLElement>('.hc16-art')); });
     act('gear', () => { F.seg = 'gear'; G.S.flags.gearHero = h.id; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.render(), 240); });
     up?.bindHeroUpgrades?.(m, h, () => G.render());

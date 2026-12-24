@@ -6,13 +6,13 @@ import { shortName } from './data';
 import { daysHeld, flamesOf } from './flames';
 import { carriedBy, firstAge } from './graves';
 import { personFor } from './people';
-import { FRIEND, SAY } from './voicetext';
+import { FRIEND, MOURN, SAY } from './voicetext';
 
 let last = '';
 export function sayOf(h: CHero): string {
   const d = h.deed ?? {}, own: string[] = [], p = personFor(h), home = G.S.heroes, f = FRIEND[h.hid ?? ''], from = carriedBy(h.id);
   if (p) own.push(p.memory); else if (!h.born && !firstAge(h)) own.push('I have no number. I was never kept. I just walked home.');
-  if (f && home.some(o => o.hid === f.hid)) own.push(f.line);
+  if (f && home.some(o => o.hid === f.hid)) own.push(f.line); else if (f && (G.S as { graves?: { hid: string }[] }).graves?.some(g => g.hid === f.hid) && MOURN[h.hid ?? '']) own.push(MOURN[h.hid ?? '']);
   if (home.some(o => o.id !== h.id && o.hid === h.hid)) own.push(`There is another ${shortName(h.name)} at your table. We do not talk about that night.`);
   if (from.length) { const g = from[Math.floor(Math.random() * from.length)]; own.push(`${g.name.split(',')[0]} said: \u2018${g.w}\u2019 I think about that.`); }
   if (flamesOf(h) >= 5) own.push('I carry so many of them that death lost count.'); else if (flamesOf(h) >= 1) own.push('Their fire is warm. I will not waste it.');

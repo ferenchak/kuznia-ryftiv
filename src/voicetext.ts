@@ -110,3 +110,29 @@ const PAIRS: [string, string, string, string][] = [
   ['orysia', 'mykyta', 'He digs the way in. I have never needed to ask for a way out.', 'I came up in her cellar. She charged me toll.'],
 ];
 export const FRIEND: Record<string, { hid: string; line: string }> = Object.fromEntries(PAIRS.flatMap(([a, b, x, y]) => [[a, { hid: b, line: x }], [b, { hid: a, line: y }]]));
+/** What each says to a stranger who called three and may keep one. Nobody begs. */
+export const GREET: Record<string, string> = {
+  bor: 'You called? Good. I was tired of lying down.', lira: 'My price is supper. The rest we can talk about.', wren: 'You are not the one I was tracking. You will do.', eos: 'I heard the key before you turned it. Come closer, dear.',
+  tor: 'I have a door. Do you have a house?', olena: 'Who is hurt? Nobody? Then why are we all standing here?', pylyp: 'Is there a roof? Then I am yours.', hnat: 'Your chimney wants sweeping. I can tell from here.',
+  danka: 'There are two of us. One bites. Still interested?', bohdan: 'I bring my own bell. I am told that is a warning.', ruzha: 'Do not wave your arms. They came with me.', sava: 'Turn left at the altar and you are lost. I can fix that.',
+  mia: 'Finally, a clear signal. Say something else.', nyx: 'I have seen you choose. I will not spoil it.', vixen: 'Pick quickly. My knees are older than this hall.', ostap: 'Ready. Please point at the problem.',
+  marta: 'You look pale. Is that usual, or shall I begin?', kael: 'Show me what you want kept, and stand behind me.', vira: 'You will say my name in a moment. Mind how you spell it.', yevka: 'Good echo in here. Give me a forge and I will fill it.',
+  taras: 'Keep a cool head and we will get on.', zoryana: 'Do not mind the light. It is only my hand.', kit: 'Nobody move. I dropped one on the way in.', myron: 'Hello. Please step off the wet stones.',
+  lesya: 'I left you a note. It is on the wall behind you.', yarko: 'You stood on eleven of mine to get here. I took them up first.', bila: 'You breathe loudly. I can work with that.', vovk: 'They like the smell of this place. That settles it for me.',
+  zina: 'Sit. There is tea. There is always bad news and tea.', iryna: 'We both heard you. I got here first.', svit: 'Hello! Were you waiting long? It was very dark in there.', stepan: 'Give me a slope and something at the bottom of it.',
+  halyna: 'Four walls and no gate? No wonder you called.', fedir: 'All legs accounted for? Let us keep it that way.', lada: 'You have damp in that corner. Lovely.', ivo: 'High ceiling. I like you already.',
+  orysia: 'I was not asleep. I was not here. We never spoke.', mykyta: 'I could have come up through the floor. I was being polite.', oles: 'You can leave the light off. I will find my way.', alder: 'I was having such a good winter. Well. Where do you want me?',
+};
+/** What a friend under the same roof says when the other one has burned. */
+export const MOURN: Record<string, string> = {
+  bor: 'I will hang that door myself now. Properly.', tor: 'Bor is not at the forge. I will wait by the door.', lira: 'He still owed me a pocket. Forget it. We are even.', kit: 'I kept her lock. There is still somebody in it. Hush.',
+  wren: 'I will walk his snares tonight. Somebody should.', yarko: 'One set of steps fewer on the path. I noticed at once.', eos: 'It is so quiet where she used to hum.', svit: 'I will leave my light on for her. She cannot see it. She will know.',
+  olena: 'Next. No. Give me a minute.', fedir: 'She said next. She always said next. All right.', pylyp: 'My spider took his chalk. It will not give it back.', sava: 'I marked it on the map. A small lamp. Lit.',
+  hnat: 'The flue draws badly today. It misses the tune.', yevka: 'Low verse today. For the soot.', danka: 'She howled first. Then the rest of them.', vovk: 'The young wolf slept across my feet. She never does that.',
+  bohdan: 'One stroke. For the one who pulled me out.', lada: 'I planted something by the water. It likes bells.', ruzha: 'I told the bees. They are very quiet.', alder: 'She always knocked. I keep hearing it.',
+  mia: 'Channel six is only crackle. I am leaving it open.', myron: 'I am tuned to a voice that is not there. I will not retune.', nyx: 'I saw it. That does not help. People think it helps.', zina: 'I poured two cups. I do that now, it seems.',
+  vixen: 'I am going to swear now. Cover your ears.', bila: 'No noise in the hall tonight. I hate it.', ostap: 'It should hiss at the end. It did not hiss.', taras: 'Count his blows for me. I have lost my place.',
+  marta: 'I kept a pair of boots. They do not need mending. I mended them.', halyna: 'Nobody asked me to sit today. So I stood.', kael: 'I will leave the gate on the latch.', oles: 'He is not counting me in tonight. I counted myself.',
+  vira: 'She wrote my name by hand. It is the only copy.', lesya: 'I have no word for it. I had words for everything.', zoryana: 'The mirror is still up. Only one of me in it.', iryna: 'It is dark on my side now. On hers too.',
+  stepan: 'There is nobody to haul it up. I will leave it at the bottom.', ivo: 'I would carry that stone up again. Twice.', orysia: 'I waived the toll. He never knew.', mykyta: 'I came up in the cellar. Nobody charged me.',
+};

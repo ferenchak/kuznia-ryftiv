@@ -31,7 +31,7 @@ export async function about(t, n) {
   const hid = hidOf(t, n), w = await story(), safe = f => { try { return f() ?? {}; } catch { return {}; } };
   const base = safe(() => w.heroOf(hid)), p = safe(() => w.personOf(t, n)), m = safe(() => w.momentOf(t, n));
   const name = (p.name || base.name || 'A hero').replace(/,$/, ''), by = p.byname || '';
-  return { t, n, hid, name, by, full: by ? `${name}${/^(the|of|from|with|who)\b/i.test(by) ? ', ' : ' '}${by}` : base.short || name, vow: p.vow || base.line || '', home: p.home || '', mark: p.mark || '', memory: p.memory || '', moment: m.line || '', time: m.line ? m.time : '', beat: m.line ? m.beat : 0, seal: safe(() => ({ s: w.sealSVG(t, n, 480) })).s || '', rec: await place(t, n) };
+  return { t, n, hid, name, by, full: by ? `${name}${/^(the|of|from|with|who)\b/i.test(by) ? ', ' : ' '}${by}` : base.short || name, vow: p.vow || base.line || '', home: p.home || '', mark: p.mark || '', life: safe(() => ({ s: w.lifeOf({ ...p, vow: '' }) })).s || '', memory: p.memory || '', moment: m.line || '', time: m.line ? m.time : '', beat: m.line ? m.beat : 0, seal: safe(() => ({ s: w.sealSVG(t, n, 480) })).s || '', rec: await place(t, n) };
 }
 const called = p => (p.byname ? `${p.name}${/^(the|of|from|with|who)\b/i.test(p.byname) ? ', ' : ' '}${p.byname}` : p.name);
 const which = a => `${TIER[a.t]} ${num(a.n)} of ${num(SUPPLY[a.t])}`;
@@ -138,7 +138,7 @@ async function nearby(a) {
   return `<section class="near"><h2>The same night</h2>${b > 1 ? row(b - 1, 'A second earlier') : ''}${b < BEATS ? row(b + 1, 'A second later') : ''}</section>`;
 }
 async function heroPage(req, a, day) {
-  const own = `/hero/${TIERS[a.t]}/${a.n}`, path = day ? `/hero/day/${day.id}` : own, ash = a.rec?.state === 'ash', from = [a.home, a.mark].filter(Boolean).map(dot).join(' '), oath = a.vow ? dot(a.vow) : '';
+  const own = `/hero/${TIERS[a.t]}/${a.n}`, path = day ? `/hero/day/${day.id}` : own, ash = a.rec?.state === 'ash', from = a.life || [a.home, a.mark].filter(Boolean).map(dot).join(' '), oath = a.vow ? dot(a.vow) : '';
   const say = day ? `The hero of ${day.words} in Riftforge is ${a.full}, ${which(a)}. Who is yours?` : `${a.full}, ${which(a)}. ${ash ? 'Burned, and gone for good.' : 'One of 10,000 heroes in Riftforge, and never one more.'}`;
   return html(req, path, { title: day ? `The hero of ${day.words}: ${a.full}` : `${a.full}. ${which(a)}`, desc: day ? `${which(a)}. ${oath} Every day of the year has its own hero among the 10,000. Find yours.` : `${ash ? 'Burned in the Pyre, and gone for good. ' : `${oath} `}One of 10,000 heroes in Riftforge. No more will ever be made.`, pic: `${path}.jpg${ash ? '?ash' : ''}`, cls: ash ? 'ash' : '', color: COL[a.t], js: true,
     body: `<div class="wrap"><div class="pic"><img src="${own}.webp" alt="${esc(a.full)}"></div><main>${day ? `<p class="day">The hero of ${day.words}</p>` : ''}<h1>${esc(a.full)}</h1><div class="no" style="--z:${a.n < 100 ? 28 : a.n < 1000 ? 22 : 16.5}vw"><b>${num(a.n)}</b><span>of ${num(SUPPLY[a.t])}<br>${TIER[a.t]}</span>${a.seal.replace(/(width|height)="\d+"/g, '')}</div>

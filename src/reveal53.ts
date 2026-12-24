@@ -10,7 +10,8 @@ import { SUPPLY } from '../shared/places.mjs';
 import { castHTML, isFirst, lookCss, paintCasts, warmCast } from './cast';
 import { blankSeal, sealSheet, sealSVG, strokes } from './seal';
 import { esc } from './grid';
-import { personOf } from './people';
+import { fullName, personOf } from './people';
+import { answerOf } from './ties';
 import { momentOf } from './night';
 import { savePlate } from './plate53';
 import { sfx } from './sound';
@@ -19,7 +20,7 @@ import { crisp } from './crisp';
 const num = (n: number) => n.toLocaleString('en'), still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* not allowed here */ } };
 const trade = (h: Hero) => { const k = h.hid && HERO_KIN[h.hid], c = CLASSES[h.cls].name.toLowerCase(); return k ? `${k} ${c}` : CLASSES[h.cls].name; };
-const who = (h: Hero) => { const p = h.born ? personOf(h.born.t, h.born.n) : null; const first = shortName(h.name); return { p, first, full: p?.byname ? `${first} ${p.byname}` : first }; };
+const who = (h: Hero) => { const p = h.born ? personOf(h.born.t, h.born.n) : null; const first = shortName(h.name); return { p, first, full: fullName(h) }; };
 
 interface Hall { m: HTMLElement; heroes: Hero[]; at: number; wait(ms: number): Promise<void>; panel: HTMLElement; fail: number }
 let hall: Hall | null = null;
@@ -50,8 +51,8 @@ export async function showThree(heroes: Hero[]): Promise<number> {
   // all three are painted before the light comes up, so nobody changes colour in front of the player
   await Promise.race([Promise.all(heroes.map(h => warmCast(h))), new Promise(r => setTimeout(r, 3000))]);
   const H = open(heroes); H.at = heroes.length === 3 ? 1 : 0; stand(H);
-  const text = () => { const h = H.heroes[H.at], w = who(h), line = w.p?.mark || w.p?.vow || '';
-    H.panel.innerHTML = `<h2>${esc(w.full)}</h2>${numberLine(h)}<p class="r53-line">${esc(trade(h))}. ${esc(line)}</p>
+  const text = () => { const h = H.heroes[H.at], w = who(h), a = answerOf(h);
+    H.panel.innerHTML = `<h2>${esc(w.full)}</h2>${numberLine(h)}${a.say ? `<blockquote class="r53-say">\u201c${esc(a.say)}\u201d</blockquote>` : ''}<p class="r53-line two">${esc(trade(h))}. ${esc(a.tie)}</p>
       <div class="r53-act"><button class="btn primary big" data-take data-focus>Take ${esc(w.first)} in</button><button class="btn ghost" data-later>Decide later</button></div>
       <p class="r53-rest">${heroes.length > 1 ? `The other ${heroes.length === 2 ? 'one goes' : 'two go'} back to sleep among the ten thousand.` : 'Nobody else of this rarity is left asleep.'}</p>`;
     if (h.born) H.panel.querySelector<HTMLButtonElement>('[data-seal]')!.onclick = () => { sfx('tap'); sealSheet(h.born!.t, h.born!.n); }; };
