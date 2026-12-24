@@ -40,10 +40,15 @@ function leads() {
 }
 const gradeOf = (m: string[]) => Math.min(2, Math.floor(m.reduce((a, k) => a + gr(k), 0) / m.length));
 
+/** v51: the average decides, so say which ore holds the piece back. */
+function better() {
+  const g = gradeOf(mix), low = Math.min(...mix.map(gr)), top = Math.max(...mix.map(gr)); if (g >= 2 || top <= g) return '';
+  const lack = (g + 1) * mix.length - mix.reduce((a, k) => a + gr(k), 0), to = low + lack; return to <= 3 ? ` One ${RARITY[to]} in place of ${RARITY[low]} makes it ${RARITY[g + 1]}.` : '';
+}
 function say(): { a: string; b: string; go: string; ready: boolean; tone: string } {
   const r = match(), L = leads(), more = L.known.size + L.fresh.size > 0;
   if (heart.on && mix.length > 1 && !mix.some(k => gr(k) >= 2)) return { a: 'The Rift Heart wants Mythic ore', b: 'Put one Mythic ore in, or take the Heart out.', go: 'Smelt', ready: false, tone: 'no' };
-  if (r) { const g = gradeOf(mix), kn = C.knows(r.key); return { a: kn ? r.name : 'A new recipe', b: `${kn ? `${heart.on ? 'Legendary' : RARITY[g]} ${slotName(r.slot)}, up to +${Math.round(r.base * (1 + (heart.on ? 3 : g) * 0.6) * 1.5)} power.` : 'These fuse, and nobody here has made it yet.'}`, go: 'Smelt', ready: true, tone: kn ? 'yes' : 'new' }; }
+  if (r) { const g = gradeOf(mix), kn = C.knows(r.key); return { a: kn ? r.name : 'A new recipe', b: `${kn ? `${heart.on ? 'Legendary' : RARITY[g]} ${slotName(r.slot)}, up to +${Math.round(r.base * (1 + (heart.on ? 3 : g) * 0.6) * 1.5)} power.` : 'These fuse, and nobody here has made it yet.'}${heart.on ? ' Strike 80 or better, or it comes out plain. The Heart is kept then.' : better()}`, go: 'Smelt', ready: true, tone: kn ? 'yes' : 'new' }; }
   if (!mix.length) return C.empty ? { a: 'The storehouse is empty', b: 'Runs in the Rift bring ore home.', go: 'Go to the Rift', ready: true, tone: '' } : { a: 'What will you make?', b: RECIPES.some(q => C.knows(q.key) && fillFor(q)) ? 'Pick a piece, or mix 2 to 4 ore yourself.' : 'Tap 2 to 4 ore to mix them.', go: 'Pick ore', ready: false, tone: '' };
   const names = [...new Set(mix.map(k => ELEMENTS[el(k)].name))].join(' and ');
   if (more) return { a: names, b: !L.fresh.size ? 'Gold ore finishes a piece you know.' : !L.known.size ? 'Ore marked ? is untried with this.' : 'Gold makes a known piece, ? is untried.', go: 'Add ore', ready: false, tone: '' };
@@ -158,7 +163,7 @@ export function strikeGame(width: number, onBlow: (score: number) => void): Prom
     root!.querySelectorAll<HTMLElement>('.fg-sock.full').forEach((s, i) => { const c = ELEMENTS[el(mix[i])].color; fly(pic(el(mix[i])), s.getBoundingClientRect(), to, i * 90, () => { stage?.splash(c); C.buzz(8); }); s.classList.add('spent'); });
     const ghost = scene.querySelector<HTMLElement>('.fg-ghost')!, ap = stage?.at('anvil') ?? { x: 70, y: 64 }; if (!C.knows(recipeKey(mix.map(el)))) ghost.innerHTML = C.itemImg(match()!.icon); C.art(ghost); ghost.style.setProperty('--ax', `${ap.x}%`); ghost.style.setProperty('--ay', `${ap.y}%`); ghost.dataset.heat = '0'; ghost.classList.add('work');
     const W = Math.max(16, Math.min(38, width)), d = document.createElement('div'); d.className = 'fg-duel'; d.setAttribute('role', 'dialog'); for (const [k, v] of [['x', bowl.x], ['y', bowl.y], ['w', bowl.width], ['h', bowl.height]] as const) d.style.setProperty(`--s${k}`, `${v}px`); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'fg-dh');
-    d.innerHTML = `<div class="fg-dbox"><h2 id="fg-dh">Strike when the hammer is over the glow</h2>
+    d.innerHTML = `<div class="fg-dbox"><h2 id="fg-dh">Strike when the hammer is over the glow</h2>${heart.on ? '<p class="fg-hn">The Rift Heart takes hold from an average of 80.</p>' : ''}
       <div class="fg-blade"><svg viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fgb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9aa0ab"/><stop offset=".1" stop-color="#4d525d"/><stop offset=".47" stop-color="#2b2f38"/><stop offset=".5" stop-color="#7d838f"/><stop offset=".56" stop-color="#3a3e48"/><stop offset="1" stop-color="#15171c"/></linearGradient></defs><path d="M0 12H352L400 32L352 52H0Z" fill="url(#fgb)" stroke="#0b0d12" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><i class="hot"></i><i class="ham"><img src="/img/v44/r-hammer.webp?v=1" alt=""></i></div>
       <ol class="fg-blows" aria-live="polite"><li class="now">1</li><li>2</li><li>3</li></ol><button class="btn primary big" id="hit">Strike</button></div>`;
     document.body.append(d); const hot = d.querySelector<HTMLElement>('.hot')!, ham = d.querySelector<HTMLElement>('.ham')!, btn = d.querySelector<HTMLButtonElement>('#hit')!, lis = d.querySelectorAll('li'), app = root!.closest<HTMLElement>('#app'); app?.setAttribute('inert', '');

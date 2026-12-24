@@ -63,7 +63,7 @@ export function powerFx(calm: () => boolean) {
   const stand = (o: At, kind: GlowKind, r: number, h: number, hue: number, life: number, a0 = 0.9, on?: () => boolean, dy = 16) => add(life, (_, t, _p, glow) => glow(kind, hue, o.x, o.y + dy, r * (0.7 + 0.3 * back(t / 0.35)), h * ss(t / 0.3), a0 * ss(t / 0.2) * ss((life - t) / 0.4), calm() ? 0.6 : t), 0, on && (() => !on()), !!on);
 
   /** the power's thing rises over the hero, turns once and is gone */
-  const emblem = (o: At, look: Look) => add(0.85, (k, _, put) => { const u = back(k / 0.22) * (1 - ss((k - 0.72) / 0.28)); put(look.prop, look.hue, o.x, o.y + 6, 66 + 46 * ss(k / 0.5), 118 * u, calm() ? 0.5 : 0.5 + 5.5 * ss(k), 0.12); });
+  const emblem = (o: At, look: Look) => add(0.6, (k, _, put) => { const u = back(k / 0.22) * (1 - ss((k - 0.72) / 0.28)); put(look.prop, look.hue, o.x, o.y + 6, 66 + 34 * ss(k / 0.5), 78 * u, calm() ? 0.5 : 0.5 + 5.5 * ss(k), 0.12); });
 
   return {
     circle, wall, stand,
@@ -103,7 +103,7 @@ export function castLook(fx: PowerFx, c: Caster, sp: Power, hid: string | undefi
   if (sp.kind !== 'burst' && !(sp.kind === 'fan' && look.prop === 'frost')) fx.emblem(c, look);
   switch (sp.kind) {
     case 'burst':
-      if (look.prop === 'spike') fx.spikes(c, R, look.hue, 'spike', 3); else { fx.drop(c, look, look.prop === 'hammer' ? 190 : 150); fx.spikes(c, R, look.prop === 'lantern' && look.hue === GOLD ? 0xffcc2e : look.hue, look.prop === 'lantern' ? 'frost' : 'spike', 2); }
+      if (look.prop === 'spike') fx.spikes(c, R, look.hue, 'spike', 3); else { fx.drop(c, look, look.prop === 'hammer' ? 112 : 100); fx.spikes(c, R, look.prop === 'lantern' && look.hue === GOLD ? 0xffcc2e : look.hue, look.prop === 'lantern' ? 'frost' : 'spike', 2); }
       break;
     case 'control': fx.posts(c, look, Math.min(r, 230), 6, 74, 0.9); foes.slice(0, 14).forEach(e => fx.hold(e, look, (e.d?.r ?? 24) * (look.prop === 'frost' ? 3 : 2), (e.d?.r ?? 24) * 1.5, sp.t ?? 2)); break;
     case 'shield': { const n = look.prop === 'stake' ? 9 : look.prop === 'plate' ? 5 : 0; fx.orbit(c, look, () => n || Math.max(0, Math.min(6, hits())), n > 5 ? 74 : 62, look.prop === 'stake' ? 0 : 44, look.prop === 'stake' ? 70 : look.prop === 'plate' ? 74 : 72, sp.t ?? 600, on, look.prop === 'stake' ? 0.35 : 1.9); break; }

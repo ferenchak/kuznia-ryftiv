@@ -15,6 +15,7 @@ import { track } from './analytics';
 import { bindFilters, chipsHTML, classMark, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 import { inventoryView, bindInventory, invFilter, mergeMates } from './inventory';
 import { itemPower } from './upgrades';
+import { cx } from './econ';
 import { bindRaise, raiseHTML, raiseStrip, rarityPage, skillLadder } from './skillview';
 import { armPerk } from './perks';
 const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Parameters<typeof itemPower>[0]) => x ? itemPower(x) : 0;
@@ -139,9 +140,16 @@ const canFuse = (h: CHero) => {
   return !G.onExped(h.id) && S.heroes.some(o => o.hid === h.hid && o.id !== h.id && !t3.has(o.id) && !G.listed(o.id) && !G.onExped(o.id) && (o.rarity < h.rarity || h.rarity >= 4) && !(o.rarity >= 3 && o.serial)) // a copy of the same rarity raises the hero instead (skillview.ts)
     && (t3.has(h.id) || S.heroes.filter(o => o.hid === h.hid).sort((a, b) => b.rarity - a.rarity || b.base - a.base)[0].id === h.id);
 };
+/** v51: how many levels the purse pays for right now, up to what the Hall allows, and what they cost together. */
+function levelsFor(h: CHero) {
+  let n = 0, gold = 0, dust = 0; const l = h.lvl ?? 1;
+  while (l + n < G.lvlCap()) { const c = G.lvlCost({ ...h, lvl: l + n }); if (gold + c.gold > G.S.gold || dust + c.dust > (G.S.dust ?? 0)) break; gold += c.gold; dust += c.dust; n++; }
+  return { n, gold, dust };
+}
 function heroCard(h: CHero) {
   const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid), l = h.lvl ?? 1, cap = G.lvlCap(), cost = G.lvlCost(h);
   const ok = S.gold >= cost.gold && (S.dust ?? 0) >= cost.dust, sq = G.top3().some(t => t.id === h.id), away = G.onExped(h.id);
+  const many = l < cap ? levelsFor(h) : null;
   const anyGear = SLOTS.some(slot => S.items.some(x => x.id === G.kit(h)[slot]));
   const gear = `<button class="hc20-kit" data-act="gear"><span class="hc20-kit-t">${anyGear ? `Gear` : 'No gear'}<b>${anyGear ? 'Change' : 'Equip gear'}</b></span><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit(h)[slot]);
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
@@ -155,7 +163,7 @@ function heroCard(h: CHero) {
       <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : TIER[h.rarity]}</span><span>${kinClass(h.hid, c.name)}</span><span>Power <b>${G.heroPower(h)}</b></span>${h.serial && h.src === 'pool' ? `<span>#${h.serial}</span>` : ''}${sq ? '<span class="sq">Raid squad</span>' : ''}${away ? '<span>On expedition</span>' : ''}</p>
       <div class="hc16-lv"><span>Level <b>${l}</b> of ${Math.max(l, cap)}<small>+${G.growOf(h)} power a level</small></span>
         ${l >= cap ? `<button class="btn sm" data-act="hall">${S.bld?.hall ? 'Upgrade the Hall' : 'Build the Hall'}</button>`
-          : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold} <i class="dust"></i>${cost.dust}</small></button>`}</div>
+          : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold} <i class="dust"></i>${cost.dust}</small></button>${many && many.n > 1 ? `<button class="btn sm ghost hc-many" data-act="many">Up to ${l + many.n} <small><i class="coin"></i>${many.gold} <i class="dust"></i>${many.dust}</small></button>` : ''}`}</div>
       ${raiseStrip(h)}
       ${skillLadder(h)}
       ${raiseHTML(h)}
@@ -175,8 +183,9 @@ export function openHero(id: string) {
     const act = (k: string, f: () => void) => m.querySelector<HTMLButtonElement>(`[data-act="${k}"]`)?.addEventListener('click', f);
     act('train', () => {
       const c = G.lvlCost(h); if ((h.lvl ?? 1) >= G.lvlCap() || G.S.gold < c.gold || (G.S.dust ?? 0) < c.dust) return;
-      G.S.gold -= c.gold; G.S.dust = (G.S.dust ?? 0) - c.dust; h.lvl = (h.lvl ?? 1) + 1; G.save(); sfx('equip'); track('hero_levelled', { level: h.lvl }); G.render();
+      G.S.gold -= c.gold; G.S.dust = (G.S.dust ?? 0) - c.dust; h.lvl = (h.lvl ?? 1) + 1; cx().didTask('lvl'); G.save(); sfx('equip'); track('hero_levelled', { level: h.lvl }); G.render();
     });
+    act('many', () => { const q = levelsFor(h); if (!q.n) return; G.S.gold -= q.gold; G.S.dust = (G.S.dust ?? 0) - q.dust; h.lvl = (h.lvl ?? 1) + q.n; cx().didTask('lvl', q.n); G.save(); sfx('equip'); track('hero_levelled', { level: h.lvl, by: q.n }); G.render(); });
     act('hall', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.buildingSheet('hall'), 240); });
     act('run', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.runHero(h.id), 240); });
     m.querySelector<HTMLButtonElement>('[data-try]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.tryPower(h.id); });

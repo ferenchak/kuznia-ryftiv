@@ -144,6 +144,7 @@ function cmp(i: CItem) {
   const cur = G.S.items.find(x => x.id === G.kit(h)[i.slot]), d = itemPower(i as never) - (cur ? itemPower(cur as never) : 0);
   return `<p class="g17-cmp ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${cur ? `${esc(h.name.split(',')[0])}, instead of ${esc(cur.name)}: ` : `${esc(h.name.split(',')[0])}, empty ${slotName(i.slot)} slot: `}<b>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</b> power</p>`;
 }
+const breakDust = (i: CItem) => 4 + itemPower(i as never);
 /** v21: Level up and Merge, on the item itself (Archero 2): what it costs, what it gives. */
 function craft(i: CItem) {
   const p = i.plus ?? 0, c = gearCheck(i as never), r = rk(i.rarity), mates = mergeMates(i.id), S = G.S;
@@ -155,7 +156,9 @@ function craft(i: CItem) {
   const merge = !nextR ? `<p class="cr-max">Highest rarity: ${RARITY[r]} pieces don't merge further.</p>` : mates.length >= 2
     ? `<div class="cr-row merge"><div class="cr-t"><b>Merge into ${nextR}</b><small>Uses 2 more ${RARITY[r]} ${slotName(i.slot)} pieces. Power ×1.5.</small></div><button class="btn cr-btn cr-merge" data-act="merge">Merge</button></div>`
     : `<p class="cr-need">${3 - 1 - mates.length} more ${RARITY[r]} ${slotName(i.slot)} ${3 - 1 - mates.length === 1 ? 'piece' : 'pieces'} to merge into ${nextR}.</p>`;
-  return `<div class="cr" aria-label="Craft">${up}${merge}</div>`;
+  // v51: a piece nobody wears can go back to the furnace. One ore of its own rarity, so forging and breaking never pays by itself.
+  const back = S.items.some(x => x.id === i.id) && !G.wearerOf(i.id) && !G.listed(i.id) ? `<div class="cr-row"><div class="cr-t"><b>Break down</b><small>Gives back 1 ${RARITY[r]} ${ELEMENTS[c.el].name.toLowerCase()} and ${breakDust(i)} dust. The piece is gone.</small></div><button class="btn ghost cr-btn" data-act="break">Break down</button></div>` : '';
+  return `<div class="cr" aria-label="Craft">${up}${merge}${back}</div>`;
 }
 function openItem(id: string) {
   const S = G.S;
@@ -179,6 +182,9 @@ function openItem(id: string) {
     m.querySelector<HTMLButtonElement>('[data-act="off"]')?.addEventListener('click', () => { G.takeOff(id); G.save(); sfx('equip'); G.render(); });
     m.querySelector<HTMLButtonElement>('[data-act="sell"]')?.addEventListener('click', () => closeThen(() => openSell(id)));
     m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => { if (upgradeGear(i as never)) { G.render(); G.toast(`${i.name} is now +${i.plus}.`); } else G.render(); });
+    m.querySelector<HTMLButtonElement>('[data-act="break"]')?.addEventListener('click', e => { const b = e.currentTarget as HTMLButtonElement; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again'; b.classList.add('warn51'); return; }
+      if (!S.items.some(x => x.id === id) || G.wearerOf(id) || G.listed(id)) return; const el = gearCheck(i as never).el, dust = breakDust(i); S.items = S.items.filter(x => x.id !== id); cx().addMat(el, rk(i.rarity) as never, 1); S.dust = (S.dust ?? 0) + dust; G.save(); sfx('hit'); m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.render();
+      G.toast(`${i.name} is broken down: 1 ${RARITY[rk(i.rarity)]} ${ELEMENTS[el].name.toLowerCase()} and ${dust} dust.`); });
     m.querySelector<HTMLButtonElement>('[data-act="merge"]')?.addEventListener('click', () => { const k = mergeGear(i.id); if (!k) return; if (k.id !== id) closeThen(() => openItem(k.id)); G.render(); G.toast(`Merged into ${RARITY[rk(k.rarity)]} ${k.name}.`, 'epic'); });
     m.querySelector<HTMLButtonElement>('[data-act="equip"]')?.addEventListener('click', () => { const h = G.gearHero(); if (!h || !G.equip(h, i)) return; G.save(); sfx('equip'); G.render(); G.toast(`${h.name.split(',')[0]} takes up ${i.name}.`); });
   });

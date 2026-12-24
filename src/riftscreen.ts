@@ -4,11 +4,12 @@
 // this file only draws it and wires the taps, so switching tunnels never re-renders the screen or the 3D hero.
 import './v17rift.css';
 import { roomPicture } from './rooms47';
+import { worldShard } from './worlds';
 
 export interface RsChest { id: string; at: number; what: string; /** the same as icons, for the line under the rail */ brings: string; state: 'done' | 'ready' | ''; pos: number }
 export interface RsFloor {
   d: number; name: string; line?: string; /** v50: the star it circles; none until the map is known */ star?: { id: string; name: string }; art: string; best: number; rooms: number; rec: number; fill: number; chests: RsChest[];
-  locked: boolean; lock: string; // why it is locked, in one sentence
+  locked: boolean; /** v51: it pays a chest again today */ again?: boolean; lock: string; // why it is locked, in one sentence
 }
 export interface RsSide { key: string; label: string; aria: string; icon: string; badge?: boolean; ring?: number; ember?: boolean }
 export interface RsModel {
@@ -31,11 +32,11 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 // v17 round 3: the header is the floor number, the name and one line of lore (tap it for the rest). The best room is
 // a chip on the arch's crown, so the tunnel gets the height.
 function info(f: RsFloor) {
-  return `<button class="rs-no ${f.star ? 'rs-map' : ''}" data-rs-map ${f.star ? '' : 'disabled'} aria-label="Floor ${f.d}${f.star ? `, ${esc(f.star.name)}. Open the star map` : ''}">${f.star ? `<img src="/img/v50/${f.star.id}-star.webp?v=1" alt="" width="22" height="22">${esc(f.star.name)}<span>Floor ${f.d}</span>` : `Floor ${f.d}`}</button><h1 class="rs-name">${esc(f.name)}</h1>${f.line ? `<button class="rs-line" data-rs-line aria-expanded="false">${esc(f.line)}</button>` : ''}`;
+  return `<button class="rs-no ${f.star ? 'rs-map' : ''}" data-rs-map ${f.star ? '' : 'disabled'} aria-label="Floor ${f.d}${f.star ? `, ${esc(f.star.name)}. Open the star map` : ''}">${f.star ? `<img src="${worldShard(f.d, true)}" alt="" width="40" height="40">${esc(f.star.name)}<span>Floor ${f.d}</span>` : `Floor ${f.d}`}</button><h1 class="rs-name">${esc(f.name)}</h1>${f.line ? `<button class="rs-line" data-rs-line aria-expanded="false">${esc(f.line)}</button>` : ''}`;
 }
 function best(f: RsFloor, first: boolean) {
   const t = f.locked ? '' : first ? 'Ten rooms, a guardian in the last' : f.best >= f.rooms ? `Cleared, ${f.rooms} of ${f.rooms}` : f.best ? `Best ${f.best} of ${f.rooms}` : 'Not entered yet';
-  return t ? `<span class="rs-best">${t}</span>` : '';
+  return t ? `<span class="rs-best">${t}${f.again ? '<b class="rs-again">A chest again today</b>' : ''}</span>` : '';
 }
 // Power against the floor's suggested power: green when it is enough, ember when it is not. The hero is on screen,
 // so the name is only in the label.
@@ -88,7 +89,7 @@ export function riftScreen(m: RsModel, d: RsDeps) {
     <div class="rs-stage rw"><div class="rw-room"><div class="rw-beside" aria-hidden="true">${besides(m, m.cur, d)}</div>
       <div class="rw-win m"><div class="rw-strip" style="--i:${m.cur}">${m.floors.map((x, i) => tunnel(x, i, m.cur, d)).join('')}</div></div>
       ${roomPicture('rift', 'rw-pic')}<span class="rw-light" aria-hidden="true"><img src="${f.art}" alt="" decoding="async" draggable="false"></span></div>
-    <div class="rw-ui"><div class="rs-bestrow">${best(f, m.first)}</div>
+    <div class="rw-ui"><div class="rs-bestrow">${best(f, m.first)}</div><div class="rs-deeprow">${deepest(m, m.cur)}</div>
       ${many ? `<button class="rs-arrow l" data-rs-step="-1" aria-label="Previous floor" ${m.cur <= 0 ? 'disabled' : ''}>${d.svg('<path d="M15 5l-7 7 7 7"/>', 22)}</button>
       <button class="rs-arrow r" data-rs-step="1" aria-label="Next floor" ${m.cur >= m.floors.length - 1 ? 'disabled' : ''}>${d.svg('<path d="M9 5l7 7-7 7"/>', 22)}</button>` : ''}
       <div class="rs-powrow">${pow(m, f)}</div>
@@ -99,6 +100,10 @@ export function riftScreen(m: RsModel, d: RsDeps) {
   </section>`;
 }
 
+/** v51: thirty tunnels are a long walk: one tap back to the deepest open one. */
+function deepest(m: RsModel, cur: number) {
+  const i = m.floors.filter(f => !f.locked).length - 1; return Math.abs(cur - i) > 2 ? `<button class="rs-deep" data-rs-deep="${i}">To the deepest, floor ${i + 1}</button>` : '';
+}
 export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) {
   const sec = root.querySelector<HTMLElement>('.rs'); if (!sec) return;
   const strip = sec.querySelector<HTMLElement>('.rw-strip')!, stage = sec.querySelector<HTMLElement>('.rs-stage')!;
@@ -110,6 +115,7 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
     strip.querySelectorAll<HTMLElement>('.rw-slide').forEach((s, k) => { const im = s.querySelector<HTMLImageElement>('[data-far]'); if (im && Math.abs(k - i) <= 1) { im.src = im.dataset.far!; delete im.dataset.far; } s.classList.toggle('on', k === i); s.setAttribute('aria-hidden', String(k !== i)); });
     sec.querySelector('.rs-info')!.innerHTML = info(f);
     sec.querySelector('.rs-bestrow')!.innerHTML = best(f, m.first);
+    sec.querySelector('.rs-deeprow')!.innerHTML = deepest(m, i);
     sec.querySelector('.rs-powrow')!.innerHTML = pow(m, f);
     sec.querySelector('.rs-track')!.innerHTML = rail(f, m.first);
     sec.querySelector('.rw-beside')!.innerHTML = besides(m, i, d); const light = sec.querySelector<HTMLImageElement>('.rw-light img'); if (light) light.src = f.art;
@@ -124,6 +130,7 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
     if (swiped) { swiped = false; e.preventDefault(); e.stopPropagation(); return; }
     const t = e.target as HTMLElement, f = m.floors[cur];
     const step = t.closest<HTMLElement>('[data-rs-step]'); if (step) { show(cur + +step.dataset.rsStep!); return; }
+    const dp = t.closest<HTMLElement>('[data-rs-deep]'); if (dp) { show(+dp.dataset.rsDeep!); sec.querySelector<HTMLElement>('#rs-start')?.focus({ preventScroll: true }); return; }
     const ch = t.closest<HTMLElement>('[data-ms]'); if (ch) { if (ch.classList.contains('ready')) a.claim(ch.dataset.ms!); else { const c = f.chests.find(x => x.id === ch.dataset.ms), ln = sec.querySelector('.rs-cl'); if (c && ln) { ln.outerHTML = chestLine(f, c); sec.querySelector('.rs-cl')!.classList.add('asked'); } sec.querySelectorAll('.rs-chest').forEach(x => x.classList.toggle('sel', x === ch)); } return; }
     if (t.closest('[data-rs-raise]')) { a.raise(); return; }
     if (t.closest('[data-rs-map]')) { a.map(f.d); return; }
@@ -136,6 +143,7 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
   sec.addEventListener('keydown', e => {
     if ((e.target as HTMLElement).closest('input, select, textarea')) return;
     if (e.key === 'ArrowLeft') { show(cur - 1); e.preventDefault(); } else if (e.key === 'ArrowRight') { show(cur + 1); e.preventDefault(); }
+    else if (e.key === 'Home') { show(0); e.preventDefault(); } else if (e.key === 'End') { show(m.floors.filter(f => !f.locked).length - 1); e.preventDefault(); }
   });
   // swipe: the strip follows the finger, and past a third of a tunnel it walks one step
   if (m.floors.length < 2) return;

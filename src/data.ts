@@ -273,18 +273,18 @@ export const FAQ: [string, string][] = [
   ['How do duels work?', 'One hero against one rival in a small hall. For now the game leads the rivals. Pick one of three, win renown, and climb six ranks, each with a gift. The first five wins of a day pay gold and dust, and the third brings a Guild key.'],
   ['How do I use a superpower well?', 'Try it first: open a hero and press Try it. In a run, every close call gives you a second back, so slip past attacks by a hand\'s breadth and the power returns sooner.'],
   ['What are relics?', 'A hundred relics in twenty sets, kept in the Relic Hall. Each one you find adds power to every hero. Spares level a relic up, and three spares of one rarity fuse into the next. Find all five of a set for its bonus. Guardians, floor clears, raids and chests bring them.'],
-  ['What is inside a chest?', 'A Hero chest holds one hero and a Rift Heart. It opens with 5 Guild keys, which you earn in play, or with 1 Bridge key. Either way it draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any of the forty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
+  ['What is inside a chest?', 'A Hero chest holds one hero and a Rift Heart. It opens with 5 Guild keys, which you earn in play, or with 1 Bridge key. Either way it draws from a fixed public pool of 10,000: 6,000 Common, 2,500 Uncommon, 1,200 Rare, 270 Mythic and only 30 Legendary. Any other hero can still be raised to Legendary by hand. Any of the forty heroes can come at any tier. Once a tier runs out, it is gone. A recipe scroll drops 8% of the time.'],
   ['Why can Bridge keys be sold but chests cannot?', 'Chests are bound to the player\'s wallet so bots cannot hoard them. A Bridge key is a regular token: you can transfer or resell it.'],
   ['How is randomness handled?', 'In the live game the chest result comes from verifiable on-chain randomness (VRF), so anyone can check that the odds are not rigged. This prototype uses the browser\'s random generator.'],
   ['How does co-op work in raids?', 'In the tunnels you can meet another squad. You can join forces, trade, or pass by. In the alpha these are other players\' squads; in this prototype they are Guild squads.'],
   ['Can I make money?', 'The game does not promise any profit. Bridge keys and items can lose value. Only spend what you are ready to lose.'],
   ['Can I play on my phone?', 'Yes. Open the site in the Phantom app browser, or add the game to your home screen with the Install button. An Android version for the Solana dApp Store is in progress.'],
-  ['Is my progress saved?', 'In the prototype your progress lives in your browser. After launch, items, heroes and recipes will live on-chain.'],
+  ['Is my progress saved?', 'In the prototype your progress lives in your browser. Copy it as a text on the Guild page and you can restore it on another device. After launch, items, heroes and recipes will live on-chain.'],
   ['Is this mainnet?', 'No. This is a devnet prototype. Your wallet signs devnet transactions only: a Bridge key costs 0.01 devnet SOL, which is free test money and goes to the Solana incinerator. No real SOL is ever charged.'],
 ];
 
 // Chest hero pool: a fixed, published supply per rarity (10,000 heroes for 10,000 chests).
-// The contract draws from what is left with VRF, so there will never be more than 30 legendaries.
+// The contract draws from what is left with VRF, so no more than 30 Legendary heroes ever come out of the chests (heroes can still be raised to Legendary).
 export const HERO_POOL = [6000, 2500, 1200, 270, 30];
 export const CHEST_ODDS = { hero: HERO_POOL.map(n => n / 100), recipeScroll: 8 };
 // Raid ore rarity, per piece: 74% / 22% / 3.7% / 0.3%.

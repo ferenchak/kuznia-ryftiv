@@ -70,7 +70,7 @@ export function profileView(lead?: Hero) {
     <div class="box why"><h3>What you play for</h3>
       <ul>
         <li><b>Your name in the Book.</b> The first player to forge a recipe is written into it for good.</li>
-        <li><b>A collection that is scarce.</b> Only 30 Legendary heroes will ever exist. Every card shows its tier.</li>
+        <li><b>A collection that is scarce.</b> Only 30 Legendary heroes will ever come out of the chests. Any other hero can be raised to Legendary by hand.</li>
         <li><b>Keys and trading.</b> Keys and heroes can be traded in the market. Chests stay bound to you.</li>
       </ul>
       <p class="muted">This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.</p></div>
@@ -80,5 +80,7 @@ export function profileView(lead?: Hero) {
     <div class="box wallet-box"><h3>Wallet</h3>
       ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on devnet.</p>` : '<p class="muted">Connect Phantom to trade on devnet.</p>'}
       <button class="btn ${S.wallet ? 'ghost' : 'primary'}" id="wallet2">${S.wallet ? 'Disconnect' : 'Connect wallet'}</button></div>
+    <div class="box save51"><h3>Your save</h3><p class="muted">Progress lives in this browser. Copy it as text to keep it safe or to move to another device. The wallet stays out of it.</p>
+      <div class="save51-a"><button class="btn" id="save-copy">Copy my save</button><button class="btn ghost" id="save-put">Restore a save</button></div></div>
   </section>`;
 }

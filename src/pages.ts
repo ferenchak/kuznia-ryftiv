@@ -43,6 +43,11 @@ export function storyView(open: (id: string) => boolean) {
   </section>`;
 }
 
+const FAQ_GROUPS: [string, string[]][] = [
+  ['Play', ['What is Riftforge?', 'What is the Rift?', 'What changes every day?', 'How do duels work?', 'How do I use a superpower well?', 'How does co-op work in raids?', 'Can I play on my phone?', 'Is my progress saved?']],
+  ['Heroes and gear', ['What are heroes for?', 'What is a hero\'s rarity for?', 'What do weapons do?', 'What are relics?', 'What is inside a chest?']],
+  ['Guild and season', ['What do guilds fight for?', 'What is Minisol?', 'What is gold for?']]];
+const ASKED = new Set(FAQ_GROUPS.flatMap(g => g[1])); FAQ_GROUPS.push(['Keys and money', FAQ.map(f => f[0]).filter(q => !ASKED.has(q))]); // a new question is never lost
 export function faqView() {
-  return `${head('Help', 'Questions')}<section class="faq">${FAQ.map(([q, a], i) => `<details style="--i:${i}"><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>`;
+  return `${head('Help', 'Questions')}<nav class="faq-go" aria-label="Topics">${FAQ_GROUPS.map(([t], i) => `<a href="#faq-${i}" data-faq="${i}">${t}</a>`).join('')}</nav><div class="faq51">${FAQ_GROUPS.map(([t, n], i) => `<section class="faq" id="faq-${i}" tabindex="-1"><h2>${t}</h2>${FAQ.filter(([q]) => n.includes(q)).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>`).join('')}</div>`;
 }

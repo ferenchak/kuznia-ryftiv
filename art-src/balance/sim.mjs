@@ -5,6 +5,8 @@ const OLD = process.argv[2] === 'old';
 // v50: thirty worlds in six star systems (worlds.ts); a system past the first opens at a Keep level. `v49` runs the ten floors of before.
 const V49 = OLD || process.argv[2] === 'v49', NEED = [10, 20, 35, 52, 75, 100, 130, 165, 205, 250, ...(V49 ? [] : [275, 300, 326, 353, 382, 410, 438, 466, 494, 524, 552, 580, 608, 636, 668, 700, 732, 764, 796, 840])];
 const LAST = NEED.length, GATE = V49 ? {} : { 6: 3, 11: 5, 16: 7, 21: 8, 26: 9 }, payMul = d => 1 + .25 * (Math.min(d, 10) - 1) + .08 * Math.max(0, d - 10);
+// v51: the daily gold a guild can earn at the full rate grows past floor 10, tasks pay by guild level, a full Keep feeds its ember
+const CAP = d => V49 ? 2500 : 2500 + 250 * Math.max(0, d - 10);
 const TIER_POW = [0, 6, 14, 26, 42], GROW = [2, 3, 4, 6, 8], POOL = [.6, .25, .12, .027, .003];
 const RAISE = OLD ? [[150, 15], [500, 50], [1600, 150], [5000, 400]] : [[150, 30], [500, 120], [1500, 400], [4000, 1200]], lvDust = n => OLD ? 5 * n : 5 * n + Math.round(1.5 * Math.max(0, n - 10) ** 2);
 const REFINE = OLD ? 0 : 4, B = ['keep', 'hall', 'furnace', 'gate', 'tower', 'sluice', 'armory', 'shrine', 'workshop', 'beacon'], EL = { keep: 0, furnace: 0, armory: 0, hall: 1, shrine: 1, tower: 2, gate: 3, workshop: 3, sluice: 4, beacon: 4 };
@@ -27,17 +29,18 @@ function guild(runs, visits, seed) {
       if (h.r < 4 && g.gold >= RAISE[h.r][0] && g.dust >= RAISE[h.r][1]) { const m = g.heroes.filter(x => x !== h && x.r === h.r).slice(0, 2), spare = g.heroes.length - 2; if (m.length === 2 && spare >= 2) { g.gold -= RAISE[h.r][0]; g.dust -= RAISE[h.r][1]; g.heroes = g.heroes.filter(x => !m.includes(x)); h.r++; h.base += 6; again = 1; mark('tier' + h.r, day); } }
       // two spare heroes of one rarity make the next one, so fodder climbs too
       if (!again && h.r < 4) for (let r = h.r - 1; r >= 0; r--) { const m = g.heroes.filter(x => x !== h && x.r === r); if (m.length >= 3 && g.gold >= RAISE[r][0] * 2 && g.dust >= RAISE[r][1] * 2) { g.gold -= RAISE[r][0]; g.dust -= RAISE[r][1]; g.heroes = g.heroes.filter(x => x !== m[1] && x !== m[2]); m[0].r++; m[0].base += 6; again = 1; break; } } }
+    if (!V49) while (bl('keep') === 10) { const n = g.ember ?? 0, c = 5000 * 1.1 ** n; if (g.gold < c + 6000 || g.dust < c / 10 + 2000) break; g.gold -= c; g.dust -= c / 10; g.ember = n + 1; g.plus += 1; }
     const q = g.dust - 60, p = 6 + 6 * (g.pn = (g.pn ?? 0) + 1); if (q > p && g.pn <= 30) { g.dust -= p; g.plus += g.gear * .027; } else g.pn--; };
   mark('tier' + best().r, 0); const at = {};
   for (let day = 1; day <= 60; day++) { let gold = 0, rooms = 0;
     const visit = Math.max(1, Math.round(runs / visits));
     for (let i = 0; i < runs; i++) { const d = g.depth, k = P() / NEED[d - 1], reach = Math.max(2, Math.min(20, Math.round(20 * Math.min(1.15, k) ** 1.3 * (.62 + .5 * rnd())))), m = payMul(d); rooms += reach;
-      let gg = 0; for (let r = 1; r <= reach; r++) gg += (2 + Math.min(r, 10) + (r > 10)) * m * (1 + .04 * bl('beacon')) * .6 + 5 * .2 * (1 + r / 10) * m; const full = Math.max(0, Math.min(gg, 2500 - gold)); gold += gg; g.gold += full + (gg - full) * .25; g.dust += (reach * 2.5 + reach * .2) * m; for (let j = 0; j < 1 + reach / 5; j++) ore(.0025 * (d - 1)); xp(10 + 4 * reach);
+      let gg = 0; for (let r = 1; r <= reach; r++) gg += (2 + Math.min(r, 10) + (r > 10)) * m * (1 + .04 * bl('beacon')) * .6 + 5 * .2 * (1 + r / 10) * m; const full = Math.max(0, Math.min(gg, CAP(d) - gold)); gold += gg; g.gold += full + (gg - full) * .25; g.dust += (reach * 2.5 + reach * .2) * m; for (let j = 0; j < 1 + reach / 5; j++) ore(.0025 * (d - 1)); xp(10 + 4 * reach);
       for (const [a, go, du, oo] of [[5, 60 + 20 * d, 10 + 3 * d, 0], [10, 0, 30 + 8 * d, 1], [15, 160 + 50 * d, 40 + 10 * d, 0], [20, 300 + 100 * d, 60 + 15 * d, 2]]) if (reach >= a && !g.ms.has(d + ':' + a)) { g.ms.add(d + ':' + a); g.gold += go; g.dust += du; g.mats[(d - 1) % 8][1] += oo; }
       if (rnd() < .5) g.rel += .6; if (reach >= 16) { g.c16 = (g.c16 ?? 0) + 1; } if ((reach >= 20 || g.c16 >= 3) && d < LAST && bl('keep') >= (GATE[d + 1] ?? 0)) { g.depth++; g.c16 = 0; g.gear += 1.5; mark('floor' + g.depth, day); if (d === 3) g.keys += 5; }
       if ((i + 1) % visit === 0) { const n = bl('gate') ? Math.min(4, 1 + Math.floor(bl('gate') / 3)) : 0; for (let q = 0; q < n; q++) { const p = P() * 2; for (let j = 0; j < Math.min(10, 2 + p / 30); j++) ore(p > 160 ? .06 : p > 80 ? .03 : 0); g.gold += 35 + (OLD ? p / 2 : Math.min(p / 2, 100 + p / 6)); g.dust += 5 + p / 15; xp(40); } const l = bl('sluice'); g.gold += 25 * l; for (let j = 0; j < 5 * (l ? 1 + (l > 3) + (l > 6) : 0); j++) g.mats[pick(8)][rnd() < .05 + .02 * l ? 1 : 0]++; }
       spend(day); }
-    if (rooms >= 30) g.keys++, g.gold += 60; g.gold += 80 + 40 * visits / 2; g.dust += 20 + 15; g.keys += 1 / 7 + (best().r >= 2 ? 1 : 0);
+    if (rooms >= 30) g.keys++, g.gold += OLD || V49 ? 60 : 60 + 20 * g.lvl, g.dust += OLD || V49 ? 0 : 10 + 2 * g.lvl; g.gold += 80 + 40 * visits / 2; g.dust += 20 + 15; g.keys += 1 / 7 + (best().r >= 2 ? 1 : 0);
     while (g.xp >= 100 * g.lvl) { g.xp -= 100 * g.lvl; g.lvl++; g.keys++; } while (g.keys >= 5) { g.keys -= 5; let x = rnd(), r = 0; while (x > POOL[r] && r < 4) x -= POOL[r++]; g.heroes.push({ r, base: 14 + r * 6, l: 1 }); mark('own' + r, day); }
     g.gear = Math.max(g.gear, 6 + 4 * Math.min(8, bl('furnace')) + Math.min(day, 30) * .3); spend(day); if (day % 10 === 0 || day === 3) at[day] = [Math.round(P()), g.depth]; }
   return { at, log, wait, end: `floor ${g.depth} keep ${bl('keep')} lvl ${best().l} tier ${best().r} power ${Math.round(P())} gold ${Math.round(g.gold)} dust ${Math.round(g.dust)} heroes ${g.heroes.length}` };

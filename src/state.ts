@@ -27,10 +27,11 @@ export interface State extends EconState {
   taps?: { id: string; lv: number; t: number }[]; land?: { pieces: number; bits: number; seen?: number; dry?: number };
   dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
   avatar?: string; crest?: [number, number];
-  hold?: { depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; openRun?: string; cutBack?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean; /** v43 Endless (endless.ts): the best wave ever, this week's best, the week's prizes taken */ wave?: { best: number; week: string; top: number; got: number[] } };
+  /** v51: power every hero gained from the Keep's ember */ ember?: number; /** the day a missed day was last forgiven */ graceAt?: string;
+  hold?: { /** the day of the last repeat chest */ again?: string; depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; openRun?: string; cutBack?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean; /** v43 Endless (endless.ts): the best wave ever, this week's best, the week's prizes taken */ wave?: { best: number; week: string; top: number; got: number[] } };
 }
 // One day of play: a login streak (gift once a day) and three small tasks that pay a Guild key.
-export interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean }
+export interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean; /** v51: today's three, by key */ tasks?: string[]; /** the missed day before this one was forgiven */ kept?: boolean }
 
 // ?slot=<name> keeps a separate save (for test runs and screenshots) without touching the main one.
 export const SLOT = new URLSearchParams(location.search).get('slot')?.replace(/[^a-z0-9-]/gi, '').slice(0, 20);
@@ -113,9 +114,22 @@ if (S.kit) {
 }
 
 // Every gold change is counted in today's ledger, so the profile can show what came in and what went out.
-let prevGold = S.gold;
+/** v51: the save as text, without the wallet; and back. Returns why a text can not be used, or nothing when it was written (the page then reloads). */
+export const saveText = () => { const { wallet: _w, ...rest } = S as State & { wallet?: string }; void _w; return `RF1.${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(rest))))}`; };
+let frozen = false;
+export function putSave(text: string): string | undefined {
+  const t = text.trim(); if (!t.startsWith('RF1.')) return 'This is not a Riftforge save. It starts with RF1.';
+  try {
+    const raw = new TextDecoder().decode(Uint8Array.from(atob(t.slice(4)), c => c.charCodeAt(0))), s = JSON.parse(raw) as Record<string, unknown>;
+    // names and texts of a save are drawn as HTML, so nothing that looks like markup may come in
+    if (/[<>]|\\u003[ce]/i.test(raw) || !Array.isArray(s.heroes) || !Array.isArray(s.items) || typeof s.gold !== 'number' || typeof s.mats !== 'object') return 'This save is damaged. Copy it again, from RF1 to the end.';
+    delete s.wallet; if (S.wallet) s.wallet = S.wallet; localStorage.setItem(KEY, JSON.stringify(s)); frozen = true; return;
+  } catch { return 'This save is damaged. Copy it again, from RF1 to the end.'; }
+}
+let prevGold = S.gold, saveFailed = false;
 export const save = () => {
+  if (frozen) return; // a restored save waits for the reload
   const today = dayKey(); if (S.ledger?.day !== today) S.ledger = { day: today, in: 0, out: 0 };
   const d = S.gold - prevGold; if (d > 0) S.ledger.in += d; else S.ledger.out -= d; prevGold = S.gold;
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailed = false; } catch { if (!saveFailed) { saveFailed = true; dispatchEvent(new Event('rf-save-failed')); } }
 };

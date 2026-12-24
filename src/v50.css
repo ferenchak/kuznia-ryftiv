@@ -40,7 +40,7 @@
 
 /* a star and its five worlds */
 .gx.in .gx-purse { display: none; } .gx.in .gx-bar > .x { margin-left: auto; }
-.gx-world:focus-visible { outline: 0; } .gx-world:focus-visible .gx-ball::before { outline: 3px solid #fff; outline-offset: 2px; }
+.gx-world:focus-visible { outline: 0; }
 .gx-sys { background: radial-gradient(120% 70% at 50% 0, color-mix(in srgb, var(--sun) 13%, #0000), #0000 70%), linear-gradient(#000000a6, #000000a6), url(/img/v50/galaxy.webp?v=1) 40% 70% / 260% auto, #000; }
 .gx-orbits { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gx-orbits circle { fill: none; stroke: color-mix(in srgb, var(--sun) 55%, #fff); stroke-width: 1; opacity: .26; }
@@ -51,16 +51,27 @@
 .gx-world { position: absolute; translate: -50% -50%; width: max(var(--s), 48px); height: max(var(--s), 48px); display: grid; place-items: center; padding: 0; background: none; border: 0; color: #fff; cursor: pointer; }
 .gx-ball { position: relative; width: var(--s); height: var(--s); display: block; }
 .gx-ball img { width: 100%; height: 100%; display: block; }
-.gx-world.shut .gx-ball img { filter: brightness(.5) saturate(.6); }
-.gx-world[aria-pressed="true"] .gx-ball::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid #ffc247; box-shadow: 0 0 18px #ffb84a66; }
-.gx-world .gx-n { position: absolute; left: calc(100% + 17px); top: 50%; translate: 0 -50%; width: max-content; max-width: 128px; justify-items: start; text-align: left; }
-.gx-world.left .gx-n { left: auto; right: calc(100% + 17px); justify-items: end; text-align: right; }
+.gx-world.shut .gx-ball { filter: brightness(.55) saturate(.55); }
+.gx-world .gx-n { position: absolute; left: calc(100% + 9px); top: 36%; translate: 0 -50%; width: max-content; max-width: 128px; justify-items: start; text-align: left; }
+.gx-world.left .gx-n { left: auto; right: calc(100% + 9px); justify-items: end; text-align: right; }
 .gx-world.now .gx-n small { color: #ffc98a; }
 .gx-world.done .gx-n small { color: #7fe6dc; }
-.gx-next { position: absolute; top: 88px; width: 84px; display: grid; justify-items: center; gap: 2px; padding: 4px; background: none; border: 0; color: #cfd5e6; font-size: 13px; line-height: 1.2; font-weight: 600; text-shadow: 0 0 6px #000, 0 1px 3px #000; cursor: pointer; }
-.gx-next.l { left: 6px; } .gx-next.r { right: 6px; }
-.gx-next img { width: 34px; height: 34px; filter: drop-shadow(0 0 8px #ffffff80); }
+.gx-next { position: absolute; top: 80px; min-height: 44px; max-width: 48%; display: flex; align-items: center; gap: 6px; padding: 4px; background: none; border: 0; color: #cfd5e6; font-size: 13px; line-height: 1.2; font-weight: 600; text-shadow: 0 0 6px #000, 0 1px 3px #000; cursor: pointer; }
+.gx-next.l { left: 8px; } .gx-next.r { right: 8px; flex-direction: row-reverse; }
+.gx-next img { width: 28px; height: 28px; filter: drop-shadow(0 0 8px #ffffff80); }
 .gx-next.far img { filter: grayscale(.5) brightness(.65); }
+
+/* v51 (owner): a world is not a planet but a shard of rock with the very place of the fight on it. The chosen one stands
+   nearer, with the star's light along its edge; no ring is drawn round it. */
+.gx-ball { transition: scale .25s cubic-bezier(.2,.8,.3,1); }
+.gx-ball img { filter: drop-shadow(0 0 1px #000) drop-shadow(0 6px 14px #000b); }
+.gx-world[aria-pressed="true"] { z-index: 2; }
+.gx-world[aria-pressed="true"] .gx-ball { scale: 1.14; }
+.gx-world[aria-pressed="true"] .gx-ball img { filter: drop-shadow(0 0 1px #ffd27acc) drop-shadow(0 0 18px #ff9a3cb3); }
+.gx-world[aria-pressed="true"] .gx-n b { color: #ffd78f; }
+.gx-world:focus-visible .gx-n { outline: 2px solid #fff; outline-offset: 5px; border-radius: 6px; }
+.gx-none { font-size: 13px; color: var(--text2); justify-self: end; text-align: right; }
+@media (prefers-reduced-motion: reduce) { .gx-ball { transition: none; } }
 
 /* the card that says what to do here */
 .gx-foot { position: relative; z-index: 4; margin-top: auto; padding: 40px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(#0000, #000d 40%); pointer-events: none; }
@@ -113,37 +124,16 @@
   .gx-world .gx-n { left: 50%; top: calc(50% + var(--s) / 2 + 12px); translate: -50% 0; justify-items: center; text-align: center; max-width: 170px; }
   .gx-foot { background: none; padding-bottom: 24px; }
   .gx:not(.in) .gx-card { margin: 0 0 0 16px; width: min(460px, 34vw); }
-  .gx-next { top: auto; bottom: 40px; width: 120px; font-size: 15px; } .gx-next.l { left: 26px; } .gx-next.r { right: 26px; } .gx-next img { width: 48px; height: 48px; }
+  .gx-next, .gx-next.r { top: auto; bottom: 40px; width: 120px; max-width: none; flex-direction: column; font-size: 15px; } .gx-next.l { left: 26px; } .gx-next.r { right: 26px; } .gx-next img { width: 48px; height: 48px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .gx-foot, .gx.in .gx-foot { position: absolute; right: 0; bottom: 0; width: 310px; padding: 8px 12px 12px; } .gx:not(.in) .gx-card, .gx-card { margin: 0; width: auto; padding: 12px 14px; } .gx-card.world { padding-left: 14px; } .gx-art { display: none; } .gx-card p { font-size: 14px; }
   .gx-bar { padding: 8px 12px; } .gx-title h2 { font-size: 24px; } .gx-title p { display: none; } .gx-star { width: 130px; translate: -50% -20px; } .gx-star img { width: 40px; height: 40px; } .gx-star.fight img { width: 48px; height: 48px; margin: -4px 0; }
-  .gx-n b { font-size: 15px; } .gx-n small { font-size: 13px; } .gx-world .gx-n { max-width: 96px; top: calc(50% + var(--s) / 2 + 5px); } .gx-next { display: none; }
+  .gx-n b { font-size: 15px; } .gx-n small { font-size: 13px; } .gx-world .gx-n { max-width: 88px; top: calc(50% + var(--s) / 2 + 5px); } .gx-world.done .gx-n small { display: none; } .gx-next { display: none; }
 }
 @media (max-width: 379px) { .gx-star { width: 108px; } .gx-n b { font-size: 16px; } .gx-card.world { padding-left: 92px; } .gx-art { width: 72px; } }
 @media (prefers-reduced-motion: reduce) { .gx-sun img { animation: none !important; } }
 
-/* the Rift header: the star this tunnel lies under opens the map */
-.rs-info .rs-no { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: #ffd78f; font: 600 15px/1.3 var(--ui); cursor: default; }
-.rs-info .rs-map { min-height: 44px; margin: -6px 0; padding: 4px 13px 4px 7px; cursor: pointer; }
-.rs-info .rs-map img { width: 26px; height: 26px; }
-.rs-info .rs-map span { color: #e6e1d4; font-weight: 500; }
-.rs-info .rs-map::after { content: ""; width: 7px; height: 7px; margin-left: 1px; border: solid #ffd78f; border-width: 2px 2px 0 0; rotate: 45deg; }
-.rs-info .rs-map:focus-visible { outline: 3px solid #ffc247; border-radius: 12px; }
-
-/* Minisol: where from, what for, how much is left */
-.mn-h { margin: 16px 0 4px; font: 700 19px/1.2 var(--display); text-transform: none; letter-spacing: 0; }
-.mn-ways { list-style: none; margin: 0; padding: 0; } .mn-ways li { display: grid; grid-template-columns: 132px 1fr; gap: 10px; padding: 5px 0; font-size: 15px; line-height: 1.35; } .mn-ways span { color: var(--text2); }
-.mn-stock { display: grid; gap: 6px; font-size: 15px; } .mn-stock b { font-size: 18px; } .mn-stock i { display: block; height: 7px; border-radius: 4px; background: #0b0d14; box-shadow: inset 0 0 0 1px #ffffff24; overflow: hidden; } .mn-stock em { display: block; height: 100%; background: #b06bff; border-radius: 4px; }
-
-/* a place comes back to the Town */
-.panel.pl50 { scrollbar-gutter: auto; position: relative; width: min(420px, calc(100vw - 32px)); padding: 0 0 20px; text-align: center; overflow: hidden; }
-.pl50 .x { position: absolute; right: 10px; top: 10px; z-index: 1; width: 44px; height: 44px; }
-.pl50-pic { display: grid; place-items: center; height: 236px; background: radial-gradient(60% 62% at 50% 62%, #ffb45c59, #0000), #10141c; } .pl50-pic img { height: 218px; filter: drop-shadow(0 14px 16px #000a); }
-.pl50 h2 { margin: 16px 20px 6px; font: 700 27px/1.1 var(--display); } .pl50 p { margin: 0 24px 16px; font-size: 16px; line-height: 1.45; } .pl50 .btn { width: calc(100% - 40px); }
-.g38-road { margin: 12px 0 0; padding: 11px 13px; border-radius: 12px; background: #ffffff0f; font-size: 15px; line-height: 1.42; }
 .gx-when span { display: inline-flex; align-items: center; gap: 8px; }
-@media (max-height: 700px) and (orientation: portrait) { .gx-more { display: none; } .gx-star { translate: -50% -20px; } .gx-star img { width: 38px; height: 38px; } .gx-star.fight img { width: 46px; height: 46px; } .gx-star.far .gx-n small { display: none; } .gx-star .gx-n b { font-size: 15px; } .gx:not(.in) .gx-card { padding: 11px 14px 13px; } }
-/* a big building's name reads from afar on a wide screen */
-@media (min-width: 900px) and (orientation: landscape) { .t3 .plaque:not(.has-take):not(.tapq) b { font-size: 14px; } }
+@media (max-height: 700px) and (orientation: portrait) { .gx-more { display: none; } .gx-star { translate: -50% -20px; } .gx-star img { width: 38px; height: 38px; } .gx-star.fight img { width: 46px; height: 46px; } .gx-star.far .gx-n small { display: none; } .gx-star .gx-n b { font-size: 15px; } .gx:not(.in) .gx-card { padding: 11px 14px 13px; } .gx .gx-card.world { padding: 12px 14px 14px; } .gx-art { display: none; } }
 .gx-view .fly { mask: radial-gradient(closest-side, #000 50%, #0000) center / 300% 300% no-repeat; }
