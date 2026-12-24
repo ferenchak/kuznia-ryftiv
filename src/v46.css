@@ -1,0 +1,23 @@
+/* v46: the chest stands higher, and its chances wait behind one small sign */
+html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 57%; width: 390px; }
+@media (max-aspect-ratio: 3/4) { html body .vh16 .vh16-chest .chest-img { translate: 0 -19vh; } html body .vh16 .vh16-chest::after { translate: -50% -19vh; } .vh16 .vh36-tap { inset: 0 6% 50%; } }
+.vh46-name { position: relative; display: flex; align-items: center; gap: 4px; font: 700 18px/1.2 var(--ui); color: #fff; text-shadow: 0 2px 6px #000c; }
+.vh46-i { display: inline-flex; }
+#vh-info { position: relative; isolation: isolate; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: help; font: 700 16px/1 var(--display); color: #1c1206; }
+#vh-info::before { content: ''; position: absolute; inset: 10px; z-index: -1; border-radius: 50%; background: #f0c569; box-shadow: 0 0 0 2px #1c1206, 0 0 0 3px #f0c56966; }
+#vh-info:focus-visible { outline: 3px solid #3fe6ff; outline-offset: -4px; border-radius: 50%; }
+.vh46-tip { position: absolute; left: 50%; bottom: 100%; translate: -50% 0; z-index: 6; width: min(300px, calc(100vw - 28px)); display: grid; gap: 8px; padding: 14px; border-radius: 12px; background: #141a26; border: 1px solid #f0c56980; box-shadow: 0 14px 34px #000c; font: 500 14px/1.4 var(--ui); color: #d9dee8; text-shadow: none; visibility: hidden; opacity: 0; transition: opacity .14s, visibility .14s; }
+.vh46-i.open .vh46-tip { visibility: visible; opacity: 1; }
+@media (min-width: 900px) { .vh46-i { position: relative; } .vh46-tip { left: 100%; bottom: -8px; translate: 0; margin-left: 78px; } .vh46-tip::before { content: ""; position: absolute; right: 100%; bottom: 0; width: 80px; height: 60px; } } /* beside the chest, never over it */
+.vh46-tip > b { font-size: 16px; color: #fff; }
+.vh46-list { display: grid; gap: 3px; } .vh46-list > span { display: flex; align-items: center; gap: 8px; color: #f3eee4; }
+.vh46-list i { width: 10px; height: 10px; border-radius: 3px; background: var(--rc); } .vh46-list em { margin-left: auto; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vh46-more { justify-self: start; min-height: 44px; margin: -6px 0 -10px; padding: 0; border: 0; background: none; font: 600 14px/1 var(--ui); color: #6fe9ff; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* A phone: under the purse everywhere, so energy, dust and gold stay in sight */
+@media (max-width: 700px) { html body .toast.toast { top: calc(var(--safe-t) + var(--hud-h) + 6px) !important; min-height: 44px; } }
+/* In Town a notice stands over the big button, never over the round buttons at the top */
+@media (max-width: 700px) { html body:has(.t2d) .toast.toast { top: auto !important; bottom: calc(var(--dock-h) + var(--safe-b) + 92px) !important; } }
+/* The dais hangs on soft rune light above the steps */
+html body .vh16.vh16:has(.v20-temple) .vh16-chest::after { left: 50%; right: auto; bottom: -2%; width: 78%; height: 32%; translate: -50% 0; border-radius: 0; background: radial-gradient(50% 100% at 50% 0, #8ff0ff80, #6fe9ff38 45%, #6fe9ff00 100%); filter: blur(6px); }
+@media (max-aspect-ratio: 3/4) { html body .vh16.vh16:has(.v20-temple) .vh16-chest::after { bottom: 0; translate: -50% -13vh; } }

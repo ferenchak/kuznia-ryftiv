@@ -4,7 +4,7 @@ import './v16econ.css';
 import { BUILDINGS, type BId, type El, type Rarity } from './data';
 
 export interface Energy { n: number; at: number }
-export interface QRaid { id: string; rift: string; heroes: string[]; power: number; starts: number; ends: number; /** v42: went by the sealed way (sealed.ts) */ sealed?: boolean }
+export interface QRaid { id: string; rift: string; heroes: string[]; power: number; starts: number; ends: number; /** v42: went by the sealed way (sealed.ts) */ sealed?: boolean; /** v46: its return has been said */ told?: boolean }
 export type Stat = 'atk' | 'hp' | 'crit' | 'aspd' | 'mspd';
 export interface EconState {
   /** Archero-style energy: n can sit above the cap when it came from gifts. */

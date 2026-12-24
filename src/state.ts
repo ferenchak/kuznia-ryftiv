@@ -10,7 +10,7 @@ export interface Raid { /** v42: by the sealed way, and who went */ sealed?: boo
   ev?: { id: string; at: number; done: boolean; paused?: number };
   mods: { loot: number; gold: number; rare: number; scroll?: boolean };
   fight?: { at: number; done: boolean; paused?: number; win?: boolean; started?: boolean };
-  ally?: number; wound?: boolean; log: string[];
+  ally?: number; wound?: boolean; log: string[]; /** v46: its return has been said */ told?: boolean;
 }
 export interface Listing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
 export interface State extends EconState {

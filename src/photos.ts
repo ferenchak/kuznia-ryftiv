@@ -8,4 +8,4 @@ export type Fx = [string, number, number, number, number, number, number, number
 export interface Photo { k: number; ar: number; foot: number; fx?: Fx[]; emit?: [string, number, number, number, number?][]; glow?: [number, number, number, string, number, number][]; /** the Keep: the shards' orbit x, y, half width, half height */ orbit?: number[] }
 export const photo = (name: string): Photo => (PHOTOS as unknown as Record<string, Photo>)[name];
 /** phones get the 640 px picture */
-export const photoSrc = (name: string) => `/img/v45/${name}${innerWidth <= 480 ? '-s' : ''}.webp?v=1`;
+export const photoSrc = (name: string) => `/img/v45/${name}${innerWidth <= 480 ? '-s' : ''}.webp?v=2`;

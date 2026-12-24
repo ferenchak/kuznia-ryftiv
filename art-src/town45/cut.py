@@ -11,6 +11,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
 sys.path.insert(0, os.path.join(HERE, '..', 'icons44'))
 from key import key  # noqa: E402
+from colour import dye  # noqa: E402
 
 # the Keep's shards fly round it: clear sides, and a little above
 WIDE = {'keep1': 1.36, 'keep2': 1.5, 'keep3': 1.9}
@@ -47,6 +48,7 @@ def main():
         im = np.asarray(Image.open(os.path.join(src, n + '.png')).convert('RGB')).astype(np.float32)
         o = key(im)
         if n in GAPS: o[..., 3] = gaps(im, o[..., 3], GAPS[n])
+        o = dye(o, n)  # v46: its own roof, stone and cloth
         a = o[..., 3]; ys, xs = np.where(a > 20); p = 10
         y0, y1, x0, x1 = max(0, ys.min() - p), min(a.shape[0], ys.max() + p), max(0, xs.min() - p), min(a.shape[1], xs.max() + p)
         o = np.pad(o[y0:y1, x0:x1], ((LIFT.get(n, 0), 0), (0, 0), (0, 0))); H, W = o.shape[:2]; cx, cy, dw = disc(o[..., 3])

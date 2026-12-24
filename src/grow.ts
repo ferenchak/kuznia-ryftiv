@@ -32,7 +32,7 @@ export function growSheet(d: { goal: Goal; town: Row[]; rift: Row[]; wells: Well
   const { m, close } = sheet('g38', 'What opens next', `<div class="ec-body">
     <section class="g38-goal"><h3>${g.title}</h3>${g.line ? `<p>${g.line}</p>` : ''}${opensHTML(g.opens)}${needsHTML(g.needs)}${b(g.go, 'btn primary big')}</section>
     ${d.town.length ? `<section><h3>Town</h3><ul class="g38-rows">${d.town.map(row).join('')}</ul></section>` : ''}
-    <section><h3>Rift Taps</h3><div class="g38-wells"><span class="g38-dots" role="img" aria-label="${w.used} of ${w.open} open plots used, ${w.max} in all">${Array.from({ length: w.max }, (_, i) => `<i class="${i < w.used ? 'on' : i < w.open ? 'free' : ''}"><img src="/img/v45/thumb-tap.webp?v=1" alt="" decoding="async"></i>`).join('')}</span>
+    <section><h3>Rift Taps</h3><div class="g38-wells"><span class="g38-dots" role="img" aria-label="${w.used} of ${w.open} open plots used, ${w.max} in all">${Array.from({ length: w.max }, (_, i) => `<i class="${i < w.used ? 'on' : i < w.open ? 'free' : ''}"><img src="/img/v45/thumb-tap.webp?v=2" alt="" decoding="async"></i>`).join('')}</span>
       <p class="g38-key" aria-hidden="true"><b>${w.used} built</b>${w.open > w.used ? `, <b class="free">${w.open - w.used} free</b>` : ''}${w.max > w.open ? `, ${w.max - w.open} not open yet` : ''}</p>
       <p>A Tap draws Rift Dust while you are away.</p>
       ${w.build ? b(w.build, 'btn teal') + (w.warn ? `<p class="g38-why">${w.warn}</p>` : '') : `<p class="g38-why">${w.why}</p>`}
@@ -52,7 +52,7 @@ export function landSheet(l: { name: string; art: string; opens: Opens[]; keep: 
 }
 /** The next small plot, still in the mist. */
 export function plotSheet(w: Wells) {
-  const { m, close } = sheet('g38 g38-land', 'A plot in the mist', `<div class="ec-body"><img class="g38-rock tap" src="/img/v45/thumb-tap.webp?v=1" alt="" decoding="async">
+  const { m, close } = sheet('g38 g38-land', 'A plot in the mist', `<div class="ec-body"><img class="g38-rock tap" src="/img/v45/thumb-tap.webp?v=2" alt="" decoding="async">
     <p>Driftstone clears the mist and leaves room for one more Rift Tap.</p>
     ${needsHTML([{ icon: '<i class="g38-ds"></i>', name: 'Driftstone', have: w.bits, need: w.need }])}<p class="g38-cap">${stoneLine(w)}</p>
     <button class="btn primary big" data-g="0">${w.run.label}</button></div>`);
