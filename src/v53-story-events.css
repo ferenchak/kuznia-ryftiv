@@ -57,3 +57,5 @@
 .rd53 .gains span { font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .lt53-page.unfold { animation: none; } .lt53-shut *, .rd53 .gains span { transition: none; animation: none; } }
 .rd53 .choice:disabled { opacity: .68; }
+/* The Pyre: a word given in a letter, said before the fire */
+.py-word { margin: 6px 0 0; padding-left: 12px; border-left: 3px solid #ffc247; font: 600 15px/1.4 var(--ui); color: #ffdf94; }

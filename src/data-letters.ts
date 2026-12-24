@@ -1,15 +1,18 @@
 // v53: the letters, one a day. Words only; the rules are in letters.ts. {gold} and {dust} are the price of the answer that
 // asks for one, {hero} is the hero concerned, {guild} the player's guild. Prices and gifts grow a little with the guild.
+// NUMBERED: letters that one person of the ten thousand writes, or that somebody writes about them. They also know
+// {memory} {vow} {mark} {town} {beat} {time} {seat} of that number, and {asleep}, the true count of the public record.
 import type { HeroClass } from './data';
 import type { RivalId } from './tale';
 
 export interface Answer {
   say: string; /** base price, before it grows with the guild */ gold?: number; dust?: number; /** sends the weakest hero at home away for 8 hours */ lend?: HeroClass | 'any';
   /** what comes back at once: rare ore does not grow */ gain?: { gold?: number; dust?: number; ore?: number };
-  trust?: Partial<Record<RivalId, number>>; reply: string; /** another letter, some days later */ later?: [id: string, days: number]; /** the line in the chronicle */ log: string;
+  trust?: Partial<Record<RivalId, number>>; reply: string; /** another letter, some days later */ later?: [id: string, days: number]; /** the line in the chronicle */ log: string; /** the line is about this number and is never thrown away */ keep?: boolean;
+  /** a word given to this person: burning them later breaks it, and the chronicle says so */ vow?: boolean;
 }
 export interface Letter {
-  id: string; from: RivalId | 'orindel' | 'other'; /** who signs, when it is not the guild's leader */ sign?: string; text: string[];
+  id: string; from: RivalId | 'orindel' | 'other' | 'hero'; /** who signs, when it is not the guild's leader */ sign?: string; text: string[];
   answers: Answer[]; /** only comes as the answer to an earlier one */ only?: boolean;
   needs?: 'raid' | 'burned' | 'numbered' | 'season'; /** never to a guild its sender has gone cold on, or only to a warm one */ mood?: 'fair' | 'warm' | 'cold';
 }
@@ -118,4 +121,34 @@ export const LETTERS: Letter[] = [
     { say: 'Promise him a proper fight', trust: { gate: 2 }, reply: 'He sends back your letter with one word underlined: "proper". Then, in the margin, his own signature.', log: 'Promised Commander Vell a proper fight.' },
     { say: 'Tell him to sleep well', trust: { gate: 1 }, reply: 'He does not sleep. You can see the light in his tower from your wall, and he can see yours.', log: 'Told Commander Vell to sleep well.' },
     { say: 'Say that a star is only a star', trust: { gate: -1, lantern: 1 }, reply: '"That is what people say who come fourth," he answers.', log: 'Told Commander Vell that a star is only a star.' } ] },
+];
+
+/** One of the ten thousand on the table. Each person writes each of these once; the least used comes first. */
+export const NUMBERED: Letter[] = [
+  { id: 'n-beat', from: 'hero', text: ['They told you my number. This is the rest of it. I am beat {beat} of ten thousand. It was {time}.', '{memory}', 'That is all I have from that night. I would like it to be written down somewhere other than in me.'], answers: [
+    { say: 'Have the scribe write it down', keep: true, reply: 'The scribe asks how to spell nothing. {hero} watches the ink until it is dry, and then a little longer.', log: 'Beat {beat}, {time}. {hero} said: \u201c{memory}\u201d' },
+    { say: 'Say that you will remember it yourself', reply: '"All right," says {hero}, and you can hear that it is not quite the same thing.', log: '{hero} told you about beat {beat}. You did not ask the scribe to write down what was said.' } ] },
+  { id: 'n-vow', from: 'hero', text: ['There is a line about me in your roll. "{vow}" The scribe did not make it up. Nobody has asked me why.', '{memory}', 'I am not saying that the one explains the other. I am saying that you could have asked.'], answers: [
+    { say: 'Ask', reply: 'It takes the whole evening. You learn a good deal about {hero} and nothing at all that would help in a fight.', log: 'Sat with {hero} for an evening and asked why.' },
+    { say: 'Write that you will not stand in the way of it', keep: true, reply: 'The note comes back with one word on it. The word is "Good."', log: 'The guild knows what {hero} has sworn, and will not stand in the way of it.' } ] },
+  { id: 'n-double', from: 'hero', text: ['I saw myself today. Lower market, by the lamp seller. Same face, same way of standing. Another guild\'s colours.', 'There are others with my face, from other moments of that night. I knew that. I did not know that the other one would nod.', 'What would you have done?'], answers: [
+    { say: '\u201cNodded back\u201d', reply: '"So did I," says {hero}. "Then we both looked at the lamps for a time. We are both bad at this."', log: '{hero} met somebody with the same face at the lower market. They nodded.' },
+    { say: '\u201cAsked what they remember\u201d', reply: '{hero} goes back the next day. The other one remembers a different stair, and a different supper. They have agreed to meet when the lamps are lit.', log: '{hero} and another with the same face have compared that night. The suppers do not match.' },
+    { say: '\u201cWalked the other way\u201d', reply: '"I thought about it," says {hero}, "and then I thought: they would know exactly why."', log: '{hero} met somebody with the same face, and stayed.' } ] },
+  { id: 'n-town', from: 'hero', text: ['A carter came through from {town} this morning. I had a room there. They have kept it, and they would like to know whether they should go on.', 'It is one window and a hook. I do not need it. I only noticed that I had not said no.'], answers: [
+    { say: 'Pay for the room, {gold} gold', gold: 40, trust: { lantern: 1 }, reply: 'The carter takes the coins and does not count them. {hero} says nothing at supper, and has seconds.', log: 'The guild pays for a room with one window in {town}. It belongs to {hero}.' },
+    { say: 'Tell them to let it to somebody who needs it', gain: { dust: 20 }, reply: 'What was left in the room arrives a week later in a box: a cup, a blanket, and some dust swept into a twist of paper by somebody thorough.', log: '{hero} gave up a room in {town}. A family has it now.' } ] },
+  { id: 'n-mark', from: 'other', sign: 'Hanne Pell, bonesetter of the Keep', text: ['I look over everyone who comes out of your Temple. It is mostly bruises. In my book, beside {hero}, I have written: "{mark}"', 'It did not come from your raids. It came through the whole of those seven years, as fresh as on the night. I could see to it. I would want to be told to.'], answers: [
+    { say: 'Tell her to ask {hero}, not you', trust: { bell: 1 }, reply: '"I did," writes Hanne Pell. "The answer was no, and thank you. I wanted to know what sort of guild it is."', log: 'The bonesetter offered to mend something. {hero} is keeping it.' },
+    { say: 'Tell her to leave it alone', reply: 'She draws a line under the entry. Next to it, small, she writes: "Asked."', log: 'What {hero} brought out of that night stays as it is.' } ] },
+  { id: 'n-hour', from: 'hero', text: ['I wake at {time}. Every night. I do not need a clock, and I have stopped being polite about it.', 'It is my minute, I suppose. The rest of you have the whole day.', 'I am not asking for anything. You will see a light on the stair, and I did not want you to come running with an axe.'], answers: [
+    { say: 'Come down at {time} and sit there too', reply: 'Neither of you says much. At some point {hero} says "there", and it is over, and you both go back to bed.', log: 'Sat on the stair with {hero} at {time}.' },
+    { say: 'Leave lamp oil on the stair, {gold} gold', gold: 25, reply: 'In the morning the can is back in its place, wiped, with the level marked on the side in chalk. {hero} is not somebody who takes more than is needed.', log: 'There is always oil on the stair now, for {hero}.' },
+    { say: 'Move the bed next to the forge', reply: 'It does not help with the waking. It is warmer to be awake there, that is all, and {hero} says that this is most of it.', log: '{hero} sleeps by the forge now.' } ] },
+  { id: 'n-asleep', from: 'hero', text: ['{asleep} of the ten thousand are still asleep. I asked Orindel for the figure. He gave it to me without looking anything up.', 'I keep thinking of whoever was one beat behind me. We were on the same stair. I was {beat}. I never turned round.', 'If that one wakes, in anybody\'s Temple, would you tell me?'], answers: [
+    { say: 'Promise to listen out', keep: true, reply: 'You ask the riders to ask, wherever they go. It is a strange thing to ask riders. They all write the number down.', log: '{hero}, beat {beat}, is waiting to hear about the one behind.' },
+    { say: 'Say that you may never know', reply: '"No," says {hero}. "But I will have asked. That night nobody had the time to ask for anything."', log: '{hero} asked about the beat behind. There is no answer yet.' } ] },
+  { id: 'n-fire', from: 'hero', needs: 'burned', text: ['The Pyre was lit again. I carried wood. I do not mind the wood.', 'I am {seat}. If it is ever my turn, nobody will wake with that number again. I know what the fire gives, and I know that you know what I know.', 'I would rather hear it from you than count the logs.'], answers: [
+    { say: 'Give your word: never {hero}', keep: true, vow: true, reply: '{hero} reads it twice and folds it small. "Then I will stop counting the logs," is all you get. It is quite a lot.', log: 'The guild gave its word: {hero} will not go into the fire.' },
+    { say: 'Promise nothing, and say so', trust: { choir: 1 }, reply: '"Thank you," says {hero}. "People usually say something nicer, and then I have to work out what it means."', log: '{hero} asked about the Pyre and got an honest answer.' } ] },
 ];

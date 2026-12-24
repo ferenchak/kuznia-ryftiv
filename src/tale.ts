@@ -8,7 +8,7 @@ export const RIVAL_IDS: RivalId[] = ['ferry', 'lantern', 'choir', 'gate', 'salt'
 /** One line of the chronicle. b: the number the hero was drawn with. keep: never thrown away. */
 export interface Line { k: string; at: number; t: string; hid?: string; keep?: boolean }
 export interface Tale {
-  /** the letter on the table, and whether its seal is broken */ cur?: { id: string; day: string; open?: boolean };
+  /** the letter on the table, and whether its seal is broken */ cur?: { id: string; day: string; open?: boolean; /** the number a letter is about: rarity, number */ b?: [number, number] };
   /** the day the last letter was answered */ last?: string;
   /** letters read, and when */ seen: Record<string, string>;
   /** letters on their way */ due: { id: string; at: string; who?: string }[];
@@ -29,7 +29,7 @@ const clamp = (n: number) => Math.max(-TRUST_MAX, Math.min(TRUST_MAX, Math.round
 /** A save may be old, copied by hand or damaged: whatever does not fit is dropped, nothing else is touched. */
 export function cleanTale(x: unknown): Tale {
   const o = obj(x), cur = obj(o.cur), lent = obj(o.lent), today = dayKey(), later = localDay(Date.now() + 864e5), t: Tale = { seen: {}, due: [], trust: {}, marks: {}, roads: Math.max(0, num(o.roads)), met: arr(o.met).filter(str).slice(0, 6), burned: Math.max(0, num(o.burned)), log: [] };
-  if (str(cur.id) && isDay(cur.day)) t.cur = { id: cur.id, day: cur.day, open: cur.open === true };
+  if (str(cur.id) && isDay(cur.day)) t.cur = { id: cur.id, day: cur.day, open: cur.open === true, ...(Array.isArray(cur.b) && cur.b.length === 2 && cur.b.every(Number.isInteger) ? { b: cur.b as [number, number] } : {}) };
   if (isDay(o.last)) t.last = o.last > later ? today : o.last; // a clock that ran ahead does not stop the post
   for (const [k, v] of Object.entries(obj(o.seen))) if (isDay(v)) t.seen[k] = v;
   for (const d of arr(o.due).map(obj)) if (str(d.id) && isDay(d.at)) t.due.push({ id: d.id, at: d.at, ...(str(d.who) ? { who: d.who } : {}) });
@@ -54,3 +54,8 @@ export function addTrust(id: RivalId, n: number): boolean { const was = trustOf(
 // ---------- a hero lent to somebody ----------
 export const isLent = (id: string) => { const l = tale().lent; return !!l && l.h === id && l.until > Date.now(); };
 export const lentNow = () => { const l = tale().lent; return l && l.until > Date.now() ? l : null; };
+
+// ---------- a word given to one of the ten thousand ----------
+const vowKey = (b: { t: number; n: number }) => `word:${b.t}:${b.n}`;
+export const giveWord = (b: { t: number; n: number }) => { tale().marks[vowKey(b)] = tale().roads; };
+export const gaveWord = (b?: { t: number; n: number }) => !!b && tale().marks[vowKey(b)] !== undefined;

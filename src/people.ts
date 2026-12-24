@@ -36,6 +36,8 @@ export const joinName = (name: string, byname: string) => byname ? `${name}${/^(
 export function personFor(h: Pick<Hero, 'born' | 'hid'>): Person | null { const p = h.born ? personOf(h.born.t, h.born.n) : null; return p && p.hid && p.hid === h.hid ? p : null; }
 /** What to call this hero in full. */
 export const fullName = (h: Pick<Hero, 'born' | 'hid' | 'name'>) => { const p = personFor(h); return p ? joinName(p.name, p.byname) : shortName(h.name); };
+/** Puts a full name into a sentence: "Bor, the Left Hand" takes its second comma when the sentence goes on. */
+export const midway = (t: string, hole: string, name: string) => t.split(hole).reduce((a, x) => a + name + (name.includes(', ') && /^ [a-z\d]/.test(x) ? ',' : '') + x);
 /** Heroes without a number. */
 export const FOUNDER = { word: 'Founder', line: 'No number. A Founder lives now, and was never one of the ten thousand.' };
 

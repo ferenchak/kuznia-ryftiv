@@ -1,6 +1,7 @@
 // v52: the Pyre. One photographed hall: the heir stands on the dais, five bowls wait behind for flames, the heroes to
 // burn are picked below. The one big moment is the burning itself: each face breaks into embers of its own colours,
 // they fly into the heir, and the next bowl takes fire. The rules are in flames.ts.
+import { gaveWord } from './tale';
 import { G, type CHero } from './ctx';
 import { HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { esc } from './grid';
@@ -83,7 +84,7 @@ export function openPyre(heirId?: string) {
     const pool = givers(heir), mine = pool.filter(h => sel.has(h.id)), add = mine.reduce((a, h) => a + fireFrom(heir, h), 0), after = flamesAt(have + add, heir.rarity), lights = after - flamesOf(heir);
     const oath = S.heroes.filter(h => h !== heir && underOath(h)).length, span = next ? next.at - next.from : 1, pct = next ? (have - next.from) / span * 100 : 100, pct2 = next ? Math.min(100, (have + add - next.from) / span * 100) : 100;
     const need = next ? next.at - have : 0, numbered = mine.filter(h => h.born).length, easy = pool.filter(h => h.rarity <= 2), can = easy.reduce((a, h) => a + fireFrom(heir, h), 0) >= need, dear = [...mine].sort((a, b) => b.rarity - a.rarity)[0];
-    const who = mine.find(h => h.id === lastPick) ?? mine[mine.length - 1], words = who ? `<blockquote class="py-last">\u201c${esc(lastWords(who))}\u201d <cite>${esc(fullName(who))}</cite></blockquote>` : '';
+    const who = mine.find(h => h.id === lastPick) ?? mine[mine.length - 1], words = who ? `<blockquote class="py-last">\u201c${esc(lastWords(who))}\u201d <cite>${esc(fullName(who))}</cite>${mine.filter(h => gaveWord(h.born)).map(h => `<p class="py-word">You gave your word: never ${esc(fullName(h))}.</p>`).join('')}</blockquote>` : '';
     panel.innerHTML = `<div class="py-h"><h3>${name}</h3>${flameRow(heir)}<button class="btn sm" data-choose>Change</button></div>
       ${next ? `<p class="py-goal">Next flame: <b>${FLAME[next.n].name}</b> ${mine.length ? '' : FLAME[next.n].text} <span>+${FLAME[next.n].pow} power</span></p>
         <div class="py-bar" role="img" aria-label="${have - next.from} of ${span} fire to the ${nth[next.n]} flame"><i style="width:${pct2}%"></i><b style="width:${pct}%"></b></div>
