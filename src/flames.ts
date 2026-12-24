@@ -5,6 +5,7 @@
 //  Deeds    every hero remembers what it did and who burned for it. Titles come from deeds alone.
 //  Standing one number a hero, the same for everybody, made of rarity, flames, deeds and time. The guild's roll is the
 //           list of them. It is what a snapshot of holders would read; the game itself promises nothing for it.
+import { bury } from './graves';
 import { S, type Hero } from './state';
 import { HERO_POOL, HEROES, shortName, TIER, type Tier } from './data';
 import { isLegend } from './legends';
@@ -56,6 +57,7 @@ export function toAsh(gone: H[], heir?: H) {
     const o = h.deed ?? {};
     d.runs = num(d.runs) + num(o.runs); d.rooms = num(d.rooms) + num(o.rooms); d.guards = num(d.guards) + num(o.guards); d.duels = num(d.duels) + num(o.duels); d.deep = Math.max(num(d.deep), num(o.deep));
     heir.kin = [...(heir.kin ?? []), ...(h.kin ?? []), h.hid ?? ''].filter(Boolean).slice(-300);
+    bury(h, heir);
   }
 }
 export const ashNumbers = () => (S.ash?.nums ?? []).reduce((a, n) => a + num(n), 0);

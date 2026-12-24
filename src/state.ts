@@ -14,6 +14,7 @@ export interface Raid { /** v42: by the sealed way, and who went */ sealed?: boo
 }
 export interface Listing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
 export interface State extends EconState {
+  /** v53: the book of ash (graves.ts) */ graves?: import('./graves').Grave[];
   /** v52: heroes gone for good, and how many of them carried a pool number, by the rarity they were drawn at */ ash?: { n: number; nums: number[] };
   v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
   heroes: Hero[]; items: Item[]; found: Record<string, { by: string; at: number }>; scrolls: string[];

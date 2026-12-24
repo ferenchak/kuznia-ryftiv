@@ -66,6 +66,7 @@ import './v46.css';
 import './v47.css';
 import './v51.css';
 import './v52.css';
+import './v53-story-heroes.css';
 import { storyPlayer, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
