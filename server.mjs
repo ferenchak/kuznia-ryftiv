@@ -7,6 +7,7 @@ import { existsSync, createReadStream } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
+import { handleShare } from './share.mjs';
 
 const gz = promisify(gzip);
 
@@ -114,6 +115,7 @@ createServer(async (req, res) => {
   let url;
   try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400).end('Bad request'); return; }
   try {
+    if (await handleShare(req, res)) return;
     if (url === '/health') { res.writeHead(200).end('ok'); return; }
     // Art upload for images made outside the pipeline (e.g. Gemini in the owner's browser).
     // Off unless UPLOAD_TOKEN is set; the name must already exist in art-sources.json.
