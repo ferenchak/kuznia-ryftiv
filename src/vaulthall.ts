@@ -20,7 +20,7 @@ export type ChestKind = 'hero' | 'gear' | 'res';
 export const KIND_INFO: Record<ChestKind, { name: string; what: string; key: string }> = {
   hero: { name: 'Hero chest', what: 'Three of the ten thousand answer it and one stays. The odds are what still sleeps.', key: 'Guild keys' },
   gear: { name: 'Gear chest', what: 'Two pieces of weapons or armour and a relic.', key: 'Guild key' },
-  res: { name: 'Resource chest', what: 'Ore, gold, Rift Dust, sometimes a Rift Heart.', key: 'Guild key' },
+  res: { name: 'Resource chest', what: 'Ore, gold and Rift Dust.', key: 'Guild key' },
 };
 export function chestCounts() {
   const S = G.S, gear = Math.min(S.chests, S.gearCh ?? 0);

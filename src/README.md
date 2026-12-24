@@ -12,7 +12,7 @@
 - Names follow the hero's or monster's people (`HERO_KIN` in `data.ts`): dwarves, elves, orcs, machines and so on; never Ukrainian. Legends: `legends.ts` (the seven, their gifts); they drop only from the Hero chest, any other hero can be raised to Legendary.
 - 3D heroes: `model3d.ts` loads the class model, `herolook.ts` dresses it as that hero (heads, colours, props), `herourl.ts` names the look, `weapons3d.ts` the weapon.
 - Endless: `endless.ts` (weekly prizes, which wave a run starts at), waves and halls in `rooms.ts`, the run itself is `rift.ts` with `endless` on.
-- Economy: `refine.ts` (four ores of one rarity melt into one of the next); `art-src/balance/sim.mjs` plays 60 days of it, run it after changing any price.
+- Economy: `refine.ts` (four ores of one rarity melt into one of the next); `art-src/balance/sim.mjs` plays 60 days of it, run it after changing any price (`v53 flow` against `flow` compares the purse before and after v55).
 - `guardfx.ts` (guardians' strikes), `wordcache.ts` (numbers over the fight, drawn once and reused), `avatars.ts` (where each hero's face is on their picture; use `faceImg` for any small portrait).
 - The run: `rift.ts` (rules), `foeai.ts` (how foes think), `room3d.ts` and `roomlife.ts` (the room), `foes3d.ts` (figures), `powerfx.ts` and `arts.ts` (looks of superpowers; skills that work by themselves), `auras3d.ts` (rings, circles, domes of light), `twists.ts`, `rooms.ts`.
 - The Town: `town2d.ts` (painting, plots, labels), `photoplaza.ts` (the photographed buildings that move; sizes and motion in `photos.json`, made by `art-src/town45`; its colours are in `colour.py`, raise `?v=` on /img/v45 after a change), `towntypes.ts` (what main.ts may ask of it). Story player: `storyplayer.ts`, voice timings `storyvoice.ts`.
@@ -53,7 +53,7 @@ Styles: each screen's file, then `v40.css` and the newest `v4x.css` last. The co
 ## v51: worlds are shards of rock, 50 improvements
 - **Shards**: `public/img/v51/<star>-<1..5>.webp` (640 px) and `-s.webp` (256 px); each shows the place of its fight. `worldShard()` in `worlds.ts`; `place()` in `galaxy.ts` sets size and names. Originals and `cut.py`: `art-src/shards51` on the project disk.
 - **Star laws** (`rift.ts` `LAWS`): from the third star each has one rule, told in the first room; its guardians get a second wind at 40% health.
-- **Pace**: `goldCap()`, `runOre()`, `taskGift()`, the Keep's ember (`emberCost`), the day's repeat chest. `art-src/balance/sim.mjs` carries the same numbers, except the ore odds.
+- **Pace**: `runPay()` and `raidPay()` (`econ55.ts`: what a run or raid of today still pays), `runOre()`, `taskGift()`, the Keep's ember (`emberCost`), the day's repeat chest. `art-src/balance/sim.mjs` carries the same numbers, except the ore odds.
 - **Tasks**: three a day from a pool of nine (`TASKS` in `main.ts`).
 - **Save as text**: `saveText`/`putSave` in `state.ts`. Input is stripped of markup and checked; the old save stays under `<key>:bak`; the wallet is never in the text.
 - **Styles**: `v50.css` belongs to the lazy star map, `v51.css` to the rest.
