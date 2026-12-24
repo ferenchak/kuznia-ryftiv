@@ -18,6 +18,11 @@ import { itemPower } from './upgrades';
 import { cx } from './econ';
 import { bindRaise, raiseHTML, raiseStrip, rarityPage, skillLadder } from './skillview';
 import { armPerk } from './perks';
+import { titleOf, underOath } from './flames';
+import { bindHolder, flameStrip, recordHTML, rollSheet } from './holder';
+import { flameRow, openPyre, pyrePictures } from './pyre';
+import { keepPicture } from './rooms47';
+import { speak } from './voices';
 const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Parameters<typeof itemPower>[0]) => x ? itemPower(x) : 0;
 import { openSell } from './market';
 
@@ -69,7 +74,7 @@ function gearSide() {
     <div class="gr-doll" style="--tc:${h ? TIER_COLOR[h.rarity] : '#3a4252'}">
       <div class="gr-col">${slot('weapon')}${slot('armor')}</div>
       <div class="gr47-room" aria-hidden="true">${roomPicture('heroes')}</div>
-      <div class="gr-hero">${h ? `<span class="g16-bd" aria-hidden="true"></span>${h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}${limg(G.heroCut(h, false), 'gr-cut', '')}` : ''}
+      <div class="gr-hero">${h ? `<span class="g16-bd" aria-hidden="true"></span>${h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}${limg(G.heroCut(h, false), 'gr-cut', '')}<button class="gr-say" aria-label="Talk to ${esc(short(h.name))}"></button>` : ''}
         <p class="gr-pow">Power <b>${h ? G.heroPower(h) : 0}</b></p>${h ? `<button class="gr-who" data-hero="${h.id}">${esc(short(h.name))}</button>` : ''}</div>
       <div class="gr-col">${slot('amulet')}${slot('tool')}</div>
     </div>
@@ -95,7 +100,7 @@ function heroesSide(found: number) {
     // Class mark top left, power top right (a sword in it for the raid squad), name and level on the art.
     ...owned.map((h, i) => ({ open: `data-hero="${h.id}"`, tier: h.rarity,
       label: `${TIER[h.rarity]} ${CLASSES[h.cls].name} ${h.name}, level ${h.lvl ?? 1}, power ${G.heroPower(h)}${t3.has(h.id) ? ', in raid squad' : ''}${G.onExped(h.id) ? ', away' : G.listed(h.id) ? ', listed' : ''}`,
-      art: `<span class="g16-bd" aria-hidden="true"></span>${!i && h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}${limg(G.heroCut(h), 'g16-hero', '')}${isLegend(h.hid) ? giftMark(h.hid) : ''}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: `hero t${h.rarity}${isLegend(h.hid) ? ' lg44' : ''}${!i && F.sort === 'power' && owned.length > 2 ? ' chief' : ''}`,
+      art: `<span class="g16-bd" aria-hidden="true"></span>${!i && h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}${limg(G.heroCut(h), 'g16-hero', '')}${isLegend(h.hid) ? giftMark(h.hid) : ''}${flameRow(h, false)}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: `hero t${h.rarity}${isLegend(h.hid) ? ' lg44' : ''}${!i && F.sort === 'power' && owned.length > 2 ? ' chief' : ''}`,
       fact: G.onExped(h.id) ? 'Away' : G.listed(h.id) ? 'Listed' : `Lv ${h.lvl ?? 1}`,
       mark: `${classMark(h.cls, CLASSES[h.cls].name, t3.has(h.id))}<span class="g17-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
   ];
@@ -108,6 +113,7 @@ function heroesSide(found: number) {
   return `<div class="f16 hg16-bar"><div class="f16-row">${segHTML('hshow', [['all', `All ${HEROES.length}`], ['owned', `Found ${found}`]], F.show, 'Show')}
       <button class="mk16-fbtn ${nf ? 'on' : ''}" id="hg-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>
 </div></div>
+    ${S.heroes.length ? `<div class="way52"><button data-pyre><img src="/img/v52/flame.webp?v=1" alt="" width="34" height="53"><span><b>The Pyre</b><small>Burn heroes, crown one</small></span></button><button data-roll><i class="way-pl">${faceImg(G.top3()[0] ?? S.heroes[0])}</i><span><b>The roll</b><small>What your heroes are worth</small></span></button></div>` : ''}
     ${tiles.length || !missing.length ? gridHTML(tiles, 'Heroes', 'No hero matches these filters.') : ''}
     ${legends.length ? `<div class="hg44-h"><h3>The Legends</h3><p>${LEGENDS.length - legendsHave} of ${LEGENDS.length} still to find. They come only out of a Hero chest, and each has a gift of their own.</p></div>${gridHTML(legends.map(lockTile), 'The Legends', '')}` : ''}
     ${rest.length ? `<div class="hg44-h"><h3>Still to find</h3></div>${gridHTML(rest.map(lockTile), 'Heroes still to find', '')}` : ''}`;
@@ -137,7 +143,7 @@ function heroFilters() {
 // ---------- hero card ----------
 const canFuse = (h: CHero) => {
   const S = G.S, t3 = new Set(G.top3().map(x => x.id));
-  return !G.onExped(h.id) && S.heroes.some(o => o.hid === h.hid && o.id !== h.id && !t3.has(o.id) && !G.listed(o.id) && !G.onExped(o.id) && (o.rarity < h.rarity || h.rarity >= 4) && !(o.rarity >= 3 && o.serial)) // a copy of the same rarity raises the hero instead (skillview.ts)
+  return !G.onExped(h.id) && S.heroes.some(o => o.hid === h.hid && o.id !== h.id && !t3.has(o.id) && !G.listed(o.id) && !G.onExped(o.id) && (o.rarity < h.rarity || h.rarity >= 4) && !underOath(o)) // a copy of the same rarity raises the hero instead (skillview.ts)
     && (t3.has(h.id) || S.heroes.filter(o => o.hid === h.hid).sort((a, b) => b.rarity - a.rarity || b.base - a.base)[0].id === h.id);
 };
 /** v51: how many levels the purse pays for right now, up to what the Hall allows, and what they cost together. */
@@ -155,16 +161,17 @@ function heroCard(h: CHero) {
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
   const model = G.heroModel(h);
   return `${closeBtn()}<div class="hc16" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color}">
-    <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}${limg(G.heroCut(h, false), 'hc16-art', h.name)}
+    <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${limg(G.heroCut(h, false), 'hc16-art', h.name)}
       ${model ? `<button class="hc16-3d" data-act="3d" aria-label="View in 3D">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}<span>View in 3D</span></button>` : ''}
 </div>
       <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
     <div class="hc16-info"><h2>${esc(short(h.name))}</h2>
-      <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : TIER[h.rarity]}</span><span>${kinClass(h.hid, c.name)}</span><span>Power <b>${G.heroPower(h)}</b></span>${h.serial && h.src === 'pool' ? `<span>#${h.serial}</span>` : ''}${sq ? '<span class="sq">Raid squad</span>' : ''}${away ? '<span>On expedition</span>' : ''}</p>
+      <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : TIER[h.rarity]}</span><span>${kinClass(h.hid, c.name)}</span><span>Power <b>${G.heroPower(h)}</b></span>${h.serial && h.src === 'pool' ? `<span>#${h.serial}</span>` : ''}${titleOf(h) ? `<span class="ti52">${titleOf(h)}</span>` : ''}${sq ? '<span class="sq">Raid squad</span>' : ''}${away ? '<span>On expedition</span>' : ''}</p>
       <div class="hc16-lv"><span>Level <b>${l}</b> of ${Math.max(l, cap)}<small>+${G.growOf(h)} power a level</small></span>
         ${l >= cap ? `<button class="btn sm" data-act="hall">${S.bld?.hall ? 'Upgrade the Hall' : 'Build the Hall'}</button>`
           : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold} <i class="dust"></i>${cost.dust}</small></button>${many && many.n > 1 ? `<button class="btn sm ghost hc-many" data-act="many">Up to ${l + many.n} <small><i class="coin"></i>${many.gold} <i class="dust"></i>${many.dust}</small></button>` : ''}`}</div>
-      ${raiseStrip(h)}
+      ${raiseStrip(h)}${flameStrip(h)}
+      ${recordHTML(h)}
       ${skillLadder(h)}
       ${raiseHTML(h)}
       <div class="hc16-gear">${gear}</div>
@@ -189,7 +196,8 @@ export function openHero(id: string) {
     act('hall', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.buildingSheet('hall'), 240); });
     act('run', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.runHero(h.id), 240); });
     m.querySelector<HTMLButtonElement>('[data-try]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.tryPower(h.id); });
-    bindRaise(m, h);
+    bindRaise(m, h); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
+    act('say', () => { sfx('tap'); speak(m.querySelector<HTMLElement>('.hc16-stage')!, h, m.querySelector<HTMLElement>('.hc16-art')); });
     act('sell', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => openSell(h.id), 240); });
     m.querySelector<HTMLButtonElement>('[data-act="fuse"]')?.addEventListener('click', e => {
       const b = e.currentTarget as HTMLButtonElement;
@@ -229,6 +237,7 @@ function openLocked(hid: string) {
     m => { m.querySelector('[data-rarity-why]')?.addEventListener('click', () => rarityPage()); m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (can) G.go('chests'); else setTimeout(keySheet, 220); }); });
 }
 
+addEventListener('rf-hero', e => openHero((e as CustomEvent<string>).detail)); // a name on the roll opens its card
 export function bindHeroes(app: HTMLElement) {
   if (!app.querySelector('.hg16-head')) return;
   bindFilters(app, (_k, id, v) => {
@@ -240,6 +249,10 @@ export function bindHeroes(app: HTMLElement) {
     else if (!invFilter(id, v)) return;
     sfx('tap'); G.render();
   });
+  app.querySelector<HTMLButtonElement>('[data-pyre]')?.addEventListener('click', () => { sfx('tap'); openPyre(); });
+  if (app.querySelector('[data-pyre]')) pyrePictures().forEach(u => void keepPicture(u)); // the hall is there before the tap
+  app.querySelector<HTMLButtonElement>('[data-roll]')?.addEventListener('click', () => { sfx('tap'); rollSheet(); });
+  app.querySelector<HTMLButtonElement>('.gr-say')?.addEventListener('click', e => { const h = G.gearHero(), host = (e.currentTarget as HTMLElement).parentElement!; if (h) { sfx('tap'); speak(host, h, host.querySelector<HTMLElement>('.gr-cut')); } });
   document.getElementById('hg-filt')?.addEventListener('click', () => { sfx('tap'); heroFilters(); });
   app.querySelectorAll<HTMLButtonElement>('[data-hero]').forEach(b => b.onclick = () => { sfx('tap'); openHero(b.dataset.hero!); });
   app.querySelectorAll<HTMLButtonElement>('[data-lock]').forEach(b => b.onclick = () => { sfx('tap'); openLocked(b.dataset.lock!); });

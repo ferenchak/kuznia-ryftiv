@@ -19,7 +19,7 @@ export interface RunHero {
   /** v16 upgrades: attack multiplier and extra crit chance (0.03 = +3%) from the hero's stat steps. */
   atkMul?: number; crit?: number; aspd?: number; mspd?: number;
   /** v42: the skills the hero's rarity has opened (skills.ts), and what the weapon in hand adds (perks.ts) */
-  arts?: ArtId[]; /** v44: a Legend's own gift */ legend?: LegendId; perk?: { text: string; cards?: Record<string, number>; art?: ArtId };
+  arts?: ArtId[]; /** v44: a Legend's own gift */ legend?: LegendId; /** v52: flames it carries (flames.ts) */ flames?: number; perk?: { text: string; cards?: Record<string, number>; art?: ArtId };
 }
 /** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
 export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
@@ -450,7 +450,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     // hero
     const h = o.hero, tier = h.tier;
     const P = {
-      x: RIFT.x, y: WH - 140, r: 28 * BODY, slowT: 0, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp * (o.duel ? DUEL_HP : 1), hp: 0, atk: (10 + 0.6 * h.power) * (h.atkMul ?? 1), face: 0, inv: 0,
+      x: RIFT.x, y: WH - 140, r: 28 * BODY, slowT: 0, max: (100 + 4 * h.power) * h.hpMul * o.hero.startHp * (o.duel ? DUEL_HP : 1), hp: 0, atk: (10 + 0.6 * h.power) * (h.atkMul ?? 1) * (!o.duel && (h.flames ?? 0) >= 4 ? 1.12 : 1), face: 0, inv: 0,
       vx: 0, vy: 0, mx: 0, my: -1, pace: 0, ph: 0, moving: false, lunge: 0, flip: 1, atkT: 0, spT: 3, buffT: 0, buffK: '', shieldHits: 0, shieldT: 0, /** health still to come from a dressing, over how long */ hot: 0, hotT: 0, hotL: 1, orbT: 0, novaT: 0, thunderT: 0, emberT: 0, revived: false, dashT: 0,
     };
     P.hp = P.max;
@@ -626,7 +626,13 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     /** Endless: the next wave rises round the hero in the same hall. */
     function nextWave() {
       room++; sideFloor(); snap = { ore, hearts, gkeys, oreRooms }; landed = true; lastKill.x = lastKill.y = 0; roomOpen = false; clearT = -1; roomT = 0;
-      waves = split8(roomWaves()); spawnWave(waves.shift()!); clearSay = { text: `Wave ${room}`, t: 0 }; sfx('drop');
+      waves = split8(roomWaves()); spawnWave(waves.shift()!); clearSay = { text: `Wave ${room}`, t: 0 }; sfx('drop'); flameDoor();
+    }
+    /** v52: the second flame warms the hero at every door, the third keeps the superpower ready. */
+    function flameDoor() {
+      if (o.duel || o.trial || room <= (o.endless ?? 1)) return; const n = h.flames ?? 0;
+      if (n >= 2 && P.hp > 0) P.hp = Math.min(P.max, P.hp + P.max * 0.04);
+      if (n >= 3) P.spT = Math.min(P.spT, 0);
     }
     function enterRoom() {
       if (EN && o.depth !== hallOf(room)) { o.depth = hallOf(room); depthHp = floorHp(o.depth); depthDmg = floorDmg(o.depth); }
@@ -645,6 +651,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       // of the same foes, so the room's total threat stays the same.
       waves = rest || treasure ? [] : split8(roomWaves());
       if (o.duel) { waves = []; enterRival(); } else if (o.trial) { waves = []; P.spT = 0.8; if (h.sp.kind === 'heal' || /heal/i.test(h.sp.text)) P.hp = P.max * 0.5; trialWave(); } else if (waves.length) spawnWave(waves.shift()!);
+      flameDoor();
       if (rest) plate(SPOT.x, SPOT.y - 190, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
       if (treasure) plate(SPOT.x, SPOT.y - 165, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
       if (rt) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === (o.endless ?? 1) && law) roomName(LAWS[law].name, LAWS[law].text); else if (room === (o.endless ?? 1) + (law ? 1 : 0) && TW.id) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
@@ -919,6 +926,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (P.hp <= 0) {
         if ((v('wind') || PAS.revive) && !P.revived) { P.revived = true; P.hp = P.max * (PAS.revive && !v('wind') ? 0.4 : 0.3); P.inv = 2; addFx(P.x, P.y, 120, '#3fd6f0', 0.6, true); return; }
         if ((o.town?.revive ?? 0) > 0 && !shrineUsed) { shrineUsed = true; P.hp = P.max * o.town!.revive!; P.inv = 2; addFx(P.x, P.y, 140, '#3fe6ff', 0.7, true); addFx(P.x, P.y - 90, 0, '#3fe6ff', 2, false, 'The shrine holds you'); return; }
+        if (!o.duel && (h.flames ?? 0) >= 5 && !eternal) { eternal = true; P.hp = P.max * 0.5; P.inv = 2; addFx(P.x, P.y, 150, '#ffd27a', 0.8, true); addFx(P.x, P.y - 90, 0, '#ffd27a', 2, false, 'The eternal flame holds'); return; }
         finish(false);
       }
     }
@@ -1254,7 +1262,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     // v13 fair draws: the first offer holds a damage card and one that suits the hero; owned cards come up twice as often;
     // after three offers with nothing Rare or better the next one has one; one free reroll a floor.
     const CLASS_CARD: Record<string, string> = { smith: 'reach', warden: 'thorns', hunter: 'keen', scout: 'quick', medic: 'regen', hacker: 'spark', oracle: 'shards' };
-    let shrineUsed = false;
+    let shrineUsed = false, eternal = false; // each works once a run
     let picksN = 0, dry = 0, freeReroll = 1 + (o.town?.rerolls ?? 0);
     const rollR = (min = 0) => { const tot = RAR.slice(min).reduce((a, b) => a + b.w, 0); let x = rnd() * tot, r = min; for (; r < 3; r++) { if (x < RAR[r].w) break; x -= RAR[r].w; } return r; };
     const canTake = (c: Card) => (lv[c.id] ?? 0) < 5 && !(c.id === 'wind' && v('wind'));

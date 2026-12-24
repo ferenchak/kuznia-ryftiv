@@ -2,7 +2,7 @@
 // (market.ts, heroes-grid.ts, inventory.ts, vaulthall.ts, neighbours.ts). main.ts fills G once, before the first render.
 import type { BId, HeroClass, Rarity, Tier } from './data';
 
-export interface CHero { id: string; lvl?: number; lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number }
+export interface CHero { id: string; lvl?: number; lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; /** v52 (flames.ts): fire taken from burned heroes */ fire?: number; /** what it did */ deed?: import('./flames').Deed; /** ids of the heroes burned for it */ kin?: string[]; /** when it joined; 'old' for heroes from before records were kept */ since?: number; from?: 'old'; /** the pool number it was drawn with, kept for good */ born?: { t: Tier; n: number }; /** under oath: never burned */ keep?: boolean }
 export interface CItem { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; cls?: HeroClass }
 export interface CListing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
 export interface COffer { id: string; hero: CHero; price: number; guild: string }

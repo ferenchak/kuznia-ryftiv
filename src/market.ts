@@ -194,7 +194,7 @@ function buy(id: string) {
   const S = G.S, o = G.offers().find(x => x.id === id), g = o ? null : gearOffers().find(x => x.id === id);
   const price = o?.price ?? g?.price; if (price === undefined || S.gold < price) return false;
   S.gold -= price; (S.bought ??= []).push(id);
-  if (o) S.heroes.push({ ...o.hero, id: G.uidGen() });
+  if (o) S.heroes.push({ ...o.hero, id: G.uidGen(), since: Date.now() });
   else S.items.push({ ...g!.item, id: G.uidGen(), by: g!.guild });
   const name = o ? o.hero.name : g!.item.name;
   (S.trades ??= []).unshift({ at: Date.now(), text: `Bought ${name} from ${o?.guild ?? g!.guild} for ${price} gold.` });

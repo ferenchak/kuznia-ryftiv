@@ -1,0 +1,158 @@
+// v52: the Pyre. One photographed hall: the heir stands on the dais, five bowls wait behind for flames, the heroes to
+// burn are picked below. The one big moment is the burning itself: each face breaks into embers of its own colours,
+// they fly into the heir, and the next bowl takes fire. The rules are in flames.ts.
+import { G, type CHero } from './ctx';
+import { shortName, TIER, TIER_COLOR } from './data';
+import { esc } from './grid';
+import { faceImg } from './avatars';
+import { ashNumbers, FLAME, FLAMES, flameCap, flamesAt, flamesOf, fireFrom, nextFlame, POOL_ALL, toAsh, underOath } from './flames';
+import { keepers, refundOf } from './skillview';
+import { sfx } from './sound';
+import { speak } from './voices';
+import { track } from './analytics';
+import { crisp } from './crisp';
+
+const V = '?v=1', ART = '/img/v52/';
+/** Where things stand in the two pictures, in percent of the picture: the dais under the feet, the hero's height, the mouths of the bowls. */
+const SPOTS = {
+  // the outer bowls light first, the one over the hero's head last
+  tall: { feet: [50, 64.5], h: 39, bowls: [[12.7, 23.6], [87.3, 23.6], [30.7, 26.2], [69.3, 26.2], [50, 23.8]], fire: 15 },
+  wide: { feet: [50, 69.5], h: 41, bowls: [[28.9, 27.6], [71.2, 27.6], [39.5, 29.4], [60.6, 29.4], [50, 28.2]], fire: 8.6 },
+} as const;
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const num = (n: number) => n.toLocaleString('en');
+const nth = ['first', 'second', 'third', 'fourth', 'fifth'];
+
+/** Five small flames in a row: how many burn, and how many this rarity can carry. */
+export const flameRow = (h: { fire?: number; rarity: number }, all = true) => { const n = flamesOf(h), cap = flameCap(h); return !n && !all ? '' : `<span class="fl52" role="img" aria-label="${n} of ${FLAMES} flames">${Array.from({ length: all ? FLAMES : n }, (_, i) => `<i class="${i < n ? 'on' : i < cap ? '' : 'shut'}"></i>`).join('')}</span>`; };
+export const pyrePictures = () => [`${ART}pyre-${innerWidth >= innerHeight ? 'wide' : 'tall'}.webp${V}`, `${ART}flame.webp${V}`];
+
+const canGive = (h: CHero, heir: CHero, keep: Set<string>) => h.id !== heir.id && !keep.has(h.id) && !G.listed(h.id) && !G.onExped(h.id) && !underOath(h);
+const givers = (heir: CHero) => { const keep = keepers(); return G.S.heroes.filter(h => canGive(h, heir, keep)).sort((a, b) => fireFrom(heir, a) - fireFrom(heir, b) || G.heroPower(a) - G.heroPower(b)); };
+const canTake = (h: CHero) => !G.onExped(h.id) && !G.listed(h.id);
+
+/** For the "Get stronger" list: enough spare heroes to light a flame right now. */
+export function flameReady(h: CHero) {
+  const n = nextFlame(h); if (!n || !canTake(h)) return null; const have = givers(h).filter(o => o.rarity <= 1).reduce((a, o) => a + fireFrom(h, o), 0);
+  return have >= n.at - (h.fire ?? 0) ? { nth: nth[n.n], gain: FLAME[n.n].pow } : null;
+}
+export function openPyre(heirId?: string) {
+  const S = G.S; let heir = S.heroes.find(h => h.id === heirId && canTake(h)) ?? S.heroes.filter(canTake).sort((a, b) => G.heroPower(b) - G.heroPower(a))[0];
+  if (!heir) { G.toast('Everyone is away. The Pyre waits for a hero at home.'); return; }
+  let sel = new Set<string>(), choosing = false, busy = false, armed = false; track('pyre_opened', {});
+  const spot = (o: (typeof SPOTS)['tall' | 'wide']) => o.bowls.map(([x, y], i) => `--x${i}:${x}%;--y${i}:${y}%`).join(';') + `;--fx:${o.feet[0]}%;--fy:${o.feet[1]}%;--fh:${o.h}%;--fn:${o.fire / 100}`;
+  const wide = innerWidth >= innerHeight, m = G.modal(`<div class="py" role="document" style="${spot(SPOTS[wide ? 'wide' : 'tall'])}">
+    <div class="py-room"><div class="py-pic"><picture><source media="(min-aspect-ratio: 1/1)" srcset="${ART}pyre-wide.webp${V}"><img src="${ART}pyre-tall.webp${V}" alt="" decoding="sync"></picture>
+      <div class="py-bowls" aria-hidden="true"></div><button class="py-hero" data-say></button></div><canvas class="py-fx" aria-hidden="true"></canvas></div>
+    <header class="py-top"><h2 tabindex="-1" data-focus>The Pyre</h2><button class="iconbtn x" data-close aria-label="Close">${G.svg(G.ICON.close, 18)}</button></header>
+    <section class="py-panel" aria-live="polite"></section></div>`);
+  m.classList.add('m-py');
+  const $ = <T extends HTMLElement>(s: string) => m.querySelector<T>(s)!, panel = $('.py-panel'), fx = embers($<HTMLCanvasElement>('.py-fx'));
+  const close = () => { if (busy) return; fx.stop(); removeEventListener('resize', turn); G.closeModal(m); G.render(); };
+  const turn = () => { $('.py').setAttribute('style', spot(SPOTS[innerWidth >= innerHeight ? 'wide' : 'tall'])); }; addEventListener('resize', turn);
+  m.addEventListener('keydown', e => { if (e.key === 'Escape') { if (choosing) { choosing = false; draw(); } else close(); } });
+  $('[data-close]').onclick = close;
+
+  const stage = (lit = flamesOf(heir)) => {
+    const cap = flameCap(heir);
+    $('.py-bowls').innerHTML = Array.from({ length: FLAMES }, (_, i) => `<span class="py-bowl b${i} ${i < lit ? 'lit' : i < cap ? '' : 'shut'}" style="left:var(--x${i});top:var(--y${i})">${i < lit ? `<img src="${ART}flame.webp${V}" alt="">` : ''}</span>`).join('');
+    const b = $('.py-hero'); b.setAttribute('aria-label', `${shortName(heir.name)}, ${lit} of ${cap} flames`); b.className = `py-hero l${lit}`; b.innerHTML = G.img(G.heroCut(heir, false).replace(/^h-/, 'c-'), '', ''); G.bindArt(b);
+  };
+  $('.py-hero').onclick = () => { if (!busy) { sfx('tap'); speak($('.py-pic'), heir, $('.py-hero img')); } };
+
+  const draw = () => {
+    armed = false; const name = esc(shortName(heir.name)), next = nextFlame(heir), have = heir.fire ?? 0;
+    if (choosing) {
+      panel.innerHTML = `<div class="py-h"><h3>Who receives the fire</h3><button class="btn sm" data-back>Back</button></div>
+        <div class="py-row" role="group" aria-label="Heroes at home">${S.heroes.filter(canTake).sort((a, b) => flamesOf(b) - flamesOf(a) || G.heroPower(b) - G.heroPower(a)).map(h => `<button data-heir="${h.id}" aria-pressed="${h === heir}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${esc(shortName(h.name))}, ${TIER[h.rarity]}, power ${G.heroPower(h)}, ${flamesOf(h)} of ${flameCap(h)} flames"><span>${faceImg(h)}</span><b>${esc(shortName(h.name))}</b>${flameRow(h)}</button>`).join('')}</div>
+        <p class="py-n">A hero carries one flame at Common and one more with each rarity, up to five at Legendary.</p>`;
+      panel.querySelector<HTMLButtonElement>('[data-back]')!.onclick = () => { choosing = false; draw(); };
+      panel.querySelectorAll<HTMLButtonElement>('[data-heir]').forEach(b => b.onclick = () => { heir = S.heroes.find(h => h.id === b.dataset.heir)!; choosing = false; sel = new Set(); sfx('tap'); stage(); draw(); panel.querySelector<HTMLElement>('[data-pick], button')?.focus({ preventScroll: true }); });
+      panel.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true }); return;
+    }
+    const pool = givers(heir), mine = pool.filter(h => sel.has(h.id)), add = mine.reduce((a, h) => a + fireFrom(heir, h), 0), after = flamesAt(have + add, heir.rarity), lights = after - flamesOf(heir);
+    const oath = S.heroes.filter(h => h !== heir && underOath(h)).length, span = next ? next.at - next.from : 1, pct = next ? (have - next.from) / span * 100 : 100, pct2 = next ? Math.min(100, (have + add - next.from) / span * 100) : 100;
+    const need = next ? next.at - have : 0, numbered = mine.filter(h => h.born).length;
+    panel.innerHTML = `<div class="py-h"><h3>${name}</h3>${flameRow(heir)}<button class="btn sm" data-choose>Change</button></div>
+      ${next ? `<p class="py-goal"><b>${FLAME[next.n].name}</b> ${FLAME[next.n].text} <span>+${FLAME[next.n].pow} power</span></p>
+        <div class="py-bar" role="img" aria-label="${have - next.from} of ${span} fire to the ${nth[next.n]} flame"><i style="width:${pct2}%"></i><b style="width:${pct}%"></b></div>
+        <p class="py-n">${add ? (lights ? `${lights > 1 ? `${lights} flames light` : `The ${nth[next.n]} flame lights`}${after < flameCap(heir) ? '' : `. ${name} then carries all a ${TIER[heir.rarity]} hero can`}.` : `${num(need - add)} fire still to go after this.`) : `${num(need)} fire to the ${nth[next.n]} flame.`}</p>`
+      : `<p class="py-goal">${flamesOf(heir) >= FLAMES ? `${name} is Eternal. No hero can carry more.` : `${name} carries all the fire a ${TIER[heir.rarity]} hero can. Raise ${name} to ${TIER[heir.rarity + 1]} to make room for the ${nth[flamesOf(heir)]} flame.`}</p>`}
+      ${next && pool.length ? `<div class="py-h2"><h4>Who burns</h4>${need && pool.length > 1 ? `<button class="btn sm ghost" data-fill>${add >= need ? 'Clear' : 'Enough for a flame'}</button>` : ''}</div>
+        <div class="py-row" role="group" aria-label="Who burns">${pool.map(h => { const f = fireFrom(heir, h), twin = !!heir.hid && heir.hid === h.hid; return `<button data-pick="${h.id}" aria-pressed="${sel.has(h.id)}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${esc(shortName(h.name))}, ${TIER[h.rarity]}, level ${h.lvl ?? 1}, gives ${f} fire${twin ? ', a copy counts twice' : ''}"><span>${faceImg(h)}</span><b>${esc(shortName(h.name))}</b><small>${twin ? 'Copy, ' : ''}${f} fire</small></button>`; }).join('')}</div>`
+      : next ? `<p class="py-n">Nobody here can burn. Your three strongest are safe${oath ? `, and so ${oath === 1 ? 'is the one' : `are the ${oath}`} under oath` : ''}. New heroes come out of the Hero chest.</p>` : ''}
+      ${next ? `<div class="py-act">${pool.length ? `<button class="btn big ${mine.length ? 'primary' : ''}" data-burn ${mine.length ? '' : 'disabled'}>${mine.length ? `Burn ${mine.length === 1 ? shortName(mine[0].name) : `${mine.length} heroes`} for ${add} fire` : 'Pick who burns'}</button>` : '<button class="btn primary big" data-temple>Go to the Temple</button>'}</div>
+      <p class="py-ash">${mine.length ? `They are gone for good${numbered ? `, and ${numbered === 1 ? 'one number leaves' : `${numbered} numbers leave`} the ${num(POOL_ALL)} for ever` : ''}. Gear stays, and half of their training comes back.` : ashNumbers() ? `${num(ashNumbers())} of the ${num(POOL_ALL)} numbered heroes ${ashNumbers() === 1 ? 'is' : 'are'} ash. No chest will ever bring them back.` : `A burned hero never returns, and its number leaves the ${num(POOL_ALL)} for ever.`}</p>` : `<div class="py-act"><button class="btn big" data-choose>Choose another hero</button></div>`}`;
+    panel.querySelectorAll<HTMLButtonElement>('[data-choose]').forEach(b => b.onclick = () => { choosing = true; sfx('tap'); draw(); });
+    panel.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => { const id = b.dataset.pick!, x = panel.querySelector('.py-row')!.scrollLeft; sel.has(id) ? sel.delete(id) : sel.add(id); sfx('tap'); draw(); panel.querySelector('.py-row')!.scrollLeft = x; panel.querySelector<HTMLElement>(`[data-pick="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); });
+    panel.querySelector<HTMLButtonElement>('[data-fill]')?.addEventListener('click', () => { if (add >= need) sel.clear(); else { sel = new Set(); let f = 0; for (const h of pool) { if (f >= need) break; sel.add(h.id); f += fireFrom(heir, h); } } sfx('tap'); draw(); panel.querySelector<HTMLElement>('[data-fill]')?.focus({ preventScroll: true }); });
+    panel.querySelector<HTMLButtonElement>('[data-temple]')?.addEventListener('click', () => { close(); setTimeout(() => G.go('chests'), 220); });
+    panel.querySelector<HTMLButtonElement>('[data-burn]')?.addEventListener('click', e => {
+      const b = e.currentTarget as HTMLButtonElement;
+      if (!armed) { armed = true; b.classList.add('sure'); b.textContent = mine.length === 1 ? `Tap again: ${shortName(mine[0].name)} is gone for good` : `Tap again: ${mine.length === 2 ? 'both' : `all ${mine.length}`} are gone for good`; sfx('alert'); return; }
+      void burn(mine);
+    });
+  };
+
+  async function burn(list: CHero[]) {
+    // Everything is checked and saved before the show: closing the page halfway through changes nothing.
+    const now = givers(heir), gone = list.filter(h => now.includes(h)); if (busy || !gone.length || gone.length !== list.length) { sel.clear(); draw(); return; }
+    busy = true; const was = flamesOf(heir), add = gone.reduce((a, h) => a + fireFrom(heir, h), 0), back = refundOf(gone), faces = [...panel.querySelectorAll<HTMLElement>('[data-pick][aria-pressed="true"] img')].map(x => ({ img: x as HTMLImageElement, r: x.getBoundingClientRect() }));
+    heir.fire = (heir.fire ?? 0) + add; toAsh(gone, heir); const ids = new Set(gone.map(h => h.id)); S.heroes = S.heroes.filter(h => !ids.has(h.id)); S.gold += Math.round(back.gold); S.dust = (S.dust ?? 0) + Math.round(back.dust); G.save(); sel.clear();
+    const lit = flamesOf(heir); track('heroes_burned', { n: gone.length, fire: add, flames: lit });
+    panel.inert = true; panel.classList.add('gone'); sfx('gate');
+    if (!reduced()) { const f = $('.py-hero').getBoundingClientRect(); await fx.fly(faces, { x: f.left + f.width / 2, y: f.top + f.height * 0.38 }); }
+    sfx(lit > was ? 'epic' : 'good'); stage(lit); const fig = $('.py-hero');
+    if (!reduced()) { fig.classList.add('take'); setTimeout(() => fig.classList.remove('take'), 900); for (let i = was; i < lit; i++) m.querySelector(`.b${i}`)?.classList.add('new'); }
+    const names = gone.slice(-3).map(h => shortName(h.name)), more = gone.length - names.length;
+    panel.innerHTML = `<div class="py-done"><h3>${lit >= FLAMES && was < FLAMES ? `${esc(shortName(heir.name))} is Eternal` : lit > was ? `${lit - was > 1 ? `${lit - was} flames light` : `The ${nth[lit - 1]} flame lights`}` : `${add} fire taken in`}</h3>
+      <p>${lit > was ? `<b>${FLAME[lit - 1].name}.</b> ${FLAME[lit - 1].text} Power ${num(G.heroPower(heir))}.` : (n => n ? `${num(n.at - (heir.fire ?? 0))} fire to the ${nth[n.n]} flame.` : '')(nextFlame(heir))}</p>
+      <p class="py-kin">${esc(names.join(', '))}${more > 0 ? ` and ${more} more` : ''} ${gone.length === 1 ? 'lives' : 'live'} on in ${esc(shortName(heir.name))}. ${back.gold ? `${num(Math.round(back.gold))} gold and ${num(Math.round(back.dust))} dust came back from training.` : ''}</p>
+      <div class="py-act"><button class="btn primary big" data-on>Continue</button></div></div>`;
+    panel.inert = false; panel.classList.remove('gone'); busy = false; const on = panel.querySelector<HTMLButtonElement>('[data-on]')!; on.onclick = () => { sfx('tap'); draw(); }; on.focus({ preventScroll: true });
+  }
+  stage(); draw(); G.bindArt(m);
+}
+
+// ---------- embers ----------
+/** seconds between one face catching fire and the next, and how long the fire takes to eat through one */
+const STEP = 0.14, BURN = 0.6;
+/** A soft round spark, drawn once and stamped: cheaper than a gradient for every ember. */
+function spark(rgb: string) { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d')!, g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fffbe8'); g.addColorStop(0.18, `rgba(${rgb},1)`); g.addColorStop(0.5, `rgba(${rgb},.28)`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return c; }
+type P = { x: number; y: number; x0: number; y0: number; cx: number; cy: number; t: number; d: number; l: number; c: string; s: number };
+/** One canvas over the hall. It draws only while faces burn; nothing runs in between. */
+function embers(cv: HTMLCanvasElement) {
+  let raf = 0, dead = false;
+  return {
+    stop() { dead = true; cancelAnimationFrame(raf); },
+    fly(faces: { img: HTMLImageElement; r: DOMRect }[], to: { x: number; y: number }): Promise<void> {
+      const ctx = cv.getContext('2d'); if (!ctx || !faces.length) return Promise.resolve();
+      const k = crisp(2), box = cv.getBoundingClientRect(); cv.width = Math.round(box.width * k); cv.height = Math.round(box.height * k);
+      const N = Math.max(9, Math.min(24, Math.floor(Math.sqrt(2600 / faces.length)))), t = document.createElement('canvas'); t.width = t.height = N; const tc = t.getContext('2d', { willReadFrequently: true })!; const ps: P[] = [];
+      faces.slice(0, 24).forEach(({ img, r }, j) => {
+        const x = Math.max(r.left, -40), vis = r.right > -10 && r.left < innerWidth + 10; let px: Uint8ClampedArray | null = null; try { tc.clearRect(0, 0, N, N); tc.drawImage(img, 0, 0, N, N); px = tc.getImageData(0, 0, N, N).data; } catch { /* picture not ready: plain gold */ }
+        for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) { const q = (b * N + a) * 4; if (px && px[q + 3] < 90) continue; if (!vis && Math.random() < 0.7) continue;
+          const x0 = (vis ? r.left : Math.min(innerWidth, x)) + (a + 0.5) / N * r.width - box.left, y0 = r.top + (b + 0.5) / N * r.height - box.top, side = Math.random() - 0.5;
+          ps.push({ x: x0, y: y0, x0, y0, cx: x0 + side * 160, cy: Math.min(y0, to.y) - 40 - Math.random() * 120, t: 0, d: j * STEP + (b / N) * BURN + Math.random() * 0.05, l: 0.85 + Math.random() * 0.5, c: px ? `${px[q]},${px[q + 1]},${px[q + 2]}` : '255,190,90', s: r.width / N }); }
+      });
+      const tx = to.x - box.left, ty = to.y - box.top, end = Math.max(...ps.map(p => p.d + p.l)) + 0.1; let last = performance.now(), T = 0; const hot = spark('255,196,92'), cool = spark('255,122,40');
+      return new Promise(done => {
+        const over = () => { ctx.clearRect(0, 0, cv.width, cv.height); done(); };
+        const frame = (n: number) => {
+          if (dead || !cv.isConnected) { done(); return; } const dt = Math.min(0.05, (n - last) / 1000); last = n; T += dt; ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, box.width, box.height);
+          // what has not burned yet is the picture itself, with a glowing edge where the fire eats down
+          ctx.globalCompositeOperation = 'source-over'; faces.slice(0, 24).forEach(({ img, r }, j) => { const f = Math.max(0, (T - j * STEP) / BURN); if (f >= 1 || !img.naturalWidth) return; const X = r.left - box.left, Y = r.top - box.top, y = Y + r.height * f; ctx.drawImage(img, 0, img.naturalHeight * f, img.naturalWidth, img.naturalHeight * (1 - f), X, y, r.width, r.height * (1 - f)); if (f > 0) { const g = ctx.createLinearGradient(0, y - 5, 0, y + 9); g.addColorStop(0, '#ffb34700'); g.addColorStop(0.35, '#ffe9b0'); g.addColorStop(1, '#ff6a1a00'); ctx.fillStyle = g; ctx.fillRect(X, y - 5, r.width, 14); } });
+          ctx.globalCompositeOperation = 'lighter';
+          for (const p of ps) { const u = Math.max(0, Math.min(1, (T - p.d) / p.l)); if (u >= 1) continue;
+            const e = u * u * (3 - 2 * u), i = 1 - e, x = i * i * p.x0 + 2 * i * e * p.cx + e * e * tx, y = i * i * p.y0 + 2 * i * e * p.cy + e * e * ty;
+            if (u <= 0) continue;
+            const z = Math.max(2.4, p.s * (2.6 - 1.7 * u)) * (0.8 + 0.35 * Math.sin(T * 14 + p.x0)); ctx.globalAlpha = u < 0.85 ? 0.9 : (1 - u) * 6;
+            if (u < 0.14) { ctx.fillStyle = `rgb(${p.c})`; ctx.fillRect(x - p.s / 2, y - p.s / 2, p.s, p.s); } ctx.drawImage(u < 0.55 ? hot : cool, x - z, y - z, z * 2, z * 2); }
+          ctx.globalAlpha = 1;
+          if (T < end) raf = requestAnimationFrame(frame); else over();
+        };
+        raf = requestAnimationFrame(frame); cv.addEventListener('pointerdown', () => { T = end; }, { once: true });
+      });
+    },
+  };
+}
