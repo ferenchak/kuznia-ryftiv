@@ -53,7 +53,7 @@ export function matcher(lang: string, book: Book) {
     const it = /^(?:He|She|It) ([a-z].*)$/s.exec(s); if (it) { const r = exact.get(it[1][0].toUpperCase() + it[1].slice(1)); if (r) return r; } // "He has a scar …" is "Has a scar …" with the hero in front
     const list: Pat[] = []; for (const w of new Set(s.match(WORD) ?? [])) { const l = byWord.get(w); if (l) list.push(...l); } list.push(...any); list.sort((a, b) => b.size - a.size);
     if (PERSON.test(s)) return depth ? s : null;
-    let spare: string | null = null, split: string | null | undefined; const cut2 = () => { if (depth >= 3) return null; const l = s.split(SENTENCE); if (l.length < 2) return null; const r = l.map(x => find(x, depth + 1)); return r.every(x => x !== null) ? r.join(gap) : null; };
+    let spare: string | null = null, split: string | null | undefined; const cut2 = () => { if (depth >= 3) return null; const c = /^([A-Z][^:.]*): ([^:]+)$/.exec(s), c1 = c && exact.get(c[1]), c2 = c1 && find(c[2], depth + 1); if (c2) return `${c1}${J.colon ?? ': '}${c2}`; const l = s.split(SENTENCE); if (l.length < 2) return null; const r = l.map(x => find(x, depth + 1)); return r.every(x => x !== null) ? r.join(gap) : null; };
     for (const p of list) {
       if (++work > LIMIT) return null;
       const m = (p.re ??= pattern(p.key, p.to)).exec(s); if (!m) continue;
