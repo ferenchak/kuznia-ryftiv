@@ -6,7 +6,7 @@
 //  Standing one number a hero, the same for everybody, made of rarity, flames, deeds and time. The guild's roll is the
 //           list of them. It is what a snapshot of holders would read; the game itself promises nothing for it.
 import { S, type Hero } from './state';
-import { HERO_POOL, shortName, TIER, type Tier } from './data';
+import { HERO_POOL, HEROES, shortName, TIER, type Tier } from './data';
 import { isLegend } from './legends';
 
 export interface Deed { runs?: number; rooms?: number; guards?: number; duels?: number; deep?: number }
@@ -40,10 +40,12 @@ export const nextFlame = (h: { fire?: number; rarity: number }) => { const n = f
 export const fireFrom = (heir: { hid?: string }, o: { rarity: number; hid?: string; fire?: number }) => FIRE[o.rarity] * (heir.hid && heir.hid === o.hid ? 2 : 1) + num(o.fire);
 
 // ---------- under oath ----------
-/** Never burned, fused or used up until the player lifts it. A Mythic or Legendary with a pool number starts under it. */
-export const underOath = (h: Pick<H, 'keep' | 'rarity' | 'serial' | 'fire'>) => h.keep ?? ((h.rarity >= 3 && !!h.serial) || num(h.fire) > 0);
+/** Never burned, fused or used up until the player lifts it. Legends, numbered Mythic and Legendary heroes and whoever carries fire start under it. */
+export const underOath = (h: Pick<H, 'keep' | 'rarity' | 'serial' | 'fire' | 'born' | 'hid'>) => h.keep ?? ((h.rarity >= 3 && (!!h.serial || !!h.born)) || isLegend(h.hid) || num(h.fire) > 0);
 
 // ---------- ash ----------
+/** Raising and fusing: the fire of whoever is used up is not lost (the Pyre counts it in fireFrom). */
+export const passFire = (gone: H[], heir: H) => { const f = gone.reduce((a, h) => a + num(h.fire), 0); if (f) heir.fire = num(heir.fire) + f; };
 /** Books heroes that are gone for good. Numbered ones leave the 10,000 for ever. */
 export function toAsh(gone: H[], heir?: H) {
   const a = (S.ash ??= { n: 0, nums: [0, 0, 0, 0, 0] });
@@ -103,4 +105,10 @@ export function originOf(h: H) {
 }
 
 // Saves from before v52: numbers and joining days start to be kept now.
+// A save pasted by hand may hold anything in the new fields: they are set right once, here.
+if (S.ash) S.ash = { n: num(S.ash.n), nums: Array.from({ length: 5 }, (_, i) => num(S.ash!.nums?.[i])) };
+for (const h of S.heroes) {
+  if (h.fire !== undefined) h.fire = Math.round(num(h.fire)); if (h.kin && !(Array.isArray(h.kin) && h.kin.every(k => HEROES.some(d => d.id === k)))) delete h.kin;
+  if (h.born && !(HERO_POOL[h.born.t] && Number.isFinite(h.born.n))) delete h.born; if (h.deed && typeof h.deed !== 'object') delete h.deed; if (h.since !== undefined && !num(h.since)) delete h.since; if (h.keep !== undefined && typeof h.keep !== 'boolean') delete h.keep;
+}
 for (const h of S.heroes) { if (!h.since) { h.since = Date.now(); h.from = 'old'; } if (!h.born && h.src === 'pool' && num(h.serial)) h.born = { t: h.rarity, n: h.serial! }; }

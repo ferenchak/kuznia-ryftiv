@@ -20,7 +20,7 @@ import { bindRaise, raiseHTML, raiseStrip, rarityPage, skillLadder } from './ski
 import { armPerk } from './perks';
 import { titleOf, underOath } from './flames';
 import { bindHolder, flameStrip, recordHTML, rollSheet } from './holder';
-import { flameRow, openPyre, pyrePictures } from './pyre';
+import { flameArc, flameRow, openPyre, pyrePictures } from './pyre';
 import { keepPicture } from './rooms47';
 import { speak } from './voices';
 const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Parameters<typeof itemPower>[0]) => x ? itemPower(x) : 0;
@@ -113,7 +113,7 @@ function heroesSide(found: number) {
   return `<div class="f16 hg16-bar"><div class="f16-row">${segHTML('hshow', [['all', `All ${HEROES.length}`], ['owned', `Found ${found}`]], F.show, 'Show')}
       <button class="mk16-fbtn ${nf ? 'on' : ''}" id="hg-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>
 </div></div>
-    ${S.heroes.length ? `<div class="way52"><button data-pyre><img src="/img/v52/flame.webp?v=1" alt="" width="34" height="53"><span><b>The Pyre</b><small>Burn heroes, crown one</small></span></button><button data-roll><i class="way-pl">${faceImg(G.top3()[0] ?? S.heroes[0])}</i><span><b>The roll</b><small>What your heroes are worth</small></span></button></div>` : ''}
+    ${S.heroes.length ? `<div class="way52"><button data-pyre><img src="/img/v52/flame.webp?v=1" alt="" width="34" height="53"><span><b>The Pyre</b><small>Burn heroes, crown one</small></span></button><button data-roll><i class="way-pl">${faceImg(G.top3()[0] ?? S.heroes[0])}</i><span><b>The roll</b><small>Where your heroes stand</small></span></button></div>` : ''}
     ${tiles.length || !missing.length ? gridHTML(tiles, 'Heroes', 'No hero matches these filters.') : ''}
     ${legends.length ? `<div class="hg44-h"><h3>The Legends</h3><p>${LEGENDS.length - legendsHave} of ${LEGENDS.length} still to find. They come only out of a Hero chest, and each has a gift of their own.</p></div>${gridHTML(legends.map(lockTile), 'The Legends', '')}` : ''}
     ${rest.length ? `<div class="hg44-h"><h3>Still to find</h3></div>${gridHTML(rest.map(lockTile), 'Heroes still to find', '')}` : ''}`;
@@ -161,7 +161,7 @@ function heroCard(h: CHero) {
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
   const model = G.heroModel(h);
   return `${closeBtn()}<div class="hc16" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color}">
-    <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${limg(G.heroCut(h, false), 'hc16-art', h.name)}
+    <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}"><span class="g16-bd" aria-hidden="true"></span>${h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${flameArc(h)}${limg(G.heroCut(h, false), 'hc16-art', h.name)}
       ${model ? `<button class="hc16-3d" data-act="3d" aria-label="View in 3D">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}<span>View in 3D</span></button>` : ''}
 </div>
       <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>

@@ -3,6 +3,7 @@
 // Rules kept from v12: other guilds sell Common to Rare only; Mythic and Legendary come from bought keys only;
 // chests and Guild keys are bound and never listed; the Exchange pays at most 1.1x fair value, below the cheapest
 // offer (1.05x), so buying to resell never pays; gold never turns into SOL.
+import { underOath } from './flames';
 import { G, type CHero, type CItem, type CListing } from './ctx';
 import { CLASSES, ELEMENTS, HEROES, HERO_POOL, KEY_LIMIT_PER_WALLET, RARITY, RARITY_COLOR, RARITY_TIER, RECIPES, SlotName, TIER, TIER_COLOR, type El, type HeroClass, type Rarity } from './data';
 import { DEVNET_KEY_PRICE, signText } from './chain';
@@ -205,7 +206,7 @@ function buy(id: string) {
 export async function listForSale(ref: string, price: number) {
   const S = G.S, h = S.heroes.find(x => x.id === ref), it = S.items.find(x => x.id === ref);
   if ((!h && !it) || G.listed(ref)) return false;
-  if (h && (h.rarity > 2 || G.onExped(h.id) || G.top3().some(t => t.id === h.id))) return false;
+  if (h && (h.rarity > 2 || underOath(h) || G.onExped(h.id) || G.top3().some(t => t.id === h.id))) return false;
   if (it && G.worn(it.id)) return false;
   const value = h ? G.heroValue(h) : G.itemValue(it!);
   let sig: string | undefined;
@@ -259,7 +260,7 @@ export function openSell(ref: string) {
       <p class="sh16-state">${!lst.sellAt ? 'Above 1.1x fair value: the Guild Exchange will not buy it. A player still might.' : 'Waiting for a buyer.'}</p>
       <button class="btn big" data-act="unlist">Take back</button></div>`;
     const lockD = h && (h as { lockUntil?: number }).lockUntil! > Date.now() ? Math.ceil(((h as { lockUntil?: number }).lockUntil! - Date.now()) / 864e5) : 0;
-    const why = lockD ? `Fresh from a Hero chest: it can be traded in ${lockD} ${lockD === 1 ? 'day' : 'days'}.` : h && h.rarity > 2 ? 'Mythic and Legendary heroes trade between players at launch.' : h && G.top3().some(t => t.id === h.id) ? 'In your raid squad. Squad heroes stay home.' : h && G.onExped(h.id) ? 'Away on an expedition.' : it && G.worn(it.id) ? 'Equipped. Unequip it first.' : '';
+    const why = lockD ? `Fresh from a Hero chest: it can be traded in ${lockD} ${lockD === 1 ? 'day' : 'days'}.` : h && h.rarity > 2 ? 'Mythic and Legendary heroes trade between players at launch.' : h && G.top3().some(t => t.id === h.id) ? 'In your raid squad. Squad heroes stay home.' : h && underOath(h) ? 'Under oath. Lift the oath on the hero card first.' : h && G.onExped(h.id) ? 'Away on an expedition.' : it && G.worn(it.id) ? 'Equipped. Unequip it first.' : '';
     return `${closeBtn()}${detailHTML(l)}${why ? `<p class="sh16-state">${why}</p>` : `<form class="sh16-sellf" data-act="sellf">
       <label for="sell-price">Price in gold <small>fair about ${fair}</small></label>
       <div class="sh16-sellrow"><input id="sell-price" type="number" inputmode="numeric" min="1" max="99999" value="${fair}"><button class="btn primary" data-act="list">List for sale</button></div></form>`}`;

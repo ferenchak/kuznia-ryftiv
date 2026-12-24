@@ -40,7 +40,7 @@ import { ladderHTML, startWave, waveDone } from './endless';
 import { melt, meltBtn, meltFor, meltHTML, meltText } from './refine';
 import { perkOf } from './perks';
 import { sealedInit } from './sealed';
-import { addDeed, flamePower, flamesOf, titleOf, toAsh, underOath } from './flames';
+import { addDeed, flamePower, flamesOf, passFire, titleOf, toAsh, underOath } from './flames';
 import { gearCheck, heroStats, itemPower, upgradesSheet } from './upgrades';
 import { spinReel } from './reel';
 import './chest27.css';
@@ -1955,7 +1955,7 @@ function fuse(keepId: string) {
   const t = new Set(top3().map(h => h.id));
   const dup = S.heroes.filter(h => h.hid === keep.hid && h.id !== keep.id && !t.has(h.id) && !listed(h.id) && !onExped(h.id) && (h.rarity < keep.rarity || keep.rarity >= 4) && !underOath(h)).sort((a, b) => a.rarity - b.rarity || a.base - b.base)[0];
   if (!dup) return;
-  S.heroes = S.heroes.filter(h => h.id !== dup.id); keep.base += 3 + dup.rarity * 2; toAsh([dup], keep);
+  S.heroes = S.heroes.filter(h => h.id !== dup.id); keep.base += 3 + dup.rarity * 2; passFire([dup], keep); toAsh([dup], keep);
   track('hero_fused', { tier: dup.rarity }); save(); sfx('good'); render(); toast(`${keep.name} took in a copy: +${3 + dup.rarity * 2} power.`, 'epic');
 }
 
