@@ -209,12 +209,6 @@ export type Effect = { loot?: number; gold?: number; time?: number; rare?: numbe
 export interface Choice { label: string; need?: HeroClass; power?: number; cost?: number; ok: Effect; okText: string; fail?: Effect; failText?: string }
 export interface Encounter { id: string; art: string; title: string; text: string; choices: Choice[] }
 
-export const ALLY_SQUADS = [
-  { guild: 'Grey Ferrymen', lead: 'Selma Spark', heroes: ['hunter', 'warden'] as HeroClass[] },
-  { guild: 'Copper Bridge Forge', lead: 'Yara Rift', heroes: ['smith', 'medic'] as HeroClass[] },
-  { guild: 'Lower Level Crew', lead: 'Dax Cipher', heroes: ['hacker', 'scout'] as HeroClass[] },
-];
-
 export const ENCOUNTERS: Encounter[] = [
   { id: 'squad', art: 'enc-squad', title: 'Strange lanterns', text: 'Light ahead in the tunnel. Another squad, four of them, weapons ready. They have seen you too.', choices: [
     { label: 'Join forces', ok: { ally: true, loot: 2 }, okText: 'The squads move on together. Loot is split evenly, but there is more of it.' },
@@ -224,7 +218,7 @@ export const ENCOUNTERS: Encounter[] = [
     { label: 'Fight', power: 35, ok: { rare: 2, loot: 1 }, okText: 'The beast falls. You chip rare crystal from its spine.', fail: { wound: true, time: 0.3 }, failText: 'The beast escapes and the squad licks its wounds. The raid will take longer.' },
     { label: 'Hunter sets an ambush', need: 'hunter', ok: { rare: 3 }, okText: 'The hunter knew where to strike. Clean, no losses.' },
     { label: 'Take the long way round', ok: { time: 0.25 }, okText: 'You go around. Slower, but everyone is whole.' } ] },
-  { id: 'stranger', art: 'enc-stranger', title: 'A Lone Campfire', text: 'A wounded man sits by a fire. Beside him, a crate leaking light through its seams. He asks for water.', choices: [
+  { id: 'stranger', art: 'enc-stranger', title: 'A lone campfire', text: 'A wounded man sits by a fire. Beside him, a crate leaking light through its seams. He asks for water.', choices: [
     { label: 'Help him', ok: { gold: 15, scroll: true }, okText: 'He turns out to be a Guild scribe. As thanks he hands you a recipe scroll.' },
     { label: 'Medic dresses his wounds', need: 'medic', ok: { gold: 25, scroll: true, rare: 1 }, okText: 'The medic saves his leg. He gives you the scroll and his own stash of ore.' },
     { label: 'Take the crate', ok: { loot: 2 }, okText: 'The crate is heavy and full of ore. The man watches you go in silence. People will remember.' } ] },
@@ -232,27 +226,27 @@ export const ENCOUNTERS: Encounter[] = [
     { label: 'Dig through the rubble', ok: { time: 0.35 }, okText: 'You dig out. Exhausted, but with everything you carried.' },
     { label: 'Scout finds a side passage', need: 'scout', ok: { rare: 2, time: -0.15 }, okText: 'The spider finds an old shaft, and a vein of crystal in it.' },
     { label: 'Squeeze through the gap', power: 25, ok: { rare: 1, loot: 1 }, okText: 'You make it through. Behind the gap: a deposit of ore.', fail: { wound: true, loot: -1 }, failText: 'The gap caves in. You have to leave part of the haul behind.' } ] },
-  { id: 'bell', art: 'enc-bell', title: 'The Bell Below', text: 'A flooded hall. A huge bronze bell hangs just above the water, and something under the surface is listening.', choices: [
+  { id: 'bell', art: 'enc-bell', title: 'The bell below', text: 'A flooded hall. A huge bronze bell hangs just above the water, and something under the surface is listening.', choices: [
     { label: 'Ring the bell', power: 45, ok: { rare: 2, gold: 20 }, okText: 'The water drains for a moment and shows a hoard of pearls.', fail: { wound: true, time: 0.25 }, failText: 'Something answers the bell from below. You run.' },
     { label: 'Oracle listens to the water', need: 'oracle', ok: { rare: 2, scroll: true }, okText: 'She hears where the old offerings lie, and a sealed scroll among them.' },
     { label: 'Walk past quietly', ok: {}, okText: 'You keep to the walkway. The bell stays silent.' } ] },
-  { id: 'gears', art: 'enc-cavein', title: 'The Turning Wall', text: 'A whole wall of brass gears grinds in the dark. Between the teeth, a glint of copper and a door that opens every few turns.', choices: [
+  { id: 'gears', art: 'enc-cavein', title: 'The turning wall', text: 'A whole wall of brass gears grinds in the dark. Between the teeth, a glint of copper and a door that opens every few turns.', choices: [
     { label: 'Time the door and dash', power: 40, ok: { rare: 2, time: -0.1 }, okText: 'Through on the third turn. Behind the door: a store room nobody has opened in years.', fail: { wound: true, loot: -1 }, failText: 'The teeth catch a pack strap. You lose part of the haul pulling it free.' },
     { label: 'Rune hacker reads the mechanism', need: 'hacker', ok: { rare: 2, gold: 20 }, okText: 'Three runes, and the whole wall stops. You walk in like owners.' },
     { label: 'Pry copper from the edge', ok: { loot: 1 }, okText: 'Slow work, but the copper comes away clean.' } ] },
-  { id: 'smithy', art: 'enc-stranger', title: 'A Cold Smithy', text: 'An abandoned forge in a side cave. The anvil is still warm, and a half-finished blade lies across it.', choices: [
+  { id: 'smithy', art: 'enc-stranger', title: 'A cold smithy', text: 'An abandoned forge in a side cave. The anvil is still warm, and a half-finished blade lies across it.', choices: [
     { label: 'Smith finishes the blade', need: 'smith', ok: { scroll: true, rare: 1 }, okText: 'The smith knows this pattern. The finished blade shows its recipe in the grain.' },
     { label: 'Search the cave', ok: { loot: 1, gold: 10 }, okText: 'Some ore, a purse of coins, and a note in a hand you do not know.' },
     { label: 'Leave it as it is', ok: {}, okText: 'Someone may come back for it. You let them.' } ] },
-  { id: 'wounded', art: 'enc-squad', title: 'Fallen Squad', text: 'Four raiders from another guild lie by the road. Alive, barely. Their packs are full.', choices: [
+  { id: 'wounded', art: 'enc-squad', title: 'Fallen squad', text: 'Four raiders from another guild lie by the road. Alive, barely. Their packs are full.', choices: [
     { label: 'Medic tends them', need: 'medic', ok: { ally: true, gold: 30 }, okText: 'They wake, thank you, and march with you, sharing what they carry.' },
     { label: 'Carry them out', ok: { time: 0.3, gold: 20 }, okText: 'It costs you time. Their guild pays you well for it.' },
     { label: 'Take their packs', ok: { loot: 2 }, okText: 'Heavy packs. Nobody sees. You will know, though.' } ] },
-  { id: 'storm', art: 'enc-beast', title: 'Rift Storm', text: 'The crack overhead flares. Teal lightning walks across the plain toward you, and the ground starts to hum.', choices: [
+  { id: 'storm', art: 'enc-beast', title: 'Rift storm', text: 'The crack overhead flares. Teal lightning walks across the plain toward you, and the ground starts to hum.', choices: [
     { label: 'Warden holds a shield wall', need: 'warden', ok: { rare: 2 }, okText: 'The lightning breaks on the shields and leaves fused crystal all around.' },
     { label: 'Run for the rocks', power: 30, ok: { time: -0.1 }, okText: 'You make cover in time, and the storm pushes you along faster.', fail: { wound: true, time: 0.2 }, failText: 'One bolt lands close. Everyone lives, but the squad limps on.' },
     { label: 'Dig in and wait', ok: { time: 0.25 }, okText: 'You wait it out. Slow, safe.' } ] },
-  { id: 'tracks', art: 'enc-beast', title: 'Fresh Tracks', text: 'Huge prints in the ash, still warm. They lead to a den, and the den smells of old ore.', choices: [
+  { id: 'tracks', art: 'enc-beast', title: 'Fresh tracks', text: 'Huge prints in the ash, still warm. They lead to a den, and the den smells of old ore.', choices: [
     { label: 'Scout follows quietly', need: 'scout', ok: { rare: 2, loot: 1 }, okText: 'The den is empty for now. You take what the beast hoarded and leave.' },
     { label: 'Hunter waits at the den', need: 'hunter', ok: { rare: 3 }, okText: 'One shot as it returns. The hoard is yours.' },
     { label: 'Avoid the den', ok: {}, okText: 'Not today. The tracks fade behind you.' } ] },

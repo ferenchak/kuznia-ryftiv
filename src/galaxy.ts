@@ -7,6 +7,8 @@ import { SYSTEMS, WORLDS, LAST_WORLD, PER_SYSTEM, systemIx, worldArt, worldShard
 import { needPower } from './rooms';
 import { season, seasonOpen, seasonStar, standings, myRank, bannersOn, holds, tributeReady, takeTribute, tribute, takeResult, seasonResult, weekEnds, prizeOf, rivalsUp, toBanner, PRIZES, TAKE, LIGHT, SEASON_FLOOR } from './season';
 import { sfx } from './sound';
+import { rivalByGuild, rivalSheet } from './rivals';
+import type { RivalId } from './tale';
 import { track } from './analytics';
 import { esc } from './grid';
 import './v50.css';
@@ -153,11 +155,12 @@ function place(e: HTMLElement, s: StarSystem, foot: number) {
 function prizeText(p: { glass: number; hero?: number; chests?: number }) { return `${chips({ glass: p.glass })}${p.hero ? `<span class="gx-ch"><img src="/img/v44/chest-hero-s.webp?v=1" alt="">Hero chest${p.hero > 1 ? ` ×${p.hero}` : ''}</span>` : ''}${p.chests ? `<span class="gx-ch"><img src="/img/v44/chest-res-s.webp?v=1" alt="">Supply chest${p.chests > 1 ? ` ×${p.chests}` : ''}</span>` : ''}`; }
 export function standingsSheet() {
   const s = season(), rows = standings(), top = Math.max(1, rows[0].light), st = seasonStar();
-  sheet('gx-rank', 'Season standings', `<div class="ec-body"><p class="ec-line">The guilds fight for <b>${esc(st.name)}</b>, ${timeLeft()} left. The first three hang banners. Three banners take the star, and a star you hold pays 3 Minisol and 60 gold every day.</p>
-    <ol class="gx-rows">${rows.map((r, i) => `<li class="${r.you ? 'you' : ''}"><b class="gx-p">${i + 1}</b><span class="gx-who">${r.you ? esc(G.guildName()) : esc(r.name)}<i style="width:${Math.max(1, r.light / top * 100)}%"></i></span><span class="gx-li">${r.light.toLocaleString('en')}</span>${r.you && !r.light ? '<small class="gx-none">No prize yet</small>' : chips({ glass: prizeOf(i + 1).glass })}</li>`).join('')}</ol>
+  const { m } = sheet('gx-rank', 'Season standings', `<div class="ec-body"><p class="ec-line">The guilds fight for <b>${esc(st.name)}</b>, ${timeLeft()} left. The first three hang banners. Three banners take the star, and a star you hold pays 3 Minisol and 60 gold every day.</p>
+    <ol class="gx-rows">${rows.map((r, i) => `<li class="${r.you ? 'you' : ''}"><b class="gx-p">${i + 1}</b><span class="gx-who">${r.you ? esc(G.guildName()) : rivalByGuild(r.name) ? `<button data-rival="${rivalByGuild(r.name)!.id}">${esc(r.name)}</button>` : esc(r.name)}<i style="width:${Math.max(1, r.light / top * 100)}%"></i></span><span class="gx-li">${r.light.toLocaleString('en')}</span>${r.you && !r.light ? '<small class="gx-none">No prize yet</small>' : chips({ glass: prizeOf(i + 1).glass })}</li>`).join('')}</ol>
     <h3>Prizes on Monday</h3><ul class="gx-prizes">${PRIZES.map(x => `<li><b>${x.say}</b><span>${prizeText(x.p)}${x.p.banners ? `<em>${x.p.banners} ${x.p.banners === 1 ? 'banner' : 'banners'}</em>` : ''}</span></li>`).join('')}</ul>
     <h3>What brings light</h3><ul class="gx-from"><li><span>A cleared room</span><b>${LIGHT.room}</b></li><li><span>A guardian</span><b>${LIGHT.guardian}</b></li><li><span>An Endless wave</span><b>${LIGHT.wave}</b></li><li><span>A paid duel won</span><b>${LIGHT.duel}</b></li></ul>
     <p class="ec-fine">${s.light ? `You have brought ${s.light.toLocaleString('en')} light this week.` : 'Clear one room to enter this week.'} The other guilds are run by the game for now.</p></div>`);
+  m.querySelectorAll<HTMLElement>('[data-rival]').forEach(b => b.addEventListener('click', () => rivalSheet(b.dataset.rival as RivalId)));
 }
 /** The end of a week: the place, the banner, the prize. It opens by itself once, on the map or on Town. */
 export function resultSheet(done?: () => void) {

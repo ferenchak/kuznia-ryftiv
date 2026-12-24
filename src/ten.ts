@@ -3,11 +3,11 @@
 // The counts come from the shared record; while it cannot be read they are dashes, never guesses.
 import { G } from './ctx';
 import type { Hero } from './state';
-import { CLASSES, HEROES, HERO_KIN, shortName, TIER, TIER_COLOR, type Tier } from './data';
+import { CLASSES, HEROES, HERO_KIN, TIER, TIER_COLOR, type Tier } from './data';
 import { hidOf, SUPPLY } from '../shared/places.mjs';
 import { castHTML, isFirst, lookCss, lookText, paintCasts } from './cast';
 import { sealSheet, sealSVG } from './seal';
-import { personOf } from './people';
+import { fullName, personOf } from './people';
 import { momentOf } from './night';
 import { onWorld, passportUrl, world } from './ledger';
 import { closeBtn, esc, sheet } from './grid';
@@ -21,7 +21,7 @@ const num = (n: number) => n.toLocaleString('en');
 export const ghost = (t: number, n: number): Hero => { const d = HEROES.find(h => h.id === hidOf(t, n))!; return { id: '', hid: d.id, cls: d.cls, name: d.name, rarity: t as Tier, base: 0, born: { t: t as Tier, n } }; };
 const mineOf = (t: number, n: number) => G.S.heroes.find(h => h.born?.t === t && h.born.n === n);
 export const tradeOf = (h: { hid?: string; cls: Hero['cls'] }) => { const k = h.hid && HERO_KIN[h.hid], c = CLASSES[h.cls].name; return k ? `${k} ${c.toLowerCase()}` : c; };
-export { fullName } from './people';
+export { fullName };
 /** The hall behind a hero on a card: the guild's own, or the Pyre once a flame burns, each flame in its bowl. */
 export const hall53 = (flames: number) => `<span class="hall53 ${flames ? 'fire' : ''}" aria-hidden="true"><img src="${flames ? '/img/v52/pyre-tall.webp?v=1' : roomSrc('heroes', false)}" alt="" decoding="sync">${SPOTS.tall.bowls.slice(0, flames).map(([x, y]) => `<img class="fl" src="/img/v52/flame.webp?v=1" alt="" style="left:${x}%;top:${y}%">`).join('')}</span>`;
 /** Number and rarity in one line, with the seal; a tap tells how the seal is read. */

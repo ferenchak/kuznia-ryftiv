@@ -5,6 +5,8 @@ import { cx } from './econ';
 import { SYSTEMS, systemIx, type StarSystem } from './worlds';
 import { localDay } from './state';
 import { track } from './analytics';
+import { note } from './chronicle';
+import { addTrust } from './tale';
 
 export interface SeasonResult { week: string; sys: string; rank: number; light: number; banners: number; took: boolean; galaxy?: boolean }
 export interface SeasonState {
@@ -69,6 +71,9 @@ export function season(): SeasonState {
       const rank = rows(s, 1).findIndex(r => r.you) + 1, p = prizeOf(rank), had = s.held.includes(s.sys), n = Math.min(TAKE, (s.banners[s.sys] ?? 0) + p.banners), took = !had && n >= TAKE;
       s.banners[s.sys] = n; if (took) s.held.push(s.sys);
       (s.results ??= []).push({ week: s.week, sys: s.sys, rank, light: s.light, banners: p.banners, took, ...(took && s.held.length === SYSTEMS.length ? { galaxy: true } : {}) });
+      const nm = byId(s.sys).name, end = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'last'][rank - 1];
+      note('season', undefined, { text: took ? `The third banner went up over ${nm}. The star is ours.` : `The week over ${nm} ended. We came ${end} of nine.`, keep: took ? 1 : 0 });
+      if (rank === 1) { addTrust('gate', 1); addTrust('ferry', -1); } // Vell respects a win, Selma Spark was second again
       track('season_ended', { rank, star: s.sys, took });
     }
     s.week = wk; s.light = 0; s.from = { rooms: 0, guardians: 0, waves: 0, duels: 0 }; s.sys = pickStar(s.held); cx().save();

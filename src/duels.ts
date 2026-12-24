@@ -9,10 +9,12 @@ import { track } from './analytics';
 import { sfx } from './sound';
 import { faceImg } from './avatars';
 import './duels.css';
+import { GUILD_NAMES } from './rivals';
+import { note } from './chronicle';
 
 export interface DuelState { renown: number; best: number; wins: number; losses: number; streak: number; day: string; today: number; keyDay?: string; /** a duel that has begun and has no result yet */ /** the highest rank whose gift has been paid */ paid?: number; open?: { hid: string; m: number }; picks?: { hid: string; m: number; g: number }[]; seed?: number }
 export interface Rival { hid: string; def: HeroDef; sp: Power; tier: Tier; power: number; m: number; guild: string; stake: number; gold: number; dust: number }
-const GUILDS = ['Ash Lanterns', 'Low Gate', 'Salt Wardens', 'Hollow Crown', 'Ninth Bell', 'Ember Road', 'Grey Tithe', 'Iron Psalm', 'Moth Court', 'Deep Choir'];
+const GUILDS = GUILD_NAMES; // v53: one list of guilds for the whole game
 export const RANKS: [number, string][] = [[0, 'Newcomer'], [60, 'Sworn blade'], [160, 'Hall fighter'], [320, 'Oathkeeper'], [560, 'Champion'], [900, 'Riftlord']];
 /** what reaching each rank pays, once */
 export const RANK_PAY: { gold?: number; dust?: number; keys?: number }[] = [{}, { gold: 150, dust: 20 }, { keys: 2 }, { gold: 400, dust: 60 }, { keys: 5 }, { gold: 1500, keys: 5 }];
@@ -88,7 +90,7 @@ export function duelResult(me: CHero, r: Rival, won: boolean, seconds: number, d
   if (won) { d.wins++; d.streak++; d.renown += r.stake + Math.min(10, (d.streak - 1) * 2); d.today++; if (pay) { gold = payGold(r.gold); dust = r.dust; S.gold += gold; S.dust = (S.dust ?? 0) + dust; } if (d.today >= KEY_WINS && d.keyDay !== d.day) { d.keyDay = d.day; key = true; S.bkeys = (S.bkeys ?? 0) + 1; } }
   else { d.losses++; d.streak = 0; lost = Math.min(d.renown, lossOf(r.m)); d.renown -= lost; }
   const gifts: number[] = []; { const i = rankOf(Math.max(d.best, d.renown)).i; for (let k = (d.paid ?? 0) + 1; k <= i; k++) { const p = RANK_PAY[k]; S.gold += p.gold ?? 0; S.dust = (S.dust ?? 0) + (p.dust ?? 0); S.bkeys = (S.bkeys ?? 0) + (p.keys ?? 0); d.paid = k; gifts.push(k); } }
-  d.best = Math.max(d.best, d.renown); d.picks = undefined; d.open = undefined; G.save(); track('duel_finished', { won, hero: me.hid ?? me.cls, rival: r.hid, seconds }); const now = rankOf(d.renown), up = now.i > was.i;
+  d.best = Math.max(d.best, d.renown); d.picks = undefined; d.open = undefined; G.save(); track('duel_finished', { won, hero: me.hid ?? me.cls, rival: r.hid, seconds }); const now = rankOf(d.renown), up = now.i > was.i; if (won) note('duel', me, up ? { rank: now.name } : { rival: r.def.name });
   const m = G.modal(`<div class="panel holdres du-res ${won ? 'won' : 'lost'}"><h2 class="${won ? 'best' : ''}">${won ? `You beat ${shortName(r.def.name)}` : `${shortName(r.def.name)} wins this one`}</h2>
     <p class="du-rank"><b>${now.name}</b><span>${won ? `+${r.stake + Math.min(10, (d.streak - 1) * 2)} renown${d.streak > 1 ? `, ${d.streak} wins in a row` : ''}` : lost ? `${lost} renown lost` : 'No renown lost'}</span></p>
     ${gold || dust || key ? `<div class="haul-grid">${gold ? `<span class="htile gold" style="--i:0"><i class="coin big"></i><small>+${gold} gold</small></span>` : ''}${dust ? `<span class="htile tdust" style="--i:1"><i class="dust big"></i><small>+${dust} dust</small></span>` : ''}${key ? '<span class="htile gkey" style="--i:2"><img class="mimg" src="/img/v44/r-key.webp?v=1" alt=""><small>Guild key</small></span>' : ''}</div>` : ''}

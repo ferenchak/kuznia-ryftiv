@@ -40,6 +40,7 @@ export function storyView(open: (id: string) => boolean) {
     ${nightSection()}
     ${notebookSection()}
     <h2 class="stp-h">Chapters</h2><p class="stp-sum">${reached.length} of ${CHAPTERS.length} open${said && said < reached.length ? `, ${said} not heard yet` : ''}</p>
+     <button type="button" class="btn ch53-open" data-chronicle>Read your guild's chronicle</button>
     <ul class="stp-grid">${CHAPTERS.filter(c => c.id !== lead?.id).map(c => open(c.id)
       ? `<li><button type="button" class="stp-t ${heard(c.id) ? 'heard' : ''}" data-story="${c.id}" aria-label="${c.title}. ${heard(c.id) ? 'Heard. Listen again' : 'Listen'}, ${storyLength(c.id)}"><span class="stp-pic"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy" decoding="async">${heard(c.id) ? `<i>${svg('<path d="M5 12l5 5 9-10"/>', 15)}</i>` : `<em class="stp-gem">${glassIcon(16)}5</em>`}</span><b>${c.title}</b></button></li>`
       : `<li><div class="stp-t lk"><span class="stp-pic">${svg(ICON.lock, 22)}</span><b>${c.title}</b><small>Opens when you ${c.unlock}</small></div></li>`).join('')}</ul>

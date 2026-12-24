@@ -2,6 +2,7 @@
 // thousand of them. What it offers are hands for a day: three a day, up to Rare, for gold. They run and raid like anyone, and
 // nothing else: no number, no training, no road to another rarity, no post, no Pyre. They leave after their day, or when they are
 // back from the raid they are on. Heroes bought here before v53 stay for good, with everything they have.
+import { GUILD_NAMES, priceFactor } from './rivals';
 import { G, type CHero, type COffer } from './ctx';
 import { S, save, uidGen } from './state';
 import { CLASSES, HEROES, POWERS, shortName, TIER, TIER_COLOR, type Tier } from './data';
@@ -14,7 +15,7 @@ import { track } from './analytics';
 import { note } from './chronicle';
 
 export const HIRE_DAY = 864e5, HIRES = 3;
-const GUILDS = ['Ashen Lanterns', 'Copper Choir', 'The Ninth Gate', 'Saltmarsh Wardens', 'Hollow Bell Company', 'Grey Ferrymen'];
+const GUILDS = GUILD_NAMES.slice(0, 6);
 /** Today's three: different people, about half as trained as your leader, for a quarter of what such a hero would be worth. */
 export function hires(): COffer[] {
   const day = G.dayKey(), r = G.seeded('hire-' + day), gl = Math.min(20, G.level()), lead = G.riftHero()?.lvl ?? 1;
@@ -22,7 +23,8 @@ export function hires(): COffer[] {
   return Array.from({ length: HIRES }, (_, i) => {
     const d = deck[i], x = r(), t = (x < .6 - .02 * gl ? 0 : x < .9 - .015 * gl ? 1 : 2) as Tier, lvl = Math.max(1, Math.round(lead * (.35 + r() * .3)));
     const hero: CHero = { id: `h${i}-${day}`, src: 'market', hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4), lvl, lvl0: lvl };
-    return { id: hero.id, hero, guild: GUILDS[Math.floor(r() * GUILDS.length)], price: Math.max(15, Math.round(G.heroValue(hero) * (.26 + r() * .1))) };
+    const guild = GUILDS[Math.floor(r() * GUILDS.length)];
+    return { id: hero.id, hero, guild, price: Math.max(15, Math.round(G.heroValue(hero) * (.26 + r() * .1) * priceFactor(guild))) }; // a guild that trusts you asks less
   }).filter(o => !(S.bought ?? []).includes(o.id));
 }
 export function hire(id: string) {
