@@ -25,6 +25,7 @@ import { flameRow, openPyre, pyrePictures } from './pyre';
 import { keepPicture } from './rooms47';
 import { speak } from './voices';
 import { castHTML, lookCss, paintCasts } from './cast';
+import { landHTML } from './marshals60';
 import { sealSVG } from './seal';
 import { bindSeal, bindTen, fullName, hall53, numberHTML, personHTML, tenHTML } from './ten';
 import { flamesOf } from './flames';
@@ -181,7 +182,7 @@ function heroCard(h: CHero) {
       ${raiseHTML(h)}
       <div class="hc16-gear">${gear}</div>
       ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}
-      ${def ? `<p class="sh16-line">${esc(def.line)}</p>` : ''}
+      ${def ? `<p class="sh16-line">${esc(def.line)}</p>` : ''}${landHTML(h.hid)}
       <div class="hc16-acts"><button class="btn primary" data-act="run" ${away ? 'disabled' : ''}>Take into the Rift</button></div>
     </div></div>`;
 }

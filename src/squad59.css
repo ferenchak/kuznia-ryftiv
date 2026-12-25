@@ -41,3 +41,6 @@
 @media (orientation: landscape) and (max-height: 500px) { .sq-stage { overflow: visible; } .sq-room { overflow: hidden; border-radius: 12px; } .sq-sum { left: calc(100% + 2px); top: -46px; background: none; white-space: nowrap; } .sq-p:is(.p2, .p3, .p4) { height: 37%; } }
 /* the sum of the squad and the names of the back row share the top of the picture: the row steps down a little */
 @media (max-width: 899px) and (orientation: portrait) { .sq-sum { top: 4px; padding-block: 2px; } .sq-p.p2, .sq-p.p4 { bottom: 37%; height: 36%; } .sq-p.p3 { bottom: 41%; height: 37%; } }
+
+/* v60: where a hero comes from, on the card */
+.land60 { border-top: 1px solid #ffffff14; padding-top: 12px; } .land60 h3 { margin: 0 0 4px; font: 700 20px/1.2 var(--display, Almendra), serif; color: #fff3d8; } .land60 p { margin: 0; max-width: 62ch; font: 400 15px/1.5 var(--ui); color: #cfd5e6; }

@@ -152,6 +152,10 @@ export const CHAPTERS: Chapter[] = [
     'Seven years ago the sky over the Marches split like river ice in spring. No thunder. Just cold teal light, and a silence in which you could hear iron falling.',
     'The fragments that fell that night were named rift ore. It never rusts, holds heat for weeks, and if you strike it right, it remembers who forged it.',
     'Where the big shards landed, smaller rifts opened across the Marches, each with its own ore and its own guardian. The towns that survived live off them. Squads raid the rifts, forges burn all night, and the Guild writes every new alloy in its Book, with the name of whoever made it first.' ] },
+  { id: 'charge', title: 'The charge', unlock: 'come back from your first run', text: [
+    'When the sky broke, the Marches broke with it. Roads fell into the Rift, and every valley, mill and monastery was left alone with a hole in the ground beside it.',
+    'Orindel laid a map on the anvil, cut into pieces. "This was one country," he said. "Clear the rifts between the lands, and the pieces will hold to each other again. That is your charge, commander. You will have five Marshals for it, and never a sixth."',
+    'Each Marshal speaks for a land that was home once, and brings what it taught them. Where your five have stood, a road opens. When enough lands are joined, they will need one great Centre again.' ] },
   { id: 'edge', title: 'The Rift under the town', unlock: 'clear your first ten rooms', text: [
     'The Crack is in the sky. The Rift is its shadow on the ground: a hole where the old capital stood.',
     'The capital went down floor by floor, and each floor kept something: a nave, a foundry, its saints.',

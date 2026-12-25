@@ -26,6 +26,15 @@
  "You left the ring, so {0} won that fight.",
  "You beat {0}",
  "{0} wins this one",
+ "{0}, {1} cloth, {2} light",
+ "Brass",
+ "oxblood",
+ "deep blue",
+ "moss",
+ "ochre",
+ "bone",
+ "soot",
+ "teal",
  "Raises its guard: your hits do less",
  "Gathering strength: a heavy blow comes next",
  "Heavy blow this round",
@@ -353,10 +362,5 @@
  "Open Hero chests and supply chests.",
  "A supply chest waits for a key.",
  "Each base level brings a gift and a key. Squad power, the sum of your five Marshals, opens farther rifts.",
- "Gone for good. One number of the {0} goes quiet for ever. Gear and half of their training stay. A Marshal of your squad is among them.",
- "Gone for good. One number of the {0} go quiet for ever. Gear and half of their training stay. A Marshal of your squad is among them.",
- "Gone for good. {0} numbers of the {1} goes quiet for ever. Gear and half of their training stay. A Marshal of your squad is among them.",
- "Gone for good. {0} numbers of the {1} go quiet for ever. Gear and half of their training stay. A Marshal of your squad is among them.",
- "Gone for good. This hero has no number, so the {0} stay as they are. Gear and half of their training stay. A Marshal of your squad is among them.",
- "Gone for good. They have no number, so the {0} stay as they are. Gear and half of their training stay. A Marshal of your squad is among them."
+ "She lost her sight there and never left the ore unanswered since. She hears which lands are still calling."
 ]

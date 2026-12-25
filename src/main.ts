@@ -89,7 +89,7 @@ import './v53-blogger.css';
 import './bar56.css';
 import './share';
 import { bindTitle, titleHTML } from './title53';
-import { storyPlayer, storyPoster } from './storyplayer';
+import { storyPlayer, isRead, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
 import { G, type Ctx as Ctx16 } from './ctx';
@@ -189,7 +189,7 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 // v18: toasts queue and show one at a time (several at once stacked over the screen title).
 
 const chapterOpen = (id: string) => ({
-  night: true, firstcraft: S.items.length > 0, firstraid: !!S.flags.raid, lanterns: !!S.flags.squad,
+  night: true, charge: holdState().runs > 0, firstcraft: S.items.length > 0, firstraid: !!S.flags.raid, lanterns: !!S.flags.squad,
   heart: !!S.flags.chest, prism: topPower() >= 30, spire: topPower() >= 110, well: (S.bld?.keep ?? 0) >= 6,
   edge: (holdState().rooms?.[1] ?? 0) >= 10 || holdState().depth > 1, ground: (S.bld?.keep ?? 0) >= 3, bottom: holdState().depth >= 10,
   breach: (holdState().rooms?.[1] ?? 0) >= floorRooms(false) || holdState().depth > 1, foundry: holdState().depth >= 5,
@@ -205,7 +205,7 @@ function checkChapters() {
   if (!nu.length || (firstCall() && holdState().runs < 3)) return; // the first hero of the ten thousand comes before the next chapter
   S.seenCh.push(...nu.map(c => c.id)); save();
   if (holdingToasts && nu.length === 1 && nu[0].id === 'skip') return; // the floor 10 result offers it with its own Read button
-  setTimeout(() => toast(nu.length > 1 ? `${nu.length} new chapters. First: ${nu[0].title}` : `New chapter: ${nu[0].title}`, 'epic', { pic: storyPoster(nu[0].id), wide: true, act: { label: 'Listen', run: () => openStory(nu[0].id) } }), 900);
+  setTimeout(() => toast(nu.length > 1 ? `${nu.length} new chapters. First: ${nu[0].title}` : `New chapter: ${nu[0].title}`, 'epic', { pic: storyPoster(nu[0].id), wide: true, act: { label: isRead(nu[0].id) ? 'Read' : 'Listen', run: () => openStory(nu[0].id) } }), 900);
 }
 
 // In the desktop stage the game runs in a same-origin frame (boot.ts); keep the address bar's #tab in step.

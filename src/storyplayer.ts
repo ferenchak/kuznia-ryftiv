@@ -18,12 +18,17 @@ const I = {
   on: '<path d="M4 9h4l5-4v14l-5-4H4zM17 8a5 5 0 010 8"/>', off: '<path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/>', again: '<path d="M5 12a7 7 0 107-7H7M10 2L7 5l3 3"/>',
 };
 const TAIL = 1.3; // seconds the last picture holds after the last word
+/** v60: a chapter without a recording is read, not heard. */
+export const isRead = (id: string) => !VOICE[id];
 export const storyLength = (id: string) => { const s = Math.round((VOICE[id]?.d ?? 0) / 100); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} seconds`; };
 /** Chapters whose first picture repeats another chapter's are shown on the Story page by a later one. */
 const COVER: Record<string, number> = { bottom: 1 };
-export const storyPoster = (id: string, big = false) => `/img/v38/story/${id}-${COVER[id] ?? 0}-${big ? 'w' : 's'}.webp?v=4`;
+/** A chapter that borrows its pictures from others. */
+const FROM: Record<string, string[]> = { charge: ['edge-0', 'ground-0', 'night-2'] };
+const picOf = (id: string, i: number) => FROM[id]?.[i] ?? `${id}-${i}`;
+export const storyPoster = (id: string, big = false) => `/img/v38/story/${picOf(id, COVER[id] ?? (FROM[id] ? 1 : 0))}-${big ? 'w' : 's'}.webp?v=4`;
 /** A paragraph's picture: tall for a phone held upright, wide for anything else, and the 4K file where the screen has the pixels for it. */
-const shotOf = (id: string, i: number) => { const wide = innerWidth >= 760 || innerWidth > innerHeight; return `/img/v38/story/${id}-${i}-${!wide ? 't' : innerWidth * devicePixelRatio > 2700 ? '4k' : 'w'}.webp?v=4`; };
+const shotOf = (id: string, i: number) => { const wide = innerWidth >= 760 || innerWidth > innerHeight; return `/img/v38/story/${picOf(id, i)}-${!wide ? 't' : innerWidth * devicePixelRatio > 2700 ? '4k' : 'w'}.webp?v=4`; };
 /** Splits a paragraph into the words the times are counted in; a dash or a bare mark sticks to the word before it. */
 const words = (p: string) => p.split(/\s+/).reduce<string[]>((a, w) => { if (/[\p{L}\p{N}]/u.test(w) || !a.length) a.push(w); else a[a.length - 1] += ` ${w}`; return a; }, []);
 
@@ -49,7 +54,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     const more = k < parts.length - 1; $('.sp-after').textContent = !ended || o.tale ? '' : more ? `Next: ${parts[k + 1].title}` : o.after ?? 'That is the whole story so far.'; el.classList.toggle('wait', waiting); el.classList.toggle('done', ended);
     bNext.textContent = waiting ? 'Play the story' : o.tale ? (ended && !more ? o.endLabel ?? 'Done' : 'Skip') : more ? 'Next chapter' : 'Back to the list'; bNext.classList.toggle('primary', waiting || ended);
   };
-  const startsOf = (id: string, n: number) => { const v = VOICE[id]; return v ? [...v.w.map((p, i) => i ? Math.max(0, p[0] / 100 - 0.25) : 0), v.d / 100 + TAIL] : Array.from({ length: n + 1 }, (_, i) => i * 6); };
+  const startsOf = (P: StoryPart) => { const v = VOICE[P.id]; if (v) return [...v.w.map((p, i) => i ? Math.max(0, p[0] / 100 - 0.25) : 0), v.d / 100 + TAIL]; const s = [0]; for (const p of P.text) s.push(s[s.length - 1] + words(p).length * 0.32 + 3); return s; };
   function showPara(i: number) {
     para = i; const P = parts[k]; void show(P.id, i); ahead(P.id, i + 1); const ws = words(tr(P.text[i])), tm = VOICE[P.id]?.w[i] ?? []; text.replaceChildren(); text.translate = false; spans = ws.map(w => { const s = document.createElement('span'); s.textContent = w; text.append(s, ' '); return s; });
     times = ws.map((_, j) => tm.length === ws.length ? tm[j] / 100 : tm.length ? tm[Math.floor(j / ws.length * tm.length)] / 100 : starts[i] + j * 0.32); shown = 0; if (still) { spans.forEach(s => s.classList.add('on')); shown = spans.length; }
@@ -62,16 +67,16 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   const heard = () => { if (began0 && t > end * 0.8) o.onHeard?.(parts[k].id); };
   async function load(i: number, go: boolean) {
     heard();
-    k = i; const P = parts[k], me = ++loading; ended = false; t = 0; starts = startsOf(P.id, P.text.length); end = starts[P.text.length]; $('.sp-title').textContent = P.title;
+    k = i; const P = parts[k], me = ++loading; ended = false; t = 0; starts = startsOf(P); end = starts[P.text.length]; $('.sp-title').textContent = P.title;
     read.replaceChildren(...P.text.map(p => { const e = document.createElement('p'); e.textContent = p; return e; }));
     segs.innerHTML = o.tale ? parts.map(() => '<span class="sp-seg"><i></i></span>').join('') : P.text.map((_, j) => `<button type="button" class="sp-seg" data-j="${j}" aria-label="Go to part ${j + 1} of ${P.text.length}"><i></i></button>`).join('');
     segs.querySelectorAll<HTMLButtonElement>('button').forEach(b => { b.onclick = () => seek(starts[+b.dataset.j!]); }); showPara(0); bars(); o.onPart?.(P.id);
-    silent = false; audio.pause(); audio.src = `/audio/story/${P.id}.mp3?v=2`; audio.muted = isMuted(); if (go) { const p = audio.play(); audio.pause(); p?.catch(() => { /* stopped on purpose: it waits for the picture */ }); }
+    silent = isRead(P.id); audio.pause(); bVoice.hidden = silent; if (silent) audio.removeAttribute('src'); else audio.src = `/audio/story/${P.id}.mp3?v=2`; audio.muted = isMuted(); if (go && !silent) { const p = audio.play(); audio.pause(); p?.catch(() => { /* stopped on purpose: it waits for the picture */ }); }
     playing = false; controls();
     const ready = show(P.id, 0);
     await Promise.race([ready, new Promise(r => setTimeout(r, 4500))]); if (dead || me !== loading) return; if (go) start();
   }
-  function start() { if (dead) return; began0 = true; if (ended) { ended = false; t = 0; showPara(0); } playing = true; last = performance.now(); if (audio.readyState && Math.abs(audio.currentTime - t) > 0.2) audio.currentTime = t; audio.muted = isMuted(); const me = loading; audio.play().catch(e => { if (me === loading && (e as Error)?.name !== 'AbortError') silent = true; }); /* a pause or a new chapter also ends a play(): that is no broken file */ controls(); }
+  function start() { if (dead) return; began0 = true; if (ended) { ended = false; t = 0; showPara(0); } playing = true; last = performance.now(); if (audio.readyState && Math.abs(audio.currentTime - t) > 0.2) audio.currentTime = t; audio.muted = isMuted(); const me = loading; if (!isRead(parts[k].id)) audio.play().catch(e => { if (me === loading && (e as Error)?.name !== 'AbortError') silent = true; }); /* a pause or a new chapter also ends a play(): that is no broken file */ controls(); }
   function pause() { playing = false; audio.pause(); controls(); }
   function seek(v: number) { t = v; ended = false; if (audio.readyState) audio.currentTime = Math.min(v, (audio.duration || v + 1) - 0.05); let i = 0; while (i < parts[k].text.length - 1 && t >= starts[i + 1]) i++; showPara(i); bars(); if (!playing) start(); }
   function finish() { if (o.tale && k < parts.length - 1) { void load(k + 1, true); return; } heard(); playing = false; ended = true; audio.pause(); controls(); bNext.focus({ preventScroll: true }); }

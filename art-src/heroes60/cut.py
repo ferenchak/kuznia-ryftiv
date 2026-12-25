@@ -1,0 +1,59 @@
+"""Three painted heroes on flat grey -> one cutout each, all standing on one line.
+cut.py <picture.png> <public/img/v60/h> <left> <middle> <right> [raw folder]     needs opencv, numpy, pillow
+The ink outline of a figure stops the background. What the background reaches is unmixed from the grey: glows, sparks and
+smoke keep their colour with a soft alpha, the painted floor shadow goes (the game draws its own).
+Files per hero, as in heroes47/cut.py: <id>.webp, soles on the bottom edge and feet centred; <id>-sm.webp, 560 px, 3:4."""
+import os, sys, cv2, numpy as np
+from PIL import Image
+
+# loose bits further than this from the figure (in quarter pixels) belong to a neighbour
+NEAR = dict(yarko=20, kit=20, kael=20)
+
+def surface(im):
+    H, W = im.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); y = y / H - .5; x = x / W - .5
+    A = np.stack([np.ones_like(x), x, y, x * y, x * x, y * y], -1); sure = np.zeros((H, W), bool); m = H // 40; sure[:m] = sure[-m:] = True; sure[:, :m] = sure[:, -m:] = True
+    for _ in range(4):
+        c = np.linalg.lstsq(A[sure][::17], im[sure][::17], rcond=None)[0]; bg = A @ c; sure = np.abs(im - bg).max(-1) < 7
+    return bg
+
+def key(im):
+    H, W = im.shape[:2]; bg = surface(im); s = cv2.GaussianBlur(im, (0, 0), 1.0); diff = s - bg; d = np.abs(diff).max(-1)
+    gx = cv2.Sobel(s, cv2.CV_32F, 1, 0, ksize=3) / 8; gy = cv2.Sobel(s, cv2.CV_32F, 0, 1, ksize=3) / 8; g = np.sqrt((gx ** 2 + gy ** 2).max(-1))
+    chroma = np.ptp(diff, -1); y = np.arange(H)[:, None]
+    shade = (diff.max(-1) < 4) & (diff.min(-1) > -62) & (chroma < 13) & (g < 5) & (y > H * .84)      # the floor shadow
+    glow = (diff.max(-1) > 5) & (g < 7) & (d < 95) & (diff.min(-1) > -75)                             # light and smoke in the air
+    soot = (diff.max(-1) < 6) & (diff.min(-1) > -60) & (chroma < 13) & (g < 4.5) & (y < H * .2)               # dark smoke over a chimney
+    air = (d < 12) | shade | glow | soot; air = cv2.morphologyEx(air.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(air, connectivity=4); rim = np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]]); out = np.isin(lab, rim[rim > 0])
+    # grey seen through the figure: between arm and body, behind a bowstring
+    flat = cv2.morphologyEx(((d < 26) & (g < 3.2)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); n, lab, st, _ = cv2.connectedComponentsWithStats(flat, connectivity=4)
+    holes = np.zeros((H, W), np.uint8)
+    for i in range(1, n):
+        if st[i, 4] > 150:
+            x0, y0, w, h = st[i, :4]; box = np.s_[y0:y0 + h, x0:x0 + w]; q = lab[box] == i; low = y0 + h / 2 > H * .84
+            if not out[box][q].any() and np.median(d[box][q]) < (20 if low else 24) and g[box][q].mean() < 1.5 and np.median(chroma[box][q]) < 26: holes[box] |= q
+    out |= (cv2.dilate(holes, np.ones((9, 9), np.uint8)) > 0) & ((air > 0) | (d < 26)) & (g < 9)
+    body = ~out; solid = cv2.GaussianBlur(cv2.erode(body.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 1.0)
+    e = im - bg; soft = np.maximum(np.maximum(e, 0) / (255 - bg), 0).max(-1); soft = np.clip((soft - .035) / .965, 0, 1); soft[shade | soot | (d < 5)] = 0; soft = cv2.GaussianBlur(soft, (0, 0), 1.2)
+    a = np.maximum(solid, np.where(out, soft, 0)); col = np.clip((im - bg * (1 - a[..., None])) / np.maximum(a[..., None], .04), 0, 255)
+    return np.dstack([col, a * 255]).astype(np.uint8), body
+
+def split(body, a):
+    """Which hero owns which pixel: the three big figures, then everything loose goes to the nearest one."""
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(body.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))); big = sorted(sorted(range(1, n), key=lambda i: -st[i, 4])[:N], key=lambda i: st[i, 0] + st[i, 2] / 2)
+    dist = np.stack([cv2.resize(cv2.distanceTransform(cv2.resize((lab != i).astype(np.uint8), None, fx=.25, fy=.25, interpolation=cv2.INTER_NEAREST), cv2.DIST_L2, 5), (body.shape[1], body.shape[0])) for i in big]); own = dist.argmin(0)
+    print([tuple(st[i]) for i in big]); return [((own == k) & (dist[k] < NEAR.get(names[k], 9e9)), lab == i) for k, i in enumerate(big)]
+
+if __name__ == '__main__':
+    src, dst, *names = sys.argv[1:]; N = len(names); os.makedirs(dst, exist_ok=True)
+    im = np.asarray(Image.open(src).convert('RGB')).astype(np.float32); rgba, body = key(im)
+    for name, (own, core) in zip(names, split(body, rgba)):
+        if name == '-': continue
+        a = rgba.copy(); a[~own] = 0; m = a[..., 3] > 24; m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+        ys, xs = np.where(m); y0 = ys.min(); y1 = np.where(core)[0].max() + 1; H = y1 - y0; foot = np.where(core[y1 - int(H * .1):y1].any(0))[0]; cx = (foot.min() + foot.max()) / 2
+        half = int(np.ceil(max(cx - xs.min(), xs.max() + 1 - cx))) + 2; W = half * 2; out = np.zeros((H, W, 4), np.uint8); x0 = int(round(cx)) - half; s0, s1 = max(0, x0), min(a.shape[1], x0 + W); out[:, s0 - x0:s1 - x0] = a[y0:y1, s0:s1]
+        near = np.minimum.outer(np.arange(H), np.full(W, H)); xx = np.arange(W); used = np.where((out[..., 3] > 8).any(0))[0]; near = np.minimum(near, np.minimum(xx - used.min(), used.max() - xx)[None])
+        loose = np.zeros((H, W), bool); loose[:, s0 - x0:s1 - x0] = ~core[y0:y1, s0:s1]; fade = np.clip(near / 60, 0, 1); out[..., 3] = np.where(loose, out[..., 3] * fade, out[..., 3])      # a beam or smoke ends softly, not at the frame
+        i = Image.fromarray(out); k = min(1, 1180 / H); i = i.resize((round(W * k), round(H * k)), Image.LANCZOS) if k < 1 else i; i.save(f'{dst}/{name}.webp', quality=88, alpha_quality=92, method=5)
+        b = i.crop(i.getbbox()); fw = max(b.width, round(b.height * .75)); t = Image.new('RGBA', (fw, b.height)); t.paste(b, ((fw - b.width) // 2, 0)); t.resize((round(fw * 560 / b.height), 560), Image.LANCZOS).save(f'{dst}/{name}-sm.webp', quality=84, alpha_quality=90, method=5)
+        print(name, i.size, H, os.path.getsize(f'{dst}/{name}.webp') // 1024, 'K')

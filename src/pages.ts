@@ -4,7 +4,7 @@ import { itemImg, matImg } from './cards';
 import { CHAPTERS, ELEMENTS, FAQ, RECIPES, slotName, type El } from './data';
 import { ICON, svg } from './icons';
 import { S, save } from './state';
-import { storyLength, storyPoster } from './storyplayer';
+import { isRead, storyLength, storyPoster } from './storyplayer';
 import { nightSection } from './nightview';
 import { notebookSection } from './notebook';
 
@@ -36,15 +36,15 @@ export function storyView(open: (id: string) => boolean) {
   return `${head('The Marches', 'Story')}
   <section class="stp">
     ${lead ? `<button type="button" class="stp-lead" data-story="${lead.id}"><img src="${storyPoster(lead.id, true)}" alt="" width="1600" height="900" decoding="async">
-      <span class="stp-cap"><i aria-hidden="true">${play}</i><span><b>${lead.title}</b><small>${next ? 'Listen' : 'Listen again'}, ${storyLength(lead.id)}${next ? '. 5 Minisol for hearing it to the end' : ''}</small></span></span></button>` : ''}
+      <span class="stp-cap"><i aria-hidden="true">${play}</i><span><b>${lead.title}</b><small>${isRead(lead.id) ? 'Read it' : `${next ? 'Listen' : 'Listen again'}, ${storyLength(lead.id)}`}${next ? '. 5 Minisol for hearing it to the end' : ''}</small></span></span></button>` : ''}
     ${nightSection()}
     ${notebookSection()}
     <h2 class="stp-h">Chapters</h2><p class="stp-sum">${reached.length} of ${CHAPTERS.length} open${said && said < reached.length ? `, ${said} not heard yet` : ''}</p>
      <button type="button" class="btn ch53-open" data-chronicle>Read your base's chronicle</button>
     <ul class="stp-grid">${CHAPTERS.filter(c => c.id !== lead?.id).map(c => open(c.id)
-      ? `<li><button type="button" class="stp-t ${heard(c.id) ? 'heard' : ''}" data-story="${c.id}" aria-label="${c.title}. ${heard(c.id) ? 'Heard. Listen again' : 'Listen'}, ${storyLength(c.id)}"><span class="stp-pic"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy" decoding="async">${heard(c.id) ? `<i>${svg('<path d="M5 12l5 5 9-10"/>', 15)}</i>` : `<em class="stp-gem">${glassIcon(16)}5</em>`}</span><b>${c.title}</b></button></li>`
+      ? `<li><button type="button" class="stp-t ${heard(c.id) ? 'heard' : ''}" data-story="${c.id}" aria-label="${c.title}. ${isRead(c.id) ? 'Read it' : `${heard(c.id) ? 'Heard. Listen again' : 'Listen'}, ${storyLength(c.id)}`}"><span class="stp-pic"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy" decoding="async">${heard(c.id) ? `<i>${svg('<path d="M5 12l5 5 9-10"/>', 15)}</i>` : `<em class="stp-gem">${glassIcon(16)}5</em>`}</span><b>${c.title}</b></button></li>`
       : `<li><div class="stp-t lk"><span class="stp-pic">${svg(ICON.lock, 22)}</span><b>${c.title}</b><small>Opens when you ${c.unlock}</small></div></li>`).join('')}</ul>
-    <details class="stp-text" ${textOpen ? 'open' : ''}><summary>Read the story as text</summary>${reached.map(c => `<article><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy" decoding="async"><h2>${c.title}</h2>${c.text.map(p => `<p>${p}</p>`).join('')}<button type="button" class="btn sm" data-story="${c.id}">${play}Listen to it</button></article>`).join('')}</details>
+    <details class="stp-text" ${textOpen ? 'open' : ''}><summary>Read the story as text</summary>${reached.map(c => `<article><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy" decoding="async"><h2>${c.title}</h2>${c.text.map(p => `<p>${p}</p>`).join('')}<button type="button" class="btn sm" data-story="${c.id}">${play}${isRead(c.id) ? 'Open it' : 'Listen to it'}</button></article>`).join('')}</details>
   </section>`;
 }
 
