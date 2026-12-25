@@ -31,7 +31,7 @@ const SPOT = [[37, 59, .9], [34, 86, 1], [16, 46, .82], [13, 71, .92], [16, 99, 
 export interface Replay { rnd: () => number; /** who stands on the left */ name: string; won: boolean }
 export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string; replay?: Replay; /** called the moment the fight is decided, before the picture of it; dealt: all the damage done to the other side */ over(won: boolean, left: boolean, dealt: number): void }): Promise<{ won: boolean; seconds: number; left: boolean }> {
   const boss = 'pic' in them ? them : null, spot = (u: Unit) => u.boss ? BOSS_SPOT : SPOT[u.at];
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, S = G.S, foes: Entry[] = 'pic' in them ? [{ cls: 'smith', name: them.name, power: them.power, guard: 0, boss: { max: them.max, left: them.left } }] : them.list.map(q => ({ cls: q.def.cls, hid: q.hid, name: q.def.name, power: q.power, guard: q.guard }));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, S = G.S, foes: Entry[] = 'pic' in them ? [{ cls: 'smith', name: them.name, power: them.power, guard: 0, boss: { max: them.max, left: them.left } }] : them.list.map(q => ({ cls: q.def.cls, hid: q.hid, name: q.def.name, power: q.power, guard: q.guard, mark: q.mark }));
   const R = o.replay, mine = us.map(e => R ? undefined : S.heroes.find(h => h.hid === e.hid && h.name === e.name && G.heroPower(h) === e.power)), f = begin(us, foes, R?.rnd ?? Math.random, !!R || !!S.flags.auto5, boss?.limit);
   let fast = !!S.flags.fast5, paused = false, over = false;
   const fig = (u: Unit, i: number) => { const [x, y, k] = spot(u), h = u.side ? { cls: u.cls, hid: u.hid } : mine[u.at] ?? u;

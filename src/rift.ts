@@ -9,6 +9,7 @@ import { word } from './wordcache';
 import type { PowKind } from './powers3d';
 import { artsRun, type GlowPut } from './arts';
 import { GIFTS, type LegendId } from './legends';
+import { markMul } from './marks70';
 import { ARTS, SUPER_STEP, type ArtId } from './skills';
 import type { FoePose } from './room3d';
 import { livePowers } from './live54';
@@ -22,7 +23,7 @@ import './run13.css';
 
 export interface RunHero {
   /** which hero of the forty: picks the look of the superpower */ hid?: string;
-  name: string; cls: string; art: string; tier: number; power: number; hpMul: number; spdMul: number; sp: Power; startHp: number;
+  /** v70: every fifth level (marks70.ts) */ mark?: number; name: string; cls: string; art: string; tier: number; power: number; hpMul: number; spdMul: number; sp: Power; startHp: number;
   /** v16 upgrades: attack multiplier and extra crit chance (0.03 = +3%) from the hero's stat steps. */
   atkMul?: number; crit?: number; aspd?: number; mspd?: number;
   /** v42: the skills the hero's rarity has opened (skills.ts), and what the weapon in hand adds (perks.ts) */
@@ -418,8 +419,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       dmg: (): number => (o.twist?.hitAll ?? 1) * (1 + v('whet')) * (1 + GROW54.dmg * (level - 1)) * (P.buffK === 'dmg' && P.buffT > 0 ? h.sp.v : 1) * AR.dmgMul(),
       aspd: () => (1 + v('quick') + 0.1 * L54('quick')) * (h.aspd ?? 1) * AR.aspdMul(), proj: () => Math.round(v('split')) + L54('split'), crit: () => 0.05 + v('keen') + PAS.crit + (h.crit ?? 0), area: () => 1 + v('reach'),
       armor: () => Math.min(0.6, v('iron')), speed: () => 260 * h.spdMul * (h.mspd ?? 1) * (1 + v('fleet') + PAS.speed) * (P.buffK === 'speed' && P.buffT > 0 ? 1.3 : 1),
-      magnet: () => 150 * (1 + PAS.pickup) * LV.magnet(), cd: () => Math.max(3, (h.sp.cd - tier) * (o.twist?.cd ?? 1) * (h.sp.passive.startsWith('Superpower') ? 0.92 : 1)),
-      spMul: () => 1 + SUPER_STEP * tier,
+      magnet: () => 150 * (1 + PAS.pickup) * LV.magnet(), cd: () => Math.max(3, (h.sp.cd - tier) * (o.twist?.cd ?? 1) * (h.sp.passive.startsWith('Superpower') ? 0.92 : 1) / (h.sp.kind === 'shield' && !h.sp.t ? markMul(h.mark) : 1)), // a shield that counts blows comes back sooner instead of growing
+      spMul: () => (1 + SUPER_STEP * tier) * markMul(o.hero.mark),
     };
     // Passives that matter in a run, read from the hero's passive line.
     const pv = (re: RegExp) => { const m = h.sp.passive.match(re); return m ? +m[1] / 100 : 0; };
@@ -1197,7 +1198,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     function useSuper() {
       if (paused || ended || P.spT > 0) return;
       // v42: from Rare on the superpower knows one thing more (skills.ts MASTERY)
-      const M = tier >= 2, sp0 = h.sp, sp: Power = !M ? sp0 : sp0.kind === 'fan' ? { ...sp0, n: Math.round((sp0.n ?? 8) * 1.5) } : sp0.kind === 'zone' ? { ...sp0, r: (sp0.r ?? 200) * 1.25, t: (sp0.t ?? 6) * 1.5 } : sp0.kind === 'summon' ? { ...sp0, n: (sp0.n ?? 1) + 1 } : sp0.kind === 'buff' ? { ...sp0, t: (sp0.t ?? 8) + 4 } : sp0;
+      const K70 = markMul(h.mark), M = tier >= 2, sp0: Power = ['shield', 'control', 'buff'].includes(h.sp.kind) && h.sp.t ? { ...h.sp, t: h.sp.t * K70 } : h.sp, sp: Power = !M ? sp0 : sp0.kind === 'fan' ? { ...sp0, n: Math.round((sp0.n ?? 8) * 1.5) } : sp0.kind === 'zone' ? { ...sp0, r: (sp0.r ?? 200) * 1.25, t: (sp0.t ?? 6) * 1.5 } : sp0.kind === 'summon' ? { ...sp0, n: (sp0.n ?? 1) + 1 } : sp0.kind === 'buff' ? { ...sp0, t: (sp0.t ?? 8) + 4 } : sp0;
       const small = !!sp0.r && sp0.r < 100; // a trail of fire, not a stretch of ground
       const look = lookOf(h.hid, sp.kind), m = st.spMul(), A = P.atk * m * (o.twist?.hitAll ?? 1), r = (sp.r ?? 200) * st.area();
       snd.power(look); supers++; P.spT = o.trial ? Math.min(st.cd(), Math.max(4, (sp.t ?? 0) + 1.5)) : st.cd();

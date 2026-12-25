@@ -24,6 +24,7 @@ import { waxSeal, rivalByGuild } from './rivals';
 import { ring, ringPower } from './five59';
 import { battle5 } from './arena59';
 import { RULES } from './clash5';
+import { midMark } from './marks70';
 import type { Squad } from './duels';
 import { CLANS, commanders, leads, nextOf, roll, ROUNDS, squadOf, winnerOf, type Match, type Seat } from './clan60';
 import { bannerF, champions, clansBeside, GUILD_DAY, guildCup, guildNameOf, HELP, HELP61, HELP_PAY, HELPERS, masters, orLost, placeOf, roundsWon, SAT_AT, SAT_PAY, seatsBy, SHARE_AT, STAR_DAY, starCup, SUN_AT, SUN_PAY } from './guild66';
@@ -71,7 +72,7 @@ onStar(week => {
 const plain = () => HEROES.filter(h => !isLegend(h.id));
 /** The squad of another clan's champion or another guild's master. */
 function squadFor(seed: string, name: string, guild: string, total: number, m: number): Squad {
-  const all = plain(), lead = leadOf(seed), list = squadOf(`${seed}-five`, all, lead).map(({ h, w }) => ({ hid: h.id, def: h, sp: POWERS[h.id], tier: Math.min(3, h.rarity) as Tier, power: Math.max(8, Math.round(total * w)), guard: m > 1.1 ? 3 : 2 }));
+  const all = plain(), lead = leadOf(seed), list = squadOf(`${seed}-five`, all, lead).map(({ h, w }) => ({ hid: h.id, def: h, sp: POWERS[h.id], tier: Math.min(3, h.rarity) as Tier, power: Math.max(8, Math.round(total * w)), guard: m > 1.1 ? 3 : 2, mark: midMark(ring().filter(e => e.hid)) }));
   return { name, guild, m, stake: 0, power: list.reduce((a, q) => a + q.power, 0), list };
 }
 const leadOf = (seed: string): HeroDef => { const all = plain(); return all[Math.floor(roll(`${seed}-lead`)() * all.length)]; };
@@ -234,5 +235,5 @@ async function fight() {
 async function watch(k: Look, i: number) {
   const sunday = !!k.sun, r = await guildBout(sunday ? 'sun' : 'sat', i); if (refused(r)) return void G.toast(r.error, 'warn'); if (r.v !== RULES) return G.toast('This fight was fought by other rules, so it can not be shown. The cup keeps its result.', 'warn');
   const at = (w: string): Seat => sunday ? sunSeat(w) : w === 'us' ? -1 : k.view!.clans.findIndex(x => x.id === w), name = (w: string) => sunday ? sunName(k.star, at(w)) : k.satName(at(w));
-  await battle5(r.A, { name: esc(name(r.b)), guild: '', m: 1, stake: 0, power: 0, list: r.B.map(e => ({ hid: e.hid!, def: { cls: e.cls, name: e.name }, power: e.power, guard: e.guard })) } as never, { giveUp: '', replay: { rnd: roll(r.seed), name: name(r.a), won: r.won === r.a }, over() {} });
+  await battle5(r.A, { name: esc(name(r.b)), guild: '', m: 1, stake: 0, power: 0, list: r.B.map(e => ({ hid: e.hid!, def: { cls: e.cls, name: e.name }, power: e.power, guard: e.guard, mark: e.mark })) } as never, { giveUp: '', replay: { rnd: roll(r.seed), name: name(r.a), won: r.won === r.a }, over() {} });
 }

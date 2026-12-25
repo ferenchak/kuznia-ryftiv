@@ -4,9 +4,9 @@
 import type { HeroClass } from './data';
 import { steps5, type Who } from './powers5.ts';
 
-export interface Entry { cls: HeroClass; hid?: string; name: string; power: number; /** 0 to 3: how far the barracks of this one have come */ guard: number; /** v60, the clan's boss: health of its own, and how much of it is left when the fight begins */ boss?: { max: number; left: number } }
+export interface Entry { cls: HeroClass; hid?: string; name: string; power: number; /** 0 to 3: how far the barracks of this one have come */ guard: number; /** v70: how many times five levels, 0 to 6 (marks70.ts) */ mark?: number; /** v60, the clan's boss: health of its own, and how much of it is left when the fight begins */ boss?: { max: number; left: number } }
 /** Changes with every change to what a fight does: a fight kept from other rules can not be shown again (clanhost.ts). */
-export const RULES = 64;
+export const RULES = 70;
 interface Hold { n: number; till: number }
 export interface Unit extends Entry { side: 0 | 1; /** place in the squad: 0 and 1 stand in front */ at: number; hp: number; max: number; atk: number; next: number; charge: number; /** moment the game releases a full power */ due: number; jam: number; crack: number; /** the end of the last wall, for the picture */ wall: number; ward: number;
   /** v64: what holds blows off and what makes own ones harder, each with its own end; share given back until `backT`; what burns this one and which helpers they lead */ walls: Hold[]; rages: Hold[]; back: number; backT: number; burns: { from: number; n: number; till: number }[]; pals: { n: number; till: number; who: Who } | null }
@@ -85,7 +85,7 @@ export function release(f: Fight, i: number, out: Ev[]): boolean {
   const u = f.units[i]; if (!u || f.won >= 0 || u.hp <= 0 || u.charge < 1 || u.jam > f.t) return false;
   if (!live(f, 1 - u.side).length) return false; u.charge = 0; u.due = 0;
   // the foe is chosen once, so "that foe" in the words is the same one in every step
-  const plan = steps5(u.cls, u.hid), picked = new Map<Who, Unit[]>(); for (const s of plan) if (!picked.has(s.who)) picked.set(s.who, whom(f, u, s.who));
+  const plan = steps5(u.cls, u.hid, u.mark), picked = new Map<Who, Unit[]>(); for (const s of plan) if (!picked.has(s.who)) picked.set(s.who, whom(f, u, s.who));
   out.push({ k: 'power', from: i, to: [...new Set([...picked.values()].flat())].map(x => f.units.indexOf(x)) });
   for (const s of plan) for (const x of picked.get(s.who)!) { if (x.hp <= 0) continue;
     switch (s.what) {

@@ -35,7 +35,7 @@ import { checkPages } from './notebook';
 import { nightNote } from './night';
 import { S, dayKey, localDay, newDay, sameDay, WEEK_AHEAD, pick, rnd, save, saveText, putSave, tabAsleep, type Daily, type Hero, type Item, uidGen } from './state';
 import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent } from './econ';
-import { giveShards, KEY_SHARDS, keysHeld, sayMoved, SHARD_DUST, SHARD_PIC, shards, shardsText } from './keys62';
+import { giveShards, KEY_SHARDS, keysHeld, room, sayMoved, SHARD_DUST, SHARD_PIC, shards, shardsText } from './keys62';
 import { countRun, freshest, payOf, restLine, squadLine } from './rest62';
 import { emberCost, LEGEND_GLASS, burnOre, oreFor, oreWorth, stoke, STOKE, stokesLeft, dustMul as slowDust } from './econ55';
 import { bindPurse, openPurse, purseHTML, purseInit } from './purse55';
@@ -64,6 +64,7 @@ import './chest27.css';
 import './v27.css';
 import './v28.css';
 import { giftSheet, giftsReady } from './gifts';
+import { MARK_EVERY, MARK_MAX, markOf } from './marks70';
 import { bindRaids, collectAllRaids, mapView, meetRaid, onRaid, pickRift, raidInit, raidOpen, raidsOut, raidsReady, tickRaids } from './raids57';
 import { floorRooms, needPower, roomKind } from './rooms';
 import { ARM_BASE, ARM_BONUS, ARMS_CLS, ARSENAL, armIcon, armKey, armTier, canWear, foundArms } from './arsenal';
@@ -85,7 +86,7 @@ import './v51.css';
 import './v52.css';
 import './v53-crypto.css';
 import { openRecord } from './ledger';
-import { five, guardPower, squadPower } from './five59';
+import { five, guardCheck, guardMs, guardPower, raiseGuard, squadPower, TROOPS } from './five59';
 import { bindSettings } from './settings59';
 import { offerFirstAge } from './recordsheet';
 import './v53-gamedev.css';
@@ -149,6 +150,8 @@ const taskGift = () => ({ key: 1, gold: 60 + 20 * level(), dust: 10 + 2 * level(
 // v69: a finished task pays a fifth of the gold and dust at once; the rest and the key shard still ask for all three. The day pays what it paid before.
 const taskPart = () => { const g = taskGift(); return { gold: Math.round(g.gold / 5), dust: Math.round(g.dust / 5) }; }, partReady = (t: Task) => { const d = rollDay(); return !d.paid && (d.done[t.k] ?? 0) >= t.n && !d.got?.includes(t.k); };
 const taskRest = () => { const g = taskGift(), p = rollDay().part; return { key: g.key, gold: Math.max(0, g.gold - (p?.gold ?? 0)), dust: Math.max(0, g.dust - (p?.dust ?? 0)) }; }; // what was really paid is taken off, so a base level gained between two parts loses nothing
+/** v70: once a day a task the player does not like is changed for another of its kind. */
+const swapFor = (t: Task) => { const d = rollDay(); return d.swap || d.paid || (d.done[t.k] ?? 0) >= t.n ? undefined : TASKS.find(x => x.kind === t.kind && x.k !== t.k && !d.tasks?.includes(x.k) && (d.done[x.k] ?? 0) < x.n && (!x.open || x.open())); };
 const doTask = (k: string, n = 1) => { if (n > 0) { const d = rollDay(); d.done[k] = (d.done[k] ?? 0) + n; } };
 // v16: the daily gift ladder moved to gifts.ts (DAILY).
 function rollDay(): Daily {
@@ -680,11 +683,11 @@ function homeView() {
   const giftBadge = giftsReady(), raidBadge = raidsReady();
   // v13: shortcuts; the red badge appears only when something can be claimed. v16 adds Raids and Upgrades.
   const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab) =>
-    `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? ', ready to claim' : ''}"><span class="qb-sock">${SIDE_IC[label] ? `<img class="qb-ic" src="${label === 'Galaxy' ? '/img/v51/first-4-s.webp?v=1' : `/img/v44/${SIDE_IC[label]}.webp?v=1`}" alt="" draggable="false">` : img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
+    `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? label === 'Goals' ? ', something stands idle' : ', ready to claim' : ''}"><span class="qb-sock">${SIDE_IC[label] ? `<img class="qb-ic" src="${label === 'Galaxy' ? '/img/v51/first-4-s.webp?v=1' : `/img/v44/${SIDE_IC[label]}.webp?v=1`}" alt="" draggable="false">` : img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
   if (!coachVisit && !coachSeen()) coachVisit = true;
   const en = energy();
   const overlays = `<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy"><img class="hr-ic" src="/img/v44/dock-rift.webp?v=1" alt=""><span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
-    <div class="hubq left">${early() || !met('gift', giftBadge > 0 && holdState().runs >= 2) ? '' : quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') && placeOpen('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${S.flags.staged && !isOpen('squad') ? '' : quick('q-up', 'Upgrades', '')}${use3d() && !early() && met('grow', holdState().runs >= 3 && townIds().some(id => upgradeGate(id).ok)) ? quick('q-build', 'Goals', '') : ''}${quick('', 'Story', '', 0, 'story')}${postOpen() && !early() && met('post', !!letterWaits() && holdState().runs >= 4) ? `<button class="qb ${letterWaits() ? 'has' : ''}" id="q-post" aria-label="Letters${letterWaits() ? ', one is waiting' : ''}"><span class="qb-sock">${letterIcon(letterWaits())}</span><span class="qb-l">Letters</span>${letterWaits() ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>` : ''}${mapOpen() ? quick('q-nb', 'Galaxy', '', +(tributeReady() || !!seasonResult())) : ''}</div>
+    <div class="hubq left">${early() || !met('gift', giftBadge > 0 && holdState().runs >= 2) ? '' : quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') && placeOpen('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${S.flags.staged && !isOpen('squad') ? '' : quick('q-up', 'Upgrades', '')}${use3d() && !early() && met('grow', holdState().runs >= 3 && townIds().some(id => upgradeGate(id).ok)) ? quick('q-build', 'Goals', '', idleNow().length) : ''}${quick('', 'Story', '', 0, 'story')}${postOpen() && !early() && met('post', !!letterWaits() && holdState().runs >= 4) ? `<button class="qb ${letterWaits() ? 'has' : ''}" id="q-post" aria-label="Letters${letterWaits() ? ', one is waiting' : ''}"><span class="qb-sock">${letterIcon(letterWaits())}</span><span class="qb-l">Letters</span>${letterWaits() ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>` : ''}${mapOpen() ? quick('q-nb', 'Galaxy', '', +(tributeReady() || !!seasonResult())) : ''}</div>
     ${use3d() && !coachVisit ? stripHTML(goalNow()) : ''}${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
   // v15: the Town in 3D (town2d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
@@ -914,6 +917,23 @@ function wells(): Wells {
     warn: (() => { const k = bl('keep') + 1, g = k <= B_MAX ? bGold('keep', k) : 0, short = g - (S.gold - cost); return g && !building('keep') && short > 0 ? `That leaves you ${fmtN(short)} gold short of Keep&nbsp;level&nbsp;${k}.` : undefined; })(),
     why: !room ? (more ? 'Every open plot is taken. Clear the next one with Driftstone.' : landStage() < 3 ? 'Every open plot is taken. Two more come with Keep level 7.' : 'Every plot is taken.') : `A new Tap costs ${fmtN(cost)} gold. You need ${fmtN(cost - S.gold)} more.` };
 }
+/** v70 (owner: "nothing should just stand there"): what could be at work right now and is not, each with the button that starts it. */
+/** What the builder could begin now, the cheapest first. */
+const canBuild = () => townIds().filter(id => upgradeGate(id).ok).sort((a, b) => bGold(a, bl(a) + 1) - bGold(b, bl(b) + 1));
+/** What a start costs and how long it takes: a button that spends says so beside it. */
+const costLine = (gold: number, dust: number, ore: [Rarity, number] | null, el: El, ms: number) => `<span class="cost70"><span><i class="coin"></i>${fmtN(gold)}</span><span><i class="dust"></i>${fmtN(dust)}</span>${ore ? `<span><i class="sq-ore" style="--c:${ELEMENTS[el].color}"></i>${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[el].name.toLowerCase()}</span>` : ''}<span>${fmtTime(ms)}</span></span>`;
+const twoLines = (a: string, b: string) => `<span>${a}</span><br><span>${b}</span>`;
+function idleNow(): GrowRow[] {
+  const out: GrowRow[] = [], ids = canBuild(), men = isOpen('squad') ? five().find(h => !guardCheck(h).why) : undefined, ph = patrolHaul();
+  if (ids[0]) out.push({ art: THUMB(ids[0]), name: 'A builder is free', what: twoLines(`${bDef(ids[0]).name}, level ${bl(ids[0]) + 1}`, BUILD_WHAT[ids[0]] ?? bDef(ids[0]).what), at: costLine(bGold(ids[0], bl(ids[0]) + 1), bDust(ids[0], bl(ids[0]) + 1), bOre(bl(ids[0]) + 1, ids[0]), bDef(ids[0]).el, buildMs(ids[0], bl(ids[0]) + 1)), go: { label: 'Start', run: () => { const id = ids[0]; if (upgradeGate(id).ok) { upgrade(id); render(); } growNow(); } } });
+  else if (S.builds!.length < builders()) { const id = townIds().filter(x => upgradeGate(x).why.startsWith('You need')).sort((a, b) => bGold(a, bl(a) + 1) - bGold(b, bl(b) + 1))[0]; // free, but the purse is short: say what for
+    if (id) out.push({ art: THUMB(id), name: 'A builder is free', what: twoLines(`${bDef(id).name}, level ${bl(id) + 1}`, upgradeGate(id).why), at: costLine(bGold(id, bl(id) + 1), bDust(id, bl(id) + 1), bOre(bl(id) + 1, id), bDef(id).el, buildMs(id, bl(id) + 1)), go: runGo('Run') }); }
+  if (bl('gate') && placeOpen('gate') && raidOpen()) out.push({ art: THUMB('gate'), name: 'A raid can leave', what: 'Heroes who stay at home can bring ore', at: 'Ore, gold and dust', go: { label: 'Choose', run: () => go('map') } });
+  if (men) { const c = guardCheck(men), who = men.name.split(',')[0]; out.push({ art: THUMB('hall'), name: `The barracks of ${who} can train`, what: `Level ${c.next}, +2 power`, at: costLine(c.cost.gold, c.cost.dust, c.cost.ore, TROOPS[men.cls].ore, guardMs(c.next)), go: { label: 'Train', run: () => { if (raiseGuard(men)) { climb('build'); render(); } growNow(); } } }); }
+  if (ph.ms >= patrolMax()) out.push({ art: THUMB('tower'), name: 'The patrol is full', what: 'It gathers nothing more until you collect', at: `${fmtN(ph.gold)} gold, ${fmtN(ph.dust)} dust`, go: { label: 'Collect', run: () => { patrolCollect(); render(); growNow(); } } });
+  if (energy() >= energyCap()) out.push({ art: '/img/v44/dock-rift.webp?v=1', name: 'Energy is full', what: 'More of it does not fit', at: `${energy()} of ${energyCap()}`, go: { label: 'Run', run: () => go('rift') } });
+  return out;
+}
 function growNow() {
   const k = bl('keep'), hs = holdState(), town: GrowRow[] = [], rift: GrowRow[] = [];
   for (const d of BUILDINGS) if (!bl(d.id) && k >= d.opens && !building(d.id) && placeOpen(d.id)) town.push({ art: THUMB(d.id), name: d.name, what: BUILD_WHAT[d.id] ?? d.what, at: 'Its plot is ready.', go: { label: 'Build', run: () => buildingSheet(d.id) } });
@@ -926,7 +946,8 @@ function growNow() {
   add(!deepOpen() && { art: '/img/v44/ri-deep.webp?v=1', name: 'Deep run', what: '50 rooms, two supply chests at the end', at: 'Clear floor 1' });
   add(!endlessOpen() && { art: '/img/v44/r-glass.webp?v=1', name: 'Survival', what: 'Foes stronger every minute, prizes every week', at: 'Clear floor 2' });
   add(isOpen('chests') && !canOpenKind('hero') && { art: '/img/v44/chest-hero-s.webp?v=1', name: 'Hero chest', what: 'Shards for the key come from daily tasks, base levels and the arena shop', at: shardsText(), have: shards(), need: KEY_SHARDS });
-  growSheet({ goal: goalNow(), town, rift, wells: wells() });
+  const idle = idleNow(), first = canBuild()[0];
+  growSheet({ goal: goalNow(), idle, town: town.filter(r => !first || r.name !== bDef(first).name), rift, wells: wells() });
 }
 function landNext() {
   const i = landStage(), l = LAND[i]; if (!l) return;
@@ -1333,7 +1354,7 @@ async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: bool
 }
 const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth),
   won: paid => { if (paid) { for (const h of five()) addDeed(h.id, { duels: 1 }); roadStep(five(), { duels: 1 }); save(); addLight({ duels: 1 }); } const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; } };
-const runHero = (h: Hero) => ({ hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + works('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * works('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul, arts: artsOf(h), legend: isLegend(h.hid) ? h.hid : undefined, flames: flamesOf(h), perk: perkOf(S.items.find(i => i.id === (h.gear ?? {}).weapon)) ?? undefined });
+const runHero = (h: Hero) => ({ hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, mark: markOf(h.lvl), power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + works('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * works('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul, arts: artsOf(h), legend: isLegend(h.hid) ? h.hid : undefined, flames: flamesOf(h), perk: perkOf(S.items.find(i => i.id === (h.gear ?? {}).weapon)) ?? undefined });
 /** v37: a hero's superpower, tried out on foes that keep coming. Costs nothing, pays nothing. */
 async function trialRun(id: string) {
   const h = S.heroes.find(x => x.id === id); if (!h || holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('power_tried', { hero: h.hid ?? h.cls });
@@ -1512,6 +1533,14 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   track('hold_finished', { depth, hero: h.hid ?? h.cls, seconds: r.seconds, kills: r.kills, ore: ore.length, practice, level: r.level });
   const forgeable = Object.values(S.mats).reduce((a, b) => a + b, 0) >= 2 && isOpen('forge');
   holdingToasts = true;
+  // v70: what is nearest to being finished, so a run always ends with the next small aim in sight
+  const near = practice || tutorial ? null : (([
+    ...(rollDay().paid ? [] : dayTasks().map(t => ({ what: t.t, have: Math.min(t.n, rollDay().done[t.k] ?? 0), need: t.n, go: () => { leave('rift'); setTimeout(tasksSheet, 380); } }))),
+    ...(isOpen('chests') && room() > 0 ? [{ what: 'A key for the Hero chest', have: shards(), need: KEY_SHARDS }] : []),
+    ...(openPlots() < ISLE_PLOTS + 2 && islePlots() < ISLE_PLOTS ? [{ what: 'Driftstone for a new plot', have: S.land?.bits ?? 0, need: landNeed(S.land?.pieces ?? 0) }] : []),
+    ...(delve && !deep && !r.floorCleared ? [{ what: `The guardian of floor ${depth}`, have: Math.min(reached, floorRooms(false)), need: floorRooms(false) }] : []),
+    ...(h.hire || markOf(h.lvl) >= MARK_MAX || (h.lvl ?? 1) >= lvlCap() ? [] : [{ what: `Level ${(markOf(h.lvl) + 1) * MARK_EVERY}: a stronger superpower for ${h.name.split(',')[0]}`, have: (h.lvl ?? 1) - markOf(h.lvl) * MARK_EVERY, need: MARK_EVERY, go: five().some(x => x.id === h.id) ? () => { showSquad(h.id); leave('squad'); } : undefined }]),
+  ] as { what: string; have: number; need: number; go?: () => void }[]).filter(x => x.have < x.need && x.have / x.need >= 0.6).sort((a, b) => b.have / b.need - a.have / a.need)[0] ?? null);
   const tip = !practice && delve && (hs.fails ?? 0) >= 3 ? cheapestUpgrade(h) : null;
   // One tile per element; each piece shows as a pip in its rarity colour, best first. The tile's top border takes the best rarity.
   const byEl = new Map<El, Rarity[]>(); for (const [el, rr] of ore) byEl.set(el, [...(byEl.get(el) ?? []), rr]);
@@ -1559,11 +1588,13 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     ${!delve && !practice ? ladderHTML() : ''}
     ${sums.length ? `<dl class="hr-sum" style="grid-template-columns:repeat(${sums.length},1fr)">${sums.map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>` : ''}
     ${notes}
+    ${near && !tip ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
-    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${!practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${again ? `<button class="btn ${lastRead || heard ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}</small></button>` : ''}<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);
+    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${!practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${again ? `<button class="btn ${lastRead || heard ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);
   m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, 'delve'); });
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); };
+  m.querySelector('#hr-near')?.addEventListener('click', () => near!.go!());
   m.querySelector('#hr-heard')?.addEventListener('click', () => leave('chests'));
   m.querySelector('#hr-forge')?.addEventListener('click', () => leave('forge'));
   m.querySelector('#hr-read')?.addEventListener('click', () => { leave('rift'); setTimeout(() => openStory('skip', true), 380); });
@@ -1604,7 +1635,11 @@ function tasksSheet() {
     const t = dayTasks().find(x => x.k === b.dataset.takeTask); if (!t || !partReady(t)) return; const p = taskPart(), d = rollDay(), at = b.getBoundingClientRect(); (d.got ??= []).push(t.k); d.part = { gold: (d.part?.gold ?? 0) + p.gold, dust: (d.part?.dust ?? 0) + p.dust }; S.gold += p.gold; S.dust = (S.dust ?? 0) + p.dust; save(); track('task_part_taken', { task: t.k });
     climb('coin'); render(); m.querySelector('.ec-body')!.outerHTML = todayHTML(); bindTasks(); rise(at, `+${p.gold} gold, +${p.dust} dust`); (m.querySelector<HTMLElement>('[data-take-task], #dpay') ?? m.querySelector<HTMLElement>('#tx'))?.focus({ preventScroll: true });
   });
-  const bindTasks = () => { bindTakes(); m.querySelectorAll<HTMLButtonElement>('[data-tk]').forEach(b => b.onclick = () => { closeModal(m); taskGo(b.dataset.tk!); }); const p = m.querySelector<HTMLButtonElement>('#dpay'); if (p) p.onclick = () => { claimTasks(); closeModal(m); render(); }; };
+  const bindSwaps = () => m.querySelectorAll<HTMLButtonElement>('[data-swap]').forEach(b => b.onclick = () => {
+    const t = dayTasks().find(x => x.k === b.dataset.swap), to = t && swapFor(t), d = rollDay(); if (!t || !to) return; d.tasks = d.tasks!.map(k => k === t.k ? to.k : k); d.swap = true; save(); track('task_swapped', { from: t.k, to: to.k });
+    sfx('good'); m.querySelector('.ec-body')!.outerHTML = todayHTML(); bindTasks(); const e = m.querySelector<HTMLElement>(`[data-tk="${to.k}"]`); e?.closest('li')?.classList.add('fresh'); e?.focus({ preventScroll: true }); if (e) rise(e, 'Swapped. The next swap is tomorrow.', 'why');
+  });
+  const bindTasks = () => { bindTakes(); bindSwaps(); m.querySelectorAll<HTMLButtonElement>('[data-tk]').forEach(b => b.onclick = () => { closeModal(m); taskGo(b.dataset.tk!); }); const p = m.querySelector<HTMLButtonElement>('#dpay'); if (p) p.onclick = () => { claimTasks(); closeModal(m); render(); }; };
   bindTasks();
 }
 /** Every task takes the player to where it is done. */
@@ -1621,8 +1656,8 @@ function todayHTML() {
   const d = rollDay(), all = dailyAllDone(), g = taskRest(), part = taskPart(), list = [...dayTasks()].sort((a, b) => +partReady(b) - +partReady(a));
   const n3 = list.filter(t => (d.done[t.k] ?? 0) >= t.n).length;
   return `<div class="ec-body"><div class="tk-prize${all && !d.paid ? ' now' : ''}"><i class="gd-box big${d.paid ? ' done' : ''}" aria-hidden="true"></i><p><b>${d.paid ? 'Taken today' : all ? 'Yours to open' : `${n3} of 3 done`}</b>A key shard, ${g.gold} gold and ${g.dust} dust for all three.</p></div><ul class="ec-rows tk-list">${list.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
-      const did = n >= t.n, take = partReady(t); return `<li class="${did ? 'ok' : ''}${take ? ' due' : ''}">${did ? '<span class="tk-go">' : `<button class="tk-go" data-tk="${t.k}">`}<span class="ec-what"><b>${t.t}</b><span class="tk-bar" aria-hidden="true"><i style="width:${n / t.n * 100}%"></i></span></span><span class="tk-n">${n >= t.n ? svg('<path d="M5 12.5l4.5 4.5L19 7"/>', 18) : `${n}/${t.n}`}</span>${did ? '</span>' : `${svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`}${take ? `<button class="btn sm teal tk-take" data-take-task="${t.k}">Take${chips(part)}</button>` : ''}</li>`; }).join('')}</ul>
-    ${d.paid ? '<p class="ec-line">Done for today. New tasks tomorrow.</p>' : all ? `<button class="btn primary big" id="dpay">Claim${chips(g)}</button>` : `<p class="ec-line">Each finished task pays ${part.gold} gold and ${part.dust} dust at once.</p>`}</div>`;
+      const did = n >= t.n, take = partReady(t); return `<li class="${did ? 'ok' : ''}${take ? ' due' : ''}">${did ? '<span class="tk-go">' : `<button class="tk-go" data-tk="${t.k}">`}<span class="ec-what"><b>${t.t}</b><span class="tk-bar" aria-hidden="true"><i style="width:${n / t.n * 100}%"></i></span></span><span class="tk-n">${n >= t.n ? svg('<path d="M5 12.5l4.5 4.5L19 7"/>', 18) : `${n}/${t.n}`}</span>${did ? '</span>' : `${svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`}${swapFor(t) ? `<button class="tk-swap" data-swap="${t.k}" aria-label="Swap this task: ${t.t}">${svg('<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>', 18)}<span>Swap</span></button>` : ''}${take ? `<button class="btn sm teal tk-take" data-take-task="${t.k}">Take${chips(part)}</button>` : ''}</li>`; }).join('')}</ul>
+    ${d.paid ? '<p class="ec-line">Done for today. New tasks tomorrow.</p>' : all ? `<button class="btn primary big" id="dpay">Claim${chips(g)}</button>` : `<p class="ec-line">Each finished task pays ${part.gold} gold and ${part.dust} dust at once.${list.some(swapFor) ? ' You can swap one task a day.' : ''}</p>`}</div>`;
 }
 
 // Hero levels: +2 power each, paid in gold and Rift Dust. The Hall of Oaths sets how high they go.
@@ -1966,11 +2001,11 @@ function openStory(id: string, only = false) {
 // This also stops a second Enter on the button behind from starting the same action twice.
 function modal(html: string) {
   const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = html;
-  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); document.querySelectorAll('.rise69').forEach(e => e.remove()); // words that rose on the page do not hang over the sheet
   const prev = document.activeElement as HTMLElement | null;
   (m as HTMLElement & { _prev?: HTMLElement | null })._prev = prev;
   app.inert = true; document.body.appendChild(m); bindArt(m);
-  requestAnimationFrame(() => (m.querySelector<HTMLElement>('[data-focus]') ?? m.querySelector<HTMLElement>('button:not(:disabled)') ?? m).focus());
+  requestAnimationFrame(() => (m.querySelector<HTMLElement>('[data-focus]') ?? m.querySelector<HTMLElement>('.holdres .bs-act button:not(:disabled)') ?? m.querySelector<HTMLElement>('button:not(:disabled)') ?? m).focus({ preventScroll: true })); // a sheet opens at its top
   return m;
 }
 function closeModal(m: HTMLElement) {

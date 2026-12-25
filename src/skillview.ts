@@ -2,6 +2,7 @@
 // the block that raises a hero to the next rarity, the one-line version for the run sheet, and the page that says what
 // rarity is for. The list and the numbers are in skills.ts.
 import { arenaText } from './powers5';
+import { MARK_STEP, markMul, markOf } from './marks70';
 import { tooMany } from './calling';
 import { guardBack } from './five59';
 import { G, type CHero } from './ctx';
@@ -30,9 +31,9 @@ export const giftHTML = (hid?: string) => isLegend(hid) ? `<section class="gift4
 export function skillLadder(h: CHero, tryIt = true) {
   const sp = powerOf(h), open = openSkills(h.rarity), lit = fresh?.id === h.id && Date.now() - fresh.at < 1500;
   return `${giftHTML(h.hid)}<section class="sk" aria-label="Skills"><div class="sk-h"><h3>Skills</h3><span>${isLegend(h.hid) ? `All ${SKILLS} open from the start` : h.id ? `${open} of ${SKILLS} open` : `${SKILLS} to open`}</span><button class="sk-why" data-rarity-why>What rarity gives</button></div>
-    <ol>${list(h).map((s, i) => { const on = s.at <= h.rarity, cd = Math.max(3, sp.cd - h.rarity);
+    <ol>${list(h).map((s, i) => { const on = s.at <= h.rarity, cd = Math.round(Math.max(3, (sp.cd - h.rarity) / (sp.kind === 'shield' && !sp.t ? markMul(h.id ? markOf(h.lvl) : 0) : 1)) * 10) / 10;
       return `<li class="${on ? 'on' : 'off'} sk-${s.kind}${lit && s.at === h.rarity ? ' new' : ''}" style="--tc:${TIER_COLOR[s.at]}"><span class="sk-i" aria-hidden="true">${pic(s.pic)}</span>
-        <div><b>${s.name}</b><p>${s.text}${s.kind === 'super' ? ` <span>Every ${cd}\u00a0s.</span>` : ''}</p>${s.kind === 'super' ? `<p class="sk-ring"><b>In the arena</b>${arenaText(h.cls, h.hid)}</p>` : ''}${on ? '' : `<small>${lock()}Opens at ${TIER[s.at]}</small>`}</div>
+        <div><b>${s.name}</b><p>${s.text}${s.kind === 'super' ? ` <span>Every ${cd}\u00a0s.</span>` : ''}</p>${s.kind === 'super' ? `<p class="sk-ring"><b>In the arena</b>${arenaText(h.cls, h.hid, markOf(h.lvl))}</p>${h.id && markOf(h.lvl) ? `<p class="sk-mark">Levels have made it ${Math.round(MARK_STEP * 100) * markOf(h.lvl)}% stronger.</p>` : ''}` : ''}${on ? '' : `<small>${lock()}Opens at ${TIER[s.at]}</small>`}</div>
         ${i === 0 && tryIt && h.id && !G.onExped(h.id) ? `<button class="btn sm sp-try" data-try="${h.id}">Try it</button>` : ''}</li>`; }).join('')}</ol></section>`;
 }
 /** For the run sheet: the superpower in full, the other open skills by name. */

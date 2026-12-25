@@ -6,6 +6,7 @@
 //   what   hit n blows | stun t s | drain | crack t s | ward n blows | wall n of the damage for t s | heal share | fill share | rage n times for t s | burn n blows a second for t s
 //          pals n blows a second for t s | back share returned for t s
 import type { HeroClass } from './data';
+import { markMul } from './marks70.ts';
 
 export type Who = 'near' | 'low' | 'back' | 'row' | 'most' | 'all' | 'ready' | 'me' | 'us' | 'front' | 'weak';
 export type What = 'hit' | 'stun' | 'drain' | 'crack' | 'ward' | 'wall' | 'heal' | 'fill' | 'rage' | 'burn' | 'pals' | 'back';
@@ -27,7 +28,12 @@ const OWN: Record<string, string> = {
 /** Someone without a name of their own (a recruit) uses the plain power of the trade. */
 const TRADE5: Record<HeroClass, string> = { smith: 'near:hit:2.2 near:crack:0:6', hacker: 'ready:drain ready:hit:1.5', hunter: 'low:hit:2.4', oracle: 'us:ward:1', warden: 'us:wall:0.5:4', medic: 'us:heal:0.12', scout: 'back:hit:2.4' };
 const made = new Map<string, Step5[]>();
-export const steps5 = (cls: HeroClass, hid?: string) => { const s = (hid && OWN[hid]) || TRADE5[cls]; let l = made.get(s); if (!l) made.set(s, l = read(s)); return l; };
+/** v70: every mark (five levels) makes each step a little more: harder, longer or fuller. What can only be done or not done (a blow that misses, a power emptied)
+ *  stays as it is; a power of blows that miss alone mends whoever is worst hurt as well, so a mark is never lost on it. */
+const wardsOnly = (l: Step5[]) => l.every(s => s.what === 'ward');
+const grown = (s: Step5, k: number): Step5 => ({ ...s, t: s.t && ['stun', 'crack'].includes(s.what) ? s.t * k : s.t,
+  n: s.what === 'wall' ? 1 - (1 - s.n) * k : s.what === 'rage' ? 1 + (s.n - 1) * k : ['hit', 'heal', 'fill', 'burn', 'pals', 'back'].includes(s.what) ? s.n * k : s.n });
+export const steps5 = (cls: HeroClass, hid?: string, mark = 0) => { const s = (hid && OWN[hid]) || TRADE5[cls], key = mark ? `${s}*${mark}` : s; let l = made.get(key); if (!l) made.set(key, l = mark ? [...read(s).map(x => grown(x, markMul(mark))), ...(wardsOnly(read(s)) ? read(`weak:heal:${0.01 * mark}`) : [])] : read(s)); return l; };
 
 // ---------- in words ----------
 // Few numbers: how hard in plain words, how long in seconds, a share only where it is the point (health, damage taken).
@@ -67,5 +73,5 @@ const SAY: { [k: string]: (n: number, t: number) => string } = {
   'near:pals': (_, t) => `Helpers fight the foe in front for ${t}\u00a0s.`,
 };
 /** What the power does in the ring, one sentence for each step. */
-export const arenaText = (cls: HeroClass, hid?: string) => steps5(cls, hid).flatMap(s => [SAY[`${s.who}:${s.what}`](s.n, s.t), s.what === 'hit' ? hard(s.n) : '']).filter(Boolean).join(' ');
+export const arenaText = (cls: HeroClass, hid?: string, mark = 0) => steps5(cls, hid, mark).flatMap(s => [SAY[`${s.who}:${s.what}`](s.n, Math.round(s.t * 10) / 10), s.what === 'hit' ? hard(s.n) : '']).filter(Boolean).join(' ');
 export const TRADE_NAME: Record<HeroClass, string> = { smith: 'Sunder', hacker: 'Jam', hunter: 'Pierce', oracle: 'Foresee', warden: 'Bulwark', medic: 'Mend', scout: 'Ambush' };

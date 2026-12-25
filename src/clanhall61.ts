@@ -122,7 +122,7 @@ async function strike() {
 /** A fight of the cup, step for step as the server counted it. */
 async function watch(i: number) {
   const r = await bout(i), v = lastView()!; if (!NEWS(r) || refused(r)) return; if (r.v !== RULES) return G.toast('This fight was fought by other rules, so it can not be shown. The cup keeps its result.', 'warn'); const b = board(v), name = (w: string) => { const s = seatOf(v, w); return s === -1 ? 'You' : b.name(s); };
-  await battle5(r.A, { name: esc(name(r.b)), guild: '', m: 1, stake: 0, power: 0, list: r.B.map(e => ({ hid: e.hid!, def: { cls: e.cls, name: e.name }, power: e.power, guard: e.guard })) } as never, { giveUp: '', replay: { rnd: roll(r.seed), name: name(r.a), won: r.won === r.a }, over() {} });
+  await battle5(r.A, { name: esc(name(r.b)), guild: '', m: 1, stake: 0, power: 0, list: r.B.map(e => ({ hid: e.hid!, def: { cls: e.cls, name: e.name }, power: e.power, guard: e.guard, mark: e.mark })) } as never, { giveUp: '', replay: { rnd: roll(r.seed), name: name(r.a), won: r.won === r.a }, over() {} });
 }
 function howSheet(v: View) {
   sheet('clhow', () => `${closeBtn()}<div class="sh16-body cl-how"><h2>A week in the clan</h2><dl>${howRows(v.kind, 'The cup of nine, fought at set hours by the squads as they are then. One loss and you are out. The winner is chief for a week.', `<ul class="cl-hours">${[0, 1, 2, 3].map(r => `<li><span>${ROUNDS[r]}</span><b>${when(v, r)}</b></li>`).join('')}</ul>`)}<dt>Empty places</dt><dd>The game leads them until friends come. A newcomer can join on any day.</dd></dl>
