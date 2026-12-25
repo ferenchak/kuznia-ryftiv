@@ -4,6 +4,7 @@
 // and chooses what the clan's stores are spent on. What the eight do is worked out from the clan, the week and the hour, so nothing about
 // them has to be saved and nobody can miss it. Tested in tests/clan60.test.mjs.
 import type { HeroClass } from './data';
+import { ROLE, type Role } from './clash5.ts';
 
 export type ClanId = 'anvil' | 'road' | 'lamp';
 export interface Clan { id: ClanId; name: string; line: string; /** its small advantage, which also says how it is played */ trait: string; tint: string; crest: string; people: string[] }
@@ -40,7 +41,7 @@ export const strikeInf = (c: ClanId, dmg: number, usual: number) => 10 + Math.ro
 export interface Commander { i: number; name: string; f: number; zeal: number }
 export function commanders(clan: ClanId, week: string): Commander[] {
   const r = roll(`${clan}-${week}`), place = [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ i, x: r() })).sort((a, b) => a.x - b.x).map(p => p.i);
-  return CLANS[clan].people.map((name, i) => ({ i, name, f: 0.7 + 0.075 * place[i] + r() * 0.04, zeal: 0.62 + r() * 0.36 }));
+  return CLANS[clan].people.map((name, i) => ({ i, name, f: 0.785 + 0.05 * place[i] + r() * 0.04, zeal: 0.62 + r() * 0.36 }));
 }
 /** What a commander has done by this moment. `day`: days since Monday, 0 to 7. dmg counts in usual strikes of the player's squad. */
 export function doneBy(clan: ClanId, week: string, c: Commander, day: number) {
@@ -98,15 +99,14 @@ export const settled = (clan: ClanId, week: string, seats: Seat[], mine: string)
 /** What a won round pays in Laurels, and the title. */
 export const CUP_PAY = [10, 15, 25, 50];
 
-/** Sturdy trades stand in front. */
-export const STURDY = (x: HeroClass) => ['warden', 'smith', 'medic', 'hacker', 'oracle', 'scout', 'hunter'].indexOf(x);
+const ORDER: Role[] = ['tank', 'support', 'damage'];
 /** Eight different heroes, one to lead each commander's five: the face they are known by. */
 export function leads<T>(clan: ClanId, all: T[]): T[] { const r = roll(`${clan}-leads`), l: T[] = []; for (let k = 0; l.length < Math.min(8, all.length) && k < 400; k++) { const h = all[Math.floor(r() * all.length)]; if (!l.includes(h)) l.push(h); } return l; }
-/** Five fighters of a commander: sturdy ones in front, no trade more than twice, the lead the strongest. */
-export function squadOf<T extends { id: string; cls: HeroClass }>(seed: string, all: T[], n: number, order: (c: HeroClass) => number, lead?: T): { h: T; w: number }[] {
-  const r = roll(seed), l: T[] = lead ? [lead] : [];
-  for (let k = 0; l.length < n && k < 400; k++) { const h = all[Math.floor(r() * all.length)]; if (!l.includes(h) && l.filter(x => x.cls === h.cls).length < 2) l.push(h); }
-  l.sort((a, b) => order(a.cls) - order(b.cls)); const w = l.map(h => h === lead ? 1.25 : 0.85 + r() * 0.3), sum = w.reduce((a, b) => a + b, 0); return l.map((h, i) => ({ h, w: w[i] / sum }));
+/** Five fighters of a commander by role, like any squad of the ring (v64): two tanks in front, a support, two damage dealers. The lead is the strongest. */
+export function squadOf<T extends { id: string; cls: HeroClass }>(seed: string, all: T[], lead: T): { h: T; w: number }[] {
+  const r = roll(seed), l: T[] = [lead], need: Role[] = ['tank', 'tank', 'support', 'damage', 'damage'], at = need.indexOf(ROLE[lead.cls]); need.splice(at, 1);
+  for (const k of need) { const of = all.filter(h => ROLE[h.cls] === k && !l.includes(h)); l.push(of[Math.floor(r() * of.length)]); }
+  l.sort((a, b) => ORDER.indexOf(ROLE[a.cls]) - ORDER.indexOf(ROLE[b.cls])); const w = l.map(h => h === lead ? 1.25 : 0.85 + r() * 0.3), sum = w.reduce((a, b) => a + b, 0); return l.map((h, i) => ({ h, w: w[i] / sum }));
 }
 /** v61: when the rounds of a shared clan’s cup are fought, in days since Monday, UTC: Friday 17:00 and 19:00, Saturday 19:00, Sunday 19:00. */
 export const ROUND_AT = [4 + 17 / 24, 4 + 19 / 24, 5 + 19 / 24, 6 + 19 / 24];

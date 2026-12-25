@@ -1,7 +1,9 @@
 // The fight of five against five: it always ends, it is fair to equals, and power, soldiers and a well-timed tap matter.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, LONGEST, release, step } from '../src/clash5.ts';
+import { begin, LONGEST, release, ROLE, step } from '../src/clash5.ts';
+import { arenaText, steps5 } from '../src/powers5.ts';
+import { readFileSync } from 'node:fs';
 const rng = s => () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const CLS = ['smith', 'hacker', 'hunter', 'oracle', 'warden', 'medic', 'scout'];
 const team = (r, power, n = 5, guard = 0) => Array.from({ length: n }, () => { const cls = CLS[Math.floor(r() * 7)]; return { cls, name: cls, power: Math.round(power * (0.7 + r() * 0.6)), guard }; });
@@ -24,4 +26,18 @@ test('without a tap the powers of the player wait', () => { const f = play(11, 6
 test('a hero in the row of their role does more', () => {
   const lone = cls => ({ cls, name: cls, power: 70, guard: 0 }), t = ['warden', 'smith', 'hunter', 'scout', 'medic'], rate2 = (a, b) => { let w = 0; for (let i = 1; i <= 500; i++) { const f = begin(a.map(lone), b.map(lone), rng(i * 101), true); let k = 0; while (f.won < 0 && k++ < 2000) step(f, 0.1); w += f.won === 0; } return w / 500; };
   const right = rate2(t, [...t].reverse()), same = rate2(t, t); console.log({ right, same }); assert.ok(Math.abs(same - 0.5) < 0.08, String(same)); assert.ok(right > 0.65, String(right));
+});
+
+const HERO = [...readFileSync(new URL('../src/data.ts', import.meta.url), 'utf8').matchAll(/id: '(\w+)'[^\n]*?cls: '(smith|hacker|hunter|oracle|warden|medic|scout)'/g)].map(m => ({ hid: m[1], cls: m[2] }));
+const by = k => HERO.filter(h => ROLE[h.cls] === k), MIX = ['tank', 'tank', 'support', 'damage', 'damage'];
+const squad = (r, plan) => plan.map(k => { const l = by(k), h = l[Math.floor(r() * l.length)]; return { ...h, name: h.hid, power: 70, guard: 0 }; });
+const wins = (N, a, b) => { let w = 0; for (let i = 1; i <= N; i++) { const r = rng(i * 71), A = squad(r, a), B = squad(r, b), f = begin(A, B, rng(i * 13), true); let k = 0; while (f.won < 0 && k++ < 2000) step(f, 0.1); w += f.won === 0; } return w / N; };
+test('v64: a squad of all three roles beats a squad of one', () => { for (const k of ['tank', 'support', 'damage']) { const w = wins(200, Array(5).fill(k), MIX); assert.ok(w < 0.3, `${k} ${w}`); } });
+test('v64: the three ways a rival squad is made up are fair to each other', () => { for (const p of [MIX, ['tank', 'tank', 'damage', 'damage', 'damage'], ['tank', 'tank', 'support', 'support', 'damage']]) { const w = wins(500, p, MIX); assert.ok(w > 0.38 && w < 0.62, `${p} ${w}`); } });
+test('v64: every hero has a power of their own in the ring, in words that name every step, and none decides fights alone', () => {
+  assert.equal(HERO.length, 40); const seen = new Set();
+  for (const h of HERO) { const t = arenaText(h.cls, h.hid); assert.ok(!/undefined|NaN/.test(t) && t.length > 20, h.hid); seen.add(t); assert.ok(steps5(h.cls, h.hid) !== steps5(h.cls), h.hid);
+    const role = ROLE[h.cls]; let w = 0; for (let i = 1; i <= 160; i++) { const r = rng(i * 31 + 7), A = squad(r, MIX), B = squad(r, MIX); A[role === 'tank' ? i % 2 : role === 'support' ? 2 : 3 + i % 2] = { ...h, name: h.hid, power: 70, guard: 0 }; const f = begin(A, B, rng(i * 977), true); let k = 0; while (f.won < 0 && k++ < 2000) step(f, 0.1); w += f.won === 0; }
+    assert.ok(w / 160 > 0.28 && w / 160 < 0.72, `${h.hid} ${w / 160}`); }
+  assert.ok(seen.size >= 34, String(seen.size));
 });

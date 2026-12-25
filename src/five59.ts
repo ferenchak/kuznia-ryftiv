@@ -5,7 +5,7 @@
 import { G, type CHero } from './ctx';
 import { S } from './state';
 import { type El, type HeroClass, type Rarity } from './data';
-import { GUARD, inRow, ROLE, type Entry } from './clash5';
+import { GUARD, inRow, ROLE, type Entry, type Role } from './clash5';
 
 export const PLACES = 5, GUARD_MAX = 10;
 /** v62: the Keep levels that open the five places. */
@@ -91,8 +91,20 @@ export function raiseGuard(h: CHero): boolean {
   S.gold -= c.cost.gold; S.dust = (S.dust ?? 0) - c.cost.dust; if (c.cost.ore) { let n = c.cost.ore[1]; for (const k of ores(TROOPS[h.cls].ore, c.cost.ore[0])) { const t = Math.min(n, S.mats[k] ?? 0); n -= t; if (t) S.mats[k] -= t; if (!S.mats[k]) delete S.mats[k]; } }
   h.guard = c.next - 1; const ms = guardMs(c.next); h.drill = { ends: Date.now() + ms, ms }; G.save(); return true;
 }
-/** The squad as it walks into the ring. */
-export const entries = (): Entry[] => five().map(h => ({ cls: h.cls, hid: h.hid, name: h.name, power: G.heroPower(h), guard: grade(h) }));
+// ---------- the ring ----------
+/** v64 (owner 2026-12-25: "always five on five"): places without a Marshal are held by recruits of the base in every fight of squads. They
+ *  have no number, no soldiers and 60% of a Marshal's power, and they take the roles the Marshals leave open: two tanks, a support, two damage dealers. */
+const WANT: Role[] = ['tank', 'support', 'damage', 'tank', 'damage'];
+const RECRUITS: Record<Role, [HeroClass, string][]> = { tank: [['warden', 'Hale'], ['smith', 'Brenn']], support: [['medic', 'Wynn']], damage: [['hunter', 'Corr'], ['scout', 'Tamsin']] };
+/** The squad as it walks into the ring: five, whatever the base has. */
+export function ring(): Entry[] {
+  const us: Entry[] = five().map(h => ({ cls: h.cls, hid: h.hid, name: h.name, power: G.heroPower(h), guard: grade(h) })); if (!us.length || us.length >= PLACES) return us;
+  const spare = [...us.map(e => ROLE[e.cls])], power = Math.max(6, Math.round(us.reduce((a, e) => a + e.power, 0) / us.length * 0.6)), used: Record<Role, number> = { tank: 0, support: 0, damage: 0 }, all = [...us];
+  for (const r of WANT) { const i = spare.indexOf(r); if (i >= 0) { spare.splice(i, 1); continue; } const m = RECRUITS[r][used[r]++]; if (m && all.length < PLACES) all.push({ cls: m[0], name: m[1], power, guard: 0 }); }
+  if (save5().ord5) return all; // an order made by hand stays, and recruits stand behind it
+  const front = all.filter(e => ROLE[e.cls] === 'tank').slice(0, 2); return [...front, ...all.filter(e => !front.includes(e))];
+}
+export const ringPower = () => ring().reduce((a, e) => a + e.power, 0);
 
 // ---------- a save from before, or one pasted in ----------
 for (const h of S.heroes) {

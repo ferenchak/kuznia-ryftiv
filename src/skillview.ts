@@ -1,6 +1,7 @@
 // v42: how a hero's rarity and skills are shown. The ladder on the hero card (six skills, one more with each rarity),
 // the block that raises a hero to the next rarity, the one-line version for the run sheet, and the page that says what
 // rarity is for. The list and the numbers are in skills.ts.
+import { arenaText } from './powers5';
 import { tooMany } from './calling';
 import { guardBack } from './five59';
 import { G, type CHero } from './ctx';
@@ -31,7 +32,7 @@ export function skillLadder(h: CHero, tryIt = true) {
   return `${giftHTML(h.hid)}<section class="sk" aria-label="Skills"><div class="sk-h"><h3>Skills</h3><span>${isLegend(h.hid) ? `All ${SKILLS} open from the start` : h.id ? `${open} of ${SKILLS} open` : `${SKILLS} to open`}</span><button class="sk-why" data-rarity-why>What rarity gives</button></div>
     <ol>${list(h).map((s, i) => { const on = s.at <= h.rarity, cd = Math.max(3, sp.cd - h.rarity);
       return `<li class="${on ? 'on' : 'off'} sk-${s.kind}${lit && s.at === h.rarity ? ' new' : ''}" style="--tc:${TIER_COLOR[s.at]}"><span class="sk-i" aria-hidden="true">${pic(s.pic)}</span>
-        <div><b>${s.name}</b><p>${s.text}${s.kind === 'super' ? ` <span>Every ${cd}\u00a0s.</span>` : ''}</p>${on ? '' : `<small>${lock()}Opens at ${TIER[s.at]}</small>`}</div>
+        <div><b>${s.name}</b><p>${s.text}${s.kind === 'super' ? ` <span>Every ${cd}\u00a0s.</span>` : ''}</p>${s.kind === 'super' ? `<p class="sk-ring"><b>In the arena</b>${arenaText(h.cls, h.hid)}</p>` : ''}${on ? '' : `<small>${lock()}Opens at ${TIER[s.at]}</small>`}</div>
         ${i === 0 && tryIt && h.id && !G.onExped(h.id) ? `<button class="btn sm sp-try" data-try="${h.id}">Try it</button>` : ''}</li>`; }).join('')}</ol></section>`;
 }
 /** For the run sheet: the superpower in full, the other open skills by name. */
