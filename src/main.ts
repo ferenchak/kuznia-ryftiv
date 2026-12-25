@@ -108,7 +108,6 @@ import { dayOver, hires } from './hire';
 import { openPost, postRow, postsInit, works } from './posts';
 import { relicReady, relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
 import { twistOf } from './twists';
-import { type Rival } from './duels';
 import { arenaView, bindArena, lookOn, sealPower, type ArenaDeps, showClan } from './arena55';
 import { addLight, myRank, nextPlace, seasonOpen, seasonResult, seasonStar, winGlass, tributeReady } from './season';
 import { refreshSheet } from './grid';
@@ -1308,22 +1307,9 @@ async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: bool
   dropTown();
   try { await holdRunInner(h, depth, practice, tutorial, mode); } finally { holdRunning = false; placeTune(); }
 }
-// v37: a duel. The rival's numbers come from the same rules as a player's hero of that trade and power.
-const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth), duel: r => { const h = leadHero() ?? five()[0]; if (h) void duelRun(h as Hero, r); },
+const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth),
   won: paid => { if (paid) { for (const h of five()) addDeed(h.id, { duels: 1 }); addLight({ duels: 1 }); } const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; } };
 const runHero = (h: Hero) => ({ hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + works('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * works('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul, arts: artsOf(h), legend: isLegend(h.hid) ? h.hid : undefined, flames: flamesOf(h), perk: perkOf(S.items.find(i => i.id === (h.gear ?? {}).weapon)) ?? undefined });
-async function duelRun(h: Hero, r: Rival) {
-  if (holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('duel_practice', { hero: h.hid ?? h.cls, rival: r.hid });
-  try {
-    const { runRift, DUEL_HP } = await import('./rift').catch(() => { toast('The hall did not load. Check your connection and try again.', 'warn'); render(); return { runRift: null, DUEL_HP: 1 }; }); if (!runRift) return;
-    await new Promise(f => setTimeout(f, 240)); app.inert = true; // the closing sheet has let go of the page by now
-    const kit = KIT[r.def.cls], boost = 1 + 0.02 * ((h.lvl ?? 1) - 1) * 0.5;
-    const out = await runRift({ hero: runHero(h), depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, floorName: 'The arena',
-      duel: { name: r.def.name, hid: r.hid, cls: r.def.cls, art: ART(heroCut({ cls: r.def.cls, hid: r.hid })), tier: r.tier, hp: Math.round((100 + 4 * r.power) * kit.hp * DUEL_HP * boost), atk: (10 + 0.6 * r.power) * 0.55, spd: 235 * kit.spd, sp: r.sp, model: heroModel({ cls: r.def.cls, hid: r.hid, rarity: r.tier }), giveUp: 'This is a friendly fight, so giving up costs nothing.' },
-      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: worldArt(1), hall: hallAt(1) });
-    app.inert = false; render(); toast(out.floorCleared ? `You beat ${r.def.name.split(',')[0]}. A good lesson, nothing more.` : `${r.def.name.split(',')[0]} wins this one. Nothing is lost.`, 'ok');
-  } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); placeTune(); }
-}
 /** v37: a hero's superpower, tried out on foes that keep coming. Costs nothing, pays nothing. */
 async function trialRun(id: string) {
   const h = S.heroes.find(x => x.id === id); if (!h || holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('power_tried', { hero: h.hid ?? h.cls });

@@ -1,11 +1,11 @@
 // The arena's rivals (v59: five against five). Three squads wait at a time, for now led by the game: one a little weaker than your squad, one
-// even, one stronger, each with as many fighters as you bring. This file knows the rivals, the renown and the ranks; the place they are
-// met in, the Laurels and the shop are arena55.ts, the fight is clash5.ts and arena59.ts. One hero of theirs can be met alone, as practice.
+// even, one stronger, always five, with two tanks in front, a support or two and damage dealers behind. This file knows the rivals, the renown and the ranks; the place they are
+// met in, the Laurels and the shop are arena55.ts, the fight is clash5.ts and arena59.ts.
 import { newDay } from './state';
 import { G } from './ctx';
 import { isLegend } from './legends';
 import { HEROES, POWERS, type HeroDef, type Power, type Tier } from './data';
-import type { Entry } from './clash5';
+import { ROLE, type Entry, type Role } from './clash5';
 import './duels.css';
 import { GUILD_NAMES } from './rivals';
 
@@ -20,29 +20,29 @@ const NAMES = ['The Cinder Five', 'The Last Watch', 'The Iron Oath', 'The Hollow
 export const RANKS: [number, string][] = [[0, 'Newcomer'], [60, 'Sworn blade'], [160, 'Hall fighter'], [320, 'Oathkeeper'], [560, 'Champion'], [900, 'Riftlord']];
 /** what reaching each rank pays, once */
 export const RANK_PAY: { gold?: number; dust?: number; keys?: number }[] = [{}, { gold: 150, dust: 20 }, { keys: 2 }, { gold: 400, dust: 60 }, { keys: 5 }, { gold: 1500, keys: 5 }];
-const MULT = [0.85, 1, 1.2];
+const MULT = [0.92, 1, 1.07];
 
 export function duelState(): DuelState {
   const S = G.S as typeof G.S & { duel?: DuelState }, d = (S.duel ??= { renown: 0, best: 0, wins: 0, losses: 0, streak: 0, day: '', today: 0 });
   if (newDay(d, 'day')) d.today = 0; return d;
 }
 export const rankOf = (r: number) => { let i = 0; while (i + 1 < RANKS.length && r >= RANKS[i + 1][0]) i++; return { i, name: RANKS[i][1], from: RANKS[i][0], to: RANKS[i + 1]?.[0] }; };
-const STURDY = ['warden', 'smith', 'medic', 'hacker', 'oracle', 'scout', 'hunter'];
-/** Calls three new squads of `n` heroes each. */
-export function reroll(n: number) {
+/** v64: how a rival squad is made up. All three are fair to each other (tests/clash5.test.mjs). */
+const PLANS: Role[][] = [['tank', 'tank', 'support', 'damage', 'damage'], ['tank', 'tank', 'damage', 'damage', 'damage'], ['tank', 'tank', 'support', 'support', 'damage']];
+/** Calls three new squads. */
+export function reroll() {
   const d = duelState(), rnd = G.seeded(`duel${d.seed = (d.seed ?? Math.floor(Math.random() * 1e6)) + 1}`), rank = rankOf(d.renown).i, out: DuelState['fives'] = [], names = new Set<number>();
   for (let i = 0; i < 3; i++) {
     const l: HeroDef[] = [], fits = (h: HeroDef) => !l.includes(h) && l.filter(x => x.cls === h.cls).length < 2 && (isLegend(h.id) ? i === 2 && rank >= 3 && !l.some(x => isLegend(x.id)) : h.rarity <= 1 + i + Math.floor(rank / 2));
-    for (let k = 0; l.length < n && k < 400; k++) { const h = HEROES[Math.floor(rnd() * HEROES.length)]; if (fits(h)) l.push(h); }
-    l.sort((a, b) => STURDY.indexOf(a.cls) - STURDY.indexOf(b.cls)); // the sturdy stand in front
+    for (const r of PLANS[rnd() < 0.5 ? 0 : rnd() < 0.5 ? 1 : 2]) { const of = HEROES.filter(h => ROLE[h.cls] === r && !l.includes(h)), good = of.filter(fits), from = good.length ? good : of.filter(h => !isLegend(h.id)); l.push(from[Math.floor(rnd() * from.length)]); }
     let name = Math.floor(rnd() * NAMES.length); while (names.has(name)) name = (name + 1) % NAMES.length; names.add(name);
     out.push({ m: MULT[i], g: Math.floor(rnd() * GUILDS.length), name, ids: l.map(h => h.id), w: l.map(() => 0.85 + rnd() * 0.3) });
   }
   d.fives = out; G.save();
 }
-/** The three squads, measured against yours: as many heroes, and power in step with your total. */
+/** The three squads, measured against yours: power in step with your total. */
 export function rivals(us: Entry[]): Squad[] {
-  const d = duelState(), n = us.length, total = us.reduce((a, e) => a + e.power, 0), guard = Math.round(us.reduce((a, e) => a + e.guard, 0) / Math.max(1, n)); if (d.fives?.length !== 3 || d.fives.some(f => f.ids.length !== n || f.ids.some(id => !POWERS[id]))) reroll(n);
+  const d = duelState(), n = us.length, total = us.reduce((a, e) => a + e.power, 0), guard = Math.round(us.reduce((a, e) => a + e.guard, 0) / Math.max(1, n)); if (d.fives?.length !== 3 || d.fives.some(f => f.ids.length !== 5 || f.ids.some(id => !POWERS[id]))) reroll();
   return d.fives!.map(f => { const sum = f.w.reduce((a, x) => a + x, 0), list = f.ids.map((id, i): Rival => { const def = HEROES.find(h => h.id === id)!; return { hid: id, def, sp: POWERS[id], tier: (isLegend(id) ? 4 : Math.min(3, def.rarity + (f.m > 1 ? 1 : 0))) as Tier, power: Math.max(8, Math.round(total * f.m * f.w[i] / sum)), guard }; });
     return { name: NAMES[f.name % NAMES.length], guild: GUILDS[f.g % GUILDS.length], m: f.m, stake: f.m < 1 ? 12 : f.m > 1 ? 30 : 20, power: list.reduce((a, r) => a + r.power, 0), list }; });
 }

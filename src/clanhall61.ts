@@ -12,11 +12,12 @@ import { closeBtn, esc, sheet } from './grid';
 import { sfx } from './sound';
 import { track } from './analytics';
 import { nonce, refused } from './ledger';
-import { entries, squadPower } from './five59';
+import { ring, ringPower } from './five59';
 import { battle5 } from './arena59';
 import { FIRST61, LAST61 } from './names61';
 import { bossHTML, bossPower, giftCost, headHTML, howRows, nineHTML, prizesHTML, seal, storesHTML, strikeResult, treeHTML, usualStrike, workSheet, type Board } from './clanhall60';
 import { bossOf, CLANS, CLAN_IDS, CUP_DAY, giftWorth, roll, ROUND_AT, ROUNDS, STEPS60, STRIKES, STRIKE_DAYS, STRIKE_SECONDS, type ClanId, type Match, type Seat } from './clan60';
+import { RULES } from './clash5';
 import { bout, call, cleanCode, cupNews, cupRead, enter, inviteLink, lastView, leave, net, netDay, netGot, netReady, netTrouble, netWork, refresh, sendHit, takeStep, viewAge } from './clannet';
 import type { View } from './clanhost';
 
@@ -69,7 +70,7 @@ function matches(v: View): Match[] {
 }
 function cupHTML(v: View, b: Board) {
   const m = matches(v), B = v.cup!.bouts, r = B.length ? B[B.length - 1].r + 1 : 0, mine = m.find(x => x.won === null && (x.a === -1 || x.b === -1)), foe = mine ? (mine.a === -1 ? mine.b : mine.a) : -9, lost = B.find(x => (x.a === v.me.who || x.b === v.me.who) && x.won !== v.me.who), won = m[m.length - 1].won, power = v.list.find((_, i) => i === foe)?.power ?? 0;
-  const text = won === -1 ? 'You lead the clan from Monday, and you choose what the stores pay for.' : won !== null ? `${esc(b.name(won))} leads the clan from Monday.` : lost ? `${esc(b.name(seatOf(v, lost.won)))} beat your squad. Your influence counts again on Monday.` : mine ? `Your next fight is on ${when(v, mine.round)}${foe >= 0 ? `, against ${esc(b.name(foe))}. Power ${power.toLocaleString('en')}, yours ${squadPower().toLocaleString('en')}` : ''}.` : '';
+  const text = won === -1 ? 'You lead the clan from Monday, and you choose what the stores pay for.' : won !== null ? `${esc(b.name(won))} leads the clan from Monday.` : lost ? `${esc(b.name(seatOf(v, lost.won)))} beat your squad. Your influence counts again on Monday.` : mine ? `Your next fight is on ${when(v, mine.round)}${foe >= 0 ? `, against ${esc(b.name(foe))}. Power ${power.toLocaleString('en')}, yours ${ringPower().toLocaleString('en')}` : ''}.` : '';
   return `<section class="cl-main" aria-label="The clan’s cup"><div class="cl-cup"><h2>The clan’s cup</h2><p class="cl-low1">${text}</p>${won === null ? `<p class="cl-low1">${mine ? 'You do not need to be here then: your squad fights by itself. Raise its power before that hour.' : `${ROUNDS[r]}: ${when(v, r)}.`}</p>` : ''}${cupNews ? `<p class="cl-low1 cl-news">Your squad won: +${cupNews} Laurels.</p>` : ''}${treeHTML(b, m)}
     ${B.length ? `<h3 class="cl-bh">Watch a fight</h3><ol class="cl-bouts">${B.map((x, i) => [x, i] as const).reverse().map(([x, i]) => { const n = (w: string) => { const s = seatOf(v, w); return `<b class="${x.won === w ? 'up' : ''} ${s === -1 ? 'me' : ''}">${esc(shortName(b.name(s)))}</b>`; }; return `<li><button data-bout="${i}"><small>${ROUNDS[x.r]}</small><span>${n(x.a)} <i>against</i> ${n(x.b)}</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button></li>`; }).join('')}</ol>` : ''}</div></section>`;
 }
@@ -110,7 +111,7 @@ async function strike() {
   try {
     n0.start ??= { id, t: Date.now() }; if (n0.start.id !== id) n0.start = { id, t: Date.now() }; G.save();
     const first = await call('begin', { id }); if (!refused(first) || first.code !== 'offline') delete n0.start; if (!NEWS(first)) return; // a lost answer: the next tap asks for the same strike
-    const us = entries(), v = lastView()!, b = bossOf(v.week), pow = squadPower(), usual = usualStrike(us, pow), max = Math.round(v.size * usual), left = Math.max(1, Math.round(max * (1 - v.worn))), k = netWork('drums') ? 1.1 : 1; let share = 0, dealt = 0, sent: Promise<void> = Promise.resolve();
+    const us = ring(), v = lastView()!, b = bossOf(v.week), pow = ringPower(), usual = usualStrike(us, pow), max = Math.round(v.size * usual), left = Math.max(1, Math.round(max * (1 - v.worn))), k = netWork('drums') ? 1.1 : 1; let share = 0, dealt = 0, sent: Promise<void> = Promise.resolve();
     await battle5(us, { name: b.name, pic: b.pic, power: bossPower(pow, us.length), max, left, limit: STRIKE_SECONDS }, { giveUp: 'The strike is spent, and what your squad has done so far counts.', over: (won, _l, d) => { dealt = Math.round(d * k); share = Math.min(2, dealt / usual); sent = sendHit(id, share, won); } });
     await sent; const now = lastView()!; track('clan_strike', { share: +share.toFixed(2), day: Math.floor(netDay()), shared: true });
     if (net()?.todo.some(q => q.b.id === id)) return G.toast('The server has not answered yet. Your strike will be sent again in a moment.', 'warn');
@@ -119,7 +120,7 @@ async function strike() {
 }
 /** A fight of the cup, step for step as the server counted it. */
 async function watch(i: number) {
-  const r = await bout(i), v = lastView()!; if (!NEWS(r) || refused(r)) return; const b = board(v), name = (w: string) => { const s = seatOf(v, w); return s === -1 ? 'You' : b.name(s); };
+  const r = await bout(i), v = lastView()!; if (!NEWS(r) || refused(r)) return; if (r.v !== RULES) return G.toast('This fight was fought by other rules, so it can not be shown. The cup keeps its result.', 'warn'); const b = board(v), name = (w: string) => { const s = seatOf(v, w); return s === -1 ? 'You' : b.name(s); };
   await battle5(r.A, { name: esc(name(r.b)), guild: '', m: 1, stake: 0, power: 0, list: r.B.map(e => ({ hid: e.hid!, def: { cls: e.cls, name: e.name }, power: e.power, guard: e.guard })) } as never, { giveUp: '', replay: { rnd: roll(r.seed), name: name(r.a), won: r.won === r.a }, over() {} });
 }
 function howSheet(v: View) {

@@ -155,3 +155,11 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - `main.ts` `inDock()`: a new base's dock holds the open places and the one that opens next, not seven bays with five locks. `firstRun()`: the how-to card and the line in Town start the first run at once.
 - `bar56.css`, end: the line that says what to do next takes the place of "Enter the Rift" at every width. Chapters and the arena notice wait until the first gear is forged.
 - `sim.mjs v62 flow` also counts energy, Laurels and Minisol. Laurels stay scarce. Minisol gathers slowly after day 30 for busy players.
+
+## v64: always five on five, and a power of one's own
+- `five59.ts` `ring()`: the squad in every fight of squads (arena, clan boss, clan cup). Places without a Marshal are held by recruits: 60% of the average Marshal, no soldiers, in the roles that are missing. `five()` is still only the Marshals.
+- `powers5.ts`: what each of the 40 heroes' powers does in the ring, as steps, and the words made from those steps. `clash5.ts` `release()` and `second()` play them. Change a number there and run `tests/clash5.test.mjs`: every hero wins 28 to 72% of even fights, and a squad of one role loses to a mixed one.
+- `duels.ts` `PLANS`: rival squads always have two tanks, a support or two and damage dealers. `MULT`: easier, even and harder rivals are won about 85, 55 and 25% of the time without a tap.
+- `clan60.ts` `squadOf()`: commanders bring the same roles.
+- `data.ts` `POWERS`: texts say what happens and when to use it. The code reads the flags `heal` and `near`, never the words.
+- The duel of one against one is gone from the arena. Its code in `rift.ts` (option `duel`) has no caller any more and can be taken out.

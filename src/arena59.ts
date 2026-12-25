@@ -4,7 +4,9 @@
 // gold and says its name; that one lit button is all there is to look for. Palette: your side #3fe6ff, theirs #ff4f7d, a full power #ffd36b.
 // Motion: whoever strikes steps in, whoever is struck flashes; the ground shakes for powers only. With reduced motion only numbers change.
 import { G, type CHero } from './ctx';
-import { shortName, type HeroClass } from './data';
+import { POWERS, shortName, type HeroClass } from './data';
+import { TRADE_NAME } from './powers5';
+import { roleMark, roleOf } from './roles60';
 import { begin, release, step, type Entry, type Ev, type Unit } from './clash5';
 import type { Squad } from './duels';
 import { castHTML } from './cast';
@@ -16,16 +18,8 @@ import { swingOf } from './fightsound';
 import { loadFight, sfx } from './sound';
 import './arena59.css';
 
-/** What a full power does here, by trade. The names are those of the fight with a rift's guardian. */
-export const POWER5: Record<HeroClass, { name: string; text: string }> = {
-  smith: { name: 'Sunder', text: 'One heavy blow on the foe in front, who then takes a quarter more damage for six seconds.' },
-  hacker: { name: 'Jam', text: 'Strikes the foe whose power is nearest to full, empties it and holds them for four seconds.' },
-  hunter: { name: 'Pierce', text: 'One shot at the weakest foe, wherever they stand.' },
-  oracle: { name: 'Foresee', text: 'The next blow on everyone in the squad misses.' },
-  warden: { name: 'Bulwark', text: 'The whole squad takes half damage for four seconds.' },
-  medic: { name: 'Mend', text: 'Heals everyone who still stands by an eighth.' },
-  scout: { name: 'Ambush', text: 'Slips past the front and strikes the most dangerous foe behind it.' },
-};
+/** The name of the power someone uses here: their own, or the plain one of a recruit's trade. What it does: powers5.ts. */
+export const name5 = (e: { cls: HeroClass; hid?: string }) => (e.hid && POWERS[e.hid]?.name) || TRADE_NAME[e.cls];
 const FAR = new Set<HeroClass>(['hunter', 'oracle', 'hacker', 'medic']), STEP = 0.1;
 /** v60: a clan's boss stands alone on the right, and big. */
 export interface BossFoe { name: string; pic: string; power: number; max: number; left: number; limit: number }
@@ -41,12 +35,12 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
   const R = o.replay, mine = us.map(e => R ? undefined : S.heroes.find(h => h.hid === e.hid && h.name === e.name && G.heroPower(h) === e.power)), f = begin(us, foes, R?.rnd ?? Math.random, !!R || !!S.flags.auto5, boss?.limit);
   let fast = !!S.flags.fast5, paused = false, over = false;
   const fig = (u: Unit, i: number) => { const [x, y, k] = spot(u), h = u.side ? { cls: u.cls, hid: u.hid } : mine[u.at] ?? u;
-    return `<div class="b5-u ${u.side ? 'foe' : 'me'}" data-u="${i}" style="--x:${u.side ? 100 - x : x}%;--y:${y}%;--k:${k};z-index:${Math.round(y)}"><div class="b5-fig">${u.boss && boss ? `<img class="b5-cut boss" src="/img/v57/guard-${boss.pic}.webp?v=1" alt="">` : castHTML(h as CHero, 'small', 'b5-cut')}</div><div class="b5-hp"><i></i></div><svg class="b5-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg></div>`; };
+    return `<div class="b5-u ${u.side ? 'foe' : 'me'}${u.hid || u.boss ? '' : ' rec64'}" data-u="${i}" style="--x:${u.side ? 100 - x : x}%;--y:${y}%;--k:${k};z-index:${Math.round(y)}"><div class="b5-fig">${u.boss && boss ? `<img class="b5-cut boss" src="/img/v57/guard-${boss.pic}.webp?v=1" alt="">` : castHTML(h as CHero, 'small', 'b5-cut')}</div><div class="b5-hp"><i></i></div><svg class="b5-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg></div>`; };
   const m = G.modal(`<div class="b5"><div class="b5-pic" aria-hidden="true"><picture><source media="(min-aspect-ratio: 1/1)" srcset="/img/v59/field-wide.webp"><img src="/img/v59/field.webp" alt="" decoding="async"></picture></div>
     <header><div class="b5-side me"><b>${R ? esc(R.name) : 'Your squad'}</b><i><u></u></i></div><span class="b5-time" role="timer" aria-label="Seconds left">${f.limit}</span><div class="b5-side foe"><b>${them.name}</b><i><u></u></i></div></header>
     <div class="b5-field" aria-hidden="true">${f.units.map(fig).join('')}<div class="b5-nums"></div></div>
-    <footer><p class="b5-say" aria-live="polite">${R ? 'This fight is over. You are watching it again.' : 'Tap a Marshal when their power is full.'}</p>
-      <div class="b5-team">${us.map((e, i) => `<button data-p="${i}" disabled aria-label="${esc(shortName(e.name))}, ${POWER5[e.cls].name}"><i>${faceImg((mine[i] ?? e) as CHero)}</i><span class="b5-h"><u></u></span><span class="b5-c"><u></u></span><b>${esc(shortName(e.name))}</b></button>`).join('')}</div>
+    <footer><p class="b5-say" aria-live="polite">${R ? 'This fight is over. You are watching it again.' : 'Tap a fighter when their power is full.'}</p>
+      <div class="b5-team">${us.map((e, i) => `<button data-p="${i}"${e.hid ? '' : ' class="rec64"'} disabled aria-label="${esc(shortName(e.name))}, ${roleOf(e.cls).name.toLowerCase()}, ${name5(e)}"><i>${faceImg((mine[i] ?? e) as CHero)}</i><span class="b5-h"><u></u></span><span class="b5-c"><u></u></span><b>${esc(shortName(e.name))}</b>${roleMark(e.cls)}</button>`).join('')}</div>
       <div class="b5-foot"><button class="btn ghost sm" data-auto aria-pressed="${f.auto}" ${R ? 'hidden style="display:none"' : ''}>Auto</button><button class="btn ghost sm" data-fast aria-pressed="${fast}">Faster</button><button class="btn ghost sm" data-out>${R ? 'Stop watching' : 'Give up'}</button></div></footer>
     <div class="b5-ask" hidden role="alertdialog" aria-label="Give up the fight?"><div><h2>Give up the fight?</h2><p>${o.giveUp}</p><button class="btn primary big" data-on>Fight on</button><button class="btn" data-quit>Give up</button></div></div></div>`);
   m.classList.add('b5-m'); m.dataset.hold = '1';
@@ -68,7 +62,7 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
     if (e.k === 'hit') { const a = f.units[e.from], b = f.units[e.to], pan = b.side ? 0.4 : -0.4; reach(a, b, !!e.big); ring(e.big ? 'crit' : swingOf(a.cls), pan, e.big ? 1 : 0.5); setTimeout(() => { move(figs[e.to], 'hurt', 260); float(b, e.n.toLocaleString('en'), e.big ? 'big' : b.side ? 'dmg' : 'took', e.n); }, still || !FAR.has(a.cls) ? 90 : 170); }
     else if (e.k === 'dodge') float(f.units[e.to], 'Missed', 'miss'); else if (e.k === 'heal') float(f.units[e.to], `+${e.n.toLocaleString('en')}`, 'heal');
     else if (e.k === 'down') { figs[e.to].classList.add('down'); sfx('fallen', { pan: f.units[e.to].side ? 0.4 : -0.4, k: 0.6, rate: 1.15 }); }
-    else { const u = f.units[e.from], p = POWER5[u.cls]; move(figs[e.from], 'cast', 620); for (const t of e.to) move(figs[t], f.units[t].side === u.side ? 'bless' : 'curse', 620); if (!still) move(root, 'quake', 300); say.innerHTML = `<b class="${u.side ? 'foe' : 'me'}">${esc(shortName(u.name))}: ${p.name}</b>`; }
+    else { const u = f.units[e.from]; move(figs[e.from], 'cast', 620); for (const t of e.to) move(figs[t], f.units[t].side === u.side ? 'bless' : 'curse', 620); if (!still) move(root, 'quake', 300); say.innerHTML = `<b class="${u.side ? 'foe' : 'me'}">${esc(shortName(u.name))}: ${name5(u)}</b>`; }
   } };
   const draw = () => {
     f.units.forEach((u, i) => { figs[i].style.setProperty('--hp', String(u.hp / u.max)); figs[i].classList.toggle('wall', u.wall > f.t); figs[i].classList.toggle('jam', u.jam > f.t); figs[i].classList.toggle('full', u.charge >= 1 && u.hp > 0); });

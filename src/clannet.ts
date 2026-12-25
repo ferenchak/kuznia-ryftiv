@@ -2,7 +2,7 @@
 // again what an answer was lost for, and pays into the save what the server says was earned, each prize once. The page is clanhall61.ts.
 import { G } from './ctx';
 import { ask, nonce, refused, type Refused } from './ledger';
-import { entries } from './five59';
+import { ring } from './five59';
 import { CUP_PAY, RIFT_CAP, STEPS60, STORES, type WorkId } from './clan60';
 import type { View } from './clanhost';
 import { payReady, paySteps } from './clanhall60';
@@ -52,7 +52,7 @@ async function put(op: string, b: object): Promise<View | Refused> {
 function out(why: string) { const n = net()!; for (const s of STEPS60) takeStep(s.at); // what was earned is not left behind
   n.code = ''; n.todo = []; delete n.work; view = null; G.save(); if (why) G.toast(why, 'warn'); }
 /** Asks how the clan stands, once at a time, after sending what was left. */
-export const refresh = () => asking ??= (async () => { try { await flush(); return await call('view', { five: entries() }); } finally { at = Date.now(); asking = null; dispatchEvent(new Event('rf-clan')); } })();
+export const refresh = () => asking ??= (async () => { try { await flush(); return await call('view', { five: ring() }); } finally { at = Date.now(); asking = null; dispatchEvent(new Event('rf-clan')); } })();
 let soon = 0;
 let sending: Promise<void> | null = null;
 export const flush = () => sending ??= (async () => {
@@ -74,7 +74,7 @@ export const netWork = (id: WorkId) => { const w = net()?.work; return !!w && w.
 
 export async function enter(op: 'found' | 'join', b: { kind?: string; code?: string; name: [number, number] }): Promise<string> {
   const S = save(), had = S.clan61, solo = S.clan; S.clan61 ??= { code: '', paid: [], todo: [] };
-  let r = await call(op, { ...b, five: entries() }); if (refused(r) && r.code === 'in') { r = await call('view', { five: entries() }); if (!refused(r)) G.toast('You are in this clan already. To join another one, leave it first.', 'warn'); } // an answer was lost before, or an old save came back
+  let r = await call(op, { ...b, five: ring() }); if (refused(r) && r.code === 'in') { r = await call('view', { five: ring() }); if (!refused(r)) G.toast('You are in this clan already. To join another one, leave it first.', 'warn'); } // an answer was lost before, or an old save came back
   if (refused(r)) { if (!had) delete S.clan61; return r.error; }
   payReady(); for (const x of solo?.got ?? []) if (!S.clan61.paid.includes(`${solo!.week}:${x}`)) mark(`${solo!.week}:${x}`); // prizes a clan led by the game has paid
   delete S.clan; delete S.flags.invite; S.clan61.todo = []; G.save(); return '';

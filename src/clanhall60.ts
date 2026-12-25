@@ -17,7 +17,7 @@ import { newDay, WEEK_AHEAD } from './state';
 import { G } from './ctx';
 import { HEROES, POWERS, shortName, type Tier } from './data';
 import { isLegend } from './legends';
-import { entries, squadPower } from './five59';
+import { ring, ringPower } from './five59';
 import { begin, step, type Entry } from './clash5';
 import { battle5 } from './arena59';
 import type { Squad } from './duels';
@@ -28,7 +28,7 @@ import { giveShards, SHARD_PIC } from './keys62';
 import { track } from './analytics';
 import { sfx } from './sound';
 import { closeBtn, esc, sheet } from './grid';
-import { bossOf, bossSize, CLANS, CLAN_IDS, chiefWork, commanders, cup, CUP_DAY, CUP_INF, CUP_PAY, doneBy, giftWorth, leads, nextOf, RIFT_CAP, ROUNDS, settled, squadOf, STEPS60, STORES, STRIKES, STRIKE_DAYS, STRIKE_SECONDS, strikeInf, STURDY, winnerOf, WORKS60, WORK_IDS, type ClanId, type Match, type Seat, type WorkId } from './clan60';
+import { bossOf, bossSize, CLANS, CLAN_IDS, chiefWork, commanders, cup, CUP_DAY, CUP_INF, CUP_PAY, doneBy, giftWorth, leads, nextOf, RIFT_CAP, ROUNDS, settled, squadOf, STEPS60, STORES, STRIKES, STRIKE_DAYS, STRIKE_SECONDS, strikeInf, winnerOf, WORKS60, WORK_IDS, type ClanId, type Match, type Seat, type WorkId } from './clan60';
 import { netRun, netWork, paidSteps, shared } from './clannet';
 import { bindFriends, bindShared, friendsHTML, sharedHTML } from './clanhall61';
 import './clan60.css';
@@ -53,8 +53,8 @@ export function usualStrike(us: Entry[], pow: number) {
 }
 export const bossPower = (pow: number, n: number) => Math.round(pow / Math.max(1, n) * (n > 2 ? BOSS_K : 1 + n));
 /** A squad that has grown far past Monday's meets a boss and rivals of its own size. */
-function grow(c: ClanState) { const p = Math.round(squadPower() / 1.3); if (p > c.pow) { c.pow = p; c.usual = usualStrike(entries(), p); } }
-const freshWeek = (c: ClanState, week: string) => { const us = entries(); Object.assign(c, { week, pow: squadPower(), usual: usualStrike(us, squadPower()), inf: 0, dmg: 0, got: [], cup: '', strikes: 0, rift: 0, gift: false }); delete c.seats; delete c.work; delete c.open; };
+function grow(c: ClanState) { const p = Math.round(ringPower() / 1.3); if (p > c.pow) { c.pow = p; c.usual = usualStrike(ring(), p); } }
+const freshWeek = (c: ClanState, week: string) => { const us = ring(); Object.assign(c, { week, pow: ringPower(), usual: usualStrike(us, ringPower()), inf: 0, dmg: 0, got: [], cup: '', strikes: 0, rift: 0, gift: false }); delete c.seats; delete c.work; delete c.open; };
 
 /** The clan as it stands now, or null before the player has joined one. Turns the week and the day. */
 export function clan(): ClanState | null {
@@ -97,9 +97,9 @@ export function clanRun(x: { rooms?: number; guardian?: boolean; minutes?: numbe
 }
 const nameOf = (c: ClanState, s: Seat) => s === -1 ? 'You' : CLANS[c.id].people[s];
 
-/** The squad of a commander: a set of the clan and the week, as strong as they are, and as many as the player brings. */
-function squadFor(c: ClanState, i: number, n: number): Squad {
-  const k = commanders(c.id, c.week)[i], total = Math.round(c.pow * k.f), all = HEROES.filter(h => !isLegend(h.id)), l = squadOf(`${c.id}-${i}-five`, all, n, STURDY, leads(c.id, all)[i]);
+/** The squad of a commander: a set of the clan and the week, as strong as they are. */
+function squadFor(c: ClanState, i: number): Squad {
+  const k = commanders(c.id, c.week)[i], total = Math.round(c.pow * k.f), all = HEROES.filter(h => !isLegend(h.id)), l = squadOf(`${c.id}-${i}-five`, all, leads(c.id, all)[i]);
   const list = l.map(({ h, w }) => ({ hid: h.id, def: h, sp: POWERS[h.id], tier: Math.min(3, h.rarity) as Tier, power: Math.max(8, Math.round(total * w)), guard: k.f > 1 ? 2 : 1 }));
   return { name: k.name, guild: CLANS[c.id].name, m: k.f, stake: 0, power: list.reduce((a, q) => a + q.power, 0), list };
 }
@@ -133,7 +133,7 @@ export function bossHTML(b: Board) {
 export const prizesHTML = (b: Board) => STEPS60.some(s => b.ready(s.at)) ? `<section class="cl-box"><h3>${bossOf(b.week).name}, ${Math.floor(b.worn * 100)}% worn down</h3>${stepsHTML(b)}</section>` : '';
 function cupHTML(c: ClanState, b: Board) {
   const m = cup(c.id, c.week, c.seats!, c.cup), next = nextOf(m), won = winnerOf(m), out = c.cup.includes('l'), foe = next ? (next.a === -1 ? next.b : next.a) : null, last = b.day >= 6;
-  return `<section class="cl-main" aria-label="The clan’s cup"><div class="cl-cup"><h2>The clan’s cup</h2><p class="cl-low1">${won === -1 ? 'You lead the clan from Monday, and you choose what the stores pay for.' : won !== null ? `${nameOf(c, won)} leads the clan from Monday.${out ? ' Your influence counts again on Monday.' : ''}` : foe !== null ? `${next!.round ? `${ROUNDS[next!.round]} against ${nameOf(c, foe)}.` : `Beat ${nameOf(c, foe)} to enter the cup.`} Power ${num(squadFor(c, foe, entries().length).power)}, yours ${num(squadPower())}.` : ''}</p>${foe !== null ? `<button class="btn primary big" id="cl-fight">Fight ${esc(nameOf(c, foe))}<small>${last ? 'The cup ends tonight' : 'Leaving the fight counts as a loss'}</small></button>` : ''}${treeHTML(b, m)}</div></section>`;
+  return `<section class="cl-main" aria-label="The clan’s cup"><div class="cl-cup"><h2>The clan’s cup</h2><p class="cl-low1">${won === -1 ? 'You lead the clan from Monday, and you choose what the stores pay for.' : won !== null ? `${nameOf(c, won)} leads the clan from Monday.${out ? ' Your influence counts again on Monday.' : ''}` : foe !== null ? `${next!.round ? `${ROUNDS[next!.round]} against ${nameOf(c, foe)}.` : `Beat ${nameOf(c, foe)} to enter the cup.`} Power ${num(squadFor(c, foe).power)}, yours ${num(ringPower())}.` : ''}</p>${foe !== null ? `<button class="btn primary big" id="cl-fight">Fight ${esc(nameOf(c, foe))}<small>${last ? 'The cup ends tonight' : 'Leaving the fight counts as a loss'}</small></button>` : ''}${treeHTML(b, m)}</div></section>`;
 }
 /** The tree of the cup. Seats not known yet are -9. */
 export function treeHTML(b: Board, m: Match[]) {
@@ -154,7 +154,7 @@ export const giftCost = () => 50 + 10 * Math.min(45, G.level());
 export const nineHTML = (b: Board) => `<section class="cl-box"><h3>Influence this week</h3><p>${b.day >= CUP_DAY ? 'The seats of the cup were set on Friday morning.' : 'On Friday it sets the seats of the cup. The first seven skip the first round.'}</p>
     <ol class="cl-nine">${b.list.map((x, n) => `<li class="${x.i === -1 ? 'me' : ''}"><em>${n + 1}</em><i>${b.face(x.i)}</i><b>${esc(b.name(x.i))}${x.i === b.chief ? '<small>Chief</small>' : ''}${b.human && !b.human(x.i) ? '<small class="bot">Led by the game</small>' : ''}</b><span>${num(x.inf)}</span></li>`).join('')}</ol></section>`;
 /** The parts of the explanation both kinds of clan share. */
-export const howRows = (id: ClanId, cupText: string, hours = '') => `<dt>Monday to Thursday</dt><dd>Strike the boss three times a day. Every strike brings influence, a hard one brings more.</dd>
+export const howRows = (id: ClanId, cupText: string, hours = '') => `<dt>Monday to Thursday</dt><dd>Strike the boss three times a day. Every strike brings influence, a hard one brings more. The boss shakes off a hold in half the time.</dd>
     <dt>Friday to Sunday</dt><dd>${cupText}${hours}</dd>
     <dt>Every day</dt><dd>Rifts bring up to ${RIFT_CAP(id)} influence, a gift to the stores brings ${giftWorth(id)}, a win in the cup ${CUP_INF}.</dd>
     <dt>${CLANS[id].name}</dt><dd>${CLANS[id].trait}</dd>`;
@@ -179,7 +179,7 @@ export function bindClan(app: HTMLElement) {
   on('#cl-strike', () => { if (!fighting) void strike(c); }); on('#cl-fight', () => { if (!fighting) void cupFight(c); });
 }
 async function strike(c: ClanState) {
-  clan(); if (c.strikes >= STRIKES || dayNow(c) >= STRIKE_DAYS || worn(c) >= 1) return G.render(); const us = entries(), b = bossOf(c.week), max = Math.round(bossSize(c.id, c.week) * c.usual), left = Math.max(1, Math.round(max * (1 - worn(c)))), week = c.week;
+  clan(); if (c.strikes >= STRIKES || dayNow(c) >= STRIKE_DAYS || worn(c) >= 1) return G.render(); const us = ring(), b = bossOf(c.week), max = Math.round(bossSize(c.id, c.week) * c.usual), left = Math.max(1, Math.round(max * (1 - worn(c)))), week = c.week;
   const base = strikeInf(c.id, 0, 1); c.strikes++; c.inf += base; G.save(); fighting = true; let inf = base, dealt = 0, k = workOn('drums') ? 1.1 : 1; const before = worn(c); // the strike is spent as it begins
   await battle5(us, { name: b.name, pic: b.pic, power: bossPower(c.pow, us.length), max, left, limit: STRIKE_SECONDS }, { giveUp: 'The strike is spent, and what your squad has done so far counts.',
     over: (won, _l, d) => { fighting = false; dealt = Math.round(d * k); if (c.week !== week) return; inf = strikeInf(c.id, dealt, c.usual); c.inf += inf - base; const missing = bossSize(c.id, week) * (1 - worn(c)); c.dmg += won ? missing + 1e-6 : Math.min(2, dealt / c.usual); G.save(); } });
@@ -197,7 +197,7 @@ export function strikeResult(name: string, r: { dealt: number; inf: number; drum
 }
 async function cupFight(c: ClanState) {
   clan(); if (!c.seats) return G.render();
-  const next = nextOf(cup(c.id, c.week, c.seats!, c.cup)) as Match | undefined; if (!next) return; const foe = next.a === -1 ? next.b : next.a, us = entries(), them = squadFor(c, foe, us.length); let laurels = 0;
+  const next = nextOf(cup(c.id, c.week, c.seats!, c.cup)) as Match | undefined; if (!next) return; const foe = next.a === -1 ? next.b : next.a, us = ring(), them = squadFor(c, foe); let laurels = 0;
   c.open = true; G.save(); fighting = true; // leaving the page now counts as a loss
   const out = await battle5(us, them, { giveUp: 'Giving up ends your cup this week.', over: won => { fighting = false; delete c.open; c.cup += won ? 'w' : 'l'; if (won) { laurels = CUP_PAY[next.round]; G.S.laurels = (G.S.laurels ?? 0) + laurels; c.inf += CUP_INF; } G.save(); } });
   track('clan_cup', { round: next.round, won: out.won }); G.render(); const chiefNow = out.won && next.round === 3;

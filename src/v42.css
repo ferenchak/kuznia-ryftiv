@@ -51,3 +51,5 @@
 .wy-tag .g17-pips { flex: none; }
 /* two rifts side by side leave the same little room */
 @media (max-width: 700px) { .ec-what .wy-tag span:not(.g17-pips) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+.sk li p.sk-ring { margin-top: 6px; padding-top: 6px; border-top: 1px solid #2b3547; } .sk li p.sk-ring b { display: block; font-size: 14px; color: #f2d79a; }
+@media (max-width: 480px) { .sk li.sk-super { grid-template-columns: 44px minmax(0, 1fr); } .sk li.sk-super .sp-try { grid-column: 2; justify-self: start; } }

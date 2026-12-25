@@ -625,7 +625,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       // v18: at most 8 foes come in at once (a 22-foe wave merged into one mass on a phone); the rest follow as more waves
       // of the same foes, so the room's total threat stays the same.
       waves = rest || treasure || EN ? [] : split8(roomWaves());
-      if (o.duel) { waves = []; enterRival(); } else if (o.trial) { waves = []; P.spT = 0.8; if (h.sp.kind === 'heal' || /heal/i.test(h.sp.text)) P.hp = P.max * 0.5; trialWave(); } else if (waves.length) spawnWave(waves.shift()!);
+      if (o.duel) { waves = []; enterRival(); } else if (o.trial) { waves = []; P.spT = 0.8; if (h.sp.kind === 'heal' || h.sp.heal) P.hp = P.max * 0.5; trialWave(); } else if (waves.length) spawnWave(waves.shift()!);
       flameDoor(); if (o.duel || (!waves.length && !isBigRoom())) snd.music(false);
       if (rest) plate(SPOT.x, SPOT.y - 190, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
       if (treasure) plate(SPOT.x, SPOT.y - 165, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
@@ -1141,7 +1141,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         case 'fan': if (look.prop === 'frost' || D!.hid === 'lira') { for (let i = 0; i < 5; i++) { const x = clamp(P.x + (i ? (rnd() - 0.5) * 260 : 0), 80, WW - 80), y = clamp(P.y + (i ? (rnd() - 0.5) * 240 : 0), ROOM_TOP + 60, WH - 70), w = 0.7 + i * 0.12; haz.push({ x, y, r: 78, t: w, t0: w, dmg: A * 1.5, k: 'blast' }); pfx.fall({ x, y }, look, 110, w); } break; }
           for (let i = 0, n = Math.min(9, s.n ?? 8); i < n; i++) { const b = a + (i - (n - 1) / 2) * 0.22; shots.push({ foe: true, pow: look.prop, x: e.x, y: e.y, h: 44, h0: 44, vx: Math.cos(b) * 400, vy: Math.sin(b) * 400, dmg: A, r: 13, life: 1.8, life0: 1.8, hit: new Set(), col: RCOL }); } break;
         case 'cone': shots.push({ foe: true, pow: look.prop, pierce: 9, x: e.x, y: e.y, h: 44, h0: 44, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, dmg: A * 1.9, r: look.prop === 'mill' ? 40 : 26, life: 1.3, life0: 1.3, hit: new Set(), col: RCOL }); break;
-        case 'zone': { const zn: Zone = { foe: true, on: /aura|near you/i.test(s.text), x: P.x, y: P.y, r: Math.min(130, Math.max(100, R)), dps: A * 0.9, t: 5, t0: 5, col: RCOL }; zones.push(zn); zoneLook(pfx, zn, s, D!.hid, ROSE); break; }
+        case 'zone': { const zn: Zone = { foe: true, on: !!s.near, x: P.x, y: P.y, r: Math.min(130, Math.max(100, R)), dps: A * 0.9, t: 5, t0: 5, col: RCOL }; zones.push(zn); zoneLook(pfx, zn, s, D!.hid, ROSE); break; }
         case 'summon': for (let i = 0; i < Math.min(2, s.n ?? 1); i++) { const kid = D!.cls === 'medic' ? 'imp' : D!.cls === 'scout' ? 'spider' : 'hound', n0 = enemies.length; spawn(kid, e.x + (i ? 60 : -60), e.y + 30); if (enemies.length > n0) { const q = enemies[enemies.length - 1]; q.hp = q.max = e.max * 0.08; q.d = { ...q.d, dmg: A * 0.5 / Math.max(0.1, depthDmg) }; q.emerge = 0.4; q.hold = 0.4; } } break;
         case 'shield': if (s.t) RV.shieldT = Math.min(3.2, s.t); else RV.hits = Math.min(4, s.v); break;
         case 'heal': e.hp = Math.min(e.max, e.hp + e.max * s.v * 0.5); break;
@@ -1232,10 +1232,10 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           break;
         }
         case 'cone': for (const [da, k] of M ? [[0, 1], [-0.34, 0.6], [0.34, 0.6]] : [[0, 1]]) shots.push({ pow: look.prop, x: P.x, y: P.y, h: 44, h0: 44, vx: Math.cos(aim + da) * (look.prop === 'mill' ? 620 : 1100), vy: Math.sin(aim + da) * (look.prop === 'mill' ? 620 : 1100), dmg: A * sp.v * k, r: look.prop === 'mill' ? 46 : 30, life: look.prop === 'mill' ? 1 : 0.6, life0: look.prop === 'mill' ? 1 : 0.6, pierce: 99, hit: new Set(), col: hids }); shakeIt(4); break;
-        case 'zone': { const near = /aura|near you/i.test(sp.text); const zn: Zone = { t0: sp.t ?? 6, x: P.x, y: P.y, r, dps: A * sp.v, t: sp.t ?? 6, slow: small ? 0 : 0.3, on: near, col: hids }; zones.push(zn); zoneLook(pfx, zn, sp, h.hid); if (h.hid === 'marta') enemies.filter(e => !e.dead).sort((a, b) => dist2(a, P) - dist2(b, P)).slice(0, 5).forEach(e => { e.link = sp.t ?? 6; }); if (small) P.buffK = 'trail', P.buffT = sp.t ?? 6; break; }
+        case 'zone': { const near = !!sp.near; const zn: Zone = { t0: sp.t ?? 6, x: P.x, y: P.y, r, dps: A * sp.v, t: sp.t ?? 6, slow: small ? 0 : 0.3, on: near, col: hids }; zones.push(zn); zoneLook(pfx, zn, sp, h.hid); if (h.hid === 'marta') enemies.filter(e => !e.dead).sort((a, b) => dist2(a, P) - dist2(b, P)).slice(0, 5).forEach(e => { e.link = sp.t ?? 6; }); if (small) P.buffK = 'trail', P.buffT = sp.t ?? 6; break; }
         case 'control': for (const e of enemies) if (dist2(e, P) < r * r) { if (sp.v >= 1) e.stun = Math.max(e.stun, sp.t ?? 2); else e.slow = Math.max(e.slow, sp.t ?? 3); }
           if (M) for (const e of [...enemies]) if (!e.dead && dist2(e, P) < r * r) hit(e, A * 1.2, { col: hids });
-          if (/heal/i.test(sp.text)) { P.hp = Math.min(P.max, P.hp + P.max * 0.25); pfx.rise(P, { prop: 'leaf', hue: 0x3fe08a }); }
+          if (sp.heal) { P.hp = Math.min(P.max, P.hp + P.max * 0.25); pfx.rise(P, { prop: 'leaf', hue: 0x3fe08a }); }
           addFx(P.x, P.y, Math.min(r, 700), hids, 0.6, true); break;
         case 'summon': for (let i = 0; i < (sp.n ?? 1); i++) { const a = i / (sp.n ?? 1) * 6.283 + 0.6; allies.push({ x: P.x + Math.cos(a) * 60, y: P.y + Math.sin(a) * 60, fx: Math.cos(a), fy: Math.sin(a), ph: 0, age: 0, since: 9, t: (sp.t ?? 10) * (h.sp.passive.includes('Summons') ? 1.3 : 1), a: i * 2.1, dmg: A * sp.v, cd: 0.3, kind: h.hid === 'iryna' ? 'blade' : h.cls === 'medic' ? 'bee' : h.cls === 'scout' ? 'drone' : 'wolf' }); addFx(P.x + Math.cos(a) * 60, P.y + Math.sin(a) * 60, 50, hids, 0.4, true); } break;
         case 'shield': if (sp.t) P.shieldT = sp.t; else P.shieldHits = sp.v; shieldEnds = M; break;
