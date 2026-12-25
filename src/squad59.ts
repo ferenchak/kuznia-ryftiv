@@ -24,15 +24,17 @@ import { nextSeat, seated, tooMany } from './calling';
 import { openPyre } from './pyre';
 import { fmtLeft } from './econ';
 import { oreFor, STOKE, stoke, stokesLeft } from './econ55';
+import { bindRoad, callMark, roadBox } from './lands65';
 import './squad59.css';
 
 let sel = '';
+export const lookAtMarshal = (id: string) => { sel = id; };
 const num = (n: number) => n.toLocaleString('en');
 const away = (h: CHero) => G.onExped(h.id) ? ', on a raid now' : '';
 
 export function squadHTML(): string {
   const l = five(); if (!l.length) return ''; const h = l.find(x => x.id === sel) ?? l[0]; sel = h.id;
-  const spot = (i: number) => { const x = l[i]; return x ? `<button class="sq-p p${i}" id="sq-${i}" data-m="${esc(x.id)}" aria-pressed="${x === h}" style="--tc:${TIER_COLOR[x.rarity]}" aria-label="${i < 2 ? 'Front row' : 'Back row'}: ${esc(shortName(x.name))}, ${TIER[x.rarity]} ${CLASSES[x.cls].name}, ${roleOf(x.cls).name.toLowerCase()}, level ${x.lvl ?? 1}, power ${G.heroPower(x)}${away(x)}"><span class="sq-ring" aria-hidden="true"></span>${castHTML(x, 'big', 'sq-cut')}<span class="sq-tag">${roleMark(x.cls)}<b>${esc(shortName(x.name))}</b><em>${num(G.heroPower(x))}</em></span></button>`
+  const spot = (i: number) => { const x = l[i]; return x ? `<button class="sq-p p${i}" id="sq-${i}" data-m="${esc(x.id)}" aria-pressed="${x === h}" style="--tc:${TIER_COLOR[x.rarity]}" aria-label="${i < 2 ? 'Front row' : 'Back row'}: ${esc(shortName(x.name))}, ${TIER[x.rarity]} ${CLASSES[x.cls].name}, ${roleOf(x.cls).name.toLowerCase()}, level ${x.lvl ?? 1}, power ${G.heroPower(x)}${away(x)}"><span class="sq-ring" aria-hidden="true"></span>${castHTML(x, 'big', 'sq-cut')}<span class="sq-tag">${roleMark(x.cls)}<b>${esc(shortName(x.name))}</b><em>${num(G.heroPower(x))}</em>${callMark(x)}</span></button>`
     : i === l.length && i < room() ? `<button class="sq-p p${i} free" id="sq-${i}" data-free="${i}"><span class="sq-ring" aria-hidden="true"></span><span class="sq-plus" aria-hidden="true"></span><span class="sq-tag"><b>Free place</b></span></button>` : `<span class="sq-p p${i} shut" aria-hidden="true"><span class="sq-ring"></span></span>`; };
   return `<section class="sq59" aria-label="Your squad">
     <div class="sq-stage"><div class="sq-room" aria-hidden="true"><picture><source media="(orientation: landscape) and (max-height: 500px)" srcset="${roomSrc('heroes', true)}"><img src="${roomSrc('heroes', false)}" alt="" decoding="sync"></picture></div>
@@ -48,12 +50,13 @@ function panel(h: CHero, n: number, at: number): string {
     ${n > 2 || inRow(h.cls, at) ? `<p class="sq-row ${inRow(h.cls, at) ? '' : 'off'}">${roleMark(h.cls)}${rowText(h.cls, at)}</p>` : ''}
     ${restBox(h)}
     <div class="sq-do"><button class="btn" data-sq="card">Develop</button><button class="btn" data-sq="gear">Gear</button><button class="btn" data-sq="swap">${n > 1 || G.S.heroes.length > 1 ? 'Change' : 'Order'}</button></div>
-    <div class="sq-bar"><h3>${lv ? 'Barracks' : 'Build the barracks'}</h3>
+    ${callMark(h) ? roadBox(h) : ''}<div class="sq-bar"><h3>${lv ? 'Barracks' : 'Build the barracks'}</h3>
       <div class="sq-men" role="img" aria-label="${t.name}, level ${lv} of ${GUARD_MAX}">${Array.from({ length: GUARD_MAX }, (_, i) => `<i class="${i < lv ? 'on' : ''}${GRADES.includes(i + 1) ? ' g' : ''}">${classMark(h.cls, '')}</i>`).join('')}</div>
       <p class="sq-does"><b>${t.name}.</b> ${lv ? `${doesText(h.cls, g)} They add ${lv * GUARD_POWER} power.` : `Build to get ${GUARD_POWER} power and this: ${doesText(h.cls, g)}`}</p>
       ${job ? `<p class="sq-next">Level ${c.next} is in training and stands ready in <b id="sq-left">${fmtLeft(job.ends - Date.now())}</b>.</p>${stokesLeft() ? `<button class="btn" data-sq="stoke" ${oreFor(STOKE.ore) ? '' : 'aria-disabled="true"'}>Burn ore worth ${STOKE.ore}<small>30 minutes sooner, ${stokesLeft()} left today</small></button>` : ''}`
         : c.why === 'max' ? '<p class="sq-next">The barracks is full: all ten stand with this Marshal.</p>' : `${lv ? `<p class="sq-next">The next level adds ${GUARD_POWER} power${next === c.next ? ` and this: ${doesText(h.cls, g + 1)}` : '.'}</p>` : ''}
-      <button class="btn primary big" data-sq="guard" ${c.why && c.why !== 'hall' ? 'aria-disabled="true"' : ''}>${c.why === 'hall' ? 'Go to the Hall of Oaths' : lv ? `Raise to level ${c.next}` : 'Build'}<small class="sq-cost"><span><i class="coin"></i>${num(c.cost.gold)}</span><span><i class="dust"></i>${num(c.cost.dust)}</span>${ore ? `<span><i class="sq-ore" style="--c:${el.color}"></i>${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${el.name.toLowerCase()}</span>` : ''}</small></button>${lack ? `<p class="sq-lack">${lack}</p>` : ''}`}</div>`;
+      <button class="btn primary big" data-sq="guard" ${c.why && c.why !== 'hall' ? 'aria-disabled="true"' : ''}>${c.why === 'hall' ? 'Go to the Hall of Oaths' : lv ? `Raise to level ${c.next}` : 'Build'}<small class="sq-cost"><span><i class="coin"></i>${num(c.cost.gold)}</span><span><i class="dust"></i>${num(c.cost.dust)}</span>${ore ? `<span><i class="sq-ore" style="--c:${el.color}"></i>${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${el.name.toLowerCase()}</span>` : ''}</small></button>${lack ? `<p class="sq-lack">${lack}</p>` : ''}`}</div>
+    ${callMark(h) ? '' : roadBox(h)}`;
 }
 /** Who stands in this place: the four others change places with the one here, anyone from the bench takes it over. */
 function choose(at: number) {
@@ -73,7 +76,7 @@ export function bindSquad(app: HTMLElement, on: { card(id: string): void; gear(i
   root.querySelectorAll<HTMLButtonElement>('[data-free]').forEach(b => b.onclick = () => { sfx('tap'); choose(+b.dataset.free!); });
   const act = (k: string, f: (h: CHero) => void) => root.querySelector<HTMLButtonElement>(`[data-sq="${k}"]`)?.addEventListener('click', () => { const h = me(); if (h) f(h); });
   act('card', h => on.card(h.id)); act('gear', h => on.gear(h.id)); act('order', () => { if (arrange()) { sfx('good'); G.toast('Tanks stand in front, the others behind.', 'ok'); G.render(); } }); act('swap', h => { sfx('tap'); choose(five().indexOf(h)); });
-  act('pyre', () => { sfx('tap'); openPyre(); }); bindRest(root, () => G.render());
+  act('pyre', () => { sfx('tap'); openPyre(); }); bindRest(root, () => G.render()); bindRoad(root, me(), () => G.render());
   act('stoke', h => { const j = drilling(h); if (!j || !stoke(j, TROOPS[h.cls].ore)) { sfx('bad'); if (j && !oreFor(STOKE.ore)) G.toast('There is not enough ore to burn. Runs and raids bring more.', 'warn'); return; } G.save(); sfx('hit'); track('works_stoked', { building: 'barracks', left: stokesLeft() }); G.render(); });
   // the time that is left moves on by itself, and the page turns once when the soldiers are ready
   const left = root.querySelector<HTMLElement>('#sq-left'); if (left) { const t = setInterval(() => { if (!left.isConnected) { clearInterval(t); return; } const h = me(), j = h && drilling(h); if (j) left.textContent = fmtLeft(j.ends - Date.now()); else { clearInterval(t); G.render(); } }, 5000); }

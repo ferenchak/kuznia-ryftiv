@@ -46,3 +46,5 @@
 .land60 { margin: 10px 0 14px; } .land60 h3 { margin: 0 0 4px; font: 700 20px/1.2 var(--display, Almendra), serif; color: #fff3d8; } .land60 p { margin: 0 0 6px; max-width: 62ch; font: 400 15px/1.5 var(--ui); color: #cfd5e6; }
 /* v60: the steps of a stat give way where a column is narrow: the bar under the name shows them too */
 .hc16-up { container-type: inline-size; } @container (max-width: 460px) { .hu-row.c .hu-name { white-space: nowrap; } .hu-row.c .hu-name > small { display: none; } }
+/* v65: a Marshal's road home stands after the soldiers; when something on it is done it comes first */
+@media (max-width: 899px) and (orientation: portrait) { .sq-side > .road65 { order: 3; } .sq-side > .road65.due { order: 1; } }

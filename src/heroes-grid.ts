@@ -28,6 +28,7 @@ import { keepPicture } from './rooms47';
 import { speak } from './voices';
 import { castHTML, lookCss, paintCasts } from './cast';
 import { landHTML } from './marshals60';
+import { bindRoad, roadBox } from './lands65';
 import { sealSVG } from './seal';
 import { bindSeal, bindTen, fullName, hall53, numberHTML, personHTML, tenHTML } from './ten';
 import { flamesOf } from './flames';
@@ -35,7 +36,7 @@ const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Par
 import { payWith } from './calling';
 import { shardsText } from './keys62';
 import { hireSheet } from './hire';
-import { bindSquad, squadHTML } from './squad59';
+import { bindSquad, lookAtMarshal, squadHTML } from './squad59';
 import { openPost, postCard, postLine } from './posts';
 
 // Hero upgrades (upgrades.ts, the economy engineer's file) are optional at build time; if the file exports
@@ -178,6 +179,7 @@ function heroCard(h: CHero) {
       <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b> ${kinClass(h.hid, c.name).toLowerCase()}, power <b>${G.heroPower(h)}</b>${sq ? ', one of your five Marshals' : ''}${away ? ', away now' : ''}</p>
       ${roleLine(h.cls)}
       ${landHTML(h.hid, def?.line)}
+      ${roadBox(h)}
       <div class="hc16-lv"><span>Level <b>${l}</b> of ${Math.max(l, cap)}<small>+${G.growOf(h)} power a level</small></span>
         ${l >= cap ? `<button class="btn sm" data-act="hall">${S.bld?.hall ? 'Upgrade the Hall' : 'Build the Hall'}</button>`
           : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold.toLocaleString('en')} <i class="dust"></i>${cost.dust.toLocaleString('en')}</small></button>${many && many.n > 1 ? `<button class="btn sm ghost hc-many" data-act="many">Up to ${l + many.n} <small><i class="coin"></i>${many.gold.toLocaleString('en')} <i class="dust"></i>${many.dust.toLocaleString('en')}</small></button>` : ''}`}</div>
@@ -206,6 +208,7 @@ export function openHero(id: string) {
     act('hall', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.buildingSheet('hall'), 240); });
     act('run', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.runHero(h.id), 240); });
     m.querySelector<HTMLButtonElement>('[data-try]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.tryPower(h.id); });
+    bindRoad(m, h, () => G.render(), () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
     paintCasts(m); bindSeal(m); bindRaise(m, h); bindTies(m); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
     act('say', () => { sfx('tap'); speak(m.querySelector<HTMLElement>('.hc16-stage')!, h, m.querySelector<HTMLElement>('.hc16-art')); });
     act('gear', () => { F.seg = 'gear'; G.S.flags.gearHero = h.id; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.render(), 240); });
@@ -271,3 +274,4 @@ export function bindHeroes(app: HTMLElement) {
   app.querySelectorAll<HTMLButtonElement>('.gr [data-slot]').forEach(b => b.onclick = () => { sfx('tap'); G.gearPicker('', b.dataset.slot!); });
 }
 export const showInventory = () => { F.seg = 'inv'; };
+export const showSquad = (id?: string) => { F.seg = 'squad'; if (id) lookAtMarshal(id); };

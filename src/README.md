@@ -163,3 +163,9 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - `clan60.ts` `squadOf()`: commanders bring the same roles.
 - `data.ts` `POWERS`: texts say what happens and when to use it. The code reads the flags `heal` and `near`, never the words.
 - The duel of one against one is gone from the arena. Its code in `rift.ts` (option `duel`) has no caller any more and can be taken out.
+
+## v65: the roads home
+- `tales65.ts`: the rules. Each of the forty has three things to do while one of the five Marshals, then a land to join for gold and Minisol (`joinCost`). A joined land gives `LAND_POWER` to every hero of that name and 1% more gold from runs. Saved in `S.roads65` by hero, not by number.
+- `talewords65.ts`: the forty tales, each `[kind, how many, why]` three times and an ending. Kinds are counted in `roadStep()` calls: after a run (`main.ts`), a paid arena win (`ARENA.won`) and a raid that is home (`raids57.ts`). `men` and `lvl` are read from the hero.
+- `lands65.ts` + `lands65.css`: the box on the Squad page and the hero card, and the map of the Marches. The forty pieces come from `art-src/lands65/pieces.py`; piece number = place in `HEROES`.
+- `sim.mjs v62 flow` counts it (`no65` leaves it out): four or five lands in sixty days, building pace unchanged. `tests/road65.test.mjs` keeps the join price equal to the simulation. The Gear chest of the third step is not in the simulation.

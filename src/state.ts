@@ -16,6 +16,7 @@ export interface Raid { /** v55: the share it pays */ pay?: number; /** v42: by 
 export interface Listing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
 export interface State extends EconState {
   /** v59 (five59.ts): the five Marshals in their order, and heroes sent off the squad by hand */ five?: string[]; off5?: string[];
+  /** v65 (tales65.ts): how far each hero's road home has come, by hero */ roads65?: Record<string, import('./tales65').Road65>;
   /** v53: the book of ash (graves.ts) */ graves?: import('./graves').Grave[];
   /** v53 (night.ts): beats of the night this guild let go: beat, who it was, who carries it */ quiet?: [number, string, string][]; /** beats whose heroes went back to the floor they stood on */ back?: number[];
   /** v53 (tale.ts): letters, trust, marks on the road, the chronicle */ tale?: import('./tale').Tale;
