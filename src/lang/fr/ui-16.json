@@ -157,5 +157,7 @@
  "Read again": "Relire",
  "Read it. 5 Minisol for reaching the end": "À lire. 5 Minisol si vous allez au bout",
  "{0} of {1} open, {2} not finished yet": "{0} sur {1} ouverts, {2} pas encore terminés",
- "{0}. Finished. Read again": "{0}. Terminé. Relire"
+ "{0}. Finished. Read again": "{0}. Terminé. Relire",
+ ", away now": ", absent en ce moment",
+ ", one of your five Marshals, away now": ", l'un de vos cinq Maréchaux, absent en ce moment"
 }

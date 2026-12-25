@@ -157,5 +157,7 @@
  "Read again": "Прочитати ще раз",
  "Read it. 5 Minisol for reaching the end": "Прочитай. 5 Minisol, якщо дійдеш до кінця",
  "{0} of {1} open, {2} not finished yet": "Відкрито {0} з {1}, ще не завершено: {2}",
- "{0}. Finished. Read again": "{0}. Завершено. Прочитати ще раз"
+ "{0}. Finished. Read again": "{0}. Завершено. Прочитати ще раз",
+ ", away now": ", зараз у дорозі",
+ ", one of your five Marshals, away now": ", один із твоїх п'яти маршалів, зараз у дорозі"
 }
