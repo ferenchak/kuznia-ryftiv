@@ -21,14 +21,14 @@ const banner = (f: number) => `/img/v53/night-${f}.webp?v=1`;
 /** One sentence on the ten thousand: the world's if the record can be read, else only what this guild knows of itself. */
 export function countLine() {
   const w = worldNight(), mine = (S.quiet ?? []).length;
-  return w ? `<b>${num(w.left)} of ${num(BEATS)} still beat.</b> ${w.line}` : mine ? `Your guild has let ${mine === 1 ? 'one beat' : `${num(mine)} beats`} go quiet. The count of the whole world can not be read right now.` : '';
+  return w ? `<b>${num(w.left)} of ${num(BEATS)} still beat.</b> ${w.line}` : mine ? `You have let ${mine === 1 ? 'one beat' : `${num(mine)} beats`} go quiet. The count of the whole world can not be read right now.` : '';
 }
 export function nightSection() {
   const W = witnesses(), known = W.size, went = [...W.values()].flat().filter(w => w.hero && S.back?.includes(w.beat)).length, any = S.heroes.some(h => h.born);
   return `<section class="nt53" aria-labelledby="nt53-h"><h2 id="nt53-h">The night the capital fell</h2>
     <p>It took one night. The Rift's heart beat ten thousand times, and every beat kept one person as they were at that moment. A hero with a number is one of those beats. Each has lived a life of their own since, with the beat asleep in them, until a Hero chest calls.</p>
     ${countLine() ? `<p class="nt-count">${countLine()}</p>` : ''}
-    <p class="nt-mine">${known ? `Your guild remembers ${known} of a hundred moments.${went ? ` ${went === 1 ? 'One of your heroes has' : `${num(went)} of your heroes have`} gone back to the place.` : ''}` : any ? '' : 'Your heroes are Founders: they live now and have no number. The ones who answer a Hero chest remember the night.'}</p>
+    <p class="nt-mine">${known ? `Your heroes remember ${known} of a hundred moments.${went ? ` ${went === 1 ? 'One of them has' : `${num(went)} of them have`} gone back to the place.` : ''}` : any ? '' : 'Your heroes are Founders: they live now and have no number. The ones who answer a Hero chest remember the night.'}</p>
     <ol class="nt-shaft">${NIGHT.map((f, i) => { const on = f.lines.map((_, p) => lamp(W.get((i + 1) * 10 + p))), k = on.filter(x => x !== 'off').length;
       return `<li><button type="button" data-night="${i + 1}" class="${k ? 'lit' : ''}" style="--k:${k}" aria-label="${f.name}, from ${timeAt(i * PER_FLOOR + 1)}. ${k} of ten moments remembered"><img src="${banner(i + 1)}" alt="" width="900" height="300" loading="lazy" decoding="async"><span class="nt-n"><b>${f.name}</b><small>${timeAt(i * PER_FLOOR + 1)}</small></span><span class="nt-lamps" aria-hidden="true">${on.map(x => `<i class="${x}"></i>`).join('')}</span></button></li>`; }).join('')}</ol>
     ${known ? '' : '<button type="button" class="btn nt-go" data-tab="chests">Go to the Temple</button>'}</section>`;
@@ -48,7 +48,7 @@ export function openNight(at: number) {
       const t = (q: number) => timeAt((f - 1) * PER_FLOOR + q * PER_MOMENT + 1);
       if (got[p]) { const w = [...got[p]!].sort((a, b) => a.beat - b.beat), hot = w.some(x => x.hero); rows.push(`<li class="${hot ? 'on' : 'ash'}"><time>${t(p)}</time><div><p class="nf-line">${F.lines[p]}</p>${w.slice(0, 4).map(who).join('')}${w.length > 4 ? `<p class="nf-ash">And ${w.length - 4} more.</p>` : ''}</div></li>`); continue; }
       let e = p; while (e < 9 && !got[e + 1]) e++;
-      rows.push(`<li class="off" style="--n:${e - p + 1}"><time>${t(p)}</time><p>${k ? `Nobody in your guild remembers ${e > p ? `the next ${WORDS[e - p + 1].toLowerCase()} moments` : 'this moment'}.` : 'Nobody in your guild was here. A hero drawn from the Temple may have been.'}</p></li>`); p = e;
+      rows.push(`<li class="off" style="--n:${e - p + 1}"><time>${t(p)}</time><p>${k ? `Nobody at your base remembers ${e > p ? `the next ${WORDS[e - p + 1].toLowerCase()} moments` : 'this moment'}.` : 'Nobody at your base was here. A hero drawn from the Temple may have been.'}</p></li>`); p = e;
     }
     return `${closeBtn()}<div class="nf-pic"><img src="${banner(f)}" alt="" width="900" height="300"></div><div class="sh16-body nf53"><h2>${F.name}</h2>
       <p class="nf-sum">${k === 10 ? `You know how the ${F.name} fell. All of it.` : `${WORDS[k]} of ten moments ${k === 1 ? 'is' : 'are'} remembered here.`}${ask ? ` Clear ${BACK_ROOMS} rooms of floor ${f} with ${esc(ask)}, and the place itself will be found.` : ''}</p><ol>${rows.join('')}</ol>

@@ -54,7 +54,7 @@ export function rivalSheet(id: RivalId) {
   const r = RIVALS[id], n = moodAt(trustOf(id));
   sheet('rv53', r.guild, `<div class="ec-body" style="--wx:${r.wax}"><div class="rv53-top">${sealOf(id, 84)}<p><b>${r.lead}</b>${r.who}</p></div>
     <blockquote class="rv53-say m${n}"><p>${r.say[n]}</p></blockquote>
-    <ol class="rv53-mood" aria-label="What they think of your guild">${MOOD.map((m, i) => `<li ${i === n ? 'class="on" aria-current="true"' : ''}>${m}</li>`).join('')}</ol>
+    <ol class="rv53-mood" aria-label="What they think of your base">${MOOD.map((m, i) => `<li ${i === n ? 'class="on" aria-current="true"' : ''}>${m}</li>`).join('')}</ol>
     <p class="ec-line">${n < 2 ? 'They will not walk with your raids.' : n > 2 ? 'They walk with your raids more often.' : 'Now and then they walk with your raids.'} What moves them: ${TURN[id]}.</p>
     <p class="ec-fine">This guild is run by the game for now.</p></div>`);
 }

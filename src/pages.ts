@@ -14,7 +14,7 @@ export const head = (_kicker: string, title: string, sub = '') => `<div class="v
 export function bookView() {
   const known = (r: typeof RECIPES[number]) => !!S.found[r.key] || S.scrolls.includes(r.key);
   const have = RECIPES.filter(known), left = RECIPES.filter(r => !known(r)).sort((a, b) => a.key.split('+').length - b.key.split('+').length);
-  return `${head('Guild record', `Book of Recipes <span class="count">${have.length} of ${RECIPES.length}</span>`)}
+  return `${head('Base record', `Book of Recipes <span class="count">${have.length} of ${RECIPES.length}</span>`)}
   ${have.length ? `<ul class="rb-have">${have.map(r => `<li><div class="rb-pic">${itemImg(r.icon)}</div><div><b>${r.name}</b><div class="rel">${(r.key.split('+') as El[]).map(e => `<span>${matImg(e)}<small>${ELEMENTS[e].name}</small></span>`).join('')}</div>
     <small>${S.found[r.key] ? S.found[r.key].by === 'You' ? 'You made it' : `First made by ${S.found[r.key].by}` : 'From a scroll, not made yet'}</small></div></li>`).join('')}</ul>` : ''}
   ${left.length ? `<h2 class="rb-h">Still to find</h2><p class="rb-p">Mix ores in the Forge that you have not tried together. Raids sometimes bring a scroll that shows a recipe.</p>
@@ -40,7 +40,7 @@ export function storyView(open: (id: string) => boolean) {
     ${nightSection()}
     ${notebookSection()}
     <h2 class="stp-h">Chapters</h2><p class="stp-sum">${reached.length} of ${CHAPTERS.length} open${said && said < reached.length ? `, ${said} not heard yet` : ''}</p>
-     <button type="button" class="btn ch53-open" data-chronicle>Read your guild's chronicle</button>
+     <button type="button" class="btn ch53-open" data-chronicle>Read your base's chronicle</button>
     <ul class="stp-grid">${CHAPTERS.filter(c => c.id !== lead?.id).map(c => open(c.id)
       ? `<li><button type="button" class="stp-t ${heard(c.id) ? 'heard' : ''}" data-story="${c.id}" aria-label="${c.title}. ${heard(c.id) ? 'Heard. Listen again' : 'Listen'}, ${storyLength(c.id)}"><span class="stp-pic"><img src="${storyPoster(c.id)}" alt="" width="640" height="360" loading="lazy" decoding="async">${heard(c.id) ? `<i>${svg('<path d="M5 12l5 5 9-10"/>', 15)}</i>` : `<em class="stp-gem">${glassIcon(16)}5</em>`}</span><b>${c.title}</b></button></li>`
       : `<li><div class="stp-t lk"><span class="stp-pic">${svg(ICON.lock, 22)}</span><b>${c.title}</b><small>Opens when you ${c.unlock}</small></div></li>`).join('')}</ul>
@@ -49,9 +49,9 @@ export function storyView(open: (id: string) => boolean) {
 }
 
 const FAQ_GROUPS: [string, string[]][] = [
-  ['Play', ['What is Riftforge?', 'What is the Rift?', 'What changes every day?', 'How do duels work?', 'What are Laurels?', 'How do I use a superpower well?', 'How do raids work?', 'Can I play on my phone?', 'Is my progress saved?']],
+  ['Play', ['What is Riftforge?', 'What is the Rift?', 'What changes every day?', 'How do arena fights work?', 'What are Laurels?', 'How do I use a superpower well?', 'How do raids work?', 'Can I play on my phone?', 'Is my progress saved?']],
   ['Heroes and gear', ['What are heroes for?', 'How many heroes can I have?', 'Why are there exactly ten thousand?', 'What is a hero\'s rarity for?', 'What is the Pyre?', 'What is standing?', 'What do weapons do?', 'What are relics?', 'What is inside a chest?']],
-  ['Guild and season', ['What do guilds fight for?', 'What is Minisol?', 'What is gold for?']]];
+  ['Base and season', ['What do guilds fight for?', 'What is Minisol?', 'What is gold for?']]];
 const ASKED = new Set(FAQ_GROUPS.flatMap(g => g[1])); FAQ_GROUPS.push(['Keys and money', FAQ.map(f => f[0]).filter(q => !ASKED.has(q))]); // a new question is never lost
 export function faqView() {
   return `${head('Help', 'Questions')}<nav class="faq-go" aria-label="Topics">${FAQ_GROUPS.map(([t], i) => `<a href="#faq-${i}" data-faq="${i}">${t}</a>`).join('')}</nav><div class="faq51">${FAQ_GROUPS.map(([t, n], i) => `<section class="faq" id="faq-${i}" tabindex="-1"><h2>${t}</h2>${FAQ.filter(([q]) => n.includes(q)).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>`).join('')}</div>`;

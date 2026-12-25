@@ -12,7 +12,7 @@ import { shortAddr } from './wallet';
 
 export const level = () => Math.floor(Math.sqrt((S.xp ?? 0) / 40)) + 1;
 export const levelProgress = () => { const l = level(), a = (l - 1) ** 2 * 40, b = l ** 2 * 40; return ((S.xp ?? 0) - a) / (b - a); };
-export const guildName = () => esc(asIs(S.guild ?? '') || (S.wallet ? `Guild ${S.wallet.slice(0, 4)}` : 'Your guild'));
+export const guildName = () => esc(asIs(S.guild ?? '') || (S.wallet ? `Base ${S.wallet.slice(0, 4)}` : 'Your base'));
 export const playerName = () => (S.wallet ? shortAddr(S.wallet) : 'You');
 // Worth of a hero card in guild gold, by tier. Shown as collection value, used later by the market.
 export const TIER_VALUE = [20, 60, 180, 600, 2500];
@@ -41,16 +41,16 @@ export function profileView(lead?: Hero) {
   const best = S.heroes.reduce<number>((a, h) => Math.max(a, h.rarity), 0) as Tier;
   const owned = new Set(S.heroes.map(h => h.hid)).size;
   const stat = (n: string | number, l: string) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`;
-  return `${head('Your guild', guildName())}
+  return `${head('Your base', guildName())}
   <section class="profile">
     ${settingsView()}
     <div class="set-row" role="group" aria-label="More"><button class="btn ghost" data-tab="book">Recipes</button><button class="btn ghost" data-tab="faq">Help</button></div>
     <div class="box ident">
       <div class="id-top"><span class="pc-ava big fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(lead)}<b>${level()}</b></span>
-        <div class="id-name"><label class="rename"><span class="sr">Guild name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
-          <p class="id-lv">Guild level ${level()}<span>${(S.xp ?? 0).toLocaleString('en')} XP</span></p><div class="xpbar"><i style="width:${levelProgress() * 100}%"></i></div></div>
+        <div class="id-name"><label class="rename"><span class="sr">Base name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
+          <p class="id-lv">Base level ${level()}<span>${(S.xp ?? 0).toLocaleString('en')} XP</span></p><div class="xpbar"><i style="width:${levelProgress() * 100}%"></i></div></div>
         <span class="crest-big" style="--cc:${CREST_COL[crest()[1]]}">${svg(CRESTS[crest()[0]], 30)}</span></div>
-      <p class="muted">Each guild level brings a gift and a Guild key. Squad power, the sum of your three strongest heroes, opens farther rifts.</p>
+      <p class="muted">Each base level brings a gift and a key. Squad power is the sum of your five Marshals.</p>
       <h3>Portrait</h3>
       <div class="ava-grid heroes">${[...new Map([...S.heroes].sort((a, b) => +(S.avatar === 'h:' + a.id) - +(S.avatar === 'h:' + b.id)).map(h => [h.hid ?? h.cls, h])).values()].map(h => `<button class="ava-pick t${h.rarity} ${S.avatar === 'h:' + h.id ? 'on' : ''}" data-ava="h:${h.id}" aria-label="${h.name}" aria-pressed="${S.avatar === 'h:' + h.id}">${heroFace(h)}</button>`).join('')}</div>
       <h3>Frame</h3>

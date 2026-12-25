@@ -35,11 +35,11 @@ function g() { const S = cx().S(); const x = (S.gifts ??= {}); if (x.lv === unde
 /** Everything on the gift list right now, ready ones first. */
 export function gifts(): Gift[] {
   const G = g(), d = cx().rollDay(), out: Gift[] = [];
-  out.push({ id: 'daily', title: `Guild gift, day ${d.streak}`, r: DAILY[(d.streak - 1) % 7], ready: !d.gift, claim: () => { d.gift = true; grant(DAILY[(d.streak - 1) % 7], 'daily'); track('daily_gift_claimed', { streak: d.streak }); } });
+  out.push({ id: 'daily', title: `Base gift, day ${d.streak}`, r: DAILY[(d.streak - 1) % 7], ready: !d.gift, claim: () => { d.gift = true; grant(DAILY[(d.streak - 1) % 7], 'daily'); track('daily_gift_claimed', { streak: d.streak }); } });
   const freeAt = (G.free ?? 0) + FREE_MS;
-  out.push({ id: 'free', title: 'Guild courier', r: freeGift(G.freeN ?? 0), ready: Date.now() >= freeAt, wait: Math.max(0, freeAt - Date.now()), claim: () => { grant(freeGift(G.freeN ?? 0), 'free'); G.free = Date.now(); G.freeN = (G.freeN ?? 0) + 1; track('free_gift_claimed'); } });
+  out.push({ id: 'free', title: 'Base courier', r: freeGift(G.freeN ?? 0), ready: Date.now() >= freeAt, wait: Math.max(0, freeAt - Date.now()), claim: () => { grant(freeGift(G.freeN ?? 0), 'free'); G.free = Date.now(); G.freeN = (G.freeN ?? 0) + 1; track('free_gift_claimed'); } });
   // each level gift is its own entry: claiming a higher one first must not drop the lower ones
-  for (let l = G.lv! + 1; l <= cx().level(); l++) if (!G.got!.includes(`lv:${l}`)) out.push({ id: `lv:${l}`, title: `Guild level ${l}`, r: levelGift(l), ready: true, claim: () => { grant(levelGift(l), 'level'); G.got!.push(`lv:${l}`); track('level_gift_claimed', { level: l }); } });
+  for (let l = G.lv! + 1; l <= cx().level(); l++) if (!G.got!.includes(`lv:${l}`)) out.push({ id: `lv:${l}`, title: `Base level ${l}`, r: levelGift(l), ready: true, claim: () => { grant(levelGift(l), 'level'); G.got!.push(`lv:${l}`); track('level_gift_claimed', { level: l }); } });
   const hs = cx().holdState(), full = floorRooms(false);
   for (let fl = 1; fl <= Math.min(LAST_WORLD, hs.depth); fl++) if (((hs.rooms ?? {})[fl] ?? 0) >= full && !G.got!.includes(`fc:${fl}`))
     out.push({ id: `fc:${fl}`, title: `Floor ${fl} cleared`, r: clearGift(fl), ready: true, claim: () => { grant(clearGift(fl), 'floor'); G.got!.push(`fc:${fl}`); track('floor_gift_claimed', { depth: fl }); } });
@@ -49,7 +49,7 @@ export function gifts(): Gift[] {
 export const giftsReady = () => gifts().filter(x => x.ready).length;
 /** Energy waiting in ready gifts (the energy sheet offers it first). */
 export const giftEnergyReady = () => gifts().filter(x => x.ready && x.id !== 'tasks').reduce((a, x) => a + (x.r.energy ?? 0), 0);
-const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} dust`, r.energy && `+${r.energy} energy`, r.glass && `+${r.glass} Minisol`, r.key && `+${r.key} Guild ${r.key === 1 ? 'key' : 'keys'}`, r.ore && `+${r.ore} Rare ore`].filter(Boolean).join(', ');
+const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} dust`, r.energy && `+${r.energy} energy`, r.glass && `+${r.glass} Minisol`, r.key && `+${r.key} ${r.key === 1 ? 'key' : 'keys'}`, r.ore && `+${r.ore} Rare ore`].filter(Boolean).join(', ');
 
 // ---------- the gift sheet (v35) ----------
 // Three things from top to bottom: the purse (what you hold; every reward visibly lands in it), the week's road of seven
@@ -58,7 +58,7 @@ const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} d
 const DAY_IC: Record<keyof Reward, (s: number) => string> = {
   gold: () => '<i class="coin"></i>', dust: () => '<i class="dust"></i>', energy: s => boltIcon(s), glass: s => glassIcon(s),
   key: s => resIcon('key', s), ore: s => resIcon('ore', s) };
-const NAME: Record<keyof Reward, string> = { gold: 'gold', dust: 'Rift Dust', energy: 'energy', glass: 'Minisol', key: 'Guild key', ore: 'Rare ore' };
+const NAME: Record<keyof Reward, string> = { gold: 'gold', dust: 'Rift Dust', energy: 'energy', glass: 'Minisol', key: 'Key', ore: 'Rare ore' };
 const KEYS = ['gold', 'dust', 'energy', 'glass', 'key', 'ore'] as (keyof Reward)[];
 const had = (k: keyof Reward) => { const S = cx().S(); return k === 'gold' ? S.gold : k === 'dust' ? S.dust ?? 0 : k === 'energy' ? energy() : k === 'glass' ? S.glass ?? 0 : k === 'key' ? S.bkeys ?? 0 : Object.values(S.mats).reduce((a, b) => a + b, 0); };
 const count = (k: keyof Reward, n: number) => k === 'gold' && n < 1e5 ? Math.floor(n).toLocaleString('en') : fmtN(n);
@@ -68,7 +68,7 @@ const box = (big = false, open = false) => `<i class="gd-box${big ? ' big' : ''}
 const BEST = ['key', 'ore', 'glass', 'dust', 'gold', 'energy'] as (keyof Reward)[];
 const pip = (r: Reward) => { const k = BEST.find(x => r[x])!; return `<i class="gd-pip" data-k="${k}" aria-hidden="true">${DAY_IC[k](24)}</i>`; };
 const TICK = '<svg class="gd-tick" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2f8f63"/><path d="M6.5 12.5l3.6 3.6L17.5 8.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const why = (x: Gift) => x.id === 'free' ? (x.ready ? 'Comes every 4 hours' : 'On the way') : x.id === 'tasks' ? (x.ready ? 'All three done' : `Next: ${cx().nextTask().replace(/^./, c => c.toLowerCase())}`) : x.id.startsWith('lv:') ? 'For your guild level' : 'For the guardian you beat';
+const why = (x: Gift) => x.id === 'free' ? (x.ready ? 'Comes every 4 hours' : 'On the way') : x.id === 'tasks' ? (x.ready ? 'All three done' : `Next: ${cx().nextTask().replace(/^./, c => c.toLowerCase())}`) : x.id.startsWith('lv:') ? 'For your base level' : 'For the guardian you beat';
 
 export function giftSheet() {
   let look = 0; // the day whose contents are being read; 0 is the one that matters now
@@ -85,7 +85,7 @@ export function giftSheet() {
       <section class="gd-week" style="--at:${(next - 1) / 6}">
         <div class="gd-day${!d.gift && at === day ? ' now' : ''}"><span class="gd-stand">${box(at === 7, at < day || (at === day && d.gift))}</span><span class="gd-t"><b>${title}</b>${inside(DAILY[at - 1])}</span>${!d.gift && at === day ? '<button class="btn primary" data-gift="daily" aria-label="Open today\'s gift">Open</button>' : ''}</div>
         <ol class="gd-road" aria-label="A gift for every day in a row">${road}</ol>
-        <p class="gd-rule">${d.kept ? 'Yesterday is forgiven, and the road goes on. One missed day in seven never counts.' : day === 1 && !d.gift ? 'Come back every day. Day 7 holds a Guild key and 30 Minisol.' : over ? 'The week is done. A new road starts tomorrow.' : 'Day 7 holds a Guild key and 30 Minisol. One missed day in seven is forgiven.'}</p></section>
+        <p class="gd-rule">${d.kept ? 'Yesterday is forgiven, and the road goes on. One missed day in seven never counts.' : day === 1 && !d.gift ? 'Come back every day. Day 7 holds a key and 30 Minisol.' : over ? 'The week is done. A new road starts tomorrow.' : 'Day 7 holds a key and 30 Minisol. One missed day in seven is forgiven.'}</p></section>
       ${others.length ? `<ul class="gd-list" aria-label="Other gifts">${others.map(row).join('')}</ul>` : ''}
       ${ready.length > 1 ? `<div class="gd-foot"><button class="btn ${!d.gift && at === day ? '' : 'primary'} big" data-all>Open all ${ready.length}</button></div>` : !ready.length ? `<p class="gd-rule gd-none">All taken for now.</p>` : ''}</div>`;
   };

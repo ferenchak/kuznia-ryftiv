@@ -24,8 +24,8 @@ export interface PurseDeps {
 let D: PurseDeps; export const purseInit = (d: PurseDeps) => { D = d; };
 const isOpen = (t: string) => D.has(t) && D.open(t as never);
 
-const NAME: Record<Res, string> = { energy: 'Energy', gold: 'Gold', dust: 'Rift Dust', ore: 'Ore', key: 'Guild keys', laurels: 'Laurels', minisol: 'Minisol' };
-const ONE: Partial<Record<Res, string>> = { key: 'Guild key', laurels: 'Laurel' };
+const NAME: Record<Res, string> = { energy: 'Energy', gold: 'Gold', dust: 'Rift Dust', ore: 'Ore', key: 'Keys', laurels: 'Laurels', minisol: 'Minisol' };
+const ONE: Partial<Record<Res, string>> = { key: 'Key', laurels: 'Laurel' };
 const FOR: Record<Res, string> = {
   energy: 'Every run in the Rift takes some. It comes back by itself.',
   gold: 'Pays for buildings, hero levels and hiring.',
@@ -66,7 +66,7 @@ function from(r: Res): Way[] {
     case 'gold': return upTo([run, raid, (S.bld?.sluice ?? 0) > 0 && { a: 'The Ore Sluice', b: 'Fills while you are away', go: 'See', run: () => D.build('sluice') }, tasks]);
     case 'dust': return upTo([run, raid, D.wells() > 0 && { a: 'Rift Taps', b: 'The wells in your town', go: 'See', run: () => D.go('home') }, tasks]);
     case 'ore': return upTo([run, raid, (S.bld?.sluice ?? 0) > 0 && { a: 'The Ore Sluice', b: 'Fills while you are away', go: 'See', run: () => D.build('sluice') }]);
-    case 'key': return upTo([tasks, { a: 'Guild levels', b: 'One with each new level', go: 'Go', run: D.run }, D.has('arena') && isOpen('arena') && { a: 'The arena shop', b: 'Up to four a week, for Laurels', go: 'Go', run: () => D.go('arena') }, D.met('gift') && { a: 'Gifts', b: 'The seventh day of the week', go: 'See', run: D.gifts }]);
+    case 'key': return upTo([tasks, { a: 'Base levels', b: 'One with each new level', go: 'Go', run: D.run }, D.has('arena') && isOpen('arena') && { a: 'The arena shop', b: 'Up to four a week, for Laurels', go: 'Go', run: () => D.go('arena') }, D.met('gift') && { a: 'Gifts', b: 'The seventh day of the week', go: 'See', run: D.gifts }]);
     case 'laurels': return [{ a: 'Arena fights', b: 'Five a day bring Laurels', go: 'Fight', run: () => D.go('arena') }];
     default: return upTo([{ a: 'Trade gold', b: exOpen() ? (exLeft() === 1 ? 'You can take 1 more today' : `You can take ${exLeft()} more today`) : `Opens at Keep level ${EX_KEEP}`, go: exOpen() ? 'Trade' : undefined, run: exchangeSheet },
       { a: 'New floors', b: 'From the chests on the way down', go: 'Go', run: D.run }, isOpen('home') && { a: 'Gifts and the guild season', b: 'A little each day and every Monday', go: 'See', run: D.gifts }, isOpen('market') && { a: 'The Market', b: 'Packs for free devnet SOL', go: 'See', run: D.packs }]);
@@ -74,7 +74,7 @@ function from(r: Res): Way[] {
 }
 function into(r: Res): Way[] {
   const home = D.met('town'), squad = isOpen('squad'), rare = squad && S.heroes.some(h => h.rarity >= 2), keep = S.bld?.keep ?? 0;
-  const talents = home && squad && (S.bld?.keep ?? 1) >= 2 && { a: 'Guild talents', b: 'Better runs, faster works, cheaper calls', go: 'Learn', run: D.talents }, build = home && { a: 'Buildings', b: 'Each level opens something new', go: 'Build', run: () => D.build(D.next()) };
+  const talents = home && squad && (S.bld?.keep ?? 1) >= 2 && { a: 'Base talents', b: 'Better runs, faster works, cheaper calls', go: 'Learn', run: D.talents }, build = home && { a: 'Buildings', b: 'Each level opens something new', go: 'Build', run: () => D.build(D.next()) };
   const ember = keep >= EMBER_AT && { a: 'The Keep\'s ember', b: 'Burn it here, and every hero grows by 1 power', go: 'Feed', run: () => D.build('keep') };
   switch (r) {
     case 'energy': return [{ a: 'A run', b: `${RUN_COST} energy each time`, go: 'Go', run: D.run }];
@@ -95,7 +95,7 @@ function lead(r: Res): Way {
     case 'gold': return raise ?? train ?? run;
     case 'dust': return train ?? raise ?? run;
     case 'ore': return oreCount() < 2 ? run : !S.items.length ? { a: 'Make your first gear.', b: '', go: 'Forge', run: () => D.go('forge') } : job && stokesLeft() && oreFor(STOKE.ore) ? { a: 'Burn some, and your building is done 30 minutes sooner.', b: '', go: 'Stoke', run: () => D.build(job.id) } : raise ?? { a: 'Make better gear.', b: '', go: 'Forge', run: () => D.go('forge') };
-    case 'key': return D.call() ? { a: 'A Hero chest can be opened.', b: '', go: 'Open', run: () => D.go('chests') } : D.met('tasks') ? { a: 'Do today\'s three tasks for one more key.', b: '', go: 'See', run: D.tasks } : { a: 'A new guild level brings one more key.', b: '', go: 'Go', run: D.run };
+    case 'key': return D.call() ? { a: 'A Hero chest can be opened.', b: '', go: 'Open', run: () => D.go('chests') } : D.met('tasks') ? { a: 'Do today\'s three tasks for one more key.', b: '', go: 'See', run: D.tasks } : { a: 'A new base level brings one more key.', b: '', go: 'Go', run: D.run };
     case 'laurels': return { a: 'Win a fight in the arena.', b: '', go: 'Fight', run: () => D.go('arena') };
     default: return S.heroes.some(crownWaits) && have(r) >= CROWN_GLASS ? { a: 'A fifth flame can be lit.', b: '', go: 'Pyre', run: D.pyre } : exOpen() && exLeft() && S.gold >= exCost(1) * 5 ? { a: 'Trade some gold for it today.', b: '', go: 'Trade', run: exchangeSheet } : { a: 'Clear new floors for more, and save it for a rare piece.', b: '', go: 'Go', run: D.run };
   }

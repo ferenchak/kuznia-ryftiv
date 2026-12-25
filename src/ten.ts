@@ -12,7 +12,6 @@ import { momentOf } from './night';
 import { onWorld, passportUrl, places, world } from './ledger';
 import { closeBtn, esc, sheet } from './grid';
 import { SPOTS } from './pyre';
-import { roomSrc } from './rooms47';
 import { sfx } from './sound';
 import { crisp } from './crisp';
 
@@ -22,8 +21,8 @@ export const ghost = (t: number, n: number): Hero => { const d = HEROES.find(h =
 const mineOf = (t: number, n: number) => G.S.heroes.find(h => h.born?.t === t && h.born.n === n);
 export const tradeOf = (h: { hid?: string; cls: Hero['cls'] }) => { const k = h.hid && HERO_KIN[h.hid], c = CLASSES[h.cls].name; return k ? `${k} ${c.toLowerCase()}` : c; };
 export { fullName };
-/** The hall behind a hero on a card: the guild's own, or the Pyre once a flame burns, each flame in its bowl. */
-export const hall53 = (flames: number) => `<span class="hall53 ${flames ? 'fire' : ''}" aria-hidden="true"><img src="${flames ? '/img/v52/pyre-tall.webp?v=1' : roomSrc('heroes', false)}" alt="" decoding="sync">${SPOTS.tall.bowls.slice(0, flames).map(([x, y]) => `<img class="fl" src="/img/v52/flame.webp?v=1" alt="" style="left:${x}%;top:${y}%">`).join('')}</span>`;
+/** What stands behind a hero on a card: the place of their rarity (v59), or the Pyre once a flame burns, each flame in its bowl. */
+export const hall53 = (flames: number, tier: number) => `<span class="hall53 ${flames ? 'fire' : ''}" aria-hidden="true"><img src="${flames ? '/img/v52/pyre-tall.webp?v=1' : `/img/v59/bg-${tier}.webp`}" alt="" decoding="sync">${SPOTS.tall.bowls.slice(0, flames).map(([x, y]) => `<img class="fl" src="/img/v52/flame.webp?v=1" alt="" style="left:${x}%;top:${y}%">`).join('')}</span>`;
 /** Number and rarity in one line, with the seal; a tap tells how the seal is read. */
 export const numberHTML = (t: number, n: number, size = 52) => `<button class="num53" data-act="seal" data-t="${t}" data-n="${n}" aria-label="Number ${num(n)} of ${num(SUPPLY[t])} ${TIER[t]}. How to read the seal">${sealSVG(t, n, size)}<span><b>${num(n)}</b><small>of ${num(SUPPLY[t])} ${TIER[t]}</small></span></button>`;
 export const bindSeal = (m: ParentNode) => m.querySelectorAll<HTMLButtonElement>('[data-act="seal"]').forEach(b => b.onclick = () => { sfx('tap'); sealSheet(Number(b.dataset.t), Number(b.dataset.n)); });
@@ -45,11 +44,11 @@ export function tenHTML(): string {
     <form class="ten-ask" autocomplete="off"><label>Rarity<select id="ten-t">${TIER.map((x, i) => `<option value="${i}" ${i === sel!.t ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Number<input id="ten-n" type="number" inputmode="numeric" min="1" max="${SUPPLY[sel.t]}" value="${sel.n}"></label><div class="ten-step"><button class="btn" type="button" data-step="-1" aria-label="Previous number">${G.svg('<path d="M15 6l-6 6 6 6"/>', 20)}</button><button class="btn" type="submit">Find</button><button class="btn" type="button" data-step="1" aria-label="Next number">${G.svg('<path d="M9 6l6 6-6 6"/>', 20)}</button></div></form></div>
     <div class="ten-count">${countHTML()}</div></section>`;
 }
-const keyHTML = () => known ? '<span class="held">Lit: held by a guild</span><span class="sleep">Dim: asleep</span><span class="ash">Dark: ash</span><span class="own">White: yours</span>' : '<span class="own">White: yours</span><span>The record cannot be read right now, so the other lights all look the same.</span>';
-const fate = (t: number, n: number) => ({ 0: 'Asleep', 2: 'Held by a guild', 3: 'Ash' } as Record<string, string>)[known?.[t][n - 1] ?? ''] ?? '';
+const keyHTML = () => known ? '<span class="held">Lit: held by a player</span><span class="sleep">Dim: asleep</span><span class="ash">Dark: ash</span><span class="own">White: yours</span>' : '<span class="own">White: yours</span><span>The record cannot be read right now, so the other lights all look the same.</span>';
+const fate = (t: number, n: number) => ({ 0: 'Asleep', 2: 'Held by a player', 3: 'Ash' } as Record<string, string>)[known?.[t][n - 1] ?? ''] ?? '';
 function whoHTML() {
   const { t, n } = sel!, h = ghost(t, n), own = mineOf(t, n);
-  return `<button class="ten-fig" data-act="who" aria-label="${esc(fullName(h))}, see them closer" style="--li:${lookCss(h).light}">${castHTML(h, 'small')}</button><div><h3>${esc(fullName(h))}</h3>${numberHTML(t, n, 44)}<p>${esc(tradeOf(h))}${own ? '<b>In your guild</b>' : fate(t, n) ? `<span>${fate(t, n)}</span>` : ''}</p></div>`;
+  return `<button class="ten-fig" data-act="who" aria-label="${esc(fullName(h))}, see them closer" style="--li:${lookCss(h).light}">${castHTML(h, 'small')}</button><div><h3>${esc(fullName(h))}</h3>${numberHTML(t, n, 44)}<p>${esc(tradeOf(h))}${own ? '<b>At your base</b>' : fate(t, n) ? `<span>${fate(t, n)}</span>` : ''}</p></div>`;
 }
 function countHTML() {
   const w = world();
@@ -60,7 +59,7 @@ function countHTML() {
 /** One person among the ten thousand, close up. */
 export function openPlace(t: number, n: number) {
   const h = ghost(t, n), own = mineOf(t, n);
-  sheet('hero', () => `${closeBtn()}<div class="hc16 hc53 place53" style="--tc:${TIER_COLOR[t]};--li:${lookCss(h).light}"><div class="hc16-col"><div class="hc16-stage m3d">${hall53(0)}${castHTML(h, 'big', 'hc16-art', h.name)}</div></div>
+  sheet('hero', () => `${closeBtn()}<div class="hc16 hc53 place53" style="--tc:${TIER_COLOR[t]};--li:${lookCss(h).light}"><div class="hc16-col"><div class="hc16-stage m3d">${hall53(0, t)}${castHTML(h, 'big', 'hc16-art', h.name)}</div></div>
     <div class="hc16-info"><h2>${esc(fullName(h))}</h2>${numberHTML(t, n)}<p class="fact53">${esc(tradeOf(h))}. ${lookText(t, n)}.${isFirst(t, n) ? ` Black steel is worn only by the first ${num(Math.max(1, Math.floor(SUPPLY[t] / 100)))} of the ${TIER[t]}.` : ''}</p>${personHTML(t, n)}
     <div class="hc16-acts">${own ? `<button class="btn primary" data-act="own">Open the hero card</button>` : ''}<a class="btn" href="${passportUrl(t, n)}" target="_blank" rel="noopener">Public page</a></div></div></div>`,
   m => { G.bindArt(m); paintCasts(m); bindSeal(m); m.querySelector<HTMLButtonElement>('[data-act="own"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => dispatchEvent(new CustomEvent('rf-hero', { detail: own!.id })), 240); }); });

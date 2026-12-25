@@ -1274,7 +1274,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         // Below 80% health the spirit offers a rest; at or above it, more max health instead.
         const hurtNow = P.hp < P.max * 0.8;
         over.innerHTML = `<div class="hr-cards pk-all"><h2>The forge spirit</h2><p>${hurtNow ? 'Rest here, or temper a power you carry.' : 'Harden your body, or temper a power you carry.'}</p><div class="hr-row pk-row two">
-          <button class="hr-card pk set r0 hr-heal"><span class="pk-win"><img class="pk-pic" src="/img/v54/pw/${hurtNow ? 'rest' : 'harden'}.webp?v=1" alt=""></span><span class="pk-say"><em>${hurtNow ? 'Rest' : 'Harden'}</em><b>${hurtNow ? 'Heal 40%' : 'A tougher body'}</b><span class="pk-line">${hurtNow ? 'Sit by the fire and get back 40% of your health.' : 'The fire hardens you: a tenth more health for this run.'}</span></span></button>
+          <button class="hr-card pk set r0 hr-heal"><span class="pk-win"><img class="pk-pic" src="/img/v54/pw/${hurtNow ? 'rest' : 'harden'}.webp?v=2" alt=""></span><span class="pk-say"><em>${hurtNow ? 'Rest' : 'Harden'}</em><b>${hurtNow ? 'Heal 40%' : 'A tougher body'}</b><span class="pk-line">${hurtNow ? 'Sit by the fire and get back 40% of your health.' : 'The fire hardens you: a tenth more health for this run.'}</span></span></button>
           ${up ? cardHTML(up, 1, now, pairOf(up), 'hr-up set') : ''}</div></div>`;
         over.querySelector('.hr-heal')!.addEventListener('click', () => { if (early()) return;
           if (hurtNow) P.hp = Math.min(P.max, P.hp + P.max * 0.4 * (1 + (o.town?.spiritHeal ?? 0))); else { maxMul *= 1.1; const add2 = P.max * 0.1; P.max += add2; P.hp += add2; }
@@ -1330,7 +1330,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
 
     // What the hero has just picked up, in at most three rows over his head: one row a kind, and it counts up.
     const gains: { k: string; n: number; name: string; col: string; t: number }[] = []; let clearSay: { text: string; t: number } | null = null;
-    const GI: Record<string, HTMLImageElement> = {}; for (const k of ['ore', 'gold', 'heart', 'key']) { const i = new Image(); i.src = `/img/v44/r-${k}.webp?v=1`; GI[k] = i; }
+    const GI: Record<string, HTMLImageElement> = {}; for (const k of ['ore', 'gold', 'heart', 'key']) { const i = new Image(); i.src = `/img/v44/r-${k}.webp?v=2`; GI[k] = i; }
     function gain(k: string, n: number, name: string, col: string) { const g = gains.find(x => x.k === k); if (g) { g.n += n; g.t = Math.min(g.t, 0.12); } else { gains.push({ k, n, name, col, t: 0 }); if (gains.length > 3) gains.shift(); } }
     function collect(d: Drop) {
       if (d.k === 'xp') { xp += d.v * (TW.xp ?? 1) * (P.buffK === 'pull' ? 1.25 : 1); LV.onGem(); }
@@ -1338,7 +1338,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       else if (d.k === 'gold') { bankGold += d.v; gain('gold', d.v, 'gold', '#ffd76a'); coinFly(d.x, d.y); }
       else if (d.k === 'heal') P.hp = Math.min(P.max, P.hp + P.max * d.v * (1 + PAS.heal));
       else if (d.k === 'heart') { hearts++; gain('heart', 1, 'Rift Heart', '#ffb0c8'); }
-      else if (d.k === 'key') { gkeys++; gain('key', 1, 'Guild key', '#ffe2a0'); }
+      else if (d.k === 'key') { gkeys++; gain('key', 1, 'Key', '#ffe2a0'); }
     }
     function finish(left: boolean) {
       if (o.duel && floorDone) left = true; // the rival fell first: the win stands

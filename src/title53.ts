@@ -9,7 +9,7 @@ export const RULE = '10,000 heroes. Not one more, ever.';
 /** What a returning player has, from the save; a new player reads what the rule means. */
 function under(back: boolean) {
   const all = S.heroes.length, own = S.heroes.filter(h => placeOf(h)).length;
-  if (back && own) return `Your guild holds ${num(all)} ${all === 1 ? 'hero' : 'heroes'}, ${num(own)} of them numbered.`;
+  if (back && own) return `Your base holds ${num(all)} ${all === 1 ? 'hero' : 'heroes'}, ${num(own)} of them numbered.`;
   return 'A city fell in one night. The Rift’s heart beat ten thousand times, and each beat kept one person. Call them, lead them, or burn one to raise another.';
 }
 export const titleHTML = (back: boolean) => `<section class="t-hero t53">

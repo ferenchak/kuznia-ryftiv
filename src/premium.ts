@@ -55,14 +55,14 @@ export function premiumSheet(done?: () => void) {
     const S = cx().S(), last = (S.trades ?? []).find(t => t.text.includes('Minisol') && t.sig);
     return `<div class="ec-body">
       <p class="rg-bal">${glassIcon(30)}<b>${fmtN(glassBalance())}</b></p>
-      <p class="ec-line">Minisol speeds up your guild. Win it in the season and on floors, or buy a little each week.</p>
+      <p class="ec-line">Minisol speeds up your base. Win it in the season and on floors, or buy a little each week.</p>
       <h3 class="mn-h">What it does</h3><ul class="mn-ways"><li><b>Buildings</b><span>Finishes an upgrade now</span></li><li><b>Heroes</b><span>Trains them past the Hall's level limit</span></li><li><b>Gear</b><span>Pays for the last levels, and for a sure Legendary piece</span></li><li><b>The Pyre</b><span>Burns a Mythic or a Legendary, and lights the fifth flame</span></li></ul>
       ${exOpen() ? '<button class="btn big" data-gold>Trade gold for Minisol</button>' : ''}
       <h3 class="mn-h">Where to win it</h3><ul class="mn-ways">
         <li><b>Guild season</b><span>${seasonOpen() ? 'Up to 120 every Monday, by your place' : `Up to 120 every Monday. Opens after floor ${SEASON_FLOOR}`}</span></li>
-        <li><b>Your stars</b><span>3 a day from each star you hold</span></li><li><b>Floors</b><span>20 from the chests on each new floor, plus a bonus for clearing it</span></li><li><b>Gifts</b><span>Daily gifts and new guild levels</span></li></ul>
+        <li><b>Your stars</b><span>3 a day from each star you hold</span></li><li><b>Floors</b><span>20 from the chests on each new floor, plus a bonus for clearing it</span></li><li><b>Gifts</b><span>Daily gifts and new base levels</span></li></ul>
       <h3 class="mn-h">Buy it</h3>
-      <div class="mn-stock"><span><b>${stockLeft()}</b> of ${WEEK_STOCK} left for your guild this week</span><i><em style="width:${stockLeft() / WEEK_STOCK * 100}%"></em></i></div>
+      <div class="mn-stock"><span><b>${stockLeft()}</b> of ${WEEK_STOCK} left for your base this week</span><i><em style="width:${stockLeft() / WEEK_STOCK * 100}%"></em></i></div>
       <ul class="rg-packs">${PREMIUM_PACKS.map(p => { const out = stockLeft() < p.glass; return `<li><span class="rg-pk">${glassIcon(22)}<b>${p.glass.toLocaleString('en')}</b><small>${p.name}</small></span>
         <button class="btn sm ${S.wallet && !out ? 'primary' : ''}" data-pack="${p.id}" ${out ? 'disabled' : ''}>${out ? 'Until Monday' : S.wallet ? `${p.sol} devnet SOL` : 'Connect wallet'}</button></li>`; }).join('')}</ul>
       <p class="ec-fine">This week you won ${season().won} and bought ${season().bought}. Devnet only: free test SOL, burned on payment.</p>

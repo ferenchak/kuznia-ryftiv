@@ -29,7 +29,7 @@ const heroL = (h: CHero, price: number, seller: string, id: string, at: number):
 const itemL = (i: CItem, price: number, seller: string, id: string, at: number): L =>
   ({ id, kind: 'item', name: i.name, tier: RARITY_TIER[i.rarity] ?? 0, tc: RARITY_COLOR[i.rarity], rname: RARITY[i.rarity], price, power: i.power, seller, art: itemArtHTML(i), at, item: i });
 
-export const heroArtHTML = (h: { cls: HeroClass; hid?: string; name: string }) => `<span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h), 'g16-hero', '')}`;
+export const heroArtHTML = (h: { cls: HeroClass; hid?: string; name: string; rarity: number }) => `<span class="g16-bd bg59 t${h.rarity}" aria-hidden="true"></span>${limg(G.heroCut(h), 'g16-hero', '')}`;
 export const itemArtHTML = (i: { icon: number; slot: string }) => `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`;
 
 // Other guilds' gear: four pieces a day, Common or Rare (now and then Mythic, once a guild is past floor 10), priced like their heroes (1.05x to 1.5x fair value).

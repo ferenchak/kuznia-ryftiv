@@ -24,7 +24,7 @@ export function hires(): COffer[] {
     const d = deck[i], x = r(), t = (x < .6 - .02 * gl ? 0 : x < .9 - .015 * gl ? 1 : 2) as Tier, lvl = Math.max(1, Math.round(lead * (.35 + r() * .3)));
     const hero: CHero = { id: `h${i}-${day}`, src: 'market', hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4), lvl, lvl0: lvl };
     const guild = GUILDS[Math.floor(r() * GUILDS.length)];
-    return { id: hero.id, hero, guild, price: Math.max(15, Math.round(G.heroValue(hero) * (.26 + r() * .1) * priceFactor(guild))) }; // a guild that trusts you asks less
+    return { id: hero.id, hero, guild, price: Math.max(15, Math.round(G.heroValue(hero) * (.26 + r() * .1) * priceFactor(guild))) }; // a base that trusts you asks less
   }).filter(o => !(S.bought ?? []).includes(o.id));
 }
 /** What the lender thinks of you, and what that did to the price. */
@@ -49,7 +49,7 @@ export function hireSheet(id: string) {
   const at = () => S.heroes.find(x => x.id === id) as CHero | undefined; if (!at()) return;
   sheet('lst', () => {
     const h = at(); if (!h) return `${closeBtn()}<p class="g16-empty">The day is over and the blade went home. Your gear stayed.</p>`; const sp = POWERS[h.hid ?? ''], away = G.onExped(h.id);
-    return `${closeBtn()}<div class="sh16-art k-hero" style="--tc:${TIER_COLOR[h.rarity]}"><span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'g16-hero', '')}</div>
+    return `${closeBtn()}<div class="sh16-art k-hero" style="--tc:${TIER_COLOR[h.rarity]}"><span class="g16-bd bg59 t${h.rarity}" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'g16-hero', '')}</div>
       <div class="sh16-body"><h2>${esc(shortName(h.name))}</h2><p class="sh16-facts"><span>For hire</span><span class="r" style="--tc:${TIER_COLOR[h.rarity]}">${TIER[h.rarity]}</span><span>${CLASSES[h.cls].name}</span><span>Power <b>${G.heroPower(h)}</b></span></p>
       <p class="sh16-line"><b>${hireLeft(h)}.</b> A hired blade fights and raids for you. It has no number, cannot be trained or raised, and takes nothing along when it goes.</p>
       ${sp ? `<p class="sh16-line"><b>${sp.name}.</b> ${sp.text}</p>` : ''}<p class="sh16-line">${esc(HEROES.find(d => d.id === h.hid)?.line ?? '')}</p></div>

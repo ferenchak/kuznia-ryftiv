@@ -51,9 +51,9 @@ export const PAGES: Page[] = [
 ];
 export type Oath = 'rest' | 'rise';
 const OATH: Record<Oath, { name: string; what: string; ink: string; after: string; line: string }> = {
-  rest: { name: 'Let it rest', what: 'It has carried them long enough. We will take them from here.', ink: 'What it is for: to be set down, once everyone in it has been carried home.', line: 'Your guild has asked the heart to rest.',
+  rest: { name: 'Let it rest', what: 'It has carried them long enough. We will take them from here.', ink: 'What it is for: to be set down, once everyone in it has been carried home.', line: 'You have asked the heart to rest.',
     after: 'The well was quiet tonight for the length of one breath. I think it heard. Little Lumiel came by to wind her watch, and asked if the heart was sad. I said that it was tired, and that somebody had finally told it that it may stop one day.' },
-  rise: { name: 'Bring them up', what: 'Keep every beat that is left. A city remembered whole has nowhere left to fall.', ink: 'What it is for: to hold a city until there is ground to put it on.', line: 'Your guild has asked the heart to hold on.',
+  rise: { name: 'Bring them up', what: 'Keep every beat that is left. A city remembered whole has nowhere left to fall.', ink: 'What it is for: to hold a city until there is ground to put it on.', line: 'You have asked the heart to hold on.',
     after: 'The well hummed tonight, and for the first time I knew the tune. It is the evening bell, the one before the gate was shut. Little Lumiel stopped on the path with her head on one side. "That is our street," she said.' },
 };
 /** What this guild asked of the heart after the last world, or null while it has not answered. */
@@ -83,7 +83,7 @@ export function openNotebook(id?: string) {
     const next = PAGES.find(x => !x.open());
     return `${closeBtn()}<article class="leaf53" aria-live="polite"><h2>${p.title}</h2>${p.text.map(t => `<p>${t}</p>`).join('')}
       ${p.id !== 'last' ? '' : o ? `<div class="lf-ink"><p>${OATH[o].ink}</p><small>${G.guildName()}${top ? `, with ${esc(top.name.split(',')[0])} as witness` : ''}</small></div><p>${OATH[o].after}</p>`
-        : `<div class="lf-ask">${(['rest', 'rise'] as Oath[]).map(x => `<button type="button" class="btn ${armed === x ? 'sure' : ''}" data-act="${x}"><b>${armed === x ? `${OATH[x].name}. Tap again to sign` : OATH[x].name}</b><small>${OATH[x].what}</small></button>`).join('')}</div><p class="lf-n">This is your guild's word on how the story ends. It gives no power and pays nothing, and it can not be taken back.</p>`}
+        : `<div class="lf-ask">${(['rest', 'rise'] as Oath[]).map(x => `<button type="button" class="btn ${armed === x ? 'sure' : ''}" data-act="${x}"><b>${armed === x ? `${OATH[x].name}. Tap again to sign` : OATH[x].name}</b><small>${OATH[x].what}</small></button>`).join('')}</div><p class="lf-n">This is your word on how the story ends. It gives no power and pays nothing, and it can not be taken back.</p>`}
       ${p.id === 'watch' && S.heroes.some(h => h.hid === 'svit') ? `<p class="lf-side">One of yours has her name. She has never asked for the watch back.</p>` : ''}</article>
       <div class="lf-nav"><button type="button" class="btn" data-act="prev" ${k ? '' : 'disabled'}>Page before</button><span>${k + 1} of ${PAGES.length}</span><button type="button" class="btn" data-act="next" ${k < list.length - 1 ? '' : 'disabled'}>Next page</button></div>
       ${k === list.length - 1 && next ? `<p class="lf-next">He writes the next one when ${next.when}.</p>` : ''}`;

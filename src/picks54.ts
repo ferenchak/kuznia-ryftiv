@@ -14,12 +14,12 @@ const pips = (now: number, max: number) => max > 1 ? `<i class="pk-pips" aria-la
 
 /** One card. `now` is the level the player already has, `pair` the line for a pair that is complete. */
 export const cardHTML = (p: Power, i: number, now: number, pair: string, cls = '') => `<button class="hr-card pk r${p.r} ${cls}" data-i="${i}" data-id="${p.id}" style="--fc:${p.hue}">
-  <span class="pk-win"><span class="pk-strip"></span><img class="pk-pic" src="/img/v54/pw/${p.id}.webp?v=1" alt="" decoding="async"><span class="pk-sheen"></span></span><span class="pk-up" aria-hidden="true"></span>
+  <span class="pk-win"><span class="pk-strip"></span><img class="pk-pic" src="/img/v54/pw/${p.id}.webp?v=2" alt="" decoding="async"><span class="pk-sheen"></span></span><span class="pk-up" aria-hidden="true"></span>
   <span class="pk-say"><em>${RAR54[p.r].n}</em><b>${p.name}</b><span class="pk-line">${p.line(now + 1)}</span>${pair}${pips(now, p.max)}</span></button>`;
 
 /** Load the reel sheet before the first level-up. */
 export function warmPicks() { const i = new Image(); i.src = SHEET; void i.decode?.().catch(() => {}); }
-const SHEET = '/img/v54/reel.webp?v=1';
+const SHEET = '/img/v54/reel.webp?v=2';
 
 // The ring of focus belongs to the keyboard: after a tap the heading takes the focus, so a Common card never outshines a Legendary.
 let byKey = false; addEventListener('keydown', () => { byKey = true; }, true); addEventListener('pointerdown', () => { byKey = false; }, true);

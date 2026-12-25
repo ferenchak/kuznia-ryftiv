@@ -42,7 +42,7 @@ const place = (k: ChestKind) => { const d = (KINDS.indexOf(k) - KINDS.indexOf(at
 export const lookAt = (k: ChestKind) => { at = k; };
 
 const KEY = '<img src="/img/v44/r-key.webp?v=1" alt="" width="24" height="24">';
-const nKeys = (n: number) => `${n} Guild ${n === 1 ? 'key' : 'keys'}`;
+const nKeys = (n: number) => `${n} ${n === 1 ? 'key' : 'keys'}`;
 /** The five seats: who sits there, what is free, and the Keep level that opens the next one. */
 function seatsHTML() {
   const who = seated(), open = seatsOpen(), n = Math.max(SEATS.length, who.length);
@@ -54,7 +54,7 @@ function action(k: ChestKind) {
   if (k !== 'hero') {
     const n = chestCounts()[k];
     return n ? btn(`id="open" data-kind="${k}"`, `Open the ${KIND_INFO[k].name}`, n === 1 ? 'You won it, no key needed' : `You won ${n}, no key needed`)
-      : gk ? btn(`id="open" data-kind="${k}"`, `Open the ${KIND_INFO[k].name}`, `Uses 1 of your ${nKeys(gk)}`) : btn('data-t57="keys"', 'Get a Guild key', 'One key opens it', false);
+      : gk ? btn(`id="open" data-kind="${k}"`, `Open the ${KIND_INFO[k].name}`, `Uses 1 of your ${nKeys(gk)}`) : btn('data-t57="keys"', 'Get a key', 'One key opens it', false);
   }
   const price = heroKeys(), by = payWith();
   if (waiting()) return btn('id="open" data-kind="hero"', 'Meet the hero', 'The key is already spent');
@@ -76,7 +76,7 @@ export function vaultView() {
       ${at === 'hero' ? seatsHTML() : ''}
       <div class="t57-go">${action(at)}</div>
       <div class="t57-more"><span class="t57-keys">${KEY}${nKeys(S.bkeys ?? 0)}</span><button data-t57="odds">What is inside</button>${at === 'hero' ? `<button id="vh-count">${countLine()}</button>` : ''}
-        ${!S.flags.test55 && (S.called ?? 0) > 0 ? '<button id="claim">Take the tester pack</button>' : ''}${!S.flags.freeKey && /[?&]dev\b/.test(location.search) ? '<button id="freekey">Take a free Guild key</button>' : ''}</div>
+        ${!S.flags.test55 && (S.called ?? 0) > 0 ? '<button id="claim">Take the tester pack</button>' : ''}${!S.flags.freeKey && /[?&]dev\b/.test(location.search) ? '<button id="freekey">Take a free key</button>' : ''}</div>
     </div>
   </section>`;
 }
@@ -84,8 +84,8 @@ export function vaultView() {
 export function keySheet() {
   const gk = G.S.bkeys ?? 0, row = (a: string, b: string, tab: string, go: string) => `<li><span><b>${a}</b><small>${b}</small></span><button class="btn" type="button" data-tab="${tab}">${go}</button></li>`;
   sheet('keys', () => `${closeBtn()}<div class="sh16-body"><h2>Where keys come from</h2>
-    <p class="sh16-line">The next Hero chest opens with ${heroKeys()} Guild keys, a Gear or Resource chest with one. You have ${gk} Guild ${gk === 1 ? 'key' : 'keys'}.</p>
-    <ul class="k38-list">${row('Guild level', 'One key every time the guild gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('The arena shop', 'A key for 60 Laurels, up to four a week.', 'arena', 'Go to the arena')}${row('Daily tasks and gifts', 'All three tasks done, and day 7 of the gift road.', 'tasks', 'See the tasks')}${row('Raids', 'The first win of a day in the Drowned Bell, the Bone Spire and the Crack.', 'map', 'See the raids')}${row('Deep run', 'Fifty rooms in one go, with keys on the way.', 'rift', 'Go to the Rift')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (t === 'tasks') { G.go('home'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'tasks' })), 260); } else G.go(t); }; }));
+    <p class="sh16-line">The next Hero chest opens with ${heroKeys()} keys, a Gear or Resource chest with one. You have ${gk} ${gk === 1 ? 'key' : 'keys'}.</p>
+    <ul class="k38-list">${row('Base level', 'One key every time the base gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('The arena shop', 'A key for 60 Laurels, up to four a week.', 'arena', 'Go to the arena')}${row('Daily tasks and gifts', 'All three tasks done, and day 7 of the gift road.', 'tasks', 'See the tasks')}${row('Raids', 'The first win of a day in the Drowned Bell, the Bone Spire and the Crack.', 'map', 'See the raids')}${row('Deep run', 'Fifty rooms in one go, with keys on the way.', 'rift', 'Go to the Rift')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (t === 'tasks') { G.go('home'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'tasks' })), 260); } else G.go(t); }; }));
 }
 function oddsSheet() {
   const S = G.S;
@@ -95,14 +95,14 @@ function oddsSheet() {
     <p class="sh16-line">A Legendary hero is always one of the seven Legends. They come from nowhere else, and each has a gift no other hero can learn. Every other hero can still be raised up to Legendary.</p>
     <div class="pool vh16-pool">${poolOdds().map(o => `<div class="prow" style="--rc:${o.color}"><b>${o.name}</b><span class="pbar"><i style="width:${o.left / o.of * 100}%"></i></span><small>${o.left.toLocaleString('en')} left</small><em>${pct(o.pct)}%</em></div>`).join('')}</div>
     <h3 class="sh28-h">Five seats</h3>
-    <p class="sh16-line">A guild has five seats for heroes from the chest. The Keep opens them at levels ${SEATS.slice(0, 4).join(', ')} and ${SEATS[4]}. A hero who burns in the Pyre frees a seat and makes another one stronger. Your founder and hired blades take no seat.</p>
-    <p class="sh16-line">Each of the first five heroes costs ${FIRST_KEYS} Guild keys, everyone after that ${LATER_KEYS}. The first run brings a chest that needs no key. A key is spent only after someone has answered.</p>
+    <p class="sh16-line">A base has five seats for heroes from the chest. The Keep opens them at levels ${SEATS.slice(0, 4).join(', ')} and ${SEATS[4]}. A hero who burns in the Pyre frees a seat and makes another one stronger. Your founder and hired blades take no seat.</p>
+    <p class="sh16-line">Each of the first five heroes costs ${FIRST_KEYS} keys, everyone after that ${LATER_KEYS}. The first run brings a chest that needs no key. A key is spent only after someone has answered.</p>
     <h3 class="sh28-h">Gear and Resource chests</h3>
-    <p class="sh16-line">The ones you win from guardians open without a key. Any other opens for one Guild key.</p>
+    <p class="sh16-line">The ones you win from guardians open without a key. Any other opens for one key.</p>
     <p class="sh16-line"><b>Gear chest:</b> two pieces of weapons or armour and a relic. Each piece is Common 60%, Rare 30%, Mythic 9% or Legendary 1%.</p>
     <p class="sh16-line"><b>Resource chest:</b> Normal 66%, Rich 24%, Hoard 8% or Treasury 2%. A richer chest holds more ore, gold and dust.</p>
     <h3 class="sh28-h">Keys</h3>
-    <p class="sh16-from">${S.keysBought} of ${KEY_LIMIT_PER_WALLET} keys bought. At launch: about 1 SOL a key, ${TOTAL_KEYS.toLocaleString('en')} in total. Chests and Guild keys are bound to you.</p>
+    <p class="sh16-from">${S.keysBought} of ${KEY_LIMIT_PER_WALLET} keys bought. At launch: about 1 SOL a key, ${TOTAL_KEYS.toLocaleString('en')} in total. Chests and keys are bound to you.</p>
     <details class="odds"><summary>Odds for each hero</summary>${G.oddsTable()}</details></div>`, () => {});
 }
 
