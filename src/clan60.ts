@@ -1,6 +1,6 @@
 // v60: the clan, its rules without a screen (clanhall60.ts draws it and keeps the save). Nine commanders: the player and eight led by
 // the game, and the screens say so. A week goes like this: from Monday to Thursday everybody strikes the clan's boss and clears rifts,
-// which brings influence; on Friday influence sets the seats of a knockout of nine, played until Sunday; its winner is chief for a week
+// which brings influence; on Friday influence sets the seats of a knockout of nine, all four rounds the same day; its winner is chief for a week
 // and chooses what the clan's stores are spent on. What the eight do is worked out from the clan, the week and the hour, so nothing about
 // them has to be saved and nobody can miss it. Tested in tests/clan60.test.mjs.
 import type { HeroClass } from './data';
@@ -79,13 +79,15 @@ export const ROUNDS = ['First round', 'Last eight', 'Last four', 'Final'];
  * Only the eighth and the ninth play the first round. Fights without the player are settled by strength and the week's seed; the ones that
  * wait for the player stay open, and so does everything behind them.
  */
-export function cup(clan: ClanId, week: string, seats: Seat[], mine: string): Match[] {
-  const cs = commanders(clan, week), out: Match[] = []; let k = 0;
+export const cup = (clan: ClanId, week: string, seats: Seat[], mine: string): Match[] => { const cs = commanders(clan, week); return knock(seats, s => cs[s].f, `${clan}-${week}`, mine); };
+/** One knockout of nine for a clan, a guild and a star (guild66.ts). `mine` null: nobody waits for the player, -1 fights by its strength too. */
+export function knock(seats: Seat[], f: (s: Seat) => number, seed: string, mine: string | null): Match[] {
+  const out: Match[] = []; let k = 0;
   const play = (round: Match['round'], a: Seat | null, b: Seat | null): Seat | null => {
     if (a === null || b === null) { out.push({ round, a: a ?? -9, b: b ?? -9, won: null }); return null; }
     let won: Seat | null;
-    if (a === -1 || b === -1) { const w = mine[k++]; won = w === 'w' ? -1 : w === 'l' ? (a === -1 ? b : a) : null; }
-    else { const x = cs[a].f ** 6, y = cs[b].f ** 6; won = roll(`${clan}-${week}-${a}-${b}`)() < x / (x + y) ? a : b; }
+    if (mine !== null && (a === -1 || b === -1)) { const w = mine[k++]; won = w === 'w' ? -1 : w === 'l' ? (a === -1 ? b : a) : null; }
+    else { const x = f(a) ** 6, y = f(b) ** 6; won = roll(`${seed}-${a}-${b}`)() < x / (x + y) ? a : b; }
     out.push({ round, a, b, won }); return won;
   };
   const s = seats, low = play(0, s[7], s[8]), q = [play(1, s[0], low), play(1, s[3], s[4]), play(1, s[1], s[6]), play(1, s[2], s[5])], h = [play(2, q[0], q[1]), play(2, q[2], q[3])]; play(3, h[0], h[1]);
@@ -108,5 +110,5 @@ export function squadOf<T extends { id: string; cls: HeroClass }>(seed: string, 
   for (const k of need) { const of = all.filter(h => ROLE[h.cls] === k && !l.includes(h)); l.push(of[Math.floor(r() * of.length)]); }
   l.sort((a, b) => ORDER.indexOf(ROLE[a.cls]) - ORDER.indexOf(ROLE[b.cls])); const w = l.map(h => h === lead ? 1.25 : 0.85 + r() * 0.3), sum = w.reduce((a, b) => a + b, 0); return l.map((h, i) => ({ h, w: w[i] / sum }));
 }
-/** v61: when the rounds of a shared clan’s cup are fought, in days since Monday, UTC: Friday 17:00 and 19:00, Saturday 19:00, Sunday 19:00. */
-export const ROUND_AT = [4 + 17 / 24, 4 + 19 / 24, 5 + 19 / 24, 6 + 19 / 24];
+/** v61: when the rounds of a shared clan’s cup are fought, in days since Monday, UTC: all on Friday since v66, because Saturday belongs to the guild and Sunday to the star. */
+export const ROUND_AT = [10, 13, 16, 19].map(h => CUP_DAY + h / 24);

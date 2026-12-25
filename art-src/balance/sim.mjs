@@ -15,6 +15,9 @@ const V62 = !['old', 'v49', 'v52', 'v53', 'v55', 'v61'].includes(process.argv[2]
 const FIGHTS_DAY = { 5: 2, 12: 4, 24: 5 }, WINS = { 5: .5, 12: .55, 24: .6 }, LOOKS = [300, 600, 900, 1200, 1500];
 // v65: `v62 flow no65` leaves the roads home out.
 const V65 = !process.argv.includes('no65'), JOIN = { gold: [1000, 250], glass: [60, 30], top: 300 };
+// v66: the week's prize is fought out on Sunday, so the place comes by chance (nine guilds, one falls in the first round); 800 light in the week earns all of it, less earns half
+// the Minisol and no chest. A clan's fights bring about 8 Laurels a week. `no66` keeps the old prize by light.
+const V66 = !process.argv.includes('no66'), SUNDAY = [120, 80, 50, 50, 25, 25, 25, 25, 10], GUILD_LAU = 8;
 const NEW = !['old', 'v49', 'v52', 'v53'].includes(process.argv[2]), RF = i => NEW ? (i < 6 ? 1 : i < 12 ? .5 : .1) : 1;
 // v50: thirty worlds in six star systems (worlds.ts); a system past the first opens at a Keep level. `v49` runs the ten floors of before.
 const V49 = OLD || process.argv[2] === 'v49', NEED = [10, 20, 35, 52, 75, 100, 130, 165, 205, 250, ...(V49 ? [] : [275, 300, 326, 353, 382, 410, 438, 466, 494, 524, 552, 580, 608, 636, 668, 700, 732, 764, 796, 840])];
@@ -73,11 +76,12 @@ function guild(runs, visits, seed, habit = 0) {
   // v65: the roads home. A Marshal does the three things in about ROAD_DAYS of being used, then the land is joined for gold and Minisol: +20 power for that hero, 1% more gold from runs.
   const road = (day, pay) => { if (!V65) return; const l = five(), share = Math.min(1, runs / 2 / l.length); for (const h of l) { if (h.land) continue; const was = h.road ?? 0; h.road = was + share; for (const [i, at] of [4, 9, 15].entries()) if (was < at && h.road >= at) { if (i === 0) g.gold += 100 + 40 * g.lvl; if (i === 1) g.dust += 30 + 10 * g.lvl; }
       const n = g.lands ?? 0, gold = JOIN.gold[0] + JOIN.gold[1] * n; if (h.road >= 15 && g.gold * .6 >= gold && pay(Math.min(JOIN.top, JOIN.glass[0] + JOIN.glass[1] * n))) { g.gold -= gold; g.lands = n + 1; h.land = 1; h.base += 20; } } };
+  const sunday = () => { if (!V66) return 25 + (runs > 5 ? 20 : 0); const n = Math.floor(rnd() * 9), all = runs > 5; if (all && n === 0) { call(1); X.star = (X.star ?? 0) + 1; } return Math.round(SUNDAY[n] * (all ? 1 : .5)); };
   const side = day => { const wins = Array.from({ length: FIGHTS_DAY[runs] }, () => rnd() < WINS[runs]).filter(Boolean).length, fights = FIGHTS_DAY[runs], wk7 = day % 7 === 0;
-    if (day >= 3) { const got = wins * 15 + (fights - wins) * 3 + (wins >= 3 ? 10 : 0) + (wk7 && g.depth >= 3 ? (runs > 5 ? 25 : 0) + 25 : 0); X.lau += got; X.lauIn += got; }
+    if (day >= 3) { const got = wins * 15 + (fights - wins) * 3 + (wins >= 3 ? 10 : 0) + (wk7 && g.depth >= 3 ? (runs > 5 ? 25 : 0) + 25 + (V66 ? GUILD_LAU : 0) : 0); X.lau += got; X.lauIn += got; }
     if (wk7) { if (X.lau >= 120) X.lau -= 120; if (X.lau >= 120) X.lau -= 120; }
     for (;;) { const c = 100 + 50 * Math.floor(X.seals / 5); if (X.seals < 50 && X.lau >= c + 240) { X.lau -= c; X.seals++; } else break; } if (X.seals >= 50 && X.looks < 5 && X.lau >= LOOKS[X.looks]) X.lau -= LOOKS[X.looks++];
-    let m = 60 / 7 + .75 * Math.min(4, visits) + (wk7 && g.depth >= 3 ? 25 + (runs > 5 ? 20 : 0) : 0); for (; X.lv < g.lvl; X.lv++) m += 5 + Math.min(X.lv + 1, 25); for (; X.fl < g.depth; X.fl++) m += 20 + 10 + 5 * Math.min(X.fl, 10) + Math.max(0, X.fl - 10);
+    let m = 60 / 7 + .75 * Math.min(4, visits) + (wk7 && g.depth >= 3 ? sunday() : 0); for (; X.lv < g.lvl; X.lv++) m += 5 + Math.min(X.lv + 1, 25); for (; X.fl < g.depth; X.fl++) m += 20 + 10 + 5 * Math.min(X.fl, 10) + Math.max(0, X.fl - 10);
     m += (g.mini ?? 0) - (X.ex ?? 0); X.ex = g.mini ?? 0; X.mi += m; X.miIn += m;
     const pay = n => X.mi >= n && (X.mi -= n, X.miOut += n, true); road(day, pay);
     if (!X.crown && flames(best()) >= 4 && pay(300)) X.crown = 1; if (day % 2 === 0 && g.depth >= 4 && pay(60)) X.forged++; while (bl('hall') < 8 && X.steps < 25 && pay(35 + 5 * bl('hall'))) X.steps++;

@@ -169,3 +169,10 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - `talewords65.ts`: the forty tales, each `[kind, how many, why]` three times and an ending. Kinds are counted in `roadStep()` calls: after a run (`main.ts`), a paid arena win (`ARENA.won`) and a raid that is home (`raids57.ts`). `men` and `lvl` are read from the hero.
 - `lands65.ts` + `lands65.css`: the box on the Squad page and the hero card, and the map of the Marches. The forty pieces come from `art-src/lands65/pieces.py`; piece number = place in `HEROES`.
 - `sim.mjs v62 flow` counts it (`no65` leaves it out): four or five lands in sixty days, building pace unchanged. `tests/road65.test.mjs` keeps the join price equal to the simulation. The Gear chest of the third step is not in the simulation.
+
+## v66: the guild and Sunday's star
+- The week: Monday to Thursday the clan's boss, Friday the clan's cup (all four rounds), Saturday the champions of nine clans fight for the master's chair, Sunday the master fights eight guilds for the star.
+- `guild66.ts`: the rules without a screen (seats, brackets, prizes in Laurels, light of the other guilds). `guildhall66.ts` + `guild66.css`: the page beside the clan's (`Your clan | Your guild`), save `S.guild66`.
+- Shared clans: `clanhost.ts` keeps guilds (`Store.guilds`), up to nine clans by code, moved Monday to Thursday by the chief. Other clans' codes are never sent, only `pub` marks. Fights there are played without a hand, where a tenth more power wins nine of ten, so the game's squads are squeezed by `soft()` and measured by the strongest squad of the guild. By simulation one person alone holds the star about every fifth to seventh week, a full clan that helps about every second.
+- `season.ts`: `closeWeek()` closes a week once (`closed`), whoever tells of it; `due` waits for the server's answer. Light sets the seat and the share: 800 all, 50 half the Minisol. A base without a clan is paid as third at best (`ALONE`). Only the star brings a Hero chest.
+- `sim.mjs v62 flow` counts it (`no66` leaves it out): building pace unchanged, Minisol held on day 60 about 355 / 908 / 1,468.

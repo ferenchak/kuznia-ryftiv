@@ -17,7 +17,8 @@ export async function openClans({ dir, record, now = Date.now, limits = {}, host
   const write = () => { timer = null; if (!dirty) return; dirty = false; last = Date.now(); try { writeFileSync(`${FILE}.new`, JSON.stringify(store), { mode: 0o600 }); renameSync(`${FILE}.new`, FILE); } catch (e) { dirty = true; console.error('clans: not saved:', e.message); } };
   const changed = () => { dirty = true; if (Date.now() - last > 1000) write(); else timer ??= setTimeout(write, 1000).unref(); };
   const game = H.host(store, { now, random: () => randomInt(2 ** 40) / 2 ** 40, changed });
-  game.sweep(); const daily = setInterval(() => { try { game.sweep(); } catch (e) { console.error('clans: sweep:', e); } }, 6 * 36e5).unref();
+  let next = null; const sweep = () => { next = null; try { if (game.sweep(5)) next = setTimeout(sweep, 200).unref(); } catch (e) { console.error('clans: sweep:', e); } }; // a few at a time, so that questions are answered in between
+  sweep(); const daily = setInterval(() => { if (!next) sweep(); }, 6 * 36e5).unref();
   const seen = new Map(), slow = (ip, kind, ms, max, text) => { const w = Math.floor(now() / ms), k = `${kind}|${ip}`, x = seen.get(k); if (seen.size > 20000) seen.clear(); const n = x?.w === w ? x.n + 1 : 1; seen.set(k, { w, n }); if (n > max) throw new H.No(429, 'slow', text); };
   async function handle(req, res) {
     const path = (req.url || '').split('?')[0]; if (!path.startsWith('/api/clan/')) return false;
@@ -38,7 +39,7 @@ export async function openClans({ dir, record, now = Date.now, limits = {}, host
       return say(e.status ?? 500, { error: e.code ?? 'server', text: e instanceof H.No ? e.message : 'The clan could not answer. Nothing was changed.' });
     }
   }
-  return { handle, store, stop() { clearInterval(daily); if (timer) clearTimeout(timer); write(); } };
+  return { handle, store, stop() { clearInterval(daily); clearTimeout(next); if (timer) clearTimeout(timer); write(); } };
 }
 let one; // opened at the first question
 export async function handleClans(req, res, ledger) {

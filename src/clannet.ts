@@ -6,9 +6,12 @@ import { ring } from './five59';
 import { CUP_PAY, RIFT_CAP, STEPS60, STORES, type WorkId } from './clan60';
 import type { View } from './clanhost';
 import { payReady, paySteps } from './clanhall60';
+import { HELP_PAY, SAT_PAY, SUN_PAY } from './guild66';
+import { closeDue, closeWeek, season } from './season';
+import { SYSTEMS } from './worlds';
 
 /** S.clan61. An empty code: the player is in no shared clan now, but what was paid stays known. */
-export interface Net { code: string; /** prizes already in the save: week:25…100 of the boss, week:c0…c3 of the cup */ paid: string[]; /** not answered yet */ todo: { op: 'run' | 'hit'; b: { id: string } & Record<string, unknown>; t: number }[]; /** the work that runs, and until when */ work?: { id: WorkId; till: number }; /** a strike that has asked to begin and has no answer yet: asked again with the same id */ start?: { id: string; t: number }; /** influence from rifts, for the word after a run */ rift?: { day: string; n: number } }
+export interface Net { /** the week this person came to the clan */ from?: string; code: string; /** prizes already in the save: week:25…100 of the boss, week:c0…c3 of the cup */ paid: string[]; /** not answered yet */ todo: { op: 'run' | 'hit'; b: { id: string } & Record<string, unknown>; t: number }[]; /** the work that runs, and until when */ work?: { id: WorkId; till: number }; /** a strike that has asked to begin and has no answer yet: asked again with the same id */ start?: { id: string; t: number }; /** influence from rifts, for the word after a run */ rift?: { day: string; n: number } }
 const save = () => G.S as typeof G.S & { clan61?: Net; clan?: { week: string; got: number[] } }, today = () => new Date().toISOString().slice(0, 10), AT = '/api/clan/', ALIVE = 10 * 60e3;
 export const net = (): Net | undefined => save().clan61;
 /** The player is in a clan with other people. */
@@ -23,21 +26,26 @@ export const netDay = () => view ? Math.min(7, view.day + (Date.now() + skew - v
 /** Boss prizes of a week that a shared clan has paid already: a clan led by the game does not pay them again. */
 export const paidSteps = (week: string) => STEPS60.map(s => s.at).filter(n => net()?.paid.includes(`${week}:${n}`));
 
-const mark = (id: string) => { const n = net()!; n.paid.push(id); if (n.paid.length > 40) n.paid.splice(0, n.paid.length - 40); };
+const mark = (id: string) => { const n = net()!; n.paid.push(id); if (n.paid.length > 80) n.paid.splice(0, n.paid.length - 80); };
 const unpaid = (id: string) => !!view?.me.won.includes(id) && !net()!.paid.includes(id);
 export const netReady = (n: number) => !!view && unpaid(`${view.week}:${n}`), netGot = (n: number) => !!view && net()!.paid.includes(`${view.week}:${n}`);
 export function takeStep(n: number) { const s = STEPS60.find(x => x.at === n); if (!s || !netReady(n)) return false; mark(`${view!.week}:${n}`); paySteps(s); G.save(); return true; }
 /** The cup pays at once; a boss of a past week too, because its button is gone. */
 function settle() {
   let laurels = 0, old = false;
-  for (const id of view!.me.won) { if (!unpaid(id)) continue; const [week, what] = id.split(':');
-    if (what[0] === 'c') { laurels += CUP_PAY[+what[1]] ?? 0; mark(id); } else if (week !== view!.week) { const s = STEPS60.find(x => x.at === +what); mark(id); if (s) { paySteps(s); old = true; } } }
+  for (const id of view!.me.won) { if (!unpaid(id)) continue; const [week, what, star, light] = id.split(':'), k = +what.slice(1);
+    // v66: the guild. A Sunday is paid once a week, whichever clan it was fought in.
+    if (what[0] === 's') { const again = net()!.paid.some(x => x.startsWith(`${week}:s`)); mark(id); if (!again && SYSTEMS.some(s => s.id === star)) closeWeek(season(), { week, sys: star, rank: k, light: +light || 0, cup: true }); }
+    else if (what[0] === 'g' || what[0] === 'm' || what[0] === 'h') { laurels += what[0] === 'h' ? HELP_PAY * k : (what[0] === 'g' ? SAT_PAY : SUN_PAY)[k] ?? 0; mark(id); }
+    else if (what[0] === 'c') { laurels += CUP_PAY[+what[1]] ?? 0; mark(id); } else if (week !== view!.week) { const s = STEPS60.find(x => x.at === +what); mark(id); if (s) { paySteps(s); old = true; } } }
+  closeDue(week => view!.week > week && net()!.from === week);
   if (laurels) { G.S.laurels = (G.S.laurels ?? 0) + laurels; cupNews += laurels; }
   if (old) setTimeout(() => G.toast('Prizes from last week’s boss are in your stores.', 'ok'), 900);
 }
 function take(v: View) {
   const n = net()!; if (view && v.code === view.code && v.now < view.now) return; view = v; at = Date.now(); skew = v.now - at; trouble = ''; n.code = v.code; n.rift = { day: today(), n: v.me.rift };
   if (v.work && v.stores >= STORES) n.work = { id: v.work, till: Date.parse(`${v.week}T00:00:00Z`) + 7 * 864e5 }; else delete n.work;
+  if (v.guild && SYSTEMS.some(s => s.id === v.guild.star)) season().sys = v.guild.star;
   settle(); G.save();
 }
 const isView = (x: object): x is View => 'code' in x && 'me' in x && !('error' in x);
@@ -50,7 +58,7 @@ async function put(op: string, b: object): Promise<View | Refused> {
   return r;
 }
 function out(why: string) { const n = net()!; for (const s of STEPS60) takeStep(s.at); // what was earned is not left behind
-  n.code = ''; n.todo = []; delete n.work; view = null; G.save(); if (why) G.toast(why, 'warn'); }
+  closeDue(() => true); n.code = ''; n.todo = []; delete n.work; view = null; G.save(); if (why) G.toast(why, 'warn'); }
 /** Asks how the clan stands, once at a time, after sending what was left. */
 export const refresh = () => asking ??= (async () => { try { await flush(); return await call('view', { five: ring() }); } finally { at = Date.now(); asking = null; dispatchEvent(new Event('rf-clan')); } })();
 let soon = 0;
@@ -77,9 +85,12 @@ export async function enter(op: 'found' | 'join', b: { kind?: string; code?: str
   let r = await call(op, { ...b, five: ring() }); if (refused(r) && r.code === 'in') { r = await call('view', { five: ring() }); if (!refused(r)) G.toast('You are in this clan already. To join another one, leave it first.', 'warn'); } // an answer was lost before, or an old save came back
   if (refused(r)) { if (!had) delete S.clan61; return r.error; }
   payReady(); for (const x of solo?.got ?? []) if (!S.clan61.paid.includes(`${solo!.week}:${x}`)) mark(`${solo!.week}:${x}`); // prizes a clan led by the game has paid
-  delete S.clan; delete S.flags.invite; S.clan61.todo = []; G.save(); return '';
+  delete S.clan; delete S.flags.invite; S.clan61.todo = []; S.clan61.from = view!.week; G.save(); return '';
 }
-export async function leave(): Promise<string> { const r = await ask<{ left: true }>('leave', {}, AT); if (refused(r) && r.code !== 'none') return r.error; out(''); return ''; }
+export async function leave(): Promise<string> { const v = await call('view', { five: ring() }); if (refused(v)) return v.code === 'none' ? '' : v.error; // what the last week earned is taken along
+  const r = await ask<{ left: true }>('leave', {}, AT); if (refused(r) && r.code !== 'none') return r.error; out(''); return ''; }
+/** The same for a fight of the guild. */
+export const guildBout = (d: 'sat' | 'sun', i: number) => ask<import('./clanhost').Bout>('gbout', { d, i }, AT);
 /** A finished fight of the cup with both squads and its seed. */
 export const bout = (i: number) => ask<import('./clanhost').Bout>('bout', { i }, AT);
 
