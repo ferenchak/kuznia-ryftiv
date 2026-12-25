@@ -152,5 +152,10 @@
  "Read it": "pages",
  "{0}. Read it": "pages",
  "{0}Open it": "pages",
- "She lost her sight there, and has heard the ore singing ever since. Now she hears which lands are still calling.": "marshals60"
+ "She lost her sight there, and has heard the ore singing ever since. Now she hears which lands are still calling.": "marshals60",
+ "Chapter finished": "main",
+ "{0} of {1} open, {2} not finished yet": "pages",
+ "Read it. 5 Minisol for reaching the end": "pages",
+ "Read again": "pages",
+ "{0}. Finished. Read again": "pages"
 }

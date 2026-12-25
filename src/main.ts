@@ -1926,7 +1926,7 @@ function squadView() { return heroesView(); }
 function openStory(id: string, only = false) {
   const list = CHAPTERS.filter(c => only ? c.id === id : chapterOpen(c.id)); if (!list.some(c => c.id === id)) return;
   const prev = document.activeElement as HTMLElement | null, el = shell('story-play', '', 'Story');
-  storyPlayer(el, list, { first: list.findIndex(c => c.id === id), svg, onPart: c => { if (!S.seenCh.includes(c)) { S.seenCh.push(c); save(); } }, onHeard: c => { if (!S.flags[`heard-${c}`]) { S.flags[`heard-${c}`] = true; grantGlass(5, 'story'); save(); toast('Chapter heard', 'ok', { gains: gainsOf(0, 0, 5) }); if (tab === 'story') render(); } }, after: CHAPTERS.filter(c => !chapterOpen(c.id)).slice(0, 1).map(c => `The next one opens when you ${c.unlock}.`)[0], onClose: () => { leave(el); if (!document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; if (prev?.isConnected) setTimeout(() => prev.focus({ preventScroll: true }), 420); } } });
+  storyPlayer(el, list, { first: list.findIndex(c => c.id === id), svg, onPart: c => { if (!S.seenCh.includes(c)) { S.seenCh.push(c); save(); } }, onHeard: c => { if (!S.flags[`heard-${c}`]) { S.flags[`heard-${c}`] = true; grantGlass(5, 'story'); save(); toast('Chapter finished', 'ok', { gains: gainsOf(0, 0, 5) }); if (tab === 'story') render(); } }, after: CHAPTERS.filter(c => !chapterOpen(c.id)).slice(0, 1).map(c => `The next one opens when you ${c.unlock}.`)[0], onClose: () => { leave(el); if (!document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; if (prev?.isConnected) setTimeout(() => prev.focus({ preventScroll: true }), 420); } } });
 }
 
 // ---------- modal / intro ----------

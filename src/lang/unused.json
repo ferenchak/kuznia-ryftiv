@@ -166,6 +166,7 @@
  "The expedition sets out. Come back in 4 hours.",
  "Back from the far rifts",
  "Take it to the forge",
+ "Chapter heard",
  "No chest of this kind yet. Guardians in the Rift drop them.",
  "{0} {1}. Call them back on the building first.",
  "All 10 bought",
@@ -208,6 +209,7 @@
  "{0} {1}, {2} gold, {3} over the usual price, from {4}",
  "{0} {1}, {2} gold, the usual price, from {3}",
  "{0} fits, but {1}.",
+ "{0} of {1} open, {2} not heard yet",
  "The only one left for the Rift",
  "The building works {0} above its own at once, {1} after 7 days, {2} after 30. Rarity makes no difference. A keeper stays home: no runs, raids or expeditions.",
  "Lets you go down into the Rift. It comes back by itself.",
@@ -362,5 +364,6 @@
  "Open Hero chests and supply chests.",
  "A supply chest waits for a key.",
  "Each base level brings a gift and a key. Squad power, the sum of your five Marshals, opens farther rifts.",
- "She lost her sight there and never left the ore unanswered since. She hears which lands are still calling."
+ "Read it. 5 Minisol for hearing it to the end",
+ "Read it"
 ]

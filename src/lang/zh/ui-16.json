@@ -152,5 +152,10 @@
  "Read it. 5 Minisol for hearing it to the end": "阅读。读到最后可得 5 Minisol",
  "When the sky broke, the Marches broke with it. Roads fell into the Rift, and every valley, mill and monastery was left alone with a hole in the ground beside it.": "天空破碎时，Marches 也随之破碎。道路坠入裂隙，每座山谷、磨坊和修道院都被孤零零地留下，身旁只有一个地洞。",
  "Orindel laid a map on the anvil, cut into pieces. \"This was one country,\" he said. \"Clear the rifts between the lands, and the pieces will hold to each other again. That is your charge, commander. You will have five Marshals for it, and never a sixth.\"": "Orindel 把一张剪成碎片的地图铺在铁砧上。“这原本是一个国家，”他说，“清除各地之间的裂隙，这些碎片就会重新连在一起。这就是你的使命，指挥官。你会有五位元帅，永远没有第六位。”",
- "Each Marshal speaks for a land that was home once, and brings what it taught them. Where your five have stood, a road opens. When enough lands are joined, they will need one great Centre again.": "每位元帅都代表一片曾经的家园，也带来那片土地教会的本领。你的五人站过的地方，道路就会打通。等足够多的土地连成一片，它们会再次需要一个伟大的中心。"
+ "Each Marshal speaks for a land that was home once, and brings what it taught them. Where your five have stood, a road opens. When enough lands are joined, they will need one great Centre again.": "每位元帅都代表一片曾经的家园，也带来那片土地教会的本领。你的五人站过的地方，道路就会打通。等足够多的土地连成一片，它们会再次需要一个伟大的中心。",
+ "Chapter finished": "章节已读完",
+ "Read again": "再读一遍",
+ "Read it. 5 Minisol for reaching the end": "阅读。读完可得 5 Minisol",
+ "{0} of {1} open, {2} not finished yet": "已开启 {0}/{1}，{2} 章未读完",
+ "{0}. Finished. Read again": "{0}。已读完。再读一遍"
 }

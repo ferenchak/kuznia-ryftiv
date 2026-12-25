@@ -152,5 +152,10 @@
  "Read it. 5 Minisol for hearing it to the end": "Прочитати. 5 Minisol, якщо дійти до кінця",
  "When the sky broke, the Marches broke with it. Roads fell into the Rift, and every valley, mill and monastery was left alone with a hole in the ground beside it.": "Коли тріснуло небо, разом із ним розкололося Пограниччя. Дороги впали в Рифт, і кожна долина, млин та монастир лишилися сам на сам із дірою в землі поруч.",
  "Orindel laid a map on the anvil, cut into pieces. \"This was one country,\" he said. \"Clear the rifts between the lands, and the pieces will hold to each other again. That is your charge, commander. You will have five Marshals for it, and never a sixth.\"": "Orindel поклав на ковадло карту, розрізану на шматки. «Це була одна країна, — сказав він. — Очистьте рифти між землями, і шматки знову триматимуться разом. Таке ваше доручення, командире. Для нього у вас буде п’ять Маршалів, і ніколи шостий».",
- "Each Marshal speaks for a land that was home once, and brings what it taught them. Where your five have stood, a road opens. When enough lands are joined, they will need one great Centre again.": "Кожен Маршал говорить за землю, що колись була домом, і приносить те, чого вона навчила. Де стояли ваші п’ятеро, там відкривається дорога. Коли з’єднається досить земель, їм знову буде потрібен один великий Центр."
+ "Each Marshal speaks for a land that was home once, and brings what it taught them. Where your five have stood, a road opens. When enough lands are joined, they will need one great Centre again.": "Кожен Маршал говорить за землю, що колись була домом, і приносить те, чого вона навчила. Де стояли ваші п’ятеро, там відкривається дорога. Коли з’єднається досить земель, їм знову буде потрібен один великий Центр.",
+ "Chapter finished": "Розділ завершено",
+ "Read again": "Прочитати ще раз",
+ "Read it. 5 Minisol for reaching the end": "Прочитай. 5 Minisol, якщо дійдеш до кінця",
+ "{0} of {1} open, {2} not finished yet": "Відкрито {0} з {1}, ще не завершено: {2}",
+ "{0}. Finished. Read again": "{0}. Завершено. Прочитати ще раз"
 }

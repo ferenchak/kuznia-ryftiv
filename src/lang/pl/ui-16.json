@@ -152,5 +152,10 @@
  "Read it. 5 Minisol for hearing it to the end": "Przeczytaj. 5 Minisol za dotarcie do końca",
  "When the sky broke, the Marches broke with it. Roads fell into the Rift, and every valley, mill and monastery was left alone with a hole in the ground beside it.": "Gdy pękło niebo, wraz z nim pękły Marchie. Drogi runęły w Otchłań, a każda dolina, młyn i klasztor zostały same z dziurą w ziemi obok siebie.",
  "Orindel laid a map on the anvil, cut into pieces. \"This was one country,\" he said. \"Clear the rifts between the lands, and the pieces will hold to each other again. That is your charge, commander. You will have five Marshals for it, and never a sixth.\"": "Orindel położył na kowadle mapę pociętą na kawałki. „To był jeden kraj” – powiedział. „Oczyść szczeliny między ziemiami, a kawałki znów będą się trzymać razem. Oto twoje zadanie, dowódco. Dostaniesz do niego pięciu Marszałków i nigdy szóstego”.",
- "Each Marshal speaks for a land that was home once, and brings what it taught them. Where your five have stood, a road opens. When enough lands are joined, they will need one great Centre again.": "Każdy Marszałek mówi w imieniu ziemi, która była kiedyś domem, i przynosi to, czego go nauczyła. Gdzie stanęła twoja piątka, otwiera się droga. Gdy połączy się dość ziem, znów będą potrzebować jednego wielkiego Centrum."
+ "Each Marshal speaks for a land that was home once, and brings what it taught them. Where your five have stood, a road opens. When enough lands are joined, they will need one great Centre again.": "Każdy Marszałek mówi w imieniu ziemi, która była kiedyś domem, i przynosi to, czego go nauczyła. Gdzie stanęła twoja piątka, otwiera się droga. Gdy połączy się dość ziem, znów będą potrzebować jednego wielkiego Centrum.",
+ "Chapter finished": "Rozdział ukończony",
+ "Read again": "Przeczytaj ponownie",
+ "Read it. 5 Minisol for reaching the end": "Przeczytaj. 5 Minisol za dotarcie do końca",
+ "{0} of {1} open, {2} not finished yet": "Otwarte: {0} z {1}, nieukończone: {2}",
+ "{0}. Finished. Read again": "{0}. Ukończono. Przeczytaj ponownie"
 }

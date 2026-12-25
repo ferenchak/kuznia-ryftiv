@@ -1,5 +1,5 @@
 // v53: the look a number gives its hero. Ten thousand numbers, forty people: every number is its own casting of that
-// person, with its own metal, finish and light (castpaint.ts). Within one rarity no two castings of a person are the same.
+// person, with its own metal, finish and light (castpaint.ts): the light they carry, or a rim of it on those who carry none. Within one rarity no two castings of a person are the same.
 // A casting is painted once, in a worker, and kept as a picture; nothing is painted while a run is on.
 import { G } from './ctx';
 import type { Hero } from './state';

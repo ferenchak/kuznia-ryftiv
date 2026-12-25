@@ -19,15 +19,17 @@ export const LIGHTS: { name: string; css: string; p: Paint }[] = [
   { name: 'cyan', css: '#46e6ff', p: hex('4adfff', 1.05, 1) }, { name: 'ember', css: '#ff9a3c', p: hex('ff8a24', 1.1, 1.03) }, { name: 'green', css: '#5cf08e', p: hex('3df07c', 0.95, 1) }, { name: 'rose', css: '#ff78c4', p: hex('ff58b8', 0.95, 1.03) },
   { name: 'white', css: '#e8f2ff', p: hex('dfeaff', 0.35, 1.08) }, { name: 'violet', css: '#ab80ff', p: hex('9a6cff', 1, 1.04) }, { name: 'gold', css: '#ffd257', p: hex('ffc93a', 1.05, 1.03) }, { name: 'red', css: '#ff5548', p: hex('ff3a30', 1.1, 1.03) },
 ];
-/** The light a hero carries: its hues, and how strong a colour and how bright a pixel must be to count as light. A hero who is not here carries none; the light then shows round them only. */
+/** The light a hero carries: its hues, and how strong a colour and how bright a pixel must be to count as light. A hero who is not here carries none: the light then falls on their edge from one side. */
 const GLOW: Record<string, [h0: number, h1: number, sat: number, val: number]> = {
-  bor: [6, 48, 0.62, 0.86], lira: [168, 204, 0.3, 0.6], wren: [180, 215, 0.25, 0.7], eos: [255, 305, 0.25, 0.5], tor: [28, 56, 0.6, 0.85], olena: [85, 145, 0.4, 0.5], danka: [165, 212, 0.38, 0.66], ruzha: [28, 58, 0.62, 0.93],
-  mia: [255, 322, 0.28, 0.55], nyx: [225, 282, 0.18, 0.66], ostap: [12, 52, 0.55, 0.84], marta: [90, 165, 0.42, 0.46], kael: [190, 222, 0.32, 0.6], zoryana: [8, 48, 0.42, 0.86], myron: [168, 205, 0.3, 0.55], lesya: [222, 275, 0.25, 0.6], bila: [190, 222, 0.28, 0.72],
+  bor: [4, 60, 0.55, 0.78], lira: [168, 204, 0.3, 0.6], wren: [180, 215, 0.25, 0.7], eos: [255, 305, 0.25, 0.5], tor: [28, 56, 0.6, 0.85], olena: [85, 145, 0.4, 0.5], danka: [165, 212, 0.38, 0.66], ruzha: [28, 58, 0.62, 0.93],
+  mia: [255, 322, 0.28, 0.55], nyx: [225, 282, 0.18, 0.66], ostap: [12, 52, 0.55, 0.84], marta: [72, 172, 0.36, 0.42], kael: [190, 222, 0.32, 0.6], zoryana: [8, 48, 0.42, 0.86], myron: [168, 205, 0.3, 0.55], lesya: [222, 275, 0.25, 0.6], bila: [190, 222, 0.28, 0.72],
 };
 /** Where each face is: centre x, centre y and size, in shares of the picture (x of its width, the rest of its height); the big picture, then the small one. From art-src/heroes60/faces.py. */
 export const FACE: Record<string, number[]> = { bor: [.517, .197, .244, .500, .197, .244], lira: [.616, .084, .150, .581, .084, .150], wren: [.523, .094, .159, .459, .094, .159], eos: [.471, .157, .168, .528, .155, .169], tor: [.529, .136, .201, .500, .136, .201], olena: [.589, .113, .188, .512, .113, .188], pylyp: [.494, .157, .206, .544, .155, .206], danka: [.526, .089, .150, .647, .089, .150], bohdan: [.507, .108, .190, .487, .108, .190], ruzha: [.545, .174, .183, .553, .173, .183], sava: [.497, .189, .244, .559, .189, .244], mia: [.531, .211, .145, .519, .211, .145], nyx: [.483, .194, .159, .541, .192, .159], vixen: [.643, .136, .220, .588, .136, .220], ostap: [.439, .251, .184, .447, .249, .184], marta: [.534, .115, .197, .509, .115, .197], kael: [.565, .230, .206, .500, .230, .206], zoryana: [.514, .095, .150, .409, .094, .150], kit: [.573, .175, .272, .472, .174, .273], myron: [.478, .084, .164, .519, .084, .164], lesya: [.568, .142, .150, .500, .141, .150], yarko: [.592, .136, .231, .519, .135, .231], bila: [.476, .192, .164, .447, .192, .164] };
 /** Heroes whose skin, hair or fur can be seen: a number never changes it. The number: how far round the face, 1 by itself, more for a long beard or loose hair. */
 const BARE: Record<string, number> = { bor: 1.35, lira: 1, wren: 1.2, eos: 1, olena: 1.3, pylyp: 1, danka: 1.7, ruzha: 1.1, sava: 1.15, mia: 1.2, nyx: 1, vixen: 1.2, zoryana: 2, kit: 1.15, lesya: 1.3, yarko: 1.1, bila: 0.8 };
+/** Bare arms and hands far from the face: a finish hardly touches skin tones on these heroes. */
+const SKIN = new Set(['bor', 'lesya', 'olena', 'danka', 'zoryana', 'ruzha', 'sava', 'eos']);
 const ramp = (x: number, a: number, b: number) => x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a);
 /** The colour matrix of a finish: turn the hue, then the strength of the colour, then the brightness. */
 function mix([turn, sat, val]: [number, number, number]): number[] {
@@ -37,23 +39,27 @@ function mix([turn, sat, val]: [number, number, number]): number[] {
 
 /** Repaints RGBA pixels in place. `kind`: the big figure, the small one, or the face picture. */
 export function paint(d: Uint8ClampedArray, W: number, H: number, hid: string, look: Look, kind: 'big' | 'small' | 'face') {
-  const M = METALS[look.metal].p, F = FINISHES[look.cloth].p, L = LIGHTS[look.light].p, K = GLOW[hid], X = F && mix(F); if (!M && !X && !K) return;
+  const M = METALS[look.metal].p, F = FINISHES[look.cloth].p, L = LIGHTS[look.light].p, K = GLOW[hid], X = F && mix(F), arms = !!X && SKIN.has(hid), e1 = Math.max(1, Math.round(W * 0.008)), e2 = e1 * 2;
   const f = FACE[hid], bare = f ? BARE[hid] ?? 0 : 0, k = kind === 'small' ? 3 : 0;
   const fx = kind === 'face' ? W / 2 : (f?.[k] ?? 0.5) * W, fy = kind === 'face' ? H / 2 : (f?.[k + 1] ?? 0.1) * H, side = kind === 'face' ? H : (f?.[k + 2] ?? 0.2) * H, rx = side * 0.46 * bare, ry = side * 0.56 * bare;
   for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o += 4) {
     const al = d[o + 3]; if (al < 3) continue;
     const r = d[o], g = d[o + 1], b = d[o + 2], mx = Math.max(r, g, b), c = mx - Math.min(r, g, b); if (mx < 14) continue;
     const s = c / mx; let m = 1; if (bare) { const q = Math.hypot((x - fx) / rx, (y - fy) / ry); m = ramp(q, 0.85, 1.15); }
-    let R = r, G = g, B = b, l = 0;
-    if (K && c > 10) {
-      let h = mx === r ? (g - b) / c : mx === g ? 2 + (b - r) / c : 4 + (r - g) / c; h *= 60; if (h < 0) h += 360;
+    let R = r, G = g, B = b, l = 0, h = -1;
+    if (c > 6) { h = (mx === r ? (g - b) / c : mx === g ? 2 + (b - r) / c : 4 + (r - g) / c) * 60; if (h < 0) h += 360; }
+    if (!K && kind !== 'face' && al > 200) { // no light of their own: a rim along the left edge, where the figure turns away
+      const a1 = x < e1 ? 0 : d[o + 3 - e1 * 4], a2 = x < e2 ? 0 : d[o + 3 - e2 * 4], e = (a1 < 60 ? 0.62 : a2 < 60 ? 0.34 : 0) * m; if (e) { const w = 70 + mx * 0.7; l = e; R = w * L[0]; G = w * L[1]; B = w * L[2]; }
+    } else if (K && c > 10) {
       const air = al < 200 ? 0.6 : 1; l = ramp(h, K[0] - 8, K[0]) * (1 - ramp(h, K[1], K[1] + 8)) * ramp(s, K[2] * 0.7 * air, K[2] * air) * ramp(mx / 255, (K[3] - 0.12) * air, K[3] * air) * m;
       if (l > 0.02) { const q = Math.min(1, s * L[3]), w = mx * L[4], n = 1 - q; R = w * (n + q * L[0]); G = w * (n + q * L[1]); B = w * (n + q * L[2]); }
     }
     let br = r, bg = g, bb = b;
     if (m > 0.02 && l < 0.98) {
-      const e = M && al > 200 ? 1 - ramp(s, 0.2, 0.32) : 0;
-      if (X && c > 8) { br = r * X[0] + g * X[1] + b * X[2]; bg = r * X[3] + g * X[4] + b * X[5]; bb = r * X[6] + g * X[7] + b * X[8]; }
+      // metal is grey or cool; hair, skin, paper, leather and white-hot fire are pale too, but warm
+      const warm = r >= g && g >= b, e = M && al > 200 ? warm ? 1 - (hid === 'marta' ? ramp(s, 0.3, 0.5) /* porcelain, all of it takes the tone */ : ramp(s, 0.1, 0.2)) : 1 - ramp(s, 0.2, 0.32) : 0;
+      const f0 = arms && h > 4 && h < 42 && mx > 90 ? 1 - 0.85 * ramp(s, 0.16, 0.24) * (1 - ramp(s, 0.62, 0.72)) : 1;
+      if (X && c > 8) { br = r * X[0] + g * X[1] + b * X[2]; bg = r * X[3] + g * X[4] + b * X[5]; bb = r * X[6] + g * X[7] + b * X[8]; if (f0 < 1) { br = r + (br - r) * f0; bg = g + (bg - g) * f0; bb = b + (bb - b) * f0; } }
       if (e > 0.02) { const w = (r * 0.3 + g * 0.59 + b * 0.11) * M![4], q = M![3], n = 1 - q; br += (w * (n + q * M![0]) - br) * e; bg += (w * (n + q * M![1]) - bg) * e; bb += (w * (n + q * M![2]) - bb) * e; }
       br = r + (br - r) * m; bg = g + (bg - g) * m; bb = b + (bb - b) * m;
     }

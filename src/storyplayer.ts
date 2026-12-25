@@ -54,16 +54,19 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     const more = k < parts.length - 1; $('.sp-after').textContent = !ended || o.tale ? '' : more ? `Next: ${parts[k + 1].title}` : o.after ?? 'That is the whole story so far.'; el.classList.toggle('wait', waiting); el.classList.toggle('done', ended);
     bNext.textContent = waiting ? 'Play the story' : o.tale ? (ended && !more ? o.endLabel ?? 'Done' : 'Skip') : more ? 'Next chapter' : 'Back to the list'; bNext.classList.toggle('primary', waiting || ended);
   };
-  const startsOf = (P: StoryPart) => { const v = VOICE[P.id]; if (v) return [...v.w.map((p, i) => i ? Math.max(0, p[0] / 100 - 0.25) : 0), v.d / 100 + TAIL]; const s = [0]; for (const p of P.text) s.push(s[s.length - 1] + words(p).length * 0.32 + 3); return s; };
+  /** Seconds to read a text aloud in the head: words, or signs where a language writes without spaces. */
+  const readTime = (s: string) => Math.max(words(s).length * 0.32, /[\u4e00-\u9fff]/.test(s) ? s.length * 0.16 : 0);
+  const startsOf = (P: StoryPart) => { const v = VOICE[P.id]; if (v) return [...v.w.map((p, i) => i ? Math.max(0, p[0] / 100 - 0.25) : 0), v.d / 100 + TAIL]; const s = [0]; for (const p of P.text) s.push(s[s.length - 1] + readTime(tr(p)) + 3); return s; };
   function showPara(i: number) {
     para = i; const P = parts[k]; void show(P.id, i); ahead(P.id, i + 1); const ws = words(tr(P.text[i])), tm = VOICE[P.id]?.w[i] ?? []; text.replaceChildren(); text.translate = false; spans = ws.map(w => { const s = document.createElement('span'); s.textContent = w; text.append(s, ' '); return s; });
-    times = ws.map((_, j) => tm.length === ws.length ? tm[j] / 100 : tm.length ? tm[Math.floor(j / ws.length * tm.length)] / 100 : starts[i] + j * 0.32); shown = 0; if (still) { spans.forEach(s => s.classList.add('on')); shown = spans.length; }
+    times = ws.map((_, j) => tm.length === ws.length ? tm[j] / 100 : tm.length ? tm[Math.floor(j / ws.length * tm.length)] / 100 : starts[i] + j / ws.length * readTime(tr(P.text[i]))); shown = 0; if (still) { spans.forEach(s => s.classList.add('on')); shown = spans.length; }
     text.style.animation = 'none'; void text.offsetWidth; text.style.animation = '';
   }
   function bars() {
     const sg = segs.querySelectorAll<HTMLElement>('.sp-seg i'); if (o.tale) sg.forEach((b, i) => { b.style.transform = `scaleX(${i < k ? 1 : i > k ? 0 : Math.min(1, t / end)})`; });
     else sg.forEach((b, i) => { b.style.transform = `scaleX(${Math.max(0, Math.min(1, (t - starts[i]) / (starts[i + 1] - starts[i])))})`; });
   }
+  let loud = () => {}; // the narrator speaks over a quiet hall; a chapter that is only read leaves the music be
   const heard = () => { if (began0 && t > end * 0.8) o.onHeard?.(parts[k].id); };
   async function load(i: number, go: boolean) {
     heard();
@@ -71,7 +74,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     read.replaceChildren(...P.text.map(p => { const e = document.createElement('p'); e.textContent = p; return e; }));
     segs.innerHTML = o.tale ? parts.map(() => '<span class="sp-seg"><i></i></span>').join('') : P.text.map((_, j) => `<button type="button" class="sp-seg" data-j="${j}" aria-label="Go to part ${j + 1} of ${P.text.length}"><i></i></button>`).join('');
     segs.querySelectorAll<HTMLButtonElement>('button').forEach(b => { b.onclick = () => seek(starts[+b.dataset.j!]); }); showPara(0); bars(); o.onPart?.(P.id);
-    silent = isRead(P.id); audio.pause(); bVoice.hidden = silent; if (silent) audio.removeAttribute('src'); else audio.src = `/audio/story/${P.id}.mp3?v=2`; audio.muted = isMuted(); if (go && !silent) { const p = audio.play(); audio.pause(); p?.catch(() => { /* stopped on purpose: it waits for the picture */ }); }
+    silent = isRead(P.id); audio.pause(); bVoice.hidden = silent; loud(); loud = silent ? () => {} : duckMusic(0.3); if (silent) audio.removeAttribute('src'); else audio.src = `/audio/story/${P.id}.mp3?v=2`; audio.muted = isMuted(); if (go && !silent) { const p = audio.play(); audio.pause(); p?.catch(() => { /* stopped on purpose: it waits for the picture */ }); }
     playing = false; controls();
     const ready = show(P.id, 0);
     await Promise.race([ready, new Promise(r => setTimeout(r, 4500))]); if (dead || me !== loading) return; if (go) start();
@@ -89,7 +92,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
   }
   const hide = () => { if (document.hidden && playing) pause(); }; document.addEventListener('visibilitychange', hide);
   const close = () => { if (dead) return; heard(); dead = true; loading++; document.removeEventListener('visibilitychange', hide); audio.pause(); audio.removeAttribute('src'); audio.load(); loud(); o.onClose(); };
-  const loud = duckMusic(0.3); // the narrator speaks over a quiet hall
+  
   const begin = () => { waiting = false; began = performance.now(); void load(k, true); bPlay.focus({ preventScroll: true }); };
   bPlay.onclick = () => { if (waiting) begin(); else if (playing) pause(); else start(); };
   bNext.onclick = () => { if (waiting) begin(); else if (performance.now() - began < 700) return; /* the second half of a double tap */ else if (o.tale) close(); else if (k < parts.length - 1) void load(k + 1, true); else close(); };
