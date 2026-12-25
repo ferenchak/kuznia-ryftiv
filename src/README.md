@@ -120,6 +120,10 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - Tests can set `globalThis.__heard = []` before the page loads to get the list of cues, `__tune()` and `__skip(second)` for the music, `__air()` for the bed.
 
 ## v60: heroes in their own colours
+- 17 heroes still wear their old picture under the new path (alder, fedir, halyna, hnat, iryna, ivo, lada, mykyta, oles, orysia, stepan, svit, taras, vira, vovk, yevka, zina). When theirs are cut, raise `?v=` everywhere it says `v60/h/`.
+- Roles: `clash5.ts` (`ROLE`, `ROW`) holds the numbers, `roles60.ts` the marks and words. `five()` stands heroes by role until the player orders them by hand (`S.ord5`).
+- Survival (once Endless): `survival60.ts` has the rules by the minute (strength, crowd, guardians), `rift.ts` runs one hall with `nextMinute()` and `surviveTick()`, `endless.ts` the ladder of prizes. The record is `hold.surv`, in seconds.
+- Clan: `clan60.ts` is pure and seeded by clan and week, so every device sees the same eight commanders; `clanhall60.ts` is the page and the save (`S.clan`). Damage is counted in usual strikes of the player's own squad, so the boss fits any strength. A strike pays its base influence as it begins; leaving a cup fight is a loss. `?debug3d&clanday=5.4` shows another day of the week. The eight are run by the game: real players need the count on the server first.
 - Pictures: `public/img/v60/h/<id>.webp` (big), `-sm`, `f-<id>` (face). Cut from sheets of three with `art-src/heroes60/cut.py` (`KEEP` and `FILL` save grey feathers and plates that look like the background), faces with `faces.py`, which prints the `FACE` table of `castpaint.ts`. A changed picture needs a higher `?v=` in `avatars.ts`, `cast.ts`, `cards.ts` and `share.mjs`: they are cached for a year.
 - `castpaint.ts`: a number changes only the bare metal, the finish of the hero's own colours and the light. Skin, hair, paper and leather keep their colour. A hero with no light of their own (no row in `GLOW`) gets a rim of it on the left edge.
 - `marshals60.ts`: the land and tale of each of the forty, on the hero card under the name.

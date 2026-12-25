@@ -43,3 +43,4 @@
 .cl-main .cl-bar::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0b0d14, #0b0d14) 25% 0/2px 100% no-repeat, linear-gradient(#0b0d14, #0b0d14) 50% 0/2px 100% no-repeat, linear-gradient(#0b0d14, #0b0d14) 75% 0/2px 100% no-repeat; }
 .cl-steps li:not(.got, .on, .due) span { opacity: .55; } .cl-steps .due span { padding: 0 6px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px #d9ae5b; } .cl-steps em { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-style: normal; }
 .cl-steps .on .btn { background: #3fe6ff; color: #06222a; box-shadow: none; }
+.cl-main .btn.big { height: auto; padding-block: 8px; } @media (max-width: 899px) { .cl-tree .two b { -webkit-line-clamp: 3; } }
