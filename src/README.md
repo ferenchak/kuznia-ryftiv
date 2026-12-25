@@ -182,3 +182,9 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - The prize is counted in even parts (`EVEN`): 50% by the guild's influence (no guild for more than 20% of all), 30% by one's own (at most twice the usual), 20% to those with 8 weeks of 100 influence. The other eight guilds follow from the season and their names.
 - A finished season waits in `due`; it is paid once (`last`), waits for the server's word of the last Sunday, and goes back into the running season if the clock had only jumped ahead. Late wins of a shared clan count for the week they were won in.
 - `centrehall67.ts`: the third page of the clan (`Your clan | Your guild | The Centre`) and the sheet of the share, which also opens after the week's prize on Town and the map.
+
+## v68: a faster first battle
+- `warmNext()` in `main.ts`: a player who has not fought yet gets the battle's files first (`warmBattle()`: foes, hall, hero), while the title and the story are read; halls of closed places are not fetched until they open.
+- `forge3d.ts` gives its pictures to the graphics card one a frame, so opening the Forge no longer freezes a slow phone at once.
+- `notices.ts` finds the notice's place again 250 and 700 ms after it appears: a closing sheet used to hide the main button from it.
+- Economy looked at again with `sim.mjs v62 flow`, no number changed: late gold is saved for the next Ember, and Minisol's stock is an upper bound (finishing buildings and hero steps of the other four Marshals are not counted).
