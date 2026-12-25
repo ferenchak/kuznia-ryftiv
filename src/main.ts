@@ -202,6 +202,7 @@ function checkChapters() {
   if (S.flags.gate && !holdState().runs) return; // v43: nothing calls a new player away before their first run; the chapter is told after it
   checkPages(); // v53: Orindel's notebook
   const nu = CHAPTERS.filter(c => chapterOpen(c.id) && !S.seenCh.includes(c.id));
+  if (tab !== 'home') return; // v60: elsewhere the call would lie over the tabs and buttons of the page; it waits
   if (!nu.length || (firstCall() && holdState().runs < 3)) return; // the first hero of the ten thousand comes before the next chapter
   S.seenCh.push(...nu.map(c => c.id)); save();
   if (holdingToasts && nu.length === 1 && nu[0].id === 'skip') return; // the floor 10 result offers it with its own Read button

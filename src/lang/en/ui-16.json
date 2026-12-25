@@ -157,5 +157,7 @@
  "{0} of {1} open, {2} not finished yet": "pages",
  "Read it. 5 Minisol for reaching the end": "pages",
  "Read again": "pages",
- "{0}. Finished. Read again": "pages"
+ "{0}. Finished. Read again": "pages",
+ ", one of your five Marshals, away now": "heroes-grid",
+ ", away now": "heroes-grid"
 }

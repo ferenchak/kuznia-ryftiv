@@ -9,7 +9,7 @@
 /* volume: a shadow where the boots meet the floor, a softer one cast behind, and light from the hall's window on the shoulders */
 .sq-ring { position: absolute; left: 50%; bottom: 34px; width: 92%; height: 30px; translate: -50% 0; border-radius: 50%; background: radial-gradient(#000e 0 22%, #0009 46%, #0000 72%); }
 .sq-cut { position: absolute; left: 50%; bottom: 46px; height: calc(100% - 46px); max-width: none; translate: -50% 0; filter: drop-shadow(-7px 5px 5px #000a) brightness(1.04) contrast(1.05); transform-origin: 50% 100%; }
-.sq-p:is(.p2, .p3, .p4) .sq-cut { filter: drop-shadow(-5px 4px 5px #000a) brightness(.86) saturate(.9); }
+.sq-p:is(.p2, .p3, .p4) .sq-cut { filter: drop-shadow(-5px 4px 5px #000a) brightness(1.02); }
 .sq-p[aria-pressed=true] .sq-ring { box-shadow: 0 0 0 2px #3fe6ff, 0 0 18px #3fe6ff80; } .sq-p[aria-pressed=true] .sq-cut { scale: 1.05; filter: drop-shadow(-7px 5px 5px #000a) brightness(1.1) contrast(1.05); }
 .sq-tag { position: absolute; z-index: 1; left: 50%; bottom: 0; translate: -50% 0; display: flex; align-items: baseline; gap: 7px; max-width: 108%; padding: 4px 10px; border-radius: 8px; background: #0b0d14d9; border-bottom: 2px solid var(--tc, #56617a); white-space: nowrap; }
 .sq-tag b { overflow: hidden; text-overflow: ellipsis; color: #fff; font-size: 14.500px; font-weight: 600; } .sq-tag em { color: #f2d79a; font: 700 16px/1.2 var(--ui); font-variant-numeric: tabular-nums; }
@@ -43,4 +43,6 @@
 @media (max-width: 899px) and (orientation: portrait) { .sq-sum { top: 4px; padding-block: 2px; } .sq-p.p2, .sq-p.p4 { bottom: 37%; height: 36%; } .sq-p.p3 { bottom: 41%; height: 37%; } }
 
 /* v60: where a hero comes from, on the card */
-.land60 { border-top: 1px solid #ffffff14; padding-top: 12px; } .land60 h3 { margin: 0 0 4px; font: 700 20px/1.2 var(--display, Almendra), serif; color: #fff3d8; } .land60 p { margin: 0; max-width: 62ch; font: 400 15px/1.5 var(--ui); color: #cfd5e6; }
+.land60 { margin: 10px 0 14px; } .land60 h3 { margin: 0 0 4px; font: 700 20px/1.2 var(--display, Almendra), serif; color: #fff3d8; } .land60 p { margin: 0 0 6px; max-width: 62ch; font: 400 15px/1.5 var(--ui); color: #cfd5e6; }
+/* v60: the steps of a stat give way where a column is narrow: the bar under the name shows them too */
+.hc16-up { container-type: inline-size; } @container (max-width: 460px) { .hu-row.c .hu-name { white-space: nowrap; } .hu-row.c .hu-name > small { display: none; } }

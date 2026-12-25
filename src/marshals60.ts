@@ -48,4 +48,4 @@ export const LANDS: Record<string, { land: string; tale: string }> = {
   alder: L('The First Field', 'He was one oak among many until the shard fell through him. His roots still reach every land, and they ache.'),
 };
 /** The hero's land and tale, for the card. */
-export const landHTML = (hid?: string) => { const l = LANDS[hid ?? '']; return l ? `<section class="land60"><h3>${esc(l.land)}</h3><p>${esc(l.tale)}</p></section>` : ''; };
+export const landHTML = (hid?: string, line = '') => { const l = LANDS[hid ?? '']; return l ? `<section class="land60"><h3>${esc(l.land)}</h3>${line ? `<p>${esc(line)}</p>` : ''}<p>${esc(l.tale)}</p></section>` : ''; };

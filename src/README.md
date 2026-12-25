@@ -119,6 +119,13 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - Deaths: `dying()` in `foes3d.ts` says how each body goes down; `deaths58.ts` when it meets the floor (dust, shake and thud in `landed58`, rift.ts). Hits rock a body on a spring. The hero and a duel's rival fall by `fall()` in `hero3d.ts`.
 - Tests can set `globalThis.__heard = []` before the page loads to get the list of cues, `__tune()` and `__skip(second)` for the music, `__air()` for the bed.
 
+## v60: heroes in their own colours
+- Pictures: `public/img/v60/h/<id>.webp` (big), `-sm`, `f-<id>` (face). Cut from sheets of three with `art-src/heroes60/cut.py` (`KEEP` and `FILL` save grey feathers and plates that look like the background), faces with `faces.py`, which prints the `FACE` table of `castpaint.ts`. A changed picture needs a higher `?v=` in `avatars.ts`, `cast.ts`, `cards.ts` and `share.mjs`: they are cached for a year.
+- `castpaint.ts`: a number changes only the bare metal, the finish of the hero's own colours and the light. Skin, hair, paper and leather keep their colour. A hero with no light of their own (no row in `GLOW`) gets a rim of it on the left edge.
+- `marshals60.ts`: the land and tale of each of the forty, on the hero card under the name.
+- Chapter `charge` ("The charge") has no recording: `isRead()` in `storyplayer.ts` times it by reading speed, hides the voice button and leaves the music alone.
+- The 3D view on the hero card is off (`SEEN3D` in `heroes-grid.ts`) until there are models made after the new pictures. Runs still use the older models.
+
 ## v59: the squad of five
 - **Rules** `five59.ts`: `S.five` (up to five hero ids in order), `S.off5` (sent off by hand), `hero.guard` (barracks 0 to 10). Free places fill with the strongest; the squad is never empty and never six. `clash5.ts` is the fight without a screen, seeded, tested in `tests/clash5.test.mjs`.
 - **Screens** `squad59.ts` (Heroes, first tab), `arena55.ts` (the two squads, shop, booking), `arena59.ts` (the fight). A fight is booked through `over()` at the last blow, before its end picture.

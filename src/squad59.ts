@@ -12,7 +12,7 @@ import { G, type CHero } from './ctx';
 import { CLASSES, ELEMENTS, RARITY, shortName, TIER, TIER_COLOR } from './data';
 import { castHTML } from './cast';
 import { faceImg } from './avatars';
-import { roomPicture } from './rooms47';
+import { roomSrc } from './rooms47';
 import { classMark, closeBtn, esc, sheet } from './grid';
 import { sfx } from './sound';
 import { track } from './analytics';
@@ -28,7 +28,7 @@ export function squadHTML(): string {
   const spot = (i: number) => { const x = l[i]; return x ? `<button class="sq-p p${i}" id="sq-${i}" data-m="${esc(x.id)}" aria-pressed="${x === h}" style="--tc:${TIER_COLOR[x.rarity]}" aria-label="${i < 2 ? 'Front row' : 'Back row'}: ${esc(shortName(x.name))}, ${TIER[x.rarity]} ${CLASSES[x.cls].name}, level ${x.lvl ?? 1}, power ${G.heroPower(x)}${away(x)}"><span class="sq-ring" aria-hidden="true"></span>${castHTML(x, 'big', 'sq-cut')}<span class="sq-tag"><b>${esc(shortName(x.name))}</b><em>${num(G.heroPower(x))}</em></span></button>`
     : i === l.length ? `<button class="sq-p p${i} free" id="sq-${i}" data-free="${i}"><span class="sq-ring" aria-hidden="true"></span><span class="sq-plus" aria-hidden="true"></span><span class="sq-tag"><b>Free place</b></span></button>` : `<span class="sq-p p${i} shut" aria-hidden="true"><span class="sq-ring"></span></span>`; };
   return `<section class="sq59" aria-label="Your squad">
-    <div class="sq-stage"><div class="sq-room" aria-hidden="true">${roomPicture('heroes')}</div>
+    <div class="sq-stage"><div class="sq-room" aria-hidden="true"><picture><source media="(orientation: landscape) and (max-height: 500px)" srcset="${roomSrc('heroes', true)}"><img src="${roomSrc('heroes', false)}" alt="" decoding="sync"></picture></div>
       <p class="sq-sum">Squad power <b>${num(squadPower())}</b></p>
       <div class="sq-rows">${[2, 3, 4, 0, 1].map(spot).join('')}</div></div>
     <div class="sq-side">${panel(h, l.length)}
