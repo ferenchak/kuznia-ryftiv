@@ -68,7 +68,6 @@
 .bs-act .ec-fine { text-align: center; }
 .py-fee { color: #d9c6ff; } .py-fee.no { color: #ffb3bd; }
 .fg-heart.fg-ms.short { opacity: .75; }
-.res .chip.p55 { flex-wrap: nowrap; white-space: nowrap; } .res .chip.p55 .res-ic { flex: none; }
 .pu-runs .out { box-shadow: inset 0 0 0 1px #4a5468; }
 
 .em55 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; margin: 0; padding: 10px 6px; border-radius: 12px; background: #0b0d1499; }

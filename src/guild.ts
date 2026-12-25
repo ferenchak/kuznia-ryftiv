@@ -87,6 +87,6 @@ export function profileView(lead?: Hero) {
       ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on devnet.</p>` : '<p class="muted">Connect Phantom to trade on devnet.</p>'}
       <button class="btn ${S.wallet ? 'ghost' : 'primary'}" id="wallet2">${S.wallet ? 'Disconnect' : 'Connect wallet'}</button></div>
     <div class="box save51"><h3>Your save</h3><p class="muted">Progress lives in this browser. Copy it as text to keep it safe or to move to another device. The wallet stays out of it.</p>
-      <div class="save51-a"><button class="btn" id="save-copy">Copy my save</button><button class="btn ghost" id="save-put">Restore a save</button></div></div>
+      <div class="save51-a"><button class="btn" id="save-copy">Copy my save</button><button class="btn ghost" id="save-put">Restore a save</button><button class="btn ghost" id="install2" hidden>Install</button></div></div>
   </section>`;
 }

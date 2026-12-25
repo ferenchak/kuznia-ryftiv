@@ -36,11 +36,6 @@ const FOR: Record<Res, string> = {
   minisol: 'Pays for the rarest things and finishes buildings at once.',
 };
 const ALL: Res[] = ['energy', 'gold', 'dust', 'ore', 'key', 'laurels', 'minisol'];
-/** What each place uses, the most needed first. */
-const PLACE: Record<string, Res[]> = {
-  rift: ['energy', 'gold', 'dust', 'ore'], home: ['energy', 'gold', 'dust', 'ore'], map: ['energy', 'gold', 'dust', 'ore'], forge: ['ore', 'dust', 'gold', 'minisol'], squad: ['gold', 'dust', 'key', 'minisol'],
-  chests: ['key', 'gold', 'dust', 'minisol'], market: ['gold', 'minisol', 'key', 'dust'], arena: ['laurels', 'gold', 'key', 'minisol'],
-};
 const have = (r: Res): number => r === 'energy' ? energy() : r === 'gold' ? S.gold : r === 'dust' ? S.dust ?? 0 : r === 'ore' ? oreCount() : r === 'key' ? S.bkeys ?? 0 : r === 'laurels' ? S.laurels ?? 0 : S.glass ?? 0;
 /** A newcomer meets a resource when there is something to do with it. */
 function known(r: Res) {
@@ -51,13 +46,14 @@ function known(r: Res) {
 }
 const pic = (r: Res, s: number, cls = '') => resIcon(r === 'laurels' ? 'laurel' : r, s, cls);
 
-/** The chips of the top bar. `shown` is the gold still on screen while it counts up. */
-export function purseHTML(tab: string, shown = S.gold) {
-  return (PLACE[tab] ?? ['energy', 'gold', 'dust', 'key']).filter(known).slice(0, 4).map(r => r === 'energy' ? energyPill()
-    : `<button class="chip p55 p-${r}" data-info="${r}" aria-label="${have(r).toLocaleString('en')} ${have(r) === 1 && ONE[r] || NAME[r]}">${pic(r, 24)}<b${r === 'gold' ? ' id="gold"' : ''}>${fmtN(r === 'gold' ? shown : have(r))}</b></button>`).join('');
+/** v56: the top bar. Every resource the player has met, always in the same order, so each keeps its place on every screen.
+    `shown` is the gold still on screen while it counts up. */
+export function purseHTML(shown = S.gold) {
+  return ALL.filter(known).map(r => r === 'energy' ? energyPill()
+    : `<button class="rz" data-info="${r}" aria-label="${have(r).toLocaleString('en')} ${have(r) === 1 && ONE[r] || NAME[r]}">${pic(r, 24)}<b${r === 'gold' ? ' id="gold"' : ''}>${fmtN(r === 'gold' ? shown : have(r))}</b></button>`).join('');
 }
 export function bindPurse(app: ParentNode) {
-  app.querySelectorAll<HTMLButtonElement>('.res .chip').forEach(c => c.onclick = () => openPurse((c.dataset.info ?? 'energy') as Res));
+  app.querySelectorAll<HTMLButtonElement>('.res .rz').forEach(c => c.onclick = () => openPurse((c.dataset.info ?? 'energy') as Res));
 }
 
 interface Way { a: string; b: string; go?: string; run?: () => void }

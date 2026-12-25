@@ -51,7 +51,7 @@ export function addEnergy(n: number) { const e = refreshEnergy(); e.n += n; if (
 // ---------- top bar ----------
 export function energyPill() {
   const n = energy(), cap = energyCap(), full = n >= cap;
-  return `<button class="chip en-chip ${n < RUN_COST ? 'low' : ''}" data-en aria-label="${n} of ${cap} energy${full ? '' : `, next point in ${fmtLeft(nextPoint())}`}. Refill">${boltIcon(16)}<span class="chg-n"><b>${n}/${cap}</b><small id="en-t" ${full ? 'hidden' : ''}>${full ? '' : fmtClock(nextPoint())}</small></span></button>`;
+  return `<button class="rz en-chip ${n < RUN_COST ? 'low' : ''}" data-en aria-label="${n} of ${cap} energy${full ? '' : `, next point in ${fmtLeft(nextPoint())}`}. Refill">${boltIcon(16)}<span class="chg-n"><b>${n}/${cap}</b><small id="en-t" ${full ? 'hidden' : ''}>${full ? '' : fmtClock(nextPoint())}</small></span></button>`;
 }
 /** Called by the game tick: keeps the countdown live. Returns true when a point came in (the caller re-renders). */
 export function tickEnergy() {

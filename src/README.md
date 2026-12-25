@@ -99,3 +99,6 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - **A new language:** put its code and its own name in `LANGS` (`lang.ts`), copy the files of `src/lang/en/` to `src/lang/<code>/` and put your text in the place of every value (in `en` a value only says where the text is used). It shows up in the profile by itself once nothing is missing. In `match.ts` add how it writes quotes and joins (`JOIN`), its ordinals (`NTH`) and, if it has more than two plural forms, `FORMS`. Then look at the screens at 360 px: prefer a shorter word, use `lang.css` only when there is none.
 - **Kept as they are:** names of people and places, and what the player typed. Wrap a typed name in `asIs()` (`guildName()` does it), or put `translate="no"` on its element.
 - A text the book does not know stays English as a whole. The server pages `/hero` and `/record` are English for now.
+
+## v56: the top bar and the dock
+- `bar56.css`: the purse tray (all seven resources in one row from 360 px, `purseHTML` in `purse55.ts`) and the seven-bay dock (Market is the last bay; bays are as wide as their words). On a phone the wallet button is on the Guild page and in the Market.
