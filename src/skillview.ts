@@ -74,8 +74,8 @@ export function raiseStrip(h: CHero) {
   const q = roadTo(h); if (!q) return ''; const { to, c, r } = q, done = Math.min(1, r.halls / c.halls, r.days / c.days);
   return `<button class="rs42 rs53 ${q.ready ? 'ready' : ''}" data-raise-go style="--tc:${TIER_COLOR[to]};--done:${Math.round(done * 100)}%"><span>Next rarity: <b>${TIER[to]}</b><small>Learns ${list(h).find(s => s.at === to)!.name}</small></span><em>${q.ready ? 'Raise now' : `${Math.floor(done * 100)}% there`}</em></button>`;
 }
-export function bindRaise(m: HTMLElement, h: CHero) {
-  m.querySelector<HTMLButtonElement>('[data-raise-go]')?.addEventListener('click', () => { const z = m.querySelector<HTMLElement>('.rz'); z?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); z?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true }); });
+export function bindRaise(m: HTMLElement, h: CHero, turn: (page: 'grow' | 'skills') => void) {
+  m.querySelector<HTMLButtonElement>('[data-raise-go]')?.addEventListener('click', () => { turn('grow'); const z = m.querySelector<HTMLElement>('.rz'); z?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); z?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true }); });
   m.querySelector<HTMLButtonElement>('[data-rarity-why]')?.addEventListener('click', () => rarityPage(h.rarity));
   const b = m.querySelector<HTMLButtonElement>('[data-act="raise"]'); if (!b) return;
   b.onclick = () => {
@@ -83,7 +83,7 @@ export function bindRaise(m: HTMLElement, h: CHero) {
     S.gold -= q.c.gold; S.dust = (S.dust ?? 0) - q.c.dust; h.b0 = birthOf(h); /* what it was born as stays known */
     h.rarity = q.to; h.base += RAISE_BASE; delete h.serial; /* its number belongs to the rarity it was born with (h.born) */ fresh = { id: h.id, at: Date.now() };
     note('risen', { name: h.name, born: h.born }, { to: h.rarity });
-    G.save(); sfx('epic'); track('hero_raised', { to: h.rarity }); G.render(); m.querySelector('.sk li.new')?.scrollIntoView({ block: 'center' }); G.toast(`${shortName(h.name)} is ${TIER[h.rarity]} now and learned ${list(h).find(s => s.at === h.rarity)!.name}.`, 'epic');
+    G.save(); sfx('epic'); track('hero_raised', { to: h.rarity }); turn('skills'); G.render(); m.querySelector('.sk li.new')?.scrollIntoView({ block: 'center' }); G.toast(`${shortName(h.name)} is ${TIER[h.rarity]} now and learned ${list(h).find(s => s.at === h.rarity)!.name}.`, 'epic');
   };
 }
 

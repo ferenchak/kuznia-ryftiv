@@ -15,10 +15,10 @@ import { faceImg } from './avatars';
 import { track } from './analytics';
 import { ROLE, type Role } from './clash5';
 import { roleLine, ROLES } from './roles60';
-import { bindFilters, chipsHTML, classMark, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
+import { bindFilters, chipsHTML, classMark, closeBtn, esc, glyph, gridHTML, limg, refreshSheet, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 import { inventoryView, bindInventory, invFilter, mergeMates } from './inventory';
 import { itemPower } from './upgrades';
-import { cx } from './econ';
+import { bindLevel, levelBox, levelLack } from './levelup69';
 import { bindRaise, raiseHTML, raiseStrip, rarityPage, skillLadder } from './skillview';
 import { armPerk } from './perks';
 import { bindTies, tiesHTML } from './ties';
@@ -153,63 +153,47 @@ function heroFilters() {
 }
 
 // ---------- hero card ----------
-/** v51: how many levels the purse pays for right now, up to what the Hall allows, and what they cost together. */
-function levelsFor(h: CHero) {
-  let n = 0, gold = 0, dust = 0; const l = h.lvl ?? 1;
-  while (l + n < G.lvlCap()) { const c = G.lvlCost({ ...h, lvl: l + n }); if (gold + c.gold > G.S.gold || dust + c.dust > (G.S.dust ?? 0)) break; gold += c.gold; dust += c.dust; n++; }
-  return { n, gold, dust };
-}
+/** v69: the card has three pages. It opens on what makes the hero stronger. */
+let page: 'grow' | 'skills' | 'story' = 'grow';
 /** v60: the 3D figures were made after the older pictures and look like other people. The button comes back with new models. */
 const SEEN3D = false;
 function heroCard(h: CHero) {
-  const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid), l = h.lvl ?? 1, cap = G.lvlCap(), cost = G.lvlCost(h);
-  const ok = S.gold >= cost.gold && (S.dust ?? 0) >= cost.dust, sq = isMarshal(h.id), away = G.onExped(h.id);
-  const many = l < cap ? levelsFor(h) : null;
+  const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid), l = h.lvl ?? 1;
+  const sq = isMarshal(h.id), away = G.onExped(h.id);
   const anyGear = SLOTS.some(slot => S.items.some(x => x.id === G.kit(h)[slot]));
   const gear = `<button class="hc20-kit" data-act="gear"><span class="hc20-kit-t">${anyGear ? `Gear` : 'No gear'}<b>${anyGear ? 'Change' : 'Equip gear'}</b></span><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit(h)[slot]);
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
   const model = h.hid && SEEN3D ? G.heroModel(h) : undefined;
   return `${closeBtn()}<div class="hc16 hc53" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color};--li:${lookCss(h).light}">
-    <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}">${hall53(flamesOf(h), h.rarity)}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${castHTML(h, 'big', 'hc16-art', h.name)}
+    <div class="hc16-col"><div data-fig="${h.id}" class="hc16-stage m3d t${h.rarity}">${hall53(flamesOf(h), h.rarity)}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${castHTML(h, 'big', 'hc16-art', h.name)}
       ${model ? `<button class="hc16-3d" data-act="3d" aria-label="View in 3D">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}<span>View in 3D</span></button>` : ''}
 </div>
       <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
     <div class="hc16-info"><h2>${esc(fullName(h))}</h2>
-      ${h.born ? numberHTML(h.born.t, h.born.n, 56) + personHTML(h.born.t, h.born.n) : ''}
-      <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b> ${kinClass(h.hid, c.name).toLowerCase()}, power <b>${G.heroPower(h)}</b>${sq ? ', one of your five Marshals' : ''}${away ? ', away now' : ''}</p>
-      ${roleLine(h.cls)}
-      ${landHTML(h.hid, def?.line)}
-      ${roadBox(h)}
-      <div class="hc16-lv"><span>Level <b>${l}</b> of ${Math.max(l, cap)}<small>+${G.growOf(h)} power a level</small></span>
-        ${l >= cap ? `<button class="btn sm" data-act="hall">${S.bld?.hall ? 'Upgrade the Hall' : 'Build the Hall'}</button>`
-          : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold.toLocaleString('en')} <i class="dust"></i>${cost.dust.toLocaleString('en')}</small></button>${many && many.n > 1 ? `<button class="btn sm ghost hc-many" data-act="many">Up to ${l + many.n} <small><i class="coin"></i>${many.gold.toLocaleString('en')} <i class="dust"></i>${many.dust.toLocaleString('en')}</small></button>` : ''}`}</div>
-      ${postCard(h)}
-      ${tiesHTML(h)}
-      ${recordHTML(h)}
-      ${raiseStrip(h)}${flameStrip(h)}
-      ${skillLadder(h)}
-      ${raiseHTML(h)}
-      <div class="hc16-gear">${gear}</div>
-      ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}
-      <div class="hc16-acts"><button class="btn primary" data-act="run" ${away ? 'disabled' : ''}>Take into the Rift</button></div>
+      <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b> ${kinClass(h.hid, c.name).toLowerCase()}, power <b data-pw="${h.id}">${G.heroPower(h)}</b>${sq ? ', one of your five Marshals' : ''}${away ? ', away now' : ''}</p>
+      <div class="hc-tabs" role="tablist" aria-label="${esc(short(h.name))}">${([['grow', 'Power'], ['skills', 'Skills'], ['story', 'Story']] as const).map(([k, t]) => `<button role="tab" id="hc-t-${k}" data-page="${k}" aria-selected="${page === k}">${t}</button>`).join('')}</div>
+      <div class="hc-page" role="tabpanel" aria-labelledby="hc-t-${page}">${page === 'grow' ? `<p class="hc-lv">Level <b>${l}</b> of ${Math.max(l, G.lvlCap())}</p>${levelBox(h)}
+        ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}
+        <div class="hc16-gear">${gear}</div>
+        ${flameStrip(h)}${raiseHTML(h)}${postCard(h)}`
+      : page === 'skills' ? `${roleLine(h.cls)}${raiseStrip(h)}${skillLadder(h)}`
+      : `${h.born ? numberHTML(h.born.t, h.born.n, 56) + personHTML(h.born.t, h.born.n) : ''}${landHTML(h.hid, def?.line)}${roadBox(h)}${tiesHTML(h)}${recordHTML(h)}`}</div>
+      <div class="hc16-acts"><button class="btn ${page === 'grow' && !levelLack(h) ? '' : 'primary'}" data-act="run" ${away ? `disabled data-why="${short(h.name)} is away"` : ''}>Take into the Rift</button></div>
     </div></div>`;
 }
-export function openHero(id: string) {
+export function openHero(id: string, at: typeof page = 'grow') {
+  page = at;
   const h0 = G.S.heroes.find(x => x.id === id); if (!h0) return; if (h0.hire) return hireSheet(id);
   track('hero_card_opened', { tier: h0.rarity });
   sheet('hero', () => { const h = G.S.heroes.find(x => x.id === id); return h ? heroCard(h) : `${closeBtn()}<p class="g16-empty">This hero has left the base.</p>`; }, m => {
     const h = G.S.heroes.find(x => x.id === id); if (!h) return;
     const act = (k: string, f: () => void) => m.querySelector<HTMLButtonElement>(`[data-act="${k}"]`)?.addEventListener('click', f);
-    act('train', () => {
-      const c = G.lvlCost(h); if ((h.lvl ?? 1) >= G.lvlCap() || G.S.gold < c.gold || (G.S.dust ?? 0) < c.dust) return;
-      G.S.gold -= c.gold; G.S.dust = (G.S.dust ?? 0) - c.dust; h.lvl = (h.lvl ?? 1) + 1; cx().didTask('lvl'); G.save(); sfx('equip'); track('hero_levelled', { level: h.lvl }); G.render();
-    });
-    act('many', () => { const q = levelsFor(h); if (!q.n) return; G.S.gold -= q.gold; G.S.dust = (G.S.dust ?? 0) - q.dust; h.lvl = (h.lvl ?? 1) + q.n; cx().didTask('lvl', q.n); G.save(); sfx('equip'); track('hero_levelled', { level: h.lvl, by: q.n }); G.render(); });
-    act('hall', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.buildingSheet('hall'), 240); });
+bindLevel(m, h, () => G.render(), () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.buildingSheet('hall'), 240); });
+    m.querySelectorAll<HTMLButtonElement>('[data-page]').forEach(b => b.onclick = () => { page = b.dataset.page as typeof page; refreshSheet(); });
     act('run', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.runHero(h.id), 240); });
     m.querySelector<HTMLButtonElement>('[data-try]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.tryPower(h.id); });
     bindRoad(m, h, () => G.render(), () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
-    paintCasts(m); bindSeal(m); bindRaise(m, h); bindTies(m); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
+    paintCasts(m); bindSeal(m); bindRaise(m, h, p => { page = p; refreshSheet(); }); bindTies(m); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
     act('say', () => { sfx('tap'); speak(m.querySelector<HTMLElement>('.hc16-stage')!, h, m.querySelector<HTMLElement>('.hc16-art')); });
     act('gear', () => { F.seg = 'gear'; G.S.flags.gearHero = h.id; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.render(), 240); });
     up?.bindHeroUpgrades?.(m, h, () => G.render());
@@ -245,7 +229,7 @@ function openLocked(hid: string) {
     m => { m.querySelector('[data-rarity-why]')?.addEventListener('click', () => rarityPage()); m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (can) G.go('chests'); else setTimeout(keySheet, 220); }); });
 }
 
-addEventListener('rf-hero', e => openHero((e as CustomEvent<string>).detail)); // a name on the roll opens its card
+addEventListener('rf-hero', e => openHero((e as CustomEvent<string>).detail, 'story')); // a name on the roll opens its card
 /** Opens the squad screen from anywhere. */
 export function toSquad() { F.seg = 'squad'; G.go('squad'); scrollTo({ top: 0 }); }
 export function bindHeroes(app: HTMLElement) {

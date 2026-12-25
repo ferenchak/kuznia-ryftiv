@@ -36,7 +36,7 @@
 .sq-p:is(.p2, .p3, .p4) .sq-tag { bottom: auto; top: -26px; } .sq-p:is(.p2, .p3, .p4) .sq-ring { bottom: 0; } .sq-p:is(.p2, .p3, .p4) .sq-cut { bottom: 12px; height: calc(100% - 12px); }
 .sq-men .g17-cls svg { width: 68%; height: auto; stroke-width: 2.2; }
 /* a phone upright: the soldiers come right under the name, so they are seen without scrolling */
-@media (max-width: 899px) and (orientation: portrait) { .sq-who, .sq-row, .sq-side > .rs62-box { order: 1; } .sq-bar { order: 2; } .sq-do { order: 3; } .sq-note, .sq-side > .ghost { order: 4; } }
+@media (max-width: 899px) and (orientation: portrait) { .sq-who, .sq-side > .lv69, .sq-do { order: 1; } .sq-row, .sq-side > .rs62-box { order: 2; } .sq-bar { order: 3; } .sq-note, .sq-side > .ghost { order: 4; } }
 /* a phone on its side: the sum steps out of the picture, into the row of tabs above it */
 @media (orientation: landscape) and (max-height: 500px) { .sq-stage { overflow: visible; } .sq-room { overflow: hidden; border-radius: 12px; } .sq-sum { left: calc(100% + 2px); top: -46px; background: none; white-space: nowrap; } .sq-p:is(.p2, .p3, .p4) { height: 37%; } }
 /* the sum of the squad and the names of the back row share the top of the picture: the row steps down a little */

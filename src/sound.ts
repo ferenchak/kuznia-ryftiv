@@ -68,8 +68,11 @@ export function duckMusic(to = 0.25) { let on = true; holds++; const go = () => 
 const FULL = 16, live: { c: Cue; rank: number; at: number; s: AudioBufferSourceNode; g: GainNode }[] = [];
 const cut = (i: number, t: number) => { const [q] = live.splice(i, 1); q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(0, t, 0.015); q.s.stop(t + 0.08); };
 /** pan: -1 left .. 1 right; k: a share of the cue's loudness; rate: pitch, for big and small bodies. */
+let asked69 = -1;
+/** When a sound was last asked for (performance.now), played or not: answer69.ts gives a voice to the buttons that have none. */
+export const heardAt = () => asked69;
 export function sfx(c: Cue, o?: { pan?: number; k?: number; rate?: number; after?: number }) {
-  if (muted || !awake || document.hidden) return;
+  asked69 = performance.now(); if (muted || !awake || document.hidden) return;
   try {
     const { ctx: a, effects } = audio(), v: { f: string[]; vol: number; rate?: number; vary?: number; gap?: number; max?: number; rank?: number; duck?: number } = CUES[c], asked = a.currentTime, clock = performance.now();
     if (asked - (last.get(c) ?? -9) < (v.gap ?? 0)) return;

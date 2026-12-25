@@ -62,7 +62,7 @@ export function plotSheet(w: Wells) {
 export function planSheet(p: Plan) {
   const { m, close } = sheet('g38', p.need > p.have ? `${n(p.need - p.have)} more power` : 'Strong enough', `<div class="ec-body">
     <p>${p.hero} has <b>${n(p.have)}</b>. This floor asks for <b>${n(p.need)}</b>. With less, foes are tougher, but you may still go.</p>${bar(p.have, p.need)}
-    <ol class="g38-steps">${p.steps.map((s, i) => `<li><span class="g38-ic" aria-hidden="true">${s.icon}</span><span class="g38-rt"><b>${s.what}</b><small>${s.cost}</small></span><b class="g38-gain">${s.gain}</b><button class="btn sm" data-g="${i}">${s.go.label}</button></li>`).join('')}</ol>
+    <ol class="g38-steps">${p.steps.map((s, i) => `<li><span class="g38-ic" aria-hidden="true">${s.icon}</span><span class="g38-rt"><b>${s.what}</b><small>${s.cost}</small></span><b class="g38-gain">${s.gain}</b><button class="btn sm${i ? '' : ' primary'}" data-g="${i}">${s.go.label}</button></li>`).join('')}</ol>
     ${p.road ? `<p class="g38-road">${p.road}</p>` : ''}
     ${p.locked.length ? `<p class="g38-cap">Later: ${p.locked.join(' ')}</p>` : ''}</div>`);
   wire(m, close, p.steps.map(s => s.go));
