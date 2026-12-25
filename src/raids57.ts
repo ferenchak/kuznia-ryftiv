@@ -15,6 +15,8 @@ import { clash, GUARDIANS } from './combat';
 import { sfx } from './sound';
 import { givePrize, PRIZES, freePrize, prizeTaken } from './prizes';
 import { hires } from './hire';
+import { roadStep } from './lands65';
+import type { CHero } from './ctx';
 import { track } from './analytics';
 import type { Gain } from './notices';
 import { askRoad, dealRoad, eventOf, roadHome, roadOre } from './road';
@@ -71,6 +73,7 @@ function payOut(r: QRaid): Home | null {
   const relic = rnd() < (x.party === 1 ? .33 : x.party === 3 ? .5 : .7) * pay ? grantRelics([rollRelic(1 + RIFTS.indexOf(x))])[0] : undefined;
   const prize = won ? givePrize(x.id, r.heroes.map(heroAt).filter((q): q is EHero => !!q)) : '', chest = !!r.fight?.win && guardianChest(x.id, r.pay ?? 1); if (chest) d.addChests(1);
   S.qraids = raids().filter(q => q !== r); S.flags.oreRun = true; S.flags.raid = true; S.flags.raids = +(S.flags.raids ?? 0) + 1; roadHome(); cx().gainXp('raid', r.pay ?? 1);
+  roadStep(r.heroes.map(heroAt).filter(Boolean) as CHero[], { raids: 1 });
   track('raid_finished', { rift: x.id, items: got.length, won }); save(); return { r, x, ore: got, gold, dust, relic, scroll, prize, chest, won };
 }
 /** A single hero's haul fits into one line. */
