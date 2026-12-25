@@ -85,7 +85,7 @@ function next() {
   }
   if (q.act) t.addEventListener('click', e => { if (!(e.target as HTMLElement).closest('button')) t.querySelector<HTMLButtonElement>('.btn')!.click(); });
   else t.style.pointerEvents = 'none'; // only words: what is under it still takes the tap
-  document.body.appendChild(t); place(t);
+  document.body.appendChild(t); place(t); for (const ms of [250, 700]) setTimeout(() => { if (!gone) place(t); }, ms); // a sheet that is still closing hides the buttons of the page
   // One with a button stays long enough to reach it, and does not leave while it is under the pointer or focused.
   const life = q.act ? 6000 : queue.length ? 2200 : 3400;
   const leave = () => { if (gone) return; if (q.act && t.matches(':hover, :focus-within')) setTimeout(leave, 1500); else end(); };

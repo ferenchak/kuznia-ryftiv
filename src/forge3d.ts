@@ -159,5 +159,7 @@ export async function forgeStage(first: HTMLElement): Promise<ForgeStage | null>
     dispose() { if (dead) return; dead = true; cancelAnimationFrame(raf); ro.disconnect(); geos.forEach(g => g.dispose()); mats.forEach(m => m.dispose()); tex.forEach(t => t.dispose()); PU.map.value?.dispose(); gl.dispose(); gl.forceContextLoss(); el.remove(); gone(); },
   };
   let gone = () => {}; (api as ForgeStage & { onGone?: (f: () => void) => void }).onGone = f => { gone = f; };
+  // The pictures go to the graphics card one a frame: all nine in the first drawing froze a slow phone for more than half a second.
+  try { for (const t of tex) { await new Promise<void>(r => { const late = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(late); r(); }); }); gl.initTexture(t); } } catch { api.dispose(); return null; }
   api.attach(first); raf = requestAnimationFrame(frame); return api;
 }

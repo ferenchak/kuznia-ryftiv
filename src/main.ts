@@ -850,20 +850,35 @@ function keepOpens(k: number): Opens[] {
   if (!out.length) out.push({ name: `Level ${k} for every building`, what: 'No building rises above the Keep', art: THUMB('keep') });
   return out;
 }
-const warmed = new Set<Tab | 'halls'>();
+const warmed = new Set<Tab>();
 let floorT = 0;
 /** The floor the player stopped on: its hall comes while they read about it. */
 function warmFloor(d: number) { clearTimeout(floorT); if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return; floorT = window.setTimeout(() => warmHall(hallAt(d)), 500); }
 /** The next scene's files, ahead of the tap: a tap must open the finished scene, not a bare or an older stand-in for it. */
 function warmNext() {
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  const fresh = !holdState().runs; // v68: nobody has fought here yet, so the battle comes first of all, while the title and the story are read
   if ((tab === 'rift' || tab === 'chests' || tab === 'forge') && !warmed.has(tab)) { warmed.add(tab); const t = tab; setTimeout(() => {
-    if (t === 'rift') { const h = leadHero(), m = h && heroModel(h); void Promise.all([import('./foes3d'), import('./rift')]).then(([m, r]) => m.warmFoes(r.floorArts(viewDepth || holdState().depth))).catch(() => {}); void import('./room3d').then(r => r.warmRoom(hallAt(viewDepth || holdState().depth), m)).catch(() => {}); }
+    if (t === 'rift') void warmBattle();
     else if (t === 'forge') void import('./forge3d').then(m => m.warmForge()).catch(() => {});
     else { void import('./chest35').then(m => m.warmChest()).catch(() => {}); void keepPicture(roomSrc('altar', innerWidth >= innerHeight)); for (const k of ['hero', 'gear', 'res']) for (const s of ['', '-open']) void keepPicture(`/img/v47/chest-${k}${s}.webp?v=1`); }
   }, 700); }
-  // once the first screen stands, the other halls one by one
-  if (!warmed.has('halls')) { warmed.add('halls'); setTimeout(async () => { const wide = innerWidth >= innerHeight; void import('./forge3d').catch(() => {}); for (const r of ['rift', 'temple', 'heroes', 'forge', 'arena', 'market', 'guild'] as Room[]) await keepPicture(roomSrc(r, wide)); await keepPicture('/img/v44/forge/still.webp?v=1'); }, 3500); }
+  // once the first screen stands, the halls of the places that are open, and of the one that opens next, one by one
+  if (warmingHalls) return; const next = ROOM_TABS.filter(([t]) => !roomsWarm.has(t) && inDock().includes(t)); if (!next.length) return; warmingHalls = true;
+  setTimeout(async () => {
+    const wide = innerWidth >= innerHeight; if (fresh && !warmed.has('rift')) warmed.add('rift');
+    if (fresh) await Promise.race([warmBattle(), new Promise(r => setTimeout(r, 15000))]); // a stuck file must not hold the rest for ever
+    for (const [t, r] of next) { roomsWarm.add(t); await keepPicture(roomSrc(r, wide)); if (t === 'forge') { void import('./forge3d').catch(() => {}); await keepPicture('/img/v44/forge/still.webp?v=1'); } }
+    if (!fresh && !roomsWarm.has('profile')) { roomsWarm.add('profile'); await keepPicture(roomSrc('guild', wide)); } warmingHalls = false;
+  }, fresh ? 1200 : 3500);
+}
+const ROOM_TABS: [Tab, Room][] = [['rift', 'rift'], ['chests', 'temple'], ['squad', 'heroes'], ['forge', 'forge'], ['arena', 'arena'], ['market', 'market']], roomsWarm = new Set<Tab>();
+let warmingHalls = false, battleWarm: { key: string; done: Promise<unknown> } | null = null;
+/** Everything the next battle needs: its foes, its hall and the hero who leads. */
+function warmBattle(): Promise<unknown> {
+  const h = leadHero(), model = h && heroModel(h), d = viewDepth || holdState().depth, key = `${d}:${model}`; if (battleWarm?.key === key) return battleWarm.done;
+  const done = Promise.all([Promise.all([import('./foes3d'), import('./rift')]).then(([m, r]) => m.warmFoes(r.floorArts(d))), import('./room3d').then(r => r.warmRoom(hallAt(d), model))]).catch(() => { battleWarm = null; });
+  battleWarm = { key, done }; return done;
 }
 const LAND_ART = ['/img/v45/land-south.webp?v=2', '/img/v45/land-far.webp?v=2', '/img/v45/land-far.webp?v=2'];
 const runGo = (label = 'Start a run') => ({ label, run: () => go('rift') });

@@ -129,7 +129,7 @@ let lostCanvas: HTMLCanvasElement | null = null;
 export const gpuReady = () => lostCanvas === null;
 
 /** Asks for the room's files and the hero's model early, so a run opens on the finished hall. */
-export function warmRoom(hall: HallName, hero?: string) { warmHall(hall); if (hero) void loadGlb(hero).catch(() => {}); void fetch('/models/weapons/weapons.json?v=4').catch(() => {}); }
+export function warmRoom(hall: HallName, hero?: string) { return Promise.allSettled([warmHall(hall), hero ? loadGlb(hero) : null, fetch('/models/weapons/weapons.json?v=4').then(r => r.text())]); }
 export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   if (lostCanvas) return null;
   let renderer: THREE.WebGLRenderer;

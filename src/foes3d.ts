@@ -77,7 +77,7 @@ export function smithAt(t: number): { up: number; wrist: number; since: number; 
 /** Puts the foes' files in the browser's cache ahead of time, so the first fight does not wait for them. */
 /** The painted sheets of these figures, fetched and decoded ahead of the room that needs them. */
 export const keepSkins = (arts: number[]) => Promise.allSettled(arts.map(a => keepPic(sheetUrl(a, smallSheets()))));
-export function warmFoes(arts: number[] = []) { void keepSkins(arts); for (const u of [`/models/foes/foes.json?v=${V}`, `/models/foes/foes.bin?v=${V}`, `/models/foes/skin.bin?v=${V}`]) void fetch(u).catch(() => { /* asked for again when needed */ }); }
+export const warmFoes = (arts: number[] = []) => Promise.allSettled([keepSkins(arts), ...['foes.json', 'foes.bin', 'skin.bin'].map(f => fetch(`/models/foes/${f}?v=${V}`).then(r => r.arrayBuffer()))]);
 
 export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promise<FoeKit | null> {
   const skinP = set === 'foes' ? Promise.race([fetch(`/models/foes/skin.bin?v=${V}`).then(r => r.ok ? r.arrayBuffer() : null), new Promise<null>(r => setTimeout(() => r(null), 12000))]).catch(() => null) : Promise.resolve(null);

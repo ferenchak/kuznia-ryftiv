@@ -22,4 +22,4 @@ export const files = (h: HallName) => [`${h}-deck`, `${h}-wall`, `pillar-${h}`, 
 const kept = new Map<string, Promise<HTMLImageElement>>();
 export const pic = (n: string) => { let p = kept.get(n); if (!p) { p = new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => res(i); i.onerror = rej; i.src = url(n); }); kept.set(n, p); p.catch(() => kept.delete(n)); } return p; };
 /** Asks for a hall's pictures ahead of time and keeps them. */
-export function warmHall(h: HallName) { for (const n of files(h)) void pic(n).catch(() => { /* asked for again when needed */ }); }
+export const warmHall = (h: HallName) => Promise.allSettled(files(h).map(pic)); // what failed is asked for again when needed
