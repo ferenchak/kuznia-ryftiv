@@ -119,6 +119,13 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - Deaths: `dying()` in `foes3d.ts` says how each body goes down; `deaths58.ts` when it meets the floor (dust, shake and thud in `landed58`, rift.ts). Hits rock a body on a spring. The hero and a duel's rival fall by `fall()` in `hero3d.ts`.
 - Tests can set `globalThis.__heard = []` before the page loads to get the list of cues, `__tune()` and `__skip(second)` for the music, `__air()` for the bed.
 
+## v61: a clan with real people
+- `clanhost.ts` counts shared clans, with the rules of `clan60.ts`; `share/build.mjs` packs it into `build/clanhost.mjs`, `clans.mjs` serves it at `/api/clan/<op>` (questions signed with the base's key, as for the record) and keeps `clans.json` next to the ledger. If it fails to open, only shared clans are closed.
+- The server counts seats, strikes, gifts, rift influence, the boss, the stores and the cup. It takes on trust how hard a strike was (two usual ones at most) and how strong a squad is (within bounds). So nothing of value may hang on a clan until heroes are counted on the server.
+- Weeks are UTC. The cup is fought at `ROUND_AT` by the squads as they are then, with a seed, so `battle5` can show a fight again step for step (`replay`). A clan founded after Friday has no cup until the next week. The game's commanders keep the empty places; the boss is measured for the people there on Monday.
+- `clannet.ts` asks one question at a time, keeps what had no answer (`todo`) and pays each prize once (`paid`). `clanhall61.ts` is the page; its parts come from `clanhall60.ts` through `Board`. `/?clan=CODE` is the invitation.
+- Names come from two lists (`names61.ts`): no free text, nothing to moderate. They are not translated.
+
 ## v60: heroes in their own colours
 - 17 heroes still wear their old picture under the new path (alder, fedir, halyna, hnat, iryna, ivo, lada, mykyta, oles, orysia, stepan, svit, taras, vira, vovk, yevka, zina). When theirs are cut, raise `?v=` everywhere it says `v60/h/`.
 - Roles: `clash5.ts` (`ROLE`, `ROW`) holds the numbers, `roles60.ts` the marks and words. `five()` stands heroes by role until the player orders them by hand (`S.ord5`).

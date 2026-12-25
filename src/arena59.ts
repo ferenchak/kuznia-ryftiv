@@ -33,19 +33,21 @@ const BOSS_SPOT = [24, 88, 1.75];
 /** Where the five places are on the sand, in percent, for the left side: x, y of the feet, and size. */
 const SPOT = [[37, 59, .9], [34, 86, 1], [16, 46, .82], [13, 71, .92], [16, 99, 1.02]];
 
-export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string; /** called the moment the fight is decided, before the picture of it; dealt: all the damage done to the other side */ over(won: boolean, left: boolean, dealt: number): void }): Promise<{ won: boolean; seconds: number; left: boolean }> {
+/** v61: a fight of a shared cup, shown again as the server counted it: nobody touches it. */
+export interface Replay { rnd: () => number; /** who stands on the left */ name: string; won: boolean }
+export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string; replay?: Replay; /** called the moment the fight is decided, before the picture of it; dealt: all the damage done to the other side */ over(won: boolean, left: boolean, dealt: number): void }): Promise<{ won: boolean; seconds: number; left: boolean }> {
   const boss = 'pic' in them ? them : null, spot = (u: Unit) => u.boss ? BOSS_SPOT : SPOT[u.at];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, S = G.S, foes: Entry[] = 'pic' in them ? [{ cls: 'smith', name: them.name, power: them.power, guard: 0, boss: { max: them.max, left: them.left } }] : them.list.map(q => ({ cls: q.def.cls, hid: q.hid, name: q.def.name, power: q.power, guard: q.guard }));
-  const mine = us.map(e => S.heroes.find(h => h.hid === e.hid && h.name === e.name && G.heroPower(h) === e.power)), f = begin(us, foes, Math.random, !!S.flags.auto5, boss?.limit);
+  const R = o.replay, mine = us.map(e => R ? undefined : S.heroes.find(h => h.hid === e.hid && h.name === e.name && G.heroPower(h) === e.power)), f = begin(us, foes, R?.rnd ?? Math.random, !!R || !!S.flags.auto5, boss?.limit);
   let fast = !!S.flags.fast5, paused = false, over = false;
   const fig = (u: Unit, i: number) => { const [x, y, k] = spot(u), h = u.side ? { cls: u.cls, hid: u.hid } : mine[u.at] ?? u;
     return `<div class="b5-u ${u.side ? 'foe' : 'me'}" data-u="${i}" style="--x:${u.side ? 100 - x : x}%;--y:${y}%;--k:${k};z-index:${Math.round(y)}"><div class="b5-fig">${u.boss && boss ? `<img class="b5-cut boss" src="/img/v57/guard-${boss.pic}.webp?v=1" alt="">` : castHTML(h as CHero, 'small', 'b5-cut')}</div><div class="b5-hp"><i></i></div><svg class="b5-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg></div>`; };
   const m = G.modal(`<div class="b5"><div class="b5-pic" aria-hidden="true"><picture><source media="(min-aspect-ratio: 1/1)" srcset="/img/v59/field-wide.webp"><img src="/img/v59/field.webp" alt="" decoding="async"></picture></div>
-    <header><div class="b5-side me"><b>Your squad</b><i><u></u></i></div><span class="b5-time" role="timer" aria-label="Seconds left">${f.limit}</span><div class="b5-side foe"><b>${them.name}</b><i><u></u></i></div></header>
+    <header><div class="b5-side me"><b>${R ? esc(R.name) : 'Your squad'}</b><i><u></u></i></div><span class="b5-time" role="timer" aria-label="Seconds left">${f.limit}</span><div class="b5-side foe"><b>${them.name}</b><i><u></u></i></div></header>
     <div class="b5-field" aria-hidden="true">${f.units.map(fig).join('')}<div class="b5-nums"></div></div>
-    <footer><p class="b5-say" aria-live="polite">Tap a Marshal when their power is full.</p>
+    <footer><p class="b5-say" aria-live="polite">${R ? 'This fight is over. You are watching it again.' : 'Tap a Marshal when their power is full.'}</p>
       <div class="b5-team">${us.map((e, i) => `<button data-p="${i}" disabled aria-label="${esc(shortName(e.name))}, ${POWER5[e.cls].name}"><i>${faceImg((mine[i] ?? e) as CHero)}</i><span class="b5-h"><u></u></span><span class="b5-c"><u></u></span><b>${esc(shortName(e.name))}</b></button>`).join('')}</div>
-      <div class="b5-foot"><button class="btn ghost sm" data-auto aria-pressed="${f.auto}">Auto</button><button class="btn ghost sm" data-fast aria-pressed="${fast}">Faster</button><button class="btn ghost sm" data-out>Give up</button></div></footer>
+      <div class="b5-foot"><button class="btn ghost sm" data-auto aria-pressed="${f.auto}" ${R ? 'hidden style="display:none"' : ''}>Auto</button><button class="btn ghost sm" data-fast aria-pressed="${fast}">Faster</button><button class="btn ghost sm" data-out>${R ? 'Stop watching' : 'Give up'}</button></div></footer>
     <div class="b5-ask" hidden role="alertdialog" aria-label="Give up the fight?"><div><h2>Give up the fight?</h2><p>${o.giveUp}</p><button class="btn primary big" data-on>Fight on</button><button class="btn" data-quit>Give up</button></div></div></div>`);
   m.classList.add('b5-m'); m.dataset.hold = '1';
   const $ = <T extends HTMLElement>(q: string) => m.querySelector<T>(q)!, root = $('.b5'), nums = $('.b5-nums'), say = $('.b5-say'), figs = [...m.querySelectorAll<HTMLElement>('.b5-u')], team = [...m.querySelectorAll<HTMLButtonElement>('.b5-team button')];
@@ -70,20 +72,20 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
   } };
   const draw = () => {
     f.units.forEach((u, i) => { figs[i].style.setProperty('--hp', String(u.hp / u.max)); figs[i].classList.toggle('wall', u.wall > f.t); figs[i].classList.toggle('jam', u.jam > f.t); figs[i].classList.toggle('full', u.charge >= 1 && u.hp > 0); });
-    team.forEach((b, i) => { const u = f.units[i], ready = u.hp > 0 && u.charge >= 1 && u.jam <= f.t && !over && !paused; b.style.setProperty('--hp', String(u.hp / u.max)); b.style.setProperty('--c', String(u.hp > 0 ? u.charge : 0)); b.classList.toggle('ready', ready); b.classList.toggle('out', u.hp <= 0); if (b.disabled === ready) b.disabled = !ready; });
+    team.forEach((b, i) => { const u = f.units[i], ready = !R && u.hp > 0 && u.charge >= 1 && u.jam <= f.t && !over && !paused; b.style.setProperty('--hp', String(u.hp / u.max)); b.style.setProperty('--c', String(u.hp > 0 ? u.charge : 0)); b.classList.toggle('ready', ready); b.classList.toggle('out', u.hp <= 0); if (b.disabled === ready) b.disabled = !ready; });
     sums.forEach((e, s) => { e.style.transform = `scaleX(${f.units.filter(u => u.side === s).reduce((a, u) => a + u.hp, 0) / full[s]})`; });
     const t = String(Math.max(0, Math.ceil(f.limit - f.t))), c = $('.b5-time'); if (c.textContent !== t) c.textContent = t;
   };
   return new Promise(done => {
     let raf = 0, last = 0, acc = 0;
-    const end = (won: boolean, left = false) => { if (over) return; over = true; cancelAnimationFrame(raf); removeEventListener('keydown', key, true); document.removeEventListener('visibilitychange', seen); o.over(won, left, f.units.reduce((a, u) => a + (u.side ? (u.boss?.left ?? u.max) - u.hp : 0), 0)); draw(); root.classList.add('done', won ? 'won' : 'lost'); sfx(won ? 'win' : 'fallen'); if (!left) say.textContent = boss ? won ? `${boss.name} falls.` : f.units.some(u => !u.side && u.hp > 0) ? 'Time. You draw back in good order.' : 'Your squad is carried out.' : won ? 'The ring is yours.' : 'The ring is theirs.';
+    const end = (won: boolean, left = false) => { if (over) return; over = true; cancelAnimationFrame(raf); removeEventListener('keydown', key, true); document.removeEventListener('visibilitychange', seen); o.over(won, left, f.units.reduce((a, u) => a + (u.side ? (u.boss?.left ?? u.max) - u.hp : 0), 0)); draw(); root.classList.add('done', won ? 'won' : 'lost'); if (!R) sfx(won ? 'win' : 'fallen'); if (!left) say.textContent = R ? `${R.won ? R.name : them.name} won this fight.` : boss ? won ? `${boss.name} falls.` : f.units.some(u => !u.side && u.hp > 0) ? 'Time. You draw back in good order.' : 'Your squad is carried out.' : won ? 'The ring is yours.' : 'The ring is theirs.';
       setTimeout(() => { G.closeModal(m); play('raids'); done({ won, seconds: Math.round(f.t), left }); }, left ? 0 : still ? 700 : 1300); };
     const tick = (now: number) => { raf = requestAnimationFrame(tick); const dt = Math.min(0.25, (now - (last || now)) / 1000); last = now; if (paused || over) return; acc += dt * (fast ? 2 : 1);
       while (acc >= STEP) { acc -= STEP; show(step(f, STEP)); if (f.won >= 0) break; } draw(); if (f.won >= 0) end(f.won === 0); };
-    const fire = (i: number) => { if (over || paused) return; const out: Ev[] = []; if (release(f, i, out)) { show(out); draw(); if (f.won >= 0) end(f.won === 0); } };
-    const ask = (on: boolean) => { paused = on; $('.b5-ask').hidden = !on; draw(); $(on ? '[data-on]' : '[data-out]').focus({ preventScroll: true }); };
+    const fire = (i: number) => { if (R || over || paused) return; const out: Ev[] = []; if (release(f, i, out)) { show(out); draw(); if (f.won >= 0) end(f.won === 0); } };
+    const ask = (on: boolean) => { if (R) return end(R.won, true); paused = on; $('.b5-ask').hidden = !on; draw(); $(on ? '[data-on]' : '[data-out]').focus({ preventScroll: true }); };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); ask(!paused); } else if (/^[1-5]$/.test(e.key)) fire(+e.key - 1); };
-    const seen = () => { if (document.hidden && !over) ask(true); };
+    const seen = () => { if (document.hidden && !over && !R) ask(true); };
     addEventListener('keydown', key, true); document.addEventListener('visibilitychange', seen);
     team.forEach((b, i) => b.onclick = () => fire(i));
     const flip = (q: string, get: () => boolean, set: (v: boolean) => void) => { const b = $<HTMLButtonElement>(q); b.onclick = () => { set(!get()); b.setAttribute('aria-pressed', String(get())); sfx('tap'); G.save(); }; };

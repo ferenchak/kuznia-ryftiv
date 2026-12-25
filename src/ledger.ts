@@ -57,16 +57,18 @@ const GONE = 'The record can not be reached. Nothing was spent, try again in a m
 const AWAY = 'The game is open in another tab. Continue there, or load this page again.';
 const wait = (ms: number) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
 async function read<T>(path: string): Promise<T> { const r = await fetch(`/api/ledger${path}`, { signal: wait(9000), cache: 'no-store' }); if (!r.ok) throw new Error(String(r.status)); return await r.json() as T; }
-async function ask<T extends object>(op: string, body: object): Promise<T | Refused> {
+/** A question signed with the base's key. `at`: the record, or the shared clans (v61, clannet.ts). */
+export async function ask<T extends object>(op: string, body: object, at = '/api/ledger/'): Promise<T | Refused> {
   try {
     if (tabAsleep()) return { error: AWAY, code: 'tab' };
     if (!full && !(await look())) return { error: GONE, code: 'offline' };
-    const m = await mine(), raw = JSON.stringify(body), sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, m.key, new TextEncoder().encode(`riftforge|${full!.id}|/api/ledger/${op}|${raw}`));
-    const r = await fetch(`/api/ledger/${op}`, { method: 'POST', body: raw, signal: wait(12000), headers: { 'content-type': 'application/json', 'x-rf-key': m.pub, 'x-rf-sig': b64(new Uint8Array(sig)) } }), j = await r.json().catch(() => null);
+    const m = await mine(), raw = JSON.stringify(body), sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, m.key, new TextEncoder().encode(`riftforge|${full!.id}|${at}${op}|${raw}`));
+    const r = await fetch(at + op, { method: 'POST', body: raw, signal: wait(12000), headers: { 'content-type': 'application/json', 'x-rf-key': m.pub, 'x-rf-sig': b64(new Uint8Array(sig)) } }), j = await r.json().catch(() => null);
     if (r.ok && obj(j)) return j as T; if (r.status === 401) void look(); // another record may stand there now
     return obj(j) && typeof j.text === 'string' && r.status < 500 ? { error: j.text, code: String(j.error) } : { error: GONE, code: 'offline' };
   } catch (e) { return { error: ((m: string) => m === AWAY || m.startsWith('This browser'))((e as Error).message) ? (e as Error).message : GONE, code: 'offline' }; }
 }
+export { nonce };
 export const refused = (x: object): x is Refused => 'error' in x;
 
 // ---------- the world's count ----------

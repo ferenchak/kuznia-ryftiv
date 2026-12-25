@@ -75,6 +75,8 @@ const payText = (i: number) => { const p = RANK_PAY[i]; return [p.gold && `<i cl
 
 // ---------- the place ----------
 let view: 'fights' | 'clan' | 'shop' = 'fights', sel = 1;
+/** The next look at the arena opens on the clan's page. */
+export const showClan = () => { view = 'clan'; };
 export function arenaView(): string {
   const a = arenaState(), d = duelState(), rk = rankOf(d.renown), n = G.S.laurels ?? 0;
   return `<div class="ar55 ${view}">${view === 'fights' ? '' : roomBg('arena')}

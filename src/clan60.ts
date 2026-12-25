@@ -98,6 +98,8 @@ export const settled = (clan: ClanId, week: string, seats: Seat[], mine: string)
 /** What a won round pays in Laurels, and the title. */
 export const CUP_PAY = [10, 15, 25, 50];
 
+/** Sturdy trades stand in front. */
+export const STURDY = (x: HeroClass) => ['warden', 'smith', 'medic', 'hacker', 'oracle', 'scout', 'hunter'].indexOf(x);
 /** Eight different heroes, one to lead each commander's five: the face they are known by. */
 export function leads<T>(clan: ClanId, all: T[]): T[] { const r = roll(`${clan}-leads`), l: T[] = []; for (let k = 0; l.length < Math.min(8, all.length) && k < 400; k++) { const h = all[Math.floor(r() * all.length)]; if (!l.includes(h)) l.push(h); } return l; }
 /** Five fighters of a commander: sturdy ones in front, no trade more than twice, the lead the strongest. */
@@ -106,3 +108,5 @@ export function squadOf<T extends { id: string; cls: HeroClass }>(seed: string, 
   for (let k = 0; l.length < n && k < 400; k++) { const h = all[Math.floor(r() * all.length)]; if (!l.includes(h) && l.filter(x => x.cls === h.cls).length < 2) l.push(h); }
   l.sort((a, b) => order(a.cls) - order(b.cls)); const w = l.map(h => h === lead ? 1.25 : 0.85 + r() * 0.3), sum = w.reduce((a, b) => a + b, 0); return l.map((h, i) => ({ h, w: w[i] / sum }));
 }
+/** v61: when the rounds of a shared clan’s cup are fought, in days since Monday, UTC: Friday 17:00 and 19:00, Saturday 19:00, Sunday 19:00. */
+export const ROUND_AT = [4 + 17 / 24, 4 + 19 / 24, 5 + 19 / 24, 6 + 19 / 24];
