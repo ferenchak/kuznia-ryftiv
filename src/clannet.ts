@@ -9,6 +9,7 @@ import { payReady, paySteps } from './clanhall60';
 import { HELP_PAY, SAT_PAY, SUN_PAY } from './guild66';
 import { closeDue, closeWeek, season } from './season';
 import { SYSTEMS } from './worlds';
+import { cupInf, noteLight } from './centre67';
 
 /** S.clan61. An empty code: the player is in no shared clan now, but what was paid stays known. */
 export interface Net { /** the week this person came to the clan */ from?: string; code: string; /** prizes already in the save: week:25…100 of the boss, week:c0…c3 of the cup */ paid: string[]; /** not answered yet */ todo: { op: 'run' | 'hit'; b: { id: string } & Record<string, unknown>; t: number }[]; /** the work that runs, and until when */ work?: { id: WorkId; till: number }; /** a strike that has asked to begin and has no answer yet: asked again with the same id */ start?: { id: string; t: number }; /** influence from rifts, for the word after a run */ rift?: { day: string; n: number } }
@@ -36,8 +37,8 @@ function settle() {
   for (const id of view!.me.won) { if (!unpaid(id)) continue; const [week, what, star, light] = id.split(':'), k = +what.slice(1);
     // v66: the guild. A Sunday is paid once a week, whichever clan it was fought in.
     if (what[0] === 's') { const again = net()!.paid.some(x => x.startsWith(`${week}:s`)); mark(id); if (!again && SYSTEMS.some(s => s.id === star)) closeWeek(season(), { week, sys: star, rank: k, light: +light || 0, cup: true }); }
-    else if (what[0] === 'g' || what[0] === 'm' || what[0] === 'h') { laurels += what[0] === 'h' ? HELP_PAY * k : (what[0] === 'g' ? SAT_PAY : SUN_PAY)[k] ?? 0; mark(id); }
-    else if (what[0] === 'c') { laurels += CUP_PAY[+what[1]] ?? 0; mark(id); } else if (week !== view!.week) { const s = STEPS60.find(x => x.at === +what); mark(id); if (s) { paySteps(s); old = true; } } }
+    else if (what[0] === 'g' || what[0] === 'm' || what[0] === 'h') { laurels += what[0] === 'h' ? HELP_PAY * k : (what[0] === 'g' ? SAT_PAY : SUN_PAY)[k] ?? 0; if (what[0] !== 'h') cupInf(1, week); mark(id); }
+    else if (what[0] === 'c') { laurels += CUP_PAY[+what[1]] ?? 0; cupInf(1, week); mark(id); } else if (week !== view!.week) { const s = STEPS60.find(x => x.at === +what); mark(id); if (s) { paySteps(s); old = true; } } }
   closeDue(week => view!.week > week && net()!.from === week);
   if (laurels) { G.S.laurels = (G.S.laurels ?? 0) + laurels; cupNews += laurels; }
   if (old) setTimeout(() => G.toast('Prizes from last week’s boss are in your stores.', 'ok'), 900);
@@ -45,7 +46,7 @@ function settle() {
 function take(v: View) {
   const n = net()!; if (view && v.code === view.code && v.now < view.now) return; view = v; at = Date.now(); skew = v.now - at; trouble = ''; n.code = v.code; n.rift = { day: today(), n: v.me.rift };
   if (v.work && v.stores >= STORES) n.work = { id: v.work, till: Date.parse(`${v.week}T00:00:00Z`) + 7 * 864e5 }; else delete n.work;
-  if (v.guild && SYSTEMS.some(s => s.id === v.guild.star)) season().sys = v.guild.star;
+  if (v.guild && SYSTEMS.some(s => s.id === v.guild.star)) season().sys = v.guild.star; if (v.guild) noteLight(v.week, v.guild.light);
   settle(); G.save();
 }
 const isView = (x: object): x is View => 'code' in x && 'me' in x && !('error' in x);

@@ -176,3 +176,9 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - Shared clans: `clanhost.ts` keeps guilds (`Store.guilds`), up to nine clans by code, moved Monday to Thursday by the chief. Other clans' codes are never sent, only `pub` marks. Fights there are played without a hand, where a tenth more power wins nine of ten, so the game's squads are squeezed by `soft()` and measured by the strongest squad of the guild. By simulation one person alone holds the star about every fifth to seventh week, a full clan that helps about every second.
 - `season.ts`: `closeWeek()` closes a week once (`closed`), whoever tells of it; `due` waits for the server's answer. Light sets the seat and the share: 800 all, 50 half the Minisol. A base without a clan is paid as third at best (`ALONE`). Only the star brings a Hero chest.
 - `sim.mjs v62 flow` counts it (`no66` leaves it out): building pace unchanged, Minisol held on day 60 about 355 / 908 / 1,468.
+
+## v67: the season of the Centre
+- `centre67.ts`: rules and save (`S.centre67`). Seasons of 13 weeks from Monday 2026-12-21; the last week counts twice. Influence: light of runs and the arena (150 a day at most), wins in cups, joined lands, gifts. A guild's week = its light up to 1,500 + the place of Sunday.
+- The prize is counted in even parts (`EVEN`): 50% by the guild's influence (no guild for more than 20% of all), 30% by one's own (at most twice the usual), 20% to those with 8 weeks of 100 influence. The other eight guilds follow from the season and their names.
+- A finished season waits in `due`; it is paid once (`last`), waits for the server's word of the last Sunday, and goes back into the running season if the clock had only jumped ahead. Late wins of a shared clan count for the week they were won in.
+- `centrehall67.ts`: the third page of the clan (`Your clan | Your guild | The Centre`) and the sheet of the share, which also opens after the week's prize on Town and the map.

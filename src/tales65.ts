@@ -3,6 +3,7 @@
 //   counted, one after another. Each pays once. Then the land can be joined, for gold and Minisol: the hero gains power for good, and
 //   every joined land brings a little more gold from runs. A road belongs to the person, not to the number: another hero of the same
 //   name goes on from the same place, and nothing here is ever paid twice.
+import { landInf } from './centre67';
 import { LANDS } from './marshals60';
 import { TALES, type Deed65, type Kind } from './talewords65';
 import { five, guardLevel, isMarshal } from './five59';
@@ -54,7 +55,7 @@ export const joinCost = (n = landsJoined()) => ({ gold: 1000 + 250 * n, glass: M
 export const joinLack = () => { const c = joinCost(); return { gold: Math.max(0, c.gold - S.gold), glass: Math.max(0, c.glass - (S.glass ?? 0)) }; };
 export function join65(hid: string): boolean {
   const c = joinCost(), l = joinLack(); if (!landWaits(hid) || l.gold || l.glass || !spendGlass(c.glass, 'land')) return false;
-  S.gold -= c.gold; roads()[hid] = { s: JOINED, c: 0 }; G.save(); return true;
+  S.gold -= c.gold; roads()[hid] = { s: JOINED, c: 0 }; landInf(); G.save(); return true;
 }
 /** Marshals with a reward to take, and those whose land can be paid for now. */
 export const rewarded = () => roadsOpen() ? five().filter(h => hasRoad(h) && deedReady(h)) : [];

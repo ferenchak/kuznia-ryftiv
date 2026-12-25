@@ -6,6 +6,8 @@ import { cx, chips, glassIcon, fmtN, fmtLeft, svg, CLOSE, sheet } from './econ';
 import { SHARE_AT } from './guild66';
 import { SYSTEMS, WORLDS, LAST_WORLD, PER_SYSTEM, systemIx, worldArt, worldShard, type StarSystem } from './worlds';
 import { needPower } from './rooms';
+import { legacy } from './centre67';
+import { legacySheet } from './centrehall67';
 import { season, seasonOpen, seasonStar, standings, myRank, bannersOn, holds, tributeReady, takeTribute, tribute, takeResult, seasonResult, weekEnds, prizeOf, paidFor, sundayFight, FULL_AT, ALONE, rivalsUp, toBanner, PRIZES, TAKE, LIGHT, SEASON_FLOOR } from './season';
 import { sfx } from './sound';
 import { rivalByGuild, rivalSheet } from './rivals';
@@ -87,7 +89,7 @@ export function openGalaxy(at?: number) {
   const scene = () => { const e = document.createElement('div'); e.className = 'gx-lay'; e.innerHTML = sys < 0 ? galaxyHTML() : systemHTML(sys, sel); return e; };
   const top = () => m.isConnected && [...document.querySelectorAll('.modal:not(.closing)')].pop() === m;
   const fresh = () => { if (!m.isConnected) return; head(); card(); if (sys < 0 && !busy) { view.replaceChildren(scene()); lay(); } };
-  const result = () => { if (!busy && top() && seasonResult()) resultSheet(fresh); };
+  const result = () => { if (!busy && top() && (seasonResult() || legacy())) resultSheet(fresh); };
   /** The one motion of this screen: the sky rushes past while the eye keeps the star it flies to. */
   const fly = async (to: number) => {
     if (busy || to === sys) return; busy = true; const was = sys, old = view.firstElementChild as HTMLElement, on = document.activeElement, box = view.getBoundingClientRect(); sfx('go'); old.inert = true;
@@ -167,10 +169,10 @@ export function standingsSheet() {
 }
 /** The end of a week: the place, the banner, the prize. It opens by itself once, on the map or on Town. */
 export function resultSheet(done?: () => void) {
-  const r = seasonResult(); if (!r || document.querySelector('.gx-res')) return; const st = SYSTEMS.find(x => x.id === r.sys)!, p = paidFor(r), sun = SUNDAY[PRIZES.findIndex(x => r.rank <= x.upTo)];
+  const r = seasonResult(); if (!r) return legacySheet(done); if (document.querySelector('.gx-res')) return; const st = SYSTEMS.find(x => x.id === r.sys)!, p = paidFor(r), sun = SUNDAY[PRIZES.findIndex(x => r.rank <= x.upTo)];
   const { m, close } = sheet('gx-res', r.galaxy ? 'The galaxy is yours' : r.took ? `${st.name} is yours` : `The week over ${st.name}`, `<div class="ec-body" style="--sun:${st.light}"><span class="gx-rs"><img src="${star(st)}" alt=""></span>
     <p class="gx-place">${r.cup ? `<b>${sun}</b>` : `<b>${nth(r.rank)}</b> of 9 with ${r.light.toLocaleString('en')} light`}</p>${flags(st.id)}
     <p class="ec-line">${r.galaxy ? 'Six stars fly your banner. Two more Hero chests come with the last one.' : r.took ? 'It pays your guild every day from now on. The banner moves to the next star.' : r.banners ? `Your guild hung ${r.banners} ${r.banners === 1 ? 'banner' : 'banners'}. Three take the star.` : r.cup ? (r.rank <= 6 ? 'Your guild reached the last eight. The last four hang banners.' : 'Your guild went out in the first round. The last four hang banners.') : 'The first three guilds hang banners. More light next week.'}${r.cup && r.light < FULL_AT ? ` You brought ${r.light.toLocaleString('en')} light. ${r.light < SHARE_AT ? `${SHARE_AT} earns half the Minisol, ${FULL_AT} the whole prize.` : `That earns half the Minisol. ${FULL_AT} earns the whole prize.`}` : ''}</p>
     ${p.glass || r.galaxy ? `<div class="gx-won">${prizeText({ ...p, hero: (p.hero ?? 0) + (r.galaxy ? 2 : 0) })}</div>` : ''}<button class="btn primary big" data-focus data-take>${p.glass || r.galaxy ? 'Take the prize' : 'Close the week'}</button></div>`);
-  m.querySelector('[data-take]')!.addEventListener('click', () => { if (!takeResult(r.week)) return; sfx('good'); close(); G.render(); done?.(); if (seasonResult()) setTimeout(() => resultSheet(done), 400); }, { once: true });
+  m.querySelector('[data-take]')!.addEventListener('click', () => { if (!takeResult(r.week)) return; sfx('good'); close(); G.render(); done?.(); if (seasonResult() || legacy()) setTimeout(() => resultSheet(done), 400); }, { once: true });
 }
