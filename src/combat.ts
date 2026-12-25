@@ -11,6 +11,7 @@ import { CLASSES, type HeroClass } from './data';
 import { faceImg } from './avatars';
 import { roomPicture } from './rooms47';
 import { play } from './music';
+import { air } from './air';
 import { swingOf } from './fightsound';
 import { loadFight, sfx } from './sound';
 
@@ -167,6 +168,6 @@ export function clash(rift: { id: string; name: string; minPower: number }, squa
     };
     team.forEach((b, i) => b.onclick = () => turn(i));
     out.onclick = () => finish({ win: false, rounds: st.round, retreat: true });
-    d.track('combat_started', { rift: rift.id, power }); loadFight(); d.sfx('alert'); play('guardian'); draw(); hint();
+    d.track('combat_started', { rift: rift.id, power }); loadFight(); d.sfx('alert'); play('guardian'); air('cave'); draw(); hint();
   });
 }

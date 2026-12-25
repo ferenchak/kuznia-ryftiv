@@ -2,17 +2,32 @@
 // and starts. It waits for the first touch, follows the mute button and the music slider, and sleeps with the page.
 import { audio, isMuted, onSound, volumeOf, whenAwake } from './sound';
 export type Tune = 'town' | 'temple' | 'raids' | 'run' | 'deep' | 'guardian' | 'duel';
-const V = 1;
-/** loop: seconds of one pass; seam: the file goes on with its own first bars for this long, so the next pass comes in on the
- *  beat (both from art-src/music58/score.py). All files stand at one loudness; vol sets how far back a place's tune sits. */
-const TUNES: Record<Tune, { f: string; vol: number; loop: number; seam: number }> = {
-  town: { f: 'town', vol: 0.5, loop: 88.42, seam: 6.32 }, temple: { f: 'temple', vol: 0.52, loop: 74.48, seam: 8.28 }, raids: { f: 'raids', vol: 0.48, loop: 76.36, seam: 5.45 },
-  run: { f: 'run', vol: 0.42, loop: 77.14, seam: 4.29 }, deep: { f: 'deep', vol: 0.45, loop: 70, seam: 5 }, guardian: { f: 'guardian', vol: 0.5, loop: 72.73, seam: 3.64 }, duel: { f: 'guardian', vol: 0.46, loop: 72.73, seam: 3.64 },
+const V = 2;
+/** The recordings. end: the second at which the next pass comes in; the file goes on for `seam` seconds more, so the two
+ *  overlap. back: where in the file a tune with one recording goes back to (its opening is heard once). Found and cut by
+ *  art-src/music58/loop.py: the bars on both sides match in beat and harmony. All files stand at one loudness. */
+const FILES: Record<string, { end: number; seam: number; back?: number }> = {
+  town: { end: 81.6, seam: 5 },
+  town2: { end: 78.6, seam: 6 },
+  run: { end: 85.71, seam: 4.28 },
+  run2: { end: 85.71, seam: 4.28 },
+  guardian: { end: 72.69, seam: 3.63 },
+  guardian2: { end: 72.69, seam: 3.63 },
+  deep: { end: 64.78, seam: 5, back: 19.78 },
+  temple: { end: 54.19, seam: 8.4, back: 12.25 },
+  raids: { end: 59.93, seam: 5.45, back: 16.29 },
+  duel: { end: 52.21, seam: 3.43, back: 0.78 },
 };
-interface Deck { el: HTMLAudioElement; g: GainNode; f: string; live: boolean; stamp: number; going?: boolean }
+/** Two recordings take turns; a fight begins with either of them. vol: how far back a place's tune sits. */
+const TUNES: Record<Tune, { f: string[]; vol: number }> = {
+  town: { f: ['town', 'town2'], vol: 0.5 }, temple: { f: ['temple'], vol: 0.5 }, raids: { f: ['raids'], vol: 0.48 },
+  run: { f: ['run', 'run2'], vol: 0.42 }, deep: { f: ['deep'], vol: 0.45 }, guardian: { f: ['guardian', 'guardian2'], vol: 0.5 }, duel: { f: ['duel'], vol: 0.46 },
+};
+interface Deck { el: HTMLAudioElement; g: GainNode; f: string; live: boolean; stamp: number; /** heard since it was taken */ begun?: boolean; going?: boolean; /** the phone lets it play without a tap */ open?: boolean }
 const decks: Deck[] = [];
 let want: Tune | null = null, now: { tune: Tune; deck: Deck } | null = null, muffle: BiquadFilterNode | null = null, soft = false, timer = 0;
-const kept = new Map<string, number>(); // where each tune was left, so the Town's theme goes on instead of starting over
+const kept = new Map<string, number>(); // where each recording was left, so the Town's theme goes on instead of starting over
+const turn = new Map<Tune, string>(); // which recording a tune was on
 
 /** Three players, made and touched once inside the player's own tap: a phone lets only those play later without one. */
 function pool() {
@@ -22,27 +37,34 @@ function pool() {
 }
 // 44 bytes of silence: enough for a phone to count the player as started by a tap
 const HUSH = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAAAA';
+const TOUCH = ['touchend', 'click', 'keydown'];
 let unlocked = false;
-function unlock() { if (unlocked) return; unlocked = true; for (const e of ['touchend', 'click', 'keydown']) removeEventListener(e, unlock, true);
-  try { pool(); for (const d of decks) if (!d.live && !d.f) { d.el.src = HUSH; void d.el.play().then(() => { if (!d.live) d.el.pause(); }).catch(() => { /* this phone will ask again at the next tune */ }); } } catch { /* audio unavailable */ } check(); }
-for (const e of ['touchend', 'click', 'keydown']) addEventListener(e, unlock, { capture: true, passive: true });
-/** An idle player that already holds the file, else an idle one, else the one that began to leave first. */
-function deck(f: string): Deck {
-  pool(); const idle = decks.filter(q => !q.live), d = idle.find(q => q.f === f) ?? idle[0] ?? decks.filter(q => q !== now?.deck).sort((a, b) => a.stamp - b.stamp)[0];
-  d.stamp = ++stamps; d.live = true; d.going = false; d.g.gain.cancelScheduledValues(0); d.g.gain.value = 0; d.el.pause();
-  if (d.f !== f) { d.f = f; d.el.src = `/audio/music/${f}.mp3?v=${V}`; } return d;
+/** A touch that ends a scroll does not count as a tap for a phone, so this goes on asking until every player has been let in. */
+function unlock() {
+  try { pool(); for (const d of decks) if (!d.open) { if (!d.f) d.el.src = HUSH; void d.el.play().then(() => { d.open = true; if (!d.live) d.el.pause(); if (decks.every(q => q.open)) for (const e of TOUCH) removeEventListener(e, unlock, true); }).catch(() => { /* not a tap yet */ }); } } catch { /* audio unavailable */ }
+  if (!unlocked) { unlocked = true; check(); }
 }
+for (const e of TOUCH) addEventListener(e, unlock, { capture: true, passive: true });
+/** An idle player that already holds the file, else an idle one, else one still loading, else one that is leaving. */
+const loud = (d: Deck) => !d.begun ? 0 : d.going ? 1 : 2;
+function deck(f: string): Deck {
+  pool(); const idle = decks.filter(q => !q.live), d = idle.find(q => q.f === f) ?? idle[0] ?? decks.filter(q => q !== now?.deck).sort((a, b) => loud(a) - loud(b) || a.stamp - b.stamp)[0];
+  d.stamp = ++stamps; d.live = true; d.going = d.begun = false; d.g.gain.cancelScheduledValues(0); d.g.gain.value = 0; d.el.pause(); hold(d, f); return d;
+}
+function hold(d: Deck, f: string) { if (d.f !== f) { d.f = f; d.el.src = `/audio/music/${f}.mp3?v=${V}`; } }
+/** Asks for the next pass ahead of time, so a slow line leaves no hole between two recordings. */
+function ready(f: string) { const idle = decks.filter(q => !q.live); if (idle.length && !idle.some(q => q.f === f)) hold(idle[0], f); }
 let stamps = 0;
 function fade(d: Deck, to: number, sec: number) { const { ctx } = audio(), t = ctx.currentTime, p = d.g.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.setTargetAtTime(to, t, sec / 3); }
-function leave(d: Deck, sec: number) { if (!d.live || d.going) return; d.going = true; kept.set(d.f, d.el.currentTime); fade(d, 0, sec); const mine = d.stamp; setTimeout(() => { if (d.stamp !== mine) return; d.el.pause(); d.live = false; }, sec * 1000 + 200); }
+function leave(d: Deck, sec: number) { if (!d.live || d.going) return; d.going = true; if (d.begun) kept.set(d.f, d.el.currentTime); fade(d, 0, sec); const mine = d.stamp; setTimeout(() => { if (d.stamp !== mine) return; d.el.pause(); d.live = false; }, sec * 1000 + 200); }
 /** Every player but this one fades: a tune asked for and dropped before it loaded must not leave the one before it playing. */
 const hush = (but: Deck | null, sec: number) => decks.forEach(q => { if (q !== but) leave(q, sec); });
 /** from: where in the tune to begin, asked for once the file is ready, so a slow line does not put it off the beat. */
-function start(tune: Tune, from: () => number, sec: number) {
-  const T = TUNES[tune], d = deck(T.f), mine = d.stamp; now = { tune, deck: d };
+function start(tune: Tune, f: string, from: () => number, sec: number) {
+  const d = deck(f), mine = d.stamp; now = { tune, deck: d }; turn.set(tune, f);
   const lost = () => { d.live = false; if (now?.deck === d) now = null; };
   const go = () => { if (d.stamp !== mine || now?.deck !== d) return; try { d.el.currentTime = from(); } catch { /* not seekable yet */ }
-    d.el.play().then(() => { if (d.stamp !== mine) return; if (now?.deck === d) fade(d, TUNES[now.tune].vol, sec); }).catch(() => { if (d.stamp === mine) lost(); }); hush(d, sec); };
+    d.el.play().then(() => { if (d.stamp !== mine) return; d.begun = true; if (now?.deck === d) fade(d, TUNES[now.tune].vol, sec); }).catch(() => { if (d.stamp === mine) lost(); }); hush(d, sec); };
   if (d.el.readyState > 0) go(); else { d.el.addEventListener('loadedmetadata', go, { once: true }); d.el.addEventListener('error', () => { if (d.stamp !== mine) return; d.f = ''; lost(); hush(null, sec); }, { once: true }); d.el.load(); }
 }
 /** Silence: muted, slider at nothing, nobody looking, or no tune asked for. */
@@ -52,14 +74,16 @@ function check() {
   if (!unlocked) return;
   if (quiet()) { now = null; hush(null, 0.4); return; }
   if (now?.tune === want) { // near its end the next pass comes in over the last seconds
-    const { el, f } = now.deck, T = TUNES[now.tune]; if (el.currentTime > T.loop + 0.1) { start(now.tune, () => Math.max(0, el.currentTime - T.loop), T.seam * 0.6); kept.delete(f); }
-    else if (el.paused && el.readyState > 2) void el.play().catch(() => { /* asks for a touch first */ });
+    const { el, f } = now.deck, T = FILES[f], all = TUNES[now.tune].f, next = all[(all.indexOf(f) + 1) % all.length], back = FILES[next].back ?? 0;
+    if (el.currentTime > T.end + 0.1) { start(now.tune, next, () => Math.max(0, back + el.currentTime - T.end), T.seam * 0.6); kept.delete(f); }
+    else { if (el.currentTime > T.end - 15) ready(next); if (el.paused && el.readyState > 2) void el.play().catch(() => { /* asks for a touch first */ }); }
     return;
   }
   if (performance.now() < failed) return;
-  if (now && TUNES[now.tune].f === TUNES[want!].f) { now.tune = want!; fade(now.deck, TUNES[want!].vol, 1); return; }
+  const still = decks.find(d => d.live && d.begun && !d.going && TUNES[want!].f.includes(d.f) && d.el.currentTime < FILES[d.f].end); // asked for again before the other tune came in
+  if (still) { now = { tune: want!, deck: still }; hush(still, 1); fade(still, TUNES[want!].vol, 1); return; }
   failed = performance.now() + 1500; const calm = want === 'town' || want === 'temple' || want === 'raids';
-  const at = calm ? (kept.get(TUNES[want!].f) ?? 0) % TUNES[want!].loop : 0; start(want!, () => at, want === 'guardian' || want === 'duel' ? 0.8 : 2.4);
+  const all = TUNES[want!].f, f = calm ? turn.get(want!) ?? all[0] : all[Math.floor(Math.random() * all.length)], left = calm ? kept.get(f) ?? 0 : 0, at = left < FILES[f].end ? left : FILES[f].back ?? 0; start(want!, f, () => at, want === 'guardian' || want === 'duel' ? 0.8 : 2.4);
 }
 /** The tune for the place the player is in now. */
 export function play(t: Tune | null) { if (want === t) return; want = t; failed = 0; whenAwake(() => { check(); timer ||= window.setInterval(check, 400); }); }
@@ -68,4 +92,4 @@ export function muffled(on: boolean) { if (on === soft) return; soft = on; if (!
 onSound(() => { if (timer) check(); }); document.addEventListener('visibilitychange', () => { if (timer) check(); });
 const playing = () => ({ want, now: now?.tune ?? null, at: now?.deck.el.currentTime ?? 0, decks: decks.map(d => [d.f, d.live, +d.g.gain.value.toFixed(3)]) });
 /** Tests ask for this. */
-if ('__heard' in globalThis) (globalThis as { __tune?: unknown }).__tune = playing;
+if ('__heard' in globalThis) Object.assign(globalThis, { __tune: playing, __skip: (s: number) => { if (now) now.deck.el.currentTime = s; } });

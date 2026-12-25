@@ -2,7 +2,7 @@
 // before the player's first touch. Mute silences everything; music and effects have a slider each.
 import { CUES, FIGHT, MENU, PLACE, type Cue } from './cues';
 export type { Cue } from './cues';
-const V = 2; // bump when a recording changes: the server lets browsers keep it for a year
+const V = 3; // bump when a recording changes: the server lets browsers keep it for a year
 type Bus = 'music' | 'effects';
 interface Desk { ctx: AudioContext; music: GainNode; duck: GainNode; effects: GainNode }
 let desk: Desk | null = null;
@@ -25,7 +25,8 @@ export function audio(): Desk {
 }
 
 const buf = new Map<string, Promise<AudioBuffer | null>>(), last = new Map<Cue, number>(), take = new Map<Cue, number>();
-function load(name: string) {
+/** A recording, fetched once. Null when it could not be had. */
+export function load(name: string) {
   let p = buf.get(name);
   if (!p) {
     p = fetch(`/audio/sfx/${name}.mp3?v=${V}`).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then(b => audio().ctx.decodeAudioData(b)).catch(() => { setTimeout(() => buf.delete(name), 10000); return null; });
