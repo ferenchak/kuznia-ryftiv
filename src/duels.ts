@@ -1,16 +1,22 @@
-// Duels (v37): one against one in a small hall, for now against fighters the game runs. Three rivals wait at a time, each
-// from another trade, one a little weaker than your hero, one even, one stronger. This file knows the rivals, the renown and the
-// ranks; the place they are fought in, the Laurels and the shop are arena55.ts (v55: duels no longer pay gold, dust or a daily key).
+// The arena's rivals (v59: five against five). Three squads wait at a time, for now led by the game: one a little weaker than your squad, one
+// even, one stronger, each with as many fighters as you bring. This file knows the rivals, the renown and the ranks; the place they are
+// met in, the Laurels and the shop are arena55.ts, the fight is clash5.ts and arena59.ts. One hero of theirs can be met alone, as practice.
 import { newDay } from './state';
-import { G, type CHero } from './ctx';
+import { G } from './ctx';
 import { isLegend } from './legends';
 import { HEROES, POWERS, type HeroDef, type Power, type Tier } from './data';
+import type { Entry } from './clash5';
 import './duels.css';
 import { GUILD_NAMES } from './rivals';
 
-export interface DuelState { renown: number; best: number; wins: number; losses: number; streak: number; day: string; today: number; keyDay?: string; /** a duel that has begun and has no result yet */ /** the highest rank whose gift has been paid */ paid?: number; open?: { hid: string; m: number; /** v55: the day it began, whether it is one of the five, and the wins before it */ day?: string; paid?: boolean; wins?: number }; picks?: { hid: string; m: number; g: number }[]; seed?: number }
-export interface Rival { hid: string; def: HeroDef; sp: Power; tier: Tier; power: number; m: number; guild: string; stake: number }
+export interface DuelState { renown: number; best: number; wins: number; losses: number; streak: number; day: string; today: number; keyDay?: string; /** the highest rank whose gift has been paid */ paid?: number;
+  /** a fight that has begun and has no result yet; day: when it began, paid: one of the five, wins: before it */ open?: { hid?: string; name?: string; m: number; day?: string; paid?: boolean; wins?: number };
+  /** v59: the three squads that wait. w: how the squad's power is shared among its heroes */ fives?: { m: number; g: number; name: number; ids: string[]; w: number[] }[]; seed?: number }
+/** One hero of a rival squad. */
+export interface Rival { hid: string; def: HeroDef; sp: Power; tier: Tier; power: number; guard: number }
+export interface Squad { name: string; guild: string; m: number; stake: number; power: number; list: Rival[] }
 const GUILDS = GUILD_NAMES; // v53: one list of guilds for the whole game
+const NAMES = ['The Cinder Five', 'The Last Watch', 'The Iron Oath', 'The Hollow Bells', 'The Grey Banner', 'The Glass Hounds', 'The Night Lanterns', 'The Broken Crown', 'The Star Reapers', 'The Quiet Hammers', 'The Salt Road', 'The Long Dark'];
 export const RANKS: [number, string][] = [[0, 'Newcomer'], [60, 'Sworn blade'], [160, 'Hall fighter'], [320, 'Oathkeeper'], [560, 'Champion'], [900, 'Riftlord']];
 /** what reaching each rank pays, once */
 export const RANK_PAY: { gold?: number; dust?: number; keys?: number }[] = [{}, { gold: 150, dust: 20 }, { keys: 2 }, { gold: 400, dust: 60 }, { keys: 5 }, { gold: 1500, keys: 5 }];
@@ -21,20 +27,30 @@ export function duelState(): DuelState {
   if (newDay(d, 'day')) d.today = 0; return d;
 }
 export const rankOf = (r: number) => { let i = 0; while (i + 1 < RANKS.length && r >= RANKS[i + 1][0]) i++; return { i, name: RANKS[i][1], from: RANKS[i][0], to: RANKS[i + 1]?.[0] }; };
-export function reroll(me: CHero) {
-  const d = duelState(), rnd = G.seeded(`duel${d.seed = (d.seed ?? Math.floor(Math.random() * 1e6)) + 1}`), out: DuelState['picks'] = [], cls = new Set<string>([me.cls]);
-  for (let i = 0; i < 3; i++) { let h = HEROES[0]; for (let k = 0; k < 40; k++) { h = HEROES[Math.floor(rnd() * HEROES.length)]; if (!cls.has(h.cls) && (isLegend(h.id) ? i === 2 && rankOf(d.renown).i >= 3 : h.rarity <= 1 + i + Math.floor(rankOf(d.renown).i / 2))) break; } cls.add(h.cls); out.push({ hid: h.id, m: MULT[i], g: Math.floor(rnd() * GUILDS.length) }); }
-  d.picks = out; G.save();
+const STURDY = ['warden', 'smith', 'medic', 'hacker', 'oracle', 'scout', 'hunter'];
+/** Calls three new squads of `n` heroes each. */
+export function reroll(n: number) {
+  const d = duelState(), rnd = G.seeded(`duel${d.seed = (d.seed ?? Math.floor(Math.random() * 1e6)) + 1}`), rank = rankOf(d.renown).i, out: DuelState['fives'] = [], names = new Set<number>();
+  for (let i = 0; i < 3; i++) {
+    const l: HeroDef[] = [], fits = (h: HeroDef) => !l.includes(h) && l.filter(x => x.cls === h.cls).length < 2 && (isLegend(h.id) ? i === 2 && rank >= 3 && !l.some(x => isLegend(x.id)) : h.rarity <= 1 + i + Math.floor(rank / 2));
+    for (let k = 0; l.length < n && k < 400; k++) { const h = HEROES[Math.floor(rnd() * HEROES.length)]; if (fits(h)) l.push(h); }
+    l.sort((a, b) => STURDY.indexOf(a.cls) - STURDY.indexOf(b.cls)); // the sturdy stand in front
+    let name = Math.floor(rnd() * NAMES.length); while (names.has(name)) name = (name + 1) % NAMES.length; names.add(name);
+    out.push({ m: MULT[i], g: Math.floor(rnd() * GUILDS.length), name, ids: l.map(h => h.id), w: l.map(() => 0.85 + rnd() * 0.3) });
+  }
+  d.fives = out; G.save();
 }
-export function rivals(me: CHero): Rival[] {
-  const d = duelState(); if (!d.picks?.length || d.picks.some(p => p.hid === me.hid)) reroll(me); const pw = G.heroPower(me);
-  return d.picks!.map(p => { const def = HEROES.find(h => h.id === p.hid) ?? HEROES[0]; return { hid: def.id, def, sp: POWERS[def.id], tier: (isLegend(def.id) ? 4 : Math.min(3, def.rarity + (p.m > 1 ? 1 : 0))) as Tier, power: Math.max(8, Math.round(pw * p.m)), m: p.m, guild: GUILDS[p.g % GUILDS.length], stake: p.m < 1 ? 12 : p.m > 1 ? 30 : 20 }; });
+/** The three squads, measured against yours: as many heroes, and power in step with your total. */
+export function rivals(us: Entry[]): Squad[] {
+  const d = duelState(), n = us.length, total = us.reduce((a, e) => a + e.power, 0), guard = Math.round(us.reduce((a, e) => a + e.guard, 0) / Math.max(1, n)); if (d.fives?.length !== 3 || d.fives.some(f => f.ids.length !== n || f.ids.some(id => !POWERS[id]))) reroll(n);
+  return d.fives!.map(f => { const sum = f.w.reduce((a, x) => a + x, 0), list = f.ids.map((id, i): Rival => { const def = HEROES.find(h => h.id === id)!; return { hid: id, def, sp: POWERS[id], tier: (isLegend(id) ? 4 : Math.min(3, def.rarity + (f.m > 1 ? 1 : 0))) as Tier, power: Math.max(8, Math.round(total * f.m * f.w[i] / sum)), guard }; });
+    return { name: NAMES[f.name % NAMES.length], guild: GUILDS[f.g % GUILDS.length], m: f.m, stake: f.m < 1 ? 12 : f.m > 1 ? 30 : 20, power: list.reduce((a, r) => a + r.power, 0), list }; });
 }
 
-/** Renown a lost duel takes. */
+/** Renown a lost fight takes. */
 export const lossOf = (m: number) => m < 1 ? 14 : m > 1 ? 6 : 10;
-/** A duel is being fought on this page right now. */
+/** A fight is going on on this page right now. */
 export let fighting = false;
 /** Called as a fight starts: leaving the page in the middle counts as a loss. */
-export function duelBegins(r: Rival, paid: boolean, a: { day: string; wins: number }) { fighting = true; duelState().open = { hid: r.hid, m: r.m, day: a.day, paid, wins: a.wins }; G.save(); }
-export const duelEnds = () => { fighting = false; const d = duelState(); d.open = undefined; d.picks = undefined; };
+export function duelBegins(r: Squad, paid: boolean, a: { day: string; wins: number }) { fighting = true; duelState().open = { name: r.name, m: r.m, day: a.day, paid, wins: a.wins }; G.save(); }
+export const duelEnds = () => { fighting = false; const d = duelState(); d.open = undefined; d.fives = undefined; delete (d as { picks?: unknown }).picks; };

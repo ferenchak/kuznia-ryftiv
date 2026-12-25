@@ -75,6 +75,7 @@ import './v51.css';
 import './v52.css';
 import './v53-crypto.css';
 import { openRecord } from './ledger';
+import { five, guardPower, squadPower } from './five59';
 import { bindSettings } from './settings59';
 import { offerFirstAge } from './recordsheet';
 import './v53-gamedev.css';
@@ -101,8 +102,8 @@ import { dayOver, hires } from './hire';
 import { openPost, postRow, postsInit, works } from './posts';
 import { relicReady, relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
 import { twistOf } from './twists';
-import { duelBegins, duelState, type Rival } from './duels';
-import { arenaState, arenaView, bindArena, counts, fightResult, giveUpText, lookOn, sealPower, type ArenaDeps } from './arena55';
+import { type Rival } from './duels';
+import { arenaView, bindArena, lookOn, sealPower, type ArenaDeps } from './arena55';
 import { addLight, myRank, nextPlace, seasonOpen, seasonResult, seasonStar, winGlass, tributeReady } from './season';
 import { refreshSheet } from './grid';
 
@@ -166,11 +167,11 @@ const GROW = [2, 3, 4, 6, 8];
 const growOf = (h: { rarity: number }) => GROW[h.rarity] ?? 2;
 const foundArm = (i: { cls?: HeroClass; rarity: Rarity }) => { if (!i.cls) return false; const k = armKey(i.cls, i.rarity); if ((S.arms ??= []).includes(k)) return false; S.arms.push(k); return true; };
 // v16: stat steps add +1 power each, gear levels add to the item's power (upgrades.ts).
-const heroPower = (h: Hero) => h.base + (TIER_POW[h.rarity] ?? 0) + growOf(h) * ((h.lvl ?? 1) - 1) + heroStats(h).power + relicPower() + ARM_BONUS * foundArms(S.arms, h.cls) + (S.ember ?? 0) + sealPower(h.id) + flamePower(h) + Math.round(Object.values(h.gear ?? {}).reduce((a, id) => { const it = S.items.find(i => i.id === id); return a + (it ? itemPower(it) : 0); }, 0) * (h.hid === 'bor' ? 1.1 : h.hid === 'zoryana' ? 1.2 : 1));
+const heroPower = (h: Hero) => h.base + (TIER_POW[h.rarity] ?? 0) + growOf(h) * ((h.lvl ?? 1) - 1) + heroStats(h).power + relicPower() + ARM_BONUS * foundArms(S.arms, h.cls) + (S.ember ?? 0) + sealPower(h.id) + flamePower(h) + guardPower(h) + Math.round(Object.values(h.gear ?? {}).reduce((a, id) => { const it = S.items.find(i => i.id === id); return a + (it ? itemPower(it) : 0); }, 0) * (h.hid === 'bor' ? 1.1 : h.hid === 'zoryana' ? 1.2 : 1));
 // Away: on a raid (raids57.ts) or lent out. Away heroes skip runs, the raid squad and the market.
 const onExped = (id: string) => onRaid(id) || isLent(id);
 const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === h.id) && !onExped(h.id)).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
-const squadPower = () => top3().reduce((a, h) => a + heroPower(h), 0);
+
 const addMat = (el: El, r: Rarity, n = 1) => { const k = `${el}:${r}`; S.mats[k] = (S.mats[k] ?? 0) + n; };
 const oreRarity = (boost: number): Rarity => { const x = rnd(); return x < ORE_ODDS[0] - boost * 4 ? 0 : x < ORE_ODDS[1] - boost ? 1 : x < ORE_ODDS[2] - boost / 10 ? 2 : 3; };
 
@@ -270,7 +271,7 @@ function renderInner() {
     </div>
   </header>
   ${VIEW_ROOM[tab] ? roomBg(VIEW_ROOM[tab]!) : ''}
-  <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: () => profileView(top3()[0]), map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView, arena: () => arenaView(ARENA) }[tab]()}</main>
+  <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: () => profileView(top3()[0]), map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView, arena: () => arenaView() }[tab]()}</main>
   <nav class="dock d31" aria-label="Main"><div class="d31-in">${dockBtn('arena')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}${dockBtn('home', 'Town')}${dockBtn('forge')}${dockBtn('chests', 'Temple')}${dockBtn('market')}</div></nav>`;
   bind();
   const goldEl = document.getElementById('gold'); if (goldEl && S.gold !== lastGold) countUp(goldEl, lastGold, S.gold);
@@ -1278,7 +1279,7 @@ let holdRunning = false;
 /** v58: the tune of each place. A run and a raid's fight ask for their own. */
 const TUNE_OF: Partial<Record<Tab, Tune>> = { chests: 'temple', story: 'temple', squad: 'temple', relics: 'temple', rift: 'raids', map: 'raids', arena: 'raids' };
 const AIR_OF: Partial<Record<Tune, Air>> = { temple: 'temple', raids: 'cave' };
-const placeTune = () => { if (holdRunning || document.querySelector('.f57')) return; const t = TUNE_OF[tab] ?? 'town'; play(t); air(tab === 'forge' ? 'forge' : AIR_OF[t] ?? 'town'); };
+const placeTune = () => { if (holdRunning || document.querySelector('.f57, .b5')) return; const t = TUNE_OF[tab] ?? 'town'; play(t); air(tab === 'forge' ? 'forge' : AIR_OF[t] ?? 'town'); };
 /** v47: the page closed in the middle of a run. Once a day the energy comes back. */
 function cutRun() {
   const hs = holdState(); if (!hs.openRun) return; delete hs.openRun;
@@ -1293,20 +1294,19 @@ async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: bool
   try { await holdRunInner(h, depth, practice, tutorial, mode); } finally { holdRunning = false; placeTune(); }
 }
 // v37: a duel. The rival's numbers come from the same rules as a player's hero of that trade and power.
-const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth), hero: () => leadHero() as Hero | undefined, pool: () => runPool(), pick: h => { holdState().last = h.id; save(); render(); }, fight: (h, r) => { void duelRun(h as Hero, r); } };
+const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth), duel: r => { const h = leadHero() ?? five()[0]; if (h) void duelRun(h as Hero, r); },
+  won: paid => { for (const h of five()) addDeed(h.id, { duels: 1 }); if (paid) addLight({ duels: 1 }); const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; } };
 const runHero = (h: Hero) => ({ hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + works('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * works('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul, arts: artsOf(h), legend: isLegend(h.hid) ? h.hid : undefined, flames: flamesOf(h), perk: perkOf(S.items.find(i => i.id === (h.gear ?? {}).weapon)) ?? undefined });
 async function duelRun(h: Hero, r: Rival) {
-  if (holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('duel_started', { hero: h.hid ?? h.cls, rival: r.hid });
+  if (holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('duel_practice', { hero: h.hid ?? h.cls, rival: r.hid });
   try {
     const { runRift, DUEL_HP } = await import('./rift').catch(() => { toast('The hall did not load. Check your connection and try again.', 'warn'); render(); return { runRift: null, DUEL_HP: 1 }; }); if (!runRift) return;
-    await new Promise(f => setTimeout(f, 240)); app.inert = true; duelBegins(r, counts(), arenaState()); // the closing sheet has let go of the page by now
+    await new Promise(f => setTimeout(f, 240)); app.inert = true; // the closing sheet has let go of the page by now
     const kit = KIT[r.def.cls], boost = 1 + 0.02 * ((h.lvl ?? 1) - 1) * 0.5;
     const out = await runRift({ hero: runHero(h), depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, floorName: 'The arena',
-      duel: { name: r.def.name, hid: r.hid, cls: r.def.cls, art: ART(heroCut({ cls: r.def.cls, hid: r.hid })), tier: r.tier, hp: Math.round((100 + 4 * r.power) * kit.hp * DUEL_HP * boost), atk: (10 + 0.6 * r.power) * 0.55, spd: 235 * kit.spd, sp: r.sp, model: heroModel({ cls: r.def.cls, hid: r.hid, rarity: r.tier }), giveUp: giveUpText(r.m) },
+      duel: { name: r.def.name, hid: r.hid, cls: r.def.cls, art: ART(heroCut({ cls: r.def.cls, hid: r.hid })), tier: r.tier, hp: Math.round((100 + 4 * r.power) * kit.hp * DUEL_HP * boost), atk: (10 + 0.6 * r.power) * 0.55, spd: 235 * kit.spd, sp: r.sp, model: heroModel({ cls: r.def.cls, hid: r.hid, rarity: r.tier }), giveUp: 'This is a friendly fight, so giving up costs nothing.' },
       enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: worldArt(1), hall: hallAt(1) });
-    addDeed(h.id, { duels: out.floorCleared ? 1 : 0 });
-    if (out.floorCleared) { if (duelState().open?.paid) addLight({ duels: 1 }); const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; }
-    app.inert = false; fightResult(h, r, out.floorCleared, out.seconds, ARENA, !!out.left && !out.floorCleared);
+    app.inert = false; render(); toast(out.floorCleared ? `You beat ${r.def.name.split(',')[0]}. A good lesson, nothing more.` : `${r.def.name.split(',')[0]} wins this one. Nothing is lost.`, 'ok');
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); placeTune(); }
 }
 /** v37: a hero's superpower, tried out on foes that keep coming. Costs nothing, pays nothing. */

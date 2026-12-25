@@ -30,6 +30,7 @@ import { flamesOf } from './flames';
 const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Parameters<typeof itemPower>[0]) => x ? itemPower(x) : 0;
 import { heroKeys } from './calling';
 import { hireSheet } from './hire';
+import { bindSquad, squadHTML } from './squad59';
 import { openPost, postCard, postLine } from './posts';
 
 // Hero upgrades (upgrades.ts, the economy engineer's file) are optional at build time; if the file exports
@@ -40,14 +41,14 @@ for (const k in upMod) upMod[k]().then(m => { up = m as typeof up; }).catch(() =
 
 /** v21: other screens open the Heroes tab straight on Gear. */
 export const openGear = () => { F.seg = 'gear'; };
-const F = { seg: 'gear', show: 'guild', tiers: new Set<string>(), cls: 'all', sort: 'power' };
+const F = { seg: 'squad', show: 'guild', tiers: new Set<string>(), cls: 'all', sort: 'power' };
 const SLOTS = ['weapon', 'armor', 'amulet', 'tool'] as const;
 const short = (n: string) => n.split(',')[0];
 
 export function heroesView() {
-  const seg = segHTML('hs', [['gear', 'Gear'], ['heroes', 'Heroes'], ['inv', 'Inventory']], F.seg, 'Gear, heroes or inventory');
-  return `<div class="vhead hg16-head"><h1 class="sr-only">${F.seg === 'gear' ? 'Gear' : F.seg === 'heroes' ? 'Heroes' : 'Inventory'}</h1>${seg}</div>
-  ${F.seg === 'gear' ? gearSide() : F.seg === 'heroes' ? heroesSide() : inventoryView()}`;
+  const seg = segHTML('hs', [['squad', 'Squad'], ['gear', 'Gear'], ['heroes', 'Heroes'], ['inv', 'Inventory']], F.seg, 'Squad, gear, heroes or inventory');
+  return `<div class="vhead hg16-head"><h1 class="sr-only">${F.seg === 'squad' ? 'Squad' : F.seg === 'gear' ? 'Gear' : F.seg === 'heroes' ? 'Heroes' : 'Inventory'}</h1>${seg}</div>
+  ${F.seg === 'squad' ? squadHTML() : F.seg === 'gear' ? gearSide() : F.seg === 'heroes' ? heroesSide() : inventoryView()}`;
 }
 
 // v36 Gear: every hero wears their own four pieces. The rail on top picks the hero (the one who goes into the Rift comes
@@ -106,7 +107,7 @@ function heroesSide() {
     // Class mark top left, power top right (a sword in it for the raid squad), name and level on the art.
     ...owned.map((h, i) => ({ open: `data-hero="${h.id}"`, 
       label: `${TIER[h.rarity]} ${CLASSES[h.cls].name} ${h.name}${h.born ? `, number ${h.born.n} of the ${TIER[h.born.t]}` : ''}, level ${h.lvl ?? 1}, power ${G.heroPower(h)}${t3.has(h.id) ? ', in raid squad' : ''}${G.onExped(h.id) ? ', away' : G.listed(h.id) ? ', listed' : ''}`,
-      art: `<span class="g16-bd" aria-hidden="true"></span>${!i && h.rarity ? `<span class="rl43 r${h.rarity}" aria-hidden="true"></span>` : ''}${castHTML(h, 'small', 'g16-hero')}${isLegend(h.hid) ? giftMark(h.hid) : ''}${flameRow(h, false)}${h.born ? `<span class="tag53">${sealSVG(h.born.t, h.born.n, 30)}<b>${h.born.n.toLocaleString('en')}</b></span>` : ''}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], tier: h.born ? undefined : h.rarity, cls: `hero t${h.rarity}${isLegend(h.hid) ? ' lg44' : ''}${!i && F.sort === 'power' && owned.length > 2 ? ' chief' : ''}`,
+      art: `<span class="g16-bd bg59 t${h.rarity}" aria-hidden="true"></span>${castHTML(h, 'small', 'g16-hero')}${isLegend(h.hid) ? giftMark(h.hid) : ''}${flameRow(h, false)}${h.born ? `<span class="tag53">${sealSVG(h.born.t, h.born.n, 30)}<b>${h.born.n.toLocaleString('en')}</b></span>` : ''}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], tier: h.born ? undefined : h.rarity, cls: `hero t${h.rarity}${isLegend(h.hid) ? ' lg44' : ''}${!i && F.sort === 'power' && owned.length > 2 ? ' chief' : ''}`,
       fact: G.onExped(h.id) ? 'Away' : postLine(h.id) ? 'On post' : h.hire ? 'For hire' : `Lv ${h.lvl ?? 1}`,
       mark: `${classMark(h.cls, CLASSES[h.cls].name, t3.has(h.id))}<span class="g17-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
   ];
@@ -161,7 +162,7 @@ function heroCard(h: CHero) {
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
   const model = G.heroModel(h);
   return `${closeBtn()}<div class="hc16 hc53" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color};--li:${lookCss(h).light}">
-    <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}">${hall53(flamesOf(h))}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${castHTML(h, 'big', 'hc16-art', h.name)}
+    <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}">${hall53(flamesOf(h), h.rarity)}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${castHTML(h, 'big', 'hc16-art', h.name)}
       ${model ? `<button class="hc16-3d" data-act="3d" aria-label="View in 3D">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}<span>View in 3D</span></button>` : ''}
 </div>
       <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
@@ -234,7 +235,10 @@ function openLocked(hid: string) {
 }
 
 addEventListener('rf-hero', e => openHero((e as CustomEvent<string>).detail)); // a name on the roll opens its card
+/** Opens the squad screen from anywhere. */
+export function toSquad() { F.seg = 'squad'; G.go('squad'); scrollTo({ top: 0 }); }
 export function bindHeroes(app: HTMLElement) {
+  bindSquad(app, { card: openHero, gear: id => { F.seg = 'gear'; G.S.flags.gearHero = id; sfx('tap'); G.render(); scrollTo({ top: 0 }); } });
   if (!app.querySelector('.hg16-head')) return;
   bindFilters(app, (_k, id, v) => {
     if (id === 'hs') F.seg = v;

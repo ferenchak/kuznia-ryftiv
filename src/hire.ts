@@ -49,7 +49,7 @@ export function hireSheet(id: string) {
   const at = () => S.heroes.find(x => x.id === id) as CHero | undefined; if (!at()) return;
   sheet('lst', () => {
     const h = at(); if (!h) return `${closeBtn()}<p class="g16-empty">The day is over and the blade went home. Your gear stayed.</p>`; const sp = POWERS[h.hid ?? ''], away = G.onExped(h.id);
-    return `${closeBtn()}<div class="sh16-art k-hero" style="--tc:${TIER_COLOR[h.rarity]}"><span class="g16-bd" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'g16-hero', '')}</div>
+    return `${closeBtn()}<div class="sh16-art k-hero" style="--tc:${TIER_COLOR[h.rarity]}"><span class="g16-bd bg59 t${h.rarity}" aria-hidden="true"></span>${limg(G.heroCut(h, false), 'g16-hero', '')}</div>
       <div class="sh16-body"><h2>${esc(shortName(h.name))}</h2><p class="sh16-facts"><span>For hire</span><span class="r" style="--tc:${TIER_COLOR[h.rarity]}">${TIER[h.rarity]}</span><span>${CLASSES[h.cls].name}</span><span>Power <b>${G.heroPower(h)}</b></span></p>
       <p class="sh16-line"><b>${hireLeft(h)}.</b> A hired blade fights and raids for you. It has no number, cannot be trained or raised, and takes nothing along when it goes.</p>
       ${sp ? `<p class="sh16-line"><b>${sp.name}.</b> ${sp.text}</p>` : ''}<p class="sh16-line">${esc(HEROES.find(d => d.id === h.hid)?.line ?? '')}</p></div>
