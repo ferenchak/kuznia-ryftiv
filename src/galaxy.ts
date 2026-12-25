@@ -3,9 +3,10 @@
 // chosen world asks, and the one button that acts on it. Rules of the season live in season.ts, worlds in worlds.ts.
 import { G } from './ctx';
 import { cx, chips, glassIcon, fmtN, fmtLeft, svg, CLOSE, sheet } from './econ';
+import { SHARE_AT } from './guild66';
 import { SYSTEMS, WORLDS, LAST_WORLD, PER_SYSTEM, systemIx, worldArt, worldShard, type StarSystem } from './worlds';
 import { needPower } from './rooms';
-import { season, seasonOpen, seasonStar, standings, myRank, bannersOn, holds, tributeReady, takeTribute, tribute, takeResult, seasonResult, weekEnds, prizeOf, rivalsUp, toBanner, PRIZES, TAKE, LIGHT, SEASON_FLOOR } from './season';
+import { season, seasonOpen, seasonStar, standings, myRank, bannersOn, holds, tributeReady, takeTribute, tribute, takeResult, seasonResult, weekEnds, prizeOf, paidFor, sundayFight, FULL_AT, ALONE, rivalsUp, toBanner, PRIZES, TAKE, LIGHT, SEASON_FLOOR } from './season';
 import { sfx } from './sound';
 import { rivalByGuild, rivalSheet } from './rivals';
 import type { RivalId } from './tale';
@@ -47,7 +48,7 @@ function galaxyCard() {
   const s = season(), st = seasonStar(), r = myRank(), t = tribute(), ready = tributeReady(), p = prizeOf(r);
   const n = bannersOn(st.id), lack = s.light ? toBanner() : 0;
   return `<div class="gx-card"><h3>Fight for ${esc(st.name)}</h3>
-    <p>${s.light ? `You are <b>${nth(r)} of 9</b>. Finish there on Monday and win <b>${p.glass} Minisol</b>. <span class="gx-more">${lack ? `${lack.toLocaleString('en')} more light brings a banner.` : 'A banner is yours if you hold the place.'}${rivalsUp() ? ` The rivals are ${rivalsUp()}% stronger, because you hold ${season().held.length === 1 ? 'a star' : `${season().held.length} stars`}.` : ''}</span>` : 'Cleared rooms bring light. The brightest guild wins <b>120 Minisol</b> on Monday, and one cleared room is enough to take part.'}</p>
+    <p>${sundayFight() ? `Your guild stands <b>${nth(r)} of 9</b> by light. On Sunday its master fights from that seat, and the winner gets <b>${prizeOf(1).glass} Minisol</b>. <span class="gx-more">${s.light >= FULL_AT ? 'You have earned your whole share.' : `You have ${s.light.toLocaleString('en')} of ${FULL_AT} light for your whole share.`}</span>` : s.light ? `You are <b>${nth(r)} of 9</b>. Finish there on Monday and win <b>${p.glass} Minisol</b>. <span class="gx-more">${lack ? `${lack.toLocaleString('en')} more light brings a banner.` : 'A banner is yours if you hold the place.'}${rivalsUp() ? ` The rivals are ${rivalsUp()}% stronger, because you hold ${season().held.length === 1 ? 'a star' : `${season().held.length} stars`}.` : ''}</span>` : 'Cleared rooms bring light. The brightest guild wins <b>120 Minisol</b> on Monday, and one cleared room is enough to take part.'}</p>
     <p class="gx-when"><span>${flags(st.id)}${n} of ${TAKE} banners</span><span>${timeLeft()} left</span></p>
     <div class="gx-acts"><button class="btn ${ready ? '' : 'primary'}" data-gx="rank">Standings</button>${ready ? `<button class="btn primary" data-gx="tribute">Today's pay${chips({ glass: t.glass, gold: t.gold, dust: t.dust })}</button>` : `<button class="btn" data-gx="fly">Fly to it</button>`}</div></div>`;
 }
@@ -152,22 +153,24 @@ function place(e: HTMLElement, s: StarSystem, foot: number) {
 }
 
 // ---------- standings ----------
+/** v66: how far a guild's master came on Sunday, in the order of PRIZES. */
+const SUNDAY = ['The star', 'The final', 'Last four', 'Last eight', 'First round'];
 function prizeText(p: { glass: number; hero?: number; chests?: number }) { return `${chips({ glass: p.glass })}${p.hero ? `<span class="gx-ch"><img src="/img/v44/chest-hero-s.webp?v=1" alt="">Hero chest${p.hero > 1 ? ` ×${p.hero}` : ''}</span>` : ''}${p.chests ? `<span class="gx-ch"><img src="/img/v44/chest-res-s.webp?v=1" alt="">Supply chest${p.chests > 1 ? ` ×${p.chests}` : ''}</span>` : ''}`; }
 export function standingsSheet() {
   const s = season(), rows = standings(), top = Math.max(1, rows[0].light), st = seasonStar();
-  const { m } = sheet('gx-rank', 'Season standings', `<div class="ec-body"><p class="ec-line">The guilds fight for <b>${esc(st.name)}</b>, ${timeLeft()} left. The first three hang banners. Three banners take the star, and a star you hold pays 3 Minisol and 60 gold every day.</p>
-    <ol class="gx-rows">${rows.map((r, i) => `<li class="${r.you ? 'you' : ''}"><b class="gx-p">${i + 1}</b><span class="gx-who">${r.you ? esc(G.guildName()) : rivalByGuild(r.name) ? `<button data-rival="${rivalByGuild(r.name)!.id}">${esc(r.name)}</button>` : esc(r.name)}<i style="width:${Math.max(1, r.light / top * 100)}%"></i></span><span class="gx-li">${r.light.toLocaleString('en')}</span>${r.you && !r.light ? '<small class="gx-none">No prize yet</small>' : chips({ glass: prizeOf(i + 1).glass })}</li>`).join('')}</ol>
-    <h3>Prizes on Monday</h3><ul class="gx-prizes">${PRIZES.map(x => `<li><b>${x.say}</b><span>${prizeText(x.p)}${x.p.banners ? `<em>${x.p.banners} ${x.p.banners === 1 ? 'banner' : 'banners'}</em>` : ''}</span></li>`).join('')}</ul>
+  const { m } = sheet('gx-rank', 'Season standings', `<div class="ec-body"><p class="ec-line">The guilds fight for <b>${esc(st.name)}</b>, ${timeLeft()} left. The first three hang banners. Three banners take the star, and a star you hold pays 3 Minisol and 60 gold every day.${sundayFight() ? ' Light sets the seats, and the place is fought out on Sunday.' : ' Without a clan your guild is paid as third at best. Join a clan in the arena to fight for the star itself.'}</p>
+    <ol class="gx-rows">${rows.map((r, i) => `<li class="${r.you ? 'you' : ''}"><b class="gx-p">${i + 1}</b><span class="gx-who">${r.you ? esc(G.guildName()) : rivalByGuild(r.name) ? `<button data-rival="${rivalByGuild(r.name)!.id}">${esc(r.name)}</button>` : esc(r.name)}<i style="width:${Math.max(1, r.light / top * 100)}%"></i></span><span class="gx-li">${r.light.toLocaleString('en')}</span>${r.you && !r.light ? '<small class="gx-none">No prize yet</small>' : sundayFight() ? '' : chips({ glass: prizeOf(Math.max(ALONE, i + 1)).glass })}</li>`).join('')}</ol>
+    <h3>Prizes on Monday</h3><ul class="gx-prizes">${PRIZES.map((x, i) => !sundayFight() && x.upTo < ALONE ? '' : `<li><b>${sundayFight() ? SUNDAY[i] : x.upTo === ALONE ? '1st to 3rd' : x.say}</b><span>${prizeText(x.p)}${x.p.banners ? `<em>${x.p.banners} ${x.p.banners === 1 ? 'banner' : 'banners'}</em>` : ''}</span></li>`).join('')}</ul>
     <h3>What brings light</h3><ul class="gx-from"><li><span>A cleared room</span><b>${LIGHT.room}</b></li><li><span>A guardian</span><b>${LIGHT.guardian}</b></li><li><span>A minute in Survival</span><b>${LIGHT.wave}</b></li><li><span>A counted win in the arena</span><b>${LIGHT.duel}</b></li></ul>
-    <p class="ec-fine">${s.light ? `You have brought ${s.light.toLocaleString('en')} light this week.` : 'Clear one room to enter this week.'} The other guilds are run by the game for now.</p></div>`);
+    <p class="ec-fine">${s.light ? `You have brought ${s.light.toLocaleString('en')} light this week.${sundayFight() ? ` ${FULL_AT} earns the whole prize, ${SHARE_AT} earns half the Minisol.` : ''}` : 'Clear one room to enter this week.'} The other guilds are run by the game for now.</p></div>`);
   m.querySelectorAll<HTMLElement>('[data-rival]').forEach(b => b.addEventListener('click', () => rivalSheet(b.dataset.rival as RivalId)));
 }
 /** The end of a week: the place, the banner, the prize. It opens by itself once, on the map or on Town. */
 export function resultSheet(done?: () => void) {
-  const r = seasonResult(); if (!r || document.querySelector('.gx-res')) return; const st = SYSTEMS.find(x => x.id === r.sys)!, p = prizeOf(r.rank);
+  const r = seasonResult(); if (!r || document.querySelector('.gx-res')) return; const st = SYSTEMS.find(x => x.id === r.sys)!, p = paidFor(r), sun = SUNDAY[PRIZES.findIndex(x => r.rank <= x.upTo)];
   const { m, close } = sheet('gx-res', r.galaxy ? 'The galaxy is yours' : r.took ? `${st.name} is yours` : `The week over ${st.name}`, `<div class="ec-body" style="--sun:${st.light}"><span class="gx-rs"><img src="${star(st)}" alt=""></span>
-    <p class="gx-place"><b>${nth(r.rank)}</b> of 9 with ${r.light.toLocaleString('en')} light</p>${flags(st.id)}
-    <p class="ec-line">${r.galaxy ? 'Six stars fly your banner. Two more Hero chests come with the last one.' : r.took ? 'It pays your guild every day from now on. The banner moves to the next star.' : r.banners ? `Your guild hung ${r.banners} ${r.banners === 1 ? 'banner' : 'banners'}. Three take the star.` : 'The first three guilds hang banners. More light next week.'}</p>
-    <div class="gx-won">${prizeText({ ...p, hero: (p.hero ?? 0) + (r.galaxy ? 2 : 0) })}</div><button class="btn primary big" data-focus data-take>Take the prize</button></div>`);
+    <p class="gx-place">${r.cup ? `<b>${sun}</b>` : `<b>${nth(r.rank)}</b> of 9 with ${r.light.toLocaleString('en')} light`}</p>${flags(st.id)}
+    <p class="ec-line">${r.galaxy ? 'Six stars fly your banner. Two more Hero chests come with the last one.' : r.took ? 'It pays your guild every day from now on. The banner moves to the next star.' : r.banners ? `Your guild hung ${r.banners} ${r.banners === 1 ? 'banner' : 'banners'}. Three take the star.` : r.cup ? (r.rank <= 6 ? 'Your guild reached the last eight. The last four hang banners.' : 'Your guild went out in the first round. The last four hang banners.') : 'The first three guilds hang banners. More light next week.'}${r.cup && r.light < FULL_AT ? ` You brought ${r.light.toLocaleString('en')} light. ${r.light < SHARE_AT ? `${SHARE_AT} earns half the Minisol, ${FULL_AT} the whole prize.` : `That earns half the Minisol. ${FULL_AT} earns the whole prize.`}` : ''}</p>
+    ${p.glass || r.galaxy ? `<div class="gx-won">${prizeText({ ...p, hero: (p.hero ?? 0) + (r.galaxy ? 2 : 0) })}</div>` : ''}<button class="btn primary big" data-focus data-take>${p.glass || r.galaxy ? 'Take the prize' : 'Close the week'}</button></div>`);
   m.querySelector('[data-take]')!.addEventListener('click', () => { if (!takeResult(r.week)) return; sfx('good'); close(); G.render(); done?.(); if (seasonResult()) setTimeout(() => resultSheet(done), 400); }, { once: true });
 }

@@ -137,6 +137,7 @@
  "Wave {0} so far this week. Clear wave {1} for {2}.",
  "Clear wave {0} for {1}.",
  "Wave {0}",
+ ", {0} left. The first three hang banners. Three banners take the star, and a star you hold pays 3 Minisol and 60 gold every day.",
  "An Endless wave",
  "+{0} key",
  "+{0} keys",
@@ -550,5 +551,7 @@
  "Each base level brings a gift and a key. Squad power is the sum of your five Marshals.",
  "Read it. 5 Minisol for hearing it to the end",
  "Read it",
- "Strike the boss three times a day. Every strike brings influence, a hard one brings more."
+ "Strike the boss three times a day. Every strike brings influence, a hard one brings more.",
+ "Friday to Sunday",
+ "The cup of nine, squads of five. One loss and you are out. The winner is chief for a week and chooses what the stores pay for."
 ]

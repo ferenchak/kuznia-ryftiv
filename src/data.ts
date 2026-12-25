@@ -391,4 +391,4 @@ export const POWERS: Record<string, Power> = {
 };
 
 /** What people call a hero: the first name, or both words where the first is only a title (Old Vixen, Mother Eos). */
-export const shortName = (n: string) => { const w = n.split(',')[0].split(' '); return /^(Old|Mother|Little|Sister)$/.test(w[0]) ? w.slice(0, 2).join(' ') : w[0]; };
+export const shortName = (n: string) => { const w = n.split(',')[0].split(' '); return /^(Old|Mother|Little|Sister|Unit)$/.test(w[0]) ? w.slice(0, 2).join(' ') : w[0]; };

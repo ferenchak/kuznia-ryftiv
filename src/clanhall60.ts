@@ -1,7 +1,7 @@
 // v60: the clan's page in the arena, and its save (S.clan). The rules are clan60.ts, the strike and the cup are fought in arena59.ts.
 //
 // Design plan. One thing fills the top and changes with the week: Monday to Thursday the boss itself, huge on the arena's sand, over one
-// long bar of health the whole clan wears down; Friday to Sunday the tree of the cup in its place. That is the page's one picture; under it
+// long bar of health the whole clan wears down; from Friday the tree of the cup in its place. Beside it stands the guild (guildhall66.ts). That is the page's one picture; under it
 // everything is quiet rows: the stores, then the nine by influence. The seal in the clan's own wax is the only ornament.
 // Palette: night #0b0d14, bone #f3e6c8, old gold #d9ae5b, you #3fe6ff, the boss #ff4f7d, and the clan's wax (--wx).
 // Type: Almendra for names of places and people of rank, Exo 2 for the rest. Motion: only the boss's bar, when a strike has landed.
@@ -31,6 +31,7 @@ import { closeBtn, esc, sheet } from './grid';
 import { bossOf, bossSize, CLANS, CLAN_IDS, chiefWork, commanders, cup, CUP_DAY, CUP_INF, CUP_PAY, doneBy, giftWorth, leads, nextOf, RIFT_CAP, ROUNDS, settled, squadOf, STEPS60, STORES, STRIKES, STRIKE_DAYS, STRIKE_SECONDS, strikeInf, winnerOf, WORKS60, WORK_IDS, type ClanId, type Match, type Seat, type WorkId } from './clan60';
 import { netRun, netWork, paidSteps, shared } from './clannet';
 import { bindFriends, bindShared, friendsHTML, sharedHTML } from './clanhall61';
+import { bindGuild, guildHTML, onGuild, pagesHTML, weekEnds } from './guildhall66';
 import './clan60.css';
 
 export interface ClanState {
@@ -64,11 +65,12 @@ export function clan(): ClanState | null {
   const was = c.week;
   if (newDay(c, 'week', weekOf(), WEEK_AHEAD)) {
     const now = c.week; c.week = was; // the week that ended is settled as itself first
-    const w = winnerOf(settled(c.id, was, c.seats ?? seatsAt(c, 7), c.cup)), owed = STEPS60.filter(s => ready(c, s.at, 7)); owed.forEach(s => pay(c, s));
+    const w = winnerOf(settled(c.id, was, c.seats ?? seatsAt(c, 7), c.cup)), owed = STEPS60.filter(s => ready(c, s.at, 7));
+    weekEnds({ id: c.id, week: was, day: 7, champ: w, inf: stores7(c), pow: c.pow }); // v66: Saturday and Sunday are settled with it
     const before = new Date(monday(now)); before.setDate(before.getDate() - 7); const last = weekOf(before.getTime()); // away for longer: the last cup was played without the player
     c.chief = w ?? 0; if (last !== was) { const b = { id: c.id, week: last, inf: 0 } as ClanState; c.chief = winnerOf(settled(c.id, last, seatsAt(b, 7), '')) ?? 0; } else if (w === -1) track('clan_chief', { clan: c.id });
     if (owed.length) setTimeout(() => G.toast('Prizes from last week’s boss are in your stores.', 'ok'), 900);
-    freshWeek(c, now); G.save();
+    freshWeek(c, now); owed.forEach(paySteps); G.save(); // paid last: Minisol asks the season, and the season asks this clan
   }
   if (newDay(c, 'day')) { c.strikes = c.rift = 0; c.gift = false; }
   if (!c.seats && dayNow(c) >= CUP_DAY) { c.seats = seatsAt(c, dayNow(c)); G.save(); }
@@ -95,6 +97,12 @@ export function clanRun(x: { rooms?: number; guardian?: boolean; minutes?: numbe
   const c = clan(); if (!c) return 0; const n = Math.min(RIFT_CAP(c.id) - c.rift, all); if (n <= 0) return 0;
   c.rift += n; c.inf += n; return n;
 }
+const stores7 = (c: ClanState) => c.inf + eight(c, 7).reduce((a, k) => a + k.inf, 0);
+/** v66: what the guild needs to know of a clan led by the game: whose five carries its banner (null while a fight of the player waits). */
+export interface ClanSide { id: ClanId; week: string; day: number; champ: Seat | null; inf: number; pow: number }
+export function clanSide(): ClanSide | null { const c = clan(); if (!c) return null; const day = dayNow(c); return { id: c.id, week: c.week, day, champ: c.seats ? winnerOf(cup(c.id, c.week, c.seats, c.cup)) : null, inf: stores(c), pow: c.pow }; }
+/** A fight is on: the week and the page wait for it. */
+export const setFighting = (on: boolean) => { fighting = on; };
 const nameOf = (c: ClanState, s: Seat) => s === -1 ? 'You' : CLANS[c.id].people[s];
 
 /** The squad of a commander: a set of the clan and the week, as strong as they are. */
@@ -112,8 +120,8 @@ export interface Board { id: ClanId; week: string; day: number; worn: number; /*
 const board = (c: ClanState): Board => ({ id: c.id, week: c.week, day: dayNow(c), worn: worn(c), hit: !!c.dmg, strikes: c.strikes, got: at => c.got.includes(at), ready: at => ready(c, at), chief: chief(c), work: workOf(c), stores: stores(c), gift: c.gift, list: [{ i: -1, inf: c.inf }, ...eight(c)].sort((a, b) => b.inf - a.inf || a.i - b.i), name: s => nameOf(c, s), face: s => faceOf(c, s), fresh: 'New strikes at midnight' });
 const NOTE = 'The game leads the other eight commanders for now, not other players.';
 export function clanHTML(): string {
-  if (shared()) return sharedHTML(); const c = clan(); if (!c) return joinHTML(); const b = board(c);
-  return `<div class="cl60" style="--wx:${CLANS[c.id].tint}">${headHTML(b)}${b.day < STRIKE_DAYS ? bossHTML(b) : cupHTML(c, b)}
+  const c = clan(); if (!shared() && !c) return joinHTML(); if (onGuild()) return pagesHTML() + guildHTML(); if (!c) return pagesHTML() + sharedHTML(); const b = board(c);
+  return `${pagesHTML()}<div class="cl60" style="--wx:${CLANS[c.id].tint}">${headHTML(b)}${b.day < STRIKE_DAYS ? bossHTML(b) : cupHTML(c, b)}
     <div class="cl-low">${b.day >= STRIKE_DAYS ? prizesHTML(b) : ''}${storesHTML(b)}${nineHTML(b)}${friendsHTML(true)}</div><p class="ar-note">${NOTE}</p></div>`;
 }
 export const headHTML = (b: Board) => `<header class="cl-head">${seal(b.id, 64)}<div><h2>${CLANS[b.id].name}</h2><p>${b.chief === -1 ? 'You are the chief this week.' : `${esc(b.name(b.chief))} is the chief this week.`}</p></div><button class="btn ghost sm" id="cl-how" aria-label="How it works"><span>How it works</span><b aria-hidden="true">?</b></button></header>`;
@@ -133,16 +141,17 @@ export function bossHTML(b: Board) {
 export const prizesHTML = (b: Board) => STEPS60.some(s => b.ready(s.at)) ? `<section class="cl-box"><h3>${bossOf(b.week).name}, ${Math.floor(b.worn * 100)}% worn down</h3>${stepsHTML(b)}</section>` : '';
 function cupHTML(c: ClanState, b: Board) {
   const m = cup(c.id, c.week, c.seats!, c.cup), next = nextOf(m), won = winnerOf(m), out = c.cup.includes('l'), foe = next ? (next.a === -1 ? next.b : next.a) : null, last = b.day >= 6;
-  return `<section class="cl-main" aria-label="The clan’s cup"><div class="cl-cup"><h2>The clan’s cup</h2><p class="cl-low1">${won === -1 ? 'You lead the clan from Monday, and you choose what the stores pay for.' : won !== null ? `${nameOf(c, won)} leads the clan from Monday.${out ? ' Your influence counts again on Monday.' : ''}` : foe !== null ? `${next!.round ? `${ROUNDS[next!.round]} against ${nameOf(c, foe)}.` : `Beat ${nameOf(c, foe)} to enter the cup.`} Power ${num(squadFor(c, foe).power)}, yours ${num(ringPower())}.` : ''}</p>${foe !== null ? `<button class="btn primary big" id="cl-fight">Fight ${esc(nameOf(c, foe))}<small>${last ? 'The cup ends tonight' : 'Leaving the fight counts as a loss'}</small></button>` : ''}${treeHTML(b, m)}</div></section>`;
+  return `<section class="cl-main" aria-label="The clan’s cup"><div class="cl-cup"><h2>The clan’s cup</h2><p class="cl-low1">${won === -1 ? 'You lead the clan from Monday, and you choose what the stores pay for.' : won !== null ? `${nameOf(c, won)} leads the clan from Monday.${out ? ' Your influence counts again on Monday.' : ''}` : foe !== null ? `${next!.round ? `${ROUNDS[next!.round]} against ${nameOf(c, foe)}.` : `Beat ${nameOf(c, foe)} to enter the cup.`} Power ${num(squadFor(c, foe).power)}, yours ${num(ringPower())}.` : ''}</p>${foe !== null ? `<button class="btn primary big" id="cl-fight">Fight ${esc(nameOf(c, foe))}<small>${last ? 'The cup ends tonight' : 'Leaving the fight counts as a loss'}</small></button>` : `<button class="btn primary big" data-toguild>See the guild’s fight<small>${won === -1 ? 'You carry the clan’s banner there' : `${esc(nameOf(c, won!))} carries the clan’s banner there`}</small></button>`}${treeHTML(b, m)}</div></section>`;
 }
 /** The tree of the cup. Seats not known yet are -9. */
-export function treeHTML(b: Board, m: Match[]) {
-  const low = m[0], won = winnerOf(m), short = (s: Seat) => esc(shortName(b.name(s))), mine = low.a === -1 || low.b === -1;
-  const both = (cls: string) => `<li class="${mine ? 'me' : ''} two ${cls}"><i>${b.face(low.a)}</i><i>${b.face(low.b)}</i><b>${mine ? `You or ${short(low.a === -1 ? low.b : low.a)}` : `${short(low.a)} or ${short(low.b)}`}</b></li>`;
+export function treeHTML(b: Pick<Board, 'name' | 'face' | 'human'> & { short?: (s: Seat) => string }, m: Match[], last = 'Chief') {
+  const us = b.name(-1), you = us === 'You';
+  const low = m[0], won = winnerOf(m), short = (s: Seat) => esc(b.short?.(s) ?? shortName(b.name(s))), mine = low.a === -1 || low.b === -1;
+  const both = (cls: string) => `<li class="${mine ? 'me' : ''} two ${cls}"><i>${b.face(low.a)}</i><i>${b.face(low.b)}</i><b>${mine && you ? `You or ${short(low.a === -1 ? low.b : low.a)}` : `${short(low.a)} or ${short(low.b)}`}</b></li>`;
   const hu = (s: Seat) => b.human?.(s) ? 'hu' : ''; const cell = (s: Seat | null, lost: boolean, cls = '') => low.won === null && cls.startsWith('1') && (s === null || s === -9) ? both(cls.slice(1)) : `<li class="${cls} ${s === null ? '' : hu(s)} ${s === -1 ? 'me' : ''} ${lost ? 'lost' : ''}">${s === null || s === -9 ? '<i class="q"></i><b class="tn-name">Not known yet</b>' : `<i>${b.face(s)}</i><b>${short(s)}</b>`}</li>`;
   const col = (r: number) => m.filter(x => x.round === r).flatMap(x => [cell(x.a, x.won !== null && x.won !== x.a, `${r === 1 ? 1 : ''} ${x.won === x.a ? 'up' : ''}`), cell(x.b, x.won !== null && x.won !== x.b, `${r === 1 ? 1 : ''} z ${x.won === x.b ? 'up' : ''}`)]).join('');
-  return `${low.won === null ? '' : `<p class="cl-low1">${low.won === -1 ? 'You took the eighth seat.' : `${esc(b.name(low.won))} took the eighth seat.`}</p>`}
-      <div class="cl-heads" aria-hidden="true"><span>${ROUNDS[1]}</span><span>${ROUNDS[2]}</span><span>${ROUNDS[3]}</span><span>Chief</span></div><div class="cl-tree"><ol class="r1" aria-label="${ROUNDS[1]}">${col(1)}</ol><ol class="r2" aria-label="${ROUNDS[2]}">${col(2)}</ol><ol class="r3" aria-label="${ROUNDS[3]}">${col(3)}</ol><ol class="r4" aria-label="Chief">${cell(won, false, 'win')}</ol></div>`;
+  return `${low.won === null ? '' : `<p class="cl-low1">${low.won === -1 && you ? 'You took the eighth seat.' : `${esc(b.name(low.won))} took the eighth seat.`}</p>`}
+      <div class="cl-heads" aria-hidden="true"><span>${ROUNDS[1]}</span><span>${ROUNDS[2]}</span><span>${ROUNDS[3]}</span><span>${last}</span></div><div class="cl-tree"><ol class="r1" aria-label="${ROUNDS[1]}">${col(1)}</ol><ol class="r2" aria-label="${ROUNDS[2]}">${col(2)}</ol><ol class="r3" aria-label="${ROUNDS[3]}">${col(3)}</ol><ol class="r4" aria-label="${last}">${cell(won, false, 'win')}</ol></div>`;
 }
 export function storesHTML(b: Board) {
   const full = b.stores >= STORES, w = b.work, g = giftCost(), mine = b.chief === -1;
@@ -155,11 +164,12 @@ export const nineHTML = (b: Board) => `<section class="cl-box"><h3>Influence thi
     <ol class="cl-nine">${b.list.map((x, n) => `<li class="${x.i === -1 ? 'me' : ''}"><em>${n + 1}</em><i>${b.face(x.i)}</i><b>${esc(b.name(x.i))}${x.i === b.chief ? '<small>Chief</small>' : ''}${b.human && !b.human(x.i) ? '<small class="bot">Led by the game</small>' : ''}</b><span>${num(x.inf)}</span></li>`).join('')}</ol></section>`;
 /** The parts of the explanation both kinds of clan share. */
 export const howRows = (id: ClanId, cupText: string, hours = '') => `<dt>Monday to Thursday</dt><dd>Strike the boss three times a day. Every strike brings influence, a hard one brings more. The boss shakes off a hold in half the time.</dd>
-    <dt>Friday to Sunday</dt><dd>${cupText}${hours}</dd>
+    <dt>Friday</dt><dd>${cupText}${hours}</dd>
+    <dt>Saturday and Sunday</dt><dd>The clan’s champion fights for the guild. See the page of your guild.</dd>
     <dt>Every day</dt><dd>Rifts bring up to ${RIFT_CAP(id)} influence, a gift to the stores brings ${giftWorth(id)}, a win in the cup ${CUP_INF}.</dd>
     <dt>${CLANS[id].name}</dt><dd>${CLANS[id].trait}</dd>`;
 function howSheet(c: ClanState) {
-  sheet('clhow', () => `${closeBtn()}<div class="sh16-body cl-how"><h2>A week in the clan</h2><dl>${howRows(c.id, 'The cup of nine, squads of five. One loss and you are out. The winner is chief for a week and chooses what the stores pay for.')}</dl>
+  sheet('clhow', () => `${closeBtn()}<div class="sh16-body cl-how"><h2>A week in the clan</h2><dl>${howRows(c.id, 'The cup of nine, squads of five. One loss and you are out. The winner is chief for a week and chooses what the stores pay for. Your fights wait until Sunday night.')}</dl>
     ${c.inf || c.strikes || dayNow(c) >= 1 ? '<p class="ar-note">You can change clans on a Monday, before your first influence of the week.</p>' : '<button class="btn ghost" data-leave>Leave this clan</button>'}</div>`, m => {
     const b = m.querySelector<HTMLButtonElement>('[data-leave]'); if (b) b.onclick = () => { delete box().clan; G.save(); sfx('tap'); m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.render(); }; });
 }
@@ -170,6 +180,7 @@ export function workSheet(now: WorkId | undefined, choose: (w: WorkId) => void) 
 
 // ---------- hands ----------
 export function bindClan(app: HTMLElement) {
+  if (bindGuild(app)) return;
   const root = app.querySelector<HTMLElement>('.cl60'); if (!root) return; const on = (s: string, f: () => void) => { const b = root.querySelector<HTMLButtonElement>(s); if (b) b.onclick = f; };
   root.querySelectorAll<HTMLButtonElement>('[data-join]').forEach(b => b.onclick = () => { const id = b.dataset.join as ClanId, week = weekOf(), c = { id, day: '' } as ClanState; freshWeek(c, week); c.got = paidSteps(week); box().clan = c; clan(); G.save(); sfx('good'); track('clan_joined', { clan: id }); G.render(); scrollTo({ top: 0 }); });
   bindFriends(root); if (shared()) return bindShared(root); const c = clan(); if (!c) return;

@@ -1,5 +1,6 @@
 // v50: the guild season. Each week the guilds fight over one star. Runs, waves and duels bring light; the three brightest guilds hang
-// a banner on the star, three banners take it, six stars are the galaxy. The other guilds are run by the game for now, and the
+// a banner on the star, three banners take it, six stars are the galaxy. v66: for a player in a clan light only sets the seat, and the
+// place is fought out on Sunday (guildhall66.ts, `onStar`); without a clan it is still the place by light. The other guilds are run by the game for now, and the
 // screens say so. Minisol is counted here too: how much a guild may buy in a week, and how much it won. No screens: galaxy.ts draws.
 import { cx } from './econ';
 import { SYSTEMS, systemIx, type StarSystem } from './worlds';
@@ -7,11 +8,15 @@ import { localDay, sameDay, WEEK_AHEAD } from './state';
 import { track } from './analytics';
 import { note } from './chronicle';
 import { addTrust } from './tale';
+import { harder, lights, SHARE_AT } from './guild66';
 
-export interface SeasonResult { week: string; sys: string; rank: number; light: number; banners: number; took: boolean; galaxy?: boolean }
+export interface SeasonResult { week: string; sys: string; rank: number; light: number; banners: number; took: boolean; galaxy?: boolean; /** the place was fought for on Sunday */ cup?: boolean }
 export interface SeasonState {
   week: string; /** this week's star */ sys: string; light: number; /** what brought it, for the standings */ from: { rooms: number; guardians: number; waves: number; duels: number };
   banners: Record<string, number>; /** stars taken */ held: string[]; results?: SeasonResult[]; /** the day the last tribute was taken */ tribute?: string;
+  /** the star a guild master chose for next week */ next?: string;
+  /** v66: the last week that was closed, so that none is closed twice */ closed?: string;
+  /** v66: a week whose place a shared guild still has to tell */ due?: { week: string; sys: string; light: number; rank: number };
   /** Minisol this week */ bought: number; won: number; /** the week the purse counts for */ pweek: string;
 }
 /** Minisol the Market sells one guild in a week. */
@@ -23,9 +28,17 @@ export const SEASON_FLOOR = 3;
 export const LIGHT = { room: 1, guardian: 6, /** a minute held in Survival */ wave: 3, duel: 12 };
 export interface Prize { glass: number; hero?: number; chests?: number; banners: number }
 export const PRIZES: { upTo: number; say: string; p: Prize }[] = [
-  { upTo: 1, say: '1st', p: { glass: 120, hero: 1, chests: 2, banners: 3 } }, { upTo: 2, say: '2nd', p: { glass: 80, hero: 1, banners: 2 } },
+  { upTo: 1, say: '1st', p: { glass: 120, hero: 1, chests: 2, banners: 3 } }, { upTo: 2, say: '2nd', p: { glass: 80, chests: 2, banners: 2 } },
   { upTo: 3, say: '3rd', p: { glass: 50, chests: 2, banners: 1 } }, { upTo: 6, say: '4th to 6th', p: { glass: 25, chests: 1, banners: 0 } }, { upTo: 9, say: '7th to 9th', p: { glass: 10, banners: 0 } }];
 export const prizeOf = (rank: number) => PRIZES.find(x => rank <= x.upTo)!.p;
+/** Light of the week that earns the whole prize of the guild's place; from SHARE_AT up to it, half the Minisol and no chests. */
+export const FULL_AT = 800;
+const NONE: Prize = { glass: 0, banners: 0 };
+export function shareOf(rank: number, light: number): Prize { const p = prizeOf(rank); return light >= FULL_AT ? p : light >= SHARE_AT ? { glass: Math.ceil(p.glass / 2), banners: p.banners } : { ...NONE, banners: p.banners }; }
+/** The best place a base without a clan can be paid for by light: the star itself is only won on a Sunday. */
+export const ALONE = 3;
+/** What a finished week pays: by share after a Sunday fight, by light for a base on its own. Weeks of before v66 say nothing about it and keep their prize. */
+export const paidFor = (r: SeasonResult): Prize => r.cup ? shareOf(r.rank, r.light) : prizeOf(r.cup === false ? Math.max(ALONE, r.rank) : r.rank);
 
 const monday = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
 export const weekOf = (t = Date.now()) => localDay(monday(t).getTime());
@@ -35,53 +48,61 @@ export const seasonOpen = () => cx().holdState().depth > SEASON_FLOOR;
 
 const byId = (id: string) => SYSTEMS.find(s => s.id === id) ?? SYSTEMS[0];
 /** The first star the way reaches that is not yours yet; once all of them are, the farthest one is defended. */
-function pickStar(held: string[]): string {
-  const far = systemIx(cx().holdState().depth), open = SYSTEMS.filter((_, i) => i <= far);
+/** Stars the way reaches and the guild does not hold yet. */
+export const openStars = () => { const s = cx().S().season, far = systemIx(cx().holdState().depth); return SYSTEMS.filter((x, i) => i <= far && !s?.held.includes(x.id)); };
+function pickStar(held: string[], next?: string): string {
+  const far = systemIx(cx().holdState().depth), open = SYSTEMS.filter((_, i) => i <= far); if (next && !held.includes(next) && open.some(s => s.id === next)) return next;
   return (open.find(s => !held.includes(s.id)) ?? open[open.length - 1]).id;
 }
-function hash(s: string) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
-/** What each of the eight brings in a whole week, before chance: a guild that plays about ten runs a day ends near the third. */
-const PACE = [1900, 1500, 1150, 880, 650, 460, 300, 160];
 export interface Row { name: string; light: number; you: boolean }
-/** Every star a guild holds makes its rivals try harder. */
-const harder = (held: number) => 1 + .12 * held;
 export const rivalsUp = () => Math.round((harder(season().held.length) - 1) * 100);
 /** The standings at a moment of a week: `f` is the part of the week gone. */
 function rows(s: SeasonState, f: number): Row[] {
-  const sys = byId(s.sys), hard = harder(s.held.length);
-  const out: Row[] = sys.guilds.map((name, i) => {
-    const total = PACE[(i + Math.floor(hash(s.week + s.sys) * 8)) % 8] * (.86 + .28 * hash(name + s.week)) * hard, days = f * 7, d = Math.floor(days);
-    // a guild plays harder on some days than on others; the seven shares add up to one
-    const w = Array.from({ length: 7 }, (_, k) => .5 + hash(name + s.week + k)), sum = w.reduce((a, b) => a + b, 0);
-    let got = 0; for (let k = 0; k < Math.min(7, d); k++) got += w[k]; if (d < 7) got += w[d] * (days - d);
-    return { name, light: Math.round(total * got / sum), you: false };
-  });
+  const sys = byId(s.sys), l = lights(sys.guilds, sys.id, s.week, s.held.length, f), out: Row[] = sys.guilds.map((name, i) => ({ name, light: l[i], you: false }));
   out.push({ name: '', light: s.light, you: true });
   return out.sort((a, b) => b.light - a.light || +b.you - +a.you);
 }
 const gone = () => { const a = monday().getTime(); return Math.min(1, Math.max(0, (Date.now() - a) / (weekEnds() - a))); };
 
+/** v66: how the week's star was settled: a place, 'server' when a shared guild's answer brings it later, null for a base without a clan. */
+let starPlace: (week: string) => number | 'server' | null = () => null, inGuild = () => false, sharedLight = (): number | null => null;
+export const onStar = (place: typeof starPlace, member: typeof inGuild, light: typeof sharedLight) => { starPlace = place; inGuild = member; sharedLight = light; };
+/** The player stands in a guild, so the star is fought for on Sunday. */
+export const sundayFight = () => inGuild();
+/** Light of the eight others and of the player for a week that may be over but not turned yet; null when the save knows another week. */
+export function lightOf(week: string, f: number): { sys: string; held: number; mine: number; others: { i: number; inf: number }[] } | null {
+  const s = cx().S().season; if (!s || s.week !== week) return null; const sys = byId(s.sys); return { sys: sys.id, held: s.held.length, mine: s.light, others: lights(sys.guilds, sys.id, week, s.held.length, f).map((inf, i) => ({ i, inf })) };
+}
+const weekBefore = (w: string) => new Date(Date.parse(`${w}T00:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10);
+/** A week over a star is finished: banners go up and the prize waits. A week is closed once, whoever tells of it: the server counts days by UTC, the season by the player's own clock. */
+export function closeWeek(s: SeasonState, x: { week: string; sys: string; rank: number; light: number; cup?: boolean }) {
+  if (x.week <= (s.closed ?? '')) return; s.closed = x.week; if (s.due && s.due.week <= x.week) delete s.due;
+  const p = prizeOf(x.cup ? x.rank : Math.max(ALONE, x.rank)), had = s.held.includes(x.sys), n = Math.min(TAKE, (s.banners[x.sys] ?? 0) + p.banners), took = !had && n >= TAKE;
+  s.banners[x.sys] = n; if (took) s.held.push(x.sys);
+  (s.results ??= []).push({ week: x.week, sys: x.sys, rank: x.rank, light: x.light, banners: p.banners, took, cup: !!x.cup, ...(took && s.held.length === SYSTEMS.length ? { galaxy: true } : {}) });
+  const nm = byId(x.sys).name, end = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'last'][x.rank - 1];
+  note('season', undefined, { text: took ? `The third banner went up over ${nm}. The star is ours.` : x.cup ? `The Sunday fight for ${nm} is over. ${x.rank === 1 ? 'Our master won it.' : x.rank <= 3 ? 'Our master came close.' : 'Our master went out early.'}` : `The week over ${nm} ended. We came ${end} of nine.`, keep: took ? 1 : 0 });
+  if (x.rank === 1) { addTrust('gate', 1); addTrust('ferry', -1); } // Vell respects a win, Selma Spark was second again
+  track('season_ended', { rank: x.rank, star: x.sys, took, cup: !!x.cup });
+}
+/** The shared guild has said all it knows. A week it paid nothing for is closed by light if the player only came to the clan during it (`by`), and forgotten otherwise. */
+export function closeDue(by: (week: string) => boolean) { const s = cx().S().season, d = s?.due; if (!s || !d) return; delete s.due; if (d.light > 0 && by(d.week)) closeWeek(s, d); }
 export function season(): SeasonState {
   const S = cx().S(), wk = weekOf();
   const s = (S.season ??= { week: wk, sys: pickStar([]), light: 0, from: { rooms: 0, guardians: 0, waves: 0, duels: 0 }, banners: {}, held: [], bought: 0, won: 0, pweek: wk });
+  s.closed ??= weekBefore(s.week);
   if (!sameDay(s, 'pweek', wk, WEEK_AHEAD)) { // only forwards: a clock or a time zone set back is not a new week
     s.pweek = wk; s.bought = 0; s.won = 0; }
   if (!sameDay(s, 'week', wk, WEEK_AHEAD)) {
-    if (s.light > 0) {
-      const rank = rows(s, 1).findIndex(r => r.you) + 1, p = prizeOf(rank), had = s.held.includes(s.sys), n = Math.min(TAKE, (s.banners[s.sys] ?? 0) + p.banners), took = !had && n >= TAKE;
-      s.banners[s.sys] = n; if (took) s.held.push(s.sys);
-      (s.results ??= []).push({ week: s.week, sys: s.sys, rank, light: s.light, banners: p.banners, took, ...(took && s.held.length === SYSTEMS.length ? { galaxy: true } : {}) });
-      const nm = byId(s.sys).name, end = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'last'][rank - 1];
-      note('season', undefined, { text: took ? `The third banner went up over ${nm}. The star is ours.` : `The week over ${nm} ended. We came ${end} of nine.`, keep: took ? 1 : 0 });
-      if (rank === 1) { addTrust('gate', 1); addTrust('ferry', -1); } // Vell respects a win, Selma Spark was second again
-      track('season_ended', { rank, star: s.sys, took });
-    }
-    s.week = wk; s.light = 0; s.from = { rooms: 0, guardians: 0, waves: 0, duels: 0 }; s.sys = pickStar(s.held); cx().save();
+    const was = s.week, place = starPlace(was); if (s.week !== was) return s; // settling the clan's week paid a prize, which has turned this one already
+    const byLight = { week: was, sys: s.sys, light: s.light, rank: rows(s, 1).findIndex(r => r.you) + 1 };
+    if (place === 'server') { if (was > s.closed) s.due = byLight; } else if (s.light > 0) closeWeek(s, place ? { ...byLight, rank: place, cup: true } : byLight);
+    s.week = wk; s.light = 0; s.from = { rooms: 0, guardians: 0, waves: 0, duels: 0 }; s.sys = pickStar(s.held, s.next); delete s.next; cx().save();
   }
   return s;
 }
 export const seasonStar = (): StarSystem => byId(season().sys);
-export const standings = () => rows(season(), gone());
+export const standings = () => { const s = season(), l = sharedLight(); return rows(l === null ? s : { ...s, light: l }, gone()); };
 export const myRank = () => standings().findIndex(r => r.you) + 1;
 /** Light still needed to stand a place higher, and which place that is. */
 export function nextPlace() { const l = standings(), i = l.findIndex(r => r.you); return i > 0 ? { place: i, light: l[i - 1].light - l[i].light + 1 } : null; }
@@ -107,7 +128,7 @@ export function takeTribute() {
 /** Takes the oldest finished week that still has its prize waiting. */
 export const seasonResult = () => season().results?.[0];
 export function takeResult(week: string) {
-  const s = season(); if (s.results?.[0]?.week !== week) return null; const r = s.results.shift()!; const p = prizeOf(r.rank), S = cx().S(), hero = (p.hero ?? 0) + (r.galaxy ? 2 : 0);
+  const s = season(); if (s.results?.[0]?.week !== week) return null; const r = s.results.shift()!; const p = paidFor(r), S = cx().S(), hero = (p.hero ?? 0) + (r.galaxy ? 2 : 0);
   winGlass(p.glass); S.chests += p.chests ?? 0; if (hero) S.hchest = (S.hchest ?? 0) + hero; cx().save(); return { r, p: { ...p, hero } };
 }
 

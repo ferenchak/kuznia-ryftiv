@@ -10,7 +10,7 @@ stub('localStorage', { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kep
 for (const k of ['document', 'matchMedia', 'Audio', 'Image', 'MutationObserver', 'IntersectionObserver', 'ResizeObserver', 'screen', 'history', 'sessionStorage']) stub(k, any());
 stub('window', globalThis); stub('location', { hostname: 'localhost', search: '', hash: '', href: 'http://localhost/', pathname: '/' });
 for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent', 'requestAnimationFrame', 'scrollTo']) stub(k, () => 0);
-const names = { state: '*', econ55: '*', forge35: '{ heart, heartOff }', duels: '*', arena55: '{ arenaState, bindArena, counts, fightResult }', ctx: '{ G }', econ: '{ setCtx }', exchange55: '{ exLeft }', muster: '{ muster }', season: '{ weekOf }', ledger: '{ unpaid }', prizes: '{ prizeTaken }' };
+const names = { state: '*', econ55: '*', forge35: '{ heart, heartOff }', duels: '*', arena55: '{ arenaState, bindArena, counts, fightResult }', ctx: '{ G }', econ: '{ setCtx }', exchange55: '{ exLeft }', muster: '{ muster }', season: '{ weekOf, season, closeWeek, closeDue, onStar, paidFor }', ledger: '{ unpaid }', prizes: '{ prizeTaken }' };
 stub('__noFiles', () => ({}));
 const js = (await build({ stdin: { contents: Object.entries(names).map(([f, w]) => `export ${w} from './${f}';`).join('\n'), resolveDir: src, loader: 'ts' }, bundle: true, format: 'esm', write: false, plugins: [{ name: 'none', setup(b) { b.onResolve({ filter: /^(virtual:|three|@solana|bs58)/ }, a => ({ path: a.path, namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'module.exports = new Proxy({}, { get: () => class {} })' })); } }], loader: { '.css': 'empty' }, define: { 'import.meta.env': '{}', 'import.meta.glob': '__noFiles' }, logLevel: 'error' })).outputFiles[0].text;
 const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`), { S } = m;
@@ -54,4 +54,15 @@ test('a fight is booked on the day it began, a friendly one costs nothing', () =
 test('Minisol comes back for exactly the burnings the record refused', () => {
   const q = { gone: [[3, 1], [4, 2], [3, 5]], fee: [30, 100, 30] };
   assert.equal(m.unpaid(q, [[4, 2]]), 100); assert.equal(m.unpaid(q, q.gone), 160); assert.equal(m.unpaid(q, []), 0); assert.equal(m.unpaid(q, undefined), 0); assert.equal(m.unpaid({ gone: q.gone }, q.gone), 0);
+});
+
+test('a week of the guild is closed once, whoever tells of it', () => {
+  const now = m.weekOf(), back = n => m.localDay(new Date(new Date(`${now}T12:00:00`).getTime() - n * 7 * 864e5).getTime()), old = (o = {}) => { S.season = { week: back(1), sys: 'reach', light: 2500, from: { rooms: 0, guardians: 0, waves: 0, duels: 0 }, banners: {}, held: [], bought: 0, won: 0, pweek: now, ...o }; };
+  const rows = () => (S.season.results ?? []).map(r => [r.week, r.rank, r.cup]), star = { week: back(1), sys: 'reach', rank: 1, light: 900, cup: true };
+  m.setCtx({ S: () => S, dayKey: m.dayKey, save() {}, holdState: () => ({ depth: 9 }), bl: () => 10 });
+  m.onStar(() => null, () => false, () => null); old(); const r = m.season().results[0]; assert.equal(r.cup, false); assert.ok(m.paidFor({ ...r, rank: 1 }).glass === 50 && !m.paidFor({ ...r, rank: 1 }).hero, 'without a clan the star itself is not paid'); m.closeWeek(S.season, star); assert.equal(rows().length, 1);
+  old(); S.season.closed = back(2); m.closeWeek(S.season, star); m.season(); assert.deepEqual(rows(), [[back(1), 1, true]], 'told by the server before the week turned here');
+  m.onStar(() => 'server', () => true, () => null); old(); m.season(); assert.deepEqual(rows(), []); assert.equal(S.season.due.light, 2500); m.closeWeek(S.season, star); m.closeDue(() => true); assert.deepEqual(rows(), [[back(1), 1, true]]);
+  old(); m.season(); m.closeDue(() => true); assert.equal(rows().length, 1, 'came to the clan during the week'); assert.equal(rows()[0][2], false); old(); m.season(); m.closeDue(() => false); assert.deepEqual(rows(), []); assert.equal(S.season.due, undefined);
+  m.onStar(() => null, () => false, () => null);
 });
