@@ -14,6 +14,8 @@ import { avatarImg, crest, CREST_COL, frameTier, guildName, level, levelProgress
 import { connectWallet, devnetBalance, disconnectWallet, shortAddr } from './wallet';
 import { buyKeyOnDevnet, DEVNET_KEY_PRICE } from './chain';
 import { sfx, setMuted, isMuted } from './sound';
+import { play, type Tune } from './music';
+import { bindSoundSet } from './soundset';
 import { track } from './analytics';
 // v16 economy: energy, Minisol, upgrades, gifts and sent raids live in their own modules (see econ.ts).
 import { ART, heroArt, heroCut, img, itemImg, matImg } from './cards';
@@ -230,7 +232,7 @@ function render() {
   const ae = document.activeElement as HTMLElement | null;
   const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-ore', 'data-make', 'data-rift', 'data-b'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
   if (!isOpen(tab)) { tab = 'home'; history.replaceState(null, '', '#home'); }
-  renderInner();
+  renderInner(); placeTune();
   if (newlyOpen.length && !holdingToasts) { const t = newlyOpen.splice(0); 
     // one notice for each: the card in the Town says it for the Forge and the Temple when the player is there, the line on top everywhere else
     if (t.length > 1) setTimeout(() => toast(`New in the menu: ${t.map(x => TAB_NAME[x]).join(' and ')}.`, 'epic'), 700);
@@ -1272,6 +1274,9 @@ function heroShowcase(h: Hero) {
   });
 }
 let holdRunning = false;
+/** v58: the tune of each place. A run and a raid's fight ask for their own. */
+const TUNE_OF: Partial<Record<Tab, Tune>> = { chests: 'temple', story: 'temple', squad: 'temple', relics: 'temple', rift: 'raids', map: 'raids', arena: 'raids' };
+const placeTune = () => { if (!holdRunning && !document.querySelector('.f57')) play(TUNE_OF[tab] ?? 'town'); };
 /** v47: the page closed in the middle of a run. Once a day the energy comes back. */
 function cutRun() {
   const hs = holdState(); if (!hs.openRun) return; delete hs.openRun;
@@ -1283,7 +1288,7 @@ async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: bool
   if (holdRunning) return;
   holdRunning = true;
   dropTown();
-  try { await holdRunInner(h, depth, practice, tutorial, mode); } finally { holdRunning = false; }
+  try { await holdRunInner(h, depth, practice, tutorial, mode); } finally { holdRunning = false; placeTune(); }
 }
 // v37: a duel. The rival's numbers come from the same rules as a player's hero of that trade and power.
 const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth), hero: () => leadHero() as Hero | undefined, pool: () => runPool(), pick: h => { holdState().last = h.id; save(); render(); }, fight: (h, r) => { void duelRun(h as Hero, r); } };
@@ -1300,7 +1305,7 @@ async function duelRun(h: Hero, r: Rival) {
     addDeed(h.id, { duels: out.floorCleared ? 1 : 0 });
     if (out.floorCleared) { if (duelState().open?.paid) addLight({ duels: 1 }); const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; }
     app.inert = false; fightResult(h, r, out.floorCleared, out.seconds, ARENA, !!out.left && !out.floorCleared);
-  } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
+  } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); placeTune(); }
 }
 /** v37: a hero's superpower, tried out on foes that keep coming. Costs nothing, pays nothing. */
 async function trialRun(id: string) {
@@ -1311,7 +1316,7 @@ async function trialRun(id: string) {
     await mod.runRift({ hero: runHero(h), trial: true, depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, floorName: 'Practice hall',
       enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: worldArt(1), hall: hallAt(1) });
     render(); openHero(id);
-  } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); }
+  } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); placeTune(); }
 }
 async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: 'delve' | 'hold' | 'deep') {
   const hs = holdState();
@@ -1518,7 +1523,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   // v47: the next run starts from here. A clear that opened a floor offers that floor.
   const lastRead = !practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && delve && !deep && canRun();
   const sums = ([['Foes', r.kills], ['Powers', r.supers], ['Close calls', r.calls], ['Time', r.seconds >= 1 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
-  const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${worldArt(Math.min(LAST_WORLD, depth))}')">${img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. Three will answer your Hero chest, and one can stay.</p>' : ''}
+  const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${worldArt(Math.min(LAST_WORLD, depth))}')">${img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. A new hero waits in your Hero chest.</p>' : ''}
       ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>
     ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
     ${!delve && !practice ? ladderHTML(heroPower(h)) : ''}
@@ -2087,7 +2092,8 @@ warmNext();
     const n = collectTaps(); render(); flyDust(from, n);
   });
   document.getElementById('guide')?.addEventListener('click', () => { const st = nextStep(); if (st.tab === 'hold') go('rift'); else if (st.ring === 'tasks') tasksSheet(); else if (st.ring === 'gate' && raidsReady()) gateTap(); else if (st.ring) buildingSheet(st.ring as BId); else if (st.text.startsWith('Collect the')) gateTap(); else { if (st.inv) showInventory(); go(st.tab as Tab); if (st.inv) render(); } });
-  document.getElementById('mute2')?.addEventListener('click', () => { setMuted(!isMuted()); render(); });
+  document.getElementById('mute2')?.addEventListener('click', () => { setMuted(!isMuted()); render(); }); bindSoundSet(app, () => { // only the two buttons change: a redraw would take the slider from under the finger
+    const b = document.getElementById('mute2'), m = document.getElementById('mute'); if (b) b.innerHTML = `${svg(ICON.sound, 18)}Sound is on`; if (m) { m.innerHTML = svg(ICON.sound, 18); m.setAttribute('aria-label', 'Sound on'); } });
   const speech = document.getElementById('lang') as HTMLSelectElement | null; if (speech) speech.onchange = async () => { if (!(await setLang(speech.value))) toast('This language could not be loaded. Try again in a moment.', 'warn'); speech.value = lang(); };
   document.getElementById('sc-prev')?.addEventListener('click', () => { showIdx--; sfx('tap'); render(); });
   document.getElementById('sc-next')?.addEventListener('click', () => { showIdx++; sfx('tap'); render(); });

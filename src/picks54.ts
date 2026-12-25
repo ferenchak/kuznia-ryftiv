@@ -55,7 +55,7 @@ export function spin(row: HTMLElement, powers: Power[], still: boolean, ready: (
     anims.push(strip.animate(kf, { duration: end, fill: 'forwards' }));
     wait(end, () => { settle(c); c.classList.add('hit'); c.removeAttribute('aria-busy'); sfx(p.r === 3 ? 'land' : p.r ? 'item' : 'dial'); if (++last === cards.length) finish(); });
   });
-  for (let k = 0; k < Math.floor(start[start.length - 1] / 85); k++) wait(k * 85, () => sfx('tick'));
+  for (let k = 0; k < Math.floor(start[start.length - 1] / 85); k++) wait(k * 85, () => sfx('reel'));
   return { done: () => over && performance.now() - at > 180, skip: () => { cards.forEach(c => c.removeAttribute('aria-busy')); finish(); } };
 }
 /** The chosen card rises, the others go; then the run carries on. */

@@ -14,7 +14,7 @@ function under(back: boolean) {
 }
 export const titleHTML = (back: boolean) => `<section class="t-hero t53">
     <picture class="t-art"><source media="(max-aspect-ratio: 4/5)" srcset="/img/v53/title-tall.webp?v=1"><img src="/img/v53/title-wide.webp?v=1" alt="Three heroes in front of the crystal heart of the Rift" fetchpriority="high" decoding="async"></picture>
-    <div class="t-copy"><h1 class="t-word">Riftforge</h1><p class="t-rule">${RULE.replace(". ", ".<br>")}</p><p class="t-say">${under(back)}</p>
+    <div class="t-copy"><h1 class="t-word">Riftforge</h1><p class="t-rule"><span>10,000 heroes.</span><br><span>Not one more, ever.</span></p><p class="t-say">${under(back)}</p>
       <div class="t-cta"><button class="btn primary big" id="t-go">${back ? 'Continue' : 'Play free'}</button>${back ? '<button class="t-link" id="t-tale">Watch the story</button>' : ''}<a class="t-link t-more" href="#t-all">See the ten thousand</a></div></div>
   </section>
   <section class="t-all" id="t-all" aria-labelledby="t-ah" tabindex="-1"><div class="t-disc"><canvas role="img" aria-label="Ten thousand lights in five colours, one for each hero: ${HERO_POOL.map((n, i) => `${num(n)} ${TIER[i]}`).reverse().join(', ')}"></canvas></div>

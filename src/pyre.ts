@@ -131,7 +131,7 @@ export function openPyre(heirId?: string) {
   /** v55: the fifth flame, paid in Minisol. Saved before the show, like every burning. */
   async function crown() {
     if (busy || !crownWaits(heir) || !spendGlass(CROWN_GLASS, 'fifth_flame')) return; busy = true; heir.crown = true; G.save(); track('fifth_flame', {});
-    note('flame', { name: fullName(heir), born: heir.born }, { flame: FLAME[4].name }); sfx('epic');
+    note('flame', { name: fullName(heir), born: heir.born }, { flame: FLAME[4].name }); sfx('flame'); sfx('epic');
     panel.innerHTML = `<div class="py-done"><h3>${esc(shortName(heir.name))} is Eternal</h3><p><b>${FLAME[4].name}.</b> ${FLAME[4].text} Power ${num(G.heroPower(heir))}.</p><div class="py-act"><button class="btn primary big" data-on>Continue</button></div></div>`;
     if (!reduced()) { const f = $('.py-hero').getBoundingClientRect(), q = m.querySelector('.b4')?.getBoundingClientRect(); if (q) await fx.shoot({ x: f.left + f.width / 2, y: f.top + f.height * 0.38 }, { x: q.left, y: q.top - innerHeight * 0.03 }); }
     stage(FLAMES); busy = false; const on = panel.querySelector<HTMLButtonElement>('[data-on]')!; on.onclick = () => { sfx('tap'); draw(); refocus('[data-plate], [data-choose]'); }; on.focus({ preventScroll: true });
@@ -143,7 +143,7 @@ export function openPyre(heirId?: string) {
     heir.fire = tenth(Number(heir.fire ?? 0) + add); if (heir.keep === false) delete heir.keep; /* whoever carries fire is under oath again */ toAsh(gone, heir, gone.map(h => BURN_GLASS[h.rarity])); const ids = new Set(gone.map(h => h.id)); S.heroes = S.heroes.filter(h => !ids.has(h.id)); S.gold += Math.round(back.gold); S.dust = (S.dust ?? 0) + Math.round(back.dust); G.save(); sel.clear();
     const lit = flamesOf(heir); track('heroes_burned', { n: gone.length, fire: add, flames: lit });
     for (const h of gone) note('burned', { name: fullName(h), born: h.born }, { heir: fullName(heir) }); if (lit > was) note('flame', { name: fullName(heir), born: heir.born }, { flame: FLAME[lit - 1].name });
-    panel.inert = true; panel.classList.add('gone'); sfx('gate');
+    panel.inert = true; panel.classList.add('gone'); sfx('flame');
     if (reduced()) { sfx(lit > was ? 'epic' : 'good'); stage(lit); } else {
       const f = $('.py-hero').getBoundingClientRect(), heart = { x: f.left + f.width / 2, y: f.top + f.height * 0.38 }; await fx.fly(faces, heart); $('.py-hero').classList.add('take'); if (lit === was) sfx('good');
       // the fire goes out of the heir's chest into each new bowl, and the hall lights up with it

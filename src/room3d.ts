@@ -114,7 +114,9 @@ export interface Room3D {
   npc(art: number, x: number, y: number, px: number, dx: number, dy: number, near: number, t: number, dt: number): boolean;
   chestOpen(open: boolean): void;
   render(): void;
-  hit(): void; cheer(): void;
+  /** v58: the hero is struck (the push, in game directions); the hero or the duel's rival goes down. */
+  jolt(dx: number, dy: number): void; fall(rival?: boolean): void;
+  cheer(): void;
   debug(): unknown;
   info(): { calls: number; tris: number; textures: number; geometries: number; ms: number };
   dispose(): void;
@@ -810,7 +812,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (!document.hidden && !lost) { pace(); renderer.render(scene, camera); }
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
-    hit() { /* v20 r5: no hit clip in the run (its root motion threw the hero off his ring); the ember flash is enough */ }, cheer() { actor?.cheer(); mate?.cheer(); },
+    jolt(dx, dy) { const l = Math.hypot(dx, dy / S) || 1; actor?.jolt(dx / l, dy / S / l); }, /* v20 r5: no hit clip in the run (its root motion threw the hero off his ring) */
+    fall(rival) { (rival ? mate : actor)?.fall(); }, cheer() { actor?.cheer(); mate?.cheer(); },
     debug: () => ({ dist, fz, zLo, zHi, inset, pos: camera.position.toArray(), aspect, scene, camera }),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms: +ms.toFixed(2) }),
     dispose() {

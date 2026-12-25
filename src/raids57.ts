@@ -54,7 +54,7 @@ function send(x: Rift, hs: EHero[]) {
   if (hs.length !== x.party || new Set(hs.map(h => h.id)).size !== x.party || hs.some(h => cx().busy(h.id)) || raids().length >= slots()) return null;
   const power = powerOf(hs); if (power < x.minPower) return null;
   const r: QRaid = { id: Math.random().toString(36).slice(2, 8), rift: x.id, heroes: hs.map(h => h.id), power, starts: Date.now(), ends: Date.now() + raidMs(x.id), pay: raidPay(), ...(x.party > 1 ? { fight: {} } : rnd() < 1 / 3 ? { ev: dealRoad(x.id) } : {}) };
-  countRaid(); raids().push(r); picks[x.id] = []; save(); sfx('go'); d.buzz(30); track('raid_started', { rift: x.id, heroes: hs.length }); return r;
+  countRaid(); raids().push(r); picks[x.id] = []; save(); sfx('horn'); sfx('march', { after: 0.7 }); d.buzz(30); track('raid_started', { rift: x.id, heroes: hs.length }); return r;
 }
 
 // ---------- coming home ----------

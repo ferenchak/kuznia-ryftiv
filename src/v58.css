@@ -1,0 +1,26 @@
+/* v58: the loudness sliders: a bronze rail that fills with the Rift's light. */
+.snd58 { display: grid; gap: 4px; width: 100%; max-width: 420px; margin: 8px auto 0; }
+.snd58 label { display: grid; grid-template-columns: 6.5em 1fr; align-items: center; gap: 12px; min-height: 44px; font-size: 16px; text-align: left; color: #e6e9f0; }
+.snd58 input { --v: 50%; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+.snd58 input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #3fe6ff var(--v), #3a3240 var(--v)); box-shadow: 0 0 0 1px #8a6a3c; }
+.snd58 input::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #3fe6ff var(--v), #3a3240 var(--v)); box-shadow: 0 0 0 1px #8a6a3c; }
+.snd58 input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; border: 2px solid #5b4222; background: radial-gradient(circle at 38% 32%, #ffe6b0, #c8934a 60%, #7a5426); }
+.snd58 input::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #5b4222; background: radial-gradient(circle at 38% 32%, #ffe6b0, #c8934a 60%, #7a5426); }
+.snd58 input:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 8px; }
+.snd58.off input { opacity: .55; }
+.profile > .snd58, .hr-pausebox .snd58 { max-width: none; padding: 4px 14px; border-radius: 12px; background: rgba(18, 22, 34, .86); }
+.profile > .snd58 { margin: 0; }
+.hr-pausebox .snd58 { margin: 0; }
+/* A phone on its side: everything in the pause fits without scrolling. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .hr-pausebox { grid-template-columns: 1fr 1fr; gap: 8px 12px; max-width: 560px; }
+  .hr-pausebox > * { grid-column: 1 / -1; }
+  .hr-pausebox > button { grid-column: auto; margin: 0; }
+  .hr-pausebox > .hr-snd { grid-column: 1 / -1; }
+  .hr-pausebox h2 { font-size: 28px; margin: 0; }
+  .hr-pausebox p { margin: 0; }
+  .hr-pausebox .hr-grow { display: none; }
+  .hr-pausebox .snd58 { grid-template-columns: 1fr 1fr; gap: 0 22px; }
+  .hr-pausebox .snd58 label { grid-template-columns: 4.6em 1fr; }
+  .holdrun:has(.hr-pausebox) .hr-rname { display: none; }
+}

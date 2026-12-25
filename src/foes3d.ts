@@ -3,6 +3,7 @@
 // kind of attack, the strike, a hit, a stun, stepping out of the Rift and burning away.
 // A figure is about one unit tall, stands at its group's origin and looks along +Z.
 import * as THREE from 'three';
+import { FLOOR_AT } from './deaths58';
 
 /** How a foe attacks, as the figure shows it. */
 export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'mortar' | 'chant' | 'dive' | 'triple' | 'summon' | 'volley' | 'ring' | 'fuse' | 'leap' | 'combo' | 'combo2' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar';
@@ -56,6 +57,8 @@ const SKIN_V = 2; // bump when a sheet changes
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
+/** 0 standing, 1 lying: slow to start, then the floor. */
+const fallen = (g: number) => Math.pow(c01(g / FLOOR_AT), 2.3);
 /** The shudder of a body that digs itself in. */
 const dig = (on: boolean, w: number, t: number) => on ? w * sin(t * 42) : 0;
 
@@ -179,7 +182,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promis
     const O = (n: string, x: number, y: number, z: number) => { const b = B[n]; if (b) { const q = restOf(n); b.position.set(q.x + x, q.y + y, q.z + z); } };
     const seed = Math.random() * 6.28, HEAVY = art === 2 || art === 11 || (art >= 14 && art < 30);
     // eased copies of the raw state, so no pose ever snaps
-    const s = { run: 0, stride: 0, wind: 0, slump: 0, lean: 0, turn: 0, yaw: NaN, hit: 0, act: '' as FigAct };
+    const s = { run: 0, stride: 0, wind: 0, slump: 0, lean: 0, turn: 0, yaw: NaN, hit: 0, act: '' as FigAct, rx: 0, rz: 0, vx: 0, vz: 0 };
     const chain: { x: number; z: number }[] = [];
     /** The strike after a wind-up: 0 → 1 in 70 ms, held, then back by `len` s. */
     const strike = (t: number, len: number) => t < 0.07 ? ease(t / 0.07) : 1 - ease((t - 0.16) / Math.max(0.05, len - 0.16));
@@ -288,15 +291,15 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promis
       if (chain.length && Math.hypot(chain[0].x - gx, chain[0].z - gz) > scale * 2) chain.length = 0;
       if (!chain.length) for (let i = 0; i < N; i++) { const l = i * gap, side = 0.22 * scale * sin(i * 0.95) * Math.min(1, i / 4); chain.push({ x: gx - sy * l * 0.75 + cy * side, z: gz - cy * l * 0.75 - sy * side }); }
       chain[0].x = gx; chain[0].z = gz;
-      const RISE = 5, hUp = 0.50 + 0.03 * sin(T0) + 0.14 * w - 0.26 * k - 0.12 * s.slump - 0.10 * a;
+      const RISE = 5, dead = p.still ? 0 : fallen(p.gone), hUp = (0.50 + 0.03 * sin(T0) + 0.14 * w - 0.26 * k - 0.12 * s.slump - 0.10 * a) * (1 - dead) + (p.still ? 0 : 0.22 * sin(PI * c01(p.gone / FLOOR_AT)));
       const hs = (i: number) => i >= RISE ? 0 : hUp * Math.pow(1 - i / RISE, 1.3);
       for (let i = 1; i < N; i++) { const o = chain[i - 1], c = chain[i], dh = (hs(i - 1) - hs(i)) * scale, g = Math.sqrt(Math.max((gap * 0.35) ** 2, gap * gap - dh * dh)); let dx = c.x - o.x, dz = c.z - o.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; c.x = o.x + dx * g; c.z = o.z + dz * g; }
       const wave = (i: number) => 0.075 * scale * Math.min(1, i / 3) * sin(p.phase * 0.9 - i * 0.85) * (0.35 + 0.65 * a) + (i < RISE ? 0.03 * scale * sin(T0 * 0.8 - i * 0.6) * (1 - a) : 0);
       const pts: [number, number, number][] = [];
       for (let i = 0; i < N; i++) { const c = chain[i], pr = chain[Math.max(0, i - 1)], nx = chain[Math.min(N - 1, i + 1)]; let dx = pr.x - nx.x, dz = pr.z - nx.z; const d = Math.hypot(dx, dz) || 1; const o = wave(i); const wx = c.x - gx + (-dz / d) * o, wz = c.z - gz + (dx / d) * o; pts.push([(wx * cy - wz * sy) / scale, 0.10 + hs(i) , (wx * sy + wz * cy) / scale + (i < RISE ? (1 - i / RISE) * (-0.18 * w + 0.34 * k) : 0)]); }
       const look = (b: Bone, at: [number, number, number], f: THREE.Vector3) => { b.position.set(...at); M.lookAt(f, Q.set(0, 0, 0), UP); b.quaternion.setFromRotationMatrix(M); };
-      for (let i = 0; i < N; i++) { const q = pts[Math.max(0, i - 1)], z = pts[Math.min(N - 1, i + 1)]; look(B[`c${i}`], pts[i], E.set(q[0] - z[0], q[1] - z[1], q[2] - z[2]).normalize()); }
-      const h = pts[0]; look(B.head, [h[0], h[1] + 0.05, h[2] + 0.03], E.set(0.18 * sin(T0 * 0.7) * (1 - w), -0.18 + 0.55 * w - 0.25 * k, 1).normalize()); R('jaw', 0.06 + 0.25 * w + 0.65 * k);
+      for (let i = 0; i < N; i++) { const q = pts[Math.max(0, i - 1)], z = pts[Math.min(N - 1, i + 1)]; look(B[`c${i}`], pts[i], E.set(q[0] - z[0], q[1] - z[1], q[2] - z[2]).normalize()); if (dead > 0) B[`c${i}`].rotateZ(roll * PI * 0.92 * c01(dead * 1.6 - i * 0.05)); } // killed, it rears, drops and rolls belly up from the neck back
+      const h = pts[0]; look(B.head, [h[0], h[1] + 0.05, h[2] + 0.03], E.set(0.18 * sin(T0 * 0.7) * (1 - w), (-0.18 + 0.55 * w - 0.25 * k) * (1 - dead), 1).normalize()); R('jaw', 0.06 + 0.25 * w + 0.65 * k);
     }
     // ---------- the smith ----------
     // Hands and feet are placed where they must be and the elbows and knees follow (two-bone reach), so the hammer always
@@ -340,10 +343,42 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promis
       for (let i = 0; i < 8; i++) { const an = PI * 2 * (i + 0.5) / 8, f = 0.13 + 0.10 * sin(T0 * 1.8 - i * 0.8); R(`f${i}`, sin(an) * f, 0, cos(an) * f); }
       for (let i = 0; i < 3; i++) { const an = T0 * 1.5 + i * PI * 2 / 3; O(`c${i}`, 0.33 + 0.13 * cos(an), 0.24 + 0.05 * sin(T0 * 2 + i * 2), 0.22 + 0.13 * sin(an)); R(`c${i}`, 0, T0 * 3 + i, 0); }
     }
-    const FLASH = new THREE.Color();
+    const FLASH = new THREE.Color(), AXIS = new THREE.Vector3(), TILT = new THREE.Quaternion(), roll = seed > PI ? 1 : -1;
+    /** Adds to the bone's pose of this frame. */
+    const T = (n: string, x: number, y = 0, z = 0) => { const b = B[n]; if (b) { b.rotation.x += x; b.rotation.y += y; b.rotation.z += z; } };
+    /** v58: how each kind of body goes down before it burns. g: 0..1 over the whole death; dx, dz: where the last blow
+     *  pushed it, in its own frame. Returns how high the root stands above the floor (negative: it sinks). */
+    function dying(g: number, dx: number, dz: number): number {
+      const root = bones[0], f = fallen(g), limp = ease(g / 0.3), jolt = Math.exp(-Math.max(0, g - FLOOR_AT) * 26) * (g > FLOOR_AT ? 1 : 0), l = Math.hypot(dx, dz); if (l < 0.2) { dx = 0; dz = -1; } else { dx /= l; dz /= l; }
+      const topple = (a: number) => root.quaternion.premultiply(TILT.setFromAxisAngle(AXIS.set(dz, 0, -dx), a));
+      switch (r.plan) {
+        case 'biped': case 'flyer': if (HEAVY || art === 6) { // a heavy one goes down on its knees, sways, then the whole weight comes forward
+          const kn = ease(g / 0.20), over = c01((g - 0.24) / (FLOOR_AT - 0.24)), fw = over * over; for (const q of ['L', 'R']) { T('leg' + q, -0.35 * kn + 0.35 * fw); T('shin' + q, 1.75 * kn - 1.1 * fw); T('arm' + q, -0.25 * kn - 1.5 * fw, 0, (q === 'L' ? 1 : -1) * (0.15 * kn + 0.45 * fw)); T('fore' + q, 0.5 * kn - 0.6 * fw); }
+          T('torso', 0.30 * kn - 0.25 * fw + 0.10 * jolt); T('head', 0.55 * kn - 0.75 * fw); root.quaternion.premultiply(TILT.setFromAxisAngle(AXIS.set(1, 0, 0), 1.42 * fw - 0.07 * jolt)); return -0.24 * kn * (1 - fw) + 0.13 * fw; }
+          // a light one is thrown off its feet the way the blow went, arms last
+          for (const [q, m] of [['L', 1], ['R', -1]] as const) { const m2 = m * roll; T('arm' + q, -1.5 * dz * limp * (1 - f * 0.4), 0, m * (0.75 * limp + 0.35 * f)); T('fore' + q, -0.5 * limp + 0.5 * f); T('leg' + q, (dz < 0 ? -0.55 : 0.35) * limp * (1 - 0.6 * f) + 0.16 * m2 * f); T('shin' + q, 0.9 * limp * (1 - 0.55 * f) + 0.2 * f * (m2 > 0 ? 1 : 0)); T('wing' + q, 0, m * 0.5 * limp, m * (0.9 * limp - 0.7 * f)); T('tip' + q, 0, 0, m * -0.7 * f); }
+          T('torso', dz * -0.30 * limp * (1 - f) + 0.08 * jolt, 0.2 * roll * f); T('head', dz * -0.55 * limp * (1 - f), 0.7 * roll * f); topple(1.50 * f - 0.12 * jolt); return 0.10 * f + 0.10 * sin(PI * c01(g / FLOOR_AT)) * (r.plan === 'flyer' ? 0 : 1);
+        case 'quad': { // the legs go from under it and it slides onto its side
+          for (let i = 0; i < 4; i++) { const back = i > 1; T(`l${i}`, (back ? 0.5 : -0.6) * limp * (1 - f) + (back ? -0.35 : 0.45) * f, 0, 0); T(`s${i}`, (back ? -0.7 : 0.8) * limp * (1 - 0.55 * f)); }
+          T('chest', 0.35 * limp * (1 - f), 0.25 * roll * f); T('head', 0.5 * limp - 0.65 * f + 0.2 * jolt, 0.35 * roll * f); T('jaw', 0.35 * f); T('tail', -0.4 * f, 0.6 * roll * f); root.rotation.z += roll * (1.42 * f - 0.10 * jolt); return -0.10 * limp * (1 - f) + 0.16 * f; }
+        case 'bug': if (HEAVY || art === 8 || art === 34) { // the legs slide out from under the shell and it drops flat
+          const n = B.l6 ? 8 : 6; for (let i = 0; i < n; i++) { const m = i % 2 ? -1 : 1; T(`l${i}`, 0, 0, m * (0.55 * limp - 0.1 * f + 0.06 * jolt)); T(`s${i}`, 0, 0, m * -0.35 * f); }
+          T('wingL', -0.3 * limp, 0, -0.95 * limp + 0.5 * f); T('wingR', -0.3 * limp, 0, 0.95 * limp - 0.5 * f); T('head', 0.45 * f); T('manL', 0.5 * f, 0.5 * limp); T('manR', 0.5 * f, -0.5 * limp); T('manL', 0, 0.5 * f, 0.6 * f); T('manR', 0, -0.5 * f, -0.6 * f); root.rotation.z += roll * (0.30 * sin(PI * c01(g / FLOOR_AT)) + (HEAVY ? 0.30 : 0.55) * f - 0.05 * jolt); return -0.17 * f * (1 - 0.25 * jolt); }
+          { const n = B.l6 ? 8 : 6, curl = ease((g - 0.10) / 0.42), kick = Math.exp(-g * 5) * sin(g * 60) * 0.35; // thrown over on its back, the legs curl in
+          for (let i = 0; i < n; i++) { const m = i % 2 ? -1 : 1; T(`l${i}`, 0, 0, m * (0.95 * curl + kick * (i % 3 - 1))); T(`s${i}`, 0, 0, m * (-1.25 * curl)); } for (let i = 0; i < 4; i++) T(`t${i}`, 0.35 * curl); T('abd', 0.4 * curl);
+          root.rotation.z += roll * PI * (f - 0.05 * jolt); return 0.55 * sin(PI * c01(g / FLOOR_AT)) + 0.40 * f * r.top / 0.8; }
+        case 'toad': { const puff = ease(g / 0.3), pop = c01((g - 0.30) / 0.10), sc = pop < 1 ? 1 + 1.5 * puff : 0.25; bx('sac').scale.setScalar(sc * (1 - 0.6 * pop)); T('head', -0.6 * puff + 0.8 * pop); for (const [q, m] of [['L', 1], ['R', -1]] as const) { T('h' + q, 0, 0, m * 0.8 * pop); T('f' + q, 0, 0, m * 0.9 * pop); } root.scale.set(1 + 0.45 * pop, 1 + 0.18 * puff * (1 - pop) - 0.52 * pop, 1 + 0.35 * pop); return 0; } // the sac swells, bursts, and the skin drops
+        case 'geode': { T('lidL', 0, 0, -1.9 * f + 0.12 * jolt); T('lidR', 0, 0, 1.9 * f - 0.12 * jolt); T('body', 0.05 * sin(g * 90) * limp * (1 - f), 0, 0.22 * roll * f); for (let i = 0; i < 4; i++) T(`l${i}`, 0, 0, (i % 2 ? -1 : 1) * 0.7 * f); return -0.13 * f; } // it cracks open and settles
+        case 'crab': { for (let i = 0; i < 4; i++) { const m = i % 2 ? -1 : 1; T(`l${i}`, 0, 0, m * (0.42 * limp + 0.05 * jolt)); T(`s${i}`, 0, 0, m * 0.35 * f); } T('head', -0.7 * limp * (1 - f) + 0.55 * f); T('jaw', 0.6 * limp); T('body', 0.22 * f); root.rotation.z += 0.10 * roll * f; return -0.26 * f * (1 - 0.2 * jolt); }
+        case 'wisp': { const up = ease(g / 0.22), sink = c01((g - 0.22) / 0.30), k = 1 + 0.35 * up - 1.25 * ease(sink); root.scale.setScalar(Math.max(0.08, k)); root.rotation.y += g * 9 * roll; T('eye', -1.1 * up); return 0.15 * up + 0.32 * ease(sink); } // it flares, then falls in on itself
+        case 'jelly': { root.scale.set(1 + 0.55 * f, 1 - 0.68 * f + 0.08 * jolt, 1 + 0.55 * f); T('body', 0.25 * limp * dz, 0, -0.25 * limp * dx); return -0.18 * f * r.top; } // the bell loses its air and spreads over the floor
+        case 'snake': { B.head?.rotateX(-0.6 * sin(PI * c01(g / FLOOR_AT))); B.head?.rotateZ(roll * PI * 0.92 * f); T('jaw', 0.75 * limp); return 0; }
+      }
+      return 0;
+    }
     return {
       group, mesh, xray, art, plan: r.plan, top: r.top, width: r.w,
-      reset() { Object.assign(s, { stride: 0, wind: 0, slump: 0, turn: 0, yaw: NaN, act: '' }); chain.length = 0; },
+      reset() { Object.assign(s, { stride: 0, wind: 0, slump: 0, turn: 0, yaw: NaN, act: '', rx: 0, rz: 0, vx: 0, vz: 0, hit: 0 }); bones[0].scale.setScalar(1); chain.length = 0; },
       show: (n, on) => { B[n]?.scale.setScalar(on ? 1 : 0.0001); },
       bone: n => { const i = bones.indexOf(B[n]); return i < 0 ? null : { b: bones[i], rest: rest[i] }; },
       hue: c => { u.uHue.value.copy(c); },
@@ -354,17 +389,20 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promis
         const wT = p.still ? 0 : ease(p.wind * 1.25); s.wind = p.wind > 0 ? wT : s.wind + (0 - s.wind) * Math.min(1, kF * 2.2);
         const k = p.still ? 0 : p.charging ? 1 : p.since < len ? strike(p.since, len) : 0, w = s.wind * (1 - k), q: FigPose = p.still ? { ...p, time: 0 } : p;
         if (Number.isNaN(s.yaw)) s.yaw = yaw; let dy = yaw - s.yaw; dy = Math.atan2(sin(dy), cos(dy)); s.yaw = yaw; s.turn += ((p.dt > 0 ? Math.max(-1, Math.min(1, dy / p.dt * 0.12)) : 0) - s.turn) * kS;
-        s.hit = p.hit;
+        // v58: a hit rocks the body on a spring: thrown back, over the middle and to rest, a heavy one much less
+        if (p.hit > s.hit + 0.2 && !p.still) { const j = HEAVY ? 3.2 : 8.5; s.vx += p.hx * j; s.vz += p.hz * j; } s.hit = p.hit;
+        if (p.still) s.rx = s.rz = s.vx = s.vz = 0; else for (let left = Math.min(0.1, p.dt); left > 0; left -= 0.012) { const h = Math.min(0.012, left); s.vx += (-230 * s.rx - 15 * s.vx) * h; s.vz += (-230 * s.rz - 15 * s.vz) * h; s.rx += s.vx * h; s.rz += s.vz * h; }
         body.rotation.set(0, yaw, 0);
         ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly, smith, broker } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
         // the whole figure: it leans into a turn, a hit throws it back and up on its heels, a stun makes it reel
-        const root = bones[0], hb = p.still ? 0 : p.hit, st = p.still ? 0 : p.stun; if (r.plan !== 'snake') { root.rotation.set(0.42 * hb * p.hz + 0.08 * st * sin(p.time * 5), 0.25 * hb * p.hx, -0.42 * hb * p.hx - 0.16 * s.turn + 0.10 * st * cos(p.time * 5)); }
-        const born = ease(p.born), gone = p.gone; // it climbs out of the floor whole; it falls apart in embers from the hit side
-        root.position.y = r.plan === 'snake' ? 0 : -(1 - born) * r.top * 0.9 + 0.12 * ease(gone * 1.5) * (HEAVY ? -0.6 : 1);
-        const sq = 1 + 0.10 * hb, big = 1 + 0.10 * ease(gone * 3) * (HEAVY ? 0 : 1); body.scale.set(scale * sq * big, scale * (2 - sq) * big, scale * sq * big); if (gone > 0 && r.plan !== 'snake') root.rotation.x += ease(gone) * (HEAVY ? 0.55 : -0.5);
-        u.uDis.value = Math.max(gone > 0 ? 0.04 + gone * 0.96 : 0, p.born < 1 ? (1 - born) * 0.55 : 0); u.uEdge.value.setHex(gone > 0 ? 0xff8a3a : 0x3fe6d0);
-        u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + 1.9 * w + 1.2 * k; FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash);
-        mesh.castShadow = gone < 0.35 && p.born > 0.3; xray.visible = gone <= 0 && p.born >= 1;
+        const root = bones[0], hb = p.still ? 0 : p.hit, st = p.still ? 0 : p.stun; if (r.plan !== 'snake') { root.rotation.set(0.85 * s.rz + 0.08 * st * sin(p.time * 5), 0.45 * s.rx, -0.85 * s.rx - 0.16 * s.turn + 0.10 * st * cos(p.time * 5)); }
+        const born = ease(p.born), gone = p.gone; // it climbs out of the floor whole; killed, it goes down first (dying) and then burns away where it lies
+        root.position.y = r.plan === 'snake' ? 0 : -(1 - born) * r.top * 0.9; root.scale.setScalar(1);
+        const sq = 1 + 0.10 * hb; body.scale.set(scale * sq, scale * (2 - sq), scale * sq); if (gone > 0 && !p.still) { const y = dying(gone, p.hx, p.hz); if (r.plan !== 'snake') root.position.y += y; }
+        const ash = p.still ? gone : c01((gone - FLOOR_AT - 0.02) / (0.98 - FLOOR_AT));
+        u.uDis.value = Math.max(ash > 0 ? 0.04 + ash * 0.96 : 0, p.born < 1 ? (1 - born) * 0.55 : 0); u.uEdge.value.setHex(gone > 0 ? 0xff8a3a : 0x3fe6d0);
+        u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + 1.9 * w + 1.2 * k; if (gone > 0) u.uGlow.value *= 1 - 0.75 * ease(gone / FLOOR_AT); FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash);
+        mesh.castShadow = gone < 0.75 && p.born > 0.3; xray.visible = gone <= 0 && p.born >= 1;
       },
       dispose() { sk.dispose(); mat.dispose(); group.removeFromParent(); },
     };

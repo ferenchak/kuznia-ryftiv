@@ -70,7 +70,7 @@ const add = (s, sure) => {
     if (/^[^A-Z]*$/.test(s) && (!/ /.test(s) || words.split(' ').every(w => !w || classes.has(w) || /[-_#:.=]/.test(w)))) return; if (/^[\w$./#:%{}-]+$/.test(s) && !/^[A-Z][a-z]+$/.test(s) && !/^[A-Z][a-z']+[.!?]?$/.test(s)) return;
     if (/^[A-Z]?[a-z]+[A-Z]\w*$|^(M|m)\d|^[MmLlHhVvCcSsQqTtAaZz\d\s.,-]+$/.test(s) || /^(Arrow|Escape|Enter|Tab|Space|Home|End|Page|Key|Digit|Shift)\w*$/.test(s) || /^(GET|POST|HEAD)$/.test(s)) return;
   }
-  if (/^\w+\(\{?\d|\btranslate|\bcubic-bezier|\{\d+\}(px|deg|%) \{|\w \*?= |; *$|[a-z] \* [a-z(.\d]|\w\(\w+\.|scale\(|^[\w-]+=|gl_|vec[234]\b|uniform |varying |\bfloat |precision |#include|=>|\bvar\(|rgba?\(|\d(px|deg|ms|em|vh|vw)\b|url\(|calc\(|ease-|^[\w-]+: ?[\w#-]+;|https?:\/\/|\bsans-serif|image\/|^application\//.test(s) || /[{};]\s*[\w-]+\s*:/.test(words)) return;
+  if (/^\w+\(\{?\d|\btranslate|\bcubic-bezier|\{\d+\}(px|deg|%) \{|\w \*?= |; *$|[a-z] \* [a-z(.\d]|\w\(\w+\.|scale\(|^[\w-]+=|gl_|vec[234]\b|uniform |varying |\bfloat |precision |#include|=>|\bvar\(|rgba?\(|\d(px|deg|ms|em|vh|vw)\b|url\(|calc\(|ease-|^[\w-]+: ?[\w#-]+;|https?:\/\/|\bsans-serif|image\/|^data:|^application\//.test(s) || /[{};]\s*[\w-]+\s*:/.test(words)) return;
   const e = found.get(s); if (e) e.add(file); else found.set(s, new Set([file]));
 };
 function cut(way, sure) {
