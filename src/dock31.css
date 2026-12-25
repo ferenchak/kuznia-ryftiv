@@ -53,7 +53,7 @@ html body .d31 .dt:focus-visible { outline: 3px solid #fff; outline-offset: -5px
 @media (forced-colors: active) { .dt.on .dt-arch .a1 { stroke: Highlight; } html body .d31 .dt:focus-visible { outline-color: Highlight; } }
 /* the Rift button's name is dark on orange: a dark shadow only smudged it */
 html body .hub-rift b { text-shadow: 0 1px 0 #ffd9a066; }
-@media (max-width: 370px) { html body .d31 .dt > span { font-size: 12.5px; } }
+@media (max-width: 370px) { html body .d31 .dt > span { font-size: 13px; letter-spacing: -.01em; } }
 
 /* the side shortcuts stand free like the dock icons: no brass sockets, one silhouette and one name each */
 html body .riftside .hubq .qb .qb-sock { background: none; border: 0; box-shadow: none; border-radius: 12px; }

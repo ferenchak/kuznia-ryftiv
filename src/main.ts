@@ -203,13 +203,15 @@ const chapterOpen = (id: string) => ({
 } as Record<string, boolean>)[id];
 /** The first run is behind and its free Hero chest is still shut. */
 const firstCall = () => !!S.flags.tnPass && !S.called && (S.hchest ?? 0) > 0 && !S.call;
+/** v63: ore in hand and nothing forged yet. The first gear comes before a new chapter or the arena calls, up to the sixth run. */
+const gearFirst = () => !!S.flags.staged && !S.items.length && holdState().runs < 6 && isOpen('forge') && Object.values(S.mats).reduce((a, b) => a + b, 0) >= 2;
 function checkChapters() {
   if ((S.glass ?? 0) > 0 && !S.flags.glassSeen) S.flags.glassSeen = true;
   if (S.flags.gate && !holdState().runs) return; // v43: nothing calls a new player away before their first run; the chapter is told after it
   checkPages(); // v53: Orindel's notebook
   const nu = CHAPTERS.filter(c => chapterOpen(c.id) && !S.seenCh.includes(c.id));
   if (tab !== 'home') return; // v60: elsewhere the call would lie over the tabs and buttons of the page; it waits
-  if (!nu.length || (firstCall() && holdState().runs < 3)) return; // the first hero of the ten thousand comes before the next chapter
+  if (!nu.length || (firstCall() && holdState().runs < 3) || gearFirst()) return; // the first hero of the ten thousand comes before the next chapter
   S.seenCh.push(...nu.map(c => c.id)); save();
   if (holdingToasts && nu.length === 1 && nu[0].id === 'skip') return; // the floor 10 result offers it with its own Read button
   setTimeout(() => toast(nu.length > 1 ? `${nu.length} new chapters. First: ${nu[0].title}` : `New chapter: ${nu[0].title}`, 'epic', { pic: storyPoster(nu[0].id), wide: true, act: { label: isRead(nu[0].id) ? 'Read' : 'Listen', run: () => openStory(nu[0].id) } }), 900);
@@ -244,7 +246,7 @@ function render() {
   const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-train', 'data-unlist', 'data-tab', 'data-ore', 'data-make', 'data-rift', 'data-b'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
   if (!isOpen(tab)) { tab = 'home'; history.replaceState(null, '', '#home'); }
   renderInner(); placeTune();
-  if (newlyOpen.length && !holdingToasts) { const t = newlyOpen.splice(0); 
+  if (newlyOpen.length && !holdingToasts && !(newlyOpen[0] === 'arena' && gearFirst())) { const t = newlyOpen.splice(0); 
     // one notice for each: the card in the Town says it for the Forge and the Temple when the player is there, the line on top everywhere else
     if (t.length > 1) setTimeout(() => toast(`New in the menu: ${t.map(x => TAB_NAME[x]).join(' and ')}.`, 'epic'), 700);
     else { const x = t[0] as Gated, p = x === 'forge' ? 'furnace' : x === 'chests' ? 'vault' : ''; if (!(p && tab === 'home' && S.flags.staged)) { if (p && S.flags.staged && !placed().includes(p)) { S.flags.placed = [...placed(), p].join(','); save(); } setTimeout(() => toast(x === 'chests' && !canOpenKind('hero') ? 'The Temple is open. Chests are opened there.' : OPENED[x], 'epic', { act: { label: 'Go', run: () => go(x), still: () => tab !== x && lastStep === x } }), 700); } } }
@@ -281,7 +283,7 @@ function renderInner() {
   </header>
   ${VIEW_ROOM[tab] ? roomBg(VIEW_ROOM[tab]!) : ''}
   <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: () => profileView(top3()[0]), map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView, arena: () => arenaView() }[tab]()}</main>
-  <nav class="dock d31" aria-label="Main"><div class="d31-in">${dockBtn('arena')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}${dockBtn('home', 'Town')}${dockBtn('forge')}${dockBtn('chests', 'Temple')}${dockBtn('market')}</div></nav>`;
+  <nav class="dock d31" aria-label="Main"><div class="d31-in">${inDock().map(t => t === 'rift' ? dockBtn(t, 'Rift') : t === 'home' ? dockBtn(t, 'Town') : t === 'chests' ? dockBtn(t, 'Temple') : dockBtn(t)).join('')}</div></nav>`;
   bind();
   const goldEl = document.getElementById('gold'); if (goldEl && S.gold !== lastGold) countUp(goldEl, lastGold, S.gold);
   lastGold = S.gold;
@@ -328,8 +330,10 @@ function isOpen(t: Tab): boolean {
   if (!STEPS.includes(t as Gated) || S.flags[`u-${t}`]) return true;
   openStep(); return !!S.flags[`u-${t}`];
 }
+/** v63: the dock of a new base holds what is open and one lock, the place that opens next. All seven stand there by the third run or so. */
+function inDock(): Tab[] { const open = new Set(DOCK_TABS.filter(isOpen)), next = (['chests', 'squad', 'forge', 'arena', 'market'] as Tab[]).find(t => !open.has(t)); return DOCK_TABS.filter(t => open.has(t) || t === next || t === tab); }
 /** What the one notice says about a screen that has just opened. */
-const OPENED: Record<Gated, string> = { chests: 'The Temple is open. A free Hero chest waits there.', squad: 'Heroes is open. Train the hero you lead there.', forge: 'The Forge is open. It turns your ore into gear.', arena: 'The arena is open. Five fights a day pay Laurels.' };
+const OPENED: Record<Gated, string> = { chests: 'The Temple is open. A free Hero chest waits there.', squad: 'Heroes is open. Train the hero you lead there.', forge: 'The Forge is open. It turns your ore into gear.', arena: 'The arena is open. Five fights a day pay Laurels, and they buy key shards.' };
 /** v55: a shortcut comes once there is something behind it, and then it stays. */
 function met(key: string, now: boolean) {
   if (S.flags.step55 === undefined) openStep();
@@ -350,7 +354,7 @@ let showIdx = 0;
 interface Step { text: string; sub: string; tab: Tab | 'hold'; ring?: string; inv?: boolean }
 function nextStep(): Step {
   const matCount = Object.values(S.mats).reduce((a, b) => a + b, 0);
-  if (!S.hold?.runs) return { text: 'Something climbs out of the Rift', sub: 'Tap Enter the Rift, then Start.', tab: 'hold' };
+  if (!S.hold?.runs) return { text: 'Start your first run', sub: 'Something climbs out of the Rift.', tab: 'hold' };
   const ready = S.builds?.find(b => Date.now() >= b.ends);
   if (ready) return { text: `${bDef(ready.id).name} is ready`, sub: 'Tap it to finish the upgrade.', tab: 'home', ring: ready.id };
   if (!S.items.length && matCount >= 2 && isOpen('forge')) return { text: 'Forge your first gear', sub: 'Ore is for the Forge. Gear makes your hero stronger in every run.', tab: 'forge' };
@@ -358,7 +362,7 @@ function nextStep(): Step {
   if (S.chests > 0) return { text: gearCh() ? 'Open your Gear chest' : 'Open your Resource chest', sub: 'You won it. It needs no key.', tab: 'chests' };
   if (rollDay().paid === false && dailyAllDone()) return { text: 'Claim today\'s reward', sub: `All three tasks are done: a key shard, ${taskGift().gold} gold and ${taskGift().dust} dust.`, tab: 'home', ring: 'tasks' };
   if (raidsReady()) return { text: 'A raid is home', sub: 'See what they brought, or who followed them.', tab: 'map' };
-  if (energy() >= energyCap()) return { text: 'The Rift is restless', sub: `Energy is full at ${energyCap()}. Start a run before it goes to waste.`, tab: 'hold' };
+  if (energy() >= energyCap()) return { text: 'Start a run', sub: `Energy is full at ${energyCap()}. Start a run before it goes to waste.`, tab: 'hold' };
   const up = (['keep', 'hall', 'furnace', 'tower', 'gate', 'sluice', ...landIds()] as BId[]).find(id => upgradeGate(id).ok);
   if (up) return { text: `${bl(up) ? 'Upgrade' : 'Build'} the ${bDef(up).name.replace('Riftwatch ', '')}`, sub: bDef(up).effect(bl(up) + 1), tab: 'home', ring: up };
   if (!S.flags.raid && placeOpen('gate')) return { text: 'Send a hero on a raid', sub: 'One hero is enough for the first rifts. The day\'s first raid brings a prize.', tab: 'map' };
@@ -1126,6 +1130,8 @@ function bindRiftScreen() {
     mountHero: host => { const mu = hero && heroModel(hero); if (mu) stage3d(host, mu, { clip: 'idle', spin: 0, drag: false, tilt: 0.12, zoom: 2.1 }).then(st => { if (st) st.pivot.rotation.y = RV_YAW; }); },
   });
 }
+/** v63: the card or the line in Town has said it all, so a new base's first run begins at once; later the same tap opens the Rift. */
+function firstRun() { go('rift'); const h = leadHero(); if (h && !holdState().runs) void holdRun(h, 1, false, true, 'delve'); }
 function riftStart() {
   const hs = holdState(), hero = leadHero();
   if (!hero) { toast('All your heroes are away on raids.', 'warn'); return; }
@@ -1959,7 +1965,7 @@ function closeModal(m: HTMLElement) {
     m.remove();
     const under = [...document.querySelectorAll<HTMLElement>('.modal:not(.closing)')].pop(), back = (m as HTMLElement & { _prev?: HTMLElement | null })._prev;
     if (under) { if (!under.contains(document.activeElement)) (back?.isConnected && under.contains(back) ? back : under.querySelector<HTMLElement>('button:not(:disabled)'))?.focus({ preventScroll: true }); }
-    if (!document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; const pv = (m as HTMLElement & { _prev?: HTMLElement | null })._prev; (pv?.isConnected ? pv : pv?.dataset.b ? app.querySelector<HTMLElement>(`[data-b="${pv.dataset.b}"]`) : null)?.focus?.(); }
+    if (!holdRunning && !document.querySelector('.modal, .title, .story-play, .holdrun')) { app.inert = false; const pv = (m as HTMLElement & { _prev?: HTMLElement | null })._prev; (pv?.isConnected ? pv : pv?.dataset.b ? app.querySelector<HTMLElement>(`[data-b="${pv.dataset.b}"]`) : null)?.focus?.(); }
   }, 220);
 }
 
@@ -2009,11 +2015,11 @@ function intro() {
 function howTo() {
   if (document.querySelector('.howto')) return;
   const m = modal(`<div class="panel howto"><span class="ht-ic">${img('chest-sm', '', '')}</span>
-      <h3 id="ht-t">Fight in the Rift</h3><p>Drag to run, stop to strike. Clear each room, then take the gate.</p><p>After this run a free Hero chest is yours. Three of the ten thousand will answer.</p>
+      <h3 id="ht-t">Fight in the Rift</h3><p>Drag to run, stop to strike. Clear each room, then take the gate.</p><p>After this run a free Hero chest is yours. One of the ten thousand will answer.</p>
       <div class="ht-nav"><button class="t-link" id="ht-skip">Look around first</button><button class="btn primary" id="ht-next">Enter the Rift</button></div></div>`);
   m.classList.add('howto-m'); bindArt(m); m.setAttribute('aria-labelledby', 'ht-t'); setTimeout(() => m.querySelector<HTMLElement>('#ht-next')?.focus(), 40);
   const done = () => { S.flags.howto = true; save(); closeModal(m); };
-  m.querySelector('#ht-next')!.addEventListener('click', () => { sfx('tap'); done(); track('howto_done', {}); go('rift'); });
+  m.querySelector('#ht-next')!.addEventListener('click', () => { sfx('tap'); done(); track('howto_done', {}); firstRun(); });
   m.querySelector('#ht-skip')!.addEventListener('click', done);
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') done(); });
 }
@@ -2106,7 +2112,7 @@ warmNext();
     const from = [...app.querySelectorAll<HTMLElement>('.plaque.tapq.has-take .take')].map(e => e.getBoundingClientRect());
     const n = collectTaps(); render(); flyDust(from, n);
   });
-  document.getElementById('guide')?.addEventListener('click', () => { const st = nextStep(); if (st.tab === 'hold') go('rift'); else if (st.ring === 'tasks') tasksSheet(); else if (st.ring === 'gate' && raidsReady()) gateTap(); else if (st.ring) buildingSheet(st.ring as BId); else if (st.text.startsWith('Collect the')) gateTap(); else { if (st.inv) showInventory(); go(st.tab as Tab); if (st.inv) render(); } });
+  document.getElementById('guide')?.addEventListener('click', () => { const st = nextStep(); if (st.tab === 'hold') firstRun(); else if (st.ring === 'tasks') tasksSheet(); else if (st.ring === 'gate' && raidsReady()) gateTap(); else if (st.ring) buildingSheet(st.ring as BId); else if (st.text.startsWith('Collect the')) gateTap(); else { if (st.inv) showInventory(); go(st.tab as Tab); if (st.inv) render(); } });
   document.getElementById('mute2')?.addEventListener('click', () => { setMuted(!isMuted()); render(); }); bindSoundSet(app, () => { // only the two buttons change: a redraw would take the slider from under the finger
     const b = document.getElementById('mute2'), m = document.getElementById('mute'); if (b) b.innerHTML = `${svg(ICON.sound, 18)}Sound is on`; if (m) { m.innerHTML = svg(ICON.sound, 18); m.setAttribute('aria-label', 'Sound on'); } });
   bindSettings(app, t => toast(t, 'warn'), render);

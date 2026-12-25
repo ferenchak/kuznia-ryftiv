@@ -270,5 +270,9 @@
  "Five places": "vaulthall",
  "A squad has five places and never a sixth. Two are open from the start, one of them is your founder's, and the Keep opens the others at levels {0} and {1}. When all are taken, a new hero can still come: then one of the squad goes into the Pyre and passes the fire on to another. Hired blades take no place.": "vaulthall",
  "Every hero costs one key, made of ten shards. The first run brings a chest that needs no key. A key is spent only after someone has answered.": "vaulthall",
- "You win them from guardians, and they open without a key.": "vaulthall"
+ "You win them from guardians, and they open without a key.": "vaulthall",
+ "The arena is open. Five fights a day pay Laurels, and they buy key shards.": "main",
+ "Start your first run": "main",
+ "Something climbs out of the Rift.": "main",
+ "After this run a free Hero chest is yours. One of the ten thousand will answer.": "main"
 }

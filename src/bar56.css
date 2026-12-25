@@ -26,6 +26,8 @@
 /* seven bays: each is as wide as its word needs, so long names in German or Polish fit beside short ones */
 .d31 .d31-in { display: flex; max-width: 800px; }
 html body .d31 .dt { flex: 1 1 auto; padding-inline: 2px; }
+/* v63: a new base has three or four places here, standing together in the middle */
+.d31 .d31-in:not(:has(> :nth-child(6))) { justify-content: center; } html body .d31 .d31-in:not(:has(> :nth-child(6))) .dt { flex: 0 1 104px; }
 @media (max-width: 480px) { html { --dk-ic: 44px; --dk-aw: 62px; } .d31 .dt > span { padding-inline: 2px; } .d31 .dt-arch { left: -2px; width: calc(100% + 4px); margin-left: 0; } .hud .res.res:not(:has(> :nth-child(5))) .rz { min-width: 58px; } }
 @media (max-width: 370px) { html { --dk-ic: 40px; --dk-aw: 58px; } }
 @media (orientation: landscape) and (max-height: 500px) {
@@ -34,3 +36,17 @@ html body .d31 .dt { flex: 1 1 auto; padding-inline: 2px; }
   .hud .res.res.res { flex: 0 1 auto; } .rz { flex-direction: row; height: 44px; min-width: 44px; padding: 0 7px 0 4px; gap: 4px; }
   .hud .pc-txt.pc-txt, .hud .hud-r #wallet span { display: none; } .hud .hud-r #wallet.btn { width: 44px; min-width: 44px; padding: 0; justify-content: center; }
 }
+/* v63: the line that says what to do next lay over "Enter the Rift" on phones, and stood as a second button beside it on wide screens.
+   One thing to do, one button: the line takes the place and the look of the big button, and the Rift stays one tap away in the dock. */
+html body .riftside.t3on:has(.guide) .hub-rift.hub-rift { display: none; }
+html body .riftside.t3on.t3on:has(.guide) .guide { left: auto; right: 24px; bottom: calc(var(--dock-h) + 18px); width: 360px; max-width: none; min-height: 64px; align-items: center; gap: 10px; padding: 4px 36px 4px 8px;
+  border: 2px solid #c99a4b; border-radius: 16px; background: linear-gradient(#ffb04a, #ff7a2f); box-shadow: 0 0 0 1px #5a3c14, 0 6px 16px #0008; }
+html body .riftside.t3on .guide .bubble { flex: 1; min-width: 0; max-width: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; } html body .riftside.t3on .guide .bubble::before { content: none; }
+html body .riftside.t3on .guide .bubble b { display: block; white-space: normal; color: #1c1208; font: 700 18px/1.2 var(--ui); text-shadow: 0 1px 0 #ffd9a066; }
+html body .riftside.t3on .guide .bubble small { white-space: normal; color: #1c1208; font: 600 14px/1.25 var(--ui); }
+html body .riftside.t3on .guide .g-hero { width: 36px; height: 44px; filter: none; }
+html body .riftside.t3on .guide::after { content: ''; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; border: 0 solid #1c1208; border-width: 2px 2px 0 0; rotate: 45deg; translate: 0 -50%; }
+@media (max-width: 899px), (orientation: landscape) and (max-height: 500px) { html body .riftside.t3on .guide .bubble small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (max-width: 899px) { html body .riftside.t3on.t3on:has(.guide) .guide { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(var(--dock-h) + var(--safe-b) + 18px); width: auto; min-height: 60px; } }
+/* held sideways it stands low on the left, where the island has nothing yet, clear of the Temple and the Forge */
+@media (orientation: landscape) and (max-height: 500px) { html body .riftside.t3on.t3on:has(.guide) .guide { bottom: 10px; left: 10px; right: auto; width: 250px; min-height: 56px; } html body .riftside.t3on .guide .bubble b { font-size: 16px; } }
