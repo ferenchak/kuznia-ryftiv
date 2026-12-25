@@ -118,3 +118,10 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - Tunes by place: `TUNE_OF` in `main.ts`; a run asks for `run` (floors 1 to 5) or `deep`, a guardian for `guardian`, a duel for `duel`.
 - Deaths: `dying()` in `foes3d.ts` says how each body goes down; `deaths58.ts` when it meets the floor (dust, shake and thud in `landed58`, rift.ts). Hits rock a body on a spring. The hero and a duel's rival fall by `fall()` in `hero3d.ts`.
 - Tests can set `globalThis.__heard = []` before the page loads to get the list of cues, `__tune()` and `__skip(second)` for the music, `__air()` for the bed.
+
+## v59: the squad of five
+- **Rules** `five59.ts`: `S.five` (up to five hero ids in order), `S.off5` (sent off by hand), `hero.guard` (barracks 0 to 10). Free places fill with the strongest; the squad is never empty and never six. `clash5.ts` is the fight without a screen, seeded, tested in `tests/clash5.test.mjs`.
+- **Screens** `squad59.ts` (Heroes, first tab), `arena55.ts` (the two squads, shop, booking), `arena59.ts` (the fight). A fight is booked through `over()` at the last blow, before its end picture.
+- **Rivals** `duels.ts`: three squads led by the game, as many heroes as the player brings.
+- **Pictures** `public/img/v59/` (arena field, five grounds by rarity: `.bg59.t0` to `.t4`), `public/img/v54/pw/` (34 run powers on one stone plate, cutter `art-src/powers59/cut.py`; raise `?v=` when they change).
+- **Words**: the player's own place is a base, the five are Marshals in a squad, a guild is only the shared union. The save key `S.guild` keeps its name.
