@@ -16,7 +16,7 @@ import { roomPicture } from './rooms47';
 import { classMark, closeBtn, esc, sheet } from './grid';
 import { sfx } from './sound';
 import { track } from './analytics';
-import { dismiss, doesText, five, grade, GRADES, GUARD_MAX, GUARD_POWER, guardCheck, guardLevel, isMarshal, place, PLACES, raiseGuard, squadPower, TROOPS } from './five59';
+import { dismiss, doesText, five, grade, GRADES, GUARD_MAX, GUARD_POWER, guardCheck, guardLevel, place, PLACES, raiseGuard, squadPower, TROOPS } from './five59';
 import './squad59.css';
 
 let sel = '';
@@ -41,14 +41,15 @@ function panel(h: CHero, n: number): string {
     <div class="sq-do"><button class="btn" data-sq="card">Develop</button><button class="btn" data-sq="gear">Gear</button><button class="btn" data-sq="swap">${n > 1 || G.S.heroes.length > 1 ? 'Change' : 'Order'}</button></div>
     <div class="sq-bar"><h3>${lv ? 'Barracks' : 'Build the barracks'}</h3>
       <div class="sq-men" role="img" aria-label="${t.name}, level ${lv} of ${GUARD_MAX}">${Array.from({ length: GUARD_MAX }, (_, i) => `<i class="${i < lv ? 'on' : ''}${GRADES.includes(i + 1) ? ' g' : ''}">${classMark(h.cls, '')}</i>`).join('')}</div>
-      <p class="sq-does"><b>${t.name}.</b> ${doesText(h.cls, g)}${lv ? ` They add ${lv * GUARD_POWER} power.` : ''}</p>
-      ${c.why === 'max' ? '<p class="sq-next">The barracks is full: all ten stand with this Marshal.</p>' : `<p class="sq-next">${`The next level adds ${GUARD_POWER} power${next === c.next && lv ? ` and this: ${doesText(h.cls, g + 1)}` : '.'}`}</p>
+      <p class="sq-does"><b>${t.name}.</b> ${lv ? `${doesText(h.cls, g)} They add ${lv * GUARD_POWER} power.` : `Build to get ${GUARD_POWER} power and this: ${doesText(h.cls, g)}`}</p>
+      ${c.why === 'max' ? '<p class="sq-next">The barracks is full: all ten stand with this Marshal.</p>' : `${lv ? `<p class="sq-next">The next level adds ${GUARD_POWER} power${next === c.next ? ` and this: ${doesText(h.cls, g + 1)}` : '.'}</p>` : ''}
       <button class="btn primary big" data-sq="guard" ${c.why && c.why !== 'hall' ? 'aria-disabled="true"' : ''}>${c.why === 'hall' ? 'Go to the Hall of Oaths' : lv ? `Raise to level ${c.next}` : 'Build'}<small class="sq-cost"><span><i class="coin"></i>${num(c.cost.gold)}</span><span><i class="dust"></i>${num(c.cost.dust)}</span>${ore ? `<span><i class="sq-ore" style="--c:${el.color}"></i>${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${el.name.toLowerCase()}</span>` : ''}</small></button>${lack ? `<p class="sq-lack">${lack}</p>` : ''}`}</div>`;
 }
 /** Who stands in this place: the four others change places with the one here, anyone from the bench takes it over. */
 function choose(at: number) {
-  const { close } = sheet('sq59p', () => { const l = five(), here = l[at], rest = G.S.heroes.filter(h => h !== here && !h.hire && !G.listed(h.id)).sort((a, b) => +isMarshal(b.id) - +isMarshal(a.id) || G.heroPower(b) - G.heroPower(a));
-    const row = (h: CHero) => { const m = isMarshal(h.id); return `<li style="--tc:${TIER_COLOR[h.rarity]}"><span class="ar-face">${faceImg(h)}</span><div><b>${esc(shortName(h.name))}</b><small>${CLASSES[h.cls].name}, power ${num(G.heroPower(h))}</small></div><button class="btn sm" data-put="${esc(h.id)}" aria-label="${m && here ? `Change places with ${esc(shortName(h.name))}` : `Put ${esc(shortName(h.name))} here`}" ${m && !here ? 'disabled' : ''}>${m ? 'Change places' : 'Put here'}</button></li>`; };
+  const { close } = sheet('sq59p', () => { const l = five(), here = l[at], inFive = new Set(l.map(h => h.id)), pw = new Map(G.S.heroes.map(h => [h.id, G.heroPower(h)]));
+    const rest = G.S.heroes.filter(h => h !== here && !h.hire && !G.listed(h.id)).sort((a, b) => +inFive.has(b.id) - +inFive.has(a.id) || pw.get(b.id)! - pw.get(a.id)!);
+    const row = (h: CHero) => { const m = inFive.has(h.id); return `<li style="--tc:${TIER_COLOR[h.rarity]}"><span class="ar-face">${faceImg(h)}</span><div><b>${esc(shortName(h.name))}</b><small>${CLASSES[h.cls].name}, power ${num(pw.get(h.id)!)}</small></div><button class="btn sm" data-put="${esc(h.id)}" aria-label="${m && here ? `Change places with ${esc(shortName(h.name))}` : `Put ${esc(shortName(h.name))} here`}" ${m && !here ? 'disabled' : ''}>${m ? 'Change places' : 'Put here'}</button></li>`; };
     return `${closeBtn()}<div class="sh16-body ar-pick"><h2>${at < 2 ? 'A place in front' : 'A place behind'}</h2><p class="sh16-line">${here ? `${esc(shortName(here.name))} stands here now.` : 'Nobody stands here yet.'} ${at < 2 ? 'Blows land here first, so choose someone who can take them.' : 'Blows come here only when the front has fallen.'}</p>
       <ul>${rest.map(row).join('')}</ul>${rest.length ? '' : '<p class="sh16-line">You have no other hero yet. The next one answers a Hero chest.</p>'}${here && l.length > 1 ? `<div class="sh16-act row"><button class="btn ghost" data-off>Leave the place empty</button></div>` : ''}</div>`; }, m => {
     m.querySelectorAll<HTMLButtonElement>('[data-put]').forEach(b => b.onclick = () => { if (!place(b.dataset.put!, at)) return; sel = b.dataset.put!; sfx('good'); track('marshal_placed', { place: at + 1 }); close(); G.render(); });

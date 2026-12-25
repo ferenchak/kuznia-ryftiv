@@ -15,8 +15,11 @@ const save5 = () => G.S as typeof G.S & { five?: string[]; off5?: string[] };
 /** The Marshals in their order, one to five. A free place is taken by the strongest hero who was not sent off by hand. */
 export function five(): CHero[] {
   const S = save5(), all = S.heroes.filter(fit), ids = new Set(all.map(h => h.id));
-  const seen = new Set<string>(), now = (Array.isArray(S.five) ? S.five : []).filter(id => ids.has(id) && !seen.has(id) && !!seen.add(id)).slice(0, PLACES), off = (Array.isArray(S.off5) ? S.off5 : []).filter(id => ids.has(id) && !seen.has(id));
-  for (const h of [...all].sort((a, b) => G.heroPower(b) - G.heroPower(a))) { if (now.length >= PLACES) break; if (!now.includes(h.id) && !off.includes(h.id)) now.push(h.id); }
+  const seen = new Set<string>(), now = (Array.isArray(S.five) ? S.five : []).filter(id => ids.has(id) && !seen.has(id) && !!seen.add(id)).slice(0, PLACES), off = [...new Set(Array.isArray(S.off5) ? S.off5 : [])].filter(id => ids.has(id) && !seen.has(id));
+  const free = all.filter(h => !now.includes(h.id) && !off.includes(h.id));
+  if (now.length < PLACES && free.length) now.push(...free.map(h => ({ id: h.id, p: G.heroPower(h) })).sort((a, b) => b.p - a.p).slice(0, PLACES - now.length).map(x => x.id));
+  // the squad is never empty: when the last Marshal is gone, the strongest of those sent off comes back
+  if (!now.length && off.length) { const id = all.reduce((a, b) => G.heroPower(b) > G.heroPower(a) ? b : a).id; now.push(id); off.splice(off.indexOf(id), 1); }
   S.five = now; S.off5 = off; return now.map(id => all.find(h => h.id === id)!);
 }
 export const isMarshal = (id: string) => five().some(h => h.id === id);
@@ -60,6 +63,8 @@ export function guardCheck(h: CHero) {
   const why = next > GUARD_MAX ? 'max' : next > guardCap() ? 'hall' : S.gold < cost.gold ? 'gold' : (S.dust ?? 0) < cost.dust ? 'dust' : cost.ore && have < cost.ore[1] ? 'ore' : '';
   return { next, cost, have, why: why as '' | 'max' | 'hall' | 'gold' | 'dust' | 'ore' };
 }
+/** Half of the gold and dust a barracks took: what is left of it when its Marshal burns. */
+export const guardBack = (h: { guard?: number }) => { let gold = 0, dust = 0; for (let l = 1; l <= guardLevel(h); l++) { const c = guardCost(l); gold += c.gold / 2; dust += c.dust / 2; } return { gold, dust }; };
 /** Builds or raises the barracks of a Marshal. */
 export function raiseGuard(h: CHero): boolean {
   const c = guardCheck(h), S = G.S; if (c.why || !isMarshal(h.id)) return false;

@@ -125,7 +125,7 @@ const keyCount = () => S.keys + (S.bkeys ?? 0);
 interface Task { k: string; n: number; t: string; kind: 0 | 1 | 2; /** where it is done */ to: Tab | 'endless' | 'raid'; open?: () => boolean }
 const TASKS: Task[] = [
   { k: 'rooms', n: 30, t: 'Clear 30 rooms', kind: 0, to: 'rift' }, { k: 'elite', n: 4, t: 'Clear 4 elite rooms', kind: 0, to: 'rift' }, { k: 'mini', n: 2, t: 'Beat 2 guardians of any rank', kind: 0, to: 'rift' },
-  { k: 'duel', n: 1, t: 'Win a duel', kind: 1, to: 'arena' }, { k: 'waves', n: 10, t: 'Hold 10 Endless waves', kind: 1, to: 'endless', open: () => endlessOpen() }, { k: 'raid', n: 1, t: 'Bring a raid home', kind: 1, to: 'raid', open: () => bl('gate') > 0 },
+  { k: 'duel', n: 1, t: 'Win a fight in the arena', kind: 1, to: 'arena' }, { k: 'waves', n: 10, t: 'Hold 10 Endless waves', kind: 1, to: 'endless', open: () => endlessOpen() }, { k: 'raid', n: 1, t: 'Bring a raid home', kind: 1, to: 'raid', open: () => bl('gate') > 0 },
   { k: 'forge', n: 1, t: 'Forge 1 item', kind: 2, to: 'forge' }, { k: 'lvl', n: 1, t: 'Raise a hero by a level', kind: 2, to: 'squad', open: () => isOpen('squad') && S.heroes.some(h => (h.lvl ?? 1) < lvlCap()) }, { k: 'chest', n: 1, t: 'Open a chest', kind: 2, to: 'chests', open: () => canOpenKind('hero') || S.chests > 0 },
 ];
 /** Today's three, picked once a day. */
@@ -170,6 +170,8 @@ const foundArm = (i: { cls?: HeroClass; rarity: Rarity }) => { if (!i.cls) retur
 const heroPower = (h: Hero) => h.base + (TIER_POW[h.rarity] ?? 0) + growOf(h) * ((h.lvl ?? 1) - 1) + heroStats(h).power + relicPower() + ARM_BONUS * foundArms(S.arms, h.cls) + (S.ember ?? 0) + sealPower(h.id) + flamePower(h) + guardPower(h) + Math.round(Object.values(h.gear ?? {}).reduce((a, id) => { const it = S.items.find(i => i.id === id); return a + (it ? itemPower(it) : 0); }, 0) * (h.hid === 'bor' ? 1.1 : h.hid === 'zoryana' ? 1.2 : 1));
 // Away: on a raid (raids57.ts) or lent out. Away heroes skip runs, the raid squad and the market.
 const onExped = (id: string) => onRaid(id) || isLent(id);
+/** What opens the two chapters of the Prism and the Spire: the three strongest, as when the numbers were set. */
+const topPower = () => top3().reduce((a, h) => a + heroPower(h), 0);
 const top3 = () => S.heroes.filter(h => !(S.listings ?? []).some(l => l.ref === h.id) && !onExped(h.id)).sort((a, b) => heroPower(b) - heroPower(a)).slice(0, 3);
 
 const addMat = (el: El, r: Rarity, n = 1) => { const k = `${el}:${r}`; S.mats[k] = (S.mats[k] ?? 0) + n; };
@@ -188,7 +190,7 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 
 const chapterOpen = (id: string) => ({
   night: true, firstcraft: S.items.length > 0, firstraid: !!S.flags.raid, lanterns: !!S.flags.squad,
-  heart: !!S.flags.chest, prism: squadPower() >= 30, spire: squadPower() >= 110, well: (S.bld?.keep ?? 0) >= 6,
+  heart: !!S.flags.chest, prism: topPower() >= 30, spire: topPower() >= 110, well: (S.bld?.keep ?? 0) >= 6,
   edge: (holdState().rooms?.[1] ?? 0) >= 10 || holdState().depth > 1, ground: (S.bld?.keep ?? 0) >= 3, bottom: holdState().depth >= 10,
   breach: (holdState().rooms?.[1] ?? 0) >= floorRooms(false) || holdState().depth > 1, foundry: holdState().depth >= 5,
   minisol: (S.glass ?? 0) > 0 || !!S.flags.glassSeen, skip: (holdState().rooms?.[10] ?? 0) >= floorRooms(false),
@@ -1295,7 +1297,7 @@ async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: bool
 }
 // v37: a duel. The rival's numbers come from the same rules as a player's hero of that trade and power.
 const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth), duel: r => { const h = leadHero() ?? five()[0]; if (h) void duelRun(h as Hero, r); },
-  won: paid => { for (const h of five()) addDeed(h.id, { duels: 1 }); if (paid) addLight({ duels: 1 }); const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; } };
+  won: paid => { if (paid) { for (const h of five()) addDeed(h.id, { duels: 1 }); addLight({ duels: 1 }); } const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; } };
 const runHero = (h: Hero) => ({ hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + works('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * works('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul, arts: artsOf(h), legend: isLegend(h.hid) ? h.hid : undefined, flames: flamesOf(h), perk: perkOf(S.items.find(i => i.id === (h.gear ?? {}).weapon)) ?? undefined });
 async function duelRun(h: Hero, r: Rival) {
   if (holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('duel_practice', { hero: h.hid ?? h.cls, rival: r.hid });

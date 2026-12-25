@@ -40,5 +40,18 @@
  "A place in front": "squad59",
  "A place behind": "squad59",
  "{0} stand with {1} now.": "squad59",
- "The barracks of {0} is at level {1}.": "squad59"
+ "The barracks of {0} is at level {1}.": "squad59",
+ "How do arena fights work?": "data pages",
+ "In the arena your five Marshals fight a rival squad of five. The two in front take the blows first, and a tap on a lit portrait lets its power go. For now the game leads the rivals. Pick one of three, win renown, and climb six ranks, each with a gift. Five fights a day count, and each of them pays Laurels, more for a win. After that you can still fight for practice.": "data",
+ "Each base level brings a gift and a key. Squad power is the sum of your five Marshals.": "guild",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals, away": "heroes-grid",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals, listed": "heroes-grid",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals": "heroes-grid",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals, away": "heroes-grid",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals, listed": "heroes-grid",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals": "heroes-grid",
+ ", one of your five Marshals": "heroes-grid",
+ "Win a fight in the arena": "main",
+ "Build to get {0} power and this: {1}": "squad59",
+ "A Marshal of your squad is among them.": "pyre"
 }

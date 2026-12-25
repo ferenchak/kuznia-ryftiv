@@ -30,31 +30,36 @@ const FAR = new Set<HeroClass>(['hunter', 'oracle', 'hacker', 'medic']), STEP = 
 /** Where the five places are on the sand, in percent, for the left side: x, y of the feet, and size. */
 const SPOT = [[37, 59, .9], [34, 86, 1], [16, 46, .82], [13, 71, .92], [16, 99, 1.02]];
 
-export function battle5(us: Entry[], them: Squad, o: { giveUp: string }): Promise<{ won: boolean; seconds: number; left: boolean }> {
+export function battle5(us: Entry[], them: Squad, o: { giveUp: string; /** called the moment the fight is decided, before the picture of it */ over(won: boolean, left: boolean): void }): Promise<{ won: boolean; seconds: number; left: boolean }> {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, S = G.S, foes: Entry[] = them.list.map(q => ({ cls: q.def.cls, hid: q.hid, name: q.def.name, power: q.power, guard: q.guard }));
   const mine = us.map(e => S.heroes.find(h => h.hid === e.hid && h.name === e.name && G.heroPower(h) === e.power)), f = begin(us, foes, Math.random, !!S.flags.auto5);
   let fast = !!S.flags.fast5, paused = false, over = false;
   const fig = (u: Unit, i: number) => { const [x, y, k] = SPOT[u.at], h = u.side ? { cls: u.cls, hid: u.hid } : mine[u.at] ?? u;
-    return `<div class="b5-u ${u.side ? 'foe' : 'me'}" data-u="${i}" style="--x:${u.side ? 100 - x : x}%;--y:${y}%;--k:${k};z-index:${Math.round(y)}"><div class="b5-fig">${castHTML(h as CHero, 'small', 'b5-cut')}</div><div class="b5-hp"><i></i></div></div>`; };
+    return `<div class="b5-u ${u.side ? 'foe' : 'me'}" data-u="${i}" style="--x:${u.side ? 100 - x : x}%;--y:${y}%;--k:${k};z-index:${Math.round(y)}"><div class="b5-fig">${castHTML(h as CHero, 'small', 'b5-cut')}</div><div class="b5-hp"><i></i></div><svg class="b5-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg></div>`; };
   const m = G.modal(`<div class="b5"><div class="b5-pic" aria-hidden="true"><picture><source media="(min-aspect-ratio: 1/1)" srcset="/img/v59/field-wide.webp"><img src="/img/v59/field.webp" alt="" decoding="async"></picture></div>
     <header><div class="b5-side me"><b>Your squad</b><i><u></u></i></div><span class="b5-time" role="timer" aria-label="Seconds left">${LONGEST}</span><div class="b5-side foe"><b>${them.name}</b><i><u></u></i></div></header>
     <div class="b5-field" aria-hidden="true">${f.units.map(fig).join('')}<div class="b5-nums"></div></div>
     <footer><p class="b5-say" aria-live="polite">Tap a Marshal when their power is full.</p>
-      <div class="b5-team">${us.map((e, i) => `<button data-p="${i}" disabled aria-label="${esc(shortName(e.name))}, ${POWER5[e.cls].name}"><i>${faceImg((mine[i] ?? e) as CHero)}</i><span class="b5-h"><u></u></span><span class="b5-c"><u></u></span><b>${POWER5[e.cls].name}</b></button>`).join('')}</div>
+      <div class="b5-team">${us.map((e, i) => `<button data-p="${i}" disabled aria-label="${esc(shortName(e.name))}, ${POWER5[e.cls].name}"><i>${faceImg((mine[i] ?? e) as CHero)}</i><span class="b5-h"><u></u></span><span class="b5-c"><u></u></span><b>${esc(shortName(e.name))}</b></button>`).join('')}</div>
       <div class="b5-foot"><button class="btn ghost sm" data-auto aria-pressed="${f.auto}">Auto</button><button class="btn ghost sm" data-fast aria-pressed="${fast}">Faster</button><button class="btn ghost sm" data-out>Give up</button></div></footer>
     <div class="b5-ask" hidden role="alertdialog" aria-label="Give up the fight?"><div><h2>Give up the fight?</h2><p>${o.giveUp}</p><button class="btn primary big" data-on>Fight on</button><button class="btn" data-quit>Give up</button></div></div></div>`);
   m.classList.add('b5-m'); m.dataset.hold = '1';
   const $ = <T extends HTMLElement>(q: string) => m.querySelector<T>(q)!, root = $('.b5'), nums = $('.b5-nums'), say = $('.b5-say'), figs = [...m.querySelectorAll<HTMLElement>('.b5-u')], team = [...m.querySelectorAll<HTMLButtonElement>('.b5-team button')];
   const sums = [...m.querySelectorAll<HTMLElement>('.b5-side u')], full = [0, 1].map(s => f.units.filter(u => u.side === s).reduce((a, u) => a + u.max, 0));
   const move = (e: HTMLElement, name: string, ms: number) => { if (still) return; e.classList.remove(name); void e.offsetWidth; e.classList.add(name); setTimeout(() => e.classList.remove(name), ms); };
-  const float = (u: Unit, txt: string, cls: string) => { if (nums.childElementCount > 14) nums.firstElementChild!.remove(); const [x, y] = SPOT[u.at], s = document.createElement('span'); s.className = cls; s.textContent = txt; s.style.cssText = `left:${(u.side ? 100 - x : x) + (Math.random() - .5) * 14}%;top:${y - 15 - Math.random() * 8}%`; nums.appendChild(s); setTimeout(() => s.remove(), 1000); };
+  /** Numbers over a fighter: never more than two, side by side and one higher than the other; blows close together add up in one. */
+  const over2 = new Map<Unit, { s: HTMLElement; n: number; cls: string; at: number; slot: number }[]>();
+  const float = (u: Unit, txt: string, cls: string, n = 0) => { const now = performance.now(), l = (over2.get(u) ?? []).filter(q => q.s.isConnected), same = l.find(q => n && q.n && q.cls === cls && now - q.at < 260);
+    if (same) { same.n += n; same.s.textContent = same.n.toLocaleString('en'); return; }
+    if (l.length > 1) l.shift()!.s.remove(); const slot = l[0]?.slot === 0 ? 1 : 0, [x, y] = SPOT[u.at], s = document.createElement('span'); s.className = cls; s.textContent = txt;
+    s.style.cssText = `left:calc(${u.side ? 100 - x : x}% + ${slot ? 18 : -18}px);top:calc(${y - 17}% - ${slot * 24}px)`; nums.appendChild(s); l.push({ s, n, cls, at: now, slot }); over2.set(u, l); setTimeout(() => s.remove(), 1000); };
   /** A shot flies from one to the other; a blow is a step towards them. */
   const reach = (a: Unit, b: Unit, big: boolean) => { const e = figs[f.units.indexOf(a)]; move(e, FAR.has(a.cls) ? 'shoot' : 'lunge', 360); if (still || !FAR.has(a.cls)) return;
     const [ax, ay] = SPOT[a.at], [bx, by] = SPOT[b.at], w = nums.clientWidth, h = nums.clientHeight, X = (u: Unit, x: number) => (u.side ? 100 - x : x) / 100 * w, x0 = X(a, ax), y0 = (ay - 11) / 100 * h, dx = X(b, bx) - x0, dy = (by - 11) / 100 * h - y0, s = document.createElement('i');
     s.className = `b5-shot ${a.cls}${big ? ' big' : ''}`; s.style.cssText = `left:${x0}px;top:${y0}px;rotate:${Math.atan2(dy, dx)}rad`; root.querySelector('.b5-field')!.appendChild(s); s.animate([{ translate: '0 0' }, { translate: `${dx}px ${dy}px` }], { duration: 170, easing: 'ease-in' }).finished.catch(() => {}).then(() => s.remove()); };
   let rang = 0; const ring = (c: Parameters<typeof sfx>[0], pan: number, k = 1) => { const n = performance.now(); if (n - rang < 70) return; rang = n; sfx(c, { pan, k }); };
   const show = (l: Ev[]) => { for (const e of l) {
-    if (e.k === 'hit') { const a = f.units[e.from], b = f.units[e.to], pan = b.side ? 0.4 : -0.4; reach(a, b, !!e.big); ring(e.big ? 'crit' : swingOf(a.cls), pan, e.big ? 1 : 0.5); setTimeout(() => { move(figs[e.to], 'hurt', 260); float(b, e.n.toLocaleString('en'), e.big ? 'big' : b.side ? 'dmg' : 'took'); }, still || !FAR.has(a.cls) ? 90 : 170); }
+    if (e.k === 'hit') { const a = f.units[e.from], b = f.units[e.to], pan = b.side ? 0.4 : -0.4; reach(a, b, !!e.big); ring(e.big ? 'crit' : swingOf(a.cls), pan, e.big ? 1 : 0.5); setTimeout(() => { move(figs[e.to], 'hurt', 260); float(b, e.n.toLocaleString('en'), e.big ? 'big' : b.side ? 'dmg' : 'took', e.n); }, still || !FAR.has(a.cls) ? 90 : 170); }
     else if (e.k === 'dodge') float(f.units[e.to], 'Missed', 'miss'); else if (e.k === 'heal') float(f.units[e.to], `+${e.n.toLocaleString('en')}`, 'heal');
     else if (e.k === 'down') { figs[e.to].classList.add('down'); sfx('fallen', { pan: f.units[e.to].side ? 0.4 : -0.4, k: 0.6, rate: 1.15 }); }
     else { const u = f.units[e.from], p = POWER5[u.cls]; move(figs[e.from], 'cast', 620); for (const t of e.to) move(figs[t], f.units[t].side === u.side ? 'bless' : 'curse', 620); if (!still) move(root, 'quake', 300); say.innerHTML = `<b class="${u.side ? 'foe' : 'me'}">${esc(shortName(u.name))}: ${p.name}</b>`; }
@@ -67,7 +72,7 @@ export function battle5(us: Entry[], them: Squad, o: { giveUp: string }): Promis
   };
   return new Promise(done => {
     let raf = 0, last = 0, acc = 0;
-    const end = (won: boolean, left = false) => { if (over) return; over = true; cancelAnimationFrame(raf); removeEventListener('keydown', key, true); document.removeEventListener('visibilitychange', seen); draw(); root.classList.add('done', won ? 'won' : 'lost'); sfx(won ? 'win' : 'fallen'); if (!left) say.textContent = won ? 'The ring is yours.' : 'The ring is theirs.';
+    const end = (won: boolean, left = false) => { if (over) return; over = true; cancelAnimationFrame(raf); removeEventListener('keydown', key, true); document.removeEventListener('visibilitychange', seen); o.over(won, left); draw(); root.classList.add('done', won ? 'won' : 'lost'); sfx(won ? 'win' : 'fallen'); if (!left) say.textContent = won ? 'The ring is yours.' : 'The ring is theirs.';
       setTimeout(() => { G.closeModal(m); play('raids'); done({ won, seconds: Math.round(f.t), left }); }, left ? 0 : still ? 700 : 1300); };
     const tick = (now: number) => { raf = requestAnimationFrame(tick); const dt = Math.min(0.25, (now - (last || now)) / 1000); last = now; if (paused || over) return; acc += dt * (fast ? 2 : 1);
       while (acc >= STEP) { acc -= STEP; show(step(f, STEP)); if (f.won >= 0) break; } draw(); if (f.won >= 0) end(f.won === 0); };

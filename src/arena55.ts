@@ -108,9 +108,10 @@ function rivalSheet(q: Rival, s: Squad, dep: ArenaDeps) {
     <button class="btn big" data-act="duel">Practice duel</button><p class="ar-note">One against one, with your own hands. It pays nothing and costs nothing.</p></div>`, m => { m.querySelector<HTMLButtonElement>('[data-act="duel"]')!.onclick = () => { sfx('tap'); close(); setTimeout(() => dep.duel(q), 260); }; });
 }
 async function fight(r: Squad, dep: ArenaDeps) {
-  const us: Entry[] = entries(), paid = counts(); track('duel_started', { heroes: us.length, m: r.m, paid }); duelBegins(r, paid, arenaState());
-  const out = await battle5(us, r, { giveUp: giveUpText(r.m) }); if (out.won) dep.won(paid);
-  fightResult(r, out.won, out.seconds, dep, out.left);
+  const us: Entry[] = entries(); if (!us.length) return; const paid = counts(); track('duel_started', { heroes: us.length, m: r.m, paid }); duelBegins(r, paid, arenaState());
+  let sum: Outcome | null = null; // booked at the last blow, so closing the page during the end of the picture changes nothing
+  const out = await battle5(us, r, { giveUp: giveUpText(r.m), over: (won, left) => { sum = outcome(r, won, left); if (won) dep.won(paid); } });
+  track('duel_finished', { won: out.won, rival: r.name, seconds: out.seconds, counted: sum!.paid }); fightResult(out.won, sum!, dep, out.left);
 }
 
 // ---------- the shop ----------
@@ -215,11 +216,16 @@ export function giveUpText(m: number) {
   const lost = Math.min(duelState().renown, lossOf(m)); return lost ? `Giving up uses this fight, takes ${lost} renown and pays no Laurels. If you fight on and lose, you still get ${LOSS_PAY} Laurels.` : `Giving up uses this fight and pays no Laurels. If you fight on and lose, you still get ${LOSS_PAY} Laurels.`;
 }
 /** Books the result and shows it. The medal of this fight turns over: the one motion of the arena. */
-function fightResult(r: Squad, won: boolean, seconds: number, dep: ArenaDeps, gaveUp = false) {
-  const S = G.S, was = rankOf(duelState().renown), x = book(r, won, gaveUp), { a, d } = x; duelEnds();
-  const gifts: number[] = []; { const i = rankOf(Math.max(d.best, d.renown)).i; for (let k = (d.paid ?? 0) + 1; k <= i; k++) { const p = RANK_PAY[k]; S.gold += p.gold ?? 0; S.dust = (S.dust ?? 0) + (p.dust ?? 0); S.bkeys = (S.bkeys ?? 0) + (p.keys ?? 0); d.paid = k; gifts.push(k); } }
-  d.best = Math.max(d.best, d.renown); G.save(); track('duel_finished', { won, rival: r.name, seconds, counted: x.paid });
-  const now = rankOf(d.renown), up = now.i > was.i, left = FIGHTS - a.fights, me = five()[0]; if (won && me) note('duel', me, up ? { rank: now.name } : { rival: r.name });
+type Outcome = ReturnType<typeof outcome>;
+/** Everything a decided fight changes in the save: pay, renown and the gifts of a new rank. */
+function outcome(r: Squad, won: boolean, gaveUp: boolean) {
+  const S = G.S, was = rankOf(duelState().renown), x = book(r, won, gaveUp), { d } = x; duelEnds();
+  const gifts: number[] = [], i = rankOf(Math.max(d.best, d.renown)).i; for (let k = (d.paid ?? 0) + 1; k <= i; k++) { const p = RANK_PAY[k]; S.gold += p.gold ?? 0; S.dust = (S.dust ?? 0) + (p.dust ?? 0); S.bkeys = (S.bkeys ?? 0) + (p.keys ?? 0); d.paid = k; gifts.push(k); }
+  d.best = Math.max(d.best, d.renown); const now = rankOf(d.renown), up = now.i > was.i, me = five()[0]; if (won && me) note('duel', me, up ? { rank: now.name } : { rival: r.name });
+  G.save(); return { ...x, gifts, now, up };
+}
+function fightResult(won: boolean, x: Outcome, dep: ArenaDeps, gaveUp = false) {
+  const { a, d, gifts, now, up } = x, left = FIGHTS - a.fights;
   const m = G.modal(`<div class="panel holdres ar-res ${won ? 'won' : 'lost'}"><h2 class="${won ? 'best' : ''}">${won ? 'Your squad holds the ring' : 'They hold the ring'}</h2>
     ${x.paid ? `${x.today ? medals(a, a.fights - 1) : ''}${gaveUp ? '<p class="ar-line">You gave up, so this fight pays no Laurels.</p>' : `<p class="ar-got">${laurel(44)}<b>+${x.pay + x.bonus}</b><span>${x.pay + x.bonus === 1 ? 'Laurel' : 'Laurels'}</span></p>`}
     ${x.bonus ? `<p class="ar-line">${x.bonus} of them for your third win today.</p>` : ''}

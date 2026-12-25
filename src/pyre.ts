@@ -1,6 +1,7 @@
 // v52: the Pyre. One photographed hall: the heir stands on the dais, five bowls wait behind for flames, the heroes to
 // burn are picked below. The one big moment is the burning itself: each face breaks into embers of its own colours,
 // they fly into the heir, and the next bowl takes fire. The rules are in flames.ts.
+import { isMarshal } from './five59';
 import { gaveWord } from './tale';
 import { G, type CHero } from './ctx';
 import { HEROES, shortName, TIER, TIER_COLOR } from './data';
@@ -109,6 +110,7 @@ export function openPyre(heirId?: string) {
       : next ? `<p class="py-n">Nobody here can burn. Your three strongest are safe${oath ? `, and so ${oath === 1 ? 'is the one' : `are the ${oath}`} under oath` : ''}. New heroes come out of the Hero chest.</p>` : ''}
       ${fee ? `<p class="py-n py-fee${poor ? ' no' : ''}">${poor ? `A fire this rare also takes ${fee} Minisol, and you have ${num(glassBalance())}. Tap the button to see how to get more.` : `A fire this rare also takes ${fee} Minisol. You have ${num(glassBalance())}.`}</p>` : ''}
       ${next ? `<div class="py-act">${pool.length ? `<button class="btn big ${mine.length ? 'primary' : ''}" data-burn ${mine.length ? '' : 'disabled'}>${mine.length ? `Burn ${mine.length === 1 ? shortName(mine[0].name) : `${mine.length} heroes`} for ${add} fire${fee ? chips({ glass: fee }, { glass: glassBalance() }) : ''}` : 'Pick who burns'}</button>` : '<button class="btn primary big" data-temple>Go to the Temple</button>'}</div>
+      ${mine.some(h => isMarshal(h.id)) ? '<p class="py-ash now">A Marshal of your squad is among them.</p>' : ''}
       <p class="py-ash ${mine.length ? 'now' : ''}">${mine.length ? `Gone for good. ${numbered ? `${numbered === 1 ? 'One number' : `${numbered} numbers`} of the ${num(POOL_ALL)} ${numbered === 1 ? 'goes' : 'go'} quiet for ever.` : `${mine.length === 1 ? 'This hero has' : 'They have'} no number, so the ${num(POOL_ALL)} stay as they are.`} Gear and half of their training stay.` : ashNumbers() ? `You have let ${num(ashNumbers())} of the ${num(POOL_ALL)} go quiet. No chest will ever bring ${ashNumbers() === 1 ? 'that one' : 'them'} back.` : 'Each number is one beat of the night the capital fell. Here a beat goes quiet, and whoever stands on the dais carries its fire.'}</p>` : `<div class="py-act">${flamesOf(heir) >= FLAMES ? '<button class="btn primary big" data-plate>Show this hero</button>' : `<button class="btn primary big" data-raise>Raise ${name}</button>`}</div>`}`;
     panel.querySelector<HTMLButtonElement>('[data-plate]')?.addEventListener('click', () => void import('./plate53').then(x => x.savePlate(heir)));
     panel.querySelector<HTMLButtonElement>('[data-raise]')?.addEventListener('click', () => { const id = heir.id; close(); setTimeout(() => { dispatchEvent(new CustomEvent('rf-hero', { detail: id })); setTimeout(() => document.querySelector('.sh16-hero .rz')?.scrollIntoView({ block: 'center' }), 60); }, 240); });

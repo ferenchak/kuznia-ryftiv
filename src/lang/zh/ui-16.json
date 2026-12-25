@@ -40,5 +40,18 @@
  "A place in front": "前排席位",
  "A place behind": "后排席位",
  "{0} stand with {1} now.": "{0} 现在追随 {1}。",
- "The barracks of {0} is at level {1}.": "{0} 的兵营升到 {1} 级。"
+ "The barracks of {0} is at level {1}.": "{0} 的兵营升到 {1} 级。",
+ "Win a fight in the arena": "在竞技场赢一场",
+ ", one of your five Marshals": "，你的五位元帅之一",
+ "Build to get {0} power and this: {1}": "建造后获得 {0} 战力，以及：{1}",
+ "A Marshal of your squad is among them.": "其中有你小队的一位元帅。",
+ "How do arena fights work?": "竞技场战斗怎么进行？",
+ "Each base level brings a gift and a key. Squad power is the sum of your five Marshals.": "基地每升一级都会带来一份礼物和一把钥匙。小队战力是五位元帅战力之和。",
+ "In the arena your five Marshals fight a rival squad of five. The two in front take the blows first, and a tap on a lit portrait lets its power go. For now the game leads the rivals. Pick one of three, win renown, and climb six ranks, each with a gift. Five fights a day count, and each of them pays Laurels, more for a win. After that you can still fight for practice.": "在竞技场中，你的五位元帅对战一支五人对手小队。前排两位先承受攻击，点击亮起的头像即可释放其能力。目前对手由游戏操控。从三支小队中选一支，赢取声望，登上六个等级，每级都有礼物。每天有五场计入成绩，每场都会获得桂冠，获胜更多。之后仍可进行练习战。",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals, away": "{0} {1} {2}，{4}的第 {3} 号，等级 {5}，战力 {6}，你的五位元帅之一，外出中",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals, listed": "{0} {1} {2}，{4}的第 {3} 号，等级 {5}，战力 {6}，你的五位元帅之一，出售中",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals": "{0} {1} {2}，{4}的第 {3} 号，等级 {5}，战力 {6}，你的五位元帅之一",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals, away": "{0} {1} {2}，等级 {3}，战力 {4}，你的五位元帅之一，外出中",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals, listed": "{0} {1} {2}，等级 {3}，战力 {4}，你的五位元帅之一，出售中",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals": "{0} {1} {2}，等级 {3}，战力 {4}，你的五位元帅之一"
 }

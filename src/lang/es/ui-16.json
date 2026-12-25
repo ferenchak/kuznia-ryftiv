@@ -40,5 +40,18 @@
  "A place in front": "Un puesto delante",
  "A place behind": "Un puesto detrás",
  "{0} stand with {1} now.": "{0}: ahora junto a {1}.",
- "The barracks of {0} is at level {1}.": "El cuartel de {0} está en el nivel {1}."
+ "The barracks of {0} is at level {1}.": "El cuartel de {0} está en el nivel {1}.",
+ "Win a fight in the arena": "Gana un combate en la arena",
+ ", one of your five Marshals": ", uno de tus cinco Mariscales",
+ "Build to get {0} power and this: {1}": "Constrúyelo para obtener {0} de poder y esto: {1}",
+ "A Marshal of your squad is among them.": "Entre ellos hay un Mariscal de tu escuadrón.",
+ "How do arena fights work?": "¿Cómo funcionan los combates de la arena?",
+ "Each base level brings a gift and a key. Squad power is the sum of your five Marshals.": "Cada nivel de la base trae un regalo y una llave. El poder del escuadrón es la suma de tus cinco Mariscales.",
+ "In the arena your five Marshals fight a rival squad of five. The two in front take the blows first, and a tap on a lit portrait lets its power go. For now the game leads the rivals. Pick one of three, win renown, and climb six ranks, each with a gift. Five fights a day count, and each of them pays Laurels, more for a win. After that you can still fight for practice.": "En la arena, tus cinco Mariscales luchan contra un escuadrón rival de cinco. Los dos de delante reciben los primeros golpes, y tocar un retrato encendido libera su poder. Por ahora el juego dirige a los rivales. Elige uno de tres, gana renombre y sube seis rangos, cada uno con un regalo. Cuentan cinco combates al día y cada uno da Laureles, más si ganas. Después puedes seguir luchando para practicar.",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals, away": "{2}, {1} {0}, número {3} de la rareza {4}, nivel {5}, poder {6}, uno de tus cinco Mariscales, fuera",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals, listed": "{2}, {1} {0}, número {3} de la rareza {4}, nivel {5}, poder {6}, uno de tus cinco Mariscales, en venta",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals": "{2}, {1} {0}, número {3} de la rareza {4}, nivel {5}, poder {6}, uno de tus cinco Mariscales",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals, away": "{2}, {1} {0}, nivel {3}, poder {4}, uno de tus cinco Mariscales, fuera",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals, listed": "{2}, {1} {0}, nivel {3}, poder {4}, uno de tus cinco Mariscales, en venta",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals": "{2}, {1} {0}, nivel {3}, poder {4}, uno de tus cinco Mariscales"
 }

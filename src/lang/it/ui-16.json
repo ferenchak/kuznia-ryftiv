@@ -40,5 +40,18 @@
  "A place in front": "Un posto davanti",
  "A place behind": "Un posto dietro",
  "{0} stand with {1} now.": "{0}: ora al fianco di {1}.",
- "The barracks of {0} is at level {1}.": "La caserma di {0} è al livello {1}."
+ "The barracks of {0} is at level {1}.": "La caserma di {0} è al livello {1}.",
+ "Win a fight in the arena": "Vinci uno scontro nell'arena",
+ ", one of your five Marshals": ", uno dei tuoi cinque Marescialli",
+ "Build to get {0} power and this: {1}": "Costruisci per avere {0} di potenza e questo: {1}",
+ "A Marshal of your squad is among them.": "Tra loro c'è un Maresciallo della tua squadra.",
+ "How do arena fights work?": "Come funzionano gli scontri nell'arena?",
+ "Each base level brings a gift and a key. Squad power is the sum of your five Marshals.": "Ogni livello della base porta un dono e una chiave. La potenza della squadra è la somma dei tuoi cinque Marescialli.",
+ "In the arena your five Marshals fight a rival squad of five. The two in front take the blows first, and a tap on a lit portrait lets its power go. For now the game leads the rivals. Pick one of three, win renown, and climb six ranks, each with a gift. Five fights a day count, and each of them pays Laurels, more for a win. After that you can still fight for practice.": "Nell'arena i tuoi cinque Marescialli affrontano una squadra rivale di cinque. I due davanti prendono i primi colpi, e toccare un ritratto acceso libera il suo potere. Per ora i rivali sono guidati dal gioco. Scegline uno su tre, ottieni fama e sali sei ranghi, ognuno con un dono. Contano cinque scontri al giorno, e ognuno paga Allori, di più se vinci. Dopo puoi ancora combattere per allenarti.",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals, away": "{0} {1} {2}, numero {3} su {4}, livello {5}, potenza {6}, uno dei tuoi cinque Marescialli, via",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals, listed": "{0} {1} {2}, numero {3} su {4}, livello {5}, potenza {6}, uno dei tuoi cinque Marescialli, in vendita",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals": "{0} {1} {2}, numero {3} su {4}, livello {5}, potenza {6}, uno dei tuoi cinque Marescialli",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals, away": "{0} {1} {2}, livello {3}, potenza {4}, uno dei tuoi cinque Marescialli, via",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals, listed": "{0} {1} {2}, livello {3}, potenza {4}, uno dei tuoi cinque Marescialli, in vendita",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals": "{0} {1} {2}, livello {3}, potenza {4}, uno dei tuoi cinque Marescialli"
 }

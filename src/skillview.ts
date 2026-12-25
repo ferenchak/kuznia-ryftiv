@@ -1,6 +1,7 @@
 // v42: how a hero's rarity and skills are shown. The ladder on the hero card (six skills, one more with each rarity),
 // the block that raises a hero to the next rarity, the one-line version for the run sheet, and the page that says what
 // rarity is for. The list and the numbers are in skills.ts.
+import { guardBack } from './five59';
 import { G, type CHero } from './ctx';
 import { POWERS, shortName, TIER, TIER_COLOR, type HeroClass, type Power, type Tier } from './data';
 import { closeBtn, pipsHTML, sheet } from './grid';
@@ -43,7 +44,7 @@ export function skillLine(h: CHero) {
 /** Who is never offered to the Pyre: the three strongest, whoever ran last, and, unless the player asks by hand, whoever keeps a post. */
 export const keepers = (posts = true) => { const keep = new Set(G.top3().map(x => x.id)); keep.add(String((G.S as unknown as { hold?: { last?: string } }).hold?.last ?? '')); if (posts) for (const id of postHolders()) keep.add(id); return keep; };
 /** Half of what their levels cost comes back; levels a bought hero came with were not paid for here. */
-export const refundOf = (ms: CHero[]) => ms.reduce((a, m) => { for (let l = m.lvl0 ?? 1; l < (m.lvl ?? 1); l++) { const c = G.lvlCost({ ...m, lvl: l }); a.gold += c.gold / 2; a.dust += c.dust / 2; } return a; }, { gold: 0, dust: 0 });
+export const refundOf = (ms: CHero[]) => ms.reduce((a, m) => { for (let l = m.lvl0 ?? 1; l < (m.lvl ?? 1); l++) { const c = G.lvlCost({ ...m, lvl: l }); a.gold += c.gold / 2; a.dust += c.dust / 2; } const g = guardBack(m); a.gold += g.gold; a.dust += g.dust; return a; }, { gold: 0, dust: 0 });
 const gainOf = (h: CHero) => { const to = h.rarity + 1; return TIER_POW[to] - TIER_POW[h.rarity] + RAISE_BASE + (G.growOf({ rarity: to }) - G.growOf(h)) * ((h.lvl ?? 1) - 1); };
 /** What the next rarity asks of this hero, and what is done. Null for a Legendary one and for a hired blade. */
 export function roadTo(h: CHero) {

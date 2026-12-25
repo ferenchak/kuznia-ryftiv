@@ -40,5 +40,18 @@
  "A place in front": "Miejsce z przodu",
  "A place behind": "Miejsce z tyłu",
  "{0} stand with {1} now.": "{0}: teraz u boku {1}.",
- "The barracks of {0} is at level {1}.": "Koszary, {0}: poziom {1}."
+ "The barracks of {0} is at level {1}.": "Koszary, {0}: poziom {1}.",
+ "Win a fight in the arena": "Wygraj walkę na arenie",
+ ", one of your five Marshals": ", jeden z twoich pięciu Marszałków",
+ "Build to get {0} power and this: {1}": "Zbuduj, aby zyskać {0} mocy i to: {1}",
+ "A Marshal of your squad is among them.": "Jest wśród nich Marszałek z twojej drużyny.",
+ "How do arena fights work?": "Jak działają walki na arenie?",
+ "Each base level brings a gift and a key. Squad power is the sum of your five Marshals.": "Każdy poziom bazy daje prezent i klucz. Moc drużyny to suma mocy twoich pięciu Marszałków.",
+ "In the arena your five Marshals fight a rival squad of five. The two in front take the blows first, and a tap on a lit portrait lets its power go. For now the game leads the rivals. Pick one of three, win renown, and climb six ranks, each with a gift. Five fights a day count, and each of them pays Laurels, more for a win. After that you can still fight for practice.": "Na arenie twoich pięciu Marszałków walczy z drużyną rywala, też z pięciu. Dwaj z przodu pierwsi przyjmują ciosy, a dotknięcie podświetlonego portretu uwalnia jego moc. Na razie rywalami kieruje gra. Wybierz jednego z trzech, zdobywaj sławę i wspinaj się po sześciu rangach, każda z prezentem. Liczy się pięć walk dziennie i każda daje Wawrzyny, wygrana więcej. Potem możesz dalej walczyć dla treningu.",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals, away": "{0} {1} {2}, numer {3} z {4}, poziom {5}, moc {6}, jeden z twoich pięciu Marszałków, poza domem",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals, listed": "{0} {1} {2}, numer {3} z {4}, poziom {5}, moc {6}, jeden z twoich pięciu Marszałków, na sprzedaż",
+ "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, one of your five Marshals": "{0} {1} {2}, numer {3} z {4}, poziom {5}, moc {6}, jeden z twoich pięciu Marszałków",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals, away": "{0} {1} {2}, poziom {3}, moc {4}, jeden z twoich pięciu Marszałków, poza domem",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals, listed": "{0} {1} {2}, poziom {3}, moc {4}, jeden z twoich pięciu Marszałków, na sprzedaż",
+ "{0} {1} {2}, level {3}, power {4}, one of your five Marshals": "{0} {1} {2}, poziom {3}, moc {4}, jeden z twoich pięciu Marszałków"
 }
