@@ -152,6 +152,10 @@ export const CHAPTERS: Chapter[] = [
     'Seven years ago the sky over the Marches split like river ice in spring. No thunder. Just cold teal light, and a silence in which you could hear iron falling.',
     'The fragments that fell that night were named rift ore. It never rusts, holds heat for weeks, and if you strike it right, it remembers who forged it.',
     'Where the big shards landed, smaller rifts opened across the Marches, each with its own ore and its own guardian. The towns that survived live off them. Squads raid the rifts, forges burn all night, and the Guild writes every new alloy in its Book, with the name of whoever made it first.' ] },
+  { id: 'charge', title: 'The charge', unlock: 'come back from your first run', text: [
+    'When the sky broke, the Marches broke with it. Roads fell into the Rift, and every valley, mill and monastery was left alone with a hole in the ground beside it.',
+    'Orindel laid a map on the anvil, cut into pieces. "This was one country," he said. "Clear the rifts between the lands, and the pieces will hold to each other again. That is your charge, commander. You will have five Marshals for it, and never a sixth."',
+    'Each Marshal speaks for a land that was home once, and brings what it taught them. Where your five have stood, a road opens. When enough lands are joined, they will need one great Centre again.' ] },
   { id: 'edge', title: 'The Rift under the town', unlock: 'clear your first ten rooms', text: [
     'The Crack is in the sky. The Rift is its shadow on the ground: a hole where the old capital stood.',
     'The capital went down floor by floor, and each floor kept something: a nave, a foundry, its saints.',
@@ -257,7 +261,7 @@ export const FAQ: [string, string][] = [
   ['What is Riftforge?', 'A forge-and-delve game under a cracked sky. Take a hero down the Rift, bring back ore, forge gear and grow your town. Whoever forges a recipe first is written into the Book. In this prototype the Book lives in your browser; at launch first forgers are recorded on-chain.'],
   ['What is the Rift?', 'The Crack is the wound in the sky. The Rift is the hole beneath it, where the old capital fell. Each floor is one layer of that city.'],
   ['What is Minisol?', 'Little suns: beads of the Crack\'s first light, cooled to violet glass. They are spent on upgrades and on the rarest fires: buildings, heroes past the Hall, the last levels of gear, a Legendary piece, the fifth flame. Win them in the guild season, from the stars you hold, floor chests and gifts. The Market gives at most 500 a week to one guild, for gold or for devnet SOL. Bound to you, never sold.'],
-  ['What do guilds fight for?', 'Six stars. Each week the guilds fight over one: rooms, guardians, Endless waves and duels bring light. The first three guilds hang banners, three banners take the star, and a star you hold pays every day. Hold all six and the galaxy is yours. The game leads the other guilds for now.'],
+  ['What do guilds fight for?', 'Six stars. Each week the guilds fight over one: rooms, guardians, minutes in Survival and arena wins bring light. The first three guilds hang banners, three banners take the star, and a star you hold pays every day. Hold all six and the galaxy is yours. The game leads the other guilds for now.'],
   ['How much does it cost?', 'Playing is free. Beaten guardians leave chests, and keys come with every base level, the daily tasks and deep runs. At launch you can also buy Hero chests: 1 SOL each, at most 10 per wallet.'],
   ['What is gold for?', 'Gold is the game\'s own currency. You earn it on raids, from guardians, daily gifts and sales, and spend it on training, blades for hire and road events. Gold is never paid out in SOL.'],
   ['What are heroes for?', 'Heroes open the way down. You take one into the Rift, and every floor asks for a power: 10 on the first, 75 on the fifth, 250 on the tenth. A weaker hero may still try, but foes there are tougher and hit much harder. Raise your hero with levels, upgrades, relics and weapons. Every hero has a superpower of their own, and they use it in the Rift and in duels. Each hero carries a weapon of their own class, and the ones you find stay in that hero\'s collection.'],
@@ -384,4 +388,4 @@ export const POWERS: Record<string, Power> = {
 };
 
 /** What people call a hero: the first name, or both words where the first is only a title (Old Vixen, Mother Eos). */
-export const shortName = (n: string) => { const w = n.split(',')[0].split(' '); return /^(Old|Mother|Little)$/.test(w[0]) ? w.slice(0, 2).join(' ') : w[0]; };
+export const shortName = (n: string) => { const w = n.split(',')[0].split(' '); return /^(Old|Mother|Little|Sister)$/.test(w[0]) ? w.slice(0, 2).join(' ') : w[0]; };

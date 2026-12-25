@@ -15,6 +15,7 @@
 .story-play .sp-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .story-play .sp-bar { display: flex; align-items: center; gap: 12px; }
 .story-play .iconbtn { flex: none; width: 46px; height: 46px; min-width: 46px; border-radius: 12px; display: grid; place-items: center; padding: 0; background: #141b2de6; border: 1px solid #c9a15a77; color: #f3ead8; box-shadow: none; cursor: pointer; }
+.story-play .iconbtn[hidden] { display: none; }
 .story-play .iconbtn:hover { border-color: #e2bd73; }
 .story-play .sp-segs { flex: 1; min-width: 0; display: flex; gap: 6px; }
 .story-play .sp-seg { flex: 1; height: 44px; padding: 0; border: 0; background: none; display: grid; align-items: center; position: relative; cursor: pointer; } .story-play span.sp-seg { cursor: default; }

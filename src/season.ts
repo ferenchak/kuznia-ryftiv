@@ -20,7 +20,7 @@ export const WEEK_STOCK = 500;
 export const TAKE = 3;
 /** The floor whose guardian must fall before a guild may raise its banner. */
 export const SEASON_FLOOR = 3;
-export const LIGHT = { room: 1, guardian: 6, wave: 1, duel: 12 };
+export const LIGHT = { room: 1, guardian: 6, /** a minute held in Survival */ wave: 3, duel: 12 };
 export interface Prize { glass: number; hero?: number; chests?: number; banners: number }
 export const PRIZES: { upTo: number; say: string; p: Prize }[] = [
   { upTo: 1, say: '1st', p: { glass: 120, hero: 1, chests: 2, banners: 3 } }, { upTo: 2, say: '2nd', p: { glass: 80, hero: 1, banners: 2 } },

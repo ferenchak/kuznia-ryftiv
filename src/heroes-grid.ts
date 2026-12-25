@@ -13,6 +13,8 @@ import { sfx } from './sound';
 import { keySheet } from './vaulthall';
 import { faceImg } from './avatars';
 import { track } from './analytics';
+import { ROLE, type Role } from './clash5';
+import { roleLine, ROLES } from './roles60';
 import { bindFilters, chipsHTML, classMark, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 import { inventoryView, bindInventory, invFilter, mergeMates } from './inventory';
 import { itemPower } from './upgrades';
@@ -25,6 +27,7 @@ import { flameRow, openPyre, pyrePictures } from './pyre';
 import { keepPicture } from './rooms47';
 import { speak } from './voices';
 import { castHTML, lookCss, paintCasts } from './cast';
+import { landHTML } from './marshals60';
 import { sealSVG } from './seal';
 import { bindSeal, bindTen, fullName, hall53, numberHTML, personHTML, tenHTML } from './ten';
 import { flamesOf } from './flames';
@@ -97,7 +100,7 @@ function gearSide() {
 const giftMark = (id: keyof typeof GIFTS) => `<img class="lg44-m" src="/img/v44/lg-${id}.webp?v=1" alt="" width="30" height="30" loading="lazy">`;
 function heroesSide() {
   const S = G.S, mine = new Set(five().map(h => h.id));
-  const owned = S.heroes.filter(h => (!F.tiers.size || F.tiers.has(String(h.rarity))) && (F.cls === 'all' || h.cls === F.cls));
+  const owned = S.heroes.filter(h => (!F.tiers.size || F.tiers.has(String(h.rarity))) && (F.cls === 'all' || h.cls === F.cls || ROLE[h.cls] === F.cls));
   owned.sort(F.sort === 'tier' ? (a, b) => b.rarity - a.rarity || G.heroPower(b) - G.heroPower(a) : F.sort === 'level' ? (a, b) => (b.lvl ?? 1) - (a.lvl ?? 1) : F.sort === 'name' ? (a, b) => a.name.localeCompare(b.name) : (a, b) => G.heroPower(b) - G.heroPower(a));
   const have = new Set(S.heroes.map(h => h.hid));
   const missing = F.show === 'ten' ? HEROES.filter(d => !have.has(d.id)) : [];
@@ -112,7 +115,7 @@ function heroesSide() {
       fact: G.onExped(h.id) ? 'Away' : postLine(h.id) ? 'On post' : h.hire ? 'For hire' : `Lv ${h.lvl ?? 1}`,
       mark: `${classMark(h.cls, CLASSES[h.cls].name, mine.has(h.id))}<span class="g17-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
   ];
-  const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
+  const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(ROLES) as Role[]).map(r => [r, `${ROLES[r].name} heroes`] as [string, string]), ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
   const tierOpts = TIER.map((t, i) => [String(i), t, TIER_COLOR[i]] as [string, string, string]).filter(([v]) => S.heroes.some(h => String(h.rarity) === v));
   void tierOpts; void cls; // they live in the filter sheet (heroFilters)
   const nf = nHeroFilters();
@@ -130,9 +133,9 @@ const nHeroFilters = () => F.tiers.size + (F.cls !== 'all' ? 1 : 0) + (F.sort !=
 function heroFilters() {
   sheet('mkf', () => {
     const S = G.S;
-    const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
+    const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(ROLES) as Role[]).map(r => [r, `${ROLES[r].name} heroes`] as [string, string]), ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
     const tierOpts = TIER.map((t, i) => [String(i), t, TIER_COLOR[i]] as [string, string, string]).filter(([v]) => S.heroes.some(h => String(h.rarity) === v));
-    const n = S.heroes.filter(h => (!F.tiers.size || F.tiers.has(String(h.rarity))) && (F.cls === 'all' || h.cls === F.cls)).length;
+    const n = S.heroes.filter(h => (!F.tiers.size || F.tiers.has(String(h.rarity))) && (F.cls === 'all' || h.cls === F.cls || ROLE[h.cls] === F.cls)).length;
     return `${closeBtn()}<div class="sh16-body mkf"><h2>Filters</h2>
       <fieldset><legend>Rarity</legend>${chipsHTML('ht', tierOpts, F.tiers, 'Rarity')}</fieldset>
       <div class="mkf-two"><fieldset><legend>Class</legend>${selectHTML('h-cls', cls, F.cls, 'Class')}</fieldset>
@@ -154,6 +157,8 @@ function levelsFor(h: CHero) {
   while (l + n < G.lvlCap()) { const c = G.lvlCost({ ...h, lvl: l + n }); if (gold + c.gold > G.S.gold || dust + c.dust > (G.S.dust ?? 0)) break; gold += c.gold; dust += c.dust; n++; }
   return { n, gold, dust };
 }
+/** v60: the 3D figures were made after the older pictures and look like other people. The button comes back with new models. */
+const SEEN3D = false;
 function heroCard(h: CHero) {
   const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid), l = h.lvl ?? 1, cap = G.lvlCap(), cost = G.lvlCost(h);
   const ok = S.gold >= cost.gold && (S.dust ?? 0) >= cost.dust, sq = isMarshal(h.id), away = G.onExped(h.id);
@@ -161,7 +166,7 @@ function heroCard(h: CHero) {
   const anyGear = SLOTS.some(slot => S.items.some(x => x.id === G.kit(h)[slot]));
   const gear = `<button class="hc20-kit" data-act="gear"><span class="hc20-kit-t">${anyGear ? `Gear` : 'No gear'}<b>${anyGear ? 'Change' : 'Equip gear'}</b></span><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit(h)[slot]);
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
-  const model = G.heroModel(h);
+  const model = h.hid && SEEN3D ? G.heroModel(h) : undefined;
   return `${closeBtn()}<div class="hc16 hc53" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color};--li:${lookCss(h).light}">
     <div class="hc16-col"><div class="hc16-stage m3d t${h.rarity}">${hall53(flamesOf(h), h.rarity)}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${castHTML(h, 'big', 'hc16-art', h.name)}
       ${model ? `<button class="hc16-3d" data-act="3d" aria-label="View in 3D">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}<span>View in 3D</span></button>` : ''}
@@ -170,6 +175,8 @@ function heroCard(h: CHero) {
     <div class="hc16-info"><h2>${esc(fullName(h))}</h2>
       ${h.born ? numberHTML(h.born.t, h.born.n, 56) + personHTML(h.born.t, h.born.n) : ''}
       <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b> ${kinClass(h.hid, c.name).toLowerCase()}, power <b>${G.heroPower(h)}</b>${sq ? ', one of your five Marshals' : ''}${away ? ', away now' : ''}</p>
+      ${roleLine(h.cls)}
+      ${landHTML(h.hid, def?.line)}
       <div class="hc16-lv"><span>Level <b>${l}</b> of ${Math.max(l, cap)}<small>+${G.growOf(h)} power a level</small></span>
         ${l >= cap ? `<button class="btn sm" data-act="hall">${S.bld?.hall ? 'Upgrade the Hall' : 'Build the Hall'}</button>`
           : `<button class="btn sm ${ok ? 'teal' : ''}" data-act="train" ${ok ? '' : 'disabled'}>Level up <small><i class="coin"></i>${cost.gold.toLocaleString('en')} <i class="dust"></i>${cost.dust.toLocaleString('en')}</small></button>${many && many.n > 1 ? `<button class="btn sm ghost hc-many" data-act="many">Up to ${l + many.n} <small><i class="coin"></i>${many.gold.toLocaleString('en')} <i class="dust"></i>${many.dust.toLocaleString('en')}</small></button>` : ''}`}</div>
@@ -181,7 +188,6 @@ function heroCard(h: CHero) {
       ${raiseHTML(h)}
       <div class="hc16-gear">${gear}</div>
       ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}
-      ${def ? `<p class="sh16-line">${esc(def.line)}</p>` : ''}
       <div class="hc16-acts"><button class="btn primary" data-act="run" ${away ? 'disabled' : ''}>Take into the Rift</button></div>
     </div></div>`;
 }

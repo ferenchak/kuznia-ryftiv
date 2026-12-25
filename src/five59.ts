@@ -4,13 +4,13 @@
 // This file knows the rules and the save (S.five, S.off5, hero.guard); squad59.ts draws the screen, clash5.ts fights.
 import { G, type CHero } from './ctx';
 import { bOre, type El, type HeroClass, type Rarity } from './data';
-import { GUARD, type Entry } from './clash5';
+import { GUARD, inRow, ROLE, type Entry } from './clash5';
 
 export const PLACES = 5, GUARD_MAX = 10;
 /** Power each level of a barracks adds to its Marshal. */
 export const GUARD_POWER = 2;
 const fit = (h: CHero) => !h.hire && !G.listed(h.id);
-const save5 = () => G.S as typeof G.S & { five?: string[]; off5?: string[] };
+const save5 = () => G.S as typeof G.S & { five?: string[]; off5?: string[]; /** v60: the player chose the order by hand */ ord5?: boolean };
 
 /** The Marshals in their order, one to five. A free place is taken by the strongest hero who was not sent off by hand. */
 export function five(): CHero[] {
@@ -20,7 +20,8 @@ export function five(): CHero[] {
   if (now.length < PLACES && free.length) now.push(...free.map(h => ({ id: h.id, p: G.heroPower(h) })).sort((a, b) => b.p - a.p).slice(0, PLACES - now.length).map(x => x.id));
   // the squad is never empty: when the last Marshal is gone, the strongest of those sent off comes back
   if (!now.length && off.length) { const id = all.reduce((a, b) => G.heroPower(b) > G.heroPower(a) ? b : a).id; now.push(id); off.splice(off.indexOf(id), 1); }
-  S.five = now; S.off5 = off; return now.map(id => all.find(h => h.id === id)!);
+  let l = now.map(id => all.find(h => h.id === id)!); if (!S.ord5) l = byRole(l); // until the player orders them, they stand by role
+  S.five = l.map(h => h.id); S.off5 = off; return l;
 }
 export const isMarshal = (id: string) => five().some(h => h.id === id);
 /** Puts a hero into a place. Someone already in the squad changes places; anyone else takes over from who stood there. */
@@ -29,8 +30,14 @@ export function place(id: string, at: number): boolean {
   const was = l.indexOf(id); if (was === at) return false;
   if (was >= 0) { if (at >= l.length) return false; [l[was], l[at]] = [l[at], l[was]]; }
   else if (at < l.length) { S.off5!.push(l[at]); l[at] = id; } else l.push(id);
-  S.off5 = S.off5!.filter(x => x !== id); S.five = l.slice(0, PLACES); G.save(); return true;
+  S.off5 = S.off5!.filter(x => x !== id); S.five = l.slice(0, PLACES); S.ord5 = true; G.save(); return true;
 }
+/** v60: the best order by role: tanks in front (the strongest first), then whoever is left strongest; damage dealers and supports behind. */
+const byRole = (squad: CHero[]) => { const l = squad.map(h => ({ h, p: G.heroPower(h) })).sort((a, b) => b.p - a.p), tanks = l.filter(x => ROLE[x.h.cls] === 'tank'), rest = l.filter(x => ROLE[x.h.cls] !== 'tank'), front = [...tanks.slice(0, 2), ...rest.slice(0, Math.max(0, 2 - tanks.length))]; return [...front, ...l.filter(x => !front.includes(x))].map(x => x.h); };
+const inPlace = (l: CHero[]) => l.filter((h, i) => inRow(h.cls, i)).length;
+/** Would a new order put more of them in their row? */
+export const canArrange = () => inPlace(byRole(five())) > inPlace(five());
+export function arrange(): boolean { if (!canArrange()) return false; delete save5().ord5; five(); G.save(); return true; }
 /** Sends a Marshal off: the place stays free until someone is chosen. The last one stays. */
 export function dismiss(id: string): boolean { const l = five(), S = save5(); if (l.length < 2 || !l.some(h => h.id === id)) return false; S.five = l.filter(h => h.id !== id).map(h => h.id); S.off5!.push(id); G.save(); return true; }
 export const squadPower = () => five().reduce((a, h) => a + G.heroPower(h), 0);

@@ -22,6 +22,7 @@ export interface State extends EconState {
   /** v52: heroes gone for good, and how many of them carried a pool number, by the rarity they were drawn at */ ash?: { n: number; nums: number[] };
   /** v53 (ledger.ts): the guild's own key and what the devnet record said */ seal?: { x: string; y: string; d: string }; rec?: import('./ledger').Rec;
   /** v53 (calling.ts): heroes called since then, and who answered and was not taken in yet */ called?: number; /** v57: Hero chests opened since a chest brings one hero */ called57?: number; call?: { c?: { id: string; t: Tier; ns: number[] } };
+  /** v60 (clanhall60.ts) */ clan?: import('./clanhall60').ClanState;
   /** v55 (arena55.ts): won only in the arena */ laurels?: number; /** arena seals by hero id, +1 power each */ seals?: Record<string, number>; /** today's fights and the arena shop */ ar?: import('./arena55').ArenaState;
   /** v53 (muster.ts) */ muster?: import('./muster').MusterSave;
   /** v53 (posts.ts): who keeps which building, and since when */ posts?: Partial<Record<BId, { h: string; at: number }>>;
@@ -40,7 +41,7 @@ export interface State extends EconState {
   dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;
   avatar?: string; crest?: [number, number];
   /** v51: power every hero gained from the Keep's ember */ ember?: number; /** the day a missed day was last forgiven */ graceAt?: string;
-  hold?: { /** the day of the last repeat chest */ again?: string; depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; openRun?: string; cutBack?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean; /** v43 Endless (endless.ts): the best wave ever, this week's best, the week's prizes taken */ wave?: { best: number; week: string; top: number; got: number[] } };
+  hold?: { /** the day of the last repeat chest */ again?: string; depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; openRun?: string; cutBack?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean; /** v43 Endless (endless.ts): the best wave ever, this week's best, the week's prizes taken */ /** v60 Survival, in seconds (`wave` is Endless until v59) */ surv?: { best: number; week: string; top: number; got: number[] }; wave?: { best: number; week: string; top: number; got: number[] } };
 }
 // One day of play: a login streak (gift once a day) and three small tasks that pay a Guild key.
 export interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean; /** v51: today's three, by key */ tasks?: string[]; /** the missed day before this one was forgiven */ kept?: boolean }

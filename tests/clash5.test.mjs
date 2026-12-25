@@ -21,3 +21,7 @@ test('equals are even, and power decides more the bigger it is', () => {
 test('soldiers help', () => { assert.ok(rate(400, 70, 70, { ga: 3 }).w > 0.62); });
 test('a power goes off only when it is full', () => { const r = rng(5), f = begin(team(r, 60), team(r, 60), r), out = []; assert.equal(release(f, 0, out), false); f.units[0].charge = 1; assert.equal(release(f, 0, out), true); assert.equal(out[0].k, 'power'); assert.equal(f.units[0].charge, 0); });
 test('without a tap the powers of the player wait', () => { const f = play(11, 60, 60, { auto: false }); assert.ok(f.won >= 0); assert.ok(f.units.filter(u => u.side === 0 && u.hp > 0).every(u => u.charge >= 0)); });
+test('a hero in the row of their role does more', () => {
+  const lone = cls => ({ cls, name: cls, power: 70, guard: 0 }), t = ['warden', 'smith', 'hunter', 'scout', 'medic'], rate2 = (a, b) => { let w = 0; for (let i = 1; i <= 500; i++) { const f = begin(a.map(lone), b.map(lone), rng(i * 101), true); let k = 0; while (f.won < 0 && k++ < 2000) step(f, 0.1); w += f.won === 0; } return w / 500; };
+  const right = rate2(t, [...t].reverse()), same = rate2(t, t); console.log({ right, same }); assert.ok(Math.abs(same - 0.5) < 0.08, String(same)); assert.ok(right > 0.65, String(right));
+});
