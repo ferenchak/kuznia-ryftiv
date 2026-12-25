@@ -160,7 +160,7 @@ export const talentCost = (next: number) => ({ gold: 100 * next * next, dust: 40
 function talentCheck(id: string) {
   const S = cx().S(), l = talent(id), next = l + 1, c = talentCost(next);
   if (l >= TALENT_MAX) return { ok: false, why: 'Max', next, c };
-  const why = next > cx().level() ? `Needs guild level ${next}` : S.gold < c.gold ? 'Need gold' : (S.dust ?? 0) < c.dust ? 'Need dust' : '';
+  const why = next > cx().level() ? `Needs base level ${next}` : S.gold < c.gold ? 'Need gold' : (S.dust ?? 0) < c.dust ? 'Need dust' : '';
   return { ok: !why, why, next, c };
 }
 export function buyTalent(id: string) {

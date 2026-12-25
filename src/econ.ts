@@ -62,7 +62,7 @@ export function chips(r: Reward, have?: Partial<Record<keyof Reward, number>>) {
     const short = have && (have[k] ?? 0) < n;
     return `<span class="ec-chip ${short ? 'short' : ''}" aria-label="${n} ${label}${short ? ', not enough' : ''}">${ic}<b>${fmtN(n)}</b></span>`;
   };
-  return `<span class="ec-chips">${one('gold', '<i class="coin"></i>', 'gold')}${one('dust', '<i class="dust"></i>', 'dust')}${one('energy', boltIcon(15), 'energy')}${one('glass', glassIcon(15), 'Minisol')}${one('key', svg('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>', 15), r.key === 1 ? 'Guild key' : 'Guild keys')}${one('ore', svg('<path d="M12 3l7 6-7 12-7-12z"/>', 15), 'Rare ore')}</span>`;
+  return `<span class="ec-chips">${one('gold', '<i class="coin"></i>', 'gold')}${one('dust', '<i class="dust"></i>', 'dust')}${one('energy', boltIcon(15), 'energy')}${one('glass', glassIcon(15), 'Minisol')}${one('key', svg('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>', 15), r.key === 1 ? 'Key' : 'Keys')}${one('ore', svg('<path d="M12 3l7 6-7 12-7-12z"/>', 15), 'Rare ore')}</span>`;
 }
 /** A modal sheet with a close button; Escape closes it. */
 export function sheet(cls: string, title: string, body: string) {

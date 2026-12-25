@@ -16,7 +16,7 @@ export interface Full extends World { id: string; opened: string; guilds: number
 
 // ---------- what is kept in the save ----------
 type Spot = [number, 'draw' | 'claim'];
-export interface Rec { id?: string; /** numbers the record says this guild holds */ places: Record<string, Spot>; /** the question on its way: asked again word for word after a lost answer */ nonce?: string; claims?: Record<string, string>; queue: { gone: [number, number][]; heir?: [number, number]; /** Minisol paid for each, given back when the record refuses it */ fee?: number[] }[]; head?: { i: number; hash: string }; /** the record no longer holds a line seen before */ broken?: boolean; wallet?: string | null; walletAt?: number; claimed?: { n: number; high: number } }
+export interface Rec { id?: string; /** numbers the record says this base holds */ places: Record<string, Spot>; /** the question on its way: asked again word for word after a lost answer */ nonce?: string; claims?: Record<string, string>; queue: { gone: [number, number][]; heir?: [number, number]; /** Minisol paid for each, given back when the record refuses it */ fee?: number[] }[]; head?: { i: number; hash: string }; /** the record no longer holds a line seen before */ broken?: boolean; wallet?: string | null; walletAt?: number; claimed?: { n: number; high: number } }
 const obj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
 const pair = (x: unknown): x is [number, number] => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && !!hidOf(x[0], x[1]);
 const seat = (x: { t: number; n: number }) => `${x.t}-${x.n}`;
@@ -42,7 +42,7 @@ let me: Promise<Me> | null = null;
 /** The guild's key, made at the first question that needs one. */
 const mine = () => me ??= (async () => {
   if (tabAsleep()) throw new Error(AWAY); // a key made here could never be kept
-  if (!crypto.subtle) throw new Error('This browser can not sign for your guild. Open the game over https.');
+  if (!crypto.subtle) throw new Error('This browser can not sign for your base. Open the game over https.');
   const alg = { name: 'ECDSA', namedCurve: 'P-256' }, s = S.seal;
   if (!obj(s) || ![s.x, s.y, s.d].every(v => typeof v === 'string' && /^[\w-]{43}$/.test(v))) { const j = await crypto.subtle.exportKey('jwk', (await crypto.subtle.generateKey(alg, true, ['sign'])).privateKey); S.seal = { x: j.x!, y: j.y!, d: j.d! }; save(); }
   const { x, y, d } = S.seal!, raw = new Uint8Array(65); raw[0] = 4; raw.set(un64(x), 1); raw.set(un64(y), 33);
@@ -183,10 +183,10 @@ async function agree() {
     // A first-age hero whose answer was lost is still here without a number: it takes the number, no second hero appears.
     const old = p.how === 'claim' ? S.heroes.filter(x => x.old && !x.born && x.hid === hidOf(p.t, p.n) && x.old.t === p.t && r.claims?.[x.id]) : [], own = p.nonce ? old.find(x => r.claims![x.id] === p.nonce) : old[0];
     if (own) { seatClaim(own, p); continue; }
-    const h = heroOf(p.t, p.n), c = S.call?.c; if (!seatsFree()) h.old57 = true; /* a hero who comes back never locks the guild out of its own chest */ S.heroes.push(h); back.push(shortName(h.name));
+    const h = heroOf(p.t, p.n), c = S.call?.c; if (!seatsFree()) h.old57 = true; /* a hero who comes back never locks the base out of its own chest */ S.heroes.push(h); back.push(shortName(h.name));
     if (c && c.t === p.t && c.ns.includes(p.n)) delete S.call; // the choice had reached the record, only its answer was lost
   }
-  save(); if (back.length) { G.render(); G.toast(`The record says ${back.length > 1 ? `${back.length} more heroes are` : `${back[0]} is`} yours. ${back.length > 1 ? 'They are' : 'The hero is'} back in the guild.`, 'epic'); } else if (S.heroes.some(h => h.born)) tell();
+  save(); if (back.length) { G.render(); G.toast(`The record says ${back.length > 1 ? `${back.length} more heroes are` : `${back[0]} is`} yours. ${back.length > 1 ? 'They are' : 'The hero is'} back at the base.`, 'epic'); } else if (S.heroes.some(h => h.born)) tell();
 }
 /** Once, from main.ts, before the first render. */
 export function openRecord() {

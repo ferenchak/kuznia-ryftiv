@@ -116,13 +116,13 @@ function heroesSide() {
   void tierOpts; void cls; // they live in the filter sheet (heroFilters)
   const nf = nHeroFilters();
   // One row of controls above the grid: what to show, the filter sheet (rarity, class, sort), and auto-equip.
-  return `<div class="f16 hg16-bar"><div class="f16-row">${segHTML('hshow', [['guild', 'Your guild'], ['ten', 'The ten thousand']], F.show, 'Your guild or all ten thousand')}
+  return `<div class="f16 hg16-bar"><div class="f16-row">${segHTML('hshow', [['guild', 'Your base'], ['ten', 'The ten thousand']], F.show, 'Your base or all ten thousand')}
       ${F.show === 'ten' ? '' : `<button class="mk16-fbtn ${nf ? 'on' : ''}" id="hg-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>`}
 </div></div>
-    ${F.show === 'ten' ? tenHTML() : ''}${S.heroes.length && F.show !== 'ten' ? `<div class="way52 way53"><button data-pyre><img src="/img/v52/flame.webp?v=1" alt="" width="34" height="53"><span><b>The Pyre</b><small>Burn heroes, crown one</small></span></button><button data-roll><i class="way-pl">${castHTML(G.top3()[0] ?? S.heroes[0], 'face')}</i><span><b>The roll</b><small>Your guild's standing</small></span></button></div>` : ''}
+    ${F.show === 'ten' ? tenHTML() : ''}${S.heroes.length && F.show !== 'ten' ? `<div class="way52 way53"><button data-pyre><img src="/img/v52/flame.webp?v=1" alt="" width="34" height="53"><span><b>The Pyre</b><small>Burn heroes, crown one</small></span></button><button data-roll><i class="way-pl">${castHTML(G.top3()[0] ?? S.heroes[0], 'face')}</i><span><b>The roll</b><small>Your base's standing</small></span></button></div>` : ''}
     ${F.show !== 'ten' ? gridHTML(tiles, 'Heroes', 'No hero matches these filters.') : ''}
     ${legends.length ? `<div class="hg44-h"><h3>The Legends</h3><p>${LEGENDS.length - legendsHave} of ${LEGENDS.length} still to find. They come only out of a Hero chest, and each has a gift of their own.</p><button class="btn sm" data-thirty>The thirty Legendary numbers</button></div>${gridHTML(legends.map(lockTile), 'The Legends', '')}` : ''}
-    ${rest.length ? `<div class="hg44-h"><h3>People you have not met</h3><p>${rest.length} of the forty have no number in your guild yet.</p></div>${gridHTML(rest.map(lockTile), 'Heroes still to find', '')}` : ''}`;
+    ${rest.length ? `<div class="hg44-h"><h3>People you have not met</h3><p>${rest.length} of the forty have no number at your base yet.</p></div>${gridHTML(rest.map(lockTile), 'Heroes still to find', '')}` : ''}`;
 }
 
 const nHeroFilters = () => F.tiers.size + (F.cls !== 'all' ? 1 : 0) + (F.sort !== 'power' ? 1 : 0);
@@ -187,7 +187,7 @@ function heroCard(h: CHero) {
 export function openHero(id: string) {
   const h0 = G.S.heroes.find(x => x.id === id); if (!h0) return; if (h0.hire) return hireSheet(id);
   track('hero_card_opened', { tier: h0.rarity });
-  sheet('hero', () => { const h = G.S.heroes.find(x => x.id === id); return h ? heroCard(h) : `${closeBtn()}<p class="g16-empty">This hero has left the guild.</p>`; }, m => {
+  sheet('hero', () => { const h = G.S.heroes.find(x => x.id === id); return h ? heroCard(h) : `${closeBtn()}<p class="g16-empty">This hero has left the base.</p>`; }, m => {
     const h = G.S.heroes.find(x => x.id === id); if (!h) return;
     const act = (k: string, f: () => void) => m.querySelector<HTMLButtonElement>(`[data-act="${k}"]`)?.addEventListener('click', f);
     act('train', () => {
@@ -229,7 +229,7 @@ function openLocked(hid: string) {
   sheet('lock', () => `${closeBtn()}<div class="hc16 lk"><div class="hc16-stage lk"><span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'hc16-art', '')}<span class="gt-lock" aria-hidden="true">${G.svg(G.ICON.lock, 18)}</span></div>
     <div class="hc16-info"><h2>${esc(d.name.split(',')[0])}</h2><p class="sh16-facts"><span>Not found yet</span><span>${kinClass(d.id, CLASSES[d.cls].name)}</span></p>
     <p class="sh16-line">${esc(d.line)}</p>${skillLadder({ id: '', hid: d.id, cls: d.cls, name: d.name, rarity: isLegend(d.id) ? 4 : 0, base: 0 }, false)}
-    <p class="sh16-line find">${isLegend(d.id) ? 'One of the seven Legends. They come only out of a Hero chest, as its Legendary draw.' : 'Can come out of any Hero chest.'} ${can ? 'You can open one now.' : `You have ${gk} of ${heroKeys()} Guild keys.`}</p>
+    <p class="sh16-line find">${isLegend(d.id) ? 'One of the seven Legends. They come only out of a Hero chest, as its Legendary draw.' : 'Can come out of any Hero chest.'} ${can ? 'You can open one now.' : `You have ${gk} of ${heroKeys()} keys.`}</p>
     <div class="hc16-acts"><button class="btn primary" data-act="vault">${can ? 'Go to the Temple' : 'Get keys'}</button></div></div></div>`,
     m => { m.querySelector('[data-rarity-why]')?.addEventListener('click', () => rarityPage()); m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (can) G.go('chests'); else setTimeout(keySheet, 220); }); });
 }

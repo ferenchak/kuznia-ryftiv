@@ -66,7 +66,7 @@ function entries(): Entry[] {
   if (S.dust) out.push({ key: 'dust', kind: 'ore', name: 'Rift Dust', rname: '', rank: -1, tc: NEUTRAL, n: S.dust, at: -2, art: `${limg('ic-dust-sm', 'g16-item', '')}` }); // v20 r8: the same diamond plate as every ore
   if (S.hearts) out.push({ key: 'heart', kind: 'other', name: 'Rift Heart', rname: '', rank: -1, tc: NEUTRAL, n: S.hearts, at: -3, art: `${glyph('heart')}${limg('heart-sm', 'g16-item', '')}` });
   S.scrolls.filter(k => !S.found[k]).forEach(k => { const r = RECIPES.find(x => x.key === k); if (r) out.push({ key: `scroll:${k}`, kind: 'other', name: r.name, rname: '', rank: -1, tc: NEUTRAL, n: 1, at: -4, fact: 'Scroll', art: glyph('scroll') }); });
-  if (S.bkeys) out.push({ key: 'bkey', kind: 'keys', name: 'Guild key', rname: '', rank: -1, tc: NEUTRAL, n: S.bkeys, at: -5, art: `<img class="g16-item" src="/img/v44/r-key.webp?v=1" alt="">` });
+  if (S.bkeys) out.push({ key: 'bkey', kind: 'keys', name: 'Key', rname: '', rank: -1, tc: NEUTRAL, n: S.bkeys, at: -5, art: `<img class="g16-item" src="/img/v44/r-key.webp?v=1" alt="">` });
   { const g = S.gearCh ?? 0, r = Math.max(0, S.chests - g), h = S.hchest ?? 0;
     if (h) out.push({ key: 'hchest', kind: 'keys', name: 'Hero chest', rname: '', rank: -1, tc: NEUTRAL, n: h, at: -8, art: `${glyph('chest')}${limg('chest-hero-sm', 'g16-item', '')}` });
     if (g) out.push({ key: 'gchest', kind: 'keys', name: 'Gear chest', rname: '', rank: -1, tc: NEUTRAL, n: g, at: -7, art: `${glyph('chest')}${limg('chest-gear-sm', 'g16-item', '')}` });
@@ -102,7 +102,7 @@ const WHAT: Record<string, [string, string]> = {
   dust: ['Rift Dust from runs and patrols.', 'Spent on hero levels and buildings.'],
   heart: ['A Rift Heart from a chest.', 'Add it to a smelt for a Legendary craft: quality 80+ and one Mythic ore.'],
   scroll: ['A recipe scroll from a chest.', 'Shows a recipe you have not forged yet. Forge it to add it to the Book.'],
-  bkey: ['A Guild key, earned in play. Bound to you.', `One opens a Gear or Resource chest. ${heroKeys()} open the next Hero chest.`],
+  bkey: ['A key, earned in play. Bound to you.', `One opens a Gear or Resource chest. ${heroKeys()} open the next Hero chest.`],
   chest: ['A Resource chest you won. Bound to you, never sold.', 'Ore, gold, Rift Dust and sometimes a scroll. It needs no key.'],
   gchest: ['A Gear chest you won. Bound to you, never sold.', 'Two weapons or armour pieces and a relic. It needs no key.'],
   hchest: ['A Hero chest, given to you.', 'One of the ten thousand comes out of it, any rarity. It needs no key, only a free seat.'],

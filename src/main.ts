@@ -112,7 +112,7 @@ const XP_FOR = { forge: 20, recipe: 60, raid: 40, chest: 30, win: 25 } as const;
 /** Every way to earn guild XP goes through here, so no guild level is ever reached without its key. */
 function addXp(n: number) {
   const before = level(); S.xp = (S.xp ?? 0) + n; const up = level() - before;
-  if (up > 0) { S.bkeys = (S.bkeys ?? 0) + up; setTimeout(() => toast(`Guild level ${level()}. The Guild sends you ${up > 1 ? `${up} Guild keys` : 'a Guild key'}.`, 'epic'), 600); }
+  if (up > 0) { S.bkeys = (S.bkeys ?? 0) + up; setTimeout(() => toast(`Base level ${level()}. You get ${up > 1 ? `${up} keys` : 'a key'}.`, 'epic'), 600); }
 }
 function gainXp(kind: keyof typeof XP_FOR, pay = 1) {
   addXp(Math.round(XP_FOR[kind] * pay));
@@ -258,9 +258,9 @@ function renderInner() {
   const backTo: Tab = 'home';
   app.innerHTML = `
   <header class="hud">
-    <button class="profile-chip" data-tab="profile" aria-label="${guildName()}, guild level ${level()}. Open profile">
+    <button class="profile-chip" data-tab="profile" aria-label="${guildName()}, base level ${level()}. Open profile">
       <span class="pc-ava fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(lead)}<b>${level()}</b></span>
-      <span class="pc-txt"><b>${guildName()}</b><small>Guild level ${level()}</small></span></button>
+      <span class="pc-txt"><b>${guildName()}</b><small>Base level ${level()}</small></span></button>
     <div class="res">
       ${purseHTML(lastGold)}
     </div>
@@ -306,7 +306,7 @@ function unlockNow(t: Gated) {
 }
 /** Opens the next one, at most one for a run; a new hero opens Heroes at once. A guild from before v55 gets all it had at once. */
 function openStep() {
-  const runs = S.hold?.runs ?? 0, old = S.flags.step55 === undefined && runs > 0; // a guild from before
+  const runs = S.hold?.runs ?? 0, old = S.flags.step55 === undefined && runs > 0; // a base from before
   if (old) for (const k of ['gift', 'grow', 'post', 'patrol', 'quick', 'tasks', 'today']) S.flags[`s-${k}`] = true;
   if (S.flags.step55 === undefined && !old) S.flags.step55 = 0;
   for (const t of STEPS) if (!S.flags[`u-${t}`] && unlockNow(t) && (old || S.flags.step55 !== runs || (t === 'squad' && newHero()))) { S.flags[`u-${t}`] = true; newlyOpen.push(t); lastStep = t; if (!old) { S.flags.step55 = runs; save(); return; } }
@@ -314,7 +314,7 @@ function openStep() {
 }
 function isOpen(t: Tab): boolean {
   if (!S.flags.gate) return true;
-  if (t === 'market') return placeOpen('market'); // v27: the shop sits in the dock from the start; v50: a new guild meets it in the Town first
+  if (t === 'market') return placeOpen('market'); // v27: the shop sits in the dock from the start; v50: a new base meets it in the Town first
   if (t === 'map') return isOpen('home') && placeOpen('gate');
   if (!STEPS.includes(t as Gated) || S.flags[`u-${t}`]) return true;
   openStep(); return !!S.flags[`u-${t}`];
@@ -347,7 +347,7 @@ function nextStep(): Step {
   if (!S.items.length && matCount >= 2 && isOpen('forge')) return { text: 'Forge your first gear', sub: 'Ore is for the Forge. Gear makes your hero stronger in every run.', tab: 'forge' };
   if (canOpenKind('hero')) return { text: 'Open your Hero chest', sub: waiting() ? 'The hero inside has been waiting for you.' : 'One hero of the ten thousand comes out, and stays.', tab: 'chests' };
   if (S.chests > 0) return { text: gearCh() ? 'Open your Gear chest' : 'Open your Resource chest', sub: 'You won it. It needs no key.', tab: 'chests' };
-  if (rollDay().paid === false && dailyAllDone()) return { text: 'Claim today\'s reward', sub: `All three tasks are done: a Guild key, ${taskGift().gold} gold and ${taskGift().dust} dust.`, tab: 'home', ring: 'tasks' };
+  if (rollDay().paid === false && dailyAllDone()) return { text: 'Claim today\'s reward', sub: `All three tasks are done: a key, ${taskGift().gold} gold and ${taskGift().dust} dust.`, tab: 'home', ring: 'tasks' };
   if (raidsReady()) return { text: 'A raid is home', sub: 'See what they brought, or who followed them.', tab: 'map' };
   if (energy() >= energyCap()) return { text: 'The Rift is restless', sub: `Energy is full at ${energyCap()}. Start a run before it goes to waste.`, tab: 'hold' };
   const up = (['keep', 'hall', 'furnace', 'tower', 'gate', 'sluice', ...landIds()] as BId[]).find(id => upgradeGate(id).ok);
@@ -711,7 +711,7 @@ function homeView() {
       ${(['gate', 'furnace'] as BId[]).map(bBtn).join('')}
       <button class="bld empty ${bl('keep') >= 6 ? '' : 'locked'} npc-plot" id="hordiy" style="${pos(PLOTS.plot)}" aria-label="Orindel the Surveyor, on the last plot">${img(bl('keep') >= 6 ? 'ui-plot-open-sm' : 'ui-plot-locked-sm', 'b-art plot', '')}${img('npc-hordiy-sm', 'npc', '')}${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : ''}</button>
       <div class="vault-spot ${ring === 'vault' ? 'ring' : ''}" style="${pos(VAULT_POS)}">
-        <button class="vault-obj" data-tab="chests" aria-label="Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} Guild ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><div id="chestart" class="chest-stage hub-chest"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>${S.chests ? `<b class="badge">${S.chests}</b>` : ''}</button>
+        <button class="vault-obj" data-tab="chests" aria-label="Temple of Keys: ${S.chests} ${S.chests === 1 ? 'chest' : 'chests'}, ${S.bkeys ?? 0} ${(S.bkeys ?? 0) === 1 ? 'key' : 'keys'}${S.keys ? `, ${S.keys} bought` : ''}"><div id="chestart" class="chest-stage hub-chest"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>${S.chests ? `<b class="badge">${S.chests}</b>` : ''}</button>
         ${canOpen ? `<button class="btn primary sm" id="hub-open">Open chest</button>` : ''}
       </div>
     </div>
@@ -889,7 +889,7 @@ function growNow() {
   if (hs.depth < LAST_WORLD) add({ art: '/img/v44/dock-rift.webp?v=1', name: `Floor ${hs.depth + 1}`, what: `${FLOORS[hs.depth]}. Better ore and more gold`, at: `Clear floor ${hs.depth}, or reach room ${REACH_OPEN} three times`, have: Math.max(((hs.rooms ?? {})[hs.depth] ?? 0) / floorRooms(false), (hs.r8?.[hs.depth] ?? 0) / 3) * 100, need: 100, go: runGo('Run') });
   add(!deepOpen() && { art: '/img/v44/ri-deep.webp?v=1', name: 'Deep run', what: '50 rooms, two supply chests at the end', at: 'Clear floor 1' });
   add(!endlessOpen() && { art: '/img/v44/r-glass.webp?v=1', name: 'Endless', what: 'Waves without an end, prizes every week', at: 'Clear floor 2' });
-  add(isOpen('chests') && !canOpenKind('hero') && { art: '/img/v44/chest-hero-s.webp?v=1', name: 'Hero chest', what: 'Guild keys come from guild levels, daily tasks and the arena shop', at: `${Math.min(heroKeys(), S.bkeys ?? 0)} of ${heroKeys()} Guild keys`, have: S.bkeys ?? 0, need: heroKeys() });
+  add(isOpen('chests') && !canOpenKind('hero') && { art: '/img/v44/chest-hero-s.webp?v=1', name: 'Hero chest', what: 'Keys come from base levels, daily tasks and the arena shop', at: `${Math.min(heroKeys(), S.bkeys ?? 0)} of ${heroKeys()} keys`, have: S.bkeys ?? 0, need: heroKeys() });
   growSheet({ goal: goalNow(), town, rift, wells: wells() });
 }
 function landNext() {
@@ -911,7 +911,7 @@ function strongerSheet(depth: number) {
   } else locked.push('Heroes open at room 5 of floor 1.');
   if (isOpen('forge')) { if (mats >= 2) steps.push({ w: 700, icon: svg('<path d="M4 9h11a4 4 0 004-3h1v4a5 5 0 01-5 5v2h2v3H7v-3h2v-2a6 6 0 01-5-6z"/>', 20), what: 'Forge gear', gain: '+10 to +30', cost: `You have ${mats} ore, no gold needed`, go: { label: 'Forge', run: () => go('forge') } }); else locked.push('Bring ore back to forge gear.'); }
   else locked.push('The Forge opens with your first ore.');
-  if (isOpen('chests')) steps.push({ w: canOpenKind('hero') ? 650 : 40, icon: svg(ICON.key, 20), what: 'Find a rarer hero', gain: `+${GROW[2]} to +${GROW[4]} a level`, cost: canOpenKind('hero') ? 'You can open a Hero chest now' : `${Math.min(heroKeys(), S.bkeys ?? 0)} of ${heroKeys()} Guild keys`, go: { label: 'Temple', run: () => go('chests') } });
+  if (isOpen('chests')) steps.push({ w: canOpenKind('hero') ? 650 : 40, icon: svg(ICON.key, 20), what: 'Find a rarer hero', gain: `+${GROW[2]} to +${GROW[4]} a level`, cost: canOpenKind('hero') ? 'You can open a Hero chest now' : `${Math.min(heroKeys(), S.bkeys ?? 0)} of ${heroKeys()} keys`, go: { label: 'Temple', run: () => go('chests') } });
   if (isOpen('squad')) { // v51: gear levels, the next rarity and relics count too, each only when it can be paid now
     const worn1 = SLOTS.map(k => wornIn(h, k)).filter((i): i is Item => !!i).map(i => ({ i, c: gearCheck(i) })).filter(x => x.c.ok && !x.c.glass).map(x => ({ ...x, up: itemPower({ ...x.i, plus: (x.i.plus ?? 0) + 1 }) - itemPower(x.i) })).sort((a, b) => b.up - a.up)[0];
     if (worn1 && worn1.up > 0) steps.push({ w: 450, icon: svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 20), what: `Level up ${worn1.i.name}`, gain: `+${worn1.up}`, cost: `${worn1.c.dust} dust and ${worn1.c.ore} ore`, go: { label: 'Open', run: () => upgradesSheet('gear', h.id) } });
@@ -1500,8 +1500,8 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
       tile(`r${best} ore`, `${matImg(el)}<small>${ELEMENTS[el].name}${rs.length > 1 ? ` ×${rs.length}` : ''}</small><span class="pips" aria-hidden="true">${rs.map(x => `<i style="--pc:${RARITY_COLOR[x]}"></i>`).join('')}</span>`, RARITY_COLOR[best], `${ELEMENTS[el].name} ore: ${said}`); }
     for (const m of msGot) if (m.gold > 0 || m.dust > 0 || m.ore || m.glass) tile(`msc ${m.ore ? 'r1' : ''}`, `${m.ore ? matImg(m.ore) : img('chest-sm', 'mimg', '')}<small>${m.ore ? `Room ${m.at}: ${m.oreN === 2 ? '2 ' : ''}Rare ${ELEMENTS[m.ore].name.toLowerCase()}` : `Room ${m.at}: ${[m.gold && `+${m.gold} gold`, m.dust && `+${m.dust} dust`, m.glass && `+${m.glass} Minisol`].filter(Boolean).join(', ')}`}</small>`, m.ore ? RARITY_COLOR[1] : '#ffc247');
     if (r.hearts) tile('', `${img('heart-sm', 'mimg')}<small>Rift Heart</small>`);
-    if (seat) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Guild key</small><em>Muster, ${seat.n} of 5</em>`, '#ffc247', `A seat at the Muster, ${seat.n} of 5 filled: a Guild key`);
-    if (r.gkeys) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Guild key</small>`);
+    if (seat) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Key</small><em>Muster, ${seat.n} of 5</em>`, '#ffc247', `A seat at the Muster, ${seat.n} of 5 filled: a key`);
+    if (r.gkeys) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Key</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Supply chest</small>`);
     for (const p of waves.won) tile('', `<img class="mimg" src="${p.pic}" alt=""><small>${p.name}</small><em>Wave ${p.at}</em>`, '#ffc247');
     if (landGot) tile('land', `<img class="mimg" src="/img/v20/town/crystals.webp?v=1" alt=""><small>${landGot === 2 ? 'New plot' : 'Driftstone'}</small><em>${landGot === 2 ? 'Room for a Rift Tap' : `${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`}</em>`, '#3fe6ff', landGot === 2 ? 'A row of land: the shard grows' : `Driftstone, ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`);
@@ -1555,17 +1555,17 @@ const otherTab = () => {
   d.addEventListener('close', () => d.showModal()); d.querySelector('button')!.onclick = () => location.reload(); document.body.append(d); d.showModal();
 };
 addEventListener('rf-other-tab', otherTab); if (tabAsleep()) otherTab();
-addEventListener('rf-save-failed', () => toast('This browser is not saving your progress. Free some space or leave private mode, and copy your save on the Guild page.', 'warn'));
+addEventListener('rf-save-failed', () => toast('This browser is not saving your progress. Free some space or leave private mode, and copy your save on the Base page.', 'warn'));
 /** v51: the save as text. With a text it is there to be copied by hand; without one it takes a text in. */
 function saveSheet(out = '') {
   const m = modal(`<div class="panel ec-sheet save51-s"><div class="ec-head"><h2>${out ? 'Your save' : 'Restore a save'}</h2><button class="iconbtn x" data-x aria-label="Close">${svg(ICON.close, 18)}</button></div><div class="ec-body">
-    <label for="sv-t" class="ec-line">${out ? 'Copy all of it, from RF1 to the end. Whoever has this text has your guild and its heroes.' : 'Paste the text you copied. It takes the place of the guild in this browser, which is then gone.'}</label><textarea id="sv-t" rows="6" spellcheck="false" autocomplete="off" ${out ? 'readonly' : ''}>${out}</textarea>
+    <label for="sv-t" class="ec-line">${out ? 'Copy all of it, from RF1 to the end. Whoever has this text has your base and its heroes.' : 'Paste the text you copied. It takes the place of the base in this browser, which is then gone.'}</label><textarea id="sv-t" rows="6" spellcheck="false" autocomplete="off" ${out ? 'readonly' : ''}>${out}</textarea>
     <p class="ec-line sv-why" role="alert"></p>${out ? '' : '<button class="btn primary big" data-ok>Restore</button>'}</div></div>`);
   const t = m.querySelector('textarea')!, why = m.querySelector('.sv-why')!; m.querySelector('[data-x]')!.addEventListener('click', () => closeModal(m)); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') closeModal(m); });
   if (out) t.select(); requestAnimationFrame(() => t.focus({ preventScroll: true }));
   t.addEventListener('input', () => { const b = m.querySelector<HTMLButtonElement>('[data-ok]'); why.textContent = ''; if (b) { delete b.dataset.sure; b.textContent = 'Restore'; } });
   m.querySelector<HTMLButtonElement>('[data-ok]')?.addEventListener('click', e => { const b = e.currentTarget as HTMLButtonElement; if (!t.value.trim()) { why.textContent = 'Paste a save first.'; t.focus(); return; }
-    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to replace this guild'; return; } const bad = putSave(t.value); if (bad) { why.textContent = bad; delete b.dataset.sure; b.textContent = 'Restore'; return; } location.reload(); });
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to replace this base'; return; } const bad = putSave(t.value); if (bad) { why.textContent = bad; delete b.dataset.sure; b.textContent = 'Restore'; return; } location.reload(); });
 }
 // v16: the task sheet shows the three tasks only; the daily gift ladder lives in the gift sheet (gifts.ts).
 function tasksSheet() {
@@ -1582,13 +1582,13 @@ function taskGo(k: string) {
 }
 function claimTasks() {
   const d = rollDay(); if (d.paid || !dailyAllDone()) return; d.paid = true;
-  const g = taskGift(); S.bkeys = (S.bkeys ?? 0) + 1; S.gold += g.gold; S.dust = (S.dust ?? 0) + g.dust; track('daily_tasks_paid'); save(); sfx('good'); toast('All three tasks done', 'epic', { gains: [{ icon: svg(ICON.key, 20), n: 1, name: 'Guild key' }, ...gainsOf(g.gold, g.dust)] });
+  const g = taskGift(); S.bkeys = (S.bkeys ?? 0) + 1; S.gold += g.gold; S.dust = (S.dust ?? 0) + g.dust; track('daily_tasks_paid'); save(); sfx('good'); toast('All three tasks done', 'epic', { gains: [{ icon: svg(ICON.key, 20), n: 1, name: 'Key' }, ...gainsOf(g.gold, g.dust)] });
 }
 
 function todayHTML() {
   const d = rollDay(), all = dailyAllDone(), g = taskGift(), list = dayTasks();
   const n3 = list.filter(t => (d.done[t.k] ?? 0) >= t.n).length;
-  return `<div class="ec-body"><div class="tk-prize${all && !d.paid ? ' now' : ''}"><i class="gd-box big${d.paid ? ' done' : ''}" aria-hidden="true"></i><p><b>${d.paid ? 'Taken today' : all ? 'Yours to open' : `${n3} of 3 done`}</b>A Guild key, ${g.gold} gold and ${g.dust} dust for all three.</p></div><ul class="ec-rows tk-list">${list.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
+  return `<div class="ec-body"><div class="tk-prize${all && !d.paid ? ' now' : ''}"><i class="gd-box big${d.paid ? ' done' : ''}" aria-hidden="true"></i><p><b>${d.paid ? 'Taken today' : all ? 'Yours to open' : `${n3} of 3 done`}</b>A key, ${g.gold} gold and ${g.dust} dust for all three.</p></div><ul class="ec-rows tk-list">${list.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
       const did = n >= t.n; return `<li class="${did ? 'ok' : ''}">${did ? '<span class="tk-go">' : `<button class="tk-go" data-tk="${t.k}">`}<span class="ec-what"><b>${t.t}</b><span class="tk-bar" aria-hidden="true"><i style="width:${n / t.n * 100}%"></i></span></span><span class="tk-n">${n >= t.n ? svg('<path d="M5 12.5l4.5 4.5L19 7"/>', 18) : `${n}/${t.n}`}</span>${did ? '</span>' : `${svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`}</li>`; }).join('')}</ul>
     ${d.paid ? '<p class="ec-line">Done for today. New tasks tomorrow.</p>' : `<button class="btn ${all ? 'primary' : ''} big" id="dpay" ${all ? '' : 'disabled'}>${all ? `Claim${chips(g)}` : 'Finish all three'}</button>`}</div>`;
 }
@@ -1869,11 +1869,11 @@ function lootSheet(k: ChestKind, o: Opened, html: string, goTo?: Tab, then?: () 
 // Milestones: different heroes taken in pay out once each. v53: with ten thousand in the world nobody gathers forty faces, so the
 // marks stand where a guild gets to; the keys of the flags are the old marks, so whatever was paid stays paid.
 const MILESTONES: [number, string, () => void, number][] = [
-  [5, 'a Guild key', () => { S.bkeys = (S.bkeys ?? 0) + 1; }, 5],
-  [7, 'a Guild key and 200 gold', () => { S.bkeys = (S.bkeys ?? 0) + 1; S.gold += 200; }, 10],
-  [9, 'two Guild keys', () => { S.bkeys = (S.bkeys ?? 0) + 2; }, 15],
+  [5, 'a key', () => { S.bkeys = (S.bkeys ?? 0) + 1; }, 5],
+  [7, 'a key and 200 gold', () => { S.bkeys = (S.bkeys ?? 0) + 1; S.gold += 200; }, 10],
+  [9, 'two keys', () => { S.bkeys = (S.bkeys ?? 0) + 2; }, 15],
   [12, '500 gold and the title Keeper of the Twelve', () => { S.gold += 500; S.flags.keeper = true; }, 20],
-  [16, 'two Guild keys and 800 gold', () => { S.bkeys = (S.bkeys ?? 0) + 2; S.gold += 800; }, 30],
+  [16, 'two keys and 800 gold', () => { S.bkeys = (S.bkeys ?? 0) + 2; S.gold += 800; }, 30],
   [20, '1,500 gold and the title Keeper of the Twenty', () => { S.gold += 1500; S.flags.keeper40 = true; }, 40],
 ];
 const found = () => new Set(S.heroes.filter(h => h.src !== 'market').map(h => h.hid)).size; // heroes bought for gold do not count
@@ -2038,7 +2038,7 @@ function bind() {
     if (a) { S.wallet = a; save(); render(); track('wallet_connected'); toast(`Wallet connected: ${shortAddr(a)}`); }
     else toast('Phantom not found. Install the extension, or open the game inside the Phantom app.', 'warn');
   };
-  document.getElementById('save-copy')?.addEventListener('click', async () => { const t = saveText(); try { await navigator.clipboard.writeText(t); toast('Your save is copied. Whoever has this text has your guild and its heroes, so show it to nobody.'); } catch { saveSheet(t); } });
+  document.getElementById('save-copy')?.addEventListener('click', async () => { const t = saveText(); try { await navigator.clipboard.writeText(t); toast('Your save is copied. Whoever has this text has your base and its heroes, so show it to nobody.'); } catch { saveSheet(t); } });
   document.getElementById('roll52')?.addEventListener('click', () => rollSheet());
   document.getElementById('save-put')?.addEventListener('click', () => saveSheet());
   document.querySelectorAll<HTMLAnchorElement>('[data-faq]').forEach(a => a.onclick = e => { e.preventDefault(); const s = document.getElementById(`faq-${a.dataset.faq}`); s?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth' }); s?.focus({ preventScroll: true }); });
@@ -2130,7 +2130,7 @@ Object.assign(G, {
 prizeInit({ weapon: (r, cls) => rollArm(r, cls as HeroClass), addItem: i => { S.items.push(i as Item); foundArm(i as Item); }, gearChest: () => { S.chests++; S.gearCh = (S.gearCh ?? 0) + 1; } });
 templeInit({ open: k => { void openChest(k); }, keep: () => buildingSheet('keep'),
   pack: () => { if (S.flags.test55) return; S.flags.test55 = true; addChests(10); S.hchest = (S.hchest ?? 0) + 1; S.bkeys = (S.bkeys ?? 0) + 3; save(); track('tester_pack'); sfx('good'); render(); toast('Ten supply chests, a Hero chest and three keys are yours. The daily tasks give one more key each day.', 'epic'); },
-  free: () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.bkeys = (S.bkeys ?? 0) + 1; save(); sfx('coin'); render(); toast('A Guild key waits in the Temple. It is bound to you.'); } });
+  free: () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.bkeys = (S.bkeys ?? 0) + 1; save(); sfx('coin'); render(); toast('A key waits in the Temple. It is bound to you.'); } });
 purseInit({ met: k => k === 'raids' ? bl('gate') > 0 && placeOpen('gate') : k === 'town' ? !S.flags.staged || (S.hold?.runs ?? 0) >= 1 : !S.flags.staged || !!S.flags[`s-${k}`],
   build1: () => { const id = (S.builds?.length ? [] : ['keep', ...(['hall', 'furnace', 'tower', 'gate', 'sluice', ...landIds()] as BId[])] as BId[]).find(x => upgradeGate(x).ok); return id && { id, name: bDef(id).name, level: bl(id) + 1 }; }, train: () => { const h = leadHero(); if (!h || !isOpen('squad') || (h.lvl ?? 1) >= lvlCap()) return undefined; const c = lvlCost(h); return S.gold >= c.gold && (S.dust ?? 0) >= c.dust ? h.name.split(',')[0].split(' ')[0] : undefined; }, call: () => canOpenKind('hero'),
   go: t => go(t as Tab), open: isOpen, has: t => t in TAB_NAME, run: () => { holdState().mode = 'delve'; go('rift'); }, raids: gateTap, build: id => { go('home'); setTimeout(() => buildingSheet(id), 300); },

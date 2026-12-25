@@ -69,7 +69,7 @@ export const frameOn = () => { const a = G.S?.ar; return a?.frame && a.own?.incl
 const laurel = (s = 22) => `<img class="lau" src="/img/v55/laurel.webp?v=1" alt="" width="${s}" height="${s}">`;
 const num = (n: number) => n.toLocaleString('en');
 const medals = (a: ArenaState, turn = -1) => `<ul class="ar-medals" aria-hidden="true">${Array.from({ length: FIGHTS }, (_, i) => { const k = i < a.fights ? a.log[i] === 'w' ? 'won' : 'spent' : 'lit'; return `<li class="${k}${i === turn ? ' turn' : ''}"><img src="/img/v55/medal-${k}.webp?v=1" alt="" width="52" height="52"></li>`; }).join('')}</ul>`;
-const payText = (i: number) => { const p = RANK_PAY[i]; return [p.gold && `<i class="coin"></i>${p.gold}`, p.dust && `<i class="dust"></i>${p.dust}`, p.keys && `<img src="/img/v44/r-key.webp?v=1" alt="Guild keys">${p.keys}`].filter(Boolean).join(' '); };
+const payText = (i: number) => { const p = RANK_PAY[i]; return [p.gold && `<i class="coin"></i>${p.gold}`, p.dust && `<i class="dust"></i>${p.dust}`, p.keys && `<img src="/img/v44/r-key.webp?v=1" alt="Keys">${p.keys}`].filter(Boolean).join(' '); };
 
 // ---------- the place ----------
 let view: 'fights' | 'shop' = 'fights', sel = 1;

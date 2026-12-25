@@ -29,7 +29,7 @@ export function exchangeSheet() {
       ${why ? `<p class="ec-line" role="status">${why}</p>` : `<label class="ex-l" for="ex-r">How much Minisol</label><div class="ex-row"><button class="btn sm" data-x-less aria-label="One less">−</button><input type="range" id="ex-r" min="1" max="${top}" value="${k}" ${top < 2 ? 'disabled' : ''}><button class="btn sm" data-x-more aria-label="One more">+</button></div>
       <button class="btn primary big" data-x-go>${say(k)}</button>`}
       <ul class="ex-rates"><li><b>200 gold each</b><span>the first ${EX_CHEAP} of a day</span></li><li><b>400 gold each</b><span>the next ${EX_DAY - EX_CHEAP}</span></li></ul>
-      <p class="ec-fine">${left === 1 ? 'You can take 1 more today.' : `You can take ${left} more today.`}</p><p class="ec-fine">${stockLeft()} of ${WEEK_STOCK} are left for your guild this week.</p></div>`;
+      <p class="ec-fine">${left === 1 ? 'You can take 1 more today.' : `You can take ${left} more today.`}</p><p class="ec-fine">${stockLeft()} of ${WEEK_STOCK} are left for your base this week.</p></div>`;
   };
   const say = (n: number) => `Trade ${exCost(n).toLocaleString('en')} gold for ${n} Minisol`;
   const { m } = sheet('ex55-s', 'Gold for Minisol', body());

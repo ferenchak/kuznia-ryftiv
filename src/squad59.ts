@@ -36,7 +36,7 @@ export function squadHTML(): string {
 }
 function panel(h: CHero, n: number): string {
   const t = TROOPS[h.cls], lv = guardLevel(h), g = grade(h), c = guardCheck(h), next = GRADES.find(x => x > lv), S = G.S, ore = c.cost.ore, el = ELEMENTS[t.ore];
-  const lack = c.why === 'hall' ? 'Raise the Hall of Oaths first' : c.why === 'gold' ? `${num(c.cost.gold - S.gold)} more gold needed` : c.why === 'dust' ? `${num(c.cost.dust - (S.dust ?? 0))} more dust needed` : c.why === 'ore' && ore ? `${ore[1] - (S.mats[c.key] ?? 0)} more ${RARITY[ore[0]].toLowerCase()} ${el.name.toLowerCase()} needed` : '';
+  const lack = c.why === 'hall' ? 'Raise the Hall of Oaths first' : c.why === 'gold' ? `${num(c.cost.gold - S.gold)} more gold needed` : c.why === 'dust' ? `${num(c.cost.dust - (S.dust ?? 0))} more dust needed` : c.why === 'ore' && ore ? `${ore[1] - c.have} more ${RARITY[ore[0]].toLowerCase()} ${el.name.toLowerCase()} needed` : '';
   return `<div class="sq-who"><h2>${esc(h.name)}</h2><p>${CLASSES[h.cls].name}, level ${h.lvl ?? 1}</p><b class="sq-pw">${num(G.heroPower(h))}<small>Power</small></b></div>
     <div class="sq-do"><button class="btn" data-sq="card">Develop</button><button class="btn" data-sq="gear">Gear</button><button class="btn" data-sq="swap">${n > 1 || G.S.heroes.length > 1 ? 'Change' : 'Order'}</button></div>
     <div class="sq-bar"><h3>${lv ? 'Barracks' : 'Build the barracks'}</h3>

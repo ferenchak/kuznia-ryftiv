@@ -44,11 +44,11 @@ export function tenHTML(): string {
     <form class="ten-ask" autocomplete="off"><label>Rarity<select id="ten-t">${TIER.map((x, i) => `<option value="${i}" ${i === sel!.t ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Number<input id="ten-n" type="number" inputmode="numeric" min="1" max="${SUPPLY[sel.t]}" value="${sel.n}"></label><div class="ten-step"><button class="btn" type="button" data-step="-1" aria-label="Previous number">${G.svg('<path d="M15 6l-6 6 6 6"/>', 20)}</button><button class="btn" type="submit">Find</button><button class="btn" type="button" data-step="1" aria-label="Next number">${G.svg('<path d="M9 6l6 6-6 6"/>', 20)}</button></div></form></div>
     <div class="ten-count">${countHTML()}</div></section>`;
 }
-const keyHTML = () => known ? '<span class="held">Lit: held by a guild</span><span class="sleep">Dim: asleep</span><span class="ash">Dark: ash</span><span class="own">White: yours</span>' : '<span class="own">White: yours</span><span>The record cannot be read right now, so the other lights all look the same.</span>';
-const fate = (t: number, n: number) => ({ 0: 'Asleep', 2: 'Held by a guild', 3: 'Ash' } as Record<string, string>)[known?.[t][n - 1] ?? ''] ?? '';
+const keyHTML = () => known ? '<span class="held">Lit: held by a player</span><span class="sleep">Dim: asleep</span><span class="ash">Dark: ash</span><span class="own">White: yours</span>' : '<span class="own">White: yours</span><span>The record cannot be read right now, so the other lights all look the same.</span>';
+const fate = (t: number, n: number) => ({ 0: 'Asleep', 2: 'Held by a player', 3: 'Ash' } as Record<string, string>)[known?.[t][n - 1] ?? ''] ?? '';
 function whoHTML() {
   const { t, n } = sel!, h = ghost(t, n), own = mineOf(t, n);
-  return `<button class="ten-fig" data-act="who" aria-label="${esc(fullName(h))}, see them closer" style="--li:${lookCss(h).light}">${castHTML(h, 'small')}</button><div><h3>${esc(fullName(h))}</h3>${numberHTML(t, n, 44)}<p>${esc(tradeOf(h))}${own ? '<b>In your guild</b>' : fate(t, n) ? `<span>${fate(t, n)}</span>` : ''}</p></div>`;
+  return `<button class="ten-fig" data-act="who" aria-label="${esc(fullName(h))}, see them closer" style="--li:${lookCss(h).light}">${castHTML(h, 'small')}</button><div><h3>${esc(fullName(h))}</h3>${numberHTML(t, n, 44)}<p>${esc(tradeOf(h))}${own ? '<b>At your base</b>' : fate(t, n) ? `<span>${fate(t, n)}</span>` : ''}</p></div>`;
 }
 function countHTML() {
   const w = world();

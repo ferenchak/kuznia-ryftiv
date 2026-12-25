@@ -30,8 +30,8 @@ function words(kind: Deedline, who: Who | undefined, m: More): { t: string; keep
   const ready = first(m, 'text'); if (ready !== undefined) return { t: String(ready), keep: m.keep === 1 };
   const w = who ? inLine(whole(who)) : 'Someone', b = who?.born, had = (k: string) => tale().log.some(l => l.k === k), one = !had(kind);
   switch (kind) {
-    case 'drawn': return b ? { t: `${w} woke. ${seat(b)}, and there is only one of that number.`, keep: true } : { t: `${w} joined the guild.` };
-    case 'burned': { const h = first(m, 'heir', 'for', 'to'), into = h ? `for ${called(String(h))}` : 'into the fire'; return b ? { t: `${w} went into the fire${h ? ` ${into}` : ''}. ${seat(b)} is quiet now, and stays quiet.${gaveWord(b) ? ' The guild had given its word.' : ''}`, keep: true } : { t: `${w} went into the fire${h ? ` ${into}` : ''}. The Pyre does not ask twice.`, keep: one }; }
+    case 'drawn': return b ? { t: `${w} woke. ${seat(b)}, and there is only one of that number.`, keep: true } : { t: `${w} joined the base.` };
+    case 'burned': { const h = first(m, 'heir', 'for', 'to'), into = h ? `for ${called(String(h))}` : 'into the fire'; return b ? { t: `${w} went into the fire${h ? ` ${into}` : ''}. ${seat(b)} is quiet now, and stays quiet.${gaveWord(b) ? ' You had given your word.' : ''}`, keep: true } : { t: `${w} went into the fire${h ? ` ${into}` : ''}. The Pyre does not ask twice.`, keep: one }; }
     case 'flame': { const f = first(m, 'n', 'flames', 'flame', 'name'), n = Number(f) || FLAMES.indexOf(String(f)) + 1, name = FLAMES[n - 1]; return { t: n >= 5 ? `${w} carries five flames. The hall was too bright to stand in.` : `The ${nth[n - 1] ?? 'next'} flame lit behind ${w}${name ? `. They call it ${name}` : ''}.`, keep: one || n >= 4 }; }
     case 'risen': { const x = first(m, 'to', 't', 'tier', 'rarity'), to = typeof x === 'number' ? TIER[x] : x; return { t: `${w} rose${to ? ` to ${to}` : ' in rank'}. ${b ? `The number stays what it was: ${seat(b)}` : 'Nobody had to make room'}.`, keep: one || x === 4 || x === 'Legendary' }; }
     case 'floor': { const f = first(m, 'floor', 'depth', 'd', 'n'), g = first(m, 'guardian', 'boss'); return { t: `${g ? `${g} fell for the first time` : f ? `Floor ${f} was cleared for the first time` : 'A guardian fell'}${who ? `. ${w} struck last` : ''}.`, keep: true }; }
@@ -72,6 +72,6 @@ export function chronicleHTML(): string {
   }
   return `${out}</ol>`;
 }
-export function openChronicle() { sheet('ch53-sheet', 'Guild chronicle', `<div class="ec-body">${chronicleHTML()}</div>`); }
+export function openChronicle() { sheet('ch53-sheet', 'Base chronicle', `<div class="ec-body">${chronicleHTML()}</div>`); }
 // Any button with data-chronicle opens the book, so another page needs only the button.
 document.addEventListener('click', e => { if ((e.target as Element | null)?.closest?.('[data-chronicle]')) openChronicle(); });

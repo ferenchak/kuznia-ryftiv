@@ -26,7 +26,7 @@ export const unnamed = () => Math.max(0, num(S.ash?.n) - (S.graves?.length ?? 0)
 if (S.graves !== undefined) {
   const s = (x: unknown, n: number) => typeof x === 'string' ? x.slice(0, n) : '';
   S.graves = (Array.isArray(S.graves) ? S.graves : []).filter(g => g && typeof g === 'object' && HEROES.some(d => d.id === g.hid)).slice(-BOOK_MAX).map(g => {
-    const t = (Number.isInteger(g.t) && g.t >= 0 && g.t <= 4 ? g.t : 0) as Tier, o: Grave = { hid: g.hid, name: s(g.name, 60) || 'A hero', t, at: num(g.at), to: s(g.to, 40), toName: s(g.toName, 60) || 'the guild', w: s(g.w, 120) };
+    const t = (Number.isInteger(g.t) && g.t >= 0 && g.t <= 4 ? g.t : 0) as Tier, o: Grave = { hid: g.hid, name: s(g.name, 60) || 'A hero', t, at: num(g.at), to: s(g.to, 40), toName: s(g.toName, 60) || 'the base', w: s(g.w, 120) };
     if (g.b && HERO_POOL[g.b.t] && Number.isInteger(g.b.n) && g.b.n >= 1 && g.b.n <= HERO_POOL[g.b.t]) o.b = { t: g.b.t, n: g.b.n }; else if (g.old) o.old = true;
     for (const k of ['rooms', 'guards', 'duels', 'days'] as const) if (num(g[k])) o[k] = num(g[k]); return o;
   });

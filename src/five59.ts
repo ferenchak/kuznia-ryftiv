@@ -53,15 +53,17 @@ export const doesText = (cls: HeroClass, g: number) => TROOPS[cls].does.replace(
 export const guardCap = () => Math.min(GUARD_MAX, Math.max(1, G.bl('hall')));
 export interface GuardCost { gold: number; dust: number; ore: [Rarity, number] | null }
 export const guardCost = (next: number): GuardCost => ({ gold: 60 * next * next, dust: 8 * next, ore: next < 2 ? null : bOre(next) });
+/** Ore of this rarity or a better one, the rule of every building in the game; the plainest is spent first. */
+const ores = (el: El, r: Rarity) => ([0, 1, 2, 3] as Rarity[]).filter(x => x >= r).map(x => `${el}:${x}`);
 export function guardCheck(h: CHero) {
-  const next = guardLevel(h) + 1, cost = guardCost(next), S = G.S, key = cost.ore ? `${TROOPS[h.cls].ore}:${cost.ore[0]}` : '';
-  const why = next > GUARD_MAX ? 'max' : next > guardCap() ? 'hall' : S.gold < cost.gold ? 'gold' : (S.dust ?? 0) < cost.dust ? 'dust' : cost.ore && (S.mats[key] ?? 0) < cost.ore[1] ? 'ore' : '';
-  return { next, cost, key, why: why as '' | 'max' | 'hall' | 'gold' | 'dust' | 'ore' };
+  const next = guardLevel(h) + 1, cost = guardCost(next), S = G.S, have = cost.ore ? ores(TROOPS[h.cls].ore, cost.ore[0]).reduce((n, k) => n + (S.mats[k] ?? 0), 0) : 0;
+  const why = next > GUARD_MAX ? 'max' : next > guardCap() ? 'hall' : S.gold < cost.gold ? 'gold' : (S.dust ?? 0) < cost.dust ? 'dust' : cost.ore && have < cost.ore[1] ? 'ore' : '';
+  return { next, cost, have, why: why as '' | 'max' | 'hall' | 'gold' | 'dust' | 'ore' };
 }
 /** Builds or raises the barracks of a Marshal. */
 export function raiseGuard(h: CHero): boolean {
   const c = guardCheck(h), S = G.S; if (c.why || !isMarshal(h.id)) return false;
-  S.gold -= c.cost.gold; S.dust = (S.dust ?? 0) - c.cost.dust; if (c.cost.ore) { S.mats[c.key] -= c.cost.ore[1]; if (S.mats[c.key] <= 0) delete S.mats[c.key]; }
+  S.gold -= c.cost.gold; S.dust = (S.dust ?? 0) - c.cost.dust; if (c.cost.ore) { let n = c.cost.ore[1]; for (const k of ores(TROOPS[h.cls].ore, c.cost.ore[0])) { const t = Math.min(n, S.mats[k] ?? 0); n -= t; if (t) S.mats[k] -= t; if (!S.mats[k]) delete S.mats[k]; } }
   h.guard = c.next; G.save(); return true;
 }
 /** The squad as it walks into the ring. */

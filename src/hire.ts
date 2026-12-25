@@ -24,7 +24,7 @@ export function hires(): COffer[] {
     const d = deck[i], x = r(), t = (x < .6 - .02 * gl ? 0 : x < .9 - .015 * gl ? 1 : 2) as Tier, lvl = Math.max(1, Math.round(lead * (.35 + r() * .3)));
     const hero: CHero = { id: `h${i}-${day}`, src: 'market', hid: d.id, cls: d.cls, name: d.name, rarity: t, base: 10 + t * 6 + d.rarity * 2 + Math.floor(r() * 4), lvl, lvl0: lvl };
     const guild = GUILDS[Math.floor(r() * GUILDS.length)];
-    return { id: hero.id, hero, guild, price: Math.max(15, Math.round(G.heroValue(hero) * (.26 + r() * .1) * priceFactor(guild))) }; // a guild that trusts you asks less
+    return { id: hero.id, hero, guild, price: Math.max(15, Math.round(G.heroValue(hero) * (.26 + r() * .1) * priceFactor(guild))) }; // a base that trusts you asks less
   }).filter(o => !(S.bought ?? []).includes(o.id));
 }
 /** What the lender thinks of you, and what that did to the price. */

@@ -14,7 +14,7 @@ export const heroLink = (h: CHero) => { const p = placeOf(h); return location.or
 export function shareText(h: CHero) {
   const p = placeOf(h), name = shortName(h.name), gave = flamesOf(h) ? (h.kin ?? []).length : 0;
   const fire = gave ? ` ${gave === 1 ? 'One hero' : `${num(gave)} heroes`} burned so ${name} could carry this fire.` : '';
-  if (!p) return `${name} stands in my guild in Riftforge, a game with 10,000 numbered heroes and not one more.${fire}`;
+  if (!p) return `${name} stands at my base in Riftforge, a game with 10,000 numbered heroes and not one more.${fire}`;
   const no = `${TIER[p.t]} ${num(p.n)} of ${num(HERO_POOL[p.t])}`;
   const one = personOf(p.t, p.n), full = one.byname ? `${name}${/^(the|of|from|with|who)\b/i.test(one.byname) ? ', ' : ' '}${one.byname}` : name;
   return p.t >= 3 ? `${full}, ${no}. In the whole world.${fire}` : `${full}, ${no}. There are 10,000 heroes in Riftforge, and this one is mine.${fire}`;

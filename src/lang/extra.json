@@ -17,8 +17,8 @@
 "{0} Ore",
 "{0} ore",
 "{0} Minisol",
-"{0} Guild key",
-"{0} Guild keys",
+"{0} key",
+"{0} keys",
 "{0} energy",
 "{0} Laurels",
 "{0} halls",
@@ -189,5 +189,5 @@
 "a relic",
 "a Hero chest",
 "a Gear chest",
-"a Guild key"
+"a key"
 ]

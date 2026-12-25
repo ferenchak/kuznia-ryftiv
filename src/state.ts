@@ -161,7 +161,7 @@ export function putSave(text: string): string | undefined {
   try {
     const raw = new TextDecoder().decode(Uint8Array.from(atob(t.slice(4)), c => c.charCodeAt(0))), s = clean(JSON.parse(raw)) as Record<string, unknown>;
     if (s.v !== 3 || !Array.isArray(s.heroes) || !s.heroes.length || !s.heroes.every(h => whole(h, ['rarity', 'base']) && typeof h.cls === 'string' && typeof h.name === 'string') || !Array.isArray(s.items) || !s.items.every(i => whole(i, ['rarity', 'power']) && typeof i.slot === 'string') || !Number.isFinite(s.gold) || !s.mats || typeof s.mats !== 'object') return 'This save is damaged. Copy it again, from RF1 to the end.';
-    delete s.wallet; if (S.wallet) s.wallet = S.wallet; if (!s.seal && S.seal) { s.seal = S.seal; s.rec = S.rec; } /* a save from before the record joins the guild that is here */ const old = localStorage.getItem(KEY); if (old) localStorage.setItem(`${KEY}:bak`, old); localStorage.setItem(KEY, JSON.stringify(s)); frozen = true; return;
+    delete s.wallet; if (S.wallet) s.wallet = S.wallet; if (!s.seal && S.seal) { s.seal = S.seal; s.rec = S.rec; } /* a save from before the record joins the base that is here */ const old = localStorage.getItem(KEY); if (old) localStorage.setItem(`${KEY}:bak`, old); localStorage.setItem(KEY, JSON.stringify(s)); frozen = true; return;
   } catch { return 'This save is damaged. Copy it again, from RF1 to the end.'; }
 }
 let prevGold = S.gold, saveFailed = false;

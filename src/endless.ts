@@ -12,16 +12,16 @@ interface Prize { at: number; name: string; /** a shorter name for the tile */ t
 const dust = (n: number) => { S.dust = (S.dust ?? 0) + n; };
 /** v53: a Hero chest once ever, three Guild keys in every week after: ten thousand heroes can not feed a weekly prize. */
 const had = (at: number) => !!S.flags[`wh-${at}`];
-const hero = (at: number): Prize => ({ at, get name() { return had(at) ? '3 Guild keys' : 'Hero chest'; }, get pic() { return had(at) ? '/img/v44/r-key.webp?v=1' : '/img/v44/chest-hero-s.webp?v=1'; },
+const hero = (at: number): Prize => ({ at, get name() { return had(at) ? '3 keys' : 'Hero chest'; }, get pic() { return had(at) ? '/img/v44/r-key.webp?v=1' : '/img/v44/chest-hero-s.webp?v=1'; },
   give() { if (had(at)) S.bkeys = (S.bkeys ?? 0) + 3; else { S.flags[`wh-${at}`] = true; S.hchest = (S.hchest ?? 0) + 1; } } });
 export const LADDER: Prize[] = [
   { at: 10, name: '60 dust', pic: '/img/v44/r-dust.webp?v=1', give: () => dust(60) },
-  { at: 15, name: 'Guild key', pic: '/img/v44/r-key.webp?v=1', give: () => { S.bkeys = (S.bkeys ?? 0) + 1; } },
+  { at: 15, name: 'Key', pic: '/img/v44/r-key.webp?v=1', give: () => { S.bkeys = (S.bkeys ?? 0) + 1; } },
   { at: 20, name: 'Gear chest', pic: '/img/v44/chest-gear-s.webp?v=1', give: () => { S.chests++; S.gearCh = (S.gearCh ?? 0) + 1; } },
   { at: 30, name: '2 Mythic ore and a relic', tag: 'Ore, relic', pic: '/img/v44/r-ore.webp?v=1', give: () => { const all = ['iron', 'ash', 'crystal', 'copper'] as El[]; cx().addMat(pick(all), 2); cx().addMat(pick(all), 2); grantRelics([rollRelic(6)]); } },
   hero(40),
   { at: 60, name: '200 dust', pic: '/img/v44/r-dust.webp?v=1', give: () => dust(200) },
-  { at: 80, name: '2 Guild keys', pic: '/img/v44/r-key.webp?v=1', give: () => { S.bkeys = (S.bkeys ?? 0) + 2; } },
+  { at: 80, name: '2 keys', pic: '/img/v44/r-key.webp?v=1', give: () => { S.bkeys = (S.bkeys ?? 0) + 2; } },
   { at: 100, name: '40 Minisol', pic: '/img/v44/r-minisol.webp?v=1', give: () => winGlass(40) },
   hero(120),
 ];
@@ -47,7 +47,7 @@ export function ladderHTML(power: number) {
   const now = waveState().top, start = startWave(power);
   const w = waveState(), open = LADDER.filter(p => !w.got.includes(p.at)), next = open[0], behind = open.filter(p => p.at < start), gate = start + HALL - 1;
   const from = Math.max(0, Math.min(LADDER.length - 5, next ? LADDER.indexOf(next) : LADDER.length)); // five at a time, from the first untaken
-  const a = (p: Prize) => p.name.replace(/^(Guild|Gear|Hero|Rift)/, 'a $1'), all = open.filter(p => p.at <= gate).map(a).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  const a = (p: Prize) => p.name.replace(/^(Key|Gear|Hero|Rift)/, 'a $1'), all = open.filter(p => p.at <= gate).map(a).join(', ').replace(/, ([^,]*)$/, ' and $1');
   return `<section class="wl" aria-label="This week's prizes"><h3>This week's prizes</h3><ol>${LADDER.slice(from, from + 5).map(p => { const got = w.got.includes(p.at);
     return `<li class="${got ? 'got' : p === next || (behind.length && p.at <= gate) ? 'next' : ''}"><i><img src="${p.pic}" alt="" width="44" height="44"></i><b>Wave ${p.at}</b><span>${got ? 'Taken' : p.tag ?? p.name}</span></li>`; }).join('')}</ol>
     <p>${next ? `${now ? `Wave ${now} so far this week. ` : ''}${behind.length ? `Clear wave ${gate} for ${all}` : `Clear wave ${next.at} for ${a(next)}`}.` : 'All taken. New prizes on Monday.'}</p></section>`;
