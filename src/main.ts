@@ -83,6 +83,7 @@ import './v53-story-events.css';
 import { isLent, letterIcon, letterWaits, openLetters, postOpen } from './letters';
 import { note } from './chronicle';
 import './v53-blogger.css';
+import './bar56.css';
 import './share';
 import { bindTitle, titleHTML } from './title53';
 import { storyPlayer, storyPoster } from './storyplayer';
@@ -259,7 +260,7 @@ function renderInner() {
       <span class="pc-ava fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(lead)}<b>${level()}</b></span>
       <span class="pc-txt"><b>${guildName()}</b><small>Guild level ${level()}</small></span></button>
     <div class="res">
-      ${purseHTML(tab, lastGold)}
+      ${purseHTML(lastGold)}
     </div>
     <div class="hud-r">
       <button class="iconbtn" id="mute" aria-label="${isMuted() ? 'Sound off' : 'Sound on'}">${svg(isMuted() ? ICON.mute : ICON.sound, 18)}</button>
@@ -269,7 +270,7 @@ function renderInner() {
   </header>
   ${VIEW_ROOM[tab] ? roomBg(VIEW_ROOM[tab]!) : ''}
   <main class="view v-${tab}">${DOCK_TABS.includes(tab) ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: () => profileView(top3()[0]), map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView, arena: () => arenaView(ARENA) }[tab]()}</main>
-  <nav class="dock d31" aria-label="Main"><div class="d31-in">${dockBtn('arena')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}${dockBtn('home', 'Town')}${dockBtn('forge')}${dockBtn('chests', 'Temple')}</div></nav>`;
+  <nav class="dock d31" aria-label="Main"><div class="d31-in">${dockBtn('arena')}${dockBtn('squad')}${dockBtn('rift', 'Rift')}${dockBtn('home', 'Town')}${dockBtn('forge')}${dockBtn('chests', 'Temple')}${dockBtn('market')}</div></nav>`;
   bind();
   const goldEl = document.getElementById('gold'); if (goldEl && S.gold !== lastGold) countUp(goldEl, lastGold, S.gold);
   lastGold = S.gold;
@@ -280,7 +281,7 @@ function renderInner() {
 function countUp(el: HTMLElement, from: number, to: number) {
   const t0 = performance.now();
   el.parentElement?.classList.add('bump');
-  const step = (t: number) => { const k = Math.min(1, (t - t0) / 600); el.textContent = fmtN(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+  const step = (t: number) => { const k = Math.min(1, (t - t0) / 600); el.textContent = fmtN(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); else el.parentElement?.classList.remove('bump'); };
   requestAnimationFrame(step);
 }
 
@@ -387,11 +388,11 @@ interface Gate { ok: boolean; why: string }
 // ---------- v6: identity, building stages ----------
 /** side shortcuts drawn with the dock icons (art-src/plaza/icons_side.py) */
 const SIDE_IC: Record<string, string> = { Gifts: 'gift', Upgrades: 's-upgrades', Grow: 'r-hammer', Story: 'r-book', Galaxy: '1', Market: 'dock-shop' };
-const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'rift', home: 'town', squad: 'heroes', forge: 'forge', chests: 'temple', arena: 'arena' };
+const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'rift', home: 'town', squad: 'heroes', forge: 'forge', chests: 'temple', arena: 'arena', market: 'shop' };
 /** the lit tab stands in a pointed arch, like the ones round the Keep, with the Rift behind it */
 const DOCK_ARCH = '<svg class="dt-arch" viewBox="0 0 84 112" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dt-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a9db0"/><stop offset=".55" stop-color="#1d5a6b"/><stop offset="1" stop-color="#112f3b"/></linearGradient></defs><path class="a0" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64z"/><path class="a1" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64"/><path class="a2" d="M12 114V52c0-20 16-32 30-41 14 9 30 21 30 41v62"/></svg>';
 let dockTab: Tab | null = null;
-const DOCK_TABS: Tab[] = ['arena', 'rift', 'home', 'squad', 'forge', 'chests'];
+const DOCK_TABS: Tab[] = ['arena', 'squad', 'rift', 'home', 'forge', 'chests', 'market'];
 const VIEW_ROOM: Partial<Record<Tab, Room>> = { squad: 'heroes', market: 'market', arena: 'arena', profile: 'guild', book: 'guild', story: 'guild', faq: 'guild', relics: 'guild', map: 'guild', forge: 'forge' };
 const stageOf = (l: number) => l >= 7 ? 3 : l >= 4 ? 2 : 1;
 const STAGE_NAME: Record<BId, string[]> = {
@@ -1369,7 +1370,7 @@ function cheapestUpgrade(h: Hero): { text: string; tab: Tab; btn: string; /** do
 function flyLoot(root: HTMLElement) {
   if (reduced()) return;
   for (const k of ['gold', 'dust'] as const) {
-    const src = root.querySelector(`.htile.${k === 'dust' ? 'tdust' : k}`), dst = document.querySelector(`.hud .chip[data-info="${k}"]`);
+    const src = root.querySelector(`.htile.${k === 'dust' ? 'tdust' : k}`), dst = document.querySelector(`.hud .rz[data-info="${k}"]`);
     if (!src || !dst) continue;
     const a = src.getBoundingClientRect(), b = dst.getBoundingClientRect();
     const x0 = a.left + a.width / 2 - 14, y0 = a.top + 22, dx = b.left + 16 - (x0 + 14), dy = b.top + b.height / 2 - (y0 + 14);
@@ -1383,7 +1384,7 @@ function flyLoot(root: HTMLElement) {
   }
 }
 function flyDust(from: DOMRect[], n: number) {
-  const dst = document.querySelector<HTMLElement>('.hud .chip[data-info="dust"]'), live = document.getElementById('tap-live') ?? Object.assign(document.body.appendChild(document.createElement('div')), { id: 'tap-live', className: 'sr-live' });
+  const dst = document.querySelector<HTMLElement>('.hud .rz[data-info="dust"]'), live = document.getElementById('tap-live') ?? Object.assign(document.body.appendChild(document.createElement('div')), { id: 'tap-live', className: 'sr-live' });
   live.setAttribute('role', 'status'); live.textContent = `+${n} Rift Dust`;
   const num = dst?.querySelector('b'); if (num && !reduced()) num.textContent = fmtN((S.dust ?? 0) - n); // the number lands with the dust
   const pulse = () => { if (num) num.textContent = fmtN(S.dust ?? 0); return dst?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', filter: 'brightness(1.5)' }, { transform: 'scale(1)' }], { duration: 360, easing: 'ease-out' }); };
@@ -2168,6 +2169,7 @@ warmNext();
   const gname = document.getElementById('gname') as HTMLInputElement | null;
   if (gname) gname.onchange = () => { S.guild = gname.value.trim().slice(0, 24) || undefined; save(); render(); };
   document.getElementById('mute')!.onclick = () => { setMuted(!isMuted()); render(); };
+  const inst = document.getElementById('install2'); if (inst && installEvt) { inst.hidden = false; inst.onclick = () => document.getElementById('install')!.click(); }
   document.getElementById('install')?.addEventListener('click', () => { installEvt?.prompt(); installEvt = null; render(); });
   if (tab === 'forge') bindForge(app);
   app.querySelectorAll<HTMLButtonElement>('[data-rift]').forEach(b => b.onclick = () => { pickRift(b.dataset.rift!); sfx('tap'); render(); if (innerWidth < 900) app.querySelector('.mapwrap .sheet')?.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); });
