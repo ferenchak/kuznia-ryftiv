@@ -8,7 +8,7 @@ import { HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { esc } from './grid';
 import { faceImg } from './avatars';
 import { ashNumbers, FLAME, FLAMES, flameCap, flamesAt, flamesOf, fireFrom, nextFlame, crownWaits, tenth, POOL_ALL, toAsh, underOath } from './flames';
-import { keepers, refundOf } from './skillview';
+import { keepers, lastToGo, refundOf } from './skillview';
 import { sfx } from './sound';
 import { speak } from './voices';
 import { castInto } from './cast';
@@ -44,12 +44,12 @@ export const pyrePictures = () => [`${ART}pyre-${innerWidth >= innerHeight ? 'wi
 
 const canGive = (h: CHero, heir: CHero, keep: Set<string>) => h.id !== heir.id && !keep.has(h.id) && !G.listed(h.id) && !G.onExped(h.id) && !underOath(h);
 /** The keepers of a post stand last in the row, so nobody burns one by haste. */
-const givers = (heir: CHero, posts = false) => { const keep = keepers(posts), all = keepers(); return G.S.heroes.filter(h => canGive(h, heir, keep)).sort((a, b) => +all.has(a.id) - +all.has(b.id) || fireFrom(heir, a) - fireFrom(heir, b) || G.heroPower(a) - G.heroPower(b)); };
+const givers = (heir: CHero, posts = false) => { const keep = keepers(posts), all = lastToGo(); return G.S.heroes.filter(h => canGive(h, heir, keep)).sort((a, b) => +all.has(a.id) - +all.has(b.id) || fireFrom(heir, a) - fireFrom(heir, b) || G.heroPower(a) - G.heroPower(b)); };
 const canTake = (h: CHero) => !h.hire && !G.onExped(h.id) && !G.listed(h.id);
 
 /** For the "Get stronger" list: enough spare heroes to light a flame right now. */
 export function flameReady(h: CHero) {
-  const n = nextFlame(h); if (!n || !canTake(h) || crownWaits(h)) return null; const have = givers(h, true).filter(o => o.rarity <= 1).reduce((a, o) => a + fireFrom(h, o), 0);
+  const n = nextFlame(h); if (!n || !canTake(h) || crownWaits(h)) return null; const have = givers(h, true).filter(o => o.rarity <= 1 && !lastToGo().has(o.id)).reduce((a, o) => a + fireFrom(h, o), 0);
   return have >= n.at - (h.fire ?? 0) ? { nth: nth[n.n], gain: FLAME[n.n].pow } : null;
 }
 export function openPyre(heirId?: string) {
@@ -100,7 +100,7 @@ export function openPyre(heirId?: string) {
     const pool = givers(heir), mine = pool.filter(h => sel.has(h.id)), add = tenth(mine.reduce((a, h) => a + fireFrom(heir, h), 0)), after = flamesAt(have + add, heir.rarity, heir.crown), lights = after - flamesOf(heir);
     const oath = S.heroes.filter(h => h !== heir && underOath(h)).length, span = next ? next.at - next.from : 1, pct = next ? (have - next.from) / span * 100 : 100, pct2 = next ? Math.min(100, (have + add - next.from) / span * 100) : 100;
     const give = next || tooMany(); /* v62: one too many has to go even when the fire lights nothing now; it stays with the heir */
-    const need = next ? tenth(next.at - have) : 0, fee = mine.reduce((a, h) => a + BURN_GLASS[h.rarity], 0), poor = fee > glassBalance(), numbered = mine.filter(h => h.born).length, easy = pool.filter(h => h.rarity <= 2), can = easy.reduce((a, h) => a + fireFrom(heir, h), 0) >= need, dear = [...mine].sort((a, b) => b.rarity - a.rarity)[0];
+    const need = next ? tenth(next.at - have) : 0, fee = mine.reduce((a, h) => a + BURN_GLASS[h.rarity], 0), poor = fee > glassBalance(), numbered = mine.filter(h => h.born).length, easy = pool.filter(h => h.rarity <= 2 && (!tooMany() || !lastToGo().has(h.id))), can = easy.reduce((a, h) => a + fireFrom(heir, h), 0) >= need, dear = [...mine].sort((a, b) => b.rarity - a.rarity)[0];
     const who = mine.find(h => h.id === lastPick) ?? mine[mine.length - 1], words = who ? `<blockquote class="py-last">\u201c${esc(lastWords(who))}\u201d <cite>${esc(fullName(who))}</cite>${mine.filter(h => gaveWord(h.born)).map(h => `<p class="py-word">You gave your word: never ${esc(fullName(h))}.</p>`).join('')}</blockquote>` : '';
     panel.innerHTML = `<div class="py-h"><h3>${name}</h3>${flameRow(heir)}<button class="btn sm" data-choose>Change</button></div>
       ${next ? `<p class="py-goal">Next flame: <b>${FLAME[next.n].name}</b> ${mine.length ? '' : FLAME[next.n].text} <span>+${FLAME[next.n].pow} power</span></p>

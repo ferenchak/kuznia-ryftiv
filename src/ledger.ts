@@ -4,7 +4,8 @@
 import { hidOf, SUPPLY } from '../shared/places.mjs';
 import { S, save, tabAsleep, type Hero } from './state';
 import { shortName, type Tier } from './data';
-import { heroOf } from './calling';
+import { heroOf, payWith } from './calling';
+import { spendKey } from './keys62';
 import { G } from './ctx';
 
 export interface World { /** by rarity */ asleep: number[]; held: number[]; ash: number[]; drawn: number; at: number }
@@ -187,6 +188,8 @@ async function agree() {
     if (own) { seatClaim(own, p); continue; }
     const h = heroOf(p.t, p.n), c = S.call?.c; S.heroes.push(h) /* when the squad is full, the player chooses who goes (calling.ts, tooMany) */; back.push(shortName(h.name));
     if (c && c.t === p.t && c.ns.includes(p.n)) delete S.call; // the choice had reached the record, only its answer was lost
+    // v63: a copy of the save from before the chest still holds the key that called this hero, so the key goes too.
+    else if (p.how === 'draw') { const by = payWith(); if (by === 'gift') S.hchest!--; else if (by === 'bridge') S.keys--; else if (by) spendKey(); }
   }
   save(); if (back.length) { G.render(); G.toast(`The record says ${back.length > 1 ? `${back.length} more heroes are` : `${back[0]} is`} yours. ${back.length > 1 ? 'They are' : 'The hero is'} back at the base.`, 'epic'); } else if (S.heroes.some(h => h.born)) tell();
 }

@@ -150,3 +150,8 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - `five59.ts`: places open at Keep 1, 1, 3, 5, 7. A full squad may still call from three places on, then one goes into the Pyre (`calling.ts`, `tooMany`). Barracks take ore, dust and time.
 - `econ55.ts` `emberCost`: less dust and more ore than before, because gold and ore used to pile up on a full Keep.
 - Numbers: `node art-src/balance/sim.mjs v62 flow` plays sixty days. `tests/econ62.test.mjs` fails when a price in the game differs from the simulation, so change both.
+
+## v63: a new base's first minutes
+- `main.ts` `inDock()`: a new base's dock holds the open places and the one that opens next, not seven bays with five locks. `firstRun()`: the how-to card and the line in Town start the first run at once.
+- `bar56.css`, end: the line that says what to do next takes the place of "Enter the Rift" at every width. Chapters and the arena notice wait until the first gear is forged.
+- `sim.mjs v62 flow` also counts energy, Laurels and Minisol. Laurels stay scarce. Minisol gathers slowly after day 30 for busy players.
