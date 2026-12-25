@@ -4,7 +4,7 @@
 // Nothing is heard before the player presses a button. With reduced motion the pictures change at once and each paragraph is there whole.
 import { VOICE } from './storyvoice';
 import { tr } from './lang/lang';
-import { isMuted, setMuted } from './sound';
+import { duckMusic, isMuted, setMuted } from './sound';
 
 export interface StoryPart { id: string; title: string; text: string[] }
 interface Opt {
@@ -83,7 +83,8 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     while (shown < spans.length && t >= times[shown] - 0.04) spans[shown++].classList.add('on'); bars(); if (t >= end) finish();
   }
   const hide = () => { if (document.hidden && playing) pause(); }; document.addEventListener('visibilitychange', hide);
-  const close = () => { if (dead) return; heard(); dead = true; loading++; document.removeEventListener('visibilitychange', hide); audio.pause(); audio.removeAttribute('src'); audio.load(); o.onClose(); };
+  const close = () => { if (dead) return; heard(); dead = true; loading++; document.removeEventListener('visibilitychange', hide); audio.pause(); audio.removeAttribute('src'); audio.load(); loud(); o.onClose(); };
+  const loud = duckMusic(0.3); // the narrator speaks over a quiet hall
   const begin = () => { waiting = false; began = performance.now(); void load(k, true); bPlay.focus({ preventScroll: true }); };
   bPlay.onclick = () => { if (waiting) begin(); else if (playing) pause(); else start(); };
   bNext.onclick = () => { if (waiting) begin(); else if (performance.now() - began < 700) return; /* the second half of a double tap */ else if (o.tale) close(); else if (k < parts.length - 1) void load(k + 1, true); else close(); };

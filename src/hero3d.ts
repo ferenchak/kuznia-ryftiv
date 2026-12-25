@@ -16,6 +16,8 @@ export interface HeroActor {
    *  aimYaw (v17): where the weapon points; the torso turns to it over the running legs (the whole body past ~100 degrees). */
   step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number, speed?: number, aimYaw?: number): boolean;
   hit(): void; cheer(): void; dispose(): void;
+  /** v58: a blow rocks the body the way it came (x, z on the floor); fall: it goes down backwards and stays down. */
+  jolt(x: number, z: number): void; fall(): void;
   /** Seconds from the start of a swing to its strike frame (the weapon hand's fastest moment), measured from the clip. */
   strikeAt: number;
   /** World position where shot i leaves: the class weapon's muzzle (v17), else the weapon hand of the attack clip. */
@@ -124,6 +126,7 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
     if (cur && g(cur) && g(a) && cur.isRunning()) { const cd = cur.getClip().duration, ad = a.getClip().duration; if (cd > 0) a.time = (cur.time / cd) * ad; fade = Math.max(fade, 0.2); }
     if (cur) cur.crossFadeTo(a, fade, false); cur = a; };
   play(A.idle ?? A.run, 0);
+  const J = { x: 0, z: 0, vx: 0, vz: 0, t: 0 }, tiltQ = new THREE.Quaternion(), tiltA = new THREE.Vector3(); let fallAt = 0; const y0 = pivot.position.y;
   let yawNow = 0, atkT = 0, winT = 0, lean = 0, gaitNow: THREE.AnimationAction | null = null, lastFrac = 0;
   return {
     root: pivot, model, strikeAt,
@@ -163,6 +166,11 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
       const want = reduced.matches || !moving || dt <= 0 ? 0 : Math.max(-0.2, Math.min(0.2, -turn / dt * 0.045));
       lean += (want - lean) * Math.min(1, dt * 8);
       pivot.rotation.set(reduced.matches || !moving ? 0 : 0.1 * Math.min(1, pace), yawNow, lean, 'YXZ');
+      if (J.t > 0 && !reduced.matches) { J.t -= dt; for (let left = Math.min(0.1, dt); left > 0; left -= 0.012) { const h = Math.min(0.012, left); J.vx += (-210 * J.x - 14 * J.vx) * h; J.vz += (-210 * J.z - 14 * J.vz) * h; J.x += J.vx * h; J.z += J.vz * h; }
+        const a = Math.hypot(J.x, J.z); if (a > 0.001) pivot.quaternion.premultiply(tiltQ.setFromAxisAngle(tiltA.set(J.z / a, 0, -J.x / a), a)); }
+      if (fallAt) { // counted by the clock: the fight's own time has stopped by now
+        const k = Math.min(1, (performance.now() - fallAt) / 620), f = Math.pow(Math.min(1, k / 0.8), 2.3), bounce = k > 0.8 ? 0.09 * Math.sin((k - 0.8) / 0.2 * Math.PI) : 0;
+        pivot.quaternion.premultiply(tiltQ.setFromAxisAngle(tiltA.set(-Math.cos(yawNow), 0, Math.sin(yawNow)), 1.42 * f - bounce)); pivot.position.y = y0 + 0.12 * f; }
       mixer.update(dt);
       armed?.update(dt, aimYaw); ring?.update(dt);
       // A footfall: the gait clip's time crossed one of its measured contact moments.
@@ -176,7 +184,9 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
     },
     // A short flinch that never cuts off a swing; the victory cheer plays once the room is clear, until the hero moves.
     hit() { if (A.hit && atkT <= 0) { atkT = 0.4; winT = 0; A.hit.reset(); play(A.hit, 0.05); } },
-    cheer() { if (A.win) { winT = Math.min(2.4, A.win.getClip().duration); A.win.reset(); play(A.win, 0.2); } },
+    jolt(x, z) { if (fallAt) return; J.vx += x * 5; J.vz += z * 5; J.t = 0.7; },
+    fall() { if (!fallAt && !reduced.matches) fallAt = performance.now(); },
+    cheer() { if (A.win && !fallAt) { winT = Math.min(2.4, A.win.getClip().duration); A.win.reset(); play(A.win, 0.2); } },
     dispose() { armed?.dispose(); ring?.obj.parent?.removeFromParent(); ring?.dispose(); mixer.stopAllAction(); mixer.uncacheRoot(model); pivot.removeFromParent(); },
   };
 }

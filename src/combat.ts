@@ -10,6 +10,9 @@ import './clash57.css';
 import { CLASSES, type HeroClass } from './data';
 import { faceImg } from './avatars';
 import { roomPicture } from './rooms47';
+import { play } from './music';
+import { swingOf } from './fightsound';
+import { loadFight, sfx } from './sound';
 
 export interface Fighter { cls: HeroClass; hid?: string; name: string; power: number; rarity: number }
 type Kind = 'beast' | 'golem' | 'wraith';
@@ -106,10 +109,10 @@ export function clash(rift: { id: string; name: string; minPower: number }, squa
     const finish = (res: ClashResult) => {
       if (finished) return; finished = true; st.over = true; d.settled(res); draw();
       d.track('combat_finished', { rift: rift.id, win: res.win, rounds: res.rounds, retreat: !!res.retreat });
-      d.sfx(res.win ? 'epic' : 'bad'); d.buzz(res.win ? [30, 40, 90] : [80]); root.classList.add('done', res.win ? 'won' : 'lost');
+      play('raids'); sfx(res.win ? 'win' : 'fallen'); if (res.win) sfx('dieBig'); d.buzz(res.win ? [30, 40, 90] : [80]); root.classList.add('done', res.win ? 'won' : 'lost');
       setTimeout(() => {
         $('footer').innerHTML = `<h3>${res.win ? `${g.name} falls` : res.retreat ? 'You lead them home' : 'They are beaten back'}</h3><p class="f57-log">${res.win ? 'The whole haul is yours, and its hoard with it.' : 'You keep a third of the haul. More power or a better answer to its blows will win next time.'}</p><button class="btn primary big" data-done>See the haul</button>`;
-        const b = $<HTMLButtonElement>('[data-done]'); b.focus({ preventScroll: true }); b.onclick = () => { d.closeModal(m); resolve(res); };
+        const b = $<HTMLButtonElement>('[data-done]'); b.focus({ preventScroll: true }); b.onclick = () => { play('raids'); d.closeModal(m); resolve(res); };
       }, res.win && !still ? 900 : 200);
     };
     const out = $<HTMLButtonElement>('[data-out]');
@@ -134,7 +137,7 @@ export function clash(rift: { id: string; name: string; minPower: number }, squa
       const dealt = Math.round(st.atk * (1 + mult) / 2 * 1.4 * v * (1 + st.sunder) * (guarded ? 0.4 : 1)), strong = mult >= 1.4;
       st.ehp -= dealt; team.forEach(b => { b.disabled = true; b.classList.remove('best'); }); move(team[i], 'act', 420);
       d.track('combat_turn', { rift: rift.id, skill: SKILLS[h.cls].name, intent: it });
-      root.style.setProperty('--hc', CLASSES[h.cls].color); d.sfx(strong ? 'hitGood' : 'hit'); d.buzz(20);
+      root.style.setProperty('--hc', CLASSES[h.cls].color); sfx(swingOf(h.cls)); setTimeout(() => sfx(strong ? 'crit' : 'hitStone', { pan: 0.2 }), 160); d.buzz(20);
       setTimeout(() => { move(foe, 'hit', 420); float(dealt.toLocaleString('en'), strong ? 'crit' : 'dmg', 'foe'); bar('.f57-bar.foe', st.ehp, st.emax); }, still ? 0 : 180);
       let say = `${SKILLS[h.cls].name}: ${dealt} damage${guarded ? ', softened by its guard' : ''}.`;
       if (heal) { st.hp = Math.min(st.max, st.hp + heal); setTimeout(() => { float(`+${Math.round(heal)}`, 'heal', 'us'); bar('.f57-bar.us', st.hp, st.max); }, 240); }
@@ -164,6 +167,6 @@ export function clash(rift: { id: string; name: string; minPower: number }, squa
     };
     team.forEach((b, i) => b.onclick = () => turn(i));
     out.onclick = () => finish({ win: false, rounds: st.round, retreat: true });
-    d.track('combat_started', { rift: rift.id, power }); d.sfx('alert'); draw(); hint();
+    d.track('combat_started', { rift: rift.id, power }); loadFight(); d.sfx('alert'); play('guardian'); draw(); hint();
   });
 }

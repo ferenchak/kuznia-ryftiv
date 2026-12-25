@@ -110,3 +110,10 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - `combat.ts` + `clash57.css`: the fight fills the screen. The guardian says its next move, the best answer is lit. `public/img/v57/guard-*.webp` are cut from the photoreal foe sheets of v49.
 - `market.ts` + `market57.css`: Buy (gear today, blades for a raid, chests and Minisol) and Sell. No filters.
 - A keeper of a building (`posts.ts`) runs and raids like anyone.
+
+## v58: sound and falling
+- `cues.ts`: every cue, its takes, loudness, how many may sound at once and what gives way (`rank`). `sound.ts`: the engine (effects bus, music bus, limiter, mute, two loudness levels, `dip` of the music under big moments, `duckMusic` under the narrator). `music.ts`: one tune at a time, streamed; passes cross on the beat over `seam` seconds. `fightsound.ts`: what each foe is made of, which weapon, which power. `soundset.ts`: the two sliders.
+- The fight's sounds are calculated by `art-src/sfx58/synth.py`, the score by `art-src/music58/score.py`. A recorded take replaces a file under the same name; then raise `V` in `sound.ts` or `music.ts`.
+- Tunes by place: `TUNE_OF` in `main.ts`; a run asks for `run` (floors 1 to 5) or `deep`, a guardian for `guardian`, a duel for `duel`.
+- Deaths: `dying()` in `foes3d.ts` says how each body goes down; `deaths58.ts` when it meets the floor (dust, shake and thud in `landed58`, rift.ts). Hits rock a body on a spring. The hero and a duel's rival fall by `fall()` in `hero3d.ts`.
+- Tests can set `globalThis.__heard = []` before the page loads to get the list of cues, and `__tune()` for the music.
