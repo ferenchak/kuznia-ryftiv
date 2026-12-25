@@ -71,7 +71,8 @@ export function release(f: Fight, i: number, out: Ev[]): boolean {
 }
 function settle(f: Fight) {
   if (f.won >= 0) return; const a = live(f, 0).length, b = live(f, 1).length;
-  if (!b) f.won = 0; else if (!a) f.won = 1; else if (f.t >= f.limit) { const left = (s: number) => { const l = f.units.filter(u => u.side === s); return l.reduce((x, u) => x + u.hp, 0) / l.reduce((x, u) => x + u.max, 0); }; f.won = left(0) >= left(1) ? 0 : 1; }
+  if (!b) f.won = 0; else if (!a) f.won = 1; else if (f.t >= f.limit) { if (f.units.some(u => u.boss)) { f.won = 1; return; } // a boss is beaten only when it falls
+    const left = (s: number) => { const l = f.units.filter(u => u.side === s); return l.reduce((x, u) => x + u.hp, 0) / l.reduce((x, u) => x + u.max, 0); }; f.won = left(0) >= left(1) ? 0 : 1; }
 }
 /** One short step of the fight. Returns what happened in it, in order. */
 export function step(f: Fight, dt: number): Ev[] {

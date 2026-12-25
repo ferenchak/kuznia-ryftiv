@@ -72,7 +72,7 @@ export const chiefWork = (clan: ClanId, week: string): WorkId => WORK_IDS[Math.f
 /** -1 is the player, 0 to 7 the commanders. */
 export type Seat = number;
 export interface Match { round: 0 | 1 | 2 | 3; a: Seat; b: Seat; won: Seat | null }
-export const ROUNDS = ['First round', 'Quarter-finals', 'Semi-finals', 'Final'];
+export const ROUNDS = ['First round', 'Last eight', 'Last four', 'Final'];
 /**
  * The knockout of nine. `seats` in order of influence; `mine`: how the player's fights went so far ('w' and 'l').
  * Only the eighth and the ninth play the first round. Fights without the player are settled by strength and the week's seed; the ones that

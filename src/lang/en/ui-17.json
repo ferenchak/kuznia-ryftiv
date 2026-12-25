@@ -36,5 +36,18 @@
  "{0} stands here now. Blows come here only when the front has fallen. Damage dealers and supports do more from here.": "squad59",
  "Nobody stands here yet. Blows land here first. A tank takes less of them here.": "squad59",
  "Nobody stands here yet. Blows come here only when the front has fallen. Damage dealers and supports do more from here.": "squad59",
- "Tanks stand in front, the others behind.": "squad59"
+ "Tanks stand in front, the others behind.": "squad59",
+ "A clan is nine commanders with their squads. Together you wear down a boss and fill the stores. That brings influence, which sets your seat in Friday’s cup, and the winner leads the clan.": "clanhall60",
+ "It fell before your first strike, so its prizes went to the others.": "clanhall60",
+ "Strike once to claim the prizes already reached.": "clanhall60",
+ "You or {0}": "clanhall60",
+ "{0} or {1}": "clanhall60",
+ "You took the eighth seat.": "clanhall60",
+ "{0} took the eighth seat.": "clanhall60",
+ "Leaving the fight counts as a loss": "clanhall60",
+ "{0} against {1}. Power {2}, yours {3}.": "clanhall60",
+ "Beat {0} to enter the cup. Power {1}, yours {2}.": "clanhall60",
+ "Last eight": "clan60",
+ "Last four": "clan60",
+ "You go on. Next: {0}.": "clanhall60"
 }

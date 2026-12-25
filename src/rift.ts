@@ -1361,7 +1361,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (o.duel && floorDone) left = true; // the rival fell first: the win stands
       if (ended) return; ended = true; introEl.hidden = true;
       // Drops still flying to the hero (or frozen by hit-stop or an offer) are the hero's: collect them first.
-      for (let i = drops.length - 1; i >= 0; i--) if (drops[i].fl !== undefined) { collect(drops[i]); drops.splice(i, 1); }
+      for (let i = drops.length - 1; i >= 0; i--) if (drops[i].fl !== undefined || (EN && drops[i].k !== 'xp')) { collect(drops[i]); drops.splice(i, 1); }
       // A fall loses what the unfinished room gave; everything from cleared rooms is kept.
       // A room that is cleared but not yet left counts as cleared.
       const clearedHere = roomOpen && !floorDone;
