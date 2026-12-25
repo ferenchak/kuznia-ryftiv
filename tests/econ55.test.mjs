@@ -10,7 +10,7 @@ stub('localStorage', { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kep
 for (const k of ['document', 'matchMedia', 'Audio', 'Image', 'MutationObserver', 'IntersectionObserver', 'ResizeObserver', 'screen', 'history', 'sessionStorage']) stub(k, any());
 stub('window', globalThis); stub('location', { hostname: 'localhost', search: '', hash: '', href: 'http://localhost/', pathname: '/' });
 for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent', 'requestAnimationFrame', 'scrollTo']) stub(k, () => 0);
-const names = { state: '*', econ55: '*', forge35: '{ heart, heartOff }', duels: '*', arena55: '{ arenaState, bindArena, counts, fightResult }', ctx: '{ G }', econ: '{ setCtx }', exchange55: '{ exLeft }', muster: '{ muster }', season: '{ weekOf }', ledger: '{ unpaid }', sealed: '{ sealedUsed, spendSealed }' };
+const names = { state: '*', econ55: '*', forge35: '{ heart, heartOff }', duels: '*', arena55: '{ arenaState, bindArena, counts, fightResult }', ctx: '{ G }', econ: '{ setCtx }', exchange55: '{ exLeft }', muster: '{ muster }', season: '{ weekOf }', ledger: '{ unpaid }', prizes: '{ prizeTaken }' };
 const js = (await build({ stdin: { contents: Object.entries(names).map(([f, w]) => `export ${w} from './${f}';`).join('\n'), resolveDir: src, loader: 'ts' }, bundle: true, format: 'esm', write: false, plugins: [{ name: 'none', setup(b) { b.onResolve({ filter: /^(virtual:|three|@solana|bs58)/ }, a => ({ path: a.path, namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'module.exports = new Proxy({}, { get: () => class {} })' })); } }], loader: { '.css': 'empty' }, define: { 'import.meta.env': '{}' }, logLevel: 'error' })).outputFiles[0].text;
 const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`), { S } = m;
 const day = n => m.localDay(new Date(new Date().setHours(12, 0, 0, 0)).getTime() + n * 864e5);
@@ -21,13 +21,13 @@ test('a day only moves forward, and one far ahead keeps its counts under today',
   const far = { d: day(40) }; assert.equal(m.newDay(far, 'd'), false); assert.equal(far.d, day(0)); assert.equal(m.newDay(far, 'd', day(1)), true);
   assert.equal(m.newDay({}, 'd'), true);
 });
-test('a clock set back opens no new day for runs, stokes, the exchange, the Muster and sealed ways', () => {
+test('a clock set back opens no new day for runs, stokes, the exchange, the Muster and the prizes of raids', () => {
   S.runsDay = { d: day(1), n: 7 }; assert.equal(m.runsToday(), 7); m.countRun(); assert.deepEqual(S.runsDay, { d: day(1), n: 8 });
   S.runsDay = { d: day(-1), n: 8 }; assert.equal(m.runsToday(), 0); m.countRun(); assert.deepEqual(S.runsDay, { d: day(0), n: 1 });
   S.stokeDay = { d: day(1), n: 5 }; assert.equal(m.stokesLeft(), 0); S.stokeDay = { d: day(90), n: 5 }; assert.equal(m.stokesLeft(), 0); assert.equal(S.stokeDay.d, day(0));
   m.setCtx({ S: () => S, dayKey: m.dayKey, save() {}, holdState: () => ({ depth: 1 }), bl: () => 10 });
   S.exch = { day: day(0), spent: 0, d: day(1), n: 20 }; assert.equal(m.exLeft(), 0); S.exch.d = day(-1); assert.ok(m.exLeft() > 0);
-  S.flags['sealed-rust'] = day(1); assert.equal(m.sealedUsed('rust'), true); S.flags['sealed-rust'] = day(-1); assert.equal(m.sealedUsed('rust'), false);
+  S.flags['sealed-rust'] = day(1); assert.equal(m.prizeTaken('rust'), true); S.flags['sealed-rust'] = day(-1); assert.equal(m.prizeTaken('rust'), false);
   const w = m.weekOf(Date.now() + 7 * 864e5); S.muster = { week: w, seats: [{ h: 'a' }, null, null, null, null] }; assert.equal(m.muster().seats[0].h, 'a'); assert.equal(m.muster().week, w);
   S.muster.week = m.weekOf(Date.now() + 60 * 864e5); assert.equal(m.muster().seats[0].h, 'a'); assert.equal(m.muster().week, m.weekOf());
 });

@@ -1,0 +1,46 @@
+/* v57 the fight with a rift's guardian (combat.ts): the whole screen, one guardian before the gate, your party along the bottom. */
+.modal.f57-m { padding: 0; background: #0b0d14; }
+.f57 { --hc: #ffd98c; position: fixed; inset: 0; background: #0b0d14; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; color: #f3ead8; font-family: var(--ui); }
+.f57 .rm47-pic { --py: .62; } .f57 .rm47-pic > picture > img { filter: brightness(.72); }
+.f57-dusk { position: absolute; inset: 0; background: linear-gradient(#0b0d14cc 0, #0b0d1400 24%, #0b0d1400 52%, #0b0d14e6 78%, #0b0d14 100%); pointer-events: none; }
+.f57-foe { --w: 66%; position: absolute; left: 50%; bottom: 33%; width: var(--w); transform-origin: 50% 100%; translate: -50% 0; animation: f57-in .7s cubic-bezier(.2,.8,.3,1) both; }
+.f57-foe::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -3%; height: 14%; border-radius: 50%; background: radial-gradient(#000e, #0000 70%); }
+.f57-foe img { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(0 0 22px #8a4dff66); animation: f57-breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.g-bell .f57-foe { --w: 40%; } .g-spire .f57-foe { bottom: 38%; }
+.f57[data-it="heavy"] .f57-foe img { filter: drop-shadow(0 0 26px #ff5a2fcc); } .f57[data-it="charge"] .f57-foe img { filter: brightness(1.15) drop-shadow(0 0 30px #ffb84dcc); } .f57[data-it="guard"] .f57-foe img { filter: drop-shadow(0 0 22px #9fc6ffaa); } .f57[data-it="drain"] .f57-foe img { filter: drop-shadow(0 0 26px #c04dffcc); }
+.f57 header { position: relative; grid-row: 1; align-self: start; align-content: start; background: none; border: 0; height: auto; display: grid; justify-items: center; gap: 8px; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 0; text-align: center; }
+.f57 h2, .f57 h3 { margin: 0; font: 700 26px/1.1 var(--display); color: #ffe9c4; text-wrap: balance; }
+.f57-bar { position: relative; width: min(100%, 460px); height: 22px; border-radius: 6px; background: #07090ee6; overflow: hidden; box-shadow: 0 0 0 1.5px #c99a4b80; } .f57-bar i { position: absolute; inset: 0; transform-origin: 0 50%; transition: transform .35s ease-out; background: linear-gradient(#ff7a4d, #b52f1c); } .f57-bar.us i { background: linear-gradient(#5fd6a0, #23805a); }
+.f57-bar span { position: relative; display: block; text-align: center; font: 700 14px/22px var(--ui); color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; font-variant-numeric: tabular-nums; }
+.f57-say { margin: 0; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 16px; border-radius: 10px; background: #10141ef0; box-shadow: 0 0 0 1.5px #5b6478, 0 8px 20px #000a; font: 700 17px/1.2 var(--ui); } .f57-say b { font-weight: 700; } .f57-say em { font: 800 22px/1 var(--ui); font-style: normal; color: #ff8f6b; font-variant-numeric: tabular-nums; }
+.f57[data-it="heavy"] .f57-say { background: #4a130bf2; box-shadow: 0 0 0 2px #ff6a3d, 0 8px 24px #000a; } .f57[data-it="charge"] .f57-say { box-shadow: 0 0 0 2px #ffb84d, 0 8px 20px #000a; }
+.f57 footer { position: relative; grid-row: 3; width: min(100%, 620px); margin: 0 auto; display: grid; justify-items: center; gap: 10px; padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+.f57-log { margin: 0; min-height: 2.7em; display: grid; align-items: end; max-width: 46ch; font: 500 15.5px/1.35 var(--ui); color: #f0e9da; text-shadow: 0 1px 3px #000, 0 0 10px #000; text-wrap: balance; }
+.f57-team { display: flex; justify-content: center; gap: 8px; width: 100%; }
+.f57-team button { flex: 1 1 0; max-width: 128px; min-width: 0; display: grid; justify-items: center; gap: 2px; padding: 0 0 8px; border: 0; border-radius: 12px; background: linear-gradient(#232a3b, #121620); box-shadow: 0 0 0 1.5px #4a5366, 0 5px 0 #07090e, 0 10px 20px #000a; color: inherit; font: inherit; cursor: pointer; overflow: hidden; transition: translate .12s, opacity .2s; -webkit-tap-highlight-color: transparent; }
+.f57-team i { position: relative; width: 100%; aspect-ratio: 1; max-height: 104px; overflow: hidden; border-bottom: 3px solid var(--cc); } .f57-team b { max-width: 100%; margin-top: 5px; font: 700 16px/1.15 var(--ui); } .f57-team small { max-width: calc(100% - 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 13.5px/1.2 var(--ui); color: #c9cfdb; }
+.f57-team.n5 { gap: 6px; } .f57-team.n5 b { font-size: 14px; }
+.f57-team button:active { translate: 0 3px; } .f57-team button:disabled { opacity: .45; cursor: default; } .f57-team .best { box-shadow: 0 0 0 2.5px #ffd36b, 0 5px 0 #6a4310, 0 0 22px #ffc24788; } .f57-team .act { opacity: 1 !important; animation: f57-act .42s ease-out; }
+.f57 button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 3px; }
+.f57-out:disabled { opacity: .4; cursor: default; } .f57-out { min-height: 44px; padding: 0 10px; border: 0; background: none; color: #d3d7e0; font: 600 15px/1.2 var(--ui); text-decoration: underline; text-decoration-color: #ffffff55; text-underline-offset: 4px; cursor: pointer; }
+.f57 footer .btn.big { min-width: min(100%, 320px); }
+.f57-nums span { position: absolute; z-index: 3; left: calc(50% + var(--dx, 0px)); translate: -50% 0; font: 800 34px/1 var(--ui); color: #fff1d6; text-shadow: 0 2px 0 #000a, 0 0 12px #000; animation: f57-num 1.2s ease-out both; font-variant-numeric: tabular-nums; } .f57-nums .at-foe { top: 38%; } .f57-nums .at-us { bottom: 32%; } .f57-nums .crit { font-size: 46px; color: #ffc247; } .f57-nums .hurt { color: #ff8a70; } .f57-nums .heal { color: #7cf0b4; } .f57-nums .block { color: #bfe3ff; font-size: 28px; }
+.f57-hurt { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(#0000 45%, #c42a14b3); }
+.f57-foe.hit { animation: f57-hit .4s ease-out; } .f57-foe.hit img { animation: f57-flash .4s ease-out; } .f57-foe.lunge { animation: f57-lunge .5s cubic-bezier(.4,0,.2,1); } .f57-foe.slam { animation: f57-slam .52s cubic-bezier(.5,0,.2,1); }
+.f57.jolt footer { animation: f57-jolt .3s; } .f57.quake { animation: f57-jolt .4s; } .f57:is(.jolt, .quake) .f57-hurt { animation: f57-red .42s ease-out; }
+.f57.won .f57-foe { animation: f57-fall 1s cubic-bezier(.5,0,.8,.4) both; } .f57.done :is(.f57-say, .f57-team, .f57-bar.us, .f57-out) { visibility: hidden; } .f57.lost .f57-foe img { filter: brightness(.8); }
+@keyframes f57-in { from { opacity: 0; scale: .7; filter: brightness(0); } } @keyframes f57-breathe { 50% { transform: scale(1.012, 1.022); } }
+@keyframes f57-hit { 20% { transform: translateX(3.5%) rotate(1.6deg); } 55% { transform: translateX(-1.4%); } } @keyframes f57-flash { 15% { filter: brightness(2.2) drop-shadow(0 0 30px var(--hc)); } }
+@keyframes f57-lunge { 30% { transform: translateY(-3%) scale(.97); } 58% { transform: translateY(9%) scale(1.16); } } @keyframes f57-slam { 42% { transform: translateY(-8%) scale(1.02); } 62% { transform: translateY(13%) scale(1.28); } }
+@keyframes f57-jolt { 20% { transform: translate(-5px, 4px); } 45% { transform: translate(4px, -3px); } 70% { transform: translate(-2px, 1px); } } @keyframes f57-red { 20% { opacity: 1; } }
+@keyframes f57-num { 0% { transform: translateY(14px) scale(.6); opacity: 0; } 14% { transform: scale(1.14); opacity: 1; } 26% { transform: none; } 70% { opacity: 1; } 100% { transform: translateY(-54px); opacity: 0; } }
+@keyframes f57-fall { 25% { filter: brightness(2.4) saturate(.4); transform: none; } 100% { transform: translateY(7%) scale(1.05, .72); filter: brightness(2.6) saturate(0) blur(7px); opacity: 0; } } @keyframes f57-act { 35% { transform: translateY(-12px); } }
+@media (min-aspect-ratio: 1/1) { .f57-foe { --w: 23%; bottom: 25%; } .g-bell .f57-foe { --w: 14%; } .g-spire .f57-foe { bottom: 30%; } .f57 .rm47-pic { --py: .8; } .f57 h2 { font-size: 34px; } }
+/* a phone on its side: the guardian to the left under one line of its name, your party to the right */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .f57 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; } .f57 .rm47-scene { right: 0; } .f57-dusk { background: linear-gradient(90deg, #0b0d1400 34%, #0b0d14d9 56%, #0b0d14f2), linear-gradient(#0b0d14cc, #0b0d1400 34%); }
+  .f57 header { gap: 5px; padding-top: 8px; } .f57 h2.f57 h2, .f57 h2 { font-size: 21px; white-space: nowrap; } .f57-bar { height: 18px; } .f57-bar span { line-height: 18px; } .f57-say { min-height: 32px; padding: 2px 12px; font-size: 15px; } .f57-say em { font-size: 18px; }
+  .f57 footer { grid-row: 1; grid-column: 2; align-content: end; gap: 7px; } .f57-team i { max-height: 72px; }
+  .f57 .f57-foe { --w: 19%; left: 26%; bottom: 7%; } .f57.g-bell .f57-foe { --w: 13%; } .f57.g-spire .f57-foe { bottom: 11%; } .f57-nums { position: absolute; inset: 0 50% 0 0; pointer-events: none; } .f57-nums .at-foe { top: 52%; } .f57-nums .at-us { bottom: 8%; }
+}
+@media (prefers-reduced-motion: reduce) { .f57 *, .f57 { animation: none !important; } .f57-nums span { opacity: 1; } .f57.won .f57-foe { opacity: .25; } }

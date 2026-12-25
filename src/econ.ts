@@ -4,7 +4,7 @@ import './v16econ.css';
 import { BUILDINGS, type BId, type El, type Rarity } from './data';
 
 export interface Energy { n: number; at: number }
-export interface QRaid { id: string; rift: string; heroes: string[]; power: number; starts: number; ends: number; /** v42: went by the sealed way (sealed.ts) */ sealed?: boolean; /** v55 (econ55.ts): the share it pays, by how many went that day */ pay?: number; /** v46: its return has been said */ told?: boolean; /** v53 (road.ts): what it met, until it is decided; then what that brought */ ev?: string; got?: { ore: number; rare: number; gold: number; scroll?: boolean } }
+export interface QRaid { id: string; rift: string; heroes: string[]; power: number; starts: number; ends: number; /** v55 (econ55.ts): the share it pays, by how many went that day */ pay?: number; /** v57: a party's fight with the guardian */ fight?: { started?: boolean; win?: boolean }; /** v46: its return has been said */ told?: boolean; /** v53 (road.ts): what it met, until it is decided; then what that brought */ ev?: string; got?: { ore: number; rare: number; gold: number; scroll?: boolean } }
 export type Stat = 'atk' | 'hp' | 'crit' | 'aspd' | 'mspd';
 export interface EconState {
   /** Archero-style energy: n can sit above the cap when it came from gifts. */
@@ -34,8 +34,6 @@ export interface Ctx {
   dailyAllDone(): boolean; taskGift(): { key: number; gold: number; dust: number }; nextTask(): string; didTask(k: string, n?: number): void; /** the ore the next Keep level still lacks */ keepWants(): El | ''; tasksDone(): [number, number]; claimTasks(): void; tasksSheet(): void;
   addMat(el: El, r: Rarity, n?: number): void; oreHave(el: El, r: Rarity): number; takeOre(el: El, r: Rarity, n: number): void; oreRarity(boost: number): Rarity;
   gainXp(k: 'raid', pay?: number): void; busy(id: string): boolean; squadPower(): number;
-  /** the long expedition: who is out, how many could go, and the two steps */
-  exped(): { out?: { ends: number; n: number }; bench: number; send(): void; take(): void };
 }
 let C: Ctx;
 export const setCtx = (c: Ctx) => { C = c; };

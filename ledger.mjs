@@ -122,7 +122,8 @@ export function openLedger(opt = {}) {
       if (c.kept) return placeView(c.t, c.kept); // the answer got lost, or another device was faster: what was kept stays kept
       release(); if (c.done) no(410, 'expired', 'This call ran out after 48 hours and its heroes went back to sleep. Call again, it costs nothing.');
       if (!c.ns.includes(b.n)) no(400, 'bad', 'This number did not answer the call.');
-      append({ op: 'keep', g, call: c.i, t: c.t, n: b.n }); return placeView(c.t, b.n);
+      // v57: a chest brings one hero. The first number of the draw is the one, whatever an old page asks for.
+      append({ op: 'keep', g, call: c.i, t: c.t, n: c.ns[0] }); return placeView(c.t, c.ns[0]);
     },
     claim(g, b, ip) {
       if (!HEX32.test(b.nonce ?? '') || !Number.isInteger(b.t) || !SUPPLY[b.t] || typeof b.hid !== 'string') no(400, 'bad', 'The question was damaged.');

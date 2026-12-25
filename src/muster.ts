@@ -10,7 +10,6 @@ import { sheet } from './econ';
 import { faceImg } from './avatars';
 import { birthOf, flamesOf, nextFlame, tenth } from './flames';
 import { hires } from './hire';
-import { postLine, postOf } from './posts';
 import { weekOf } from './season';
 import { note } from './chronicle';
 import { sfx } from './sound';
@@ -53,7 +52,7 @@ export function muster(): MusterSave {
 export const musterOpen = () => (S.hold?.depth ?? 1) >= 3;
 const count = (m: MusterSave) => m.seats.filter(Boolean).length;
 const sits = (m: MusterSave, id: string) => m.seats.some(s => s?.h === id);
-const free = (h: Hero) => !postOf(h.id) && !G.onExped(h.id);
+const free = (h: Hero) => !G.onExped(h.id);
 /** Heroes at home who could take this seat now, the strongest first. */
 const fitting = (m: MusterSave, s: Seat) => S.heroes.filter(h => !sits(m, h.id) && free(h) && s.fits(h)).sort((a, b) => G.heroPower(b) - G.heroPower(a));
 
@@ -61,8 +60,8 @@ const fitting = (m: MusterSave, s: Seat) => S.heroes.filter(h => !sits(m, h.id) 
 export const seatFor = (h: Pick<Hero, 'id'>) => { if (!musterOpen()) return ''; const m = muster(), s = seatsOf(m.week).find((x, i) => !m.seats[i] && x.fits(h as Hero)); return s ? `${s.what.charAt(0).toLowerCase()}${s.what.slice(1)}` : ''; };
 /** Why nobody can go for this seat now: who would fit, and where they are. */
 function whyNot(m: MusterSave, s: Seat) {
-  const all = S.heroes.filter(h => !sits(m, h.id) && s.fits(h)), kept = all.find(h => postOf(h.id)), out = all.find(h => G.onExped(h.id));
-  return out ? `${shortName(out.name)} fits, but is away now.` : kept ? `${shortName(kept.name)} fits, but ${postLine(kept.id).replace(/^K/, 'k')}.` : S.heroes.some(h => s.fits(h)) ? 'Whoever fits has a seat already.' : 'Nobody in the guild fits.';
+  const all = S.heroes.filter(h => !sits(m, h.id) && s.fits(h)), out = all.find(h => G.onExped(h.id));
+  return out ? `${shortName(out.name)} fits, but is away now.` : S.heroes.some(h => s.fits(h)) ? 'Whoever fits has a seat already.' : 'Nobody in the guild fits.';
 }
 /** After an ordinary run: takes the seat this hero earned. Of several, the one fewest others could take. Pays at once. */
 export function musterRun(h: Hero, r: Ran): { n: number; what: string } | null {
