@@ -24,6 +24,7 @@ import type { Squad } from './duels';
 import { faceImg } from './avatars';
 import { waxSeal } from './rivals';
 import { winGlass, weekOf } from './season';
+import { giveShards, SHARD_PIC } from './keys62';
 import { track } from './analytics';
 import { sfx } from './sound';
 import { closeBtn, esc, sheet } from './grid';
@@ -87,7 +88,7 @@ export const workOn = (id: WorkId) => { if (shared()) return netWork(id); const 
 function pay(c: ClanState, s: (typeof STEPS60)[number]) { c.got.push(s.at); paySteps(s); }
 /** A clan led by the game is being left: what waits for its button is paid. */
 export const payReady = () => { const c = box().clan; if (c?.usual) for (const s of STEPS60) if (ready(c, s.at)) pay(c, s); };
-export function paySteps(s: (typeof STEPS60)[number]) { const S = G.S; S.dust = (S.dust ?? 0) + (s.dust ?? 0); S.bkeys = (S.bkeys ?? 0) + (s.keys ?? 0); S.laurels = (S.laurels ?? 0) + (s.laurels ?? 0); if (s.glass) winGlass(s.glass); }
+export function paySteps(s: (typeof STEPS60)[number]) { const S = G.S; S.dust = (S.dust ?? 0) + (s.dust ?? 0); if (s.keys) giveShards(s.keys); S.laurels = (S.laurels ?? 0) + (s.laurels ?? 0); if (s.glass) winGlass(s.glass); }
 /** A run brings influence: half of its rooms, five for a guardian, three for a minute of Survival, up to the day's cap. */
 export function clanRun(x: { rooms?: number; guardian?: boolean; minutes?: number }): number {
   const all = Math.round((x.rooms ?? 0) / 2 + (x.guardian ? 5 : 0) + 3 * (x.minutes ?? 0)); if (shared()) return netRun(all);
@@ -120,7 +121,7 @@ function joinHTML() {
   return `<div class="cl60 cl-join"><p class="cl-lead">A clan is nine commanders with their squads. Together you wear down a boss and fill the stores. That brings influence, which sets your seat in Friday’s cup, and the winner leads the clan.</p>${friendsHTML(false)}
     <h3 class="cl-or">Or join a clan led by the game</h3><ul>${CLAN_IDS.map(id => { const k = CLANS[id]; return `<li style="--wx:${k.tint}">${seal(id, 76)}<div><h2>${k.name}</h2><p>${k.line}</p><p class="cl-trait">${k.trait}</p></div><button class="btn teal" data-join="${id}" aria-label="Join ${k.name}">Join</button></li>`; }).join('')}</ul><p class="ar-note">${NOTE}</p></div>`;
 }
-const stepName = (s: (typeof STEPS60)[number]) => [s.dust && `<i class="dust"></i>${s.dust}`, s.keys && `<img src="/img/v44/r-key.webp?v=1" alt="Keys" width="22" height="22">${s.keys}`, s.laurels && `<img src="/img/v55/laurel.webp?v=1" alt="Laurels" width="22" height="22">${s.laurels}`, s.glass && `<img src="/img/v44/r-minisol.webp?v=1" alt="Minisol" width="22" height="22">${s.glass}`].filter(Boolean).map(x => `<em>${x}</em>`).join('');
+const stepName = (s: (typeof STEPS60)[number]) => [s.dust && `<i class="dust"></i>${s.dust}`, s.keys && `<img src="${SHARD_PIC}" alt="Key shards" width="22" height="22">${s.keys}`, s.laurels && `<img src="/img/v55/laurel.webp?v=1" alt="Laurels" width="22" height="22">${s.laurels}`, s.glass && `<img src="/img/v44/r-minisol.webp?v=1" alt="Minisol" width="22" height="22">${s.glass}`].filter(Boolean).map(x => `<em>${x}</em>`).join('');
 const stepsHTML = (b: Board) => `<ol class="cl-steps">${STEPS60.map(s => { const got = b.got(s.at), on = b.ready(s.at); return `<li class="${got ? 'got' : on ? 'on' : b.worn * 100 >= s.at ? 'due' : ''}">${on ? `<button class="btn teal sm" data-step="${s.at}" aria-label="Take the prize for ${s.at}%">${stepName(s)}</button>` : `<span>${stepName(s)}</span>`}<small>${got ? 'Taken' : `${s.at}%`}</small></li>`; }).join('')}</ol>`;
 export function bossHTML(b: Board) {
   const k = bossOf(b.week), left = STRIKES - b.strikes, dead = b.worn >= 1, last = STRIKE_DAYS - Math.floor(b.day) - 1, pc = Math.floor(b.worn * 100);

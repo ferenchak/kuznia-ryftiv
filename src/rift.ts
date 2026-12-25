@@ -1355,7 +1355,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       else if (d.k === 'gold') { bankGold += d.v; gain('gold', d.v, 'gold', '#ffd76a'); coinFly(d.x, d.y); }
       else if (d.k === 'heal') P.hp = Math.min(P.max, P.hp + P.max * d.v * (1 + PAS.heal));
       else if (d.k === 'heart') { hearts++; gain('heart', 1, 'Rift Heart', '#ffb0c8'); }
-      else if (d.k === 'key') { gkeys++; gain('key', 1, 'Key', '#ffe2a0'); }
+      else if (d.k === 'key') { gkeys++; gain('key', 1, 'Key shard', '#ffe2a0'); }
     }
     function finish(left: boolean) {
       if (o.duel && floorDone) left = true; // the rival fell first: the win stands

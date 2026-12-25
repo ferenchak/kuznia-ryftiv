@@ -1,10 +1,11 @@
 // v16 gifts: always something to collect. A daily gift on a 7-day ladder, a free gift every 4 hours, a gift for
 // every guild level, a gift for the first clear of each floor, and the daily tasks. Gifts give gold, dust, energy,
-// Minisol, Rare ore and Guild keys (Common to Rare chests): never anything only bought keys can give.
+// Minisol, Rare ore and key shards: never anything only bought keys can give.
 import { LAST_WORLD } from './worlds';
 import './gifts35.css';
 import { cx, sheet, redraw, boltIcon, glassIcon, resIcon, fmtN, fmtClock, type Reward } from './econ';
 import { addEnergy, energy } from './energy';
+import { giveShards, SHARD_PIC, shards } from './keys62';
 import { grantGlass } from './premium';
 import { floorRooms } from './rooms';
 import { ELEMENTS, type El } from './data';
@@ -12,7 +13,7 @@ import { sfx } from './sound';
 import { track } from './analytics';
 
 export const DAILY: Reward[] = [
-  { gold: 80, energy: 5 }, { dust: 40 }, { glass: 10, energy: 5 }, { gold: 200 }, { ore: 1, dust: 40 }, { glass: 20, energy: 10 }, { key: 1, glass: 30 },
+  { gold: 80, energy: 5 }, { dust: 40 }, { glass: 10, energy: 5 }, { gold: 200 }, { ore: 1, dust: 40 }, { glass: 20, energy: 10 }, { key: 2, glass: 30 },
 ];
 export const FREE_MS = 4 * 3600_000;
 const freeGift = (n: number): Reward => { const l = cx().level(); return [{ gold: 40 + 10 * l }, { energy: 5 }, { dust: 15 + 2 * l }, { glass: 3 }][n % 4]; };
@@ -25,7 +26,7 @@ export function grant(r: Reward, why: string) {
   if (r.dust) S.dust = (S.dust ?? 0) + r.dust;
   if (r.energy) addEnergy(r.energy);
   if (r.glass) grantGlass(r.glass, why);
-  if (r.key) S.bkeys = (S.bkeys ?? 0) + r.key;
+  if (r.key) giveShards(r.key);
   if (r.ore) for (let i = 0; i < r.ore; i++) cx().addMat((Object.keys(ELEMENTS) as El[])[Math.floor(Math.random() * 8)], 1);
 }
 const add = (a: Reward, b: Reward) => { const o: Reward = { ...a }; for (const k of Object.keys(b) as (keyof Reward)[]) o[k] = (o[k] ?? 0) + (b[k] ?? 0); return o; };
@@ -49,7 +50,7 @@ export function gifts(): Gift[] {
 export const giftsReady = () => gifts().filter(x => x.ready).length;
 /** Energy waiting in ready gifts (the energy sheet offers it first). */
 export const giftEnergyReady = () => gifts().filter(x => x.ready && x.id !== 'tasks').reduce((a, x) => a + (x.r.energy ?? 0), 0);
-const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} dust`, r.energy && `+${r.energy} energy`, r.glass && `+${r.glass} Minisol`, r.key && `+${r.key} ${r.key === 1 ? 'key' : 'keys'}`, r.ore && `+${r.ore} Rare ore`].filter(Boolean).join(', ');
+const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} dust`, r.energy && `+${r.energy} energy`, r.glass && `+${r.glass} Minisol`, r.key && `+${r.key} ${r.key === 1 ? 'key shard' : 'key shards'}`, r.ore && `+${r.ore} Rare ore`].filter(Boolean).join(', ');
 
 // ---------- the gift sheet (v35) ----------
 // Three things from top to bottom: the purse (what you hold; every reward visibly lands in it), the week's road of seven
@@ -57,10 +58,10 @@ const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} d
 // was tapped and its contents fly to the purse. Nothing here needs to be read twice: one box, one button, one place.
 const DAY_IC: Record<keyof Reward, (s: number) => string> = {
   gold: () => '<i class="coin"></i>', dust: () => '<i class="dust"></i>', energy: s => boltIcon(s), glass: s => glassIcon(s),
-  key: s => resIcon('key', s), ore: s => resIcon('ore', s) };
-const NAME: Record<keyof Reward, string> = { gold: 'gold', dust: 'Rift Dust', energy: 'energy', glass: 'Minisol', key: 'Key', ore: 'Rare ore' };
+  key: s => `<img class="res-ic" src="${SHARD_PIC}" width="${s}" height="${s}" alt="" draggable="false">`, ore: s => resIcon('ore', s) };
+const NAME: Record<keyof Reward, string> = { gold: 'gold', dust: 'Rift Dust', energy: 'energy', glass: 'Minisol', key: 'Key shard', ore: 'Rare ore' };
 const KEYS = ['gold', 'dust', 'energy', 'glass', 'key', 'ore'] as (keyof Reward)[];
-const had = (k: keyof Reward) => { const S = cx().S(); return k === 'gold' ? S.gold : k === 'dust' ? S.dust ?? 0 : k === 'energy' ? energy() : k === 'glass' ? S.glass ?? 0 : k === 'key' ? S.bkeys ?? 0 : Object.values(S.mats).reduce((a, b) => a + b, 0); };
+const had = (k: keyof Reward) => { const S = cx().S(); return k === 'gold' ? S.gold : k === 'dust' ? S.dust ?? 0 : k === 'energy' ? energy() : k === 'glass' ? S.glass ?? 0 : k === 'key' ? shards() : Object.values(S.mats).reduce((a, b) => a + b, 0); };
 const count = (k: keyof Reward, n: number) => k === 'gold' && n < 1e5 ? Math.floor(n).toLocaleString('en') : fmtN(n);
 const inside = (r: Reward) => `<span class="gd-in">${KEYS.filter(k => r[k]).map(k => `<span data-k="${k}">${DAY_IC[k](20)}<b>${fmtN(r[k]!)}</b><small>${NAME[k]}${(k === 'key') && r[k]! > 1 ? 's' : ''}</small></span>`).join('')}</span>`;
 const box = (big = false, open = false) => `<i class="gd-box${big ? ' big' : ''}${open ? ' done' : ''}" aria-hidden="true"></i>`;
@@ -85,7 +86,7 @@ export function giftSheet() {
       <section class="gd-week" style="--at:${(next - 1) / 6}">
         <div class="gd-day${!d.gift && at === day ? ' now' : ''}"><span class="gd-stand">${box(at === 7, at < day || (at === day && d.gift))}</span><span class="gd-t"><b>${title}</b>${inside(DAILY[at - 1])}</span>${!d.gift && at === day ? '<button class="btn primary" data-gift="daily" aria-label="Open today\'s gift">Open</button>' : ''}</div>
         <ol class="gd-road" aria-label="A gift for every day in a row">${road}</ol>
-        <p class="gd-rule">${d.kept ? 'Yesterday is forgiven, and the road goes on. One missed day in seven never counts.' : day === 1 && !d.gift ? 'Come back every day. Day 7 holds a key and 30 Minisol.' : over ? 'The week is done. A new road starts tomorrow.' : 'Day 7 holds a key and 30 Minisol. One missed day in seven is forgiven.'}</p></section>
+        <p class="gd-rule">${d.kept ? 'Yesterday is forgiven, and the road goes on. One missed day in seven never counts.' : day === 1 && !d.gift ? 'Come back every day. Day 7 holds two key shards and 30 Minisol.' : over ? 'The week is done. A new road starts tomorrow.' : 'Day 7 holds two key shards and 30 Minisol. One missed day in seven is forgiven.'}</p></section>
       ${others.length ? `<ul class="gd-list" aria-label="Other gifts">${others.map(row).join('')}</ul>` : ''}
       ${ready.length > 1 ? `<div class="gd-foot"><button class="btn ${!d.gift && at === day ? '' : 'primary'} big" data-all>Open all ${ready.length}</button></div>` : !ready.length ? `<p class="gd-rule gd-none">All taken for now.</p>` : ''}</div>`;
   };

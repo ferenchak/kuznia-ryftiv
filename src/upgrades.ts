@@ -151,7 +151,7 @@ export const TALENTS: { id: string; name: string; v: (l: number) => string; unit
   { id: 'patrol', name: 'Long watch', v: l => `${12 + l}\u00a0h`, unit: 'of patrol' },
   { id: 'raid', name: 'Sure roads', v: l => `+${8 * l}%`, unit: 'raid gold and dust' },
   { id: 'build', name: 'Quick hands', v: l => l ? `\u2212${4 * l}%` : '0%', unit: 'building time' },
-  { id: 'call', name: 'Clear call', v: l => l ? `\u2212${2 * l}%` : '0%', unit: 'keys for a hero call' },
+  { id: 'call', name: 'Clear call', v: l => l ? `${2 * l}%` : '0%', unit: 'chance of a second key shard' },
   { id: 'fire', name: 'Deep fire', v: l => `+${3 * l}%`, unit: 'fire from a burned hero' },
 ];
 const talentFx = (d: (typeof TALENTS)[number], l: number) => `${d.v(l)} ${d.unit}`;

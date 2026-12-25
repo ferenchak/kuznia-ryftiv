@@ -14,10 +14,11 @@ const names = { state: '*', five59: '*', duels: '{ rivals, reroll }', ctx: '{ G 
 stub('__noFiles', () => ({}));
 const js = (await build({ stdin: { contents: Object.entries(names).map(([f, w]) => `export ${w} from './${f}';`).join('\n'), resolveDir: src, loader: 'ts' }, bundle: true, format: 'esm', write: false, plugins: [{ name: 'none', setup(b) { b.onResolve({ filter: /^(virtual:|three|@solana|bs58)/ }, a => ({ path: a.path, namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'module.exports = new Proxy({}, { get: () => class {} })' })); } }], loader: { '.css': 'empty' }, define: { 'import.meta.env': '{}', 'import.meta.glob': '__noFiles' }, logLevel: 'error' })).outputFiles[0].text;
 const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`), { S } = m;
-const { G, five, place, dismiss, isMarshal, raiseGuard, guardCheck, guardLevel, PLACES } = m;
+const { G, five, place, dismiss, isMarshal, raiseGuard, guardCheck, guardLevel, guardBack, PLACES } = m;
+/** The training is over. */ const done = h => { if (h.drill) h.drill.ends = Date.now() - 1; };
 const hero = (id, base, more = {}) => ({ id, cls: 'smith', hid: 'bor', name: id, rarity: 0, base, ...more });
 Object.assign(G, { S, heroPower: h => h.base, listed: () => false, save() {}, bl: () => 10, seeded: () => Math.random });
-const reset = n => { S.heroes = Array.from({ length: n }, (_, i) => hero(`h${i}`, 10 + i)); delete S.five; delete S.off5; };
+const reset = n => { S.bld = { keep: 10 }; S.heroes = Array.from({ length: n }, (_, i) => hero(`h${i}`, 10 + i)); delete S.five; delete S.off5; };
 const ids = () => five().map(h => h.id);
 
 test('the strongest five fill the squad, and nothing makes it six', () => {
@@ -26,6 +27,10 @@ test('the strongest five fill the squad, and nothing makes it six', () => {
   for (let i = 0; i < 400; i++) { const r = Math.random(), id = `h${Math.floor(Math.random() * 9)}`; if (r < .7) place(id, Math.floor(Math.random() * 7) - 1); else dismiss(id); const l = ids(); assert.ok(l.length >= 1 && l.length <= PLACES); assert.equal(new Set(l).size, l.length); }
   S.five = [...S.heroes.map(h => h.id), 'h0', 'ghost']; assert.equal(five().length, PLACES); assert.equal(new Set(ids()).size, PLACES);
   S.five = 'junk'; S.off5 = 7; assert.equal(five().length, PLACES);
+});
+test('the Keep opens the places at 1, 1, 3, 5 and 7; each hero from before v57 has a place besides', () => {
+  reset(9); for (const [k, n] of [[1, 2], [2, 2], [3, 3], [5, 4], [7, 5], [10, 5]]) { S.bld.keep = k; delete S.five; delete S.off5; assert.equal(five().length, n); }
+  S.bld.keep = 1; S.heroes[0].old57 = true; assert.equal(five().length, 3); for (const h of S.heroes) h.old57 = true; assert.equal(five().length, 5);
 });
 test('a newcomer takes over a place, two Marshals change places, and one sent off stays off', () => {
   reset(7); const l = ids(); assert.equal(place('h0', 0), true); assert.equal(ids()[0], 'h0'); assert.equal(isMarshal(l[0]), false);
@@ -38,7 +43,7 @@ test('hired and listed heroes never stand in the squad, and one who is gone leav
   S.heroes = S.heroes.filter(h => h.id !== 'h1'); assert.deepEqual(ids(), ['h0']);
 });
 test('a barracks takes gold, dust and ore of that rarity or better, and stops at ten', () => {
-  reset(1); const h = S.heroes[0]; S.gold = 60; S.dust = 8; S.mats = {}; assert.equal(raiseGuard(h), true); assert.equal(guardLevel(h), 1); assert.equal(S.gold, 0); assert.equal(raiseGuard(h), false);
-  S.gold = 1e6; S.dust = 1e6; const [r, n] = guardCheck(h).cost.ore; assert.equal(guardCheck(h).why, 'ore'); S.mats = { [`iron:${r}`]: n - 1, 'iron:3': 1 }; assert.equal(raiseGuard(h), true); assert.deepEqual(S.mats, {});
-  S.mats = { 'iron:3': 1e5 }; for (let i = 0; i < 20; i++) raiseGuard(h); assert.equal(guardLevel(h), 10); assert.equal(guardCheck(h).why, 'max'); assert.equal(guardLevel({ guard: 'x' }), 0); assert.equal(guardLevel({ guard: 99 }), 10);
+  reset(1); const h = S.heroes[0]; S.gold = 40; S.dust = 28; S.mats = {}; assert.equal(raiseGuard(h), true); assert.equal(guardLevel(h), 0); assert.equal(guardCheck(h).why, 'busy'); done(h); assert.equal(guardLevel(h), 1); assert.equal(S.gold, 0); assert.equal(raiseGuard(h), false);
+  S.gold = 1e6; S.dust = 1e6; const [r, n] = guardCheck(h).cost.ore; assert.equal(guardCheck(h).why, 'ore'); S.mats = { [`iron:${r}`]: n - 1, 'iron:3': 1 }; assert.equal(raiseGuard(h), true); assert.deepEqual(S.mats, {}); const half = guardBack(h); assert.equal(half.gold, 100); done(h); assert.deepEqual(guardBack(h), half);
+  S.mats = { 'iron:3': 1e5 }; for (let i = 0; i < 20; i++) { raiseGuard(h); done(h); } assert.equal(guardLevel(h), 10); assert.equal(guardCheck(h).why, 'max'); assert.equal(guardLevel({ guard: 'x' }), 0); assert.equal(guardLevel({ guard: 99 }), 10);
 });

@@ -5,7 +5,7 @@ import { G, type CItem } from './ctx';
 import { CLASSES, ELEMENTS, RARITY, RARITY_COLOR, RARITY_TIER, RECIPES, SlotName, slotName, type El } from './data';
 import { elementIcon } from './art';
 import { sfx } from './sound';
-import { heroKeys } from './calling';
+import { SHARD_PIC, shards, weekText } from './keys62';
 import { chipsHTML, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 import { GEAR_GUILDS, openSell } from './market';
 import { gearCheck, upgradeGear, itemPower, PLUS_MAX } from './upgrades';
@@ -66,6 +66,7 @@ function entries(): Entry[] {
   if (S.dust) out.push({ key: 'dust', kind: 'ore', name: 'Rift Dust', rname: '', rank: -1, tc: NEUTRAL, n: S.dust, at: -2, art: `${limg('ic-dust-sm', 'g16-item', '')}` }); // v20 r8: the same diamond plate as every ore
   if (S.hearts) out.push({ key: 'heart', kind: 'other', name: 'Rift Heart', rname: '', rank: -1, tc: NEUTRAL, n: S.hearts, at: -3, art: `${glyph('heart')}${limg('heart-sm', 'g16-item', '')}` });
   S.scrolls.filter(k => !S.found[k]).forEach(k => { const r = RECIPES.find(x => x.key === k); if (r) out.push({ key: `scroll:${k}`, kind: 'other', name: r.name, rname: '', rank: -1, tc: NEUTRAL, n: 1, at: -4, fact: 'Scroll', art: glyph('scroll') }); });
+  if (shards()) out.push({ key: 'shard', kind: 'keys', name: 'Key shard', rname: '', rank: -1, tc: NEUTRAL, n: shards(), at: -4, art: `<img class="g16-item" src="${SHARD_PIC}" alt="">` });
   if (S.bkeys) out.push({ key: 'bkey', kind: 'keys', name: 'Key', rname: '', rank: -1, tc: NEUTRAL, n: S.bkeys, at: -5, art: `<img class="g16-item" src="/img/v44/r-key.webp?v=1" alt="">` });
   { const g = S.gearCh ?? 0, r = Math.max(0, S.chests - g), h = S.hchest ?? 0;
     if (h) out.push({ key: 'hchest', kind: 'keys', name: 'Hero chest', rname: '', rank: -1, tc: NEUTRAL, n: h, at: -8, art: `${glyph('chest')}${limg('chest-hero-sm', 'g16-item', '')}` });
@@ -102,16 +103,17 @@ const WHAT: Record<string, [string, string]> = {
   dust: ['Rift Dust from runs and patrols.', 'Spent on hero levels and buildings.'],
   heart: ['A Rift Heart from a chest.', 'Add it to a smelt for a Legendary craft: quality 80+ and one Mythic ore.'],
   scroll: ['A recipe scroll from a chest.', 'Shows a recipe you have not forged yet. Forge it to add it to the Book.'],
-  bkey: ['A key, earned in play. Bound to you.', `One opens a Gear or Resource chest. ${heroKeys()} open the next Hero chest.`],
+  bkey: ['A key, made of ten shards. Bound to you.', 'One opens a Hero chest. A base can hold two.'],
+  shard: ['A piece of a key. Bound to you.', `Ten come together into a key by themselves. ${weekText()}`],
   chest: ['A Resource chest you won. Bound to you, never sold.', 'Ore, gold, Rift Dust and sometimes a scroll. It needs no key.'],
   gchest: ['A Gear chest you won. Bound to you, never sold.', 'Two weapons or armour pieces and a relic. It needs no key.'],
-  hchest: ['A Hero chest, given to you.', 'One of the ten thousand comes out of it, any rarity. It needs no key, only a free seat.'],
+  hchest: ['A Hero chest, given to you.', 'One of the ten thousand comes out of it, any rarity. It needs no key, only a place in the squad.'],
 };
 function openEntry(key: string) {
   if (key.startsWith('it:')) return openItem(key.slice(3));
   const e0 = entries().find(e => e.key === key); if (!e0) return;
   const kind = key.startsWith('ore:') ? 'ore' : key.startsWith('scroll:') ? 'scroll' : key;
-  const go: Record<string, [string, string]> = { ore: ['Open the Forge', 'forge'], dust: ['Level up heroes', 'squad'], heart: ['Open the Forge', 'forge'], scroll: ['Open the Book', 'book'], bkey: ['Go to the Temple', 'chests'], key: ['Go to the Temple', 'chests'], chest: ['Open in the Temple', 'sup:res'], gchest: ['Open in the Temple', 'sup:gear'], hchest: ['Open in the Temple', 'chests'] };
+  const go: Record<string, [string, string]> = { ore: ['Open the Forge', 'forge'], dust: ['Level up heroes', 'squad'], heart: ['Open the Forge', 'forge'], scroll: ['Open the Book', 'book'], bkey: ['Go to the Temple', 'chests'], shard: ['Go to the Temple', 'chests'], key: ['Go to the Temple', 'chests'], chest: ['Open in the Temple', 'sup:res'], gchest: ['Open in the Temple', 'sup:gear'], hchest: ['Open in the Temple', 'chests'] };
   sheet('inv', () => {
     const e = entries().find(x => x.key === key) ?? { ...e0, n: 0 };
     return `${closeBtn()}<div class="sh16-art small" style="--tc:${e.tc}">${e.art}</div>

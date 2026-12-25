@@ -1,6 +1,6 @@
 // v57 Temple of Keys (owner 2026-12-25): three chests stand side by side in one photographed hall. The one you look at is on the
 // altar, the other two wait on the steps; a swipe, an arrow key or a tap on a chest brings it to the altar, a tap on the altar opens
-// it. The Hero chest is the great one and shows the guild's five seats, so it is always clear why it opens or what is missing.
+// it. The Hero chest is the great one and shows the five places of the squad, so it is always clear why it opens or what is missing.
 // The opening itself is main.ts chestCeremony: it starts on exactly this picture. Odds and key rules sit behind one button.
 import './temple57.css';
 import { crisp } from './crisp';
@@ -11,7 +11,10 @@ import { closeBtn, sheet } from './grid';
 import { roomPicture } from './rooms47';
 import { onWorld } from './ledger';
 import { countLine, recordSheet } from './recordsheet';
-import { FIRST_KEYS, heroKeys, LATER_KEYS, nextSeat, payWith, seated, seatsFree, seatsOpen, SEATS, waiting, chestsNow } from './calling';
+import { nextSeat, payWith, replaces, seated, seatsFree, tooMany, waiting, chestsNow } from './calling';
+import { KEY_PIC, KEY_SHARDS, KEYS_HELD, keysHeld, SHARD_DUST, SHARD_PIC, shardRow, shards, shardsText, weekText, WEEK_SHARDS } from './keys62';
+import { musterOpen, musterSheet } from './muster';
+import { PLACE_AT, PLACES, placesOpen } from './five59';
 import { faceImg } from './avatars';
 import { openPyre } from './pyre';
 
@@ -22,7 +25,7 @@ export const KIND_INFO: Record<ChestKind, { name: string; what: string }> = {
   gear: { name: 'Gear chest', what: 'Two weapons or armour pieces and a relic.' },
   res: { name: 'Resource chest', what: 'Ore, gold, dust and sometimes a recipe scroll.' },
 };
-/** Chests that open now. Gear and Resource chests won in play open without a key; any other opens for one Guild key. */
+/** Chests that open now. Gear and Resource chests are won in play and need no key. */
 export function chestCounts() {
   const S = G.S, gear = Math.min(S.chests, S.gearCh ?? 0);
   return { hero: chestsNow(), gear, res: S.chests - gear } as Record<ChestKind, number>;
@@ -34,34 +37,36 @@ export function poolOdds() {
 }
 const pct = (x: number) => x >= 10 ? x.toFixed(0) : x >= 0.1 ? x.toFixed(1) : x.toFixed(2);
 let at: ChestKind = 'hero';
-interface Deps { open(k: ChestKind): void; pack(): void; free(): void; keep(): void }
+interface Deps { open(k: ChestKind): void; pack(): void; free(): void; keep(): void; raids(): void; gifts(): void; clan(): void }
 let d: Deps; export const templeInit = (x: Deps) => { d = x; };
 /** Where a chest stands: on the altar, or on the steps to the left or right of it. */
 const place = (k: ChestKind) => { const d = (KINDS.indexOf(k) - KINDS.indexOf(at) + 3) % 3; return d === 0 ? 'mid' : d === 1 ? 'right' : 'left'; };
 /** Shows a chest on the altar (the Inventory and the day's tasks point here). */
 export const lookAt = (k: ChestKind) => { at = k; };
 
-const KEY = '<img src="/img/v44/r-key.webp?v=1" alt="" width="24" height="24">';
+const KEY = `<img src="${KEY_PIC}" alt="" width="24" height="24">`;
 const nKeys = (n: number) => `${n} ${n === 1 ? 'key' : 'keys'}`;
-/** The five seats: who sits there, what is free, and the Keep level that opens the next one. */
+const LOCK = '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>';
+/** The five places of the squad: who holds them, what is free, and the Keep level that opens the next one. */
 function seatsHTML() {
-  const who = seated(), open = seatsOpen(), n = Math.max(SEATS.length, who.length);
-  return `<ul class="t57-seats" aria-label="Seats for heroes: ${who.length} taken, ${seatsFree()} free">${Array.from({ length: n }, (_, i) => who[i] ? `<li class="on" style="--tc:${TIER_COLOR[who[i].rarity]}">${faceImg(who[i])}<small>${shortName(who[i].name)}</small></li>` : i < open ? '<li class="free"><i></i><small>Free seat</small></li>' : `<li class="shut"><i>${G.svg('<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>', 20)}</i><small>Keep ${SEATS[i]}</small></li>`).join('')}</ul>`;
+  const who = seated(), open = placesOpen(), n = Math.max(PLACES, who.length);
+  return `<ul class="t57-seats" aria-label="Places in the squad: ${who.length} taken, ${seatsFree()} free">${Array.from({ length: n }, (_, i) => who[i] ? `<li class="on" style="--tc:${TIER_COLOR[who[i].rarity]}">${faceImg(who[i])}<small>${shortName(who[i].name)}</small></li>` : i < open ? '<li class="free"><i></i><small>Free place</small></li>' : `<li class="shut"><i>${G.svg(LOCK, 20)}</i><small>Keep ${PLACE_AT[i]}</small></li>`).join('')}</ul>`;
 }
 /** The one button under the altar: opens the chest, or leads to what is missing. */
 function action(k: ChestKind) {
-  const S = G.S, gk = S.bkeys ?? 0, btn = (attr: string, big: string, small: string, on = true) => `<button class="btn ${on ? 'primary' : ''} big" ${attr}>${big}<small>${small}</small></button>`;
+  const btn = (attr: string, big: string, small: string, on = true) => `<button class="btn ${on ? 'primary' : ''} big" ${attr}>${big}<small>${small}</small></button>`;
   if (k !== 'hero') {
     const n = chestCounts()[k];
     return n ? btn(`id="open" data-kind="${k}"`, `Open the ${KIND_INFO[k].name}`, n === 1 ? 'You won it, no key needed' : `You won ${n}, no key needed`)
-      : gk ? btn(`id="open" data-kind="${k}"`, `Open the ${KIND_INFO[k].name}`, `Uses 1 of your ${nKeys(gk)}`) : btn('data-t57="keys"', 'Get a key', 'One key opens it', false);
+      : btn(`data-t57="${k === 'gear' ? 'raids' : 'run'}"`, k === 'gear' ? 'Go to the raids' : 'Go on a run', k === 'gear' ? 'Beaten guardians leave this chest' : 'Guardians on the way down leave this chest', false);
   }
-  const price = heroKeys(), by = payWith();
   if (waiting()) return btn('id="open" data-kind="hero"', 'Meet the hero', 'The key is already spent');
-  if (!seatsFree()) return nextSeat() ? btn('data-t57="keep"', `Raise the Keep to level ${nextSeat()}`, 'It opens the next seat. The others are taken') : btn('data-t57="pyre"', 'Free a seat in the Pyre', 'All five seats are taken');
-  if (by === 'gift') return btn('id="open" data-kind="hero"', 'Open the Hero chest', 'This one is a gift');
-  if (by) return btn('id="open" data-kind="hero"', 'Open the Hero chest', by === 'bridge' ? 'Uses a key you bought' : `Uses ${price} of your ${nKeys(gk)}`);
-  return btn('data-t57="keys"', `${nKeys(price - gk)} to go`, `You have ${gk} of ${price}. See where keys come from`, false);
+  if (tooMany() && placesOpen() >= 3) return btn('data-t57="pyre"', 'Choose who goes into the Pyre', `The squad has ${placesOpen()} places, and one more came`);
+  if (!seatsFree() && !replaces()) return btn('data-t57="keep"', `Raise the Keep to level ${nextSeat()}`, 'It opens the next place. The others are taken');
+  const by = payWith();
+  if (by) return btn('id="open" data-kind="hero"', 'Open the Hero chest', replaces() ? (by === 'gift' ? 'A gift, but someone in the squad will have to leave' : 'Someone in the squad will have to leave') : by === 'gift' ? 'This one is a gift' : by === 'bridge' ? 'Uses a key you bought' : keysHeld() > 1 ? 'Uses one of your two keys' : 'Uses your key');
+  const left = KEY_SHARDS - shards();
+  return btn('data-t57="keys"', left === 1 ? 'One more shard makes a key' : `${left} more shards make a key`, 'See where they come from', false);
 }
 export function vaultView() {
   const S = G.S, c = chestCounts();
@@ -75,17 +80,20 @@ export function vaultView() {
       <p class="t57-what">${KIND_INFO[at].what}</p>
       ${at === 'hero' ? seatsHTML() : ''}
       <div class="t57-go">${action(at)}</div>
-      <div class="t57-more"><span class="t57-keys">${KEY}${nKeys(S.bkeys ?? 0)}</span><button data-t57="odds">What is inside</button>${at === 'hero' ? `<button id="vh-count">${countLine()}</button>` : ''}
+      <div class="t57-more"><button class="t57-keys" data-t57="keys" aria-label="${nKeys(keysHeld())}, ${shardsText()}">${KEY}<b>${keysHeld()}</b>${shardRow()}</button><button data-t57="odds">What is inside</button>${at === 'hero' ? `<button id="vh-count">${countLine()}</button>` : ''}
         ${!S.flags.test55 && (S.called ?? 0) > 0 ? '<button id="claim">Take the tester pack</button>' : ''}${!S.flags.freeKey && /[?&]dev\b/.test(location.search) ? '<button id="freekey">Take a free key</button>' : ''}</div>
     </div>
   </section>`;
 }
-/** Every source of a Guild key, each with the button that takes the player to it. */
+/** Every source of a key shard, each with the button that takes the player to it. */
 export function keySheet() {
-  const gk = G.S.bkeys ?? 0, row = (a: string, b: string, tab: string, go: string) => `<li><span><b>${a}</b><small>${b}</small></span><button class="btn" type="button" data-tab="${tab}">${go}</button></li>`;
-  sheet('keys', () => `${closeBtn()}<div class="sh16-body"><h2>Where keys come from</h2>
-    <p class="sh16-line">The next Hero chest opens with ${heroKeys()} keys, a Gear or Resource chest with one. You have ${gk} ${gk === 1 ? 'key' : 'keys'}.</p>
-    <ul class="k38-list">${row('Base level', 'One key every time the base gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('The arena shop', 'A key for 60 Laurels, up to four a week.', 'arena', 'Go to the arena')}${row('Daily tasks and gifts', 'All three tasks done, and day 7 of the gift road.', 'tasks', 'See the tasks')}${row('Raids', 'The first win of a day in the Drowned Bell, the Bone Spire and the Crack.', 'map', 'See the raids')}${row('Deep run', 'Fifty rooms in one go, with keys on the way.', 'rift', 'Go to the Rift')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (t === 'tasks') { G.go('home'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'tasks' })), 260); } else G.go(t); }; }));
+  const row = (a: string, b: string, tab: string, go: string) => `<li><span><b>${a}</b><small>${b}</small></span><button class="btn" type="button" data-tab="${tab}">${go}</button></li>`;
+  sheet('keys', () => `${closeBtn()}<div class="sh16-body"><h2>How a key is made</h2>
+    <div class="k62-now"><img src="${SHARD_PIC}" alt="" width="72" height="72"><div><b>${shardsText()}</b>${shardRow()}<small>${weekText()}</small></div></div>
+    ${payWith() === 'gift' ? '<p class="sh16-line"><b>You have a Hero chest as a gift. It needs no key.</b></p>' : ''}
+    <p class="sh16-line">Ten shards come together into a key by themselves, and one key opens a Hero chest. A base can hold ${KEYS_HELD} keys. A shard you have no room for becomes ${SHARD_DUST} dust.</p>
+    <p class="sh16-line">A week holds ${WEEK_SHARDS} shards, and there are more ways than that, so choose the ones you like.</p>
+    <ul class="k38-list">${row('Daily tasks', 'One shard a day for all three.', 'tasks', 'See the tasks')}${row('Base level', 'One shard every time the base gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('The clan', 'Up to three a week for the work on the boss.', 'clan', 'Go to the clan')}${row('The arena shop', 'Two a week, for 60 Laurels each.', 'arena', 'Go to the arena')}${row('Survival and the Deep run', 'Up to six a week, for long runs.', 'rift', 'Go to the Rift')}${musterOpen() ? row('The Muster', 'One for each of its five seats, every week.', 'muster', 'See the seats') : ''}${row('Gifts', 'Two on day 7 of the gift road.', 'gifts', 'See the gifts')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (t === 'muster') setTimeout(musterSheet, 260); else if (t === 'tasks') { G.go('home'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'tasks' })), 260); } else if (t === 'gifts') setTimeout(() => d.gifts(), 260); else if (t === 'clan') d.clan(); else G.go(t); }; }));
 }
 function oddsSheet() {
   const S = G.S;
@@ -94,11 +102,11 @@ function oddsSheet() {
     <p class="sh16-line">One chest, one hero. There are 10,000 heroes and never more: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each rarity is what still sleeps of it.</p>
     <p class="sh16-line">A Legendary hero is always one of the seven Legends. They come from nowhere else, and each has a gift no other hero can learn. Every other hero can still be raised up to Legendary.</p>
     <div class="pool vh16-pool">${poolOdds().map(o => `<div class="prow" style="--rc:${o.color}"><b>${o.name}</b><span class="pbar"><i style="width:${o.left / o.of * 100}%"></i></span><small>${o.left.toLocaleString('en')} left</small><em>${pct(o.pct)}%</em></div>`).join('')}</div>
-    <h3 class="sh28-h">Five seats</h3>
-    <p class="sh16-line">A base has five seats for heroes from the chest. The Keep opens them at levels ${SEATS.slice(0, 4).join(', ')} and ${SEATS[4]}. A hero who burns in the Pyre frees a seat and makes another one stronger. Your founder and hired blades take no seat.</p>
-    <p class="sh16-line">Each of the first five heroes costs ${FIRST_KEYS} keys, everyone after that ${LATER_KEYS}. The first run brings a chest that needs no key. A key is spent only after someone has answered.</p>
+    <h3 class="sh28-h">Five places</h3>
+    <p class="sh16-line">A squad has five places and never a sixth. Two are open from the start, one of them is your founder's, and the Keep opens the others at levels ${PLACE_AT.slice(2, 4).join(', ')} and ${PLACE_AT[4]}. When all are taken, a new hero can still come: then one of the squad goes into the Pyre and passes the fire on to another. Hired blades take no place.</p>
+    <p class="sh16-line">Every hero costs one key, made of ten shards. The first run brings a chest that needs no key. A key is spent only after someone has answered.</p>
     <h3 class="sh28-h">Gear and Resource chests</h3>
-    <p class="sh16-line">The ones you win from guardians open without a key. Any other opens for one key.</p>
+    <p class="sh16-line">You win them from guardians, and they open without a key.</p>
     <p class="sh16-line"><b>Gear chest:</b> two pieces of weapons or armour and a relic. Each piece is Common 60%, Rare 30%, Mythic 9% or Legendary 1%.</p>
     <p class="sh16-line"><b>Resource chest:</b> Normal 66%, Rich 24%, Hoard 8% or Treasury 2%. A richer chest holds more ore, gold and dust.</p>
     <h3 class="sh28-h">Keys</h3>
@@ -162,7 +170,7 @@ export function bindVault(app: HTMLElement) {
     ui.querySelectorAll<HTMLButtonElement>('.t57-tabs [data-chest]').forEach(b => b.onclick = () => turn(b.dataset.chest as ChestKind));
     on('vh-count', () => { sfx('tap'); recordSheet(); });
     ui.querySelectorAll<HTMLButtonElement>('[data-t57]').forEach(b => b.onclick = () => { sfx('tap'); const w = b.dataset.t57;
-      if (w === 'keys') keySheet(); else if (w === 'odds') oddsSheet(); else if (w === 'pyre') openPyre(); else { G.go('home'); setTimeout(() => d.keep(), 260); } });
+      if (w === 'keys') keySheet(); else if (w === 'odds') oddsSheet(); else if (w === 'pyre') openPyre(); else if (w === 'raids') d.raids(); else if (w === 'run') G.go('rift'); else { G.go('home'); setTimeout(() => d.keep(), 260); } });
   };
   let x0 = 0, y0 = 0, slid = false;
   scene.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; slid = false; });

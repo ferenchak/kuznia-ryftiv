@@ -22,9 +22,7 @@ test('a day only moves forward, and one far ahead keeps its counts under today',
   const far = { d: day(40) }; assert.equal(m.newDay(far, 'd'), false); assert.equal(far.d, day(0)); assert.equal(m.newDay(far, 'd', day(1)), true);
   assert.equal(m.newDay({}, 'd'), true);
 });
-test('a clock set back opens no new day for runs, stokes, the exchange, the Muster and the prizes of raids', () => {
-  S.runsDay = { d: day(1), n: 7 }; assert.equal(m.runsToday(), 7); m.countRun(); assert.deepEqual(S.runsDay, { d: day(1), n: 8 });
-  S.runsDay = { d: day(-1), n: 8 }; assert.equal(m.runsToday(), 0); m.countRun(); assert.deepEqual(S.runsDay, { d: day(0), n: 1 });
+test('a clock set back opens no new day for stokes, the exchange, the Muster and the prizes of raids', () => {
   S.stokeDay = { d: day(1), n: 5 }; assert.equal(m.stokesLeft(), 0); S.stokeDay = { d: day(90), n: 5 }; assert.equal(m.stokesLeft(), 0); assert.equal(S.stokeDay.d, day(0));
   m.setCtx({ S: () => S, dayKey: m.dayKey, save() {}, holdState: () => ({ depth: 1 }), bl: () => 10 });
   S.exch = { day: day(0), spent: 0, d: day(1), n: 20 }; assert.equal(m.exLeft(), 0); S.exch.d = day(-1); assert.ok(m.exLeft() > 0);

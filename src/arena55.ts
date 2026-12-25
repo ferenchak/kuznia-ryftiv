@@ -21,6 +21,7 @@ import { roleMark, roleOf, rowText } from './roles60';
 import { newDay, WEEK_AHEAD } from './state';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, shortName, TIER, TIER_COLOR } from './data';
+import { giveShards, shardFits, SHARD_PIC } from './keys62';
 import { duelEnds, duelState, fighting, lossOf, RANK_PAY, RANKS, rankOf, duelBegins, reroll, rivals, type Rival, type Squad } from './duels';
 import { entries, five, PLACES, squadPower, TROOPS } from './five59';
 import { battle5, POWER5 } from './arena59';
@@ -46,7 +47,7 @@ export interface ArenaDeps { /** ways to more power, after a loss */ stronger():
 export const FIGHTS = 5, LOSS_PAY = 3, BONUS_WINS = 3, BONUS_PAY = 10, SEAL_MAX = 10;
 export const winPay = (m: number) => m < 1 ? 10 : m > 1 ? 25 : 15;
 export const sealCost = (has: number) => 100 + 50 * has;
-const PRICE = { key: 60, gear: 120, f1: 300, f2: 600, f3: 1200, look: 900, title: 1500 } as const, WEEK = { keys: 4, gear: 1 };
+const PRICE = { key: 60, gear: 120, f1: 300, f2: 600, f3: 1200, look: 900, title: 1500 } as const, WEEK = { keys: 2, gear: 1 };
 type Good = keyof typeof PRICE;
 const FRAMES = ['', 'Bronze laurel frame', 'Rift steel frame', 'Golden orbit frame'];
 
@@ -71,7 +72,7 @@ export const frameOn = () => { const a = G.S?.ar; return a?.frame && a.own?.incl
 const laurel = (s = 22) => `<img class="lau" src="/img/v55/laurel.webp?v=1" alt="" width="${s}" height="${s}">`;
 const num = (n: number) => n.toLocaleString('en');
 const medals = (a: ArenaState, turn = -1) => `<ul class="ar-medals" aria-hidden="true">${Array.from({ length: FIGHTS }, (_, i) => { const k = i < a.fights ? a.log[i] === 'w' ? 'won' : 'spent' : 'lit'; return `<li class="${k}${i === turn ? ' turn' : ''}"><img src="/img/v55/medal-${k}.webp?v=1" alt="" width="52" height="52"></li>`; }).join('')}</ul>`;
-const payText = (i: number) => { const p = RANK_PAY[i]; return [p.gold && `<i class="coin"></i>${p.gold}`, p.dust && `<i class="dust"></i>${p.dust}`, p.keys && `<img src="/img/v44/r-key.webp?v=1" alt="Keys">${p.keys}`].filter(Boolean).join(' '); };
+const payText = (i: number) => { const p = RANK_PAY[i]; return [p.gold && `<i class="coin"></i>${p.gold}`, p.dust && `<i class="dust"></i>${p.dust}`, p.keys && `<img src="${SHARD_PIC}" alt="Key shards">${p.keys}`].filter(Boolean).join(' '); };
 
 // ---------- the place ----------
 let view: 'fights' | 'clan' | 'shop' = 'fights', sel = 1;
@@ -128,8 +129,8 @@ function shopHTML(a: ArenaState) {
   const S = G.S, own = (k: string) => a.own.includes(k), holder = S.heroes.find(h => h.id === a.title), kl = WEEK.keys - a.keys, gl = WEEK.gear - a.gear, next = '<span class="ar-out">Back on Monday</span>';
   return `<div class="ar-shop"><p class="ar-lead">Laurels are won only in the arena, and only this shop takes them.</p>
     <section><h2>Every week</h2><ul>
-      ${row('/img/v44/r-key.webp?v=1', 'Key', kl > 0 ? `Opens chests in the Temple. ${kl} of ${WEEK.keys} left this week.` : 'You took all four of this week.', kl > 0 ? priceBtn('key', PRICE.key, 'Buy a key') : next)}
-      ${row('/img/v44/chest-gear-s.webp?v=1', 'Gear chest', gl > 0 ? 'A piece of gear, opened with a key. One a week.' : 'You took the one of this week.', gl > 0 ? priceBtn('gear', PRICE.gear, 'Buy a gear chest') : next)}</ul></section>
+      ${row(SHARD_PIC, 'Key shard', kl > 0 && !shardFits() ? 'Your base has no room for another shard this week.' : kl > 0 ? `Ten make a key to a Hero chest. ${kl} of ${WEEK.keys} left this week.` : 'You took both of this week.', kl > 0 && shardFits() ? priceBtn('key', PRICE.key, 'Buy a key shard') : next)}
+      ${row('/img/v44/chest-gear-s.webp?v=1', 'Gear chest', gl > 0 ? 'Two pieces of gear and a relic. One a week.' : 'You took the one of this week.', gl > 0 ? priceBtn('gear', PRICE.gear, 'Buy a gear chest') : next)}</ul></section>
     <section><h2>For one hero</h2><ul>
       ${row('/img/v55/seal.webp?v=1', 'Arena seal', `One more power for good. A hero can carry ${SEAL_MAX}, and each costs 50 more than the last.`, `<button class="btn sm" data-act="seal">Choose a hero</button>`)}
       ${row('/img/v55/crown.webp?v=1', 'Laurel-bearer', own('title') ? (holder ? `${esc(shortName(holder.name))} wears this title.` : 'The title is yours. Give it to a hero.') : 'A title for one hero, shown on the card and the plate. You can pass it on.', own('title') ? '<button class="btn sm" data-act="title">Choose a hero</button>' : priceBtn('title', PRICE.title, 'Buy the title Laurel-bearer'))}</ul></section>
@@ -140,10 +141,10 @@ function shopHTML(a: ArenaState) {
 /** Takes the Laurels for a thing and hands it over. */
 function buy(k: Good): boolean {
   const S = G.S, a = arenaState(), cost = PRICE[k], n = need(cost);
-  if (k === 'key' ? a.keys >= WEEK.keys : k === 'gear' ? a.gear >= WEEK.gear : a.own.includes(k)) return false;
+  if (k === 'key' ? a.keys >= WEEK.keys || !shardFits() : k === 'gear' ? a.gear >= WEEK.gear : a.own.includes(k)) return false;
   if (n) { sfx('tap'); G.toast(n === 1 ? 'You need 1 more Laurel. Fights in the arena bring them.' : `You need ${num(n)} more Laurels. Fights in the arena bring them.`, 'warn'); return false; }
   S.laurels = (S.laurels ?? 0) - cost;
-  if (k === 'key') { a.keys++; S.bkeys = (S.bkeys ?? 0) + 1; G.toast('One key bought.', 'ok'); }
+  if (k === 'key') { a.keys++; giveShards(1); G.toast('One key shard bought.', 'ok'); }
   else if (k === 'gear') { a.gear++; S.chests++; S.gearCh = (S.gearCh ?? 0) + 1; G.toast('The gear chest is in your Inventory.', 'ok'); }
   else { a.own.push(k); if (k === 'look') a.look = true; else if (k !== 'title') a.frame = +k[1]; }
   G.save(); sfx('coin'); track('arena_bought', { what: k, cost }); return true;
@@ -225,7 +226,7 @@ type Outcome = ReturnType<typeof outcome>;
 /** Everything a decided fight changes in the save: pay, renown and the gifts of a new rank. */
 function outcome(r: Squad, won: boolean, gaveUp: boolean) {
   const S = G.S, was = rankOf(duelState().renown), x = book(r, won, gaveUp), { d } = x; duelEnds();
-  const gifts: number[] = [], i = rankOf(Math.max(d.best, d.renown)).i; for (let k = (d.paid ?? 0) + 1; k <= i; k++) { const p = RANK_PAY[k]; S.gold += p.gold ?? 0; S.dust = (S.dust ?? 0) + (p.dust ?? 0); S.bkeys = (S.bkeys ?? 0) + (p.keys ?? 0); d.paid = k; gifts.push(k); }
+  const gifts: number[] = [], i = rankOf(Math.max(d.best, d.renown)).i; for (let k = (d.paid ?? 0) + 1; k <= i; k++) { const p = RANK_PAY[k]; S.gold += p.gold ?? 0; S.dust = (S.dust ?? 0) + (p.dust ?? 0); if (p.keys) giveShards(p.keys, true); d.paid = k; gifts.push(k); }
   d.best = Math.max(d.best, d.renown); const now = rankOf(d.renown), up = now.i > was.i, me = five()[0]; if (won && me) note('duel', me, up ? { rank: now.name } : { rival: r.name });
   G.save(); return { ...x, gifts, now, up };
 }

@@ -152,7 +152,7 @@ const GO = `<a class="go" href="/">Find your own hero</a><div class="two"><a cla
 const dot = s => (/[.!?”"]$/.test(s) ? s : `${s}.`);
 /** Who stood there a second before and a second after: from any hero the whole night can be walked, one person at a time. */
 async function nearby(a) {
-  const w = await story(); if (!w) return ''; const b = beatOf(a.t, a.n), row = (k, words) => { const [t, n] = atBeat(k), p = w.personOf(t, n); return `<a href="/hero/${TIERS[t]}/${n}"><img src="/img/v60/h/f-${p.hid}.webp?v=1" alt="" width="52" height="52" loading="lazy"><span>${words}<b>${esc(called(p))}</b>${TIER[t]} ${num(n)}</span></a>`; };
+  const w = await story(); if (!w) return ''; const b = beatOf(a.t, a.n), row = (k, words) => { const [t, n] = atBeat(k), p = w.personOf(t, n); return `<a href="/hero/${TIERS[t]}/${n}"><img src="/img/v60/h/f-${p.hid}.webp?v=3" alt="" width="52" height="52" loading="lazy"><span>${words}<b>${esc(called(p))}</b>${TIER[t]} ${num(n)}</span></a>`; };
   return `<section class="near"><h2>The same night</h2>${b > 1 ? row(b - 1, 'A second earlier') : ''}${b < BEATS ? row(b + 1, 'A second later') : ''}</section>`;
 }
 async function heroPage(req, a, day) {
@@ -183,7 +183,7 @@ export async function handleShare(req, res) {
   if (t < 0 || !hidOf(t, n)) return page(404, lost(req));
   if (ext === '.webp') { const hid = hidOf(t, n);
     try { const p = once(`f-${t}-${n}`, async () => (await figure({ t, n, hid })).webp({ quality: 86, effort: 2 }).toBuffer(), callerOf(req)); if (p) return say(200, 'image/webp', await p, { 'cache-control': 'public, max-age=86400' }); } catch (e) { console.error('share: figure:', e.message); }
-    return say(302, 'text/plain', '', { location: `/img/v60/h/${hid}.webp?v=1`, 'cache-control': 'no-store' }); }
+    return say(302, 'text/plain', '', { location: `/img/v60/h/${hid}.webp?v=3`, 'cache-control': 'no-store' }); }
   const a = await about(t, n);
   if (!ext) return page(200, await heroPage(req, a, day));
   try { const p = once(`${t}-${n}-${a.rec?.state === 'ash'}-${day?.id ?? ''}`, () => draw(a, day?.words), callerOf(req)); if (p) return say(200, 'image/jpeg', await p, { 'cache-control': 'public, max-age=3600' }); } catch (e) { console.error('share: picture:', e.message); }
