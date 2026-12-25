@@ -17,6 +17,13 @@ const TRADE: Record<HeroClass, { hp: number; hit: number; every: number }> = {
 };
 /** What the soldiers of a trade add for each of their three grades. five59.ts says it in words. */
 export const GUARD = { smith: 0.08, hacker: 0.06, hunter: 0.1, oracle: 1, warden: 0.05, medic: 0.03, scout: 0.08 } as const;
+/** v60 (owner 2026-12-25): every trade has a role, and a role has its row. Tanks in front take less, damage dealers behind strike harder,
+ *  supports behind fill their power sooner. roles60.ts says it in words. */
+export type Role = 'tank' | 'support' | 'damage';
+export const ROLE: Record<HeroClass, Role> = { warden: 'tank', smith: 'tank', medic: 'support', oracle: 'support', hunter: 'damage', scout: 'damage', hacker: 'damage' };
+export const ROW = { tank: 0.2, support: 0.2, damage: 0.15 } as const;
+/** Stands in the row of their role. */
+export const inRow = (cls: HeroClass, at: number) => (ROLE[cls] === 'tank') === at < 2;
 const FILL = 9, MEND_EVERY = 4;
 
 export function begin(us: Entry[], them: Entry[], rnd: () => number, auto = false): Fight {
@@ -37,6 +44,7 @@ function strike(f: Fight, u: Unit, to: Unit, mul: number, out: Ev[], big = false
   if (to.ward > 0) { to.ward--; out.push({ k: 'dodge', to: ix }); return; }
   let n = u.atk * mul * (0.9 + f.rnd() * 0.2);
   if (u.cls === 'smith' && to.at < 2) n *= 1 + GUARD.smith * u.guard;
+  if (ROLE[u.cls] === 'damage' && inRow(u.cls, u.at)) n *= 1 + ROW.damage; if (ROLE[to.cls] === 'tank' && inRow(to.cls, to.at)) n *= 1 - ROW.tank;
   if (to.at < 2) n *= 1 - GUARD.warden * grade(f, to.side, 'warden');
   if (to.crack > f.t) n *= 1.25; if (to.wall > f.t) n *= 0.5;
   n = Math.max(1, Math.round(n)); to.hp = Math.max(0, to.hp - n); if (to.charge < 1) to.charge = Math.min(1, to.charge + 0.25 * n / to.max);
@@ -72,7 +80,7 @@ export function step(f: Fight, dt: number): Ev[] {
   const order = [...f.units.keys()]; if (Math.round(f.t / dt) % 2) order.reverse();
   for (const i of order) { const u = f.units[i]; if (u.hp <= 0 || f.won >= 0) continue;
     if (u.jam > f.t) continue;
-    if (u.charge < 1) u.charge = Math.min(1, u.charge + dt / FILL * (1 - GUARD.hacker * grade(f, 1 - u.side, 'hacker')));
+    if (u.charge < 1) u.charge = Math.min(1, u.charge + dt / FILL * (ROLE[u.cls] === 'support' && inRow(u.cls, u.at) ? 1 + ROW.support : 1) * (1 - GUARD.hacker * grade(f, 1 - u.side, 'hacker')));
     if (u.charge >= 1 && (u.side === 1 || f.auto)) { if (!u.due) u.due = f.t + 0.5 + f.rnd() * 1.4; else if (f.t >= u.due) { release(f, i, out); continue; } }
     if (f.t >= u.next) { const to = across(f, u); u.next = f.t + TRADE[u.cls].every * (0.94 + f.rnd() * 0.12) * (u.cls === 'scout' ? 1 - GUARD.scout * u.guard : 1);
       if (to) { strike(f, u, to, 1, out); if (u.cls === 'hunter' && f.rnd() < GUARD.hunter * u.guard) strike(f, u, across(f, u) ?? to, 1, out); } }

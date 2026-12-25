@@ -42,7 +42,8 @@ import { rollSheet } from './holder';
 import { flameReady, openPyre } from './pyre';
 import { chestWeight, isLegend, LEGENDS, REST } from './legends';
 import { skillLine } from './skillview';
-import { ladderHTML, startWave, waveDone } from './endless';
+import { held as heldFor, ladderHTML } from './endless';
+import { depthAt } from './survival60';
 import { melt, meltBtn, meltFor, meltHTML, meltText } from './refine';
 import { perkOf } from './perks';
 import { prizeInit } from './prizes';
@@ -55,7 +56,7 @@ import './v27.css';
 import './v28.css';
 import { giftSheet, giftsReady } from './gifts';
 import { bindRaids, collectAllRaids, mapView, meetRaid, onRaid, pickRift, raidInit, raidOpen, raidsOut, raidsReady, tickRaids } from './raids57';
-import { floorRooms, needPower, hallOf, roomKind } from './rooms';
+import { floorRooms, needPower, roomKind } from './rooms';
 import { ARM_BASE, ARM_BONUS, ARMS_CLS, ARSENAL, armIcon, armKey, armTier, canWear, foundArms } from './arsenal';
 import './v26.css';
 import './p10.css';
@@ -125,7 +126,7 @@ const keyCount = () => S.keys + (S.bkeys ?? 0);
 interface Task { k: string; n: number; t: string; kind: 0 | 1 | 2; /** where it is done */ to: Tab | 'endless' | 'raid'; open?: () => boolean }
 const TASKS: Task[] = [
   { k: 'rooms', n: 30, t: 'Clear 30 rooms', kind: 0, to: 'rift' }, { k: 'elite', n: 4, t: 'Clear 4 elite rooms', kind: 0, to: 'rift' }, { k: 'mini', n: 2, t: 'Beat 2 guardians of any rank', kind: 0, to: 'rift' },
-  { k: 'duel', n: 1, t: 'Win a fight in the arena', kind: 1, to: 'arena' }, { k: 'waves', n: 10, t: 'Hold 10 Endless waves', kind: 1, to: 'endless', open: () => endlessOpen() }, { k: 'raid', n: 1, t: 'Bring a raid home', kind: 1, to: 'raid', open: () => bl('gate') > 0 },
+  { k: 'duel', n: 1, t: 'Win a fight in the arena', kind: 1, to: 'arena' }, { k: 'waves', n: 4, t: 'Hold out 4 minutes in Survival', kind: 1, to: 'endless', open: () => endlessOpen() }, { k: 'raid', n: 1, t: 'Bring a raid home', kind: 1, to: 'raid', open: () => bl('gate') > 0 },
   { k: 'forge', n: 1, t: 'Forge 1 item', kind: 2, to: 'forge' }, { k: 'lvl', n: 1, t: 'Raise a hero by a level', kind: 2, to: 'squad', open: () => isOpen('squad') && S.heroes.some(h => (h.lvl ?? 1) < lvlCap()) }, { k: 'chest', n: 1, t: 'Open a chest', kind: 2, to: 'chests', open: () => canOpenKind('hero') || S.chests > 0 },
 ];
 /** Today's three, picked once a day. */
@@ -891,7 +892,7 @@ function growNow() {
   add(!isOpen('chests') && { art: '/img/v44/chest-hero-s.webp?v=1', name: 'Temple of Keys', what: 'New heroes', at: 'Win a chest: beat the guardian of your first run', go: runGo('Run') });
   if (hs.depth < LAST_WORLD) add({ art: '/img/v44/dock-rift.webp?v=1', name: `Floor ${hs.depth + 1}`, what: `${FLOORS[hs.depth]}. Better ore and more gold`, at: `Clear floor ${hs.depth}, or reach room ${REACH_OPEN} three times`, have: Math.max(((hs.rooms ?? {})[hs.depth] ?? 0) / floorRooms(false), (hs.r8?.[hs.depth] ?? 0) / 3) * 100, need: 100, go: runGo('Run') });
   add(!deepOpen() && { art: '/img/v44/ri-deep.webp?v=1', name: 'Deep run', what: '50 rooms, two supply chests at the end', at: 'Clear floor 1' });
-  add(!endlessOpen() && { art: '/img/v44/r-glass.webp?v=1', name: 'Endless', what: 'Waves without an end, prizes every week', at: 'Clear floor 2' });
+  add(!endlessOpen() && { art: '/img/v44/r-glass.webp?v=1', name: 'Survival', what: 'Foes stronger every minute, prizes every week', at: 'Clear floor 2' });
   add(isOpen('chests') && !canOpenKind('hero') && { art: '/img/v44/chest-hero-s.webp?v=1', name: 'Hero chest', what: 'Keys come from base levels, daily tasks and the arena shop', at: `${Math.min(heroKeys(), S.bkeys ?? 0)} of ${heroKeys()} keys`, have: S.bkeys ?? 0, need: heroKeys() });
   growSheet({ goal: goalNow(), town, rift, wells: wells() });
 }
@@ -1070,7 +1071,7 @@ function riftView() {
   const modes: RsSide[] = first ? [] : [
     ...(isOpen('arena') ? [{ key: 'duel', label: 'Arena', icon: rsPic('duel'), aria: 'Go to the arena: one hero against one rival. No energy needed' }] : []),
     ...(deepOpen() ? [{ key: 'deep', label: 'Deep run', icon: rsPic('deep'), aria: `Deep run: ${floorRooms(false, true)} rooms, far tougher${(holdState().deep ?? 0) ? `, your best is room ${holdState().deep}` : ''}` }] : []),
-    ...(endlessOpen() ? [{ key: 'endless', label: 'Endless', icon: rsPic('endless'), aria: 'Endless: waves without an end, with prizes every week' }] : []),
+    ...(endlessOpen() ? [{ key: 'endless', label: 'Survival', icon: rsPic('endless'), aria: 'Survival: foes stronger every minute, with prizes every week' }] : []),
   ];
   const tw = twistOf(dayKey());
   const right: RsSide[] = first ? [] : [
@@ -1195,7 +1196,7 @@ function quickPatrol() {
   requestAnimationFrame(() => m.querySelector<HTMLElement>('[data-ok]')?.focus({ preventScroll: true }));
 }
 // ---------- Hold the Rift ----------
-// One hero against endless waves. Energy limits rewarded runs; without enough you can still practise.
+// One hero against the Rift. Energy limits rewarded runs; without enough you can still practise.
 const KIT: Record<HeroClass, { hp: number; spd: number; atk: string }> = {
   smith: { hp: 1.15, spd: 0.95, atk: 'Hammer arc around you' }, hacker: { hp: 0.9, spd: 1, atk: 'Rune bolt that jumps to a second enemy' },
   hunter: { hp: 1, spd: 1.1, atk: 'Long-range crossbow bolts' }, oracle: { hp: 1, spd: 1, atk: 'Crystal motes circle you' },
@@ -1333,9 +1334,9 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   if (!mod) { stay(); toast('The Rift did not load, and your energy is untouched. Check your connection and try again.', 'warn'); return; }
   if (!practice && !tutorial && !spendEnergy(RUN_COST)) { stay(); return; }
   if (!practice && !tutorial) hs.openRun = dayKey(); // cleared by the result; a run cut off by a closed page gives its energy back (cutRun)
-  const wave1 = mode === 'hold' ? startWave(heroPower(h)) : 0; if (wave1) depth = hallOf(wave1); // Endless has its own ladder of halls
+  const surv = mode === 'hold'; if (surv) depth = 1 + new Date().getDate() % openWorlds(); // v60: Survival has its own ladder of depths; only its hall is one of the open worlds, a new one each day
   const runDepth = mode === 'deep' ? deepDepth() : depth;
-  hs.last = h.id; if (!wave1) S.flags.lastDepth = depth; save();
+  hs.last = h.id; if (!surv) S.flags.lastDepth = depth; save();
   track('hold_started', { depth, hero: h.hid ?? h.cls, practice, mode });
   sfx('tap');
   const { runRift } = mod;
@@ -1345,14 +1346,14 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   const r = await runRift({
     hero: runHero(h),
     twist,
-    short: tutorial || wave1 ? 1 : teamShort(runDepth, heroPower(h)),
-    endless: wave1 || undefined, goldMul: (wave1 ? 1 : payMul(depth)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * works('beacon')) * pay, oreMul: pay, depth: mode === 'deep' ? deepDepth() : depth, floorName: wave1 ? 'Endless' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
+    short: tutorial || surv ? 1 : teamShort(runDepth, heroPower(h)),
+    endless: surv, goldMul: (surv ? 1 : payMul(depth)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * works('beacon')) * pay, oreMul: pay, depth: mode === 'deep' ? deepDepth() : depth, floorName: surv ? 'Survival' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
     town: { spiritHeal: 0.04 * works('shrine'), revive: works('shrine') >= 3 ? 0.2 + 0.02 * works('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 0, keysLeft: 1 - hs.keys, enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), deep: mode === 'deep', heroModel: heroModel(h),
     floorArt: worldArt(depth), hall: hallAt(depth), chestModel: '/models/chest/rift-chest.glb',
   });
   app.inert = false;
   if (mode !== 'hold') track('delve_finished', { depth, rooms: r.rooms, cleared: r.floorCleared, seconds: r.seconds, kills: r.kills });
-  holdResult(h, mode === 'deep' ? deepDepth() : depth, practice, tutorial, r, mode, twist?.dust, wave1, pay);
+  holdResult(h, mode === 'deep' ? deepDepth() : depth, practice, tutorial, r, mode, twist?.dust, pay);
 }
 // The cheapest way to more power, named after three failed runs in a row.
 function cheapestUpgrade(h: Hero): { text: string; tab: Tab; btn: string; /** done on the spot */ here?: boolean } | null {
@@ -1414,10 +1415,11 @@ function runOre(depth: number): Rarity {
   const x = rnd(), deep = Math.max(0, depth - 5), leg = 0.003 + 0.0005 * deep, myth = 0.037 + 0.004 * deep;
   return x < leg ? 3 : x < leg + myth ? 2 : x < leg + myth + 0.22 + 0.01 * (Math.min(depth, 24) - 1) ? 1 : 0;
 }
-function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean, r: import('./rift').RunResult, mode: 'delve' | 'hold' | 'deep' = 'hold', dustMul = 1, wave1 = 0, pay = 1) {
+function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean, r: import('./rift').RunResult, mode: 'delve' | 'hold' | 'deep' = 'hold', dustMul = 1, pay = 1) {
   const hs = holdState(); delete hs.openRun;
   const deep = mode === 'deep', mult = payMul(depth), delve = mode === 'delve' || deep;
-  const prevRooms = deep ? hs.deep ?? 0 : (hs.rooms ?? {})[depth] ?? 0, reached = r.floorCleared ? floorRooms(tutorial, deep) : r.rooms, held = !delve ? Math.max(0, r.rooms - wave1 + 1) : 0, waves = !delve && !practice && held ? waveDone(r.rooms, wave1) : { record: false, won: [] }; // v43: Endless counts waves
+  const prevRooms = deep ? hs.deep ?? 0 : (hs.rooms ?? {})[depth] ?? 0, reached = r.floorCleared ? floorRooms(tutorial, deep) : r.rooms, held = !delve ? r.rooms : 0, waves = !delve && !practice ? heldFor(r.seconds) : { record: false, won: [] }; // v60: Survival counts time; `held` is whole minutes
+  if (!delve) depth = Math.min(LAST_WORLD, depthAt(held + 1));
   const record = !practice && (delve ? reached > prevRooms : waves.record);
   // Legacy scoring for a rift build without banked gold: a cleared floor counts like 5:00 held, each of the 50 rooms like 6 s.
   const sec = delve ? (r.floorCleared ? 300 : r.rooms * 300 / floorRooms(false)) : r.seconds;
@@ -1433,7 +1435,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     const raw = Math.round(r.bankGold !== undefined ? BANK_RATE * r.bankGold : (0.05 * r.kills + 0.25 * sec) * mult * goldt);
     gold = Math.round(raw * (1 + relicGoldPct() / 100));
     // v16: 1.25 dust a room (2.5 on the 10-room tutorial), so a 50-room floor pays about 2.5 times an old floor.
-    dust = Math.round((r.kills / 25 + (delve ? (tutorial || !deep ? 2.5 : 1.25) * reached : 2 * held)) * slowDust(delve ? mult : payMul(hallOf(wave1 + held))) * pay * (1 + 0.06 * talent('dust') + relicDustPct() / 100) * dustMul);
+    dust = Math.round((delve ? r.kills / 25 + (tutorial || !deep ? 2.5 : 1.25) * reached : r.kills / 80 + 5 * held) * slowDust(delve ? mult : payMul(depth)) * pay * (1 + 0.06 * talent('dust') + relicDustPct() / 100) * dustMul);
     if (tutorial) { gold = Math.max(gold, 250); dust = Math.max(dust, 40); }
     const n = tutorial ? Math.max(r.ore, 4) : r.ore;
     for (let i = 0; i < n; i++) {
@@ -1451,7 +1453,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     }
     S.gold += gold; S.dust = (S.dust ?? 0) + dust; r.hearts = Math.max(0, Math.min(r.hearts, 2 - hs.hearts)); r.gkeys = Math.max(0, Math.min(r.gkeys, 1 - hs.keys));
     S.hearts += r.hearts; hs.hearts += r.hearts; S.bkeys = (S.bkeys ?? 0) + r.gkeys; hs.keys += r.gkeys;
-    addXp(10 + (delve ? (tutorial ? 5 : deep ? 2 : 4) * reached : 4 * held));
+    addXp(10 + (delve ? (tutorial ? 5 : deep ? 2 : 4) * reached : 10 * held));
     // The next depth opens on a floor clear (or 4:00 held), or after three delves that reach room 40 (REACH_OPEN).
     if (!deep && depth === hs.depth && hs.depth < LAST_WORLD) {
       if (delve && reached >= REACH_OPEN && !r.floorCleared) (hs.r8 ??= {})[depth] = (hs.r8[depth] ?? 0) + 1;
@@ -1506,11 +1508,11 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (seat) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Key</small><em>Muster, ${seat.n} of 5</em>`, '#ffc247', `A seat at the Muster, ${seat.n} of 5 filled: a key`);
     if (r.gkeys) tile('gkey', `<span class="mimg kicon">${svg(ICON.key, 40)}</span><small>Key</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Supply chest</small>`);
-    for (const p of waves.won) tile('', `<img class="mimg" src="${p.pic}" alt=""><small>${p.name}</small><em>Wave ${p.at}</em>`, '#ffc247');
+    for (const p of waves.won) tile('', `<img class="mimg" src="${p.pic}" alt=""><small>${p.name}</small><em>${p.at}:00 held</em>`, '#ffc247');
     if (landGot) tile('land', `<img class="mimg" src="/img/v20/town/crystals.webp?v=1" alt=""><small>${landGot === 2 ? 'New plot' : 'Driftstone'}</small><em>${landGot === 2 ? 'Room for a Rift Tap' : `${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`}</em>`, '#3fe6ff', landGot === 2 ? 'A row of land: the shard grows' : `Driftstone, ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`);
     for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${x.fresh ? 'New ' : ''}${TIER[x.r]} relic</em>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
   }
-  const title = deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `Deep run, new best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : record ? `New best: wave ${r.rooms}` : held ? `Held to wave ${r.rooms}` : `Fell in wave ${wave1}`;
+  const title = deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `Deep run, new best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : record ? `New best: ${fmtSec(r.seconds)}` : `You held for ${fmtSec(r.seconds)}`;
   const notes = [
     practice ? `Practice run, no rewards. Energy comes back 1 every ${Math.round(regenMs() / 60_000)} minutes.` : '',
     !practice && delve && !deep && !heard ? nightNote(h, depth, reached, tutorial) : '', // v53: the night this floor fell
@@ -1527,11 +1529,11 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   ].filter(Boolean).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   // v47: the next run starts from here. A clear that opened a floor offers that floor.
   const lastRead = !practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && delve && !deep && canRun();
-  const sums = ([['Foes', r.kills], ['Powers', r.supers], ['Close calls', r.calls], ['Time', r.seconds >= 1 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
+  const sums = ([['Foes', r.kills], ['Powers', r.supers], ['Close calls', r.calls], ['Time', delve && r.seconds >= 1 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
   const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${worldArt(Math.min(LAST_WORLD, depth))}')">${img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. A new hero waits in your Hero chest.</p>' : ''}
       ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>
     ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
-    ${!delve && !practice ? ladderHTML(heroPower(h)) : ''}
+    ${!delve && !practice ? ladderHTML() : ''}
     ${sums.length ? `<dl class="hr-sum" style="grid-template-columns:repeat(${sums.length},1fr)">${sums.map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>` : ''}
     ${notes}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}

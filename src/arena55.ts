@@ -16,6 +16,7 @@
 //   [squad][squad][squad]
 //   [ Fight ]
 // Money rules live in one table here: what a fight pays, what the shop asks and how often.
+import { roleMark, roleOf, rowText } from './roles60';
 import { newDay, WEEK_AHEAD } from './state';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, shortName, TIER, TIER_COLOR } from './data';
@@ -82,15 +83,15 @@ export function arenaView(): string {
     ${view === 'shop' ? shopHTML(a) : fightsHTML(a)}</div>`;
 }
 /** One hero of a squad: the picture on the ground of their rarity, the power under it. */
-const cardHTML = (h: { cls: CHero['cls']; hid?: string; born?: CHero['born']; id?: string }, name: string, tier: number, pw: number, act: string, label: string) => `<li><button class="ar-c bg59 t${tier}" ${act} style="--tc:${TIER_COLOR[tier]}" aria-label="${label}">${castHTML(h as CHero, 'small', 'ar-cp')}<span><b>${esc(name)}</b><em>${num(pw)}</em></span></button></li>`;
+const cardHTML = (h: { cls: CHero['cls']; hid?: string; born?: CHero['born']; id?: string }, name: string, tier: number, pw: number, act: string, label: string) => `<li><button class="ar-c bg59 t${tier}" ${act} style="--tc:${TIER_COLOR[tier]}" aria-label="${label}">${castHTML(h as CHero, 'small', 'ar-cp')}<span>${roleMark(h.cls)}<b>${esc(name)}</b><em>${num(pw)}</em></span></button></li>`;
 function fightsHTML(a: ArenaState) {
   const us = five(), left = FIGHTS - a.fights;
   const list = rivals(entries()), r = list[sel] ?? list[1], risk = Math.min(duelState().renown, lossOf(r.m)), total = squadPower();
   return `<div class="ar-pic" aria-hidden="true">${roomPicture('arena')}</div>
   <div class="ar-day">${medals(a)}<p>${left ? `${left} ${left === 1 ? 'fight' : 'fights'} left today.` : 'All five fights of today are done. New ones come at midnight.'}${left ? ` ${a.wins >= BONUS_WINS ? `Your three wins brought ${BONUS_PAY} more Laurels.` : left >= BONUS_WINS - a.wins ? `Three wins in a day add ${BONUS_PAY} Laurels.` : ''}` : ''}</p></div>
   <div class="ar-vs">
-    <section class="foe" aria-label="${r.name}, power ${num(r.power)}"><h2><span>${r.name}</span><b>${num(r.power)}</b></h2><ul class="n${us.length}">${r.list.map((q, i) => cardHTML({ cls: q.def.cls, hid: q.hid }, shortName(q.def.name), q.tier, q.power, `data-foe="${i}"`, `${esc(q.def.name)}, ${TIER[q.tier]} ${CLASSES[q.def.cls].name}, power ${num(q.power)}`)).join('')}</ul></section>
-    <section class="me" aria-label="Your squad, power ${num(total)}"><ul class="n${us.length}">${us.map(h => cardHTML(h, shortName(h.name), h.rarity, G.heroPower(h), `data-mine="${esc(h.id)}"`, `${esc(h.name)}, ${TIER[h.rarity]} ${CLASSES[h.cls].name}, power ${num(G.heroPower(h))}`)).join('')}</ul><h2><span>Your squad</span><b>${num(total)}</b></h2></section></div>
+    <section class="foe" aria-label="${r.name}, power ${num(r.power)}"><h2><span>${r.name}</span><b>${num(r.power)}</b></h2><ul class="n${us.length}">${r.list.map((q, i) => cardHTML({ cls: q.def.cls, hid: q.hid }, shortName(q.def.name), q.tier, q.power, `data-foe="${i}"`, `${esc(q.def.name)}, ${TIER[q.tier]} ${CLASSES[q.def.cls].name}, ${roleOf(q.def.cls).name.toLowerCase()}, power ${num(q.power)}`)).join('')}</ul></section>
+    <section class="me" aria-label="Your squad, power ${num(total)}"><ul class="n${us.length}">${us.map(h => cardHTML(h, shortName(h.name), h.rarity, G.heroPower(h), `data-mine="${esc(h.id)}"`, `${esc(h.name)}, ${TIER[h.rarity]} ${CLASSES[h.cls].name}, ${roleOf(h.cls).name.toLowerCase()}, power ${num(G.heroPower(h))}`)).join('')}</ul><h2><span>Your squad</span><b>${num(total)}</b></h2></section></div>
   <div class="ar-side">
     <div class="ar-list" role="group" aria-label="Choose a rival squad">${list.map((q, i) => `<button id="ar-r${i}" aria-pressed="${q === r}" data-r="${i}" aria-label="${['Easier', 'Even', 'Harder'][i]}: ${q.name}, power ${num(q.power)}${left ? `, a win pays ${winPay(q.m)} Laurels` : ''}"><b>${['Easier', 'Even', 'Harder'][i]}</b><small>${num(q.power)}</small>${left ? `<em>${laurel(20)}${winPay(q.m)}</em>` : ''}</button>`).join('')}</div>
     <button class="btn primary big ar-go" id="ar-go">${left ? 'Fight' : 'Friendly fight'}</button>
@@ -103,6 +104,7 @@ function fightsHTML(a: ArenaState) {
 function rivalSheet(q: Rival, s: Squad, dep: ArenaDeps) {
   const { close } = sheet('arfoe', () => `${closeBtn()}<div class="sh16-body ar-foe" style="--tc:${TIER_COLOR[q.tier]}"><div class="ar-big bg59 t${q.tier}">${castHTML({ cls: q.def.cls, hid: q.hid } as CHero, 'big', '')}</div>
     <h2>${esc(q.def.name)}</h2><p class="sh16-line">${TIER[q.tier]} ${CLASSES[q.def.cls].name}, power ${num(q.power)}. ${s.name}, sworn to ${s.guild}.</p>
+    <p class="sq-row">${roleMark(q.def.cls)}${roleOf(q.def.cls).name}. ${rowText(q.def.cls, s.list.indexOf(q))}</p>
     <p><b>${POWER5[q.def.cls].name}.</b> ${POWER5[q.def.cls].text}</p>${q.guard ? `<p><b>${TROOPS[q.def.cls].name}</b> stand with them, as yours do with you.</p>` : ''}
     <div class="ar-sp"><img src="/img/v37/pw-${lookOf(q.hid, q.sp.kind).prop}.webp" alt="" width="40" height="40"><span><b>Alone in the hall they use ${q.sp.name}.</b> ${rivalText(q.sp, q.hid)}</span></div>
     <button class="btn big" data-act="duel">Practice duel</button><p class="ar-note">One against one, with your own hands. It pays nothing and costs nothing.</p></div>`, m => { m.querySelector<HTMLButtonElement>('[data-act="duel"]')!.onclick = () => { sfx('tap'); close(); setTimeout(() => dep.duel(q), 260); }; });

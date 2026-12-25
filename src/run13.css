@@ -29,6 +29,7 @@
 .holdrun .hr-top .hr-boss { grid-area: rooms; display: flex; align-items: center; gap: 10px; min-width: 0; pointer-events: none; }
 .holdrun .hr-boss[hidden], .holdrun .hr-roomw[hidden] { display: none; }
 .holdrun .hr-boss b { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 14px var(--ui); color: #f8fafc; text-shadow: 0 1px 3px #000; }
+.holdrun .hr-boss .hr-bc { flex: none; font: 700 14px var(--ui); font-style: normal; color: #f8fafc; text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
 .holdrun .hr-boss div { flex: 1; max-width: 420px; height: 10px; border-radius: 5px; background: #0b0d14; border: 1px solid #0b0d14; overflow: hidden; }
 .holdrun .hr-boss i { display: block; height: 100%; background: #d63a4f; }
 /* The guardian's entrance: one name card for 1.2 s. With reduced motion it simply shows and hides. */

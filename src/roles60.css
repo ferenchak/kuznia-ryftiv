@@ -1,0 +1,5 @@
+/* v60: the marks of the three roles: steel for a tank, green for a support, red for damage; the shape tells them apart without the colour */
+.rl60 { flex: none; width: 16px; height: 16px; fill: #a9c4e6; } .rl60.support { fill: #7ee0a8; } .rl60.damage { fill: #ff8a74; }
+.role60 { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sq-row { display: flex; gap: 8px; align-items: baseline; margin: 0; color: #cfd5e2; } .sq-row svg { translate: 0 2px; } .sq-row.off { color: #ffd08a; }
+.sq-tag .rl60 { align-self: center; margin-right: -2px; }

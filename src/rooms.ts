@@ -4,14 +4,6 @@
 export const ROOMS = 20;
 export const DEEP_ROOMS = 50;
 export const floorRooms = (tutorial = false, deep = false) => tutorial ? 10 : deep ? DEEP_ROOMS : ROOMS;
-/** v43 Endless: waves instead of rooms. Four waves come one after another in one hall, then the gate opens on a guardian
- *  (every fifth wave), and the hall behind it plays like the next floor down. Everyone starts on the same ladder, so a
- *  best wave means the same for every guild. */
-export const HALL = 5;
-export const hallOf = (w: number) => Math.floor((w - 1) / HALL) + 1;
-export const waveKind = (w: number): 'boss' | 'mini' | '' => w % (HALL * 2) === 0 ? 'boss' : w % HALL === 0 ? 'mini' : '';
-/** A guild that has been deep skips the first halls: it starts two halls above its best. */
-export const firstWave = (best: number) => Math.max(0, Math.floor(best / HALL) - 2) * HALL + 1;
 /** The power a floor asks of the hero who enters it. Below it foes are tougher and hit harder (main.ts teamShort). */
 export const NEED = [10, 20, 35, 52, 75, 100, 130, 165, 205, 250,
   // v50, worlds 11 to 30, set with art-src/balance/sim.mjs: a guild that plays every day reaches the third star in the second week and the last one in the seventh
