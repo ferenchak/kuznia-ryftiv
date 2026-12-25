@@ -3,12 +3,12 @@
 - `main.ts`: the shell (top bar, dock, routing), the Town, the Rift screen, the Forge and all button bindings.
 - `state.ts`: the save. Its shape, a fresh one, fixes for older saves, `save()`. New saved fields go here, with a default for old saves.
 - `data.ts`: heroes, recipes, rifts, buildings, chapters and help texts. Balance numbers and words live here, not in the screens.
-- `raidmap.ts`: the raid map, road events, guardian fight and haul.
+- `raids57.ts`: the Raids page (map, party, raids that are out) and their hauls; `combat.ts` the guardian fight, `road.ts` a question from the road, `prizes.ts` the first win of a day.
 - `runsetup.ts`: the sheet before a run: kind of run, hero, floor, power asked
 - `notices.ts`: the small notices: queue, pictures, gains, one button; an answer to a tap goes before news, and a notice with a button leaves once its job is done elsewhere
 - `cards.ts`, `icons.ts`: pictures by name, hero cards, line icons. `pages.ts`: Book, Story page, Help. `guild.ts`: guild level, name, crest, portrait, Profile.
-- Screens with their own file: `market`, `heroes-grid`, `inventory`, `vaulthall`, `relics`, `neighbours`, `riftscreen`, `forge35`, `chest35`, `gifts`, `raids`, `duels`, `grow`. They reach the shared helpers through `ctx.ts` (`G`).
-- Heroes by rarity: `skills.ts` (the six skills, numbers), `skillview.ts` (ladder, raising a hero), `perks.ts` (what weapons do), `sealed.ts` (raid ways that need a rarity).
+- Screens with their own file: `market`, `heroes-grid`, `inventory`, `vaulthall`, `relics`, `neighbours`, `riftscreen`, `forge35`, `chest35`, `gifts`, `duels`, `grow`. They reach the shared helpers through `ctx.ts` (`G`).
+- Heroes by rarity: `skills.ts` (the six skills, numbers), `skillview.ts` (ladder, raising a hero), `perks.ts` (what weapons do).
 - Names follow the hero's or monster's people (`HERO_KIN` in `data.ts`): dwarves, elves, orcs, machines and so on; never Ukrainian. Legends: `legends.ts` (the seven, their gifts); they drop only from the Hero chest, any other hero can be raised to Legendary.
 - 3D heroes: `model3d.ts` loads the class model, `herolook.ts` dresses it as that hero (heads, colours, props), `herourl.ts` names the look, `weapons3d.ts` the weapon.
 - Endless: `endless.ts` (weekly prizes, which wave a run starts at), waves and halls in `rooms.ts`, the run itself is `rift.ts` with `endless` on.
@@ -102,3 +102,11 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 
 ## v56: the top bar and the dock
 - `bar56.css`: the purse tray (all seven resources in one row from 360 px, `purseHTML` in `purse55.ts`) and the seven-bay dock (Market is the last bay; bays are as wide as their words). On a phone the wallet button is on the Guild page and in the Market.
+
+## v57: one hero a chest, five seats, raids by party
+- `calling.ts` holds the rule: a Hero chest brings one hero; a guild has five seats for numbered heroes, opened by the Keep at levels 1, 3, 5, 7 and 10 (`SEATS`); each of the first five costs 10 Guild keys, later ones 30. A burning in the Pyre frees a seat. Heroes from before v57 (`old57`), the founder and hired blades take none. The record still draws up to three numbers (`RULES.pick`, so old lines replay the same) and `ledger.mjs keep` always gives the first.
+- `vaulthall.ts` + `temple57.css`: the Temple. Three chests stand in one picture (`altar` room), the chosen one on the altar; `chestCeremony` in `main.ts` starts on the same picture. Gear and Resource chests won in play open free, any other for one Guild key.
+- `raids57.ts`: a rift asks for 1, 3 or 5 heroes and a power (`RIFTS` in `data.ts`). One hero may bring a question from the road; a party of three or five fights the guardian on return, and a lost fight pays a third. `prizes.ts` gives the prize of a day's first win. Hired blades (`hire.ts`) fill empty places.
+- `combat.ts` + `clash57.css`: the fight fills the screen. The guardian says its next move, the best answer is lit. `public/img/v57/guard-*.webp` are cut from the photoreal foe sheets of v49.
+- `market.ts` + `market57.css`: Buy (gear today, blades for a raid, chests and Minisol) and Sell. No filters.
+- A keeper of a building (`posts.ts`) runs and raids like anyone.

@@ -47,8 +47,8 @@ test('two quick calls, a restart in between, answers asked for again: one call, 
   const dir = temp(t), p = player(), n1 = R(16), n2 = R(16); let x = await start(t, { dir });
   const [a, b] = await Promise.all([p.post(x, 'call', { nonce: n1 }), p.post(x, 'call', { nonce: n2 })]); assert.deepEqual([a.s, b.s], [200, 200]); assert.equal(a.b.id, b.b.id); x.l.stop();
   assert.equal((await p.post(x, 'keep', { call: a.b.id, n: a.b.ns[0] })).s, 503); // the server goes down before the choice
-  x = await start(t, { dir }); assert.deepEqual((await p.post(x, 'call', { nonce: n1 })).b.ns, a.b.ns); const k = await p.post(x, 'keep', { call: a.b.id, n: a.b.ns[2] }); assert.equal(k.s, 200); x.l.stop();
-  x = await start(t, { dir }); assert.deepEqual((await p.post(x, 'keep', { call: a.b.id, n: a.b.ns[2] })).b, k.b); assert.equal((await x.get(`/guild/${p.g}`)).b.holds.length, 1); assert.deepEqual(x.l.lines.map(q => JSON.parse(q).op), ['open', 'call', 'keep']);
+  x = await start(t, { dir }); assert.deepEqual((await p.post(x, 'call', { nonce: n1 })).b.ns, a.b.ns); const k = await p.post(x, 'keep', { call: a.b.id, n: a.b.ns[0] }); assert.equal(k.s, 200); x.l.stop();
+  x = await start(t, { dir }); assert.deepEqual((await p.post(x, 'keep', { call: a.b.id, n: a.b.ns[0] })).b, k.b); assert.equal((await x.get(`/guild/${p.g}`)).b.holds.length, 1); assert.deepEqual(x.l.lines.map(q => JSON.parse(q).op), ['open', 'call', 'keep']);
 });
 test('wrong signatures, other places, other records, damaged and long questions are refused', async t => {
   const x = await start(t), p = player(), b = { nonce: R(16) };

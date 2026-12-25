@@ -1,8 +1,9 @@
-// v16 Market: a marketplace grid. Featured keys on top (the real devnet key purchase, cap 10 per wallet), then a
-// filter bar (category, rarity, class, sort) over one dense grid of listings. Tap a listing for its sheet.
+// v57 Market (owner 2026-12-25): a shop with two sides, Buy and Sell. Buy is three short shelves: gear today, blades for a raid,
+// and keys. Sell is what you can part with. No filters or statistics: a day's shop is seven things.
 // v53: no hero is sold or bought here. Heroes come out of Hero chests, the Market hires out blades for a day (hire.ts).
 // chests and Guild keys are bound and never listed; the Exchange pays at most 1.1x fair value, below the cheapest
 // offer (1.05x), so buying to resell never pays; gold never turns into SOL.
+import './market57.css';
 import { hire, hireWhy } from './hire';
 import { seatFor } from './muster';
 import { G, type CHero, type CItem, type CListing } from './ctx';
@@ -11,16 +12,14 @@ import { DEVNET_KEY_PRICE, signText } from './chain';
 import { cx, glassIcon } from './econ';
 import { sfx } from './sound';
 import { track } from './analytics';
-import { bindFilters, chipsHTML, classMark, closeBtn, coin, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
+import { bindFilters, classMark, closeBtn, coin, esc, glyph, gridHTML, limg, segHTML, sheet, type Tile } from './grid';
 
 // Minisol (premium.ts, the economy engineer's file) is optional at build time: if it exists, its pack sheet gets a tile.
 const premiumMod = import.meta.glob('./premium.ts') as Record<string, () => Promise<Record<string, unknown>>>;
 let premium: Record<string, unknown> | null = null;
 for (const k in premiumMod) premiumMod[k]().then(m => { premium = m; if (location.hash === '#market') G.render(); }).catch(() => {});
 
-type Cat = 'all' | 'hero' | 'gear' | 'keys';
-const F = { cat: 'all' as Cat, mode: 'browse' as 'browse' | 'sell', tiers: new Set<string>(), cls: 'all', sort: 'new', min: 0, max: 0 };
-const nFilters = () => F.tiers.size + (F.cls !== 'all' ? 1 : 0) + (F.sort !== 'new' ? 1 : 0) + (F.min || F.max ? 1 : 0);
+let mode: 'buy' | 'sell' = 'buy';
 
 // ---------- listings ----------
 // tier: the step on the one 5-step rarity scale (items map Common, Rare, Mythic, Legendary onto it).
@@ -47,11 +46,8 @@ function gearOffers(): { id: string; item: CItem; price: number; guild: string }
     return { id: item.id, item, guild: GEAR_GUILDS[Math.floor(r() * GEAR_GUILDS.length)], price: Math.round(G.itemValue(item) * (1.05 + r() * 0.45)) };
   }).filter(o => !(G.S.bought ?? []).includes(o.id));
 }
-function browseListings(): L[] {
-  const of = G.offers().map((o, i) => heroL(o.hero, o.price, o.guild, o.id, 100 - i));
-  const gf = gearOffers().map((o, i) => itemL(o.item, o.price, o.guild, o.id, 50 - i));
-  return [...of, ...gf];
-}
+const blades = () => G.offers().map((o, i) => heroL(o.hero, o.price, o.guild, o.id, 100 - i));
+const gearToday = () => gearOffers().map((o, i) => itemL(o.item, o.price, o.guild, o.id, 50 - i));
 const sellable = () => ({
   items: G.S.items.filter(i => !G.listed(i.id) && !G.worn(i.id)),
 });
@@ -59,80 +55,29 @@ function myListings(): (L & { l: CListing })[] {
   return (G.S.listings ?? []).flatMap(l => { const it = G.S.items.find(x => x.id === l.ref); return it ? [{ ...itemL(it, l.price, 'You', l.id, l.at), l }] : []; });
 }
 
-function filt<T extends L>(ls: T[]): T[] {
-  let out = ls.filter(l => (F.cat === 'all' || (F.cat === 'hero' ? l.kind === 'hero' : F.cat === 'gear' ? l.kind === 'item' : false))
-    && (!F.tiers.size || F.tiers.has(l.rname)) && (F.cls === 'all' || l.cls === F.cls) && (!F.min || l.price >= F.min) && (!F.max || l.price <= F.max));
-  out = out.slice().sort(F.sort === 'low' ? (a, b) => a.price - b.price : F.sort === 'high' ? (a, b) => b.price - a.price : F.sort === 'power' ? (a, b) => b.power - a.power : (a, b) => b.at - a.at);
-  return out;
-}
-// One chip per rarity name present (hero tiers and gear rarities share Common and Rare), in rising order.
-function tierChips(ls: L[]): [string, string, string][] {
-  const m = new Map<string, [string, string, string]>();
-  for (const l of ls.slice().sort((a, b) => a.tier - b.tier)) if (!m.has(l.rname)) m.set(l.rname, [l.rname, l.rname, l.tc]);
-  return [...m.values()];
-}
-
 // ---------- view ----------
 export function marketView() {
-  const S = G.S, all = F.mode === 'browse' ? browseListings() : [...myListings(), ...sellTiles()];
-  const shown = filt(all);
-  const capLeft = KEY_LIMIT_PER_WALLET - S.keysBought;
-  // The two things sold for real money sit in one compact row, so the first listings show above the fold on a phone.
-  const keyAct = capLeft <= 0 ? 'All 10 bought' : S.wallet ? `${DEVNET_KEY_PRICE} devnet SOL` : 'Connect wallet';
-  const chev = G.svg('<path d="M9 5l7 7-7 7"/>', 16);
-  const keyTile = `<button class="mk16-pr key" id="buykey-chain" ${capLeft <= 0 ? 'disabled' : ''} aria-label="Hero chest, ${DEVNET_KEY_PRICE} devnet SOL. ${capLeft <= 0 ? 'You bought all 10' : S.wallet ? 'Buy one' : 'Connect a wallet to buy one'}">
-    <span class="mk16-pi"><img class="g16-item" src="/img/v44/chest-hero-s.webp?v=1" alt=""></span>
-    <span class="mk16-pt"><b>Hero chest</b><small class="act">${capLeft > 0 ? '<i class="sol-ic" aria-hidden="true"></i>' : ''}${keyAct}</small></span>${chev}</button>`;
-  const pk = premium && typeof premium.premiumSheet === 'function';
-  const bal = pk && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;
-  const glassTile = pk ? `<button class="mk16-pr glass" id="mk-glass" aria-label="Minisol, you have ${bal}. Buy more">
-    <span class="mk16-pi">${glassIcon(28)}</span><span class="mk16-pt"><b>Minisol</b><small>You have ${bal.toLocaleString('en')}</small></span>${chev}</button>` : '';
-  const catOpts: [string, string][] = [['all', 'All'], ['gear', 'Gear'], ['hero', 'For hire'], ['keys', 'Keys']];
-  const mine = (S.listings ?? []).length;
-  const keysOnly = F.cat === 'keys';
-  const nf = nFilters();
-  const floor = shown.length ? Math.min(...shown.map(l => l.price)) : 0;
-  const deal = F.mode === 'browse' && !keysOnly ? bestDeal(shown) : null; // stands on its own above the grid, so the grid leaves it out
-  const info = F.mode === 'browse' ? `<button class="g17-info" id="mk-info" aria-haspopup="dialog" aria-label="About Hero chests and devnet SOL">${G.svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', 20)}</button>` : '';
-  return `<div class="vhead mk16-head"><h1>Market</h1>
-    <div class="mk16-mode g17-mode">${info}${segHTML('mkm', [['browse', 'Buy'], ['sell', `Sell${mine ? ` <i class="mk16-n">${mine}</i>` : ''}`]], F.mode, 'Buy or sell')}</div></div>
-  <section class="mk16">
-    ${F.mode === 'browse' ? `<div class="mk16-promos g17-promos">${keyTile}${glassTile}</div>` : `<p class="mk16-note">The Guild Exchange pays up to 1.1x fair value: ${G.exchLeft().toLocaleString('en')} gold left today, 5% fee.</p>`}
-    <div class="mk16-bar">${F.mode === 'sell' ? '' : segHTML('mkc', catOpts, F.cat, 'Category')}
-      ${keysOnly ? '' : `<button class="mk16-fbtn ${nf ? 'on' : ''}" id="mk-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>`}</div>
-    ${keysOnly ? '' : `<p class="mk16-stats" aria-live="polite"><span>${shown.length} ${F.mode === 'browse' ? 'listed' : shown.length === 1 ? 'item' : 'items'}</span>${shown.length ? `<span>From ${coin(floor)}</span>` : ''}${nf ? '<button class="mk16-clear" id="mk-clear">Clear filters</button>' : ''}</p>`}
-    ${F.mode === 'browse' && !keysOnly ? dealHTML(deal) : ''}
-    ${keysOnly ? `<p class="g16-empty">Hero chests are sold above. Guild keys are bound to you and are never listed.</p>`
-      : gridHTML(shown.filter(l => l.id !== deal?.id).map(F.mode === 'browse' ? browseTile : sellTile), F.mode === 'browse' ? 'Listings' : 'Your listings and things to sell',
-        F.mode === 'browse' ? (all.length ? 'Nothing matches these filters.' : 'Everything was taken today. New ones come tomorrow.') : 'Nothing to sell yet. Gear nobody wears can be sold. Heroes are never sold: a hero leaves a guild only through the Pyre.')}
-    ${F.mode === 'sell' && (S.trades ?? []).length ? `<details class="mk16-trades"><summary>Your trades</summary>${S.trades!.slice(0, 8).map(t => `<p>${esc(t.text)}</p>`).join('')}</details>` : ''}
-  </section>`;
+  const S = G.S, n = (S.listings ?? []).length;
+  return `<div class="vhead mk57-head"><h1>Market</h1>${segHTML('mkm', [['buy', 'Buy'], ['sell', `Sell${n ? ` <i class="mk16-n">${n}</i>` : ''}`]], mode, 'Buy or sell')}</div>
+  <section class="mk16 mk57">${mode === 'buy' ? buyHTML() : sellHTML()}</section>`;
 }
-// Rarity, class, sort and price live in a sheet, so the bar above the grid never runs off a 360 px screen.
-function filterSheet() {
-  sheet('mkf', () => {
-    const all = F.mode === 'browse' ? browseListings() : [...myListings(), ...sellTiles()], n = filt(all).length;
-    const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
-    const sorts: [string, string][] = [['new', 'Newest'], ['low', 'Cheapest'], ['high', 'Priciest'], ['power', 'Strongest']];
-    return `${closeBtn()}<div class="sh16-body mkf"><h2>Filters</h2>
-      <fieldset><legend>Rarity</legend>${chipsHTML('mkt', tierChips(all), F.tiers, 'Rarity')}</fieldset>
-      <div class="mkf-two">${F.cat === 'gear' ? '' : `<fieldset><legend>Class</legend>${selectHTML('mk-cls', cls, F.cls, 'Class')}</fieldset>`}
-        <fieldset><legend>Sort</legend>${selectHTML('mk-sort', sorts, F.sort, 'Sort')}</fieldset></div>
-      <fieldset><legend>Price in gold</legend><div class="mkf-price">
-        <label><span class="sr">Lowest price</span><input id="mk-min" type="number" inputmode="numeric" min="0" placeholder="Min" value="${F.min || ''}"></label><span aria-hidden="true">to</span>
-        <label><span class="sr">Highest price</span><input id="mk-max" type="number" inputmode="numeric" min="0" placeholder="Max" value="${F.max || ''}"></label></div></fieldset>
-      <div class="sh16-act row"><button class="btn" data-act="reset" ${nFilters() ? '' : 'disabled'}>Clear</button><button class="btn primary" data-close>Show ${n}</button></div></div>`;
-  }, m => {
-    bindFilters(m, (_k, id, v) => {
-      if (id === 'mkt') toggle(F.tiers, v); else if (id === 'mk-cls') F.cls = v; else if (id === 'mk-sort') F.sort = v; else return;
-      sfx('tap'); G.render();
-    });
-    const price = (id: string, k: 'min' | 'max') => { const e = m.querySelector<HTMLInputElement>(`#${id}`); if (e) e.onchange = () => { F[k] = Math.max(0, Math.round(+e.value || 0)); G.render(); }; };
-    price('mk-min', 'min'); price('mk-max', 'max');
-    m.querySelector<HTMLButtonElement>('[data-act="reset"]')?.addEventListener('click', () => { clearFilters(); sfx('tap'); G.render(); });
-  });
+const shelf = (id: string, name: string, line: string, body: string, more = '') => `<section class="mk57-shelf s-${id}" aria-labelledby="mk57-${id}"><div class="mk57-sh"><h2 id="mk57-${id}">${name}</h2>${more}<p>${line}</p></div>${body}</section>`;
+function buyHTML() {
+  const S = G.S, deal = bestDeal(gearToday()), gear = gearToday().sort((a, b) => +(b.id === deal?.id) - +(a.id === deal?.id) || b.power - a.power), left = KEY_LIMIT_PER_WALLET - S.keysBought;
+  const packs = premium && typeof premium.premiumSheet === 'function', bal = packs && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;
+  const row = (id: string, art: string, name: string, line: string, act: string, off = false) => `<button class="mk57-row" id="${id}" ${off ? 'disabled' : ''}><span class="mk57-art">${art}</span><span><b>${name}</b><small>${line}</small></span><em>${act}</em></button>`;
+  return shelf('gear', 'Gear today', 'Four new pieces every day.', gearToday().length ? gridHTML(gear.map(l => buyTile(l, l.id === deal?.id)), 'Gear today', '') : '<p class="mk57-none">You took everything. New pieces come tomorrow.</p>')
+    + shelf('hire', 'Blades for a raid', 'One day with you, no seat needed.', blades().length ? gridHTML(blades().map(l => buyTile(l)), 'Blades for hire', '') : '<p class="mk57-none">Everyone is hired. Others come tomorrow.</p>')
+    + shelf('keys', 'Chests and Minisol', 'Test money of Solana devnet, never real SOL.', `<div class="mk57-rows">${row('buykey-chain', '<img src="/img/v44/chest-hero-s.webp?v=1" alt="">', 'Hero chest', left > 0 ? `${left} of ${KEY_LIMIT_PER_WALLET} left for you` : `You bought all ${KEY_LIMIT_PER_WALLET}`, left <= 0 ? '' : S.wallet ? `<i class="sol-ic" aria-hidden="true"></i>${DEVNET_KEY_PRICE} SOL` : 'Connect wallet', left <= 0)}${packs ? row('mk-glass', glassIcon(34), 'Minisol', `You have ${bal.toLocaleString('en')}`, 'See packs') : ''}</div>`,
+      `<button class="g17-info" id="mk-info" aria-haspopup="dialog" aria-label="About devnet">${G.svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', 20)}</button>`);
 }
-const clearFilters = () => { F.tiers.clear(); F.cls = 'all'; F.sort = 'new'; F.min = 0; F.max = 0; };
+function sellHTML() {
+  const S = G.S, mine = myListings(), rest = sellTiles().sort((a, b) => b.price - a.price);
+  if (!mine.length && !rest.length) return '<div class="mk57-empty"><p>Nothing to sell yet. Gear that nobody wears can be sold here.</p><button class="btn primary" data-tab="rift">Find gear in the Rift</button></div>';
+  return (mine.length ? shelf('mine', 'For sale now', 'Tap one to take it back.', gridHTML(mine.map(sellTile), 'For sale now', '')) : '')
+    + (rest.length ? shelf('rest', 'You can sell', `The Guild Exchange takes a small fee and has ${G.exchLeft().toLocaleString('en')} gold left today.`, gridHTML(rest.map(sellTile), 'You can sell', '')) : '')
+    + ((S.trades ?? []).length ? `<details class="mk16-trades"><summary>Your trades</summary>${S.trades!.slice(0, 8).map(t => `<p>${esc(t.text)}</p>`).join('')}</details>` : '');
+}
 
 // A listing's usual price: what the same piece last went for between the guilds, near its fair value (seeded per listing,
 // so it holds still all day). Shown small under the price, so a cheap or dear offer reads at a glance.
@@ -140,36 +85,21 @@ function lastSale(l: L) {
   const fair = l.item ? G.itemValue(l.item) : l.price;
   return Math.max(1, Math.round(fair * (1 + G.seeded('last-' + l.id)() * 0.42)));
 }
-const sellerShort = (s: string) => s === 'You' ? 'You' : s ? s : 'Guild';
 // Rarity is the bottom bar and the pips on the art; a blade for hire adds its class mark top left.
 function cues(l: L) {
   return `${l.cls ? classMark(l.cls, CLASSES[l.cls].name) : ''}`;
 }
-/** The price against the usual price: a small arrow and the difference, green under it and ember over it. */
-function vsLast(l: L) {
-  if (l.hero) return '<span class="g17-vs">For a day</span>';
-  const last = lastSale(l), d = l.price - last;
-  if (!d) return '';
-  return `<span class="g17-vs ${d < 0 ? 'lo' : 'hi'}" title="Against the usual price"><i aria-hidden="true">${d < 0 ? '▼' : '▲'}</i>${Math.abs(d).toLocaleString('en')} ${d < 0 ? 'below' : 'above'}<span class="us47"> usual</span></span>`;
-}
-/** r16: the listing furthest under its usual price, as one featured row above the grid (none if nothing is under). */
+/** r16: the listing furthest under its usual price, marked on its tile (none if nothing is under). */
 function bestDeal(shown: L[]): (L & { gap: number }) | null {
   let best: L | null = null, gap = 0;
   for (const l of shown) if (l.item) { const g = lastSale(l) - l.price; if (g > gap) { gap = g; best = l; } }
   return best ? { ...best as L, gap } : null;
 }
-function dealHTML(best: (L & { gap: number }) | null) {
-  if (!best) return ''; const gap = best.gap;
-  const can = G.S.gold >= best.price, nm = esc(best.name.split(',')[0]);
-  return `<div class="mk16-deal" style="--tc:${best.tc}"><button class="mk16-deal-open" data-lst="${best.id}" aria-label="Best deal today: ${nm}, ${gap} under the usual price"><span class="mk16-deal-art">${best.art}</span><span class="mk16-deal-txt"><small>Best deal today</small><b>${nm}</b><small class="mk16-deal-f">${best.rname}, power ${best.kind === 'hero' ? '' : '+'}${best.power}</small><em>${gap.toLocaleString("en")} under usual price</em></span></button><button class="b16 g17-buy ${can ? 'can deal' : ''}" data-buyl="${best.id}" ${can ? '' : 'disabled'} aria-label="Buy ${nm} for ${best.price} gold">Buy ${coin(best.price)}</button></div>`;
-}
-function browseTile(l: L): Tile {
-  const can = G.S.gold >= l.price, last = lastSale(l), verb = l.hero ? 'Hire' : 'Buy';
-  return { open: `data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${l.price} gold, ${l.hero ? 'for a day' : l.price < last ? `${last - l.price} under the usual price` : l.price > last ? `${l.price - last} over the usual price` : 'the usual price'}, from ${sellerShort(l.seller)}`,
-    art: l.art, name: esc(l.name.split(',')[0]), tc: l.tc, tier: l.tier, cls: `${l.kind} mk`, mark: `${cues(l)}<span class="g17-pw" aria-hidden="true">${l.kind === 'hero' ? '' : '+'}${l.power}</span>`,
-    fact: vsLast(l) || undefined,
-    // r16: one action per tile, the price inside it; solid ember only where the gold is there.
-    foot: `<div class="gt-foot g17-foot"><button class="b16 g17-buy ${can ? (l.item && l.price < last ? 'can deal' : 'can') : ''}" data-buyl="${l.id}" ${can ? '' : 'disabled'} aria-label="${verb} ${esc(l.name)} for ${l.price} gold${can ? '' : `, you need ${l.price - G.S.gold} more`}">${verb} ${coin(l.price)}</button></div>` };
+function buyTile(l: L, deal = false): Tile {
+  const can = G.S.gold >= l.price, verb = l.hero ? 'Hire' : 'Buy';
+  return { open: `data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${l.price} gold${l.hero ? ', for a day' : ''}${deal ? ', best deal today' : ''}`,
+    art: l.art, name: esc(l.name.split(',')[0]), tc: l.tc, tier: l.tier, cls: `${l.kind} mk`, mark: `${cues(l)}<span class="g17-pw" aria-hidden="true">${l.kind === 'hero' ? '' : '+'}${l.power}</span>${deal ? '<span class="mk57-deal">Best deal</span>' : ''}`,
+    foot: `<div class="gt-foot g17-foot"><button class="b16 g17-buy ${can ? 'can' : ''}" data-buyl="${l.id}" ${can ? '' : 'disabled'} aria-label="${verb} ${esc(l.name)} for ${l.price} gold${can ? '' : `, you need ${l.price - G.S.gold} more`}">${verb} ${coin(l.price)}</button></div>` };
 }
 // Sell mode: your listings first (with their state), then what can be listed.
 type SellT = L & { l?: CListing };
@@ -225,7 +155,7 @@ function detailHTML(l: L) {
     ${h ? '<ul class="hire53"><li>With you for one day, then home</li><li>No number: not one of the ten thousand</li><li>Cannot be trained or raised</li></ul>' : ''}<p class="sh16-from">${l.seller === 'You' ? 'Your listing' : `From ${esc(l.seller)}. ${h ? `${esc(hireWhy(l.seller))}${seatFor(h) ? ` It could take a seat at the Muster: ${seatFor(h)}.` : ''}` : `Usual price about ${lastSale(l).toLocaleString('en')} gold.`}`}</p></div>`;
 }
 function openListing(id: string) {
-  const find = () => browseListings().find(x => x.id === id);
+  const find = () => [...gearToday(), ...blades()].find(x => x.id === id);
   const first = find(); if (!first) return;
   sheet('lst', () => {
     const l = find(); if (!l) return `${closeBtn()}<p class="g16-empty">Taken.</p>`;
@@ -264,14 +194,7 @@ export function openSell(ref: string) {
 // ---------- bind (after every render, when the Market is open) ----------
 export function bindMarket(app: HTMLElement) {
   if (!app.querySelector('.mk16')) return;
-  bindFilters(app, (kind, id, v) => {
-    if (id === 'mkm') { F.mode = v as typeof F.mode; F.tiers.clear(); if (F.cat === 'keys') F.cat = 'all'; }
-    else if (id === 'mkc') { F.cat = v as Cat; F.tiers.clear(); }
-    else return;
-    void kind; sfx('tap'); G.render();
-  });
-  document.getElementById('mk-filt')?.addEventListener('click', () => { sfx('tap'); filterSheet(); });
-  document.getElementById('mk-clear')?.addEventListener('click', () => { clearFilters(); sfx('tap'); G.render(); });
+  bindFilters(app, (_k, id, v) => { if (id !== 'mkm') return; mode = v as typeof mode; sfx('tap'); G.render(); });
   app.querySelectorAll<HTMLButtonElement>('[data-lst]').forEach(b => b.onclick = () => { sfx('tap'); openListing(b.dataset.lst!); });
   app.querySelectorAll<HTMLButtonElement>('[data-buyl]').forEach(b => b.onclick = () => { const id = b.dataset.buyl!; if (G.offers().some(o => o.id === id)) { sfx('tap'); openListing(id); } else buy(id); }); // a hire is asked once more
   app.querySelectorAll<HTMLButtonElement>('[data-sel]').forEach(b => b.onclick = () => {
@@ -282,4 +205,4 @@ export function bindMarket(app: HTMLElement) {
   document.getElementById('mk-info')?.addEventListener('click', () => { sfx('tap'); devnetSheet(); });
 }
 /** Opens the Market on the Sell side (used by the inventory's Sell action). */
-export function marketSell(ref: string) { F.mode = 'sell'; F.cat = 'all'; F.tiers.clear(); G.go('market'); setTimeout(() => openSell(ref), 60); }
+export function marketSell(ref: string) { mode = 'sell'; G.go('market'); setTimeout(() => openSell(ref), 60); }

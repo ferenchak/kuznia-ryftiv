@@ -1,27 +1,28 @@
-// v16 Vault: the treasure hall. A room of its own off to the side of the Town: the painted vault as the back wall,
-// violet and gold light falling in shafts, motes in the air, and one chest on a stone pedestal in the middle.
-// Opening the chest is the screen's one moment (main.ts openChest: it marks #chestart .opening, the hall answers
-// with brighter shafts and a flaring pedestal, then the reveal). Odds, the pool and key rules sit behind one button.
+// v57 Temple of Keys (owner 2026-12-25): three chests stand side by side in one photographed hall. The one you look at is on the
+// altar, the other two wait on the steps; a swipe, an arrow key or a tap on a chest brings it to the altar, a tap on the altar opens
+// it. The Hero chest is the great one and shows the guild's five seats, so it is always clear why it opens or what is missing.
+// The opening itself is main.ts chestCeremony: it starts on exactly this picture. Odds and key rules sit behind one button.
+import './temple57.css';
 import { crisp } from './crisp';
 import { G } from './ctx';
-import { HERO_POOL, KEY_LIMIT_PER_WALLET, TIER, TIER_COLOR, TOTAL_KEYS } from './data';
+import { HERO_POOL, KEY_LIMIT_PER_WALLET, shortName, TIER, TIER_COLOR, TOTAL_KEYS } from './data';
 import { sfx } from './sound';
 import { closeBtn, sheet } from './grid';
 import { roomPicture } from './rooms47';
 import { onWorld } from './ledger';
 import { countLine, recordSheet } from './recordsheet';
-import { chestsNow, heroKeys, payWith, priceOf, waiting } from './calling';
+import { FIRST_KEYS, heroKeys, LATER_KEYS, nextSeat, payWith, seated, seatsFree, seatsOpen, SEATS, waiting, chestsNow } from './calling';
+import { faceImg } from './avatars';
+import { openPyre } from './pyre';
 
-// v28 (owner 2026-12-15): the Temple holds one chest, the same for everyone: the Hero chest. It draws a hero of any
-// tier (Common, Uncommon, Rare, Mythic, Legendary) by what is left in the fixed public pool of 10,000, so the odds are
-// the pool itself and they are shown. Gear and Resource chests are a different thing (supply chests) and live in the
-// Inventory (inventory.ts supplyHTML), opened with Guild keys.
 export type ChestKind = 'hero' | 'gear' | 'res';
-export const KIND_INFO: Record<ChestKind, { name: string; what: string; key: string }> = {
-  hero: { name: 'Hero chest', what: 'Three of the ten thousand answer it and one stays. The odds are what still sleeps.', key: 'Guild keys' },
-  gear: { name: 'Gear chest', what: 'Two pieces of weapons or armour and a relic.', key: 'Guild key' },
-  res: { name: 'Resource chest', what: 'Ore, gold and Rift Dust.', key: 'Guild key' },
+const KINDS: ChestKind[] = ['gear', 'hero', 'res'];
+export const KIND_INFO: Record<ChestKind, { name: string; what: string }> = {
+  hero: { name: 'Hero chest', what: 'One of the ten thousand comes out and joins you for good.' },
+  gear: { name: 'Gear chest', what: 'Two weapons or armour pieces and a relic.' },
+  res: { name: 'Resource chest', what: 'Ore, gold, dust and sometimes a recipe scroll.' },
 };
+/** Chests that open now. Gear and Resource chests won in play open without a key; any other opens for one Guild key. */
 export function chestCounts() {
   const S = G.S, gear = Math.min(S.chests, S.gearCh ?? 0);
   return { hero: chestsNow(), gear, res: S.chests - gear } as Record<ChestKind, number>;
@@ -32,31 +33,50 @@ export function poolOdds() {
   return HERO_POOL.map((n, i) => ({ i, name: TIER[i], color: TIER_COLOR[i], left: S.pool[i], of: n, pct: left ? S.pool[i] / left * 100 : 0 }));
 }
 const pct = (x: number) => x >= 10 ? x.toFixed(0) : x >= 0.1 ? x.toFixed(1) : x.toFixed(2);
-/** v46: the chances live behind one small sign: it explains the chest on hover, on focus and on a tap. */
-const infoHTML = () => `<span class="vh46-i"><button id="vh-info" type="button" aria-label="What is inside the Hero chest" aria-expanded="false" aria-controls="vh-tip">i</button>
-  <span class="vh46-tip" id="vh-tip" role="group" aria-label="Inside the Hero chest"><b>Three answer, one stays</b><span>All of one rarity, out of 10,000 heroes and not one more. Your chances now:</span>
-    <span class="vh46-list">${poolOdds().map(o => `<span style="--rc:${o.color}"><i></i>${o.name}<em>${pct(o.pct)}%</em></span>`).join('')}</span>
-    <span>A Legendary is one of seven Legends, found only here. Any other hero can still be raised.</span><button class="vh46-more" id="vh-odds" type="button">All the rules</button></span></span>`;
+let at: ChestKind = 'hero';
+interface Deps { open(k: ChestKind): void; pack(): void; free(): void; keep(): void }
+let d: Deps; export const templeInit = (x: Deps) => { d = x; };
+/** Where a chest stands: on the altar, or on the steps to the left or right of it. */
+const place = (k: ChestKind) => { const d = (KINDS.indexOf(k) - KINDS.indexOf(at) + 3) % 3; return d === 0 ? 'mid' : d === 1 ? 'right' : 'left'; };
+/** Shows a chest on the altar (the Inventory and the day's tasks point here). */
+export const lookAt = (k: ChestKind) => { at = k; };
+
+const KEY = '<img src="/img/v44/r-key.webp?v=1" alt="" width="24" height="24">';
+const nKeys = (n: number) => `${n} Guild ${n === 1 ? 'key' : 'keys'}`;
+/** The five seats: who sits there, what is free, and the Keep level that opens the next one. */
+function seatsHTML() {
+  const who = seated(), open = seatsOpen(), n = Math.max(SEATS.length, who.length);
+  return `<ul class="t57-seats" aria-label="Seats for heroes: ${who.length} taken, ${seatsFree()} free">${Array.from({ length: n }, (_, i) => who[i] ? `<li class="on" style="--tc:${TIER_COLOR[who[i].rarity]}">${faceImg(who[i])}<small>${shortName(who[i].name)}</small></li>` : i < open ? '<li class="free"><i></i><small>Free seat</small></li>' : `<li class="shut"><i>${G.svg('<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>', 20)}</i><small>Keep ${SEATS[i]}</small></li>`).join('')}</ul>`;
+}
+/** The one button under the altar: opens the chest, or leads to what is missing. */
+function action(k: ChestKind) {
+  const S = G.S, gk = S.bkeys ?? 0, btn = (attr: string, big: string, small: string, on = true) => `<button class="btn ${on ? 'primary' : ''} big" ${attr}>${big}<small>${small}</small></button>`;
+  if (k !== 'hero') {
+    const n = chestCounts()[k];
+    return n ? btn(`id="open" data-kind="${k}"`, `Open the ${KIND_INFO[k].name}`, n === 1 ? 'You won it, no key needed' : `You won ${n}, no key needed`)
+      : gk ? btn(`id="open" data-kind="${k}"`, `Open the ${KIND_INFO[k].name}`, `Uses 1 of your ${nKeys(gk)}`) : btn('data-t57="keys"', 'Get a Guild key', 'One key opens it', false);
+  }
+  const price = heroKeys(), by = payWith();
+  if (waiting()) return btn('id="open" data-kind="hero"', 'Meet the hero', 'The key is already spent');
+  if (!seatsFree()) return nextSeat() ? btn('data-t57="keep"', `Raise the Keep to level ${nextSeat()}`, 'It opens the next seat. The others are taken') : btn('data-t57="pyre"', 'Free a seat in the Pyre', 'All five seats are taken');
+  if (by === 'gift') return btn('id="open" data-kind="hero"', 'Open the Hero chest', 'This one is a gift');
+  if (by) return btn('id="open" data-kind="hero"', 'Open the Hero chest', by === 'bridge' ? 'Uses a key you bought' : `Uses ${price} of your ${nKeys(gk)}`);
+  return btn('data-t57="keys"', `${nKeys(price - gk)} to go`, `You have ${gk} of ${price}. See where keys come from`, false);
+}
 export function vaultView() {
-  const S = G.S, n = chestCounts().hero, free = S.hchest ?? 0;
-  const dev = `${S.flags.freeKey ? '' : '<button class="btn sm" id="freekey">Take a free Guild key</button>'}`;
-  const gk = S.bkeys ?? 0, price = heroKeys(), need = price - gk, by = payWith(), wait = waiting();
-  return `<section class="vh16 vh27 vh28 vh47" aria-labelledby="vh16-t">
-    <div class="rm47-scene"><div class="rm47-pic r-temple">${roomPicture('temple')}
-      <div id="chestart" class="vh47-chest ${n ? 'ready' : 'empty'}"><button class="vh36-tap" id="vh-tap" aria-label="${n ? (wait ? 'Choose who stays' : 'Open the Hero chest') : `Locked: ${need} more Guild ${need === 1 ? 'key' : 'keys'} needed`}"></button></div></div>
-      <canvas class="vh16-motes" aria-hidden="true"></canvas><span class="vh47-dusk" aria-hidden="true"></span></div>
-    <h1 id="vh16-t" class="vh16-title">Temple of Keys</h1>
-    <div class="vh16-ui"><button class="vh53-count" id="vh-count">${countLine()}</button>
-      <div class="vh46-name"><b>Hero chest${n ? ` ×${n}` : ''}</b>${infoHTML()}</div>
-      <p class="vh53-rule">${wait ? 'Those who answered still wait for you. One of them stays, the others go back to sleep.' : 'Three heroes answer. You take one in, the others go back to sleep.'}</p>
-      ${n ? `<div class="vh16-open"><button class="btn primary big vh27-hero" id="open" data-kind="hero">${wait ? 'Choose who stays' : 'Open the Hero chest'}<small>${wait ? 'The key is already spent' : by === 'gift' ? `Yours without a key, ${free} waiting` : `Uses ${price} of your ${gk} Guild keys${priceOf((S.called ?? 0) + 1) > price ? `, the next will ask ${priceOf((S.called ?? 0) + 1)}` : ''}`}</small></button></div>`
-        : `<p class="vh16-why"><img src="/img/v44/r-key.webp?v=1" alt="" width="26" height="26">${need} more Guild ${need === 1 ? 'key opens' : 'keys open'} it.</p><div class="vh16-open"><button class="btn primary big" data-tab="rift">Earn keys in the Rift<small>You have ${gk} of ${price}</small></button></div>`}
-      <div class="vh16-more">
-        <button class="vh16-link" id="vh-keys">Get keys</button>
-        ${!S.flags.test55 && (S.called ?? 0) > 0 ? '<button class="vh16-link" id="claim">Take the tester pack</button>' : ''}
-        ${S.keysBought >= KEY_LIMIT_PER_WALLET ? '' : '<button class="vh16-link" data-tab="market">Buy a Hero chest</button>'}
-        ${dev && /[?&]dev\b/.test(location.search) ? `<details class="vh16-dev"><summary class="vh16-link">Devnet test</summary><div class="vh16-devb">${dev}</div></details>` : ''}
-      </div>
+  const S = G.S, c = chestCounts();
+  const chest = (k: ChestKind) => `<button class="t57-chest at-${place(k)} k-${k}" data-chest="${k}" aria-pressed="${k === at}" aria-label="${KIND_INFO[k].name}${c[k] ? ', ready to open' : ''}"><img src="/img/v47/chest-${k}.webp?v=1" alt="" draggable="false"></button>`;
+  return `<section class="t57" aria-labelledby="t57-t">
+    <div class="rm47-scene t57-scene"><div class="rm47-pic">${roomPicture('altar')}<span class="t57-light" aria-hidden="true"></span>${KINDS.map(chest).join('')}</div>
+      <canvas class="t57-motes" aria-hidden="true"></canvas><span class="t57-dusk" aria-hidden="true"></span></div>
+    <h1 id="t57-t">Temple of Keys</h1>
+    <div class="t57-ui">
+      <div class="t57-tabs" role="group" aria-label="Chests">${KINDS.map(k => `<button data-chest="${k}" aria-pressed="${k === at}">${k === 'hero' ? 'Hero' : k === 'gear' ? 'Gear' : 'Resources'}${c[k] ? `<i>${c[k]}</i>` : ''}</button>`).join('')}</div>
+      <p class="t57-what">${KIND_INFO[at].what}</p>
+      ${at === 'hero' ? seatsHTML() : ''}
+      <div class="t57-go">${action(at)}</div>
+      <div class="t57-more"><span class="t57-keys">${KEY}${nKeys(S.bkeys ?? 0)}</span><button data-t57="odds">What is inside</button>${at === 'hero' ? `<button id="vh-count">${countLine()}</button>` : ''}
+        ${!S.flags.test55 && (S.called ?? 0) > 0 ? '<button id="claim">Take the tester pack</button>' : ''}${!S.flags.freeKey && /[?&]dev\b/.test(location.search) ? '<button id="freekey">Take a free Guild key</button>' : ''}</div>
     </div>
   </section>`;
 }
@@ -64,19 +84,21 @@ export function vaultView() {
 export function keySheet() {
   const gk = G.S.bkeys ?? 0, row = (a: string, b: string, tab: string, go: string) => `<li><span><b>${a}</b><small>${b}</small></span><button class="btn" type="button" data-tab="${tab}">${go}</button></li>`;
   sheet('keys', () => `${closeBtn()}<div class="sh16-body"><h2>Where keys come from</h2>
-    <p class="sh16-line">The next Hero chest opens with ${heroKeys()} Guild keys, a supply chest with one. You have ${gk} Guild ${gk === 1 ? 'key' : 'keys'}.</p>
-    <ul class="k38-list">${row('Guild level', 'One key every time the guild gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('The arena shop', 'A key for 60 Laurels, up to four a week.', 'arena', 'Go to the arena')}${row('Daily tasks and gifts', 'All three tasks done, and day 7 of the gift road.', 'tasks', 'See the tasks')}${row('Deep run', 'Fifty rooms in one go, with keys on the way.', 'rift', 'Go to the Rift')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (t === 'tasks') { G.go('home'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'tasks' })), 260); } else G.go(t); }; }));
+    <p class="sh16-line">The next Hero chest opens with ${heroKeys()} Guild keys, a Gear or Resource chest with one. You have ${gk} Guild ${gk === 1 ? 'key' : 'keys'}.</p>
+    <ul class="k38-list">${row('Guild level', 'One key every time the guild gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('The arena shop', 'A key for 60 Laurels, up to four a week.', 'arena', 'Go to the arena')}${row('Daily tasks and gifts', 'All three tasks done, and day 7 of the gift road.', 'tasks', 'See the tasks')}${row('Raids', 'The first win of a day in the Drowned Bell, the Bone Spire and the Crack.', 'map', 'See the raids')}${row('Deep run', 'Fifty rooms in one go, with keys on the way.', 'rift', 'Go to the Rift')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (t === 'tasks') { G.go('home'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'tasks' })), 260); } else G.go(t); }; }));
 }
 function oddsSheet() {
   const S = G.S;
   sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Odds</h2>
     <h3 class="sh28-h">Hero chest</h3>
-    <p class="sh16-line">One Hero chest for everyone. First the rarity is drawn, then up to three sleeping heroes of that rarity answer and you take one in. The others go back to sleep and nobody loses them. There are 10,000 heroes and never more: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each rarity is what still sleeps of it.</p>
-    <p class="sh16-line">A Legendary draw is always one of the seven Legends. They come from nowhere else, and each has a gift no other hero can learn. Every other hero can still be raised up to Legendary.</p>
+    <p class="sh16-line">One chest, one hero. There are 10,000 heroes and never more: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each rarity is what still sleeps of it.</p>
+    <p class="sh16-line">A Legendary hero is always one of the seven Legends. They come from nowhere else, and each has a gift no other hero can learn. Every other hero can still be raised up to Legendary.</p>
     <div class="pool vh16-pool">${poolOdds().map(o => `<div class="prow" style="--rc:${o.color}"><b>${o.name}</b><span class="pbar"><i style="width:${o.left / o.of * 100}%"></i></span><small>${o.left.toLocaleString('en')} left</small><em>${pct(o.pct)}%</em></div>`).join('')}</div>
-    <p class="sh16-line">Guild keys open it. Your first three calls cost ${priceOf(0)} Guild keys each, the next three ${priceOf(3)}, the three after that ${priceOf(6)}, and every later one ${priceOf(9)}. This guild has made ${S.called ?? 0}, so the next one costs ${heroKeys()}. The first run brings one free. A key is spent only after someone has answered, and those who answered wait until you choose.</p>
-    <h3 class="sh28-h">Supply chests</h3>
-    <p class="sh16-line">They live in the Inventory and open with a Guild key.</p>
+    <h3 class="sh28-h">Five seats</h3>
+    <p class="sh16-line">A guild has five seats for heroes from the chest. The Keep opens them at levels ${SEATS.slice(0, 4).join(', ')} and ${SEATS[4]}. A hero who burns in the Pyre frees a seat and makes another one stronger. Your founder and hired blades take no seat.</p>
+    <p class="sh16-line">Each of the first five heroes costs ${FIRST_KEYS} Guild keys, everyone after that ${LATER_KEYS}. The first run brings a chest that needs no key. A key is spent only after someone has answered.</p>
+    <h3 class="sh28-h">Gear and Resource chests</h3>
+    <p class="sh16-line">The ones you win from guardians open without a key. Any other opens for one Guild key.</p>
     <p class="sh16-line"><b>Gear chest:</b> two pieces of weapons or armour and a relic. Each piece is Common 60%, Rare 30%, Mythic 9% or Legendary 1%.</p>
     <p class="sh16-line"><b>Resource chest:</b> Normal 66%, Rich 24%, Hoard 8% or Treasury 2%. A richer chest holds more ore, gold and dust.</p>
     <h3 class="sh28-h">Keys</h3>
@@ -88,13 +110,13 @@ function oddsSheet() {
 // new canvas and keeps the particles; the loop stops when the hall leaves the page; none with reduced motion.
 // Sizes come from a ResizeObserver, so a frame never reads layout.
 type Mote = { x: number; y: number; v: number; r: number; g: boolean; t: number; l: number };
-const M = { cv: null as HTMLCanvasElement | null, ctx: null as CanvasRenderingContext2D | null, chest: null as HTMLElement | null, W: 0, H: 0, dpr: 1, raf: 0, ps: [] as Mote[], ro: null as ResizeObserver | null };
-function stop() { cancelAnimationFrame(M.raf); M.raf = 0; M.ro?.disconnect(); M.ro = null; M.cv = M.ctx = M.chest = null; M.ps.length = 0; }
-function motes(cv: HTMLCanvasElement, chest: HTMLElement | null) {
+const M = { cv: null as HTMLCanvasElement | null, ctx: null as CanvasRenderingContext2D | null, W: 0, H: 0, dpr: 1, raf: 0, ps: [] as Mote[], ro: null as ResizeObserver | null };
+function stop() { cancelAnimationFrame(M.raf); M.raf = 0; M.ro?.disconnect(); M.ro = null; M.cv = M.ctx = null; M.ps.length = 0; }
+function motes(cv: HTMLCanvasElement) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { stop(); return; }
   if (M.cv === cv) return;
   const ctx = cv.getContext('2d'); if (!ctx) { stop(); return; }
-  M.cv = cv; M.ctx = ctx; M.chest = chest;
+  M.cv = cv; M.ctx = ctx;
   M.ro?.disconnect();
   M.ro = new ResizeObserver(([e]) => {
     const dpr = crisp(3), W = Math.round(e.contentRect.width * dpr), H = Math.round(e.contentRect.height * dpr);
@@ -110,11 +132,10 @@ function motes(cv: HTMLCanvasElement, chest: HTMLElement | null) {
     if (document.hidden || !M.W) { last = now; return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const c = M.ctx!, { W, H, dpr, ps } = M;
-    const hot = !!M.chest?.classList.contains('opening');
-    while (ps.length < (hot ? 90 : 46)) ps.push({ x: W * (0.28 + Math.random() * 0.44), y: H * (0.55 + Math.random() * 0.4), v: (12 + Math.random() * 22) * dpr, r: (0.8 + Math.random() * 1.8) * dpr, g: Math.random() < 0.6, t: 0, l: 3 + Math.random() * 4 });
+    while (ps.length < 46) ps.push({ x: W * (0.28 + Math.random() * 0.44), y: H * (0.55 + Math.random() * 0.4), v: (12 + Math.random() * 22) * dpr, r: (0.8 + Math.random() * 1.8) * dpr, g: Math.random() < 0.6, t: 0, l: 3 + Math.random() * 4 });
     c.clearRect(0, 0, W, H); c.globalCompositeOperation = 'lighter';
     for (let i = ps.length - 1; i >= 0; i--) {
-      const p = ps[i]; p.t += dt; p.y -= p.v * dt * (hot ? 2.6 : 1); p.x += Math.sin(p.t * 1.3 + i) * 6 * dt * dpr;
+      const p = ps[i]; p.t += dt; p.y -= p.v * dt; p.x += Math.sin(p.t * 1.3 + i) * 6 * dt * dpr;
       const a = Math.min(1, p.t) * Math.max(0, 1 - p.t / p.l);
       c.fillStyle = p.g ? `rgba(255,205,120,${0.75 * a})` : `rgba(175,130,255,${0.7 * a})`;
       c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill();
@@ -125,25 +146,31 @@ function motes(cv: HTMLCanvasElement, chest: HTMLElement | null) {
 }
 
 export function bindVault(app: HTMLElement) {
-  const hall = app.querySelector<HTMLElement>('.vh16'); if (!hall) { if (M.raf) stop(); return; }
-  const cv = hall.querySelector<HTMLCanvasElement>('.vh16-motes'); if (cv) motes(cv, hall.querySelector<HTMLElement>('#chestart'));
-  // The chest itself is the biggest thing on the screen, so it answers a tap: it opens, or its lock rattles.
-  hall.querySelector<HTMLElement>('#vh-tap')?.addEventListener('click', () => { const b = document.getElementById('open'); if (b) { b.click(); return; } sfx('thump');
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) hall.querySelector<HTMLElement>('.vh16-ui .btn.big')?.animate([0, -5, 4, -3, 2, 0].map(x => ({ translate: `${x}px 0` })), { duration: 320 }); // the chest is part of the room: the button that says what is missing answers
-    hall.querySelector<HTMLElement>('.vh16-why')?.animate([{ background: '#5a3a18' }, { background: '#141824e0' }], { duration: 900 }); });
-  document.getElementById('vh-count')?.addEventListener('click', () => { sfx('tap'); recordSheet(); });
-  document.getElementById('vh-keys')?.addEventListener('click', () => { sfx('tap'); keySheet(); });
-  const info = document.getElementById('vh-info'), box = info?.parentElement;
-  const show = (on: boolean) => { box?.classList.toggle('open', on); info?.setAttribute('aria-expanded', String(on)); };
-  // One state for a mouse over it, a finger on it and the keyboard. A click with a mouse only keeps it: hovering opened it already.
-  info?.addEventListener('click', e => { sfx('tap'); show((e as PointerEvent).pointerType === 'mouse' || !box!.classList.contains('open')); });
-  box?.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(true); });
-  box?.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !box.querySelector(':focus-visible')) show(false); });
-  box?.addEventListener('focusin', () => { if (info!.matches(':focus-visible')) show(true); });
-  box?.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget as Node) && !box.matches(':hover')) show(false); });
-  box?.addEventListener('keydown', e => { if (e.key === 'Escape') { info!.focus(); show(false); } });
-  hall.addEventListener('pointerdown', e => { if (box && !box.contains(e.target as Node)) show(false); });
-  document.getElementById('vh-odds')?.addEventListener('click', () => { sfx('tap'); info?.focus(); show(false); oddsSheet(); });
+  const hall = app.querySelector<HTMLElement>('.t57'); if (!hall) { if (M.raf) stop(); return; }
+  const cv = hall.querySelector<HTMLCanvasElement>('.t57-motes'); if (cv) motes(cv);
+  const scene = hall.querySelector<HTMLElement>('.t57-scene')!, ui = hall.querySelector<HTMLElement>('.t57-ui')!;
+  // Turning to another chest moves the three pictures; only the panel below is written anew, so the walk is never cut.
+  const turn = (k: ChestKind) => {
+    if (k === at) return; at = k; sfx('tap');
+    scene.querySelectorAll<HTMLElement>('.t57-chest').forEach(b => { const q = b.dataset.chest as ChestKind; b.className = `t57-chest at-${place(q)} k-${q}`; b.setAttribute('aria-pressed', String(q === at)); });
+    const had = document.activeElement?.closest('.t57-tabs'), t = document.createElement('div'); t.innerHTML = vaultView(); ui.innerHTML = t.querySelector('.t57-ui')!.innerHTML; panel();
+    if (had) ui.querySelector<HTMLElement>(`.t57-tabs [data-chest="${k}"]`)?.focus();
+  };
+  const step = (d: number) => turn(KINDS[(KINDS.indexOf(at) + d + 3) % 3]);
+  const panel = () => {
+    const on = (id: string, f: () => void) => ui.querySelector<HTMLButtonElement>(`#${id}`)?.addEventListener('click', f); on('open', () => d.open(at)); on('claim', d.pack); on('freekey', d.free);
+    ui.querySelectorAll<HTMLButtonElement>('.t57-tabs [data-chest]').forEach(b => b.onclick = () => turn(b.dataset.chest as ChestKind));
+    on('vh-count', () => { sfx('tap'); recordSheet(); });
+    ui.querySelectorAll<HTMLButtonElement>('[data-t57]').forEach(b => b.onclick = () => { sfx('tap'); const w = b.dataset.t57;
+      if (w === 'keys') keySheet(); else if (w === 'odds') oddsSheet(); else if (w === 'pyre') openPyre(); else { G.go('home'); setTimeout(() => d.keep(), 260); } });
+  };
+  let x0 = 0, y0 = 0, slid = false;
+  scene.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; slid = false; });
+  scene.addEventListener('pointerup', e => { const dx = e.clientX - x0; if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(e.clientY - y0) * 1.4) { slid = true; step(dx < 0 ? 1 : -1); } });
+  scene.querySelectorAll<HTMLButtonElement>('.t57-chest').forEach(b => b.onclick = () => { if (slid) { slid = false; return; } const k = b.dataset.chest as ChestKind; if (k !== at) { turn(k); return; }
+    ui.querySelector<HTMLButtonElement>('.t57-go button')?.click(); });
+  hall.addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); });
+  panel();
 }
 
 // The count is read from the record while the Temple is open: only its line changes, never the page.

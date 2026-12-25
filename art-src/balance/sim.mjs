@@ -15,7 +15,8 @@ const CAP = d => V49 ? 2500 : 2500 + 250 * Math.max(0, d - 10);
 // v53: three answer a chest and calls get dearer, a hero rises by its own halls and days, keepers lift buildings, spare heroes burn for flames.
 // `v52` runs the rules of before. Three habits: keeps every hero, burns the spare ones (not the three strongest, not keepers, not Mythic and up), burns all but the leader and keepers.
 const V53 = !V49 && process.argv[2] !== 'v52', HABITS = V53 ? ['keeps all', 'burns spares', 'burns all'] : ['keeps all'];
-const price = n => n < 3 ? 5 : n < 6 ? 10 : n < 9 ? 15 : 20, ROAD = [[60, 2], [500, 8], [1500, 18], [3500, 36]], FIRE = [1, 3, 9, 27, 81], FLAME_AT = [2, 6, 15, 35, 80], FLAME_POW = [8, 12, 20, 30, 50];
+const V57 = NEW && process.argv[2] !== 'v55', SEATS = [1, 3, 5, 7, 10]; // v57: one hero a chest, five seats opened by the Keep, 10 keys each, then 30
+const price = n => V57 ? (n < 5 ? 10 : 30) : n < 3 ? 5 : n < 6 ? 10 : n < 9 ? 15 : 20, ROAD = [[60, 2], [500, 8], [1500, 18], [3500, 36]], FIRE = [1, 3, 9, 27, 81], FLAME_AT = [2, 6, 15, 35, 80], FLAME_POW = [8, 12, 20, 30, 50];
 // Keys from what the runs do not show: duels a day, the week's Endless ladder, the Muster, ranks in the duels.
 const EXTRA = { 5: { duel: .3, wave: 1, muster: 3 }, 12: { duel: .7, wave: 3, muster: 5 }, 24: { duel: 1, wave: 6, muster: 5 } };
 const TIER_POW = [0, 6, 14, 26, 42], GROW = [2, 3, 4, 6, 8], POOL = [.6, .25, .12, .027, .003];
@@ -66,7 +67,7 @@ function guild(runs, visits, seed, habit = 0) {
       spend(day); }
     if (rooms >= 30) g.keys++, g.gold += OLD || V49 ? 60 : 60 + 20 * g.lvl, g.dust += OLD || V49 ? 0 : 10 + 2 * g.lvl; g.gold += 80 + 40 * visits / 2; g.dust += 20 + 15; g.keys += 1 / 7 + (best().r >= 2 ? 1 : 0);
     while (g.xp >= 100 * g.lvl) { g.xp -= 100 * g.lvl; g.lvl++; g.keys++; } if (V53) { g.keys += g.ex.duel + (g.depth >= 3 ? g.ex.muster / 7 : 0) + (day > 14 ? g.ex.wave / 7 : 0); if (runs > 5) for (const [a, k] of [[10, 2], [25, 5], [45, 5]]) if (day === a) g.keys += k; if (day === 21 && runs > 5) call(day); if (day === 40 && runs > 12) call(day);
-      const ask = () => NEW ? Math.max(4, Math.ceil(price(g.calls) * (1 - .02 * (g.T?.[7] ?? 0)))) : price(g.calls); while (g.keys >= ask()) { g.keys -= ask(); g.calls++; call(day); } settle(day); if (g.gold > 6000) g.gold -= 60 + 8 * best().l; /* one blade for hire a day once there is gold to spare */ }
+      const ask = () => NEW ? Math.max(4, Math.ceil(price(g.calls) * (1 - .02 * (g.T?.[7] ?? 0)))) : price(g.calls); const seat = () => !V57 || g.heroes.filter(h => h.own).length < SEATS.filter(l => bl('keep') >= l).length; while (g.keys >= ask() && seat()) { g.keys -= ask(); g.calls++; call(day); } settle(day); if (g.gold > 6000) g.gold -= 60 + 8 * best().l; /* one blade for hire a day once there is gold to spare */ }
     while (!V53 && g.keys >= 5) { g.keys -= 5; let x = rnd(), r = 0; while (x > POOL[r] && r < 4) x -= POOL[r++]; g.heroes.push({ r, base: 14 + r * 6, l: 1 }); mark('own' + r, day); }
     g.gear = Math.max(g.gear, 6 + 4 * Math.min(8, V53 ? wk('furnace', day) : bl('furnace')) + Math.min(day, 30) * .3); spend(day); if (day % 10 === 0 || day === 3) at[day] = [Math.round(P()), g.depth]; }
   const own = g.heroes.filter(h => h.own).length + g.burnt;

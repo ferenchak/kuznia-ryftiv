@@ -4,7 +4,7 @@
 import { hidOf, SUPPLY } from '../shared/places.mjs';
 import { S, save, tabAsleep, type Hero } from './state';
 import { shortName, type Tier } from './data';
-import { heroOf } from './calling';
+import { heroOf, seatsFree } from './calling';
 import { G } from './ctx';
 
 export interface World { /** by rarity */ asleep: number[]; held: number[]; ash: number[]; drawn: number; at: number }
@@ -103,7 +103,7 @@ export const passportUrl = (t: number, n: number) => `/hero/${['common', 'uncomm
 
 // ---------- a Hero chest ----------
 let calling: Promise<Call | Refused> | null = null;
-/** Up to three sleeping numbers of one rarity answer a Hero chest. An open call is answered again with the same three, at no cost.
+/** Up to three sleeping numbers of one rarity are drawn for a Hero chest; since v57 the first of them is the one who comes. An open call is answered again the same, at no cost.
  *  Spend the key only after this has returned a call. A call waits 48 hours, then its heroes go back to sleep: `choose` then answers
  *  with code 'expired', and the next callThree() brings three of the same rarity. It must not cost a second key. */
 export const callThree = () => calling ??= (async (): Promise<Call | Refused> => {
@@ -117,7 +117,7 @@ export const callThree = () => calling ??= (async (): Promise<Call | Refused> =>
     return { error: GONE, code: 'offline' };
   } finally { calling = null; }
 })();
-/** The player keeps one of the three; the others go back to sleep. Use the number that comes back: if another device was faster, it is the one kept there. */
+/** The first of the draw comes in; the others go back to sleep. Use the number that comes back: if another device was faster, it is the one kept there. */
 export async function choose(call: Call, n: number): Promise<Place | Refused> {
   const a = await ask<Place>('keep', { call: call.id, n }); if (refused(a)) return a;
   moves++; rec().places[seat(a)] = [a.i, a.how]; save(); void look(); return { t: a.t, n: a.n, i: a.i, how: a.how };
@@ -183,7 +183,7 @@ async function agree() {
     // A first-age hero whose answer was lost is still here without a number: it takes the number, no second hero appears.
     const old = p.how === 'claim' ? S.heroes.filter(x => x.old && !x.born && x.hid === hidOf(p.t, p.n) && x.old.t === p.t && r.claims?.[x.id]) : [], own = p.nonce ? old.find(x => r.claims![x.id] === p.nonce) : old[0];
     if (own) { seatClaim(own, p); continue; }
-    const h = heroOf(p.t, p.n), c = S.call?.c; S.heroes.push(h); back.push(shortName(h.name));
+    const h = heroOf(p.t, p.n), c = S.call?.c; if (!seatsFree()) h.old57 = true; /* a hero who comes back never locks the guild out of its own chest */ S.heroes.push(h); back.push(shortName(h.name));
     if (c && c.t === p.t && c.ns.includes(p.n)) delete S.call; // the choice had reached the record, only its answer was lost
   }
   save(); if (back.length) { G.render(); G.toast(`The record says ${back.length > 1 ? `${back.length} more heroes are` : `${back[0]} is`} yours. ${back.length > 1 ? 'They are' : 'The hero is'} back in the guild.`, 'epic'); } else if (S.heroes.some(h => h.born)) tell();

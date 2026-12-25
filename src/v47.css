@@ -22,7 +22,8 @@ html body .co-ov .co-bg.co-bg { inset: auto; left: calc((100cqw - var(--w)) / 2)
 .co-bg::after { content: ''; position: absolute; inset: 0 0 60%; opacity: 0; transition: opacity .5s; background: linear-gradient(180deg, #0b0d14 4%, #0b0d1400); } .co-ov.loot .co-bg::after { opacity: 1; }
 /* the still chest on the altar: seen until the 3D one is ready, and all the way where 3D cannot run */
 html body .co-ov .co-stage { --x: .528; --y: .486; --cw: .47; position: absolute; width: calc(var(--cw) * 128.8%); aspect-ratio: 1350 / 1140; left: calc((var(--x) - var(--cw) * .668) * 100%); top: calc((var(--y) - var(--cw) * var(--ar) * .903) * 100%); margin: 0; }
-@media (min-aspect-ratio: 1/1) { html body .co-ov .co-stage { --x: .513; --y: .587; --cw: .28; } }
+@media (min-aspect-ratio: 1/1) { html body .co-ov .co-stage { --x: .513; --y: .587; --cw: .28; } html body .co-ov.co-hero .co-stage { --cw: .31; } html body .co-ov:is(.co-gear, .co-res) .co-stage { --cw: .24; } }
+html body .co-ov.co-hero .co-stage { --cw: .54; } html body .co-ov:is(.co-gear, .co-res) .co-stage { --cw: .42; } /* as in temple57.css: the hero chest is the great one */
 html body .co-ov .co-stage .co-chest { width: 100%; height: 100%; animation: none; filter: brightness(.8) saturate(.92); }
 html body .co-ov .co-stage.knock .co-shut { animation: co-knock .3s cubic-bezier(.3,1.6,.5,1); }
 html body .co-ov.at.in:not(.has35) .co-stage { visibility: visible; }

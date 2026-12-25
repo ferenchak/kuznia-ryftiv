@@ -41,12 +41,13 @@ export const flameArc = (h: { fire?: number; rarity: number; crown?: boolean }) 
 export const pyrePictures = () => [`${ART}pyre-${innerWidth >= innerHeight ? 'wide' : 'tall'}.webp${V}`, `${ART}flame.webp${V}`];
 
 const canGive = (h: CHero, heir: CHero, keep: Set<string>) => h.id !== heir.id && !keep.has(h.id) && !G.listed(h.id) && !G.onExped(h.id) && !underOath(h);
-const givers = (heir: CHero) => { const keep = keepers(); return G.S.heroes.filter(h => canGive(h, heir, keep)).sort((a, b) => fireFrom(heir, a) - fireFrom(heir, b) || G.heroPower(a) - G.heroPower(b)); };
+/** The keepers of a post stand last in the row, so nobody burns one by haste. */
+const givers = (heir: CHero, posts = false) => { const keep = keepers(posts), all = keepers(); return G.S.heroes.filter(h => canGive(h, heir, keep)).sort((a, b) => +all.has(a.id) - +all.has(b.id) || fireFrom(heir, a) - fireFrom(heir, b) || G.heroPower(a) - G.heroPower(b)); };
 const canTake = (h: CHero) => !h.hire && !G.onExped(h.id) && !G.listed(h.id);
 
 /** For the "Get stronger" list: enough spare heroes to light a flame right now. */
 export function flameReady(h: CHero) {
-  const n = nextFlame(h); if (!n || !canTake(h) || crownWaits(h)) return null; const have = givers(h).filter(o => o.rarity <= 1).reduce((a, o) => a + fireFrom(h, o), 0);
+  const n = nextFlame(h); if (!n || !canTake(h) || crownWaits(h)) return null; const have = givers(h, true).filter(o => o.rarity <= 1).reduce((a, o) => a + fireFrom(h, o), 0);
   return have >= n.at - (h.fire ?? 0) ? { nth: nth[n.n], gain: FLAME[n.n].pow } : null;
 }
 export function openPyre(heirId?: string) {

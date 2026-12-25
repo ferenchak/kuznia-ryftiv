@@ -40,8 +40,8 @@ export function skillLine(h: CHero) {
 }
 
 // ---------- raising a hero to the next rarity ----------
-/** Who is never offered to the Pyre: the three strongest, whoever ran last, and whoever keeps a post. */
-export const keepers = () => { const keep = new Set(G.top3().map(x => x.id)); keep.add(String((G.S as unknown as { hold?: { last?: string } }).hold?.last ?? '')); for (const id of postHolders()) keep.add(id); return keep; };
+/** Who is never offered to the Pyre: the three strongest, whoever ran last, and, unless the player asks by hand, whoever keeps a post. */
+export const keepers = (posts = true) => { const keep = new Set(G.top3().map(x => x.id)); keep.add(String((G.S as unknown as { hold?: { last?: string } }).hold?.last ?? '')); if (posts) for (const id of postHolders()) keep.add(id); return keep; };
 /** Half of what their levels cost comes back; levels a bought hero came with were not paid for here. */
 export const refundOf = (ms: CHero[]) => ms.reduce((a, m) => { for (let l = m.lvl0 ?? 1; l < (m.lvl ?? 1); l++) { const c = G.lvlCost({ ...m, lvl: l }); a.gold += c.gold / 2; a.dust += c.dust / 2; } return a; }, { gold: 0, dust: 0 });
 const gainOf = (h: CHero) => { const to = h.rarity + 1; return TIER_POW[to] - TIER_POW[h.rarity] + RAISE_BASE + (G.growOf({ rarity: to }) - G.growOf(h)) * ((h.lvl ?? 1) - 1); };
@@ -87,6 +87,6 @@ export function rarityPage(at?: number) {
   sheet('rar', () => `${closeBtn()}<div class="sh16-body rar"><h2>What rarity gives</h2><p class="sh16-line">The same hero can be of any rarity. Each step opens one more skill, adds power at once and makes every level count for more.</p>
     <ol>${TIER.map((n, i) => `<li class="${at === i ? 'me' : ''}" style="--tc:${TIER_COLOR[i]}"><div class="rar-t">${pipsHTML(i)}<b>${n}</b><span>${openSkills(i)} skills</span></div><p>${opens[i]}</p>
       <p class="rar-n"><span>${i ? `+${TIER_POW[i] + RAISE_BASE * i} power` : 'Base power'}</span><span>+${G.growOf({ rarity: i })} a level</span><span>${i ? `Superpower ${Math.round(SUPER_STEP * i * 100)}% harder` : 'Base superpower'}</span></p></li>`).join('')}</ol>
-    <p class="sh16-line">Raids have sealed ways with the best prizes, and each opens only for a hero of a set rarity. A hero is raised by its own deeds: halls cleared, days in the Rift, then gold and dust. The rarity it was born with stays on its record for good.</p>
+    <p class="sh16-line">A hero is raised by its own deeds: halls cleared, days in the Rift, then gold and dust. The rarity it was born with stays on its record for good.</p>
     <p class="sh16-line">The seven Legends stand apart. They come only out of a Hero chest, are born Legendary, and nobody else ever is. Each has a gift no other hero can learn.</p></div>`, () => { /* nothing to wire */ });
 }

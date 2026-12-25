@@ -115,7 +115,6 @@ function heroesSide() {
   void tierOpts; void cls; // they live in the filter sheet (heroFilters)
   const nf = nHeroFilters();
   // One row of controls above the grid: what to show, the filter sheet (rarity, class, sort), and auto-equip.
-  // The expedition lives with the raids (Raids screen), not here.
   return `<div class="f16 hg16-bar"><div class="f16-row">${segHTML('hshow', [['guild', 'Your guild'], ['ten', 'The ten thousand']], F.show, 'Your guild or all ten thousand')}
       ${F.show === 'ten' ? '' : `<button class="mk16-fbtn ${nf ? 'on' : ''}" id="hg-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>`}
 </div></div>

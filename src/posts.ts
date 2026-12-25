@@ -1,6 +1,6 @@
 // v53: seven posts. Each of seven buildings has one keeper of its trade; a kept building works above its level, more with time.
 // Any rarity keeps a post equally well, so the heroes who never lead have a place of their own, and a Common who has stood
-// thirty days at the Shrine is worth more there than a Mythic who came today. A keeper does not run, raid or go on expeditions.
+// thirty days at the Shrine is worth more there than a Mythic who came today. v57: a keeper runs and raids like anyone, so a small guild needs no spare people for its buildings.
 import './v53-gamedev.css';
 import { BUILDINGS, CLASSES, shortName, TIER, TIER_COLOR, type BId, type HeroClass } from './data';
 import { S, save, type Hero } from './state';
@@ -15,7 +15,7 @@ export const POSTS: Partial<Record<BId, HeroClass>> = { furnace: 'smith', tower:
 const DOES: Partial<Record<BId, string>> = { furnace: 'minds the fire', tower: 'listens on the slates', gate: 'reads the tracks', sluice: 'hears which silt sings', armory: 'keeps the edges keen', shrine: 'tends the spirits', beacon: 'watches the far light' };
 const DAY = 864e5, STEPS = [0, 7, 30];
 const posts = () => (S.posts ??= {});
-export const postDays = (id: BId, now = Date.now()) => { const p = posts()[id]; return p ? Math.max(0, Math.floor((now - p.at) / DAY)) : 0; };
+export const postDays = (id: BId, now = Date.now()) => { const p = posts()[id]; return p && S.heroes.some(h => h.id === p.h) ? Math.max(0, Math.floor((now - p.at) / DAY)) : 0; };
 /** Levels the keeper adds: one at once, two after 7 days, three after 30. */
 export const postAdds = (id: BId, now = Date.now()) => keeperOf(id) ? STEPS.filter(d => postDays(id, now) >= d).length : 0;
 export const keeperOf = (id: BId): Hero | undefined => { const p = posts()[id]; return p && S.heroes.find(h => h.id === p.h); };
@@ -29,10 +29,10 @@ const nameOf = (id: BId) => BUILDINGS.find(b => b.id === id)!.name;
 export const postLine = (heroId: string) => { const b = postOf(heroId); return b ? `Keeps the ${nameOf(b)}` : ''; };
 
 /** Before a keeper comes or goes: what the building gathered so far is handed over at the old pace. */
-let settle: (id: BId) => void = () => {}, spare: (id: string) => boolean = () => true;
-export const postsInit = (x: { settle(id: BId): void; /** false when this hero is the last one who can go into the Rift */ spare(id: string): boolean }) => { settle = x.settle; spare = x.spare; };
+let settle: (id: BId) => void = () => {};
+export const postsInit = (x: { settle(id: BId): void }) => { settle = x.settle; };
 export function setPost(id: BId, h?: Hero) {
-  if (h && (h.cls !== POSTS[id] || h.hire || cx().busy(h.id) || !spare(h.id))) return false;
+  if (h && (h.cls !== POSTS[id] || h.hire)) return false;
   settle(id); delete posts()[id]; if (h) { posts()[id] = { h: h.id, at: Date.now() }; note('post', { name: h.name, born: h.born }, { building: nameOf(id) }); }
   track('post_set', { building: id, tier: h?.rarity ?? -1 }); save(); return true;
 }
@@ -51,9 +51,9 @@ export function postCard(h: Pick<Hero, 'id' | 'cls' | 'hire' | 'name'>) {
 }
 export function openPost(id: BId, done: () => void) {
   const cls = POSTS[id]!, now = keeperOf(id), trade = CLASSES[cls].name.toLowerCase(), all = S.heroes.filter(h => h.cls === cls && !h.hire && h !== now).sort((a, b) => cx().heroPower(a) - cx().heroPower(b));
-  const why = (h: Hero) => { const p = postOf(h.id); return p ? `Keeps the ${nameOf(p)}` : cx().busy(h.id) ? 'Away now' : !spare(h.id) ? 'The only one left for the Rift' : ''; };
+  const why = (h: Hero) => { const p = postOf(h.id); return p ? `Keeps the ${nameOf(p)}` : ''; };
   const row = (h: Hero, on = false) => { const w = on ? '' : why(h); return `<li><button data-keep="${on ? '' : h.id}" ${w ? 'disabled' : ''} class="${on ? 'on' : ''}" style="--tc:${TIER_COLOR[h.rarity]}"><i>${faceImg(h)}</i><span><b>${shortName(h.name)}</b><small>${TIER[h.rarity]}, power ${cx().heroPower(h)}</small>${w ? `<small>${w}</small>` : on ? `<small>${postDays(id) ? `${postDays(id)} ${postDays(id) === 1 ? 'day' : 'days'} on post` : 'Came today'}</small>` : ''}</span><em>${on ? 'Call back' : w ? '' : 'Send'}</em></button></li>`; };
-  const { m, close } = sheet('post53-s', `Keeper of the ${nameOf(id)}`, `<div class="ec-body"><p class="ec-line">The building works ${plus(1)} above its own at once, ${plus(2)} after 7 days, ${plus(3)} after 30. Rarity makes no difference. A keeper stays home: no runs, raids or expeditions.</p>
+  const { m, close } = sheet('post53-s', `Keeper of the ${nameOf(id)}`, `<div class="ec-body"><p class="ec-line">The building works ${plus(1)} above its own at once, ${plus(2)} after 7 days, ${plus(3)} after 30. Rarity makes no difference. A keeper still goes on runs and raids.</p>
     ${now || all.length ? `<ul class="post53-l">${now ? row(now, true) : ''}${all.map(h => row(h)).join('')}</ul>` : `<p class="ec-line">No ${trade} in the guild yet. One may answer the next Hero chest.</p>`}</div>`);
   m.querySelectorAll<HTMLButtonElement>('[data-keep]').forEach(b => b.onclick = () => {
     const h = all.find(x => x.id === b.dataset.keep), e = b.querySelector('em')!;

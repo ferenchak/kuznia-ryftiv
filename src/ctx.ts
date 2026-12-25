@@ -2,7 +2,7 @@
 // (market.ts, heroes-grid.ts, inventory.ts, vaulthall.ts, neighbours.ts). main.ts fills G once, before the first render.
 import type { BId, HeroClass, Rarity, Tier } from './data';
 
-export interface CHero { crown?: boolean; id: string; lvl?: number; lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; /** v52 (flames.ts): fire taken from burned heroes */ fire?: number; /** what it did */ deed?: import('./flames').Deed; /** ids of the heroes burned for it */ kin?: string[]; /** when it joined; 'old' for heroes from before records were kept */ since?: number; from?: 'old'; /** the pool number it was drawn with, kept for good */ born?: { t: Tier; n: number }; /** v53: its number from before the record */ old?: { t: Tier; n: number }; /** under oath: never burned */ keep?: boolean; b0?: Tier; road?: [number, number]; hire?: number }
+export interface CHero { crown?: boolean; old57?: boolean; id: string; lvl?: number; lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; /** v52 (flames.ts): fire taken from burned heroes */ fire?: number; /** what it did */ deed?: import('./flames').Deed; /** ids of the heroes burned for it */ kin?: string[]; /** when it joined; 'old' for heroes from before records were kept */ since?: number; from?: 'old'; /** the pool number it was drawn with, kept for good */ born?: { t: Tier; n: number }; /** v53: its number from before the record */ old?: { t: Tier; n: number }; /** under oath: never burned */ keep?: boolean; b0?: Tier; road?: [number, number]; hire?: number }
 export interface CItem { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; cls?: HeroClass }
 export interface CListing { id: string; kind: 'hero' | 'item'; ref: string; price: number; at: number; sellAt: number; sig?: string }
 export interface COffer { id: string; hero: CHero; price: number; guild: string }
@@ -30,7 +30,7 @@ export interface Ctx {
   stage3d(host: HTMLElement, url: string, opt: StageOpt): Promise<Stage | null>;
   gearPicker(hid: string, slot: string): void; kit(h?: CHero): Record<string, string>; autoEquip(): void; riftHero(): CHero | undefined; gearHero(): CHero | undefined; wearerOf(id: string): CHero | undefined; equip(h: CHero, i: CItem): boolean; takeOff(id: string): void; growOf(h: { rarity: number }): number; bestFor(h: CHero, slot: string): CItem | undefined; foundArm(i: CItem): boolean; lvlCap(): number; lvlCost(h: CHero): { gold: number; dust: number };
   level(): number; guildName(): string; bl(id: BId): number; found(): number; squadPower(): number;
-  buildingSheet(id: BId): void; runHero(id: string): void; tryPower(id: string): void; oddsTable(): string; expedHTML(): string;
+  buildingSheet(id: BId): void; runHero(id: string): void; tryPower(id: string): void; oddsTable(): string;
   seeded(seed: string): () => number; dayKey(): string;
 }
 export const G = {} as Ctx;
