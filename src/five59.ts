@@ -5,6 +5,7 @@
 import { G, type CHero } from './ctx';
 import { S } from './state';
 import { type El, type HeroClass, type Rarity } from './data';
+import { markOf } from './marks70';
 import { GUARD, inRow, ROLE, type Entry, type Role } from './clash5';
 
 export const PLACES = 5, GUARD_MAX = 10;
@@ -98,7 +99,7 @@ const WANT: Role[] = ['tank', 'support', 'damage', 'tank', 'damage'];
 const RECRUITS: Record<Role, [HeroClass, string][]> = { tank: [['warden', 'Hale'], ['smith', 'Brenn']], support: [['medic', 'Wynn']], damage: [['hunter', 'Corr'], ['scout', 'Tamsin']] };
 /** The squad as it walks into the ring: five, whatever the base has. */
 export function ring(): Entry[] {
-  const us: Entry[] = five().map(h => ({ cls: h.cls, hid: h.hid, name: h.name, power: G.heroPower(h), guard: grade(h) })); if (!us.length || us.length >= PLACES) return us;
+  const us: Entry[] = five().map(h => ({ cls: h.cls, hid: h.hid, name: h.name, power: G.heroPower(h), guard: grade(h), mark: markOf(h.lvl) })); if (!us.length || us.length >= PLACES) return us;
   const spare = [...us.map(e => ROLE[e.cls])], power = Math.max(6, Math.round(us.reduce((a, e) => a + e.power, 0) / us.length * 0.6)), used: Record<Role, number> = { tank: 0, support: 0, damage: 0 }, all = [...us];
   for (const r of WANT) { const i = spare.indexOf(r); if (i >= 0) { spare.splice(i, 1); continue; } const m = RECRUITS[r][used[r]++]; if (m && all.length < PLACES) all.push({ cls: m[0], name: m[1], power, guard: 0 }); }
   if (save5().ord5) return all; // an order made by hand stays, and recruits stand behind it

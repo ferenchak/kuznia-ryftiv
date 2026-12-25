@@ -3,6 +3,7 @@
 import { G, type CHero } from './ctx';
 import { cx, fmtN } from './econ';
 import { climb, holdBuy, rise, roll } from './answer69';
+import { MARK_EVERY, MARK_MAX, MARK_STEP, markOf } from './marks70';
 import { sfx } from './sound';
 import { track } from './analytics';
 
@@ -24,21 +25,26 @@ export function showPower(h: CHero, was: number, from?: Element | null, words?: 
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelectorAll(`[data-fig="${CSS.escape(h.id)}"]`).forEach(e => e.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.75) saturate(1.2)', offset: 0.2 }, { filter: 'brightness(1)' }], { duration: 420, easing: 'ease-out' }));
 }
+/** v70: the near goal under the button: every fifth level makes the superpower stronger. */
+function markLine(h: CHero): string {
+  const l = lvl(h), m = markOf(l); if (m >= MARK_MAX) return ''; const at = (m + 1) * MARK_EVERY, on = l - m * MARK_EVERY, left = at - l, p = Math.round(MARK_STEP * 100);
+  return `<p class="mk70 ${left === 1 ? 'near' : ''}"><span class="mk70-p" aria-hidden="true">${Array.from({ length: MARK_EVERY }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span><span>${left === 1 ? `Next level: superpower +${p}%` : `Level ${at}: superpower +${p}%`}</span></p>`;
+}
 export function levelBox(h: CHero): string {
   const why = levelLack(h), c = G.lvlCost(h), l = lvl(h), far = reach(h), g = G.S.gold, d = dustOf();
   if (why === 'hall') return `<div class="lv69"><button class="btn" data-lv-hall><span>${G.S.bld?.hall ? 'Upgrade the Hall of Oaths' : 'Build the Hall of Oaths'}<em>Level ${l} is the most it allows now</em></span></button></div>`;
-  return `<div class="lv69"><button class="btn ${why ? '' : 'primary'}" data-lv69="${h.id}" ${why ? 'aria-disabled="true"' : ''}><span>Level up to ${l + 1}<em>+${G.growOf(h)} power</em></span><span class="lv69-c"><span class="${g < c.gold ? 'short' : ''}"><i class="coin"></i>${fmtN(c.gold)}</span><span class="${d < c.dust ? 'short' : ''}"><i class="dust"></i>${fmtN(c.dust)}</span></span></button>${
-    why === 'gold' ? `<p class="lv69-say">${fmtN(c.gold - g)} more gold needed. Runs and gifts bring it.</p>` : why === 'dust' ? `<p class="lv69-say">${fmtN(c.dust - d)} more dust needed. Runs and Rift Taps bring it.</p>` : far > l + 1 ? `<p class="lv69-say">Hold the button to go on. You can pay up to level ${far}.</p>` : ''}</div>`;
+  return `<div class="lv69"><button class="btn ${why ? '' : 'primary'}" data-lv69="${h.id}" ${why ? 'aria-disabled="true"' : ''}><span>Level up to ${l + 1}<em>+${G.growOf(h)} power</em></span><span class="lv69-c"><span class="${g < c.gold ? 'short' : ''}"><i class="coin"></i>${fmtN(c.gold)}</span><span class="${d < c.dust ? 'short' : ''}"><i class="dust"></i>${fmtN(c.dust)}</span></span></button>${markLine(h)}${
+    why === 'gold' ? `<p class="lv69-say">${fmtN(c.gold - g)} more gold needed. Runs and gifts bring it.</p>` : why === 'dust' ? `<p class="lv69-say">${fmtN(c.dust - d)} more dust needed. Runs and Rift Taps bring it.</p>` : far > l + 1 && !(G.S.flags as Record<string, unknown>).held70 ? `<p class="lv69-say">Hold the button to go on. You can pay up to level ${far}.</p>` : ''}</div>`;
 }
 export function bindLevel(root: ParentNode, h: CHero, redraw: () => void, hall: () => void) {
   root.querySelector<HTMLElement>('[data-lv-hall]')?.addEventListener('click', hall);
   const sel = `[data-lv69="${CSS.escape(h.id)}"]`, here = () => [...document.querySelectorAll<HTMLElement>(sel)].pop();
-  const buy = (): boolean => {
+  const buy = (): boolean | number => {
     const was = G.heroPower(h); if (!levelHero(h)) { sfx('bad'); const b = here(), y = levelLack(h); if (b) rise(b, y === 'gold' ? 'Not enough gold' : y === 'dust' ? 'Not enough dust' : 'The Hall of Oaths allows no more', 'why'); return false; }
     const b0 = here(), r = b0?.getBoundingClientRect(), five = h.lvl! % 5 === 0, kept = !!b0 && b0 === document.activeElement;
     const at = r && new DOMRect(r.x - r.width * 0.06, r.y + 44, r.width, r.height); // over the button's own empty middle, clear of the hero's name and power
     redraw(); if (kept) here()?.focus({ preventScroll: true }); climb(); if (five) sfx('level');
-    showPower(h, was); if (at) rise(at, five ? `Level ${h.lvl}` : `+${G.heroPower(h) - was} power`, five ? 'luck' : 'gain'); return true;
+    showPower(h, was); const top = five && [...document.querySelectorAll(`[data-fig="${CSS.escape(h.id)}"]`)].map(e => e.getBoundingClientRect()).filter(b => b.width && b.y < innerHeight * 0.8 && b.bottom > 80).map(b => new DOMRect(b.x, Math.max(120, b.y + b.height * 0.3), b.width, 10)).pop(); if (at) rise(top || at, five ? (markOf(h.lvl) * MARK_EVERY === h.lvl ? `Superpower +${Math.round(MARK_STEP * 100)}%` : `Level ${h.lvl}`) : `+${G.heroPower(h) - was} power`, five ? 'luck' : 'gain'); return five ? 900 : true;
   };
-  root.querySelectorAll<HTMLElement>(sel).forEach(b => b.onclick = () => { buy(); }); holdBuy(root, sel, () => !levelLack(h) && buy());
+  root.querySelectorAll<HTMLElement>(sel).forEach(b => b.onclick = () => { buy(); }); holdBuy(root, sel, () => { if (levelLack(h)) return false; (G.S.flags as Record<string, unknown>).held70 = true; return buy(); });
 }

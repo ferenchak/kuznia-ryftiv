@@ -7,6 +7,7 @@
 // heroes are still raised in the player's browser. So nothing of value may ever hang on a clan until those are counted here too.
 //
 // People are known to each other by a name put together from two lists, never by words of their own, by a wallet or by an address.
+import { MARK_MAX, midMark } from './marks70';
 import { begin, RULES, step, type Entry } from './clash5';
 import { bossSize as soloSize, CLANS, chiefWork, commanders, CUP_DAY, CUP_INF, doneBy, giftWorth, leads, RIFT_CAP, roll, ROUND_AT, squadOf, STEPS60, STORES, STRIKES, STRIKE_DAYS, strikeInf, WORK_IDS, type ClanId, type WorkId } from './clan60';
 import { HEROES, type HeroClass } from './data';
@@ -39,7 +40,7 @@ const TRADES: HeroClass[] = ['warden', 'smith', 'medic', 'hacker', 'oracle', 'sc
 export function cleanFive(x: unknown): Entry[] | null {
   if (!Array.isArray(x) || !x.length || x.length > 5) return null; const out: Entry[] = [];
   for (const e of x) { if (!e || typeof e !== 'object' || !Number.isFinite(e.power) || !TRADES.includes(e.cls)) return null; const h = e.hid === undefined ? undefined : IDS.get(String(e.hid)); if (!h && e.hid !== undefined) return null;
-    out.push({ cls: h?.cls ?? e.cls, ...(h ? { hid: h.id } : {}), name: h?.name ?? 'Recruit', power: Math.round(Math.max(1, Math.min(3000, e.power))), guard: Math.max(0, Math.min(3, Math.floor(Number(e.guard)) || 0)) }); }
+    out.push({ cls: h?.cls ?? e.cls, ...(h ? { hid: h.id } : {}), name: h?.name ?? 'Recruit', power: Math.round(Math.max(1, Math.min(3000, e.power))), guard: Math.max(0, Math.min(3, Math.floor(Number(e.guard)) || 0)), mark: Math.max(0, Math.min(MARK_MAX, Math.floor(Number(e.mark)) || 0)) }); }
   return out.some(e => e.hid) ? out : null;
 }
 const cleanName = (x: unknown): [number, number] | null => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && Number.isInteger(x[1]) && x[0] >= 0 && x[0] < FIRST61.length && x[1] >= 0 && x[1] < LAST61.length ? [x[0], x[1]] : null;
@@ -54,6 +55,7 @@ export interface Store { /** by code */ clans: Record<string, Clan61>; /** which
 const soft = (f: number) => 0.97 + (f - 1) * 0.3;
 /** Barracks of the strongest squad: the game's squads have the same, up to the second step. */
 const guardOf = (l: Man[]) => { const five = l.reduce<Entry[]>((a, m) => power(m.five) > power(a) ? m.five : a, []); return five.length ? Math.min(2, Math.round(five.reduce((a, e) => a + e.guard, 0) / five.length)) : 1; };
+const markOf5 = (l: Man[]) => midMark(l.reduce<Entry[]>((a, m) => power(m.five) > power(a) ? m.five : a, []).filter(e => e.hid));
 export function host(store: Store, o: { now: () => number; random: () => number; changed: () => void }) {
   const men = (c: Clan61) => Object.values(c.m).sort((a, b) => a.u - b.u), botsOf = (c: Clan61, n: number) => commanders(c.kind, c.week).slice(0, Math.max(0, PEOPLE - n)), dayNow = (c: Clan61, t: number) => Math.max(0, Math.min(7, (t - Date.parse(`${c.week}T00:00:00Z`)) / DAY));
   const size = (c: Clan61) => { const all = commanders(c.kind, c.week).reduce((a, k) => a + doneBy(c.kind, c.week, k, 7).dmg, 0), good = soloSize(c.kind, c.week) - all; return botsOf(c, c.size).reduce((a, k) => a + doneBy(c.kind, c.week, k, 7).dmg, 0) + good * c.size; };
@@ -64,7 +66,7 @@ export function host(store: Store, o: { now: () => number; random: () => number;
   const manOf = (c: Clan61, w: Who) => w[0] === 'u' ? men(c).find(m => m.u === +w.slice(1)) : undefined;
   /** The five of a seat: a person's own, or a set of the game's commander as strong as the clan's people are on average, and never far under the strongest of them. */
   const fiveOf = (c: Clan61, w: Who): Entry[] => { const m = manOf(c, w); if (m) return m.five; const i = +w.slice(1) || 0, l = men(c), k = commanders(c.kind, c.week)[i], total = Math.max(l.reduce((a, x) => a + power(x.five), 0) / Math.max(1, l.length), .85 * Math.max(0, ...l.map(x => power(x.five)))) * soft(k.f);
-    return squadOf(`${c.kind}-${i}-five`, ALL, leads(c.kind, ALL)[i]).map(({ h, w: part }) => ({ cls: h.cls, hid: h.id, name: h.name, power: Math.max(8, Math.round(total * part)), guard: guardOf(l) })); };
+    return squadOf(`${c.kind}-${i}-five`, ALL, leads(c.kind, ALL)[i]).map(({ h, w: part }) => ({ cls: h.cls, hid: h.id, name: h.name, power: Math.max(8, Math.round(total * part)), guard: guardOf(l), mark: markOf5(l) })); };
   /** Steps of the boss this person has earned by now. */
   const steps = (c: Clan61, m: Man, day: number) => { if (m.dmg > 0) for (const s of STEPS60) if (worn(c, day) * 100 >= s.at - 1e-6) give(m, `${c.week}:${s.at}`); };
   const give = (m: Man, id: string) => { if (!m.won.includes(id)) { m.won.push(id); if (m.won.length > 40) m.won.shift(); } };
@@ -103,7 +105,7 @@ export function host(store: Store, o: { now: () => number; random: () => number;
   const bannerFive = (c: Clan61): Entry[] => { const own = fiveOf(c, champOf(c)), half = power(own) / 2, n = men(c).filter(m => m.help === c.week).reduce((a, m) => a + Math.min(1, power(m.five) / half), 0); return stronger(own, 1 + HELP61 * Math.min(HELPERS, n)); };
   /** What the game's champions and masters are measured by: the strongest squad of the guild, so that weak friends never make the week easier. */
   const usual = (g: Guild66) => Math.max(1, ...clansOf(g).flatMap(men).map(m => power(m.five)));
-  const gameFive = (g: Guild66, seed: string, f: number): Entry[] => { const lead = ALL[Math.floor(roll(`${seed}-lead`)() * ALL.length)], total = usual(g) * soft(f), guard = guardOf(clansOf(g).flatMap(men)); return squadOf(`${seed}-five`, ALL, lead).map(({ h, w }) => ({ cls: h.cls, hid: h.id, name: h.name, power: Math.max(8, Math.round(total * w)), guard })); };
+  const gameFive = (g: Guild66, seed: string, f: number): Entry[] => { const lead = ALL[Math.floor(roll(`${seed}-lead`)() * ALL.length)], total = usual(g) * soft(f), guard = guardOf(clansOf(g).flatMap(men)), mark = markOf5(clansOf(g).flatMap(men)); return squadOf(`${seed}-five`, ALL, lead).map(({ h, w }) => ({ cls: h.cls, hid: h.id, name: h.name, power: Math.max(8, Math.round(total * w)), guard, mark })); };
   /** A clan that has closed since the seats were set is stood in for by a squad of the game. */
   const satFive = (g: Guild66, w: Who): Entry[] => store.clans[w] ? bannerFive(store.clans[w]) : gameFive(g, `${g.code}-${w}`, w[0] === 'n' ? champions(g.code, g.week)[+w.slice(1)].f : 1);
   const sunFive = (g: Guild66, w: Who): Entry[] => w === 'us' ? satFive(g, g.chair!) : gameFive(g, `${sysOf(g.star).guilds[+w.slice(1)]}-${g.week}`, masters(g.star, g.week, g.held.length)[+w.slice(1)]);

@@ -25,12 +25,13 @@ function wire(m: HTMLElement, close: () => void, acts: Go[]) {
 }
 export const stripHTML = (g: Goal) => `<button class="g38-strip ${g.ready ? 'ready' : ''}" id="goal38" aria-label="Your next goal. ${g.strip}. ${Math.round(g.share * 100)}% there. Opens the plan"><span class="g38-st"><b>${g.strip}</b>${bar(g.share, 1)}</span>${g.ready ? '<span class="g38-pc" aria-hidden="true">Ready</span>' : ''}</button>`;
 
-export function growSheet(d: { goal: Goal; town: Row[]; rift: Row[]; wells: Wells }) {
+export function growSheet(d: { goal: Goal; /** v70: what could work and does not */ idle: Row[]; town: Row[]; rift: Row[]; wells: Wells }) {
   const acts: Go[] = [], b = (g: Go, cls: string) => { acts.push(g); return `<button class="${cls}" data-g="${acts.length - 1}">${g.label}</button>`; };
   const row = (r: Row) => `<li class="g38-row"><img src="${r.art}" alt="" decoding="async"><span class="g38-rt"><b>${r.name}</b><small>${r.what}</small><span class="g38-at">${r.at}</span>${r.need ? bar(r.have ?? 0, r.need) : ''}</span>${r.go ? b(r.go, 'btn sm') : ''}</li>`;
   const w = d.wells, g = d.goal;
   const { m, close } = sheet('g38', 'What opens next', `<div class="ec-body">
     <section class="g38-goal"><h3>${g.title}</h3>${g.line ? `<p>${g.line}</p>` : ''}${opensHTML(g.opens)}${needsHTML(g.needs)}${b(g.go, 'btn primary big')}</section>
+    ${d.idle.length ? `<section><h3>Standing idle</h3><ul class="g38-rows">${d.idle.map(row).join('')}</ul></section>` : '<p class="g38-busy">Nothing here can be started right now.</p>'}
     ${d.town.length ? `<section><h3>Town</h3><ul class="g38-rows">${d.town.map(row).join('')}</ul></section>` : ''}
     <section><h3>Rift Taps</h3><div class="g38-wells"><span class="g38-dots" role="img" aria-label="${w.used} of ${w.open} open plots used, ${w.max} in all">${Array.from({ length: w.max }, (_, i) => `<i class="${i < w.used ? 'on' : i < w.open ? 'free' : ''}"><img src="/img/v45/thumb-tap.webp?v=2" alt="" decoding="async"></i>`).join('')}</span>
       <p class="g38-key" aria-hidden="true"><b>${w.used} built</b>${w.open > w.used ? `, <b class="free">${w.open - w.used} free</b>` : ''}${w.max > w.open ? `, ${w.max - w.open} not open yet` : ''}</p>

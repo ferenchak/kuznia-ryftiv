@@ -183,6 +183,12 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - A finished season waits in `due`; it is paid once (`last`), waits for the server's word of the last Sunday, and goes back into the running season if the clock had only jumped ahead. Late wins of a shared clan count for the week they were won in.
 - `centrehall67.ts`: the third page of the clan (`Your clan | Your guild | The Centre`) and the sheet of the share, which also opens after the week's prize on Town and the map.
 
+## v70: every fifth level, nothing idle
+- `marks70.ts`: every fifth hero level is a mark, at most six; each makes the superpower 5% stronger. In the ring `steps5(cls, hid, mark)` in `powers5.ts` grows the steps and the words (a power of wards alone also mends the worst hurt a little); in a run it is `spMul` in `rift.ts` (a shield counted in blows comes back sooner). Squads led by the game take the floor of your squad's average (`midMark`), so equals stay equal. `RULES` is 70: older shared fights are not replayed.
+- The Goals sheet has "Standing idle" (`idleNow()` in `main.ts`): a free builder, raid, barracks, a full patrol, full energy. A start that spends always shows its price (`costLine`).
+- One of the day's tasks can be swapped once a day (`swapFor`, `Daily.swap`). A run's last page shows the nearest unfinished aim, from 60% on, only one that can still be earned.
+- Sheets open at their top and clear words that rose on the page below.
+
 ## v69: every press answers
 - `answer69.ts`: any button gives a click and a short buzz (`initAnswers`), words rise from what was pressed (`rise`), numbers roll (`roll`), quick repeats sound higher (`climb`), a held button buys on (`holdBuy`). A held press or a held key never spends Minisol; a tap that would, asks twice (`minisolYes`). A button that is off nods and says `data-why`.
 - `levelup69.ts`: one level button (what it brings, what it costs, how far the purse reaches) for the squad, the hero's card and Upgrades.

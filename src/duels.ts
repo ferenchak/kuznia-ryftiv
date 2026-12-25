@@ -6,6 +6,7 @@ import { G } from './ctx';
 import { isLegend } from './legends';
 import { HEROES, POWERS, type HeroDef, type Power, type Tier } from './data';
 import { ROLE, type Entry, type Role } from './clash5';
+import { midMark } from './marks70';
 import './duels.css';
 import { GUILD_NAMES } from './rivals';
 
@@ -13,7 +14,7 @@ export interface DuelState { renown: number; best: number; wins: number; losses:
   /** a fight that has begun and has no result yet; day: when it began, paid: one of the five, wins: before it */ open?: { hid?: string; name?: string; m: number; day?: string; paid?: boolean; wins?: number };
   /** v59: the three squads that wait. w: how the squad's power is shared among its heroes */ fives?: { m: number; g: number; name: number; ids: string[]; w: number[] }[]; seed?: number }
 /** One hero of a rival squad. */
-export interface Rival { hid: string; def: HeroDef; sp: Power; tier: Tier; power: number; guard: number }
+export interface Rival { hid: string; def: HeroDef; sp: Power; tier: Tier; power: number; guard: number; mark?: number }
 export interface Squad { name: string; guild: string; m: number; stake: number; power: number; list: Rival[] }
 const GUILDS = GUILD_NAMES; // v53: one list of guilds for the whole game
 const NAMES = ['The Cinder Five', 'The Last Watch', 'The Iron Oath', 'The Hollow Bells', 'The Grey Banner', 'The Glass Hounds', 'The Night Lanterns', 'The Broken Crown', 'The Star Reapers', 'The Quiet Hammers', 'The Salt Road', 'The Long Dark'];
@@ -42,8 +43,8 @@ export function reroll() {
 }
 /** The three squads, measured against yours: power in step with your total. */
 export function rivals(us: Entry[]): Squad[] {
-  const d = duelState(), n = us.length, total = us.reduce((a, e) => a + e.power, 0), guard = Math.round(us.reduce((a, e) => a + e.guard, 0) / Math.max(1, n)); if (d.fives?.length !== 3 || d.fives.some(f => f.ids.length !== 5 || f.ids.some(id => !POWERS[id]))) reroll();
-  return d.fives!.map(f => { const sum = f.w.reduce((a, x) => a + x, 0), list = f.ids.map((id, i): Rival => { const def = HEROES.find(h => h.id === id)!; return { hid: id, def, sp: POWERS[id], tier: (isLegend(id) ? 4 : Math.min(3, def.rarity + (f.m > 1 ? 1 : 0))) as Tier, power: Math.max(8, Math.round(total * f.m * f.w[i] / sum)), guard }; });
+  const d = duelState(), n = us.length, total = us.reduce((a, e) => a + e.power, 0), guard = Math.round(us.reduce((a, e) => a + e.guard, 0) / Math.max(1, n)), mark = midMark(us); if (d.fives?.length !== 3 || d.fives.some(f => f.ids.length !== 5 || f.ids.some(id => !POWERS[id]))) reroll();
+  return d.fives!.map(f => { const sum = f.w.reduce((a, x) => a + x, 0), list = f.ids.map((id, i): Rival => { const def = HEROES.find(h => h.id === id)!; return { hid: id, def, sp: POWERS[id], tier: (isLegend(id) ? 4 : Math.min(3, def.rarity + (f.m > 1 ? 1 : 0))) as Tier, power: Math.max(8, Math.round(total * f.m * f.w[i] / sum)), guard, mark }; });
     return { name: NAMES[f.name % NAMES.length], guild: GUILDS[f.g % GUILDS.length], m: f.m, stake: f.m < 1 ? 12 : f.m > 1 ? 30 : 20, power: list.reduce((a, r) => a + r.power, 0), list }; });
 }
 

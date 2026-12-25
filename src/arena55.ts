@@ -106,11 +106,11 @@ function fightsHTML(a: ArenaState) {
   </div>`;
 }
 /** Someone in the ring, seen closer: their role, and what their power does in this fight. */
-function fighterSheet(q: { cls: CHero['cls']; hid?: string; name: string; tier: number; power: number; at: number; line: string }) {
+function fighterSheet(q: { cls: CHero['cls']; hid?: string; mark?: number; name: string; tier: number; power: number; at: number; line: string }) {
   sheet('arfoe', () => `${closeBtn()}<div class="sh16-body ar-foe${q.hid ? '' : ' rec64'}" style="--tc:${TIER_COLOR[q.tier]}"><div class="ar-big bg59 t${q.tier}">${castHTML({ cls: q.cls, hid: q.hid } as CHero, 'big', '')}</div>
     <h2>${esc(q.name)}</h2><p class="sh16-line">${q.line}</p>
     <p class="sq-row">${roleMark(q.cls)}<span><b>${roleOf(q.cls).name}.</b> ${rowText(q.cls, q.at)}</span></p>
-    <p><b>${name5(q)}.</b> ${arenaText(q.cls, q.hid)}</p></div>`, () => {});
+    <p><b>${name5(q)}.</b> ${arenaText(q.cls, q.hid, q.mark)}</p></div>`, () => {});
 }
 async function fight(r: Squad, dep: ArenaDeps) {
   const us: Entry[] = ring(); if (!us.length) return; const paid = counts(); track('duel_started', { heroes: us.length, m: r.m, paid }); duelBegins(r, paid, arenaState());
@@ -189,7 +189,7 @@ export function bindArena(app: HTMLElement, dep: ArenaDeps) {
   on('#ar-rank', () => { sfx('tap'); ranksSheet(); });
   app.querySelectorAll<HTMLButtonElement>('.ar-list [data-r]').forEach(b => b.onclick = () => { sel = +b.dataset.r!; redraw(); });
   const now = () => { const l = rivals(ring()); return l[sel] ?? l[1]; };
-  app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-foe]').forEach(b => b.onclick = () => { const s = now(), q = s.list[+b.dataset.foe!]; if (q) { sfx('tap'); fighterSheet({ cls: q.def.cls, hid: q.hid, name: q.def.name, tier: q.tier, power: q.power, at: +b.dataset.foe!, line: `${TIER[q.tier]} ${CLASSES[q.def.cls].name}, power ${num(q.power)}. ${s.name}, sworn to ${s.guild}.` }); } });
+  app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-foe]').forEach(b => b.onclick = () => { const s = now(), q = s.list[+b.dataset.foe!]; if (q) { sfx('tap'); fighterSheet({ cls: q.def.cls, hid: q.hid, mark: q.mark, name: q.def.name, tier: q.tier, power: q.power, at: +b.dataset.foe!, line: `${TIER[q.tier]} ${CLASSES[q.def.cls].name}, power ${num(q.power)}. ${s.name}, sworn to ${s.guild}.` }); } });
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-rec]').forEach(b => b.onclick = () => { const e = ring()[+b.dataset.rec!]; if (e) { sfx('tap'); fighterSheet({ ...e, tier: 0, at: +b.dataset.rec!, line: `A recruit of your base, power ${num(e.power)}. They step back when a Marshal takes this place.` }); } });
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-mine]').forEach(b => b.onclick = () => { sfx('tap'); dispatchEvent(new CustomEvent('rf-hero', { detail: b.dataset.mine! })); });
   on('#ar-new', () => { reroll(); redraw(); }); on('#ar-squad', () => { sfx('tap'); toSquad(); });

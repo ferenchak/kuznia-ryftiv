@@ -55,17 +55,17 @@ export function minisolYes(b: Element, key: string, n: number): boolean {
   asked = key; askedAt = t; /* a press too soon starts the breath again, so drumming on the button never pays */ sfx('tap', { rate: 0.8 }); rise(b, `Press again to pay ${n} Minisol`, 'why'); return false;
 }
 /**
- * Hold to repeat: the first tap is the button's own click, a finger that stays buys on, faster and faster, until `buy` says no.
+ * Hold to repeat: the first tap is the button's own click, a finger that stays buys on, faster and faster, until `buy` says no. A number instead of yes is a pause: a moment worth seeing.
  * The page may be redrawn under the finger, so the pointer is followed on the window.
  */
-export function holdBuy(root: ParentNode, sel: string, buy: (b: HTMLElement) => boolean) {
+export function holdBuy(root: ParentNode, sel: string, buy: (b: HTMLElement) => boolean | number) {
   root.querySelectorAll<HTMLElement>(sel).forEach(b => b.addEventListener('pointerdown', e => {
     if (e.button || (b as HTMLButtonElement).disabled) return; let gap = 260, timer = 0, held = false; const x = e.clientX, y = e.clientY;
     const stop = () => { clearTimeout(timer); for (const k of ['pointerup', 'pointercancel', 'blur']) removeEventListener(k, stop); document.removeEventListener('visibilitychange', stop); removeEventListener('pointermove', slid); if (held) { const eat = (c: Event) => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 60); } };
     const slid = (m: PointerEvent) => { if (Math.hypot(m.clientX - x, m.clientY - y) > 14) stop(); }; // the finger scrolls
     // the sheet closed or the page hidden under the finger: nothing more is bought
     const over = b.closest('.modal'), live = () => !document.hidden && (over ? over.isConnected && !over.classList.contains('closing') : !document.querySelector('.modal')) && !!document.querySelector(sel);
-    const go = () => { if (!live() || !buy(b)) return; held = true; gap = Math.max(90, gap * 0.86); timer = window.setTimeout(go, gap); };
+    const go = () => { const more = live() && buy(b); if (!more) return; held = true; gap = typeof more === 'number' ? 260 : Math.max(90, gap * 0.86); timer = window.setTimeout(go, typeof more === 'number' ? more : gap); };
     timer = window.setTimeout(go, 420); for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, stop); document.addEventListener('visibilitychange', stop); addEventListener('pointermove', slid);
   }));
   root.querySelectorAll<HTMLElement>(sel).forEach(b => b.addEventListener('contextmenu', e => e.preventDefault()));
