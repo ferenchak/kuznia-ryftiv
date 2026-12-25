@@ -9,6 +9,7 @@ import { track } from './analytics';
 import { note } from './chronicle';
 import { addTrust } from './tale';
 import { harder, lights, SHARE_AT } from './guild66';
+import { closeGuildWeek, riftInf } from './centre67';
 
 export interface SeasonResult { week: string; sys: string; rank: number; light: number; banners: number; took: boolean; galaxy?: boolean; /** the place was fought for on Sunday */ cup?: boolean }
 export interface SeasonState {
@@ -77,7 +78,7 @@ const weekBefore = (w: string) => new Date(Date.parse(`${w}T00:00:00Z`) - 7 * 86
 /** A week over a star is finished: banners go up and the prize waits. A week is closed once, whoever tells of it: the server counts days by UTC, the season by the player's own clock. */
 export function closeWeek(s: SeasonState, x: { week: string; sys: string; rank: number; light: number; cup?: boolean }) {
   if (x.week <= (s.closed ?? '')) return; s.closed = x.week; if (s.due && s.due.week <= x.week) delete s.due;
-  const p = prizeOf(x.cup ? x.rank : Math.max(ALONE, x.rank)), had = s.held.includes(x.sys), n = Math.min(TAKE, (s.banners[x.sys] ?? 0) + p.banners), took = !had && n >= TAKE;
+  closeGuildWeek(x.week, x.light, x.rank, !!x.cup); const p = prizeOf(x.cup ? x.rank : Math.max(ALONE, x.rank)), had = s.held.includes(x.sys), n = Math.min(TAKE, (s.banners[x.sys] ?? 0) + p.banners), took = !had && n >= TAKE;
   s.banners[x.sys] = n; if (took) s.held.push(x.sys);
   (s.results ??= []).push({ week: x.week, sys: x.sys, rank: x.rank, light: x.light, banners: p.banners, took, cup: !!x.cup, ...(took && s.held.length === SYSTEMS.length ? { galaxy: true } : {}) });
   const nm = byId(x.sys).name, end = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'last'][x.rank - 1];
@@ -115,6 +116,7 @@ export function addLight(x: Partial<SeasonState['from']>) {
   if (!seasonOpen()) return 0;
   const s = season(), n = Math.round((x.rooms ?? 0) * LIGHT.room + (x.guardians ?? 0) * LIGHT.guardian + (x.waves ?? 0) * LIGHT.wave + (x.duels ?? 0) * LIGHT.duel); if (n <= 0) return 0;
   s.light += n; for (const k of Object.keys(s.from) as (keyof SeasonState['from'])[]) s.from[k] += x[k] ?? 0;
+  riftInf(n);
   return n;
 }
 

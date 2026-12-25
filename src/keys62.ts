@@ -21,6 +21,9 @@ export const shardFits = () => weekLeft() > 0 && !full();
 /** Nothing more fits: two keys and nine shards. */
 const full = () => keysHeld() >= KEYS_HELD && box().n >= KEY_SHARDS - 1;
 
+/** Shards that would still fit, outside the week's count. */
+export const room = () => Math.max(0, KEYS_HELD - keysHeld()) * KEY_SHARDS + KEY_SHARDS - 1 - box().n;
+
 export interface Got { shards: number; keys: number; dust: number }
 /** Puts shards into the box. Returns what really came of them, and tells the player when a key is made or a shard became dust. */
 export function giveShards(n: number, /** a prize won once ever: it stays outside the week's count */ once = false): Got {

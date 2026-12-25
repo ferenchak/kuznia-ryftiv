@@ -31,7 +31,9 @@ import { closeBtn, esc, sheet } from './grid';
 import { bossOf, bossSize, CLANS, CLAN_IDS, chiefWork, commanders, cup, CUP_DAY, CUP_INF, CUP_PAY, doneBy, giftWorth, leads, nextOf, RIFT_CAP, ROUNDS, settled, squadOf, STEPS60, STORES, STRIKES, STRIKE_DAYS, STRIKE_SECONDS, strikeInf, winnerOf, WORKS60, WORK_IDS, type ClanId, type Match, type Seat, type WorkId } from './clan60';
 import { netRun, netWork, paidSteps, shared } from './clannet';
 import { bindFriends, bindShared, friendsHTML, sharedHTML } from './clanhall61';
-import { bindGuild, guildHTML, onGuild, pagesHTML, weekEnds } from './guildhall66';
+import { bindGuild, guildHTML, onCentre, onGuild, pagesHTML, weekEnds } from './guildhall66';
+import { centreHTML } from './centrehall67';
+import { cupInf, giftInf } from './centre67';
 import './clan60.css';
 
 export interface ClanState {
@@ -120,7 +122,7 @@ export interface Board { id: ClanId; week: string; day: number; worn: number; /*
 const board = (c: ClanState): Board => ({ id: c.id, week: c.week, day: dayNow(c), worn: worn(c), hit: !!c.dmg, strikes: c.strikes, got: at => c.got.includes(at), ready: at => ready(c, at), chief: chief(c), work: workOf(c), stores: stores(c), gift: c.gift, list: [{ i: -1, inf: c.inf }, ...eight(c)].sort((a, b) => b.inf - a.inf || a.i - b.i), name: s => nameOf(c, s), face: s => faceOf(c, s), fresh: 'New strikes at midnight' });
 const NOTE = 'The game leads the other eight commanders for now, not other players.';
 export function clanHTML(): string {
-  const c = clan(); if (!shared() && !c) return joinHTML(); if (onGuild()) return pagesHTML() + guildHTML(); if (!c) return pagesHTML() + sharedHTML(); const b = board(c);
+  const c = clan(); if (!shared() && !c) return joinHTML(); if (onCentre()) return pagesHTML() + centreHTML(); if (onGuild()) return pagesHTML() + guildHTML(); if (!c) return pagesHTML() + sharedHTML(); const b = board(c);
   return `${pagesHTML()}<div class="cl60" style="--wx:${CLANS[c.id].tint}">${headHTML(b)}${b.day < STRIKE_DAYS ? bossHTML(b) : cupHTML(c, b)}
     <div class="cl-low">${b.day >= STRIKE_DAYS ? prizesHTML(b) : ''}${storesHTML(b)}${nineHTML(b)}${friendsHTML(true)}</div><p class="ar-note">${NOTE}</p></div>`;
 }
@@ -185,7 +187,7 @@ export function bindClan(app: HTMLElement) {
   root.querySelectorAll<HTMLButtonElement>('[data-join]').forEach(b => b.onclick = () => { const id = b.dataset.join as ClanId, week = weekOf(), c = { id, day: '' } as ClanState; freshWeek(c, week); c.got = paidSteps(week); box().clan = c; clan(); G.save(); sfx('good'); track('clan_joined', { clan: id }); G.render(); scrollTo({ top: 0 }); });
   bindFriends(root); if (shared()) return bindShared(root); const c = clan(); if (!c) return;
   on('#cl-how', () => { sfx('tap'); howSheet(c); }); on('#cl-work', () => { sfx('tap'); workSheet(c.work, w => { c.work = w; G.save(); sfx('good'); G.render(); }); });
-  on('#cl-gift', () => { clan(); const g = giftCost(); if (c.gift || G.S.gold < g) return; G.S.gold -= g; c.gift = true; c.inf += giftWorth(c.id); G.save(); sfx('coin'); track('clan_gift', { gold: g }); G.toast(`The stores thank you: +${giftWorth(c.id)} influence.`, 'ok'); G.render(); });
+  on('#cl-gift', () => { clan(); const g = giftCost(); if (c.gift || G.S.gold < g) return; G.S.gold -= g; c.gift = true; c.inf += giftWorth(c.id); giftInf(); G.save(); sfx('coin'); track('clan_gift', { gold: g }); G.toast(`The stores thank you: +${giftWorth(c.id)} influence.`, 'ok'); G.render(); });
   root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach(b => b.onclick = () => { const s = STEPS60.find(x => x.at === +b.dataset.step!); if (!s || !ready(c, s.at)) return; pay(c, s); G.save(); sfx('good'); track('clan_prize', { at: s.at }); G.render(); });
   on('#cl-strike', () => { if (!fighting) void strike(c); }); on('#cl-fight', () => { if (!fighting) void cupFight(c); });
 }
@@ -210,7 +212,7 @@ async function cupFight(c: ClanState) {
   clan(); if (!c.seats) return G.render();
   const next = nextOf(cup(c.id, c.week, c.seats!, c.cup)) as Match | undefined; if (!next) return; const foe = next.a === -1 ? next.b : next.a, us = ring(), them = squadFor(c, foe); let laurels = 0;
   c.open = true; G.save(); fighting = true; // leaving the page now counts as a loss
-  const out = await battle5(us, them, { giveUp: 'Giving up ends your cup this week.', over: won => { fighting = false; delete c.open; c.cup += won ? 'w' : 'l'; if (won) { laurels = CUP_PAY[next.round]; G.S.laurels = (G.S.laurels ?? 0) + laurels; c.inf += CUP_INF; } G.save(); } });
+  const out = await battle5(us, them, { giveUp: 'Giving up ends your cup this week.', over: won => { fighting = false; delete c.open; c.cup += won ? 'w' : 'l'; if (won) { laurels = CUP_PAY[next.round]; G.S.laurels = (G.S.laurels ?? 0) + laurels; c.inf += CUP_INF; cupInf(); } G.save(); } });
   track('clan_cup', { round: next.round, won: out.won }); G.render(); const chiefNow = out.won && next.round === 3;
   const m = G.modal(`<div class="panel holdres ar-res cl-res ${out.won ? 'won' : 'lost'}"><h2 class="${out.won ? 'best' : ''}">${chiefNow ? 'The cup is yours' : out.won ? `${esc(shortName(them.name))} is out` : 'Your cup ends here'}</h2>
     ${out.won ? `<p class="ar-got"><img class="lau" src="/img/v55/laurel.webp?v=1" alt="" width="44" height="44"><b>+${laurels}</b><span>Laurels</span></p>` : ''}<p class="ar-line">${chiefNow ? 'From Monday you are the chief, and you choose what the stores pay for.' : out.won ? `You go on. Next: ${ROUNDS[next.round + 1]}.` : `${esc(them.name)} goes on. A new cup starts next Friday.`}</p>

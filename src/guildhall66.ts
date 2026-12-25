@@ -34,14 +34,16 @@ import type { GuildView, View } from './clanhost';
 import { FULL_AT, lightOf, onStar, openStars, prizeOf, season, SEASON_FLOOR, seasonOpen, seasonStar, standings } from './season';
 import { chips } from './econ';
 import { SYSTEMS } from './worlds';
+import { bindCentre } from './centrehall67';
+import { cupInf } from './centre67';
 import './guild66.css';
 
 /** S.guild66: only what the player did; everything else follows from the clan and the week. */
 export interface Guild66S { week: string; /** the player's own fights on Saturday and Sunday, 'w' and 'l' */ sat: string; sun: string; /** the seats, set when the day is first seen */ seats?: Seat[]; stars?: Seat[]; /** the squad was sent to help, or stayed at home */ help?: boolean; /** a fight has begun and has no result yet */ open?: 'sat' | 'sun'; /** how the last finished week ended */ last?: { week: string; place: number } }
 const num = (n: number) => Math.round(n).toLocaleString('en'), box = () => G.S as typeof G.S & { guild66?: Guild66S };
-let page: 'clan' | 'guild' = 'clan', fighting = false, busy = false, opened = false;
-export const onGuild = () => page === 'guild';
-export const pagesHTML = () => segHTML('cg', [['clan', 'Your clan'], ['guild', 'Your guild']], page, 'Clan or guild').replace('seg16', 'seg16 g6-seg');
+let page: 'clan' | 'guild' | 'centre' = 'clan', fighting = false, busy = false, opened = false;
+export const onGuild = () => page === 'guild', onCentre = () => page === 'centre';
+export const pagesHTML = () => segHTML('cg', [['clan', 'Your clan'], ['guild', 'Your guild'], ['centre', 'The Centre']], page, 'Clan, guild or the Centre').replace('seg16', 'seg16 g6-seg');
 
 // ---------- a guild around a clan led by the game ----------
 function state(week: string): Guild66S {
@@ -82,7 +84,7 @@ interface Look {
   sat?: Match[]; sun?: Match[]; satName: (s: Seat) => string; satFace: (s: Seat) => string; human?: (s: Seat) => boolean;
   act: string; view?: GuildView;
 }
-const guildSeal = (name: string, size = 40) => { const r = rivalByGuild(name); if (r) return waxSeal(r.wax, r.crest, size); const k = Math.floor(roll(name)() * CRESTS.length), w = ['#7a4b2a', '#3f6d8c', '#7b3f57', '#4d6b3c', '#6a5a9c', '#8c6a1f'][Math.floor(roll(`${name}!`)() * 6)]; return waxSeal(w, CRESTS[k], size); };
+export const guildSeal = (name: string, size = 40) => { const r = rivalByGuild(name); if (r) return waxSeal(r.wax, r.crest, size); const k = Math.floor(roll(name)() * CRESTS.length), w = ['#7a4b2a', '#3f6d8c', '#7b3f57', '#4d6b3c', '#6a5a9c', '#8c6a1f'][Math.floor(roll(`${name}!`)() * 6)]; return waxSeal(w, CRESTS[k], size); };
 const CRESTS = ['<path d="M24 5l18 10v14L24 43 6 29V15z"/>', '<path d="M22 5h4v14h14v4H26v20h-4V23H8v-4h14z"/>', '<path d="M24 4l6 14 14 1-11 9 4 15-13-8-13 8 4-15-11-9 14-1z"/>', '<path d="M6 38V18l9 8 9-18 9 18 9-8v20z"/>', '<path d="M24 5c12 8 12 30 0 38C12 35 12 13 24 5z"/>', '<path d="M8 8h13v13H8zM27 8h13v13H27zM8 27h13v13H8zM27 27h13v13H27z"/>'];
 const starName = (id: string) => (SYSTEMS.find(s => s.id === id) ?? SYSTEMS[0]).name, sysAt = (id: string) => SYSTEMS.find(s => s.id === id) ?? SYSTEMS[0];
 const sunName = (star: string, s: Seat) => s === -1 ? 'Your guild' : sysAt(star).guilds[s] ?? '';
@@ -200,6 +202,7 @@ function pickSheet(chosen: string | undefined, choose: (id: string) => void) {
 export function bindGuild(app: HTMLElement): boolean {
   const to = (p: typeof page) => { if (page === p) return; page = p; opened = p === 'guild'; sfx('tap'); G.render(); scrollTo({ top: 0 }); };
   app.querySelectorAll<HTMLButtonElement>('[data-seg="cg"]').forEach(b => b.onclick = () => to(b.dataset.v as typeof page)); app.querySelectorAll<HTMLButtonElement>('[data-toguild]').forEach(b => b.onclick = () => to('guild'));
+  if (page === 'centre' && bindCentre(app)) return true;
   const root = app.querySelector<HTMLElement>('.g66'); if (!root) return false; opened = false; const k = look(), on = (a: string, f: () => void) => { const b = root.querySelector<HTMLButtonElement>(`[data-g6="${a}"]`); if (b) b.onclick = f; }; if (!k) return true;
   const once = async (f: () => Promise<void>) => { if (busy) return; busy = true; root.setAttribute('aria-busy', 'true'); try { await f(); } finally { busy = false; G.render(); } };
   const ask = (op: string, b: object, ok: () => void) => once(async () => { const r = await call(op, b); if (refused(r)) G.toast(r.error, 'warn'); else { sfx('good'); ok(); } });
@@ -220,7 +223,7 @@ function send(help: boolean) {
 async function fight() {
   const c = clanSide(); if (!c) return; const s = stand(c), sun = !!s.sun && s.chair === -1, next = s.me ? nextOf((sun ? s.sun : s.sat) ?? []) : undefined; if (!next) return G.render();
   const day = sun ? 'sun' : 'sat', foe = next.a === -1 ? next.b : next.a, them = foeOf(c, s, sun, foe), g = s.g, pay = (sun ? SUN_PAY : SAT_PAY)[next.round]; g.open = day; G.save(); fighting = true; setFighting(true);
-  const out = await battle5(ring(), them, { giveUp: sun ? 'Giving up ends the guild’s fight for the star.' : 'Giving up ends your clan’s Saturday.', over: won => { fighting = false; setFighting(false); delete g.open; g[day] += won ? 'w' : 'l'; if (won) G.S.laurels = (G.S.laurels ?? 0) + pay; G.save(); } });
+  const out = await battle5(ring(), them, { giveUp: sun ? 'Giving up ends the guild’s fight for the star.' : 'Giving up ends your clan’s Saturday.', over: won => { fighting = false; setFighting(false); delete g.open; g[day] += won ? 'w' : 'l'; if (won) { G.S.laurels = (G.S.laurels ?? 0) + pay; cupInf(); } G.save(); } });
   track('guild_fight', { day, round: next.round, won: out.won }); G.render(); const last = out.won && next.round === 3, star = seasonStar().name;
   const m = G.modal(`<div class="panel holdres ar-res cl-res ${out.won ? 'won' : 'lost'}"><h2 class="${out.won ? 'best' : ''}">${last ? sun ? `${esc(star)} is yours` : 'The chair is yours' : out.won ? `${esc(shortName(them.name))} is out` : sun ? 'The star goes to others' : 'Your Saturday ends here'}</h2>
     ${out.won ? `<p class="ar-got"><img class="lau" src="/img/v55/laurel.webp?v=1" alt="" width="44" height="44"><b>+${pay}</b><span>Laurels</span></p>` : ''}<p class="ar-line">${last ? sun ? 'Your guild’s banner goes up over the star. The prize comes on Monday.' : 'You are the guild’s master. On Sunday you fight for the star.' : out.won ? `You go on. Next: ${ROUNDS[next.round + 1]}.` : sun ? 'The guild keeps the place you brought it to. The prize comes on Monday.' : 'Another champion leads the guild on Sunday.'}</p>

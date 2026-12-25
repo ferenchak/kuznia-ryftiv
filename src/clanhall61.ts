@@ -16,6 +16,7 @@ import { ring, ringPower } from './five59';
 import { battle5 } from './arena59';
 import { FIRST61, LAST61 } from './names61';
 import { bossHTML, bossPower, giftCost, headHTML, howRows, nineHTML, prizesHTML, seal, storesHTML, strikeResult, treeHTML, usualStrike, workSheet, type Board } from './clanhall60';
+import { giftInf } from './centre67';
 import { bossOf, CLANS, CLAN_IDS, CUP_DAY, giftWorth, roll, ROUND_AT, ROUNDS, STEPS60, STRIKES, STRIKE_DAYS, STRIKE_SECONDS, type ClanId, type Match, type Seat } from './clan60';
 import { RULES } from './clash5';
 import { bout, call, cleanCode, cupNews, cupRead, enter, inviteLink, lastView, leave, net, netDay, netGot, netReady, netTrouble, netWork, refresh, sendHit, takeStep, viewAge } from './clannet';
@@ -96,7 +97,7 @@ export function bindShared(root: HTMLElement) {
   const once = async (f: () => Promise<void>) => { if (busy) return; busy = true; root.setAttribute('aria-busy', 'true'); try { await f(); } finally { busy = false; G.render(); } };
   on('#cl-how', () => { sfx('tap'); howSheet(v); });
   on('#cl-work', () => { sfx('tap'); workSheet(v.work, w => void once(async () => { if (NEWS(await call('work', { work: w }))) sfx('good'); })); });
-  on('#cl-gift', () => void once(async () => { const g = giftCost(); if (G.S.gold < g || lastView()!.me.gift) return; const r = await call('gift'); if (!NEWS(r)) return; if (!(r as { gave?: boolean }).gave) return; G.S.gold -= g; G.save(); sfx('coin'); track('clan_gift', { gold: g }); G.toast(`The stores thank you: +${giftWorth(v.kind)} influence.`, 'ok'); }));
+  on('#cl-gift', () => void once(async () => { const g = giftCost(); if (G.S.gold < g || lastView()!.me.gift) return; const r = await call('gift'); if (!NEWS(r)) return; if (!(r as { gave?: boolean }).gave) return; G.S.gold -= g; giftInf(); G.save(); sfx('coin'); track('clan_gift', { gold: g }); G.toast(`The stores thank you: +${giftWorth(v.kind)} influence.`, 'ok'); }));
   root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach(b => b.onclick = () => { if (takeStep(+b.dataset.step!)) { sfx('good'); track('clan_prize', { at: +b.dataset.step! }); } G.render(); });
   root.querySelectorAll<HTMLButtonElement>('[data-bout]').forEach(b => b.onclick = () => void once(() => watch(+b.dataset.bout!)));
   on('#cl-copy', () => void invite(v)); on('#cl-strike', () => void strike());

@@ -111,6 +111,7 @@ import { openPost, postRow, postsInit, works } from './posts';
 import { relicReady, relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
 import { twistOf } from './twists';
 import { arenaView, bindArena, lookOn, sealPower, type ArenaDeps, showClan } from './arena55';
+import { legacy } from './centre67';
 import { addLight, myRank, nextPlace, seasonOpen, seasonResult, seasonStar, winGlass, tributeReady } from './season';
 import { refreshSheet } from './grid';
 
@@ -505,8 +506,8 @@ const placeNew = () => (S.flags.staged ? (Object.keys(PLACES) as Place[]).find(k
 /** The end of a season week is said once, on Town, when nothing else is open. */
 let weekSaid = false;
 function weekSeen() {
-  if (weekSaid || !seasonResult()) return; weekSaid = true;
-  const show = (n: number) => { if (tab !== 'home' || !seasonResult()) weekSaid = false; else if (screenBusy() || placePending) setTimeout(() => n < 60 ? show(n + 1) : (weekSaid = false), 1500); else resultSheet(); };
+  if (weekSaid || !(seasonResult() || legacy())) return; weekSaid = true;
+  const show = (n: number) => { if (tab !== 'home' || !(seasonResult() || legacy())) weekSaid = false; else if (screenBusy() || placePending) setTimeout(() => n < 60 ? show(n + 1) : (weekSaid = false), 1500); else resultSheet(); };
   setTimeout(() => show(0), 2600);
 }
 let placePending = false;
