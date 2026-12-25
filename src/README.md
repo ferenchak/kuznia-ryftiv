@@ -113,7 +113,8 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 
 ## v58: sound and falling
 - `cues.ts`: every cue, its takes, loudness, how many may sound at once and what gives way (`rank`). `sound.ts`: the engine (effects bus, music bus, limiter, mute, two loudness levels, `dip` of the music under big moments, `duckMusic` under the narrator). `music.ts`: one tune at a time, streamed; passes cross on the beat over `seam` seconds. `fightsound.ts`: what each foe is made of, which weapon, which power. `soundset.ts`: the two sliders.
-- The fight's sounds are calculated by `art-src/sfx58/synth.py`, the score by `art-src/music58/score.py`. A recorded take replaces a file under the same name; then raise `V` in `sound.ts` or `music.ts`.
+- The fight's sounds and the ten tunes are recordings (ElevenLabs, prompts in `art-src/sfx58/prompts.md`). `art-src/sfx58/cut.py` trims and levels the takes to the loudness `cues.ts` is mixed for, `beds.py` makes the air files, `art-src/music58/loop.py` finds where a tune goes round and prints `FILES` for `music.ts`. After replacing a file raise `V` in `sound.ts` or `music.ts`. The calculated first versions (`synth.py`, `score.py`) stay as sources; only `reel` still uses one.
+- The Town, a run and a guardian have two recordings that take turns; the others go back to `back` inside their own file. `air.ts`: a quiet bed under each place (Town, Forge, Temple, caves) on the effects bus.
 - Tunes by place: `TUNE_OF` in `main.ts`; a run asks for `run` (floors 1 to 5) or `deep`, a guardian for `guardian`, a duel for `duel`.
 - Deaths: `dying()` in `foes3d.ts` says how each body goes down; `deaths58.ts` when it meets the floor (dust, shake and thud in `landed58`, rift.ts). Hits rock a body on a spring. The hero and a duel's rival fall by `fall()` in `hero3d.ts`.
-- Tests can set `globalThis.__heard = []` before the page loads to get the list of cues, and `__tune()` for the music.
+- Tests can set `globalThis.__heard = []` before the page loads to get the list of cues, `__tune()` and `__skip(second)` for the music, `__air()` for the bed.

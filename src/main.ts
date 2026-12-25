@@ -15,6 +15,7 @@ import { connectWallet, devnetBalance, disconnectWallet, shortAddr } from './wal
 import { buyKeyOnDevnet, DEVNET_KEY_PRICE } from './chain';
 import { sfx, setMuted, isMuted } from './sound';
 import { play, type Tune } from './music';
+import { air, type Air } from './air';
 import { bindSoundSet } from './soundset';
 import { track } from './analytics';
 // v16 economy: energy, Minisol, upgrades, gifts and sent raids live in their own modules (see econ.ts).
@@ -1276,7 +1277,8 @@ function heroShowcase(h: Hero) {
 let holdRunning = false;
 /** v58: the tune of each place. A run and a raid's fight ask for their own. */
 const TUNE_OF: Partial<Record<Tab, Tune>> = { chests: 'temple', story: 'temple', squad: 'temple', relics: 'temple', rift: 'raids', map: 'raids', arena: 'raids' };
-const placeTune = () => { if (!holdRunning && !document.querySelector('.f57')) play(TUNE_OF[tab] ?? 'town'); };
+const AIR_OF: Partial<Record<Tune, Air>> = { temple: 'temple', raids: 'cave' };
+const placeTune = () => { if (holdRunning || document.querySelector('.f57')) return; const t = TUNE_OF[tab] ?? 'town'; play(t); air(tab === 'forge' ? 'forge' : AIR_OF[t] ?? 'town'); };
 /** v47: the page closed in the middle of a run. Once a day the energy comes back. */
 function cutRun() {
   const hs = holdState(); if (!hs.openRun) return; delete hs.openRun;

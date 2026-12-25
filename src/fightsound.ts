@@ -1,6 +1,7 @@
 // v58: which sound goes with what happens in a fight. rift.ts says what happened and where; the kinds are sorted here.
 import { loadFight, sfx, type Cue } from './sound';
 import { muffled, play } from './music';
+import { air } from './air';
 import type { Look } from './powerfx';
 type Body = 'flesh' | 'stone' | 'shell' | 'ghost' | 'slime' | 'shard';
 /** What a foe is made of, and how deep its voice is (1: as recorded). */
@@ -15,7 +16,7 @@ export const swingOf = (cls: string): Cue => SHOT[cls] ?? 'orb';
 interface Foe { k: string; x: number; d: { boss?: boolean; mini?: boolean; elite?: boolean } }
 
 export function fightSound(o: { /** where on the screen it is, -1..1 */ pan(x: number): number; duel: boolean; deep: boolean }) {
-  loadFight();
+  loadFight(); air('cave');
   const calm = o.duel ? 'duel' as const : o.deep ? 'deep' as const : 'run' as const; let steps = 0;
   const big = (e: Foe) => !!(e.d.boss || e.d.mini), of = (e: Foe) => FOE[e.k] ?? ['stone', big(e) ? 0.7 : 1] as [Body, number];
   return {
