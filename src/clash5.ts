@@ -3,10 +3,10 @@
 // can be played again step for step (tests/clash5.test.ts). Nothing here reads the save.
 import type { HeroClass } from './data';
 
-export interface Entry { cls: HeroClass; hid?: string; name: string; power: number; /** 0 to 3: how far the barracks of this one have come */ guard: number }
+export interface Entry { cls: HeroClass; hid?: string; name: string; power: number; /** 0 to 3: how far the barracks of this one have come */ guard: number; /** v60, the clan's boss: health of its own, and how much of it is left when the fight begins */ boss?: { max: number; left: number } }
 export interface Unit extends Entry { side: 0 | 1; /** place in the squad: 0 and 1 stand in front */ at: number; hp: number; max: number; atk: number; next: number; charge: number; /** moment the game releases a full power */ due: number; jam: number; crack: number; wall: number; ward: number }
 export type Ev = { k: 'hit'; from: number; to: number; n: number; big?: boolean } | { k: 'dodge'; to: number } | { k: 'heal'; to: number; n: number } | { k: 'power'; from: number; to: number[] } | { k: 'down'; to: number };
-export interface Fight { units: Unit[]; t: number; /** -1 while it goes on, else the side that won */ won: -1 | 0 | 1; rnd: () => number; auto: boolean }
+export interface Fight { units: Unit[]; t: number; /** -1 while it goes on, else the side that won */ won: -1 | 0 | 1; rnd: () => number; auto: boolean; /** seconds */ limit: number }
 
 /** Longest fight in seconds; then the side with more of its health left wins. */
 export const LONGEST = 75;
@@ -26,11 +26,11 @@ export const ROW = { tank: 0.2, support: 0.2, damage: 0.15 } as const;
 export const inRow = (cls: HeroClass, at: number) => (ROLE[cls] === 'tank') === at < 2;
 const FILL = 9, MEND_EVERY = 4;
 
-export function begin(us: Entry[], them: Entry[], rnd: () => number, auto = false): Fight {
+export function begin(us: Entry[], them: Entry[], rnd: () => number, auto = false, limit = LONGEST): Fight {
   const units: Unit[] = [];
-  [us, them].forEach((l, s) => l.slice(0, 5).forEach((e, at) => { const k = TRADE[e.cls], max = Math.round((140 + 9 * e.power) * k.hp);
-    units.push({ ...e, side: s as 0 | 1, at, max, hp: max, atk: (5 + 0.42 * e.power) * k.hit * k.every, next: 0.8 + rnd() * 1.2, charge: rnd() * 0.25, due: 0, jam: 0, crack: 0, wall: 0, ward: e.cls === 'oracle' ? e.guard : 0 }); }));
-  return { units, t: 0, won: -1, rnd, auto };
+  [us, them].forEach((l, s) => l.slice(0, 5).forEach((e, at) => { const k = TRADE[e.cls], max = e.boss?.max ?? Math.round((140 + 9 * e.power) * k.hp);
+    units.push({ ...e, side: s as 0 | 1, at, max, hp: e.boss?.left ?? max, atk: (5 + 0.42 * e.power) * k.hit * k.every, next: 0.8 + rnd() * 1.2, charge: rnd() * 0.25, due: 0, jam: 0, crack: 0, wall: 0, ward: e.cls === 'oracle' ? e.guard : 0 }); }));
+  return { units, t: 0, won: -1, rnd, auto, limit };
 }
 const live = (f: Fight, side: number) => f.units.filter(u => u.side === side && u.hp > 0);
 const grade = (f: Fight, side: number, cls: HeroClass) => live(f, side).reduce((a, u) => u.cls === cls ? Math.max(a, u.guard) : a, 0);
@@ -71,7 +71,7 @@ export function release(f: Fight, i: number, out: Ev[]): boolean {
 }
 function settle(f: Fight) {
   if (f.won >= 0) return; const a = live(f, 0).length, b = live(f, 1).length;
-  if (!b) f.won = 0; else if (!a) f.won = 1; else if (f.t >= LONGEST) { const left = (s: number) => { const l = f.units.filter(u => u.side === s); return l.reduce((x, u) => x + u.hp, 0) / l.reduce((x, u) => x + u.max, 0); }; f.won = left(0) >= left(1) ? 0 : 1; }
+  if (!b) f.won = 0; else if (!a) f.won = 1; else if (f.t >= f.limit) { const left = (s: number) => { const l = f.units.filter(u => u.side === s); return l.reduce((x, u) => x + u.hp, 0) / l.reduce((x, u) => x + u.max, 0); }; f.won = left(0) >= left(1) ? 0 : 1; }
 }
 /** One short step of the fight. Returns what happened in it, in order. */
 export function step(f: Fight, dt: number): Ev[] {

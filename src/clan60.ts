@@ -1,0 +1,108 @@
+// v60: the clan, its rules without a screen (clanhall60.ts draws it and keeps the save). Nine commanders: the player and eight led by
+// the game, and the screens say so. A week goes like this: from Monday to Thursday everybody strikes the clan's boss and clears rifts,
+// which brings influence; on Friday influence sets the seats of a knockout of nine, played until Sunday; its winner is chief for a week
+// and chooses what the clan's stores are spent on. What the eight do is worked out from the clan, the week and the hour, so nothing about
+// them has to be saved and nobody can miss it. Tested in tests/clan60.test.mjs.
+import type { HeroClass } from './data';
+
+export type ClanId = 'anvil' | 'road' | 'lamp';
+export interface Clan { id: ClanId; name: string; line: string; /** its small advantage, which also says how it is played */ trait: string; tint: string; crest: string; people: string[] }
+export const CLANS: Record<ClanId, Clan> = {
+  anvil: { id: 'anvil', name: 'The Anvil Oath', tint: '#c2562e', line: 'They hit first and hold the meeting afterwards.', trait: 'Each strike at the boss brings 3 more influence.', crest: '<path d="M8 14h32v6c-7 0-10 3-10 8v3h6v7H12v-7h6v-3c0-5-3-8-10-8z"/>', people: ['Gorrim Ashbeard', 'Karg Two-Tusk', 'Oda Flint', 'Dorn Halloway', 'Sister Vael', 'Cog-12', 'Tam Reddock', 'Brannoc'] },
+  road: { id: 'road', name: 'The Long Road', tint: '#2f7f9c', line: 'They have been everywhere once, and come back for the good parts.', trait: 'Rifts can bring you 45 influence a day instead of 35.', crest: '<path d="M20 6h8l3 12-3 8 6 16H14l6-16-3-8zM23 12h2v6h-2zM23 26h2v8h-2z" fill-rule="evenodd"/>', people: ['Lethiel', 'Nim Harrow', 'Captain Ysk', 'Thessa Crane', 'Unit Seven', 'Rook Salder', 'Maro the Lesser', 'Ilvane'] },
+  lamp: { id: 'lamp', name: 'Lampkeepers', tint: '#b8892b', line: 'Nobody in this clan has ever walked home in the dark.', trait: 'A gift to the stores brings 15 influence instead of 10.', crest: '<path d="M19 6h10v4H19zM15 13h18l4 24H11zM20 18l-2 14h12l-2-14z" fill-rule="evenodd"/><path d="M24 20c4 4 3 8 0 10-3-2-4-6 0-10z"/><path d="M16 39h16v4H16z"/>', people: ['Oren Vash', 'Marrow Quill', 'Edda Lowlight', 'Brother Tamsin', 'Hush', 'Wick and Daughter', 'Pell Orrin', 'Sefa Dunmere'] },
+};
+export const CLAN_IDS = Object.keys(CLANS) as ClanId[];
+
+/** The four bosses take turns, a week each. */
+export const BOSSES60 = [
+  { name: 'The Doorwarden', pic: 'hollow', line: 'It was built to keep one door shut. It took the door with it.' },
+  { name: 'Mother of Crystals', pic: 'crack', line: 'Each stone on her back was a lamp in somebody’s town.' },
+  { name: 'The Bell That Walks', pic: 'bell', line: 'It rings for people who have not left yet.' },
+  { name: 'The Fallen Spire', pic: 'spire', line: 'The highest tower of the capital. It did not fall. It took off.' },
+] as const;
+const DAY = 864e5;
+/** 'YYYY-MM-DD' of a Monday, as a number of weeks. */
+export const weekNo = (week: string) => Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY));
+export const bossOf = (week: string) => BOSSES60[((weekNo(week) % 4) + 4) % 4];
+
+/** The same numbers for the same words, on every device. */
+export function roll(seed: string) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+
+export const STRIKES = 3, STRIKE_DAYS = 4, CUP_DAY = 4, STRIKE_SECONDS = 45;
+export const RIFT_CAP = (c: ClanId) => c === 'road' ? 45 : 35;
+export const giftWorth = (c: ClanId) => c === 'lamp' ? 15 : 10;
+export const CUP_INF = 15;
+/** Influence of one strike: 10 for coming, up to 8 for how hard it was against what this squad did when the week began. */
+export const strikeInf = (c: ClanId, dmg: number, usual: number) => 10 + Math.round(8 * Math.min(1, dmg / Math.max(1, usual * 1.25))) + (c === 'anvil' ? 3 : 0);
+
+/** One of the eight. `f`: strength against the player's squad as it was on Monday. `zeal`: how often they come. */
+export interface Commander { i: number; name: string; f: number; zeal: number }
+export function commanders(clan: ClanId, week: string): Commander[] {
+  const r = roll(`${clan}-${week}`), place = [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ i, x: r() })).sort((a, b) => a.x - b.x).map(p => p.i);
+  return CLANS[clan].people.map((name, i) => ({ i, name, f: 0.7 + 0.075 * place[i] + r() * 0.04, zeal: 0.62 + r() * 0.36 }));
+}
+/** What a commander has done by this moment. `day`: days since Monday, 0 to 7. dmg counts in usual strikes of the player's squad. */
+export function doneBy(clan: ClanId, week: string, c: Commander, day: number) {
+  const r = roll(`${clan}-${week}-${c.i}`); let inf = 0, dmg = 0, gifts = 0, strikes = 0;
+  for (let d = 0; d < 7; d++) {
+    const rift = Math.round((0.35 + 0.65 * r()) * c.zeal * RIFT_CAP(clan)), at = d + 0.3 + r() * 0.6; if (at <= day) inf += rift;
+    const g = r() < c.zeal * 0.7, gAt = d + 0.35 + r() * 0.5; if (g && gAt <= day) { gifts++; inf += giftWorth(clan); }
+    for (let k = 0; k < STRIKES; k++) { const comes = r() < c.zeal, sAt = d + 0.3 + 0.2 * k + r() * 0.18, hit = c.f * (0.85 + r() * 0.3); if (d < STRIKE_DAYS && comes && sAt <= day) { strikes++; dmg += hit; inf += strikeInf(clan, hit, 1); } }
+  }
+  return { inf, dmg, gifts, strikes };
+}
+/** Health of the boss in usual strikes: all that the eight will do, and six and a half good ones from the player. */
+export const bossSize = (clan: ClanId, week: string) => commanders(clan, week).reduce((a, c) => a + doneBy(clan, week, c, 7).dmg, 0) + 6.5;
+
+/** What the clan has worn off the boss, in percent, and what everybody who struck it gets for that. */
+export const STEPS60 = [{ at: 25, dust: 60 }, { at: 50, keys: 1 }, { at: 75, laurels: 25 }, { at: 100, keys: 2, glass: 20 }] as { at: number; dust?: number; keys?: number; laurels?: number; glass?: number }[];
+
+// ---------- the stores ----------
+export type WorkId = 'forge' | 'road' | 'drums';
+/** Influence of all nine fills the stores; full, they pay for one work that helps everybody until Sunday night. */
+export const STORES = 1000;
+export const WORKS60: Record<WorkId, { name: string; text: string }> = {
+  forge: { name: 'The common furnace', text: 'Runs bring 10% more dust.' }, road: { name: 'Guards on the road', text: 'Runs bring 10% more gold.' }, drums: { name: 'War drums', text: 'Your squad strikes the boss 10% harder.' },
+};
+export const WORK_IDS = Object.keys(WORKS60) as WorkId[];
+export const chiefWork = (clan: ClanId, week: string): WorkId => WORK_IDS[Math.floor(roll(`${clan}-${week}-work`)() * WORK_IDS.length)];
+
+// ---------- the knockout ----------
+/** -1 is the player, 0 to 7 the commanders. */
+export type Seat = number;
+export interface Match { round: 0 | 1 | 2 | 3; a: Seat; b: Seat; won: Seat | null }
+export const ROUNDS = ['First round', 'Quarter-finals', 'Semi-finals', 'Final'];
+/**
+ * The knockout of nine. `seats` in order of influence; `mine`: how the player's fights went so far ('w' and 'l').
+ * Only the eighth and the ninth play the first round. Fights without the player are settled by strength and the week's seed; the ones that
+ * wait for the player stay open, and so does everything behind them.
+ */
+export function cup(clan: ClanId, week: string, seats: Seat[], mine: string): Match[] {
+  const cs = commanders(clan, week), out: Match[] = []; let k = 0;
+  const play = (round: Match['round'], a: Seat | null, b: Seat | null): Seat | null => {
+    if (a === null || b === null) { out.push({ round, a: a ?? -9, b: b ?? -9, won: null }); return null; }
+    let won: Seat | null;
+    if (a === -1 || b === -1) { const w = mine[k++]; won = w === 'w' ? -1 : w === 'l' ? (a === -1 ? b : a) : null; }
+    else { const x = cs[a].f ** 6, y = cs[b].f ** 6; won = roll(`${clan}-${week}-${a}-${b}`)() < x / (x + y) ? a : b; }
+    out.push({ round, a, b, won }); return won;
+  };
+  const s = seats, low = play(0, s[7], s[8]), q = [play(1, s[0], low), play(1, s[3], s[4]), play(1, s[1], s[6]), play(1, s[2], s[5])], h = [play(2, q[0], q[1]), play(2, q[2], q[3])]; play(3, h[0], h[1]);
+  return out;
+}
+export const winnerOf = (m: Match[]) => m[m.length - 1].won;
+/** The fight that waits for the player, if there is one. */
+export const nextOf = (m: Match[]) => m.find(x => x.won === null && (x.a === -1 || x.b === -1) && x.a !== -9 && x.b !== -9);
+/** The player never came: whoever waited goes on. */
+export const settled = (clan: ClanId, week: string, seats: Seat[], mine: string) => cup(clan, week, seats, mine.includes('l') ? mine : mine + 'l');
+/** What a won round pays in Laurels, and the title. */
+export const CUP_PAY = [10, 15, 25, 50];
+
+/** Eight different heroes, one to lead each commander's five: the face they are known by. */
+export function leads<T>(clan: ClanId, all: T[]): T[] { const r = roll(`${clan}-leads`), l: T[] = []; for (let k = 0; l.length < Math.min(8, all.length) && k < 400; k++) { const h = all[Math.floor(r() * all.length)]; if (!l.includes(h)) l.push(h); } return l; }
+/** Five fighters of a commander: sturdy ones in front, no trade more than twice, the lead the strongest. */
+export function squadOf<T extends { id: string; cls: HeroClass }>(seed: string, all: T[], n: number, order: (c: HeroClass) => number, lead?: T): { h: T; w: number }[] {
+  const r = roll(seed), l: T[] = lead ? [lead] : [];
+  for (let k = 0; l.length < n && k < 400; k++) { const h = all[Math.floor(r() * all.length)]; if (!l.includes(h) && l.filter(x => x.cls === h.cls).length < 2) l.push(h); }
+  l.sort((a, b) => order(a.cls) - order(b.cls)); const w = l.map(h => h === lead ? 1.25 : 0.85 + r() * 0.3), sum = w.reduce((a, b) => a + b, 0); return l.map((h, i) => ({ h, w: w[i] / sum }));
+}

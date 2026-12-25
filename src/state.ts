@@ -22,6 +22,7 @@ export interface State extends EconState {
   /** v52: heroes gone for good, and how many of them carried a pool number, by the rarity they were drawn at */ ash?: { n: number; nums: number[] };
   /** v53 (ledger.ts): the guild's own key and what the devnet record said */ seal?: { x: string; y: string; d: string }; rec?: import('./ledger').Rec;
   /** v53 (calling.ts): heroes called since then, and who answered and was not taken in yet */ called?: number; /** v57: Hero chests opened since a chest brings one hero */ called57?: number; call?: { c?: { id: string; t: Tier; ns: number[] } };
+  /** v60 (clanhall60.ts) */ clan?: import('./clanhall60').ClanState;
   /** v55 (arena55.ts): won only in the arena */ laurels?: number; /** arena seals by hero id, +1 power each */ seals?: Record<string, number>; /** today's fights and the arena shop */ ar?: import('./arena55').ArenaState;
   /** v53 (muster.ts) */ muster?: import('./muster').MusterSave;
   /** v53 (posts.ts): who keeps which building, and since when */ posts?: Partial<Record<BId, { h: string; at: number }>>;

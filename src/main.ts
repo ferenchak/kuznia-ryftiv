@@ -42,6 +42,7 @@ import { rollSheet } from './holder';
 import { flameReady, openPyre } from './pyre';
 import { chestWeight, isLegend, LEGENDS, REST } from './legends';
 import { skillLine } from './skillview';
+import { clanRun, workOn } from './clanhall60';
 import { held as heldFor, ladderHTML } from './endless';
 import { depthAt } from './survival60';
 import { melt, meltBtn, meltFor, meltHTML, meltText } from './refine';
@@ -1347,7 +1348,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
     hero: runHero(h),
     twist,
     short: tutorial || surv ? 1 : teamShort(runDepth, heroPower(h)),
-    endless: surv, goldMul: (surv ? 1 : payMul(depth)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * works('beacon')) * pay, oreMul: pay, depth: mode === 'deep' ? deepDepth() : depth, floorName: surv ? 'Survival' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
+    endless: surv, goldMul: (surv ? 1 : payMul(depth)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * works('beacon')) * (workOn('road') ? 1.1 : 1) * pay, oreMul: pay, depth: mode === 'deep' ? deepDepth() : depth, floorName: surv ? 'Survival' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
     town: { spiritHeal: 0.04 * works('shrine'), revive: works('shrine') >= 3 ? 0.2 + 0.02 * works('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 0, keysLeft: 1 - hs.keys, enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), deep: mode === 'deep', heroModel: heroModel(h),
     floorArt: worldArt(depth), hall: hallAt(depth), chestModel: '/models/chest/rift-chest.glb',
   });
@@ -1435,7 +1436,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     const raw = Math.round(r.bankGold !== undefined ? BANK_RATE * r.bankGold : (0.05 * r.kills + 0.25 * sec) * mult * goldt);
     gold = Math.round(raw * (1 + relicGoldPct() / 100));
     // v16: 1.25 dust a room (2.5 on the 10-room tutorial), so a 50-room floor pays about 2.5 times an old floor.
-    dust = Math.round((delve ? r.kills / 25 + (tutorial || !deep ? 2.5 : 1.25) * reached : r.kills / 80 + 5 * held) * slowDust(delve ? mult : payMul(depth)) * pay * (1 + 0.06 * talent('dust') + relicDustPct() / 100) * dustMul);
+    dust = Math.round((delve ? r.kills / 25 + (tutorial || !deep ? 2.5 : 1.25) * reached : r.kills / 80 + 5 * held) * slowDust(delve ? mult : payMul(depth)) * pay * (1 + 0.06 * talent('dust') + relicDustPct() / 100) * (workOn('forge') ? 1.1 : 1) * dustMul);
     if (tutorial) { gold = Math.max(gold, 250); dust = Math.max(dust, 40); }
     const n = tutorial ? Math.max(r.ore, 4) : r.ore;
     for (let i = 0; i < n; i++) {
@@ -1480,6 +1481,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     const place0 = seasonOpen() ? myRank() : 0;
     light = addLight(delve ? { rooms: reached, guardians: r.floorCleared ? 1 : 0 } : { waves: held });
     if (light) seasonLine = seasonNote(place0);
+    { const n = tutorial ? 0 : clanRun(delve ? { rooms: reached, guardian: r.floorCleared } : { minutes: held }); if (n) seasonLine = `${seasonLine ? `${seasonLine} ` : ''}Your clan gets ${n} influence from this run.`; }
     const d = rollDay(); d.done.hold = (d.done.hold ?? 0) + 1;
     if (delve) { d.done.rooms = (d.done.rooms ?? 0) + reached; const kinds = Array.from({ length: reached }, (_, i) => roomKind(i + 1, tutorial, deep)); doTask('elite', kinds.filter(k => k === 'elite').length); doTask('mini', kinds.filter(k => k === 'mini' || k === 'boss').length); }
     else doTask('waves', held);

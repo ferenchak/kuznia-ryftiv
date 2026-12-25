@@ -16,6 +16,7 @@
 //   [squad][squad][squad]
 //   [ Fight ]
 // Money rules live in one table here: what a fight pays, what the shop asks and how often.
+import { bindClan, clanHTML } from './clanhall60';
 import { roleMark, roleOf, rowText } from './roles60';
 import { newDay, WEEK_AHEAD } from './state';
 import { G, type CHero } from './ctx';
@@ -73,14 +74,14 @@ const medals = (a: ArenaState, turn = -1) => `<ul class="ar-medals" aria-hidden=
 const payText = (i: number) => { const p = RANK_PAY[i]; return [p.gold && `<i class="coin"></i>${p.gold}`, p.dust && `<i class="dust"></i>${p.dust}`, p.keys && `<img src="/img/v44/r-key.webp?v=1" alt="Keys">${p.keys}`].filter(Boolean).join(' '); };
 
 // ---------- the place ----------
-let view: 'fights' | 'shop' = 'fights', sel = 1;
+let view: 'fights' | 'clan' | 'shop' = 'fights', sel = 1;
 export function arenaView(): string {
   const a = arenaState(), d = duelState(), rk = rankOf(d.renown), n = G.S.laurels ?? 0;
-  return `<div class="ar55 ${view}">${view === 'shop' ? roomBg('arena') : ''}
-    <header class="ar-head"><h1>Arena</h1>${segHTML('ar', [['fights', 'Fights'], ['shop', 'Shop']], view, 'Fights or shop')}
+  return `<div class="ar55 ${view}">${view === 'fights' ? '' : roomBg('arena')}
+    <header class="ar-head"><h1>Arena</h1>${segHTML('ar', [['fights', 'Fights'], ['clan', 'Clan'], ['shop', 'Shop']], view, 'Fights, clan or shop')}
       <button class="ar-rank" id="ar-rank" aria-haspopup="dialog" aria-label="Your rank: ${rk.name}. See all ranks"><b>${rk.name}</b><span>${rk.to ? `${d.renown} of ${rk.to} renown` : `${d.renown} renown`}</span></button>
       <p class="ar-lau">${laurel(30)}<b>${num(n)}</b> <span>${n === 1 ? 'Laurel' : 'Laurels'}</span></p></header>
-    ${view === 'shop' ? shopHTML(a) : fightsHTML(a)}</div>`;
+    ${view === 'shop' ? shopHTML(a) : view === 'clan' ? clanHTML() : fightsHTML(a)}</div>`;
 }
 /** One hero of a squad: the picture on the ground of their rarity, the power under it. */
 const cardHTML = (h: { cls: CHero['cls']; hid?: string; born?: CHero['born']; id?: string }, name: string, tier: number, pw: number, act: string, label: string) => `<li><button class="ar-c bg59 t${tier}" ${act} style="--tc:${TIER_COLOR[tier]}" aria-label="${label}">${castHTML(h as CHero, 'small', 'ar-cp')}<span>${roleMark(h.cls)}<b>${esc(name)}</b><em>${num(pw)}</em></span></button></li>`;
@@ -180,7 +181,7 @@ function ranksSheet() {
 // ---------- hands ----------
 export function bindArena(app: HTMLElement, dep: ArenaDeps) {
   const q = <T extends HTMLElement = HTMLButtonElement>(s: string) => app.querySelector<T>(s), redraw = (focus = '') => { sfx('tap'); G.render(); if (focus) q(focus)?.focus({ preventScroll: true }); };
-  settle();
+  settle(); bindClan(app);
   app.querySelectorAll<HTMLButtonElement>('[data-seg="ar"]').forEach(b => b.onclick = () => { if (view === b.dataset.v) return; view = b.dataset.v as typeof view; redraw(); scrollTo({ top: 0 }); });
   const on = (s: string, f: () => void) => { const b = q(s); if (b) b.onclick = f; };
   on('#ar-rank', () => { sfx('tap'); ranksSheet(); });
