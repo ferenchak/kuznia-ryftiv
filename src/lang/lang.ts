@@ -59,10 +59,10 @@ async function use(code: string) {
   const letters = { uk: 'Жґ', pl: 'łę', tr: 'ğş' }[code]; if (letters) for (const f of ['500 20px "Exo 2"', '600 20px "Exo 2"', '700 20px "Exo 2"', '700 20px Almendra']) void document.fonts?.load(f, letters);
   paint(); watch();
 }
-/** The language of the last visit; at the first one what the browser asks for, if the game speaks it. */
+/** The language chosen in the settings; English until one is (owner, 2026-12-25). */
 export async function startLang() {
   let c = ''; try { c = new URLSearchParams(location.search).get('lang') ?? localStorage.getItem(KEY) ?? ''; } catch { /* no storage */ }
-  const can = ready().map(l => l[0]); if (!can.includes(c)) c = navigator.languages?.map(l => l.slice(0, 2).toLowerCase()).find(l => can.includes(l)) ?? 'en';
+  if (!ready().some(l => l[0] === c)) c = 'en';
   if (c !== 'en') try { await use(c); } catch { /* the file did not come: English is always there */ }
 }
 /** Chosen in the profile. False when the file could not be loaded; the old language then stays. */

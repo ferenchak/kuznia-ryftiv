@@ -75,7 +75,7 @@ import './v51.css';
 import './v52.css';
 import './v53-crypto.css';
 import { openRecord } from './ledger';
-import { lang, setLang } from './lang/lang';
+import { bindSettings } from './settings59';
 import { offerFirstAge } from './recordsheet';
 import './v53-gamedev.css';
 import './v53-story-heroes.css';
@@ -2096,7 +2096,7 @@ warmNext();
   document.getElementById('guide')?.addEventListener('click', () => { const st = nextStep(); if (st.tab === 'hold') go('rift'); else if (st.ring === 'tasks') tasksSheet(); else if (st.ring === 'gate' && raidsReady()) gateTap(); else if (st.ring) buildingSheet(st.ring as BId); else if (st.text.startsWith('Collect the')) gateTap(); else { if (st.inv) showInventory(); go(st.tab as Tab); if (st.inv) render(); } });
   document.getElementById('mute2')?.addEventListener('click', () => { setMuted(!isMuted()); render(); }); bindSoundSet(app, () => { // only the two buttons change: a redraw would take the slider from under the finger
     const b = document.getElementById('mute2'), m = document.getElementById('mute'); if (b) b.innerHTML = `${svg(ICON.sound, 18)}Sound is on`; if (m) { m.innerHTML = svg(ICON.sound, 18); m.setAttribute('aria-label', 'Sound on'); } });
-  const speech = document.getElementById('lang') as HTMLSelectElement | null; if (speech) speech.onchange = async () => { if (!(await setLang(speech.value))) toast('This language could not be loaded. Try again in a moment.', 'warn'); speech.value = lang(); };
+  bindSettings(app, t => toast(t, 'warn'), render);
   document.getElementById('sc-prev')?.addEventListener('click', () => { showIdx--; sfx('tap'); render(); });
   document.getElementById('sc-next')?.addEventListener('click', () => { showIdx++; sfx('tap'); render(); });
   const gname = document.getElementById('gname') as HTMLInputElement | null;
