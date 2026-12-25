@@ -43,6 +43,7 @@ import { flameReady, openPyre } from './pyre';
 import { chestWeight, isLegend, LEGENDS, REST } from './legends';
 import { skillLine } from './skillview';
 import { clanRun, workOn } from './clanhall60';
+import { readInvite, refresh as askClan, shared as inShared } from './clannet';
 import { held as heldFor, ladderHTML } from './endless';
 import { depthAt } from './survival60';
 import { melt, meltBtn, meltFor, meltHTML, meltText } from './refine';
@@ -105,7 +106,7 @@ import { openPost, postRow, postsInit, works } from './posts';
 import { relicReady, relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
 import { twistOf } from './twists';
 import { type Rival } from './duels';
-import { arenaView, bindArena, lookOn, sealPower, type ArenaDeps } from './arena55';
+import { arenaView, bindArena, lookOn, sealPower, type ArenaDeps, showClan } from './arena55';
 import { addLight, myRank, nextPlace, seasonOpen, seasonResult, seasonStar, winGlass, tributeReady } from './season';
 import { refreshSheet } from './grid';
 
@@ -2159,6 +2160,9 @@ openRecord(); postsInit({ settle: id => { if (id === 'sluice') takeSluice(true);
 const homeTime = () => holdRunning ? [] : dayOver(onExped);
 homeTime(); cutRun(); render(); intro(); offerFirstAge(screenBusy);
 window.setInterval(() => { const l = homeTime(); if (l.length) { toast(`${l.map(h => h.name.split(',')[0]).join(' and ')} went home: the day is over.`); if (!document.querySelector('.modal, .title, .story-play')) render(); } }, 5000);
+// v61: the link of a friend's clan, and how the shared clan stands (its work helps every run)
+if (readInvite()) setTimeout(() => { if (isOpen('arena')) { showClan(); go('arena'); } else toast('Your friend’s invitation is kept. The arena opens after three runs.', 'ok'); }, 1200);
+if (inShared()) setTimeout(() => void askClan(), 2500);
 if (/[?&]howto\b/.test(location.search)) setTimeout(howTo, 900);
 window.setInterval(tick, 250);
 window.setInterval(() => { if ((S.listings ?? []).length && settleSales() && !document.querySelector('.modal, .title, .story-play')) render(); }, 2000);
