@@ -1,6 +1,7 @@
 // v20 Relic Hall: a hundred relics in twenty sets, found in the Rift (guardians every 10 rooms, floor clears), on raids
 // and in Guild chests. Each relic adds power to whoever you take into the Rift; copies raise its level; a full set adds
 // its set bonus; three spare copies of one rarity fuse into one relic of the next. Saved as S.relics[id] = [copies, level].
+import { climb } from './answer69';
 import { G } from './ctx';
 import { TIER, TIER_COLOR } from './data';
 import { sfx } from './sound';
@@ -159,6 +160,6 @@ function openRelic(id: number) {
       ${has && lv < MAX_LV ? `<div class="sh16-act"><button class="btn primary big" data-act="up" ${can ? '' : 'disabled'}>Level up to ${lv + 1}<small>${cost} spare ${cost === 1 ? 'copy' : 'copies'}</small></button></div>` : ''}`;
   }, m => m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => {
     const [, lv] = got(id); if (lv >= MAX_LV || spare(id) < upCost(lv)) return;
-    own()[id][1] = lv + 1; G.save(); sfx('equip'); track('relic_levelled', { lv: lv + 1 }); G.render();
+    own()[id][1] = lv + 1; G.save(); climb(); track('relic_levelled', { lv: lv + 1 }); G.render();
   }));
 }

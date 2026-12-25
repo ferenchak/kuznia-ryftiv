@@ -45,7 +45,7 @@ export interface State extends EconState {
   hold?: { /** the day of the last repeat chest */ again?: string; depth: number; best: Record<number, number>; rooms?: Record<number, number>; ms?: string[]; ms13?: boolean; r50?: boolean; patrol?: number; fails?: number; r8?: Record<number, number>; refund?: string; openRun?: string; cutBack?: string; day: string; gold: number; week: string; hearts: number; keys: number; runs: number; last?: string; c5?: number[]; mode?: 'delve' | 'hold' | 'deep'; deep?: number; r20?: boolean; /** v43 Endless (endless.ts): the best wave ever, this week's best, the week's prizes taken */ /** v60 Survival, in seconds (`wave` is Endless until v59) */ surv?: { best: number; week: string; top: number; got: number[] }; wave?: { best: number; week: string; top: number; got: number[] } };
 }
 // One day of play: a login streak (gift once a day) and three small tasks that pay a Guild key.
-export interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean; /** v51: today's three, by key */ tasks?: string[]; /** the missed day before this one was forgiven */ kept?: boolean }
+export interface Daily { day: string; streak: number; gift: boolean; done: Record<string, number>; paid: boolean; /** v51: today's three, by key */ tasks?: string[]; /** v69: tasks whose own share is taken */ got?: string[]; part?: { gold: number; dust: number }; /** the missed day before this one was forgiven */ kept?: boolean }
 
 // ?slot=<name> keeps a separate save (for test runs and screenshots) without touching the main one.
 export const SLOT = new URLSearchParams(location.search).get('slot')?.replace(/[^a-z0-9-]/gi, '').slice(0, 20);

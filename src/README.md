@@ -183,6 +183,12 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - A finished season waits in `due`; it is paid once (`last`), waits for the server's word of the last Sunday, and goes back into the running season if the clock had only jumped ahead. Late wins of a shared clan count for the week they were won in.
 - `centrehall67.ts`: the third page of the clan (`Your clan | Your guild | The Centre`) and the sheet of the share, which also opens after the week's prize on Town and the map.
 
+## v69: every press answers
+- `answer69.ts`: any button gives a click and a short buzz (`initAnswers`), words rise from what was pressed (`rise`), numbers roll (`roll`), quick repeats sound higher (`climb`), a held button buys on (`holdBuy`). A held press or a held key never spends Minisol; a tap that would, asks twice (`minisolYes`). A button that is off nods and says `data-why`.
+- `levelup69.ts`: one level button (what it brings, what it costs, how far the purse reaches) for the squad, the hero's card and Upgrades.
+- The hero's card has three pages: Power, Skills, Story. The reel comes out only for a Mythic or Legendary step.
+- A gear level always adds at least 1 power (`itemPower`). Each of the day's tasks pays a fifth of the gold and dust at once; what was paid is kept in `Daily.part` and taken off the rest, so the day's total is the same.
+
 ## v68: a faster first battle
 - `warmNext()` in `main.ts`: a player who has not fought yet gets the battle's files first (`warmBattle()`: foes, hall, hero), while the title and the story are read; halls of closed places are not fetched until they open.
 - `forge3d.ts` gives its pictures to the graphics card one a frame, so opening the Forge no longer freezes a slow phone at once.

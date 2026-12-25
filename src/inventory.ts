@@ -8,6 +8,8 @@ import { sfx } from './sound';
 import { SHARD_PIC, shards, weekText } from './keys62';
 import { chipsHTML, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 import { GEAR_GUILDS, openSell } from './market';
+import { climb } from './answer69';
+import { showPower } from './levelup69';
 import { gearCheck, upgradeGear, itemPower, PLUS_MAX } from './upgrades';
 import { chips, cx } from './econ';
 import { armPerk, perkOf } from './perks';
@@ -171,6 +173,6 @@ function openItem(id: string) {
       if (!S.items.some(x => x.id === id) || G.wearerOf(id) || G.listed(id)) return; const el = gearCheck(i as never).el, dust = breakDust(i); S.items = S.items.filter(x => x.id !== id); cx().addMat(el, rk(i.rarity) as never, 1); S.dust = (S.dust ?? 0) + dust; G.save(); sfx('hit'); m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.render();
       G.toast(`${i.name} is broken down: 1 ${RARITY[rk(i.rarity)]} ${ELEMENTS[el].name.toLowerCase()} and ${dust} dust.`); });
     m.querySelector<HTMLButtonElement>('[data-act="merge"]')?.addEventListener('click', () => { const k = mergeGear(i.id); if (!k) return; if (k.id !== id) closeThen(() => openItem(k.id)); G.render(); G.toast(`Merged into ${RARITY[rk(k.rarity)]} ${k.name}.`, 'epic'); });
-    m.querySelector<HTMLButtonElement>('[data-act="equip"]')?.addEventListener('click', () => { const h = G.gearHero(); if (!h || !G.equip(h, i)) return; G.save(); sfx('equip'); G.render(); G.toast(`${h.name.split(',')[0]} takes up ${i.name}.`); });
+    m.querySelector<HTMLButtonElement>('[data-act="equip"]')?.addEventListener('click', () => { const h = G.gearHero(), was = h && G.heroPower(h); if (!h || !G.equip(h, i)) return; G.save(); climb(); G.render(); showPower(h, was!, m.querySelector('.sh16')); G.toast(`${h.name.split(',')[0]} takes up ${i.name}.`); });
   });
 }
