@@ -59,7 +59,7 @@ export function castInto(img: HTMLImageElement, h: Pick<Hero, 'born' | 'hid'>): 
   img.classList.add('casting'); const show = () => img.classList.remove('casting'), t = setTimeout(show, 900); // never an empty place: after a moment the plain figure stands in
   castUrl(src, look).then(url => { if (img.dataset.plain !== src) return; img.src = url; return img.decode().catch(() => {}); }).catch(() => {}).finally(() => { clearTimeout(t); show(); });
 }
-const plain = (h: H & { cls?: Hero['cls'] }, kind: 'big' | 'small' | 'face') => { const id = h.hid ?? (h.cls ? COMMON_HERO[h.cls] : 'bor'); return kind === 'face' ? `/img/v60/h/f-${id}.webp?v=1` : `/img/v60/h/${id}${kind === 'small' ? '-sm' : ''}.webp?v=1`; };
+const plain = (h: H & { cls?: Hero['cls'] }, kind: 'big' | 'small' | 'face') => { const id = h.hid ?? (h.cls ? COMMON_HERO[h.cls] : 'bor'); return kind === 'face' ? `/img/v60/h/f-${id}.webp?v=3` : `/img/v60/h/${id}${kind === 'small' ? '-sm' : ''}.webp?v=3`; };
 /** An <img> of the hero in its own casting. Call paintCasts() on the place it was put into. */
 export function castHTML(h: Hero, kind: 'big' | 'small' | 'face', cls = '', alt = ''): string {
   const src = plain(h, kind), hit = h.born ? done.get(keyOf(src, lookOf(h.born.t, h.born.n))) : undefined, size = kind === 'face' ? ' width="240" height="240"' : '';

@@ -41,7 +41,7 @@ test('a lost claim answer: after a reload the same hero has the number, no secon
 test('another record in its place, or a call it never knew: the paid chest opens again for free', async t => {
   const w = await world(t); let g = await begin(); g.T.S.hchest = 1; const a = await g.C.askHero(); assert.equal(a.paid, 'gift'); assert.equal(g.T.S.hchest, 0);
   w.fresh(); g = await begin(); assert.deepEqual(g.T.S.call, {}); const b = await g.C.askHero(); assert.equal(b.paid, ''); assert.equal(b.call.ns.length, 3); assert.ok(await g.C.takeIn(b.call));
-  g.T.S.hchest = 1; assert.equal(g.C.seatsFree(), 0); assert.equal(await g.C.askHero(), null); assert.equal(g.T.S.hchest, 1); // one seat at Keep 1: a full table asks nobody
+  g.T.S.hchest = 1; assert.equal(g.C.seatsFree(), 0); assert.equal(await g.C.askHero(), null); assert.equal(g.T.S.hchest, 1); // Keep 1: the founder and one more; a full squad asks nobody
   g.T.S.bld = { keep: 3 }; await g.C.askHero(); g.T.S.call.c.id = '999'; const n = g.T.S.called, h = await g.C.takeIn(g.T.S.call.c); assert.ok(h?.born); assert.equal(g.T.S.called, n); assert.equal(g.T.S.call, undefined);
 });
 test('a lost call answer costs nothing and brings the same hero', async t => {

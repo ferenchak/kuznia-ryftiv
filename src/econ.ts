@@ -54,7 +54,7 @@ export const fmtClock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1
 /** "24 min", "1 h 5 min", "40 s". */
 export const fmtLeft = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)}\u00a0h${s % 3600 >= 60 ? ` ${Math.floor(s % 3600 / 60)}\u00a0min` : ''}` : s >= 60 ? `${Math.ceil(s / 60)}\u00a0min` : `${s}\u00a0s`; };
 
-export interface Reward { gold?: number; dust?: number; energy?: number; glass?: number; key?: number; ore?: number }
+export interface Reward { gold?: number; dust?: number; energy?: number; glass?: number; /** key shards */ key?: number; ore?: number }
 /** One row of cost or reward chips. `have` marks a cost the player cannot pay yet. */
 export function chips(r: Reward, have?: Partial<Record<keyof Reward, number>>) {
   const one = (k: keyof Reward, ic: string, label: string) => {
@@ -62,7 +62,7 @@ export function chips(r: Reward, have?: Partial<Record<keyof Reward, number>>) {
     const short = have && (have[k] ?? 0) < n;
     return `<span class="ec-chip ${short ? 'short' : ''}" aria-label="${n} ${label}${short ? ', not enough' : ''}">${ic}<b>${fmtN(n)}</b></span>`;
   };
-  return `<span class="ec-chips">${one('gold', '<i class="coin"></i>', 'gold')}${one('dust', '<i class="dust"></i>', 'dust')}${one('energy', boltIcon(15), 'energy')}${one('glass', glassIcon(15), 'Minisol')}${one('key', svg('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>', 15), r.key === 1 ? 'Key' : 'Keys')}${one('ore', svg('<path d="M12 3l7 6-7 12-7-12z"/>', 15), 'Rare ore')}</span>`;
+  return `<span class="ec-chips">${one('gold', '<i class="coin"></i>', 'gold')}${one('dust', '<i class="dust"></i>', 'dust')}${one('energy', boltIcon(15), 'energy')}${one('glass', glassIcon(15), 'Minisol')}${one('key', '<img src="/img/v62/shard.webp?v=1" width="18" height="18" alt="">', r.key === 1 ? 'Key shard' : 'Key shards')}${one('ore', svg('<path d="M12 3l7 6-7 12-7-12z"/>', 15), 'Rare ore')}</span>`;
 }
 /** A modal sheet with a close button; Escape closes it. */
 export function sheet(cls: string, title: string, body: string) {

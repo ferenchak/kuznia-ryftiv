@@ -127,7 +127,7 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - Names come from two lists (`names61.ts`): no free text, nothing to moderate. They are not translated.
 
 ## v60: heroes in their own colours
-- 17 heroes still wear their old picture under the new path (alder, fedir, halyna, hnat, iryna, ivo, lada, mykyta, oles, orysia, stepan, svit, taras, vira, vovk, yevka, zina). When theirs are cut, raise `?v=` everywhere it says `v60/h/`.
+- All forty are painted anew (the last 17 came with v62). `cut.py`: `WIPE` takes away a neighbour's light, `CLOSE` closes gaps the key ate into grey steel, `BEAM` draws a lamp's beam anew, `HARD` keeps only what is solid.
 - Roles: `clash5.ts` (`ROLE`, `ROW`) holds the numbers, `roles60.ts` the marks and words. `five()` stands heroes by role until the player orders them by hand (`S.ord5`).
 - Survival (once Endless): `survival60.ts` has the rules by the minute (strength, crowd, guardians), `rift.ts` runs one hall with `nextMinute()` and `surviveTick()`, `endless.ts` the ladder of prizes. The record is `hold.surv`, in seconds.
 - Clan: `clan60.ts` is pure and seeded by clan and week, so every device sees the same eight commanders; `clanhall60.ts` is the page and the save (`S.clan`). Damage is counted in usual strikes of the player's own squad, so the boss fits any strength. A strike pays its base influence as it begins; leaving a cup fight is a loss. `?debug3d&clanday=5.4` shows another day of the week. The eight are run by the game: real players need the count on the server first.
@@ -143,3 +143,10 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - **Rivals** `duels.ts`: three squads led by the game, as many heroes as the player brings.
 - **Pictures** `public/img/v59/` (arena field, five grounds by rarity: `.bg59.t0` to `.t4`), `public/img/v54/pw/` (34 run powers on one stone plate, cutter `art-src/powers59/cut.py`; raise `?v=` when they change).
 - **Words**: the player's own place is a base, the five are Marshals in a squad, a guild is only the shared union. The save key `S.guild` keeps its name.
+
+## v62: key shards, tired Marshals, places by the Keep
+- `keys62.ts`: ten shards make a key, one key opens one Hero chest. Twelve shards a week, two keys at most, the rest becomes 15 dust. Every source gives through `giveShards(n, once)`; `once` is for prizes won a single time, outside the week.
+- `rest62.ts`: a Marshal's first two runs of a day pay in full, two more half, then a tenth. The squad together has two full runs for each Marshal and two for each rest, so swapping heroes brings none. Rest costs dust, twice a day.
+- `five59.ts`: places open at Keep 1, 1, 3, 5, 7. A full squad may still call from three places on, then one goes into the Pyre (`calling.ts`, `tooMany`). Barracks take ore, dust and time.
+- `econ55.ts` `emberCost`: less dust and more ore than before, because gold and ore used to pile up on a full Keep.
+- Numbers: `node art-src/balance/sim.mjs v62 flow` plays sixty days. `tests/econ62.test.mjs` fails when a price in the game differs from the simulation, so change both.

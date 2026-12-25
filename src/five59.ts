@@ -3,10 +3,16 @@
 // Order matters: places 1 and 2 stand in front and take the blows first.
 // This file knows the rules and the save (S.five, S.off5, hero.guard); squad59.ts draws the screen, clash5.ts fights.
 import { G, type CHero } from './ctx';
-import { bOre, type El, type HeroClass, type Rarity } from './data';
+import { S } from './state';
+import { type El, type HeroClass, type Rarity } from './data';
 import { GUARD, inRow, ROLE, type Entry } from './clash5';
 
 export const PLACES = 5, GUARD_MAX = 10;
+/** v62: the Keep levels that open the five places. */
+export const PLACE_AT = [1, 1, 3, 5, 7];
+export const placesOpen = () => PLACE_AT.filter(l => (S.bld?.keep ?? 1) >= l).length;
+/** A base from before v57 keeps heroes who take no place of the five: each of them may stand in the squad beside the open places. */
+export const room = (all: CHero[] = G.S.heroes.filter(fit)) => Math.min(PLACES, placesOpen() + all.filter(h => h.old57).length);
 /** Power each level of a barracks adds to its Marshal. */
 export const GUARD_POWER = 2;
 const fit = (h: CHero) => !h.hire && !G.listed(h.id);
@@ -15,9 +21,9 @@ const save5 = () => G.S as typeof G.S & { five?: string[]; off5?: string[]; /** 
 /** The Marshals in their order, one to five. A free place is taken by the strongest hero who was not sent off by hand. */
 export function five(): CHero[] {
   const S = save5(), all = S.heroes.filter(fit), ids = new Set(all.map(h => h.id));
-  const seen = new Set<string>(), now = (Array.isArray(S.five) ? S.five : []).filter(id => ids.has(id) && !seen.has(id) && !!seen.add(id)).slice(0, PLACES), off = [...new Set(Array.isArray(S.off5) ? S.off5 : [])].filter(id => ids.has(id) && !seen.has(id));
+  const seen = new Set<string>(), now = (Array.isArray(S.five) ? S.five : []).filter(id => ids.has(id) && !seen.has(id) && !!seen.add(id)).slice(0, room(all)), off = [...new Set(Array.isArray(S.off5) ? S.off5 : [])].filter(id => ids.has(id) && !seen.has(id));
   const free = all.filter(h => !now.includes(h.id) && !off.includes(h.id));
-  if (now.length < PLACES && free.length) now.push(...free.map(h => ({ id: h.id, p: G.heroPower(h) })).sort((a, b) => b.p - a.p).slice(0, PLACES - now.length).map(x => x.id));
+  if (now.length < room(all) && free.length) now.push(...free.map(h => ({ id: h.id, p: G.heroPower(h) })).sort((a, b) => b.p - a.p).slice(0, room(all) - now.length).map(x => x.id));
   // the squad is never empty: when the last Marshal is gone, the strongest of those sent off comes back
   if (!now.length && off.length) { const id = all.reduce((a, b) => G.heroPower(b) > G.heroPower(a) ? b : a).id; now.push(id); off.splice(off.indexOf(id), 1); }
   let l = now.map(id => all.find(h => h.id === id)!); if (!S.ord5) l = byRole(l); // until the player orders them, they stand by role
@@ -26,7 +32,7 @@ export function five(): CHero[] {
 export const isMarshal = (id: string) => five().some(h => h.id === id);
 /** Puts a hero into a place. Someone already in the squad changes places; anyone else takes over from who stood there. */
 export function place(id: string, at: number): boolean {
-  const l = five().map(h => h.id), h = G.S.heroes.find(x => x.id === id), S = save5(); if (!h || !fit(h) || at < 0 || at >= PLACES) return false;
+  const l = five().map(h => h.id), h = G.S.heroes.find(x => x.id === id), S = save5(); if (!h || !fit(h) || at < 0 || at >= room(S.heroes.filter(fit))) return false;
   const was = l.indexOf(id); if (was === at) return false;
   if (was >= 0) { if (at >= l.length) return false; [l[was], l[at]] = [l[at], l[was]]; }
   else if (at < l.length) { S.off5!.push(l[at]); l[at] = id; } else l.push(id);
@@ -53,30 +59,45 @@ export const TROOPS: Record<HeroClass, Troop> = {
   medic: { name: 'Lamp Bearers', does: 'Every 4 seconds the worst hurt Marshal gets {n}% health back.', step: GUARD.medic * 100, ore: 'ash' },
   scout: { name: 'Dusk Runners', does: 'This Marshal strikes {n}% faster.', step: GUARD.scout * 100, ore: 'thread' },
 };
-export const guardLevel = (h: { guard?: number }) => Math.max(0, Math.min(GUARD_MAX, Math.floor(Number(h.guard) || 0)));
+type Men = { guard?: number; guard59?: number; drill?: { ends: number; ms: number } };
+/** v62: the level counts from the moment its training is over; nothing has to be collected. */
+export const drilling = (h: Men) => { const j = h.drill; return j && Number.isFinite(j.ends) && j.ends > Date.now() ? j : null; };
+const drilled = (h: Men) => !!h.drill && !drilling(h);
+export const guardLevel = (h: Men) => Math.max(0, Math.min(GUARD_MAX, Math.floor(Number(h.guard) || 0) + +drilled(h)));
 /** Grades of what the soldiers do: from the first level, from the fifth and from the tenth. */
 export const GRADES = [1, 5, 10];
-export const grade = (h: { guard?: number }) => GRADES.filter(l => guardLevel(h) >= l).length;
-export const guardPower = (h: { guard?: number }) => guardLevel(h) * GUARD_POWER;
+export const grade = (h: Men) => GRADES.filter(l => guardLevel(h) >= l).length;
+export const guardPower = (h: Men) => guardLevel(h) * GUARD_POWER;
 export const doesText = (cls: HeroClass, g: number) => TROOPS[cls].does.replace('{n}', String(Math.round(TROOPS[cls].step * Math.max(1, g))));
 /** How far the Hall of Oaths lets a barracks grow. */
 export const guardCap = () => Math.min(GUARD_MAX, Math.max(1, G.bl('hall')));
 export interface GuardCost { gold: number; dust: number; ore: [Rarity, number] | null }
-export const guardCost = (next: number): GuardCost => ({ gold: 60 * next * next, dust: 8 * next, ore: next < 2 ? null : bOre(next) });
+/** v62: the barracks are where ore and dust go. Every number here is copied into art-src/balance/sim.mjs. */
+const MEN_ORE: ([Rarity, number] | null)[] = [null, [0, 4], [0, 8], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6]], MEN_MIN = [1, 5, 15, 30, 60, 90, 150, 210, 300, 420];
+export const guardCost = (next: number): GuardCost => ({ gold: 40 * next * next, dust: 20 * next + 8 * next * next, ore: MEN_ORE[next - 1] ?? null });
+export const guardMs = (next: number) => (MEN_MIN[next - 1] ?? 0) * 60_000;
 /** Ore of this rarity or a better one, the rule of every building in the game; the plainest is spent first. */
 const ores = (el: El, r: Rarity) => ([0, 1, 2, 3] as Rarity[]).filter(x => x >= r).map(x => `${el}:${x}`);
 export function guardCheck(h: CHero) {
   const next = guardLevel(h) + 1, cost = guardCost(next), S = G.S, have = cost.ore ? ores(TROOPS[h.cls].ore, cost.ore[0]).reduce((n, k) => n + (S.mats[k] ?? 0), 0) : 0;
-  const why = next > GUARD_MAX ? 'max' : next > guardCap() ? 'hall' : S.gold < cost.gold ? 'gold' : (S.dust ?? 0) < cost.dust ? 'dust' : cost.ore && have < cost.ore[1] ? 'ore' : '';
-  return { next, cost, have, why: why as '' | 'max' | 'hall' | 'gold' | 'dust' | 'ore' };
+  const why = drilling(h) ? 'busy' : next > GUARD_MAX ? 'max' : next > guardCap() ? 'hall' : S.gold < cost.gold ? 'gold' : (S.dust ?? 0) < cost.dust ? 'dust' : cost.ore && have < cost.ore[1] ? 'ore' : '';
+  return { next, cost, have, why: why as '' | 'busy' | 'max' | 'hall' | 'gold' | 'dust' | 'ore' };
 }
 /** Half of the gold and dust a barracks took: what is left of it when its Marshal burns. */
-export const guardBack = (h: { guard?: number }) => { let gold = 0, dust = 0; for (let l = 1; l <= guardLevel(h); l++) { const c = guardCost(l); gold += c.gold / 2; dust += c.dust / 2; } return { gold, dust }; };
-/** Builds or raises the barracks of a Marshal. */
+export const guardBack = (h: Men) => { let gold = 0, dust = 0; for (let l = 1; l <= guardLevel(h) + +!!drilling(h); l++) { const c = l <= (h.guard59 ?? 0) ? { gold: 60 * l * l, dust: 8 * l } : guardCost(l); gold += c.gold / 2; dust += c.dust / 2; } return { gold, dust }; };
+/** Pays for the next level and starts its training. */
 export function raiseGuard(h: CHero): boolean {
   const c = guardCheck(h), S = G.S; if (c.why || !isMarshal(h.id)) return false;
   S.gold -= c.cost.gold; S.dust = (S.dust ?? 0) - c.cost.dust; if (c.cost.ore) { let n = c.cost.ore[1]; for (const k of ores(TROOPS[h.cls].ore, c.cost.ore[0])) { const t = Math.min(n, S.mats[k] ?? 0); n -= t; if (t) S.mats[k] -= t; if (!S.mats[k]) delete S.mats[k]; } }
-  h.guard = c.next; G.save(); return true;
+  h.guard = c.next - 1; const ms = guardMs(c.next); h.drill = { ends: Date.now() + ms, ms }; G.save(); return true;
 }
 /** The squad as it walks into the ring. */
 export const entries = (): Entry[] => five().map(h => ({ cls: h.cls, hid: h.hid, name: h.name, power: G.heroPower(h), guard: grade(h) }));
+
+// ---------- a save from before, or one pasted in ----------
+for (const h of S.heroes) {
+  if (!S.flags.men62 && h.guard) h.guard59 = Math.min(GUARD_MAX, Math.floor(Number(h.guard)) || 0);
+  // no training lasts longer than its level takes, whatever the clock of another device said
+  if (h.drill) { const ms = guardMs(Math.min(GUARD_MAX, (Math.floor(Number(h.guard)) || 0) + 1)); if (typeof h.drill !== 'object' || !Number.isFinite(h.drill.ends)) delete h.drill; else h.drill = { ends: Math.min(h.drill.ends, Date.now() + ms), ms }; }
+}
+S.flags.men62 = true;

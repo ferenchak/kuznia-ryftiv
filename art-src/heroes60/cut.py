@@ -15,7 +15,22 @@ KEEP = dict(bila=[[(.727, .355), (.764, .345), (.77, .49), (.751, .56), (.748, .
     [(.846, .385), (.895, .39), (.901, .48), (.919, .52), (.937, .59), (.954, .67), (.935, .795), (.922, .70), (.908, .65), (.899, .69), (.885, .722), (.866, .66), (.86, .60), (.854, .50)]])
 
 # the same for a dull plate inside a figure: left, top, right, bottom in shares of the finished cutout
-FILL = {'wren': [(0.362, 0.191, 0.422, 0.238)], 'tor': [(0.139, 0.378, 0.181, 0.447), (0.821, 0.443, 0.872, 0.503)], 'marta': [(0.455, 0.281, 0.541, 0.328), (0.528, 0.443, 0.639, 0.512)], 'myron': [(0.34, 0.757, 0.408, 0.872), (0.677, 0.786, 0.763, 0.897)]}
+FILL = {'wren': [(0.362, 0.191, 0.422, 0.238)], 'tor': [(0.139, 0.378, 0.181, 0.447), (0.821, 0.443, 0.872, 0.503)], 'marta': [(0.455, 0.281, 0.541, 0.328), (0.528, 0.443, 0.639, 0.512)], 'myron': [(0.34, 0.757, 0.408, 0.872), (0.677, 0.786, 0.763, 0.897)],
+    'zina': [(.475, .57, .565, .835)], 'iryna': [(.65, .165, .80, .228), (.64, .228, .87, .38), (.64, .38, .87, .56), (.44, .32, .475, .375), (.64, .80, .675, .85), (.098, .653, .115, .682), (.082, .672, .10, .692), (.056, .698, .08, .712), (.05, .71, .068, .725)],
+    'stepan': [(.73, .345, .81, .48)], 'vovk': [(.25, .305, .29, .345)], 'orysia': [(.43, .025, .51, .075)], 'ivo': [(.76, .36, .80, .395), (.645, .81, .685, .875)],
+    'vira': []}
+
+# grey steel the key ate from the edge: inside this box small gaps in the figure (up to the size in pixels) are closed with the painting itself
+CLOSE = {'vira': [(.40, .55, .60, 1, 37)], 'iryna': [(.70, .08, .93, .64, 61)]}
+
+# a lamp's beam cut by the frame: the painted one is taken off inside the shape and a clean soft one is drawn: lamp x, y, reach and half width at the end, in heights
+BEAM = {'mykyta': ([(.711, 0), (1, 0), (1, .21), (.745, .21), (.737, .143), (.72, .124), (.711, .112)], (.695, .07, .31, .105))}
+
+# a neighbour's light behind a sharp edge: inside the box only what is nearly solid stays
+HARD = {'oles': [(0, .22, .19, .42)]}
+
+# a neighbour's light or a cut beam: inside these shapes the picture fades from left to right between two strengths
+WIPE = {'oles': [(0, .22, .088, .42, 0, 0)]}
 
 def surface(im):
     H, W = im.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); y = y / H - .5; x = x / W - .5
@@ -64,8 +79,20 @@ if __name__ == '__main__':
         half = int(np.ceil(max(cx - xs.min(), xs.max() + 1 - cx))) + 2; W = half * 2; out = np.zeros((H, W, 4), np.uint8); x0 = int(round(cx)) - half; s0, s1 = max(0, x0), min(a.shape[1], x0 + W); out[:, s0 - x0:s1 - x0] = a[y0:y1, s0:s1]
         for q in FILL.get(name, []):
             b = np.s_[int(q[1] * H):int(q[3] * H), int(q[0] * W):int(q[2] * W)]; out[b][..., :3] = im[y0:y1][b[0], x0 + b[1].start:x0 + b[1].stop]; out[b][..., 3] = 255
+        for q in CLOSE.get(name, []):
+            b = np.s_[int(q[1] * H):int(q[3] * H), int(q[0] * W):int(q[2] * W)]; m = (out[b][..., 3] > 200).astype(np.uint8); p = q[4]; full = cv2.morphologyEx(cv2.copyMakeBorder(m, p, p, p, p, cv2.BORDER_CONSTANT), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (p, p)))[p:-p, p:-p]
+            soft = cv2.GaussianBlur(full.astype(np.float32), (0, 0), 1.0); new = (full > 0) & (m == 0) & (cv2.dilate(cv2.morphologyEx((np.abs(im - surface(im)).max(-1) > 8).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)), np.ones((5, 5), np.uint8))[y0:y1][b[0], x0 + b[1].start:x0 + b[1].stop] > 0); out[b][..., :3][new] = im[y0:y1][b[0], x0 + b[1].start:x0 + b[1].stop][new]; out[b][..., 3] = np.maximum(out[b][..., 3], np.where(new, soft * 255, 0))
+        for q in WIPE.get(name, []):
+            b = np.s_[int(q[1] * H):int(q[3] * H), int(q[0] * W):int(q[2] * W)]; out[b][..., 3] = out[b][..., 3] * np.linspace(q[4], q[5], b[1].stop - b[1].start)
+        for q in HARD.get(name, []):
+            b = np.s_[int(q[1] * H):int(q[3] * H), int(q[0] * W):int(q[2] * W)]; out[b][..., 3] = np.clip((out[b][..., 3].astype(np.float32) - 150) * 255 / 105, 0, 255)
         near = np.minimum.outer(np.arange(H), np.full(W, H)); xx = np.arange(W); used = np.where((out[..., 3] > 8).any(0))[0]; near = np.minimum(near, np.minimum(xx - used.min(), used.max() - xx)[None])
         loose = np.zeros((H, W), bool); loose[:, s0 - x0:s1 - x0] = ~core[y0:y1, s0:s1]; loose &= out[..., 3] < 255; fade = np.clip(near / 60, 0, 1); out[..., 3] = np.where(loose, out[..., 3] * fade, out[..., 3])      # a beam or smoke ends softly, not at the frame
+        if name in BEAM:
+            shape, (lx, ly, reach, half_w) = BEAM[name]; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); dx = (xx - lx * W) / (reach * H); dy = np.abs(yy - ly * H) / H
+            gone = np.zeros((H, W), np.uint8); cv2.fillPoly(gone, [np.int32(np.float32(shape) * [W, H])], 1); out[gone > 0, 3] = 0
+            wide = .035 + (half_w - .035) * np.clip(dx, 0, 1); beam = np.where((dx > 0) & (dx < 1), .62 * (1 - np.clip(dx, 0, 1)) ** 1.6 * np.clip(1 - dy / wide, 0, 1) ** .8, 0) * np.clip(dx * 12, 0, 1) + .5 * np.exp(-((xx - lx * W) ** 2 + (yy - ly * H) ** 2) / (.045 * H) ** 2) * np.clip(dx * 8, 0, 1)
+            a0 = out[..., 3:].astype(np.float32) / 255; g0 = (beam * (1 - a0[..., 0]))[..., None]; al = a0 + g0; out = np.dstack([(out[..., :3] * a0 + np.float32([255, 208, 134]) * g0) / np.maximum(al, .004), al * 255]).clip(0, 255).astype(np.uint8)
         i = Image.fromarray(out); k = min(1, 1180 / H); i = i.resize((round(W * k), round(H * k)), Image.LANCZOS) if k < 1 else i; i.save(f'{dst}/{name}.webp', quality=88, alpha_quality=92, method=5)
         b = i.crop(i.getbbox()); fw = max(b.width, round(b.height * .75)); t = Image.new('RGBA', (fw, b.height)); t.paste(b, ((fw - b.width) // 2, 0)); t.resize((round(fw * 560 / b.height), 560), Image.LANCZOS).save(f'{dst}/{name}-sm.webp', quality=84, alpha_quality=90, method=5)
         print(name, i.size, H, os.path.getsize(f'{dst}/{name}.webp') // 1024, 'K')

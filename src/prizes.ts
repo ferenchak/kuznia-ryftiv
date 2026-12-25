@@ -10,16 +10,15 @@ interface Deps { weapon(r: Rarity, cls: string): EItem; addItem(i: EItem): void;
 let d: Deps; export const prizeInit = (x: Deps) => { d = x; };
 const ore = (id: string, r: Rarity, n: number) => { const els = RIFTS.find(x => x.id === id)!.els; for (let i = 0; i < n; i++) cx().addMat(els[i % els.length] as El, r); };
 const relic = (luck: number) => grantRelics([rollRelic(luck)]).map(r => `the relic ${r.name}`);
-const key = () => { const S = cx().S(); S.bkeys = (S.bkeys ?? 0) + 1; return 'a key'; };
 const dust = (n: number) => { const S = cx().S(); S.dust = (S.dust ?? 0) + n; return `${n} dust`; };
 const glass = (n: number) => { const S = cx().S(); S.glass = (S.glass ?? 0) + n; return `${n} Minisol`; };
 export const PRIZES: Record<string, Prize> = {
   rust: { what: 'A relic and 40 dust', pic: 'v44/r-dust', give: () => [...relic(2), dust(40)] },
   prism: { what: '3 Rare ore and 60 dust', pic: 'v44/r-ore', give: () => { ore('prism', 1, 3); return ['3 Rare ore', dust(60)]; } },
-  bell: { what: 'A key and a relic', pic: 'v44/r-key', give: () => [key(), ...relic(4)] },
+  bell: { what: 'A relic and 90 dust', pic: 'v44/r-dust', give: () => [...relic(4), dust(90)] },
   hollow: { what: 'A Gear chest and 3 Mythic ore', pic: 'v44/chest-gear-s', give: () => { d.gearChest(); ore('hollow', 2, 3); return ['a Gear chest', '3 Mythic ore']; } },
-  spire: { what: 'A key, 3 Mythic ore and 3 Minisol', pic: 'v44/r-minisol', give: () => { ore('spire', 2, 3); return [key(), '3 Mythic ore', glass(3)]; } },
-  crack: { what: 'A Mythic weapon, a key and 8 Minisol', pic: 'v37/pw-blade', give: hs => { const w = d.weapon(2, hs[0]?.cls ?? 'warden'); d.addItem(w); return [w.name, key(), glass(8)]; } },
+  spire: { what: '4 Mythic ore and 4 Minisol', pic: 'v44/r-minisol', give: () => { ore('spire', 2, 4); return ['4 Mythic ore', glass(4)]; } },
+  crack: { what: 'A Mythic weapon, 120 dust and 8 Minisol', pic: 'v37/pw-blade', give: hs => { const w = d.weapon(2, hs[0]?.cls ?? 'warden'); d.addItem(w); return [w.name, dust(120), glass(8)]; } },
 };
 const flag = (id: string) => `sealed-${id}`; // the name it had as a sealed way: one taken today stays taken
 export const prizeTaken = (id: string) => sameDay(cx().S().flags, flag(id));

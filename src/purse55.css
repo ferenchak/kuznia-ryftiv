@@ -22,10 +22,6 @@
 .pu-bar { height: 12px; border-radius: 6px; background: #0b0d14; border: 1px solid #343c4b; overflow: hidden; }
 .pu-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff9a3c, #ffc247); }
 .pu-bar.vio i { background: linear-gradient(90deg, #7c4ddb, #b48cff); }
-.pu-runs { display: flex; align-items: flex-end; gap: 4px; height: 24px; }
-.pu-runs i { flex: 1; border-radius: 3px; background: linear-gradient(#ffd98a, #ff9a3c); }
-.pu-runs .full { height: 24px; } .pu-runs .half { height: 12px; }
-.pu-runs .out { background: #262d3a; }
 .pu-two { display: grid; gap: 14px; }
 .pu-two h3 { margin: 0 0 4px; font: 700 16px/1.3 var(--ui); color: var(--bone); }
 .pu-two ul { list-style: none; margin: 0; padding: 0; }

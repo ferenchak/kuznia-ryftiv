@@ -50,7 +50,7 @@ export function profileView(lead?: Hero) {
         <div class="id-name"><label class="rename"><span class="sr">Base name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
           <p class="id-lv">Base level ${level()}<span>${(S.xp ?? 0).toLocaleString('en')} XP</span></p><div class="xpbar"><i style="width:${levelProgress() * 100}%"></i></div></div>
         <span class="crest-big" style="--cc:${CREST_COL[crest()[1]]}">${svg(CRESTS[crest()[0]], 30)}</span></div>
-      <p class="muted">Each base level brings a gift and a key. Squad power is the sum of your five Marshals.</p>
+      <p class="muted">Each base level brings a gift and a key shard. Squad power is the sum of your five Marshals.</p>
       <h3>Portrait</h3>
       <div class="ava-grid heroes">${[...new Map([...S.heroes].sort((a, b) => +(S.avatar === 'h:' + a.id) - +(S.avatar === 'h:' + b.id)).map(h => [h.hid ?? h.cls, h])).values()].map(h => `<button class="ava-pick t${h.rarity} ${S.avatar === 'h:' + h.id ? 'on' : ''}" data-ava="h:${h.id}" aria-label="${h.name}" aria-pressed="${S.avatar === 'h:' + h.id}">${heroFace(h)}</button>`).join('')}</div>
       <h3>Frame</h3>

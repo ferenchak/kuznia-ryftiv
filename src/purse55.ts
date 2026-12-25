@@ -6,10 +6,15 @@ import { cx, fmtN, resIcon, sheet } from './econ';
 import { energy, energyCap, energyPill, nextPoint, RUN_COST } from './energy';
 import { fmtLeft } from './econ';
 import { S } from './state';
-import { CROWN_GLASS, EMBER_AT, oreCount, oreFor, STOKE, raidLine, raidPay, raidsToday, runLine, RUNS_FULL, RUNS_HALF, runsToday, stokesLeft } from './econ55';
+import { CROWN_GLASS, EMBER_AT, oreCount, oreFor, STOKE, raidLine, raidPay, raidsToday, stokesLeft } from './econ55';
 import { exchangeSheet, exCost, exLeft, exOpen, EX_KEEP } from './exchange55';
 import { stockLeft, WEEK_STOCK } from './season';
-import { heroKeys } from './calling';
+import { KEY_SHARDS, keysHeld, SHARD_DUST, SHARD_PIC, shardRow, shards, shardsText, weekLeft, weekText } from './keys62';
+import { restCost, restMarks, restsLeft, squadLine } from './rest62';
+import { five } from './five59';
+import { musterOpen, musterSheet } from './muster';
+import { faceImg } from './avatars';
+import { TIER_COLOR } from './data';
 import { crownWaits } from './flames';
 import { sfx } from './sound';
 import { track } from './analytics';
@@ -17,7 +22,7 @@ import type { BId } from './data';
 
 export type Res = 'energy' | 'gold' | 'dust' | 'ore' | 'key' | 'laurels' | 'minisol';
 export interface PurseDeps {
-  go(tab: string): void; open(tab: never): boolean; has(tab: string): boolean; run(): void; raids(): void; build(id: BId): void; pyre(): void; talents(): void; steps(): void; gear(): void;
+  go(tab: string): void; open(tab: never): boolean; has(tab: string): boolean; run(): void; clan(): void; raids(): void; build(id: BId): void; pyre(): void; talents(): void; steps(): void; gear(): void;
   energy(): void; packs(): void; gifts(): void; tasks(): void; wells(): number; /** a building that can use something now */ next(): BId;
   /** the player has met this: raids, town, tasks, gift */ met(k: string): boolean; /** the building to raise now */ build1(): { id: BId; name: string; level: number } | undefined; /** the leader, when a level can be paid */ train(): string | undefined; call(): boolean;
 }
@@ -31,7 +36,7 @@ const FOR: Record<Res, string> = {
   gold: 'Pays for buildings, hero levels and hiring.',
   dust: 'Pays for hero levels, talents and buildings.',
   ore: 'Makes gear in the Forge and builds the higher levels.',
-  key: 'Open chests in the Temple.',
+  key: 'Ten shards make a key, and a key opens a Hero chest.',
   laurels: 'Won in the arena. Pay in the arena shop.',
   minisol: 'Pays for the rarest things and finishes buildings at once.',
 };
@@ -42,7 +47,7 @@ function known(r: Res) {
   const runs = S.hold?.runs ?? 0;
   if (r === 'laurels') return D.has('arena') && (isOpen('arena') || have(r) > 0);
   if (!S.flags.gate) return true;
-  return r === 'energy' || r === 'gold' ? runs > 0 : r === 'dust' ? isOpen('squad') || (S.bld?.keep ?? 1) > 1 : r === 'ore' ? isOpen('forge') : r === 'key' ? isOpen('chests') && (have(r) > 0 || (S.called ?? 0) > 0) : have(r) > 0 && ((S.hold?.depth ?? 1) > 1 || (S.bld?.keep ?? 1) > 1);
+  return r === 'energy' || r === 'gold' ? runs > 0 : r === 'dust' ? isOpen('squad') || (S.bld?.keep ?? 1) > 1 : r === 'ore' ? isOpen('forge') : r === 'key' ? isOpen('chests') && (have(r) > 0 || shards() > 0 || (S.called ?? 0) > 0) : have(r) > 0 && ((S.hold?.depth ?? 1) > 1 || (S.bld?.keep ?? 1) > 1);
 }
 const pic = (r: Res, s: number, cls = '') => resIcon(r === 'laurels' ? 'laurel' : r, s, cls);
 
@@ -50,7 +55,7 @@ const pic = (r: Res, s: number, cls = '') => resIcon(r === 'laurels' ? 'laurel' 
     `shown` is the gold still on screen while it counts up. */
 export function purseHTML(shown = S.gold) {
   return ALL.filter(known).map(r => r === 'energy' ? energyPill()
-    : `<button class="rz" data-info="${r}" aria-label="${have(r).toLocaleString('en')} ${have(r) === 1 && ONE[r] || NAME[r]}">${pic(r, 24)}<b${r === 'gold' ? ' id="gold"' : ''}>${fmtN(r === 'gold' ? shown : have(r))}</b></button>`).join('');
+    : r === 'key' && !keysHeld() ? `<button class="rz" data-info="key" aria-label="No key yet, ${shardsText()}"><img class="sh62-ic" src="${SHARD_PIC}" alt="" width="24" height="24"><b>${shards()}/${KEY_SHARDS}</b></button>` : `<button class="rz" data-info="${r}" aria-label="${have(r).toLocaleString('en')} ${have(r) === 1 && ONE[r] || NAME[r]}">${pic(r, 24)}<b${r === 'gold' ? ' id="gold"' : ''}>${fmtN(r === 'gold' ? shown : have(r))}</b></button>`).join('');
 }
 export function bindPurse(app: ParentNode) {
   app.querySelectorAll<HTMLButtonElement>('.res .rz').forEach(c => c.onclick = () => openPurse((c.dataset.info ?? 'energy') as Res));
@@ -60,13 +65,13 @@ interface Way { a: string; b: string; go?: string; run?: () => void }
 const upTo = (x: (Way | false)[]) => x.filter((w): w is Way => !!w);
 function from(r: Res): Way[] {
   const run: Way = { a: 'Runs in the Rift', b: r === 'ore' ? 'Elites, guardians and hidden rooms drop it' : 'Every room you clear', go: 'Go', run: D.run }, raid = D.met('raids') && { a: 'Raids', b: 'Your heroes go alone', go: 'Send', run: D.raids };
-  const tasks = D.met('tasks') ? { a: 'Daily tasks', b: r === 'key' ? 'One key a day for all three' : 'All three together', go: 'See', run: D.tasks } : false;
+  const tasks = D.met('tasks') ? { a: 'Daily tasks', b: r === 'key' ? 'One shard a day for all three' : 'All three together', go: 'See', run: D.tasks } : false;
   switch (r) {
     case 'energy': return upTo([{ a: 'Time', b: nextPoint() ? `The next point in ${fmtLeft(nextPoint())}` : 'It is full, so it waits' }, known('dust') && { a: 'Refill', b: 'With Rift Dust, four times a day', go: 'Refill', run: D.energy }, D.met('gift') && { a: 'Gifts', b: 'The daily gift and the courier', go: 'Open', run: D.gifts }]);
     case 'gold': return upTo([run, raid, (S.bld?.sluice ?? 0) > 0 && { a: 'The Ore Sluice', b: 'Fills while you are away', go: 'See', run: () => D.build('sluice') }, tasks]);
     case 'dust': return upTo([run, raid, D.wells() > 0 && { a: 'Rift Taps', b: 'The wells in your town', go: 'See', run: () => D.go('home') }, tasks]);
     case 'ore': return upTo([run, raid, (S.bld?.sluice ?? 0) > 0 && { a: 'The Ore Sluice', b: 'Fills while you are away', go: 'See', run: () => D.build('sluice') }]);
-    case 'key': return upTo([tasks, { a: 'Base levels', b: 'One with each new level', go: 'Go', run: D.run }, D.has('arena') && isOpen('arena') && { a: 'The arena shop', b: 'Up to four a week, for Laurels', go: 'Go', run: () => D.go('arena') }, D.met('gift') && { a: 'Gifts', b: 'The seventh day of the week', go: 'See', run: D.gifts }]);
+    case 'key': return upTo([tasks, { a: 'Base levels', b: 'One shard with each new level', go: 'Go', run: D.run }, D.has('arena') && isOpen('arena') && { a: 'The arena shop', b: 'Two shards a week, for Laurels', go: 'Go', run: () => D.go('arena') }, D.has('arena') && isOpen('arena') && { a: 'The clan', b: 'Up to three shards a week for the work on the boss', go: 'Go', run: D.clan }, { a: 'Survival and the Deep run', b: 'Up to six shards a week, for long runs', go: 'Go', run: D.run }, musterOpen() && { a: 'The Muster', b: 'One shard for each of its five seats', go: 'See', run: musterSheet }, D.met('gift') && { a: 'Gifts', b: 'Two shards on the seventh day', go: 'See', run: D.gifts }]);
     case 'laurels': return [{ a: 'Arena fights', b: 'Five a day bring Laurels', go: 'Fight', run: () => D.go('arena') }];
     default: return upTo([{ a: 'Trade gold', b: exOpen() ? (exLeft() === 1 ? 'You can take 1 more today' : `You can take ${exLeft()} more today`) : `Opens at Keep level ${EX_KEEP}`, go: exOpen() ? 'Trade' : undefined, run: exchangeSheet },
       { a: 'New floors', b: 'From the chests on the way down', go: 'Go', run: D.run }, isOpen('home') && { a: 'Gifts and the guild season', b: 'A little each day and every Monday', go: 'See', run: D.gifts }, isOpen('market') && { a: 'The Market', b: 'Packs for free devnet SOL', go: 'See', run: D.packs }]);
@@ -76,13 +81,14 @@ function into(r: Res): Way[] {
   const home = D.met('town'), squad = isOpen('squad'), rare = squad && S.heroes.some(h => h.rarity >= 2), keep = S.bld?.keep ?? 0;
   const talents = home && squad && (S.bld?.keep ?? 1) >= 2 && { a: 'Base talents', b: 'Better runs, faster works, cheaper calls', go: 'Learn', run: D.talents }, build = home && { a: 'Buildings', b: 'Each level opens something new', go: 'Build', run: () => D.build(D.next()) };
   const ember = keep >= EMBER_AT && { a: 'The Keep\'s ember', b: 'Burn it here, and every hero grows by 1 power', go: 'Feed', run: () => D.build('keep') };
+  const men = squad && { a: 'The barracks', b: r === 'ore' ? 'Soldiers of your Marshals, from their second level' : 'Soldiers for each of your Marshals', go: 'See', run: () => D.go('squad') };
   switch (r) {
     case 'energy': return [{ a: 'A run', b: `${RUN_COST} energy each time`, go: 'Go', run: D.run }];
     case 'gold': return upTo([build, squad && { a: 'Hero levels', b: 'More power for good', go: 'Train', run: () => D.go('squad') }, talents, isOpen('market') && { a: 'Blades for hire', b: 'Extra hands for a day', go: 'Hire', run: () => D.go('market') }, exOpen() && { a: 'Minisol', b: 'Trade a little gold each day', go: 'Trade', run: exchangeSheet }, ember]);
-    case 'dust': return upTo([squad && { a: 'Hero levels and rarity', b: 'More power for good', go: 'Train', run: () => D.go('squad') }, squad && { a: 'Attack, health and more', b: 'Ten steps each', go: 'Train', run: D.steps }, talents, build, ember]);
-    case 'ore': return upTo([isOpen('forge') && { a: 'New gear', b: 'Two to four ore a piece', go: 'Forge', run: () => D.go('forge') }, squad && S.items.length > 0 && { a: 'Better gear', b: 'Up to +10 on every piece', go: 'Improve', run: D.gear }, home && !!S.builds?.length && { a: 'Stoking the works', b: stokesLeft() ? `Burn ore and a building is done 30 minutes sooner, ${stokesLeft()} left today` : 'Done for today', go: S.builds?.length ? 'Stoke' : undefined, run: () => D.build(D.next()) }, (S.bld?.keep ?? 1) >= 2 && build, ember]);
-    case 'key': return upTo([{ a: 'The Hero chest', b: `The next call takes ${heroKeys()} keys`, go: 'Go', run: () => D.go('chests') }, { a: 'Gear and Resource chests', b: 'One key each', go: 'See', run: () => document.dispatchEvent(new CustomEvent('rf-supply', { detail: 'any' })) }]);
-    case 'laurels': return [{ a: 'The arena shop', b: 'Keys, gear chests, seals and looks', go: 'Go', run: () => D.go('arena') }];
+    case 'dust': return upTo([squad && restsLeft() > 0 && { a: 'Rest for a tired Marshal', b: `${restCost()} dust, and the next two runs pay in full`, go: 'See', run: () => D.go('squad') }, men, squad && { a: 'Hero levels and rarity', b: 'More power for good', go: 'Train', run: () => D.go('squad') }, squad && { a: 'Attack, health and more', b: 'Ten steps each', go: 'Train', run: D.steps }, talents, build, ember]);
+    case 'ore': return upTo([men, isOpen('forge') && { a: 'New gear', b: 'Two to four ore a piece', go: 'Forge', run: () => D.go('forge') }, squad && S.items.length > 0 && { a: 'Better gear', b: 'Up to +10 on every piece', go: 'Improve', run: D.gear }, home && !!S.builds?.length && { a: 'Stoking the works', b: stokesLeft() ? `Burn ore and a building is done 30 minutes sooner, ${stokesLeft()} left today` : 'Done for today', go: S.builds?.length ? 'Stoke' : undefined, run: () => D.build(D.next()) }, (S.bld?.keep ?? 1) >= 2 && build, ember]);
+    case 'key': return upTo([{ a: 'The Hero chest', b: 'One key, one hero', go: 'Go', run: () => D.go('chests') }, { a: 'Shards above 12 a week', b: `Each one becomes ${SHARD_DUST} dust` }]);
+    case 'laurels': return [{ a: 'The arena shop', b: 'Key shards, gear chests, seals and looks', go: 'Go', run: () => D.go('arena') }];
     default: return upTo([rare && { a: 'Burning a Mythic or a Legendary', b: '30 or 100 for the fire they leave', go: 'Pyre', run: D.pyre }, rare && { a: 'The fifth flame', b: '300, once for a hero', go: 'Pyre', run: D.pyre }, isOpen('forge') && { a: 'A Legendary piece', b: '60, with Mythic ore and a good strike', go: 'Forge', run: () => D.go('forge') }, home && { a: 'Finishing a building now', b: '1 for every ten minutes', go: 'Build', run: () => D.build(D.next()) }, squad && { a: 'Training past the Hall', b: 'And the ore a gear upgrade lacks', go: 'Train', run: D.steps }]);
   }
 }
@@ -95,18 +101,18 @@ function lead(r: Res): Way {
     case 'gold': return raise ?? train ?? run;
     case 'dust': return train ?? raise ?? run;
     case 'ore': return oreCount() < 2 ? run : !S.items.length ? { a: 'Make your first gear.', b: '', go: 'Forge', run: () => D.go('forge') } : job && stokesLeft() && oreFor(STOKE.ore) ? { a: 'Burn some, and your building is done 30 minutes sooner.', b: '', go: 'Stoke', run: () => D.build(job.id) } : raise ?? { a: 'Make better gear.', b: '', go: 'Forge', run: () => D.go('forge') };
-    case 'key': return D.call() ? { a: 'A Hero chest can be opened.', b: '', go: 'Open', run: () => D.go('chests') } : D.met('tasks') ? { a: 'Do today\'s three tasks for one more key.', b: '', go: 'See', run: D.tasks } : { a: 'A new base level brings one more key.', b: '', go: 'Go', run: D.run };
+    case 'key': return D.call() ? { a: 'A Hero chest can be opened.', b: '', go: 'Open', run: () => D.go('chests') } : !weekLeft() ? { a: 'This week\'s shards are all found. More come on Monday.', b: '' } : D.met('tasks') ? { a: 'Do today\'s three tasks for one more shard.', b: '', go: 'See', run: D.tasks } : { a: 'A new base level brings one more shard.', b: '', go: 'Go', run: D.run };
     case 'laurels': return { a: 'Win a fight in the arena.', b: '', go: 'Fight', run: () => D.go('arena') };
     default: return S.heroes.some(crownWaits) && have(r) >= CROWN_GLASS ? { a: 'A fifth flame can be lit.', b: '', go: 'Pyre', run: D.pyre } : exOpen() && exLeft() && S.gold >= exCost(1) * 5 ? { a: 'Trade some gold for it today.', b: '', go: 'Trade', run: exchangeSheet } : { a: 'Clear new floors for more, and save it for a rare piece.', b: '', go: 'Go', run: D.run };
   }
 }
-/** Twelve marks for the runs of a day: tall ones pay in full, short ones half. What is spent has gone dark. */
+/** What limits it: the energy, the week, or how fresh each Marshal is. */
 function limit(r: Res) {
   if (r === 'energy') { const n = energy(), cap = energyCap(); return `<div class="pu-lim"><span class="pu-bar" aria-hidden="true"><i style="width:${Math.min(100, n / cap * 100)}%"></i></span><p>${n >= RUN_COST ? (Math.floor(n / RUN_COST) === 1 ? 'Enough for 1 run' : `Enough for ${Math.floor(n / RUN_COST)} runs`) : `Not enough for a run, which takes ${RUN_COST}`}</p></div>`; }
   if (r === 'minisol') return `<div class="pu-lim"><span class="pu-bar vio" aria-hidden="true"><i style="width:${stockLeft() / WEEK_STOCK * 100}%"></i></span><p>${stockLeft()} of ${WEEK_STOCK} left to trade or buy this week</p></div>`;
-  if (r === 'key' || r === 'laurels') return '';
-  const n = runsToday();
-  return `<div class="pu-lim"><span class="pu-runs" aria-hidden="true">${Array.from({ length: RUNS_HALF }, (_, i) => `<i class="${i < RUNS_FULL ? 'full' : 'half'}${i < n ? ' out' : ''}"></i>`).join('')}</span><p>${runLine()}</p>${D.met('raids') && (raidsToday() || raidPay() < 1) ? `<p class="pu-raid">${raidLine()}</p>` : ''}</div>`;
+  if (r === 'laurels') return '';
+  if (r === 'key') return `<div class="pu-lim">${shardRow()}<p>${shardsText()}. ${weekText()}</p></div>`;
+  return `<div class="pu-lim"><div class="pu-sq" aria-hidden="true">${five().map(h => `<span style="--tc:${TIER_COLOR[h.rarity]}">${faceImg(h)}${restMarks(h)}</span>`).join('')}</div><p>${squadLine()}</p>${D.met('raids') && (raidsToday() || raidPay() < 1) ? `<p class="pu-raid">${raidLine()}</p>` : ''}</div>`;
 }
 const list = (id: string, title: string, w: Way[]) => w.length ? `<section class="pu-${id}"><h3>${title}</h3><ul>${w.map((x, i) => `<li><span><b>${x.a}</b><small>${x.b}</small></span>${x.go ? `<button class="btn sm" data-pu="${id}${i}" aria-label="${x.a}. ${x.go}">${x.go}</button>` : ''}</li>`).join('')}</ul></section>` : '';
 

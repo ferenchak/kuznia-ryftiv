@@ -32,7 +32,8 @@ import { sealSVG } from './seal';
 import { bindSeal, bindTen, fullName, hall53, numberHTML, personHTML, tenHTML } from './ten';
 import { flamesOf } from './flames';
 const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Parameters<typeof itemPower>[0]) => x ? itemPower(x) : 0;
-import { heroKeys } from './calling';
+import { payWith } from './calling';
+import { shardsText } from './keys62';
 import { hireSheet } from './hire';
 import { bindSquad, squadHTML } from './squad59';
 import { openPost, postCard, postLine } from './posts';
@@ -232,12 +233,12 @@ function show3d(m: HTMLElement, h: CHero) {
 /** "Dwarf smith", "Elf medic". */
 const kinClass = (hid: string | undefined, cls: string) => { const k = hid && HERO_KIN[hid]; return k ? `${k} ${cls.toLowerCase()}` : cls; };
 function openLocked(hid: string) {
-  const d = HEROES.find(x => x.id === hid); if (!d) return; const gk = Math.min(heroKeys(), G.S.bkeys ?? 0), can = gk >= heroKeys() || G.S.keys > 0 || (G.S.hchest ?? 0) > 0;
+  const d = HEROES.find(x => x.id === hid); if (!d) return; const can = !!payWith();
   sheet('lock', () => `${closeBtn()}<div class="hc16 lk"><div class="hc16-stage lk"><span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'hc16-art', '')}<span class="gt-lock" aria-hidden="true">${G.svg(G.ICON.lock, 18)}</span></div>
     <div class="hc16-info"><h2>${esc(d.name.split(',')[0])}</h2><p class="sh16-facts"><span>Not found yet</span><span>${kinClass(d.id, CLASSES[d.cls].name)}</span></p>
     <p class="sh16-line">${esc(d.line)}</p>${skillLadder({ id: '', hid: d.id, cls: d.cls, name: d.name, rarity: isLegend(d.id) ? 4 : 0, base: 0 }, false)}
-    <p class="sh16-line find">${isLegend(d.id) ? 'One of the seven Legends. They come only out of a Hero chest, as its Legendary draw.' : 'Can come out of any Hero chest.'} ${can ? 'You can open one now.' : `You have ${gk} of ${heroKeys()} keys.`}</p>
-    <div class="hc16-acts"><button class="btn primary" data-act="vault">${can ? 'Go to the Temple' : 'Get keys'}</button></div></div></div>`,
+    <p class="sh16-line find">${isLegend(d.id) ? 'One of the seven Legends. They come only out of a Hero chest, as its Legendary draw.' : 'Can come out of any Hero chest.'} ${can ? 'You can open one now.' : `For the next key you have ${shardsText()}.`}</p>
+    <div class="hc16-acts"><button class="btn primary" data-act="vault">${can ? 'Go to the Temple' : 'Get a key'}</button></div></div></div>`,
     m => { m.querySelector('[data-rarity-why]')?.addEventListener('click', () => rarityPage()); m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (can) G.go('chests'); else setTimeout(keySheet, 220); }); });
 }
 
