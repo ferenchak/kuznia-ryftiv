@@ -23,9 +23,10 @@ export const name5 = (e: { cls: HeroClass; hid?: string }) => (e.hid && POWERS[e
 const FAR = new Set<HeroClass>(['hunter', 'oracle', 'hacker', 'medic']), STEP = 0.1;
 /** v60: a clan's boss stands alone on the right, and big. */
 export interface BossFoe { name: string; pic: string; power: number; max: number; left: number; limit: number }
-const BOSS_SPOT = [24, 88, 1.75];
+const BOSS_SPOT = [24, 88, 2.4];
 /** Where the five places are on the sand, in percent, for the left side: x, y of the feet, and size. */
-const SPOT = [[37, 59, .9], [34, 86, 1], [16, 46, .82], [13, 71, .92], [16, 99, 1.02]];
+/** v81 (owner: they stood too close): a wide square; nobody's picture covers a neighbour, and the two front lines keep a strip of open ground between them. */
+const SPOT = [[35, 60, .92], [32, 86, 1], [13, 48, .84], [10, 72.5, .93], [13, 97.5, 1.04]];
 
 /** v61: a fight of a shared cup, shown again as the server counted it: nobody touches it. */
 export interface Replay { rnd: () => number; /** who stands on the left */ name: string; won: boolean }
