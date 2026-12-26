@@ -167,7 +167,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   const scene = new THREE.Scene();
   let env: THREE.Texture | null = null;
   // Same light rig as scene3d.ts (cool fill, warm forge key from the upper left, rift-teal rim), so models match the arena.
-  scene.add(new THREE.HemisphereLight(0x8a96a8, PAL.slate, 1.3));
+  const sky = new THREE.HemisphereLight(0x8a96a8, PAL.slate, 1.3); scene.add(sky);
   const key = new THREE.DirectionalLight(0xffd2a8, 2.4); key.position.set(-4, 6, 4); scene.add(key);
   const rim = new THREE.DirectionalLight(PAL.tide, 1.6); rim.position.set(3, 3, -5); scene.add(rim);
   if (bright || opt.feet) {
@@ -211,21 +211,39 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   // The held weapon may rise above the head (the oracle's staff, the smith's hammer): its top stays in the frame too.
   let top = body ? body.max.y : 0;
   if (body && armed) { armed.update(0); const wb = new THREE.Box3(); for (const c of pivot.children) if (c !== model) wb.expandByObject(c); if (!wb.isEmpty()) top = Math.max(top, wb.max.y / pivot.scale.x); } // wb is in world units, the body box in the pivot's
-  if (body && hid && OWN[hid]) top = Math.max(top, body.min.y + (body.max.y - body.min.y) * 1.3); // v78: room for a raised weapon, and one size on the card for all of them
+  if (body && hid && OWN[hid]) top = Math.max(top, body.min.y + (body.max.y - body.min.y) * 1.16); // v78: room for a raised weapon, and one size on the card for all of them
   const sphere = (body && !body.isEmpty() ? body.clone().applyMatrix4(pivot.matrixWorld) : new THREE.Box3().setFromObject(pivot)).getBoundingSphere(new THREE.Sphere());
+  // v80: on the showcase the forge key throws real shadows: the weapon's on the armour, the armour's on itself, the figure's on
+  // the floor. Less light from everywhere, so they are not washed out.
+  if (fill && body && !body.isEmpty() && armed) {
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+    key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 3; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.012;
+    const k = pivot.scale.x, h = Math.max(top, body.max.y) * k, w = h * 0.75; key.position.set(-2.6, h * 0.55 + 5.2, 4.4); key.target.position.set(0, h * 0.5, 0); scene.add(key.target);
+    Object.assign(key.shadow.camera, { left: -w, right: w, top: w, bottom: -w, near: 1, far: 14 }); key.shadow.camera.updateProjectionMatrix();
+    const cast = () => pivot.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && !m.userData.fx) { m.castShadow = true; m.receiveShadow = true; } }); cast(); armed.ready.then(cast).catch(() => { /* the class weapon stays */ });
+    key.intensity = 3.9; for (const l of scene.children) { const a = l as THREE.Light; if (a === key || a === rim || !a.isLight) continue; a.intensity *= a === sky || (a as THREE.HemisphereLight).isHemisphereLight || (a as THREE.AmbientLight).isAmbientLight ? 0.5 : 0.62; } scene.environmentIntensity *= 0.85;
+  }
   // The showcase floor: a dark stone disc with a soft contact shadow, the tier ring on it and a rim light in the tier colour.
-  const extra: { dispose(): void }[] = [];
+  const extra: { dispose(): void }[] = [], soles: { bone: THREE.Object3D; blot: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; rest: number }[] = [];
   if (fill && body && !body.isEmpty()) {
     const k = pivot.scale.x, foot = Math.max(body.max.x - body.min.x, body.max.z - body.min.z) * k;
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
     const g = x.createRadialGradient(64, 64, 0, 64, 64, 63);
-    g.addColorStop(0, 'rgba(8,10,16,.85)'); g.addColorStop(0.32, 'rgba(14,17,26,.7)'); g.addColorStop(0.62, 'rgba(38,44,58,.55)'); g.addColorStop(0.9, 'rgba(58,66,82,.25)'); g.addColorStop(1, 'rgba(58,66,82,0)');
+    g.addColorStop(0, 'rgba(92,100,122,.78)'); g.addColorStop(0.45, 'rgba(70,78,98,.66)'); g.addColorStop(0.8, 'rgba(58,66,82,.3)'); // v80: lit stone, so the shadow on it shows
+    g.addColorStop(1, 'rgba(58,66,82,0)');
     x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     const ft = new THREE.CanvasTexture(c); ft.colorSpace = THREE.SRGBColorSpace;
     const fm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, depthWrite: false, toneMapped: false });
     const fg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), floor = new THREE.Mesh(fg, fm);
     floor.scale.setScalar(Math.max(1.4, foot * 2.4)); floor.position.y = 0.002; floor.renderOrder = 1; scene.add(floor);
     extra.push(ft, fm, fg);
+    const sg = new THREE.PlaneGeometry(6, 6).rotateX(-Math.PI / 2), shm = new THREE.ShadowMaterial({ color: 0x04050a, opacity: 0.6, depthWrite: false }), sh = new THREE.Mesh(sg, shm); sh.position.y = 0.004; sh.renderOrder = 1; sh.receiveShadow = true; scene.add(sh); extra.push(sg, shm);
+    // v80: a dark blot under each boot, gone as the boot leaves the floor.
+    const bc = document.createElement('canvas'); bc.width = bc.height = 64; const bx = bc.getContext('2d')!, bg = bx.createRadialGradient(32, 32, 4, 32, 32, 32);
+    bg.addColorStop(0, 'rgba(3,4,8,.95)'); bg.addColorStop(0.5, 'rgba(3,4,8,.6)'); bg.addColorStop(1, 'rgba(3,4,8,0)'); bx.fillStyle = bg; bx.fillRect(0, 0, 64, 64); const bt = new THREE.CanvasTexture(bc); extra.push(bt);
+    model.traverse(o => { if (!(o as THREE.Bone).isBone || !/foot$/i.test(o.name)) return;
+      const geo = new THREE.PlaneGeometry(0.34, 0.46).rotateX(-Math.PI / 2), mat = new THREE.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, toneMapped: false }), blot = new THREE.Mesh(geo, mat);
+      blot.renderOrder = 1; scene.add(blot); extra.push(geo, mat); soles.push({ bone: o, blot, rest: o.getWorldPosition(new THREE.Vector3()).y }); });
     // v18: on the card stage the tier is a thin rim on the dark stone disc (60%), not the run's glowing floor ring.
     if (RING_COL[tier]) { const rr = Math.min(0.62, Math.max(0.42, foot * 0.55)), rg = new THREE.RingGeometry(rr * 0.95, rr, 96).rotateX(-Math.PI / 2);
       const rm = new THREE.MeshBasicMaterial({ color: RING_COL[tier], transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false });
@@ -237,15 +255,31 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   }
   // v18: the stage frames the body tight (about 65% of its height) and keeps that framing for every move, Strike included.
   const wideK = 1.15;
+  let walking = false, cheering = false, wide = 1, need = 1, feetY = -0.9;
+  const held = new THREE.Box3(), at = new THREE.Vector3();
+  /** v80: a cheer lifts the weapon high: the view opens just enough for all of it, the feet stay where they are. */
+  const openUp = (dt: number) => {
+    if (cheering && armed) {
+      held.makeEmpty(); for (const c of pivot.children) if (c !== model && c.visible) held.expandByObject(c);
+      if (!held.isEmpty()) {
+        cam.zoom = 1; cam.updateProjectionMatrix(); feetY = at.set(0, 0, 0).project(cam).y;
+        const ny = at.set((held.min.x + held.max.x) / 2, held.max.y, held.max.z).project(cam).y, nx = Math.max(Math.abs(at.set(held.min.x, held.max.y, held.max.z).project(cam).x), Math.abs(at.set(held.max.x, held.max.y, held.max.z).project(cam).x));
+        need = Math.max(0.6, Math.min(need, ny > feetY ? (0.95 - feetY) / (ny - feetY) : 1, 0.97 / Math.max(0.01, nx)));
+      }
+    } else need = 1;
+    if (wide === 1 && need === 1 && cam.zoom === 1) return;
+    wide = reduced ? need : THREE.MathUtils.damp(wide, need, 9, dt); if (Math.abs(wide - need) < 0.002) wide = need;
+    cam.zoom = wide; cam.updateProjectionMatrix(); cam.projectionMatrix.elements[9] -= feetY * (1 - wide); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  };
   const play = (name: string) => {
-    if (armed && /attack/i.test(name)) { armed.attack(); armed.cheer(false); return; }
-    armed?.cheer(/victory|cheer/i.test(name));
+    if (armed && /attack/i.test(name)) { armed.attack(); armed.cheer(false); cheering = false; return; }
+    cheering = /victory|cheer/i.test(name); armed?.cheer(cheering);
     const c = THREE.AnimationClip.findByName(clips, name); if (!mixer || !c) return;
     const a = mixer.clipAction(c);
     // Strikes and cheers play once and settle back into the idle; idle and run loop.
     if (!/idle|run|walk/i.test(name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
     if (a === curAct) { a.reset().play(); return; }
-    a.reset().play(); if (curAct) curAct.crossFadeTo(a, 0.2, false); curAct = a;
+    a.reset().play(); if (curAct) curAct.crossFadeTo(a, 0.2, false); curAct = a; walking = /run|walk/i.test(name);
   };
   if (mixer && chosen && !reduced) { curAct = mixer.clipAction(chosen); curAct.play(); }
   mixer?.addEventListener('finished', e => { if (e.action === curAct && chosen) play(chosen.name); });
@@ -262,7 +296,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   };
   const resize = () => {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
-    renderer.setSize(w, h, false); cam.aspect = w / h;
+    renderer.setSize(w, h, false); cam.aspect = w / h; cam.zoom = 1;
     if (fill && body && !body.isEmpty()) {
       // The body's height fills `fill` of the stage above the reserved strip; the camera looks level at its middle, so the
       // feet stand on the strip's top edge. Narrow stages fit the turning body's width (its widest radius) instead.
@@ -315,7 +349,9 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
       pivot.rotation.y += (reduced ? 0 : spin) * dt + velocity * dt;
     }
     mixer?.update(dt);
-    armed?.update(dt);
+    armed?.update(dt, undefined, walking);
+    for (const s of soles) { s.bone.getWorldPosition(at); s.blot.position.set(at.x, 0.005, at.z); s.blot.rotation.y = pivot.rotation.y; s.blot.material.opacity = Math.max(0, 1 - Math.max(0, at.y - s.rest) * 5); }
+    openUp(dt);
     renderer.render(scene, cam);
   });
 

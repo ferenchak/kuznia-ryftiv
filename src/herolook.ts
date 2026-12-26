@@ -242,7 +242,7 @@ export async function dressHero(model: THREE.Object3D, root: THREE.Group, hid: s
   // Bind-pose frame: the pivot's scale is taken out, so 1 unit here is half of a body height whatever the stage's size.
   const base = root.matrixWorld.clone().invert(), k = 2 / (root.userData.size ?? 2) * root.scale.x, frame = new THREE.Matrix4().makeScale(k, k, k).multiply(base), un = frame.clone().invert();
   if (L.head) eachSkin(model, s => {
-    const g = s.geometry.clone(), on = dominant(s), I = g.index!, keep: number[] = [], beard = body === 'smith' ? beardOf(s) : null; g.userData = {}; // clone() shares userData, and stow() marks it
+    const g = s.geometry.clone(), on = dominant(s), I = g.index!, keep: number[] = [], beard = body === 'smith' ? beardOf(s) : null; g.userData = { mitten: g.userData.mitten }; // clone() shares userData, and stow() marks it; hands already bent (grip80.ts) stay marked
     for (let i = 0; i < I.count; i += 3) { const a = I.getX(i), b = I.getX(i + 1), d = I.getX(i + 2); if (on[a] + on[b] + on[d] < 2 && !(beard && beard[a] + beard[b] + beard[d] >= 2)) keep.push(a, b, d); }
     g.setIndex(keep); s.geometry = g; s.userData.ownGeo = true;
   });

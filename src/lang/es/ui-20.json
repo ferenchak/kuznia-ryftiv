@@ -185,5 +185,11 @@
  "Devnet shows the token but not how it was made. Look again in a minute.": "Devnet muestra el token, pero no cómo se creó. Vuelve a mirar en un minuto.",
  "Devnet no longer shows how this token was made, so it cannot count. You can make a new one.": "Devnet ya no muestra cómo se creó este token, así que no puede contar. Puedes crear uno nuevo.",
  "Your wallet still waits for an answer about this hero. Finish that first.": "Tu monedero aún espera una respuesta sobre este héroe. Termina eso primero.",
- "Seven trades, five places": "Siete oficios, cinco puestos"
+ "Seven trades, five places": "Siete oficios, cinco puestos",
+ "Carries {0}. Your {1} is another one.": "Lleva {0}. Tu {1} es otro.",
+ "Carries {0}.": "Lleva {0}.",
+ "Rival": "Rival",
+ "{0} {1}, power {2}. {3} {4}, sworn to {5}.": "{0} {1}, poder {2}. {3} {4}, leal a {5}.",
+ "Rival’s": "Rival",
+ "{0}, {1} {2}, {3}, power {4}. Your {5} is another one": "{0}, {1} {2}, {3}, poder {4}. Tu {5} es otro"
 }

@@ -21,7 +21,7 @@ import { midMark } from './marks70';
 import { ring, ringPower } from './five59';
 import { begin, step, type Entry } from './clash5';
 import { battle5 } from './arena59';
-import { apart, type Squad } from './duels';
+import { type Squad } from './duels';
 import { faceImg } from './avatars';
 import { waxSeal } from './rivals';
 import { winGlass, weekOf } from './season';
@@ -109,8 +109,8 @@ export function clanSide(): ClanSide | null { const c = clan(); if (!c) return n
 export const setFighting = (on: boolean) => { fighting = on; };
 const nameOf = (c: ClanState, s: Seat) => s === -1 ? 'You' : CLANS[c.id].people[s];
 
-/** The five heroes of a commander, none of them from your own squad; `lead` is the face the commander is known by. */
-export function fiveFor(id: ClanId, i: number) { const all = HEROES.filter(h => !isLegend(h.id)), lead = leads(id, all)[i], l = squadOf(`${id}-${i}-five`, all, lead), of = apart(l.map(x => x.h), ring()); return { l, of, lead: of[l.findIndex(x => x.h === lead)] }; }
+/** The five heroes of a commander; `lead` is the face the commander is known by. */
+export function fiveFor(id: ClanId, i: number) { const all = HEROES.filter(h => !isLegend(h.id)), lead = leads(id, all)[i], l = squadOf(`${id}-${i}-five`, all, lead), of = l.map(x => x.h); return { l, of, lead: of[l.findIndex(x => x.h === lead)] }; }
 /** The squad of a commander: a set of the clan and the week, as strong as they are. */
 function squadFor(c: ClanState, i: number): Squad {
   const k = commanders(c.id, c.week)[i], total = Math.round(c.pow * k.f), { l, of } = fiveFor(c.id, i);

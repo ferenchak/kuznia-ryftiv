@@ -1,0 +1,24 @@
+<!doctype html><title>grip check</title><style>body{margin:0;background:#2a3044;color:#fff;font:12px sans-serif;display:grid;grid-template-columns:repeat(var(--n,4),1fr)}figure{margin:0;text-align:center}canvas{display:block;width:100%}</style><script type="module">
+// How a hero holds the weapon, large enough to see the fingers (vite dev server): ?ids=lira,bor&m=stand,run,aim,strike&v=front,side,right,left&px=360
+// Views: front, three and side are the whole figure, right and left are close on that hand, hands and top on both. For checking src/weapons3d.ts.
+import * as THREE from 'three'; import { heroActor } from '/src/hero3d.ts'; import { HEROES } from '/src/data.ts'; import { heroUrl } from '/src/herourl.ts';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search), list = (k, d) => (q.get(k) ?? d).split(','), px = +(q.get('px') ?? 360), W = window;
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(px, px * 1.25); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+const env = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture, views = list('v', 'front,side,right,left'); document.body.style.setProperty('--n', q.get('n') ?? views.length);
+for (const id of list('ids', 'lira')) { const d = HEROES.find(h => h.id === id);
+  for (const mode of list('m', 'stand')) {
+    const s = new THREE.Scene(); s.environment = env; s.environmentIntensity = 0.45; s.add(new THREE.HemisphereLight(0xdfe6f2, 0x3a4252, 1.3)); const k = new THREE.DirectionalLight(0xffd2a8, 3); k.position.set(-4, 6, 4); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); Object.assign(k.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1 }); k.shadow.normalBias = 0.02; s.add(k); const f = new THREE.DirectionalLight(0xf2eee8, 1.2); f.position.set(1.5, 2.5, 6); s.add(f);
+    const fl = new THREE.Mesh(new THREE.CircleGeometry(3, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x39415a })); fl.receiveShadow = true; s.add(fl);
+    const a = await heroActor(heroUrl({ hid: d.id, cls: d.cls, rarity: +(q.get('t') ?? 0) }), 2, undefined, { run: q.has('run') }); if (!a) continue; a.model.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); s.add(a.root); await a.ready; await new Promise(e => setTimeout(e, 80));
+    const run = mode === 'run', aim = mode === 'aim' || mode === 'strike' || mode[0] === 's' && +mode.slice(1) > 0; for (let i = 0; i < 16; i++) a.step(0.05, run, 0, false, 1);
+    if (aim) { for (let i = 0; i < ({ aim: 14, strike: 4 }[mode] ?? +mode.slice(1)); i++) a.step(0.05, false, 0, i === 0, 1); }
+    const hand = n => { let h; a.root.updateMatrixWorld(true); a.root.traverse(o => { if (o.isBone && o.name === n) h = o; }); return h.getWorldPosition(new THREE.Vector3()); };
+    if (q.has('ghost')) a.root.traverse(o => { if (o.name === 'glb') o.traverse(m => { if (m.isMesh) { m.material.transparent = true; m.material.opacity = 0.3; } }); }); // see the fingers through the handle
+    for (const v of views) { const c = new THREE.PerspectiveCamera(24, 0.8, 0.1, 50);
+      if (v === 'front' || v === 'side' || v === 'three') { const y = { front: 0, three: 0.7, side: 1.35 }[v]; c.position.set(Math.sin(y) * -6.6, 1.5, Math.cos(y) * 6.6); c.lookAt(0, 1.12, 0); }
+      else if (v === 'hands' || v === 'top') { const h = hand('LeftHand').lerp(hand('RightHand'), 0.5); c.position.set(h.x + (v === 'top' ? 0.2 : 0), h.y + (v === 'top' ? 2 : 0.3), h.z + (v === 'top' ? 1.4 : 2.5)); c.lookAt(h); c.updateProjectionMatrix(); } else { const h = hand(v === 'left' ? 'LeftHand' : 'RightHand'), w = v === 'left' ? 1 : -1; const e = v === 'palm' ? [w * -1.3, 0.1, 1.6] : [w * 1.1, 0.35, 1.7]; c.position.set(h.x + e[0], h.y + e[1], h.z + e[2]); c.lookAt(h); c.fov = 20; c.updateProjectionMatrix(); }
+      r.render(s, c); const g = document.createElement('figure'), im = document.createElement('canvas'); im.width = px; im.height = px * 1.25; im.getContext('2d').drawImage(r.domElement, 0, 0); g.append(im, `${id} ${mode} ${v}`); document.body.append(g); }
+  } }
+document.title = 'READY';
+</script>

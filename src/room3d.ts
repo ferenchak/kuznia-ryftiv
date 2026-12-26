@@ -639,7 +639,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     const skinned: THREE.SkinnedMesh[] = []; actor.root.traverse(c => { const s = c as THREE.SkinnedMesh; if (s.isSkinnedMesh || (c as THREE.Mesh).isMesh) skinned.push(s); });
     const light = (s: THREE.SkinnedMesh) => {
       if (s.userData.fx) return; // a weapon's muzzle flash: no shadow, no x-ray
-      s.castShadow = true; s.receiveShadow = false; s.frustumCulled = false; s.renderOrder = 6;
+      s.castShadow = true; s.receiveShadow = true; s.frustumCulled = false; s.renderOrder = 6;
       for (const m of ([] as THREE.Material[]).concat(s.material)) { const sm2 = m as THREE.MeshStandardMaterial; if (sm2.isMeshStandardMaterial && !glow.some(q => q.m === sm2)) { glow.push({ m: sm2, e: sm2.emissive.clone() }); sm2.envMapIntensity = 0.55;
         // the pair's weapons share the kit's materials: each is patched once
         if (sm2.userData.heroRim) continue; sm2.userData.heroRim = true;

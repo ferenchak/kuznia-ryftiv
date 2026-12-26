@@ -185,5 +185,11 @@
  "Devnet shows the token but not how it was made. Look again in a minute.": "Devnet показує токен, але не те, як його створено. Подивіться ще раз за хвилину.",
  "Devnet no longer shows how this token was made, so it cannot count. You can make a new one.": "Devnet уже не показує, як створено цей токен, тож він не рахується. Можна створити новий.",
  "Your wallet still waits for an answer about this hero. Finish that first.": "Гаманець ще чекає на вашу відповідь щодо цього героя. Спершу завершіть це.",
- "Seven trades, five places": "Сім ремесел, п’ять місць"
+ "Seven trades, five places": "Сім ремесел, п’ять місць",
+ "Carries {0}. Your {1} is another one.": "Озброєння: {0}. Ваш герой на ім’я {1} — інший.",
+ "Carries {0}.": "Озброєння: {0}.",
+ "Rival": "Суперник",
+ "{0} {1}, power {2}. {3} {4}, sworn to {5}.": "{0} {1}, сила {2}. {3} {4}, присяга: {5}.",
+ "Rival’s": "Суперника",
+ "{0}, {1} {2}, {3}, power {4}. Your {5} is another one": "{0}, {1} {2}, {3}, сила {4}. Ваш герой на ім’я {5} — інший"
 }

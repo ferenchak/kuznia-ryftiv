@@ -10,7 +10,7 @@ stub('localStorage', { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kep
 for (const k of ['document', 'matchMedia', 'Audio', 'Image', 'MutationObserver', 'IntersectionObserver', 'ResizeObserver', 'screen', 'history', 'sessionStorage']) stub(k, any());
 stub('window', globalThis); stub('location', { hostname: 'localhost', search: '', hash: '', href: 'http://localhost/', pathname: '/' });
 for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent', 'requestAnimationFrame', 'scrollTo']) stub(k, () => 0);
-const names = { state: '*', five59: '*', duels: '{ rivals, reroll }', ctx: '{ G }' };
+const names = { state: '*', five59: '*', duels: '{ rivals, reroll, rivalArm }', ctx: '{ G }' };
 stub('__noFiles', () => ({}));
 const js = (await build({ stdin: { contents: Object.entries(names).map(([f, w]) => `export ${w} from './${f}';`).join('\n'), resolveDir: src, loader: 'ts' }, bundle: true, format: 'esm', write: false, plugins: [{ name: 'none', setup(b) { b.onResolve({ filter: /^(virtual:|three|@solana|bs58)/ }, a => ({ path: a.path, namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'module.exports = new Proxy({}, { get: () => class {} })' })); } }], loader: { '.css': 'empty' }, define: { 'import.meta.env': '{}', 'import.meta.glob': '__noFiles' }, logLevel: 'error' })).outputFiles[0].text;
 const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`), { S } = m;
@@ -47,9 +47,9 @@ test('a barracks takes gold, dust and ore of that rarity or better, and stops at
   S.gold = 1e6; S.dust = 1e6; const [r, n] = guardCheck(h).cost.ore; assert.equal(guardCheck(h).why, 'ore'); S.mats = { [`iron:${r}`]: n - 1, 'iron:3': 1 }; assert.equal(raiseGuard(h), true); assert.deepEqual(S.mats, {}); const half = guardBack(h); assert.equal(half.gold, 100); done(h); assert.deepEqual(guardBack(h), half);
   S.mats = { 'iron:3': 1e5 }; for (let i = 0; i < 20; i++) { raiseGuard(h); done(h); } assert.equal(guardLevel(h), 10); assert.equal(guardCheck(h).why, 'max'); assert.equal(guardLevel({ guard: 'x' }), 0); assert.equal(guardLevel({ guard: 99 }), 10);
 });
-test('a rival never fields a hero who stands in your squad, and nobody stands there twice', () => {
-  for (const five of [['bor', 'pylyp', 'tor', 'olena', 'nyx'], ['kael', 'zoryana', 'svit', 'alder', 'lira']]) {
-  const us = five.map(hid => ({ hid, power: 50, guard: 1, mark: 0 })), mine = new Set(us.map(e => e.hid));
-  for (let i = 0; i < 60; i++) { G.S.duel = { renown: 5000, best: 5000, wins: 0, losses: 0, streak: 0, day: '', today: 0 }; m.reroll(); const a = m.rivals(us); assert.deepEqual(m.rivals(us), a); for (const s of a) { const l = s.list.map(r => r.hid); assert.equal(new Set(l).size, 5); assert.ok(!l.some(id => mine.has(id)), l.join()); assert.ok(s.list.every(r => r.def.id === r.hid && r.sp)); } }
-  }
+test('a rival may lead a hero of the same name as yours, with another weapon, and nobody stands there twice', () => {
+  const us = ['bor', 'pylyp', 'tor', 'olena', 'nyx'].map(hid => ({ hid, power: 50, guard: 1, mark: 0 })), mine = new Set(us.map(e => e.hid)); let met = 0;
+  for (let i = 0; i < 60; i++) { G.S.duel = { renown: 5000, best: 5000, wins: 0, losses: 0, streak: 0, day: '', today: 0 }; m.reroll(); const a = m.rivals(us); assert.deepEqual(m.rivals(us), a);
+    for (const s of a) { assert.equal(new Set(s.list.map(r => r.hid)).size, 5); for (const r of s.list) { assert.ok(r.def.id === r.hid && r.sp); if (mine.has(r.hid)) met++; const arm = m.rivalArm(r); assert.ok(arm); assert.notEqual(m.rivalArm(r, [arm]), arm); } } }
+  assert.ok(met > 0);
 });

@@ -22,7 +22,7 @@ import { newDay, WEEK_AHEAD } from './state';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { giveShards, shardFits, SHARD_PIC } from './keys62';
-import { duelEnds, duelState, fighting, lossOf, RANK_PAY, RANKS, rankOf, duelBegins, reroll, rivals, type Squad } from './duels';
+import { duelEnds, duelState, fighting, lossOf, RANK_PAY, RANKS, rankOf, duelBegins, reroll, rivalArm, rivals, type Rival, type Squad } from './duels';
 import { five, ring, ringPower } from './five59';
 import { battle5, name5 } from './arena59';
 import { arenaText } from './powers5';
@@ -86,15 +86,18 @@ export function arenaView(): string {
       <p class="ar-lau">${laurel(30)}<b>${num(n)}</b> <span>${n === 1 ? 'Laurel' : 'Laurels'}</span></p></header>
     ${view === 'shop' ? shopHTML(a) : view === 'clan' ? clanHTML() : fightsHTML(a)}</div>`;
 }
+/** v80: your own hero of the same name, when a rival leads one too. */
+const twin = (q: Rival) => five().filter(h => h.hid === q.hid);
+const armLine = (q: Rival) => { const own = twin(q), mine = own.map(h => G.S.items.find(i => Object.values(h.gear ?? {}).includes(i.id) && i.slot === 'weapon')?.name); return `Carries ${rivalArm(q, mine)}.${own.length ? ` Your ${shortName(q.def.name)} is another one.` : ''}`; };
 /** One hero of a squad: the picture on the ground of their rarity, the power under it. */
-const cardHTML = (h: { cls: CHero['cls']; hid?: string; born?: CHero['born']; id?: string }, name: string, tier: number, pw: number, act: string, label: string, rec = false) => `<li${rec ? ' class="rec64"' : ''}><button class="ar-c bg59 t${tier}" ${act} style="--tc:${TIER_COLOR[tier]}" aria-label="${label}">${castHTML(h as CHero, 'small', 'ar-cp')}<span>${roleMark(h.cls)}<b>${esc(name)}</b><em>${num(pw)}</em></span></button></li>`;
+const cardHTML = (h: { cls: CHero['cls']; hid?: string; born?: CHero['born']; id?: string }, name: string, tier: number, pw: number, act: string, label: string, rec = false, twin = false) => `<li${rec ? ' class="rec64"' : ''}><button class="ar-c bg59 t${tier}" ${act} style="--tc:${TIER_COLOR[tier]}" aria-label="${label}">${castHTML(h as CHero, 'small', 'ar-cp')}${twin ? '<i class="ar-tw">Rival’s</i>' : ''}<span>${roleMark(h.cls)}<b>${esc(name)}</b><em>${num(pw)}</em></span></button></li>`;
 function fightsHTML(a: ArenaState) {
   const us = ring(), mine = five(), left = FIGHTS - a.fights, few = us.length - mine.length;
   const list = rivals(us), r = list[sel] ?? list[1], risk = Math.min(duelState().renown, lossOf(r.m)), total = ringPower();
   return `<div class="ar-pic" aria-hidden="true">${roomPicture('arena')}</div>
   <div class="ar-day">${medals(a)}<p>${left ? `${left} ${left === 1 ? 'fight' : 'fights'} left today.` : 'All five fights of today are done. New ones come at midnight.'}${left ? ` ${a.wins >= BONUS_WINS ? `Your three wins brought ${BONUS_PAY} more Laurels.` : left >= BONUS_WINS - a.wins ? `Three wins in a day add ${BONUS_PAY} Laurels.` : ''}` : ''}</p></div>
   <div class="ar-vs">
-    <section class="foe" aria-label="${r.name}, power ${num(r.power)}"><h2><span>${r.name}</span><b>${num(r.power)}</b></h2><ul>${r.list.map((q, i) => cardHTML({ cls: q.def.cls, hid: q.hid }, shortName(q.def.name), q.tier, q.power, `data-foe="${i}"`, `${esc(q.def.name)}, ${TIER[q.tier]} ${CLASSES[q.def.cls].name}, ${roleOf(q.def.cls).name.toLowerCase()}, power ${num(q.power)}`)).join('')}</ul></section>
+    <section class="foe" aria-label="${r.name}, power ${num(r.power)}"><h2><span>${r.name}</span><b>${num(r.power)}</b></h2><ul>${r.list.map((q, i) => cardHTML({ cls: q.def.cls, hid: q.hid }, shortName(q.def.name), q.tier, q.power, `data-foe="${i}"`, `${esc(q.def.name)}, ${TIER[q.tier]} ${CLASSES[q.def.cls].name}, ${roleOf(q.def.cls).name.toLowerCase()}, power ${num(q.power)}${twin(q).length ? `. Your ${shortName(q.def.name)} is another one` : ''}`, false, twin(q).length > 0)).join('')}</ul></section>
     <section class="me" aria-label="Your squad, power ${num(total)}"><ul>${us.map((e, i) => { const h = e.hid ? mine.find(x => x.hid === e.hid && x.name === e.name && G.heroPower(x) === e.power) : undefined; return h ? cardHTML(h, shortName(h.name), h.rarity, e.power, `data-mine="${esc(h.id)}"`, `${esc(h.name)}, ${TIER[h.rarity]} ${CLASSES[h.cls].name}, ${roleOf(h.cls).name.toLowerCase()}, power ${num(e.power)}`) : cardHTML(e, e.name, 0, e.power, `data-rec="${i}"`, `${e.name}, a recruit, ${roleOf(e.cls).name.toLowerCase()}, power ${num(e.power)}`, true); }).join('')}</ul><h2><span>Your squad</span><b>${num(total)}</b></h2></section></div>
   <div class="ar-side">
     <div class="ar-list" role="group" aria-label="Choose a rival squad">${list.map((q, i) => `<button id="ar-r${i}" aria-pressed="${q === r}" data-r="${i}" aria-label="${['Easier', 'Even', 'Harder'][i]}: ${q.name}, power ${num(q.power)}${left ? `, a win pays ${winPay(q.m)} Laurels` : ''}"><b>${['Easier', 'Even', 'Harder'][i]}</b><small>${num(q.power)}</small>${left ? `<em>${laurel(20)}${winPay(q.m)}</em>` : ''}</button>`).join('')}</div>
@@ -189,7 +192,7 @@ export function bindArena(app: HTMLElement, dep: ArenaDeps) {
   on('#ar-rank', () => { sfx('tap'); ranksSheet(); });
   app.querySelectorAll<HTMLButtonElement>('.ar-list [data-r]').forEach(b => b.onclick = () => { sel = +b.dataset.r!; redraw(); });
   const now = () => { const l = rivals(ring()); return l[sel] ?? l[1]; };
-  app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-foe]').forEach(b => b.onclick = () => { const s = now(), q = s.list[+b.dataset.foe!]; if (q) { sfx('tap'); fighterSheet({ cls: q.def.cls, hid: q.hid, mark: q.mark, name: q.def.name, tier: q.tier, power: q.power, at: +b.dataset.foe!, line: `${TIER[q.tier]} ${CLASSES[q.def.cls].name}, power ${num(q.power)}. ${s.name}, sworn to ${s.guild}.` }); } });
+  app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-foe]').forEach(b => b.onclick = () => { const s = now(), q = s.list[+b.dataset.foe!]; if (q) { sfx('tap'); fighterSheet({ cls: q.def.cls, hid: q.hid, mark: q.mark, name: q.def.name, tier: q.tier, power: q.power, at: +b.dataset.foe!, line: `${TIER[q.tier]} ${CLASSES[q.def.cls].name}, power ${num(q.power)}. ${armLine(q)} ${s.name}, sworn to ${s.guild}.` }); } });
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-rec]').forEach(b => b.onclick = () => { const e = ring()[+b.dataset.rec!]; if (e) { sfx('tap'); fighterSheet({ ...e, tier: 0, at: +b.dataset.rec!, line: `A recruit of your base, power ${num(e.power)}. They step back when a Marshal takes this place.` }); } });
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-mine]').forEach(b => b.onclick = () => { sfx('tap'); dispatchEvent(new CustomEvent('rf-hero', { detail: b.dataset.mine! })); });
   on('#ar-new', () => { reroll(); redraw(); }); on('#ar-squad', () => { sfx('tap'); toSquad(); });
