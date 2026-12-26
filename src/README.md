@@ -126,6 +126,10 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - `clannet.ts` asks one question at a time, keeps what had no answer (`todo`) and pays each prize once (`paid`). `clanhall61.ts` is the page; its parts come from `clanhall60.ts` through `Board`. `/?clan=CODE` is the invitation.
 - Names come from two lists (`names61.ts`): no free text, nothing to moderate. They are not translated.
 
+## v76: the heroes of v47 are back
+- Pictures are `public/img/v47/h` again (`?v=1`) with the painter that belongs to them (`castpaint.ts`: metal, cloth, light), because the battle models (`herolook.ts`) were made after them: the card and the run must show the same person. The v60 pictures stay in `public/img/v60/h`, unused; what the v60 section says about pictures and `castpaint.ts` is history.
+- A new look for a hero goes in only together: picture, face, battle model, weapon and moves.
+
 ## v60: heroes in their own colours
 - All forty are painted anew (the last 17 came with v62). `cut.py`: `WIPE` takes away a neighbour's light, `CLOSE` closes gaps the key ate into grey steel, `BEAM` draws a lamp's beam anew, `HARD` keeps only what is solid.
 - Roles: `clash5.ts` (`ROLE`, `ROW`) holds the numbers, `roles60.ts` the marks and words. `five()` stands heroes by role until the player orders them by hand (`S.ord5`).
