@@ -41,10 +41,17 @@ export function reroll() {
   }
   d.fives = out; G.save();
 }
+/** v79: of the ten thousand each one lives once, so a rival never fields a hero who stands in your own squad: another of the same
+ *  class (then the same duty) takes the place, of the nearest rarity. The choice is the same every time, so the page and the fight agree. */
+export function apart(list: HeroDef[], us: { hid?: string }[]): HeroDef[] {
+  const mine = new Set(us.map(e => e.hid)), out = [...list], far = (a: HeroDef, b: HeroDef) => (isLegend(a.id) === isLegend(b.id) ? 0 : 100) + (a.cls === b.cls ? 0 : 10) + Math.abs(a.rarity - b.rarity);
+  list.forEach((h, i) => { if (!mine.has(h.id)) return; const [to] = HEROES.filter(x => ROLE[x.cls] === ROLE[h.cls] && (isLegend(h.id) || !isLegend(x.id)) && !mine.has(x.id) && !out.includes(x) && !list.includes(x)).sort((a, b) => far(a, h) - far(b, h)); if (to) out[i] = to; });
+  return out;
+}
 /** The three squads, measured against yours: power in step with your total. */
 export function rivals(us: Entry[]): Squad[] {
   const d = duelState(), n = us.length, total = us.reduce((a, e) => a + e.power, 0), guard = Math.round(us.reduce((a, e) => a + e.guard, 0) / Math.max(1, n)), mark = midMark(us); if (d.fives?.length !== 3 || d.fives.some(f => f.ids.length !== 5 || f.ids.some(id => !POWERS[id]))) reroll();
-  return d.fives!.map(f => { const sum = f.w.reduce((a, x) => a + x, 0), list = f.ids.map((id, i): Rival => { const def = HEROES.find(h => h.id === id)!; return { hid: id, def, sp: POWERS[id], tier: (isLegend(id) ? 4 : Math.min(3, def.rarity + (f.m > 1 ? 1 : 0))) as Tier, power: Math.max(8, Math.round(total * f.m * f.w[i] / sum)), guard, mark }; });
+  return d.fives!.map(f => { const sum = f.w.reduce((a, x) => a + x, 0), list = apart(f.ids.map(id => HEROES.find(h => h.id === id)!), us).map((def, i): Rival => { const id = def.id; return { hid: id, def, sp: POWERS[id], tier: (isLegend(id) ? 4 : Math.min(3, def.rarity + (f.m > 1 ? 1 : 0))) as Tier, power: Math.max(8, Math.round(total * f.m * f.w[i] / sum)), guard, mark }; });
     return { name: NAMES[f.name % NAMES.length], guild: GUILDS[f.g % GUILDS.length], m: f.m, stake: f.m < 1 ? 12 : f.m > 1 ? 30 : 20, power: list.reduce((a, r) => a + r.power, 0), list }; });
 }
 

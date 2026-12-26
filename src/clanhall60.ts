@@ -21,7 +21,7 @@ import { midMark } from './marks70';
 import { ring, ringPower } from './five59';
 import { begin, step, type Entry } from './clash5';
 import { battle5 } from './arena59';
-import type { Squad } from './duels';
+import { apart, type Squad } from './duels';
 import { faceImg } from './avatars';
 import { waxSeal } from './rivals';
 import { winGlass, weekOf } from './season';
@@ -109,13 +109,15 @@ export function clanSide(): ClanSide | null { const c = clan(); if (!c) return n
 export const setFighting = (on: boolean) => { fighting = on; };
 const nameOf = (c: ClanState, s: Seat) => s === -1 ? 'You' : CLANS[c.id].people[s];
 
+/** The five heroes of a commander, none of them from your own squad; `lead` is the face the commander is known by. */
+export function fiveFor(id: ClanId, i: number) { const all = HEROES.filter(h => !isLegend(h.id)), lead = leads(id, all)[i], l = squadOf(`${id}-${i}-five`, all, lead), of = apart(l.map(x => x.h), ring()); return { l, of, lead: of[l.findIndex(x => x.h === lead)] }; }
 /** The squad of a commander: a set of the clan and the week, as strong as they are. */
 function squadFor(c: ClanState, i: number): Squad {
-  const k = commanders(c.id, c.week)[i], total = Math.round(c.pow * k.f), all = HEROES.filter(h => !isLegend(h.id)), l = squadOf(`${c.id}-${i}-five`, all, leads(c.id, all)[i]);
-  const list = l.map(({ h, w }) => ({ hid: h.id, def: h, sp: POWERS[h.id], tier: Math.min(3, h.rarity) as Tier, power: Math.max(8, Math.round(total * w)), guard: k.f > 1 ? 2 : 1, mark: midMark(ring().filter(e => e.hid)) }));
+  const k = commanders(c.id, c.week)[i], total = Math.round(c.pow * k.f), { l, of } = fiveFor(c.id, i);
+  const list = l.map(({ w }, i) => ({ h: of[i], w })).map(({ h, w }) => ({ hid: h.id, def: h, sp: POWERS[h.id], tier: Math.min(3, h.rarity) as Tier, power: Math.max(8, Math.round(total * w)), guard: k.f > 1 ? 2 : 1, mark: midMark(ring().filter(e => e.hid)) }));
   return { name: k.name, guild: CLANS[c.id].name, m: k.f, stake: 0, power: list.reduce((a, q) => a + q.power, 0), list };
 }
-const faceOf = (c: ClanState, s: Seat) => { if (s === -1) return faceImg((G.top3()[0] ?? G.S.heroes[0])); const h = leads(c.id, HEROES.filter(x => !isLegend(x.id)))[s]; return faceImg({ hid: h.id, cls: h.cls }); };
+const faceOf = (c: ClanState, s: Seat) => { if (s === -1) return faceImg((G.top3()[0] ?? G.S.heroes[0])); const h = fiveFor(c.id, s).lead; return faceImg({ hid: h.id, cls: h.cls }); };
 
 // ---------- the page ----------
 export const seal = (id: ClanId, s: number) => waxSeal(CLANS[id].tint, CLANS[id].crest, s);

@@ -394,7 +394,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   };
   const newDecal = () => { const m = new THREE.Mesh(decalGeo, decalMat.clone()); m.matrixAutoUpdate = false; m.renderOrder = 1; m.frustumCulled = false; scene.add(m); return m; };
   // The hero's own ring, in the player's cyan: one look finds him in any crowd.
-  const heroRing = newDecal(); { const u = (heroRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#3fe6ff'); u.uFill.value = 0.16; u.uProg.value = 0; u.uLine.value = 1; u.uEdge.value.set(0.17, 0); mats.push(heroRing.material as THREE.ShaderMaterial); }
+  const heroRing = newDecal(); { const u = (heroRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#3fe6ff'); u.uFill.value = 0.34; u.uProg.value = 0; u.uLine.value = 1; u.uEdge.value.set(0.2, 0); mats.push(heroRing.material as THREE.ShaderMaterial); }
   // Contact shadows: one soft dark disc under each figure's feet, all in one instanced draw, so every figure stands on the
   // plates even where its cast shadow is soft or falls behind it.
   const MAXB = 96, blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);

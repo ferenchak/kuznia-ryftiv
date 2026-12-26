@@ -252,3 +252,7 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - Heroes are drawn 15% larger in a run (`HERO_K`, `ownmodels.ts`); what can hit them has not grown. A weapon that loads late gets the run's light when it comes (`HeroActor.ready`).
 - On the card all own models stand at one size with room above for a raised weapon; in the cheer it is raised outward (`OWN_CHEER`), clear of the face.
 - `glow.mjs` also has `emerald()`: a plain lime glass from Meshy becomes liquid with bubbles.
+
+## v79: one of each, and a hero easy to find
+- Of the ten thousand each one lives once: `apart()` (`duels.ts`) swaps a rival's hero for another of the same duty when that one stands in your squad. The arena, the clan (`clanhall60.ts`) and the guild (`guildhall66.ts`) use it; squads of a shared clan come from the server and are left alone.
+- In a run the disc under the hero is brighter, and numbers over a foe close to the hero leave outward and higher.

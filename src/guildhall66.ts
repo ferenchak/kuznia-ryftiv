@@ -25,7 +25,7 @@ import { ring, ringPower } from './five59';
 import { battle5 } from './arena59';
 import { RULES } from './clash5';
 import { midMark } from './marks70';
-import type { Squad } from './duels';
+import { apart, type Squad } from './duels';
 import { CLANS, commanders, leads, nextOf, roll, ROUNDS, squadOf, winnerOf, type Match, type Seat } from './clan60';
 import { bannerF, champions, clansBeside, GUILD_DAY, guildCup, guildNameOf, HELP, HELP61, HELP_PAY, HELPERS, masters, orLost, placeOf, roundsWon, SAT_AT, SAT_PAY, seatsBy, SHARE_AT, STAR_DAY, starCup, SUN_AT, SUN_PAY } from './guild66';
 import { clan, clanSide, seal, setFighting, treeHTML, type ClanSide } from './clanhall60';
@@ -72,10 +72,12 @@ onStar(week => {
 const plain = () => HEROES.filter(h => !isLegend(h.id));
 /** The squad of another clan's champion or another guild's master. */
 function squadFor(seed: string, name: string, guild: string, total: number, m: number): Squad {
-  const all = plain(), lead = leadOf(seed), list = squadOf(`${seed}-five`, all, lead).map(({ h, w }) => ({ hid: h.id, def: h, sp: POWERS[h.id], tier: Math.min(3, h.rarity) as Tier, power: Math.max(8, Math.round(total * w)), guard: m > 1.1 ? 3 : 2, mark: midMark(ring().filter(e => e.hid)) }));
+  const { five, of } = fiveFor(seed), list = five.map(({ w }, i) => ({ h: of[i], w })).map(({ h, w }) => ({ hid: h.id, def: h, sp: POWERS[h.id], tier: Math.min(3, h.rarity) as Tier, power: Math.max(8, Math.round(total * w)), guard: m > 1.1 ? 3 : 2, mark: midMark(ring().filter(e => e.hid)) }));
   return { name, guild, m, stake: 0, power: list.reduce((a, q) => a + q.power, 0), list };
 }
-const leadOf = (seed: string): HeroDef => { const all = plain(); return all[Math.floor(roll(`${seed}-lead`)() * all.length)]; };
+/** The five of a champion or a master, none of them from your own squad, with the one who leads them. */
+function fiveFor(seed: string) { const all = plain(), first = all[Math.floor(roll(`${seed}-lead`)() * all.length)], five = squadOf(`${seed}-five`, all, first), of = apart(five.map(x => x.h), ring()); return { five, of, lead: of[five.findIndex(x => x.h === first)] }; }
+const leadOf = (seed: string): HeroDef => fiveFor(seed).lead;
 
 // ---------- what the page shows, the same for both kinds of guild ----------
 interface Row { i: Seat; name: string; chief: string; face: string; inf: number; folk?: number }
