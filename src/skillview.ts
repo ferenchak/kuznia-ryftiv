@@ -3,7 +3,6 @@
 // rarity is for. The list and the numbers are in skills.ts.
 import { arenaText } from './powers5';
 import { MARK_STEP, markMul, markOf } from './marks70';
-import { tooMany } from './calling';
 import { guardBack } from './five59';
 import { G, type CHero } from './ctx';
 import { POWERS, shortName, TIER, TIER_COLOR, type HeroClass, type Power, type Tier } from './data';
@@ -44,13 +43,10 @@ export function skillLine(h: CHero) {
 }
 
 // ---------- raising a hero to the next rarity ----------
-/** Who is never offered to the Pyre: the three strongest, whoever ran last, and, unless the player asks by hand, whoever keeps a post. */
-/** v62: while more heroes stand here than the squad has places, someone has to go, so only an oath still protects. */
-export const keepers = (posts = true) => tooMany() ? new Set<string>() : lastToGo(posts);
-/** The same people however full the base is: the quick pick and the hints never name them, only the player's own hand does. */
-export const lastToGo = (posts = true) => { const keep = new Set(G.top3().map(x => x.id)); keep.add(String((G.S as unknown as { hold?: { last?: string } }).hold?.last ?? '')); if (posts) for (const id of postHolders()) keep.add(id); return keep; };
-/** Half of what their levels cost comes back; levels a bought hero came with were not paid for here. */
-export const refundOf = (ms: CHero[]) => ms.reduce((a, m) => { for (let l = m.lvl0 ?? 1; l < (m.lvl ?? 1); l++) { const c = G.lvlCost({ ...m, lvl: l }); a.gold += c.gold / 2; a.dust += c.dust / 2; } const g = guardBack(m); a.gold += g.gold; a.dust += g.dust; return a; }, { gold: 0, dust: 0 });
+/** Whom no hint ever offers to the Pyre: the three strongest, whoever ran last, and whoever keeps a post. The player's own hand may choose them. */
+export const lastToGo = () => { const keep = new Set(G.top3().map(x => x.id)); keep.add(String((G.S as unknown as { hold?: { last?: string } }).hold?.last ?? '')); for (const id of postHolders()) keep.add(id); return keep; };
+/** Half of what their levels cost comes back, and up to all of it with the Deep fire talent (v83); levels a bought hero came with were not paid for here. */
+export const refundOf = (ms: CHero[], k = 0.5 + 0.05 * (((G.S as unknown as { talents?: Record<string, number> }).talents?.fire ?? 0))) => ms.reduce((a, m) => { for (let l = m.lvl0 ?? 1; l < (m.lvl ?? 1); l++) { const c = G.lvlCost({ ...m, lvl: l }); a.gold += c.gold * k; a.dust += c.dust * k; } const g = guardBack(m); a.gold += g.gold; a.dust += g.dust; return a; }, { gold: 0, dust: 0 });
 const gainOf = (h: CHero) => { const to = h.rarity + 1; return TIER_POW[to] - TIER_POW[h.rarity] + RAISE_BASE + (G.growOf({ rarity: to }) - G.growOf(h)) * ((h.lvl ?? 1) - 1); };
 /** What the next rarity asks of this hero, and what is done. Null for a Legendary one and for a hired blade. */
 export function roadTo(h: CHero) {

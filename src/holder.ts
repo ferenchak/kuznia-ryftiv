@@ -4,7 +4,7 @@ import { G, type CHero } from './ctx';
 import { HERO_POOL, shortName, TIER, TIER_COLOR } from './data';
 import { closeBtn, esc, sheet } from './grid';
 import { faceImg } from './avatars';
-import { bound, ashNumbers, FLAME, flameCap, FLAMES, flamesOf, daysHeld, nextFlame, nextTitle, originOf, rollOf, snapshot, standing, titleOf, underOath } from './flames';
+import { ashNumbers, FLAME, flamesOf, daysHeld, nextFlame, nextTitle, originOf, rollOf, snapshot, standing, titleOf } from './flames';
 import { flameRow, openPyre } from './pyre';
 import { savePlate } from './plate53';
 import { S } from './state';
@@ -21,9 +21,8 @@ const some = (n: number, one: string, many = `${one}s`) => `${num(n)} ${n === 1 
 /** Next to the rarity strip: the flames it carries and the way to the Pyre. */
 export function flameStrip(h: CHero) {
   const n = flamesOf(h), next = nextFlame(h);
-  return `<button class="rs42 pyre52" data-act="pyre" style="--tc:#ffb02e"><span>${n ? `<b>${FLAME[n - 1].name}</b>` : '<b>No flame yet</b>'}${flameRow(h)}<small>${next ? `Next: ${FLAME[next.n].name}. ${FLAME[next.n].text}` : n >= FLAMES ? 'Carries all five.' : `Room for ${flameCap(h)} at ${TIER[h.rarity]}.`}</small></span><em>To the Pyre</em></button>`;
+  return `<button class="rs42 pyre52" data-act="pyre" style="--tc:#ffb02e"><span>${n ? `<b>${FLAME[n - 1].name}</b>` : '<b>No flame yet</b>'}${flameRow(h)}<small>${next ? `Next: ${FLAME[next.n].name}. ${FLAME[next.n].text}` : 'Carries all five.'}</small></span><em>To the Pyre</em></button>`;
 }
-const oathWord = (on: boolean) => on ? 'Under oath' : 'Put under oath';
 function deedLines(h: CHero) {
   const d = h.deed ?? {}, L: string[] = []; if (d.musters) L.push(`Took the fire of ${some(d.musters, 'Muster')}.`);
   if (d.rooms) L.push(`Cleared <b>${some(d.rooms, 'hall')}</b>${d.deep ? `, down to floor ${d.deep}` : ''}.`);
@@ -32,18 +31,17 @@ function deedLines(h: CHero) {
   return L;
 }
 export function recordHTML(h: CHero) {
-  const t = titleOf(h), L = deedLines(h), kin = [...new Set((h.kin ?? []).slice().reverse())], s = standing(h), oath = underOath(h), nt = nextTitle(h), days = daysHeld(h);
+  const t = titleOf(h), L = deedLines(h), kin = [...new Set((h.kin ?? []).slice().reverse())], s = standing(h), nt = nextTitle(h), days = daysHeld(h);
   return `<section class="rec52" aria-label="Record"><div class="rec-h"><h3>${t || 'Record'}</h3><button class="rec-s" data-act="roll" aria-label="Standing ${num(s.all)}. What it is made of">Standing <b>${num(s.all)}</b></button></div>
     <p>${originOf(h)}${days ? ` ${some(days, 'day')} with you.` : ''}</p>${placeOf(h) ? `<a class="rec-l53" href="${proofUrl(h.born!.t, h.born!.n)}" target="_blank" rel="noopener">See how this number was drawn</a><button class="rec-l53 rec-l74" data-act="copy74">${S.copies?.[`${h.born!.t}-${h.born!.n}`]?.ok ? 'See the copy on Solana devnet' : 'Make a copy on Solana devnet'}</button>` : ''}${L.length ? `<p>${L.join(' ')}</p>` : '<p>No deeds yet. The first run writes the first line.</p>'}
     ${kin.length ? `<div class="rec-kin"><span>${kin.slice(0, 7).map(k => `<i>${faceImg({ cls: 'smith', hid: k })}</i>`).join('')}</span><p>${some((h.kin ?? []).length, 'hero gave themselves', 'heroes gave themselves')} for ${esc(shortName(h.name))}. Their deeds are counted here.</p></div>` : ''}
     ${nt ? `<p class="rec-n">${nt}.</p>` : ''}
-    <div class="rec-a">${bound(h) ? '' : `<button class="btn sm" data-act="oath" role="switch" aria-checked="${oath}">${G.svg(oath ? '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>' : '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>', 17)}${oathWord(oath)}</button>`}<button class="btn sm" data-act="plate">Show this hero</button></div></section>`;
+    <div class="rec-a"><button class="btn sm" data-act="plate">Show this hero</button></div></section>`;
 }
 export function bindHolder(m: HTMLElement, h: CHero, shut: () => void) {
   const on = (k: string, f: () => void) => m.querySelector<HTMLButtonElement>(`[data-act="${k}"]`)?.addEventListener('click', f);
   on('pyre', () => { sfx('tap'); if (G.onExped(h.id) || G.listed(h.id)) { G.toast(`${shortName(h.name)} is ${G.listed(h.id) ? 'on sale' : 'away'}. The Pyre waits until they are home.`); return; } shut(); setTimeout(() => openPyre(h.id), 240); });
   on('roll', () => { sfx('tap'); rollSheet(); });
-  on('oath', () => { h.keep = !underOath(h); G.save(); sfx('tap'); const b = m.querySelector('[data-act="oath"]'); b?.setAttribute('aria-checked', String(h.keep)); if (b?.lastChild) b.lastChild.textContent = oathWord(h.keep); G.render(); G.toast(h.keep ? `${shortName(h.name)} is under oath. Nothing can use them up.` : `The oath is lifted. ${shortName(h.name)} can be burned now.`); });
   on('copy74', () => { sfx('tap'); void import('./mirror74').then(x => x.copySheet(h)).catch(() => G.toast('This page did not load. Check your connection and try again.', 'warn')); });
   on('plate', () => { void savePlate(h, m); });
 }

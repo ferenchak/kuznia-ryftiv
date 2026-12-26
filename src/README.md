@@ -61,9 +61,9 @@ Styles: each screen's file, then `v40.css` and the newest `v4x.css` last. The co
 - Test hook: add `?debug3d` only after the run has started to get `__run` in a paid run.
 
 ## v52: heroes worth keeping
-- `flames.ts`: all the rules. A hero burned in the Pyre gives fire by rarity (1, 3, 9, 27, 81; a copy of the heir gives double; fire already carried is passed on). Flames light at 3, 9, 27, 60 and 120 more fire (219 in all), and a hero holds one flame per rarity step. Standing = rarity + number + flames + deeds + days held; `snapshot()` lists it for the whole guild.
-- `pyre.ts`: the hall, the choice, the burning. The save is written before the show starts. "Enough for a flame" never picks a Mythic or Legendary; those are named on the button and the second tap counts after 0.9 s.
-- `underOath(h)`: Legends, numbered Mythic and Legendary heroes and whoever carries fire cannot be burned, fused, used in a raise or sold until the player lifts the oath. Raising and fusing hand on the fire (`passFire`).
+- `flames.ts`: all the rules. Since v83 there is one: whoever burns gives fire by rarity (`FIRE`: 1, 2, 4, 8, 16) and the fire they carried; flames light at 1, 3, 6, 10 and 16 (`AT`), whatever the hero's rarity. See section v83.
+- `pyre.ts`: the hall, the choice, the burning. The save is written before the show starts. The button is held (`longPress`), twice as long for a Mythic or a Legendary.
+- `bound(h)`: Founders and hired blades never burn. The oath of v52 is gone.
 - `holder.ts`: the record on the hero card, the roll, the plate (a picture drawn on a canvas). `voices.ts`: what a hero says when tapped.
 - In a run (`rift.ts`): second flame heals 4% at every door, third keeps the superpower ready, fourth hits 12% harder, fifth gets up once at half health. None of it counts in duels.
 - No text in the game promises tokens or a drop. Art: `public/img/v52/`, cut by `art-src/pyre52/cut.py`.
@@ -87,7 +87,7 @@ Canon: the Rift's heart beat 10,000 times in the night the capital fell; every b
 ## v55: the economy and the arena
 - Seven resources, each with a use and a burn: energy, gold, Rift Dust, ore, key, Laurels, Minisol. `purse55.ts` is the sheet a tap on any of them opens (next step, uses, sources, today's limit).
 - `econ55.ts`: the day's soft limits. Runs pay in full 6 times, half 6 times, then a tenth; raids in full 6 times, then a quarter. Runs are never refused and records always count. Day counters go through `sameDay`/`newDay` in `state.ts`, which only move forward.
-- `exchange55.ts`: gold to Minisol, one way, 200 each for ten a day, 400 for ten more, inside the weekly stock of 500. Minisol pays for the rarest: burning a Mythic (30) or Legendary (100) hero, the fifth flame (300), a Legendary piece (60).
+- `exchange55.ts`: gold to Minisol, one way, 200 each for ten a day, 400 for ten more, inside the weekly stock of 500. Minisol pays for the rarest: the fifth flame (300), a Legendary piece (60).
 - Talents: nine, among them building speed, cheaper calls and more fire. Ore can be stoked into a building (30 minutes each, 5 a day) and feeds the Keep's ember.
 - `arena55.ts`: PvP as its own tab. Five counted fights a day against rivals the game leads, Laurels 10/15/25, 3 for a loss, 0 for giving up; the shop is the only place that takes them. Seals add 1 power each, up to 10 a hero.
 - Numbers: `node art-src/balance/sim.mjs` (v55 rules), `v53` for the old ones, `flow` for the purse by day.
@@ -272,3 +272,12 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - The far side (`far81.ts`, sheet `farpage81.ts`): after floor 30 the thirty worlds once more. An anchor costs gold and opens a star's five worlds, each with the law of its star and one of its own; a mark for room 10 and one for the guardian, each paid once. `node art-src/balance/sim.mjs v62 far`. Test: `tests/far81.test.mjs`.
 - `npm run walk` before every release (after `npm run build`): a phone, a save from the middle of the game (`tests/walk/save.json`), every screen. It fails on an error, a missing file, an empty picture and on English left in another language. `--url` walks the live site.
 - A run in the simulation is power against what the floor asks; how the fights feel to a person is only known from people.
+
+## v83: one rule for burning
+
+- The owner's words: burning had become too complicated. One rule is left, see `flames.ts`. Gone: double fire for a copy, the percent of the Deep fire talent, a limit of flames by rarity, the oath, the Minisol fee for rare burnings. The fifth flame still takes 300 Minisol (`CROWN_GLASS`).
+- Fire held before is counted anew once (`fireNow`, flag `fire83`): every flame stays, a part of one is rounded up. `shared/worth.mjs` on the server reads both kinds of save.
+- The Pyre shows what is and what will be: one track with five flames, the new flame, power from and to. When a sixth hero came (`tooMany`), the same screen asks who leaves; the newcomer (tag New) and the one on the dais can be chosen too, and only those who hold a place are offered.
+- The Deep fire talent now brings back 50% to 100% of what training cost (`refundOf`).
+- The walk plays the arena, the chest and a run in the other language too, burns a hero with a long press, and fails on a button that cuts its words.
+- By simulation the pace moves little: floor 30 comes 3 days earlier for a daily player who burns, and not at all for others (the simulation lights the fifth flame without counting its Minisol, so this is the upper bound).

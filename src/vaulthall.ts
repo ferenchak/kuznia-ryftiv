@@ -61,7 +61,7 @@ function action(k: ChestKind) {
       : btn(`data-t57="${k === 'gear' ? 'raids' : 'run'}"`, k === 'gear' ? 'Go to the raids' : 'Go on a run', k === 'gear' ? 'Beaten guardians leave this chest' : 'Guardians on the way down leave this chest', false);
   }
   if (waiting()) return btn('id="open" data-kind="hero"', 'Meet the hero', 'The key is already spent');
-  if (tooMany() && placesOpen() >= 3) return btn('data-t57="pyre"', 'Choose who goes into the Pyre', `The squad has ${placesOpen()} places, and one more came`);
+  if (tooMany() && placesOpen() >= 3) return btn('data-t57="pyre"', 'Choose who leaves', `The squad has ${placesOpen()} places, and one more came`);
   if (!seatsFree() && !replaces()) return btn('data-t57="keep"', `Raise the Keep to level ${nextSeat()}`, 'It opens the next place. The others are taken');
   const by = payWith();
   if (by) return btn('id="open" data-kind="hero"', 'Open the Hero chest', replaces() ? (by === 'gift' ? 'A gift, but someone in the squad will have to leave' : 'Someone in the squad will have to leave') : by === 'gift' ? 'This one is a gift' : by === 'bridge' ? 'Uses a key you bought' : keysHeld() > 1 ? 'Uses one of your two keys' : 'Uses your key');
