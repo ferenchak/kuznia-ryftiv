@@ -148,5 +148,7 @@
  "Room {0}: +{1} Minisol": "第 {0} 房间:+{1} Minisol",
  "Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.": "同一颗星下集齐十个标记：一个装备宝箱和一枚钥匙碎片。你的钥匙已满，其余的化为星尘。",
  "Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.": "同一颗星下集齐十个标记：一个装备宝箱。你的钥匙已满，碎片化为星尘。",
- "No power yet. {0} more fire for": "暂不增加战力。再要 {0} 份火可得"
+ "No power yet. {0} more fire for": "暂不增加战力。再要 {0} 份火可得",
+ ", {0}, level {1}": "，{0}，等级 {1}",
+ ", {0}, level {1}, away now": "，{0}，等级 {1}，外出中"
 }

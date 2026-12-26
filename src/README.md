@@ -314,3 +314,10 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - The main button of a run's result stays in sight at the bottom while the loot scrolls (`light85.css`).
 - Survival prizes and key shards nobody had room for are counted in the dust tile when they were paid in dust (`endless.ts held()`: `dust`, `gone`).
 
+
+## v89: simpler hero cards, a calmer fight
+The owner picked these two of six ideas (2026-12-26). `calm89.css` holds the look and its plan.
+- Heroes list (`heroes-grid.ts`, class `h89`): two portraits a row on a phone, a large power and a name on the ground of the rarity (`bg59 t0..t4`). No class mark, pips, level, flames, number, gift or frame there: they are on the card, and the label for screen readers still says them. A word stands over the name only when somebody is away, on post or for hire.
+- Card: portrait to the knees on a phone, always on the ground of its rarity (the Pyre's hall no longer replaces it), name and power side by side.
+- Run (`rift.ts`, `calm89.css`): health is a wide bar with its number, experience a 6 px line under it; bars over foes and under the hero are larger; the superpower button is 104 px. One number over a foe, the last one, 0.45 s (0.6 s for a critical hit), at most three on the screen.
+- 5 on 5 (`arena59.ts`): one number a fighter for 0.55 s, thicker health bars.

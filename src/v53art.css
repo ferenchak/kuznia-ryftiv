@@ -93,7 +93,6 @@ html body .hc53 .hc16-info > h2 { font: 700 clamp(30px, 8.4vw, 36px)/1.02 var(--
 /* the seal on a tile takes the place of the rarity diamonds */
 .tag53 { position: absolute; z-index: 3; left: 6px; bottom: 26px; display: flex; align-items: center; gap: 4px; color: #fff3d8; pointer-events: none; }
 .tag53 b { font: 700 16px/1 var(--display); text-shadow: 0 1px 3px #000, 0 0 8px #000; } .tag53 .seal53 { filter: drop-shadow(0 1px 3px #000c); }
-.gt.hero.chief .tag53 { bottom: 34px; } .gt.hero.chief .tag53 .seal53 { width: 42px; height: 42px; } .gt.hero.chief .tag53 b { font-size: 20px; } .gt.hero .gt-art:has(.tag53) .fl52 { bottom: 60px; } .gt.hero.chief .gt-art:has(.tag53) .fl52 { bottom: 82px; }
 .tag53.on-card { left: 10px; top: 10px; bottom: auto; } .tag53.on-card b { font-size: 18px; }
 
 /* ---------- the ten thousand ---------- */

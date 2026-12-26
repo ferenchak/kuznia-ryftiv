@@ -148,5 +148,7 @@
  "Room {0}: +{1} Minisol": "main",
  "Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.": "main",
  "Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.": "main",
- "No power yet. {0} more fire for": "pyre"
+ "No power yet. {0} more fire for": "pyre",
+ ", {0}, level {1}, away now": "heroes-grid",
+ ", {0}, level {1}": "heroes-grid"
 }

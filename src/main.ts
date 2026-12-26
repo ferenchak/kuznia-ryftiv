@@ -104,6 +104,7 @@ import './v53-blogger.css';
 import './bar56.css';
 import './tidy84.css';
 import './light85.css';
+import './calm89.css'; // v89: simpler hero cards, a calmer fight
 import './share';
 import { bindTitle, titleHTML } from './title53';
 import { storyPlayer, isRead, storyPoster } from './storyplayer';

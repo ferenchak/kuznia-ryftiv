@@ -74,7 +74,6 @@
 .gr-hero { --sy: 20%; } .gr-hero .gr-say { inset: 0 0 14%; } .gr-hero .gr-who, .gr-hero .gr-pow { z-index: 2; }
 
 /* two ways out of the Heroes grid */
-.gt .fl52 { position: absolute; z-index: 2; left: 7px; bottom: 50px; filter: drop-shadow(0 1px 2px #000); }
 
 /* the roll */
 .roll52 { display: grid; gap: 12px; } .roll52 h3 { margin: 8px 0 0; font: 700 20px/1.1 var(--display); letter-spacing: 0; text-transform: none; } .roll-t { margin: 0; font: 400 16px/1.4 var(--ui); color: #d9d3c6; } .roll-t b { font: 700 26px/1 var(--display); color: #ffd98a; }

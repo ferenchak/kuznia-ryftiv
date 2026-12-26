@@ -49,12 +49,12 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
   const $ = <T extends HTMLElement>(q: string) => m.querySelector<T>(q)!, root = $('.b5'), nums = $('.b5-nums'), say = $('.b5-say'), figs = [...m.querySelectorAll<HTMLElement>('.b5-u')], team = [...m.querySelectorAll<HTMLButtonElement>('.b5-team button')];
   const sums = [...m.querySelectorAll<HTMLElement>('.b5-side u')], full = [0, 1].map(s => f.units.filter(u => u.side === s).reduce((a, u) => a + u.max, 0));
   const move = (e: HTMLElement, name: string, ms: number) => { if (still) return; e.classList.remove(name); void e.offsetWidth; e.classList.add(name); setTimeout(() => e.classList.remove(name), ms); };
-  /** Numbers stand on top of the health bar, never on a face: at most two, the second one towards the middle and higher; blows close together add up in one. */
-  const over2 = new Map<Unit, { s: HTMLElement; n: number; cls: string; at: number; slot: number }[]>();
-  const float = (u: Unit, txt: string, cls: string, n = 0) => { const now = performance.now(), l = (over2.get(u) ?? []).filter(q => q.s.isConnected), same = l.find(q => n && q.n && q.cls === cls && now - q.at < 260);
+  /** One number over a fighter, the last one, on top of the health bar and never on a face (v89); blows close together add up in it. */
+  const last1 = new Map<Unit, { s: HTMLElement; n: number; cls: string; at: number }>();
+  const float = (u: Unit, txt: string, cls: string, n = 0) => { const now = performance.now(), was = last1.get(u), same = was?.s.isConnected && n && was.n && was.cls === cls && now - was.at < 260 ? was : undefined;
     if (same) { same.n += n; same.s.textContent = same.n.toLocaleString('en'); return; }
-    if (l.length > 1) l.shift()!.s.remove(); const slot = l[0]?.slot === 0 ? 1 : 0, [x, y, k] = spot(u), s = document.createElement('span'); s.className = cls; s.textContent = txt;
-    s.style.cssText = `left:calc(${u.side ? 100 - x : x}% + ${slot * (u.side ? -36 : 36)}px);top:calc(${y}% - var(--f5) * ${k} - ${10 + slot * 22}px)`; nums.appendChild(s); l.push({ s, n, cls, at: now, slot }); over2.set(u, l); setTimeout(() => s.remove(), 1000); };
+    was?.s.remove(); const [x, y, k] = spot(u), s = document.createElement('span'); s.className = cls; s.textContent = txt;
+    s.style.cssText = `left:calc(${u.side ? 100 - x : x}%);top:calc(${y}% - var(--f5) * ${k} - 15px)`; nums.appendChild(s); last1.set(u, { s, n, cls, at: now }); setTimeout(() => s.remove(), cls === 'big' ? 750 : 550); };
   /** A shot flies from one to the other; a blow is a step towards them. */
   const reach = (a: Unit, b: Unit, big: boolean) => { const e = figs[f.units.indexOf(a)]; move(e, FAR.has(a.cls) ? 'shoot' : 'lunge', 360); if (still || !FAR.has(a.cls)) return;
     const [ax, ay] = spot(a), [bx, by] = spot(b), w = nums.clientWidth, h = nums.clientHeight, X = (u: Unit, x: number) => (u.side ? 100 - x : x) / 100 * w, x0 = X(a, ax), y0 = (ay - 11) / 100 * h, dx = X(b, bx) - x0, dy = (by - 11) / 100 * h - y0, s = document.createElement('i');
