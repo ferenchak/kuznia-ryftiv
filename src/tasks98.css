@@ -1,0 +1,5 @@
+/* v98: the bar of a room's task (hold out, beat the clock, stand in the light), and the superpower button for a left hand. */
+.holdrun .hr-boss.hr-boss.task i { background: #ffc247; }
+.holdrun .hr-boss.hr-boss.task b { color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.hr-super { touch-action: none; }
+.holdrun.lefty .hr-super { right: auto; left: 12px; }

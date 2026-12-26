@@ -51,7 +51,7 @@ import { chestWeight, isLegend, LEGENDS, REST } from './legends';
 import { skillLine } from './skillview';
 import { clanRun, workOn } from './clanhall60';
 import { readInvite, refresh as askClan, shared as inShared } from './clannet';
-import { held as heldFor, ladderHTML } from './endless';
+import { deepHeld, held as heldFor, ladderHTML } from './endless';
 import { depthAt } from './survival60';
 import { melt, meltBtn, meltFor, meltHTML, meltText } from './refine';
 import { perkOf } from './perks';
@@ -1502,7 +1502,7 @@ function runOre(depth: number): Rarity {
 function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean, r: import('./rift').RunResult, mode: RunMode = 'hold', dustMul = 1, pay = 1, hall?: HallPick) {
   const hs = holdState(); delete hs.openRun;
   const deep = mode === 'deep', mult = payMul(depth), delve = mode !== 'hold', side = deep || !!hall, far = hall?.far ?? 0, hl = hall && (far ? farWorld(far) : hallsOf(hall.no)[hall.week - 1]), farWas = farOpen(); // `side`: not a floor of the map
-  const prevRooms = hall ? 0 : deep ? hs.deep ?? 0 : (hs.rooms ?? {})[depth] ?? 0, reached = r.floorCleared ? floorRooms(tutorial, deep) : r.rooms, held = !delve ? r.rooms : 0, waves = !delve && !practice ? heldFor(r.seconds) : { record: false, won: [] }; // v60: Survival counts time; `held` is whole minutes
+  const prevRooms = hall ? 0 : deep ? hs.deep ?? 0 : (hs.rooms ?? {})[depth] ?? 0, reached = r.floorCleared ? floorRooms(tutorial, deep) : r.rooms, held = !delve ? r.rooms : 0, waves = practice ? { record: false, won: [] } : !delve ? heldFor(r.seconds) : deep ? deepHeld(reached) : { record: false, won: [] }; // v60: Survival counts time; `held` is whole minutes
   if (!delve) depth = Math.min(LAST_WORLD, depthAt(held + 1));
   const record = !practice && !hall && (delve ? reached > prevRooms : waves.record);
   // Legacy scoring for a rift build without banked gold: a cleared floor counts like 5:00 held, each of the 50 rooms like 6 s.
@@ -1611,7 +1611,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (seat) tile('gkey', `<img class="mimg" src="${SHARD_PIC}" alt=""><small>${seat.got ? 'Key shard' : 'Muster'}</small><em>${seat.got ? 'Muster, ' : ''}${seat.n} of 5</em>`, '#ffc247', `A seat at the Muster, ${seat.n} of 5 filled${seat.got ? ': a key shard' : ''}`);
     if (r.gkeys) tile('gkey', `<img class="mimg" src="${SHARD_PIC}" alt=""><small>Key shard</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Supply chest</small>`);
-    for (const p of waves.won) if (!p.gone) tile('', `<img class="mimg" src="${p.pic}" alt=""><small>${p.name}</small><em>${p.at}:00 held</em>`, '#ffc247');
+    for (const p of waves.won) if (!p.gone) tile('', `<img class="mimg" src="${p.pic}" alt=""><small>${p.name}</small><em>${deep ? `Room ${p.at}` : `${p.at}:00 held`}</em>`, '#ffc247');
     if (landGot) tile('land', `<img class="mimg" src="/img/v20/town/crystals.webp?v=1" alt=""><small>${landGot === 2 ? 'New plot' : 'Driftstone'}</small><em>${landGot === 2 ? 'Room for a Rift Tap' : `${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`}</em>`, '#3fe6ff', landGot === 2 ? 'A row of land: the shard grows' : `Driftstone, ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`);
     for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${x.fresh ? 'New ' : ''}${TIER[x.r]} relic</em>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
   }
@@ -1643,7 +1643,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${worldArt(hl?.world ?? Math.min(LAST_WORLD, depth))}')">${img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. A new hero waits in your Hero chest.</p>' : ''}
       ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>
     ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
-    ${!delve && !practice ? ladderHTML() : ''}
+    ${(!delve || deep) && !practice ? ladderHTML(deep) : ''}
     ${sums.length ? `<dl class="hr-sum" style="grid-template-columns:repeat(${sums.length},1fr)">${sums.map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>` : ''}
     ${died && r.fell ? `<p class="fell96">${r.fellBy !== undefined && !hl?.tip ? `<img src="${foeArt(r.fellBy)}" alt="" onerror="this.remove()">` : ''}<span>${hl?.tip || r.fell}</span></p>` : ''}
     ${notes}

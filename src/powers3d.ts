@@ -20,7 +20,7 @@ export function powers3d(scene: THREE.Scene, kit: FoeKit): Powers3D {
   interface Set3 { body: THREE.InstancedMesh; mat: THREE.Material; n: number }
   const sets = new Map<string, Set3>();
   const make = (kind: PowKind, hue: number): Set3 => {
-    const r = kit.prop(ART[kind], new THREE.Color(hue)), one = (mat: THREE.Material) => { const im = new THREE.InstancedMesh(r.geo, mat, CAP); im.count = 0; im.frustumCulled = false; im.renderOrder = 2; scene.add(im); return im; };
+    const r = kit.prop(ART[kind], new THREE.Color(hue)), one = (mat: THREE.Material) => { const im = new THREE.InstancedMesh(r.geo, mat, CAP); im.count = 0; im.frustumCulled = false; im.renderOrder = 2; im.castShadow = true; /* v98: what flies over the floor is seen on it */ scene.add(im); return im; };
     const body = one(r.mat); return { body, mat: r.mat, n: 0 };
   };
   return {
