@@ -175,7 +175,7 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
         const k = Math.min(1, (performance.now() - fallAt) / 620), f = Math.pow(Math.min(1, k / 0.8), 2.3), bounce = k > 0.8 ? 0.09 * Math.sin((k - 0.8) / 0.2 * Math.PI) : 0;
         pivot.quaternion.premultiply(tiltQ.setFromAxisAngle(tiltA.set(-Math.cos(yawNow), 0, Math.sin(yawNow)), 1.42 * f - bounce)); pivot.position.y = y0 + 0.12 * f; }
       mixer.update(dt);
-      armed?.update(dt, aimYaw); ring?.update(dt);
+      armed?.update(dt, aimYaw, moving); ring?.update(dt);
       // A footfall: the gait clip's time crossed one of its measured contact moments.
       let fell = false;
       if (moving && cur && (cur === A.run || cur === A.walk) && atkT <= 0) {

@@ -185,5 +185,11 @@
  "Devnet shows the token but not how it was made. Look again in a minute.": "Devnet montre le jeton, mais pas comment il a été créé. Regardez à nouveau dans une minute.",
  "Devnet no longer shows how this token was made, so it cannot count. You can make a new one.": "Devnet ne montre plus comment ce jeton a été créé, il ne peut donc pas compter. Vous pouvez en créer un nouveau.",
  "Your wallet still waits for an answer about this hero. Finish that first.": "Votre portefeuille attend encore une réponse pour ce héros. Terminez d'abord.",
- "Seven trades, five places": "Sept métiers, cinq places"
+ "Seven trades, five places": "Sept métiers, cinq places",
+ "Carries {0}. Your {1} is another one.": "Porte {0}. Votre {1} n’est pas le même.",
+ "Carries {0}.": "Porte {0}.",
+ "Rival": "Rival",
+ "{0} {1}, power {2}. {3} {4}, sworn to {5}.": "{0} {1}, puissance {2}. {3} {4}, lié à {5}.",
+ "Rival’s": "Rival",
+ "{0}, {1} {2}, {3}, power {4}. Your {5} is another one": "{0}, {1} {2}, {3}, puissance {4}. Votre {5} n’est pas le même"
 }

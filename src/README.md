@@ -254,5 +254,12 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - `glow.mjs` also has `emerald()`: a plain lime glass from Meshy becomes liquid with bubbles.
 
 ## v79: one of each, and a hero easy to find
-- Of the ten thousand each one lives once: `apart()` (`duels.ts`) swaps a rival's hero for another of the same duty when that one stands in your squad. The arena, the clan (`clanhall60.ts`) and the guild (`guildhall66.ts`) use it; squads of a shared clan come from the server and are left alone.
+- (The rule that a rival never fields a hero from your squad was lifted in v80.)
 - In a run the disc under the hero is brighter, and numbers over a foe close to the hero leave outward and higher.
+
+## v80: hands that hold, shadows, a rival with your hero
+- `grip80.ts` turns the hand to the handle and closes the fingers round it; `place()` in `weapons3d.ts` uses it with the `HANDLE` table (thickness and place of each weapon's handle). A new own weapon needs a line there. Bodies without finger bones get a bent mitten once (`geometry.userData.mitten`), which a clone must keep (`herolook.ts`).
+- Long weapons are held in both hands (`two`, `carry`, `thin`, `hand` in `ownmodels.ts`). Bones the mixer does not write are put back each frame (`moved`), or the torso winds up.
+- To look at every grip: `art-src/heroes44/grip.html` in the dev server, for example `?ids=lira,bor&m=stand,run,aim,strike&v=front,three,hands`.
+- On the hero's card the key light throws shadows, each boot has a dark blot under it, and in a cheer the view opens until the raised weapon fits (`openUp`, `model3d.ts`).
+- A rival may lead a hero of the same name as yours (owner's choice), with another weapon (`rivalArm`, `duels.ts`), their own power, a red mark on the card and a red ring in the fight; yours stand on teal rings.

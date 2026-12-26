@@ -185,5 +185,11 @@
  "Devnet did not answer.": "extra",
  "This wallet cannot sign messages.": "extra",
  "Devnet shows the token but not how it was made. Look again in a minute.": "extra",
- "Seven trades, five places": "main"
+ "Seven trades, five places": "main",
+ "Carries {0}. Your {1} is another one.": "arena55",
+ "Carries {0}.": "arena55",
+ "Rival": "arena55",
+ "{0} {1}, power {2}. {3} {4}, sworn to {5}.": "arena55",
+ "Rival’s": "arena55",
+ "{0}, {1} {2}, {3}, power {4}. Your {5} is another one": "arena55"
 }

@@ -532,6 +532,7 @@
  "A win brings {0} renown. A loss still pays {1} Laurels. You bring {2} of five, so they do too.",
  "A friendly fight pays nothing and costs nothing. You bring {0} of five, so they do too.",
  "{0}, {1} {2}, power {3}",
+ "{0} {1}, power {2}. {3}, sworn to {4}.",
  "stand with them, as yours do with you.",
  "Alone in the hall they use {0}.",
  "Practice duel",
@@ -576,5 +577,6 @@
  "Go to the arena: your five against five. No energy needed",
  "The server has forgotten your progress. This browser still has it.",
  "No code yet",
- "Your floor, language and screen size go with it. Leave out your name and address: we can not answer you here."
+ "Your floor, language and screen size go with it. Leave out your name and address: we can not answer you here.",
+ "Rival"
 ]
