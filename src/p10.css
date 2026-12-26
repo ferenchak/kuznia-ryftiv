@@ -15,13 +15,10 @@ html body .btn.teal .ec-chip, html body .btn.secondary .ec-chip { background: #0
 html body .btn.sm:disabled:not(.primary), html body .cr-row:not(.p10) .cr-btn:not(.p10):disabled { background: #273043; border: 1px solid var(--b2-edge-off); color: #8e96a8; box-shadow: none; opacity: 1; filter: none; }
 html body .gt.mk .b16.g17-buy.can .g16-price b { color: var(--b2-ink); }
 /* the Inventory "Open" tag reads as the same secondary button, not a white pill */
-html body .sup28-go { border-radius: 10px; padding: 4px 12px; background: var(--b2-fill); border: 1px solid var(--b2-edge); color: var(--b2-ink); box-shadow: inset 0 1px 0 #ffffff1c, 0 2px 0 var(--b2-lip); }
 @media (prefers-reduced-motion: reduce) { html body .btn:active:not(:disabled) { transform: none; } }
 /* p10 r3: Market has one filled Buy (the Best deal card, in the real primary gradient); every other Buy is secondary */
 html body .gt.mk .b16.g17-buy.can.deal { background: var(--b2-fill); border: 1px solid var(--b2-edge); color: var(--b2-ink); box-shadow: inset 0 1px 0 #ffffff1c, 0 3px 0 var(--b2-lip); }
 html body .gt.mk .b16.g17-buy.can.deal .g16-price b { color: var(--b2-ink); }
-html body .mk16-deal .b16.g17-buy.can.deal { background: linear-gradient(180deg, #f7a24a, #e2682c); border: 1px solid #7a3412; color: #1a0f06; box-shadow: inset 0 1px 0 #ffffff55, 0 3px 0 #7a3412; }
-html body .mk16-deal .b16.g17-buy.can.deal .g16-price b { color: #1a0f06; }
 /* names wrap to two lines instead of "Zoryana Star…" */
 html body .g17-name, html body .gt.mk .g17-name, html body .gr .g16 .g17-name, html body .gr .g17-name, html body .g16:has(> .gt.inv) .gt.g17.inv .g17-name {
   white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2 !important; line-clamp: 2; overflow: hidden; text-overflow: clip; line-height: 1.15; overflow-wrap: anywhere; }
@@ -38,8 +35,6 @@ html body #smelt { white-space: nowrap; font-size: clamp(14px, 4.2vw, 17px); }
 .rs-mode:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .rs-mode:active { translate: none; } }
 /* p10 r5: the Temple chest is the screen's main moment: 1.3x, standing in a warm pool of light */
-html body .vh16 .vh16-chest .chest-img { scale: 1.3; transform-origin: 50% 100%; }
-html body .vh16 .vh16-chest::after { width: 92%; height: 16%; bottom: 15%; background: radial-gradient(closest-side, #ffc24759, #ff7a2f22 55%, #0000); }
 /* p10 r7: while the 3D room loads, the tunnel's own painting stands in for the black screen, with the floor's name */
 .hr-cover { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none;
   background: radial-gradient(70% 55% at 50% 45%, #0b0d1400, #0b0d14e6 85%), var(--fa, none) center / cover no-repeat, #0b0d14; transition: opacity .4s ease-out; }
@@ -84,12 +79,5 @@ html body .holdrun .hr-roomw { position: relative; }
 .hr-next[data-k="boss"] { color: #ff8a7c; } .hr-next[data-k="mini"] { color: #ffb35a; } .hr-next[data-k="elite"] { color: #c8a8ff; }
 .hr-next[data-k="treasure"] { color: #ffc247; } .hr-next[data-k="rest"] { color: #ffd27a; }
 /* The chest is a button too: the whole picture opens it. */
-.vh16 .vh36-tap { position: absolute; inset: 20% 14% 22%; z-index: 4; border: 0; border-radius: 28px; background: none; cursor: pointer; }
-.vh16 .vh36-tap:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
-.vh16-ui .vh16-why + .vh16-open { margin-top: 0; }
 /* Phones: the whole chest stands above the odds card, its lock and doors in view. */
-@media (max-aspect-ratio: 3/4) { html body .vh16 .vh16-chest .chest-img { translate: 0 -11vh; } html body .vh16 .vh16-chest::after { translate: -50% -11vh; } .vh16 .vh36-tap { inset: 18% 10% 34%; } }
 /* v38: the Hero chest's picture now brings its own stone step, so it is wider and needs no painted pool under it */
-html body .vh16 .vh16-chest .chest-img { width: min(92%, 640px); scale: 1.12; }
-html body .vh16 .vh16-chest .chest-shut { filter: drop-shadow(0 18px 14px #000c); }
-@media (min-aspect-ratio: 3/4) { html body .vh16 .vh16-chest .chest-img { translate: 0 -8vh; scale: 1.2; } }

@@ -31,7 +31,6 @@
 .ar-n { margin: 10px 0 0; font-size: 14px; line-height: 1.4; color: #a9b0bd; }
 .gr-by { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: #1f273b; box-shadow: 0 0 0 1.5px #c99a4b; z-index: 3; }
 .gt.nofit { opacity: .55; }
-.hc16-lv small { display: block; font-size: 13px; color: #a9b0bd; }
 @media (max-width: 420px) {     .rs-face.two { margin-left: -16px; } }
 /* Desktop: the hero on the left; who wears it, the total, the class weapons and the bag share the right column. */
 @media (min-width: 1000px) {

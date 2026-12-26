@@ -10,10 +10,6 @@
 .rm47-pic > picture > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* ---------- Temple: the chest is part of the hall, on the altar ---------- */
-.vh47 .vh47-chest { position: absolute; left: 20%; right: 20%; top: 33%; height: 22%; }
-.vh47 .vh47-chest .vh36-tap.vh36-tap { inset: -4% -2% -6%; }
-@media (min-aspect-ratio: 1/1) { .vh47 .vh47-chest { left: 40%; right: 40%; top: 36%; height: 24%; } }
-.vh47-dusk { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, #0b0d1480 0, #0b0d1400 15%, #0b0d1400 62%, #0b0d14b3 86%, #0b0d14e6 100%); transition: background .6s; }
 /* opening: the same hall and the same altar, the 3D chest stands where the picture had it (chest35.ts moves both as one) */
 html body .co-ov.co-ov.co-ov { background: #0b0d14; }
 html body .co-ov.at { transition: opacity .3s; }
@@ -92,36 +88,24 @@ html body .co-ov.at.in:not(.has35) .co-stage { visibility: visible; }
 .rs.descend .rw-room { transform: scale(2.1); opacity: 0; transition: transform .62s cubic-bezier(.55, 0, .85, .35), opacity .25s .38s; }
 @media (prefers-reduced-motion: reduce) { .rw-strip { transition: none; } .rs.descend .rw-room { transform: none; transition: opacity .2s; } }
 
-/* ---------- the raid map: a relief on a table in the castle ---------- */
-.mp47.mapwrap { gap: 14px; } .mp-map { position: relative; align-self: start; aspect-ratio: 3 / 2; border-radius: 14px; box-shadow: 0 18px 44px #000c, 0 0 0 1px #c99a4b59; overflow: hidden; background: #14110f; }
+/* ---------- the raid map: a relief on a table in the castle ---------- */ .mp-map { position: relative; align-self: start; aspect-ratio: 3 / 2; border-radius: 14px; box-shadow: 0 18px 44px #000c, 0 0 0 1px #c99a4b59; overflow: hidden; background: #14110f; }
 .mp-pic { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mp-map::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px 10px #0b0d14a6; border-radius: inherit; }
 .mp-pin { position: absolute; z-index: 1; width: 48px; height: 48px; translate: -50% -50%; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #ffe3b0; cursor: pointer; font: inherit; }
-.mp-pin > i, .mp-row > i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font: 700 16px/1 var(--ui); font-style: normal; color: #1c1206; background: radial-gradient(circle at 40% 30%, #ffe2a6, #c08a3c 70%); box-shadow: 0 0 0 2px #1a130a, 0 4px 10px #000c; }
-.mp-pin.sel > i, .mp-row.sel > i { box-shadow: 0 0 0 2px #0b0d14, 0 0 0 4px #3fe6ff, 0 0 18px #3fe6ffaa; } .mp-pin.active > i, .mp-row.active > i { background: radial-gradient(circle at 40% 30%, #c4ffd9, #3f9f6c 70%); }
-.mp-pin.locked > i, .mp-row.locked > i { background: #2b3240; color: #aab3c4; }
-.mp-pin:focus-visible, .mp-row:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 10px; }
+.mp-pin > i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font: 700 16px/1 var(--ui); font-style: normal; color: #1c1206; background: radial-gradient(circle at 40% 30%, #ffe2a6, #c08a3c 70%); box-shadow: 0 0 0 2px #1a130a, 0 4px 10px #000c; }
+.mp-pin.sel > i { box-shadow: 0 0 0 2px #0b0d14, 0 0 0 4px #3fe6ff, 0 0 18px #3fe6ffaa; } .mp-pin.active > i { background: radial-gradient(circle at 40% 30%, #c4ffd9, #3f9f6c 70%); }
+.mp-pin.locked > i { background: #2b3240; color: #aab3c4; }
+.mp-pin:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 10px; }
 .mp-tag { position: absolute; width: max-content; left: 50%; top: 44px; translate: -50% 0; display: none; justify-items: center; gap: 1px; padding: 6px 12px; border-radius: 8px; background: #1a2234ea; box-shadow: 0 0 0 1px #c99a4b66, 0 6px 16px #000a; white-space: nowrap; text-align: center; }
-.mp-tag b { font: 600 16px/1.25 var(--ui); color: #f3ead8; } .mp-tag small, .mp-row small { font: 500 13px/1.3 var(--ui); color: #c3cad7; } .mp-pin.locked .mp-tag small { color: #f0b48a; }
+.mp-tag b { font: 600 16px/1.25 var(--ui); color: #f3ead8; } .mp-tag small { font: 500 13px/1.3 var(--ui); color: #c3cad7; } .mp-pin.locked .mp-tag small { color: #f0b48a; }
 .mp-pin:hover .mp-tag, .mp-pin.sel .mp-tag { z-index: 2; box-shadow: 0 0 0 1.5px #3fe6ff, 0 6px 16px #000a; }
-.mp-rows { display: grid; gap: 8px; }
-.mp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 10px; background: #1e273be6; box-shadow: inset 0 0 0 1px #ffffff17; color: #f3ead8; text-align: left; cursor: pointer; font: inherit; }
-.mp-row b { display: block; font: 600 16px/1.25 var(--ui); } .mp-row.sel { box-shadow: inset 0 0 0 1.5px #3fe6ff; } .mp-row.locked { opacity: .78; }
-.sheet .mp47-near.sheet-art { aspect-ratio: 16 / 8; background-color: #14110f; background-repeat: no-repeat; -webkit-mask: linear-gradient(#000 70%, #0000); mask: linear-gradient(#000 70%, #0000); }
-@media (min-width: 900px) {
-  .mp-rows { display: none; } .mp-tag { display: grid; }
+@media (min-width: 900px) { .mp-tag { display: grid; }
   .mp47 .mp-map { width: min(100%, calc((100dvh - var(--hud-h) - var(--dock-h) - 150px) * 1.5)); justify-self: center; }
   .mp-pin[data-rift="prism"] .mp-tag { translate: 6% 0; } .mp-pin[data-rift="crack"] .mp-tag { translate: -62% 0; }
 }
-.mp-row .wy-tag { grid-column: 2; margin-top: -4px; } .mp-row { grid-template-columns: auto minmax(0, 1fr); } .mp-row > i { grid-row: span 2; align-self: center; }
 /* the Forge on a phone: the scene covers the hall's own furnace, so only its floor shows under the page */
 @media (max-aspect-ratio: 1/1) { .rm47-bg.r-forge img { top: -24%; height: 124%; } }
 /* ---------- duels: the Oath Ring ---------- */
-.du-ring.du-ring { background: linear-gradient(#0b0d1433, #0b0d1400 40%, #0b0d1466), url(/img/v47/ring.webp?v=1) 50% 78% / cover; }
-.du-ring::after { opacity: .55; }
-.du-side::before { bottom: 44px; height: 26px; opacity: .55; }
-.du-ring.du-ring { height: clamp(210px, 38dvh, 380px); }
-.du-ring .du-cut.du-cut { height: calc(100% - 30px); max-width: none; bottom: 24px; } .du-side::after { content: ''; position: absolute; left: 50%; bottom: 52px; width: 46%; height: 16px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, #000d, #0000); } .du-3d { z-index: 1; } .du-side { overflow: hidden; }
 
 /* ---- v47 improvements: small parts, each in the material of the screen it lives in ---- */
 .hr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
@@ -131,10 +115,9 @@ button.tk-go { appearance: none; border: 0; background: none; color: inherit; fo
 .tk-go .ec-what { flex: 1; min-width: 0; }
 .tk-go > svg { flex: none; color: #b9a98a; }
 .tk-list button.tk-go:hover b { color: #ffd98a; }
-.tk-go:focus-visible, .du-h:focus-visible, .hr-snd:focus-visible, summary.ar-t:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 8px; }
+.tk-go:focus-visible, .hr-snd:focus-visible, summary.ar-t:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 8px; }
 .qp47 .haul-grid { justify-content: center; margin: 4px 0; }
 .qp47 .btn.big { width: 100%; }
-.vh16-why img { width: 26px; height: 26px; object-fit: contain; vertical-align: -7px; margin-right: 6px; }
 /* the arsenal: one row on a phone until it is tapped */
 summary.ar-t { list-style: none; cursor: pointer; min-height: 44px; align-items: center; margin: 0; }
 summary.ar-t::-webkit-details-marker { display: none; }
@@ -143,11 +126,6 @@ details.ar[open] > summary.ar-t::after { rotate: 225deg; translate: 0 2px; }
 summary.ar-t b { margin-right: auto; }
 @media (min-width: 1000px) { summary.ar-t { pointer-events: none; } summary.ar-t::after { display: none; } }
 /* duels: your own heroes in one row */
-.du-pool { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: thin; }
-.du-h { flex: none; width: 76px; display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border: 1px solid #ffffff1f; border-radius: 8px; background: #21293d; color: #c6cbd8; font: 500 14px/1.25 var(--ui); cursor: pointer; }
-.du-h .du-face { position: relative; width: 52px; height: 52px; border-radius: 6px; overflow: hidden; background: #181f30; box-shadow: inset 0 0 0 2px var(--tc); }
-.du-h b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
-.du-h.on { border-color: #ffb35a; background: #2b2218; }
 /* the forged blade carries the mark that raises its rarity */
 .fgr-q i.q90::after { content: ''; position: absolute; left: 90%; top: -3px; bottom: -3px; width: 2px; background: #fff3d2; box-shadow: 0 0 0 1px #0b0d14; }
 .fgr-tip { margin: 6px 0 0; font-size: 14px; color: #c9c0ae; text-align: center; }
@@ -160,31 +138,24 @@ summary.ar-t b { margin-right: auto; }
 @keyframes sup47 { from { transform: scale(1.5); opacity: 0; } to { transform: none; opacity: 1; } }
 .hr-snd { justify-self: center; min-height: 44px; padding: 0 14px; border: 0; background: none; color: #cbd5e1; font: 600 16px var(--ui); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 /* raids: the long expedition is one more row of the same sheet */
-.rd-exp { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #ffffff0a; box-shadow: inset 0 0 0 1px #c9a56a33; }
-.rd-exp .ec-what { flex: 1; min-width: 0; }
 .stp-pic { position: relative; } .stp-gem { position: absolute; right: 6px; top: 6px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px 3px 5px; border-radius: 6px; background: #0b0d14d9; color: #d9f6ff; font: 600 14px/1 var(--ui); font-style: normal; }
 .t-art { background-size: cover; background-position: center; } .t-art img { animation: tart47 .5s ease-out both; }
 @keyframes tart47 { from { opacity: 0; } }
 @media (max-width: 700px) { .riftside.t3on .hubq .qb-l { padding: 1px 6px 2px; border-radius: 5px; background: #0b0d14cc; } }
 @media (prefers-reduced-motion: reduce) { .hr-super.ready::after, .t-art img { animation: none; } summary.ar-t::after { transition: none; } }
 .face47.face47 { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
-.du:has(.du-pool) .du-list, .du:has(.du-pool) .du-sp { display: none; }
 .mp47 .muted, .v-map .vhead p { text-shadow: 0 1px 3px #000, 0 0 10px #0b0d14; }
 .up-h.up-h { width: 60px; height: 78px; } .up-h .face47.face47 { inset: 0 0 auto; height: auto; aspect-ratio: 1; }
 .up-h.up-h b { padding: 2px 0 3px; font-size: 13px; background: #0b0d14; }
-.ava { position: relative; } .rd-faces .face47.face47 { position: static; width: 36px; height: 36px; }
+.ava { position: relative; }
 .stp-gem img, .stp-gem svg { width: 16px !important; height: 16px !important; object-fit: contain; }
 .qp47 .btn.big small { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 14px; opacity: 1; }
-.rd-go.rd-go { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -14px 18px 6px #1b2130, 0 3px 0 #a4481a; }
  
 .sh16-body h2 { padding-right: 52px; min-height: 44px; }
 
 /* ---- after the v47 design review ---- */
 /* one main button everywhere: the raised orange one */
-html body .btn.primary.vh27-hero { background: linear-gradient(#ffb35c, #ff8a3a); color: #1a0f06; border-color: transparent; box-shadow: 0 4px 0 #a4481a, 0 10px 22px #000a; } html body .btn.primary.vh27-hero small { color: #2c1607; }
 /* a sheet's main button stays in reach while the rest scrolls */
-.du-go.du-go { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -14px 18px 6px #1b2130, 0 3px 0 #a4481a; }
-@media (max-width: 700px) { .du-ring.du-ring { height: clamp(200px, 31dvh, 300px); } }
 /* someone you have not found stands in the dark of the same hall: the shape is there, the detail is not */
 html body :is(.gt.lk .g16-hero, .gt.g17.hero.lk .g16-hero, .hc16-stage.lk .hc16-art) { filter: brightness(.34) saturate(.3) contrast(1.1) drop-shadow(0 8px 8px #000c); opacity: 1; }
 /* things in the bag: the picture above, the words on their own dark strip below */
@@ -200,7 +171,6 @@ html body .g16.g16 .gt.g17.inv .g16-item { align-self: start; margin-top: 3%; tr
 /* building sheet: the town's own evening air behind the building and its shadow under it */
 .bs-stage.bs-stage { background: linear-gradient(#0b0d1499, #0b0d1433 40%, #0b0d14b3), url(/img/v45/back-wide.webp) 50% 50% / cover #1e273d; }
 .bs-stage::before { content: ''; position: absolute; left: 24%; right: 24%; bottom: 1%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, #000d, #0000); }
-.mk16-stats { width: fit-content; padding: 3px 10px; border-radius: 6px; background: #0b0d14b8; }
 /* hero sheet on a wide screen: the hero fills the frame */
 @media (min-width: 700px) { .hc16-stage.m3d:not(.on3d) .hc16-art { top: auto; bottom: 2%; height: 84%; } }
 @media (max-width: 380px) { .us47 { display: none; } }

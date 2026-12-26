@@ -81,12 +81,9 @@
 .sel16 select option { background: #1f273b; color: #eef1f5; }
 
 /* ---------- Market ---------- */
-.mk16-head, .hg16-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 12px; }
-.mk16-head h1, .hg16-head h1 { margin: 0; }
+.hg16-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.hg16-head h1 { margin: 0; }
 .mk16-n { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 9px; background: #c99a4b; color: #141824; font: 700 13px/18px var(--ui); font-style: normal; text-align: center; }
-
-.mk16-note { margin: 8px 2px 14px; font: 400 13px/1.4 var(--ui); color: #8e96a8; }
-.mk16-note a { color: #3fe6ff; text-underline-offset: 2px; }
 .mk16-trades { margin-top: 16px; padding: 10px 14px; border-radius: 12px; background: #1f273bcc; color: #cfd5e6; font-size: 14px; }
 .mk16-trades summary { cursor: pointer; font-weight: 600; }
 .mk16-trades p { margin: 6px 0 0; }
@@ -147,14 +144,7 @@
   border-radius: 999px; border: 1px solid #3fe6ff88; background: #1f273be0; color: #fff; font: 600 14px var(--ui); cursor: pointer; white-space: nowrap; }
 .hc16-3d svg { stroke: #3fe6ff; }
 .hc16-3d:disabled { opacity: .8; cursor: progress; }
-.hc16-moves { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 2; display: flex; justify-content: center; gap: 4px; }
-.hc16-moves[hidden] { display: none; }
-.hc16-moves button { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid #3a4252; background: #1f273be0; color: #cfd5e6; font: 600 13px var(--ui); cursor: pointer; }
-.hc16-moves button[aria-pressed="true"] { border-color: #3fe6ff; color: #fff; }
 .hc16-info { min-width: 0; }
-.hc16-lv { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: #1f273b; box-shadow: inset 0 0 0 1px #3a4252; font-size: 16px; color: #cfd5e6; }
-.hc16-lv b { color: #fff; }
-.hc16-lv .btn { margin: 0; }
 .hc16-info .super { margin: 0 0 10px; }
 .hc16-gear { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
 @media (min-width: 700px) { .hc16-gear { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -166,54 +156,10 @@
 /* ---------- Heroes and Inventory ---------- */
 
 /* ---------- Vault: the treasure hall ---------- */
-.view.v-chests:has(.vh16) { padding: 0; max-width: none; }
-.vh16 { position: relative; isolation: isolate; min-height: calc(100dvh - 150px); overflow: hidden; }
-html.in-stage .vh16 { min-height: 730px; }
-.vh16-hall { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #0b0d14; }
-.vh16-bg { position: absolute; inset: -2%; width: 104%; height: 104%; object-fit: cover; filter: brightness(.55) saturate(.85) blur(1px); }
-.vh16-vig { position: absolute; inset: 0; background: radial-gradient(62% 58% at 50% 50%, transparent 0%, #0b0d14a6 66%, #07080df2 100%); transition: background .8s; }
-.vh16-shafts { position: absolute; inset: 0; mix-blend-mode: screen; }
-.vh16-shafts i { position: absolute; top: -8%; height: 74%; width: 9%; transform-origin: 50% 0; opacity: .8; filter: blur(4px);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
-  background: linear-gradient(180deg, transparent 0%, #c99a4b66 32%, #c99a4b22 70%, transparent 100%); transition: opacity .9s, filter .9s, width .9s; }
-.vh16-shafts i:nth-child(1) { left: 8%; rotate: -30deg; background: linear-gradient(180deg, transparent, #9b5cff55 34%, #9b5cff1a 72%, transparent); }
-.vh16-shafts i:nth-child(2) { left: 27%; rotate: -15deg; }
-.vh16-shafts i:nth-child(3) { left: 45.5%; width: 9%; rotate: 0deg; height: 62%; background: linear-gradient(180deg, transparent, #ffd89a70 30%, #c99a4b26 74%, transparent); }
-.vh16-shafts i:nth-child(4) { left: 64%; rotate: 15deg; background: linear-gradient(180deg, transparent, #9b5cff55 34%, #9b5cff1a 72%, transparent); }
-.vh16-shafts i:nth-child(5) { left: 83%; rotate: 30deg; }
-.vh16-motes { position: absolute; inset: 0; width: 100%; height: 100%; }
-.vh16-floor { position: absolute; left: 50%; top: 58%; width: min(120%, 900px); height: 34%; translate: -50% 0; border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 35%, #9b5cff4d 0%, #c99a4b1f 38%, transparent 68%); }
-.vh16-title { position: absolute; top: 12px; left: 18px; z-index: 2; margin: 0; font: 700 40px/1 var(--display); }
-.vh16-centre { position: absolute; left: 50%; top: 44%; translate: -50% -50%; width: min(78vw, 360px); aspect-ratio: 1; }
-html.in-stage .vh16-centre { width: 400px; top: 42%; }
-
-.vh16 .vh16-chest { position: absolute; inset: 0; width: 100%; aspect-ratio: auto; z-index: 2; }
-.vh16 .vh16-chest .plinth { display: none; }
-.vh16 .vh16-chest .chest-img { align-self: end; width: 76%; height: 76%; margin-bottom: 15%; object-fit: contain; filter: drop-shadow(0 16px 16px #000d) drop-shadow(0 0 22px #9b5cff44); }
-.vh16 .vh16-chest.empty .chest-img { filter: saturate(.85) brightness(.74) drop-shadow(0 16px 16px #000d); }
-.vh16 .vh16-chest .burst { background: radial-gradient(circle, #fff, #ffd89a 30%, #9b5cff 62%, transparent 70%); }
 /* the one moment: the light gathers on the chest, the ring flares, the room darkens around it */
-.vh16:has(#chestart.opening) .vh16-vig { background: radial-gradient(48% 44% at 50% 46%, transparent 0%, #07080dcc 70%, #07080d 100%); }
-.vh16:has(#chestart.opening) .vh16-shafts i { opacity: 1; filter: blur(3px) brightness(1.8); width: 12%; }
-
-.vh16 .vh16-chest.opening .chest-img { animation: rattle .12s 8, vh16-glow 1.7s forwards; }
 @keyframes vh16-glow { to { filter: drop-shadow(0 0 40px #ffd89a) drop-shadow(0 0 80px #9b5cff) brightness(1.6); } }
-.vh16-ui { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 14px; }
-
-.vh16-open { display: flex; gap: 8px; width: min(100%, 560px); }
-.vh16-open .btn { margin: 0; flex: 1 1 0; display: flex; flex-direction: column; line-height: 1.2; }
-.vh16-open .btn small { font: 500 13px var(--ui); }
-.vh16-why { margin: 0; padding: 8px 14px; border-radius: 12px; background: #1f273be0; color: #cfd5e6; font-size: 16px; text-align: center; }
-.vh16-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.vh16-more .btn { margin: 0; }
 .vh16-pool { margin: 12px 0; }
-@media (prefers-reduced-motion: reduce) {
-  .vh16-vig, .vh16-shafts i { transition: none; }
-  .vh16 .vh16-chest.opening .chest-img { animation: none; filter: drop-shadow(0 0 30px #ffd89a) brightness(1.4); }
-  .vh16 .vh16-chest.opening .burst { animation: none; }
-}
-@media (forced-colors: active) { .vh16-shafts, .vh16-motes { display: none; } .gt { border: 1px solid CanvasText; } .gt-art { border-bottom-color: CanvasText; } }
+@media (forced-colors: active) { .gt { border: 1px solid CanvasText; } .gt-art { border-bottom-color: CanvasText; } }
 
 .modal.m16-full { padding: 0; place-items: stretch; }
 
@@ -242,7 +188,6 @@ html.in-stage .vh16-centre { width: 400px; top: 42%; }
 .g17-cls.sq { color: #3fe6ff; box-shadow: inset 0 0 0 1.5px #3fe6ff; }
 .g17-st { position: absolute; left: 6px; top: 6px; z-index: 2; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #1f273be6; color: #cfd5e6; box-shadow: inset 0 0 0 1px #3a4252; }
 .g17-st.on { color: #3fe6ff; box-shadow: inset 0 0 0 1.5px #3fe6ff; }
-.g17-ser { top: auto !important; bottom: auto; right: auto !important; left: 34px; top: 6px !important; }
 /* tags (Worn, Listed) sit top left; the class mark takes that corner on heroes, so their state reads in the caption */
 .gt.g17 .gt-tag { z-index: 2; }
 /* heroes: the painting stands a little higher so the face clears the caption */
@@ -256,15 +201,9 @@ html.in-stage .vh16-centre { width: 400px; top: 42%; }
 .gt.g17.inv .gt-n { box-shadow: inset 0 0 0 1.5px #3a4252; }
 /* market: the price and its move against the last sale, a 36 px Buy (44 px hit area) */
 .g17-foot { flex-wrap: nowrap !important; padding: 6px 6px 7px 8px; gap: 4px; }
-
-.g17-vs { font: 600 13px/1.25 var(--ui); color: #b4bccb; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.g17-vs i { font-style: normal; font-size: 13px; margin-right: 2px; vertical-align: 1px; }
-.g17-vs.lo { color: #8fd18a; }
-.g17-vs.hi { color: #ffb35a; }
 .b16.g17-buy { flex: none; min-height: 36px !important; min-width: 44px; padding: 0 10px; }
 .gt.mk .gt-foot .b16.g17-buy { flex: none !important; }
 /* the market's devnet note lives behind the i button at the end of the key row */
-.g17-mode { display: flex; align-items: center; gap: 8px; }
 .g17-info { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 12px; background: #1f273b; box-shadow: inset 0 0 0 1px #3a4252; color: #b4bccb; cursor: pointer; }
 .g17-info svg { stroke: currentColor; }
 .g17-info:hover { color: #fff; }
@@ -275,13 +214,7 @@ html.in-stage .vh16-centre { width: 400px; top: 42%; }
 @media (max-width: 420px) { .hg16-bar .mk16-fbtn { font-size: 0; gap: 0; padding: 0 11px; } .hg16-bar .mk16-fbtn .mk16-n { font-size: 13px; margin-left: 4px; }  }
 /* vault: icon and number chips; one text-link style (underlined cyan); the gold-key chest as an outlined brass button */
 
-.vh16 .vh16-link, .vh16 .vh16-dev summary { color: #3fe6ff; font: 600 16px var(--ui); text-decoration: underline; text-underline-offset: 4px; }
-.vh16 .vh16-link:hover, .vh16 .vh16-dev summary:hover { color: #9ff3ff; }
-.vh16 .vh16-dev summary::before { display: none; }
-
 /* the first chest's one line, above the hero's own */
-
-@media (max-width: 380px) { .vh16 .vh16-open .btn.big { font-size: 18px; padding-inline: 8px; } }
 /* item sheet: bigger art, and the piece against what the lead hero wears */
 .sh16-art.small.gear { width: 160px; max-width: 160px; }
 .g17-cmp { margin: 0 0 8px; font: 500 16px/1.4 var(--ui); color: #cfd5e6; }
@@ -289,5 +222,5 @@ html.in-stage .vh16-centre { width: 400px; top: 42%; }
 .g17-cmp.up b { color: #8fd18a; }
 .g17-cmp.down b { color: #ffb35a; }
 /* the fallback glyph goes once the painted art has loaded */
-.sh16-art:has(> img.ok) > .g16-gl, .gt-art:has(> img.ok) > .g16-gl, .mk16-pi:has(> img.ok) > .g16-gl { display: none; }
+.sh16-art:has(> img.ok) > .g16-gl, .gt-art:has(> img.ok) > .g16-gl { display: none; }
 .sh16-art > .g16-item { position: absolute; inset: 0; width: 80%; height: 80%; margin: auto; }

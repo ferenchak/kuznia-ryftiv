@@ -45,7 +45,6 @@ button.stp-t:hover .stp-pic { box-shadow: 0 0 0 2px #c99a4b, 0 6px 14px #0008; }
 @media (min-width: 1000px) { .gr.gr { max-width: none; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); } .gr.gr .gr-doll { position: sticky; height: min(620px, calc(100svh - var(--hud-h, 60px) - var(--dock-h, 80px) - 110px)); } .gr.gr .gr-bag .g16-wrap { overflow: visible; -webkit-mask: none; mask: none; } .gr.gr .g16 { flex-wrap: wrap; } .gr.gr .gr-col { width: 100px; } .gr.gr .gr-col:first-child { left: 20px; } .gr.gr .gr-col:last-child { right: 20px; } .gr.gr .gr-who { left: 20px; font-size: 32px; } .gr.gr .gr-pow { right: 24px; } }
 
 /* ---------- Rift: the power strip has room under the arch, and the chests on the line grow in worth ---------- */
-.rs .rs-in { --th: min(calc(100cqh - 62px), 560px); }
 .rs-pow.rs-pow, .rs-gearb.rs-gearb { min-height: 44px; }
 .rs-gearb.rs-raise { padding: 6px 14px; background: linear-gradient(180deg, #4a3718, #251d14); box-shadow: inset 0 0 0 1.5px #ffb35a, 0 4px 12px #0008; color: #ffd9a0; text-decoration: none; } .rs-raise::before { display: none; }
 .rs .rs-powrow { flex-wrap: nowrap; gap: 0; }
@@ -53,12 +52,10 @@ button.stp-t:hover .stp-pic { box-shadow: 0 0 0 2px #c99a4b, 0 6px 14px #0008; }
 .rs-track .rs-rail.rs-rail .rs-chest.rs-chest { width: 52px; left: calc(var(--at) - 26px); }
 .rs-track .rs-rail.rs-rail .rs-chest.rs-chest img { width: 46px; height: 46px; }
 .rs-track .rs-rail .rs-chest.done img { filter: brightness(.8); }
-@media (min-width: 1000px) { .rs .rs-in { --th: min(calc(100cqh - 78px), 600px); } }
 
 .rs-why { margin: 0 auto; max-width: 34ch; min-height: 58px; display: grid; place-items: center; text-align: center; font: 600 16px/1.4 var(--ui); color: #d6dbe6; text-wrap: balance; }
-.rs-mode.rs-mode, .rs-line.rs-line, .gr-foot .gr-best.gr-best { min-height: 44px; }
+.rs-mode.rs-mode, .gr-foot .gr-best.gr-best { min-height: 44px; }
 /* a short phone: the lore line gives its room to the arch, and Start stays above the dock */
-@media (max-height: 780px) and (max-width: 700px) { .rs .rs-line { display: none; } }
 @media (max-height: 720px) and (max-width: 700px) { .rs.rs { min-height: 0; gap: 4px; } .rs.rs { grid-template-rows: auto minmax(200px, 1fr) auto auto; } .rs-track { min-height: 58px; } .rs .rs-start { min-height: 52px; } }
 
 /* ---------- Town on phones: the goal and the Rift button share one row, so two more plots are in sight ---------- */
@@ -203,17 +200,13 @@ html body .rs40-stage h2 { position: relative; margin: 0; padding: 0 var(--rs-pa
 .panel.rs40.rs40 { scrollbar-gutter: auto; padding-bottom: 0; } @media (max-height: 720px) { .rs40-stage { height: 128px; } .rs40-line { margin: 8px 0; } }
 .rs40 .hp-h.on:not(:focus-visible) { outline: 3px solid #ffc247; outline-offset: 1px; } .rs40 .hp-h:not(.on) { opacity: .72; } .rs40 .hp-depth .dbtn.on { background: linear-gradient(#465069, #333c50); color: #fff; box-shadow: inset 0 -3px #ffc247; }
 /* Rift map: the map is the screen; the gate and the expedition sit beside it or below */
-.map-more { display: grid; gap: 12px; margin-top: 16px; } .map-more > * { margin: 0; } @media (min-width: 900px) { .map-more { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
-@media (max-width: 700px) { .node[data-rift="hollow"] .node-tag { translate: -32px 0; } .node[data-rift="prism"] .node-tag { translate: -30px 6px; } .map .home .node-tag { translate: 14px 0; } }
 /* Upgrades: the hero being raised, large, over the list */
 .up-stage { position: relative; display: grid; align-items: end; height: clamp(120px, 21dvh, 190px); border-radius: 14px; overflow: hidden; background: linear-gradient(#10151f22, #10151f00 40%, #1b2436d9), url(/img/v47/heroes-tall.webp?v=1) 50% 62% / cover, radial-gradient(60% 90% at 50% 70%, #4a3a78, #222b3f); }
 .up-stage .up-cut { position: absolute; inset: 6px 0 0; width: 100%; height: 118%; object-fit: contain; object-position: 50% 0; filter: drop-shadow(0 8px 10px #000a); } .up-stage .up-who { position: relative; padding: 0 12px 9px; text-shadow: 0 1px 4px #000; color: #e5e9f2; } .up-stage .up-who > b { font: 700 20px/1 var(--display); }
 .hu-more { font-size: 14px; } .hu-more summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: #c3cad6; } .hu-more summary::before { content: ''; width: 7px; height: 7px; margin: 0 10px 0 3px; border: solid #6fe9ff; border-width: 0 2px 2px 0; transform: rotate(-45deg); } .hu-more[open] summary::before { transform: rotate(45deg); }
 /* The story as text: every chapter under its own painting */
 .stp-text article { padding-bottom: 20px; } .stp-text article + article { padding-top: 20px; border-top: 1px solid #323b4c; } .stp-text article img { display: block; width: 100%; max-width: 640px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; } .stp-text .btn.sm { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
-/* Temple: the three quiet ways out in one row */
-.vh16 .vh16-more { flex-wrap: nowrap; gap: 8px; width: min(100%, 620px); margin-inline: auto; } .vh16 .vh16-more > .vh16-link { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 4px 8px; border-radius: 10px; background: #1f293dd9; border: 1px solid #3a4558; color: #e5e9f2; text-decoration: none; font-size: 14px; line-height: 1.15; } .vh16 .vh16-more > .vh16-link:hover { background: #222b3b; color: #fff; }
-.node-tag.node-tag small { font-size: 13px; } .rl-altar.plain { padding: 0; border: 0; background: none; } .rl-altar.plain p { color: #b9c2d3; } .rl-t.lk .rl-img { opacity: 1; }
+/* Temple: the three quiet ways out in one row */ .rl-altar.plain { padding: 0; border: 0; background: none; } .rl-altar.plain p { color: #b9c2d3; } .rl-t.lk .rl-img { opacity: 1; }
 .panel.rs40 { --rs-pad: 24px; } @media (max-width: 700px) { .panel.rs40 { --rs-pad: 18px; } }
 
 /* v41: painted pictures on the Rift buttons (they were thin line icons) */
@@ -225,4 +218,4 @@ html body .rs40-stage h2 { position: relative; margin: 0; padding: 0 var(--rs-pa
 /* The second line of a bright button: full strength, .85 faded it into the gold */
 .btn.primary.big small { opacity: 1; color: #2a1605; font-weight: 500; }
 /* v73: a goal of the season waits to be taken */
-.rs-mode { position: relative; } .rs-mode > .h73-mark { position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: #ffc247; border: 2px solid #10151f; }
+.rs-mode { position: relative; }

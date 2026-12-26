@@ -10,9 +10,6 @@
 .howto h3 { margin: 0 0 6px; font: 700 26px/1.1 var(--display); color: #f2d79a; }
 .howto p { margin: 0 auto 16px; max-width: 30ch; font: 500 16px/1.45 var(--ui); color: #d9dee9; }
 .ht-nav { display: flex; align-items: center; gap: 12px; }
-.ht-dots { display: inline-flex; gap: 6px; margin-right: auto; }
-.ht-dots i { width: 8px; height: 8px; border-radius: 50%; background: #3a4252; }
-.ht-dots i.on { background: #c99a4b; }
 .ht-nav .btn { min-width: 128px; min-height: 44px; }
 .ht-nav .t-link { min-height: 44px; }
 @media (min-width: 900px) and (orientation: landscape) { .howto-m { align-items: center; } .howto { margin-bottom: 0; } }

@@ -24,12 +24,14 @@ import { track } from './analytics';
 import './places84.css';
 
 /** Where the nine yards are in each painting, in percent, and which of them is the player's. */
-const YARDS: Record<Page, { me: number; at: [number, number][] }> = {
-  clan: { me: 5, at: [[50.5, 18], [24, 24.5], [77, 24.5], [11, 37], [89, 37], [11, 55.5], [89, 55], [29, 68.5], [72, 68.5]] },
-  guild: { me: 5, at: [[50, 15.5], [20, 20.5], [80, 20.5], [11, 38.5], [89, 38.5], [11, 65], [89, 65], [31, 79], [69, 79]] },
-  centre: { me: 6, at: [[12, 42], [88, 42], [11, 56], [89, 58], [14, 69], [33, 75.5], [50, 79], [69, 76], [86, 67]] },
+const YARDS: Record<Page, { me: number; at: [number, number][]; /** v87: the same yards in the wide painting for a computer screen */ wide: [number, number][] }> = {
+  clan: { me: 5, at: [[50.5, 18], [24, 24.5], [77, 24.5], [11, 37], [89, 37], [11, 55.5], [89, 55], [29, 68.5], [72, 68.5]], wide: [[50, 20], [68, 26], [17, 36], [83, 37], [11.5, 55], [50, 76], [88.5, 55], [31, 71], [69, 71]] },
+  guild: { me: 5, at: [[50, 15.5], [20, 20.5], [80, 20.5], [11, 38.5], [89, 38.5], [11, 65], [89, 65], [31, 79], [69, 79]], wide: [[50, 13], [28, 20], [71, 21], [15, 32], [83.5, 33], [26, 74], [73, 74], [10.5, 53], [89, 57]] },
+  centre: { me: 6, at: [[12, 42], [88, 42], [11, 56], [89, 58], [14, 69], [33, 75.5], [50, 79], [69, 76], [86, 67]], wide: [[6, 42], [95, 41], [16.6, 53], [85, 51], [27.5, 62], [74, 62], [51, 73], [39, 68], [62.5, 68]] },
 };
 const FILE: Record<Page, string> = { clan: 'clan', guild: 'guild', centre: 'district' };
+/** A computer screen, or a tablet on its side. The same words stand in places84.css. */
+const WIDE = '(min-width: 900px) and (min-height: 501px) and (min-aspect-ratio: 5/4)';
 const num = (n: number) => Math.round(n).toLocaleString('en'), small = (n: number) => n >= 1e4 ? `${Math.floor(n / 1000)}k` : num(n);
 const joined = () => shared() || !!clan();
 const CROWN = '<svg viewBox="0 0 24 18" width="16" height="12" aria-hidden="true"><path d="M2 17L0 4l7 5 5-9 5 9 7-5-2 13z" fill="#ffd36b" stroke="#0b0d14" stroke-width="1.5"/></svg>';
@@ -45,15 +47,15 @@ function seated(page: Page, spots: Spot[]) {
 let front: Front | null = null;
 function mapHTML(page: Page, f: Front) {
   front = f;
-  const spot = ({ s, n }: { s: Spot; n: number }) => { const [x, y] = YARDS[page].at[n]; return `<button class="pw-spot ${s.i === -1 ? 'me' : ''} ${s.lost ? 'lost' : ''} ${s.seal ? 'seal' : ''}" data-spot="${s.i}" style="--x:${x}%;--y:${y}%;--n:${n}" aria-label="${esc(s.name)}, ${num(s.val)} influence"><i>${s.face}</i>${s.crown ? CROWN : ''}<b>${small(s.val)}</b></button>`; };
-  return `<div class="pw84 p-${page}" data-page="${page}"><div class="pw-stage"><div class="pw-map"><img src="/img/v84/${FILE[page]}-s.webp" srcset="/img/v84/${FILE[page]}-s.webp 780w, /img/v84/${FILE[page]}.webp 1160w" sizes="(min-width: 700px) 560px, 100vw" alt="" decoding="async">
+  const spot = ({ s, n }: { s: Spot; n: number }) => { const [x, y] = YARDS[page].at[n], [wx, wy] = YARDS[page].wide[n]; return `<button class="pw-spot ${s.i === -1 ? 'me' : ''} ${s.lost ? 'lost' : ''} ${s.seal ? 'seal' : ''}" data-spot="${s.i}" style="--x:${x}%;--y:${y}%;--wx:${wx}%;--wy:${wy}%;--n:${n}" aria-label="${esc(s.name)}, ${num(s.val)} influence"><i>${s.face}</i>${s.crown ? CROWN : ''}<b>${small(s.val)}</b></button>`; };
+  return `<div class="pw84 p-${page}" data-page="${page}"><div class="pw-stage"><div class="pw-map"><picture><source media="${WIDE}" srcset="/img/v84/${FILE[page]}-ws.webp 1280w, /img/v84/${FILE[page]}-w.webp 2048w" sizes="min(100vw, 178vh - 340px)"><img src="/img/v84/${FILE[page]}-s.webp" srcset="/img/v84/${FILE[page]}-s.webp 780w, /img/v84/${FILE[page]}.webp 1160w" sizes="(min-width: 700px) 560px, 100vw" alt="" decoding="async"></picture>
       <div class="pw-mid">${f.mid}</div>${seated(page, f.spots).map(spot).join('')}</div></div>
     <header class="pw-top"><div><h1>${esc(f.title)}</h1><p>${f.line}</p></div>${f.spots.length ? '<button class="btn sm" data-more>Details</button>' : ''}</header>
     <div class="pw-act">${f.say ? `<p>${f.say}</p>` : ''}${f.act ?? ''}</div></div>`;
 }
 /** The tab `clan`: the map of the chosen place, or its full page. */
 export function placesView(): string {
-  if (!joined()) at84.more = false; const page = at84.page, back = `<div class="pw-shade" aria-hidden="true"><img src="/img/v84/${FILE[page]}-s.webp" alt=""></div>`; let main: string;
+  if (!joined()) at84.more = false; const page = at84.page, back = `<div class="pw-shade" aria-hidden="true"><picture><source media="${WIDE}" srcset="/img/v84/${FILE[page]}-ws.webp"><img src="/img/v84/${FILE[page]}-s.webp" alt=""></picture></div>`; let main: string;
   if (page === 'clan' && !joined()) main = back + clanPage();
   else if (page === 'guild' && !joined()) main = back + mapHTML(page, { title: 'Your guild', line: 'Nine clans, one star on Sunday', mid: '', spots: [], say: 'Your clan brings you here.', act: '<button class="btn primary big" data-to="clan">Choose a clan</button>' });
   else {
