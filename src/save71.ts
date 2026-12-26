@@ -119,7 +119,7 @@ const hasWallet = () => !!((window as { phantom?: { solana?: unknown } }).phanto
 
 // ---------- what the player sees ----------
 const clock = (t: number) => { const d = new Date(t), hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; return d.toDateString() === new Date().toDateString() ? `Today at ${hm}` : `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}, ${hm}`; };
-function sheet(title: string, body: string, shut = true): HTMLDialogElement {
+export function sheet(title: string, body: string, shut = true): HTMLDialogElement {
   const d = document.createElement('dialog'), back = document.activeElement as HTMLElement | null; d.className = 's71'; d.setAttribute('aria-labelledby', 's71-h');
   d.innerHTML = `<div class="s71-top"><h2 id="s71-h" tabindex="-1">${title}</h2>${shut ? `<button class="iconbtn x" data-x aria-label="Close">${svg(ICON.close, 18)}</button>` : ''}</div><div class="s71-body">${body}</div>`;
   if (shut) { d.querySelector('[data-x]')!.addEventListener('click', () => d.close()); d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.addEventListener('close', () => { d.remove(); if (back?.isConnected) back.focus({ preventScroll: true }); }); } else d.addEventListener('cancel', e => e.preventDefault());

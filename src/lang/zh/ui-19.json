@@ -297,5 +297,6 @@
  "No code here": "这里没有代码",
  "I lost it. Make a new code": "代码丢了，生成新代码",
  "This base has a code already, made on another device. It works. Only that device can show it.": "这个基地已有代码，是在另一台设备上生成的，仍然有效。只有那台设备能显示它。",
- "The old code opens nothing now. A device that has used it already keeps the base.": "旧代码已失效。已经用过它的设备仍保留基地。"
+ "The old code opens nothing now. A device that has used it already keeps the base.": "旧代码已失效。已经用过它的设备仍保留基地。",
+ "Something broke": "出了问题"
 }

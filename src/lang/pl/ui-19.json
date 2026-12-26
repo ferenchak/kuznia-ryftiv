@@ -297,5 +297,6 @@
  "No code here": "Tu nie ma kodu",
  "I lost it. Make a new code": "Nie mam go. Utwórz nowy kod",
  "This base has a code already, made on another device. It works. Only that device can show it.": "Ta baza ma już kod, utworzony na innym urządzeniu. Działa. Tylko tamto urządzenie może go pokazać.",
- "The old code opens nothing now. A device that has used it already keeps the base.": "Stary kod już nic nie otwiera. Urządzenie, które go użyło, zachowuje bazę."
+ "The old code opens nothing now. A device that has used it already keeps the base.": "Stary kod już nic nie otwiera. Urządzenie, które go użyło, zachowuje bazę.",
+ "Something broke": "Coś się zepsuło"
 }

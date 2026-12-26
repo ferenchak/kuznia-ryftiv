@@ -1,5 +1,6 @@
 // The guild: its level, name, crest and portrait, and the Profile page. Reads the save; main.ts binds the page's buttons.
 import { saveBox } from './save71';
+import { wordBox } from './word72';
 import { asIs } from './lang/match';
 import { oathLine } from './notebook';
 import { faceImg } from './avatars';
@@ -85,5 +86,6 @@ export function profileView(lead?: Hero) {
       ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on devnet.</p>` : '<p class="muted">Connect Phantom to trade on devnet.</p>'}
       <button class="btn ${S.wallet ? 'ghost' : 'primary'}" id="wallet2">${S.wallet ? 'Disconnect' : 'Connect wallet'}</button></div>
     ${saveBox()}
+    ${wordBox()}
   </section>`;
 }
