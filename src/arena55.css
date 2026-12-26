@@ -5,7 +5,7 @@
 .ar55 > :not(.rm47-bg) { position: relative; } .ar55 p { margin: 0; }
 .ar55 .lau, .ar-res .lau, .ar-pick .lau { object-fit: contain; flex: none; }
 /* a dark veil over the page in the shop, so the list reads */
-.rm47-bg.r-arena::after { background: linear-gradient(#0b0d1499, #0b0d14d9 36%, #0b0d14f2); }
+.rm47-bg.r-arena::after { background: linear-gradient(#1c253899, #1c2538d9 36%, #1c2538f2); }
 
 .ar-head { z-index: 2; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; }
 .ar-head h1 { margin: 0; font: 700 32px/1.1 var(--display); }
@@ -23,7 +23,7 @@
 /* the hall */
 .ar-pic { position: absolute; z-index: 0; left: 50%; top: 0; width: 100vw; height: var(--ph); translate: -50% 0; overflow: hidden; pointer-events: none; }
 .ar-pic img { position: absolute; left: 50%; top: 0; height: 100%; width: auto; max-width: none; translate: -50% 0; }
-.ar-pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0b0d1480, #0b0d1426 22%, #0b0d1400 50%, #0b0d1400 62%, #0b0d14c0 78%, #0b0d14); }
+.ar-pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#1c253880, #1c253826 22%, #1c253800 50%, #1c253800 62%, #1c2538c0 78%, #1c2538); }
 
 /* the choice */
 .ar-side { z-index: 2; display: grid; gap: 8px; }

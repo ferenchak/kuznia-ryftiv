@@ -138,5 +138,10 @@
  "One of the first {0}, cast in black steel.": "Один із перших {0}, у чорній сталі.",
  "One guild can take up to {0}% of the guilds’ part.": "Одна гільдія може взяти до {0}% частки гільдій.",
  "The first seven by influence skip the first round.": "Перші сім за впливом пропускають перше коло.",
- "Seats": "Місця"
+ "Seats": "Місця",
+ "You have held for {0}": "Ви тримаєтеся {0}",
+ "Room {0} of {1}": "Кімната {0} з {1}",
+ "One hero of the squad will leave": "Один герой із загону піде",
+ "One more kind lies in the Rift.": "Ще один вид чекає в Рифті.",
+ "{0} more kinds lie in the Rift.": "Ще видів у Рифті: {0}."
 }

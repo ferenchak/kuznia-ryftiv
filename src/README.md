@@ -296,3 +296,8 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - `notices.ts`: a gold notice within 900 ms of a tap is its answer and shows anywhere; any other is news and waits for the Town, at most four without a button. A late answer (a payment) passes `news: false`.
 - One line under the level button (`levelBox`): what is missing, how to hold, or the near goal.
 - The rules that left the clan and guild pages are in their "How it works" sheets.
+
+## v86: the Town as it was, light rooms, shorter results
+- The owner likes the Town as it was before v84: every building shows its name and level, and Upgrades, Goals, Story, Letters and Galaxy stand at the top left. Do not hide them again. Only the row of the four places and the rule about news stayed.
+- The rooms behind the Forge, Temple, squad, Market and Arena fade into slate `#1c2538`, not into black (`v47.css`, `temple57.css`, `squad59.css`, `arena55.css`).
+- The end of a run shows at most two lines of text. Their order in `notes` (`main.ts`) is their importance: a prize or something new goes above a reminder.

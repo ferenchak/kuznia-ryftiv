@@ -1,8 +1,8 @@
 /* v47 (owner: "the pictures are top, but in the game they come out weak"): every screen stands in a sharp photographed
    room, and what stands in it is placed on the picture itself (rooms47.ts), with its light and its shadow. */
-.rm47-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: #0b0d14; }
+.rm47-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: #1c2538; }
 .rm47-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-.rm47-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0b0d1466 0, #0b0d1426 16%, #0b0d1480 44%, #0b0d14c7 70%, #0b0d14e6 100%); }
+.rm47-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #1c253866 0, #1c253826 16%, #1c253880 44%, #1c2538c7 70%, #1c2538e6 100%); }
 .rm47-scene { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #0b0d14; }
 /* the picture box: covers the scene, --px/--py choose what is cut off, like object-position */
 .rm47-pic { --ar: .5628; --px: .5; --py: .5; --w: max(100cqw, 100cqh * var(--ar)); position: absolute; width: var(--w); aspect-ratio: var(--ar); left: calc((100cqw - var(--w)) * var(--px)); top: calc((100cqh - var(--w) / var(--ar)) * var(--py)); }
@@ -42,7 +42,7 @@ html body .co-ov.at.in:not(.has35) .co-stage { visibility: visible; }
 @media (min-aspect-ratio: 1/1) { .gr47-room { --ar: 1.7768; --w: max(118vw, 178svh); --dx: .31; --dy: .762; } }
 /* the room lies under everything on this page: the doll keeps the lowest layer, the columns beside it stand above */
 .gr.gr .gr-doll { z-index: 0; } .gr.gr > :not(.gr-doll) { position: relative; z-index: 1; }
-.gr47-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0b0d14cc 0, #0b0d1433 26%, #0b0d1400 40%, #0b0d1400 66%, #0b0d14a6 78%, #0b0d14 96%); }
+.gr47-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #1c2538cc 0, #1c253833 26%, #1c253800 40%, #1c253800 66%, #1c2538a6 78%, #1c2538 96%); }
 .gr-rail.gr-rail b { padding: 3px 7px; border-radius: 7px; background: #0b0d14c7; color: #dfe4ee; } .gr-rail.gr-rail .on b { color: #fff; }
 .gr-foot .gr-line { text-shadow: 0 1px 3px #000, 0 0 10px #000; color: #dfe4ee; }
 /* where the boots meet the stone: a tight dark line under the feet, a wide soft one around them */
@@ -50,7 +50,7 @@ html body .co-ov.at.in:not(.has35) .co-stage { visibility: visible; }
 .gr.gr .gr-cut { bottom: 84px; translate: -50% 0; height: calc(100% - 96px); filter: none; }
 .gr.gr .rl43 { display: none; }
 @media (min-width: 1000px) { .gr.gr .gr-hero::before { bottom: 62px; height: 66px; } }
-.rm47-bg.r-market::after { background: linear-gradient(180deg, #0b0d1480 0, #0b0d141f 14%, #0b0d1459 34%, #0b0d14bf 56%, #0b0d14e0 100%); }
+.rm47-bg.r-market::after { background: linear-gradient(180deg, #1c253880 0, #1c25381f 14%, #1c253859 34%, #1c2538bf 56%, #1c2538e0 100%); }
 
 /* ---------- the Rift: a photographed gate hall whose arches are open; the tunnels are seen through them ----------
    Everything stands in the picture's own percentages. --W is the picture's width, --dy the threshold's height in it,
@@ -60,7 +60,7 @@ html body .co-ov.at.in:not(.has35) .co-stage { visibility: visible; }
   position: absolute; left: 50%; top: calc(100cqh - 58px - var(--dy) * var(--H)); width: var(--W); height: var(--H); margin-left: calc(var(--W) / -2); transform-origin: 50% 44%; pointer-events: none;
   -webkit-mask: linear-gradient(#000 78%, #0000 99%); mask: linear-gradient(#000 78%, #0000 99%); }
 .rw-room picture { position: absolute; inset: 0; } .rw-pic { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rw-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0b0d14d9 4%, #0b0d1480 15%, #0b0d1400 26%, #0b0d1400 60%, #0b0d1499 78%, #0b0d14e6); }
+.rw-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#1c2538d9 4%, #1c253880 15%, #1c253800 26%, #1c253800 60%, #1c253899 78%, #1c2538e6); }
 .rw-win { position: absolute; overflow: hidden; background: #05060a; pointer-events: auto; }
 .rw-win.m { left: 28.2%; top: 20.2%; width: 43.6%; height: 42%; }
 .rw-beside { display: none; }

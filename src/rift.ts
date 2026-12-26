@@ -15,7 +15,7 @@ import { ARTS, SUPER_STEP, type ArtId } from './skills';
 import type { FoePose } from './room3d';
 import { livePowers } from './live54';
 import { flat54, K54 } from './lights54';
-import { BY54, FIRST54, GROW54, GROW54_LINE, pickPower, POWERS54, powersFromUrl, rollRarity, type Power as Power54, type R54 } from './powers54';
+import { BY54, FIRST54, GROW54, pickPower, POWERS54, powersFromUrl, rollRarity, type Power as Power54, type R54 } from './powers54';
 import { sfx, isMuted, setMuted } from './sound';
 import { FLOOR_AT } from './deaths58';
 import { fightSound } from './fightsound';
@@ -1339,9 +1339,9 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       paused = !paused; keys.clear();
       if (paused) {
         over.hidden = false;
-        over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.duel ? o.duel.giveUp ?? '' : o.trial ? h.sp.text : `${EN ? `You have held for ${clock(t)}` : `Room ${Math.min(LAST, room)} of ${LAST}`}. ${Math.round(bankGold)} gold banked, ${ore} ore carried.`}</p>
+        over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.duel ? o.duel.giveUp ?? '' : o.trial ? h.sp.text : EN ? `You have held for ${clock(t)}` : `Room ${Math.min(LAST, room)} of ${LAST}`}</p>
           <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">${o.duel ? 'Give up' : o.trial ? 'Done' : 'Leave with loot'}</button>
-          <button class="hr-snd" type="button" aria-pressed="${!isMuted()}">${sndText()}</button>${soundSet()}${carried()}${o.duel || o.trial ? '' : `<p class="hr-grow">${GROW54_LINE}</p>`}</div>`;
+          <button class="hr-snd" type="button" aria-pressed="${!isMuted()}">${sndText()}</button>${soundSet()}${carried()}</div>`;
         const say = () => { const b = over.querySelector<HTMLElement>('.hr-snd')!; b.textContent = sndText(); b.setAttribute('aria-pressed', String(!isMuted())); }, sliders = () => { over.querySelector('.snd58')!.outerHTML = soundSet(); bindSoundSet(over, say); };
         over.querySelector<HTMLButtonElement>('.hr-snd')!.onclick = () => { setMuted(!isMuted()); say(); sliders(); }; bindSoundSet(over, say);
         over.querySelector('#hr-resume')!.addEventListener('click', () => togglePause());

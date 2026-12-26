@@ -31,3 +31,15 @@ html body .c67 :is(.c7-parts li > i, .c7-day > i) { background: #141b2b; }
 html body .v-clan:has([data-less]) .pw-switch { display: none; } html body .v-clan:has([data-less]) > :is(.ar55, .cl60) { padding-bottom: 12px; } /* "Map" leads back */
 .c67 .c7-day .btn { margin: 6px 0 0; justify-self: start; min-height: 44px; }
 .py-pic { transition: scale .5s ease-out; transform-origin: 50% 0; } @media (max-aspect-ratio: 1/1) { .py:has(.py-done) .py-pic { scale: 1.14; } } @media (prefers-reduced-motion: reduce) { .py-pic { transition: none; } }
+
+/* v86: on a small phone the one orange button of a page is in sight without a scroll */
+@media (max-width: 480px) and (max-height: 700px) and (orientation: portrait) {
+  html body .t57-seats { display: none; }
+  html body .sq-stage { height: 262px; }
+  html body .ar55 .ar-day .ar-medals { display: none; } html body .ar-c { aspect-ratio: 70 / 100; }
+  html body .ar55 .ar-side { gap: 8px; } html body .ar55 .ar-list button { grid-template-columns: auto 1fr; min-height: 48px; padding-block: 4px; } html body .ar55 .ar-list b { grid-column: 1 / -1; } html body .ar55 .ar-list em { grid-area: 2 / 2; justify-self: end; }
+}
+/* v86: the Forge shelf holds only what the player has */
+.fg-ore.nil { display: none; } .fg-lack { margin: 8px 0 0; color: #c0c7d6; font: 500 14px/1.4 var(--ui); }
+/* the Forge on a phone on its side: the picture gives way, so the sockets and the button stay in sight */
+@media (max-height: 500px) and (min-width: 700px) { html body .fg-left { top: 0; } html body .fg-scene { height: calc(100dvh - 300px); min-height: 80px; } html body .fg h1 { font-size: 26px; } html body .fg-bar { flex-wrap: wrap; gap: 8px; } html body .fg-socks { grid-template-columns: repeat(4, 40px); gap: 4px; } html body .fg-sock { width: 40px; height: 40px; } html body .fg-heart { padding: 0 6px; } html body .fg-heart span { font-size: 0; } html body .fg-heart b { font-size: 14px; } html body .fg-bar #smelt { flex: 1 0 100%; min-height: 46px; } }

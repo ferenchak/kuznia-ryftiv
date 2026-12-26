@@ -36,7 +36,5 @@ html body .pw-top h1 { margin: 0; line-height: 1.05; font: 700 26px/1.05 var(--d
 @media (min-width: 900px) and (min-height: 501px) { .pw-switch.pw-switch { max-width: 400px; } }
 /* a small phone: the plate in the middle keeps its name, the title stands alone */
 @media (max-height: 700px) and (max-aspect-ratio: 1/1) { .pw-mid span, .pw-top p { display: none !important; } }
-/* Town: a name with nothing to do under it stays for the finger, the keyboard and the screen reader */
-html body .riftside .t3 .t3l.quiet .plaque { opacity: 0; } html body .riftside .t3 .t3l.quiet .tb:is(:hover, :focus-visible) .plaque { opacity: 1; }
 .hc84-next.hc84-next { position: absolute; z-index: 3; left: 50%; bottom: 10px; translate: -50% 0; margin: 0; min-height: 44px; } .hc84-next[hidden] { display: none; }
 @media (max-height: 700px) { .pw84 { --foot: 64px; } .p-clan .pw-mid { top: 44%; } .pw-mid b { font-size: 16px; } }

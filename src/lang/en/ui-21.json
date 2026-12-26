@@ -138,5 +138,10 @@
  "Start a clan with friends, and other clans can join by your code.": "guildhall66",
  "Seats": "guildhall66",
  "The first of all Legendary heroes, cast in black steel.": "reveal53",
- "One of the first {0}, cast in black steel.": "reveal53"
+ "One of the first {0}, cast in black steel.": "reveal53",
+ "You have held for {0}": "rift",
+ "Room {0} of {1}": "rift",
+ "One hero of the squad will leave": "vaulthall",
+ "One more kind lies in the Rift.": "forge35",
+ "{0} more kinds lie in the Rift.": "forge35"
 }

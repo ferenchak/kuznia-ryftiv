@@ -1,11 +1,11 @@
 /* v57 Temple of Keys: one photographed hall, three chests. Chests stand in the picture's own percentages (rooms47.ts): --x is the
    middle, --y the ground line, --cw the width of the chest's body. The altar numbers are the ones of .co-stage in v47.css. */
 .view.v-chests:has(.t57) { padding: 0; max-width: none; }
-.t57 { position: relative; isolation: isolate; --pic: calc(100vw * 1.777); --top: min(-112px, 74dvh - var(--pic) * .8); min-height: calc(100dvh - var(--hud-h) - var(--dock-h) - 6px); display: grid; align-content: start; background: #0b0d14; overflow: hidden; }
+.t57 { position: relative; isolation: isolate; --pic: calc(100vw * 1.777); --top: min(-112px, 74dvh - var(--pic) * .8); min-height: calc(100dvh - var(--hud-h) - var(--dock-h) - 6px); display: grid; align-content: start; background: #1c2538; overflow: hidden; }
 .t57 h1 { position: absolute; z-index: 2; left: 16px; top: 16px; margin: 0; font: 700 32px/1 var(--display); color: #ffe9c4; pointer-events: none; }
 .t57 .t57-scene { inset: 0 0 auto; height: calc(var(--top) + var(--pic)); touch-action: pan-y; }
 .t57 .rm47-pic { top: var(--top); }
-.t57-dusk { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#0b0d1466 0, #0b0d1400 18%, #0b0d1400 70%, #0b0d14 99%); }
+.t57-dusk { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#1c253866 0, #1c253800 18%, #1c253800 70%, #1c2538 99%); }
 .t57-motes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .t57-chest { --x: .528; --y: .486; --cw: .47; position: absolute; padding: 0; border: 0; background: none; cursor: pointer; width: calc(var(--cw) * 128.8%); aspect-ratio: 1350 / 1140; left: calc((var(--x) - var(--cw) * .668) * 100%); top: calc((var(--y) - var(--cw) * var(--ar) * .903) * 100%); transition: left .55s cubic-bezier(.35,.9,.3,1), top .55s cubic-bezier(.35,.9,.3,1), width .55s cubic-bezier(.35,.9,.3,1); -webkit-tap-highlight-color: transparent; }
 .t57-chest img { display: block; width: 100%; height: 100%; pointer-events: none; filter: brightness(.8) saturate(.92); transition: filter .4s; }
@@ -44,7 +44,7 @@
   .t57 .t57-scene { height: 100%; } .t57 .rm47-pic { width: calc(var(--w) * 1.1); left: calc((100cqw - var(--w) * 1.1) / 2 - var(--w) * .014); top: min(-60px, 100cqh - 260px - var(--w) * 1.1 / var(--ar) * .72); }
   .t57-chest { --x: .513; --y: .627; --cw: .22; } .t57-chest.k-hero { --cw: .285; } .t57-chest.at-left { --x: .22; --y: .86; --cw: .19; } .t57-chest.at-right { --x: .79; --y: .86; --cw: .19; } .t57-chest.k-hero:not(.at-mid) { --cw: .225; }
   .t57-light { left: 34%; right: 34%; top: 2%; height: 62%; }
-  .t57-dusk { background: linear-gradient(#0b0d1466 0, #0b0d1400 18%, #0b0d1400 62%, #0b0d14e6 100%); }
+  .t57-dusk { background: linear-gradient(#1c253866 0, #1c253800 18%, #1c253800 62%, #1c2538e6 100%); }
   .t57 h1 { left: 28px; top: 24px; font-size: 46px; } .t57-ui { width: min(100%, 800px); padding: 0 0 14px; gap: 10px 28px; grid-template-columns: 1fr 1fr; align-items: center; } .t57-ui > :is(.t57-tabs, .t57-what, .t57-more) { grid-column: 1 / -1; } .t57-what { max-width: none; } .t57-ui:not(:has(.t57-seats)) .t57-go { grid-column: 1 / -1; }
 }
 /* a phone on its side: the hall to the left, the panel to the right */
