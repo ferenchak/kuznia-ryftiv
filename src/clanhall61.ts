@@ -17,6 +17,7 @@ import { battle5 } from './arena59';
 import { FIRST61, LAST61 } from './names61';
 import { bossHTML, bossPower, giftCost, headHTML, howRows, nineHTML, prizesHTML, seal, storesHTML, strikeResult, treeHTML, usualStrike, workSheet, type Board } from './clanhall60';
 import { giftInf } from './centre67';
+import { grow73 } from './halls73';
 import { bossOf, CLANS, CLAN_IDS, CUP_DAY, giftWorth, roll, ROUND_AT, ROUNDS, STEPS60, STRIKES, STRIKE_DAYS, STRIKE_SECONDS, type ClanId, type Match, type Seat } from './clan60';
 import { RULES } from './clash5';
 import { bout, call, cleanCode, cupNews, cupRead, enter, inviteLink, lastView, leave, net, netDay, netGot, netReady, netTrouble, netWork, refresh, sendHit, takeStep, viewAge } from './clannet';
@@ -111,7 +112,7 @@ async function strike() {
   if (busy) return; busy = true; const n0 = net()!, id = n0.start && Date.now() - n0.start.t < 8 * 60e3 ? n0.start.id : nonce(), before = lastView()!.me.inf;
   try {
     n0.start ??= { id, t: Date.now() }; if (n0.start.id !== id) n0.start = { id, t: Date.now() }; G.save();
-    const first = await call('begin', { id }); if (!refused(first) || first.code !== 'offline') delete n0.start; if (!NEWS(first)) return; // a lost answer: the next tap asks for the same strike
+    const first = await call('begin', { id }); if (!refused(first) || first.code !== 'offline') delete n0.start; if (!NEWS(first)) return; grow73('strikes'); G.save(); // a lost answer: the next tap asks for the same strike
     const us = ring(), v = lastView()!, b = bossOf(v.week), pow = ringPower(), usual = usualStrike(us, pow), max = Math.round(v.size * usual), left = Math.max(1, Math.round(max * (1 - v.worn))), k = netWork('drums') ? 1.1 : 1; let share = 0, dealt = 0, sent: Promise<void> = Promise.resolve();
     await battle5(us, { name: b.name, pic: b.pic, power: bossPower(pow, us.length), max, left, limit: STRIKE_SECONDS }, { giveUp: 'The strike is spent, and what your squad has done so far counts.', over: (won, _l, d) => { dealt = Math.round(d * k); share = Math.min(2, dealt / usual); sent = sendHit(id, share, won); } });
     await sent; const now = lastView()!; track('clan_strike', { share: +share.toFixed(2), day: Math.floor(netDay()), shared: true });

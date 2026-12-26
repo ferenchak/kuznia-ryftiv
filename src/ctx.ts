@@ -30,7 +30,7 @@ export interface Ctx {
   stage3d(host: HTMLElement, url: string, opt: StageOpt): Promise<Stage | null>;
   gearPicker(hid: string, slot: string): void; kit(h?: CHero): Record<string, string>; autoEquip(): void; riftHero(): CHero | undefined; gearHero(): CHero | undefined; wearerOf(id: string): CHero | undefined; equip(h: CHero, i: CItem): boolean; takeOff(id: string): void; growOf(h: { rarity: number }): number; bestFor(h: CHero, slot: string): CItem | undefined; foundArm(i: CItem): boolean; lvlCap(): number; lvlCost(h: CHero): { gold: number; dust: number };
   level(): number; guildName(): string; bl(id: BId): number; found(): number; squadPower(): number;
-  buildingSheet(id: BId): void; runHero(id: string): void; tryPower(id: string): void; oddsTable(): string;
+  buildingSheet(id: BId): void; runHero(id: string): void; /** v73 the season's halls and goals */ season73(at?: { tab?: 'halls' | 'goals' }): void; tryPower(id: string): void; oddsTable(): string;
   seeded(seed: string): () => number; dayKey(): string;
 }
 export const G = {} as Ctx;

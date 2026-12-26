@@ -1,6 +1,8 @@
 // v37: today's twist. Each day the Rift behaves a little differently, the same way for everyone, so a familiar floor asks
 // for another choice of hero or powers. rift.ts applies the numbers, main.ts shows the day and pays the dust.
-export interface Twist { id: string; name: string; text: string; tip: string; /** multipliers, 1 when left out */ foeSpd?: number; foeHp?: number; hitAll?: number; cd?: number; gold?: number; ore?: number; xp?: number; heal?: number; dust?: number }
+export interface Twist { id: string; name: string; text: string; tip: string; /** multipliers, 1 when left out */ foeSpd?: number; foeHp?: number; hitAll?: number; cd?: number; gold?: number; ore?: number; xp?: number; heal?: number; dust?: number;
+  /** v73, the season's halls (halls73.ts): a law of its own instead of the day's; every room of one kind, or all kinds in turn; how many more foes; an elite in every room; a star's law */
+  own?: boolean; rooms?: 'pillars' | 'bridge' | 'spikes' | 'dark' | 'ambush' | 'crystal' | 'mix'; crowd?: number; elites?: boolean; star?: 'ember' | 'salt' | 'verge' | 'first' }
 export const TWISTS: Twist[] = [
   { id: 'quick', name: 'Quick blood', text: 'Foes run 15% faster. Rooms pay 40% more gold.', tip: 'Take a hero with reach, or one who slows a crowd.', foeSpd: 1.15, gold: 1.4 },
   { id: 'thin', name: 'Thin veil', text: 'Your superpower comes back 30% faster.', tip: 'A good day for a hero whose power hits hard.', cd: 0.7 },

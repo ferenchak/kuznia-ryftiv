@@ -6,6 +6,7 @@ import { climb, holdBuy, rise, roll } from './answer69';
 import { MARK_EVERY, MARK_MAX, MARK_STEP, markOf } from './marks70';
 import { sfx } from './sound';
 import { track } from './analytics';
+import { grow73 } from './halls73';
 
 const lvl = (h: CHero) => h.lvl ?? 1, dustOf = () => G.S.dust ?? 0;
 export const levelLack = (h: CHero): 'hall' | 'away' | 'gold' | 'dust' | '' => { const c = G.lvlCost(h); return lvl(h) >= G.lvlCap() ? 'hall' : G.S.gold < c.gold ? 'gold' : dustOf() < c.dust ? 'dust' : ''; };
@@ -15,7 +16,7 @@ function reach(h: CHero) { let l = lvl(h), gold = G.S.gold, dust = dustOf(); whi
 /** One level, paid for. The caller draws the page again. */
 export function levelHero(h: CHero): boolean {
   if (levelLack(h)) return false; const c = G.lvlCost(h);
-  G.S.gold -= c.gold; G.S.dust = dustOf() - c.dust; h.lvl = lvl(h) + 1; cx().didTask('lvl'); G.save(); track('hero_levelled', { level: h.lvl }); return true;
+  G.S.gold -= c.gold; G.S.dust = dustOf() - c.dust; h.lvl = lvl(h) + 1; cx().didTask('lvl'); grow73('levels'); G.save(); track('hero_levelled', { level: h.lvl }); return true;
 }
 /** What the player sees and hears when power has gone up from `was`: from the button, the number and the figure. */
 export function showPower(h: CHero, was: number, from?: Element | null, words?: string, color?: string) {

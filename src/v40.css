@@ -224,3 +224,5 @@ html body .rs40-stage h2 { position: relative; margin: 0; padding: 0 var(--rs-pa
 .rs-gearb .rs-pic { width: 24px; height: 24px; margin-left: -3px; }
 /* The second line of a bright button: full strength, .85 faded it into the gold */
 .btn.primary.big small { opacity: 1; color: #2a1605; font-weight: 500; }
+/* v73: a goal of the season waits to be taken */
+.rs-mode { position: relative; } .rs-mode > .h73-mark { position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: #ffc247; border: 2px solid #10151f; }

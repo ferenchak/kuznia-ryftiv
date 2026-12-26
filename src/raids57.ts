@@ -4,6 +4,7 @@
 // rift brings its prize (prizes.ts). An empty place can be filled by a blade for hire from the Market.
 // Raids out now are S.qraids. The Raid Gate's level sets how many (1, 2 at level 3, 3 at level 6, 4 at level 9) and how fast.
 import './raids57.css';
+import { grow73 } from './halls73';
 import { countRaid, guardianChest, partOf, raidLine, raidPay } from './econ55';
 import { works } from './posts';
 import { faceImg } from './avatars';
@@ -72,7 +73,7 @@ function payOut(r: QRaid): Home | null {
   let scroll = ''; if (r.got?.scroll) { const left = RECIPES.filter(q => !S.found[q.key] && !S.scrolls.includes(q.key)); if (left.length) { const q = pick(left); S.scrolls.push(q.key); scroll = q.name; } }
   const relic = rnd() < (x.party === 1 ? .33 : x.party === 3 ? .5 : .7) * pay ? grantRelics([rollRelic(1 + RIFTS.indexOf(x))])[0] : undefined;
   const prize = won ? givePrize(x.id, r.heroes.map(heroAt).filter((q): q is EHero => !!q)) : '', chest = !!r.fight?.win && guardianChest(x.id, r.pay ?? 1); if (chest) d.addChests(1);
-  S.qraids = raids().filter(q => q !== r); S.flags.oreRun = true; S.flags.raid = true; S.flags.raids = +(S.flags.raids ?? 0) + 1; roadHome(); cx().gainXp('raid', r.pay ?? 1);
+  S.qraids = raids().filter(q => q !== r); S.flags.oreRun = true; S.flags.raid = true; S.flags.raids = +(S.flags.raids ?? 0) + 1; roadHome(); grow73('raids'); cx().gainXp('raid', r.pay ?? 1);
   roadStep(r.heroes.map(heroAt).filter(Boolean) as CHero[], { raids: 1 });
   track('raid_finished', { rift: x.id, items: got.length, won }); save(); return { r, x, ore: got, gold, dust, relic, scroll, prize, chest, won };
 }

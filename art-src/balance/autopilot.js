@@ -16,11 +16,11 @@ HTMLCanvasElement.prototype.getContext = (g => function (k, ...a) { return /webg
 const ch = new MessageChannel(), waits = []; ch.port1.onmessage = () => waits.shift()?.();
 const breathe = () => new Promise(r => { waits.push(r); ch.port2.postMessage(0); });
 
-export async function once({ depth = 1, cls = 'hunter', power, melee = cls === 'smith' || cls === 'warden', endless, take, grace = .65 }) {
+export async function once({ depth = 1, cls = 'hunter', power, melee = cls === 'smith' || cls === 'warden', endless, take, grace = .65, twist, short }) {
   const [hp, spd, hid] = KIT[cls], tier = depth < 5 ? 0 : depth < 12 ? 1 : depth < 20 ? 2 : 3;
   const h = { hid, name: hid, cls, art: '', tier, power: power ?? needPower(depth), hpMul: hp, spdMul: spd, sp: POWERS[hid], startHp: 1, atkMul: 1, crit: 0, aspd: 1, mspd: 1, arts: [] };
   try { h.arts = artsOf({ hid, cls, rarity: tier, id: 'x', name: '', base: 1 }) ?? []; } catch { /* older signature */ }
-  delete globalThis.__run; const res = runRift({ hero: h, depth, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, enemyArt: () => '', endless });
+  delete globalThis.__run; const res = runRift({ hero: h, depth, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, enemyArt: () => '', endless, twist, short }); // twist, short: a hall of the season (src/halls73.ts)
   let out = null; res.then(r => { out = r; });
   while (!globalThis.__run) await breathe(); const R = globalThis.__run, root = document.querySelector('.holdrun'), dt = 1 / 40;
   let think = 0, mx = 0, my = 0, spot = 0, room = -1, guard = 0, late = false, was = 0, side = 0, sideT = 0;

@@ -19,7 +19,7 @@ const RealDate = Date; let now = RealDate.parse('2026-12-23T10:00:00Z');
 const at = d => { now = RealDate.parse(`${d}T10:00:00Z`); };
 globalThis.Date = class extends RealDate { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } };
 m.setCtx({ S: () => S, dayKey: () => m.localDay(now), save() {}, holdState: () => ({ depth: 9 }), bl: () => 10 }); Object.assign(m.G, { S, toast() {}, save() {} });
-const fresh = d => { at(d); delete S.centre67; delete S.season; S.laurels = 0; S.dust = 0; S.glass = 0; m.onStar(() => null, () => true, () => null); };
+const fresh = d => { at(d); delete S.centre67; delete S.halls73; delete S.season; S.laurels = 0; S.dust = 0; S.glass = 0; m.onStar(() => null, () => true, () => null); };
 const plus = (d, n) => new RealDate(RealDate.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
 // first of all: the save is looked over once, as the game starts

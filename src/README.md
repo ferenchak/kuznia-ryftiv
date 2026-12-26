@@ -214,3 +214,11 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - Mistakes of the code go out as PostHog `$exception` events (Error tracking), at most five different ones a visit; browser extensions and lost connections are left out. The stacks point into the built files.
 - Every event carries `game: 'riftforge'`, `version` (`src/version.ts`, raise it with each release), `lang` and `phone`: the project is shared with Rift Breaker, so filter by `game`.
 - `vite:preloadError` (a page older than the server) asks the player to load the page again.
+
+## v73: the season's halls and goals
+- `halls73.ts` holds the rules and the save (`S.halls73`): thirteen halls, one more every Monday (`HALLS73`, shuffled by the season's number, the last one fixed), what each of the three seals asks for (`ASK`), and twelve goals of four steps (`GOALS`). `grow73(id, n)` counts, called where the thing happens; steps nobody took are paid when the season changes. `hallpage73.ts` is the sheet, loaded with the first tap.
+- A hall's law is a `Twist` with `own: true` (`twists.ts`): it stands in for the day's twist and the star's law, and may force one kind of room, more foes, an elite in every room or a star's law.
+- A run in a hall is mode `'hall'` with a `HallPick`: foes come from the floor nearest below what the seal asks (`foesOf73`), pay from the deepest open floor at most. It never touches the floors, their chests or the way down (`side` in `holdResult`).
+- Influence of seals and goals is the same in every week (`goalInf`), so nobody keeps it for the last one, which counts twice. `USUAL` rose from 600 to 680 for it.
+- Pace: `node art-src/balance/season73.mjs`. Hardness: `once({ twist, short })` of the autopilot, one run a page; with twice the asked power it gets through 16 to 20 of 20 rooms in every hall, as on a floor without a law.
+- The Arena button left the Rift screen: the arena has its own place in the dock.
