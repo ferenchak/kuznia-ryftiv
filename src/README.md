@@ -355,3 +355,5 @@ Palette stays: slate panels, one orange action a screen, cyan only for focus and
 
 ## The 100 rounds (from 2026-12-26)
 The plan is the overseer's: ten blocks, each ends with a release. Already covered by v96: 14 (cards since v91), 17, 18, 26, 40, and part of 31 and 52.
+- Block 1 (v97), rounds 1-10, light. In the hall the key light had been drowned by five others, so no shadow showed: now it leads from the upper left (`room3d.ts`), the floors are lighter, and figures, crates and piers throw real shadows to the lower right. `flare()` is the light of a superpower on the floor and on foes. Foes have a stronger rim. `depth97.css` (last sheet): one edge and one lift for panels, one press for all buttons, shadows under the clan boss, arena fighters and Temple chests. The altar gets no reflection: its stone is dull. Speed is that of v96 in the software renderer; a weak phone was not at hand.
+- With it: a loss far below the ask shows the foe, the power bar, two buttons and a cross. The question about the game waits for a better moment.

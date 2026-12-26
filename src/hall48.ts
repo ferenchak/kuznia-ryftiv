@@ -59,7 +59,7 @@ export function photoHall(scene: THREE.Scene, pics: HallPics, g: HallGeo): Photo
   // Lit without a gloss: a shine over the whole deck washes the photograph's colours out.
   const look = { map: tDeck, normalMap: nDeck, normalScale: new THREE.Vector2(RELIEF, RELIEF), vertexColors: true }, floor = new THREE.MeshLambertMaterial(look); mats.push(floor);
   const deck = new Sheet(), cx = (xL + xR) / 2, cz = zF + (zN - zF) * 0.55, NX = 10, NZ = 18;
-  const shade = (x: number, z: number) => (0.70 + 0.42 * Math.exp(-(((x - cx) / 3.0) ** 2 + ((z - cz) / 6.5) ** 2))) * (0.55 + 0.45 * ss(0, 0.75, Math.min(x - xL, xR - x))) * (0.55 + 0.45 * ss(0, 1.1, z - zF));
+  const shade = (x: number, z: number) => (0.90 + 0.34 * Math.exp(-(((x - cx) / 3.0) ** 2 + ((z - cz) / 6.5) ** 2))) * (0.62 + 0.38 * ss(0, 0.75, Math.min(x - xL, xR - x))) * (0.62 + 0.38 * ss(0, 1.1, z - zF));
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const at = (a: number, b: number): [number, number, number, number, number, number] => { const u = a / NX, v = b / NZ, x = xL + (xR - xL) * u, z = zF + (zN - zF) * v; return [x, 0.05, z, u, 1 - v, shade(x, z)]; };
     deck.quad(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j));

@@ -58,3 +58,5 @@ button.near70 { width: 100%; border: 0; cursor: pointer; color: inherit; } butto
 /* v96: who brought the hero down, by face, with the one thing that helps */
 .fell96 { display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px 14px 8px 8px; border-radius: 12px; background: #1a2234; font: 500 15px/1.35 var(--ui); color: #e6e0d3; text-align: left; }
 .fell96 img { flex: none; width: 56px; height: 56px; object-fit: contain; border-radius: 10px; background: radial-gradient(circle at 50% 60%, #57283a, #221b2c 72%); }
+/* v97: the way back from a loss is the cross, so two buttons are left */
+.holdres > .iconbtn.x { position: absolute; z-index: 4; right: 10px; top: 10px; min-width: 44px; min-height: 44px; background: #1c2538d9; } .holdres:has(> .iconbtn.x) { position: relative; }

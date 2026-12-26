@@ -156,7 +156,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes'): Promis
       sh.fragmentShader = SKIN_GLSL + sh.fragmentShader.replace('diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));', `
           float pl; { vec3 pc = skin(pow(vC, vec3(2.2)), pl); pc = mix(pc, pc * (.55 + .75 * hu / max(max(hu.r, hu.g), max(hu.b, .05))), (gl + cr) * .55); pc = max(mix(vec3(dot(pc, vec3(.333))), pc, 1.3 + .2 * max(cr, gl)), 0.); cc = pow(pc, vec3(1.18)) * .74 * uLift * mix(mix(.62, .84, step(1.01, uLift)), 1.12, smoothstep(.0, .75, vRaw.y / vTopY)); }
           diffuseColor.rgb = cc * (1.0 - .45 * (gl + fx));`)
-        .replace('rim * uRim * .85', 'rim * uRim * .09 + (vec3(.10, .09, .12) + uHue * .62) * step(1.01, uLift) * smoothstep(.55, .95, 1. - abs(dot(normalize(normal), normalize(vViewPosition)))) * smoothstep(.1, .7, vN0.y) * .55')
+        .replace('rim * uRim * .85', 'rim * uRim * .46 + (vec3(.10, .09, .12) + uHue * .62) * step(1.01, uLift) * smoothstep(.55, .95, 1. - abs(dot(normalize(normal), normalize(vViewPosition)))) * smoothstep(.1, .7, vN0.y) * .55')
         .replace('cr * (.22 + .30 * uGlow)', 'cr * (.34 + .34 * uGlow)')
         .replace('#include <opaque_fragment>', 'outgoingLight -= totalSpecular * mix(.72, .25, max(mt, cr)); /* painted cloth and hide already hold their own sheen: a second one lies on them like fog */\n#include <opaque_fragment>')
         .replace('float metalnessFactor = mt * .4;', 'float metalnessFactor = mt * .35;')

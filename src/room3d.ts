@@ -102,6 +102,7 @@ export interface Room3D {
   glow(kind: GlowKind, hue: number, x: number, y: number, r: number, h: number, a: number, t: number, o?: { k?: number; n?: number; up?: number; x2?: number; y2?: number; up2?: number }): void;
   /** v54: the lights of the living powers (lights54.ts) */ lights: Lights54;
   /** v54: the hero's shadow number i, (dx, dy) game px away, doing what the hero does. False without a model. */ ghost(i: number, dx: number, dy: number, a: number): boolean;
+  /** v97: the light of a superpower at game (x, y): one swell that dies in under a second */ flare(x: number, y: number, hue: number): void;
   hasPow: boolean; pow(kind: PowKind, hue: number, x: number, y: number, h: number, size: number, yaw: number, pitch?: number, roll?: number): void;
   gate(down: number, lit: number, open: boolean, run: number): void;
   /** v35: a friend in the room this frame (20 the forge spirit, 21 the pale broker), its feet at game (x, y), `px` tall, looking
@@ -151,7 +152,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   };
   canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored);
   renderer.setPixelRatio(crisp(3)); const pace = paceGuard(() => { renderer.setPixelRatio(crisp(3)); });
-  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; // p10 r1: less wash, the lights do the work
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2; // p10 r1: less wash, the lights do the work
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // soft since r182 (PCFSoftShadowMap now falls back to it)
   renderer.setClearColor(0x161a24, 1);
 
@@ -175,7 +176,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const hemi = new THREE.HemisphereLight(pal.sky.clone().lerp(new THREE.Color(0xc4d2f0), 0.5), 0x4a3e32, 1.3); scene.add(hemi); // v15: raised with the exposure drop (1.4 to 1.25) so the room stays bright
   const key = new THREE.DirectionalLight(0xffd9a0, 4.9); // same key colour as the Town's sun
   const mid = new THREE.Vector3(X(WW / 2), 0, Z((FB + WH) / 2));
-  key.position.copy(mid).add(new THREE.Vector3(-2.2, 12, -2.5).multiplyScalar(2)); key.target.position.copy(mid);
+  key.position.copy(mid).add(new THREE.Vector3(-4.6, 10.5, -5).multiplyScalar(2)); key.target.position.copy(mid);
   key.castShadow = true; const sm = o.phone ? 1536 : 2048; key.shadow.mapSize.set(sm, sm); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.025; key.shadow.radius = 5; key.shadow.blurSamples = 12;
   scene.add(key, key.target);
   { // Fit the shadow camera to the room (walls included) in the light's own space.
@@ -188,17 +189,17 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // v27 light (owner: "improve the lighting"): the flat wash becomes light and shade. The sky and key drop a little;
   // four wall sconces throw warm pools on the deck (each a short-range light and a flame glow that flickers), and the
   // gate spills its rune colour onto the floor once it opens. Rooms read deeper toward the corners.
-  hemi.intensity *= 0.8; key.intensity *= 0.96; // p10 r1: less sky wash, deeper shade
+  // v97: the light was there but five others filled every shadow it threw. Now the key leads (about four fifths of the light on the
+  // floor) and the rest only colour the shade, so each figure, chest and pier throws a real shadow to the lower right.
+  hemi.intensity *= 0.46; key.intensity = 13; fill.intensity = 1.1;
   const rmFlicker = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sconces: { l: THREE.PointLight; ph: number; i0: number }[] = [], braziers: { x: number; y: number; z: number }[] = []; // v35: braziers on the buttresses (roomlife.ts draws bowl and flame)
   for (const gy of [330, 790]) for (const gx of [29, WW - 29]) {
-    const x = X(gx), z = Z(gy), l = new THREE.PointLight(0xffa860, 16, 6.5, 1.5); l.position.set(x + (gx < WW / 2 ? 0.45 : -0.45), 1.95, z); braziers.push({ x, y: 1.46, z });
-    scene.add(l); sconces.push({ l, ph: sconces.length * 1.7, i0: 16 });
+    const x = X(gx), z = Z(gy), l = new THREE.PointLight(0xffa860, 7, 6.5, 1.5); l.position.set(x + (gx < WW / 2 ? 0.45 : -0.45), 1.95, z); braziers.push({ x, y: 1.46, z });
+    scene.add(l); sconces.push({ l, ph: sconces.length * 1.7, i0: 7 });
   }
-  // a cool shaft from the rose window falls on the middle of the deck
-  const shaft = new THREE.SpotLight(0xcfe0ff, 40, 16, 0.42, 0.85, 1.2); shaft.position.set((gx0 + gx1) / 2, 9, zF + 1.2); shaft.target.position.set((gx0 + gx1) / 2, 0, zF + (zN - zF) * 0.48); scene.add(shaft, shaft.target);
   const gateLight = new THREE.PointLight(pal.accent, 0, 6.5, 1.4); gateLight.position.set((gx0 + gx1) / 2, 1.1, zF + 0.7); scene.add(gateLight);
-  const pmrem = new THREE.PMREMGenerator(renderer); const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; scene.environmentIntensity = 0.35; pmrem.dispose();
+  const pmrem = new THREE.PMREMGenerator(renderer); const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04); scene.environment = envRT.texture; scene.environmentIntensity = 0.3; pmrem.dispose();
 
   const mats: THREE.Material[] = [], sheets: THREE.Texture[] = [], aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
@@ -617,6 +618,9 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // rim from behind, both short-range and following the hero (they also lift the floor right around the hero a little).
   const heroFill = new THREE.PointLight(0xffe6c0, 3.4, 2.6, 2), heroRim = new THREE.PointLight(0xffd27a, 3.2, 2.4, 2); // p10 r3: the hero is the brightest figure
   scene.add(heroFill, heroRim);
+  // v97: a superpower throws real light on the floor and on whoever stands near. Always in the scene (dark), so no shader is built mid-fight;
+  // it took the place of the shaft from the rose window, so a pixel costs what it did.
+  const burst = new THREE.PointLight(0xffc060, 0, 7, 1.3); let burstT = 1e9; scene.add(burst);
   if (heroP) actor = await Promise.race([heroP, wait(8000)]);
   /** Dresses a rigged hero for the run: its size on screen, the x-ray silhouette and the warm rim. */
   const dress = (actor: HeroActor, heroHold: THREE.Group, px: number, glow: typeof heroEmissive) => {
@@ -779,6 +783,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       auras.add(kind, { x: X(x), z: Z(y), rx: r / U, rz: r / (U * S), h: H(h), hue, a, t, k: o?.k, n: o?.n, y: up, x2: o?.x2 === undefined ? undefined : X(o.x2), z2: o?.y2 === undefined ? undefined : Z(o.y2), y2: o?.up2 === undefined ? undefined : 0.05 + H(o.up2) }); },
     lights,
     ghost(i, dx, dy, a) { if (!actor) return false; let g = ghosts[i]; while (!g) { newGhost(); g = ghosts[i]; } g.off.set(dx / U, 0, dy / (U * S)); for (const m of g.mats) m.opacity = a; if (g.stamp !== frame) { g.stamp = frame; for (const c of g.parts) c.visible = true; } return true; },
+    flare(x, y, hue) { burst.color.set(hue).lerp(new THREE.Color(0xffffff), 0.25); burst.position.set(X(x), 1.5, Z(y)); burstT = performance.now(); },
     get hasPow() { return !!pows; },
     pow(kind, hue, x, y, h, size, yaw, pitch = 0, roll = 0) { pows?.add(kind, hue, X(x), H(h), Z(y), H(size), yaw, pitch, roll); },
     loot(kind, x, y, h, k, spin, tilt) { loot?.add(kind, X(x), H(h), Z(y), k, spin, tilt); },
@@ -794,6 +799,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       for (let i = nTell; i < tells.length; i++) tells[i].visible = false;
       for (const [x, z, r] of feet) blob(x, z - 0.06, r, 0.92);
       life.warn(nWarn > 0); nWarn = 0;
+      { const q = (t0 - burstT) / 900; burst.intensity = q >= 0 && q < 1 ? (rmFlicker ? 40 : 130) * Math.min(1, q * 9) * (1 - q) ** 1.6 : 0; }
       blobs.count = nBlob; blobs.instanceMatrix.needsUpdate = true; if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true;
       if (chestMixer && chestOpenNow) chestMixer.update(1 / 60);
       if (chest?.visible && (chestOpenNow ? chestT < 2.5 : true)) chestPose(chestOpenNow ? (performance.now() - chestT0) / 1000 : -1);

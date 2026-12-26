@@ -8,9 +8,9 @@
 .sq-p.p2, .sq-p.p3, .sq-p.p4 { bottom: 38%; height: 40%; width: 32%; } .sq-p.p2 { left: 17%; } .sq-p.p3 { left: 50%; bottom: 43%; } .sq-p.p4 { left: 83%; } .sq-p.p0 { left: 29%; z-index: 1; } .sq-p.p1 { left: 71%; z-index: 1; }
 /* volume: a shadow where the boots meet the floor, a softer one cast behind, and light from the hall's window on the shoulders */
 .sq-ring { position: absolute; left: 50%; bottom: 34px; width: 92%; height: 30px; translate: -50% 0; border-radius: 50%; background: radial-gradient(#000e 0 22%, #0009 46%, #0000 72%); }
-.sq-cut { position: absolute; left: 50%; bottom: 46px; height: calc(100% - 46px); max-width: none; translate: -50% 0; filter: drop-shadow(-7px 5px 5px #000a) brightness(1.04) contrast(1.05); transform-origin: 50% 100%; }
-.sq-p:is(.p2, .p3, .p4) .sq-cut { filter: drop-shadow(-5px 4px 5px #000a) brightness(1.02); }
-.sq-p[aria-pressed=true] .sq-ring { box-shadow: 0 0 0 2px #3fe6ff, 0 0 18px #3fe6ff80; } .sq-p[aria-pressed=true] .sq-cut { scale: 1.05; filter: drop-shadow(-7px 5px 5px #000a) brightness(1.1) contrast(1.05); }
+.sq-cut { position: absolute; left: 50%; bottom: 46px; height: calc(100% - 46px); max-width: none; translate: -50% 0; filter: drop-shadow(7px 5px 5px #000a) brightness(1.04) contrast(1.05); transform-origin: 50% 100%; }
+.sq-p:is(.p2, .p3, .p4) .sq-cut { filter: drop-shadow(5px 4px 5px #000a) brightness(1.02); }
+.sq-p[aria-pressed=true] .sq-ring { box-shadow: 0 0 0 2px #3fe6ff, 0 0 18px #3fe6ff80; } .sq-p[aria-pressed=true] .sq-cut { scale: 1.05; filter: drop-shadow(7px 5px 5px #000a) brightness(1.1) contrast(1.05); }
 .sq-tag { position: absolute; z-index: 1; left: 50%; bottom: 0; translate: -50% 0; display: flex; align-items: baseline; gap: 7px; max-width: 108%; padding: 4px 10px; border-radius: 8px; background: #0b0d14d9; border-bottom: 2px solid var(--tc, #56617a); white-space: nowrap; }
 .sq-tag b { overflow: hidden; text-overflow: ellipsis; color: #fff; font-size: 14px; font-weight: 600; } .sq-tag em { color: #f2d79a; font: 700 16px/1.2 var(--ui); font-variant-numeric: tabular-nums; }
 .sq-p.free .sq-ring { background: #0b0d1480; box-shadow: 0 0 0 2px #d9ae5b; } .sq-plus { position: absolute; left: 50%; bottom: 62px; width: 40px; height: 40px; translate: -50% 0; border-radius: 50%; background: linear-gradient(#ffe3a6, #ffe3a6) 50% / 18px 3px no-repeat, linear-gradient(#ffe3a6, #ffe3a6) 50% / 3px 18px no-repeat, #0b0d14d9; box-shadow: inset 0 0 0 1.500px #d9ae5b; }
