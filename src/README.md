@@ -263,3 +263,12 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - To look at every grip: `art-src/heroes44/grip.html` in the dev server, for example `?ids=lira,bor&m=stand,run,aim,strike&v=front,three,hands`.
 - On the hero's card the key light throws shadows, each boot has a dark blot under it, and in a cheer the view opens until the raised weapon fits (`openUp`, `model3d.ts`).
 - A rival may lead a hero of the same name as yours (owner's choice), with another weapon (`rivalArm`, `duels.ts`), their own power, a red mark on the card and a red ring in the fight; yours stand on teal rings.
+
+## v81: a wide square for the five
+- The places of the ten fighters are `SPOT` in `arena59.ts` (percent of the field, the feet), their size is `--f5` in `arena59.css`. The painting is taller than the screen (`--up`), so that everybody stands on the ground. A front line keeps open ground before it.
+
+## v82: longer and harder, the far side, the walk
+- `NEED` (`rooms.ts`) asks more from floor 3 on. Floor 30 by the simulation: about day 57 with twelve runs a day, day 38 with twenty-four; five runs a day end a season at floor 26. The simulation used to open floors with runs of weaker heroes on lower floors, so the days it gave before v82 for floors past 10 were too early.
+- The far side (`far81.ts`, sheet `farpage81.ts`): after floor 30 the thirty worlds once more. An anchor costs gold and opens a star's five worlds, each with the law of its star and one of its own; a mark for room 10 and one for the guardian, each paid once. `node art-src/balance/sim.mjs v62 far`. Test: `tests/far81.test.mjs`.
+- `npm run walk` before every release (after `npm run build`): a phone, a save from the middle of the game (`tests/walk/save.json`), every screen. It fails on an error, a missing file, an empty picture and on English left in another language. `--url` walks the live site.
+- A run in the simulation is power against what the floor asks; how the fights feel to a person is only known from people.

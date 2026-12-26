@@ -38,7 +38,7 @@ const ROOM_LAW: Record<string, Law> = {
   chief: { text: 'An elite leads the foes in every room.', rooms: 'mix', elites: true },
 };
 /** The five worlds of each star, in order. The last one always has the elites. */
-const ROOMS_OF = ['pillars crystal dark bridge', 'crystal dark pillars spikes', 'bridge pillars ambush crystal', 'pillars dark crystal spikes', 'dark pillars bridge ambush', 'crystal spikes dark bridge'].map(x => [...x.split(' '), 'chief']);
+const ROOMS_OF = [['pillars', 'crystal', 'dark', 'bridge', 'chief'], ['crystal', 'dark', 'pillars', 'spikes', 'chief'], ['bridge', 'pillars', 'ambush', 'crystal', 'chief'], ['pillars', 'dark', 'crystal', 'spikes', 'chief'], ['dark', 'pillars', 'bridge', 'ambush', 'chief'], ['crystal', 'spikes', 'dark', 'bridge', 'chief']];
 export const starOf = (n: number) => Math.floor((n - 1) / PER_SYSTEM);
 export interface FarWorld extends Twist { world: number; starText: string; ownText: string }
 /** World `n` on its far side: its law for a run. Rooms there pay 20% more gold. */

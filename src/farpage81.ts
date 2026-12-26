@@ -1,4 +1,4 @@
-// v81: the sheet of the far side. Rules: far81.ts; main.ts starts the run (RunDeps).
+// v82: the sheet of the far side. Rules: far81.ts; main.ts starts the run (RunDeps).
 //
 // Design plan. It answers "where now, and am I strong enough", in the frame a player knows from every run (runsetup.ts, hallpage73.ts).
 // What is its own: the world's painting is turned over, left for right, under a cold violet light, since this is the same place from behind;
@@ -72,5 +72,5 @@ export function farSheet(d: RunDeps, at: { n?: number } = {}) {
     m.querySelector('#hgo')?.addEventListener('click', () => { const h = lead!, hall = { no: 0, week: 0, k: 0, far: n }; close(); if (!canRun()) energySheet({ practise: () => d.start(h, LAST_WORLD, true, false, 'hall', hall) }); else d.start(h, LAST_WORLD, false, false, 'hall', hall); });
   };
   const m = d.modal(''); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
-  draw(); requestAnimationFrame(() => m.querySelector<HTMLElement>('#hgo, #fanchor:not(:disabled), #hx')?.focus({ preventScroll: true }));
+  draw(); requestAnimationFrame(() => (m.querySelector<HTMLElement>('#hgo, #fanchor:not(:disabled)') ?? m.querySelector<HTMLElement>('#hx'))?.focus({ preventScroll: true }));
 }

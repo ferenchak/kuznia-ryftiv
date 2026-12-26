@@ -1,4 +1,4 @@
-/* v81 the far side. Design plan in farpage81.ts; the frame is the one of the season's halls (halls73.css). */
+/* v82 the far side. Design plan in farpage81.ts; the frame is the one of the season's halls (halls73.css). */
 .f81 .f81-t { margin: 0 52px 10px 0; font-size: 24px; line-height: 1.15; }
 .f81-stage { position: relative; isolation: isolate; background: none !important; overflow: hidden; }
 .f81-stage::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: scaleX(-1); background: linear-gradient(#5a3bb04d, #0d1230cc), var(--fl) center 40% / cover; background-blend-mode: multiply, normal; filter: saturate(.72) brightness(.86); }
