@@ -2,7 +2,7 @@
 .sq59 { position: relative; display: grid; gap: 12px; max-width: 1080px; margin-inline: auto; color: #e6e8ef; font: 500 16px/1.4 var(--ui); } .sq59 p { margin: 0; }
 .sq-stage { position: relative; height: clamp(320px, 45dvh, 540px); margin-inline: -14px; overflow: hidden; }
 .sq-room { position: absolute; inset: 0; } .sq-room img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 72%; }
-.sq-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0b0d1466, #0b0d1400 26%, #0b0d1400 66%, #0b0d14f2); }
+.sq-room::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#1c253866, #1c253800 26%, #1c253800 66%, #1c2538f2); }
 .sq-sum { position: absolute; z-index: 2; left: 14px; top: 8px; padding: 4px 12px; border-radius: 8px; background: #0b0d14c7; } .sq-sum b { color: #f2d79a; font-size: 18px; font-variant-numeric: tabular-nums; }
 .sq-p { position: absolute; bottom: 0; width: 34%; height: 56%; translate: -50% 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .sq-p.p2, .sq-p.p3, .sq-p.p4 { bottom: 38%; height: 40%; width: 32%; } .sq-p.p2 { left: 17%; } .sq-p.p3 { left: 50%; bottom: 43%; } .sq-p.p4 { left: 83%; } .sq-p.p0 { left: 29%; z-index: 1; } .sq-p.p1 { left: 71%; z-index: 1; }

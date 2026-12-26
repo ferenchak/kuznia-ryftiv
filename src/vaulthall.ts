@@ -65,7 +65,7 @@ function action(k: ChestKind) {
   if (tooMany() && placesOpen() >= 3) return btn('data-t57="pyre"', 'Choose who leaves', `The squad has ${placesOpen()} places, and one more came`);
   if (!seatsFree() && !replaces()) return btn('data-t57="keep"', `Raise the Keep to level ${nextSeat()}`, 'It opens the next place. The others are taken');
   const by = payWith();
-  if (by) return btn('id="open" data-kind="hero"', 'Open the Hero chest', replaces() ? (by === 'gift' ? 'A gift, but someone in the squad will have to leave' : 'Someone in the squad will have to leave') : by === 'gift' ? 'This one is a gift' : by === 'bridge' ? 'Uses a key you bought' : keysHeld() > 1 ? 'Uses one of your two keys' : 'Uses your key');
+  if (by) return btn('id="open" data-kind="hero"', 'Open the Hero chest', replaces() ? 'One hero of the squad will leave' : by === 'gift' ? 'This one is a gift' : by === 'bridge' ? 'Uses a key you bought' : keysHeld() > 1 ? 'Uses one of your two keys' : 'Uses your key');
   const left = KEY_SHARDS - shards();
   return btn('data-t57="keys"', left === 1 ? 'One more shard makes a key' : `${left} more shards make a key`, 'See where they come from', false);
 }

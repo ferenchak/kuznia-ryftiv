@@ -138,5 +138,8 @@
  "One of the first {0}, cast in black steel.": "最早的 {0} 位之一，以黑钢铸成。",
  "One guild can take up to {0}% of the guilds’ part.": "一个公会最多可得公会份额的 {0}%。",
  "The first seven by influence skip the first round.": "影响力前七名免打首轮。",
- "Seats": "席位"
+ "Seats": "席位",
+ "You have held for {0}": "你已坚持 {0}",
+ "Room {0} of {1}": "房间 {0}/{1}",
+ "One hero of the squad will leave": "一名英雄将离开小队"
 }

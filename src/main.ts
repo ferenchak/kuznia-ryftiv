@@ -123,7 +123,7 @@ import { arenaView, bindArena, lookOn, sealPower, type ArenaDeps } from './arena
 import { bindPlaces, placesHTML, placesView, toClan } from './places84';
 import { legacy } from './centre67';
 import { addLight, myRank, nextPlace, seasonOpen, seasonResult, seasonStar, winGlass, tributeReady } from './season';
-import { closeBtn, refreshSheet, sheet } from './grid';
+import { refreshSheet } from './grid';
 
 // ---------- progression ----------
 const XP_FOR = { forge: 20, recipe: 60, raid: 40, chest: 30, win: 25 } as const;
@@ -415,7 +415,7 @@ function takeOre(el: El, r: Rarity, n: number) { for (let x = r; x <= 3 && n > 0
 interface Gate { ok: boolean; why: string }
 // ---------- v6: identity, building stages ----------
 /** side shortcuts drawn with the dock icons (art-src/plaza/icons_side.py) */
-const SIDE_IC: Record<string, string> = { Gifts: 'gift', Upgrades: 's-upgrades', Goals: 'r-hammer', Story: 'r-book', Galaxy: '1', More: 's-upgrades', Market: 'dock-shop' };
+const SIDE_IC: Record<string, string> = { Gifts: 'gift', Upgrades: 's-upgrades', Goals: 'r-hammer', Story: 'r-book', Galaxy: '1', Market: 'dock-shop' };
 const DOCK_IC: Partial<Record<Tab, string>> = { rift: 'rift', home: 'town', squad: 'heroes', forge: 'forge', chests: 'temple', arena: 'arena', market: 'shop' };
 /** the lit tab stands in a pointed arch, like the ones round the Keep, with the Rift behind it */
 const DOCK_ARCH = '<svg class="dt-arch" viewBox="0 0 84 112" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dt-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a9db0"/><stop offset=".55" stop-color="#1d5a6b"/><stop offset="1" stop-color="#112f3b"/></linearGradient></defs><path class="a0" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64z"/><path class="a1" d="M5 114V50C5 27 25 13 42 3c17 10 37 24 37 47v64"/><path class="a2" d="M12 114V52c0-20 16-32 30-41 14 9 30 21 30 41v62"/></svg>';
@@ -672,16 +672,6 @@ function buildingSheet(id: BId) {
 }
 // Where the next-step ring sits in the scene.
 const STEP_TARGET: Partial<Record<Tab | 'hold', string>> = { forge: 'furnace', map: 'gate', chests: 'vault', squad: 'hall', hold: 'hold' };
-/** v84: what does not call today stands behind one button of the Town. */
-const moreOf = (): { t: string; say: string; icon: string; run: () => void; hot?: boolean }[] => [
-  ...(S.flags.staged && !isOpen('squad') ? [] : [{ t: 'Upgrades', say: 'Heroes, gear and talents', icon: '/img/v44/s-upgrades.webp?v=1', run: () => upgradesSheet() }]),
-  { t: 'Story', say: 'Every chapter so far', icon: '/img/v44/r-book.webp?v=1', run: () => go('story') },
-  ...(mapOpen() ? [{ t: 'Galaxy', say: 'Stars, worlds and your season', icon: '/img/v51/first-4-s.webp?v=1', run: () => void openGalaxy(), hot: tributeReady() || !!seasonResult() }] : []),
-];
-function moreSheet() {
-  const list = moreOf(), { close } = sheet('rsmore', () => `${closeBtn()}<div class="sh16-body"><h2>More</h2><ul class="rs-list">${list.map((x, i) => `<li><button data-i="${i}"><i><img src="${x.icon}" alt="" width="44" height="44"></i><span><b>${x.t}</b><small>${x.say}</small></span>${x.hot ? '<b class="rs-dot" aria-hidden="true"></b>' : ''}</button></li>`).join('')}</ul></div>`, m =>
-    m.querySelectorAll<HTMLButtonElement>('[data-i]').forEach(b => b.onclick = () => { sfx('tap'); close(); setTimeout(list[+b.dataset.i!].run, 260); }));
-}
 function homeView() {
   const st = nextStep(), ring = st.ring ?? STEP_TARGET[st.tab];
   const pos = (p: { t: number[]; w: number[] }) => `--xt:${p.t[0]}%;--yt:${p.t[1]}%;--xw:${p.w[0]}%;--yw:${p.w[1]}%`;
@@ -703,9 +693,9 @@ function homeView() {
   const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab) =>
     `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? label === 'Goals' ? ', something stands idle' : ', ready to claim' : ''}"><span class="qb-sock">${SIDE_IC[label] ? `<img class="qb-ic" src="${label === 'Galaxy' ? '/img/v51/first-4-s.webp?v=1' : `/img/v44/${SIDE_IC[label]}.webp?v=1`}" alt="" draggable="false">` : img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
   if (!coachVisit && !coachSeen()) coachVisit = true;
-  const en = energy(), rest = moreOf();
+  const en = energy();
   const overlays = `${isOpen('clan') && !coachVisit ? placesHTML('home') : ''}<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy"><img class="hr-ic" src="/img/v44/dock-rift.webp?v=1" alt=""><span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
-    <div class="hubq left">${early() || !met('gift', giftBadge > 0 && holdState().runs >= 2) ? '' : quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') && placeOpen('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${use3d() && !early() && met('grow', holdState().runs >= 3 && townIds().some(id => upgradeGate(id).ok)) ? quick('q-build', 'Goals', '', idleNow().length) : ''}${postOpen() && !early() && met('post', !!letterWaits() && holdState().runs >= 4) ? `<button class="qb ${letterWaits() ? 'has' : ''}" id="q-post" aria-label="Letters${letterWaits() ? ', one is waiting' : ''}"><span class="qb-sock">${letterIcon(letterWaits())}</span><span class="qb-l">Letters</span>${letterWaits() ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>` : ''}${rest.length > 1 ? quick('q-more', 'More', '', +(tributeReady() || !!seasonResult())) : quick('', 'Story', '', 0, 'story')}</div>
+    <div class="hubq left">${early() || !met('gift', giftBadge > 0 && holdState().runs >= 2) ? '' : quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') && placeOpen('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${S.flags.staged && !isOpen('squad') ? '' : quick('q-up', 'Upgrades', '')}${use3d() && !early() && met('grow', holdState().runs >= 3 && townIds().some(id => upgradeGate(id).ok)) ? quick('q-build', 'Goals', '', idleNow().length) : ''}${quick('', 'Story', '', 0, 'story')}${postOpen() && !early() && met('post', !!letterWaits() && holdState().runs >= 4) ? `<button class="qb ${letterWaits() ? 'has' : ''}" id="q-post" aria-label="Letters${letterWaits() ? ', one is waiting' : ''}"><span class="qb-sock">${letterIcon(letterWaits())}</span><span class="qb-l">Letters</span>${letterWaits() ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>` : ''}${mapOpen() ? quick('q-nb', 'Galaxy', '', +(tributeReady() || !!seasonResult())) : ''}</div>
     ${use3d() && !coachVisit ? stripHTML(goalNow()) : ''}${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
   // v15: the Town in 3D (town2d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
@@ -713,7 +703,6 @@ function homeView() {
   if (use3d()) {
     const upIds = townIds().filter(id => upgradeGate(id).ok);
     const bestUp = upIds.includes(ring as BId) ? ring as BId : upIds.sort((a, b) => bGold(a, bl(a) + 1) - bGold(b, bl(b) + 1))[0];
-    const known = bl('keep') >= 4 ? 'quiet' : ''; // v84: once the Town is known, a name stands only where something can be done; the building itself still opens
     const tBtn = (id: BId) => {
       const d = bDef(id), l = bl(id), b = building(id), g = upgradeGate(id), locked = !l && bl('keep') < d.opens;
       // Something to take (a finished upgrade, ore, a haul) is a suffix on the plaque itself, not a chip above it.
@@ -724,21 +713,20 @@ function homeView() {
       // v18: the best upgrade's arrow sits inside its plaque (a brass glyph), not as a chip over the next building.
       const dot = !take && !tag && g.ok && l ? (id === bestUp ? `<i class="upg" aria-hidden="true">${svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 14)}</i>` : '<i class="updot" aria-hidden="true"></i>') : '';
       const sfx = take ? `<em class="take" aria-hidden="true">${take}</em>` : '';
-      const hush = l && !take && !tag && !g.ok && id !== 'keep' ? known : '';
-      return `<div class="t3l ${hush}" data-pick="${id}"><button class="tb ${locked ? 'locked' : ''}" data-b="${id}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep level ${d.opens}` : 'ready to build'}${b ? (Date.now() >= b.ends ? ', upgrade ready to finish' : `, upgrading, ${fmtTime(b.ends - Date.now())} left`) : ''}${!b && g.ok ? ', can upgrade now' : ''}${id === 'gate' && l ? '. Send heroes on raids' : ''}">${tag}
-        ${locked ? `<span class="lockpin">${svg(ICON.lock, 12)}<small>Keep ${d.opens}</small></span>` : `<span class="plaque ${l >= B_MAX ? 'max' : ''} ${take ? 'has-take' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? (g.ok && !take && !tag ? `<i>${l}</i>` : '') : '<small>Build</small>'}${dot}${sfx}</span>`}</button></div>`;
+      return `<div class="t3l" data-pick="${id}"><button class="tb ${locked ? 'locked' : ''}" data-b="${id}" aria-label="${d.name}, ${l ? `level ${l}` : locked ? `opens at Keep level ${d.opens}` : 'ready to build'}${b ? (Date.now() >= b.ends ? ', upgrade ready to finish' : `, upgrading, ${fmtTime(b.ends - Date.now())} left`) : ''}${!b && g.ok ? ', can upgrade now' : ''}${id === 'gate' && l ? '. Send heroes on raids' : ''}">${tag}
+        ${locked ? `<span class="lockpin">${svg(ICON.lock, 12)}<small>Keep ${d.opens}</small></span>` : `<span class="plaque ${l >= B_MAX ? 'max' : ''} ${take ? 'has-take' : ''}"><b>${d.name.replace('Riftwatch ', '')}</b>${l ? `<i>${l}</i>` : '<small>Build</small>'}${dot}${sfx}</span>`}</button></div>`;
     };
     return `<section class="riftside t3on">
     <div class="t3" id="t3"><div class="t3-labels">
       ${townIds().map(tBtn).join('')}
       ${LAND[landStage()] && (!S.flags.staged || bl('keep') >= 2) ? `<div class="t3l" data-pick="land"><button class="tb" id="land-next" aria-label="New land, ${LAND[landStage()].name}: docks at Keep level ${LAND[landStage()].keep}, yours is ${bl('keep')}"><span class="plaque landq"><b>New land</b><small>at Keep ${LAND[landStage()].keep}</small></span></button></div>` : ''}
       ${islePlots() < ISLE_PLOTS && (S.hold?.runs ?? 0) > 0 && placeOpen('pad') ? `<div class="t3l" data-pick="pad"><button class="tb" id="pad-next" aria-label="Next plot: ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} Driftstone"><span class="plaque landq"><i class="g38-ds" aria-hidden="true"></i><b>${S.land?.bits ?? 0}/${landNeed(S.land?.pieces ?? 0)}</b></span></button></div>` : ''}
-      ${placeShown('market') ? `<div class="t3l ${known}" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>` : ''}
-      ${placeOpen('plot') ? `<div class="t3l ${known}" data-pick="plot"><button class="tb" id="hordiy" aria-label="Orindel the Surveyor, on the last plot">${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : '<span class="npcpin">!</span>'}</button></div>` : ''}
-      <div class="t3l t3-vault ${canOpen ? '' : known}" ${placeShown('vault') ? '' : 'hidden'} data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
+      ${placeShown('market') ? `<div class="t3l" data-pick="market"><button class="tb" data-tab="market" aria-label="Market"><span class="plaque"><b>Market</b></span></button></div>` : ''}
+      ${placeOpen('plot') ? `<div class="t3l" data-pick="plot"><button class="tb" id="hordiy" aria-label="Orindel the Surveyor, on the last plot">${bl('keep') >= 6 ? '<span class="plaque"><b>Listening Well</b></span>' : '<span class="npcpin">!</span>'}</button></div>` : ''}
+      <div class="t3l t3-vault" ${placeShown('vault') ? '' : 'hidden'} data-pick="vault"><div id="chestart" class="chest-stage hub-chest" aria-hidden="true"><div class="plinth"></div>${img('chest-sm', 'chest-img', '')}<div class="burst"></div></div>
         ${canOpen ? `<button class="tb" id="hub-open" aria-label="Open the Hero chest. Temple of Keys: ${heroCh()} ${heroCh() === 1 ? 'Hero chest' : 'Hero chests'}"><span class="plaque has-take"><b>Temple of Keys</b><em class="take" aria-hidden="true">Open${heroCh() > 1 ? ` ×${heroCh()}` : ''}</em></span></button>`
           : `<button class="tb vault-obj" data-tab="chests" aria-label="Temple of Keys: the Hero chest"><span class="plaque"><b>Temple of Keys</b></span></button>`}</div>
-      ${placeShown('relics') ? `<div class="t3l ${relicNew() ? '' : known}" data-pick="relics"><button class="tb" data-tab="relics" aria-label="Relic Hall: ${relicCount()} of ${RELICS.length} relics found"><span class="plaque"><b>Relic Hall</b>${relicNew() ? '<i class="updot" aria-hidden="true"></i>' : ''}</span></button></div>` : ''}
+      ${placeShown('relics') ? `<div class="t3l" data-pick="relics"><button class="tb" data-tab="relics" aria-label="Relic Hall: ${relicCount()} of ${RELICS.length} relics found"><span class="plaque"><b>Relic Hall</b>${relicNew() ? '<i class="updot" aria-hidden="true"></i>' : ''}</span></button></div>` : ''}
       ${(() => { // v23: one bubble for all ready taps, on the front-most one, with the total they hold
         const rdy = (t: { lv: number; t: number }) => tapStored(t) >= TAP_RATE[t.lv] * TAP_HOURS / 4, lead = (S.taps ?? []).filter(rdy).sort((a, b) => (S.town?.pos?.[a.id]?.[1] ?? 0) - (S.town?.pos?.[b.id]?.[1] ?? 0))[0]?.id;
         return (S.taps ?? []).map(t => { const ready = t.id === lead, st = ready ? tapsStored() : tapStored(t); return `<div class="t3l" data-pick="${t.id}"><button class="tb" data-tap="${t.id}" aria-label="${ready ? `Rift Tap, level ${t.lv}: collect ${tapsStored()} Rift Dust` : `Rift Tap, level ${t.lv}, ${st} Rift Dust stored`}"><span class="plaque tapq tl${t.lv} ${ready ? 'has-take' : ''}"><b>Rift Tap</b><i>${t.lv}</i>${ready ? `<em class="take" aria-hidden="true"><img src="${ART('ic-dust-sm')}" alt="">+${st}</em>` : ''}</span></button></div>`; }).join(''); })()}
@@ -1608,26 +1596,28 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   }
   const wonHall = far ? (farGot?.marks === 2 ? `${hl!.name}: both marks` : `${hl!.name}: the first mark`) : hl ? [`${hl.name}: the first seal`, `${hl.name}: the second seal`, `${hl.name}: the third seal`][hall!.k] : '';
   const title = hl ? (farGot ? wonHall : r.floorCleared ? seal ? wonHall : `${hl.name} cleared` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `Deep run, new best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : record ? `New best: ${fmtSec(r.seconds)}` : `You held for ${fmtSec(r.seconds)}`;
+  // v86: two lines at the most. What was won and what opened comes first, the story and the reminders after it.
   const notes = [
     practice ? `Practice run, no rewards. Energy comes back 1 every ${Math.round(regenMs() / 60_000)} minutes.` : '',
-    !practice && delve && !side && !heard ? nightNote(h, depth, reached, tutorial) : '', // v53: the night this floor fell
     refund ? 'Your energy is back. One early fall a day is free.' : '',
     tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',
-    !practice && delve && !side && r.floorCleared && depth === HEART_WORLD ? 'The Heartmother falls. There is one more chapter to read, and stars beyond this one.' : '',
-    !practice && deep && chest ? 'Two chests wait in the Temple.' : '',
     farGot?.star ? (farGot.shards === 2 ? 'Ten marks under one star: a Gear chest and 2 key shards.' : farGot.shards ? `Ten marks under one star: a Gear chest, a key shard and ${farGot.shardDust} dust, because your keys are full now.` : `Ten marks under one star: a Gear chest and ${farGot.shardDust} dust, because your keys are full.`) : '', farGot?.all ? 'Sixty marks. The Rift is out of both sides of thirty worlds. A Hero chest is yours.' : '',
-    !practice && !farWas && farOpen() ? 'The Rift grew back on the far side of the worlds. The way there is on the Rift screen.' : '',
     seal?.gift ? `Your seals have also won: ${seal.gift}.` : '',
-    !practice && delve && !side && r.floorCleared && !tutorial ? [opened ? 'The way down is open.' : '', S.gifts?.got?.includes(`fc:${depth}`) ? '' : 'A floor gift waits in Gifts.'].filter(Boolean).join(' ') : '',
-    !practice && died && r.fell ? r.fell : '', seasonLine,
-    opened === 3 ? 'The Muster is open on the Rift screen: five seats a week, five different heroes.' : '',
+    !practice && delve && !side && r.floorCleared && depth === HEART_WORLD ? 'The Heartmother falls. There is one more chapter to read, and stars beyond this one.' : '',
+    !practice && !farWas && farOpen() ? 'The Rift grew back on the far side of the worlds. The way there is on the Rift screen.' : '',
     opened ? `Floor ${opened} is open: ${theFloor(opened)}${systemOf(opened) !== systemOf(depth) ? `, under a new star, ${systemOf(opened).name}` : ''}.` : '',
+    opened === 3 ? 'The Muster is open on the Rift screen: five seats a week, five different heroes.' : '',
     !practice && delve && !side && !opened && depth === hs.depth && wayWon(depth) && chainShort(depth + 1) ? `The way to ${systemOf(depth + 1).name} is found. Raise the Keep to level ${keepFor(depth + 1)} and its chain will reach it.` : '',
     pay === 0.5 ? 'This run paid half: the first six of a day pay in full.' : pay < 0.5 ? 'This run paid a tenth: the first twelve of a day pay more.' : '',
-  ].filter(Boolean).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
+    !practice && died && r.fell ? r.fell : '',
+    seasonLine,
+    !practice && delve && !side && !heard ? nightNote(h, depth, reached, tutorial) : '', // v53: the night this floor fell
+    !practice && delve && !side && r.floorCleared && !tutorial && !S.gifts?.got?.includes(`fc:${depth}`) ? 'A floor gift waits in Gifts.' : '',
+    !practice && deep && chest ? 'Two chests wait in the Temple.' : '',
+  ].filter(Boolean).slice(0, 2).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   // v47: the next run starts from here. A clear that opened a floor offers that floor.
   const lastRead = !practice && delve && !side && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && delve && !side && canRun();
-  const sums = ([['Foes', r.kills], ['Powers', r.supers], ['Close calls', r.calls], ['Time', delve && r.seconds >= 1 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
+  const sums = ([['Foes', r.kills], ['Time', delve && r.seconds >= 1 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
   const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${worldArt(hl?.world ?? Math.min(LAST_WORLD, depth))}')">${img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. A new hero waits in your Hero chest.</p>' : ''}
       ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>
     ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
@@ -2193,7 +2183,6 @@ warmNext();
   document.getElementById('hub-open')?.addEventListener('click', () => { if (canOpenKind('hero')) openChest('hero'); else go('chests'); });
   document.getElementById('q-tasks')?.addEventListener('click', tasksSheet);
   document.getElementById('q-gift')?.addEventListener('click', giftSheet);
-  document.getElementById('q-more')?.addEventListener('click', () => { sfx('tap'); moreSheet(); });
   document.getElementById('q-post')?.addEventListener('click', () => { sfx('tap'); openLetters(); });
   document.getElementById('q-raid')?.addEventListener('click', () => go('map'));
   document.getElementById('q-up')?.addEventListener('click', () => upgradesSheet());

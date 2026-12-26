@@ -138,5 +138,8 @@
  "One of the first {0}, cast in black steel.": "Uno de los primeros {0}, forjado en acero negro.",
  "One guild can take up to {0}% of the guilds’ part.": "Un gremio puede llevarse hasta el {0}% de la parte de los gremios.",
  "The first seven by influence skip the first round.": "Los siete primeros por influencia se saltan la primera ronda.",
- "Seats": "Puestos"
+ "Seats": "Puestos",
+ "You have held for {0}": "Llevas {0}",
+ "Room {0} of {1}": "Sala {0} de {1}",
+ "One hero of the squad will leave": "Un héroe dejará el escuadrón"
 }

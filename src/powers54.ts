@@ -68,7 +68,6 @@ export function pickPower(rnd: () => number, lv: Record<string, number>, skip: P
 export const FIRST54: Record<string, string> = { smith: 'ring', warden: 'orb', hunter: 'rico', scout: 'quick', medic: 'venom', hacker: 'ice', oracle: 'sides' };
 /** What every level-up adds by itself: shares of damage and health. */
 export const GROW54 = { dmg: 0.02, hp: 0.02 };
-export const GROW54_LINE = 'Each level also makes you a little stronger and tougher.';
 /** Card ids from before v54 (a test link, an old record of picks) and what they are now. Those that were only a number have no card any more. */
 export const OLD54: Record<string, string> = { spark: 'chain', shards: 'ring', ember: 'steps', rime: 'frost', glance: 'rico', flank: 'sides', rear: 'back', cinder: 'ring', wind: 'life', regen: 'leaf', thorns: 'mirror' };
 export const id54 = (id: string) => BY54[id] ? id : OLD54[id];
