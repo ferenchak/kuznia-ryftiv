@@ -15,21 +15,21 @@ const SHOT: Record<string, Cue> = { smith: 'hammer', warden: 'blade', scout: 'pi
 export const swingOf = (cls: string): Cue => SHOT[cls] ?? 'orb';
 interface Foe { k: string; x: number; d: { boss?: boolean; mini?: boolean; elite?: boolean } }
 
-export function fightSound(o: { /** where on the screen it is, -1..1 */ pan(x: number): number; duel: boolean; deep: boolean }) {
+export function fightSound(o: { /** where on the screen it is, -1..1 */ pan(x: number): number; deep: boolean }) {
   loadFight(); air('cave');
-  const calm = o.duel ? 'duel' as const : o.deep ? 'deep' as const : 'run' as const; let steps = 0;
+  const calm = o.deep ? 'deep' as const : 'run' as const; let steps = 0;
   const big = (e: Foe) => !!(e.d.boss || e.d.mini), of = (e: Foe) => FOE[e.k] ?? ['stone', big(e) ? 0.7 : 1] as [Body, number];
   return {
-    /** the hero's weapon; near: a scout strikes with the daggers. The rival's sounds a little lower and from its place. */
-    swing(cls: string, near = false, rival?: number) { sfx(near && cls === 'scout' ? 'dagger' : SHOT[cls] ?? 'orb', rival === undefined ? undefined : { pan: o.pan(rival), k: 0.7, rate: 0.9 }); },
+    /** the hero's weapon; near: a scout strikes with the daggers. */
+    swing(cls: string, near = false) { sfx(near && cls === 'scout' ? 'dagger' : SHOT[cls] ?? 'orb'); },
     hit(e: Foe, crit: boolean) { const [b, r] = of(e), pan = o.pan(e.x); sfx(HITS[b], { pan, rate: r }); if (crit) sfx('crit', { pan }); },
-    die(e: Foe) { const pan = o.pan(e.x), [b, r] = of(e); if (e.k === 'rival') sfx('fallen', { k: 0.8, rate: 1.1 }); else if (big(e)) sfx('dieBig', { rate: e.d.boss ? 0.92 : 1.12 }); else sfx(DIES[b], { pan, rate: r, k: e.d.elite ? 1.15 : 0.9 }); },
-    fell(e: Foe) { if (big(e) && e.k !== 'rival') sfx('fallBig', { rate: e.d.boss ? 0.9 : 1.1 }); },
+    die(e: Foe) { const pan = o.pan(e.x), [b, r] = of(e); if (big(e)) sfx('dieBig', { rate: e.d.boss ? 0.92 : 1.12 }); else sfx(DIES[b], { pan, rate: r, k: e.d.elite ? 1.15 : 0.9 }); },
+    fell(e: Foe) { if (big(e)) sfx('fallBig', { rate: e.d.boss ? 0.9 : 1.1 }); },
     burst(x: number, glass: boolean) { sfx(glass ? 'glass' : 'slam', { pan: o.pan(x), k: glass ? 1 : 0.7 }); },
     slam(x: number, k = 1) { sfx('slam', { pan: o.pan(x), k }); },
     spit(x: number) { sfx('foeShot', { pan: o.pan(x) }); },
     /** a foe draws itself up to strike */
-    growl(e: Foe) { if (e.k === 'rival') return; if (big(e)) sfx('foeGrowl', { rate: 0.6, k: 1.7 }); else { const [b, r] = of(e); if (b !== 'shard') sfx('foeGrowl', { pan: o.pan(e.x), rate: r }); } },
+    growl(e: Foe) { if (big(e)) sfx('foeGrowl', { rate: 0.6, k: 1.7 }); else { const [b, r] = of(e); if (b !== 'shard') sfx('foeGrowl', { pan: o.pan(e.x), rate: r }); } },
     roar(e: Foe) { sfx('roar', { rate: e.d.boss ? 0.92 : 1.1 }); },
     rise(x: number) { sfx('rise', { pan: o.pan(x) }); },
     wound(share: number) { sfx('wound', { k: 0.8 + Math.min(0.5, share * 2) }); },

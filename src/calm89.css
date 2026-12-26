@@ -12,7 +12,7 @@ html body .gt.g17.hero.h89 .g16-hero.g16-hero { top: 5%; left: -20%; width: 140%
 /* the ground is the only sign of rarity here, so the two stone walls are told apart by colour: grey, and green */
 html body .gt.hero.h89 .g16-bd.bg59::after { background: none; } html body .gt.hero.h89 .g16-bd.bg59.t1::after, .hc53 .hc16-stage.t1:not(.on3d) .hall53::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(#4fae5c, #2a7a40); mix-blend-mode: color; opacity: .7; } html body .gt.hero.h89 .g16-bd.bg59 { filter: brightness(1.25) saturate(1.2); } html body .gt.hero.h89 .g16-bd.bg59.t0 { filter: grayscale(.85) brightness(1.15); } .hc53 .hc16-stage.t0:not(.on3d) .hall53 { filter: grayscale(.85); animation: none; }
 .gt.h89 .g17-cap { padding: 44px 12px 10px; padding-right: 74px; background: linear-gradient(#161d2d00, #161d2dd9 58%, #161d2d); }
-html body .gt.h89 .g17-name.g17-name { max-width: 100%; font: 600 16px/1.2 var(--ui); color: #fff; } .gt.h89 .g17-top small { font: 500 14px/1.2 var(--ui); color: #ffd79a; }
+html body .gt.h89 .g17-name.g17-name { max-width: 100%; font: 600 16px/1.2 var(--ui); color: #fff; } .gt.h89 .g17-top small { font: 500 14px/1.2 var(--ui); color: #ffd79a; } html body .gt.h89 .g17-top.g17-top { justify-content: flex-start; gap: 0; } .gt.h89 .g17-top i { display: none; } .gt.h89 .g17-top small { text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .h89-pw { position: absolute; z-index: 3; right: 12px; bottom: 6px; font: 700 28px/1 var(--ui); color: #ffd98a; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px #000; }
 /* ---------- the card ---------- */
 .hc89 { display: flex; align-items: end; justify-content: space-between; gap: 14px; }
@@ -28,13 +28,14 @@ html body .hc53 .hc89 h2 { min-width: 0; margin: 0; font: 700 clamp(28px, 7.8vw,
 /* side by side, the way out stands in the same corner as the power */
 @media (min-width: 700px), (orientation: landscape) { .hc89 { padding-right: 60px; } }
 /* ---------- a run: health is a bar with its number, experience a thin line under it ---------- */
-.holdrun:not(.duel) .hr-top.r13.delve.delve { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "lv hp stats pause" "lv xp stats pause" "rooms rooms rooms pause"; row-gap: 5px; column-gap: 8px; }
-.holdrun:not(.duel) .hr-top.r13.delve .hr-xpw { display: contents; } .holdrun:not(.duel) .hr-top.r13.delve .hr-lv { grid-area: lv; align-self: center; }
-.holdrun:not(.duel) .hr-top.r13.delve .hr-hp.hr-hp { display: block; height: 24px; border-radius: 7px; max-width: 440px; width: 100%; } .holdrun:not(.duel) .hr-top.r13.delve .hr-hpn { display: none; }
+.holdrun.holdrun .hr-top.r13.delve.delve { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "lv hp stats pause" "lv xp stats pause" "rooms rooms rooms pause"; row-gap: 5px; column-gap: 8px; }
+.holdrun.holdrun .hr-top.r13.delve .hr-xpw { display: contents; } .holdrun.holdrun .hr-top.r13.delve .hr-lv { grid-area: lv; align-self: center; }
+.holdrun.holdrun .hr-top.r13.delve .hr-hp.hr-hp { display: block; height: 24px; border-radius: 7px; max-width: 440px; width: 100%; } .holdrun.holdrun .hr-top.r13.delve .hr-hpn { display: none; }
 .holdrun .hr-top.r13 .hr-hp span { font: 700 16px/20px var(--ui); font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #000, 0 0 4px #000; } .holdrun .hr-top.r13 .hr-hp.low i { background: linear-gradient(#ffc27a, #e07f2c); }
-.holdrun:not(.duel) .hr-top.r13.delve .hr-xp.hr-xp { grid-area: xp; height: 6px; border: 0; border-radius: 3px; max-width: 440px; width: 100%; }
-.holdrun .hr-boss.hr-boss div { height: 18px; border-radius: 6px; } .holdrun .hr-boss.hr-boss b { font-size: 16px; }
-.hr-vs.hr-vs i { height: 20px; border-radius: 6px; }
+.holdrun.holdrun .hr-top.r13.delve .hr-xp.hr-xp { grid-area: xp; height: 6px; border: 0; border-radius: 3px; max-width: 440px; width: 100%; }
+/* v90: a guardian's name stands inside its bar, as the hero's health does, so a long name is never cut */
+.holdrun .hr-top .hr-boss.hr-boss:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0; align-items: center; max-width: 640px; } .holdrun .hr-boss.hr-boss .hr-bc { grid-area: 1 / 1; margin-right: 10px; }
+.holdrun .hr-boss.hr-boss div { grid-area: 1 / 2; height: 22px; max-width: none; border-radius: 6px; } .holdrun .hr-boss.hr-boss b { grid-area: 1 / 2; z-index: 1; justify-self: center; max-width: calc(100% - 12px); font: 700 15px/22px var(--ui); text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 /* ---------- the superpower: the largest button there is ---------- */
 .holdrun .hr-super { width: 112px; right: 10px; } .holdrun .hr-super > svg:not(.ic) { width: 104px; height: 104px; } .holdrun .hr-super img.ic { top: 18px; width: 68px; height: 68px; } .holdrun .hr-super span { max-width: 112px; }
 .holdrun .hr-super.ready::after { width: 104px; height: 104px; margin-left: -52px; }
@@ -43,3 +44,6 @@ html body .hc53 .hc89 h2 { min-width: 0; margin: 0; font: 700 clamp(28px, 7.8vw,
 @media (orientation: portrait) and (min-height: 740px) { .b5-team i { aspect-ratio: 1 / 1.22; } }
 @media (max-width: 370px) { .hg16-bar .f16-row.f16-row.f16-row { gap: 5px; -webkit-mask-image: none; mask-image: none; } .hg16-bar .mk16-fbtn.mk16-fbtn:not(#hg-filt) { padding-inline: 7px; font-size: 14px; white-space: nowrap; } .h89-pw { font-size: 25px; right: 9px; } html body .gt.h89 .g17-name.g17-name { font-size: 15px; } .gt.h89 .g17-cap { padding-left: 9px; padding-right: 60px; } }
 @media (max-width: 370px) { .hg16-bar .f16-row #hg-filt { font-size: 0; min-width: 44px; justify-content: center; } }
+
+/* v90: the sound button of a wide screen is a full target */
+.hud .iconbtn.iconbtn { width: 44px; height: 44px; }

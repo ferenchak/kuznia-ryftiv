@@ -1,5 +1,5 @@
 // How each hero's superpower looks in the hall (v37). A cast leaves "pieces": things that rise, fall, circle or fly for a
-// moment. They are pictures only; rift.ts deals the damage. The same looks serve a rival in a duel, in the rival's colour.
+// moment. They are pictures only; rift.ts deals the damage.
 import type { PKind, Power } from './data';
 import type { PowKind } from './powers3d';
 import type { GlowPut } from './arts';
@@ -17,7 +17,6 @@ export const LOOK: Record<string, Look> = {
 };
 const BY_KIND: Record<PKind, Look> = { burst: L('spike', GOLD), cone: L('harpoon', GOLD), fan: L('blade', GOLD), zone: L('stone', FIRE), summon: L('blade', CYAN), shield: L('plate', CYAN), control: L('stone', CYAN), dash: L('mine', FIRE), heal: L('leaf', GREEN), buff: L('lantern', GOLD) };
 export const lookOf = (hid: string | undefined, kind: PKind): Look => (hid && LOOK[hid]) || BY_KIND[kind];
-export const ROSE = 0xff4f7d;
 
 /** Puts one thing in the hall this frame: game px on the floor, h and size in game px, then its turns. */
 export type Put = (kind: PowKind, hue: number, x: number, y: number, h: number, size: number, yaw: number, pitch?: number, roll?: number) => void;
@@ -117,19 +116,4 @@ export function zoneLook(fx: PowerFx, z: At & { r: number; t0?: number; t: numbe
   const base = lookOf(hid, sp.kind), look: Look = hue === undefined ? base : { prop: base.prop, hue }, leaf = look.prop === 'leaf';
   const life = z.t0 ?? z.t; if (z.r >= 100) { fx.stand(z, warm(look.hue) ? 'fire' : leaf ? 'rise' : look.prop === 'stone' ? 'storm' : 'thorn', Math.min(z.r, 260), leaf ? 90 : 62, look.hue, life, 0.85); fx.circle(z, Math.min(z.r, 260) * 0.96, look.hue, life); }
   if (z.r >= 100) fx.posts(z, look, z.r, 8, leaf ? 44 : 74, z.t0 ?? z.t, leaf ? 34 : 0); else fx.spikes(z, 130, look.hue, 'spike', 1);
-}
-/** What a rival's power really does in a duel (rift.ts rivalPower), in one line. */
-export function rivalText(sp: Power, hid?: string): string {
-  switch (sp.kind) {
-    case 'burst': return 'Marks the ground around them red, then strikes it. Step out in time.';
-    case 'control': return 'Slows you if you stand close when it lands.';
-    case 'fan': return hid === 'lira' || lookOf(hid, sp.kind).prop === 'frost' ? 'Strikes fall on marked spots around you. Keep moving.' : 'Throws a wide fan at you. Slip between the blades.';
-    case 'cone': return 'Throws one heavy blow in a straight line. Step aside.';
-    case 'zone': return 'Lays burning ground for five seconds. Walk out of it.';
-    case 'summon': return 'Calls helpers to fight beside them.';
-    case 'shield': return 'Stops your blows for a few seconds. Wait it out.';
-    case 'heal': return 'Heals when badly hurt. Finish the fight quickly.';
-    case 'buff': return sp.v < 1 ? 'Takes far less damage for six seconds.' : 'Strikes faster and harder for six seconds.';
-    case 'dash': return 'Dashes and leaves three marks that explode.';
-  }
 }

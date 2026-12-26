@@ -321,3 +321,8 @@ The owner picked these two of six ideas (2026-12-26). `calm89.css` holds the loo
 - Card: portrait to the knees on a phone, always on the ground of its rarity (the Pyre's hall no longer replaces it), name and power side by side.
 - Run (`rift.ts`, `calm89.css`): health is a wide bar with its number, experience a 6 px line under it; bars over foes and under the hero are larger; the superpower button is 104 px. One number over a foe, the last one, 0.45 s (0.6 s for a critical hit), at most three on the screen.
 - 5 on 5 (`arena59.ts`): one number a fighter for 0.55 s, thicker health bars.
+
+## v90: the one-against-one rival is gone, two small repairs
+- `rift.ts`, `room3d.ts`, `fightsound.ts` and `powerfx.ts` no longer hold the rival of the old duel (v37): since v64 the arena is always 5 on 5 (`arena59.ts`) and nothing started it. The 5 on 5 fight now has the tune `duel`, which nothing else played; `guardian` belongs to guardians.
+- A guardian's name stands inside its health bar (`calm89.css`), so a long name is never cut.
+- Heroes list: two heroes of one name who have no number are told apart by level. The small word (level, Away, On post) stands at the left, above the name.

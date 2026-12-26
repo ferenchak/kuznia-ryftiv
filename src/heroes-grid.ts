@@ -107,13 +107,13 @@ function heroesSide() {
   const legends = missing.filter(d => isLegend(d.id)), rest = missing.filter(d => !isLegend(d.id)), legendsHave = LEGENDS.filter(d => have.has(d.id)).length;
   const lockTile = (d: (typeof HEROES)[number]): Tile => ({ open: `data-lock="${d.id}"`, label: `${short(d.name)}, ${CLASSES[d.cls].name}${isLegend(d.id) ? ', Legend' : ''}, not found yet`, locked: true,
     art: `<span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'g16-hero', '')}`, name: esc(short(d.name)), tc: isLegend(d.id) ? TIER_COLOR[4] : '#3a4252', cls: 'hero' }); // v18: each hero to find by name (a class name repeated 33 times read as a bug)
-  const twins = new Set(owned.map(h => short(h.name)).filter((n, i, l) => l.indexOf(n) !== i)); // two of one name are told apart by their number
+  const twins = new Set(owned.map(h => short(h.name)).filter((n, i, l) => l.indexOf(n) !== i)); // two of one name are told apart by their number, or by level when one has none
   const tiles: Tile[] = [
     // v89 (owner: a bigger portrait and power, fewer badges): who, how strong, and the rarity by the ground behind them. The rest is on the card.
     ...owned.map(h => ({ open: `data-hero="${h.id}"`, 
       label: `${TIER[h.rarity]} ${CLASSES[h.cls].name} ${h.name}${h.born ? `, number ${h.born.n} of the ${TIER[h.born.t]}` : ''}, level ${h.lvl ?? 1}, power ${G.heroPower(h)}${mine.has(h.id) ? ', one of your five Marshals' : ''}${G.onExped(h.id) ? ', away' : G.listed(h.id) ? ', listed' : ''}`,
       art: `<span class="g16-bd bg59 t${h.rarity}" aria-hidden="true"></span>${castHTML(h, 'big', 'g16-hero')}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: 'hero h89',
-      fact: G.onExped(h.id) ? 'Away' : postLine(h.id) ? 'On post' : h.hire ? 'For hire' : F.sort === 'level' ? `Lv ${h.lvl ?? 1}` : h.born && twins.has(short(h.name)) ? `№ ${h.born.n.toLocaleString('en')}` : '',
+      fact: G.onExped(h.id) ? 'Away' : postLine(h.id) ? 'On post' : h.hire ? 'For hire' : F.sort === 'level' ? `Lv ${h.lvl ?? 1}` : !twins.has(short(h.name)) ? '' : h.born ? `№ ${h.born.n.toLocaleString('en')}` : `Lv ${h.lvl ?? 1}`,
       mark: `<span class="h89-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
   ];
   const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(ROLES) as Role[]).map(r => [r, `${ROLES[r].name} heroes`] as [string, string]), ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
