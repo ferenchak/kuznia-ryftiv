@@ -5,10 +5,12 @@ export const ROOMS = 20;
 export const DEEP_ROOMS = 50;
 export const floorRooms = (tutorial = false, deep = false) => tutorial ? 10 : deep ? DEEP_ROOMS : ROOMS;
 /** The power a floor asks of the hero who enters it. Below it foes are tougher and hit harder (main.ts teamShort). */
-export const NEED = [10, 20, 38, 62, 95, 132, 174, 219, 265, 310,
-  // worlds 11 to 30, set with art-src/balance/sim.mjs. v82 (owner: longer and harder): more from floor 3 on, about a fifth. Whoever plays twelve runs a day wins
-  // floor 30 about day 57 of the 91 of a season, twenty-four runs a day about day 38; the far side (far81.ts) comes after it
-  342, 374, 406, 438, 470, 502, 534, 566, 598, 629, 662, 696, 730, 763, 802, 840, 878, 917, 955, 1008];
+export const NEED = [10, 20, 38, 89, 148, 212, 281, 352, 425, 497,
+  // set with art-src/balance/sim.mjs. v95 (owner: longer and harder): the simulation had counted a leader's gear as 47 power, while four forged pieces give
+  // about 240 more, so floors from 4 on ask for that too. By the simulation floor 30 falls about day 47 of the 91 with twelve runs a day, day 32 with twenty-four
+  555, 614, 646, 678, 710, 742, 774, 806, 838, 869, 902, 936, 970, 1003, 1042, 1080, 1118, 1157, 1195, 1248];
+/** v95: the part of a floor's ask that four forged pieces answer. Survival (rift.ts) has no power check, so its foes grow without it. */
+export const gearRise = (d: number) => Math.round(Math.max(0, Math.min(1, (d - 3) / 9)) * 240);
 export const needPower = (d: number) => NEED[d - 1] ?? NEED[NEED.length - 1] + (d - NEED.length) * 45;
 /** What a room holds. Per decade of ten: a mini-guardian in rooms 10, 20, 30 and 40 (the floor guardian in the last
  *  room), the forge spirit in 9, 19, ..., the treasure cache in 6, 16, ..., elites in 5 and 8 of each decade. The warp

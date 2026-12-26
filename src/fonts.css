@@ -23,3 +23,6 @@
 @font-face { font-family: 'Alegreya'; font-weight: 500 800; font-style: normal; font-display: swap; src: url(/fonts/alegreya-700.woff2) format('woff2'); }
 @font-face { font-family: 'Alegreya'; font-weight: 500 800; font-style: normal; font-display: swap; src: url(/fonts/alegreya-ext-700.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+20A0-20C0; }
 html:lang(pl), html:lang(tr) { --display: 'Alegreya', Georgia, serif; }
+/* v95: the figures of both title faces are old-style, and their 1 is a capital I: "10,000" read as "I0,000". Figures in titles come from Exo 2, as every other number in the game. */
+@font-face { font-family: 'Almendra'; font-weight: 500 800; font-style: normal; font-display: swap; size-adjust: 94%; src: url(/fonts/exo2-700.woff2) format('woff2'); unicode-range: U+0030-0039; }
+@font-face { font-family: 'Alegreya'; font-weight: 500 800; font-style: normal; font-display: swap; size-adjust: 94%; src: url(/fonts/exo2-700.woff2) format('woff2'); unicode-range: U+0030-0039; }

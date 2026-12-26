@@ -63,7 +63,7 @@ export interface RunResult { /** v75: frames a second, the share of slow ones in
   oreRooms?: number }
 
 // ROOMS, floorRooms and roomKind live in rooms.ts so main.ts can use them without pulling in the run.
-import { floorRooms, needPower, roomKind } from './rooms';
+import { floorRooms, gearRise, needPower, roomKind } from './rooms';
 import { clock, crowdAt, depthAt, guardAt, nextGuard, RAGE, rageAt } from './survival60';
 import { HEART_WORLD, LAST_WORLD, payMul, systemIx, worldAt } from './worlds';
 import { accOf, backOf, CLOSE, dodge, prowl, STYLES, TELL, think, turnsFor, type BossAtk, type Mind, type Room, type Step } from './foeai';
@@ -266,10 +266,12 @@ interface Prop { x: number; y: number; r: number; art: number; s: number; block?
 interface Ally { t: number; a: number; dmg: number; cd: number; kind: 'wolf' | 'bee' | 'drone' | 'blade'; x: number; y: number; fx: number; fy: number; ph: number; age: number; since: number; go?: number; /** the wolf that never leaves (legends.ts) */ own?: boolean; /** v54: one of the Spirit wolves */ pack?: boolean }
 
 // v36: foes grow with the power a floor asks for (rooms.ts NEED), so a hero who meets it fights as hard as on floor 1.
-const floorHp = (d: number) => { const e = needPower(d); return Math.pow((10 + 0.6 * e) / 16, 0.95); };
+const floorHp = (d: number, e = needPower(d)) => { return Math.pow((10 + 0.6 * e) / 16, 0.95); };
 /** v50: how much further along its road a floor starts. needPower already carries the growth; before v50 a second, steeper curve stood on top of it. */
 const depthVt = (d: number) => Math.min(d - 1, 9) * 6 + Math.max(0, d - 10) * 2;
-const floorDmg = (d: number) => Math.pow((100 + 4 * needPower(d)) / 140, 0.7);
+const floorDmg = (d: number, e = needPower(d)) => Math.pow((100 + 4 * e) / 140, 0.7);
+/** Survival: the depth of its minute without the gear a floor asks for since v95, so a record made before it still stands for the same feat. */
+const holdAsk = (d: number) => needPower(d) - gearRise(d);
 export function runRift(opts0: RunOpts): Promise<RunResult> {
   const o = opts0.endless ? { ...opts0, depth: depthAt(1) } : opts0; // v60 Survival: its own ladder of depths, a step each minute (survival60.ts)
   return new Promise(resolve => {
@@ -426,7 +428,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const PAS = { crit: pv(/^\+(\d+)% crit/), speed: pv(/^Speed \+(\d+)%/), pickup: pv(/^Pickup radius \+(\d+)%/), heal: pv(/^Heal pickups \+(\d+)%/), dodge: pv(/^(\d+)% chance to dodge/),
       reflect: pv(/^Reflect (\d+)% of damage/), elite: pv(/^\+(\d+)% damage to elites/), ore: pv(/^Ore drops \+(\d+)%/), rare: pv(/^Rare drop chance \+(\d+)%/), revive: /^Revive once/.test(h.sp.passive) };
     const short = Math.max(1, Math.min(6, o.short ?? 1));
-    let depthHp = floorHp(o.depth) * Math.pow(short, 1.15), depthDmg = floorDmg(o.depth) * Math.pow(short, 0.85);
+    const ask0 = o.endless ? holdAsk(o.depth) : needPower(o.depth); let depthHp = floorHp(o.depth, ask0) * Math.pow(short, 1.15), depthDmg = floorDmg(o.depth, ask0) * Math.pow(short, 0.85);
 
     let pendingOffer = 0;
     let packT = 0, packA = 0, hurtT = 0;
@@ -585,7 +587,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     function nextMinute() {
       const gv = Math.round((8 + 2 * Math.min(room, 10)) * payMul(Math.min(o.depth, 30)) * (o.goldMul ?? 1) * (TW.gold ?? 1));
       drops.push({ x: P.x, y: P.y - 60, k: 'gold', v: gv, t: 0 });
-      room++; snap = { ore, hearts, gkeys, oreRooms }; o.depth = depthAt(room); depthHp = floorHp(o.depth); depthDmg = floorDmg(o.depth); rage = rageAt(room);
+      room++; snap = { ore, hearts, gkeys, oreRooms }; o.depth = depthAt(room); depthHp = floorHp(o.depth, holdAsk(o.depth)); depthDmg = floorDmg(o.depth, holdAsk(o.depth)); rage = rageAt(room);
       const g = guardAt(room); P.hp = Math.min(P.max, P.hp + P.max * 0.1); flameDoor(); sideFloor(); eliteIn = 30; packIn = 0;
       if (g) { spawnWave([g]); if (!reduced()) shakeIt(5); }
       clearSay = { text: g ? (g === 'boss' ? 'A guardian comes' : 'A mini-guardian comes') : room === RAGE + 1 ? 'The Rift is furious' : 'They grow stronger', t: 0 }; sfx(g ? 'drop' : 'gate');

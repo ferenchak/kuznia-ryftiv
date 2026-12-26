@@ -37,3 +37,11 @@ test('ore arrives once, and a spare piece somebody needs is never called spare',
   fresh(10, 12); const o = m.shop().ore[2]; assert.equal(o.r, 2); m.takeOre(o.id); assert.equal(S.mats[`${o.el}:2`], o.n); assert.equal(m.takeOre(o.id), null);
   S.items.push({ id: 'good', slot: 'weapon', rarity: 0, power: 50 }, { id: 'bad', slot: 'weapon', rarity: 0, power: 3 }); assert.deepEqual(m.spare(() => []).map(i => i.id), ['bad']); assert.deepEqual(m.spare(() => [1, 2]), []);
 });
+test('the simulation gives the leader the gear the Forge and the Market really give', async () => {
+  const { readFileSync } = await import('node:fs'), sim = readFileSync(join(src, '../art-src/balance/sim.mjs'), 'utf8'), main = readFileSync(join(src, 'main.ts'), 'utf8'), num = k => +sim.match(new RegExp(`${k} = ([\\d.]+)`))[1];
+  const { RECIPES } = await import(`data:text/javascript;base64,${Buffer.from((await build({ entryPoints: [join(src, 'data.ts')], bundle: true, format: 'esm', write: false })).outputFiles[0].text).toString('base64')}`);
+  const best = m.SLOTS94.map(s => Math.max(...RECIPES.filter(r => r.slot === s).map(r => r.base))), mid = best.reduce((a, b) => a + b) / 4;
+  assert.ok(Math.abs(num('FORGE_BASE') / mid - 1) < 0.1, `the best recipes have a base of ${mid}`); assert.ok(num('FORGE_Q') >= 70 && num('FORGE_Q') <= 90);
+  assert.ok(main.includes('rec.base * (1 + rarity * 0.6) * (0.5 + quality / 100)') && sim.includes('FORGE_BASE * (1 + .6 * r) * (.5 + FORGE_Q / 100)'));
+  assert.ok(sim.includes('MARKET_CAP = d => 16 + 4 * d') && readFileSync(join(src, 'shop94.ts'), 'utf8').includes('cap = 16 + 4 * d'));
+});

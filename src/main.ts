@@ -117,7 +117,7 @@ import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type Rs
 import { G, type Ctx as Ctx16 } from './ctx';
 import { marketView as marketView16, bindMarket } from './market';
 import { heroesView, bindHeroes, openGear, showInventory, showSquad, openHero } from './heroes-grid';
-import { bindVault, chestCounts, lookAt, templeInit, vaultView } from './vaulthall';
+import { bindVault, chestCounts, enterTemple, lookAt, templeInit, vaultView } from './vaulthall';
 import { askHero, takeIn, tooMany, waiting } from './calling';
 import { strikeSeal } from './reveal53';
 import { dayOver, hires } from './hire';
@@ -230,6 +230,10 @@ const gearFirst = () => !!S.flags.staged && !S.items.length && holdState().runs 
 function checkChapters() {
   if ((S.glass ?? 0) > 0 && !S.flags.glassSeen) S.flags.glassSeen = true;
   if (S.flags.gate && !holdState().runs) return; // v43: nothing calls a new player away before their first run; the chapter is told after it
+  if (!S.flags.need95) { // v95: the floors ask for more; whoever already stands on one of them is told once, with the way to answer it
+    S.flags.need95 = true; save(); const h = leadHero(), d = openWorlds();
+    if (d > 3 && h && heroPower(h) < needPower(d)) { setTimeout(() => toast('Floors from the fourth on ask for more power now. Four good pieces of gear make up for it.', 'epic', { wide: true, act: { label: 'Gear', run: () => upgradesSheet('gear') } }), 900); return; }
+  }
   checkPages(); // v53: Orindel's notebook
   const nu = CHAPTERS.filter(c => chapterOpen(c.id) && !S.seenCh.includes(c.id));
   if (tab !== 'home') return; // v60: elsewhere the call would lie over the tabs and buttons of the page; it waits
@@ -245,7 +249,7 @@ function go(t: Tab) {
   if (t === tab) return;
   if (!isOpen(t)) { toast(`${UNLOCK_WHY[t as Gated] ?? 'Reach room 10 on floor 1'} to open this.`); return; }
   if (tab === 'home' && coachVisit) { coachVisit = false; try { sessionStorage.setItem('rf-coach', '1'); } catch { /* storage */ } }
-  tab = t; pickRift(null); history.replaceState(null, '', '#' + t); syncTopHash();
+  tab = t; pickRift(null); if (t === 'chests') enterTemple(); history.replaceState(null, '', '#' + t); syncTopHash();
   if (t === 'story') { S.flags.readCh = S.seenCh.length; save(); } sfx('tap'); track('tab_viewed', { tab: t });
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<unknown>; finished: Promise<unknown>; skipTransition(): void } };
   if (doc.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -982,7 +986,7 @@ function strongerSheet(depth: number) {
   } else locked.push('Heroes open at room 5 of floor 1.');
   if (isOpen('forge')) { if (mats >= 2) steps.push({ w: 700, icon: svg('<path d="M4 9h11a4 4 0 004-3h1v4a5 5 0 01-5 5v2h2v3H7v-3h2v-2a6 6 0 01-5-6z"/>', 20), what: 'Forge gear', gain: '+10 to +30', cost: `You have ${mats} ore, no gold needed`, go: { label: 'Forge', run: () => go('forge') } }); else locked.push('Bring ore back to forge gear.'); }
   else locked.push('The Forge opens with your first ore.');
-  if (isOpen('chests')) steps.push({ w: canOpenKind('hero') ? 650 : 40, icon: svg(ICON.key, 20), what: 'Find a rarer hero', gain: `+${GROW[2]} to +${GROW[4]} a level`, cost: canOpenKind('hero') ? 'You can open a Hero chest now' : shardsText(), go: { label: canOpenKind('hero') ? 'Open a chest' : 'Temple', run: () => go('chests') } });
+  if (isOpen('chests')) steps.push({ w: canOpenKind('hero') ? 650 : 40, icon: svg(ICON.key, 20), what: 'Find a rarer hero', gain: `+${GROW[2]} to +${GROW[4]} a level`, cost: canOpenKind('hero') ? 'You can open a Hero chest now' : shardsText(), go: { label: canOpenKind('hero') ? 'Open a chest' : 'Temple', run: () => { lookAt('hero'); go('chests'); } } });
   if (isOpen('squad')) { // v51: gear levels, the next rarity and relics count too, each only when it can be paid now
     const worn1 = SLOTS.map(k => wornIn(h, k)).filter((i): i is Item => !!i).map(i => ({ i, c: gearCheck(i) })).filter(x => x.c.ok && !x.c.glass).map(x => ({ ...x, up: itemPower({ ...x.i, plus: (x.i.plus ?? 0) + 1 }) - itemPower(x.i) })).sort((a, b) => b.up - a.up)[0];
     if (worn1 && worn1.up > 0) steps.push({ w: 450, icon: svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 20), what: `Level up ${worn1.i.name}`, gain: `+${worn1.up}`, cost: `${worn1.c.dust} dust and ${worn1.c.ore} ore`, go: { label: 'Upgrade', run: () => upgradesSheet('gear', h.id) } });
@@ -2260,7 +2264,7 @@ prizeInit({ weapon: (r, cls) => rollArm(r, cls as HeroClass), addItem: i => { S.
 templeInit({ open: k => { void openChest(k); }, keep: () => buildingSheet('keep'), raids: gateTap, gifts: () => giftSheet(), clan: toClan,
   pack: () => { if (S.flags.test55) return; S.flags.test55 = true; addChests(10); S.hchest = (S.hchest ?? 0) + 2; save(); track('tester_pack'); sfx('good'); render(); toast('Ten supply chests and two Hero chests are yours. They need no key.', 'epic'); },
   free: () => { if (S.flags.freeKey) return; S.flags.freeKey = true; S.bkeys = Math.min(2, keysHeld() + 1); save(); sfx('coin'); render(); toast('A key waits in the Temple. It is bound to you.'); } });
-purseInit({ met: k => k === 'raids' ? bl('gate') > 0 && placeOpen('gate') : k === 'town' ? !S.flags.staged || (S.hold?.runs ?? 0) >= 1 : !S.flags.staged || !!S.flags[`s-${k}`],
+purseInit({ temple: () => { lookAt('hero'); go('chests'); }, met: k => k === 'raids' ? bl('gate') > 0 && placeOpen('gate') : k === 'town' ? !S.flags.staged || (S.hold?.runs ?? 0) >= 1 : !S.flags.staged || !!S.flags[`s-${k}`],
   build1: () => { const id = (S.builds?.length ? [] : ['keep', ...(['hall', 'furnace', 'tower', 'gate', 'sluice', ...landIds()] as BId[])] as BId[]).find(x => upgradeGate(x).ok); return id && { id, name: bDef(id).name, level: bl(id) + 1 }; }, train: () => { const h = leadHero(); if (!h || !isOpen('squad') || (h.lvl ?? 1) >= lvlCap()) return undefined; const c = lvlCost(h); return S.gold >= c.gold && (S.dust ?? 0) >= c.dust ? shortName(h.name) : undefined; }, call: () => canOpenKind('hero'),
   go: t => go(t as Tab), open: isOpen, has: t => t in TAB_NAME, run: () => { holdState().mode = 'delve'; go('rift'); }, raids: gateTap, build: id => { go('home'); setTimeout(() => buildingSheet(id), 300); },
   pyre: () => openPyre(), talents: () => upgradesSheet('talents'), steps: () => upgradesSheet('heroes'), gear: () => upgradesSheet('gear'), clan: toClan, energy: () => energySheet(), packs: () => premiumSheet(), gifts: () => giftSheet(), tasks: () => tasksSheet(), wells: () => (S.taps ?? []).length, next: () => (S.builds ?? [])[0]?.id ?? (['keep', 'hall', 'furnace', 'tower', 'gate', 'sluice', ...landIds()] as BId[]).find(id => upgradeGate(id).ok) ?? 'keep' });

@@ -67,55 +67,55 @@
  "items": [
   {
    "id": "i1",
-   "name": "Ember Hammer",
+   "name": "Heartcleaver",
    "slot": "weapon",
    "rarity": 2,
    "quality": 80,
    "power": 22,
    "props": [],
-   "icon": 1,
+   "icon": 11,
    "plus": 3
   },
   {
    "id": "i2",
-   "name": "Riftplate",
+   "name": "Titan Spine",
    "slot": "armor",
    "rarity": 1,
    "quality": 80,
    "power": 14,
    "props": [],
-   "icon": 4,
+   "icon": 9,
    "plus": 1
   },
   {
    "id": "i3",
-   "name": "Moon Charm",
+   "name": "Storm Prism",
    "slot": "amulet",
    "rarity": 2,
    "quality": 80,
    "power": 20,
    "props": [],
-   "icon": 7
+   "icon": 8
   },
   {
    "id": "i5",
-   "name": "Glass Blade",
+   "name": "Rune Hammer",
    "slot": "weapon",
    "rarity": 1,
    "quality": 80,
    "power": 12,
    "props": [],
-   "icon": 2
+   "icon": 6
   },
   {
    "id": "i7",
-   "name": "Ash Mail",
+   "name": "Ash Mask",
    "slot": "armor",
    "rarity": 0,
    "quality": 80,
    "power": 5,
    "props": [],
-   "icon": 5
+   "icon": 3
   }
  ],
  "found": {},

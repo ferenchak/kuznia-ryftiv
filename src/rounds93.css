@@ -24,3 +24,28 @@ html:not(.keys) :is(button, a, summary, [tabindex], .s92, canvas):not(input):not
 .ec-later { margin-left: auto; padding-left: 12px; color: #b3bac6; }
 #b-run { flex-direction: column; gap: 1px; } #b-run small { font-size: 14px; line-height: 1.2; }
 .lv69 .btn.btn.lv69-run { justify-content: center; min-height: 48px; }
+
+/* v95, round 47: a gear tile gives its name the whole width, and a word too long for it breaks at a syllable with a hyphen, never "Heartcleave r". */
+html body .gt.g17.inv .g17-cap.g17-cap { padding-inline: 4px; } html body .gt.g17.inv .g17-name.g17-name { font-size: 13px; letter-spacing: -.02em; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 9 4 4; }
+/* round 48: the three rivals keep their whole word in every language: the word on its own line, power and prize under it. */
+@media (max-width: 480px) { html body .ar55 .ar-list button.ar-r { grid-template-columns: 1fr auto; } html body .ar55 .ar-list button.ar-r b { grid-column: 1 / -1; font-size: 15px; } html body .ar55 .ar-list button.ar-r em { grid-area: 2 / 2; justify-self: end; } }
+/* round 49: nothing picked to sell, nothing to press: one line says it, not a grey button. */
+.m94-tap { grid-column: 1 / -1; text-align: center; margin: 0; padding: 6px 2px; font: 600 16px/1.3 var(--ui); color: #f1f3f7; } .m94-act:has(.m94-tap) small { grid-column: 1 / -1; }
+/* round 50: on a short phone the Temple's button stands whole above the dock. */
+@media (max-width: 599px) and (max-height: 680px) { .t57.t57 { --top: -184px; } .t57 .t57-tabs + .t57-what { display: none; } }
+/* round 51: a phone on its side has little height: the way back and the title share a line, the first story fits with its play button, settings and the base stand side by side. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  main.view > .back + .vhead { min-height: 44px; margin: -50px 0 10px; padding-left: 104px; align-content: center; }
+  html body .stp > .stp-lead { height: 226px; } html body .stp > .stp-lead > img { height: 100%; object-fit: cover; }
+  .profile { grid-auto-flow: row dense; align-items: start; }
+}
+/* round 52: name and power on the picture in Upgrades stay readable over a bright hero. */
+.up-stage::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(#141a2a00, #141a2ae6); pointer-events: none; } .up-stage .up-who.up-who { z-index: 1; }
+/* round 53: on a phone on its side the galaxy's card holds its two buttons and the time left without breaking a word group, and a raid's button stays in sight. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .gx.gx .gx-foot.gx-foot { width: 340px; } .gx .gx-card .gx-when.gx-when { font-size: 13px; gap: 4px 12px; flex-wrap: wrap; } .gx .gx-card .gx-when > * { white-space: nowrap; } .gx .gx-acts .btn { min-width: 0; padding-inline: 10px; }
+  .m94-act.m94-act:has(.m94-tap) { grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; } .m94-act .m94-tap { grid-column: 1; } .m94-act.m94-act:has(.m94-tap) small { grid-column: 2; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .r57 .r57-go:not(.off) { position: sticky; bottom: 8px; } .r57 .r57-go:not(.off)::before { display: block; } }
+/* round 54: a crest is as wide as a finger. */
+.crest-row .crest-pick.crest-pick { width: 44px; min-width: 44px; } .crest-row { gap: 8px; }
