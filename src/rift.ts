@@ -1,7 +1,7 @@
 // The Rift run: an endless defense on Canvas 2D. One hero, waves out of the crack, harder every second.
 // The run always ends in defeat; everything picked up is kept. main.ts turns the result into gold, dust and ore.
 import { cardHTML, chosen, focusOffer, powerPic, spin, warmPicks } from './picks54';
-import { crispLayer } from './crisp';
+import { crispLayer, sharpness } from './crisp';
 import type { Power } from './data';
 import { powerFx, castLook, zoneLook, rivalText, lookOf, ROSE, type Put } from './powerfx';
 import { guardFx } from './guardfx';
@@ -53,7 +53,7 @@ export interface RunOpts { /** v60: Survival (survival60.ts) */ endless?: boolea
   chestModel?: string;
   /** delve: the floor's name (FLOORS[depth - 1] in main.ts), for the guardian's card; default `Floor <depth>`. */
   floorName?: string }
-export interface RunResult { /** v37: superpowers used and attacks slipped by a hand's breadth */ supers: number; calls: number; rooms: number; floorCleared: boolean; seconds: number; kills: number; ore: number; bosses: number; hearts: number; gkeys: number; level: number; picks: string[]; left: boolean;
+export interface RunResult { /** v75: frames a second, the share of slow ones in percent, stops over a tenth of a second, sharpness left in percent, no 3D */ pace?: { fps: number; slow: number; stalls: number; sharp: number; flat: boolean }; /** v37: superpowers used and attacks slipped by a hand's breadth */ supers: number; calls: number; rooms: number; floorCleared: boolean; seconds: number; kills: number; ore: number; bosses: number; hearts: number; gkeys: number; level: number; picks: string[]; left: boolean;
   /** delve: gold banked from cleared rooms (room-clear piles and treasure chests). */
   bankGold?: number;
   /** delve: the room the hero fell in; undefined on a clear or when leaving. Loot from that room is lost. */
@@ -1378,16 +1378,16 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       setTimeout(() => { rig?.dispose(); r3?.dispose(); }, left ? 1200 : 2000);
       setTimeout(() => {
         root.remove(); document.documentElement.classList.remove('in-run');
-        resolve({ supers, calls, rooms: roomsDone, floorCleared: floorDone, seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left: left && !floorDone, bankGold: Math.round(bankGold), oreRooms, lostRoom: lost, ...(lost !== undefined && lastHit ? { fell: lastHit } : {}) });
+        resolve({ pace: pace.ms > 5000 ? { fps: Math.round(pace.n * 1000 / pace.ms), slow: Math.round(pace.slow * 100 / pace.n), stalls: pace.stall, sharp: sharpness(), flat: !in3d() } : undefined, supers, calls, rooms: roomsDone, floorCleared: floorDone, seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left: left && !floorDone, bankGold: Math.round(bankGold), oreRooms, lostRoom: lost, ...(lost !== undefined && lastHit ? { fell: lastHit } : {}) });
       }, left ? 0 : reduced() ? 300 : 1700);
       if (!left) setTimeout(() => { over.hidden = false; over.innerHTML = `<div class="hr-fall"><h2>${o.duel ? `${shortName(o.duel.name)} wins` : 'The Rift pushes you back'}</h2><p>${o.duel ? 'The hall falls quiet.' : EN ? `You held for ${clock(t)}. ${lastHit}` : lost !== undefined ? `What room ${lost} gave is lost. ${Math.round(bankGold)} gold from cleared rooms is yours. ${lastHit}` : `${Math.round(bankGold)} gold from cleared rooms is yours.`}</p></div>`; }, reduced() ? 0 : 650); // v58: first the hero is seen to fall
     }
 
     // ---------- loop ----------
-    let last = performance.now(); const bootAt = last;
+    let last = performance.now(); const bootAt = last, pace = { n: 0, ms: 0, slow: 0, stall: 0 };
     const step = (now: number) => {
       if (!root.isConnected) return;
-      let dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const gap = now - last; let dt = Math.min(0.05, gap / 1000); last = now;
       // The run waits behind the hall's picture until the 3D room stands: the flat room is only for a phone without 3D, so it
       // must never show first. Past 3 s a line says what is going on; 25 s is a dead connection.
       if (!r3Done && now - bootAt < 25000) { if (now - bootAt > 3000) root.querySelector('.hr-cover')?.classList.add('slow'); draw(); ctx.fillStyle = '#0b0d14'; ctx.fillRect(0, 0, W, H); last = now; requestAnimationFrame(step); return; }
@@ -1397,6 +1397,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       else if (pendingOffer > 0 && !ended && !paused) { pendingOffer--; offer(); }
       const frozen = (globalThis as { __run?: { freeze?: boolean } }).__run?.freeze === true;
       frameDt = ended || paused || frozen ? 0 : dt; snd.muffled(paused && !ended);
+      if (!paused && !ended && !frozen && !document.hidden && gap < 1000) { pace.n++; pace.ms += gap; if (gap > 34) pace.slow++; if (gap > 100) pace.stall++; } // v75: how the fight really ran on this device
       if (!paused && !ended && dt > 0 && !frozen) update(dt);
       if (!paused || !(still++ % 4)) draw(); // under a menu the hall is drawn at a quarter of the rate, so the reels run smoothly
       requestAnimationFrame(step);

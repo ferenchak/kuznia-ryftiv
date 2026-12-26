@@ -184,5 +184,6 @@
  "The wallet did not sign. Nothing was made.": "extra",
  "Devnet did not answer.": "extra",
  "This wallet cannot sign messages.": "extra",
- "Devnet shows the token but not how it was made. Look again in a minute.": "extra"
+ "Devnet shows the token but not how it was made. Look again in a minute.": "extra",
+ "Seven trades, five places": "main"
 }
