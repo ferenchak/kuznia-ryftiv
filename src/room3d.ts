@@ -607,7 +607,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     tc.set(th.tint).lerp(new THREE.Color(1, 1, 1), 0.6); hall.floor.color.copy(tc).multiplyScalar(pics.art.deck); hall.stone.color.copy(hall.floor.color); hall.stone.color.multiplyScalar(1.25); hall.wall.color.copy(tc).multiplyScalar(0.8); // the photographed stone keeps its own colour; a decade only leans it
     const acc = decade === 0 ? pal.accent : tc.set(th.accent).clone();
     hall.accent.value.copy(acc); gateLight.color.copy(acc); rim.color.copy(acc).lerp(new THREE.Color(0x2bd4c8), 0.5);
-    key.color.set(th.key).lerp(new THREE.Color(1, 1, 1), 0.5); key.intensity = look0.keyI * th.light * (dark ? 0.45 : 1); hemi.intensity = look0.hemi * th.light * (dark ? 0.4 : 1);
+    key.color.set(th.key).lerp(new THREE.Color(1, 1, 1), 0.5); key.intensity = look0.keyI * th.light * (dark ? 0.55 : 1); hemi.intensity = look0.hemi * th.light * (dark ? 0.6 : 1);
     renderer.toneMappingExposure = look0.exp * (dark ? 0.8 : 1);
   }
 

@@ -7,6 +7,8 @@ const OLD = process.argv[2] === 'old';
 // Not in here: how long buildings take, the talents that raise gold and dust, what Minisol is spent on, and the new hero and item steps past the first ones.
 // v62 (keys62.ts, rest62.ts, five59.ts): a key is ten shards, twelve shards a week, two keys at most, one key a call; each Marshal has two runs a day in full,
 // two more half, and dust buys rest twice a day; barracks take ore and dust; from level 6 the Keep asks less gold and more ore. `v61` runs the rules of before.
+// `far` prints power and floor on every tenth day of a season, and the far side. Until v82 rooms 16 reached by weaker heroes on lower floors opened the next
+// floor here, which the game never did, so the days it gave for floors past 10 were too early (floor 30 on day 26, really about 46 with the numbers of then).
 // `flow` prints what comes in, goes out and lies in the purse on days 1, 7, 30 and 60 (a week's mean around the last three).
 const V62 = !['old', 'v49', 'v52', 'v53', 'v55', 'v61'].includes(process.argv[2]), WEEK_SHARDS = 12, OVER_DUST = 15, KEEP_GOLD = [2400, 3200, 4200, 5400, 7000], KEEP_ORE = [[1, 4], [1, 8], [2, 3], [2, 4], [2, 6]], MEN_ORE = [null, [0, 4], [0, 8], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6]], menDust = n => 20 * n + 8 * n * n, restDust = (l, k) => (40 + 10 * l) * k;
 // v63: energy, Laurels and Minisol on the same calendar. Laurels: five fights a day, fewer for a casual player; the week's two shards and one gear chest are bought first,
@@ -20,7 +22,10 @@ const V65 = !process.argv.includes('no65'), JOIN = { gold: [1000, 250], glass: [
 const V66 = !process.argv.includes('no66'), SUNDAY = [120, 80, 50, 50, 25, 25, 25, 25, 10], GUILD_LAU = 8;
 const NEW = !['old', 'v49', 'v52', 'v53'].includes(process.argv[2]), RF = i => NEW ? (i < 6 ? 1 : i < 12 ? .5 : .1) : 1;
 // v50: thirty worlds in six star systems (worlds.ts); a system past the first opens at a Keep level. `v49` runs the ten floors of before.
-const V49 = OLD || process.argv[2] === 'v49', NEED = [10, 20, 35, 52, 75, 100, 130, 165, 205, 250, ...(V49 ? [] : [275, 300, 326, 353, 382, 410, 438, 466, 494, 524, 552, 580, 608, 636, 668, 700, 732, 764, 796, 840])];
+const V49 = OLD || process.argv[2] === 'v49', NEED = [10, 20, 38, 62, 95, 132, 174, 219, 265, 310, ...(V49 ? [] : [342, 374, 406, 438, 470, 502, 534, 566, 598, 629, 662, 696, 730, 763, 802, 840, 878, 917, 955, 1008])];
+// v82 (far81.ts): the far side. It opens when the way past floor 30 is won; a star's anchor costs gold, its five worlds then stand open, each pays at room 10 and for its guardian.
+const DAYS = process.argv.includes('flow') ? 60 : 91; // `flow` speaks of the first sixty days, the others of a whole season
+const FAR = !process.argv.includes('nofar'), farAsk = n => Math.round(1020 + 11 * (n - 1) + .36 * (n - 1) ** 2), ANCHOR = [10000, 16000, 24000, 34000, 46000, 60000], FAR_GOLD = 1.2;
 const LAST = NEED.length, GATE = V49 ? {} : { 6: 3, 11: 5, 16: 7, 21: 8, 26: 9 }, payMul = d => 1 + .25 * (Math.min(d, 10) - 1) + .08 * Math.max(0, d - 10);
 // v51: the daily gold a guild can earn at the full rate grows past floor 10, tasks pay by guild level, a full Keep feeds its ember
 const CAP = d => V49 ? 2500 : 2500 + 250 * Math.max(0, d - 10);
@@ -48,6 +53,7 @@ function guild(runs, visits, seed, habit = 0) {
   const take = (el, r, n) => { const d = Math.min(n, g.mats[el][r]); g.mats[el][r] -= d; n -= d; if (n) take(el, r - 1, n * REFINE); };
   const bl = b => g.bld[b] ?? 0, wk = (b, day) => { const l = bl(b), p = g.post[b]; return l && p ? l + 1 + (day - p >= 7) + (day - p >= 30) : l; }, xp = n => { g.xp += n; };
   const spend = day => {
+    if (g.anch0 && (g.anch ?? 0) < 6 && g.gold >= ANCHOR[g.anch ?? 0] && (!g.anch || [1,2,3,4,5].reduce((a, j) => a + (g.far[(g.anch - 1) * 5 + j] ?? 0), 0) >= 5)) { g.gold -= ANCHOR[g.anch ?? 0]; g.anch = (g.anch ?? 0) + 1; mark('anchor' + g.anch, day); }
     for (let again = 1; again;) { again = 0;
       for (const b of B) { const n = bl(b) + 1; if (n > 10 || bl('keep') < OPEN[b] || (b !== 'keep' && n > bl('keep'))) continue; const k6 = V62 && b === 'keep' && n > 5, gold = k6 ? KEEP_GOLD[n - 6] : (b === 'keep' ? 100 : 40) * n * n, dust = (b === 'keep' ? 20 : 10) * n * (k6 ? 3 : 1), o = k6 ? KEEP_ORE[n - 6] : bOre(n), okOre = !o || have(EL[b], o[0]) >= o[1];
         if (b === 'keep') wait[okOre ? g.gold < gold ? 'gold' : g.dust < dust ? 'dust' : '-' : 'ore'] = (wait[okOre ? g.gold < gold ? 'gold' : g.dust < dust ? 'dust' : '-' : 'ore'] ?? 0) + 1;
@@ -87,14 +93,16 @@ function guild(runs, visits, seed, habit = 0) {
     if (!X.crown && flames(best()) >= 4 && pay(300)) X.crown = 1; if (day % 2 === 0 && g.depth >= 4 && pay(60)) X.forged++; while (bl('hall') < 8 && X.steps < 25 && pay(35 + 5 * bl('hall'))) X.steps++;
     X.en = Math.min(120, 20 * visits) + 20 / 7 + 1.25 * Math.min(4, visits); if (day === 7 || day === 30 || day === 60) X.log[day] = [X.lau, X.mi]; };
   mark('tier' + best().r, 0); const at = {};
-  for (let day = 1; day <= 60; day++) { if(day>1)(F.pile??=[])[day-1]=[g.gold,g.dust,g.keys,oreAll()]; day_.d=day; let gold = 0, rooms = 0; if (V53) best().days = (best().days ?? 0) + 1;
+  for (let day = 1; day <= DAYS; day++) { if(day>1)(F.pile??=[])[day-1]=[g.gold,g.dust,g.keys,oreAll()]; day_.d=day; let gold = 0, rooms = 0; if (V53) best().days = (best().days ?? 0) + 1;
     const visit = Math.max(1, Math.round(runs / visits));
     if (V62) { g.went = {}; g.rests = 0; if (day % 7 === 1) g.week = 0; }
     for (let i = 0; i < runs; i++) { g.now = day * 1440 + 960 * i / runs; let who = best(), RP = RF(i); if (V62) { const l = five(), full = l.filter(h => (h.dn === day ? h.dr : 0) < 2); let c = full[0]; if (!c && g.rests < 2 && g.dust > 3 * restDust(g.lvl, g.rests + 1)) { g.rests++; g.dust -= restDust(g.lvl, g.rests); g.restSum = (g.restSum ?? 0) + restDust(g.lvl, g.rests); l[0].dr = 0; c = l[0]; } c ??= l.find(h => h.dr < 4) ?? l[0]; if (c.dn !== day) { c.dn = day; c.dr = 0; } RP = c.dr < 2 ? 1 : c.dr < 4 ? .5 : .1; c.dr++; who = c; }
-      const d = V62 && who !== best() ? Math.max(1, Math.min(g.depth, NEED.filter(n => n <= 1.05 * P(who)).length)) : g.depth, k = P(who) / NEED[d - 1], reach = Math.max(2, Math.min(20, Math.round(20 * Math.min(1.15, k) ** 1.3 * (.62 + .5 * rnd())))), m = payMul(d); rooms += reach; if (V53) { const b = best(); b.halls = (b.halls ?? 0) + reach; if (day === 1 && !i) call(1); }
-      let gg = 0; for (let r = 1; r <= reach; r++) gg += (2 + Math.min(r, 10) + (r > 10)) * m * (1 + .04 * wk('beacon', day)) * .6 + 5 * .2 * (1 + r / 10) * m; if(NEW){g.gold+=gg*RP*(1+.01*(g.lands??0));g.dust+=(reach*2.7)*(1+(m-1)*.4)*RP;for(let j=0;j<(1+reach/5)*RP;j++)ore(.0025*(d-1));}else{const full = Math.max(0, Math.min(gg, CAP(d) - gold)); gold += gg; g.gold += full + (gg - full) * .25; g.dust += (reach * 2.5 + reach * .2) * m; for (let j = 0; j < 1 + reach / 5; j++) ore(.0025 * (d - 1));} xp(10 + 4 * reach);
+      const FW = FAR && g.anch && who === best() ? Array.from({ length: g.anch * 5 }, (_, n) => n + 1).filter(n => (g.far[n] ?? 0) < 2) : [], fn = FW.length ? FW.filter(n => (g.far[n] ?? 0) < 1)[0] ?? FW[0] : 0;
+      const d = V62 && who !== best() ? Math.max(1, Math.min(g.depth, NEED.filter(n => n <= 1.05 * P(who)).length)) : g.depth, k = P(who) / (fn ? farAsk(fn) : NEED[d - 1]), reach = Math.max(2, Math.min(20, Math.round(20 * Math.min(1.15, k) ** 1.3 * (.62 + .5 * rnd())))), m = payMul(d); rooms += reach; if (V53) { const b = best(); b.halls = (b.halls ?? 0) + reach; if (day === 1 && !i) call(1); }
+      let gg = 0; for (let r = 1; r <= reach; r++) gg += (2 + Math.min(r, 10) + (r > 10)) * m * (1 + .04 * wk('beacon', day)) * .6 + 5 * .2 * (1 + r / 10) * m; if(NEW){g.gold+=gg*(fn?FAR_GOLD:1)*(1+.03*(g.anch??0))*RP*(1+.01*(g.lands??0));g.dust+=(reach*2.7)*(1+(m-1)*.4)*RP;for(let j=0;j<(1+reach/5)*RP;j++)ore(.0025*(d-1));}else{const full = Math.max(0, Math.min(gg, CAP(d) - gold)); gold += gg; g.gold += full + (gg - full) * .25; g.dust += (reach * 2.5 + reach * .2) * m; for (let j = 0; j < 1 + reach / 5; j++) ore(.0025 * (d - 1));} xp(10 + 4 * reach);
       for (const [a, go, du, oo] of [[5, 60 + 20 * d, 10 + 3 * d, 0], [10, 0, 30 + 8 * d, 1], [15, 160 + 50 * d, 40 + 10 * d, 0], [20, 300 + 100 * d, 60 + 15 * d, 2]]) if (reach >= a && !g.ms.has(d + ':' + a)) { g.ms.add(d + ':' + a); g.gold += go; g.dust += du; g.mats[(d - 1) % 8][1] += oo; }
-      if (rnd() < .5) g.rel += .6; if (reach >= 16) { g.c16 = (g.c16 ?? 0) + 1; } if ((reach >= 20 || g.c16 >= 3) && d === g.depth && d < LAST && bl('keep') >= (GATE[d + 1] ?? 0)) { g.depth++; g.c16 = 0; g.gear += 1.5; mark('floor' + g.depth, day); if (d === 3 && !V53) g.keys += 5; }
+      if (rnd() < .5) g.rel += .6; if (fn) { const m0 = g.far[fn] ?? 0, m1 = reach >= 20 ? 2 : reach >= 10 ? 1 : 0; for (let q = m0; q < m1; q++) { g.dust += q ? 200 + 20 * fn : 100 + 10 * fn; mark('far' + (q + 1) + ':' + fn, day); } if (m1 > m0) { g.far[fn] = m1; const st = Math.ceil(fn / 5), done = [1,2,3,4,5].reduce((a, j) => a + (g.far[(st - 1) * 5 + j] ?? 0), 0); if (done === 10) shards(0); } }
+      if (!fn && reach >= 16 && d === g.depth) { g.c16 = (g.c16 ?? 0) + 1; } if ((reach >= 20 || g.c16 >= 3) && d === g.depth && d === LAST && !fn) { if (FAR && !g.anch0) { g.anch0 = 1; g.far = {}; mark('farOpen', day); } } else if (!fn && (reach >= 20 || g.c16 >= 3) && d === g.depth && d < LAST && bl('keep') >= (GATE[d + 1] ?? 0)) { g.depth++; g.c16 = 0; g.gear += 1.5; mark('floor' + g.depth, day); if (d === 3 && !V53) g.keys += 5; }
       if ((i + 1) % visit === 0) { const n = bl('gate') ? Math.min(4, 1 + Math.floor(bl('gate') / 3)) : 0; for (let q = 0; q < n; q++) { const p = P() * 2, w = NEW && (g.rd=(g.rdD===day?g.rd:0)+1, g.rdD=day, g.rd)>6 ? .25 : 1; for (let j = 0; j < Math.min(10, 2 + p / 30)*w; j++) ore(p > 160 ? .06 : p > 80 ? .03 : 0); g.gold += w*(35 + Math.min(p / 2, 100 + p / 6)); g.dust += w*(5 + p / 15); xp(40); } const l = wk('sluice', day); g.gold += 25 * l; for (let j = 0; j < 5 * (l ? 1 + (l > 3) + (l > 6) : 0); j++) g.mats[pick(8)][rnd() < .05 + .02 * l ? 1 : 0]++; }
       spend(day); }
     if (V62) side(day);
@@ -106,6 +114,9 @@ function guild(runs, visits, seed, habit = 0) {
   const own = g.heroes.filter(h => h.own).length + g.burnt - +V62;
   (F.pile??=[])[60]=[g.gold,g.dust,g.keys,oreAll()]; return { X, F, lands: g.lands ?? 0, mini:g.mini??0, em:g.ember??0, T:g.T, at, log, wait, own, size: g.heroes.length, burnt: g.burnt, lit: flames(best()), posts: Object.keys(g.post).length, gold: g.gold, men: g.menN ?? 0, rest: g.restSum ?? 0, over: g.over ?? 0, shAll: g.shAll ?? 0, next: 5000 * 1.1 ** (g.ember ?? 0), end: `floor ${g.depth} keep ${bl('keep')} lvl ${best().l} tier ${best().r} power ${Math.round(P())} gold ${Math.round(g.gold)} dust ${Math.round(g.dust)} heroes ${g.heroes.length}` };
 }
+if (process.argv.includes('far')) for (const [n,r,v] of [['casual',5,2],['daily',12,4],['keen',24,8]]) { const all=Array.from({length:30},(_,i)=>guild(r,v,101+i*977,1)); const md=a=>[...a].sort((x,y)=>x-y)[15], med=k=>{const x=md(all.map(a=>a.log[k]??99)); return x===99?'-':x;};
+ console.log(n, [10,20,30,40,50,60,70,80,90].map(d=>d+':'+md(all.map(a=>a.at[d][0]))+'/'+md(all.map(a=>a.at[d][1]))).join('  '), '\n  far opens', med('farOpen'), 'anchors', [1,2,3,4,5,6].map(i=>med('anchor'+i)).join(' '), 'room 10 in world 1/10/20/30:', [1,10,20,30].map(i=>med('far1:'+i)).join(' '), 'guardian 1/5/10/15/20/25/30:', [1,5,10,15,20,25,30].map(i=>med('far2:'+i)).join(' '), 'ember', md(all.map(a=>a.em)), 'next', Math.round(md(all.map(a=>a.next)))); }
+if (process.argv.includes('far')) process.exit();
 if (process.argv.includes('flow')) flow(); else pace();
 function pace() {
 const mid = (all, k) => all.map(a => a[k]).sort((a, b) => a - b)[30];

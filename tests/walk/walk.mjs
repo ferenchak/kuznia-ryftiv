@@ -1,0 +1,77 @@
+// The walk before every release: a phone, a save from the middle of the game, and every screen opened as a player would open it.
+//   npm run walk                      the build in dist/, on a server this script starts itself
+//   npm run walk -- --url https://…   any other address; the save lives in its own slot, and test slots are not counted as players
+//   npm run walk -- --only arena,run  some steps;  --lang fr  another language for the screens;  --out <folder>  where the pictures go
+// A step fails on an error in the page, a missing file, an empty or black picture, or English left in another language.
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const here = import.meta.dirname, args = process.argv.slice(2), arg = (n, d) => { const i = args.indexOf(`--${n}`); return i < 0 ? d : args[i + 1]; };
+const need = createRequire(import.meta.url), { chromium } = (() => { try { return need('playwright'); } catch { return createRequire('/opt/node22/lib/node_modules/')('playwright'); } })();
+const PORT = 4390, url = arg('url', `http://localhost:${PORT}`).replace(/\/$/, ''), out = arg('out', join(tmpdir(), 'riftforge-walk')), only = arg('only', '').split(',').filter(Boolean), other = arg('lang', 'uk');
+const save = readFileSync(join(here, 'save.json'), 'utf8'), local = url.includes('localhost'), WAIT = 20_000;
+mkdirSync(out, { recursive: true });
+
+const tap = async (p, s) => { await p.waitForSelector(s, { timeout: WAIT, state: 'attached' }); await p.evaluate(q => [...document.querySelectorAll(q)].pop().click(), s); };
+const still = (p, ms = 900) => p.waitForTimeout(ms);
+/** name: [tab, language, what to do there]. `shot` looks at the screen: it takes a picture and checks it. */
+const STEPS = {
+  town: ['home', other, async (p, shot) => { await still(p, 2500); await shot(); await tap(p, '[data-b="keep"], [data-b=keep]'); await still(p); await shot('keep'); }],
+  rift: ['rift', other, async (p, shot) => { await still(p, 1500); await shot(); await tap(p, '[data-rs-side="tasks"], [data-rsside="tasks"]').catch(() => tap(p, '.rs-side, [data-rs-map]')); await still(p); await shot('tasks'); }],
+  heroes: ['squad', other, async (p, shot) => { await still(p, 1500); await shot(); await tap(p, '[data-sq="card"]'); await still(p); await shot('card'); await tap(p, '[data-act="3d"]'); await p.waitForSelector('.on3d', { timeout: WAIT }); await still(p, 1500); await shot('model'); }],
+  pyre: ['squad', other, async (p, shot) => { await still(p, 1200); await tap(p, '#hs-heroes, [data-hs="heroes"]'); await still(p); await shot('all'); await tap(p, '[data-pyre]'); await still(p); await shot(); }],
+  forge: ['forge', other, async (p, shot) => { await still(p, 2000); await shot(); }],
+  market: ['market', other, async (p, shot) => { await still(p, 1200); await shot(); }],
+  clan: ['arena', other, async (p, shot) => { await still(p, 1000); await shot('arena'); await tap(p, '#ar-clan, [data-v="clan"]'); await still(p); await shot('join'); await tap(p, '[data-join]'); await still(p); await shot();
+    for (const v of ['guild', 'centre']) { await tap(p, `[data-seg="cg"][data-v="${v}"]`); await still(p); await shot(v); } }],
+  chest: ['chests', 'en', async (p, shot) => { await still(p, 2500); await shot('temple'); await tap(p, '#open'); await p.waitForSelector('.co-ov', { timeout: WAIT }); await still(p, 1800); await shot('opening');
+    for (let i = 0; i < 14 && await p.$('.co-ov'); i++) { await p.mouse.click(195, 420); await still(p, 900); } await shot('hero'); }],
+  arena: ['arena', 'en', async (p, shot) => { await still(p, 1000); await tap(p, '#ar-go'); await p.waitForSelector('.b5', { timeout: WAIT }); await still(p, 3000); await shot('fight'); await tap(p, '[data-fast]');
+    await p.waitForSelector('.b5', { state: 'detached', timeout: 60_000 }); await still(p, 1200); await shot('result'); }],
+  run: ['rift', 'en', async (p, shot) => { await still(p, 1000); await tap(p, '#rs-start'); await p.waitForSelector('.hr-pause', { timeout: 40_000 }); await still(p, 3000); await shot('room1');
+    // the walk plays for the hero: it keeps them alive, moves the clock and walks to the open door; everything else is the game's own
+    const room = await p.evaluate(async () => { const R = window.__run; if (!R) return -1; const t0 = performance.now(); let n = 0;
+      while (R.room < 3 && performance.now() - t0 < 45_000) { document.querySelector('.hr-over button:not([hidden]):not(#hr-resume)')?.click(); R.P.hp = R.P.max; const hx = +(document.querySelector('[data-hx]')?.dataset.hx ?? 0), foe = R.enemies.filter(e => e.hp > 0).sort((a, b) => Math.hypot(a.x - R.P.x, a.y - R.P.y) - Math.hypot(b.x - R.P.x, b.y - R.P.y))[0];
+        for (const e of R.enemies) e.hp = Math.min(e.hp, 20); // one hit each
+        if (R.open) R.joy(Math.max(-1, Math.min(1, -hx / 40)), -1); else if (foe && n % 8 < 3) { const d = Math.hypot(foe.x - R.P.x, foe.y - R.P.y) || 1; R.joy((foe.x - R.P.x) / d, (foe.y - R.P.y) / d); } else R.joy(0, 0);
+        R.adv(.25); if (++n % 6 === 0) await new Promise(f => setTimeout(f)); } R.joy(0, 0); return R.room; });
+    if (room < 3) throw new Error(`the run stopped at room ${room}`); await still(p, 1200); await p.evaluate(() => document.querySelector('.hr-over button:not([hidden]):not(#hr-resume)')?.click()); await still(p, 1200); await shot('room3'); }],
+};
+
+/** Words that only English has: a text in Latin letters with two of them was not translated. Names alone do not have them. */
+const EN = /\b(the|your|you|is|are|to|with|for|and|from|this|that|of|in|on|it|a|per|not|have|every)\b/gi;
+const leftovers = p => p.evaluate(([re, uk]) => { const R = new RegExp(re, 'gi'), seen = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const e = w.currentNode.parentElement, t = w.currentNode.data.trim(); if (!e || !e.getClientRects().length || e.closest('script,style')) continue; if (!/[^\u0000-\u024f\u2000-\u206f]/.test(t) && !!t && (t.split(/\s+/).length > 3 && (t.match(R) ?? []).length >= 2 || (uk && /\b[a-z]{3,}[ -][a-z]{3,}/.test(t)))) seen.add(t.slice(0, 90)); }
+  return [...seen]; }, [EN.source, other === 'uk']);
+/** Light and variety of a picture: a black screen has no light, an empty one has no variety. */
+async function flat(eye, png) {
+  return eye.evaluate(async b => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement('canvas'); c.width = 78; c.height = 168; const g = c.getContext('2d'); g.drawImage(i, 0, 0, 78, 168); const d = g.getImageData(0, 12, 78, 130).data, l = [], n = {};
+    for (let k = 0; k < d.length; k += 4) { const v = d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11; l.push(v); const q = (d[k] >> 3) + ',' + (d[k + 1] >> 3) + ',' + (d[k + 2] >> 3); n[q] = (n[q] ?? 0) + 1; }
+    const m = l.reduce((a, x) => a + x, 0) / l.length, s = Math.sqrt(l.reduce((a, x) => a + (x - m) ** 2, 0) / l.length), one = Math.max(...Object.values(n)) / l.length;
+    return m < 9 || s < 7 ? `the picture is black or empty (light ${m.toFixed(0)}, variety ${s.toFixed(0)})` : one > .8 ? `one colour fills ${Math.round(one * 100)}% of the picture` : ''; }, png.toString('base64'));
+}
+
+async function walk(browser, name) {
+  const [tab, lang, act] = STEPS[name], bad = [], slot = `walk-${name}`, ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: 'reduce' }), p = await ctx.newPage(), eye = await ctx.newPage(), t0 = Date.now(); let shots = 0;
+  const art = u => local && /\/art\//.test(u); // the pictures under /art/ are fetched by the live server
+  p.on('pageerror', e => bad.push(`error: ${e.message.slice(0, 200)}`));
+  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket/.test(m.text())) bad.push(`console: ${m.text().slice(0, 200)}`); });
+  p.on('response', r => { if (r.status() >= 400 && r.url().startsWith(url) && !art(r.url())) bad.push(`${r.status()}: ${r.url().slice(url.length, url.length + 120)}`); });
+  await p.addInitScript(([k, s, l]) => { sessionStorage.setItem('rf-title', '1'); sessionStorage.setItem('rf-coach', '1'); localStorage.setItem('riftforge-lang', l); if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, [`riftforge-state-v3:${slot}`, save, lang]);
+  const shot = async (part = '') => { const n = part ? `${name}-${part}` : name, png = await p.screenshot({ path: join(out, `${n}.png`) }), f = await flat(eye, png); shots++; if (f) bad.push(`${n}: ${f}`);
+    if (lang !== 'en') for (const t of await leftovers(p)) bad.push(`${n}: English left: “${t}”`); };
+  try { await p.goto(`${url}/?slot=${slot}&stage=0&debug3d#${tab}`, { timeout: 40_000 }); await p.waitForSelector('main.view', { timeout: 40_000 }); await act(p, shot); }
+  catch (e) { bad.push(`stopped: ${e.message.split('\n')[0].slice(0, 200)}`); await p.screenshot({ path: join(out, `${name}-stopped.png`) }).catch(() => {}); }
+  await ctx.close(); const list = [...new Set(bad)]; console.log(`${list.length ? 'FAIL' : 'ok  '} ${name.padEnd(7)} ${shots} screens, ${((Date.now() - t0) / 1000).toFixed(0)} s${list.map(x => `\n       ${x}`).join('')}`); return { name, bad: list };
+}
+
+const server = arg('url') ? null : spawn('node', [join(here, '../../server.mjs')], { env: { ...process.env, PORT: String(PORT), LEDGER_DIR: join(out, 'ledger') }, stdio: 'ignore' });
+if (server) for (let i = 0; i < 40; i++) { try { await fetch(url); break; } catch { await new Promise(f => setTimeout(f, 250)); } }
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), todo = Object.keys(STEPS).filter(n => !only.length || only.includes(n)), res = [];
+await Promise.all([0, 1, 2].map(async () => { for (let n; (n = todo.shift());) res.push(await walk(browser, n)); }));
+await browser.close(); server?.kill(); writeFileSync(join(out, 'walk.json'), JSON.stringify({ url, when: new Date().toISOString(), res }, null, 1));
+if (!res.length) { console.log(`No such step. The steps: ${Object.keys(STEPS).join(', ')}`); process.exit(1); }
+const fails = res.filter(r => r.bad.length).length; console.log(fails ? `${fails} of ${res.length} steps failed. Pictures: ${out}` : `All ${res.length} steps passed. Pictures: ${out}`); process.exit(fails ? 1 : 0);

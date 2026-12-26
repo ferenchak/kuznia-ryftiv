@@ -146,6 +146,7 @@
  "{0} {1} {2}, level {3}, power {4}, in raid squad, away",
  "{0} {1} {2}, level {3}, power {4}, in raid squad, listed",
  "{0} {1} {2}, level {3}, power {4}, in raid squad",
+ "{0}, power",
  "{0}, away now",
  "+{0} power a level",
  ", in the raid squad",
@@ -427,6 +428,7 @@
  "A guardian every fifth wave. You keep what cleared waves gave. Your best is wave {0}.",
  "A guardian every fifth wave. You keep what cleared waves gave.",
  "Wave {0} asks for {1}",
+ "All floors are open.",
  "Start at wave {0}",
  "A key and a relic",
  "3 Mythic ore and a recipe scroll (80 dust once you know them all)",
@@ -578,5 +580,7 @@
  "The server has forgotten your progress. This browser still has it.",
  "No code yet",
  "Your floor, language and screen size go with it. Leave out your name and address: we can not answer you here.",
- "Rival"
+ "Rival",
+ "Beat the guardian in room {0}",
+ "Clear room {0} for the first mark"
 ]

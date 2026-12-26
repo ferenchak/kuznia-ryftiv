@@ -1783,7 +1783,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     };
     const scr = (x: number, y: number, h = 0) => { if (!d3now) return { x, y: y - h }; const q = { x: 0, y: 0, k: 1 }; r3!.proj(x, y, q, h); return { x: q.x, y: q.y }; };
     // A soft vignette at the edges only, made once per canvas size (3D only; the 2D room draws its own walls).
-    let vig: CanvasGradient | null = null, low: CanvasGradient | null = null;
+    let gloom: HTMLCanvasElement | null = null, vig: CanvasGradient | null = null, low: CanvasGradient | null = null;
     function draw() {
       if (t - pxAt > 1 || pxAt < 0) { pxAt = t; const cw = cv.getBoundingClientRect().width; pxK = cw > 0 ? Math.max(1, Math.min(2, W / cw)) : 1; }
       const vis = (x: number, y: number, m = 120) => x > cam.x - m && x < cam.x + VW + m && y > cam.y - m && y < cam.y + VH + m;
@@ -2074,7 +2074,12 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         const c = scr(P.x, P.y + 28, 70), R = Math.min(W, H) * (d3 ? 0.36 : 0.3);
         ctx.save(); if (d3) ctx.setTransform(1, 0, 0, 1, 0, 0); else ctx.translate(shx - Math.round(cam.x), shy - Math.round(cam.y));
         const g = ctx.createRadialGradient(c.x, c.y, R * 0.45, c.x, c.y, R); g.addColorStop(0, 'rgba(6,7,12,0)'); g.addColorStop(1, 'rgba(6,7,12,.8)');
-        ctx.fillStyle = g; const bx = d3 ? 0 : cam.x - 20, by = d3 ? 0 : cam.y - 20; ctx.fillRect(bx, by, W + 40, H + 40); ctx.restore();
+        if (d3) { // v82: a foe carries a faint light of its own, so its shape is seen in the dark and not only its ring
+          const q = 4, D = (gloom ??= document.createElement('canvas')), w = Math.ceil(W / q), h = Math.ceil(H / q); if (D.width !== w || D.height !== h) { D.width = w; D.height = h; }
+          const n = D.getContext('2d')!; n.setTransform(1, 0, 0, 1, 0, 0); n.globalCompositeOperation = 'source-over'; n.clearRect(0, 0, w, h); n.scale(1 / q, 1 / q); n.fillStyle = g; n.fillRect(0, 0, W + q, H + q); n.globalCompositeOperation = 'destination-out';
+          for (const e of enemies) { if (e.dead || !vis(e.x, e.y)) continue; const f = scr(e.x, e.y, e.d.r), r = Math.max(46, e.d.r * 2.1), l = n.createRadialGradient(f.x, f.y, r * .3, f.x, f.y, r); l.addColorStop(0, 'rgba(0,0,0,.72)'); l.addColorStop(1, 'rgba(0,0,0,0)'); n.fillStyle = l; n.fillRect(f.x - r, f.y - r, r * 2, r * 2); }
+          ctx.drawImage(D, 0, 0, w * q, h * q);
+        } else { ctx.fillStyle = g; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); } ctx.restore();
         ctx.save(); if (!d3) ctx.translate(shx - Math.round(cam.x), shy - Math.round(cam.y));
         for (const e of enemies) { if (e.dead || !vis(e.x, e.y)) continue; at(e.x, e.y); ctx.strokeStyle = roleCol(e); ctx.globalAlpha = 0.75; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.d.r * 0.8, e.d.r, e.d.r * 0.38, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
           if (e.intent) drawTell(e, true); }
