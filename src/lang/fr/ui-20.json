@@ -243,5 +243,10 @@
  "The Rift grew back on the far side of the worlds. The way there is on the Rift screen.": "La Faille a repoussé sur la face cachée des mondes. Le chemin est sur l’écran de la Faille.",
  "Back to the far side": "Retour à la face cachée",
  "All floors are open. The far side is on the Rift screen.": "Tous les étages sont ouverts. La face cachée est sur l’écran de la Faille.",
- "Clear floor {0}, or reach room {1} there three times, to find the far side.": "Videz l’étage {0}, ou atteignez-y trois fois la salle {1}, pour trouver la face cachée."
+ "Clear floor {0}, or reach room {1} there three times, to find the far side.": "Videz l’étage {0}, ou atteignez-y trois fois la salle {1}, pour trouver la face cachée.",
+ "Power each world asks for": "Puissance demandée par chaque monde",
+ "The guardian, room {0}": "Le gardien, salle {0}",
+ "Marked": "Marqué",
+ "Ten marks under one star: a Gear chest, a key shard and {0} dust, because your keys are full now.": "Dix marques sous une même étoile : un coffre d'équipement, un éclat de clé et {0} de poussière, car vos clés sont au complet.",
+ "Ten marks under one star: a Gear chest and {0} dust, because your keys are full.": "Dix marques sous une même étoile : un coffre d'équipement et {0} de poussière, car vos clés sont au complet."
 }

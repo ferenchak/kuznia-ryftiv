@@ -165,7 +165,7 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 68.5%; width: 290px; }
 .hc20-kit { flex-wrap: nowrap; gap: 8px; }
 .hc20-kit-t { min-width: 0; white-space: nowrap; }
 .hc20-kit > svg { color: #8e96a8; }
-@media (max-width: 380px) { .hc20-kit-ic i { width: 34px; height: 34px; } .sh16-facts span { padding-left: 8px; padding-right: 8px; } .sh16-facts { gap: 4px; } }
+@media (max-width: 380px) { .hc20-kit-ic i { width: 34px; height: 34px; } .sh16-facts > span { padding-left: 8px; padding-right: 8px; } .sh16-facts { gap: 4px; } }
 /* v20 r4 run: the top HUD sits on an ink plate, so the room bar never lies over a monster. */
 .holdrun .hr-top.r13.delve.delve { background: linear-gradient(#141824e0 0%, #141824c8 70%, #14182400 100%); padding-bottom: 14px; }
 @media (min-width: 700px) { .holdrun .hr-top.r13.delve.delve { border-radius: 0 0 14px 14px; } }

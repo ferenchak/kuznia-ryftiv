@@ -73,4 +73,5 @@ if (server) for (let i = 0; i < 40; i++) { try { await fetch(url); break; } catc
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), todo = Object.keys(STEPS).filter(n => !only.length || only.includes(n)), res = [];
 await Promise.all([0, 1, 2].map(async () => { for (let n; (n = todo.shift());) res.push(await walk(browser, n)); }));
 await browser.close(); server?.kill(); writeFileSync(join(out, 'walk.json'), JSON.stringify({ url, when: new Date().toISOString(), res }, null, 1));
+if (!res.length) { console.log(`No such step. The steps: ${Object.keys(STEPS).join(', ')}`); process.exit(1); }
 const fails = res.filter(r => r.bad.length).length; console.log(fails ? `${fails} of ${res.length} steps failed. Pictures: ${out}` : `All ${res.length} steps passed. Pictures: ${out}`); process.exit(fails ? 1 : 0);

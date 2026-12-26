@@ -243,5 +243,10 @@
  "The Rift grew back on the far side of the worlds. The way there is on the Rift screen.": "Рифт проріс на зворотному боці світів. Шлях туди — на екрані Рифту.",
  "Back to the far side": "Назад на зворотний бік",
  "All floors are open. The far side is on the Rift screen.": "Усі поверхи відкрито. Зворотний бік — на екрані Рифту.",
- "Clear floor {0}, or reach room {1} there three times, to find the far side.": "Очистіть поверх {0} або тричі дійдіть там до кімнати {1}, щоб знайти зворотний бік."
+ "Clear floor {0}, or reach room {1} there three times, to find the far side.": "Очистіть поверх {0} або тричі дійдіть там до кімнати {1}, щоб знайти зворотний бік.",
+ "Power each world asks for": "Скільки сили просить кожен світ",
+ "The guardian, room {0}": "Страж, кімната {0}",
+ "Marked": "Є знак",
+ "Ten marks under one star: a Gear chest, a key shard and {0} dust, because your keys are full now.": "Десять знаків під однією зорею: скриня спорядження, уламок ключа і {0} пилу, бо місця для ключів більше немає.",
+ "Ten marks under one star: a Gear chest and {0} dust, because your keys are full.": "Десять знаків під однією зорею: скриня спорядження і {0} пилу, бо місця для ключів немає."
 }

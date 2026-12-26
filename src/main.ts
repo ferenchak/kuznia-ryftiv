@@ -1596,7 +1596,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',
     !practice && delve && !side && r.floorCleared && depth === HEART_WORLD ? 'The Heartmother falls. There is one more chapter to read, and stars beyond this one.' : '',
     !practice && deep && chest ? 'Two chests wait in the Temple.' : '',
-    farGot?.star ? 'Ten marks under one star: a Gear chest and 2 key shards.' : '', farGot?.all ? 'Sixty marks. The Rift is out of both sides of thirty worlds. A Hero chest is yours.' : '',
+    farGot?.star ? (farGot.shards === 2 ? 'Ten marks under one star: a Gear chest and 2 key shards.' : farGot.shards ? `Ten marks under one star: a Gear chest, a key shard and ${farGot.shardDust} dust, because your keys are full now.` : `Ten marks under one star: a Gear chest and ${farGot.shardDust} dust, because your keys are full.`) : '', farGot?.all ? 'Sixty marks. The Rift is out of both sides of thirty worlds. A Hero chest is yours.' : '',
     !practice && !farWas && farOpen() ? 'The Rift grew back on the far side of the worlds. The way there is on the Rift screen.' : '',
     seal?.gift ? `Your seals have also won: ${seal.gift}.` : '',
     !practice && delve && !side && r.floorCleared && !tutorial ? [opened ? 'The way down is open.' : '', S.gifts?.got?.includes(`fc:${depth}`) ? '' : 'A floor gift waits in Gifts.'].filter(Boolean).join(' ') : '',

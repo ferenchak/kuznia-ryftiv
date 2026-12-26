@@ -243,5 +243,10 @@
  "All floors are open. The far side is on the Rift screen.": "runsetup",
  "Clear floor {0}, or reach room {1} there three times, to find the far side.": "runsetup",
  "Rift-touched": "extra",
- "Half-orc": "extra"
+ "Half-orc": "extra",
+ "Power each world asks for": "farpage81",
+ "The guardian, room {0}": "farpage81",
+ "Marked": "farpage81",
+ "Ten marks under one star: a Gear chest, a key shard and {0} dust, because your keys are full now.": "main",
+ "Ten marks under one star: a Gear chest and {0} dust, because your keys are full.": "main"
 }

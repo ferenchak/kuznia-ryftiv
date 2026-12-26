@@ -580,5 +580,7 @@
  "The server has forgotten your progress. This browser still has it.",
  "No code yet",
  "Your floor, language and screen size go with it. Leave out your name and address: we can not answer you here.",
- "Rival"
+ "Rival",
+ "Beat the guardian in room {0}",
+ "Clear room {0} for the first mark"
 ]

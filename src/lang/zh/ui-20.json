@@ -243,5 +243,10 @@
  "The Rift grew back on the far side of the worlds. The way there is on the Rift screen.": "裂隙在世界的背面重新长出。去那里的路在裂隙界面。",
  "Back to the far side": "回到背面",
  "All floors are open. The far side is on the Rift screen.": "所有楼层都已开放。背面在裂隙界面。",
- "Clear floor {0}, or reach room {1} there three times, to find the far side.": "通过第 {0} 层,或三次到达那里的第 {1} 房间,就能找到背面。"
+ "Clear floor {0}, or reach room {1} there three times, to find the far side.": "通过第 {0} 层,或三次到达那里的第 {1} 房间,就能找到背面。",
+ "Power each world asks for": "各世界所需战力",
+ "The guardian, room {0}": "守卫，第{0}间",
+ "Marked": "已标记",
+ "Ten marks under one star: a Gear chest, a key shard and {0} dust, because your keys are full now.": "同一颗星下集齐十个标记：一个装备宝箱、一枚钥匙碎片和{0}星尘，因为你的钥匙已满。",
+ "Ten marks under one star: a Gear chest and {0} dust, because your keys are full.": "同一颗星下集齐十个标记：一个装备宝箱和{0}星尘，因为你的钥匙已满。"
 }

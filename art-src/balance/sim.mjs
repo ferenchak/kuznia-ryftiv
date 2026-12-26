@@ -24,6 +24,7 @@ const NEW = !['old', 'v49', 'v52', 'v53'].includes(process.argv[2]), RF = i => N
 // v50: thirty worlds in six star systems (worlds.ts); a system past the first opens at a Keep level. `v49` runs the ten floors of before.
 const V49 = OLD || process.argv[2] === 'v49', NEED = [10, 20, 38, 62, 95, 132, 174, 219, 265, 310, ...(V49 ? [] : [342, 374, 406, 438, 470, 502, 534, 566, 598, 629, 662, 696, 730, 763, 802, 840, 878, 917, 955, 1008])];
 // v82 (far81.ts): the far side. It opens when the way past floor 30 is won; a star's anchor costs gold, its five worlds then stand open, each pays at room 10 and for its guardian.
+const DAYS = process.argv.includes('flow') ? 60 : 91; // `flow` speaks of the first sixty days, the others of a whole season
 const FAR = !process.argv.includes('nofar'), farAsk = n => Math.round(1020 + 11 * (n - 1) + .36 * (n - 1) ** 2), ANCHOR = [10000, 16000, 24000, 34000, 46000, 60000], FAR_GOLD = 1.2;
 const LAST = NEED.length, GATE = V49 ? {} : { 6: 3, 11: 5, 16: 7, 21: 8, 26: 9 }, payMul = d => 1 + .25 * (Math.min(d, 10) - 1) + .08 * Math.max(0, d - 10);
 // v51: the daily gold a guild can earn at the full rate grows past floor 10, tasks pay by guild level, a full Keep feeds its ember
@@ -92,7 +93,7 @@ function guild(runs, visits, seed, habit = 0) {
     if (!X.crown && flames(best()) >= 4 && pay(300)) X.crown = 1; if (day % 2 === 0 && g.depth >= 4 && pay(60)) X.forged++; while (bl('hall') < 8 && X.steps < 25 && pay(35 + 5 * bl('hall'))) X.steps++;
     X.en = Math.min(120, 20 * visits) + 20 / 7 + 1.25 * Math.min(4, visits); if (day === 7 || day === 30 || day === 60) X.log[day] = [X.lau, X.mi]; };
   mark('tier' + best().r, 0); const at = {};
-  for (let day = 1; day <= 91; day++) { if(day>1)(F.pile??=[])[day-1]=[g.gold,g.dust,g.keys,oreAll()]; day_.d=day; let gold = 0, rooms = 0; if (V53) best().days = (best().days ?? 0) + 1;
+  for (let day = 1; day <= DAYS; day++) { if(day>1)(F.pile??=[])[day-1]=[g.gold,g.dust,g.keys,oreAll()]; day_.d=day; let gold = 0, rooms = 0; if (V53) best().days = (best().days ?? 0) + 1;
     const visit = Math.max(1, Math.round(runs / visits));
     if (V62) { g.went = {}; g.rests = 0; if (day % 7 === 1) g.week = 0; }
     for (let i = 0; i < runs; i++) { g.now = day * 1440 + 960 * i / runs; let who = best(), RP = RF(i); if (V62) { const l = five(), full = l.filter(h => (h.dn === day ? h.dr : 0) < 2); let c = full[0]; if (!c && g.rests < 2 && g.dust > 3 * restDust(g.lvl, g.rests + 1)) { g.rests++; g.dust -= restDust(g.lvl, g.rests); g.restSum = (g.restSum ?? 0) + restDust(g.lvl, g.rests); l[0].dr = 0; c = l[0]; } c ??= l.find(h => h.dr < 4) ?? l[0]; if (c.dn !== day) { c.dn = day; c.dr = 0; } RP = c.dr < 2 ? 1 : c.dr < 4 ? .5 : .1; c.dr++; who = c; }

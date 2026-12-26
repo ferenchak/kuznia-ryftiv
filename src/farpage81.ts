@@ -6,7 +6,7 @@
 // Under a star with an anchor stand its five worlds, each with two marks. Under the next star stands its price, and then it is the orange button.
 //   ( painting turned over, hero, name of the world )
 //   o--o--o..o..o..o   the chain of six stars
-//   [w1][w2][w3][w4][w5]   the two laws, what the next mark pays, heroes, power, [Enter the far side]
+//   [w1][w2][w3][w4][w5]   what its two marks pay, the two laws, heroes, power, [Enter the far side]
 import { bindRest, payOf, restBox, restMarks } from './rest62';
 import { heroCut, img } from './cards';
 import { TIER_COLOR } from './data';
@@ -18,7 +18,7 @@ import { G } from './ctx';
 import { floorRooms } from './rooms';
 import { S, save } from './state';
 import { sfx } from './sound';
-import { ANCHOR, ANCHOR_GOLD, anchors, anchorState, dropAnchor, farAsk, farMarks, farNext, farPay, farWorld, FAR_ROOM, MARKS_ON, marksOf, starMarks, starOf, STAR_PRIZE } from './far81';
+import { ANCHOR, ANCHOR_GOLD, anchors, anchorState, dropAnchor, farAsk, farMarks, farNext, farPay, type FarPay, farWorld, FAR_ROOM, MARKS_ON, marksOf, starMarks, starOf, STAR_PRIZE } from './far81';
 import { LAST_WORLD, PER_SYSTEM, SYSTEMS, worldShard } from './worlds';
 import type { RunDeps } from './runsetup';
 import './halls73.css';
@@ -34,7 +34,7 @@ export function farSheet(d: RunDeps, at: { n?: number } = {}) {
   const close = () => d.closeModal(m), inStar = (s: number) => { for (let k = 0; k < PER_SYSTEM; k++) if (marksOf(s * PER_SYSTEM + k + 1) < 2) return s * PER_SYSTEM + k + 1; return s * PER_SYSTEM + 1; };
 
   const say = (i: number) => { const st = anchorState(i); return st === 'done' ? `${starMarks(i)} of 10 marks` : st === 'far' ? 'Too far for the chain' : `Anchor: ${num(ANCHOR[i])} gold`; };
-  const chain = () => `<div class="f81-chain" role="listbox" aria-label="The six stars">${SYSTEMS.map((s, i) => `<button role="option" class="${i < anchors() ? 'held' : i === anchors() ? 'next' : 'far'} ${i === star ? 'on' : ''}" data-star="${i}" aria-selected="${i === star}" aria-label="${s.name}: ${say(i)}"><img src="${starPic(i)}" alt="" width="44" height="44" decoding="async"><small>${i < anchors() ? `${starMarks(i)}/10` : i === anchors() ? 'Next' : svg(ICON.lock, 14)}</small></button>`).join('')}</div>`;
+  const chain = () => `<div class="f81-chain" role="listbox" aria-label="The six stars">${SYSTEMS.map((s, i) => `<button role="option" class="${i < anchors() ? 'held' : i === anchors() ? 'next' : 'far'} ${i === star ? 'on' : ''}" data-star="${i}" aria-selected="${i === star}" aria-label="${s.name}: ${say(i)}"><img src="${starPic(i)}" alt="" width="44" height="44" decoding="async"><small>${i < anchors() ? `${starMarks(i)}/10` : `<i class="coin"></i>${ANCHOR[i] / 1000}k`}</small></button>`).join('')}</div>`;
   const road = () => `<div class="h73-road f81-road"><p><b>${farMarks()} of ${2 * LAST_WORLD} marks</b><span>A Hero chest for all of them</span></p><i class="h73-bar"><u style="width:${farMarks() / (2 * LAST_WORLD) * 100}%"></u></i></div>`;
 
   const anchorHTML = () => {
@@ -42,19 +42,19 @@ export function farSheet(d: RunDeps, at: { n?: number } = {}) {
     const why = st === 'far' ? `The chain goes from star to star. Anchor ${SYSTEMS[star - 1].name} first.` : st === 'marks' ? `Win ${MARKS_ON} marks under ${SYSTEMS[star - 1].name} first. You have ${starMarks(star - 1)}.` : st === 'gold' ? `You have ${num(S.gold)} of ${num(cost)} gold.` : '';
     return `<div class="h73-a"><div class="rs40-stage f81-stage" style="--fl:url('${d.floorImg(star * PER_SYSTEM + 1)}')"><img class="f81-star" src="${starPic(star)}" alt=""><h2>${s.name}</h2></div>${chain()}</div>
       <div class="h73-b"><p class="rs40-line">${first ? 'You drove the Rift out of thirty worlds, and it grew back on their far side. Drop an anchor at a star and the chain of your Keep will hold there. Then clear its worlds once more.' : `An anchor here opens the far side of its five worlds. ${farWorld(star * PER_SYSTEM + 1).starText}`}</p>
-      <p class="h73-tip">Every anchor also adds ${gain} to the gold of all your runs, for good.</p>${why ? `<p class="h73-shut">${why}</p>` : ''}${first ? '' : road()}</div>
+      <p class="f81-gain">Every anchor also adds ${gain} to the gold of all your runs, for good.</p>${why ? `<p class="h73-shut">${why}</p>` : ''}${first ? '' : road()}</div>
       <div class="rs40-go"><button class="btn ${st === 'ready' ? 'primary' : ''} big" id="fanchor" ${st === 'ready' ? '' : 'disabled'}>Drop the anchor<small><i class="coin"></i>${num(cost)} gold</small></button></div>`;
   };
   const worldHTML = () => {
-    const w = farWorld(n), got = marksOf(n), ask = farAsk(n), have = lead ? d.heroPower(lead) : 0, low = have < ask * .98, hard = ask / Math.max(1, have), p = farPay(n, Math.min(1, got));
-    const pay = `<span class="f81-pay"><span><i class="dust"></i>${num(p.dust)}<em class="sr-only"> dust</em></span><span><img src="${LAUREL}" width="18" height="18" alt="Laurels">${p.laurels}</span>${p.glass ? `<span>${glassIcon(17)}${p.glass}<em class="sr-only"> Minisol</em></span>` : ''}</span>`;
+    const w = farWorld(n), got = marksOf(n), ask = farAsk(n), have = lead ? d.heroPower(lead) : 0, low = have < ask * .98, hard = ask / Math.max(1, have);
+    const pay = (p: FarPay) => `<span class="f81-pay"><span><i class="dust"></i>${num(p.dust)}<em class="sr-only"> dust</em></span><span><img src="${LAUREL}" width="18" height="18" alt="Laurels">${p.laurels}</span>${p.glass ? `<span>${glassIcon(17)}${p.glass}<em class="sr-only"> Minisol</em></span>` : ''}</span>`;
     const tough = !low ? '<span>strong enough</span>' : `<span>${hard >= 6 ? 'foes far too tough' : `foes ${Math.max(1.1, hard).toFixed(1)} times tougher`}</span>`;
     const go = !lead ? '<div class="rs40-go"><p class="h73-shut">All your heroes are away on raids. Wait for one to come back.</p></div>'
       : `<div class="rs40-go"><p class="h73-ready ${low ? 'low' : ''}"><b>${num(have)} of ${num(ask)} power</b>${tough}</p><button class="btn primary big" id="hgo">${canRun() ? 'Enter the far side' : `${RUN_COST} energy in ${d.fmtLeft(msUntil())}`}<small>${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}</small></button></div>`;
     return `<div class="h73-a"><div class="rs40-stage f81-stage" style="--fl:url('${d.floorImg(n)}');--tc:${TIER_COLOR[lead?.rarity ?? 0]}">${lead ? img(heroCut(lead, false), 'rs40-hero', '') : ''}<h2>${w.name}</h2></div>${chain()}
-      <div class="f81-worlds" role="radiogroup" aria-label="${SYSTEMS[star].name}">${Array.from({ length: PER_SYSTEM }, (_, k) => star * PER_SYSTEM + k + 1).map(i => `<button role="radio" class="${i === n ? 'on' : ''} ${marksOf(i) === 2 ? 'full' : ''}" aria-checked="${i === n}" data-w="${i}" aria-label="${farWorld(i).name}, ${num(farAsk(i))} power, ${marksOf(i)} of 2 marks"><img src="${worldShard(i, true)}" alt="" width="46" height="46" decoding="async"><b>${num(farAsk(i))}</b>${pips(marksOf(i))}</button>`).join('')}</div></div>
-      <div class="h73-b"><p class="rs40-line">${w.starText} ${w.ownText}</p>
-      <p class="f81-aim">${got > 1 ? 'Both marks are yours. Rooms here still pay 20% more gold.' : `<span>${got ? `Beat the guardian in room ${floorRooms(false)}` : `Clear room ${FAR_ROOM} for the first mark`}</span>${pay}`}</p>
+      <p class="f81-need">Power each world asks for</p><div class="f81-worlds" role="radiogroup" aria-label="${SYSTEMS[star].name}">${Array.from({ length: PER_SYSTEM }, (_, k) => star * PER_SYSTEM + k + 1).map(i => `<button role="radio" class="${i === n ? 'on' : ''} ${marksOf(i) === 2 ? 'full' : ''}" aria-checked="${i === n}" data-w="${i}" aria-label="${farWorld(i).name}, ${num(farAsk(i))} power, ${marksOf(i)} of 2 marks"><img src="${worldShard(i, true)}" alt="" width="46" height="46" decoding="async"><b>${num(farAsk(i))}</b>${pips(marksOf(i))}</button>`).join('')}</div></div>
+      <div class="h73-b"><ul class="f81-aim">${[`Room ${FAR_ROOM}`, `The guardian, room ${floorRooms(false)}`].map((t, k) => `<li class="${k < got ? 'won' : k === got ? 'now' : ''}"><i aria-hidden="true">${k < got ? '✓' : ''}</i><b>${t}</b>${k < got ? '<span>Marked</span>' : pay(farPay(n, k))}</li>`).join('')}</ul>${got > 1 ? '<p class="h73-tip">Both marks are yours. Rooms here still pay 20% more gold.</p>' : ''}
+      <p class="rs40-line">${w.starText} ${w.ownText}</p>
       ${starMarks(star) < 10 ? `<p class="h73-tip">All ten marks of this star also bring ${STAR_PRIZE.shards} key shards and a Gear chest.</p>` : ''}
       ${lead ? `<div class="hp-row" role="listbox" aria-label="Who goes">${pool.map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${faceImg(h)}<b>${d.heroPower(h)}</b>${restMarks(h)}</button>`).join('')}</div>${payOf(lead) < 1 ? restBox(lead) : ''}` : ''}${road()}</div>${go}`;
   };

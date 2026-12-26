@@ -75,14 +75,14 @@ export const anchorGold = () => 1 + ANCHOR_GOLD * box().a;
 /** The best of the open worlds to go to next: the first without a mark, then the first whose guardian stands. */
 export function farNext(): number { const b = box(), open = b.a * PER_SYSTEM, i = b.m.slice(0, open).findIndex(x => x < 1), j = b.m.slice(0, open).findIndex(x => x < 2); return (i >= 0 ? i : j >= 0 ? j : Math.max(0, open - 1)) + 1; }
 
-export interface FarWon extends FarPay { /** marks this world has now */ marks: number; /** all ten of its star */ star: boolean; /** all sixty */ all: boolean }
+export interface FarWon extends FarPay { /** marks this world has now */ marks: number; /** all ten of its star */ star: boolean; /** what the star's key shards became: a full purse turns them into dust */ shards: number; shardDust: number; /** all sixty */ all: boolean }
 /** A run on the far side has ended in room `reached`. Pays the marks that are new. */
 export function farWin(n: number, reached: number, cleared: boolean): FarWon | null {
   const b = box(); if (n < 1 || n > b.a * PER_SYSTEM) return null; const was = b.m[n - 1], now = Math.max(was, cleared ? 2 : reached >= FAR_ROOM ? 1 : 0); if (now === was) return null;
-  const s = S(), won: FarWon = { dust: 0, laurels: 0, glass: 0, marks: now, star: false, all: false };
+  const s = S(), won: FarWon = { dust: 0, laurels: 0, glass: 0, marks: now, star: false, shards: 0, shardDust: 0, all: false };
   for (let k = was; k < now; k++) { const p = farPay(n, k); won.dust += p.dust; won.laurels += p.laurels; won.glass += p.glass; }
   b.m[n - 1] = now; s.dust = (s.dust ?? 0) + won.dust; s.laurels = (s.laurels ?? 0) + won.laurels; s.glass = (s.glass ?? 0) + won.glass;
-  if (starMarks(starOf(n)) === 2 * PER_SYSTEM) { won.star = true; giveShards(STAR_PRIZE.shards, true); s.chests += STAR_PRIZE.gear; s.gearCh = (s.gearCh ?? 0) + STAR_PRIZE.gear; }
+  if (starMarks(starOf(n)) === 2 * PER_SYSTEM) { won.star = true; const g = giveShards(STAR_PRIZE.shards, true); won.shards = g.shards; won.shardDust = g.dust; s.chests += STAR_PRIZE.gear; s.gearCh = (s.gearCh ?? 0) + STAR_PRIZE.gear; }
   if (farMarks() === 2 * LAST_WORLD) { won.all = true; s.hchest = (s.hchest ?? 0) + 1; }
   track('far_mark', { world: n, marks: now, all: farMarks() }); return won;
 }
