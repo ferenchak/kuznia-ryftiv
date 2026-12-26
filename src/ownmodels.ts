@@ -6,6 +6,8 @@ export interface OwnModel {
   weapon: string;
   /** how much bigger the weapon is held in a run, seen from above (the class weapons have RUN_SIZE for that) */
   run: number;
+  /** the strike's time in seconds, that of the hero's own class, when HERO_WEAPON (data.ts) lends them another motion */
+  strike?: number;
   /** how far the weapon is lowered while it aims, in arm lengths: a big bow would cover the face */
   low?: number;
   /** more light in a run, for the darkest armour (1 is the usual) */
@@ -20,7 +22,14 @@ export const OWN: Record<string, OwnModel> = {
   bor: { weapon: 'bor-hammer', run: 1.05 },
   wren: { weapon: 'wren-crossbow', run: 1.05, low: 0.3, lift: 1.25 },
   vixen: { weapon: 'vixen-harpoon', run: 1.0 },
-  kael: { weapon: 'kael-hammer', run: 1.1, back: { file: 'kael-gate', height: 1.05, y: 0, z: -0.34, tilt: 0.12 } },
+  kael: { weapon: 'kael-hammer', run: 1.1, strike: 0.17, back: { file: 'kael-gate', height: 1.05, y: 0, z: -0.34, tilt: 0.12 } },
+  lira: { weapon: 'lira-hammer', run: 1.15, strike: 0.12, lift: 1.35 },
+  tor: { weapon: 'tor-hammer', run: 1.1, strike: 0.17 },
+  olena: { weapon: 'olena-rod', run: 1.3 },
+  pylyp: { weapon: 'pylyp-hook', run: 1.15, strike: 0.1 },
+  nyx: { weapon: 'nyx-staff', run: 1.2, eyes: { y: 0.07, z: 0.13, x: 0.035, r: 0.014, color: 0x7ff6ff } },
 };
 /** Raise it when a file in public/models changes: the browsers keep them for long. */
 export const OWN_V = 1;
+/** v78: the hero stands a little larger than the room's scale, so the eye finds him; what can hit him has not grown. */
+export const HERO_K = 1.15;

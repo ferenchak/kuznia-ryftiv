@@ -350,7 +350,7 @@ function arrowOf(M: Mats) {
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] }
-const GLB_V = 5;
+const GLB_V = 6;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -482,6 +482,9 @@ const CHEER: Record<WeaponKind, Pose> = Object.fromEntries((Object.keys(CARRY) a
   sup: 0, wo: k === 'pistols' ? 1 : CARRY[k].wo, o: k === 'pistols' ? [0.15, -0.4, 0.85] as C : CARRY[k].o, d2: k === 'pistols' ? [0.15, -0.1, 1] as C : CARRY[k].d2, mp: [0, 1, -0.4] as C,
 }])) as Record<WeaponKind, Pose>;
 
+/** The heroes' own weapons are long: raised outward, so that the whole weapon stays in the picture and clear of the face. */
+const OWN_CHEER: Pick<Pose, 'm' | 'd'> = { m: [0.15, 0.8, 0.3], d: [0.15, 0.8, 0.62] };
+
 /** The attack pose at t seconds into the swing (t past the end: the held aim or guard). */
 function attackPose(k: WeaponKind, t: number): Pose {
   const S = WEAPON_STRIKE[k];
@@ -581,7 +584,7 @@ const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 /** v17 round 3: how much larger each weapon is drawn in the run (opts.run), on top of SIZE: Archero-style oversized props,
  *  so every class's weapon reads at a phone's distance (about 28 CSS px or more at 390 px). The card stages keep SIZE. */
 const RUN_SIZE: Record<string, number> = { crossbow: 0.88, rifle: 1.6, pistol: 1.75, hammer: 1.45, blade: 1.55, shield: 1.3, staff: 1.4, injector: 1.5, bow: 1.3 };
-export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v44: leave what the class model carries on its back (herolook.ts) */ keepBack?: boolean; /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
+export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
   /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number; /** v55: the arena's look (url wl=) */ look?: boolean; /** v77: the hero's own weapon file (ownmodels.ts) */ own?: OwnModel } = {}): Armed | null {
   const kind = opts.wcls ? CLASS_WEAPON[opts.wcls] : cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
   const bones: THREE.Object3D[] = []; model.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o); });
@@ -594,7 +597,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   if (opts.debug) console.info('[weapons3d]', cls, kind, 'bones:', bones.map(b => b.name).join(', '));
   if (!B.rArm || !B.rFore || !B.rHand || !B.lArm || !B.lFore || !B.lHand) return null;
   refs++;
-  if (cls && !opts.keepBack) stow(model, root, cls);
+  if (cls && !opts.own) stow(model, root, cls);
   const reduced = opts.reduced ?? (() => false);
 
   // The weapons, children of the model root; their transforms are written in world space each frame from the hand.
@@ -665,7 +668,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   if (second) take(second, kind === 'blade' ? 'shield' : glbName);
 
   let t = 99, wA = 0, hold = 0, cheerOn = false, wC = 0, twist = 0;
-  const S = WEAPON_STRIKE[kind], shots = [S, ...WEAPON_FOLLOW[kind].map(x => S + x)];
+  const S = WEAPON_STRIKE[kind], strike = opts.own?.strike ?? S, shots = [S, ...WEAPON_FOLLOW[kind].map(x => S + x)];
   const v = { sm: V(), F: V(), R: V(), a: V(), b: V(), c: V(), d: V(), e: V(), n: V(), p: V(), q: V(), w: V() };
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qI = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), sc = V();
   let L = 1;
@@ -704,14 +707,14 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const d1 = V(), u1 = V(), tgt = V(), pole = V(), sp = V();
 
   return {
-    kind, strikeAt: S, ready,
+    kind, strikeAt: strike, ready,
     attack() { t = 0; hold = 1.15; },
     cheer(on) { cheerOn = on; },
     aiming: () => hold > 0,
     update(dt, aimYaw) {
       const red = reduced();
       // Reduced motion: no wind-up (the strike comes at 0.06 s, as the game times it), no recoil or flash.
-      t += red && t < S ? dt * S / 0.06 : dt; hold -= dt;
+      t += t < S ? dt * S / (red ? 0.06 : strike) : dt * Math.max(1, Math.min(1.5, S / strike)); hold -= dt; // v78: a borrowed motion strikes in the time of the hero's own class
       wA += ((hold > 0 ? 1 : 0) - wA) * Math.min(1, dt / (hold > 0 ? 0.035 : 0.09));
       wC += ((cheerOn && hold <= 0 ? 1 : 0) - wC) * Math.min(1, dt / 0.12);
       root.updateWorldMatrix(true, true);
@@ -722,7 +725,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       want = Math.max(-1.3, Math.min(1.3, want)) * wA;
       twist += (want - twist) * Math.min(1, dt * 18);
       let pose = mix(CARRY[kind], t < 2 ? attackPose(kind, t) : AIM[kind], wA);
-      if (wC > 0) pose = mix(pose, CHEER[kind], wC);
+      if (wC > 0) pose = mix(pose, opts.own && kind !== 'bow' ? { ...CHEER[kind], ...OWN_CHEER } : CHEER[kind], wC);
       // Recoil lives in the attack pose; with reduced motion the guns hold the plain aim instead.
       if (red && (kind === 'rifle' || kind === 'crossbow' || kind === 'pistols' || kind === 'injector')) { const a = mix(CARRY[kind], AIM[kind], wA); pose = { ...pose, m: a.m, d: a.d, o: a.o, d2: a.d2 }; }
       const spin = twist + pose.st, spines = [B.sp0, B.sp1, B.sp2].filter(Boolean) as THREE.Object3D[];

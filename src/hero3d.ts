@@ -2,7 +2,7 @@
 // in the 3D room; heroRig() wraps it in a small offscreen view for the 2D fallback. Run, idle and attack clips cross-fade.
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { hidFromUrl, lookOf } from './herolook';
+import { hidFromUrl } from './herolook';
 import { OWN } from './ownmodels';
 import { bodyBox, dress, hueFromUrl, load, normalise, recolour, soon } from './model3d';
 import { PAL } from './scene3d';
@@ -11,6 +11,7 @@ import { armHero, classFromUrl, tierFromUrl, tierRing, weaponFromUrl, armFromUrl
 export interface HeroRig { canvas: HTMLCanvasElement; step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number, aimYaw?: number): void; hit(): void; cheer(): void; dispose(): void; strikeAt: number }
 /** The rigged hero without a renderer, for a scene of its own (room3d.ts) or the offscreen view below. */
 export interface HeroActor {
+  /** settles when the hero's own weapon is in the hands */ ready: Promise<unknown>;
   root: THREE.Group; model: THREE.Object3D;
   /** speed: ground speed in root units per second (after normalise). With it the run/walk clip plays at the rate its
    *  feet move, so they don't slide; without it the stick push (pace) sets the rate. Returns true on a footfall.
@@ -63,7 +64,7 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
   // (a generic library swing, often an empty-handed wave) is not played: the arms draw, aim and fire procedurally.
   // The hero's tier (the url's t=) shows in the weapon's metal and runes, and as a ring on the floor (not on the body).
   const tier = tierFromUrl(url);
-  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { wcls: weaponFromUrl(url), reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, arm: armFromUrl(url), look: lookFromUrl(url), keepBack: lookOf(hid)?.keepBack, own: OWN[hid ?? ''], run: opts.run });
+  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { wcls: weaponFromUrl(url), reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, arm: armFromUrl(url), look: lookFromUrl(url), own: OWN[hid ?? ''], run: opts.run });
   await soon(armed?.ready); // v77
   // The ring lies on the floor in root units (the pivot is scaled by normalise), a little wider than the body's footprint.
   const ring = tierRing(tier, () => reduced.matches);
@@ -131,7 +132,7 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
   const J = { x: 0, z: 0, vx: 0, vz: 0, t: 0 }, tiltQ = new THREE.Quaternion(), tiltA = new THREE.Vector3(); let fallAt = 0; const y0 = pivot.position.y;
   let yawNow = 0, atkT = 0, winT = 0, lean = 0, gaitNow: THREE.AnimationAction | null = null, lastFrac = 0;
   return {
-    root: pivot, model, strikeAt,
+    root: pivot, model, strikeAt, ready: Promise.resolve(armed?.ready),
     hand(out, i = 0) { if (armed) return armed.muzzle(out, i); const h = weaponHand ?? pivot; h.updateWorldMatrix(true, false); return h.getWorldPosition(out); },
     step(dt, moving, yaw, attack, pace = 1, speed, aimYaw) {
       // Gait: with a measured ground speed, walk below ~1.15x the walk clip's own speed and run above (with a margin so it

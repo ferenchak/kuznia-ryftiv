@@ -142,7 +142,7 @@ export const COMMON_HERO: Record<HeroClass, string> = { smith: 'bor', hacker: 'l
  *  is their own head and gear (v44, herolook.ts); before that each had a hue of their own. */
 export const HERO_HUE: Record<string, number> = { halyna: 12 };
 export const HERO_BODY: Record<string, HeroClass> = { nyx: 'oracle', zoryana: 'hunter', myron: 'hunter' };
-export const HERO_WEAPON: Record<string, HeroClass> = { nyx: 'oracle', kael: 'smith', bohdan: 'smith', stepan: 'smith' };
+export const HERO_WEAPON: Record<string, HeroClass> = { nyx: 'oracle', kael: 'smith', lira: 'oracle', tor: 'smith', pylyp: 'medic', bohdan: 'smith', stepan: 'smith' };
 
 
 // ---------- story ----------
