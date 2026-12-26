@@ -16,7 +16,7 @@ type Bone = 'Head' | 'Spine' | 'LeftShoulder' | 'RightShoulder' | 'Hips' | 'Spin
 /** One piece: geometry, material, bone, and where its centre stands from the bone (x to the hero's left, y up, z forward). */
 type Piece = [THREE.BufferGeometry, Mat, Bone, number, number, number, number?, number?, number?, number?];
 interface HeadPart { from: HeroClass; k?: number; y?: number; z?: number; tint?: number; /** hair colour: dark, saturated pixels only */ hair?: number; cut?: (x: number, y: number, z: number) => boolean }
-export interface Look { /** null keeps the body's own head */ head?: HeadPart[]; props?: () => Piece[]; hair?: number; cloth?: number; crystal?: number; /** keep what the class model carries on its back */ keepBack?: boolean; }
+export interface Look { /** null keeps the body's own head */ head?: HeadPart[]; props?: () => Piece[]; hair?: number; cloth?: number; crystal?: number; }
 
 // ---------- shapes ----------
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
@@ -75,8 +75,6 @@ const man = (k = 1): HeadPart => ({ from: 'scout', k, cut: (_x, y, z) => y > 0.2
 const helm = (tint?: number, k = 1): HeadPart => ({ from: 'hunter', tint, k });
 
 export const LOOKS: Record<string, Look> = {
-  lira: {}, olena: {}, pylyp: {},
-  tor: { keepBack: true },
   hnat: { head: [man()], hair: 0x15100d, props: () => [[hairCap(0.055, 7), 'hair', 'Head', 0, 0, 0], ...gorget()] },
   danka: { head: [woman(0x7d3148)] },
   bohdan: { head: [helm(0xd8c6a0)], props: () => [...candle('LeftShoulder', 0.2, 0.22, -0.02), ...candle('RightShoulder', -0.2, 0.22, -0.02),
@@ -84,7 +82,6 @@ export const LOOKS: Record<string, Look> = {
   ruzha: { head: [woman(0xa5552c, 0.94)], cloth: 0x5e3b1f, props: () => wrap() },
   sava: { props: () => [[ball(0.23, 1.15, 1, 0.75), 'leather', 'Spine', 0, 0.02, -0.36], [cyl(0.07, 0.07, 0.52, 12).rotateZ(Math.PI / 2), 'cloth', 'Spine', 0, 0.25, -0.34], ...drone(0.42, 0.62, -0.1, 'gold')], cloth: 0x7a6a4c },
   mia: { head: [woman(0x9a4a2c)], props: () => [[box(0.2, 0.3, 0.14), 'dark', 'Spine', 0.2, 0.28, -0.32], ...([[0.2, 0.62, 0.42], [0.11, 0.5, 0.24], [0.29, 0.5, 0.24]] as const).flatMap(([x, y, h]): Piece[] => [[cone(0.05, h, 4), 'brass', 'Spine', x, y + h / 2 - 0.1, -0.32], [box(0.055, 0.2, 0.055), 'steel', 'Spine', x, y - 0.18, -0.32], [ball(0.016), 'cyan', 'Spine', x, y + h - 0.09, -0.32]])] },
-  nyx: { props: () => [...eyes(0.16, 0.12), [ball(0.024, 0.8, 1.3, 0.6, 10), 'cyan', 'Head', 0, 0.235, 0.13]] },
   ostap: { head: [helm(0xd9b98a)], props: () => [] },
   marta: { head: [], props: () => [[dome(0.24, 0.55), 'steel', 'Head', 0, 0.24, 0], [cyl(0.235, 0.215, 0.26, 20), 'steel', 'Head', 0, 0.11, 0], [cyl(0.24, 0.225, 0.22, 20, true), 'green', 'Head', 0, 0.12, 0.012], [ring(0.235, 0.018).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.245, 0.004], [ring(0.225, 0.02).rotateX(Math.PI / 2), 'brass', 'Head', 0, -0.01, 0.004], [box(0.018, 0.24, 0.02), 'brass', 'Head', -0.09, 0.12, 0.225], [box(0.018, 0.24, 0.02), 'brass', 'Head', 0.09, 0.12, 0.225]] },
   vira: { head: [woman(0x6a3b4d)], props: () => [...eyes(0.165, 0.215, 'violet', 0.077, 0.03), [cyl(0.09, 0.09, 0.22, 14).rotateZ(Math.PI / 2), 'steel', 'Spine', 0.18, 0.3, -0.3], [ring(0.09, 0.015).rotateY(Math.PI / 2), 'brass', 'Spine', 0.29, 0.3, -0.3], [ball(0.05), 'violet', 'Spine', 0.29, 0.3, -0.3]] },
@@ -264,4 +261,3 @@ export async function dressHero(model: THREE.Object3D, root: THREE.Group, hid: s
   }
   for (const { bone, mat, geos } of groups.values()) { const g = mergeGeometries(geos); if (!g) continue; const m = new THREE.Mesh(g, matOf(mat, L)); m.userData.prop = bone.name !== 'Head'; m.userData.ownGeo = true; hang(m, bone, new THREE.Matrix4()); }
 }
-export const lookOf = (hid: string | null): Look | undefined => hid ? LOOKS[hid] : undefined;

@@ -14,7 +14,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { OWN } from './ownmodels';
-import { dressHero, hidFromUrl, lookOf } from './herolook';
+import { dressHero, hidFromUrl } from './herolook';
 import { armFromUrl, lookFromUrl, armHero, classFromUrl, tierFromUrl, weaponFromUrl, RING_COL, type Armed } from './weapons3d';
 
 export interface StageOptions {
@@ -138,6 +138,16 @@ export function bodyBox(model: THREE.Object3D, space: THREE.Object3D, skip?: (o:
   return box;
 }
 
+/** v78: a hero's own model on the card. The stage's lights are set for the darker class bodies: here they bleached the
+ *  painted steel and the hair, so the colours go deeper and the sheen of the plate lies on them more thinly. */
+function cardLook(root: THREE.Object3D) {
+  root.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (!m?.userData?.own || !m.isMeshStandardMaterial || m.userData.card) return;
+    const k = (o as THREE.SkinnedMesh).isSkinnedMesh ? '.5' : '.85'; m.userData.card = true; // a flat hammer face throws the whole key light back
+    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>\n\tdiffuseColor.rgb = pow(max(vec3(0.0), mix(vec3(dot(diffuseColor.rgb, vec3(.333))), diffuseColor.rgb, 1.12)), vec3(1.25)) * ${(1.05 * Math.min(1.25, m.userData.lift ?? 1)).toFixed(2)};`)
+      .replace('#include <opaque_fragment>', `outgoingLight -= totalSpecular * ${k};\n#include <opaque_fragment>`); };
+    m.customProgramCacheKey = () => 'own-card' + k + (m.userData.lift ?? 1); m.needsUpdate = true; });
+}
 /** Render the GLB at `url` into `host`. Falls back silently (host keeps its 2D art) if WebGL or the file fails. */
 export async function mountModel(host: HTMLElement, url: string, opt: StageOptions = {}): Promise<Stage | null> {
   const { size = 2, spin = 0.5, drag = true, clip, tilt = 0.18, zoom = 1, bright = false, weapon } = opt;
@@ -191,8 +201,9 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   // v17: every hero of a class shares its model; the tier shows in the weapon's metal and runes and (round 3) as a ring
   // and rim light on the stage, never as a tint over the body.
   const tier = tierFromUrl(url);
-  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier, arm: armFromUrl(url), look: lookFromUrl(url), wcls: weapon ? undefined : weaponFromUrl(url), keepBack: lookOf(hid)?.keepBack, own: OWN[hid ?? ''] });
+  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier, arm: armFromUrl(url), look: lookFromUrl(url), wcls: weapon ? undefined : weaponFromUrl(url), own: OWN[hid ?? ''] });
   await soon(armed?.ready); // v77: a hero's own weapon counts in the frame
+  if (hid && OWN[hid]) { cardLook(pivot); armed?.ready.then(() => cardLook(pivot)).catch(() => { /* it fights with the class weapon */ }); }
   // Frame from the bounding sphere of the normalised model; or (fill) from the body as drawn, after armHero has stowed
   // the slung weapon (its triangles no longer count), posed in the first frame of the stage's clip.
   if (mixer && chosen) { const a = mixer.clipAction(chosen); a.play(); mixer.update(0); a.stop(); }
@@ -200,6 +211,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   // The held weapon may rise above the head (the oracle's staff, the smith's hammer): its top stays in the frame too.
   let top = body ? body.max.y : 0;
   if (body && armed) { armed.update(0); const wb = new THREE.Box3(); for (const c of pivot.children) if (c !== model) wb.expandByObject(c); if (!wb.isEmpty()) top = Math.max(top, wb.max.y / pivot.scale.x); } // wb is in world units, the body box in the pivot's
+  if (body && hid && OWN[hid]) top = Math.max(top, body.min.y + (body.max.y - body.min.y) * 1.3); // v78: room for a raised weapon, and one size on the card for all of them
   const sphere = (body && !body.isEmpty() ? body.clone().applyMatrix4(pivot.matrixWorld) : new THREE.Box3().setFromObject(pivot)).getBoundingSphere(new THREE.Sphere());
   // The showcase floor: a dark stone disc with a soft contact shadow, the tier ring on it and a rim light in the tier colour.
   const extra: { dispose(): void }[] = [];

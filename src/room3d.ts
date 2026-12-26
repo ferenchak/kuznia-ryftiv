@@ -14,7 +14,7 @@ import { heroActor, type HeroActor } from './hero3d';
 import { bodyBox } from './model3d';
 import { load as loadGlb, normalise } from './model3d';
 import { hidFromUrl } from './herolook';
-import { OWN, OWN_V } from './ownmodels';
+import { HERO_K, OWN, OWN_V } from './ownmodels';
 import { warmWeapon } from './weapons3d';
 import { roomLife } from './roomlife';
 import { hallPics, photoHall, warmHall, RUNE_GLSL, type HallName, type HallPics } from './hall48';
@@ -133,7 +133,7 @@ export const gpuReady = () => lostCanvas === null;
 
 /** v77: the light on a hero with a model of their own. Its dark plate and strong colours come from its painted texture, so
  *  they are only lifted off the dark floor, never turned to bronze. */
-const ownGrade = (m: THREE.Material) => 'hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.3)); hc = pow(hc, vec3(1.12)) * ' + (1.75 * (m.userData.lift ?? 1)).toFixed(2) + ';';
+const ownGrade = (m: THREE.Material) => 'hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.5)); hc = pow(hc, vec3(1.2)) * ' + (2.35 * (m.userData.lift ?? 1)).toFixed(2) + ';';
 /** Asks for the room's files and the hero's model early, so a run opens on the finished hall. */
 export function warmRoom(hall: HallName, hero?: string) { const own = OWN[hero && hidFromUrl(hero) || '']; return Promise.allSettled([warmHall(hall), hero ? loadGlb(hero) : null, warmWeapon(own?.weapon), own?.back ? loadGlb(`/models/weapons/${own.back.file}.glb?v=${OWN_V}`) : null]); }
 export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
@@ -615,13 +615,13 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // Height of the hero's body in game px. v17: the body alone is measured now (the held weapon used to count, which
   // shrank heroes with tall weapons to ~7% of a phone screen); 140 with the closer phone camera puts the hero at about
   // an eighth of the screen's height, as in the genre, about one common foe and a half tall.
-  const HERO_PX = 124 * 0.5; // v26: BODY (rift.ts), the room reads with volume // v18: a touch smaller, so the hero and bow leave room around the dash button on phones
+  const HERO_PX = 124 * 0.5 * HERO_K; // v26: BODY (rift.ts), the room reads with volume // v18: a touch smaller, so the hero and bow leave room around the dash button on phones
   let actor: HeroActor | null = null;
   const heroHold = new THREE.Group(); scene.add(heroHold);
   const heroEmissive: { m: THREE.MeshStandardMaterial; e: THREE.Color }[] = [];
   // v18: the hero's own light rig, so dark armour reads on any floor: a cool fill from the camera side and a warm ember
   // rim from behind, both short-range and following the hero (they also lift the floor right around the hero a little).
-  const heroFill = new THREE.PointLight(0xfff1dc, 2.4, 2.6, 2), heroRim = new THREE.PointLight(0xffd27a, 3.2, 2.4, 2); // p10 r3: the hero is the brightest figure
+  const heroFill = new THREE.PointLight(0xffe6c0, 3.4, 2.6, 2), heroRim = new THREE.PointLight(0xffd27a, 3.2, 2.4, 2); // p10 r3: the hero is the brightest figure
   scene.add(heroFill, heroRim);
   if (heroP) actor = await Promise.race([heroP, wait(8000)]);
   /** Dresses a rigged hero for the run: its size on screen, the x-ray silhouette and the warm rim. */
@@ -637,8 +637,8 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, toneMapped: false });
     mats.push(xray);
     const skinned: THREE.SkinnedMesh[] = []; actor.root.traverse(c => { const s = c as THREE.SkinnedMesh; if (s.isSkinnedMesh || (c as THREE.Mesh).isMesh) skinned.push(s); });
-    for (const s of skinned) {
-      if (s.userData.fx) continue; // a weapon's muzzle flash: no shadow, no x-ray
+    const light = (s: THREE.SkinnedMesh) => {
+      if (s.userData.fx) return; // a weapon's muzzle flash: no shadow, no x-ray
       s.castShadow = true; s.receiveShadow = false; s.frustumCulled = false; s.renderOrder = 6;
       for (const m of ([] as THREE.Material[]).concat(s.material)) { const sm2 = m as THREE.MeshStandardMaterial; if (sm2.isMeshStandardMaterial && !glow.some(q => q.m === sm2)) { glow.push({ m: sm2, e: sm2.emissive.clone() }); sm2.envMapIntensity = 0.55;
         // the pair's weapons share the kit's materials: each is patched once
@@ -646,10 +646,14 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
         if (sm2.userData.own) sm2.userData.hit = { value: 0 }; // the painted glow map would hide a flash of the plain emissive colour
         // p10 r10: a warm fresnel rim, so the hero's silhouette catches light on the stone deck
         const prev = sm2.onBeforeCompile.bind(sm2), prevKey = sm2.customProgramCacheKey.bind(sm2);
-        sm2.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n\troughnessFactor = max(roughnessFactor, .55); metalnessFactor *= .45; /* worn plate, not a mirror: a mirror takes the floor\'s grey and reads as glass */').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tfloat hf = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); vec3 hc = diffuseColor.rgb; hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.25)); ' + (sm2.userData.own ? ownGrade(sm2) : `hc = pow(hc, vec3(1.4)) * 2.1; float hg = dot(hc, vec3(.333)), hs = max(hc.r, max(hc.g, hc.b)) - min(hc.r, min(hc.g, hc.b)); hc = mix(hc, vec3(1.16, 0.98, 0.74) * hg, 0.45 * (1.0 - smoothstep(0.03, 0.2, hs))); `) + 'diffuseColor.rgb = hc; /* v40: bare steel takes the bronze of the painted heroes, coloured parts keep their colour */ totalEmissiveRadiance += hc * 0.2 + vec3(0.55, 0.85, 1.0) * 0.42 * pow(hf, 3.0) * smoothstep(-.1, .7, normal.y);' + (sm2.userData.own ? ' totalEmissiveRadiance += vec3(.16, .06, .01) * uHit;' : ''));
+        sm2.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n\troughnessFactor = max(roughnessFactor, .55); metalnessFactor *= .45; /* worn plate, not a mirror: a mirror takes the floor\'s grey and reads as glass */').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tfloat hf = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); vec3 hc = diffuseColor.rgb; hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.25)); ' + (sm2.userData.own ? ownGrade(sm2) : `hc = pow(hc, vec3(1.4)) * 2.1; float hg = dot(hc, vec3(.333)), hs = max(hc.r, max(hc.g, hc.b)) - min(hc.r, min(hc.g, hc.b)); hc = mix(hc, vec3(1.16, 0.98, 0.74) * hg, 0.45 * (1.0 - smoothstep(0.03, 0.2, hs))) * 1.15; `) + 'diffuseColor.rgb = hc; /* v40: bare steel takes the bronze of the painted heroes, coloured parts keep their colour */ totalEmissiveRadiance += hc * 0.3 + vec3(1.0, 0.8, 0.46) * 0.5 * pow(hf, 3.5) * smoothstep(-.1, .7, normal.y); /* v78: a warm, thin edge; the wide blue one lay on the colours like fog */' + (sm2.userData.own ? ' totalEmissiveRadiance += vec3(.16, .06, .01) * uHit;' : '')).replace('#include <opaque_fragment>', 'outgoingLight -= totalSpecular * .88;\n#include <opaque_fragment>');
           if (sm2.userData.own) { sh.uniforms.uHit = sm2.userData.hit; sh.fragmentShader = 'uniform float uHit;\n' + sh.fragmentShader; } };
-        sm2.customProgramCacheKey = () => prevKey() + (sm2.userData.own ? '|hero-own' + (sm2.userData.lift ?? 1) : '|hero-rim'); sm2.needsUpdate = true; } }
-      if (!s.isSkinnedMesh) continue;
+        sm2.customProgramCacheKey = () => prevKey() + (sm2.userData.own ? '|hero-own78' + (sm2.userData.lift ?? 1) : '|hero-rim78'); sm2.needsUpdate = true; } }
+    };
+    skinned.forEach(light);
+    actor.ready.then(() => actor.root.traverse(c => { const m = c as THREE.SkinnedMesh; if (m.isMesh && !m.isSkinnedMesh) light(m); })).catch(() => { /* the class weapon stays */ }); // a weapon that came late
+    for (const s of skinned) {
+      if (s.userData.fx || !s.isSkinnedMesh) continue;
       for (const [mat, order] of [[xray, 5]] as [THREE.Material, number][]) {
         const c = new THREE.SkinnedMesh(s.geometry, mat); c.bind(s.skeleton, s.bindMatrix); c.bindMode = s.bindMode;
         c.position.copy(s.position); c.quaternion.copy(s.quaternion); c.scale.copy(s.scale); c.renderOrder = order; c.frustumCulled = false; s.parent!.add(c);

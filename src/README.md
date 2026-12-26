@@ -244,3 +244,11 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - The strike stays procedural (`weapons3d.ts`). Own weapons keep their painted colours: the tier shows in the floor ring and, with an equipped weapon, in the ornaments. In the run `OWN_GRADE` (`room3d.ts`) lights them.
 - The hero's card has the button "View in 3D" again, only for heroes in `OWN`.
 - `.rz` of the bar was also the class of "The road to ..." in the hero's card and squashed it to 48 px since v56: the bar's rules now say `button.rz`.
+
+## v78: five more own models, and colour without the haze
+- Lira Null, TR-6, Ilunae Bandage, Pikkin Lamp and Nyra Threefold joined `OWN`. Lira's great hammer is held like a staff (`HERO_WEAPON` says oracle), so the beam leaves its head; TR-6 swings like a smith; Pikkin aims his hook like the medic's injector. `strike` in `OWN` keeps the strike at the time of the hero's own class, so a borrowed motion changes no fight number.
+- In a run every hero looked half see-through: the plate's sheen under a steep camera, plus a wide blue edge light, lay on the colours like fog. `room3d.ts` now takes most of the specular light off heroes and gives them a thin warm edge; foes get an edge in the colour of their own runes (`foes3d.ts`) instead of a grey one.
+- On the hero's card `cardLook` (`model3d.ts`) does the same for own models only, with deeper colours: the card's lights were set for the darker class bodies.
+- Heroes are drawn 15% larger in a run (`HERO_K`, `ownmodels.ts`); what can hit them has not grown. A weapon that loads late gets the run's light when it comes (`HeroActor.ready`).
+- On the card all own models stand at one size with room above for a raised weapon; in the cheer it is raised outward (`OWN_CHEER`), clear of the face.
+- `glow.mjs` also has `emerald()`: a plain lime glass from Meshy becomes liquid with bubbles.

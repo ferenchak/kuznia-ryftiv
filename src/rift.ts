@@ -3,6 +3,7 @@
 import { cardHTML, chosen, focusOffer, powerPic, spin, warmPicks } from './picks54';
 import { crispLayer, sharpness } from './crisp';
 import type { Power } from './data';
+import { HERO_K } from './ownmodels';
 import { powerFx, castLook, zoneLook, rivalText, lookOf, ROSE, type Put } from './powerfx';
 import { guardFx } from './guardfx';
 import { word } from './wordcache';
@@ -462,7 +463,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     let bankGold = 0, oreRooms = 0, clearT = 9, treasure = false, chestOpen = false, tickAt = 0, introT = 0, cardT = 0, landed = true;
     let snap = { ore: 0, hearts: 0, gkeys: 0, oreRooms: 0 };
     const lastKill = { x: 0, y: 0 };
-    const heroH = () => (rig || r3?.hasModel ? 148 : 118) * BODY;
+    const heroH = () => (rig || r3?.hasModel ? 148 * HERO_K : 118) * BODY;
     const DOOR = { x: WW / 2, y: 40, w: 150 };
     const ROOM_TOP = 150; // the foot of the far wall: the deck starts here
     const SPOT = { x: WW / 2, y: WH * 0.45 }; // where the forge spirit, the broker and the treasure chest stand
