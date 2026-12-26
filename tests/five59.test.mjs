@@ -42,10 +42,10 @@ test('hired and listed heroes never stand in the squad, and one who is gone leav
   reset(3); S.heroes[2].hire = { until: Date.now() + 1e6 }; assert.deepEqual(ids(), ['h1', 'h0']); assert.equal(place('h2', 1), false);
   S.heroes = S.heroes.filter(h => h.id !== 'h1'); assert.deepEqual(ids(), ['h0']);
 });
-test('a barracks takes gold, dust and ore of that rarity or better, and stops at ten', () => {
+test('a barracks takes gold, dust and ore of that rarity or better, and stops at fifteen, and at the level of the Hall before that', () => {
   reset(1); const h = S.heroes[0]; S.gold = 40; S.dust = 28; S.mats = {}; assert.equal(raiseGuard(h), true); assert.equal(guardLevel(h), 0); assert.equal(guardCheck(h).why, 'busy'); done(h); assert.equal(guardLevel(h), 1); assert.equal(S.gold, 0); assert.equal(raiseGuard(h), false);
   S.gold = 1e6; S.dust = 1e6; const [r, n] = guardCheck(h).cost.ore; assert.equal(guardCheck(h).why, 'ore'); S.mats = { [`iron:${r}`]: n - 1, 'iron:3': 1 }; assert.equal(raiseGuard(h), true); assert.deepEqual(S.mats, {}); const half = guardBack(h); assert.equal(half.gold, 100); done(h); assert.deepEqual(guardBack(h), half);
-  S.mats = { 'iron:3': 1e5 }; for (let i = 0; i < 20; i++) { raiseGuard(h); done(h); } assert.equal(guardLevel(h), 10); assert.equal(guardCheck(h).why, 'max'); assert.equal(guardLevel({ guard: 'x' }), 0); assert.equal(guardLevel({ guard: 99 }), 10);
+  S.mats = { 'iron:3': 1e5 }; for (let i = 0; i < 20; i++) { raiseGuard(h); done(h); } assert.equal(guardLevel(h), 15); assert.equal(guardCheck(h).why, 'max'); assert.equal(guardLevel({ guard: 'x' }), 0); assert.equal(guardLevel({ guard: 99 }), 15); const bl = G.bl; G.bl = () => 9; h.guard = 9; delete h.drill; assert.equal(guardCheck(h).why, 'hall'); G.bl = bl;
 });
 test('a rival may lead a hero of the same name as yours, with another weapon, and nobody stands there twice', () => {
   const us = ['bor', 'pylyp', 'tor', 'olena', 'nyx'].map(hid => ({ hid, power: 50, guard: 1, mark: 0 })), mine = new Set(us.map(e => e.hid)); let met = 0;

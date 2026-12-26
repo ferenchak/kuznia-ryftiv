@@ -27,18 +27,27 @@ let fresh: { id: string; at: number } | null = null;
 
 /** v44: the gift only this Legend has. Empty for every other hero. */
 export const giftHTML = (hid?: string) => isLegend(hid) ? `<section class="gift44" style="--gc:${GIFTS[hid].col}" aria-label="Gift"><img src="/img/v44/lg-${hid}.webp?v=1" alt="" width="96" height="96"><div><h3>${GIFTS[hid].name}</h3><p>${GIFTS[hid].text}</p><small>A gift no other hero can learn</small></div></section>` : '';
+/** Seconds between two superpowers of this hero. */
+export const superEvery = (h: CHero) => { const sp = powerOf(h); return Math.round(Math.max(3, (sp.cd - h.rarity) / (sp.kind === 'shield' && !sp.t ? markMul(h.id ? markOf(h.lvl) : 0) : 1)) * 10) / 10; };
+/** v101: the one figure a skill is known by: how often the superpower comes, else the first share or time in its own words. */
+const FIGURE: Record<string, string> = { 'Fuller fan': '+50%', 'One more friend': '+1', 'Longer trail': '+2', 'Guarding hands': '+2', 'Rune ward': '9\u00a0s' };
+export const figureOf = (h: CHero, s: { name: string; text: string; kind: string }) => s.kind === 'super' ? `${superEvery(h)}\u00a0s` : FIGURE[s.name] ?? (/[+-]?\d+(?:\.\d+)?%/.exec(s.text) ?? /\+?\d+(?:\.\d+)?(?:\u00a0s)?/.exec(s.text))?.[0] ?? (/^One /.test(s.text) ? '+1' : '');
+/** Which of the six is told in full: per hero, the superpower first. */
+let told: { hid: string; i: number } = { hid: '', i: 0 };
 export function skillLadder(h: CHero, tryIt = true) {
-  const sp = powerOf(h), open = openSkills(h.rarity), lit = fresh?.id === h.id && Date.now() - fresh.at < 1500;
-  return `${giftHTML(h.hid)}<section class="sk" aria-label="Skills"><div class="sk-h"><h3>Skills</h3><span>${isLegend(h.hid) ? `All ${SKILLS} open from the start` : h.id ? `${open} of ${SKILLS} open` : `${SKILLS} to open`}</span><button class="sk-why" data-rarity-why>What rarity gives</button></div>
-    <ol>${list(h).map((s, i) => { const on = s.at <= h.rarity, cd = Math.round(Math.max(3, (sp.cd - h.rarity) / (sp.kind === 'shield' && !sp.t ? markMul(h.id ? markOf(h.lvl) : 0) : 1)) * 10) / 10;
-      return `<li class="${on ? 'on' : 'off'} sk-${s.kind}${lit && s.at === h.rarity ? ' new' : ''}" style="--tc:${TIER_COLOR[s.at]}"><span class="sk-i" aria-hidden="true">${pic(s.pic)}</span>
-        <div><b>${s.name}</b><p>${s.text}${s.kind === 'super' ? ` <span>Every ${cd}\u00a0s.</span>` : ''}</p>${s.kind === 'super' ? `<p class="sk-ring"><b>In the arena</b>${arenaText(h.cls, h.hid, markOf(h.lvl))}</p>${h.id && markOf(h.lvl) ? `<p class="sk-mark">Levels have made it ${Math.round(MARK_STEP * 100) * markOf(h.lvl)}% stronger.</p>` : ''}` : ''}${on ? '' : `<small>${lock()}Opens at ${TIER[s.at]}</small>`}</div>
-        ${i === 0 && tryIt && h.id && !G.onExped(h.id) ? `<button class="btn sm sp-try" data-try="${h.id}">Try it</button>` : ''}</li>`; }).join('')}</ol></section>`;
+  const open = openSkills(h.rarity), lit = fresh?.id === h.id && Date.now() - fresh.at < 1500, key = `${h.id}:${h.hid}`, L = list(h); if (lit) told = { hid: key, i: L.findIndex(s => s.at === h.rarity) }; else if (told.hid !== key) told = { hid: key, i: 0 };
+  return `${giftHTML(h.hid)}<section class="sk sk101" aria-label="Skills"><div class="sk-h"><h3>Skills</h3><span>${isLegend(h.hid) ? `All ${SKILLS} open from the start` : h.id ? `${open} of ${SKILLS} open` : `${SKILLS} to open`}</span><button class="sk-why" data-rarity-why>What rarity gives</button></div>
+    <ol>${L.map((s, i) => { const on = s.at <= h.rarity; return `<li class="${on ? 'on' : 'off'} sk-${s.kind}${lit && s.at === h.rarity ? ' new' : ''}" style="--tc:${TIER_COLOR[s.at]}"><button type="button" data-sk="${i}" aria-pressed="${i === told.i}"><span class="sk-i" aria-hidden="true">${pic(s.pic)}</span><b>${figureOf(h, s)}</b><span>${s.name}</span>${on ? '' : `<span class="s1-lock" role="img" aria-label="Opens at ${TIER[s.at]}">${lock()}</span>`}</button></li>`; }).join('')}</ol>
+    ${L.map((s, i) => { const on = s.at <= h.rarity; return `<div class="s1-say" data-say="${i}" aria-live="polite" style="--tc:${TIER_COLOR[s.at]}" ${i === told.i ? '' : 'hidden'}><h4>${s.name}</h4><p>${s.text}</p>${s.kind === 'super' ? `<p class="s1-ring"><b>In the arena</b> ${arenaText(h.cls, h.hid, markOf(h.lvl))}</p>${h.id && markOf(h.lvl) ? `<p class="sk-mark">Levels have made it ${Math.round(MARK_STEP * 100) * markOf(h.lvl)}% stronger.</p>` : ''}` : ''}${on ? '' : `<small>${lock()}Opens at ${TIER[s.at]}</small>`}${i === 0 && tryIt && h.id && !G.onExped(h.id) ? `<button class="btn sm sp-try" data-try="${h.id}">Try it</button>` : ''}</div>`; }).join('')}</section>`;
+}
+/** A tap on a picture tells that skill; nothing else on the card moves. */
+export function bindSkills(m: ParentNode) {
+  m.querySelectorAll<HTMLButtonElement>('.sk101 [data-sk]').forEach(b => b.onclick = () => { told.i = Number(b.dataset.sk); sfx('tap'); m.querySelectorAll<HTMLElement>('.sk101 [data-sk]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); m.querySelectorAll<HTMLElement>('.sk101 [data-say]').forEach(x => { x.hidden = x.dataset.say !== b.dataset.sk; }); });
 }
 /** For the run sheet: the superpower in full, the other open skills by name. */
 export function skillLine(h: CHero) {
   const sp = powerOf(h), l = list(h), on = l.filter(s => s.at <= h.rarity && s.kind !== 'super' && s.kind !== 'trait'), next = l.find(s => s.at > h.rarity);
-  return `<div class="super"><span class="sp-ic pic" aria-hidden="true">${pic(l[0].pic)}</span><div><b>${sp.name}</b><p>${sp.text}</p><small><span>Every ${Math.max(3, sp.cd - h.rarity)}\u00a0s</span><span>${sp.passive}</span></small></div>
+  return `<div class="super"><span class="sp-ic pic" aria-hidden="true">${pic(l[0].pic)}</span><div><b>${sp.name}</b><p>${sp.text}</p><small><span>Every ${superEvery(h)}\u00a0s</span><span>${sp.passive}</span></small></div>
     ${on.length || isLegend(h.hid) ? `<ul class="sk-line">${isLegend(h.hid) ? `<li class="lg" style="--tc:${GIFTS[h.hid].col}"><img src="/img/v44/lg-${h.hid}.webp?v=1" alt="" width="44" height="44">${GIFTS[h.hid].name}</li>` : ''}${on.map(s => `<li style="--tc:${TIER_COLOR[s.at]}">${pic(s.pic)}${s.name}</li>`).join('')}</ul>` : next ? `<p class="sk-next">At ${TIER[next.at]} this hero also learns ${next.name}.</p>` : ''}</div>`;
 }
 
@@ -59,11 +68,11 @@ export const raiseReady = (h: CHero) => roadTo(h)?.ready ? { gain: gainOf(h) } :
 const n = (x: number) => x.toLocaleString('en');
 const step = (have: number, need: number, one: string, what: string) => { const ok = have >= need; return `<li class="${ok ? 'ok' : ''}"><span><b>${what}</b><em>${n(Math.min(have, need))} of ${n(need)}</em></span><i role="img" aria-label="${ok ? 'Done' : `${n(need - have)} ${one} to go`}"><s style="width:${Math.min(100, 100 * have / need)}%"></s></i></li>`; };
 export function raiseHTML(h: CHero) {
-  const q = roadTo(h); if (!q) return ''; const { to, c, r } = q, S = G.S, name = shortName(h.name), was = G.heroPower(h), learn = list(h).find(s => s.at === to)!, b = h.born?.t ?? (h as { old?: { t: Tier } }).old?.t ?? (h.src === 'start' ? 0 : to);
-  return `<section class="rz rz53" style="--tc:${TIER_COLOR[to]}" aria-label="The road to ${TIER[to]}"><h3>The road to ${TIER[to]}</h3>
+  const q = roadTo(h); if (!q) return ''; const { to, c, r } = q, S = G.S, name = shortName(h.name), was = G.heroPower(h), learn = list(h).find(s => s.at === to)!, part = Math.round(100 * Math.min(1, (r.halls / c.halls + r.days / c.days) / 2));
+  return `<section class="rz rz53 rz101" style="--tc:${TIER_COLOR[to]}" aria-label="The road to ${TIER[to]}"><h3>The road to ${TIER[to]}</h3>
+    <ol class="r1-path" aria-hidden="true">${TIER.map((_, i) => `<li class="${i <= h.rarity ? 'on' : ''}${i === h.rarity ? ' now' : ''}${i === to ? ' next' : ''}" style="--c:${TIER_COLOR[i]};--w:${i <= h.rarity ? 100 : i === to ? part : 0}%"><i></i></li>`).join('')}</ol>
     <p class="rz-w"><span>Power <b>${was}</b> to <b class="up">${was + gainOf(h)}</b></span><span>Learns <b>${learn.name}</b></span></p>
     <ul class="rz-road">${step(r.halls, c.halls, 'halls', 'Halls cleared')}${step(r.days, c.days, 'days', 'Days in the Rift')}</ul>
-    <p class="rz-n">${q.walked ? `${name} has walked it. No other hero is needed.` : r.halls >= c.halls ? 'A day counts once at least one hall is cleared.' : `${name} clears halls by going into the Rift. No other hero is used up.`}${h.road?.[0] ? ` Halls from before the count are reckoned from level: ${n(h.road[0])}.` : ''} ${b < to ? `Born ${TIER[b]}, and that never changes.` : ''}</p>
     <button class="btn ${q.ready ? 'primary' : ''}" data-act="raise" ${q.ready ? '' : 'disabled'}>${q.away ? 'Away now' : !q.walked ? 'The road is not walked yet' : q.pay ? `Raise ${name}` : S.gold < c.gold ? 'Not enough gold' : 'Not enough dust'} ${chips({ gold: c.gold, dust: c.dust }, { gold: S.gold, dust: S.dust ?? 0 })}</button></section>`;
 }
 /** Right under the level: what the next rarity brings. A tap goes down to the block that does it. */

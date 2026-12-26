@@ -45,15 +45,16 @@ export function rest(h: H): boolean {
 /** Whole sentences, one for each case, so they can be translated as they stand. */
 export function restLine(h: H) {
   const who = shortName(h.name), p = payOf(h), n = fullLeft(h);
-  if (p < 0.5) return `${who} is worn out: until tomorrow a run brings a tenth of the gold, dust and ore.`;
+  if (p < 0.5) return `${who} is worn out: a run brings a tenth today.`;
   if (!h.hire && !isMarshal(h.id)) return `${who} is not in the squad: a run brings half the gold, dust and ore.`;
-  return p < 1 ? `${who} is tired: the next run brings half the gold, dust and ore.` : n > 1 ? `${who} is fresh: two runs today pay in full.` : `${who} has one more run today that pays in full.`;
+  return p < 1 ? `${who} is tired: the next run brings half.` : n > 1 ? `${who} is fresh: two runs today pay in full.` : `${who} has one more run today that pays in full.`;
 }
 export const squadLine = () => { const n = squadFull(); return n > 1 ? `Your squad has ${n} runs with full pay left today.` : n === 1 ? 'Your squad has one run with full pay left today.' : `All your Marshals are tired. They are fresh in ${toFresh()}.`; };
 /** The line about one hero with the button that lets them rest. Whoever shows it binds it with bindRest(). */
 export function restBox(h: H) {
   const c = restCost(), poor = (S.dust ?? 0) < c, tired = ran(h) > 0 && isMarshal(h.id);
-  const btn = !tired ? '' : !restsLeft() ? `<small>Both rests of today are used. Everyone is fresh in ${toFresh()}.</small>` : `<button class="btn sm" type="button" data-rest="${h.id}" ${poor ? 'aria-disabled="true"' : ''}>Let ${shortName(h.name)} rest<small><i class="dust"></i>${c}</small></button><small>${poor ? `You have ${S.dust ?? 0} dust. ` : ''}${restsLeft() === RESTS ? `The next one today costs ${2 * c}. Everyone is fresh in ${toFresh()}.` : `This is the last rest of today. Everyone is fresh in ${toFresh()}.`}</small>`;
+  const more = (a: string) => `<details class="rs1-more"><summary aria-label="More about resting">${G.svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500h.01"/>', 22)}</summary><small>${a} Everyone is fresh in ${toFresh()}.</small></details>`;
+  const btn = !tired ? '' : !restsLeft() ? `<small>Everyone is fresh in ${toFresh()}.</small>` : `<button class="btn sm" type="button" data-rest="${h.id}" ${poor ? 'aria-disabled="true"' : ''}>Let ${shortName(h.name)} rest<small><i class="dust"></i>${c}</small></button>${more(restsLeft() === RESTS ? `The next one today costs ${2 * c}.` : 'This is the last rest of today.')}`;
   return `<div class="rs62-box">${restMarks(h)}<p>${restLine(h)}</p>${btn}</div>`;
 }
 export function bindRest(root: ParentNode, done: (h: CHero) => void) {

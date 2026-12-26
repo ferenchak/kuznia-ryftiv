@@ -67,8 +67,8 @@ export const RING_COL = [0, 0x8fb46e, 0x3fe6ff, 0x9b5cff, 0xd9a64e, 0xb7d06a];
 /** A tier ring on the floor: a thin bright line round a soft inner glow, in the tier colour, made from one small canvas
  *  texture. Lies flat at y = 0 of its parent (the hero's root), radius 1 (scale it). On mount it swells once from the
  *  hero's feet (0.7 s); after that it is still. With reduced motion it simply shows. Null for Common. */
-export function tierRing(tier: number, reduced: () => boolean): { obj: THREE.Mesh; update(dt: number): void; dispose(): void } | null {
-  const hex = RING_COL[tier]; if (!hex) return null;
+export function tierRing(tier: number, reduced: () => boolean, stones = 0): { obj: THREE.Mesh; update(dt: number): void; dispose(): void } | null {
+  const hex = RING_COL[tier] || (stones ? 0xaab4c6 : 0); if (!hex) return null;
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!;
   const col = new THREE.Color(hex), rgb = (a: number) => `rgba(${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)},${a})`;
   // In sRGB for the canvas: the colour was given as sRGB hex, the material converts back.
@@ -82,12 +82,22 @@ export function tierRing(tier: number, reduced: () => boolean): { obj: THREE.Mes
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const geo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   const obj = new THREE.Mesh(geo, mat); obj.renderOrder = 2; obj.userData.fx = true; obj.frustumCulled = false; obj.castShadow = false; obj.receiveShadow = false;
+  // v101: every fifth level sets a cut stone into the ring (marks70.ts)
+  let all: THREE.InstancedMesh | null = null, gem: THREE.BufferGeometry | null = null, gmat: THREE.MeshStandardMaterial | null = null;
+  if (stones) {
+    gem = new THREE.OctahedronGeometry(0.15, 0).scale(1, 1.45, 1); gmat = new THREE.MeshStandardMaterial({ emissive: hex, emissiveIntensity: 0.1, roughness: 0.55, metalness: 0, flatShading: true });
+    const col = new THREE.Color(hex); gmat.color.setRGB(col.r ** 1.7 * 0.5, col.g ** 1.7 * 0.5, col.b ** 1.7 * 0.5); // deeper than the ring: the halls' light washes a pale stone white
+    all = new THREE.InstancedMesh(gem, gmat, stones); const at = new THREE.Matrix4(); all.castShadow = true; all.userData.fx = true; all.frustumCulled = false;
+    for (let i = 0; i < stones; i++) { const a = Math.PI / 2 + (i - (stones - 1) / 2) * Math.PI / 3; all.setMatrixAt(i, at.makeRotationY(a).setPosition(Math.cos(a) * 1.04, 0.24, Math.sin(a) * 1.04)); } // from the front outwards, where the camera looks
+    obj.add(all);
+  }
   let t = reduced() ? 9 : 0;
   const apply = () => { const k = Math.min(1, t / 0.7), e = 1 - (1 - k) ** 3; obj.scale.setScalar(0.35 + 0.65 * e); mat.opacity = Math.min(1, 0.2 + 1.6 * k) * (1 + 0.35 * Math.sin(Math.min(1, t / 1.4) * Math.PI)); };
   apply();
-  return { obj, update(dt) { if (t >= 1.4) return; t = reduced() ? 9 : t + dt; apply(); }, dispose() { obj.removeFromParent(); geo.dispose(); mat.dispose(); tex.dispose(); } };
+  return { obj, update(dt) { if (t >= 1.4) return; t = reduced() ? 9 : t + dt; apply(); }, dispose() { obj.removeFromParent(); geo.dispose(); mat.dispose(); tex.dispose(); all?.dispose(); gem?.dispose(); gmat?.dispose(); } };
 }
-
+/** How many stones the ring carries (the url's mk=). */
+export const stonesFromUrl = (url: string) => { const m = /[?&]mk=(\d)/.exec(url); return m ? Math.min(6, +m[1]) : 0; };
 
 // ---------- shared kit: geometries (all tiers) and materials (per tier), made once, released with the last armed hero ----------
 type Mats = Record<'metal' | 'brass' | 'dark' | 'wood' | 'steel' | 'rune' | 'crystal' | 'salve' | 'glass' | 'string', THREE.Material>;

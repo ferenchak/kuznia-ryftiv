@@ -1,0 +1,55 @@
+/* v101: the hero card. Stones of every fifth level, skills as pictures, the path of rarity, parts of a story, two heroes side by side. */
+.gems101 { position: absolute; z-index: 2; left: 12px; bottom: 14px; display: grid; gap: 5px; filter: drop-shadow(0 2px 2px #000b); }
+.gems101 i { width: 19px; height: 24px; clip-path: polygon(50% 0, 100% 28%, 100% 70%, 50% 100%, 0 70%, 0 28%); background: linear-gradient(135deg, #3b465e, #161d2b 70%); }
+.gems101 .on { background: conic-gradient(from 0deg at 50% 46%, color-mix(in srgb, var(--tc) 55%, #fff) 0 62deg, color-mix(in srgb, var(--tc) 70%, #10131c) 62deg 128deg, color-mix(in srgb, var(--tc) 42%, #10131c) 128deg 180deg, color-mix(in srgb, var(--tc) 62%, #10131c) 180deg 236deg, var(--tc) 236deg 300deg, color-mix(in srgb, var(--tc) 25%, #fff) 300deg); }
+.on3d .gems101 { display: none; }
+.hc-vs.hc-vs { position: absolute; z-index: 2; left: auto; right: 62px; bottom: 10px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid #3fe6ff66; background: #101a2be6; color: #3fe6ff; cursor: pointer; }
+.hc-vs.solo { right: 10px; } .hc-vs:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; } .on3d .hc-vs { display: none; }
+@media (min-width: 701px) and (min-height: 521px) { .hc-vs.hc-vs { right: 10px; bottom: 64px; } .hc-vs.solo.solo { bottom: 10px; } }
+
+/* skills: six pictures with a name and one number; the chosen one says the rest below */
+.sk.sk101 ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; background: none; border-radius: 0; overflow: visible; }
+.sk.sk101 li.sk-super.sk-super, .sk.sk101 li.sk-super, .sk.sk101 li { display: block; padding: 0; background: none; border: 0; } .sk.sk101 li::before { display: none; }
+.sk101 li > button { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; height: 100%; min-height: 118px; padding: 9px 5px 8px; border: 2px solid #2c374d; border-radius: 12px; background: linear-gradient(#26314a, #1b2437); color: #fff; font: 600 14px/1.15 var(--ui); cursor: pointer; }
+.sk101 li > button[aria-pressed=true] { border-color: color-mix(in srgb, var(--tc) 80%, #fff); background: linear-gradient(color-mix(in srgb, var(--tc) 26%, #26314a), #1f2a40); }
+.sk101 li > button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+.sk101 .sk-i, .sk101 .sk-i img { width: 54px; height: 54px; } .sk101 .sk-i > svg { width: 38px; height: 38px; } .sk101 li button > b { font: 700 18px/1 var(--ui); color: #ffd98a; font-variant-numeric: tabular-nums; }
+.sk101 li button > span:last-of-type { text-wrap: balance; overflow-wrap: anywhere; }
+.sk101 li.off button > b { color: #a9b3c6; } .sk101 li.off button { color: #a9b3c6; } .sk101 .s1-lock { position: absolute; right: 7px; top: 7px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #0f1624; color: color-mix(in srgb, var(--tc) 75%, #fff); }
+.s1-say { margin-top: 8px; padding: 12px 14px; border-radius: 12px; background: #1b2437; border-left: 4px solid var(--tc); font: 500 16px/1.4 var(--ui); color: #dfe4ee; } .s1-say h4 { margin: 0 0 4px; font: 700 18px/1.15 var(--ui); color: #fff; } .s1-say p { margin: 0 0 6px; } .s1-say small { display: inline-flex; align-items: center; gap: 5px; font: 600 14px var(--ui); color: color-mix(in srgb, var(--tc) 65%, #fff); }
+.s1-say .btn { margin-top: 4px; } .s1-say .s1-ring b { color: #f2d79a; font-weight: 600; }
+
+/* the road of rarity: five stones on one line, four steps between them */
+.rz101 .r1-path { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); margin: 12px 0 14px; padding: 0; }
+.rz101 .r1-path li { position: relative; display: grid; justify-items: center; gap: 6px; font: 600 13px/1.1 var(--ui); color: #a9b3c6; text-align: center; overflow-wrap: anywhere; }
+.rz101 .r1-path li + li::before { content: ''; position: absolute; top: 12px; right: calc(50% + 15px); width: calc(100% - 30px); height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) var(--w, 0%), #33405a var(--w, 0%)); }
+.rz101 .r1-path i { width: 24px; height: 28px; clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); background: #33405a; }
+.rz101 .r1-path .on i { background: conic-gradient(from 0deg at 50% 46%, color-mix(in srgb, var(--c) 55%, #fff) 0 62deg, color-mix(in srgb, var(--c) 70%, #10131c) 62deg 128deg, color-mix(in srgb, var(--c) 42%, #10131c) 128deg 180deg, color-mix(in srgb, var(--c) 62%, #10131c) 180deg 236deg, var(--c) 236deg 300deg, color-mix(in srgb, var(--c) 25%, #fff) 300deg); }
+.rz101 .r1-path .now { color: #fff; } .rz101 .r1-path .next i { background: linear-gradient(var(--c), var(--c)) 50% 50% / 100% 100%; opacity: .45; }
+
+/* the five strengths: a picture, one figure, the next one, the price */
+.hu .hu-row.c.c.c { min-height: 60px; padding-block: 5px; } .hu .hu-buy.hu-buy.hu-buy { min-width: 74px; min-height: 48px; padding: 4px 8px; } .hu .hu-buy .ec-chips.ec-chips.ec-chips { display: grid; justify-items: start; gap: 2px; } .hu .hu-buy .ec-chip.ec-chip { font-size: 15px; }
+
+/* a part of the story that is still shut */
+.part101 { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px 12px 12px; border-radius: 12px; background: #1b2437; } .part101 h3 { margin: 0; font: 700 18px/1.15 var(--display); color: #f3ead8; } .part101 p { margin: 3px 0 8px; font: 500 15px/1.35 var(--ui); color: #c3cad8; }
+.p1-lock { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(160deg, #34415a, #1d273a); color: #ffd98a; box-shadow: inset 0 1px 0 #6a7894, 0 2px 4px #0008; } .p1-bar { display: block; height: 8px; border-radius: 4px; background: #0f1624; overflow: hidden; } .p1-bar i { display: block; height: 100%; border-radius: 4px; background: #ffc247; } .part101 em { font: 700 15px/1 var(--ui); color: #ffd98a; font-variant-numeric: tabular-nums; }
+
+/* two heroes side by side */
+.c1-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .c1-two > div { display: grid; justify-items: center; gap: 2px; text-align: center; min-width: 0; } .c1-two b { font: 700 19px/1.1 var(--display); color: #fff3d8; } .c1-two small { font: 500 14px/1.2 var(--ui); color: #c3cad8; } .c1-two small:first-of-type { color: color-mix(in srgb, var(--tc) 70%, #fff); }
+.c1-pic { position: relative; display: grid; place-items: end center; width: 100%; height: 168px; margin-bottom: 6px; overflow: hidden; border-radius: 12px; border-bottom: 3px solid var(--tc); } .c1-pic > .hall53 { position: absolute; inset: 0; } .c1-pic > :last-child { position: relative; height: 162px; width: 100%; object-fit: contain; object-position: 50% 100%; }
+.c101 table { width: 100%; margin: 10px 0; border-collapse: collapse; } .c101 tr + tr { border-top: 1px solid #ffffff14; } .c101 th { width: 40%; font: 500 15px/1.2 var(--ui); color: #c3cad8; text-align: center; } .c101 td { width: 30%; height: 38px; text-align: center; font: 700 19px/1 var(--ui); color: #c3cad8; font-variant-numeric: tabular-nums; }
+.c101 td.win { color: #8fe08a; } .c101 td.win::after { content: ''; display: inline-block; width: 9px; height: 8px; margin-left: 6px; vertical-align: 2px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.c1-row { display: flex; gap: 8px; margin: 0 -16px; padding: 4px 16px 10px; overflow-x: auto; scrollbar-width: none; } .c1-row button { flex: none; display: grid; justify-items: center; gap: 3px; width: 62px; padding: 4px; border: 2px solid #2c374d; border-radius: 12px; background: #1b2437; color: #dfe4ee; font: 700 14px/1 var(--ui); cursor: pointer; } .c1-row i { position: relative; display: block; width: 50px; height: 50px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--tc) 40%, #141c2c); } .c1-row i img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; } .c1-row [aria-pressed=true] { border-color: #ffc247; background: #2a3550; } .c1-row button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+
+@media (max-width: 699px) { .c101 .sh16-act .btn { width: 100%; justify-content: center; } }
+/* the book of ash: what each one gave */
+.a1-gave { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; } .a1-gave span { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 9px; border-radius: 8px; background: #141c2c; font: 700 15px/1 var(--ui); color: #ffe2b0; font-variant-numeric: tabular-nums; } .a1-gave img { width: auto; height: 20px; }
+.a1-sum { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: linear-gradient(90deg, #4a2c1c, #1f2738); font: 700 26px/1 var(--ui); color: #ffd98a; } .a1-sum img { width: auto; height: 38px; } .a1-sum small { font: 500 15px/1.3 var(--ui); color: #f0dcc4; }
+.ash53 li div > p:last-child { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+/* a copy on the test network says so before anything else */
+.cp1-free { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 12px; border-radius: 8px; background: #17382f; box-shadow: inset 0 0 0 1px #3f9c7c; font: 700 15px/1.2 var(--ui); color: #a8f0d2; }
+/* more about a rest, behind a tap */
+.rs1-more { flex: none; } .rs1-more summary { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; list-style: none; color: #b9c2d3; } .rs1-more summary::-webkit-details-marker { display: none; } .rs1-more summary:focus-visible { outline: 3px solid #3fe6ff; } .rs1-more[open] { flex-basis: 100%; } .rs1-more small { display: block; margin: 0; }
+@media (max-width: 370px) { .c1-pic { height: 132px; } .c1-pic > :last-child { height: 128px; } .sk101 li > button { font-size: 13px; } }
+@media (max-height: 480px) { .c1-pic { height: 110px; } .c1-pic > :last-child { height: 106px; } }
+@media (min-width: 700px) { .gems101 i { width: 22px; height: 28px; } }

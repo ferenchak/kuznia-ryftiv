@@ -220,5 +220,15 @@
 "Too many heroes were called from this connection today. Your key is safe, come back tomorrow.",
 "Too many calls from this connection wait for a choice. Your key is safe, try again when some are settled.",
 "The record wakes at most {0} heroes a day, and today's are gone. Your key is safe, come back tomorrow.",
-"Too many heroes stand waiting for a choice. Your key is safe, try again later."
+"Too many heroes stand waiting for a choice. Your key is safe, try again later.",
+"Might +{0}",
+"Ward +{0}",
+"Heat +{0}",
+"Luck +{0}",
+"Speed +{0}",
+"Craft +{0}",
+"Grace +{0}",
+"Calm +{0}",
+"{0} duel won",
+"{0} duels won"
 ]

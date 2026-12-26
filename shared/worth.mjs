@@ -21,7 +21,7 @@ function relics(s) {
   for (const [set, v] of Object.entries(SET_POW)) if ([0, 1, 2, 3, 4].every(j => has(set * 5 + j))) p += v; return p;
 }
 const itemPower = it => { const p = int(it.power, MAX.item), n = int(it.plus, 10); return p + Math.max(n, Math.round(p * 0.08 * n)) + 4 * int(it.heat, 10); };
-const guard = (h, now) => Math.min(10, int(h.guard, 10) + (Number(h.drill?.ends) <= now ? 1 : 0));
+const guard = (h, now) => Math.min(15, int(h.guard, 15) + (Number(h.drill?.ends) <= now ? 1 : 0));
 
 /** Power of every hero of a save, by the same sum as on the page, each part held to what the game can give. */
 export function powersOf(save, now = Date.now()) {

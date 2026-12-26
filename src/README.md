@@ -355,7 +355,7 @@ Palette stays: slate panels, one orange action a screen, cyan only for focus and
 
 ## Left for later
 Weak spots seen on the way; tick or remove a line when it is done. After the 100 rounds the owner wants 50 more improvements, and this list feeds them.
-- Dust piles up for a player with 24 runs a day from about day 50 (52k held on day 60 by simulation).
+- Dust still gathers a little for a player with 24 runs a day (26k held on day 60, 17k on day 90, was 52k and 42k before v101).
 - A real phone has not been checked: speed, touch, safe areas. The arena tune has not been heard by ear.
 - 30 of 40 heroes still use the seven class bodies in 3D (paid work, only after the owner's yes).
 - The story chapter "The Rift Heart" says nothing of key shards; text and voice change together (credits and the owner's yes).
@@ -386,15 +386,23 @@ The plan is the overseer's: ten blocks, each ends with a release. Already covere
   - The Forge opens in steps (`recipes100.ts`): a third socket at level 2, a fourth at 4, Legendary at 6. A known recipe stays open.
   - All three daily tasks pay one thing more, the one the player lacks (`lack100.ts`). The purse shows every source and use as a picture. The tired box says when everyone is fresh and what the next rest costs.
   - Floors 12-30 ask 15 more each, as gear is stronger. The server also counts keys, Minisol, Laurels and tempering (`shared/worth.mjs`), and lets a guild wake 20 heroes a week.
-  - Resources held at the end of the day, from `node art-src/balance/sim.mjs v62 flow` (no real players yet):
+  - Resources held at the end of the day, from `node art-src/balance/sim.mjs v62 flow` (no real players yet), counted again in v101:
 
     | Held on day 30 / 60 / 90 | 5 runs a day | 12 runs | 24 runs |
     |---|---|---|---|
-    | Gold | 1.3k / 5.0k / 4.8k | 2.0k / 13.7k / 12.1k | 4.8k / 28.7k / 28.9k |
-    | Rift Dust | 0.5k / 2.1k / 1.8k | 0.8k / 5.3k / 4.6k | 0.9k / 52k / 42k |
-    | Ore | 136 / 174 / 173 | 1.2k / 1.4k / 1.3k | 2.2k / 2.7k / 2.4k |
-    | Laurels | 96 / 132 / 156 | 238 / 318 / 330 | 308 / 330 / 374 |
-    | Minisol | 43 / 389 / 85 | 417 / 72 / 177 | 136 / 77 / 868 |
-    | Floor 30 | not in 90 days | day 59 | day 39 |
+    | Gold | 1.3k / 5.0k / 4.8k | 2.0k / 14.3k / 13.5k | 4.7k / 24.3k / 23.6k |
+    | Rift Dust | 0.5k / 2.1k / 1.8k | 0.8k / 3.4k / 3.2k | 0.9k / 26k / 17k |
+    | Ore | 136 / 174 / 173 | 1.2k / 2.0k / 2.0k | 2.2k / 2.5k / 2.7k |
+    | Laurels | 96 / 132 / 156 | 238 / 310 / 326 | 308 / 320 / 358 |
+    | Minisol | 43 / 389 / 85 | 417 / 67 / 182 | 146 / 71 / 817 |
+    | Floor 30 | not in 90 days | day 58 | day 39 |
 
-    Weak spot: at 24 runs a day dust piles up from day 50 on. Minisol, once 1,300 idle, now finds a use.
+    Weak spot until v101: at 24 runs a day dust piled up from day 50 on (52k on day 60).
+- Rounds 41-49 (v101), heroes. Code: `card101.ts`, `skillview.ts`, `heroes-grid.ts`, `ashbook.ts`, `ten.ts`.
+  - Card: a raise that is ready stands on top and is the only orange button. Skills are six pictures with one figure each (`figureOf`); a tap tells one in full. Rarity is a path of five stones.
+  - Every fifth level lights a cut stone on the portrait and sets one into the ring under the hero in a run (`tierRing`, `mk=` in the model's url).
+  - Story opens in parts: a friend after 3 guardians, the road after 40 halls (`PART_AT`). Two heroes side by side: `compareSheet`.
+  - The book of ash keeps what each burned hero gave (`f`, `g`, `d` of a Grave); the total counts each hero's own fire once. The ten thousand can be narrowed to a race.
+  - The copy on devnet says first that it is a test network and costs nothing.
+  - The barracks goes to level 15 once the Hall of Oaths stands at 10: the late use of dust. The rest box is a line and a button, more behind a tap; the extra of the daily tasks is a sign on the prize.
+  - Round 50 (own models for more heroes) waits for the owner's yes: it is paid.

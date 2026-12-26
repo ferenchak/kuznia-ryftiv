@@ -6,7 +6,7 @@ import { hidFromUrl } from './herolook';
 import { OWN } from './ownmodels';
 import { bodyBox, dress, hueFromUrl, load, normalise, recolour, soon } from './model3d';
 import { PAL } from './scene3d';
-import { armHero, classFromUrl, tierFromUrl, tierRing, weaponFromUrl, armFromUrl, lookFromUrl } from './weapons3d';
+import { armHero, classFromUrl, tierFromUrl, stonesFromUrl, tierRing, weaponFromUrl, armFromUrl, lookFromUrl } from './weapons3d';
 
 export interface HeroRig { canvas: HTMLCanvasElement; step(dt: number, moving: boolean, yaw: number, attack: boolean, pace?: number, aimYaw?: number): void; hit(): void; cheer(): void; dispose(): void; strikeAt: number }
 /** The rigged hero without a renderer, for a scene of its own (room3d.ts) or the offscreen view below. */
@@ -67,7 +67,7 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
   const armed = armHero(model, pivot, cls ?? classFromUrl(url), { wcls: weaponFromUrl(url), reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, arm: armFromUrl(url), look: lookFromUrl(url), own: OWN[hid ?? ''], run: opts.run });
   await soon(armed?.ready); // v77
   // The ring lies on the floor in root units (the pivot is scaled by normalise), a little wider than the body's footprint.
-  const ring = tierRing(tier, () => reduced.matches);
+  const ring = tierRing(tier, () => reduced.matches, stonesFromUrl(url));
   if (ring) {
     const b = bodyBox(model, pivot, o => o.userData.prop), k = pivot.scale.x, rad = Math.max(0.38, Math.min(0.78, 0.62 * Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * k + 0.12)); // v18: 1.25x the footprint, so the body never hides the back of the ring
     const hold = new THREE.Group(); hold.scale.setScalar(rad / k); hold.position.y = 0.012 / k; hold.add(ring.obj); pivot.add(hold);

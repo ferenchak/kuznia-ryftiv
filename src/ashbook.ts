@@ -7,6 +7,7 @@ import { closeBtn, esc, sheet } from './grid';
 import { faceImg } from './avatars';
 import { castHTML, paintCasts } from './cast';
 import { BOOK_MAX, unnamed, type Grave } from './graves';
+import { FIRE } from './flames';
 import { joinName, personOf } from './people';
 import { THIRTY } from './thirty';
 import { sfx } from './sound';
@@ -15,15 +16,19 @@ import { track } from './analytics';
 const num = (n: number) => n.toLocaleString('en'), some = (n: number, one: string) => `${num(n)} ${n === 1 ? one : `${one}s`}`;
 const face = (hid: string) => faceImg({ hid, cls: HEROES.find(h => h.id === hid)?.cls ?? 'smith' });
 const day = (at: number) => at ? new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+/** Fire of a hero burned before v101 is reckoned from its rarity: what it carried itself was not written down. */
+const fireOf = (g: Grave) => g.f ?? FIRE[g.t];
+const gave = (g: Grave) => `<p class="a1-gave" role="img" aria-label="Gave ${fireOf(g)} fire, ${num(g.g ?? 0)} gold and ${num(g.d ?? 0)} dust"><span><img src="/img/v52/flame.webp?v=1" alt="">${fireOf(g)}</span>${g.g ? `<span><i class="coin"></i>${num(g.g)}</span>` : ''}${g.d ? `<span><i class="dust"></i>${num(g.d)}</span>` : ''}</p>`;
 const row = (g: Grave) => {
-  const did = [g.days ? some(g.days, 'day') + ' at the base' : '', g.rooms ? some(g.rooms, 'hall') : '', g.guards ? some(g.guards, 'guardian') : '', g.duels ? some(g.duels, 'duel') + ' won' : ''].filter(Boolean).join(', ');
+  const did = [g.days ? some(g.days, 'day') + ' at the base' : '', g.rooms ? some(g.rooms, 'hall') : '', g.guards ? some(g.guards, 'guardian') : '', g.duels ? some(g.duels, 'duel') + ' won' : ''].filter(Boolean);
   return `<li style="--tc:${TIER_COLOR[g.b?.t ?? g.t]}"><i>${face(g.hid)}</i><div><b>${esc(g.name)}</b><small>${g.b ? `${TIER[g.b.t]} ${num(g.b.n)} of ${num(HERO_POOL[g.b.t])}` : g.old ? 'Drawn in the first age, without a number' : 'A Founder, without a number'}</small>
-    ${g.w ? `<q>${esc(g.w)}</q>` : ''}<p>${did ? `${did}. ` : ''}${esc(g.toName)}${g.toName.includes(',') ? ',' : ''} carries the fire${g.at ? ` since ${day(g.at)}` : ''}.</p></div></li>`;
+    ${gave(g)}${g.w ? `<q>${esc(g.w)}</q>` : ''}<p><span>${esc(g.toName)}</span>${g.at ? `<span>${day(g.at)}</span>` : ''}${did.map(x => `<span>${x}</span>`).join('')}</p></div></li>`;
 };
+/** The total counts each hero's own fire once: what a hero had been given before it burned is already in the rows above it. */
 export function openAshBook() {
   track('ash_book_opened', {}); let show = 20;
   sheet('ash53', () => { const L = [...(S.graves ?? [])].reverse(), old = unnamed();
-    return `${closeBtn()}<div class="sh16-body ash53"><h2>The book of ash</h2><p class="ash-t">${L.length ? `Everyone you have burned. ${some(L.length, 'name')} so far.` : 'No names yet. Whoever burns in the Pyre is written down here, with their last words.'}</p>
+    return `${closeBtn()}<div class="sh16-body ash53"><h2>The book of ash</h2>${L.length ? `<p class="a1-sum"><img src="/img/v52/flame.webp?v=1" alt="">${num(L.reduce((a, g) => a + FIRE[g.t], 0))}<small>fire from ${L.length === 1 ? 'one hero' : `${num(L.length)} heroes`}</small></p>` : '<p class="ash-t">No names yet. Whoever burns in the Pyre is written down here, with their last words.</p>'}
     ${L.length ? `<ol>${L.slice(0, show).map(row).join('')}</ol>` : ''}${L.length > show ? `<button class="btn" data-act="more">Show ${Math.min(20, L.length - show)} more</button>` : ''}
     ${old ? `<p class="ash-old">${L.length >= BOOK_MAX ? `${num(old)} more stand on pages that no longer fit in the book.` : `${num(old)} more burned before this book was opened. Their names were not kept.`}</p>` : ''}</div>`; }, m => {
     m.querySelector<HTMLButtonElement>('[data-act="more"]')?.addEventListener('click', () => { const at = show; show += 20; sfx('tap'); G.render(); const li = m.querySelectorAll<HTMLElement>('.ash53 li')[at]; if (li) { li.tabIndex = -1; li.focus(); } });
