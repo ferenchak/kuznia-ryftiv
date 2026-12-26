@@ -5,9 +5,10 @@ export const ROOMS = 20;
 export const DEEP_ROOMS = 50;
 export const floorRooms = (tutorial = false, deep = false) => tutorial ? 10 : deep ? DEEP_ROOMS : ROOMS;
 /** The power a floor asks of the hero who enters it. Below it foes are tougher and hit harder (main.ts teamShort). */
-export const NEED = [10, 20, 35, 52, 75, 100, 130, 165, 205, 250,
-  // v50, worlds 11 to 30, set with art-src/balance/sim.mjs: a guild that plays every day reaches the third star in the second week and the last one in the seventh
-  275, 300, 326, 353, 382, 410, 438, 466, 494, 524, 552, 580, 608, 636, 668, 700, 732, 764, 796, 840];
+export const NEED = [10, 20, 38, 62, 95, 132, 174, 219, 265, 310,
+  // worlds 11 to 30, set with art-src/balance/sim.mjs. v82 (owner: longer and harder): a fifth more from floor 8 on. Whoever plays twelve runs a day wins
+  // floor 30 about day 60 of the 91 of a season, twenty-four runs a day about day 40; the far side (far81.ts) comes after it
+  342, 374, 406, 438, 470, 502, 534, 566, 598, 629, 662, 696, 730, 763, 802, 840, 878, 917, 955, 1008];
 export const needPower = (d: number) => NEED[d - 1] ?? NEED[NEED.length - 1] + (d - NEED.length) * 45;
 /** What a room holds. Per decade of ten: a mini-guardian in rooms 10, 20, 30 and 40 (the floor guardian in the last
  *  room), the forge spirit in 9, 19, ..., the treasure cache in 6, 16, ..., elites in 5 and 8 of each decade. The warp

@@ -191,5 +191,7 @@
  "Rival": "Rivale",
  "{0} {1}, power {2}. {3} {4}, sworn to {5}.": "{0} {1}, Kraft {2}. {3} {4}, geschworen: {5}.",
  "Rival’s": "Gegner",
- "{0}, {1} {2}, {3}, power {4}. Your {5} is another one": "{0}, {1} {2}, {3}, Kraft {4}. Dein Held {5} ist ein anderer"
+ "{0}, {1} {2}, {3}, power {4}. Your {5} is another one": "{0}, {1} {2}, {3}, Kraft {4}. Dein Held {5} ist ein anderer",
+ "Rift-touched": "Vom Rift berührt",
+ "Half-orc": "Halb-Ork"
 }

@@ -28,6 +28,7 @@ import { ICON, TABS, TAB_NAME, svg, type Tab } from './icons';
 import { faceImg } from './avatars';
 import { toast, type Gain } from './notices';
 import { runSetup, type HallPick, type RunDeps, type RunMode } from './runsetup';
+import { anchorGold, farFoes, farMarks, farOpen, farWin, farWorld, type FarWon } from './far81';
 import { ASK, face73, foesOf73, grow73, halls73Open, hallsOf, ready73, winSeal } from './halls73';
 import { keepPicture, roomBg, roomPicture, roomSrc, type Room } from './rooms47';
 import { boltIcon, glassIcon, resIcon } from './econ';
@@ -1126,6 +1127,7 @@ function riftView() {
   ];
   const modes: RsSide[] = first ? [] : [
     ...(halls73Open() ? [(n => ({ key: 'season', label: 'Halls', icon: `<img class="rs-pic" src="/img/v55/seal.webp?v=1" alt="" width="44" height="44" decoding="async">${n ? '<i class="h73-mark"></i>' : ''}`, aria: `Halls of the season${n ? ', a goal can be taken' : ''}` }))(ready73())] : []),
+    ...(farOpen() ? [{ key: 'far', label: 'Far side', icon: '<img class="rs-pic" src="/img/v50/verge-star.webp?v=1" alt="" width="44" height="44" decoding="async">', aria: `The far side: thirty worlds once more, ${farMarks()} of 60 marks` }] : []),
     ...(deepOpen() ? [{ key: 'deep', label: 'Deep run', icon: rsPic('deep'), aria: `Deep run: ${floorRooms(false, true)} rooms, far tougher${(holdState().deep ?? 0) ? `, your best is room ${holdState().deep}` : ''}` }] : []),
     ...(endlessOpen() ? [{ key: 'endless', label: 'Survival', icon: rsPic('endless'), aria: 'Survival: foes stronger every minute, with prizes every week' }] : []),
   ];
@@ -1173,7 +1175,7 @@ function bindRiftScreen() {
     hero: () => { holdState().mode = 'delve'; holdStart(); },
     locked: msg => toast(msg),
     side: k => ({ muster: musterSheet, collect: collectAll, patrol: patrolCollect, quick: quickPatrol, gifts: giftSheet, tasks: tasksSheet, raids: () => go('map'), twist: twistSheet,
-      season: () => openSeason(ready73() ? { tab: 'goals' } : {}), endless: () => { holdState().mode = 'hold'; holdStart(); }, deep: () => { holdState().mode = 'deep'; holdStart(); } } as Record<string, () => void>)[k]?.(),
+      far: () => openFar(), season: () => openSeason(ready73() ? { tab: 'goals' } : {}), endless: () => { holdState().mode = 'hold'; holdStart(); }, deep: () => { holdState().mode = 'deep'; holdStart(); } } as Record<string, () => void>)[k]?.(),
     mountHero: host => { const mu = hero && heroModel(hero); if (mu) stage3d(host, mu, { clip: 'idle', spin: 0, drag: false, tilt: 0.12, zoom: 2.1 }).then(st => { if (st) st.pivot.rotation.y = RV_YAW; }); },
   });
 }
@@ -1300,6 +1302,11 @@ function openSeason(at: { tab?: 'halls' | 'goals'; week?: number } = {}) {
   if (holdRunning) return;
   void import('./hallpage73').then(p => p.seasonSheet({ ...runDeps(), clan: () => { showClan(); go('arena'); } }, at)).catch(() => toast('The halls did not load. Check your connection and try again.', 'warn'));
 }
+/** v81: the far side of the thirty worlds. */
+function openFar(at: { n?: number } = {}) {
+  if (holdRunning) return;
+  void import('./farpage81').then(p => p.farSheet(runDeps(), at)).catch(() => toast('The far side did not load. Check your connection and try again.', 'warn'));
+}
 function holdStart() {
   if (holdRunning) return;
   if (!runPool().length) { toast('All your heroes are away. Wait for them to come back.', 'warn'); return; }
@@ -1376,7 +1383,7 @@ async function trialRun(id: string) {
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); placeTune(); }
 }
 async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: RunMode, hall?: HallPick) {
-  const hs = holdState(), hl = hall && hallsOf(hall.no)[hall.week - 1], foes = hall && foesOf73(ASK[hall.week - 1][hall.k]); // v73: a hall has foes of its own strength, and pays like the deepest open floor at most
+  const hs = holdState(), hl = hall && (hall.far ? farWorld(hall.far) : hallsOf(hall.no)[hall.week - 1]), foes = hall && (hall.far ? farFoes(hall.far) : foesOf73(ASK[hall.week - 1][hall.k])); // v73: a hall has foes of its own strength, and pays like the deepest open floor at most
   if (foes) depth = Math.min(foes.depth, openWorlds());
   // ?debug3d room jumps are test runs: they cost nothing and pay nothing
   if (/[?&]debug3d/.test(location.search)) practice = true;
@@ -1399,13 +1406,13 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
     hero: runHero(h),
     twist,
     short: tutorial || surv ? 1 : teamShort(runDepth, heroPower(h)) * (foes?.tougher ?? 1),
-    endless: surv, goldMul: (surv ? 1 : payMul(depth)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * works('beacon')) * (workOn('road') ? 1.1 : 1) * landGold() * pay, oreMul: pay, depth: runDepth, floorName: hl ? hl.name : surv ? 'Survival' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
+    endless: surv, goldMul: (surv ? 1 : payMul(depth)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * works('beacon')) * (workOn('road') ? 1.1 : 1) * landGold() * anchorGold() * pay, oreMul: pay, depth: runDepth, floorName: hl ? hl.name : surv ? 'Survival' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
     town: { spiritHeal: 0.04 * works('shrine'), revive: works('shrine') >= 3 ? 0.2 + 0.02 * works('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 0, keysLeft: 1 - hs.keys, enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), deep: mode === 'deep', heroModel: heroModel(h),
     floorArt: worldArt(hl?.world ?? depth), hall: hallAt(hl?.world ?? depth), chestModel: '/models/chest/rift-chest.glb',
   });
   app.inert = false;
   if (r.pace) track('battle_pace', { ...r.pace, touch: matchMedia('(pointer: coarse)').matches, cores: navigator.hardwareConcurrency ?? 0 });
-  if (mode !== 'hold') track('delve_finished', { depth, rooms: r.rooms, cleared: r.floorCleared, seconds: r.seconds, kills: r.kills });
+  if (mode !== 'hold') track('delve_finished', { depth, far: hall?.far ?? 0, rooms: r.rooms, cleared: r.floorCleared, seconds: r.seconds, kills: r.kills });
   holdResult(h, mode === 'deep' ? deepDepth() : depth, practice, tutorial, r, mode, twist?.dust, pay, hall);
 }
 // The cheapest way to more power, named after three failed runs in a row.
@@ -1470,7 +1477,7 @@ function runOre(depth: number): Rarity {
 }
 function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean, r: import('./rift').RunResult, mode: RunMode = 'hold', dustMul = 1, pay = 1, hall?: HallPick) {
   const hs = holdState(); delete hs.openRun;
-  const deep = mode === 'deep', mult = payMul(depth), delve = mode !== 'hold', side = deep || !!hall, hl = hall && hallsOf(hall.no)[hall.week - 1]; // `side`: not a floor of the map
+  const deep = mode === 'deep', mult = payMul(depth), delve = mode !== 'hold', side = deep || !!hall, far = hall?.far ?? 0, hl = hall && (far ? farWorld(far) : hallsOf(hall.no)[hall.week - 1]), farWas = farOpen(); // `side`: not a floor of the map
   const prevRooms = hall ? 0 : deep ? hs.deep ?? 0 : (hs.rooms ?? {})[depth] ?? 0, reached = r.floorCleared ? floorRooms(tutorial, deep) : r.rooms, held = !delve ? r.rooms : 0, waves = !delve && !practice ? heldFor(r.seconds) : { record: false, won: [] }; // v60: Survival counts time; `held` is whole minutes
   if (!delve) depth = Math.min(LAST_WORLD, depthAt(held + 1));
   const record = !practice && !hall && (delve ? reached > prevRooms : waves.record);
@@ -1478,7 +1485,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const sec = delve ? (r.floorCleared ? 300 : r.rooms * 300 / floorRooms(false)) : r.seconds;
   const died = delve && !r.floorCleared && !r.left, lost = r.lostRoom ?? (died ? r.rooms + 1 : undefined);
   let seasonLine = '', gold = 0, dust = 0, light = 0, chest = false, opened = 0, refund = false, landGot = 0, relicsGot: import('./relics').Relic[] = [];
-  const ore: [El, Rarity][] = [], msGot: Ms[] = []; let seal: ReturnType<typeof winSeal> = null, heard = false, seat: ReturnType<typeof musterRun> = null;
+  const ore: [El, Rarity][] = [], msGot: Ms[] = []; let farGot: FarWon | null = null, seal: ReturnType<typeof winSeal> = null, heard = false, seat: ReturnType<typeof musterRun> = null;
   if (!practice) {
     hs.runs++; if (!tutorial && r.rooms > 0) countRun(h);
     if (deep) hs.deep = Math.max(prevRooms, reached);
@@ -1508,7 +1515,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     S.hearts += r.hearts; hs.hearts += r.hearts; hs.keys += r.gkeys; if (r.gkeys) r.gkeys = giveShards(r.gkeys).shards;
     addXp(10 + (delve ? (tutorial ? 5 : deep ? 2 : 4) * reached : 10 * held));
     // The next depth opens on a floor clear (or 4:00 held), or after three delves that reach room 40 (REACH_OPEN).
-    if (!side && depth === hs.depth && hs.depth < LAST_WORLD) {
+    if (!side && depth === hs.depth) {
       if (delve && reached >= REACH_OPEN && !r.floorCleared) (hs.r8 ??= {})[depth] = (hs.r8[depth] ?? 0) + 1;
       // the 10-room tutorial is not the 50-room floor: it never opens the next depth
       if (delve && !(tutorial && r.floorCleared)) opened = openNext();
@@ -1526,7 +1533,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (delve && !hall) hs.fails = died ? (hs.fails ?? 0) + 1 : r.floorCleared ? 0 : hs.fails ?? 0;
     // Softer failure: once a day, a fall before room 2 is cleared gives the energy back.
     if (died && !tutorial && lost !== undefined && lost <= 1 && !sameDay(hs, 'refund')) { hs.refund = dayKey(); addEnergy(RUN_COST); refund = true; }
-    if (hall && r.floorCleared) seal = winSeal(hall.no, hall.week, hall.k);
+    if (far) farGot = farWin(far, reached, r.floorCleared); else if (hall && r.floorCleared) seal = winSeal(hall.no, hall.week, hall.k);
     if (!tutorial) { grow73('rooms', delve ? reached : 0); grow73('minutes', held); if (delve && r.floorCleared) { grow73('guards'); face73(h.hid ?? h.id); } }
     const title0 = titleOf(h);
     addDeed(h.id, { runs: 1, rooms: delve ? reached : held, guards: delve && r.floorCleared ? 1 : 0, deep: delve ? depth : 0 });
@@ -1551,7 +1558,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     ...(rollDay().paid ? [] : dayTasks().map(t => ({ what: t.t, have: Math.min(t.n, rollDay().done[t.k] ?? 0), need: t.n, go: () => { leave('rift'); setTimeout(tasksSheet, 380); } }))),
     ...(isOpen('chests') && room() > 0 ? [{ what: 'A key for the Hero chest', have: shards(), need: KEY_SHARDS }] : []),
     ...(openPlots() < ISLE_PLOTS + 2 && islePlots() < ISLE_PLOTS ? [{ what: 'Driftstone for a new plot', have: S.land?.bits ?? 0, need: landNeed(S.land?.pieces ?? 0) }] : []),
-    ...(delve && !deep && !r.floorCleared ? [{ what: hl ? 'The guardian of the hall' : `The guardian of floor ${depth}`, have: Math.min(reached, floorRooms(false)), need: floorRooms(false) }] : []),
+    ...(delve && !deep && !r.floorCleared ? [{ what: far ? `The guardian of ${theFloor(far)}` : hl ? 'The guardian of the hall' : `The guardian of floor ${depth}`, have: Math.min(reached, floorRooms(false)), need: floorRooms(false) }] : []),
     ...(h.hire || markOf(h.lvl) >= MARK_MAX || (h.lvl ?? 1) >= lvlCap() ? [] : [{ what: `Level ${(markOf(h.lvl) + 1) * MARK_EVERY}: a stronger superpower for ${h.name.split(',')[0]}`, have: (h.lvl ?? 1) - markOf(h.lvl) * MARK_EVERY, need: MARK_EVERY, go: five().some(x => x.id === h.id) ? () => { showSquad(h.id); leave('squad'); } : undefined }]),
   ] as { what: string; have: number; need: number; go?: () => void }[]).filter(x => x.have < x.need && x.have / x.need >= 0.6).sort((a, b) => b.have / b.need - a.have / a.need)[0] ?? null);
   const tip = !practice && delve && !hall && (hs.fails ?? 0) >= 3 ? cheapestUpgrade(h) : null;
@@ -1563,6 +1570,8 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     // Only what was actually won shows: no "+0" tiles, on a clear or a fall.
     if (heard) tile('', '<img class="mimg" src="/img/v44/chest-hero-s.webp?v=1" alt=""><small>Hero chest</small><em>Yours, no key</em>', '#ffc247', 'A Hero chest, yours without a key');
     if (seal) tile('gkey', `<img class="mimg" src="/img/v55/laurel.webp?v=1" alt=""><small>+${seal.laurels} Laurels</small><em>+${seal.inf} influence</em>`, '#ffc247', `A seal of the season: ${seal.laurels} Laurels and ${seal.inf} influence`);
+    if (farGot) { const f = farGot, what = [f.dust && `+${f.dust} dust`, f.glass && `+${f.glass} Minisol`].filter(Boolean).join(', '); tile('gkey', `<img class="mimg" src="/img/v55/laurel.webp?v=1" alt=""><small>+${f.laurels} Laurels</small><em>${what}</em>`, '#ffc247', `A mark of the far side: ${f.laurels} Laurels, ${what}`); }
+    if (farGot?.star) tile('', `<img class="mimg" src="/img/v44/chest-gear-s.webp?v=1" alt=""><small>Gear chest</small><em>All ten marks</em>`, '#ffc247', 'A Gear chest for all ten marks of the star');
     if (light > 0) tile('light', `<img class="mimg" src="/img/v50/${seasonStar().id}-star.webp?v=1" alt=""><small>+${light} light</small><em>${seasonStar().name}</em>`, '#ffc247', `${light} light for your guild over ${seasonStar().name}`);
     if (gold > 0) tile('gold', `<i class="coin big"></i><small>+${gold} gold</small>`);
     if (dust > 0) tile('tdust', `<i class="dust big"></i><small>+${dust} dust</small>`);
@@ -1578,8 +1587,8 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     if (landGot) tile('land', `<img class="mimg" src="/img/v20/town/crystals.webp?v=1" alt=""><small>${landGot === 2 ? 'New plot' : 'Driftstone'}</small><em>${landGot === 2 ? 'Room for a Rift Tap' : `${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`}</em>`, '#3fe6ff', landGot === 2 ? 'A row of land: the shard grows' : `Driftstone, ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`);
     for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${x.fresh ? 'New ' : ''}${TIER[x.r]} relic</em>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
   }
-  const wonHall = hl ? [`${hl.name}: the first seal`, `${hl.name}: the second seal`, `${hl.name}: the third seal`][hall!.k] : '';
-  const title = hl ? (r.floorCleared ? seal ? wonHall : `${hl.name} cleared` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `Deep run, new best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : record ? `New best: ${fmtSec(r.seconds)}` : `You held for ${fmtSec(r.seconds)}`;
+  const wonHall = far ? (farGot?.marks === 2 ? `${hl!.name}: both marks` : `${hl!.name}: the first mark`) : hl ? [`${hl.name}: the first seal`, `${hl.name}: the second seal`, `${hl.name}: the third seal`][hall!.k] : '';
+  const title = hl ? (farGot ? wonHall : r.floorCleared ? seal ? wonHall : `${hl.name} cleared` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `Deep run, new best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : record ? `New best: ${fmtSec(r.seconds)}` : `You held for ${fmtSec(r.seconds)}`;
   const notes = [
     practice ? `Practice run, no rewards. Energy comes back 1 every ${Math.round(regenMs() / 60_000)} minutes.` : '',
     !practice && delve && !side && !heard ? nightNote(h, depth, reached, tutorial) : '', // v53: the night this floor fell
@@ -1587,6 +1596,8 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',
     !practice && delve && !side && r.floorCleared && depth === HEART_WORLD ? 'The Heartmother falls. There is one more chapter to read, and stars beyond this one.' : '',
     !practice && deep && chest ? 'Two chests wait in the Temple.' : '',
+    farGot?.star ? 'Ten marks under one star: a Gear chest and 2 key shards.' : '', farGot?.all ? 'Sixty marks. The Rift is out of both sides of thirty worlds. A Hero chest is yours.' : '',
+    !practice && !farWas && farOpen() ? 'The Rift grew back on the far side of the worlds. The way there is on the Rift screen.' : '',
     seal?.gift ? `Your seals have also won: ${seal.gift}.` : '',
     !practice && delve && !side && r.floorCleared && !tutorial ? [opened ? 'The way down is open.' : '', S.gifts?.got?.includes(`fc:${depth}`) ? '' : 'A floor gift waits in Gifts.'].filter(Boolean).join(' ') : '',
     !practice && died && r.fell ? r.fell : '', seasonLine,
@@ -1607,8 +1618,8 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     ${practice ? '' : askHTML()}
     ${near && !tip && !(askDue() && !practice) ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
-    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">Back to the halls</button>` : ''}${again ? `<button class="btn ${lastRead || heard ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);
-  bindAsk(m); m.querySelector('#hr-halls')?.addEventListener('click', () => { leave('rift'); setTimeout(() => openSeason({ week: hall!.week }), 380); }); m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, 'delve'); });
+    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${again ? `<button class="btn ${lastRead || heard ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);
+  bindAsk(m); m.querySelector('#hr-halls')?.addEventListener('click', () => { leave('rift'); setTimeout(() => far ? openFar({ n: far }) : openSeason({ week: hall!.week }), 380); }); m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, 'delve'); });
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); };
   m.querySelector('#hr-near')?.addEventListener('click', () => near!.go!());

@@ -12,10 +12,11 @@ import { ladderHTML, survival } from './endless';
 import { clock } from './survival60';
 import { floorRooms, needPower } from './rooms';
 import { S, save, type Hero } from './state';
+import { farOpen } from './far81';
 
 export type RunMode = 'delve' | 'hold' | 'deep' | 'hall';
 /** v73: a hall of the season (halls73.ts): the season, its week, and the seal the run is for, 0 to 2 */
-export interface HallPick { no: number; week: number; k: number }
+export interface HallPick { no: number; week: number; k: number; /** v81: not a hall but a world on its far side, 1 to 30 (far81.ts) */ far?: number }
 export interface RunDeps {
   modal(html: string): HTMLElement; closeModal(m: HTMLElement): void; bindArt(scope: ParentNode): void;
   hold(): { depth: number; runs: number; mode?: RunMode; deep?: number; last?: string };
@@ -48,7 +49,7 @@ export function runSetup(d: RunDeps) {
       ${first || mode === 'hold' ? '' : `<div class="rs40-pow ${low ? 'low' : ''}"><p><b>${name} has ${have} power</b><span>${mode === 'deep' ? 'The Deep run' : `Floor ${floor}`} asks for ${need}</span></p><i aria-hidden="true"><u style="width:${Math.min(100, have / need * 100)}%"></u></i>${low ? `<small>Foes will be ${k >= 6 ? 'far too tough' : `${k.toFixed(1)} times tougher`}. You may still go.</small>` : ''}</div>`}
       ${d.superHTML(lead)}
       ${first || mode !== 'delve' ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, LAST_WORLD, hs.depth) }, (_, k) => Math.min(LAST_WORLD, hs.depth) - Math.min(10, hs.depth) + k + 1).map(i => `<button class="dbtn ${i === depth ? 'on' : ''}" data-d="${i}" aria-pressed="${i === depth}">${i}</button>`).join('')}
-        <small>${hs.depth < LAST_WORLD ? `Clear floor ${hs.depth}, or reach room ${d.reachOpen} there three times, to open floor ${hs.depth + 1}.` : 'All floors are open.'}</small></div>`}
+        <small>${hs.depth < LAST_WORLD ? `Clear floor ${hs.depth}, or reach room ${d.reachOpen} there three times, to open floor ${hs.depth + 1}.` : farOpen() ? 'All floors are open. The far side is on the Rift screen.' : `Clear floor ${LAST_WORLD}, or reach room ${d.reachOpen} there three times, to find the far side.`}</small></div>`}
       <div class="rs40-go"><button class="btn primary big" id="hgo">${canRun() || first ? (mode === 'delve' ? 'Enter the Rift' : mode === 'deep' ? 'Start the Deep run' : 'Start Survival') : `${RUN_COST} energy in ${d.fmtLeft(msUntil())}`}<small>${first ? 'The first run is free' : `${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}`}</small></button></div></div>`;
     d.bindArt(m);
     const on = (sel: string, run: (b: HTMLButtonElement) => string) => m.querySelectorAll<HTMLButtonElement>(sel).forEach(b => b.onclick = () => { const back = run(b), at = (s: string) => m.querySelector<HTMLElement>(s)!, left = at('.hp-row').scrollLeft, top = at('.panel').scrollTop; draw(); at('.hp-row').scrollLeft = left; at('.panel').scrollTop = top; m.querySelector<HTMLElement>(back)?.focus({ preventScroll: true }); });
