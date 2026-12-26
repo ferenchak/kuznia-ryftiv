@@ -5,7 +5,7 @@ import { G } from './ctx';
 
 export type Kind = 'ok' | 'warn' | 'epic';
 export type Gain = { icon: string; n: number; name: string };
-export type Extra = { /** a tip about the page under it: waits while any sheet is open */ home?: boolean; now?: boolean; pic?: string; wide?: boolean; gains?: Gain[]; act?: { label: string; run: () => void; still?: () => boolean } };
+export type Extra = { /** false: the late answer to something the player did (a payment), so it shows at once wherever they are */ news?: boolean; /** a tip about the page under it: waits while any sheet is open */ home?: boolean; now?: boolean; pic?: string; wide?: boolean; gains?: Gain[]; act?: { label: string; run: () => void; still?: () => boolean } };
 type Note = Extra & { msg: string; kind: Kind };
 
 const queue: Note[] = [];
@@ -13,18 +13,21 @@ let showing = false, wait = 0;
 /** The notice on screen: `aside` takes it down at once, news comes back afterwards. */
 let now: { kind: Kind; aside: () => void } | null = null;
 const RUN = '.holdrun, .co-ov, .fg-duel';
+/** The last tap: a gold notice that comes right after one is its answer, any other is news. */
+let tapped = -1e9; for (const e of ['pointerup', 'keydown', 'click']) addEventListener(e, () => { tapped = performance.now(); }, true);
 
 export function toast(msg: string, kind: Kind = 'ok', extra: Extra = {}) {
   if (!extra.gains && queue.some(q => q.msg === msg)) return; // the same words twice say nothing; gains are always shown
   const at = kind === 'epic' ? -1 : queue.findIndex(q => q.kind === 'epic'); // news waits, an answer to a tap does not
-  queue.splice(extra.now ? 0 : at < 0 ? queue.length : at, 0, { msg, kind, ...extra });
+  queue.splice(extra.now ? 0 : at < 0 ? queue.length : at, 0, { msg, kind, news: kind === 'epic' && (!!extra.act || performance.now() - tapped > 900), ...extra });
+  const old = queue.filter(q => q.news && !q.act); if (old.length > 3) queue.splice(queue.indexOf(old[0]), 1); // a long evening of runs must not end in a minute of old news
   // An answer to a tap never waits behind news: the tap would look dead. `now` also replaces the answer before it.
   if (now && kind !== 'epic' && (now.kind === 'epic' || extra.now)) now.aside();
   else if (!showing || (!now && wait && kind !== 'epic')) { clearTimeout(wait); wait = 0; next(); } // an answer does not wait out the breath between two pieces of news
 }
 
-/** Notices wait until the run screen is gone; news and notices with a button also wait for an open sheet. v84: news with a button is read in the Town only, so it never lies over the page of something else. */
-const blocked = (q: Note) => !!document.querySelector(q.kind === 'epic' || q.act || q.home ? `${RUN}, .modal, .story-play` : `${RUN}, .modal .du`) || (q.kind === 'epic' && !!q.act && !document.querySelector('main.v-home'));
+/** Notices wait until the run screen is gone; news and notices with a button also wait for an open sheet. v84, v85: news is read in the Town only, so it never lies over the page of something else; the answer to a tap shows where the tap was. */
+const blocked = (q: Note) => !!document.querySelector(q.kind === 'epic' || q.act || q.home ? `${RUN}, .modal, .story-play` : `${RUN}, .modal .du`) || (!!q.news && !document.querySelector('main.v-home'));
 
 /** What its button is for was done another way (the haul was taken at the Raid Gate): the notice has nothing left to say. */
 const stale = (q: Note) => !!q.act?.still && !q.act.still();
@@ -58,7 +61,7 @@ let newsAt = 0; const BREATH = 2500;
 
 function next() {
   while (queue.length && stale(queue[0])) queue.shift();
-  if (queue.length > 1 && queue[0].act && blocked(queue[0])) { const i = queue.findIndex(q => !blocked(q)); if (i > 0) queue.unshift(...queue.splice(i, 1)); } // what waits for the Town holds nobody up
+  if (queue.length > 1 && queue[0].news && blocked(queue[0])) { const i = queue.findIndex(q => !blocked(q)); if (i > 0) queue.unshift(...queue.splice(i, 1)); } // what waits for the Town holds nobody up
   if (queue.length && (blocked(queue[0]) || (queue[0].kind === 'epic' && !queue[0].act && Date.now() - newsAt < BREATH))) { showing = true; wait = window.setTimeout(next, 800); return; }
   const q = queue.shift(); if (!q) { showing = false; return; }
   showing = true;
@@ -88,7 +91,7 @@ function next() {
   else t.style.pointerEvents = 'none'; // only words: what is under it still takes the tap
   document.body.appendChild(t); place(t); for (const ms of [250, 700]) setTimeout(() => { if (!gone) place(t); }, ms); // a sheet that is still closing hides the buttons of the page
   // One with a button stays long enough to reach it, and does not leave while it is under the pointer or focused.
-  const life = q.act ? 6000 : queue.length ? 2200 : 3400;
+  const life = q.act ? 6000 : queue.length || q.msg.length < 40 ? 2200 : 3400;
   const leave = () => { if (gone) return; if (q.act && t.matches(':hover, :focus-within')) setTimeout(leave, 1500); else end(); };
   setTimeout(leave, life);
 }

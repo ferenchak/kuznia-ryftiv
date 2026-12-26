@@ -4,8 +4,6 @@
 .v-clan .pw-shade { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #0b0d14; } .pw-shade img { width: 100%; height: 100%; object-fit: cover; filter: blur(16px) brightness(.45); scale: 1.1; }
 .v-clan > .ar55, .v-clan > .cl60 { position: relative; z-index: 1; padding-bottom: 60px; } .v-clan .pw-back { position: relative; z-index: 2; }
 .pw84 { position: fixed; z-index: 1; inset: calc(var(--safe-t) + var(--hud-h) + 3px) 0 calc(var(--dock-h) + var(--safe-b, 0px) + 64px); }
-/* a page that scrolls fades out under the switch */
-.v-clan:not(:has(.pw84)) .pw-switch::before { content: ''; position: absolute; z-index: -1; inset: -22px -10px -14px; background: linear-gradient(#0b0d1400, #0b0d14 22px); pointer-events: none; }
 .pw-stage { position: absolute; inset: 0; container-type: size; overflow: hidden; }
 /* the painting is a little taller than the window, its foot runs under the button */
 .pw-map { position: relative; width: min(100cqw, calc((100cqh - var(--foot, 70px)) * .69)); aspect-ratio: .5617; margin: 0 auto; } .pw-map > img { width: 100%; height: 100%; object-fit: cover; }

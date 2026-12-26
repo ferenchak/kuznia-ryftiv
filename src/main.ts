@@ -103,6 +103,7 @@ import { note } from './chronicle';
 import './v53-blogger.css';
 import './bar56.css';
 import './tidy84.css';
+import './light85.css';
 import './share';
 import { bindTitle, titleHTML } from './title53';
 import { storyPlayer, isRead, storyPoster } from './storyplayer';
@@ -266,7 +267,7 @@ function render() {
     // one notice for each: the card in the Town says it for the Forge and the Temple when the player is there, the line on top everywhere else
     if (t.length > 1) setTimeout(() => toast(`New in the menu: ${t.map(x => TAB_NAME[x]).join(' and ')}.`, 'epic'), 700);
     else { const x = t[0] as Gated, p = x === 'forge' ? 'furnace' : x === 'chests' ? 'vault' : ''; if (!(p && tab === 'home' && S.flags.staged)) { if (p && S.flags.staged && !placed().includes(p)) { S.flags.placed = [...placed(), p].join(','); save(); } setTimeout(() => toast(x === 'chests' && !canOpenKind('hero') ? 'The Temple is open. Chests are opened there.' : OPENED[x], 'epic', { act: { label: 'Go', run: () => go(x), still: () => tab !== x && lastStep === x } }), 700); } } }
-  if (S.flags.legendGift && !holdingToasts) { delete S.flags.legendGift; save(); setTimeout(() => toast('Your Legends reached their full Legendary rarity, free. They are a caste of their own now.', 'epic'), 1500); } // v44: once, for saves made before the Legends
+  if (S.flags.legendGift && !holdingToasts && tab === 'home') { delete S.flags.legendGift; save(); setTimeout(() => toast('Your Legends reached their full Legendary rarity, free. They are a caste of their own now.', 'epic'), 1500); } // v44: once, for saves made before the Legends
   if (tab === 'home') { startAmbient(); mountTown(); if (!S.flags.townTip) setTimeout(townTip, 1200); }
   if (key) { try { app.querySelector<HTMLElement>(key)?.focus({ preventScroll: true }); } catch { /* selector */ } }
 }
@@ -2168,7 +2169,7 @@ function bind() {
     try {
       const sig = await buyKeyOnDevnet(S.wallet);
       S.keysBought++; S.hchest = (S.hchest ?? 0) + 1; (S.trades ??= []).unshift({ at: Date.now(), text: `Bought a Hero chest for ${DEVNET_KEY_PRICE} devnet SOL.`, sig });
-      save(); sfx('coin'); track('key_bought', { chain: 'devnet' }); render(); toast('A Hero chest, bought on devnet, waits in the Temple.', 'epic');
+      save(); sfx('coin'); track('key_bought', { chain: 'devnet' }); render(); toast('A Hero chest, bought on devnet, waits in the Temple.', 'epic', { news: false });
     } catch (err) { btn.disabled = false; render(); toast((err as Error).message?.slice(0, 140) || 'The payment was not signed.', 'warn'); }
   });
   app.querySelectorAll<HTMLButtonElement>('[data-run]').forEach(b => b.onclick = () => { holdState().last = b.dataset.run; save(); holdStart(); });

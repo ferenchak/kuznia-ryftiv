@@ -38,7 +38,7 @@ export async function buyPremiumPack(id: PremiumPack['id']): Promise<boolean> {
     S.glass = (S.glass ?? 0) + p.glass; S.glassBought = (S.glassBought ?? 0) + p.glass; season().bought += p.glass;
     (S.trades ??= []).unshift({ at: Date.now(), text: `Bought ${p.glass} Minisol for ${p.sol} devnet SOL.`, sig });
     cx().save(); sfx('coin'); track('premium_bought', { pack: p.id, chain: 'devnet' });
-    cx().toast(`+${p.glass} Minisol`, 'epic'); cx().render();
+    cx().toast(`+${p.glass} Minisol`, 'epic', { news: false }); cx().render();
     return true;
   } catch (err) {
     cx().toast((err as Error).message?.slice(0, 140) || 'The payment was not signed.', 'warn');

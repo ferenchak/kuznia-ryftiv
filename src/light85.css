@@ -1,0 +1,33 @@
+/* v85: the Pyre and the new hero in daylight. The picture is lit, and the words stand on a slate sheet under it instead of
+   on a black fade. The same sheet for both screens: --sheet, one hairline at the top, round shoulders. */
+.py, .r53 { --sheet: #222c42; --edge: #44526f; --deep: #161d2d; background: var(--deep); }
+.modal.m-r53.m-r53 { background: #161d2d !important; }
+.py-pic > picture > img { filter: brightness(1.32) saturate(.92); }
+.py.py.py .py-room.py-room::after { background: linear-gradient(#161d2d, #161d2dd9 7%, #161d2d00 17%, #161d2d00 54%, #161d2d 76%); }
+.py .py-panel { background: var(--sheet); border-top: 1px solid var(--edge); border-radius: 20px 20px 0 0; padding-top: 16px; }
+.py .py-row button { background: #303c56; } .py .py-row button > span:first-child { background: #46546f; } .py .py-row button[aria-pressed="true"] { background: #5b3417; }
+.py .py-act .btn:disabled { background: #303c56; color: #dcd8cf; }
+.py .py-track { background: #131a29; } .py :is(.py-six, .py-h h3) { text-shadow: none; }
+.py p { color: #e2ddd2; } .py .py-ash, .py .py-n { color: #c6cad6; font-size: 14px; }
+.r53-room img { filter: brightness(1.22) saturate(.95); }
+.r53 .r53-room::after { background: linear-gradient(#161d2d66, #161d2d00 18%, #161d2d00 60%, #161d2d 84%); }
+.r53 .r53-panel { background: var(--sheet); border-top: 1px solid var(--edge); border-radius: 20px 20px 0 0; padding-top: 18px; top: auto; }
+.r53 .r53-panel h2 { text-shadow: none; } .r53 .r53-act { margin-top: 8px; } .r53 .r53-act .ghost { background: #303c56; }
+@media (min-aspect-ratio: 1/1) {
+  .py .py-panel { border: 1px solid var(--edge); border-radius: 18px; padding: 20px; }
+  .py.py.py .py-room.py-room::after { background: linear-gradient(90deg, #161d2d00 52%, #161d2dcc 80%, #161d2d 90%), linear-gradient(#161d2da6, #161d2d00 18%); }
+  .r53 .r53-panel { left: 50%; right: auto; translate: -50% 0; width: min(760px, 100%); border: 1px solid var(--edge); border-bottom: 0; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+  .py .py-panel { border-width: 0 0 0 1px; border-radius: 0; right: 0; padding: 10px 14px; }
+  .r53 .r53-panel { left: 56%; right: 0; top: 0; translate: 0 0; width: auto; border-width: 0 0 0 1px; border-radius: 0; }
+}
+/* the pages behind Details: the painting of the place is only a tint, the cards are the same slate as the sheets */
+html body .v-clan .pw-shade { background: #1c2538; } html body .v-clan:not(:has(.pw84)) .pw-shade img { opacity: .28; filter: blur(22px) brightness(.8); }
+html body .v-clan:not(:has(.pw84)) .pw-switch.pw-switch { box-shadow: 0 10px 0 8px #1c2538, 0 0 16px 12px #1c2538; } /* the page ends under the switch */
+html body .v-clan :is(.cl-box, .cl-main > .cl-cup, .c7-parts, .c7-day) { background: #283349; box-shadow: inset 0 0 0 1px #3d4a66; }
+html body .c67 :is(.c7-parts, .c7-day) { padding: 14px; border-radius: 14px; }
+html body .c67 :is(.c7-parts li > i, .c7-day > i) { background: #141b2b; }
+html body .v-clan:has([data-less]) .pw-switch { display: none; } html body .v-clan:has([data-less]) > :is(.ar55, .cl60) { padding-bottom: 12px; } /* "Map" leads back */
+.c67 .c7-day .btn { margin: 6px 0 0; justify-self: start; min-height: 44px; }
+.py-pic { transition: scale .5s ease-out; transform-origin: 50% 0; } @media (max-aspect-ratio: 1/1) { .py:has(.py-done) .py-pic { scale: 1.14; } } @media (prefers-reduced-motion: reduce) { .py-pic { transition: none; } }
