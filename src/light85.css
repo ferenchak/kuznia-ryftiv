@@ -52,5 +52,5 @@ html body .gt.mk .gt-foot .b16.g17-buy { flex-wrap: wrap; row-gap: 0; padding: 3
   .holdres:has(#hr-home) .bs-act { display: contents; }
   .holdres:has(#hr-home) .bs-act > * { width: 100%; margin: 10px 0 0; }
   .holdres:has(#hr-home) .bs-act > :is(.btn.primary.big, .hr-two:has(.primary)):first-child { position: sticky; bottom: -10px; z-index: 3; }
-  .holdres:has(#hr-home) .bs-act > .btn.primary.big:first-child { box-shadow: 0 0 0 1.5px #0b0d14, 0 4px 0 #a8480f, 0 -4px 16px 12px #27334b; }
+  .holdres:has(#hr-home) .bs-act > .btn.primary.big:first-child { box-shadow: 0 0 0 1.5px #0b0d14, 0 4px 0 #a8480f, 0 -4px 16px 12px #27334b, 0 14px 0 8px #27334b; }
 }

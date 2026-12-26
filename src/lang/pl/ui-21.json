@@ -159,5 +159,21 @@
  "Pick for me": "Wybierz za mnie",
  "Take it out": "Wyjmij",
  "No two ores here fuse": "Żadne dwie rudy tutaj się nie stopią",
- "Runs and raids bring other kinds home.": "Zejścia i wyprawy przynoszą inne rodzaje."
+ "Runs and raids bring other kinds home.": "Zejścia i wyprawy przynoszą inne rodzaje.",
+ "{0} alone does not fuse": "{0}: samo się nie stopi",
+ "The brightest guild wins": "Wygrywa najjaśniejsza gildia",
+ "on Monday. Every cleared room adds light.": "w poniedziałek. Każda przebyta sala dodaje światła.",
+ "Day 7 holds two key shards and 30 Minisol.": "Dzień 7 kryje dwa odłamki klucza i 30 Minisol.",
+ "Each base level brings a gift and a key shard.": "Każdy poziom bazy daje prezent i odłamek klucza.",
+ "The Exchange has {0} gold left today.": "Giełda ma dziś jeszcze {0} złota.",
+ "It took one night. The Rift's heart beat ten thousand times, and every beat kept one person. A hero with a number is one of them.": "Wystarczyła jedna noc. Serce Otchłani uderzyło dziesięć tysięcy razy, a każde uderzenie zachowało jedną osobę. Bohater z numerem jest jedną z nich.",
+ "Nobody stays home for the Rift while they are away.": "Gdy ich nie ma, nikt nie zostaje w domu dla Otchłani.",
+ "One chest, one hero. There are 10,000 heroes and never more, so a rarity's chance is its share of those still left.": "Jedna skrzynia, jeden bohater. Bohaterów jest 10 000 i nigdy więcej, więc szansa rzadkości to jej udział wśród tych, którzy zostali.",
+ "You need {0} more dust.": "Brakuje pyłu: {0}.",
+ "{0} is away": "{0}: w drodze",
+ "It is listed for sale.": "Rzecz jest wystawiona na sprzedaż.",
+ "Nobody is at home to wear it.": "W domu nie ma nikogo, kto by to założył.",
+ "The Exchange takes 5% and has {0} gold left today.": "Giełda bierze 5% i ma dziś jeszcze {0} złota.",
+ "One more copy is needed.": "Potrzebna jeszcze jedna kopia.",
+ "{0} more copies are needed.": "Potrzeba jeszcze kopii: {0}."
 }

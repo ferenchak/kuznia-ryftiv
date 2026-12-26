@@ -5,7 +5,7 @@
 // Raids out now are S.qraids. The Raid Gate's level sets how many (1, 2 at level 3, 3 at level 6, 4 at level 9) and how fast.
 import './raids57.css';
 import { grow73 } from './halls73';
-import { countRaid, guardianChest, partOf, raidLine, raidPay } from './econ55';
+import { countRaid, guardianChest, partOf, raidLine, raidPay, RAIDS_FULL, raidsToday } from './econ55';
 import { works } from './posts';
 import { faceImg } from './avatars';
 import { matImg, img } from './cards';
@@ -169,7 +169,7 @@ function panel(x: Rift, n: number, out: number) {
     <div class="r57-socks n${x.party}">${socks}</div>
     ${party.some(Boolean) ? `<p class="r57-pow ${p >= x.minPower && !miss ? 'ok' : ''}"><span class="r57-pbar" aria-hidden="true"><i style="width:${x.minPower ? Math.min(100, p / x.minPower * 100) : 100}%"></i></span><span>${x.minPower ? `Power <b>${p.toLocaleString('en')}</b> of ${x.minPower.toLocaleString('en')}` : `Power <b>${p.toLocaleString('en')}</b>, any is enough`}</span></p>` : ''}
     <div class="r57-get"><p class="r57-haul-l"><span class="r57-ores">${x.els.map(e => matImg(e)).join('')}<b>${h.ore} ore</b></span>${chips({ gold: h.gold, dust: h.dust })}${want && x.els.includes(want) ? '<em>For the Keep</em>' : ''}</p></div>
-    <div class="r57-go ${go.includes('disabled') ? 'off' : ''}">${go}</div><p class="r57-fine">${stays ? 'Nobody stays home for the Rift while they are away. ' : ''}${x.party > 1 ? `${GUARDIANS[x.id].name} waits at the end. ` : ''}${raidLine()}</p></div>`;
+    <div class="r57-go ${go.includes('disabled') ? 'off' : ''}">${go}</div><p class="r57-fine">${stays ? 'Nobody stays home for the Rift while they are away. ' : ''}${RAIDS_FULL - raidsToday() <= 1 ? raidLine() : ''}</p></div>`;
 }
 /** Who takes this place: everyone in the guild, and why somebody can not go. */
 function chooser(x: Rift, i: number) {

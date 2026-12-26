@@ -27,7 +27,7 @@ export const stripHTML = (g: Goal) => `<button class="g38-strip ${g.ready ? 'rea
 
 export function growSheet(d: { goal: Goal; /** v70: what could work and does not */ idle: Row[]; town: Row[]; rift: Row[]; wells: Wells }) {
   const acts: Go[] = [], b = (g: Go, cls: string) => { acts.push(g); return `<button class="${cls}" data-g="${acts.length - 1}">${g.label}</button>`; };
-  const row = (r: Row) => `<li class="g38-row"><img src="${r.art}" alt="" decoding="async"><span class="g38-rt"><b>${r.name}</b><small>${r.what}</small><span class="g38-at">${r.at}</span>${r.need ? bar(r.have ?? 0, r.need) : ''}</span>${r.go ? b(r.go, 'btn sm') : ''}</li>`;
+  const row = (r: Row) => `<li class="g38-row"><img src="${r.art}" alt="" decoding="async"><span class="g38-rt"><b>${r.name}</b>${r.what ? `<small>${r.what}</small>` : ''}<span class="g38-at">${r.at}</span>${r.need ? bar(r.have ?? 0, r.need) : ''}</span>${r.go ? b(r.go, 'btn sm') : ''}</li>`;
   const w = d.wells, g = d.goal;
   const { m, close } = sheet('g38', 'What opens next', `<div class="ec-body">
     <section class="g38-goal"><h3>${g.title}</h3>${g.line ? `<p>${g.line}</p>` : ''}${opensHTML(g.opens)}${needsHTML(g.needs)}${b(g.go, 'btn primary big')}</section>

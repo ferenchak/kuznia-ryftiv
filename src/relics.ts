@@ -157,7 +157,7 @@ function openRelic(id: number) {
       <div class="sh16-body"><h2>${esc(x.name)}</h2>
       <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[x.r]}">${TIER[x.r]}</span>${has ? '' : '<span>Not found yet</span>'}<span>${esc(s.name)}</span>${has ? `<span>Level <b>${lv}</b> of ${MAX_LV}</span><span>Power <b>+${relicPowerOf(x)}</b></span>` : ''}</p>
       <p class="sh16-line">${has ? `${esc(s.line)} ${sp ? `You hold ${sp} spare ${sp === 1 ? 'copy' : 'copies'}.` : ''}` : `${x.r >= 3 ? `${TIER[x.r]}. Clear floors deep in the Rift for the best chance.` : 'A guardian waits every 10 rooms. Beat one for a chance at it.'} Raids and chests can bring it too.`}</p></div>
-      ${has && lv < MAX_LV ? `<div class="sh16-act"><button class="btn primary big" data-act="up" ${can ? '' : 'disabled'}>Level up to ${lv + 1}<small>${cost} spare ${cost === 1 ? 'copy' : 'copies'}</small></button></div>` : ''}`;
+      ${has && lv < MAX_LV ? `<div class="sh16-act"><button class="btn primary big" data-act="up" ${can ? '' : `disabled data-why="${cost - sp === 1 ? 'One more copy is needed.' : `${cost - sp} more copies are needed.`}"`}>Level up to ${lv + 1}<small>${cost} spare ${cost === 1 ? 'copy' : 'copies'}</small></button></div>` : ''}`;
   }, m => m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => {
     const [, lv] = got(id); if (lv >= MAX_LV || spare(id) < upCost(lv)) return;
     own()[id][1] = lv + 1; G.save(); climb(); track('relic_levelled', { lv: lv + 1 }); G.render();

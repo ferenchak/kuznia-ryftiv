@@ -75,7 +75,7 @@ function sellHTML() {
   const S = G.S, mine = myListings(), rest = sellTiles().sort((a, b) => b.price - a.price);
   if (!mine.length && !rest.length) return '<div class="mk57-empty"><p>Nothing to sell yet. Gear that nobody wears can be sold here.</p><button class="btn primary" data-tab="rift">Find gear in the Rift</button></div>';
   return (mine.length ? shelf('mine', 'For sale now', 'Tap one to take it back.', gridHTML(mine.map(sellTile), 'For sale now', '')) : '')
-    + (rest.length ? shelf('rest', 'You can sell', `The Guild Exchange takes a small fee and has ${G.exchLeft().toLocaleString('en')} gold left today.`, gridHTML(rest.map(sellTile), 'You can sell', '')) : '')
+    + (rest.length ? shelf('rest', 'You can sell', `The Exchange takes 5% and has ${G.exchLeft().toLocaleString('en')} gold left today.`, gridHTML(rest.map(sellTile), 'You can sell', '')) : '')
     + ((S.trades ?? []).length ? `<details class="mk16-trades"><summary>Your trades</summary>${S.trades!.slice(0, 8).map(t => `<p>${esc(t.text)}</p>`).join('')}</details>` : '');
 }
 
@@ -99,7 +99,7 @@ function buyTile(l: L, deal = false): Tile {
   const can = G.S.gold >= l.price, verb = l.hero ? 'Hire' : 'Buy';
   return { open: `data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${l.price} gold${l.hero ? ', for a day' : ''}${deal ? ', best deal today' : ''}`,
     art: l.art, name: esc(l.name.split(',')[0]), tc: l.tc, tier: l.tier, cls: `${l.kind} mk`, mark: `${cues(l)}<span class="g17-pw" aria-hidden="true">${l.kind === 'hero' ? '' : '+'}${l.power}</span>${deal ? '<span class="mk57-deal">Best deal</span>' : ''}`,
-    foot: `<div class="gt-foot g17-foot"><button class="b16 g17-buy ${can ? 'can' : ''}" data-buyl="${l.id}" ${can ? '' : 'disabled'} aria-label="${verb} ${esc(l.name)} for ${l.price} gold${can ? '' : `, you need ${l.price - G.S.gold} more`}">${verb} ${coin(l.price)}</button></div>` };
+    foot: `<div class="gt-foot g17-foot"><button class="b16 g17-buy ${can ? 'can' : ''}" data-buyl="${l.id}" ${can ? '' : `disabled data-why="You need ${(l.price - G.S.gold).toLocaleString('en')} more gold."`} aria-label="${verb} ${esc(l.name)} for ${l.price} gold${can ? '' : `, you need ${l.price - G.S.gold} more`}">${verb} ${coin(l.price)}</button></div>` };
 }
 // Sell mode: your listings first (with their state), then what can be listed.
 type SellT = L & { l?: CListing };
@@ -110,7 +110,7 @@ function sellTile(l: SellT): Tile {
   const state = l.l ? (!l.l.sellAt ? 'Will not sell' : 'Listed') : '';
   return { open: `data-sel="${l.id}"`, label: `${l.rname} ${l.name}${l.l ? `, listed for ${l.price} gold` : `, fair price about ${l.price} gold`}`, art: l.art, name: esc(l.name.split(',')[0]), tc: l.tc, tier: l.tier, cls: `${l.kind} mk`,
     mark: `${cues(l)}${l.l ? `<span class="gt-tag st ${l.l.sellAt ? '' : 'warn'}">${state}</span>` : ''}`,
-    foot: `<div class="gt-foot g17-foot">${coin(l.price)}<span class="gt-hint">${l.l ? 'Yours' : 'Fair price'}</span></div>` };
+    foot: `<div class="gt-foot g17-foot">${coin(l.price)}</div>` };
 }
 
 // ---------- actions ----------

@@ -86,7 +86,7 @@ export function giftSheet() {
       <section class="gd-week" style="--at:${(next - 1) / 6}">
         <div class="gd-day${!d.gift && at === day ? ' now' : ''}"><span class="gd-stand">${box(at === 7, at < day || (at === day && d.gift))}</span><span class="gd-t"><b>${title}</b>${inside(DAILY[at - 1])}</span>${!d.gift && at === day ? '<button class="btn primary" data-gift="daily" aria-label="Open today\'s gift">Open</button>' : ''}</div>
         <ol class="gd-road" aria-label="A gift for every day in a row">${road}</ol>
-        <p class="gd-rule">${d.kept ? 'Yesterday is forgiven, and the road goes on. One missed day in seven never counts.' : day === 1 && !d.gift ? 'Come back every day. Day 7 holds two key shards and 30 Minisol.' : over ? 'The week is done. A new road starts tomorrow.' : 'Day 7 holds two key shards and 30 Minisol. One missed day in seven is forgiven.'}</p></section>
+        <p class="gd-rule">${d.kept ? 'Yesterday is forgiven, and the road goes on. One missed day in seven never counts.' : day === 1 && !d.gift ? 'Day 7 holds two key shards and 30 Minisol.' : over ? 'The week is done. A new road starts tomorrow.' : 'Day 7 holds two key shards and 30 Minisol. One missed day in seven is forgiven.'}</p></section>
       ${others.length ? `<ul class="gd-list" aria-label="Other gifts">${others.map(row).join('')}</ul>` : ''}
       ${ready.length > 1 ? `<div class="gd-foot"><button class="btn ${!d.gift && at === day ? '' : 'primary'} big" data-all>Open all ${ready.length}</button></div>` : !ready.length ? `<p class="gd-rule gd-none">All taken for now.</p>` : ''}</div>`;
   };

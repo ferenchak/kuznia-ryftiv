@@ -75,7 +75,7 @@ export async function energySheet(opts: { practise?: () => void } = {}) {
       <p class="ec-line">${n >= RUN_COST ? `Enough for ${Math.floor(n / RUN_COST)} ${Math.floor(n / RUN_COST) === 1 ? 'run' : 'runs'}.` : `Next run in ${fmtLeft(wait)}.`} A run costs ${RUN_COST}. One point every ${Math.round(regenMs() / 60000)} min${n >= cap ? ', paused while full' : ''}.</p>
       <ul class="ec-rows">
         ${gifts ? `<li><span class="ec-what"><b>Gifts</b>${chips({ energy: gifts })}</span><button class="btn sm primary" data-gifts>Open gifts</button></li>` : ''}
-        <li><span class="ec-what"><b>Refill</b>${chips({ energy: REFILL_ENERGY })}</span>${left ? `<button class="btn sm ${dust >= price ? 'teal' : ''}" data-refill ${dust >= price ? '' : 'disabled'} aria-label="Refill for ${price} Rift Dust"><i class="dust"></i>${price}</button>` : '<small>Four a day. More tomorrow.</small>'}</li>
+        <li><span class="ec-what"><b>Refill</b>${chips({ energy: REFILL_ENERGY })}</span>${left ? `<button class="btn sm ${dust >= price ? 'teal' : ''}" data-refill ${dust >= price ? '' : `disabled data-why="You need ${price - dust} more dust."`} aria-label="Refill for ${price} Rift Dust"><i class="dust"></i>${price}</button>` : '<small>Four a day. More tomorrow.</small>'}</li>
       </ul>
       ${opts.practise && n < RUN_COST ? '<button class="ec-link" data-practise>Practise without rewards</button>' : ''}</div>`;
   };

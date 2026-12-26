@@ -56,7 +56,7 @@ function say(): { a: string; b: string; go: string; ready: boolean; tone: string
   if (!mix.length) return C.empty ? { a: 'The storehouse is empty', b: 'Runs in the Rift bring ore home.', go: 'Go to the Rift', ready: true, tone: '' } : { a: 'What will you make?', b: RECIPES.some(q => C.knows(q.key) && fillFor(q)) ? 'Pick a piece, or mix 2 to 4 ore yourself.' : 'Tap 2 to 4 ore to mix them.', go: 'Pick for me', ready: false, tone: '', step: 'pick' };
   const names = [...new Set(mix.map(k => ELEMENTS[el(k)].name))].join(' and ');
   if (more) return { a: names, b: !L.fresh.size ? 'Gold ore finishes a piece you know.' : !L.known.size ? 'Ore marked ? is untried with this.' : 'Gold makes a known piece, ? is untried.', go: 'Pick for me', ready: false, tone: '', step: 'pick' };
-  return { a: `${names} ${mix.length > 1 ? 'do not fuse' : 'has no partner here'}`, b: mix.length > 1 ? 'Tap an ore in a socket to take it out.' : 'Take it out, or bring other ore home from a run or a raid.', go: 'Take it out', ready: false, tone: 'no', step: 'back' };
+  return { a: `${names} ${mix.length < 2 ? 'has no partner here' : new Set(mix.map(el)).size < 2 ? 'alone does not fuse' : 'do not fuse'}`, b: mix.length > 1 ? 'Tap an ore in a socket to take it out.' : 'Take it out, or bring other ore home from a run or a raid.', go: 'Take it out', ready: false, tone: 'no', step: 'back' };
 }
 
 /** An ore or item picture that is already on the page once: shown at once, without waiting for its load event. */
