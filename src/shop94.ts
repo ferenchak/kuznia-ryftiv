@@ -2,12 +2,13 @@
 // any of the drawing (market.ts). Traders know who you are: every piece is laid out for one of your five, a little stronger than
 // what that hero wears, so nothing on a stall is idle. Where the Market can go no higher, the best it has comes instead, for merging
 // or for the furnace. Four pieces a day are cheap; the shelves beside them change every six hours and cost about twice as much.
-// Limits that keep the Forge and the chests ahead: never Legendary, Mythic from floor 11 only, power up to 16 + 4 a floor.
+// Limits that keep the Forge and the chests ahead: never Legendary, power up to 16 + 4 a floor, so Mythic from floor 13.
 // Money: a piece never costs less than 1.06 of its worth, and the Exchange gives at most 1.045 of it back, so reselling never pays.
 import { G, type CHero, type CItem } from './ctx';
 import { cx } from './econ';
 import { ELEMENTS, RECIPES, type El, type Rarity } from './data';
 import { canWear } from './arsenal';
+import { BAND, marketTop, rankOf, strikeFor } from './gearpower';
 import { five } from './five59';
 import { itemPower } from './upgrades';
 
@@ -20,13 +21,10 @@ export interface Shop94 { day: string; w: number; deals: Good[]; gear: Good[]; o
 /** Other guilds that trade here; the inventory names them as the seller of a piece. */
 export const GEAR_GUILDS = ['Ashen Lanterns', 'Copper Choir', 'The Ninth Gate', 'Saltmarsh Wardens', 'Hollow Bell Company', 'Grey Ferrymen'];
 const Q0 = 35, Q1 = 95;
-const powerOf = (base: number, r: number, q: number) => Math.round(base * (1 + r * 0.6) * (0.5 + q / 100));
 const tidy = (n: number) => n < 100 ? Math.round(n) : n < 1000 ? Math.round(n / 5) * 5 : Math.round(n / 50) * 50;
 export const wornPower = (h: CHero | undefined, slot: string) => { const i = h && G.S.items.find(x => x.id === h.gear?.[slot]); return i ? itemPower(i as never) : 0; };
 /** The strongest this hero could wear there now, worn or lying free: a trader does not bring what your own shelf beats. */
 const ownBest = (h: CHero | undefined, slot: string) => Math.max(wornPower(h, slot), ...G.S.items.filter(i => i.slot === slot && !G.worn(i.id) && !G.listed(i.id) && !!h && canWear(i, h)).map(i => itemPower(i as never)));
-/** The highest rarity this hero has for a place: a trader never offers a lower one as the better piece. */
-const ownRank = (h: CHero | undefined, slot: string) => Math.max(0, ...G.S.items.filter(i => i.slot === slot && !G.listed(i.id) && (h?.gear?.[slot] === i.id || (!G.worn(i.id) && !!h && canWear(i, h)))).map(i => i.rarity));
 /** What a piece would add to this hero, against what the hero wears in that place. */
 export const gainFor = (i: CItem, h: CHero | undefined) => !h || !canWear(i, h) ? 0 : itemPower(i as never) - wornPower(h, i.slot);
 /** The hero the Market is looked at for: the one whose gear is open, when that is one of the five, else the first of them. */
@@ -39,20 +37,14 @@ export function bestUse(i: CItem, h = shopHero()): { h: CHero; gain: number } | 
 }
 
 const depth = () => cx().holdState().depth;
-/** One piece for a place on a hero: as strong as asked where the Market can, else the best it has. */
-function piece(id: string, slot: string, want: number, low: number, r: () => number): CItem {
-  const d = depth(), top = d >= 11 ? 2 : d >= 3 ? 1 : 0, cap = 16 + 4 * d, all = RECIPES.filter(x => x.slot === slot).map(x => ({ x, k: r() })).sort((a, b) => a.k - b.k).map(o => o.x);
-  let pick: { x: (typeof RECIPES)[number]; r: number; q: number } | undefined;
-  // every rarity that can be exactly that strong is a fair candidate, so the stalls show more than one colour; never below the rarity already owned
-  const fit = want > cap ? [] : all.flatMap(x => [0, 1, 2].slice(0, top + 1).filter(k => k >= low && powerOf(x.base, k, Q0) <= want && powerOf(x.base, k, Q1) >= want).map(k => ({ x, r: k })));
-  if (fit.length) { const f = fit[Math.floor(r() * fit.length)]; let q = Q0; while (powerOf(f.x.base, f.r, q) < want) q++; pick = { ...f, q }; }
-  else if (want < 12 && !low && want <= cap) { const x = [...all].sort((a, b) => a.base - b.base)[0]; pick = { x, r: 0, q: Q0 }; }
-  if (!pick) { const x = all.find(y => powerOf(y.base, top, Q0) <= cap) ?? [...all].sort((a, b) => a.base - b.base)[0]; let q = Q1; while (q > Q0 && powerOf(x.base, top, q) > cap) q--; pick = { x, r: top, q }; }
-  const { x, r: rarity, q } = pick, power = powerOf(x.base, rarity, q), els = x.key.split('+') as El[];
-  return { id, name: x.name, slot: x.slot, rarity: rarity as Rarity, quality: q, power, icon: x.icon, props: [...new Set(els)].map(e => `${ELEMENTS[e].prop} +${Math.round(power / els.length / 2) + rarity}`) };
+/** One piece for a place on a hero: as strong as asked where the Market can, else the best it has. Its rarity follows from its power (gearpower.ts). */
+function piece(id: string, slot: string, want: number, r: () => number): CItem {
+  const power = Math.max(BAND[0][0], Math.min(want, marketTop(depth()))), rarity = rankOf(power), all = RECIPES.filter(x => x.slot === slot).map(x => ({ x, q: strikeFor(x.base, power), k: r() }));
+  const fits = all.filter(o => o.q >= Q0 && o.q <= Q1), pick = (fits.length ? fits : all.map(o => ({ ...o, k: Math.abs(o.q - 65) }))).sort((a, b) => a.k - b.k)[0], { x } = pick, els = x.key.split('+') as El[];
+  return { id, name: x.name, slot: x.slot, rarity, quality: Math.min(Q1, Math.max(Q0, pick.q)), power, icon: x.icon, props: [...new Set(els)].map(e => `${ELEMENTS[e].prop} +${Math.round(power / els.length / 2) + rarity}`) };
 }
 /** Gold for a piece from the shelves: it grows with the square of its power, as levels do. */
-const shelfPrice = (i: CItem) => Math.max(G.itemValue(i) * 2, i.power ** 2 * (1 + i.rarity) * 0.9);
+const shelfPrice = (i: CItem) => Math.max(G.itemValue(i) * 2, i.power ** 2 * (i.power > 45 ? 3 : i.power > 24 ? 2 : 1) * 0.9);
 const good = (item: CItem, k: number, r: () => number): Good => ({ id: item.id, item, by: GEAR_GUILDS[Math.floor(r() * GEAR_GUILDS.length)], price: Math.max(Math.ceil(G.itemValue(item) * 1.06), tidy(shelfPrice(item) * k * (0.92 + r() * 0.16))) });
 const ORE_GOLD = [80, 500, 4000, 0], ORE_N = [5, 3, 1, 0];
 
@@ -70,14 +62,14 @@ export function shop(): Shop94 {
   const h = shopHero(), team = five();
   if (sh.day !== day) {
     const r = G.seeded('deal94-' + day); sh.day = day;
-    sh.deals = SLOTS94.map((s, i) => good(piece(`d${i}-${day}`, s, Math.max(8, Math.ceil(ownBest(h, s) * (1.04 + r() * 0.06)) + 1), ownRank(h, s), r), 0.5, r));
+    sh.deals = SLOTS94.map((s, i) => good(piece(`d${i}-${day}`, s, Math.max(8, Math.ceil(ownBest(h, s) * (1.04 + r() * 0.06)) + 1), r), 0.5, r));
   }
   if (sh.w !== w) {
     const r = G.seeded('shelf94-' + w); sh.w = w;
     // two of each main place: one for the hero you look at, one for whoever of the others wears least there
     sh.gear = (['weapon', 'armor', 'amulet'] as const).flatMap((s, i) => {
       const weak = team.filter(x => x !== h).sort((a, b) => wornPower(a, s) - wornPower(b, s))[0] ?? h;
-      return [h, weak].map((x, j) => good(piece(`s${i}${j}-${w}`, s, Math.max(8, Math.ceil(ownBest(x, s) * (1.02 + r() * 0.06)) + 1 + j), ownRank(x, s), r), 1, r));
+      return [h, weak].map((x, j) => good(piece(`s${i}${j}-${w}`, s, Math.max(8, Math.ceil(ownBest(x, s) * (1.02 + r() * 0.06)) + 1 + j), r), 1, r));
     });
     // three lots of ore: what the stores hold least of
     const few = (Object.keys(ELEMENTS) as El[]).map(el => ({ el, n: cx().oreHave(el, 0) + r() })).sort((a, b) => a.n - b.n).map(o => o.el), top = depth() >= 11 ? 2 : 1;

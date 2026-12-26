@@ -73,7 +73,7 @@ button.stp-t:hover .stp-pic { box-shadow: 0 0 0 2px #c99a4b, 0 6px 14px #0008; }
 .fg.fg h1 { font-family: var(--display); }
 /* recipes nobody here has made yet hang as dark shapes, each with how much ore it takes */
 .fg-unk { flex: none; display: grid; justify-items: center; align-content: center; gap: 2px; width: 68px; min-height: 64px; padding: 5px 4px; border-radius: 14px; border: 2px solid #2a3246; background: #1a2234db; color: #a9b0bd; cursor: pointer; }
-.fg-unk img { width: 38px; height: 38px; object-fit: contain; filter: brightness(0) invert(1) sepia(1) saturate(2.4) hue-rotate(205deg) brightness(.42) drop-shadow(0 0 1px #a98bff); } .fg-unk small { font: 500 13px/1 var(--ui); }
+.fg-unk img { width: 38px; height: 38px; object-fit: contain; filter: grayscale(1) sepia(1) saturate(1.6) hue-rotate(205deg) brightness(.5) contrast(1.15) drop-shadow(0 0 1px #a98bff); } .fg-unk small { font: 500 13px/1 var(--ui); }
 .fg-unk:hover { border-color: #a066ff88; } .fg-unk:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 @media (min-width: 1000px) {
   html body .v-forge { max-width: 1240px; }

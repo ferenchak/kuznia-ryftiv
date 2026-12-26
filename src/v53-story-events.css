@@ -7,6 +7,11 @@
 .wax53 .w1 { fill: var(--wx); stroke: color-mix(in srgb, var(--wx) 55%, #000); stroke-width: 1.5; }
 .wax53 .w2 { fill: color-mix(in srgb, var(--wx) 78%, #000); stroke: color-mix(in srgb, var(--wx) 60%, #fff); stroke-width: 1.2; stroke-opacity: .7; }
 .wax53 .w3 { fill: var(--wx-l); }
+/* v100: the wax has a body: light from the upper left, a pressed bowl with its shade above and its lit lip below, and the crest standing out of it */
+.wax53 .w1 { fill: color-mix(in srgb, var(--wx) 72%, #000); } .wax53 .w5 { fill: var(--wx); } .wax53 :is(.w4, .w6, .w7) { fill: none; stroke-linecap: round; }
+.wax53 .w4 { stroke: color-mix(in srgb, var(--wx) 42%, #fff); stroke-width: 2.2; opacity: .75; }
+.wax53 .w6 { stroke: #000; stroke-width: 3; opacity: .34; } .wax53 .w7 { stroke: color-mix(in srgb, var(--wx) 45%, #fff); stroke-width: 1.6; opacity: .6; }
+.wax53 .w8, .wax53 .w8 * { fill: #000; opacity: .4; } .wax53 .w9, .wax53 .w9 * { fill: #fff; opacity: .55; }
 
 .panel.ec-sheet.lt53 { width: min(520px, 100%); max-height: min(94dvh, 860px); }
 .lt53 .ec-body { gap: 14px; }

@@ -353,6 +353,16 @@ Palette stays: slate panels, one orange action a screen, cyan only for focus and
 - Rounds 72-78: "Open all" from three gifts on, the clan boss has a health bar, the halls lost two lines of text.
 - Rounds 79-80: repairs after a separate review.
 
+## Left for later
+Weak spots seen on the way; tick or remove a line when it is done. After the 100 rounds the owner wants 50 more improvements, and this list feeds them.
+- Dust piles up for a player with 24 runs a day from about day 50 (52k held on day 60 by simulation).
+- A real phone has not been checked: speed, touch, safe areas. The arena tune has not been heard by ear.
+- 30 of 40 heroes still use the seven class bodies in 3D (paid work, only after the owner's yes).
+- The story chapter "The Rift Heart" says nothing of key shards; text and voice change together (credits and the owner's yes).
+- Rarity words in Ukrainian stand in the masculine beside any ore ("Залізо (Рідкісний)").
+- Flying companions of TR-6 and Pikkin, a thinner staff for Ilunae.
+- Old cup fights from before v99 cannot be replayed.
+
 ## The 100 rounds (from 2026-12-26)
 The plan is the overseer's: ten blocks, each ends with a release. Already covered by v96: 14 (cards since v91), 17, 18, 26, 40, and part of 31 and 52.
 - Block 1 (v97), rounds 1-10, light. In the hall the key light had been drowned by five others, so no shadow showed: now it leads from the upper left (`room3d.ts`), the floors are lighter, and figures, crates and piers throw real shadows to the lower right. `flare()` is the light of a superpower on the floor and on foes. Foes have a stronger rim. `depth97.css` (last sheet): one edge and one lift for panels, one press for all buttons, shadows under the clan boss, arena fighters and Temple chests. The altar gets no reflection: its stone is dull. Speed is that of v96 in the software renderer; a weak phone was not at hand.
@@ -370,3 +380,21 @@ The plan is the overseer's: ten blocks, each ends with a release. Already covere
   - Every next win of a day pays more (`WIN_MORE`). The result names who hit most, held most and saved most (`Unit.saved` in `clash5.ts`). Shop: three things a week and a short list to save for.
   - By simulation (`even` fights): every hero wins 42-54 % (was 38-59 %).
   - The Rift's floor: joints and cracks go deeper, the middle tone stays light (`dip` in `roomlife.ts`); a device that cannot keep up gets a 1024 shadow (`shadowPx` in `room3d.ts`).
+- Block 4 (v100), rounds 31-40, resources and the economy.
+  - Rarity always means strength: `gearpower.ts` holds one band of power per rarity (10-40, 41-60, 61-86, 87-110), used by the Forge, merging and the Market. `lift` keeps every Legendary above the strongest Mythic of the base. Old pieces keep their power.
+  - A Legendary piece can be tempered ten times, 4 power each (`temper100.ts`): the standing use of late gold, Minisol and Mythic ore.
+  - The Forge opens in steps (`recipes100.ts`): a third socket at level 2, a fourth at 4, Legendary at 6. A known recipe stays open.
+  - All three daily tasks pay one thing more, the one the player lacks (`lack100.ts`). The purse shows every source and use as a picture. The tired box says when everyone is fresh and what the next rest costs.
+  - Floors 12-30 ask 15 more each, as gear is stronger. The server also counts keys, Minisol, Laurels and tempering (`shared/worth.mjs`), and lets a guild wake 20 heroes a week.
+  - Resources held at the end of the day, from `node art-src/balance/sim.mjs v62 flow` (no real players yet):
+
+    | Held on day 30 / 60 / 90 | 5 runs a day | 12 runs | 24 runs |
+    |---|---|---|---|
+    | Gold | 1.3k / 5.0k / 4.8k | 2.0k / 13.7k / 12.1k | 4.8k / 28.7k / 28.9k |
+    | Rift Dust | 0.5k / 2.1k / 1.8k | 0.8k / 5.3k / 4.6k | 0.9k / 52k / 42k |
+    | Ore | 136 / 174 / 173 | 1.2k / 1.4k / 1.3k | 2.2k / 2.7k / 2.4k |
+    | Laurels | 96 / 132 / 156 | 238 / 318 / 330 | 308 / 330 / 374 |
+    | Minisol | 43 / 389 / 85 | 417 / 72 / 177 | 136 / 77 / 868 |
+    | Floor 30 | not in 90 days | day 59 | day 39 |
+
+    Weak spot: at 24 runs a day dust piles up from day 50 on. Minisol, once 1,300 idle, now finds a use.

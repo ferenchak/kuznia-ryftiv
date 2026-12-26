@@ -290,5 +290,11 @@
  "Shields": "Escudos",
  "Blades": "Filos",
  "Pack": "Manada",
- "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "Lo que paga la arena, y no se consiguen en otro sitio. Ganar da 10, 15 o 25, perder da 3, y cada victoria más del día suma más, hasta 12. Gástalos en la tienda de la arena en fragmentos de llave, un cofre de equipo, sellos de arena que fortalecen a un héroe, marcos para la placa, un aspecto de armas y un título."
+ "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "Lo que paga la arena, y no se consiguen en otro sitio. Ganar da 10, 15 o 25, perder da 3, y cada victoria más del día suma más, hasta 12. Gástalos en la tienda de la arena en fragmentos de llave, un cofre de equipo, sellos de arena que fortalecen a un héroe, marcos para la placa, un aspecto de armas y un título.",
+ "Pick a piece, or mix ore yourself.": "Elige una pieza o mezcla tú el mineral.",
+ "Tap two ores to mix them.": "Toca dos minerales para mezclarlos.",
+ "Opens at Forge level {0}": "Se abre con Forja nivel {0}",
+ "A {0} not found yet, opens at Forge level {1}": "{0} aún sin hallar, se abre con Forja nivel {1}",
+ "Raise the Forge on the base.": "Sube la Forja en la base.",
+ "Uses 2 more {0} {1} pieces. Power {2} → {3}.": "Usa 2 piezas más: {1}, rareza {0}. Poder {2} → {3}."
 }

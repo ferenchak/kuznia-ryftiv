@@ -290,5 +290,11 @@
  "Shields": "Schilde",
  "Blades": "Klingen",
  "Pack": "Rudel",
- "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "Der Lohn der Arena, nirgends sonst zu haben. Ein Sieg bringt 10, 15 oder 25, eine Niederlage 3, und jeder weitere Sieg eines Tages mehr dazu, bis zu 12. Gib sie im Arenaladen aus: für Schlüsselsplitter, eine Ausrüstungstruhe, Arenasiegel, die einen Helden stärken, Rahmen für die Heldenplakette, ein Waffenaussehen und einen Titel."
+ "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "Der Lohn der Arena, nirgends sonst zu haben. Ein Sieg bringt 10, 15 oder 25, eine Niederlage 3, und jeder weitere Sieg eines Tages mehr dazu, bis zu 12. Gib sie im Arenaladen aus: für Schlüsselsplitter, eine Ausrüstungstruhe, Arenasiegel, die einen Helden stärken, Rahmen für die Heldenplakette, ein Waffenaussehen und einen Titel.",
+ "Pick a piece, or mix ore yourself.": "Wähle ein Stück oder mische selbst Erz.",
+ "Tap two ores to mix them.": "Tippe zwei Erze an, um sie zu mischen.",
+ "Opens at Forge level {0}": "Öffnet bei Schmiede Stufe {0}",
+ "A {0} not found yet, opens at Forge level {1}": "Unentdeckt: {0}, öffnet bei Schmiede Stufe {1}",
+ "Raise the Forge on the base.": "Baue die Schmiede in der Basis aus.",
+ "Uses 2 more {0} {1} pieces. Power {2} → {3}.": "Verbraucht 2 weitere Stücke {1} ({0}). Kraft {2} → {3}."
 }

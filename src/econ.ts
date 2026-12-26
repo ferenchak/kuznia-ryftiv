@@ -17,8 +17,9 @@ export interface EconState {
   qraids?: QRaid[];
 }
 export interface EHero { id: string; name: string; cls: string; hid?: string; rarity: number; base: number; lvl?: number; up?: Partial<Record<Stat, number>>; upv?: Partial<Record<Stat, number>>; uq?: Partial<Record<Stat, string>>; gear?: Record<string, string> }
-export interface EItem { id: string; name: string; slot: string; rarity: number; power: number; plus?: number; icon: number }
+export interface EItem { id: string; name: string; slot: string; rarity: number; power: number; plus?: number; heat?: number; icon: number }
 import type { Extra } from './notices';
+import { forgeStep } from './recipes100';
 export type EState = EconState & {
   gold: number; dust?: number; heroes: EHero[]; items: EItem[]; mats: Record<string, number>; bkeys?: number; xp?: number; chests: number;
   flags: Record<string, boolean | number | string>; wallet: string | null; bld?: Record<string, number>; charges?: { n: number; at: number };
@@ -83,7 +84,7 @@ export function redraw(m: HTMLElement, body: string, focusSel?: string) {
 // The building sheet shows "now → next" with one unit; data.ts keeps the long sentences for other places.
 const SHORT: Partial<Record<BId, (l: number) => [string, string]>> = {
   keep: l => [String(l), 'building level cap'],
-  furnace: l => [`${3 * l}%`, 'wider strike zone'],
+  furnace: l => [`${3 * l}%`, forgeStep(l)],
   hall: l => [String(3 + 3 * l), 'hero level cap'],
   tower: l => [String(20 + 2 * l), 'energy cap'],
   gate: l => [String(raidSlots(l)), l >= 1 ? `raid ${raidSlots(l) === 1 ? 'slot' : 'slots'}, ${4 * l}% faster` : 'raid slots'],

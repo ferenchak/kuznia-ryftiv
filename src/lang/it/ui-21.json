@@ -290,5 +290,11 @@
  "Shields": "Scudi",
  "Blades": "Lame",
  "Pack": "Branco",
- "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "Ciò che paga l'arena, e non li ottieni altrove. Una vittoria ne porta 10, 15 o 25, una sconfitta 3, e ogni altra vittoria del giorno ne aggiunge di più, fino a 12. Spendili nel negozio dell'arena in frammenti di chiave, un forziere d'armi, sigilli d'arena che rafforzano un eroe, cornici per la targa, un aspetto per le armi e un titolo."
+ "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "Ciò che paga l'arena, e non li ottieni altrove. Una vittoria ne porta 10, 15 o 25, una sconfitta 3, e ogni altra vittoria del giorno ne aggiunge di più, fino a 12. Spendili nel negozio dell'arena in frammenti di chiave, un forziere d'armi, sigilli d'arena che rafforzano un eroe, cornici per la targa, un aspetto per le armi e un titolo.",
+ "Pick a piece, or mix ore yourself.": "Scegli un pezzo, o mescola tu i minerali.",
+ "Tap two ores to mix them.": "Tocca due minerali per mescolarli.",
+ "Opens at Forge level {0}": "Si apre con la Forgia livello {0}",
+ "A {0} not found yet, opens at Forge level {1}": "Un pezzo non ancora scoperto ({0}), si apre con la Forgia livello {1}",
+ "Raise the Forge on the base.": "Migliora la Forgia nella base.",
+ "Uses 2 more {0} {1} pieces. Power {2} → {3}.": "Usa altri 2 pezzi: {1} ({0}). Potenza {2} → {3}."
 }

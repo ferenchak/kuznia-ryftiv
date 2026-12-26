@@ -8,5 +8,8 @@
 "Riftforge devnet record Show this wallet next to the heroes of guild {0}. Wallet: {1} Record: {2} This is public. It moves no funds.",
 "Riftforge listing {0} Price: {1} gold Wallet: {2} Devnet prototype, no funds move.",
 "<{0} class=\"near70 up96\" >",
-"<{0} class=\"near70 up96\" data-up>"
+"<{0} class=\"near70 up96\" data-up>",
+"keep",
+"heat",
+"Not Legendary"
 ]

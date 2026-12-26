@@ -10,6 +10,8 @@ import { chipsHTML, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, s
 import { GEAR_GUILDS, openSell } from './market';
 import { climb } from './answer69';
 import { showPower } from './levelup69';
+import { mergedPower } from './gearpower';
+import { bindTemper, temperRow } from './temper100';
 import { gearCheck, upgradeGear, itemPower, PLUS_MAX } from './upgrades';
 import { chips, cx, fmtN } from './econ';
 import { armPerk, perkOf } from './perks';
@@ -17,8 +19,7 @@ import { canWear, reforge } from './arsenal';
 import { track } from './analytics';
 
 // v21 gear crafting (Archero 2): three pieces for the same slot and of the same rarity merge into one of the next
-// rarity. The strongest of the three is kept (its name, look and level); its base power rises by half.
-const MERGE_K = 1.5;
+// rarity. The strongest of the three is kept (its name, look and level); its base power grows into the band of its new rarity (gearpower.ts).
 /** The pieces `id` can merge with: spares, never something a hero is wearing. */
 export function mergeMates(id: string) {
   const S = G.S, i = S.items.find(x => x.id === id); if (!i || rk(i.rarity) >= RARITY.length - 1 || G.listed(i.id)) return [];
@@ -28,7 +29,7 @@ export function mergeGear(id: string) {
   const S = G.S, i = S.items.find(x => x.id === id), mates = mergeMates(id).slice(0, 2); if (!i || mates.length < 2) return null;
   // the strongest is kept; if the opened piece is worn, its wearer must be able to hold what comes out, so then it is kept itself
   const by = G.wearerOf(i.id), all = [i, ...mates].sort((a, b) => itemPower(b) - itemPower(a)), keep = by && !canWear(all[0], by) ? i : all[0], used = all.filter(x => x !== keep);
-  keep.rarity = (rk(keep.rarity) + 1) as typeof keep.rarity; keep.power = Math.round(keep.power * MERGE_K); keep.plus = Math.max(...all.map(x => x.plus ?? 0));
+  keep.power = mergedPower(keep.power, rk(keep.rarity)); keep.rarity = (rk(keep.rarity) + 1) as typeof keep.rarity; keep.plus = Math.max(...all.map(x => x.plus ?? 0));
   for (const u of used) G.takeOff(u.id);
   reforge(keep); G.foundArm(keep); if (by && !G.wearerOf(keep.id)) G.equip(by, keep);
   S.items = S.items.filter(x => !used.some(u => u.id === x.id));
@@ -139,15 +140,16 @@ function craft(i: CItem) {
   const up = p >= PLUS_MAX ? '<p class="cr-max">Top level: +10.</p>'
     : `<div class="cr-row"><div class="cr-t"><b>Level up to +${p + 1}</b><small>Power ${itemPower(i as never)} → ${itemPower({ ...(i as never as object), plus: p + 1 } as never)}</small></div>
       <button class="btn ${c.ok ? 'teal' : ''} cr-btn" data-act="up" aria-label="Level up to +${p + 1}${c.why ? `. ${c.why}` : ''}"><span class="cr-lbl">Level up</span>${chips({ dust: c.dust }, { dust: S.dust ?? 0 })}${ore}${c.glass ? chips({ glass: c.glass }, { glass: 0 }) : ''}</button></div>`;
+  const three = [i, ...mates.slice(0, 2)], top = three.reduce((a, b) => itemPower(b as never) > itemPower(a as never) ? b : a), best = itemPower(top as never);
   const nextR = r + 1 < RARITY.length ? RARITY[r + 1] : '';
   const merge = !nextR ? `<p class="cr-max">Highest rarity: ${RARITY[r]} pieces don't merge further.</p>` : mates.length >= 2
-    ? `<div class="cr-row merge"><div class="cr-t"><b>Merge into ${nextR}</b><small>Uses 2 more ${RARITY[r]} ${slotName(i.slot)} pieces. Power ×1.5.</small></div><button class="btn cr-btn cr-merge" data-act="merge">Merge</button></div>`
+    ? `<div class="cr-row merge"><div class="cr-t"><b>Merge into ${nextR}</b><small>Uses 2 more ${RARITY[r]} ${slotName(i.slot)} pieces. Power ${best} → ${itemPower({ ...top, power: mergedPower(top.power, r), rarity: r + 1, plus: Math.max(...three.map(x => x.plus ?? 0)) } as never)}.</small></div><button class="btn cr-btn cr-merge" data-act="merge">Merge</button></div>`
     : `<p class="cr-need">${3 - 1 - mates.length} more ${RARITY[r]} ${slotName(i.slot)} ${3 - 1 - mates.length === 1 ? 'piece' : 'pieces'} to merge into ${nextR}.</p>`;
   // v51: a piece nobody wears can go back to the furnace. One ore of its own rarity, so forging and breaking never pays by itself.
-  const back = S.items.some(x => x.id === i.id) && !G.wearerOf(i.id) && !G.listed(i.id) ? `<div class="cr-row"><div class="cr-t"><b>Break down</b><small>Gives back 1 ${RARITY[r]} ${ELEMENTS[c.el].name.toLowerCase()} and ${breakDust(i)} dust. The piece is gone.</small></div><button class="btn ghost cr-btn" data-act="break">Break down</button></div>` : '';
-  return `<div class="cr" aria-label="Craft">${up}${merge}${back}</div>`;
+  const back = S.items.some(x => x.id === i.id) && !G.wearerOf(i.id) && !G.listed(i.id) ? `<div class="cr-row"><div class="cr-t"><b>Break down</b><small>Gives back 1 ${RARITY[r]} ${ELEMENTS[c.el].name.toLowerCase()} and ${breakDust(i)} dust. The piece is gone.${i.heat ? ' Its tempering is lost too.' : ''}</small></div><button class="btn ghost cr-btn" data-act="break">Break down</button></div>` : '';
+  return `<div class="cr" aria-label="Craft">${up}${temperRow(i as never)}${merge}${back}</div>`;
 }
-function openItem(id: string) {
+export function openItem(id: string) {
   const S = G.S;
   const body = () => {
     const i = S.items.find(x => x.id === id); if (!i) return `${closeBtn()}<p class="g16-empty">Sold.</p>`;
@@ -169,6 +171,7 @@ function openItem(id: string) {
     m.querySelector<HTMLButtonElement>('[data-act="off"]')?.addEventListener('click', () => { G.takeOff(id); G.save(); sfx('equip'); G.render(); });
     m.querySelector<HTMLButtonElement>('[data-act="sell"]')?.addEventListener('click', () => closeThen(() => openSell(id)));
     m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => { if (upgradeGear(i as never)) { G.render(); G.toast(`${i.name} is now +${i.plus}.`); } else G.render(); });
+    bindTemper(m, i as never, () => { G.render(); return [...document.querySelectorAll('.cr')].pop() ?? null; });
     m.querySelector<HTMLButtonElement>('[data-act="break"]')?.addEventListener('click', e => { const b = e.currentTarget as HTMLButtonElement; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again'; b.classList.add('warn51'); return; }
       if (!S.items.some(x => x.id === id) || G.wearerOf(id) || G.listed(id)) return; const el = gearCheck(i as never).el, dust = breakDust(i); S.items = S.items.filter(x => x.id !== id); cx().addMat(el, rk(i.rarity) as never, 1); S.dust = (S.dust ?? 0) + dust; G.save(); sfx('hit'); m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.render();
       G.toast(`${i.name} is broken down: 1 ${RARITY[rk(i.rarity)]} ${ELEMENTS[el].name.toLowerCase()} and ${dust} dust.`); });
