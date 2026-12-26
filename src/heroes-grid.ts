@@ -2,7 +2,7 @@
 // level). Heroes not found yet sit in the grid dark and desaturated with a small lock: no glow, no rim.
 // Everything else (stats, power, gear, superpower, description, 3D) lives in the hero card that opens on tap.
 import { OWN } from './ownmodels';
-import { five, isMarshal } from './five59';
+import { five } from './five59';
 import { roomPicture } from './rooms47';
 import { ARM_BONUS, ARSENAL, armIcon, armKey, foundArms } from './arsenal';
 import { RARITY } from './data';
@@ -157,8 +157,8 @@ function heroFilters() {
 /** v69: the card has three pages. It opens on what makes the hero stronger. */
 let page: 'grow' | 'skills' | 'story' = 'grow';
 function heroCard(h: CHero) {
-  const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid), l = h.lvl ?? 1;
-  const sq = isMarshal(h.id), away = G.onExped(h.id);
+  const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid);
+  const away = G.onExped(h.id);
   const anyGear = SLOTS.some(slot => S.items.some(x => x.id === G.kit(h)[slot]));
   const gear = `<button class="hc20-kit" data-act="gear"><span class="hc20-kit-t">${anyGear ? `Gear` : 'No gear'}<b>${anyGear ? 'Change' : 'Equip gear'}</b></span><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit(h)[slot]);
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
@@ -170,9 +170,9 @@ function heroCard(h: CHero) {
 <button class="btn sm hc84-next" hidden>Next move</button></div>
       </div>
     <div class="hc16-info"><h2>${esc(fullName(h))}</h2>
-      <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b>, ${kinClass(h.hid, c.name.toLowerCase())}, power <b data-pw="${h.id}">${G.heroPower(h)}</b>${sq ? ', one of your five Marshals' : ''}${away ? ', away now' : ''}</p>
+      <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b>, ${kinClass(h.hid, c.name.toLowerCase())}, power <b data-pw="${h.id}">${G.heroPower(h)}</b>${away ? ', away now' : ''}</p>
       <div class="hc-tabs" role="tablist" aria-label="${esc(short(h.name))}">${([['grow', 'Power'], ['skills', 'Skills'], ['story', 'Story']] as const).map(([k, t]) => `<button role="tab" id="hc-t-${k}" data-page="${k}" aria-selected="${page === k}">${t}</button>`).join('')}</div>
-      <div class="hc-page" role="tabpanel" aria-labelledby="hc-t-${page}">${page === 'grow' ? `<p class="hc-lv">Level <b>${l}</b> of ${Math.max(l, G.lvlCap())}</p>${levelBox(h)}
+      <div class="hc-page" role="tabpanel" aria-labelledby="hc-t-${page}">${page === 'grow' ? `${levelBox(h)}
         ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}
         <div class="hc16-gear">${gear}</div>
         ${flameStrip(h)}${raiseHTML(h)}${postCard(h)}`

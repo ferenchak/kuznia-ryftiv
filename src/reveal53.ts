@@ -19,8 +19,8 @@ const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch {
 const trade = (h: Hero) => { const k = h.hid && HERO_KIN[h.hid], c = CLASSES[h.cls].name.toLowerCase(); return k ? `${k} ${c}` : CLASSES[h.cls].name; };
 const who = (h: Hero) => { const p = h.born ? personOf(h.born.t, h.born.n) : null; const first = shortName(h.name); return { p, first, full: fullName(h) }; };
 
-/** What a hero brings on the first day: trade, power and the superpower they start with. */
-const brings = (h: Hero) => { const sp = POWERS[h.hid ?? '']; return `${esc(trade(h))}, power ${G.heroPower(h as CHero)} at level 1.${sp ? ` <b>${esc(sp.name)}:</b> ${esc(sp.text)}` : ''}`; };
+/** What a hero brings on the first day: the superpower, which is the one thing that tells them apart in a run. */
+const brings = (h: Hero) => { const sp = POWERS[h.hid ?? '']; return sp ? `<b>${esc(sp.name)}:</b> ${esc(sp.text)}` : `${esc(trade(h))}, power ${G.heroPower(h as CHero)}`; };
 
 interface Hall { m: HTMLElement; fig: HTMLButtonElement; wait(ms: number): Promise<void>; panel: HTMLElement }
 let hall: Hall | null = null;
@@ -36,15 +36,15 @@ function open(h: Hero): Hall {
 }
 /** Closes the hall, if it is open. */
 export function endReveal() { if (!hall) return; const { m } = hall; hall = null; G.closeModal(m); }
-const numberLine = (h: Hero) => h.born ? `<button class="r53-num" data-seal aria-label="Number ${num(h.born.n)} of ${num(SUPPLY[h.born.t])} ${TIER[h.born.t]}. How to read the seal">${sealSVG(h.born.t, h.born.n, 56)}<span><b>${num(h.born.n)}</b><small>of ${num(SUPPLY[h.born.t])} <i style="color:${TIER_COLOR[h.born.t]}">${TIER[h.born.t]}</i></small></span></button>` : `<p class="r53-num">${blankSeal(56)}<span><small>No number</small></span></p>`;
+const numberLine = (h: Hero) => h.born ? `<button class="r53-num" data-seal aria-label="Number ${num(h.born.n)} of ${num(SUPPLY[h.born.t])} ${TIER[h.born.t]}. How to read the seal">${sealSVG(h.born.t, h.born.n, 56)}<span><b>${num(h.born.n)}</b><small>of ${num(SUPPLY[h.born.t])} <i style="color:color-mix(in srgb, ${TIER_COLOR[h.born.t]} 65%, #fff)">${TIER[h.born.t]}</i></small></span></button>` : `<p class="r53-num">${blankSeal(56)}<span><small>No number</small></span></p>`;
 
 /** The hero comes out of the chest's light, then the number is struck in. `lit`: this hall covers the screen now. Resolves when the player goes on. */
 export async function strikeSeal(h: Hero, lit = () => {}): Promise<void> {
   await Promise.race([warmCast(h), new Promise(r => setTimeout(r, 2500))]);
   const H = open(h), { fig } = H, img = fig.querySelector('img')!, w = who(h), b = h.born; H.panel.inert = true; setTimeout(lit, still() ? 0 : 240);
   const words = () => { const a = answerOf(h), first = b && isFirst(b.t, b.n), n = Math.max(1, Math.floor(SUPPLY[b?.t ?? 0] / 100));
-    H.panel.innerHTML = `<h2>${esc(w.full)}</h2>${numberLine(h)}${a.say ? `<blockquote class="r53-say">\u201c${esc(a.say)}\u201d</blockquote>` : ''}<p class="r53-line two">${brings(h)}</p>${a.tie || first ? `<p class="r53-line own">${esc(a.tie)}${first ? ` ${n === 1 ? 'The first of all Legendary heroes' : `One of the first ${n}`}, cast in black steel.` : ''}</p>` : ''}
-      <div class="r53-act"><button class="btn primary big" data-on>Welcome ${esc(w.first)}</button><button class="btn ghost" data-plate>Show this hero</button></div>`;
+    H.panel.innerHTML = `<h2>${esc(w.full)}</h2>${numberLine(h)}${a.say ? `<blockquote class="r53-say">\u201c${esc(a.say)}\u201d</blockquote>` : ''}<p class="r53-line two">${brings(h)}</p>${first ? `<p class="r53-line own">${n === 1 ? 'The first of all Legendary heroes' : `One of the first ${n}`}, cast in black steel.</p>` : ''}
+      <div class="r53-act"><button class="btn primary big" data-focus data-on>Welcome ${esc(w.first)}</button><button class="btn ghost" data-plate>Show this hero</button></div>`;
     if (b) H.panel.querySelector<HTMLButtonElement>('[data-seal]')!.onclick = () => { sfx('tap'); sealSheet(b.t, b.n); };
     H.panel.querySelector<HTMLButtonElement>('[data-plate]')!.onclick = () => { sfx('tap'); void savePlate(h as CHero, H.m); }; };
   words();

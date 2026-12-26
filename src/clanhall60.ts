@@ -169,7 +169,7 @@ export function bossHTML(b: Board) {
 export const prizesHTML = (b: Board) => STEPS60.some(s => b.ready(s.at)) ? `<section class="cl-box"><h3>${bossOf(b.week).name}, ${Math.floor(b.worn * 100)}% worn down</h3>${stepsHTML(b)}</section>` : '';
 function cupHTML(c: ClanState, b: Board) {
   const m = cup(c.id, c.week, c.seats!, c.cup), next = nextOf(m), won = winnerOf(m), out = c.cup.includes('l'), foe = next ? (next.a === -1 ? next.b : next.a) : null, last = b.day >= 6;
-  return `<section class="cl-main" aria-label="The clan’s cup"><div class="cl-cup"><h2>The clan’s cup</h2><p class="cl-low1">${won === -1 ? 'You lead the clan from Monday, and you choose what the stores pay for.' : won !== null ? `${nameOf(c, won)} leads the clan from Monday.${out ? ' Your influence counts again on Monday.' : ''}` : foe !== null ? `${next!.round ? `${ROUNDS[next!.round]} against ${nameOf(c, foe)}.` : `Beat ${nameOf(c, foe)} to enter the cup.`} Power ${num(squadFor(c, foe).power)}, yours ${num(ringPower())}.` : ''}</p>${foe !== null ? `<button class="btn primary big" id="cl-fight">Fight ${esc(nameOf(c, foe))}<small>${last ? 'The cup ends tonight' : 'Leaving the fight counts as a loss'}</small></button>` : `<button class="btn primary big" data-toguild>See the guild’s fight<small>${won === -1 ? 'You carry the clan’s banner there' : `${esc(nameOf(c, won!))} carries the clan’s banner there`}</small></button>`}${treeHTML(b, m)}</div></section>`;
+  return `<section class="cl-main" aria-label="The clan’s cup"><div class="cl-cup"><h2>The clan’s cup</h2><p class="cl-low1">${won === -1 ? 'You lead the clan from Monday, and you choose what the stores pay for.' : won !== null ? `${nameOf(c, won)} leads the clan from Monday.${out ? ' Your influence counts again on Monday.' : ''}` : foe !== null ? `Power ${num(squadFor(c, foe).power)}, yours ${num(ringPower())}.` : ''}</p>${foe !== null ? `<button class="btn primary big" id="cl-fight">Fight ${esc(nameOf(c, foe))}<small>${last ? 'The cup ends tonight' : 'Leaving the fight counts as a loss'}</small></button>` : `<button class="btn primary big" data-toguild>See the guild’s fight<small>${won === -1 ? 'You carry the clan’s banner there' : `${esc(nameOf(c, won!))} carries the clan’s banner there`}</small></button>`}${treeHTML(b, m)}</div></section>`;
 }
 /** The tree of the cup. Seats not known yet are -9. */
 export function treeHTML(b: Pick<Board, 'name' | 'face' | 'human'> & { short?: (s: Seat) => string }, m: Match[], last = 'Chief') {
@@ -188,11 +188,11 @@ export function storesHTML(b: Board) {
     <div class="cl-two">${b.gift ? '<span class="ar-out">You gave today</span>' : `<button class="btn" id="cl-gift" ${G.S.gold < g ? 'disabled' : ''}>Give <i class="coin"></i>${num(g)}<small>+${giftWorth(b.id)} influence</small></button>`}${mine && (!full || !w) ? `<button class="btn ${w ? 'ghost' : 'teal'}" id="cl-work">${w ? 'Change the work' : 'Choose the work'}</button>` : ''}</div></section>`;
 }
 export const giftCost = () => 50 + 10 * Math.min(45, G.level());
-export const nineHTML = (b: Board) => `<section class="cl-box"><h3>Influence this week</h3><p>${b.day >= CUP_DAY ? 'The seats of the cup were set on Friday morning.' : 'On Friday it sets the seats of the cup. The first seven skip the first round.'}</p>
+export const nineHTML = (b: Board) => `<section class="cl-box"><h3>Influence this week</h3>${b.day >= CUP_DAY ? '' : '<p>On Friday it sets the seats of the cup.</p>'}
     <ol class="cl-nine">${b.list.map((x, n) => `<li class="${x.i === -1 ? 'me' : ''}"><em>${n + 1}</em><i>${b.face(x.i)}</i><b>${esc(b.name(x.i))}${x.i === b.chief ? '<small>Chief</small>' : ''}${b.human && !b.human(x.i) ? '<small class="bot">Led by the game</small>' : ''}</b><span>${num(x.inf)}</span></li>`).join('')}</ol></section>`;
 /** The parts of the explanation both kinds of clan share. */
 export const howRows = (id: ClanId, cupText: string, hours = '') => `<dt>Monday to Thursday</dt><dd>Strike the boss three times a day. Every strike brings influence, a hard one brings more. The boss shakes off a hold in half the time.</dd>
-    <dt>Friday</dt><dd>${cupText}${hours}</dd>
+    <dt>Friday</dt><dd>${cupText}${hours} <span>The first seven by influence skip the first round.</span></dd>
     <dt>Saturday and Sunday</dt><dd>The clan’s champion fights for the guild. See the page of your guild.</dd>
     <dt>Every day</dt><dd>Rifts bring up to ${RIFT_CAP(id)} influence, a gift to the stores brings ${giftWorth(id)}, a win in the cup ${CUP_INF}.</dd>
     <dt>${CLANS[id].name}</dt><dd>${CLANS[id].trait}</dd>`;

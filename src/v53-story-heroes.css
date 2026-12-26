@@ -2,7 +2,7 @@
 .py-top .py-book { pointer-events: auto; margin-left: auto; margin-right: 10px; min-height: 44px; }
 .py .py-last { margin: 0; font: 600 18px/1.35 var(--display); color: #fff3d8; text-wrap: pretty; }
 @media (max-aspect-ratio: 1/1) { .py-row button > span:first-child { aspect-ratio: 1.12; } }
-@media (max-aspect-ratio: 1/1) and (max-height: 790px) { .py-panel { max-height: 64cqh; gap: 6px; } .py.py:has(.py-goal) .py-room::after { background: linear-gradient(#07080dcc, #07080d00 16%, #07080d00 32%, #07080dd9 44%, #07080df2 54%, #07080d 68%); } .py-row button > span:first-child { aspect-ratio: 1.45; } }
+@media (max-aspect-ratio: 1/1) and (max-height: 790px) { .py-panel { max-height: 64cqh; gap: 6px; } .py-row button > span:first-child { aspect-ratio: 1.45; } }
 .py .py-last cite { display: block; margin-top: 2px; font: 500 13px/1.3 var(--ui); color: #d8c08c; }
 .ash53 .ash-t { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: #c9c5bd; max-width: 60ch; }
 .ash53 ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }

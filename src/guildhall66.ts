@@ -147,8 +147,8 @@ function starHTML(k: Look) {
 const days = (n: number) => n === 1 ? 'The clan’s cup is tomorrow' : `${n} days to the clan’s cup`;
 /** What the player can do for the guild now. */
 function actHTML(k: Look) {
-  const wait = !k.sat && k.day >= GUILD_DAY && k.champ === null ? `<p class="g6-say">Your fight in the clan’s cup still waits. Once it is over, the clan’s champion goes to Saturday’s fights.</p><button class="btn primary big" data-g6="clan">Go to the clan’s cup</button>` : '';
-  const before = !k.sat && !wait && !k.act ? `<p class="g6-say">${k.champ ? (k.mine ? 'You carry your clan’s banner. On Saturday you meet the champions of the eight other clans.' : `${esc(k.champ)} carries your clan’s banner on Saturday.`) : `Nine clans fight together for one star. If it is won on Sunday, everyone who helped gets up to ${prizeOf(1).glass} Minisol and a Hero chest.`}</p>${k.champ ? '' : `<button class="btn primary big" data-g6="clan">${k.day >= 4 ? 'Go to the clan’s cup' : 'Bring influence to your clan'}<small>${k.day >= 4 ? 'Its winner fights for the guild' : days(4 - Math.floor(k.day))}</small></button>`}` : '';
+  const wait = !k.sat && k.day >= GUILD_DAY && k.champ === null ? `<p class="g6-say">First finish your fight in the clan’s cup.</p><button class="btn primary big" data-g6="clan">Go to the clan’s cup</button>` : '';
+  const before = !k.sat && !wait && !k.act ? `<p class="g6-say">${k.champ ? (k.mine ? 'On Saturday you fight for your clan.' : `${esc(k.champ)} fights for your clan on Saturday.`) : `A star won on Sunday brings up to ${prizeOf(1).glass} Minisol and a Hero chest.`}</p>${k.champ ? '' : `<button class="btn primary big" data-g6="clan">${k.day >= 4 ? 'Go to the clan’s cup' : 'Bring influence to your clan'}<small>${k.day >= 4 ? 'Its winner fights for the guild' : days(4 - Math.floor(k.day))}</small></button>`}` : '';
   const shut = k.day >= STAR_DAY && !k.sun && k.sat && winnerOf(k.sat) !== null && !seasonOpen() ? `<p class="g6-say">Beat the guardian of floor ${SEASON_FLOOR}, and your guild fights for stars on Sundays.</p>` : '';
   return wait + before + k.act + shut;
 }
@@ -163,11 +163,11 @@ function boutsHTML(k: Look, sunday: boolean) {
   const B = (sunday ? k.view?.sun : k.view?.sat)?.bouts; if (!B?.length) return ''; const at = (w: string): Seat => sunday ? sunSeat(w) : w === 'us' ? -1 : k.view!.clans.findIndex(x => x.id === w), name = (w: string) => sunday ? sunName(k.star, at(w)) : k.satName(at(w));
   return `<h3 class="cl-bh">Watch a fight</h3><ol class="cl-bouts">${B.map((x, i) => [x, i] as const).reverse().map(([x, i]) => { const n = (w: string) => `<b class="${x.won === w ? 'up' : ''} ${w === 'us' ? 'me' : ''}">${esc(sunday ? name(w).replace(/^The /, '') : shortName(name(w)))}</b>`; return `<li><button data-gbout="${i}"><small>${ROUNDS[x.r]}</small><span>${n(x.a)} <i>against</i> ${n(x.b)}</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button></li>`; }).join('')}</ol>`;
 }
-const rowsHTML = (k: Look) => `<section class="cl-box"><h3>The nine clans</h3><p>${k.day >= GUILD_DAY ? 'The seats were set on Saturday morning.' : 'Influence of the week sets the seats on Saturday. The first seven skip the first round.'}</p>
+const rowsHTML = (k: Look) => `<section class="cl-box"><h3>Influence this week</h3>${k.day >= GUILD_DAY ? '' : '<p>On Saturday it sets the seats of the fights.</p>'}
   <ol class="cl-nine">${k.rows.map((x, n) => `<li class="${x.i === -1 ? 'me' : ''}"><em>${n + 1}</em><i class="${k.view ? '' : 'wax'}">${x.face}</i><b>${esc(x.name)}<small class="bot">${x.folk ? `${esc(x.chief)}, ${x.folk} ${x.folk === 1 ? 'person' : 'people'}` : x.i === -1 ? 'Your clan' : k.view ? 'Led by the game' : esc(x.chief)}</small></b><span>${num(x.inf)}</span></li>`).join('')}</ol></section>`;
 const pretty = (c: string) => `${c.slice(0, 4)} ${c.slice(4)}`;
 function codeHTML(k: Look) {
-  const g = k.view; if (!g) return `<section class="cl-box cl-friends"><h3>A guild of your own people</h3><p>Start a clan with friends, and other clans can join your guild by its code. Until then the game leads all eight.</p><button class="btn teal" data-g6="clan">See how to start a clan</button></section>`; const n = g.clans.filter(x => x.folk).length;
+  const g = k.view; if (!g) return `<section class="cl-box cl-friends"><h3>A guild of your own people</h3><p>Start a clan with friends, and other clans can join by your code.</p><button class="btn teal" data-g6="clan">See how to start a clan</button></section>`; const n = g.clans.filter(x => x.folk).length;
   return `<section class="cl-box cl-inv"><h3>${n >= 9 ? 'Your guild is full' : 'Bring other clans'}</h3><p>${n === 1 ? 'Your clan is the only one with people here so far.' : `${n} of 9 clans are led by people.`}${n < 9 ? ' Send this code to the chief of another clan.' : ''}</p>${n >= 9 ? '' : `<div class="cl-two"><output class="cl-codeout" aria-label="The guild’s code">${pretty(g.code)}</output><button class="btn teal" data-g6="copy">Copy the code</button></div>`}${g.move ? `<button class="btn ghost" data-g6="move">Take the clan to another guild</button>` : ''}</section>`;
 }
 /** The guild on its map: nine clans around Sunday's star. The button is the page's own, its long words stay behind "Details". */
@@ -181,7 +181,7 @@ export function guildFront(): Front | null {
 export function guildHTML(): string {
   const k = look(); if (!k) { if (shared()) void refresh(); return `<div class="cl60 g66"><section class="cl-box cl-wait" aria-live="polite"><h2>Asking how your guild stands</h2><p>One moment.</p></section></div>`; }
   const now = k.sat && winnerOf(k.sat) !== null ? k.master : '', boss = k.view ? k.view.master === 'us' ? k.view.clans.find(x => x.me)!.chief : k.view.clans.find(x => x.id === k.view!.master)?.chief : '';
-  return `<div class="cl60 g66"><header class="cl-head">${guildSeal(k.name, 64)}<div><h2>${esc(k.name)}</h2><p>${now ? now === 'You' ? 'You are the guild’s master.' : `${esc(now)} is the guild’s master.` : boss ? `Last week’s master: ${esc(boss)}` : k.held ? `Your banner hangs over ${k.held} ${k.held === 1 ? 'star' : 'stars'}.` : 'Nine clans under one banner.'}</p></div><button class="btn ghost sm" id="cl-how" aria-label="How it works"><span>How it works</span><b aria-hidden="true">?</b></button></header>
+  return `<div class="cl60 g66"><header class="cl-head">${guildSeal(k.name, 64)}<div><h2>${esc(k.name)}</h2>${(t => t && `<p>${t}</p>`)(now ? now === 'You' ? 'You are the guild’s master.' : `${esc(now)} is the guild’s master.` : boss ? `Last week’s master: ${esc(boss)}` : k.held ? `Your banner hangs over ${k.held} ${k.held === 1 ? 'star' : 'stars'}.` : '')}</div><button class="btn ghost sm" id="cl-how" aria-label="How it works"><span>How it works</span><b aria-hidden="true">?</b></button></header>
     ${mainHTML(k)}<div class="cl-low">${rowsHTML(k)}${codeHTML(k)}</div>${k.view ? '' : '<p class="ar-note">The game leads the other clans and guilds for now, not other players.</p>'}</div>`;
 }
 /** How far a master can come, and the place season.ts pays for it. */
@@ -190,6 +190,7 @@ function howSheet(k: Look) {
   const p = prizeOf(1);
   sheet('clhow', () => `${closeBtn()}<div class="sh16-body cl-how"><h2>A week in the guild</h2><dl><dt>Friday</dt><dd>Your clan’s cup gives its champion.</dd>
     <dt>Saturday</dt><dd>The champions of nine clans fight for the master’s chair. Whoever is out may send their squad to help their own. A win brings the champion ${SAT_PAY.join(', ')} Laurels, round by round.</dd>
+    <dt>Seats</dt><dd>The first seven by influence skip the first round.</dd>
     <dt>Sunday</dt><dd>The master fights eight other guilds for the star. Light sets the seat. A win brings the master ${SUN_PAY.join(', ')} Laurels.</dd>
     <dt>Light</dt><dd>Cleared rooms, guardians, minutes in Survival and wins in the arena bring it. You have ${num(season().light)} this week.</dd>
     <dt>The prize</dt><dd>Everyone in the guild shares it on Monday. The winner’s is ${p.glass} Minisol, a Hero chest and two supply chests, and the banner stays on the star. You get all of it with ${FULL_AT} light in the week, and half the Minisol with ${SHARE_AT}.</dd>

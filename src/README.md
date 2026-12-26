@@ -290,3 +290,9 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - `tidy84.css` is loaded last: flat bone titles, plainer buttons, dimmer photographs behind words. Text keeps to 13, 14, 16, 18, 20, 26 and 32 px (bigger only for a page's one big number or name).
 - The fifth flame asks for 20 fire (was 16) and the Muster feeds a hero only up to the fourth. `node art-src/balance/sim.mjs crown` counts the days: with 12 or 24 runs a day about day 60 for who burns spares and day 80 for who keeps all; with 5 runs about day 90, the end of the season.
 - Floors and stars have names in every language; heroes, Minisol and rival squads keep their English names.
+
+## v85: lighter Pyre, new hero and Details pages
+- `light85.css` is loaded last. The Pyre (`pyre.ts`) and the new hero (`reveal53.ts`) show a lit picture above a slate sheet (`--sheet`), not a black fade. The pages behind Details use the same slate, and the switch of the four places hides there: "Map" leads back.
+- `notices.ts`: a gold notice within 900 ms of a tap is its answer and shows anywhere; any other is news and waits for the Town, at most four without a button. A late answer (a payment) passes `news: false`.
+- One line under the level button (`levelBox`): what is missing, how to hold, or the near goal.
+- The rules that left the clan and guild pages are in their "How it works" sheets.
