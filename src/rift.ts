@@ -321,7 +321,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     root.className = o.duel ? 'holdrun duel' : o.trial ? 'holdrun trial' : 'holdrun';
     root.setAttribute('role', 'application'); root.setAttribute('aria-label', 'Rift run');
     root.innerHTML = `<div class="hr-stage" style="aspect-ratio:${W} / ${H}"><canvas width="${W}" height="${H}"></canvas>${want3d ? `<div class="hr-cover" aria-hidden="true"${o.floorArt ? ` style="--fa:url('${o.floorArt}')"` : ''}><b>${o.floorName ? o.floorName.replace(/[<>&"]/g, '') : `Floor ${o.depth}`}</b>${!o.trial && !o.duel ? `<small>${EN ? 'Stronger every minute' : `${LAST} rooms`}</small>` : ''}<em>Lighting the hall</em></div>` : ''}
-      <div class="hr-top r13 delve"><div class="hr-hp"><i></i><span></span></div>
+      <div class="hr-top r13 delve"><div class="hr-hp" role="img" aria-label="Health"><i></i><span></span></div>
         <button class="hr-pause" aria-label="${o.trial ? 'Leave practice' : 'Pause'}">${o.trial ? '✕' : 'II'}</button>
         <div class="hr-xpw"><b class="hr-lv">Lv 1</b><span class="hr-hpn" role="img" aria-label="Health"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14S2 10 2 5.5A3 3 0 018 4a3 3 0 016 1.5C14 10 8 14 8 14z"/></svg><b aria-hidden="true"></b></span><div class="hr-xp"><i></i></div></div>
         <div class="hr-stats"><span class="hr-gold" role="img" aria-label="0 gold banked"><i class="hr-coin" aria-hidden="true"></i><b aria-hidden="true">0</b></span><span class="hr-ore" role="img" aria-label="0 ore"><i class="hr-coin ore" aria-hidden="true"></i><b aria-hidden="true">0</b></span></div>${`<div class="hr-roomw"><ol class="hr-rooms" aria-hidden="true">${stripHtml(0)}</ol><b class="hr-rn">${EN ? '0:00' : `1/${LAST}`}</b><small class="hr-next" aria-live="polite"></small></div>`}
@@ -811,12 +811,13 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     let numSide = 1; // v47: numbers leave to the left and right in turn, so the foe stays in sight
     function dmgNum(e: Enemy, d: number, crit: boolean) {
       const f = e.numFx;
-      if (f && t - (e.numAt ?? -9) < 0.15 && f.t < f.life) { f.num = (f.num ?? 0) + d; if (crit && !f.crit) { f.crit = true; f.t = 0; f.life = 0.8; } e.numAt = t; return; }
-      // a blow on a crowd: five numbers at a time are read, the rest only cover each other
-      let busy = 0; for (const q of fxs) if (q.kind === 'num' && q.t < 0.25 && q.life > q.t) busy++; if (busy >= 5 && !e.d.boss && !e.d.mini && !e.d.elite) return;
+      if (f && t - (e.numAt ?? -9) < 0.15 && f.t < f.life) { f.num = (f.num ?? 0) + d; if (crit && !f.crit) { f.crit = true; f.t = 0; f.life = 0.6; } e.numAt = t; return; }
+      if (f) f.life = Math.min(f.life, f.t); // v89: one number over a foe, the last one
+      // a blow on a crowd: three numbers at a time are read, the rest only cover each other
+      let busy = 0; for (const q of fxs) if (q.kind === 'num' && q.t < 0.25 && q.life > q.t) busy++; if (busy >= 3 && !e.d.boss && !e.d.mini && !e.d.elite) return;
       if (fxs.length >= 160) return;
       const by = Math.abs(e.x - P.x) < 150 && Math.abs(e.y - P.y) < 170; numSide = by ? (e.x < P.x ? -1 : 1) : -numSide; // v79: beside the hero a number leaves outward and higher, so it never covers them
-      const nf: Fx = { kind: 'num', x: e.x + numSide * (by ? 1.6 : 1) * (e.d.r * 0.5 + 6 + rnd() * 10), y: e.y - e.d.r * 1.35 * (r3 ? r3.foeK : 1) - (e.d.fly ? 26 : 0) - (by ? 22 : 0) - busy * 20, r: 0, t: 0, life: crit ? 0.8 : 0.6, col: '#fff', num: d, crit };
+      const nf: Fx = { kind: 'num', x: e.x + numSide * (by ? 1.6 : 1) * (e.d.r * 0.5 + 6 + rnd() * 10), y: e.y - e.d.r * 1.35 * (r3 ? r3.foeK : 1) - (e.d.fly ? 26 : 0) - (by ? 22 : 0) - busy * 20, r: 0, t: 0, life: crit ? 0.6 : 0.45, col: '#fff', num: d, crit };
       fxs.push(nf); e.numFx = nf; e.numAt = t;
     }
     /** The duel is decided the moment the rival falls; nothing that lands later can turn it. */
@@ -1743,7 +1744,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       shake *= Math.pow(0.02, dt); hurtT -= dt;
       // HUD
       hpBar.style.width = `${Math.max(0, P.hp / P.max) * 100}%`; hpTxt.textContent = `${Math.max(0, Math.ceil(P.hp))}`;
-      const hpI = Math.max(0, Math.ceil(P.hp)); if (hpNum.textContent !== String(hpI)) { hpNum.textContent = String(hpI); hpNumW.dataset.max = `of ${Math.round(P.max)}`; hpNumW.setAttribute('aria-label', `Health ${hpI} of ${Math.round(P.max)}`); hpNumW.classList.toggle('low', P.hp < P.max * 0.3); }
+      const hpI = Math.max(0, Math.ceil(P.hp)); if (hpNum.textContent !== String(hpI)) { hpNum.textContent = String(hpI); hpNumW.dataset.max = `of ${Math.round(P.max)}`; hpNumW.setAttribute('aria-label', `Health ${hpI} of ${Math.round(P.max)}`); hpNumW.classList.toggle('low', P.hp < P.max * 0.3); hpTxt.parentElement!.classList.toggle('low', P.hp < P.max * 0.3); hpTxt.parentElement!.setAttribute('aria-label', hpNumW.getAttribute('aria-label')!); }
       { const sh = P.shieldHits > 0 || P.shieldT > 0; hpNumW.classList.toggle('shield', sh); hpBar.parentElement!.classList.toggle('shield', sh); }
       xpBar.style.width = `${Math.min(1, xp / need) * 100}%`; xpBar.parentElement!.classList.toggle('none', xp <= 0 && level <= 1); // p10 r10: no empty bar beside the health number before the first XP
       if (ore !== hud.ore) { hud.ore = ore; oEl.querySelector('b')!.textContent = String(ore); oEl.setAttribute('aria-label', `${ore} ore`); }
@@ -2355,7 +2356,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       }
       // v17 round 3: every foe shows its health once hit (red, the foe colour; the hero's bar is green); guardians and
       // mini-guardians have the named bar in the HUD instead.
-      if (!e.d.boss && !e.d.mini && e.hp < e.max && !e.dead) { const bw = Math.max(60, e.d.r * 2 * K * 0.7); ctx.fillStyle = '#141824'; ctx.fillRect(e.x - bw / 2 - 2, top - 12, bw + 4, 9); ctx.fillStyle = '#ff5d6c'; ctx.fillRect(e.x - bw / 2, top - 10, bw * Math.max(0, e.hp / e.max), 5); }
+      if (!e.d.boss && !e.d.mini && e.hp < e.max && !e.dead) { const bw = Math.max(72, e.d.r * 2 * K * 0.8); ctx.fillStyle = '#141824'; ctx.fillRect(e.x - bw / 2 - 2, top - 16, bw + 4, 13); ctx.fillStyle = '#ff5d6c'; ctx.fillRect(e.x - bw / 2, top - 14, bw * Math.max(0, e.hp / e.max), 9); }
       if (!e.dead && (e.burnT ?? 0) > 0) { at(e.x, bottom, (bottom - top) * 0.4); ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.fire, e.x, bottom - (bottom - top) * 0.4, e.d.r * 1.3 * K, 0.45); ctx.restore(); }
     }
     // A tell on the floor: the danger area shows faintly at once and fills from the centre as the strike nears.
@@ -2456,7 +2457,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         // v17 round 3: the bar sits on the floor just in front of the feet (inside the tier ring's near edge): over the head
         // it crossed the weapon, which is held up-screen toward the foes most of the time.
         const top = P.y + 50, k = Math.max(0, Math.min(1, P.hp / P.max)); at(P.x, top + 4, 0);
-        ctx.fillStyle = '#141824'; ctx.fillRect(P.x - 34, top - 2, 68, 12); ctx.fillStyle = '#2a3242'; ctx.fillRect(P.x - 32, top, 64, 8); ctx.fillStyle = k < 0.3 ? '#ffb35a' : '#7fd17a'; ctx.fillRect(P.x - 32, top, 64 * k, 8);
+        ctx.fillStyle = '#141824'; ctx.fillRect(P.x - 44, top - 2, 88, 16); ctx.fillStyle = '#2a3242'; ctx.fillRect(P.x - 42, top, 84, 12); ctx.fillStyle = k < 0.3 ? '#ffb35a' : '#7fd17a'; ctx.fillRect(P.x - 42, top, 84 * k, 12);
         return;
       }
       contact(P.x, P.y + 26, 34 - bob * 0.8, 12 - bob * 0.25, 0.4);

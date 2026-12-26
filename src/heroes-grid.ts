@@ -6,7 +6,7 @@ import { five } from './five59';
 import { roomPicture } from './rooms47';
 import { ARM_BONUS, ARSENAL, armIcon, armKey, foundArms } from './arsenal';
 import { RARITY } from './data';
-import { GIFTS, isLegend, LEGENDS } from './legends';
+import { isLegend, LEGENDS } from './legends';
 import type { CItem } from './ctx';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, HERO_KIN, RARITY_COLOR, RARITY_TIER, SlotName, TIER, TIER_COLOR, type HeroClass } from './data';
@@ -16,7 +16,7 @@ import { faceImg } from './avatars';
 import { track } from './analytics';
 import { ROLE, type Role } from './clash5';
 import { roleLine, ROLES } from './roles60';
-import { bindFilters, chipsHTML, classMark, closeBtn, esc, glyph, gridHTML, limg, refreshSheet, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
+import { bindFilters, chipsHTML, closeBtn, esc, glyph, gridHTML, limg, refreshSheet, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 import { inventoryView, bindInventory, invFilter, mergeMates } from './inventory';
 import { itemPower } from './upgrades';
 import { bindLevel, levelBox, levelLack } from './levelup69';
@@ -24,15 +24,13 @@ import { bindRaise, raiseHTML, raiseStrip, rarityPage, skillLadder } from './ski
 import { armPerk } from './perks';
 import { bindTies, tiesHTML } from './ties';
 import { bindHolder, flameStrip, recordHTML, rollSheet } from './holder';
-import { flameRow, openPyre, pyrePictures } from './pyre';
+import { openPyre, pyrePictures } from './pyre';
 import { keepPicture } from './rooms47';
 import { speak } from './voices';
 import { castHTML, lookCss, paintCasts } from './cast';
 import { landHTML } from './marshals60';
 import { bindRoad, roadBox } from './lands65';
-import { sealSVG } from './seal';
 import { bindSeal, bindTen, fullName, hall53, numberHTML, personHTML, tenHTML } from './ten';
-import { flamesOf } from './flames';
 const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Parameters<typeof itemPower>[0]) => x ? itemPower(x) : 0;
 import { payWith } from './calling';
 import { shardsText } from './keys62';
@@ -100,7 +98,6 @@ function gearSide() {
   </section>`;
 }
 
-const giftMark = (id: keyof typeof GIFTS) => `<img class="lg44-m" src="/img/v44/lg-${id}.webp?v=1" alt="" width="30" height="30" loading="lazy">`;
 function heroesSide() {
   const S = G.S, mine = new Set(five().map(h => h.id));
   const owned = S.heroes.filter(h => (!F.tiers.size || F.tiers.has(String(h.rarity))) && (F.cls === 'all' || h.cls === F.cls || ROLE[h.cls] === F.cls));
@@ -109,14 +106,15 @@ function heroesSide() {
   const missing = F.show === 'ten' ? HEROES.filter(d => !have.has(d.id)) : [];
   const legends = missing.filter(d => isLegend(d.id)), rest = missing.filter(d => !isLegend(d.id)), legendsHave = LEGENDS.filter(d => have.has(d.id)).length;
   const lockTile = (d: (typeof HEROES)[number]): Tile => ({ open: `data-lock="${d.id}"`, label: `${short(d.name)}, ${CLASSES[d.cls].name}${isLegend(d.id) ? ', Legend' : ''}, not found yet`, locked: true,
-    art: `<span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'g16-hero', '')}${isLegend(d.id) ? giftMark(d.id) : ''}`, name: esc(short(d.name)), tc: isLegend(d.id) ? TIER_COLOR[4] : '#3a4252', cls: isLegend(d.id) ? 'hero lg44' : 'hero' }); // v18: each hero to find by name (a class name repeated 33 times read as a bug)
+    art: `<span class="g16-bd" aria-hidden="true"></span>${limg(`c-${d.id}-sm`, 'g16-hero', '')}`, name: esc(short(d.name)), tc: isLegend(d.id) ? TIER_COLOR[4] : '#3a4252', cls: 'hero' }); // v18: each hero to find by name (a class name repeated 33 times read as a bug)
+  const twins = new Set(owned.map(h => short(h.name)).filter((n, i, l) => l.indexOf(n) !== i)); // two of one name are told apart by their number
   const tiles: Tile[] = [
-    // Class mark top left, power top right (marked for a Marshal), name and level on the art.
-    ...owned.map((h, i) => ({ open: `data-hero="${h.id}"`, 
+    // v89 (owner: a bigger portrait and power, fewer badges): who, how strong, and the rarity by the ground behind them. The rest is on the card.
+    ...owned.map(h => ({ open: `data-hero="${h.id}"`, 
       label: `${TIER[h.rarity]} ${CLASSES[h.cls].name} ${h.name}${h.born ? `, number ${h.born.n} of the ${TIER[h.born.t]}` : ''}, level ${h.lvl ?? 1}, power ${G.heroPower(h)}${mine.has(h.id) ? ', one of your five Marshals' : ''}${G.onExped(h.id) ? ', away' : G.listed(h.id) ? ', listed' : ''}`,
-      art: `<span class="g16-bd bg59 t${h.rarity}" aria-hidden="true"></span>${castHTML(h, 'small', 'g16-hero')}${isLegend(h.hid) ? giftMark(h.hid) : ''}${flameRow(h, false)}${h.born ? `<span class="tag53">${sealSVG(h.born.t, h.born.n, 30)}<b>${h.born.n.toLocaleString('en')}</b></span>` : ''}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], tier: h.born ? undefined : h.rarity, cls: `hero t${h.rarity}${isLegend(h.hid) ? ' lg44' : ''}${!i && F.sort === 'power' && owned.length > 2 ? ' chief' : ''}`,
-      fact: G.onExped(h.id) ? 'Away' : postLine(h.id) ? 'On post' : h.hire ? 'For hire' : `Lv ${h.lvl ?? 1}`,
-      mark: `${classMark(h.cls, CLASSES[h.cls].name, mine.has(h.id))}<span class="g17-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
+      art: `<span class="g16-bd bg59 t${h.rarity}" aria-hidden="true"></span>${castHTML(h, 'big', 'g16-hero')}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: 'hero h89',
+      fact: G.onExped(h.id) ? 'Away' : postLine(h.id) ? 'On post' : h.hire ? 'For hire' : F.sort === 'level' ? `Lv ${h.lvl ?? 1}` : h.born && twins.has(short(h.name)) ? `№ ${h.born.n.toLocaleString('en')}` : '',
+      mark: `<span class="h89-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
   ];
   const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(ROLES) as Role[]).map(r => [r, `${ROLES[r].name} heroes`] as [string, string]), ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
   const tierOpts = TIER.map((t, i) => [String(i), t, TIER_COLOR[i]] as [string, string, string]).filter(([v]) => S.heroes.some(h => String(h.rarity) === v));
@@ -165,12 +163,12 @@ function heroCard(h: CHero) {
   // v77: in 3D only the heroes whose model was made from this very picture; the class figures look like other people
   const model = h.hid && OWN[h.hid] ? G.heroModel(h) : undefined;
   return `${closeBtn()}<div class="hc16 hc53" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color};--li:${lookCss(h).light}">
-    <div class="hc16-col"><div data-fig="${h.id}" class="hc16-stage m3d t${h.rarity}">${hall53(flamesOf(h), h.rarity)}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${castHTML(h, 'big', 'hc16-art', h.name)}
+    <div class="hc16-col"><div data-fig="${h.id}" class="hc16-stage m3d t${h.rarity}">${hall53(0, h.rarity)}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${castHTML(h, 'big', 'hc16-art', h.name)}
       ${model ? `<button class="hc16-3d" data-act="3d" aria-label="View in 3D">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}<span>View in 3D</span></button>` : ''}
 <button class="btn sm hc84-next" hidden>Next move</button></div>
       </div>
-    <div class="hc16-info"><h2>${esc(fullName(h))}</h2>
-      <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b>, ${kinClass(h.hid, c.name.toLowerCase())}, power <b data-pw="${h.id}">${G.heroPower(h)}</b>${away ? ', away now' : ''}</p>
+    <div class="hc16-info"><div class="hc89"><h2>${esc(fullName(h))}</h2><p><b data-pw="${h.id}">${G.heroPower(h)}</b><span>Power</span></p></div>
+      <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b>, ${kinClass(h.hid, c.name.toLowerCase())}, level ${h.lvl ?? 1}${away ? ', away now' : ''}</p>
       <div class="hc-tabs" role="tablist" aria-label="${esc(short(h.name))}">${([['grow', 'Power'], ['skills', 'Skills'], ['story', 'Story']] as const).map(([k, t]) => `<button role="tab" id="hc-t-${k}" data-page="${k}" aria-selected="${page === k}">${t}</button>`).join('')}</div>
       <div class="hc-page" role="tabpanel" aria-labelledby="hc-t-${page}">${page === 'grow' ? `${levelBox(h)}
         ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}

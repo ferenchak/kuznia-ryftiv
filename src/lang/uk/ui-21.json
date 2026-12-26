@@ -148,5 +148,7 @@
  "Room {0}: +{1} Minisol": "Кімната {0}: +{1} Minisol",
  "Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.": "Десять знаків під однією зорею: скриня спорядження й уламок ключа. Місця для ключів більше немає, тож решта стала пилом.",
  "Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.": "Десять знаків під однією зорею: скриня спорядження. Місця для ключів немає, тож уламки стали пилом.",
- "No power yet. {0} more fire for": "Сили поки не додасть. Ще {0} вогню, і буде"
+ "No power yet. {0} more fire for": "Сили поки не додасть. Ще {0} вогню, і буде",
+ ", {0}, level {1}": ", {0}, рівень {1}",
+ ", {0}, level {1}, away now": ", {0}, рівень {1}, зараз у дорозі"
 }

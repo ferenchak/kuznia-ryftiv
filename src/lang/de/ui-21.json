@@ -148,5 +148,7 @@
  "Room {0}: +{1} Minisol": "Raum {0}: +{1} Minisol",
  "Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.": "Zehn Zeichen unter einem Stern: eine Ausrüstungstruhe und ein Schlüsselsplitter. Deine Schlüssel sind jetzt voll, der Rest wurde zu Staub.",
  "Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.": "Zehn Zeichen unter einem Stern: eine Ausrüstungstruhe. Deine Schlüssel sind voll, die Splitter wurden zu Staub.",
- "No power yet. {0} more fire for": "Noch keine Kraft. Noch {0} Feuer für"
+ "No power yet. {0} more fire for": "Noch keine Kraft. Noch {0} Feuer für",
+ ", {0}, level {1}": ", {0}, Stufe {1}",
+ ", {0}, level {1}, away now": ", {0}, Stufe {1}, gerade unterwegs"
 }

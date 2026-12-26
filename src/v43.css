@@ -19,7 +19,7 @@
 .rl43 { position: absolute; left: 50%; bottom: -5%; width: min(118%, 420px); aspect-ratio: 900 / 760; transform: translateX(-50%); background: center / 100% 100% no-repeat; mix-blend-mode: screen; pointer-events: none; -webkit-mask: linear-gradient(#0000, #000 22%); mask: linear-gradient(#0000, #000 22%); }
 .rl43.r1 { background-image: url(/img/v43/rar1.webp); } .rl43.r2 { background-image: url(/img/v43/rar2.webp); } .rl43.r3 { background-image: url(/img/v43/rar3.webp); } .rl43.r4 { background-image: url(/img/v43/rar4.webp); }
 .on3d .rl43 { display: none; }
-.gt.hero:not(.chief) .rl43 { display: none; }
+
 .gr-hero .rl43 { bottom: 9%; opacity: .9; } .gr-hero .gr-cut { z-index: 1; }
 .hc16-stage .hc16-3d { left: auto; right: 10px; translate: none; }
 
