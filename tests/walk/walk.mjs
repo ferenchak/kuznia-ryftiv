@@ -42,7 +42,7 @@ const STEPS = {
 };
 
 /** Words that only English has: a text in Latin letters with two of them was not translated. Names alone do not have them. */
-const EN = /\b(the|your|you|is|are|to|with|for|and|from|this|that|of|in|on|it|a|per|not|have|every)\b/gi;
+const EN = /\b(the|your|you|are|with|for|and|from|this|that|of|have|every|by|at|has|will|when)\b/gi; // not `to`, `a`, `on`, `in`: Polish, Italian and German have them too
 const leftovers = p => p.evaluate(([re, uk]) => { const R = new RegExp(re, 'gi'), seen = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const e = w.currentNode.parentElement, t = w.currentNode.data.trim(); if (!e || !e.getClientRects().length || e.closest('script,style')) continue; if (!/[^\u0000-\u024f\u2000-\u206f]/.test(t) && !!t && (t.split(/\s+/).length > 3 && (t.match(R) ?? []).length >= 2 || (uk && /\b[a-z]{3,}[ -][a-z]{3,}/.test(t)))) seen.add(t.slice(0, 90)); }
   return [...seen]; }, [EN.source, other === 'uk']);
