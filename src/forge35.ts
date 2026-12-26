@@ -61,10 +61,12 @@ function say(): { a: string; b: string; go: string; ready: boolean; tone: string
 const pic = (e: El) => root?.querySelector(`[data-ore^="${e}:"] .mimg.ok`) ? C.matImg(e).replace('class="mimg"', 'class="mimg ok"').replace('"async"', '"sync"') : C.matImg(e);
 const thing = (r: Recipe) => C.knows(r.key) ? C.itemImg(r.icon) : '<b>?</b>';
 const socket = (i: number) => { const k = mix[i]; return k ? `<button class="fg-sock full" data-out="${i}" style="--ec:${ELEMENTS[el(k)].color};--rc:${RARITY_COLOR[gr(k)]}" aria-label="Take out ${RARITY[gr(k)]} ${ELEMENTS[el(k)].name}">${pic(el(k))}</button>` : `<span class="fg-sock${i === mix.length ? ' next' : ''}${i > 1 ? ' opt' : ''}" aria-hidden="true"></span>`; };
+/** v86: a kind of ore the player holds none of, in no grade, stays off the shelf; one line counts such kinds. Ore in a socket is still theirs. */
+const unseen = (e: El) => total(e) <= 0 && !mix.some(k => el(k) === e);
 function oreHtml() {
   const L = leads(), g = grade;
-  return ORDER.map(e => { const k = `${e}:${g}`, n = Math.max(0, left(k)), other = total(e) - n, cls = !mix.length || mix.length > 3 ? '' : L.known.has(e) ? ' fit' : L.fresh.has(e) ? ' fresh' : match() ? '' : ' off';
-    return `<button class="fg-ore${cls}${n ? '' : ' none'}" data-ore="${k}" style="--ec:${ELEMENTS[e].color};--rc:${RARITY_COLOR[g]}" aria-label="${RARITY[g]} ${ELEMENTS[e].name}, ${n} left${cls === ' fit' ? ', goes with a recipe you know' : cls === ' fresh' ? ', may make something new' : ''}" ${n && mix.length < 4 ? '' : 'aria-disabled="true"'}>${C.matImg(e)}<b>${n}</b><small>${ELEMENTS[e].name}</small>${!n && other ? `<em>${[0, 1, 2, 3].filter(r => r !== g && left(`${e}:${r}`) > 0).slice(0, 1).map(r => `${left(`${e}:${r}`)} ${RARITY[r]}`)}</em>` : ''}</button>`; }).join('');
+  return ORDER.map(e => { const k = `${e}:${g}`, n = Math.max(0, left(k)), other = total(e) - n, cls = !mix.length || mix.length > 3 ? '' : L.known.has(e) ? ' fit' : L.fresh.has(e) ? ' fresh' : match() ? '' : ' off', shelf = n ? '' : unseen(e) ? ' none nil' : ' none';
+    return `<button class="fg-ore${cls}${shelf}" data-ore="${k}" style="--ec:${ELEMENTS[e].color};--rc:${RARITY_COLOR[g]}" aria-label="${RARITY[g]} ${ELEMENTS[e].name}, ${n} left${cls === ' fit' ? ', goes with a recipe you know' : cls === ' fresh' ? ', may make something new' : ''}" ${n && mix.length < 4 ? '' : 'aria-disabled="true"'}>${C.matImg(e)}<b>${n}</b><small>${ELEMENTS[e].name}</small>${!n && other ? `<em>${[0, 1, 2, 3].filter(r => r !== g && left(`${e}:${r}`) > 0).slice(0, 1).map(r => `${left(`${e}:${r}`)} ${RARITY[r]}`)}</em>` : ''}</button>`; }).join('');
 }
 /** A known recipe that the ore in the sockets can still become. */
 function opens(key: string) { if (!mix.length) return false; const need = rest(RECIPES.find(r => r.key === key)!, mix.map(el)); return !!need?.length && Object.entries(count(need)).every(([e, c]) => total(e as El) >= c); }
@@ -80,7 +82,7 @@ export function forgeHtml(c: ForgeCtx): string {
   heartOff(C); if (!grades().includes(grade)) grade = grades()[0] ?? 0;
   // The very first visit: the ore for the first piece is already in the furnace, so the one thing to do is to smelt it.
   if (C.first && !primed && !mix.length) { const r = RECIPES.find(q => C.knows(q.key) && fillFor(q)); if (r) { primed = true; mix.push(...fillFor(r)!); } }
-  const s = say(), r = match();
+  const s = say(), r = match(), lack = ORDER.filter(unseen).length;
   return `<section class="fg" data-tone="${s.tone}">
     <div class="fg-left"><h1>The Forge</h1>
       <div class="fg-scene"><div class="fg-still" aria-hidden="true"><img src="${FORGE_STILL}" alt="" fetchpriority="high"></div><div class="fg-ghost${r ? ' on' : ''}" aria-hidden="true">${r ? thing(r) : ''}</div></div>
@@ -90,7 +92,7 @@ export function forgeHtml(c: ForgeCtx): string {
         <button class="btn primary big" id="smelt" ${s.ready ? '' : 'disabled'}>${s.go}</button></div></div>
     <div class="fg-right">
       <div class="fg-know"><h2>${RECIPES.some(r => C.knows(r.key)) ? 'You can make' : 'Recipes to find'}</h2><div class="fg-cards">${cardsHtml()}</div></div>
-      <div class="fg-store"><div class="fg-sh"><h2>Ore</h2>${gradesHtml()}</div><div class="fg-ores">${oreHtml()}</div></div>
+      <div class="fg-store"><div class="fg-sh"><h2>Ore</h2>${gradesHtml()}</div><div class="fg-ores">${oreHtml()}</div>${lack && lack < ORDER.length ? `<p class="fg-lack">${lack === 1 ? 'One more kind lies in the Rift.' : `${lack} more kinds lie in the Rift.`}</p>` : ''}</div>
       ${C.forged}
     </div></section>`;
 }

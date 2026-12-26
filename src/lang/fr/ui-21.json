@@ -141,5 +141,7 @@
  "Seats": "Places",
  "You have held for {0}": "Vous tenez depuis {0}",
  "Room {0} of {1}": "Salle {0} sur {1}",
- "One hero of the squad will leave": "Un héros de l’escouade partira"
+ "One hero of the squad will leave": "Un héros de l’escouade partira",
+ "One more kind lies in the Rift.": "Une autre sorte vous attend dans la Faille.",
+ "{0} more kinds lie in the Rift.": "{0} autres sortes vous attendent dans la Faille."
 }

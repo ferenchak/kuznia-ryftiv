@@ -141,5 +141,7 @@
  "Seats": "Місця",
  "You have held for {0}": "Ви тримаєтеся {0}",
  "Room {0} of {1}": "Кімната {0} з {1}",
- "One hero of the squad will leave": "Один герой із загону піде"
+ "One hero of the squad will leave": "Один герой із загону піде",
+ "One more kind lies in the Rift.": "Ще один вид чекає в Рифті.",
+ "{0} more kinds lie in the Rift.": "Ще видів у Рифті: {0}."
 }

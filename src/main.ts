@@ -1608,13 +1608,13 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     opened ? `Floor ${opened} is open: ${theFloor(opened)}${systemOf(opened) !== systemOf(depth) ? `, under a new star, ${systemOf(opened).name}` : ''}.` : '',
     opened === 3 ? 'The Muster is open on the Rift screen: five seats a week, five different heroes.' : '',
     !practice && delve && !side && !opened && depth === hs.depth && wayWon(depth) && chainShort(depth + 1) ? `The way to ${systemOf(depth + 1).name} is found. Raise the Keep to level ${keepFor(depth + 1)} and its chain will reach it.` : '',
-    pay === 0.5 ? 'This run paid half: the first six of a day pay in full.' : pay < 0.5 ? 'This run paid a tenth: the first twelve of a day pay more.' : '',
+    !practice && delve && !side && !heard ? () => nightNote(h, depth, reached, tutorial) : '', // v53: the night this floor fell. It is told once, so it is asked for only when a line is free
     !practice && died && r.fell ? r.fell : '',
-    seasonLine,
-    !practice && delve && !side && !heard ? nightNote(h, depth, reached, tutorial) : '', // v53: the night this floor fell
     !practice && delve && !side && r.floorCleared && !tutorial && !S.gifts?.got?.includes(`fc:${depth}`) ? 'A floor gift waits in Gifts.' : '',
+    pay === 0.5 ? 'This run paid half: the first six of a day pay in full.' : pay < 0.5 ? 'This run paid a tenth: the first twelve of a day pay more.' : '',
     !practice && deep && chest ? 'Two chests wait in the Temple.' : '',
-  ].filter(Boolean).slice(0, 2).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
+    seasonLine,
+  ].reduce<string[]>((out, x) => { const t = out.length < 2 && x ? typeof x === 'function' ? x() : x : ''; return t ? [...out, t] : out; }, []).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   // v47: the next run starts from here. A clear that opened a floor offers that floor.
   const lastRead = !practice && delve && !side && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && delve && !side && canRun();
   const sums = ([['Foes', r.kills], ['Time', delve && r.seconds >= 1 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
