@@ -25,7 +25,7 @@ export interface Ctx {
   heroCut(h: { cls: HeroClass; hid?: string }, sm?: boolean): string; heroPower(h: CHero): number;
   top3(): CHero[]; onExped(id: string): boolean; listed(id: string): boolean; worn(id: string): boolean;
   offers(): COffer[]; heroValue(h: { rarity: number; base: number }): number; itemValue(i: CItem): number;
-  exchLeft(): number; exchBudget(): number; saleDelay(price: number, value: number): number;
+  exchLeft(): number; exchBudget(): number; saleDelay(price: number, value: number): number; exchQuote(refs: string[]): { net: number; ok: boolean; n: number }; exchSell(refs: string[]): number;
   uidGen(): string; go(t: string): void; heroModel(h: { cls: HeroClass; hid?: string }): string | undefined;
   stage3d(host: HTMLElement, url: string, opt: StageOpt): Promise<Stage | null>;
   gearPicker(hid: string, slot: string): void; kit(h?: CHero): Record<string, string>; autoEquip(): void; riftHero(): CHero | undefined; gearHero(): CHero | undefined; wearerOf(id: string): CHero | undefined; equip(h: CHero, i: CItem): boolean; takeOff(id: string): void; growOf(h: { rarity: number }): number; bestFor(h: CHero, slot: string): CItem | undefined; foundArm(i: CItem): boolean; lvlCap(): number; lvlCost(h: CHero): { gold: number; dust: number };

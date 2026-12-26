@@ -8,7 +8,7 @@ const HAND = '<svg class="h91-f" viewBox="0 0 64 72" aria-hidden="true"><path d=
 /** kind: tap (a press), drag (a thumb that pulls), up (the way forward) */
 export const handHTML = (kind: 'tap' | 'drag' | 'up') => kind === 'up' ? '<span class="h91 up" aria-hidden="true"><i></i><i></i><i></i></span>' : `<span class="h91 ${kind}" aria-hidden="true"><i></i>${HAND}</span>`;
 
-interface Point { id: string; sel: string; /** how many times it may be shown before it gives up */ max?: number; ok?: () => boolean }
+interface Point { id: string; sel: string; /** how many times it may be shown before it gives up */ max?: number; /** the screen it belongs to, when that screen hides all the others */ in?: string; ok?: () => boolean }
 const list: Point[] = [];
 /** Points in the order of their importance: the first one in sight is shown. */
 export const points = (...p: Point[]) => { list.push(...p); };
@@ -21,8 +21,9 @@ function follow() { if (!el || !at) return; const r = at.getBoundingClientRect()
 function look() {
   if (document.hidden || !G.S?.flags.hands) return;
   if (at) { if (!at.isConnected || !inSight(at)) hide(); return; }
-  if (Date.now() - last < IDLE || document.querySelector('.holdrun, .story-play, .b5')) return;
-  for (const p of list) { if (seen(p.id) >= (p.max ?? 3) || p.ok && !p.ok()) continue;
+  if (Date.now() - last < IDLE || document.querySelector('.holdrun, .story-play')) return;
+  const ring = !!document.querySelector('.b5');
+  for (const p of list) { if (ring !== (p.in === '.b5') || seen(p.id) >= (p.max ?? 3) || p.ok && !p.ok()) continue;
     const b = [...document.querySelectorAll<HTMLElement>(p.sel)].find(x => !(x as HTMLButtonElement).disabled && x.getAttribute('aria-disabled') !== 'true' && inSight(x)); if (!b) continue;
     at = b; id = p.id; if (told !== last) { told = last; G.S.flags[key(id)] = seen(id) + 1; G.save(); } /* a redraw under the hand is not a second showing */ el = document.createElement('div'); el.className = 'h91-at'; el.innerHTML = handHTML('tap'); document.body.append(el); follow(); return; }
 }

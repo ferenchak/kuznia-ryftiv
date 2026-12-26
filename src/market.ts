@@ -1,127 +1,143 @@
-// v57 Market (owner 2026-12-25): a shop with two sides, Buy and Sell. Buy is three short shelves: gear today, blades for a raid,
-// and keys. Sell is what you can part with. No filters or statistics: a day's shop is seven things.
+// v94 Market (owner 2026-12-26: "the Market must change clearly: filters, types, comfort"). One row of pictures picks the type, one
+// switch leaves only what makes your hero stronger, every tile says what the piece is good for, and a tap opens the comparison with
+// what is worn. The goods and their prices are in shop94.ts. Sell takes several pieces at once.
 // v53: no hero is sold or bought here. Heroes come out of Hero chests, the Market hires out blades for a day (hire.ts).
-// chests and Guild keys are bound and never listed; the Exchange pays at most 1.1x fair value, below the cheapest
-// offer (1.05x), so buying to resell never pays; gold never turns into SOL.
-import './market57.css';
+// Chests and Guild keys are bound and never listed; gold never turns into SOL.
+import './market94.css';
 import { hire, hireWhy } from './hire';
 import { seatFor } from './muster';
-import { G, type CHero, type CItem, type CListing } from './ctx';
-import { CLASSES, ELEMENTS, HEROES, KEY_LIMIT_PER_WALLET, RARITY, RARITY_COLOR, RARITY_TIER, RECIPES, SlotName, TIER, TIER_COLOR, type El, type HeroClass, type Rarity } from './data';
+import { G, type CHero, type CItem } from './ctx';
+import { CLASSES, ELEMENTS, HEROES, KEY_LIMIT_PER_WALLET, RARITY, RARITY_COLOR, RARITY_TIER, shortName, SlotName, slotName, TIER, TIER_COLOR, type HeroClass } from './data';
 import { DEVNET_KEY_PRICE, signText } from './chain';
-import { cx, glassIcon } from './econ';
+import { cx, fmtLeft, glassIcon } from './econ';
 import { sfx } from './sound';
 import { track } from './analytics';
-import { bindFilters, classMark, closeBtn, coin, esc, glyph, gridHTML, limg, segHTML, sheet, type Tile } from './grid';
+import { faceImg } from './avatars';
+import { five } from './five59';
+import { itemEl, itemPower } from './upgrades';
+import { perkOf } from './perks';
+import { mergeMates } from './inventory';
+import { climb } from './answer69';
+import { showPower } from './levelup69';
+import { bestUse, dayLeft, gainFor, GEAR_GUILDS, goods, shelfLeft, shop, shopHero, spare, takeGood, takeOre, type Good, type OreLot } from './shop94';
+import { bindFilters, classMark, closeBtn, coin, esc, glyph, limg, segHTML, selectHTML, sheet } from './grid';
+
+export { GEAR_GUILDS };
 
 // Minisol (premium.ts, the economy engineer's file) is optional at build time: if it exists, its pack sheet gets a tile.
 const premiumMod = import.meta.glob('./premium.ts') as Record<string, () => Promise<Record<string, unknown>>>;
 let premium: Record<string, unknown> | null = null;
 for (const k in premiumMod) premiumMod[k]().then(m => { premium = m; if (location.hash === '#market') G.render(); }).catch(() => {});
 
-let mode: 'buy' | 'sell' = 'buy';
+type Kind = 'all' | 'weapon' | 'armor' | 'charm' | 'ore' | 'blade';
+let mode: 'buy' | 'sell' = 'buy', kind: Kind = 'all', mine = false, sort: 'gain' | 'price' | 'rarity' = 'gain';
+const picked = new Set<string>();
 
-// ---------- listings ----------
-// tier: the step on the one 5-step rarity scale (items map Common, Rare, Mythic, Legendary onto it).
+// ---------- pictures ----------
 interface L { id: string; kind: 'hero' | 'item'; name: string; tier: number; tc: string; rname: string; price: number; power: number; cls?: HeroClass; seller: string; art: string; at: number; hero?: CHero; item?: CItem }
 const heroL = (h: CHero, price: number, seller: string, id: string, at: number): L =>
   ({ id, kind: 'hero', name: h.name, tier: h.rarity, tc: TIER_COLOR[h.rarity], rname: TIER[h.rarity], price, power: G.heroPower(h), cls: h.cls, seller, art: heroArtHTML(h), at, hero: h });
 const itemL = (i: CItem, price: number, seller: string, id: string, at: number): L =>
-  ({ id, kind: 'item', name: i.name, tier: RARITY_TIER[i.rarity] ?? 0, tc: RARITY_COLOR[i.rarity], rname: RARITY[i.rarity], price, power: i.power, seller, art: itemArtHTML(i), at, item: i });
-
+  ({ id, kind: 'item', name: i.name, tier: RARITY_TIER[i.rarity] ?? 0, tc: RARITY_COLOR[i.rarity], rname: RARITY[i.rarity], price, power: itemPower(i as never), seller, art: itemArtHTML(i), at, item: i });
 export const heroArtHTML = (h: { cls: HeroClass; hid?: string; name: string; rarity: number }) => `<span class="g16-bd bg59 t${h.rarity}" aria-hidden="true"></span>${limg(G.heroCut(h), 'g16-hero', '')}`;
 export const itemArtHTML = (i: { icon: number; slot: string }) => `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`;
+const UP = '<path d="M12 4l8 9h-5v7H9v-7H4z" fill="currentColor" stroke="none"/>', MERGE = '<path d="M5 4v5c0 4 7 3 7 8v3M19 4v5c0 4-7 3-7 8M9 17l3 3 3-3"/>', FIRE = '<path d="M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 3-7 1 2 2 2 3-4z"/>', CLOCK = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', TICK = '<path d="M5 12l5 5 9-10"/>';
+const clock = (of: 'day' | 'shelf', words: string) => `<span class="m94-clock">${G.svg(CLOCK, 16)}<span class="sr">${words}</span><b data-clock="${of}">${fmtLeft(of === 'day' ? dayLeft() : shelfLeft())}</b></span>`;
+const alike = (i: CItem) => G.S.items.filter(x => x.slot === i.slot && x.rarity === i.rarity && !G.listed(x.id) && !G.worn(x.id)).length;
 
-// Other guilds' gear: four pieces a day, Common or Rare (now and then Mythic, once a guild is past floor 10), priced like their heroes (1.05x to 1.5x fair value).
-export const GEAR_GUILDS = ['Ashen Lanterns', 'Copper Choir', 'The Ninth Gate', 'Saltmarsh Wardens', 'Hollow Bell Company', 'Grey Ferrymen'];
-function gearOffers(): { id: string; item: CItem; price: number; guild: string }[] {
-  const day = G.dayKey(), r = G.seeded('gear-' + day);
-  const deck = RECIPES.map(x => ({ x, k: r() })).sort((a, b) => a.k - b.k).map(o => o.x);
-  return Array.from({ length: 4 }, (_, i) => {
-    const rec = deck[i], roll = r(), rarity = (cx().holdState().depth >= 11 && roll > 0.9 ? 2 : roll < 0.7 ? 0 : 1) as Rarity, quality = 35 + Math.floor(r() * 30);
-    const power = Math.round(rec.base * (1 + rarity * 0.6) * (0.5 + quality / 100));
-    const els = rec.key.split('+') as El[];
-    const item: CItem = { id: `g${i}-${day}`, name: rec.name, slot: rec.slot, rarity, quality, power, icon: rec.icon,
-      props: [...new Set(els)].map(e => `${ELEMENTS[e].prop} +${Math.round(power / els.length / 2) + rarity}`) };
-    return { id: item.id, item, guild: GEAR_GUILDS[Math.floor(r() * GEAR_GUILDS.length)], price: Math.round(G.itemValue(item) * (1.05 + r() * 0.45)) };
-  }).filter(o => !(G.S.bought ?? []).includes(o.id));
+/** What a piece on the stall is good for, in order: power for the hero you look at, power for another of the five, a merge, ore. */
+function useOf(i: CItem) {
+  const u = bestUse(i), h = shopHero(); if (u) return { up: true, h: u.h, gain: u.gain, mark: `<span class="m94-use up">${u.h.id === h?.id ? '' : `<i>${faceImg(u.h)}</i>`}${G.svg(UP, 13)}<b>+${u.gain}</b></span>`, say: `${u.gain} more power for ${shortName(u.h.name)}` };
+  const m = alike(i) >= 2 && i.rarity < 3;
+  return { up: false, h, gain: 0, mark: `<span class="m94-use">${G.svg(m ? MERGE : FIRE, 15)}</span>`, say: m ? 'for merging' : 'for ore' };
 }
+const tile = (o: { data: string; label: string; tier: number; art: string; mark: string; name: string; price: string; cls?: string; pressed?: boolean }) =>
+  `<li class="m94-t ${o.cls ?? ''}" style="--tc:${TIER_COLOR[o.tier]}"><button ${o.data} aria-label="${esc(o.label)}" ${o.pressed === undefined ? '' : `aria-pressed="${o.pressed}"`}><span class="m94-art bg59 t${o.tier}">${o.art}${o.mark}</span><b class="m94-n">${esc(o.name)}</b>${o.price}</button></li>`;
+const poor = (price: number) => G.S.gold < price ? 'poor' : '';
+const goodTile = (g: Good) => { const i = g.item, u = useOf(i); return tile({ data: `id="t-${g.id}" data-good="${g.id}"`, label: `${RARITY[i.rarity]} ${i.name}, ${g.price} gold, ${u.say}`, tier: RARITY_TIER[i.rarity], art: itemArtHTML(i), mark: u.mark, name: i.name, price: coin(g.price), cls: poor(g.price) }); };
+const oreTile = (o: OreLot) => tile({ data: `id="t-${o.id}" data-ore="${o.id}"`, label: `${o.n} ${RARITY[o.r]} ${ELEMENTS[o.el].name.toLowerCase()} ore, ${o.price} gold`, tier: RARITY_TIER[o.r], art: cx().matImg(o.el), mark: `<span class="m94-use">×<b>${o.n}</b></span>`, name: ELEMENTS[o.el].name, price: coin(o.price), cls: `ore ${poor(o.price)}` });
+const bladeTile = (l: L) => tile({ data: `id="t-${l.id}" data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${CLASSES[l.cls!].name}, power ${l.power}, ${l.price} gold, for a day`, tier: l.tier, art: `${limg(G.heroCut(l.hero!), 'm94-man', '')}${classMark(l.cls!, CLASSES[l.cls!].name)}`, mark: `<span class="m94-use">${G.svg(CLOCK, 14)}<b>${l.power}</b></span>`, name: shortName(l.name), price: coin(l.price), cls: poor(l.price) });
 const blades = () => G.offers().map((o, i) => heroL(o.hero, o.price, o.guild, o.id, 100 - i));
-const gearToday = () => gearOffers().map((o, i) => itemL(o.item, o.price, o.guild, o.id, 50 - i));
-const sellable = () => ({
-  items: G.S.items.filter(i => !G.listed(i.id) && !G.worn(i.id)),
-});
-function myListings(): (L & { l: CListing })[] {
-  return (G.S.listings ?? []).flatMap(l => { const it = G.S.items.find(x => x.id === l.ref); return it ? [{ ...itemL(it, l.price, 'You', l.id, l.at), l }] : []; });
-}
 
 // ---------- view ----------
 export function marketView() {
-  const S = G.S, n = (S.listings ?? []).length;
-  return `<div class="vhead mk57-head"><h1>Market</h1>${segHTML('mkm', [['buy', 'Buy'], ['sell', `Sell${n ? ` <i class="mk16-n">${n}</i>` : ''}`]], mode, 'Buy or sell')}</div>
-  <section class="mk16 mk57">${mode === 'buy' ? buyHTML() : sellHTML()}</section>`;
+  const n = (G.S.listings ?? []).length;
+  return `<div class="vhead m94-head"><h1>Market</h1>${segHTML('mkm', [['buy', 'Buy'], ['sell', `Sell${n ? ` <i class="mk16-n">${n}</i>` : ''}`]], mode, 'Buy or sell')}</div>
+  <section class="mk16 m94">${mode === 'buy' ? buyHTML() : sellHTML()}</section>`;
 }
-const shelf = (id: string, name: string, line: string, body: string, more = '') => `<section class="mk57-shelf s-${id}" aria-labelledby="mk57-${id}"><div class="mk57-sh"><h2 id="mk57-${id}">${name}</h2>${more}<p>${line}</p></div>${body}</section>`;
+const grid = (tiles: string[], label: string, cls = '') => `<ul class="m94-g ${cls}" aria-label="${label}">${tiles.join('')}</ul>`;
+const KINDS: [Kind, string, () => string][] = [
+  ['all', 'All', () => '<img src="/img/v44/dock-shop.webp" alt="">'], ['weapon', 'Weapons', () => limg('item-11-sm')], ['armor', 'Armour', () => limg('item-9-sm')],
+  ['charm', 'Charms', () => limg('item-7-sm')], ['ore', 'Ore', () => limg('mat-crystal-sm')], ['blade', 'Hired', () => faceImg({ cls: 'warden', hid: G.offers()[0]?.hero.hid })]];
+const kindOf = (i: CItem): Kind => i.slot === 'weapon' ? 'weapon' : i.slot === 'armor' ? 'armor' : 'charm';
+const helps = (g: Good) => gainFor(g.item, shopHero()) > 0;
+function ordered(l: Good[]) {
+  const g = new Map(l.map(x => [x.id, { own: gainFor(x.item, shopHero()), any: bestUse(x.item)?.gain ?? 0 }]));
+  return [...l].sort((a, b) => sort === 'price' ? a.price - b.price : sort === 'rarity' ? b.item.rarity - a.item.rarity || b.item.power - a.item.power
+    : Math.max(0, g.get(b.id)!.own) - Math.max(0, g.get(a.id)!.own) || g.get(b.id)!.any - g.get(a.id)!.any || a.price - b.price);
+}
+const count = (k: Kind) => k === 'ore' ? shop().ore.length : k === 'blade' ? blades().length : goods().filter(g => (k === 'all' || kindOf(g.item) === k) && (!mine || helps(g))).length;
 function buyHTML() {
-  const S = G.S, deal = bestDeal(gearToday()), gear = gearToday().sort((a, b) => +(b.id === deal?.id) - +(a.id === deal?.id) || b.power - a.power), left = KEY_LIMIT_PER_WALLET - S.keysBought;
-  const packs = premium && typeof premium.premiumSheet === 'function', bal = packs && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;
-  const row = (id: string, art: string, name: string, line: string, act: string, off = false) => `<button class="mk57-row" id="${id}" ${off ? 'disabled' : ''}><span class="mk57-art">${art}</span><span><b>${name}</b><small>${line}</small></span><em>${act}</em></button>`;
-  return shelf('gear', 'Gear today', 'Four new pieces every day.', gearToday().length ? gridHTML(gear.map(l => buyTile(l, l.id === deal?.id)), 'Gear today', '') : '<p class="mk57-none">You took everything. New pieces come tomorrow.</p>')
-    + shelf('hire', 'Blades for a raid', 'One day with you, no place needed.', blades().length ? gridHTML(blades().map(l => buyTile(l)), 'Blades for hire', '') : '<p class="mk57-none">Everyone is hired. Others come tomorrow.</p>')
-    + shelf('keys', 'Chests and Minisol', 'Test money of Solana devnet, never real SOL.', `<div class="mk57-rows">${row('buykey-chain', '<img src="/img/v44/chest-hero-s.webp?v=1" alt="">', 'Hero chest', left > 0 ? `${left} of ${KEY_LIMIT_PER_WALLET} left for you` : `You bought all ${KEY_LIMIT_PER_WALLET}`, left <= 0 ? '' : S.wallet ? `<i class="sol-ic" aria-hidden="true"></i>${DEVNET_KEY_PRICE} SOL` : 'Connect wallet', left <= 0)}${packs ? row('mk-glass', glassIcon(34), 'Minisol', `You have ${bal.toLocaleString('en')}`, 'See packs') : ''}</div>`,
-      `<button class="g17-info" id="mk-info" aria-haspopup="dialog" aria-label="About devnet">${G.svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', 20)}</button>`);
+  const h = shopHero(), s = shop(), n = goods().filter(helps).length; if (!n) mine = false;
+  const who = h ? shortName(h.name) : '', gear = kind === 'all' || kind === 'weapon' || kind === 'armor' || kind === 'charm';
+  const chips = `<div class="m94-kinds" role="group" aria-label="Type">${KINDS.map(([k, name, pic]) => `<button id="mkk-${k}" data-kind="${k}" aria-pressed="${k === kind}" ${count(k) ? '' : 'class="none"'}><i>${pic()}</i><b>${name}</b></button>`).join('')}</div>`;
+  const bar = !gear || !h ? '' : `<div class="m94-bar"><button class="m94-who" id="mk-who" aria-haspopup="dialog" aria-label="Choose the hero: ${esc(who)}">${faceImg(h)}${G.svg('<path d="M7 10l5 5 5-5"/>', 14)}</button>
+    <button class="m94-sw" id="mk-mine" role="switch" aria-checked="${mine}" ${n ? '' : `disabled data-why="${esc(who)} wears better than all of this."`}><span><b>For ${esc(who)}</b><small>${G.svg(UP, 12)}${n}</small></span><i></i></button>
+    ${selectHTML('mk-sort', [['gain', 'Power'], ['price', 'Price'], ['rarity', 'Rarity']], sort, 'Sort')}</div>`;
+  const pass = (l: Good[]) => ordered(l.filter(g => (kind === 'all' || kindOf(g.item) === kind) && (!mine || helps(g))));
+  const top = (name: string, c: string) => `<div class="m94-h"><h2>${name}</h2>${c}</div>`;
+  let body = '';
+  if (gear) {
+    const d = pass(s.deals), g = pass(s.gear);
+    const rest = [...g.map(goodTile), ...(kind === 'all' && !mine ? [...s.ore.map(oreTile), ...blades().map(bladeTile)] : [])];
+    body = (d.length ? top('Today, half price', clock('day', 'New pieces in')) + grid(d.map(goodTile), 'Today, half price', 'deals') : '')
+      + (rest.length ? top('On the shelves', clock('shelf', 'New goods in')) + grid(rest, 'On the shelves') : '')
+      + (!d.length && !rest.length ? `<div class="m94-none"><p>${mine ? `Nothing here makes ${esc(who)} stronger.` : 'All sold. New goods are on the way.'}</p>${clock('shelf', 'New goods in')}<button class="btn" id="mk-every" data-kind="all" data-off>Show everything</button></div>` : '');
+  } else if (kind === 'ore') body = s.ore.length ? top('Ore', clock('shelf', 'New goods in')) + grid(s.ore.map(oreTile), 'Ore') : `<div class="m94-none"><p>All sold. New goods are on the way.</p>${clock('shelf', 'New goods in')}</div>`;
+  else body = blades().length ? top('Hired for a day', clock('day', 'New blades in')) + grid(blades().map(bladeTile), 'Hired for a day') : `<div class="m94-none"><p>Everyone is hired.</p>${clock('day', 'New blades in')}</div>`;
+  return chips + bar + body + (kind === 'all' && !mine ? chestRows() : '');
 }
-function sellHTML() {
-  const S = G.S, mine = myListings(), rest = sellTiles().sort((a, b) => b.price - a.price);
-  if (!mine.length && !rest.length) return '<div class="mk57-empty"><p>Nothing to sell yet. Gear that nobody wears can be sold here.</p><button class="btn primary" data-tab="rift">Find gear in the Rift</button></div>';
-  return (mine.length ? shelf('mine', 'For sale now', 'Tap one to take it back.', gridHTML(mine.map(sellTile), 'For sale now', '')) : '')
-    + (rest.length ? shelf('rest', 'You can sell', `The Exchange takes 5% and has ${G.exchLeft().toLocaleString('en')} gold left today.`, gridHTML(rest.map(sellTile), 'You can sell', '')) : '')
-    + ((S.trades ?? []).length ? `<details class="mk16-trades"><summary>Your trades</summary>${S.trades!.slice(0, 8).map(t => `<p>${esc(t.text)}</p>`).join('')}</details>` : '');
+/** Hero chests and Minisol stay at the foot of the Market: they are paid with devnet SOL, not with gold. */
+function chestRows() {
+  const S = G.S, left = KEY_LIMIT_PER_WALLET - S.keysBought, packs = premium && typeof premium.premiumSheet === 'function', bal = packs && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;
+  const row = (id: string, art: string, name: string, line: string, act: string, off = false) => `<button class="mk57-row" id="${id}" ${off ? 'disabled' : ''}><span class="mk57-art">${art}</span><span><b>${name}</b><small>${line}</small></span><em>${act}</em></button>`;
+  return `<div class="m94-h"><h2>Chests and Minisol</h2><button class="g17-info" id="mk-info" aria-haspopup="dialog" aria-label="About devnet">${G.svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', 20)}</button></div>
+    <div class="mk57-rows">${row('buykey-chain', '<img src="/img/v44/chest-hero-s.webp?v=1" alt="">', 'Hero chest', left > 0 ? `${left} of ${KEY_LIMIT_PER_WALLET} left for you` : `You bought all ${KEY_LIMIT_PER_WALLET}`, left <= 0 ? '' : S.wallet ? `<i class="sol-ic" aria-hidden="true"></i>${DEVNET_KEY_PRICE} SOL` : 'Connect wallet', left <= 0)}${packs ? row('mk-glass', glassIcon(34), 'Minisol', `You have ${bal.toLocaleString('en')}`, 'See packs') : ''}</div>`;
 }
 
-// A listing's usual price: what the same piece last went for between the guilds, near its fair value (seeded per listing,
-// so it holds still all day). Shown small under the price, so a cheap or dear offer reads at a glance.
-function lastSale(l: L) {
-  const fair = l.item ? G.itemValue(l.item) : l.price;
-  return Math.max(1, Math.round(fair * (1 + G.seeded('last-' + l.id)() * 0.42)));
-}
-// Rarity is the bottom bar and the pips on the art; a blade for hire adds its class mark top left.
-function cues(l: L) {
-  return `${l.cls ? classMark(l.cls, CLASSES[l.cls].name) : ''}`;
-}
-/** r16: the listing furthest under its usual price, marked on its tile (none if nothing is under). */
-function bestDeal(shown: L[]): (L & { gap: number }) | null {
-  let best: L | null = null, gap = 0;
-  for (const l of shown) if (l.item) { const g = lastSale(l) - l.price; if (g > gap) { gap = g; best = l; } }
-  return best ? { ...best as L, gap } : null;
-}
-function buyTile(l: L, deal = false): Tile {
-  const can = G.S.gold >= l.price, verb = l.hero ? 'Hire' : 'Buy';
-  return { open: `data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${l.price} gold${l.hero ? ', for a day' : ''}${deal ? ', best deal today' : ''}`,
-    art: l.art, name: esc(l.name.split(',')[0]), tc: l.tc, tier: l.tier, cls: `${l.kind} mk`, mark: `${cues(l)}<span class="g17-pw" aria-hidden="true">${l.kind === 'hero' ? '' : '+'}${l.power}</span>${deal ? '<span class="mk57-deal">Best deal</span>' : ''}`,
-    foot: `<div class="gt-foot g17-foot"><button class="b16 g17-buy ${can ? 'can' : ''}" data-buyl="${l.id}" ${can ? '' : `disabled data-why="You need ${(l.price - G.S.gold).toLocaleString('en')} more gold."`} aria-label="${verb} ${esc(l.name)} for ${l.price} gold${can ? '' : `, you need ${l.price - G.S.gold} more`}">${verb} ${coin(l.price)}</button></div>` };
-}
-// Sell mode: your listings first (with their state), then what can be listed.
-type SellT = L & { l?: CListing };
-function sellTiles(): SellT[] {
-  return [...sellable().items.map(i => itemL(i, G.itemValue(i), 'You', 'si-' + i.id, 0))];
-}
-function sellTile(l: SellT): Tile {
-  const state = l.l ? (!l.l.sellAt ? 'Will not sell' : 'Listed') : '';
-  return { open: `data-sel="${l.id}"`, label: `${l.rname} ${l.name}${l.l ? `, listed for ${l.price} gold` : `, fair price about ${l.price} gold`}`, art: l.art, name: esc(l.name.split(',')[0]), tc: l.tc, tier: l.tier, cls: `${l.kind} mk`,
-    mark: `${cues(l)}${l.l ? `<span class="gt-tag st ${l.l.sellAt ? '' : 'warn'}">${state}</span>` : ''}`,
-    foot: `<div class="gt-foot g17-foot">${coin(l.price)}</div>` };
+// ---------- sell ----------
+const sellable = () => G.S.items.filter(i => !G.listed(i.id) && !G.worn(i.id));
+/** Mythic and Legendary pieces go only when the button is held: one slip of a finger must not cost them. */
+const dear = () => sellable().some(i => picked.has(i.id) && i.rarity >= 2);
+function sellHTML() {
+  const S = G.S, free = sellable().sort((a, b) => G.itemValue(b) - G.itemValue(a)), listed = (S.listings ?? []).flatMap(l => { const it = S.items.find(x => x.id === l.ref); return it ? [{ l, it }] : []; });
+  for (const id of [...picked]) if (!free.some(i => i.id === id)) picked.delete(id);
+  if (!free.length && !listed.length) return '<div class="m94-none"><p>Nothing to sell yet. Gear that nobody wears can be sold here.</p><button class="btn primary" data-tab="rift">Find gear in the Rift</button></div>';
+  const weak = spare(mergeMates), all = weak.length > 0 && weak.every(i => picked.has(i.id)) && picked.size === weak.length;
+  const st = (i: CItem) => { const u = bestUse(i); return u ? `<span class="m94-use up">${u.h.id === shopHero()?.id ? '' : `<i>${faceImg(u.h)}</i>`}${G.svg(UP, 13)}<b>+${u.gain}</b></span>` : mergeMates(i.id).length >= 2 ? `<span class="m94-use">${G.svg(MERGE, 15)}</span>` : ''; };
+  const say = (i: CItem) => { const u = bestUse(i); return u ? `, ${u.gain} more power for ${shortName(u.h.name)}` : mergeMates(i.id).length >= 2 ? ', for merging' : ''; };
+  const q = G.exchQuote([...picked]), hold = dear();
+  const act = !picked.size ? `<button class="btn big" disabled data-why="Tap the pieces you want to sell.">Sell</button>`
+    : !q.ok ? `<button class="btn big" disabled data-why="The Exchange has ${G.exchLeft().toLocaleString('en')} gold left today. Take some pieces off.">${q.n > 1 ? `Sell ${q.n} pieces` : 'Sell 1 piece'} ${coin(q.net)}</button>`
+    : `<button class="btn primary big ${hold ? 'hold' : ''}" id="mk-sell">${hold ? '<i class="m94-fill" aria-hidden="true"></i>' : ''}<span>${hold ? 'Hold to sell' : q.n > 1 ? `Sell ${q.n} pieces` : 'Sell 1 piece'}</span> ${coin(q.net)}</button>`;
+  return (free.length ? `<div class="m94-h"><h2>Your spare gear</h2>${weak.length ? `<button class="m94-weak" id="mk-weak" aria-pressed="${all}"><i>${G.svg(TICK, 14)}</i><b>All weaker</b><em>${weak.length}</em></button>` : ''}</div>
+      ${grid(free.map(i => tile({ data: `id="t-${i.id}" data-pick94="${i.id}"`, label: `${RARITY[i.rarity]} ${i.name}, power ${itemPower(i as never)}, ${G.itemValue(i)} gold${say(i)}`, tier: RARITY_TIER[i.rarity], art: itemArtHTML(i), mark: `${st(i)}<span class="m94-tick">${G.svg(TICK, 16)}</span>`, name: i.name, price: coin(G.itemValue(i)), pressed: picked.has(i.id) })), 'Your spare gear')}` : '')
+    + (listed.length ? `<div class="m94-h"><h2>For sale now</h2></div>${grid(listed.map(({ l, it }) => tile({ data: `id="t-${it.id}" data-sel="${it.id}"`, label: `${RARITY[it.rarity]} ${it.name}, listed for ${l.price} gold`, tier: RARITY_TIER[it.rarity], art: itemArtHTML(it), mark: `<span class="m94-use ${l.sellAt ? '' : 'warn'}">${l.sellAt ? G.svg(CLOCK, 14) : 'Will not sell'}</span>`, name: it.name, price: coin(l.price) })), 'For sale now')}` : '')
+    + ((S.trades ?? []).length ? `<details class="mk16-trades"><summary>Your trades</summary>${S.trades!.slice(0, 8).map(t => `<p>${esc(t.text)}</p>`).join('')}</details>` : '')
+    + (free.length ? `<div class="m94-act">${act}${picked.size === 1 ? '<button class="btn ghost" id="mk-own">Own price</button>' : ''}<small>5% fee. The Exchange has ${G.exchLeft().toLocaleString('en')} gold left today.</small></div>` : '');
 }
 
 // ---------- actions ----------
-function buy(id: string) {
-  const S = G.S, o = G.offers().find(x => x.id === id);
-  if (o) { if (!hire(id)) return false; sfx('coin'); G.render(); G.toast(`${o.hero.name.split(',')[0]} is yours until this time tomorrow.`, 'epic'); return true; }
-  const g = gearOffers().find(x => x.id === id); if (!g || S.gold < g.price) return false;
-  S.gold -= g.price; (S.bought ??= []).push(id); S.items.push({ ...g.item, id: G.uidGen(), by: g.guild });
-  (S.trades ??= []).unshift({ at: Date.now(), text: `Bought ${g.item.name} from ${g.guild} for ${g.price} gold.` });
-  track('market_buy', { kind: 'item', gold: g.price });
-  G.save(); sfx('coin'); G.render(); G.toast(`${g.item.name} is in your inventory.`, 'epic');
+function hireOne(id: string) {
+  const o = G.offers().find(x => x.id === id); if (!o || !hire(id)) return false;
+  sfx('coin'); G.render(); G.toast(`${shortName(o.hero.name)} is yours until this time tomorrow.`, 'epic'); return true;
+}
+/** Buys a piece and, when it makes someone stronger, puts it on that hero in the same tap. */
+function buyGood(id: string, h: CHero | undefined, from: Element | null) {
+  const was = h && G.heroPower(h), it = takeGood(id); if (!it) return false;
+  track('market_buy', { kind: 'item', worn: !!h });
+  const on = !!h && G.equip(h, it); G.save(); sfx('coin'); G.render();
+  if (on) { climb(); showPower(h!, was!, from); G.toast(`${shortName(h!.name)} takes up ${it.name}.`); } else G.toast(`${it.name} is in your inventory.`, 'epic');
   return true;
 }
 export async function listForSale(ref: string, price: number) {
@@ -152,20 +168,48 @@ function detailHTML(l: L) {
     <div class="sh16-body"><h2>${esc(l.name.split(',')[0])}</h2>
     <p class="sh16-facts"><span class="r" style="--tc:${l.tc}">${l.rname}</span>${h ? `<span>${CLASSES[h.cls].name}</span>` : `<span>${SlotName(i!.slot)}</span>`}<span>Power ${l.power}</span>${i ? `<span>Quality ${i.quality}</span>` : ''}</p>
     ${def ? `<p class="sh16-line">${esc(def.line)}</p>` : i ? `<p class="sh16-line">${i.props.map(esc).join(', ')}</p>` : ''}
-    ${h ? '<ul class="hire53"><li>With you for one day, then home</li><li>No number: not one of the ten thousand</li><li>Cannot be trained or raised</li></ul>' : ''}<p class="sh16-from">${l.seller === 'You' ? 'Your listing' : `From ${esc(l.seller)}. ${h ? `${esc(hireWhy(l.seller))}${seatFor(h) ? ` It could take a seat at the Muster: ${seatFor(h)}.` : ''}` : `Usual price about ${lastSale(l).toLocaleString('en')} gold.`}`}</p></div>`;
+    ${h ? '<ul class="hire53"><li>With you for one day, then home</li><li>No number: not one of the ten thousand</li><li>Cannot be trained or raised</li></ul>' : ''}<p class="sh16-from">${l.seller === 'You' ? 'Your listing' : `From ${esc(l.seller)}. ${h ? `${esc(hireWhy(l.seller))}${seatFor(h) ? ` It could take a seat at the Muster: ${seatFor(h)}.` : ''}` : ''}`}</p></div>`;
 }
+/** The stalls changed while the page was open: it is drawn again and says so. */
+const gone = () => { G.render(); G.toast('The goods have changed.', 'warn'); };
+const short = (price: number) => `<button class="btn primary big" data-act="earn">Start a run for it<small>Need ${(price - G.S.gold).toLocaleString('en')} more gold</small></button>`;
+const shut = (m: HTMLElement) => m.querySelector<HTMLButtonElement>('[data-close]')?.click();
+const earn = (m: HTMLElement) => m.querySelector('[data-act="earn"]')?.addEventListener('click', () => { shut(m); G.go('rift'); });
 function openListing(id: string) {
-  const find = () => [...gearToday(), ...blades()].find(x => x.id === id);
-  const first = find(); if (!first) return;
+  const find = () => blades().find(x => x.id === id); if (!find()) return gone();
   sheet('lst', () => {
     const l = find(); if (!l) return `${closeBtn()}<p class="g16-empty">Taken.</p>`;
-    const can = G.S.gold >= l.price;
-    if (l.hero) return `${closeBtn()}${detailHTML(l)}<div class="sh16-act"><button class="btn" data-act="no">Not now</button>
-      <button class="btn primary big" data-act="buy" ${can ? '' : 'disabled'}>${can ? `Hire ${coin(l.price)}` : `Need ${(l.price - G.S.gold).toLocaleString('en')} more gold`}</button></div>`;
-    return `${closeBtn()}${detailHTML(l)}<div class="sh16-act">${coin(l.price)}
-      <button class="btn primary big" data-act="buy" ${can ? '' : 'disabled'}>${can ? 'Buy' : `Need ${(l.price - G.S.gold).toLocaleString('en')} more gold`}</button></div>`;
-  }, m => { m.querySelector('[data-act="no"]')?.addEventListener('click', () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
-    m.querySelector<HTMLButtonElement>('[data-act="buy"]')?.addEventListener('click', () => { if (buy(id)) m.querySelector<HTMLButtonElement>('[data-close]')?.click(); }); });
+    return `${closeBtn()}${detailHTML(l)}<div class="sh16-act">${G.S.gold >= l.price ? `<button class="btn primary big" data-act="buy">Hire ${coin(l.price)}</button>` : short(l.price)}</div>`;
+  }, m => { earn(m); m.querySelector<HTMLButtonElement>('[data-act="buy"]')?.addEventListener('click', () => { if (hireOne(id)) shut(m); else if (!find()) gone(); }); });
+}
+/** Worn on the left, new on the right, what changes between them, one button. */
+function openGood(id: string) {
+  const find = () => goods().find(x => x.id === id); if (!find()) return gone();
+  const side = (i: CItem | undefined, slot: string, cap: string, up = false) => `<figure class="m94-side ${up ? 'new' : ''}" ${i ? `style="--tc:${RARITY_COLOR[i.rarity]}"` : ''}><figcaption>${cap}</figcaption><span class="m94-art bg59 ${i ? `t${RARITY_TIER[i.rarity]}` : 'nil'}">${i ? itemArtHTML(i) : glyph(slot)}</span>
+    <b>${i ? esc(i.name) + (i.plus ? ` +${i.plus}` : '') : 'Empty'}</b>${i ? `<small class="r">${RARITY[i.rarity]}</small>` : ''}<strong>${i ? itemPower(i as never) : 0}</strong></figure>`;
+  sheet('good', () => {
+    const g = find(); if (!g) return `${closeBtn()}<p class="g16-empty">Taken.</p>`;
+    const i = g.item, u = useOf(i), h = u.h, cur = h && G.S.items.find(x => x.id === G.kit(h)[i.slot]), d = h ? gainFor(i, h) : 0, n = alike(i), perk = perkOf(i as never), was = perkOf(cur as never), el = ELEMENTS[itemEl(i as never)].name.toLowerCase();
+    return `${closeBtn()}<div class="m94-cmp"><h2>${esc(i.name)}</h2><p class="m94-for">${h ? `<i>${faceImg(h)}</i>${esc(shortName(h.name))}, ${slotName(i.slot)}` : SlotName(i.slot)}</p>
+      <div class="m94-two">${side(cur, i.slot, 'Worn')}<span class="m94-d ${d > 0 ? 'up' : d < 0 ? 'down' : ''}" >${d > 0 ? G.svg(UP, 22) : ''}<b>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</b><span class="sr">power</span></span>${side(i, i.slot, 'New', d > 0)}</div>
+      ${u.up ? (perk ? `<p class="m94-perk"><b>In the Rift</b> ${perk.text}${was && was.text !== perk.text ? `<small>Now: ${was.text}</small>` : ''}</p>` : '') : `<p class="m94-perk">${n >= 2 && i.rarity < 3 ? `${G.svg(MERGE, 18)}<span>You have ${n} alike: three merge into one ${RARITY[i.rarity + 1]}.</span>` : `${G.svg(FIRE, 18)}<span>Weaker than worn. In the furnace it gives 1 ${RARITY[i.rarity]} ${el} and ${4 + itemPower(i as never)} dust.</span>`}</p>`}</div>
+      <div class="sh16-act">${G.S.gold >= g.price ? `<button class="btn ${u.up ? 'primary' : ''} big" data-act="buy">${u.up ? 'Buy and wear' : 'Buy'} ${coin(g.price)}</button>` : short(g.price)}</div>`;
+  }, m => { earn(m); m.querySelector<HTMLButtonElement>('[data-act="buy"]')?.addEventListener('click', () => { const g = find(), u = g && useOf(g.item); if (!g) gone(); else if (buyGood(id, u!.up ? u!.h : undefined, null)) shut(m); }); });
+}
+function openOre(id: string) {
+  const find = () => shop().ore.find(x => x.id === id); if (!find()) return gone();
+  sheet('ore94', () => {
+    const o = find(); if (!o) return `${closeBtn()}<p class="g16-empty">Taken.</p>`;
+    const have = G.S.mats[`${o.el}:${o.r}`] ?? 0;
+    return `${closeBtn()}<div class="m94-cmp"><h2>${RARITY[o.r]} ${ELEMENTS[o.el].name.toLowerCase()}</h2><span class="m94-art one bg59 t${RARITY_TIER[o.r]}">${cx().matImg(o.el)}</span>
+      <p class="m94-have"><span>${have}</span>${G.svg('<path d="M5 12h13M13 6l6 6-6 6"/>', 20)}<b>${have + o.n}</b></p><p class="m94-perk">Goes into the Forge, gear levels and buildings.</p></div>
+      <div class="sh16-act">${G.S.gold >= o.price ? `<button class="btn primary big" data-act="buy">Buy ${coin(o.price)}</button>` : short(o.price)}</div>`;
+  }, m => { earn(m); m.querySelector<HTMLButtonElement>('[data-act="buy"]')?.addEventListener('click', () => { const o = takeOre(id); if (!o) { if (!find()) gone(); return; } track('market_buy', { kind: 'ore', gold: o.price }); sfx('coin'); G.render(); G.toast(`+${o.n} ${ELEMENTS[o.el].name.toLowerCase()} ore`, 'epic'); shut(m); }); });
+}
+/** Whose gear the goods are held against. */
+function openWho() {
+  sheet('who94', () => `${closeBtn()}<div class="m94-cmp"><h2>Who is it for?</h2><ul class="m94-men">${five().map(h => { const n = goods().filter(g => gainFor(g.item, h) > 0).length; return `<li><button data-who="${h.id}" aria-pressed="${h.id === shopHero()?.id}"><i>${faceImg(h)}</i><b>${esc(shortName(h.name))}</b><small class="${n ? 'up' : ''}">${n ? `${G.svg(UP, 13)}${n}` : '0'}</small></button></li>`; }).join('')}</ul></div>`,
+    m => m.querySelectorAll<HTMLButtonElement>('[data-who]').forEach(b => b.onclick = () => { G.S.flags.gearHero = b.dataset.who!; G.save(); sfx('tap'); shut(m); G.render(); }));
 }
 /** Sell sheet for a piece of gear (also opened from the inventory). */
 export function openSell(ref: string) {
@@ -192,17 +236,34 @@ export function openSell(ref: string) {
 }
 
 // ---------- bind (after every render, when the Market is open) ----------
+const HOLD = 700;
 export function bindMarket(app: HTMLElement) {
-  if (!app.querySelector('.mk16')) return;
-  bindFilters(app, (_k, id, v) => { if (id !== 'mkm') return; mode = v as typeof mode; sfx('tap'); G.render(); });
-  app.querySelectorAll<HTMLButtonElement>('[data-lst]').forEach(b => b.onclick = () => { sfx('tap'); openListing(b.dataset.lst!); });
-  app.querySelectorAll<HTMLButtonElement>('[data-buyl]').forEach(b => b.onclick = () => { const id = b.dataset.buyl!; if (G.offers().some(o => o.id === id)) { sfx('tap'); openListing(id); } else buy(id); }); // a hire is asked once more
-  app.querySelectorAll<HTMLButtonElement>('[data-sel]').forEach(b => b.onclick = () => {
-    const id = b.dataset.sel!, ref = id.startsWith('sh-') || id.startsWith('si-') ? id.slice(3) : (G.S.listings ?? []).find(l => l.id === id)?.ref;
-    if (ref) { sfx('tap'); openSell(ref); }
-  });
-  document.getElementById('mk-glass')?.addEventListener('click', () => { (premium?.premiumSheet as (() => void) | undefined)?.(); });
-  document.getElementById('mk-info')?.addEventListener('click', () => { sfx('tap'); devnetSheet(); });
+  if (!app.querySelector('.mk16')) return; walk();
+  const all = <T extends string>(k: T, f: (v: string, b: HTMLButtonElement) => void) => app.querySelectorAll<HTMLButtonElement>(`.m94 [data-${k}]`).forEach(b => b.onclick = () => { sfx('tap'); f(b.getAttribute(`data-${k}`)!, b); });
+  bindFilters(app, (_k, id, v) => { if (id === 'mkm') mode = v as typeof mode; else if (id === 'mk-sort') sort = v as typeof sort; else return; sfx('tap'); G.render(); });
+  all('kind', (v, b) => { kind = v as Kind; if ('off' in b.dataset || kind === 'ore' || kind === 'blade' || !count(kind)) mine = false; G.render(); });
+  all('good', openGood); all('ore', openOre); all('lst', openListing); all('sel', openSell);
+  all('pick94', v => { if (!picked.delete(v)) picked.add(v); G.render(); });
+  const on = (id: string, f: () => void) => { const b = document.getElementById(id); if (b) b.onclick = () => { sfx('tap'); f(); }; };
+  on('mk-mine', () => { mine = !mine; G.render(); }); on('mk-who', openWho); on('mk-info', devnetSheet); on('mk-glass', () => (premium?.premiumSheet as (() => void) | undefined)?.());
+  on('mk-weak', () => { const l = spare(mergeMates).map(i => i.id), full = l.every(x => picked.has(x)) && picked.size === l.length; picked.clear(); if (!full) l.forEach(x => picked.add(x)); G.render(); });
+  on('mk-own', () => { const [id] = picked; if (id) openSell(id); });
+  const b = document.getElementById('mk-sell'); if (!b) return;
+  const go = () => { const n = picked.size, got = G.exchSell([...picked]); if (!got) return; picked.clear(); sfx('coin'); G.render(); G.toast(n > 1 ? `${n} pieces sold: +${got.toLocaleString('en')} gold` : `Sold: +${got.toLocaleString('en')} gold`, 'epic'); };
+  if (!b.classList.contains('hold')) { b.onclick = go; return; }
+  // held for the rare ones; a keyboard, which cannot hold, presses twice
+  let t = 0; const stop = () => { clearTimeout(t); t = 0; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', e => { if (e.button) return; b.classList.add('on'); t = window.setTimeout(() => { t = 0; if (b.isConnected) go(); }, HOLD); for (const x of ['pointerup', 'pointercancel']) addEventListener(x, stop, { once: true }); });
+  b.addEventListener('pointerleave', stop);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.onclick = e => { if (e.detail) return; if (b.dataset.sure) go(); else { b.dataset.sure = '1'; b.querySelector('span')!.textContent = 'Press again to sell'; } };
 }
-/** Opens the Market on the Sell side (used by the inventory's Sell action). */
-export function marketSell(ref: string) { mode = 'sell'; G.go('market'); setTimeout(() => openSell(ref), 60); }
+
+/** The clocks walk by themselves; when a day or a shelf ends, the page is laid out anew (not under an open sheet or a held button). */
+let laid = '', ticking = 0;
+const walk = () => { ticking ||= window.setInterval(() => {
+  const cl = document.querySelectorAll<HTMLElement>('.m94 [data-clock]'); if (!cl.length) { laid = ''; return; }
+  const s = shop(), now = `${s.day} ${s.w}`, moved = !!laid && laid !== now;
+  if (moved && document.querySelector('.modal, #mk-sell.on')) return; laid = now;
+  if (moved) G.render(); else cl.forEach(b => { const t = fmtLeft(b.dataset.clock === 'day' ? dayLeft() : shelfLeft()); if (b.textContent !== t) b.textContent = t; });
+}, 5000); };

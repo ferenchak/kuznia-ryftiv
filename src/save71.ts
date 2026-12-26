@@ -23,7 +23,7 @@ const keep = () => { try { localStorage.setItem(PLACE, JSON.stringify(cloud)); }
 const on = () => (!SLOT || /[?&]cloud\b/.test(location.search)) && !cloud.off && typeof crypto.subtle === 'object';
 const begun = () => S.intro && ((S.xp ?? 0) > 0 || (S.hold?.runs ?? 0) > 0);
 /** What tells played time apart from a page that was only opened: the save without what changes by itself. */
-const IDLE = new Set(['wallet', 'seal', 'rec', 'pool', 'ledger', 'charges', 'sluiceAt', 'daily', 'ar', 'exch', 'clan', 'clan61', 'flags', 'day', 'call']);
+const IDLE = new Set(['wallet', 'seal', 'rec', 'pool', 'ledger', 'charges', 'sluiceAt', 'daily', 'ar', 'exch', 'clan', 'clan61', 'flags', 'day', 'call', 'shop94']);
 const markOf = () => { const t = JSON.stringify(S, (k, v) => (v && IDLE.has(k) && (S as unknown as Record<string, unknown>)[k] === v ? undefined : v)); let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; } return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`; };
 
 let hand = false; for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { hand = true; }, { capture: true, passive: true });

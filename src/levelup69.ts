@@ -31,15 +31,18 @@ function markLine(h: CHero): string {
   const l = lvl(h), m = markOf(l); if (m >= MARK_MAX) return ''; const at = (m + 1) * MARK_EVERY, on = l - m * MARK_EVERY, left = at - l, p = Math.round(MARK_STEP * 100);
   return `<p class="mk70 ${left === 1 ? 'near' : ''}"><span class="mk70-p" aria-hidden="true">${Array.from({ length: MARK_EVERY }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span><span>${left === 1 ? `Next level: superpower +${p}%` : `Level ${at}: superpower +${p}%`}</span></p>`;
 }
+/** v94: a short purse is not the end of the page: the orange button leads to what fills it. The hero card has its own way into the Rift. */
+const RUN = '<button class="btn primary lv69-run" data-lv-run>Start a run for it</button>';
 /** v85: one line under the button, never two: what is missing, or how to hold (until it was done once), or the near goal. */
-export function levelBox(h: CHero): string {
+export function levelBox(h: CHero, run = true): string {
   const why = levelLack(h), c = G.lvlCost(h), l = lvl(h), far = reach(h), g = G.S.gold, d = dustOf();
   if (why === 'hall') return `<div class="lv69"><button class="btn" data-lv-hall><span>${G.S.bld?.hall ? 'Upgrade the Hall of Oaths' : 'Build the Hall of Oaths'}<em>Level ${l} is the most it allows now</em></span></button></div>`;
   return `<div class="lv69"><button class="btn ${why ? '' : 'primary'}" data-lv69="${h.id}" ${why ? 'aria-disabled="true"' : ''}><span>Level up to ${l + 1}<em>+${G.growOf(h)} power</em></span><span class="lv69-c"><span class="${g < c.gold ? 'short' : ''}"><i class="coin"></i>${fmtN(c.gold)}</span><span class="${d < c.dust ? 'short' : ''}"><i class="dust"></i>${fmtN(c.dust)}</span></span></button>${
-    why === 'gold' ? `<p class="lv69-say">${fmtN(c.gold - g)} more gold needed. Runs and gifts bring it.</p>` : why === 'dust' ? `<p class="lv69-say">${fmtN(c.dust - d)} more dust needed. Runs and Rift Taps bring it.</p>` : far > l + 1 && !(G.S.flags as Record<string, unknown>).held70 ? `<p class="lv69-say">Hold to go on, up to level ${far}.</p>` : markLine(h)}</div>`;
+    why === 'gold' ? `<p class="lv69-say">${fmtN(c.gold - g)} more gold needed. Runs and gifts bring it.</p>${run ? RUN : ''}` : why === 'dust' ? `<p class="lv69-say">${fmtN(c.dust - d)} more dust needed. Runs and Rift Taps bring it.</p>${run ? RUN : ''}` : far > l + 1 && !(G.S.flags as Record<string, unknown>).held70 ? `<p class="lv69-say">Hold to go on, up to level ${far}.</p>` : markLine(h)}</div>`;
 }
 export function bindLevel(root: ParentNode, h: CHero, redraw: () => void, hall: () => void) {
   root.querySelector<HTMLElement>('[data-lv-hall]')?.addEventListener('click', hall);
+  root.querySelector<HTMLElement>('[data-lv-run]')?.addEventListener('click', e => { (e.currentTarget as HTMLElement).closest('.modal')?.querySelector<HTMLElement>('[data-close]')?.click(); G.go('rift'); });
   const sel = `[data-lv69="${CSS.escape(h.id)}"]`, here = () => [...document.querySelectorAll<HTMLElement>(sel)].pop();
   const buy = (): boolean | number => {
     const was = G.heroPower(h); if (!levelHero(h)) { sfx('bad'); const b = here(), y = levelLack(h); if (b) rise(b, y === 'gold' ? 'Not enough gold' : y === 'dust' ? 'Not enough dust' : 'The Hall of Oaths allows no more', 'why'); return false; }

@@ -120,7 +120,7 @@ export function bindHeroUpgrades(root: ParentNode, h: EHero, rerender: (stat?: S
 
 // ---------- gear ----------
 export const PLUS_MAX = 10;
-const itemEl = (it: EItem): El => (RECIPES.find(r => r.name === it.name)?.key.split('+')[0] as El) ?? 'iron';
+export const itemEl = (it: EItem): El => (RECIPES.find(r => r.name === it.name)?.key.split('+')[0] as El) ?? 'iron';
 /** Upgraded power: +8% of the item's power per level, and never less than 1: before v69 a level on a weak piece could bring nothing. */
 export const itemPower = (it: EItem) => it.power + Math.max(it.plus ?? 0, Math.round(it.power * 0.08 * (it.plus ?? 0)));
 export function gearCost(it: EItem) {
