@@ -50,7 +50,8 @@ const LOCK = '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a
 /** The five places of the squad: who holds them, what is free, and the Keep level that opens the next one. */
 function seatsHTML() {
   const who = seated(), open = placesOpen(), n = Math.max(PLACES, who.length);
-  return `<ul class="t57-seats" aria-label="Places in the squad: ${who.length} taken, ${seatsFree()} free">${Array.from({ length: n }, (_, i) => who[i] ? `<li class="on" style="--tc:${TIER_COLOR[who[i].rarity]}">${faceImg(who[i])}<small>${shortName(who[i].name)}</small></li>` : i < open ? '<li class="free"><i></i><small>Free place</small></li>' : `<li class="shut"><i>${G.svg(LOCK, 20)}</i><small>Keep ${PLACE_AT[i]}</small></li>`).join('')}</ul>`;
+  if (!who.length) return ''; // five empty rings say nothing
+  return `<ul class="t57-seats" aria-label="Places in the squad: ${who.length} taken, ${seatsFree()} free">${Array.from({ length: n }, (_, i) => who[i] ? `<li class="on" style="--tc:${TIER_COLOR[who[i].rarity]}">${faceImg(who[i])}<small>${shortName(who[i].name)}</small></li>` : i < open ? '<li class="free"><i></i></li>' : `<li class="shut"><i>${G.svg(LOCK, 20)}</i><small>Keep ${PLACE_AT[i]}</small></li>`).join('')}</ul>`;
 }
 /** The one button under the altar: opens the chest, or leads to what is missing. */
 function action(k: ChestKind) {

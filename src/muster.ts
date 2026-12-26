@@ -9,7 +9,7 @@ import { G } from './ctx';
 import { S, sameDay, save, WEEK_AHEAD, type Hero } from './state';
 import { sheet } from './econ';
 import { faceImg } from './avatars';
-import { birthOf, flamesOf, nextFlame } from './flames';
+import { birthOf, FLAMES, flamesOf, nextFlame } from './flames';
 import { hires } from './hire';
 import { weekOf } from './season';
 import { note } from './chronicle';
@@ -71,15 +71,17 @@ export function musterRun(h: Hero, r: Ran): { n: number; got: number; what: stri
   const won = list[0]; if (!won) return null;
   m.seats[won.i] = { h: h.id, hid: h.hid, cls: h.cls, name: shortName(h.name) }; const got = giveShards(KEY_EACH).shards, n = count(m); track('muster_seat', { seat: won.s.id, n }); return { n, got, what: won.s.what };
 }
+/** The Muster feeds a hero up to the fourth flame. The road to the fifth is burnt heroes only, so that it stays a late goal. */
+const MUSTER_TOP = FLAMES - 1;
 /** The fire for five seats, once a week. */
 function giveFire(h: Hero) {
-  const m = muster(); if (count(m) < SEATS || m.fire || h.hire) return false; const was = flamesOf(h);
+  const m = muster(); if (count(m) < SEATS || m.fire || h.hire || flamesOf(h) >= MUSTER_TOP) return false; const was = flamesOf(h);
   h.fire = (h.fire ?? 0) + 1; (h.deed ??= {}).musters = (h.deed.musters ?? 0) + 1; m.fire = h.id; const now = flamesOf(h);
   if (now > was) note('flame', { name: h.name, born: h.born }, { n: now }); track('muster_fire', { flames: now }); save(); return true;
 }
 
 /** For the button on the Rift screen. */
-export const musterMark = () => { const m = muster(), n = count(m); return { n, ring: n / SEATS, ready: n === SEATS && !m.fire }; };
+export const musterMark = () => { const m = muster(), n = count(m); return { n, ring: n / SEATS, ready: n === SEATS && !m.fire && S.heroes.some(h => !h.hire && flamesOf(h) < MUSTER_TOP) }; };
 
 export function musterSheet() {
   const m = muster(), seats = seatsOf(m.week), n = count(m), all = n === SEATS, left = 7 - (new Date().getDay() + 6) % 7, taker = m.fire && S.heroes.find(h => h.id === m.fire);
@@ -90,9 +92,9 @@ export function musterSheet() {
     const f = send.get(s), blade = !f && hires().find(o => s.fits(o.hero as Hero));
     return `<li>${f ? `<button class="ms53 can" data-send="${f.id}"><i class="want">${faceImg(f)}</i><span><b>${s.who}</b><small>${s.what}</small></span><em>Send ${shortName(f.name)}</em></button>` : `<div class="ms53"><i class="none" aria-hidden="true"></i><span><b>${s.who}</b><small>${s.what}</small><small>${whyNot(m, s)}${blade ? ' The Market has one for hire.' : ''}</small></span></div>`}</li>`;
   };
-  const heirs = all && !m.fire ? S.heroes.filter(h => !h.hire).sort((a, b) => (b.fire ?? 0) - (a.fire ?? 0) || G.heroPower(b) - G.heroPower(a)) : [];
-  const next = (h: Hero) => { const x = nextFlame(h); return x ? x.at > (h.fire ?? 0) ? `${x.at - (h.fire ?? 0)} fire to the next flame` : 'The fifth flame waits in the Pyre' : 'Carries all five flames'; };
-  const { m: el, close } = sheet('ms53-s', all ? 'The Muster is full' : 'The Muster', `<div class="ec-body"><p class="ec-line">${all ? taker ? `${shortName(taker.name)} took the fire of this week. New seats on Monday.` : m.fire ? 'The fire of this week is given. New seats on Monday.' : 'Five heroes answered. Their fire goes to one of yours, and nobody has to burn for it.' : `Five seats, five different heroes, ${left === 1 ? 'until tonight' : `${left} days left`}. Each pays a key shard, and all five give one fire to a hero you choose. Any floor counts.`}</p>
+  const heirs = all && !m.fire ? S.heroes.filter(h => !h.hire && flamesOf(h) < MUSTER_TOP).sort((a, b) => (b.fire ?? 0) - (a.fire ?? 0) || G.heroPower(b) - G.heroPower(a)) : [];
+  const next = (h: Hero) => `${nextFlame(h)!.at - (h.fire ?? 0)} fire to the next flame`;
+  const { m: el, close } = sheet('ms53-s', all ? 'The Muster is full' : 'The Muster', `<div class="ec-body"><p class="ec-line">${all ? taker ? `${shortName(taker.name)} took the fire of this week. New seats on Monday.` : m.fire ? 'The fire of this week is given. New seats on Monday.' : heirs.length ? 'Choose who takes one fire.' : 'Every hero has four flames already. The fifth comes from the Pyre only.' : `Fill five seats, ${left === 1 ? 'until tonight' : `${left} days left`}. Each pays a key shard, all five one fire.`}</p>
     ${heirs.length ? `<ul class="post53-l">${heirs.map(h => `<li><button data-heir="${h.id}" style="--tc:${TIER_COLOR[h.rarity as Tier]}"><i>${faceImg(h)}</i><span><b>${shortName(h.name)}</b><small>${TIER[h.rarity]}. ${next(h)}</small></span><em>Give fire</em></button></li>`).join('')}</ul>` : `<ol class="ms53-l">${seats.map(row).join('')}</ol>`}</div>`);
   el.querySelectorAll<HTMLButtonElement>('[data-send]').forEach(b => b.onclick = () => { sfx('tap'); close(); setTimeout(() => G.runHero(b.dataset.send!), 260); });
   el.querySelectorAll<HTMLButtonElement>('[data-heir]').forEach(b => b.onclick = () => {

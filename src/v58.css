@@ -17,7 +17,7 @@
   .hr-pausebox > * { grid-column: 1 / -1; }
   .hr-pausebox > button { grid-column: auto; margin: 0; }
   .hr-pausebox > .hr-snd { grid-column: 1 / -1; }
-  .hr-pausebox h2 { font-size: 28px; margin: 0; }
+  .hr-pausebox h2 { font-size: 26px; margin: 0; }
   .hr-pausebox p { margin: 0; }
   .hr-pausebox .hr-grow { display: none; }
   .hr-pausebox .snd58 { grid-template-columns: 1fr 1fr; gap: 0 22px; }

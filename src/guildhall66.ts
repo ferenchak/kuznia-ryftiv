@@ -17,7 +17,7 @@ import { G } from './ctx';
 import { HEROES, POWERS, shortName, type HeroDef, type Tier } from './data';
 import { isLegend } from './legends';
 import { faceImg } from './avatars';
-import { closeBtn, esc, segHTML, sheet } from './grid';
+import { closeBtn, esc, sheet } from './grid';
 import { sfx } from './sound';
 import { track } from './analytics';
 import { waxSeal, rivalByGuild } from './rivals';
@@ -37,14 +37,13 @@ import { chips } from './econ';
 import { SYSTEMS } from './worlds';
 import { bindCentre } from './centrehall67';
 import { cupInf } from './centre67';
+import { at84, lostOf, type Front, type Page } from './place84state';
 import './guild66.css';
 
 /** S.guild66: only what the player did; everything else follows from the clan and the week. */
 export interface Guild66S { week: string; /** the player's own fights on Saturday and Sunday, 'w' and 'l' */ sat: string; sun: string; /** the seats, set when the day is first seen */ seats?: Seat[]; stars?: Seat[]; /** the squad was sent to help, or stayed at home */ help?: boolean; /** a fight has begun and has no result yet */ open?: 'sat' | 'sun'; /** how the last finished week ended */ last?: { week: string; place: number } }
 const num = (n: number) => Math.round(n).toLocaleString('en'), box = () => G.S as typeof G.S & { guild66?: Guild66S };
-let page: 'clan' | 'guild' | 'centre' = 'clan', fighting = false, busy = false, opened = false;
-export const onGuild = () => page === 'guild', onCentre = () => page === 'centre';
-export const pagesHTML = () => segHTML('cg', [['clan', 'Your clan'], ['guild', 'Your guild'], ['centre', 'The Centre']], page, 'Clan, guild or the Centre').replace('seg16', 'seg16 g6-seg');
+let fighting = false, busy = false, opened = false;
 
 // ---------- a guild around a clan led by the game ----------
 function state(week: string): Guild66S {
@@ -146,13 +145,17 @@ function starHTML(k: Look) {
   return `<div class="g6-star ${opened ? 'in' : ''}" style="--sun:${s.light}"><img src="/img/v50/${s.id}-star.webp?v=1" alt=""><div><h3>${k.day >= STAR_DAY ? 'Today’s star' : 'Sunday’s star'}</h3><p>${esc(s.name)}</p></div>${open ? `<button class="btn ghost sm" data-g6="rank">Your guild: place ${k.seat} of 9</button>` : ''}</div>`;
 }
 const days = (n: number) => n === 1 ? 'The clan’s cup is tomorrow' : `${n} days to the clan’s cup`;
-function mainHTML(k: Look) {
-  const now = k.sun ?? k.sat, sunday = !!k.sun, text = resultText(k), canPick = k.view ? k.view.lead && !!k.sat && winnerOf(k.sat) !== null : k.mine && !!k.sat && winnerOf(k.sat) === -1, chosen = k.view ? k.view.next : season().next;
+/** What the player can do for the guild now. */
+function actHTML(k: Look) {
   const wait = !k.sat && k.day >= GUILD_DAY && k.champ === null ? `<p class="g6-say">Your fight in the clan’s cup still waits. Once it is over, the clan’s champion goes to Saturday’s fights.</p><button class="btn primary big" data-g6="clan">Go to the clan’s cup</button>` : '';
   const before = !k.sat && !wait && !k.act ? `<p class="g6-say">${k.champ ? (k.mine ? 'You carry your clan’s banner. On Saturday you meet the champions of the eight other clans.' : `${esc(k.champ)} carries your clan’s banner on Saturday.`) : `Nine clans fight together for one star. If it is won on Sunday, everyone who helped gets up to ${prizeOf(1).glass} Minisol and a Hero chest.`}</p>${k.champ ? '' : `<button class="btn primary big" data-g6="clan">${k.day >= 4 ? 'Go to the clan’s cup' : 'Bring influence to your clan'}<small>${k.day >= 4 ? 'Its winner fights for the guild' : days(4 - Math.floor(k.day))}</small></button>`}` : '';
-  const face = sunday ? { name: (s: Seat) => sunName(k.star, s), short: (s: Seat) => sunName(k.star, s).replace(/^The /, ''), face: (s: Seat) => s === -1 ? guildSeal(k.name) : guildSeal(sunName(k.star, s)) } : { name: (s: Seat) => satText(s, k), face: k.satFace, human: k.human };
   const shut = k.day >= STAR_DAY && !k.sun && k.sat && winnerOf(k.sat) !== null && !seasonOpen() ? `<p class="g6-say">Beat the guardian of floor ${SEASON_FLOOR}, and your guild fights for stars on Sundays.</p>` : '';
-  return `<section class="cl-main g6-main" aria-label="${sunday ? 'The fight for the star' : 'The guild’s week'}">${starHTML(k)}${daysHTML(k)}<div class="g6-act">${text ? `<p class="g6-say big">${esc(text)}</p>` : ''}${wait}${before}${k.act}${shut}</div>
+  return wait + before + k.act + shut;
+}
+function mainHTML(k: Look) {
+  const now = k.sun ?? k.sat, sunday = !!k.sun, text = resultText(k), canPick = k.view ? k.view.lead && !!k.sat && winnerOf(k.sat) !== null : k.mine && !!k.sat && winnerOf(k.sat) === -1, chosen = k.view ? k.view.next : season().next;
+  const face = sunday ? { name: (s: Seat) => sunName(k.star, s), short: (s: Seat) => sunName(k.star, s).replace(/^The /, ''), face: (s: Seat) => s === -1 ? guildSeal(k.name) : guildSeal(sunName(k.star, s)) } : { name: (s: Seat) => satText(s, k), face: k.satFace, human: k.human };
+  return `<section class="cl-main g6-main" aria-label="${sunday ? 'The fight for the star' : 'The guild’s week'}">${starHTML(k)}${daysHTML(k)}<div class="g6-act">${text ? `<p class="g6-say big">${esc(text)}</p>` : ''}${actHTML(k)}</div>
     ${canPick && openStars().length > 1 ? `<button class="btn" data-g6="pick">${chosen ? `Next Sunday’s star: ${esc(starName(chosen))}` : 'Choose next Sunday’s star'}</button>` : ''}
     ${now ? `<div class="cl-cup"><h3>${sunday ? 'Nine guilds, one star' : 'Nine champions, one chair'}</h3>${treeHTML(face, now, sunday ? 'Star' : 'Master')}${boutsHTML(k, sunday)}</div>` : ''}</section>`;
 }
@@ -166,6 +169,14 @@ const pretty = (c: string) => `${c.slice(0, 4)} ${c.slice(4)}`;
 function codeHTML(k: Look) {
   const g = k.view; if (!g) return `<section class="cl-box cl-friends"><h3>A guild of your own people</h3><p>Start a clan with friends, and other clans can join your guild by its code. Until then the game leads all eight.</p><button class="btn teal" data-g6="clan">See how to start a clan</button></section>`; const n = g.clans.filter(x => x.folk).length;
   return `<section class="cl-box cl-inv"><h3>${n >= 9 ? 'Your guild is full' : 'Bring other clans'}</h3><p>${n === 1 ? 'Your clan is the only one with people here so far.' : `${n} of 9 clans are led by people.`}${n < 9 ? ' Send this code to the chief of another clan.' : ''}</p>${n >= 9 ? '' : `<div class="cl-two"><output class="cl-codeout" aria-label="The guild’s code">${pretty(g.code)}</output><button class="btn teal" data-g6="copy">Copy the code</button></div>`}${g.move ? `<button class="btn ghost" data-g6="move">Take the clan to another guild</button>` : ''}</section>`;
+}
+/** The guild on its map: nine clans around Sunday's star. The button is the page's own, its long words stay behind "Details". */
+export function guildFront(): Front | null {
+  const k = look(); if (!k) return null; const now = k.sun ?? k.sat, won = k.sat ? winnerOf(k.sat) : null, lead = k.view ? k.view.master === 'us' ? -1 : k.view.clans.findIndex(x => x.id === k.view!.master) : null, main = actHTML(k).match(/<button class="btn primary big"[\s\S]*?<\/button>/)?.[0], s = sysAt(k.star);
+  return { title: k.name, line: k.sun ? 'Today the guild fights for a star' : k.sat ? 'Nine champions, one chair' : 'Influence of nine clans this week',
+    spots: k.rows.map(x => ({ i: x.i, face: x.face, val: x.inf, name: x.name, line: x.i === -1 ? 'Your clan' : x.folk ? `Led by ${esc(x.chief)}` : 'A clan led by the game', crown: (won ?? lead) === x.i, lost: lostOf(k.sat).has(x.i), seal: !k.view })),
+    mid: `<img src="/img/v50/${s.id}-star.webp?v=1" alt=""><p><b>${esc(s.name)}</b><span>${k.sun && winnerOf(k.sun) !== null ? winnerOf(k.sun) === -1 ? 'Your guild holds it' : 'Another guild won it' : k.day >= STAR_DAY ? 'Today’s star' : 'Sunday’s star'}</span></p>`,
+    ...(main ? { act: main } : { say: esc(resultText(k)) || (now ? 'Your guild fights without you today.' : 'The fights begin on Saturday.') }) };
 }
 export function guildHTML(): string {
   const k = look(); if (!k) { if (shared()) void refresh(); return `<div class="cl60 g66"><section class="cl-box cl-wait" aria-live="polite"><h2>Asking how your guild stands</h2><p>One moment.</p></section></div>`; }
@@ -201,15 +212,15 @@ function pickSheet(chosen: string | undefined, choose: (id: string) => void) {
 }
 
 // ---------- hands ----------
-/** Binds the switch, and the guild's page if it is the one that shows. True when it was. */
+/** Binds the guild's page or its map, if one of them shows. True when it did. */
 export function bindGuild(app: HTMLElement): boolean {
-  const to = (p: typeof page) => { if (page === p) return; page = p; opened = p === 'guild'; sfx('tap'); G.render(); scrollTo({ top: 0 }); };
-  app.querySelectorAll<HTMLButtonElement>('[data-seg="cg"]').forEach(b => b.onclick = () => to(b.dataset.v as typeof page)); app.querySelectorAll<HTMLButtonElement>('[data-toguild]').forEach(b => b.onclick = () => to('guild'));
-  if (page === 'centre' && bindCentre(app)) return true;
-  const root = app.querySelector<HTMLElement>('.g66'); if (!root) return false; opened = false; const k = look(), on = (a: string, f: () => void) => { const b = root.querySelector<HTMLButtonElement>(`[data-g6="${a}"]`); if (b) b.onclick = f; }; if (!k) return true;
+  const to = (p: Page) => { at84.page = p; at84.more = false; opened = p === 'guild'; sfx('tap'); G.render(); scrollTo({ top: 0 }); };
+  app.querySelectorAll<HTMLButtonElement>('[data-toguild]').forEach(b => b.onclick = () => to('guild'));
+  if (at84.page === 'centre' && bindCentre(app)) return true;
+  const root = app.querySelector<HTMLElement>('.g66, .p-guild'); if (!root) return false; opened = false; const k = look(), on = (a: string, f: () => void) => { const b = root.querySelector<HTMLButtonElement>(`[data-g6="${a}"]`); if (b) b.onclick = f; }; if (!k) return true;
   const once = async (f: () => Promise<void>) => { if (busy) return; busy = true; root.setAttribute('aria-busy', 'true'); try { await f(); } finally { busy = false; G.render(); } };
   const ask = (op: string, b: object, ok: () => void) => once(async () => { const r = await call(op, b); if (refused(r)) G.toast(r.error, 'warn'); else { sfx('good'); ok(); } });
-  root.querySelector<HTMLButtonElement>('#cl-how')!.onclick = () => { sfx('tap'); howSheet(k); }; on('clan', () => to('clan')); on('move', () => { sfx('tap'); moveSheet(); });
+  const how = root.querySelector<HTMLButtonElement>('#cl-how'); if (how) how.onclick = () => { sfx('tap'); howSheet(k); }; on('clan', () => to('clan')); on('move', () => { sfx('tap'); moveSheet(); });
   on('rank', () => { sfx('tap'); void import('./galaxy').then(m => m.standingsSheet()); });
   on('copy', () => { const t = `Bring your clan to our guild in Riftforge. The guild’s code is ${pretty(k.view!.code)}.`; navigator.clipboard.writeText(t).then(() => G.toast('The code is copied. Send it to another chief.', 'ok'), () => G.toast(pretty(k.view!.code), 'warn')); track('guild_invited'); });
   on('pick', () => { sfx('tap'); pickSheet(k.view ? k.view.next : season().next, id => { track('star_chosen', { star: id }); if (k.view) return void ask('star', { star: id }, () => {}); season().next = id; G.save(); sfx('good'); G.render(); }); });

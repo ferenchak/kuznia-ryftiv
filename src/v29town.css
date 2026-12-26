@@ -104,7 +104,7 @@
   .riftside.t3on .hubq .qb { width: 56px; }
   .riftside.t3on .hubq .qb .qb-sock { width: 46px; height: 46px; border-width: 2px; }
   .riftside.t3on .hubq .qb .qb-ic { width: 38px; height: 38px; }
-  .riftside.t3on .hubq .qb-l { margin-top: 4px; font-size: 11.5px; }
+  .riftside.t3on .hubq .qb-l { margin-top: 4px; font-size: 13px; }
 }
 
 /* the Temple's button once filled a tile (.vault-obj): here its plaque sits centred under the building like the rest */

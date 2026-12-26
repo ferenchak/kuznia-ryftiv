@@ -4,10 +4,10 @@
 /* ---------- Gear ---------- */
 .gr { display: flex; flex-direction: column; gap: 12px; }
 .gr-doll { display: grid; grid-template-columns: minmax(84px, 112px) minmax(0, 1fr) minmax(84px, 112px); align-items: center; gap: 10px;
-  padding: 14px 10px; border-radius: 16px; background: radial-gradient(60% 70% at 50% 45%, color-mix(in srgb, var(--tc) 22%, #1c2230) 0%, #141824 75%); border: 1px solid #3a4252; }
+  padding: 14px 10px; border-radius: 16px; background: radial-gradient(60% 70% at 50% 45%, color-mix(in srgb, var(--tc) 22%, #273147) 0%, #1f273b 75%); border: 1px solid #3a4252; }
 .gr-col { display: flex; flex-direction: column; gap: 12px; }
 .gr-slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; border-radius: 14px; border: 1px solid #3a4252;
-  border-top: 3px solid var(--tc, #3a4252); background: #10131b; color: #e8ebf1; font: inherit; cursor: pointer; }
+  border-top: 3px solid var(--tc, #3a4252); background: #1b2232; color: #e8ebf1; font: inherit; cursor: pointer; }
 .gr-slot:not(.on) { border-style: dashed; border-top-style: dashed; }
 .gr-slot:focus-visible { outline: 2px solid #3fe6ff; outline-offset: 2px; }
 .gr-art { position: relative; width: 64px; height: 64px; display: grid; place-items: center; }
@@ -15,18 +15,18 @@
 .gr-art .g16-gl { position: absolute; inset: 0; display: grid; place-items: center; color: #566273; }
 .gr-slot.on .gr-art .g16-gl { display: none; }
 .gr-cap { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
-.gr-cap small { font-size: 12px; color: #8e96a8; }
-.gr-cap b { font: 600 15px var(--ui); color: #f3ead8; }
+.gr-cap small { font-size: 13px; color: #8e96a8; }
+.gr-cap b { font: 600 16px var(--ui); color: #f3ead8; }
 .gr-slot:not(.on) .gr-cap b { color: #8e96a8; font-weight: 500; }
 .gr-up { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #ffb35a; box-shadow: 0 0 0 2px #10131b; }
 .gr-hero { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 260px; justify-content: flex-end; }
 .gr-hero .g16-bd { position: absolute; inset: 6% 4% 22%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tc) 30%, transparent), transparent); }
 .gr-cut { position: relative; width: 100%; max-width: 230px; aspect-ratio: 3 / 4; object-fit: contain; object-position: bottom; filter: drop-shadow(0 10px 12px #000a); }
 .gr-pow { margin: 4px 0 0; font: 500 14px var(--ui); color: #a9b0bd; }
-.gr-pow b { font: 700 22px var(--ui); color: #f3ead8; margin-left: 4px; }
-.gr-who { margin-top: 2px; padding: 4px 12px; border-radius: 99px; border: 1px solid #c99a4b80; background: #141824; color: #e8d3a8; font: 500 14px var(--ui); cursor: pointer; }
+.gr-pow b { font: 700 20px var(--ui); color: #f3ead8; margin-left: 4px; }
+.gr-who { margin-top: 2px; padding: 4px 12px; border-radius: 99px; border: 1px solid #c99a4b80; background: #1f273b; color: #e8d3a8; font: 500 14px var(--ui); cursor: pointer; }
 .gr-who:focus-visible { outline: 2px solid #3fe6ff; outline-offset: 2px; }
-.gr-line { margin: 0; text-align: center; color: #a9b0bd; font-size: 15px; }
+.gr-line { margin: 0; text-align: center; color: #a9b0bd; font-size: 16px; }
 .gr-line b { color: #f3ead8; }
 .gr-best { align-self: center; min-width: 200px; }
 .gt.inv.gear.worn { box-shadow: inset 0 0 0 2px #3fe6ff66; }
@@ -36,36 +36,36 @@
 .rl { display: flex; flex-direction: column; gap: 14px; max-width: 880px; margin: 0 auto; width: 100%; }
 .rl-head { display: flex; align-items: center; gap: 14px; }
 .rl-hall { width: 96px; height: auto; flex: none; filter: drop-shadow(0 8px 10px #000a); }
-.rl-head h1 { margin: 0; font: 700 34px/1 var(--display); color: #f3ead8; }
-.rl-count { margin: 6px 0 0; color: #a9b0bd; font-size: 15px; }
+.rl-head h1 { margin: 0; font: 700 32px/1 var(--display); color: #f3ead8; }
+.rl-count { margin: 6px 0 0; color: #a9b0bd; font-size: 16px; }
 .rl-count b { color: #f3ead8; font-size: 18px; }
-.rl-pow { margin: 2px 0 0; color: #a9b0bd; font-size: 15px; }
+.rl-pow { margin: 2px 0 0; color: #a9b0bd; font-size: 16px; }
 .rl-pow b { color: #3fe6ff; }
-.rl-altar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 14px; background: #141824d9; border: 1px solid #9b5cff55; }
-.rl-altar p { margin: 0; font-size: 15px; color: #d6dbe4; }
+.rl-altar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 14px; background: #1f273bd9; border: 1px solid #9b5cff55; }
+.rl-altar p { margin: 0; font-size: 16px; color: #d6dbe4; }
 .rl-altar .btn { flex: none; }
-.rl-set { padding: 12px; border-radius: 16px; background: #141824e6; border: 1px solid #3a4252; }
+.rl-set { padding: 12px; border-radius: 16px; background: #1f273be6; border: 1px solid #3a4252; }
 .rl-set.done { border-color: #c99a4b; box-shadow: inset 0 0 0 1px #c99a4b55; }
 .rl-set header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.rl-set h2 { margin: 0; font: 700 22px/1.1 var(--display); color: #f3ead8; text-wrap: balance; }
+.rl-set h2 { margin: 0; font: 700 20px/1.1 var(--display); color: #f3ead8; text-wrap: balance; }
 .rl-prog { font: 600 14px var(--ui); color: #8e96a8; white-space: nowrap; }
 .rl-set.done .rl-prog { color: #c99a4b; }
 .rl-line { margin: 4px 0 10px; font-size: 14px; color: #a9b0bd; }
 .rl-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.rl-t { position: relative; aspect-ratio: 1; padding: 6%; border-radius: 12px; border: 1px solid #3a4252; border-top: 3px solid var(--tc); background: radial-gradient(70% 70% at 50% 40%, color-mix(in srgb, var(--tc) 26%, #1a1f2b), #10131b); cursor: pointer; }
+.rl-t { position: relative; aspect-ratio: 1; padding: 6%; border-radius: 12px; border: 1px solid #3a4252; border-top: 3px solid var(--tc); background: radial-gradient(70% 70% at 50% 40%, color-mix(in srgb, var(--tc) 26%, #252e42), #1b2232); cursor: pointer; }
 .rl-t:focus-visible { outline: 2px solid #3fe6ff; outline-offset: 2px; }
 .rl-t .rl-img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.rl-t.lk { background: #0d1017; border-top-color: #3a4252; }
+.rl-t.lk { background: #181f2e; border-top-color: #3a4252; }
 .rl-t.lk .rl-img { filter: brightness(0) drop-shadow(0 0 1.5px #3fe6ff99) !important; opacity: .75; }
 .rl-t.t4:not(.lk) { box-shadow: 0 0 14px #c99a4b55; }
-.rl-lv { position: absolute; left: 4px; bottom: 3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #141824; border: 1px solid var(--tc); color: #f3ead8; font: 700 12px/16px var(--ui); text-align: center; }
-.rl-sp { position: absolute; right: 4px; top: 3px; padding: 0 5px; height: 17px; border-radius: 9px; background: #ffb35a; color: #141824; font: 700 12px/17px var(--ui); }
+.rl-lv { position: absolute; left: 4px; bottom: 3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #1f273b; border: 1px solid var(--tc); color: #f3ead8; font: 700 13px/16px var(--ui); text-align: center; }
+.rl-sp { position: absolute; right: 4px; top: 3px; padding: 0 5px; height: 17px; border-radius: 9px; background: #ffb35a; color: #141824; font: 700 13px/17px var(--ui); }
 .rl-bonus { margin: 10px 0 0; font-size: 14px; color: #8e96a8; }
 .rl-bonus.on { color: #e8d3a8; }
 .rl-art { display: grid; place-items: center; }
 .rl-art .rl-img { width: 62%; max-width: 220px; height: auto; filter: drop-shadow(0 8px 10px #000a); }
 .rl-art.lk .rl-img { filter: brightness(0) drop-shadow(0 0 2px #3fe6ff) !important; }
-@media (max-width: 380px) { .rl-row { gap: 6px; } .rl-head h1 { font-size: 30px; } .rl-hall { width: 80px; } }
+@media (max-width: 380px) { .rl-row { gap: 6px; } .rl-head h1 { font-size: 32px; } .rl-hall { width: 80px; } }
 @media (min-width: 700px) {  .rl { padding-top: 8px; } }
 
 /* relic tiles in a run result, a raid haul and a chest */
@@ -78,9 +78,9 @@
 .vh16:has(.v20-temple) .vh16-chest::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 17%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, #000c, transparent); z-index: -1; }
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 55%; width: 330px; }
 .vh16:has(.v20-temple) .vh16-floor { display: none; }
-.hc20-kit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px; border-radius: 12px; background: #141824; border: 1px solid #3a4252; }
+.hc20-kit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px; border-radius: 12px; background: #1f273b; border: 1px solid #3a4252; }
 .hc20-kit-ic { display: flex; gap: 6px; }
-.hc20-kit-ic i { position: relative; width: 40px; height: 40px; border-radius: 8px; background: #232a38; border-top: 2px solid var(--tc, #3a4252); display: grid; place-items: center; color: #566273; }
+.hc20-kit-ic i { position: relative; width: 40px; height: 40px; border-radius: 8px; background: #2e394f; border-top: 2px solid var(--tc, #3a4252); display: grid; place-items: center; color: #566273; }
 .hc20-kit-ic i img { width: 100%; height: 100%; object-fit: contain; }
 .hc20-kit-ic i .g16-gl { position: absolute; inset: 0; display: grid; place-items: center; transform: scale(.6); }
 .hc20-kit-ic i.on .g16-gl { display: none; }
@@ -94,7 +94,7 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 55%; width: 330px; }
   .gr-cut { width: 150%; max-width: none; margin: 0 -25%; }
 }
 .gr-who { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.gr-slot.on { background: radial-gradient(70% 70% at 50% 35%, color-mix(in srgb, var(--tc) 24%, #161b26), #10131b); }
+.gr-slot.on { background: radial-gradient(70% 70% at 50% 35%, color-mix(in srgb, var(--tc) 24%, #212a3d), #1b2232); }
 .hc16-gear:has(.hc20-kit) { display: block; }
 @media (min-width: 700px) { .rl-row { grid-template-columns: repeat(5, minmax(0, 104px)); } }
 .rl-t:not(.lk) { border-top-width: 4px; }
@@ -105,19 +105,19 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 55%; width: 330px; }
 .vh16:has(.v20-temple) .vh16-centre { top: 61.5%; }
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 66%; width: 290px; }
 html.in-stage .vh16-bg.v20-temple { object-position: 50% 70%; }
-.vh16:has(.v20-temple) .vh16-chest::after { background: radial-gradient(closest-side, #141824f2, #14182400); bottom: 15%; height: 11%; }
+.vh16:has(.v20-temple) .vh16-chest::after { background: radial-gradient(closest-side, #1f273bf2, #14182400); bottom: 15%; height: 11%; }
 /* Gear: square slot tiles with the label under them, a floor ring under the hero, one scrolling row of gear */
 .gr-slot { padding: 0; border: 0; background: none; gap: 4px; }
-.gr-slot .gr-art { width: 64px; height: 64px; border-radius: 12px; border: 1px solid #3a4252; border-top: 3px solid var(--tc, #3a4252); background: #10131b; padding: 6px; box-sizing: border-box; }
+.gr-slot .gr-art { width: 64px; height: 64px; border-radius: 12px; border: 1px solid #3a4252; border-top: 3px solid var(--tc, #3a4252); background: #1b2232; padding: 6px; box-sizing: border-box; }
 .gr-slot:not(.on) .gr-art { border-style: dashed; }
-.gr-slot.on .gr-art { background: radial-gradient(70% 70% at 50% 35%, color-mix(in srgb, var(--tc) 28%, #161b26), #10131b); }
+.gr-slot.on .gr-art { background: radial-gradient(70% 70% at 50% 35%, color-mix(in srgb, var(--tc) 28%, #212a3d), #1b2232); }
 .gr-slot.on { background: none; }
 .gr-slot .gr-cap b { display: none; }
 .gr-slot.on .gr-cap b { display: block; font-size: 14px; }
 .gr-slot .gr-cap small { font-size: 13px; color: #a9b0bd; }
 .gr-up { top: 4px; right: 4px; }
 .gr-doll { grid-template-columns: 72px minmax(0, 1fr) 72px; }
-.gr-hero::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 62px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, #141824e6, #14182400); box-shadow: 0 0 0 2px #c99a4b55; }
+.gr-hero::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 62px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, #1f273be6, #14182400); box-shadow: 0 0 0 2px #c99a4b55; }
 .gr-cut { position: relative; z-index: 1; }
 .gr .g16-wrap { overflow-x: auto; scrollbar-width: none; }
 .gr .g16 { display: flex !important; flex-wrap: nowrap; gap: 8px; }
@@ -128,7 +128,7 @@ html.in-stage .vh16-bg.v20-temple { object-position: 50% 70%; }
 .hc20-kit:focus-visible { outline: 2px solid #3fe6ff; outline-offset: 2px; }
 .hc20-kit > svg { flex: none; color: #c99a4b; }
 .hc20-kit-t { display: flex; flex-direction: column; gap: 2px; }
-.hc20-kit-t b { font: 600 15px var(--ui); color: #f3ead8; }
+.hc20-kit-t b { font: 600 16px var(--ui); color: #f3ead8; }
 .hc20-kit-ic i { border-top-color: var(--tc, #566273); }
 .hc20-kit-ic i:not(.on) { border: 1px dashed #566273; }
 .gr-hero::before { bottom: 92px; }
@@ -155,7 +155,7 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 68.5%; width: 290px; }
 @media (min-width: 1000px) {
   .gr { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 20px; align-items: start; }
   .gr-doll { grid-row: 1 / 3; grid-template-columns: 96px 1fr 96px; padding: 18px 26px; }
-  .gr-foot { justify-content: space-between; padding: 12px 14px; border-radius: 14px; background: #141824d9; border: 1px solid #3a4252; }
+  .gr-foot { justify-content: space-between; padding: 12px 14px; border-radius: 14px; background: #1f273bd9; border: 1px solid #3a4252; }
   .gr-bag { max-height: 470px; overflow-y: auto; scrollbar-width: thin; }
   .gr .g16-wrap { overflow: visible; }
   .gr .g16 { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
@@ -167,23 +167,23 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 68.5%; width: 290px; }
 .hc20-kit > svg { color: #8e96a8; }
 @media (max-width: 380px) { .hc20-kit-ic i { width: 34px; height: 34px; } .sh16-facts > span { padding-left: 8px; padding-right: 8px; } .sh16-facts { gap: 4px; } }
 /* v20 r4 run: the top HUD sits on an ink plate, so the room bar never lies over a monster. */
-.holdrun .hr-top.r13.delve.delve { background: linear-gradient(#141824e0 0%, #141824c8 70%, #14182400 100%); padding-bottom: 14px; }
+.holdrun .hr-top.r13.delve.delve { background: linear-gradient(#1f273be0 0%, #1f273bc8 70%, #14182400 100%); padding-bottom: 14px; }
 @media (min-width: 700px) { .holdrun .hr-top.r13.delve.delve { border-radius: 0 0 14px 14px; } }
 /* v20 r4 rift rail: only reached chests are lit (the next one gets just its brass ring), and 40 and 50 keep a gap. */
 .rs-rail .rs-chest.next img { filter: grayscale(.45) brightness(.78); }
 @media (max-width: 400px) { .rs-rail .rs-chest, .rs-rail .rs-chest:last-child { width: 32px; } .rs-rail .rs-chest { left: calc(var(--at) - 16px); } .rs-rail .rs-chest:last-child { left: calc(100% - 20px); } .rs-rail .rs-chest img { width: 30px; height: 28px; } }
 /* v20 r4 temple: a bigger reward at 1440, a contact shadow you can see, chips off the altar step. */
 html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 66%; width: 360px; }
-.vh16:has(.v20-temple) .vh16-chest::after { left: 4%; right: 4%; bottom: 14%; height: 12%; background: radial-gradient(closest-side, #141824e6 40%, #14182400); }
+.vh16:has(.v20-temple) .vh16-chest::after { left: 4%; right: 4%; bottom: 14%; height: 12%; background: radial-gradient(closest-side, #1f273be6 40%, #14182400); }
 
 /* v20 r5 ---------------------------------------------------------------- */
 /* Gear: the hero stands in his ring, on a visible ink shadow; one name rule (one line with an ellipsis) at every width. */
 .gr-hero::before { left: 8%; right: 8%; bottom: 60px; height: 30px; }
-.gr-hero::after { left: 22%; right: 22%; bottom: 66px; height: 18px; background: radial-gradient(closest-side, #141824f0 30%, #14182400); filter: blur(2px); }
+.gr-hero::after { left: 22%; right: 22%; bottom: 66px; height: 18px; background: radial-gradient(closest-side, #1f273bf0 30%, #14182400); filter: blur(2px); }
 .gr .g16 .g17-name, .gr .g16 .gt .g17-name { white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; display: block; -webkit-line-clamp: unset; }
 @media (min-width: 1000px) { .gr-doll { grid-template-columns: 96px minmax(0, 1fr) 96px; padding: 18px 40px; } .gr .g16 { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } }
 /* Run HUD plate at desktop: solid enough that no monster shows through the bars. */
-@media (min-width: 700px) { .holdrun .hr-top.r13.delve.delve { background: #141824d1; backdrop-filter: blur(6px); border-bottom: 1px solid #c99a4b40; padding-bottom: 10px; } }
+@media (min-width: 700px) { .holdrun .hr-top.r13.delve.delve { background: #1f273bd1; backdrop-filter: blur(6px); border-bottom: 1px solid #c99a4b40; padding-bottom: 10px; } }
 /* Rift rail: chests you have not reached are quiet; the power pill shows the visor. */
 .rs-rail .rs-chest:not(.done):not(.ready):not(.next) img { filter: saturate(.35) brightness(.7); }
 /* Temple: air between the counts and the buttons. */
@@ -198,8 +198,8 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { top: 64.6%; }
 .gr-hero::after { bottom: 73px; left: 26%; right: 26%; height: 14px; background: radial-gradient(closest-side, #141824a6 40%, #14182400); filter: blur(3px); }
 @media (min-width: 700px) { .gr-hero::before { bottom: 80px; } .gr-hero::after { bottom: 88px; } }
 /* Relic Hall: a slate "Lv 3" pill, spare copies as "2/3" (ember once a level-up is ready); tiles fill the row at 1440. */
-.rl-lv { min-width: 0; padding: 0 6px; background: #3a4252; border-color: #8e96a8; font-size: 11px; }
-.rl-sp { background: #232a38; color: #e8ebf1; border: 1px solid #8e96a8; font-size: 11px; line-height: 15px; }
+.rl-lv { min-width: 0; padding: 0 6px; background: #3a4252; border-color: #8e96a8; font-size: 13px; }
+.rl-sp { background: #2e394f; color: #e8ebf1; border: 1px solid #8e96a8; font-size: 13px; line-height: 15px; }
 .rl-sp.up { background: #ffb35a; color: #141824; border-color: #ffb35a; }
 @media (min-width: 700px) { .rl-row { display: flex; } .rl-row > .rl-t { flex: 1 1 0; max-width: 150px; } }
 /* Temple 1440: chest fits the slab, contact shadow, chips lower. */
@@ -227,7 +227,7 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { width: 330px; top: 65%; }
 .gt.g17.inv .g16-gem ~ .g16-item { scale: .74; }
 .gt.g17.inv .g16-gem:not(:has(.g16-gl)) { --tc: #8e96a8; }
 /* Gear on phones: the ring is wide enough for the forward toe. */
-@media (max-width: 699px) { .gr-hero::before { left: -2%; right: 6%; } .gr-hero::after { left: 24%; right: 32%; height: 9px; background: radial-gradient(closest-side, #141824d9 50%, #14182400); } }
+@media (max-width: 699px) { .gr-hero::before { left: -2%; right: 6%; } .gr-hero::after { left: 24%; right: 32%; height: 9px; background: radial-gradient(closest-side, #1f273bd9 50%, #14182400); } }
 /* Relic level pill sits on the tile edge, off the art. */
 .rl-lv { bottom: -1px; }
 
@@ -235,19 +235,19 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { width: 330px; top: 65%; }
 .rl-key { font-size: 14px; color: #a9b0bd; }
 @media (min-width: 700px) { .rl-row { justify-content: start; } }
 .rs-rail .rs-chest.next img { filter: grayscale(.15) brightness(.92); }
-.gr-hero::after { left: 22%; right: 30%; height: 10px; background: radial-gradient(closest-side, #141824 45%, #14182400); filter: blur(2px); opacity: .9; }
+.gr-hero::after { left: 22%; right: 30%; height: 10px; background: radial-gradient(closest-side, #1f273b 45%, #14182400); filter: blur(2px); opacity: .9; }
 .gr-hero .g16-bd { background: radial-gradient(closest-side, color-mix(in srgb, var(--tc) 30%, transparent), transparent), radial-gradient(40% 8% at 50% 88%, #c99a4b1f, transparent); }
 @media (max-width: 699px) { .gt.g17.inv .g17-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.1; } .f16-row.fade { mask-image: linear-gradient(90deg, #000 88%, transparent); } }
 /* v21: a way to the Gear screen from the Rift screen, beside the hero's power. */
-.rs-gearb { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 6px 12px; min-height: 44px; border-radius: 10px; border: 0; background: #141824e6; box-shadow: inset 0 0 0 1px #c99a4b80, 0 4px 12px #0008; color: #e8d3a8; font: 600 14px var(--ui); cursor: pointer; }
+.rs-gearb { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 6px 12px; min-height: 44px; border-radius: 10px; border: 0; background: #1f273be6; box-shadow: inset 0 0 0 1px #c99a4b80, 0 4px 12px #0008; color: #e8d3a8; font: 600 14px var(--ui); cursor: pointer; }
 .rs-gearb:focus-visible { outline: 2px solid #3fe6ff; outline-offset: 2px; }
 
 /* v21 build anywhere: the move bar sits over the Enter the Rift bar; plaques step aside while a building is lifted. */
 .t3-moving .t3-labels { opacity: 0; transition: opacity .15s; }
 .t3-moving .t3-labels, .t3-moving .t3-labels * { pointer-events: none !important; }
-.t3-movebar { position: fixed; left: 50%; translate: -50% 0; bottom: calc(var(--dock-h, 86px) + 14px + env(safe-area-inset-bottom)); z-index: 40; width: min(92vw, 460px); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 14px; background: #141824f2; border: 1px solid #c99a4b80; box-shadow: 0 10px 30px #000a; }
+.t3-movebar { position: fixed; left: 50%; translate: -50% 0; bottom: calc(var(--dock-h, 86px) + 14px + env(safe-area-inset-bottom)); z-index: 40; width: min(92vw, 460px); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 14px; background: #1f273bf2; border: 1px solid #c99a4b80; box-shadow: 0 10px 30px #000a; }
 .t3-movebar p { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: #a9b0bd; min-width: 0; }
-.t3-movebar p b { font: 600 15px var(--ui); color: #f3ead8; }
+.t3-movebar p b { font: 600 16px var(--ui); color: #f3ead8; }
 .t3-movebar > div { display: flex; gap: 8px; flex: none; }
 .t3-movebar .btn { min-height: 44px; padding: 8px 14px; }
 .bs-move { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
@@ -255,17 +255,17 @@ html.in-stage .vh16:has(.v20-temple) .vh16-centre { width: 330px; top: 65%; }
 
 /* v21 gear crafting on the item sheet: Level up and Merge, each one row with what it costs and what it gives. */
 .cr { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #3a4252; }
-.cr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #141824; border: 1px solid #3a4252; }
-.cr-row.merge { border-color: #9b5cff66; background: radial-gradient(80% 120% at 0% 50%, #9b5cff1f, #141824 70%); }
+.cr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #1f273b; border: 1px solid #3a4252; }
+.cr-row.merge { border-color: #9b5cff66; background: radial-gradient(80% 120% at 0% 50%, #9b5cff1f, #1f273b 70%); }
 .cr-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cr-t b { font: 600 15px var(--ui); color: #f3ead8; }
+.cr-t b { font: 600 16px var(--ui); color: #f3ead8; }
 .cr-t small { font-size: 13px; color: #a9b0bd; }
 .cr-btn { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
 .cr-need, .cr-max { margin: 0; font-size: 14px; color: #8e96a8; }
 
 /* v21 prologue: the island is the stage; only a caption, a skip and a drag hint sit over it. */
 /* v21 r2: the Level up button names itself; short of cost it stays a brass-edged gunmetal button, not a dead one */
-.cr-lbl { font: 600 15px var(--ui); margin-right: 2px; }
+.cr-lbl { font: 600 16px var(--ui); margin-right: 2px; }
 .cr-row:not(.merge) .cr-btn:not(.teal) { border: 1px solid #c99a4b99; background: #3a4252; color: #f3ead8; }
 /* v21 r2: morning over the old road, a warm ember-to-violet haze along the horizon while the prologue plays */
 /* v21 r3: Merge is the violet action (one ember primary per sheet stays Equip); room under the craft rows */
@@ -298,7 +298,7 @@ body:has(.t3-movebar) .g38-strip, body:has(.t3-movebar) .hub-rift, body:has(.t3-
 .t3l .plaque.tapq:not(.has-take) { visibility: hidden; }
 .t3l .tb:focus-visible .plaque.tapq { visibility: visible; }
 /* v23 round 2: a ready Rift Tap shows one small round dust bubble, not a name plaque */
-.t3l .plaque.tapq.has-take { min-width: 0; padding: 3px 9px 3px 6px; border-radius: 999px; gap: 4px; background: linear-gradient(180deg, #22303f, #141824); border: 2px solid #3fe6ff; box-shadow: 0 0 10px #3fe6ff66, 0 3px 6px #0008; }
+.t3l .plaque.tapq.has-take { min-width: 0; padding: 3px 9px 3px 6px; border-radius: 999px; gap: 4px; background: linear-gradient(180deg, #22303f, #1f273b); border: 2px solid #3fe6ff; box-shadow: 0 0 10px #3fe6ff66, 0 3px 6px #0008; }
 .t3l .plaque.tapq.has-take b, .t3l .plaque.tapq.has-take i { display: none; }
 .t3l .plaque.tapq.has-take { transform: translateY(-40px); position: relative; }
 .t3l .plaque.tapq.has-take::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -5px; border: 5px solid transparent; border-top-color: #3fe6ff; border-bottom: 0; }
@@ -310,7 +310,7 @@ body:has(.t3-movebar) .g38-strip, body:has(.t3-movebar) .hub-rift, body:has(.t3-
 /* v24 (owner): simple name captions are back: plain small text beside the level chip, no sign plate */
 .t3 .plaque:not(.has-take):not(.tapq) { background: none; box-shadow: none; padding: 0; gap: 4px; }
 .t3 .plaque:not(.has-take):not(.tapq) b { position: static; width: auto; height: auto; overflow: visible; clip-path: none;
-  font: 650 12px/1.15 var(--ui); color: #f6f1e6; letter-spacing: .01em; text-shadow: 0 1px 1px #000, 0 0 5px #000, 0 0 9px #141824; }
+  font: 650 13px/1.15 var(--ui); color: #f6f1e6; letter-spacing: .01em; text-shadow: 0 1px 1px #000, 0 0 5px #000, 0 0 9px #141824; }
 .t3 .plaque:not(.has-take):not(.tapq):not(:has(i)):not(:has(small)) { display: inline-flex; }
 /* v39: the room chests on the Rift line are big and lit enough to be seen as chests; the next one stands out. */
 .rs-rail .rs-chest, .rs-rail .rs-chest:last-child { width: 48px; left: calc(var(--at) - 24px); }

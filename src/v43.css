@@ -1,13 +1,13 @@
 /* v43: Endless, its weekly ladder */
-.wl { margin: 0 0 12px; } .wl h3 { margin: 0 0 8px; font: 700 19px/1.1 var(--display); color: #f3ead8; }
+.wl { margin: 0 0 12px; } .wl h3 { margin: 0 0 8px; font: 700 18px/1.1 var(--display); color: #f3ead8; }
 .wl ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.wl li { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 8px 3px; border-radius: 12px; background: #11151e; box-shadow: inset 0 0 0 1.5px #2a3140; text-align: center; }
-.wl li.next { background: #14222c; box-shadow: inset 0 0 0 2px #3fe6ff; } .wl li i { display: grid; place-items: center; width: 44px; height: 44px; } .wl li img { width: 44px; height: 44px; object-fit: contain; }
-.wl li b { white-space: nowrap; font: 700 13px/1.2 var(--ui); color: #fff; } .wl li span { font: 500 12px/1.25 var(--ui); color: #b9c2d3; } .wl li.got i { opacity: .4; } .wl li.got span { color: #8fe08a; }
+.wl li { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 8px 3px; border-radius: 12px; background: #1c2435; box-shadow: inset 0 0 0 1.5px #2a3140; text-align: center; }
+.wl li.next { background: #1f3143; box-shadow: inset 0 0 0 2px #3fe6ff; } .wl li i { display: grid; place-items: center; width: 44px; height: 44px; } .wl li img { width: 44px; height: 44px; object-fit: contain; }
+.wl li b { white-space: nowrap; font: 700 13px/1.2 var(--ui); color: #fff; } .wl li span { font: 500 13px/1.25 var(--ui); color: #b9c2d3; } .wl li.got i { opacity: .4; } .wl li.got span { color: #8fe08a; }
 .wl p { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: #cdd4e0; }
 
 .rs40.hold .rs40-stage { height: clamp(96px, 18dvh, 190px); } .rs40.hold .rs40-line { margin: 8px 0; }
-@media (max-height: 720px) { .rs40.hold .rs40-line, .rs40.hold .wl h3 { display: none; } .rs40.hold .wl li { padding: 5px 1px; gap: 1px; } .rs40.hold .wl li i, .rs40.hold .wl li img { width: 34px; height: 34px; } .wl li b { font-size: 12px; } .rs40.hold .wl p { margin-top: 5px; } }
+@media (max-height: 720px) { .rs40.hold .rs40-line, .rs40.hold .wl h3 { display: none; } .rs40.hold .wl li { padding: 5px 1px; gap: 1px; } .rs40.hold .wl li i, .rs40.hold .wl li img { width: 34px; height: 34px; } .wl li b { font-size: 13px; } .rs40.hold .wl p { margin-top: 5px; } }
 
 /* ---------- melting ore into the next rarity (refine.ts), inside the building sheet ---------- */
 .mlt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 2px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 170, 80, .07); box-shadow: inset 0 0 0 1px rgba(255, 170, 80, .28); color: #ffcf8f; }
@@ -34,7 +34,7 @@
 .rs-track .rs-rail.rs-rail .rs-chest.next small { background: #3a2e1a; color: #ffdf9e; box-shadow: inset 0 0 0 1px #c99a4b; }
 .rs-track .rs-rail.rs-rail .rs-chest.next::after { display: none; }
 .rs-track .rs-rail.rs-rail .rs-chest.done img { filter: brightness(.72); }
-.rs-track .rs-rail.rs-rail .rs-chest.done small { background: #17301f; color: #7ddc78; }
+.rs-track .rs-rail.rs-rail .rs-chest.done small { background: #223f36; color: #7ddc78; }
 .rs-track .rs-rail.rs-rail .rs-chest.ready small { background: #ff9a3c; color: #1c1206; font-weight: 700; }
 .rs-track .rs-rail.rs-rail .rs-chest.sel small { box-shadow: 0 0 0 2px #3fe6ff; }
 .rs-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -42,4 +42,4 @@
 @media (max-width: 700px) { .rs-cl .ec-chips { flex-wrap: nowrap; gap: 4px; } .rs-cl .ec-chip { padding: 1px 6px; } .hc16-stage .hc16-3d span { display: none; } .hc16-stage .hc16-3d { width: 44px; min-height: 44px; padding: 0; justify-content: center; } }
 /* a short phone has no row for it: a tap on a chest lays the line over the buttons below, and nothing moves */
 @media (max-height: 720px) and (max-width: 700px) { .rs-track { position: relative; } .rs-track .rs-cl:not(.asked) { display: none; }
-  .rs-track .rs-cl.asked { position: absolute; z-index: 4; left: 8px; right: 8px; top: 100%; margin: 4px 0 0; min-height: 44px; padding: 0 8px; border-radius: 12px; background: #161b27; box-shadow: inset 0 0 0 1px #c99a4b, 0 6px 14px #000a; } }
+  .rs-track .rs-cl.asked { position: absolute; z-index: 4; left: 8px; right: 8px; top: 100%; margin: 4px 0 0; min-height: 44px; padding: 0 8px; border-radius: 12px; background: #212a3e; box-shadow: inset 0 0 0 1px #c99a4b, 0 6px 14px #000a; } }

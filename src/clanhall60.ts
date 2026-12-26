@@ -31,9 +31,9 @@ import { sfx } from './sound';
 import { closeBtn, esc, sheet } from './grid';
 import { bossOf, bossSize, CLANS, CLAN_IDS, chiefWork, commanders, cup, CUP_DAY, CUP_INF, CUP_PAY, doneBy, giftWorth, leads, nextOf, RIFT_CAP, ROUNDS, settled, squadOf, STEPS60, STORES, STRIKES, STRIKE_DAYS, STRIKE_SECONDS, strikeInf, winnerOf, WORKS60, WORK_IDS, type ClanId, type Match, type Seat, type WorkId } from './clan60';
 import { netRun, netWork, paidSteps, shared } from './clannet';
-import { bindFriends, bindShared, friendsHTML, sharedHTML } from './clanhall61';
-import { bindGuild, guildHTML, onCentre, onGuild, pagesHTML, weekEnds } from './guildhall66';
-import { centreHTML } from './centrehall67';
+import { bindFriends, bindShared, friendsHTML, sharedFront, sharedHTML } from './clanhall61';
+import { bindGuild, weekEnds } from './guildhall66';
+import { lostOf, type Front, type Spot } from './place84state';
 import { cupInf, giftInf } from './centre67';
 import { grow73 } from './halls73';
 import './clan60.css';
@@ -122,18 +122,40 @@ const faceOf = (c: ClanState, s: Seat) => { if (s === -1) return faceImg((G.top3
 // ---------- the page ----------
 export const seal = (id: ClanId, s: number) => waxSeal(CLANS[id].tint, CLANS[id].crest, s);
 /** What the page shows, the same for a clan led by the game and for a shared one (clanhall61.ts). A seat is a number, -1 is the player. */
-export interface Board { id: ClanId; week: string; day: number; worn: number; /** the player has struck this week */ hit: boolean; strikes: number; got: (at: number) => boolean; ready: (at: number) => boolean; chief: Seat; work?: WorkId; stores: number; gift: boolean; list: { i: Seat; inf: number }[]; name: (s: Seat) => string; face: (s: Seat) => string; /** when new strikes come */ fresh: string; /** in a shared clan: is this seat a person's? */ human?: (s: Seat) => boolean }
-const board = (c: ClanState): Board => ({ id: c.id, week: c.week, day: dayNow(c), worn: worn(c), hit: !!c.dmg, strikes: c.strikes, got: at => c.got.includes(at), ready: at => ready(c, at), chief: chief(c), work: workOf(c), stores: stores(c), gift: c.gift, list: [{ i: -1, inf: c.inf }, ...eight(c)].sort((a, b) => b.inf - a.inf || a.i - b.i), name: s => nameOf(c, s), face: s => faceOf(c, s), fresh: 'New strikes at midnight' });
+export interface Board { id: ClanId; week: string; day: number; worn: number; /** the player has struck this week */ hit: boolean; strikes: number; got: (at: number) => boolean; ready: (at: number) => boolean; chief: Seat; work?: WorkId; stores: number; gift: boolean; list: { i: Seat; inf: number }[]; name: (s: Seat) => string; face: (s: Seat) => string; /** when new strikes come */ fresh: string; /** in a shared clan: is this seat a person's? */ human?: (s: Seat) => boolean; /** v84: the power of a seat's squad, and its five faces where they are known */ power?: (s: Seat) => number; five?: (s: Seat) => string[] }
+const mineFive = () => ring().filter(e => e.hid).map(e => faceImg({ hid: e.hid!, cls: e.cls }));
+const board = (c: ClanState): Board => ({ power: s => s === -1 ? ringPower() : squadFor(c, s).power, five: s => s === -1 ? mineFive() : squadFor(c, s).list.map(q => faceImg({ hid: q.hid, cls: q.def.cls })), id: c.id, week: c.week, day: dayNow(c), worn: worn(c), hit: !!c.dmg, strikes: c.strikes, got: at => c.got.includes(at), ready: at => ready(c, at), chief: chief(c), work: workOf(c), stores: stores(c), gift: c.gift, list: [{ i: -1, inf: c.inf }, ...eight(c)].sort((a, b) => b.inf - a.inf || a.i - b.i), name: s => nameOf(c, s), face: s => faceOf(c, s), fresh: 'New strikes at midnight' });
 const NOTE = 'The game leads the other eight commanders for now, not other players.';
-export function clanHTML(): string {
-  const c = clan(); if (!shared() && !c) return joinHTML(); if (onCentre()) return pagesHTML() + centreHTML(); if (onGuild()) return pagesHTML() + guildHTML(); if (!c) return pagesHTML() + sharedHTML(); const b = board(c);
-  return `${pagesHTML()}<div class="cl60" style="--wx:${CLANS[c.id].tint}">${headHTML(b)}${b.day < STRIKE_DAYS ? bossHTML(b) : cupHTML(c, b)}
+/** The clan on its map: the boss in the middle until Friday, then who is still in the cup. */
+export function clanFront(): Front | null {
+  if (shared()) return sharedFront(); const c = clan(); if (!c) return null; const b = board(c); if (b.day < STRIKE_DAYS) return bossFront(b);
+  const m = cup(c.id, c.week, c.seats!, c.cup), next = nextOf(m), foe = next ? (next.a === -1 ? next.b : next.a) : null;
+  return cupFront(b, m, foe !== null ? { say: `Power ${num(squadFor(c, foe).power)}, yours ${num(ringPower())}.`, act: `<button class="btn primary big" id="cl-fight">Fight ${esc(nameOf(c, foe))}<small>${b.day >= 6 ? 'The cup ends tonight' : 'Leaving the fight counts as a loss'}</small></button>` } : null);
+}
+const spotsOf = (b: Board, out = new Set<number>()): Spot[] => b.list.map(x => ({ i: x.i, face: b.face(x.i), val: x.inf, name: b.name(x.i), line: x.i === b.chief ? 'Chief of the clan' : x.i === -1 ? 'Your base' : b.human?.(x.i) ? 'Your neighbour' : 'Your neighbour, led by the game', crown: x.i === b.chief, lost: out.has(x.i), power: b.power?.(x.i), five: b.five?.(x.i) }));
+/** A prize that waits comes before everything else. */
+const prizeBtn = (b: Board) => { const s = STEPS60.find(x => b.ready(x.at)); return s && `<button class="btn primary big" data-step="${s.at}">Take the prize<small>${s.at}% worn down</small></button>`; };
+export function bossFront(b: Board): Front {
+  const k = bossOf(b.week), left = STRIKES - b.strikes, dead = b.worn >= 1, prize = prizeBtn(b);
+  return { title: CLANS[b.id].name, line: 'Influence of nine bases this week', spots: spotsOf(b), mid: `<img class="${dead ? 'dead' : ''}" src="/img/v57/guard-${k.pic}.webp?v=1" alt=""><p><b>${k.name}</b><span>${dead ? 'It has fallen' : `${Math.floor(b.worn * 100)}% worn down`}</span></p>`,
+    ...(prize ? { act: prize } : dead ? { say: 'The cup opens on Friday.' } : left > 0 ? { act: `<button class="btn primary big" id="cl-strike">Strike the boss<small>${left} of ${STRIKES} left today</small></button>` } : { say: `${b.fresh}.` }) };
+}
+export function cupFront(b: Board, m: Match[], mine: { say: string; act?: string } | null): Front {
+  const won = winnerOf(m), prize = prizeBtn(b), in_ = won === null && !mine && m.some(x => x.won !== null && (x.a === -1 || x.b === -1) && x.won !== -1);
+  return { title: CLANS[b.id].name, line: 'Influence of nine bases this week', spots: spotsOf(b, lostOf(m)), mid: `<p><b>The clan’s cup</b><span>${won === null ? `${m.filter(x => x.won !== null).length} of ${m.length} fights fought` : won === -1 && b.name(-1) === 'You' ? 'You won it' : `${esc(b.name(won))} won it`}</span></p>`,
+    ...(prize ? { act: prize } : mine ?? (won !== null ? { act: '<button class="btn primary big" data-to="guild">See the guild’s fight</button>' } : { say: in_ ? 'Your squad is out. A new cup starts next Friday.' : 'The others are still fighting.' })) };
+}
+/** The full page of the clan, behind "Details", and the choice of a clan. */
+export function clanPage(): string { return `<div class="ar55 clan">${clanHTML()}</div>`; }
+function clanHTML(): string {
+  const c = clan(); if (!shared() && !c) return joinHTML(); if (!c) return sharedHTML(); const b = board(c);
+  return `<div class="cl60" style="--wx:${CLANS[c.id].tint}">${headHTML(b)}${b.day < STRIKE_DAYS ? bossHTML(b) : cupHTML(c, b)}
     <div class="cl-low">${b.day >= STRIKE_DAYS ? prizesHTML(b) : ''}${storesHTML(b)}${nineHTML(b)}${friendsHTML(true)}</div><p class="ar-note">${NOTE}</p></div>`;
 }
 export const headHTML = (b: Board) => `<header class="cl-head">${seal(b.id, 64)}<div><h2>${CLANS[b.id].name}</h2><p>${b.chief === -1 ? 'You are the chief this week.' : `${esc(b.name(b.chief))} is the chief this week.`}</p></div><button class="btn ghost sm" id="cl-how" aria-label="How it works"><span>How it works</span><b aria-hidden="true">?</b></button></header>`;
 function joinHTML() {
-  return `<div class="cl60 cl-join"><p class="cl-lead">A clan is nine commanders with their squads. Together you wear down a boss and fill the stores. That brings influence, which sets your seat in Friday’s cup, and the winner leads the clan.</p>${friendsHTML(false)}
-    <h3 class="cl-or">Or join a clan led by the game</h3><ul>${CLAN_IDS.map(id => { const k = CLANS[id]; return `<li style="--wx:${k.tint}">${seal(id, 76)}<div><h2>${k.name}</h2><p>${k.line}</p><p class="cl-trait">${k.trait}</p></div><button class="btn teal" data-join="${id}" aria-label="Join ${k.name}">Join</button></li>`; }).join('')}</ul><p class="ar-note">${NOTE}</p></div>`;
+  return `<div class="cl60 cl-join"><p class="cl-lead">Nine commanders fight one boss together, and Friday’s cup picks the chief.</p>${friendsHTML(false)}
+    <h3 class="cl-or">Or join a clan led by the game</h3><ul>${CLAN_IDS.map(id => { const k = CLANS[id]; return `<li style="--wx:${k.tint}">${seal(id, 76)}<div><h2>${k.name}</h2><p class="cl-trait">${k.trait}</p></div><button class="btn teal" data-join="${id}" aria-label="Join ${k.name}">Join</button></li>`; }).join('')}</ul><p class="ar-note">${NOTE}</p></div>`;
 }
 const stepName = (s: (typeof STEPS60)[number]) => [s.dust && `<i class="dust"></i>${s.dust}`, s.keys && `<img src="${SHARD_PIC}" alt="Key shards" width="22" height="22">${s.keys}`, s.laurels && `<img src="/img/v55/laurel.webp?v=1" alt="Laurels" width="22" height="22">${s.laurels}`, s.glass && `<img src="/img/v44/r-minisol.webp?v=1" alt="Minisol" width="22" height="22">${s.glass}`].filter(Boolean).map(x => `<em>${x}</em>`).join('');
 const stepsHTML = (b: Board) => `<ol class="cl-steps">${STEPS60.map(s => { const got = b.got(s.at), on = b.ready(s.at); return `<li class="${got ? 'got' : on ? 'on' : b.worn * 100 >= s.at ? 'due' : ''}">${on ? `<button class="btn teal sm" data-step="${s.at}" aria-label="Take the prize for ${s.at}%">${stepName(s)}</button>` : `<span>${stepName(s)}</span>`}<small>${got ? 'Taken' : `${s.at}%`}</small></li>`; }).join('')}</ol>`;
@@ -187,7 +209,7 @@ export function workSheet(now: WorkId | undefined, choose: (w: WorkId) => void) 
 // ---------- hands ----------
 export function bindClan(app: HTMLElement) {
   if (bindGuild(app)) return;
-  const root = app.querySelector<HTMLElement>('.cl60'); if (!root) return; const on = (s: string, f: () => void) => { const b = root.querySelector<HTMLButtonElement>(s); if (b) b.onclick = f; };
+  const root = app.querySelector<HTMLElement>('.cl60, .pw84'); if (!root) return; const on = (s: string, f: () => void) => { const b = root.querySelector<HTMLButtonElement>(s); if (b) b.onclick = f; };
   root.querySelectorAll<HTMLButtonElement>('[data-join]').forEach(b => b.onclick = () => { const id = b.dataset.join as ClanId, week = weekOf(), c = { id, day: '' } as ClanState; freshWeek(c, week); c.got = paidSteps(week); box().clan = c; clan(); G.save(); sfx('good'); track('clan_joined', { clan: id }); G.render(); scrollTo({ top: 0 }); });
   bindFriends(root); if (shared()) return bindShared(root); const c = clan(); if (!c) return;
   on('#cl-how', () => { sfx('tap'); howSheet(c); }); on('#cl-work', () => { sfx('tap'); workSheet(c.work, w => { c.work = w; G.save(); sfx('good'); G.render(); }); });

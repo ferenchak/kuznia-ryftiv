@@ -1,30 +1,30 @@
 /* v53, game design: posts, the road to the next rarity, the call and hired blades. Same shapes as the sheets they stand in. */
-.post53 { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 8px 12px; border: 0; border-radius: 12px; background: #141824; box-shadow: inset 0 0 0 1px #3a4252; color: #dfe4ee; text-align: left; cursor: pointer; }
+.post53 { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 8px 12px; border: 0; border-radius: 12px; background: #1f273b; box-shadow: inset 0 0 0 1px #3a4252; color: #dfe4ee; text-align: left; cursor: pointer; }
 .post53 > i, .post53-l i { flex: none; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: #0b0d14; }
 .post53 > i img, .post53-l i img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .post53 > i.none { box-shadow: inset 0 0 0 2px #4a546c; background: radial-gradient(circle at 50% 38%, #4a546c 0 21%, #0000 22%), radial-gradient(ellipse at 50% 98%, #4a546c 0 40%, #0000 41%) #0b0d14; }
 .post53.on { box-shadow: inset 0 0 0 1px #8a6a34; background: #1d1a1c; }
-.post53 span, .post53-l span { flex: 1; min-width: 0; display: grid; gap: 1px; } .post53 b, .post53-l b { font: 700 15px/1.25 var(--ui); color: #f3ead8; } .post53 small, .post53-l small { font: 500 14px/1.3 var(--ui); color: #b9c2d3; } .post53 small b { font-size: 14px; }
+.post53 span, .post53-l span { flex: 1; min-width: 0; display: grid; gap: 1px; } .post53 b, .post53-l b { font: 700 16px/1.25 var(--ui); color: #f3ead8; } .post53 small, .post53-l small { font: 500 14px/1.3 var(--ui); color: #b9c2d3; } .post53 small b { font-size: 14px; }
 .post53 em, .post53-l em { flex: none; font: 600 14px var(--ui); color: #6fe9ff; }
 .post53:focus-visible, .post53-l button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 .post53:not(:has(> i)) { margin: 0 0 12px; }
 .post53-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.post53-l button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 7px 12px; border: 0; border-radius: 12px; background: #11141c; box-shadow: inset 0 0 0 1px #343c4b, inset 0 -3px 0 var(--tc); color: #dfe4ee; text-align: left; cursor: pointer; }
+.post53-l button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 7px 12px; border: 0; border-radius: 12px; background: #1c2333; box-shadow: inset 0 0 0 1px #343c4b, inset 0 -3px 0 var(--tc); color: #dfe4ee; text-align: left; cursor: pointer; }
 .post53-l button:disabled { opacity: .62; cursor: default; } .post53-l .on { background: #1d1a1c; }
 .rz-road { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 10px; }
-.rz-road span { display: flex; justify-content: space-between; gap: 12px; font: 500 15px var(--ui); color: #cdd4e0; } .rz-road b { font-weight: 600; } .rz-road em { font-style: normal; font-variant-numeric: tabular-nums; color: #fff; }
+.rz-road span { display: flex; justify-content: space-between; gap: 12px; font: 500 16px var(--ui); color: #cdd4e0; } .rz-road b { font-weight: 600; } .rz-road em { font-style: normal; font-variant-numeric: tabular-nums; color: #fff; }
 .rz-road i { display: block; height: 8px; margin-top: 5px; border-radius: 4px; background: #0b0d14; overflow: hidden; } .rz-road s { display: block; height: 100%; min-width: 3px; border-radius: 4px; background: color-mix(in srgb, var(--tc) 80%, #fff); }
 .rz-road .ok em { color: #8fe08a; }
-.rs53:not(.ready) { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 26%, #141824) var(--done), color-mix(in srgb, var(--tc) 10%, #141824) 0); }
-.vh53-rule { margin: 0; padding: 8px 14px; border-radius: 12px; background: #0c0f18d9; font: 500 15px/1.4 var(--ui); color: #dfe4ee; text-align: center; text-wrap: balance; }
+.rs53:not(.ready) { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 26%, #1f273b) var(--done), color-mix(in srgb, var(--tc) 10%, #1f273b) 0); }
+.vh53-rule { margin: 0; padding: 8px 14px; border-radius: 12px; background: #171e2fd9; font: 500 16px/1.4 var(--ui); color: #dfe4ee; text-align: center; text-wrap: balance; }
 .post53.post53 > i, .post53-l.post53-l i { position: relative; }
-.rz53 .btn:disabled.btn { opacity: 1; filter: none; background: #171a24; color: #c9c3b6; box-shadow: inset 0 0 0 1px #ffffff33; text-shadow: none; }
+.rz53 .btn:disabled.btn { opacity: 1; filter: none; background: #22293b; color: #c9c3b6; box-shadow: inset 0 0 0 1px #ffffff33; text-shadow: none; }
 .ms53-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.ms53 { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; margin: 0; padding: 8px 12px; border: 0; border-radius: 12px; background: #11141c; box-shadow: inset 0 0 0 1px #343c4b; color: #dfe4ee; text-align: left; font: inherit; }
+.ms53 { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; margin: 0; padding: 8px 12px; border: 0; border-radius: 12px; background: #1c2333; box-shadow: inset 0 0 0 1px #343c4b; color: #dfe4ee; text-align: left; font: inherit; }
 .ms53 > i { position: relative; flex: none; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: #0b0d14; }
 .ms53 > i.want img { filter: grayscale(.7) brightness(.62); }
 .ms53 > i.none { box-shadow: inset 0 0 0 2px #4a546c; background: radial-gradient(circle at 50% 38%, #4a546c 0 21%, #0000 22%), radial-gradient(ellipse at 50% 98%, #4a546c 0 40%, #0000 41%) #0b0d14; }
-.ms53 span { flex: 1; min-width: 0; display: grid; gap: 1px; } .ms53 b { font: 700 15px/1.25 var(--ui); color: #f3ead8; } .ms53 small { font: 500 14px/1.3 var(--ui); color: #b9c2d3; }
+.ms53 span { flex: 1; min-width: 0; display: grid; gap: 1px; } .ms53 b { font: 700 16px/1.25 var(--ui); color: #f3ead8; } .ms53 small { font: 500 14px/1.3 var(--ui); color: #b9c2d3; }
 .ms53 em { flex: none; max-width: 92px; font: 600 14px/1.2 var(--ui); color: #6fe9ff; text-align: right; }
 .ms53.can { cursor: pointer; } .ms53.can:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 .ms53.on { background: #1d1a1c; box-shadow: inset 0 0 0 1px #8a6a34; } .ms53.on em { color: #ffc866; }

@@ -1,6 +1,6 @@
 /* v27 chest ceremony */
 .co-ov { position: fixed; inset: 0; z-index: 95; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: end; gap: 14px; padding: 0 16px calc(56px + env(safe-area-inset-bottom));
-  background: radial-gradient(70% 55% at 50% 52%, #1d2232 0%, #0b0d14 70%, #050609 100%); color: #eef1f5; opacity: 0; transition: opacity .3s; overflow: hidden; }
+  background: radial-gradient(70% 55% at 50% 52%, #283149 0%, #0b0d14 70%, #050609 100%); color: #eef1f5; opacity: 0; transition: opacity .3s; overflow: hidden; }
 .co-ov.in, .co-ov.open { opacity: 1; }
 .co-ov.closing { opacity: 0; transition: opacity .2s; }
 .co-shaft { position: absolute; left: 50%; top: -10%; width: 70%; height: 80%; translate: -50% 0; pointer-events: none;
@@ -19,8 +19,8 @@
 .co-ov.open .co-open { opacity: 1; animation: co-pop .55s cubic-bezier(.3,1.7,.5,1); filter: drop-shadow(0 14px 14px #000c) drop-shadow(0 0 28px var(--tc)); }
 .co-ov.open .co-beam { opacity: .9; animation: co-beam .7s ease-out both; }
 .co-ov.open .co-glow { opacity: .8; }
-.co-ov.open { background: radial-gradient(70% 55% at 50% 52%, color-mix(in srgb, var(--tc) 30%, #1d2232) 0%, #0b0d14 70%, #050609 100%); }
-.co-tier { min-height: 34px; margin: 0; font: 400 30px/1.1 var(--display, serif); color: var(--tc); text-shadow: 0 0 20px var(--tc); }
+.co-ov.open { background: radial-gradient(70% 55% at 50% 52%, color-mix(in srgb, var(--tc) 30%, #283149) 0%, #0b0d14 70%, #050609 100%); }
+.co-tier { min-height: 34px; margin: 0; font: 400 32px/1.1 var(--display, serif); color: var(--tc); text-shadow: 0 0 20px var(--tc); }
 @keyframes co-drop { from { translate: 0 -60%; opacity: 0; } 60% { opacity: 1; } to { translate: 0 0; } }
 @keyframes co-knock { 0% { scale: 1 1; translate: 0 0; } 30% { scale: 1.06 .92; translate: 0 4%; } 60% { scale: .97 1.05; translate: 0 -5%; rotate: -2deg; } 100% { scale: 1 1; translate: 0 0; rotate: 0deg; } }
 @keyframes co-pop { 0% { scale: .9; } 45% { scale: 1.14; } 100% { scale: 1; } }
@@ -41,8 +41,8 @@
 .co-ov.open .co-bg { filter: brightness(.55) blur(2px); transition: filter .4s; }
 
 .vh27-what { margin: 2px auto 8px; max-width: 36ch; text-align: center; font: 500 14px/1.4 var(--ui); color: #d2d7e0; }
-.vh27-what b { display: block; font-size: 15px; color: #fff; }
-.co-kind { position: absolute; top: max(24px, env(safe-area-inset-top)); left: 0; right: 0; margin: 0; text-align: center; font: 400 28px/1.1 var(--display, serif); color: #f3d79a; text-shadow: 0 2px 8px #000; }
+.vh27-what b { display: block; font-size: 16px; color: #fff; }
+.co-kind { position: absolute; top: max(24px, env(safe-area-inset-top)); left: 0; right: 0; margin: 0; text-align: center; font: 400 26px/1.1 var(--display, serif); color: #f3d79a; text-shadow: 0 2px 8px #000; }
 .btn.vh27-hero { background: linear-gradient(#ffd77a, #c98a2a); color: #241406; border-color: #ffe3a3; box-shadow: 0 0 0 1px #6b3d0a inset, 0 0 22px #ffc24755; }
 .btn.vh27-hero small { color: #3a230b; }
 #again { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
@@ -67,6 +67,6 @@
 @keyframes co-rays-in { from { scale: .3; opacity: 0; } }
 .co-ov.lv4.open .co-stage::after { animation: co-flash 1.1s ease-out; }
 .co-ov.lv4 .co-tier { font-size: 38px; letter-spacing: .02em; animation: co-tier-in .7s cubic-bezier(.3,1.6,.5,1) both; }
-.co-ov.lv3 .co-tier { font-size: 34px; }
+.co-ov.lv3 .co-tier { font-size: 32px; }
 @keyframes co-tier-in { from { scale: .5; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .co-rays { display: none; } }

@@ -5,7 +5,7 @@
 .py-track > b { background: linear-gradient(#ffe2a0, #f08a24); }
 .py-track > s { position: absolute; bottom: 1px; width: 19px; height: 30px; translate: -50% 0; background: url(/img/v52/flame.webp?v=1) center bottom / contain no-repeat; filter: grayscale(1) brightness(.55); }
 .py-track > s.on { filter: none; } .py-track > s.soon { filter: drop-shadow(0 0 7px #ffc247); }
-.py .py-six { color: #fff3d8; font-size: 16px; } .py-six b { font: 700 21px/1.2 var(--display); margin-right: 4px; } .py-six + .py-h h3 { font-size: 20px; }
+.py .py-six { color: #fff3d8; font-size: 16px; } .py-six b { font: 700 20px/1.2 var(--display); margin-right: 4px; } .py-six + .py-h h3 { font-size: 20px; }
 /* two lines are kept for what changes, so the row of heroes stays where the finger is */
 .py .py-goal { min-height: 2.8em; } .py .py-goal b { margin-right: 0; }
 .py-row button { position: relative; } .py-row button small.up { color: #8fe3b0; } .py-row button small.f { display: inline-flex; align-items: center; gap: 3px; color: #ffcf7a; }
@@ -16,7 +16,7 @@
 .py-hold { position: absolute; inset: 0; background: linear-gradient(#d23a1c, #8c160c); transform: scaleX(0); transform-origin: 0 50%; transition: transform .2s; }
 .held > .py-hold { transform: scaleX(1); transition: transform var(--hold, 750ms) linear; } .py-act [data-burn].held > span { color: #fff3d8; text-shadow: 0 1px 3px #000; }
 .py-new.dais { background: #ffc247; color: #2a1503; }
-.py .py-who { margin-bottom: -5px; font-size: 17px; } .py .py-done h3 { text-wrap: balance; }
+.py .py-who { margin-bottom: -5px; font-size: 18px; } .py .py-done h3 { text-wrap: balance; }
 @media (max-height: 720px) { .py .py-who { display: none; } .py .py-goal { font-size: 14px; } }
 .py-six, .py-h h3 { text-shadow: 0 1px 3px #000, 0 0 14px #000; }
 @media (min-aspect-ratio: 1/1) and (min-height: 501px) { .py .py-row button { padding-inline: 4px; width: calc((100% - 32px) / 5); } }

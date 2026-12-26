@@ -23,8 +23,8 @@ export function toast(msg: string, kind: Kind = 'ok', extra: Extra = {}) {
   else if (!showing || (!now && wait && kind !== 'epic')) { clearTimeout(wait); wait = 0; next(); } // an answer does not wait out the breath between two pieces of news
 }
 
-/** Notices wait until the run screen is gone; news and notices with a button also wait for an open sheet. */
-const blocked = (q: Note) => !!document.querySelector(q.kind === 'epic' || q.act || q.home ? `${RUN}, .modal, .story-play` : `${RUN}, .modal .du`);
+/** Notices wait until the run screen is gone; news and notices with a button also wait for an open sheet. v84: news with a button is read in the Town only, so it never lies over the page of something else. */
+const blocked = (q: Note) => !!document.querySelector(q.kind === 'epic' || q.act || q.home ? `${RUN}, .modal, .story-play` : `${RUN}, .modal .du`) || (q.kind === 'epic' && !!q.act && !document.querySelector('main.v-home'));
 
 /** What its button is for was done another way (the haul was taken at the Raid Gate): the notice has nothing left to say. */
 const stale = (q: Note) => !!q.act?.still && !q.act.still();
@@ -33,7 +33,7 @@ const stale = (q: Note) => !!q.act?.still && !q.act.still();
  *  buttons under it, and leaves the main button of the page alone whatever happens. Between equal strips, the lowest. */
 function place(t: HTMLElement) {
   if (!matchMedia('(max-width: 700px), (max-height: 500px)').matches || document.querySelector('body > .title')) return;
-  if (document.querySelector('main.v-squad') && !document.querySelector('.modal')) { t.style.setProperty('top', 'calc(var(--safe-t) + 5px)', 'important'); t.style.setProperty('bottom', 'auto', 'important'); return; } // Heroes: the figure, its slots and its tiles fill the page, so the notice lies over the top bar for its few seconds
+  if (!document.querySelector('.modal')) { t.style.setProperty('top', 'calc(var(--safe-t) + 5px)', 'important'); t.style.setProperty('bottom', 'auto', 'important'); return; } // it lies over the top bar for its few seconds, so no button or title of the page is covered
   const h = t.offsetHeight, box = t.getBoundingClientRect(), W = innerWidth, top = (document.querySelector('.hud')?.getBoundingClientRect().bottom ?? 60) + 4, dock = document.querySelector('.dock')?.getBoundingClientRect(), end = (dock && dock.width > dock.height ? dock.top : innerHeight) - 12, STEP = 6;
   if (end - top < h) return;
   const taps = t.style.pointerEvents; t.style.pointerEvents = 'none'; // so that it does not find itself
@@ -58,6 +58,7 @@ let newsAt = 0; const BREATH = 2500;
 
 function next() {
   while (queue.length && stale(queue[0])) queue.shift();
+  if (queue.length > 1 && queue[0].act && blocked(queue[0])) { const i = queue.findIndex(q => !blocked(q)); if (i > 0) queue.unshift(...queue.splice(i, 1)); } // what waits for the Town holds nobody up
   if (queue.length && (blocked(queue[0]) || (queue[0].kind === 'epic' && !queue[0].act && Date.now() - newsAt < BREATH))) { showing = true; wait = window.setTimeout(next, 800); return; }
   const q = queue.shift(); if (!q) { showing = false; return; }
   showing = true;

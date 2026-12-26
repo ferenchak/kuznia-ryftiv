@@ -50,7 +50,7 @@ function panel(h: CHero, n: number, at: number): string {
   return `<div class="sq-who"><h2>${esc(h.name)}</h2><p>${roleOf(h.cls).name}, ${CLASSES[h.cls].name.toLowerCase()}, level ${h.lvl ?? 1}</p><b class="sq-pw"><span data-pw="${h.id}">${num(G.heroPower(h))}</span><small>Power</small></b></div>
     ${n > 2 || inRow(h.cls, at) ? `<p class="sq-row ${inRow(h.cls, at) ? '' : 'off'}">${roleMark(h.cls)}${rowText(h.cls, at)}</p>` : ''}
     ${levelBox(h)}
-    <div class="sq-do"><button class="btn" data-sq="card">Skills and story</button><button class="btn" data-sq="gear">Gear</button><button class="btn" data-sq="swap">${n > 1 || G.S.heroes.length > 1 ? 'Change place' : 'Order'}</button></div>
+    <div class="sq-do"><button class="btn" data-sq="card">Skills</button><button class="btn" data-sq="gear">Gear</button><button class="btn" data-sq="swap">${n > 1 || G.S.heroes.length > 1 ? 'Swap' : 'Order'}</button></div>
     ${restBox(h)}
     ${callMark(h) ? roadBox(h) : ''}<div class="sq-bar"><h3>${lv ? 'Barracks' : 'Build the barracks'}</h3>
       <div class="sq-men" role="img" aria-label="${t.name}, level ${lv} of ${GUARD_MAX}">${Array.from({ length: GUARD_MAX }, (_, i) => `<i class="${i < lv ? 'on' : ''}${GRADES.includes(i + 1) ? ' g' : ''}">${i + 1}</i>`).join('')}</div>

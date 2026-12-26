@@ -18,6 +18,7 @@ import { guildNameOf } from './guild66';
 import { lastView, shared } from './clannet';
 import { CUP67, centreNow, DAY_CAP, GIFT67, GUILD_TOP, LAND67, legacy, NEED_WEEKS, OWN_TOP, payOf, placeInf, shareDay, SPLIT, sumOf, takeLegacy, USUAL, WEEK_MIN, WEEKS, type Now, type Parts } from './centre67';
 import { halls73, halls73Open, ready73 } from './halls73';
+import type { Front } from './place84state';
 import './centre67.css';
 
 const num = (n: number) => Math.round(n).toLocaleString('en'), pc = (x: number) => Math.round(x * 100), lang = () => document.documentElement.lang || 'en';
@@ -50,8 +51,15 @@ export function centreHTML(): string {
     <section class="cl-box"><h3>Nine guilds of the season</h3><p>No guild is counted for more than ${pc(GUILD_TOP)}% of all influence, so there is something left for the others.</p><ol class="cl-nine">${k.rows.map((r, i) => `<li class="${r.you ? 'me' : ''}"><em>${i + 1}</em><i class="wax">${guildSeal(r.you ? mine : r.name, 38)}</i><b>${esc(r.you ? mine : r.name)}${r.you ? '<small class="bot">Your guild</small>' : ''}</b><span>${num(r.inf)}</span></li>`).join('')}</ol></section></div>
     <p class="ar-note">The game leads the other guilds for now, not other players.</p></div>`;
 }
+/** The district on its map: nine guilds around the Centre. */
+export function centreFront(): Front {
+  const k = centreNow(), mine = guildNameOf(shared() ? lastView()?.guild?.code ?? '' : ''), left = DAY_CAP - k.today, by = [...k.rows].sort((a, b) => a.name.localeCompare(b.name)), get = payOf(sumOf(k.parts));
+  return { title: 'The District', line: 'Influence of nine guilds this season', mid: `<p><b>Week ${k.week} of ${WEEKS}</b><span>Your share <img src="${LAUREL}" width="20" height="20" alt="Laurels">${num(get.laurels)}</span></p>`,
+    spots: k.rows.map(r => { const name = r.you ? mine : r.name; return { i: r.you ? -1 : by.indexOf(r), face: guildSeal(name, 44), val: r.inf, name, line: r.you ? 'Your guild' : 'A guild led by the game', crown: r === k.rows[0], seal: true }; }),
+    ...(left > 0 ? { act: `<button class="btn primary big" data-c7="run">Go to the rift<small>${k.today} of ${DAY_CAP} influence today</small></button>` } : { say: `All ${DAY_CAP} influence of the day is in. More tomorrow.` }) };
+}
 export function bindCentre(app: HTMLElement): boolean {
-  const root = app.querySelector('.c67'); if (!root) return false; const b = root.querySelector<HTMLButtonElement>('[data-c7="run"]'); if (b) b.onclick = () => { sfx('tap'); G.go('rift'); };
+  const root = app.querySelector('.c67, .p-centre'); if (!root) return false; const b = root.querySelector<HTMLButtonElement>('[data-c7="run"]'); if (b) b.onclick = () => { sfx('tap'); G.go('rift'); };
   root.querySelector<HTMLButtonElement>('[data-c7="halls"]')?.addEventListener('click', () => { sfx('tap'); G.season73(ready73() ? { tab: 'goals' } : {}); });
   if (legacy()) setTimeout(() => { if (!document.querySelector('.modal')) legacySheet(); }, 300); return true;
 }

@@ -123,13 +123,13 @@ function heroesSide() {
   void tierOpts; void cls; // they live in the filter sheet (heroFilters)
   const nf = nHeroFilters();
   // One row of controls above the grid: what to show, the filter sheet (rarity, class, sort), and auto-equip.
-  return `<div class="f16 hg16-bar"><div class="f16-row">${segHTML('hshow', [['guild', 'Your base'], ['ten', 'The ten thousand']], F.show, 'Your base or all ten thousand')}
+  return `<div class="f16 hg16-bar"><div class="f16-row">${F.show === 'ten' ? '<button class="mk16-fbtn" data-show="guild">Back to your base</button>' : `${S.heroes.length ? '<button class="mk16-fbtn py84" data-pyre><img src="/img/v52/flame.webp?v=1" alt="" width="16" height="25">The Pyre</button><button class="mk16-fbtn" data-roll>The roll</button>' : ''}<button class="mk16-fbtn" data-show="ten">All 10,000</button>`}
       ${F.show === 'ten' ? '' : `<button class="mk16-fbtn ${nf ? 'on' : ''}" id="hg-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>`}
 </div></div>
-    ${F.show === 'ten' ? tenHTML() : ''}${S.heroes.length && F.show !== 'ten' ? `<div class="way52 way53"><button data-pyre><img src="/img/v52/flame.webp?v=1" alt="" width="34" height="53"><span><b>The Pyre</b><small>One burns, another grows</small></span></button><button data-roll><i class="way-pl">${castHTML(G.top3()[0] ?? S.heroes[0], 'face')}</i><span><b>The roll</b><small>Your base's standing</small></span></button></div>` : ''}
+    ${F.show === 'ten' ? tenHTML() : ''}
     ${F.show !== 'ten' ? gridHTML(tiles, 'Heroes', 'No hero matches these filters.') : ''}
-    ${legends.length ? `<div class="hg44-h"><h3>The Legends</h3><p>${LEGENDS.length - legendsHave} of ${LEGENDS.length} still to find. They come only out of a Hero chest, and each has a gift of their own.</p><button class="btn sm" data-thirty>The thirty Legendary numbers</button></div>${gridHTML(legends.map(lockTile), 'The Legends', '')}` : ''}
-    ${rest.length ? `<div class="hg44-h"><h3>People you have not met</h3><p>${rest.length} of the forty have no number at your base yet.</p></div>${gridHTML(rest.map(lockTile), 'Heroes still to find', '')}` : ''}`;
+    ${legends.length ? `<div class="hg44-h"><h3>The Legends</h3><p>${LEGENDS.length - legendsHave} of ${LEGENDS.length} still to find. They come only out of a Hero chest.</p><button class="btn sm" data-thirty>The thirty Legendary numbers</button></div>${gridHTML(legends.map(lockTile), 'The Legends', '')}` : ''}
+    ${rest.length ? `<div class="hg44-h"><h3>People you have not met</h3><p>${rest.length} of the forty are still to find.</p></div>${gridHTML(rest.map(lockTile), 'Heroes still to find', '')}` : ''}`;
 }
 
 const nHeroFilters = () => F.tiers.size + (F.cls !== 'all' ? 1 : 0) + (F.sort !== 'power' ? 1 : 0);
@@ -167,8 +167,8 @@ function heroCard(h: CHero) {
   return `${closeBtn()}<div class="hc16 hc53" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color};--li:${lookCss(h).light}">
     <div class="hc16-col"><div data-fig="${h.id}" class="hc16-stage m3d t${h.rarity}">${hall53(flamesOf(h), h.rarity)}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${castHTML(h, 'big', 'hc16-art', h.name)}
       ${model ? `<button class="hc16-3d" data-act="3d" aria-label="View in 3D">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}<span>View in 3D</span></button>` : ''}
-</div>
-      <div class="hc16-moves" role="group" aria-label="Moves" hidden>${[['idle', 'Stand'], ['run', 'Run'], ['attack', 'Strike'], ['victory', 'Cheer']].map(([k, n], i) => `<button data-mv="${k}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div>
+<button class="btn sm hc84-next" hidden>Next move</button></div>
+      </div>
     <div class="hc16-info"><h2>${esc(fullName(h))}</h2>
       <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b>, ${kinClass(h.hid, c.name.toLowerCase())}, power <b data-pw="${h.id}">${G.heroPower(h)}</b>${sq ? ', one of your five Marshals' : ''}${away ? ', away now' : ''}</p>
       <div class="hc-tabs" role="tablist" aria-label="${esc(short(h.name))}">${([['grow', 'Power'], ['skills', 'Skills'], ['story', 'Story']] as const).map(([k, t]) => `<button role="tab" id="hc-t-${k}" data-page="${k}" aria-selected="${page === k}">${t}</button>`).join('')}</div>
@@ -210,11 +210,12 @@ function show3d(m: HTMLElement, h: CHero) {
     if (!st) { if (btn) { btn.textContent = '3D unavailable'; } return; }
     const y0 = -0.25; st.pivot.rotation.y = y0; // v20 r5: the hunter's aim stance turns him side-on, so he starts turned toward you. v18: stands still in a three-quarter view toward you; drag to turn
     btn?.remove(); host.classList.add('on3d');
-    const mv = m.querySelector<HTMLElement>('.hc16-moves'); if (mv) mv.hidden = false;
-    m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.onclick = () => {
-      st.pivot.rotation.y = b.dataset.mv === 'attack' ? (h.cls === 'hunter' ? (host.clientHeight > 420 ? -0.2 : -0.35) : h.cls === 'oracle' ? -0.2 : host.clientHeight > 420 ? 0.55 : 0.95) : y0; // r15: the crossbow is aimed toward you, prod flat // the tall desktop stage frames tighter, so the bow turns less // Strike's swing crosses the body, inside the frame
-      st.play(b.dataset.mv!); m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
-    });
+    const next = m.querySelector<HTMLButtonElement>('.hc84-next'), MOVES = ['idle', 'run', 'attack', 'victory']; let at = 0;
+    if (next) { next.hidden = false; next.onclick = () => {
+      at = (at + 1) % MOVES.length;
+      st.pivot.rotation.y = MOVES[at] !== 'attack' ? y0 : h.cls === 'hunter' ? (host.clientHeight > 420 ? -0.2 : -0.35) : h.cls === 'oracle' ? -0.2 : host.clientHeight > 420 ? 0.55 : 0.95; // the crossbow is aimed toward you; a strike's swing crosses the body, inside the frame; the tall desktop stage frames tighter
+      st.play(MOVES[at]);
+    }; }
   });
 }
 /** "Dwarf smith", "Elf medic". */
@@ -237,7 +238,6 @@ export function bindHeroes(app: HTMLElement) {
   if (!app.querySelector('.hg16-head')) return;
   bindFilters(app, (_k, id, v) => {
     if (id === 'hs') F.seg = v;
-    else if (id === 'hshow') F.show = v;
     else if (id === 'ht') toggle(F.tiers, v);
     else if (id === 'h-cls') F.cls = v;
     else if (id === 'h-sort') F.sort = v;
@@ -247,6 +247,7 @@ export function bindHeroes(app: HTMLElement) {
   app.querySelector<HTMLButtonElement>('[data-pyre]')?.addEventListener('click', () => { sfx('tap'); openPyre(); });
   if (app.querySelector('[data-pyre]')) pyrePictures().forEach(u => void keepPicture(u)); // the hall is there before the tap
   app.querySelector<HTMLButtonElement>('[data-thirty]')?.addEventListener('click', () => { sfx('tap'); dispatchEvent(new Event('rf-thirty')); });
+  app.querySelectorAll<HTMLButtonElement>('[data-show]').forEach(b => b.onclick = () => { F.show = b.dataset.show as typeof F.show; sfx('tap'); G.render(); });
   app.querySelector<HTMLButtonElement>('[data-roll]')?.addEventListener('click', () => { sfx('tap'); rollSheet(); });
   app.querySelector<HTMLButtonElement>('.gr-say')?.addEventListener('click', e => { const h = G.gearHero(), host = (e.currentTarget as HTMLElement).parentElement!; if (h) { sfx('tap'); speak(host, h, host.querySelector<HTMLElement>('.gr-cut')); } });
   document.getElementById('hg-filt')?.addEventListener('click', () => { sfx('tap'); heroFilters(); });

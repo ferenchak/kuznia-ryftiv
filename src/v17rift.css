@@ -15,13 +15,13 @@
 .rs-name { margin: 0; font: 400 clamp(26px, 7.4vw, 34px)/1.02 var(--display); color: var(--bone); text-wrap: balance; }
 /* one line of lore; a tap opens the rest in place */
 .rs-line { position: relative; display: block; max-width: 100%; margin: 2px 0 0; padding: 0; border: 0; background: none; cursor: pointer;
-  font: 500 15px/1.35 var(--ui); color: #cfd5e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  font: 500 16px/1.35 var(--ui); color: #cfd5e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rs-line::before { content: ''; position: absolute; inset: -12px 0; }
 .rs-line[aria-expanded="true"] { white-space: normal; text-wrap: balance; }
 .rs-line:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 4px; }
 /* best room: a small chip on the arch's crown */
 .rs-bestrow { position: absolute; z-index: 4; left: 0; right: 0; top: 8px; display: flex; justify-content: center; pointer-events: none; }
-.rs-best { padding: 3px 10px; border-radius: 999px; background: #141824e6; box-shadow: inset 0 0 0 1px #c99a4b88; font: 600 13.5px/1.4 var(--ui); color: #ecc985; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rs-best { padding: 3px 10px; border-radius: 999px; background: #1f273be6; box-shadow: inset 0 0 0 1px #c99a4b88; font: 600 13px/1.4 var(--ui); color: #ecc985; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- side columns ---------- */
 .rs-side { position: absolute; z-index: 5; top: 0; display: grid; gap: 8px; align-content: start; }
@@ -52,7 +52,7 @@
 .rs-back img { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(26px) brightness(.42) saturate(1.25); transition: opacity .38s; }
 .rs-back::after { content: ''; position: absolute; inset: 0;
   background: radial-gradient(ellipse 38% 46% at 50% 60%, #c99a4b2e, transparent 70%),
-    linear-gradient(180deg, #141824 0%, #14182400 22%, #14182400 62%, #141824e6 100%); }
+    linear-gradient(180deg, #1f273b 0%, #14182400 22%, #14182400 62%, #1f273be6 100%); }
 .rs-in { position: absolute; inset: 0; --th: min(calc(100cqh - 48px), 560px); --tw: min(calc(var(--th) * .74), 72cqw); --gap: 14px; }
 /* the mouth: a stone arch with a brass lip; inside, ribbed arches recede to the floor's painting */
 /* the arch is carved stone: lit from above, a brass lip, and warm rim light on its inner edge */
@@ -70,7 +70,7 @@
 /* the ember light spilling out of the open tunnel onto the floor in front of it */
 .rs-lock { position: absolute; z-index: 2; left: 50%; top: 40%; translate: -50% -50%; display: grid; justify-items: center; gap: 8px; width: 78%; color: #cfd5e6; text-align: center; pointer-events: none; }
 .rs-lock svg { color: #8e96a8; }
-.rs-lock small { padding: 8px 10px; border-radius: 10px; background: #141824e0; box-shadow: inset 0 0 0 1px #3a4252; font: 600 14px/1.35 var(--ui); }
+.rs-lock small { padding: 8px 10px; border-radius: 10px; background: #1f273be0; box-shadow: inset 0 0 0 1px #3a4252; font: 600 14px/1.35 var(--ui); }
 
 /* the hero stands on the lip, in front of the open tunnel */
 /* the lit floor: a stone apron in front of the arch, warm where the tunnel's light falls, a contact shadow under the feet */
@@ -86,7 +86,7 @@
 .rs-arrow:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 
 .rs-powrow { position: absolute; z-index: 4; left: 0; right: 0; top: calc(var(--th) + 8px); display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 36px; }
-.rs-pow { display: inline-flex; align-items: baseline; padding: 5px 4px; border-radius: 10px; background: #141824e6; box-shadow: inset 0 0 0 1px #3a4252, 0 4px 12px #0008; font: 600 14px var(--ui); color: #cfd5e6; flex: none; }
+.rs-pow { display: inline-flex; align-items: baseline; padding: 5px 4px; border-radius: 10px; background: #1f273be6; box-shadow: inset 0 0 0 1px #3a4252, 0 4px 12px #0008; font: 600 14px var(--ui); color: #cfd5e6; flex: none; }
 .rs-powrow { flex-wrap: wrap; row-gap: 2px; }
 .rs-pow > span { padding: 0 10px; white-space: nowrap; }
 .rs-pow > span + span { border-left: 1px solid #3a4252; }
@@ -104,7 +104,7 @@
 /* ---------- chest rail ---------- */
 .rs-track { min-height: 62px; padding: 0 22px; }
 .rs-rail { position: relative; height: 62px; max-width: 420px; margin: 0 auto; }
-.rs-fill { position: absolute; left: 0; right: 0; bottom: 22px; height: 8px; border-radius: 4px; background: #232a37; box-shadow: inset 0 0 0 1px #3a4252; overflow: hidden; }
+.rs-fill { position: absolute; left: 0; right: 0; bottom: 22px; height: 8px; border-radius: 4px; background: #2e394e; box-shadow: inset 0 0 0 1px #3a4252; overflow: hidden; }
 .rs-fill i { display: block; height: 100%; background: linear-gradient(90deg, #1aa6c0, #5ff0ff); box-shadow: 0 0 8px #3fe6ff66; }
 .rs-chest { position: absolute; bottom: 0; left: calc(var(--at) - 22px); width: 44px; height: 60px; padding: 0; border: 0; background: none; display: grid; grid-template-rows: 1fr auto; place-items: end center; cursor: default; }
 .rs-chest:last-child { left: calc(100% - 34px); }
@@ -121,9 +121,9 @@
 
 /* ---------- Start ---------- */
 .rs-go { display: grid; justify-items: center; padding-bottom: 4px; }
-.rs .btn.rs-start { width: min(100%, 330px); min-height: 62px; flex-direction: column; gap: 0; font: 800 22px/1.1 var(--ui); }
-.rs .btn.rs-start small { font: 600 13.5px var(--ui); opacity: .9; }
-.rs-cost { display: inline-flex; align-items: center; gap: 2px; font: 700 15px var(--ui); }
+.rs .btn.rs-start { width: min(100%, 330px); min-height: 62px; flex-direction: column; gap: 0; font: 800 20px/1.1 var(--ui); }
+.rs .btn.rs-start small { font: 600 13px var(--ui); opacity: .9; }
+.rs-cost { display: inline-flex; align-items: center; gap: 2px; font: 700 16px var(--ui); }
 .rs-cost svg { width: 15px; height: 15px; }
 .rs .btn.rs-start.lk { flex-direction: row; gap: 8px; font-size: 18px; opacity: .8; border-color: #3a4252; cursor: default; }
 .rs .btn.rs-start.wait { border-color: #3fe6ff; }
@@ -157,8 +157,8 @@
   .rs-in { top: 14px; --th: min(calc(100cqh - 66px), 600px); --tw: min(calc(var(--th) * .74), 27cqw); --gap: 30px; }
 
   .rs-name { font-size: 42px; }
-  .rs-no { font-size: 15px; }
-  .rs-best { font-size: 15px; }
+  .rs-no { font-size: 16px; }
+  .rs-best { font-size: 16px; }
   .rs-side { top: 130px; gap: 18px; }
   /* the side columns sit beside the outer tunnels, not out at the window's edge */
   .rs-side.l { left: max(calc(50% - 50vw + 48px), calc(50% - 560px)); }

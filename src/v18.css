@@ -4,7 +4,7 @@
 /* The dock is solid gunmetal with a short ink fade above it, so nothing scrolls through behind the buttons. */
 .dock { background: #3a4252; }
 .dock::after { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 16px; pointer-events: none;
-  background: linear-gradient(to top, #141824, #14182400); }
+  background: linear-gradient(to top, #1f273b, #14182400); }
 
 /* Rift: the floor's lore line wraps to a second line instead of cutting a word. */
 .rs-line { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
@@ -17,7 +17,7 @@
 
 /* Market: Buy buttons reach 44 px, price trends read at 12 px. */
 .b16.g17-buy { min-height: 44px !important; }
-.g17-vs i { font-size: 12px; }
+.g17-vs i { font-size: 13px; }
 
 /* Vault: both open buttons keep their name on one line. */
 .vh16 .btn.big { font-size: 16px; white-space: nowrap; }
@@ -27,12 +27,12 @@
 
 /* Hero card: the move buttons sit under the 3D stage as one 44 px segmented row, never across the hero's feet. */
 .hc16-col { display: grid; gap: 10px; align-content: start; min-width: 0; }
-.hc16-moves { position: static; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 3px; border-radius: 12px; background: #141824; box-shadow: inset 0 0 0 1px #3a4252; }
+.hc16-moves { position: static; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 3px; border-radius: 12px; background: #1f273b; box-shadow: inset 0 0 0 1px #3a4252; }
 .hc16-moves[hidden] { display: none; }
 .hc16-moves button { min-height: 44px; border: 0; border-radius: 9px; background: none; font-size: 14px; }
 .hc16-moves button[aria-pressed="true"] { background: #3a4252; color: #fff; box-shadow: inset 0 -2px 0 #3fe6ff; }
 /* The 3D stage: a stone floor under the hero instead of a neon ellipse; the tier shows as a thin rim only. */
-.hc16-stage.on3d { background: radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in srgb, var(--tc, #8e96a8) 20%, #3a4252) 0%, #262c39 55%, #141824 100%); }
+.hc16-stage.on3d { background: radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in srgb, var(--tc, #8e96a8) 20%, #3a4252) 0%, #313b50 55%, #1f273b 100%); }
 .hc16-stage.on3d .g16-bd { background: radial-gradient(ellipse 46% 12% at 50% 90%, #0a0c12cc, #2a304088 55%, transparent 72%); }
 
 /* Town: every plaque, lock and the NPC marker get a 44 px tap area without growing on screen; rail labels at 12 px. */
@@ -63,7 +63,7 @@
 /* v18 pass 5: the ore slots, the Heart and Smelt form one furnace bar. On phones it is pinned above the dock, so the
    main action is always on screen; the storehouse tiles go flat (icon beside the count) to fit 3 x 2 above it. */
 
-.slot.full { background: radial-gradient(circle, color-mix(in srgb, var(--ec) 24%, #232a38), #141824 72%); }
+.slot.full { background: radial-gradient(circle, color-mix(in srgb, var(--ec) 24%, #2e394f), #1f273b 72%); }
 .forge .store .mats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 @media (max-width: 700px) {
@@ -118,7 +118,7 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 /* pass 7: on phones a toast slides over the top resource bar (full width), so it never covers a title or a main button */
 @media (max-width: 700px) {
   .toast { top: calc(var(--safe-t) + 6px) !important; bottom: auto !important; left: 8px !important; right: 8px; width: auto; max-width: none; transform: none !important;
-    z-index: 60; padding: 10px 14px; font-size: 15px; line-height: 1.35; }
+    z-index: 60; padding: 10px 14px; font-size: 16px; line-height: 1.35; }
   .toast.out { transform: translateY(-8px) !important; }
 }
 @media (min-width: 701px) { .toast { left: auto !important; right: 24px; transform: none !important; } .toast.out { transform: translateY(-8px) !important; } }
@@ -161,7 +161,7 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 }
 
 /* r15: undiscovered heroes read as ink silhouettes lit by a faint rune edge, on a cool vault glow, not grey photographs. */
-.gt.lk .gt-art { background: radial-gradient(70% 60% at 50% 62%, #1f2a3a 0%, #151923 70%); }
+.gt.lk .gt-art { background: radial-gradient(70% 60% at 50% 62%, #2a3951 0%, #20283a 70%); }
 .gt.lk .g16-hero { filter: brightness(0) drop-shadow(0 0 1px #3fe6ff8c) drop-shadow(0 0 7px #3fe6ff2e); opacity: .9; }
 @media (prefers-reduced-transparency: reduce) { .gt.lk .g16-hero { filter: brightness(0) drop-shadow(0 0 1px #3fe6ff); } }
 /* r15 Market: the price against the last sale is written out, under in moss, over in quiet slate (not the ember of the actions). */
@@ -176,10 +176,10 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 .gt.mk .b16.g17-buy.can .g16-price b { color: #141824; }
 .gt.mk .b16.g17-buy:disabled { background: transparent; color: #8e96a8; border-color: #3a4252; }
 .gt.mk .g17-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gt.mk .g17-top small .g17-vs { font-size: 12px; }
+.gt.mk .g17-top small .g17-vs { font-size: 13px; }
 .mk16-deal { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 8px 14px 8px 8px; border-radius: 14px; text-align: left; cursor: pointer;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 18%, #141824), #1a1f2b); border: 1px solid #c99a4b66; color: #f1f3f7; font: inherit; }
-.mk16-deal-art { width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: #151923; display: block; }
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 18%, #1f273b), #252e42); border: 1px solid #c99a4b66; color: #f1f3f7; font: inherit; }
+.mk16-deal-art { width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: #20283a; display: block; }
 .mk16-deal-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
 .mk16-deal-txt { display: grid; min-width: 0; }
 .mk16-deal-txt small { font: 600 13px/1.3 var(--ui); color: #c99a4b; }
@@ -215,4 +215,4 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 /* v20: the Rift power pill carries the hero's face and opens the hero picker. */
 .rs-pow#rv-hero { cursor: pointer; border: 0; align-items: center; padding: 4px 4px 4px 4px; }
 .rs-pow#rv-hero:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
-.rs-face { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex: none; background: #1a1f2b; box-shadow: inset 0 0 0 1.5px #c99a4b; position: relative; margin-right: 2px; }
+.rs-face { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex: none; background: #252e42; box-shadow: inset 0 0 0 1.5px #c99a4b; position: relative; margin-right: 2px; }

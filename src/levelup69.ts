@@ -35,7 +35,7 @@ export function levelBox(h: CHero): string {
   const why = levelLack(h), c = G.lvlCost(h), l = lvl(h), far = reach(h), g = G.S.gold, d = dustOf();
   if (why === 'hall') return `<div class="lv69"><button class="btn" data-lv-hall><span>${G.S.bld?.hall ? 'Upgrade the Hall of Oaths' : 'Build the Hall of Oaths'}<em>Level ${l} is the most it allows now</em></span></button></div>`;
   return `<div class="lv69"><button class="btn ${why ? '' : 'primary'}" data-lv69="${h.id}" ${why ? 'aria-disabled="true"' : ''}><span>Level up to ${l + 1}<em>+${G.growOf(h)} power</em></span><span class="lv69-c"><span class="${g < c.gold ? 'short' : ''}"><i class="coin"></i>${fmtN(c.gold)}</span><span class="${d < c.dust ? 'short' : ''}"><i class="dust"></i>${fmtN(c.dust)}</span></span></button>${markLine(h)}${
-    why === 'gold' ? `<p class="lv69-say">${fmtN(c.gold - g)} more gold needed. Runs and gifts bring it.</p>` : why === 'dust' ? `<p class="lv69-say">${fmtN(c.dust - d)} more dust needed. Runs and Rift Taps bring it.</p>` : far > l + 1 && !(G.S.flags as Record<string, unknown>).held70 ? `<p class="lv69-say">Hold the button to go on. You can pay up to level ${far}.</p>` : ''}</div>`;
+    why === 'gold' ? `<p class="lv69-say">${fmtN(c.gold - g)} more gold needed. Runs and gifts bring it.</p>` : why === 'dust' ? `<p class="lv69-say">${fmtN(c.dust - d)} more dust needed. Runs and Rift Taps bring it.</p>` : far > l + 1 && !(G.S.flags as Record<string, unknown>).held70 ? `<p class="lv69-say">Hold to go on, up to level ${far}.</p>` : ''}</div>`;
 }
 export function bindLevel(root: ParentNode, h: CHero, redraw: () => void, hall: () => void) {
   root.querySelector<HTMLElement>('[data-lv-hall]')?.addEventListener('click', hall);
