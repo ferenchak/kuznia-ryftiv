@@ -1,0 +1,18 @@
+/* v100: ten marks of tempering, like the marks a smith strikes into the edge */
+.tm-row .cr-t { gap: 4px; flex: 1 1 auto; }
+.tm100 { display: flex; gap: 4px; margin-top: 3px; }
+.tm100 i { width: 9px; height: 12px; border-radius: 2px 2px 5px 5px; background: #2b354b; box-shadow: inset 0 0 0 1px #46526c; }
+.tm100 i.on { background: linear-gradient(180deg, #ffe9b0, #f2a93b 55%, #c4641c); box-shadow: 0 0 6px #f2a93b73; }
+.tm100 i.new { animation: tm-new .7s cubic-bezier(.3, .7, .3, 1); }
+@keyframes tm-new { 0% { transform: scale(1, .5); filter: brightness(3); } 45% { transform: scale(1.7, 1.9); filter: brightness(2.2); } 100% { transform: none; filter: none; } }
+@media (max-width: 480px) { .cr .cr-row:not(.merge) { flex-wrap: wrap; } .cr .cr-row:not(.merge) .cr-btn { flex: 1 1 100%; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .tm100 i.new { animation: none; } }
+/* v100: a socket that a higher Forge opens carries its level, struck into the iron */
+.fg-sock.shut { cursor: pointer; border: 2px solid #343d53; background: linear-gradient(160deg, #2a3348, #1b2234); box-shadow: inset 0 1px 0 #55617d66, inset 0 -2px 4px #0006; }
+.fg-sock.shut b { font: 700 17px/1 var(--ui); color: #97a1b6; } .fg-sock.shut b::before { content: ''; display: block; width: 12px; height: 9px; margin: 0 auto 2px; background: currentColor; -webkit-mask: var(--lk) center/contain no-repeat; mask: var(--lk) center/contain no-repeat; }
+.fg-sock.shut { --lk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E"); }
+.fg-sock.shut:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+.fg-unk.shut { border-color: #252d40; } .fg-unk.shut img { opacity: .5; }
+/* v100: what a day pays on top, and the picture of every place in the purse */
+.tk-lack { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font: 500 15px/1.35 var(--ui); color: #d5dae6; } .tk-lack .ec-chip { flex: none; }
+.pu-two li > .pu-ic { flex: none; width: 40px; height: 40px; object-fit: contain; }

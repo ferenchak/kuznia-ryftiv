@@ -18,7 +18,7 @@ const fresh = (power, d) => { depth = d; delete S.shop94; S.items.length = 0; S.
 test('every piece helps one of the five, or is the best the Market can carry', () => {
   for (const d of [1, 5, 12, 25]) for (const p of [0, 6, 15, 30, 60, 120]) for (let k = 1; k < 8; k++) {
     fresh(p, d); day = `2026-11-0${k}`; for (const g of m.goods()) {
-      assert.ok(g.item.rarity <= (d >= 11 ? 2 : d >= 3 ? 1 : 0)); assert.ok(g.item.power <= Math.max(16 + 4 * d, 24), `${g.item.power} on floor ${d}`);
+      assert.ok(g.item.rarity <= (d >= 12 ? 2 : d >= 7 ? 1 : 0), `${g.item.rarity} on floor ${d}`); assert.ok(g.item.power <= Math.max(16 + 4 * d, 24), `${g.item.power} on floor ${d}`);
       if (g.item.slot !== 'tool' && p + 5 < 20 && p + 6 < (16 + 4 * d) * 0.8) assert.ok(m.bestUse(g.item), `${g.item.name} ${g.item.power} against ${p}`);
     }
   }
@@ -42,6 +42,6 @@ test('the simulation gives the leader the gear the Forge and the Market really g
   const { RECIPES } = await import(`data:text/javascript;base64,${Buffer.from((await build({ entryPoints: [join(src, 'data.ts')], bundle: true, format: 'esm', write: false })).outputFiles[0].text).toString('base64')}`);
   const best = m.SLOTS94.map(s => Math.max(...RECIPES.filter(r => r.slot === s).map(r => r.base))), mid = best.reduce((a, b) => a + b) / 4;
   assert.ok(Math.abs(num('FORGE_BASE') / mid - 1) < 0.1, `the best recipes have a base of ${mid}`); assert.ok(num('FORGE_Q') >= 70 && num('FORGE_Q') <= 90);
-  assert.ok(main.includes('rec.base * (1 + rarity * 0.6) * (0.5 + quality / 100)') && sim.includes('FORGE_BASE * (1 + .6 * r) * (.5 + FORGE_Q / 100)'));
-  assert.ok(sim.includes('MARKET_CAP = d => 16 + 4 * d') && readFileSync(join(src, 'shop94.ts'), 'utf8').includes('cap = 16 + 4 * d'));
+  assert.ok(main.includes('madePower(rec.base, rarity, quality)') && sim.includes('(.5 * (FORGE_BASE - 10) / 24 + FORGE_Q / 200)'));
+  assert.ok(sim.includes('MARKET_CAP = d => 16 + 4 * d') && readFileSync(join(src, 'gearpower.ts'), 'utf8').includes('marketTop = (depth: number) => 16 + 4 * depth'));
 });

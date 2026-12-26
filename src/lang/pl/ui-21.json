@@ -290,5 +290,11 @@
  "Shields": "Tarcze",
  "Blades": "Ostrza",
  "Pack": "Wataha",
- "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "Tym, co płaci arena, i nigdzie indziej ich nie dostaniesz. Wygrana daje 10, 15 lub 25, porażka 3, a każda następna wygrana dnia dodaje więcej, do 12. Wydasz je w sklepie areny na odłamki klucza, skrzynię sprzętu, pieczęcie areny wzmacniające bohatera, ramki plakietki, wygląd broni i tytuł."
+ "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "Tym, co płaci arena, i nigdzie indziej ich nie dostaniesz. Wygrana daje 10, 15 lub 25, porażka 3, a każda następna wygrana dnia dodaje więcej, do 12. Wydasz je w sklepie areny na odłamki klucza, skrzynię sprzętu, pieczęcie areny wzmacniające bohatera, ramki plakietki, wygląd broni i tytuł.",
+ "Pick a piece, or mix ore yourself.": "Wybierz rzecz albo sam zmieszaj rudę.",
+ "Tap two ores to mix them.": "Dotknij dwóch rud, by je zmieszać.",
+ "Opens at Forge level {0}": "Otworzy się na {0} poziomie Kuźni",
+ "A {0} not found yet, opens at Forge level {1}": "{0}: jeszcze nieodkryte, otworzy się na {1} poziomie Kuźni",
+ "Raise the Forge on the base.": "Rozbuduj Kuźnię w bazie.",
+ "Uses 2 more {0} {1} pieces. Power {2} → {3}.": "Zużywa jeszcze 2 sztuki {0} {1}. Moc {2} → {3}."
 }

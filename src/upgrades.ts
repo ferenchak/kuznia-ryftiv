@@ -122,7 +122,7 @@ export function bindHeroUpgrades(root: ParentNode, h: EHero, rerender: (stat?: S
 export const PLUS_MAX = 10;
 export const itemEl = (it: EItem): El => (RECIPES.find(r => r.name === it.name)?.key.split('+')[0] as El) ?? 'iron';
 /** Upgraded power: +8% of the item's power per level, and never less than 1: before v69 a level on a weak piece could bring nothing. */
-export const itemPower = (it: EItem) => it.power + Math.max(it.plus ?? 0, Math.round(it.power * 0.08 * (it.plus ?? 0)));
+export const itemPower = (it: EItem) => it.power + Math.max(it.plus ?? 0, Math.round(it.power * 0.08 * (it.plus ?? 0))) + 4 * (it.heat ?? 0); // v100: 4 for every tempering (temper100.ts)
 export function gearCost(it: EItem) {
   const next = (it.plus ?? 0) + 1;
   return { next, dust: 6 + 6 * next, el: itemEl(it), r: (next <= 5 ? 0 : 1) as Rarity, ore: 1 + Math.floor(next / 3) };

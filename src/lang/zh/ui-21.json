@@ -290,5 +290,11 @@
  "Shields": "盾墙",
  "Blades": "刀锋",
  "Pack": "兽群",
- "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "竞技场的酬劳，别处得不到。胜利得 10、15 或 25，失败得 3，当天每多胜一场再加，最多 12。在竞技场商店可换钥匙碎片、装备宝箱、强化英雄的竞技场印记、英雄铭牌框、武器外观和称号。"
+ "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "竞技场的酬劳，别处得不到。胜利得 10、15 或 25，失败得 3，当天每多胜一场再加，最多 12。在竞技场商店可换钥匙碎片、装备宝箱、强化英雄的竞技场印记、英雄铭牌框、武器外观和称号。",
+ "Pick a piece, or mix ore yourself.": "选一件装备，或自己混合矿石。",
+ "Tap two ores to mix them.": "点两块矿石将它们混合。",
+ "Opens at Forge level {0}": "锻炉 {0} 级开放",
+ "A {0} not found yet, opens at Forge level {1}": "一件尚未发现的{0}，锻炉 {1} 级开放",
+ "Raise the Forge on the base.": "在基地升级锻炉。",
+ "Uses 2 more {0} {1} pieces. Power {2} → {3}.": "另消耗 2 件{0}{1}。战力 {2} → {3}。"
 }

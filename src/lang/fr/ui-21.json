@@ -290,5 +290,11 @@
  "Shields": "Boucliers",
  "Blades": "Lames",
  "Pack": "Meute",
- "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "Ce que paie l’arène, et on ne les obtient nulle part ailleurs. Une victoire rapporte 10, 15 ou 25, une défaite 3, et chaque victoire de plus dans la journée ajoute davantage, jusqu’à 12. Dépensez-les à la boutique de l’arène : éclats de clé, coffre d’équipement, sceaux d’arène qui renforcent un héros, cadres pour la plaque, apparence d’arme et titre."
+ "What the arena pays, and you get them nowhere else. A win brings 10, 15 or 25, a loss brings 3, and every next win of a day adds more, up to 12. Spend them in the arena shop on key shards, a gear chest, arena seals that make a hero stronger, frames for the hero plate, a weapon look and a title.": "Ce que paie l’arène, et on ne les obtient nulle part ailleurs. Une victoire rapporte 10, 15 ou 25, une défaite 3, et chaque victoire de plus dans la journée ajoute davantage, jusqu’à 12. Dépensez-les à la boutique de l’arène : éclats de clé, coffre d’équipement, sceaux d’arène qui renforcent un héros, cadres pour la plaque, apparence d’arme et titre.",
+ "Pick a piece, or mix ore yourself.": "Choisissez une pièce, ou mêlez le minerai vous-même.",
+ "Tap two ores to mix them.": "Touchez deux minerais pour les mêler.",
+ "Opens at Forge level {0}": "S’ouvre à la Forge niveau {0}",
+ "A {0} not found yet, opens at Forge level {1}": "{0} à découvrir, s’ouvre à la Forge niveau {1}",
+ "Raise the Forge on the base.": "Améliorez la Forge à la base.",
+ "Uses 2 more {0} {1} pieces. Power {2} → {3}.": "Utilise 2 autres pièces {0} {1}. Puissance {2} → {3}."
 }

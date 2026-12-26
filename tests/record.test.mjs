@@ -14,7 +14,7 @@ import { NEW_A_MINUTE, once, shelf } from '../share.mjs';
 import { countOf, hidOf, SUPPLY } from '../shared/places.mjs';
 import { dice, freshState, hex, hmac, lineOf, replay, sha } from '../shared/record.mjs';
 
-const R = n => randomBytes(n).toString('hex'), wide = { guildDay: 1e9, ipDay: 1e9, worldDay: 1e9, ipOpen: 1e9, worldOpen: 1e9, postMinute: 1e9, getMinute: 1e9 }, DAY = 864e5;
+const R = n => randomBytes(n).toString('hex'), wide = { guildDay: 1e9, guildWeek: 1e9, ipDay: 1e9, worldDay: 1e9, ipOpen: 1e9, worldOpen: 1e9, postMinute: 1e9, getMinute: 1e9 }, DAY = 864e5;
 const temp = t => { const d = mkdtempSync(join(tmpdir(), 'rf-')); t.after(() => rmSync(d, { recursive: true, force: true })); return d; };
 const start = async (t, opt = {}) => {
   const dir = opt.dir ?? temp(t), l = openLedger({ secrets: 3000, limits: wide, ...opt, dir }), s = createServer(async (q, a) => { if (!(await l.handle(q, a))) a.writeHead(404).end(); });
@@ -63,10 +63,14 @@ test('only the holder burns, once, and the total only falls', async t => {
   assert.equal(x.l.world().ash.reduce((p, q) => p + q), 1); const r = (await x.get(`/hero/${h1.t}/${h1.n}`)).b; assert.equal(r.state, 'ash'); assert.deepEqual(r.heir, [h2.t, h2.n]); assert.equal((await x.get(`/hero/${h2.t}/${h2.n}`)).b.burnedFor, 1); assert.equal(r.kin.of, countOf(r.hid, r.t));
 });
 test('limits: guild a day, address a day, world a day, questions a minute; a refused call writes nothing', async t => {
-  let T = Date.UTC(2027, 0, 1, 12), ip = '1'; const x = await start(t, { now: () => T, ip: () => ip, limits: { guildDay: 2, ipDay: 3, worldDay: 5, postMinute: 20, getMinute: 5, body: 4096 } }), a = player();
+  let T = Date.UTC(2027, 0, 1, 12), ip = '1'; const x = await start(t, { now: () => T, ip: () => ip, limits: { guildDay: 2, guildWeek: 4, ipDay: 3, worldDay: 5, postMinute: 20, getMinute: 5, body: 4096 } }), a = player();
   const full = async p => { const c = await p.post(x, 'call', { nonce: R(16) }); if (c.s === 200) await p.post(x, 'keep', { call: c.b.id, n: c.b.ns[0] }); return c.b.error ?? 'ok'; };
   assert.equal(await full(a), 'ok'); assert.equal(await full(a), 'ok'); assert.equal(await full(a), 'guild-day'); assert.equal(await full(player()), 'ok'); assert.equal(await full(player()), 'ip-day'); ip = '2'; assert.equal(await full(player()), 'ok'); assert.equal(await full(player()), 'ok'); const n = x.l.lines.length; ip = '3'; assert.equal(await full(player()), 'world-day'); assert.equal(x.l.lines.length, n);
   T += DAY; assert.equal(await full(a), 'ok'); for (let i = 0; i < 5; i++) assert.equal((await x.get('')).s, 200); assert.equal((await x.get('')).s, 429); let s = 0; for (let i = 0; i < 21; i++) s = (await a.post(x, 'nope', {})).s; assert.equal(s, 429);
+});
+test('a week holds at most guildWeek heroes for one guild, and the next week is free again', async t => {
+  let T = Date.UTC(2027, 0, 1, 12); const l = (await start(t, { now: () => T, limits: { ...wide, guildDay: 2, guildWeek: 4 } })).l, g = R(8), one = () => { const c = l.do.call(g, { nonce: R(16) }, ''); l.do.keep(g, { call: c.id, n: c.ns[0] }); };
+  one(); one(); T += DAY; one(); one(); T += DAY; assert.throws(one, /4 heroes a week/); T += 5 * DAY; one(); one(); T += DAY; one(); one(); assert.throws(one, /a day/);
 });
 test('an unanswered call runs out after 48 hours; the next one is of the same rarity', async t => {
   let T = Date.UTC(2027, 0, 1); const x = await start(t, { now: () => T }), l = x.l, seen = [];

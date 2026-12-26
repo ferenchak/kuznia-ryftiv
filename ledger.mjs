@@ -20,7 +20,7 @@ import { apply, freshState, key, lineOf, pickCall, pickClaim, replay, rowsOf, RU
 
 const DAY = 864e5, HEX32 = /^[0-9a-f]{32}$/;
 /** A guild's key costs nothing to make, so what counts is the address. Families and phone networks share one: 24 is two full guilds a day. */
-export const LIMITS = { guildDay: 12, ipDay: 24, worldDay: 500, /** calls waiting for a choice */ ipOpen: 8, worldOpen: 300, /** first-age heroes, over the whole thirty days */ ipClaim: 5, ipClaimHigh: 1, /** wallets shown a day; hiding one is always allowed */ guildLinks: 3, ipLinks: 6, /** old snapshots made again, for everybody together */ shotMinute: 10, postMinute: 30, getMinute: 240, body: 4096 };
+export const LIMITS = { guildDay: 12, /** v100: a week brings about two heroes to the keenest base, so ten times that is no longer play */ guildWeek: 20, ipDay: 24, worldDay: 500, /** calls waiting for a choice */ ipOpen: 8, worldOpen: 300, /** first-age heroes, over the whole thirty days */ ipClaim: 5, ipClaimHigh: 1, /** wallets shown a day; hiding one is always allowed */ guildLinks: 3, ipLinks: 6, /** old snapshots made again, for everybody together */ shotMinute: 10, postMinute: 30, getMinute: 240, body: 4096 };
 export const linkText = (id, g, wallet) => `Riftforge devnet record\nShow this wallet next to the heroes of guild ${g}.\nWallet: ${wallet}\nRecord: ${id}\nThis is public. It moves no funds.`;
 class Refusal extends Error { constructor(status, code, text) { super(text); this.status = status; this.code = code; } }
 const no = (status, code, text) => { throw new Refusal(status, code, text); };
@@ -93,10 +93,13 @@ export function openLedger(opt = {}) {
   const freshDay = () => { const d = dayOf(clock()); if (near.d === d) return; near.d = d; near.calls = {}; near.links = {}; near.open = Object.fromEntries(Object.entries(near.open).filter(([, l]) => l.some(waits))); if (st.open && clock() - Date.parse(st.open.at) >= RULES.claimDays * DAY) near.first = {}; };
   const who = ip => createHash('sha256').update(near.salt).update(String(ip)).digest('base64').slice(0, 16);
   const slow = (ip, kind, max) => { const m = Math.floor(clock() / 6e4); if (m !== minute.m) minute = { m, n: new Map() }; const k = kind + who(ip), n = (minute.n.get(k) ?? 0) + 1; minute.n.set(k, n); if (n > max) no(429, 'slow', 'Too many questions in one minute. Wait a moment.'); };
+  /** Heroes a guild woke in the six days before today. */
+  const weekOf = (g, d) => { let n = 0; for (let i = evs.length; i--;) { const x = dayOf(Date.parse(evs[i].at)); if (x <= d - 7) break; if (x < d && evs[i].op === 'call' && evs[i].g === g) n++; } return n; };
   /** May this guild, from this address, wake one more? Answers with what to note down once it is written. */
   function gate(g, ip) {
     freshDay(); const d = near.d, w = ip && who(ip), mine = today.d === d ? today.guild.get(g) ?? 0 : 0, all = today.d === d ? today.world : 0, here = near.calls[w] ?? 0, open = (near.open[w] ?? []).filter(waits);
     if (mine >= L.guildDay) no(429, 'guild-day', `A guild can wake at most ${L.guildDay} heroes a day. Your key is safe, come back tomorrow.`);
+    if (mine + weekOf(g, d) >= L.guildWeek) no(429, 'guild-week', `A guild can wake at most ${L.guildWeek} heroes a week. Your key is safe, come back in a few days.`);
     if (w && here >= L.ipDay) no(429, 'ip-day', 'Too many heroes were called from this connection today. Your key is safe, come back tomorrow.');
     if (w && open.length >= L.ipOpen) no(429, 'ip-open', 'Too many calls from this connection wait for a choice. Your key is safe, try again when some are settled.');
     if (all >= L.worldDay) no(429, 'world-day', `The record wakes at most ${L.worldDay} heroes a day, and today's are gone. Your key is safe, come back tomorrow.`);

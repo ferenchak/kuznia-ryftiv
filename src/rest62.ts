@@ -7,6 +7,7 @@ import { five, isMarshal } from './five59';
 import { shortName } from './data';
 import { G, type CHero } from './ctx';
 import { sfx } from './sound';
+import { fmtLeft } from './econ';
 import { track } from './analytics';
 import './keys62.css';
 
@@ -31,6 +32,8 @@ export const squadFull = () => Math.min(fullOpen(), five().reduce((a, h) => a + 
 /** The Marshal to send next: the least tired, and of those the strongest. */
 export const freshest = (): CHero | undefined => five().map(h => ({ h, n: ran(h), p: G.heroPower(h) })).sort((a, b) => Math.min(a.n, HALF) - Math.min(b.n, HALF) || b.p - a.p)[0]?.h;
 
+/** Until midnight here, when everyone is fresh. */
+const toFresh = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return fmtLeft(d.getTime() - Date.now()); };
 export const restsLeft = () => Math.max(0, RESTS - uses(S.rests));
 /** Dust for the next rest: more on a higher base, and twice as much for the second of a day. */
 export const restCost = () => (40 + 10 * G.level()) * (RESTS - restsLeft() + 1);
@@ -46,11 +49,11 @@ export function restLine(h: H) {
   if (!h.hire && !isMarshal(h.id)) return `${who} is not in the squad: a run brings half the gold, dust and ore.`;
   return p < 1 ? `${who} is tired: the next run brings half the gold, dust and ore.` : n > 1 ? `${who} is fresh: two runs today pay in full.` : `${who} has one more run today that pays in full.`;
 }
-export const squadLine = () => { const n = squadFull(); return n > 1 ? `Your squad has ${n} runs with full pay left today.` : n === 1 ? 'Your squad has one run with full pay left today.' : 'All your Marshals are tired. They are fresh again tomorrow.'; };
+export const squadLine = () => { const n = squadFull(); return n > 1 ? `Your squad has ${n} runs with full pay left today.` : n === 1 ? 'Your squad has one run with full pay left today.' : `All your Marshals are tired. They are fresh in ${toFresh()}.`; };
 /** The line about one hero with the button that lets them rest. Whoever shows it binds it with bindRest(). */
 export function restBox(h: H) {
   const c = restCost(), poor = (S.dust ?? 0) < c, tired = ran(h) > 0 && isMarshal(h.id);
-  const btn = !tired ? '' : !restsLeft() ? `<small>Both rests of today are used. Everyone is fresh again tomorrow.</small>` : `<button class="btn sm" type="button" data-rest="${h.id}" ${poor ? 'aria-disabled="true"' : ''}>Let ${shortName(h.name)} rest<small><i class="dust"></i>${c}</small></button><small>${poor ? `You have ${S.dust ?? 0} dust. ` : ''}${restsLeft() === RESTS ? 'The second rest of a day costs twice as much.' : 'This is the last rest of today.'}</small>`;
+  const btn = !tired ? '' : !restsLeft() ? `<small>Both rests of today are used. Everyone is fresh in ${toFresh()}.</small>` : `<button class="btn sm" type="button" data-rest="${h.id}" ${poor ? 'aria-disabled="true"' : ''}>Let ${shortName(h.name)} rest<small><i class="dust"></i>${c}</small></button><small>${poor ? `You have ${S.dust ?? 0} dust. ` : ''}${restsLeft() === RESTS ? `The next one today costs ${2 * c}. Everyone is fresh in ${toFresh()}.` : `This is the last rest of today. Everyone is fresh in ${toFresh()}.`}</small>`;
   return `<div class="rs62-box">${restMarks(h)}<p>${restLine(h)}</p>${btn}</div>`;
 }
 export function bindRest(root: ParentNode, done: (h: CHero) => void) {

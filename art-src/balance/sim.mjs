@@ -22,10 +22,10 @@ const V65 = !process.argv.includes('no65'), JOIN = { gold: [1000, 250], glass: [
 const V66 = !process.argv.includes('no66'), SUNDAY = [120, 80, 50, 50, 25, 25, 25, 25, 10], GUILD_LAU = 8;
 const NEW = !['old', 'v49', 'v52', 'v53'].includes(process.argv[2]), RF = i => NEW ? (i < 6 ? 1 : i < 12 ? .5 : .1) : 1;
 // v50: thirty worlds in six star systems (worlds.ts); a system past the first opens at a Keep level. `v49` runs the ten floors of before.
-const V49 = OLD || process.argv[2] === 'v49', NEED = [10, 20, 38, 89, 148, 212, 281, 352, 425, 497, ...(V49 ? [] : [563, 631, 672, 712, 752, 793, 834, 874, 914, 954, 996, 1038, 1080, 1122, 1170, 1216, 1262, 1310, 1357, 1418])];
+const V49 = OLD || process.argv[2] === 'v49', NEED = [10, 20, 38, 89, 148, 212, 281, 352, 425, 497, ...(V49 ? [] : [563, 646, 702, 757, 812, 868, 924, 979, 1034, 1089, 1146, 1203, 1260, 1317, 1380, 1441, 1502, 1565, 1627, 1703])];
 // v82 (far81.ts): the far side. It opens when the way past floor 30 is won; a star's anchor costs gold, its five worlds then stand open, each pays at room 10 and for its guardian.
-const DAYS = process.argv.includes('flow') ? 60 : 91; // `flow` speaks of the first sixty days, the others of a whole season
-const FAR = !process.argv.includes('nofar'), farAsk = n => Math.round(1430 + 9 * (n - 1) + .3 * (n - 1) ** 2), ANCHOR = [10000, 16000, 24000, 34000, 46000, 60000], FAR_GOLD = 1.2;
+const DAYS = 91; // a whole season
+const FAR = !process.argv.includes('nofar'), farAsk = n => Math.round(1715 + 9 * (n - 1) + .3 * (n - 1) ** 2), ANCHOR = [10000, 16000, 24000, 34000, 46000, 60000], FAR_GOLD = 1.2;
 const LAST = NEED.length, GATE = V49 ? {} : { 6: 3, 11: 5, 16: 7, 21: 8, 26: 9 }, payMul = d => 1 + .25 * (Math.min(d, 10) - 1) + .08 * Math.max(0, d - 10);
 // v51: the daily gold a guild can earn at the full rate grows past floor 10, tasks pay by guild level, a full Keep feeds its ember
 const CAP = d => V49 ? 2500 : 2500 + 250 * Math.max(0, d - 10);
@@ -42,12 +42,14 @@ const REFINE = OLD ? 0 : 4, B = ['keep', 'hall', 'furnace', 'gate', 'tower', 'sl
 const OPEN = { keep: 1, hall: 2, furnace: 1, gate: 1, tower: 2, sluice: 4, armory: 3, shrine: 3, workshop: 5, beacon: 5 };
 const bOre = l => l <= 1 ? null : l <= 3 ? [0, 3] : l <= 6 ? [1, 2] : l <= 9 ? [2, 2] : [3, 1];
 const FORGE_BASE = 26, FORGE_Q = 80; // tests/market94.test.mjs holds both against the real recipes
-const MARKET_CAP = d => 16 + 4 * d;
+const MARKET_CAP = d => 16 + 4 * d, BAND = [[10, 40], [41, 60], [61, 86], [87, 110]]; // v100: src/gearpower.ts
+const LEG = 87 + 23 * .75, LEG_FORGE = 6; // a Legendary piece of a usual strike; for Minisol from this level of the Forge on (recipes100.ts)
+const HEAT = { max: 10, pow: 4, glass: n => 40 + 10 * n, gold: n => 400 * n }; // tempering a Legendary piece: src/temper100.ts
 function guild(runs, visits, seed, habit = 0) {
   let s = seed; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, pick = n => Math.floor(rnd() * n);
   const g = { gold: 250, dust: 40, keys: 0, lvl: 1, xp: 0, bld: { keep: 1 }, mats: Array.from({ length: 8 }, () => [0, 0, 0, 0]), depth: 1, ms: new Set(), heroes: V62 ? [{ r: 0, base: 11, l: 1, own: 1 }] : [{ r: 0, base: 11, l: 1 }, { r: 0, base: 11, l: 1 }], gear: 0, plus: 0, rel: 0, calls: 0, burnt: 0, post: {}, ex: EXTRA[runs] ?? EXTRA[12] }, log = {}, wait = {};
   const F={in:{},out:{}}, day_={d:1}; for(const k of ['gold','dust','keys']){let v=g[k]; Object.defineProperty(g,k,{get:()=>v,set:n=>{const x=n-v; const b=x>0?F.in:F.out; ((b[k]??=[])[day_.d]=(b[k][day_.d]??0)+Math.abs(x)); v=n;},enumerable:true});}
-  const oreAll=()=>g.mats.reduce((a,m)=>a+m[0]+m[1]+m[2]+m[3],0), O=[]; const mark = (k, d) => { log[k] ??= d; }, flames = h => FLAME_AT.filter(n => (h.fire ?? 0) >= n).length, pow = h => h.base + TIER_POW[h.r] + GROW[h.r] * (h.l - 1) + (V53 ? FLAME_POW.slice(0, flames(h)).reduce((a, b) => a + b, 0) : 0), best = () => g.heroes.reduce((a, b) => pow(b) > pow(a) ? b : a), P = (h = best()) => pow(h) + (V62 ? 2 * (h.men ?? 0) : 0) + g.gear + (g.mkUp ?? 0) + g.plus + g.rel, five = () => [...g.heroes].sort((a, b) => pow(b) - pow(a)).slice(0, V62 ? SEATS.filter(l => (g.bld.keep ?? 1) >= l).length : 5);
+  const oreAll=()=>g.mats.reduce((a,m)=>a+m[0]+m[1]+m[2]+m[3],0), O=[]; const mark = (k, d) => { log[k] ??= d; }, flames = h => FLAME_AT.filter(n => (h.fire ?? 0) >= n).length, pow = h => h.base + TIER_POW[h.r] + GROW[h.r] * (h.l - 1) + (V53 ? FLAME_POW.slice(0, flames(h)).reduce((a, b) => a + b, 0) : 0), best = () => g.heroes.reduce((a, b) => pow(b) > pow(a) ? b : a), P = (h = best()) => pow(h) + (V62 ? 2 * (h.men ?? 0) : 0) + g.gear + (g.mkUp ?? 0) + (g.heatP ?? 0) + g.plus + g.rel, five = () => [...g.heroes].sort((a, b) => pow(b) - pow(a)).slice(0, V62 ? SEATS.filter(l => (g.bld.keep ?? 1) >= l).length : 5);
   const shards = n => { for (; n > 0; n -= 1) { const one = Math.min(1, n); if (g.week >= WEEK_SHARDS || (g.keys >= 2 && g.sh >= 9)) { g.dust += OVER_DUST * one; g.over = (g.over ?? 0) + one; continue; } g.week += one; g.sh += one; g.shAll = (g.shAll ?? 0) + one; if (g.sh >= 10 && g.keys < 2) { g.sh -= 10; g.keys++; } } };
   g.sh = 0; g.week = 0;
   const ore = b => { const x = rnd(); g.mats[pick(8)][x < .74 - b * 4 ? 0 : x < .96 - b ? 1 : x < .997 - b / 10 ? 2 : 3]++; };
@@ -57,10 +59,11 @@ function guild(runs, visits, seed, habit = 0) {
   // v94: what the Forge really makes, one piece a day for the weakest of the leader's four places: three ore of one rarity, a strike of about 80, a base of 26.
   // The old number (g.gear, 47 for all four places together) is far below that; `oldgear` keeps it.
   const forge = () => { if (process.argv.includes('oldgear') || !bl('furnace')) return; const m = g.mk ??= [0, 0, 0, 0], i = m.indexOf(Math.min(...m)), sum = r => g.mats.reduce((a, x) => a + x[r], 0);
-    for (let r = 2; r >= 0; r--) { const p = Math.round(FORGE_BASE * (1 + .6 * r) * (.5 + FORGE_Q / 100)); if (p <= m[i] || sum(r) < 3) continue; for (let n = 3; n--;) g.mats[g.mats.findIndex(x => x[r] > 0)][r]--; m[i] = p; break; } };
+    for (let r = 2; r >= 0; r--) { const p = Math.round(BAND[r][0] + (BAND[r][1] - BAND[r][0]) * (.5 * (FORGE_BASE - 10) / 24 + FORGE_Q / 200)); if (p <= m[i] || sum(r) < 3) continue; for (let n = 3; n--;) g.mats[g.mats.findIndex(x => x[r] > 0)][r]--; m[i] = p; break; } };
   // v94 (shop94.ts): a buyer who misses nothing. Four pieces a day at half price, three more on the shelves at every visit, each a little above what
   // the leader wears there, up to MARKET_CAP. `nomarket` leaves it out. What it adds is counted above the gear of the Forge (g.gear, four places together).
-  const market = day => { if (process.argv.includes('nomarket')) return; const m = g.mk ??= [0, 0, 0, 0], top = g.depth >= 11 ? 2 : g.depth >= 3 ? 1 : 0, cap = MARKET_CAP(g.depth);
+  const legs = () => { const m = g.mk; for (let i = 0; i < (g.legs ?? 0); i++) m[i] = Math.max(m[i], LEG, Math.max(...m.slice(g.legs), 0) + 5); g.heatP = HEAT.pow * (g.heat ?? []).reduce((a, x) => a + x, 0); };
+  const market = day => { if (g.legs) legs(); if (process.argv.includes('nomarket')) return; const m = g.mk ??= [0, 0, 0, 0], top = g.depth >= 11 ? 2 : g.depth >= 3 ? 1 : 0, cap = MARKET_CAP(g.depth);
     const get = (i, up, k, share) => { const own = Math.max(m[i], g.gear / 4), want = Math.ceil(own * up) + 1, r = Math.min(top, want > 45 ? 2 : want > 24 ? 1 : 0), price = Math.max(2.1 * want * (1 + r), want * want * (1 + r) * .9 * k); if (want > cap || g.gold * share < price) return; g.gold -= price; g.mkGold = (g.mkGold ?? 0) + price; m[i] = want; };
     for (let i = 0; i < 4; i++) get(i, 1.04, .5, .5); for (let v = 0; v < Math.min(4, visits); v++) for (let i = 0; i < 3; i++) get(i, 1.03, 1, .3); g.mkUp = m.reduce((a, x) => a + Math.max(0, x - g.gear / 4), 0); };
   const spend = day => {
@@ -101,8 +104,9 @@ function guild(runs, visits, seed, habit = 0) {
     let m = 60 / 7 + .75 * Math.min(4, visits) + (wk7 && g.depth >= 3 ? sunday() : 0); for (; X.lv < g.lvl; X.lv++) m += 5 + Math.min(X.lv + 1, 25); for (; X.fl < g.depth; X.fl++) m += 20 + 10 + 5 * Math.min(X.fl, 10) + Math.max(0, X.fl - 10);
     m += (g.mini ?? 0) - (X.ex ?? 0); X.ex = g.mini ?? 0; X.mi += m; X.miIn += m;
     const pay = n => X.mi >= n && (X.mi -= n, X.miOut += n, true); road(day, pay);
-    for (const n of [1, 2, 3, 4]) if (flames(best()) >= n) mark('flame' + n, day); if ((best().fire ?? 0) >= FLAME_AT[4]) mark('ready', day); if (!X.crown && (best().fire ?? 0) >= FLAME_AT[4] && pay(300)) { X.crown = 1; mark('crown', day); } if (day % 2 === 0 && g.depth >= 4 && pay(60)) X.forged++; while (bl('hall') < 8 && X.steps < 25 && pay(35 + 5 * bl('hall'))) X.steps++;
-    X.en = Math.min(120, 20 * visits) + 20 / 7 + 1.25 * Math.min(4, visits); if (day === 7 || day === 30 || day === 60) X.log[day] = [X.lau, X.mi]; };
+    for (const n of [1, 2, 3, 4]) if (flames(best()) >= n) mark('flame' + n, day); if ((best().fire ?? 0) >= FLAME_AT[4]) mark('ready', day); if (!X.crown && (best().fire ?? 0) >= FLAME_AT[4] && pay(300)) { X.crown = 1; mark('crown', day); } if (day % 2 === 0 && (g.leg ?? 0) < 4 && bl('furnace') >= LEG_FORGE && pay(60)) { X.forged++; if (!process.argv.includes('noleg') && g.leg !== 4) { const m = g.mk ??= [0, 0, 0, 0]; g.leg = (g.leg ?? 0) + 1; g.legs = g.leg; if (g.leg === 1) mark('leg1', day); if (g.leg === 4) mark('leg4', day); } } while (bl('hall') < 8 && X.steps < 25 && pay(35 + 5 * bl('hall'))) X.steps++;
+    if (g.leg === 4) for (;;) { const t = g.heat ??= [0, 0, 0, 0], i = t.indexOf(Math.min(...t)), n = t[i] + 1; if (n > HEAT.max || g.gold * .5 < HEAT.gold(n) || have(i, 2) < 1 || !pay(HEAT.glass(n))) break; g.gold -= HEAT.gold(n); take(i, 2, 1); t[i] = n; X.heat = (X.heat ?? 0) + 1; X.heatG = (X.heatG ?? 0) + HEAT.gold(n); }
+    X.en = Math.min(120, 20 * visits) + 20 / 7 + 1.25 * Math.min(4, visits); if ([7, 30, 60, 90].includes(day)) X.log[day] = [X.lau, X.mi]; };
   mark('tier' + best().r, 0); const at = {};
   for (let day = 1; day <= DAYS; day++) { if(day>1)(F.pile??=[])[day-1]=[g.gold,g.dust,g.keys,oreAll()]; day_.d=day; let gold = 0, rooms = 0; if (V53) best().days = (best().days ?? 0) + 1;
     const visit = Math.max(1, Math.round(runs / visits));
@@ -142,9 +146,9 @@ for (const [name, r, v] of [['casual', 5, 2], ['regular', 12, 4], ['keen', 24, 8
 function flow() {
 const md=a=>a.sort((x,y)=>x-y)[Math.floor(a.length/2)], R=Math.round;
 for (const [name,r,v] of [['casual',5,2],['daily',12,4],['keen',24,8]]) { const all=Array.from({length:60},(_,i)=>guild(r,v,101+i*977,1));
- const L=k=>md(all.map(a=>a.log[k]??99)); console.log(`${name} ${r} runs | keep5 d${L('keep5')} keep10 d${L('keep10')} floor10 d${L('floor10')} floor20 d${L('floor21')} floor30 d${L('floor30')} Rare d${L('tier2')} Legendary d${L('tier4')} drawn ${md(all.map(a=>a.own))} embers ${md(all.map(a=>a.em))} exchanged ${md(all.map(a=>a.mini))} talents ${md(all.map(a=>a.T.reduce((x,y)=>x+y,0)))}${V62?` barracks levels ${md(all.map(a=>a.men))} shards ${R(md(all.map(a=>a.shAll)))} over the cap ${R(md(all.map(a=>a.over)))} dust for rest ${R(md(all.map(a=>a.rest)))}`:''}`); const win=[[1,1],[5,9],[26,34],[52,60]];
+ const L=k=>md(all.map(a=>a.log[k]??99)); console.log(`${name} ${r} runs | keep5 d${L('keep5')} keep10 d${L('keep10')} floor10 d${L('floor10')} floor20 d${L('floor21')} floor30 d${L('floor30')} Rare d${L('tier2')} Legendary d${L('tier4')} drawn ${md(all.map(a=>a.own))} embers ${md(all.map(a=>a.em))} exchanged ${md(all.map(a=>a.mini))} talents ${md(all.map(a=>a.T.reduce((x,y)=>x+y,0)))}${V62?` barracks levels ${md(all.map(a=>a.men))} shards ${R(md(all.map(a=>a.shAll)))} over the cap ${R(md(all.map(a=>a.over)))} dust for rest ${R(md(all.map(a=>a.rest)))}`:''}`); const win=[[5,9],[26,30],[56,60],[84,88]];
  for(const [a,b] of win){ const av=(o,k,x)=>{let t=0;for(let d=a;d<=b;d++)t+=x.F[o][k]?.[d]??0;return t/(b-a+1)};
   const m=(o,k)=>md(all.map(x=>av(o,k,x))); const p=j=>md(all.map(x=>x.F.pile[b][j]));
   console.log(` day ${a}-${b}: gold +${R(m('in','gold'))} -${R(m('out','gold'))} hold ${R(p(0))} | dust +${R(m('in','dust'))} -${R(m('out','dust'))} hold ${R(p(1))} | keys +${m('in','keys').toFixed(1)} -${m('out','keys').toFixed(1)} hold ${p(2).toFixed(1)} | ore hold ${R(p(3))}`);}
- if (V62) { const q = f => R(md(all.map(a => f(a.X)))); console.log(` energy a day: comes back ${q(x => x.en)}, runs ask ${5 * r} | Laurels in 60 days +${q(x => x.lauIn)}, hold on day 7/30/60 ${[7, 30, 60].map(d => q(x => x.log[d][0])).join('/')}, seals ${q(x => x.seals)} of 50 | Minisol +${q(x => x.miIn)} -${q(x => x.miOut)}, hold ${[7, 30, 60].map(d => q(x => x.log[d][1])).join('/')}, legendary forgings ${q(x => x.forged)}${V65 ? `, lands joined ${R(md(all.map(a => a.lands)))}` : ''}`); } }
+ if (V62) { const q = f => R(md(all.map(a => f(a.X)))); console.log(` energy a day: comes back ${q(x => x.en)}, runs ask ${5 * r} | Laurels in the season +${q(x => x.lauIn)}, hold on day 7/30/60/90 ${[7, 30, 60, 90].map(d => q(x => x.log[d]?.[0] ?? 0)).join('/')}, seals ${q(x => x.seals)} of 50 | Minisol +${q(x => x.miIn)} -${q(x => x.miOut)}, hold ${[7, 30, 60, 90].map(d => q(x => x.log[d]?.[1] ?? 0)).join('/')}, legendary forgings ${q(x => x.forged)}, tempered ${q(x => x.heat ?? 0)} times for ${q(x => x.heatG ?? 0)} gold${V65 ? `, lands joined ${R(md(all.map(a => a.lands)))}` : ''}`); } }
 }

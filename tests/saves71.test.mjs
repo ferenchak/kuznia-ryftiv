@@ -75,3 +75,12 @@ test('the numbers are those of the page', () => {
   assert.match(src('data.ts'), /KEEP_GOLD\[l\] \?\? 100 \* l \* l : 40 \* l \* l/); assert.match(src('data.ts'), /\(id === 'keep' \? \(l > 5 \? 60 : 20\) : 10\) \* l/); assert.match(src('upgrades.ts'), /gold: 30 \* next \* next, dust: 5 \* next/); assert.match(src('upgrades.ts'), /gold: 100 \* next \* next, dust: 40 \* next \* next/); assert.match(src('five59.ts'), /gold: 40 \* next \* next, dust: 20 \* next \+ 8 \* next \* next/); assert.match(src('econ55.ts'), /Math\.round\(50 \* 1\.1 \*\* n\) \* 100/);
 });
 test('broken saves are counted without falling over', () => { for (const s of [null, {}, [], { heroes: 'x', items: 3, relics: [], bld: 5 }, { heroes: [null, 5, { hid: 3, gear: 'x', up: 7, fire: 'z' }], gold: NaN, ember: 1e9, talents: { a: 1e9 } }, JSON.parse('{"__proto__":{"gold":5},"heroes":[{"hid":"__proto__","base":1e9}]}')]) { const w = W.worthOf(s); assert.ok(Number.isFinite(w.gold) && Number.isFinite(w.dust)); W.briefOf(s); W.bestPowers(s); } });
+test('v100: keys, Minisol and Laurels grow no faster than time allows, and a copy from before counts from now', () => {
+  const save = { gold: 0, dust: 0, heroes: [{ crown: 1 }], items: [{ heat: 2 }], bkeys: 1, called: 3, hchest: 1, shards: { n: 4 }, glass: 10, laurels: 7 }, w = W.worthOf(save); assert.equal(w.keys, 54); assert.equal(w.glass, 10 + 300 + 110); assert.equal(w.laurels, 7); assert.equal(w.gold, 1200);
+  let r = W.judge({ t: 0, worth: { gold: 0, dust: 0 }, left: { gold: 1e6, dust: 1e5 } }, DAY, w); assert.ok(r.ok); assert.equal(r.seen.worth.keys, 54);
+  assert.ok(W.judge(r.seen, 8 * DAY, { ...w, keys: w.keys + 20 }).ok); assert.equal(W.judge(r.seen, 2 * DAY, { ...w, keys: w.keys + 500 }).ok, false); assert.equal(W.judge(r.seen, 2 * DAY, { ...w, glass: 1e6 }).ok, false);
+});
+test('v100: a first day with gifts and four bought chests is honest, a hundred keys at once are not', () => {
+  const at = keys => ({ gold: 0, dust: 0, keys }); let r = W.judge(null, 0, at(0)); r = W.judge(r.seen, 36e5, at(110)); assert.ok(r.ok);
+  assert.equal(W.judge(r.seen, 2 * 36e5, at(1110)).ok, false);
+});

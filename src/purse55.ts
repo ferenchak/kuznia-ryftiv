@@ -16,13 +16,14 @@ import { musterOpen, musterSheet } from './muster';
 import { faceImg } from './avatars';
 import { TIER_COLOR } from './data';
 import { crownWaits } from './flames';
+import { LEGEND_AT } from './recipes100';
 import { sfx } from './sound';
 import { track } from './analytics';
 import type { BId } from './data';
 
 export type Res = 'energy' | 'gold' | 'dust' | 'ore' | 'key' | 'laurels' | 'minisol';
 export interface PurseDeps {
-  go(tab: string): void; /** the Temple with the Hero chest on the altar */ temple(): void; open(tab: never): boolean; has(tab: string): boolean; run(): void; clan(): void; raids(): void; build(id: BId): void; pyre(): void; talents(): void; steps(): void; gear(): void;
+  go(tab: string): void; /** the Temple with the Hero chest on the altar */ temple(): void; open(tab: never): boolean; has(tab: string): boolean; run(): void; clan(): void; raids(): void; build(id: BId): void; pyre(): void; talents(): void; steps(): void; gear(): void; /** there is a Legendary piece that can still be tempered */ hot(): boolean; temper(): void;
   energy(): void; packs(): void; gifts(): void; tasks(): void; wells(): number; /** a building that can use something now */ next(): BId;
   /** the player has met this: raids, town, tasks, gift */ met(k: string): boolean; /** the building to raise now */ build1(): { id: BId; name: string; level: number } | undefined; /** the leader, when a level can be paid */ train(): string | undefined; call(): boolean;
 }
@@ -61,7 +62,12 @@ export function bindPurse(app: ParentNode) {
   app.querySelectorAll<HTMLButtonElement>('.res .rz').forEach(c => c.onclick = () => openPurse((c.dataset.info ?? 'energy') as Res));
 }
 
-interface Way { a: string; b: string; go?: string; run?: () => void }
+interface Way { a: string; b: string; /** its picture */ i?: string; go?: string; run?: () => void }
+/** v100: every source and every use has the picture of its place, the same one as in the dock and the town, so the list reads without its words. */
+const PIC: Record<string, string> = { 'Runs in the Rift': 'v44/dock-rift', 'A run': 'v44/dock-rift', 'New floors': 'v44/dock-rift', 'Base levels': 'v44/dock-town', Raids: 'v44/r-map', 'Daily tasks': 'v44/ri-tasks', 'The arena shop': 'v55/dock-arena', 'Arena fights': 'v55/dock-arena', 'The clan': 'v44/s-guild',
+  'Survival and the Deep run': 'v44/ri-deep', 'The Muster': 'v44/dock-heroes', Gifts: 'v44/gift', 'Gifts and the guild season': 'v44/gift', 'The Market': 'v44/dock-shop', 'Blades for hire': 'v44/dock-shop', 'The Hero chest': 'v44/dock-temple', 'Shards above 12 a week': 'v44/r-dust', 'New gear': 'v44/dock-forge', 'A Legendary piece': 'v44/dock-forge', 'Better gear': 'v44/r-hammer', Tempering: 'v44/r-hammer',
+  Buildings: 'v44/dock-town', 'Finishing a building now': 'v44/dock-town', 'Hero levels': 'v44/dock-heroes', 'Hero levels and rarity': 'v44/dock-heroes', 'The barracks': 'v44/r-shield', 'Trade gold': 'v44/r-gold', Minisol: 'v44/r-minisol', 'Base talents': 'v44/r-book', 'The Ore Sluice': 'v44/r-ore', 'Rift Taps': 'v44/r-dust', Refill: 'v44/r-dust', Time: 'v44/r-energy',
+  'Rest for a tired Marshal': 'v44/r-heal', 'Attack, health and more': 'v44/r-heart', 'Training past the Hall': 'v44/r-heart', 'The fifth flame': 'v55/crown', 'The Keep\'s ember': 'v44/r-energy', 'Stoking the works': 'v44/r-hammer' };
 const upTo = (x: (Way | false)[]) => x.filter((w): w is Way => !!w);
 function from(r: Res): Way[] {
   const run: Way = { a: 'Runs in the Rift', b: r === 'ore' ? 'Elites, guardians and hidden rooms drop it' : 'Every room you clear', go: 'Go', run: D.run }, raid = D.met('raids') && { a: 'Raids', b: 'Your heroes go alone', go: 'Send', run: D.raids };
@@ -81,15 +87,16 @@ function into(r: Res): Way[] {
   const home = D.met('town'), squad = isOpen('squad'), keep = S.bld?.keep ?? 0;
   const talents = home && squad && (S.bld?.keep ?? 1) >= 2 && { a: 'Base talents', b: 'Better runs, faster works, cheaper calls', go: 'Learn', run: D.talents }, build = home && { a: 'Buildings', b: 'Each level opens something new', go: 'Build', run: () => D.build(D.next()) };
   const ember = keep >= EMBER_AT && { a: 'The Keep\'s ember', b: 'Burn it here, and every hero grows by 1 power', go: 'Feed', run: () => D.build('keep') };
+  const hot = D.hot(), temper = hot && { a: 'Tempering', b: r === 'ore' ? '1 Mythic ore each time, for a Legendary piece' : 'A Legendary piece gains 4 power each time, up to ten times', go: 'See', run: () => D.temper() };
   const men = squad && { a: 'The barracks', b: r === 'ore' ? 'Soldiers of your Marshals, from their second level' : 'Soldiers for each of your Marshals', go: 'See', run: () => D.go('squad') };
   switch (r) {
     case 'energy': return [{ a: 'A run', b: `${RUN_COST} energy each time`, go: 'Go', run: D.run }];
-    case 'gold': return upTo([build, squad && { a: 'Hero levels', b: 'More power for good', go: 'Train', run: () => D.go('squad') }, talents, isOpen('market') && { a: 'Blades for hire', b: 'Extra hands for a day', go: 'Hire', run: () => D.go('market') }, exOpen() && { a: 'Minisol', b: 'Trade a little gold each day', go: 'Trade', run: exchangeSheet }, ember]);
+    case 'gold': return upTo([build, squad && { a: 'Hero levels', b: 'More power for good', go: 'Train', run: () => D.go('squad') }, talents, isOpen('market') && { a: 'Blades for hire', b: 'Extra hands for a day', go: 'Hire', run: () => D.go('market') }, exOpen() && { a: 'Minisol', b: 'Trade a little gold each day', go: 'Trade', run: exchangeSheet }, temper, ember]);
     case 'dust': return upTo([squad && restsLeft() > 0 && { a: 'Rest for a tired Marshal', b: `${restCost()} dust, and the next two runs pay in full`, go: 'See', run: () => D.go('squad') }, men, squad && { a: 'Hero levels and rarity', b: 'More power for good', go: 'Train', run: () => D.go('squad') }, squad && { a: 'Attack, health and more', b: 'Ten steps each', go: 'Train', run: D.steps }, talents, build, ember]);
-    case 'ore': return upTo([men, isOpen('forge') && { a: 'New gear', b: 'Two to four ore a piece', go: 'Forge', run: () => D.go('forge') }, squad && S.items.length > 0 && { a: 'Better gear', b: 'Up to +10 on every piece', go: 'Improve', run: D.gear }, home && !!S.builds?.length && { a: 'Stoking the works', b: stokesLeft() ? `Burn ore and a building is done 30 minutes sooner, ${stokesLeft()} left today` : 'Done for today', go: S.builds?.length ? 'Stoke' : undefined, run: () => D.build(D.next()) }, (S.bld?.keep ?? 1) >= 2 && build, ember]);
+    case 'ore': return upTo([men, isOpen('forge') && { a: 'New gear', b: 'From two ore a piece', go: 'Forge', run: () => D.go('forge') }, squad && S.items.length > 0 && { a: 'Better gear', b: 'Up to +10 on every piece', go: 'Improve', run: D.gear }, temper, home && !!S.builds?.length && { a: 'Stoking the works', b: stokesLeft() ? `Burn ore and a building is done 30 minutes sooner, ${stokesLeft()} left today` : 'Done for today', go: S.builds?.length ? 'Stoke' : undefined, run: () => D.build(D.next()) }, (S.bld?.keep ?? 1) >= 2 && build, ember]);
     case 'key': return upTo([{ a: 'The Hero chest', b: 'One key, one hero', go: 'Go', run: () => D.temple() }, { a: 'Shards above 12 a week', b: `Each one becomes ${SHARD_DUST} dust` }]);
     case 'laurels': return [{ a: 'The arena shop', b: 'Key shards, gear chests, seals and looks', go: 'Go', run: () => D.go('arena') }];
-    default: return upTo([squad && { a: 'The fifth flame', b: '300, once for a hero', go: 'Pyre', run: D.pyre }, isOpen('forge') && { a: 'A Legendary piece', b: '60, with Mythic ore and a good strike', go: 'Forge', run: () => D.go('forge') }, home && { a: 'Finishing a building now', b: '1 for every ten minutes', go: 'Build', run: () => D.build(D.next()) }, squad && { a: 'Training past the Hall', b: 'And the ore a gear upgrade lacks', go: 'Train', run: D.steps }]);
+    default: return upTo([squad && { a: 'The fifth flame', b: '300, once for a hero', go: 'Pyre', run: D.pyre }, temper, isOpen('forge') && (S.bld?.furnace ?? 0) >= LEGEND_AT && { a: 'A Legendary piece', b: '60, with Mythic ore and a good strike', go: 'Forge', run: () => D.go('forge') }, home && { a: 'Finishing a building now', b: '1 for every ten minutes', go: 'Build', run: () => D.build(D.next()) }, squad && { a: 'Training past the Hall', b: 'And the ore a gear upgrade lacks', go: 'Train', run: D.steps }]);
   }
 }
 /** The one sensible thing to do now with it: a sentence, and a button when there is something to press. */
@@ -114,7 +121,7 @@ function limit(r: Res) {
   if (r === 'key') return `<div class="pu-lim">${shardRow()}<p>${shardsText()}. ${weekText()}</p></div>`;
   return `<div class="pu-lim"><div class="pu-sq" aria-hidden="true">${five().map(h => `<span style="--tc:${TIER_COLOR[h.rarity]}">${faceImg(h)}${restMarks(h)}</span>`).join('')}</div><p>${squadLine()}</p>${D.met('raids') && (raidsToday() || raidPay() < 1) ? `<p class="pu-raid">${raidLine()}</p>` : ''}</div>`;
 }
-const list = (id: string, title: string, w: Way[]) => w.length ? `<section class="pu-${id}"><h3>${title}</h3><ul>${w.map((x, i) => `<li><span><b>${x.a}</b><small>${x.b}</small></span>${x.go ? `<button class="btn sm" data-pu="${id}${i}" aria-label="${x.a}. ${x.go}">${x.go}</button>` : ''}</li>`).join('')}</ul></section>` : '';
+const list = (id: string, title: string, w: Way[]) => w.length ? `<section class="pu-${id}"><h3>${title}</h3><ul>${w.map((x, i) => `<li>${PIC[x.a] ? `<img class="pu-ic" src="/img/${PIC[x.a]}.webp?v=1" alt="" loading="lazy">` : '<i class="pu-ic"></i>'}<span><b>${x.a}</b><small>${x.b}</small></span>${x.go ? `<button class="btn sm" data-pu="${id}${i}" aria-label="${x.a}. ${x.go}">${x.go}</button>` : ''}</li>`).join('')}</ul></section>` : '';
 
 export function openPurse(at: Res = 'gold') {
   let r = at; track('purse_opened', { resource: at });

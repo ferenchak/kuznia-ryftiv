@@ -9,9 +9,10 @@ export const NEED = [10, 20, 38, 89, 148, 212, 281, 352, 425, 497,
   // set with art-src/balance/sim.mjs. v95 (owner: longer and harder): the simulation had counted a leader's gear as 47 power, while four forged pieces give
   // about 240 more, so floors from 4 on ask for that too. v96 (owner: the floors should last two months, seasons carry the game on): from floor 11 up to 170 more.
   // By the simulation floor 30 falls about day 62 of the 91 with twelve runs a day, day 40 with twenty-four; five runs a day end the season on floor 26
-  563, 631, 672, 712, 752, 793, 834, 874, 914, 954, 996, 1038, 1080, 1122, 1170, 1216, 1262, 1310, 1357, 1418];
+  // v100: Legendary gear and its tempering bring about 250 more power by day 60, so floors 12 to 30 ask 15 more each time (floor 30 again about day 60).
+  563, 646, 702, 757, 812, 868, 924, 979, 1034, 1089, 1146, 1203, 1260, 1317, 1380, 1441, 1502, 1565, 1627, 1703];
 /** What v95 (gear, up to 240) and v96 (a longer way, up to 170) added to a floor's ask. Survival (rift.ts) has no power check, so its foes grow without it. */
-export const askRise = (d: number) => Math.round(Math.max(0, Math.min(1, (d - 3) / 9)) * 240) + Math.round(Math.max(0, Math.min(1, (d - 10) / 20)) * 170);
+export const askRise = (d: number) => Math.round(Math.max(0, Math.min(1, (d - 3) / 9)) * 240) + Math.round(Math.max(0, Math.min(1, (d - 10) / 20)) * 170) + 15 * Math.max(0, Math.min(19, d - 11));
 export const needPower = (d: number) => NEED[d - 1] ?? NEED[NEED.length - 1] + (d - NEED.length) * 45;
 /** What a room holds. Per decade of ten: a mini-guardian in rooms 10, 20, 30 and 40 (the floor guardian in the last
  *  room), the forge spirit in 9, 19, ..., the treasure cache in 6, 16, ..., elites in 5 and 8 of each decade. The warp

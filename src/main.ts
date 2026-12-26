@@ -60,6 +60,9 @@ import { musterMark, musterOpen, musterRun, musterSheet } from './muster';
 import { landGold, landPower } from './tales65';
 import { calling65, roadStep } from './lands65';
 import { addDeed, flamePower, flamesOf, titleOf } from './flames';
+import { inBand, madePower } from './gearpower';
+import { lack } from './lack100';
+import { HEAT_MAX } from './temper100';
 import { gearCheck, heroStats, itemPower, upgradesSheet } from './upgrades';
 import { spinReel } from './reel';
 import './chest27.css';
@@ -163,6 +166,9 @@ const taskGift = () => ({ key: 1, gold: 60 + 20 * level(), dust: 10 + 2 * level(
 // v69: a finished task pays a fifth of the gold and dust at once; the rest and the key shard still ask for all three. The day pays what it paid before.
 const taskPart = () => { const g = taskGift(); return { gold: Math.round(g.gold / 5), dust: Math.round(g.dust / 5) }; }, partReady = (t: Task) => { const d = rollDay(); return !d.paid && (d.done[t.k] ?? 0) >= t.n && !d.got?.includes(t.k); };
 const taskRest = () => { const g = taskGift(), p = rollDay().part; return { key: g.key, gold: Math.max(0, g.gold - (p?.gold ?? 0)), dust: Math.max(0, g.dust - (p?.dust ?? 0)) }; }; // what was really paid is taken off, so a base level gained between two parts loses nothing
+/** v100: the Legendary piece to temper next: worn ones first, and of those the least tempered. */
+const hotItem = () => S.items.filter(i => i.rarity === 3 && (i.heat ?? 0) < HEAT_MAX && !listed(i.id)).sort((a, b) => +worn(b.id) - +worn(a.id) || (a.heat ?? 0) - (b.heat ?? 0))[0];
+const taskLack = () => lack({ level: level(), keepEl: bDef('keep').el, have: oreHave });
 /** v70: once a day a task the player does not like is changed for another of its kind. */
 const swapFor = (t: Task) => { const d = rollDay(); return d.swap || d.paid || (d.done[t.k] ?? 0) >= t.n ? undefined : TASKS.find(x => x.kind === t.kind && x.k !== t.k && !d.tasks?.includes(x.k) && (d.done[x.k] ?? 0) < x.n && (!x.open || x.open())); };
 const doTask = (k: string, n = 1) => { if (n > 0) { const d = rollDay(); d.done[k] = (d.done[k] ?? 0) + n; } };
@@ -179,6 +185,8 @@ const dailyAllDone = () => dayTasks().every(t => (rollDay().done[t.k] ?? 0) >= t
 // v36 (owner): gear belongs to each hero. Four slots (weapon, armour, amulet, tool); a piece is worn by one hero at a time,
 // and a trade weapon only by its trade. Saves from v20-v35 had one set for the whole guild: it goes to the hero who leads.
 const SLOTS = ['weapon', 'armor', 'amulet', 'tool'] as const;
+// v100: a piece from before the bands keeps every point of its power: a strong one moves up a rarity, a weak one is raised to its rarity's floor
+for (const i of S.items) if (inBand(i) && i.cls) { i.name = ARSENAL[i.cls][i.rarity]; i.icon = armIcon(i.cls, i.rarity); }
 const wearerOf = (id: string) => S.heroes.find(h => h.gear && Object.values(h.gear).includes(id));
 const worn = (id: string) => !!wearerOf(id);
 const takeOff = (id: string) => { for (const h of S.heroes) for (const k in h.gear) if (h.gear[k] === id) delete h.gear[k]; };
@@ -1711,15 +1719,16 @@ function taskGo(k: string) {
 }
 function claimTasks() {
   const d = rollDay(); if (d.paid || !dailyAllDone()) return; d.paid = true; grow73('days');
-  const g = taskRest(), sh = giveShards(1).shards; S.gold += g.gold; S.dust = (S.dust ?? 0) + g.dust; track('daily_tasks_paid'); save(); sfx('good'); toast('All three tasks done', 'epic', { gains: [...(sh ? [{ icon: `<img src="${SHARD_PIC}" alt="" width="20" height="20">`, n: sh, name: 'Key shard' }] : []), ...gainsOf(g.gold, g.dust)] });
+  const g = taskRest(), x = taskLack(), sh = giveShards(1).shards; if (x.kind === 'ore') addMat(x.el, x.r, x.n); else g[x.kind] += x.n; S.gold += g.gold; S.dust = (S.dust ?? 0) + g.dust; track('daily_tasks_paid'); save(); sfx('good'); toast('All three tasks done', 'epic', { gains: [...(sh ? [{ icon: `<img src="${SHARD_PIC}" alt="" width="20" height="20">`, n: sh, name: 'Key shard' }] : []), ...gainsOf(g.gold, g.dust), ...(x.kind === 'ore' ? gainsOf(0, 0, 0, x.n, x.el) : [])] });
 }
 
 /** A task shows the picture of the place where it is done, the same one as in the dock. */
 const TASK_PIC: Record<string, string> = { rift: '/img/v44/dock-rift.webp?v=1', endless: '/img/v44/ri-today.webp?v=1', arena: '/img/v55/dock-arena.webp?v=1', forge: '/img/v44/dock-forge.webp?v=1', squad: '/img/v44/dock-heroes.webp?v=1', chests: '/img/v44/dock-temple.webp?v=1', raid: '/img/v44/r-map.webp?v=1' };
 function todayHTML() {
   const d = rollDay(), all = dailyAllDone(), g = taskRest(), part = taskPart(), list = [...dayTasks()].sort((a, b) => +partReady(b) - +partReady(a));
+  const x = d.paid ? null : taskLack();
   const n3 = list.filter(t => (d.done[t.k] ?? 0) >= t.n).length;
-  return `<div class="ec-body"><div class="tk-prize${all && !d.paid ? ' now' : ''}"><i class="gd-box big${d.paid ? ' done' : ''}" aria-hidden="true"></i><p><b>${d.paid ? 'Taken today' : all ? 'Yours to open' : `${n3} of 3 done`}</b><span class="tk-three" aria-hidden="true">${list.map((_, i) => `<i class="${i < n3 ? 'on' : ''}"></i>`).join('')}</span><span class="tk-win" role="img" aria-label="A key shard, ${g.gold} gold and ${g.dust} dust for all three."><span><img src="${SHARD_PIC}" alt="">1</span><span><i class="coin"></i>${g.gold}</span><span><i class="dust"></i>${g.dust}</span></span></p></div><ul class="ec-rows tk-list">${list.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
+  return `<div class="ec-body"><div class="tk-prize${all && !d.paid ? ' now' : ''}"><i class="gd-box big${d.paid ? ' done' : ''}" aria-hidden="true"></i><p><b>${d.paid ? 'Taken today' : all ? 'Yours to open' : `${n3} of 3 done`}</b><span class="tk-three" aria-hidden="true">${list.map((_, i) => `<i class="${i < n3 ? 'on' : ''}"></i>`).join('')}</span><span class="tk-win" role="img" aria-label="A key shard, ${g.gold} gold and ${g.dust} dust for all three."><span><img src="${SHARD_PIC}" alt="">1</span><span><i class="coin"></i>${g.gold}</span><span><i class="dust"></i>${g.dust}</span></span></p></div>${x ? `<p class="tk-lack"><span class="ec-chip${x.kind === 'ore' ? ' ore' : ''}">${x.kind === 'ore' ? matImg(x.el) : `<i class="${x.kind === 'gold' ? 'coin' : 'dust'}"></i>`}<b>+${x.n}</b></span> <span>${x.kind !== 'ore' ? 'On top, because you are short of it.' : x.why === 'keep' ? `${RARITY[x.r]} ${ELEMENTS[x.el].name} on top: your Keep needs it.` : `${RARITY[x.r]} ${ELEMENTS[x.el].name} on top: to temper your gear.`}</span></p>` : ''}<ul class="ec-rows tk-list">${list.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
       const did = n >= t.n, take = partReady(t); return `<li class="${did ? 'ok' : ''}${take ? ' due' : ''}">${did ? '<span class="tk-go">' : `<button class="tk-go" data-tk="${t.k}">`}<img class="tk-ic" src="${TASK_PIC[t.to] ?? TASK_PIC.rift}" alt=""><span class="ec-what"><b>${t.t}</b><span class="tk-bar" aria-hidden="true"><i style="width:${n / t.n * 100}%"></i></span></span><span class="tk-n">${n >= t.n ? svg('<path d="M5 12.5l4.5 4.5L19 7"/>', 18) : `${n}/${t.n}`}</span>${did ? '</span>' : `${svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`}${swapFor(t) ? `<button class="tk-swap" data-swap="${t.k}" aria-label="Swap this task: ${t.t}">${svg('<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>', 20)}</button>` : ''}${take ? `<button class="btn sm teal tk-take" data-take-task="${t.k}">Take${chips(part)}</button>` : ''}</li>`; }).join('')}</ul>
     ${d.paid ? '<p class="ec-line">Done for today. New tasks tomorrow.</p>' : all ? `<button class="btn primary big" id="dpay">Claim${chips(g)}</button>` : ''}</div>`;
 }
@@ -1733,7 +1742,7 @@ const lvlCost = (h: Hero) => { const n = (h.lvl ?? 1) + 1; return { gold: 20 * n
 // A 5% market fee leaves the economy for good, so gold keeps its worth.
 const MARKET_FEE = 0.05;
 const heroValue = (h: { rarity: number; base: number; lvl?: number }) => { let lv = 0; for (let n = 2; n <= (h.lvl ?? 1); n++) lv += 10 * n; return TIER_VALUE[h.rarity] + h.base * 2 + lv; }; // v51: half of the gold spent on levels
-const itemValue = (i: Item) => Math.round(i.power * (1 + i.rarity) * 2);
+const itemValue = (i: Item) => Math.round(i.power * (1 + i.rarity) * 2) + 100 * (i.heat ?? 0) * ((i.heat ?? 0) + 1); // v100: with half of the gold spent on tempering
 function seeded(seed: string) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 2 ** 32; }; }
 // When a fair listing finds a buyer: a fair price sells in about half a minute, a greedy one takes longer or never sells.
 // 0 means nobody will buy at this price (kept as 0, not Infinity, so it survives JSON).
@@ -1801,7 +1810,7 @@ function tick() {
 }
 
 // ---------- forge ----------
-const forgeCtx = (): ForgeCtx => ({ mats: S.mats, knows: k => !!S.found[k] || S.scrolls.includes(k) || (!S.items.length && RECIPES[0].key === k), hearts: S.hearts, glass: glassBalance(), glassCost: LEGEND_GLASS, empty: !Object.values(S.mats).some(n => n > 0), first: !S.items.length && !Object.keys(S.found).length, matImg, itemImg, art: bindArt, img, sfx, buzz, toRift: () => go('rift'), smelt,
+const forgeCtx = (): ForgeCtx => ({ mats: S.mats, knows: k => !!S.found[k] || S.scrolls.includes(k) || (!S.items.length && RECIPES[0].key === k), hearts: S.hearts, glass: glassBalance(), glassCost: LEGEND_GLASS, level: bl('furnace'), empty: !Object.values(S.mats).some(n => n > 0), first: !S.items.length && !Object.keys(S.found).length, matImg, itemImg, art: bindArt, img, sfx, buzz, toRift: () => go('rift'), smelt,
   forged: S.items.length ? `<details class="fg-made"><summary>Forged so far <b>${S.items.length}</b></summary><div class="items">${S.items.slice().reverse().slice(0, 30).map(itemTile).join('')}</div></details>` : '' });
 const forgeView = () => forgeHtml(forgeCtx());
 
@@ -1827,7 +1836,7 @@ async function smeltInner() {
     if (quality >= 80 && Math.max(...rars) >= 2) { if (S.hearts > 0) S.hearts--; else spendGlass(LEGEND_GLASS, 'legendary_forge'); rarity = 3; serial = ++S.legendSerial; }
     else toast(S.hearts > 0 ? 'The Heart rejected the metal: it needs a strike of 80 and one Mythic ore. The Heart is kept.' : 'It did not turn Legendary: it needs a strike of 80 and one Mythic ore. Your Minisol is kept.', 'warn');
   }
-  const power = Math.round(rec.base * (1 + rarity * 0.6) * (0.5 + quality / 100));
+  const power = madePower(rec.base, rarity, quality);
   const uniq = [...new Set(els)];
   const props = uniq.map(e => `${ELEMENTS[e].prop} +${Math.round(power / uniq.length / 2) + rarity}`);
   const first = !S.found[rec.key];
@@ -1838,7 +1847,7 @@ async function smeltInner() {
   heart.on = false; save(); render();
   // v47: the button puts the piece on the hero right here when it makes them stronger; else it only shows the way
   const it = S.items.find(i => i.id === made)!, who = gearHero(), cur = who && wornIn(who, rec.slot), up = who && canWear(it, who) ? itemPower(it) - (cur ? itemPower(cur) : 0) : 0;
-  const m = modal(forgedHtml({ equip: up > 0 ? { label: `Equip on ${who.name.split(',')[0]}`, gain: up } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power, props, best, first, head: serial ? `Legendary number ${serial}` : first ? 'New recipe discovered' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
+  const m = modal(forgedHtml({ equip: up > 0 ? { label: `Equip on ${who.name.split(',')[0]}`, gain: up } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power: it.power, props, best, first, head: serial ? `Legendary number ${serial}` : first ? 'New recipe discovered' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
   playForged(m, () => { sfx(serial || first ? 'epic' : 'good'); buzz(serial || first ? [30, 40, 60] : 25); if (serial || first) fx.then(f => f.burst(m.querySelector('.fgr-art') as HTMLElement, serial ? 0xffd166 : 0x4fd6c8)).catch(() => {}); });
   m.querySelector('#ok')!.addEventListener('click', () => {
     closeModal(m); if (up <= 0) { go('squad'); return; }
@@ -1908,13 +1917,13 @@ const ITEM_W = [60, 30, 9, 1]; // gear chest: Common, Rare, Mythic, Legendary pi
 /** Two weapons in three are made for a trade, and most of those for a trade you have a hero of. */
 function rollArm(r: Rarity, trade?: HeroClass): Item {
   const own = [...new Set(S.heroes.map(h => h.cls))], cls: HeroClass = trade ?? (own.length && rnd() < 0.8 ? pick(own) : pick(ARMS_CLS)), quality = 50 + Math.floor(rnd() * 46);
-  const power = Math.round(ARM_BASE * (1 + r * 0.6) * (0.5 + quality / 100));
+  const power = madePower(ARM_BASE, r, quality);
   return { id: uidGen(), name: ARSENAL[cls][r], slot: 'weapon', rarity: r, quality, power, props: [], by: 'Temple of Keys', icon: armIcon(cls, r), cls };
 }
 function rollItem(r: Rarity): Item {
   if (rnd() < 0.5) return rollArm(r);
   const rec = pick(RECIPES.filter(x => x.slot === 'weapon' || x.slot === 'armor')), quality = 50 + Math.floor(rnd() * 46);
-  const power = Math.round(rec.base * (1 + r * 0.6) * (0.5 + quality / 100)), els = [...new Set(rec.key.split('+'))] as El[];
+  const power = madePower(rec.base, r, quality), els = [...new Set(rec.key.split('+'))] as El[];
   const props = els.map(e => `${ELEMENTS[e].prop} +${Math.round(power / els.length / 2) + r}`);
   return { id: uidGen(), name: rec.name, slot: rec.slot, rarity: r, quality, power, props, by: 'Temple of Keys', serial: r === 3 ? ++S.legendSerial : undefined, icon: rec.icon };
 }
@@ -2280,7 +2289,7 @@ templeInit({ open: k => { void openChest(k); }, keep: () => buildingSheet('keep'
 purseInit({ temple: () => { lookAt('hero'); go('chests'); }, met: k => k === 'raids' ? bl('gate') > 0 && placeOpen('gate') : k === 'town' ? !S.flags.staged || (S.hold?.runs ?? 0) >= 1 : !S.flags.staged || !!S.flags[`s-${k}`],
   build1: () => { const id = (S.builds?.length ? [] : ['keep', ...(['hall', 'furnace', 'tower', 'gate', 'sluice', ...landIds()] as BId[])] as BId[]).find(x => upgradeGate(x).ok); return id && { id, name: bDef(id).name, level: bl(id) + 1 }; }, train: () => { const h = leadHero(); if (!h || !isOpen('squad') || (h.lvl ?? 1) >= lvlCap()) return undefined; const c = lvlCost(h); return S.gold >= c.gold && (S.dust ?? 0) >= c.dust ? shortName(h.name) : undefined; }, call: () => canOpenKind('hero'),
   go: t => go(t as Tab), open: isOpen, has: t => t in TAB_NAME, run: () => { holdState().mode = 'delve'; go('rift'); }, raids: gateTap, build: id => { go('home'); setTimeout(() => buildingSheet(id), 300); },
-  pyre: () => openPyre(), talents: () => upgradesSheet('talents'), steps: () => upgradesSheet('heroes'), gear: () => upgradesSheet('gear'), clan: toClan, energy: () => energySheet(), packs: () => premiumSheet(), gifts: () => giftSheet(), tasks: () => tasksSheet(), wells: () => (S.taps ?? []).length, next: () => (S.builds ?? [])[0]?.id ?? (['keep', 'hall', 'furnace', 'tower', 'gate', 'sluice', ...landIds()] as BId[]).find(id => upgradeGate(id).ok) ?? 'keep' });
+  pyre: () => openPyre(), talents: () => upgradesSheet('talents'), steps: () => upgradesSheet('heroes'), gear: () => upgradesSheet('gear'), hot: () => !!hotItem(), temper: () => { const i = hotItem(); if (i) void import('./inventory').then(m => m.openItem(i.id)); }, clan: toClan, energy: () => energySheet(), packs: () => premiumSheet(), gifts: () => giftSheet(), tasks: () => tasksSheet(), wells: () => (S.taps ?? []).length, next: () => (S.builds ?? [])[0]?.id ?? (['keep', 'hall', 'furnace', 'tower', 'gate', 'sluice', ...landIds()] as BId[]).find(id => upgradeGate(id).ok) ?? 'keep' });
 setTimeout(sayMoved, 2500);
 setCtx({
   S: () => S, save, render, toast, modal, closeModal, img, bindArt, matImg, heroArt: h => heroArt(h as Hero), itemArt: icon => `item-${icon}-sm`,

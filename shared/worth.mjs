@@ -20,7 +20,7 @@ function relics(s) {
   for (let i = 0; i < 100; i++) { const lv = has(i) ? int(own[i][1], 5) : 0; if (lv) p += Math.round(RELIC_POW[relicRarity(i)] * (1 + 0.5 * (lv - 1))); }
   for (const [set, v] of Object.entries(SET_POW)) if ([0, 1, 2, 3, 4].every(j => has(set * 5 + j))) p += v; return p;
 }
-const itemPower = it => { const p = int(it.power, MAX.item), n = int(it.plus, 10); return p + Math.max(n, Math.round(p * 0.08 * n)); };
+const itemPower = it => { const p = int(it.power, MAX.item), n = int(it.plus, 10); return p + Math.max(n, Math.round(p * 0.08 * n)) + 4 * int(it.heat, 10); };
 const guard = (h, now) => Math.min(10, int(h.guard, 10) + (Number(h.drill?.ends) <= now ? 1 : 0));
 
 /** Power of every hero of a save, by the same sum as on the page, each part held to what the game can give. */
@@ -43,7 +43,8 @@ export function bestPowers(save, holds = () => true, now) {
 
 export const levelDust = n => 5 * n + Math.round(1.5 * Math.max(0, n - 10) ** 2);
 export const emberGold = n => Math.round(50 * 1.1 ** n) * 100;
-/** Gold and dust a save holds or has turned into levels, steps, soldiers, buildings, talents and embers. */
+/** Gold and dust a save holds or has turned into levels, steps, soldiers, buildings, talents and embers. v100: and what is rare: keys (counted in shards, with
+ *  every Hero chest held or opened), Minisol (with what went into tempered gear and fifth flames) and the Laurels at hand. */
 export function worthOf(save) {
   const s = obj(save); let gold = Math.max(0, Number(s.gold) || 0), dust = Math.max(0, Number(s.dust) || 0); const add = (n, g, d) => { gold += sum(n, g); dust += sum(n, d); };
   for (const h of list(s.heroes, MAX.heroes)) {
@@ -53,13 +54,16 @@ export function worthOf(save) {
   for (const [id, l] of Object.entries(obj(s.bld))) add(int(l, 50), n => (id === 'keep' ? KEEP_GOLD[n] ?? 100 * n * n : 40 * n * n), n => (id === 'keep' ? (n > 5 ? 60 : 20) : 10) * n);
   for (const l of Object.values(obj(s.talents))) add(int(l, 50), n => 100 * n * n, n => 40 * n * n);
   const e = int(s.ember, 400); for (let n = 0; n < e; n++) { gold += emberGold(n); dust += Math.round(emberGold(n) / 130) * 10; }
-  for (const i of list(s.items, MAX.items)) dust += sum(int(i.plus, 50), n => 6 + 6 * n);
-  return { gold: Math.round(Math.min(1e15, gold)), dust: Math.round(Math.min(1e15, dust)) };
+  for (const i of list(s.items, MAX.items)) { dust += sum(int(i.plus, 50), n => 6 + 6 * n); gold += sum(int(i.heat, 10), n => 400 * n); }
+  const n = x => Math.min(1e9, Math.max(0, Math.floor(Number(x)) || 0)), keys = 10 * (n(s.called) + n(s.bkeys) + n(s.hchest)) + n(obj(s.shards).n);
+  const glass = n(s.glass) + 300 * list(s.heroes, MAX.heroes).filter(h => h.crown).length + list(s.items, MAX.items).reduce((a, i) => a + sum(int(i.heat, 10), k => 40 + 10 * k), 0);
+  return { gold: Math.round(Math.min(1e15, gold)), dust: Math.round(Math.min(1e15, dust)), keys, glass, laurels: n(s.laurels) };
 }
 
-/** What a day can bring at most: five times the keenest player of the sixty simulated days (art-src/balance, 24 runs a day). */
-export const DAY_MAX = { gold: 150000, dust: 25000 };
-const DAY = 864e5, FULL = 14, FIRST = 2;
+/** What a day can bring at most: five times the keenest player of the sixty simulated days (art-src/balance, 24 runs a day).
+ *  Keys come at two shards a day, Minisol at eighty, Laurels at sixty-five, but in lumps: their limits are ten times that. */
+export const DAY_MAX = { gold: 150000, dust: 25000, keys: 20, glass: 800, laurels: 650 };
+const DAY = 864e5, FULL = 14, FIRST = { gold: 2, dust: 2, keys: 8, glass: 2, laurels: 2 }; // days in hand at the start; keys: a wallet may buy ten at once, and the first gifts come on top
 /** The allowance a base has saved up: it fills with real time by the server's clock and is spent by growth. `was` null: the first look.
  *  A copy that is not believed starts a line of its own (`alt`): two weeks of honest growth on it and it is believed, as an old save brought
  *  back from a text would otherwise stay in doubt for good. Not on a strict server. */
@@ -68,12 +72,13 @@ export function judge(was, now, worth, strict = false) {
   const old = was.alt, alt = old && line(old, now, worth); if (alt?.ok && now - old.from >= FULL * DAY) return { ok: true, seen: alt.seen };
   r.seen.alt = alt?.ok ? { ...alt.seen, from: old.from } : { ...line(null, now, worth).seen, from: now }; return r;
 }
+const KINDS = Object.keys(DAY_MAX);
 function line(was, now, worth, strict = false) {
-  const top = k => DAY_MAX[k] * FULL; if (!was) { // the first copy: old progress moves over as it is; on the server of a test that starts from nothing it may not
-    const ok = !strict || ['gold', 'dust'].every(k => worth[k] <= DAY_MAX[k] * FIRST); return { ok, seen: { t: now, worth: ok ? worth : { gold: 0, dust: 0 }, left: { gold: DAY_MAX.gold * FIRST, dust: DAY_MAX.dust * FIRST } } }; }
-  const left = {}; for (const k of ['gold', 'dust']) left[k] = Math.min(top(k), was.left[k] + Math.max(0, now - was.t) / DAY * DAY_MAX[k]);
-  const more = k => Math.max(0, worth[k] - was.worth[k]), ok = more('gold') <= left.gold && more('dust') <= left.dust;
-  return ok ? { ok, seen: { t: now, worth, left: { gold: left.gold - more('gold'), dust: left.dust - more('dust') } } } : { ok, seen: { t: now, worth: was.worth, left } };
+  const all = f => Object.fromEntries(KINDS.map(k => [k, f(k)])), have = k => worth[k] ?? 0; if (!was) { // the first copy: old progress moves over as it is; on the server of a test that starts from nothing it may not
+    const ok = !strict || KINDS.every(k => have(k) <= DAY_MAX[k] * FIRST[k]); return { ok, seen: { t: now, worth: all(k => ok ? have(k) : 0), left: all(k => DAY_MAX[k] * FIRST[k]) } }; }
+  const then = k => was.worth[k] ?? have(k); /* a copy from before v100 did not count this yet: it starts from now */
+  const left = all(k => Math.min(DAY_MAX[k] * FULL, (was.left[k] ?? DAY_MAX[k] * FIRST[k]) + Math.max(0, now - was.t) / DAY * DAY_MAX[k])), more = k => Math.max(0, have(k) - then(k)), ok = KINDS.every(k => more(k) <= left[k]);
+  return ok ? { ok, seen: { t: now, worth: all(have), left: all(k => left[k] - more(k)) } } : { ok, seen: { t: now, worth: all(then), left } };
 }
 /** The line two devices are told apart by. */
 export const briefOf = save => { const s = obj(save), p = powersOf(s).map(h => h.power); return { heroes: p.length, best: p.length ? Math.max(...p) : 0, gold: Math.round(Number(s.gold) || 0), keep: int(obj(s.bld).keep, 10), floor: int(obj(s.hold).depth, 999) }; };

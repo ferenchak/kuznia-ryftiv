@@ -214,5 +214,11 @@
 "Devnet did not answer.",
 "This wallet cannot sign messages.",
 "Devnet shows the token but not how it was made. Look again in a minute.",
-"{0} days to the clan’s cup"
+"{0} days to the clan’s cup",
+"A guild can wake at most {0} heroes a day. Your key is safe, come back tomorrow.",
+"A guild can wake at most {0} heroes a week. Your key is safe, come back in a few days.",
+"Too many heroes were called from this connection today. Your key is safe, come back tomorrow.",
+"Too many calls from this connection wait for a choice. Your key is safe, try again when some are settled.",
+"The record wakes at most {0} heroes a day, and today's are gone. Your key is safe, come back tomorrow.",
+"Too many heroes stand waiting for a choice. Your key is safe, try again later."
 ]

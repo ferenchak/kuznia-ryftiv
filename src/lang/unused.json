@@ -145,6 +145,8 @@
  "Wave {0} so far this week. Clear wave {1} for {2}.",
  "Clear wave {0} for {1}.",
  "Wave {0}",
+ "Pick a piece, or mix 2 to 4 ore yourself.",
+ "Tap 2 to 4 ore to mix them.",
  "Pick ore",
  "Add ore",
  "Cleared rooms bring light. The brightest guild wins",
@@ -203,6 +205,7 @@
  "Three of the ten thousand answer it and one stays, any rarity. Open it in the Temple, no key needed.",
  "Open a supply chest",
  "Open it",
+ "Uses 2 more {0} {1} pieces. Power ×1.5.",
  "Base level {0}. You get {1} keys.",
  "Base level {0}. You get a key.",
  "Win a duel",
@@ -768,6 +771,12 @@
  "Five seats, five different heroes, until tonight. Each pays a key shard, and all five give one fire to a hero you choose. Any floor counts.",
  "Five seats, five different heroes, {0} days left. Each pays a key shard, and all five give one fire to a hero you choose. Any floor counts.",
  "Nobody here can burn yet. Lift the oath on a hero's card, and that hero can be chosen here.",
+ "All your Marshals are tired. They are fresh again tomorrow.",
+ "Both rests of today are used. Everyone is fresh again tomorrow.",
+ "You have {0} dust. The second rest of a day costs twice as much.",
+ "You have {0} dust. This is the last rest of today.",
+ "The second rest of a day costs twice as much.",
+ "This is the last rest of today.",
  "Choose who goes into the Pyre and passes the fire on. Until then no Hero chest opens.",
  "Go to the Pyre",
  "Choose who goes into the Pyre",
@@ -851,5 +860,6 @@
  "+1 power for good, up to {0} for one hero. Each costs 50 more.",
  "A title on one hero’s card. You can pass it on.",
  "Green-gold weapons for all your heroes. Only the look changes.",
- "Healed the most"
+ "Healed the most",
+ "Temper {0}, {1} of {2}"
 ]

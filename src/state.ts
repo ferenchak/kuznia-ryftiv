@@ -4,8 +4,9 @@ import { hidOf } from '../shared/places.mjs';
 import { isLegend } from './legends';
 import { HEROES, HERO_POOL, type BId, type HeroClass, type Rarity, type Tier } from './data';
 import { type EconState } from './econ';
+import { lift } from './gearpower';
 export interface Hero { /** v59 (five59.ts): level of this Marshal's barracks */ guard?: number; /** v62: the next level in training */ drill?: { ends: number; ms: number }; /** v62: levels paid at the prices of v59, for what comes back when the hero burns */ guard59?: number; /** v62 (rest62.ts): runs of a day */ tired?: { d: string; n: number }; /** v55: the price of the fifth flame is paid */ crown?: boolean; /** v57: joined before the five seats, takes none of them */ old57?: boolean; id: string; lvl?: number; /** v51: the level it was bought with */ lvl0?: number; hid?: string; cls: HeroClass; name: string; rarity: Tier; base: number; itemId?: string; gear?: Record<string, string>; src?: 'guild' | 'pool' | 'market' | 'start'; serial?: number; lockUntil?: number; /** v52 (flames.ts): fire taken from burned heroes */ fire?: number; /** what it did */ deed?: import('./flames').Deed; /** ids of the heroes burned for it */ kin?: string[]; /** when it joined; 'old' for heroes from before records were kept */ since?: number; from?: 'old'; /** the pool number it was drawn with, kept for good */ born?: { t: Tier; n: number }; /** v53: its number from before the record, a keepsake */ old?: { t: Tier; n: number }; /** v53: the rarity it counts from in standing (flames.ts birthOf) */ b0?: Tier; /** v53: halls and days counted for a hero from before v53 on the road to the next rarity */ road?: [number, number]; /** v53 (hire.ts): a hired blade, and when its day ends */ hire?: number; up?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; upv?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', number>>; uq?: Partial<Record<'atk' | 'hp' | 'crit' | 'aspd' | 'mspd', string>> }
-export interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; /** v36: a trade weapon (arsenal.ts) fits only this trade */ cls?: HeroClass }
+export interface Item { id: string; name: string; slot: string; rarity: Rarity; quality: number; power: number; props: string[]; by?: string; serial?: number; icon: number; plus?: number; /** v100: how often it was tempered */ heat?: number; /** v36: a trade weapon (arsenal.ts) fits only this trade */ cls?: HeroClass }
 export interface Raid { /** v55: the share it pays */ pay?: number; /** v42: by the sealed way, and who went */ sealed?: boolean; squad?: string[];
   rift: string; ends: number; power: number; total: number;
   ev?: { id: string; at: number; done: boolean; paused?: number };
@@ -174,6 +175,7 @@ export function takeSave(raw: string, seal?: State['seal']): string | undefined 
 let prevGold = S.gold, saveFailed = false;
 export const save = () => {
   if (frozen) return; // a restored save waits for the reload
+  lift(S.items); // v100: a Legendary piece is never weaker than a Mythic one
   if (!ours()) { sleepTab(); return; }
   S.ledger ??= { day: '', in: 0, out: 0 }; if (newDay(S.ledger, 'day')) S.ledger.in = S.ledger.out = 0;
   const d = S.gold - prevGold; if (d > 0) S.ledger.in += d; else S.ledger.out -= d; prevGold = S.gold;
