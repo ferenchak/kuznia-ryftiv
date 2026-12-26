@@ -34,10 +34,10 @@ function markLine(h: CHero): string {
 /** v94: a short purse is not the end of the page: the orange button leads to what fills it. The hero card has its own way into the Rift. */
 const RUN = '<button class="btn primary lv69-run" data-lv-run>Start a run for it</button>';
 /** v85: one line under the button, never two: what is missing, or how to hold (until it was done once), or the near goal. */
-export function levelBox(h: CHero, run = true): string {
+export function levelBox(h: CHero, run = true, /** v101: false while a rarer thing waits above it */ lead = true): string {
   const why = levelLack(h), c = G.lvlCost(h), l = lvl(h), far = reach(h), g = G.S.gold, d = dustOf();
   if (why === 'hall') return `<div class="lv69"><button class="btn" data-lv-hall><span>${G.S.bld?.hall ? 'Upgrade the Hall of Oaths' : 'Build the Hall of Oaths'}<em>Level ${l} is the most it allows now</em></span></button></div>`;
-  return `<div class="lv69"><button class="btn ${why ? '' : 'primary'}" data-lv69="${h.id}" ${why ? 'aria-disabled="true"' : ''}><span>Level up to ${l + 1}<em>+${G.growOf(h)} power</em></span><span class="lv69-c"><span class="${g < c.gold ? 'short' : ''}"><i class="coin"></i>${fmtN(c.gold)}</span><span class="${d < c.dust ? 'short' : ''}"><i class="dust"></i>${fmtN(c.dust)}</span></span></button>${
+  return `<div class="lv69"><button class="btn ${why || !lead ? '' : 'primary'}" data-lv69="${h.id}" ${why ? 'aria-disabled="true"' : ''}><span>Level up to ${l + 1}<em>+${G.growOf(h)} power</em></span><span class="lv69-c"><span class="${g < c.gold ? 'short' : ''}"><i class="coin"></i>${fmtN(c.gold)}</span><span class="${d < c.dust ? 'short' : ''}"><i class="dust"></i>${fmtN(c.dust)}</span></span></button>${
     why === 'gold' ? `<p class="lv69-say">${fmtN(c.gold - g)} more gold needed. Runs and gifts bring it.</p>${run ? RUN : ''}` : why === 'dust' ? `<p class="lv69-say">${fmtN(c.dust - d)} more dust needed. Runs and Rift Taps bring it.</p>${run ? RUN : ''}` : far > l + 1 && !(G.S.flags as Record<string, unknown>).held70 ? `<p class="lv69-say">Hold to go on, up to level ${far}.</p>` : markLine(h)}</div>`;
 }
 export function bindLevel(root: ParentNode, h: CHero, redraw: () => void, hall: () => void) {

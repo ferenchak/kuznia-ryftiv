@@ -137,7 +137,7 @@ export function openPyre(heirId?: string) {
     // Everything is checked and saved before the show: closing the page halfway through changes nothing.
     const six = tooMany(), now = givers(heir, six), gone = list.filter(h => h !== heir && now.includes(h)); if (busy || !gone.length || gone.length !== list.length) { sel.clear(); draw(); return; }
     busy = true; const was = flamesOf(heir), was2 = G.heroPower(heir), add = gone.reduce((a, h) => a + fireFrom(h), 0), back = refundOf(gone), faces = [...panel.querySelectorAll<HTMLElement>('[data-pick][aria-pressed="true"] img')].map(x => ({ img: x as HTMLImageElement, r: x.getBoundingClientRect() }));
-    heir.fire = (heir.fire ?? 0) + add; toAsh(gone, heir); const ids = new Set(gone.map(h => h.id)); S.heroes = S.heroes.filter(h => !ids.has(h.id)); S.gold += Math.round(back.gold); S.dust = (S.dust ?? 0) + Math.round(back.dust); G.save(); sel.clear();
+    heir.fire = (heir.fire ?? 0) + add; toAsh(gone, heir, h => refundOf([h as CHero])); const ids = new Set(gone.map(h => h.id)); S.heroes = S.heroes.filter(h => !ids.has(h.id)); S.gold += Math.round(back.gold); S.dust = (S.dust ?? 0) + Math.round(back.dust); G.save(); sel.clear();
     const lit = flamesOf(heir); track('heroes_burned', { n: gone.length, fire: add, flames: lit });
     for (const h of gone) note('burned', { name: fullName(h), born: h.born }, { heir: fullName(heir) }); if (lit > was) note('flame', { name: fullName(heir), born: heir.born }, { flame: FLAME[lit - 1].name });
     panel.inert = true; panel.classList.add('gone'); sfx('flame');

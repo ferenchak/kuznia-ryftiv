@@ -54,7 +54,7 @@ export const bound = (h: Pick<H, 'src' | 'hire'>) => h.src === 'start' || !!h.hi
 
 // ---------- ash ----------
 /** Books heroes that are gone for good. Numbered ones leave the 10,000 for ever. */
-export function toAsh(gone: H[], heir?: H) {
+export function toAsh(gone: H[], heir?: H, /** what came back for each, for the book */ back?: (h: H) => { gold: number; dust: number }) {
   const a = (S.ash ??= { n: 0, nums: [0, 0, 0, 0, 0] });
   for (const h of gone) { a.n++; if (h.born) a.nums[h.born.t] = num(a.nums[h.born.t]) + 1; }
   reportAsh(gone, heir);
@@ -65,7 +65,7 @@ export function toAsh(gone: H[], heir?: H) {
     const o = h.deed ?? {};
     d.runs = num(d.runs) + num(o.runs); d.rooms = num(d.rooms) + num(o.rooms); d.guards = num(d.guards) + num(o.guards); d.duels = num(d.duels) + num(o.duels); d.deep = Math.max(num(d.deep), num(o.deep));
     heir.kin = [...(heir.kin ?? []), ...(h.kin ?? []), h.hid ?? ''].filter(Boolean).slice(-300);
-    bury(h, heir);
+    { const b = back?.(h); bury(h, heir, { f: fireFrom(h), g: b?.gold ?? 0, d: b?.dust ?? 0 }); }
   }
 }
 export const ashNumbers = () => (S.ash?.nums ?? []).reduce((a, n) => a + num(n), 0);

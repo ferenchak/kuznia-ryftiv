@@ -20,7 +20,8 @@ import { bindFilters, chipsHTML, closeBtn, esc, glyph, gridHTML, limg, refreshSh
 import { inventoryView, bindInventory, invFilter, mergeMates } from './inventory';
 import { itemPower } from './upgrades';
 import { bindLevel, levelBox, levelLack } from './levelup69';
-import { bindRaise, raiseHTML, raiseStrip, rarityPage, skillLadder } from './skillview';
+import { bindRaise, bindSkills, raiseHTML, raiseReady, raiseStrip, rarityPage, skillLadder } from './skillview';
+import { compareSheet, partHTML, stonesHTML } from './card101';
 import { armPerk } from './perks';
 import { bindTies, tiesHTML } from './ties';
 import { bindHolder, flameStrip, recordHTML, rollSheet } from './holder';
@@ -161,22 +162,23 @@ function heroCard(h: CHero) {
   const gear = `<button class="hc20-kit" data-act="gear"><span class="hc20-kit-t">${anyGear ? `Gear` : 'No gear'}<b>${anyGear ? 'Change' : 'Equip gear'}</b></span><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit(h)[slot]);
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
   // v77: in 3D only the heroes whose model was made from this very picture; the class figures look like other people
-  const model = h.hid && OWN[h.hid] ? G.heroModel(h) : undefined;
+  const model = h.hid && OWN[h.hid] ? G.heroModel(h) : undefined, rise = !!raiseReady(h); // v101: a rarity that waits to be raised is the one thing to do
   return `${closeBtn()}<div class="hc16 hc53" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color};--li:${lookCss(h).light}">
-    <div class="hc16-col"><div data-fig="${h.id}" class="hc16-stage m3d t${h.rarity}">${hall53(0, h.rarity)}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${castHTML(h, 'big', 'hc16-art', h.name)}
+    <div class="hc16-col"><div data-fig="${h.id}" class="hc16-stage m3d t${h.rarity}">${hall53(0, h.rarity)}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${castHTML(h, 'big', 'hc16-art', h.name)}${stonesHTML(h)}
+      ${!h.hire && G.S.heroes.some(x => !x.hire && x.id !== h.id) ? `<button class="hc-vs ${model ? '' : 'solo'}" data-act="vs" aria-label="Compare with another hero">${G.svg('<path d="M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/>', 22)}</button>` : ''}
       ${model ? `<button class="hc16-3d" data-act="3d" aria-label="View in 3D">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}<span>View in 3D</span></button>` : ''}
 <button class="btn sm hc84-next" hidden>Next move</button></div>
       </div>
     <div class="hc16-info"><div class="hc89"><h2>${esc(fullName(h))}</h2><p><b data-pw="${h.id}">${G.heroPower(h)}</b><span>Power</span></p></div>
       <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b>, ${kinClass(h.hid, c.name.toLowerCase())}, level ${h.lvl ?? 1}${away ? ', away now' : ''}</p>
       <div class="hc-tabs" role="tablist" aria-label="${esc(short(h.name))}">${([['grow', 'Power'], ['skills', 'Skills'], ['story', 'Story']] as const).map(([k, t]) => `<button role="tab" id="hc-t-${k}" data-page="${k}" aria-selected="${page === k}">${t}</button>`).join('')}</div>
-      <div class="hc-page" role="tabpanel" aria-labelledby="hc-t-${page}">${page === 'grow' ? `${levelBox(h, false)}
+      <div class="hc-page" role="tabpanel" aria-labelledby="hc-t-${page}">${page === 'grow' ? `${rise ? raiseHTML(h) : ''}${levelBox(h, false, !rise)}
         ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}
         <div class="hc16-gear">${gear}</div>
-        ${flameStrip(h)}${raiseHTML(h)}${postCard(h)}`
+        ${flameStrip(h)}${rise ? '' : raiseHTML(h)}${postCard(h)}`
       : page === 'skills' ? `${roleLine(h.cls)}${raiseStrip(h)}${skillLadder(h)}`
-      : `${h.born ? numberHTML(h.born.t, h.born.n) + personHTML(h.born.t, h.born.n) : ''}${landHTML(h.hid, def?.line)}${roadBox(h)}${tiesHTML(h)}${recordHTML(h)}`}</div>
-      <div class="hc16-acts"><button class="btn ${page === 'grow' && !levelLack(h) ? '' : 'primary'}" data-act="run" ${away ? `disabled data-why="${short(h.name)} is away"` : ''}>Take into the Rift</button></div>
+      : `${h.born ? numberHTML(h.born.t, h.born.n) : ''}${landHTML(h.hid, def?.line)}${roadBox(h)}${partHTML(h, 'Who this hero is', 'rooms', h.born ? personHTML(h.born.t, h.born.n) : '')}${partHTML(h, 'An old friend', 'guards', tiesHTML(h))}${recordHTML(h)}`}</div>
+      <div class="hc16-acts"><button class="btn ${(page === 'grow' && (rise || !levelLack(h))) || (page === 'skills' && rise) ? '' : 'primary'}" data-act="run" ${away ? `disabled data-why="${short(h.name)} is away"` : ''}>Take into the Rift</button></div>
     </div></div>`;
 }
 export function openHero(id: string, at: typeof page = 'grow') {
@@ -191,7 +193,8 @@ bindLevel(m, h, () => G.render(), () => { m.querySelector<HTMLButtonElement>('[d
     act('run', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.runHero(h.id), 240); });
     m.querySelector<HTMLButtonElement>('[data-try]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.tryPower(h.id); });
     bindRoad(m, h, () => G.render(), () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
-    paintCasts(m); bindRaise(m, h, p => { page = p; refreshSheet(); }); bindTies(m); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
+    act('vs', () => { sfx('tap'); compareSheet(h.id, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click()); });
+    bindSkills(m); paintCasts(m); bindRaise(m, h, p => { page = p; refreshSheet(); }); bindTies(m); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
     act('say', () => { sfx('tap'); speak(m.querySelector<HTMLElement>('.hc16-stage')!, h, m.querySelector<HTMLElement>('.hc16-art')); });
     act('gear', () => { F.seg = 'gear'; G.S.flags.gearHero = h.id; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.render(), 240); });
     up?.bindHeroUpgrades?.(m, h, () => G.render());
@@ -225,7 +228,7 @@ function openLocked(hid: string) {
     <p class="sh16-line">${esc(d.line)}</p>${skillLadder({ id: '', hid: d.id, cls: d.cls, name: d.name, rarity: isLegend(d.id) ? 4 : 0, base: 0 }, false)}
     <p class="sh16-line find">${isLegend(d.id) ? 'One of the seven Legends. They come only out of a Hero chest, as its Legendary draw.' : 'Can come out of any Hero chest.'} ${can ? 'You can open one now.' : `For the next key you have ${shardsText()}.`}</p>
     <div class="hc16-acts"><button class="btn primary" data-act="vault">${can ? 'Go to the Temple' : 'Get a key'}</button></div></div></div>`,
-    m => { m.querySelector('[data-rarity-why]')?.addEventListener('click', () => rarityPage()); m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (can) G.go('chests'); else setTimeout(keySheet, 220); }); });
+    m => { bindSkills(m); m.querySelector('[data-rarity-why]')?.addEventListener('click', () => rarityPage()); m.querySelector<HTMLButtonElement>('[data-act="vault"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (can) G.go('chests'); else setTimeout(keySheet, 220); }); });
 }
 
 addEventListener('rf-hero', e => openHero((e as CustomEvent<string>).detail, 'story')); // a name on the roll opens its card

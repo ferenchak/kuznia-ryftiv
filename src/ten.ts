@@ -34,12 +34,17 @@ export function personHTML(t: number, n: number): string {
 let known: string[] | null = null;
 let sel: { t: number; n: number } | null = null, off: (() => void) | null = null;
 const COLS = [120, 90, 60, 36, 15];
+/** v101: only one race is asked for: the others go dim on the wall, and the arrows walk from one of that race to the next. */
+let kin = ''; const KINS = [...new Set(Object.values(HERO_KIN))].sort();
+const isKin = (t: number, n: number) => !kin || HERO_KIN[hidOf(t, n)!] === kin;
+/** The nearest number of that race, going `way` from here round the band; 0 when the rarity has none. */
+const nextKin = (t: number, n: number, way: number) => { const of = SUPPLY[t]; for (let i = 0; i < of; i++) { const k = ((n - 1 + way * i) % of + of) % of + 1; if (isKin(t, k)) return k; } return 0; };
 export function tenHTML(): string {
   if (!sel) { const b = [...G.S.heroes].filter(h => h.born).sort((a, c) => c.born!.t - a.born!.t)[0]?.born; sel = b ? { ...b } : { t: 2, n: 1 + new Date().getDate() * 31 }; }
   return `<section class="ten53" aria-label="The ten thousand"><div class="ten-say"><h2>10,000 heroes. Not one more, ever.</h2><p>Each light is one of them. Touch a light to see who it is.</p></div>
     <div class="ten-look"><div class="ten-who" aria-live="polite">${whoHTML()}</div>
     <div class="ten-wall"><canvas role="img" aria-label="Ten thousand lights in five bands, from 30 Legendary on top to 6,000 Common below. Your own heroes shine white."></canvas><canvas class="ten-lens" aria-hidden="true" hidden></canvas><p class="ten-key">${keyHTML()}</p></div>
-    <form class="ten-ask" autocomplete="off"><label>Rarity<select id="ten-t">${TIER.map((x, i) => `<option value="${i}" ${i === sel!.t ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Number<input id="ten-n" type="number" inputmode="numeric" min="1" max="${SUPPLY[sel.t]}" value="${sel.n}"></label><div class="ten-step"><button class="btn" type="button" data-step="-1" aria-label="Previous number">${G.svg('<path d="M15 6l-6 6 6 6"/>', 20)}</button><button class="btn" type="submit">Find</button><button class="btn" type="button" data-step="1" aria-label="Next number">${G.svg('<path d="M9 6l6 6-6 6"/>', 20)}</button></div></form></div>
+    <form class="ten-ask" autocomplete="off"><label>Rarity<select id="ten-t">${TIER.map((x, i) => `<option value="${i}" ${i === sel!.t ? 'selected' : ''}>${x}</option>`).join('')}</select></label><label>Race<select id="ten-k"><option value="">All</option>${KINS.map(k => `<option value="${k}" ${k === kin ? 'selected' : ''}>${k}</option>`).join('')}</select></label><label>Number<input id="ten-n" type="number" inputmode="numeric" min="1" max="${SUPPLY[sel.t]}" value="${sel.n}"></label><div class="ten-step"><button class="btn" type="button" data-step="-1" aria-label="Previous number">${G.svg('<path d="M15 6l-6 6 6 6"/>', 20)}</button><button class="btn" type="submit">Find</button><button class="btn" type="button" data-step="1" aria-label="Next number">${G.svg('<path d="M9 6l6 6-6 6"/>', 20)}</button></div></form></div>
     <div class="ten-count">${countHTML()}</div></section>`;
 }
 const keyHTML = () => known ? '<span class="held">Lit: held by a player</span><span class="sleep">Dim: asleep</span><span class="ash">Dark: ash</span><span class="own">White: yours</span>' : '<span class="own">White: yours</span><span>The record cannot be read right now, so the other lights all look the same.</span>';
@@ -65,7 +70,7 @@ export function openPlace(t: number, n: number) {
 
 export function bindTen(app: HTMLElement) {
   off?.(); off = null; const root = app.querySelector<HTMLElement>('.ten53'); if (!root) return;
-  const who = root.querySelector<HTMLElement>('.ten-who')!, cv = root.querySelector('canvas')!, lens = root.querySelector<HTMLCanvasElement>('.ten-lens')!, box = cv.parentElement!, tSel = root.querySelector<HTMLSelectElement>('#ten-t')!, nIn = root.querySelector<HTMLInputElement>('#ten-n')!;
+  const who = root.querySelector<HTMLElement>('.ten-who')!, cv = root.querySelector('canvas')!, lens = root.querySelector<HTMLCanvasElement>('.ten-lens')!, box = cv.parentElement!, tSel = root.querySelector<HTMLSelectElement>('#ten-t')!, nIn = root.querySelector<HTMLInputElement>('#ten-n')!, kSel = root.querySelector<HTMLSelectElement>('#ten-k')!;
   const wire = () => { G.bindArt(who); paintCasts(who); who.querySelector<HTMLButtonElement>('[data-act="who"]')!.onclick = () => { sfx('tap'); openPlace(sel!.t, sel!.n); }; };
   // the wall: bands of lights, the rarer the larger; drawn once, the mark of the chosen one on top
   let W = 0, k = 1, bands: { t: number; y: number; s: number; rows: number }[] = [], base: HTMLCanvasElement | null = null;
@@ -79,7 +84,7 @@ export function bindTen(app: HTMLElement) {
     mark();
   };
   /** The ink of one light, by what the record says of it; returns its radius. */
-  const light = (x: CanvasRenderingContext2D, b: { t: number; s: number }, n: number, s = b.s) => { const w = known?.[b.t][n - 1], r = s * (b.t > 1 ? 0.31 : 0.36); x.globalAlpha = !w ? 0.5 : w === '0' ? 0.4 : 1; x.fillStyle = w === '3' ? '#33292b' : b.t ? TIER_COLOR[b.t] : w === '2' ? '#b3c3de' : '#c3cbd8'; return w === '2' ? r * 1.3 : r; };
+  const light = (x: CanvasRenderingContext2D, b: { t: number; s: number }, n: number, s = b.s) => { const w = known?.[b.t][n - 1], r = s * (b.t > 1 ? 0.31 : 0.36); x.globalAlpha = !w ? 0.5 : w === '0' ? 0.4 : 1; if (!isKin(b.t, n)) x.globalAlpha = 0.1; x.fillStyle = w === '3' ? '#33292b' : b.t ? TIER_COLOR[b.t] : w === '2' ? '#b3c3de' : '#c3cbd8'; return w === '2' ? r * 1.3 : r; };
   /** Under a finger the lights are smaller than the finger: a round glass above it shows them large. */
   const look = (on: boolean) => {
     const { t, n } = sel!, b = bands.find(q => q.t === t)!; lens.hidden = !on || b.s > 11; if (lens.hidden) return; const D = 124, q = crisp(2), z = 21, c = cell(t, n), x = lens.getContext('2d')!; if (lens.width !== D * q) lens.width = lens.height = D * q;
@@ -97,8 +102,10 @@ export function bindTen(app: HTMLElement) {
   let down = false, held = false, rest = 0, x0 = 0, y0 = 0; const hold = (e: PointerEvent) => { held = true; at(e, true); look(true); }, up = () => { clearTimeout(rest); down = held = false; look(false); };
   cv.onpointerdown = e => { down = true; x0 = e.clientX; y0 = e.clientY; if (e.pointerType === 'mouse') hold(e); else rest = window.setTimeout(() => { if (down) hold(e); }, 150); }; cv.onpointermove = e => { if (held) { at(e, false); look(true); } }; cv.onpointerup = e => { if (!down) return; if (!held) at(e, true); sfx('tick'); up(); }; cv.onpointercancel = up; cv.onpointerleave = e => { if (e.pointerType === 'mouse') up(); };
   cv.addEventListener('touchmove', e => { const q = e.touches[0]; if (!held && down && Math.abs(q.clientX - x0) > Math.abs(q.clientY - y0)) held = true; if (held && e.cancelable) e.preventDefault(); }, { passive: false }); cv.oncontextmenu = e => { if (held) e.preventDefault(); };
-  root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach(b => b.onclick = () => { const { t, n } = sel!, of = SUPPLY[t]; sfx('tick'); pick(t, (n - 1 + Number(b.dataset.step) + of) % of + 1); });
-  root.querySelector('form')!.onsubmit = e => { e.preventDefault(); sfx('tap'); pick(Number(tSel.value), Number(nIn.value)); }; tSel.onchange = () => pick(Number(tSel.value), Number(nIn.value));
+  root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach(b => b.onclick = () => { const { t, n } = sel!, of = SUPPLY[t]; sfx('tick'); const way = Number(b.dataset.step), k = nextKin(t, (n - 1 + way + of) % of + 1, way); if (k) pick(t, k); });
+  root.querySelector('form')!.onsubmit = e => { e.preventDefault(); sfx('tap'); const t = Number(tSel.value), n = Number(nIn.value); if (kin && n >= 1 && n <= SUPPLY[t] && !isKin(t, n)) { kin = kSel.value = ''; paintWall(); } pick(t, n); };
+   const near = () => { const t = Number(tSel.value), k = nextKin(t, Math.max(1, Math.min(SUPPLY[t], Number(nIn.value) || 1)), 1); if (k) pick(t, k); else { kin = kSel.value = ''; G.toast(`Nobody of this race is ${TIER[t]}.`); paintWall(); pick(t, Number(nIn.value)); } }; tSel.onchange = near;
+  kSel.onchange = () => { kin = kSel.value; sfx('tap'); paintWall(); near(); };
   const ro = new ResizeObserver(() => { if (box.clientWidth !== W) paintWall(); }); ro.observe(box); paintWall(); wire();
   // what the record says of every light; asked again whenever its counts change
   const ask = async () => { const l = await places(); if (!root.isConnected || (l ?? []).join() === (known ?? []).join()) return; known = l; root.querySelector('.ten-key')!.innerHTML = keyHTML(); who.innerHTML = whoHTML(); wire(); paintWall(); }; void ask();

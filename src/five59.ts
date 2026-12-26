@@ -8,7 +8,7 @@ import { type El, type HeroClass, type Rarity } from './data';
 import { markOf } from './marks70';
 import { GUARD, inRow, ROLE, type Entry, type Role } from './clash5';
 
-export const PLACES = 5, GUARD_MAX = 10;
+export const PLACES = 5, GUARD_MAX = 15;
 /** v62: the Keep levels that open the five places. */
 export const PLACE_AT = [1, 1, 3, 5, 7];
 export const placesOpen = () => PLACE_AT.filter(l => (S.bld?.keep ?? 1) >= l).length;
@@ -71,10 +71,10 @@ export const grade = (h: Men) => GRADES.filter(l => guardLevel(h) >= l).length;
 export const guardPower = (h: Men) => guardLevel(h) * GUARD_POWER;
 export const doesText = (cls: HeroClass, g: number) => TROOPS[cls].does.replace('{n}', String(Math.round(TROOPS[cls].step * Math.max(1, g))));
 /** How far the Hall of Oaths lets a barracks grow. */
-export const guardCap = () => Math.min(GUARD_MAX, Math.max(1, G.bl('hall')));
+export const guardCap = () => G.bl('hall') >= 10 ? GUARD_MAX : Math.max(1, G.bl('hall')); // v101: a finished Hall opens five levels more, the late use of dust
 export interface GuardCost { gold: number; dust: number; ore: [Rarity, number] | null }
 /** v62: the barracks are where ore and dust go. Every number here is copied into art-src/balance/sim.mjs. */
-const MEN_ORE: ([Rarity, number] | null)[] = [null, [0, 4], [0, 8], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6]], MEN_MIN = [1, 5, 15, 30, 60, 90, 150, 210, 300, 420];
+const MEN_ORE: ([Rarity, number] | null)[] = [null, [0, 4], [0, 8], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6]], MEN_MIN = [1, 5, 15, 30, 60, 90, 150, 210, 300, 420, 480, 540, 600, 660, 720];
 export const guardCost = (next: number): GuardCost => ({ gold: 40 * next * next, dust: 20 * next + 8 * next * next, ore: MEN_ORE[next - 1] ?? null });
 export const guardMs = (next: number) => (MEN_MIN[next - 1] ?? 0) * 60_000;
 /** Ore of this rarity or a better one, the rule of every building in the game; the plainest is spent first. */
