@@ -143,5 +143,10 @@
  "Room {0} of {1}": "Кімната {0} з {1}",
  "One hero of the squad will leave": "Один герой із загону піде",
  "One more kind lies in the Rift.": "Ще один вид чекає в Рифті.",
- "{0} more kinds lie in the Rift.": "Ще видів у Рифті: {0}."
+ "{0} more kinds lie in the Rift.": "Ще видів у Рифті: {0}.",
+ "A mark of the far side: {0} Laurels": "Знак зворотного боку: {0} {0|лавр|лаври|лаврів}",
+ "Room {0}: +{1} Minisol": "Кімната {0}: +{1} Minisol",
+ "Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.": "Десять знаків під однією зорею: скриня спорядження й уламок ключа. Місця для ключів більше немає, тож решта стала пилом.",
+ "Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.": "Десять знаків під однією зорею: скриня спорядження. Місця для ключів немає, тож уламки стали пилом.",
+ "No power yet. {0} more fire for": "Сили поки не додасть. Ще {0} вогню, і буде"
 }

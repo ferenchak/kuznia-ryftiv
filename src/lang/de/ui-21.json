@@ -143,5 +143,10 @@
  "Room {0} of {1}": "Raum {0} von {1}",
  "One hero of the squad will leave": "Ein Held verlässt den Trupp",
  "One more kind lies in the Rift.": "Eine weitere Sorte liegt in der Kluft.",
- "{0} more kinds lie in the Rift.": "{0} weitere Sorten liegen in der Kluft."
+ "{0} more kinds lie in the Rift.": "{0} weitere Sorten liegen in der Kluft.",
+ "A mark of the far side: {0} Laurels": "Ein Zeichen der Rückseite: {0} Lorbeeren",
+ "Room {0}: +{1} Minisol": "Raum {0}: +{1} Minisol",
+ "Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.": "Zehn Zeichen unter einem Stern: eine Ausrüstungstruhe und ein Schlüsselsplitter. Deine Schlüssel sind jetzt voll, der Rest wurde zu Staub.",
+ "Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.": "Zehn Zeichen unter einem Stern: eine Ausrüstungstruhe. Deine Schlüssel sind voll, die Splitter wurden zu Staub.",
+ "No power yet. {0} more fire for": "Noch keine Kraft. Noch {0} Feuer für"
 }

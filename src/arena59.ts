@@ -23,10 +23,11 @@ export const name5 = (e: { cls: HeroClass; hid?: string }) => (e.hid && POWERS[e
 const FAR = new Set<HeroClass>(['hunter', 'oracle', 'hacker', 'medic']), STEP = 0.1;
 /** v60: a clan's boss stands alone on the right, and big. */
 export interface BossFoe { name: string; pic: string; power: number; max: number; left: number; limit: number }
-const BOSS_SPOT = [24, 88, 2.4];
+const BOSS_SPOT = [24, 88, 2.2];
 /** Where the five places are on the sand, in percent, for the left side: x, y of the feet, and size. */
 /** v81 (owner: they stood too close): a wide square; nobody's picture covers a neighbour, and the two front lines keep a strip of open ground between them. */
-const SPOT = [[35, 60, .92], [32, 86, 1], [13, 48, .84], [10, 72.5, .93], [13, 97.5, 1.04]];
+/** v88: the rows start a little higher on the sand, so everyone could grow. */
+const SPOT = [[35, 57, .92], [32, 86, 1], [13, 43, .84], [10, 70, .93], [13, 97.5, 1.04]];
 
 /** v61: a fight of a shared cup, shown again as the server counted it: nobody touches it. */
 export interface Replay { rnd: () => number; /** who stands on the left */ name: string; won: boolean }
@@ -48,12 +49,12 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
   const $ = <T extends HTMLElement>(q: string) => m.querySelector<T>(q)!, root = $('.b5'), nums = $('.b5-nums'), say = $('.b5-say'), figs = [...m.querySelectorAll<HTMLElement>('.b5-u')], team = [...m.querySelectorAll<HTMLButtonElement>('.b5-team button')];
   const sums = [...m.querySelectorAll<HTMLElement>('.b5-side u')], full = [0, 1].map(s => f.units.filter(u => u.side === s).reduce((a, u) => a + u.max, 0));
   const move = (e: HTMLElement, name: string, ms: number) => { if (still) return; e.classList.remove(name); void e.offsetWidth; e.classList.add(name); setTimeout(() => e.classList.remove(name), ms); };
-  /** Numbers over a fighter: never more than two, side by side and one higher than the other; blows close together add up in one. */
+  /** Numbers stand on top of the health bar, never on a face: at most two, the second one towards the middle and higher; blows close together add up in one. */
   const over2 = new Map<Unit, { s: HTMLElement; n: number; cls: string; at: number; slot: number }[]>();
   const float = (u: Unit, txt: string, cls: string, n = 0) => { const now = performance.now(), l = (over2.get(u) ?? []).filter(q => q.s.isConnected), same = l.find(q => n && q.n && q.cls === cls && now - q.at < 260);
     if (same) { same.n += n; same.s.textContent = same.n.toLocaleString('en'); return; }
-    if (l.length > 1) l.shift()!.s.remove(); const slot = l[0]?.slot === 0 ? 1 : 0, [x, y] = spot(u), s = document.createElement('span'); s.className = cls; s.textContent = txt;
-    s.style.cssText = `left:calc(${u.side ? 100 - x : x}% + ${slot ? 18 : -18}px);top:calc(${y - 17}% - ${slot * 24}px)`; nums.appendChild(s); l.push({ s, n, cls, at: now, slot }); over2.set(u, l); setTimeout(() => s.remove(), 1000); };
+    if (l.length > 1) l.shift()!.s.remove(); const slot = l[0]?.slot === 0 ? 1 : 0, [x, y, k] = spot(u), s = document.createElement('span'); s.className = cls; s.textContent = txt;
+    s.style.cssText = `left:calc(${u.side ? 100 - x : x}% + ${slot * (u.side ? -36 : 36)}px);top:calc(${y}% - var(--f5) * ${k} - ${10 + slot * 22}px)`; nums.appendChild(s); l.push({ s, n, cls, at: now, slot }); over2.set(u, l); setTimeout(() => s.remove(), 1000); };
   /** A shot flies from one to the other; a blow is a step towards them. */
   const reach = (a: Unit, b: Unit, big: boolean) => { const e = figs[f.units.indexOf(a)]; move(e, FAR.has(a.cls) ? 'shoot' : 'lunge', 360); if (still || !FAR.has(a.cls)) return;
     const [ax, ay] = spot(a), [bx, by] = spot(b), w = nums.clientWidth, h = nums.clientHeight, X = (u: Unit, x: number) => (u.side ? 100 - x : x) / 100 * w, x0 = X(a, ax), y0 = (ay - 11) / 100 * h, dx = X(b, bx) - x0, dy = (by - 11) / 100 * h - y0, s = document.createElement('i');

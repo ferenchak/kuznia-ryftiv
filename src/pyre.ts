@@ -84,6 +84,8 @@ export function openPyre(heirId?: string) {
   const best = (not?: CHero) => S.heroes.filter(h => h !== not && canTake(h)).sort((a, b) => G.heroPower(b) - G.heroPower(a))[0];
   /** What the fire of these makes of this hero. */
   const with_ = (h: CHero, list: CHero[]) => { const fire = (h.fire ?? 0) + list.reduce((a, o) => a + fireFrom(o), 0); return { fire, lit: flamesAt(fire, h.crown), power: G.heroPower({ ...h, fire }) }; };
+  /** v88: what a flame does besides power, in the words of its rule. The first one gives power only. */
+  const gift = (i: number) => i ? `<em>${FLAME[i].text}</em>` : '';
   const draw = () => {
     drop(); const six = tooMany(), name = esc(shortName(heir.name)), next = nextFlame(heir), have = heir.fire ?? 0;
     const pool = givers(heir, six), mine = pool.filter(h => sel.has(h.id));
@@ -105,8 +107,8 @@ export function openPyre(heirId?: string) {
       panel.querySelector<HTMLButtonElement>('[data-crown]')!.onclick = () => { if (poor) { close(); setTimeout(() => openPurse('minisol'), 220); return; } void crown(); }; return;
     }
     const to = with_(heir, mine), was = flamesOf(heir), was2 = G.heroPower(heir), ready = !heir.crown && to.fire >= FULL, rare = mine.some(h => h.rarity >= 3), given = mine.filter(h => gaveWord(h.born)), late = six ? [...pool].sort((a, b) => (b.since ?? 0) - (a.since ?? 0))[0] : undefined;
-    const goal = !mine.length ? (next ? `Next flame: <span>+${FLAME[next.n].pow} power</span>` : 'All five flames burn.')
-      : to.lit > was ? `<b>${FLAME[to.lit - 1].name}</b> <span>Power ${num(was2)} to ${num(to.power)}</span>` : ready ? `${CROWN_GLASS} Minisol light the fifth flame then.` : next ? `${num(AT[next.n] - to.fire)} more fire to the next flame` : 'All five flames burn already.';
+    const goal = !mine.length ? (next ? `Next flame: <span>+${FLAME[next.n].pow} power</span>${gift(next.n)}` : 'All five flames burn.')
+      : to.lit > was ? `<b>${FLAME[to.lit - 1].name}</b> <span>Power ${num(was2)} to ${num(to.power)}</span>${gift(to.lit - 1)}` : ready ? `${CROWN_GLASS} Minisol light the fifth flame then.` : next ? `No power yet. ${num(AT[next.n] - to.fire)} more fire for <span>+${FLAME[next.n].pow} power</span>${gift(next.n)}` : 'All five flames burn already.';
     panel.innerHTML = `${six ? `<p class="py-six"><b>${seated().length} heroes, ${placesOpen()} places.</b> Choose who leaves.</p>` : ''}
       <div class="py-h"><h3>${name} takes the fire</h3><button class="btn sm" data-choose>Change</button></div>
       <div class="py-track" role="img" aria-label="${was} of ${FLAMES} flames${mine.length ? `, ${to.lit} after this` : ''}"><i style="width:${Math.min(100, to.fire / FULL * 100)}%"></i><b style="width:${Math.min(100, have / FULL * 100)}%"></b>${AT.map((n, i) => `<s class="${i < was ? 'on' : i < to.lit ? 'soon' : ''}" style="left:${n / FULL * 100}%"></s>`).join('')}</div>
