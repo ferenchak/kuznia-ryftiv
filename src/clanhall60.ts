@@ -35,6 +35,7 @@ import { bindFriends, bindShared, friendsHTML, sharedHTML } from './clanhall61';
 import { bindGuild, guildHTML, onCentre, onGuild, pagesHTML, weekEnds } from './guildhall66';
 import { centreHTML } from './centrehall67';
 import { cupInf, giftInf } from './centre67';
+import { grow73 } from './halls73';
 import './clan60.css';
 
 export interface ClanState {
@@ -194,7 +195,7 @@ export function bindClan(app: HTMLElement) {
 }
 async function strike(c: ClanState) {
   clan(); if (c.strikes >= STRIKES || dayNow(c) >= STRIKE_DAYS || worn(c) >= 1) return G.render(); const us = ring(), b = bossOf(c.week), max = Math.round(bossSize(c.id, c.week) * c.usual), left = Math.max(1, Math.round(max * (1 - worn(c)))), week = c.week;
-  const base = strikeInf(c.id, 0, 1); c.strikes++; c.inf += base; G.save(); fighting = true; let inf = base, dealt = 0, k = workOn('drums') ? 1.1 : 1; const before = worn(c); // the strike is spent as it begins
+  const base = strikeInf(c.id, 0, 1); c.strikes++; c.inf += base; grow73('strikes'); G.save(); fighting = true; let inf = base, dealt = 0, k = workOn('drums') ? 1.1 : 1; const before = worn(c); // the strike is spent as it begins
   await battle5(us, { name: b.name, pic: b.pic, power: bossPower(c.pow, us.length), max, left, limit: STRIKE_SECONDS }, { giveUp: 'The strike is spent, and what your squad has done so far counts.',
     over: (won, _l, d) => { fighting = false; dealt = Math.round(d * k); if (c.week !== week) return; inf = strikeInf(c.id, dealt, c.usual); c.inf += inf - base; const missing = bossSize(c.id, week) * (1 - worn(c)); c.dmg += won ? missing + 1e-6 : Math.min(2, dealt / c.usual); G.save(); } });
   track('clan_strike', { share: +(dealt / c.usual).toFixed(2), day: Math.floor(dayNow(c)) }); G.render();

@@ -13,13 +13,15 @@ import { clock } from './survival60';
 import { floorRooms, needPower } from './rooms';
 import { S, save, type Hero } from './state';
 
-export type RunMode = 'delve' | 'hold' | 'deep';
+export type RunMode = 'delve' | 'hold' | 'deep' | 'hall';
+/** v73: a hall of the season (halls73.ts): the season, its week, and the seal the run is for, 0 to 2 */
+export interface HallPick { no: number; week: number; k: number }
 export interface RunDeps {
   modal(html: string): HTMLElement; closeModal(m: HTMLElement): void; bindArt(scope: ParentNode): void;
   hold(): { depth: number; runs: number; mode?: RunMode; deep?: number; last?: string };
   heroes(): Hero[]; lead(): Hero | undefined; heroPower(h: Hero): number; superHTML(h: Hero): string;
   endless(): boolean; deep(): boolean; deepDepth(): number; reachOpen: number; floorImg(depth: number): string;
-  fmtLeft(ms: number): string; start(h: Hero, depth: number, practice: boolean, first: boolean, mode: RunMode): void;
+  fmtLeft(ms: number): string; start(h: Hero, depth: number, practice: boolean, first: boolean, mode: RunMode, hall?: HallPick): void;
 }
 
 export function runSetup(d: RunDeps) {
@@ -28,7 +30,7 @@ export function runSetup(d: RunDeps) {
   let lead = d.lead()!, depth = Math.min(hs.depth, Math.max(1, +(S.flags.lastDepth ?? hs.depth)));
   let mode: RunMode = hs.mode === 'deep' && d.deep() ? 'deep' : d.endless() && hs.mode === 'hold' ? 'hold' : 'delve';
   const modes = ([['delve', 'Floor run', true], ['deep', 'Deep run', d.deep()], ['hold', 'Survival', d.endless()]] as [RunMode, string, boolean][]).filter(x => x[2]);
-  const TITLE = { delve: 'Floor run', deep: 'Deep run', hold: 'Survival' };
+  const TITLE: Record<RunMode, string> = { hall: '', delve: 'Floor run', deep: 'Deep run', hold: 'Survival' };
 
   const draw = () => {
     const name = lead.name.split(',')[0], have = d.heroPower(lead), floor = mode === 'hold' ? Math.max(1, hs.depth) : mode === 'deep' ? d.deepDepth() : first ? 1 : depth, need = needPower(floor), k = need / Math.max(1, have), low = mode !== 'hold' && k > 1.02;

@@ -4,6 +4,7 @@
 // season. The numbers here are parts of an "even part", what one commander of 729 would get if all were alike. The other guilds are
 // run by the game, and the page says so. Copied into art-src/balance/sim.mjs. Tested in tests/centre67.test.mjs.
 import { cx } from './econ';
+import { grow73 } from './halls73';
 import { hash } from './guild66';
 import { giveShards } from './keys62';
 import { season, sundayFight, weekOf, winGlass } from './season';
@@ -29,7 +30,7 @@ export const DAY_CAP = 150, CUP67 = 30, GIFT67 = 10, LAND67 = 60;
 /** Influence that makes a week count, and how many such weeks earn the even fifth. */
 export const WEEK_MIN = 100, NEED_WEEKS = 8;
 /** What an ordinary commander brings in a week. */
-export const USUAL = 600;
+export const USUAL = 680;
 /** One even part of the legacy. */
 export const EVEN = { laurels: 500, dust: 6000, glass: 200, key: 20 };
 export const SPLIT = { guild: .5, own: .3, even: .2 }, GUILD_TOP = .2, OWN_TOP = 2;
@@ -86,7 +87,7 @@ const inShared = () => !!(cx().S() as { clan61?: { code?: string } }).clan61?.co
 export function noteLight(week: string, light: number) { const c = box(), n = whole(light); if (week === c.week) c.light = n; else if (week === c.was?.week) c.was.light = n; }
 /** From runs, Survival and the arena: the light they bring, up to the day's limit. */
 export function riftInf(light: number) { const c = box(); if (newDay(c, 'day')) c.got = 0; const n = Math.min(light, DAY_CAP - c.got); if (n <= 0) return 0; c.got += n; return put(n); }
-export const cupInf = (wins = 1, week?: string) => put(CUP67 * wins, week), giftInf = () => put(GIFT67), landInf = () => put(LAND67);
+export const cupInf = (wins = 1, week?: string) => { grow73('cups', wins, week); return put(CUP67 * wins, week); }, giftInf = () => { grow73('gifts'); return put(GIFT67); }, landInf = () => put(LAND67), /** a seal or a goal of the season (halls73.ts): the same in every week, so nobody gains by keeping it for the last one */ goalInf = (n: number, week?: string) => put(n / weight(weekIn(week ?? box().week)), week);
 /** A week of the guild is over (season.ts closes each one once). It counts for the season it belonged to, also when the word comes late. */
 export function closeGuildWeek(week: string, light: number, rank: number, fought: boolean) {
   const c = box(); if (!fought) return; const no = seasonNo(week), n = guildWeek((inShared() && seenLight(week)) || light, rank) * weight(weekIn(week)); if (no === c.n) c.guild += n; else { const d = c.due?.find(x => x.n === no); if (d) d.guild += n; }

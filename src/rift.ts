@@ -288,14 +288,16 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (!EN) for (let r = 1; r <= LAST; r++) {
         const k = kindOf(r), dec = Math.floor((r - 1) / 10), d = r % 10; let ty: RoomType = '';
         if (!o.tutorial && (k === '' || k === 'elite') && !brokerAfter(r)) {
-          if (dec === 0) ty = d === 3 ? 'pillars' : d === 7 ? 'crystal' : '';
+          const all = o.twist?.rooms, kinds = unlock[4].filter(x => x !== prev && !(k === 'elite' && x === 'ambush'));
+          if (all) ty = all === 'mix' ? kinds[Math.floor(Math.random() * kinds.length)] : all === 'ambush' && k === 'elite' ? '' : all; // v73: a hall of the season
+          else if (dec === 0) ty = d === 3 ? 'pillars' : d === 7 ? 'crystal' : '';
           else if (d > 1 && Math.random() < [0, 0.5, 0.6, 0.65, 0.7][dec]) { const pool = unlock[dec].filter(x => x !== prev && !(k === 'elite' && x === 'ambush')); ty = pool[Math.floor(Math.random() * pool.length)]; }
         }
         rtype[r] = ty; if (ty) prev = ty;
       }
     }
     const typeOf = (r: number) => rtype[r] ?? '';
-    const law: StarLaw = o.duel || o.trial || o.tutorial ? '' : lawOf(o.depth);
+    const law: StarLaw = o.duel || o.trial || o.tutorial ? '' : o.twist?.own ? o.twist.star ?? '' : lawOf(o.depth);
     const labelOf = (r: number) => { const k = EN ? guardAt(r) : kindOf(r);
       return k === 'boss' ? 'Guardian' : k === 'mini' ? 'Mini-guardian' : k === 'rest' ? 'Forge spirit' : k === 'treasure' ? 'Treasure cache' : k === 'elite' ? (brokerAfter(r) ? 'Elite, then the broker' : typeOf(r) ? `Elite, ${TYPE_NAME[typeOf(r)].toLowerCase()}` : 'Elite') : TYPE_NAME[typeOf(r)] || `${WAVE} ${r}`; };
     // The strip and the side list show the ten rooms of the current decade.
@@ -473,7 +475,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     // Difficulty along the floor: rooms 1-10 climb as before (14 a room), then 8 a room to the floor guardian in room
     // 20; on the Deep run it keeps climbing (5 a room) to room 50. Foe count grows by one every eight rooms past 10.
     const roomVt = (r: number) => r <= 10 ? (r - 1) * 14 : r <= 20 ? 126 + (r - 10) * 8 : 206 + (r - 20) * 5;
-    const TW = o.twist ?? { id: '', name: '', text: '', tip: '' };
+    const TW: import('./twists').Twist = o.twist ?? { id: '', name: '', text: '', tip: '' };
     let supers = 0, calls = 0, callT = 0;
     /** An attack that passed close by a running hero: it gives a second of the superpower back. */
     function closeCall() { if (callT > t || P.inv > 0 || !P.moving || P.hp <= 0) return; callT = t + 0.6; calls++; if (P.spT > 0) P.spT = Math.max(0, P.spT - 1); addFx(P.x, P.y - 78, 0, '#9ff3ff', 0.7, false, calls <= 3 ? 'Close call, power -1 s' : 'Close call'); }
@@ -521,12 +523,13 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const own = o.tutorial ? [F.foe] : late ? [F.late, F.foe] : [F.foe], rest = pool.filter(k => !own.includes(k)), kinds = ['shard', ...own];
       while (rest.length && kinds.length < 4) kinds.push(rest.splice(Math.floor(rnd0() * rest.length), 1)[0]);
       if (kind === 'boss') return [['boss', ...Array.from({ length: 3 + dec }, () => 'shard')]];
+      const crowded = (n: number) => TW.crowd ? Math.min(34, Math.round(n * TW.crowd)) : n; // no more bodies at once than a phone can draw
       const pickK = () => { const ws = kinds.reduce((a, k) => a + (ENEMIES[k].w ?? 1), 0); let x = rnd0() * ws; for (const k of kinds) { x -= ENEMIES[k].w ?? 1; if (x < 0) return k; } return kinds[0]; };
       if (kind === 'mini') return [['mini', ...Array.from({ length: 3 + dec }, pickK)]];
       // Room 2 of the first decade shows the floor's new foe on its own; later decades mix the new foe with a known one
       // (v18: two silhouettes a room is the genre's main variety cue).
-      if (room % 10 === 2) { const other = kinds.filter(k => k !== F.foe && k !== 'shard'); return [dec === 0 || !other.length ? Array.from({ length: 3 + dec }, () => F.foe) : [...Array.from({ length: 2 + dec }, () => F.foe), ...Array.from({ length: 2 }, () => other[Math.floor(rnd0() * other.length)])]]; }
-      const count = o.tutorial && room === 1 ? 3 : 4 + Math.floor(Math.min(room, 10) * 1.2 + Math.min(9, o.depth - 1) + Math.max(0, o.depth - 10) * 0.15) + Math.floor(Math.max(0, room - 10) / 8);
+      if (room % 10 === 2 && !TW.own) { const other = kinds.filter(k => k !== F.foe && k !== 'shard'); return [dec === 0 || !other.length ? Array.from({ length: 3 + dec }, () => F.foe) : [...Array.from({ length: 2 + dec }, () => F.foe), ...Array.from({ length: 2 }, () => other[Math.floor(rnd0() * other.length)])]]; }
+      const count = o.tutorial && room === 1 ? 3 : crowded(4 + Math.floor(Math.min(room, 10) * 1.2 + Math.min(9, o.depth - 1) + Math.max(0, o.depth - 10) * 0.15) + Math.floor(Math.max(0, room - 10) / 8));
       // Elite rooms: the decade's elite with an escort (two elites in room 8 from the third decade on).
       if (kind === 'elite') {
         const w = [[room % 10 === 8 ? F.elite2 : F.elite, ...(room % 10 === 8 && dec >= 1 ? [foesOf(o.depth + dec + 1).elite] : []), ...Array.from({ length: Math.max(2, Math.round(count * 0.45)) }, pickK)]];
@@ -534,10 +537,11 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         return w;
       }
       // An ambush comes in three smaller waves from the side walls, each one before the last is quite done.
-      if (rt === 'ambush') return [0, 1, 2].map(() => Array.from({ length: Math.ceil(count * 0.5) }, pickK));
+      const chief = TW.elites ? [room % 2 ? F.elite : F.elite2] : [];
+      if (rt === 'ambush') return [0, 1, 2].map(i => [...(i === 1 ? chief : []), ...Array.from({ length: Math.ceil(count * 0.5) }, pickK)]);
       // A bridge holds fewer foes (less room to dodge), and so does a dark room (less to see).
       const n = rt === 'bridge' ? Math.ceil(count * 0.75) : rt === 'dark' ? Math.ceil(count * 0.8) : count;
-      const w: string[][] = [Array.from({ length: n }, pickK)];
+      const w: string[][] = [[...chief, ...Array.from({ length: n }, pickK)]];
       if (room >= 4) w.push(Array.from({ length: Math.ceil(n * 0.6) }, pickK));
       return w;
     }
@@ -630,7 +634,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       flameDoor(); if (o.duel || (!waves.length && !isBigRoom())) snd.music(false);
       if (rest) plate(SPOT.x, SPOT.y - 190, '#ffd27a', 'Forge spirit', 'A smith the Rift took. It keeps a fire for you.');
       if (treasure) plate(SPOT.x, SPOT.y - 165, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
-      if (rt) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === 1 && law) roomName(LAWS[law].name, LAWS[law].text); else if (room === 1 + (law ? 1 : 0) && TW.id) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
+      if (room === 1 && TW.own) roomName(TW.name, TW.text); else if (rt && rt !== TW.rooms) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === 1 && law) roomName(LAWS[law].name, LAWS[law].text); else if (room === 1 + (law ? 1 : 0) && TW.id && !TW.own) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
       // The how-to-play line belongs to the first two rooms only.
       if (room > 2) hint.classList.add('gone');
       if (isBigRoom()) {

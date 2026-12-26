@@ -17,6 +17,7 @@ import { guildSeal } from './guildhall66';
 import { guildNameOf } from './guild66';
 import { lastView, shared } from './clannet';
 import { CUP67, centreNow, DAY_CAP, GIFT67, GUILD_TOP, LAND67, legacy, NEED_WEEKS, OWN_TOP, payOf, placeInf, shareDay, SPLIT, sumOf, takeLegacy, USUAL, WEEK_MIN, WEEKS, type Now, type Parts } from './centre67';
+import { halls73, halls73Open, ready73 } from './halls73';
 import './centre67.css';
 
 const num = (n: number) => Math.round(n).toLocaleString('en'), pc = (x: number) => Math.round(x * 100), lang = () => document.documentElement.lang || 'en';
@@ -43,13 +44,15 @@ export function centreHTML(): string {
     <section class="cl-main c7-main" aria-label="Your share"><div class="c7-top">${dial(k)}<div class="c7-get"><h3>At this pace you get</h3>${prize(payOf(all))}<p>${against(all)}</p></div></div>
       <div class="c7-day"><p><b>Today: ${k.today} of ${DAY_CAP} influence</b></p><i><u style="width:${Math.min(100, k.today / DAY_CAP * 100)}%"></u></i>${full ? '<p>That is all that runs and the arena bring in a day. More tomorrow.</p>' : '<button class="btn primary big" data-c7="run">Go to the rift<small>Runs, Survival and arena wins bring influence</small></button>'}</div>
       ${partsHTML(k, Math.min(1, k.played / NEED_WEEKS), { guild: k.clan ? `Place ${k.place} of 9. Runs and the arena raise it all week, and Sunday’s fight adds up to ${placeInf(1)}.` : 'Join a clan, and its guild earns this part.', own: `${num(k.own)} this season. An ordinary commander brings about ${USUAL} a week.`, even: k.can ? `${k.played} of ${NEED_WEEKS} weeks. You get this part once you have ${NEED_WEEKS}, each with at least ${WEEK_MIN} influence.` : `It takes ${NEED_WEEKS} weeks, and this season has too few left. The next one starts on ${day}.` })}</section>
+    ${halls73Open() ? `<section class="cl-box c7-halls"><h3>Halls and goals of the season</h3><p>${(s => `${s.seals} of 39 seals, ${s.week} of 13 halls open.`)(halls73())}</p><button class="btn" data-c7="halls">Open</button></section>` : ''}
     <div class="cl-low"><section class="cl-box"><h3>What else brings influence</h3>
-      <ul class="c7-from"><li><span>A win in the cup of the clan, the guild or the star</span><b>${CUP67}</b></li><li><span>A Marshal’s land joined to the Centre</span><b>${LAND67}</b></li><li><span>A gift to the clan’s stores</span><b>${GIFT67}</b></li></ul></section>
+      <ul class="c7-from"><li><span>A win in the cup of the clan, the guild or the star</span><b>${CUP67}</b></li><li><span>A Marshal’s land joined to the Centre</span><b>${LAND67}</b></li><li><span>A gift to the clan’s stores</span><b>${GIFT67}</b></li>${halls73Open() ? '<li><span>A seal of a hall</span><b>10 to 25</b></li><li><span>A step of a season goal</span><b>10 to 50</b></li>' : ''}</ul></section>
     <section class="cl-box"><h3>Nine guilds of the season</h3><p>No guild is counted for more than ${pc(GUILD_TOP)}% of all influence, so there is something left for the others.</p><ol class="cl-nine">${k.rows.map((r, i) => `<li class="${r.you ? 'me' : ''}"><em>${i + 1}</em><i class="wax">${guildSeal(r.you ? mine : r.name, 38)}</i><b>${esc(r.you ? mine : r.name)}${r.you ? '<small class="bot">Your guild</small>' : ''}</b><span>${num(r.inf)}</span></li>`).join('')}</ol></section></div>
     <p class="ar-note">The game leads the other guilds for now, not other players.</p></div>`;
 }
 export function bindCentre(app: HTMLElement): boolean {
   const root = app.querySelector('.c67'); if (!root) return false; const b = root.querySelector<HTMLButtonElement>('[data-c7="run"]'); if (b) b.onclick = () => { sfx('tap'); G.go('rift'); };
+  root.querySelector<HTMLButtonElement>('[data-c7="halls"]')?.addEventListener('click', () => { sfx('tap'); G.season73(ready73() ? { tab: 'goals' } : {}); });
   if (legacy()) setTimeout(() => { if (!document.querySelector('.modal')) legacySheet(); }, 300); return true;
 }
 
