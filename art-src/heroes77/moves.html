@@ -1,0 +1,18 @@
+<!doctype html><title>hero moves</title><style>body{margin:0;background:#2a3044;color:#fff;font:12px sans-serif;display:grid;grid-template-columns:repeat(var(--n,7),1fr)}figure{margin:0;text-align:center}canvas{display:block;width:100%}</style><script type="module">
+// Heroes in 3D next to their portraits: ?ids=bor,kael&yaw=0.35&px=300 (vite dev server). The moves of the heroes with their own models, for checking src/ownmodels.ts: a row a hero (idle, walk, run, run and strike, strike, hit, victory).
+import * as THREE from 'three'; import { heroActor } from '/src/hero3d.ts'; import { HEROES } from '/src/data.ts'; import { heroUrl } from '/src/herourl.ts';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search), ids = (q.get('ids') ?? '').split(',').filter(Boolean), px = +(q.get('px') ?? 300), yaw = +(q.get('yaw') ?? 0.35); document.body.style.setProperty('--n', q.get('n') ?? 7);
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(px, px * 1.25); r.toneMapping = THREE.ACESFilmicToneMapping;
+const env = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+for (const d of ids.length ? ids.map(i => HEROES.find(h => h.id === i)) : HEROES) {
+  const s = new THREE.Scene(); s.environment = env; s.environmentIntensity = 0.55; s.add(new THREE.HemisphereLight(0xdfe6f2, 0x3a4252, 1.9)); const k = new THREE.DirectionalLight(0xffd2a8, 2.4); k.position.set(-4, 6, 4); s.add(k); const f = new THREE.DirectionalLight(0xf2eee8, 1.5); f.position.set(1.5, 2.5, 6); s.add(f); const b = new THREE.DirectionalLight(0x3fe6ff, 2.4); b.position.set(3, 3, -5); s.add(b);
+  const a = await heroActor(heroUrl({ hid: d.id, cls: d.cls, rarity: +(q.get('t') ?? 0) }) + (q.has('brass') ? '&brass=1' : ''), 2); if (!a) continue; await new Promise(e => setTimeout(e, 60));
+  s.add(a.root); const dt = 1 / 30, run = (n, mv, atk) => { for (let i = 0; i < n; i++) a.step(dt, mv, yaw, atk && i % 24 === 0, 1, mv ? 1.6 * mv : undefined, atk ? yaw : undefined); }, S = Math.round(a.strikeAt * 30);
+  const c = new THREE.PerspectiveCamera(30, 0.8, 0.1, 50); c.position.set(0, 1.5, 5.6); c.lookAt(0, 1.12, 0);
+  const shot = name => { r.render(s, c); const g = document.createElement('figure'), im = document.createElement('canvas'); im.width = px; im.height = px * 1.25; im.getContext('2d').drawImage(r.domElement, 0, 0); g.append(im, `${d.id} ${name}`); document.body.append(g); };
+  run(20, 0); shot('idle'); run(14, 0.6); shot('walk'); run(16, 3); shot('run'); a.step(dt, true, yaw, true, 1, 3, yaw); run(S, 3); shot('run and strike');
+  run(40, 0); a.step(dt, false, yaw, true, 1, undefined, yaw); run(Math.max(1, S - 3), 0); shot('raise'); run(4, 0); shot('strike'); run(50, 0); a.hit(); run(7, 0); shot('hit'); run(30, 0); a.cheer(); run(30, 0); shot('victory');
+}
+document.title = 'READY';
+</script>

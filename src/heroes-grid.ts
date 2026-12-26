@@ -1,6 +1,7 @@
 // v16 Heroes tab: "Heroes | Inventory". The heroes side is the shared grid: painted art only (tier frame, short name,
 // level). Heroes not found yet sit in the grid dark and desaturated with a small lock: no glow, no rim.
 // Everything else (stats, power, gear, superpower, description, 3D) lives in the hero card that opens on tap.
+import { OWN } from './ownmodels';
 import { five, isMarshal } from './five59';
 import { roomPicture } from './rooms47';
 import { ARM_BONUS, ARSENAL, armIcon, armKey, foundArms } from './arsenal';
@@ -155,15 +156,14 @@ function heroFilters() {
 // ---------- hero card ----------
 /** v69: the card has three pages. It opens on what makes the hero stronger. */
 let page: 'grow' | 'skills' | 'story' = 'grow';
-/** v60: the 3D figures were made after the older pictures and look like other people. The button comes back with new models. */
-const SEEN3D = false;
 function heroCard(h: CHero) {
   const S = G.S, c = CLASSES[h.cls], def = HEROES.find(d => d.id === h.hid), l = h.lvl ?? 1;
   const sq = isMarshal(h.id), away = G.onExped(h.id);
   const anyGear = SLOTS.some(slot => S.items.some(x => x.id === G.kit(h)[slot]));
   const gear = `<button class="hc20-kit" data-act="gear"><span class="hc20-kit-t">${anyGear ? `Gear` : 'No gear'}<b>${anyGear ? 'Change' : 'Equip gear'}</b></span><span class="hc20-kit-ic">${SLOTS.map(slot => { const it = S.items.find(x => x.id === G.kit(h)[slot]);
       return `<i style="${it ? `--tc:${RARITY_COLOR[it.rarity]}` : ''}" class="${it ? 'on' : ''}" title="${SlotName(slot)}">${it ? limg(`item-${it.icon}-sm`, '', '') : glyph(slot)}</i>`; }).join('')}</span>${G.svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`;
-  const model = h.hid && SEEN3D ? G.heroModel(h) : undefined;
+  // v77: in 3D only the heroes whose model was made from this very picture; the class figures look like other people
+  const model = h.hid && OWN[h.hid] ? G.heroModel(h) : undefined;
   return `${closeBtn()}<div class="hc16 hc53" style="--tc:${TIER_COLOR[h.rarity]};--cc:${c.color};--li:${lookCss(h).light}">
     <div class="hc16-col"><div data-fig="${h.id}" class="hc16-stage m3d t${h.rarity}">${hall53(flamesOf(h), h.rarity)}<button class="hc52-say" data-act="say" aria-label="Talk to ${esc(short(h.name))}"></button>${castHTML(h, 'big', 'hc16-art', h.name)}
       ${model ? `<button class="hc16-3d" data-act="3d" aria-label="View in 3D">${G.svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>', 16)}<span>View in 3D</span></button>` : ''}
@@ -212,7 +212,7 @@ function show3d(m: HTMLElement, h: CHero) {
     btn?.remove(); host.classList.add('on3d');
     const mv = m.querySelector<HTMLElement>('.hc16-moves'); if (mv) mv.hidden = false;
     m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(b => b.onclick = () => {
-      st.pivot.rotation.y = b.dataset.mv === 'attack' ? (h.cls === 'hunter' ? (host.clientHeight > 420 ? -0.2 : -0.35) : host.clientHeight > 420 ? 0.55 : 0.95) : y0; // r15: the crossbow is aimed toward you, prod flat // the tall desktop stage frames tighter, so the bow turns less // Strike's swing crosses the body, inside the frame
+      st.pivot.rotation.y = b.dataset.mv === 'attack' ? (h.cls === 'hunter' ? (host.clientHeight > 420 ? -0.2 : -0.35) : h.cls === 'oracle' ? -0.2 : host.clientHeight > 420 ? 0.55 : 0.95) : y0; // r15: the crossbow is aimed toward you, prod flat // the tall desktop stage frames tighter, so the bow turns less // Strike's swing crosses the body, inside the frame
       st.play(b.dataset.mv!); m.querySelectorAll<HTMLButtonElement>('[data-mv]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
     });
   });

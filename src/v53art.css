@@ -70,7 +70,8 @@ html body .hc53 .hc16-stage.m3d { max-width: none; border: 0; border-radius: 0; 
 .hall53 .fl { position: absolute; width: 8.5%; height: auto; translate: -50% -92%; }
 .hall53.fire::after { background: radial-gradient(closest-side at 50% 64.5%, #05060ab3, #0000 100%) 0 0 / 0 0 no-repeat; }
 html body .hc53 .hc16-stage.m3d:not(.on3d) .hc16-art { top: auto; bottom: 6%; left: 0; width: 100%; height: 86%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 6px 10px #000a); }
-.hc53 .on3d .hall53 { display: none; }
+/* v77: the hero's own model stands in the same hall as the picture */
+.hc53 .on3d .hall53 { filter: brightness(.62); }
 .hc53 .hc16-info { position: relative; display: grid; gap: 14px; align-content: start; } .hc53 .hc16-info > * { margin: 0; min-width: 0; }
 html body .hc53 .hc16-info > h2 { font: 700 clamp(30px, 8.4vw, 36px)/1.02 var(--display); color: #fff3d8; letter-spacing: 0; text-transform: none; text-wrap: balance; }
 .num53 { display: flex; align-items: center; gap: 12px; width: fit-content; min-height: 44px; padding: 0; border: 0; background: none; color: #ece3d0; text-align: left; cursor: pointer; }
@@ -83,7 +84,7 @@ html body .hc53 .hc16-info > h2 { font: 700 clamp(30px, 8.4vw, 36px)/1.02 var(--
 @media (max-width: 699px) {
   .hc53 { --sh: min(52dvh, 460px); --pw: max(112vw, calc(var(--sh) * 1.01)); gap: 0; }
   html body .hc53 .hc16-stage.m3d { width: calc(100% + 32px); aspect-ratio: auto; height: var(--sh); margin: -16px -16px 0; }
-  .hc53 .hc16-info { margin-top: -14px; }
+  .hc53 .hc16-info { margin-top: -14px; } .hc53 .hc16-col:has(.on3d) + .hc16-info { margin-top: 14px; }
 }
 @media (min-width: 700px) {
   .hc53 { --sh: min(530px, 74dvh); --pw: calc(var(--sh) * 1.01); }

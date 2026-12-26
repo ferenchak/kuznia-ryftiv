@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { hidFromUrl, lookOf } from './herolook';
-import { bodyBox, dress, hueFromUrl, load, normalise, recolour } from './model3d';
+import { OWN } from './ownmodels';
+import { bodyBox, dress, hueFromUrl, load, normalise, recolour, soon } from './model3d';
 import { PAL } from './scene3d';
 import { armHero, classFromUrl, tierFromUrl, tierRing, weaponFromUrl, armFromUrl, lookFromUrl } from './weapons3d';
 
@@ -62,7 +63,8 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
   // (a generic library swing, often an empty-handed wave) is not played: the arms draw, aim and fire procedurally.
   // The hero's tier (the url's t=) shows in the weapon's metal and runes, and as a ring on the floor (not on the body).
   const tier = tierFromUrl(url);
-  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { wcls: weaponFromUrl(url), reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, arm: armFromUrl(url), look: lookFromUrl(url), keepBack: lookOf(hid)?.keepBack, run: opts.run });
+  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { wcls: weaponFromUrl(url), reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, arm: armFromUrl(url), look: lookFromUrl(url), keepBack: lookOf(hid)?.keepBack, own: OWN[hid ?? ''], run: opts.run });
+  await soon(armed?.ready); // v77
   // The ring lies on the floor in root units (the pivot is scaled by normalise), a little wider than the body's footprint.
   const ring = tierRing(tier, () => reduced.matches);
   if (ring) {
@@ -73,7 +75,7 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
   // Pick each clip by name; a fallback never reuses a clip already taken, so attack can't turn idle into a one-shot.
   const used = new Set<THREE.AnimationClip>();
   const find = (re: RegExp) => { const c = clips.find(x => !used.has(x) && re.test(x.name)) ?? clips.find(x => !used.has(x)); if (c) used.add(c); return c; };
-  const run = find(/run|jog|walk/i), idle = find(/idle|stand|breath/i), attack = find(/attack|slash|swing|punch|shoot|hit/i);
+  const run = find(/run|jog|walk/i), idle = find(/idle|stand|breath/i), attack = armed ? undefined : find(/attack|slash|swing|punch|shoot|hit/i);
   const named = (re: RegExp) => clips.find(x => !used.has(x) && re.test(x.name));
   const hitC = named(/hit|react/i), winC = named(/victory|cheer/i), walkC = named(/walk/i);
   const acts = { idle, run, attack };

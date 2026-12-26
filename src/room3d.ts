@@ -13,6 +13,9 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { heroActor, type HeroActor } from './hero3d';
 import { bodyBox } from './model3d';
 import { load as loadGlb, normalise } from './model3d';
+import { hidFromUrl } from './herolook';
+import { OWN, OWN_V } from './ownmodels';
+import { warmWeapon } from './weapons3d';
 import { roomLife } from './roomlife';
 import { hallPics, photoHall, warmHall, RUNE_GLSL, type HallName, type HallPics } from './hall48';
 import { powers3d, type PowKind, type Powers3D } from './powers3d';
@@ -128,8 +131,11 @@ let lostCanvas: HTMLCanvasElement | null = null;
 /** False while a lost WebGL context has not been restored yet. */
 export const gpuReady = () => lostCanvas === null;
 
+/** v77: the light on a hero with a model of their own. Its dark plate and strong colours come from its painted texture, so
+ *  they are only lifted off the dark floor, never turned to bronze. */
+const ownGrade = (m: THREE.Material) => 'hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.3)); hc = pow(hc, vec3(1.12)) * ' + (1.75 * (m.userData.lift ?? 1)).toFixed(2) + ';';
 /** Asks for the room's files and the hero's model early, so a run opens on the finished hall. */
-export function warmRoom(hall: HallName, hero?: string) { return Promise.allSettled([warmHall(hall), hero ? loadGlb(hero) : null, fetch('/models/weapons/weapons.json?v=4').then(r => r.text())]); }
+export function warmRoom(hall: HallName, hero?: string) { const own = OWN[hero && hidFromUrl(hero) || '']; return Promise.allSettled([warmHall(hall), hero ? loadGlb(hero) : null, warmWeapon(own?.weapon), own?.back ? loadGlb(`/models/weapons/${own.back.file}.glb?v=${OWN_V}`) : null]); }
 export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   if (lostCanvas) return null;
   let renderer: THREE.WebGLRenderer;
@@ -637,10 +643,12 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       for (const m of ([] as THREE.Material[]).concat(s.material)) { const sm2 = m as THREE.MeshStandardMaterial; if (sm2.isMeshStandardMaterial && !glow.some(q => q.m === sm2)) { glow.push({ m: sm2, e: sm2.emissive.clone() }); sm2.envMapIntensity = 0.55;
         // the pair's weapons share the kit's materials: each is patched once
         if (sm2.userData.heroRim) continue; sm2.userData.heroRim = true;
+        if (sm2.userData.own) sm2.userData.hit = { value: 0 }; // the painted glow map would hide a flash of the plain emissive colour
         // p10 r10: a warm fresnel rim, so the hero's silhouette catches light on the stone deck
         const prev = sm2.onBeforeCompile.bind(sm2), prevKey = sm2.customProgramCacheKey.bind(sm2);
-        sm2.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n\troughnessFactor = max(roughnessFactor, .55); metalnessFactor *= .45; /* worn plate, not a mirror: a mirror takes the floor\'s grey and reads as glass */').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tfloat hf = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); vec3 hc = diffuseColor.rgb; hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.25)); hc = pow(hc, vec3(1.4)) * 2.1; float hg = dot(hc, vec3(.333)), hs = max(hc.r, max(hc.g, hc.b)) - min(hc.r, min(hc.g, hc.b)); hc = mix(hc, vec3(1.16, 0.98, 0.74) * hg, 0.45 * (1.0 - smoothstep(0.03, 0.2, hs))); diffuseColor.rgb = hc; /* v40: bare steel takes the bronze of the painted heroes, coloured parts keep their colour */ totalEmissiveRadiance += hc * 0.2 + vec3(0.55, 0.85, 1.0) * 0.42 * pow(hf, 3.0) * smoothstep(-.1, .7, normal.y);'); };
-        sm2.customProgramCacheKey = () => prevKey() + '|hero-rim'; sm2.needsUpdate = true; } }
+        sm2.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n\troughnessFactor = max(roughnessFactor, .55); metalnessFactor *= .45; /* worn plate, not a mirror: a mirror takes the floor\'s grey and reads as glass */').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tfloat hf = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); vec3 hc = diffuseColor.rgb; hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.25)); ' + (sm2.userData.own ? ownGrade(sm2) : `hc = pow(hc, vec3(1.4)) * 2.1; float hg = dot(hc, vec3(.333)), hs = max(hc.r, max(hc.g, hc.b)) - min(hc.r, min(hc.g, hc.b)); hc = mix(hc, vec3(1.16, 0.98, 0.74) * hg, 0.45 * (1.0 - smoothstep(0.03, 0.2, hs))); `) + 'diffuseColor.rgb = hc; /* v40: bare steel takes the bronze of the painted heroes, coloured parts keep their colour */ totalEmissiveRadiance += hc * 0.2 + vec3(0.55, 0.85, 1.0) * 0.42 * pow(hf, 3.0) * smoothstep(-.1, .7, normal.y);' + (sm2.userData.own ? ' totalEmissiveRadiance += vec3(.16, .06, .01) * uHit;' : ''));
+          if (sm2.userData.own) { sh.uniforms.uHit = sm2.userData.hit; sh.fragmentShader = 'uniform float uHit;\n' + sh.fragmentShader; } };
+        sm2.customProgramCacheKey = () => prevKey() + (sm2.userData.own ? '|hero-own' + (sm2.userData.lift ?? 1) : '|hero-rim'); sm2.needsUpdate = true; } }
       if (!s.isSkinnedMesh) continue;
       for (const [mat, order] of [[xray, 5]] as [THREE.Material, number][]) {
         const c = new THREE.SkinnedMesh(s.geometry, mat); c.bind(s.skeleton, s.bindMatrix); c.bindMode = s.bindMode;
@@ -754,7 +762,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     },
     hero(x, y, dx, dy, moving, attack, pace, dt, flash, vx = 0, vy = 0, ax, ay) {
       heroHold.position.set(X(x), 0.045, Z(y)); heroFill.position.set(X(x) - 0.3, 1.5, Z(y) + 1.1); heroRim.position.set(X(x) + 0.5, 1.3, Z(y) - 0.9); blob(X(x), Z(y), H(HERO_PX) * 0.42, 0.95); placeDecal(heroRing, x - 36, y, 72, 0, 0, 60);
-      if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (flash) h.m.emissive.setRGB(0.16, 0.06, 0.01); else h.m.emissive.copy(h.e); } }
+      if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (h.m.userData.own) h.m.userData.hit.value = flash ? 1 : 0; else if (flash) h.m.emissive.setRGB(0.16, 0.06, 0.01); else h.m.emissive.copy(h.e); } }
       // The game's directions live on the screen; on the floor a step down the screen is 1 / sin(TILT) longer.
       // The ground speed goes to the actor in its own units, so the gait clip runs at the speed its feet move.
       if (actor) return actor.step(dt, moving, Math.atan2(dx, dy / S), attack, pace, Math.hypot(vx / U, vy / (U * S)) / heroHold.scale.x, ax === undefined || ay === undefined ? undefined : Math.atan2(ax, ay / S));
