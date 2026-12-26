@@ -1,0 +1,24 @@
+/* v97, depth: one light over the whole game, from the upper left. What stands throws its shadow to the lower right; what lies on
+   the page (a panel) has one edge and one lift; what is pressed goes down by the same three pixels, whatever its colour. */
+
+/* panels: one hairline and one lift, where there were three outlines */
+:where(.box, .panel):not(.hero-stage) { border: 1px solid #4a5874; box-shadow: inset 0 1px 0 #ffffff1a, 0 4px 0 #0b0d14b3; }
+
+/* buttons: the same thickness for the orange, the slate and the gold-edged one */
+.btn:not(.primary, .heat, .ghost, :disabled) { box-shadow: inset 0 1px 0 #ffffff26, 0 4px 0 #0b0d14; }
+@media (prefers-reduced-motion: no-preference) { html body .btn:active:not(:disabled) { transform: translateY(3px); } }
+.btn:not(.primary, .heat, .ghost):active:not(:disabled) { box-shadow: inset 0 1px 0 #ffffff26, 0 1px 0 #0b0d14; }
+
+/* arena: each fighter throws a shadow over the sand, beside the ring that says whose they are */
+.b5-u::after { content: ''; position: absolute; z-index: -1; left: calc(var(--f5) * -.16); top: calc(var(--f5) * -.09); width: calc(var(--f5) * .92); height: calc(var(--f5) * .19); border-radius: 50%; transform: rotate(14deg); transform-origin: 14% 50%; background: radial-gradient(closest-side, #000c, #0008 45%, #0000); }
+
+/* clan: the boss stands on the seal */
+.p-clan .pw-mid:has(> img)::before { content: ''; position: absolute; z-index: -1; left: 26%; bottom: 56px; width: 78%; height: 34px; border-radius: 50%; transform: rotate(9deg); background: radial-gradient(closest-side, #000d, #0007 50%, #0000); }
+.b5-pic img { filter: brightness(1.38) saturate(1.05); }
+
+/* temple: the chests stand in the same light, their shadow falls to the right of the altar */
+.t57-chest.t57-chest::before { left: 8%; right: -6%; bottom: 3%; height: 16%; transform: rotate(3deg); background: radial-gradient(closest-side, #000e, #0009 50%, #0000); }
+.t57-chest img { filter: brightness(.98); } .t57-chest.k-hero.at-mid img { filter: brightness(1.08) saturate(1.05); } .t57-chest:not(.at-mid) img { filter: brightness(.9); }
+
+@media (max-aspect-ratio: 1/1) { .rs .rs-powrow { padding: 0 10px; } } /* the row does not touch the edge of the glass */
+@media (orientation: landscape) and (max-height: 500px) { .p-clan .pw-mid.pw-mid::before { content: none; } .holdres:has(> .iconbtn.x) .hres-stage { max-height: 96px; } }

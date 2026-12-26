@@ -1121,6 +1121,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const ang = Math.atan2(P.my, P.mx), tgt = nearest(P.x, P.y), aim = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : ang;
       // The one big moment of a fight: the power's name, a held breath, a wave of its light over the floor.
       addFx(P.x, P.y - 190, 0, tier >= 4 ? '#ffd98a' : '#ffffff', 1.1, false, tier >= 4 ? `${sp.name}, awakened` : sp.name); if (fxs.length < 150) fxs.push({ kind: 'shock', x: P.x, y: P.y + 20, r: 150, a: 0, arc: Math.PI, t: 0, life: 0.4, col: hids });
+      r3?.flare(P.x, P.y, parseInt(hids.slice(1, 7), 16)); // v97: its light falls on the floor and on the foes around
       sparks(P.x, P.y - 20, hids, 10, 160); if (!reduced()) stopT = Math.max(stopT, 0.07);
       castLook(pfx, P, sp, h.hid, r, enemies.filter(e => !e.dead && dist2(e, P) < r * r), () => sp.kind === 'shield' ? P.shieldT > 0 || P.shieldHits > 0 : P.buffT > 0, () => P.shieldHits);
       switch (sp.kind) {
