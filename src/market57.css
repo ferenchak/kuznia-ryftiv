@@ -12,3 +12,4 @@
 @media (min-width: 640px) { .mk57 .s-gear .g16.g16 { --cols: 4; } .mk57 .g16.g16 { --cols: 5; } }
 @media (min-width: 1000px) { .mk57 { grid-template-columns: 4fr 3fr; gap: 26px 34px; align-items: start; } .mk57 :is(.s-keys, .s-mine, .s-rest, .mk16-trades, .mk57-empty) { grid-column: 1 / -1; } .mk57 :is(.s-mine, .s-rest) .g16.g16 { --cols: 7; } }
 .mk57 .gt-hint, label[for="sell-price"] small { font-size: max(13px, 1em); }
+@media (max-width: 400px) { .mk57-row { flex-wrap: wrap; gap: 0 12px; } .mk57-row > span:nth-child(2) { flex: 1 1 60%; } .mk57-row em { margin-left: 66px; min-height: 26px; } }
