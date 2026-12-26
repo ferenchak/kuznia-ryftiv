@@ -82,6 +82,7 @@
  "The first six runs of a day pay their gold, dust and ore in full, the next six pay half, and after that a tenth. The first six raids pay in full, the later ones a quarter. Rooms cleared, records, light, keys and first chests always count in full. The purse shows how many are left.",
  "How does co-op work in raids?",
  "In the tunnels you can meet another squad. You can join forces, trade, or pass by. In the alpha these are other players' squads; in this prototype they are Guild squads.",
+ "Your progress lives in your browser. Copy it as a text on the Base page and you can restore it on another device. That text also holds your base's key: whoever has it has your heroes, so show it to nobody. Which numbered heroes your base holds is also written in the devnet record. The record can bring a lost hero's number back to your save, but not its level or gear, and it can not help if you lose the key.",
  "Sends squads into far rifts for their own ore and guardian chests.",
  "Slam the ground: 300% damage around you, stuns for 1.5 s.",
  "Leave a trail of fire for 6 s, 40% damage a second.",
@@ -144,6 +145,9 @@
  "Come back every day. Day 7 holds a key and 30 Minisol.",
  "Day 7 holds a key and 30 Minisol. One missed day in seven is forgiven.",
  "Each base level brings a gift and a key. Squad power, the sum of your three strongest heroes, opens farther rifts.",
+ "This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.",
+ "Progress lives in this browser. Copy it as text to keep it safe or to move to another device. The wallet stays out of it.",
+ "Copy my save",
  "Gear, heroes or inventory",
  "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, in raid squad, away",
  "{0} {1} {2}, number {3} of the {4}, level {5}, power {6}, in raid squad, listed",
@@ -565,5 +569,7 @@
  "Strike the boss three times a day. Every strike brings influence, a hard one brings more.",
  "Friday to Sunday",
  "The cup of nine, squads of five. One loss and you are out. The winner is chief for a week and chooses what the stores pay for.",
- "Clan or guild"
+ "Clan or guild",
+ "The server has forgotten your progress. This browser still has it.",
+ "No code yet"
 ]

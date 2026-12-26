@@ -6,10 +6,12 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { callerOf } from './client.mjs';
+import { saves } from './saves.mjs';
 
 export const CLAN_LIMITS = { postMinute: 60, foundDay: 4, joinHour: 20, clans: 20000, body: 4096 };
 const plain = x => !!x && typeof x === 'object' && !Array.isArray(x);
-export async function openClans({ dir, record, now = Date.now, limits = {}, host, ip: ipOf = callerOf }) {
+/** `hold`: what of a squad's power the server believes (saves.mjs). */
+export async function openClans({ dir, record, hold = (_g, five) => five, now = Date.now, limits = {}, host, ip: ipOf = callerOf }) {
   const L = { ...CLAN_LIMITS, ...limits }, H = host ?? await import(pathToFileURL(join(import.meta.dirname, 'build/clanhost.mjs')).href), FILE = join(dir, 'clans.json'); mkdirSync(dir, { recursive: true, mode: 0o700 });
   let store = { clans: {}, at: {} };
   if (existsSync(FILE)) { const x = JSON.parse(readFileSync(FILE, 'utf8')); if (!plain(x.clans) || !plain(x.at)) throw new Error('clans.json has another shape'); store = x; }
@@ -33,6 +35,7 @@ export async function openClans({ dir, record, now = Date.now, limits = {}, host
       const g = createHash('sha256').update(pk).digest('hex').slice(0, 16);
       if (op === 'found') { if (Object.keys(store.clans).length >= L.clans) throw new H.No(503, 'many', 'No more clans can be opened today.'); if (ip) slow(ip, 'f', 864e5, L.foundDay, 'Too many clans were opened from this connection today.'); }
       if (op === 'join' && ip) slow(ip, 'j', 36e5, L.joinHour, 'Too many codes were tried from this connection. Wait an hour.');
+      if (b.five !== undefined) b.five = hold(g, b.five);
       return say(200, game.ask(op, g, b));
     } catch (e) {
       if (!(e instanceof H.No)) console.error('clans:', e); if (res.headersSent) { res.destroy(); return true; }
@@ -44,7 +47,7 @@ export async function openClans({ dir, record, now = Date.now, limits = {}, host
 let one; // opened at the first question
 export async function handleClans(req, res, ledger) {
   if (!(req.url || '').startsWith('/api/clan/')) return false;
-  one ??= (async () => { const l = ledger(); if (!l) throw new Error('no record'); const c = await openClans({ dir: l.dir, record: () => l.state.id }); process.once('SIGTERM', () => { c.stop(); process.exit(0); }); console.log(`clans: ${Object.keys(c.store.clans).length} open`); return c; })().catch(e => { console.error('clans: closed:', e.message); return null; });
+  one ??= (async () => { const l = ledger(); if (!l) throw new Error('no record'); const c = await openClans({ dir: l.dir, record: () => l.state.id, hold: (g, five) => saves(ledger)?.hold(g, five) ?? five }); process.once('SIGTERM', () => { c.stop(); process.exit(0); }); console.log(`clans: ${Object.keys(c.store.clans).length} open`); return c; })().catch(e => { console.error('clans: closed:', e.message); return null; });
   const c = await one; if (c) return c.handle(req, res);
   res.writeHead(503, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end('{"error":"closed","text":"Shared clans can not be reached now."}'); return true;
 }

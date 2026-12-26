@@ -3,6 +3,7 @@
 import { G } from './ctx';
 import { ask, nonce, refused, type Refused } from './ledger';
 import { ring } from './five59';
+import { sendFirst } from './save71';
 import { CUP_PAY, RIFT_CAP, STEPS60, STORES, type WorkId } from './clan60';
 import type { View } from './clanhost';
 import { payReady, paySteps } from './clanhall60';
@@ -54,6 +55,7 @@ let line: Promise<unknown> = Promise.resolve();
 /** One question about the clan, one after another. A good answer is kept as the clan's state. */
 export const call = (op: string, b: object = {}): Promise<View | Refused> => { const p = line.then(() => put(op, b)); line = p.catch(() => {}); return p; };
 async function put(op: string, b: object): Promise<View | Refused> {
+  if ('five' in b) await sendFirst();
   const r = await ask<View>(op, b, AT); if (isView(r)) take(r);
   else if (refused(r)) { if (r.code === 'none' && shared()) out('You are no longer in this clan: three weeks went by without you.'); else if (r.code === 'offline') trouble = r.error; }
   return r;
