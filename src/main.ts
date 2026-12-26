@@ -87,6 +87,7 @@ import './v52.css';
 import './v53-crypto.css';
 import { openRecord } from './ledger';
 import { bindSaveBox, codeDue, codeSheet, haveSheet, openCloud } from './save71';
+import { askDue, askHTML, bindAsk, wordSheet } from './word72';
 import { five, guardCheck, guardMs, guardPower, raiseGuard, squadPower, TROOPS } from './five59';
 import { bindSettings } from './settings59';
 import { offerFirstAge } from './recordsheet';
@@ -1589,10 +1590,11 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     ${!delve && !practice ? ladderHTML() : ''}
     ${sums.length ? `<dl class="hr-sum" style="grid-template-columns:repeat(${sums.length},1fr)">${sums.map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>` : ''}
     ${notes}
-    ${near && !tip ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
+    ${practice ? '' : askHTML()}
+    ${near && !tip && !(askDue() && !practice) ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
     <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${!practice && delve && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip') ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${again ? `<button class="btn ${lastRead || heard ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);
-  m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, 'delve'); });
+  bindAsk(m); m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, 'delve'); });
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); };
   m.querySelector('#hr-near')?.addEventListener('click', () => near!.go!());
@@ -2109,7 +2111,7 @@ function bind() {
     if (a) { S.wallet = a; save(); render(); track('wallet_connected'); toast(`Wallet connected: ${shortAddr(a)}`); }
     else toast('Phantom not found. Install the extension, or open the game inside the Phantom app.', 'warn');
   };
-  bindSaveBox(render);
+  bindSaveBox(render); document.getElementById('w72')?.addEventListener('click', () => wordSheet());
   document.getElementById('save-copy')?.addEventListener('click', async () => { const t = saveText(); try { await navigator.clipboard.writeText(t); toast('Your save is copied. Whoever has this text has your base and its heroes, so show it to nobody.'); } catch { saveSheet(t); } });
   document.getElementById('roll52')?.addEventListener('click', () => rollSheet());
   document.getElementById('save-put')?.addEventListener('click', () => saveSheet());

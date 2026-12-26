@@ -297,5 +297,6 @@
  "No code here": "Тут коду немає",
  "I lost it. Make a new code": "Я не маю коду. Створити новий",
  "This base has a code already, made on another device. It works. Only that device can show it.": "Ця база вже має код, створений на іншому пристрої. Він діє. Показати його може тільки той пристрій.",
- "The old code opens nothing now. A device that has used it already keeps the base.": "Старий код більше нічого не відкриває. Пристрій, де його вже ввели, базу зберігає."
+ "The old code opens nothing now. A device that has used it already keeps the base.": "Старий код більше нічого не відкриває. Пристрій, де його вже ввели, базу зберігає.",
+ "Something broke": "Щось зламалося"
 }

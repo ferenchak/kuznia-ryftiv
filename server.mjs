@@ -10,6 +10,7 @@ import { promisify } from 'node:util';
 import { handleLedger, ledger } from './ledger.mjs';
 import { handleClans } from './clans.mjs';
 import { handleSaves, saves } from './saves.mjs';
+import { handleWords } from './words.mjs';
 import { handleRecord } from './recordpage.mjs';
 import { handleShare } from './share.mjs';
 
@@ -119,7 +120,7 @@ createServer(async (req, res) => {
   let url;
   try { url = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400).end('Bad request'); return; }
   try {
-    if (await handleLedger(req, res) || await handleClans(req, res, ledger) || await handleSaves(req, res, ledger) || await handleRecord(req, res)) return;
+    if (await handleLedger(req, res) || await handleClans(req, res, ledger) || await handleSaves(req, res, ledger) || await handleWords(req, res, ledger) || await handleRecord(req, res)) return;
     if (await handleShare(req, res)) return;
     if (url === '/health') { res.writeHead(200).end('ok'); return; }
     // Art upload for images made outside the pipeline (e.g. Gemini in the owner's browser).

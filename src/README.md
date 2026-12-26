@@ -208,3 +208,9 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - Two devices: the server refuses an older revision (409). No news here: the newer copy comes in without a word. News on both: the player picks.
 - `shared/worth.mjs` counts the save's powers and worth by the page's own numbers; the test compares them with the sources. `judge()` lets a base grow at most `DAY_MAX` a day by the server's clock, with 14 days saved up. A save that grew faster is kept as it is, but clans see its last believed powers (`hold`, called by `clans.mjs`), until two weeks of honest growth from there. A base without a copy here counts at most 400 a hero. `SAVES_STRICT=1` also distrusts a grown first copy, for a server whose players start from nothing.
 - What it can not do: the run is played in the browser, so a cheat within these limits passes. Say so where it matters.
+
+## v72: what players tell us
+- `words.mjs` (`POST /api/word`) writes a message to `<record's directory>/words/<month>.jsonl` and passes it to PostHog as `feedback_text`. `src/word72.ts`: the box on the Base page, the sheet, and one question on the result of the third run (`S.flags.ask72`), never asked twice.
+- Mistakes of the code go out as PostHog `$exception` events (Error tracking), at most five different ones a visit; browser extensions and lost connections are left out. The stacks point into the built files.
+- Every event carries `game: 'riftforge'`, `version` (`src/version.ts`, raise it with each release), `lang` and `phone`: the project is shared with Rift Breaker, so filter by `game`.
+- `vite:preloadError` (a page older than the server) asks the player to load the page again.

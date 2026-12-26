@@ -297,5 +297,6 @@
  "No code here": "save71",
  "I lost it. Make a new code": "save71",
  "This base has a code already, made on another device. It works. Only that device can show it.": "save71",
- "The old code opens nothing now. A device that has used it already keeps the base.": "save71"
+ "The old code opens nothing now. A device that has used it already keeps the base.": "save71",
+ "Something broke": "word72"
 }
