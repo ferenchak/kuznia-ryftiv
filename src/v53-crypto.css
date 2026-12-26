@@ -23,3 +23,5 @@
 /* v55: the language, in the settings row of the profile */
 .lang-row { display: flex; align-items: center; gap: 12px; flex: 1 1 100%; font: 600 16px/1.2 var(--ui); color: #ece3d0; } .lang-row select { flex: 1; min-width: 0; max-width: 320px; min-height: 46px; padding: 0 12px; border: 1px solid #56617a; border-radius: 10px; background: #161c29; color: #fff3d8; font: 600 16px var(--ui); }
 .lang-row select:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+/* v74: the way to the hero's copy on Solana devnet (mirror74.ts) */
+.rec-l74 { padding: 0; border: 0; background: none; text-align: left; text-decoration: underline; cursor: pointer; } .rec-l74:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 6px; }
