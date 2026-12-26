@@ -26,7 +26,7 @@ interface Hall { m: HTMLElement; fig: HTMLButtonElement; wait(ms: number): Promi
 let hall: Hall | null = null;
 function open(h: Hero): Hall {
   endReveal();
-  const m = G.modal(`<div class="r53" role="document" style="--sh:${(h.born?.t ?? 0) >= 3 ? TIER_COLOR[h.born!.t] : '#ffd98a'}"><div class="r53-room" aria-hidden="true"><picture><source media="(min-aspect-ratio: 1/1)" srcset="/img/v47/altar-wide.webp?v=1"><img src="/img/v47/altar-tall.webp?v=1" alt="" decoding="sync"></picture><span class="r53-shaft"></span></div>
+  const m = G.modal(`<div class="r53" role="document" style="--sh:${(h.born?.t ?? 0) >= 3 ? TIER_COLOR[h.born!.t] : '#ffd98a'}"><div class="r53-room" aria-hidden="true"><picture><source media="(min-aspect-ratio: 1/1)" srcset="/img/v47/altar-wide.webp?v=1"><img src="/img/v47/altar-tall.webp?v=1" alt="" decoding="sync"></picture><span class="r53-shaft"></span><i class="gd91" style="background-image:url(/img/v91/bg-${h.rarity}.webp)"></i></div>
     <div class="r53-floor"><button class="r53-fig front" disabled style="--li:${lookCss(h).light}" aria-label="${esc(fullName(h))}, ${h.born ? `number ${num(h.born.n)} of ${num(SUPPLY[h.born.t])} ${TIER[h.born.t]}` : TIER[h.rarity]}, ${esc(trade(h))}">${castHTML(h, 'big')}</button></div>
     <canvas class="r53-fx" aria-hidden="true"></canvas><section class="r53-panel" aria-live="polite"></section></div>`);
   m.classList.add('m-r53'); G.bindArt(m); paintCasts(m);
