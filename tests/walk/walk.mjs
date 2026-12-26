@@ -22,16 +22,19 @@ const STEPS = {
   town: ['home', other, async (p, shot) => { await still(p, 2500); await shot(); await tap(p, '[data-b="keep"], [data-b=keep]'); await still(p); await shot('keep'); }],
   rift: ['rift', other, async (p, shot) => { await still(p, 1500); await shot(); await tap(p, '[data-rs-side="tasks"], [data-rsside="tasks"]').catch(() => tap(p, '.rs-side, [data-rs-map]')); await still(p); await shot('tasks'); }],
   heroes: ['squad', other, async (p, shot) => { await still(p, 1500); await shot(); await tap(p, '[data-sq="card"]'); await still(p); await shot('card'); await tap(p, '[data-act="3d"]'); await p.waitForSelector('.on3d', { timeout: WAIT }); await still(p, 1500); await shot('model'); }],
-  pyre: ['squad', other, async (p, shot) => { await still(p, 1200); await tap(p, '#hs-heroes, [data-hs="heroes"]'); await still(p); await shot('all'); await tap(p, '[data-pyre]'); await still(p); await shot(); }],
+  pyre: ['squad', other, async (p, shot) => { await still(p, 1200); await tap(p, '#hs-heroes, [data-hs="heroes"]'); await still(p); await shot('all'); await tap(p, '[data-pyre]'); await still(p); await shot();
+    // one hero burns: a short press must do nothing, a long one lights a flame
+    await tap(p, '[data-pick]'); await still(p, 500); const b = await p.locator('[data-burn]').boundingBox(), press = async ms => { await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await still(p, ms); await p.mouse.up(); };
+    await press(200); if (await p.$('[data-on]')) throw new Error('a short press burned a hero'); await still(p, 300); await shot('pick'); await press(1700); await p.waitForSelector('[data-on]', { timeout: WAIT }); await still(p); await shot('lit'); }],
   forge: ['forge', other, async (p, shot) => { await still(p, 2000); await shot(); }],
   market: ['market', other, async (p, shot) => { await still(p, 1200); await shot(); }],
   clan: ['arena', other, async (p, shot) => { await still(p, 1000); await shot('arena'); await tap(p, '#ar-clan, [data-v="clan"]'); await still(p); await shot('join'); await tap(p, '[data-join]'); await still(p); await shot();
     for (const v of ['guild', 'centre']) { await tap(p, `[data-seg="cg"][data-v="${v}"]`); await still(p); await shot(v); } }],
-  chest: ['chests', 'en', async (p, shot) => { await still(p, 2500); await shot('temple'); await tap(p, '#open'); await p.waitForSelector('.co-ov', { timeout: WAIT }); await still(p, 1800); await shot('opening');
+  chest: ['chests', other, async (p, shot) => { await still(p, 2500); await shot('temple'); await tap(p, '#open'); await p.waitForSelector('.co-ov', { timeout: WAIT }); await still(p, 1800); await shot('opening');
     for (let i = 0; i < 14 && await p.$('.co-ov'); i++) { await p.mouse.click(195, 420); await still(p, 900); } await shot('hero'); }],
-  arena: ['arena', 'en', async (p, shot) => { await still(p, 1000); await tap(p, '#ar-go'); await p.waitForSelector('.b5', { timeout: WAIT }); await still(p, 3000); await shot('fight'); await tap(p, '[data-fast]');
+  arena: ['arena', other, async (p, shot) => { await still(p, 1000); await tap(p, '#ar-go'); await p.waitForSelector('.b5', { timeout: WAIT }); await still(p, 3000); await shot('fight'); await tap(p, '[data-fast]');
     await p.waitForSelector('.b5', { state: 'detached', timeout: 60_000 }); await still(p, 1200); await shot('result'); }],
-  run: ['rift', 'en', async (p, shot) => { await still(p, 1000); await tap(p, '#rs-start'); await p.waitForSelector('.hr-pause', { timeout: 40_000 }); await still(p, 3000); await shot('room1');
+  run: ['rift', other, async (p, shot) => { await still(p, 1000); await tap(p, '#rs-start'); await p.waitForSelector('.hr-pause', { timeout: 40_000 }); await still(p, 3000); await shot('room1');
     // the walk plays for the hero: it keeps them alive, moves the clock and walks to the open door; everything else is the game's own
     const room = await p.evaluate(async () => { const R = window.__run; if (!R) return -1; const t0 = performance.now(); let n = 0;
       while (R.room < 3 && performance.now() - t0 < 45_000) { document.querySelector('.hr-over button:not([hidden]):not(#hr-resume)')?.click(); R.P.hp = R.P.max; const hx = +(document.querySelector('[data-hx]')?.dataset.hx ?? 0), foe = R.enemies.filter(e => e.hp > 0).sort((a, b) => Math.hypot(a.x - R.P.x, a.y - R.P.y) - Math.hypot(b.x - R.P.x, b.y - R.P.y))[0];
@@ -42,10 +45,13 @@ const STEPS = {
 };
 
 /** Words that only English has: a text in Latin letters with two of them was not translated. Names alone do not have them. */
-const EN = /\b(the|your|you|is|are|to|with|for|and|from|this|that|of|in|on|it|a|per|not|have|every)\b/gi;
+const EN = /\b(the|your|you|are|with|for|and|from|this|that|of|have|every|by|at|has|will|when)\b/gi; // not `to`, `a`, `on`, `in`: Polish, Italian and German have them too
 const leftovers = p => p.evaluate(([re, uk]) => { const R = new RegExp(re, 'gi'), seen = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const e = w.currentNode.parentElement, t = w.currentNode.data.trim(); if (!e || !e.getClientRects().length || e.closest('script,style')) continue; if (!/[^\u0000-\u024f\u2000-\u206f]/.test(t) && !!t && (t.split(/\s+/).length > 3 && (t.match(R) ?? []).length >= 2 || (uk && /\b[a-z]{3,}[ -][a-z]{3,}/.test(t)))) seen.add(t.slice(0, 90)); }
   return [...seen]; }, [EN.source, other === 'uk']);
+/** Buttons whose words run out of them. Rows that scroll and lines that end in an ellipsis are meant to be cut. */
+const cut = p => p.evaluate(() => { const out = new Set(); for (const b of document.querySelectorAll('button.btn, .btn')) { const r = b.getBoundingClientRect(); if (!r.width || !b.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+  const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); while (w.nextNode()) { if (!w.currentNode.data.trim() || getComputedStyle(w.currentNode.parentElement).textOverflow === 'ellipsis') continue; const g = document.createRange(); g.selectNodeContents(w.currentNode); const t = g.getBoundingClientRect(); if (t.width > 2 && t.height > 2 && (t.left < r.left - 2 || t.right > r.right + 2)) out.add(b.innerText.trim().replace(/\s+/g, ' ').slice(0, 60)); } } return [...out]; });
 /** Light and variety of a picture: a black screen has no light, an empty one has no variety. */
 async function flat(eye, png) {
   return eye.evaluate(async b => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement('canvas'); c.width = 78; c.height = 168; const g = c.getContext('2d'); g.drawImage(i, 0, 0, 78, 168); const d = g.getImageData(0, 12, 78, 130).data, l = [], n = {};
@@ -62,6 +68,7 @@ async function walk(browser, name) {
   p.on('response', r => { if (r.status() >= 400 && r.url().startsWith(url) && !art(r.url())) bad.push(`${r.status()}: ${r.url().slice(url.length, url.length + 120)}`); });
   await p.addInitScript(([k, s, l]) => { sessionStorage.setItem('rf-title', '1'); sessionStorage.setItem('rf-coach', '1'); localStorage.setItem('riftforge-lang', l); if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, [`riftforge-state-v3:${slot}`, save, lang]);
   const shot = async (part = '') => { const n = part ? `${name}-${part}` : name, png = await p.screenshot({ path: join(out, `${n}.png`) }), f = await flat(eye, png); shots++; if (f) bad.push(`${n}: ${f}`);
+    for (const t of await cut(p)) bad.push(`${n}: a button cuts its words: “${t}”`);
     if (lang !== 'en') for (const t of await leftovers(p)) bad.push(`${n}: English left: “${t}”`); };
   try { await p.goto(`${url}/?slot=${slot}&stage=0&debug3d#${tab}`, { timeout: 40_000 }); await p.waitForSelector('main.view', { timeout: 40_000 }); await act(p, shot); }
   catch (e) { bad.push(`stopped: ${e.message.split('\n')[0].slice(0, 200)}`); await p.screenshot({ path: join(out, `${name}-stopped.png`) }).catch(() => {}); }

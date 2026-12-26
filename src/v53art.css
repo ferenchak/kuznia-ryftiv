@@ -196,7 +196,7 @@ html body .way53.way52 button { min-height: 56px; padding: 6px 12px; } .way53 > 
   /* hero card and Pyre */
   html body .hc53.hc16 { --sh: calc(100dvh - 64px); grid-template-columns: 236px minmax(0, 1fr); gap: 18px; } .hc53 .hc16-3d span { display: none; } html body .hc53 .hc16-3d { width: 44px; padding: 0; justify-content: center; }
   .py .py-panel.py-panel { padding-top: 60px; align-content: start; }
-  .py .py-row button b { display: block; } .py .py-row button { padding: 4px 4px 5px; gap: 1px; } .py .py-row button > span:first-child { width: 40px; } .py .py-row button small.by { display: none; }
+  .py .py-row button b { display: block; } .py .py-row button { padding: 4px 4px 5px; gap: 1px; } .py .py-row button > span:first-child { width: 40px; }
 }
 /* numbers and names that did not fit */
 .id-lv.id-lv { flex-wrap: wrap; gap: 0 10px; } .id-lv span { white-space: nowrap; }
@@ -220,3 +220,5 @@ html body .hud.hud .chip { height: 44px; min-width: 44px; }
   .ten53.ten53 .ten-look > .ten-wall { grid-row: 2; } .ten53 .ten-look > .ten-ask { grid-column: 2; grid-row: 3; } .ten53 .ten-look > .ten-who { grid-row: 2 / 5; } .ten53 > .ten-count { grid-column: 2; grid-row: 4; }
   .m-r53 .r53-rest { display: none; } .m-r53 .r53-panel .r53-say.r53-say { font-size: 17px; min-height: 0; } .m-r53 .r53-panel .r53-line.r53-line { font-size: 14px; }
 }
+/* v83: in longer languages the second button breaks into two lines instead of being cut */
+html body .m-r53.m-r53 .r53-act .btn.ghost { white-space: normal; line-height: 1.2; }

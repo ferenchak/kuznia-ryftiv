@@ -135,12 +135,12 @@ export async function choose(call: Call, n: number): Promise<Place | Refused> {
 
 // ---------- ash ----------
 /** Called by toAsh for every hero that is gone for good. Works without a connection: the news waits in the save. */
-export function reportAsh(gone: Pick<Hero, 'born'>[], heir?: Pick<Hero, 'born'>, fees?: number[]) {
-  const r = rec(), kept = gone.map((h, i) => ({ h, fee: fees?.[i] ?? 0 })).filter(x => placeOf(x.h)), out = kept.map(x => [x.h.born!.t, x.h.born!.n] as [number, number]), fee = kept.map(x => x.fee); if (!out.length) return;
+export function reportAsh(gone: Pick<Hero, 'born'>[], heir?: Pick<Hero, 'born'>) {
+  const r = rec(), out = gone.filter(h => placeOf(h)).map(h => [h.born!.t, h.born!.n] as [number, number]); if (!out.length) return;
   const to = heir && placeOf(heir) ? [heir.born!.t, heir.born!.n] as [number, number] : undefined;
-  for (const [t, n] of out) delete r.places[`${t}-${n}`]; for (let i = 0; i < out.length; i += 60) r.queue.push({ gone: out.slice(i, i + 60), heir: to, fee: fee.slice(i, i + 60) }); setTimeout(() => void flush(), 0);
+  for (const [t, n] of out) delete r.places[`${t}-${n}`]; for (let i = 0; i < out.length; i += 60) r.queue.push({ gone: out.slice(i, i + 60), heir: to }); setTimeout(() => void flush(), 0);
 }
-/** The Minisol for the burnings the record did not take. */
+/** Before v83 a rare burning took Minisol: what was paid for one the record did not take goes back. Only old saves still hold such news. */
 export const unpaid = (q: Rec['queue'][number], not: unknown) => { const no = new Set((Array.isArray(not) ? not : []).filter(pair).map(p => p.join())); return q.gone.reduce((a, p, i) => a + (no.has(p.join()) ? q.fee?.[i] ?? 0 : 0), 0); };
 let flushing = false;
 async function flush() {
@@ -153,7 +153,7 @@ async function flush() {
 function otherRecord() { const r = rec(); for (const h of S.heroes) putBack(h); Object.assign(r, { places: {}, nonce: undefined, claims: {}, queue: [], head: undefined, broken: false, wallet: null, walletAt: 0, claimed: undefined }); delete S.flags.firstAge;
   if (S.call) S.call = {}; /* the key was paid, so the next call is free */ }
 /** The number was counted in one browser only, or in a record that is gone: it stays as a keepsake. The hero loses nothing else. */
-function putBack(h: Hero) { if (!h.born) return; if (h.keep === undefined && h.born.t >= 3) h.keep = true; h.old = { t: h.born.t, n: h.born.n }; delete h.born; delete h.serial; }
+function putBack(h: Hero) { if (!h.born) return; h.old = { t: h.born.t, n: h.born.n }; delete h.born; delete h.serial; }
 /** Heroes with a number from before the record who may still get a true one. */
 export const firstAge = () => S.heroes.filter(h => h.old && !h.born);
 /** An old hero takes the number the record gave it. */

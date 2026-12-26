@@ -1851,7 +1851,7 @@ async function openHeroChest() {
   // The first of them leads the next run when they are the stronger one: the new face goes straight down.
   if (S.called === 1 && heroPower(hero) >= heroPower(leadHero() ?? hero)) { holdState().last = hero.id; save(); }
   go('squad'); render(); setTimeout(() => openHero(hero.id), 200);
-  if (tooMany()) toast('One more came than the squad has places. Choose who goes into the Pyre.', 'epic');
+  if (tooMany()) toast('One more came than the squad has places. Choose who leaves.', 'epic');
 }
 const ITEM_W = [60, 30, 9, 1]; // gear chest: Common, Rare, Mythic, Legendary pieces
 /** Two weapons in three are made for a trade, and most of those for a trade you have a hero of. */

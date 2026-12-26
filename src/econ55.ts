@@ -62,8 +62,6 @@ export const EMBER_AT = 10;
 export const emberCost = (n = S.ember ?? 0) => { const gold = Math.round(50 * 1.1 ** n) * 100; return { gold, dust: Math.round(gold / 130) * 10, ore: 200 + 100 * n }; };
 
 // ---------- the rarest burning ----------
-/** Minisol the Pyre asks for a hero, by rarity. */
-export const BURN_GLASS = [0, 0, 0, 30, 100];
 export const CROWN_GLASS = 300, LEGEND_GLASS = 60;
 
 // ---------- a save from before ----------

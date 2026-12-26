@@ -1,7 +1,7 @@
 // v52: what makes a hero worth keeping. No pictures here, only the rules, so the run, the Pyre screen, the hero card,
 // the plate and the roll all count the same way.
-//  Fire     heroes burned in the Pyre give their fire to one heir. Fire lights up to five flames; how many a hero can
-//           carry depends on its rarity, so there is something above Legendary and it cannot be bought in one step.
+//  Fire     heroes burned in the Pyre give their fire to one heir, 1, 2, 4, 8 or 16 by rarity. Fire lights five flames,
+//           at 1, 3, 6, 10 and 16. That is the whole rule (v83).
 //  Deeds    every hero remembers what it did and who burned for it. Titles come from deeds alone.
 //  Standing one number a hero, the same for everybody, made of rarity, flames, deeds and time. The guild's roll is the
 //           list of them. It is what a snapshot of holders would read; the game itself promises nothing for it.
@@ -16,17 +16,15 @@ import { keepQuiet } from './night';
 
 export interface Deed { /** v53: fires it got from a full Muster */ musters?: number; /** v53: days it went into the Rift, and the last of them */ days?: number; last?: string; runs?: number; rooms?: number; guards?: number; duels?: number; deep?: number }
 export interface Born { t: Tier; n: number }
-type H = Pick<Hero, 'crown' | 'id' | 'rarity' | 'hid' | 'name' | 'serial' | 'src' | 'fire' | 'deed' | 'kin' | 'since' | 'from' | 'born' | 'old' | 'keep' | 'lvl' | 'cls' | 'b0' | 'road' | 'hire'>;
+type H = Pick<Hero, 'crown' | 'id' | 'rarity' | 'hid' | 'name' | 'serial' | 'src' | 'fire' | 'deed' | 'kin' | 'since' | 'from' | 'born' | 'old' | 'lvl' | 'cls' | 'b0' | 'road' | 'hire'>;
 const num = (x: unknown) => Number.isFinite(x) ? Math.max(0, Number(x)) : 0;
 
 // ---------- fire and flames ----------
-/** Fire one hero gives, by rarity. A copy of the heir gives twice as much. */
-export const FIRE = [1, 3, 9, 27, 81];
-/** Fire each flame takes; the whole crown takes 80. v53: a chest hero is worth 3.4 fire on average and no other hero
- *  can be bought, so the crown is some 24 heroes and the whole world has fire for 425 of them (art-src/balance). */
-export const NEED = [2, 4, 9, 20, 45];
+/** v83 (owner: one simple rule). Whoever burns gives this much fire, by rarity, and all the fire they carried. Nothing else changes it. */
+export const FIRE = [1, 2, 4, 8, 16];
+/** All the fire a hero needs for each flame, counted from nothing. Any hero can carry all five. */
+export const AT = [1, 3, 6, 10, 16];
 export const FLAMES = 5;
-const AT = NEED.map((_, i) => NEED.slice(0, i + 1).reduce((a, b) => a + b, 0));
 export const FULL = AT[FLAMES - 1];
 export const FLAME = [
   { name: 'Kindled', pow: 8, text: 'The first fire takes hold in the heart.' },
@@ -35,33 +33,31 @@ export const FLAME = [
   { name: 'Starfire', pow: 30, text: 'Every blow lands 12% harder.' },
   { name: 'Eternal', pow: 50, text: 'Once a run, a fallen hero rises at half health.' },
 ];
-/** How many flames this rarity can carry. */
-export const flameCap = (h: { rarity: number }) => Math.min(FLAMES, h.rarity + 1);
-export const flamesAt = (fire: number, rarity: number, crown = false) => Math.min(flameCap({ rarity }), crown ? FLAMES : FLAMES - 1, AT.filter(n => fire >= n).length);
-type Lit = { fire?: number; rarity: number; crown?: boolean };
-export const flamesOf = (h: Lit) => flamesAt(num(h.fire), h.rarity, h.crown);
-/** v55: all the fire is there and the hero can carry it, but the fifth flame has not been lit (pyre.ts, for Minisol). */
-export const crownWaits = (h: Lit) => !h.crown && h.rarity >= 4 && num(h.fire) >= FULL;
-/** Fire with one decimal: the Deep fire talent adds a few hundredths of a hero. */
-export const tenth = (n: number) => Math.round(n * 10) / 10;
+export const flamesAt = (fire: number, crown = false) => Math.min(crown ? FLAMES : FLAMES - 1, AT.filter(n => fire >= n).length);
+type Lit = { fire?: number; crown?: boolean };
+export const flamesOf = (h: Lit) => flamesAt(num(h.fire), h.crown);
+/** v55: all the fire is there, but the fifth flame has not been lit (pyre.ts, for Minisol). */
+export const crownWaits = (h: Lit) => !h.crown && num(h.fire) >= FULL;
 export const flamePower = (h: Lit) => FLAME.slice(0, flamesOf(h)).reduce((a, f) => a + f.pow, 0);
-/** Fire the next flame starts from and the fire it is lit at; null when the hero carries all it can. */
-export const nextFlame = (h: Lit) => { const n = flamesOf(h); return n >= flameCap(h) ? null : { n, from: n ? AT[n - 1] : 0, at: AT[n] }; };
-/** What burning `o` for `heir` gives: its own worth, twice for a copy, 3% more for each level of Deep fire, and all the fire it already carried. */
-export const fireFrom = (heir: { hid?: string }, o: { rarity: number; hid?: string; fire?: number }) => tenth(FIRE[o.rarity] * (heir.hid && heir.hid === o.hid ? 2 : 1) * (1 + 0.03 * num(S.talents?.fire)) + num(o.fire));
+/** Fire the next flame starts from and the fire it is lit at; null when all five burn. */
+export const nextFlame = (h: Lit) => { const n = flamesOf(h); return n >= FLAMES ? null : { n, from: n ? AT[n - 1] : 0, at: AT[n] }; };
+/** What burning this hero gives. */
+export const fireFrom = (o: { rarity: number; fire?: number }) => FIRE[o.rarity] + num(o.fire);
+/** Fire counted by the rules before v83 (flames at 2, 6, 15, 35 and 80) in today's measure: every flame stays, and a part of one is rounded up. */
+export function fireNow(old: number) {
+  const O = [2, 6, 15, 35, 80], n = O.filter(x => old >= x).length; if (n >= FLAMES) return FULL;
+  const from = n ? O[n - 1] : 0, base = n ? AT[n - 1] : 0; return base + Math.ceil((old - from) / (O[n] - from) * (AT[n] - base));
+}
 
-// ---------- under oath ----------
-/** Never burned, fused or used up until the player lifts it. Legends, numbered Mythic and Legendary heroes and whoever carries fire start under it. */
-export const underOath = (h: Pick<H, 'keep' | 'rarity' | 'serial' | 'fire' | 'born' | 'hid' | 'src' | 'hire'>) => bound(h) || (h.keep ?? ((h.rarity >= 3 && (!!h.serial || !!h.born)) || isLegend(h.hid) || num(h.fire) > 0));
-/** Founders and hired blades are outside the ten thousand: nothing can ever use them up, and no oath has to be sworn. */
+/** Founders and hired blades are outside the ten thousand: nothing can ever use them up. */
 export const bound = (h: Pick<H, 'src' | 'hire'>) => h.src === 'start' || !!h.hire;
 
 // ---------- ash ----------
 /** Books heroes that are gone for good. Numbered ones leave the 10,000 for ever. */
-export function toAsh(gone: H[], heir?: H, /** Minisol paid for each */ fees?: number[]) {
+export function toAsh(gone: H[], heir?: H) {
   const a = (S.ash ??= { n: 0, nums: [0, 0, 0, 0, 0] });
   for (const h of gone) { a.n++; if (h.born) a.nums[h.born.t] = num(a.nums[h.born.t]) + 1; }
-  reportAsh(gone, heir, fees);
+  reportAsh(gone, heir);
   keepQuiet(gone, heir); // v53: their moments of the night turn to ash (night.ts)
   if (!heir) return;
   const d = (heir.deed ??= {});
@@ -132,9 +128,10 @@ export function originOf(h: H) {
 // A save pasted by hand may hold anything in the new fields: they are set right once, here.
 if (S.ash) S.ash = { n: num(S.ash.n), nums: Array.from({ length: 5 }, (_, i) => num(S.ash!.nums?.[i])) };
 for (const h of S.heroes) {
-  if (h.fire !== undefined) h.fire = Math.round(num(h.fire) * 10) / 10; if (h.kin && !(Array.isArray(h.kin) && h.kin.every(k => HEROES.some(d => d.id === k)))) delete h.kin;
-  if (h.born && !(HERO_POOL[h.born.t] && Number.isFinite(h.born.n))) delete h.born; if (h.deed && typeof h.deed !== 'object') delete h.deed; if (h.since !== undefined && !num(h.since)) delete h.since; if (h.keep !== undefined && typeof h.keep !== 'boolean') delete h.keep;
+  if (h.fire !== undefined) { if (!S.flags.fire83 && !S.flags.e55 && num(h.fire) >= 80) h.crown = true; /* as in econ55.ts, which may load later */ h.fire = S.flags.fire83 ? Math.floor(num(h.fire)) : fireNow(num(h.fire)); } delete (h as { keep?: boolean }).keep; if (h.kin && !(Array.isArray(h.kin) && h.kin.every(k => HEROES.some(d => d.id === k)))) delete h.kin;
+  if (h.born && !(HERO_POOL[h.born.t] && Number.isFinite(h.born.n))) delete h.born; if (h.deed && typeof h.deed !== 'object') delete h.deed; if (h.since !== undefined && !num(h.since)) delete h.since;
 }
+S.flags.fire83 = true; // v83: fire is counted anew once, and the oath is gone: a burning asks for a long press instead
 for (const h of S.heroes) { if (!h.since) { h.since = Date.now(); h.from = 'old'; } if (!h.born && h.src === 'pool' && num(h.serial)) h.born = { t: h.rarity, n: h.serial! }; }
 
 // The three every guild began with are Founders. Saves from before v52 did not say so: the first unmarked Bor, Lira and Wren are they.

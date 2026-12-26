@@ -41,7 +41,7 @@ export function squadHTML(): string {
     <div class="sq-stage"><div class="sq-room" aria-hidden="true"><picture><source media="(orientation: landscape) and (max-height: 500px)" srcset="${roomSrc('heroes', true)}"><img src="${roomSrc('heroes', false)}" alt="" decoding="sync"></picture></div>
       <p class="sq-sum">Squad power <b>${num(squadPower())}</b></p>
       <div class="sq-rows">${[2, 3, 4, 0, 1].map(spot).join('')}</div></div>
-    <div class="sq-side">${tooMany() ? `<div class="sq-over"><p><b>You have ${seated().length} heroes and ${placesOpen()} places.</b> Choose who goes into the Pyre and passes the fire on. Until then no Hero chest opens.</p><button class="btn primary" data-sq="pyre">Go to the Pyre</button></div>` : ''}${panel(h, l.length, l.indexOf(h))}
+    <div class="sq-side">${tooMany() ? `<div class="sq-over"><p><b>You have ${seated().length} heroes and ${placesOpen()} places.</b> Choose who leaves. Another hero takes their fire. Until then no Hero chest opens.</p><button class="btn primary" data-sq="pyre">Choose who leaves</button></div>` : ''}${panel(h, l.length, l.indexOf(h))}
       <p class="sq-note">${l.length < placesOpen() ? 'A place is free. New Marshals answer the Hero chest in the Temple.' : l.length < PLACES ? `The next place opens at Keep level ${nextSeat()}.` : lackText(l) || 'Five Marshals lead your squad, and there is never a sixth.'} The two in front take the blows first.</p>${canArrange() ? '<button class="btn ghost sm" data-sq="order">Place them by role</button>' : ''}</div></section>`;
 }
 function panel(h: CHero, n: number, at: number): string {

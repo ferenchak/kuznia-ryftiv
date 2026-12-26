@@ -1,6 +1,5 @@
 /* v53 story-heroes: last words in the Pyre, the book of ash, the thirty. */
 .py-top .py-book { pointer-events: auto; margin-left: auto; margin-right: 10px; min-height: 44px; }
-.py-row button small.by { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c3bfb6; }
 .py .py-last { margin: 0; font: 600 17px/1.35 var(--display); color: #fff3d8; text-wrap: pretty; }
 @media (max-aspect-ratio: 1/1) { .py-row button > span:first-child { aspect-ratio: 1.12; } }
 @media (max-aspect-ratio: 1/1) and (max-height: 790px) { .py-panel { max-height: 64cqh; gap: 6px; } .py.py:has(.py-goal) .py-room::after { background: linear-gradient(#07080dcc, #07080d00 16%, #07080d00 32%, #07080dd9 44%, #07080df2 54%, #07080d 68%); } .py-row button > span:first-child { aspect-ratio: 1.45; } }

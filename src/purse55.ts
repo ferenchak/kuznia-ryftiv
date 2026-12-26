@@ -78,7 +78,7 @@ function from(r: Res): Way[] {
   }
 }
 function into(r: Res): Way[] {
-  const home = D.met('town'), squad = isOpen('squad'), rare = squad && S.heroes.some(h => h.rarity >= 2), keep = S.bld?.keep ?? 0;
+  const home = D.met('town'), squad = isOpen('squad'), keep = S.bld?.keep ?? 0;
   const talents = home && squad && (S.bld?.keep ?? 1) >= 2 && { a: 'Base talents', b: 'Better runs, faster works, cheaper calls', go: 'Learn', run: D.talents }, build = home && { a: 'Buildings', b: 'Each level opens something new', go: 'Build', run: () => D.build(D.next()) };
   const ember = keep >= EMBER_AT && { a: 'The Keep\'s ember', b: 'Burn it here, and every hero grows by 1 power', go: 'Feed', run: () => D.build('keep') };
   const men = squad && { a: 'The barracks', b: r === 'ore' ? 'Soldiers of your Marshals, from their second level' : 'Soldiers for each of your Marshals', go: 'See', run: () => D.go('squad') };
@@ -89,7 +89,7 @@ function into(r: Res): Way[] {
     case 'ore': return upTo([men, isOpen('forge') && { a: 'New gear', b: 'Two to four ore a piece', go: 'Forge', run: () => D.go('forge') }, squad && S.items.length > 0 && { a: 'Better gear', b: 'Up to +10 on every piece', go: 'Improve', run: D.gear }, home && !!S.builds?.length && { a: 'Stoking the works', b: stokesLeft() ? `Burn ore and a building is done 30 minutes sooner, ${stokesLeft()} left today` : 'Done for today', go: S.builds?.length ? 'Stoke' : undefined, run: () => D.build(D.next()) }, (S.bld?.keep ?? 1) >= 2 && build, ember]);
     case 'key': return upTo([{ a: 'The Hero chest', b: 'One key, one hero', go: 'Go', run: () => D.go('chests') }, { a: 'Shards above 12 a week', b: `Each one becomes ${SHARD_DUST} dust` }]);
     case 'laurels': return [{ a: 'The arena shop', b: 'Key shards, gear chests, seals and looks', go: 'Go', run: () => D.go('arena') }];
-    default: return upTo([rare && { a: 'Burning a Mythic or a Legendary', b: '30 or 100 for the fire they leave', go: 'Pyre', run: D.pyre }, rare && { a: 'The fifth flame', b: '300, once for a hero', go: 'Pyre', run: D.pyre }, isOpen('forge') && { a: 'A Legendary piece', b: '60, with Mythic ore and a good strike', go: 'Forge', run: () => D.go('forge') }, home && { a: 'Finishing a building now', b: '1 for every ten minutes', go: 'Build', run: () => D.build(D.next()) }, squad && { a: 'Training past the Hall', b: 'And the ore a gear upgrade lacks', go: 'Train', run: D.steps }]);
+    default: return upTo([squad && { a: 'The fifth flame', b: '300, once for a hero', go: 'Pyre', run: D.pyre }, isOpen('forge') && { a: 'A Legendary piece', b: '60, with Mythic ore and a good strike', go: 'Forge', run: () => D.go('forge') }, home && { a: 'Finishing a building now', b: '1 for every ten minutes', go: 'Build', run: () => D.build(D.next()) }, squad && { a: 'Training past the Hall', b: 'And the ore a gear upgrade lacks', go: 'Train', run: D.steps }]);
   }
 }
 /** The one sensible thing to do now with it: a sentence, and a button when there is something to press. */

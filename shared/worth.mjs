@@ -7,7 +7,7 @@ const list = (x, max) => (Array.isArray(x) ? x.slice(0, max).filter(e => e && ty
 const sum = (n, f) => { let a = 0; for (let i = 1; i <= n; i++) a += f(i); return a; };
 
 export const TIER_POW = [0, 6, 14, 26, 42], GROW = [2, 3, 4, 6, 8], STEP_MAX = 10, STATS = ['atk', 'hp', 'crit', 'aspd', 'mspd'];
-export const FIRE_AT = [2, 6, 15, 35, 80], FLAME_POW = [8, 12, 20, 30, 50], RELIC_POW = [1, 1, 2, 3, 5];
+export const FIRE_AT = [1, 3, 6, 10, 16], /** before v83, in a save not yet opened since */ FIRE_OLD = [2, 6, 15, 35, 80], FLAME_POW = [8, 12, 20, 30, 50], RELIC_POW = [1, 1, 2, 3, 5];
 /** Finished relic sets that add power, by set number. */
 export const SET_POW = { 1: 4, 4: 4, 6: 4, 8: 4, 10: 4, 13: 4, 15: 8, 17: 8, 18: 10 };
 export const KEEP_GOLD = { 6: 2400, 7: 3200, 8: 4200, 9: 5400, 10: 7000 };
@@ -25,13 +25,13 @@ const guard = (h, now) => Math.min(10, int(h.guard, 10) + (Number(h.drill?.ends)
 
 /** Power of every hero of a save, by the same sum as on the page, each part held to what the game can give. */
 export function powersOf(save, now = Date.now()) {
-  const s = obj(save), items = new Map(list(s.items, MAX.items).map(i => [i.id, i])), arms = new Set(Array.isArray(s.arms) ? s.arms : []), all = relics(s) + int(s.ember, MAX.ember);
+  const s = obj(save), items = new Map(list(s.items, MAX.items).map(i => [i.id, i])), arms = new Set(Array.isArray(s.arms) ? s.arms : []), all = relics(s) + int(s.ember, MAX.ember), new83 = !!obj(s.flags).fire83;
   return list(s.heroes, MAX.heroes).map(h => {
     const r = int(h.rarity, 4), up = obj(h.up), upv = obj(h.upv); let p = Math.min(MAX.base, Number(h.base) || 0) + TIER_POW[r] + GROW[r] * (Math.max(1, int(h.lvl, MAX.lvl)) - 1) + all;
     for (const k of STATS) p += int(upv[k] ?? up[k], 5 * Math.max(int(up[k], STEP_MAX), upv[k] === undefined ? STEP_MAX : 0));
     if (TRADES.includes(h.cls)) for (let a = 0; a < 5; a++) if (arms.has(h.cls + a)) p += 2;
     p += int(obj(s.seals)[h.id], 10) + 2 * guard(h, now) + (!h.hire && int(obj(s.roads65)[h.hid]?.s, 9) >= 4 ? 20 : 0);
-    const flames = Math.min(r + 1, h.crown ? 5 : 4, FIRE_AT.filter(n => Number(h.fire) >= n).length); for (let i = 0; i < flames; i++) p += FLAME_POW[i];
+    const flames = Math.min(new83 ? 5 : r + 1, h.crown ? 5 : 4, (new83 ? FIRE_AT : FIRE_OLD).filter(n => Number(h.fire) >= n).length); for (let i = 0; i < flames; i++) p += FLAME_POW[i];
     const gear = Object.values(obj(h.gear)).slice(0, 4).reduce((a, id) => a + (items.has(id) ? itemPower(items.get(id)) : 0), 0);
     return { id: String(h.id), hid: typeof h.hid === 'string' ? h.hid : '', born: h.born, power: p + Math.round(gear * (h.hid === 'bor' ? 1.1 : h.hid === 'zoryana' ? 1.2 : 1)) };
   });
