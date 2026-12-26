@@ -7,7 +7,7 @@
     var(--moon) 5% 3% / clamp(200px, 18vw, 270px) no-repeat,
     radial-gradient(60% 45% at 50% 58%, #3a2a6a66, transparent 70%),
     var(--stars) 0 0 / 240px 240px,
-    linear-gradient(#070b18, #0d1430 55%, #161a3a);
+    linear-gradient(#121a2f, #182347 55%, #212951);
 }
 @media (max-width: 899px) {
   .riftside.t3on { background-position: 80% 4%, 0 0, 0 0, 0 0; background-size: 92px, auto, 200px 200px, auto; }

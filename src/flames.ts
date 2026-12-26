@@ -23,7 +23,7 @@ const num = (x: unknown) => Number.isFinite(x) ? Math.max(0, Number(x)) : 0;
 /** v83 (owner: one simple rule). Whoever burns gives this much fire, by rarity, and all the fire they carried. Nothing else changes it. */
 export const FIRE = [1, 2, 4, 8, 16];
 /** All the fire a hero needs for each flame, counted from nothing. Any hero can carry all five. */
-export const AT = [1, 3, 6, 10, 16];
+export const AT = [1, 3, 6, 10, 20]; // v84: 20, was 16: with the Muster's fire the crown came by day 46 to someone who plays daily
 export const FLAMES = 5;
 export const FULL = AT[FLAMES - 1];
 export const FLAME = [
@@ -128,7 +128,7 @@ export function originOf(h: H) {
 // A save pasted by hand may hold anything in the new fields: they are set right once, here.
 if (S.ash) S.ash = { n: num(S.ash.n), nums: Array.from({ length: 5 }, (_, i) => num(S.ash!.nums?.[i])) };
 for (const h of S.heroes) {
-  if (h.fire !== undefined) { if (!S.flags.fire83 && !S.flags.e55 && num(h.fire) >= 80) h.crown = true; /* as in econ55.ts, which may load later */ h.fire = S.flags.fire83 ? Math.floor(num(h.fire)) : fireNow(num(h.fire)); } delete (h as { keep?: boolean }).keep; if (h.kin && !(Array.isArray(h.kin) && h.kin.every(k => HEROES.some(d => d.id === k)))) delete h.kin;
+  if (h.fire !== undefined) { if (!S.flags.fire83 && !S.flags.e55 && num(h.fire) >= 80) h.crown = true; /* as in econ55.ts, which may load later */ h.fire = S.flags.fire83 ? Math.floor(num(h.fire)) : fireNow(num(h.fire)); if (h.crown && h.fire < FULL) h.fire = FULL; /* lit when the fifth flame asked for 16 */ } delete (h as { keep?: boolean }).keep; if (h.kin && !(Array.isArray(h.kin) && h.kin.every(k => HEROES.some(d => d.id === k)))) delete h.kin;
   if (h.born && !(HERO_POOL[h.born.t] && Number.isFinite(h.born.n))) delete h.born; if (h.deed && typeof h.deed !== 'object') delete h.deed; if (h.since !== undefined && !num(h.since)) delete h.since;
 }
 S.flags.fire83 = true; // v83: fire is counted anew once, and the oath is gone: a burning asks for a long press instead

@@ -7,7 +7,7 @@
 import { isMarshal } from './five59';
 import { gaveWord } from './tale';
 import { G, type CHero } from './ctx';
-import { HEROES, shortName, TIER, TIER_COLOR } from './data';
+import { shortName, TIER, TIER_COLOR } from './data';
 import { esc } from './grid';
 import { faceImg } from './avatars';
 import { AT, bound, FLAME, FLAMES, flamesAt, flamesOf, fireFrom, FULL, nextFlame, crownWaits, toAsh } from './flames';
@@ -16,8 +16,7 @@ import { sfx } from './sound';
 import { speak } from './voices';
 import { castInto } from './cast';
 import { note } from './chronicle';
-import { crowd, fullName } from './people';
-import { FRIEND, MOURN } from './voicetext';
+import { fullName } from './people';
 import { openAshBook } from './ashbook';
 import { track } from './analytics';
 import { crisp } from './crisp';
@@ -99,24 +98,23 @@ export function openPyre(heirId?: string) {
     if (crownWaits(heir) && !six) { // v55: all the fire is there; the fifth flame itself takes Minisol
       const poor = glassBalance() < CROWN_GLASS;
       panel.innerHTML = `<div class="py-h"><h3>${name}</h3>${flameRow(heir)}<button class="btn sm" data-choose>Change</button></div>
-        <p class="py-goal">The fifth flame is ready: <b>${FLAME[4].name}</b> ${FLAME[4].text} <span>+${FLAME[4].pow} power</span></p>
-        <p class="py-n">${poor ? `It takes ${CROWN_GLASS} Minisol to light, and you have ${num(glassBalance())}. The fire waits for as long as you need.` : `It takes ${CROWN_GLASS} Minisol to light, and it burns for good.`}</p>
+        <p class="py-goal"><b>${FLAME[4].name}</b> <span>+${FLAME[4].pow} power</span></p>
+        ${poor ? `<p class="py-n">It takes ${CROWN_GLASS} Minisol, you have ${num(glassBalance())}.</p>` : ''}
         <div class="py-act"><button class="btn primary big" data-crown>${poor ? 'Get Minisol' : 'Light the fifth flame'}${poor ? '' : chips({ glass: CROWN_GLASS })}</button></div>`;
       panel.querySelector<HTMLButtonElement>('[data-choose]')!.onclick = () => { choosing = true; sel.clear(); sfx('tap'); draw(); };
       panel.querySelector<HTMLButtonElement>('[data-crown]')!.onclick = () => { if (poor) { close(); setTimeout(() => openPurse('minisol'), 220); return; } void crown(); }; return;
     }
-    const to = with_(heir, mine), was = flamesOf(heir), was2 = G.heroPower(heir), ready = !heir.crown && to.fire >= FULL, back = refundOf(mine), gold = Math.round(back.gold), dust = Math.round(back.dust), rare = mine.some(h => h.rarity >= 3), given = mine.filter(h => gaveWord(h.born)), late = six ? [...pool].sort((a, b) => (b.since ?? 0) - (a.since ?? 0))[0] : undefined;
-    const goal = !mine.length ? (next ? `Next flame: <b>${FLAME[next.n].name}.</b> ${FLAME[next.n].text} <span>+${FLAME[next.n].pow} power</span>` : `${name} carries all five flames. No hero can carry more.`)
-      : to.lit > was ? `New flame: <b>${FLAME[to.lit - 1].name}.</b> ${FLAME[to.lit - 1].text} <span>Power ${num(was2)} to ${num(to.power)}</span>`
-        : ready ? `That is all the fire it takes. Then ${CROWN_GLASS} Minisol light the fifth flame.` : next ? `No new flame yet. ${num(AT[next.n] - to.fire)} more fire for ${FLAME[next.n].name}.` : `${name} carries all five flames already. Choose someone else to take the fire.`;
+    const to = with_(heir, mine), was = flamesOf(heir), was2 = G.heroPower(heir), ready = !heir.crown && to.fire >= FULL, rare = mine.some(h => h.rarity >= 3), given = mine.filter(h => gaveWord(h.born)), late = six ? [...pool].sort((a, b) => (b.since ?? 0) - (a.since ?? 0))[0] : undefined;
+    const goal = !mine.length ? (next ? `Next flame: <span>+${FLAME[next.n].pow} power</span>` : 'All five flames burn.')
+      : to.lit > was ? `<b>${FLAME[to.lit - 1].name}</b> <span>Power ${num(was2)} to ${num(to.power)}</span>` : ready ? `${CROWN_GLASS} Minisol light the fifth flame then.` : next ? `${num(AT[next.n] - to.fire)} more fire to the next flame` : 'All five flames burn already.';
     panel.innerHTML = `${six ? `<p class="py-six"><b>${seated().length} heroes, ${placesOpen()} places.</b> Choose who leaves.</p>` : ''}
       <div class="py-h"><h3>${name} takes the fire</h3><button class="btn sm" data-choose>Change</button></div>
       <div class="py-track" role="img" aria-label="${was} of ${FLAMES} flames${mine.length ? `, ${to.lit} after this` : ''}"><i style="width:${Math.min(100, to.fire / FULL * 100)}%"></i><b style="width:${Math.min(100, have / FULL * 100)}%"></b>${AT.map((n, i) => `<s class="${i < was ? 'on' : i < to.lit ? 'soon' : ''}" style="left:${n / FULL * 100}%"></s>`).join('')}</div>
       <p class="py-goal">${goal}</p>
-      ${pool.length ? `<h4 class="py-who">${six ? 'Who leaves' : 'Who burns'}</h4><div class="py-row" role="group" aria-label="${six ? 'Who leaves' : 'Who burns'}">${pool.map(h => { const f = fireFrom(h); return `<button data-pick="${h.id}" aria-pressed="${sel.has(h.id)}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${esc(fullName(h))}, ${TIER[h.rarity]}, level ${h.lvl ?? 1}, power ${G.heroPower(h)}, gives ${f} fire${h === late ? ', just came' : ''}"><span>${faceImg(h)}${h === late ? '<em class="py-new">New</em>' : h === heir ? '<em class="py-new dais">On the dais</em>' : ''}</span><b>${esc(shortName(h.name))}</b><small>Power ${num(G.heroPower(h))}</small><small class="f"><i class="py-f" aria-hidden="true"></i>${f} fire</small></button>`; }).join('')}</div>`
+      ${pool.length ? `<div class="py-row" role="group" aria-label="${six ? 'Who leaves' : 'Who burns'}">${pool.map(h => { const f = fireFrom(h); return `<button data-pick="${h.id}" aria-pressed="${sel.has(h.id)}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${esc(fullName(h))}, ${TIER[h.rarity]}, level ${h.lvl ?? 1}, power ${G.heroPower(h)}, gives ${f} fire${h === late ? ', just came' : ''}"><span>${faceImg(h)}${h === late ? '<em class="py-new">New</em>' : h === heir ? '<em class="py-new dais">On the dais</em>' : ''}</span><b>${esc(shortName(h.name))}</b><small class="f"><i class="py-f" aria-hidden="true"></i>${f}</small></button>`; }).join('')}</div>`
         : `<p class="py-n">${six ? 'Everyone who could leave is away. Come back when they are home.' : 'Nobody else is at home to burn. New heroes come out of the Hero chest.'}</p>`}
       ${pool.length ? `<div class="py-act"><button class="btn big ${mine.length ? 'primary' : ''}" data-burn ${mine.length ? '' : 'disabled'}><i class="py-hold" aria-hidden="true"></i><span>${mine.length ? `Hold to burn ${mine.length === 1 ? esc(shortName(mine[0].name)) : `${mine.length} heroes`}` : six ? 'Choose who leaves' : 'Choose who burns'}</span></button></div>
-      <p class="py-ash ${mine.length ? 'now' : ''}">${mine.length ? `${given.length ? `<span>You gave your word: never ${esc(fullName(given[0]))}.</span> ` : ''}${!six && mine.some(h => isMarshal(h.id)) ? '<span>A Marshal of your squad is among them.</span> ' : ''}<span>${gold ? `Gone for good. Their gear, ${num(gold)} gold and ${num(dust)} dust stay with you.` : 'Gone for good. Their gear stays with you.'}</span>` : 'A Common gives 1 fire, then 2, 4, 8 and 16 for a Legendary.'}</p>` : six ? '' : '<div class="py-act"><button class="btn primary big" data-temple>Go to the Temple</button></div>'}`;
+      <p class="py-ash">${mine.length ? given.length ? `You gave your word: never ${esc(fullName(given[0]))}.` : !six && mine.some(h => isMarshal(h.id)) ? 'Gone for good, and one is a Marshal of your squad.' : 'Gone for good. The gear stays.' : ''}</p>` : six ? '' : '<div class="py-act"><button class="btn primary big" data-temple>Go to the Temple</button></div>'}`;
     panel.querySelector<HTMLButtonElement>('[data-choose]')!.onclick = () => { choosing = true; sfx('tap'); draw(); };
     panel.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => { const id = b.dataset.pick!, x = panel.querySelector('.py-row')!.scrollLeft, on = sel.has(id); if (id === heir.id && !best(heir)) { rise(b, 'Nobody else is at home to take the fire', 'why'); return; } if (six) sel.clear(); if (on) sel.delete(id); else sel.add(id);
       if (id === heir.id) { heir = best(heir) ?? heir; stage(); } // the one on the dais leaves: the strongest of the others steps up
@@ -143,15 +141,12 @@ export function openPyre(heirId?: string) {
     panel.inert = true; panel.classList.add('gone'); sfx('flame');
     if (reduced()) { sfx(lit > was ? 'epic' : 'good'); stage(lit); } else {
       const f = $('.py-hero').getBoundingClientRect(), heart = { x: f.left + f.width / 2, y: f.top + f.height * 0.38 }; await fx.fly(faces, heart); $('.py-hero').classList.add('take'); if (lit === was) sfx('good');
-      // the fire goes out of the heir's chest into each new bowl, and the hall lights up with it
-      for (let i = was; i < lit; i++) { const q = m.querySelector(`.b${i}`)?.getBoundingClientRect(); if (q) await fx.shoot(heart, { x: q.left, y: q.top - innerHeight * 0.03 }); stage(i + 1); m.querySelector(`.b${i}`)?.classList.add('new'); sfx(i === lit - 1 ? 'epic' : 'go'); $('.py-pic').animate([{ filter: 'brightness(1.45)' }, { filter: 'brightness(1)' }], { duration: 700, easing: 'ease-out' }); }
-      setTimeout(() => $('.py-hero')?.classList.remove('take'), 900); if (lit >= FLAMES && was < FLAMES) await new Promise(r => setTimeout(r, 1100));
+      if (lit > was) { sfx('epic'); stage(lit); for (let i = was; i < lit; i++) m.querySelector(`.b${i}`)?.classList.add('new'); } // v84: one move, the flame lights as the embers arrive
+      setTimeout(() => $('.py-hero')?.classList.remove('take'), 700);
     }
-    const one = gone.length === 1, tail = one ? fullName(gone[0]) : crowd(gone), sad = gone.map(g => FRIEND[g.hid ?? '']?.hid).find(f => f && f !== heir.hid && S.heroes.some(h => h.hid === f)) ?? (gone.some(g => FRIEND[g.hid ?? '']?.hid === heir.hid) ? heir.hid : undefined);
     const n = nextFlame(heir), full = crownWaits(heir), done = six && !tooMany();
     panel.innerHTML = `<div class="py-done"><h3>${lit > was ? (lit - was > 1 ? `${lit - was} flames light` : `The ${nth[lit - 1]} flame lights`) : `${esc(shortName(heir.name))} takes the fire`}</h3>
-      <p>${lit > was ? `<b>${FLAME[lit - 1].name}.</b> ${FLAME[lit - 1].text} <span>Power ${num(was2)} to ${num(G.heroPower(heir))}</span>` : full ? '' : n ? `No new flame yet. ${num(n.at - heir.fire)} more fire for ${FLAME[n.n].name}.` : ''}${full ? ' <span>All the fire for the fifth flame is here. Light it when you are ready.</span>' : ''}</p>
-      ${sad && MOURN[sad] ? `<blockquote class="py-last">\u201c${esc(MOURN[sad])}\u201d <cite>${esc(shortName(HEROES.find(h => h.id === sad)!.name))}, at your base</cite></blockquote>` : ''}<p class="py-kin">${esc(shortName(heir.name))} carries the fire of ${esc(tail)} now. ${one ? 'The name stands' : 'All the names stand'} in the book of ash.${done ? ' <span>Everyone else has a place.</span>' : ''}</p>
+      <p>${lit > was ? `<span>Power ${num(was2)} to ${num(G.heroPower(heir))}</span>` : full ? 'The fifth flame is ready.' : n ? `${num(n.at - heir.fire)} more fire to the next flame` : ''}</p>
       <div class="py-act"><button class="btn primary big" data-on>${done ? 'To the squad' : 'Continue'}</button></div></div>`;
     panel.inert = false; panel.classList.remove('gone'); busy = false; const on = panel.querySelector<HTMLButtonElement>('[data-on]')!; on.onclick = () => { sfx('tap'); if (done) { close(); setTimeout(() => G.go('squad'), 220); return; } draw(); refocus('[data-pick], [data-crown], [data-temple], [data-choose]'); }; on.focus({ preventScroll: true });
   }
@@ -160,13 +155,13 @@ export function openPyre(heirId?: string) {
 
 /** The one gesture of the Pyre: the button fills while it is held, and only a full one does it. A short tap only says so. A screen reader, which cannot hold, presses twice. */
 function longPress(b: HTMLButtonElement, ms: number, done: () => void): () => void {
-  let t = 0, twice = false; b.style.setProperty('--hold', `${ms}ms`);
-  const start = () => { if (t) return; b.classList.add('held'); sfx('go'); t = window.setTimeout(() => { t = 0; if (b.isConnected) done(); }, ms); }, stop = (say = false) => { if (!t) return; clearTimeout(t); t = 0; b.classList.remove('held'); if (say) rise(b, 'Keep holding', 'why'); };
+  let t = 0, twice = false, back = 0; const word = b.querySelector('span'), was = word?.textContent ?? ''; b.style.setProperty('--hold', `${ms}ms`);
+  const start = () => { if (t) return; b.classList.add('held'); sfx('go'); t = window.setTimeout(() => { t = 0; if (b.isConnected) done(); }, ms); }, stop = (say = false) => { if (!t) return; clearTimeout(t); t = 0; b.classList.remove('held'); if (say && word) { clearTimeout(back); word.textContent = 'Keep holding'; back = window.setTimeout(() => { word.textContent = was; }, 900); } };
   b.addEventListener('pointerdown', e => { if (e.button === 0) start(); }); b.addEventListener('pointerup', () => stop(true)); b.addEventListener('pointerleave', () => stop());
   b.addEventListener('pointermove', e => { const q = b.getBoundingClientRect(); if (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) stop(); }); // a finger keeps its button, so it is asked where it is
   b.addEventListener('pointercancel', () => stop()); b.addEventListener('blur', () => stop()); b.addEventListener('contextmenu', e => e.preventDefault());
   b.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (!e.repeat) start(); }); b.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stop(true); } });
-  b.addEventListener('click', e => { if (e.detail) return; if (twice) done(); else { twice = true; b.querySelector('span')!.textContent = 'Press once more, gone for good'; } });
+  b.addEventListener('click', e => { if (e.detail) return; if (twice) done(); else { twice = true; clearTimeout(back); b.querySelector('span')!.textContent = 'Press once more, gone for good'; } });
   return () => stop();
 }
 

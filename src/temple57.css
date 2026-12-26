@@ -2,7 +2,7 @@
    middle, --y the ground line, --cw the width of the chest's body. The altar numbers are the ones of .co-stage in v47.css. */
 .view.v-chests:has(.t57) { padding: 0; max-width: none; }
 .t57 { position: relative; isolation: isolate; --pic: calc(100vw * 1.777); --top: min(-112px, 74dvh - var(--pic) * .8); min-height: calc(100dvh - var(--hud-h) - var(--dock-h) - 6px); display: grid; align-content: start; background: #0b0d14; overflow: hidden; }
-.t57 h1 { position: absolute; z-index: 2; left: 16px; top: 16px; margin: 0; font: 700 34px/1 var(--display); color: #ffe9c4; pointer-events: none; }
+.t57 h1 { position: absolute; z-index: 2; left: 16px; top: 16px; margin: 0; font: 700 32px/1 var(--display); color: #ffe9c4; pointer-events: none; }
 .t57 .t57-scene { inset: 0 0 auto; height: calc(var(--top) + var(--pic)); touch-action: pan-y; }
 .t57 .rm47-pic { top: var(--top); }
 .t57-dusk { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#0b0d1466 0, #0b0d1400 18%, #0b0d1400 70%, #0b0d14 99%); }
@@ -19,17 +19,17 @@
 .t57-light { position: absolute; left: 24%; right: 20%; top: 6%; height: 45%; pointer-events: none; opacity: .5; background: radial-gradient(50% 60% at 50% 92%, #ffc76acc, #0000 72%); mix-blend-mode: screen; }
 .t57-ui { position: relative; z-index: 2; width: min(100%, 560px); margin: 0 auto; padding: calc(var(--top) + var(--pic) * .775) 14px 12px; display: grid; gap: 10px; justify-items: center; text-align: center; pointer-events: none; }
 .t57-ui > * { pointer-events: auto; }
-.t57-tabs { display: grid; grid-template-columns: 1fr 1.15fr 1fr; width: min(100%, 420px); padding: 3px; border-radius: 12px; background: #0f131dee; box-shadow: 0 0 0 1px #c99a4b59, 0 8px 22px #000a; }
+.t57-tabs { display: grid; grid-template-columns: 1fr 1.15fr 1fr; width: min(100%, 420px); padding: 3px; border-radius: 12px; background: #1a2234ee; box-shadow: 0 0 0 1px #c99a4b59, 0 8px 22px #000a; }
 .t57-tabs button { position: relative; min-height: 44px; padding: 0 6px; border: 0; border-radius: 9px; background: none; color: #c9cfdb; font: 600 16px/1 var(--ui); cursor: pointer; } .t57-tabs button[aria-pressed="true"] { background: linear-gradient(#ffe2a6, #d49a45); color: #1c1206; font-weight: 700; }
 .t57-tabs i { position: absolute; right: 2px; top: -7px; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #d8442f; color: #fff; font: 700 13px/1 var(--ui); font-style: normal; }
 .t57-what { margin: 0; max-width: 34ch; font: 500 16px/1.4 var(--ui); color: #ece5d6; text-shadow: 0 1px 4px #000; text-wrap: balance; }
 .t57-seats { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 8px; width: 100%; }
 .t57-seats li { flex: 0 1 64px; min-width: 0; display: grid; justify-items: center; gap: 4px; } .t57-seats :is(img, i) { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; }
 .t57-seats .face47.face47 { position: static; width: 48px; height: 48px; } .t57-seats .on img { box-shadow: 0 0 0 2px var(--tc), 0 4px 10px #0009; } .t57-seats .free i { background: #0b0d14cc; box-shadow: inset 0 0 0 2px #e3b566; } .t57-seats .shut i { background: #0b0d14cc; box-shadow: inset 0 0 0 1.5px #434c5e; color: #8f99ac; }
-.t57-seats small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 13.5px/1.2 var(--ui); color: #c9cfdb; } .t57-seats .free small { color: #ffd98c; }
+.t57-seats small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 13px/1.2 var(--ui); color: #c9cfdb; } .t57-seats .free small { color: #ffd98c; }
 .t57-go { width: min(100%, 420px); } .t57-go .btn { width: 100%; min-height: 60px; flex-direction: column; gap: 1px; } .t57-go .btn small { display: block; font: 500 14px/1.3 var(--ui); opacity: .88; }
-.t57-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 18px; } .t57-more button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: #e6bd73; font: 600 15px/1.2 var(--ui); text-decoration: underline; text-decoration-color: #c99a4b88; text-underline-offset: 4px; cursor: pointer; } .t57-more button:hover { color: #ffd89a; }
-.t57-more .t57-keys { display: inline-flex; align-items: center; gap: 7px; font: 700 15px/1 var(--ui); color: #fff1d6; text-decoration: none; }
+.t57-more { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 18px; } .t57-more button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: #e6bd73; font: 600 16px/1.2 var(--ui); text-decoration: underline; text-decoration-color: #c99a4b88; text-underline-offset: 4px; cursor: pointer; } .t57-more button:hover { color: #ffd89a; }
+.t57-more .t57-keys { display: inline-flex; align-items: center; gap: 7px; font: 700 16px/1 var(--ui); color: #fff1d6; text-decoration: none; }
 .t57 :is(.t57-tabs, .t57-more, .t57-go) button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 /* the hero chest has gold light of its own, on the altar and beside it */
 .t57-chest.k-hero::after { content: ''; position: absolute; z-index: -1; inset: 0 4% 8%; border-radius: 50%; background: radial-gradient(closest-side, #ffc55c73, #ffb23a2e 55%, #0000); }
@@ -49,7 +49,7 @@
 }
 /* a phone on its side: the hall to the left, the panel to the right */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
-  .t57 .t57-scene { left: 0; right: 44%; } .t57-chest.at-left { --x: .2; } .t57-chest.at-right { --x: .8; } .t57-chest:not(.at-mid) { --y: .84; } .t57 .rm47-pic { width: var(--w); left: calc((100cqw - var(--w)) / 2); top: calc((100cqh - var(--w) / var(--ar)) * .75); } .t57 .t57-ui { padding-inline: 0; } .t57 h1 { font-size: 28px; top: 10px; left: 14px; } .t57-ui { width: 44%; margin: 0 10px 0 auto; padding: 8px 0; gap: 8px; align-content: center; grid-template-columns: 1fr; } .t57-seats :is(.face47.face47, i) { width: 38px; height: 38px; } .t57-dusk { background: linear-gradient(90deg, #0b0d1400 82%, #0b0d14 100%); }
+  .t57 .t57-scene { left: 0; right: 44%; } .t57-chest.at-left { --x: .2; } .t57-chest.at-right { --x: .8; } .t57-chest:not(.at-mid) { --y: .84; } .t57 .rm47-pic { width: var(--w); left: calc((100cqw - var(--w)) / 2); top: calc((100cqh - var(--w) / var(--ar)) * .75); } .t57 .t57-ui { padding-inline: 0; } .t57 h1 { font-size: 26px; top: 10px; left: 14px; } .t57-ui { width: 44%; margin: 0 10px 0 auto; padding: 8px 0; gap: 8px; align-content: center; grid-template-columns: 1fr; } .t57-seats :is(.face47.face47, i) { width: 38px; height: 38px; } .t57-dusk { background: linear-gradient(90deg, #0b0d1400 82%, #0b0d14 100%); }
 }
 @media (prefers-reduced-motion: reduce) { .t57-chest, .t57-chest img { transition: none; } }
 @media (forced-colors: active) { .t57-motes { display: none; } }

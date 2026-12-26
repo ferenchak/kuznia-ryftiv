@@ -4,7 +4,7 @@
 .hr-cards .hr-row.pk-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 2vw, 16px); align-items: stretch; }
 .hr-cards .hr-row.pk-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 440px; margin-inline: auto; }
 .pk-row .hr-card.pk.pk { --m: #8d97a8; --m2: #3b4352; position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; min-width: 0; min-height: 0; padding: 0; overflow: visible; text-align: center;
-  border: 0; border-radius: 12px; background: linear-gradient(180deg, #1c222e, #10141d); color: #ece4d4; animation: none; box-shadow: 0 0 0 2px var(--m2), 0 0 0 4px #07090e, 0 14px 30px #000a; cursor: pointer; transition: transform .16s, opacity .2s; }
+  border: 0; border-radius: 12px; background: linear-gradient(180deg, #273145, #1b2334); color: #ece4d4; animation: none; box-shadow: 0 0 0 2px var(--m2), 0 0 0 4px #07090e, 0 14px 30px #000a; cursor: pointer; transition: transform .16s, opacity .2s; }
 .pk-row .pk.pk.set { box-shadow: 0 0 0 2px var(--m), 0 0 0 4px #07090e, 0 14px 30px #000a; }
 .pk-row .pk.set.r1 { --m: #4bb8ff; } .pk-row .pk.set.r2 { --m: #b07bff; } .pk-row .pk.set.r3 { --m: #ffc247; }
 .pk-row .pk.pk.set.r2 { box-shadow: 0 0 0 2px var(--m), 0 0 0 4px #07090e, 0 0 30px #9b5cff88, 0 14px 30px #000a; }
@@ -57,6 +57,6 @@
 /* the small pictures: what a run already carries */
 .hr-have .hr-ic.pk-ic, .hs-pw .hr-ic.pk-ic { background: url(/img/v54/reel.webp?v=2) 0 0 / 600% 600% no-repeat; }
 .hr-cards.pk-all .hr-have { margin-top: 14px; }
-@media (max-height: 480px) { .hr-cards.pk-all { max-width: 700px; } .hr-cards.pk-all h2 { font-size: 24px; } .hr-cards.pk-all > p { display: none; }
+@media (max-height: 480px) { .hr-cards.pk-all { max-width: 700px; } .hr-cards.pk-all h2 { font-size: 26px; } .hr-cards.pk-all > p { display: none; }
   .pk-row .hr-card.pk.pk { flex-direction: row; text-align: left; } .pk-row .hr-card.pk .pk-up { inset: 0 0 0 48%; height: auto; } .pk-row .hr-card.pk .pk-win { width: 48%; aspect-ratio: auto; min-height: 150px; border-radius: 10px 0 0 10px; } .pk-strip { inset: 0 auto 0 50%; height: 100%; aspect-ratio: 1; translate: -50% 0; } .pk-row .hr-card.pk .pk-say { align-items: flex-start; } .hr-cards.pk-all .hr-have { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pk, .pk *, .pk-row::before, .hr-over.pk-gold::before { animation: none !important; transition: none !important; } }

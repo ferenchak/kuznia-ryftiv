@@ -1,17 +1,17 @@
 /* v53 story-heroes: last words in the Pyre, the book of ash, the thirty. */
 .py-top .py-book { pointer-events: auto; margin-left: auto; margin-right: 10px; min-height: 44px; }
-.py .py-last { margin: 0; font: 600 17px/1.35 var(--display); color: #fff3d8; text-wrap: pretty; }
+.py .py-last { margin: 0; font: 600 18px/1.35 var(--display); color: #fff3d8; text-wrap: pretty; }
 @media (max-aspect-ratio: 1/1) { .py-row button > span:first-child { aspect-ratio: 1.12; } }
 @media (max-aspect-ratio: 1/1) and (max-height: 790px) { .py-panel { max-height: 64cqh; gap: 6px; } .py.py:has(.py-goal) .py-room::after { background: linear-gradient(#07080dcc, #07080d00 16%, #07080d00 32%, #07080dd9 44%, #07080df2 54%, #07080d 68%); } .py-row button > span:first-child { aspect-ratio: 1.45; } }
-.py .py-last cite { display: block; margin-top: 2px; font: 500 13.5px/1.3 var(--ui); color: #d8c08c; }
-.ash53 .ash-t { margin: 0 0 14px; font-size: 15px; line-height: 1.5; color: #c9c5bd; max-width: 60ch; }
+.py .py-last cite { display: block; margin-top: 2px; font: 500 13px/1.3 var(--ui); color: #d8c08c; }
+.ash53 .ash-t { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: #c9c5bd; max-width: 60ch; }
 .ash53 ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
 .ash53 li { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: start; }
 .ash53 li:focus { outline: 3px solid var(--focus); outline-offset: 6px; border-radius: 6px; }
-.ash53 li > i { position: relative; display: block; width: 64px; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #232838; border-bottom: 3px solid var(--tc); }
+.ash53 li > i { position: relative; display: block; width: 64px; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #2e374f; border-bottom: 3px solid var(--tc); }
 .ash53:not(.thirty53) li > i { filter: grayscale(.85) sepia(.25) brightness(.72); }
 .ash53 li b { display: block; font: 700 20px/1.2 var(--display); color: #fff3d8; }
-.ash53 li small { display: block; margin-top: 2px; font: 500 13.5px/1.35 var(--ui); color: var(--tc); filter: brightness(1.3) saturate(.8); }
+.ash53 li small { display: block; margin-top: 2px; font: 500 13px/1.35 var(--ui); color: var(--tc); filter: brightness(1.3) saturate(.8); }
 .ash53 li q { display: block; margin-top: 6px; font: 600 16px/1.4 var(--display); color: #ffcf86; quotes: '\201c' '\201d'; }
 .ash53 li p { margin: 5px 0 0; font-size: 14px; line-height: 1.45; color: #b9b5bd; }
 .ash53 > .btn { margin-top: 18px; width: 100%; } .ash53 .ash-old { margin: 20px 0 0; font-size: 14px; color: #aaa6b2; }
@@ -21,11 +21,11 @@
 /* round 2: what the three say, and who a hero knows */
 .r53-panel .r53-say { margin: 0; max-width: 34ch; font: 600 20px/1.3 var(--display); color: #fff3d8; text-wrap: balance; min-height: 2.6em; display: grid; place-content: center; }
 .r53-panel .r53-line.two { min-height: 0; }
-.tie53 { display: grid; gap: 10px; padding: 14px 0 4px; } .tie53 > p { margin: 0; font: 400 15px/1.45 var(--ui); color: #b9b5bd; max-width: 58ch; }
+.tie53 { display: grid; gap: 10px; padding: 14px 0 4px; } .tie53 > p { margin: 0; font: 400 16px/1.45 var(--ui); color: #b9b5bd; max-width: 58ch; }
 .tie-r { display: grid; grid-template-columns: 60px 1fr; gap: 14px; align-items: center; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: #ece3d0; }
 .tie-r.on { cursor: pointer; min-height: 60px; } .tie-r:focus-visible { outline: 3px solid var(--focus); outline-offset: 5px; border-radius: 10px; }
-.tie-r > i { position: relative; width: 60px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #232838; box-shadow: 0 0 0 2px #ffffff2b; } .tie-r.on > i { box-shadow: 0 0 0 2px var(--gold); } .tie-r.ash > i { filter: grayscale(.85) brightness(.7); }
-.tie-r b { display: block; font: 600 15px/1.3 var(--ui); } .tie-r q { display: block; margin: 2px 0 3px; font: 600 17px/1.3 var(--display); color: #f0e3c6; quotes: '\201c' '\201d'; } .tie-r small { font: 500 13.5px/1.35 var(--ui); color: #b9b5bd; } .tie-r.on small { color: var(--gold); }
+.tie-r > i { position: relative; width: 60px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #2e374f; box-shadow: 0 0 0 2px #ffffff2b; } .tie-r.on > i { box-shadow: 0 0 0 2px var(--gold); } .tie-r.ash > i { filter: grayscale(.85) brightness(.7); }
+.tie-r b { display: block; font: 600 16px/1.3 var(--ui); } .tie-r q { display: block; margin: 2px 0 3px; font: 600 18px/1.3 var(--display); color: #f0e3c6; quotes: '\201c' '\201d'; } .tie-r small { font: 500 13px/1.35 var(--ui); color: #b9b5bd; } .tie-r.on small { color: var(--gold); }
 /* the panel holds one more line, so the figures stand a little higher */
 .m-r53 .r53-panel .r53-num { min-height: 48px; } .m-r53 .r53-panel .r53-line.two { max-width: 60ch; }
 .m-r53 .r53 { --feet: 60dvh; --hh: 48dvh; }

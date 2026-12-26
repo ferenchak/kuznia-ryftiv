@@ -213,5 +213,6 @@
 "The wallet did not sign. Nothing was made.",
 "Devnet did not answer.",
 "This wallet cannot sign messages.",
-"Devnet shows the token but not how it was made. Look again in a minute."
+"Devnet shows the token but not how it was made. Look again in a minute.",
+"{0} days to the clan’s cup"
 ]

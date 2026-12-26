@@ -1,0 +1,14 @@
+/* v84: the whole game a step lighter and plainer. Loaded last. The owner's words: too gaudy, too much to read.
+   Titles are flat bone in one shape, text and labels keep to the sizes 13, 14, 16, 18, 20, 26 and 32, panels are slate instead of near-black. */
+html body :is(h1, h2, .vhead h1, .t-guild h2, .hc-plate b, .recipe b, .hr-bossintro b) { background: none; -webkit-text-fill-color: currentColor; color: #f3e6c8; filter: none; text-shadow: 0 1px 3px #0009; }
+html body .btn:is(.primary, .big) { text-shadow: none; font-weight: 700; }
+html body .rm47-bg img { filter: brightness(.8) saturate(.75); }
+/* lists behind "More" and "Other runs" */
+.rs-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; } .rs-list button { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 8px 14px; border: 0; border-radius: 12px; background: #283247; color: #fff; text-align: left; cursor: pointer; }
+.rs-list i { display: grid; place-items: center; } .rs-list :is(img, svg) { width: 44px; height: 44px; object-fit: contain; } .rs-list b { display: block; font: 700 18px/1.2 var(--ui); } .rs-list small { font: 500 16px/1.3 var(--ui); color: #cfd5e2; } .rs-list button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+.rs-list .rs-dot { position: absolute; top: 10px; right: 12px; } .rs .rs-mode.rs-mode.rs-mode { flex: none; padding: 0 22px; font-size: 16px; }
+/* the Pyre: quiet stone behind the words, one line under the hero */
+.f16-row .py84 { padding-left: 10px; gap: 6px; }
+/* the row above the heroes keeps its words on a phone: three short names and the filter sign */
+.hg16-bar .f16-row { flex-wrap: nowrap; gap: 6px; } .hg16-bar .mk16-fbtn:not(#hg-filt) { flex: 0 1 auto; gap: 6px; padding: 0 12px; font-size: 14px; line-height: 1.15; border-color: #55617a; }
+.cl-join.cl-join li { padding: 12px; } .cl-join li h2 { font-size: 20px; } .cl-join li .cl-trait.cl-trait { margin-top: 2px; } .cl-join li > svg:first-child { width: 56px; height: 56px; }

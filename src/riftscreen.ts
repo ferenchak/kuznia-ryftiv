@@ -5,20 +5,21 @@
 import './v17rift.css';
 import { roomPicture } from './rooms47';
 import { worldShard } from './worlds';
+import { closeBtn, sheet } from './grid';
 
 export interface RsChest { id: string; at: number; what: string; /** the same as icons, for the line under the rail */ brings: string; state: 'done' | 'ready' | ''; pos: number }
 export interface RsFloor {
   d: number; name: string; line?: string; /** v50: the star it circles; none until the map is known */ star?: { id: string; name: string }; art: string; best: number; rooms: number; rec: number; fill: number; chests: RsChest[];
   locked: boolean; /** v51: it pays a chest again today */ again?: boolean; lock: string; // why it is locked, in one sentence
 }
-export interface RsSide { key: string; label: string; aria: string; icon: string; badge?: boolean; ring?: number; ember?: boolean }
+export interface RsSide { key: string; label: string; aria: string; icon: string; badge?: boolean; ring?: number; ember?: boolean; /** what it is, in a few words */ say?: string }
 export interface RsModel {
   floors: RsFloor[]; cur: number; first: boolean;
   hero?: { name: string; power: number; cut: string };
   canRaise: boolean;
-  /** p10 r5: the other run modes (Deep run, Endless), as a quiet row above Start instead of rail buttons */
+  /** the other run modes and the day's extras, behind one quiet button above Start */
   modes?: RsSide[];
-  /** v55: how the next run pays, in one sentence */ pay?: string;
+  /** only while the hero is tired: why the next run pays less */ pay?: string;
   start: { afford: boolean; cost: number; wait: string };
   left: RsSide[]; right: RsSide[];
 }
@@ -33,7 +34,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 // v17 round 3: the header is the floor number, the name and one line of lore (tap it for the rest). The best room is
 // a chip on the arch's crown, so the tunnel gets the height.
 function info(f: RsFloor) {
-  return `<button class="rs-no ${f.star ? 'rs-map' : ''}" data-rs-map ${f.star ? '' : 'disabled'} aria-label="Floor ${f.d}${f.star ? `, ${esc(f.star.name)}. Open the star map` : ''}">${f.star ? `<img src="${worldShard(f.d, true)}" alt="" width="40" height="40">${esc(f.star.name)}<span>Floor ${f.d}</span>` : `Floor ${f.d}`}</button><h1 class="rs-name">${esc(f.name)}</h1>${f.line ? `<button class="rs-line" data-rs-line aria-expanded="false">${esc(f.line)}</button>` : ''}`;
+  return `<button class="rs-no ${f.star ? 'rs-map' : ''}" data-rs-map ${f.star ? '' : 'disabled'} aria-label="Floor ${f.d}${f.star ? `, ${esc(f.star.name)}. Open the star map` : ''}">${f.star ? `<img src="${worldShard(f.d, true)}" alt="" width="40" height="40">${esc(f.star.name)}<span>Floor ${f.d}</span>` : `Floor ${f.d}`}</button><h1 class="rs-name">${esc(f.name)}</h1>`;
 }
 function best(f: RsFloor, first: boolean) {
   const t = f.locked ? '' : first ? 'Ten rooms, a guardian in the last' : f.best >= f.rooms ? `Cleared, ${f.rooms} of ${f.rooms}` : f.best ? `Best ${f.best} of ${f.rooms}` : 'Not entered yet';
@@ -96,7 +97,7 @@ export function riftScreen(m: RsModel, d: RsDeps) {
       <div class="rs-powrow">${pow(m, f)}</div>
     </div></div>
     <div class="rs-track">${rail(f, m.first)}</div>
-    ${m.modes?.length ? `<div class="rs-modes" role="group" aria-label="Other runs">${m.modes.map(s => `<button class="rs-mode" data-rs-side="${s.key}" aria-label="${esc(s.aria)}">${s.icon}<span>${s.label}</span></button>`).join('')}</div>` : ''}
+    ${m.modes?.length ? `<div class="rs-modes"><button class="rs-mode" data-rs-more aria-haspopup="dialog">Other runs${m.modes.some(s => s.badge) ? '<b class="rs-dot" aria-hidden="true"></b>' : ''}</button></div>` : ''}
     <div class="rs-go">${go(m, f, d)}</div>
   </section>`;
 }
@@ -104,6 +105,11 @@ export function riftScreen(m: RsModel, d: RsDeps) {
 /** v51: thirty tunnels are a long walk: one tap back to the deepest open one. */
 function deepest(m: RsModel, cur: number) {
   const i = m.floors.filter(f => !f.locked).length - 1; return Math.abs(cur - i) > 2 ? `<button class="rs-deep" data-rs-deep="${i}">To the deepest, floor ${i + 1}</button>` : '';
+}
+/** v84: everything beside the floor itself, one line each, behind one button. */
+function moreSheet(m: RsModel, a: RsActions) {
+  const { close } = sheet('rsmore', () => `${closeBtn()}<div class="sh16-body"><h2>Other runs</h2><ul class="rs-list">${m.modes!.map(s => `<li><button data-rs-side="${s.key}" aria-label="${esc(s.aria)}"><i>${s.icon}</i><span><b>${s.label}</b><small>${s.say ?? ''}</small></span>${s.badge ? '<b class="rs-dot" aria-hidden="true"></b>' : ''}</button></li>`).join('')}</ul></div>`, el =>
+    el.querySelectorAll<HTMLButtonElement>('[data-rs-side]').forEach(b => b.onclick = () => { close(); setTimeout(() => a.side(b.dataset.rsSide!), 260); }));
 }
 export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) {
   const sec = root.querySelector<HTMLElement>('.rs'); if (!sec) return;
@@ -136,7 +142,7 @@ export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) 
     if (t.closest('[data-rs-raise]')) { a.raise(); return; }
     if (t.closest('[data-rs-map]')) { a.map(f.d); return; }
     if (t.closest('[data-rs-gear]')) { a.gear(); return; }
-    const ln = t.closest<HTMLElement>('[data-rs-line]'); if (ln) { const o = ln.getAttribute('aria-expanded') !== 'true'; ln.setAttribute('aria-expanded', String(o)); return; }
+    if (t.closest('[data-rs-more]')) { moreSheet(m, a); return; }
     const sb = t.closest<HTMLElement>('[data-rs-side]'); if (sb) { a.side(sb.dataset.rsSide!); return; }
     if (t.closest('#rs-start')) { if (f.locked) a.locked(f.lock); else a.start(); return; }
     if (t.closest('#rv-hero')) { a.hero(); return; }

@@ -15,13 +15,14 @@ import { nonce, refused } from './ledger';
 import { ring, ringPower } from './five59';
 import { battle5 } from './arena59';
 import { FIRST61, LAST61 } from './names61';
-import { bossHTML, bossPower, giftCost, headHTML, howRows, nineHTML, prizesHTML, seal, storesHTML, strikeResult, treeHTML, usualStrike, workSheet, type Board } from './clanhall60';
+import { bossFront, bossHTML, cupFront, bossPower, giftCost, headHTML, howRows, nineHTML, prizesHTML, seal, storesHTML, strikeResult, treeHTML, usualStrike, workSheet, type Board } from './clanhall60';
 import { giftInf } from './centre67';
 import { grow73 } from './halls73';
 import { bossOf, CLANS, CLAN_IDS, CUP_DAY, giftWorth, roll, ROUND_AT, ROUNDS, STEPS60, STRIKES, STRIKE_DAYS, STRIKE_SECONDS, type ClanId, type Match, type Seat } from './clan60';
 import { RULES } from './clash5';
 import { bout, call, cleanCode, cupNews, cupRead, enter, inviteLink, lastView, leave, net, netDay, netGot, netReady, netTrouble, netWork, refresh, sendHit, takeStep, viewAge } from './clannet';
 import type { View } from './clanhost';
+import type { Front } from './place84state';
 
 const pretty = (c: string) => `${c.slice(0, 4)} ${c.slice(4)}`, lang = () => document.documentElement.lang || 'en', clock = (t: number, o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleString(lang(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...o });
 const when = (v: View, r: number) => clock(Date.parse(`${v.week}T00:00:00Z`) + ROUND_AT[r] * 864e5, { weekday: 'long' });
@@ -30,7 +31,7 @@ let busy = false;
 // ---------- the door: on the page of a clan led by the game, and before any clan ----------
 export function friendsHTML(inClan: boolean) {
   const inv = String(G.S.flags.invite ?? '');
-  return `<section class="cl-box cl-friends"><h3>${inv ? 'You are invited to a clan' : 'Play with your friends'}</h3><p>${inv ? 'A friend sent you their clan’s code.' : 'Up to nine people in one clan. Start one and you get a code to send. The game leads the empty places.'}${inClan ? ' You would leave this clan, and your influence in it ends.' : ''}</p>
+  return `<section class="cl-box cl-friends"><h3>${inv ? 'You are invited to a clan' : 'Play with your friends'}</h3><p>${inv ? 'A friend sent you their clan’s code.' : 'Start a clan and send friends its code. The game leads the empty places.'}${inClan ? ' You would leave this clan, and your influence in it ends.' : ''}</p>
     <div class="cl-two"><button class="btn ${inv ? 'primary' : 'teal'}" id="cl-code">${inv ? `Join with ${pretty(inv)}` : 'I have a code'}</button><button class="btn" id="cl-found">Start a clan</button></div></section>`;
 }
 const some = (n: number) => Math.floor(Math.random() * n);
@@ -62,7 +63,7 @@ export function bindFriends(root: HTMLElement) { for (const [id, op] of [['#cl-c
 const seatOf = (v: View, who: string): Seat => { if (who === v.me.who) return -1; const i = v.list.findIndex(x => x.who === who); return i < 0 ? -9 : i; };
 function board(v: View): Board {
   const day = netDay(), man = (s: Seat) => s === -1 ? v.list.find(x => x.who === v.me.who)! : v.list[s];
-  return { id: v.kind, week: v.week, day, worn: v.worn, hit: v.me.hit, strikes: v.me.strikes, got: netGot, ready: netReady, chief: seatOf(v, v.chief), work: v.work, stores: v.stores, gift: v.me.gift, list: v.list.filter(x => x.inf >= 0).map(x => ({ i: seatOf(v, x.who), inf: x.inf })), name: s => s === -1 ? 'You' : man(s)?.name ?? '', face: s => { const x = man(s); return x ? faceImg({ hid: x.hid, cls: x.cls }) : ''; }, human: s => !!man(s) && man(s).who[0] === 'u', fresh: `New strikes at ${clock(Date.UTC(2026, 0, 5), {})}` };
+  return { id: v.kind, week: v.week, day, worn: v.worn, hit: v.me.hit, strikes: v.me.strikes, got: netGot, ready: netReady, chief: seatOf(v, v.chief), work: v.work, stores: v.stores, gift: v.me.gift, list: v.list.filter(x => x.inf >= 0).map(x => ({ i: seatOf(v, x.who), inf: x.inf })), name: s => s === -1 ? 'You' : man(s)?.name ?? '', face: s => { const x = man(s); return x ? faceImg({ hid: x.hid, cls: x.cls }) : ''; }, power: s => s === -1 ? ringPower() : man(s)?.power ?? 0, human: s => !!man(s) && man(s).who[0] === 'u', fresh: `New strikes at ${clock(Date.UTC(2026, 0, 5), {})}` };
 }
 /** The tree with the rounds not fought yet left open. */
 function matches(v: View): Match[] {
@@ -79,6 +80,11 @@ function cupHTML(v: View, b: Board) {
 function inviteHTML(v: View) { const folk = v.list.filter(x => x.who[0] === 'u').length; return `<section class="cl-box cl-inv"><h3>${folk >= 9 ? 'Your clan is full' : 'Bring your friends'}</h3><p>${folk === 1 ? 'You are the only person here so far. The game leads the other eight.' : folk >= 9 ? 'All nine places belong to people.' : `People lead ${folk} of 9 places, the game leads the rest.`}</p>${folk >= 9 ? '' : `<div class="cl-two"><output class="cl-codeout" aria-label="The clan’s code">${pretty(v.code)}</output><button class="btn teal" id="cl-copy">${typeof navigator.share === 'function' ? 'Send the invitation' : 'Copy the invitation'}</button></div>`}</section>`; }
 /** A clan founded after Friday began: its first week is the next one. */
 const soonHTML = (v: View) => { const k = bossOf(new Date(Date.parse(`${v.week}T00:00:00Z`) + 7 * 864e5).toISOString().slice(0, 10)); return `<section class="cl-main" aria-label="The clan’s boss"><div class="cl-boss"><img class="bg" src="/img/v59/field-wide.webp" alt=""><img class="b" src="/img/v57/guard-${k.pic}.webp?v=1" alt=""><h2>${k.name}</h2><b class="pc"><small>comes on Monday</small></b></div><p class="cl-line">Your clan’s first full week starts on Monday, with this boss and a cup on Friday. Until then bring your friends.</p></section>`; };
+export function sharedFront(): Front | null {
+  const v = lastView(); if (viewAge() > 60e3 && !busy) void refresh(); if (!v) return null; const b = board(v); if (b.day < STRIKE_DAYS) return bossFront(b);
+  if (!v.cup) return { ...bossFront({ ...b, worn: 0 }), mid: `<p><b>${bossOf(new Date(Date.parse(`${v.week}T00:00:00Z`) + 7 * 864e5).toISOString().slice(0, 10)).name}</b><span>comes on Monday</span></p>`, say: 'Until then bring your friends.', act: `<button class="btn primary big" id="cl-copy">${typeof navigator.share === 'function' ? 'Send the invitation' : 'Copy the invitation'}</button>` };
+  const m = matches(v), mine = m.find(x => x.won === null && (x.a === -1 || x.b === -1)); return cupFront(b, m, mine ? { say: `Your squad fights by itself on ${when(v, mine.round)}.` } : null);
+}
 export function sharedHTML(): string {
   const v = lastView(); if (viewAge() > 60e3 && !busy) void refresh();
   if (!v) return `<div class="cl60"><section class="cl-box cl-wait" aria-live="polite"><h2>${netTrouble() ? 'Your clan cannot be reached' : 'Asking how your clan stands'}</h2><p>${netTrouble() ? 'Nothing was lost. The clan is counted on the server, so it needs a connection.' : 'One moment.'}</p>${netTrouble() ? '<button class="btn primary" id="cl-again">Try again</button>' : ''}</section></div>`;
@@ -87,7 +93,7 @@ export function sharedHTML(): string {
     <div class="cl-low">${full || n === 1 ? '' : inv}${b.day >= STRIKE_DAYS ? prizesHTML(b) : ''}${storesHTML(b)}${nineHTML(b)}${full ? inv : ''}</div>${netTrouble() ? `<p class="ar-note">The server did not answer just now. You see the clan as it was at ${clock(v.now, {})}.</p>` : ''}</div>`;
 }
 addEventListener('hashchange', cupRead);
-addEventListener('rf-clan', () => { if (!busy && document.querySelector('.ar55.clan') && !document.querySelector('.modal')) G.render(); });
+addEventListener('rf-clan', () => { if (!busy && document.querySelector('.v-clan') && !document.querySelector('.modal')) G.render(); });
 
 // ---------- hands ----------
 const NEWS = (r: object) => { if (refused(r)) { G.toast(r.error, 'warn'); return false; } return true; };

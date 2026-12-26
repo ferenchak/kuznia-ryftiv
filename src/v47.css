@@ -97,15 +97,15 @@ html body .co-ov.at.in:not(.has35) .co-stage { visibility: visible; }
 .mp-pic { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mp-map::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 60px 10px #0b0d14a6; border-radius: inherit; }
 .mp-pin { position: absolute; z-index: 1; width: 48px; height: 48px; translate: -50% -50%; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #ffe3b0; cursor: pointer; font: inherit; }
-.mp-pin > i, .mp-row > i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font: 700 15px/1 var(--ui); font-style: normal; color: #1c1206; background: radial-gradient(circle at 40% 30%, #ffe2a6, #c08a3c 70%); box-shadow: 0 0 0 2px #1a130a, 0 4px 10px #000c; }
+.mp-pin > i, .mp-row > i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font: 700 16px/1 var(--ui); font-style: normal; color: #1c1206; background: radial-gradient(circle at 40% 30%, #ffe2a6, #c08a3c 70%); box-shadow: 0 0 0 2px #1a130a, 0 4px 10px #000c; }
 .mp-pin.sel > i, .mp-row.sel > i { box-shadow: 0 0 0 2px #0b0d14, 0 0 0 4px #3fe6ff, 0 0 18px #3fe6ffaa; } .mp-pin.active > i, .mp-row.active > i { background: radial-gradient(circle at 40% 30%, #c4ffd9, #3f9f6c 70%); }
 .mp-pin.locked > i, .mp-row.locked > i { background: #2b3240; color: #aab3c4; }
 .mp-pin:focus-visible, .mp-row:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 10px; }
-.mp-tag { position: absolute; width: max-content; left: 50%; top: 44px; translate: -50% 0; display: none; justify-items: center; gap: 1px; padding: 6px 12px; border-radius: 8px; background: #0f131dea; box-shadow: 0 0 0 1px #c99a4b66, 0 6px 16px #000a; white-space: nowrap; text-align: center; }
-.mp-tag b { font: 600 15px/1.25 var(--ui); color: #f3ead8; } .mp-tag small, .mp-row small { font: 500 13.5px/1.3 var(--ui); color: #c3cad7; } .mp-pin.locked .mp-tag small { color: #f0b48a; }
+.mp-tag { position: absolute; width: max-content; left: 50%; top: 44px; translate: -50% 0; display: none; justify-items: center; gap: 1px; padding: 6px 12px; border-radius: 8px; background: #1a2234ea; box-shadow: 0 0 0 1px #c99a4b66, 0 6px 16px #000a; white-space: nowrap; text-align: center; }
+.mp-tag b { font: 600 16px/1.25 var(--ui); color: #f3ead8; } .mp-tag small, .mp-row small { font: 500 13px/1.3 var(--ui); color: #c3cad7; } .mp-pin.locked .mp-tag small { color: #f0b48a; }
 .mp-pin:hover .mp-tag, .mp-pin.sel .mp-tag { z-index: 2; box-shadow: 0 0 0 1.5px #3fe6ff, 0 6px 16px #000a; }
 .mp-rows { display: grid; gap: 8px; }
-.mp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 10px; background: #131824e6; box-shadow: inset 0 0 0 1px #ffffff17; color: #f3ead8; text-align: left; cursor: pointer; font: inherit; }
+.mp-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 10px; background: #1e273be6; box-shadow: inset 0 0 0 1px #ffffff17; color: #f3ead8; text-align: left; cursor: pointer; font: inherit; }
 .mp-row b { display: block; font: 600 16px/1.25 var(--ui); } .mp-row.sel { box-shadow: inset 0 0 0 1.5px #3fe6ff; } .mp-row.locked { opacity: .78; }
 .sheet .mp47-near.sheet-art { aspect-ratio: 16 / 8; background-color: #14110f; background-repeat: no-repeat; -webkit-mask: linear-gradient(#000 70%, #0000); mask: linear-gradient(#000 70%, #0000); }
 @media (min-width: 900px) {
@@ -144,8 +144,8 @@ summary.ar-t b { margin-right: auto; }
 @media (min-width: 1000px) { summary.ar-t { pointer-events: none; } summary.ar-t::after { display: none; } }
 /* duels: your own heroes in one row */
 .du-pool { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: thin; }
-.du-h { flex: none; width: 76px; display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border: 1px solid #ffffff1f; border-radius: 8px; background: #161a26; color: #c6cbd8; font: 500 14px/1.25 var(--ui); cursor: pointer; }
-.du-h .du-face { position: relative; width: 52px; height: 52px; border-radius: 6px; overflow: hidden; background: #0d1019; box-shadow: inset 0 0 0 2px var(--tc); }
+.du-h { flex: none; width: 76px; display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border: 1px solid #ffffff1f; border-radius: 8px; background: #21293d; color: #c6cbd8; font: 500 14px/1.25 var(--ui); cursor: pointer; }
+.du-h .du-face { position: relative; width: 52px; height: 52px; border-radius: 6px; overflow: hidden; background: #181f30; box-shadow: inset 0 0 0 2px var(--tc); }
 .du-h b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
 .du-h.on { border-color: #ffb35a; background: #2b2218; }
 /* the forged blade carries the mark that raises its rarity */
@@ -154,11 +154,11 @@ summary.ar-t b { margin-right: auto; }
 /* battle: the room's name on one dark plate in every hall */
 .holdrun .hr-rname { padding: 6px 16px 8px; border-radius: 6px; background: #0b0d14c9; box-shadow: 0 0 0 1px #c9a56a55; text-shadow: none; }
 .holdrun .hr-rname:not(.on) { opacity: 0; }
-.hr-key { position: absolute; left: 50%; top: 66px; translate: -50% 0; z-index: 1; padding: 2px 7px; border-radius: 5px; background: #0b0d14e6; box-shadow: 0 0 0 1px #c9a56a88; color: #f3ead8; font: 600 12px/1.2 var(--ui); }
+.hr-key { position: absolute; left: 50%; top: 66px; translate: -50% 0; z-index: 1; padding: 2px 7px; border-radius: 5px; background: #0b0d14e6; box-shadow: 0 0 0 1px #c9a56a88; color: #f3ead8; font: 600 13px/1.2 var(--ui); }
 @media (hover: none), (max-width: 700px) { .hr-key { display: none; } }
 .hr-super.ready::after { content: ''; position: absolute; left: 50%; top: 0; width: 80px; height: 80px; margin-left: -40px; border-radius: 50%; box-shadow: 0 0 0 3px #ffd27a, 0 0 18px #ffb35a88; pointer-events: none; animation: sup47 .5s ease-out 1; }
 @keyframes sup47 { from { transform: scale(1.5); opacity: 0; } to { transform: none; opacity: 1; } }
-.hr-snd { justify-self: center; min-height: 44px; padding: 0 14px; border: 0; background: none; color: #cbd5e1; font: 600 15px var(--ui); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.hr-snd { justify-self: center; min-height: 44px; padding: 0 14px; border: 0; background: none; color: #cbd5e1; font: 600 16px var(--ui); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 /* raids: the long expedition is one more row of the same sheet */
 .rd-exp { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #ffffff0a; box-shadow: inset 0 0 0 1px #c9a56a33; }
 .rd-exp .ec-what { flex: 1; min-width: 0; }
@@ -171,7 +171,7 @@ summary.ar-t b { margin-right: auto; }
 .du:has(.du-pool) .du-list, .du:has(.du-pool) .du-sp { display: none; }
 .mp47 .muted, .v-map .vhead p { text-shadow: 0 1px 3px #000, 0 0 10px #0b0d14; }
 .up-h.up-h { width: 60px; height: 78px; } .up-h .face47.face47 { inset: 0 0 auto; height: auto; aspect-ratio: 1; }
-.up-h.up-h b { padding: 2px 0 3px; font-size: 13.5px; background: #0b0d14; }
+.up-h.up-h b { padding: 2px 0 3px; font-size: 13px; background: #0b0d14; }
 .ava { position: relative; } .rd-faces .face47.face47 { position: static; width: 36px; height: 36px; }
 .stp-gem img, .stp-gem svg { width: 16px !important; height: 16px !important; object-fit: contain; }
 .qp47 .btn.big small { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 14px; opacity: 1; }
@@ -193,12 +193,12 @@ html body .g16.g16 .gt.g17.inv .g16-item { align-self: start; margin-top: 3%; tr
 /* the raid map: names on the map, the rest for the one you point at */
 @media (min-width: 900px) { .mp-pin:not(.sel, :hover, :focus-visible) .mp-tag :is(small, .wy-tag) { display: none; } .mp-pin:is(:hover, :focus-visible) { z-index: 3; } }
 /* story: each title on the card of its picture */
-.stp-t.stp-t { padding-bottom: 10px; border-radius: 12px; background: #0f1320eb; } .stp-t :is(b, small) { padding: 0 10px; }
+.stp-t.stp-t { padding-bottom: 10px; border-radius: 12px; background: #1a2237eb; } .stp-t :is(b, small) { padding: 0 10px; }
 /* a run's end: the hero from the knees up in the room where it ended, the words under them */
 .hres-stage .hres-hero.hres-hero { height: 128%; bottom: -46%; } .hres-stage.fell .hres-hero.hres-hero { filter: brightness(.72) saturate(.8); }
-.hres-stage::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(#141a2700, #141a27f5 62%, #141a27); } .hres-stage :is(h2, .hres-way) { z-index: 1; }
+.hres-stage::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(#141a2700, #1f293ef5 62%, #1f293e); } .hres-stage :is(h2, .hres-way) { z-index: 1; }
 /* building sheet: the town's own evening air behind the building and its shadow under it */
-.bs-stage.bs-stage { background: linear-gradient(#0b0d1499, #0b0d1433 40%, #0b0d14b3), url(/img/v45/back-wide.webp) 50% 50% / cover #131826; }
+.bs-stage.bs-stage { background: linear-gradient(#0b0d1499, #0b0d1433 40%, #0b0d14b3), url(/img/v45/back-wide.webp) 50% 50% / cover #1e273d; }
 .bs-stage::before { content: ''; position: absolute; left: 24%; right: 24%; bottom: 1%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, #000d, #0000); }
 .mk16-stats { width: fit-content; padding: 3px 10px; border-radius: 6px; background: #0b0d14b8; }
 /* hero sheet on a wide screen: the hero fills the frame */

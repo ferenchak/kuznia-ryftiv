@@ -281,3 +281,12 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - The Deep fire talent now brings back 50% to 100% of what training cost (`refundOf`).
 - The walk plays the arena, the chest and a run in the other language too, burns a hero with a long press, and fails on a button that cuts its words.
 - By simulation the pace moves little: floor 30 comes 3 days earlier for a daily player who burns, and not at all for others (the simulation lights the fifth flame without counting its Minisol, so this is the upper bound).
+
+## v84: four places, and everything a step plainer
+
+- The owner's words: the game is gaudy and hard to work out, make it lighter and simpler everywhere; base, clan, guild and district should be places. The ten points it answers came from a walk through 25 screens.
+- Four places (`places84.ts`, `place84state.ts`, `places84.css`): the switch under the Town leads to Base, Clan, Guild and District. Each of the three maps is one painting with nine spots (`YARDS`, in percent of the picture), one thing in the middle and one button. "Details" opens the full page that was there before. The tab is `clan`; the arena is only fights and its shop. `toClan()` opens the clan from anywhere.
+- One screen, one job: Rift keeps the floor, the power it asks and Start, the rest is behind "Other runs"; Upgrades, Story and Galaxy are behind "More" in the Town; from Keep 4 a building shows its name only when something can be done there. News with a button is read in the Town only, and any notice lies over the top bar, never over a button.
+- `tidy84.css` is loaded last: flat bone titles, plainer buttons, dimmer photographs behind words. Text keeps to 13, 14, 16, 18, 20, 26 and 32 px (bigger only for a page's one big number or name).
+- The fifth flame asks for 20 fire (was 16) and the Muster feeds a hero only up to the fourth. `node art-src/balance/sim.mjs crown` counts the days: with 12 or 24 runs a day about day 60 for who burns spares and day 80 for who keeps all; with 5 runs about day 90, the end of the season.
+- Floors and stars have names in every language; heroes, Minisol and rival squads keep their English names.

@@ -12,7 +12,7 @@ html body .btn.teal:active:not(:disabled), html body .btn.secondary:active:not(:
   transform: translateY(2px); box-shadow: inset 0 1px 0 #ffffff1c, 0 1px 0 var(--b2-lip); }
 html body .btn.teal svg, html body .hud .btn.teal svg { stroke: #f2d79a; }
 html body .btn.teal .ec-chip, html body .btn.secondary .ec-chip { background: #0b0d1466; border-color: #c9a15a55; color: var(--b2-ink); }
-html body .btn.sm:disabled:not(.primary), html body .cr-row:not(.p10) .cr-btn:not(.p10):disabled { background: #1c212c; border: 1px solid var(--b2-edge-off); color: #8e96a8; box-shadow: none; opacity: 1; filter: none; }
+html body .btn.sm:disabled:not(.primary), html body .cr-row:not(.p10) .cr-btn:not(.p10):disabled { background: #273043; border: 1px solid var(--b2-edge-off); color: #8e96a8; box-shadow: none; opacity: 1; filter: none; }
 html body .gt.mk .b16.g17-buy.can .g16-price b { color: var(--b2-ink); }
 /* the Inventory "Open" tag reads as the same secondary button, not a white pill */
 html body .sup28-go { border-radius: 10px; padding: 4px 12px; background: var(--b2-fill); border: 1px solid var(--b2-edge); color: var(--b2-ink); box-shadow: inset 0 1px 0 #ffffff1c, 0 2px 0 var(--b2-lip); }
@@ -48,7 +48,7 @@ html body .vh16 .vh16-chest::after { width: 92%; height: 16%; bottom: 15%; backg
 @media (prefers-reduced-motion: reduce) { .hr-cover { transition-duration: .01s; } }
 /* p10 r7: empty slots are inset sockets (one style for the Forge crucible, Gear and the hero card), not dashed boxes */
 html body .slot:not(.full), html body .gr-slot:not(.on) .gr-art, html body .hc20-kit-ic i:not(.on) {
-  border: 1px solid #c9a15a66; border-style: solid; border-top: 1px solid #c9a15a66; background: #151b23; box-shadow: inset 0 2px 4px #000a, inset 0 -1px 0 #ffffff0d; }
+  border: 1px solid #c9a15a66; border-style: solid; border-top: 1px solid #c9a15a66; background: #202a3a; box-shadow: inset 0 2px 4px #000a, inset 0 -1px 0 #ffffff0d; }
 html body .gr-slot:not(.on) { border-style: solid; }
 /* a disabled primary still looks like the primary, only quieter */
 html body .btn.primary:disabled { background: linear-gradient(180deg, #ffd15c 0%, #ff9a3c 45%, #ff7a2f 100%); color: #1a0f06; border: 2px solid var(--iron-d, #0b0d14); opacity: .45; filter: saturate(.7); box-shadow: none; }
@@ -74,8 +74,8 @@ html body .rl-t .rl-sp { display: none; }
 html body .rl-t.ready { border-color: #ff9a3c; box-shadow: 0 0 0 2px #ff9a3c, 0 0 14px #ff7a2f66; }
 /* p10 r11: Story gets a chapter list to jump through the long read */
 .hr-cover { grid-template-rows: auto; align-content: center; gap: 8px; }
-.hr-cover small { font: 600 15px/1 var(--ui); color: #d6dbe4; text-align: center; }
-.hr-cover em { font: 500 15px/1 var(--ui); color: #b9c0d0; text-align: center; opacity: 0; transition: opacity .4s; } .hr-cover.slow em { opacity: 1; }
+.hr-cover small { font: 600 16px/1 var(--ui); color: #d6dbe4; text-align: center; }
+.hr-cover em { font: 500 16px/1 var(--ui); color: #b9c0d0; text-align: center; opacity: 0; transition: opacity .4s; } .hr-cover.slow em { opacity: 1; }
 /* p10 r14: on short phones the furnace art gives way, so both storehouse rows sit above the ore bar */
 
 /* p10 r15: one line under the room bar says what the next room holds, in its segment's colour */

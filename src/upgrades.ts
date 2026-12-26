@@ -75,7 +75,7 @@ function struck(row: Element | null | undefined) {
 }
 export function heroUpgradeBlock(h: EHero): string {
   const S = cx().S(), cap = stepCap();
-  return `<div class="hu" data-hu="${h.id}"><p class="hu-lead">Each upgrade adds at least 1 power.</p>${(Object.keys(STATS) as Stat[]).map(s => {
+  return `<div class="hu" data-hu="${h.id}">${(Object.keys(STATS) as Stat[]).map(s => {
     const st = STATS[s], n = h.up?.[s] ?? 0, c = stepCheck(h, s);
     const cost = c.why === 'Max' ? '' : chips({ gold: c.cost.gold, dust: c.cost.dust, glass: c.glass }, { gold: S.gold, dust: S.dust ?? 0, glass: glassBalance() });
     return `<div class="hu-row c">${pic(s)}<span class="hu-name">${st.name} <b>${fmt(s, pts(h, s))}</b>${c.why === 'Max' ? '' : `<span class="hu-next"><span aria-label="to at least">→</span> <b>${fmt(s, pts(h, s) + 1)}</b></span>`}<small>${n}/${STEP_MAX}</small></span>${pips(h, s, cap)}
