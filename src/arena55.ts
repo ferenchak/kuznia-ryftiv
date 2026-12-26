@@ -23,7 +23,7 @@ import { CLASSES, HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { giveShards, shardFits, SHARD_PIC } from './keys62';
 import { duelEnds, duelState, fighting, lossOf, RANK_PAY, RANKS, rankOf, duelBegins, reroll, rivalArm, rivals, type Rival, type Squad } from './duels';
 import { five, ring, ringPower } from './five59';
-import { battle5, name5 } from './arena59';
+import { battle5, name5, type Deed } from './arena59';
 import { arenaText } from './powers5';
 import type { Entry } from './clash5';
 import { castHTML } from './cast';
@@ -116,7 +116,7 @@ async function fight(r: Squad, dep: ArenaDeps) {
   const us: Entry[] = ring(); if (!us.length) return; const paid = counts(); track('duel_started', { heroes: us.length, m: r.m, paid }); duelBegins(r, paid, arenaState());
   let sum: Outcome | null = null; // booked at the last blow, so closing the page during the end of the picture changes nothing
   const out = await battle5(us, r, { giveUp: giveUpText(r.m), over: (won, left) => { sum = outcome(r, won, left); if (won) dep.won(paid); } });
-  track('duel_finished', { won: out.won, rival: r.name, seconds: out.seconds, counted: sum!.paid }); fightResult(out.won, sum!, dep, out.left);
+  track('duel_finished', { won: out.won, rival: r.name, seconds: out.seconds, counted: sum!.paid }); fightResult(out.won, sum!, dep, out.left, out.deeds, us);
 }
 
 // ---------- the shop ----------
@@ -230,14 +230,19 @@ function outcome(r: Squad, won: boolean, gaveUp: boolean) {
   d.best = Math.max(d.best, d.renown); const now = rankOf(d.renown), up = now.i > was.i, me = five()[0]; if (won && me) note('duel', me, up ? { rank: now.name } : { rival: r.name });
   G.save(); return { ...x, gifts, now, up };
 }
-function fightResult(won: boolean, x: Outcome, dep: ArenaDeps, gaveUp = false) {
+function fightResult(won: boolean, x: Outcome, dep: ArenaDeps, gaveUp = false, deeds: Deed[] = [], us: Entry[] = []) {
+  // v96: who carried the fight, by face: the most damage, the most blows held, the most healed. A lost fight says what gave way.
+  const mine = five(), squad = us.map(e => mine.find(h => h.hid === e.hid && h.name === e.name) ?? e as unknown as CHero), best = ([['dealt', 'Most damage', roleMark('hunter')], ['took', 'Held the most', roleMark('warden')], ['healed', 'Healed the most', roleMark('medic')]] as [keyof Deed, string, string][])
+    .map(([k, say, pic]) => { const i = deeds.reduce((a, x, n) => x[k] > (deeds[a]?.[k] ?? 0) ? n : a, 0); return { say, pic, h: squad[i], n: deeds[i]?.[k] ?? 0 }; }).filter(x => x.h && x.n > 0);
+  const front = deeds.slice(0, 2).every(x => x.fell > 0) && deeds.slice(2).some(x => !x.fell || x.fell > Math.max(deeds[0].fell, deeds[1].fell));
   const { a, d, gifts, now, up } = x, left = FIGHTS - a.fights;
   const m = G.modal(`<div class="panel holdres ar-res ${won ? 'won' : 'lost'}"><h2 class="${won ? 'best' : ''}">${won ? 'Your squad holds the ring' : 'They hold the ring'}</h2>
     ${x.paid ? `${x.today ? medals(a, a.fights - 1) : ''}${gaveUp ? '<p class="ar-line">You gave up, so this fight pays no Laurels.</p>' : `<p class="ar-got">${laurel(44)}<b>+${x.pay + x.bonus}</b><span>${x.pay + x.bonus === 1 ? 'Laurel' : 'Laurels'}</span></p>`}
     ${x.bonus ? `<p class="ar-line">${x.bonus} of them for your third win today.</p>` : ''}
     <p class="ar-line">${won ? d.streak > 1 ? `${now.name}, +${x.gain} renown, ${d.streak} wins in a row.` : `${now.name}, +${x.gain} renown.` : x.lost ? `${now.name}, ${x.lost} renown lost.` : `${now.name}, no renown lost.`}</p>` : '<p class="ar-line">It was a friendly fight, so nothing was won or lost.</p>'}
     ${gifts.length ? `<div class="ar-up"><b>${up ? `New rank: ${now.name}` : 'Rank gifts'}</b>${gifts.map(k => `<span>${RANKS[k][1]} gift <em>${payText(k)}</em></span>`).join('')}</div>` : up ? `<div class="ar-up"><b>New rank: ${now.name}</b></div>` : ''}
-    ${won ? '' : '<p class="ar-line dim">Raise the barracks of your Marshals, or put a sturdier pair in front.</p>'}
+    ${best.length ? `<ul class="ar-best">${best.map(x => `<li><i>${faceImg(x.h)}</i><b>${x.pic}${x.n.toLocaleString('en')}</b><small>${x.say}</small></li>`).join('')}</ul>` : ''}
+    ${won || gaveUp ? '' : `<p class="ar-line dim">${front ? 'Your front fell first. Put a sturdier pair there.' : 'Raise the barracks of your Marshals.'}</p>`}
     <div class="bs-act">${won ? '' : '<button class="btn primary big" data-up>Get stronger</button>'}<button class="btn ${won ? 'primary big' : ''}" data-home>${left ? 'Next rival' : 'Back to the arena'}</button></div></div>`);
   view = 'fights'; sfx(won ? 'good' : 'bad'); G.render();
   m.querySelector('[data-up]')?.addEventListener('click', () => { G.closeModal(m); setTimeout(() => dep.stronger(), 240); });

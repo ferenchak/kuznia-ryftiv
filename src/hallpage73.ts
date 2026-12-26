@@ -21,7 +21,7 @@ import { floorRooms, needPower } from './rooms';
 import { S, save } from './state';
 import { sfx } from './sound';
 import { SHARD_PIC } from './keys62';
-import { ASK, foesOf73, goals73, halls73, ready73, ROAD73, SEAL, STEP, takeGoal, type GoalId, type GoalNow, type HallNow } from './halls73';
+import { askOf, foesOf73, goals73, halls73, ready73, ROAD73, SEAL, STEP, takeGoal, type GoalId, type GoalNow, type HallNow } from './halls73';
 import type { RunDeps } from './runsetup';
 import './halls73.css';
 
@@ -46,14 +46,13 @@ export function seasonSheet(d: RunDeps & { clan(): void }, at: { tab?: 'halls' |
 
   const stone = (x: HallNow) => `<button role="option" class="h73-stone ${x.open ? '' : 'shut'} ${x.got === 3 ? 'full' : ''} ${x.week === week ? 'on' : ''}" data-week="${x.week}" aria-selected="${x.week === week}" aria-label="Week ${x.week}, ${x.hall.name}: ${x.open ? `${x.got} of 3 seals` : `opens on ${day(x.opens)}`}"><b>${x.week}</b>${x.open ? pips(x.got, 3) : x.week === first.week + 1 ? `<small>${x.opens.toLocaleDateString(document.documentElement.lang || 'en', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</small>` : ''}</button>`;
   const hallsHTML = () => {
-    const s = halls73(), x = s.list[week - 1], ask = ASK[week - 1][k], have = lead ? d.heroPower(lead) : 0, f = foesOf73(ask), hard = Math.max(1, needPower(f.depth) / Math.max(1, have)) * f.tougher, low = have < ask * .98, gift = ROAD73[s.road];
+    const s = halls73(), x = s.list[week - 1], ask = askOf(week, k), have = lead ? d.heroPower(lead) : 0, f = foesOf73(ask), hard = Math.max(1, needPower(f.depth) / Math.max(1, have)) * f.tougher, low = have < ask * .98, gift = ROAD73[s.road];
     const say = !low ? '' : hard >= 6 ? 'foes far too tough' : `foes ${Math.max(1.1, hard).toFixed(1)} times tougher`;
     const go = !x.open ? '' : !lead ? '<div class="rs40-go"><p class="h73-shut">All your heroes are away on raids. Wait for one to come back.</p></div>'
       : `<div class="rs40-go"><p class="h73-ready ${low ? 'low' : ''}"><b>${have} of ${ask} power</b>${say ? `<span>${say}</span>` : '<span>strong enough</span>'}</p><button class="btn primary big" id="hgo">${canRun() ? 'Enter the hall' : `${RUN_COST} energy in ${d.fmtLeft(msUntil())}`}<small>${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}</small></button></div>`;
     return `<div class="h73-a"><div class="rs40-stage ${x.open ? '' : 'shut'}" style="--fl:url('${d.floorImg(x.hall.world)}');--tc:${TIER_COLOR[lead?.rarity ?? 0]}">${lead && x.open ? img(heroCut(lead, false), 'rs40-hero', '') : ''}<h2>${x.hall.name}</h2></div>
-      <div class="h73-row" role="listbox" aria-label="Halls of the season">${s.list.map(stone).join('')}</div>
-      <p class="h73-tip h73-new">A new hall opens every Monday and stays open. A stronger hero wins a harder seal.</p></div><div class="h73-b"><p class="rs40-line">${x.hall.text}</p><p class="h73-tip">${x.hall.tip}</p>
-      ${x.open ? `<div class="h73-seals" role="radiogroup" aria-label="Which seal">${SEAL.map((p, i) => `<button role="radio" class="${i === k ? 'on' : ''} ${i < x.got ? 'won' : ''}" aria-checked="${i === k}" data-seal="${i}"><b>${SEAL_NAME[i]}</b><span>${ASK[week - 1][i]} power</span>${i < x.got ? `<em>${svg(CHECK, 16)}Yours</em>` : `<em><img src="${LAUREL}" width="16" height="16" alt="Laurels">+${p.laurels}</em>`}</button>`).join('')}</div>
+      <div class="h73-row" role="listbox" aria-label="Halls of the season">${s.list.map(stone).join('')}</div></div><div class="h73-b"><p class="rs40-line">${x.hall.text}</p>
+      ${x.open ? `<div class="h73-seals" role="radiogroup" aria-label="Which seal">${SEAL.map((p, i) => `<button role="radio" class="${i === k ? 'on' : ''} ${i < x.got ? 'won' : ''}" aria-checked="${i === k}" data-seal="${i}"><b>${SEAL_NAME[i]}</b><span>${askOf(week, i)} power</span>${i < x.got ? `<em>${svg(CHECK, 16)}Yours</em>` : `<em><img src="${LAUREL}" width="16" height="16" alt="Laurels">+${p.laurels}</em>`}</button>`).join('')}</div>
       <p class="h73-tip">${k < x.got ? 'This seal is yours. A run still pays gold, ore and dust.' : `Beat the guardian in room ${floorRooms(false)} to win this seal, and ${SEAL.slice(x.got, k + 1).reduce((a, p) => a + p.inf, 0)} influence with it.${k > x.got ? ' The seals before it come too.' : ''}`}</p>
       ${lead ? `<div class="hp-row" role="listbox" aria-label="Who goes">${pool.map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${faceImg(h)}<b>${d.heroPower(h)}</b>${restMarks(h)}</button>`).join('')}</div>${payOf(lead) < 1 ? restBox(lead) : ''}` : ''}`
         : `<p class="h73-shut">${svg(ICON.lock, 18)}Opens on ${day(x.opens)}. It stays open to the end of the season.</p>`}

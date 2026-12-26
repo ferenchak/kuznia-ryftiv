@@ -49,3 +49,8 @@ html body .pw-top h1 { margin: 0; line-height: 1.05; font: 700 26px/1.05 var(--d
   .pw-spot > i { box-shadow: 0 0 0 2.5px #fff6df, 0 4px 12px #000c; }
 }
 @media (min-width: 1400px) and (min-height: 800px) and (min-aspect-ratio: 5/4) { .pw-spot:nth-of-type(n) > i, .pw-spot:nth-of-type(n) > i svg { width: 58px; height: 58px; } .pw-spot > b { padding: 3px 10px; font-size: 18px; } .pw-spot > em { font-size: 16px !important; } .pw-mid b { font-size: 26px; } .pw-mid span { font-size: 18px; } }
+
+/* v96: the boss's health is a bar, as in every fight; a tall boss no longer pushes its name down among the towers */
+.pw-life { display: block; width: 132px; height: 10px; margin: 6px auto 2px; border-radius: 5px; overflow: hidden; background: #0b0d14; box-shadow: 0 0 0 1px #ffffff2e; } .pw-life u { display: block; height: 100%; border-radius: 5px; background: linear-gradient(#ff7a94, #e23a5f); }
+@media (max-aspect-ratio: 1/1) { .p-clan .pw-mid > img { max-height: 27cqh; } .p-clan .pw-mid p { max-width: 100%; } }
+@media (max-height: 700px) and (max-aspect-ratio: 1/1) { .p-clan .pw-mid p { width: min-content; min-width: 104px; padding: 4px 8px; } .pw-life { width: 88px; height: 8px; margin-top: 4px; } }

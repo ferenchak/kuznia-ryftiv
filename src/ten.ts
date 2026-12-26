@@ -1,12 +1,11 @@
 // v53: "The ten thousand", the second half of the Heroes tab. Every hero there will ever be is one light on a wall, the
-// rarest on top. Touch a light, or ask for a number, and its person stands there with their seal, look and moment.
+// rarest on top. Touch a light, or ask for a number, and its person stands there with their look and moment.
 // The counts come from the shared record; while it cannot be read they are dashes, never guesses.
 import { G } from './ctx';
 import type { Hero } from './state';
 import { CLASSES, HEROES, HERO_KIN, TIER, TIER_COLOR, type Tier } from './data';
 import { hidOf, SUPPLY } from '../shared/places.mjs';
 import { castHTML, isFirst, lookCss, lookText, paintCasts } from './cast';
-import { sealSheet, sealSVG } from './seal';
 import { fullName, lifeOf, personOf } from './people';
 import { momentOf } from './night';
 import { onWorld, passportUrl, places, world } from './ledger';
@@ -23,9 +22,8 @@ export const tradeOf = (h: { hid?: string; cls: Hero['cls'] }) => { const k = h.
 export { fullName };
 /** What stands behind a hero on a card: the place of their rarity (v59), or the Pyre once a flame burns, each flame in its bowl. */
 export const hall53 = (flames: number, tier: number) => `<span class="hall53 ${flames ? 'fire' : ''}" aria-hidden="true"><img src="${flames ? '/img/v52/pyre-tall.webp?v=1' : `/img/v91/bg-${tier}.webp`}" alt="" decoding="sync">${SPOTS.tall.bowls.slice(0, flames).map(([x, y]) => `<img class="fl" src="/img/v52/flame.webp?v=1" alt="" style="left:${x}%;top:${y}%">`).join('')}</span>`;
-/** Number and rarity in one line, with the seal; a tap tells how the seal is read. */
-export const numberHTML = (t: number, n: number, size = 52) => `<button class="num53" data-act="seal" data-t="${t}" data-n="${n}" aria-label="Number ${num(n)} of ${num(SUPPLY[t])} ${TIER[t]}. How to read the seal">${sealSVG(t, n, size)}<span><b>${num(n)}</b><small>of ${num(SUPPLY[t])} ${TIER[t]}</small></span></button>`;
-export const bindSeal = (m: ParentNode) => m.querySelectorAll<HTMLButtonElement>('[data-act="seal"]').forEach(b => b.onclick = () => { sfx('tap'); sealSheet(Number(b.dataset.t), Number(b.dataset.n)); });
+/** Number and rarity in one line. */
+export const numberHTML = (t: number, n: number) => `<p class="num53"><b>No. ${num(n)}</b><small>of ${num(SUPPLY[t])} ${TIER[t]}</small></p>`;
 /** Who this number is: what they say, where they are from, the moment that kept them. */
 export function personHTML(t: number, n: number): string {
   const p = personOf(t, n), m = momentOf(t, n), facts = lifeOf(p), said = p.memory || p.vow;
@@ -48,7 +46,7 @@ const keyHTML = () => known ? '<span class="held">Lit: held by a player</span><s
 const fate = (t: number, n: number) => ({ 0: 'Asleep', 2: 'Held by a player', 3: 'Ash' } as Record<string, string>)[known?.[t][n - 1] ?? ''] ?? '';
 function whoHTML() {
   const { t, n } = sel!, h = ghost(t, n), own = mineOf(t, n);
-  return `<button class="ten-fig" data-act="who" aria-label="${esc(fullName(h))}, see them closer" style="--li:${lookCss(h).light}">${castHTML(h, 'small')}</button><div><h3>${esc(fullName(h))}</h3>${numberHTML(t, n, 44)}<p>${esc(tradeOf(h))}${own ? '<b>At your base</b>' : fate(t, n) ? `<span>${fate(t, n)}</span>` : ''}</p></div>`;
+  return `<button class="ten-fig" data-act="who" aria-label="${esc(fullName(h))}, see them closer" style="--li:${lookCss(h).light}">${castHTML(h, 'small')}</button><div><h3>${esc(fullName(h))}</h3>${numberHTML(t, n)}<p>${esc(tradeOf(h))}${own ? '<b>At your base</b>' : fate(t, n) ? `<span>${fate(t, n)}</span>` : ''}</p></div>`;
 }
 function countHTML() {
   const w = world();
@@ -62,13 +60,13 @@ export function openPlace(t: number, n: number) {
   sheet('hero', () => `${closeBtn()}<div class="hc16 hc53 place53" style="--tc:${TIER_COLOR[t]};--li:${lookCss(h).light}"><div class="hc16-col"><div class="hc16-stage m3d">${hall53(0, t)}${castHTML(h, 'big', 'hc16-art', h.name)}</div></div>
     <div class="hc16-info"><h2>${esc(fullName(h))}</h2>${numberHTML(t, n)}<p class="fact53">${esc(tradeOf(h))}. ${lookText(t, n)}.${isFirst(t, n) ? ` Black steel is worn only by the first ${num(Math.max(1, Math.floor(SUPPLY[t] / 100)))} of the ${TIER[t]}.` : ''}</p>${personHTML(t, n)}
     <div class="hc16-acts">${own ? `<button class="btn primary" data-act="own">Open the hero card</button>` : ''}<a class="btn" href="${passportUrl(t, n)}" target="_blank" rel="noopener">Public page</a></div></div></div>`,
-  m => { G.bindArt(m); paintCasts(m); bindSeal(m); m.querySelector<HTMLButtonElement>('[data-act="own"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => dispatchEvent(new CustomEvent('rf-hero', { detail: own!.id })), 240); }); });
+  m => { G.bindArt(m); paintCasts(m); m.querySelector<HTMLButtonElement>('[data-act="own"]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => dispatchEvent(new CustomEvent('rf-hero', { detail: own!.id })), 240); }); });
 }
 
 export function bindTen(app: HTMLElement) {
   off?.(); off = null; const root = app.querySelector<HTMLElement>('.ten53'); if (!root) return;
   const who = root.querySelector<HTMLElement>('.ten-who')!, cv = root.querySelector('canvas')!, lens = root.querySelector<HTMLCanvasElement>('.ten-lens')!, box = cv.parentElement!, tSel = root.querySelector<HTMLSelectElement>('#ten-t')!, nIn = root.querySelector<HTMLInputElement>('#ten-n')!;
-  const wire = () => { G.bindArt(who); paintCasts(who); bindSeal(who); who.querySelector<HTMLButtonElement>('[data-act="who"]')!.onclick = () => { sfx('tap'); openPlace(sel!.t, sel!.n); }; };
+  const wire = () => { G.bindArt(who); paintCasts(who); who.querySelector<HTMLButtonElement>('[data-act="who"]')!.onclick = () => { sfx('tap'); openPlace(sel!.t, sel!.n); }; };
   // the wall: bands of lights, the rarer the larger; drawn once, the mark of the chosen one on top
   let W = 0, k = 1, bands: { t: number; y: number; s: number; rows: number }[] = [], base: HTMLCanvasElement | null = null;
   const layout = () => { let y = 9; bands = [4, 3, 2, 1, 0].map(t => { const s = W / COLS[t], rows = Math.ceil(SUPPLY[t] / COLS[t]), b = { t, y, s, rows }; y += rows * s + 10; return b; }); return y - 10; };

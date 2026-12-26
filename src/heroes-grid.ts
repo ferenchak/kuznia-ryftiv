@@ -30,7 +30,7 @@ import { speak } from './voices';
 import { castHTML, lookCss, paintCasts } from './cast';
 import { landHTML } from './marshals60';
 import { bindRoad, roadBox } from './lands65';
-import { bindSeal, bindTen, fullName, hall53, numberHTML, personHTML, tenHTML } from './ten';
+import { bindTen, fullName, hall53, numberHTML, personHTML, tenHTML } from './ten';
 const ip = (x: Parameters<typeof itemPower>[0]) => itemPower(x), ipOf = (x?: Parameters<typeof itemPower>[0]) => x ? itemPower(x) : 0;
 import { payWith } from './calling';
 import { shardsText } from './keys62';
@@ -175,7 +175,7 @@ function heroCard(h: CHero) {
         <div class="hc16-gear">${gear}</div>
         ${flameStrip(h)}${raiseHTML(h)}${postCard(h)}`
       : page === 'skills' ? `${roleLine(h.cls)}${raiseStrip(h)}${skillLadder(h)}`
-      : `${h.born ? numberHTML(h.born.t, h.born.n, 56) + personHTML(h.born.t, h.born.n) : ''}${landHTML(h.hid, def?.line)}${roadBox(h)}${tiesHTML(h)}${recordHTML(h)}`}</div>
+      : `${h.born ? numberHTML(h.born.t, h.born.n) + personHTML(h.born.t, h.born.n) : ''}${landHTML(h.hid, def?.line)}${roadBox(h)}${tiesHTML(h)}${recordHTML(h)}`}</div>
       <div class="hc16-acts"><button class="btn ${page === 'grow' && !levelLack(h) ? '' : 'primary'}" data-act="run" ${away ? `disabled data-why="${short(h.name)} is away"` : ''}>Take into the Rift</button></div>
     </div></div>`;
 }
@@ -191,7 +191,7 @@ bindLevel(m, h, () => G.render(), () => { m.querySelector<HTMLButtonElement>('[d
     act('run', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.runHero(h.id), 240); });
     m.querySelector<HTMLButtonElement>('[data-try]')?.addEventListener('click', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.tryPower(h.id); });
     bindRoad(m, h, () => G.render(), () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
-    paintCasts(m); bindSeal(m); bindRaise(m, h, p => { page = p; refreshSheet(); }); bindTies(m); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
+    paintCasts(m); bindRaise(m, h, p => { page = p; refreshSheet(); }); bindTies(m); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
     act('say', () => { sfx('tap'); speak(m.querySelector<HTMLElement>('.hc16-stage')!, h, m.querySelector<HTMLElement>('.hc16-art')); });
     act('gear', () => { F.seg = 'gear'; G.S.flags.gearHero = h.id; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.render(), 240); });
     up?.bindHeroUpgrades?.(m, h, () => G.render());

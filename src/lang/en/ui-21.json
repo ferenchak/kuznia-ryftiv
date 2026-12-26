@@ -237,5 +237,15 @@
  "You held for": "rift",
  "Foes come without an end, stronger every minute. Hold out as long as you can. Your best is": "runsetup",
  "Bought {0} {1} ore for {2} gold.": "shop94",
- "Floors from the fourth on ask for more power now. Four good pieces of gear make up for it.": "main"
+ "Floors from the fourth on ask for more power now. Four good pieces of gear make up for it.": "main",
+ "Most damage": "arena55",
+ "Held the most": "arena55",
+ "Healed the most": "arena55",
+ "Your front fell first. Put a sturdier pair there.": "arena55",
+ "Raise the barracks of your Marshals.": "arena55",
+ "No. {0}": "cards holder plate53 reveal53 ten",
+ "{0}% health left": "clanhall60",
+ "Season {0} has begun. Its halls are set to your power.": "main",
+ "Your power": "main",
+ "You have fallen": "rift"
 }

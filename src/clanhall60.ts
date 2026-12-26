@@ -137,7 +137,7 @@ const spotsOf = (b: Board, out = new Set<number>()): Spot[] => b.list.map(x => (
 const prizeBtn = (b: Board) => { const s = STEPS60.find(x => b.ready(x.at)); return s && `<button class="btn primary big" data-step="${s.at}">Take the prize<small>${s.at}% worn down</small></button>`; };
 export function bossFront(b: Board): Front {
   const k = bossOf(b.week), left = STRIKES - b.strikes, dead = b.worn >= 1, prize = prizeBtn(b);
-  return { title: CLANS[b.id].name, line: 'Influence of nine bases this week', spots: spotsOf(b), mid: `<img class="${dead ? 'dead' : ''}" src="/img/v57/guard-${k.pic}.webp?v=1" alt=""><p><b>${k.name}</b><span>${dead ? 'It has fallen' : `${Math.floor(b.worn * 100)}% worn down`}</span></p>`,
+  return { title: CLANS[b.id].name, line: 'Influence of nine bases this week', spots: spotsOf(b), mid: `<img class="${dead ? 'dead' : ''}" src="/img/v57/guard-${k.pic}.webp?v=1" alt=""><p><b>${k.name}</b>${dead ? '<span>It has fallen</span>' : `<i class="pw-life" role="img" aria-label="${100 - Math.floor(b.worn * 100)}% health left"><u style="width:${100 - b.worn * 100}%"></u></i>`}</p>`,
     ...(prize ? { act: prize } : dead ? { say: 'The cup opens on Friday.' } : left > 0 ? { act: `<button class="btn primary big" id="cl-strike">Strike the boss<small>${left} of ${STRIKES} left today</small></button>` } : { say: `${b.fresh}.` }) };
 }
 export function cupFront(b: Board, m: Match[], mine: { say: string; act?: string } | null): Front {

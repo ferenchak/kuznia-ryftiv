@@ -16,7 +16,7 @@ export const ANCHOR = [10000, 16000, 24000, 34000, 46000, 60000], ANCHOR_GOLD = 
 /** Marks at a star (of ten) that let the chain reach the next one. */
 export const MARKS_ON = 5;
 /** The power world `n` (1 to 30) asks on its far side. */
-export const farAsk = (n: number) => Math.round(1260 + 9 * (n - 1) + 0.3 * (n - 1) ** 2);
+export const farAsk = (n: number) => Math.round(1430 + 9 * (n - 1) + 0.3 * (n - 1) ** 2);
 export interface FarPay { dust: number; laurels: number; glass: number }
 /** What a mark pays: `k` 0 for room 10, 1 for the guardian. */
 export const farPay = (n: number, k: number): FarPay => k ? { dust: 200 + 20 * n, laurels: 8, glass: 5 } : { dust: 100 + 10 * n, laurels: 3, glass: 0 };

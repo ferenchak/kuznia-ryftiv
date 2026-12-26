@@ -58,12 +58,12 @@ export interface RunResult { /** v75: frames a second, the share of slow ones in
   /** delve: gold banked from cleared rooms (room-clear piles and treasure chests). */
   bankGold?: number;
   /** delve: the room the hero fell in; undefined on a clear or when leaving. Loot from that room is lost. */
-  lostRoom?: number; /** what brought the hero down, and what to do about it */ fell?: string;
+  lostRoom?: number; /** what brought the hero down, and what to do about it */ fell?: string; /** v96: the picture of the foe that did it */ fellBy?: number;
   /** delve: guaranteed ore drops collected (elite rooms, caches, every mini-guardian, the guardian). */
   oreRooms?: number }
 
 // ROOMS, floorRooms and roomKind live in rooms.ts so main.ts can use them without pulling in the run.
-import { floorRooms, gearRise, needPower, roomKind } from './rooms';
+import { floorRooms, askRise, needPower, roomKind } from './rooms';
 import { clock, crowdAt, depthAt, guardAt, nextGuard, RAGE, rageAt } from './survival60';
 import { HEART_WORLD, LAST_WORLD, payMul, systemIx, worldAt } from './worlds';
 import { accOf, backOf, CLOSE, dodge, prowl, STYLES, TELL, think, turnsFor, type BossAtk, type Mind, type Room, type Step } from './foeai';
@@ -270,8 +270,8 @@ const floorHp = (d: number, e = needPower(d)) => { return Math.pow((10 + 0.6 * e
 /** v50: how much further along its road a floor starts. needPower already carries the growth; before v50 a second, steeper curve stood on top of it. */
 const depthVt = (d: number) => Math.min(d - 1, 9) * 6 + Math.max(0, d - 10) * 2;
 const floorDmg = (d: number, e = needPower(d)) => Math.pow((100 + 4 * e) / 140, 0.7);
-/** Survival: the depth of its minute without the gear a floor asks for since v95, so a record made before it still stands for the same feat. */
-const holdAsk = (d: number) => needPower(d) - gearRise(d);
+/** Survival: the depth of its minute without what floors ask above that since v95, so a record made before it still stands for the same feat. */
+const holdAsk = (d: number) => needPower(d) - askRise(d);
 export function runRift(opts0: RunOpts): Promise<RunResult> {
   const o = opts0.endless ? { ...opts0, depth: depthAt(1) } : opts0; // v60 Survival: its own ladder of depths, a step each minute (survival60.ts)
   return new Promise(resolve => {
@@ -877,7 +877,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     let heardAt = -9;
     /** v47: battle sounds never pile up: one at a time, 0.12 s apart */
     const blow = (c: 'thump' | 'go' | 'item' | 'hitGood') => { if (performance.now() - heardAt < 120) return; heardAt = performance.now(); sfx(c); };
-    let lastHit = '';
+    let lastHit = '', lastBy: number | undefined;
     /** Who did it and what helps, for the fall screen. */
     const blame = (src?: Enemy, how = '') => src ? (src.g ? `${src.g.name} got you. ${/charge|bounce/.test(src.lastAct ?? '') || (src.chargeT ?? 0) > 0 ? 'Step sideways when its lane lights.' : 'Leave the red mark before it fills.'}`
       : `${FOE_NAME[src.k] ?? 'A foe'} got you. ${BURSTS.has(src.k) ? 'Step back when it flashes.' : RUNS.has(src.k) ? 'Step sideways when it runs at you.' : src.d.elite ? 'Strike it right after it swings.' : 'Keep a step away from the pack.'}`) : how;
@@ -893,7 +893,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       let d = dmg * (1 - st.armor());
       if (src && PAS.reflect) hit(src, dmg * PAS.reflect, { noProc: true });
       if (P.buffK === 'guard' && P.buffT > 0) { d *= h.sp.v; if (src) hit(src, dmg * 0.5); }
-      P.hp -= d; lastHit = blame(src, how); P.inv = 0.35; hurtT = 0.18; snd.wound(d / P.max); shakeIt(3); rig?.hit(); r3?.jolt(src ? P.x - src.x : -Math.cos(P.face), src ? P.y - src.y : -Math.sin(P.face));
+      P.hp -= d; lastHit = blame(src, how); lastBy = src?.d.art; P.inv = 0.35; hurtT = 0.18; snd.wound(d / P.max); shakeIt(3); rig?.hit(); r3?.jolt(src ? P.x - src.x : -Math.cos(P.face), src ? P.y - src.y : -Math.sin(P.face));
       if (fxs.length < 150) fxs.push({ x: P.x, y: P.y - 70, r: 0, t: 0, life: 0.6, col: '#ff6b6b', text: `-${Math.round(d)}` });
       if (src) { const a = Math.atan2(P.y - src.y, P.x - src.x); P.x = clamp(P.x + Math.cos(a) * 14, 40, WW - 40); P.y = clamp(P.y + Math.sin(a) * 14, 40, WH - 40); }
       if (src && v('thorns')) hit(src, dmg * v('thorns'), { noProc: true });
@@ -1288,9 +1288,9 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       setTimeout(() => { rig?.dispose(); r3?.dispose(); }, left ? 1200 : 2000);
       setTimeout(() => {
         root.remove(); document.documentElement.classList.remove('in-run');
-        resolve({ pace: pace.ms > 5000 ? { fps: Math.round(pace.n * 1000 / pace.ms), slow: Math.round(pace.slow * 100 / pace.n), stalls: pace.stall, sharp: sharpness(), flat: !in3d() } : undefined, supers, calls, rooms: roomsDone, floorCleared: floorDone, seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left: left && !floorDone, bankGold: Math.round(bankGold), oreRooms, lostRoom: lost, ...(lost !== undefined && lastHit ? { fell: lastHit } : {}) });
+        resolve({ pace: pace.ms > 5000 ? { fps: Math.round(pace.n * 1000 / pace.ms), slow: Math.round(pace.slow * 100 / pace.n), stalls: pace.stall, sharp: sharpness(), flat: !in3d() } : undefined, supers, calls, rooms: roomsDone, floorCleared: floorDone, seconds: Math.floor(t), kills, ore, bosses, hearts, gkeys, level, picks, left: left && !floorDone, bankGold: Math.round(bankGold), oreRooms, lostRoom: lost, ...(lost !== undefined && lastHit ? { fell: lastHit, fellBy: lastBy } : {}) });
       }, left ? 0 : reduced() ? 300 : 1700);
-      if (!left) setTimeout(() => { over.hidden = false; over.innerHTML = `<div class="hr-fall"><h2>The Rift pushes you back</h2><p>${EN ? `You held for ${clock(t)}. ${lastHit}` : lost !== undefined ? `What room ${lost} gave is lost. ${Math.round(bankGold)} gold from cleared rooms is yours. ${lastHit}` : `${Math.round(bankGold)} gold from cleared rooms is yours.`}</p></div>`; }, reduced() ? 0 : 650); // v58: first the hero is seen to fall
+      if (!left) setTimeout(() => { over.hidden = false; over.innerHTML = `<div class="hr-fall"><h2>${EN ? `You held for ${clock(t)}` : lost !== undefined ? `Lost in room ${lost}` : 'You have fallen'}</h2></div>`; }, reduced() ? 0 : 650); // v58: first the hero is seen to fall
     }
 
     // ---------- loop ----------
@@ -1723,6 +1723,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if (decade) { ctx.fillStyle = ['', 'rgba(108,132,88,.14)', 'rgba(201,154,75,.14)', 'rgba(155,92,255,.12)', 'rgba(8,10,16,.3)'][decade]; ctx.fillRect(34, ROOM_TOP, WW - 68, WH - 30 - ROOM_TOP); }
       }
       if (d3) drawGateGlow();
+      if ((treasure && !chestOpen) || (rest && !restUsed) || (broker && !brokerUsed)) drawBeckon();
       if (treasure && !(d3 && r3!.hasChest)) drawChest();
       if (d3) r3!.chestOpen(chestOpen);
       const near = 1 - clamp((Math.hypot(P.x - SPOT.x, P.y - SPOT.y) - 90) / 160, 0, 1);
@@ -2387,6 +2388,15 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       ctx.fillStyle = '#141824'; ctx.fillRect(P.x - 32, top - 2, 64, 12); ctx.fillStyle = '#2a3242'; ctx.fillRect(P.x - 30, top, 60, 8); ctx.fillStyle = k < 0.3 ? '#ffb35a' : '#7fd17a'; ctx.fillRect(P.x - 30, top, 60 * k, 8);
     }
     // The treasure cache: a brass-bound chest on the floor, its lid thrown back once opened.
+    /** v96: whatever waits in a quiet room calls: a gold ring on the floor around it, and three marks on the way there from the hero. */
+    function drawBeckon() {
+      const dx = SPOT.x - P.x, dy = SPOT.y - P.y, d = Math.hypot(dx, dy), k = reduced() ? 0.5 : (t * 0.8) % 1, col = broker ? '180,140,255' : '255,194,71'; ctx.save(); at(SPOT.x, SPOT.y);
+      ctx.strokeStyle = `rgba(${col},.85)`; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(SPOT.x, SPOT.y + 16, 92, 66, 0, -0.35, Math.PI + 0.35); ctx.stroke();
+      if (!reduced()) { ctx.strokeStyle = `rgba(${col},${0.7 * (1 - k)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(SPOT.x, SPOT.y + 16, 92 + 40 * k, 66 + 29 * k, 0, -0.35, Math.PI + 0.35); ctx.stroke(); }
+      if (d > 210) { at(P.x, P.y); ctx.translate(P.x, P.y); ctx.rotate(Math.atan2(dy, dx)); ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (let i = 0; i < 3; i++) { const x = 74 + i * 26; ctx.strokeStyle = `rgba(${col},${reduced() ? 0.8 : 0.35 + 0.6 * Math.max(0, 1 - Math.abs(((k * 4) % 4) - i - 0.5))})`; ctx.beginPath(); ctx.moveTo(x - 9, -12); ctx.lineTo(x + 3, 0); ctx.lineTo(x - 9, 12); ctx.stroke(); } }
+      ctx.restore();
+    }
     function drawChest() {
       const x = SPOT.x, y = SPOT.y; at(x, y);
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(x, y + 22, 46, 14, 0, 0, 7); ctx.fill();

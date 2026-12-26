@@ -22,10 +22,10 @@ const V65 = !process.argv.includes('no65'), JOIN = { gold: [1000, 250], glass: [
 const V66 = !process.argv.includes('no66'), SUNDAY = [120, 80, 50, 50, 25, 25, 25, 25, 10], GUILD_LAU = 8;
 const NEW = !['old', 'v49', 'v52', 'v53'].includes(process.argv[2]), RF = i => NEW ? (i < 6 ? 1 : i < 12 ? .5 : .1) : 1;
 // v50: thirty worlds in six star systems (worlds.ts); a system past the first opens at a Keep level. `v49` runs the ten floors of before.
-const V49 = OLD || process.argv[2] === 'v49', NEED = [10, 20, 38, 89, 148, 212, 281, 352, 425, 497, ...(V49 ? [] : [555, 614, 646, 678, 710, 742, 774, 806, 838, 869, 902, 936, 970, 1003, 1042, 1080, 1118, 1157, 1195, 1248])];
+const V49 = OLD || process.argv[2] === 'v49', NEED = [10, 20, 38, 89, 148, 212, 281, 352, 425, 497, ...(V49 ? [] : [563, 631, 672, 712, 752, 793, 834, 874, 914, 954, 996, 1038, 1080, 1122, 1170, 1216, 1262, 1310, 1357, 1418])];
 // v82 (far81.ts): the far side. It opens when the way past floor 30 is won; a star's anchor costs gold, its five worlds then stand open, each pays at room 10 and for its guardian.
 const DAYS = process.argv.includes('flow') ? 60 : 91; // `flow` speaks of the first sixty days, the others of a whole season
-const FAR = !process.argv.includes('nofar'), farAsk = n => Math.round(1260 + 9 * (n - 1) + .3 * (n - 1) ** 2), ANCHOR = [10000, 16000, 24000, 34000, 46000, 60000], FAR_GOLD = 1.2;
+const FAR = !process.argv.includes('nofar'), farAsk = n => Math.round(1430 + 9 * (n - 1) + .3 * (n - 1) ** 2), ANCHOR = [10000, 16000, 24000, 34000, 46000, 60000], FAR_GOLD = 1.2;
 const LAST = NEED.length, GATE = V49 ? {} : { 6: 3, 11: 5, 16: 7, 21: 8, 26: 9 }, payMul = d => 1 + .25 * (Math.min(d, 10) - 1) + .08 * Math.max(0, d - 10);
 // v51: the daily gold a guild can earn at the full rate grows past floor 10, tasks pay by guild level, a full Keep feeds its ember
 const CAP = d => V49 ? 2500 : 2500 + 250 * Math.max(0, d - 10);

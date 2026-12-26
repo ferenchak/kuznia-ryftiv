@@ -2,7 +2,7 @@
 // seals: the first asks for what a casual commander has in that week, the second for a daily one, the third for a keen one (numbers from
 // art-src/balance/season73.mjs). Beside them twelve great goals run from the first day to the last, four steps each. Both bring influence
 // (centre67.ts). An open hall stays open, so whoever comes late or rests a week loses nothing. Page: hallpage73.ts, save: S.halls73.
-import { cx } from './econ';
+import { cx, type EHero } from './econ';
 import { FIRST, goalInf, seasonNo, weekIn, WEEKS } from './centre67';
 import { giveShards } from './keys62';
 import { needPower } from './rooms';
@@ -30,7 +30,11 @@ export const HALLS73: Hall73[] = [
   h(30, 'heart', 'The Heart of the Centre', 'Every kind of room, and an elite in each. Foes have 25% less health, and rooms pay 50% more gold.', 'Bring your best hero. It is the last week, and it counts twice.', { rooms: 'mix', elites: true, foeHp: .75, gold: 1.5 }),
 ];
 /** What each seal of the hall of week 1 to 13 asks for. */
-export const ASK: [number, number, number][] = [[140, 240, 340], [260, 400, 550], [350, 610, 740], [460, 690, 860], [570, 760, 950], [630, 830, 1050], [670, 900, 1130], [710, 960, 1190], [740, 1000, 1250], [780, 1040, 1310], [820, 1080, 1370], [850, 1110, 1430], [890, 1140, 1490]]; // v95: raised by the same gear step as the floors (rooms.ts gearRise)
+export const ASK: [number, number, number][] = [[150, 240, 340], [300, 450, 560], [410, 580, 680], [480, 720, 870], [530, 810, 960], [560, 920, 1100], [590, 960, 1150], [620, 980, 1230], [670, 1010, 1330], [690, 1080, 1430], [760, 1110, 1500], [780, 1150, 1580], [800, 1180, 1660]]; // v96: 82% of a casual, 96% of a daily and 98% of a keen leader's power in that week (sim.mjs far)
+/** v96: what the halls of a later season ask of a base that began it with a leader of power `p`, in parts of that power: the first and the last week of each seal.
+ *  A base in its first season has no `p` and meets the table above; a stronger one never finds a hall it has outgrown. */
+const LATER: [number, number][] = [[.85, 1.05], [1.05, 1.35], [1.2, 1.6]];
+export const askOf = (week: number, k: number, p = box().p ?? 0) => Math.max(ASK[week - 1][k], Math.round(p * (LATER[k][0] + (LATER[k][1] - LATER[k][0]) * (week - 1) / (WEEKS - 1)) / 10) * 10);
 export const SEAL = [{ laurels: 5, inf: 10 }, { laurels: 10, inf: 15 }, { laurels: 20, inf: 25 }];
 const seeded = (s: string) => { let x = 2166136261; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return (x >>> 0) / 4294967296; };
 /** The thirteen halls of a season, week by week. */
@@ -58,7 +62,7 @@ export const GOALS: Goal[] = [
 export const STEP = [{ inf: 10, glass: 5 }, { inf: 30, glass: 10 }, { inf: 40, glass: 15 }, { inf: 50, glass: 25 }];
 
 // ---------- the save ----------
-export interface Run73 { /** the season */ n: number; /** seals of each hall, 0 to 3 */ got: number[]; /** what is counted for the goals */ sum: Partial<Record<GoalId, number>>; /** steps already taken */ took: Partial<Record<GoalId, number>>; /** heroes who brought a guardian down */ faces: string[]; /** gifts of the road taken */ road: number }
+export interface Run73 { /** the season */ n: number; /** the leader's power when this season began for a base that had played before */ p?: number; /** seals of each hall, 0 to 3 */ got: number[]; /** what is counted for the goals */ sum: Partial<Record<GoalId, number>>; /** steps already taken */ took: Partial<Record<GoalId, number>>; /** heroes who brought a guardian down */ faces: string[]; /** gifts of the road taken */ road: number }
 /** `was`: the season before. `next`: one the clock had run ahead to, kept so that nothing in it is paid twice. */
 type Box = { halls73?: Run73 & { was?: Run73; next?: Run73 } };
 const int = (x: unknown, max = 1e7) => { const n = Math.floor(Number(x)); return n > 0 ? Math.min(n, max) : 0; };
@@ -66,15 +70,16 @@ const empty = (n: number): Run73 => ({ n, got: Array(WEEKS).fill(0), sum: {}, to
 function tidy(x: unknown): Run73 | undefined {
   const r = x as Partial<Run73> | undefined; if (!r || typeof r !== 'object' || !int(r.n)) return undefined; const e = empty(int(r.n)), o = (q: unknown) => (q && typeof q === 'object' ? q : {}) as Record<string, unknown>;
   e.got = e.got.map((_, i) => int((Array.isArray(r.got) ? r.got : [])[i], 3)); for (const g of GOALS) { const s = int(o(r.sum)[g.id]), t = int(o(r.took)[g.id], 4); if (s) e.sum[g.id] = s; if (t) e.took[g.id] = t; }
-  e.faces = (Array.isArray(r.faces) ? r.faces : []).filter(f => typeof f === 'string').slice(0, 60); e.road = int(r.road, ROAD73.length); return e;
+  e.faces = (Array.isArray(r.faces) ? r.faces : []).filter(f => typeof f === 'string').slice(0, 60); e.road = int(r.road, ROAD73.length); if (int(r.p)) e.p = int(r.p); return e;
 }
 let clean = false;
+const strongest = () => Math.max(0, ...((cx().S() as unknown as { heroes?: EHero[] }).heroes ?? []).filter(h => !(h as { hire?: unknown }).hire).map(h => cx().heroPower(h)));
 function box() {
   const S = cx().S() as unknown as Box, no = seasonNo(weekOf()); if (!clean) { clean = true; const r = tidy(S.halls73), was = tidy(S.halls73?.was), next = tidy(S.halls73?.next); if (r) S.halls73 = { ...r, ...(was && { was }), ...(next && { next }) }; else delete S.halls73; }
   let c = S.halls73; if (!c) c = S.halls73 = empty(no); if (c.n === no) return c;
   if (c.n > no) { const { was, next: _next, ...ahead } = c; void _next; c = S.halls73 = { ...(was?.n === no ? was : empty(no)), next: ahead }; cx().save(); return c; } // the clock was ahead and has come back
   for (const g of GOALS) while (due(c, g)) take(c, g, lastWeek(c.n)); // what was reached but not taken is not lost
-  while (roadDue(c)) roadGift(c.road++); const { was: _was, next, ...old } = c; void _was; c = S.halls73 = { ...(next?.n === no ? next : empty(no)), was: old, ...(next && next.n > no && { next }) }; cx().save(); return c;
+  while (roadDue(c)) roadGift(c.road++); const { was: _was, next, ...old } = c; void _was; c = S.halls73 = { ...(next?.n === no ? next : { ...empty(no), p: strongest() }), was: old, ...(next && next.n > no && { next }) }; cx().save(); return c;
 }
 /** The Monday of the last week of season `n`. */
 const lastWeek = (n: number) => new Date(Date.parse(`${FIRST}T00:00:00Z`) + (n * WEEKS - 1) * 7 * 864e5).toISOString().slice(0, 10);

@@ -44,7 +44,7 @@ async function retrace(h, b, out) {
 }
 async function show(t, n) {
   const box = $('one'), me = ++asked; box.replaceChildren(); if (!hidOf(t, n)) { box.append(el('p', `${cap(TIERS[t])} heroes have numbers from 1 to ${num(SUPPLY[t])}.`)); return; }
-  chosen = P.find(p => p.t === t && p.n === n); draw(); box.style.setProperty('--c', COLOR[t]); const line = s => box.append(el('p', s)); { const h = el('b', nameOf(t, n)); if (words) { const i = el('i'); i.innerHTML = words.sealSVG(t, n, 44); h.prepend(i); } box.append(h); } line(`${cap(TIERS[t])} ${num(n)} of ${num(SUPPLY[t])}`);
+  chosen = P.find(p => p.t === t && p.n === n); draw(); box.style.setProperty('--c', COLOR[t]); const line = s => box.append(el('p', s)); { const h = el('b', nameOf(t, n)); box.append(h); } line(`${cap(TIERS[t])} ${num(n)} of ${num(SUPPLY[t])}`);
   try {
     const h = await get(`/hero/${t}/${n}`); if (me !== asked) return;
     line(h.state === 'asleep' ? 'Still asleep. Nobody has woken this one.' : h.state === 'held' ? `Held by guild ${h.guild} since ${day(h.since)}, line ${num(h.event)}${h.how === 'claim' ? ', as a hero from the first age' : ''}.` : `Ash since ${day(h.ashAt)}.${h.heir ? ` Burned for ${who(...h.heir)}.` : ''}`);
