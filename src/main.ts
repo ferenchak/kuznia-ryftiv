@@ -1404,6 +1404,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
     floorArt: worldArt(hl?.world ?? depth), hall: hallAt(hl?.world ?? depth), chestModel: '/models/chest/rift-chest.glb',
   });
   app.inert = false;
+  if (r.pace) track('battle_pace', { ...r.pace, touch: matchMedia('(pointer: coarse)').matches, cores: navigator.hardwareConcurrency ?? 0 });
   if (mode !== 'hold') track('delve_finished', { depth, rooms: r.rooms, cleared: r.floorCleared, seconds: r.seconds, kills: r.kills });
   holdResult(h, mode === 'deep' ? deepDepth() : depth, practice, tutorial, r, mode, twist?.dust, pay, hall);
 }
@@ -2063,7 +2064,7 @@ function intro() {
   const t = shell('title', `
     ${titleHTML(back)}
     <section class="t-guild" id="t-guild" aria-labelledby="t-gh">
-      <h2 id="t-gh">Seven trades, one squad</h2>
+      <h2 id="t-gh">Seven trades, five places</h2>
       <p class="t-sub">One hero goes down the Rift. Up to five go on raids. Some roads open only for the right trade.</p>
       <ul class="t-line">${cls.map(c => `<li style="--cc:${CLASSES[c].color}"><span class="t-arch">${img(heroCut({ cls: c }, false), '', '')}</span><b>${CLASSES[c].name}</b><small>${CLASSES[c].skill}</small></li>`).join('')}</ul>
       <button class="btn primary big" id="t-go2">${back ? 'Continue' : 'Play free'}</button>

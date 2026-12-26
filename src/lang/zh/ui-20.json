@@ -184,5 +184,6 @@
  "This wallet cannot sign messages.": "这个钱包无法签署消息。",
  "Devnet shows the token but not how it was made. Look again in a minute.": "devnet 显示了代币，但还看不到它的制作过程。请一分钟后再看。",
  "Devnet no longer shows how this token was made, so it cannot count. You can make a new one.": "devnet 已不再显示这枚代币的制作过程，所以它无法算数。你可以制作一枚新的。",
- "Your wallet still waits for an answer about this hero. Finish that first.": "你的钱包还在等待关于这位英雄的答复。请先完成它。"
+ "Your wallet still waits for an answer about this hero. Finish that first.": "你的钱包还在等待关于这位英雄的答复。请先完成它。",
+ "Seven trades, five places": "七门手艺，五个位置"
 }

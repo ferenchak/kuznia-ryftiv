@@ -229,3 +229,6 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - `/chain/<record>/<rarity>-<n>.json` is what wallets and explorers read. The address is inside the token for good: keep it answering, also after a move to another domain.
 - `src/mirror74.ts` is the sheet (hero's card, page Story), `makeCopy` in `chain.ts` signs. The token's address is kept in `S.copies` before it is sent, so a page that closes in between looks for it again.
 - The server needs an RPC: `VITE_SOLANA_RPC`, then the public devnet one. Devnet only; both sides refuse another chain by its genesis hash.
+
+## v75: how the fight runs on real phones
+- Every run with more than five seconds of fighting sends `battle_pace` (PostHog): `fps`, `slow` (percent of frames over 34 ms), `stalls` (frames over 100 ms), `sharp` (percent of sharpness `crisp.ts` left), `flat` (no 3D), `touch`, `cores`. Menus, hidden tabs and loading are not counted. Read it by `phone` and `version` before changing anything about speed: the workspace has no graphics card, so numbers from here say nothing.

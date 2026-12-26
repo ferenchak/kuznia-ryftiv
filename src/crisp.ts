@@ -12,6 +12,9 @@ export function crisp(cap = 3): number {
   return Math.max(1, Math.min(cap, want) * STEPS[step]);
 }
 
+/** How much of the full sharpness is left on this device, in percent. */
+export const sharpness = () => STEPS[step] * 100;
+
 /** Watches real frame times of one running layer and calls `again` once a lower step was chosen. Call it every frame. */
 export function paceGuard(again: () => void): () => void {
   let last = 0, n = 0, slow = 0, sum = 0; const t0 = performance.now();
