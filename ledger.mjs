@@ -123,7 +123,10 @@ export function openLedger(opt = {}) {
       release(); if (c.done) no(410, 'expired', 'This call ran out after 48 hours and its heroes went back to sleep. Call again, it costs nothing.');
       if (!c.ns.includes(b.n)) no(400, 'bad', 'This number did not answer the call.');
       // v57: a chest brings one hero. The first number of the draw is the one, whatever an old page asks for.
-      append({ op: 'keep', g, call: c.i, t: c.t, n: c.ns[0] }); return placeView(c.t, c.ns[0]);
+      // v92: a guild's first four numbers go to somebody it does not have yet (every guild starts with Bor), if the draw of three holds one. Still not the page's choice.
+      const met = new Set(['bor']); let own = 0; for (const [k, o] of st.owner) if (o === g) { own++; met.add(hidOf(...k.split('-').map(Number))); }
+      const n = (own < 4 ? c.ns.find(x => !met.has(hidOf(c.t, x))) : 0) || c.ns[0];
+      append({ op: 'keep', g, call: c.i, t: c.t, n }); return placeView(c.t, n);
     },
     claim(g, b, ip) {
       if (!HEX32.test(b.nonce ?? '') || !Number.isInteger(b.t) || !SUPPLY[b.t] || typeof b.hid !== 'string') no(400, 'bad', 'The question was damaged.');

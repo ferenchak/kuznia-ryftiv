@@ -37,8 +37,6 @@ html body .hc53 .hc89 h2 { min-width: 0; margin: 0; font: 700 clamp(28px, 7.8vw,
 .holdrun .hr-top .hr-boss.hr-boss:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0; align-items: center; max-width: 640px; } .holdrun .hr-boss.hr-boss .hr-bc { grid-area: 1 / 1; margin-right: 10px; }
 .holdrun .hr-boss.hr-boss div { grid-area: 1 / 2; height: 22px; max-width: none; border-radius: 6px; } .holdrun .hr-boss.hr-boss b { grid-area: 1 / 2; z-index: 1; justify-self: center; max-width: calc(100% - 12px); font: 700 15px/22px var(--ui); text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 /* ---------- the superpower: the largest button there is ---------- */
-.holdrun .hr-super { width: 112px; right: 10px; } .holdrun .hr-super > svg:not(.ic) { width: 104px; height: 104px; } .holdrun .hr-super img.ic { top: 18px; width: 68px; height: 68px; } .holdrun .hr-super span { max-width: 112px; }
-.holdrun .hr-super.ready::after { width: 104px; height: 104px; margin-left: -52px; }
 /* ---------- five against five: health over power on the buttons, and taller faces where there is room ---------- */
 .b5-team .b5-h.b5-h { height: 10px; border-radius: 4px; }
 @media (orientation: portrait) and (min-height: 740px) { .b5-team i { aspect-ratio: 1 / 1.22; } }

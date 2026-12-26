@@ -24,7 +24,6 @@
 .holdrun .hr-rooms li.treasure { background: #ffc24766; }
 .holdrun .hr-rn { font: 700 14px var(--ui); color: #f8fafc; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; }
 /* After the first room the superpower button is known: the ring and icon say enough. */
-.holdrun .hr-super.nolabel span { display: none; }
 /* The guardian's named health bar takes the room strip's place in the HUD, so nothing new covers the arena. */
 .holdrun .hr-top .hr-boss { grid-area: rooms; display: flex; align-items: center; gap: 10px; min-width: 0; pointer-events: none; }
 .holdrun .hr-boss[hidden], .holdrun .hr-roomw[hidden] { display: none; }

@@ -134,15 +134,13 @@ summary.ar-t b { margin-right: auto; }
 .holdrun .hr-rname:not(.on) { opacity: 0; }
 .hr-key { position: absolute; left: 50%; top: 66px; translate: -50% 0; z-index: 1; padding: 2px 7px; border-radius: 5px; background: #0b0d14e6; box-shadow: 0 0 0 1px #c9a56a88; color: #f3ead8; font: 600 13px/1.2 var(--ui); }
 @media (hover: none), (max-width: 700px) { .hr-key { display: none; } }
-.hr-super.ready::after { content: ''; position: absolute; left: 50%; top: 0; width: 80px; height: 80px; margin-left: -40px; border-radius: 50%; box-shadow: 0 0 0 3px #ffd27a, 0 0 18px #ffb35a88; pointer-events: none; animation: sup47 .5s ease-out 1; }
-@keyframes sup47 { from { transform: scale(1.5); opacity: 0; } to { transform: none; opacity: 1; } }
 .hr-snd { justify-self: center; min-height: 44px; padding: 0 14px; border: 0; background: none; color: #cbd5e1; font: 600 16px var(--ui); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 /* raids: the long expedition is one more row of the same sheet */
 .stp-pic { position: relative; } .stp-gem { position: absolute; right: 6px; top: 6px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px 3px 5px; border-radius: 6px; background: #0b0d14d9; color: #d9f6ff; font: 600 14px/1 var(--ui); font-style: normal; }
 .t-art { background-size: cover; background-position: center; } .t-art img { animation: tart47 .5s ease-out both; }
 @keyframes tart47 { from { opacity: 0; } }
 @media (max-width: 700px) { .riftside.t3on .hubq .qb-l { padding: 1px 6px 2px; border-radius: 5px; background: #0b0d14cc; } }
-@media (prefers-reduced-motion: reduce) { .hr-super.ready::after, .t-art img { animation: none; } summary.ar-t::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .t-art img { animation: none; } summary.ar-t::after { transition: none; } }
 .face47.face47 { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
 .mp47 .muted, .v-map .vhead p { text-shadow: 0 1px 3px #000, 0 0 10px #0b0d14; }
 .up-h.up-h { width: 60px; height: 78px; } .up-h .face47.face47 { inset: 0 0 auto; height: auto; aspect-ratio: 1; }

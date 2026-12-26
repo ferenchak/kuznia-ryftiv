@@ -43,7 +43,7 @@ html body .v-forge { max-width: 1120px; }
 .fg-heart { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px 0 8px; border-radius: 12px; border: 2px solid #4a546c; background: #1f273d; color: #ece4d4; font: 600 14px var(--ui); cursor: pointer; }
 .fg-heart img { width: 26px; height: 26px; object-fit: contain; } .fg-heart[aria-pressed=true] { border-color: #ffc247; background: #3a2a12; }
 html body .fg-bar #smelt { flex: 1; min-height: 56px; margin: 0; white-space: nowrap; }
-html body .fg-bar #smelt:disabled { opacity: 1; filter: none; background: #2a3246; border-color: #4a546c; color: #c9cfdd; box-shadow: none; text-shadow: none; }
+html body .fg-bar #smelt:not(.primary) { background: #34405a; border-color: #6b7896; color: #fff3d6; box-shadow: none; text-shadow: none; }
 .fg-right { display: grid; gap: 18px; }
 .fg-cards { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding: 2px 2px 6px; margin-inline: -2px; }
 .fg-cards::-webkit-scrollbar { display: none; }

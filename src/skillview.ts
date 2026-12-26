@@ -20,7 +20,7 @@ import { track } from './analytics';
 const LEAD: Record<HeroClass, string> = { smith: 'bor', hacker: 'lira', hunter: 'wren', oracle: 'eos', warden: 'tor', medic: 'olena', scout: 'pylyp' };
 const powerOf = (h: { hid?: string; cls: HeroClass }): Power => POWERS[h.hid ?? ''] ?? POWERS[LEAD[h.cls]];
 const list = (h: { hid?: string; cls: HeroClass }) => { const sp = powerOf(h); return skillsOf(h, sp, lookOf(h.hid, sp.kind).prop); };
-const pic = (p: string) => p ? `<img src="/img/${p.startsWith('sk-') ? 'v42' : 'v37/pw-'}${p.startsWith('sk-') ? `/${p}` : p}.webp" alt="" width="44" height="44">` : G.svg('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', 24);
+const pic = (p: string) => p ? `<img src="/img/${p.startsWith('sk-') ? `v42/${p}` : `v92/pw/${p}`}.webp" alt="" width="44" height="44"${p.startsWith('sk-') ? '' : ' style="border-radius:50%"'}>` : G.svg('<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', 24);
 const lock = () => G.svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 15);
 /** the hero whose newest skill was opened a moment ago: that rung lights up once */
 let fresh: { id: string; at: number } | null = null;
