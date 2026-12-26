@@ -222,3 +222,10 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - Influence of seals and goals is the same in every week (`goalInf`), so nobody keeps it for the last one, which counts twice. `USUAL` rose from 600 to 680 for it.
 - Pace: `node art-src/balance/season73.mjs`. Hardness: `once({ twist, short })` of the autopilot, one run a page; with twice the asked power it gets through 16 to 20 of 20 rooms in every hall, as on a floor without a law.
 - The Arena button left the Rift screen: the arena has its own place in the dock.
+
+## v74: a hero's copy on Solana devnet
+- A base may make a copy of a numbered hero in the player's own wallet: a Token-2022 token, supply one, no mint or freeze hand, not transferable, its words final. `shared/mirror.mjs` writes the instructions by hand (checked byte for byte against `@solana/spl-token`, and run in LiteSVM: sending it on or making a second one fails) and judges a finished token (`wrongCopy`).
+- The server signs nothing and has no key on the chain. Anybody can write a token with our words, so `mirror.mjs` keeps the list of the true ones in `<record's directory>/mirror.jsonl`: it reads the token from devnet and adds a line only for the base that holds the hero in the record. The newest line counts, and only while that base holds the hero. The list is no part of the record and changes none of its rules.
+- `/chain/<record>/<rarity>-<n>.json` is what wallets and explorers read. The address is inside the token for good: keep it answering, also after a move to another domain.
+- `src/mirror74.ts` is the sheet (hero's card, page Story), `makeCopy` in `chain.ts` signs. The token's address is kept in `S.copies` before it is sent, so a page that closes in between looks for it again.
+- The server needs an RPC: `VITE_SOLANA_RPC`, then the public devnet one. Devnet only; both sides refuse another chain by its genesis hash.

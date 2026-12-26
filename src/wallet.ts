@@ -8,7 +8,7 @@ declare global { interface Window { phantom?: { solana?: PhantomProvider }; sola
 
 // Primary RPC: the QuickNode Solana devnet endpoint, set as VITE_SOLANA_RPC at build time (Railway variable).
 // The public devnet RPC is the fallback when the variable is missing or QuickNode does not answer.
-const PUBLIC_DEVNET = 'https://api.devnet.solana.com';
+export const PUBLIC_DEVNET = 'https://api.devnet.solana.com';
 export const RPC = (import.meta.env.VITE_SOLANA_RPC as string | undefined) || PUBLIC_DEVNET;
 
 const provider = () => window.phantom?.solana ?? (window.solana?.isPhantom ? window.solana : undefined);
