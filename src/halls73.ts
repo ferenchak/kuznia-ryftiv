@@ -30,7 +30,7 @@ export const HALLS73: Hall73[] = [
   h(30, 'heart', 'The Heart of the Centre', 'Every kind of room, and an elite in each. Foes have 25% less health, and rooms pay 50% more gold.', 'Bring your best hero. It is the last week, and it counts twice.', { rooms: 'mix', elites: true, foeHp: .75, gold: 1.5 }),
 ];
 /** What each seal of the hall of week 1 to 13 asks for. */
-export const ASK: [number, number, number][] = [[90, 150, 210], [160, 250, 340], [220, 370, 500], [290, 450, 620], [350, 520, 710], [390, 590, 810], [430, 660, 890], [470, 720, 950], [505, 765, 1010], [540, 800, 1070], [575, 835, 1130], [610, 870, 1190], [650, 905, 1250]];
+export const ASK: [number, number, number][] = [[140, 240, 340], [260, 400, 550], [350, 610, 740], [460, 690, 860], [570, 760, 950], [630, 830, 1050], [670, 900, 1130], [710, 960, 1190], [740, 1000, 1250], [780, 1040, 1310], [820, 1080, 1370], [850, 1110, 1430], [890, 1140, 1490]]; // v95: raised by the same gear step as the floors (rooms.ts gearRise)
 export const SEAL = [{ laurels: 5, inf: 10 }, { laurels: 10, inf: 15 }, { laurels: 20, inf: 25 }];
 const seeded = (s: string) => { let x = 2166136261; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return (x >>> 0) / 4294967296; };
 /** The thirteen halls of a season, week by week. */

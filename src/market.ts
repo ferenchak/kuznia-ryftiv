@@ -117,7 +117,7 @@ function sellHTML() {
   const st = (i: CItem) => { const u = bestUse(i); return u ? `<span class="m94-use up">${u.h.id === shopHero()?.id ? '' : `<i>${faceImg(u.h)}</i>`}${G.svg(UP, 13)}<b>+${u.gain}</b></span>` : mergeMates(i.id).length >= 2 ? `<span class="m94-use">${G.svg(MERGE, 15)}</span>` : ''; };
   const say = (i: CItem) => { const u = bestUse(i); return u ? `, ${u.gain} more power for ${shortName(u.h.name)}` : mergeMates(i.id).length >= 2 ? ', for merging' : ''; };
   const q = G.exchQuote([...picked]), hold = dear();
-  const act = !picked.size ? `<button class="btn big" disabled data-why="Tap the pieces you want to sell.">Sell</button>`
+  const act = !picked.size ? '<p class="m94-tap">Tap the pieces you want to sell.</p>'
     : !q.ok ? `<button class="btn big" disabled data-why="The Exchange has ${G.exchLeft().toLocaleString('en')} gold left today. Take some pieces off.">${q.n > 1 ? `Sell ${q.n} pieces` : 'Sell 1 piece'} ${coin(q.net)}</button>`
     : `<button class="btn primary big ${hold ? 'hold' : ''}" id="mk-sell">${hold ? '<i class="m94-fill" aria-hidden="true"></i>' : ''}<span>${hold ? 'Hold to sell' : q.n > 1 ? `Sell ${q.n} pieces` : 'Sell 1 piece'}</span> ${coin(q.net)}</button>`;
   return (free.length ? `<div class="m94-h"><h2>Your spare gear</h2>${weak.length ? `<button class="m94-weak" id="mk-weak" aria-pressed="${all}"><i>${G.svg(TICK, 14)}</i><b>All weaker</b><em>${weak.length}</em></button>` : ''}</div>

@@ -134,11 +134,11 @@ export function openGalaxy(at?: number) {
 function placeSky(e: HTMLElement, view: HTMLElement, foot: HTMLElement) {
   const w = wide(), W = view.clientWidth, H = view.clientHeight, low = H < 500, top = w ? (low ? 34 : 70) : 84, end = w ? H - 10 : H - foot.offsetHeight + 36, a = w ? .24 : .21, b = w ? .76 : .74;
   const half = w ? 36 : 26, label = w ? 62 : 54, h = Math.min(w ? Math.max(H, W / 1.5) : Math.max(W * 1.5, H * .9), (end - top - half - label) / (b - a));
-  e.style.height = `${h}px`; e.style.width = `${w ? h * 1.5 : Math.max(h / 1.5, Math.min(W * 1.06, h / 1.05))}px`; e.style.top = `${top + half + (end - top - half - label - h * (b - a)) / 2 - h * a}px`; e.style.left = `${low && w ? (W - 270) / 2 : W / 2}px`;
+  e.style.height = `${h}px`; e.style.width = `${w ? h * 1.5 : Math.max(h / 1.5, Math.min(W * 1.06, h / 1.05))}px`; e.style.top = `${top + half + (end - top - half - label - h * (b - a)) / 2 - h * a}px`; e.style.left = `${low && w ? (W - 300) / 2 : W / 2}px`;
 }
 /** Puts the star, the orbits and the worlds where they stand. On a phone the star hangs over the top edge; on a wide screen, over the left one. */
 function place(e: HTMLElement, s: StarSystem, foot: number) {
-  const w = wide(), low = w && e.clientHeight < 500, head = w ? (low ? 44 : 84) : 0, W = e.clientWidth - (low ? 310 : 0), H = e.clientHeight - (low ? 0 : Math.max(0, foot - (w ? 30 : 44))), long = w ? W : H, across = w ? H - head - (low ? 32 : 0) : W;
+  const w = wide(), low = w && e.clientHeight < 500, head = w ? (low ? 44 : 84) : 0, W = e.clientWidth - (low ? 340 : 0), H = e.clientHeight - (low ? 0 : Math.max(0, foot - (w ? 30 : 44))), long = w ? W : H, across = w ? H - head - (low ? 32 : 0) : W;
   const sun = Math.min(across * (w ? 1.05 : .72), long * (low ? .36 : .5)), c = (s.id === 'verge' ? .1 : -.1) * sun, r0 = Math.max(c + sun / 2, w ? 0 : 128), room = long - r0 - (w ? 90 : 46), base = Math.min(across * (low ? .3 : w ? .38 : .32), long * (low ? .165 : .2)), mid = head + across / 2;
   const put = (el: HTMLElement | SVGElement, x: number, y: number, size: number) => { const q = (el as HTMLElement).style; q.left = `${w ? x : y}px`; q.top = `${w ? y : x}px`; q.setProperty('--s', `${size}px`); };
   put(e.querySelector<HTMLElement>('.gx-sun')!, c, mid, sun);

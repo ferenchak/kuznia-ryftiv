@@ -42,7 +42,14 @@ let d: Deps; export const templeInit = (x: Deps) => { d = x; };
 /** Where a chest stands: on the altar, or on the steps to the left or right of it. */
 const place = (k: ChestKind) => { const d = (KINDS.indexOf(k) - KINDS.indexOf(at) + 3) % 3; return d === 0 ? 'mid' : d === 1 ? 'right' : 'left'; };
 /** Shows a chest on the altar (the Inventory and the day's tasks point here). */
-export const lookAt = (k: ChestKind) => { at = k; };
+export const lookAt = (k: ChestKind) => { at = k; sent = true; };
+let sent = false;
+/** Coming in from the dock: a chest that can open now stands on the altar, the Hero chest first. Someone sent to one chest finds that one. */
+export function enterTemple() {
+  const c = chestCounts();
+  if (!sent && (c.hero || !c[at])) at = (['hero', 'gear', 'res'] as const).find(k => c[k]) ?? 'hero';
+  sent = false;
+}
 
 const KEY = `<img src="${KEY_PIC}" alt="" width="24" height="24">`;
 const nKeys = (n: number) => `${n} ${n === 1 ? 'key' : 'keys'}`;
