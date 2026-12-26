@@ -87,6 +87,6 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
     const flip = (q: string, get: () => boolean, set: (v: boolean) => void) => { const b = $<HTMLButtonElement>(q); b.onclick = () => { set(!get()); b.setAttribute('aria-pressed', String(get())); sfx('tap'); G.save(); }; };
     flip('[data-auto]', () => f.auto, v => { f.auto = v; S.flags.auto5 = v; }); flip('[data-fast]', () => fast, v => { fast = v; S.flags.fast5 = v; });
     $('[data-out]').onclick = () => ask(true); $('[data-on]').onclick = () => ask(false); $('[data-quit]').onclick = () => end(false, true);
-    loadFight(); play('guardian'); air('cave'); sfx('alert'); draw(); raf = requestAnimationFrame(tick);
+    loadFight(); play('duel'); air('cave'); sfx('alert'); draw(); raf = requestAnimationFrame(tick);
   });
 }

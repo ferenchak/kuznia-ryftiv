@@ -58,7 +58,7 @@ export interface Room3DOpts {
   stage: HTMLElement; W: number; H: number; WW: number; WH: number; top: number; door: { x: number; w: number }; spot: { x: number; y: number };
   /** the figures this floor will bring, the first room's first */ arts?: number[]; /** how many of them stand in the first room */ first?: number;
   hall: HallName; props: HTMLImageElement[]; foes: HTMLImageElement[]; heroArt: HTMLImageElement;
-  heroModel?: string; mateModel?: string; chestModel?: string; phone: boolean; reduced: () => boolean;
+  heroModel?: string; chestModel?: string; phone: boolean; reduced: () => boolean;
   /** The WebGL context was lost mid-run: the caller drops this room and draws the rest of the run in 2D. */
   onLost?: () => void;
 }
@@ -88,12 +88,6 @@ export interface Room3D {
   /** Where shot i leaves the hero's weapon (v17: the muzzle, bow, crystal or blade tip; the scout's odd shots from the
    *  left pistol): ground point (x, y) under it and its height h, in game px. False without a model. */
   heroHand(out: { x: number; y: number; h: number }, i?: number): boolean;
-  /** v37: the rival of a duel. Same terms as hero(); hasMate is false until its model has loaded (then the 2D layer draws it). */
-  hasMate: boolean; mateStrike: number;
-  mate(x: number, y: number, dx: number, dy: number, moving: boolean, attack: boolean, pace: number, dt: number, vx: number, vy: number, ax: number, ay: number): boolean;
-  mateHand(out: { x: number; y: number; h: number }, i?: number): boolean;
-  /** the rival has fallen: it leaves the hall */
-  mateOut(): void;
   /** v16: the room's look for a decade of the floor (0..4): floor tint, wall trim, rune and light colour. dark: a dark room. */
   theme(decade: number, dark: boolean): void;
   /** v16: a bridge over the void: only |x - centre| < half game px is floor (0: the whole room). */
@@ -117,8 +111,8 @@ export interface Room3D {
   npc(art: number, x: number, y: number, px: number, dx: number, dy: number, near: number, t: number, dt: number): boolean;
   chestOpen(open: boolean): void;
   render(): void;
-  /** v58: the hero is struck (the push, in game directions); the hero or the duel's rival goes down. */
-  jolt(dx: number, dy: number): void; fall(rival?: boolean): void;
+  /** v58: the hero is struck (the push, in game directions); the hero goes down. */
+  jolt(dx: number, dy: number): void; fall(): void;
   cheer(): void;
   debug(): unknown;
   info(): { calls: number; tris: number; textures: number; geometries: number; ms: number };
@@ -680,10 +674,6 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     const m = new THREE.Mesh(quadGeo, mt); m.castShadow = true; const hh = 118 * FOE_K * 0.5; m.scale.set(hh / info.ar / U, H(hh), 1); m.position.y = -H(hh) * (1 - info.foot); m.renderOrder = 6; heroHold.add(m);
   }
   // v36: the partner, a second hero who fights beside the first. Loads after the room opens, so it never holds up the start.
-  let mate: HeroActor | null = null; const mateHold = new THREE.Group(); mateHold.visible = false; scene.add(mateHold);
-  const mateRing = newDecal(); { const u = (mateRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#ff4f7d'); u.uFill.value = 0.16; u.uProg.value = 0; u.uLine.value = 0.8; u.uEdge.value.set(0.09, 0); mats.push(mateRing.material as THREE.ShaderMaterial); }
-  mateRing.visible = false;
-  if (o.mateModel) heroActor(o.mateModel, 2, undefined, { run: true }).then(a => { if (!a) return; if (disposed) { a.dispose(); return; } dress(a, mateHold, HERO_PX * 0.94, []); mate = a; }).catch(() => { /* the partner stays a picture */ });
   await Promise.race([chestReady, wait(3000, 23000)]);
   const heroPx = actor ? HERO_PX + 5 : 118 * FOE_K * 0.5; // the top of the head sits a little above the body's height on screen (seen from above)
 
@@ -773,18 +763,6 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       if (Math.abs(dx) > 0.2) heroHold.scale.x = dx < 0 ? -1 : 1;
       return false;
     },
-    get hasMate() { return !!mate; },
-    mateOut() { mateHold.visible = mateRing.visible = false; },
-    get mateStrike() { return mate?.strikeAt ?? 0.14; },
-    mateHand(out, i = 0) {
-      if (!mate) return false;
-      mate.hand(handV, i); out.x = handV.x * U; out.y = handV.z * U * S; out.h = Math.max(20, heightPx(handV.y - 0.045)); return true;
-    },
-    mate(x, y, dx, dy, moving, attack, pace, dt, vx, vy, ax, ay) {
-      if (!mate) return false;
-      mateHold.visible = mateRing.visible = true; mateHold.position.set(X(x), 0.045, Z(y)); blob(X(x), Z(y), H(HERO_PX) * 0.24, 0.8); placeDecal(mateRing, x - 25, y, 50, 0, 0, 42);
-      return mate.step(dt, moving, Math.atan2(dx, dy / S), attack, pace, Math.hypot(vx / U, vy / (U * S)) / mateHold.scale.x, Math.atan2(ax, ay / S));
-    },
     smithBeat: t => smithAt(t).n,
     npc(art, x, y, px, dx, dy, near, t, dt) {
       if (!foeKit?.has(art)) return false; let n = npcs.get(art);
@@ -825,13 +803,13 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       nTell = 0; nBlob = 0; ms = ms * 0.9 + (performance.now() - t0) * 0.1;
     },
     jolt(dx, dy) { const l = Math.hypot(dx, dy / S) || 1; actor?.jolt(dx / l, dy / S / l); }, /* v20 r5: no hit clip in the run (its root motion threw the hero off his ring) */
-    fall(rival) { (rival ? mate : actor)?.fall(); }, cheer() { actor?.cheer(); mate?.cheer(); },
+    fall() { actor?.fall(); }, cheer() { actor?.cheer(); },
     debug: () => ({ dist, fz, zLo, zHi, inset, pos: camera.position.toArray(), aspect, scene, camera }),
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, ms: +ms.toFixed(2) }),
     dispose() {
       if (disposed) return; disposed = true; gone3 = true; for (const h of heroEmissive) h.m.emissive.copy(h.e); // shared materials: a blow at the end must not stay on them
       loot?.dispose(); hall.dispose(); lootKit?.dispose(); auras.dispose(); lights.dispose(); pows?.dispose(); powKit?.dispose();
-      ro.disconnect(); actor?.dispose(); mate?.dispose();
+      ro.disconnect(); actor?.dispose();
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
       for (const r of [...figRecs.values(), ...freeFigs]) { r.f.dispose(); r.ringMat.dispose(); } for (const n of npcs.values()) n.f.dispose(); foeKit?.dispose();
       for (const m of mats) m.dispose(); for (const r of [...foeRecs.values(), ...freeRecs]) { r.mat.dispose(); r.depth.dispose(); r.ringMat.dispose(); } foeGeo.dispose(); starTex.dispose(); chasmGeo.dispose(); edgeGeo.dispose();
