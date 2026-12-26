@@ -79,7 +79,7 @@ export interface Room3D {
   foe(key: object, p: FoePose): void;
   /** A mark on the floor: shape 0 = disc (len, wid radii), 1 = lane from x, y along a (len, width). k = how full (0..1),
    *  col its colour (tells: red; summons: violet; trap warnings: ember). */
-  tell(shape: 0 | 1, x: number, y: number, a: number, len: number, wid: number, k: number, col: string): void;
+  tell(shape: 0 | 1, x: number, y: number, a: number, len: number, wid: number, k: number, col: string, /** a mark of ours, not a danger */ calm?: boolean): void;
   /** Feet at game point (x, y), facing game direction (dx, dy), moving at (vx, vy) game px/s. True on a footfall.
    *  (ax, ay), v17: the game direction the weapon aims at; while it is up the torso turns to it over the running legs. */
   hero(x: number, y: number, dx: number, dy: number, moving: boolean, attack: boolean, pace: number, dt: number, flash: boolean, vx?: number, vy?: number, ax?: number, ay?: number): boolean;
@@ -177,7 +177,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const key = new THREE.DirectionalLight(0xffd9a0, 4.9); // same key colour as the Town's sun
   const mid = new THREE.Vector3(X(WW / 2), 0, Z((FB + WH) / 2));
   key.position.copy(mid).add(new THREE.Vector3(-4.6, 10.5, -5).multiplyScalar(2)); key.target.position.copy(mid);
-  key.castShadow = true; const sm = o.phone ? 1536 : 2048; key.shadow.mapSize.set(sm, sm); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.025; key.shadow.radius = 5; key.shadow.blurSamples = 12;
+  key.castShadow = true; const sm = o.phone ? 2048 : 3072; key.shadow.mapSize.set(sm, sm); key.shadow.bias = -0.00015; key.shadow.normalBias = 0.01; key.shadow.radius = 2.2; // v98: a shadow starts at the foot that throws it, with a firm edge
   scene.add(key, key.target);
   { // Fit the shadow camera to the room (walls included) in the light's own space.
     const lc = new THREE.OrthographicCamera(); lc.position.copy(key.position); lc.lookAt(mid); lc.updateMatrixWorld(); const inv = lc.matrixWorldInverse;
@@ -191,7 +191,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // gate spills its rune colour onto the floor once it opens. Rooms read deeper toward the corners.
   // v97: the light was there but five others filled every shadow it threw. Now the key leads (about four fifths of the light on the
   // floor) and the rest only colour the shade, so each figure, chest and pier throws a real shadow to the lower right.
-  hemi.intensity *= 0.46; key.intensity = 13; fill.intensity = 1.1;
+  hemi.intensity *= 0.42; key.intensity = 13.5; fill.intensity = 0.8;
   const rmFlicker = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sconces: { l: THREE.PointLight; ph: number; i0: number }[] = [], braziers: { x: number; y: number; z: number }[] = []; // v35: braziers on the buttresses (roomlife.ts draws bowl and flame)
   for (const gy of [330, 790]) for (const gx of [29, WW - 29]) {
@@ -220,6 +220,9 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // Everything that stands on the deck is a photograph taken from the run camera's own angle: an upright cut-out with a
   // real cast shadow and a dark contact patch.
   // Cut-outs: a unit quad standing on y = 0 whose normal leans toward the camera, so painted art takes the key light.
+  // v98: a flat picture throws the shadow of a card, set apart from the round foot it is painted with. So each piece of cover has a body
+  // nobody sees, as thick as it looks, and that body throws the shadow.
+  const castMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), castGeo = { round: new THREE.CylinderGeometry(1, 1, 1, 24).translate(0, 0.5, 0), box: new THREE.BoxGeometry(2, 1, 2).translate(0, 0.5, 0), spike: new THREE.CylinderGeometry(0.3, 1, 1, 7).translate(0, 0.5, 0) }, casters: THREE.Mesh[] = []; mats.push(castMat);
   const quadGeo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
   { const n = quadGeo.attributes.normal as THREE.BufferAttribute; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, S, C); }
   const cutTex = (im: HTMLImageElement, sat: number, bri: number) => {
@@ -295,20 +298,23 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     const { mt, info } = shot('brazier', pics.brazier), w = 0.52, h = w * info.ar / C;
     for (const b of braziers) { const m = new THREE.Mesh(quadGeo, mt); m.scale.set(w, h, 1); m.position.set(b.x, 1.36, b.z + 0.1); scene.add(m); }
   }
-  const feet: [number, number, number][] = []; // where cover stands: its dark foot on the stone
+  const feet: [number, number, number, number][] = []; // where cover stands: its dark foot on the stone
   function setRoom(list: PropLike[], opt: { chest: boolean; heroCap: number; hall?: boolean; enter?: boolean }) {
     life.room(opt.hall ?? false); if (opt.enter !== false) hall.turn(++roomN * 5 + 1); // a broken crystal lays the room out again: the floor stays as it was
-    for (const c of cutouts) c.visible = false;
+    for (const c of cutouts) c.visible = false; for (const c of casters) c.visible = false;
     let ci = 0; feet.length = 0;
     for (const q of list) {
       if (q.art === 4 && foeKit?.has(20)) continue; // v35: the forge spirit is a figure (npc)
       const im = q.art < 0 ? pics.block : q.art === 0 ? pics.pillar : q.art === 4 ? o.props[4] : pics.crystal; if (!im || !im.naturalWidth) continue;
       const { mt, info } = shot(q.art < 0 ? 'block' : q.art === 0 ? 'pillar' : q.art === 4 ? 'spirit' : 'crystal', im);
-      let mesh = cutouts[ci]; if (!mesh) { mesh = new THREE.Mesh(quadGeo, mt); mesh.castShadow = true; scene.add(mesh); cutouts[ci] = mesh; }
+      let mesh = cutouts[ci]; if (!mesh) { mesh = new THREE.Mesh(quadGeo, mt); scene.add(mesh); cutouts[ci] = mesh; const k = new THREE.Mesh(castGeo.round, castMat); k.castShadow = true; k.frustumCulled = false; scene.add(k); casters[ci] = k; }
       mesh.material = mt; mesh.visible = true; ci++;
       // Seen from above, a round pillar's foot reaches below its centre by a third of its radius.
       let w = q.r * (q.art < 0 ? 3 : q.art === 0 ? 2.1 : q.art === 4 ? 2.6 : 3.1) * q.s, hh = w * info.ar * (q.art < 0 ? 1.9 : 1); if (hh > opt.heroCap && q.art === 4) { w *= opt.heroCap / hh; hh = opt.heroCap; }
-      mesh.scale.set(w / U * (q.art > 0 && (Math.round(q.x) & 1) ? -1 : 1), H(hh), 1); mesh.position.set(X(q.x), 0.05, Z(q.y + q.r * (q.art === 0 ? 0.45 : 0.4))); feet.push([mesh.position.x, mesh.position.z, w / U * 0.74]);
+      mesh.scale.set(w / U * (q.art > 0 && (Math.round(q.x) & 1) ? -1 : 1), H(hh), 1); mesh.position.set(X(q.x), 0.05, Z(q.y + q.r * (q.art === 0 ? 0.45 : 0.4)));
+      // The painted foot is an ellipse: its front touches the picture's lower edge, its middle lies half its depth behind. What is left of the picture's height is the body's own.
+      const k = casters[ci - 1], half = w / U / 2 * (q.art < 0 ? 0.94 : q.art === 0 ? 0.92 : 0.9), deep = q.art < 0 ? half * 0.6 : q.art === 0 ? half : half * 0.75, zc = mesh.position.z - deep;
+      k.geometry = q.art < 0 ? castGeo.box : q.art === 0 ? castGeo.round : castGeo.spike; k.visible = true; k.position.set(mesh.position.x, 0.04, zc); k.scale.set(half, Math.max(0.2, H(hh) - 2 * deep * S / C), deep); feet.push([mesh.position.x, zc, half * 1.28, deep * 1.28]);
     }
     wantChest = opt.chest; if (chest) chest.visible = opt.chest; chestOpenNow = false; chestMixer?.stopAllAction(); chestPose(-1);
   }
@@ -389,20 +395,20 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   };
   const newDecal = () => { const m = new THREE.Mesh(decalGeo, decalMat.clone()); m.matrixAutoUpdate = false; m.renderOrder = 1; m.frustumCulled = false; scene.add(m); return m; };
   // The hero's own ring, in the player's cyan: one look finds him in any crowd.
-  const heroRing = newDecal(); { const u = (heroRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#3fe6ff'); u.uFill.value = 0.34; u.uProg.value = 0; u.uLine.value = 1; u.uEdge.value.set(0.2, 0); mats.push(heroRing.material as THREE.ShaderMaterial); }
+  const heroRing = newDecal(); { const u = (heroRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#3fe6ff'); u.uFill.value = 0.12; /* v98: his shadow shows inside it */ u.uProg.value = 0; u.uLine.value = 1; u.uEdge.value.set(0.13, 0); mats.push(heroRing.material as THREE.ShaderMaterial); }
   // Contact shadows: one soft dark disc under each figure's feet, all in one instanced draw, so every figure stands on the
   // plates even where its cast shadow is soft or falls behind it.
   const MAXB = 96, blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const blobMat = new THREE.ShaderMaterial({
     vertexShader: 'varying vec2 vUv; varying float vA; void main(){ vUv = uv; vA = instanceColor.r; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec2 vUv; varying float vA; void main(){ float d = length(vUv * 2.0 - 1.0); float a = (1.0 - smoothstep(0.15, 1.0, d)) * vA; if (a <= 0.003) discard; gl_FragColor = vec4(0.02, 0.025, 0.05, a); }',
+    fragmentShader: 'varying vec2 vUv; varying float vA; void main(){ float d = length(vUv * 2.0 - 1.0); float a = (1.0 - smoothstep(0.3, 1.0, d)) * vA; if (a <= 0.003) discard; gl_FragColor = vec4(0.02, 0.025, 0.05, a); }',
     transparent: true, depthWrite: false, toneMapped: false });
   const blobs = new THREE.InstancedMesh(blobGeo, blobMat, MAXB); blobs.count = 0; blobs.frustumCulled = false; blobs.renderOrder = 0;
   blobs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXB * 3), 3); scene.add(blobs); mats.push(blobMat);
   let nBlob = 0; const bCol = new THREE.Color();
-  const blob = (x: number, z: number, rx: number, a: number) => {
+  const blob = (x: number, z: number, rx: number, a: number, rz = rx * 0.8) => { // v98: a round foot, not a flat smear
     if (nBlob >= MAXB || a <= 0.01) return;
-    m4.makeScale(rx * 2, 1, rx * 1.1); m4.setPosition(x, DEC_H - 0.01, z + decZ); blobs.setMatrixAt(nBlob, m4); blobs.setColorAt(nBlob, bCol.setScalar(a)); nBlob++;
+    m4.makeScale(rx * 2, 1, rz * 2); m4.setPosition(x, DEC_H - 0.01, z + decZ); blobs.setMatrixAt(nBlob, m4); blobs.setColorAt(nBlob, bCol.setScalar(a)); nBlob++;
   };
   // v35: the jointed figures. Until they arrive (or if they fail) the painted cut-outs stand in.
   const foeKit = await Promise.race([foeKitP, wait(arts.length ? 15000 : 2500)]); if (foeKit) { await Promise.race([skinsP.then(() => foeKit.upload(first, renderer)), wait(5000)]); if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) void keepSkins(arts); } const figRecs = new Map<object, { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }>(), freeFigs: { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }[] = [];
@@ -556,10 +562,10 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       placeDecal(r.ring, p.x - p.ringRx, p.ringY, p.ringRx * 2, 0, 0, p.ringRy * 2); } else r.ring.visible = false;
   }
   const tells: THREE.Mesh[] = []; let nTell = 0, nWarn = 0;
-  function tell(shape: 0 | 1, x: number, y: number, a: number, len: number, wid: number, k: number, col: string) {
+  function tell(shape: 0 | 1, x: number, y: number, a: number, len: number, wid: number, k: number, col: string, calm = false) {
     let m = tells[nTell]; if (!m) { m = newDecal(); m.renderOrder = 5.5; /* over the light of the hero's powers: a warning is never hidden */ tells[nTell] = m; } nTell++;
     m.visible = true; const u = (m.material as THREE.ShaderMaterial).uniforms;
-    u.uCol.value.set(col); u.uShape.value = shape; u.uK.value = k; u.uFill.value = 0.26; u.uProg.value = 0.5; u.uLine.value = 1; nWarn++;
+    u.uCol.value.set(col); u.uShape.value = shape; u.uK.value = k; u.uFill.value = 0.26; u.uProg.value = 0.5; u.uLine.value = 1; if (!calm) nWarn++;
     if (shape === 0) { u.uEdge.value.set(4.5 / len, 0); placeDecal(m, x - len, y, len * 2, 0, 0, wid * 2); }
     else { u.uEdge.value.set(4.5 / len, 4.5 / wid); const ca = Math.cos(a), sa = Math.sin(a); placeDecal(m, x, y, ca * len, sa * len, -sa * wid, ca * wid); }
   }
@@ -797,7 +803,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       frame++;
       foeRecs.forEach(release); figRecs.forEach((r, k) => { if (r.stamp === frame - 1) return; r.f.group.visible = false; r.ring.visible = false; r.star.visible = false; figRecs.delete(k); freeFigs.push(r); }); npcs.forEach(n => { if (n.stamp !== frame - 1) n.f.group.visible = false; });
       for (let i = nTell; i < tells.length; i++) tells[i].visible = false;
-      for (const [x, z, r] of feet) blob(x, z - 0.06, r, 0.92);
+      for (const [x, z, r, d] of feet) blob(x, z, r, 0.95, d);
       life.warn(nWarn > 0); nWarn = 0;
       { const q = (t0 - burstT) / 900; burst.intensity = q >= 0 && q < 1 ? (rmFlicker ? 40 : 130) * Math.min(1, q * 9) * (1 - q) ** 1.6 : 0; }
       blobs.count = nBlob; blobs.instanceMatrix.needsUpdate = true; if (blobs.instanceColor) blobs.instanceColor.needsUpdate = true;
@@ -818,6 +824,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       ro.disconnect(); actor?.dispose();
       scene.traverse(c => { const m = c as THREE.Mesh; if (m.isMesh && m.geometry && !(c as THREE.SkinnedMesh).isSkinnedMesh) m.geometry.dispose(); });
       for (const r of [...figRecs.values(), ...freeFigs]) { r.f.dispose(); r.ringMat.dispose(); } for (const n of npcs.values()) n.f.dispose(); foeKit?.dispose();
+      for (const g of Object.values(castGeo)) g.dispose();
       for (const m of mats) m.dispose(); for (const r of [...foeRecs.values(), ...freeRecs]) { r.mat.dispose(); r.depth.dispose(); r.ringMat.dispose(); } foeGeo.dispose(); starTex.dispose(); chasmGeo.dispose(); edgeGeo.dispose();
       for (const t of tells) (t.material as THREE.Material).dispose(); decalMat.dispose();life.dispose();
       for (const m of foeTex.values()) for (const v of m.values()) v.tex.dispose(); for (const t of sheets) t.dispose(); envRT.dispose();

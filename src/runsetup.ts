@@ -43,7 +43,7 @@ export function runSetup(d: RunDeps) {
       <div class="rs40-stage" style="--fl:url('${d.floorImg(floor)}');--tc:${TIER_COLOR[lead.rarity]}">${img(heroCut(lead, false), 'rs40-hero', '')}<h2>${TITLE[mode]}</h2></div>
       ${modes.length > 1 ? `<div class="rs40-modes" role="radiogroup" aria-label="Kind of run">${modes.map(([id, n]) => `<button role="radio" class="${mode === id ? 'on' : ''}" aria-checked="${mode === id}" data-m="${id}">${n}</button>`).join('')}</div>` : ''}
       <p class="rs40-line">${line}</p>
-      ${mode === 'hold' ? ladderHTML() : ''}
+      ${mode === 'hold' || mode === 'deep' ? ladderHTML(mode === 'deep') : ''}
       <div class="hp-row" role="listbox" aria-label="Who goes">${pool.map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${faceImg(h)}<b>${d.heroPower(h)}</b>${first ? '' : restMarks(h)}</button>`).join('')}</div>
       ${first ? '' : `${restBox(lead)}${fresher ? `<button class="btn sm hp-swap" data-h="${fresher.id}">Send ${fresher.name.split(',')[0]} instead, for full pay</button>` : ''}`}
       ${first || mode === 'hold' ? '' : `<div class="rs40-pow ${low ? 'low' : ''}"><p><b>${name} has ${have} power</b><span>${mode === 'deep' ? 'The Deep run' : `Floor ${floor}`} asks for ${need}</span></p><i aria-hidden="true"><u style="width:${Math.min(100, have / need * 100)}%"></u></i>${low ? `<small>Foes will be ${k >= 6 ? 'far too tough' : `${k.toFixed(1)} times tougher`}. You may still go.</small>` : ''}</div>`}
