@@ -125,7 +125,7 @@ export function openPurse(at: Res = 'gold') {
     inner.innerHTML = `${seen.length > 1 ? `<div class="pu-shelf" role="tablist" aria-label="What you hold">${seen.map(x => `<button role="tab" id="pu-${x}" aria-selected="${x === r}" aria-controls="pu-body" tabindex="${x === r ? 0 : -1}" data-res="${x}" aria-label="${NAME[x]}, ${have(x).toLocaleString('en')}">${pic(x, 34)}<small>${NAME[x]}</small><b>${fmtN(have(x))}</b></button>`).join('')}</div>` : ''}
       <div id="pu-body" role="tabpanel" aria-labelledby="pu-${r}"><div class="pu-top">${pic(r, 92, 'pu-big')}<div><h2>${NAME[r]}</h2><p class="pu-n">${r === 'energy' ? `${energy()} of ${energyCap()}` : have(r).toLocaleString('en')}</p><p>${FOR[r]}</p></div></div>
       <p class="pu-next"><span><b>Next:</b> <span>${n.a}</span></span>${n.go ? `<button class="btn primary sm" data-pu="n0" aria-label="${n.a} ${n.go}">${n.go}</button>` : ''}</p>
-      ${limit(r)}<div class="pu-two">${list('b', 'What to spend it on', b)}${list('f', 'Where it comes from', f)}</div></div>`;
+      ${limit(r)}<div class="pu-two">${r === 'energy' && b.length < 2 ? '' /* the strip above already says it */ : list('b', 'What to spend it on', b)}${list('f', 'Where it comes from', f)}</div></div>`;
     inner.querySelectorAll<HTMLButtonElement>('[data-res]').forEach((t, i, all) => {
       t.onclick = () => { if (t.dataset.res === r) return; r = t.dataset.res as Res; sfx('tap'); draw(`#pu-${r}`); };
       t.onkeydown = e => { const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (k) { e.preventDefault(); all[(i + k + all.length) % all.length].click(); } };

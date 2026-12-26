@@ -11,6 +11,8 @@ export const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } 
 const TAPS = 'button,summary,a[href]';
 
 export function initAnswers() {
+  // v93: the cyan ring is for whoever walks the page with a keyboard; a finger or a mouse never leaves it on a button
+  addEventListener('keydown', e => { if (!e.ctrlKey && !e.altKey && !e.metaKey && e.key !== 'Shift' && !(e.target as Element | null)?.closest?.('input, textarea, select')) document.documentElement.classList.add('keys'); }, true); addEventListener('pointerdown', () => document.documentElement.classList.remove('keys'), true);
   addEventListener('click', e => {
     const b = (e.target as Element | null)?.closest?.(TAPS); if (!b || !e.isTrusted) return;
     const t = performance.now(); buzz(8);

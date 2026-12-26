@@ -159,5 +159,21 @@
  "Pick for me": "帮我选",
  "Take it out": "取出",
  "No two ores here fuse": "这里没有两种矿石能熔合",
- "Runs and raids bring other kinds home.": "下潜和出征会带回其他种类。"
+ "Runs and raids bring other kinds home.": "下潜和出征会带回其他种类。",
+ "{0} alone does not fuse": "{0} 单独无法熔合",
+ "The brightest guild wins": "最亮的公会获胜",
+ "on Monday. Every cleared room adds light.": "（周一结算）。每通过一个房间都会增加星光。",
+ "Day 7 holds two key shards and 30 Minisol.": "第 7 天有两片钥匙碎片和 30 Minisol。",
+ "Each base level brings a gift and a key shard.": "基地每升一级，得一份礼物和一片钥匙碎片。",
+ "The Exchange has {0} gold left today.": "交易所今天还有 {0} 金币。",
+ "It took one night. The Rift's heart beat ten thousand times, and every beat kept one person. A hero with a number is one of them.": "只用了一夜。裂隙之心跳动了一万次，每一次都留住了一个人。有编号的英雄就是其中之一。",
+ "Nobody stays home for the Rift while they are away.": "他们外出时，家里没有人能下裂隙。",
+ "One chest, one hero. There are 10,000 heroes and never more, so a rarity's chance is its share of those still left.": "一个宝箱，一位英雄。英雄共 10,000 位，绝不增加；某一稀有度的概率就是它在剩余英雄中所占的比例。",
+ "You need {0} more dust.": "还差 {0} 尘。",
+ "{0} is away": "{0} 外出中",
+ "It is listed for sale.": "它正在出售中。",
+ "Nobody is at home to wear it.": "家里没有人能穿戴它。",
+ "The Exchange takes 5% and has {0} gold left today.": "交易所收取 5%，今天还有 {0} 金币。",
+ "One more copy is needed.": "还需要一份副本。",
+ "{0} more copies are needed.": "还需要 {0} 份副本。"
 }

@@ -26,7 +26,7 @@ export function countLine() {
 export function nightSection() {
   const W = witnesses(), known = W.size, went = [...W.values()].flat().filter(w => w.hero && S.back?.includes(w.beat)).length, any = S.heroes.some(h => h.born);
   return `<section class="nt53" aria-labelledby="nt53-h"><h2 id="nt53-h">The night the capital fell</h2>
-    <p>It took one night. The Rift's heart beat ten thousand times, and every beat kept one person as they were at that moment. A hero with a number is one of those beats. Each has lived a life of their own since, with the beat asleep in them, until a Hero chest calls.</p>
+    <p>It took one night. The Rift's heart beat ten thousand times, and every beat kept one person. A hero with a number is one of them.</p>
     ${countLine() ? `<p class="nt-count">${countLine()}</p>` : ''}
     <p class="nt-mine">${known ? `Your heroes remember ${known} of a hundred moments.${went ? ` ${went === 1 ? 'One of them has' : `${num(went)} of them have`} gone back to the place.` : ''}` : any ? '' : 'Your heroes are Founders: they live now and have no number. The ones who answer a Hero chest remember the night.'}</p>
     <ol class="nt-shaft">${NIGHT.map((f, i) => { const on = f.lines.map((_, p) => lamp(W.get((i + 1) * 10 + p))), k = on.filter(x => x !== 'off').length;

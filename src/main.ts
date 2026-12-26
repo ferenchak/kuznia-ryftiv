@@ -108,6 +108,7 @@ import './calm89.css'; // v89: simpler hero cards, a calmer fight
 import { points, startHands } from './hand91';
 import './super92.css'; // v92: the superpower's forged button
 import './sign91.css'; // v91: a hero's rarity at a glance
+import './rounds93.css'; // v93: rounds 8 on
 import './share';
 import { bindTitle, titleHTML } from './title53';
 import { storyPlayer, isRead, storyPoster } from './storyplayer';
@@ -934,16 +935,15 @@ function wells(): Wells {
 const canBuild = () => townIds().filter(id => upgradeGate(id).ok).sort((a, b) => bGold(a, bl(a) + 1) - bGold(b, bl(b) + 1));
 /** What a start costs and how long it takes: a button that spends says so beside it. */
 const costLine = (gold: number, dust: number, ore: [Rarity, number] | null, el: El, ms: number) => `<span class="cost70"><span><i class="coin"></i>${fmtN(gold)}</span><span><i class="dust"></i>${fmtN(dust)}</span>${ore ? `<span><i class="sq-ore" style="--c:${ELEMENTS[el].color}"></i>${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[el].name.toLowerCase()}</span>` : ''}<span>${fmtTime(ms)}</span></span>`;
-const twoLines = (a: string, b: string) => `<span>${a}</span><br><span>${b}</span>`;
 function idleNow(): GrowRow[] {
   const out: GrowRow[] = [], ids = canBuild(), men = isOpen('squad') ? five().find(h => !guardCheck(h).why) : undefined, ph = patrolHaul();
-  if (ids[0]) out.push({ art: THUMB(ids[0]), name: 'A builder is free', what: twoLines(`${bDef(ids[0]).name}, level ${bl(ids[0]) + 1}`, BUILD_WHAT[ids[0]] ?? bDef(ids[0]).what), at: costLine(bGold(ids[0], bl(ids[0]) + 1), bDust(ids[0], bl(ids[0]) + 1), bOre(bl(ids[0]) + 1, ids[0]), bDef(ids[0]).el, buildMs(ids[0], bl(ids[0]) + 1)), go: { label: 'Start', run: () => { const id = ids[0]; if (upgradeGate(id).ok) { upgrade(id); render(); } growNow(); } } });
+  if (ids[0]) out.push({ art: THUMB(ids[0]), name: `${bDef(ids[0]).name}, level ${bl(ids[0]) + 1}`, what: BUILD_WHAT[ids[0]] ?? bDef(ids[0]).what, at: costLine(bGold(ids[0], bl(ids[0]) + 1), bDust(ids[0], bl(ids[0]) + 1), bOre(bl(ids[0]) + 1, ids[0]), bDef(ids[0]).el, buildMs(ids[0], bl(ids[0]) + 1)), go: { label: 'Start', run: () => { const id = ids[0]; if (upgradeGate(id).ok) { upgrade(id); render(); } growNow(); } } });
   else if (S.builds!.length < builders()) { const id = townIds().filter(x => upgradeGate(x).why.startsWith('You need')).sort((a, b) => bGold(a, bl(a) + 1) - bGold(b, bl(b) + 1))[0]; // free, but the purse is short: say what for
-    if (id) out.push({ art: THUMB(id), name: 'A builder is free', what: twoLines(`${bDef(id).name}, level ${bl(id) + 1}`, upgradeGate(id).why), at: costLine(bGold(id, bl(id) + 1), bDust(id, bl(id) + 1), bOre(bl(id) + 1, id), bDef(id).el, buildMs(id, bl(id) + 1)), go: runGo('Run') }); }
-  if (bl('gate') && placeOpen('gate') && raidOpen()) out.push({ art: THUMB('gate'), name: 'A raid can leave', what: 'Heroes who stay at home can bring ore', at: 'Ore, gold and dust', go: { label: 'Choose', run: () => go('map') } });
+    if (id) out.push({ art: THUMB(id), name: `${bDef(id).name}, level ${bl(id) + 1}`, what: upgradeGate(id).why, at: costLine(bGold(id, bl(id) + 1), bDust(id, bl(id) + 1), bOre(bl(id) + 1, id), bDef(id).el, buildMs(id, bl(id) + 1)), go: runGo('Run') }); }
+  if (bl('gate') && placeOpen('gate') && raidOpen()) out.push({ art: THUMB('gate'), name: 'A raid can leave', what: '', at: 'Ore, gold and dust', go: { label: 'Choose', run: () => go('map') } });
   if (men) { const c = guardCheck(men), who = men.name.split(',')[0]; out.push({ art: THUMB('hall'), name: `The barracks of ${who} can train`, what: `Level ${c.next}, +2 power`, at: costLine(c.cost.gold, c.cost.dust, c.cost.ore, TROOPS[men.cls].ore, guardMs(c.next)), go: { label: 'Train', run: () => { if (raiseGuard(men)) { climb('build'); render(); } growNow(); } } }); }
   if (ph.ms >= patrolMax()) out.push({ art: THUMB('tower'), name: 'The patrol is full', what: 'It gathers nothing more until you collect', at: `${fmtN(ph.gold)} gold, ${fmtN(ph.dust)} dust`, go: { label: 'Collect', run: () => { patrolCollect(); render(); growNow(); } } });
-  if (energy() >= energyCap()) out.push({ art: '/img/v44/dock-rift.webp?v=1', name: 'Energy is full', what: 'More of it does not fit', at: `${energy()} of ${energyCap()}`, go: { label: 'Run', run: () => go('rift') } });
+  if (energy() >= energyCap()) out.push({ art: '/img/v44/dock-rift.webp?v=1', name: 'Energy is full', what: '', at: `${energy()} of ${energyCap()}`, go: { label: 'Run', run: () => go('rift') } });
   return out;
 }
 function growNow() {
@@ -1413,7 +1413,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   app.inert = true;
   const pay = practice || tutorial ? 1 : payOf(h); // v55: decided as the run begins, and the gold and ore shown in it are what it really pays
   const twist = tutorial ? undefined : hl ?? twistOf(dayKey()); // the day it began decides, also past midnight
-  const r = await runRift({
+  const r = await runRift({ known: holdState().runs >= 5,
     hero: runHero(h),
     twist,
     short: tutorial || surv ? 1 : teamShort(runDepth, heroPower(h)) * (foes?.tougher ?? 1),
@@ -1695,11 +1695,13 @@ function claimTasks() {
   const g = taskRest(), sh = giveShards(1).shards; S.gold += g.gold; S.dust = (S.dust ?? 0) + g.dust; track('daily_tasks_paid'); save(); sfx('good'); toast('All three tasks done', 'epic', { gains: [...(sh ? [{ icon: `<img src="${SHARD_PIC}" alt="" width="20" height="20">`, n: sh, name: 'Key shard' }] : []), ...gainsOf(g.gold, g.dust)] });
 }
 
+/** A task shows the picture of the place where it is done, the same one as in the dock. */
+const TASK_PIC: Record<string, string> = { rift: '/img/v44/dock-rift.webp?v=1', endless: '/img/v44/ri-today.webp?v=1', arena: '/img/v55/dock-arena.webp?v=1', forge: '/img/v44/dock-forge.webp?v=1', squad: '/img/v44/dock-heroes.webp?v=1', chests: '/img/v44/dock-temple.webp?v=1', raid: '/img/v44/r-map.webp?v=1' };
 function todayHTML() {
   const d = rollDay(), all = dailyAllDone(), g = taskRest(), part = taskPart(), list = [...dayTasks()].sort((a, b) => +partReady(b) - +partReady(a));
   const n3 = list.filter(t => (d.done[t.k] ?? 0) >= t.n).length;
-  return `<div class="ec-body"><div class="tk-prize${all && !d.paid ? ' now' : ''}"><i class="gd-box big${d.paid ? ' done' : ''}" aria-hidden="true"></i><p><b>${d.paid ? 'Taken today' : all ? 'Yours to open' : `${n3} of 3 done`}</b>A key shard, ${g.gold} gold and ${g.dust} dust for all three.</p></div><ul class="ec-rows tk-list">${list.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
-      const did = n >= t.n, take = partReady(t); return `<li class="${did ? 'ok' : ''}${take ? ' due' : ''}">${did ? '<span class="tk-go">' : `<button class="tk-go" data-tk="${t.k}">`}<span class="ec-what"><b>${t.t}</b><span class="tk-bar" aria-hidden="true"><i style="width:${n / t.n * 100}%"></i></span></span><span class="tk-n">${n >= t.n ? svg('<path d="M5 12.5l4.5 4.5L19 7"/>', 18) : `${n}/${t.n}`}</span>${did ? '</span>' : `${svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`}${swapFor(t) ? `<button class="tk-swap" data-swap="${t.k}" aria-label="Swap this task: ${t.t}">${svg('<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>', 18)}<span>Swap</span></button>` : ''}${take ? `<button class="btn sm teal tk-take" data-take-task="${t.k}">Take${chips(part)}</button>` : ''}</li>`; }).join('')}</ul>
+  return `<div class="ec-body"><div class="tk-prize${all && !d.paid ? ' now' : ''}"><i class="gd-box big${d.paid ? ' done' : ''}" aria-hidden="true"></i><p><b>${d.paid ? 'Taken today' : all ? 'Yours to open' : `${n3} of 3 done`}</b><span class="tk-three" aria-hidden="true">${list.map((_, i) => `<i class="${i < n3 ? 'on' : ''}"></i>`).join('')}</span><span class="tk-win" role="img" aria-label="A key shard, ${g.gold} gold and ${g.dust} dust for all three."><span><img src="${SHARD_PIC}" alt="">1</span><span><i class="coin"></i>${g.gold}</span><span><i class="dust"></i>${g.dust}</span></span></p></div><ul class="ec-rows tk-list">${list.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
+      const did = n >= t.n, take = partReady(t); return `<li class="${did ? 'ok' : ''}${take ? ' due' : ''}">${did ? '<span class="tk-go">' : `<button class="tk-go" data-tk="${t.k}">`}<img class="tk-ic" src="${TASK_PIC[t.to] ?? TASK_PIC.rift}" alt=""><span class="ec-what"><b>${t.t}</b><span class="tk-bar" aria-hidden="true"><i style="width:${n / t.n * 100}%"></i></span></span><span class="tk-n">${n >= t.n ? svg('<path d="M5 12.5l4.5 4.5L19 7"/>', 18) : `${n}/${t.n}`}</span>${did ? '</span>' : `${svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`}${swapFor(t) ? `<button class="tk-swap" data-swap="${t.k}" aria-label="Swap this task: ${t.t}">${svg('<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>', 20)}</button>` : ''}${take ? `<button class="btn sm teal tk-take" data-take-task="${t.k}">Take${chips(part)}</button>` : ''}</li>`; }).join('')}</ul>
     ${d.paid ? '<p class="ec-line">Done for today. New tasks tomorrow.</p>' : all ? `<button class="btn primary big" id="dpay">Claim${chips(g)}</button>` : ''}</div>`;
 }
 

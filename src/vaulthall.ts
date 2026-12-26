@@ -100,9 +100,9 @@ function oddsSheet() {
   const S = G.S;
   sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Odds</h2>
     <h3 class="sh28-h">Hero chest</h3>
-    <p class="sh16-line">One chest, one hero. There are 10,000 heroes and never more: ${HERO_POOL.map((n, i) => `${n.toLocaleString('en')} ${TIER[i]}`).join(', ')}. The chance of each rarity is what still sleeps of it.</p>
-    <p class="sh16-line">A Legendary hero is always one of the seven Legends. They come from nowhere else, and each has a gift no other hero can learn. Every other hero can still be raised up to Legendary.</p>
     <div class="pool vh16-pool">${poolOdds().map(o => `<div class="prow" style="--rc:${o.color}"><b>${o.name}</b><span class="pbar"><i style="width:${o.left / o.of * 100}%"></i></span><small>${o.left.toLocaleString('en')} left</small><em>${pct(o.pct)}%</em></div>`).join('')}</div>
+    <p class="sh16-line">One chest, one hero. There are 10,000 heroes and never more, so a rarity's chance is its share of those still left.</p>
+    <p class="sh16-line">A Legendary hero is always one of the seven Legends. They come from nowhere else, and each has a gift no other hero can learn. Every other hero can still be raised up to Legendary.</p>
     <h3 class="sh28-h">Five places</h3>
     <p class="sh16-line">A squad has five places and never a sixth. Two are open from the start, one of them is your founder's, and the Keep opens the others at levels ${PLACE_AT.slice(2, 4).join(', ')} and ${PLACE_AT[4]}. When all are taken, a new hero can still come: then one of the squad goes into the Pyre and passes the fire on to another. Hired blades take no place.</p>
     <p class="sh16-line">Every hero costs one key, made of ten shards. The first run brings a chest that needs no key. A key is spent only after someone has answered.</p>

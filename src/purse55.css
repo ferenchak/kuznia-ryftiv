@@ -14,7 +14,7 @@
 .pu-top h2 { margin: 0; font-size: 26px; line-height: 1.05; }
 .pu-top p { text-wrap: pretty; margin: 4px 0 0; font: 500 16px/1.4 var(--ui); color: var(--text2); }
 .pu-top .pu-n { margin: 0; font: 800 20px/1.25 var(--ui); color: #ffc247; font-variant-numeric: tabular-nums; }
-.pu-next { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 8px 8px 8px 12px; border-left: 4px solid #ffc247; border-radius: 4px 12px 12px 4px; background: #0b0d14b3; font: 500 16px/1.35 var(--ui); color: var(--bone); }
+.pu-next { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 8px 8px 8px 12px; border-radius: 12px; background: #0b0d14b3; font: 500 16px/1.35 var(--ui); color: var(--bone); }
 .pu-next > span { flex: 1; min-width: 0; } .pu-next b { color: #ffc247; } .pu-next .btn { flex: none; margin: 0; min-width: 84px; min-height: 44px; }
 .pu-lim { display: grid; gap: 7px; margin: 0 0 14px; }
 .pu-lim p { margin: 0; text-wrap: balance; font: 600 16px/1.35 var(--ui); color: var(--bone); }
