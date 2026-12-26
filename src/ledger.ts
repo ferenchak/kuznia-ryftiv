@@ -38,17 +38,23 @@ const nonce = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => 
 
 // ---------- the guild's key ----------
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), un64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-interface Me { key: CryptoKey; pub: string; code: string }
+export type Seal = { x: string; y: string; d: string };
+export interface Me { key: CryptoKey; pub: string; code: string }
+const ALG = { name: 'ECDSA', namedCurve: 'P-256' };
+export const isSeal = (s: unknown): s is Seal => obj(s) && [s.x, s.y, s.d].every(v => typeof v === 'string' && /^[\w-]{43}$/.test(v));
+/** The signing hand of a base, out of its key. */
+export async function handOf({ x, y, d }: Seal): Promise<Me> {
+  const raw = new Uint8Array(65); raw[0] = 4; raw.set(un64(x), 1); raw.set(un64(y), 33);
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+  return { key: await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x, y, d }, ALG, false, ['sign']), pub: b64(raw), code: Array.from(h.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('') };
+}
 let me: Promise<Me> | null = null;
 /** The guild's key, made at the first question that needs one. */
 const mine = () => me ??= (async () => {
   if (tabAsleep()) throw new Error(AWAY); // a key made here could never be kept
   if (!crypto.subtle) throw new Error('This browser can not sign for your base. Open the game over https.');
-  const alg = { name: 'ECDSA', namedCurve: 'P-256' }, s = S.seal;
-  if (!obj(s) || ![s.x, s.y, s.d].every(v => typeof v === 'string' && /^[\w-]{43}$/.test(v))) { const j = await crypto.subtle.exportKey('jwk', (await crypto.subtle.generateKey(alg, true, ['sign'])).privateKey); S.seal = { x: j.x!, y: j.y!, d: j.d! }; save(); }
-  const { x, y, d } = S.seal!, raw = new Uint8Array(65); raw[0] = 4; raw.set(un64(x), 1); raw.set(un64(y), 33);
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
-  return { key: await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x, y, d }, alg, false, ['sign']), pub: b64(raw), code: Array.from(h.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('') };
+  if (!isSeal(S.seal)) { const j = await crypto.subtle.exportKey('jwk', (await crypto.subtle.generateKey(ALG, true, ['sign'])).privateKey); S.seal = { x: j.x!, y: j.y!, d: j.d! }; save(); }
+  return handOf(S.seal!);
 })().catch(e => { me = null; throw e; });
 /** The guild's code in the record, or '' when it has never asked for anything. */
 export const guildCode = async () => { if (!S.seal) return ''; try { return (await mine()).code; } catch { return ''; } };
@@ -58,15 +64,16 @@ const GONE = 'The record can not be reached. Nothing was spent, try again in a m
 const AWAY = 'The game is open in another tab. Continue there, or load this page again.';
 const wait = (ms: number) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
 async function read<T>(path: string): Promise<T> { const r = await fetch(`/api/ledger${path}`, { signal: wait(9000), cache: 'no-store' }); if (!r.ok) throw new Error(String(r.status)); return await r.json() as T; }
-/** A question signed with the base's key. `at`: the record, or the shared clans (v61, clannet.ts). */
-export async function ask<T extends object>(op: string, body: object, at = '/api/ledger/'): Promise<T | Refused> {
+/** A question signed with the base's key. `at`: the record, the shared clans (v61, clannet.ts) or the saves (v71, save71.ts).
+ *  `by`: another base's hand, when a base is opened on this device. */
+export async function ask<T extends object>(op: string, body: object, at = '/api/ledger/', by?: Me): Promise<T | Refused> {
   try {
     if (tabAsleep()) return { error: AWAY, code: 'tab' };
     if (!full && !(await look())) return { error: GONE, code: 'offline' };
-    const m = await mine(), raw = JSON.stringify(body), sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, m.key, new TextEncoder().encode(`riftforge|${full!.id}|${at}${op}|${raw}`));
-    const r = await fetch(at + op, { method: 'POST', body: raw, signal: wait(12000), headers: { 'content-type': 'application/json', 'x-rf-key': m.pub, 'x-rf-sig': b64(new Uint8Array(sig)) } }), j = await r.json().catch(() => null);
+    const m = by ?? await mine(), raw = JSON.stringify(body), sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, m.key, new TextEncoder().encode(`riftforge|${full!.id}|${at}${op}|${raw}`));
+    const r = await fetch(at + op, { method: 'POST', body: raw, keepalive: raw.length < 60000, signal: wait(12000), headers: { 'content-type': 'application/json', 'x-rf-key': m.pub, 'x-rf-sig': b64(new Uint8Array(sig)) } }), j = await r.json().catch(() => null);
     if (r.ok && obj(j)) return j as T; if (r.status === 401) void look(); // another record may stand there now
-    return obj(j) && typeof j.text === 'string' && r.status < 500 ? { error: j.text, code: String(j.error) } : { error: GONE, code: 'offline' };
+    return obj(j) && typeof j.text === 'string' && (r.status < 500 || r.status === 507) ? { ...j, error: j.text, code: String(j.error) } : { error: GONE, code: 'offline' };
   } catch (e) { return { error: ((m: string) => m === AWAY || m.startsWith('This browser'))((e as Error).message) ? (e as Error).message : GONE, code: 'offline' }; }
 }
 export { nonce };

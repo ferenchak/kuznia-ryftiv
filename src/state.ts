@@ -158,13 +158,18 @@ export const saveText = () => { const { wallet: _w, ...rest } = S as State & { w
 /** Names and ids of a save are drawn as HTML: no text or key may carry a mark that ends an attribute or opens a tag. */
 const clean = (v: unknown): unknown => typeof v === 'string' ? v.replace(/[<>"`]/g, '') : Array.isArray(v) ? v.map(clean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [String(clean(k)), clean(x)])) : v;
 const whole = (x: unknown, nums: string[]) => { const o = x as Record<string, unknown> | null; return !!o && typeof o === 'object' && typeof o.id === 'string' && nums.every(k => Number.isFinite(o[k])); };
+const DAMAGED = 'This save is damaged. Copy it again, from RF1 to the end.';
 export function putSave(text: string): string | undefined {
   const t = text.trim(); if (!t.startsWith('RF1.')) return 'This is not a Riftforge save. It starts with RF1.';
+  try { return takeSave(new TextDecoder().decode(Uint8Array.from(atob(t.slice(4)), c => c.charCodeAt(0)))); } catch { return DAMAGED; }
+}
+/** A whole save takes the place of the one in this browser, which stays under `:bak`. `seal`: the key of the base it belongs to (v71, save71.ts). The page must be loaded again after it. */
+export function takeSave(raw: string, seal?: State['seal']): string | undefined {
   try {
-    const raw = new TextDecoder().decode(Uint8Array.from(atob(t.slice(4)), c => c.charCodeAt(0))), s = clean(JSON.parse(raw)) as Record<string, unknown>;
-    if (s.v !== 3 || !Array.isArray(s.heroes) || !s.heroes.length || !s.heroes.every(h => whole(h, ['rarity', 'base']) && typeof h.cls === 'string' && typeof h.name === 'string') || !Array.isArray(s.items) || !s.items.every(i => whole(i, ['rarity', 'power']) && typeof i.slot === 'string') || !Number.isFinite(s.gold) || !s.mats || typeof s.mats !== 'object') return 'This save is damaged. Copy it again, from RF1 to the end.';
-    delete s.wallet; if (S.wallet) s.wallet = S.wallet; if (!s.seal && S.seal) { s.seal = S.seal; s.rec = S.rec; } /* a save from before the record joins the base that is here */ const old = localStorage.getItem(KEY); if (old) localStorage.setItem(`${KEY}:bak`, old); localStorage.setItem(KEY, JSON.stringify(s)); frozen = true; return;
-  } catch { return 'This save is damaged. Copy it again, from RF1 to the end.'; }
+    const s = clean(JSON.parse(raw)) as Record<string, unknown>;
+    if (s.v !== 3 || !Array.isArray(s.heroes) || !s.heroes.length || !s.heroes.every(h => whole(h, ['rarity', 'base']) && typeof h.cls === 'string' && typeof h.name === 'string') || !Array.isArray(s.items) || !s.items.every(i => whole(i, ['rarity', 'power']) && typeof i.slot === 'string') || !Number.isFinite(s.gold) || !s.mats || typeof s.mats !== 'object') return DAMAGED;
+    if (seal) s.seal = seal; delete s.wallet; if (S.wallet) s.wallet = S.wallet; if (!s.seal && S.seal) { s.seal = S.seal; s.rec = S.rec; } /* a save from before the record joins the base that is here */ const old = localStorage.getItem(KEY); if (old) localStorage.setItem(`${KEY}:bak`, old); localStorage.setItem(KEY, JSON.stringify(s)); frozen = true; return;
+  } catch { return DAMAGED; }
 }
 let prevGold = S.gold, saveFailed = false;
 export const save = () => {

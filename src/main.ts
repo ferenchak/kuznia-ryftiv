@@ -86,6 +86,7 @@ import './v51.css';
 import './v52.css';
 import './v53-crypto.css';
 import { openRecord } from './ledger';
+import { bindSaveBox, codeDue, codeSheet, haveSheet, openCloud } from './save71';
 import { five, guardCheck, guardMs, guardPower, raiseGuard, squadPower, TROOPS } from './five59';
 import { bindSettings } from './settings59';
 import { offerFirstAge } from './recordsheet';
@@ -2057,6 +2058,7 @@ function intro() {
   const go = () => { if (started) return; started = true; sfx('go'); leave(t); if (!back) tale(true); }; // v47: Play is the tap that lets the story speak, so it starts at once
   t.querySelector('#t-go')!.addEventListener('click', go);
   t.querySelector('#t-go2')!.addEventListener('click', go);
+  t.querySelector('#t-have')?.addEventListener('click', haveSheet);
   t.querySelector('#t-tale')?.addEventListener('click', () => { if (started) return; started = true; leave(t); tale(); });
   bindTitle(t);
   t.querySelector<HTMLAnchorElement>('.t-more')!.onclick = e => { e.preventDefault(); t.querySelector('#t-all')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
@@ -2107,6 +2109,7 @@ function bind() {
     if (a) { S.wallet = a; save(); render(); track('wallet_connected'); toast(`Wallet connected: ${shortAddr(a)}`); }
     else toast('Phantom not found. Install the extension, or open the game inside the Phantom app.', 'warn');
   };
+  bindSaveBox(render);
   document.getElementById('save-copy')?.addEventListener('click', async () => { const t = saveText(); try { await navigator.clipboard.writeText(t); toast('Your save is copied. Whoever has this text has your base and its heroes, so show it to nobody.'); } catch { saveSheet(t); } });
   document.getElementById('roll52')?.addEventListener('click', () => rollSheet());
   document.getElementById('save-put')?.addEventListener('click', () => saveSheet());
@@ -2212,7 +2215,7 @@ setCtx({
 raidInit({ buzz, gainXp, building, stageOf, addChests, lead: leadHero });
 
 const fx = import('./fx');
-openRecord(); postsInit({ settle: id => { if (id === 'sluice') takeSluice(true); } });
+openRecord(); openCloud(); setTimeout(() => { if (codeDue() && S.flags.codeDay !== dayKey()) { S.flags.codeDay = dayKey(); toast('Your base is kept on the server. Write down its code, so that no lost phone takes it from you.', 'ok', { act: { label: 'Show the code', run: () => void codeSheet() } }); } }, 9000); postsInit({ settle: id => { if (id === 'sluice') takeSluice(true); } });
 /** v53: hired blades whose day is over go home, once they are back from wherever they are. */
 const homeTime = () => holdRunning ? [] : dayOver(onExped);
 homeTime(); cutRun(); render(); intro(); offerFirstAge(screenBusy);

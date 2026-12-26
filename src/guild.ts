@@ -1,4 +1,5 @@
 // The guild: its level, name, crest and portrait, and the Profile page. Reads the save; main.ts binds the page's buttons.
+import { saveBox } from './save71';
 import { asIs } from './lang/match';
 import { oathLine } from './notebook';
 import { faceImg } from './avatars';
@@ -76,14 +77,13 @@ export function profileView(lead?: Hero) {
         <li><b>Heroes that remember.</b> Their deeds and days stay with them. In the Pyre one gives their fire to another: a number goes quiet for good, and the ten thousand are fewer.</li>
         <li><b>Keys and trading.</b> Keys and heroes can be traded in the market. Chests stay bound to you.</li>
       </ul>
-      <p class="muted">This is a devnet prototype. Your progress lives in this browser and no real SOL is ever charged.</p><button class="btn" id="roll52">See the roll of your heroes</button></div>
+      <p class="muted">This is a devnet prototype. No real SOL is ever charged.</p><button class="btn" id="roll52">See the roll of your heroes</button></div>
     <div class="box ledger"><h3>Gold today</h3>
       <div class="lg-row"><span>Came in<b class="in">+${(S.ledger && sameDay(S.ledger, 'day') ? S.ledger.in : 0).toLocaleString('en')}</b></span><span>Went out<b class="out">−${(S.ledger && sameDay(S.ledger, 'day') ? S.ledger.out : 0).toLocaleString('en')}</b></span><span>You hold<b>${S.gold.toLocaleString('en')}</b></span></div>
       <p class="muted">Gold buys buildings, levels and blades for hire. It is never paid out in SOL.</p></div>
     <div class="box wallet-box"><h3>Wallet</h3>
       ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on devnet.</p>` : '<p class="muted">Connect Phantom to trade on devnet.</p>'}
       <button class="btn ${S.wallet ? 'ghost' : 'primary'}" id="wallet2">${S.wallet ? 'Disconnect' : 'Connect wallet'}</button></div>
-    <div class="box save51"><h3>Your save</h3><p class="muted">Progress lives in this browser. Copy it as text to keep it safe or to move to another device. The wallet stays out of it.</p>
-      <div class="save51-a"><button class="btn" id="save-copy">Copy my save</button><button class="btn ghost" id="save-put">Restore a save</button><button class="btn ghost" id="install2" hidden>Install</button></div></div>
+    ${saveBox()}
   </section>`;
 }

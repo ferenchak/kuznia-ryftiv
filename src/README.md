@@ -200,3 +200,11 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - `forge3d.ts` gives its pictures to the graphics card one a frame, so opening the Forge no longer freezes a slow phone at once.
 - `notices.ts` finds the notice's place again 250 and 700 ms after it appears: a closing sheet used to hide the main button from it.
 - Economy looked at again with `sim.mjs v62 flow`, no number changed: late gold is saved for the next Ember, and Minisol's stock is an upper bound (finishing buildings and hero steps of the other four Marshals are not counted).
+
+## v71: progress on the server
+- `saves.mjs` keeps every base's save (`/api/save/<op>`, signed as the record's questions are): `<record's directory>/saves/bases/<2>/<base>.gz`, `.old` beside it (the last copy of an earlier day, or the one a player chose to replace), `boxes/` the locked keys. Files are renamed into place. Limits in `SAVE_LIMITS`; one server only.
+- `src/save71.ts` sends the save about once a minute when something changed, on leaving the page and before a clan is asked. `news()`: only a change that follows a touch counts as news, so a raid that came home or a new day never sets two devices against each other.
+- Another device: the base's key is locked in the browser with a 20-character code (100 bits) or the wallet's signature of one sentence; the server has the locked box only and never sees the code. `KEY:cloud` in localStorage holds the code, the revision and this browser's number, never inside the save.
+- Two devices: the server refuses an older revision (409). No news here: the newer copy comes in without a word. News on both: the player picks.
+- `shared/worth.mjs` counts the save's powers and worth by the page's own numbers; the test compares them with the sources. `judge()` lets a base grow at most `DAY_MAX` a day by the server's clock, with 14 days saved up. A save that grew faster is kept as it is, but clans see its last believed powers (`hold`, called by `clans.mjs`), until two weeks of honest growth from there. A base without a copy here counts at most 400 a hero. `SAVES_STRICT=1` also distrusts a grown first copy, for a server whose players start from nothing.
+- What it can not do: the run is played in the browser, so a cheat within these limits passes. Say so where it matters.
