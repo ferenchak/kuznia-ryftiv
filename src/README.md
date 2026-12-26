@@ -326,3 +326,7 @@ The owner picked these two of six ideas (2026-12-26). `calm89.css` holds the loo
 - `rift.ts`, `room3d.ts`, `fightsound.ts` and `powerfx.ts` no longer hold the rival of the old duel (v37): since v64 the arena is always 5 on 5 (`arena59.ts`) and nothing started it. The 5 on 5 fight now has the tune `duel`, which nothing else played; `guardian` belongs to guardians.
 - A guardian's name stands inside its health bar (`calm89.css`), so a long name is never cut.
 - Heroes list: two heroes of one name who have no number are told apart by level. The small word (level, Away, On post) stands at the left, above the name.
+
+## The 60 rounds (owner, 2026-12-26): simpler, better finished, clear without reading
+Palette stays: slate panels, one orange action a screen, cyan only for focus and "yours", red only for foes and alerts, gold for money. The Town, the dock and the resource bar are not touched.
+- Round 1 (v91): a hero's rarity at a glance. Five grounds with one sign each: stone, green glow, ring of marks, lightning, sun with rays (`art-src/grounds91/make.cjs` → `public/img/v91`; classes in `sign91.css`, `.bg59.tN`, `hall53()`). In the list the frame grows with the rarity and the word stands above the name. The new hero steps out of the chest before the same ground.

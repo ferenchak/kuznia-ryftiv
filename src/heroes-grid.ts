@@ -112,8 +112,8 @@ function heroesSide() {
     // v89 (owner: a bigger portrait and power, fewer badges): who, how strong, and the rarity by the ground behind them. The rest is on the card.
     ...owned.map(h => ({ open: `data-hero="${h.id}"`, 
       label: `${TIER[h.rarity]} ${CLASSES[h.cls].name} ${h.name}${h.born ? `, number ${h.born.n} of the ${TIER[h.born.t]}` : ''}, level ${h.lvl ?? 1}, power ${G.heroPower(h)}${mine.has(h.id) ? ', one of your five Marshals' : ''}${G.onExped(h.id) ? ', away' : G.listed(h.id) ? ', listed' : ''}`,
-      art: `<span class="g16-bd bg59 t${h.rarity}" aria-hidden="true"></span>${castHTML(h, 'big', 'g16-hero')}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: 'hero h89',
-      fact: G.onExped(h.id) ? 'Away' : postLine(h.id) ? 'On post' : h.hire ? 'For hire' : F.sort === 'level' ? `Lv ${h.lvl ?? 1}` : !twins.has(short(h.name)) ? '' : h.born ? `№ ${h.born.n.toLocaleString('en')}` : `Lv ${h.lvl ?? 1}`,
+      art: `<span class="g16-bd bg59 t${h.rarity}" aria-hidden="true"></span>${castHTML(h, 'big', 'g16-hero')}`, name: esc(short(h.name)), tc: TIER_COLOR[h.rarity], cls: `hero h89 r91-${h.rarity}`,
+      fact: `<em class="r91">${TIER[h.rarity]}</em>${(w => w && `<span>${w}</span>`)(G.onExped(h.id) ? 'Away' : postLine(h.id) ? 'On post' : h.hire ? 'For hire' : F.sort === 'level' ? `Lv ${h.lvl ?? 1}` : !twins.has(short(h.name)) ? '' : h.born ? `№ ${h.born.n.toLocaleString('en')}` : `Lv ${h.lvl ?? 1}`)}`,
       mark: `<span class="h89-pw" aria-hidden="true">${G.heroPower(h)}</span>` })),
   ];
   const cls: [string, string][] = [['all', 'All classes'], ...(Object.keys(ROLES) as Role[]).map(r => [r, `${ROLES[r].name} heroes`] as [string, string]), ...(Object.keys(CLASSES) as HeroClass[]).map(c => [c, CLASSES[c].name] as [string, string])];
@@ -168,7 +168,7 @@ function heroCard(h: CHero) {
 <button class="btn sm hc84-next" hidden>Next move</button></div>
       </div>
     <div class="hc16-info"><div class="hc89"><h2>${esc(fullName(h))}</h2><p><b data-pw="${h.id}">${G.heroPower(h)}</b><span>Power</span></p></div>
-      <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${isLegend(h.hid) ? 'Legend' : h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b>, ${kinClass(h.hid, c.name.toLowerCase())}, level ${h.lvl ?? 1}${away ? ', away now' : ''}</p>
+      <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b>, ${kinClass(h.hid, c.name.toLowerCase())}, level ${h.lvl ?? 1}${away ? ', away now' : ''}</p>
       <div class="hc-tabs" role="tablist" aria-label="${esc(short(h.name))}">${([['grow', 'Power'], ['skills', 'Skills'], ['story', 'Story']] as const).map(([k, t]) => `<button role="tab" id="hc-t-${k}" data-page="${k}" aria-selected="${page === k}">${t}</button>`).join('')}</div>
       <div class="hc-page" role="tabpanel" aria-labelledby="hc-t-${page}">${page === 'grow' ? `${levelBox(h)}
         ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}

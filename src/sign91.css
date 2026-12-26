@@ -1,0 +1,12 @@
+/* v91: a hero's rarity at a glance. Each ground has one sign (art-src/grounds91): stone, a green glow, a ring of marks,
+   lightning, a sun with rays. In the list the frame grows with the rarity and the word stands above the name. */
+.hall53:not(.fire) > img:first-child { object-position: 50% 12%; }
+.gt.h89 .r91 { font: 600 14px/1.2 var(--ui); color: color-mix(in srgb, var(--tc) 62%, #fff); } .gt.h89 .r91 + span::before { content: ', '; }
+.gt.h89 .g17-cap.g17-cap { padding-top: 40px; }
+html body .gt.h89 .gt-art.gt-art::after { content: ''; position: absolute; inset: 0; z-index: 4; border-radius: 14px; pointer-events: none; background: none; box-shadow: inset 0 0 0 1px #ffffff2e; }
+html body .gt.h89.r91-1 .gt-art.gt-art::after { box-shadow: inset 0 0 0 2px #4fae5c; } html body .gt.h89.r91-2 .gt-art.gt-art::after { box-shadow: inset 0 0 0 2px #56b3ff; }
+html body .gt.h89.r91-3 .gt-art.gt-art::after { box-shadow: inset 0 0 0 4px #bd8cff; }
+html body .gt.h89.r91-4 .gt-art.gt-art::after { box-shadow: inset 0 0 0 4px #ffcb58, inset 0 0 0 6px #3a2608, inset 0 0 0 7px #ffe6a0; }
+.gd91 { position: absolute; left: 50%; bottom: calc(100% - var(--feet)); width: min(108vw, 88dvh); aspect-ratio: 900 / 990; translate: -50% 0; background: center / cover; opacity: 0; transition: opacity .5s; -webkit-mask: radial-gradient(closest-side at 50% 42%, #000 58%, #0000); mask: radial-gradient(closest-side at 50% 42%, #000 58%, #0000); }
+.m-r53.done .gd91 { opacity: .92; }
+@media (prefers-reduced-motion: reduce) { .gd91 { transition: none; } }
