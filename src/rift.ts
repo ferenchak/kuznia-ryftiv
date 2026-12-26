@@ -815,7 +815,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       // a blow on a crowd: five numbers at a time are read, the rest only cover each other
       let busy = 0; for (const q of fxs) if (q.kind === 'num' && q.t < 0.25 && q.life > q.t) busy++; if (busy >= 5 && !e.d.boss && !e.d.mini && !e.d.elite) return;
       if (fxs.length >= 160) return;
-      const nf: Fx = { kind: 'num', x: e.x + (numSide = -numSide) * (e.d.r * 0.5 + 6 + rnd() * 10), y: e.y - e.d.r * 1.35 * (r3 ? r3.foeK : 1) - (e.d.fly ? 26 : 0) - busy * 20, r: 0, t: 0, life: crit ? 0.8 : 0.6, col: '#fff', num: d, crit };
+      const by = Math.abs(e.x - P.x) < 150 && Math.abs(e.y - P.y) < 170; numSide = by ? (e.x < P.x ? -1 : 1) : -numSide; // v79: beside the hero a number leaves outward and higher, so it never covers them
+      const nf: Fx = { kind: 'num', x: e.x + numSide * (by ? 1.6 : 1) * (e.d.r * 0.5 + 6 + rnd() * 10), y: e.y - e.d.r * 1.35 * (r3 ? r3.foeK : 1) - (e.d.fly ? 26 : 0) - (by ? 22 : 0) - busy * 20, r: 0, t: 0, life: crit ? 0.8 : 0.6, col: '#fff', num: d, crit };
       fxs.push(nf); e.numFx = nf; e.numAt = t;
     }
     /** The duel is decided the moment the rival falls; nothing that lands later can turn it. */

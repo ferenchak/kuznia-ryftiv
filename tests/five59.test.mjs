@@ -47,3 +47,9 @@ test('a barracks takes gold, dust and ore of that rarity or better, and stops at
   S.gold = 1e6; S.dust = 1e6; const [r, n] = guardCheck(h).cost.ore; assert.equal(guardCheck(h).why, 'ore'); S.mats = { [`iron:${r}`]: n - 1, 'iron:3': 1 }; assert.equal(raiseGuard(h), true); assert.deepEqual(S.mats, {}); const half = guardBack(h); assert.equal(half.gold, 100); done(h); assert.deepEqual(guardBack(h), half);
   S.mats = { 'iron:3': 1e5 }; for (let i = 0; i < 20; i++) { raiseGuard(h); done(h); } assert.equal(guardLevel(h), 10); assert.equal(guardCheck(h).why, 'max'); assert.equal(guardLevel({ guard: 'x' }), 0); assert.equal(guardLevel({ guard: 99 }), 10);
 });
+test('a rival never fields a hero who stands in your squad, and nobody stands there twice', () => {
+  for (const five of [['bor', 'pylyp', 'tor', 'olena', 'nyx'], ['kael', 'zoryana', 'svit', 'alder', 'lira']]) {
+  const us = five.map(hid => ({ hid, power: 50, guard: 1, mark: 0 })), mine = new Set(us.map(e => e.hid));
+  for (let i = 0; i < 60; i++) { G.S.duel = { renown: 5000, best: 5000, wins: 0, losses: 0, streak: 0, day: '', today: 0 }; m.reroll(); const a = m.rivals(us); assert.deepEqual(m.rivals(us), a); for (const s of a) { const l = s.list.map(r => r.hid); assert.equal(new Set(l).size, 5); assert.ok(!l.some(id => mine.has(id)), l.join()); assert.ok(s.list.every(r => r.def.id === r.hid && r.sp)); } }
+  }
+});
