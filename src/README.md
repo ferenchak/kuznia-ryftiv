@@ -301,3 +301,8 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - The owner likes the Town as it was before v84: every building shows its name and level, and Upgrades, Goals, Story, Letters and Galaxy stand at the top left. Do not hide them again. Only the row of the four places and the rule about news stayed.
 - The rooms behind the Forge, Temple, squad, Market and Arena fade into slate `#1c2538`, not into black (`v47.css`, `temple57.css`, `squad59.css`, `arena55.css`).
 - The end of a run shows at most two lines of text. Their order in `notes` (`main.ts`) is their importance: a prize or something new goes above a reminder.
+
+## v87: maps for a computer screen
+- The clan, guild and district have paintings of their own for a wide screen: `public/img/v84/*-w.webp` (2048) and `*-ws.webp` (1280), made in Canva, nine yards each. `YARDS[page].wide` in `places84.ts` says where the yards are; the media query stands twice, as `WIDE` there and in `places84.css`.
+- A hire price wraps under its word instead of leaving the button (`light85.css`).
+- Styles whose classes appear nowhere in the source were removed. Look at a class name built from pieces (`k${n}`) before you call it dead.

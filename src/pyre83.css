@@ -15,9 +15,8 @@
 .py-act [data-burn] { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .py-act [data-burn] > span { position: relative; }
 .py-hold { position: absolute; inset: 0; background: linear-gradient(#d23a1c, #8c160c); transform: scaleX(0); transform-origin: 0 50%; transition: transform .2s; }
 .held > .py-hold { transform: scaleX(1); transition: transform var(--hold, 750ms) linear; } .py-act [data-burn].held > span { color: #fff3d8; text-shadow: 0 1px 3px #000; }
-.py-new.dais { background: #ffc247; color: #2a1503; }
-.py .py-who { margin-bottom: -5px; font-size: 18px; } .py .py-done h3 { text-wrap: balance; }
-@media (max-height: 720px) { .py .py-who { display: none; } .py .py-goal { font-size: 14px; } }
+.py-new.dais { background: #ffc247; color: #2a1503; } .py .py-done h3 { text-wrap: balance; }
+@media (max-height: 720px) { .py .py-goal { font-size: 14px; } }
 .py-six, .py-h h3 { text-shadow: 0 1px 3px #000, 0 0 14px #000; }
 @media (min-aspect-ratio: 1/1) and (min-height: 501px) { .py .py-row button { padding-inline: 4px; width: calc((100% - 32px) / 5); } }
 /* a phone on its side has room for the name of the flame and the power only */

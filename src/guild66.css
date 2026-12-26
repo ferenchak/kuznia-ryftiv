@@ -1,5 +1,4 @@
 /* v66 the guild. Design plan in guildhall66.ts. The rows and the tree are the clan's (clan60.css). */
-.g6-seg { position: relative; z-index: 2; margin: 12px 0 0; justify-self: start; width: fit-content; }
 .g6-main .btn.big, .g6-main > .btn { width: 100%; margin: 0; } .g6-main > .btn { min-height: 48px; }
 .g6-star { position: relative; display: grid; place-items: center; height: 132px; border-radius: 14px; overflow: hidden; background: radial-gradient(circle at calc(100% - 96px) 50%, color-mix(in srgb, var(--sun) 34%, #0000), #0000 62%), #06080d; }
 .g6-star img { position: absolute; right: -14px; top: calc(50% - 110px); width: 220px; height: 220px; object-fit: contain; filter: drop-shadow(0 0 30px color-mix(in srgb, var(--sun) 60%, #0000)); } .g6-star::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0b0d14d0 20%, #0b0d1400 70%); pointer-events: none; }

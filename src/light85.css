@@ -43,3 +43,5 @@ html body .v-clan:has([data-less]) .pw-switch { display: none; } html body .v-cl
 .fg-ore.nil { display: none; } .fg-lack { margin: 8px 0 0; color: #c0c7d6; font: 500 14px/1.4 var(--ui); }
 /* the Forge on a phone on its side: the picture gives way, so the sockets and the button stay in sight */
 @media (max-height: 500px) and (min-width: 700px) { html body .fg-left { top: 0; } html body .fg-scene { height: calc(100dvh - 300px); min-height: 80px; } html body .fg h1 { font-size: 26px; } html body .fg-bar { flex-wrap: wrap; gap: 8px; } html body .fg-socks { grid-template-columns: repeat(4, 40px); gap: 4px; } html body .fg-sock { width: 40px; height: 40px; } html body .fg-heart { padding: 0 6px; } html body .fg-heart span { font-size: 0; } html body .fg-heart b { font-size: 14px; } html body .fg-bar #smelt { flex: 1 0 100%; min-height: 46px; } }
+/* v87: a price never leaves its button; where the word and the price do not fit side by side, the price goes under the word */
+html body .gt.mk .gt-foot .b16.g17-buy { flex-wrap: wrap; row-gap: 0; padding: 3px 6px; line-height: 1.25; }

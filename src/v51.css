@@ -48,20 +48,12 @@ html:has(main.v-squad), html:has(main.v-rift) { overflow-x: hidden; }
 
 /* get stronger: the words keep their width on a phone */
 @media (max-width: 480px) { .g38-steps li { grid-template-columns: 26px 1fr auto; row-gap: 2px; } .g38-steps .g38-rt { grid-column: 2; grid-row: 1; } .g38-steps .g38-gain { grid-column: 2; grid-row: 2; } .g38-steps .btn { grid-column: 3; grid-row: 1 / span 2; } }
-.hc-many { margin-top: 6px; } .hc16-lv:has(.hc-many) { flex-wrap: wrap; }
 
 /* who is used up when a hero is raised */
-.rz-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin: 0 0 12px; }
-.rz-pick button { display: grid; justify-items: center; gap: 1px; padding: 6px 2px; border: 0; border-radius: 12px; background: #1a2233; box-shadow: inset 0 0 0 1px #3a4252; color: #dfe4ee; cursor: pointer; }
-.rz-pick img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; } .rz-pick b { font: 700 14px/1.2 var(--ui); } .rz-pick small { font-size: 13px; color: #b9c2d3; }
-.rz-pick [aria-pressed="true"] { background: #3a2412; box-shadow: inset 0 0 0 2px #ff9a3c; } .rz-pick button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 
 /* raids say what they pay before the choice */
-.rd-pay { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #ffe2a6; } .rd-pay span { margin-left: 7px; color: #d6dcea; } .rd-pay .coin { width: 15px; height: 15px; }
-.rd-keep { color: #7fe6dc; font-weight: 700; }
 .fg-hn { margin: 0 0 8px; font-size: 16px; color: #ffb4a0; }
 .cr .cr-row .warn51 { background: #8e2b1f; color: #fff; }
-.mk16-deal .mk16-deal-f { display: block; font-size: 14px; color: #d6dcea; }
 
 /* relics: words on a plate, empty sets on one line */
 .rl .rl-head { padding: 12px 14px; border-radius: 16px; background: #1c2436db; box-shadow: inset 0 0 0 1px #ffffff1f; }
@@ -94,7 +86,6 @@ html:has(main.v-squad), html:has(main.v-rift) { overflow-x: hidden; }
 /* after the design review */
 @media (max-width: 700px), (max-height: 500px) { html body:has(main.v-rift):not(:has(.modal)):not(:has(.holdrun)) .toast.toast { bottom: calc(var(--dock-h) + var(--safe-b) + 98px) !important; } }
 @media (orientation: portrait) { .gx.in .gx-bar { background: linear-gradient(#000000e6, #000000b8 68%, #0000); } .gx-ball { transform-origin: 50% 90%; } .gx-world[aria-pressed="true"] .gx-ball { scale: 1.08; } }
-.hc-many.hc-many small, .btn.big > small { display: inline-flex; align-items: center; justify-content: center; gap: 4px; } .hc-many.hc-many small { color: #f3ead8; opacity: 1; } .hc-many .coin { display: inline-block; }
-@media (max-width: 480px) { .hc-many { flex: 1 1 100%; } }
+.btn.big > small { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
 .modal .iconbtn.iconbtn { width: 44px; height: 44px; }
 @media (max-height: 500px) { .gd .gd-foot.gd-foot { position: static; } .save51-s textarea { height: 70px; } }

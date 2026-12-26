@@ -7,7 +7,6 @@
   background: linear-gradient(to top, #1f273b, #14182400); }
 
 /* Rift: the floor's lore line wraps to a second line instead of cutting a word. */
-.rs-line { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; }
 
 /* Hero and market tiles: a long name takes two lines instead of an ellipsis. */
 .g17-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.15; }
@@ -17,20 +16,14 @@
 
 /* Market: Buy buttons reach 44 px, price trends read at 12 px. */
 .b16.g17-buy { min-height: 44px !important; }
-.g17-vs i { font-size: 13px; }
 
 /* Vault: both open buttons keep their name on one line. */
-.vh16 .btn.big { font-size: 16px; white-space: nowrap; }
 
 /* Title: "Meet the guild" underlines its own words only (the 44 px tap area stays). */
 .t-more { border-bottom: 0; text-decoration: underline; text-decoration-color: #8e96a8; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 
 /* Hero card: the move buttons sit under the 3D stage as one 44 px segmented row, never across the hero's feet. */
 .hc16-col { display: grid; gap: 10px; align-content: start; min-width: 0; }
-.hc16-moves { position: static; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: 3px; border-radius: 12px; background: #1f273b; box-shadow: inset 0 0 0 1px #3a4252; }
-.hc16-moves[hidden] { display: none; }
-.hc16-moves button { min-height: 44px; border: 0; border-radius: 9px; background: none; font-size: 14px; }
-.hc16-moves button[aria-pressed="true"] { background: #3a4252; color: #fff; box-shadow: inset 0 -2px 0 #3fe6ff; }
 /* The 3D stage: a stone floor under the hero instead of a neon ellipse; the tier shows as a thin rim only. */
 .hc16-stage.on3d { background: radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in srgb, var(--tc, #8e96a8) 20%, #3a4252) 0%, #313b50 55%, #1f273b 100%); }
 .hc16-stage.on3d .g16-bd { background: radial-gradient(ellipse 46% 12% at 50% 90%, #0a0c12cc, #2a304088 55%, transparent 72%); }
@@ -46,8 +39,6 @@
 .story .chapter:not(.locked) > p:first-of-type::first-letter { float: left; font: 400 3.1em/.85 var(--display); margin: 4px 8px 0 0; color: #c99a4b; }
 
 /* Vault: ember light for a Guild chest; violet stays for warp and Mythic. */
-.vh16-shafts i:nth-child(1), .vh16-shafts i:nth-child(4) { background: linear-gradient(180deg, transparent, #ffb35a70 32%, #ffb35a1f 72%, transparent); }
-.vh16-shafts i:nth-child(2), .vh16-shafts i:nth-child(5) { background: linear-gradient(180deg, transparent, #c99a4b55 34%, #c99a4b14 72%, transparent); }
 
 /* Forge: the ore slots sit under the furnace art (not over it), the art is shorter on phones so Smelt comes sooner,
    and the Rift Heart toggle is a 22 px brass box with a 44 px row. */
@@ -83,30 +74,16 @@
 .kpic { width: 20px; height: 20px; object-fit: contain; flex: none; }
 .chip .kpic { width: 22px; height: 22px; }
 /* Vault: the chest stays shut until it is opened; the painted open chest takes over at the burst. */
-.vh16 .vh16-chest { display: grid; }
-.vh16 .vh16-chest > .chest-img { grid-area: 1 / 1; justify-self: center; }
-.vh16 .vh16-chest .chest-shut { width: 64%; height: 64%; }
-.vh16 .vh16-chest .chest-open { opacity: 0; }
-.vh16 .vh16-chest.opening .chest-open { opacity: 1; transition: opacity .2s .7s; }
-.vh16 .vh16-chest.opening .chest-shut { opacity: 0; transition: opacity .2s .7s; }
-@media (prefers-reduced-motion: reduce) { .vh16 .vh16-chest.opening .chest-open, .vh16 .vh16-chest.opening .chest-shut { transition: none; } }
-.vh16 .vh16-chest .burst { background: radial-gradient(circle, #fff, #ffd89a 30%, #ffb35a 62%, transparent 70%); }
 @keyframes vh16-glow { to { filter: drop-shadow(0 0 40px #ffd89a) drop-shadow(0 0 80px #ffb35a) brightness(1.5); } }
-.vh16 .vh16-chest .chest-shut { filter: drop-shadow(0 16px 16px #000d) drop-shadow(0 0 22px #ffb35a33); }
 @media (min-width: 700px) { .hc16-stage { max-width: 380px; aspect-ratio: auto; height: min(520px, 62vh); } }
 /* The crystal ore art is lime: turned to the rift cyan everywhere it shows (off-palette lime was the only green glow). */
 img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 
 /* Vault pass 5: the stone plinth is art now; the open chest is the same render as the closed one. */
-
-.vh16 .vh16-chest .chest-open { width: 70%; height: 70%; object-fit: contain; }
 /* The reveal's sunburst takes the tier colour (violet only for Mythic, which is the violet tier). */
 .reveal .rays { background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rc) 24%, transparent) 0 5deg, transparent 5deg 18deg); }
 .hr-xp i { width: 0; }
 /* the chest rests on the plinth's top face, not in front of it */
-.vh16 .vh16-chest .chest-img { margin-bottom: 33%; }
-.vh16 .vh16-chest .chest-shut { width: 58%; height: 58%; }
-.vh16 .vh16-chest .chest-open { width: 64%; height: 64%; }
 /* Story: each open chapter opens on a strip of floor art, faded into the page, so the scroll is not a wall of text. */
 
 /* Town: the best upgrade's arrow, inside its plaque */
@@ -143,10 +120,8 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
   .story ~ * { max-width: 720px; }
 }
 /* Vault: the open render a shade darker, to match the closed one */
-.vh16 .vh16-chest .chest-open { filter: brightness(.92) saturate(.95) drop-shadow(0 16px 16px #000d); }
 .vhead:has(+ .story) { max-width: 720px; margin-inline: auto; width: 100%; }
 /* Vault: the hall's violet motes step back while a chest opens, so a Common opening is not violet */
-.vh16:has(.vh16-chest.opening) .vh16-motes { opacity: .2; transition: opacity .3s; }
 @media (min-width: 760px) { .v-story > .back { margin-left: max(0px, calc((100% - 720px) / 2)); } }
 /* pass 8: a three-line drop cap where the browser can (initial-letter), the float fallback elsewhere */
 @supports (initial-letter: 3) { .story .chapter:not(.locked) > p:first-of-type::first-letter { float: none; initial-letter: 3; font-size: inherit; line-height: inherit; margin: 0 10px 0 0; } }
@@ -165,7 +140,6 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 .gt.lk .g16-hero { filter: brightness(0) drop-shadow(0 0 1px #3fe6ff8c) drop-shadow(0 0 7px #3fe6ff2e); opacity: .9; }
 @media (prefers-reduced-transparency: reduce) { .gt.lk .g16-hero { filter: brightness(0) drop-shadow(0 0 1px #3fe6ff); } }
 /* r15 Market: the price against the last sale is written out, under in moss, over in quiet slate (not the ember of the actions). */
-.g17-vs.hi { color: #8e96a8; }
 /* r15 Inventory on narrow phones: gear names on one line, so they never climb over the art. */
 @container (min-width: 340px) and (max-width: 539px) { .g16:has(> .gt.inv) .gt.g17.inv .g17-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; } }
 .gt.lk .g16-hero { filter: brightness(0) drop-shadow(0 0 1px #3fe6ffcc) drop-shadow(0 0 8px #3fe6ff40); }
@@ -176,41 +150,20 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 .gt.mk .b16.g17-buy.can .g16-price b { color: #141824; }
 .gt.mk .b16.g17-buy:disabled { background: transparent; color: #8e96a8; border-color: #3a4252; }
 .gt.mk .g17-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gt.mk .g17-top small .g17-vs { font-size: 13px; }
-.mk16-deal { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 8px 14px 8px 8px; border-radius: 14px; text-align: left; cursor: pointer;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 18%, #1f273b), #252e42); border: 1px solid #c99a4b66; color: #f1f3f7; font: inherit; }
-.mk16-deal-art { width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: #20283a; display: block; }
-.mk16-deal-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
-.mk16-deal-txt { display: grid; min-width: 0; }
-.mk16-deal-txt small { font: 600 13px/1.3 var(--ui); color: #c99a4b; }
-.mk16-deal-txt b { font: 700 16px/1.25 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mk16-deal-txt em { font: 500 14px/1.3 var(--ui); font-style: normal; color: #8fd18a; }
-.mk16-deal:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
 /* r16: the chip row fades out over its last 64 px, so a cut chip reads as "more to scroll". */
 .f16-row.fade, .f16-row:has(.chips16) { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 64px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 64px), transparent); padding-right: 48px; scrollbar-width: none; }
 /* r16: the undiscovered silhouette's rune edge strong enough to see, and a little headroom at the top of the tile. */
 .gt.g17.hero.lk .g16-hero { top: 8%; height: 88%; filter: brightness(0) drop-shadow(0 0 1.5px #3fe6ff) drop-shadow(0 0 10px #3fe6ff59); opacity: 1; }
-.mk16-deal { position: relative; overflow: hidden; }
-.mk16-deal-art { position: relative; }
-.mk16-deal-art > * { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover; object-position: 50% 12%; transform: none !important; }
-.mk16-deal-art .g16-bd { display: none; }
-@media (min-width: 700px) { .mk16-deal { max-width: 520px; } }
 /* r17 Market: ember is for deals you can afford; an affordable listing over its last sale is a brass outline. */
 .gt.mk .b16.g17-buy.can { background: transparent; color: #f1f3f7; border-color: #c99a4b; }
 .gt.mk .b16.g17-buy.can .g16-price b { color: #f1f3f7; }
-.gt.mk .b16.g17-buy.can.deal, .mk16-deal .b16.g17-buy.can.deal { background: #ffb35a; color: #141824; border-color: #ffb35a; }
-.gt.mk .b16.g17-buy.can.deal .g16-price b, .mk16-deal .g17-buy.deal .g16-price b { color: #141824; }
-.mk16-deal { grid-template-columns: 1fr auto; padding: 8px 10px 8px 8px; }
-.mk16-deal-open { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
-.mk16-deal-open:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 10px; }
-.mk16-deal .b16.g17-buy { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; }
-@media (min-width: 700px) { .mk16-deal { max-width: 440px; } }
+.gt.mk .b16.g17-buy.can.deal { background: #ffb35a; color: #141824; border-color: #ffb35a; }
+.gt.mk .b16.g17-buy.can.deal .g16-price b { color: #141824; }
 /* r17 Forge: material names on one line; rarity is the tile's colour and its label. */
 
 /* r17 Story: how much of the Marches is open. */
 .story-count { max-width: 720px; margin: 0 auto 12px; padding: 0 16px; font: 600 14px/1.4 var(--ui); color: #c99a4b; }
 .story > .story-count { margin: 0 0 12px; padding: 0; max-width: none; }
-.mk16-deal-txt em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .story .chapter h2 { text-wrap: balance; }
 /* v20: the Rift power pill carries the hero's face and opens the hero picker. */
 .rs-pow#rv-hero { cursor: pointer; border: 0; align-items: center; padding: 4px 4px 4px 4px; }

@@ -16,7 +16,6 @@
 .rz-road i { display: block; height: 8px; margin-top: 5px; border-radius: 4px; background: #0b0d14; overflow: hidden; } .rz-road s { display: block; height: 100%; min-width: 3px; border-radius: 4px; background: color-mix(in srgb, var(--tc) 80%, #fff); }
 .rz-road .ok em { color: #8fe08a; }
 .rs53:not(.ready) { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 26%, #1f273b) var(--done), color-mix(in srgb, var(--tc) 10%, #1f273b) 0); }
-.vh53-rule { margin: 0; padding: 8px 14px; border-radius: 12px; background: #171e2fd9; font: 500 16px/1.4 var(--ui); color: #dfe4ee; text-align: center; text-wrap: balance; }
 .post53.post53 > i, .post53-l.post53-l i { position: relative; }
 .rz53 .btn:disabled.btn { opacity: 1; filter: none; background: #22293b; color: #c9c3b6; box-shadow: inset 0 0 0 1px #ffffff33; text-shadow: none; }
 .ms53-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
