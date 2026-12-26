@@ -9,8 +9,6 @@
 @media (prefers-reduced-motion: no-preference) { html body .btn:active:not(:disabled) { transform: translateY(3px); } }
 .btn:not(.primary, .heat, .ghost):active:not(:disabled) { box-shadow: inset 0 1px 0 #ffffff26, 0 1px 0 #0b0d14; }
 
-/* arena: each fighter throws a shadow over the sand, beside the ring that says whose they are */
-.b5-u::after { content: ''; position: absolute; z-index: -1; left: calc(var(--f5) * -.16); top: calc(var(--f5) * -.09); width: calc(var(--f5) * .92); height: calc(var(--f5) * .19); border-radius: 50%; transform: rotate(14deg); transform-origin: 14% 50%; background: radial-gradient(closest-side, #000c, #0008 45%, #0000); }
 
 /* clan: the boss stands on the seal */
 .p-clan .pw-mid:has(> img)::before { content: ''; position: absolute; z-index: -1; left: 26%; bottom: 56px; width: 78%; height: 34px; border-radius: 50%; transform: rotate(9deg); background: radial-gradient(closest-side, #000d, #0007 50%, #0000); }

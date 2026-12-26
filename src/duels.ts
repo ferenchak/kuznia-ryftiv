@@ -13,10 +13,10 @@ import { GUILD_NAMES } from './rivals';
 
 export interface DuelState { renown: number; best: number; wins: number; losses: number; streak: number; day: string; today: number; keyDay?: string; /** the highest rank whose gift has been paid */ paid?: number;
   /** a fight that has begun and has no result yet; day: when it began, paid: one of the five, wins: before it */ open?: { hid?: string; name?: string; m: number; day?: string; paid?: boolean; wins?: number };
-  /** v59: the three squads that wait. w: how the squad's power is shared among its heroes */ fives?: { m: number; g: number; name: number; ids: string[]; w: number[] }[]; seed?: number }
+  /** v59: the three squads that wait. w: how the squad's power is shared among its heroes */ fives?: { m: number; g: number; name: number; ids: string[]; w: number[]; /** v99: their style */ s?: Style }[]; seed?: number }
 /** One hero of a rival squad. */
 export interface Rival { hid: string; def: HeroDef; sp: Power; tier: Tier; power: number; guard: number; mark?: number }
-export interface Squad { name: string; guild: string; m: number; stake: number; power: number; list: Rival[] }
+export interface Squad { name: string; guild: string; /** v99: how they fight, for squads of the arena */ style?: Style; m: number; stake: number; power: number; list: Rival[] }
 const GUILDS = GUILD_NAMES; // v53: one list of guilds for the whole game
 const NAMES = ['The Cinder Five', 'The Last Watch', 'The Iron Oath', 'The Hollow Bells', 'The Grey Banner', 'The Glass Hounds', 'The Night Lanterns', 'The Broken Crown', 'The Star Reapers', 'The Quiet Hammers', 'The Salt Road', 'The Long Dark'];
 export const RANKS: [number, string][] = [[0, 'Newcomer'], [60, 'Sworn blade'], [160, 'Hall fighter'], [320, 'Oathkeeper'], [560, 'Champion'], [900, 'Riftlord']];
@@ -29,16 +29,26 @@ export function duelState(): DuelState {
   if (newDay(d, 'day')) d.today = 0; return d;
 }
 export const rankOf = (r: number) => { let i = 0; while (i + 1 < RANKS.length && r >= RANKS[i + 1][0]) i++; return { i, name: RANKS[i][1], from: RANKS[i][0], to: RANKS[i + 1]?.[0] }; };
-/** v64: how a rival squad is made up. All three are fair to each other (tests/clash5.test.mjs). */
-const PLANS: Role[][] = [['tank', 'tank', 'support', 'damage', 'damage'], ['tank', 'tank', 'damage', 'damage', 'damage'], ['tank', 'tank', 'support', 'support', 'damage']];
+/** v64: how a rival squad is made up. Both are fair to each other (tests/clash5.test.mjs). */
+const MIXED: Role[] = ['tank', 'tank', 'support', 'damage', 'damage'], HELPED: Role[] = ['tank', 'tank', 'support', 'support', 'damage'];
+/** v99: every squad of the arena fights in a style of its own, and is called after it. Whoever has a power of that kind goes first; the empty places go to others. */
+export type Style = 'fire' | 'chain' | 'shield' | 'blade' | 'pack';
+export const STYLES: Record<Style, { name: string; glyph: string; of: string[]; plan: Role[]; names: number[] }> = {
+  fire: { name: 'Fire', glyph: '<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z"/>', of: ['hnat', 'ruzha', 'zina', 'lada', 'myron'], plan: HELPED, names: [0, 6] },
+  chain: { name: 'Chains', glyph: '<path d="M9 7a4 4 0 0 0 0 10h2v-2.500H9a1.500 1.500 0 0 1 0-5h2V7zm6 0h-2v2.500h2a1.500 1.500 0 0 1 0 5h-2V17h2a5 5 0 0 0 0-10zM8.500 10.800h7v2.400h-7z"/>', of: ['bor', 'yevka', 'mykyta', 'bohdan', 'taras', 'alder', 'mia', 'vira', 'lesya', 'yarko', 'vixen'], plan: MIXED, names: [3, 11] },
+  shield: { name: 'Shields', glyph: '<path d="M12 2l8 3v6c0 5-3.400 9-8 11-4.600-2-8-6-8-11V5z"/>', of: ['tor', 'kael', 'halyna', 'nyx', 'orysia', 'olena', 'marta', 'svit', 'fedir', 'eos'], plan: MIXED, names: [1, 2, 4] },
+  blade: { name: 'Blades', glyph: '<path d="M4 3l9 8-1.500 1.500zM20 3l-9 8 1.500 1.500zM13.500 12.500l4 4 1.500-1.500 1 1-2 2 2 2-1 1-2-2-2 2-1-1 1.500-1.500-4-4zM10.500 12.500l-4 4L5 15l-1 1 2 2-2 2 1 1 2-2 2 2 1-1-1.500-1.500 4-4z"/>', of: ['ostap', 'stepan', 'zoryana', 'lira', 'wren', 'bila', 'kit', 'ivo', 'oles', 'sava'], plan: MIXED, names: [7, 8, 9] },
+  pack: { name: 'Pack', glyph: '<path d="M4 2l4 4h8l4-4 1 9-3 3-3 7-3 1-3-1-3-7-3-3z"/>', of: ['iryna', 'danka', 'vovk', 'pylyp'], plan: MIXED, names: [5, 10] },
+};
 /** Calls three new squads. */
 export function reroll() {
-  const d = duelState(), rnd = G.seeded(`duel${d.seed = (d.seed ?? Math.floor(Math.random() * 1e6)) + 1}`), rank = rankOf(d.renown).i, out: DuelState['fives'] = [], names = new Set<number>();
+  const d = duelState(), rnd = G.seeded(`duel${d.seed = (d.seed ?? Math.floor(Math.random() * 1e6)) + 1}`), rank = rankOf(d.renown).i, out: DuelState['fives'] = [], ways = (Object.keys(STYLES) as Style[]).map(s => ({ s, r: rnd() })).sort((a, b) => a.r - b.r).map(x => x.s);
   for (let i = 0; i < 3; i++) {
     const l: HeroDef[] = [], fits = (h: HeroDef) => !l.includes(h) && l.filter(x => x.cls === h.cls).length < 2 && (isLegend(h.id) ? i === 2 && rank >= 3 && !l.some(x => isLegend(x.id)) : h.rarity <= 1 + i + Math.floor(rank / 2));
-    for (const r of PLANS[rnd() < 0.5 ? 0 : rnd() < 0.5 ? 1 : 2]) { const of = HEROES.filter(h => ROLE[h.cls] === r && !l.includes(h)), good = of.filter(fits), from = good.length ? good : of.filter(h => !isLegend(h.id)); l.push(from[Math.floor(rnd() * from.length)]); }
-    let name = Math.floor(rnd() * NAMES.length); while (names.has(name)) name = (name + 1) % NAMES.length; names.add(name);
-    out.push({ m: MULT[i], g: Math.floor(rnd() * GUILDS.length), name, ids: l.map(h => h.id), w: l.map(() => 0.85 + rnd() * 0.3) });
+    const s = ways[i], way = STYLES[s];
+    for (const r of way.plan) { const of = HEROES.filter(h => ROLE[h.cls] === r && !l.includes(h)), good = of.filter(fits), own = of.filter(h => way.of.includes(h.id) && !isLegend(h.id) || way.of.includes(h.id) && fits(h)), from = own.length ? own : good.length ? good : of.filter(h => !isLegend(h.id)); l.push(from[Math.floor(rnd() * from.length)]); }
+    const name = way.names[Math.floor(rnd() * way.names.length)];
+    out.push({ s, m: MULT[i], g: Math.floor(rnd() * GUILDS.length), name, ids: l.map(h => h.id), w: l.map(() => 0.85 + rnd() * 0.3) });
   }
   d.fives = out; G.save();
 }
@@ -47,9 +57,9 @@ export function reroll() {
 export function rivalArm(q: Pick<Rival, 'def' | 'tier'>, yours: readonly (string | undefined)[] = []) { const l = ARSENAL[q.def.cls], r = Math.min(3, q.tier); return [l[r], ...l].find(n => !yours.includes(n)) ?? l[r]; }
 /** The three squads, measured against yours: power in step with your total. */
 export function rivals(us: Entry[]): Squad[] {
-  const d = duelState(), n = us.length, total = us.reduce((a, e) => a + e.power, 0), guard = Math.round(us.reduce((a, e) => a + e.guard, 0) / Math.max(1, n)), mark = midMark(us); if (d.fives?.length !== 3 || d.fives.some(f => f.ids.length !== 5 || f.ids.some(id => !POWERS[id]))) reroll();
+  const d = duelState(), n = us.length, total = us.reduce((a, e) => a + e.power, 0), guard = Math.round(us.reduce((a, e) => a + e.guard, 0) / Math.max(1, n)), mark = midMark(us); if (d.fives?.length !== 3 || d.fives.some(f => f.ids.length !== 5 || !f.s || !STYLES[f.s] || f.ids.some(id => !POWERS[id]))) reroll();
   return d.fives!.map(f => { const sum = f.w.reduce((a, x) => a + x, 0), list = f.ids.map(id => HEROES.find(h => h.id === id)!).map((def, i): Rival => { const id = def.id; return { hid: id, def, sp: POWERS[id], tier: (isLegend(id) ? 4 : Math.min(3, def.rarity + (f.m > 1 ? 1 : 0))) as Tier, power: Math.max(8, Math.round(total * f.m * f.w[i] / sum)), guard, mark }; });
-    return { name: NAMES[f.name % NAMES.length], guild: GUILDS[f.g % GUILDS.length], m: f.m, stake: f.m < 1 ? 12 : f.m > 1 ? 30 : 20, power: list.reduce((a, r) => a + r.power, 0), list }; });
+    return { style: f.s, name: NAMES[f.name % NAMES.length], guild: GUILDS[f.g % GUILDS.length], m: f.m, stake: f.m < 1 ? 12 : f.m > 1 ? 30 : 20, power: list.reduce((a, r) => a + r.power, 0), list }; });
 }
 
 /** Renown a lost fight takes. */

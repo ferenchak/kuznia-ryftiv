@@ -15,14 +15,17 @@
 //   Your squad              622
 //   [squad][squad][squad]
 //   [ Fight ]
+// v99: the two in front step to the middle, so the order reads without a word and is changed by dragging. A rival's style is one sign beside the name.
+// Shop: three tiles of this week, then a quiet list to save for with bars. Gold means money, orange stays with the one button.
 // Money rules live in one table here: what a fight pays, what the shop asks and how often.
 import { roleMark, roleOf, rowText } from './roles60';
 import { newDay, WEEK_AHEAD } from './state';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { giveShards, shardFits, SHARD_PIC } from './keys62';
-import { duelEnds, duelState, fighting, lossOf, RANK_PAY, RANKS, rankOf, duelBegins, reroll, rivalArm, rivals, type Rival, type Squad } from './duels';
-import { five, ring, ringPower } from './five59';
+import { duelEnds, duelState, fighting, lossOf, RANK_PAY, RANKS, rankOf, duelBegins, reroll, rivalArm, rivals, STYLES, type Rival, type Squad, type Style } from './duels';
+import { five, ring, ringPower, swapRing } from './five59';
+import { inRow } from './clash5';
 import { battle5, name5, type Deed } from './arena59';
 import { arenaText } from './powers5';
 import type { Entry } from './clash5';
@@ -43,7 +46,8 @@ export interface ArenaState { day: string; /** counted fights of the day, their 
 export interface ArenaDeps { /** ways to more power, after a loss */ stronger(): void; /** a counted win */ won(paid: boolean): void }
 
 // ---------- the numbers ----------
-export const FIGHTS = 5, LOSS_PAY = 3, BONUS_WINS = 3, BONUS_PAY = 10, SEAL_MAX = 10;
+/** v99: what the first, second, third … win of a day adds to its pay. A loss takes nothing back from this row. */
+export const FIGHTS = 5, LOSS_PAY = 3, WIN_MORE = [0, 3, 5, 8, 12], SEAL_MAX = 10;
 export const winPay = (m: number) => m < 1 ? 10 : m > 1 ? 25 : 15;
 export const sealCost = (has: number) => 100 + 50 * has;
 const PRICE = { key: 60, gear: 120, f1: 300, f2: 600, f3: 1200, look: 900, title: 1500 } as const, WEEK = { keys: 2, gear: 1 };
@@ -70,8 +74,13 @@ export const frameOn = () => { const a = G.S?.ar; return a?.frame && a.own?.incl
 
 const laurel = (s = 22) => `<img class="lau" src="/img/v55/laurel.webp?v=1" alt="" width="${s}" height="${s}">`;
 const num = (n: number) => n.toLocaleString('en');
-const medals = (a: ArenaState, turn = -1) => `<ul class="ar-medals" aria-hidden="true">${Array.from({ length: FIGHTS }, (_, i) => { const k = i < a.fights ? a.log[i] === 'w' ? 'won' : 'spent' : 'lit'; return `<li class="${k}${i === turn ? ' turn' : ''}"><img src="/img/v55/medal-${k}.webp?v=1" alt="" width="52" height="52"></li>`; }).join('')}</ul>`;
+const medals = (a: ArenaState, turn = -1) => `<ul class="ar-medals" aria-hidden="true">${Array.from({ length: FIGHTS }, (_, i) => { const k = i < a.fights ? a.log[i] === 'w' ? 'won' : 'spent' : 'lit', more = k === 'lit' ? WIN_MORE[a.wins + i - a.fights] : 0; return `<li class="${k}${i === turn ? ' turn' : ''}"><img src="/img/v55/medal-${k}.webp?v=1" alt="" width="52" height="52">${more ? `<b>+${more}</b>` : ''}</li>`; }).join('')}</ul>`;
 const payText = (i: number) => { const p = RANK_PAY[i]; return [p.gold && `<i class="coin"></i>${p.gold}`, p.dust && `<i class="dust"></i>${p.dust}`, p.keys && `<img src="${SHARD_PIC}" alt="Key shards">${p.keys}`].filter(Boolean).join(' '); };
+
+/** v99: how far the next rank is, as a bar, and what it gives, as a picture. */
+const wayHTML = (renown: number, from = renown) => { const r = rankOf(renown), at = (n: number) => r.to ? Math.max(0, Math.min(1, (n - r.from) / (r.to - r.from))) : 1; return `<i class="ar-bar" style="--v:${at(renown).toFixed(3)};--was:${at(from).toFixed(3)}"><u></u></i>`; };
+const giftPic = (i: number) => { const p = RANK_PAY[i]; return p.keys ? `<img src="${SHARD_PIC}" alt="">` : p.gold ? '<i class="coin"></i>' : '<i class="dust"></i>'; };
+const styleMark = (s?: Style) => s ? `<svg class="ar-st ${s}" viewBox="0 0 24 24" aria-hidden="true">${STYLES[s].glyph}</svg>` : '';
 
 // ---------- the place ----------
 let view: 'fights' | 'shop' = 'fights', sel = 1;
@@ -79,7 +88,7 @@ export function arenaView(): string {
   const a = arenaState(), d = duelState(), rk = rankOf(d.renown), n = G.S.laurels ?? 0;
   return `<div class="ar55 ${view}">${view === 'fights' ? '' : roomBg('arena')}
     <header class="ar-head"><h1>Arena</h1>${segHTML('ar', [['fights', 'Fights'], ['shop', 'Shop']], view, 'Fights or shop')}
-      <button class="ar-rank" id="ar-rank" aria-haspopup="dialog" aria-label="Your rank: ${rk.name}. See all ranks"><b>${rk.name}</b><span>${rk.to ? `${d.renown} of ${rk.to} renown` : `${d.renown} renown`}</span></button>
+      <button class="ar-rank" id="ar-rank" aria-haspopup="dialog" aria-label="Your rank: ${rk.name}${rk.to ? `, ${d.renown} of ${rk.to} renown to the next one` : ''}. See all ranks"><b>${rk.name}</b>${rk.to ? `<span class="ar-way">${wayHTML(d.renown)}${giftPic(rk.i + 1)}</span>` : `<span>${d.renown} renown</span>`}</button>
       <p class="ar-lau">${laurel(30)}<b>${num(n)}</b> <span>${n === 1 ? 'Laurel' : 'Laurels'}</span></p></header>
     ${view === 'shop' ? shopHTML(a) : fightsHTML(a)}</div>`;
 }
@@ -87,19 +96,19 @@ export function arenaView(): string {
 const twin = (q: Rival) => five().filter(h => h.hid === q.hid);
 const armLine = (q: Rival) => { const own = twin(q), mine = own.map(h => G.S.items.find(i => Object.values(h.gear ?? {}).includes(i.id) && i.slot === 'weapon')?.name); return `Carries ${rivalArm(q, mine)}.${own.length ? ` Your ${shortName(q.def.name)} is another one.` : ''}`; };
 /** One hero of a squad: the picture on the ground of their rarity, the power under it. */
-const cardHTML = (h: { cls: CHero['cls']; hid?: string; born?: CHero['born']; id?: string }, name: string, tier: number, pw: number, act: string, label: string, rec = false, twin = false) => `<li${rec ? ' class="rec64"' : ''}><button class="ar-c bg59 t${tier}" ${act} style="--tc:${TIER_COLOR[tier]}" aria-label="${label}">${castHTML(h as CHero, 'small', 'ar-cp')}${twin ? '<i class="ar-tw">Rival’s</i>' : ''}<span>${roleMark(h.cls)}<b>${esc(name)}</b><em>${num(pw)}</em></span></button></li>`;
+const cardHTML = (h: { cls: CHero['cls']; hid?: string; born?: CHero['born']; id?: string }, name: string, tier: number, pw: number, act: string, label: string, rec = false, twin = false, at = 0) => `<li class="${at < 2 ? 'front' : ''}${rec ? ' rec64' : ''}${inRow(h.cls, at) ? '' : ' off'}"><button class="ar-c bg59 t${tier}" ${act} style="--tc:${TIER_COLOR[tier]}" aria-label="${label}">${castHTML(h as CHero, 'small', 'ar-cp')}${twin ? '<i class="ar-tw">Rival’s</i>' : ''}<span>${roleMark(h.cls)}<b>${esc(name)}</b><em>${num(pw)}</em></span></button></li>`;
 function fightsHTML(a: ArenaState) {
   const us = ring(), mine = five(), left = FIGHTS - a.fights, few = us.length - mine.length;
   const list = rivals(us), r = list[sel] ?? list[1], total = ringPower();
   return `<div class="ar-pic" aria-hidden="true">${roomPicture('arena')}</div>
   <div class="ar-day">${medals(a)}<p>${left ? `${left} ${left === 1 ? 'fight' : 'fights'} left today` : 'New fights at midnight'}</p></div>
   <div class="ar-vs">
-    <section class="foe" aria-label="${r.name}, power ${num(r.power)}"><h2><span>${r.name}</span><b>${num(r.power)}</b></h2><ul>${r.list.map((q, i) => cardHTML({ cls: q.def.cls, hid: q.hid }, shortName(q.def.name), q.tier, q.power, `data-foe="${i}"`, `${esc(q.def.name)}, ${TIER[q.tier]} ${CLASSES[q.def.cls].name}, ${roleOf(q.def.cls).name.toLowerCase()}, power ${num(q.power)}${twin(q).length ? `. Your ${shortName(q.def.name)} is another one` : ''}`, false, twin(q).length > 0)).join('')}</ul></section>
+    <section class="foe" aria-label="${r.name}, power ${num(r.power)}"><h2><span>${r.name}</span>${r.style ? `<em class="ar-way5">${styleMark(r.style)}${STYLES[r.style].name}</em>` : ''}<b>${num(r.power)}</b></h2><ul>${r.list.map((q, i) => cardHTML({ cls: q.def.cls, hid: q.hid }, shortName(q.def.name), q.tier, q.power, `data-foe="${i}"`, `${esc(q.def.name)}, ${TIER[q.tier]} ${CLASSES[q.def.cls].name}, ${roleOf(q.def.cls).name.toLowerCase()}, power ${num(q.power)}${twin(q).length ? `. Your ${shortName(q.def.name)} is another one` : ''}`, false, twin(q).length > 0, i)).join('')}</ul></section>
     <span class="ar-scale" aria-hidden="true" style="--me:${Math.round(100 * total ** 3 / Math.max(1, total ** 3 + r.power ** 3))}%"><i></i></span>
-    <section class="me" aria-label="Your squad, power ${num(total)}"><ul>${us.map((e, i) => { const h = e.hid ? mine.find(x => x.hid === e.hid && x.name === e.name && G.heroPower(x) === e.power) : undefined; return h ? cardHTML(h, shortName(h.name), h.rarity, e.power, `data-mine="${esc(h.id)}"`, `${esc(h.name)}, ${TIER[h.rarity]} ${CLASSES[h.cls].name}, ${roleOf(h.cls).name.toLowerCase()}, power ${num(e.power)}`) : cardHTML(e, e.name, 0, e.power, `data-rec="${i}"`, `${e.name}, a recruit, ${roleOf(e.cls).name.toLowerCase()}, power ${num(e.power)}`, true); }).join('')}</ul><h2><span>Your squad</span><b>${num(total)}</b></h2></section></div>
+    <section class="me" aria-label="Your squad, power ${num(total)}"><ul>${us.map((e, i) => { const h = e.hid ? mine.find(x => x.hid === e.hid && x.name === e.name && G.heroPower(x) === e.power) : undefined; return h ? cardHTML(h, shortName(h.name), h.rarity, e.power, `data-mine="${esc(h.id)}"`, `${esc(h.name)}, ${TIER[h.rarity]} ${CLASSES[h.cls].name}, ${roleOf(h.cls).name.toLowerCase()}, power ${num(e.power)}, ${i < 2 ? 'front row' : 'back row'}`, false, false, i) : cardHTML(e, e.name, 0, e.power, `data-rec="${i}"`, `${e.name}, a recruit, ${roleOf(e.cls).name.toLowerCase()}, power ${num(e.power)}, ${i < 2 ? 'front row' : 'back row'}`, true, false, i); }).join('')}</ul><h2><span>Your squad</span>${G.S.flags.swap99 ? '' : '<em class="ar-way5">Drag to change places</em>'}<b>${num(total)}</b></h2></section></div>
   <div class="ar-side">
-    <div class="ar-list" role="group" aria-label="Choose a rival squad">${list.map((q, i) => `<button class="ar-r" id="ar-r${i}" aria-pressed="${q === r}" data-r="${i}" aria-label="${['Easier', 'Even', 'Harder'][i]}: ${q.name}, power ${num(q.power)}${left ? `, a win pays ${winPay(q.m)} Laurels` : ''}"><b>${['Easier', 'Even', 'Harder'][i]}</b><small>${num(q.power)}</small>${left ? `<em>${laurel(20)}${winPay(q.m)}</em>` : ''}</button>`).join('')}</div>
-    <button class="btn primary big ar-go" id="ar-go">${left ? `Fight<small>${laurel(18)}${winPay(r.m)} for a win</small>` : 'Friendly fight'}</button>
+    <div class="ar-list" role="group" aria-label="Choose a rival squad">${list.map((q, i) => `<button class="ar-r" id="ar-r${i}" aria-pressed="${q === r}" data-r="${i}" aria-label="${['Easier', 'Even', 'Harder'][i]}: ${q.name}${q.style ? `, ${STYLES[q.style].name}` : ''}, power ${num(q.power)}${left ? `, a win pays ${winPay(q.m)} Laurels` : ''}"><b>${['Easier', 'Even', 'Harder'][i]}</b><small>${styleMark(q.style)}${num(q.power)}</small>${left ? `<em>${laurel(20)}${winPay(q.m)}</em>` : ''}</button>`).join('')}</div>
+    <button class="btn primary big ar-go" id="ar-go">${left ? `Fight<small>${laurel(18)}${winPay(r.m) + WIN_MORE[a.wins]} for a win</small>` : 'Friendly fight'}</button>
     ${few ? `<p class="ar-pay">${few === 1 ? 'A recruit holds one place.' : `Recruits hold ${few} places.`}</p>` : ''}
     <div class="ar-foot"><button class="btn ghost sm" id="ar-squad">Change your squad</button><button class="btn ghost sm" id="ar-new">New rivals</button></div>
     <p class="ar-note">The game leads the rivals for now.</p>
@@ -121,21 +130,24 @@ async function fight(r: Squad, dep: ArenaDeps) {
 
 // ---------- the shop ----------
 const need = (cost: number) => Math.max(0, cost - (G.S.laurels ?? 0));
-const priceBtn = (act: string, cost: number, what: string) => { const n = need(cost); return `<button class="ar-buy ${n ? 'far' : ''}" data-act="${act}" aria-label="${what}, ${num(cost)} Laurels${n ? `. You need ${num(n)} more` : ''}">${laurel(22)}<b>${num(cost)}</b></button>${n ? `<small class="ar-more" aria-hidden="true">${num(n)} more to go</small>` : ''}`; };
+const priceBtn = (act: string, cost: number, what: string) => { const n = need(cost); return `<button class="ar-buy ${n ? 'far' : ''}" data-act="${act}" aria-label="${what}, ${num(cost)} Laurels${n ? `. You need ${num(n)} more` : ''}">${laurel(22)}<b>${num(cost)}</b></button>`; };
 const row = (pic: string, name: string, text: string, side: string, cls = '') => `<li class="ar-item ${cls}"><img src="${pic}" alt="" width="76" height="76" loading="lazy"><div><b>${name}</b><p>${text}</p></div><div class="ar-act">${side}</div></li>`;
 const wear = (act: string, on: boolean, what: string) => `<button class="btn sm" data-act="${act}" aria-pressed="${on}" aria-label="${on ? `Take off the ${what}` : `Put on the ${what}`}">${on ? 'Take off' : 'Put on'}</button>`;
+/** v99: one of the three things worth a fight every week: a picture, a name, how many are left, and the price. */
+const tile = (pic: string, name: string, text: string, left: number, of: number, side: string) => `<li class="ar-tile${left ? '' : ' none'}"><img src="${pic}" alt="" width="112" height="96"><b>${name}</b><p>${text}</p>${of ? `<span class="ar-left" role="img" aria-label="${left} of ${of} left this week">${Array.from({ length: of }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span>` : ''}${side}</li>`;
+/** How far the Laurels reach for something dear. */
+const wayTo = (cost: number) => need(cost) ? `<i class="ar-bar" style="--v:${((G.S.laurels ?? 0) / cost).toFixed(3)}" aria-hidden="true"><u></u></i>` : '';
 function shopHTML(a: ArenaState) {
-  const S = G.S, own = (k: string) => a.own.includes(k), holder = S.heroes.find(h => h.id === a.title), kl = WEEK.keys - a.keys, gl = WEEK.gear - a.gear, next = '<span class="ar-out">Back on Monday</span>';
-  return `<div class="ar-shop"><p class="ar-lead">Win Laurels in the arena, spend them here.</p>
-    <section><h2>Every week</h2><ul>
-      ${row(SHARD_PIC, 'Key shard', kl > 0 && !shardFits() ? 'Your base has no room for another shard this week.' : kl > 0 ? `Ten make a key to a Hero chest. ${kl} of ${WEEK.keys} left this week.` : 'You took both of this week.', kl > 0 && shardFits() ? priceBtn('key', PRICE.key, 'Buy a key shard') : next)}
-      ${row('/img/v44/chest-gear-s.webp?v=1', 'Gear chest', gl > 0 ? 'Two pieces of gear and a relic. One a week.' : 'You took the one of this week.', gl > 0 ? priceBtn('gear', PRICE.gear, 'Buy a gear chest') : next)}</ul></section>
-    <section><h2>For one hero</h2><ul>
-      ${row('/img/v55/seal.webp?v=1', 'Arena seal', `+1 power for good, up to ${SEAL_MAX} for one hero. Each costs 50 more.`, `<button class="btn sm" data-act="seal">Choose a hero</button>`)}
-      ${row('/img/v55/crown.webp?v=1', 'Laurel-bearer', own('title') ? (holder ? `${esc(shortName(holder.name))} wears this title.` : 'The title is yours. Give it to a hero.') : 'A title on one hero’s card. You can pass it on.', own('title') ? '<button class="btn sm" data-act="title">Choose a hero</button>' : priceBtn('title', PRICE.title, 'Buy the title Laurel-bearer'))}</ul></section>
-    <section><h2>For others to see</h2><ul>
-      ${[1, 2, 3].map(i => row(`/img/v55/frame-${i}.webp?v=1`, FRAMES[i], own(`f${i}`) ? (a.frame === i ? 'On the plates of all your heroes.' : 'Yours, and not in use.') : 'For the plate you share.', own(`f${i}`) ? wear(`on-f${i}`, a.frame === i, FRAMES[i].toLowerCase()) : priceBtn(`see-f${i}`, PRICE[`f${i}` as Good], `See the ${FRAMES[i].toLowerCase()}`), 'tall')).join('')}
-      ${row('/img/v55/sword.webp?v=1', 'Laurel steel', own('look') ? (a.look ? 'Your heroes carry it now.' : 'Yours, and not in use.') : 'Green-gold weapons for all your heroes. Only the look changes.', own('look') ? wear('on-look', a.look, 'laurel steel') : priceBtn('see-look', PRICE.look, 'See laurel steel'), 'tall')}</ul></section></div>`;
+  const S = G.S, own = (k: string) => a.own.includes(k), holder = S.heroes.find(h => h.id === a.title), fits = shardFits(), kl = fits ? WEEK.keys - a.keys : 0, gl = WEEK.gear - a.gear, next = '<span class="ar-out">Back on Monday</span>';
+  const best = S.heroes.filter(h => !h.hire && sealPower(h.id) < SEAL_MAX), low = best.length ? Math.min(...best.map(h => sealCost(sealPower(h.id)))) : 0;
+  return `<div class="ar-shop"><section><h2>This week</h2><ul class="ar-three">
+      ${tile(SHARD_PIC, 'Key shard', 'Ten make a key.', Math.max(0, kl), WEEK.keys, kl > 0 ? priceBtn('key', PRICE.key, 'Buy a key shard') : fits ? next : '<span class="ar-out">Your base is full</span>')}
+      ${tile('/img/v44/chest-gear-s.webp?v=1', 'Gear chest', 'Two pieces and a relic.', Math.max(0, gl), WEEK.gear, gl > 0 ? priceBtn('gear', PRICE.gear, 'Buy a gear chest') : next)}
+      ${tile('/img/v55/seal.webp?v=1', 'Arena seal', '+1 power for good.', 1, 0, low ? `<button class="ar-buy ${need(low) ? 'far' : ''}" data-act="seal" aria-label="Choose a hero for a seal, from ${num(low)} Laurels">${laurel(22)}<b>${num(low)}</b></button>` : '<span class="ar-out">All ten</span>')}</ul></section>
+    <section><h2>To save for</h2><ul>
+      ${row('/img/v55/crown.webp?v=1', 'Laurel-bearer', own('title') ? (holder ? `${esc(shortName(holder.name))} wears this title.` : 'The title is yours. Give it to a hero.') : `A title for one hero.${wayTo(PRICE.title)}`, own('title') ? '<button class="btn sm" data-act="title">Choose a hero</button>' : priceBtn('title', PRICE.title, 'Buy the title Laurel-bearer'))}
+      ${row('/img/v55/sword.webp?v=1', 'Laurel steel', own('look') ? (a.look ? 'Your heroes carry it now.' : 'Yours, and not in use.') : `Green-gold weapons for all your heroes.${wayTo(PRICE.look)}`, own('look') ? wear('on-look', a.look, 'laurel steel') : priceBtn('see-look', PRICE.look, 'See laurel steel'), 'tall')}
+      ${[1, 2, 3].map(i => row(`/img/v55/frame-${i}.webp?v=1`, FRAMES[i], own(`f${i}`) ? (a.frame === i ? 'On the plates of all your heroes.' : 'Yours, and not in use.') : `For the plate you share.${wayTo(PRICE[`f${i}` as Good])}`, own(`f${i}`) ? wear(`on-f${i}`, a.frame === i, FRAMES[i].toLowerCase()) : priceBtn(`see-f${i}`, PRICE[`f${i}` as Good], `See the ${FRAMES[i].toLowerCase()}`), 'tall')).join('')}</ul></section></div>`;
 }
 /** Takes the Laurels for a thing and hands it over. */
 function buy(k: Good): boolean {
@@ -176,11 +188,27 @@ function lookSheet(k: 'f1' | 'f2' | 'f3' | 'look') {
   const gone = new MutationObserver(() => { if (m.isConnected) return; gone.disconnect(); stage?.dispose(); if (url) URL.revokeObjectURL(url); }); gone.observe(document.body, { childList: true });
 }
 function ranksSheet() {
-  sheet('arranks', () => { const d = duelState(), rk = rankOf(d.renown); return `${closeBtn()}<div class="sh16-body ar-ranks"><h2>Ranks</h2><p class="sh16-line">A win brings renown, a loss takes some. Three wins in a day add ${BONUS_PAY} Laurels, and a loss still pays ${LOSS_PAY}.</p>
-    <ol>${RANKS.map(([n, name], i) => `<li class="${i === rk.i ? 'now' : ''}"><b>${name}</b><span>${n ? `${n} renown` : 'Everyone starts here'}</span><em>${i > 0 && i <= (d.paid ?? 0) ? '<span class="got">Received</span> ' : ''}${payText(i)}</em></li>`).join('')}</ol></div>`; }, () => {});
+  sheet('arranks', () => { const d = duelState(), rk = rankOf(d.renown); return `${closeBtn()}<div class="sh16-body ar-ranks"><h2>Ranks</h2><p class="sh16-line">A win brings renown, a loss takes some. Every next win of a day pays more Laurels, and a loss still pays ${LOSS_PAY}.</p>
+    <ol>${RANKS.map(([n, name], i) => `<li class="${i === rk.i ? 'now' : ''}"><b>${name}</b><span>${i === rk.i + 1 ? `${n - d.renown} renown to go` : n ? `${n} renown` : 'Everyone starts here'}</span>${i === rk.i && rk.to ? wayHTML(d.renown) : ''}<em>${i > 0 && i <= (d.paid ?? 0) ? '<span class="got">Received</span> ' : ''}${payText(i)}</em></li>`).join('')}</ol></div>`; }, () => {});
 }
 
 // ---------- hands ----------
+/** v99: who stands in front. A fighter of yours is pulled sideways onto another and the two change places; with a keyboard, the arrow keys do it. */
+function order(app: HTMLElement, redraw: (focus?: string) => void) {
+  const l = [...app.querySelectorAll<HTMLButtonElement>('.ar-vs .me .ar-c')], swap = (a: number, b: number) => { if (swapRing(a, b)) { G.S.flags.swap99 = true; G.save(); track('squad_ordered', {}); redraw(`.ar-vs .me li:nth-child(${b + 1}) .ar-c`); } };
+  l.forEach((b, i) => {
+    b.addEventListener('keydown', e => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (d && l[i + d]) { e.preventDefault(); swap(i, i + d); } });
+    b.addEventListener('pointerdown', e => {
+      if (e.button) return; const x0 = e.clientX, y0 = e.clientY; let on = -1, live = false;
+      const li = b.parentElement!, over = (x: number) => l.findIndex((q, n) => { if (n === i) return false; const r = q.getBoundingClientRect(); return x > r.left && x < r.right; });
+      const move = (m: PointerEvent) => { if (m.pointerId !== e.pointerId) return; const dx = m.clientX - x0; if (!live) { if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(m.clientY - y0)) return; live = true; li.classList.add('held'); } li.style.setProperty('--dx', `${dx}px`); const n = over(m.clientX); if (n !== on) { l[on]?.parentElement!.classList.remove('spot'); on = n; l[on]?.parentElement!.classList.add('spot'); } };
+      const up = (m: PointerEvent) => { if (m.pointerId !== e.pointerId) return; removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!live) return;
+        const no = (c: Event) => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', no, { capture: true, once: true }); setTimeout(() => removeEventListener('click', no, true), 60); // a pull is not a press
+        li.classList.remove('held'); li.style.removeProperty('--dx'); l[on]?.parentElement!.classList.remove('spot'); if (m.type === 'pointerup' && on >= 0) swap(i, on); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+  });
+}
 export function bindArena(app: HTMLElement, dep: ArenaDeps) {
   const q = <T extends HTMLElement = HTMLButtonElement>(s: string) => app.querySelector<T>(s), redraw = (focus = '') => { sfx('tap'); G.render(); if (focus) q(focus)?.focus({ preventScroll: true }); };
   settle();
@@ -191,6 +219,7 @@ export function bindArena(app: HTMLElement, dep: ArenaDeps) {
   const now = () => { const l = rivals(ring()); return l[sel] ?? l[1]; };
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-foe]').forEach(b => b.onclick = () => { const s = now(), q = s.list[+b.dataset.foe!]; if (q) { sfx('tap'); fighterSheet({ cls: q.def.cls, hid: q.hid, mark: q.mark, name: q.def.name, tier: q.tier, power: q.power, at: +b.dataset.foe!, line: `${TIER[q.tier]} ${CLASSES[q.def.cls].name}, power ${num(q.power)}. ${armLine(q)} ${s.name}, sworn to ${s.guild}.` }); } });
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-rec]').forEach(b => b.onclick = () => { const e = ring()[+b.dataset.rec!]; if (e) { sfx('tap'); fighterSheet({ ...e, tier: 0, at: +b.dataset.rec!, line: `A recruit of your base, power ${num(e.power)}. They step back when a Marshal takes this place.` }); } });
+  order(app, redraw);
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-mine]').forEach(b => b.onclick = () => { sfx('tap'); dispatchEvent(new CustomEvent('rf-hero', { detail: b.dataset.mine! })); });
   on('#ar-new', () => { reroll(); redraw(); }); on('#ar-squad', () => { sfx('tap'); toSquad(); });
   on('#ar-go', () => { if (!fighting) void fight(now(), dep); });
@@ -205,10 +234,10 @@ function book(r: { m: number; stake: number }, won: boolean, left = false) {
   const S = G.S, a = arenaState(), d = duelState(), o = d.open, paid = o?.paid ?? counts(), today = !o?.day || o.day >= a.day, wins = (o?.wins ?? a.wins) + 1; let pay = 0, bonus = 0, gain = 0, lost = 0;
   if (paid) {
     if (today) { a.fights++; a.log += won ? 'w' : 'l'; if (won) a.wins++; } // begun before midnight: it was one of yesterday's five
-    pay = won ? winPay(r.m) : left ? 0 : LOSS_PAY; if (won && wins === BONUS_WINS) bonus = BONUS_PAY; S.laurels = (S.laurels ?? 0) + pay + bonus;
+    pay = won ? winPay(r.m) : left ? 0 : LOSS_PAY; if (won) bonus = WIN_MORE[Math.min(wins, FIGHTS) - 1] ?? 0; S.laurels = (S.laurels ?? 0) + pay + bonus;
     if (won) { d.wins++; d.streak++; d.today++; gain = r.stake + Math.min(10, (d.streak - 1) * 2); d.renown += gain; } else { d.losses++; d.streak = 0; lost = Math.min(d.renown, lossOf(r.m)); d.renown -= lost; }
   }
-  return { a, d, paid, today, pay, bonus, gain, lost };
+  return { a, d, paid, today, pay, bonus, nth: wins, gain, lost };
 }
 /** A fight the page was closed in: a loss, and it is said once. */
 function settle() {
@@ -231,15 +260,15 @@ function outcome(r: Squad, won: boolean, gaveUp: boolean) {
   G.save(); return { ...x, gifts, now, up };
 }
 function fightResult(won: boolean, x: Outcome, dep: ArenaDeps, gaveUp = false, deeds: Deed[] = [], us: Entry[] = []) {
-  // v96: who carried the fight, by face: the most damage, the most blows held, the most healed. A lost fight says what gave way.
-  const mine = five(), squad = us.map(e => mine.find(h => h.hid === e.hid && h.name === e.name) ?? e as unknown as CHero), best = ([['dealt', 'Most damage', roleMark('hunter')], ['took', 'Held the most', roleMark('warden')], ['healed', 'Healed the most', roleMark('medic')]] as [keyof Deed, string, string][])
+  // v96: who carried the fight, by face: the most damage, the most blows held, the most health kept in the squad. A lost fight says what gave way.
+  const mine = five(), squad = us.map(e => mine.find(h => h.hid === e.hid && h.name === e.name) ?? e as unknown as CHero), best = ([['dealt', 'Most damage', roleMark('hunter')], ['took', 'Held the most', roleMark('warden')], ['saved', 'Saved the most', roleMark('medic')]] as [keyof Deed, string, string][])
     .map(([k, say, pic]) => { const i = deeds.reduce((a, x, n) => x[k] > (deeds[a]?.[k] ?? 0) ? n : a, 0); return { say, pic, h: squad[i], n: deeds[i]?.[k] ?? 0 }; }).filter(x => x.h && x.n > 0);
   const front = deeds.slice(0, 2).every(x => x.fell > 0) && deeds.slice(2).some(x => !x.fell || x.fell > Math.max(deeds[0].fell, deeds[1].fell));
   const { a, d, gifts, now, up } = x, left = FIGHTS - a.fights;
   const m = G.modal(`<div class="panel holdres ar-res ${won ? 'won' : 'lost'}"><h2 class="${won ? 'best' : ''}">${won ? 'Your squad holds the ring' : 'They hold the ring'}</h2>
     ${x.paid ? `${x.today ? medals(a, a.fights - 1) : ''}${gaveUp ? '<p class="ar-line">You gave up, so this fight pays no Laurels.</p>' : `<p class="ar-got">${laurel(44)}<b>+${x.pay + x.bonus}</b><span>${x.pay + x.bonus === 1 ? 'Laurel' : 'Laurels'}</span></p>`}
-    ${x.bonus ? `<p class="ar-line">${x.bonus} of them for your third win today.</p>` : ''}
-    <p class="ar-line">${won ? d.streak > 1 ? `${now.name}, +${x.gain} renown, ${d.streak} wins in a row.` : `${now.name}, +${x.gain} renown.` : x.lost ? `${now.name}, ${x.lost} renown lost.` : `${now.name}, no renown lost.`}</p>` : '<p class="ar-line">It was a friendly fight, so nothing was won or lost.</p>'}
+    ${x.bonus ? `<p class="ar-line">${x.bonus} of them because it is win ${x.nth} of the day.</p>` : ''}
+    <p class="ar-line">${won ? d.streak > 1 ? `${now.name}, +${x.gain} renown, ${d.streak} wins in a row.` : `${now.name}, +${x.gain} renown.` : x.lost ? `${now.name}, ${x.lost} renown lost.` : `${now.name}, no renown lost.`}</p>${now.to ? `<span class="ar-way">${wayHTML(d.renown, up ? now.from : d.renown - x.gain + x.lost)}${giftPic(now.i + 1)}</span>` : ''}` : '<p class="ar-line">It was a friendly fight, so nothing was won or lost.</p>'}
     ${gifts.length ? `<div class="ar-up"><b>${up ? `New rank: ${now.name}` : 'Rank gifts'}</b>${gifts.map(k => `<span>${RANKS[k][1]} gift <em>${payText(k)}</em></span>`).join('')}</div>` : up ? `<div class="ar-up"><b>New rank: ${now.name}</b></div>` : ''}
     ${best.length ? `<ul class="ar-best">${best.map(x => `<li><i>${faceImg(x.h)}</i><b>${x.pic}${x.n.toLocaleString('en')}</b><small>${x.say}</small></li>`).join('')}</ul>` : ''}
     ${won || gaveUp ? '' : `<p class="ar-line dim">${front ? 'Your front fell first. Put a sturdier pair there.' : 'Raise the barracks of your Marshals.'}</p>`}

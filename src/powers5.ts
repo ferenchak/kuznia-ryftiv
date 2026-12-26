@@ -15,15 +15,15 @@ const read = (s: string): Step5[] => s.split(' ').map(x => { const [who, what, n
 
 const OWN: Record<string, string> = {
   // tanks
-  bor: 'row:hit:1.5 row:stun:0:1.2', hnat: 'row:burn:0.75:5', ostap: 'near:hit:1.8 me:rage:2.5:8', yevka: 'row:hit:1 row:drain', stepan: 'near:hit:2.2 back:hit:1.7', mykyta: 'row:hit:1 near:stun:0:2',
-  tor: 'us:wall:0.6:4 near:hit:1', bohdan: 'all:stun:0:1.2 near:hit:1', kael: 'me:wall:0.5:6 me:back:0.3:6', halyna: 'front:wall:0.5:4', iryna: 'near:pals:0.65:6 weak:heal:0.08',
+  bor: 'row:hit:1.7 row:stun:0:1.2', hnat: 'row:burn:0.95:5', ostap: 'near:hit:3 me:rage:3.4:8', yevka: 'row:hit:1 row:drain', stepan: 'near:hit:3 back:hit:2.6', mykyta: 'row:hit:1.6 near:stun:0:2',
+  tor: 'us:wall:0.65:4 near:hit:1', bohdan: 'all:stun:0:1.2 near:hit:1', kael: 'me:wall:0.55:6 me:back:0.3:6', halyna: 'front:wall:0.55:4', iryna: 'near:pals:0.75:6 weak:heal:0.1',
   // supports
-  eos: 'us:fill:0.45 weak:heal:0.12', nyx: 'us:ward:1 near:hit:1', alder: 'all:stun:0:0.8 weak:heal:0.12', taras: 'all:stun:0:1.5', zoryana: 'most:hit:1.5', svit: 'all:hit:0.9 us:heal:0.03', orysia: 'us:ward:1 me:ward:1',
-  olena: 'weak:heal:0.3', ruzha: 'most:burn:0.32:5 weak:heal:0.1', marta: 'us:heal:0.08 row:crack:0:4', zina: 'all:burn:0.12:5 us:heal:0.05', fedir: 'us:heal:0.08 us:rage:1.15:5', lada: 'row:burn:0.25:5 weak:heal:0.2',
+  eos: 'us:fill:0.52 weak:heal:0.18', nyx: 'us:ward:1 near:hit:1', alder: 'all:stun:0:1 weak:heal:0.14', taras: 'all:stun:0:1.7', zoryana: 'most:hit:1.9', svit: 'all:hit:1 us:heal:0.04', orysia: 'us:ward:1 me:ward:1',
+  olena: 'weak:heal:0.36', ruzha: 'most:burn:0.36:5 weak:heal:0.12', marta: 'us:heal:0.1 row:crack:0:5', zina: 'all:burn:0.2:5 us:heal:0.07', fedir: 'us:heal:0.1 us:rage:1.2:5', lada: 'row:burn:0.25:5 weak:heal:0.2',
   // damage dealers
-  lira: 'all:hit:0.8', mia: 'all:stun:0:0.8 ready:drain', vira: 'ready:drain ready:hit:1.4 ready:stun:0:1.5', myron: 'row:burn:0.45:5', lesya: 'ready:drain ready:stun:0:4',
-  wren: 'all:hit:0.8', danka: 'low:pals:0.5:6', vixen: 'back:hit:2 back:stun:0:1.5', yarko: 'back:stun:0:3 back:hit:1.2', bila: 'low:hit:1.2 me:rage:1.6:8', vovk: 'near:pals:0.55:6',
-  pylyp: 'low:pals:0.4:7', kit: 'row:hit:1.4', ivo: 'back:hit:3', oles: 'low:hit:3', sava: 'most:hit:1.1',
+  lira: 'all:hit:1', mia: 'all:stun:0:1 ready:drain', vira: 'ready:drain ready:hit:1.4 ready:stun:0:1.5', myron: 'row:burn:0.62:5', lesya: 'ready:drain ready:stun:0:3.2',
+  wren: 'all:hit:0.95', danka: 'low:pals:0.5:6', vixen: 'back:hit:2.4 back:stun:0:1.5', yarko: 'back:stun:0:3 back:hit:1.2', bila: 'low:hit:1.2 me:rage:1.6:8', vovk: 'near:pals:0.55:6',
+  pylyp: 'low:pals:0.6:7', kit: 'row:hit:1.7', ivo: 'back:hit:4.3', oles: 'low:hit:4.2', sava: 'most:hit:1.6',
 };
 /** Someone without a name of their own (a recruit) uses the plain power of the trade. */
 const TRADE5: Record<HeroClass, string> = { smith: 'near:hit:2.2 near:crack:0:6', hacker: 'ready:drain ready:hit:1.5', hunter: 'low:hit:2.4', oracle: 'us:ward:1', warden: 'us:wall:0.5:4', medic: 'us:heal:0.12', scout: 'back:hit:2.4' };
