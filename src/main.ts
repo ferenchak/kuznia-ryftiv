@@ -105,6 +105,8 @@ import './bar56.css';
 import './tidy84.css';
 import './light85.css';
 import './calm89.css'; // v89: simpler hero cards, a calmer fight
+import { points, startHands } from './hand91';
+import './super92.css'; // v92: the superpower's forged button
 import './sign91.css'; // v91: a hero's rarity at a glance
 import './share';
 import { bindTitle, titleHTML } from './title53';
@@ -2107,7 +2109,7 @@ function intro() {
 function howTo() {
   if (document.querySelector('.howto')) return;
   const m = modal(`<div class="panel howto"><span class="ht-ic">${img('chest-sm', '', '')}</span>
-      <h3 id="ht-t">Fight in the Rift</h3><p>Drag to run, stop to strike. Clear each room, then take the gate.</p><p>After this run a free Hero chest is yours. One of the ten thousand will answer.</p>
+      <h3 id="ht-t">Fight in the Rift</h3><p>After this run a Hero chest is yours.</p>
       <div class="ht-nav"><button class="t-link" id="ht-skip">Look around first</button><button class="btn primary" id="ht-next">Enter the Rift</button></div></div>`);
   m.classList.add('howto-m'); bindArt(m); m.setAttribute('aria-labelledby', 'ht-t'); setTimeout(() => m.querySelector<HTMLElement>('#ht-next')?.focus(), 40);
   const done = () => { S.flags.howto = true; save(); closeModal(m); };
@@ -2268,6 +2270,9 @@ if (/[?&]howto\b/.test(location.search)) setTimeout(howTo, 900);
 window.setInterval(tick, 250);
 window.setInterval(() => { if ((S.listings ?? []).length && settleSales() && !document.querySelector('.modal, .title, .story-play')) render(); }, 2000);
 initAnswers();
+// v92: the finger's stops, in the order of a new player's first evening (hand91.ts)
+points({ id: 'start', sel: '#rs-start' }, { id: 'chest', sel: '#open' }, { id: 'smelt', sel: '#smelt' }, { id: 'hit', sel: '#hit', max: 1 });
+startHands(holdState().runs === 0 && !S.flags.howto);
 fx.then(m => m.initSky()).catch(() => { /* WebGL unavailable */ });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

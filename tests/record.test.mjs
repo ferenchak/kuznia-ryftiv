@@ -136,3 +136,7 @@ test('drawn pictures: a limit for new ones per address, kept ones free, and the 
   process.env.PICS_DIR = temp(t); let n = 0; const make = async () => Buffer.from(`${n++}`), k = R(4); for (let i = 0; i < NEW_A_MINUTE; i++) assert.ok(await once(`${k}-${i}`, make, 'a')); assert.equal(once(`${k}-x`, make, 'a'), null); assert.equal(String(await once(`${k}-3`, make, 'a')), '3'); assert.ok(await once(`${k}-x`, make, 'b')); assert.equal(n, NEW_A_MINUTE + 1);
   const dir = temp(t), size = () => readdirSync(dir).reduce((s, f) => s + readFileSync(join(dir, f)).length, 0); let s = shelf(dir, 1000); for (let i = 0; i < 9; i++) { s.put(`p${i}`, Buffer.alloc(300, i)); s.get('p0'); assert.ok(size() <= 1000); } s.put('big', Buffer.alloc(1001)); assert.equal(size(), 900); assert.equal(s.get('p0')[0], 0); assert.equal(s.get('p1'), null); s = shelf(dir, 1000); assert.equal(s.size, 900); assert.equal(s.get('p8')[0], 8); s = shelf(dir, 500); assert.equal(size(), 300);
 });
+
+test('v92: the first four who answer a guild are different people, none of them Bor, and never the page\'s choice', async t => {
+  const x = await start(t); for (let i = 0; i < 12; i++) { const p = player(), met = new Set(['bor']); for (let k = 0; k < 4; k++) { const c = await p.post(x, 'call', { nonce: R(16) }), want = c.b.ns.find(n => !met.has(hidOf(c.b.t, n))) ?? c.b.ns[0], r = await p.post(x, 'keep', { call: c.b.id, n: c.b.ns[2] }); assert.equal(r.s, 200); assert.equal(r.b.n, want); met.add(hidOf(c.b.t, r.b.n)); } }
+});

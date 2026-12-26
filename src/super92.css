@@ -1,0 +1,21 @@
+/* v92 (owner circled this button): the superpower is a forged socket, not a sticker. An iron collar with brass lips
+   (art-src/super92), the power painted inside. Charging: the picture is cold and dark, molten light runs round the groove.
+   Ready: the picture is lit, one pulse, then a still gold rim. */
+.hr-super { position: absolute; right: 12px; bottom: calc(16px + var(--safe-b)); width: 112px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; font: 700 14px/1.15 var(--ui); text-shadow: 0 1px 2px #000, 0 0 5px #000; outline: none; }
+.hr-super > span:not(.h91) { max-width: 112px; text-align: center; }
+.hr-super.nolabel > span:not(.h91) { display: none; }
+.s92 { position: relative; display: block; width: 104px; height: 104px; border-radius: 50%; background: radial-gradient(circle, #171b26 40%, #07090e 74%); background-clip: content-box; padding: 4px; box-sizing: border-box; filter: drop-shadow(0 5px 6px #000b); }
+.s92 > * { position: absolute; }
+.s92 .ic { inset: 16px; width: 72px; height: 72px; border-radius: 50%; object-fit: cover; transform: scale(1.06); filter: grayscale(.8) brightness(.7); }
+.s92 svg, .s92 .rim { inset: 0; width: 100%; height: 100%; }
+.s92 .cd { fill: none; stroke: #f08f35; stroke-width: 4.4; stroke-dasharray: 113; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.hr-super.ready .ic { filter: brightness(1.4) contrast(1.05) saturate(1.1); transition: filter .25s; }
+.hr-super.ready .cd { stroke: #ffd98a; }
+.hr-super.ready .s92::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; box-shadow: 0 0 0 2px #ffd27a, 0 0 20px 3px #ff9b3d99; animation: s92-in .5s ease-out 1; }
+@keyframes s92-in { from { transform: scale(1.45); opacity: 0; } to { transform: none; opacity: 1; } }
+.hr-super:active .s92 { scale: .94; }
+.holdrun button.hr-super.hr-super:focus-visible { outline: none; box-shadow: none; }
+.hr-super:focus-visible .s92 { outline: 3px solid #3fe6ff; outline-offset: 4px; }
+.hr-key { top: 76px; }
+@media (max-height: 480px) { .s92 { width: 92px; height: 92px; } .s92 .ic { inset: 14px; width: 64px; height: 64px; } }
+@media (prefers-reduced-motion: reduce) { .hr-super.ready .s92::after { animation: none; } .hr-super.ready .ic { transition: none; } }

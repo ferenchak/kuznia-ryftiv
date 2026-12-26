@@ -50,7 +50,7 @@ export async function askHero(): Promise<{ call: Call; paid: Paid | '' } | null>
   if (by) { if (by === 'gift') S.hchest!--; else if (by === 'bridge') S.keys--; else spendKey(); S.called = (S.called ?? 0) + 1; S.called57 = made() + 1; }
   S.call = { c: { id: a.id, t: a.t, ns: a.ns } }; save(); if (by) track('hero_called', { rarity: a.t, key_type: by, nth: S.called! }); return { call: a, paid: by };
 }
-/** Takes in the one who answered: the first number of the draw. Null: the record did not answer, and the hero waits in the chest. */
+/** Takes in the one who answered: the record says which number of the draw it is (v92: for the first four, somebody new). Null: the record did not answer, and the hero waits in the chest. */
 export async function takeIn(call: Call): Promise<Hero | null> {
   for (let c = call; ;) {
     const p = await choose(c, c.ns[0]);

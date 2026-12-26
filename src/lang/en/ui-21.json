@@ -150,5 +150,14 @@
  "Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.": "main",
  "No power yet. {0} more fire for": "pyre",
  ", {0}, level {1}, away now": "heroes-grid",
- ", {0}, level {1}": "heroes-grid"
+ ", {0}, level {1}": "heroes-grid",
+ "Take it out": "forge35",
+ "Pick for me": "forge35",
+ "No two ores here fuse": "forge35",
+ "Runs and raids bring other kinds home.": "forge35",
+ "After this run a Hero chest is yours.": "main",
+ "Drag to run": "rift",
+ "Stop to strike": "rift",
+ "To the gate": "rift",
+ "Fight in the Rift, open chests and gather your squad.": "title53"
 }

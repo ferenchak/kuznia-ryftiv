@@ -4,6 +4,7 @@ import { cardHTML, chosen, focusOffer, powerPic, spin, warmPicks } from './picks
 import { crispLayer, sharpness } from './crisp';
 import type { Power } from './data';
 import { HERO_K } from './ownmodels';
+import { handHTML } from './hand91';
 import { powerFx, castLook, zoneLook, lookOf, type Put } from './powerfx';
 import { guardFx } from './guardfx';
 import { word } from './wordcache';
@@ -324,9 +325,9 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         <div class="hr-stats"><span class="hr-gold" role="img" aria-label="0 gold banked"><i class="hr-coin" aria-hidden="true"></i><b aria-hidden="true">0</b></span><span class="hr-ore" role="img" aria-label="0 ore"><i class="hr-coin ore" aria-hidden="true"></i><b aria-hidden="true">0</b></span></div>${`<div class="hr-roomw"><ol class="hr-rooms" aria-hidden="true">${stripHtml(0)}</ol><b class="hr-rn">${EN ? '0:00' : `1/${LAST}`}</b><small class="hr-next" aria-live="polite"></small></div>`}
         <div class="hr-boss" hidden>${EN ? '<em class="hr-bc">0:00</em>' : ''}<b></b><div><i></i></div></div></div>
       <div class="hr-bossintro" hidden aria-live="polite" style="animation-duration:2.6s"><small>Guardian of ${o.floorName ? ofThe(o.floorName) : `floor ${o.depth}`}</small><b></b><span class="hr-bossline" style="display:block;max-width:34ch;margin:6px auto 0;font:500 13px/1.35 var(--ui);color:#d9d2c3;text-wrap:balance"></span></div>
-      <button class="hr-super" aria-label="${o.hero.sp.name}"><svg viewBox="0 0 40 40"><circle class="cd" cx="20" cy="20" r="18"/></svg><img class="ic" src="/img/v37/pw-${lookOf(o.hero.hid, o.hero.sp.kind).prop}.webp" alt=""><kbd class="hr-key" aria-hidden="true">Space</kbd><span>${o.hero.sp.name}</span></button>
+      <button class="hr-super" aria-label="${o.hero.sp.name}"><i class="s92"><img class="ic" src="/img/v92/pw/${lookOf(o.hero.hid, o.hero.sp.kind).prop}.webp?v=1" alt=""><svg viewBox="0 0 112 112" aria-hidden="true"><circle class="cd" cx="56" cy="56" r="42.6" pathLength="113"/></svg><img class="rim" src="/img/v92/super-a.webp?v=1" alt=""></i><kbd class="hr-key" aria-hidden="true">Space</kbd><span>${o.hero.sp.name}</span></button>
       <div class="hr-joy" hidden><i></i></div><div class="hr-over" hidden></div>
-      <p class="hr-hint">${o.trial ? (matchMedia('(pointer: coarse)').matches ? `Practice. Tap the round button for ${o.hero.sp.name}. It recharges faster here.` : `Practice. Press Space for ${o.hero.sp.name}. It recharges faster here.`) : o.tutorial ? ('Drag to run. Stand still to attack. Clear the room, then take the gate at the top.') : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p>
+      <p class="hr-hint${o.tutorial ? ' h91-h gone' : ''}">${o.trial ? (matchMedia('(pointer: coarse)').matches ? `Practice. Tap the round button for ${o.hero.sp.name}. It recharges faster here.` : `Practice. Press Space for ${o.hero.sp.name}. It recharges faster here.`) : o.tutorial ? '' : matchMedia('(pointer: coarse)').matches ? 'Drag to move. Tap the round button for your superpower.' : 'Move with WASD or arrows. Space for your superpower.'}</p>
       <p class="hr-rname" hidden aria-live="polite"><b></b><span></span></p></div>${!portrait ? `
       <aside class="hr-side l" aria-label="Powers this run"><h3>${o.hero.name.split(',')[0]}</h3><p class="hs-sp"><b>${o.hero.sp.name}</b>${o.hero.sp.text}</p>${o.hero.legend ? `<h4>Gift</h4><ul class="hs-sk"><li><b>${GIFTS[o.hero.legend].name}</b><small>${GIFTS[o.hero.legend].text}</small></li></ul>` : ''}${o.hero.arts?.length || o.hero.perk ? `<h4>Skills</h4><ul class="hs-sk">${(o.hero.arts ?? []).map(a => `<li><b>${ARTS[a].name}</b><small>${ARTS[a].text}</small></li>`).join('')}${o.hero.perk ? `<li><b>Your weapon</b><small>${o.hero.perk.text}.</small></li>` : ''}</ul>` : ''}<h4>Powers</h4><ul class="hs-pw"><li class="none">Level up to pick one.</li></ul></aside>
       <aside class="hr-side r" aria-label="Floor"><h3>${EN ? 'Survival' : `Floor ${o.depth}`}</h3><p class="hs-dec">${WAVE}s 1 to 10${EN ? '' : ` of ${LAST}`}</p><ol class="hs-floor">${sideHtml(0)}</ol></aside>` : ''}`;
@@ -631,7 +632,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (treasure) plate(SPOT.x, SPOT.y - 165, '#ffc247', 'Treasure cache', 'Someone hid this before the Rift took them.');
       if (room === 1 && TW.own) roomName(TW.name, TW.text); else if (rt && rt !== TW.rooms) roomName(TYPE_NAME[rt], TYPE_TIP[rt]); else if (room === 1 && law) roomName(LAWS[law].name, LAWS[law].text); else if (room === 1 + (law ? 1 : 0) && TW.id && !TW.own) roomName(`Today: ${TW.name}`, TW.text); else rnameEl.hidden = true;
       // The how-to-play line belongs to the first two rooms only.
-      if (room > 2) hint.classList.add('gone');
+      if (room > 2 && !o.tutorial) hint.classList.add('gone');
       if (isBigRoom()) {
         // The guardian's entrance, 1.2 s: the gate slams shut, its name card shows, the camera nudges toward it.
         // With reduced motion only the name card shows. Foes stand still until it is over.
@@ -730,7 +731,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     stage.addEventListener('pointerdown', e => {
       if ((e.target as HTMLElement).closest('button, .hr-over')) return;
       jId = e.pointerId; jx = e.clientX; jy = e.clientY; jdx = jdy = 0;
-      joy.hidden = false; joy.style.left = jx + 'px'; joy.style.top = jy + 'px'; hint.classList.add('gone');
+      joy.hidden = false; joy.style.left = jx + 'px'; joy.style.top = jy + 'px'; if (!o.tutorial) hint.classList.add('gone');
       stage.setPointerCapture(e.pointerId);
     });
     stage.addEventListener('pointermove', e => {
@@ -1097,6 +1098,15 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         if (s.pow === 'mill') PUT('mill', hue, s.x, s.y, 54, 108, Math.atan2(-s.vy, s.vx), 0, -age * 11); else PUT(s.pow, hue, s.x, s.y, s.h ?? 44, s.pow === 'harpoon' ? 130 : 66, yaw, Math.PI / 2, 0); }
     }
     const pfx = powerFx(reduced), hids = '#' + (lookOf(h.hid, h.sp.kind).hue.toString(16).padStart(6, '0'));
+    // v92: the first run is taught by a hand, one thing at a time, and each goes away when it is done: pull, stop, the gate, the superpower
+    let ran = 0, tx = P.x, ty = P.y, lesson = '';
+    function teach() {
+      ran += Math.min(20, Math.hypot(P.x - tx, P.y - ty)); tx = P.x; ty = P.y;
+      const at = introT > 0 || !over.hidden ? '' : room === 1 && ran < 160 ? 'drag' : room === 1 && !kills ? 'stop' : roomOpen && room <= 2 && clearT > 0.8 ? 'up' : room > 1 && !supers && P.spT <= 0 && !roomOpen ? 'tap' : '';
+      if (at === lesson) return; lesson = at; supBtn.querySelector('.h91')?.remove(); if (at === 'tap') supBtn.insertAdjacentHTML('beforeend', handHTML('tap'));
+      const said = at === 'drag' ? 'Drag to run' : at === 'stop' ? 'Stop to strike' : at === 'up' ? 'To the gate' : '';
+      if (said) hint.innerHTML = `${at === 'stop' ? '' : handHTML(at as 'drag' | 'up')}<span>${said}</span>`; hint.classList.toggle('gone', !said);
+    }
     const gfx = guardFx(pfx, () => o.depth, reduced, () => pfx.list.length > 40), in3d = () => !!r3?.hasPow; // v43: a guardian's blows in the hall's light
     let shieldEnds = false;
     function useSuper() {
@@ -1156,7 +1166,6 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         }
       }
       if (tier >= 4) AR.awaken();
-      supBtn.classList.add('used');
     }
     const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
@@ -1653,7 +1662,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       else if (!bossEl.hidden) { bossEl.hidden = true; hud.boss = ''; if (roomW) roomW.hidden = false; }
       const k = Math.max(0, P.spT) / st.cd();
       supRing.style.strokeDashoffset = String(113 * k); { const on = P.spT <= 0; if (on && !supBtn.classList.contains('ready') && t > 1) sfx('tick'); supBtn.classList.toggle('ready', on); }
-      if (t > 6) hint.classList.add('gone');
+      if (o.tutorial) teach(); else if (t > 6) hint.classList.add('gone');
     }
 
     // Canvas pixels per screen pixel, so damage numbers stay 16 px (22 for crits) on the phone where the canvas is scaled down.

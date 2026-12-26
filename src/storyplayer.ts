@@ -47,7 +47,7 @@ export function storyPlayer(el: HTMLElement, parts: StoryPart[], o: Opt) {
     return back.decode().catch(() => { back.src = src.replace('-4k.', '-w.'); return back.decode(); }).catch(() => { /* a missing picture leaves the last one standing */ }).then(() => { if (dead || want !== src || !back.naturalWidth) return; front = 1 - front; const next = pics[front]; next.style.animation = 'none'; void next.offsetWidth; next.style.animation = ''; next.classList.remove('gone'); /* its slow approach starts now; the leaving one keeps its own */ pics[1 - front].classList.add('gone'); });
   };
   const ahead = (id: string, i: number) => { if (i < (parts.find(p => p.id === id)?.text.length ?? 0)) new Image().src = shotOf(id, i); };
-  bClose.setAttribute('aria-label', o.tale ? 'Skip the story' : 'Close');
+  bClose.setAttribute('aria-label', 'Close'); if (o.tale) bClose.hidden = true; // v92: the opening has one way out, the button that says Skip
   const controls = () => {
     bPlay.innerHTML = o.svg(ended && !o.tale ? I.again : playing ? I.pause : I.play, 22); bPlay.setAttribute('aria-label', ended && !o.tale ? 'Play again' : playing ? 'Pause' : 'Play');
     bVoice.innerHTML = o.svg(isMuted() ? I.off : I.on, 20); bVoice.setAttribute('aria-label', isMuted() ? 'Turn the voice on' : 'Turn the voice off'); bVoice.setAttribute('aria-pressed', String(!isMuted()));
