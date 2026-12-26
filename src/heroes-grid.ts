@@ -90,7 +90,7 @@ function gearSide() {
         <p class="gr-pow">Power <b>${h ? G.heroPower(h) : 0}</b></p>${h ? `<button class="gr-who" data-hero="${h.id}">${esc(short(h.name))}</button>` : ''}</div>
       <div class="gr-col">${slot('amulet')}${slot('tool')}</div>
     </div>
-    <div class="gr-foot"><p class="gr-line">${gearPow ? `Gear gives ${h ? esc(short(h.name)) : ''} <b>+${gearPow}</b> power.` : 'Each hero wears their own gear.'}</p>
+    <div class="gr-foot"><p class="gr-line">${gearPow ? `Gear gives ${h ? esc(short(h.name)) : ''} <b>+${gearPow}</b> power.` : ''}</p>
     ${canBetter ? `<button class="btn primary gr-best" id="autoeq">Equip best</button>` : ''}${canMerge ? `<button class="btn teal gr-best" id="mergeall">Merge all spares</button>` : ''}</div>
     <div class="gr-bag">${gridHTML(tiles, 'Your gear', 'No gear yet. Bring ore back from the Rift and forge it.')}</div>
     ${rack}
@@ -170,7 +170,7 @@ function heroCard(h: CHero) {
     <div class="hc16-info"><div class="hc89"><h2>${esc(fullName(h))}</h2><p><b data-pw="${h.id}">${G.heroPower(h)}</b><span>Power</span></p></div>
       <p class="fact53"><b style="--tc:${TIER_COLOR[h.rarity]}">${h.born && h.rarity > h.born.t ? `Risen to ${TIER[h.rarity]}` : TIER[h.rarity]}</b>, ${kinClass(h.hid, c.name.toLowerCase())}, level ${h.lvl ?? 1}${away ? ', away now' : ''}</p>
       <div class="hc-tabs" role="tablist" aria-label="${esc(short(h.name))}">${([['grow', 'Power'], ['skills', 'Skills'], ['story', 'Story']] as const).map(([k, t]) => `<button role="tab" id="hc-t-${k}" data-page="${k}" aria-selected="${page === k}">${t}</button>`).join('')}</div>
-      <div class="hc-page" role="tabpanel" aria-labelledby="hc-t-${page}">${page === 'grow' ? `${levelBox(h)}
+      <div class="hc-page" role="tabpanel" aria-labelledby="hc-t-${page}">${page === 'grow' ? `${levelBox(h, false)}
         ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}
         <div class="hc16-gear">${gear}</div>
         ${flameStrip(h)}${raiseHTML(h)}${postCard(h)}`

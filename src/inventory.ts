@@ -11,7 +11,7 @@ import { GEAR_GUILDS, openSell } from './market';
 import { climb } from './answer69';
 import { showPower } from './levelup69';
 import { gearCheck, upgradeGear, itemPower, PLUS_MAX } from './upgrades';
-import { chips, cx } from './econ';
+import { chips, cx, fmtN } from './econ';
 import { armPerk, perkOf } from './perks';
 import { canWear, reforge } from './arsenal';
 import { track } from './analytics';
@@ -84,9 +84,9 @@ export function inventoryView() {
   const ranks = [...new Set(all.filter(e => (F.kind === 'all' || e.kind === F.kind) && e.rank >= 0).map(e => e.rank))].sort();
   const tiles: Tile[] = shown.map(e => ({ open: `data-inv="${e.key}"`, label: `${e.name}${e.n > 1 ? `, ${e.n}` : ''}${e.rname ? `, ${e.rname}` : ''}${e.key.startsWith('it:') ? `, +${S_power(e.key)} power${G.worn(e.key.slice(3)) ? ', equipped' : G.listed(e.key.slice(3)) ? ', listed' : ''}` : ''}`, art: e.art, name: esc(e.name), tc: e.tc, cls: `inv ${e.kind}`,
     tier: e.rank >= 0 ? RARITY_TIER[e.rank] : undefined,
-    fact: e.fact, mark: `${e.mark ?? ''}${e.n > 1 ? `<span class="gt-n">${e.n > 999 ? Math.floor(e.n / 1000) + 'k' : e.n}</span>` : ''}` }));
+    fact: e.fact, mark: `${e.mark ?? ''}${e.n > 1 ? `<span class="gt-n">${fmtN(e.n)}</span>` : ''}` }));
   return `<div class="f16"><div class="f16-row">${segHTML('ik', [['all', 'All'], ['gear', 'Gear'], ['ore', 'Ore'], ['keys', 'Keys'], ['other', 'Other']], F.kind, 'Kind')}</div>
-    <div class="f16-row fade">${selectHTML('i-sort', [['rarity', 'Rarest'], ['new', 'Newest'], ['name', 'Name']], F.sort, 'Sort')}${chipsHTML('ir', ranks.map(r => [RARITY[r], RARITY[r], RARITY_COLOR[r]] as [string, string, string]), F.tiers, 'Rarity')}</div></div>
+    ${all.length < 24 && !F.tiers.size && F.sort === 'rarity' ? '' /* v93: a small bag needs no sieve */ : `<div class="f16-row fade">${selectHTML('i-sort', [['rarity', 'Rarest'], ['new', 'Newest'], ['name', 'Name']], F.sort, 'Sort')}${chipsHTML('ir', ranks.map(r => [RARITY[r], RARITY[r], RARITY_COLOR[r]] as [string, string, string]), F.tiers, 'Rarity')}</div>`}</div>
     ${gridHTML(tiles, 'Inventory', F.kind === 'all' && !F.tiers.size ? 'Empty. Runs in the Rift bring back ore and chests.' : 'Nothing here with these filters.')}`;
 }
 const S_power = (key: string) => G.S.items.find(i => `it:${i.id}` === key)?.power ?? 0;

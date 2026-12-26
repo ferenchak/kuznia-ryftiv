@@ -413,7 +413,8 @@ const bDef = (id: BId) => BUILDINGS.find(b => b.id === id)!;
 const builders = () => (bl('keep') >= 5 ? 2 : 1);
 const building = (id: BId) => S.builds!.find(b => b.id === id);
 // v16: Rift charges became energy (energy.ts): cap 20 plus the Wardtower, 5 a delve, 1 back every 12 minutes.
-const fmtTime = (ms: number) => { const s = Math.ceil(ms / 1000); return s >= 3600 ? `${Math.floor(Math.ceil(s / 60) / 60)}\u00a0h ${Math.ceil(s / 60) % 60}\u00a0min` : s >= 60 ? `${Math.floor(s / 60)}\u00a0min${s % 60 ? ` ${s % 60}\u00a0s` : ''}` : `${s}\u00a0s`; };
+/** v94: seconds are left out from ten minutes up */
+const fmtTime = (ms: number) => { const s = Math.ceil(ms / 1000); return s > 3540 ? `${Math.floor(Math.ceil(s / 60) / 60)}\u00a0h ${Math.ceil(s / 60) % 60}\u00a0min` : s >= 600 ? `${Math.ceil(s / 60)}\u00a0min` : s >= 60 ? `${Math.floor(s / 60)}\u00a0min${s % 60 ? ` ${s % 60}\u00a0s` : ''}` : `${s}\u00a0s`; };
 // Ore a level needs: n pieces of the building's element at that rarity or better.
 function oreHave(el: El, r: Rarity) { let n = 0; for (let x = r; x <= 3; x++) n += S.mats[`${el}:${x}`] ?? 0; return n; }
 function takeOre(el: El, r: Rarity, n: number) { for (let x = r; x <= 3 && n > 0; x++) { const k = `${el}:${x}`, t = Math.min(n, S.mats[k] ?? 0); S.mats[k] = (S.mats[k] ?? 0) - t; if (!S.mats[k]) delete S.mats[k]; n -= t; } }
@@ -635,12 +636,13 @@ function buildingSheet(id: BId) {
   const main = ready ? '<button class="btn primary big" id="b-collect">Finish the upgrade</button>'
     : b ? `<div class="bs-run"><span class="bs-bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, 100 * (1 - (b.ends - Date.now()) / Math.max(1, b.starts ? b.ends - b.starts : bTime(id, next)))))}%"></i></span><span class="bs-left">${fmtTime(b.ends - Date.now())} left</span></div>
       <button class="btn ${glassBalance() >= fin ? 'teal' : ''} big" id="b-now" aria-label="Finish now for ${fin} Minisol${glassBalance() < fin ? '. Not enough Minisol, get more' : ''}">Finish now${chips({ glass: fin }, { glass: glassBalance() })}</button>${logs === undefined ? '' : `<button class="btn big stoke55" id="b-stoke" ${logs && stokesLeft() ? '' : 'disabled'}><img src="/img/v52/flame.webp?v=1" alt="" width="18" height="28">${!stokesLeft() ? 'No more stoking today' : logs ? 'Stoke, 30 min faster' : 'Not enough ore to stoke'}</button>${logs && stokesLeft() ? `<p class="ec-fine">Burns ${oreWords(logs)}.</p><p class="ec-fine">${stokesLeft() === 1 ? 'You can stoke 1 more time today.' : `You can stoke ${stokesLeft()} more times today.`}</p>` : ''}`}`
-    : offer ? `<p class="bs-max">Feed the ember, and every hero gains 1 power for good.</p><ul class="em55">${([['gold', offer.gold, S.gold, 'Gold'], ['dust', offer.dust, S.dust ?? 0, 'Rift Dust'], ['ore', offer.ore, oreWorth(), 'Ore worth']] as [string, number, number, string][]).map(([k, n, h, w]) => `<li class="${h < n ? 'short' : ''}">${resIcon(k, 30)}<b>${n.toLocaleString('en')}</b><small>${w}</small></li>`).join('')}</ul><p class="ec-fine">Your ore is worth ${oreWorth().toLocaleString('en')}: Common 1, Rare 4, Mythic 16.</p><button class="btn ${canOffer ? 'primary' : ''} big" id="b-ember" ${canOffer ? '' : 'disabled'}>Feed the ember</button>`
+    : offer ? `<p class="bs-max">Feed the ember, and every hero gains 1 power for good.</p><ul class="em55">${([['gold', offer.gold, S.gold, 'Gold'], ['dust', offer.dust, S.dust ?? 0, 'Rift Dust'], ['ore', offer.ore, oreWorth(), 'Ore worth']] as [string, number, number, string][]).map(([k, n, h, w]) => `<li class="${h < n ? 'short' : ''}">${resIcon(k, 30)}<b>${n.toLocaleString('en')}</b><small>${w}</small></li>`).join('')}</ul><p class="ec-fine">Your ore is worth ${oreWorth().toLocaleString('en')}: Common 1, Rare 4, Mythic 16.</p><button class="btn ${canOffer ? 'primary' : ''} big" id="b-ember" ${canOffer ? '' : `disabled data-why="${S.gold < offer.gold ? `You need ${(offer.gold - S.gold).toLocaleString('en')} more gold.` : (S.dust ?? 0) < offer.dust ? `You need ${offer.dust - (S.dust ?? 0)} more dust.` : 'More ore is needed.'}"`}>Feed the ember</button>`
     : max ? '<p class="bs-max">Highest level</p>'
     : toKeep ? `<p class="bs-max">${shut ? `Opens at Keep level ${d.opens}` : `Level ${next} needs Keep level ${next}`}. Yours is ${bl('keep')}.</p><button class="btn primary big" id="b-keep">Go to the Keep</button>`
     : mix ? meltBtn(mix)
     : wells ? `<button class="btn primary big" id="b-tap"><i class="dust"></i>Collect ${tapsStored()} dust</button>`
-    : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>${lack ? `<button class="btn teal" id="b-run">Start a run for it</button>` : ''}`;
+    : lack ? `<button class="btn primary big" id="b-run">Start a run for it<small>${short}</small></button>` // v94: what is missing is brought by a run, so the run is the orange button
+    : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>`;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
     <div class="bs-stage${l ? '' : ' plan'}"><img src="${bPic(id)}" alt="" decoding="async">
       ${id === 'keep' && !max && stageOf(next) > stageOf(l) ? `<figure class="bs-then"><img src="/img/v45/thumb-keep${stageOf(next)}.webp?v=2" alt=""><figcaption>Level ${next}</figcaption></figure>` : ''}</div>
@@ -651,7 +653,7 @@ function buildingSheet(id: BId) {
     ${st ? `<div class="bs-store"><span>Stored <b>${st.ore}</b> ore, <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}
     ${postRow(id)}
     ${costRow}${mix ? meltHTML(mix) : ''}
-    <div class="bs-act">${main}${goLabel && l ? `<button class="ec-link" id="b-go">${goLabel}</button>` : ''}</div>
+    <div class="bs-act">${main}${goLabel && l && !(lack && d.go === 'hold') ? `<button class="ec-link" id="b-go">${goLabel}</button>` : ''}</div>
     ${!shut && placeOpen(id) && town3d && use3d() && !town3d.fixed?.(id) ? `<button class="ec-link bs-move" id="b-move">${svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', 16)}Move ${d.name}</button>` : ''}</div>`);
   const close = () => closeModal(m);
   m.querySelector('[data-post]')?.addEventListener('click', () => { sfx('tap'); close(); setTimeout(() => openPost(id, () => buildingSheet(id)), 260); });
@@ -1723,6 +1725,27 @@ const EXCH_CAP = 1.1;
 const exchBudget = () => 200 + 100 * level();
 const exchLeft = () => exchBudget() - (S.exch && sameDay(S.exch, 'day') ? S.exch.spent : 0);
 function saleDelay(price: number, value: number) { const k = price / value; return k > EXCH_CAP ? 0 : Math.max(1, 20_000 * k ** 3 * (0.7 + rnd() * 0.6)); }
+/** The Exchange takes one piece: the gold without the fee, today's budget, the line in the trades. */
+function exchange(ref: string, price: number, sig?: string) {
+  const net = Math.floor(price * (1 - MARKET_FEE));
+  track('exchange_sale', { kind: 'item', gold: price });
+  S.exch ??= { day: '', spent: 0 }; if (newDay(S.exch, 'day')) S.exch.spent = 0;
+  S.exch.spent += price; S.items = S.items.filter(i => i.id !== ref); takeOff(ref); S.gold += net;
+  (S.trades ??= []).unshift({ at: Date.now(), text: `Sold for ${price} gold (you got ${net} after the 5% fee).`, sig });
+  return net;
+}
+/** What the Exchange would give for these pieces today: fair worth, and whether its budget still holds it (the first sale of a day always goes through). */
+function exchQuote(refs: string[]) {
+  const l = refs.map(r => S.items.find(i => i.id === r)).filter((i): i is Item => !!i && !listed(i.id) && !wearerOf(i.id)), sum = l.reduce((a, i) => a + itemValue(i), 0), fresh = !(S.exch && sameDay(S.exch, 'day') && S.exch.spent > 0);
+  return { net: l.reduce((a, i) => a + Math.floor(itemValue(i) * (1 - MARKET_FEE)), 0), ok: l.length > 0 && (sum <= exchLeft() || (l.length === 1 && fresh)), n: l.length };
+}
+/** v94: sells several pieces at once, at fair worth. */
+function exchSell(refs: string[]) {
+  const q = exchQuote(refs); if (!q.ok) return 0;
+  const l = refs.map(r => S.items.find(i => i.id === r)).filter((i): i is Item => !!i && !listed(i.id) && !wearerOf(i.id)); let got = 0;
+  for (const i of l) got += exchange(i.id, itemValue(i));
+  save(); return got;
+}
 function settleSales() {
   let sold = 0;
   for (const l of S.listings ?? []) {
@@ -1731,13 +1754,7 @@ function settleSales() {
     if (!value || l.price > EXCH_CAP * value) { l.sellAt = 0; continue; } // listed under older, looser rules
     // Over today's budget: wait for tomorrow. The first sale of a day always goes through, so a Legendary can still sell.
     if (l.price > exchLeft() && S.exch && sameDay(S.exch, 'day') && S.exch.spent > 0) continue;
-    track('exchange_sale', { kind: l.kind, gold: l.price });
-    S.exch ??= { day: '', spent: 0 }; if (newDay(S.exch, 'day')) S.exch.spent = 0;
-    S.exch.spent += l.price; l.sellAt = -1;
-    const net = Math.floor(l.price * (1 - MARKET_FEE));
-    S.items = S.items.filter(i => i.id !== l.ref); takeOff(l.ref);
-    S.gold += net; sold++;
-    (S.trades ??= []).unshift({ at: Date.now(), text: `Sold for ${l.price} gold (you got ${net} after the 5% fee).`, sig: l.sig });
+    l.sellAt = -1; sold++; const net = exchange(l.ref, l.price, l.sig);
     toast(`Sold on the market: +${net} gold`, 'epic');
   }
   if (sold) { S.listings = (S.listings ?? []).filter(l => l.sellAt !== -1); save(); }
@@ -2232,7 +2249,7 @@ function bindV16() {
 }
 Object.assign(G, {
   S, save, render, toast, ART, img, svg, ICON, modal, closeModal, bindArt, heroCut, heroPower, top3, onExped, listed, worn,
-  offers: hires, heroValue, itemValue, exchLeft, exchBudget, saleDelay, uidGen, go: (t: string) => go(t as Tab), heroModel, stage3d, gearPicker, kit: h => kit(h ? S.heroes.find(x => x.id === h.id) : undefined), autoEquip, riftHero: leadHero, gearHero, wearerOf, equip: (h, i) => equip(h as Hero, i as Item), takeOff, growOf, bestFor: (h, s) => bestFor(h as Hero, s), foundArm: i => foundArm(i as Item), lvlCap, lvlCost,
+  offers: hires, heroValue, itemValue, exchLeft, exchBudget, saleDelay, exchQuote, exchSell, uidGen, go: (t: string) => go(t as Tab), heroModel, stage3d, gearPicker, kit: h => kit(h ? S.heroes.find(x => x.id === h.id) : undefined), autoEquip, riftHero: leadHero, gearHero, wearerOf, equip: (h, i) => equip(h as Hero, i as Item), takeOff, growOf, bestFor: (h, s) => bestFor(h as Hero, s), foundArm: i => foundArm(i as Item), lvlCap, lvlCost,
   level, guildName, bl, found, squadPower, buildingSheet, oddsTable, seeded, dayKey,
   season73: at => openSeason(at),
   tryPower: (id: string) => void trialRun(id),
@@ -2273,7 +2290,7 @@ window.setInterval(tick, 250);
 window.setInterval(() => { if ((S.listings ?? []).length && settleSales() && !document.querySelector('.modal, .title, .story-play')) render(); }, 2000);
 initAnswers();
 // v92: the finger's stops, in the order of a new player's first evening (hand91.ts)
-points({ id: 'start', sel: '#rs-start' }, { id: 'chest', sel: '#open' }, { id: 'smelt', sel: '#smelt' }, { id: 'hit', sel: '#hit', max: 1 });
+points({ id: 'start', sel: '#rs-start' }, { id: 'chest', sel: '#open' }, { id: 'smelt', sel: '#smelt' }, { id: 'hit', sel: '#hit', max: 1 }, { id: 'level', sel: '[data-lv69].primary' }, { id: 'fight', sel: '#ar-go' }, { id: 'power', sel: '.b5-team .ready', in: '.b5' }, { id: 'raid', sel: '.r57-go .btn.primary' });
 startHands(holdState().runs === 0 && !S.flags.howto);
 fx.then(m => m.initSky()).catch(() => { /* WebGL unavailable */ });
 

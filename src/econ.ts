@@ -1,7 +1,7 @@
 // v16 economy and meta: shared state types, the bridge to main.ts and small render helpers.
 // energy.ts, premium.ts, upgrades.ts, gifts.ts and raids.ts read the game state through cx(), which main.ts sets once.
 import './v16econ.css';
-import { BUILDINGS, type BId, type El, type Rarity } from './data';
+import { B_MAX, BUILDINGS, type BId, type El, type Rarity } from './data';
 
 export interface Energy { n: number; at: number }
 export interface QRaid { id: string; rift: string; heroes: string[]; power: number; starts: number; ends: number; /** v55 (econ55.ts): the share it pays, by how many went that day */ pay?: number; /** v57: a party's fight with the guardian */ fight?: { started?: boolean; win?: boolean }; /** v46: its return has been said */ told?: boolean; /** v53 (road.ts): what it met, until it is decided; then what that brought */ ev?: string; got?: { ore: number; rare: number; gold: number; scroll?: boolean } }
@@ -101,6 +101,7 @@ export function effectLine(id: BId, l: number, next: number | null) {
   const [a, unit] = f(l);
   if (next === null) return `<b>${a}</b> ${unit}`;
   const [b, unit2] = f(next);
+  if (l && a === b && unit === unit2) { let k = next; while (k < B_MAX && f(k)[0] === a) k++; return `<b>${a}</b> ${unit}${f(k)[0] === a ? '' : `<span class="ec-later"><b class="ec-next">${f(k)[0]}</b> from level ${k}</span>`}`; } // v94: a level that changes nothing by itself says when the next change comes
   return l ? `<b>${a}</b> <span class="ec-arrow" aria-label="to">→</span> <b class="ec-next">${b}</b> ${unit2}` : `<b class="ec-next">${b}</b> ${unit2}`;
 }
 /** One line for what a building is for. */
