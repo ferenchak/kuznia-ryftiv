@@ -1491,7 +1491,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   // Legacy scoring for a rift build without banked gold: a cleared floor counts like 5:00 held, each of the 50 rooms like 6 s.
   const sec = delve ? (r.floorCleared ? 300 : r.rooms * 300 / floorRooms(false)) : r.seconds;
   const died = delve && !r.floorCleared && !r.left, lost = r.lostRoom ?? (died ? r.rooms + 1 : undefined);
-  let seasonLine = '', gold = 0, dust = 0, light = 0, chest = false, opened = 0, refund = false, landGot = 0, relicsGot: import('./relics').Relic[] = [];
+  let seasonLine = '', gold = 0, dust = 0, /** what key shards nobody had room for became */ keyDust = 0, light = 0, chest = false, opened = 0, refund = false, landGot = 0, relicsGot: import('./relics').Relic[] = [];
   const ore: [El, Rarity][] = [], msGot: Ms[] = []; let farGot: FarWon | null = null, seal: ReturnType<typeof winSeal> = null, heard = false, seat: ReturnType<typeof musterRun> = null;
   if (!practice) {
     hs.runs++; if (!tutorial && r.rooms > 0) countRun(h);
@@ -1519,7 +1519,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
       if (ld.bits >= landNeed(ld.pieces)) { ld.bits -= landNeed(ld.pieces); ld.pieces++; landGot = 2; track('land_grown', { pieces: ld.pieces }); }
     }
     S.gold += gold; S.dust = (S.dust ?? 0) + dust; r.hearts = Math.max(0, Math.min(r.hearts, 2 - hs.hearts)); r.gkeys = Math.max(0, Math.min(r.gkeys, 1 - hs.keys));
-    S.hearts += r.hearts; hs.hearts += r.hearts; hs.keys += r.gkeys; if (r.gkeys) r.gkeys = giveShards(r.gkeys).shards;
+    S.hearts += r.hearts; hs.hearts += r.hearts; hs.keys += r.gkeys; if (r.gkeys) { const g = giveShards(r.gkeys); r.gkeys = g.shards; keyDust = g.dust; }
     addXp(10 + (delve ? (tutorial ? 5 : deep ? 2 : 4) * reached : 10 * held));
     // The next depth opens on a floor clear (or 4:00 held), or after three delves that reach room 40 (REACH_OPEN).
     if (!side && depth === hs.depth) {
@@ -1577,20 +1577,22 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     // Only what was actually won shows: no "+0" tiles, on a clear or a fall.
     if (heard) tile('', '<img class="mimg" src="/img/v44/chest-hero-s.webp?v=1" alt=""><small>Hero chest</small><em>Yours, no key</em>', '#ffc247', 'A Hero chest, yours without a key');
     if (seal) tile('gkey', `<img class="mimg" src="/img/v55/laurel.webp?v=1" alt=""><small>+${seal.laurels} Laurels</small><em>+${seal.inf} influence</em>`, '#ffc247', `A seal of the season: ${seal.laurels} Laurels and ${seal.inf} influence`);
-    if (farGot) { const f = farGot, what = [f.dust && `+${f.dust} dust`, f.glass && `+${f.glass} Minisol`].filter(Boolean).join(', '); tile('gkey', `<img class="mimg" src="/img/v55/laurel.webp?v=1" alt=""><small>+${f.laurels} Laurels</small><em>${what}</em>`, '#ffc247', `A mark of the far side: ${f.laurels} Laurels, ${what}`); }
+    if (farGot) { const f = farGot, what = f.glass ? `+${f.glass} Minisol` : ''; tile('gkey', `<img class="mimg" src="/img/v55/laurel.webp?v=1" alt=""><small>+${f.laurels} Laurels</small>${what ? `<em>${what}</em>` : ''}`, '#ffc247', `A mark of the far side: ${f.laurels} Laurels${what ? `, ${what}` : ''}`); }
     if (farGot?.star) tile('', `<img class="mimg" src="/img/v44/chest-gear-s.webp?v=1" alt=""><small>Gear chest</small><em>All ten marks</em>`, '#ffc247', 'A Gear chest for all ten marks of the star');
     if (light > 0) tile('light', `<img class="mimg" src="/img/v50/${seasonStar().id}-star.webp?v=1" alt=""><small>+${light} light</small><em>${seasonStar().name}</em>`, '#ffc247', `${light} light for your guild over ${seasonStar().name}`);
-    if (gold > 0) tile('gold', `<i class="coin big"></i><small>+${gold} gold</small>`);
-    if (dust > 0) tile('tdust', `<i class="dust big"></i><small>+${dust} dust</small>`);
+    // v88: gold and dust stand here once each, whatever they came from: the run, the rooms' chests, the far side, the Muster, the prizes of Survival
+    const allGold = gold + msGot.reduce((a, m) => a + m.gold, 0), allDust = dust + msGot.reduce((a, m) => a + m.dust, 0) + (farGot ? farGot.dust + farGot.shardDust : 0) + (seat && !seat.got ? SHARD_DUST : 0) + keyDust + waves.won.reduce((a, p) => a + (p.dust ?? 0), 0);
+    if (allGold > 0) tile('gold', `<i class="coin big"></i><small>+${allGold} gold</small>`);
+    if (allDust > 0) tile('tdust', `<i class="dust big"></i><small>+${allDust} dust</small>`);
     for (const [el, rs] of byEl) { rs.sort((a, b) => b - a); const best = rs[0];
       const said = RARITY.map((n, i) => { const c = rs.filter(x => x === i).length; return c ? `${c} ${n}` : ''; }).filter(Boolean).join(', ');
       tile(`r${best} ore`, `${matImg(el)}<small>${ELEMENTS[el].name}${rs.length > 1 ? ` ×${rs.length}` : ''}</small><span class="pips" aria-hidden="true">${rs.map(x => `<i style="--pc:${RARITY_COLOR[x]}"></i>`).join('')}</span>`, RARITY_COLOR[best], `${ELEMENTS[el].name} ore: ${said}`); }
-    for (const m of msGot) if (m.gold > 0 || m.dust > 0 || m.ore || m.glass) tile(`msc ${m.ore ? 'r1' : ''}`, `${m.ore ? matImg(m.ore) : img('chest-sm', 'mimg', '')}<small>${m.ore ? `Room ${m.at}: ${m.oreN === 2 ? '2 ' : ''}Rare ${ELEMENTS[m.ore].name.toLowerCase()}` : `Room ${m.at}: ${[m.gold && `+${m.gold} gold`, m.dust && `+${m.dust} dust`, m.glass && `+${m.glass} Minisol`].filter(Boolean).join(', ')}`}</small>`, m.ore ? RARITY_COLOR[1] : '#ffc247');
+    for (const m of msGot) if (m.ore || m.glass) tile(`msc ${m.ore ? 'r1' : ''}`, `${m.ore ? matImg(m.ore) : img('chest-sm', 'mimg', '')}<small>${m.ore ? `Room ${m.at}: ${m.oreN === 2 ? '2 ' : ''}Rare ${ELEMENTS[m.ore].name.toLowerCase()}` : `Room ${m.at}: +${m.glass} Minisol`}</small>`, m.ore ? RARITY_COLOR[1] : '#ffc247');
     if (r.hearts) tile('', `${img('heart-sm', 'mimg')}<small>Rift Heart</small>`);
-    if (seat) tile('gkey', `<img class="mimg" src="${SHARD_PIC}" alt=""><small>${seat.got ? 'Key shard' : `${SHARD_DUST} dust`}</small><em>Muster, ${seat.n} of 5</em>`, '#ffc247', `A seat at the Muster, ${seat.n} of 5 filled${seat.got ? ': a key shard' : ''}`);
+    if (seat) tile('gkey', `<img class="mimg" src="${SHARD_PIC}" alt=""><small>${seat.got ? 'Key shard' : 'Muster'}</small><em>${seat.got ? 'Muster, ' : ''}${seat.n} of 5</em>`, '#ffc247', `A seat at the Muster, ${seat.n} of 5 filled${seat.got ? ': a key shard' : ''}`);
     if (r.gkeys) tile('gkey', `<img class="mimg" src="${SHARD_PIC}" alt=""><small>Key shard</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Supply chest</small>`);
-    for (const p of waves.won) tile('', `<img class="mimg" src="${p.pic}" alt=""><small>${p.name}</small><em>${p.at}:00 held</em>`, '#ffc247');
+    for (const p of waves.won) if (!p.gone) tile('', `<img class="mimg" src="${p.pic}" alt=""><small>${p.name}</small><em>${p.at}:00 held</em>`, '#ffc247');
     if (landGot) tile('land', `<img class="mimg" src="/img/v20/town/crystals.webp?v=1" alt=""><small>${landGot === 2 ? 'New plot' : 'Driftstone'}</small><em>${landGot === 2 ? 'Room for a Rift Tap' : `${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`}</em>`, '#3fe6ff', landGot === 2 ? 'A row of land: the shard grows' : `Driftstone, ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`);
     for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${x.fresh ? 'New ' : ''}${TIER[x.r]} relic</em>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
   }
@@ -1601,7 +1603,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     practice ? `Practice run, no rewards. Energy comes back 1 every ${Math.round(regenMs() / 60_000)} minutes.` : '',
     refund ? 'Your energy is back. One early fall a day is free.' : '',
     tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',
-    farGot?.star ? (farGot.shards === 2 ? 'Ten marks under one star: a Gear chest and 2 key shards.' : farGot.shards ? `Ten marks under one star: a Gear chest, a key shard and ${farGot.shardDust} dust, because your keys are full now.` : `Ten marks under one star: a Gear chest and ${farGot.shardDust} dust, because your keys are full.`) : '', farGot?.all ? 'Sixty marks. The Rift is out of both sides of thirty worlds. A Hero chest is yours.' : '',
+    farGot?.star ? (farGot.shards === 2 ? 'Ten marks under one star: a Gear chest and 2 key shards.' : farGot.shards ? 'Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.' : 'Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.') : '', farGot?.all ? 'Sixty marks. The Rift is out of both sides of thirty worlds. A Hero chest is yours.' : '',
     seal?.gift ? `Your seals have also won: ${seal.gift}.` : '',
     !practice && delve && !side && r.floorCleared && depth === HEART_WORLD ? 'The Heartmother falls. There is one more chapter to read, and stars beyond this one.' : '',
     !practice && !farWas && farOpen() ? 'The Rift grew back on the far side of the worlds. The way there is on the Rift screen.' : '',

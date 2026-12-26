@@ -143,5 +143,10 @@
  "Room {0} of {1}": "Sala {0} z {1}",
  "One hero of the squad will leave": "Jeden bohater opuści drużynę",
  "One more kind lies in the Rift.": "Jeszcze jeden rodzaj leży w Otchłani.",
- "{0} more kinds lie in the Rift.": "W Otchłani jest jeszcze {0} rodzajów."
+ "{0} more kinds lie in the Rift.": "W Otchłani jest jeszcze {0} rodzajów.",
+ "A mark of the far side: {0} Laurels": "Znak drugiej strony: {0} {0|wawrzyn|wawrzyny|wawrzynów}",
+ "Room {0}: +{1} Minisol": "Sala {0}: +{1} Minisol",
+ "Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.": "Dziesięć znaków pod jedną gwiazdą: skrzynia z ekwipunkiem i odłamek klucza. Masz już komplet kluczy, więc reszta zmieniła się w pył.",
+ "Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.": "Dziesięć znaków pod jedną gwiazdą: skrzynia z ekwipunkiem. Masz komplet kluczy, więc odłamki zmieniły się w pył.",
+ "No power yet. {0} more fire for": "Jeszcze bez mocy. Brakuje {0} ognia do"
 }

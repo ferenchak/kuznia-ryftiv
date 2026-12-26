@@ -143,5 +143,10 @@
  "Room {0} of {1}": "rift",
  "One hero of the squad will leave": "vaulthall",
  "One more kind lies in the Rift.": "forge35",
- "{0} more kinds lie in the Rift.": "forge35"
+ "{0} more kinds lie in the Rift.": "forge35",
+ "A mark of the far side: {0} Laurels": "main",
+ "Room {0}: +{1} Minisol": "main",
+ "Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.": "main",
+ "Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.": "main",
+ "No power yet. {0} more fire for": "pyre"
 }

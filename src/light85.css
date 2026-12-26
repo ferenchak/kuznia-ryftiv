@@ -3,7 +3,7 @@
 .py, .r53 { --sheet: #222c42; --edge: #44526f; --deep: #161d2d; background: var(--deep); }
 .modal.m-r53.m-r53 { background: #161d2d !important; }
 .py-pic > picture > img { filter: brightness(1.32) saturate(.92); }
-.py.py.py .py-room.py-room::after { background: linear-gradient(#161d2d, #161d2dd9 7%, #161d2d00 17%, #161d2d00 54%, #161d2d 76%); }
+.py.py.py .py-room.py-room::after { background: linear-gradient(#161d2d, #161d2df0 8%, #161d2d00 19%, #161d2d00 54%, #161d2d 76%); }
 .py .py-panel { background: var(--sheet); border-top: 1px solid var(--edge); border-radius: 20px 20px 0 0; padding-top: 16px; }
 .py .py-row button { background: #303c56; } .py .py-row button > span:first-child { background: #46546f; } .py .py-row button[aria-pressed="true"] { background: #5b3417; }
 .py .py-act .btn:disabled { background: #303c56; color: #dcd8cf; }
@@ -15,7 +15,7 @@
 .r53 .r53-panel h2 { text-shadow: none; } .r53 .r53-act { margin-top: 8px; } .r53 .r53-act .ghost { background: #303c56; }
 @media (min-aspect-ratio: 1/1) {
   .py .py-panel { border: 1px solid var(--edge); border-radius: 18px; padding: 20px; }
-  .py.py.py .py-room.py-room::after { background: linear-gradient(90deg, #161d2d00 52%, #161d2dcc 80%, #161d2d 90%), linear-gradient(#161d2da6, #161d2d00 18%); }
+  .py.py.py .py-room.py-room::after { background: linear-gradient(90deg, #161d2d00 52%, #161d2dcc 80%, #161d2d 90%), linear-gradient(#161d2df0, #161d2de0 9%, #161d2d00 22%); }
   .r53 .r53-panel { left: 50%; right: auto; translate: -50% 0; width: min(760px, 100%); border: 1px solid var(--edge); border-bottom: 0; }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 560px) {
@@ -45,3 +45,12 @@ html body .v-clan:has([data-less]) .pw-switch { display: none; } html body .v-cl
 @media (max-height: 500px) and (min-width: 700px) { html body .fg-left { top: 0; } html body .fg-scene { height: calc(100dvh - 300px); min-height: 80px; } html body .fg h1 { font-size: 26px; } html body .fg-bar { flex-wrap: wrap; gap: 8px; } html body .fg-socks { grid-template-columns: repeat(4, 40px); gap: 4px; } html body .fg-sock { width: 40px; height: 40px; } html body .fg-heart { padding: 0 6px; } html body .fg-heart span { font-size: 0; } html body .fg-heart b { font-size: 14px; } html body .fg-bar #smelt { flex: 1 0 100%; min-height: 46px; } }
 /* v87: a price never leaves its button; where the word and the price do not fit side by side, the price goes under the word */
 html body .gt.mk .gt-foot .b16.g17-buy { flex-wrap: wrap; row-gap: 0; padding: 3px 6px; line-height: 1.25; }
+/* v88: the title stands on its own shade, not on the burning bowls */
+.py .py-top { background: linear-gradient(#161d2df2, #161d2dd9 60%, #161d2d00); padding-bottom: 26px; }
+/* v88: however much a run brings, its main button is in sight; the loot scrolls behind it */
+@media (orientation: portrait), (min-height: 501px) {
+  .holdres:has(#hr-home) .bs-act { display: contents; }
+  .holdres:has(#hr-home) .bs-act > * { width: 100%; margin: 10px 0 0; }
+  .holdres:has(#hr-home) .bs-act > :is(.btn.primary.big, .hr-two:has(.primary)):first-child { position: sticky; bottom: -10px; z-index: 3; }
+  .holdres:has(#hr-home) .bs-act > .btn.primary.big:first-child { box-shadow: 0 0 0 1.5px #0b0d14, 0 4px 0 #a8480f, 0 -4px 16px 12px #27334b; }
+}

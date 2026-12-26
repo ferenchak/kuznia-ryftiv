@@ -6,8 +6,8 @@
 .py-track > s { position: absolute; bottom: 1px; width: 19px; height: 30px; translate: -50% 0; background: url(/img/v52/flame.webp?v=1) center bottom / contain no-repeat; filter: grayscale(1) brightness(.55); }
 .py-track > s.on { filter: none; } .py-track > s.soon { filter: drop-shadow(0 0 7px #ffc247); }
 .py .py-six { color: #fff3d8; font-size: 16px; } .py-six b { font: 700 20px/1.2 var(--display); margin-right: 4px; } .py-six + .py-h h3 { font-size: 20px; }
-/* two lines are kept for what changes, so the row of heroes stays where the finger is */
-.py .py-goal { min-height: 2.8em; } .py .py-goal b { margin-right: 0; }
+/* three lines are kept for what changes, so the row of heroes stays where the finger is */
+.py .py-goal { min-height: 4.1em; } .py .py-goal b { margin-right: 0; }
 .py-row button { position: relative; } .py-row button small.up { color: #8fe3b0; } .py-row button small.f { display: inline-flex; align-items: center; gap: 3px; color: #ffcf7a; }
 .py-f { width: 10px; height: 15px; background: url(/img/v52/flame.webp?v=1) center / contain no-repeat; }
 .py-new { position: absolute; inset: auto 0 0; padding: 1px 2px; text-align: center; font-style: normal; background: #3fe6ff; color: #06202a; font: 700 13px/1.2 var(--ui); }
@@ -21,3 +21,8 @@
 @media (min-aspect-ratio: 1/1) and (min-height: 501px) { .py .py-row button { padding-inline: 4px; width: calc((100% - 32px) / 5); } }
 /* a phone on its side has room for the name of the flame and the power only */
 @media (min-aspect-ratio: 1/1) and (max-height: 500px) { .py .py-goal.py-goal { display: block; min-height: 0; line-height: 1.25; } .py .py-goal:has(b) { font-size: 0; } .py .py-goal b, .py .py-goal span { font-size: 14px; margin-right: 6px; } .py .py-panel { gap: 4px; } .py-track { margin-top: 20px; } }
+/* v88: under the next flame's power, what else it does */
+.py .py-goal em { display: block; font-style: normal; font-weight: 400; font-size: 14px; line-height: 1.3; color: #e2ddd2; text-wrap: balance; }
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) { .py-six ~ .py-goal em { display: none; } }
+/* its line is kept empty too, so picking somebody does not push the row up */
+.py .py-ash { min-height: 1.35em; }

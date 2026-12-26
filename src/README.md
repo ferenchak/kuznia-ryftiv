@@ -306,3 +306,11 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - The clan, guild and district have paintings of their own for a wide screen: `public/img/v84/*-w.webp` (2048) and `*-ws.webp` (1280), made in Canva, nine yards each. `YARDS[page].wide` in `places84.ts` says where the yards are; the media query stands twice, as `WIDE` there and in `places84.css`.
 - A hire price wraps under its word instead of leaving the button (`light85.css`).
 - Styles whose classes appear nowhere in the source were removed. Look at a class name built from pieces (`k${n}`) before you call it dead.
+
+## v88: a cleaner fight
+- 5 on 5 (`arena59.ts/css`): damage numbers stand on top of the health bar (`--f5` times the figure's size), never on a face; the second one goes towards the middle. Rows start higher on the sand, so the fighters are about 8% taller on a phone.
+- Run result (`main.ts`): gold and dust have one tile each, the sum of the run, the rooms' chests, the far side and a Muster seat. Other tiles name only what is not gold or dust.
+- The Pyre (`pyre.ts`): under the next flame's power stands what else it does (`FLAME[i].text`); the lines keep their height, so the row of heroes does not move when one is picked.
+- The main button of a run's result stays in sight at the bottom while the loot scrolls (`light85.css`).
+- Survival prizes and key shards nobody had room for are counted in the dust tile when they were paid in dust (`endless.ts held()`: `dust`, `gone`).
+
