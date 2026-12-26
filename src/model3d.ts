@@ -13,6 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { OWN } from './ownmodels';
 import { dressHero, hidFromUrl, lookOf } from './herolook';
 import { armFromUrl, lookFromUrl, armHero, classFromUrl, tierFromUrl, weaponFromUrl, RING_COL, type Armed } from './weapons3d';
 
@@ -40,7 +41,9 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<THREE.Group>>();
 
 /** The file behind a model url: a hero's tier (`t=`, v17) only changes how it is dressed, so all tiers share one load. */
-const fileOf = (url: string) => url.replace(/([?&])t=\d+&?/, '$1').replace(/([?&])hue=\d+&?/, '$1').replace(/([?&])w=[a-z]+&?/, '$1').replace(/([?&])h=[a-z]+&?/, '$1').replace(/[?&]$/, '');
+/** Waits for a hero's own weapon, but not for long: without it the hero still stands there. */
+export const soon = (p?: Promise<unknown>) => Promise.race([p, new Promise(r => setTimeout(r, 2500))]);
+const fileOf = (url: string) => url.replace(/([?&])t=\d+&?/, '$1').replace(/([?&])hue=\d+&?/, '$1').replace(/([?&])w=[a-z]+&?/, '$1').replace(/([?&])h=[a-z]+&?/, '$1').replace(/([?&])wt=\d+&?/, '$1').replace(/([?&])wl=\d+&?/, '$1').replace(/[?&]$/, '');
 
 // v19: a hero's own accent on its class model (`hue=` in the url, data.ts HERO_HUE). The saturated rune light in the
 // colour map (cyan ~186 and violet ~275) turns by (hue - 186); brass, steel, leather and skin stay. One canvas per
@@ -113,7 +116,7 @@ export function normalise(object: THREE.Object3D, size = 2): THREE.Group {
 }
 
 /** v44: the hero's own head and things (herolook.ts) on a normalised class model. */
-export const dress = (model: THREE.Object3D, pivot: THREE.Group, hid: string | null, body?: string) => dressHero(model, pivot, hid, body, c => load(`/models/heroes/${c}.glb?v=3`), normalise).catch(e => console.warn('[look]', hid, e));
+export const dress = (model: THREE.Object3D, pivot: THREE.Group, hid: string | null, body?: string) => dressHero(model, pivot, hid, body, load, normalise).catch(e => console.warn('[look]', hid, e));
 
 /** v17 round 3: the box of what is actually drawn of a (skinned) model, in `space`'s frame: only vertices that a
  *  triangle still uses (the parts stow() dropped from the index don't count), posed by the current skeleton. Box3's
@@ -188,7 +191,8 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   // v17: every hero of a class shares its model; the tier shows in the weapon's metal and runes and (round 3) as a ring
   // and rim light on the stage, never as a tint over the body.
   const tier = tierFromUrl(url);
-  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier, arm: armFromUrl(url), look: lookFromUrl(url), wcls: weapon ? undefined : weaponFromUrl(url), keepBack: lookOf(hid)?.keepBack });
+  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier, arm: armFromUrl(url), look: lookFromUrl(url), wcls: weapon ? undefined : weaponFromUrl(url), keepBack: lookOf(hid)?.keepBack, own: OWN[hid ?? ''] });
+  await soon(armed?.ready); // v77: a hero's own weapon counts in the frame
   // Frame from the bounding sphere of the normalised model; or (fill) from the body as drawn, after armHero has stowed
   // the slung weapon (its triangles no longer count), posed in the first frame of the stage's clip.
   if (mixer && chosen) { const a = mixer.clipAction(chosen); a.play(); mixer.update(0); a.stop(); }

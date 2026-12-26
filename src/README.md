@@ -236,3 +236,11 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 
 ## v75: how the fight runs on real phones
 - Every run with more than five seconds of fighting sends `battle_pace` (PostHog): `fps`, `slow` (percent of frames over 34 ms), `stalls` (frames over 100 ms), `sharp` (percent of sharpness `crisp.ts` left), `flat` (no 3D), `touch`, `cores`. Menus, hidden tabs and loading are not counted. Read it by `phone` and `version` before changing anything about speed: the workspace has no graphics card, so numbers from here say nothing.
+
+## v77: five heroes with models of their own
+- Mother Eos, Bor, Kael, Old Vixen and Wren no longer wear a class body. `src/ownmodels.ts` lists them: the body is `/models/heroes/<id>.glb` (made in Meshy from the hero's card picture; clips run, walk, idle, hit, victory), the weapon its own GLB with its points in `weapons.json`, and Kael carries his gate on the back. To add a hero: put the files there, add a line to `OWN` and take the hero out of `LOOKS`.
+- Raise `OWN_V` when a body or a back item changes and `GLB_V` (`weapons3d.ts`) when a weapon or `weapons.json` does: the server lets browsers keep these files for a year.
+- Files are prepared with `art-src/heroes77/{hero,weapon,glow}.mjs`; the raw exports are in the project's files (`riftforge/art-src/heroes77/`). `art-src/heroes77/moves.html?ids=eos,bor` on the vite dev server shows every move.
+- The strike stays procedural (`weapons3d.ts`). Own weapons keep their painted colours: the tier shows in the floor ring and, with an equipped weapon, in the ornaments. In the run `OWN_GRADE` (`room3d.ts`) lights them.
+- The hero's card has the button "View in 3D" again, only for heroes in `OWN`.
+- `.rz` of the bar was also the class of "The road to ..." in the hero's card and squashed it to 48 px since v56: the bar's rules now say `button.rz`.

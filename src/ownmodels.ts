@@ -1,0 +1,26 @@
+// v77: heroes with a battle model of their own, made from their card picture (README, v77). Everyone else still shares
+// the seven class bodies (herolook.ts dresses those). The body is /models/heroes/<id>.glb with its own idle, walk, run,
+// hit and victory clips; the weapon is /models/weapons/<weapon>.glb in its own colours, not the tier's.
+export interface OwnModel {
+  /** the hero's own weapon file; its points are in weapons.json */
+  weapon: string;
+  /** how much bigger the weapon is held in a run, seen from above (the class weapons have RUN_SIZE for that) */
+  run: number;
+  /** how far the weapon is lowered while it aims, in arm lengths: a big bow would cover the face */
+  low?: number;
+  /** more light in a run, for the darkest armour (1 is the usual) */
+  lift?: number;
+  /** two lights under the hood, from the head bone: height, forward, half the distance between them, size, colour */
+  eyes?: { y: number; z: number; x: number; r: number; color: number };
+  /** something carried on the back: its file, height (the body is 2 high) and where its middle hangs from the upper spine */
+  back?: { file: string; height: number; y: number; z: number; tilt: number };
+}
+export const OWN: Record<string, OwnModel> = {
+  eos: { weapon: 'eos-staff', run: 1.2, lift: 1.5, eyes: { y: 0.07, z: 0.13, x: 0.035, r: 0.014, color: 0x7ff6ff } },
+  bor: { weapon: 'bor-hammer', run: 1.05 },
+  wren: { weapon: 'wren-crossbow', run: 1.05, low: 0.3, lift: 1.25 },
+  vixen: { weapon: 'vixen-harpoon', run: 1.0 },
+  kael: { weapon: 'kael-hammer', run: 1.1, back: { file: 'kael-gate', height: 1.05, y: 0, z: -0.34, tilt: 0.12 } },
+};
+/** Raise it when a file in public/models changes: the browsers keep them for long. */
+export const OWN_V = 1;

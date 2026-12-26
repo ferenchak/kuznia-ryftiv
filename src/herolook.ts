@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { HeroClass } from './data';
+import { OWN, OWN_V } from './ownmodels';
 
 /** The hero in a model url (`h=`). */
 export const hidFromUrl = (url: string) => /[?&]h=([a-z]+)/.exec(url)?.[1] ?? null;
@@ -74,8 +75,7 @@ const man = (k = 1): HeadPart => ({ from: 'scout', k, cut: (_x, y, z) => y > 0.2
 const helm = (tint?: number, k = 1): HeadPart => ({ from: 'hunter', tint, k });
 
 export const LOOKS: Record<string, Look> = {
-  bor: {}, lira: {}, wren: {}, olena: {}, pylyp: {},
-  eos: { props: () => eyes(0.17, 0.12) },
+  lira: {}, olena: {}, pylyp: {},
   tor: { keepBack: true },
   hnat: { head: [man()], hair: 0x15100d, props: () => [[hairCap(0.055, 7), 'hair', 'Head', 0, 0, 0], ...gorget()] },
   danka: { head: [woman(0x7d3148)] },
@@ -85,13 +85,8 @@ export const LOOKS: Record<string, Look> = {
   sava: { props: () => [[ball(0.23, 1.15, 1, 0.75), 'leather', 'Spine', 0, 0.02, -0.36], [cyl(0.07, 0.07, 0.52, 12).rotateZ(Math.PI / 2), 'cloth', 'Spine', 0, 0.25, -0.34], ...drone(0.42, 0.62, -0.1, 'gold')], cloth: 0x7a6a4c },
   mia: { head: [woman(0x9a4a2c)], props: () => [[box(0.2, 0.3, 0.14), 'dark', 'Spine', 0.2, 0.28, -0.32], ...([[0.2, 0.62, 0.42], [0.11, 0.5, 0.24], [0.29, 0.5, 0.24]] as const).flatMap(([x, y, h]): Piece[] => [[cone(0.05, h, 4), 'brass', 'Spine', x, y + h / 2 - 0.1, -0.32], [box(0.055, 0.2, 0.055), 'steel', 'Spine', x, y - 0.18, -0.32], [ball(0.016), 'cyan', 'Spine', x, y + h - 0.09, -0.32]])] },
   nyx: { props: () => [...eyes(0.16, 0.12), [ball(0.024, 0.8, 1.3, 0.6, 10), 'cyan', 'Head', 0, 0.235, 0.13]] },
-  vixen: { head: [], cloth: 0x4a3d2c, props: () => [...mane('cloth'), [ball(0.18, 1.08, 0.95, 0.98), 'fox', 'Head', 0, 0.17, 0], [cone(0.105, 0.26, 10).rotateX(Math.PI / 2 + 0.12), 'fox', 'Head', 0, 0.12, 0.2], [cone(0.085, 0.2, 10).rotateX(Math.PI / 2 - 0.05), 'fur', 'Head', 0, 0.085, 0.18], [ball(0.024), 'void', 'Head', 0, 0.115, 0.325], [cone(0.07, 0.2, 5).rotateZ(1.9), 'fur', 'Head', 0.17, 0.09, 0.03], [cone(0.07, 0.2, 5).rotateZ(-1.9), 'fur', 'Head', -0.17, 0.09, 0.03],
-    ...([-1, 1] as const).flatMap((s): Piece[] => [[cone(0.085, 0.24, 4).scale(1, 1, 0.5), 'fox', 'Head', s * 0.12, 0.38, -0.01, 0, 0, -s * 0.22], [cone(0.05, 0.16, 4).scale(1, 1, 0.5), 'void', 'Head', s * 0.12, 0.36, 0.02, 0, 0, -s * 0.22]]), ...eyes(0.205, 0.16, 'gold', 0.075, 0.026)] },
   ostap: { head: [helm(0xd9b98a)], props: () => [] },
   marta: { head: [], props: () => [[dome(0.24, 0.55), 'steel', 'Head', 0, 0.24, 0], [cyl(0.235, 0.215, 0.26, 20), 'steel', 'Head', 0, 0.11, 0], [cyl(0.24, 0.225, 0.22, 20, true), 'green', 'Head', 0, 0.12, 0.012], [ring(0.235, 0.018).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.245, 0.004], [ring(0.225, 0.02).rotateX(Math.PI / 2), 'brass', 'Head', 0, -0.01, 0.004], [box(0.018, 0.24, 0.02), 'brass', 'Head', -0.09, 0.12, 0.225], [box(0.018, 0.24, 0.02), 'brass', 'Head', 0.09, 0.12, 0.225]] },
-  kael: { head: [helm()], props: () => [[horn(0.32, 0.038, -1.3), 'bone', 'Head', 0.14, 0.27, 0, 0, 0, -1.0], [horn(0.32, 0.038, 1.3), 'bone', 'Head', -0.14, 0.27, 0, 0, 0, 1.0],
-    ...([[0.02, 0.3, -0.02, 0.09, 0.42, -0.25], [0.14, 0.24, -0.06, 0.07, 0.34, -0.65], [-0.08, 0.24, -0.08, 0.06, 0.3, 0.15], [0.08, 0.2, 0.1, 0.05, 0.26, -0.5], [0.22, 0.12, 0, 0.05, 0.26, -1.1]] as const).map(([x, y, z, r, h, a]): Piece => [shard(r, h), 'crystal', 'RightShoulder', -x - 0.14, y, z, 0, 0, -a]),
-    [box(0.3, 0.8, 0.22), 'stone', 'Spine', 0.27, 0.24, -0.42, 0, 0, -0.06], ...([-0.13, 0, 0.13] as const).map((x): Piece => [box(0.07, 0.11, 0.23), 'stone', 'Spine', 0.27 + x * 0.85 + 0.04, 0.68, -0.42, 0, 0, -0.06]), [box(0.33, 0.05, 0.24), 'brass', 'Spine', 0.29, 0.58, -0.42, 0, 0, -0.06], [box(0.33, 0.05, 0.24), 'brass', 'Spine', 0.25, -0.08, -0.42, 0, 0, -0.06], [box(0.1, 0.26, 0.02), 'violet', 'Spine', 0.28, 0.36, -0.54, 0, 0, -0.06]] },
   vira: { head: [woman(0x6a3b4d)], props: () => [...eyes(0.165, 0.215, 'violet', 0.077, 0.03), [cyl(0.09, 0.09, 0.22, 14).rotateZ(Math.PI / 2), 'steel', 'Spine', 0.18, 0.3, -0.3], [ring(0.09, 0.015).rotateY(Math.PI / 2), 'brass', 'Spine', 0.29, 0.3, -0.3], [ball(0.05), 'violet', 'Spine', 0.29, 0.3, -0.3]] },
   yevka: { head: [woman(0x4a2f24)] },
   taras: { head: [man()], hair: 0x351d12, props: () => [[hairCap(0.05, 21), 'hair', 'Head', 0, 0, 0], ...gorget()] },
@@ -209,11 +204,43 @@ function tinted(base: THREE.MeshStandardMaterial, part: HeadPart): THREE.MeshSta
   tints.set(key, m); return m;
 }
 
+/** v77: what a hero with a model of their own carries on the back, on the upper spine (ownmodels.ts). */
+async function hangBack(model: THREE.Object3D, root: THREE.Group, hid: string, load: (url: string) => Promise<THREE.Object3D>, normalise: (o: THREE.Object3D, size: number) => THREE.Group) {
+  const b = OWN[hid].back, bone = b && boneOf(model, 'Spine02'); if (!b || !bone) return;
+  const thing = normalise((await load(`/models/weapons/${b.file}.glb?v=${OWN_V}`)).clone(true), b.height);
+  root.updateMatrixWorld(true);
+  const base = root.matrixWorld.clone().invert(), k = 2 / (root.userData.size ?? 2) * root.scale.x, frame = new THREE.Matrix4().makeScale(k, k, k).multiply(base), c = bone.getWorldPosition(new THREE.Vector3()).applyMatrix4(frame);
+  // normalise() stands it on its foot; it hangs by its middle
+  const at = new THREE.Matrix4().compose(new THREE.Vector3(c.x, c.y + b.y, c.z + b.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(b.tilt, Math.PI, 0)), new THREE.Vector3(1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(0, -b.height / 2, 0)).multiply(new THREE.Matrix4().makeScale(thing.scale.x, thing.scale.x, thing.scale.x));
+  thing.matrix.copy(bone.matrixWorld).invert().multiply(frame.invert()).multiply(at); thing.matrix.decompose(thing.position, thing.quaternion, thing.scale);
+  thing.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; m.userData.prop = true; m.material = (m.material as THREE.Material).clone(); m.material.userData.own = true; } });
+  bone.add(thing);
+}
+
+/** v77: two lights under a hood (ownmodels.ts), on the head bone. */
+function eyesOf(model: THREE.Object3D, root: THREE.Group, hid: string) {
+  const e = OWN[hid].eyes, bone = e && boneOf(model, 'Head'); if (!e || !bone) return;
+  root.updateMatrixWorld(true);
+  const k = 2 / (root.userData.size ?? 2) * root.scale.x, frame = new THREE.Matrix4().makeScale(k, k, k).multiply(root.matrixWorld.clone().invert()), c = bone.getWorldPosition(new THREE.Vector3()).applyMatrix4(frame), back = frame.clone().invert();
+  const mat = new THREE.MeshBasicMaterial({ color: e.color, toneMapped: false });
+  for (const s of [1, -1]) {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), mat); o.userData.prop = true; o.frustumCulled = false;
+    o.matrix.copy(bone.matrixWorld).invert().multiply(back).multiply(new THREE.Matrix4().compose(new THREE.Vector3(c.x + s * e.x, c.y + e.y, c.z + e.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, s * 0.35)), new THREE.Vector3(e.r * 1.7, e.r * 0.8, e.r)));
+    o.matrix.decompose(o.position, o.quaternion, o.scale); bone.add(o);
+  }
+}
+
 /** Dress a cloned class model as one hero. `root` is its normalise() pivot; call it before the clips and the weapon.
  *  `load` brings the class models whose heads it needs. */
-export async function dressHero(model: THREE.Object3D, root: THREE.Group, hid: string | null, body: string | undefined, load: (cls: string) => Promise<THREE.Object3D>, normalise: (o: THREE.Object3D, size: number) => THREE.Group): Promise<void> {
+export async function dressHero(model: THREE.Object3D, root: THREE.Group, hid: string | null, body: string | undefined, load: (url: string) => Promise<THREE.Object3D>, normalise: (o: THREE.Object3D, size: number) => THREE.Group): Promise<void> {
+  if (hid && OWN[hid]) {
+    // a copy of the materials for each figure: a run lights and flashes its own, the card keeps the painted look
+    model.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = (m.material as THREE.Material).clone(); m.material.userData.own = true; m.material.userData.lift = OWN[hid].lift; } });
+    eyesOf(model, root, hid);
+    await hangBack(model, root, hid, load, normalise); return;
+  }
   const L = hid ? LOOKS[hid] : undefined; if (!L) return;
-  const parts = L.head ?? [], src = await Promise.all(parts.map(p => load(p.from)));
+  const parts = L.head ?? [], src = await Promise.all(parts.map(p => load(`/models/heroes/${p.from}.glb?v=3`)));
   root.updateMatrixWorld(true);
   // Bind-pose frame: the pivot's scale is taken out, so 1 unit here is half of a body height whatever the stage's size.
   const base = root.matrixWorld.clone().invert(), k = 2 / (root.userData.size ?? 2) * root.scale.x, frame = new THREE.Matrix4().makeScale(k, k, k).multiply(base), un = frame.clone().invert();

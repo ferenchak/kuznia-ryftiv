@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { load as loadGlb } from './model3d';
+import type { OwnModel } from './ownmodels';
 
 export type WeaponKind = 'bow' | 'crossbow' | 'rifle' | 'pistols' | 'hammer' | 'blade' | 'staff' | 'injector';
 export const CLASS_WEAPON: Record<string, WeaponKind> = { hunter: 'crossbow', hacker: 'rifle', scout: 'pistols', smith: 'hammer', warden: 'blade', oracle: 'staff', medic: 'injector' };
@@ -34,6 +35,8 @@ export interface Armed {
   cheer(on: boolean): void;
   /** True while the weapon is up: attacking, or holding the aim between attacks. */
   aiming(): boolean;
+  /** Settles when the hero's own weapon (v77) is in the hands; at once for the class weapons. */
+  ready: Promise<unknown>;
   /** After mixer.update: twist the torso toward aimYaw (yaw in the model root's parent, as the root's rotation.y) and pose the arms. */
   update(dt: number, aimYaw?: number): void;
   /** World position where shot i leaves: the muzzle, the bow, the staff's crystal, the hammer head or the blade's tip. */
@@ -347,9 +350,9 @@ function arrowOf(M: Mats) {
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] }
-const GLB_V = 4;
+const GLB_V = 5;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
-const glbWeapon = (name: GlbName) => {
+const glbWeapon = (name: string) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
     .catch(e => { metaP = null; throw e; });
   return Promise.all([loadGlb(`/models/weapons/${name}.glb?v=${GLB_V}`), metaP]).then(([scene, meta]) => {
@@ -357,6 +360,8 @@ const glbWeapon = (name: GlbName) => {
     return { scene, meta: meta[name] };
   });
 };
+/** Asks early for the points of all weapons and, v77, for one hero's own weapon. */
+export const warmWeapon = (own?: string) => own ? glbWeapon(own) : fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => r.text());
 /** True if o or one of its parents up to top is named like re (GLTFLoader may suffix names). */
 const under = (o: THREE.Object3D | null, top: THREE.Object3D, re: RegExp) => { for (; o && o !== top; o = o.parent) if (re.test(o.name)) return true; return false; };
 /** o's matrix relative to top (an ancestor), from the local matrices. */
@@ -371,12 +376,14 @@ const glbMat = (M: Mats, mesh: THREE.Object3D, top: THREE.Object3D, m: THREE.Mat
   }
   return M.metal;
 };
-/** Replace the procedural parts of b with a clone of the GLB (muzzle flashes stay); returns the clone. */
-function adopt(b: Built, src: THREE.Object3D, meta: GlbMeta, M: Mats): THREE.Object3D {
+/** Replace the procedural parts of b with a clone of the GLB (muzzle flashes stay); returns the clone. M null (v77, a
+ *  hero's own weapon): it keeps the materials it came with. */
+function adopt(b: Built, src: THREE.Object3D, meta: GlbMeta, M: Mats | null): THREE.Object3D {
   const w = src.clone(true); w.name = 'glb'; w.position.set(0, 0, 0); w.quaternion.identity(); w.scale.setScalar(1);
   w.traverse(o => {
     const m = o as THREE.Mesh; if (!m.isMesh) return;
-    m.material = Array.isArray(m.material) ? m.material.map(x => glbMat(M, m, w, x)) : glbMat(M, m, w, m.material);
+    if (M) m.material = Array.isArray(m.material) ? m.material.map(x => glbMat(M, m, w, x)) : glbMat(M, m, w, m.material);
+    else { m.material = (m.material as THREE.Material).clone(); m.material.userData.own = true; } // its own copy: room3d.ts lights it
     m.castShadow = true; m.frustumCulled = false;
   });
   // it takes the drawing order of what it replaces: a run gives the hero his own, so his silhouette never shows through his weapon
@@ -399,9 +406,9 @@ const ORN: Record<string, { z: number; r: number; y: number; l: number; back?: n
   hammer: { z: 1.6, r: 0.2, y: 0, l: 1.15 }, blade: { z: 0.2, r: 0.09, y: 0, l: 0.8 }, shield: { z: 0, r: 0.3, y: 0, l: 0.9 }, pistol: { z: 0.36, r: 0.085, y: 0.19, l: 0.5 },
   crossbow: { z: 0.72, r: 0.1, y: 0.1, l: 0.8 }, rifle: { z: 0.8, r: 0.1, y: 0.2, l: 0.8 }, staff: { z: 1.32, r: 0.2, y: 0, l: 1 }, injector: { z: 0.42, r: 0.1, y: 0.1, l: 0.55 }, bow: { z: 0.1, r: 0.12, y: 0, l: 0.9 },
 };
-function ornament(b: Built, name: string, tier: number, M: Mats) {
+function ornament(b: Built, name: string, tier: number, M: Mats, far = 1) {
   const a = ORN[name]; if (!a || tier < 2) return;
-  const g = new THREE.Group(); g.userData.orn = true; g.position.set(0, a.y, a.z); b.g.add(g);
+  const g = new THREE.Group(); g.userData.orn = true; g.position.set(0, a.y, a.z * far); b.g.add(g);
   const shard = geo('ornShard', () => new THREE.OctahedronGeometry(0.062, 0).scale(0.85, 0.85, 2.7)), n = tier - 1;
   // shards stand out along the weapon, two to a side, leaning forward
   for (const s of [1, -1]) for (let i = 0; i < n; i++) part(g, shard, M.crystal, s * (a.r + 0.05 * a.l), (i - (n - 1) / 2) * 0.1 * a.l, -0.1 * i * a.l, 0, s * 0.5, 0, a.l, a.l, a.l * (1 + 0.25 * (n - i)));
@@ -575,7 +582,7 @@ const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
  *  so every class's weapon reads at a phone's distance (about 28 CSS px or more at 390 px). The card stages keep SIZE. */
 const RUN_SIZE: Record<string, number> = { crossbow: 0.88, rifle: 1.6, pistol: 1.75, hammer: 1.45, blade: 1.55, shield: 1.3, staff: 1.4, injector: 1.5, bow: 1.3 };
 export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v44: leave what the class model carries on its back (herolook.ts) */ keepBack?: boolean; /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
-  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number; /** v55: the arena's look (url wl=) */ look?: boolean } = {}): Armed | null {
+  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number; /** v55: the arena's look (url wl=) */ look?: boolean; /** v77: the hero's own weapon file (ownmodels.ts) */ own?: OwnModel } = {}): Armed | null {
   const kind = opts.wcls ? CLASS_WEAPON[opts.wcls] : cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
   const bones: THREE.Object3D[] = []; model.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o); });
   const find = (...res: RegExp[]) => { for (const re of res) { const b = bones.find(o => re.test(o.name.replace(/^mixamorig:?/i, ''))); if (b) return b; } return undefined; };
@@ -596,9 +603,10 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const main = build(mainName, M), second = secName ? build(secName as 'pistol' | 'shield', M) : null;
   // In the run the weapon grows around its grip; `big` keeps the off hand's hold (sup) at its old distance from the grip,
   // so a two-handed weapon is still held within reach.
-  const big = opts.run ? RUN_SIZE[mainName] ?? 1 : 1;
+  const big = opts.run ? opts.own?.run ?? RUN_SIZE[mainName] ?? 1 : 1;
   if (opts.run) { main.k.multiplyScalar(big); second?.k.multiplyScalar(RUN_SIZE[secName] ?? 1); }
-  if (arm >= 0) { ornament(main, mainName, arm, M); if (second && secName === 'pistol') ornament(second, secName, arm, M); }
+  const own = opts.own?.weapon;
+  if (arm >= 0) { if (!own) ornament(main, mainName, arm, M); if (second && secName === 'pistol') ornament(second, secName, arm, M); }
   root.add(main.g); if (second) root.add(second.g);
   // The bow's string (two thin bars from the tips to the nock) and the nocked arrow.
   let str: THREE.Mesh[] = [], arrow: THREE.Object3D | null = null;
@@ -611,9 +619,9 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   // geometry in the weapon frame; `mids` are its middle ring (vertex index, offset from the nock), moved to draw it.
   let dead = false, glbStr: THREE.Mesh | null = null; const mids: [number, number, number, number][] = [];
   const glbName = (kind === 'pistols' ? 'pistol' : kind) as GlbName;
-  const take = (b: Built, name: GlbName) => glbWeapon(name).then(({ scene, meta }) => {
+  const take = (b: Built, name: string) => glbWeapon(name).then(({ scene, meta }) => {
     if (dead) return;
-    const w = adopt(b, scene, meta, matsFor(tierM, true));
+    const w = adopt(b, scene, meta, own ? null : matsFor(tierM, true));
     // r15: the crossbow's rune lines burn cyan at every tier (Legendary gold on its brass would vanish); the tier shows in the metal.
     if (kind === 'crossbow' && tierN && !opts.look) { const gold = matsFor(tierN, true).rune, cyan = matsFor(0, true).rune; w.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.material === gold) m.material = cyan; }); }
     for (const f of flashes) if (f.parent === b.g) { f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.2)); f.updateMatrix(); }
@@ -647,7 +655,14 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     }
     b.g.add(f); return f;
   });
-  take(main, glbName); if (second) take(second, kind === 'blade' ? 'shield' : glbName);
+  // v77: a hero's own weapon never shows the class's one first
+  let ready: Promise<unknown> = Promise.resolve();
+  if (own) {
+    const len = main.tip.z; main.g.visible = false;
+    // the class weapon's ornaments (its tier) sit as far along the hero's own one
+    ready = take(main, own).then(() => { if (arm >= 0) ornament(main, mainName, arm, M, main.tip.z / len); main.g.visible = true; });
+  } else take(main, glbName);
+  if (second) take(second, kind === 'blade' ? 'shield' : glbName);
 
   let t = 99, wA = 0, hold = 0, cheerOn = false, wC = 0, twist = 0;
   const S = WEAPON_STRIKE[kind], shots = [S, ...WEAPON_FOLLOW[kind].map(x => S + x)];
@@ -689,7 +704,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const d1 = V(), u1 = V(), tgt = V(), pole = V(), sp = V();
 
   return {
-    kind, strikeAt: S,
+    kind, strikeAt: S, ready,
     attack() { t = 0; hold = 1.15; },
     cheer(on) { cheerOn = on; },
     aiming: () => hold > 0,
@@ -714,6 +729,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (spines.length && Math.abs(spin) > 1e-4) for (const s of spines) { q1.setFromAxisAngle(UP, spin / spines.length); s.getWorldQuaternion(q2); q2.premultiply(q1); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); }
       // The head keeps looking at the target through the stance turn.
       if (B.neck && Math.abs(pose.st) > 1e-4) { q1.setFromAxisAngle(UP, -pose.st * 0.8); B.neck.getWorldQuaternion(q2); q2.premultiply(q1); B.neck.parent!.getWorldQuaternion(q1); B.neck.quaternion.copy(q1.invert().multiply(q2)); B.neck.updateMatrixWorld(true); }
+      if (opts.own?.low && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - opts.own.low * wA] };
       // Aim frame.
       const yaw = body + twist; v.F.set(Math.sin(yaw), 0, Math.cos(yaw)); v.R.crossVectors(v.F, UP);
       B.rArm!.getWorldPosition(v.a); B.lArm!.getWorldPosition(v.b); v.sm.addVectors(v.a, v.b).multiplyScalar(0.5);
