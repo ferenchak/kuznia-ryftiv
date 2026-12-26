@@ -362,3 +362,11 @@ The plan is the overseer's: ten blocks, each ends with a release. Already covere
   - Rooms 4, 14, 24... hold a task (`tasks98.ts`, played by `taskTick` in `rift.ts`): hold out 18 s, beat the clock, or stand in the circle 11 s. Double gold; no more foes come than the room has twice over, then the circle fills by itself. Season halls with a room type of their own have none.
   - One hand: the stick follows the thumb, a drag may start on the superpower button, and the pause has a switch that puts that button on the left (`S.flags.lefty`).
   - The Deep run has its own prizes each week at rooms 10, 20, 30, 40 and 50 (`DEEP_LADDER` in `endless.ts`). Survival had its ladder already.
+- Block 3 (v99), rounds 21-30, the arena five on five.
+  - The fight reads without words: a role mark and a power bar stand by every health bar (`.b5-hp` in `arena59.css`), the dark veil of a superpower lies on the picture only, never on fighters or numbers. Figures throw their own silhouette to the lower right.
+  - `fx99.ts` plays each hero's superpower on one canvas over the ring: 19 moves, and what is thrown is the Rift's own model, photographed (`public/img/v99/`; to photograph again: `art-src/arena99/`). A new hero needs a line in `MOVE` and a picture; `tests/arena99.test.mjs` says which is missing. The hit is shown `LAND` seconds after the cast. Reduced motion: rings only.
+  - Rivals have a style (`STYLES` in `duels.ts`): fire, chains, shields, blades, pack, with their own heroes and roles. No style wins by itself.
+  - The squad's order is the player's: drag or arrow keys (`swapRing` in `five59.ts`), kept in the save.
+  - Every next win of a day pays more (`WIN_MORE`). The result names who hit most, held most and saved most (`Unit.saved` in `clash5.ts`). Shop: three things a week and a short list to save for.
+  - By simulation (`even` fights): every hero wins 42-54 % (was 38-59 %).
+  - The Rift's floor: joints and cracks go deeper, the middle tone stays light (`dip` in `roomlife.ts`); a device that cannot keep up gets a 1024 shadow (`shadowPx` in `room3d.ts`).

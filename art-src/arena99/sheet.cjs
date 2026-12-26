@@ -1,0 +1,3 @@
+const { chromium } = require('playwright'), fs = require('fs'); (async () => { const [, , out, only] = process.argv, b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', e => console.log(e.message));
+  await p.goto('http://localhost:4199/art-src/arena99/powers.html'); await p.waitForFunction('window.ALL'); const l = only ? only.split(',') : await p.evaluate('ALL');
+  for (const h of l) for (const t of [0.24, 0.42, 0.7]) { await p.evaluate(([h, t]) => window.shot(h, t), [h, t]); await p.screenshot({ path: `${out}/${h}-${t}.jpg`, type: 'jpeg', quality: 85, clip: { x: 0, y: 190, width: 390, height: 440 } }); } await b.close(); })();

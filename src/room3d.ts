@@ -7,7 +7,7 @@
 // Here: the photographed hall (hall48.ts), cover and crystals as photographed cut-outs, jointed foes, the rigged hero.
 // One warm key light from the upper left of the screen (behind and left of the room) casts every shadow toward the
 // camera, so shadows show below their figures (one shadow map); a cool fill from the front right.
-import { crisp, paceGuard } from './crisp';
+import { crisp, paceGuard, sharpness } from './crisp';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { heroActor, type HeroActor } from './hero3d';
@@ -151,7 +151,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     else gl.getExtension('WEBGL_lose_context')?.loseContext(); // already disposed: release the restored context at once
   };
   canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored);
-  renderer.setPixelRatio(crisp(3)); const pace = paceGuard(() => { renderer.setPixelRatio(crisp(3)); });
+  renderer.setPixelRatio(crisp(3)); const pace = paceGuard(() => { renderer.setPixelRatio(crisp(3)); lighten(); });
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2; // p10 r1: less wash, the lights do the work
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // soft since r182 (PCFSoftShadowMap now falls back to it)
   renderer.setClearColor(0x161a24, 1);
@@ -177,7 +177,9 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const key = new THREE.DirectionalLight(0xffd9a0, 4.9); // same key colour as the Town's sun
   const mid = new THREE.Vector3(X(WW / 2), 0, Z((FB + WH) / 2));
   key.position.copy(mid).add(new THREE.Vector3(-4.6, 10.5, -5).multiplyScalar(2)); key.target.position.copy(mid);
-  key.castShadow = true; const sm = o.phone ? 2048 : 3072; key.shadow.mapSize.set(sm, sm); key.shadow.bias = -0.00015; key.shadow.normalBias = 0.01; key.shadow.radius = 2.2; // v98: a shadow starts at the foot that throws it, with a firm edge
+  key.castShadow = true; const shadowPx = () => sharpness() < 100 ? 1024 : o.phone ? 2048 : 3072, sm = shadowPx(); key.shadow.mapSize.set(sm, sm); key.shadow.bias = -0.00015; key.shadow.normalBias = 0.01; key.shadow.radius = 2.2; // v98: a shadow starts at the foot that throws it, with a firm edge
+  /** v99: a device that could not keep up gets a coarser shadow with its coarser picture, and the fine one back when that helped nothing */
+  function lighten() { const n = shadowPx(); if (key.shadow.mapSize.x === n) return; key.shadow.mapSize.set(n, n); key.shadow.map?.dispose(); key.shadow.map = null; }
   scene.add(key, key.target);
   { // Fit the shadow camera to the room (walls included) in the light's own space.
     const lc = new THREE.OrthographicCamera(); lc.position.copy(key.position); lc.lookAt(mid); lc.updateMatrixWorld(); const inv = lc.matrixWorldInverse;
@@ -395,7 +397,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   };
   const newDecal = () => { const m = new THREE.Mesh(decalGeo, decalMat.clone()); m.matrixAutoUpdate = false; m.renderOrder = 1; m.frustumCulled = false; scene.add(m); return m; };
   // The hero's own ring, in the player's cyan: one look finds him in any crowd.
-  const heroRing = newDecal(); { const u = (heroRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#3fe6ff'); u.uFill.value = 0.12; /* v98: his shadow shows inside it */ u.uProg.value = 0; u.uLine.value = 1; u.uEdge.value.set(0.13, 0); mats.push(heroRing.material as THREE.ShaderMaterial); }
+  const heroRing = newDecal(); { const u = (heroRing.material as THREE.ShaderMaterial).uniforms; u.uCol.value.set('#3fe6ff'); u.uFill.value = 0.05; /* v99: his shadow shows inside it and beyond it */ u.uProg.value = 0; u.uLine.value = 1; u.uEdge.value.set(0.13, 0); mats.push(heroRing.material as THREE.ShaderMaterial); }
   // Contact shadows: one soft dark disc under each figure's feet, all in one instanced draw, so every figure stands on the
   // plates even where its cast shadow is soft or falls behind it.
   const MAXB = 96, blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -765,7 +767,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
       out.k = pvE[0] / w * 0.5 * o.W / U;
     },
     hero(x, y, dx, dy, moving, attack, pace, dt, flash, vx = 0, vy = 0, ax, ay) {
-      heroHold.position.set(X(x), 0.045, Z(y)); heroFill.position.set(X(x) - 0.3, 1.5, Z(y) + 1.1); heroRim.position.set(X(x) + 0.5, 1.3, Z(y) - 0.9); blob(X(x), Z(y), H(HERO_PX) * 0.42, 0.95); placeDecal(heroRing, x - 36, y, 72, 0, 0, 60);
+      heroHold.position.set(X(x), 0.045, Z(y)); heroFill.position.set(X(x) - 0.3, 1.5, Z(y) + 1.1); heroRim.position.set(X(x) + 0.5, 1.3, Z(y) - 0.9); blob(X(x), Z(y), H(HERO_PX) * 0.42, 0.95); placeDecal(heroRing, x - 31, y, 62, 0, 0, 52);
       if (flash !== flashOn) { flashOn = flash; for (const h of heroEmissive) { if (h.m.userData.own) h.m.userData.hit.value = flash ? 1 : 0; else if (flash) h.m.emissive.setRGB(0.16, 0.06, 0.01); else h.m.emissive.copy(h.e); } }
       // The game's directions live on the screen; on the floor a step down the screen is 1 / sin(TILT) longer.
       // The ground speed goes to the actor in its own units, so the gait clip runs at the speed its feet move.

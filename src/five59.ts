@@ -17,7 +17,7 @@ export const room = (all: CHero[] = G.S.heroes.filter(fit)) => Math.min(PLACES, 
 /** Power each level of a barracks adds to its Marshal. */
 export const GUARD_POWER = 2;
 const fit = (h: CHero) => !h.hire && !G.listed(h.id);
-const save5 = () => G.S as typeof G.S & { five?: string[]; off5?: string[]; /** v60: the player chose the order by hand */ ord5?: boolean };
+const save5 = () => G.S as typeof G.S & { five?: string[]; off5?: string[]; /** v60: the player chose the order by hand */ ord5?: boolean; /** v99: the whole ring in the order set by hand on the arena screen, recruits too: ids, and `r:` with a recruit's name */ row5?: string[] };
 
 /** The Marshals in their order, one to five. A free place is taken by the strongest hero who was not sent off by hand. */
 export function five(): CHero[] {
@@ -37,16 +37,16 @@ export function place(id: string, at: number): boolean {
   const was = l.indexOf(id); if (was === at) return false;
   if (was >= 0) { if (at >= l.length) return false; [l[was], l[at]] = [l[at], l[was]]; }
   else if (at < l.length) { S.off5!.push(l[at]); l[at] = id; } else l.push(id);
-  S.off5 = S.off5!.filter(x => x !== id); S.five = l.slice(0, PLACES); S.ord5 = true; G.save(); return true;
+  S.off5 = S.off5!.filter(x => x !== id); S.five = l.slice(0, PLACES); S.ord5 = true; delete S.row5; G.save(); return true;
 }
 /** v60: the best order by role: tanks in front (the strongest first), then whoever is left strongest; damage dealers and supports behind. */
 const byRole = (squad: CHero[]) => { const l = squad.map(h => ({ h, p: G.heroPower(h) })).sort((a, b) => b.p - a.p), tanks = l.filter(x => ROLE[x.h.cls] === 'tank'), rest = l.filter(x => ROLE[x.h.cls] !== 'tank'), front = [...tanks.slice(0, 2), ...rest.slice(0, Math.max(0, 2 - tanks.length))]; return [...front, ...l.filter(x => !front.includes(x))].map(x => x.h); };
 const inPlace = (l: CHero[]) => l.filter((h, i) => inRow(h.cls, i)).length;
 /** Would a new order put more of them in their row? */
 export const canArrange = () => inPlace(byRole(five())) > inPlace(five());
-export function arrange(): boolean { if (!canArrange()) return false; delete save5().ord5; five(); G.save(); return true; }
+export function arrange(): boolean { if (!canArrange()) return false; delete save5().ord5; delete save5().row5; five(); G.save(); return true; }
 /** Sends a Marshal off: the place stays free until someone is chosen. The last one stays. */
-export function dismiss(id: string): boolean { const l = five(), S = save5(); if (l.length < 2 || !l.some(h => h.id === id)) return false; S.five = l.filter(h => h.id !== id).map(h => h.id); S.off5!.push(id); G.save(); return true; }
+export function dismiss(id: string): boolean { const l = five(), S = save5(); if (l.length < 2 || !l.some(h => h.id === id)) return false; S.five = l.filter(h => h.id !== id).map(h => h.id); S.off5!.push(id); delete S.row5; G.save(); return true; }
 export const squadPower = () => five().reduce((a, h) => a + G.heroPower(h), 0);
 
 // ---------- the barracks ----------
@@ -98,8 +98,19 @@ export function raiseGuard(h: CHero): boolean {
 const WANT: Role[] = ['tank', 'support', 'damage', 'tank', 'damage'];
 const RECRUITS: Record<Role, [HeroClass, string][]> = { tank: [['warden', 'Hale'], ['smith', 'Brenn']], support: [['medic', 'Wynn']], damage: [['hunter', 'Corr'], ['scout', 'Tamsin']] };
 /** The squad as it walks into the ring: five, whatever the base has. */
-export function ring(): Entry[] {
-  const us: Entry[] = five().map(h => ({ cls: h.cls, hid: h.hid, name: h.name, power: G.heroPower(h), guard: grade(h), mark: markOf(h.lvl) })); if (!us.length || us.length >= PLACES) return us;
+export function ring(): Entry[] { return stand().map(x => x.e); }
+/** v99: two in the ring change places, Marshals or recruits. */
+export function swapRing(a: number, b: number): boolean {
+  const l = stand().map(x => x.key), S = save5(); if (a === b || !l[a] || !l[b]) return false; [l[a], l[b]] = [l[b], l[a]];
+  const ids = five().map(h => h.id); S.five = l.filter(k => ids.includes(k)); S.ord5 = true; if (l.length > ids.length) S.row5 = l; else delete S.row5; G.save(); return true;
+}
+/** The heroes of the ring in their order; recruits have no id. */
+function stand(): { e: Entry; key: string }[] {
+  const m = five(), l = lined(m), keys = l.map(e => { const i = m.findIndex(h => h.hid === e.hid && h.name === e.name); return e.hid && i >= 0 ? m.splice(i, 1)[0].id : `r:${e.name}`; }), all = l.map((e, i) => ({ e, key: keys[i] })), want = save5().row5;
+  return Array.isArray(want) && want.length === all.length && all.every(x => want.includes(x.key)) ? want.map(k => all.find(x => x.key === k)!) : all;
+}
+function lined(squad: CHero[]): Entry[] {
+  const us: Entry[] = squad.map(h => ({ cls: h.cls, hid: h.hid, name: h.name, power: G.heroPower(h), guard: grade(h), mark: markOf(h.lvl) })); if (!us.length || us.length >= PLACES) return us;
   const spare = [...us.map(e => ROLE[e.cls])], power = Math.max(6, Math.round(us.reduce((a, e) => a + e.power, 0) / us.length * 0.6)), used: Record<Role, number> = { tank: 0, support: 0, damage: 0 }, all = [...us];
   for (const r of WANT) { const i = spare.indexOf(r); if (i >= 0) { spare.splice(i, 1); continue; } const m = RECRUITS[r][used[r]++]; if (m && all.length < PLACES) all.push({ cls: m[0], name: m[1], power, guard: 0 }); }
   if (save5().ord5) return all; // an order made by hand stays, and recruits stand behind it
