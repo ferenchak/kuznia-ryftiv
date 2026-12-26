@@ -70,7 +70,7 @@ Styles: each screen's file, then `v40.css` and the newest `v4x.css` last. The co
 
 ## v53: exactly ten thousand
 Canon: the Rift's heart beat 10,000 times in the night the capital fell; every beat kept one of forty people as they were at that moment. A number is one beat plus one person. Heroes without a number are Founders.
-- `shared/places.mjs`: who stands at each number (frozen, never change it). `shared/night.mjs`, `night.ts`: the moment of a beat. `people.ts`, `peopletext.ts`: name, home, mark, vow, memory. `sealsvg.ts`: the seal (no page needed, the server draws it too). `cast.ts`: the look.
+- `shared/places.mjs`: who stands at each number (frozen, never change it). `shared/night.mjs`, `night.ts`: the moment of a beat. `people.ts`, `peopletext.ts`: name, home, mark, vow, memory. `cast.ts`: the look.
 - `ledger.mjs` (server) and `ledger.ts` (client): the shared devnet record. One replica only; files in `/data/ledger`. `/api/ledger/status` answers 503 when the record closed itself after a failed write. `secrets.json` there is private, back the folder up as a whole.
 - A Hero chest: `calling.ts` asks `callThree()`, `reveal53.ts` shows three, `choose()` settles it. An open call waits 48 hours and costs no second key.
 - `ten.ts` the wall of ten thousand, `ashbook.ts` the book of ash and the thirty, `recordsheet.ts` first-age claims (30 days from the opening of the record).
@@ -268,7 +268,7 @@ The game goes on writing English. `src/lang/lang.ts` turns every text that appea
 - The places of the ten fighters are `SPOT` in `arena59.ts` (percent of the field, the feet), their size is `--f5` in `arena59.css`. The painting is taller than the screen (`--up`), so that everybody stands on the ground. A front line keeps open ground before it.
 
 ## v82: longer and harder, the far side, the walk
-- `NEED` (`rooms.ts`) asks more from floor 3 on. Floor 30 by the simulation: about day 57 with twelve runs a day, day 38 with twenty-four; five runs a day end a season at floor 26. The simulation used to open floors with runs of weaker heroes on lower floors, so the days it gave before v82 for floors past 10 were too early. v95: these days were too late in turn, see "The 60 rounds", round 42.
+- `NEED` (`rooms.ts`) asks more from floor 3 on. Floor 30 by the simulation (v96): about day 62 with twelve runs a day, day 40 with twenty-four; five runs a day end a season at floor 26. The simulation used to open floors with runs of weaker heroes on lower floors, so the days it gave before v82 for floors past 10 were too early. v95: these days were too late in turn, see "The 60 rounds", round 42.
 - The far side (`far81.ts`, sheet `farpage81.ts`): after floor 30 the thirty worlds once more. An anchor costs gold and opens a star's five worlds, each with the law of its star and one of its own; a mark for room 10 and one for the guardian, each paid once. `node art-src/balance/sim.mjs v62 far`. Test: `tests/far81.test.mjs`.
 - `npm run walk` before every release (after `npm run build`): a phone, a save from the middle of the game (`tests/walk/save.json`), every screen. It fails on an error, a missing file, an empty picture and on English left in another language. `--url` walks the live site.
 - A run in the simulation is power against what the floor asks; how the fights feel to a person is only known from people.
@@ -343,3 +343,15 @@ Palette stays: slate panels, one orange action a screen, cyan only for focus and
 - Rounds 43-48 (v95): figures in titles come from Exo 2 (the 1 of the title face read as I); the Temple opens on a chest that can be opened now, the Hero chest first (`enterTemple`); three equal chest tabs; whole words on gear tiles and on the three rivals in every language.
 - Rounds 49-56 (v95): with nothing picked, Sell shows one line and no dead button; the Temple fits a 360 x 640 phone; on a phone on its side Raids, Story and Your base start higher and the main button is in sight; crests are 44 px wide.
 - Rounds 57-60 (v95): repairs after a separate review (the halls, Survival, the note about the floors, links to the Hero chest, the galaxy's card).
+
+## Rounds 61-80 (owner, 2026-12-26 22:16 Kyiv): the game lasts two months, then the seasons carry it
+- Rounds 61-63 (v96), pace. `NEED` asks up to 170 more on floors 11 to 30, the far side starts from 1430 (`farAsk`). The simulation: floor 30 about day 62 with twelve runs a day, day 40 with twenty-four; the far side day 71 and 41. Survival keeps its old ask (`askRise` in `rift.ts`).
+- Season halls (`halls73.ts`): `ASK` follows the real weekly power of three kinds of players. From the second season on the halls are set from the leader's own power on the day the season turned (`Run73.p`, hired blades left out), so each season is a new climb. One notice says so (`S.flags.season`).
+- The hero's number as an old rune is gone (owner: "I do not understand this sign"). A number is figures everywhere, and the chest writes them in the air (`reveal53.ts`).
+- Rounds 64-67, the Rift and the arena: a ring and chevrons point at the chest, the spirit or the broker (`drawBeckon`); a lost run shows the foe that did it with one piece of advice, or the hall's own advice; far below the floor's ask the orange button is "Get stronger". The arena result shows who dealt, held and healed the most (`Deed`, `arena59.ts`).
+- Rounds 68-71: gear is shown, sorted and compared by its true strength with its level (`itemPower`); an empty Forge offers "Pick for me" in orange.
+- Rounds 72-78: "Open all" from three gifts on, the clan boss has a health bar, the halls lost two lines of text.
+- Rounds 79-80: repairs after a separate review.
+
+## The 100 rounds (from 2026-12-26)
+The plan is the overseer's: ten blocks, each ends with a release. Already covered by v96: 14 (cards since v91), 17, 18, 26, 40, and part of 31 and 52.

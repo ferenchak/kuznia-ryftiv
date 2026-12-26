@@ -56,9 +56,9 @@ const NEUTRAL = '#3a4252';
 const rk = (r: number) => Math.max(0, Math.min(RARITY.length - 1, Math.round(+r || 0)));
 function entries(): Entry[] {
   const S = G.S, out: Entry[] = [];
-  S.items.forEach((i, at) => out.push({ key: `it:${i.id}`, kind: 'gear', name: i.name, rname: RARITY[rk(i.rarity)], rank: rk(i.rarity), tc: RARITY_COLOR[rk(i.rarity)], n: 1, at,
-    art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, fact: `+${i.power}`,
-    mark: `<span class="g17-pw" aria-hidden="true">+${i.power}</span>${G.worn(i.id) ? `<span class="g17-st on" title="Equipped">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : G.listed(i.id) ? `<span class="g17-st" title="Listed">${G.svg('<path d="M3 12l9-9h8v8l-9 9zM15 8.5v.5"/>', 13)}</span>` : ''}` }));
+  S.items.forEach((i, at) => out.push({ key: `it:${i.id}`, kind: 'gear', name: `${i.name}${i.plus ? ` +${i.plus}` : ''}`, rname: RARITY[rk(i.rarity)], rank: rk(i.rarity), tc: RARITY_COLOR[rk(i.rarity)], n: 1, at,
+    art: `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`, fact: `+${itemPower(i as never)}`,
+    mark: `<span class="g17-pw" aria-hidden="true">+${itemPower(i as never)}</span>${G.worn(i.id) ? `<span class="g17-st on" title="Equipped">${G.svg('<path d="M5 12l5 5 9-10"/>', 13)}</span>` : G.listed(i.id) ? `<span class="g17-st" title="Listed">${G.svg('<path d="M3 12l9-9h8v8l-9 9zM15 8.5v.5"/>', 13)}</span>` : ''}` }));
   Object.entries(S.mats).filter(([, n]) => n > 0).forEach(([k, n]) => {
     const [el, r] = k.split(':') as [El, string];
     if (!ELEMENTS[el]) return;
@@ -89,7 +89,7 @@ export function inventoryView() {
     ${all.length < 24 && !F.tiers.size && F.sort === 'rarity' ? '' /* v93: a small bag needs no sieve */ : `<div class="f16-row fade">${selectHTML('i-sort', [['rarity', 'Rarest'], ['new', 'Newest'], ['name', 'Name']], F.sort, 'Sort')}${chipsHTML('ir', ranks.map(r => [RARITY[r], RARITY[r], RARITY_COLOR[r]] as [string, string, string]), F.tiers, 'Rarity')}</div>`}</div>
     ${gridHTML(tiles, 'Inventory', F.kind === 'all' && !F.tiers.size ? 'Empty. Runs in the Rift bring back ore and chests.' : 'Nothing here with these filters.')}`;
 }
-const S_power = (key: string) => G.S.items.find(i => `it:${i.id}` === key)?.power ?? 0;
+const S_power = (key: string) => { const i = G.S.items.find(x => `it:${x.id}` === key); return i ? itemPower(i as never) : 0; }; // v96: with the levels it has, as in Gear
 /** Filter ids owned by the inventory; returns false for ids it does not know. */
 export function invFilter(id: string, v: string) {
   if (id === 'ik') { F.kind = v; F.tiers.clear(); } else if (id === 'ir') toggle(F.tiers, v); else if (id === 'i-sort') F.sort = v; else return false;

@@ -84,11 +84,11 @@ export function giftSheet() {
     return `<div class="ec-body gd">
       <div class="gd-purse" aria-label="What you hold">${KEYS.map(k => `<span data-p="${k}"${had(k) ? '' : ' class="zero"'} aria-label="${had(k)} ${NAME[k]}">${DAY_IC[k](18)}<b>${count(k, had(k))}</b></span>`).join('')}</div>
       <section class="gd-week" style="--at:${(next - 1) / 6}">
-        <div class="gd-day${!d.gift && at === day ? ' now' : ''}"><span class="gd-stand">${box(at === 7, at < day || (at === day && d.gift))}</span><span class="gd-t"><b>${title}</b>${inside(DAILY[at - 1])}</span>${!d.gift && at === day ? '<button class="btn primary" data-gift="daily" aria-label="Open today\'s gift">Open</button>' : ''}</div>
+        <div class="gd-day${!d.gift && at === day ? ' now' : ''}"><span class="gd-stand">${box(at === 7, at < day || (at === day && d.gift))}</span><span class="gd-t"><b>${title}</b>${inside(DAILY[at - 1])}</span>${!d.gift && at === day ? `<button class="btn ${ready.length > 2 ? '' : 'primary'}" data-gift="daily" aria-label="Open today's gift">Open</button>` : ''}</div>
         <ol class="gd-road" aria-label="A gift for every day in a row">${road}</ol>
         <p class="gd-rule">${d.kept ? 'Yesterday is forgiven, and the road goes on. One missed day in seven never counts.' : day === 1 && !d.gift ? 'Day 7 holds two key shards and 30 Minisol.' : over ? 'The week is done. A new road starts tomorrow.' : 'Day 7 holds two key shards and 30 Minisol. One missed day in seven is forgiven.'}</p></section>
       ${others.length ? `<ul class="gd-list" aria-label="Other gifts">${others.map(row).join('')}</ul>` : ''}
-      ${ready.length > 1 ? `<div class="gd-foot"><button class="btn ${!d.gift && at === day ? '' : 'primary'} big" data-all>Open all ${ready.length}</button></div>` : !ready.length ? `<p class="gd-rule gd-none">All taken for now.</p>` : ''}</div>`;
+      ${ready.length > 1 ? `<div class="gd-foot"><button class="btn ${!d.gift && at === day && ready.length < 3 ? '' : 'primary'} big" data-all>Open all ${ready.length}</button></div>` : !ready.length ? `<p class="gd-rule gd-none">All taken for now.</p>` : ''}</div>`;
   };
   const { m } = sheet('gf-sheet', 'Gifts', body()), live = Object.assign(document.createElement('p'), { className: 'sr-live' }); live.setAttribute('role', 'status'); m.append(live);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let flying = 0;

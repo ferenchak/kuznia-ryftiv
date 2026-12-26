@@ -29,9 +29,11 @@ const BOSS_SPOT = [24, 88, 2.2];
 /** v88: the rows start a little higher on the sand, so everyone could grow. */
 const SPOT = [[35, 57, .92], [32, 86, 1], [13, 43, .84], [10, 70, .93], [13, 97.5, 1.04]];
 
+/** v96: what each of the player's five did in the fight, by their place. */
+export interface Deed { dealt: number; took: number; healed: number; /** the second they fell; 0 when they stand */ fell: number }
 /** v61: a fight of a shared cup, shown again as the server counted it: nobody touches it. */
 export interface Replay { rnd: () => number; /** who stands on the left */ name: string; won: boolean }
-export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string; replay?: Replay; /** called the moment the fight is decided, before the picture of it; dealt: all the damage done to the other side */ over(won: boolean, left: boolean, dealt: number): void }): Promise<{ won: boolean; seconds: number; left: boolean }> {
+export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string; replay?: Replay; /** called the moment the fight is decided, before the picture of it; dealt: all the damage done to the other side */ over(won: boolean, left: boolean, dealt: number): void }): Promise<{ won: boolean; seconds: number; left: boolean; deeds: Deed[] }> {
   const boss = 'pic' in them ? them : null, spot = (u: Unit) => u.boss ? BOSS_SPOT : SPOT[u.at];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, S = G.S, foes: Entry[] = 'pic' in them ? [{ cls: 'smith', name: them.name, power: them.power, guard: 0, boss: { max: them.max, left: them.left } }] : them.list.map(q => ({ cls: q.def.cls, hid: q.hid, name: q.def.name, power: q.power, guard: q.guard, mark: q.mark }));
   const R = o.replay, mine = us.map(e => R ? undefined : S.heroes.find(h => h.hid === e.hid && h.name === e.name && G.heroPower(h) === e.power)), f = begin(us, foes, R?.rnd ?? Math.random, !!R || !!S.flags.auto5, boss?.limit);
@@ -60,7 +62,10 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
     const [ax, ay] = spot(a), [bx, by] = spot(b), w = nums.clientWidth, h = nums.clientHeight, X = (u: Unit, x: number) => (u.side ? 100 - x : x) / 100 * w, x0 = X(a, ax), y0 = (ay - 11) / 100 * h, dx = X(b, bx) - x0, dy = (by - 11) / 100 * h - y0, s = document.createElement('i');
     s.className = `b5-shot ${a.cls}${big ? ' big' : ''}`; s.style.cssText = `left:${x0}px;top:${y0}px;rotate:${Math.atan2(dy, dx)}rad`; root.querySelector('.b5-field')!.appendChild(s); s.animate([{ translate: '0 0' }, { translate: `${dx}px ${dy}px` }], { duration: 170, easing: 'ease-in' }).finished.catch(() => {}).then(() => s.remove()); };
   let rang = 0; const ring = (c: Parameters<typeof sfx>[0], pan: number, k = 1) => { const n = performance.now(); if (n - rang < 70) return; rang = n; sfx(c, { pan, k }); };
-  const show = (l: Ev[]) => { for (const e of l) {
+  const deeds: Deed[] = us.map(() => ({ dealt: 0, took: 0, healed: 0, fell: 0 }));
+  const count = (l: Ev[]) => { for (const e of l) { const me = 'to' in e && typeof e.to === 'number' ? deeds[e.to] : undefined;
+    if (e.k === 'hit') { if (deeds[e.from]) deeds[e.from].dealt += e.n; if (me) me.took += e.n; } else if (e.k === 'heal' && e.from !== undefined && deeds[e.from]) deeds[e.from].healed += e.n; else if (e.k === 'down' && me) me.fell = f.t; } };
+  const show = (l: Ev[]) => { count(l); for (const e of l) {
     if (e.k === 'hit') { const a = f.units[e.from], b = f.units[e.to], pan = b.side ? 0.4 : -0.4; reach(a, b, !!e.big); ring(e.big ? 'crit' : swingOf(a.cls), pan, e.big ? 1 : 0.5); setTimeout(() => { move(figs[e.to], 'hurt', 260); float(b, e.n.toLocaleString('en'), e.big ? 'big' : b.side ? 'dmg' : 'took', e.n); }, still || !FAR.has(a.cls) ? 90 : 170); }
     else if (e.k === 'dodge') float(f.units[e.to], 'Missed', 'miss'); else if (e.k === 'heal') float(f.units[e.to], `+${e.n.toLocaleString('en')}`, 'heal');
     else if (e.k === 'down') { figs[e.to].classList.add('down'); sfx('fallen', { pan: f.units[e.to].side ? 0.4 : -0.4, k: 0.6, rate: 1.15 }); }
@@ -75,7 +80,7 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
   return new Promise(done => {
     let raf = 0, last = 0, acc = 0;
     const end = (won: boolean, left = false) => { if (over) return; over = true; cancelAnimationFrame(raf); removeEventListener('keydown', key, true); document.removeEventListener('visibilitychange', seen); o.over(won, left, f.units.reduce((a, u) => a + (u.side ? (u.boss?.left ?? u.max) - u.hp : 0), 0)); draw(); root.classList.add('done', won ? 'won' : 'lost'); if (!R) sfx(won ? 'win' : 'fallen'); if (!left) say.textContent = R ? `${R.won ? R.name : them.name} won this fight.` : boss ? won ? `${boss.name} falls.` : f.units.some(u => !u.side && u.hp > 0) ? 'Time. You draw back in good order.' : 'Your squad is carried out.' : won ? 'The ring is yours.' : 'The ring is theirs.';
-      setTimeout(() => { G.closeModal(m); play('raids'); done({ won, seconds: Math.round(f.t), left }); }, left ? 0 : still ? 700 : 1300); };
+      setTimeout(() => { G.closeModal(m); play('raids'); done({ won, seconds: Math.round(f.t), left, deeds }); }, left ? 0 : still ? 700 : 1300); };
     const tick = (now: number) => { raf = requestAnimationFrame(tick); const dt = Math.min(0.25, (now - (last || now)) / 1000); last = now; if (paused || over) return; acc += dt * (fast ? 2 : 1);
       while (acc >= STEP) { acc -= STEP; show(step(f, STEP)); if (f.won >= 0) break; } draw(); if (f.won >= 0) end(f.won === 0); };
     const fire = (i: number) => { if (R || over || paused) return; const out: Ev[] = []; if (release(f, i, out)) { show(out); draw(); if (f.won >= 0) end(f.won === 0); } };

@@ -1,7 +1,6 @@
 // Pictures by name (ART), and the pieces of HTML that show a hero, an item or a material.
 import { elementIcon } from './art';
 import { castHTML } from './cast';
-import { sealSVG } from './seal';
 import type { Hero } from './state';
 import { CLASSES, COMMON_HERO, ELEMENTS, TIER, TIER_COLOR, type El, type HeroClass, type Tier } from './data';
 /** Text a player typed, made safe to put into HTML. */
@@ -26,7 +25,7 @@ export function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity
     <div class="hc-bg"></div>${castHTML(h as Hero, 'small', 'hc-art', h.name)}
     <div class="hc-frame"></div>
     <div class="hc-top"><span class="hc-pow" title="Power">${power}</span><span class="hc-gems" aria-hidden="true">${'<i></i>'.repeat(h.rarity + 1)}</span></div>
-    ${h.born ? `<span class="tag53 on-card">${sealSVG(h.born.t, h.born.n, 34)}<b>${h.born.n.toLocaleString('en')}</b></span>` : ''}
+    ${h.born ? `<span class="tag53 on-card"><b>No. ${h.born.n.toLocaleString('en')}</b></span>` : ''}
     ${lockD ? `<span class="hc-lock" title="Drawn from a Hero chest: it can be traded in ${lockD} ${lockD === 1 ? 'day' : 'days'}">Tradable in ${lockD}&nbsp;d</span>` : ''}
     <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}<em>${TIER[h.rarity]}</em></small></div>
   </div>`;

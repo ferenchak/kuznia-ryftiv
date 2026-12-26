@@ -237,5 +237,15 @@
  "Foes come without an end, stronger every minute. Hold out as long as you can. Your best is": "Вороги йдуть без кінця й щохвилини сильнішають. Тримайтеся якнайдовше. Ваш рекорд:",
  "Bought {0} {1} ore for {2} gold.": "Куплено руду: {1}, {0} шт., за {2} золота.",
  "The goods have changed.": "Товар уже інший.",
- "Floors from the fourth on ask for more power now. Four good pieces of gear make up for it.": "Поверхи від четвертого тепер вимагають більше сили. Чотири добрі речі спорядження це покриють."
+ "Floors from the fourth on ask for more power now. Four good pieces of gear make up for it.": "Поверхи від четвертого тепер вимагають більше сили. Чотири добрі речі спорядження це покриють.",
+ "Most damage": "Найбільше шкоди",
+ "Held the most": "Стримав найбільше",
+ "Healed the most": "Зцілив найбільше",
+ "Your front fell first. Put a sturdier pair there.": "Ваш перший ряд упав першим. Поставте туди міцнішу пару.",
+ "Raise the barracks of your Marshals.": "Покращте казарми своїх Маршалів.",
+ "No. {0}": "№ {0}",
+ "{0}% health left": "Залишилося {0}% здоров’я",
+ "Season {0} has begun. Its halls are set to your power.": "Сезон {0} почався. Його зали підібрано до вашої сили.",
+ "Your power": "Ваша сила",
+ "You have fallen": "Ви полягли"
 }

@@ -1,11 +1,11 @@
 // The thirteen weeks of a season on paper: node art-src/balance/season73.mjs. When does each player earn the seals and the goals of halls73.ts?
-// The numbers of the halls and goals are read from src/halls73.ts; power by week comes from sim.mjs (v62) run for 91 days, and what a player
+// The numbers of the halls and goals are read from src/halls73.ts; power by week comes from sim.mjs (v96, mode far) run for 91 days, the middle of each week, and what a player
 // does in a day from the same three habits: 5, 12 and 24 runs. A hall is won in the first week whose power reaches what it asks, so skill is left out.
 import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('../../src/halls73.ts', import.meta.url), 'utf8'), take = re => (0, eval)(`(${src.match(re)[1]})`);
 const ASK = take(/export const ASK[^=]*= (\[\[.*?\]\]);/s), SEAL = take(/export const SEAL = (\[.*?\]);/s), STEP = take(/export const STEP = (\[.*?\]);/s);
 const GOALS = [...src.matchAll(/id: '(\w+)', name: [^\n]*steps: (\[[^\]]*\])/g)].map(m => [m[1], JSON.parse(m[2])]);
-const POWER = { casual: [137, 211, 251, 354, 403, 436, 472, 512, 548, 570, 613, 694, 712], daily: [179, 281, 434, 505, 571, 627, 739, 773, 804, 835, 870, 896, 936], keen: [216, 355, 558, 651, 717, 865, 924, 983, 1043, 1097, 1153, 1216, 1270] };
+const POWER = { casual: [356, 474, 502, 589, 651, 682, 722, 759, 816, 836, 929, 952, 976], daily: [414, 526, 606, 755, 841, 961, 997, 1025, 1051, 1129, 1161, 1196, 1231], keen: [440, 581, 695, 884, 976, 1120, 1178, 1252, 1353, 1456, 1532, 1616, 1692] };
 /** A day of each player: [casual, daily, keen]. */
 const DAY = { rooms: [70, 185, 380], guards: [1.2, 3.4, 7], faces: [.08, .15, .25], minutes: [1.5, 5, 10], arena: [.6, 1.9, 3], raids: [3.5, 13, 26], forged: [2.5, 8, 15], levels: [.7, 1.4, 1.8], strikes: [.7, 1.4, 1.6], cups: [.15, .5, .8], gifts: [.4, .8, 1], days: [.4, .8, .95] };
 let bad = 0;

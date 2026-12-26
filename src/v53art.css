@@ -3,7 +3,6 @@
          Almendra for names and for the number, Exo 2 for the rest. The seal is the one bold thing; everything near it is quiet.
    One great moment: the number struck into the hero (reveal53.ts). Nothing else here moves by itself. */
 .casting { opacity: 0 !important; }
-.seal53 { display: block; flex: none; color: #fff3d8; }
 
 /* the Temple floor: three answer, one stays */
 .modal.m-r53.m-r53 { padding: 0; background: #07080d !important; place-items: stretch; z-index: 97; }
@@ -27,9 +26,8 @@
 .r53-fig:disabled { cursor: default; color: inherit; opacity: 1; }
 .r53-panel { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; top: calc(var(--feet) + 12px); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 18px calc(14px + env(safe-area-inset-bottom, 0px)); text-align: center; }
 .r53-panel h2 { margin: 0; font: 700 32px/1.05 var(--display); letter-spacing: 0; text-transform: none; color: #fff3d8; background: none; -webkit-text-fill-color: currentColor; filter: none; text-shadow: 0 2px 10px #000; text-wrap: balance; }
-.r53-num { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 0; padding: 0 10px 0 0; border: 0; border-radius: 30px; background: none; color: inherit; text-align: left; cursor: pointer; }
-.r53-num span { display: flex; align-items: baseline; gap: 8px; } .r53-num b { font: 700 42px/1 var(--display); color: #ffc247; } .r53-num small { font: 500 16px/1.2 var(--ui); color: #ece3d0; } .r53-num i { font-style: normal; font-weight: 600; }
-.r53-num:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 3px; }
+.r53-num { display: flex; align-items: center; gap: 12px; margin: 0; }
+.r53-num span { display: flex; align-items: baseline; gap: 8px; } .r53-num b { font: 700 42px/1 var(--ui); color: #ffc247; } .r53-num small { font: 500 16px/1.2 var(--ui); color: #ece3d0; } .r53-num i { font-style: normal; font-weight: 600; }
 .r53-panel p { margin: 0; } .r53-line { max-width: 46ch; font: 400 16px/1.4 var(--ui); color: #ddd6c8; min-height: 2.8em; text-wrap: pretty; }
 .r53-act { display: flex; gap: 10px; width: min(460px, 100%); margin-top: auto; } .r53-act .btn { min-height: 54px; margin: 0; } .r53-act .primary { flex: 1.7; } .r53-act .ghost { flex: 1; background: #22293b; color: #ece3d0; box-shadow: inset 0 0 0 1px #ffffff38; border: 0; } .m-r53.chosen:not(.strike) .r53-panel { opacity: .45; transition: opacity .3s; }
 
@@ -39,8 +37,8 @@
 .r53-panel.hid { opacity: 0; } .m-r53.dusk .r53-room img { filter: brightness(.38); } .m-r53.lit .r53-room img { filter: brightness(1.15); transition-duration: .12s; }
 .r53-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
 .r53-sign { position: absolute; z-index: 7; pointer-events: none; } .r53-sign svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 5px #ff9a2e) drop-shadow(0 0 20px #ff7a18b3); }
-.r53-sign path, .r53-sign circle { fill: none; stroke: #ffe6ae; stroke-width: 2.1; stroke-linecap: square; stroke-dasharray: 1; } .r53-sign circle { stroke-width: 1.1; stroke: #ffc247; } .r53-sign path { stroke-linecap: butt; }
-.r53-sign.hot path, .r53-sign.hot circle { stroke: #fff9e8; }
+.r53-sign circle { fill: none; stroke: #ffc247; stroke-width: 1.1; stroke-dasharray: 1; } .r53-sign text { font-family: var(--ui); font-weight: 700; fill: #ffe6ae; }
+.r53-sign.hot circle { stroke: #fff9e8; } .r53-sign.hot text { fill: #fff9e8; }
 @property --r53w { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
 .r53-wave { position: absolute; inset: 0; display: block; animation: r53w .74s cubic-bezier(.2,.5,.4,1) both; } .r53-wave img { filter: brightness(2.5) saturate(1.25) contrast(.95); -webkit-mask: radial-gradient(circle at 50% 40%, #0000 calc(var(--r53w) - 26%), #000 calc(var(--r53w) - 5%), #0000 var(--r53w)); mask: radial-gradient(circle at 50% 40%, #0000 calc(var(--r53w) - 26%), #000 calc(var(--r53w) - 5%), #0000 var(--r53w)); }
 @keyframes r53w { from { --r53w: 6%; } to { --r53w: 126%; } }
@@ -49,10 +47,6 @@
 @media (max-width: 380px) { .r53-act { gap: 8px; } .r53-act .btn { padding-inline: 12px; font-size: 16px; white-space: nowrap; } }
 @media (min-aspect-ratio: 1/1) and (max-height: 560px) { .r53 { --feet: 92dvh; --hh: 82dvh; --side: 17vw; } .r53-floor { right: 44%; } .r53-panel { left: 56%; top: 0; justify-content: center; } .r53-act { margin-top: 0; } .r53-room::after { background: linear-gradient(90deg, #07080d00 40%, #07080de6 60%); } }
 
-/* how to read a seal */
-.seal-sh { display: grid; gap: 12px; } .seal-big { display: flex; align-items: center; justify-content: center; gap: 22px; } .seal-big b { font: 700 58px/1 var(--display); color: #ffc247; }
-.seal-sh ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; } .seal-sh li { display: flex; align-items: center; gap: 12px; } .seal-sh li span { font: 400 14px/1.35 var(--ui); color: #d9d3c6; } .seal-sh li b { display: block; font: 700 20px/1.1 var(--display); color: #fff3d8; }
-@media (max-width: 420px) { .seal-sh ul { grid-template-columns: 1fr; gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .r53-fig, .r53-room, .r53-floor, .r53-room img, .r53-room::after { transition: none; } }
 
 /* ---------- the hero card: the number and the person, staged in their hall ---------- */
@@ -72,9 +66,9 @@ html body .hc53 .hc16-stage.m3d:not(.on3d) .hc16-art { top: auto; bottom: 6%; le
 .hc53 .on3d .hall53 { filter: brightness(.62); }
 .hc53 .hc16-info { position: relative; display: grid; gap: 14px; align-content: start; } .hc53 .hc16-info > * { margin: 0; min-width: 0; }
 html body .hc53 .hc16-info > h2 { font: 700 clamp(30px, 8.4vw, 36px)/1.02 var(--display); color: #fff3d8; letter-spacing: 0; text-transform: none; text-wrap: balance; }
-.num53 { display: flex; align-items: center; gap: 12px; width: fit-content; min-height: 44px; padding: 0; border: 0; background: none; color: #ece3d0; text-align: left; cursor: pointer; }
-.num53 b { display: block; font: 700 32px/1 var(--display); color: #fff3d8; font-variant-numeric: lining-nums; } .num53 small { font: 500 16px/1.2 var(--ui); color: #c9c2b4; }
-.num53:focus-visible, .ten-fig:focus-visible, .top53 button:focus-visible, .why53 summary:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 3px; border-radius: 10px; }
+.num53 { display: flex; align-items: baseline; gap: 10px; margin: 0; color: #ece3d0; }
+.num53 b { display: block; font: 700 32px/1 var(--ui); color: #fff3d8; font-variant-numeric: lining-nums; } .num53 small { font: 500 16px/1.2 var(--ui); color: #c9c2b4; }
+.ten-fig:focus-visible, .top53 button:focus-visible, .why53 summary:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 3px; border-radius: 10px; }
 .fact53 { font: 400 16px/1.45 var(--ui); color: #c9c2b4; } .fact53 b { color: #fff3d8; font-weight: 600; } .fact53 > b:first-child { color: color-mix(in srgb, var(--tc) 72%, #fff); }
 .who53 { display: grid; gap: 10px; padding: 2px 0 4px; } .who53 > * { margin: 0; max-width: 58ch; }
 .who53 blockquote { font: 500 20px/1.28 var(--display); color: #f0e3c6; text-wrap: pretty; } .who53 p { font: 400 16px/1.5 var(--ui); color: #d9d3c6; text-wrap: pretty; } .who53 .when { color: #aeb6c4; }
@@ -90,10 +84,9 @@ html body .hc53 .hc16-info > h2 { font: 700 clamp(30px, 8.4vw, 36px)/1.02 var(--
   html body .hc53 .hc16-stage.m3d { width: 100%; aspect-ratio: auto; height: var(--sh); border-radius: 14px; } .hc53 .hc16-col { position: sticky; top: 0; }
 }
 
-/* the seal on a tile takes the place of the rarity diamonds */
+/* the number on a tile takes the place of the rarity diamonds */
 .tag53 { position: absolute; z-index: 3; left: 6px; bottom: 26px; display: flex; align-items: center; gap: 4px; color: #fff3d8; pointer-events: none; }
-.tag53 b { font: 700 16px/1 var(--display); text-shadow: 0 1px 3px #000, 0 0 8px #000; } .tag53 .seal53 { filter: drop-shadow(0 1px 3px #000c); }
-.tag53.on-card { left: 10px; top: 10px; bottom: auto; } .tag53.on-card b { font-size: 18px; }
+.tag53 b { font: 700 16px/1 var(--display); text-shadow: 0 1px 3px #000, 0 0 8px #000; } .tag53.on-card { left: 10px; top: 10px; bottom: auto; } .tag53.on-card b { font-size: 18px; }
 
 /* ---------- the ten thousand ---------- */
 .ten53 { position: relative; isolation: isolate; display: grid; gap: 18px; max-width: 1120px; margin: 4px auto 0; padding: 12px 0 28px; }

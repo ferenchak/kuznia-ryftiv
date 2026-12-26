@@ -10,7 +10,7 @@ export const RULES = 70;
 interface Hold { n: number; till: number }
 export interface Unit extends Entry { side: 0 | 1; /** place in the squad: 0 and 1 stand in front */ at: number; hp: number; max: number; atk: number; next: number; charge: number; /** moment the game releases a full power */ due: number; jam: number; crack: number; /** the end of the last wall, for the picture */ wall: number; ward: number;
   /** v64: what holds blows off and what makes own ones harder, each with its own end; share given back until `backT`; what burns this one and which helpers they lead */ walls: Hold[]; rages: Hold[]; back: number; backT: number; burns: { from: number; n: number; till: number }[]; pals: { n: number; till: number; who: Who } | null }
-export type Ev = { k: 'hit'; from: number; to: number; n: number; big?: boolean } | { k: 'dodge'; to: number } | { k: 'heal'; to: number; n: number } | { k: 'power'; from: number; to: number[] } | { k: 'down'; to: number };
+export type Ev = { k: 'hit'; from: number; to: number; n: number; big?: boolean } | { k: 'dodge'; to: number } | { k: 'heal'; to: number; n: number; /** whose power it was; left out for the medics of the barracks */ from?: number } | { k: 'power'; from: number; to: number[] } | { k: 'down'; to: number };
 export interface Fight { units: Unit[]; t: number; /** -1 while it goes on, else the side that won */ won: -1 | 0 | 1; rnd: () => number; auto: boolean; /** seconds */ limit: number }
 
 /** Longest fight in seconds; then the side with more of its health left wins. */
@@ -61,7 +61,7 @@ function hurt(f: Fight, to: Unit, n: number, from: number, out: Ev[], big = fals
   if (to.hp <= 0) return; const ix = f.units.indexOf(to); to.hp = Math.max(0, to.hp - n); if (to.charge < 1) to.charge = Math.min(1, to.charge + 0.25 * n / to.max);
   out.push({ k: 'hit', from, to: ix, n, ...(big ? { big } : {}) }); if (!to.hp) out.push({ k: 'down', to: ix });
 }
-function mend(f: Fight, u: Unit, share: number, out: Ev[]) { const n = Math.min(u.max - u.hp, Math.round(u.max * share)); if (n > 0 && u.hp > 0) { u.hp += n; out.push({ k: 'heal', to: f.units.indexOf(u), n }); } }
+function mend(f: Fight, u: Unit, share: number, out: Ev[], from?: number) { const n = Math.min(u.max - u.hp, Math.round(u.max * share)); if (n > 0 && u.hp > 0) { u.hp += n; out.push({ k: 'heal', to: f.units.indexOf(u), n, ...(from !== undefined && { from }) }); } }
 
 /** Whom a step of a power is for, among those who still stand. */
 function whom(f: Fight, u: Unit, who: Who): Unit[] {
@@ -95,7 +95,7 @@ export function release(f: Fight, i: number, out: Ev[]): boolean {
       case 'crack': x.crack = Math.max(x.crack, f.t + s.t); break;
       case 'ward': x.ward += s.who === 'me' ? s.n : Math.max(0, s.n - x.ward); break;
       case 'wall': x.walls = [...x.walls.filter(h => h.till > f.t), { n: s.n, till: f.t + s.t }]; x.wall = Math.max(x.wall, f.t + s.t); break;
-      case 'heal': mend(f, x, s.n, out); break;
+      case 'heal': mend(f, x, s.n, out, i); break;
       case 'fill': if (x !== u && x.charge < 1) x.charge = Math.min(1, x.charge + s.n); break;
       case 'rage': x.rages = [...x.rages.filter(h => h.till > f.t), { n: s.n, till: f.t + s.t }]; break;
       case 'burn': x.burns = [...x.burns.filter(b => b.from !== i), { from: i, n: s.n, till: f.t + s.t }]; break;

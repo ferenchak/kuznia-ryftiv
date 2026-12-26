@@ -29,7 +29,7 @@ import { faceImg } from './avatars';
 import { toast, type Gain } from './notices';
 import { runSetup, type HallPick, type RunDeps, type RunMode } from './runsetup';
 import { anchorGold, farFoes, farMarks, farOpen, farWin, farWorld, type FarWon } from './far81';
-import { ASK, face73, foesOf73, grow73, halls73Open, hallsOf, ready73, winSeal } from './halls73';
+import { askOf, face73, foesOf73, grow73, halls73Open, halls73, hallsOf, ready73, winSeal } from './halls73';
 import { keepPicture, roomBg, roomPicture, roomSrc, type Room } from './rooms47';
 import { boltIcon, glassIcon, resIcon } from './econ';
 import { bookView, faqView, storyView } from './pages';
@@ -233,6 +233,10 @@ function checkChapters() {
   if (!S.flags.need95) { // v95: the floors ask for more; whoever already stands on one of them is told once, with the way to answer it
     S.flags.need95 = true; save(); const h = leadHero(), d = openWorlds();
     if (d > 3 && h && heroPower(h) < needPower(d)) { setTimeout(() => toast('Floors from the fourth on ask for more power now. Four good pieces of gear make up for it.', 'epic', { wide: true, act: { label: 'Gear', run: () => upgradesSheet('gear') } }), 900); return; }
+  }
+  if (tab === 'home' && halls73Open() && S.flags.season !== halls73().no) { // v96: a new season says so once, with the way in; the first one a base sees starts quietly
+    const no = halls73().no, first = !S.flags.season; S.flags.season = no; save();
+    if (!first) { setTimeout(() => toast(`Season ${no} has begun. Its halls are set to your power.`, 'epic', { wide: true, act: { label: 'Halls', run: () => openSeason() } }), 900); return; }
   }
   checkPages(); // v53: Orindel's notebook
   const nu = CHAPTERS.filter(c => chapterOpen(c.id) && !S.seenCh.includes(c.id));
@@ -1379,6 +1383,8 @@ function cutRun() {
     const tell = () => { if (document.querySelector('.title, .story-play, .modal')) setTimeout(tell, 1000); else toast(`Your last run was cut off. Its ${RUN_COST} energy is back.`, 'ok'); }; setTimeout(tell, 1500); }
   save();
 }
+/** the picture of a foe by its number: the later eight are kept with the site */
+const foeArt = (i: number) => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`;
 async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: RunMode = 'delve', hall?: HallPick) {
   if (holdRunning) return;
   holdRunning = true;
@@ -1395,12 +1401,12 @@ async function trialRun(id: string) {
     const mod = await import('./rift').catch(() => null); if (!mod) { toast('The practice hall did not load. Check your connection and try again.', 'warn'); render(); return; }
     await new Promise(f => setTimeout(f, 240)); app.inert = true;
     await mod.runRift({ hero: runHero(h), trial: true, depth: 1, practice: true, tutorial: false, heartsLeft: 0, keysLeft: 0, floorName: 'Practice hall',
-      enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: worldArt(1), hall: hallAt(1) });
+      enemyArt: foeArt, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), heroModel: heroModel(h), floorArt: worldArt(1), hall: hallAt(1) });
     render(); openHero(id);
   } finally { holdRunning = false; app.inert = !!document.querySelector('.modal'); placeTune(); }
 }
 async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: RunMode, hall?: HallPick) {
-  const hs = holdState(), hl = hall && (hall.far ? farWorld(hall.far) : hallsOf(hall.no)[hall.week - 1]), foes = hall && (hall.far ? farFoes(hall.far) : foesOf73(ASK[hall.week - 1][hall.k])); // v73: a hall has foes of its own strength, and pays like the deepest open floor at most
+  const hs = holdState(), hl = hall && (hall.far ? farWorld(hall.far) : hallsOf(hall.no)[hall.week - 1]), foes = hall && (hall.far ? farFoes(hall.far) : foesOf73(askOf(hall.week, hall.k))); // v73: a hall has foes of its own strength, and pays like the deepest open floor at most
   if (foes) depth = Math.min(foes.depth, openWorlds());
   // ?debug3d room jumps are test runs: they cost nothing and pay nothing
   if (/[?&]debug3d/.test(location.search)) practice = true;
@@ -1424,7 +1430,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
     twist,
     short: tutorial || surv ? 1 : teamShort(runDepth, heroPower(h)) * (foes?.tougher ?? 1),
     endless: surv, goldMul: (surv ? 1 : payMul(depth)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * works('beacon')) * (workOn('road') ? 1.1 : 1) * landGold() * anchorGold() * pay, oreMul: pay, depth: runDepth, floorName: hl ? hl.name : surv ? 'Survival' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
-    town: { spiritHeal: 0.04 * works('shrine'), revive: works('shrine') >= 3 ? 0.2 + 0.02 * works('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 0, keysLeft: 1 - hs.keys, enemyArt: i => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), deep: mode === 'deep', heroModel: heroModel(h),
+    town: { spiritHeal: 0.04 * works('shrine'), revive: works('shrine') >= 3 ? 0.2 + 0.02 * works('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 0, keysLeft: 1 - hs.keys, enemyArt: foeArt, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), deep: mode === 'deep', heroModel: heroModel(h),
     floorArt: worldArt(hl?.world ?? depth), hall: hallAt(hl?.world ?? depth), chestModel: '/models/chest/rift-chest.glb',
   });
   app.inert = false;
@@ -1579,6 +1585,8 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     ...(h.hire || markOf(h.lvl) >= MARK_MAX || (h.lvl ?? 1) >= lvlCap() ? [] : [{ what: `Level ${(markOf(h.lvl) + 1) * MARK_EVERY}: a stronger superpower for ${h.name.split(',')[0]}`, have: (h.lvl ?? 1) - markOf(h.lvl) * MARK_EVERY, need: MARK_EVERY, go: five().some(x => x.id === h.id) ? () => { showSquad(h.id); leave('squad'); } : undefined }]),
   ] as { what: string; have: number; need: number; go?: () => void }[]).filter(x => x.have < x.need && x.have / x.need >= 0.6).sort((a, b) => b.have / b.need - a.have / a.need)[0] ?? null);
   const tip = !practice && delve && !hall && (hs.fails ?? 0) >= 3 ? cheapestUpgrade(h) : null;
+  // v96: a fall on a floor that asks for more than the hero has shows the gap and opens the way to close it
+  const powNow = heroPower(h), powAsk = needPower(depth), short = died && delve && !hall && !tutorial && !deep && !heard && powNow < powAsk, weak = short && !tip && powNow < powAsk * 0.8; // well below: getting stronger is the orange button, not another try
   // One tile per element; each piece shows as a pip in its rarity colour, best first. The tile's top border takes the best rarity.
   const byEl = new Map<El, Rarity[]>(); for (const [el, rr] of ore) byEl.set(el, [...(byEl.get(el) ?? []), rr]);
   const tiles: string[] = [];
@@ -1621,7 +1629,6 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     opened === 3 ? 'The Muster is open on the Rift screen: five seats a week, five different heroes.' : '',
     !practice && delve && !side && !opened && depth === hs.depth && wayWon(depth) && chainShort(depth + 1) ? `The way to ${systemOf(depth + 1).name} is found. Raise the Keep to level ${keepFor(depth + 1)} and its chain will reach it.` : '',
     !practice && delve && !side && !heard ? () => nightNote(h, depth, reached, tutorial) : '', // v53: the night this floor fell. It is told once, so it is asked for only when a line is free
-    !practice && died && r.fell ? r.fell : '',
     !practice && delve && !side && r.floorCleared && !tutorial && !S.gifts?.got?.includes(`fc:${depth}`) ? 'A floor gift waits in Gifts.' : '',
     pay === 0.5 ? 'This run paid half: the first six of a day pay in full.' : pay < 0.5 ? 'This run paid a tenth: the first twelve of a day pay more.' : '',
     !practice && deep && chest ? 'Two chests wait in the Temple.' : '',
@@ -1629,20 +1636,23 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   ].reduce<string[]>((out, x) => { const t = out.length < 2 && x ? typeof x === 'function' ? x() : x : ''; return t ? [...out, t] : out; }, []).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   // v47: the next run starts from here. A clear that opened a floor offers that floor.
   const lastRead = !practice && delve && !side && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && delve && !side && canRun();
-  const sums = ([['Foes', r.kills], ['Time', delve && r.seconds >= 1 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
+  const sums = ([['Foes', r.kills], ['Time', delve && r.seconds >= 60 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
   const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${worldArt(hl?.world ?? Math.min(LAST_WORLD, depth))}')">${img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. A new hero waits in your Hero chest.</p>' : ''}
       ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>
     ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
     ${!delve && !practice ? ladderHTML() : ''}
     ${sums.length ? `<dl class="hr-sum" style="grid-template-columns:repeat(${sums.length},1fr)">${sums.map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>` : ''}
+    ${died && r.fell ? `<p class="fell96">${r.fellBy !== undefined && !hl?.tip ? `<img src="${foeArt(r.fellBy)}" alt="" onerror="this.remove()">` : ''}<span>${hl?.tip || r.fell}</span></p>` : ''}
     ${notes}
     ${practice ? '' : askHTML()}
-    ${near && !tip && !(askDue() && !practice) ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
+    ${short && !tip ? `<${weak ? 'p' : 'button'} class="near70 up96" ${weak ? '' : 'data-up'}><span>Your power</span>${weak ? '' : '<b>Get stronger</b>'}<i aria-hidden="true"><u style="width:${powNow / powAsk * 100}%"></u></i><em>${powNow} of ${powAsk}</em>${weak ? '' : svg('<path d="M9 6l6 6-6 6"/>', 18)}</${weak ? 'p' : 'button'}>` : ''}
+    ${near && !tip && !short && !(askDue() && !practice) ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
-    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${again ? `<button class="btn ${lastRead || heard ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);
+    <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${weak ? '<button class="btn primary big" data-up>Get stronger</button>' : ''}${again ? `<button class="btn ${lastRead || heard || weak ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || weak || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || weak || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div></div></div>`);
   bindAsk(m); m.querySelector('#hr-halls')?.addEventListener('click', () => { leave('rift'); setTimeout(() => far ? openFar({ n: far }) : openSeason({ week: hall!.week }), 380); }); m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, 'delve'); });
   // The unlock toast waits until the result closes, and shows once.
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); };
+  m.querySelector('[data-up]')?.addEventListener('click', () => { leave('rift'); setTimeout(() => strongerSheet(depth), 380); });
   m.querySelector('#hr-near')?.addEventListener('click', () => near!.go!());
   m.querySelector('#hr-heard')?.addEventListener('click', () => leave('chests'));
   m.querySelector('#hr-forge')?.addEventListener('click', () => leave('forge'));
@@ -1820,7 +1830,7 @@ async function smeltInner() {
   const first = !S.found[rec.key];
   gainXp(first ? 'recipe' : 'forge');
   if (first) { S.found[rec.key] = { by: playerName(), at: Date.now() }; track('recipe_discovered', { recipe: rec.key, rarity }); }
-  const best = Math.max(-1, ...S.items.filter(i => i.slot === rec.slot).map(i => i.power)), made = uidGen();
+  const best = Math.max(-1, ...S.items.filter(i => i.slot === rec.slot).map(itemPower)), made = uidGen();
   S.items.push({ id: made, name: rec.name, slot: rec.slot, rarity, quality, power, props, by: playerName(), serial, icon: rec.icon });
   heart.on = false; save(); render();
   // v47: the button puts the piece on the hero right here when it makes them stronger; else it only shows the way
@@ -1908,7 +1918,7 @@ function rollItem(r: Rarity): Item {
 async function openGearChest() {
   const roll = () => { let x = rnd() * 100; for (let i = 0; i < 4; i++) { if (x < ITEM_W[i]) return i as Rarity; x -= ITEM_W[i]; } return 0 as Rarity; };
   const rs = [roll(), roll()].sort((a, b) => b - a) as Rarity[];
-  const had = (slot: string) => Math.max(-1, ...S.items.filter(i => i.slot === slot).map(i => i.power));
+  const had = (slot: string) => Math.max(-1, ...S.items.filter(i => i.slot === slot).map(itemPower));
   const got = rs.map(rollItem).sort((a, b) => b.rarity - a.rarity || b.power - a.power), best = got.map((it, i) => Math.max(had(it.slot), ...got.filter((o, j) => j !== i && o.slot === it.slot).map(o => o.power))); S.items.push(...got); const newArm = got.map(foundArm); const relic = grantRelics([rollRelic(3, 0.2)])[0]; save();
   const o = await chestCeremony(RARITY.map((n, i) => ({ name: n, color: RARITY_COLOR[i], w: ITEM_W[i] })), rs[0], 'gear');
   lootSheet('gear', o, `<h2>Gear for the squad</h2><div class="lt-gear">

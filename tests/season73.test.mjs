@@ -18,7 +18,7 @@ const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString('
 const RealDate = Date; let now = RealDate.parse('2026-12-23T10:00:00Z');
 const at = d => { now = RealDate.parse(`${d}T10:00:00Z`); };
 globalThis.Date = class extends RealDate { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } };
-m.setCtx({ S: () => S, dayKey: () => m.localDay(now), save() {}, holdState: () => ({ depth: 9 }), bl: () => 10 }); Object.assign(m.G, { S, toast() {}, save() {} });
+m.setCtx({ S: () => S, dayKey: () => m.localDay(now), save() {}, holdState: () => ({ depth: 9 }), bl: () => 10, heroPower: () => 1200 }); Object.assign(m.G, { S, toast() {}, save() {} });
 const fresh = d => { at(d); delete S.halls73; delete S.centre67; delete S.season; S.laurels = 0; S.glass = 0; S.chests = 0; S.gearCh = 0; S.hchest = 0; m.onStar(() => null, () => true, () => null); };
 const inf = () => m.centreNow().own;
 
@@ -56,4 +56,10 @@ test('a clock that steps over the end of a season and back pays nothing twice', 
 });
 test('a cup won on the last Sunday and heard on Monday counts for the old season', () => {
   fresh('2027-03-20'); m.grow73('cups', 11); m.takeGoal('cups'); at('2027-03-22'); m.halls73(); const glass = S.glass; m.cupInf(1, '2027-03-15'); assert.equal(S.glass - glass, 10); assert.equal(m.goals73().find(g => g.goal.id === 'cups').have, 0);
+});
+test('a later season asks a grown base for more, and a new one for the usual', () => {
+  fresh('2027-03-20'); S.heroes = [{ id: 'a' }]; m.halls73(); assert.equal(m.askOf(1, 0), m.ASK[0][0]); at('2027-03-22'); assert.equal(m.halls73().no, 2);
+  assert.equal(S.halls73.p, 1200); assert.ok(m.askOf(1, 0) >= 1000 && m.askOf(1, 2) > 1200 && m.askOf(13, 2) >= 1900);
+  for (let k = 0; k < 3; k++) for (let w = 2; w <= 13; w++) assert.ok(m.askOf(w, k) >= m.askOf(w - 1, k));
+  fresh('2027-03-23'); m.halls73(); assert.equal(m.askOf(1, 0), m.ASK[0][0], 'a base founded in the second season'); S.heroes = [];
 });

@@ -237,5 +237,15 @@
  "Foes come without an end, stronger every minute. Hold out as long as you can. Your best is": "敌人源源不断，每分钟都更强。尽量坚持。你的最佳：",
  "Bought {0} {1} ore for {2} gold.": "以 {2} 金币买了 {0} 块{1}矿石。",
  "The goods have changed.": "货物已更换。",
- "Floors from the fourth on ask for more power now. Four good pieces of gear make up for it.": "从第四层起，现在需要更高的战力。四件好装备就能补上。"
+ "Floors from the fourth on ask for more power now. Four good pieces of gear make up for it.": "从第四层起，现在需要更高的战力。四件好装备就能补上。",
+ "Most damage": "伤害最高",
+ "Held the most": "承伤最多",
+ "Healed the most": "治疗最多",
+ "Your front fell first. Put a sturdier pair there.": "你的前排先倒下了。换一对更结实的上去。",
+ "Raise the barracks of your Marshals.": "升级元帅的兵营。",
+ "No. {0}": "第{0}号",
+ "{0}% health left": "剩余生命 {0}%",
+ "Season {0} has begun. Its halls are set to your power.": "第{0}赛季开始了。大厅按你的战力设定。",
+ "Your power": "你的战力",
+ "You have fallen": "你倒下了"
 }

@@ -49,6 +49,8 @@ function better() {
 }
 /** v92: the button is never dead. When there is nothing to smelt yet it does the next step itself: 'pick' puts ore in, 'back' takes the last one out, 'plain' lets the Heart go. */
 type Step = 'pick' | 'back' | 'plain';
+/** v96: with the sockets empty the way in is the orange one; once ore lies in them, orange means smelt. */
+const lit = (s: { ready: boolean; step?: Step }) => s.ready || (s.step === 'pick' && !mix.length);
 function say(): { a: string; b: string; go: string; ready: boolean; tone: string; step?: Step } {
   const r = match(), L = leads(), more = L.known.size + L.fresh.size > 0;
   if (heart.on && mix.length > 1 && !mix.some(k => gr(k) >= 2)) return { a: 'A Legendary piece wants Mythic ore', b: C.hearts ? 'Put one Mythic ore in, or take the Heart out.' : 'Put one Mythic ore in, or take the Minisol out.', go: 'Take it out', ready: false, tone: 'no', step: 'plain' };
@@ -91,7 +93,7 @@ export function forgeHtml(c: ForgeCtx): string {
       <p class="fg-say" role="status"><b>${s.a}</b><span>${s.b}</span></p>
       <div class="fg-bar"><div class="fg-socks">${[0, 1, 2, 3].map(socket).join('')}</div>
         ${C.hearts ? `<button class="fg-heart" aria-pressed="${heart.on}" aria-label="Rift Heart: makes a Legendary piece. Needs one Mythic ore and a strike of 80 or better.">${C.img('heart-sm')}<span>Heart <b>${C.hearts}</b></span></button>` : grades().some(g => g >= 2) ? `<button class="fg-heart fg-ms${C.glass < C.glassCost ? ' short' : ''}" aria-pressed="${heart.on}" aria-label="Legendary piece for ${C.glassCost} Minisol. Needs one Mythic ore and a strike of 80 or better."><img src="/img/v44/r-minisol.webp?v=1" alt=""><span>Legendary <b>${C.glassCost}</b></span></button>` : ''}
-        <button class="btn ${s.ready ? 'primary ' : ''}big" id="smelt">${s.go}</button></div></div>
+        <button class="btn ${lit(s) ? 'primary ' : ''}big" id="smelt">${s.go}</button></div></div>
     <div class="fg-right">
       <div class="fg-know"><h2>${RECIPES.some(r => C.knows(r.key)) ? 'You can make' : 'Recipes to find'}</h2><div class="fg-cards">${cardsHtml()}</div></div>
       <div class="fg-store"><div class="fg-sh"><h2>Ore</h2>${gradesHtml()}</div><div class="fg-ores">${oreHtml()}</div>${lack && lack < ORDER.length ? `<p class="fg-lack">${lack === 1 ? 'One more kind lies in the Rift.' : `${lack} more kinds lie in the Rift.`}</p>` : ''}</div>
@@ -110,7 +112,7 @@ function update(hideFrom = 9) {
   const sh = q('.fg-sh'); sh.innerHTML = `<h2>Ore</h2>${gradesHtml()}`;
   const g = q('.fg-ghost'), want = r ? (C.knows(r.key) ? r.key : '?') : ''; if (g.dataset.k !== want) { g.dataset.k = want; g.classList.remove('on'); if (r) { g.innerHTML = thing(r); C.art(g); void g.offsetWidth; g.classList.add('on'); } }
   const h = root.querySelector<HTMLElement>('.fg-heart'); h?.setAttribute('aria-pressed', String(heart.on));
-  const go = q('#smelt') as HTMLButtonElement; go.classList.toggle('primary', s.ready); go.textContent = s.go;
+  const go = q('#smelt') as HTMLButtonElement; go.classList.toggle('primary', lit(s)); go.textContent = s.go;
   stage?.fill(mix.map(k => ELEMENTS[el(k)].color), !!r);
   C.art(q('.fg-socks')); wire(); if (f) root.querySelector<HTMLElement>(f)?.focus({ preventScroll: true });
 }

@@ -5,7 +5,6 @@ import { G, type CHero } from './ctx';
 import { CLASSES, HERO_POOL, HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { closeBtn, esc, sheet } from './grid';
 import { castImage } from './cast';
-import { sealSVG } from './seal';
 import { personOf } from './people';
 import { isLegend } from './legends';
 import { FLAMES, flamesOf, titleOf } from './flames';
@@ -25,9 +24,8 @@ const UI = (w: number) => (p: number) => `${w} ${p}px "Exo 2"`, DISPLAY = (p: nu
 
 export async function drawPlate(h: CHero, shape: Shape = 'card', frame = frameOn()): Promise<HTMLCanvasElement> {
   const [W, H] = SIZE[shape], card = shape === 'card', c = document.createElement('canvas'), x = c.getContext('2d')!; c.width = W; c.height = H;
-  const n = flamesOf(h), gold = n >= FLAMES, p = placeOf(h), col = TIER_COLOR[p?.t ?? h.rarity], sealCol = `color-mix(in srgb, ${col} 70%, #fff)`;
-  const [plate, orn, hall, hero, fl, seal] = await Promise.all([card ? load(frame ? `/img/v55/plate-${frame}.webp?v=1` : '/img/v52/plate.webp?v=1') : null, card && frame ? load(`/img/v55/orn-${frame}.webp?v=1`) : null, load('/img/v52/pyre-tall.webp?v=1'), castImage(h), load('/img/v52/flame.webp?v=1'),
-    p ? load(`data:image/svg+xml,${encodeURIComponent(sealSVG(p.t, p.n, 400).replace(/<svg (?![^>]*xmlns)/, '<svg xmlns="http://www.w3.org/2000/svg" ').replace('<svg ', `<svg style="color:${sealCol}" `))}`).catch(() => null) : null,
+  const n = flamesOf(h), gold = n >= FLAMES, p = placeOf(h), col = TIER_COLOR[p?.t ?? h.rarity];
+  const [plate, orn, hall, hero, fl] = await Promise.all([card ? load(frame ? `/img/v55/plate-${frame}.webp?v=1` : '/img/v52/plate.webp?v=1') : null, card && frame ? load(`/img/v55/orn-${frame}.webp?v=1`) : null, load('/img/v52/pyre-tall.webp?v=1'), castImage(h), load('/img/v52/flame.webp?v=1'),
     document.fonts.load('700 60px Almendra'), ...[500, 600, 700].map(w => document.fonts.load(`${w} 30px "Exo 2"`))]);
   const cut = (t: string, w: number) => { while (x.measureText(t).width > w && t.length > 3) t = t.slice(0, -2).trimEnd() + '\u2026'; return t; };
   /** as large as it can be on one line */
@@ -46,8 +44,7 @@ export async function drawPlate(h: CHero, shape: Shape = 'card', frame = frameOn
   x.save(); x.fillStyle = '#000b'; x.filter = 'blur(12px)'; x.beginPath(); x.ellipse(W / 2, feet - 6, tw * 0.36, 24, 0, 0, 7); x.fill(); x.restore();
   x.shadowColor = '#ff9d3a'; x.shadowBlur = n * 9; x.drawImage(hero, W / 2 - tw / 2, feet - th, tw, th); x.shadowBlur = 0;
   const shade = feet - 70, g = x.createLinearGradient(0, shade, 0, w0.y + w0.h); g.addColorStop(0, '#06081200'); g.addColorStop(card ? 0.3 : 0.16, '#060812c8'); g.addColorStop(1, '#060812fa'); x.fillStyle = g; x.fillRect(w0.x, shade, w0.w, w0.y + w0.h - shade);
-  x.restore(); // the seal stands by the number it is made of
-  if (seal && card) x.drawImage(seal, 122, 1198, 106, 106);
+  x.restore();
   const shine = x.createLinearGradient(0, top + (card ? 0 : 252) - 70, 0, top + (card ? 0 : 252) + 6); shine.addColorStop(0, '#fff6d6'); shine.addColorStop(0.55, '#ffc247'); shine.addColorStop(1, '#e07b1c');
   if (gold && card) { x.save(); x.strokeStyle = shine; x.lineWidth = 6; x.shadowColor = '#ffb347'; x.shadowBlur = 26; x.beginPath(); x.roundRect(83, 85, 956, 1046, 42); x.stroke(); x.restore(); }
 
@@ -60,15 +57,15 @@ export async function drawPlate(h: CHero, shape: Shape = 'card', frame = frameOn
   /** the number, with what it is a number of beside it (card) or under it (story) */
   const number = (yy: number, px: number) => {
     if (!p) { x.fillStyle = '#fff3d8'; x.fillText(fit((h as { old?: unknown }).old ? 'Drawn before the record began' : 'A Founder, without a number', wide - 60, card ? 54 : 64, 36, UI(600)), W / 2, yy - (card ? 26 : 60)); return; }
-    const a = num(p.n), b = `of ${num(HERO_POOL[p.t])} ${TIER[p.t]}`; x.fillStyle = col;
-    if (!card) { x.font = UI(700)(px); const wa = x.measureText(a).width, sw = seal ? 184 : 0; x.fillText(a, W / 2 + sw / 2, yy); if (seal) x.drawImage(seal, W / 2 - (wa + sw) / 2, yy - 150, 150, 150); x.fillStyle = '#fff3d8'; x.font = UI(600)(58); x.fillText(b, W / 2, yy + 76); return; }
-    x.font = UI(700)(px); const wa = x.measureText(a).width; x.font = UI(600)(50); const wb = x.measureText(b).width, x0 = W / 2 + (seal ? 56 : 0) - (wa + 26 + wb) / 2; x.textAlign = 'left'; x.fillStyle = '#fff3d8'; x.fillText(b, x0 + wa + 26, yy); x.fillStyle = col; x.font = UI(700)(px); x.fillText(a, x0, yy); x.textAlign = 'center';
+    const a = tr(`No. ${num(p.n)}`), b = tr(`of ${num(HERO_POOL[p.t])} ${TIER[p.t]}`); x.fillStyle = col;
+    if (!card) { fit(a, wide, px, 90, UI(700)); x.fillText(a, W / 2, yy); x.fillStyle = '#fff3d8'; x.font = UI(600)(58); x.fillText(b, W / 2, yy + 76); return; }
+    x.font = UI(700)(px); const wa = x.measureText(a).width; x.font = UI(600)(50); const wb = x.measureText(b).width, x0 = W / 2 - (wa + 26 + wb) / 2; x.textAlign = 'left'; x.fillStyle = '#fff3d8'; x.fillText(b, x0 + wa + 26, yy); x.fillStyle = col; x.font = UI(700)(px); x.fillText(a, x0, yy); x.textAlign = 'center';
   };
   if (!card) { number(y + 74, 210); y += 252; }
   x.fillStyle = gold ? shine : '#fff3d8'; x.fillText(fit(name, wide, card ? 84 : 92, 50, DISPLAY), W / 2, y); y += card ? 48 : 58;
   x.fillStyle = `${TIER_COLOR[h.rarity]}`; x.fillText(fit(rank, wide, card ? 38 : 42, 30, UI(600)), W / 2, y); y += card ? 42 : 56;
   x.fillStyle = '#e6e0d3'; x.font = UI(500)(card ? 32 : 38); for (const l of facts ? [fit(facts, wide, card ? 36 : 40, 30, UI(500))] : wrap(say, card ? 840 : 900, 2)) { x.fillText(l, W / 2, y); y += card ? 38 : 48; }
-  if (card) { number(1290, 114); x.fillStyle = '#ffd98a'; x.font = UI(600)(28); x.fillText('Riftforge, 10,000 heroes and not one more', W / 2, 1117); }
+  if (card) { number(1290, 96); x.fillStyle = '#ffd98a'; x.font = UI(600)(28); x.fillText('Riftforge, 10,000 heroes and not one more', W / 2, 1117); }
   else { x.fillStyle = '#ffc247'; x.font = DISPLAY(64); x.fillText('Riftforge', W / 2, 1802); x.fillStyle = '#e6e0d3'; x.font = UI(500)(36); x.fillText('10,000 heroes. Not one more, ever.', W / 2, 1856); }
   return c;
 }
