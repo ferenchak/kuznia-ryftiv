@@ -37,8 +37,9 @@ def metal(name, col, col2, rough=.42):
 ALLOY = metal('alloy', (.045, .055, .075), (.13, .14, .165), .55); TIN = metal('tin', (.06, .075, .085), (.13, .10, .07), .78); BRASS = metal('brass', (.38, .24, .08), (.20, .13, .06), .38)
 RIFT = mat('rift', (.02, .62, .80), emit=4.5); VOID = mat('void', (.30, .06, .95), emit=4.5)
 def crystal_mat(name, a, b):
-    m = mat(name, a, rough=.12, scale=1.6, col2=b); q = m.node_tree.nodes['Principled BSDF']; q.inputs['Emission Color'].default_value = (*b, 1); q.inputs['Emission Strength'].default_value = .55; return m
-CRYSTAL = [crystal_mat('cr1', (.02, .30, .42), (.05, .75, .90)), crystal_mat('cr2', (.14, .04, .42), (.42, .16, 1))]
+    m = mat(name, a, rough=.12, scale=1.6, col2=b); q = m.node_tree.nodes['Principled BSDF']; q.inputs['Emission Color'].default_value = (*b, 1); q.inputs['Emission Strength'].default_value = .38; return m
+CRYSTAL = [crystal_mat('cr1', (.02, .30, .42), (.05, .75, .90)), crystal_mat('cr2', (.07, .04, .17), (.26, .16, .50))]
+DIM = mat('dim', (.02, .45, .58), emit=1.4)
 def curve(P, n=10):
     o = []
     for i in range(len(P) - 1):
@@ -168,7 +169,7 @@ def gable(w, d, z, h, m, over=.3):
 def tube(x, y, z0, z1, rad, m): bpy.ops.mesh.primitive_cylinder_add(radius=rad, depth=z1 - z0, vertices=16, location=(x, y, (z0 + z1) / 2)); o = bpy.context.object; o.data.materials.append(m); return o
 def ring(c, R_, t, m, tilt=(0, 0), face=False, arc=1.0, n=40):
     bpy.ops.mesh.primitive_torus_add(major_radius=R_, minor_radius=t, major_segments=n, minor_segments=8, location=c); o = bpy.context.object; o.rotation_euler = (math.pi / 2, 0, 0) if face else (tilt[0], tilt[1], 0); o.data.materials.append(m); return [o]
-def flue(x, y, z): return [tube(x, y, z, z + 1.15, .13, ALLOY), tube(x, y, z + .75, z + .82, .15, RIFT), tube(x, y, z + 1.1, z + 1.2, .18, BRASS)]
+def flue(x, y, z): return [tube(x, y, z, z + 1.15, .13, ALLOY), tube(x, y, z + .75, z + .80, .142, DIM), tube(x, y, z + 1.1, z + 1.2, .18, BRASS)]
 def dish(x, y, z, R_):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=R_, segments=20, ring_count=12, location=(0, 0, 0)); o = bpy.context.object; e = o.data; import bmesh; b = bmesh.new(); b.from_mesh(e); bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > -R_ * .35], context='VERTS'); b.to_mesh(e); b.free()
     e.materials.append(BRASS); q = o.modifiers.new('s', 'SOLIDIFY'); q.thickness = .03; o.location = (x, y, z + .75 + R_ * .5); o.rotation_euler = (.75, .35, 0); return [tube(x, y, z - .2, z + .6, .04, ALLOY), o, tube(x, y - .1, z + .55, z + .95, .025, RIFT)]
@@ -199,14 +200,13 @@ def house(x, y, turn, w=1.7, d=2.2, h=1.25, roof=1.25):
         for e_ in (-.19, .19): T.add((sx * w * .33, -d / 2 - .05, .95 + e_), (.32, .07, .05))
         for yy in (-.17, .17): T.add((sx * (w / 2 + .04), yy * d, .98), (.05, .04, .38)); T.add((sx * (w / 2 + .04), yy * d, .98), (.05, .28, .04)); T.add((sx * (w / 2 + .04), yy * d, .78), (.07, .34, .05))
     g = [(-w / 2, sy * d / 2, top) for sy in (-1, 1)] + [(w / 2, sy * d / 2, top) for sy in (-1, 1)] + [(0, sy * d / 2, top + roof) for sy in (-1, 1)]
-    o += [join('g', g, [(0, 2, 4), (3, 1, 5), (0, 4, 5, 1), (2, 3, 5, 4)], PLASTER), join('t', T.v, T.f, WOOD, .015), join('k', K.v, K.f, TIN if kind == 1 else SLATE), *((block((w * .25, d * .22, top + roof * .8), (.36, .36, 1.1), MOSS),) if kind == 2 else flue(w * .25, d * .22, top + roof * .5)), block((0, -d / 2 - .02, .74), (.42, .08, .8), WOOD)] + [block((0, -d / 2 - .22 - i * .2, .24 - i * .14), (.62, .22, .16), STONE) for i in range(3)]
+    o += [join('g', g, [(0, 2, 4), (3, 1, 5), (0, 4, 5, 1), (2, 3, 5, 4)], PLASTER), join('t', T.v, T.f, WOOD, .015), join('k', K.v, K.f, TIN if kind == 1 else SLATE), *((block((w * .25, d * .22, top + roof * .8), (.36, .36, 1.1), MOSS),) if (x, y) not in (HOUSES[0][:2], HOUSES[3][:2]) else flue(w * .25, d * .22, top + roof * .5)), block((0, -d / 2 - .02, .74), (.42, .08, .8), WOOD)] + [block((0, -d / 2 - .22 - i * .2, .24 - i * .14), (.62, .22, .16), STONE) for i in range(3)]
     if kind != 2: o += [gable(.62, .5, 0, .3, SLATE, .08)]; o[-1].location = (0, -d / 2 - .25, 1.2); o += [block((q * .3, -d / 2 - .45, .75), (.06, .06, .95), WOOD, 0) for q in (-1, 1)]
     if kind != 1:
         q = block((w / 2 + .42, .15, 1.0), (.95, d * .62, .07), SLATE); q.rotation_euler = (0, .42, 0); o += [q, block((w / 2 + .35, .15, .45), (.6, d * .5, .75), WOOD)]
     o += [block((-w / 2 - .25, -d * .2 + i * .24, .45), (.22, .22, .3), WOOD) for i in range(2)]
     o += [block((sx * w * .33, -d / 2 - .01, .95), (.24, .06, .34), WARM, 0) for sx in (-1, 1)] + [block((sx * (w / 2 + .01), yy * d, .98), (.06, .26, .36), WARM, 0) for sx in (-1, 1) for yy in (-.17, .17)] + [block((0, -d / 2 - .01, top + .42), (.22, .06, .3), WARM, 0)]
-    if kind != 0: o += dish(-w * .2, d * .3, top + roof * .8, .34)
-    if kind == 1: o += [block((sx * (w / 4 + .16), yy, top + roof * .5 + .2), (.05, .05, .05), RIFT, 0) for sx in (-1, 1) for yy in (-.6, 0, .6)]
+    if (x, y) == HOUSES[1][:2]: o += dish(-w * .2, d * .3, top + roof * .8, .34)
     o += ring((0, -d / 2 - .06, top + .5), .24, .035, BRASS, face=True)
     e = bpy.data.objects.new('house', None); S.collection.objects.link(e)
     for q in o: q.parent = e
@@ -284,7 +284,9 @@ def floater(x, y, up, s, kind):
     h = ground(x, y)[0] + up; rock(77 + int(x * 9), x, y, h); o = bpy.context.object; o.scale = (2.2 * s, 1.9 * s, 1.5 * s); cluster(x, y, h + .45 * s, .8 * s, kind, 40 * s); put(BUSH[0], x + .3 * s, y - .2, h + .4 * s, .7 * s)
     for i in range(5): rock(90 + i, x + random.gauss(0, .9), y + random.gauss(0, .6), h - random.uniform(.5, 1.3)); bpy.context.object.scale = (.35, .3, .4)
 floater(9.6, 8.4, 4.4, .8, 1); floater(-11.6, 8.6, 4.2, .6, 0); floater(9.3, -1.6, 2.2, .6, 0); floater(-8.0, -9.6, 3.2, .75, 1)
-for i, (x, y) in enumerate([(2.6, .2), (-3.1, 2.6), (2.7, -4.6), (9.4, -4.2), (-2.6, -7.0), (-9.6, -7.9), (7.2, 8.4), (-3.0, 11.0), (2.9, 7.6), (6.0, -9.2), (-7.4, 1.6), (10.6, 1.9)]): cluster(x, y, ground(x, y)[0], random.uniform(.75, 1.25), i % 2, 45 if i % 3 != 2 else 0)
+for i, (x, y, k_, s_, li) in enumerate([(-2.9, 8.9, 0, 1.0, 40), (2.9, 7.4, 0, .7, 0), (6.2, -9.3, 1, 1.1, 30), (6.9, -9.9, 1, .7, 0), (9.9, -4.3, 1, .9, 0), (-9.6, -7.6, 1, 1.0, 0), (-9.0, -8.3, 1, .6, 0)]):
+    h_ = ground(x, y)[0]; cluster(x, y, h_ - .22, s_, k_, li)
+    for j in range(5): rock(200 + i * 5 + j, x + random.gauss(0, .38), y + random.gauss(0, .3), h_ - .05); bpy.context.object.scale = (.75, .7, .7)
 # old flagstones in the yards, with earth and grass coming through
 pav = Stones()
 for c in pave: pav.add(c, (.34, .32, .12), random.uniform(-.2, .2), .15)
@@ -339,11 +341,12 @@ def patch(rx, ry, m):      # trodden ground around the walls, with a torn edge
     v = [(0, 0, .105)] + [(math.cos(i / 40 * 6.283) * rx * random.uniform(.88, 1.1), math.sin(i / 40 * 6.283) * ry * random.uniform(.88, 1.1), .09) for i in range(40)]; return join('patch', v, [(0, i + 1, (i + 1) % 40 + 1) for i in range(40)], m)
 def lamp(x, y, z, power, r=.15): d = bpy.data.lights.new('l', 'POINT'); d.energy = power; d.color = (1, .45, .13); d.shadow_soft_size = r; o = bpy.data.objects.new('l', d); o.location = (x, y, z); S.collection.objects.link(o); return o
 def yard(name):
-    if name == 'forge': return [patch(3.1, 2.75, SOOT), lamp(0, -2.9, .9, 170)] + [lump(-2.5 + random.gauss(0, .28), -2.3 + random.gauss(0, .2), random.uniform(.08, .2), COAL) for _ in range(26)] + [lump(2.75 + random.gauss(0, .15), 1.0 + random.gauss(0, .25), random.uniform(.1, .2), ORE if i % 3 == 0 else ROCK) for i in range(14)] + [barrel(-2.9, .4), barrel(-2.8, .95, .23)]
+    if name == 'forge': return [patch(3.1, 2.75, SOOT), lamp(0, -2.9, .9, 260)] + [lump(-2.5 + random.gauss(0, .28), -2.3 + random.gauss(0, .2), random.uniform(.08, .2), COAL) for _ in range(26)] + [lump(2.75 + random.gauss(0, .15), 1.0 + random.gauss(0, .25), random.uniform(.1, .2), ORE if i % 3 == 0 else ROCK) for i in range(14)] + [barrel(-2.9, .4), barrel(-2.8, .95, .23)]
     if name == 'hall':
         o = [q for sx in (-1, 1) for q in (block((sx * 1.55, -3.3, .8), (.3, .3, 1.7), ALLOY), block((sx * 1.55, -3.47, .9), (.06, .03, 1.2), RIFT, 0), block((sx * 1.55, -3.3, 1.7), (.4, .4, .12), BRASS))]
         for sx in (-1, 1): o += [shard((sx * 1.55, -3.3, 2.0), .5, .1, CRYSTAL[0], (0, 0, 0))] + ring((sx * 1.55, -3.3, 2.2), .27, .018, BRASS, tilt=(.5, .3))
-        o += ring((0, .4, 5.6), 1.5, .05, BRASS, tilt=(.22, -.15), n=64) + ring((0, .4, 5.6), 1.15, .025, RIFT, tilt=(-.2, .25), n=64) + [shard((0, .4, 5.15), 1.1, .2, CRYSTAL[0], (0, 0, 0))]
+        o += [tube(0, .4, 4.2, 5.05, .07, BRASS), block((0, .4, 4.45), (.5, .5, .16), ALLOY)] + [block((sx * .22, .4, 5.12), (.07, .1, .42), BRASS) for sx in (-1, 1)]
+        o += ring((0, .4, 5.5), 1.0, .045, BRASS, tilt=(.22, -.15), n=64) + ring((0, .4, 5.5), .76, .018, DIM, tilt=(-.2, .25), n=64) + [shard((0, .4, 5.1), .85, .16, CRYSTAL[0], (0, 0, 0))]
         return o + [lamp(0, -3.6, 1.3, 90), barrel(-2.2, -1.6), barrel(-2.3, -1.1, .17)] + [lump(2.3 + random.gauss(0, .1), .2 + random.gauss(0, .5), .13, WOOD) for _ in range(16)]
     o = [patch(3.1, 2.7, EARTH), lamp(-.6, -2.9, 1.1, 110)] + dish(1.5, .5, 3.6, .55) + [tube(-2.75, -2.35, 0, 2.4, .05, ALLOY)] + ring((-2.75, -2.35, 2.6), .3, .03, RIFT, face=True) + [shard((-2.75, -2.35, 2.42), .4, .08, CRYSTAL[1], (0, 0, 0))]
     for x, y, z in ((2.55, -1.2, .75), (1.5, -2.75, .55)): o += [block((x, y, z), (.6, .5, .42), ALLOY), block((x, y, z), (.63, .53, .05), RIFT, 0), block((x, y, z + .24), (.5, .4, .06), BRASS)]
@@ -377,8 +380,8 @@ from PIL import Image, ImageFilter, ImageChops
 im = Image.open(OUT).convert('RGBA'); w, h = im.size; q = 6; sky = Image.new('RGB', (w // q, h // q)); px = sky.load(); fr = lambda x, y, s_: noise.fractal(Vector((x, y, s_)), 1, 2, 6)
 for y in range(h // q):
     for x in range(w // q):
-        u, v = x * q / w, y * q / h; n1 = max(0, min(1, .45 + 1.3 * fr(u * 2.6, v * 2.6, 2))); n2 = max(0, min(1, .3 + 1.4 * fr(u * 3.4 + 9, v * 3.4, 5))); c = [9 + 10 * v, 11 + 16 * v, 32 + 26 * v]
-        for i in range(3): c[i] += (74, 40, 128)[i] * n1 ** 2 * .75 + (20, 92, 118)[i] * n2 ** 2 * .7
+        u, v = x * q / w, y * q / h; n1 = max(0, min(1, .45 + 1.3 * fr(u * 2.6, v * 2.6, 2))); n2 = max(0, min(1, .3 + 1.4 * fr(u * 3.4 + 9, v * 3.4, 5))); c = [9 + 8 * v, 12 + 13 * v, 25 + 17 * v]
+        for i in range(3): c[i] += ((44, 34, 74)[i] * n1 ** 2 * .7 + (16, 52, 66)[i] * n2 ** 2 * .7) * max(.25, 1 - abs(u - .42) * 1.3)
         px[x, y] = tuple(min(255, int(k)) for k in c)
 sky = sky.resize((w, h), Image.BICUBIC); st = Image.new('L', (w * 2, h * 2)); from PIL import ImageDraw; d = ImageDraw.Draw(st)
 for i in range(700): x, y, rr = random.random() * w * 2, random.random() * h * 2, random.choice((.8, 1, 1.2, 2.2)) * w / 900; d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=random.randint(90, 255))
@@ -389,7 +392,7 @@ def planet(cx, cy, R_):
     for y in range(D // 2):
         for x in range(D // 2):
             X, Y = (x - c0) / (R_ / 2), (y - c0) / (R_ / 2); rr = X * X + Y * Y; a = -.42; u, v = X * math.cos(a) + Y * math.sin(a), (-X * math.sin(a) + Y * math.cos(a)) / .27; k = math.hypot(u, v); col = None
-            if 1.42 < k < 2.3 and not (rr < 1 and v < 0): g = .5 + .5 * math.sin(k * 23) * math.sin(k * 9); al = .75 * min(1, (k - 1.42) * 8, (2.3 - k) * 5) * (.35 + .65 * g) * (.3 if rr > 1 and u > .2 and v < 0 and abs(v) < .8 else 1); col = (214, 176, 142, int(255 * al))
+            if 1.42 < k < 2.3 and not (rr < 1 and v < 0): g = .5 + .5 * math.sin(k * 23) * math.sin(k * 9); al = .42 * min(1, (k - 1.42) * 8, (2.3 - k) * 5) * (.35 + .65 * g) * (.3 if rr > 1 and u > .2 and v < 0 and abs(v) < .8 else 1); col = (214, 176, 142, int(255 * al))
             if rr < 1:
                 Z = math.sqrt(1 - rr); li = max(0, -.75 * X - .35 * Y + .5 * Z); ba = .5 + .5 * math.sin((Y * math.cos(a) - X * math.sin(a)) * 13 + 2.2 * noise.fractal(Vector((X * 2, Y * 5, 3)), 1, 2, 5)); body = [(60 + 95 * ba) * (.05 + li), (72 + 60 * ba) * (.06 + li), (120 + 20 * ba) * (.10 + li)]; e_ = min(1, (1 - rr) * R_ / 6)
                 if col and v >= 0: al = col[3] / 255; body = [body[i] * (1 - al) + col[i] * al for i in range(3)]
