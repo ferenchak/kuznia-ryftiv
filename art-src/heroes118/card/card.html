@@ -1,0 +1,10 @@
+<!doctype html><style>body{margin:0;background:transparent}</style><script type="module">
+import * as THREE from 'three';import{GLTFLoader}from'three/examples/jsm/loaders/GLTFLoader.js';import{MeshoptDecoder}from'three/examples/jsm/libs/meshopt_decoder.module.js';import{RoomEnvironment}from'three/examples/jsm/environments/RoomEnvironment.js';
+const q=new URLSearchParams(location.search),f=(k,d)=>+(q.get(k)??d),N=1800,r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(N,N);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=f('ex',.95);r.shadowMap.enabled=true;
+const s=new THREE.Scene();s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=f('env',.35);
+const g=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/weapons/'+q.get('w')+'.glb')).scene,D=Math.PI/180;
+g.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const m=o.material;m.emissiveIntensity=f('em',1);m.onBeforeCompile=h=>{h.fragmentShader=h.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.5);')}}});
+const y=new THREE.Group(),p=new THREE.Group(),z=new THREE.Group();y.add(g);p.add(y);z.add(p);s.add(z);y.rotation.y=f('yaw',-90)*D;g.rotation.z=f('cant',0)*D;p.rotation.x=f('pitch',0)*D;z.rotation.z=f('roll',0)*D;
+const L=(c,i,...v)=>{const l=new THREE.DirectionalLight(c,i);l.position.set(...v);s.add(l);return l};const k=L(0xffe2c0,3.2,-3,4,4);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-2,right:2,top:2,bottom:-2});k.shadow.normalBias=.01;L(0xa060ff,1.6,4,.5,-2);L(0xbfd8ff,.6,2,1,4);
+const h=N/2/(f('px',300)*2),c=new THREE.OrthographicCamera(-h,h,h,-h,-10,20);c.position.z=5;r.render(s,c);
+document.body.append(r.domElement);window.png=()=>r.domElement.toDataURL();document.title='READY'</script>
