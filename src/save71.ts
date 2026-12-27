@@ -3,6 +3,7 @@
 // the base's key is locked with it here, and the server keeps only the locked box.
 // Two devices: whoever played last wins without a question as long as the other has nothing new; if both have, the player chooses.
 import './save71.css';
+import './block112.css';
 import { S, SLOT, KEY, save, tabAsleep, takeSave } from './state';
 import { ask, handOf, isSeal, refused, type Me, type Seal } from './ledger';
 import { briefOf } from '../shared/worth.mjs';
@@ -11,7 +12,7 @@ import { svg, ICON } from './icons';
 import { toast } from './notices';
 import { sfx } from './sound';
 
-const AT = '/api/save/', PLACE = `${KEY}:cloud`, NEWS = `${KEY}:news`, EVERY = 60e3;
+const AT = '/api/save/', PLACE = `${KEY}:cloud`, ASIDE = `${KEY}:aside`, NEWS = `${KEY}:news`, EVERY = 60e3;
 type Brief = import('../shared/worth.mjs').Brief;
 interface Face { rev: number; at: number; dev: string; brief: Brief; /** number of the locked box by kind */ boxes: { code?: string; wallet?: string }; gone?: boolean }
 /** Kept beside the save and never inside it: the code must not reach the server. */
@@ -54,6 +55,29 @@ export const send = (over?: number) => busy ??= push(over).catch(() => false).fi
 export const sendFirst = async () => { if (on()) await send(); };
 
 // ---------- two devices ----------
+/** v112: the copy that was not chosen, kept in this browser for seven days, so that a wrong pick can be taken back once. */
+interface Aside { save: string; brief: Brief; /** when it was last played */ at: number; /** when it was put away */ put: number; base: string }
+const ASIDE_FOR = 7 * 864e5;
+function putAside(save: string, brief: Brief, at: number) { dropAside(); try { localStorage.setItem(ASIDE, JSON.stringify({ save, brief, at, put: Date.now(), base: S.seal!.x } satisfies Aside)); dispatchEvent(new Event('rf-cloud')); } catch { /* no room: the choice itself still holds */ } }
+function dropAside(): boolean { try { const had = !!localStorage.getItem(ASIDE); localStorage.removeItem(ASIDE); return had; } catch { return false; } }
+/** The copy put away, if it is of the base played here. One of another base waits for that base to come back. */
+function aside(): Aside | null { try { const t = localStorage.getItem(ASIDE); if (!t) return null; const a = JSON.parse(t) as Aside; if (typeof a.save === 'string' && Object.values(a.brief).every(Number.isFinite) && Date.now() - a.put < ASIDE_FOR) return a.base === S.seal?.x ? a : null; dropAside(); } catch { dropAside(); } return null; }
+// the browser has no room left: playing on matters more than the way back
+addEventListener('rf-save-failed', () => { if (dropAside()) save(); });
+type Side = [id: string, name: string, b: Brief, when: string];
+/** Two copies side by side. The higher number is bright, and the copy that is ahead in everything says so. */
+function twoHTML(a: Side, b: Side): string {
+  const KEYS = ['floor', 'keep', 'best', 'heroes', 'gold'] as const, n = (k: typeof KEYS[number], x: Brief, y: Brief, text: string) => `<span class="${x[k] > y[k] ? 'hi' : ''}">${text}</span>`, far = (x: Brief, y: Brief) => KEYS.slice(0, 4).every(k => x[k] >= y[k]) && KEYS.slice(0, 4).some(k => x[k] > y[k]);
+  const one = ([id, name, x, when]: Side, y: Brief) => `<button class="s71-pick ${far(x, y) ? 'far' : ''}" data-pick="${id}"><b>${name}</b><span>${when}</span>${n('floor', x, y, `Floor ${x.floor}`)}${n('keep', x, y, `Keep level ${x.keep}`)}${n('best', x, y, `Strongest hero ${x.best}`)}${n('heroes', x, y, `Heroes: ${x.heroes}`)}${n('gold', x, y, `${x.gold.toLocaleString('en')} gold`)}${far(x, y) ? '<em>Further ahead</em>' : ''}</button>`;
+  return `<div class="s71-two">${one(a, b[2])}${one(b, a[2])}</div>`;
+}
+/** The way back from a choice, once. */
+function asideSheet() {
+  const a = aside(); if (!a) return; sfx('tap');
+  const d = sheet('Bring back the other copy?', `<p>What you have now makes way for it, and this can be done only once.</p>${twoHTML(['now', 'What you have now', briefOf(S), 'Now'], ['put', 'The copy put away', a.brief, clock(a.at)])}<p class="s71-why" role="alert"></p>`);
+  d.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => { if (b.dataset.pick === 'now') { d.close(); return; }
+    const bad = takeSave(a.save, S.seal); if (bad) { d.querySelector('.s71-why')!.textContent = bad; return; } localStorage.removeItem(ASIDE); Object.assign(cloud, { mark: undefined, news: true }); keep(); track('save_back'); try { sessionStorage.setItem(NEWS, 'The other copy is back.'); } catch { /* it goes without a word */ } location.reload(); });
+}
 const screenBusy = () => !!document.querySelector('.modal, .story-play, dialog[open], .tale, .holdrun, .co-ov, .fg-duel');
 let waiting: Face | null = null, asked: HTMLDialogElement | true | null = null; // `true`: the player decides at the next visit, and nothing is sent until then
 /** The server holds something newer than this browser. */
@@ -62,22 +86,22 @@ async function meet(f: Face) {
   if (cloud.rev && f.rev < cloud.rev) { await (busy ?? Promise.resolve()); await send(f.rev); return; } // the server went back to an older copy: this one is newer
   if (asked === true) return; asked?.remove(); asked = null; if (screenBusy()) { waiting = f; return; } waiting = null;
   if (!news()) { if (!(await take('Your progress from the other device is here.', false))) waiting = f; return; }
-  const here = briefOf(S), row = (id: string, name: string, b: Brief, when: string) => `<button class="s71-pick" data-pick="${id}"><b>${name}</b><span>${when}</span><span>Floor ${b.floor}, Keep level ${b.keep}</span><span>Strongest hero ${b.best}</span><span>${b.gold.toLocaleString('en')} gold</span></button>`;
-  const d = sheet('Which progress do you want to keep?', `<p>You played this base on two devices, and both have something new. Pick one. The other is put away.</p><div class="s71-two">${row('here', 'This device', here, 'Now')}${row('there', 'The other device', f.brief, clock(f.at))}</div><p class="s71-why" role="alert"></p><button class="t-link" data-later>Decide later</button>`, false); asked = d;
+  const d = sheet('Which progress do you want to keep?', `<p>You played this base on two devices, and both have something new. Pick one. The other stays with you for seven days.</p>${twoHTML(['here', 'This device', briefOf(S), 'Now'], ['there', 'The other device', f.brief, clock(f.at)])}<p class="s71-why" role="alert"></p><button class="t-link" data-later>Decide later</button>`, false); asked = d;
+  let theirs: (Face & { save: string }) | null = null; // asked for once: after an answer that was lost the server would give back our own copy
   d.querySelector<HTMLButtonElement>('[data-later]')!.onclick = () => { asked = true; d.remove(); toast('Until you decide, your progress stays in this browser only. We ask again at your next visit.', 'warn'); };
   d.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = async () => {
-    d.querySelectorAll('button').forEach(x => x.disabled = true); const ok = b.dataset.pick === 'here' ? await (busy ?? Promise.resolve()).then(() => send(f.rev)) : await take('The progress from the other device is here.');
+    d.querySelectorAll('button').forEach(x => x.disabled = true); const ok = b.dataset.pick === 'here' ? await (busy ?? Promise.resolve()).then(async () => { if (!theirs) { const r = await ask<Face & { save: string }>('get', {}, AT); if (refused(r)) return false; theirs = r; } const done = await send(f.rev); if (done && theirs.dev !== cloud.dev) putAside(theirs.save, briefOf(JSON.parse(theirs.save)), theirs.at); return done; }) : await take('The progress from the other device is here.', true, () => putAside(out(), briefOf(S), Date.now()));
     if (ok) { asked = null; d.remove(); track('save_chosen', { kept: b.dataset.pick! }); return; } if (!d.isConnected) return; d.querySelectorAll('button').forEach(x => x.disabled = false); d.querySelector('.s71-why')!.textContent = 'The server can not be reached now. Try again in a moment.';
   });
 }
 /** The server's copy takes the place of the one here, and the page starts again from it. */
-async function take(word: string, chosen = true): Promise<boolean> {
+async function take(word: string, chosen = true, before = () => {}): Promise<boolean> {
   const r = await ask<Face & { save: string }>('get', {}, AT); if (refused(r)) return false;
   if (!chosen && (screenBusy() || news())) return false; // the player went on while the answer was on its way
-  return settle(r, S.seal!, word);
+  before(); return settle(r, S.seal!, word);
 }
 function settle(r: Face & { save: string }, seal: Seal, word: string, code = cloud.code): boolean {
-  if (takeSave(r.save, seal)) return false; Object.assign(cloud, { rev: r.rev, at: r.at, code, next: undefined, off: undefined, mark: undefined, news: false, base: seal.x }); keep();
+  if (takeSave(r.save, seal) && !(dropAside() && !takeSave(r.save, seal))) return false; Object.assign(cloud, { rev: r.rev, at: r.at, code, next: undefined, off: undefined, mark: undefined, news: false, base: seal.x }); keep();
   try { sessionStorage.setItem(NEWS, word); if (document.querySelector('.title') && S.intro) sessionStorage.removeItem('rf-title'); } catch { /* it goes without a word */ } location.reload(); return true;
 }
 /** Asks the server which copy is the newest. */
@@ -129,10 +153,11 @@ const line = () => cloud.off ? 'The server keeps nothing of this base. It lives 
 /** The box on the Base page (guild.ts). */
 export const saveBox = () => `<div class="box save51 s71-box"><h3>Your progress</h3><p class="s71-line" id="s71-line" role="status">${line()}</p>
       <div class="save51-a"><button class="btn" id="s71-code">Open on another device</button><button class="btn ghost" id="s71-have">I have a code</button><button class="btn ghost" id="install2" hidden>Install</button></div>
-      <details class="s71-more"><summary>More</summary><div class="save51-a"><button class="btn ghost" id="save-copy">Copy as text</button><button class="btn ghost" id="save-put">Restore from text</button>${cloud.off ? '<button class="btn ghost" id="s71-on">Keep it on the server again</button>' : '<button class="btn ghost" id="s71-wipe">Remove it from the server</button>'}</div></details></div>`;
-addEventListener('rf-cloud', () => { const e = document.getElementById('s71-line'); if (e) e.textContent = line(); });
+      <button class="btn ghost" id="s71-aside" ${aside() ? '' : 'hidden'}>Bring back the other copy</button><details class="s71-more"><summary>More</summary><div class="save51-a"><button class="btn ghost" id="save-copy">Copy as text</button><button class="btn ghost" id="save-put">Restore from text</button>${cloud.off ? '<button class="btn ghost" id="s71-on">Keep it on the server again</button>' : '<button class="btn ghost" id="s71-wipe">Remove it from the server</button>'}</div></details></div>`;
+addEventListener('rf-cloud', () => { const e = document.getElementById('s71-line'); if (e) e.textContent = line(); const b = document.getElementById('s71-aside'); if (b) b.hidden = !aside(); });
 export function bindSaveBox(render: () => void) {
   document.getElementById('s71-code')?.addEventListener('click', () => void codeSheet());
+  document.getElementById('s71-aside')?.addEventListener('click', () => asideSheet());
   document.getElementById('s71-have')?.addEventListener('click', () => haveSheet());
   document.getElementById('s71-on')?.addEventListener('click', () => { delete cloud.off; back = true; keep(); render(); void check(); });
   document.getElementById('s71-wipe')?.addEventListener('click', e => { const b = e.currentTarget as HTMLButtonElement; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again. Its code will stop working'; return; }

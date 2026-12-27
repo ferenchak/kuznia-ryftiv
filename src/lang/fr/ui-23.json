@@ -129,5 +129,13 @@
  "Visit the base": "Visiter la base",
  "Keep, level {0}": "Donjon, niveau {0}",
  "Marks of the far side": "Marques de la face cachée",
- "Farthest floor": "Étage le plus loin"
+ "Farthest floor": "Étage le plus loin",
+ "Further ahead": "Plus avancé",
+ "Heroes: {0}": "Héros : {0}",
+ "Bring back the other copy?": "Reprendre l’autre copie ?",
+ "What you have now makes way for it, and this can be done only once.": "Elle remplacera ce que vous avez maintenant, et ce n’est possible qu’une fois.",
+ "What you have now": "Ce que vous avez maintenant",
+ "The copy put away": "La copie mise de côté",
+ "You played this base on two devices, and both have something new. Pick one. The other stays with you for seven days.": "Vous avez joué cette base sur deux appareils, et chacun a du nouveau. Choisissez-en un. L’autre est gardé sept jours.",
+ "Bring back the other copy": "Reprendre l’autre copie"
 }

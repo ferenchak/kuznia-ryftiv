@@ -26,5 +26,6 @@ test('a run tells what it has won at every door, and the next visit pays it once
 });
 test('a new player waits for the fight only: no page is drawn under the title', () => { assert.match(src('main.ts'), /if \(bare\) return;/); assert.match(src('main.ts'), /const stay = \(\) => \{ bare = false;/); assert.match(src('main.ts'), /app\.inert = bare = false;/); });
 test('the walk knows a new player and a late one, and a release cannot skip it', () => {
-  const w = readFileSync(at('tests/walk/walk.mjs'), 'utf8'), p = JSON.parse(readFileSync(at('package.json'), 'utf8')); assert.match(w, /\{ fresh: true \}/); assert.match(w, /\{ late: true \}/); assert.equal(p.scripts.release, 'npm run build && npm run walk');
+  const w = readFileSync(at('tests/walk/walk.mjs'), 'utf8'), p = JSON.parse(readFileSync(at('package.json'), 'utf8')); assert.match(w, /\{ fresh: true \}/); assert.match(w, /\{ late: true \}/); assert.match(w, /^ {2}small: \[/m); assert.equal(p.scripts.release, 'npm run build && npm run walk && npm run pace');
+  const b = JSON.parse(readFileSync(at('tests/walk/budget.json'), 'utf8')); assert.deepEqual(Object.keys(b), ['home', 'squad', 'rift', 'forge', 'chests', 'market', 'arena', 'clan', 'fight']); for (const x of Object.values(b)) assert.ok(x.ms > 0 && x.ms < 100 && x.nodes < 800);
 });

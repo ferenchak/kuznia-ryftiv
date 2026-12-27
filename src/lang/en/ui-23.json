@@ -129,5 +129,13 @@
  "Visit the base": "places84",
  "Keep, level {0}": "visit111",
  "Farthest floor": "visit111",
- "Marks of the far side": "visit111"
+ "Marks of the far side": "visit111",
+ "Further ahead": "save71",
+ "Heroes: {0}": "save71",
+ "Bring back the other copy?": "save71",
+ "What you have now makes way for it, and this can be done only once.": "save71",
+ "What you have now": "save71",
+ "The copy put away": "save71",
+ "You played this base on two devices, and both have something new. Pick one. The other stays with you for seven days.": "save71",
+ "Bring back the other copy": "save71"
 }

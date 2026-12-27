@@ -1,0 +1,11 @@
+{
+ "home": { "ms": 95, "styles": 75, "nodes": 450, "loops": 4 },
+ "squad": { "ms": 40, "styles": 12, "nodes": 380, "loops": 1 },
+ "rift": { "ms": 40, "styles": 12, "nodes": 480, "loops": 1 },
+ "forge": { "ms": 60, "styles": 12, "nodes": 560, "loops": 1 },
+ "chests": { "ms": 50, "styles": 12, "nodes": 260, "loops": 1 },
+ "market": { "ms": 40, "styles": 12, "nodes": 700, "loops": 1 },
+ "arena": { "ms": 40, "styles": 12, "nodes": 420, "loops": 1 },
+ "clan": { "ms": 40, "styles": 12, "nodes": 320, "loops": 1 },
+ "fight": { "ms": 11, "nodes": 560, "loops": 1 }
+}
