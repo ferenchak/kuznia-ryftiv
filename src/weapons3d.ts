@@ -774,7 +774,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   let t = 99, wA = 0, hold = 0, cheerOn = false, wC = 0, twist = 0, wR = 0, stand = 0;
   const S = WEAPON_STRIKE[kind], strike = opts.own?.strike ?? S, shots = [S, ...WEAPON_FOLLOW[kind].map(x => S + x)];
   // v80: the hands on the handles (grip80.ts)
-  const hands = { r: handOf(model, B.rHand, B.rFore, true, opts.own?.fist?.r), l: handOf(model, B.lHand, B.lFore, false, opts.own?.fist?.l) }, heldBy = (h: THREE.Object3D) => h === B.rHand ? hands.r : hands.l;
+  const hands = { r: handOf(model, B.rHand, B.rFore, true, opts.own?.fist?.r), l: handOf(model, B.lHand, B.lFore, false, opts.own?.fist?.l, opts.own?.tuck) }, heldBy = (h: THREE.Object3D) => h === B.rHand ? hands.r : hands.l;
   const g1 = HANDLE[opts.own?.weapon ?? ''] ?? HANDLE[mainName], g2 = pair ? g1 : secName ? HANDLE[secName] : null;
   const v = { sm: V(), F: V(), R: V(), a: V(), b: V(), c: V(), d: V(), e: V(), n: V(), p: V(), q: V(), w: V() };
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), qI = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), sc = V();
@@ -853,7 +853,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (opts.own?.two && wA) pose = { ...pose, ...mix(pose, { ...pose, m: [pose.m[0] - 0.5, 0.26, pose.m[2] - 0.32], d: [1, -0.4, pose.d[2]], wo: 1, sup: 1, op: [-0.1, -1, -0.7] }, wA) };
       if (!opts.own?.one && opts.own?.out) pose = { ...pose, m: [pose.m[0], pose.m[1] + opts.own.out, pose.m[2]] };
       else if (opts.own?.out) { const o = opts.own.out; pose = { ...pose, m: [pose.m[0] + o * 0.5, pose.m[1] + o, pose.m[2]], d: [pose.d[0], pose.d[1] + (kind === 'staff' ? 0 : o * 0.6), pose.d[2]] }; }
-      if (opts.own?.edge) pose = { ...pose, up: null, d: [pose.d[0] + opts.own.edge * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.d[1], pose.d[2]] };
+      if (opts.own?.edge) pose = { ...pose, up: null, m: [pose.m[0] - opts.own.edge * 0.45 * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.m[1], pose.m[2]], d: [pose.d[0] + opts.own.edge * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.d[1], pose.d[2]] };
       if (opts.own?.bend !== undefined && pose.bn) pose = { ...pose, bn: pose.bn * opts.own.bend };
       if (opts.own?.high) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] + opts.own.high * (1 - wA)] };
       stand = (1 - wR) * (1 - wA) * (1 - wC);

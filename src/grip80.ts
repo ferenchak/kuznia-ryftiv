@@ -26,7 +26,7 @@ const SLANT = 0.55;
 /** v117: `fist` is for a body whose hands were modelled closed (the Tripo heroes): the way a handle runs through that fist at rest, toward the
  *  thumb, in the model's space, and how far from the wrist joint to the knuckles (0 to 1, usually half). Such a hand is only turned: its fingers stay as they are, and the handle goes through the middle of the fist. */
 export type Fist = [x: number, y: number, z: number, at?: number, /** v118: and how far it lies out of the palm (minus: into it), in hands */ out?: number, /** v118: how far a thumb that Tripo left standing is laid over the handle, in radians */ thumb?: number, /** v119: and how much further the fingers of a half-open fist are curled, in radians */ curl?: number];
-export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.Object3D, right: boolean, fist?: Fist): Hand | null {
+export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.Object3D, right: boolean, fist?: Fist, /** v121: lay the thumb this much further round the handle, in radians */ tuck = 0): Hand | null {
   let skin: THREE.SkinnedMesh | undefined; model.traverse(o => { const m = o as THREE.SkinnedMesh; if (!skin && m.isSkinnedMesh && m.skeleton.bones.includes(bone as THREE.Bone)) skin = m; });
   if (!skin) return null;
   const sk = skin.skeleton, inv = (b: THREE.Object3D) => { const i = sk.bones.indexOf(b as THREE.Bone); return i < 0 ? null : sk.boneInverses[i]; };
@@ -110,6 +110,7 @@ export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.
       };
       for (const j of palm) j.bone.quaternion.copy(j.rot);
       for (const c of four) wrap(c, 1); wrap(thumb, -1);
+      if (tuck) for (const j of thumb.slice(0, 2)) { const b = j.bone, k = tuck * (j === thumb[0] ? 1 : 0.6) * grip; bone.getWorldQuaternion(q1); q3.setFromAxisAngle(w1.copy(a).applyQuaternion(q1), k); b.getWorldQuaternion(q2); set(b, q3.clone().multiply(q2), 1); }
       bone.updateMatrixWorld(true);
     },
   };

@@ -13,6 +13,11 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 const doc = await io.read(src), p = doc.getRoot().listMeshes()[0].listPrimitives()[0], P = p.getAttribute('POSITION'), T = p.getAttribute('TEXCOORD_0'), I = p.getIndices(), m = p.getMaterial();
 const tris = Array.from({ length: I.getCount() / 3 }, (_, t) => [0, 1, 2].map(k => I.getScalar(t * 3 + k))), within = (v, b) => v.every(i => P.getElement(i, []).every((c, j) => c >= b[j * 2] && c <= b[j * 2 + 1]));
 if (snip) { const left = tris.filter(v => !within(v, snip)); console.log('snipped', tris.length - left.length); I.setArray(new (I.getArray().constructor)(left.flat())); }
+if (opt.rough) { // rough=0..1: no spot of the whole picture is smoother than this (Zoriel's hammer shone like glass)
+  const t = m.getMetallicRoughnessTexture(), { data: d, info: q } = await sharp(t.getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true }), least = opt.rough * 255;
+  for (let i = 1; i < d.length; i += 3) d[i] = least + d[i] * (1 - opt.rough);
+  t.setImage(new Uint8Array(await sharp(d, { raw: { width: q.width, height: q.height, channels: 3 } }).webp({ quality: 88 }).toBuffer())).setMimeType('image/webp');
+}
 if (dim) {
   const inside = tris.filter(v => within(v, dim));
   const base = m.getBaseColorTexture(), glow = m.getEmissiveTexture(), pic = async t => sharp(t.getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
