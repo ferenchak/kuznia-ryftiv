@@ -12,35 +12,34 @@ const W = {
   'hnat-hammer': { turn: [0, 0, 28], grip: [0, 0, -0.42], size: 1.5, tris: 9000, warm: true, steel: true },
   'sava-cannon': { turn: [4, 8.8, 0], grip: [0, -0.1, -0.39], size: 1.05, tris: 9000 },
   'kit-blaster': { turn: [0, 0, 0], grip: [0, -0.105, -0.215], size: 1.5, tris: 10000 },
-  'lada-crossbow': { turn: [0, 90, 0], grip: [0, -0.075, -0.33], size: 1.5, tris: 10000, warm: 'green', gain: 0.6, front: [0.02, 0.55], string: { cut: [0.03, 0.36, 0.036], tip: [0.215, 0.045, -0.17], nock: [0, 0.075, -0.2], r: 0.008 } },
+  'lada-crossbow': { turn: [0, 90, 0], grip: [0, -0.075, -0.33], size: 1.5, tris: 10000, warm: 'green', gain: 0.6, front: [0.02, 0.55], string: { cut: [0.03, 0.36, 0.036], tips: [[0.226, -0.036, -0.175], [-0.21, -0.038, -0.195]], nock: [0, 0.125, -0.108], r: 0.006 } },
   'zina-staff': { turn: [87.5, 0, 0], grip: [0, 0.0225, 0.08], size: 4, tris: 10000 },
   'ostap-hammer': { turn: [-15.7, -90, 0], grip: [0, 0.088, -0.316], size: 1.45, tris: 9000, steel: true },
 };
 /** v118, a crossbow: front: what lies ahead of this place is drawn together to this part of its length. string: Tripo strung the bow
- *  toward the muzzle; those strings (between two places along it, further out than the third number) go, and one from limb to limb by the latch comes. */
+ *  toward the muzzle; those strings (between two places along it, further out than the third number) go, and one from limb to limb comes, over the rail and clear of the vial. */
 const [, , src, name, out] = process.argv, w = W[name];
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(src), root = doc.getRoot();
 const M = new THREE.Matrix4().makeScale(w.size, w.size, w.size).multiply(new THREE.Matrix4().makeTranslation(...w.grip.map(v => -v))).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...w.turn.map(v => v * Math.PI / 180))));
-function restring(p, { cut: [z0, z1, x0], tip, nock, r }) {
-  const at = c => c.map((v, i) => (v - w.grip[i]) * w.size), front = z => { const k = w.front?.[0] ?? 9; return z > k ? k + (z - k) * w.front[1] : z; };
-  const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), T = p.getAttribute('TEXCOORD_0'), I = p.getIndices().getArray(), lo = (front(z0) - w.grip[2]) * w.size, hi = (front(z1) - w.grip[2]) * w.size, e = [], keep = []; let uv = null;
-  for (let i = 0; i < I.length; i += 3) {
-    const inside = [0, 1, 2].every(k => { P.getElement(I[i + k], e); return e[2] > lo && e[2] < hi && Math.abs(e[0]) > x0 * w.size; });
-    if (inside) uv ??= T.getElement(I[i], []); else keep.push(I[i], I[i + 1], I[i + 2]);
-  }
-  const pos = Array.from(P.getArray()), nor = Array.from(N.getArray()), tex = []; for (let i = 0; i < T.getCount(); i++) tex.push(...T.getElement(i, []));
-  const b = new THREE.Vector3(...at(nock)), v = new THREE.Vector3();
-  for (const s of [1, -1]) {
-    const g = new THREE.CylinderGeometry(r * w.size, r * w.size, 1, 6, 1), a = new THREE.Vector3(...at([tip[0] * s, tip[1], tip[2]])), d = b.clone().sub(a), base = pos.length / 3;
+const at = c => c.map((v, i) => (v - w.grip[i]) * w.size);
+function unstring(p, [z0, z1, x0]) {
+  const k = w.front?.[0] ?? 9, front = z => ((z > k ? k + (z - k) * w.front[1] : z) - w.grip[2]) * w.size, P = p.getAttribute('POSITION'), I = p.getIndices().getArray(), lo = front(z0), hi = front(z1), e = [], keep = [];
+  for (let i = 0; i < I.length; i += 3) if (![0, 1, 2].every(j => { P.getElement(I[i + j], e); return e[2] > lo && e[2] < hi && Math.abs(e[0]) > x0 * w.size; })) keep.push(I[i], I[i + 1], I[i + 2]);
+  p.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(keep)).setBuffer(root.listBuffers()[0]));
+}
+/** The new string: two thin rods in a plain colour, added once the rest is reduced. */
+function restring(mesh, { tips, nock, r }) {
+  const pos = [], nor = [], idx = [], b = new THREE.Vector3(...at(nock)), v = new THREE.Vector3(), buf = root.listBuffers()[0], acc = (t, a) => doc.createAccessor().setType(t).setArray(a).setBuffer(buf);
+  for (const tip of tips) {
+    const g = new THREE.CylinderGeometry(r * w.size, r * w.size, 1, 6, 1), a = new THREE.Vector3(...at(tip)), d = b.clone().sub(a), base = pos.length / 3;
     g.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()), new THREE.Vector3(1, d.length(), 1)));
-    for (let i = 0; i < g.attributes.position.count; i++) { pos.push(...v.fromBufferAttribute(g.attributes.position, i)); nor.push(...v.fromBufferAttribute(g.attributes.normal, i)); tex.push(...uv); }
-    for (const i of g.index.array) keep.push(base + i);
+    for (let i = 0; i < g.attributes.position.count; i++) { pos.push(...v.fromBufferAttribute(g.attributes.position, i)); nor.push(...v.fromBufferAttribute(g.attributes.normal, i).normalize()); }
+    for (const i of g.index.array) idx.push(base + i);
   }
-  const buf = root.listBuffers()[0], acc = (t, a) => doc.createAccessor().setType(t).setArray(a).setBuffer(buf);
-  p.setAttribute('POSITION', acc('VEC3', new Float32Array(pos))).setAttribute('NORMAL', acc('VEC3', new Float32Array(nor))).setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(tex))).setIndices(acc('SCALAR', new Uint32Array(keep)));
-  console.log('string', (I.length - keep.length) / 3, 'triangles fewer');
+  mesh.addPrimitive(doc.createPrimitive().setAttribute('POSITION', acc('VEC3', new Float32Array(pos))).setAttribute('NORMAL', acc('VEC3', new Float32Array(nor))).setIndices(acc('SCALAR', new Uint16Array(idx)))
+    .setMaterial(doc.createMaterial('string').setBaseColorFactor([0.52, 0.44, 0.31, 1]).setMetallicFactor(0).setRoughnessFactor(0.8)));
 }
 // the turn is written into the mesh as plain floats: Tripo's packed normals and tangents do not survive it and leave the weapon black
 for (const n of root.listNodes()) if (n.getMesh()) {
@@ -49,7 +48,7 @@ for (const n of root.listNodes()) if (n.getMesh()) {
     p.setAttribute('TANGENT', null); // three.js works them out itself
     for (const sem of ['POSITION', 'NORMAL']) { const a = p.getAttribute(sem), o = new Float32Array(a.getCount() * 3); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); v.fromArray(e); if (sem === 'NORMAL') v.applyMatrix3(N).normalize(); else { v.applyMatrix4(A); if (w.front) { const z0 = (w.front[0] - w.grip[2]) * w.size; if (v.z > z0) v.z = z0 + (v.z - z0) * w.front[1]; } } v.toArray(o, i * 3); } p.setAttribute(sem, doc.createAccessor().setType('VEC3').setArray(o).setBuffer(root.listBuffers()[0])); }
   }
-  if (w.string) restring(n.getMesh().listPrimitives()[0], w.string);
+  if (w.string) unstring(n.getMesh().listPrimitives()[0], w.string.cut);
   for (let p = n; p; p = p.getParentNode()) p.setMatrix(new THREE.Matrix4().toArray());
 }
 if (w.steel) {
@@ -61,6 +60,8 @@ if (w.steel) {
   t.setImage(new Uint8Array(await sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } }).png().toBuffer())).setMimeType('image/png');
 }
 const was = root.listMeshes()[0].listPrimitives()[0].getIndices().getCount() / 3, lit = await glow(doc, 512, w.gain ?? 1, w.warm);
-await doc.transform(dedup(), weld(), simplify({ simplifier: MeshoptSimplifier, ratio: w.tris / was, error: 0.01 }), prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 82, slots: /baseColor/ }), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 80, slots: /^(?!baseColor)/ }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+await doc.transform(dedup(), weld(), simplify({ simplifier: MeshoptSimplifier, ratio: w.tris / was, error: 0.01 }), prune());
+if (w.string) restring(root.listMeshes()[0], w.string);
+await doc.transform(textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 82, slots: /baseColor/ }), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 80, slots: /^(?!baseColor)/ }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
 await io.write(out, doc);
 console.log(name, was, '->', root.listMeshes()[0].listPrimitives()[0].getIndices().getCount() / 3, 'triangles', fs.statSync(out).size >> 10, 'KB', lit);

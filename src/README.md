@@ -530,5 +530,5 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - `out` holds the weapon hand further from a wide body, which would swallow it (Dolgrim's fist sank into his thigh).
 - The owner wants real weapons only (hammer, bow, crossbow, staff, blaster, pistol), never a tool, even where the card shows one: the pickaxe, wrench and syringe were replaced. Those three were made in Tripo from words (HD v3.1, 60,000 faces) and carry no tool from the card.
 - A `pistols` hero with an own weapon carries it in both hands (`pair` in weapons3d.ts). `low` lowers both.
-- Laedra's crossbow came strung toward the muzzle: `string` in `weapon.mjs` cuts those strings off and strings it by the latch, `front` shortens the rail.
+- Laedra's crossbow came strung toward the muzzle: `string` in `weapon.mjs` cuts those strings off and strings it anew behind the limbs, clear of the vial, `front` shortens the rail.
 - `hero.mjs … green` and `warm: 'green'` in `weapon.mjs` let bright potions glow; `gain` dims them where a run would wash them out.
