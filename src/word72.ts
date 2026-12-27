@@ -1,4 +1,5 @@
 // v72: the player can say what is wrong (words.mjs keeps it), is asked once after the third run, and a mistake of the code reports itself.
+import { toSentry } from './sentry115';
 import { track, anonId } from './analytics';
 import { lang } from './lang/lang';
 import { S, SLOT, save } from './state';
@@ -59,7 +60,8 @@ function report(e: unknown, how: 'onerror' | 'onunhandledrejection') {
   const x = e instanceof Error ? e : null, said = x?.message ?? (e as { message?: unknown } | null)?.message ?? e, value = hush(String(said)).slice(0, 300), type = x?.name ?? 'Error', fr = frames(x?.stack); if (NOISE.test(value) || NOISE.test(type)) return;
   if (fr.length && !fr.some(f => f.in_app)) return; // an extension of the browser
   const id = `${type}${value}${fr.at(-1)?.lineno}:${fr.at(-1)?.colno}`; if (told.has(id) || told.size >= 5) return; told.add(id);
-  track('$exception', { $exception_list: [{ type, value, mechanism: { type: how, handled: false, synthetic: !x }, stacktrace: { type: 'raw', frames: fr } }], $exception_level: 'error', place: location.hash.slice(1) || 'home' });
+  const place = location.hash.slice(1) || 'home'; toSentry({ type, value, how, frames: fr, place });
+  track('$exception', { $exception_list: [{ type, value, mechanism: { type: how, handled: false, synthetic: !x }, stacktrace: { type: 'raw', frames: fr } }], $exception_level: 'error', place });
 }
 addEventListener('error', e => { if (e.error || e.message) report(e.error ?? e.message, 'onerror'); });
 addEventListener('unhandledrejection', e => report(e.reason, 'onunhandledrejection'));
