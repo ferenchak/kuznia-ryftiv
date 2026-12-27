@@ -129,7 +129,7 @@ export const gpuReady = () => lostCanvas === null;
 
 /** v77: the light on a hero with a model of their own. Its dark plate and strong colours come from its painted texture, so
  *  they are only lifted off the dark floor, never turned to bronze. */
-const ownGrade = (m: THREE.Material) => 'hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.5)); hc = pow(hc, vec3(1.2)) * ' + (2.35 * (m.userData.lift ?? 1)).toFixed(2) + ';';
+const ownGrade = (m: THREE.Material) => 'hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, ' + (m.userData.sat ?? 1.5).toFixed(2) + ')); hc = pow(hc, vec3(1.2)) * ' + (2.35 * (m.userData.lift ?? 1)).toFixed(2) + ';';
 /** Asks for the room's files and the hero's model early, so a run opens on the finished hall. */
 export function warmRoom(hall: HallName, hero?: string) { const own = OWN[hero && hidFromUrl(hero) || '']; return Promise.allSettled([warmHall(hall), hero ? loadGlb(hero) : null, warmWeapon(own?.weapon), own?.back ? loadGlb(`/models/weapons/${own.back.file}.glb?v=${OWN_V}`) : null]); }
 export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
@@ -662,7 +662,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
         const prev = sm2.onBeforeCompile.bind(sm2), prevKey = sm2.customProgramCacheKey.bind(sm2);
         sm2.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n\troughnessFactor = max(roughnessFactor, .55); metalnessFactor *= .45; /* worn plate, not a mirror: a mirror takes the floor\'s grey and reads as glass */').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tfloat hf = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); vec3 hc = diffuseColor.rgb; hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.25)); ' + (sm2.userData.own ? ownGrade(sm2) : `hc = pow(hc, vec3(1.4)) * 2.1; float hg = dot(hc, vec3(.333)), hs = max(hc.r, max(hc.g, hc.b)) - min(hc.r, min(hc.g, hc.b)); hc = mix(hc, vec3(1.16, 0.98, 0.74) * hg, 0.45 * (1.0 - smoothstep(0.03, 0.2, hs))) * 1.15; `) + 'diffuseColor.rgb = hc; /* v40: bare steel takes the bronze of the painted heroes, coloured parts keep their colour */ totalEmissiveRadiance += hc * 0.3 + vec3(1.0, 0.8, 0.46) * 0.5 * pow(hf, 3.5) * smoothstep(-.1, .7, normal.y); /* v78: a warm, thin edge; the wide blue one lay on the colours like fog */' + (sm2.userData.own ? ' totalEmissiveRadiance += vec3(.16, .06, .01) * uHit;' : '')).replace('#include <opaque_fragment>', 'outgoingLight -= totalSpecular * .88;\n#include <opaque_fragment>');
           if (sm2.userData.own) { sh.uniforms.uHit = sm2.userData.hit; sh.fragmentShader = 'uniform float uHit;\n' + sh.fragmentShader; } };
-        sm2.customProgramCacheKey = () => prevKey() + (sm2.userData.own ? '|hero-own78' + (sm2.userData.lift ?? 1) : '|hero-rim78'); sm2.needsUpdate = true; } }
+        sm2.customProgramCacheKey = () => prevKey() + (sm2.userData.own ? '|hero-own78' + (sm2.userData.lift ?? 1) + ',' + (sm2.userData.sat ?? 1.5) : '|hero-rim78'); sm2.needsUpdate = true; } }
     };
     skinned.forEach(light);
     actor.ready.then(() => actor.root.traverse(c => { const m = c as THREE.SkinnedMesh; if (m.isMesh && !m.isSkinnedMesh) light(m); })).catch(() => { /* the class weapon stays */ }); // a weapon that came late

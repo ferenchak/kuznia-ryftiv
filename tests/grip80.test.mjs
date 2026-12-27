@@ -34,3 +34,11 @@ for (const [right, wristRoot] of [[true, false], [false, false], [true, true]]) 
   }
 });
 test('a hand at ease keeps its fingers nearly straight', () => { const { model, fore, hand } = arm(true), H = handOf(model, hand, fore, true); H.close(V(0, 1, 0), 0.03, 0); assert.ok(hand.getObjectByName('HandMiddle1').quaternion.angleTo(new THREE.Quaternion()) < 0.5); });
+
+test('v117: a closed fist keeps its fingers and the handle goes through its middle', () => {
+  const { model, fore, hand } = arm(true), was = hand.getObjectByName('HandMiddle1').quaternion.clone(), H = handOf(model, hand, fore, true, [0, 0, 1, 0.5]), axis = V(0.2, 0.9, 0.3).normalize();
+  assert.ok(H && !H.fingers); H.turn(axis, 1); H.close(axis, 0.03, 1); model.updateMatrixWorld(true);
+  assert.ok(was.angleTo(hand.getObjectByName('HandMiddle1').quaternion) < 1e-6);
+  assert.ok(V().copy(H.a).transformDirection(hand.matrixWorld).dot(axis) > 0.8);
+  assert.deepEqual(H.centre(0.03, V()).toArray(), H.centre(0.09, V()).toArray()); // however thick the handle is
+});
