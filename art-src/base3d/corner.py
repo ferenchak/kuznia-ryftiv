@@ -426,7 +426,7 @@ def market():
     return o + [block((x, -1.6, .7), (.12, .12, 1.4), WOOD) for x in (-2, -.6, .8, 2)] + [block((x, -.9, .3), (1.1, .7, .6), WOOD) for x in (-1.3, .1, 1.5)]
 MAKE = dict(forge=forge, hall=hall, market=market)
 # a model from Tripo: how wide it stands on a lot, the turn that brings its door to -y, and how deep its footing sinks into the yard
-FIT = dict(forge=(5.9, -90, .3), hall=(6.3, -90, .3), market=(5.9, -90, .3))
+FIT = dict(forge=(6.2, -90, .3), hall=(7.7, -90, .3), market=(5.9, -90, .3))
 def model(name):
     bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, name + '.glb')); new = list(bpy.context.selected_objects); wide, turn, sink = FIT[name]
     for m in {q.material for o in new for q in o.material_slots}:      # painted fire, lamps and crystals give light: bright and strongly coloured texels only
@@ -438,7 +438,7 @@ def model(name):
                 else: k.inputs[i].default_value = q
             return k.outputs[0]
         R_, G_, B_ = c.outputs; hot = do('MULTIPLY', do('GREATER_THAN', R_, .55), do('MULTIPLY', do('GREATER_THAN', do('SUBTRACT', R_, B_), .45), do('GREATER_THAN', G_, .13))); ice = do('MULTIPLY', do('GREATER_THAN', B_, .5), do('GREATER_THAN', do('SUBTRACT', B_, R_), .3))
-        l.new(t.outputs['Color'], b.inputs['Emission Color']); l.new(do('MULTIPLY', do('MAXIMUM', hot, ice), 1.8), b.inputs['Emission Strength'])
+        l.new(t.outputs['Color'], b.inputs['Emission Color']); l.new(do('MULTIPLY', do('MAXIMUM', hot, ice), .8 if name == 'hall' else 1.8), b.inputs['Emission Strength'])
     h = bpy.data.objects.new(name + '-fit', None); S.collection.objects.link(h)
     for o in new:
         if not o.parent: o.parent = h
@@ -455,11 +455,8 @@ def lamp(x, y, z, power, r=.15): d = bpy.data.lights.new('l', 'POINT'); d.energy
 def yard(name):
     if name == 'forge': return [patch(3.1, 2.75, SOOT), lamp(0, -2.9, .9, 260)] + [lump(-2.5 + random.gauss(0, .28), -2.3 + random.gauss(0, .2), random.uniform(.08, .2), COAL) for _ in range(26)] + [lump(2.75 + random.gauss(0, .15), 1.0 + random.gauss(0, .25), random.uniform(.1, .2), ROCK) for i in range(14)] + [barrel(-2.9, .4), barrel(-2.8, .95, .23)]
     if name == 'hall':
-        o = []
-        o += [tube(0, .4, 4.2, 5.05, .07, BRASS), block((0, .4, 4.45), (.5, .5, .16), ALLOY)] + [block((sx * .22, .4, 5.12), (.07, .1, .42), BRASS) for sx in (-1, 1)]
-        o += ring((0, .4, 5.5), 1.0, .045, BRASS, tilt=(.22, -.15), n=64) + ring((0, .4, 5.5), .76, .018, DIM, tilt=(-.2, .25), n=64) + [shard((0, .4, 5.1), .85, .16, CRYSTAL[0], (0, 0, 0))]
-        return o + [lamp(0, -3.6, 1.3, 90), barrel(-2.2, -1.6), barrel(-2.3, -1.1, .17)]
-    o = [patch(3.1, 2.7, EARTH), lamp(-.6, -2.9, 1.1, 110)] + dish(1.5, .5, 3.6, .42) + [tube(-2.75, -2.35, 0, 2.4, .05, ALLOY)] + ring((-2.75, -2.35, 2.6), .3, .03, RIFT, face=True) + [shard((-2.75, -2.35, 2.42), .4, .08, CRYSTAL[1], (0, 0, 0))]
+        return [lamp(0, -4.2, 1.3, 90), barrel(-2.7, -1.6), barrel(-2.8, -1.1, .17)]
+    o = [patch(3.1, 2.7, EARTH), lamp(-.6, -2.9, 1.1, 110)] + [tube(-2.75, -2.35, 0, 2.4, .05, ALLOY)] + ring((-2.75, -2.35, 2.6), .3, .03, RIFT, face=True) + [shard((-2.75, -2.35, 2.42), .4, .08, CRYSTAL[1], (0, 0, 0))]
     for x, y, z in ((2.55, -1.2, .75), (1.5, -2.75, .55)): o += [block((x, y, z), (.6, .5, .42), ALLOY), block((x, y, z), (.63, .53, .05), RIFT, 0), block((x, y, z + .24), (.5, .4, .06), BRASS)]
     for x, y in ((-2.4, -2.55), (-1.75, -2.8), (2.2, -2.6), (2.65, -2.1)):
         o += [block((x, y, .2), (.5, .4, .38), WOOD)]; m = random.choice(FRUIT)
