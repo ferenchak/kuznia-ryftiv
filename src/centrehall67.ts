@@ -1,12 +1,12 @@
 // v67: the page of the Centre, third beside the clan's and the guild's, and the sheet that shares a finished season. Rules: centre67.ts.
 //
-// Design plan. The page answers "what do I get when the season ends, and what makes it more". Its one picture is a dial of thirteen
-// weeks around the galaxy's heart: a real clock, so the weeks may stand in a ring; the last one is twice as wide because it counts
-// twice. Under it the share, then the three parts it is made of as one bar each, all by one measure. Nothing else is loud.
-// Palette and type are the guild's (guildhall66.ts). Motion: none here; the sheet of the share has the galaxy's own.
-//   ( dial: week 4 of 13 )   At this pace you get  Laurels, dust, Minisol, shards, each by name
+// Design plan (v102). The page answers "where are we, and what do I get": one row of thirteen weeks that ends in the prize, the last one
+// twice as wide because it counts twice, and under it the prize itself. What the share is made of waits behind one line, one bar for each
+// of the three parts, all by one measure. Palette and type are the guild's (guildhall66.ts). No motion here.
+//   Week 4 of 13   [#][#][#][=][ ][ ][ ][ ][ ][ ][ ][ ][  ] (laurel)
+//   At this pace you get: Laurels, dust, Minisol, shards
 //   Today: 40 of 150 influence  [Go to the rift]
-//   Your guild ▇▇▇▇▇▁▁ 132 | What you bring ▇▇▇▁▁▁▁ 50 | For taking part ▇▁▁ 1 of 8 weeks
+//   > What your share is made of
 //   nine guilds | what else brings influence
 import { G } from './ctx';
 import { glassIcon, sheet } from './econ';
@@ -16,20 +16,15 @@ import { keysHeld, room, SHARD_PIC } from './keys62';
 import { guildSeal } from './guildhall66';
 import { guildNameOf } from './guild66';
 import { lastView, shared } from './clannet';
-import { CUP67, centreNow, DAY_CAP, GIFT67, GUILD_TOP, LAND67, legacy, NEED_WEEKS, OWN_TOP, payOf, shareDay, SPLIT, sumOf, takeLegacy, WEEK_MIN, WEEKS, type Now, type Parts } from './centre67';
+import { CUP67, centreNow, DAY_CAP, GIFT67, GUILD_TOP, LAND67, legacy, NEED_WEEKS, OWN_TOP, payOf, shareDay, SPLIT, sumOf, takeLegacy, WEEK_MIN, WEEKS, type Parts } from './centre67';
 import { halls73, halls73Open, ready73 } from './halls73';
 import type { Front } from './place84state';
+import { seasonBar } from './clan102';
 import './centre67.css';
 
 const num = (n: number) => Math.round(n).toLocaleString('en'), lang = () => document.documentElement.lang || 'en';
 const LAUREL = '/img/v55/laurel.webp?v=1';
 const prize = (p: ReturnType<typeof payOf>) => `<ul class="c7-pay"><li><img src="${LAUREL}" width="26" height="26" alt=""><b>${num(p.laurels)}</b><span>Laurels</span></li><li><i class="dust"></i><b>${num(p.dust)}</b><span>Rift Dust</span></li><li>${glassIcon(24)}<b>${num(p.glass)}</b><span>Minisol</span></li><li><img src="${SHARD_PIC}" width="26" height="26" alt=""><b>${num(p.key)}</b><span>Key shards</span></li></ul>`;
-/** Thirteen weeks around the heart of the galaxy; the last takes two places. */
-function dial(k: Now) {
-  const at = (a: number, r: number) => `${(100 + r * Math.sin(a)).toFixed(1)} ${(100 - r * Math.cos(a)).toFixed(1)}`, one = Math.PI * 2 / (WEEKS + 1), gap = .035;
-  const arcs = Array.from({ length: WEEKS }, (_, i) => { const a = i * one + gap, b = (i === WEEKS - 1 ? WEEKS + 1 : i + 1) * one - gap, n = i + 1; return `<path class="${n < k.week ? 'gone' : n === k.week ? 'now' : ''}" d="M${at(a, 88)}A88 88 0 0 1 ${at(b, 88)}"/>`; }).join('');
-  return `<div class="c7-dial"><svg viewBox="0 0 200 200" aria-hidden="true">${arcs}</svg><p><b>Week ${k.week}</b><span>of ${WEEKS}</span></p></div>`;
-}
 const TOP: Parts = { guild: SPLIT.guild * 9 * GUILD_TOP, own: SPLIT.own * OWN_TOP, even: SPLIT.even }, WIDE = Math.max(TOP.guild, TOP.own, TOP.even);
 /** What the prize is made of, counted in Laurels, because all of it grows alike. `even`: how full the third bar is, 0 to 1. */
 function partsHTML(k: { parts: Parts }, even: number, note: { guild: string; own: string; even: string }) {
@@ -41,9 +36,9 @@ const weeks = (n: number) => n === 1 ? '1 week' : `${n} weeks`;
 export function centreHTML(): string {
   const k = centreNow(), day = shareDay(k.no).toLocaleDateString(lang(), { day: 'numeric', month: 'long', timeZone: 'UTC' }), all = sumOf(k.parts), mine = guildNameOf(shared() ? lastView()?.guild?.code ?? '' : '');
   return `<div class="cl60 c67"><header class="cl-head"><div><h2>Season ${k.no}</h2><p>${k.week === WEEKS ? 'The last week counts twice.' : `Ends on ${day}.`}</p></div></header>
-    <section class="cl-main c7-main" aria-label="Your share"><div class="c7-top">${dial(k)}<div class="c7-get"><h3>At this pace you get</h3>${prize(payOf(all))}</div></div>
+    <section class="cl-main c7-main" aria-label="Your share"><div class="c7-top"><p class="c7-week"><b>Week ${k.week}</b><span>of ${WEEKS}</span></p>${seasonBar(k.week, WEEKS)}<h3>At this pace you get</h3>${prize(payOf(all))}</div>
       <div class="c7-day"><p><b>Today: ${k.today} of ${DAY_CAP} influence</b></p><i><u style="width:${Math.min(100, k.today / DAY_CAP * 100)}%"></u></i><button class="btn sm" data-c7="run">Go to the rift</button></div>
-      ${partsHTML(k, Math.min(1, k.played / NEED_WEEKS), { guild: k.clan ? `Place ${k.place} of 9` : 'Join a clan, and its guild earns this part.', own: `${num(k.own)} this season`, even: k.can ? `${k.played} of ${NEED_WEEKS} weeks with ${WEEK_MIN} influence` : `It takes ${NEED_WEEKS} weeks, and this season has too few left. The next one starts on ${day}.` })}</section>
+      <details class="c7-why"><summary>What your share is made of</summary>${partsHTML(k, Math.min(1, k.played / NEED_WEEKS), { guild: k.clan ? `Place ${k.place} of 9` : 'Join a clan, and its guild earns this part.', own: `${num(k.own)} this season`, even: k.can ? `${k.played} of ${NEED_WEEKS} weeks with ${WEEK_MIN} influence` : `It takes ${NEED_WEEKS} weeks, and this season has too few left. The next one starts on ${day}.` })}</details></section>
     ${halls73Open() ? `<section class="cl-box c7-halls"><h3>Halls and goals of the season</h3><p>${(s => `${s.seals} of 39 seals, ${s.week} of 13 halls open.`)(halls73())}</p><button class="btn" data-c7="halls">Open</button></section>` : ''}
     <div class="cl-low"><section class="cl-box"><h3>What brings influence</h3>
       <ul class="c7-from"><li><span>Runs, Survival and arena wins, in a day</span><b>up to ${DAY_CAP}</b></li><li><span>A win in the cup of the clan, the guild or the star</span><b>${CUP67}</b></li><li><span>A Marshal’s land joined to the Centre</span><b>${LAND67}</b></li><li><span>A gift to the clan’s stores</span><b>${GIFT67}</b></li>${halls73Open() ? '<li><span>A seal of a hall</span><b>10 to 25</b></li><li><span>A step of a season goal</span><b>10 to 50</b></li>' : ''}</ul></section>
@@ -53,7 +48,7 @@ export function centreHTML(): string {
 /** The district on its map: nine guilds around the Centre. */
 export function centreFront(): Front {
   const k = centreNow(), mine = guildNameOf(shared() ? lastView()?.guild?.code ?? '' : ''), left = DAY_CAP - k.today, by = [...k.rows].sort((a, b) => a.name.localeCompare(b.name)), get = payOf(sumOf(k.parts));
-  return { title: 'The District', line: 'Influence of nine guilds this season', mid: `<p><b>Week ${k.week} of ${WEEKS}</b><span>Your share <img src="${LAUREL}" width="20" height="20" alt="Laurels">${num(get.laurels)}</span></p>`,
+  return { title: 'The District', line: 'Influence of nine guilds this season', mid: `<div class="c2-plate"><b>Week ${k.week} of ${WEEKS}</b>${seasonBar(k.week, WEEKS)}<span>Your share <img src="${LAUREL}" width="20" height="20" alt="Laurels">${num(get.laurels)}</span></div>`,
     spots: k.rows.map(r => { const name = r.you ? mine : r.name; return { i: r.you ? -1 : by.indexOf(r), face: guildSeal(name, 44), val: r.inf, name, line: r.you ? 'Your guild' : 'A guild led by the game', crown: r === k.rows[0], seal: true }; }),
     ...(left > 0 ? { act: `<button class="btn primary big" data-c7="run">Go to the rift<small>${k.today} of ${DAY_CAP} influence today</small></button>` } : { say: `All ${DAY_CAP} influence of the day is in. More tomorrow.` }) };
 }

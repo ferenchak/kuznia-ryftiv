@@ -43,15 +43,23 @@ export function commanders(clan: ClanId, week: string): Commander[] {
   const r = roll(`${clan}-${week}`), place = [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ i, x: r() })).sort((a, b) => a.x - b.x).map(p => p.i);
   return CLANS[clan].people.map((name, i) => ({ i, name, f: 0.785 + 0.05 * place[i] + r() * 0.04, zeal: 0.62 + r() * 0.36 }));
 }
-/** What a commander has done by this moment. `day`: days since Monday, 0 to 7. dmg counts in usual strikes of the player's squad. */
+/** v102: from this Monday on each commander keeps hours of their own and one day off, the same every week, so that a player gets to know them. Weeks before it stay as they were counted. */
+export const HABITS_FROM = '2026-12-28';
+export interface Habit { /** morning, afternoon or evening */ hour: 0 | 1 | 2; /** the day off, 0 is Monday */ rest: number }
+/** Spread over the clan, so that on every day and at every hour somebody comes and somebody rests. */
+export function habitOf(clan: ClanId, i: number): Habit { const r = roll(`${clan}-habits`), at = (n: number) => CLANS[clan].people.map((_, k) => ({ k, x: r() })).sort((a, b) => a.x - b.x).findIndex(p => p.k === i) % n, hour = at(3) as Habit['hour']; return { hour, rest: at(7) }; }
+const COMES = [0.28, 0.46, 0.68];
+/** What a commander has done by this moment. `day`: days since Monday, 0 to 7. dmg counts in usual strikes of the player's squad; `today` and `gave` are of the day itself. */
 export function doneBy(clan: ClanId, week: string, c: Commander, day: number) {
-  const r = roll(`${clan}-${week}-${c.i}`); let inf = 0, dmg = 0, gifts = 0, strikes = 0;
+  const r = roll(`${clan}-${week}-${c.i}`), own = week >= HABITS_FROM ? habitOf(clan, c.i) : null, now = Math.min(6, Math.floor(day)); let inf = 0, dmg = 0, gifts = 0, strikes = 0, today = 0, gave = false;
   for (let d = 0; d < 7; d++) {
-    const rift = Math.round((0.35 + 0.65 * r()) * c.zeal * RIFT_CAP(clan)), at = d + 0.3 + r() * 0.6; if (at <= day) inf += rift;
-    const g = r() < c.zeal * 0.7, gAt = d + 0.35 + r() * 0.5; if (g && gAt <= day) { gifts++; inf += giftWorth(clan); }
-    for (let k = 0; k < STRIKES; k++) { const comes = r() < c.zeal, sAt = d + 0.3 + 0.2 * k + r() * 0.18, hit = c.f * (0.85 + r() * 0.3); if (d < STRIKE_DAYS && comes && sAt <= day) { strikes++; dmg += hit; inf += strikeInf(clan, hit, 1); } }
+    // a day off is nearly empty, the other six make up for it; `when` puts a moment into the hours this commander keeps
+    const off = own?.rest === d, k_ = own ? off ? 0.15 : 1.16 : 1, z = Math.min(0.99, c.zeal * k_), when = (usual: number, x: number) => d + (own ? COMES[own.hour] + x * 0.26 : usual);
+    const x = r(), a = r(), rift = Math.round(Math.min(1, (0.35 + 0.65 * x) * c.zeal * k_) * RIFT_CAP(clan)), at = when(0.3 + a * 0.6, a); if (at <= day) inf += rift;
+    const g = r() < z * 0.7, y = r(), gAt = when(0.35 + y * 0.5, y); if (g && gAt <= day) { gifts++; inf += giftWorth(clan); if (d === now) gave = true; }
+    for (let k = 0; k < STRIKES; k++) { const comes = r() < z, s = r(), sAt = when(0.3 + 0.2 * k + s * 0.18, (k + s) / STRIKES), hit = c.f * (0.85 + r() * 0.3); if (d < STRIKE_DAYS && comes && sAt <= day) { strikes++; if (d === now) today++; dmg += hit; inf += strikeInf(clan, hit, 1); } }
   }
-  return { inf, dmg, gifts, strikes };
+  return { inf, dmg, gifts, strikes, today, gave };
 }
 /** Health of the boss in usual strikes: all that the eight will do, and six and a half good ones from the player. */
 export const bossSize = (clan: ClanId, week: string) => commanders(clan, week).reduce((a, c) => a + doneBy(clan, week, c, 7).dmg, 0) + 6.5;

@@ -50,6 +50,8 @@ import { flameReady, openPyre } from './pyre';
 import { chestWeight, isLegend, LEGENDS, REST } from './legends';
 import { skillLine } from './skillview';
 import { clanRun, workOn } from './clanhall60';
+import { weekWaits } from './week102';
+import { calledDoor } from './clanhall61';
 import { readInvite, refresh as askClan, shared as inShared } from './clannet';
 import { deepHeld, held as heldFor, ladderHTML } from './endless';
 import { depthAt } from './survival60';
@@ -130,8 +132,7 @@ import { relicReady, relicsView, bindRelics, relicCount, relicNew, relicPower, r
 import { twistOf } from './twists';
 import { arenaView, bindArena, lookOn, sealPower, type ArenaDeps } from './arena55';
 import { bindPlaces, placesHTML, placesView, toClan } from './places84';
-import { legacy } from './centre67';
-import { addLight, myRank, nextPlace, seasonOpen, seasonResult, seasonStar, winGlass, tributeReady } from './season';
+import { addLight, myRank, nextPlace, seasonOpen, seasonStar, winGlass, tributeReady } from './season';
 import { refreshSheet } from './grid';
 
 // ---------- progression ----------
@@ -545,8 +546,8 @@ const placeNew = () => (S.flags.staged ? (Object.keys(PLACES) as Place[]).find(k
 /** The end of a season week is said once, on Town, when nothing else is open. */
 let weekSaid = false;
 function weekSeen() {
-  if (weekSaid || !(seasonResult() || legacy())) return; weekSaid = true;
-  const show = (n: number) => { if (tab !== 'home' || !(seasonResult() || legacy())) weekSaid = false; else if (screenBusy() || placePending) setTimeout(() => n < 60 ? show(n + 1) : (weekSaid = false), 1500); else resultSheet(); };
+  if (weekSaid || !weekWaits()) return; weekSaid = true;
+  const show = (n: number) => { if (tab !== 'home' || !weekWaits()) weekSaid = false; else if (screenBusy() || placePending) setTimeout(() => n < 60 ? show(n + 1) : (weekSaid = false), 1500); else resultSheet(); };
   setTimeout(() => show(0), 2600);
 }
 let placePending = false;
@@ -717,9 +718,9 @@ function homeView() {
   const quick = (id: string, label: string, art: string, badge = 0, tabT?: Tab) =>
     `<button class="qb ${badge ? 'has' : ''}" ${tabT ? `data-tab="${tabT}"` : `id="${id}"`} aria-label="${label}${badge ? label === 'Goals' ? ', something stands idle' : ', ready to claim' : ''}"><span class="qb-sock">${SIDE_IC[label] ? `<img class="qb-ic" src="${label === 'Galaxy' ? '/img/v51/first-4-s.webp?v=1' : `/img/v44/${SIDE_IC[label]}.webp?v=1`}" alt="" draggable="false">` : img(`${art}-sm`, 'qb-ic', '')}</span><span class="qb-l">${label}</span>${badge ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>`;
   if (!coachVisit && !coachSeen()) coachVisit = true;
-  const en = energy();
+  const en = energy(), post = letterWaits() || weekWaits();
   const overlays = `${isOpen('clan') && !coachVisit ? placesHTML('home') : ''}<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy"><img class="hr-ic" src="/img/v44/dock-rift.webp?v=1" alt=""><span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
-    <div class="hubq left">${early() || !met('gift', giftBadge > 0 && holdState().runs >= 2) ? '' : quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') && placeOpen('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${S.flags.staged && !isOpen('squad') ? '' : quick('q-up', 'Upgrades', '')}${use3d() && !early() && met('grow', holdState().runs >= 3 && townIds().some(id => upgradeGate(id).ok)) ? quick('q-build', 'Goals', '', idleNow().length) : ''}${quick('', 'Story', '', 0, 'story')}${postOpen() && !early() && met('post', !!letterWaits() && holdState().runs >= 4) ? `<button class="qb ${letterWaits() ? 'has' : ''}" id="q-post" aria-label="Letters${letterWaits() ? ', one is waiting' : ''}"><span class="qb-sock">${letterIcon(letterWaits())}</span><span class="qb-l">Letters</span>${letterWaits() ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>` : ''}${mapOpen() ? quick('q-nb', 'Galaxy', '', +(tributeReady() || !!seasonResult())) : ''}</div>
+    <div class="hubq left">${early() || !met('gift', giftBadge > 0 && holdState().runs >= 2) ? '' : quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') && placeOpen('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${S.flags.staged && !isOpen('squad') ? '' : quick('q-up', 'Upgrades', '')}${use3d() && !early() && met('grow', holdState().runs >= 3 && townIds().some(id => upgradeGate(id).ok)) ? quick('q-build', 'Goals', '', idleNow().length) : ''}${quick('', 'Story', '', 0, 'story')}${postOpen() && !early() && met('post', post && holdState().runs >= 4) ? `<button class="qb ${post ? 'has' : ''}" id="q-post" aria-label="Letters${post ? ', one is waiting' : ''}"><span class="qb-sock">${letterIcon(post)}</span><span class="qb-l">Letters</span>${post ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>` : ''}${mapOpen() ? quick('q-nb', 'Galaxy', '', +tributeReady()) : ''}</div>
     ${use3d() && !coachVisit ? stripHTML(goalNow()) : ''}${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
   // v15: the Town in 3D (town2d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
@@ -2234,7 +2235,7 @@ warmNext();
   document.getElementById('hub-open')?.addEventListener('click', () => { if (canOpenKind('hero')) openChest('hero'); else go('chests'); });
   document.getElementById('q-tasks')?.addEventListener('click', tasksSheet);
   document.getElementById('q-gift')?.addEventListener('click', giftSheet);
-  document.getElementById('q-post')?.addEventListener('click', () => { sfx('tap'); openLetters(); });
+  document.getElementById('q-post')?.addEventListener('click', () => { sfx('tap'); if (weekWaits()) resultSheet(); else openLetters(); });
   document.getElementById('q-raid')?.addEventListener('click', () => go('map'));
   document.getElementById('q-up')?.addEventListener('click', () => upgradesSheet());
   document.getElementById('q-build')?.addEventListener('click', () => { sfx('tap'); growNow(); });
@@ -2309,7 +2310,7 @@ const homeTime = () => holdRunning ? [] : dayOver(onExped);
 homeTime(); cutRun(); render(); intro(); offerFirstAge(screenBusy);
 window.setInterval(() => { const l = homeTime(); if (l.length) { toast(`${l.map(h => h.name.split(',')[0]).join(' and ')} went home: the day is over.`); if (!document.querySelector('.modal, .title, .story-play')) render(); } }, 5000);
 // v61: the link of a friend's clan, and how the shared clan stands (its work helps every run)
-if (readInvite()) setTimeout(() => { if (isOpen('arena')) toClan(); else toast('Your friend’s invitation is kept. The arena opens after three runs.', 'ok'); }, 1200);
+if (readInvite()) setTimeout(() => { if (inShared()) { toClan(); toast('You are in another clan already. Leave it first to join your friend.', 'warn'); } else if (isOpen('arena')) { toClan(); setTimeout(calledDoor, 600); } else toast('Your friend’s invitation is kept. The arena opens after three runs.', 'ok'); }, 1200);
 if (inShared()) setTimeout(() => void askClan(), 2500);
 if (/[?&]howto\b/.test(location.search)) setTimeout(howTo, 900);
 window.setInterval(tick, 250);

@@ -81,3 +81,10 @@ export const payMul = (d: number) => 1 + 0.25 * (Math.min(d, 10) - 1) + 0.08 * M
 /** v51: the world as a shard of rock with the place of the fight on it (640 px, or 256 px as `small`). */
 export const worldShard = (d: number, small = false) => { const n = Math.max(1, Math.min(d, WORLDS.length)) - 1; return `/img/v51/${SYSTEMS[Math.floor(n / PER_SYSTEM)].id}-${n % PER_SYSTEM + 1}${small ? '-s' : ''}.webp?v=1`; };
 export const worldArt = (d: number) => `/img/v50/world-${(Math.max(1, d) - 1) % WORLDS.length + 1}.webp?v=1`;
+
+/** v51: from the third star on, each star has a law of its own. It is told in the first room and holds on every floor under it. */
+export type StarLaw = '' | 'ember' | 'salt' | 'verge' | 'first';
+export const LAWS: Record<Exclude<StarLaw, ''>, { name: string; text: string }> = {
+  ember: { name: 'Ember law', text: 'An elite bursts where it falls. Step back.' }, salt: { name: 'Salt law', text: 'Foe shots chill you and slow your step.' },
+  verge: { name: 'Hollow law', text: 'Foe shots bend towards you. Use the pillars.' }, first: { name: 'First law', text: 'Each cleared room heals you twice as much.' } };
+export const lawOf = (d: number): StarLaw => (['', '', 'ember', 'salt', 'verge', 'first'] as StarLaw[])[systemIx(Math.min(d, 30))];

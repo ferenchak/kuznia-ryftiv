@@ -68,7 +68,7 @@ export interface RunResult { /** v75: frames a second, the share of slow ones in
 // ROOMS, floorRooms and roomKind live in rooms.ts so main.ts can use them without pulling in the run.
 import { floorRooms, askRise, needPower, roomKind } from './rooms';
 import { clock, crowdAt, depthAt, guardAt, nextGuard, RAGE, rageAt } from './survival60';
-import { HEART_WORLD, LAST_WORLD, payMul, systemIx, worldAt } from './worlds';
+import { HEART_WORLD, LAST_WORLD, LAWS, lawOf, payMul, type StarLaw, worldAt } from './worlds';
 import { accOf, backOf, CLOSE, dodge, prowl, STYLES, TELL, think, turnsFor, type BossAtk, type Mind, type Room, type Step } from './foeai';
 export { ROOMS, floorRooms, roomKind } from './rooms';
 /** v16 room types that change how a room plays (layout, floor, light or how foes arrive). */
@@ -131,12 +131,6 @@ const ENEMIES: Record<string, EDef> = {
 const FOE_NAME: Record<string, string> = { shard: 'A shardling', hound: 'A rift hound', husk: 'A husk', sling: 'A slinger', geode: 'A geode brood', wisp: 'A wisp', shield: 'A shieldbearer', imp: 'An imp', spider: 'A spider', beetle: 'A beetle', jelly: 'A jelly', serpent: 'A serpent', brute: 'A brute',
   boar: 'A boar', archer: 'An archer', sapper: 'A sapper', scorpion: 'A scorpion', crab: 'A crab', chanter: 'A chanter', gargoyle: 'A gargoyle', stag: 'A stag' };
 const BURSTS = new Set(['wisp', 'jelly', 'sapper']), RUNS = new Set(['boar', 'gargoyle', 'hound', 'beetle']);
-/** v51: from the third star on, each star has a law of its own. It is told in the first room and holds on every floor under it. */
-type StarLaw = '' | 'ember' | 'salt' | 'verge' | 'first';
-const LAWS: Record<Exclude<StarLaw, ''>, { name: string; text: string }> = {
-  ember: { name: 'Ember law', text: 'An elite bursts where it falls. Step back.' }, salt: { name: 'Salt law', text: 'Foe shots chill you and slow your step.' },
-  verge: { name: 'Hollow law', text: 'Foe shots bend towards you. Use the pillars.' }, first: { name: 'First law', text: 'Each cleared room heals you twice as much.' } };
-const lawOf = (d: number): StarLaw => (['', '', 'ember', 'salt', 'verge', 'first'] as StarLaw[])[systemIx(Math.min(d, 30))];
 export const BODY = 0.5, MREACH = 0.65, PROP_K = 0.62;
 for (const d of Object.values(ENEMIES)) d.r = Math.round(d.r * BODY);
 // v13: foes arrive a few at a time. Depth 1 knows three kinds; each floor adds one new foe and one elite.

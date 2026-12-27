@@ -13,7 +13,7 @@
 //   [        Strike the boss         ]
 //   [ Base | Clan | Guild | District ]
 import { G } from './ctx';
-import { closeBtn, esc, segHTML, sheet } from './grid';
+import { esc, segHTML } from './grid';
 import { sfx } from './sound';
 import { shared } from './clannet';
 import { at84, type Front, type Page, type Spot } from './place84state';
@@ -21,6 +21,11 @@ import { bindClan, clan, clanFront, clanPage } from './clanhall60';
 import { guildFront, guildHTML } from './guildhall66';
 import { centreFront, centreHTML } from './centrehall67';
 import { track } from './analytics';
+import { STRIKES } from './clan60';
+import { swords, towerSheet } from './clan102';
+import { friendDoor, sayRow, bindSay } from './clanhall61';
+import { WORDS102, wordIcon } from './words102';
+import { ringPower } from './five59';
 import './places84.css';
 
 /** Where the nine yards are in each painting, in percent, and which of them is the player's. */
@@ -47,7 +52,7 @@ function seated(page: Page, spots: Spot[]) {
 let front: Front | null = null;
 function mapHTML(page: Page, f: Front) {
   front = f;
-  const spot = ({ s, n }: { s: Spot; n: number }) => { const [x, y] = YARDS[page].at[n], [wx, wy] = YARDS[page].wide[n]; return `<button class="pw-spot ${s.i === -1 ? 'me' : ''} ${s.lost ? 'lost' : ''} ${s.seal ? 'seal' : ''} ${s.crown ? 'lead' : ''}" data-spot="${s.i}" style="--x:${x}%;--y:${y}%;--wx:${wx}%;--wy:${wy}%;--n:${n}" aria-label="${esc(s.name)}, ${num(s.val)} influence"><i>${s.face}</i>${s.crown ? CROWN : ''}<b>${small(s.val)}</b><em aria-hidden="true">${esc(s.name)}</em></button>`; };
+  const spot = ({ s, n }: { s: Spot; n: number }) => { const [x, y] = YARDS[page].at[n], [wx, wy] = YARDS[page].wide[n]; return `<button class="pw-spot ${s.i === -1 ? 'me' : ''} ${s.lost ? 'lost' : ''} ${s.seal ? 'seal' : ''} ${s.crown ? 'lead' : ''}" data-spot="${s.i}" style="--x:${x}%;--y:${y}%;--wx:${wx}%;--wy:${wy}%;--n:${n}" aria-label="${esc(s.name)}, ${num(s.val)} influence${s.did?.week ? `, ${s.did.hits} of ${STRIKES} strikes today` : ''}"><i>${s.face}</i>${s.crown ? CROWN : ''}${s.word !== undefined && WORDS102[s.word] ? `<q class="c2-word">${wordIcon(s.word, 20)}</q>` : s.did?.week && s.did.hits ? `<q class="c2-hit">${swords(15)}</q>` : ''}<b>${small(s.val)}</b><em aria-hidden="true">${esc(s.name)}</em></button>`; };
   return `<div class="pw84 p-${page}" data-page="${page}"><div class="pw-stage"><div class="pw-map"><picture><source media="${WIDE}" srcset="/img/v84/${FILE[page]}-ws.webp 1280w, /img/v84/${FILE[page]}-w.webp 2048w" sizes="min(100vw, 178vh - 340px)"><img src="/img/v84/${FILE[page]}-s.webp" srcset="/img/v84/${FILE[page]}-s.webp 780w, /img/v84/${FILE[page]}.webp 1160w" sizes="(min-width: 700px) 560px, 112vw" alt="" decoding="async"></picture>
       <div class="pw-mid">${f.mid}</div>${seated(page, f.spots).map(spot).join('')}</div></div>
     <header class="pw-top"><div><h1>${esc(f.title)}</h1><p>${f.line}</p></div>${f.spots.length ? '<button class="btn sm" data-more>Details</button>' : ''}</header>
@@ -66,8 +71,10 @@ export function placesView(): string {
 }
 function neighbour(s: Spot) {
   track('neighbour_opened', { place: at84.page });
-  sheet('plnear', () => `${closeBtn()}<div class="sh16-body pw-near"><i class="${s.seal ? 'seal' : ''}">${s.face}</i><h2>${esc(s.name)}</h2><p>${s.line}</p>
-    <dl><div><dt>Influence</dt><dd>${num(s.val)}</dd></div>${s.power ? `<div><dt>Squad power</dt><dd>${num(s.power)}</dd></div>` : ''}</dl>${s.five?.length ? `<div class="pw-five">${s.five.map(x => `<i>${x}</i>`).join('')}</div>` : ''}</div>`, () => {});
+  const page = at84.page, clan_ = page === 'clan', all = front!.spots, bot = clan_ && s.i !== -1 && !s.human;
+  towerSheet(s, all, clan_ ? 'of the clan’s influence' : page === 'guild' ? 'of the guild’s influence' : 'of the district’s influence', ringPower(), {
+    html: `${clan_ && s.word !== undefined && WORDS102[s.word] ? `<p class="c2-said">${wordIcon(s.word)}<span>${WORDS102[s.word].text}</span></p>` : ''}${clan_ && s.i === -1 ? sayRow() : ''}${bot ? '<button class="btn c2-invite" data-friend>Invite a friend to this place</button>' : ''}`,
+    bind: (m, close) => { bindSay(m, close); const b = m.querySelector<HTMLButtonElement>('[data-friend]'); if (b) b.onclick = () => { sfx('tap'); close(); friendDoor(); }; } });
 }
 /** The switch works on Town and on the three maps alike. */
 export function bindPlaces(app: HTMLElement) {

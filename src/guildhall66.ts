@@ -38,6 +38,7 @@ import { SYSTEMS } from './worlds';
 import { bindCentre } from './centrehall67';
 import { cupInf } from './centre67';
 import { at84, lostOf, type Front, type Page } from './place84state';
+import { lawHTML, prizeHTML, versusHTML, type Prize102 } from './clan102';
 import './guild66.css';
 
 /** S.guild66: only what the player did; everything else follows from the clan and the week. */
@@ -84,7 +85,7 @@ interface Look {
   name: string; day: number; star: string; held: number; seat: number; rows: Row[]; master: string;
   /** who carries the clan's banner, null while Friday's cup goes on */ champ: string | null; mine: boolean;
   sat?: Match[]; sun?: Match[]; satName: (s: Seat) => string; satFace: (s: Seat) => string; human?: (s: Seat) => boolean;
-  act: string; view?: GuildView;
+  act: string; view?: GuildView; /** v102: the fight that waits for the player, as two faces */ meet?: Parameters<typeof versusHTML>;
 }
 export const guildSeal = (name: string, size = 40) => { const r = rivalByGuild(name); if (r) return waxSeal(r.wax, r.crest, size); const k = Math.floor(roll(name)() * CRESTS.length), w = ['#7a4b2a', '#3f6d8c', '#7b3f57', '#4d6b3c', '#6a5a9c', '#8c6a1f'][Math.floor(roll(`${name}!`)() * 6)]; return waxSeal(w, CRESTS[k], size); };
 const CRESTS = ['<path d="M24 5l18 10v14L24 43 6 29V15z"/>', '<path d="M22 5h4v14h14v4H26v20h-4V23H8v-4h14z"/>', '<path d="M24 4l6 14 14 1-11 9 4 15-13-8-13 8 4-15-11-9 14-1z"/>', '<path d="M6 38V18l9 8 9-18 9 18 9-8v20z"/>', '<path d="M24 5c12 8 12 30 0 38C12 35 12 13 24 5z"/>', '<path d="M8 8h13v13H8zM27 8h13v13H27zM8 27h13v13H8zM27 27h13v13H27z"/>'];
@@ -97,7 +98,7 @@ function soloLook(): Look | null {
   const rows: Row[] = [{ i: -1, name: CLANS[c.id].name, chief: champ ?? '', face: seal(c.id, 38), inf: c.inf }, ...cs.map(x => ({ i: x.i, name: beside[x.i].name, chief: beside[x.i].chief, face: waxSeal(beside[x.i].tint, beside[x.i].crest, 38), inf: x.inf }))].sort((a, b) => b.inf - a.inf || a.i - b.i);
   const k: Look = { name: guildNameOf(''), day: c.day, star: seasonStar().id, held: season().held.length, seat: standings().findIndex(r => r.you) + 1, rows, master: s.chair === null ? '' : s.chair === -1 ? champ! : beside[s.chair].chief, champ, mine: s.me, sat: s.sat, sun: s.sun, satName: i => i === -1 ? champ ?? '' : beside[i].chief, satFace: i => i === -1 ? own : (h => faceImg({ hid: h.id, cls: h.cls }))(leadOf(`g-${beside[i].name}`)), act: '' };
   const next = s.me ? nextOf((s.sun && s.chair === -1 ? s.sun : s.sat) ?? []) : undefined, sun = !!s.sun && s.chair === -1, foe = next ? (next.a === -1 ? next.b : next.a) : null;
-  if (foe !== null) { const q = foeOf(c, s, sun, foe); k.act = `<p class="g6-say">${ROUNDS[next!.round]}: ${esc(q.name)}${sun ? `, master of ${esc(q.guild)}` : ` of ${esc(q.guild)}`}. Power ${num(q.power)}, yours ${num(ringPower())}.</p><button class="btn primary big" data-g6="fight">Fight ${esc(q.name)}<small>${c.day >= STAR_DAY ? 'The week ends tonight' : 'Leaving the fight counts as a loss'}</small></button>`; }
+  if (foe !== null) { const q = foeOf(c, s, sun, foe); k.meet = [{ face: own, power: ringPower() }, { face: sun ? guildSeal(q.guild, 72) : k.satFace(foe), name: q.name, power: q.power }]; k.act = `<p class="g6-say">${ROUNDS[next!.round]}: ${esc(q.name)}${sun ? `, master of ${esc(q.guild)}` : ` of ${esc(q.guild)}`}. Power ${num(q.power)}, yours ${num(ringPower())}.</p><button class="btn primary big" data-g6="fight">Fight ${esc(q.name)}<small>${c.day >= STAR_DAY ? 'The week ends tonight' : 'Leaving the fight counts as a loss'}</small></button>`; }
   else if (c.day >= GUILD_DAY && c.day < STAR_DAY && !s.me && champ && s.g.help === undefined) k.act = `<p class="g6-say">${esc(champ)} fights for your clan today. Your squad can make them ${Math.round(HELP * 100)}% stronger and earn ${HELP_PAY} Laurels for every round they win.</p><button class="btn primary big" data-g6="help">Send your squad to help</button><button class="btn ghost" data-g6="alone">Let them fight alone</button>`;
   return k;
 }
@@ -140,15 +141,17 @@ function resultText(k: Look): string {
   if (k.sat && winnerOf(k.sat) !== null) { const w = winnerOf(k.sat)!; return w === -1 ? (k.mine ? 'You are the master of the guild. On Sunday you fight eight guilds for the star.' : `${k.master} of your clan is the guild’s master, and fights for the star on Sunday.`) : `${k.master} leads the guild on Sunday.`; }
   return '';
 }
+const starPrize = (rank: number): [Prize102, number | undefined][] => (p => [['glass', p.glass], ['hero', p.hero], ['chest', p.chests]])(prizeOf(rank)) as [Prize102, number | undefined][];
 function starHTML(k: Look) {
   const s = sysAt(k.star), open = seasonOpen();
-  return `<div class="g6-star ${opened ? 'in' : ''}" style="--sun:${s.light}"><img src="/img/v50/${s.id}-star.webp?v=1" alt=""><div><h3>${k.day >= STAR_DAY ? 'Today’s star' : 'Sunday’s star'}</h3><p>${esc(s.name)}</p></div>${open ? `<button class="btn ghost sm" data-g6="rank">Your guild: place ${k.seat} of 9</button>` : ''}</div>`;
+  return `<div class="g6-star ${opened ? 'in' : ''}" style="--sun:${s.light}"><img src="/img/v50/${s.id}-star.webp?v=1" alt=""><div><h3>${k.day >= STAR_DAY ? 'Today’s star' : 'Sunday’s star'}</h3><p>${esc(s.name)}</p>${lawHTML(s.id)}</div>${open ? `<button class="btn ghost sm" data-g6="rank">Your guild: place ${k.seat} of 9</button>` : ''}</div>
+    <div class="c2-win"><span>The winner’s prize</span>${prizeHTML(starPrize(1), true)}</div>`;
 }
 const days = (n: number) => n === 1 ? 'The clan’s cup is tomorrow' : `${n} days to the clan’s cup`;
 /** What the player can do for the guild now. */
 function actHTML(k: Look) {
   const wait = !k.sat && k.day >= GUILD_DAY && k.champ === null ? `<p class="g6-say">First finish your fight in the clan’s cup.</p><button class="btn primary big" data-g6="clan">Go to the clan’s cup</button>` : '';
-  const before = !k.sat && !wait && !k.act ? `<p class="g6-say">${k.champ ? (k.mine ? 'On Saturday you fight for your clan.' : `${esc(k.champ)} fights for your clan on Saturday.`) : `A star won on Sunday brings up to ${prizeOf(1).glass} Minisol and a Hero chest.`}</p>${k.champ ? '' : `<button class="btn primary big" data-g6="clan">${k.day >= 4 ? 'Go to the clan’s cup' : 'Bring influence to your clan'}<small>${k.day >= 4 ? 'Its winner fights for the guild' : days(4 - Math.floor(k.day))}</small></button>`}` : '';
+  const before = !k.sat && !wait && !k.act ? `${k.champ ? `<p class="g6-say">${k.mine ? 'On Saturday you fight for your clan.' : `${esc(k.champ)} fights for your clan on Saturday.`}</p>` : ''}${k.champ ? '' : `<button class="btn primary big" data-g6="clan">${k.day >= 4 ? 'Go to the clan’s cup' : 'Bring influence to your clan'}<small>${k.day >= 4 ? 'Its winner fights for the guild' : days(4 - Math.floor(k.day))}</small></button>`}` : '';
   const shut = k.day >= STAR_DAY && !k.sun && k.sat && winnerOf(k.sat) !== null && !seasonOpen() ? `<p class="g6-say">Beat the guardian of floor ${SEASON_FLOOR}, and your guild fights for stars on Sundays.</p>` : '';
   return wait + before + k.act + shut;
 }
@@ -175,7 +178,7 @@ export function guildFront(): Front | null {
   const k = look(); if (!k) return null; const now = k.sun ?? k.sat, won = k.sat ? winnerOf(k.sat) : null, lead = k.view ? k.view.master === 'us' ? -1 : k.view.clans.findIndex(x => x.id === k.view!.master) : null, main = actHTML(k).match(/<button class="btn primary big"[\s\S]*?<\/button>/)?.[0], s = sysAt(k.star);
   return { title: k.name, line: k.sun ? 'Today the guild fights for a star' : k.sat ? 'Nine champions, one chair' : 'Influence of nine clans this week',
     spots: k.rows.map(x => ({ i: x.i, face: x.face, val: x.inf, name: x.name, line: x.i === -1 ? 'Your clan' : x.folk ? `Led by ${esc(x.chief)}` : 'A clan led by the game', crown: (won ?? lead) === x.i, lost: lostOf(k.sat).has(x.i), seal: !k.view })),
-    mid: `<img src="/img/v50/${s.id}-star.webp?v=1" alt=""><p><b>${esc(s.name)}</b><span>${k.sun && winnerOf(k.sun) !== null ? winnerOf(k.sun) === -1 ? 'Your guild holds it' : 'Another guild won it' : k.day >= STAR_DAY ? 'Today’s star' : 'Sunday’s star'}</span></p>`,
+    mid: `${k.meet ? versusHTML(k.meet[0], k.meet[1]) : `<img src="/img/v50/${s.id}-star.webp?v=1" alt="">`}<div class="c2-plate"><b>${esc(k.meet ? k.meet[1].name : s.name)}</b><span>${k.sun && winnerOf(k.sun) !== null ? winnerOf(k.sun) === -1 ? 'Your guild holds it' : 'Another guild won it' : k.day >= STAR_DAY ? 'Today’s star' : 'Sunday’s star'}</span>${k.sun && winnerOf(k.sun) !== null || k.meet ? '' : prizeHTML(starPrize(1))}</div>`,
     ...(main ? { act: main } : { say: esc(resultText(k)) || (now ? 'Your guild fights without you today.' : 'The fights begin on Saturday.') }) };
 }
 export function guildHTML(): string {
