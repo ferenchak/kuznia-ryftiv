@@ -10,26 +10,46 @@ import { glow } from './glow.mjs';
 /** turn: degrees round x, y, z; grip: the place of the hand in the file's units (after the turn); size: the scale; tris; warm: ember runes ('green': potions); gain: how bright they are, 1 if left out; steel: pale sunlit faces of the picture become the dark steel of the rest. */
 const W = {
   'hnat-hammer': { turn: [0, 0, 28], grip: [0, 0, -0.42], size: 1.5, tris: 9000, warm: true, steel: true },
-  'sava-pick': { turn: [0, 0, 0], grip: [0, 0, -0.26], size: 1.45, tris: 9000 },
-  'kit-wrench': { turn: [0, 180, 0], grip: [0, -0.01, -0.05], size: 1.3, tris: 7000, waist: [-0.2, 0.12, 0.55] },
-  'lada-syringe': { turn: [81.1, 0, 0], grip: [0, 0.009, -0.174], size: 1.1, tris: 9000, warm: 'green', gain: 0.45 },
+  'sava-cannon': { turn: [4, 8.8, 0], grip: [0, -0.1, -0.39], size: 1.05, tris: 9000 },
+  'kit-blaster': { turn: [0, 0, 0], grip: [0, -0.105, -0.215], size: 1.5, tris: 10000 },
+  'lada-crossbow': { turn: [0, 90, 0], grip: [0, -0.075, -0.33], size: 1.5, tris: 10000, warm: 'green', gain: 0.6, front: [0.02, 0.55], string: { cut: [0.03, 0.36, 0.036], tip: [0.215, 0.045, -0.17], nock: [0, 0.075, -0.2], r: 0.008 } },
   'zina-staff': { turn: [87.5, 0, 0], grip: [0, 0.0225, 0.08], size: 4, tris: 10000 },
   'ostap-hammer': { turn: [-15.7, -90, 0], grip: [0, 0.088, -0.316], size: 1.45, tris: 9000, steel: true },
 };
-/** waist: a flat handle wider than a hand is narrowed between two places along it (from the grip, before the size), to this part of its height */
-const narrow = z => { const [a, b, k] = w.waist, s = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }; return 1 - (1 - k) * s((z - a + 0.06) / 0.06) * s((b + 0.06 - z) / 0.06); };
+/** v118, a crossbow: front: what lies ahead of this place is drawn together to this part of its length. string: Tripo strung the bow
+ *  toward the muzzle; those strings (between two places along it, further out than the third number) go, and one from limb to limb by the latch comes. */
 const [, , src, name, out] = process.argv, w = W[name];
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(src), root = doc.getRoot();
 const M = new THREE.Matrix4().makeScale(w.size, w.size, w.size).multiply(new THREE.Matrix4().makeTranslation(...w.grip.map(v => -v))).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...w.turn.map(v => v * Math.PI / 180))));
+function restring(p, { cut: [z0, z1, x0], tip, nock, r }) {
+  const at = c => c.map((v, i) => (v - w.grip[i]) * w.size), front = z => { const k = w.front?.[0] ?? 9; return z > k ? k + (z - k) * w.front[1] : z; };
+  const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), T = p.getAttribute('TEXCOORD_0'), I = p.getIndices().getArray(), lo = (front(z0) - w.grip[2]) * w.size, hi = (front(z1) - w.grip[2]) * w.size, e = [], keep = []; let uv = null;
+  for (let i = 0; i < I.length; i += 3) {
+    const inside = [0, 1, 2].every(k => { P.getElement(I[i + k], e); return e[2] > lo && e[2] < hi && Math.abs(e[0]) > x0 * w.size; });
+    if (inside) uv ??= T.getElement(I[i], []); else keep.push(I[i], I[i + 1], I[i + 2]);
+  }
+  const pos = Array.from(P.getArray()), nor = Array.from(N.getArray()), tex = []; for (let i = 0; i < T.getCount(); i++) tex.push(...T.getElement(i, []));
+  const b = new THREE.Vector3(...at(nock)), v = new THREE.Vector3();
+  for (const s of [1, -1]) {
+    const g = new THREE.CylinderGeometry(r * w.size, r * w.size, 1, 6, 1), a = new THREE.Vector3(...at([tip[0] * s, tip[1], tip[2]])), d = b.clone().sub(a), base = pos.length / 3;
+    g.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()), new THREE.Vector3(1, d.length(), 1)));
+    for (let i = 0; i < g.attributes.position.count; i++) { pos.push(...v.fromBufferAttribute(g.attributes.position, i)); nor.push(...v.fromBufferAttribute(g.attributes.normal, i)); tex.push(...uv); }
+    for (const i of g.index.array) keep.push(base + i);
+  }
+  const buf = root.listBuffers()[0], acc = (t, a) => doc.createAccessor().setType(t).setArray(a).setBuffer(buf);
+  p.setAttribute('POSITION', acc('VEC3', new Float32Array(pos))).setAttribute('NORMAL', acc('VEC3', new Float32Array(nor))).setAttribute('TEXCOORD_0', acc('VEC2', new Float32Array(tex))).setIndices(acc('SCALAR', new Uint32Array(keep)));
+  console.log('string', (I.length - keep.length) / 3, 'triangles fewer');
+}
 // the turn is written into the mesh as plain floats: Tripo's packed normals and tangents do not survive it and leave the weapon black
 for (const n of root.listNodes()) if (n.getMesh()) {
   const A = M.clone().multiply(new THREE.Matrix4().fromArray(n.getWorldMatrix())), N = new THREE.Matrix3().getNormalMatrix(A), v = new THREE.Vector3(), e = [];
   for (const p of n.getMesh().listPrimitives()) {
     p.setAttribute('TANGENT', null); // three.js works them out itself
-    for (const sem of ['POSITION', 'NORMAL']) { const a = p.getAttribute(sem), o = new Float32Array(a.getCount() * 3); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); v.fromArray(e); if (sem === 'NORMAL') v.applyMatrix3(N).normalize(); else { v.applyMatrix4(A); if (w.waist) v.y *= narrow(v.z / w.size); } v.toArray(o, i * 3); } p.setAttribute(sem, doc.createAccessor().setType('VEC3').setArray(o).setBuffer(root.listBuffers()[0])); }
+    for (const sem of ['POSITION', 'NORMAL']) { const a = p.getAttribute(sem), o = new Float32Array(a.getCount() * 3); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); v.fromArray(e); if (sem === 'NORMAL') v.applyMatrix3(N).normalize(); else { v.applyMatrix4(A); if (w.front) { const z0 = (w.front[0] - w.grip[2]) * w.size; if (v.z > z0) v.z = z0 + (v.z - z0) * w.front[1]; } } v.toArray(o, i * 3); } p.setAttribute(sem, doc.createAccessor().setType('VEC3').setArray(o).setBuffer(root.listBuffers()[0])); }
   }
+  if (w.string) restring(n.getMesh().listPrimitives()[0], w.string);
   for (let p = n; p; p = p.getParentNode()) p.setMatrix(new THREE.Matrix4().toArray());
 }
 if (w.steel) {

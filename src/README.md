@@ -523,9 +523,12 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - Hands: a Tripo body made from the card has closed fists, so the fingers must not be bent again (they crumpled, and the handle lay beside the hand). `fist` in `OWN` gives the way a handle runs through each fist at rest and how deep it sits; `grip80.ts` then only turns the hand. `one` is for a short weapon in one hand: it hangs at the side as on the card, points ahead in a run, stands beside the shoulder on guard (`ONE` in `weapons3d.ts`).
 
 ## Five more heroes from Tripo (v118)
-- Dolgrim (`sava`, pickaxe), Fizzwick (`kit`, wrench), Laedra (`lada`, syringe), Zinael (`zina`, staff) and HM-4 (`ostap`, hammer), made the same way as Durgan. The pictures given to Tripo come from `art-src/heroes118/cut5.py` (bodies) and `weap5.py` (weapons).
-- Dolgrim and Fizzwick swing like a smith (`HERO_WEAPON`), but strike in the time of their own class (`strike`), so the numbers of a fight are the same.
+- Dolgrim (`sava`, a pair of hand cannons), Fizzwick (`kit`, arc blaster), Laedra (`lada`, crossbow), Zinael (`zina`, staff) and HM-4 (`ostap`, hammer), made the same way as Durgan. The pictures given to Tripo come from `art-src/heroes118/cut5.py` (bodies) and `weap5.py` (weapons).
+- Laedra aims like a hunter (`HERO_WEAPON`), but strikes in the time of her own class (`strike`), so the numbers of a fight are the same. Dolgrim and Fizzwick use the motions of theirs.
 - `fist` is read off the rig: the way from the little finger's first joint to the index finger's, in the rest pose. Where Tripo left the finger bones at the wrist (Laedra's left hand) it is guessed.
-- `one` also works for a staff (`ONE_STAFF`): on the ground when standing, slanted up in a run, thrust at the foe with the other hand free. For a syringe it is `ONE_NEEDLE`: held up beside the shoulder while standing.
-- `out` holds the weapon hand further from a wide body, which would swallow it (Dolgrim's fist sank into his thigh). `waist` in `weapon.mjs` narrows a flat handle where the hand is, or the fingers pierce it (the wrench).
+- `one` also works for a staff (`ONE_STAFF`): on the ground when standing, slanted up in a run, thrust at the foe with the other hand free.
+- `out` holds the weapon hand further from a wide body, which would swallow it (Dolgrim's fist sank into his thigh).
+- The owner wants real weapons only (hammer, bow, crossbow, staff, blaster, pistol), never a tool, even where the card shows one: the pickaxe, wrench and syringe were replaced. Those three were made in Tripo from words (HD v3.1, 60,000 faces) and carry no tool from the card.
+- A `pistols` hero with an own weapon carries it in both hands (`pair` in weapons3d.ts). `low` lowers both.
+- Laedra's crossbow came strung toward the muzzle: `string` in `weapon.mjs` cuts those strings off and strings it by the latch, `front` shortens the rail.
 - `hero.mjs … green` and `warm: 'green'` in `weapon.mjs` let bright potions glow; `gain` dims them where a run would wash them out.
