@@ -514,3 +514,9 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - `MONTH_TOP` in `rhythm116.ts` switches the prize for 24 stars between a Hero chest and five key shards.
 - By simulation of 300 bases floor 30 stays on day 59 at 12 runs a day; about one Hero chest a month more, Minisol of a season as before.
 - v116.2: with the door open the hero walks round cover by themselves, also when the stick points straight at it (`slip` in `rift.ts`); before, a pillar in the middle of the hall could hold a hero who only pushed up. In a fight cover holds as it did. When a run stops in the walk, `run-stopped.json` keeps the hall, the hero, the foes and the console.
+
+## Durgan Soot, the first hero from Tripo
+- Durgan (`hnat`) has a body and a hammer of his own, made in Tripo Studio instead of Meshy. In Tripo a hero takes three paid steps: the body (HD v3.1, 2K texture, `face_limit` 150000), the rig (`mixamo` names) and the weapon (HD v3.0). Triangles, moves and compression are done here for nothing.
+- `art-src/heroes117/hero.mjs rig.glb moves.glb out.glb 30000 [warm]` turns the body to +Z, carries the five moves over from a finished hero (Kael's here; choose one of a like build) and reduces it. `weapon.mjs` does the weapon; `warm` lets hot orange glow (furnace, ember runes), which `heroes77/glow.mjs` leaves dark.
+- The picture given to Tripo must show the hero without the weapon, fists closed, arms off the body. For Durgan the hammer was cut out of the card picture and the hidden fist is his other one, mirrored; the hammer's covered handle was filled from its own wrapping.
+- Tripo's colours are lighter and warmer than Meshy's: in a run the usual deepening (`ownGrade`, `room3d.ts`) turned leather orange. `sat` in `OWN` sets it per hero, `lift` the light.

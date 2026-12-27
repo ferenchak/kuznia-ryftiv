@@ -18,6 +18,8 @@ export interface OwnModel {
   low?: number;
   /** more light in a run, for the darkest armour (1 is the usual) */
   lift?: number;
+  /** how much the colours are deepened in a run (1.5 is the usual): less for warm leather and brass, which would turn orange */
+  sat?: number;
   /** two lights under the hood, from the head bone: height, forward, half the distance between them, size, colour */
   eyes?: { y: number; z: number; x: number; r: number; color: number };
   /** something carried on the back: its file, height (the body is 2 high) and where its middle hangs from the upper spine */
@@ -33,9 +35,10 @@ export const OWN: Record<string, OwnModel> = {
   tor: { weapon: 'tor-hammer', run: 1.1, strike: 0.17 },
   olena: { weapon: 'olena-rod', run: 1.3, thin: 0.85, hand: 1.25, low: 0.12 },
   pylyp: { weapon: 'pylyp-hook', run: 1.15, strike: 0.1, two: true, thin: 0.8, hand: 1.12 },
+  hnat: { weapon: 'hnat-hammer', run: 1.45, lift: 0.75, sat: 0.9 },
   nyx: { weapon: 'nyx-staff', run: 1.2, eyes: { y: 0.07, z: 0.13, x: 0.035, r: 0.014, color: 0x7ff6ff } },
 };
 /** Raise it when a file in public/models changes: the browsers keep them for long. */
-export const OWN_V = 2;
+export const OWN_V = 3;
 /** v78: the hero stands a little larger than the room's scale, so the eye finds him; what can hit him has not grown. */
 export const HERO_K = 1.15;

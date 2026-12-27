@@ -75,7 +75,6 @@ const man = (k = 1): HeadPart => ({ from: 'scout', k, cut: (_x, y, z) => y > 0.2
 const helm = (tint?: number, k = 1): HeadPart => ({ from: 'hunter', tint, k });
 
 export const LOOKS: Record<string, Look> = {
-  hnat: { head: [man()], hair: 0x15100d, props: () => [[hairCap(0.055, 7), 'hair', 'Head', 0, 0, 0], ...gorget()] },
   danka: { head: [woman(0x7d3148)] },
   bohdan: { head: [helm(0xd8c6a0)], props: () => [...candle('LeftShoulder', 0.2, 0.22, -0.02), ...candle('RightShoulder', -0.2, 0.22, -0.02),
     [cyl(0.05, 0.15, 0.2, 16), 'brass', 'Spine', 0, 0.1, -0.42], [ring(0.15, 0.02).rotateX(Math.PI / 2), 'gold', 'Spine', 0, 0, -0.42], [ball(0.035), 'dark', 'Spine', 0, -0.03, -0.42], [ring(0.04, 0.014), 'brass', 'Spine', 0, 0.23, -0.42], [box(0.4, 0.04, 0.05), 'wood', 'Spine', 0, 0.27, -0.4], [box(0.05, 0.42, 0.05), 'wood', 'Spine', -0.18, 0.08, -0.38], [box(0.05, 0.42, 0.05), 'wood', 'Spine', 0.18, 0.08, -0.38]] },
@@ -232,7 +231,7 @@ function eyesOf(model: THREE.Object3D, root: THREE.Group, hid: string) {
 export async function dressHero(model: THREE.Object3D, root: THREE.Group, hid: string | null, body: string | undefined, load: (url: string) => Promise<THREE.Object3D>, normalise: (o: THREE.Object3D, size: number) => THREE.Group): Promise<void> {
   if (hid && OWN[hid]) {
     // a copy of the materials for each figure: a run lights and flashes its own, the card keeps the painted look
-    model.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = (m.material as THREE.Material).clone(); m.material.userData.own = true; m.material.userData.lift = OWN[hid].lift; } });
+    model.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = (m.material as THREE.Material).clone(); m.material.userData.own = true; m.material.userData.lift = OWN[hid].lift; m.material.userData.sat = OWN[hid].sat; } });
     eyesOf(model, root, hid);
     await hangBack(model, root, hid, load, normalise); return;
   }

@@ -370,7 +370,7 @@ function arrowOf(M: Mats) {
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] }
-const GLB_V = 7;
+const GLB_V = 8;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -398,12 +398,12 @@ const glbMat = (M: Mats, mesh: THREE.Object3D, top: THREE.Object3D, m: THREE.Mat
 };
 /** Replace the procedural parts of b with a clone of the GLB (muzzle flashes stay); returns the clone. M null (v77, a
  *  hero's own weapon): it keeps the materials it came with. */
-function adopt(b: Built, src: THREE.Object3D, meta: GlbMeta, M: Mats | null): THREE.Object3D {
+function adopt(b: Built, src: THREE.Object3D, meta: GlbMeta, M: Mats | null, sat?: number): THREE.Object3D {
   const w = src.clone(true); w.name = 'glb'; w.position.set(0, 0, 0); w.quaternion.identity(); w.scale.setScalar(1);
   w.traverse(o => {
     const m = o as THREE.Mesh; if (!m.isMesh) return;
     if (M) m.material = Array.isArray(m.material) ? m.material.map(x => glbMat(M, m, w, x)) : glbMat(M, m, w, m.material);
-    else { m.material = (m.material as THREE.Material).clone(); m.material.userData.own = true; } // its own copy: room3d.ts lights it
+    else { m.material = (m.material as THREE.Material).clone(); m.material.userData.own = true; m.material.userData.sat = sat; } // its own copy: room3d.ts lights it
     m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
   });
   // it takes the drawing order of what it replaces: a run gives the hero his own, so his silhouette never shows through his weapon
@@ -612,7 +612,7 @@ const POLE: Handle = { a: [0, 0, 1], r: 0.055, y: 0 }, STOCK: Handle = { a: [0, 
 const STAFF: Handle = { ...POLE, foot: -1.35 };
 const HANDLE: Record<string, Handle> = {
   hammer: POLE, blade: POLE, staff: STAFF, rifle: STOCK, pistol: STOCK, crossbow: STOCK, injector: STOCK, shield: { a: [0, 1, 0], r: 0.05, y: 0 }, bow: { a: [0, 1, 0], r: 0.05, y: 0 },
-  'eos-staff': STAFF, 'nyx-staff': STAFF, 'lira-hammer': { ...POLE, r: 0.07 }, 'bor-hammer': { ...POLE, r: 0.075 }, 'kael-hammer': { ...POLE, r: 0.085 }, 'tor-hammer': { ...POLE, r: 0.07 },
+  'eos-staff': STAFF, 'nyx-staff': STAFF, 'lira-hammer': { ...POLE, r: 0.07 }, 'bor-hammer': { ...POLE, r: 0.075 }, 'kael-hammer': { ...POLE, r: 0.085 }, 'tor-hammer': { ...POLE, r: 0.07 }, 'hnat-hammer': { ...POLE, r: 0.052 },
   'olena-rod': { ...POLE, r: 0.052, z: -0.1 }, 'pylyp-hook': { ...POLE, r: 0.065, r2: 0.085 }, 'vixen-harpoon': { a: [0, 1, 0.25], r: 0.07, r2: 0.1, y: -0.12, z: -0.1 }, 'wren-crossbow': { a: [0, 0.25, 1], r: 0.09, r2: 0.09, y: 0.08 },
 };
 // v80: a staff is not walked upright: on the way, and all through a fight seen from above, both hands hold it across the body.
@@ -658,7 +658,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const glbName = (kind === 'pistols' ? 'pistol' : kind) as GlbName;
   const take = (b: Built, name: string) => glbWeapon(name).then(({ scene, meta }) => {
     if (dead) return;
-    const w = adopt(b, scene, meta, own ? null : opts.glow === undefined ? matsFor(tierM, true) : lit(matsFor(tierM, true), opts.glow));
+    const w = adopt(b, scene, meta, own ? null : opts.glow === undefined ? matsFor(tierM, true) : lit(matsFor(tierM, true), opts.glow), opts.own?.sat);
     if (own && opts.glow !== undefined) w.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.isMeshStandardMaterial && !m.emissiveMap) { m.emissive.set(opts.glow!); m.emissiveIntensity = .16; } });
     // r15: the crossbow's rune lines burn cyan at every tier (Legendary gold on its brass would vanish); the tier shows in the metal.
     if (kind === 'crossbow' && tierN && !opts.look && opts.glow === undefined) { const gold = matsFor(tierN, true).rune, cyan = matsFor(0, true).rune; w.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.material === gold) m.material = cyan; }); }
