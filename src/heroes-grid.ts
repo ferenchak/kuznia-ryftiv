@@ -1,6 +1,7 @@
 // v16 Heroes tab: "Heroes | Inventory". The heroes side is the shared grid: painted art only (tier frame, short name,
 // level). Heroes not found yet sit in the grid dark and desaturated with a small lock: no glow, no rim.
 // Everything else (stats, power, gear, superpower, description, 3D) lives in the hero card that opens on tap.
+import { strikeRow, strikeSheet } from './strike109';
 import { OWN } from './ownmodels';
 import { five } from './five59';
 import { roomPicture } from './rooms47';
@@ -174,7 +175,7 @@ function heroCard(h: CHero) {
       <div class="hc-tabs" role="tablist" aria-label="${esc(short(h.name))}">${([['grow', 'Power'], ['skills', 'Skills'], ['story', 'Story']] as const).map(([k, t]) => `<button role="tab" id="hc-t-${k}" data-page="${k}" aria-selected="${page === k}">${t}</button>`).join('')}</div>
       <div class="hc-page" role="tabpanel" aria-labelledby="hc-t-${page}">${page === 'grow' ? `${rise ? raiseHTML(h) : ''}${levelBox(h, false, !rise)}
         ${up?.heroUpgradeBlock ? `<div class="hc16-up">${up.heroUpgradeBlock(h)}</div>` : ''}
-        <div class="hc16-gear">${gear}</div>
+        <div class="hc16-gear">${gear}${strikeRow(h)}</div>
         ${flameStrip(h)}${rise ? '' : raiseHTML(h)}${postCard(h)}`
       : page === 'skills' ? `${roleLine(h.cls)}${raiseStrip(h)}${skillLadder(h)}`
       : `${h.born ? numberHTML(h.born.t, h.born.n) : ''}${landHTML(h.hid, def?.line)}${roadBox(h)}${partHTML(h, 'Who this hero is', 'rooms', h.born ? personHTML(h.born.t, h.born.n) : '')}${partHTML(h, 'An old friend', 'guards', tiesHTML(h))}${recordHTML(h)}`}</div>
@@ -196,6 +197,7 @@ bindLevel(m, h, () => G.render(), () => { m.querySelector<HTMLButtonElement>('[d
     act('vs', () => { sfx('tap'); compareSheet(h.id, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click()); });
     bindSkills(m); paintCasts(m); bindRaise(m, h, p => { page = p; refreshSheet(); }); bindTies(m); bindHolder(m, h, () => m.querySelector<HTMLButtonElement>('[data-close]')?.click());
     act('say', () => { sfx('tap'); speak(m.querySelector<HTMLElement>('.hc16-stage')!, h, m.querySelector<HTMLElement>('.hc16-art')); });
+    act('strike', () => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => strikeSheet(h, () => { G.render(); openHero(h.id); }), 240); });
     act('gear', () => { F.seg = 'gear'; G.S.flags.gearHero = h.id; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(() => G.render(), 240); });
     up?.bindHeroUpgrades?.(m, h, () => G.render());
     act('3d', () => show3d(m, h));

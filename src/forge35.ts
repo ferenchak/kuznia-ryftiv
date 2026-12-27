@@ -37,6 +37,9 @@ function rest(r: Recipe, have: El[]): El[] | null { const need = count(r.key.spl
 function fillFor(r: Recipe, used: string[] = []): string[] | null {
   const out: string[] = []; for (const e of r.key.split('+') as El[]) { const has = (g: number) => (C.mats[`${e}:${g}`] ?? 0) - [...used, ...out].filter(m => m === `${e}:${g}`).length > 0; const g = has(grade) ? grade : [0, 1, 2, 3].find(has); if (g === undefined) return null; out.push(`${e}:${g}`); } return out; }
 const lacks = (r: Recipe): El[] => { const n = count(r.key.split('+')); return Object.entries(n).filter(([e, c]) => [0, 1, 2, 3].reduce((a, g) => a + (C.mats[`${e}:${g}`] ?? 0), 0) < c).map(([e]) => e as El); };
+/** v109: the Forge opens with this ore already in the furnace, when there is any (the clue in the Book of Recipes). */
+let first: El | null = null;
+export function startMix(e: El) { first = e; }
 const match = () => mix.length > 1 ? RECIPES.find(r => r.key === recipeKey(mix.map(el))) : undefined;
 /** For the next pick: elements that lead to a known recipe, and those that lead to an unknown one (both can be finished from the storehouse). */
 function leads() {
@@ -87,6 +90,7 @@ const gradesHtml = () => { const gs = grades(); return gs.length < 2 ? '' : `<di
 
 export function forgeHtml(c: ForgeCtx): string {
   C = c; for (let i = mix.length - 1; i >= 0; i--) if (left(mix[i]) < 0) mix.splice(i, 1);
+  if (first) { const e = first, r = [0, 1, 2, 3].find(q => (C.mats[`${e}:${q}`] ?? 0) > 0); first = null; mix.length = 0; if (r !== undefined) mix.push(`${e}:${r}`); }
   heartOff(C); if (!grades().includes(grade)) grade = grades()[0] ?? 0;
   // The very first visit: the ore for the first piece is already in the furnace, so the one thing to do is to smelt it.
   if (C.first && !primed && !mix.length) { const r = RECIPES.find(q => C.knows(q.key) && fillFor(q)); if (r) { primed = true; mix.push(...fillFor(r)!); } }

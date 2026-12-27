@@ -7,7 +7,7 @@ import './market94.css';
 import { hire, hireWhy } from './hire';
 import { seatFor } from './muster';
 import { G, type CHero, type CItem } from './ctx';
-import { CLASSES, ELEMENTS, HEROES, KEY_LIMIT_PER_WALLET, RARITY, RARITY_COLOR, RARITY_TIER, shortName, SlotName, slotName, TIER, TIER_COLOR, type HeroClass } from './data';
+import { CLASSES, ELEMENTS, HEROES, KEY_LIMIT_PER_WALLET, RARITY, RECIPES, RARITY_COLOR, RARITY_TIER, shortName, SlotName, slotName, TIER, TIER_COLOR, type HeroClass } from './data';
 import { DEVNET_KEY_PRICE, signText } from './chain';
 import { TEST } from './server106';
 import { cx, fmtLeft, glassIcon } from './econ';
@@ -20,8 +20,8 @@ import { perkOf } from './perks';
 import { mergeMates } from './inventory';
 import { climb } from './answer69';
 import { showPower } from './levelup69';
-import { bestUse, dayLeft, gainFor, GEAR_GUILDS, goods, shelfLeft, shop, shopHero, spare, takeGood, takeOre, type Good, type OreLot } from './shop94';
-import { bindFilters, classMark, closeBtn, coin, esc, glyph, limg, segHTML, selectHTML, sheet } from './grid';
+import { bestUse, dayLeft, gainFor, GEAR_GUILDS, goods, shelfLeft, shop, shopHero, spare, takeGood, takeOre, wish, wished, wishes, wishSeen, WISHES, type Good, type OreLot } from './shop94';
+import { bindFilters, classMark, closeBtn, coin, esc, glyph, limg, refreshSheet, segHTML, selectHTML, sheet } from './grid';
 
 export { GEAR_GUILDS };
 
@@ -42,7 +42,7 @@ const itemL = (i: CItem, price: number, seller: string, id: string, at: number):
   ({ id, kind: 'item', name: i.name, tier: RARITY_TIER[i.rarity] ?? 0, tc: RARITY_COLOR[i.rarity], rname: RARITY[i.rarity], price, power: itemPower(i as never), seller, art: itemArtHTML(i), at, item: i });
 export const heroArtHTML = (h: { cls: HeroClass; hid?: string; name: string; rarity: number }) => `<span class="g16-bd bg59 t${h.rarity}" aria-hidden="true"></span>${limg(G.heroCut(h), 'g16-hero', '')}`;
 export const itemArtHTML = (i: { icon: number; slot: string }) => `${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}`;
-const UP = '<path d="M12 4l8 9h-5v7H9v-7H4z" fill="currentColor" stroke="none"/>', MERGE = '<path d="M5 4v5c0 4 7 3 7 8v3M19 4v5c0 4-7 3-7 8M9 17l3 3 3-3"/>', FIRE = '<path d="M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 3-7 1 2 2 2 3-4z"/>', CLOCK = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', TICK = '<path d="M5 12l5 5 9-10"/>';
+const UP = '<path d="M12 4l8 9h-5v7H9v-7H4z" fill="currentColor" stroke="none"/>', MERGE = '<path d="M5 4v5c0 4 7 3 7 8v3M19 4v5c0 4-7 3-7 8M9 17l3 3 3-3"/>', FIRE = '<path d="M12 3c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 3-7 1 2 2 2 3-4z"/>', STAR = '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z" fill="currentColor" stroke="none"/>', CLOCK = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', TICK = '<path d="M5 12l5 5 9-10"/>';
 const clock = (of: 'day' | 'shelf', words: string) => `<span class="m94-clock">${G.svg(CLOCK, 16)}<span class="sr">${words}</span><b data-clock="${of}">${fmtLeft(of === 'day' ? dayLeft() : shelfLeft())}</b></span>`;
 const alike = (i: CItem) => G.S.items.filter(x => x.slot === i.slot && x.rarity === i.rarity && !G.listed(x.id) && !G.worn(x.id)).length;
 
@@ -55,7 +55,7 @@ function useOf(i: CItem) {
 const tile = (o: { data: string; label: string; tier: number; art: string; mark: string; name: string; price: string; cls?: string; pressed?: boolean }) =>
   `<li class="m94-t ${o.cls ?? ''}" style="--tc:${TIER_COLOR[o.tier]}"><button ${o.data} aria-label="${esc(o.label)}" ${o.pressed === undefined ? '' : `aria-pressed="${o.pressed}"`}><span class="m94-art bg59 t${o.tier}">${o.art}${o.mark}</span><b class="m94-n">${esc(o.name)}</b>${o.price}</button></li>`;
 const poor = (price: number) => G.S.gold < price ? 'poor' : '';
-const goodTile = (g: Good) => { const i = g.item, u = useOf(i); return tile({ data: `id="t-${g.id}" data-good="${g.id}"`, label: `${RARITY[i.rarity]} ${i.name}, ${g.price} gold, ${u.say}`, tier: RARITY_TIER[i.rarity], art: itemArtHTML(i), mark: u.mark, name: i.name, price: coin(g.price), cls: poor(g.price) }); };
+const goodTile = (g: Good) => { const i = g.item, u = useOf(i); return tile({ data: `id="t-${g.id}" data-good="${g.id}"`, label: `${RARITY[i.rarity]} ${i.name}, ${g.price} gold, ${u.say}${wished(i) ? ', on your wish list' : ''}`, tier: RARITY_TIER[i.rarity], art: itemArtHTML(i), mark: u.mark + (wished(i) ? `<span class="m109-star">${G.svg(STAR, 15)}</span>` : ''), name: i.name, price: coin(g.price), cls: poor(g.price) }); };
 const oreTile = (o: OreLot) => tile({ data: `id="t-${o.id}" data-ore="${o.id}"`, label: `${o.n} ${RARITY[o.r]} ${ELEMENTS[o.el].name.toLowerCase()} ore, ${o.price} gold`, tier: RARITY_TIER[o.r], art: cx().matImg(o.el), mark: `<span class="m94-use">×<b>${o.n}</b></span>`, name: ELEMENTS[o.el].name, price: coin(o.price), cls: `ore ${poor(o.price)}` });
 const bladeTile = (l: L) => tile({ data: `id="t-${l.id}" data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${CLASSES[l.cls!].name}, power ${l.power}, ${l.price} gold, for a day`, tier: l.tier, art: `${limg(G.heroCut(l.hero!), 'm94-man', '')}${classMark(l.cls!, CLASSES[l.cls!].name)}`, mark: `<span class="m94-use">${G.svg(CLOCK, 14)}<b>${l.power}</b></span>`, name: shortName(l.name), price: coin(l.price), cls: poor(l.price) });
 const blades = () => G.offers().map((o, i) => heroL(o.hero, o.price, o.guild, o.id, 100 - i));
@@ -73,9 +73,9 @@ const KINDS: [Kind, string, () => string][] = [
 const kindOf = (i: CItem): Kind => i.slot === 'weapon' ? 'weapon' : i.slot === 'armor' ? 'armor' : 'charm';
 const helps = (g: Good) => gainFor(g.item, shopHero()) > 0;
 function ordered(l: Good[]) {
-  const g = new Map(l.map(x => [x.id, { own: gainFor(x.item, shopHero()), any: bestUse(x.item)?.gain ?? 0 }]));
+  const star = (x: Good) => +wished(x.item), g = new Map(l.map(x => [x.id, { own: gainFor(x.item, shopHero()), any: bestUse(x.item)?.gain ?? 0 }]));
   return [...l].sort((a, b) => sort === 'price' ? a.price - b.price : sort === 'rarity' ? b.item.rarity - a.item.rarity || b.item.power - a.item.power
-    : Math.max(0, g.get(b.id)!.own) - Math.max(0, g.get(a.id)!.own) || g.get(b.id)!.any - g.get(a.id)!.any || a.price - b.price);
+    : star(b) - star(a) || Math.max(0, g.get(b.id)!.own) - Math.max(0, g.get(a.id)!.own) || g.get(b.id)!.any - g.get(a.id)!.any || a.price - b.price);
 }
 const count = (k: Kind) => k === 'ore' ? shop().ore.length : k === 'blade' ? blades().length : goods().filter(g => (k === 'all' || kindOf(g.item) === k) && (!mine || helps(g))).length;
 function buyHTML() {
@@ -92,7 +92,7 @@ function buyHTML() {
     const d = pass(s.deals), g = pass(s.gear);
     const rest = [...g.map(goodTile), ...(kind === 'all' && !mine ? [...s.ore.map(oreTile), ...blades().map(bladeTile)] : [])];
     body = (d.length ? top('Today, half price', clock('day', 'New pieces in')) + grid(d.map(goodTile), 'Today, half price', 'deals') : '')
-      + (rest.length ? top('On the shelves', clock('shelf', 'New goods in')) + grid(rest, 'On the shelves') : '')
+      + (rest.length ? top('On the shelves', `<span class="m109-r"><button id="mk-wish" aria-haspopup="dialog" aria-label="Wish list, ${wishes().length} of ${WISHES}">${G.svg(STAR, 20)}<b>${wishes().length}/${WISHES}</b></button>${clock('shelf', 'New goods in')}</span>`) + grid(rest, 'On the shelves') : '')
       + (!d.length && !rest.length ? `<div class="m94-none"><p>${mine ? `Nothing here makes ${esc(who)} stronger.` : 'All sold. New goods are on the way.'}</p>${clock('shelf', 'New goods in')}<button class="btn" id="mk-every" data-kind="all" data-off>Show everything</button></div>` : '');
   } else if (kind === 'ore') body = s.ore.length ? top('Ore', clock('shelf', 'New goods in')) + grid(s.ore.map(oreTile), 'Ore') : `<div class="m94-none"><p>All sold. New goods are on the way.</p>${clock('shelf', 'New goods in')}</div>`;
   else body = blades().length ? top('Hired for a day', clock('day', 'New blades in')) + grid(blades().map(bladeTile), 'Hired for a day') : `<div class="m94-none"><p>Everyone is hired.</p>${clock('day', 'New blades in')}</div>`;
@@ -163,6 +163,15 @@ function devnetSheet() {
     <p class="sh16-line">This is a test build on Solana devnet. A Hero chest costs ${DEVNET_KEY_PRICE} devnet SOL, which is free test money: no real SOL is ever charged.</p>
     <p class="sh16-line">You have bought ${G.S.keysBought} of ${KEY_LIMIT_PER_WALLET}. Each wallet can buy up to ${KEY_LIMIT_PER_WALLET}.</p>
     <div class="sh16-act"><a class="btn" href="https://faucet.solana.com" target="_blank" rel="noopener">Get devnet SOL</a></div></div>`, () => {});
+}
+/** v109: what the traders are asked to bring. Pictures only, the starred ones first in the player's eye. */
+function wishSheet() {
+  sheet('wish', () => { const w = wishes();
+    return `${closeBtn()}<div class="sh16-body m109"><h2>Wish list</h2><p class="sh16-line">Choose up to three. The traders bring them when they can.</p>
+      ${(['weapon', 'armor', 'amulet', 'tool'] as const).map(s => `<h3 class="sh28-h">${SlotName(s)}</h3><ul>${RECIPES.filter(r => r.slot === s).map(r => { const on = w.includes(r.key); return `<li><button data-wish="${r.key}" aria-pressed="${on}" ${!on && w.length >= WISHES ? 'aria-disabled="true"' : ''}>${limg(`item-${r.icon}-sm`, '', '')}<b>${r.name}</b>${on ? `<span class="m109-star">${G.svg(STAR, 15)}</span>` : ''}</button></li>`; }).join('')}</ul>`).join('')}
+      <p class="m109-c">${clock('shelf', 'New goods in')}</p></div>`; },
+  m => { m.querySelectorAll<HTMLButtonElement>('[data-wish]').forEach(b => b.onclick = () => { const k = b.dataset.wish!; if (!wish(k)) { sfx('bad'); G.toast('Three are chosen. Take one off first.', 'warn'); return; } sfx('tap'); refreshSheet(); document.querySelector<HTMLElement>(`[data-wish="${k}"]`)?.focus({ preventScroll: true }); });
+    m.querySelector('[data-close]')?.addEventListener('click', () => setTimeout(() => G.render(), 240)); });
 }
 function detailHTML(l: L) {
   const h = l.hero, i = l.item, def = h ? HEROES.find(d => d.id === h.hid) : undefined;
@@ -247,7 +256,7 @@ export function bindMarket(app: HTMLElement) {
   all('good', openGood); all('ore', openOre); all('lst', openListing); all('sel', openSell);
   all('pick94', v => { if (!picked.delete(v)) picked.add(v); G.render(); });
   const on = (id: string, f: () => void) => { const b = document.getElementById(id); if (b) b.onclick = () => { sfx('tap'); f(); }; };
-  on('mk-mine', () => { mine = !mine; G.render(); }); on('mk-who', openWho); on('mk-info', devnetSheet); on('mk-glass', () => (premium?.premiumSheet as (() => void) | undefined)?.());
+  on('mk-mine', () => { mine = !mine; G.render(); }); on('mk-who', openWho); on('mk-info', devnetSheet); on('mk-wish', wishSheet); wishSeen(); on('mk-glass', () => (premium?.premiumSheet as (() => void) | undefined)?.());
   on('mk-weak', () => { const l = spare(mergeMates).map(i => i.id), full = l.every(x => picked.has(x)) && picked.size === l.length; picked.clear(); if (!full) l.forEach(x => picked.add(x)); G.render(); });
   on('mk-own', () => { const [id] = picked; if (id) openSell(id); });
   const b = document.getElementById('mk-sell'); if (!b) return;

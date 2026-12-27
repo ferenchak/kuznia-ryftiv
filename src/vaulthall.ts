@@ -13,7 +13,7 @@ import { roomPicture } from './rooms47';
 import { onWorld } from './ledger';
 import { countLine, recordSheet } from './recordsheet';
 import { nextSeat, payWith, replaces, seated, seatsFree, tooMany, waiting, chestsNow } from './calling';
-import { KEY_PIC, KEY_SHARDS, KEYS_HELD, keysHeld, SHARD_DUST, SHARD_PIC, shardRow, shards, shardsText, weekText, WEEK_SHARDS } from './keys62';
+import { KEY_PIC, KEY_SHARDS, KEYS_HELD, keysHeld, SHARD_PIC, shardRow, shards, shardsText, weekRow } from './keys62';
 import { musterOpen, musterSheet } from './muster';
 import { PLACE_AT, PLACES, placesOpen } from './five59';
 import { faceImg } from './avatars';
@@ -98,10 +98,9 @@ export function vaultView() {
 export function keySheet() {
   const row = (a: string, b: string, tab: string, go: string) => `<li><span><b>${a}</b><small>${b}</small></span><button class="btn" type="button" data-tab="${tab}">${go}</button></li>`;
   sheet('keys', () => `${closeBtn()}<div class="sh16-body"><h2>How a key is made</h2>
-    <div class="k62-now"><img src="${SHARD_PIC}" alt="" width="72" height="72"><div><b>${shardsText()}</b>${shardRow()}<small>${weekText()}</small></div></div>
+    <div class="k62-now"><img src="${SHARD_PIC}" alt="" width="72" height="72"><div><b>${shardsText()}</b>${shardRow()}</div></div>${weekRow()}
     ${payWith() === 'gift' ? '<p class="sh16-line"><b>You have a Hero chest as a gift. It needs no key.</b></p>' : ''}
-    <p class="sh16-line">Ten shards come together into a key by themselves, and one key opens a Hero chest. A base can hold ${KEYS_HELD} keys. A shard you have no room for becomes ${SHARD_DUST} dust.</p>
-    <p class="sh16-line">A week holds ${WEEK_SHARDS} shards, and there are more ways than that, so choose the ones you like.</p>
+    <p class="sh16-line">Ten shards come together into a key by themselves, and one key opens a Hero chest. A base can hold ${KEYS_HELD} keys.</p>
     <ul class="k38-list">${row('Daily tasks', 'One shard a day for all three.', 'tasks', 'See the tasks')}${row('Base level', 'One shard every time the base gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('The clan', 'Up to three a week for the work on the boss.', 'clan', 'Go to the clan')}${row('The arena shop', 'Two a week, for 60 Laurels each.', 'arena', 'Go to the arena')}${row('Survival and the Deep run', 'Up to six a week, for long runs.', 'rift', 'Go to the Rift')}${musterOpen() ? row('The Muster', 'One for each of its five seats, every week.', 'muster', 'See the seats') : ''}${row('Gifts', 'Two on day 7 of the gift road.', 'gifts', 'See the gifts')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (t === 'muster') setTimeout(musterSheet, 260); else if (t === 'tasks') { G.go('home'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'tasks' })), 260); } else if (t === 'gifts') setTimeout(() => d.gifts(), 260); else if (t === 'clan') d.clan(); else G.go(t); }; }));
 }
 function oddsSheet() {

@@ -60,11 +60,11 @@ function reach(list: Prize[], w: Week, sec: number, unit: number): { record: boo
   save(); return { record, won };
 }
 /** The week's ladder, for the run sheet and the result. */
-export function ladderHTML(deep = false) {
+export function ladderHTML(deep = false, /** in the run sheet the next prize is only lit */ short = false) {
   const w = deep ? deepWeek() : survival(), list = deep ? DEEP_LADDER : LADDER, next = list.find(p => !w.got.includes(p.at));
   const from = Math.max(0, Math.min(list.length - 5, next ? list.indexOf(next) : list.length)); // five at a time, from the first untaken
   const a = (p: Prize) => p.name.replace(/^(Key|Gear|Hero|Rift)/, 'a $1');
   return `<section class="wl" aria-label="This week's prizes"><h3>This week's prizes</h3><ol>${list.slice(from, from + 5).map(p => { const got = w.got.includes(p.at);
     return `<li class="${got ? 'got' : p === next ? 'next' : ''}"><i><img src="${p.pic}" alt="" width="44" height="44"></i><b>${deep ? p.at : `${p.at}:00`}</b><span>${got ? 'Taken' : p.tag ?? p.name}</span></li>`; }).join('')}</ol>
-    <p>${next && deep ? `${w.top ? `Room ${w.top} so far this week. ` : ''}Clear room ${next.at} to get ${a(next)}.` : next ? `${w.top ? `${clock(w.top)} so far this week. ` : ''}Hold for ${next.at} minutes to get ${a(next)}.` : 'All taken. New prizes on Monday.'}</p></section>`;
+    ${short && next ? '' : `<p>${next && deep ? `${w.top ? `Room ${w.top} so far this week. ` : ''}Clear room ${next.at} to get ${a(next)}.` : next ? `${w.top ? `${clock(w.top)} so far this week. ` : ''}Hold for ${next.at} minutes to get ${a(next)}.` : 'All taken. New prizes on Monday.'}</p>`}</section>`;
 }

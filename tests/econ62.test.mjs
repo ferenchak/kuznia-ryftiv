@@ -20,10 +20,14 @@ Object.assign(G, { S, heroPower: h => h.base, listed: () => false, save() {}, bl
 const hero = (id, base, more = {}) => ({ id, cls: 'smith', hid: 'bor', name: id, rarity: 0, base, ...more });
 const empty = () => { S.shards = { n: 0, week: m.weekOf?.() ?? '', got: 0 }; S.bkeys = 0; S.dust = 0; S.talents = {}; };
 
-test('ten shards make a key, twelve a week, and the rest is dust', () => {
+test('ten shards make a key, twelve a week, five more wait, and the rest is dust', () => {
   empty(); let g = m.giveShards(9); assert.deepEqual([g.shards, g.keys, m.keysHeld(), m.shards()], [9, 0, 0, 9]);
   g = m.giveShards(1); assert.deepEqual([g.keys, m.keysHeld(), m.shards()], [1, 1, 0]);
-  g = m.giveShards(5); assert.equal(g.shards, 2); assert.equal(g.dust, 3 * m.SHARD_DUST); assert.equal(S.dust, 45); assert.equal(m.weekLeft(), 0);
+  g = m.giveShards(10); assert.deepEqual([g.shards, g.wait, m.shardsWait(), m.shards()], [7, 5, 5, 2]); assert.equal(g.dust, 3 * m.SHARD_DUST); assert.equal(S.dust, 45); assert.equal(m.weekLeft(), 0);
+});
+test('the shards that waited come first in the new week and count in it', () => {
+  empty(); m.giveShards(15); assert.deepEqual([m.shards(), m.shardsWait()], [2, 3]); S.shards.week = '2020-01-06'; assert.deepEqual([m.shards(), m.shardsWait(), m.weekLeft()], [5, 0, m.WEEK_SHARDS - 3]);
+  empty(); S.bkeys = 2; S.shards.n = 8; S.shards.wait = 4; S.shards.week = '2020-01-06'; assert.deepEqual([m.shards(), m.shardsWait()], [9, 3], 'what has no room waits on'); m.spendKey(); assert.deepEqual([m.keysHeld(), m.shards(), m.shardsWait()], [2, 2, 0], 'a spent key makes room for them');
 });
 test('a base holds two keys and nine shards, and a spent key lets the waiting shards join', () => {
   empty(); S.bkeys = 2; S.shards.n = 9; const g = m.giveShards(1); assert.equal(g.shards, 0); assert.equal(g.dust, m.SHARD_DUST); assert.equal(m.weekLeft(), m.WEEK_SHARDS);

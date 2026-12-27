@@ -36,12 +36,28 @@ export function bestUse(i: CItem, h = shopHero()): { h: CHero; gain: number } | 
   return o && o.gain > 0 ? o : null;
 }
 
+/** v109: up to three pieces the traders are asked to look for. When goods come in, a wished one takes its place on the stall as long as it can be
+ *  made as strong as that stall needs; it costs the same as any other. */
+export const WISHES = 3;
+export const wishes = (): string[] => { const w = G.S.wish; return Array.isArray(w) ? [...new Set(w.filter(k => RECIPES.some(r => r.key === k)))].slice(0, WISHES) : []; };
+export const wished = (i: { name: string }) => wishes().some(k => RECIPES.find(r => r.key === k)?.name === i.name);
+export function wish(key: string): boolean { const w = wishes(), has = w.includes(key); if (!has && w.length >= WISHES) return false; G.S.wish = has ? w.filter(k => k !== key) : [...w, key]; G.save(); return true; }
+/** A wished piece lies on a stall and the player has not been there since it came. */
+export const wishWaits = () => { if (!wishes().length) return false; const g = goods().find(x => wished(x.item)); return !!g && G.S.flags.wishSeen !== g.id; };
+export const wishSeen = () => { const g = wishes().length && goods().find(x => wished(x.item)); if (g && G.S.flags.wishSeen !== g.id) { G.S.flags.wishSeen = g.id; G.save(); } };
+
 const depth = () => cx().holdState().depth;
+/** What already lies on the stalls while they are laid out: a wish fills one of them, not all. */
+const laid = new Set<string>();
 /** One piece for a place on a hero: as strong as asked where the Market can, else the best it has. Its rarity follows from its power (gearpower.ts). */
 function piece(id: string, slot: string, want: number, r: () => number): CItem {
-  const power = Math.max(BAND[0][0], Math.min(want, marketTop(depth()))), rarity = rankOf(power), all = RECIPES.filter(x => x.slot === slot).map(x => ({ x, q: strikeFor(x.base, power), k: r() }));
-  const fits = all.filter(o => o.q >= Q0 && o.q <= Q1), pick = (fits.length ? fits : all.map(o => ({ ...o, k: Math.abs(o.q - 65) }))).sort((a, b) => a.k - b.k)[0], { x } = pick, els = x.key.split('+') as El[];
-  return { id, name: x.name, slot: x.slot, rarity, quality: Math.min(Q1, Math.max(Q0, pick.q)), power, icon: x.icon, props: [...new Set(els)].map(e => `${ELEMENTS[e].prop} +${Math.round(power / els.length / 2) + rarity}`) };
+  const least = Math.max(BAND[0][0], Math.min(want, marketTop(depth()))), here = RECIPES.filter(x => x.slot === slot), roll = here.map(() => r()), ok = (q: number) => q >= Q0 && q <= Q1;
+  // a wished piece may be up to eight points stronger than the stall asked, because heavy recipes do not exist at every power; its price follows
+  let power = least, asked: typeof here[number] | undefined; const w = here.filter(x => wishes().includes(x.key) && !laid.has(x.name)).sort((a, b) => roll[here.indexOf(a)] - roll[here.indexOf(b)]);
+  if (w.length) for (let p = least; p <= Math.min(least + 8, marketTop(depth())) && !asked; p++) { asked = w.find(x => ok(strikeFor(x.base, p))); if (asked) power = p; }
+  const rarity = rankOf(power), all = here.map((x, i) => ({ x, q: strikeFor(x.base, power), k: roll[i] }));
+  const fits = asked ? all.filter(o => o.x === asked) : all.filter(o => ok(o.q)), pick = (fits.length ? fits : all.map(o => ({ ...o, k: Math.abs(o.q - 65) }))).sort((a, b) => a.k - b.k)[0], { x } = pick, els = x.key.split('+') as El[];
+  laid.add(x.name); return { id, name: x.name, slot: x.slot, rarity, quality: Math.min(Q1, Math.max(Q0, pick.q)), power, icon: x.icon, props: [...new Set(els)].map(e => `${ELEMENTS[e].prop} +${Math.round(power / els.length / 2) + rarity}`) };
 }
 /** Gold for a piece from the shelves: it grows with the square of its power, as levels do. */
 const shelfPrice = (i: CItem) => Math.max(G.itemValue(i) * 2, i.power ** 2 * (i.power > 45 ? 3 : i.power > 24 ? 2 : 1) * 0.9);
@@ -59,7 +75,7 @@ export function shop(): Shop94 {
   const S = G.S as typeof G.S & { shop94?: Shop94 }, day = G.dayKey(), w = Math.floor(Date.now() / WINDOW);
   const old = S.shop94, sh: Shop94 = sound(old) ? old : (S.shop94 = { day: '', w: 0, deals: [], gear: [], ore: [] });
   if (sh.day === day && sh.w === w) return sh;
-  const h = shopHero(), team = five();
+  const h = shopHero(), team = five(); laid.clear(); for (const g of [...(sh.day === day ? sh.deals : []), ...(sh.w === w ? sh.gear : [])]) laid.add(g.item.name);
   if (sh.day !== day) {
     const r = G.seeded('deal94-' + day); sh.day = day;
     sh.deals = SLOTS94.map((s, i) => good(piece(`d${i}-${day}`, s, Math.max(8, Math.ceil(ownBest(h, s) * (1.04 + r() * 0.06)) + 1), r), 0.5, r));

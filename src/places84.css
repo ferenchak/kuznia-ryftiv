@@ -59,7 +59,7 @@ html body .pw-top h1 { margin: 0; line-height: 1.05; font: 700 26px/1.05 var(--d
 .pw-stage { --map: min(100cqw, (100cqh - var(--foot, 70px)) * .69); }
 .p-clan .pw-spot { margin-top: calc(var(--map) * .058); }
 .pw-keep { position: absolute; z-index: 0; left: 50%; bottom: calc(100% - 20px); width: calc(var(--map) * var(--w) * var(--d)); translate: -50% 0; filter: brightness(.86) saturate(.92) drop-shadow(0 5px 4px #000a); pointer-events: none; }
-.pw-keep.tower { --w: .135; } .pw-keep.keep1 { --w: .185; } .pw-keep.keep2 { --w: .2; } .pw-keep.keep3 { --w: .19; } .pw-spot.lost .pw-keep { filter: brightness(.55) saturate(.5) drop-shadow(0 5px 4px #000a); }
+/* v109: four clear steps, by size and by light */ .pw-keep.tower { --w: .105; filter: brightness(.6) saturate(.6) drop-shadow(0 4px 3px #000a); } .pw-keep.keep1 { --w: .148; filter: brightness(.74) saturate(.8) drop-shadow(0 5px 4px #000a); } .pw-keep.keep2 { --w: .2; } .pw-keep.keep3 { --w: .24; filter: brightness(1.06) saturate(1.12) drop-shadow(0 6px 5px #000a) drop-shadow(0 0 9px #ffc24780); } .pw-spot.lost .pw-keep { filter: brightness(.55) saturate(.5) drop-shadow(0 5px 4px #000a); }
 @media (max-aspect-ratio: 1/1) { .p-clan .pw-map { top: 14px; } }
 @media (min-width: 900px) and (min-height: 501px) and (min-aspect-ratio: 5/4) { .pw-stage { --map: min(60cqw, 106cqh); } .pw-keep { width: calc(var(--map) * var(--w) * var(--wd)); bottom: calc(100% - 34px); } .p-clan .pw-spot { margin-top: 12px; } .p-clan .pw-mid.pw-mid { top: 45%; } }
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) { .pw-keep { display: none; } .p-clan .pw-spot { margin-top: 0; } }
