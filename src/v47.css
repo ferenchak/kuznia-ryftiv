@@ -100,7 +100,7 @@ html body .co-ov.at.in:not(.has35) .co-stage { visibility: visible; }
 .mp-tag b { font: 600 16px/1.25 var(--ui); color: #f3ead8; } .mp-tag small { font: 500 13px/1.3 var(--ui); color: #c3cad7; } .mp-pin.locked .mp-tag small { color: #f0b48a; }
 .mp-pin:hover .mp-tag, .mp-pin.sel .mp-tag { z-index: 2; box-shadow: 0 0 0 1.5px #3fe6ff, 0 6px 16px #000a; }
 @media (min-width: 900px) { .mp-tag { display: grid; }
-  .mp47 .mp-map { width: min(100%, calc((100dvh - var(--hud-h) - var(--dock-h) - 150px) * 1.5)); justify-self: center; }
+  
   .mp-pin[data-rift="prism"] .mp-tag { translate: 6% 0; } .mp-pin[data-rift="crack"] .mp-tag { translate: -62% 0; }
 }
 /* the Forge on a phone: the scene covers the hall's own furnace, so only its floor shows under the page */
@@ -142,7 +142,7 @@ summary.ar-t b { margin-right: auto; }
 @media (max-width: 700px) { .riftside.t3on .hubq .qb-l { padding: 1px 6px 2px; border-radius: 5px; background: #0b0d14cc; } }
 @media (prefers-reduced-motion: reduce) { .t-art img { animation: none; } summary.ar-t::after { transition: none; } }
 .face47.face47 { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
-.mp47 .muted, .v-map .vhead p { text-shadow: 0 1px 3px #000, 0 0 10px #0b0d14; }
+.v-map .vhead p { text-shadow: 0 1px 3px #000, 0 0 10px #0b0d14; }
 .up-h.up-h { width: 60px; height: 78px; } .up-h .face47.face47 { inset: 0 0 auto; height: auto; aspect-ratio: 1; }
 .up-h.up-h b { padding: 2px 0 3px; font-size: 13px; background: #0b0d14; }
 .ava { position: relative; }
@@ -171,6 +171,6 @@ html body .g16.g16 .gt.g17.inv .g16-item { align-self: start; margin-top: 3%; tr
 .bs-stage::before { content: ''; position: absolute; left: 24%; right: 24%; bottom: 1%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, #000d, #0000); }
 /* hero sheet on a wide screen: the hero fills the frame */
 @media (min-width: 700px) { .hc16-stage.m3d:not(.on3d) .hc16-art { top: auto; bottom: 2%; height: 84%; } }
-@media (max-width: 380px) { .us47 { display: none; } }
+
 /* on phones the furnace scene is the top of the Forge: its hall only gives the floor below, so no other fire shows first */
 @media (max-aspect-ratio: 1/1) { .rm47-bg.r-forge img { mask-image: linear-gradient(#0000 42%, #000 60%); } }

@@ -158,7 +158,6 @@
 .hu-pips i.on { background: #9b5cff; box-shadow: 0 0 6px #9b5cff66; }
 
 /* ---------- 14. market tiles: rarity tag, serial, seller, last sale, a 44px Buy ---------- */
-.gt.mk .gt-tag.st { top: auto; bottom: 6px; }
 
 .b16 { min-height: 44px; min-width: 52px; }
 

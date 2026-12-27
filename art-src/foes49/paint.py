@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..
 C = 512
 # view direction, right and up of the picture
 VIEWS = [((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((1, 0, 0), (0, 0, -1), (0, 1, 0)), ((0, 0, -1), (-1, 0, 0), (0, 1, 0)), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), ((0, 1, 0), (1, 0, 0), (0, 0, -1))]
-meta = json.load(open(f'{FOES}/foes.json'))['foes']; raw = open(f'{FOES}/foes.bin', 'rb').read(); cams = json.load(open(f'{HERE}/views.json'))
+meta = json.load(open(f'{FOES}/foes.json'))['foes']; raw = open(f'{HERE}/../foes/whole/foes.bin', 'rb').read(); cams = json.load(open(f'{HERE}/views.json'))
 
 def geo(r):
     n = r['v']; a = np.frombuffer(raw, np.dtype([('p', '<i2', 3), ('n', 'i1', 3), ('c', 'u1', 3), ('m', 'u1'), ('b', 'u1')]), n, r['o'])
@@ -107,7 +107,7 @@ def skin(r, sheet):
     return tint(r['art'], lift(out)).astype(np.uint8), np.concatenate([np.round(W * 255), tint(r['art'], lift(new)[None])[0][:, ::-1]], 1).astype(np.uint8)
 
 if __name__ == '__main__':
-    src = sys.argv[1]; only = {int(a) for a in sys.argv[2:]}; os.makedirs(OUT, exist_ok=True); path = f'{FOES}/skin.bin'; total = sum(r['v'] for r in meta)
+    src = sys.argv[1]; only = {int(a) for a in sys.argv[2:]}; os.makedirs(OUT, exist_ok=True); path = f'{HERE}/../foes/whole/skin.bin'; total = sum(r['v'] for r in meta)
     old = np.fromfile(path, np.uint8).reshape(-1, 8).copy() if os.path.exists(path) else np.zeros((total, 8), np.uint8); at = 0
     for r in meta:
         f = f"{src}/{r['art']}.png"

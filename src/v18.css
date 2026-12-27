@@ -15,7 +15,6 @@
 .gt.g17 .g17-top small { color: #b4bccb; }
 
 /* Market: Buy buttons reach 44 px, price trends read at 12 px. */
-.b16.g17-buy { min-height: 44px !important; }
 
 /* Vault: both open buttons keep their name on one line. */
 
@@ -71,8 +70,6 @@
 .hs-floor li { color: #c4cad6; } .hs-floor li.done { color: #9aa3b5; } .hs-floor li i { border-color: #8e96a8; }
 
 /* Rendered keys: iron and cyan for a Guild key, brass and ember for a Bridge key (HUD, Vault, Inventory, Market). */
-.kpic { width: 20px; height: 20px; object-fit: contain; flex: none; }
-.chip .kpic { width: 22px; height: 22px; }
 /* Vault: the chest stays shut until it is opened; the painted open chest takes over at the burst. */
 @keyframes vh16-glow { to { filter: drop-shadow(0 0 40px #ffd89a) drop-shadow(0 0 80px #ffb35a) brightness(1.5); } }
 @media (min-width: 700px) { .hc16-stage { max-width: 380px; aspect-ratio: auto; height: min(520px, 62vh); } }
@@ -144,21 +141,12 @@ img[src*="mat-crystal"] { filter: hue-rotate(78deg) saturate(.9); }
 @container (min-width: 340px) and (max-width: 539px) { .g16:has(> .gt.inv) .gt.g17.inv .g17-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; } }
 .gt.lk .g16-hero { filter: brightness(0) drop-shadow(0 0 1px #3fe6ffcc) drop-shadow(0 0 8px #3fe6ff40); }
 /* r16 Market: one Buy button carrying the price; ember only when affordable. */
-.gt.mk .g17-foot { padding: 6px; }
-.gt.mk .gt-foot .b16.g17-buy { flex: 1 1 auto !important; width: 100%; justify-content: center; gap: 6px; display: inline-flex; align-items: center; }
-.gt.mk .b16.g17-buy.can { background: #ffb35a; color: #141824; border-color: #ffb35a; }
-.gt.mk .b16.g17-buy.can .g16-price b { color: #141824; }
-.gt.mk .b16.g17-buy:disabled { background: transparent; color: #8e96a8; border-color: #3a4252; }
 .gt.mk .g17-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* r16: the chip row fades out over its last 64 px, so a cut chip reads as "more to scroll". */
 .f16-row.fade, .f16-row:has(.chips16) { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 64px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 64px), transparent); padding-right: 48px; scrollbar-width: none; }
 /* r16: the undiscovered silhouette's rune edge strong enough to see, and a little headroom at the top of the tile. */
 .gt.g17.hero.lk .g16-hero { top: 8%; height: 88%; filter: brightness(0) drop-shadow(0 0 1.5px #3fe6ff) drop-shadow(0 0 10px #3fe6ff59); opacity: 1; }
 /* r17 Market: ember is for deals you can afford; an affordable listing over its last sale is a brass outline. */
-.gt.mk .b16.g17-buy.can { background: transparent; color: #f1f3f7; border-color: #c99a4b; }
-.gt.mk .b16.g17-buy.can .g16-price b { color: #f1f3f7; }
-.gt.mk .b16.g17-buy.can.deal { background: #ffb35a; color: #141824; border-color: #ffb35a; }
-.gt.mk .b16.g17-buy.can.deal .g16-price b { color: #141824; }
 /* r17 Forge: material names on one line; rarity is the tile's colour and its label. */
 
 /* r17 Story: how much of the Marches is open. */

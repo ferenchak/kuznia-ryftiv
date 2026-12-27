@@ -7,7 +7,6 @@ import { placeOf } from './ledger';
 import { bindLangs, langsHTML } from './langs103';
 
 const num = (n: number) => n.toLocaleString('en'), ALL = HERO_POOL.reduce((a, b) => a + b, 0);
-export const RULE = '10,000 heroes. Not one more, ever.';
 /** What a returning player has, from the save; a new player reads what the rule means. */
 function under(back: boolean) {
   const all = S.heroes.length, own = S.heroes.filter(h => placeOf(h)).length;

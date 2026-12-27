@@ -42,8 +42,6 @@ const nth = ['first', 'second', 'third', 'fourth', 'fifth'];
 
 /** Five small flames in a row: how many burn. */
 export const flameRow = (h: { fire?: number; crown?: boolean }, all = true) => { const n = flamesOf(h); return !n && !all ? '' : `<span class="fl52" role="img" aria-label="${n} of ${FLAMES} flames">${Array.from({ length: all ? FLAMES : n }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; };
-/** Behind the hero on the card: the flames it carries, standing in an arc. */
-export const flameArc = (h: { fire?: number; crown?: boolean }) => { const n = flamesOf(h); return n ? `<span class="arc52 n${n}" aria-hidden="true">${Array.from({ length: n }, () => `<img src="${ART}flame.webp${V}" alt="">`).join('')}</span>` : ''; };
 export const pyrePictures = () => [`${ART}pyre-${innerWidth >= innerHeight ? 'wide' : 'tall'}.webp${V}`, `${ART}flame.webp${V}`];
 
 const home = (h: CHero) => !G.listed(h.id) && !G.onExped(h.id);

@@ -217,5 +217,3 @@ export function upgradesSheet(start: UTab = 'heroes', heroId?: string) {
   };
   bindAll();
 }
-/** Opens the gear tab (for an item button in the forge or the hero card). */
-export const gearUpgradeSheet = () => upgradesSheet('gear');

@@ -149,5 +149,8 @@
  "{0} days without you": "{0} {0|день|дні|днів} без вас",
  "{0} raids are home": "Удома {0} {0|рейд|рейди|рейдів}",
  "Go on in the Phantom app: the game opens there.": "Продовжуйте в застосунку Phantom: гра відкриється там.",
- "{0}, locked ({1} of {2}). {3} to open it": "{0}, зачинено ({1}/{2}). {3}, і відкриється"
+ "{0}, locked ({1} of {2}). {3} to open it": "{0}, зачинено ({1}/{2}). {3}, і відкриється",
+ "No connection. You can play on, and your progress is sent when it comes back.": "Немає зв'язку. Грайте далі: ваш поступ піде на сервер, щойно зв'язок повернеться.",
+ "The connection is back.": "Зв'язок повернувся.",
+ "The page closed during this run. What the cleared rooms gave is yours.": "Сторінка закрилася посеред забігу. Усе з пройдених кімнат ваше."
 }

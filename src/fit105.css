@@ -1,0 +1,20 @@
+/* v105: words that ran out of their buttons on a 360 px phone, found by reading every screen in all eight languages. */
+@media (max-width: 430px) {
+  /* each kind takes the width its word needs, not a sixth of the row */
+  main .m94-kinds { display: flex; }
+  main .m94-kinds > button { flex: 1 1 auto; min-width: 44px; padding-inline: 2px; }
+}
+@media (max-width: 380px) {
+  main .t57-tabs { display: flex; }
+  main .t57-tabs > button { flex: 1 1 auto; padding-inline: 8px; }
+  /* the sockets give the main button room for its word */
+  main .fg-bar { gap: 7px; }
+  main .fg-bar .fg-socks { grid-template-columns: repeat(4, 38px); gap: 3px; }
+  main .fg-bar .fg-sock { width: 38px; height: 38px; }
+  main .fg-bar .fg-sock.full::before { content: ''; position: absolute; inset: -4px -3px; }
+  html body .riftside.t3on.t3on .hubq .qb { width: auto; min-width: 44px; }
+  html body .riftside.t3on.t3on .hubq.left { justify-content: center; gap: 1px; width: max-content; max-width: 100%; }
+}
+/* v105: contrast, measured on the pictures themselves (4.5 to 1 and up). The arena's floor is lit by a moon, and the squad's line lay on it. */
+.ar55 .ar-vs h2 { margin-inline: -8px; padding: 1px 8px; border-radius: 9px; background: #121a2ac7; }
+.t57-tabs i { background: #c93a27; }

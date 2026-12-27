@@ -20,7 +20,7 @@ const gz = promisify(gzip);
 const root = join(process.cwd(), 'dist');
 const ART_DIR = process.env.ART_DIR || (existsSync('/data') ? '/data/art' : join(process.cwd(), '.art'));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2',
+  '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.jpg': 'image/jpeg', '.json': 'application/json', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
 
 // Remove the flat studio background: flood-fill from the image border over pixels close to the corner colour,
@@ -102,7 +102,9 @@ async function syncArt() {
 // Text and model files go out gzipped. Each is packed once and kept, as the built files do not change while the server runs.
 const packed = new Map(), PACK = new Set(['.html', '.js', '.css', '.svg', '.json', '.bin', '.webmanifest']);
 const pack = file => { let p = packed.get(file); if (!p) { p = readFile(file).then(b => gz(b, { level: 6 })); p.catch(() => packed.delete(file)); packed.set(file, p); } return p; };
-async function send(res, file, longCache, gzipOk = false, range = '') {
+// v105: a heavy picture has a smaller twin next to it (art-src/avif/make.py). It goes out under the picture's own address to a browser that reads it.
+const twins = new Map(), twin = file => { let t = twins.get(file); if (t === undefined) { t = file.slice(0, -5) + '.avif'; if (!existsSync(t)) t = ''; twins.set(file, t); } return t; };
+async function send(res, file, longCache, gzipOk = false, range = '', accept = '') {
   // Sound is served in pieces: Safari plays nothing without it, and no browser can jump inside a file it cannot ask parts of.
   if (extname(file) === '.mp3') {
     const { size } = await stat(file), m = /^bytes=(\d*)-(\d*)$/.exec(range), head = { 'content-type': 'audio/mpeg', 'accept-ranges': 'bytes', 'cache-control': longCache ? 'public, max-age=31536000, immutable' : 'no-cache', 'access-control-allow-origin': '*' };
@@ -111,9 +113,10 @@ async function send(res, file, longCache, gzipOk = false, range = '') {
     if (from > to || from >= size) { res.writeHead(416, { 'content-range': `bytes */${size}` }).end(); return; }
     res.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${size}`, 'content-length': to - from + 1 }); createReadStream(file, { start: from, end: to }).on('error', () => res.destroy()).pipe(res); return;
   }
+  const pic = extname(file) === '.webp'; if (pic && accept.includes('image/avif')) file = twin(file) || file;
   const ext = extname(file), zip = gzipOk && PACK.has(ext), body = await (zip ? pack(file) : readFile(file));
   res.writeHead(200, { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': longCache ? 'public, max-age=31536000, immutable' : 'no-cache', 'access-control-allow-origin': '*',
-    ...(PACK.has(ext) ? { vary: 'accept-encoding' } : {}), ...(zip ? { 'content-encoding': 'gzip' } : {}) });
+    ...(PACK.has(ext) ? { vary: 'accept-encoding' } : pic ? { vary: 'accept' } : {}), ...(zip ? { 'content-encoding': 'gzip' } : {}) });
   res.end(body);
 }
 
@@ -159,7 +162,7 @@ createServer(async (req, res) => {
       file = join(root, 'index.html');
     }
     // the 3D models and their pictures carry a version in their query, so a browser keeps them until it changes
-    await send(res, file, url.startsWith('/assets/') || url.startsWith('/fonts/') || (/^\/(models\/(foes|chests|heroes|weapons)|tex|audio\/(?:sfx|music)|img\/(v[3-9][0-9]))\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), /\bgzip\b/.test(req.headers['accept-encoding'] || ''), String(req.headers.range || ''));
+    await send(res, file, url.startsWith('/assets/') || url.startsWith('/fonts/') || (/^\/(models\/(foes|chests|heroes|weapons)|tex|audio\/(?:sfx|music)|img\/(v[3-9][0-9]))\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), /\bgzip\b/.test(req.headers['accept-encoding'] || ''), String(req.headers.range || ''), String(req.headers.accept || ''));
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('Riftforge listening on', process.env.PORT || 3000, 'art:', ART_DIR);

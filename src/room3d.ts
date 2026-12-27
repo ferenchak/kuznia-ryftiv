@@ -151,6 +151,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     else gl.getExtension('WEBGL_lose_context')?.loseContext(); // already disposed: release the restored context at once
   };
   canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored);
+  if (location.search.includes('debug3d')) (globalThis as { __rd?: unknown }).__rd = renderer; // for tests
   renderer.setPixelRatio(crisp(3)); const pace = paceGuard(() => { renderer.setPixelRatio(crisp(3)); lighten(); });
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2; // p10 r1: less wash, the lights do the work
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // soft since r182 (PCFSoftShadowMap now falls back to it)
@@ -163,7 +164,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const pal = { accent: new THREE.Color(pics.art.accent), sky: new THREE.Color(pics.art.sky) };
 
   const scene = new THREE.Scene();
-  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes(), lootKitP = loadFoes('loot'), arts = o.arts ?? [], first = arts.slice(0, o.first ?? 5), skinsP = keepSkins(first);
+  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes('foes', o.arts), lootKitP = loadFoes('loot'), arts = o.arts ?? [], first = arts.slice(0, o.first ?? 5), skinsP = keepSkins(first);
   // One deadline for everything the cover waits for: it lifts by itself at 25 s, and the room must be there first.
   const t0 = performance.now(), wait = (ms: number, by = 21000) => new Promise<null>(r => setTimeout(() => r(null), Math.max(0, Math.min(ms, t0 + by - performance.now()))));
   const heroP = o.heroModel ? heroActor(o.heroModel, 2, undefined, { run: true }).catch(() => null) : null;

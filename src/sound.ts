@@ -39,10 +39,12 @@ const loadSet = (set: object) => { if (!muted && awake) for (const c of Object.k
 /** The fight's recordings, asked for when a run is being set up. */
 export const loadFight = () => loadSet(FIGHT);
 let awake = false;
+/** v105: what the first presses need; the other menu sounds wait until the first scene has had the line to itself. */
+const FIRST: Cue[] = ['tap', 'go', 'good', 'bad', 'coin'];
 const first: (() => void)[] = [];
 /** Runs f now, or at the first touch or key. */
 export const whenAwake = (f: () => void) => { if (awake) f(); else first.push(f); };
-const wake = () => { if (awake) return; awake = true; try { audio(); loadSet(MENU); loadSet(PLACE); first.splice(0).forEach(f => f()); } catch { /* audio unavailable */ } };
+const wake = () => { if (awake) return; awake = true; try { audio(); FIRST.forEach(c => CUES[c].f.forEach(load)); setTimeout(() => { loadSet(MENU); loadSet(PLACE); }, 4000); first.splice(0).forEach(f => f()); } catch { /* audio unavailable */ } };
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, wake, { once: true, capture: true });
 // A phone may put the sound to sleep behind a call or another app: the next touch wakes it.
 for (const e of ['touchend', 'click']) addEventListener(e, () => { if (awake && desk && desk.ctx.state !== 'running' && !muted) audio(); }, { capture: true, passive: true });

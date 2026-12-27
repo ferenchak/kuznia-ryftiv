@@ -149,5 +149,8 @@
  "{0} days without you": "{0} días sin ti",
  "{0} raids are home": "{0} asaltos en casa",
  "Go on in the Phantom app: the game opens there.": "Sigue en la app Phantom: el juego se abre allí.",
- "{0}, locked ({1} of {2}). {3} to open it": "{0}, cerrado ({1}/{2}). {3} para abrirlo"
+ "{0}, locked ({1} of {2}). {3} to open it": "{0}, cerrado ({1}/{2}). {3} para abrirlo",
+ "No connection. You can play on, and your progress is sent when it comes back.": "Sin conexión. Puedes seguir jugando: tu progreso se enviará cuando vuelva.",
+ "The connection is back.": "La conexión ha vuelto.",
+ "The page closed during this run. What the cleared rooms gave is yours.": "La página se cerró durante la incursión. Lo de las salas despejadas es tuyo."
 }

@@ -149,5 +149,8 @@
  "This is a test network with free test coins. The game sees only your address, and you confirm every step in the wallet yourself.": "wallet103",
  "The wallet was not connected. Nothing has changed.": "wallet103",
  "{0}, locked ({1} of {2}). {3} to open it": "main",
- "Go on in the Phantom app: the game opens there.": "wallet103"
+ "Go on in the Phantom app: the game opens there.": "wallet103",
+ "No connection. You can play on, and your progress is sent when it comes back.": "line105",
+ "The connection is back.": "line105",
+ "The page closed during this run. What the cleared rooms gave is yours.": "main"
 }
