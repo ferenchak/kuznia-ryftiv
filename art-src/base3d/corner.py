@@ -33,8 +33,10 @@ SLATE = mat('slate', (.115, .12, .13), bump=.7, scale=1.6, col2=(.24, .23, .21))
 # x to the right, y away from the viewer, z up. A lot: the yard's outline, its height, the door's point and the way it looks
 LOTS = [dict(p=[(-9.6, 4.4), (-4.2, 3.6), (-2.2, 4.8), (-2.6, 9.2), (-5.2, 10.4), (-9.2, 9.4)], z=5.2, c=(-5.9, 7.1), turn=8),
         dict(p=[(1.6, 2.0), (4.0, .8), (8.8, 1.6), (9.4, 5.6), (6.6, 7.2), (2.2, 6.4)], z=3.6, c=(5.5, 4.1), turn=-10),
-        dict(p=[(-9.4, -5.8), (-4.6, -6.6), (-2.6, -4.6), (-2.4, -1.0), (-5.0, .4), (-9.0, -.6)], z=1.6, c=(-5.9, -3.1), turn=10)]
-STREET = [(1.6, -11.5, 0), (1.3, -8, .5), (.2, -5, 1.3), (-.9, -2, 2.0), (-.4, .8, 2.8), (.2, 3.4, 3.7), (-.8, 6.0, 4.7), (.6, 9.0, 5.7), (1.2, 12.5, 6.6)]
+        dict(p=[(-9.4, -5.8), (-4.6, -6.6), (-2.6, -4.6), (-2.4, -1.0), (-5.0, .4), (-9.0, -.6)], z=1.6, c=(-5.9, -3.1), turn=10),
+        dict(p=[(-4.4, 12.6), (-1.6, 11.4), (2.4, 11.4), (5.0, 12.8), (5.4, 16.6), (2.6, 18.6), (-2.2, 18.6), (-4.8, 16.6)], z=7.9, c=(.3, 15.2), turn=0)]      # the Keep's, on the crest
+CY, RX, RY = 2.4, 12.4, 16.6      # the island's middle and half-widths
+STREET = [(1.6, -11.5, 0), (1.3, -8, .5), (.2, -5, 1.3), (-.9, -2, 2.0), (-.4, .8, 2.8), (.2, 3.4, 3.7), (-.8, 6.0, 4.7), (.3, 8.6, 5.7), (.35, 11.2, 7.3)]
 def seg(px, py, a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]; t = max(0, min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy))); return math.hypot(px - a[0] - t * dx, py - a[1] - t * dy), t
 def metal(name, col, col2, rough=.42):
@@ -75,7 +77,7 @@ def ground(x, y):
     e = min((edge(x, y, L['p']), L['z']) for L in LOTS)
     if e[0] < 1.6: k = e[0] / 1.6; k = k * k * (3 - 2 * k); base = e[1] * (1 - k) + base * k
     if d < w + 1.4: k = (d - w) / 1.4; k = k * k * (3 - 2 * k); base = sz * (1 - k) + base * k
-    r = math.hypot(x / 12.2, y / 13.2); rim = r + .06 * noise.noise(Vector((x * .5, y * .5, 9)))
+    r = math.hypot(x / RX, (y - CY) / RY); rim = r + .06 * noise.noise(Vector((x * .5, y * .5, 9)))
     bare = noise.noise(Vector((x * .33, y * .33, 21)))
     if bare > .2 and e[0] > .5 and d > w + .8: base += (bare - .2) * 1.6 * abs(noise.fractal(Vector((x, y, 8)), 1, 2, 5)); kind = 3
     else: kind = 0
@@ -87,7 +89,7 @@ def ground(x, y):
 
 N = 220 if os.environ.get('BAKE') else 300; R = 14.0; V, F, M = [], [], []
 for j in range(N + 1):
-    for i in range(N + 1): x, y = -R + 2 * R * i / N, -R + 2 * R * j / N; h, k = ground(x, y); V.append((x, y, h)); M.append(k)
+    for i in range(N + 1): x, y = -R + 2 * R * i / N, -14.6 + 34.6 * j / N; h, k = ground(x, y); V.append((x, y, h)); M.append(k)
 for j in range(N):
     for i in range(N):
         a = j * (N + 1) + i; q = (a, a + 1, a + N + 2, a + N + 1)
@@ -113,11 +115,11 @@ class Stones:
                     x, y, z = [q * d / 2 * (1 + random.uniform(-wob, wob)) for q, d in zip((ix, iy, iz), size)]; s.v.append((c[0] + x * ca - y * sa, c[1] + x * sa + y * ca, c[2] + z + x * up))
         s.f += [tuple(b + i for i in q) for q in BOX]
 HOUSES = [(3.7, -4.6, -28, 1.7, 2.2), (6.7, -3.6, 12, 1.5, 1.9), (3.9, -8.2, -24, 1.6, 2.3), (-6.7, 2.0, 40, 1.5, 2.0), (-3.4, 2.1, 24, 1.45, 1.8), (-4.9, -9.0, 30, 1.6, 2.0)]
-LANES = [[(.3, -1.3), (3.2, -1.2), (6.4, -.9), (9.6, -1.2)], [(1.2, -9.9), (3.6, -10.6), (6.0, -9.6)]]      # to the jetty, to the wreck
+LANES = [[(-7.2, 12.2), (-5.6, 11.0), (-3.2, 10.6), (-1.6, 9.6), (.2, 9.0)], [(.3, -1.3), (3.2, -1.2), (6.4, -.9), (9.6, -1.2)], [(1.2, -9.9), (3.6, -10.6), (6.0, -9.6)]]      # to the jetty, to the wreck
 ROUND = {1: [(6.9, -4.55), (5.6, -4.75), (5.15, -3.2), (5.0, -1.1)], 3: [(-5.95, 1.05), (-4.9, .95), (-4.1, .5), (-3.2, .2), (-2.1, .1), (-1.0, -.3)], 4: [(-2.95, 1.1), (-2.65, .15)]}      # doors whose way must go round a neighbour
 for i_, (x, y, t_, w_, d_) in enumerate(HOUSES):      # from every door to the street or to a lane
     if i_ in ROUND: LANES.append(ROUND[i_]); continue
-    a_ = math.radians(t_); q = d_ / 2 + .4; a = (x + math.sin(a_) * q, y - math.cos(a_) * q); P_ = [w[:2] for w in WAY] + [(u[0] + (v[0] - u[0]) * k / 8, u[1] + (v[1] - u[1]) * k / 8) for L_ in LANES[:2] for u, v in zip(L_, L_[1:]) for k in range(9)]
+    a_ = math.radians(t_); q = d_ / 2 + .4; a = (x + math.sin(a_) * q, y - math.cos(a_) * q); P_ = [w[:2] for w in WAY] + [(u[0] + (v[0] - u[0]) * k / 8, u[1] + (v[1] - u[1]) * k / 8) for L_ in LANES[:3] for u, v in zip(L_, L_[1:]) for k in range(9)]
     P_ = [q for q in P_ if not any(inside(*q, L['p']) for L in LOTS)]; b = min(P_, key=lambda q: math.dist(q, a) + max(0, q[1] - a[1]) * .6); LANES.append([a, b])
 def lane_gap(x, y): return min(seg(x, y, a, b)[0] for L_ in LANES for a, b in zip(L_, L_[1:]))
 FEED = min(WAY, key=lambda w: abs(w[1] - 7.1))      # where the reactor's channel meets the street
@@ -135,7 +137,7 @@ for a, b in zip(WAY, WAY[1:]):
                 if q == 4 and dist % 2: hull.add((c[0], c[1], c[2] + .035), (.39, .3, .13), an, .03, up)
                 continue
             if random.random() > .05: cob.add((c[0] + nx * o, c[1] + ny * o, c[2] + .03 + random.uniform(-.02, .015)), (.18, .2, .13), an + random.uniform(-.09, .09), .16, up)
-        if END + .2 < c[1] < 9 and noise.noise(Vector((c[0] * .8, c[1] * .8, 7))) > -.25: line.add((c[0], c[1], c[2] + .12), (.21, .036, .05), an, 0, up)
+        if END + .2 < c[1] < 11 and noise.noise(Vector((c[0] * .8, c[1] * .8, 7))) > -.25: line.add((c[0], c[1], c[2] + .12), (.21, .036, .05), an, 0, up)
         for sgn in (-1, 1):
             x, y = c[0] + nx * 1.02 * sgn, c[1] + ny * 1.02 * sgn
             if lane_gap(x, y) > .55 and math.dist((x, y), (FEED[0] + 1.02, FEED[1])) > .55 and not any(inside(x + nx * sgn * .5, y + ny * sgn * .5, L_['p']) or edge(x, y, L_['p']) < .8 for L_ in LOTS): wall.add((x, y, c[2] + .16), (.24, .19, .34), an, .2, up)
@@ -238,7 +240,7 @@ def lanes():
         for a, b in zip(L_, L_[1:]):
             n = max(1, round(math.dist(a, b) / .3)); an = math.atan2(b[1] - a[1], b[0] - a[0])
             for i in range(n):
-                for o in ((-.32, 0, .32) if n_ < 2 else (-.27, 0, .27)):
+                for o in ((-.32, 0, .32) if n_ < 3 else (-.27, 0, .27)):
                     x, y = a[0] + (b[0] - a[0]) * (i + .5) / n - math.sin(an) * o, a[1] + (b[1] - a[1]) * (i + .5) / n + math.cos(an) * o
                     if street(x, y)[0] > .95 and not any(inside(x, y, L['p']) for L in LOTS): q.add((x + random.uniform(-.04, .04), y + random.uniform(-.04, .04), max(ground(x, y)[0], ground(x + .1, y + .1)[0]) + .02), (.27, .29, .14), an + random.uniform(-.2, .2), .14)
     join('lanes', q.v, q.f, PATH, .025)
@@ -283,9 +285,9 @@ PEBBLE = [pebble(i) for i in range(3)]
 def scatter(n, gap, fn):
     k = t = 0
     while k < n and t < n * 40:
-        t += 1; x, y = random.uniform(-12, 12), random.uniform(-13, 13); h, g = ground(x, y)
+        t += 1; x, y = random.uniform(-12, 12), random.uniform(-13, 18.6); h, g = ground(x, y)
         if g == 0 and free(x, y, gap): fn(k, x, y, h); k += 1
-clear = [(9.6 + i * .7, -1.3 + j * .7) for i in range(-1, 5) for j in range(-3, 3)] + [(3.6 + i * .8, 7.6 + j * .8) for i in range(-3, 6) for j in range(-1, 4)] + [(7.6 + i * .8, -7.6 + j * .8) for i in range(-3, 4) for j in range(-4, 4)] + [(-.6 + i * .8, 6.2 + j * .8) for i in range(-3, 4) for j in range(4)]      # the wreck stays in sight
+clear = [(9.6 + i * .7, -1.3 + j * .7) for i in range(-1, 5) for j in range(-3, 3)] + [(3.6 + i * .8, 7.6 + j * .8) for i in range(-3, 6) for j in range(-1, 4)] + [(7.6 + i * .8, -7.6 + j * .8) for i in range(-3, 4) for j in range(-4, 4)] + [(-.6 + i * .8, 6.2 + j * .8) for i in range(-3, 4) for j in range(6)] + [(-7.2 + i * .8, 10.4 + j * .8) for i in range(-3, 4) for j in range(5)]      # the wreck stays in sight
 def tree(k, x, y, h):
     if any(math.dist((x, y), q) < 1.15 for q in clear) or any(abs(x - L['c'][0]) < 3.6 and 0 < L['c'][1] - y < 6 for L in LOTS): return
     clear.append((x, y)); put(TREES[(3, 5, 6)[k % 3] if min(math.dist((x, y), q) for q in ((3.6, 8.4), (7.6, -7.4))) < 3.4 else (0, 1, 2, 4)[k % 4]], x, y, h - .05, random.uniform(.65, 1.05))
@@ -297,11 +299,11 @@ def rock(k, x, y, h):
         v.co *= 1 + .12 * noise.noise(v.co * 5 + Vector((k, 0, 0)))
 scatter(110, .45, tree); scatter(20, .1, rock)
 for i in range(90):
-    t = i / 90 * 6.283 + random.uniform(-.03, .03); q = random.uniform(.88, .99); x, y = math.cos(t) * 12.2 * q, math.sin(t) * 13.2 * q
+    t = i / 90 * 6.283 + random.uniform(-.03, .03); q = random.uniform(.88, .99); x, y = math.cos(t) * RX * q, CY + math.sin(t) * RY * q
     if street(x, y)[0] > 1.7 and min(edge(x, y, L['p']) for L in LOTS) > .8 and not any(inside(x, y, L['p']) for L in LOTS) and lane_gap(x, y) > .9 and not (x > 8.4 and abs(y + 1.3) < 1.7): rock(i + 50, x, y, ground(x, y)[0]); bpy.context.object.scale = (1.6, 1.4, 1.7)
 k = 0
 while k < 130:      # broken stone on the bare rock
-    x, y = random.uniform(-11, 11), random.uniform(-12, 12); h, g = ground(x, y)
+    x, y = random.uniform(-11, 11), random.uniform(-12, 18); h, g = ground(x, y)
     if g == 3 and free(x, y, -.1): put(PEBBLE[k % 3], x, y, h, random.uniform(.5, 1.5)); k += 1
 scatter(135, -.05, lambda k, x, y, h: put(BUSH[k % 7 % 3], x, y, h, random.uniform(.7, 1.3))); scatter(2600, -.2, lambda k, x, y, h: put(TUFTS[k % 3], x, y, h if k % 5 < 3 or not LITE else -90, random.uniform(.7, 1.4)))
 def wreck(cx, cy, turn, R_, LEN, tilt, sink, whole=0, z=None):
@@ -330,10 +332,11 @@ def wreck(cx, cy, turn, R_, LEN, tilt, sink, whole=0, z=None):
     e = bpy.data.objects.new('wreck', None); S.collection.objects.link(e)
     for q, m in ((P, ALLOY), (T2, TIN), (B, BRASS), (G, RIFT)): join('w', q.v, q.f, (DIM if whole else SPENT) if m is RIFT else m, .012).parent = e
     e.location = (cx, cy, z); e.rotation_euler = (math.radians(tilt), 0, math.radians(turn))
-wreck(7.9, -7.2, -160, 2.0, 5.4, -4, .5); wreck(6.4, 10.2, 158, 2.0, 6.0, -9, 0, .14, ground(5.4, 8.6)[0] - .1)
+wreck(7.9, -7.2, -160, 2.0, 5.4, -4, .5); wreck(7.6, 11.0, 152, 2.0, 6.0, -9, 0, .14, ground(5.9, 9.2)[0] - .1)
+PORTAL = (-7.2, 12.6, ground(-7.2, 12.6)[0] + .25)      # the ring stands on its own shelf left of the Keep
 def gate(y, R_=1.95):
     """a broken ring of the ancients over the street"""
-    p = min(WAY, key=lambda w: abs(w[1] - y)); q, g = Stones(), Stones()
+    p = PORTAL; q, g = Stones(), Stones()
     for i in range(24):
         a = -.55 + i / 23 * (math.pi + 1.1); off = .0; lift = 0
         c = (p[0] + math.cos(a) * (R_ + off), p[1], p[2] + 1.75 + math.sin(a) * (R_ + off) + lift); b = len(q.v)
@@ -343,7 +346,7 @@ def gate(y, R_=1.95):
     join('gate', q.v, q.f, ALLOY, .04); join('gate', g.v, g.f, RIFT)
 def rift_film(y, R_=1.72):
     m = bpy.data.materials.new('film'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); out = n.new('ShaderNodeOutputMaterial'); em = n.new('ShaderNodeEmission'); at = n.new('ShaderNodeVertexColor'); at.layer_name = 'c'; l.new(at.outputs[0], em.inputs[0]); em.inputs[1].default_value = 1.6; l.new(em.outputs[0], out.inputs[0])
-    p = min(WAY, key=lambda w: abs(w[1] - y)); nr, na = (34, 96) if LITE else (60, 180); v = [(math.cos(i / na * 6.283) * R_ * j / nr, 0, math.sin(i / na * 6.283) * R_ * j / nr) for j in range(nr + 1) for i in range(na)]; o = join('film', v, [(j * na + i, j * na + (i + 1) % na, (j + 1) * na + (i + 1) % na, (j + 1) * na + i) for j in range(nr) for i in range(na)], m); at_ = o.data.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
+    p = PORTAL; nr, na = (34, 96) if LITE else (60, 180); v = [(math.cos(i / na * 6.283) * R_ * j / nr, 0, math.sin(i / na * 6.283) * R_ * j / nr) for j in range(nr + 1) for i in range(na)]; o = join('film', v, [(j * na + i, j * na + (i + 1) % na, (j + 1) * na + (i + 1) % na, (j + 1) * na + i) for j in range(nr) for i in range(na)], m); at_ = o.data.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
     for k in range(len(v)):
         q = (k // na) / nr; an = (k % na) / na * 6.283 + 5.5 * (1 - q) ** 1.4; arm = max(0, noise.fractal(Vector((math.cos(an) * 1.5 * (q + .25), math.sin(an) * 1.5 * (q + .25), q * 1.6)), 1, 2, 7) * .9 + .32 + .22 * math.cos(2 * an)); fade = 1 - max(0, (q - .86) / .14) ** 2; g = (arm ** 2 * (.25 + .75 * q) + .25 * q ** 6) * .62 * fade; st_ = 1.2 if random.random() > .9975 and .1 < q < .85 else 0
         at_.data[k].color = (.006 + .035 * arm + .03 * g + st_, .010 + .20 * g + .012 * arm + st_, .035 + .30 * g + .07 * arm + st_, 1)
@@ -360,7 +363,7 @@ def power(P_):      # the channel: plates in the ground with the light in them
 def reactor(x, y):
     z = ground(x, y)[0]; o = [tube(0, 0, -.4, .35, .85, STONE), tube(0, 0, .35, .5, .7, BRASS), tube(0, 0, .5, 2.6, .34, DIM), tube(0, 0, 2.6, 2.8, .62, BRASS), tube(0, 0, 2.8, 3.1, .42, ALLOY)] + [tube(math.cos(i * 1.047) * .55, math.sin(i * 1.047) * .55, .4, 2.7, .07, ALLOY) for i in range(6)] + [q for k in range(3) for q in ring((0, 0, .95 + k * .6), .56, .05, BRASS)]
     d = bpy.data.lights.new('r', 'POINT'); d.energy = 160; d.color = (.12, .75, 1); d.shadow_soft_size = .4; q = bpy.data.objects.new('r', d); q.location = (-.9, -1.1, 1.4); S.collection.objects.link(q); hold(o + [q], x, y, z, 0)
-reactor(3.75, 7.75); power([(3.2, 7.5), (1.9, 7.2), (FEED[0], FEED[1])])
+reactor(3.75, 7.75); power([(3.2, 7.5), (1.9, 7.2), (FEED[0], FEED[1])]); power([(.2, 9.0), (-1.6, 9.6), (-3.2, 10.6), (-5.6, 11.0), (-7.0, 12.2)])
 for L in LOTS:
     d0 = min(WAY, key=lambda w: math.dist(w[:2], L['c'])); q = 3.0 / math.dist(L['c'], d0[:2]); hold([block((0, 0, .1), (.6, .6, .3), STONE), block((0, 0, .6), (.32, .32, .8), ALLOY), block((0, -.17, .62), (.07, .03, .6), RIFT, 0), block((.17, 0, .62), (.03, .07, .6), RIFT, 0), block((0, 0, 1.05), (.42, .42, .12), BRASS), tube(0, 0, 1.1, 1.3, .1, DIM)], L['c'][0] + (d0[0] - L['c'][0]) * q, L['c'][1] + (d0[1] - L['c'][1]) * q, L['z'], 0)
 e_ = min(WAY, key=lambda w: abs(w[1] - END))
@@ -483,7 +486,14 @@ def market():
     o = footing(4.2, 3) + [block((-.4, .9, .9), (3.4, 1.7, 1.8), STONE)]; r = gable(3.4, 1.7, 1.8, 1.1, SLATE); r.location = (-.4, .9, 0); o.append(r)
     for i in range(12): o.append(block((-2.0 + i * .36, -.75, 1.45 - 0), (.36, 1.9, .08), RED if i % 2 else CREAM)); o[-1].rotation_euler = (.0, 0, 0)
     return o + [block((x, -1.6, .7), (.12, .12, 1.4), WOOD) for x in (-2, -.6, .8, 2)] + [block((x, -.9, .3), (1.1, .7, .6), WOOD) for x in (-1.3, .1, 1.5)]
-MAKE = dict(forge=forge, hall=hall, market=market)
+def keep():      # a stand-in until its model exists: a tall hall between towers, a ship's spire on top
+    o = footing(7.0, 4.6) + [block((0, .4, 2.2), (4.4, 3.4, 4.4), STONE), gable(4.4, 3.4, 4.4, 2.2, SLATE), tube(0, .6, 0, 9.2, 1.0, STONE)]; bpy.ops.mesh.primitive_cone_add(radius1=1.25, radius2=0, depth=3.6, vertices=12, location=(0, .6, 11.0)); o.append(bpy.context.object); o[-1].data.materials.append(ALLOY)
+    for sx in (-1, 1):
+        for y, h in ((-1.5, 5.4), (2.1, 6.6)):
+            o.append(tube(sx * 2.9, y, 0, h, .75, STONE)); bpy.ops.mesh.primitive_cone_add(radius1=.95, radius2=0, depth=2.4, vertices=12, location=(sx * 2.9, y, h + 1.2)); o.append(bpy.context.object); o[-1].data.materials.append(ALLOY)
+    for q in o[1:]: q.scale = [k * f for k, f in zip(q.scale, (1, 1, .82))]; q.location.z *= .82
+    return o + [block((0, -1.4, 1.1), (1.3, .3, 2.2), WOOD), block((0, -1.35, 3.3), (.9, .2, 1.3), WARM)] + [block((0, -1.9 - i * .3, .5 - i * .16), (2.0, .34, .2), STONE) for i in range(4)]
+MAKE = dict(forge=forge, hall=hall, market=market, keep=keep)
 # a model from Tripo: how wide it stands on a lot, the turn that brings its door to -y, and how deep its footing sinks into the yard
 FIT = dict(forge=(5.9, -90, .3), hall=(7.0, -90, .3), market=(7.2, -90, .15))
 SIZE = {}
@@ -513,6 +523,7 @@ def patch(rx, ry, m):      # trodden ground around the walls, with a torn edge
     v = [(0, 0, .105)] + [(math.cos(i / 40 * 6.283) * rx * random.uniform(.88, 1.1), math.sin(i / 40 * 6.283) * ry * random.uniform(.88, 1.1), .09) for i in range(40)]; return join('patch', v, [(0, i + 1, (i + 1) % 40 + 1) for i in range(40)], m)
 def lamp(x, y, z, power, r=.15): d = bpy.data.lights.new('l', 'POINT'); d.energy = power; d.color = (1, .45, .13); d.shadow_soft_size = r; o = bpy.data.objects.new('l', d); o.location = (x, y, z); S.collection.objects.link(o); return o
 def yard(name):
+    if name == 'keep': return [lamp(0, -3.4, 1.6, 220)] + [group(standard(3.0), sx * 2.6, -3.0, 0 if sx > 0 else 180) for sx in (-1, 1)]
     if name == 'forge': return [patch(3.1, 2.75, SOOT), lamp(0, -2.9, .9, 260), group(cart(plates=True), -2.2, -2.75, 60), group(rack(5), 2.9, -2.8, 12)] + [lump(-3.0 + random.gauss(0, .16), -1.7 + random.gauss(0, .2), random.uniform(.08, .2), COAL) for _ in range(22)]      # plates of the wreck come in, blades go out
     if name == 'hall':
         return [lamp(0, -4.2, 1.3, 90), group(rack(4), -2.5, -2.3, -20), *crest(-3.35, 3.35), *[q for sx in (-1, 1) for q in [group(standard(), sx * 1.75, -3.5, 0 if sx > 0 else 180)]], group(dummy(), 2.5, -2.2, 10), group(dummy(), 2.7, -.6, -15), barrel(-2.8, -1.0)]      # heroes train here before a raid
@@ -530,7 +541,7 @@ for L, name in zip(LOTS, ORDER):
         if not p.parent: p.parent = e
     # the door looks at the street, but stays turned to the viewer
     deep = .45 if name != 'forge' or L['c'][0] > 0 else .15      # room for its steps inside the wall
-    e.location = (L['c'][0] + deep * .6, L['c'][1] + deep, L['z']); e.rotation_euler = (0, 0, math.radians(L['turn'] + (22 if L['c'][0] < 0 else -22))); bpy.context.view_layer.update()
+    e.location = (L['c'][0] + deep * .6, L['c'][1] + deep, L['z']); e.rotation_euler = (0, 0, math.radians(L['turn'] + (0 if name == 'keep' else 22 if L['c'][0] < 0 else -22))); bpy.context.view_layer.update()
     taken = []; box = SIZE.get(name, (5.9, 4.6)); M = e.matrix_world.inverted(); spot = [(L['p'][0][0] + i * .25, min(q[1] for q in L['p']) + j * .25) for i in range(-4, 44) for j in range(34)]
     for g in [q for q in e.children if q.type == 'EMPTY' and q.name[0] == 'g' and q.name[:2] in ('g', 'g.')]:      # a rack or a cart stands on the nearest free ground of this yard
         want = e.matrix_world @ g.location; ok = []
@@ -549,8 +560,8 @@ for L, name in zip(LOTS, ORDER):
 # one sun, cool sky
 su = bpy.data.lights.new('sun', 'SUN'); su.energy = 6.6; su.color = (1, .70, .42); su.angle = .02; so = bpy.data.objects.new('sun', su); so.rotation_euler = (math.radians(52), 0, math.radians(-128)); so.rotation_euler = Vector((.80, .34, -.60)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(so)
 W = bpy.data.worlds.new('w'); W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.33, .30, .74, 1); W.node_tree.nodes['Background'].inputs[1].default_value = .75; S.world = W
-cam = bpy.data.cameras.new('c'); cam.lens = 86; co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
-a = math.radians(41); D = 62; aim = Vector((1.5, 1.3, 3.3)); co.location = aim + Vector((0, -math.cos(a), math.sin(a))) * D; co.rotation_euler = (aim - co.location).to_track_quat('-Z', 'Y').to_euler()
+cam = bpy.data.cameras.new('c'); cam.lens = float(os.environ.get('LENS', 86)); co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
+a = math.radians(41); D = 62; aim = Vector([float(q) for q in os.environ.get('AIM', '1.0,3.2,4.6').split(',')]); co.location = aim + Vector((0, -math.cos(a), math.sin(a))) * D; co.rotation_euler = (aim - co.location).to_track_quat('-Z', 'Y').to_euler()
 S.view_layers[0].use_pass_z = False; S.render.film_transparent = True; S.render.engine = 'CYCLES'; S.cycles.samples = int(os.environ.get('SPP', 24)); S.cycles.use_denoising = True; S.cycles.device = 'CPU'; S.render.threads_mode = 'AUTO'
 S.render.resolution_x, S.render.resolution_y = int(os.environ.get('PX', 760)), int(os.environ.get('PY', os.environ.get('PX', 760))); S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.render.filepath = OUT
 if os.environ.get('BAKE'):      # the same scene for a browser: see bake.py
