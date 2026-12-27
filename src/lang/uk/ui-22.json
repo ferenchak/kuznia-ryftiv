@@ -190,5 +190,9 @@
  "The app starts a new base. To go on with this one, take its code first.": "Застосунок почне нову базу. Щоб продовжити цю, спершу візьміть її код.",
  "Show the code of this base": "Показати код цієї бази",
  "The power of a base’s five strongest numbered heroes. A new base can show only so much, and more with each day it is played.": "Сила п'яти найсильніших номерних героїв бази. Нова база може показати небагато, і з кожним днем гри більше.",
- "Write down the code of your base in case the phone is lost.": "Запишіть код бази на випадок, якщо загубите телефон."
+ "Write down the code of your base in case the phone is lost.": "Запишіть код бази на випадок, якщо загубите телефон.",
+ "Open the chest": "Відкрити скриню",
+ "Day 7 holds a Gear chest and two key shards.": "На 7 день чекають скриня спорядження і два уламки ключа.",
+ "Day 7 holds a Gear chest and two key shards. One missed day in seven is forgiven.": "На 7 день чекають скриня спорядження і два уламки ключа. Один пропущений день із семи пробачається.",
+ "a Resource chest": "скриня ресурсів"
 }

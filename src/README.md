@@ -442,3 +442,15 @@ The plan is the overseer's: ten blocks, each ends with a release. Already covere
 - 93: `mirror.mjs` marks a hero's copy on devnet as a mirror and says when it does not match the record. 95: the way of a new player and the week in numbers are two tables on the PostHog dashboard. 96: words from players come to the server's own file; the weekly note has five lines (docs).
 - 98: the list for a lawyer is a Claude Doc of the owner's. 99: `node tests/walk/days.mjs --days 10 --runs 3` lives ten days on a local test server with the clock moved on: it plays, presses the lit button of every page as somebody who does not read would, and each day has to find its save again. It fights with a helping hand, so it proves that nothing breaks, not that the balance is right (that is `sim.mjs`). First full pass 2026-12-27: Keep 6, floor 6 of the open way, 37 runs, no error. It showed that a full key was forgotten after a run, so the Town's strip now names the Hero chest first (`chestCalls`).
 - Pictures under `/art/` come from links that expire after a week; a new server therefore copies the finished ones from the public game (`copyArt` in `server.mjs`).
+
+## The next 50 (from 2026-12-27)
+
+The list is `/mnt/project-files/riftforge/plan100/next50.md`. Same limits as the 100 rounds.
+
+- v106.1: the feedback line lay on the captions of the three maps. It had passed the walk because a one-time sheet covered those pictures, so the walk now fails on a sheet nobody asked for, on words over words and on news outside the Town. A sheet closed at the start of a step is named in its line.
+- v107, group A, detail:
+  - 1: every yard of the clan holds a keep (`keepOf` in `places84.ts`, pictures from `v45`): a watchtower without influence, then three keeps by place among the nine.
+  - 2: the two strongest islands of the guild and the district are larger and brighter, the weak ones dark (`isle`; a cut of the same painting over itself, no new file).
+  - 4, 5: every picture on fourteen screens was measured at three pixels to one: none is stretched. 6: the hero chest stands on its altar with all four feet. 9, 10: hero grounds and empty screens looked at, left as they are.
+  - 3, 7, 8: people, lamps and lights already move in the Town, the piece already cools on the anvil, and the Market's airship is hidden behind its buttons on a phone. Nothing added.
+- 29, the first week: day 2 brings a Gear chest, day 3 a Resource chest, day 7 a Gear chest and two shards. The first Gear chest always holds a Rare or better weapon for the leader (`gear107`).

@@ -21,7 +21,7 @@ export interface EItem { id: string; name: string; slot: string; rarity: number;
 import type { Extra } from './notices';
 import { forgeStep } from './recipes100';
 export type EState = EconState & {
-  gold: number; dust?: number; heroes: EHero[]; items: EItem[]; mats: Record<string, number>; bkeys?: number; xp?: number; chests: number;
+  gold: number; dust?: number; heroes: EHero[]; items: EItem[]; mats: Record<string, number>; bkeys?: number; xp?: number; chests: number; gearCh?: number;
   flags: Record<string, boolean | number | string>; wallet: string | null; bld?: Record<string, number>; charges?: { n: number; at: number };
   trades?: { at: number; text: string; sig?: string }[];
 };
@@ -54,7 +54,7 @@ export const fmtClock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1
 /** "24 min", "1 h 5 min", "40 s". */
 export const fmtLeft = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)}\u00a0h${s % 3600 >= 60 ? ` ${Math.floor(s % 3600 / 60)}\u00a0min` : ''}` : s >= 60 ? `${Math.ceil(s / 60)}\u00a0min` : `${s}\u00a0s`; };
 
-export interface Reward { gold?: number; dust?: number; energy?: number; glass?: number; /** key shards */ key?: number; ore?: number }
+export interface Reward { gold?: number; dust?: number; energy?: number; glass?: number; /** key shards */ key?: number; ore?: number; /** v107: whole chests, opened in the Temple */ gchest?: number; rchest?: number }
 /** One row of cost or reward chips. `have` marks a cost the player cannot pay yet. */
 export function chips(r: Reward, have?: Partial<Record<keyof Reward, number>>) {
   const one = (k: keyof Reward, ic: string, label: string) => {

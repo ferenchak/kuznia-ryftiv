@@ -190,5 +190,9 @@
  "The app starts a new base. To go on with this one, take its code first.": "L’app inizia una nuova base. Per continuare con questa, prendi prima il suo codice.",
  "Show the code of this base": "Mostra il codice di questa base",
  "The power of a base’s five strongest numbered heroes. A new base can show only so much, and more with each day it is played.": "La potenza dei cinque eroi numerati più forti di una base. Una base nuova può mostrarne solo una parte, di più ogni giorno di gioco.",
- "Write down the code of your base in case the phone is lost.": "Annota il codice della base, nel caso perdessi il telefono."
+ "Write down the code of your base in case the phone is lost.": "Annota il codice della base, nel caso perdessi il telefono.",
+ "Open the chest": "Apri il forziere",
+ "Day 7 holds a Gear chest and two key shards.": "Il giorno 7 porta un forziere d'armi e due schegge di chiave.",
+ "Day 7 holds a Gear chest and two key shards. One missed day in seven is forgiven.": "Il giorno 7 porta un forziere d'armi e due schegge di chiave. Un giorno saltato su sette è perdonato.",
+ "a Resource chest": "un forziere di scorte"
 }
