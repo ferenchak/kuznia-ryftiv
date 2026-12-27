@@ -345,5 +345,20 @@
    0,
    1.05
   ]
+ },
+ "zoryana-hammer": {
+  "tip": [0, 0, 0.85]
+ },
+ "fedir-staff": {
+  "tip": [0, 0, 1.1]
+ },
+ "iryna-mace": {
+  "tip": [0, 0, 0.66]
+ },
+ "mykyta-pick": {
+  "tip": [0, 0, 0.72]
+ },
+ "oles-pistol": {
+  "tip": [0, 0.18, 0.85]
  }
 }
