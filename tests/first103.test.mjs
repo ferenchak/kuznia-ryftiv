@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // v103: the first screen's language, and the card for a player who comes back after a break.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,4 +36,9 @@ test('coming back shows one card with what waits, once', () => {
   assert.ok(Date.now() - S.flags.seenAt < 1000 && saves > 0);
   doc.dispatchEvent(new Event('visibilitychange')); assert.equal(cards.length, 1, 'a short look away is no break');
   S.flags.seenAt = Date.now() - 30 * H; got = []; doc.dispatchEvent(new Event('visibilitychange')); assert.equal(cards.length, 1, 'nothing waits, nothing is said');
+});
+
+test('the second, third and seventh day of the gift road hold a chest', () => {
+  const g = readFileSync(new URL('../src/gifts.ts', import.meta.url), 'utf8'), road = g.match(/DAILY: Reward\[\] = \[([\s\S]*?)\n\];/)[1].match(/\{[^}]*\}/g);
+  assert.equal(road.length, 7); assert.match(road[1], /gchest: 1/); assert.match(road[2], /rchest: 1/); assert.match(road[6], /gchest: 1/); assert.match(road[6], /key: 2/);
 });

@@ -54,3 +54,20 @@ html body .pw-top h1 { margin: 0; line-height: 1.05; font: 700 26px/1.05 var(--d
 .pw-life { display: block; width: 132px; height: 10px; margin: 6px auto 2px; border-radius: 5px; overflow: hidden; background: #0b0d14; box-shadow: 0 0 0 1px #ffffff2e; } .pw-life u { display: block; height: 100%; border-radius: 5px; background: linear-gradient(#ff7a94, #e23a5f); }
 @media (max-aspect-ratio: 1/1) { .p-clan .pw-mid > img { max-height: 27cqh; } .p-clan .pw-mid p { max-width: 100%; } }
 @media (max-height: 700px) and (max-aspect-ratio: 1/1) { .p-clan .pw-mid p { width: min-content; min-width: 104px; padding: 4px 8px; } .pw-life { width: 88px; height: 8px; margin-top: 4px; } }
+
+/* v107: a keep in every yard of the clan. It stands behind its owner's face, so the face moves down to the gate. */
+.pw-stage { --map: min(100cqw, (100cqh - var(--foot, 70px)) * .69); }
+.p-clan .pw-spot { margin-top: calc(var(--map) * .058); }
+.pw-keep { position: absolute; z-index: 0; left: 50%; bottom: calc(100% - 20px); width: calc(var(--map) * var(--w) * var(--d)); translate: -50% 0; filter: brightness(.86) saturate(.92) drop-shadow(0 5px 4px #000a); pointer-events: none; }
+.pw-keep.tower { --w: .135; } .pw-keep.keep1 { --w: .185; } .pw-keep.keep2 { --w: .2; } .pw-keep.keep3 { --w: .19; } .pw-spot.lost .pw-keep { filter: brightness(.55) saturate(.5) drop-shadow(0 5px 4px #000a); }
+@media (max-aspect-ratio: 1/1) { .p-clan .pw-map { top: 14px; } }
+@media (min-width: 900px) and (min-height: 501px) and (min-aspect-ratio: 5/4) { .pw-stage { --map: min(60cqw, 106cqh); } .pw-keep { width: calc(var(--map) * var(--w) * var(--wd)); bottom: calc(100% - 34px); } .p-clan .pw-spot { margin-top: 12px; } .p-clan .pw-mid.pw-mid { top: 45%; } }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .pw-keep { display: none; } .p-clan .pw-spot { margin-top: 0; } }
+@media (max-height: 700px) and (max-aspect-ratio: 1/1) { .p-clan .pw-spot { margin-top: 6px; } .p-clan .pw-mid.pw-mid { top: 47%; } }
+/* v107: an island of the guild or the district once more, over itself: larger for the two strongest, darker for the weak */
+.pw-isle { --cx: var(--x); --cy: calc(var(--y) - 5); --w: 25; --h: 19; --src: url(/img/v84/guild.webp); position: absolute; left: calc((var(--cx) - var(--w) / 2) * 1%); top: calc((var(--cy) - var(--h) / 2) * 1%); width: calc(var(--w) * 1%); height: calc(var(--h) * 1%); background: var(--src) calc((var(--cx) - var(--w) / 2) / (100 - var(--w)) * 100%) calc((var(--cy) - var(--h) / 2) / (100 - var(--h)) * 100%) / calc(10000% / var(--w)) calc(10000% / var(--h)); mask-image: radial-gradient(closest-side, #000 62%, #0000); transform-origin: 50% 70%; pointer-events: none; }
+.p-centre .pw-isle { --w: 19; --h: 13.2; --cy: calc(var(--y) - 1.5); --src: url(/img/v84/district.webp); }
+.pw-isle.big { transform: scale(1.2); filter: brightness(1.12); } .pw-isle.low { filter: brightness(.42) saturate(.7); }
+@media (min-width: 900px) and (min-height: 501px) and (min-aspect-ratio: 5/4) { .pw-isle { --cx: var(--wx); --cy: calc(var(--wy) - 5); --w: 17; --h: 28; --src: url(/img/v84/guild-w.webp); } .p-centre .pw-isle { --w: 11; --h: 20; --cy: calc(var(--wy) - 2); --src: url(/img/v84/district-w.webp); } }
+@media (max-resolution: 1.4dppx) and (max-width: 899px) { .pw-isle { --src: url(/img/v84/guild-s.webp); } .p-centre .pw-isle { --src: url(/img/v84/district-s.webp); } }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .pw-isle { display: none; } }

@@ -12,8 +12,9 @@ import { ELEMENTS, type El } from './data';
 import { sfx } from './sound';
 import { track } from './analytics';
 
+/** v107: the second and the third day bring a chest to open, so that a player with three runs a day has something to come back for. */
 export const DAILY: Reward[] = [
-  { gold: 80, energy: 5 }, { dust: 40 }, { glass: 10, energy: 5 }, { gold: 200 }, { ore: 1, dust: 40 }, { glass: 20, energy: 10 }, { key: 2, glass: 30 },
+  { gold: 80, energy: 5 }, { gchest: 1 }, { rchest: 1, energy: 5 }, { glass: 10, gold: 200 }, { ore: 2, dust: 40 }, { glass: 20, energy: 10 }, { key: 2, gchest: 1, glass: 30 },
 ];
 export const FREE_MS = 4 * 3600_000;
 const freeGift = (n: number): Reward => { const l = cx().level(); return [{ gold: 40 + 10 * l }, { energy: 5 }, { dust: 15 + 2 * l }, { glass: 3 }][n % 4]; };
@@ -27,6 +28,8 @@ export function grant(r: Reward, why: string) {
   if (r.energy) addEnergy(r.energy);
   if (r.glass) grantGlass(r.glass, why);
   if (r.key) giveShards(r.key);
+  if (r.gchest) { S.chests += r.gchest; S.gearCh = (S.gearCh ?? 0) + r.gchest; }
+  if (r.rchest) S.chests += r.rchest;
   if (r.ore) for (let i = 0; i < r.ore; i++) cx().addMat((Object.keys(ELEMENTS) as El[])[Math.floor(Math.random() * 8)], 1);
 }
 const add = (a: Reward, b: Reward) => { const o: Reward = { ...a }; for (const k of Object.keys(b) as (keyof Reward)[]) o[k] = (o[k] ?? 0) + (b[k] ?? 0); return o; };
@@ -50,23 +53,25 @@ export function gifts(): Gift[] {
 export const giftsReady = () => gifts().filter(x => x.ready).length;
 /** Energy waiting in ready gifts (the energy sheet offers it first). */
 export const giftEnergyReady = () => gifts().filter(x => x.ready && x.id !== 'tasks').reduce((a, x) => a + (x.r.energy ?? 0), 0);
-const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} dust`, r.energy && `+${r.energy} energy`, r.glass && `+${r.glass} Minisol`, r.key && `+${r.key} ${r.key === 1 ? 'key shard' : 'key shards'}`, r.ore && `+${r.ore} Rare ore`].filter(Boolean).join(', ');
+const say = (r: Reward) => [r.gold && `+${r.gold} gold`, r.dust && `+${r.dust} dust`, r.energy && `+${r.energy} energy`, r.glass && `+${r.glass} Minisol`, r.key && `+${r.key} ${r.key === 1 ? 'key shard' : 'key shards'}`, r.ore && `+${r.ore} Rare ore`, r.gchest && 'a Gear chest', r.rchest && 'a Resource chest'].filter(Boolean).join(', ');
 
 // ---------- the gift sheet (v35) ----------
 // Three things from top to bottom: the purse (what you hold; every reward visibly lands in it), the week's road of seven
 // boxes with today's one large, and what else waits, each with a line that says where it comes from. A box opens where it
 // was tapped and its contents fly to the purse. Nothing here needs to be read twice: one box, one button, one place.
+const chestIcon = (k: 'gear' | 'res', s: number) => `<img class="res-ic" src="/img/v44/chest-${k}-s.webp?v=1" width="${s}" height="${s}" alt="" draggable="false">`;
 const DAY_IC: Record<keyof Reward, (s: number) => string> = {
   gold: () => '<i class="coin"></i>', dust: () => '<i class="dust"></i>', energy: s => boltIcon(s), glass: s => glassIcon(s),
-  key: s => `<img class="res-ic" src="${SHARD_PIC}" width="${s}" height="${s}" alt="" draggable="false">`, ore: s => resIcon('ore', s) };
-const NAME: Record<keyof Reward, string> = { gold: 'gold', dust: 'Rift Dust', energy: 'energy', glass: 'Minisol', key: 'Key shard', ore: 'Rare ore' };
+  key: s => `<img class="res-ic" src="${SHARD_PIC}" width="${s}" height="${s}" alt="" draggable="false">`, ore: s => resIcon('ore', s), gchest: s => chestIcon('gear', s), rchest: s => chestIcon('res', s) };
+const NAME: Record<keyof Reward, string> = { gold: 'gold', dust: 'Rift Dust', energy: 'energy', glass: 'Minisol', key: 'Key shard', ore: 'Rare ore', gchest: 'Gear chest', rchest: 'Resource chest' };
 const KEYS = ['gold', 'dust', 'energy', 'glass', 'key', 'ore'] as (keyof Reward)[];
 const had = (k: keyof Reward) => { const S = cx().S(); return k === 'gold' ? S.gold : k === 'dust' ? S.dust ?? 0 : k === 'energy' ? energy() : k === 'glass' ? S.glass ?? 0 : k === 'key' ? shards() : Object.values(S.mats).reduce((a, b) => a + b, 0); };
+const ALL = [...KEYS, 'gchest', 'rchest'] as (keyof Reward)[];
 const count = (k: keyof Reward, n: number) => k === 'gold' && n < 1e5 ? Math.floor(n).toLocaleString('en') : fmtN(n);
-const inside = (r: Reward) => `<span class="gd-in">${KEYS.filter(k => r[k]).map(k => `<span data-k="${k}">${DAY_IC[k](20)}<b>${fmtN(r[k]!)}</b><small>${NAME[k]}${(k === 'key') && r[k]! > 1 ? 's' : ''}</small></span>`).join('')}</span>`;
+const inside = (r: Reward) => `<span class="gd-in">${ALL.filter(k => r[k]).map(k => `<span data-k="${k}">${DAY_IC[k](k === 'gchest' || k === 'rchest' ? 30 : 20)}${k === 'gchest' || k === 'rchest' ? '' : `<b>${fmtN(r[k]!)}</b>`}<small>${NAME[k]}${(k === 'key') && r[k]! > 1 ? 's' : ''}</small></span>`).join('')}</span>`;
 const box = (big = false, open = false) => `<i class="gd-box${big ? ' big' : ''}${open ? ' done' : ''}" aria-hidden="true"></i>`;
 /** The best thing in a day's gift, as its picture on the week's road. */
-const BEST = ['key', 'ore', 'glass', 'dust', 'gold', 'energy'] as (keyof Reward)[];
+const BEST = ['gchest', 'rchest', 'key', 'ore', 'glass', 'dust', 'gold', 'energy'] as (keyof Reward)[];
 const pip = (r: Reward) => { const k = BEST.find(x => r[x])!; return `<i class="gd-pip" data-k="${k}" aria-hidden="true">${DAY_IC[k](24)}</i>`; };
 const TICK = '<svg class="gd-tick" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#2f8f63"/><path d="M6.5 12.5l3.6 3.6L17.5 8.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const why = (x: Gift) => x.id === 'free' ? (x.ready ? 'Comes every 4 hours' : 'On the way') : x.id === 'tasks' ? (x.ready ? 'All three done' : `Next: ${cx().nextTask().replace(/^./, c => c.toLowerCase())}`) : x.id.startsWith('lv:') ? 'For your base level' : 'For the guardian you beat';
@@ -76,7 +81,7 @@ export function giftSheet() {
   const body = () => {
     const list = gifts(), d = cx().rollDay(), others = list.filter(x => x.id !== 'daily'), ready = list.filter(x => x.ready), over = d.streak === 7 && d.gift, day = over ? 0 : d.streak /* a finished week shows the new road */, next = d.gift ? day + 1 : day, at = look || next;
     const road = DAILY.map((r, i) => { const n = i + 1, got = n < day || (n === day && d.gift), now = n === next && !got;
-      return `<li class="${got ? 'got' : ''}${n === day && !d.gift ? ' now' : now ? ' soon' : ''}${n === at ? ' at' : ''}"><button data-day="${n}" aria-pressed="${n === at}" aria-label="Day ${n}: ${say(r)}${got ? ', taken' : ''}">${n === 7 ? box(true, got) : pip(r)}${got ? TICK : ''}<small>${n === day && !d.gift ? 'Today' : n === next && d.gift ? 'Next' : `Day ${n}`}</small></button></li>`; }).join('');
+      return `<li class="${got ? 'got' : ''}${n === day && !d.gift ? ' now' : now ? ' soon' : ''}${n === at ? ' at' : ''}"><button data-day="${n}" aria-pressed="${n === at}" aria-label="Day ${n}: ${say(r)}${got ? ', taken' : ''}">${n === 7 ? box(true, got) : pip(r)}${got ? TICK : ''}<small>${n === day && !d.gift ? 'Today' : n === next && d.gift ? 'Next' : n}</small></button></li>`; }).join('');
     const title = at === day && !d.gift ? `Today's gift` : at < day || (at === day && d.gift) ? `Day ${at}, taken` : at === day + 1 ? 'Tomorrow' : `In ${at - day} days`;
     const row = (x: Gift) => { const t = cx().tasksDone();
       return `<li class="gd-row${x.ready ? ' ready' : ''}" data-id="${x.id}">${box(x.id.startsWith('fc:') || x.id.startsWith('lv:'))}<span class="gd-t"><b>${x.title}</b><small>${why(x)}</small>${inside(x.r)}</span>
@@ -86,9 +91,9 @@ export function giftSheet() {
       <section class="gd-week" style="--at:${(next - 1) / 6}">
         <div class="gd-day${!d.gift && at === day ? ' now' : ''}"><span class="gd-stand">${box(at === 7, at < day || (at === day && d.gift))}</span><span class="gd-t"><b>${title}</b>${inside(DAILY[at - 1])}</span>${!d.gift && at === day ? `<button class="btn ${ready.length > 2 ? '' : 'primary'}" data-gift="daily" aria-label="Open today's gift">Open</button>` : ''}</div>
         <ol class="gd-road" aria-label="A gift for every day in a row">${road}</ol>
-        <p class="gd-rule">${d.kept ? 'Yesterday is forgiven, and the road goes on. One missed day in seven never counts.' : day === 1 && !d.gift ? 'Day 7 holds two key shards and 30 Minisol.' : over ? 'The week is done. A new road starts tomorrow.' : 'Day 7 holds two key shards and 30 Minisol. One missed day in seven is forgiven.'}</p></section>
+        <p class="gd-rule">${d.kept ? 'Yesterday is forgiven, and the road goes on. One missed day in seven never counts.' : day === 1 && !d.gift ? 'Day 7 holds a Gear chest and two key shards.' : over ? 'The week is done. A new road starts tomorrow.' : 'Day 7 holds a Gear chest and two key shards. One missed day in seven is forgiven.'}</p></section>
       ${others.length ? `<ul class="gd-list" aria-label="Other gifts">${others.map(row).join('')}</ul>` : ''}
-      ${ready.length > 1 ? `<div class="gd-foot"><button class="btn ${!d.gift && at === day && ready.length < 3 ? '' : 'primary'} big" data-all>Open all ${ready.length}</button></div>` : !ready.length ? `<p class="gd-rule gd-none">All taken for now.</p>` : ''}</div>`;
+      ${ready.length > 1 ? `<div class="gd-foot"><button class="btn ${!d.gift && at === day && ready.length < 3 ? '' : 'primary'} big" data-all>Open all ${ready.length}</button></div>` : !ready.length ? cx().S().chests > 0 ? `<div class="gd-foot"><button class="btn primary big" data-chest>Open the chest</button></div>` : `<p class="gd-rule gd-none">All taken for now.</p>` : ''}</div>`;
   };
   const { m } = sheet('gf-sheet', 'Gifts', body()), live = Object.assign(document.createElement('p'), { className: 'sr-live' }); live.setAttribute('role', 'status'); m.append(live);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let flying = 0;
@@ -100,6 +105,9 @@ export function giftSheet() {
     if (!at || still) { done(); return; }
     setTimeout(() => { at.classList.add('open'); sfx('lid'); }, delay);
     setTimeout(() => { if (!m.isConnected) { done(); return; } const a = at.getBoundingClientRect(), what = KEYS.filter(k => r[k]); let open = 0;
+      // a chest has no number in the purse: it rises out of its box and stays there for a moment
+      const kist = r.gchest ? 'gear' : r.rchest ? 'res' : ''; if (kist) { const e = document.createElement('span'); e.className = 'gd-fly'; e.innerHTML = chestIcon(kist, 84); document.body.append(e); open++; const x = a.x + a.width / 2 - 42, y = a.y + a.height * .35 - 42;
+        e.animate([{ transform: `translate(${x}px, ${y + 24}px) scale(.3)`, opacity: 0 }, { transform: `translate(${x}px, ${y - 34}px) scale(1.15)`, opacity: 1, offset: .35 }, { transform: `translate(${x}px, ${y - 26}px)`, opacity: 1, offset: .85 }, { transform: `translate(${x}px, ${y - 30}px)`, opacity: 0 }], { duration: 1000, easing: 'cubic-bezier(.1, .8, .4, 1)', fill: 'both' }).onfinish = () => { e.remove(); if (!--open) done(); }; }
       what.forEach((k, j) => { const dst = m.querySelector<HTMLElement>(`.gd-purse [data-p="${k}"]`)!, b = dst.getBoundingClientRect(), n = Math.min(5, Math.max(1, r[k]!)); let landed = 0; open += n;
         for (let i = 0; i < n; i++) { const e = document.createElement('span'); e.className = 'gd-fly'; e.innerHTML = DAY_IC[k](26); document.body.append(e); const x0 = a.x + a.width / 2 - 13, y0 = a.y + a.height * 0.45 - 13, ang = -Math.PI / 2 + ((j * 5 + i + 0.5) / (what.length * 5) - 0.5) * 2.4, x1 = Math.max(8, Math.min(innerWidth - 34, x0 + Math.cos(ang) * (46 + 16 * (i % 2)))), y1 = y0 + Math.sin(ang) * (46 + 16 * (i % 2)), x2 = b.x + 4, y2 = b.y + b.height / 2 - 13;
           e.animate([{ transform: `translate(${x0}px, ${y0}px) scale(.3)`, opacity: 0 }, { transform: `translate(${x1}px, ${y1}px) scale(1.15)`, opacity: 1, offset: 0.34, easing: 'cubic-bezier(.5, 0, .8, .4)' }, { transform: `translate(${x2}px, ${y2}px) scale(.7)`, opacity: 1 }], { duration: 720, delay: i * 45 + j * 40, easing: 'cubic-bezier(.1, .8, .4, 1)', fill: 'both' }).onfinish = () => { e.remove(); landed++; if (dst.isConnected) { const num = dst.querySelector('b')!; num.textContent = count(k, was[k] + Math.round(r[k]! * landed / n)); if (landed === n) { dst.classList.remove('zero'); was[k] += r[k]!; dst.animate([{ scale: 1 }, { scale: 1.22, filter: 'brightness(1.6)' }, { scale: 1 }], { duration: 260 }); sfx(k === 'gold' ? 'coin' : 'tick'); } } if (!--open) done(); }; } }); }, delay + 170);
@@ -110,12 +118,13 @@ export function giftSheet() {
     for (const x of list) x.claim(); cx().save(); track(list.length > 1 ? 'gifts_claim_all' : 'gift_opened', { gifts: list.length }); live.textContent = say(sum); if (still) sfx('good');
     m.querySelector('.gd-foot')?.classList.add('gone');
     await Promise.race([Promise.all(list.map((x, i) => show(x.id, x.r, i * 260))), new Promise(r => setTimeout(r, 2600 + list.length * 260))]); flying = 0; look = 0;
-    if (m.isConnected) draw(gifts().some(x => x.ready) ? '[data-gift], [data-all]' : '[data-close]'); cx().render();
+    if (m.isConnected) draw(gifts().some(x => x.ready) ? '[data-gift], [data-all]' : m.querySelector('[data-chest]') || cx().S().chests > 0 ? '[data-chest]' : '[data-close]'); cx().render();
   };
   const bindAll = () => {
     m.querySelectorAll<HTMLButtonElement>('[data-gift]').forEach(b => b.onclick = () => { const x = gifts().find(y => y.id === b.dataset.gift && y.ready); if (x) take([x]); });
     m.querySelectorAll<HTMLButtonElement>('[data-day]').forEach(b => b.onclick = () => { if (flying) return; const n = +b.dataset.day!, d = cx().rollDay(); if (n === d.streak && !d.gift && (look === 0 || look === n)) { const x = gifts().find(y => y.id === 'daily' && y.ready); if (x) { look = 0; take([x]); return; } } look = n; sfx('tap'); draw(`[data-day="${n}"]`); });
     m.querySelector<HTMLElement>('[data-all]')?.addEventListener('click', () => take(gifts().filter(y => y.ready)));
+    m.querySelector('[data-chest]')?.addEventListener('click', () => { cx().closeModal(m); cx().go('chests'); });
     m.querySelector('[data-tasks]')?.addEventListener('click', () => { cx().closeModal(m); cx().tasksSheet(); });
   };
   bindAll();

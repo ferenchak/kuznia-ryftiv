@@ -27,6 +27,7 @@ html body .panel.gf-sheet { width: min(480px, 100%); max-height: min(92dvh, 820p
 .gd-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -16px -16px; padding: 12px 16px calc(14px + var(--safe-b)); background: linear-gradient(#1a203000, #222b41 22%); } .gd-foot .btn { width: 100%; margin: 0; }
 .gd-fly { position: fixed; left: 0; top: 0; z-index: 120; width: 26px; height: 26px; pointer-events: none; color: #e6dcff; filter: drop-shadow(0 0 6px #ffd27aaa); } .gd-fly :is(.coin, .dust) { width: 26px; height: 26px; }
 .gd button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 10px; }
+.gd-in :is([data-k=gchest], [data-k=rchest]) small { display: inline !important; font-size: 16px; color: #ece4d4; }
 @media (max-width: 480px) { html body .panel.gf-sheet { scrollbar-width: none; } html body .modal:has(.gf-sheet) { padding: 8px 8px calc(8px + var(--safe-b)); place-items: end center; } .gd-in small { display: none; } .gd-day .gd-in small { display: inline; } }
 @media (max-height: 720px) { .gd { gap: 8px; } .gd-road button { min-height: 72px; } .gd-road .now .gd-box { width: 64px; height: 64px; } .gd-day { min-height: 58px; padding: 6px 12px; } .gd-row { min-height: 64px; padding: 4px 0; } }
 @media (prefers-reduced-motion: reduce) { .gd-box, .gd-road .now .gd-box:not(.open) { animation: none !important; } .gd-road::after { transition: none; } }

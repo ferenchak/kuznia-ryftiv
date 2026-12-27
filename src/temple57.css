@@ -9,7 +9,7 @@
 .t57-motes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .t57-chest { --x: .528; --y: .486; --cw: .47; position: absolute; padding: 0; border: 0; background: none; cursor: pointer; width: calc(var(--cw) * 128.8%); aspect-ratio: 1350 / 1140; left: calc((var(--x) - var(--cw) * .668) * 100%); top: calc((var(--y) - var(--cw) * var(--ar) * .903) * 100%); transition: left .55s cubic-bezier(.35,.9,.3,1), top .55s cubic-bezier(.35,.9,.3,1), width .55s cubic-bezier(.35,.9,.3,1); -webkit-tap-highlight-color: transparent; }
 .t57-chest img { display: block; width: 100%; height: 100%; pointer-events: none; filter: brightness(.8) saturate(.92); transition: filter .4s; }
-.t57-chest { --cw: .42; } .t57-chest.k-hero { --cw: .54; }
+.t57-chest { --cw: .42; } .t57-chest.k-hero { --cw: .5; }
 .t57-chest.at-left { --x: .178; --y: .74; --cw: .3; } .t57-chest.at-right { --x: .832; --y: .74; --cw: .3; } .t57-chest.k-hero:not(.at-mid) { --cw: .35; }
 .t57-chest.at-mid { z-index: 1; } .t57-chest:not(.at-mid) img { filter: brightness(.74) saturate(.88); } .t57-chest:not(.at-mid):hover img { filter: brightness(.92); }
 .t57-chest::before { content: ''; position: absolute; left: 4%; right: 4%; bottom: 6%; height: 14%; border-radius: 50%; background: radial-gradient(#000d, #0000 70%); }
@@ -53,3 +53,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .t57-chest, .t57-chest img { transition: none; } }
 @media (forced-colors: active) { .t57-motes { display: none; } }
+/* v107: the painted shadow of the hero chest ended on the wall behind the altar */
+.t57-chest.k-hero.at-mid img { clip-path: polygon(0 0, 100% 0, 100% 76.3%, 86% 76.3%, 86% 81.5%, 100% 81.5%, 100% 100%, 0 100%); }

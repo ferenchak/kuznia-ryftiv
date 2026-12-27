@@ -190,5 +190,9 @@
  "Your first Hero chest asks a Phantom wallet to sign a message. It pays nothing. On a phone, start in the Phantom app: a base begun in this browser stays in this browser.": "title53",
  "Play in this browser": "title53",
  "The power of a base’s five strongest numbered heroes. A new base can show only so much, and more with each day it is played.": "board106",
- "Write down the code of your base in case the phone is lost.": "main"
+ "Write down the code of your base in case the phone is lost.": "main",
+ "a Resource chest": "gifts",
+ "Day 7 holds a Gear chest and two key shards.": "gifts",
+ "Day 7 holds a Gear chest and two key shards. One missed day in seven is forgiven.": "gifts",
+ "Open the chest": "gifts"
 }

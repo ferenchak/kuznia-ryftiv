@@ -66,7 +66,7 @@ const unread = () => PAGES.filter(p => p.open() && !S.flags[`nb-${p.id}`]);
 export function checkPages() {
   const nu = PAGES.filter(p => p.open() && !S.flags[`nb-${p.id}`] && !S.flags[`nbt-${p.id}`]); if (!nu.length) return;
   for (const p of nu) S.flags[`nbt-${p.id}`] = true; save();
-  setTimeout(() => G.toast(nu.length > 1 ? `Orindel has written ${nu.length} pages in his notebook. They are in Story.` : `Orindel has written a page in his notebook: ${nu[0].title}. It is in Story.`, 'epic'), 2600);
+  setTimeout(() => G.toast(nu.length > 1 ? `Orindel has written ${nu.length} pages in his notebook. They are in Story.` : `Orindel has written a page in his notebook: ${nu[0].title}. It is in Story.`, 'epic', { news: true }), 2600);
 }
 export function notebookSection() {
   const open = PAGES.filter(p => p.open()), nu = unread(), next = PAGES.find(p => !p.open()), o = oathOf();

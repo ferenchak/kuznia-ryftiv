@@ -1966,9 +1966,10 @@ function rollItem(r: Rarity): Item {
 }
 async function openGearChest() {
   const roll = () => { let x = rnd() * 100; for (let i = 0; i < 4; i++) { if (x < ITEM_W[i]) return i as Rarity; x -= ITEM_W[i]; } return 0 as Rarity; };
-  const rs = [roll(), roll()].sort((a, b) => b - a) as Rarity[];
+  const rs = [roll(), roll()].sort((a, b) => b - a) as Rarity[], first = !S.flags.gear107, lead = leadHero(); // v107: a player's first Gear chest always holds a Rare weapon or better for the hero who leads
+  if (first && lead) { S.flags.gear107 = true; rs[0] = Math.max(1, rs[0]) as Rarity; }
   const had = (slot: string) => Math.max(-1, ...S.items.filter(i => i.slot === slot).map(itemPower));
-  const got = rs.map(rollItem).sort((a, b) => b.rarity - a.rarity || b.power - a.power), best = got.map((it, i) => Math.max(had(it.slot), ...got.filter((o, j) => j !== i && o.slot === it.slot).map(o => o.power))); S.items.push(...got); const newArm = got.map(foundArm); const relic = grantRelics([rollRelic(3, 0.2)])[0]; save();
+  const got = rs.map((r, i) => first && !i && lead ? rollArm(r, lead.cls) : rollItem(r)).sort((a, b) => b.rarity - a.rarity || b.power - a.power), best = got.map((it, i) => Math.max(had(it.slot), ...got.filter((o, j) => j !== i && o.slot === it.slot).map(o => o.power))); S.items.push(...got); const newArm = got.map(foundArm); const relic = grantRelics([rollRelic(3, 0.2)])[0]; save();
   const o = await chestCeremony(RARITY.map((n, i) => ({ name: n, color: RARITY_COLOR[i], w: ITEM_W[i] })), rs[0], 'gear');
   lootSheet('gear', o, `<h2>Gear for the squad</h2><div class="lt-gear">
     ${got.map((it, i) => ({ it, b: best[i] })).map(({ it, b }, i) => `<div class="lt lt-g${i ? '' : ' top'}" style="--rc:${RARITY_COLOR[it.rarity]}">${itemImg(it.icon, 'mimg')}<span><b>${it.name}</b><small>${RARITY[it.rarity]} ${it.cls ? `weapon for a ${CLASSES[it.cls].name.toLowerCase()}` : slotName(it.slot)}${newArm[got.indexOf(it)] ? ', new in the arsenal' : ''}</small></span><em class="pw">+${it.power} power${it.power > b ? `<i>${b < 0 ? 'New best' : `Better by ${it.power - b}`}</i>` : ''}</em></div>`).join('')}
@@ -2079,7 +2080,7 @@ function milestones() {
   for (const [n, what, pay, key] of MILESTONES) {
     if (found() < n || S.flags[`ms-${key}`]) continue;
     S.flags[`ms-${key}`] = true; pay(); track('collection_milestone', { heroes: n });
-    setTimeout(() => toast(`${n} heroes have joined you so far: ${what}.`, 'epic'), 2400); save();
+    setTimeout(() => toast(`${n} heroes have joined you so far: ${what}.`, 'epic', { news: true }), 2400); save();
   }
 }
 

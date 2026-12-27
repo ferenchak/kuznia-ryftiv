@@ -19,7 +19,7 @@ type Stage = { play(clip: string): void; dispose(): void; pivot: { rotation: { y
 
 export interface Ctx {
   S: CState;
-  save(): void; render(): void; toast(msg: string, kind?: 'ok' | 'warn' | 'epic'): void;
+  save(): void; render(): void; toast(msg: string, kind?: 'ok' | 'warn' | 'epic', x?: { news?: boolean }): void;
   ART(n: string): string; img(n: string, cls?: string, alt?: string): string; svg(d: string, s?: number): string; ICON: Record<string, string>;
   modal(html: string): HTMLElement; closeModal(m: HTMLElement): void; bindArt(scope: ParentNode): void;
   heroCut(h: { cls: HeroClass; hid?: string }, sm?: boolean): string; heroPower(h: CHero): number;

@@ -190,5 +190,9 @@
  "The app starts a new base. To go on with this one, take its code first.": "应用会开始一个新基地。想继续这个基地，请先取得它的代码。",
  "Show the code of this base": "显示此基地的代码",
  "The power of a base’s five strongest numbered heroes. A new base can show only so much, and more with each day it is played.": "每个基地最强五名编号英雄的战力。新基地只能显示一部分，每玩一天就能显示更多。",
- "Write down the code of your base in case the phone is lost.": "记下基地代码，以防手机丢失。"
+ "Write down the code of your base in case the phone is lost.": "记下基地代码，以防手机丢失。",
+ "Open the chest": "打开宝箱",
+ "Day 7 holds a Gear chest and two key shards.": "第 7 天有一个装备宝箱和两块钥匙碎片。",
+ "Day 7 holds a Gear chest and two key shards. One missed day in seven is forgiven.": "第 7 天有一个装备宝箱和两块钥匙碎片。七天里缺一天也没关系。",
+ "a Resource chest": "一个资源宝箱"
 }
