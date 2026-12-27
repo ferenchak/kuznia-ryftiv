@@ -360,5 +360,20 @@
  },
  "oles-pistol": {
   "tip": [0, 0.18, 0.85]
+ },
+ "ruzha-staff": {
+  "tip": [0, 0, 1.49]
+ },
+ "yevka-hammer": {
+  "tip": [0, 0, 1.36]
+ },
+ "taras-hammer": {
+  "tip": [0, 0, 1.6]
+ },
+ "ivo-axe": {
+  "tip": [0, 0, 1.21]
+ },
+ "danka-harpoon": {
+  "tip": [0, 0.25, 0.85]
  }
 }

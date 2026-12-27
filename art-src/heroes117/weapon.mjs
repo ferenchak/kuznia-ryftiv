@@ -20,17 +20,30 @@ const W = {
   'iryna-mace': { turn: [-131.8, 0, -180], grip: [0, 0.016, -0.282], size: 1, tris: 10000, cut: [0.07, 0.3, -0.1, 0.1, 0.08, 0.245], haft: [0.09, 0.66, 0.42] },
   'mykyta-pick': { turn: [-90, 0, -180], grip: [0, -0.019, -0.22], size: 1.1, tris: 9000, haft: [0.06, 1.5] },
   'oles-pistol': { turn: [0, 0, 0], grip: [0, -0.07, -0.35], size: 0.95, tris: 9000 },
+  'ruzha-staff': { turn: [-94, 0, 150.5], grip: [0, 0.029, 0.09], size: 3.4, tris: 10000, warm: 'green', haft: [0.05, 0.88, 0.1], long: [-0.1, 1.274] },
+  'yevka-hammer': { turn: [0, -85.7, 90], grip: [0.014, 0, -0.302], size: 1.7, tris: 9000 },
+  'taras-hammer': { turn: [-90, 0, -180], grip: [0, -0.003, -0.34], size: 1.9, tris: 9000, cut: [-0.04, 0.04, 0.0285, 0.08, -0.415, -0.34], haft: [0.024, 1.4] },
+  'ivo-axe': { turn: [90, 0, 0], grip: [0, -0.05, -0.305], size: 1.5, tris: 9000, long: [-0.32, 1.2] },
+  'danka-harpoon': { turn: [0, 180, 0], grip: [0.05, -0.125, -0.31], size: 1.05, tris: 10000, plumb: { z: -0.19, thin: 0.75, axis: [[-0.3, 0.171, -0.31], [-0.14, 0.146, -0.31], [-0.08, 0.06, -0.3], [-0.03, 0, -0.29]] } },
 };
 /** v118: back: [a, b, k]: the bare rod between two places behind the hand goes and what ends it is drawn k as large, so it stays out of the hero's strap (game units).
  *  A crossbow: front: what lies ahead of this place is drawn together to this part of its length. string: Tripo strung the bow
  *  toward the muzzle; those strings (between two places along it, further out than the third number) go, and one from limb to limb comes, over the rail and clear of the vial. */
 /** v119: cut: a loose scrap in this box goes (x from, to, y, z; the file's units after the turn): a dark splinter at the neck of Irisae's mace.
  *  haft: [r, k]: what lies within r of the handle's middle line is drawn k as thick: a small pick for a big hand (Mogrin); a third number ends it that far ahead of the hand (Irisae's thinner handle under a full orb). */
+/** v120: long: [z, k]: what lies behind z is drawn k as long: a staff that reaches the ground from the hand.
+ *  plumb: a pistol grip that Tripo set askew comes back under the gun: behind z, below the last height, each [height, how far aside it stands, its middle along the gun] is brought straight, and drawn thin as thick. */
 const [, , src, name, out] = process.argv, w = W[name];
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(src), root = doc.getRoot();
 const M = new THREE.Matrix4().makeScale(w.size, w.size, w.size).multiply(new THREE.Matrix4().makeTranslation(...w.grip.map(v => -v))).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...w.turn.map(v => v * Math.PI / 180))));
+function plumb(v) {
+  const { z, thin, axis } = w.plumb, [x, y, l] = v.toArray().map((c, i) => c / w.size + w.grip[i]); if (l > z || y > axis.at(-1)[0]) return;
+  let i = 0; while (i < axis.length - 2 && y > axis[i + 1][0]) i++;
+  const [a, b] = [axis[i], axis[i + 1]], t = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0]))), side = a[1] + (b[1] - a[1]) * t, mid = a[2] + (b[2] - a[2]) * t, k = Math.min(1, (axis.at(-1)[0] - y) / 0.05), f = 1 + (thin - 1) * k;
+  v.set(((x + side - w.grip[0]) * f) * w.size, v.y, (mid + (l - mid) * f - w.grip[2]) * w.size);
+}
 const at = c => c.map((v, i) => (v - w.grip[i]) * w.size);
 function unstring(p, [z0, z1, x0]) {
   const k = w.front?.[0] ?? 9, front = z => ((z > k ? k + (z - k) * w.front[1] : z) - w.grip[2]) * w.size, P = p.getAttribute('POSITION'), I = p.getIndices().getArray(), lo = front(z0), hi = front(z1), e = [], keep = [];
@@ -59,7 +72,7 @@ for (const n of root.listNodes()) if (n.getMesh()) {
   const A = M.clone().multiply(new THREE.Matrix4().fromArray(n.getWorldMatrix())), N = new THREE.Matrix3().getNormalMatrix(A), v = new THREE.Vector3(), e = [];
   for (const p of n.getMesh().listPrimitives()) {
     p.setAttribute('TANGENT', null); // three.js works them out itself
-    for (const sem of ['POSITION', 'NORMAL']) { const a = p.getAttribute(sem), o = new Float32Array(a.getCount() * 3); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); v.fromArray(e); if (sem === 'NORMAL') v.applyMatrix3(N).normalize(); else { v.applyMatrix4(A); if (w.haft && Math.hypot(v.x, v.y) < w.haft[0] * w.size) { const k = 1 + (w.haft[1] - 1) * Math.min(1, Math.max(0, ((w.haft[2] ?? 1e9) - v.z) / 0.1)); v.x *= k; v.y *= k; } if (w.front) { const z0 = (w.front[0] - w.grip[2]) * w.size; if (v.z > z0) v.z = z0 + (v.z - z0) * w.front[1]; } if (w.back) { const [a, b, k] = w.back; if (v.z < a) v.set(v.x * k, v.y * k, b + (v.z - a) * k); else if (v.z < b) v.z = b; } } v.toArray(o, i * 3); } p.setAttribute(sem, doc.createAccessor().setType('VEC3').setArray(o).setBuffer(root.listBuffers()[0])); }
+    for (const sem of ['POSITION', 'NORMAL']) { const a = p.getAttribute(sem), o = new Float32Array(a.getCount() * 3); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); v.fromArray(e); if (sem === 'NORMAL') v.applyMatrix3(N).normalize(); else { v.applyMatrix4(A); if (w.plumb) plumb(v); if (w.haft && Math.hypot(v.x, v.y) < w.haft[0] * w.size) { const k = 1 + (w.haft[1] - 1) * Math.min(1, Math.max(0, ((w.haft[2] ?? 1e9) - v.z) / 0.1)); v.x *= k; v.y *= k; } if (w.long) { const z0 = (w.long[0] - w.grip[2]) * w.size; if (v.z < z0) v.z = z0 + (v.z - z0) * w.long[1]; } if (w.front) { const z0 = (w.front[0] - w.grip[2]) * w.size; if (v.z > z0) v.z = z0 + (v.z - z0) * w.front[1]; } if (w.back) { const [a, b, k] = w.back; if (v.z < a) v.set(v.x * k, v.y * k, b + (v.z - a) * k); else if (v.z < b) v.z = b; } } v.toArray(o, i * 3); } p.setAttribute(sem, doc.createAccessor().setType('VEC3').setArray(o).setBuffer(root.listBuffers()[0])); }
   }
   if (w.cut) uncut(n.getMesh().listPrimitives()[0], w.cut);
   if (w.string) unstring(n.getMesh().listPrimitives()[0], w.string.cut);

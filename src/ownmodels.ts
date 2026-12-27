@@ -56,9 +56,14 @@ export const OWN: Record<string, OwnModel> = {
   oles: { weapon: 'oles-pistol', run: 1.3, one: true, fist: { r: [0.43, 0.83, -0.35, 0.6], l: [-0.6, 0.14, 0.79] } },
   mykyta: { weapon: 'mykyta-pick', run: 1.45, one: true, strike: 0.1, out: 0.42, fist: { r: [0.61, 0.71, -0.35, 0.6, 0.12, -0.75, 0.6], l: [-0.29, 0.14, 0.95] }, sat: 0.95 },
   iryna: { weapon: 'iryna-mace', run: 1.2, one: true, out: 0.25, fist: { r: [0.95, 0.25, 0.21, 0.6], l: [0.74, -0.09, -0.67] } },
+  ruzha: { weapon: 'ruzha-staff', run: 1.1, one: true, strike: 0.15, out: 0.15, fist: { r: [0.46, 0.86, 0.22, 0.6, 0, -0.5, 0.4], l: [-0.13, 0.92, 0.38] } },
+  yevka: { weapon: 'yevka-hammer', run: 1.25, one: true, out: 0.25, fist: { r: [0.09, 0.98, 0.16, 0.6, 0, -1.1, 0.5], l: [-0.37, 0.18, 0.91] } },
+  taras: { weapon: 'taras-hammer', run: 1.25, one: true, out: 0.45, fist: { r: [0.84, 0.31, -0.45, 0.6, 0, -0.6, 0.5], l: [-0.54, 0.21, 0.81] } },
+  danka: { weapon: 'danka-harpoon', run: 1.2, one: true, strike: 0.14, fist: { r: [0.7, 0.64, -0.32, 0.6], l: [-0.88, 0, 0.48] } },
+  ivo: { weapon: 'ivo-axe', run: 1.35, one: true, strike: 0.1, out: 0.35, fist: { r: [0.61, -0.07, 0.79, 0.6], l: [-0.95, -0.12, 0.28] } },
   nyx: { weapon: 'nyx-staff', run: 1.2, eyes: { y: 0.07, z: 0.13, x: 0.035, r: 0.014, color: 0x7ff6ff } },
 };
 /** Raise it when a file in public/models changes: the browsers keep them for long. */
-export const OWN_V = 8;
+export const OWN_V = 10;
 /** v78: the hero stands a little larger than the room's scale, so the eye finds him; what can hit him has not grown. */
 export const HERO_K = 1.15;
