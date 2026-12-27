@@ -8,11 +8,6 @@
 @media (max-width: 480px) { .cr .cr-row:not(.merge) { flex-wrap: wrap; } .cr .cr-row:not(.merge) .cr-btn { flex: 1 1 100%; justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { .tm100 i.new { animation: none; } }
 /* v100: a socket that a higher Forge opens carries its level, struck into the iron */
-.fg-sock.shut { cursor: pointer; border: 2px solid #343d53; background: linear-gradient(160deg, #2a3348, #1b2234); box-shadow: inset 0 1px 0 #55617d66, inset 0 -2px 4px #0006; }
-.fg-sock.shut b { font: 700 17px/1 var(--ui); color: #97a1b6; } .fg-sock.shut b::before { content: ''; display: block; width: 12px; height: 9px; margin: 0 auto 2px; background: currentColor; -webkit-mask: var(--lk) center/contain no-repeat; mask: var(--lk) center/contain no-repeat; }
-.fg-sock.shut { --lk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z'/%3E%3C/svg%3E"); }
-.fg-sock.shut:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
-.fg-unk.shut { border-color: #252d40; } .fg-unk.shut img { opacity: .5; }
 /* v100: what a day pays on top, and the picture of every place in the purse */
 .tk-more { padding: 4px 8px; margin: -4px 0; border-radius: 8px; box-shadow: inset 0 0 0 1.5px #ffc247; background: #ffc2471f; } .tk-more :is(img, picture, span) { width: 24px; height: 24px; object-fit: contain; }
 .pu-two li > .pu-ic { flex: none; width: 40px; height: 40px; object-fit: contain; }

@@ -31,6 +31,7 @@ export interface State extends EconState {
   v: 3; wallet: string | null; gold: number; mats: Record<string, number>; hearts: number;
   heroes: Hero[]; items: Item[]; found: Record<string, { by: string; at: number }>; scrolls: string[];
   chests: number; gearCh?: number; hchest?: number; betaChest: boolean; keys: number; keysBought: number; legendSerial: number;
+  /** v113 (recipes100.ts) */ strike?: import('./recipes100').Strike;
   raid: Raid | null; flags: Record<string, boolean | number | string>; seenCh: string[]; pool: number[]; intro: boolean; xp?: number; guild?: string;
   listings?: Listing[]; bought?: string[]; day?: string; trades?: { at: number; text: string; sig?: string }[];
   /** v109 (shop94.ts): recipes the traders are asked to look for */ wish?: string[];

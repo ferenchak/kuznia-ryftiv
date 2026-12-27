@@ -491,3 +491,8 @@ The list is `/mnt/project-files/riftforge/plan100/next50.md`. Same limits as the
   - 47: `npm run pace`, a part of `npm run release`: a limit for every screen at rest and for a frame of the fight (`tests/walk/budget.json`).
   - 48: two devices: the higher numbers are bright, the copy that is ahead says so, and the one not chosen stays in this browser for seven days and can be brought back once (`save71.ts`, `aside`).
   - 49: `docs/weekly-review.md`, how the numbers choose the next round. With one person in the data no step was judged.
+
+## The owner's notes of 2026-12-27
+His words: heroes to buy and sell at extreme prices; dust that just lies there; ten rounds of simpler goals and gifts without story in them; a strike spot that runs from the hammer; recipes too hard, so a fixed set of ore, pure chance, a hammer worth up to 20%.
+- v113, the Forge (`recipes100.ts`, `forge35.ts`). Four ore of one rarity, filled in by themselves; the kind is drawn, each ore makes its own kind a little wider (25% to 46%), the piece inside a kind is pure chance. One rarity better: 5%, the hammer up to 20%, a pinch of Rift Dust 5%. Mythic to Legendary is 2%, 5% and 1%, because by simulation more would flood the base; four Mythic ore with a Heart or 60 Minisol stay the sure way. Rare, Mythic and Legendary sets open at Forge level 2, 4 and 6. The hot spot slides away from the hammer, faster with every blow; with reduced motion it stands still and is narrower. Everything is paid and the dice are thrown before the first blow (`S.strike`), so a reload takes nothing back. The Book is a collection now.
+  - By simulation, 90 days: floor 30 on the same day as before (59 and 39), one to two Legendary pieces by luck, 700 to 1,200 dust in the fire.

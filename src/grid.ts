@@ -101,10 +101,10 @@ export const closeBtn = () => `<button class="iconbtn x" data-close aria-label="
 
 /** Fallback glyphs drawn under the painted art, so a tile never looks empty while art loads or when a file is missing. */
 export const GLYPH: Record<string, string> = {
-  weapon: '<path d="M14 4h6v6L9 21l-6-6zM5 13l6 6"/>',
+  weapon: '<path d="M15 3h6v6L10.5 17 7 13.5zM4.5 12.5l7 7M8 16l-4.5 4.5"/>',
   armor: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
   amulet: '<circle cx="12" cy="14" r="5"/><path d="M7 3l5 6 5-6"/>',
-  tool: '<path d="M14 6l4 4-9 9-4-4zM14 6l3-3 4 4-3 3"/>',
+  tool: '<path d="M5 5h11l3 3v4H5zM10 12h4v9h-4z"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
   chest: '<path d="M3 10h18v10H3zM3 10l2-5h14l2 5M12 13v3"/>',
   ore: '<path d="M6 9l6-5 6 5-2 10H8z"/>',

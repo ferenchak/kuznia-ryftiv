@@ -47,7 +47,6 @@ html:has(main.v-squad), html:has(main.v-rift) { overflow-x: hidden; }
 /* who is used up when a hero is raised */
 
 /* raids say what they pay before the choice */
-.fg-hn { margin: 0 0 8px; font-size: 16px; color: #ffb4a0; }
 .cr .cr-row .warn51 { background: #8e2b1f; color: #fff; }
 
 /* relics: words on a plate, empty sets on one line */

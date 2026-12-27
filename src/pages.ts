@@ -1,7 +1,8 @@
 // The quiet pages: the Book of Recipes, the Story list and Help. They only read the save and return HTML; main.ts binds their buttons.
 import { glassIcon } from './econ';
-import { itemImg, matImg } from './cards';
-import { CHAPTERS, ELEMENTS, FAQ, RECIPES, slotName, type El } from './data';
+import { itemImg } from './cards';
+import { CHAPTERS, FAQ, RECIPES, SlotName } from './data';
+import { KINDS } from './recipes100';
 import { ICON, svg } from './icons';
 import { S, save } from './state';
 import { isRead, storyLength, storyPoster } from './storyplayer';
@@ -10,16 +11,12 @@ import { notebookSection } from './notebook';
 
 export const head = (_kicker: string, title: string, sub = '') => `<div class="vhead"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>`;
 
-/** Every piece the Forge can make: the ones you know as pictures with their ore, the others as a dark shape by size of mix. */
+/** Every piece the Forge can make, kind by kind: the ones you made in colour, the others as a dark shape. v113: there are no recipes to know, so no ore here. */
 export function bookView() {
-  const known = (r: typeof RECIPES[number]) => !!S.found[r.key] || S.scrolls.includes(r.key);
-  const have = RECIPES.filter(known), left = RECIPES.filter(r => !known(r)).sort((a, b) => a.key.split('+').length - b.key.split('+').length);
-  return `${head('Base record', `Book of Recipes <span class="count">${have.length} of ${RECIPES.length}</span>`)}
-  ${have.length ? `<ul class="rb-have">${have.map(r => `<li><div class="rb-pic">${itemImg(r.icon)}</div><div><b>${r.name}</b><div class="rel">${(r.key.split('+') as El[]).map(e => `<span>${matImg(e)}<small>${ELEMENTS[e].name}</small></span>`).join('')}</div>
-    <small>${S.found[r.key] ? S.found[r.key].by === 'You' ? 'You made it' : `First made by ${S.found[r.key].by}` : 'From a scroll, not made yet'}</small></div></li>`).join('')}</ul>` : ''}
-  ${left.length ? `<h2 class="rb-h">Still to find</h2><p class="rb-p">One ore of each recipe is known. Find the rest in the Forge.</p>
-  <ul class="rb-left">${left.map(r => `<li><button data-mix="${r.key.split('+')[0]}" aria-label="A ${slotName(r.slot)} not found yet: ${ELEMENTS[r.key.split('+')[0] as El].name} and ${r.key.split('+').length - 1} more. Mix it in the Forge">${itemImg(r.icon)}<span class="rb-clue">${r.key.split('+').map((e, i) => i ? '<b>?</b>' : matImg(e as El)).join('')}</span></button></li>`).join('')}</ul>
-  <button class="btn primary big rb-go" data-tab="forge">Mix ores</button>` : '<p class="rb-p">Every recipe is found. The Book is full.</p>'}`;
+  const n = RECIPES.filter(r => S.found[r.key]).length, NOTE = (r: typeof RECIPES[number]) => { const f = S.found[r.key]; return f ? f.by === 'You' ? 'You made it' : `First made by ${f.by}` : S.scrolls.includes(r.key) ? 'Comes next, by a scroll' : 'Not made yet'; };
+  return `${head('Base record', `Book of Recipes <span class="count">${n} of ${RECIPES.length}</span>`)}
+  ${KINDS.map(k => `<h2 class="rb-h">${SlotName(k)}</h2><ul class="rb-all">${RECIPES.filter(r => r.slot === k).map(r => `<li class="${S.found[r.key] ? '' : 'no'}${!S.found[r.key] && S.scrolls.includes(r.key) ? ' next' : ''}">${itemImg(r.icon)}<b>${r.name}</b><small>${NOTE(r)}</small></li>`).join('')}</ul>`).join('')}
+  <button class="btn primary big rb-go" data-tab="forge">Forge</button>`;
 }
 
 // The text stays open when a chapter heard to its end redraws the page; leaving the page folds it again.

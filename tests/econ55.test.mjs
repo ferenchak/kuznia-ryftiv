@@ -10,7 +10,7 @@ stub('localStorage', { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kep
 for (const k of ['document', 'matchMedia', 'Audio', 'Image', 'MutationObserver', 'IntersectionObserver', 'ResizeObserver', 'screen', 'history', 'sessionStorage']) stub(k, any());
 stub('window', globalThis); stub('location', { hostname: 'localhost', search: '', hash: '', href: 'http://localhost/', pathname: '/' });
 for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent', 'requestAnimationFrame', 'scrollTo']) stub(k, () => 0);
-const names = { state: '*', econ55: '*', forge35: '{ heart, heartOff }', duels: '*', arena55: '{ arenaState, bindArena, counts, fightResult }', ctx: '{ G }', econ: '{ setCtx }', exchange55: '{ exLeft }', muster: '{ muster }', season: '{ weekOf, season, closeWeek, closeDue, onStar, paidFor }', ledger: '{ unpaid }', prizes: '{ prizeTaken }' };
+const names = { state: '*', econ55: '*', duels: '*', arena55: '{ arenaState, bindArena, counts, fightResult }', ctx: '{ G }', econ: '{ setCtx }', exchange55: '{ exLeft }', muster: '{ muster }', season: '{ weekOf, season, closeWeek, closeDue, onStar, paidFor }', ledger: '{ unpaid }', prizes: '{ prizeTaken }' };
 stub('__noFiles', () => ({}));
 const js = (await build({ stdin: { contents: Object.entries(names).map(([f, w]) => `export ${w} from './${f}';`).join('\n'), resolveDir: src, loader: 'ts' }, bundle: true, format: 'esm', write: false, plugins: [{ name: 'none', setup(b) { b.onResolve({ filter: /^(virtual:|three|@solana|bs58)/ }, a => ({ path: a.path, namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'module.exports = new Proxy({}, { get: () => class {} })' })); } }], loader: { '.css': 'empty' }, define: { 'import.meta.env': '{}', 'import.meta.glob': '__noFiles' }, logLevel: 'error' })).outputFiles[0].text;
 const m = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`), { S } = m;
@@ -38,10 +38,6 @@ test('late raids: parts and chests follow the pay, three chests a day, a first w
   delete S.raidChest; for (const r of ['t1', 't2', 't3']) assert.equal(m.guardianChest(r, 0.25), true);
   assert.equal(m.guardianChest('t4', 1), false); assert.equal(m.raidChestsLeft(), 0); assert.ok(S.flags['owed-t4']);
   S.raidChest.d = day(-1); assert.equal(m.guardianChest('t4', 0.25), true); assert.ok(!S.flags['owed-t4']);
-});
-test('the Legendary switch lets go when its button is gone', () => {
-  const c = { hearts: 0, glass: 500, glassCost: 60, mats: { 'iron:1': 9 } }, on = x => { m.heart.on = true; m.heartOff({ ...c, ...x }); return m.heart.on; };
-  assert.equal(on({}), false); assert.equal(on({ mats: { 'iron:2': 0 } }), false); assert.equal(on({ mats: { 'iron:2': 1 } }), true); assert.equal(on({ mats: { 'iron:2': 1 }, glass: 10 }), false); assert.equal(on({ hearts: 1 }), true);
 });
 test('a fight is booked on the day it began, a friendly one costs nothing', () => {
   const said = []; Object.assign(m.G, { S, dayKey: m.dayKey, save() {}, toast: t => said.push(t), render() {} });
