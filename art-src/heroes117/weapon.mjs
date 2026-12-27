@@ -10,13 +10,14 @@ import { glow } from './glow.mjs';
 /** turn: degrees round x, y, z; grip: the place of the hand in the file's units (after the turn); size: the scale; tris; warm: ember runes ('green': potions); gain: how bright they are, 1 if left out; steel: pale sunlit faces of the picture become the dark steel of the rest. */
 const W = {
   'hnat-hammer': { turn: [0, 0, 28], grip: [0, 0, -0.42], size: 1.5, tris: 9000, warm: true, steel: true },
-  'sava-cannon': { turn: [4, 8.8, 0], grip: [0, -0.1, -0.39], size: 1.05, tris: 9000 },
-  'kit-blaster': { turn: [0, 0, 0], grip: [0, -0.105, -0.215], size: 1.5, tris: 10000 },
-  'lada-crossbow': { turn: [0, 90, 0], grip: [0, -0.075, -0.33], size: 1.5, tris: 10000, warm: 'green', gain: 0.6, front: [0.02, 0.55], string: { cut: [0.03, 0.36, 0.036], tips: [[0.226, -0.036, -0.175], [-0.21, -0.038, -0.195]], nock: [0, 0.125, -0.108], r: 0.006 } },
+  'sava-axe': { turn: [90, 180, -2.6], grip: [0.004, -0.053, -0.27], size: 1.6, tris: 9000 },
+  'kit-blaster': { turn: [0, 0, 0], grip: [0, -0.105, -0.215], size: 1.35, tris: 10000 },
+  'lada-syringe': { turn: [81.1, 0, 0], grip: [0, 0.009, -0.174], size: 1.1, tris: 9000, warm: 'green', gain: 0.45, back: [-0.2, -0.05, 0.6] },
   'zina-staff': { turn: [87.5, 0, 0], grip: [0, 0.0225, 0.08], size: 4, tris: 10000 },
   'ostap-hammer': { turn: [-15.7, -90, 0], grip: [0, 0.088, -0.316], size: 1.45, tris: 9000, steel: true },
 };
-/** v118, a crossbow: front: what lies ahead of this place is drawn together to this part of its length. string: Tripo strung the bow
+/** v118: back: [a, b, k]: the bare rod between two places behind the hand goes and what ends it is drawn k as large, so it stays out of the hero's strap (game units).
+ *  A crossbow: front: what lies ahead of this place is drawn together to this part of its length. string: Tripo strung the bow
  *  toward the muzzle; those strings (between two places along it, further out than the third number) go, and one from limb to limb comes, over the rail and clear of the vial. */
 const [, , src, name, out] = process.argv, w = W[name];
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
@@ -46,7 +47,7 @@ for (const n of root.listNodes()) if (n.getMesh()) {
   const A = M.clone().multiply(new THREE.Matrix4().fromArray(n.getWorldMatrix())), N = new THREE.Matrix3().getNormalMatrix(A), v = new THREE.Vector3(), e = [];
   for (const p of n.getMesh().listPrimitives()) {
     p.setAttribute('TANGENT', null); // three.js works them out itself
-    for (const sem of ['POSITION', 'NORMAL']) { const a = p.getAttribute(sem), o = new Float32Array(a.getCount() * 3); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); v.fromArray(e); if (sem === 'NORMAL') v.applyMatrix3(N).normalize(); else { v.applyMatrix4(A); if (w.front) { const z0 = (w.front[0] - w.grip[2]) * w.size; if (v.z > z0) v.z = z0 + (v.z - z0) * w.front[1]; } } v.toArray(o, i * 3); } p.setAttribute(sem, doc.createAccessor().setType('VEC3').setArray(o).setBuffer(root.listBuffers()[0])); }
+    for (const sem of ['POSITION', 'NORMAL']) { const a = p.getAttribute(sem), o = new Float32Array(a.getCount() * 3); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); v.fromArray(e); if (sem === 'NORMAL') v.applyMatrix3(N).normalize(); else { v.applyMatrix4(A); if (w.front) { const z0 = (w.front[0] - w.grip[2]) * w.size; if (v.z > z0) v.z = z0 + (v.z - z0) * w.front[1]; } if (w.back) { const [a, b, k] = w.back; if (v.z < a) v.set(v.x * k, v.y * k, b + (v.z - a) * k); else if (v.z < b) v.z = b; } } v.toArray(o, i * 3); } p.setAttribute(sem, doc.createAccessor().setType('VEC3').setArray(o).setBuffer(root.listBuffers()[0])); }
   }
   if (w.string) unstring(n.getMesh().listPrimitives()[0], w.string.cut);
   for (let p = n; p; p = p.getParentNode()) p.setMatrix(new THREE.Matrix4().toArray());

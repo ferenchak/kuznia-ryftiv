@@ -1,5 +1,5 @@
 /* v101: the hero card. Stones of every fifth level, skills as pictures, the path of rarity, parts of a story, two heroes side by side. */
-.gems101 { position: absolute; z-index: 2; left: 12px; bottom: 14px; display: grid; gap: 5px; filter: drop-shadow(0 2px 2px #000b); }
+.gems101 { position: absolute; z-index: 2; left: 12px; bottom: 12px; display: flex; gap: 4px; /* v118: a row at the feet: a column up the left side lay over the weapon */ filter: drop-shadow(0 2px 2px #000b); }
 .gems101 i { width: 19px; height: 24px; clip-path: polygon(50% 0, 100% 28%, 100% 70%, 50% 100%, 0 70%, 0 28%); background: linear-gradient(135deg, #3b465e, #161d2b 70%); }
 .gems101 .on { background: conic-gradient(from 0deg at 50% 46%, color-mix(in srgb, var(--tc) 55%, #fff) 0 62deg, color-mix(in srgb, var(--tc) 70%, #10131c) 62deg 128deg, color-mix(in srgb, var(--tc) 42%, #10131c) 128deg 180deg, color-mix(in srgb, var(--tc) 62%, #10131c) 180deg 236deg, var(--tc) 236deg 300deg, color-mix(in srgb, var(--tc) 25%, #fff) 300deg); }
 .on3d .gems101 { display: none; }
