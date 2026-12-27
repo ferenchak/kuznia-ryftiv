@@ -8,12 +8,17 @@ import { SYSTEMS, WORLDS, LAST_WORLD, PER_SYSTEM, systemIx, worldArt, worldShard
 import { needPower } from './rooms';
 import { legacy } from './centre67';
 import { legacySheet } from './centrehall67';
-import { season, seasonOpen, seasonStar, standings, myRank, bannersOn, holds, tributeReady, takeTribute, tribute, takeResult, seasonResult, weekEnds, prizeOf, paidFor, sundayFight, FULL_AT, ALONE, rivalsUp, toBanner, PRIZES, TAKE, LIGHT, SEASON_FLOOR } from './season';
+import { season, seasonOpen, seasonStar, standings, myRank, bannersOn, holds, tributeReady, takeTribute, tribute, takeResult, seasonResult, weekEnds, prizeOf, paidFor, type SeasonResult, sundayFight, FULL_AT, ALONE, rivalsUp, toBanner, PRIZES, TAKE, LIGHT, SEASON_FLOOR } from './season';
 import { sfx } from './sound';
 import { rivalByGuild, rivalSheet } from './rivals';
 import type { RivalId } from './tale';
 import { track } from './analytics';
 import { esc } from './grid';
+import { bossOf, STEPS60 } from './clan60';
+import { paySteps } from './clanhall60';
+import { prizeHTML, type Prize102 } from './clan102';
+import { owed102, takeOwed, type Owed } from './post102';
+import { weekWaits } from './week102';
 import './v50.css';
 
 export interface GalaxyDeps { /** the deepest world open now */ open(): number; best(d: number): number; rooms: number; /** why a world is shut */ lock(d: number): string; enter(d: number): void; power(): number; /** the Keep's level */ level(): number; keep(): void }
@@ -89,7 +94,7 @@ export function openGalaxy(at?: number) {
   const scene = () => { const e = document.createElement('div'); e.className = 'gx-lay'; e.innerHTML = sys < 0 ? galaxyHTML() : systemHTML(sys, sel); return e; };
   const top = () => m.isConnected && [...document.querySelectorAll('.modal:not(.closing)')].pop() === m;
   const fresh = () => { if (!m.isConnected) return; head(); card(); if (sys < 0 && !busy) { view.replaceChildren(scene()); lay(); } };
-  const result = () => { if (!busy && top() && (seasonResult() || legacy())) resultSheet(fresh); };
+  const result = () => { if (!busy && top() && weekWaits()) resultSheet(fresh); };
   /** The one motion of this screen: the sky rushes past while the eye keeps the star it flies to. */
   const fly = async (to: number) => {
     if (busy || to === sys) return; busy = true; const was = sys, old = view.firstElementChild as HTMLElement, on = document.activeElement, box = view.getBoundingClientRect(); sfx('go'); old.inert = true;
@@ -167,12 +172,17 @@ export function standingsSheet() {
     <p class="ec-fine">${s.light ? `You have brought ${s.light.toLocaleString('en')} light this week.${sundayFight() ? ` ${FULL_AT} earns the whole prize, ${SHARE_AT} earns half the Minisol.` : ''}` : 'Clear one room to enter this week.'} The other guilds are run by the game for now.</p></div>`);
   m.querySelectorAll<HTMLElement>('[data-rival]').forEach(b => b.addEventListener('click', () => rivalSheet(b.dataset.rival as RivalId)));
 }
-/** The end of a week: the place, the banner, the prize. It opens by itself once, on the map or on Town. */
+/** v102: the week's letter: what the clan's boss still owes, Sunday's star, and one button for all of it. It opens by itself once, on the map or on Town. */
 export function resultSheet(done?: () => void) {
-  const r = seasonResult(); if (!r) return legacySheet(done); if (document.querySelector('.gx-res')) return; const st = SYSTEMS.find(x => x.id === r.sys)!, p = paidFor(r), sun = SUNDAY[PRIZES.findIndex(x => r.rank <= x.upTo)];
-  const { m, close } = sheet('gx-res', r.galaxy ? 'The galaxy is yours' : r.took ? `${st.name} is yours` : `The week over ${st.name}`, `<div class="ec-body" style="--sun:${st.light}"><span class="gx-rs"><img src="${star(st)}" alt=""></span>
-    <p class="gx-place">${r.cup ? `<b>${sun}</b>` : `<b>${nth(r.rank)}</b> of 9 with ${r.light.toLocaleString('en')} light`}</p>${flags(st.id)}
-    <p class="ec-line">${r.galaxy ? 'Six stars fly your banner. Two more Hero chests come with the last one.' : r.took ? 'It pays your guild every day from now on. The banner moves to the next star.' : r.banners ? `Your guild hung ${r.banners} ${r.banners === 1 ? 'banner' : 'banners'}. Three take the star.` : r.cup ? (r.rank <= 6 ? 'Your guild reached the last eight. The last four hang banners.' : 'Your guild went out in the first round. The last four hang banners.') : 'The first three guilds hang banners. More light next week.'}${r.cup && r.light < FULL_AT ? ` You brought ${r.light.toLocaleString('en')} light. ${r.light < SHARE_AT ? `${SHARE_AT} earns half the Minisol, ${FULL_AT} the whole prize.` : `That earns half the Minisol. ${FULL_AT} earns the whole prize.`}` : ''}</p>
-    ${p.glass || r.galaxy ? `<div class="gx-won">${prizeText({ ...p, hero: (p.hero ?? 0) + (r.galaxy ? 2 : 0) })}</div>` : ''}<button class="btn primary big" data-focus data-take>${p.glass || r.galaxy ? 'Take the prize' : 'Close the week'}</button></div>`);
-  m.querySelector('[data-take]')!.addEventListener('click', () => { if (!takeResult(r.week)) return; sfx('good'); close(); G.render(); done?.(); if (seasonResult() || legacy()) setTimeout(() => resultSheet(done), 400); }, { once: true });
+  const stars = season().results ?? [], owed = owed102(); if (!stars.length && !owed.length) return legacySheet(done); if (document.querySelector('.gx-res')) return;
+  const last = stars[stars.length - 1], st = SYSTEMS.find(x => x.id === last?.sys), won = stars.find(r => r.took || r.galaxy);
+  const bossRow = (o: Owed) => { const l = o.steps.map(n => STEPS60.find(s => s.at === n)!), k = bossOf(o.week); return `<li class="boss"><i><img src="/img/v57/guard-${k.pic}.webp?v=1" alt=""></i><div><b>${k.name}</b><small>${Math.max(...o.steps)}% worn down</small>${prizeHTML(l.flatMap(s => [['dust', s.dust], ['key', s.keys], ['laurels', s.laurels], ['glass', s.glass]] as [Prize102, number | undefined][]))}</div></li>`; };
+  const starRow = (r: SeasonResult) => { const x = SYSTEMS.find(y => y.id === r.sys) ?? SYSTEMS[0], p = paidFor(r), sun = SUNDAY[PRIZES.findIndex(y => r.rank <= y.upTo)], few = r.cup && r.light < FULL_AT;
+    return `<li style="--sun:${x.light}"><i><img src="${star(x)}" alt=""></i><div><b>${esc(x.name)}</b><small>${r.cup ? sun : `${nth(r.rank)} of 9`}</small>${flags(x.id)}${p.glass || r.galaxy ? prizeHTML([['glass', p.glass], ['hero', (p.hero ?? 0) + (r.galaxy ? 2 : 0)], ['chest', p.chests]]) : ''}${few ? `<p>${r.light < SHARE_AT ? `${SHARE_AT} light in a week earns half the Minisol, ${FULL_AT} the whole prize.` : `${FULL_AT} light in a week earns the whole prize.`} You brought ${r.light.toLocaleString('en')}.</p>` : ''}</div></li>`; };
+  const older = Math.max(0, owed.length - 2) + Math.max(0, stars.length - 2), pays = owed.length > 0 || stars.some(r => paidFor(r).glass || r.galaxy);
+  const { m, close } = sheet('gx-res c2-post', won ? won.galaxy ? 'The galaxy is yours' : `${SYSTEMS.find(x => x.id === won.sys)!.name} is yours` : 'The week is over', `<div class="ec-body" style="--sun:${st?.light ?? '#d9ae5b'}">${won ? `<span class="gx-rs"><img src="${star(SYSTEMS.find(x => x.id === won.sys)!)}" alt=""></span><p class="ec-line">${won.galaxy ? 'Six stars fly your banner. Two more Hero chests come with the last one.' : 'It pays your guild every day from now on. The banner moves to the next star.'}</p>` : ''}
+    <ul class="c2-owed">${owed.slice(-2).map(bossRow).join('')}${stars.slice(-2).map(starRow).join('')}</ul>${older > 0 ? `<p class="ec-line">Earlier weeks, paid with these: ${older}</p>` : ''}<button class="btn primary big" data-focus data-take>${pays ? 'Take all' : 'Close the week'}</button></div>`);
+  m.querySelector('[data-take]')!.addEventListener('click', () => {
+    for (const s of takeOwed()) paySteps(s); for (let r = seasonResult(); r; r = seasonResult()) if (!takeResult(r.week)) break;
+    cx().save(); track('week_letter', { boss: owed.length, stars: stars.length }); sfx(won ? 'epic' : 'good'); close(); G.render(); done?.(); if (legacy()) setTimeout(() => legacySheet(done), 400); }, { once: true });
 }

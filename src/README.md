@@ -406,3 +406,11 @@ The plan is the overseer's: ten blocks, each ends with a release. Already covere
   - The copy on devnet says first that it is a test network and costs nothing.
   - The barracks goes to level 15 once the Hall of Oaths stands at 10: the late use of dust. The rest box is a line and a button, more behind a tap; the extra of the daily tasks is a sign on the prize.
   - Round 50 (own models for more heroes) waits for the owner's yes: it is paid.
+- Rounds 51-60 (v102), clan, guild, district. Pictures: `clan102.ts` and its css; the numbers stay in `clanhall60.ts`, `guildhall66.ts`, `centrehall67.ts`.
+  - A tower tells whose it is, their part of the whole, today's strikes and gift, their squad (`towerSheet`). On the map a sword marks who struck today.
+  - The boss shows what is left on the picture and the nine under it. A cup shows the next fight as two faces with powers; the season is one bar of thirteen weeks with the prize at its end (the last week counts twice, so it is wider).
+  - "Invite a friend" opens a clan and shares one link; `/?clan=CODE` opens "A friend calls you" with one button. A dead link falls back to the field for a code.
+  - Words of the clan (`words102.ts`): eight ready phrases, sent by number (`say` in `clanhost.ts`), twenty a day, one in ten seconds. No free chat.
+  - What last week's boss owes waits in `S.post102` (`post102.ts`) and is paid by "Take all" of the week's letter (`resultSheet` in `galaxy.ts`), together with Sunday's star.
+  - From 2026-12-28 commanders of the game have hours and a day off (`habitOf` in `clan60.ts`); a clan's sum stays within 2 %.
+  - The server believes a strike only as far as its time allows (a full one takes 12 s), and a fall only if the blow brought most of what was missing.
