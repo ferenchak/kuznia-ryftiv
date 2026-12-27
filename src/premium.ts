@@ -60,7 +60,7 @@ export function premiumSheet(done?: () => void) {
       ${exOpen() ? '<button class="btn big" data-gold>Trade gold for Minisol</button>' : ''}
       <h3 class="mn-h">Where to win it</h3><ul class="mn-ways">
         <li><b>Guild season</b><span>${seasonOpen() ? 'Up to 120 every Monday, by your place' : `Up to 120 every Monday. Opens after floor ${SEASON_FLOOR}`}</span></li>
-        <li><b>Your stars</b><span>3 a day from each star you hold</span></li><li><b>Floors</b><span>20 from the chests on each new floor, plus a bonus for clearing it</span></li><li><b>Gifts</b><span>Daily gifts and new base levels</span></li></ul>
+        <li><b>Your stars</b><span>3 a day from each star you hold</span></li><li><b>Floors</b><span>20 from the chests on each new floor, plus a bonus for clearing it</span></li><li><b>Goals and gifts</b><span>The week, the month and new base levels</span></li></ul>
       <h3 class="mn-h">Buy it</h3>
       <div class="mn-stock"><span><b>${stockLeft()}</b> of ${WEEK_STOCK} left for your base this week</span><i><em style="width:${stockLeft() / WEEK_STOCK * 100}%"></em></i></div>
       <ul class="rg-packs">${PREMIUM_PACKS.map(p => { const out = stockLeft() < p.glass; return `<li><span class="rg-pk">${glassIcon(22)}<b>${p.glass.toLocaleString('en')}</b><small>${p.name}</small></span>
