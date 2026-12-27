@@ -1,0 +1,7 @@
+/* v103 the language on the first screen: quiet pills in the corner, never brighter than Play */
+.ls103 { position: absolute; z-index: 2; top: calc(12px + env(safe-area-inset-top)); right: 12px; display: flex; gap: 8px; } .ls103[aria-busy] { opacity: .6; pointer-events: none; }
+.l103 { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: #0b0d14cc; color: #f3e6c8; font: 600 16px/1 var(--ui); cursor: pointer; } .l103 .flag59 { border-radius: 3px; } .l103:not(.all) { box-shadow: inset 0 0 0 1.5px #d9ae5b; }
+.l103:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
+
+/* the list of languages lies over the title, which is above every other sheet */
+.title ~ .modal:has(.sh16-langs103) { z-index: 45; }

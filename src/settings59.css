@@ -7,3 +7,6 @@
 .langs59 button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; } .langs59 [aria-busy] { opacity: .6; }
 .flag59 { flex: none; border-radius: 3px; box-shadow: 0 0 0 1px #0006; }
 @media (forced-colors: active) { .langs59 button[aria-pressed=true] { outline: 2px solid Highlight; } }
+.side103 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .side103 button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; border: 1.5px solid #4a566e; border-radius: 10px; background: #1f293e; color: #ece3d0; font: 600 16px var(--ui); cursor: pointer; }
+.side103 i { flex: none; position: relative; width: 22px; height: 34px; border: 2px solid #8d99b0; border-radius: 5px; } .side103 i::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: #f0c987; } .side103 [data-side="left"] i::after { right: auto; left: 2px; }
+.side103 [aria-pressed="true"] { border-color: #f0c987; background: #3a3020; } .side103 button:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }

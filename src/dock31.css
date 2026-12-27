@@ -75,3 +75,6 @@ html body .riftside .t3 .t3l.bare .plaque:not(.tapq) { padding-right: 5px; }
 html body .riftside .t3 .t3l.bare .plaque i { display: none; }
 html body .riftside .t3 .t3l.mini .plaque:not(.tapq):not(.has-take) { background: none; padding: 0; }
 @media (max-width: 370px) { html body .riftside.t3on.t3on .hubq .qb .qb-l { font-size: 13px; letter-spacing: -.02em; } }
+
+/* v103: how far the way to a shut place is */
+.d31 .dt-lock:has(em) { width: auto; padding: 0 4px; display: flex; gap: 2px; align-items: center; } .dt-lock em { font: 700 13px/1 var(--ui); font-style: normal; }
