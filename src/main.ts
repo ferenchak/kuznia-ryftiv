@@ -742,7 +742,7 @@ function homeView() {
   const en = energy(), post = letterWaits() || weekWaits();
   const overlays = `${isOpen('clan') && !coachVisit ? placesHTML('home') : ''}<button class="hub-rift" data-tab="rift" aria-label="Enter the Rift, ${en} of ${energyCap()} energy"><img class="hr-ic" src="/img/v44/dock-rift.webp?v=1" alt=""><span><b>Enter the Rift</b><small>${en >= RUN_COST ? `${en}/${energyCap()} energy` : `Next run in ${fmtLeft(msUntil())}`}</small></span></button>
     <div class="hubq left">${early() || !met('gift', giftBadge > 0 && holdState().runs >= 2) ? '' : quick('q-gift', 'Gifts', 'ic-gift', giftBadge)}${use3d() ? '' : bl('gate') && placeOpen('gate') ? quick('q-raid', 'Raids', 'ic-raids', raidBadge) : ''}${S.flags.staged && !isOpen('squad') ? '' : quick('q-up', 'Upgrades', '')}${use3d() && !early() && met('grow', holdState().runs >= 3 && townIds().some(id => upgradeGate(id).ok)) ? quick('q-build', 'Goals', '', idleNow().length) : ''}${quick('', 'Story', '', 0, 'story')}${postOpen() && !early() && met('post', post && holdState().runs >= 4) ? `<button class="qb ${post ? 'has' : ''}" id="q-post" aria-label="Letters${post ? ', one is waiting' : ''}"><span class="qb-sock">${letterIcon(post)}</span><span class="qb-l">Letters</span>${post ? '<b class="badge claim" aria-hidden="true"></b>' : ''}</button>` : ''}${mapOpen() ? quick('q-nb', 'Galaxy', '', +tributeReady()) : ''}</div>
-    ${use3d() && !coachVisit ? stripHTML(goalNow()) : ''}${coachVisit ? `<button class="guide" id="guide">
+    ${use3d() && !coachVisit ? stripHTML(chestCalls() ? { ...goalNow(), strip: 'Open your Hero chest', ready: true, share: 1 } : goalNow()) : ''}${coachVisit ? `<button class="guide" id="guide">
       ${lead ? img(heroCut(lead), 'g-hero', '') : ''}<span class="bubble"><b>${st.text}</b><small>${st.sub}</small></span></button>` : ''}`;
   // v15: the Town in 3D (town2d.ts). Plaques are real buttons the 3D layer moves onto their plots; a tap on the
   // island clicks the same button, so every handler below stays the one the painted hub used.
@@ -946,6 +946,8 @@ const LAND_ART = ['/img/v45/land-south.webp?v=2', '/img/v45/land-far.webp?v=2', 
 const runGo = (label = 'Start a run') => ({ label, run: () => go('rift') });
 /** Where to look for one kind of ore: raids bring only their own three, a run brings any of the eight. */
 const oreFrom = (el: El, r: Rarity) => `${['Often', 'Sometimes', 'Rarely', 'Very rarely'][r]} from a raid to ${RIFTS.filter(x => x.els.includes(el)).map(x => x.name).join(' or ')}${r > 1 ? ', best in Resource chests' : ''}${r ? `. Four ${RARITY[r - 1]} melt into one` : ''}`;
+/** v106: a Hero chest that can be opened comes before every plan, on each return to the Town and not only on the first look of a visit. */
+const chestCalls = () => isOpen('chests') && canOpenKind('hero');
 /** The one goal the Town works towards: the next Keep level, and past the last one the next floor's power. */
 function goalNow(): Goal {
   const l = bl('keep'), next = l + 1, job = building('keep');
@@ -2266,7 +2268,7 @@ warmNext();
   document.getElementById('q-raid')?.addEventListener('click', () => go('map'));
   document.getElementById('q-up')?.addEventListener('click', () => upgradesSheet());
   document.getElementById('q-build')?.addEventListener('click', () => { sfx('tap'); growNow(); });
-  document.getElementById('goal38')?.addEventListener('click', () => { sfx('tap'); growNow(); });
+  document.getElementById('goal38')?.addEventListener('click', () => { if (chestCalls()) { go('chests'); return; } sfx('tap'); growNow(); });
   document.getElementById('land-next')?.addEventListener('click', () => { sfx('tap'); landNext(); });
   document.getElementById('pad-next')?.addEventListener('click', () => { sfx('tap'); plotSheet(wells()); });
   // v23: a ready Rift Tap (its dust bubble shows) collects every tap's dust, which flies up to the dust pill; any other tap opens its sheet
