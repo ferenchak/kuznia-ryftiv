@@ -113,8 +113,10 @@ class Stones:
         s.f += [tuple(b + i for i in q) for q in BOX]
 HOUSES = [(3.7, -4.6, -28, 1.7, 2.2), (6.7, -3.6, 12, 1.5, 1.9), (3.9, -8.2, -24, 1.6, 2.3), (-6.7, 2.0, 40, 1.5, 2.0), (-3.4, 2.1, 24, 1.45, 1.8), (-4.9, -9.0, 30, 1.6, 2.0)]
 LANES = [[(.3, -1.3), (3.2, -1.2), (6.4, -.9), (9.6, -1.2)], [(1.2, -9.9), (3.6, -10.6), (6.0, -9.6)]]      # to the jetty, to the wreck
-for x, y, t_, w_, d_ in HOUSES:      # from every door to the street or to a lane
-    a_ = math.radians(t_); q = d_ / 2 + .95; a = (x + math.sin(a_) * q, y - math.cos(a_) * q); P_ = [w[:2] for w in WAY] + [(u[0] + (v[0] - u[0]) * k / 8, u[1] + (v[1] - u[1]) * k / 8) for L_ in LANES[:2] for u, v in zip(L_, L_[1:]) for k in range(9)]
+ROUND = {1: [(6.9, -4.55), (5.6, -4.75), (5.15, -3.2), (5.0, -1.1)], 3: [(-5.95, 1.05), (-4.9, .95), (-4.1, .5), (-3.2, .2), (-2.1, .1), (-1.0, -.3)], 4: [(-2.95, 1.1), (-2.65, .15)]}      # doors whose way must go round a neighbour
+for i_, (x, y, t_, w_, d_) in enumerate(HOUSES):      # from every door to the street or to a lane
+    if i_ in ROUND: LANES.append(ROUND[i_]); continue
+    a_ = math.radians(t_); q = d_ / 2 + .4; a = (x + math.sin(a_) * q, y - math.cos(a_) * q); P_ = [w[:2] for w in WAY] + [(u[0] + (v[0] - u[0]) * k / 8, u[1] + (v[1] - u[1]) * k / 8) for L_ in LANES[:2] for u, v in zip(L_, L_[1:]) for k in range(9)]
     P_ = [q for q in P_ if not any(inside(*q, L['p']) for L in LOTS)]; b = min(P_, key=lambda q: math.dist(q, a) + max(0, q[1] - a[1]) * .6); LANES.append([a, b])
 def lane_gap(x, y): return min(seg(x, y, a, b)[0] for L_ in LANES for a, b in zip(L_, L_[1:]))
 FEED = min(WAY, key=lambda w: abs(w[1] - 7.1))      # where the reactor's channel meets the street
@@ -272,7 +274,7 @@ def dome(x, y, turn, *_):
     for i in range(5): q = put(TREES[(3, 6, 5)[i % 3]], math.cos(i * 1.3) * .55 * (i > 0), math.sin(i * 1.3) * .55 * (i > 0), .75, .42 if i else .6); o.append(q)
     d = bpy.data.lights.new('g', 'POINT'); d.energy = 45; d.color = (.35, .9, .8); d.shadow_soft_size = .3; q = bpy.data.objects.new('g', d); q.location = (0, 0, 1.5); S.collection.objects.link(q); hold(o + [q], x, y, z, turn).scale = (.9,) * 3
 for i, h_ in enumerate(HOUSES): (pod if i in (1, 5) else dome if i == 0 else house)(*h_)
-def free(x, y, gap): return street(x, y)[0] > 1.2 + gap and min(edge(x, y, L['p']) for L in LOTS) > .3 + gap and min(math.dist((x, y), q[:2]) for q in HOUSES) > 1.35 + gap and lane_gap(x, y) > .62 + max(0, gap) * .6
+def free(x, y, gap): return not (x > 9.2 and abs(y + 1.3) < 1.2) and street(x, y)[0] > 1.2 + gap and min(edge(x, y, L['p']) for L in LOTS) > .3 + gap and min(math.dist((x, y), q[:2]) for q in HOUSES) > 1.35 + gap and lane_gap(x, y) > .62 + max(0, gap) * .6
 def pebble(i):
     q = Stones(); [q.add((random.gauss(0, .16), random.gauss(0, .16), .03), [random.uniform(.08, .3) for _ in range(3)], random.random() * 3, .4) for _ in range(6)]; o = join('peb', q.v, q.f, ROCK); e = o.data; bpy.data.objects.remove(o); return e
 PEBBLE = [pebble(i) for i in range(3)]
@@ -294,7 +296,7 @@ def rock(k, x, y, h):
 scatter(110, .45, tree); scatter(20, .1, rock)
 for i in range(90):
     t = i / 90 * 6.283 + random.uniform(-.03, .03); q = random.uniform(.88, .99); x, y = math.cos(t) * 12.2 * q, math.sin(t) * 13.2 * q
-    if street(x, y)[0] > 1.7 and min(edge(x, y, L['p']) for L in LOTS) > .2: rock(i + 50, x, y, ground(x, y)[0]); bpy.context.object.scale = (1.6, 1.4, 1.7)
+    if street(x, y)[0] > 1.7 and min(edge(x, y, L['p']) for L in LOTS) > .8 and not any(inside(x, y, L['p']) for L in LOTS) and lane_gap(x, y) > .9 and not (x > 8.4 and abs(y + 1.3) < 1.7): rock(i + 50, x, y, ground(x, y)[0]); bpy.context.object.scale = (1.6, 1.4, 1.7)
 k = 0
 while k < 130:      # broken stone on the bare rock
     x, y = random.uniform(-11, 11), random.uniform(-12, 12); h, g = ground(x, y)
@@ -456,8 +458,8 @@ def yard(name):
         o = []
         o += [tube(0, .4, 4.2, 5.05, .07, BRASS), block((0, .4, 4.45), (.5, .5, .16), ALLOY)] + [block((sx * .22, .4, 5.12), (.07, .1, .42), BRASS) for sx in (-1, 1)]
         o += ring((0, .4, 5.5), 1.0, .045, BRASS, tilt=(.22, -.15), n=64) + ring((0, .4, 5.5), .76, .018, DIM, tilt=(-.2, .25), n=64) + [shard((0, .4, 5.1), .85, .16, CRYSTAL[0], (0, 0, 0))]
-        return o + [lamp(0, -3.6, 1.3, 90), barrel(-2.2, -1.6), barrel(-2.3, -1.1, .17)] + [lump(2.3 + random.gauss(0, .1), .2 + random.gauss(0, .5), .13, WOOD) for _ in range(16)]
-    o = [patch(3.1, 2.7, EARTH), lamp(-.6, -2.9, 1.1, 110)] + dish(1.5, .5, 3.6, .55) + [tube(-2.75, -2.35, 0, 2.4, .05, ALLOY)] + ring((-2.75, -2.35, 2.6), .3, .03, RIFT, face=True) + [shard((-2.75, -2.35, 2.42), .4, .08, CRYSTAL[1], (0, 0, 0))]
+        return o + [lamp(0, -3.6, 1.3, 90), barrel(-2.2, -1.6), barrel(-2.3, -1.1, .17)]
+    o = [patch(3.1, 2.7, EARTH), lamp(-.6, -2.9, 1.1, 110)] + dish(1.5, .5, 3.6, .42) + [tube(-2.75, -2.35, 0, 2.4, .05, ALLOY)] + ring((-2.75, -2.35, 2.6), .3, .03, RIFT, face=True) + [shard((-2.75, -2.35, 2.42), .4, .08, CRYSTAL[1], (0, 0, 0))]
     for x, y, z in ((2.55, -1.2, .75), (1.5, -2.75, .55)): o += [block((x, y, z), (.6, .5, .42), ALLOY), block((x, y, z), (.63, .53, .05), RIFT, 0), block((x, y, z + .24), (.5, .4, .06), BRASS)]
     for x, y in ((-2.4, -2.55), (-1.75, -2.8), (2.2, -2.6), (2.65, -2.1)):
         o += [block((x, y, .2), (.5, .4, .38), WOOD)]; m = random.choice(FRUIT)
@@ -470,7 +472,8 @@ for L, name in zip(LOTS, ORDER):
     for p in parts:
         if not p.parent: p.parent = e
     # the door looks at the street, but stays turned to the viewer
-    e.location = (*L['c'], L['z']); e.rotation_euler = (0, 0, math.radians(L['turn'] + (22 if L['c'][0] < 0 else -22))); bpy.context.view_layer.update()
+    deep = .45 if name == 'hall' and L['c'][0] > 0 else 0      # room for its steps inside the wall
+    e.location = (L['c'][0] + deep * .6, L['c'][1] + deep, L['z']); e.rotation_euler = (0, 0, math.radians(L['turn'] + (22 if L['c'][0] < 0 else -22))); bpy.context.view_layer.update()
     for p in list(e.children):      # nothing of a yard may stand on or beyond the wall
         if p.type == 'MESH' and p.name[:5] != 'patch':
             c = sum((p.matrix_world @ Vector(q) for q in p.bound_box), Vector()) / 8
