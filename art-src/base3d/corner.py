@@ -27,7 +27,7 @@ def mat(name, col, rough=.9, emit=0, bump=0, scale=6, col2=None):
     return m
 GRASS = mat('grass', (.10, .13, .035), bump=.6, scale=5, col2=(.20, .19, .07)); EARTH = mat('yard', (.30, .24, .16), bump=.5, scale=4, col2=(.42, .36, .27))
 ROCK = mat('rock', (.12, .10, .08), bump=1, scale=3.4, col2=(.36, .32, .26)); STONE = mat('stone', (.27, .24, .19), bump=.8, scale=2.2, col2=(.47, .42, .34)); MOSS = mat('moss', (.13, .15, .06), bump=.9, scale=3, col2=(.40, .36, .28))
-PATH = mat('path', (.13, .11, .08), bump=.8, scale=1.1, col2=(.31, .27, .21)); CYAN = mat('cyan', (.1, .8, .85), emit=3); LEAF = mat('leaf', (.05, .09, .03), bump=1, scale=9, col2=(.10, .14, .04)); WOOD = mat('wood', (.12, .07, .04), bump=.5)
+PATH = mat('path', (.13, .11, .08), bump=.8, scale=1.1, col2=(.31, .27, .21)); CYAN = mat('cyan', (.1, .8, .85), emit=3); LEAF = mat('leaf', (.05, .09, .03), bump=1, scale=9, col2=(.10, .14, .04)); WOOD = mat('wood', (.07, .042, .024), bump=.9, scale=7, col2=(.21, .135, .08))
 SLATE = mat('slate', (.115, .12, .13), bump=.7, scale=1.6, col2=(.24, .23, .21)); RED = mat('red', (.42, .07, .04), bump=.5, scale=9); COPPER = mat('copper', (.42, .17, .08), rough=.45, bump=.3); FIRE = mat('fire', (1, .32, .05), emit=9); CREAM = mat('cream', (.75, .66, .5))
 
 # x to the right, y away from the viewer, z up. A lot: the yard's outline, its height, the door's point and the way it looks
@@ -398,12 +398,21 @@ def awning(w, d, z):      # the Market's own stripes: whatever carries them trad
     for sx in (-1, 1):
         for i in range(n): q = block((0, 0, 0), (w * .56, d / n + .005, .04), RED if i % 2 else CREAM, 0); q.location = (sx * w * .25, -d / 2 + (i + .5) * d / n, z); q.rotation_euler = (0, sx * .42, 0); o.append(q)
     return o + [tube(sx * w * .45, sy * d * .45, z - .75, z - .1, .035, WOOD) for sx in (-1, 1) for sy in (-1, 1)]
+HULL = mat('strakes', (.055, .035, .022), bump=1, scale=5, col2=(.17, .105, .06)); HAZE = mat('haze', (.10, .62, .85), emit=1.1); q_ = HAZE.node_tree.nodes['Principled BSDF']; q_.inputs['Alpha'].default_value = .22
+def wake(x, y, z, n=3):      # soft exhaust: cones inside each other, densest at the engine
+    o = []
+    for i in range(n): L_ = 2.6 - i * .75; bpy.ops.mesh.primitive_cone_add(radius1=.20 - i * .04, radius2=0, depth=L_, vertices=20, location=(x, y + L_ / 2, z), rotation=(-1.5708, 0, 0)); q = bpy.context.object; q.data.materials.append(HAZE); o.append(q)
+    return o
 def barge(x, y, z, turn, k=1, sailing=False):
     prof = [(-2.3, .30, .26), (-1.8, .62, .12), (-.9, .78, .03), (.6, .80, .02), (1.6, .70, .06), (2.0, .55, .14)]; v = [(wd * math.sin(t), Y, 1.5 - (.62 - keel) * math.cos(t)) for Y, wd, keel in prof for t in [(-1 + i / 4) * 1.5708 for i in range(9)]]
-    h_ = join('barge', v, [(j * 9 + i, j * 9 + i + 1, j * 9 + i + 10, j * 9 + i + 9) for j in range(5) for i in range(8)] + [tuple(45 + i for i in range(9)), tuple(range(8, -1, -1))], TIN); q = h_.modifiers.new('s', 'SOLIDIFY'); q.thickness = .06
+    h_ = join('barge', v, [(j * 9 + i, j * 9 + i + 1, j * 9 + i + 10, j * 9 + i + 9) for j in range(5) for i in range(8)] + [tuple(45 + i for i in range(9)), tuple(range(8, -1, -1))], HULL); q = h_.modifiers.new('s', 'SOLIDIFY'); q.thickness = .06
     o = [h_, join('deck', [(sx * wd * .95, Y, 1.42) for Y, wd, _ in prof for sx in (-1, 1)], [(j * 2, j * 2 + 1, j * 2 + 3, j * 2 + 2) for j in range(5)], WOOD)] + awning(1.5, 1.7, 2.45) + goods(-.1, -.1, 1.44, 4) + goods(0, -1.4, 1.44, 2) + [block((0, 1.55, 1.75), (.8, .5, .6), ALLOY), block((0, 1.28, 1.85), (.4, .04, .2), WARM, 0), tube(0, -2.15, 1.45, 2.0, .04, WOOD), block((0, -2.15, 2.05), (.16, .16, .2), WARM, .02)]
     for sx in (-1, 1): o += [tube(sx * 1.02, 1.1, 1.0, 1.5, .24, BRASS), tube(sx * 1.02, 1.1, .92, 1.0, .2, RIFT), block((sx * .85, 1.1, 1.35), (.4, .3, .08), ALLOY)]
-    if sailing: o += [block((sx * 1.02, 2.2 + i * .62, 1.2), (.09 - i * .014, .42, .03), DIM, 0) for sx in (-1, 1) for i in range(5)]
+    for f_ in (.35, .7):      # strakes and iron bands along the hull
+        for j in range(5):
+            for sx in (-1, 1):
+                a_, b_ = [Vector((sx * prof[k][0 + 1] * math.sin(math.acos(f_)) * 1.03, prof[k][0], 1.5 - (.62 - prof[k][2]) * f_ * 1.03)) for k in (j, j + 1)]; d_ = b_ - a_; q = block((0, 0, 0), (.05, d_.length + .03, .05), ALLOY if f_ > .5 else WOOD, 0); q.location = (a_ + b_) / 2; q.rotation_euler = d_.to_track_quat('Y', 'Z').to_euler(); o.append(q)
+    if sailing: o += [q for sx in (-1, 1) for q in wake(sx * 1.02, 1.3, 1.1)]
     e = bpy.data.objects.new('b', None); S.collection.objects.link(e)
     for q in o: q.parent = e
     e.location = (x, y, z); e.scale = (k,) * 3; e.rotation_euler = (0, 0, math.radians(turn))
@@ -460,7 +469,7 @@ def market():
     return o + [block((x, -1.6, .7), (.12, .12, 1.4), WOOD) for x in (-2, -.6, .8, 2)] + [block((x, -.9, .3), (1.1, .7, .6), WOOD) for x in (-1.3, .1, 1.5)]
 MAKE = dict(forge=forge, hall=hall, market=market)
 # a model from Tripo: how wide it stands on a lot, the turn that brings its door to -y, and how deep its footing sinks into the yard
-FIT = dict(forge=(5.9, -90, .3), hall=(7.7, -90, .3), market=(7.2, -90, .15))
+FIT = dict(forge=(5.9, -90, .3), hall=(7.0, -90, .3), market=(7.2, -90, .15))
 SIZE = {}
 def model(name):
     bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, name + '.glb')); new = list(bpy.context.selected_objects); wide, turn, sink = FIT[name]
@@ -488,7 +497,7 @@ def patch(rx, ry, m):      # trodden ground around the walls, with a torn edge
     v = [(0, 0, .105)] + [(math.cos(i / 40 * 6.283) * rx * random.uniform(.88, 1.1), math.sin(i / 40 * 6.283) * ry * random.uniform(.88, 1.1), .09) for i in range(40)]; return join('patch', v, [(0, i + 1, (i + 1) % 40 + 1) for i in range(40)], m)
 def lamp(x, y, z, power, r=.15): d = bpy.data.lights.new('l', 'POINT'); d.energy = power; d.color = (1, .45, .13); d.shadow_soft_size = r; o = bpy.data.objects.new('l', d); o.location = (x, y, z); S.collection.objects.link(o); return o
 def yard(name):
-    if name == 'forge': return [patch(3.1, 2.75, SOOT), lamp(0, -2.9, .9, 260), group(cart(plates=True), -2.2, -2.75, 60), group(rack(5), 2.3, -2.95, 12)] + [lump(-3.0 + random.gauss(0, .16), -1.7 + random.gauss(0, .2), random.uniform(.08, .2), COAL) for _ in range(22)]      # plates of the wreck come in, blades go out
+    if name == 'forge': return [patch(3.1, 2.75, SOOT), lamp(0, -2.9, .9, 260), group(cart(plates=True), -2.2, -2.75, 60), group(rack(5), 2.9, -2.8, 12)] + [lump(-3.0 + random.gauss(0, .16), -1.7 + random.gauss(0, .2), random.uniform(.08, .2), COAL) for _ in range(22)]      # plates of the wreck come in, blades go out
     if name == 'hall':
         return [lamp(0, -4.2, 1.3, 90), group(rack(4), -2.5, -2.3, -20), group(dummy(), 2.5, -2.2, 10), group(dummy(), 2.7, -.6, -15), barrel(-2.8, -1.0)]      # heroes train here before a raid
     o = [patch(3.1, 2.7, EARTH), lamp(-.6, -3.1, 1.6, 230)]
@@ -504,14 +513,14 @@ for L, name in zip(LOTS, ORDER):
     for p in parts:
         if not p.parent: p.parent = e
     # the door looks at the street, but stays turned to the viewer
-    deep = .45 if name != 'hall' or L['c'][0] > 0 else 0      # room for its steps inside the wall
+    deep = .45 if name != 'forge' or L['c'][0] > 0 else .15      # room for its steps inside the wall
     e.location = (L['c'][0] + deep * .6, L['c'][1] + deep, L['z']); e.rotation_euler = (0, 0, math.radians(L['turn'] + (22 if L['c'][0] < 0 else -22))); bpy.context.view_layer.update()
     taken = []; box = SIZE.get(name, (5.9, 4.6)); M = e.matrix_world.inverted(); spot = [(L['p'][0][0] + i * .25, min(q[1] for q in L['p']) + j * .25) for i in range(-4, 44) for j in range(34)]
     for g in [q for q in e.children if q.type == 'EMPTY' and q.name[0] == 'g' and q.name[:2] in ('g', 'g.')]:      # a rack or a cart stands on the nearest free ground of this yard
         want = e.matrix_world @ g.location; ok = []
         for x, y in spot:
             l_ = M @ Vector((x, y, L['z']))
-            if inside(x, y, L['p']) and edge(x, y, L['p']) > .55 and (abs(l_.x) > box[0] / 2 + .4 or abs(l_.y) > box[1] / 2 + .3) and not (abs(l_.x) < 1 and l_.y < 0) and street(x, y)[0] > 1.7 and all(math.dist((x, y), q) > 1.25 for q in taken): ok.append((math.dist((x, y), want[:2]), x, y))
+            if inside(x, y, L['p']) and edge(x, y, L['p']) > .55 and (abs(l_.x) > box[0] / 2 + .4 or abs(l_.y) > box[1] / 2 + .3) and not (abs(l_.x) < (1.9 if name == 'forge' else 1) and l_.y < 0) and street(x, y)[0] > 1.7 and all(math.dist((x, y), q) > 1.25 for q in taken): ok.append((math.dist((x, y), want[:2]), x, y))
         print('yard', name, len(ok), min(ok)[0] if ok else None)
         if ok: _, x, y = min(ok); taken.append((x, y)); q = M @ Vector((x, y, L['z'])); g.location = (q.x, q.y, 0)
         else: [bpy.data.objects.remove(q) for q in list(g.children)]
