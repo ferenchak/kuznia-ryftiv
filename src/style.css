@@ -569,7 +569,6 @@ select option { background: var(--surf); }
 @media (max-width: 820px) {
 
   .offers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-
   
 }
 .chip small { font-weight: 500; color: var(--muted); font-size: 13px; margin-left: -3px; }
@@ -828,8 +827,6 @@ select option { background: var(--surf); }
 .cost.short { border-color: #d63a4f; color: #b4233a; }
 
 .bs-act { display: grid; gap: 10px; margin-top: 12px; }
-.tsheet { width: min(520px, 100%); }
-.tsheet .today { margin: 0; border: 0; box-shadow: none; padding: 0; background: none; display: grid; gap: 16px; }
 
 /* Hold the Rift: before the run */
 .holdpick { width: min(560px, 100%); }

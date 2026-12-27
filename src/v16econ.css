@@ -149,13 +149,10 @@
 }
 
 /* ---------- gifts and tasks ---------- */
-.tk-list li { min-height: 52px; }
-.tk-list li.ok .ec-what b { color: var(--muted); }
+
 .tk-bar { height: 6px; border-radius: 3px; background: #2a313e; overflow: hidden; }
 .tk-bar i { display: block; height: 100%; background: #3fe6ff; }
 .tk-n { flex: none; min-width: 48px; text-align: right; font: 700 16px var(--ui); color: var(--bone); font-variant-numeric: tabular-nums; }
-.tk-list li.ok .tk-n { color: #3fe6ff; }
-.tsheet.ec-sheet #dpay { margin: 0; }
 
 /* ---------- raids ---------- */
 

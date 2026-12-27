@@ -12,7 +12,7 @@ import { callerOf, netOf } from '../client.mjs';
 import { linkText, openLedger } from '../ledger.mjs';
 import { NEW_A_MINUTE, once, shelf } from '../share.mjs';
 import { countOf, hidOf, SUPPLY } from '../shared/places.mjs';
-import { dice, freshState, hex, hmac, lineOf, replay, sha } from '../shared/record.mjs';
+import { apply, dice, freshState, hex, hmac, lineOf, replay, sha } from '../shared/record.mjs';
 
 const R = n => randomBytes(n).toString('hex'), wide = { guildDay: 1e9, guildWeek: 1e9, ipDay: 1e9, worldDay: 1e9, ipOpen: 1e9, worldOpen: 1e9, postMinute: 1e9, getMinute: 1e9 }, DAY = 864e5;
 const temp = t => { const d = mkdtempSync(join(tmpdir(), 'rf-')); t.after(() => rmSync(d, { recursive: true, force: true })); return d; };
@@ -143,4 +143,23 @@ test('drawn pictures: a limit for new ones per address, kept ones free, and the 
 
 test('v92: the first four who answer a guild are different people, none of them Bor, and never the page\'s choice', async t => {
   const x = await start(t); for (let i = 0; i < 12; i++) { const p = player(), met = new Set(['bor']); for (let k = 0; k < 4; k++) { const c = await p.post(x, 'call', { nonce: R(16) }), want = c.b.ns.find(n => !met.has(hidOf(c.b.t, n))) ?? c.b.ns[0], r = await p.post(x, 'keep', { call: c.b.id, n: c.b.ns[2] }); assert.equal(r.s, 200); assert.equal(r.b.n, want); met.add(hidOf(c.b.t, r.b.n)); } }
+});
+
+test('v114, the Market: a hero sold and bought is one hero in one place, asked twice it moves once', async t => {
+  const x = await start(t, { limits: { ...wide, buyWeek: 1, ipBuy: 9, shelf: 4, shelfMost: 5 } }), a = player(), b = player(), c = player(), take = async p => { const q = await p.post(x, 'call', { nonce: R(16) }); return (await p.post(x, 'keep', { call: q.b.id, n: q.b.ns[0] })).b; };
+  const h = await take(a), sum = () => { const w = x.l.world(); return [0, 1, 2, 3, 4].every(q => w.asleep[q] + w.held[q] + w.ash[q] === SUPPLY[q]); }, at = { t: h.t, n: h.n };
+  assert.equal((await b.post(x, 'sell', at)).s, 409); assert.equal((await b.post(x, 'buy', at)).b.error, 'taken');
+  assert.equal((await a.post(x, 'sell', at)).s, 200); const n = x.l.lines.length; assert.equal((await a.post(x, 'sell', at)).s, 200); assert.equal(x.l.lines.length, n);
+  assert.deepEqual((await x.get('')).b.shelf.map(q => [q.t, q.n]), [[h.t, h.n]]); assert.deepEqual((await x.get(`/guild/${a.g}`)).b.holds, []); assert.deepEqual((await x.get(`/guild/${a.g}`)).b.sold, [at]);
+  assert.equal((await b.post(x, 'buy', at)).b.error, 'first-chest'); await take(b); await take(c);
+  const r = await Promise.all([b, c].map(p => p.post(x, 'buy', at))); assert.deepEqual(r.map(q => q.s).sort(), [200, 409]); const won = r[0].s === 200 ? b : c, lost = won === b ? c : b;
+  assert.equal((await won.post(x, 'buy', at)).b.how, 'pass'); assert.equal((await lost.post(x, 'buy', at)).b.error, 'taken'); assert.equal((await x.get(`/hero/${h.t}/${h.n}`)).b.guild, won.g); assert.equal((await a.post(x, 'burn', { gone: [[h.t, h.n]] })).b.done.length, 0);
+  assert.equal((await won.post(x, 'sell', at)).s, 200); assert.equal((await won.post(x, 'buy', at)).b.error, 'buy-week'); assert.ok(sum()); assert.ok(replay(x.l.lines).ok);
+  // a full shelf lets the lowest one sleep again; the Market's own draws follow the same rules as everybody's
+  for (let i = 0; i < 8; i++) { const q = await take(a); assert.equal((await a.post(x, 'sell', { t: q.t, n: q.n })).s, 200); } assert.equal(x.l.shelf().length, 5); assert.ok(sum()); assert.ok(x.l.lines.some(l => JSON.parse(l).op === 'rest'));
+  assert.ok(replay(x.l.lines).ok); const st = replay(x.l.lines).st; assert.throws(() => { const ev = { i: st.i + 1, at: st.at, op: 'pass', g: b.g, t: 0, n: 1, to: a.g, prev: st.head }; apply(st, ev, sha('x')); });
+});
+test('v114, a shelf nobody fills: four at the start, then one a day, never two', t => {
+  let T = Date.UTC(2027, 0, 1); const l = openLedger({ dir: temp(t), secrets: 300, limits: { ...wide, buyWeek: 9, ipBuy: 9, shelf: 4, shelfMost: 12 }, now: () => T, stock: true }); assert.equal(l.shelf().length, 4); l.stock(); assert.equal(l.shelf().length, 4);
+  const g = R(8); pull(l, g); for (const q of l.shelf().slice(0, 3)) l.do.buy(g, q, ''); l.stock(); assert.equal(l.shelf().length, 1); T += DAY; l.stock(); l.stock(); assert.equal(l.shelf().length, 2); assert.ok(replay(l.lines).ok); assert.equal(l.world().guilds, 1); l.stop();
 });

@@ -36,7 +36,7 @@ const start = () => [1, 0, 2].find(g => open(g) && stock(g) >= SET) ?? 0;
 /** The button is never dead: it forges, fills the sockets, or leads to what is missing. */
 type Step = 'forge' | 'fill' | 'rift' | 'purse';
 /** The luck as pictures: the gem of the next rarity with what is always there, the hammer with what it may add. */
-const luckHtml = (g: 0 | 1 | 2) => { const n = Math.round(100 * chance(g, 0, fire.dust)), h = Math.round(100 * LUCK[g][1]); return `<span class="sr">Luck for better: ${n}%. Hammer: up to +${h}%.</span><span class="fg-lk" aria-hidden="true" style="--nc:${RARITY_COLOR[g + 1]}"><i></i><b>${n}%</b><img src="/img/v44/r-hammer.webp?v=1" alt=""><b>+0–${h}%</b></span>`; };
+const luckHtml = (g: 0 | 1 | 2) => { const n = Math.round(100 * chance(g, 0, fire.dust)), h = Math.round(100 * LUCK[g][1]); return `<button class="fg-luck" id="fg-luck" aria-label="Luck for better: ${n}%. Hammer: up to +${h}%."><span class="fg-lk" aria-hidden="true" style="--nc:${RARITY_COLOR[g + 1]}"><i></i><b>${n}%</b><img src="/img/v44/r-hammer.webp?v=1" alt=""><b>+0–${h}%</b></span></button>`; };
 function say(): { a: string; b: string; go: string; step: Step } {
   const g = fire.grade, a = PIECE[g];
   if (stock(g) < SET) return { a, b: g < 3 ? `It takes four ore of this rarity. You have ${stock(g)}.` : `It takes four Mythic ore. You have ${stock(g)}.`, go: 'Go to the Rift', step: 'rift' };
@@ -119,6 +119,8 @@ function wire() {
   const all = (s: string, f: (b: HTMLElement) => void) => root!.querySelectorAll<HTMLElement>(s).forEach(b => { b.onclick = () => f(b); });
   all('[data-ore]', b => put(b.dataset.ore as El, (b.querySelector('.mat-ic') ?? b).getBoundingClientRect())); all('[data-out]', b => out(+b.dataset.out!, b.getBoundingClientRect())); all('[data-grade]', b => shelf(+b.dataset.grade!));
   all('#fg-dust', () => { const need = PINCH[fire.grade as 0 | 1 | 2]; if (C.dust < need) { C.sfx('bad'); note(`It takes ${need} Rift Dust`, `You have ${C.dust}. Runs and raids bring it.`); return; } fire.dust = !fire.dust; C.sfx('tap'); update(); });
+  // v114: the diamond says what it is when somebody presses it; the next change of the shelf brings the numbers back
+  all('#fg-luck', b => { const g = fire.grade as 0 | 1 | 2, p = b.parentElement!; b.closest<HTMLElement>('.fg-say')!.dataset.said = ''; p.textContent = `${Math.round(100 * chance(g, 0, fire.dust))}% chance of a ${RARITY[g + 1]} piece. A good strike adds up to ${Math.round(100 * LUCK[g][1])}%.`; setTimeout(() => { if (p.isConnected && !p.querySelector('button') && root?.contains(p)) update(); }, 5000); });
   all('#smelt', () => { const s = say().step; if (s === 'forge') C.smelt(); else if (s === 'fill') pour(mix.length); else if (s === 'purse') C.purse(); else C.toRift(); });
 }
 export function bindForge(app: HTMLElement) {

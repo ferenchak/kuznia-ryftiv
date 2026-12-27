@@ -18,11 +18,11 @@ import { callerOf } from './client.mjs';
 import { openGate } from './gate106.mjs';
 import { GATE } from './mode106.mjs';
 import { countOf, hidOf, placesText, SUPPLY } from './shared/places.mjs';
-import { apply, freshState, key, lineOf, pickCall, pickClaim, replay, rowsOf, RULES, sha, TIERS } from './shared/record.mjs';
+import { apply, freshState, key, lineOf, MARKET, pickCall, pickClaim, replay, rowsOf, RULES, sha, TIERS } from './shared/record.mjs';
 
 const DAY = 864e5, HEX32 = /^[0-9a-f]{32}$/;
 /** A guild's key costs nothing to make, so what counts is the address. Families and phone networks share one: 24 is two full guilds a day. */
-export const LIMITS = { guildDay: 12, /** v100: a week brings about two heroes to the keenest base, so ten times that is no longer play */ guildWeek: 20, ipDay: 24, worldDay: 500, /** calls waiting for a choice */ ipOpen: 8, worldOpen: 300, /** first-age heroes, over the whole thirty days */ ipClaim: 5, ipClaimHigh: 1, /** wallets shown a day; hiding one is always allowed */ guildLinks: 3, ipLinks: 6, /** old snapshots made again, for everybody together */ shotMinute: 10, postMinute: 30, getMinute: 240, body: 4096 };
+export const LIMITS = { guildDay: 12, /** v100: a week brings about two heroes to the keenest base, so ten times that is no longer play */ guildWeek: 20, ipDay: 24, worldDay: 500, /** calls waiting for a choice */ ipOpen: 8, worldOpen: 300, /** first-age heroes, over the whole thirty days */ ipClaim: 5, ipClaimHigh: 1, /** wallets shown a day; hiding one is always allowed */ guildLinks: 3, ipLinks: 6, /** old snapshots made again, for everybody together */ shotMinute: 10, /** v114: heroes bought from the Market's shelf, a base in seven days and an address a day */ buyWeek: 2, ipBuy: 4, /** how many the Market keeps on its shelf by itself, and the most that stand there */ shelf: 4, shelfMost: 12, postMinute: 30, getMinute: 240, body: 4096 };
 export const linkText = (id, g, wallet) => `Riftforge devnet record\nShow this wallet next to the heroes of guild ${g}.\nWallet: ${wallet}\nRecord: ${id}\nThis is public. It moves no funds.`;
 class Refusal extends Error { constructor(status, code, text) { super(text); this.status = status; this.code = code; } }
 const no = (status, code, text) => { throw new Refusal(status, code, text); };
@@ -91,10 +91,10 @@ export function openLedger(opt = {}) {
   let minute = { m: 0, n: new Map() }, shotsMade = { m: 0, n: 0 };
   // What each address did is kept through a restart, or every new version of the game would open the gates again.
   const plain = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}); let near = {}; try { near = plain(JSON.parse(readFileSync(NEAR, 'utf8'))); } catch { /* none yet */ }
-  near = { salt: /^[0-9a-f]{32}$/.test(near.salt) ? near.salt : randomBytes(16).toString('hex'), d: near.d | 0, calls: plain(near.calls), links: plain(near.links), open: plain(near.open), first: plain(near.first) };
+  near = { salt: /^[0-9a-f]{32}$/.test(near.salt) ? near.salt : randomBytes(16).toString('hex'), d: near.d | 0, calls: plain(near.calls), links: plain(near.links), buys: plain(near.buys), open: plain(near.open), first: plain(near.first) };
   const keepNear = () => { try { put(NEAR, JSON.stringify(near)); } catch (e) { console.error('ledger: limits not saved:', e.message); } };
   const waits = i => { const c = st.calls.get(i); return !!c && !c.done; };
-  const freshDay = () => { const d = dayOf(clock()); if (near.d === d) return; near.d = d; near.calls = {}; near.links = {}; near.open = Object.fromEntries(Object.entries(near.open).filter(([, l]) => l.some(waits))); if (st.open && clock() - Date.parse(st.open.at) >= RULES.claimDays * DAY) near.first = {}; };
+  const freshDay = () => { const d = dayOf(clock()); if (near.d === d) return; near.d = d; near.calls = {}; near.links = {}; near.buys = {}; near.open = Object.fromEntries(Object.entries(near.open).filter(([, l]) => l.some(waits))); if (st.open && clock() - Date.parse(st.open.at) >= RULES.claimDays * DAY) near.first = {}; };
   const who = ip => createHash('sha256').update(near.salt).update(String(ip)).digest('base64').slice(0, 16);
   const slow = (ip, kind, max) => { const m = Math.floor(clock() / 6e4); if (m !== minute.m) minute = { m, n: new Map() }; const k = kind + who(ip), n = (minute.n.get(k) ?? 0) + 1; minute.n.set(k, n); if (n > max) no(429, 'slow', 'Too many questions in one minute. Wait a moment.'); };
   /** Heroes a guild woke in the six days before today. */
@@ -109,6 +109,21 @@ export function openLedger(opt = {}) {
     if (all >= L.worldDay) no(429, 'world-day', `The record wakes at most ${L.worldDay} heroes a day, and today's are gone. Your key is safe, come back tomorrow.`);
     if (st.openCall.size >= L.worldOpen) no(429, 'world-open', 'Too many heroes stand waiting for a choice. Your key is safe, try again later.');
     return i => { if (!w) return; near.calls[w] = here + 1; near.open[w] = [...open, i]; keepNear(); };
+  }
+
+  // ---------- the Market's shelf (v114) ----------
+  const shelf = () => { const l = []; for (const [k, o] of st.owner) if (o === MARKET) { const [t, n] = k.split('-').map(Number); if (st.st[t][n - 1] === 2) l.push({ t, n, i: st.since.get(k) }); } return l.sort((a, b) => b.t - a.t || a.i - b.i); };
+  /** Did this base bring this number to the Market, and has not had it since? */
+  const sold = (g, k) => evs[(st.trail.get(k) ?? []).findLast(i => evs[i].op === 'pass' && (evs[i].g === g || evs[i].to === g))]?.g === g;
+  /** A full shelf: the one of the lowest rarity that stands there longest goes back to sleep. */
+  const trim = () => { for (let l = shelf(); l.length > L.shelfMost; l = shelf()) { const t = Math.min(...l.map(x => x.t)), x = l.filter(y => y.t === t)[0]; append({ op: 'rest', t: x.t, n: x.n }); } };
+  /** A shelf nobody has filled: the Market opens a chest of its own, by the same draw as everybody, four at the start and then one a day. */
+  function stock() {
+    if (shut || !st.open) return; for (;;) {
+      const mine = evs.filter(e => e.op === 'call' && e.g === MARKET), last = mine.at(-1), open = st.openCall.get(MARKET); let c = open;
+      if (c === undefined) { if (shelf().length >= L.shelf || (mine.length >= L.shelf && clock() - Date.parse(last.at) < DAY)) return; const nonce = randomBytes(16).toString('hex'), s = nextSecret(), p = pickCall(st, s.reveal, { g: MARKET, nonce, k: s.k }); if (!p) return; c = append({ op: 'call', g: MARKET, nonce, ...s, ...p }).i; }
+      const x = st.calls.get(c); append({ op: 'keep', g: MARKET, call: c, t: x.t, n: x.ns[0] });
+    }
   }
 
   // ---------- what players ask for (all of it runs without a pause between the check and the write, so two requests can not cross) ----------
@@ -168,6 +183,21 @@ export function openLedger(opt = {}) {
       }
       return { done, not };
     },
+    /** v114: a hero goes to the Market's shelf. Asked twice, it is sold once. What is paid for it is gold in the player's save: the record knows nothing of prices. */
+    sell(g, b) {
+      if (!Number.isInteger(b.t) || !Number.isInteger(b.n) || !hidOf(b.t, b.n)) no(400, 'bad', 'That arrived damaged. Try again.'); const k = key(b.t, b.n);
+      if (st.owner.get(k) === g && st.st[b.t][b.n - 1] === 2) { append({ op: 'pass', g, t: b.t, n: b.n, to: MARKET }); trim(); return { t: b.t, n: b.n }; }
+      if (!sold(g, k)) no(409, 'not-yours', 'The record does not know this hero as yours.'); return { t: b.t, n: b.n };
+    },
+    /** v114: one of those on the shelf goes to a base. The first who asks has it. */
+    buy(g, b, ip) {
+      if (!Number.isInteger(b.t) || !Number.isInteger(b.n) || !hidOf(b.t, b.n)) no(400, 'bad', 'That arrived damaged. Try again.'); const k = key(b.t, b.n), own = st.owner.get(k);
+      if (own === g && st.how.get(k) === 'pass' && st.st[b.t][b.n - 1] === 2) return placeView(b.t, b.n); if (own !== MARKET) no(409, 'taken', 'Somebody was faster. This hero is with another base now.');
+      if (!woke(g)) no(403, 'first-chest', 'Open your first Hero chest before you buy a hero.');
+      freshDay(); const w = ip && who(ip), here = near.buys[w] ?? 0; let n = 0; for (let i = evs.length; i-- && clock() - Date.parse(evs[i].at) < 7 * DAY;) if (evs[i].op === 'pass' && evs[i].to === g) n++;
+      if (n >= L.buyWeek) no(429, 'buy-week', `A base can buy at most ${L.buyWeek} heroes in seven days.`); if (w && here >= L.ipBuy) no(429, 'ip-day', 'Too many heroes were bought from this connection today. Come back tomorrow.');
+      append({ op: 'pass', g: MARKET, t: b.t, n: b.n, to: g }); if (w) { near.buys[w] = here + 1; keepNear(); } return placeView(b.t, b.n);
+    },
     link(g, b, ip) {
       const had = st.walletAt.get(g) ?? 0; if (b.last !== had) no(409, 'stale', 'The record has moved on. Try again.');
       if (b.wallet === null) { if (st.wallets.has(g)) append({ op: 'unlink', g }); return guildView(g); }
@@ -186,20 +216,21 @@ export function openLedger(opt = {}) {
   const head = () => headCache ??= (h => ({ ...h, sig: signed(`${h.id}|${h.i}|${h.hash}`) }))({ id: st.id, i: st.i, hash: st.head, at: st.at });
   function worldView() {
     const left = Date.parse(st.open.at) + RULES.claimDays * DAY - clock(), d = dayOf(clock());
-    return { id: st.id, opened: st.open.at, supply: SUPPLY, asleep: st.asleep, called: st.called, held: st.held, ash: st.ash, drawn: st.drawn, guilds: new Set([...st.owner.values()]).size, today: today.d === d ? today.world : 0, limits: { guild: L.guildDay, world: L.worldDay },
+    return { id: st.id, opened: st.open.at, supply: SUPPLY, asleep: st.asleep, called: st.called, held: st.held, ash: st.ash, drawn: st.drawn, guilds: new Set([...st.owner.values()].filter(g => g !== MARKET)).size, shelf: shelf(), today: today.d === d ? today.world : 0, limits: { guild: L.guildDay, world: L.worldDay },
       firstAge: { open: left > 0, until: new Date(Date.parse(st.open.at) + RULES.claimDays * DAY).toISOString(), taken: st.claimed, of: RULES.claimCap }, recent: evs.slice(-20).reverse().filter(e => e.op !== 'release' && e.op !== 'root').map(pub1), head: head(), key: st.open.key, closed: !!shut };
   }
-  const pub1 = e => ({ i: e.i, at: e.at, op: e.op, ...(e.g ? { g: e.g } : {}), ...(e.t !== undefined ? { t: e.t } : {}), ...(e.n ? { n: e.n } : {}), ...(e.ns ? { ns: e.ns } : {}), ...(e.heir ? { heir: e.heir } : {}) });
+  const pub1 = e => ({ i: e.i, at: e.at, op: e.op, ...(e.g ? { g: e.g } : {}), ...(e.t !== undefined ? { t: e.t } : {}), ...(e.n ? { n: e.n } : {}), ...(e.ns ? { ns: e.ns } : {}), ...(e.heir ? { heir: e.heir } : {}), ...(e.to ? { to: e.to } : {}) });
   /** Everything the record knows of one number, or null when there is no such number. */
   function placeRecord(t, n) {
     const hid = hidOf(t, n); if (!hid || !st.open) return null; const k = key(t, n), kin = { of: countOf(hid, t), asleep: 0, held: 0, ash: 0 };
     for (let q = 1; q <= SUPPLY[t]; q++) if (hidOf(t, q) === hid) kin[['asleep', 'asleep', 'held', 'ash'][st.st[t][q - 1]]]++;
     const w = st.st[t][n - 1], g = w > 1 ? st.owner.get(k) : null, since = st.since.get(k), heir = st.heir.get(k)?.split('-').map(Number) ?? null, trail = (st.trail.get(k) ?? []).map(i => pub1(evs[i]));
-    return { record: st.id, t, n, rarity: TIERS[t], hid, state: ['asleep', 'asleep', 'held', 'ash'][w], guild: g, how: w > 1 ? st.how.get(k) : null, event: since ?? null, since: since !== undefined ? evs[since].at : null, ashAt: w === 3 ? trail.findLast(e => e.op === 'burn' && e.n === n && e.t === t).at : null, heir, burnedFor: st.fed.get(k) ?? 0, kin, trail };
+    return { record: st.id, t, n, rarity: TIERS[t], hid, state: ['asleep', 'asleep', 'held', 'ash'][w], guild: g, how: w > 1 ? st.how.get(k) : null, event: since ?? null, /** the line it was drawn on, also after it changed hands */ drawn: w > 1 ? (st.trail.get(k) ?? []).findLast(i => evs[i].op === 'keep' || evs[i].op === 'claim') ?? null : null, onSale: g === MARKET, since: since !== undefined ? evs[since].at : null, ashAt: w === 3 ? trail.findLast(e => e.op === 'burn' && e.n === n && e.t === t).at : null, heir, burnedFor: st.fed.get(k) ?? 0, kin, trail };
   }
   function guildView(g) {
     const holds = [], ash = []; for (const [k, o] of st.owner) if (o === g) { const [t, n] = k.split('-').map(Number); (st.st[t][n - 1] === 2 ? holds : ash).push({ t, n, i: st.since.get(k), how: st.how.get(k), ...(st.how.get(k) === 'claim' ? { nonce: evs[st.since.get(k)].nonce } : {}) }); }
-    const open = st.openCall.get(g); return { id: st.id, guild: g, holds, ash, call: open === undefined ? null : callView(st.calls.get(open)), wallet: st.wallets.get(g) ?? null, walletAt: st.walletAt.get(g) ?? 0, claims: st.guildClaims.get(g) ?? { n: 0, high: 0 } };
+    const open = st.openCall.get(g); const gave = [...new Set(evs.filter(e => e.op === 'pass' && e.g === g && g !== MARKET).map(e => key(e.t, e.n)))].filter(k => st.owner.get(k) !== g).map(k => { const [t, n] = k.split('-').map(Number); return { t, n }; });
+    return { id: st.id, guild: g, holds, ash, sold: gave, call: open === undefined ? null : callView(st.calls.get(open)), wallet: st.wallets.get(g) ?? null, walletAt: st.walletAt.get(g) ?? 0, claims: st.guildClaims.get(g) ?? { n: 0, high: 0 } };
   }
   const shots = new Map();
   /** All holders as they stood after event `at`. The same `at` gives the same bytes for ever. */
@@ -250,13 +281,14 @@ export function openLedger(opt = {}) {
       return say(e.status ?? 500, { error: e.code ?? 'server', text: e instanceof Refusal ? e.message : 'The record had an accident. Nothing was changed.' });
     }
   }
-  const timer = setInterval(() => { if (!shut) try { release(); } catch (e) { console.error('ledger:', e.message); } }, 36e5); timer.unref();
-  return { handle, placeRecord, guild: guildView, world: () => (st.open ? worldView() : null), do: DO, snapshot, get lines() { return lines; }, get closed() { return shut; }, state: st, dir, stop() { clearInterval(timer); if (fd) closeSync(fd); fd = 0; shut ||= 'stopped'; } };
+  const timer = setInterval(() => { if (!shut) try { release(); if (opt.stock) stock(); } catch (e) { console.error('ledger:', e.message); } }, 36e5); timer.unref();
+  if (opt.stock) try { stock(); } catch (e) { console.error('ledger:', e.message); }
+  return { handle, placeRecord, shelf, stock, guild: guildView, world: () => (st.open ? worldView() : null), do: DO, snapshot, get lines() { return lines; }, get closed() { return shut; }, state: st, dir, stop() { clearInterval(timer); if (fd) closeSync(fd); fd = 0; shut ||= 'stopped'; } };
 }
 
 let one = null, tried = false;
 /** The record of this server, opened at first use; null when it can not be opened. */
-export function ledger() { if (!tried) { tried = true; try { one = openLedger(); console.log(`ledger: ${one.dir}, ${one.lines.length} events${one.closed ? ', read only' : ''}`); } catch (e) { console.error('ledger: closed:', e.message); } } return one; }
+export function ledger() { if (!tried) { tried = true; try { one = openLedger({ stock: true }); console.log(`ledger: ${one.dir}, ${one.lines.length} events${one.closed ? ', read only' : ''}`); } catch (e) { console.error('ledger: closed:', e.message); } } return one; }
 /** What the record knows of one number (rarity 0 to 4, number from 1), or null when it is unknown or the record can not be read. */
 export const placeRecord = (t, n) => { try { return ledger()?.placeRecord(t, n) ?? null; } catch { return null; } };
 export async function handleLedger(req, res) {
