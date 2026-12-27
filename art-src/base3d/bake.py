@@ -1,7 +1,7 @@
 """Bakes the light of the Blender corner into the models, for a browser that then needs no lamps and no shadows.
 Called by corner.py when BAKE=<folder> is set. Everything small (stones, leaves, planks) keeps its light in the colours
-of its corners; the three Tripo buildings keep theirs in a 1024 px texture. Writes scene.bin, scene.json, <name>.webp."""
-import bpy, os, json, math, time, gzip
+of its corners; the three Tripo buildings keep theirs in a 1024 px texture. Writes scene-data.json, scene.json, <name>.webp."""
+import bpy, os, json, math, time, gzip, base64
 import numpy as np
 from mathutils import Vector
 from PIL import Image
@@ -121,4 +121,4 @@ def run(S, cam, out, houses):
             col = view(np.stack([np.bincount(ids, f[:, :, c].ravel()) / cnt for c in range(3)], 1)[ids].astype(np.float32), S, tmp)
         print('mean', n, col.mean(0).round()); store(n, X.reshape(-1, 3), col, np.arange(len(X) * 3).reshape(-1, 3))
     me = film.data; me.calc_loop_triangles(); mw = np.array(film.matrix_world); v = fetch(me.vertices, 'co', 3) @ mw[:3, :3].T + mw[:3, 3]; t = fetch(me.loop_triangles, 'vertices', 3, np.int32); store('film', v[t.ravel()], view(fc[t.ravel()], S, tmp), np.arange(t.size).reshape(-1, 3))
-    json.dump(dict(parts=index, cam=list(cam.matrix_world.translation), fov=math.degrees(cam.data.angle)), open(os.path.join(out, 'scene.json'), 'w')); open(os.path.join(out, 'scene.bin'), 'wb').write(gzip.compress(bytes(blob), 9)); os.remove(tmp); print('bin', len(blob), 'all tris', sum(e['tris'] for e in index.values()), round(time.time() - t0))
+    json.dump(dict(parts=index, cam=list(cam.matrix_world.translation), fov=math.degrees(cam.data.angle)), open(os.path.join(out, 'scene.json'), 'w')); json.dump(base64.b64encode(gzip.compress(bytes(blob), 9)).decode(), open(os.path.join(out, 'scene-data.json'), 'w'))      # as text: the page viewer refuses .bin; os.remove(tmp); print('bin', len(blob), 'all tris', sum(e['tris'] for e in index.values()), round(time.time() - t0))

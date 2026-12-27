@@ -22,7 +22,8 @@ async function start() {
   T.ColorManagement.enabled = false;      // the colours are ready for the screen as they are
   const gl = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); gl.outputColorSpace = T.LinearSRGBColorSpace; gl.setClearColor(0, 0);
   const info = await (await fetch('scene.json')).json(); $('pr').value = .05;
-  const blob = await bytes('scene.bin', .05, .9), buf = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const b64 = atob(JSON.parse(await (await bytes('scene-data.json', .05, .9)).text())), raw = new Uint8Array(b64.length); for (let i = 0; i < raw.length; i++) raw[i] = b64.charCodeAt(i);
+  const blob = new Blob([raw]), buf = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const tex = {}; await Promise.all(['hall', 'forge', 'market'].map(async n => { const t = await new T.TextureLoader().loadAsync(n + '.webp'); t.flipY = false; t.anisotropy = 4; t.colorSpace = T.NoColorSpace; tex[n] = t; }));
   $('pr').value = 1;
 
