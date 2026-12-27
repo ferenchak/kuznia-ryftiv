@@ -31,3 +31,6 @@ html body .panel.gf-sheet { width: min(480px, 100%); max-height: min(92dvh, 820p
 @media (max-width: 480px) { html body .panel.gf-sheet { scrollbar-width: none; } html body .modal:has(.gf-sheet) { padding: 8px 8px calc(8px + var(--safe-b)); place-items: end center; } .gd-in small { display: none; } .gd-day .gd-in small { display: inline; } }
 @media (max-height: 720px) { .gd { gap: 8px; } .gd-road button { min-height: 72px; } .gd-road .now .gd-box { width: 64px; height: 64px; } .gd-day { min-height: 58px; padding: 6px 12px; } .gd-row { min-height: 64px; padding: 4px 0; } }
 @media (prefers-reduced-motion: reduce) { .gd-box, .gd-road .now .gd-box:not(.open) { animation: none !important; } .gd-road::after { transition: none; } }
+
+/* v109 the great days after the first week */
+.gd-far { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px; border-radius: 12px; background: #1f293d; } .gd-far .gd-t { flex: 1; min-width: 0; } .gd-far strong { font: 700 20px/1 var(--ui); color: #ffc247; font-variant-numeric: tabular-nums; } .gd-far small { font: 600 14px/1 var(--ui); color: #cfd5e2; } .gd-farbar { display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: #111827; overflow: hidden; } .gd-farbar em { display: block; height: 100%; background: #d9ae5b; }

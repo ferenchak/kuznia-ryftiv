@@ -32,7 +32,7 @@ test('a whole star pays its prize once, all sixty a Hero chest', () => {
   fresh(); for (let s = 0; s < 6; s++) { assert.ok(m.dropAnchor(s)); for (let n = 1; n <= 5; n++) { const w = m.farWin(s * 5 + n, 20, true); assert.equal(w.star, n === 5); assert.equal(w.all, s === 5 && n === 5); } }
   assert.equal(S.gearCh, 6); assert.equal(S.hchest, 1); assert.equal(m.farMarks(), 60);
 });
-test('a spoiled save becomes a plain one', () => { fresh(); S.far81 = { a: 99, m: ['x', -1, 7, null] }; assert.equal(m.anchors(), 6); assert.deepEqual([1, 2, 3, 4, 30].map(m.marksOf), [0, 0, 2, 0, 0]); });
+test('a spoiled save becomes a plain one', () => { fresh(); S.far81 = { a: 99, m: ['x', -1, 7, null] }; assert.equal(m.anchors(), 12); assert.deepEqual([1, 2, 3, 4, 30].map(m.marksOf), [0, 0, 2, 0, 0]); });
 test('every floor and every world asks for more than the one before; two laws each', () => {
   for (let i = 1; i < 30; i++) assert.ok(m.NEED[i] > m.NEED[i - 1], `floor ${i + 1}`); assert.ok(m.farAsk(1) > m.needPower(30)); for (let n = 1; n <= 30; n++) { if (n > 1) assert.ok(m.farAsk(n) > m.farAsk(n - 1)); const w = m.farWorld(n); assert.ok(w.starText && w.ownText && w.name); assert.ok(m.farFoes(n).tougher > 1); }
 });

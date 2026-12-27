@@ -35,7 +35,7 @@ export interface RunHero {
   /** v16 upgrades: attack multiplier and extra crit chance (0.03 = +3%) from the hero's stat steps. */
   atkMul?: number; crit?: number; aspd?: number; mspd?: number;
   /** v42: the skills the hero's rarity has opened (skills.ts), and what the weapon in hand adds (perks.ts) */
-  arts?: ArtId[]; /** v44: a Legend's own gift */ legend?: LegendId; /** v52: flames it carries (flames.ts) */ flames?: number; perk?: { text: string; cards?: Record<string, number>; art?: ArtId };
+  arts?: ArtId[]; /** v44: a Legend's own gift */ legend?: LegendId; /** v52: flames it carries (flames.ts) */ flames?: number; /** v109: the hero's own strike colour (strike109.ts) */ strike?: string; perk?: { text: string; cards?: Record<string, number>; art?: ArtId };
 }
 /** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
 export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
@@ -932,7 +932,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const MELEE = new Set(['smith', 'warden']);
     const ATK_GAP: Record<string, number> = { smith: 0.85, warden: 0.95, scout: 0.45, hunter: 0.7, hacker: 0.8, medic: 0.8, oracle: 0.9 };
     const WCOL: Record<string, string> = { smith: '#ffb35a', warden: '#cfe3f7', scout: '#dfe6f0', hunter: '#f3e2bf', hacker: '#3fe6ff', medic: '#7ee0a8', oracle: '#b48cff' };
-    const wcol = WCOL[h.cls] ?? '#ffd27a';
+    const wcol = h.strike ?? WCOL[h.cls] ?? '#ffd27a'; // v109: the colour taken for this hero
     interface Pend { t: number; a0: number; tgt: Enemy | null; crys: Prop | null; reps: number }
     let pend: Pend | null = null;
     const later: { t: number; f: () => void }[] = [];
@@ -1204,8 +1204,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     /** the painted card, over today's icon until it is there */
     const iconOf = powerPic;
     const preyPics = (c: Power54) => EN || o.trial ? [] : preyOf(c.id, o.depth).map(k => foeArt(ENEMIES[k].art));
-    /** the other half of a pair is already in hand: the card says what the two make */
-    const pairOf = (c: Power54) => (c.pair && lv[c.pair.with] ? `<u class="hr-pair"><b>${c.pair.name}</b> ${c.pair.line}</u>` : '');
+    /** the other half of a pair is already in hand: the card shows the two pictures and the name; what they do is said when it is taken */
+    const pairOf = (c: Power54) => (c.pair && lv[c.pair.with] ? `<u class="hr-pair" aria-label="${c.pair.name}. ${c.pair.line}"><span aria-hidden="true">${iconOf(c)}${iconOf(POWERS54.find(x => x.id === c.pair!.with)!)}</span><b>${c.pair.name}</b></u>` : '');
     // What this run already carries, as small pictures with their level.
     const carried = () => { const own = POWERS54.filter(c => lv[c.id]); return own.length ? `<ul class="hr-have" aria-label="Powers you carry">${own.map(c => `<li>${iconOf(c)}<b>${lv[c.id]}</b><span class="tn-name">${c.name}, level ${lv[c.id]}</span></li>`).join('')}</ul>` : ''; };
     function applyCard(c: Power54) { const pair = !lv[c.id] && c.pair && lv[c.pair.with] ? c.pair : undefined; if (pair) { sfx('epic'); setTimeout(() => { if (!ended) roomName(pair.name, pair.line); }, 60); } lv[c.id] = L54(c.id) + 1; picks.push(c.id); sidePowers(); }

@@ -17,8 +17,8 @@ export function bookView() {
   return `${head('Base record', `Book of Recipes <span class="count">${have.length} of ${RECIPES.length}</span>`)}
   ${have.length ? `<ul class="rb-have">${have.map(r => `<li><div class="rb-pic">${itemImg(r.icon)}</div><div><b>${r.name}</b><div class="rel">${(r.key.split('+') as El[]).map(e => `<span>${matImg(e)}<small>${ELEMENTS[e].name}</small></span>`).join('')}</div>
     <small>${S.found[r.key] ? S.found[r.key].by === 'You' ? 'You made it' : `First made by ${S.found[r.key].by}` : 'From a scroll, not made yet'}</small></div></li>`).join('')}</ul>` : ''}
-  ${left.length ? `<h2 class="rb-h">Still to find</h2><p class="rb-p">Mix ores in the Forge that you have not tried together. Raids sometimes bring a scroll that shows a recipe.</p>
-  <ul class="rb-left">${left.map(r => `<li aria-label="A ${slotName(r.slot)} not found yet, made of ${r.key.split('+').length} ore">${itemImg(r.icon)}<small>${r.key.split('+').length} ore</small></li>`).join('')}</ul>
+  ${left.length ? `<h2 class="rb-h">Still to find</h2><p class="rb-p">One ore of each recipe is known. Find the rest in the Forge.</p>
+  <ul class="rb-left">${left.map(r => `<li><button data-mix="${r.key.split('+')[0]}" aria-label="A ${slotName(r.slot)} not found yet: ${ELEMENTS[r.key.split('+')[0] as El].name} and ${r.key.split('+').length - 1} more. Mix it in the Forge">${itemImg(r.icon)}<span class="rb-clue">${r.key.split('+').map((e, i) => i ? '<b>?</b>' : matImg(e as El)).join('')}</span></button></li>`).join('')}</ul>
   <button class="btn primary big rb-go" data-tab="forge">Mix ores</button>` : '<p class="rb-p">Every recipe is found. The Book is full.</p>'}`;
 }
 

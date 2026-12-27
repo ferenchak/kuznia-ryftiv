@@ -13,7 +13,7 @@ export interface EconState {
   glass?: number; glassBought?: number;
   talents?: Record<string, number>;
   /** v50: the guild season and the week's Minisol (season.ts) */ season?: import('./season').SeasonState; hchest?: number;
-  gifts?: { free?: number; freeN?: number; lv?: number; got?: string[]; refill?: { day: string; n: number } };
+  gifts?: { /** v109: base gifts taken in all */ days?: number; free?: number; freeN?: number; lv?: number; got?: string[]; refill?: { day: string; n: number } };
   qraids?: QRaid[];
 }
 export interface EHero { id: string; name: string; cls: string; hid?: string; rarity: number; base: number; lvl?: number; up?: Partial<Record<Stat, number>>; upv?: Partial<Record<Stat, number>>; uq?: Partial<Record<Stat, string>>; gear?: Record<string, string> }

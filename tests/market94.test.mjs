@@ -45,3 +45,10 @@ test('the simulation gives the leader the gear the Forge and the Market really g
   assert.ok(main.includes('madePower(rec.base, rarity, quality)') && sim.includes('(.5 * (FORGE_BASE - 10) / 24 + FORGE_Q / 200)'));
   assert.ok(sim.includes('MARKET_CAP = d => 16 + 4 * d') && readFileSync(join(src, 'gearpower.ts'), 'utf8').includes('marketTop = (depth: number) => 16 + 4 * depth'));
 });
+test('v109: a wished piece comes when a stall can carry it, three at most, and says so once', () => {
+  S.flags = {}; let plain = 0, asked = 0; const key = 'ether+iron+iron', has = () => m.goods().some(g => g.item.name === 'Rune Hammer');
+  const keys = [...new Set(['ash+iron', 'crystal+iron', 'crystal+ether', key])]; for (let k = 0; k < 20; k++) { day = `2027-01-${10 + k}`; delete S.wish; fresh(14, 10); plain += +has(); S.wish = [key]; fresh(14, 10); asked += +has(); }
+  assert.ok(asked > plain * 2 && asked >= 15, `${asked} of 20 with the wish, ${plain} without`);
+  S.wish = []; assert.ok(keys.slice(0, 3).every(k => m.wish(k))); assert.equal(m.wish(key), false); assert.ok(m.wish(keys[0])); assert.deepEqual(m.wishes(), keys.slice(1, 3)); S.wish = 'broken'; assert.deepEqual(m.wishes(), []);
+  S.wish = [key]; day = '2027-02-01'; for (let k = 1; !has() && k < 20; k++) { day = `2027-02-${10 + k}`; fresh(14, 10); } assert.ok(m.wishWaits()); m.wishSeen(); assert.equal(m.wishWaits(), false); delete S.wish; S.flags = {};
+});

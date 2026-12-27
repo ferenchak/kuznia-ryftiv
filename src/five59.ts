@@ -6,9 +6,13 @@ import { G, type CHero } from './ctx';
 import { S } from './state';
 import { type El, type HeroClass, type Rarity } from './data';
 import { markOf } from './marks70';
+import { seasonNo } from './centre67';
+import { weekOf } from './season';
 import { GUARD, inRow, ROLE, type Entry, type Role } from './clash5';
 
-export const PLACES = 5, GUARD_MAX = 15;
+export const PLACES = 5, GUARD_MAX = 20;
+/** v109: every season a base has lived through opens ten more levels of its barracks, up to sixty: what the dust of a later season is for (sim.mjs season2). */
+export const guardMax = () => { const no = seasonNo(weekOf()), f = G.S.flags as Record<string, unknown>, had = Number(f.born109 ?? no), born = Number.isFinite(had) ? Math.min(had, no) : no; if (f.born109 !== born) f.born109 = born; return Math.min(60, GUARD_MAX + 10 * (no - born)); };
 /** v62: the Keep levels that open the five places. */
 export const PLACE_AT = [1, 1, 3, 5, 7];
 export const placesOpen = () => PLACE_AT.filter(l => (S.bld?.keep ?? 1) >= l).length;
@@ -64,24 +68,24 @@ type Men = { guard?: number; guard59?: number; drill?: { ends: number; ms: numbe
 /** v62: the level counts from the moment its training is over; nothing has to be collected. */
 export const drilling = (h: Men) => { const j = h.drill; return j && Number.isFinite(j.ends) && j.ends > Date.now() ? j : null; };
 const drilled = (h: Men) => !!h.drill && !drilling(h);
-export const guardLevel = (h: Men) => Math.max(0, Math.min(GUARD_MAX, Math.floor(Number(h.guard) || 0) + +drilled(h)));
+export const guardLevel = (h: Men) => Math.max(0, Math.min(60, Math.floor(Number(h.guard) || 0) + +drilled(h)));
 /** Grades of what the soldiers do: from the first level, from the fifth and from the tenth. */
 export const GRADES = [1, 5, 10];
 export const grade = (h: Men) => GRADES.filter(l => guardLevel(h) >= l).length;
 export const guardPower = (h: Men) => guardLevel(h) * GUARD_POWER;
 export const doesText = (cls: HeroClass, g: number) => TROOPS[cls].does.replace('{n}', String(Math.round(TROOPS[cls].step * Math.max(1, g))));
 /** How far the Hall of Oaths lets a barracks grow. */
-export const guardCap = () => G.bl('hall') >= 10 ? GUARD_MAX : Math.max(1, G.bl('hall')); // v101: a finished Hall opens five levels more, the late use of dust
+export const guardCap = () => G.bl('hall') >= 10 ? guardMax() : Math.max(1, G.bl('hall')); // v101: a finished Hall opens the rest, the late use of dust; v109: ten levels, not five, since 24 runs a day still held 25k dust on day 60
 export interface GuardCost { gold: number; dust: number; ore: [Rarity, number] | null }
 /** v62: the barracks are where ore and dust go. Every number here is copied into art-src/balance/sim.mjs. */
-const MEN_ORE: ([Rarity, number] | null)[] = [null, [0, 4], [0, 8], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6]], MEN_MIN = [1, 5, 15, 30, 60, 90, 150, 210, 300, 420, 480, 540, 600, 660, 720];
-export const guardCost = (next: number): GuardCost => ({ gold: 40 * next * next, dust: 20 * next + 8 * next * next, ore: MEN_ORE[next - 1] ?? null });
-export const guardMs = (next: number) => (MEN_MIN[next - 1] ?? 0) * 60_000;
+const MEN_ORE: ([Rarity, number] | null)[] = [null, [0, 4], [0, 8], [1, 3], [1, 4], [1, 6], [2, 2], [2, 3], [2, 4], [2, 6]], MEN_MIN = [1, 5, 15, 30, 60, 90, 150, 210, 300, 420, 480, 540, 600, 660, 720, 780, 840, 900, 960, 1020];
+export const guardCost = (next: number): GuardCost => ({ gold: 40 * Math.min(next, 15) ** 2, dust: 20 * next + 8 * next * next, ore: MEN_ORE[next - 1] ?? null });
+export const guardMs = (next: number) => (MEN_MIN[next - 1] ?? Math.min(1440, 1020 + 60 * (next - 20))) * 60_000;
 /** Ore of this rarity or a better one, the rule of every building in the game; the plainest is spent first. */
 const ores = (el: El, r: Rarity) => ([0, 1, 2, 3] as Rarity[]).filter(x => x >= r).map(x => `${el}:${x}`);
 export function guardCheck(h: CHero) {
   const next = guardLevel(h) + 1, cost = guardCost(next), S = G.S, have = cost.ore ? ores(TROOPS[h.cls].ore, cost.ore[0]).reduce((n, k) => n + (S.mats[k] ?? 0), 0) : 0;
-  const why = drilling(h) ? 'busy' : next > GUARD_MAX ? 'max' : next > guardCap() ? 'hall' : S.gold < cost.gold ? 'gold' : (S.dust ?? 0) < cost.dust ? 'dust' : cost.ore && have < cost.ore[1] ? 'ore' : '';
+  const why = drilling(h) ? 'busy' : next > guardMax() ? 'max' : next > guardCap() ? 'hall' : S.gold < cost.gold ? 'gold' : (S.dust ?? 0) < cost.dust ? 'dust' : cost.ore && have < cost.ore[1] ? 'ore' : '';
   return { next, cost, have, why: why as '' | 'busy' | 'max' | 'hall' | 'gold' | 'dust' | 'ore' };
 }
 /** Half of the gold and dust a barracks took: what is left of it when its Marshal burns. */
@@ -120,8 +124,8 @@ export const ringPower = () => ring().reduce((a, e) => a + e.power, 0);
 
 // ---------- a save from before, or one pasted in ----------
 for (const h of S.heroes) {
-  if (!S.flags.men62 && h.guard) h.guard59 = Math.min(GUARD_MAX, Math.floor(Number(h.guard)) || 0);
+  if (!S.flags.men62 && h.guard) h.guard59 = Math.min(15, Math.floor(Number(h.guard)) || 0);
   // no training lasts longer than its level takes, whatever the clock of another device said
-  if (h.drill) { const ms = guardMs(Math.min(GUARD_MAX, (Math.floor(Number(h.guard)) || 0) + 1)); if (typeof h.drill !== 'object' || !Number.isFinite(h.drill.ends)) delete h.drill; else h.drill = { ends: Math.min(h.drill.ends, Date.now() + ms), ms }; }
+  if (h.drill) { const ms = guardMs(Math.min(60, (Math.floor(Number(h.guard)) || 0) + 1)); if (typeof h.drill !== 'object' || !Number.isFinite(h.drill.ends)) delete h.drill; else h.drill = { ends: Math.min(h.drill.ends, Date.now() + ms), ms }; }
 }
 S.flags.men62 = true;

@@ -13,3 +13,7 @@
 .hp-swap { width: auto; min-height: 44px; margin: 6px 0 0; justify-self: start; }
 @media (max-width: 380px) and (max-height: 700px), (max-height: 480px) { .holdpick .rs40-stage { height: 84px; min-height: 0; } .holdpick .rs40-stage .rs40-hero { top: 5%; bottom: auto; height: 170%; object-position: 50% 0; } }
 @media (orientation: portrait) and (max-width: 500px) { .holdpick.delve .rs40-stage, .holdpick.deep .rs40-stage { height: clamp(120px, 21dvh, 200px); } }
+
+/* v109 the week's shards */
+.wk109 { display: grid; gap: 7px; margin: 0 0 14px; padding: 12px; border-radius: 12px; background: #1f293d; } .wk109 p { display: flex; justify-content: space-between; margin: 0; font-size: 16px; color: #cfd5e2; } .wk109 p b { color: #fff; font-variant-numeric: tabular-nums; } .wk109 small { font: 500 14px/1.35 var(--ui); color: #c9cfdb; }
+.sh62.w { gap: 5px; align-items: center; } .sh62.w i { width: 13px; height: 21px; } .sh62.w u { width: 1px; height: 21px; margin: 0 3px; background: #56627c; } .sh62 .wait { background: #7c6bb5; }

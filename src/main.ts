@@ -33,6 +33,9 @@ import { askOf, face73, foesOf73, grow73, halls73Open, halls73, hallsOf, ready73
 import { keepPicture, roomBg, roomPicture, roomSrc, type Room } from './rooms47';
 import { boltIcon, glassIcon, resIcon } from './econ';
 import { bookView, faqView, storyView } from './pages';
+import { strikeCol, strikeOn } from './strike109';
+import { wishWaits } from './shop94';
+import { startMix } from './forge35';
 import { checkPages } from './notebook';
 import { nightNote } from './night';
 import { S, dayKey, localDay, newDay, sameDay, WEEK_AHEAD, pick, rnd, save, saveText, putSave, tabAsleep, type Daily, type Hero, type Item, uidGen } from './state';
@@ -307,10 +310,10 @@ function render() {
 function renderInner() {
   refreshEnergy(); dropStages(app);
   // p10 r2: at most one red dot in the dock, on the most useful tab (a hero chest, then the Town, then Heroes).
-  const dotRaw = (t: Tab) => ((t === 'home' && tab !== 'home' && isOpen('home')) && (raidsReady() > 0 || giftsReady() > 0)) || (t === 'chests' && (canOpenKind('hero') || S.chests > 0)) || (t === 'squad' && tab !== 'squad' && betterGear()) ;
-  const dotOn = (['chests', 'home', 'squad'] as Tab[]).find(t => tab !== t && dotRaw(t));
+  const dotRaw = (t: Tab) => ((t === 'home' && tab !== 'home' && isOpen('home')) && (raidsReady() > 0 || giftsReady() > 0)) || (t === 'chests' && (canOpenKind('hero') || S.chests > 0)) || (t === 'squad' && tab !== 'squad' && betterGear()) || (t === 'market' && isOpen('market') && wishWaits());
+  const dotOn = (['chests', 'home', 'squad', 'market'] as Tab[]).find(t => tab !== t && dotRaw(t));
   const dot = (t: Tab) => t === dotOn ? '<b class="dot" aria-hidden="true"></b>' : '';
-  const dotWhy = (t: Tab) => t === 'chests' ? 'A chest is ready' : t === 'squad' ? 'Better gear waits' : giftsReady() > 0 && !raidsReady() ? 'A gift is ready' : 'A raid is home';
+  const dotWhy = (t: Tab) => t === 'chests' ? 'A chest is ready' : t === 'squad' ? 'Better gear waits' : t === 'market' ? 'A piece from your wish list is here' : giftsReady() > 0 && !raidsReady() ? 'A gift is ready' : 'A raid is home';
   // Only the active tab shows its label; every tab carries an aria-label. Locked tabs (new saves) stay in place as dim locks.
   const arrived = dockTab !== tab; dockTab = tab; // the arch rises only when the player changes place, not on every redraw
   const dockBtn = (t: Tab, label = TAB_NAME[t]) => { const on = t === tab || (t === 'home' && tab === 'clan'), open = isOpen(t), way = open ? null : lockWay(t); // the clan, the guild and the district are reached from the base
@@ -1375,7 +1378,7 @@ const HERO3D: HeroClass[] = ['smith', 'hacker', 'hunter', 'oracle', 'warden', 'm
 // rim of tier colour and the weapon its tier's metal and runes (weapons3d.ts). Common heroes leave it out.
 const heroModel = (h: { cls: HeroClass; hid?: string; rarity?: number; lvl?: number; gear?: Record<string, string> }) => HERO3D.includes(h.cls) ? heroUrl(h) + armOf(h) + (markOf(h.lvl) ? `&mk=${markOf(h.lvl)}` : '') : undefined; // v101: mk, the stones of every fifth level
 /** The equipped trade weapon, seen in the hero's hands. */
-const armOf = (h: { gear?: Record<string, string> }) => { const i = h.gear?.weapon && S.items.find(x => x.id === h.gear!.weapon); return (i && i.cls ? `&wt=${armTier(i.rarity)}` : '') + ('id' in h && lookOn() ? '&wl=1' : ''); };
+const armOf = (h: { gear?: Record<string, string> }) => { const i = h.gear?.weapon && S.items.find(x => x.id === h.gear!.weapon); return (i && i.cls ? `&wt=${armTier(i.rarity)}` : '') + ('id' in h && lookOn() ? '&wl=1' : '') + (strikeOn(h) ? `&wg=${strikeOn(h)}` : ''); };
 // Mounts a turning 3D model into host; closeModal disposes it. Resolves null if WebGL or the file fails (the painting stays).
 async function stage3d(host: HTMLElement, url: string, opt: import('./model3d').StageOptions) {
   if (!host) return null;
@@ -1437,7 +1440,7 @@ async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: bool
 }
 const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth),
   won: paid => { if (paid) { grow73('arena'); for (const h of five()) addDeed(h.id, { duels: 1 }); roadStep(five(), { duels: 1 }); save(); addLight({ duels: 1 }); } const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; } };
-const runHero = (h: Hero) => ({ hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, mark: markOf(h.lvl), power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + works('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * works('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul, arts: artsOf(h), legend: isLegend(h.hid) ? h.hid : undefined, flames: flamesOf(h), perk: perkOf(S.items.find(i => i.id === (h.gear ?? {}).weapon)) ?? undefined });
+const runHero = (h: Hero) => ({ strike: strikeOn(h) ? strikeCol(h) : undefined, hid: h.hid, name: h.name, cls: h.cls, art: ART(heroCut(h)), tier: h.rarity, mark: markOf(h.lvl), power: heroPower(h), hpMul: KIT[h.cls].hp * (powerOf(h).passive.startsWith('Health +') ? 1 + parseInt(powerOf(h).passive.slice(8)) / 100 : 1), spdMul: KIT[h.cls].spd, sp: powerOf(h), startHp: (1 + works('tower') / 100) * heroStats(h).hpMul, atkMul: heroStats(h).atkMul * (1 + 0.03 * works('armory')), crit: heroStats(h).crit, aspd: heroStats(h).aspdMul, mspd: heroStats(h).mspdMul, arts: artsOf(h), legend: isLegend(h.hid) ? h.hid : undefined, flames: flamesOf(h), perk: perkOf(S.items.find(i => i.id === (h.gear ?? {}).weapon)) ?? undefined });
 /** v37: a hero's superpower, tried out on foes that keep coming. Costs nothing, pays nothing. */
 async function trialRun(id: string) {
   const h = S.heroes.find(x => x.id === id); if (!h || holdRunning) return; holdRunning = true; dropTown(); app.inert = true; track('power_tried', { hero: h.hid ?? h.cls });
@@ -1671,7 +1674,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     refund && !cross ? 'Your energy is back. One early fall a day is free.' : '',
     tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',
     farGot?.star ? (farGot.shards === 2 ? 'Ten marks under one star: a Gear chest and 2 key shards.' : farGot.shards ? 'Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.' : 'Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.') : '', farGot?.all ? 'Sixty marks. The Rift is out of both sides of thirty worlds. A Hero chest is yours.' : '',
-    seal?.gift ? `Your seals have also won: ${seal.gift}.` : '',
+    seal?.gifts.length ? `Your seals have also won: ${seal.gifts.map(g => g.what).join(', ')}.` : '',
     !practice && delve && !side && r.floorCleared && depth === HEART_WORLD ? 'The Heartmother falls. There is one more chapter to read, and stars beyond this one.' : '',
     !practice && !farWas && farOpen() ? 'The Rift grew back on the far side of the worlds. The way there is on the Rift screen.' : '',
     opened ? `Floor ${opened} is open: ${theFloor(opened)}${systemOf(opened) !== systemOf(depth) ? `, under a new star, ${systemOf(opened).name}` : ''}.` : '',
@@ -2221,6 +2224,7 @@ function bindArt(scope: ParentNode = document) {
 // ---------- events ----------
 function bind() {
   bindArt(app);
+  app.querySelectorAll<HTMLElement>('.rb-left [data-mix]').forEach(b => b.onclick = () => { startMix(b.dataset.mix as El); go('forge'); });
   app.querySelectorAll<HTMLElement>('[data-tab]').forEach(b => b.onclick = e => { e.preventDefault(); go(b.dataset.tab as Tab); });
   document.getElementById('wallet')!.onclick = async () => {
     if (S.wallet) { await disconnectWallet(); S.wallet = null; save(); render(); return; }

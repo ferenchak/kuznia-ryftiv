@@ -14,7 +14,10 @@
 .hres-stage.still.won { background-size: auto, auto, cover; }
 .hres-stage.still::after { inset: 58% 0 0; }
 /* Survival's tide of the week. */
-.tide108 { margin: 12px 0; padding: 10px 14px; border-radius: 12px; background: #1c2435; text-align: left; } .tide108 b { display: block; font: 700 16px/1.25 var(--ui); color: #f3ead8; } .tide108 span { font: 500 15px/1.35 var(--ui); color: #cdd4e0; }
+.tide108 { margin: 8px 0 12px; border-radius: 12px; background: #1c2435; text-align: left; } .tide108 summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 14px; font: 700 16px/1.25 var(--ui); color: #f3ead8; cursor: pointer; list-style: none; } .tide108 summary::-webkit-details-marker { display: none; } .tide108 summary::after { content: ''; width: 9px; height: 9px; border: solid #9aa6bd; border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -3px; } .tide108[open] summary::after { rotate: 225deg; translate: 0 2px; } .tide108 summary:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 12px; } .tide108 p { margin: 0; padding: 0 14px 12px; font: 500 15px/1.35 var(--ui); color: #cdd4e0; }
 /* The clan's people in the Deep run. */
 .cd108 li .face47.face47 { position: static; inset: auto; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; } .cd108 li.me { box-shadow: inset 0 0 0 2px #3fe6ff; } .wl.cd108 li span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 380px) { .rs40-modes.rs40-modes button { font-size: 14px; padding-inline: 4px; } }
+
+/* v109: a combination is two pictures and its name */
+.pk-row .hr-card.pk .hr-pair { display: grid; justify-items: center; gap: 5px; text-align: center; } .hr-pair > span { display: inline-flex; } .hr-pair .hr-ic.pk-ic { flex: none; position: static; width: 32px; height: 32px; margin: 0; border-radius: 50%; background: url(/img/v54/reel.webp?v=2) 0 0 / 600% 600% no-repeat; box-shadow: 0 0 0 2px #ffc247; } .hr-pair .hr-ic.pk-ic + .hr-ic.pk-ic { margin-left: -6px; }

@@ -15,7 +15,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { OWN } from './ownmodels';
 import { dressHero, hidFromUrl } from './herolook';
-import { armFromUrl, lookFromUrl, armHero, classFromUrl, tierFromUrl, weaponFromUrl, RING_COL, type Armed } from './weapons3d';
+import { armFromUrl, glowFromUrl, lookFromUrl, armHero, classFromUrl, tierFromUrl, weaponFromUrl, RING_COL, type Armed } from './weapons3d';
 
 export interface StageOptions {
   size?: number;          // largest dimension after normalising, in world units (default 2)
@@ -43,7 +43,7 @@ const cache = new Map<string, Promise<THREE.Group>>();
 /** The file behind a model url: a hero's tier (`t=`, v17) only changes how it is dressed, so all tiers share one load. */
 /** Waits for a hero's own weapon, but not for long: without it the hero still stands there. */
 export const soon = (p?: Promise<unknown>) => Promise.race([p, new Promise(r => setTimeout(r, 2500))]);
-const fileOf = (url: string) => url.replace(/([?&])t=\d+&?/, '$1').replace(/([?&])hue=\d+&?/, '$1').replace(/([?&])w=[a-z]+&?/, '$1').replace(/([?&])h=[a-z]+&?/, '$1').replace(/([?&])wt=\d+&?/, '$1').replace(/([?&])wl=\d+&?/, '$1').replace(/[?&]$/, '');
+const fileOf = (url: string) => url.replace(/([?&])t=\d+&?/, '$1').replace(/([?&])hue=\d+&?/, '$1').replace(/([?&])w=[a-z]+&?/, '$1').replace(/([?&])h=[a-z]+&?/, '$1').replace(/([?&])wt=\d+&?/, '$1').replace(/([?&])wl=\d+&?/, '$1').replace(/([?&])wg=\d+&?/, '$1').replace(/[?&]$/, '');
 
 // v19: a hero's own accent on its class model (`hue=` in the url, data.ts HERO_HUE). The saturated rune light in the
 // colour map (cyan ~186 and violet ~275) turns by (hue - 186); brass, steel, leather and skin stay. One canvas per
@@ -201,7 +201,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   // v17: every hero of a class shares its model; the tier shows in the weapon's metal and runes and (round 3) as a ring
   // and rim light on the stage, never as a tint over the body.
   const tier = tierFromUrl(url);
-  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier, arm: armFromUrl(url), look: lookFromUrl(url), wcls: weapon ? undefined : weaponFromUrl(url), own: OWN[hid ?? ''] });
+  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier, arm: armFromUrl(url), look: lookFromUrl(url), glow: glowFromUrl(url), wcls: weapon ? undefined : weaponFromUrl(url), own: OWN[hid ?? ''] });
   await soon(armed?.ready); // v77: a hero's own weapon counts in the frame
   if (hid && OWN[hid]) { cardLook(pivot); armed?.ready.then(() => cardLook(pivot)).catch(() => { /* it fights with the class weapon */ }); }
   // Frame from the bounding sphere of the normalised model; or (fill) from the body as drawn, after armHero has stowed

@@ -461,3 +461,11 @@ The list is `/mnt/project-files/riftforge/plan100/next50.md`. Same limits as the
   - 16: dust under the feet has the hall's colour. 17: marks at the screen edge for foes about to strike from outside it, and a red edge on the side a blow came from.
   - 18: second waves grow evenly, room by room (`second`), checked in `tests/block108.test.mjs`. 19: the Deep run sheet lists the clan's people this week, two or more, never the game's commanders. The page's week turns at local midnight and the server's at UTC, so rooms cleared in between stay off the list.
   - 20: Survival has a tide of the week, one of six (`TIDES`).
+- v109, group C, economy. `node art-src/balance/sim.mjs v62 table` prints one table for 5, 12 and 24 runs a day over 90 days; `season2` goes on for 182 days.
+  - 21: dust held on day 60 with 24 runs a day fell from 26k to 5k, because the barracks go on to level 20 and the levels above 10 ask for more dust. The pace of the floors did not change.
+  - 22, season 2. What starts again: the seals of the halls, the twelve goals, the gifts for seals, influence. What stays: heroes, gear, buildings, gold, far side, records. What is new: ten more barracks levels for every season a base has lived through, up to 60 (`guardMax`).
+  - 23: twelve gifts for seals instead of three (`ROAD73`, taken ones as bits in `pass`). They are won by play only. 24: a second ring of six stars on the far side with six laws of its own, 60 marks in all.
+  - 25: a strike colour for a hero, 120 Minisol, no strength (`strike109.ts`, `h.strike`, `wg=` in the model's address). A burnt hero's colours go on to the one who takes the fire.
+  - 26: up to five shards above the week's twelve wait and are the first of the next week (`shards.wait`). 27: a wish list of three pieces in the Market; a wished piece fills one stall at the next change of goods and lights the dock.
+  - 28: the Book of Recipes shows one ore of every recipe still to find; a press opens the Forge with it. 29: base gifts are counted for good, and the 14th and 30th bring more (`FAR_DAYS`).
+  - Also: four clear sizes of the clan's keeps, a combination on a power card is two pictures and a name, and the Survival sheet has one sentence.

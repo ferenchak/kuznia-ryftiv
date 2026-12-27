@@ -21,14 +21,20 @@ import { floorRooms, needPower } from './rooms';
 import { S, save } from './state';
 import { sfx } from './sound';
 import { SHARD_PIC } from './keys62';
-import { askOf, foesOf73, goals73, halls73, ready73, ROAD73, SEAL, STEP, takeGoal, type GoalId, type GoalNow, type HallNow } from './halls73';
+import { askOf, foesOf73, goals73, halls73, lateGifts, ready73, ROAD73, type Gift73, SEAL, STEP, takeGoal, type GoalId, type GoalNow, type HallNow } from './halls73';
 import type { RunDeps } from './runsetup';
 import './halls73.css';
 
 const num = (n: number) => n.toLocaleString('en'), LAUREL = '/img/v55/laurel.webp?v=1', CHECK = '<path d="M5 12.5l4.5 4.5L19 7"/>', GO = '<path d="M9 6l6 6-6 6"/>';
 const day = (d: Date) => d.toLocaleDateString(document.documentElement.lang || 'en', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const SEAL_NAME = ['First seal', 'Second seal', 'Third seal'];
-const GIFT_PIC = ['/img/v44/chest-gear-s.webp?v=1', SHARD_PIC, '/img/v44/chest-hero-s.webp?v=1'];
+const giftPic = (g: Gift73, s: number) => g.glass ? glassIcon(s) : `<img src="${g.shards ? SHARD_PIC : g.dust ? '/img/v44/r-dust.webp?v=1' : `/img/v44/chest-${g.chest}-s.webp?v=1`}" width="${s}" height="${s}" alt="">`;
+/** v109: the season's pass. The next gift stands large on the left, all twelve as marks along the line, the three great ones as pictures. */
+function roadHTML(seals: number, got: boolean[]) {
+  const i = got.findIndex(x => !x), next = ROAD73[i], left = next ? next.at - seals : 0;
+  return `<div class="h73-road"><div class="h73-next">${next ? `<i>${giftPic(next, 44)}</i><p><b>${next.what}</b><span>in ${left} ${left === 1 ? 'seal' : 'seals'}</span></p>` : '<p><b>All twelve gifts are yours</b></p>'}<strong aria-label="${seals} of 39 seals">${seals}<small>/39</small></strong></div>
+    <div class="h73-line" aria-hidden="true"><u style="width:${seals / 39 * 100}%"></u>${ROAD73.map((r, k) => `<i class="${got[k] ? 'got' : ''} ${r.big ? 'big' : ''} ${k === i ? 'now' : ''}" style="left:${r.at / 39 * 100}%">${r.big ? giftPic(r, 34) : ''}</i>`).join('')}</div></div>`;
+}
 const pips = (n: number, all: number) => `<span class="h73-pips" aria-hidden="true">${Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 const goalTo = (to: string, close: () => void, clan: () => void) => { sfx('tap'); close(); if (to === 'clan') clan(); else G.go(to); };
 
@@ -46,7 +52,7 @@ export function seasonSheet(d: RunDeps & { clan(): void }, at: { tab?: 'halls' |
 
   const stone = (x: HallNow) => `<button role="option" class="h73-stone ${x.open ? '' : 'shut'} ${x.got === 3 ? 'full' : ''} ${x.week === week ? 'on' : ''}" data-week="${x.week}" aria-selected="${x.week === week}" aria-label="Week ${x.week}, ${x.hall.name}: ${x.open ? `${x.got} of 3 seals` : `opens on ${day(x.opens)}`}"><b>${x.week}</b>${x.open ? pips(x.got, 3) : x.week === first.week + 1 ? `<small>${x.opens.toLocaleDateString(document.documentElement.lang || 'en', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</small>` : ''}</button>`;
   const hallsHTML = () => {
-    const s = halls73(), x = s.list[week - 1], ask = askOf(week, k), have = lead ? d.heroPower(lead) : 0, f = foesOf73(ask), hard = Math.max(1, needPower(f.depth) / Math.max(1, have)) * f.tougher, low = have < ask * .98, gift = ROAD73[s.road];
+    const s = halls73(), x = s.list[week - 1], ask = askOf(week, k), have = lead ? d.heroPower(lead) : 0, f = foesOf73(ask), hard = Math.max(1, needPower(f.depth) / Math.max(1, have)) * f.tougher, low = have < ask * .98;
     const say = !low ? '' : hard >= 6 ? 'foes far too tough' : `foes ${Math.max(1.1, hard).toFixed(1)} times tougher`;
     const go = !x.open ? '' : !lead ? '<div class="rs40-go"><p class="h73-shut">All your heroes are away on raids. Wait for one to come back.</p></div>'
       : `<div class="rs40-go"><p class="h73-ready ${low ? 'low' : ''}"><b>${have} of ${ask} power</b>${say ? `<span>${say}</span>` : '<span>strong enough</span>'}</p><button class="btn primary big" id="hgo">${canRun() ? 'Enter the hall' : `${RUN_COST} energy in ${d.fmtLeft(msUntil())}`}<small>${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}</small></button></div>`;
@@ -56,11 +62,11 @@ export function seasonSheet(d: RunDeps & { clan(): void }, at: { tab?: 'halls' |
       <p class="h73-tip">${k < x.got ? 'This seal is yours. A run still pays gold, ore and dust.' : `Beat the guardian in room ${floorRooms(false)} to win this seal, and ${SEAL.slice(x.got, k + 1).reduce((a, p) => a + p.inf, 0)} influence with it.${k > x.got ? ' The seals before it come too.' : ''}`}</p>
       ${lead ? `<div class="hp-row" role="listbox" aria-label="Who goes">${pool.map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${faceImg(h)}<b>${d.heroPower(h)}</b>${restMarks(h)}</button>`).join('')}</div>${payOf(lead) < 1 ? restBox(lead) : ''}` : ''}`
         : `<p class="h73-shut">${svg(ICON.lock, 18)}Opens on ${day(x.opens)}. It stays open to the end of the season.</p>`}
-      <div class="h73-road"><p><b>${s.seals} of 39 seals</b><span>${gift ? `${gift.what} at ${gift.at} seals` : 'All three gifts are yours'}</span></p><i class="h73-bar"><u style="width:${s.seals / 39 * 100}%"></u></i><div aria-hidden="true">${ROAD73.map((r, i) => `<img class="${i < s.road ? 'got' : ''}" src="${GIFT_PIC[i]}" width="34" height="34" alt="" style="left:${r.at / 39 * 100}%">`).join('')}${ROAD73.map(r => `<b style="left:${r.at / 39 * 100}%">${r.at}</b>`).join('')}</div></div>
+      ${roadHTML(s.seals, s.road)}
       </div>${go}`;
   };
   const goalsHTML = () => { const list = goals73(), end = new Date(first.list[12].opens.getTime() + 7 * 864e5);
-    return `<h2 class="h73-h">Season goals</h2><p class="rs40-line">They run until ${day(end)}, four steps each. Whatever you do in the game counts, from the first day.</p>${list.filter(g => g.ready).length > 2 ? '<button class="btn teal h73-all" data-all>Take all</button>' : ''}<ul class="h73-goals">${[...list.filter(g => g.ready), ...list.filter(g => !g.ready && g.took < 4), ...list.filter(g => !g.ready && g.took >= 4)].map(goalRow).join('')}</ul>`; };
+    return `<h2 class="h73-h">Season goals</h2><p class="rs40-line">They run until ${day(end)}. Then the seals, the goals and the gifts begin again. Your heroes, gear and base stay as they are.</p>${list.filter(g => g.ready).length > 2 ? '<button class="btn teal h73-all" data-all>Take all</button>' : ''}<ul class="h73-goals">${[...list.filter(g => g.ready), ...list.filter(g => !g.ready && g.took < 4), ...list.filter(g => !g.ready && g.took >= 4)].map(goalRow).join('')}</ul>`; };
 
   const draw = () => {
     const n = ready73();
@@ -86,6 +92,7 @@ export function seasonSheet(d: RunDeps & { clan(): void }, at: { tab?: 'halls' |
   };
   const m = d.modal(''); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
   draw();
+  const late = lateGifts(); if (late.length) { draw(); G.toast(`Your seals have also won: ${late.map(g => g.what).join(', ')}.`, 'epic'); }
   if (!S.flags.halls73) { S.flags.halls73 = true; save(); }
   requestAnimationFrame(() => { m.querySelector<HTMLElement>('.h73-stone.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); m.querySelector<HTMLElement>(tab === 'goals' ? '[data-tab="goals"]' : '#hgo')?.focus({ preventScroll: true }); });
 }

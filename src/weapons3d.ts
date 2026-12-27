@@ -51,6 +51,9 @@ export const armFromUrl = (url: string) => { const m = /[?&]wt=(\d)/.exec(url); 
 /** Hero tier from a model url such as /models/heroes/hunter.glb?v=3&t=4 (data.ts TIER: 0 Common .. 4 Legendary). */
 /** v55: the arena's weapon look (url wl=1), green-gold metal with laurel light, whatever the weapon's rarity. */
 export const lookFromUrl = (url: string) => /[?&]wl=1/.test(url);
+/** v109: the hero's own strike colour (url wg=1..6, strike109.ts) as the light of the runes; undefined for the tier's own. */
+export const glowFromUrl = (url: string) => { const m = /[?&]wg=([1-6])/.exec(url); return m ? GLOW[+m[1] - 1] : undefined; };
+const GLOW = [0xffc94d, 0x8fe36b, 0x9fd8ff, 0xb48cff, 0xff9bd0, 0xf2f4ff];
 const LAUREL = 5;
 export const tierFromUrl = (url: string) => { const m = /[?&]t=(\d)/.exec(url); return m ? Math.max(0, Math.min(4, +m[1])) : 0; };
 // Per tier: the weapon's body metal, its rune colour and how bright the runes burn. Common is plain gunmetal with cyan
@@ -154,6 +157,12 @@ const worn = (base: THREE.MeshStandardMaterial, o: { normal?: THREE.Texture; ns?
   };
   m.customProgramCacheKey = () => 'kitWorn2'; return m;
 };
+/** The same metal with the runes in another light. Kept by metal and colour, so ten heroes share it. */
+const litKit = new Map<Mats, Map<number, Mats>>();
+function lit(M: Mats, col: number): Mats {
+  const by = litKit.get(M) ?? new Map<number, Mats>(); litKit.set(M, by); const have = by.get(col); if (have) return have;
+  const tint = (x: THREE.Material) => { const c = (x as THREE.MeshStandardMaterial).clone(); c.color.set(col); c.emissive.set(col); return c; }, m = { ...M, rune: tint(M.rune), crystal: tint(M.crystal) } as Mats; by.set(col, m); return m;
+}
 const matsFor = (tier: number, glb = false): Mats => {
   const k = getKit(), key = tier + (glb ? 10 : 0); const have = k.mats.get(key); if (have) return have;
   if (glb) {
@@ -609,7 +618,7 @@ const HANDLE: Record<string, Handle> = {
 // v80: a staff is not walked upright: on the way, and all through a fight seen from above, both hands hold it across the body.
 const RUNNING: Partial<Record<WeaponKind, Pose>> = { staff: P({ m: [0.3, 0.42, -0.72], d: [0.5, -0.62, 0.6], up: null, wo: 1, sup: 1, op: [-0.1, -1, -0.7] }) };
 export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
-  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number; /** v55: the arena's look (url wl=) */ look?: boolean; /** v77: the hero's own weapon file (ownmodels.ts) */ own?: OwnModel } = {}): Armed | null {
+  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number; /** v55: the arena's look (url wl=) */ look?: boolean; /** v109: the rune light (url wg=) */ glow?: number; /** v77: the hero's own weapon file (ownmodels.ts) */ own?: OwnModel } = {}): Armed | null {
   const kind = opts.wcls ? CLASS_WEAPON[opts.wcls] : cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
   const bones: THREE.Object3D[] = []; model.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o); });
   const find = (...res: RegExp[]) => { for (const re of res) { const b = bones.find(o => re.test(o.name.replace(/^mixamorig:?/i, ''))); if (b) return b; } return undefined; };
@@ -625,7 +634,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const reduced = opts.reduced ?? (() => false);
 
   // The weapons, children of the model root; their transforms are written in world space each frame from the hand.
-  const arm = opts.arm ?? -1, tierN = Math.max(0, Math.min(4, Math.round(arm >= 0 ? arm : opts.tier ?? 0))), tierM = opts.look ? LAUREL : tierN, M = matsFor(tierM);
+  const arm = opts.arm ?? -1, tierN = Math.max(0, Math.min(4, Math.round(arm >= 0 ? arm : opts.tier ?? 0))), tierM = opts.look ? LAUREL : tierN, M = opts.glow === undefined ? matsFor(tierM) : lit(matsFor(tierM), opts.glow);
   const mainName = kind === 'pistols' ? 'pistol' : kind, secName = kind === 'pistols' ? 'pistol' : kind === 'blade' ? 'shield' : '';
   const main = build(mainName, M), second = secName ? build(secName as 'pistol' | 'shield', M) : null;
   // In the run the weapon grows around its grip; `big` keeps the off hand's hold (sup) at its old distance from the grip,
@@ -649,9 +658,10 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const glbName = (kind === 'pistols' ? 'pistol' : kind) as GlbName;
   const take = (b: Built, name: string) => glbWeapon(name).then(({ scene, meta }) => {
     if (dead) return;
-    const w = adopt(b, scene, meta, own ? null : matsFor(tierM, true));
+    const w = adopt(b, scene, meta, own ? null : opts.glow === undefined ? matsFor(tierM, true) : lit(matsFor(tierM, true), opts.glow));
+    if (own && opts.glow !== undefined) w.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.isMeshStandardMaterial && !m.emissiveMap) { m.emissive.set(opts.glow!); m.emissiveIntensity = .16; } });
     // r15: the crossbow's rune lines burn cyan at every tier (Legendary gold on its brass would vanish); the tier shows in the metal.
-    if (kind === 'crossbow' && tierN && !opts.look) { const gold = matsFor(tierN, true).rune, cyan = matsFor(0, true).rune; w.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.material === gold) m.material = cyan; }); }
+    if (kind === 'crossbow' && tierN && !opts.look && opts.glow === undefined) { const gold = matsFor(tierN, true).rune, cyan = matsFor(0, true).rune; w.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.material === gold) m.material = cyan; }); }
     for (const f of flashes) if (f.parent === b.g) { f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.2)); f.updateMatrix(); }
     if (b !== main || kind !== 'bow') return;
     str = []; arrow = null;
@@ -840,7 +850,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     },
     dispose() {
       dead = true; main.g.removeFromParent(); second?.g.removeFromParent(); flashMat.dispose(); glbStr?.geometry.dispose();
-      if (--refs <= 0 && kit) { refs = 0; for (const g of kit.geo.values()) g.dispose(); const seen = new Set<THREE.Material>(); for (const ms of kit.mats.values()) for (const m of Object.values(ms)) if (!seen.has(m)) { seen.add(m); m.dispose(); } kit.flash.dispose(); if (kit.tex) for (const t of Object.values(kit.tex)) t.dispose(); kit = null; }
+      if (--refs <= 0 && kit) { refs = 0; for (const by of litKit.values()) for (const l of by.values()) { l.rune.dispose(); l.crystal.dispose(); } litKit.clear(); for (const g of kit.geo.values()) g.dispose(); const seen = new Set<THREE.Material>(); for (const ms of kit.mats.values()) for (const m of Object.values(ms)) if (!seen.has(m)) { seen.add(m); m.dispose(); } kit.flash.dispose(); if (kit.tex) for (const t of Object.values(kit.tex)) t.dispose(); kit = null; }
     },
   };
 }
