@@ -1,0 +1,20 @@
+/* v108, group B: the fight. */
+/* Foes a power is strong against: two heads at the foot of its picture. */
+.pk-prey { position: absolute; left: 6px; bottom: 6px; z-index: 2; display: flex; }
+.pk-prey img { width: 34px; height: 34px; margin-right: -8px; border-radius: 50%; border: 2px solid var(--fc); background: #10151f; object-fit: cover; object-position: 50% 12%; }
+.pk.turning .pk-prey { opacity: 0; }
+.pk-row .hr-card.pk .hr-pair b { display: block; font: 700 15px/1.2 var(--ui); color: #ffc247; }
+/* A guardian below half health: its bar burns, and a notch shows where the change comes. */
+.holdrun .hr-boss.hr-boss:not(.task) div { position: relative; }
+.holdrun .hr-boss.hr-boss:not(.task) div::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #0b0d14; }
+.holdrun .hr-boss.hr-boss.rage:not(.task) i { background: linear-gradient(#ffb04a, #e8401f); }
+.holdrun .hr-boss.hr-boss.rage:not(.task) div::after { opacity: 0; }
+/* The run's best moment stands behind the result. */
+.hres-stage.still { background-size: auto, cover; background-position: 50% 50%; height: clamp(200px, 34dvh, 300px); }
+.hres-stage.still.won { background-size: auto, auto, cover; }
+.hres-stage.still::after { inset: 58% 0 0; }
+/* Survival's tide of the week. */
+.tide108 { margin: 12px 0; padding: 10px 14px; border-radius: 12px; background: #1c2435; text-align: left; } .tide108 b { display: block; font: 700 16px/1.25 var(--ui); color: #f3ead8; } .tide108 span { font: 500 15px/1.35 var(--ui); color: #cdd4e0; }
+/* The clan's people in the Deep run. */
+.cd108 li .face47.face47 { position: static; inset: auto; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; } .cd108 li.me { box-shadow: inset 0 0 0 2px #3fe6ff; } .wl.cd108 li span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 380px) { .rs40-modes.rs40-modes button { font-size: 14px; padding-inline: 4px; } }

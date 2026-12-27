@@ -63,7 +63,9 @@ async function put(op: string, b: object): Promise<View | Refused> {
 function out(why: string) { const n = net()!; for (const s of STEPS60) takeStep(s.at); // what was earned is not left behind
   closeDue(() => true); n.code = ''; n.todo = []; delete n.work; view = null; G.save(); if (why) G.toast(why, 'warn'); }
 /** Asks how the clan stands, once at a time, after sending what was left. */
-export const refresh = () => asking ??= (async () => { try { await flush(); return await call('view', { five: ring() }); } finally { at = Date.now(); asking = null; dispatchEvent(new Event('rf-clan')); } })();
+export const refresh = () => asking ??= (async () => { try { await flush(); return await call('view', { five: ring(), ...far108() }); } finally { at = Date.now(); asking = null; dispatchEvent(new Event('rf-clan')); } })();
+/** v108: the farthest room of this week's Deep run goes along with the question. */
+const far108 = () => { const w = (G.S as { hold?: { deepW?: { week: string; top: number } } }).hold?.deepW; return w && w.top > 0 ? { deep: { w: w.week, n: w.top } } : {}; };
 let soon = 0;
 let sending: Promise<void> | null = null;
 export const flush = () => sending ??= (async () => {

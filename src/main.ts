@@ -20,7 +20,7 @@ import { air, type Air } from './air';
 import { bindSoundSet, muteBtn } from './soundset';
 import { track } from './analytics';
 // v16 economy: energy, Minisol, upgrades, gifts and sent raids live in their own modules (see econ.ts).
-import { ART, heroArt, heroCut, img, itemImg, matImg } from './cards';
+import { ART, foeArt, heroArt, heroCut, img, itemImg, matImg } from './cards';
 import { photoSrc } from './photos';
 import { climb, initAnswers, rise } from './answer69';
 import { levelHero, showPower } from './levelup69';
@@ -53,6 +53,7 @@ import { clanRun, workOn } from './clanhall60';
 import { weekWaits } from './week102';
 import { calledDoor } from './clanhall61';
 import { readInvite, refresh as askClan, shared as inShared } from './clannet';
+import { clanDeep } from './deep108';
 import { deepHeld, held as heldFor, ladderHTML } from './endless';
 import { depthAt } from './survival60';
 import { melt, meltBtn, meltFor, meltHTML, meltText } from './refine';
@@ -134,7 +135,7 @@ import { strikeSeal } from './reveal53';
 import { dayOver, hires } from './hire';
 import { openPost, postRow, postsInit, works } from './posts';
 import { relicReady, relicsView, bindRelics, relicCount, relicNew, relicPower, relicGoldPct, relicDustPct, runRelics, grantRelics, rollRelic, relicImg, relicPowerOf, RELICS } from './relics';
-import { twistOf } from './twists';
+import { tideOf, twistOf } from './twists';
 import { arenaView, bindArena, lookOn, sealPower, type ArenaDeps } from './arena55';
 import { bindPlaces, placesHTML, placesView, toClan } from './places84';
 import { addLight, myRank, nextPlace, seasonOpen, seasonStar, winGlass, tributeReady } from './season';
@@ -1349,7 +1350,7 @@ function holdState() {
   return h;
 }
 const powerOf = (h: Hero) => POWERS[h.hid ?? COMMON_HERO[h.cls]] ?? POWERS[COMMON_HERO[h.cls]];
-const runDeps = (): RunDeps => ({ modal, closeModal, bindArt, hold: holdState, heroes: runPool, lead: leadHero, heroPower, superHTML: h => skillLine(h), endless: endlessOpen, deep: deepOpen, deepDepth, reachOpen: REACH_OPEN,
+const runDeps = (): RunDeps => ({ modal, closeModal, bindArt, hold: holdState, heroes: runPool, lead: leadHero, heroPower, superHTML: h => skillLine(h), endless: endlessOpen, deep: deepOpen, clanDeep, deepDepth, reachOpen: REACH_OPEN,
     floorImg: d => worldArt(d), fmtLeft, start: (h, d, practice, first, mode, hall) => { void holdRun(h, d, practice, first, mode, hall); } });
 /** v73: the season's halls and goals. The sheet comes with the first tap. */
 function openSeason(at: { tab?: 'halls' | 'goals'; week?: number } = {}) {
@@ -1427,7 +1428,6 @@ function cutRun() {
   save();
 }
 /** the picture of a foe by its number: the later eight are kept with the site */
-const foeArt = (i: number) => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`;
 async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: RunMode = 'delve', hall?: HallPick) {
   if (holdRunning) return;
   if (payCut?.()) return; // the last run was cut off and has not been paid yet: its result comes first
@@ -1468,7 +1468,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   const { runRift } = mod;
   app.inert = true;
   const pay = practice || tutorial ? 1 : payOf(h); // v55: decided as the run begins, and the gold and ore shown in it are what it really pays
-  const twist = tutorial ? undefined : hl ?? twistOf(dayKey()); // the day it began decides, also past midnight
+  const twist = tutorial ? undefined : surv ? tideOf(hs.week) : hl ?? twistOf(dayKey()); // the day it began decides, also past midnight
   const r = await runRift({ onRoom: practice || tutorial ? undefined : won => { hs.cut = { r: won, h: h.id, depth: runDepth, mode, dust: twist?.dust, pay, hall }; save(); }, known: holdState().runs >= 5,
     hero: runHero(h),
     twist,
@@ -1685,10 +1685,10 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   ].reduce<string[]>((out, x) => { const t = out.length < 2 && x ? typeof x === 'function' ? x() : x : ''; return t ? [...out, t] : out; }, []).map(t => `<p class="hr-note ${t.startsWith('Floor') ? 'epic' : ''}">${t}</p>`).join('');
   // v47: the next run starts from here. A clear that opened a floor offers that floor.
   const sums = ([['Foes', r.kills], ['Time', delve && r.seconds >= 60 ? fmtSec(r.seconds) : 0]] as [string, string | number][]).filter(x => x[1]);
-  const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${worldArt(hl?.world ?? Math.min(LAST_WORLD, depth))}')">${img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. A new hero waits in your Hero chest.</p>' : ''}
+  const m = modal(`<div class="panel holdres"><div class="hres-stage ${r.still ? 'still ' : ''}${r.floorCleared ? 'won' : died ? 'fell' : ''}" style="--fl:url('${r.still ?? worldArt(hl?.world ?? Math.min(LAST_WORLD, depth))}')">${r.still ? '' : img(heroCut(h, false), 'hres-hero', '')}<h2 class="${record || r.floorCleared ? 'best' : ''}">${title}</h2>${heard ? '<p class="hres-heard">Somebody down there heard you. A new hero waits in your Hero chest.</p>' : ''}
       ${delve ? `<span class="hres-way" role="img" aria-label="${reached} of ${floorRooms(tutorial, deep)} rooms"><i style="width:${Math.min(100, reached / floorRooms(tutorial, deep) * 100)}%"></i></span>` : ''}</div>
     ${tiles.length ? `<div class="haul-grid">${tiles.join('')}</div>` : ''}
-    ${(!delve || deep) && !practice ? ladderHTML(deep) : ''}
+    ${(!delve || deep) && !practice ? ladderHTML(deep) + (deep ? clanDeep() : '') : ''}
     ${sums.length ? `<dl class="hr-sum" style="grid-template-columns:repeat(${sums.length},1fr)">${sums.map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join('')}</dl>` : ''}
     ${died && r.fell ? `<p class="fell96">${r.fellBy !== undefined && !hl?.tip ? `<img src="${foeArt(r.fellBy)}" alt="" onerror="this.remove()">` : ''}<span>${hl?.tip || r.fell}</span></p>` : ''}
     ${notes}

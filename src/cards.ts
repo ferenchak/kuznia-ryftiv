@@ -30,4 +30,5 @@ export function cardHTML(h: { cls: HeroClass; hid?: string; name: string; rarity
     <div class="hc-plate"><b>${h.name}</b><small><i style="background:${c.color}"></i>${c.name}<em>${TIER[h.rarity]}</em></small></div>
   </div>`;
 }
-
+/** The small picture of a foe by its number. */
+export const foeArt = (i: number) => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`;
