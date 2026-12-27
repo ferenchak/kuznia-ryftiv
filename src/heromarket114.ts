@@ -29,7 +29,7 @@ export const shelfCount = () => onShelf()?.length ?? 0;
 const mine = () => (G.S.heroes as CHero[]).filter(h => !bound(h));
 /** Its number among the ten thousand; heroes from before the count have none, and are sold without asking the record. */
 const born = (h: CHero) => (h as unknown as { born?: { t: Tier; n: number } }).born;
-const back = (h: CHero) => { const b = refundOf([h]); return { gold: SELL[birthOf(h as never)] + Math.round(b.gold), dust: Math.round(b.dust) }; };
+const back = (h: CHero) => { const b = refundOf([h]); return { gold: Math.round((SELL[birthOf(h as never)] + b.gold) / 1000) * 1000 /* read at a glance */, dust: Math.round(b.dust) }; };
 pays.of = h => back(h as unknown as CHero);
 const opened = () => cx().holdState().depth >= SELL_FLOOR;
 
