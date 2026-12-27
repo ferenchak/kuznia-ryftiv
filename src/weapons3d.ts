@@ -370,7 +370,7 @@ function arrowOf(M: Mats) {
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] }
-const GLB_V = 12;
+const GLB_V = 13;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -453,7 +453,7 @@ interface Pose {
   m: C; mp: C; d: C; up: C | null;          // main hand target, its elbow pole, main weapon forward and up (null: in the swing plane)
   o: C; op: C; wo: number; sup: number;      // off hand target and pole, its IK weight, and how much it holds the main weapon instead
   d2: C; up2: C;                             // second item (left pistol, shield) forward and up
-  st: number; draw: number;                  // stance twist of the torso (radians, - = left shoulder forward), bow draw 0..1
+  bn?: number; st: number; draw: number;                  // v121: bow of the torso (radians, forward); stance twist (- = left shoulder forward), bow draw 0..1
 }
 const P = (p: Partial<Pose>): Pose => ({ m: [0.3, 0.45, -0.6], mp: [-0.3, 0.7, -1], d: [1, 0, 0], up: [0, 0, 1], o: [0.3, -0.45, -0.6], op: [-0.3, -0.7, -1], wo: 0, sup: 0, d2: [1, 0, 0], up2: [0, 0, 1], st: 0, draw: 0, ...p });
 const lerpC = (a: C, b: C, k: number): C => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -461,7 +461,7 @@ function mix(a: Pose, b: Pose, k: number): Pose {
   if (k <= 0) return a; if (k >= 1) return b;
   return { m: lerpC(a.m, b.m, k), mp: lerpC(a.mp, b.mp, k), d: lerpC(a.d, b.d, k), up: a.up && b.up ? lerpC(a.up, b.up, k) : (k < 0.5 ? a.up : b.up),
     o: lerpC(a.o, b.o, k), op: lerpC(a.op, b.op, k), wo: a.wo + (b.wo - a.wo) * k, sup: a.sup + (b.sup - a.sup) * k,
-    d2: lerpC(a.d2, b.d2, k), up2: lerpC(a.up2, b.up2, k), st: a.st + (b.st - a.st) * k, draw: a.draw + (b.draw - a.draw) * k };
+    d2: lerpC(a.d2, b.d2, k), up2: lerpC(a.up2, b.up2, k), bn: (a.bn ?? 0) + ((b.bn ?? 0) - (a.bn ?? 0)) * k, st: a.st + (b.st - a.st) * k, draw: a.draw + (b.draw - a.draw) * k };
 }
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = clamp01(x); return x * x * (3 - 2 * x); };
@@ -525,9 +525,10 @@ const TWO = {
   run: P({ m: [0.54, 0.38, -0.76], mp: [-0.4, 0.9, -0.6], d: [0.3, -0.7, 0.6], up: [0.1, 0.62, 0.72], wo: 1, sup: 1, op: [-0.2, -1, -0.6] }),
   aim: P({ m: [0.5, 0.42, -0.66], mp: [-0.4, 0.9, -0.7], d: [0.5, -0.56, 0.66], up: null, wo: 1, sup: 1, op: [-0.2, -1, -0.6] }),
 };
-const TWO_UP = P({ m: [-0.02, 0.2, 0.62], mp: [0, 1, 0.3], d: [-0.85, 0.05, 0.5], up: null, op: [0, -1, 0.3], wo: 1, sup: 1 });
-const TWO_DOWN = P({ m: [0.5, 0.16, -0.44], mp: [-0.3, 0.9, -0.4], d: [0.72, -0.12, -0.68], up: null, op: [-0.2, -0.9, -0.4], wo: 1, sup: 1, st: -0.4 });
-/** The blow: both hands overhead, then down in front with the left shoulder following. */
+// Drawn back over the left shoulder, not overhead: lifted higher, the arms go into the face and the shoulder plates fold.
+const TWO_UP = P({ m: [0.58, 0.1, -0.46], mp: [-0.3, 1, -0.4], d: [-0.38, -0.46, 0.8], up: null, op: [-0.3, -1, -0.3], wo: 1, sup: 1, st: 0.4, bn: -0.08 });
+const TWO_DOWN = P({ m: [0.5, 0.26, -0.62], mp: [-0.3, 0.9, -0.4], d: [0.74, 0.06, -0.67], up: null, op: [-0.2, -0.9, -0.4], wo: 1, sup: 1, st: -0.18, bn: 0.42 });
+/** The blow: from the shoulder down in front, the body bowing after it. */
 function twoBlow(t: number): Pose {
   const S = WEAPON_STRIKE.hammer;
   if (t < 0.14) return mix(TWO.aim, TWO_UP, easeOut(t / 0.14));
@@ -776,7 +777,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const hands = { r: handOf(model, B.rHand, B.rFore, true, opts.own?.fist?.r), l: handOf(model, B.lHand, B.lFore, false, opts.own?.fist?.l) }, heldBy = (h: THREE.Object3D) => h === B.rHand ? hands.r : hands.l;
   const g1 = HANDLE[opts.own?.weapon ?? ''] ?? HANDLE[mainName], g2 = pair ? g1 : secName ? HANDLE[secName] : null;
   const v = { sm: V(), F: V(), R: V(), a: V(), b: V(), c: V(), d: V(), e: V(), n: V(), p: V(), q: V(), w: V() };
-  const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qI = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), sc = V();
+  const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), qI = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), sc = V();
   let L = 1;
   /** Aim-frame coefficients to a world point (from the middle of the shoulders) or a direction. */
   const pt = (c: C, out: THREE.Vector3) => out.copy(v.sm).addScaledVector(v.F, c[0] * L).addScaledVector(v.R, c[1] * L).addScaledVector(UP, c[2] * L);
@@ -850,11 +851,15 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       // Recoil lives in the attack pose; with reduced motion the guns hold the plain aim instead.
       if (red && (kind === 'rifle' || kind === 'crossbow' || kind === 'pistols' || kind === 'injector')) { const a = mix(carry, gun ? guns.aim : AIM[kind], wA); pose = { ...pose, m: a.m, d: a.d, o: a.o, d2: a.d2 }; }
       if (opts.own?.two && wA) pose = { ...pose, ...mix(pose, { ...pose, m: [pose.m[0] - 0.5, 0.26, pose.m[2] - 0.32], d: [1, -0.4, pose.d[2]], wo: 1, sup: 1, op: [-0.1, -1, -0.7] }, wA) };
-      if (two && opts.own?.out) pose = { ...pose, m: [pose.m[0], pose.m[1] + opts.own.out, pose.m[2]] };
+      if (!opts.own?.one && opts.own?.out) pose = { ...pose, m: [pose.m[0], pose.m[1] + opts.own.out, pose.m[2]] };
       else if (opts.own?.out) { const o = opts.own.out; pose = { ...pose, m: [pose.m[0] + o * 0.5, pose.m[1] + o, pose.m[2]], d: [pose.d[0], pose.d[1] + (kind === 'staff' ? 0 : o * 0.6), pose.d[2]] }; }
+      if (opts.own?.edge) pose = { ...pose, up: null, d: [pose.d[0] + opts.own.edge * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.d[1], pose.d[2]] };
+      if (opts.own?.bend !== undefined && pose.bn) pose = { ...pose, bn: pose.bn * opts.own.bend };
+      if (opts.own?.high) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] + opts.own.high * (1 - wA)] };
       stand = (1 - wR) * (1 - wA) * (1 - wC);
       const spin = twist + pose.st, spines = [B.sp0, B.sp1, B.sp2].filter(Boolean) as THREE.Object3D[];
       if (spines.length && Math.abs(spin) > 1e-4) for (const s of spines) { q1.setFromAxisAngle(UP, spin / spines.length); s.getWorldQuaternion(q2); q2.premultiply(q1); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); }
+      if (spines.length && pose.bn) { q3.setFromAxisAngle(v.w.set(Math.cos(body + twist), 0, -Math.sin(body + twist)), pose.bn / spines.length); for (const s of spines) { s.getWorldQuaternion(q2); q2.premultiply(q3); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); } }
       // The head keeps looking at the target through the stance turn.
       if (B.neck && Math.abs(pose.st) > 1e-4) { q1.setFromAxisAngle(UP, -pose.st * 0.8); B.neck.getWorldQuaternion(q2); q2.premultiply(q1); B.neck.parent!.getWorldQuaternion(q1); B.neck.quaternion.copy(q1.invert().multiply(q2)); B.neck.updateMatrixWorld(true); }
       if (opts.own?.low && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - opts.own.low * wA], ...(pair && { o: [pose.o[0], pose.o[1], pose.o[2] - opts.own.low * wA] as C }) };
