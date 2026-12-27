@@ -75,3 +75,22 @@ export const roundsWon = (m: Match[]) => m.filter(x => x.won === -1).length;
 export const orLost = (mine: string) => mine.includes('l') ? mine : `${mine}l`;
 /** Light of a shared guild: what its nine most active commanders brought on average, so a friend who rarely comes takes nothing away. */
 export const sharedLight = (inf: number[]) => Math.round([...inf].sort((a, b) => b - a).slice(0, 9).reduce((a, b) => a + b, 0) / 9 * 2.4);
+
+// ---------- the season, for the page (centre67.ts) and the server alike ----------
+/** The Monday the first season began. */
+export const FIRST = '2026-12-21', WEEKS = 13;
+const weeksIn = (week: string) => Math.round((Date.parse(`${week}T00:00:00Z`) - Date.parse(`${FIRST}T00:00:00Z`)) / (7 * 864e5));
+export const seasonNo = (week: string) => Math.max(0, Math.floor(weeksIn(week) / WEEKS)) + 1;
+/** 1 to 13. */
+export const weekIn = (week: string) => Math.max(0, weeksIn(week)) % WEEKS + 1;
+/** Everything in the last week counts twice. */
+export const weight = (n: number) => n === WEEKS ? 2 : 1;
+/** A guild's week: its light, up to a limit, and the place of its Sunday. */
+export const LIGHT_TOP = 1500;
+export const placeInf = (rank: number) => rank === 1 ? 500 : rank === 2 ? 350 : rank === 3 ? 200 : rank <= 6 ? 100 : 50;
+export const guildWeek = (light: number, rank: number) => Math.min(LIGHT_TOP, light) + placeInf(rank);
+
+// ---------- v111: the Bastion ----------
+/** What a guild has gathered in a season raises one building for all of it: five floors, and each brings a little more gold home from the Rift. It starts anew with the season. */
+export const BASTION = [1500, 4500, 8500, 13000, 18000], BASTION_GOLD = 2;
+export const bastionOf = (n: number) => { const lv = BASTION.filter(x => n >= x).length; return { lv, from: lv ? BASTION[lv - 1] : 0, to: BASTION[lv] as number | undefined }; };

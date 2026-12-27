@@ -477,3 +477,11 @@ The list is `/mnt/project-files/riftforge/plan100/next50.md`. Same limits as the
   - 36, the rule for numbers (`econ.ts`): whole up to 9,999, then 24k, then 1.4M. What you have rounds down (`fmtN`), what it costs rounds up (`costN`). Market prices stay whole.
   - 37: errors say what to do next. 38: "All seven" in the purse shows every resource on one screen, where it comes from and where it goes.
   - Also: the captions over the Town no longer cover each other on a phone 360 wide.
+- v111, group E, people:
+  - 39, the goal of the week: one of three (influence from the Rift, strikes, gifts), chosen by the chief until Tuesday night, 120 dust and 20 Laurels for whoever helped (`clan60.ts` GOAL_*). Every kind is counted from Monday, so a change loses nothing.
+  - 40, the Bastion (`bastion111.ts`, rules in `guild66.ts`): the guild's influence of the season raises it, five floors at 1,500 to 18,000, +2% gold of a run each. It begins anew each season.
+  - 41, the season's end opens with the three best guilds; every shared season leaves a stone in the hall of fame (`centre67.past`, 24 at most).
+  - 42, a neighbour's base (`visit111.ts`): levels, floor, squad. Whoever joined before v111 stays closed until they open it; a new member is told at the door.
+  - 43, a heart for a ready phrase, taken back by the same press.
+  - 44, real squads in the arena: `GET /api/rivals`, only when twelve bases have five numbered heroes; brought to the exact power of the band; the owner loses nothing. Until then the game leads all rivals, as before.
+  - Found on the way: since v109 the server had counted a barracks above level 15 too dear and too weak (`shared/worth.mjs`); it now follows the game.

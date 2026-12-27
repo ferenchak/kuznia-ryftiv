@@ -64,6 +64,7 @@ import { perkOf } from './perks';
 import { prizeInit } from './prizes';
 import { musterMark, musterOpen, musterRun, musterSheet } from './muster';
 import { landGold, landPower } from './tales65';
+import { bastionGold } from './bastion111';
 import { calling65, roadStep } from './lands65';
 import { addDeed, flamePower, flamesOf, titleOf } from './flames';
 import { inBand, madePower } from './gearpower';
@@ -1476,7 +1477,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
     hero: runHero(h),
     twist,
     short: tutorial || surv ? 1 : teamShort(runDepth, heroPower(h)) * (foes?.tougher ?? 1),
-    endless: surv, goldMul: (surv ? 1 : payMul(depth)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * works('beacon')) * (workOn('road') ? 1.1 : 1) * landGold() * anchorGold() * pay, oreMul: pay, depth: runDepth, floorName: hl ? hl.name : surv ? 'Survival' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
+    endless: surv, goldMul: (surv ? 1 : payMul(depth)) * (tutorial ? 1 : ROOM_GOLD_K) * (1 + 0.05 * talent('gold')) * (1 + 0.04 * works('beacon')) * (workOn('road') ? 1.1 : 1) * landGold() * bastionGold() * anchorGold() * pay, oreMul: pay, depth: runDepth, floorName: hl ? hl.name : surv ? 'Survival' : mode === 'deep' ? 'The Deep Run' : FLOORS[depth - 1],
     town: { spiritHeal: 0.04 * works('shrine'), revive: works('shrine') >= 3 ? 0.2 + 0.02 * works('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 0, keysLeft: 1 - hs.keys, enemyArt: foeArt, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), deep: mode === 'deep', heroModel: heroModel(h),
     floorArt: worldArt(hl?.world ?? depth), hall: hallAt(hl?.world ?? depth), chestModel: '/models/chest/rift-chest.glb',
   });

@@ -23,7 +23,7 @@ function relics(s) {
   for (const [set, v] of Object.entries(SET_POW)) if ([0, 1, 2, 3, 4].every(j => has(set * 5 + j))) p += v; return p;
 }
 const itemPower = it => { const p = int(it.power, MAX.item), n = int(it.plus, 10); return p + Math.max(n, Math.round(p * 0.08 * n)) + 4 * int(it.heat, 10); };
-const guard = (h, now) => Math.min(15, int(h.guard, 15) + (Number(h.drill?.ends) <= now ? 1 : 0));
+const guard = (h, now) => Math.min(60, int(h.guard, 60) + (Number(h.drill?.ends) <= now ? 1 : 0));
 
 /** Power of every hero of a save, by the same sum as on the page, each part held to what the game can give. */
 export function powersOf(save, now = Date.now()) {
@@ -62,7 +62,7 @@ export function worthOf(save, strict = false) { // strict: a level from before v
   const s = obj(save); let gold = Math.max(0, Number(s.gold) || 0), dust = Math.max(0, Number(s.dust) || 0); const add = (n, g, d) => { gold += sum(n, g); dust += sum(n, d); };
   for (const h of list(s.heroes, MAX.heroes)) {
     const l = int(h.lvl, 200), l0 = strict && (!h.hire || h.born) ? 0 : int(h.lvl0, 200); add(l, n => (n > Math.max(1, l0) ? 20 * n : 0), n => (n > Math.max(1, l0) ? levelDust(n) : 0));
-    for (const k of STATS) add(int(h.up?.[k], 50), n => 30 * n * n, n => 5 * n); add(int(h.guard, 50), n => 40 * n * n, n => 20 * n + 8 * n * n);
+    for (const k of STATS) add(int(h.up?.[k], 50), n => 30 * n * n, n => 5 * n); add(int(h.guard, 60), n => 40 * Math.min(n, 15) ** 2, n => 20 * n + 8 * n * n);
   }
   for (const [id, l] of Object.entries(obj(s.bld))) add(int(l, 50), n => (id === 'keep' ? KEEP_GOLD[n] ?? 100 * n * n : 40 * n * n), n => (id === 'keep' ? (n > 5 ? 60 : 20) : 10) * n);
   for (const l of Object.values(obj(s.talents))) add(int(l, 50), n => 100 * n * n, n => 40 * n * n);
