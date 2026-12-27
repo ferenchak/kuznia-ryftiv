@@ -90,6 +90,7 @@ export interface Room3D {
   heroHand(out: { x: number; y: number; h: number }, i?: number): boolean;
   /** v16: the room's look for a decade of the floor (0..4): floor tint, wall trim, rune and light colour. dark: a dark room. */
   theme(decade: number, dark: boolean): void;
+  /** v108: a guardian below half health: the hall's light turns the colour of embers, until it falls or the room changes */ rage(on: boolean): void;
   /** v16: a bridge over the void: only |x - centre| < half game px is floor (0: the whole room). */
   bridge(half: number): void;
   /** v35: a guardian falls at game (x, y): a wave of light runs out along the deck's runes. */
@@ -606,7 +607,13 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
     { tint: 0x9098b0, accent: 0x3fe6ff, key: 0xd4dcff, light: 0.72 },
   ];
   const tc = new THREE.Color();
+  let last: [number, boolean] = [0, false]; const EMBER = new THREE.Color(0xff3a1c);
+  function rage(on: boolean) {
+    theme(...last); if (!on) return;
+    key.color.lerp(EMBER, 0.34); rim.color.copy(EMBER); rim.intensity = 2.4; hemi.intensity *= 0.72; hall.accent.value.copy(EMBER); gateLight.color.copy(EMBER);
+  }
   function theme(decade: number, dark: boolean) {
+    last = [decade, dark]; rim.intensity = 1.4;
     const th = THEMES[Math.max(0, Math.min(THEMES.length - 1, decade))];
     tc.set(th.tint).lerp(new THREE.Color(1, 1, 1), 0.6); hall.floor.color.copy(tc).multiplyScalar(pics.art.deck); hall.stone.color.copy(hall.floor.color); hall.stone.color.multiplyScalar(1.25); hall.wall.color.copy(tc).multiplyScalar(0.8); // the photographed stone keeps its own colour; a decade only leans it
     const acc = decade === 0 ? pal.accent : tc.set(th.accent).clone();
@@ -735,7 +742,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const release = (r: FoeRec, k: object) => { if (r.stamp === frame - 1) return; r.g.visible = false; r.ring.visible = false; r.star.visible = false; foeRecs.delete(k); freeRecs.push(r); };
   const api: Room3D = {
     canvas, heroPx, foeK: FOE_K, hasFig: art => !!foeKit?.has(art), figTop: (art, r) => { const f = foeKit?.top(art) ?? 1; return heightPx(figScale(art, r) * f); }, hasModel: !!actor, get hasChest() { return chest !== null; },
-    setRoom, foe, tell, theme, bridge,
+    setRoom, foe, tell, theme, rage, bridge,
     heroStrike: actor ? actor.strikeAt : 0.14,
     heroHand(out, i = 0) {
       if (!actor) return false;

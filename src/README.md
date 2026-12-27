@@ -454,3 +454,10 @@ The list is `/mnt/project-files/riftforge/plan100/next50.md`. Same limits as the
   - 4, 5: every picture on fourteen screens was measured at three pixels to one: none is stretched. 6: the hero chest stands on its altar with all four feet. 9, 10: hero grounds and empty screens looked at, left as they are.
   - 3, 7, 8: people, lamps and lights already move in the Town, the piece already cools on the anvil, and the Market's airship is hidden behind its buttons on a phone. Nothing added.
 - 29, the first week: day 2 brings a Gear chest, day 3 a Resource chest, day 7 a Gear chest and two shards. The first Gear chest always holds a Rare or better weapon for the leader (`gear107`).
+- v108, group B, the fight:
+  - 11: three more tasks in the task room, `lamps` (stand by three lamps), `thief` (catch the one with a coin over his head) and `light` (under three blows). They come in turn (`tasks98.ts`).
+  - 12: `foes108.ts` holds the foes, the waves and `FAMILY`: storm, fire, ice and venom each hit two or three kinds x1.4. A power's card shows the heads it is strong against; the number takes the element's colour. A power's element is read from its colour (`MADE` in `live54.ts`), so a new power needs its colour there.
+  - 13: a guardian below half health turns the hall's light and its bar to embers. 14: seven named combinations (`pair.name` in `powers54.ts`). 15: the strongest burst of a run is kept as a still behind the result, never in the save.
+  - 16: dust under the feet has the hall's colour. 17: marks at the screen edge for foes about to strike from outside it, and a red edge on the side a blow came from.
+  - 18: second waves grow evenly, room by room (`second`), checked in `tests/block108.test.mjs`. 19: the Deep run sheet lists the clan's people this week, two or more, never the game's commanders. The page's week turns at local midnight and the server's at UTC, so rooms cleared in between stay off the list.
+  - 20: Survival has a tide of the week, one of six (`TIDES`).

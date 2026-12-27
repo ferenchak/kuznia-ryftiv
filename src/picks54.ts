@@ -3,6 +3,7 @@
 // the next rarity and runs on, once for Rare, twice for Mythic, three times for Legendary, which takes the whole screen.
 // The result is drawn before the reels start, so the show never changes the odds. A tap ends the show, the next tap chooses.
 import { POWERS54, RAR54, type Power } from './powers54';
+import { FAMILY_NAME, POWER_ELEMENT } from './foes108';
 import { sfx } from './sound';
 import './picks54.css';
 
@@ -13,8 +14,8 @@ export const powerPic = (p: Power) => `<span class="hr-ic pk-ic" aria-hidden="tr
 const pips = (now: number, max: number) => max > 1 ? `<i class="pk-pips" aria-label="Level ${now + 1} of ${max}">${Array.from({ length: max }, (_, k) => `<s class="${k < now ? 'on' : k === now ? 'new' : ''}"></s>`).join('')}</i>` : '<i class="pk-pips"></i>';
 
 /** One card. `now` is the level the player already has, `pair` the line for a pair that is complete. */
-export const cardHTML = (p: Power, i: number, now: number, pair: string, cls = '') => `<button class="hr-card pk r${p.r} ${cls}" data-i="${i}" data-id="${p.id}" style="--fc:${p.hue}">
-  <span class="pk-win"><span class="pk-strip"></span><img class="pk-pic" src="/img/v54/pw/${p.id}.webp?v=2" alt="" decoding="async"><span class="pk-sheen"></span></span><span class="pk-up" aria-hidden="true"></span>
+export const cardHTML = (p: Power, i: number, now: number, pair: string, cls = '', prey: string[] = []) => `<button class="hr-card pk r${p.r} ${cls}" data-i="${i}" data-id="${p.id}" style="--fc:${p.hue}">
+  <span class="pk-win"><span class="pk-strip"></span><img class="pk-pic" src="/img/v54/pw/${p.id}.webp?v=2" alt="" decoding="async"><span class="pk-sheen"></span>${prey.length ? `<span class="pk-prey" role="img" aria-label="Strong against ${FAMILY_NAME[POWER_ELEMENT[p.id]]}">${prey.map(s => `<img src="${s}" alt="" width="30" height="30">`).join('')}</span>` : ''}</span><span class="pk-up" aria-hidden="true"></span>
   <span class="pk-say"><em>${RAR54[p.r].n}</em><b>${p.name}</b><span class="pk-line">${p.line(now + 1)}</span>${pair}${pips(now, p.max)}</span></button>`;
 
 /** Load the reel sheet before the first level-up. */

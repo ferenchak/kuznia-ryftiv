@@ -3,6 +3,7 @@
 // Everything that comes and goes lives in fixed pools; nothing is allocated from frame to frame.
 import type { GlowPut } from './arts';
 import type { Put } from './powerfx';
+import type { Made } from './foes108';
 import { BY54 } from './powers54';
 import { K54, type Kind54, type Lights54 } from './lights54';
 
@@ -18,7 +19,7 @@ export interface Host54<E extends Foe54> {
   heal(n: number): void; shake(n: number): void; stop(s: number): void; sound(k: 'thump' | 'go' | 'item'): void; say(text: string, col: string): void; wolf(n: number, dmg: number): void;
   /** the hero's shadow in the hall, `dx, dy` away; false when the hall cannot draw one */ ghost(i: number, dx: number, dy: number, a: number): boolean; heroPx(): number;
 }
-export interface Hit54 { noProc: true; soft?: boolean; kb?: number; fromX?: number; fromY?: number; col?: string }
+export interface Hit54 { noProc: true; soft?: boolean; kb?: number; fromX?: number; fromY?: number; col?: string; el?: Made }
 
 const PI2 = Math.PI * 2, c01 = (v: number) => v < 0 ? 0 : v > 1 ? 1 : v, ss = (v: number) => { v = c01(v); return v * v * (3 - 2 * v); }, out3 = (v: number) => 1 - (1 - c01(v)) ** 3;
 const HUE = Object.fromEntries(Object.entries(BY54).map(([k, p]) => [k, parseInt(p.hue.slice(1), 16)])) as Record<string, number>;
@@ -48,8 +49,9 @@ export function livePowers<E extends Foe54>(H: Host54<E>, lv: Record<string, num
   const cd: Record<string, number> = { leaf: 7, thunder: 1.6, mirror: 0, mines: 1.2, leech: 0, hammer: 2.6, nova: 2.2, stars: 2, hole: 3, blades: 2, slow: 0, crown: 0, wyrm: 2.5, step: 0, venomFx: 0, steam: 0 };
   let mirrorT = -1, slowT = 0, slowAt = 0, bladesT = -1, wings = 0, risen = 0, lived = false, bladeHits = 0;
   const soft: Hit54 = { noProc: true, soft: true, col: '' }, hard: Hit54 = { noProc: true, kb: 0, fromX: 0, fromY: 0, col: '' };
-  const ping = (e: E, d: number, col: string) => { soft.col = col; H.hit(e, d * H.k, soft); };
-  const strike = (e: E, d: number, col: string, x: number, y: number, kb = 0) => { hard.col = col; hard.fromX = x; hard.fromY = y; hard.kb = kb; H.hit(e, d * H.k, hard); };
+  /** v108: a power's colour tells what it is made of (foes108.ts) */ const MADE: Record<string, Made> = { '#ffb35a': 'fire', '#ff9a3c': 'fire', '#bfe9ff': 'ice', '#8fdcff': 'ice', '#c8f2ff': 'ice', '#bfe0ff': 'storm', '#dff4ff': 'storm', '#a8e05a': 'venom', '#b8ec5a': 'venom' };
+  const ping = (e: E, d: number, col: string) => { soft.col = col; soft.el = MADE[col]; H.hit(e, d * H.k, soft); };
+  const strike = (e: E, d: number, col: string, x: number, y: number, kb = 0) => { hard.col = col; hard.el = MADE[col]; hard.fromX = x; hard.fromY = y; hard.kb = kb; H.hit(e, d * H.k, hard); };
   /** a foe may be touched by this power again only after `gap` seconds */
   const may = (e: E, i: number, gap: number) => { const w = e.w54 ??= new Float64Array(13); if (w[i] > clock) return false; w[i] = clock + gap; return true; };
   const live = (e: E) => !e.dead && !((e.emerge ?? 0) > 0.12) && H.open(e);
@@ -143,7 +145,7 @@ export function livePowers<E extends Foe54>(H: Host54<E>, lv: Record<string, num
     tick(dt: number, fight: boolean) {
       clock += dt; const calm = H.calm(), A = H.atk(), px = P.x, py = P.y; for (const k in cd) cd[k] -= dt;
       if (fight && !wasAlive) for (const k of ['nova', 'stars', 'hole', 'blades', 'hammer', 'wyrm', 'thunder']) cd[k] = Math.max(cd[k], 0.8 + rnd() * 0.8); wasAlive = fight; // a breath before the show
-      if (slowT > 0) { slowT -= dt; slowAt += dt; } if (mirrorT >= 0 && (mirrorT += dt) > 0.5) mirrorT = -1; if (wings > 0) wings -= dt;
+      if (slowT > 0) { slowT -= dt; slowAt += dt; cd.nova -= dt * 2; } if (mirrorT >= 0 && (mirrorT += dt) > 0.5) mirrorT = -1; if (wings > 0) wings -= dt;
       // ---------- rings ----------
       const rn = ringN(), rr = ringR(), fl = L('frost'), fr = frostR();
       if (fight && rn) { const a0 = spin(2.7); for (let i = 0; i < rn; i++) { const a = a0 + i / rn * PI2, x = px + Math.cos(a) * rr, y = py + 8 + Math.sin(a) * rr * 0.94; for (const e of H.foes) if (live(e) && dist(e, x, y) < e.d.r + 22 && may(e, W.ring, 0.5)) { ping(e, A * DMG.ring, '#ffb35a'); burn(e, 0.12 + 0.03 * L('ring')); fire(e); spray(K54.flame, FIRE, x, y, 26, 3, 90, 12, 0.3); } } }
@@ -176,12 +178,12 @@ export function livePowers<E extends Foe54>(H: Host54<E>, lv: Record<string, num
         if (L('blades') && cd.blades <= 0) { cd.blades = 5.6; bladesT = 0; bladeHits++; }
         if (L('wyrm') && cd.wyrm <= 0) { let y = 0, n = 0; for (const e of H.foes) if (live(e)) { y += e.y; n++; } if (n) { cd.wyrm = 7.5; for (let i = 0; i < L('wyrm'); i++) { const w = take(wyrms); w.y = Math.max(H.box.y0 + 90, Math.min(H.box.y1 - 80, y / n + (i ? 70 : 0))); w.b = (rnd() < 0.5) === !i ? 1 : -1; w.a = rnd() * 6; w.r = clock; w.t = -0.12; } H.shake(3); H.sound('thump'); } }
       }
-      for (const m of mines) if (m.on) { m.t += dt; if (m.t > 12) { m.on = false; continue; } if (m.t > 0.4) for (const e of H.foes) if (live(e) && !e.d.fly && dist(e, m.x, m.y) < e.d.r + 30) { m.on = false; boom(m.x, m.y, (62 + 14 * L('mines')) * H.area(), DMG.mine, HUE.mines, '#ffb35a'); H.shake(2); break; } }
-      for (const s of hammers) if (s.on) { const was = s.t; s.t += dt; if (was < HAM_T && s.t >= HAM_T) { boom(s.x, s.y, s.r, DMG.hammer, HUE.hammer, '#ffd27a'); for (const e of H.foes) if (live(e) && !big(e) && dist(e, s.x, s.y) < s.r + e.d.r) e.stun = Math.max(e.stun, 0.5); H.shake(6); H.sound('thump'); } if (s.t > HAM_T + 0.75) s.on = false; }
+      for (const m of mines) if (m.on) { m.t += dt; if (m.t > 12) { m.on = false; continue; } if (m.t > 0.4) for (const e of H.foes) if (live(e) && !e.d.fly && dist(e, m.x, m.y) < e.d.r + 30) { m.on = false; boom(m.x, m.y, (62 + 14 * L('mines')) * H.area(), DMG.mine, HUE.mines, '#ffb35c'); H.shake(2); break; } }
+      for (const s of hammers) if (s.on) { const was = s.t; s.t += dt; if (was < HAM_T && s.t >= HAM_T) { boom(s.x, s.y, s.r, DMG.hammer, HUE.hammer, '#ffd27a'); for (const e of H.foes) if (live(e) && !big(e) && dist(e, s.x, s.y) < s.r + e.d.r) e.stun = Math.max(e.stun, 0.5); H.shake(6); H.sound('thump'); if (L('thunder')) for (let i = 0; i < 3; i++) { const e = near(s.x + (rnd() - 0.5) * 160, s.y + (rnd() - 0.5) * 160, 260); if (e) sky(e.x, e.y, A * DMG.thunder * 0.6); } } if (s.t > HAM_T + 0.75) s.on = false; }
       for (const w of waves) if (w.on) { w.t += dt; if (w.t < 0) { w.x = px; w.y = py; continue; } const life = 0.62, r = w.r * out3(w.t / (life * 0.8)), was = w.r * out3((w.t - dt) / (life * 0.8)); for (const e of H.foes) if (live(e)) { const d = dist(e, w.x, w.y) - e.d.r; if (d < r && d >= was - (w.t <= dt ? 1e3 : 40) && may(e, W.nova, 0.24)) { strike(e, A * w.a, w.b ? '#ffb35a' : '#8ff5e8', w.x, w.y, 16); if (w.b) burn(e, 0.5, 3); } } if (w.t > life) w.on = false; }
       for (const s of stars) if (s.on) { const was = s.t; s.t += dt; if (was < STAR_T && s.t >= STAR_T) { boom(s.x, s.y, s.r, DMG.star * s.b, HUE.stars, '#d5b8ff'); H.shake(2); s.on = false; } }
       for (const h of holes) if (h.on) { h.t += dt; const R = holeR(h); for (const e of H.foes) { if (!live(e)) continue; const d = dist(e, h.x, h.y) || 1; if (d > R + e.d.r) continue; if (!big(e)) { const q = Math.min(d, (e.d.elite ? 90 : 190) * dt * (1.2 - d / (R + 60))); e.x += (h.x - e.x) / d * q; e.y += (h.y - e.y) / d * q; e.slow = Math.max(e.slow, 0.2); } if (may(e, W.hole, 0.32)) ping(e, A * DMG.hole, '#b79bff'); } if (!calm && rnd() < dt * 26) { const a = rnd() * PI2, r = R * (0.7 + 0.4 * rnd()); mote(K54.flare, HUE.hole, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r, 10 + rnd() * 30, 9, 0.45, -Math.cos(a + 0.6) * r * 1.9, -Math.sin(a + 0.6) * r * 1.9); } if (h.t > HOLE_T) { h.on = false; boom(h.x, h.y, R * 0.8, DMG.holeEnd, HUE.hole, '#c9b0ff'); H.shake(5); } }
-      if (bladesT >= 0) { bladesT += dt; const n = 4 + 2 * L('blades'), r = bladeR(); for (let i = 0; i < n; i++) { const a = bladeA(i, n), x = px + Math.cos(a) * r, y = py + 6 + Math.sin(a) * r; for (const e of H.foes) if (live(e) && dist(e, x, y) < e.d.r + 24 && may(e, W.blade, 0.4)) strike(e, A * DMG.blade, '#e6f0ff', x, y, 6); } if (bladesT > BLADES_T) bladesT = -1; }
+      if (bladesT >= 0) { bladesT += dt; const n = 4 + 2 * L('blades'), r = bladeR(); for (let i = 0; i < n; i++) { const a = bladeA(i, n), x = px + Math.cos(a) * r, y = py + 6 + Math.sin(a) * r; for (const e of H.foes) if (live(e) && dist(e, x, y) < e.d.r + 24 && may(e, W.blade, 0.4)) { strike(e, A * DMG.blade, '#e6f0ff', x, y, 6); if (L('leech')) H.heal(P.max * 0.002); } } if (bladesT > BLADES_T) bladesT = -1; }
       for (const w of wyrms) if (w.on) { w.t += dt; if (w.t < 0) continue; const s = w.t * WYRM_V, len = H.box.x1 - H.box.x0 + 120; for (let i = 0; i < WYRM_N; i += 2) { const q = s - i * 26; if (q < 0 || q > len) continue; wyrmAt(w, q); for (const e of H.foes) if (live(e) && dist(e, way.x, way.y) < e.d.r + 42 && may(e, W.wyrm, 0.9)) { strike(e, A * DMG.wyrm, '#ffb35a', way.x, way.y, 14); burn(e, 0.35, 3); fire(e); spray(K54.flame, HUE.wyrm, e.x, e.y, 24, 4, 120, 18, 0.4); } } if (!calm && rnd() < dt * 40) { wyrmAt(w, s - rnd() * 380); mote(K54.flare, 0xffa040, way.x, way.y, 40, 7, 0.7, (rnd() - 0.5) * 60, (rnd() - 0.5) * 60, 90, -60); } if (s - WYRM_N * 26 > len) w.on = false; }
       for (const c of clouds) if (c.on) { c.t += dt; if (c.t > 1.9) { c.on = false; continue; } for (const e of H.foes) if (live(e) && dist(e, c.x, c.y) < c.r + e.d.r && may(e, W.cloud, 0.4)) { ping(e, A * DMG.cloud, '#a8e05a'); e.poison = Math.max(e.poison, (0.05 + 0.045 * L('venom')) * P.atk * H.k); e.poisonT = Math.max(e.poisonT, 2); } if (rnd() < dt * (calm ? 5 : 15)) { const a = rnd() * PI2, r = c.r * Math.sqrt(rnd()) * 0.8; mote(K54.smoke, POISON, c.x + Math.cos(a) * r, c.y + Math.sin(a) * r * 0.85, 10, 34, 1, 0, 0, 34); } }
       if (L('venom') && cd.venomFx <= 0) { cd.venomFx = calm ? 0.5 : 0.16; let n = 0; for (const e of H.foes) if (!e.dead && e.poisonT > 0 && n++ < 8) mote(K54.drop, POISON, e.x + (rnd() - 0.5) * e.d.r * 1.4, e.y, 26 + e.d.r + rnd() * 14, 6, 0.55, 0, 0, 0, -190); }
