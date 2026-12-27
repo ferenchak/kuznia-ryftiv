@@ -361,6 +361,7 @@ Weak spots seen on the way; tick or remove a line when it is done. After the 100
 - The story chapter "The Rift Heart" says nothing of key shards; text and voice change together (credits and the owner's yes).
 - Rarity words in Ukrainian stand in the masculine beside any ore ("Залізо (Рідкісний)").
 - Flying companions of TR-6 and Pikkin, a thinner staff for Ilunae.
+- The nine towers on the guild's map are one castle in nine colours: small differences by influence are still missing.
 - Old cup fights from before v99 cannot be replayed.
 
 ## The 100 rounds (from 2026-12-26)
@@ -414,3 +415,13 @@ The plan is the overseer's: ten blocks, each ends with a release. Already covere
   - What last week's boss owes waits in `S.post102` (`post102.ts`) and is paid by "Take all" of the week's letter (`resultSheet` in `galaxy.ts`), together with Sunday's star.
   - From 2026-12-28 commanders of the game have hours and a day off (`habitOf` in `clan60.ts`); a clan's sum stays within 2 %.
   - The server believes a strike only as far as its time allows (a full one takes 12 s), and a fall only if the blow brought most of what was missing.
+- Rounds 61-70 (v103), first minutes. Code: `langs103.ts`, `scene103.ts`, `back103.ts`, `wallet103.ts`; the rest is in `main.ts`.
+  - "Play free" leads straight into the first fight. The voiced story is told on the way back, before the first chest (`S.flags.taleDue`); whoever closes the game before it hears it at the next "Continue". It stays in the Town and on the base page under "Story".
+  - Languages stand on the first screen: the device's own one is one press away, the flag opens all eight. English stays the default.
+  - While there is one floor and fewer than four runs, "Start" is the run itself; the run sheet comes when there is something to choose, and it lost its explaining line.
+  - A new place opens with one scene (`openScene`): its room lights up, one sentence, one button. The scene of the Forge and the arena waits in `S.flags.due103` until the screen is free, also over a reload.
+  - A lock in the dock shows how far the way is (1/2, 6/10); a press on it shows a picture of what opens it.
+  - After six hours away one card shows what waits (`watchBack`), and "Take all" pays it all.
+  - The first defeat of a new player leads to "Get stronger" (`S.flags.fell103`), once.
+  - The wallet is explained before it opens: the game works without it, no real money. Without Phantom the orange button is "Play without a wallet".
+  - Sound, language, the side of the superpower button, progress and wallet stand together at the top of the base page.

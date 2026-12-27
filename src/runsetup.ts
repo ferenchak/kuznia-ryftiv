@@ -36,19 +36,19 @@ export function runSetup(d: RunDeps) {
   const draw = () => {
     const name = lead.name.split(',')[0], have = d.heroPower(lead), floor = mode === 'hold' ? Math.max(1, hs.depth) : mode === 'deep' ? d.deepDepth() : first ? 1 : depth, need = needPower(floor), k = need / Math.max(1, have), low = mode !== 'hold' && k > 1.02;
     const f = first || payOf(lead) === 1 ? undefined : freshest(), fresher = f && f !== lead && payOf(f) === 1 && pool.includes(f as Hero) ? f : undefined;
-    const line = mode === 'delve' ? `${floorRooms(first)} rooms, a guardian in the last. Stop to attack, move to dodge.`
+    const line = mode === 'delve' ? '' // v103: the rooms stand on the Rift screen, and the hall itself teaches the moves
       : mode === 'deep' ? `${floorRooms(false, true)} rooms with foes as on floor ${floor}. ${(hs.deep ?? 0) >= floorRooms(false, true) ? 'Its two supply chests are yours already.' : 'The first clear leaves two supply chests.'}${hs.deep ? ` Your best is room ${hs.deep}.` : ''}`
         : `Foes come without an end, stronger every minute. Hold out as long as you can.${survival().best ? ` Your best is ${clock(survival().best)}.` : ''}`;
     m.innerHTML = `<div class="panel holdpick rs40 ${mode}"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>
       <div class="rs40-stage" style="--fl:url('${d.floorImg(floor)}');--tc:${TIER_COLOR[lead.rarity]}">${img(heroCut(lead, false), 'rs40-hero', '')}<h2>${TITLE[mode]}</h2></div>
       ${modes.length > 1 ? `<div class="rs40-modes" role="radiogroup" aria-label="Kind of run">${modes.map(([id, n]) => `<button role="radio" class="${mode === id ? 'on' : ''}" aria-checked="${mode === id}" data-m="${id}">${n}</button>`).join('')}</div>` : ''}
-      <p class="rs40-line">${line}</p>
+      ${line ? `<p class="rs40-line">${line}</p>` : ''}
       ${mode === 'hold' || mode === 'deep' ? ladderHTML(mode === 'deep') : ''}
       <div class="hp-row" role="listbox" aria-label="Who goes">${pool.map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${faceImg(h)}<b>${d.heroPower(h)}</b>${first ? '' : restMarks(h)}</button>`).join('')}</div>
       ${first ? '' : `${restBox(lead)}${fresher ? `<button class="btn sm hp-swap" data-h="${fresher.id}">Send ${fresher.name.split(',')[0]} instead, for full pay</button>` : ''}`}
       ${first || mode === 'hold' ? '' : `<div class="rs40-pow ${low ? 'low' : ''}"><p><b>${name} has ${have} power</b><span>${mode === 'deep' ? 'The Deep run' : `Floor ${floor}`} asks for ${need}</span></p><i aria-hidden="true"><u style="width:${Math.min(100, have / need * 100)}%"></u></i>${low ? `<small>Foes will be ${k >= 6 ? 'far too tough' : `${k.toFixed(1)} times tougher`}. You may still go.</small>` : ''}</div>`}
       ${d.superHTML(lead)}
-      ${first || mode !== 'delve' ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, LAST_WORLD, hs.depth) }, (_, k) => Math.min(LAST_WORLD, hs.depth) - Math.min(10, hs.depth) + k + 1).map(i => `<button class="dbtn ${i === depth ? 'on' : ''}" data-d="${i}" aria-pressed="${i === depth}">${i}</button>`).join('')}
+      ${first || mode !== 'delve' || hs.depth < 2 ? '' : `<div class="hp-depth"><span>Floor</span>${Array.from({ length: Math.min(10, LAST_WORLD, hs.depth) }, (_, k) => Math.min(LAST_WORLD, hs.depth) - Math.min(10, hs.depth) + k + 1).map(i => `<button class="dbtn ${i === depth ? 'on' : ''}" data-d="${i}" aria-pressed="${i === depth}">${i}</button>`).join('')}
         <small>${hs.depth < LAST_WORLD ? `Clear floor ${hs.depth}, or reach room ${d.reachOpen} there three times, to open floor ${hs.depth + 1}.` : farOpen() ? 'All floors are open. The far side is on the Rift screen.' : `Clear floor ${LAST_WORLD}, or reach room ${d.reachOpen} there three times, to find the far side.`}</small></div>`}
       <div class="rs40-go"><button class="btn primary big" id="hgo">${canRun() || first ? (mode === 'delve' ? 'Enter the Rift' : mode === 'deep' ? 'Start the Deep run' : 'Start Survival') : `${RUN_COST} energy in ${d.fmtLeft(msUntil())}`}<small>${first ? 'The first run is free' : `${boltIcon(14)}${RUN_COST} of your ${energy()}/${energyCap()}`}</small></button></div></div>`;
     d.bindArt(m);

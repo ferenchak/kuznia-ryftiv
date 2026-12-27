@@ -1,0 +1,10 @@
+.panel.wl103 { position: relative; width: min(420px, calc(100vw - 32px)); padding: 22px 20px 16px; }
+.wl103 .x { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; }
+.wl103 h2 { margin: 0 48px 16px 0; font: 700 28px/1.15 var(--display); }
+.wl103 ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 14px; } .wl103 li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+.wl103 li > svg { width: 40px; height: 40px; padding: 9px; border-radius: 10px; background: #1b2333; color: #f0c987; stroke: currentColor; }
+.wl103 li span { font-size: 15px; line-height: 1.4; color: #cbd5e1; } .wl103 li b { display: block; font-size: 16px; color: #f3ead8; }
+.wl103-why { margin: 0; color: #ffb3a7; font-size: 15px; } .wl103-why:not(:empty) { margin-bottom: 12px; }
+.wl103 .btn { width: 100%; justify-content: center; text-align: center; text-decoration: none; } .wl103 .btn.ghost { margin-top: 10px; min-height: 46px; }
+@media (orientation: landscape) and (max-height: 500px) { .panel.wl103 { width: min(760px, calc(100vw - 32px)); display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; } .wl103 :is(h2, ul, .wl103-why) { grid-column: 1 / -1; } .wl103 ul { grid-template-columns: repeat(3, 1fr); } .wl103 li { grid-template-columns: 1fr; gap: 6px; } .wl103 .btn.ghost { margin-top: 0; } }
+@media (orientation: landscape) and (max-height: 500px) { .wl103 li { align-content: start; } }

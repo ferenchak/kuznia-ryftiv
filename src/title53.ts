@@ -3,6 +3,7 @@
 import { S } from './state';
 import { HERO_POOL, TIER, TIER_COLOR } from './data';
 import { placeOf } from './ledger';
+import { bindLangs, langsHTML } from './langs103';
 
 const num = (n: number) => n.toLocaleString('en'), ALL = HERO_POOL.reduce((a, b) => a + b, 0);
 export const RULE = '10,000 heroes. Not one more, ever.';
@@ -14,6 +15,7 @@ function under(back: boolean) {
 }
 export const titleHTML = (back: boolean) => `<section class="t-hero t53">
     <picture class="t-art"><source media="(max-aspect-ratio: 4/5)" srcset="/img/v53/title-tall.webp?v=1"><img src="/img/v53/title-wide.webp?v=1" alt="Three heroes in front of the crystal heart of the Rift" fetchpriority="high" decoding="async"></picture>
+    ${langsHTML()}
     <div class="t-copy"><h1 class="t-word">Riftforge</h1><p class="t-rule"><span>10,000 heroes.</span><br><span>Not one more, ever.</span></p><p class="t-say">${under(back)}</p>
       <div class="t-cta"><button class="btn primary big" id="t-go">${back ? 'Continue' : 'Play free'}</button>${back ? '<button class="t-link" id="t-tale">Watch the story</button>' : '<button class="t-link" id="t-have">I already have a base</button>'}<a class="t-link t-more" href="#t-all">See the ten thousand</a></div></div>
   </section>
@@ -23,6 +25,7 @@ export const titleHTML = (back: boolean) => `<section class="t-hero t53">
 
 /** Lights on a sunflower's spiral, rarest at the heart: dot k is the k-th rarest of the ten thousand. */
 export function bindTitle(t: HTMLElement) {
+  bindLangs(t);
   const cv = t.querySelector<HTMLCanvasElement>('.t-disc canvas'), x = cv?.getContext('2d'); if (!cv || !x) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, cols = [...HERO_POOL.keys()].reverse().flatMap(i => Array<number>(HERO_POOL[i]).fill(i));
   let lit = still ? 1 : 0, raf = 0;

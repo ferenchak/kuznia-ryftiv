@@ -46,7 +46,11 @@ export function profileView(lead?: Hero) {
   return `${head('Your base', guildName())}
   <section class="profile">
     ${settingsView()}
-    <div class="set-row" role="group" aria-label="More"><button class="btn ghost" data-tab="book">Recipes</button><button class="btn ghost" data-tab="faq">Help</button></div>
+    ${saveBox()}
+    <div class="box wallet-box"><h3>Wallet</h3>
+      ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on the test network.</p>` : '<p class="muted">The game works without one. A wallet gives your heroes public copies on a test network.</p>'}
+      <button class="btn ghost" id="wallet2">${S.wallet ? 'Disconnect' : 'About the wallet'}</button></div>
+    <div class="set-row" role="group" aria-label="More"><button class="btn ghost" data-tab="story">Story</button><button class="btn ghost" data-tab="book">Recipes</button><button class="btn ghost" data-tab="faq">Help</button></div>
     <div class="box ident">
       <div class="id-top"><span class="pc-ava big fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(lead)}<b>${level()}</b></span>
         <div class="id-name"><label class="rename"><span class="sr">Base name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
@@ -82,10 +86,6 @@ export function profileView(lead?: Hero) {
     <div class="box ledger"><h3>Gold today</h3>
       <div class="lg-row"><span>Came in<b class="in">+${(S.ledger && sameDay(S.ledger, 'day') ? S.ledger.in : 0).toLocaleString('en')}</b></span><span>Went out<b class="out">−${(S.ledger && sameDay(S.ledger, 'day') ? S.ledger.out : 0).toLocaleString('en')}</b></span><span>You hold<b>${S.gold.toLocaleString('en')}</b></span></div>
       <p class="muted">Gold buys buildings, levels and blades for hire. It is never paid out in SOL.</p></div>
-    <div class="box wallet-box"><h3>Wallet</h3>
-      ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on devnet.</p>` : '<p class="muted">Connect Phantom to trade on devnet.</p>'}
-      <button class="btn ${S.wallet ? 'ghost' : 'primary'}" id="wallet2">${S.wallet ? 'Disconnect' : 'Connect wallet'}</button></div>
-    ${saveBox()}
     ${wordBox()}
   </section>`;
 }

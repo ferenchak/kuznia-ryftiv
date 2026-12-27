@@ -164,7 +164,7 @@ html body .g16.g16 .gt.g17.inv .g16-item { align-self: start; margin-top: 3%; tr
 /* story: each title on the card of its picture */
 .stp-t.stp-t { padding-bottom: 10px; border-radius: 12px; background: #1a2237eb; } .stp-t :is(b, small) { padding: 0 10px; }
 /* a run's end: the hero from the knees up in the room where it ended, the words under them */
-.hres-stage .hres-hero.hres-hero { height: 128%; bottom: -46%; } .hres-stage.fell .hres-hero.hres-hero { filter: brightness(.72) saturate(.8); }
+.hres-stage .hres-hero.hres-hero { height: 128%; bottom: -46%; } .hres-stage:has(.hres-heard) { height: clamp(260px, 40dvh, 340px); } .hres-stage:has(.hres-heard) .hres-hero.hres-hero { height: 118%; bottom: -22%; } .hres-stage.fell .hres-hero.hres-hero { filter: brightness(.72) saturate(.8); }
 .hres-stage::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(#141a2700, #1f293ef5 62%, #1f293e); } .hres-stage :is(h2, .hres-way) { z-index: 1; }
 /* building sheet: the town's own evening air behind the building and its shadow under it */
 .bs-stage.bs-stage { background: linear-gradient(#0b0d1499, #0b0d1433 40%, #0b0d14b3), url(/img/v45/back-wide.webp) 50% 50% / cover #1e273d; }

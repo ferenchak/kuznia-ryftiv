@@ -97,6 +97,9 @@ import { bindSaveBox, codeDue, codeSheet, haveSheet, openCloud } from './save71'
 import { askDue, askHTML, bindAsk, wordSheet } from './word72';
 import { five, guardCheck, guardMs, guardPower, raiseGuard, squadPower, TROOPS } from './five59';
 import { bindSettings } from './settings59';
+import { openScene } from './scene103';
+import { watchBack, type Got } from './back103';
+import { walletSheet } from './wallet103';
 import { offerFirstAge } from './recordsheet';
 import './v53-gamedev.css';
 import './v53-story-heroes.css';
@@ -261,7 +264,7 @@ function checkChapters() {
 function syncTopHash() { try { if (self !== top) top!.history.replaceState(null, '', location.hash); } catch { /* not same origin */ } }
 function go(t: Tab) {
   if (t === tab) return;
-  if (!isOpen(t)) { toast(`${UNLOCK_WHY[t as Gated] ?? 'Reach room 10 on floor 1'} to open this.`); return; }
+  if (!isOpen(t)) { toast(`${UNLOCK_WHY[t as Gated] ?? 'Reach room 10 on floor 1'} to open this.`, 'ok', { now: true, pic: LOCK_PIC[t] ?? '/img/v44/dock-rift.webp?v=1' }); return; }
   if (tab === 'home' && coachVisit) { coachVisit = false; try { sessionStorage.setItem('rf-coach', '1'); } catch { /* storage */ } }
   tab = t; pickRift(null); if (t === 'chests') enterTemple(); history.replaceState(null, '', '#' + t); syncTopHash();
   if (t === 'story') { S.flags.readCh = S.seenCh.length; save(); } sfx('tap'); track('tab_viewed', { tab: t });
@@ -283,13 +286,14 @@ function render() {
   if (document.querySelector('.fg-duel')) { clearTimeout(renderDue); renderDue = window.setTimeout(render, 600); return; }
   milestones();
   const ae = document.activeElement as HTMLElement | null;
-  const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-lv69', 'data-unlist', 'data-tab', 'data-ore', 'data-make', 'data-rift', 'data-b'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
+  const key = ae && app.contains(ae) ? (ae.id ? `#${ae.id}` : ['data-buy', 'data-side', 'data-lv69', 'data-unlist', 'data-tab', 'data-ore', 'data-make', 'data-rift', 'data-b'].map(a => ae.getAttribute(a) ? `[${a}="${ae.getAttribute(a)}"]` : '').find(Boolean)) : '';
   if (!isOpen(tab)) { tab = 'home'; history.replaceState(null, '', '#home'); }
   renderInner(); placeTune();
   if (newlyOpen.length && !holdingToasts && !(newlyOpen[0] === 'arena' && gearFirst())) { const t = newlyOpen.splice(0); 
     // one notice for each: the card in the Town says it for the Forge and the Temple when the player is there, the line on top everywhere else
     if (t.length > 1) setTimeout(() => toast(`New in the menu: ${t.map(x => TAB_NAME[x]).join(' and ')}.`, 'epic'), 700);
-    else { const x = t[0] as Gated, p = x === 'forge' ? 'furnace' : x === 'chests' ? 'vault' : ''; if (!(p && tab === 'home' && S.flags.staged)) { if (p && S.flags.staged && !placed().includes(p)) { S.flags.placed = [...placed(), p].join(','); save(); } setTimeout(() => toast(x === 'chests' && !canOpenKind('hero') ? 'The Temple is open. Chests are opened there.' : OPENED[x], 'epic', { act: { label: 'Go', run: () => go(x), still: () => tab !== x && lastStep === x } }), 700); } } }
+    else { const x = t[0] as Gated, p = x === 'forge' ? 'furnace' : x === 'chests' ? 'vault' : ''; if (!(p && tab === 'home' && S.flags.staged)) { if (x === 'forge' || x === 'arena') { S.flags.due103 = x; save(); } else { if (p && S.flags.staged && !placed().includes(p)) { S.flags.placed = [...placed(), p].join(','); save(); } setTimeout(() => toast(x === 'chests' && !canOpenKind('hero') ? 'The Temple is open. Chests are opened there.' : OPENED[x], 'epic', { act: { label: 'Go', run: () => go(x), still: () => tab !== x && lastStep === x } }), 700); } } } }
+  if (S.flags.due103 && !holdingToasts) screenSeen();
   if (S.flags.legendGift && !holdingToasts && tab === 'home') { delete S.flags.legendGift; save(); setTimeout(() => toast('Your Legends reached their full Legendary rarity, free. They are a caste of their own now.', 'epic'), 1500); } // v44: once, for saves made before the Legends
   if (tab === 'home') { startAmbient(); mountTown(); if (!S.flags.townTip) setTimeout(townTip, 1200); }
   if (key) { try { app.querySelector<HTMLElement>(key)?.focus({ preventScroll: true }); } catch { /* selector */ } }
@@ -303,8 +307,8 @@ function renderInner() {
   const dotWhy = (t: Tab) => t === 'chests' ? 'A chest is ready' : t === 'squad' ? 'Better gear waits' : giftsReady() > 0 && !raidsReady() ? 'A gift is ready' : 'A raid is home';
   // Only the active tab shows its label; every tab carries an aria-label. Locked tabs (new saves) stay in place as dim locks.
   const arrived = dockTab !== tab; dockTab = tab; // the arch rises only when the player changes place, not on every redraw
-  const dockBtn = (t: Tab, label = TAB_NAME[t]) => { const on = t === tab || (t === 'home' && tab === 'clan'), open = isOpen(t); // the clan, the guild and the district are reached from the base
-    return `<button ${t === 'home' ? 'id="hold"' : `data-tab="${t}"`} class="dt${on ? ' on' : ''}${on && arrived ? ' in' : ''}${open ? '' : ' shut'}" ${on ? 'aria-current="page"' : ''} ${open ? `aria-label="${t === 'home' ? 'Town, your base' : label}${t === dotOn ? `. ${dotWhy(t)}` : ''}"` : `aria-disabled="true" aria-label="${label}, locked. ${UNLOCK_WHY[t as Gated]} to open it"`}>${on ? DOCK_ARCH : ''}<i class="dt-ic"><img src="/img/${t === 'arena' ? 'v55' : 'v44'}/dock-${DOCK_IC[t]}.webp?v=1" alt="" width="60" height="60" draggable="false">${open ? dot(t) : `<b class="dt-lock">${svg(ICON.lock, 13)}</b>`}</i><span aria-hidden="true">${label}</span></button>`; };
+  const dockBtn = (t: Tab, label = TAB_NAME[t]) => { const on = t === tab || (t === 'home' && tab === 'clan'), open = isOpen(t), way = open ? null : lockWay(t); // the clan, the guild and the district are reached from the base
+    return `<button ${t === 'home' ? 'id="hold"' : `data-tab="${t}"`} class="dt${on ? ' on' : ''}${on && arrived ? ' in' : ''}${open ? '' : ' shut'}" ${on ? 'aria-current="page"' : ''} ${open ? `aria-label="${t === 'home' ? 'Town, your base' : label}${t === dotOn ? `. ${dotWhy(t)}` : ''}"` : `aria-disabled="true" aria-label="${label}, locked${way ? ` (${Math.min(way[0], way[1])} of ${way[1]})` : ''}. ${UNLOCK_WHY[t as Gated]} to open it"`}>${on ? DOCK_ARCH : ''}<i class="dt-ic"><img src="/img/${t === 'arena' ? 'v55' : 'v44'}/dock-${DOCK_IC[t]}.webp?v=1" alt="" width="60" height="60" draggable="false">${open ? dot(t) : `<b class="dt-lock">${svg(ICON.lock, 13)}${way ? `<em>${Math.min(way[0], way[1] - 1)}/${way[1]}</em>` : ''}</b>`}</i><span aria-hidden="true">${label}</span></button>`; };
   const lead = top3()[0];
   const backTo: Tab = 'home';
   app.innerHTML = `
@@ -373,6 +377,9 @@ function isOpen(t: Tab): boolean {
 }
 /** v63: the dock of a new base holds what is open and one lock, the place that opens next. All seven stand there by the third run or so. */
 function inDock(): Tab[] { const open = new Set(DOCK_TABS.filter(isOpen)), next = (['chests', 'squad', 'forge', 'arena', 'market'] as Tab[]).find(t => !open.has(t)); return DOCK_TABS.filter(t => open.has(t) || t === next || t === tab); }
+/** v103: how far the way to a shut screen is, where it can be counted. */
+const lockWay = (t: Tab): [number, number] | null => t === 'forge' ? S.flags.oreRun ? [holdState().runs, 2] : null : t === 'arena' ? [holdState().runs, 3] : t === 'market' ? [roomsOn1(), 10] : null;
+const LOCK_PIC: Partial<Record<Tab, string>> = { squad: '/img/v44/chest-hero-s.webp?v=1' };
 /** What the one notice says about a screen that has just opened. */
 const OPENED: Record<Gated, string> = { chests: 'The Temple is open. A free Hero chest waits there.', squad: 'Heroes is open.', forge: 'The Forge is open.', arena: 'The arena is open.' };
 /** v55: a shortcut comes once there is something behind it, and then it stays. */
@@ -551,6 +558,18 @@ function weekSeen() {
   setTimeout(() => show(0), 2600);
 }
 let placePending = false;
+const ROOM_OF: Partial<Record<Place, Room>> = { furnace: 'forge', vault: 'temple', market: 'market' };
+/** v103: the Forge and the arena open with the same scene when the player is not in the Town. It waits, also over a reload, until the screen is free. */
+let sceneTimer = 0;
+function screenSeen() {
+  clearTimeout(sceneTimer); sceneTimer = window.setTimeout(() => {
+    const x = S.flags.due103 as 'forge' | 'arena' | undefined, d = PLACES.furnace!; if (!x) return;
+    const there = tab === x, told = x === 'forge' && placed().includes('furnace'); if (!there && !told && (screenBusy() || holdingToasts || holdRunning)) { screenSeen(); return; }
+    delete S.flags.due103; if (x === 'forge' && !told) S.flags.placed = [...placed(), 'furnace'].join(','); save(); if (there || told) return;
+    sfx('land'); track('place_opened', { place: x });
+    openScene(x === 'forge' ? { name: d.name, pic: roomSrc('forge', true), room: true, line: d.line, go: d.go, run: d.run } : { name: 'The arena', pic: roomSrc('arena', true), room: true, line: 'Other squads fight here, up to five against five. Every win brings Laurels for the arena shop.', go: 'See your first rival', run: () => go('arena') });
+  }, reduced() ? 300 : 900);
+}
 /** One card for one new place, on Town, when nothing else is on the screen. */
 function placeSeen() {
   const k = placeNew(); if (!k || placePending) return; placePending = true; const d = PLACES[k]!;
@@ -558,10 +577,7 @@ function placeSeen() {
     if (tab !== 'home') { placePending = false; return; }
     if (screenBusy()) { if (n < 40) setTimeout(() => show(n + 1), 1200); else placePending = false; return; }
     placePending = false; S.flags.placed = [...placed(), k].join(','); justPlaced = k; save(); render(); sfx('land'); track('place_opened', { place: k });
-    const m = modal(`<div class="panel pl50"><button class="iconbtn x" data-x aria-label="Close">${svg(ICON.close, 18)}</button><span class="pl50-pic"><img src="/img/v45/thumb-${d.art}.webp?v=2" alt=""></span><h2>${d.name}</h2><p>${d.line}</p><button class="btn primary big" data-focus data-go>${d.go}</button></div>`);
-    const close = () => { closeModal(m); if (placeNew()) setTimeout(placeSeen, 600); };
-    m.querySelector('[data-x]')!.addEventListener('click', close); m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
-    m.querySelector<HTMLElement>('[data-go]')!.addEventListener('click', () => { closeModal(m); setTimeout(d.run, 260); });
+    openScene({ name: d.name, pic: ROOM_OF[k] ? roomSrc(ROOM_OF[k]!, true) : `/img/v45/thumb-${d.art}.webp?v=2`, room: !!ROOM_OF[k], line: d.line, go: d.go, run: d.run }, () => { if (placeNew()) setTimeout(placeSeen, 600); });
   };
   setTimeout(() => show(0), reduced() ? 300 : 1800);
 }
@@ -1341,6 +1357,8 @@ function openFar(at: { n?: number } = {}) {
 function holdStart() {
   if (holdRunning) return;
   if (!runPool().length) { toast('All your heroes are away. Wait for them to come back.', 'warn'); return; }
+  const hs = holdState(), h = leadHero(); // v103: while there is one floor and nothing to choose, the button is the run
+  if (h && hs.runs > 0 && hs.runs < 4 && hs.depth < 2 && hs.mode !== 'deep' && hs.mode !== 'hold' && canRun()) { void holdRun(h, 1, false, false, 'delve'); return; }
   runSetup(runDeps());
 }
 // Classes that have a rigged 3D model in public/models/heroes (Meshy, with idle, run and attack clips).
@@ -1596,7 +1614,8 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   ] as { what: string; have: number; need: number; go?: () => void }[]).filter(x => x.have < x.need && x.have / x.need >= 0.6).sort((a, b) => b.have / b.need - a.have / a.need)[0] ?? null);
   const tip = !practice && delve && !hall && (hs.fails ?? 0) >= 3 ? cheapestUpgrade(h) : null;
   // v96: a fall on a floor that asks for more than the hero has shows the gap and opens the way to close it
-  const powNow = heroPower(h), powAsk = needPower(depth), short = died && delve && !hall && !tutorial && !deep && !heard && powNow < powAsk, weak = short && !tip && powNow < powAsk * 0.8; // well below: getting stronger is the orange button, not another try
+  const powNow = heroPower(h), powAsk = needPower(depth), short = died && delve && !hall && !tutorial && !deep && !heard && powNow < powAsk, fell1 = died && !practice && delve && !hall && !tutorial && !deep && !heard && !S.flags.fell103 && hs.runs < 12 && depth < 4 && !!cheapestUpgrade(h), weak = fell1 && !tip || short && !tip && powNow < powAsk * 0.8; // well below: getting stronger is the orange button, not another try
+  if (fell1) { S.flags.fell103 = true; save(); } // v103: the very first defeat leads to a way to more power, once
   // One tile per element; each piece shows as a pip in its rarity colour, best first. The tile's top border takes the best rarity.
   const byEl = new Map<El, Rarity[]>(); for (const [el, rr] of ore) byEl.set(el, [...(byEl.get(el) ?? []), rr]);
   const tiles: string[] = [];
@@ -1658,7 +1677,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     ${notes}
     ${asked ? askHTML() : ''}
     ${short && !tip ? `<${weak ? 'p' : 'button'} class="near70 up96" ${weak ? '' : 'data-up'}><span>Your power</span>${weak ? '' : '<b>Get stronger</b>'}<i aria-hidden="true"><u style="width:${powNow / powAsk * 100}%"></u></i><em>${powNow} of ${powAsk}</em>${weak ? '' : svg('<path d="M9 6l6 6-6 6"/>', 18)}</${weak ? 'p' : 'button'}>` : ''}
-    ${near && !tip && !short && !(askDue() && asked) ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
+    ${near && !tip && !short && !weak && !(askDue() && asked) ? `<${near.go ? 'button' : 'p'} class="near70"${near.go ? ' id="hr-near"' : ''}><span>Almost there</span><b>${near.what}</b><i aria-hidden="true"><u style="width:${near.have / near.need * 100}%"></u></i><em>${near.have} of ${near.need}</em>${near.go ? svg('<path d="M9 6l6 6-6 6"/>', 18) : ''}</${near.go ? 'button' : 'p'}>` : ''}
     ${tip ? `<div class="hr-tip"><p>${tip.text}</p>${tip.tab === 'forge' && ore.length && forgeable ? '' : `<button class="btn teal sm" id="hr-tip">${tip.btn}</button>`}</div>` : ''}
     <div class="bs-act">${heard ? '<button class="btn primary big" id="hr-heard">See who answers</button>' : ''}${lastRead ? '<button class="btn primary big" id="hr-read">Read "The skipped beat"</button>' : ''}${hl ? `<button class="btn ${heard ? 'ghost' : 'primary big'}" id="hr-halls">${far ? 'Back to the far side' : 'Back to the halls'}</button>` : ''}${weak ? '<button class="btn primary big" data-up>Get stronger</button>' : ''}${again ? `<button class="btn ${lastRead || heard || weak ? 'ghost' : 'primary big'}" id="hr-again">${opened ? `Go to floor ${opened}` : 'Run again'}<small>${boltIcon(14)}<span>${RUN_COST} energy</span></small></button>` : ''}${cross ? '' : `<div class="hr-two">${ore.length && forgeable ? `<button class="btn ${again || weak || hl || lastRead || heard ? 'ghost' : 'primary big'}" id="hr-forge">Forge with it</button>` : ''}<button class="btn ${again || weak || hl || lastRead || heard || (ore.length && forgeable) ? 'ghost' : 'primary big'}" id="hr-home">Back to the Rift</button></div>`}</div>${cross ? `<button class="iconbtn x" id="hr-home" aria-label="Back to the Rift">${svg(ICON.close, 18)}</button>` : ''}</div>`);
   bindAsk(m); m.querySelector('#hr-halls')?.addEventListener('click', () => { leave('rift'); setTimeout(() => far ? openFar({ n: far }) : openSeason({ week: hall!.week }), 380); }); m.querySelector('#hr-again')?.addEventListener('click', () => { leave('rift'); const hero = S.heroes.find(x => x.id === h.id) ?? h; if (opened) viewDepth = opened; void holdRun(hero, opened || depth, false, false, 'delve'); });
@@ -1666,7 +1685,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const leave = (t: Tab) => { flyLoot(m); closeModal(m); holdingToasts = false; if (t === 'rift') { tab = 'rift'; render(); } else go(t); if (newlyOpen.length) render(); if (cross && refund) toast('Your energy is back. One early fall a day is free.'); };
   m.querySelector('[data-up]')?.addEventListener('click', () => { leave('rift'); setTimeout(() => strongerSheet(depth), 380); });
   m.querySelector('#hr-near')?.addEventListener('click', () => near!.go!());
-  m.querySelector('#hr-heard')?.addEventListener('click', () => leave('chests'));
+  m.querySelector('#hr-heard')?.addEventListener('click', () => { if (S.flags.taleDue) tale(true, () => leave('chests')); else leave('chests'); });
   m.querySelector('#hr-forge')?.addEventListener('click', () => leave('forge'));
   m.querySelector('#hr-read')?.addEventListener('click', () => { leave('rift'); setTimeout(() => openStory('skip', true), 380); });
   m.querySelector('#hr-tip')?.addEventListener('click', e => {
@@ -2130,11 +2149,12 @@ function leave(el: HTMLElement) {
   }, 400);
 }
 function intro() {
-  try { if (sessionStorage.getItem('rf-title')) { if (!S.intro) tale(); return; } sessionStorage.setItem('rf-title', '1'); } catch { /* no session storage */ }
-  const back = S.intro;
+  const back = S.intro && (S.hold?.runs || S.xp);
+  try { if (back && sessionStorage.getItem('rf-title')) { if (S.flags.taleDue) tale(); return; } sessionStorage.setItem('rf-title', '1'); } catch { /* no session storage */ }
+  if (!back) setTimeout(() => { if (leadHero()) void warmBattle(); }, 600); // v103: the first hall is loaded while the title is read
   const cls = Object.keys(CLASSES) as HeroClass[];
   const t = shell('title', `
-    ${titleHTML(back)}
+    ${titleHTML(!!back)}
     <section class="t-guild" id="t-guild" aria-labelledby="t-gh">
       <h2 id="t-gh">Seven trades, five places</h2>
       <p class="t-sub">One hero goes down the Rift. Up to five go on raids. Some roads open only for the right trade.</p>
@@ -2142,8 +2162,9 @@ function intro() {
       <button class="btn primary big" id="t-go2">${back ? 'Continue' : 'Play free'}</button>
     </section>`, 'Riftforge');
   requestAnimationFrame(() => t.querySelector<HTMLElement>('#t-go')?.focus({ preventScroll: true }));
-  let started = false;
-  const go = () => { if (started) return; started = true; sfx('go'); leave(t); if (!back) tale(true); }; // v47: Play is the tap that lets the story speak, so it starts at once
+  let started = false; 
+  /** v103: Play leads straight into the first fight; the story is told on the way back from it, before the first chest. */
+  const go = () => { if (started) return; started = true; sfx('go'); document.querySelectorAll<HTMLElement>('.modal').forEach(m => closeModal(m)); leave(t); if (back) { if (S.flags.taleDue) tale(true, canOpenKind('hero') && isOpen('chests') ? () => { tab = 'chests'; render(); } : undefined); return; } S.intro = S.flags.howto = S.flags.taleDue = true; save(); track('first_play', {}); firstRun(); };
   t.querySelector('#t-go')!.addEventListener('click', go);
   t.querySelector('#t-go2')!.addEventListener('click', go);
   t.querySelector('#t-have')?.addEventListener('click', haveSheet);
@@ -2151,27 +2172,14 @@ function intro() {
   bindTitle(t);
   t.querySelector<HTMLAnchorElement>('.t-more')!.onclick = e => { e.preventDefault(); t.querySelector('#t-all')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 }
-// v47: one card and one action before the first run. What the Town is for is said when the Town first has a job (townTip).
-function howTo() {
-  if (document.querySelector('.howto')) return;
-  const m = modal(`<div class="panel howto"><span class="ht-ic">${img('chest-sm', '', '')}</span>
-      <h3 id="ht-t">Fight in the Rift</h3><p>After this run a Hero chest is yours.</p>
-      <div class="ht-nav"><button class="t-link" id="ht-skip">Look around first</button><button class="btn primary" id="ht-next">Enter the Rift</button></div></div>`);
-  m.classList.add('howto-m'); bindArt(m); m.setAttribute('aria-labelledby', 'ht-t'); setTimeout(() => m.querySelector<HTMLElement>('#ht-next')?.focus(), 40);
-  const done = () => { S.flags.howto = true; save(); closeModal(m); };
-  m.querySelector('#ht-next')!.addEventListener('click', () => { sfx('tap'); done(); track('howto_done', {}); firstRun(); });
-  m.querySelector('#ht-skip')!.addEventListener('click', done);
-  m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') done(); });
-}
 /** The first look at the Town after a run: what the ore and dust are for. */
 function townTip() {
   if (S.flags.townTip || tab !== 'home' || !S.hold?.runs || document.querySelector('.modal, .title, .story-play')) return;
   S.flags.townTip = true; save(); toast('This is your base. Tap a building to upgrade it, drag it to move it.', 'ok', { home: true });
 }
-function tale(begin = false) {
+function tale(begin = false, then?: () => void) {
   const el = shell('story-play', '', 'The story');
-  // v26 (owner): a new player lands in Town, on the base, and three short cards say what to do there.
-  storyPlayer(el, TALE.map(p => ({ id: p.id, title: '', text: [p.text] })), { tale: true, begin, endLabel: 'To the base', svg, onClose: () => { S.intro = true; save(); leave(el); sfx('go'); if (!S.hold?.runs) { tab = 'home'; render(); setTimeout(howTo, 450); } } });
+  storyPlayer(el, TALE.map(p => ({ id: p.id, title: '', text: [p.text] })), { tale: true, begin, endLabel: then ? 'See who answers' : 'To the base', svg, onClose: () => { delete S.flags.taleDue; save(); leave(el); sfx('go'); then?.(); } });
 }
 
 // ---------- effects ----------
@@ -2193,9 +2201,7 @@ function bind() {
   app.querySelectorAll<HTMLElement>('[data-tab]').forEach(b => b.onclick = e => { e.preventDefault(); go(b.dataset.tab as Tab); });
   document.getElementById('wallet')!.onclick = async () => {
     if (S.wallet) { await disconnectWallet(); S.wallet = null; save(); render(); return; }
-    const a = await connectWallet();
-    if (a) { S.wallet = a; save(); render(); track('wallet_connected'); toast(`Wallet connected: ${shortAddr(a)}`); }
-    else toast('Phantom not found. Install the extension, or open the game inside the Phantom app.', 'warn');
+    walletSheet(async () => { const a = await connectWallet(); if (!a) return false; S.wallet = a; save(); render(); track('wallet_connected'); toast(`Wallet connected: ${shortAddr(a)}`); return true; });
   };
   bindSaveBox(render); document.getElementById('w72')?.addEventListener('click', () => wordSheet());
   document.getElementById('save-copy')?.addEventListener('click', async () => { const t = saveText(); try { await navigator.clipboard.writeText(t); toast('Your save is copied. Whoever has this text has your base and its heroes, so show it to nobody.'); } catch { saveSheet(t); } });
@@ -2307,12 +2313,19 @@ const fx = import('./fx');
 openRecord(); openCloud(); setTimeout(() => { if (codeDue() && S.flags.codeDay !== dayKey()) { S.flags.codeDay = dayKey(); toast('Your base is kept on the server. Write down its code, so that no lost phone takes it from you.', 'ok', { act: { label: 'Show the code', run: () => void codeSheet() } }); } }, 9000); postsInit({ settle: id => { if (id === 'sluice') takeSluice(true); } });
 /** v53: hired blades whose day is over go home, once they are back from wherever they are. */
 const homeTime = () => holdRunning ? [] : dayOver(onExped);
-homeTime(); cutRun(); render(); intro(); offerFirstAge(screenBusy);
+homeTime(); cutRun(); render(); intro();
+watchBack({ busy: () => tab !== 'home' || screenBusy() || placePending, take: collectAll, art: () => roomSrc('heroes', true), lead: () => { const h = leadHero(); return h ? img(heroCut(h, false), '', '') : ''; },
+  got: () => { const c = collectables(), out: Got[] = [], ms = c.ms.map(id => { const [d, at] = id.split(':').map(Number); return MS(d).find(x => x.at === at); }), sum = (k: 'gold' | 'dust' | 'oreN' | 'glass') => ms.reduce((a, m) => a + (m?.[k] ?? 0), 0), add = (id: string, pic: string, n: number, name: string) => { if (n > 0) out.push({ id, pic, n, name }); };
+    add('gold', '<i class="coin big"></i>', c.ph.gold + (c.sluice.ore ? c.sluice.gold : 0) + sum('gold'), 'gold'); add('dust', '<i class="dust big"></i>', c.ph.dust + (c.taps || 0) + sum('dust'), 'dust'); add('ore', matImg('iron'), c.sluice.ore + sum('oreN'), 'ore'); add('glass', glassIcon(34), sum('glass'), 'Minisol');
+    for (const b of c.builds) out.push({ id: `b-${b.id}`, pic: `<img class="mimg" src="/img/v45/thumb-${b.id}.webp?v=2" alt="">`, n: 0, name: `${bDef(b.id).name} is ready` });
+    if (c.qr) out.push({ id: 'raids', pic: '<img class="mimg" src="/img/v45/thumb-gate.webp?v=2" alt="">', n: 0, name: c.qr === 1 ? 'A raid is home' : `${c.qr} raids are home` });
+    if (out.length && energy() >= energyCap()) out.push({ id: 'energy', pic: boltIcon(34), n: 0, name: `Energy ${energy()}/${energyCap()}` });
+    return out; } });
+ offerFirstAge(screenBusy);
 window.setInterval(() => { const l = homeTime(); if (l.length) { toast(`${l.map(h => h.name.split(',')[0]).join(' and ')} went home: the day is over.`); if (!document.querySelector('.modal, .title, .story-play')) render(); } }, 5000);
 // v61: the link of a friend's clan, and how the shared clan stands (its work helps every run)
 if (readInvite()) setTimeout(() => { if (inShared()) { toClan(); toast('You are in another clan already. Leave it first to join your friend.', 'warn'); } else if (isOpen('arena')) { toClan(); setTimeout(calledDoor, 600); } else toast('Your friend’s invitation is kept. The arena opens after three runs.', 'ok'); }, 1200);
 if (inShared()) setTimeout(() => void askClan(), 2500);
-if (/[?&]howto\b/.test(location.search)) setTimeout(howTo, 900);
 window.setInterval(tick, 250);
 window.setInterval(() => { if ((S.listings ?? []).length && settleSales() && !document.querySelector('.modal, .title, .story-play')) render(); }, 2000);
 initAnswers();

@@ -12,6 +12,9 @@ export const PUBLIC_DEVNET = 'https://api.devnet.solana.com';
 export const RPC = (import.meta.env.VITE_SOLANA_RPC as string | undefined) || PUBLIC_DEVNET;
 
 const provider = () => window.phantom?.solana ?? (window.solana?.isPhantom ? window.solana : undefined);
+export const hasPhantom = () => !!provider();
+/** A phone whose browser has no wallet inside: connecting there means opening the game in the Phantom app. */
+export const viaApp = () => !provider() && /Android|iPhone|iPad/i.test(navigator.userAgent);
 
 export async function connectWallet(): Promise<string | null> {
   const p = provider();

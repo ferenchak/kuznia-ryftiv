@@ -13,11 +13,6 @@
 .mn-ways { list-style: none; margin: 0; padding: 0; } .mn-ways li { display: grid; grid-template-columns: 132px 1fr; gap: 10px; padding: 5px 0; font-size: 16px; line-height: 1.35; } .mn-ways span { color: var(--text2); }
 .mn-stock { display: grid; gap: 6px; font-size: 16px; } .mn-stock b { font-size: 18px; } .mn-stock i { display: block; height: 7px; border-radius: 4px; background: #0b0d14; box-shadow: inset 0 0 0 1px #ffffff24; overflow: hidden; } .mn-stock em { display: block; height: 100%; background: #b06bff; border-radius: 4px; }
 
-/* a place comes back to the Town */
-.panel.pl50 { scrollbar-gutter: auto; position: relative; width: min(420px, calc(100vw - 32px)); padding: 0 0 20px; text-align: center; overflow: hidden; }
-.pl50 .x { position: absolute; right: 10px; top: 10px; z-index: 1; width: 44px; height: 44px; }
-.pl50-pic { display: grid; place-items: center; height: 236px; background: radial-gradient(60% 62% at 50% 62%, #ffb45c59, #0000), #1b2333; } .pl50-pic img { height: 218px; filter: drop-shadow(0 14px 16px #000a); }
-.pl50 h2 { margin: 16px 20px 6px; font: 700 26px/1.1 var(--display); } .pl50 p { margin: 0 24px 16px; font-size: 16px; line-height: 1.45; } .pl50 .btn { width: calc(100% - 40px); }
 .g38-road { margin: 12px 0 0; padding: 11px 13px; border-radius: 12px; background: #ffffff0f; font-size: 16px; line-height: 1.42; }
 /* a big building's name reads from afar on a wide screen */
 @media (min-width: 900px) and (orientation: landscape) { .t3 .plaque:not(.has-take):not(.tapq) b { font-size: 14px; } }

@@ -11,7 +11,6 @@
 html body .holdrun .hr-top.r13.delve ~ .hr-hint.h91-h:has(.up) { bottom: auto; top: 30%; }
 .hr-hint.h91-h.gone > * { visibility: hidden; }
 .sp-close[hidden] { display: none; }
-.panel.howto h3 { text-align: center; } .panel.howto .ht-nav { justify-content: space-between; } .panel.howto p { margin: 0 auto 16px; text-align: center; }
 .h91.drag { width: 120px; height: 62px; } .h91.drag > i { left: 36px; top: 8px; opacity: .6; border-style: dashed; animation: none; } .h91.drag .h91-f { left: 50px; top: 18px; animation: h91-drag 2.2s ease-in-out infinite; }
 @keyframes h91-drag { 0%, 8%, 100% { transform: translate(0, 0); } 30% { transform: translate(-34px, -8px); } 62% { transform: translate(30px, -10px); } }
 .h91.up { width: 44px; height: 54px; } .h91.up > i { left: 8px; top: auto; bottom: 0; width: 24px; height: 24px; border: 0; border-top: 6px solid #ffd98a; border-left: 6px solid #ffd98a; border-radius: 3px; transform: rotate(45deg); animation: h91-up 1.2s linear infinite; } .h91.up > i:nth-child(2) { bottom: 14px; animation-delay: .15s; } .h91.up > i:nth-child(3) { bottom: 28px; animation-delay: .3s; }
