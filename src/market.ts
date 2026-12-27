@@ -7,7 +7,7 @@ import './market94.css';
 import { hire, hireWhy } from './hire';
 import { seatFor } from './muster';
 import { G, type CHero, type CItem } from './ctx';
-import { CLASSES, ELEMENTS, HEROES, KEY_LIMIT_PER_WALLET, RARITY, RECIPES, RARITY_COLOR, RARITY_TIER, shortName, SlotName, slotName, TIER, TIER_COLOR, type HeroClass } from './data';
+import { CLASSES, ELEMENTS, HEROES, KEY_LIMIT_PER_WALLET, kindName, oreName, RARITY, RECIPES, RARITY_COLOR, RARITY_TIER, shortName, SlotName, slotName, TIER, TIER_COLOR, type HeroClass } from './data';
 import { DEVNET_KEY_PRICE, signText } from './chain';
 import { TEST } from './server106';
 import { cx, fmtLeft, glassIcon } from './econ';
@@ -56,7 +56,7 @@ const tile = (o: { data: string; label: string; tier: number; art: string; mark:
   `<li class="m94-t ${o.cls ?? ''}" style="--tc:${TIER_COLOR[o.tier]}"><button ${o.data} aria-label="${esc(o.label)}" ${o.pressed === undefined ? '' : `aria-pressed="${o.pressed}"`}><span class="m94-art bg59 t${o.tier}">${o.art}${o.mark}</span><b class="m94-n">${esc(o.name)}</b>${o.price}</button></li>`;
 const poor = (price: number) => G.S.gold < price ? 'poor' : '';
 const goodTile = (g: Good) => { const i = g.item, u = useOf(i); return tile({ data: `id="t-${g.id}" data-good="${g.id}"`, label: `${RARITY[i.rarity]} ${i.name}, ${g.price} gold, ${u.say}${wished(i) ? ', on your wish list' : ''}`, tier: RARITY_TIER[i.rarity], art: itemArtHTML(i), mark: u.mark + (wished(i) ? `<span class="m109-star">${G.svg(STAR, 15)}</span>` : ''), name: i.name, price: coin(g.price), cls: poor(g.price) }); };
-const oreTile = (o: OreLot) => tile({ data: `id="t-${o.id}" data-ore="${o.id}"`, label: `${o.n} ${RARITY[o.r]} ${ELEMENTS[o.el].name.toLowerCase()} ore, ${o.price} gold`, tier: RARITY_TIER[o.r], art: cx().matImg(o.el), mark: `<span class="m94-use">×<b>${o.n}</b></span>`, name: ELEMENTS[o.el].name, price: coin(o.price), cls: `ore ${poor(o.price)}` });
+const oreTile = (o: OreLot) => tile({ data: `id="t-${o.id}" data-ore="${o.id}"`, label: `${o.n} ${oreName(o.r, o.el)}, ${o.price} gold`, tier: RARITY_TIER[o.r], art: cx().matImg(o.el), mark: `<span class="m94-use">×<b>${o.n}</b></span>`, name: ELEMENTS[o.el].name, price: coin(o.price), cls: `ore ${poor(o.price)}` });
 const bladeTile = (l: L) => tile({ data: `id="t-${l.id}" data-lst="${l.id}"`, label: `${l.rname} ${l.name}, ${CLASSES[l.cls!].name}, power ${l.power}, ${l.price} gold, for a day`, tier: l.tier, art: `${limg(G.heroCut(l.hero!), 'm94-man', '')}${classMark(l.cls!, CLASSES[l.cls!].name)}`, mark: `<span class="m94-use">${G.svg(CLOCK, 14)}<b>${l.power}</b></span>`, name: shortName(l.name), price: coin(l.price), cls: poor(l.price) });
 const blades = () => G.offers().map((o, i) => heroL(o.hero, o.price, o.guild, o.id, 100 - i));
 
@@ -147,7 +147,7 @@ export async function listForSale(ref: string, price: number) {
   let sig: string | undefined;
   if (S.wallet) {
     try { sig = 'msg:' + await signText(`Riftforge listing\n${it.name}\nPrice: ${price} gold\nWallet: ${S.wallet}\nDevnet prototype, no funds move.`); }
-    catch { G.toast('Listing not signed. It was not listed.', 'warn'); return false; }
+    catch { G.toast('You did not sign, so it is not for sale.', 'warn'); return false; }
   }
   if (G.listed(ref)) return false;
   const d = G.saleDelay(price, G.itemValue(it));
@@ -197,7 +197,7 @@ function openListing(id: string) {
 function openGood(id: string) {
   const find = () => goods().find(x => x.id === id); if (!find()) return gone();
   const side = (i: CItem | undefined, slot: string, cap: string, up = false) => `<figure class="m94-side ${up ? 'new' : ''}" ${i ? `style="--tc:${RARITY_COLOR[i.rarity]}"` : ''}><figcaption>${cap}</figcaption><span class="m94-art bg59 ${i ? `t${RARITY_TIER[i.rarity]}` : 'nil'}">${i ? itemArtHTML(i) : glyph(slot)}</span>
-    <b>${i ? esc(i.name) + (i.plus ? ` +${i.plus}` : '') : 'Empty'}</b>${i ? `<small class="r">${RARITY[i.rarity]}</small>` : ''}<strong>${i ? itemPower(i as never) : 0}</strong></figure>`;
+    <b>${i ? esc(i.name) + (i.plus ? ` +${i.plus}` : '') : 'Empty'}</b>${i ? `<small class="r">${kindName(i.rarity, i.slot)}</small>` : ''}<strong>${i ? itemPower(i as never) : 0}</strong></figure>`;
   sheet('good', () => {
     const g = find(); if (!g) return `${closeBtn()}<p class="g16-empty">Taken.</p>`;
     const i = g.item, u = useOf(i), h = u.h, cur = h && G.S.items.find(x => x.id === G.kit(h)[i.slot]), d = h ? gainFor(i, h) : 0, n = alike(i), perk = perkOf(i as never), was = perkOf(cur as never), el = ELEMENTS[itemEl(i as never)].name.toLowerCase();
@@ -212,7 +212,7 @@ function openOre(id: string) {
   sheet('ore94', () => {
     const o = find(); if (!o) return `${closeBtn()}<p class="g16-empty">Taken.</p>`;
     const have = G.S.mats[`${o.el}:${o.r}`] ?? 0;
-    return `${closeBtn()}<div class="m94-cmp"><h2>${RARITY[o.r]} ${ELEMENTS[o.el].name.toLowerCase()}</h2><span class="m94-art one bg59 t${RARITY_TIER[o.r]}">${cx().matImg(o.el)}</span>
+    return `${closeBtn()}<div class="m94-cmp"><h2>${oreName(o.r, o.el)}</h2><span class="m94-art one bg59 t${RARITY_TIER[o.r]}">${cx().matImg(o.el)}</span>
       <p class="m94-have"><span>${have}</span>${G.svg('<path d="M5 12h13M13 6l6 6-6 6"/>', 20)}<b>${have + o.n}</b></p><p class="m94-perk">Goes into the Forge, gear levels and buildings.</p></div>
       <div class="sh16-act">${G.S.gold >= o.price ? `<button class="btn primary big" data-act="buy">Buy ${coin(o.price)}</button>` : short(o.price)}</div>`;
   }, m => { earn(m); m.querySelector<HTMLButtonElement>('[data-act="buy"]')?.addEventListener('click', () => { const o = takeOre(id); if (!o) { if (!find()) gone(); return; } track('market_buy', { kind: 'ore', gold: o.price }); sfx('coin'); G.render(); G.toast(`+${o.n} ${ELEMENTS[o.el].name.toLowerCase()} ore`, 'epic'); shut(m); }); });

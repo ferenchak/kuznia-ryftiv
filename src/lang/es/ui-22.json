@@ -282,5 +282,21 @@
  "{0}, {1} Minisol": "{0}, {1} Minisol",
  "Ten shards come together into a key by themselves, and one key opens a Hero chest. A base can hold {0} keys.": "Diez fragmentos se unen solos en una llave, y una llave abre un Cofre de héroe. Una base puede guardar {0} llaves.",
  "Gear chests": "Cofres de equipo",
- "Resource chests": "Cofres de recursos"
+ "Resource chests": "Cofres de recursos",
+ "{0}, up to +{1} power. Strike 80 or better, or it comes out plain. The Heart is kept then.": "{0}, hasta +{1} de poder. Golpea con 80 o mejor, o saldrá simple. En ese caso el Corazón se conserva.",
+ "{0}, up to +{1} power. Strike 80 or better, or it comes out plain. The Minisol is kept then.": "{0}, hasta +{1} de poder. Golpea con 80 o mejor, o saldrá simple. En ese caso el Minisol se conserva.",
+ "{0}, up to +{1} power.{2}": "{0}, hasta +{1} de poder.{2}",
+ "Take out {0}": "Sacar: {0}",
+ "{0}, {1} left, goes with a recipe you know": "{0}, quedan {1}, sirve para una receta conocida",
+ "{0}, {1} left, may make something new": "{0}, quedan {1}, puede dar algo nuevo",
+ "{0}, {1} left": "{0}, quedan {1}",
+ "Uses 2 more {0} pieces. Power {1} → {2}.": "Usa 2 piezas más: {0}. Poder {1} → {2}.",
+ "{0} more {1} piece to merge into {2}.": "Falta {0} pieza más ({1}) para fusionar en {2}.",
+ "{0} more {1} pieces to merge into {2}.": "Faltan {0} piezas más ({1}) para fusionar en {2}.",
+ "Gives back 1 {0} and {1} dust. The piece is gone. Its tempering is lost too.": "Devuelve 1 de {0} y {1} de polvo. La pieza se pierde, y su temple también.",
+ "Gives back 1 {0} and {1} dust. The piece is gone.": "Devuelve 1 de {0} y {1} de polvo. La pieza se pierde.",
+ "{0} is broken down: 1 {1} and {2} dust.": "{0}: desmontado. 1 de {1} y {2} de polvo.",
+ "{0} is now a {1}.": "{0}: ahora es {1}.",
+ "On top, because you are short of it: {0}, {1}.": "De regalo, porque te falta: {0}, {1}.",
+ "Melt into {0} ore": "Fundir: {0}"
 }

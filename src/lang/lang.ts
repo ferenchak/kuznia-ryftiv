@@ -4,6 +4,7 @@
 // A new text needs no work here: run `node src/lang/extract.mjs` and translate what it adds. translate="no" keeps a part as it is.
 import { load } from 'virtual:rf-langs';
 import { matcher } from './match';
+import { bend } from './gender';
 import './lang.css';
 
 export const LANGS: [code: string, name: string][] = [['en', 'English'], ['uk', 'Українська'], ['fr', 'Français'], ['it', 'Italiano'], ['pl', 'Polski'], ['zh', '中文'], ['de', 'Deutsch'], ['es', 'Español'], ['pt', 'Português'], ['tr', 'Türkçe'], ['ja', '日本語']];
@@ -23,7 +24,7 @@ const front = (n: Node) => () => { let s = '', x: Node | null = n; for (let i = 
 const off = (e: Element | null) => !e || /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(e.tagName) || !!e.closest('[translate=no]');
 function text(n: Text) {
   const k = texts.get(n); if (k && n.data === k.out) return; const en = n.data; if (!say || !/[A-Za-z]|\d[.,]\d/.test(en) || off(n.parentElement)) { if (k) texts.delete(n); return; }
-  const out = say(en, front(n)); if (out === en) { if (k) texts.delete(n); return; } texts.set(n, { en, out }); n.data = out;
+  let out = say(en, front(n)); if (out !== en && n.parentElement?.closest('[data-of=ore]')) out = bend(now, out); if (out === en) { if (k) texts.delete(n); return; } texts.set(n, { en, out }); n.data = out;
 }
 function marks(e: Element) {
   const m = attrs.get(e); for (const a of ATTRS) { const v = e.getAttribute(a); if (!v || v === m?.[a]?.out || !say) continue; const out = say(v); if (out !== v && !off(e)) { (attrs.get(e) ?? attrs.set(e, {}).get(e)!)[a] = { en: v, out }; e.setAttribute(a, out); } }

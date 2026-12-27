@@ -2,14 +2,13 @@
 // guild. A tap on any of them opens one sheet for all seven: what it is for, how today still pays, where it comes from and what it
 // burns into, every line with a button that goes there. The rules and the numbers are in econ55.ts.
 import './purse55.css';
-import { cx, fmtN, resIcon, sheet } from './econ';
+import { cx, fmtLeft, fmtN, resIcon, sheet, svg } from './econ';
 import { energy, energyCap, energyPill, nextPoint, RUN_COST } from './energy';
-import { fmtLeft } from './econ';
 import { S } from './state';
 import { CROWN_GLASS, EMBER_AT, oreCount, oreFor, STOKE, raidLine, raidPay, raidsToday, stokesLeft } from './econ55';
 import { exchangeSheet, exCost, exLeft, exOpen, EX_KEEP } from './exchange55';
 import { stockLeft, WEEK_STOCK } from './season';
-import { KEY_SHARDS, keysHeld, SHARD_DUST, SHARD_PIC, shardRow, shards, shardsText, weekLeft, weekText } from './keys62';
+import { KEY_SHARDS, keysHeld, SHARD_DUST, SHARD_PIC, SHARD_WAIT, shardRow, shards, shardsText, weekLeft, weekText } from './keys62';
 import { restCost, restMarks, restsLeft, squadLine } from './rest62';
 import { five } from './five59';
 import { musterOpen, musterSheet } from './muster';
@@ -94,7 +93,7 @@ function into(r: Res): Way[] {
     case 'gold': return upTo([build, squad && { a: 'Hero levels', b: 'More power for good', go: 'Train', run: () => D.go('squad') }, talents, isOpen('market') && { a: 'Blades for hire', b: 'Extra hands for a day', go: 'Hire', run: () => D.go('market') }, exOpen() && { a: 'Minisol', b: 'Trade a little gold each day', go: 'Trade', run: exchangeSheet }, temper, ember]);
     case 'dust': return upTo([squad && restsLeft() > 0 && { a: 'Rest for a tired Marshal', b: `${restCost()} dust, and the next two runs pay in full`, go: 'See', run: () => D.go('squad') }, men, squad && { a: 'Hero levels and rarity', b: 'More power for good', go: 'Train', run: () => D.go('squad') }, squad && { a: 'Attack, health and more', b: 'Ten steps each', go: 'Train', run: D.steps }, talents, build, ember]);
     case 'ore': return upTo([men, isOpen('forge') && { a: 'New gear', b: 'From two ore a piece', go: 'Forge', run: () => D.go('forge') }, squad && S.items.length > 0 && { a: 'Better gear', b: 'Up to +10 on every piece', go: 'Improve', run: D.gear }, temper, home && !!S.builds?.length && { a: 'Stoking the works', b: stokesLeft() ? `Burn ore and a building is done 30 minutes sooner, ${stokesLeft()} left today` : 'Done for today', go: S.builds?.length ? 'Stoke' : undefined, run: () => D.build(D.next()) }, (S.bld?.keep ?? 1) >= 2 && build, ember]);
-    case 'key': return upTo([{ a: 'The Hero chest', b: 'One key, one hero', go: 'Go', run: () => D.temple() }, { a: 'Shards above 12 a week', b: `Each one becomes ${SHARD_DUST} dust` }]);
+    case 'key': return upTo([{ a: 'The Hero chest', b: 'One key, one hero', go: 'Go', run: () => D.temple() }, { a: 'Shards above 12 a week', b: `${SHARD_WAIT} wait for Monday, the rest become ${SHARD_DUST} dust each` }]);
     case 'laurels': return [{ a: 'The arena shop', b: 'Key shards, gear chests, seals and looks', go: 'Go', run: () => D.go('arena') }];
     default: return upTo([squad && { a: 'The fifth flame', b: '300, once for a hero', go: 'Pyre', run: D.pyre }, temper, isOpen('forge') && (S.bld?.furnace ?? 0) >= LEGEND_AT && { a: 'A Legendary piece', b: '60, with Mythic ore and a good strike', go: 'Forge', run: () => D.go('forge') }, home && { a: 'Finishing a building now', b: '1 for every ten minutes', go: 'Build', run: () => D.build(D.next()) }, squad && { a: 'Training past the Hall', b: 'And the ore a gear upgrade lacks', go: 'Train', run: D.steps }]);
   }
@@ -123,11 +122,20 @@ function limit(r: Res) {
 }
 const list = (id: string, title: string, w: Way[]) => w.length ? `<section class="pu-${id}"><h3>${title}</h3><ul>${w.map((x, i) => `<li>${PIC[x.a] ? `<img class="pu-ic" src="/img/${PIC[x.a]}.webp?v=1" alt="" loading="lazy">` : '<i class="pu-ic"></i>'}<span><b>${x.a}</b><small>${x.b}</small></span>${x.go ? `<button class="btn sm" data-pu="${id}${i}" aria-label="${x.a}. ${x.go}">${x.go}</button>` : ''}</li>`).join('')}</ul></section>` : '';
 
-export function openPurse(at: Res = 'gold') {
-  let r = at; track('purse_opened', { resource: at });
-  const seen = ALL.filter(x => known(x) || x === at);
+/** v110: all seven on one screen. What brings each one stands on its left as pictures of places, what it pays for on its right. */
+const PLACE = (w: Way[], n: number) => [...new Set(w.map(x => PIC[x.a]).filter(Boolean))].slice(0, n).map(p => `<img src="/img/${p}.webp?v=1" alt="" width="24" height="24" loading="lazy">`).join('');
+const MEET: Record<Res, string> = { energy: '', gold: 'Your first run brings it.', dust: 'It comes when heroes can grow.', ore: 'It comes with the Forge.', key: 'They come with the Temple.', laurels: 'They come with the arena.', minisol: 'It comes from floor 2 on.' };
+const rowHTML = (r: Res) => { const met = known(r), a = met ? PLACE(from(r), 3) : '', b = met ? PLACE(into(r), 3) : '';
+  return `<li><button data-all="${r}" ${met ? '' : 'disabled'}>${pic(r, 48)}<span><b>${NAME[r]}</b><small>${met ? FOR[r] : MEET[r]}</small>${a && b ? `<i class="pu-way" aria-hidden="true">${a}${svg('<path d="M4 12h14M13 6l6 6-6 6"/>', 16)}${b}</i>` : ''}</span>${met ? `<strong>${fmtN(have(r))}</strong>` : ''}</button></li>`; };
+const allHTML = () => `<ul class="pu-all">${ALL.map(rowHTML).join('')}</ul>`;
+
+export function openPurse(at: Res | 'all' = 'gold') {
+  let all = at === 'all', r: Res = at === 'all' ? 'gold' : at; track('purse_opened', { resource: at });
   const { m, close } = sheet('pu55', 'Purse', '<div class="pu-in"></div>'), inner = m.querySelector<HTMLElement>('.pu-in')!;
+  const seen = ALL.filter(x => known(x) || x === at), head = m.querySelector('.ec-head h2')!, flip = document.createElement('button'); flip.className = 'btn sm ghost pu-flip'; head.after(flip); flip.onclick = () => { all = !all; sfx('tap'); draw(); };
   const draw = (focus = '') => {
+    head.textContent = all ? 'Seven resources' : 'Purse'; flip.textContent = all ? 'Back' : 'All seven';
+    if (all) { inner.innerHTML = allHTML(); inner.querySelectorAll<HTMLButtonElement>('[data-all]').forEach(b => b.onclick = () => { r = b.dataset.all as Res; all = false; sfx('tap'); draw(`#pu-${r}`); }); return; }
     const f = from(r), b = into(r), n = lead(r);
     inner.innerHTML = `${seen.length > 1 ? `<div class="pu-shelf" role="tablist" aria-label="What you hold">${seen.map(x => `<button role="tab" id="pu-${x}" aria-selected="${x === r}" aria-controls="pu-body" tabindex="${x === r ? 0 : -1}" data-res="${x}" aria-label="${NAME[x]}, ${have(x).toLocaleString('en')}">${pic(x, 34)}<small>${NAME[x]}</small><b>${fmtN(have(x))}</b></button>`).join('')}</div>` : ''}
       <div id="pu-body" role="tabpanel" aria-labelledby="pu-${r}"><div class="pu-top">${pic(r, 92, 'pu-big')}<div><h2>${NAME[r]}</h2><p class="pu-n">${r === 'energy' ? `${energy()} of ${energyCap()}` : have(r).toLocaleString('en')}</p><p>${FOR[r]}</p></div></div>
@@ -139,7 +147,7 @@ export function openPurse(at: Res = 'gold') {
     });
     inner.querySelectorAll<HTMLButtonElement>('[data-pu]').forEach(x => x.onclick = () => { const w = ({ f, b, n: [n] } as Record<string, Way[]>)[x.dataset.pu![0]][+x.dataset.pu!.slice(1)]; sfx('tap'); close(); setTimeout(() => w.run?.(), 260); });
     const on = inner.querySelector<HTMLElement>('.pu-shelf [aria-selected="true"]'), sh = on?.parentElement; if (on && sh) sh.scrollLeft = on.offsetLeft - (sh.clientWidth - on.offsetWidth) / 2;
-    if (focus) inner.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
+    if (focus) (inner.querySelector<HTMLElement>(focus) ?? flip).focus({ preventScroll: true });
   };
   draw(); cx().bindArt(m);
 }

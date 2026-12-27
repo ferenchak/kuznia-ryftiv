@@ -30,7 +30,7 @@ export const giftHTML = (hid?: string) => isLegend(hid) ? `<section class="gift4
 /** Seconds between two superpowers of this hero. */
 export const superEvery = (h: CHero) => { const sp = powerOf(h); return Math.round(Math.max(3, (sp.cd - h.rarity) / (sp.kind === 'shield' && !sp.t ? markMul(h.id ? markOf(h.lvl) : 0) : 1)) * 10) / 10; };
 /** v101: the one figure a skill is known by: how often the superpower comes, else the first share or time in its own words. */
-const FIGURE: Record<string, string> = { 'Fuller fan': '+50%', 'One more friend': '+1', 'Longer trail': '+2', 'Guarding hands': '+2', 'Rune ward': '9\u00a0s' };
+const FIGURE: Record<string, string> = { 'Fuller fan': '+50%', 'One more friend': '+1', 'Longer trail': '+2', 'Guarding hands': '+2', 'Rune ward': '9\u00a0s', 'Blood aura': '30%', 'Second wave': '60%' };
 export const figureOf = (h: CHero, s: { name: string; text: string; kind: string }) => s.kind === 'super' ? `${superEvery(h)}\u00a0s` : FIGURE[s.name] ?? (/[+-]?\d+(?:\.\d+)?%/.exec(s.text) ?? /\+?\d+(?:\.\d+)?(?:\u00a0s)?/.exec(s.text))?.[0] ?? (/^One /.test(s.text) ? '+1' : '');
 /** Which of the six is told in full: per hero, the superpower first. */
 let told: { hid: string; i: number } = { hid: '', i: 0 };

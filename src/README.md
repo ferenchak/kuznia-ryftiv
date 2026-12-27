@@ -469,3 +469,11 @@ The list is `/mnt/project-files/riftforge/plan100/next50.md`. Same limits as the
   - 26: up to five shards above the week's twelve wait and are the first of the next week (`shards.wait`). 27: a wish list of three pieces in the Market; a wished piece fills one stall at the next change of goods and lights the dock.
   - 28: the Book of Recipes shows one ore of every recipe still to find; a press opens the Forge with it. 29: base gifts are counted for good, and the 14th and 30th bring more (`FAR_DAYS`).
   - Also: four clear sizes of the clan's keeps, a combination on a power card is two pictures and a name, and the Survival sheet has one sentence.
+- v110, group D, words:
+  - 31: a rarity word agrees with its thing. Ores bend in `src/lang/gender.ts` (Ukrainian and Polish, inside `[data-of=ore]`); pieces are whole phrases, `kindName` and `oreName` in `data.ts`.
+  - 32: the walk was run in all eight languages. 33, the rule for names: heroes, Minisol and rival squads stay as they are written; places, buildings, things and powers are translated.
+  - 34: the second part of "The Rift Heart" lost the sentence on bridge keys, in the text and in the sound (`heart.mp3` cut, nothing recorded anew). A spoken line about key shards still needs the owner's yes.
+  - 35: a superpower is told in one line with its number and its seconds. If the code gives it a limit, the line says so.
+  - 36, the rule for numbers (`econ.ts`): whole up to 9,999, then 24k, then 1.4M. What you have rounds down (`fmtN`), what it costs rounds up (`costN`). Market prices stay whole.
+  - 37: errors say what to do next. 38: "All seven" in the purse shows every resource on one screen, where it comes from and where it goes.
+  - Also: the captions over the Town no longer cover each other on a phone 360 wide.

@@ -7,7 +7,7 @@ import { crisp } from './crisp';
 import { growSheet, landSheet, planSheet, plotSheet, opensHTML, stripHTML, type Goal, type Need, type Opens, type Plan, type Row as GrowRow, type Wells } from './grow';
 import {
   CHAPTERS, CHEST_ODDS, CLASSES, ELEMENTS, type HeroDef, COMMON_HERO, HERO_POOL, KEY_LIMIT_PER_WALLET, ORE_ODDS,
-  RARITY, RARITY_COLOR, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type El, type HeroClass, type Rarity,
+  RARITY, RARITY_COLOR, kindName, oreName, TIER, TIER_COLOR, slotName, SlotName, RECIPES, RIFTS, recipeKey, BUILDINGS, B_MAX, bGold, bDust, bOre, bTime, POWERS, type BId, type El, type HeroClass, type Rarity,
   LAND,
   shortName,
 } from './data';
@@ -39,7 +39,7 @@ import { startMix } from './forge35';
 import { checkPages } from './notebook';
 import { nightNote } from './night';
 import { S, dayKey, localDay, newDay, sameDay, WEEK_AHEAD, pick, rnd, save, saveText, putSave, tabAsleep, type Daily, type Hero, type Item, uidGen } from './state';
-import { setCtx, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent } from './econ';
+import { setCtx, costN, fmtN, fmtLeft, effectLine, BUILD_WHAT, chips, talent } from './econ';
 import { giveShards, KEY_SHARDS, keysHeld, room, sayMoved, SHARD_DUST, SHARD_PIC, shards, shardsText } from './keys62';
 import { countRun, freshest, payOf, restLine } from './rest62';
 import { emberCost, LEGEND_GLASS, burnOre, oreFor, oreWorth, stoke, STOKE, stokesLeft, dustMul as slowDust } from './econ55';
@@ -672,7 +672,7 @@ function buildingSheet(id: BId) {
   const goLabel = id === 'gate' ? 'Send on a raid' : d.go ? GO[d.go] : '';
   const shut = !l && bl('keep') < d.opens, toKeep = short.startsWith('Needs Keep'), lack = short.startsWith('Need ');
   const costRow = !b && !max && !shut ? `<div class="bs-costs">${chips({ gold: bGold(id, next), dust: bDust(id, next) }, { gold: S.gold, dust: S.dust ?? 0 })}
-      ${ore ? `<span class="ec-chip ${oreHave(d.el, ore[0]) >= ore[1] ? '' : 'short'}" aria-label="${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[d.el].name.toLowerCase()} ore">${matImg(d.el)}<b>${ore[1]}</b><small>${RARITY[ore[0]]}</small></span>` : ''}
+      ${ore ? `<span class="ec-chip ${oreHave(d.el, ore[0]) >= ore[1] ? '' : 'short'}" aria-label="${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[d.el].name.toLowerCase()} ore">${matImg(d.el)}<b>${ore[1]}</b><small data-of="ore">${RARITY[ore[0]]}</small></span>` : ''}
       <span class="ec-chip time" aria-label="Takes ${fmtTime(buildMs(id, next))}">${svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', 15)}<b>${fmtTime(buildMs(id, next)).replace(/ 0 s$/, '')}</b></span></div>` : '';
   const mix = costRow && ore && bl('keep') >= d.opens ? meltFor(d.el, ore[0], ore[1]) : null; // spare lower ore can pay for what is missing
   const wantDust = short ? bDust(id, next) - (S.dust ?? 0) : 0, wells = lack && wantDust > 0 && tapsStored() >= wantDust; // v47: the wells already hold what is missing
@@ -707,7 +707,7 @@ function buildingSheet(id: BId) {
   m.querySelector('#b-run')?.addEventListener('click', () => { close(); go('rift'); });
   m.querySelector('#bx')!.addEventListener('click', close);
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape') close(); });
-  m.querySelector('[data-melt]')?.addEventListener('click', () => { if (!melt(mix!)) return; sfx('hit'); toast(`${meltText(mix!)} melted into ${mix!.n} ${RARITY[mix!.r]}.`, 'ok'); track('ore_melted', { rarity: mix!.r }); close(); setTimeout(() => buildingSheet(id), 260); }, { once: true });
+  m.querySelector('[data-melt]')?.addEventListener('click', () => { if (!melt(mix!)) return; sfx('hit'); toast(`${meltText(mix!)} melted into ${mix!.n} ${oreName(mix!.r, mix!.el)}.`, 'ok'); track('ore_melted', { rarity: mix!.r }); close(); setTimeout(() => buildingSheet(id), 260); }, { once: true });
   m.querySelector('#b-tap')?.addEventListener('click', () => { collectTaps(); close(); render(); setTimeout(() => buildingSheet(id), 260); }, { once: true });
   m.querySelector('#b-up')?.addEventListener('click', () => { upgrade(id); close(); render(); });
   m.querySelector('#b-collect')?.addEventListener('click', () => { close(); finishWithMoment(id); });
@@ -892,7 +892,7 @@ function tapSheet(id: string) {
       <div><h2>Rift Tap</h2><p class="bs-lvl">Level ${t.lv}</p><p class="bs-what">Draws Rift Dust from the seam under the shard.</p></div></div>
     <p class="bs-fx">${TAP_RATE[t.lv]} dust an hour, holds ${TAP_RATE[t.lv] * TAP_HOURS}${up ? `.<br>Level ${t.lv + 1}: ${TAP_RATE[t.lv + 1]} an hour, holds ${TAP_RATE[t.lv + 1] * TAP_HOURS}.` : '.'}</p>
     <div class="bs-store">${st || tapsStored() ? `<span>Stored <b>${st}</b> Rift Dust</span><button class="btn teal sm" id="tap-take">${(S.taps ?? []).length > 1 ? 'Collect all' : 'Collect'}</button>` : `<span>Empty. It refills over ${TAP_HOURS} hours.</span>`}</div>
-    <div class="bs-act">${up ? `<button class="btn primary big" id="tap-up" ${can ? '' : 'disabled'}>${can ? `Level ${t.lv + 1} for ${fmtN(up.gold)} gold, ${fmtN(up.dust)} dust` : (S.gold < up.gold && (S.dust ?? 0) < up.dust ? 'Need more gold and dust' : S.gold < up.gold ? 'Need more gold' : 'Need more dust')}</button>` : '<p class="bs-max">Highest level</p>'}</div>
+    <div class="bs-act">${up ? `<button class="btn primary big" id="tap-up" ${can ? '' : 'disabled'}>${can ? `Level ${t.lv + 1} for ${costN(up.gold)} gold, ${costN(up.dust)} dust` : (S.gold < up.gold && (S.dust ?? 0) < up.dust ? 'Need more gold and dust' : S.gold < up.gold ? 'Need more gold' : 'Need more dust')}</button>` : '<p class="bs-max">Highest level</p>'}</div>
     <button class="ec-link bs-move" id="tap-move">Move the Rift Tap</button></div>`);
   const close = () => closeModal(m);
   m.querySelector<HTMLButtonElement>('#bx')!.onclick = close;
@@ -967,21 +967,21 @@ function goalNow(): Goal {
   const toKeep = (label: string) => ({ label, run: () => buildingSheet('keep') });
   if (job) { const done = Date.now() >= job.ends; return { title: `Keep level ${next} is going up`, line: done ? 'The work is done.' : `${fmtTime(job.ends - Date.now())} left.`, opens, needs: [], ready: done, share: done ? 1 : Math.max(0, 1 - (job.ends - Date.now()) / Math.max(1, job.starts ? job.ends - job.starts : bTime('keep', next))), strip: done ? `Keep ${next} is ready: ${first}` : `Keep ${next} is going up`, go: toKeep(done ? 'Finish the Keep' : 'See the Keep') }; }
   const lack = needs.find(x => x.have < x.need);
-  return { title: `Next: Keep level ${next}`, opens, needs, ready, share: ready ? 1 : Math.min(0.99, share), strip: ready ? `Raise the Keep to level ${next}` : `Keep ${next} needs ${needs.filter(x => x.have < x.need).map(x => `${fmtN(x.need - x.have)} ${x === needs[0] ? 'gold' : x === needs[1] ? 'dust' : 'ore'}`).join(', ')}`,
+  return { title: `Next: Keep level ${next}`, opens, needs, ready, share: ready ? 1 : Math.min(0.99, share), strip: ready ? `Raise the Keep to level ${next}` : `Keep ${next} needs ${needs.filter(x => x.have < x.need).map(x => `${costN(x.need - x.have)} ${x === needs[0] ? 'gold' : x === needs[1] ? 'dust' : 'ore'}`).join(', ')}`,
     go: ready ? toKeep('Raise the Keep') : lack === needs[2] && meltFor(el, ore![0], ore![1]) ? toKeep('Melt spare ore') : lack === needs[2] && bl('gate') && placeOpen('gate') ? { label: 'Send a raid for ore', run: () => go('map') } : runGo() };
 }
 function wells(): Wells {
   const used = S.taps?.length ?? 0, open = openPlots(), cost = tapCost(used), more = islePlots() < ISLE_PLOTS, room = used < open;
   return { used, open, max: ISLE_PLOTS + 2, bits: S.land?.bits ?? 0, need: more ? landNeed(S.land?.pieces ?? 0) : 0, sure: stoneSure(), cost, run: runGo(),
-    build: room && S.gold >= cost ? { label: `Build a Rift Tap for ${fmtN(cost)} gold`, run: buildTap } : undefined,
-    warn: (() => { const k = bl('keep') + 1, g = k <= B_MAX ? bGold('keep', k) : 0, short = g - (S.gold - cost); return g && !building('keep') && short > 0 ? `That leaves you ${fmtN(short)} gold short of Keep&nbsp;level&nbsp;${k}.` : undefined; })(),
-    why: !room ? (more ? 'Every open plot is taken. Clear the next one with Driftstone.' : landStage() < 3 ? 'Every open plot is taken. Two more come with Keep level 7.' : 'Every plot is taken.') : `A new Tap costs ${fmtN(cost)} gold. You need ${fmtN(cost - S.gold)} more.` };
+    build: room && S.gold >= cost ? { label: `Build a Rift Tap for ${costN(cost)} gold`, run: buildTap } : undefined,
+    warn: (() => { const k = bl('keep') + 1, g = k <= B_MAX ? bGold('keep', k) : 0, short = g - (S.gold - cost); return g && !building('keep') && short > 0 ? `That leaves you ${costN(short)} gold short of Keep&nbsp;level&nbsp;${k}.` : undefined; })(),
+    why: !room ? (more ? 'Every open plot is taken. Clear the next one with Driftstone.' : landStage() < 3 ? 'Every open plot is taken. Two more come with Keep level 7.' : 'Every plot is taken.') : `A new Tap costs ${costN(cost)} gold. You need ${costN(cost - S.gold)} more.` };
 }
 /** v70 (owner: "nothing should just stand there"): what could be at work right now and is not, each with the button that starts it. */
 /** What the builder could begin now, the cheapest first. */
 const canBuild = () => townIds().filter(id => upgradeGate(id).ok).sort((a, b) => bGold(a, bl(a) + 1) - bGold(b, bl(b) + 1));
 /** What a start costs and how long it takes: a button that spends says so beside it. */
-const costLine = (gold: number, dust: number, ore: [Rarity, number] | null, el: El, ms: number) => `<span class="cost70"><span><i class="coin"></i>${fmtN(gold)}</span><span><i class="dust"></i>${fmtN(dust)}</span>${ore ? `<span><i class="sq-ore" style="--c:${ELEMENTS[el].color}"></i>${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[el].name.toLowerCase()}</span>` : ''}<span>${fmtTime(ms)}</span></span>`;
+const costLine = (gold: number, dust: number, ore: [Rarity, number] | null, el: El, ms: number) => `<span class="cost70"><span><i class="coin"></i>${costN(gold)}</span><span><i class="dust"></i>${costN(dust)}</span>${ore ? `<span><i class="sq-ore" style="--c:${ELEMENTS[el].color}"></i>${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[el].name.toLowerCase()}</span>` : ''}<span>${fmtTime(ms)}</span></span>`;
 function idleNow(): GrowRow[] {
   const out: GrowRow[] = [], ids = canBuild(), men = isOpen('squad') ? five().find(h => !guardCheck(h).why) : undefined, ph = patrolHaul();
   if (ids[0]) out.push({ art: THUMB(ids[0]), name: `${bDef(ids[0]).name}, level ${bl(ids[0]) + 1}`, what: BUILD_WHAT[ids[0]] ?? bDef(ids[0]).what, at: costLine(bGold(ids[0], bl(ids[0]) + 1), bDust(ids[0], bl(ids[0]) + 1), bOre(bl(ids[0]) + 1, ids[0]), bDef(ids[0]).el, buildMs(ids[0], bl(ids[0]) + 1)), go: { label: 'Start', run: () => { const id = ids[0]; if (upgradeGate(id).ok) { upgrade(id); render(); } growNow(); } } });
@@ -1021,7 +1021,7 @@ function strongerSheet(depth: number) {
   const wear = [...best.values()].reduce((a, b) => a + b, 0), mats = Object.values(S.mats).reduce((a, b) => a + b, 0), l = h.lvl ?? 1, c = lvlCost(h);
   if (isOpen('squad')) {
     if (wear > 0) steps.push({ w: 1000, icon: svg('<path d="M12 19V6M6 11l6-6 6 6"/>', 20), what: `Wear better gear on ${name}`, gain: `+${wear}`, cost: 'Free', go: { label: 'Equip', run: () => { const was = heroPower(h); autoEquip([h], true); save(); render(); strongerSheet(depth); showPower(h as never, was, document.querySelector('.g38 h2')); } } });
-    if (l < lvlCap()) steps.push({ w: S.gold >= c.gold && (S.dust ?? 0) >= c.dust ? 500 : 60, icon: '<i class="dust"></i>', what: `Level ${name} up to ${l + 1}`, gain: `+${growOf(h)}`, cost: `${fmtN(c.gold)} gold, ${c.dust} dust`, go: S.gold >= c.gold && (S.dust ?? 0) >= c.dust ? { label: 'Level up', run: () => { const was = heroPower(h); if (!levelHero(h as never)) return; sfx('equip'); render(); strongerSheet(depth); const b = document.querySelector('.g38 h2'); showPower(h as never, was, b); } } : { label: 'Open hero', run: () => openHero(h.id) } });
+    if (l < lvlCap()) steps.push({ w: S.gold >= c.gold && (S.dust ?? 0) >= c.dust ? 500 : 60, icon: '<i class="dust"></i>', what: `Level ${name} up to ${l + 1}`, gain: `+${growOf(h)}`, cost: `${costN(c.gold)} gold, ${c.dust} dust`, go: S.gold >= c.gold && (S.dust ?? 0) >= c.dust ? { label: 'Level up', run: () => { const was = heroPower(h); if (!levelHero(h as never)) return; sfx('equip'); render(); strongerSheet(depth); const b = document.querySelector('.g38 h2'); showPower(h as never, was, b); } } : { label: 'Open hero', run: () => openHero(h.id) } });
     else if (bl('hall') < B_MAX) steps.push({ w: 300, icon: svg(ICON.lock, 18), what: `${name} is at level ${l} of ${lvlCap()}`, gain: `${lvlCap() + 3}`, cost: `Hall of Oaths level ${bl('hall') + 1} raises the limit`, go: { label: 'Go', run: () => { go('home'); setTimeout(() => buildingSheet('hall'), 350); } } });
     steps.push({ w: 200, icon: '<i class="coin"></i>', what: 'Train attack, health and more', gain: '+1 to +5', cost: 'Gold and dust, a lucky strike counts more', go: { label: 'Upgrade', run: () => upgradesSheet('heroes', h.id) } });
   } else locked.push('Heroes open at room 5 of floor 1.');
@@ -1768,7 +1768,7 @@ function todayHTML() {
   const d = rollDay(), all = dailyAllDone(), g = taskRest(), part = taskPart(), list = [...dayTasks()].sort((a, b) => +partReady(b) - +partReady(a));
   const x = d.paid ? null : taskLack();
   const n3 = list.filter(t => (d.done[t.k] ?? 0) >= t.n).length;
-  return `<div class="ec-body"><div class="tk-prize${all && !d.paid ? ' now' : ''}"><i class="gd-box big${d.paid ? ' done' : ''}" aria-hidden="true"></i><p><b>${d.paid ? 'Taken today' : all ? 'Yours to open' : `${n3} of 3 done`}</b><span class="tk-three" aria-hidden="true">${list.map((_, i) => `<i class="${i < n3 ? 'on' : ''}"></i>`).join('')}</span><span class="tk-win" role="img" aria-label="A key shard, ${g.gold} gold and ${g.dust} dust for all three.${x ? ` On top, because you are short of it: ${x.kind === 'ore' ? `${RARITY[x.r]} ${ELEMENTS[x.el].name}` : x.kind === 'gold' ? 'Gold' : 'Dust'}, ${x.n}.` : ''}"><span><img src="${SHARD_PIC}" alt="">1</span><span><i class="coin"></i>${g.gold}</span><span><i class="dust"></i>${g.dust}</span>${x ? `<span class="tk-more">${x.kind === 'ore' ? matImg(x.el) : `<i class="${x.kind === 'gold' ? 'coin' : 'dust'}"></i>`}+${x.n}</span>` : ''}</span></p></div><ul class="ec-rows tk-list">${list.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
+  return `<div class="ec-body"><div class="tk-prize${all && !d.paid ? ' now' : ''}"><i class="gd-box big${d.paid ? ' done' : ''}" aria-hidden="true"></i><p><b>${d.paid ? 'Taken today' : all ? 'Yours to open' : `${n3} of 3 done`}</b><span class="tk-three" aria-hidden="true">${list.map((_, i) => `<i class="${i < n3 ? 'on' : ''}"></i>`).join('')}</span><span class="tk-win" role="img" aria-label="A key shard, ${g.gold} gold and ${g.dust} dust for all three.${x ? ` On top, because you are short of it: ${x.kind === 'ore' ? oreName(x.r, x.el) : x.kind === 'gold' ? 'Gold' : 'Dust'}, ${x.n}.` : ''}"><span><img src="${SHARD_PIC}" alt="">1</span><span><i class="coin"></i>${g.gold}</span><span><i class="dust"></i>${g.dust}</span>${x ? `<span class="tk-more">${x.kind === 'ore' ? matImg(x.el) : `<i class="${x.kind === 'gold' ? 'coin' : 'dust'}"></i>`}+${x.n}</span>` : ''}</span></p></div><ul class="ec-rows tk-list">${list.map(t => { const n = Math.min(t.n, d.done[t.k] ?? 0);
       const did = n >= t.n, take = partReady(t); return `<li class="${did ? 'ok' : ''}${take ? ' due' : ''}">${did ? '<span class="tk-go">' : `<button class="tk-go" data-tk="${t.k}">`}<img class="tk-ic" src="${TASK_PIC[t.to] ?? TASK_PIC.rift}" alt=""><span class="ec-what"><b>${t.t}</b><span class="tk-bar" aria-hidden="true"><i style="width:${n / t.n * 100}%"></i></span></span><span class="tk-n">${n >= t.n ? svg('<path d="M5 12.5l4.5 4.5L19 7"/>', 18) : `${n}/${t.n}`}</span>${did ? '</span>' : `${svg('<path d="M9 6l6 6-6 6"/>', 16)}</button>`}${swapFor(t) ? `<button class="tk-swap" data-swap="${t.k}" aria-label="Swap this task: ${t.t}">${svg('<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>', 20)}</button>` : ''}${take ? `<button class="btn sm teal tk-take" data-take-task="${t.k}">Take${chips(part)}</button>` : ''}</li>`; }).join('')}</ul>
     ${d.paid ? '<p class="ec-line">Done for today. New tasks tomorrow.</p>' : all ? `<button class="btn primary big" id="dpay">Claim${chips(g)}</button>` : ''}</div>`;
 }
@@ -1856,7 +1856,7 @@ const forgeView = () => forgeHtml(forgeCtx());
 
 function itemTile(i: Item) {
   return `<div class="itile r${i.rarity}" style="--rc:${RARITY_COLOR[i.rarity]}">${itemImg(i.icon)}
-    <div><b>${i.name}${i.serial ? ` <em>#${i.serial}</em>` : ''}</b><small class="meta"><span>${RARITY[i.rarity]} ${slotName(i.slot)}</span><span>Quality ${i.quality}</span><span>+${i.power} power</span></small></div></div>`;
+    <div><b>${i.name}${i.serial ? ` <em>#${i.serial}</em>` : ''}</b><small class="meta"><span>${kindName(i.rarity, i.slot)}</span><span>Quality ${i.quality}</span><span>+${i.power} power</span></small></div></div>`;
 }
 
 let busy = false;
@@ -1992,7 +1992,7 @@ async function openResChest() {
   const sum = new Map<string, number>(); for (const [el, r] of mats) sum.set(`${el}:${r}`, (sum.get(`${el}:${r}`) ?? 0) + 1);
   const it = (pic: string, n: string, what: string, c = '#4a546c') => `<span class="lt lt-i" style="--rc:${c}">${pic}<b>${n}</b><small>${what}</small></span>`;
   lootSheet('res', o, `<h2>Into the storehouse</h2><div class="lt-row">${it('<i class="coin big"></i>', `+${gold}`, 'Gold')}${it(img('ic-dust-sm', 'mimg'), `+${dust}`, 'Rift Dust')}
-    ${[...sum].sort((a, b) => +a[0].split(':')[1] - +b[0].split(':')[1]).map(([key, n]) => { const [el, r] = key.split(':') as [El, string]; return it(matImg(el), `+${n}`, `${RARITY[+r]} ${ELEMENTS[el].name}`, RARITY_COLOR[+r]); }).join('')}</div>
+    ${[...sum].sort((a, b) => +a[0].split(':')[1] - +b[0].split(':')[1]).map(([key, n]) => { const [el, r] = key.split(':') as [El, string]; return it(matImg(el), `+${n}`, `${ELEMENTS[el].name}<em data-of="ore">${RARITY[+r]}</em>`, RARITY_COLOR[+r]); }).join('')}</div>
     ${scroll ? `<p class="lt-line">Recipe scroll: <b>${scroll}</b> is now in the Forge.</p>` : ''}
     <div class="lt-go">${againBtn('res')}<button class="btn ${againBtn('res') ? 'ghost' : 'primary'} big" id="ok">To the Forge</button></div>`, 'forge');
 }
@@ -2104,11 +2104,11 @@ function gearPicker(hid: string, slot: string) {
   const best = free.find(x => !wearerOf(x.id) && itemPower(x) > base)?.id;
   const row = (x: Item) => {
     const d = itemPower(x) - base, by = wearerOf(x.id), other = by && by !== who ? by.name.split(',')[0] : '';
-    return `<button class="pick ${x.id === best ? 'best' : ''}" data-pick="${x.id}" style="--rc:${RARITY_COLOR[x.rarity]}">${itemImg(x.icon, 'eq-ic')}<span><b>${x.name}${x.serial ? ' #' + x.serial : ''}</b><small>${RARITY[x.rarity]}${other ? `, ${other} wears it` : x.id === best ? '<span class="pk-best">Strongest free</span>' : ''}</small>${perkOf(x) ? `<small class="pk-perk">${perkOf(x)!.text}</small>` : ''}</span><em class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}<small>power</small></em></button>`;
+    return `<button class="pick ${x.id === best ? 'best' : ''}" data-pick="${x.id}" style="--rc:${RARITY_COLOR[x.rarity]}">${itemImg(x.icon, 'eq-ic')}<span><b>${x.name}${x.serial ? ' #' + x.serial : ''}</b><small>${kindName(x.rarity, x.slot)}${other ? `, ${other} wears it` : x.id === best ? '<span class="pk-best">Strongest free</span>' : ''}</small>${perkOf(x) ? `<small class="pk-perk">${perkOf(x)!.text}</small>` : ''}</span><em class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}<small>power</small></em></button>`;
   };
   const rest = free.filter(x => x !== worn);
   const m = modal(`<div class="panel picker"><button class="iconbtn x" id="ok" aria-label="Close">${svg(ICON.close, 18)}</button><h2>${SlotName(slot)} for ${who.name.split(',')[0]}</h2>
-    ${worn ? `<div class="pk-now" style="--rc:${RARITY_COLOR[worn.rarity]}">${itemImg(worn.icon, 'eq-ic')}<span><small>Worn now</small><b>${worn.name}${worn.serial ? ' #' + worn.serial : ''}</b><small>+${itemPower(worn)} power, ${RARITY[worn.rarity]}</small>${perkOf(worn) ? `<small class="pk-perk">${perkOf(worn)!.text}</small>` : ''}</span><button class="btn sm" data-pick="">Take off</button></div>` : ''}
+    ${worn ? `<div class="pk-now" style="--rc:${RARITY_COLOR[worn.rarity]}">${itemImg(worn.icon, 'eq-ic')}<span><small>Worn now</small><b>${worn.name}${worn.serial ? ' #' + worn.serial : ''}</b><small>+${itemPower(worn)} power, ${kindName(worn.rarity, worn.slot)}</small>${perkOf(worn) ? `<small class="pk-perk">${perkOf(worn)!.text}</small>` : ''}</span><button class="btn sm" data-pick="">Take off</button></div>` : ''}
     ${rest.length ? `<div class="pick-list">${rest.map(row).join('')}</div>` : `<p class="muted">${worn ? `No other ${slotName(slot)} fits ${who.name.split(',')[0]} yet.` : `No ${slotName(slot)} yet.`} Forge one: the Book shows which mixes make ${slot === 'armor' ? 'armour' : 'a ' + slot}.</p>`}</div>`);
   m.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.onclick = () => {
     const it = S.items.find(x => x.id === b.dataset.pick); if (it) equip(who, it); else delete kit(who)[slot];

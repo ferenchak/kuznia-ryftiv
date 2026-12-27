@@ -116,7 +116,7 @@ export function openLedger(opt = {}) {
   const placeView = (t, n) => { const k = key(t, n); return { t, n, i: st.since.get(k), how: st.how.get(k) }; };
   const DO = {
     call(g, b, ip) {
-      if (!HEX32.test(b.nonce ?? '')) no(400, 'bad', 'The question was damaged.');
+      if (!HEX32.test(b.nonce ?? '')) no(400, 'bad', 'That arrived damaged. Try again.');
       release();
       const seen = st.nonces.get(`${g}:${b.nonce}`); if (seen !== undefined) { const c = st.calls.get(seen); if (!c) no(409, 'nonce', 'This nonce was used for something else.'); return callView(c); }
       const open = st.openCall.get(g); if (open !== undefined) return callView(st.calls.get(open));
@@ -143,7 +143,7 @@ export function openLedger(opt = {}) {
     },
     claim(g, b, ip) {
       if (door) no(410, 'over', 'On the test server nobody brings heroes from the first age.');
-      if (!HEX32.test(b.nonce ?? '') || !Number.isInteger(b.t) || !SUPPLY[b.t] || typeof b.hid !== 'string') no(400, 'bad', 'The question was damaged.');
+      if (!HEX32.test(b.nonce ?? '') || !Number.isInteger(b.t) || !SUPPLY[b.t] || typeof b.hid !== 'string') no(400, 'bad', 'That arrived damaged. Try again.');
       const seen = st.nonces.get(`${g}:${b.nonce}`); if (seen !== undefined) { const e = evs[seen]; if (e.op !== 'claim') no(409, 'nonce', 'This nonce was used for something else.'); return placeView(e.t, e.n); }
       const mine = st.guildClaims.get(g) ?? { n: 0, high: 0 };
       if (clock() - Date.parse(st.open.at) >= RULES.claimDays * DAY) no(410, 'over', 'The thirty days for heroes from the first age are over.');
@@ -159,7 +159,7 @@ export function openLedger(opt = {}) {
     },
     burn(g, b) {
       const P = x => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && Number.isInteger(x[1]) && !!hidOf(x[0], x[1]);
-      if (!Array.isArray(b.gone) || !b.gone.length || b.gone.length > 60 || !b.gone.every(P)) no(400, 'bad', 'The question was damaged.');
+      if (!Array.isArray(b.gone) || !b.gone.length || b.gone.length > 60 || !b.gone.every(P)) no(400, 'bad', 'That arrived damaged. Try again.');
       const holds = (t, n) => st.owner.get(key(t, n)) === g && st.st[t][n - 1] === 2, heir = P(b.heir) && holds(...b.heir) ? b.heir : undefined, done = [], not = [];
       for (const [t, n] of b.gone) {
         if (st.owner.get(key(t, n)) === g && st.st[t][n - 1] === 3) { done.push([t, n]); continue; }
@@ -223,11 +223,11 @@ export function openLedger(opt = {}) {
       const ip = opt.ip?.(req) ?? callerOf(req), part = path.slice(12).split('/').filter(Boolean);
       if (req.method === 'POST') {
         slow(ip, 'p', L.postMinute); const act = DO[part[0]] && Object.hasOwn(DO, part[0]) && part.length === 1 ? DO[part[0]] : no(404, 'path', 'No such address.');
-        const chunks = []; let n = 0; for await (const c of req) { n += c.length; if (n > L.body) no(413, 'big', 'Too long.'); chunks.push(c); } const raw = Buffer.concat(chunks);
+        const chunks = []; let n = 0; for await (const c of req) { n += c.length; if (n > L.body) no(413, 'big', 'That is too long. Make it shorter.'); chunks.push(c); } const raw = Buffer.concat(chunks);
         const pk = Buffer.from(String(req.headers['x-rf-key'] ?? ''), 'base64url'), sg = Buffer.from(String(req.headers['x-rf-sig'] ?? ''), 'base64url'); let ok = false;
         try { ok = pk.length === 65 && sg.length === 64 && verify('sha256', Buffer.concat([Buffer.from(`riftforge|${st.id}|${path}|`), raw]), { key: createPublicKey({ key: Buffer.concat([Buffer.from('3059301306072a8648ce3d020106082a8648ce3d030107034200', 'hex'), pk]), format: 'der', type: 'spki' }), dsaEncoding: 'ieee-p1363' }, sg); } catch { /* not a key */ }
         if (!ok) no(401, 'sig', 'The guild\'s signature does not fit.');
-        let b; try { b = JSON.parse(raw.toString('utf8')); } catch { b = null; } if (!b || typeof b !== 'object' || Array.isArray(b)) no(400, 'bad', 'The question was damaged.');
+        let b; try { b = JSON.parse(raw.toString('utf8')); } catch { b = null; } if (!b || typeof b !== 'object' || Array.isArray(b)) no(400, 'bad', 'That arrived damaged. Try again.');
         return say(200, act(createHash('sha256').update(pk).digest('hex').slice(0, 16), b, ip));
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') no(405, 'method', 'Only GET and POST.');

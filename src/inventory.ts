@@ -2,7 +2,7 @@
 // Gear, ore, Rift Dust, Rift Hearts, recipe scrolls, keys and chests. Tap for a sheet: what it is, where it came
 // from, and what you can do with it (Equip, Take off, Sell where allowed, Open for chests and keys).
 import { G, type CItem } from './ctx';
-import { CLASSES, ELEMENTS, RARITY, RARITY_COLOR, RARITY_TIER, RECIPES, SlotName, slotName, type El } from './data';
+import { CLASSES, ELEMENTS, kindName, oreName, RARITY, RARITY_COLOR, RARITY_TIER, RECIPES, slotName, type El } from './data';
 import { elementIcon } from './art';
 import { sfx } from './sound';
 import { SHARD_PIC, shards, weekText } from './keys62';
@@ -88,7 +88,7 @@ export function inventoryView() {
     fact: e.fact, mark: `${e.mark ?? ''}${e.n > 1 ? `<span class="gt-n">${fmtN(e.n)}</span>` : ''}` }));
   return `<div class="f16"><div class="f16-row">${segHTML('ik', [['all', 'All'], ['gear', 'Gear'], ['ore', 'Ore'], ['keys', 'Keys'], ['other', 'Other']], F.kind, 'Kind')}</div>
     ${all.length < 24 && !F.tiers.size && F.sort === 'rarity' ? '' /* v93: a small bag needs no sieve */ : `<div class="f16-row fade">${selectHTML('i-sort', [['rarity', 'Rarest'], ['new', 'Newest'], ['name', 'Name']], F.sort, 'Sort')}${chipsHTML('ir', ranks.map(r => [RARITY[r], RARITY[r], RARITY_COLOR[r]] as [string, string, string]), F.tiers, 'Rarity')}</div>`}</div>
-    ${gridHTML(tiles, 'Inventory', F.kind === 'all' && !F.tiers.size ? 'Empty. Runs in the Rift bring back ore and chests.' : 'Nothing here with these filters.')}`;
+    ${gridHTML(tiles, 'Inventory', F.kind === 'all' && !F.tiers.size ? 'Empty. Runs in the Rift bring back ore and chests.' : 'The shelf has nothing like that. Take a filter off.')}`;
 }
 const S_power = (key: string) => { const i = G.S.items.find(x => `it:${x.id}` === key); return i ? itemPower(i as never) : 0; }; // v96: with the levels it has, as in Gear
 /** Filter ids owned by the inventory; returns false for ids it does not know. */
@@ -143,10 +143,10 @@ function craft(i: CItem) {
   const three = [i, ...mates.slice(0, 2)], top = three.reduce((a, b) => itemPower(b as never) > itemPower(a as never) ? b : a), best = itemPower(top as never);
   const nextR = r + 1 < RARITY.length ? RARITY[r + 1] : '';
   const merge = !nextR ? `<p class="cr-max">Highest rarity: ${RARITY[r]} pieces don't merge further.</p>` : mates.length >= 2
-    ? `<div class="cr-row merge"><div class="cr-t"><b>Merge into ${nextR}</b><small>Uses 2 more ${RARITY[r]} ${slotName(i.slot)} pieces. Power ${best} → ${itemPower({ ...top, power: mergedPower(top.power, r), rarity: r + 1, plus: Math.max(...three.map(x => x.plus ?? 0)) } as never)}.</small></div><button class="btn cr-btn cr-merge" data-act="merge">Merge</button></div>`
-    : `<p class="cr-need">${3 - 1 - mates.length} more ${RARITY[r]} ${slotName(i.slot)} ${3 - 1 - mates.length === 1 ? 'piece' : 'pieces'} to merge into ${nextR}.</p>`;
+    ? `<div class="cr-row merge"><div class="cr-t"><b>Merge into ${nextR}</b><small>Uses 2 more ${kindName(r, i.slot)} pieces. Power ${best} → ${itemPower({ ...top, power: mergedPower(top.power, r), rarity: r + 1, plus: Math.max(...three.map(x => x.plus ?? 0)) } as never)}.</small></div><button class="btn cr-btn cr-merge" data-act="merge">Merge</button></div>`
+    : `<p class="cr-need">${3 - 1 - mates.length} more ${kindName(r, i.slot)} ${3 - 1 - mates.length === 1 ? 'piece' : 'pieces'} to merge into ${nextR}.</p>`;
   // v51: a piece nobody wears can go back to the furnace. One ore of its own rarity, so forging and breaking never pays by itself.
-  const back = S.items.some(x => x.id === i.id) && !G.wearerOf(i.id) && !G.listed(i.id) ? `<div class="cr-row"><div class="cr-t"><b>Break down</b><small>Gives back 1 ${RARITY[r]} ${ELEMENTS[c.el].name.toLowerCase()} and ${breakDust(i)} dust. The piece is gone.${i.heat ? ' Its tempering is lost too.' : ''}</small></div><button class="btn ghost cr-btn" data-act="break">Break down</button></div>` : '';
+  const back = S.items.some(x => x.id === i.id) && !G.wearerOf(i.id) && !G.listed(i.id) ? `<div class="cr-row"><div class="cr-t"><b>Break down</b><small>Gives back 1 ${oreName(r, c.el)} and ${breakDust(i)} dust. The piece is gone.${i.heat ? ' Its tempering is lost too.' : ''}</small></div><button class="btn ghost cr-btn" data-act="break">Break down</button></div>` : '';
   return `<div class="cr" aria-label="Craft">${up}${temperRow(i as never)}${merge}${back}</div>`;
 }
 export function openItem(id: string) {
@@ -157,7 +157,7 @@ export function openItem(id: string) {
     const r = rk(i.rarity);
     return `${closeBtn()}<div class="sh16-art small gear" style="--tc:${RARITY_COLOR[r]}">${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}</div>
     <div class="sh16-body"><h2>${esc(i.name)}${(i as CItem & { plus?: number }).plus ? ` +${(i as CItem & { plus?: number }).plus}` : ''}</h2>
-    <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[r]}">${RARITY[r]}</span><span>${SlotName(i.slot)}</span><span>Power <b>+${itemPower(i as never)}</b></span><span>Quality ${i.quality}</span></p>
+    <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[r]}">${kindName(r, i.slot)}</span><span>Power <b>+${itemPower(i as never)}</b></span><span>Quality ${i.quality}</span></p>
     ${perkOf(i) ? `<div class="pf" style="--tc:${RARITY_COLOR[r]}"><b>In the Rift</b><p>${perkOf(i)!.text}.</p>${r < 3 ? `<small>${RARITY[r + 1]}: ${(i.cls ? armPerk(i.cls, (r + 1) as typeof i.rarity) : perkOf({ ...i, rarity: (r + 1) as typeof i.rarity })!).text}.</small>` : ''}</div>` : ''}
     ${i.props.length ? `<p class="sh16-line">${i.props.map(esc).join(', ')}</p>` : ''}${wearer ? '' : cmp(i)}
     <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : i.by === 'Temple of Keys' ? 'From the Temple of Keys' : `Forged by ${esc(i.by)}`) : i.cls ? 'Found in a chest or on a raid' : 'Made in your Forge'}${wearer ? `. Worn by ${esc(wearer.name.split(',')[0])}` : ''}${lst ? '. Listed for sale' : ''}</p></div>
@@ -174,8 +174,8 @@ export function openItem(id: string) {
     bindTemper(m, i as never, () => { G.render(); return [...document.querySelectorAll('.cr')].pop() ?? null; });
     m.querySelector<HTMLButtonElement>('[data-act="break"]')?.addEventListener('click', e => { const b = e.currentTarget as HTMLButtonElement; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again'; b.classList.add('warn51'); return; }
       if (!S.items.some(x => x.id === id) || G.wearerOf(id) || G.listed(id)) return; const el = gearCheck(i as never).el, dust = breakDust(i); S.items = S.items.filter(x => x.id !== id); cx().addMat(el, rk(i.rarity) as never, 1); S.dust = (S.dust ?? 0) + dust; G.save(); sfx('hit'); m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.render();
-      G.toast(`${i.name} is broken down: 1 ${RARITY[rk(i.rarity)]} ${ELEMENTS[el].name.toLowerCase()} and ${dust} dust.`); });
-    m.querySelector<HTMLButtonElement>('[data-act="merge"]')?.addEventListener('click', () => { const k = mergeGear(i.id); if (!k) return; if (k.id !== id) closeThen(() => openItem(k.id)); G.render(); G.toast(`Merged into ${RARITY[rk(k.rarity)]} ${k.name}.`, 'epic'); });
+      G.toast(`${i.name} is broken down: 1 ${oreName(rk(i.rarity), el)} and ${dust} dust.`); });
+    m.querySelector<HTMLButtonElement>('[data-act="merge"]')?.addEventListener('click', () => { const k = mergeGear(i.id); if (!k) return; if (k.id !== id) closeThen(() => openItem(k.id)); G.render(); G.toast(`${k.name} is now a ${kindName(rk(k.rarity), k.slot)}.`, 'epic'); });
     m.querySelector<HTMLButtonElement>('[data-act="equip"]')?.addEventListener('click', () => { const h = G.gearHero(), was = h && G.heroPower(h); if (!h || !G.equip(h, i)) return; G.save(); climb(); G.render(); showPower(h, was!, m.querySelector('.sh16')); G.toast(`${h.name.split(',')[0]} takes up ${i.name}.`); });
   });
 }

@@ -127,7 +127,7 @@ function heroesSide() {
       ${F.show === 'ten' ? '' : `<button class="mk16-fbtn ${nf ? 'on' : ''}" id="hg-filt" aria-haspopup="dialog" aria-label="Filters${nf ? `, ${nf} on` : ''}">${G.svg('<path d="M4 6h16M7 12h10M10 18h4"/>', 18)}Filters${nf ? `<i class="mk16-n">${nf}</i>` : ''}</button>`}
 </div></div>
     ${F.show === 'ten' ? tenHTML() : ''}
-    ${F.show !== 'ten' ? gridHTML(tiles, 'Heroes', 'No hero matches these filters.') : ''}
+    ${F.show !== 'ten' ? gridHTML(tiles, 'Heroes', 'No hero answers to all of that. Take a filter off.') : ''}
     ${legends.length ? `<div class="hg44-h"><h3>The Legends</h3><p>${LEGENDS.length - legendsHave} of ${LEGENDS.length} still to find. They come only out of a Hero chest.</p><button class="btn sm" data-thirty>The thirty Legendary numbers</button></div>${gridHTML(legends.map(lockTile), 'The Legends', '')}` : ''}
     ${rest.length ? `<div class="hg44-h"><h3>People you have not met</h3><p>${rest.length} of the forty are still to find.</p></div>${gridHTML(rest.map(lockTile), 'Heroes still to find', '')}` : ''}`;
 }

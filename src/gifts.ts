@@ -71,7 +71,7 @@ const MANY: Partial<Record<keyof Reward, string>> = { key: 'Key shards', gchest:
 const KEYS = ['gold', 'dust', 'energy', 'glass', 'key', 'ore'] as (keyof Reward)[];
 const had = (k: keyof Reward) => { const S = cx().S(); return k === 'gold' ? S.gold : k === 'dust' ? S.dust ?? 0 : k === 'energy' ? energy() : k === 'glass' ? S.glass ?? 0 : k === 'key' ? shards() : Object.values(S.mats).reduce((a, b) => a + b, 0); };
 const ALL = [...KEYS, 'gchest', 'rchest'] as (keyof Reward)[];
-const count = (k: keyof Reward, n: number) => k === 'gold' && n < 1e5 ? Math.floor(n).toLocaleString('en') : fmtN(n);
+const count = (_: keyof Reward, n: number) => fmtN(n);
 const inside = (r: Reward) => `<span class="gd-in">${ALL.filter(k => r[k]).map(k => `<span data-k="${k}">${DAY_IC[k](k === 'gchest' || k === 'rchest' ? 30 : 20)}${(k === 'gchest' || k === 'rchest') && r[k] === 1 ? '' : `<b>${fmtN(r[k]!)}</b>`}<small>${r[k]! > 1 ? MANY[k] ?? NAME[k] : NAME[k]}</small></span>`).join('')}</span>`;
 const box = (big = false, open = false) => `<i class="gd-box${big ? ' big' : ''}${open ? ' done' : ''}" aria-hidden="true"></i>`;
 /** The best thing in a day's gift, as its picture on the week's road. */

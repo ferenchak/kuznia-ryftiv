@@ -48,8 +48,11 @@ export const resIcon = (n: string, s = 18, cls = '') => `<img class="res-ic ${cl
 export const glassIcon = (s = 18) => resIcon('minisol', s, 'rg-ic');
 export const boltIcon = (s = 16) => resIcon('energy', s, 'en-ic');
 
-/** Compact numbers for the top bar: 980, 1.2k, 12k, 1.4M. */
-export const fmtN = (n: number) => { n = Math.floor(n); const a = Math.abs(n); return a < 1000 ? String(n) : a < 10_000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : a < 1e6 ? `${Math.floor(n / 1000)}k` : `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M`; };
+/** v110, one rule for every number of money: whole up to 9,999, then 24k, then 1.4M. What you have rounds down, what it costs rounds up,
+    so a price never looks payable when it is not. Power, damage and a hero's number are always written whole. */
+const short = (n: number, r: (x: number) => number) => { n = r(n); const a = Math.abs(n); return a < 10_000 ? n.toLocaleString('en') : a < 1e6 && Math.abs(r(n / 1000)) < 1000 ? `${r(n / 1000)}k` : `${(r(n / 1e5) / 10).toFixed(1).replace(/\.0$/, '')}M`; };
+export const fmtN = (n: number) => short(n, Math.floor);
+export const costN = (n: number) => short(n, Math.ceil);
 export const fmtClock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = (n: number) => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(x)}` : `${m}:${p(x)}`; };
 /** "24 min", "1 h 5 min", "40 s". */
 export const fmtLeft = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)}\u00a0h${s % 3600 >= 60 ? ` ${Math.floor(s % 3600 / 60)}\u00a0min` : ''}` : s >= 60 ? `${Math.ceil(s / 60)}\u00a0min` : `${s}\u00a0s`; };
@@ -59,8 +62,8 @@ export interface Reward { gold?: number; dust?: number; energy?: number; glass?:
 export function chips(r: Reward, have?: Partial<Record<keyof Reward, number>>) {
   const one = (k: keyof Reward, ic: string, label: string) => {
     const n = r[k]; if (!n) return '';
-    const short = have && (have[k] ?? 0) < n;
-    return `<span class="ec-chip ${short ? 'short' : ''}" aria-label="${n} ${label}${short ? ', not enough' : ''}">${ic}<b>${fmtN(n)}</b></span>`;
+    const less = have && (have[k] ?? 0) < n;
+    return `<span class="ec-chip ${less ? 'short' : ''}" aria-label="${n} ${label}${less ? ', not enough' : ''}">${ic}<b>${have ? costN(n) : fmtN(n)}</b></span>`;
   };
   return `<span class="ec-chips">${one('gold', '<i class="coin"></i>', 'gold')}${one('dust', '<i class="dust"></i>', 'dust')}${one('energy', boltIcon(15), 'energy')}${one('glass', glassIcon(15), 'Minisol')}${one('key', '<img src="/img/v62/shard.webp?v=1" width="18" height="18" alt="">', r.key === 1 ? 'Key shard' : 'Key shards')}${one('ore', svg('<path d="M12 3l7 6-7 12-7-12z"/>', 15), 'Rare ore')}</span>`;
 }
