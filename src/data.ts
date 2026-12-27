@@ -53,9 +53,6 @@ export const RECIPES: Recipe[] = [
   { key: k('copper', 'iron'), name: 'Tinker Tongs', slot: 'tool', base: 11, icon: 16 },
   { key: k('copper', 'ash'), name: 'Ember Bellows', slot: 'tool', base: 12, icon: 17 },
 ];
-// Guild chests (from guardians, Guild keys and the tester key) draw from an open table: Common to Rare only.
-// They never touch the fixed 10,000 pool, which is kept for keys bought at launch.
-export const GUILD_ODDS = [70, 24, 6];
 
 export const recipeKey = (els: El[]) => k(...els);
 
@@ -298,7 +295,6 @@ export const HERO_POOL = [6000, 2500, 1200, 270, 30];
 export const CHEST_ODDS = { hero: HERO_POOL.map(n => n / 100), recipeScroll: 8 };
 // Raid ore rarity, per piece: 74% / 22% / 3.7% / 0.3%.
 export const ORE_ODDS = [0.74, 0.96, 0.997];
-export const TOTAL_CHESTS = 10_000;
 export const TOTAL_KEYS = 10_000;
 export const KEY_LIMIT_PER_WALLET = 10;
 

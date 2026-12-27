@@ -37,7 +37,7 @@ export interface RunHero {
 /** v16 town buildings that change a run: Spirit Shrine (spirit heal bonus, one revive), Rune Workshop (rerolls). */
 export interface RunTown { spiritHeal?: number; revive?: number; rerolls?: number }
 import { TIER_COLOR } from './data';
-export interface RunOpts { /** v93: five runs behind them: the line on how to move is no longer needed */ known?: boolean; /** v60: Survival (survival60.ts) */ endless?: boolean; deep?: boolean; hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string;
+export interface RunOpts { /** v105: called at each new room with what the run would pay if it ended here, so a closed page costs no more than leaving */ onRoom?: (r: RunResult) => void; /** v93: five runs behind them: the line on how to move is no longer needed */ known?: boolean; /** v60: Survival (survival60.ts) */ endless?: boolean; deep?: boolean; hero: RunHero; depth: number; practice: boolean; heartsLeft: number; keysLeft: number; tutorial: boolean; enemyArt: (i: number) => string;
   groundArt?: string; propArt?: (i: number) => string; iconArt?: (sheet: 1 | 2) => string;
   town?: RunTown;
   /** A rigged GLB with run, idle and attack clips; when it loads, it replaces the painted hero in the run. */
@@ -57,7 +57,7 @@ export interface RunOpts { /** v93: five runs behind them: the line on how to mo
   chestModel?: string;
   /** delve: the floor's name (FLOORS[depth - 1] in main.ts), for the guardian's card; default `Floor <depth>`. */
   floorName?: string }
-export interface RunResult { /** v75: frames a second, the share of slow ones in percent, stops over a tenth of a second, sharpness left in percent, no 3D */ pace?: { fps: number; slow: number; stalls: number; sharp: number; flat: boolean }; /** v37: superpowers used and attacks slipped by a hand's breadth */ supers: number; calls: number; rooms: number; floorCleared: boolean; seconds: number; kills: number; ore: number; bosses: number; hearts: number; gkeys: number; level: number; picks: string[]; left: boolean;
+export interface RunResult { /** v75: frames a second, the share of slow ones in percent, stops over a tenth of a second, sharpness left in percent, no 3D */ pace?: { fps: number; slow: number; stalls: number; sharp: number; flat: boolean }; /** v37: superpowers used and attacks slipped by a hand's breadth */ supers: number; calls: number; rooms: number; floorCleared: boolean; seconds: number; kills: number; ore: number; bosses: number; hearts: number; gkeys: number; level: number; picks: string[]; left: boolean; /** v105: the page closed in the middle of it (cutRun in main.ts) */ cut?: boolean;
   /** delve: gold banked from cleared rooms (room-clear piles and treasure chests). */
   bankGold?: number;
   /** delve: the room the hero fell in; undefined on a clear or when leaving. Loot from that room is lost. */
@@ -588,7 +588,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     function nextMinute() {
       const gv = Math.round((8 + 2 * Math.min(room, 10)) * payMul(Math.min(o.depth, 30)) * (o.goldMul ?? 1) * (TW.gold ?? 1));
       drops.push({ x: P.x, y: P.y - 60, k: 'gold', v: gv, t: 0 });
-      room++; snap = { ore, hearts, gkeys, oreRooms }; o.depth = depthAt(room); depthHp = floorHp(o.depth, holdAsk(o.depth)); depthDmg = floorDmg(o.depth, holdAsk(o.depth)); rage = rageAt(room);
+      room++; snap = { ore, hearts, gkeys, oreRooms }; soFar(); o.depth = depthAt(room); depthHp = floorHp(o.depth, holdAsk(o.depth)); depthDmg = floorDmg(o.depth, holdAsk(o.depth)); rage = rageAt(room);
       const g = guardAt(room); P.hp = Math.min(P.max, P.hp + P.max * 0.1); flameDoor(); sideFloor(); eliteIn = 30; packIn = 0;
       if (g) { spawnWave([g]); if (!reduced()) shakeIt(5); }
       clearSay = { text: g ? (g === 'boss' ? 'A guardian comes' : 'A mini-guardian comes') : room === RAGE + 1 ? 'The Rift is furious' : 'They grow stronger', t: 0 }; sfx(g ? 'drop' : 'gate');
@@ -614,6 +614,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (n >= 2 && P.hp > 0) P.hp = Math.min(P.max, P.hp + P.max * 0.04);
       if (n >= 3) P.spT = Math.min(P.spT, 0);
     }
+    const soFar = () => o.onRoom?.({ supers, calls, rooms: room - 1, floorCleared: false, seconds: Math.floor(t), kills, ore: snap.ore, bosses, hearts: snap.hearts, gkeys: snap.gkeys, level, picks: [...picks], left: true, bankGold: Math.round(bankGold), oreRooms: snap.oreRooms, cut: true });
     function enterRoom() {
       pfx.leave(); AR.leave(); LV.leave();
       rest = kindOf(room) === 'rest'; restUsed = false; broker = false; brokerUsed = false;
@@ -621,7 +622,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       treasure = kindOf(room) === 'treasure'; chestOpen = false;
       rt = typeOf(room); decade = EN ? Math.floor(rnd0() * 5) : Math.min(4, Math.floor((room - 1) / 10)); bridgeHalf = rt === 'bridge' ? BRIDGE : 0; roomT = 0;
       sideFloor();
-      snap = { ore, hearts, gkeys, oreRooms }; landed = true; lastKill.x = lastKill.y = 0;
+      snap = { ore, hearts, gkeys, oreRooms }; landed = true; lastKill.x = lastKill.y = 0; soFar();
       layoutRoom(); r3?.setRoom(props, { chest: treasure, heroCap: heroH() * 0.8, hall: isBigRoom() }); r3?.theme(decade, rt === 'dark'); r3?.bridge(bridgeHalf);
       roomOpen = rest; clearT = rest ? 9 : -1; shots.length = 0; zones.length = 0; haz.length = 0; pend = null;
       P.x = WW / 2; P.y = WH - 140; P.vx = P.vy = 0; cam.y = WH - H; camSnap = true;

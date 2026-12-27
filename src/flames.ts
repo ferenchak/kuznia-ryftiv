@@ -69,7 +69,6 @@ export function toAsh(gone: H[], heir?: H, /** what came back for each, for the 
   }
 }
 export const ashNumbers = () => (S.ash?.nums ?? []).reduce((a, n) => a + num(n), 0);
-export const POOL_ALL = HERO_POOL.reduce((a, b) => a + b, 0);
 
 // ---------- deeds ----------
 export function addDeed(id: string, x: Deed) {

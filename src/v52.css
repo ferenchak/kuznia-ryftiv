@@ -66,7 +66,6 @@
 .rec-kin { display: flex; align-items: center; gap: 10px; } .rec-kin > span { display: flex; flex: none; padding-left: 8px; } .rec-kin i { position: relative; width: 32px; height: 32px; margin-left: -8px; border-radius: 50%; overflow: hidden; border: 2px solid #241c17; background: #333; } .rec-kin i img { filter: grayscale(.75) sepia(.35); }
 .rec52 .rec-kin p, .rec52 .rec-n { font-size: 14px; color: #bdb6aa; } .rec-a { display: flex; flex-wrap: wrap; gap: 8px; } .rec-a .btn { flex: 1 1 150px; min-height: 44px; }
 .rec-s:focus-visible, .roll52 li button:focus-visible, .gr-say:focus-visible, .hc52-say:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; }
-.sh16-facts .ti52 { color: #ffd98a; }
 .hc16-stage .say52 { bottom: auto; top: 12px; left: 12px; translate: none; border-radius: 14px 14px 14px 4px; max-width: min(250px, 66%); } .hc16-stage .hc16-3d { min-height: 44px; } @media (max-width: 700px) { .hc16-stage .say52 { top: auto; bottom: 12px; } }
 .arc52 { position: absolute; z-index: 0; inset: 0; pointer-events: none; } .arc52 img { position: absolute; width: 17%; max-width: 74px; height: auto; left: calc(50% + var(--ax)); top: var(--ay); translate: -50% 0; filter: drop-shadow(0 0 14px #ff9a2ecc); }
 .arc52 img { --ax: 0px; --ay: 0; } .arc52 img:nth-child(1) { --ax: -112px; --ay: 34%; } .arc52 img:nth-child(2) { --ax: 112px; --ay: 34%; } .arc52 img:nth-child(3) { --ax: -72px; --ay: 9%; } .arc52 img:nth-child(4) { --ax: 72px; --ay: 9%; } .arc52 img:nth-child(5) { --ax: 0px; --ay: -1%; }

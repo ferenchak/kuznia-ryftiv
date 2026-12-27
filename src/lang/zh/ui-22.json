@@ -149,5 +149,8 @@
  "{0} days without you": "你离开了 {0} 天",
  "{0} raids are home": "{0} 支出征队回来了",
  "Go on in the Phantom app: the game opens there.": "请在 Phantom 应用中继续：游戏会在那里打开。",
- "{0}, locked ({1} of {2}). {3} to open it": "{0}，未解锁（{1}/{2}）。{3}即可打开"
+ "{0}, locked ({1} of {2}). {3} to open it": "{0}，未解锁（{1}/{2}）。{3}即可打开",
+ "No connection. You can play on, and your progress is sent when it comes back.": "网络已断开。你可以继续玩，恢复后会自动上传进度。",
+ "The connection is back.": "网络已恢复。",
+ "The page closed during this run. What the cleared rooms gave is yours.": "下潜途中页面关闭了。已清理房间的收获都归你。"
 }

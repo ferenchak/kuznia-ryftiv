@@ -2,6 +2,7 @@
 //   npm run walk                      the build in dist/, on a server this script starts itself
 //   npm run walk -- --url https://…   any other address; the save lives in its own slot, and test slots are not counted as players
 //   npm run walk -- --only arena,run  some steps;  --lang fr  another language for the screens;  --out <folder>  where the pictures go
+// The step `new` starts with no save at all (title, first fight, result, story, first chest), `late` with one from the far side of the map.
 // A step fails on an error in the page, a missing file, an empty or black picture, or English left in another language.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -17,6 +18,12 @@ mkdirSync(out, { recursive: true });
 
 const tap = async (p, s) => { await p.waitForSelector(s, { timeout: WAIT, state: 'attached' }); await p.evaluate(q => [...document.querySelectorAll(q)].pop().click(), s); };
 const still = (p, ms = 900) => p.waitForTimeout(ms);
+/** The walk plays for the hero: it keeps them alive, moves the clock and walks to the open door; everything else is the game's own. */
+const fight = (p, stop) => p.evaluate(async stop => { const R = window.__run; if (!R) return -1; const t0 = performance.now(); let n = 0;
+      while (R.room < stop && !R.done && performance.now() - t0 < 45_000) { document.querySelector('.hr-over button:not([hidden]):not(#hr-resume)')?.click(); R.P.hp = R.P.max; const hx = +(document.querySelector('[data-hx]')?.dataset.hx ?? 0), foe = R.enemies.filter(e => e.hp > 0).sort((a, b) => Math.hypot(a.x - R.P.x, a.y - R.P.y) - Math.hypot(b.x - R.P.x, b.y - R.P.y))[0];
+        for (const e of R.enemies) e.hp = Math.min(e.hp, 20); // one hit each
+        if (R.open) R.joy(Math.max(-1, Math.min(1, -hx / 40)), -1); else if (foe && n % 8 < 3) { const d = Math.hypot(foe.x - R.P.x, foe.y - R.P.y) || 1; R.joy((foe.x - R.P.x) / d, (foe.y - R.P.y) / d); } else R.joy(0, 0);
+        R.adv(.25); if (++n % 6 === 0) await new Promise(f => setTimeout(f)); } R.joy(0, 0); return R.room; }, stop);
 /** name: [tab, language, what to do there]. `shot` looks at the screen: it takes a picture and checks it. */
 const STEPS = {
   town: ['home', other, async (p, shot) => { await still(p, 2500); await shot(); await tap(p, '[data-b="keep"], [data-b=keep]'); await still(p); await shot('keep'); }],
@@ -38,14 +45,22 @@ const STEPS = {
   arena: ['arena', other, async (p, shot) => { await still(p, 1000); await shot(); await tap(p, '#ar-go'); await p.waitForSelector('.b5', { timeout: WAIT }); await still(p, 3000); await shot('fight'); await tap(p, '[data-fast]');
     await p.waitForSelector('.b5', { state: 'detached', timeout: 60_000 }); await still(p, 1200); await shot('result'); }],
   run: ['rift', other, async (p, shot) => { await still(p, 1000); await tap(p, '#rs-start'); await p.waitForSelector('.hr-pause', { timeout: 40_000 }); await still(p, 3000); await shot('room1');
-    // the walk plays for the hero: it keeps them alive, moves the clock and walks to the open door; everything else is the game's own
-    const room = await p.evaluate(async () => { const R = window.__run; if (!R) return -1; const t0 = performance.now(); let n = 0;
-      while (R.room < 3 && performance.now() - t0 < 45_000) { document.querySelector('.hr-over button:not([hidden]):not(#hr-resume)')?.click(); R.P.hp = R.P.max; const hx = +(document.querySelector('[data-hx]')?.dataset.hx ?? 0), foe = R.enemies.filter(e => e.hp > 0).sort((a, b) => Math.hypot(a.x - R.P.x, a.y - R.P.y) - Math.hypot(b.x - R.P.x, b.y - R.P.y))[0];
-        for (const e of R.enemies) e.hp = Math.min(e.hp, 20); // one hit each
-        if (R.open) R.joy(Math.max(-1, Math.min(1, -hx / 40)), -1); else if (foe && n % 8 < 3) { const d = Math.hypot(foe.x - R.P.x, foe.y - R.P.y) || 1; R.joy((foe.x - R.P.x) / d, (foe.y - R.P.y) / d); } else R.joy(0, 0);
-        R.adv(.25); if (++n % 6 === 0) await new Promise(f => setTimeout(f)); } R.joy(0, 0); return R.room; });
+    const room = await fight(p, 3);
     if (room < 3) throw new Error(`the run stopped at room ${room}`); await still(p, 1200); await p.evaluate(() => document.querySelector('.hr-over button:not([hidden]):not(#hr-resume)')?.click()); await still(p, 1200); await shot('room3'); }],
+  // a player who has never been here: everything they meet is pressed the way it asks to be pressed, by the lit button
+  new: ['', other, async (p, shot) => { await p.waitForSelector('#t-go', { timeout: WAIT }); await still(p, 1200); await shot('title'); await tap(p, '#t-go'); await p.waitForSelector('.hr-pause', { timeout: 40_000 }); await still(p, 2500); await shot('fight');
+    for (let i = 0; i < 40 && !await p.$('.holdres'); i++) { await fight(p, 99).catch(() => {}); await still(p, 400); } await p.waitForSelector('.holdres', { timeout: WAIT }); await still(p, 1500); await shot('result');
+    const next = () => p.evaluate(() => { const v = [...document.querySelectorAll('button')].filter(x => { if (x.disabled || !x.offsetParent) return false; const q = x.getBoundingClientRect(), t = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return t && x.contains(t); });
+      const e = v.find(x => x.matches('.primary')) ?? v.find(x => x.matches('.sp-next')); e?.click(); return !!e; });
+    let story = false; for (let i = 0; i < 25 && !await p.$('.co-ov'); i++) { if (!story && await p.$('.story-play')) { story = true; await still(p, 700); await shot('story'); } await next(); await still(p, 700); }
+    if (!story) throw new Error('the story did not come after the first run'); if (!await p.$('.co-ov')) throw new Error('the lit buttons do not lead to the first chest'); await still(p, 1800); await shot('chest');
+    for (let i = 0; i < 14 && await p.$('.co-ov'); i++) { await p.mouse.click(195, 420); await still(p, 900); } for (let i = 0; i < 3 && await p.$('.co-ov'); i++) { await next(); await still(p, 1500); } await still(p, 900); await shot('after'); }, { fresh: true }],
+  late: ['rift', other, async (p, shot0) => { const shot = async n => { for (let i = 0; i < 3 && await p.$('.modal :is([data-close], [data-x])'); i++) { await tap(p, '.modal :is([data-close], [data-x])'); await still(p, 700); } await shot0(n); }; await still(p, 1500); await shot('rift'); for (const [t, n] of [['squad', 'heroes'], ['forge', 'forge'], ['market', 'market'], ['chests', 'temple'], ['arena', 'arena']]) { await tap(p, `.dock [data-tab="${t}"]`); await still(p, 1100); await shot(n); }
+    await tap(p, '.dock #hold, .dock [data-tab="home"]'); await still(p, 2200); await shot('town'); await tap(p, '.dock [data-tab="rift"]'); await still(p); await tap(p, '#rs-start'); await p.waitForSelector('.hr-pause', { timeout: 40_000 }); await still(p, 3000); await shot('fight'); }, { late: true }],
 };
+/** Day sixty and later: every floor cleared, strong heroes, high buildings. */
+const lateSave = () => { const s = JSON.parse(save); Object.assign(s, { gold: 1_840_000, dust: 312_000, xp: 900_000, hearts: 4 }); for (const k of Object.keys(s.bld)) s.bld[k] = Math.max(s.bld[k], 14); s.bld.keep = 30;
+  Object.assign(s.hold, { depth: 30, runs: 640, deep: 41, rooms: Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, 20])), c5: Array.from({ length: 30 }, (_, i) => i + 1) }); for (const h of s.heroes) h.lvl = 60; return JSON.stringify(s); };
 
 /** Words that only English has: a text in Latin letters with two of them was not translated. Names alone do not have them. */
 const EN = /\b(the|your|you|are|with|for|and|from|this|that|of|have|every|by|at|has|will|when)\b/gi; // not `to`, `a`, `on`, `in`: Polish, Italian and German have them too
@@ -65,16 +80,18 @@ async function flat(eye, png) {
 }
 
 async function walk(browser, name) {
-  const [tab, lang, act] = STEPS[name], bad = [], slot = `walk-${name}`, ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: 'reduce' }), p = await ctx.newPage(), eye = await ctx.newPage(), t0 = Date.now(); let shots = 0;
+  const [tab, lang, act, how = {}] = STEPS[name], bad = [], slot = `walk-${name}`, ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: 'reduce' }), p = await ctx.newPage(), eye = await ctx.newPage(), t0 = Date.now(); let shots = 0;
   const art = u => local && /\/art\//.test(u); // the pictures under /art/ are fetched by the live server
   p.on('pageerror', e => bad.push(`error: ${e.message.slice(0, 200)}`));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket/.test(m.text())) bad.push(`console: ${m.text().slice(0, 200)}`); });
   p.on('response', r => { if (r.status() >= 400 && r.url().startsWith(url) && !art(r.url())) bad.push(`${r.status()}: ${r.url().slice(url.length, url.length + 120)}`); });
-  await p.addInitScript(([k, s, l]) => { sessionStorage.setItem('rf-title', '1'); sessionStorage.setItem('rf-coach', '1'); localStorage.setItem('riftforge-lang', l); if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, [`riftforge-state-v3:${slot}`, save, lang]);
+  await p.addInitScript(([k, s, l]) => { localStorage.setItem('riftforge-lang', l); if (!s) return; sessionStorage.setItem('rf-title', '1'); sessionStorage.setItem('rf-coach', '1'); if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, [`riftforge-state-v3:${slot}`, how.fresh ? '' : how.late ? lateSave() : save, lang]);
   const shot = async (part = '') => { const n = part ? `${name}-${part}` : name, png = await p.screenshot({ path: join(out, `${n}.png`) }), f = await flat(eye, png); shots++; if (f) bad.push(`${n}: ${f}`);
     for (const t of await cut(p)) bad.push(`${n}: a button cuts its words: “${t}”`);
     if (lang !== 'en') for (const t of await leftovers(p)) bad.push(`${n}: English left: “${t}”`); };
-  try { await p.goto(`${url}/?slot=${slot}&stage=0&debug3d#${tab}`, { timeout: 40_000 }); await p.waitForSelector('main.view', { timeout: 40_000 }); await act(p, shot); }
+  // a test address makes every run a practice one; the first run must pay, or nothing comes after it
+  if (how.fresh) await p.route('**/assets/main-*.js', async r => { const q = await r.fetch(), t = await q.text(), n = t.replace(/\/\[\?&\]debug3d\/\.test\(location\.search\)/, 'false'); if (n === t) bad.push('the practice switch was not found in the code'); await r.fulfill({ response: q, body: n }); });
+  try { await p.goto(`${url}/?slot=${slot}&stage=0&debug3d#${tab}`, { timeout: 40_000 }); await p.waitForSelector(how.fresh ? '#t-go' : 'main.view', { timeout: 40_000 }); await act(p, shot); }
   catch (e) { bad.push(`stopped: ${e.message.split('\n')[0].slice(0, 200)}`); await p.screenshot({ path: join(out, `${name}-stopped.png`) }).catch(() => {}); }
   await ctx.close(); const list = [...new Set(bad)]; console.log(`${list.length ? 'FAIL' : 'ok  '} ${name.padEnd(7)} ${shots} screens, ${((Date.now() - t0) / 1000).toFixed(0)} s${list.map(x => `\n       ${x}`).join('')}`); return { name, bad: list };
 }

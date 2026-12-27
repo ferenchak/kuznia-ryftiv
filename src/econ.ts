@@ -41,7 +41,6 @@ export const setCtx = (c: Ctx) => { C = c; };
 export const cx = () => C;
 
 export const svg = (d: string, s = 22) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-export const BOLT = '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>';
 export const CLOSE = '<path d="M6 6l12 12M18 6L6 18"/>';
 /** Minisol: one violet (#9b5cff) cut gem, the same everywhere (top bar, market, costs, packs). Inline so it never waits on art. */
 /** v36: what a purse holds, one modelled set (art-src/foes loot): gold, dust, energy, minisol, key, bridge, ore, heart, shard, heal. */

@@ -46,13 +46,8 @@
 .gt-lock { position: absolute; right: 6px; bottom: 6px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #263047; color: #8e96a8; box-shadow: inset 0 0 0 1px #3a4252; }
 /* marks on the art */
 
-.gt-tag { position: absolute; left: 6px; top: 6px; padding: 2px 7px; border-radius: 6px; background: #1f273be6; color: #cfd5e6; font: 600 13px/1.4 var(--ui); }
-.gt-tag.on { color: #3fe6ff; }
-.gt-tag.warn { color: #ffb35a; }
 .gt-n { position: absolute; right: 6px; bottom: 6px; min-width: 22px; padding: 1px 6px; border-radius: 6px; background: #1f273beb; color: #fff; font: 700 13px/1.5 var(--ui); text-align: center; font-variant-numeric: tabular-nums; }
-.gt-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 8px 8px; margin-top: auto; }
-.gt-hint { font: 500 13px var(--ui); color: #8e96a8; }
-@container (max-width: 379px) { .gt-foot { flex-wrap: wrap; row-gap: 6px; } .gt-foot .b16 { flex: 1 1 100%; } }
+
 .b16 { min-height: 32px; min-width: 52px; padding: 0 10px; border-radius: 8px; border: 1.5px solid #c99a4b; background: #c99a4b1a; color: #f2d79a; font: 700 14px var(--ui); cursor: pointer; }
 .b16:hover:not(:disabled) { background: #c99a4b33; }
 .b16:disabled { border-color: #3a4252; background: none; color: #6b7386; cursor: not-allowed; }
@@ -189,7 +184,6 @@
 .g17-st { position: absolute; left: 6px; top: 6px; z-index: 2; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #1f273be6; color: #cfd5e6; box-shadow: inset 0 0 0 1px #3a4252; }
 .g17-st.on { color: #3fe6ff; box-shadow: inset 0 0 0 1.5px #3fe6ff; }
 /* tags (Worn, Listed) sit top left; the class mark takes that corner on heroes, so their state reads in the caption */
-.gt.g17 .gt-tag { z-index: 2; }
 /* heroes: the painting stands a little higher so the face clears the caption */
 .gt.g17.hero .g16-hero { top: 0; height: 94%; }
 /* gear, ore and keys: four across on a 390 px phone, the art lifted above the caption, the name may take two lines */
@@ -200,9 +194,6 @@
 .gt.g17.inv .g17-cap { padding: 16px 6px 5px; gap: 3px; }
 .gt.g17.inv .gt-n { box-shadow: inset 0 0 0 1.5px #3a4252; }
 /* market: the price and its move against the last sale, a 36 px Buy (44 px hit area) */
-.g17-foot { flex-wrap: nowrap !important; padding: 6px 6px 7px 8px; gap: 4px; }
-.b16.g17-buy { flex: none; min-height: 36px !important; min-width: 44px; padding: 0 10px; }
-.gt.mk .gt-foot .b16.g17-buy { flex: none !important; }
 /* the market's devnet note lives behind the i button at the end of the key row */
 .g17-info { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: 12px; background: #1f273b; box-shadow: inset 0 0 0 1px #3a4252; color: #b4bccb; cursor: pointer; }
 .g17-info svg { stroke: currentColor; }

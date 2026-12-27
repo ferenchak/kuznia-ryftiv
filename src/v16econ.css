@@ -12,7 +12,7 @@
 .hud .chip.en-chip { gap: 6px; padding: 0 10px 0 7px; }
 .hud .chip.en-chip.low { border-color: #ff6b7f88; }
 .en-ic, .rg-ic { flex: none; display: block; }
-.res-ic { object-fit: contain; } .hud .chip > .res-ic, .hud .chip > .kpic { width: 24px; height: 24px; margin: 0; }
+.res-ic { object-fit: contain; } .hud .chip > .res-ic { width: 24px; height: 24px; margin: 0; }
 .hud .chip.en-chip .chg-n small[hidden] { display: none; }
 @media (max-width: 420px) {
   .hud .res { gap: 4px; }
@@ -158,8 +158,6 @@
 .tsheet.ec-sheet #dpay { margin: 0; }
 
 /* ---------- raids ---------- */
-.rd-h { margin: 2px 0 0; font: 700 16px var(--ui); color: var(--bone); }
-.rd-h small { margin-left: 8px; font: 600 13px var(--ui); color: var(--muted); }
 
 /* ---------- Town shortcuts: Upgrades has no painted icon, so it gets a drawn one in the same socket ---------- */
 

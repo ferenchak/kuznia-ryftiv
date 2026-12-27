@@ -23,7 +23,8 @@
   <link rel="preload" href="/fonts/exo2-500.woff2" as="font" type="font/woff2" crossorigin />
   <script>
     // The Town's painting is the largest thing on the first screen: ask for it before the code arrives (same choice as pickLook in town2d.ts).
-    if (!location.hash || location.hash === '#home') { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high'; l.href = '/img/v45/town-' + (innerWidth / (innerHeight - 63) >= 1.05 ? 'wide' : 'tall') + '.webp?v=2'; document.head.append(l); }
+    var seen = 1; try { seen = sessionStorage.getItem('rf-title'); } catch (e) {} // under the title nobody sees it yet
+    if (seen && (!location.hash || location.hash === '#home')) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high'; l.href = '/img/v45/town-' + (innerWidth / (innerHeight - 63) >= 1.05 ? 'wide' : 'tall') + '.webp?v=2'; document.head.append(l); }
     // The front door's picture, for whoever is about to see it (same choice as titleHTML in title53.ts).
     try { if (!sessionStorage.getItem('rf-title')) { var t = document.createElement('link'); t.rel = 'preload'; t.as = 'image'; t.href = '/img/v53/title-' + (innerWidth / innerHeight <= 0.8 ? 'tall' : 'wide') + '.webp?v=1'; document.head.append(t); } } catch (e) {}
   </script>

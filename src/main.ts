@@ -118,7 +118,9 @@ import './super92.css'; // v92: the superpower's forged button
 import './sign91.css'; // v91: a hero's rarity at a glance
 import './rounds93.css'; // v93: rounds 8 on
 import './depth97.css'; // v97: one light, one lift, one press
+import './fit105.css'; // v105: words that did not fit on a small phone
 import './share';
+import { watchLine } from './line105';
 import { bindTitle, titleHTML } from './title53';
 import { storyPlayer, isRead, storyPoster } from './storyplayer';
 import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type RsSide, type RsDeps } from './riftscreen';
@@ -281,7 +283,10 @@ function go(t: Tab) {
 }
 
 let renderDue = 0;
+/** v105: a new player goes from the title straight into the first fight, so no page is drawn under the two and its pictures do not stand in the fight's way. */
+let bare = !S.intro && !S.hold?.runs;
 function render() {
+  if (bare) return;
   // a strike is under way: the page stays as it is until the piece is made
   if (document.querySelector('.fg-duel')) { clearTimeout(renderDue); renderDue = window.setTimeout(render, 600); return; }
   milestones();
@@ -1227,7 +1232,7 @@ function bindRiftScreen() {
   });
 }
 /** v63: the card or the line in Town has said it all, so a new base's first run begins at once; later the same tap opens the Rift. */
-function firstRun() { go('rift'); const h = leadHero(); if (h && !holdState().runs) void holdRun(h, 1, false, true, 'delve'); }
+function firstRun() { go('rift'); const h = leadHero(); if (h && !holdState().runs) void holdRun(h, 1, false, true, 'delve'); else if (bare) { bare = false; render(); } }
 function riftStart() {
   const hs = holdState(), hero = leadHero();
   if (!hero) { toast('All your heroes are away on raids.', 'warn'); return; }
@@ -1405,9 +1410,16 @@ const TUNE_OF: Partial<Record<Tab, Tune>> = { chests: 'temple', story: 'temple',
 const AIR_OF: Partial<Record<Tab, Air>> = { forge: 'forge', chests: 'temple', story: 'temple', relics: 'temple', squad: 'barracks', market: 'market', rift: 'cave', map: 'stars', arena: 'arena', clan: 'clan' };
 const placeTune = () => { if (holdRunning || document.querySelector('.f57, .b5')) return; play(TUNE_OF[tab] ?? 'town'); air(AIR_OF[tab] ?? 'town'); };
 addEventListener('rf-place', () => setTimeout(placeTune, 320)); // a fight of five is over and its window has gone
-/** v47: the page closed in the middle of a run. Once a day the energy comes back. */
+/** v47: the page closed in the middle of a run. v105: the rooms cleared by then pay as if the hero had left; without any, once a day the energy comes back. */
+let payCut: (() => boolean) | null = null;
 function cutRun() {
-  const hs = holdState(); if (!hs.openRun) return; delete hs.openRun;
+  const hs = holdState(), c = hs.cut, h = c && (S.heroes.find(x => x.id === c.h) ?? leadHero());
+  if (c && h && c.r.rooms > 0) {
+    payCut = () => { payCut = null; if (hs.cut !== c) return false; holdResult(h, c.depth, false, false, c.r, c.mode, c.dust, c.pay, c.hall); return true; };
+    const wait = () => { if (!payCut) return; if (holdRunning || document.querySelector('.title, .story-play, .modal, dialog[open]')) setTimeout(wait, 800); else payCut(); };
+    setTimeout(wait, 900); return;
+  }
+  delete hs.cut; if (!hs.openRun) return; delete hs.openRun;
   if (!sameDay(hs, 'cutBack')) { hs.cutBack = dayKey(); addEnergy(RUN_COST);
     const tell = () => { if (document.querySelector('.title, .story-play, .modal')) setTimeout(tell, 1000); else toast(`Your last run was cut off. Its ${RUN_COST} energy is back.`, 'ok'); }; setTimeout(tell, 1500); }
   save();
@@ -1416,9 +1428,10 @@ function cutRun() {
 const foeArt = (i: number) => i < 30 ? ART(`enemy-${i}-sm`) : `/img/v38/foe-${i}.webp`;
 async function holdRun(h: Hero, depth: number, practice: boolean, tutorial: boolean, mode: RunMode = 'delve', hall?: HallPick) {
   if (holdRunning) return;
+  if (payCut?.()) return; // the last run was cut off and has not been paid yet: its result comes first
   holdRunning = true;
   dropTown();
-  try { await holdRunInner(h, depth, practice, tutorial, mode, hall); } finally { holdRunning = false; placeTune(); }
+  try { await holdRunInner(h, depth, practice, tutorial, mode, hall); } finally { holdRunning = false; if (bare) { bare = false; app.inert = false; render(); } placeTune(); }
 }
 const ARENA: ArenaDeps = { stronger: () => strongerSheet(viewDepth),
   won: paid => { if (paid) { grow73('arena'); for (const h of five()) addDeed(h.id, { duels: 1 }); roadStep(five(), { duels: 1 }); save(); addLight({ duels: 1 }); } const q = rollDay().done; q.duel = (q.duel ?? 0) + 1; } };
@@ -1439,12 +1452,12 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   if (foes) depth = Math.min(foes.depth, openWorlds());
   // ?debug3d room jumps are test runs: they cost nothing and pay nothing
   if (/[?&]debug3d/.test(location.search)) practice = true;
-  const stay = () => { app.inert = false; document.querySelector('.rs.descend')?.classList.remove('descend'); render(); };
+  const stay = () => { bare = false; app.inert = false; document.querySelector('.rs.descend')?.classList.remove('descend'); render(); };
   app.inert = true;
   const mod = await import('./rift').catch(() => null); // v47: the hall loads first, only then the energy goes
   if (!mod) { stay(); toast('The Rift did not load, and your energy is untouched. Check your connection and try again.', 'warn'); return; }
   if (!practice && !tutorial && !spendEnergy(RUN_COST)) { stay(); return; }
-  if (!practice && !tutorial) hs.openRun = dayKey(); // cleared by the result; a run cut off by a closed page gives its energy back (cutRun)
+  if (!practice && !tutorial) { hs.openRun = dayKey(); delete hs.cut; } // cleared by the result; a run cut off by a closed page gives its energy back (cutRun)
   const surv = mode === 'hold'; if (surv) depth = 1 + new Date().getDate() % openWorlds(); // v60: Survival has its own ladder of depths; only its hall is one of the open worlds, a new one each day
   const runDepth = mode === 'deep' ? deepDepth() : foes ? foes.depth : depth;
   hs.last = h.id; if (!surv && !hall) S.flags.lastDepth = depth; save();
@@ -1454,7 +1467,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
   app.inert = true;
   const pay = practice || tutorial ? 1 : payOf(h); // v55: decided as the run begins, and the gold and ore shown in it are what it really pays
   const twist = tutorial ? undefined : hl ?? twistOf(dayKey()); // the day it began decides, also past midnight
-  const r = await runRift({ known: holdState().runs >= 5,
+  const r = await runRift({ onRoom: practice || tutorial ? undefined : won => { hs.cut = { r: won, h: h.id, depth: runDepth, mode, dust: twist?.dust, pay, hall }; save(); }, known: holdState().runs >= 5,
     hero: runHero(h),
     twist,
     short: tutorial || surv ? 1 : teamShort(runDepth, heroPower(h)) * (foes?.tougher ?? 1),
@@ -1462,7 +1475,7 @@ async function holdRunInner(h: Hero, depth: number, practice: boolean, tutorial:
     town: { spiritHeal: 0.04 * works('shrine'), revive: works('shrine') >= 3 ? 0.2 + 0.02 * works('shrine') : 0, rerolls: bl('workshop') ? 1 + Math.floor((bl('workshop') - 1) / 3) : 0 }, practice, tutorial, heartsLeft: 0, keysLeft: 1 - hs.keys, enemyArt: foeArt, groundArt: ART('rg-ground'), propArt: i => ART(`rp-${i}-sm`), iconArt: n => ART(`pw-icons${n}`), deep: mode === 'deep', heroModel: heroModel(h),
     floorArt: worldArt(hl?.world ?? depth), hall: hallAt(hl?.world ?? depth), chestModel: '/models/chest/rift-chest.glb',
   });
-  app.inert = false;
+  app.inert = bare = false;
   if (r.pace) track('battle_pace', { ...r.pace, touch: matchMedia('(pointer: coarse)').matches, cores: navigator.hardwareConcurrency ?? 0 });
   if (mode !== 'hold') track('delve_finished', { depth, far: hall?.far ?? 0, rooms: r.rooms, cleared: r.floorCleared, seconds: r.seconds, kills: r.kills });
   holdResult(h, mode === 'deep' ? deepDepth() : depth, practice, tutorial, r, mode, twist?.dust, pay, hall);
@@ -1528,7 +1541,7 @@ function runOre(depth: number): Rarity {
   return x < leg ? 3 : x < leg + myth ? 2 : x < leg + myth + 0.22 + 0.01 * (Math.min(depth, 24) - 1) ? 1 : 0;
 }
 function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean, r: import('./rift').RunResult, mode: RunMode = 'hold', dustMul = 1, pay = 1, hall?: HallPick) {
-  const hs = holdState(); delete hs.openRun;
+  const hs = holdState(); delete hs.openRun; if (!practice) delete hs.cut;
   const deep = mode === 'deep', mult = payMul(depth), delve = mode !== 'hold', side = deep || !!hall, far = hall?.far ?? 0, hl = hall && (far ? farWorld(far) : hallsOf(hall.no)[hall.week - 1]), farWas = farOpen(); // `side`: not a floor of the map
   const prevRooms = hall ? 0 : deep ? hs.deep ?? 0 : (hs.rooms ?? {})[depth] ?? 0, reached = r.floorCleared ? floorRooms(tutorial, deep) : r.rooms, held = !delve ? r.rooms : 0, waves = practice ? { record: false, won: [] } : !delve ? heldFor(r.seconds) : deep ? deepHeld(reached) : { record: false, won: [] }; // v60: Survival counts time; `held` is whole minutes
   if (!delve) depth = Math.min(LAST_WORLD, depthAt(held + 1));
@@ -1652,6 +1665,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   // v86: two lines at the most. What was won and what opened comes first, the story and the reminders after it.
   const notes = [
     practice ? `Practice run, no rewards. Energy comes back 1 every ${Math.round(regenMs() / 60_000)} minutes.` : '',
+    r.cut ? 'The page closed during this run. What the cleared rooms gave is yours.' : '',
     refund && !cross ? 'Your energy is back. One early fall a day is free.' : '',
     tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',
     farGot?.star ? (farGot.shards === 2 ? 'Ten marks under one star: a Gear chest and 2 key shards.' : farGot.shards ? 'Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.' : 'Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.') : '', farGot?.all ? 'Sixty marks. The Rift is out of both sides of thirty worlds. A Hero chest is yours.' : '',
@@ -2161,7 +2175,7 @@ function intro() {
     <section class="t-guild" id="t-guild" aria-labelledby="t-gh">
       <h2 id="t-gh">Seven trades, five places</h2>
       <p class="t-sub">One hero goes down the Rift. Up to five go on raids. Some roads open only for the right trade.</p>
-      <ul class="t-line">${cls.map(c => `<li style="--cc:${CLASSES[c].color}"><span class="t-arch">${img(heroCut({ cls: c }, false), '', '')}</span><b>${CLASSES[c].name}</b><small>${CLASSES[c].skill}</small></li>`).join('')}</ul>
+      <ul class="t-line">${cls.map(c => `<li style="--cc:${CLASSES[c].color}"><span class="t-arch">${img(heroCut({ cls: c }, false), '', '').replace(' src=', ' data-late=')}</span><b>${CLASSES[c].name}</b><small>${CLASSES[c].skill}</small></li>`).join('')}</ul>
       <button class="btn primary big" id="t-go2">${back ? 'Continue' : 'Play free'}</button>
     </section>`, 'Riftforge');
   requestAnimationFrame(() => t.querySelector<HTMLElement>('#t-go')?.focus({ preventScroll: true }));
@@ -2173,6 +2187,7 @@ function intro() {
   t.querySelector('#t-have')?.addEventListener('click', haveSheet);
   t.querySelector('#t-tale')?.addEventListener('click', () => { if (started) return; started = true; leave(t); tale(); });
   bindTitle(t);
+  { const seen = new IntersectionObserver(l => { if (!l.some(e => e.isIntersecting)) return; seen.disconnect(); t.querySelectorAll<HTMLImageElement>('[data-late]').forEach(i => { i.src = i.dataset.late!; }); }, { rootMargin: '300px' }); seen.observe(t.querySelector('#t-guild')!); } // v105: seven portraits far below the button wait until somebody scrolls to them
   t.querySelector<HTMLAnchorElement>('.t-more')!.onclick = e => { e.preventDefault(); t.querySelector('#t-all')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 }
 /** The first look at the Town after a run: what the ore and dust are for. */
@@ -2315,7 +2330,7 @@ const fx = import('./fx');
 openRecord(); openCloud(); setTimeout(() => { if (codeDue() && S.flags.codeDay !== dayKey()) { S.flags.codeDay = dayKey(); toast('Your base is kept on the server. Write down its code, so that no lost phone takes it from you.', 'ok', { act: { label: 'Show the code', run: () => void codeSheet() } }); } }, 9000); postsInit({ settle: id => { if (id === 'sluice') takeSluice(true); } });
 /** v53: hired blades whose day is over go home, once they are back from wherever they are. */
 const homeTime = () => holdRunning ? [] : dayOver(onExped);
-homeTime(); cutRun(); render(); intro();
+watchLine(render); homeTime(); cutRun(); render(); intro();
 watchBack({ busy: () => tab !== 'home' || screenBusy() || placePending, take: collectAll, art: () => roomSrc('heroes', true), lead: () => { const h = leadHero(); return h ? img(heroCut(h, false), '', '') : ''; },
   got: () => { const c = collectables(), out: Got[] = [], ms = c.ms.map(id => { const [d, at] = id.split(':').map(Number); return MS(d).find(x => x.at === at); }), sum = (k: 'gold' | 'dust' | 'oreN' | 'glass') => ms.reduce((a, m) => a + (m?.[k] ?? 0), 0), add = (id: string, pic: string, n: number, name: string) => { if (n > 0) out.push({ id, pic, n, name }); };
     add('gold', '<i class="coin big"></i>', c.ph.gold + (c.sluice.ore ? c.sluice.gold : 0) + sum('gold'), 'gold'); add('dust', '<i class="dust big"></i>', c.ph.dust + (c.taps || 0) + sum('dust'), 'dust'); add('ore', matImg('iron'), c.sluice.ore + sum('oreN'), 'ore'); add('glass', glassIcon(34), sum('glass'), 'Minisol');

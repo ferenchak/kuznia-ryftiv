@@ -71,7 +71,7 @@ html body :is(.gt.hero, .sh16-art.k-hero) .g16-bd.bg59 { display: block; inset: 
 @media (max-width: 480px) { .b5-side b { font-size: 16px; } .hg16-bar .mk16-fbtn { min-height: 44px; min-width: 44px; } }
 /* v64: recruits hold the empty places in plain grey, so a Marshal always stands out; under the buttons, what the three marks on the cards mean */
 .rec64 :is(.ar-cp, .ar-big img), .b5-u.rec64 .b5-cut, .b5-team .rec64 .face47 { filter: grayscale(.9) brightness(.85); } .rec64 .ar-c { box-shadow: 0 0 0 2px #4a5262; }
-.ar-roles { list-style: none; margin: 10px auto 0; padding: 10px 12px; width: fit-content; max-width: 100%; border-radius: 10px; background: #0b0d14c9; display: grid; grid-template-columns: 18px auto 1fr; gap: 6px 10px; align-items: center; font: 400 14px/1.35 var(--ui); color: #cfd5e2; text-align: left; } .ar-roles li { display: contents; } .ar-roles b { color: #fff; }
+  
 .b5-team button { position: relative; } .b5-team .rl60 { position: absolute; left: 4px; top: 4px; width: 20px; height: 20px; padding: 3px; border-radius: 6px; background: #0b0d14d9; }
 .b5-team .ready .b5-c u { background: #6a4310; } .b5-foot .btn[aria-pressed=true]::before { content: '\2713'; margin-right: 6px; }
 /* what is left of the day stands beside its medals, so the button to fight fits on the first screen */
@@ -117,7 +117,7 @@ html body :is(.gt.hero, .sh16-art.k-hero) .g16-bd.bg59 { display: block; inset: 
 /* v99: the Fight button is in sight on a low computer screen, and a rival's bar stays inside a narrow phone */
 @media (min-width: 900px) and (min-height: 501px) and (max-height: 940px) { .ar-vs { width: clamp(440px, 100dvh - 250px, 700px); } }
 @media (max-width: 400px) { .b5-u.foe .b5-hp { left: -40px; } }
-@media (orientation: landscape) and (max-height: 500px) { .ar-res .bs-act { margin-top: 6px; } .ar-res .ar-tip, .ar-res .ar-lead { margin-block: 4px; } .ar-res .ar-bar { margin-block: 4px; } }
+@media (orientation: landscape) and (max-height: 500px) { .ar-res .bs-act { margin-top: 6px; }  .ar-res .ar-bar { margin-block: 4px; } }
 /* a boss is as wide as a gate: the ring and the dark under it are its own size */
 .b5-u.big::before { left: calc(var(--f5) * -.95); top: calc(var(--f5) * -.66); width: calc(var(--f5) * 1.9); height: calc(var(--f5) * .72); } .b5-u.big::after { left: calc(var(--f5) * -1); top: calc(var(--f5) * -.62); width: calc(var(--f5) * 2); height: calc(var(--f5) * .66); }
 .b5-u.big .b5-sh { bottom: calc(var(--f5) * .3); opacity: .9; }

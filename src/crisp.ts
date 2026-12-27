@@ -1,9 +1,9 @@
 // How sharp the live pictures are drawn. Every 3D layer starts at the screen's own pixels (a plain desktop monitor gets
-// 1.5 times its pixels, then scaled down) and steps back only when the device cannot keep up; the step holds until the tab closes.
+// 1.5 times its pixels, then scaled down) and steps back only when the device cannot keep up. The step holds until the tab closes, and a new tab on the same day starts from it (v105).
 // `?res=2` pins a value, for tests.
-const KEY = 'riftforge-res', STEPS = [1, 0.82, 0.66, 0.5];
+const KEY = 'riftforge-res', DAY = () => new Date().toDateString(), STEPS = [1, 0.82, 0.66, 0.5];
 const pinned = +(new URLSearchParams(location.search).get('res') ?? 0);
-let step = 0, capped = false, before = 0; try { step = Math.min(STEPS.length - 1, Math.max(0, +(sessionStorage.getItem(KEY) ?? 0) | 0)); } catch { /* private mode */ }
+let step = 0, capped = false, before = 0; try { const [day, was, full] = (localStorage.getItem(KEY) ?? '').split('|'); if (day === DAY()) before = +full || 0; step = Math.min(STEPS.length - 1, Math.max(0, +(sessionStorage.getItem(KEY) ?? (day === DAY() ? was : 0)) | 0)); } catch { /* private mode */ }
 
 /** Pixels per CSS pixel for a layer; `cap` keeps the big ones affordable. */
 export function crisp(cap = 3): number {
@@ -22,11 +22,11 @@ export function paceGuard(again: () => void): () => void {
     const now = performance.now(), d = now - last; last = now;
     if (pinned || now - t0 < 2500 || d > 250 || document.hidden) return; // loading, a tab switch
     n++; sum += d; if (d > 24) slow++;
-    if (n < 90) return;
-    const keep = (to: number) => { step = to; try { sessionStorage.setItem(KEY, String(to)); } catch { /* private mode */ } again(); }, avg = sum / n;
-    if (!step) before = avg;
+    if (n < 90 && sum < 2500) return; // v105: a slow device is judged by time, not after ninety long frames
+    const keep = (to: number) => { step = to; try { sessionStorage.setItem(KEY, String(to)); localStorage.setItem(KEY, `${DAY()}|${to}|${before.toFixed(1)}`); } catch { /* private mode */ } again(); }, avg = sum / n;
+    if (!step) before = avg; // kept with the step, so a later tab can still tell a slow device from capped frames
     // still slow at the coarsest step and no quicker than at the finest: the frames are capped (a phone saving power), so sharp costs nothing
-    if (slow > 50 && !capped) { if (step < STEPS.length - 1) keep(step + 1); else if (before && avg > before * 0.85) { capped = true; keep(0); } }
+    if (slow > n * 0.55 && !capped) { if (step < STEPS.length - 1) keep(Math.min(STEPS.length - 1, step + (avg > 45 ? 2 : 1))); else if (before && avg > before * 0.85) { capped = true; keep(0); } }
     n = slow = sum = 0;
   };
 }

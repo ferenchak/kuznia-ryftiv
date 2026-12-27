@@ -131,7 +131,7 @@ html body .hc53 .hc16-info > h2 { font: 700 clamp(30px, 8.4vw, 36px)/1.02 var(--
 @media (prefers-reduced-motion: reduce) { .hall53 { animation: none; } }
 
 /* repairs: the price note on a narrow market tile is whole again */
-@media (max-width: 480px) { .us47.us47 { display: none; } }
+
 
 /* ---------- a phone held sideways ----------
    The dock stands on the left as a rail and the top bar is one thin line, so the page keeps 310 of 360 px, not 210. */
