@@ -252,7 +252,7 @@ function checkChapters() {
   if (S.flags.gate && !holdState().runs) return; // v43: nothing calls a new player away before their first run; the chapter is told after it
   if (!S.flags.need95) { // v95: the floors ask for more; whoever already stands on one of them is told once, with the way to answer it
     S.flags.need95 = true; save(); const h = leadHero(), d = openWorlds();
-    if (d > 3 && h && heroPower(h) < needPower(d)) { setTimeout(() => toast('Floors from the fourth on ask for more power now. Four good pieces of gear make up for it.', 'epic', { wide: true, act: { label: 'Gear', run: () => upgradesSheet('gear') } }), 900); return; }
+    if (d > 3 && h && heroPower(h) < needPower(d)) { setTimeout(() => toast('Floors from the fourth on ask for more power now.', 'epic', { wide: true, act: { label: 'Gear', run: () => upgradesSheet('gear') } }), 900); return; }
   }
   if (tab === 'home' && halls73Open() && S.flags.season !== halls73().no) { // v96: a new season says so once, with the way in; the first one a base sees starts quietly
     const no = halls73().no, first = !S.flags.season; S.flags.season = no; save();
