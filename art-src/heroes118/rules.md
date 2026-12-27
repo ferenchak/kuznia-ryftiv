@@ -4,6 +4,14 @@ The owner sees a hero only after someone who did not make the pictures has check
 Look with `art-src/heroes44/grip.html?ids=<id>&m=stand,run,aim,strike&v=front,side,back,right,palm,behind,left` (each pose from the
 front, the side and the back, and close on each hand), once more with `&run` (the size used in a run), and at the card in the game on a phone screen.
 
+How many hands (the owner, 2026-12-28: two-handed hammers were held in one hand, crookedly; a check against the old rules had passed them)
+0. Before looking at fingers, ask how a real person holds a weapon of this size and weight, and compare the whole figure with that:
+   a. A hammer, axe or pick whose handle is longer than the forearm, or whose head is as large as the hero's head, is held in BOTH hands in every pose: standing, running, on guard, in the blow. One fist low by the pommel, one up the handle, at least two fists apart (in a blow the upper one may slide down).
+   b. A staff may stand on the ground in one hand; carried or pointed at a foe it is held in both.
+   c. A gun with a stock or a heavy barrel: one hand on the grip, the other under the barrel. A pistol, a mace, a syringe: one hand is right.
+   d. If the handle is too short for two hands, the handle is made longer (`rod` in heroes117/weapon.mjs), the second hand is not left out.
+   e. Both hands on the same straight line of the handle, the line through both fists; elbows bent, no arm stretched to its end, the shoulders able to carry the weight.
+
 In the hand
 1. The handle goes through the closed fist: fingers on one side, palm on the other, the thumb over it. It never lies beside the hand, on its back or on the wrist.
 2. No gap between hand and handle, and no finger, blade or handle pierces the other.
@@ -16,10 +24,10 @@ In the pose
 6. The weapon points where the pose says: at the foe when aiming, not at the hero's own body, straight and not askew.
 7. The weapon does not go through the body, clothes, bag or ground, and does not hide the face for longer than the strike.
 8. The wrist bends as a wrist can.
-9. The same grip in standing, run, aim and strike: the weapon does not slide or jump in the hand.
+9. The same grip in standing, run, aim and strike: the weapon does not jump in the hand (a staff and the upper hand of a hammer may slide along the handle, as in life).
 
 On the card
-10. Card and battle model show the same person with the same weapon in the same hand.
+10. Card and battle model show the same person with the same weapon, held in the same hand or hands.
 11. Rules 1 to 5 hold on the card too. If the painted hand cannot hold the new weapon, the weapon is chosen for the hand, or the hand is painted anew.
 12. No trace of a removed weapon, no smudge, no cut edge at twice the size of a phone.
 

@@ -1,0 +1,11 @@
+<!doctype html><title>ruler</title><style>body{margin:0;background:#8a93a8;color:#000;font:12px sans-serif;display:grid;grid-template-columns:repeat(2,1fr)}canvas{display:block}figure{margin:0;position:relative}figcaption{position:absolute;left:4px;top:2px}</style><script type="module">
+// Where a hand fits on a weapon: each one from the side in the game's grip frame, a line every 0.1, bold at 0 (the right hand). ?w=hnat-hammer,ivo-axe
+import * as THREE from 'three'; import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search), W = 960, H = 260, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setClearColor(0x8a93a8);
+const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), z0 = +(q.get('z0') ?? -1.2), span = +(q.get('span') ?? 3);
+for (const w of q.get('w').split(',')) for (const top of [0, 1]) { const g = await L.loadAsync(`/public/models/weapons/${w}.glb`), s = new THREE.Scene(); s.add(g.scene, new THREE.HemisphereLight(0xffffff, 0x888888, 5));
+  for (let i = -20; i < 30; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.002, 9, i ? 0.002 : 0.012), new THREE.MeshBasicMaterial({ color: i % 5 ? 0xcccccc : 0xcc0000 })); if (top) m.rotation.z = Math.PI / 2; m.position.set(top ? 0 : -3, top ? -3 : 0, i / 10); s.add(m); }
+  const c = new THREE.OrthographicCamera(-span / 2, span / 2, span * H / W / 2, -span * H / W / 2, 0.1, 20), z = z0 + span / 2; c.position.set(top ? 0 : 5, top ? 5 : 0, z); if (top) c.up.set(-1, 0, 0); c.lookAt(0, 0, z); r.render(s, c);
+  const f = document.createElement('figure'), im = document.createElement('canvas'); im.width = W; im.height = H; im.getContext('2d').drawImage(r.domElement, 0, 0); const t = document.createElement('figcaption'); t.textContent = `${w} ${top ? 'from above' : 'side'}, left end ${top ? '' : 'is +z: seen from +x'}`; f.append(im, t); document.body.append(f); }
+document.title = 'READY';
+</script>
