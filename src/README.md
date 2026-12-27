@@ -502,3 +502,4 @@ His words: heroes to buy and sell at extreme prices; dust that just lies there; 
 - v114, Goals (`goals114.ts`): one big goal (what it needs, an arrow, what it opens), three tasks and their box, what is ready now, what comes later. Sentences appear only when a picture is pressed. No story, no names of floors.
 - v114, Gifts (`gifts.ts`): boxes instead of rows; gifts of one kind stand in one pile, small pictures show what is inside, the sum stands above "Open all". The purse comes only while things fly into it.
 - v114, the Forge: a press on the diamond says what the luck is.
+- v115, Sentry (`sentry115.ts`): the mistakes that already go to PostHog also go to Sentry when `VITE_SENTRY_DSN` is set on the `game` service. No package, no wallet, no base code, no query strings. Checked against a stand-in address.
