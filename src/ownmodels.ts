@@ -1,6 +1,8 @@
 // v77: heroes with a battle model of their own, made from their card picture (README, v77). Everyone else still shares
 // the seven class bodies (herolook.ts dresses those). The body is /models/heroes/<id>.glb with its own idle, walk, run,
 // hit and victory clips; the weapon is /models/weapons/<weapon>.glb in its own colours, not the tier's.
+import type { Fist } from './grip80';
+
 export interface OwnModel {
   /** the hero's own weapon file; its points are in weapons.json */
   weapon: string;
@@ -14,6 +16,10 @@ export interface OwnModel {
   two?: true;
   /** a handle too thick for the hand is made this much thinner, and a small hand this much larger, so the fingers close */
   thin?: number; hand?: number;
+  /** v117: a short weapon for one hand: it hangs at the side, is raised beside the shoulder on guard, and the other arm stays free */
+  one?: true;
+  /** v117: hands modelled as closed fists (grip80.ts): the way a handle runs through each at rest, toward the thumb, in the model's space */
+  fist?: { r: Fist; l: Fist };
   /** how far the weapon is lowered while it aims, in arm lengths: a big bow would cover the face */
   low?: number;
   /** more light in a run, for the darkest armour (1 is the usual) */
@@ -35,7 +41,7 @@ export const OWN: Record<string, OwnModel> = {
   tor: { weapon: 'tor-hammer', run: 1.1, strike: 0.17 },
   olena: { weapon: 'olena-rod', run: 1.3, thin: 0.85, hand: 1.25, low: 0.12 },
   pylyp: { weapon: 'pylyp-hook', run: 1.15, strike: 0.1, two: true, thin: 0.8, hand: 1.12 },
-  hnat: { weapon: 'hnat-hammer', run: 1.45, low: 0.3, lift: 0.75, sat: 0.9 },
+  hnat: { weapon: 'hnat-hammer', run: 1.45, one: true, thin: 0.85, fist: { r: [0, 0, 1, 0.3], l: [0, 0, 1, 0.3] }, lift: 0.75, sat: 0.9 },
   nyx: { weapon: 'nyx-staff', run: 1.2, eyes: { y: 0.07, z: 0.13, x: 0.035, r: 0.014, color: 0x7ff6ff } },
 };
 /** Raise it when a file in public/models changes: the browsers keep them for long. */
