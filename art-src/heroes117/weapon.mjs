@@ -7,8 +7,15 @@ import * as THREE from 'three';
 import sharp from 'sharp';
 import fs from 'node:fs';
 import { glow } from './glow.mjs';
-/** turn: degrees round x, y, z; grip: the place of the hand in the file's units (after the turn); size: the scale; tris; warm: ember runes; steel: pale sunlit faces of the picture become the dark steel of the rest. */
-const W = { 'hnat-hammer': { turn: [0, 0, 28], grip: [0, 0, -0.42], size: 1.5, tris: 9000, warm: true, steel: true } };
+/** turn: degrees round x, y, z; grip: the place of the hand in the file's units (after the turn); size: the scale; tris; warm: ember runes ('green': potions); gain: how bright they are, 1 if left out; steel: pale sunlit faces of the picture become the dark steel of the rest. */
+const W = {
+  'hnat-hammer': { turn: [0, 0, 28], grip: [0, 0, -0.42], size: 1.5, tris: 9000, warm: true, steel: true },
+  'sava-pick': { turn: [0, 0, 0], grip: [0, 0, -0.26], size: 1.45, tris: 9000 },
+  'kit-wrench': { turn: [0, 180, 0], grip: [0, -0.01, -0.05], size: 1.3, tris: 7000 },
+  'lada-syringe': { turn: [81.1, 0, 0], grip: [0, 0.009, -0.174], size: 1.1, tris: 9000, warm: 'green', gain: 0.45 },
+  'zina-staff': { turn: [87.5, 0, 0], grip: [0, 0.0225, 0.08], size: 4, tris: 10000 },
+  'ostap-hammer': { turn: [-15.7, -90, 0], grip: [0, 0.088, -0.316], size: 1.45, tris: 9000, steel: true },
+};
 const [, , src, name, out] = process.argv, w = W[name];
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
@@ -31,7 +38,7 @@ if (w.steel) {
   }
   t.setImage(new Uint8Array(await sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } }).png().toBuffer())).setMimeType('image/png');
 }
-const was = root.listMeshes()[0].listPrimitives()[0].getIndices().getCount() / 3, lit = await glow(doc, 512, 1, w.warm);
+const was = root.listMeshes()[0].listPrimitives()[0].getIndices().getCount() / 3, lit = await glow(doc, 512, w.gain ?? 1, w.warm);
 await doc.transform(dedup(), weld(), simplify({ simplifier: MeshoptSimplifier, ratio: w.tris / was, error: 0.01 }), prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 82, slots: /baseColor/ }), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 80, slots: /^(?!baseColor)/ }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
 await io.write(out, doc);
 console.log(name, was, '->', root.listMeshes()[0].listPrimitives()[0].getIndices().getCount() / 3, 'triangles', fs.statSync(out).size >> 10, 'KB', lit);

@@ -521,3 +521,10 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - The picture given to Tripo must show the hero without the weapon, fists closed, arms off the body. For Durgan the hammer was cut out of the card picture and the hidden fist is his other one, mirrored; the hammer's covered handle was filled from its own wrapping.
 - Tripo's colours are lighter and warmer than Meshy's: in a run the usual deepening (`ownGrade`, `room3d.ts`) turned leather orange. `sat` in `OWN` sets it per hero, `lift` the light.
 - Hands: a Tripo body made from the card has closed fists, so the fingers must not be bent again (they crumpled, and the handle lay beside the hand). `fist` in `OWN` gives the way a handle runs through each fist at rest and how deep it sits; `grip80.ts` then only turns the hand. `one` is for a short weapon in one hand: it hangs at the side as on the card, points ahead in a run, stands beside the shoulder on guard (`ONE` in `weapons3d.ts`).
+
+## Five more heroes from Tripo (v118)
+- Dolgrim (`sava`, pickaxe), Fizzwick (`kit`, wrench), Laedra (`lada`, syringe), Zinael (`zina`, staff) and HM-4 (`ostap`, hammer), made the same way as Durgan. The pictures given to Tripo come from `art-src/heroes118/cut5.py` (bodies) and `weap5.py` (weapons).
+- Dolgrim and Fizzwick swing like a smith (`HERO_WEAPON`), but strike in the time of their own class (`strike`), so the numbers of a fight are the same.
+- `fist` is read off the rig: the way from the little finger's first joint to the index finger's, in the rest pose. Where Tripo left the finger bones at the wrist (Laedra's left hand) it is guessed.
+- `one` also works for a staff (`ONE_STAFF`): on the ground when standing, slanted up in a run, thrust at the foe with the other hand free. For a syringe it is `ONE_NEEDLE`: held up beside the shoulder while standing.
+- `hero.mjs … green` and `warm: 'green'` in `weapon.mjs` let bright potions glow; `gain` dims them where a run would wash them out.

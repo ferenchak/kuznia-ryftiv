@@ -370,7 +370,7 @@ function arrowOf(M: Mats) {
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] }
-const GLB_V = 8;
+const GLB_V = 9;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -518,6 +518,21 @@ function oneBlow(t: number): Pose {
   if (t < S) return mix(ONE.back, ONE.hit, easeIn((t - 0.14) / (S - 0.14)));
   return mix(ONE.hit, ONE.aim, ease((t - 0.42) / 0.22));
 }
+/** v118: a staff in one hand, the other left open as on the card: it stands on the ground, slants up in a run, points at the foe. */
+const ONE_STAFF = {
+  run: P({ m: [0.3, 0.5, -0.62], mp: [-0.7, 0.7, -0.5], d: [0.62, 0.16, 0.76], up: null }),
+  aim: P({ m: [0.42, 0.5, -0.4], mp: [-0.3, 0.8, -1], d: [0.78, 0.02, 0.62], up: null }),
+  back: P({ m: [0.02, 0.56, -0.26], mp: [-0.4, 1, -0.4], d: [0.6, 0.12, 0.8], up: null }),
+  thrust: P({ m: [0.74, 0.36, -0.2], mp: [-0.3, 0.8, -0.8], d: [1, -0.06, 0.34], up: null }),
+};
+/** v118: a syringe held up beside the shoulder while standing, as on the card. */
+const ONE_NEEDLE = P({ m: [0.42, 0.52, -0.42], mp: [-0.5, 0.7, -1], d: [0.12, 0.1, 1], up: null });
+function oneThrust(t: number): Pose {
+  const S = WEAPON_STRIKE.staff;
+  if (t < 0.07) return mix(ONE_STAFF.aim, ONE_STAFF.back, easeOut(t / 0.07));
+  if (t < S) return mix(ONE_STAFF.back, ONE_STAFF.thrust, ease((t - 0.07) / (S - 0.07)));
+  return mix(ONE_STAFF.thrust, ONE_STAFF.aim, ease((t - S - 0.12) / 0.2));
+}
 
 /** The heroes' own weapons are long: raised outward, so that the whole weapon stays in the picture and clear of the face. */
 const OWN_CHEER: Pick<Pose, 'm' | 'd'> = { m: [0.35, 0.62, 0.05], d: [0.3, 0.5, 0.75] };
@@ -629,6 +644,7 @@ const STAFF: Handle = { ...POLE, foot: -1.35 };
 const HANDLE: Record<string, Handle> = {
   hammer: POLE, blade: POLE, staff: STAFF, rifle: STOCK, pistol: STOCK, crossbow: STOCK, injector: STOCK, shield: { a: [0, 1, 0], r: 0.05, y: 0 }, bow: { a: [0, 1, 0], r: 0.05, y: 0 },
   'eos-staff': STAFF, 'nyx-staff': STAFF, 'lira-hammer': { ...POLE, r: 0.07 }, 'bor-hammer': { ...POLE, r: 0.075 }, 'kael-hammer': { ...POLE, r: 0.085 }, 'tor-hammer': { ...POLE, r: 0.07 }, 'hnat-hammer': { ...POLE, r: 0.052, z: 0.16 },
+  'sava-pick': { ...POLE, r: 0.068 }, 'kit-wrench': { ...POLE, r: 0.06 }, 'lada-syringe': { ...POLE, r: 0.034 }, 'zina-staff': { ...POLE, r: 0.064, foot: -2.3 }, 'ostap-hammer': { ...POLE, r: 0.058 },
   'olena-rod': { ...POLE, r: 0.052, z: -0.1 }, 'pylyp-hook': { ...POLE, r: 0.065, r2: 0.085 }, 'vixen-harpoon': { a: [0, 1, 0.25], r: 0.07, r2: 0.1, y: -0.12, z: -0.1 }, 'wren-crossbow': { a: [0, 0.25, 1], r: 0.09, r2: 0.09, y: 0.08 },
 };
 // v80: a staff is not walked upright: on the way, and all through a fight seen from above, both hands hold it across the body.
@@ -792,8 +808,8 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       let want = aimYaw === undefined ? 0 : aimYaw - rootYaw; want = Math.atan2(Math.sin(want), Math.cos(want));
       want = Math.max(-1.3, Math.min(1.3, want)) * wA;
       twist += (want - twist) * Math.min(1, dt * 18);
-      wR += ((moving || opts.run ? 1 : 0) - wR) * Math.min(1, dt / 0.1); const one = opts.own?.one && kind === 'hammer', carry = one ? mix(ONE.carry, ONE.run, wR) : RUNNING[kind] && !opts.own?.carry ? mix(CARRY[kind], RUNNING[kind], wR) : CARRY[opts.own?.carry ?? kind];
-      let pose = mix(carry, one ? t < 2 ? oneBlow(t) : ONE.aim : t < 2 ? attackPose(kind, t) : AIM[kind], wA);
+      wR += ((moving || opts.run ? 1 : 0) - wR) * Math.min(1, dt / 0.1); const one = opts.own?.one && (kind === 'hammer' || kind === 'staff' || kind === 'injector') ? kind : null, carry = one === 'hammer' ? mix(ONE.carry, ONE.run, wR) : one === 'injector' ? mix(ONE_NEEDLE, CARRY.injector, wR) : one ? mix(CARRY.staff, ONE_STAFF.run, wR) : RUNNING[kind] && !opts.own?.carry ? mix(CARRY[kind], RUNNING[kind], wR) : CARRY[opts.own?.carry ?? kind];
+      let pose = mix(carry, one === 'hammer' ? t < 2 ? oneBlow(t) : ONE.aim : one === 'staff' ? t < 2 ? oneThrust(t) : ONE_STAFF.aim : t < 2 ? attackPose(kind, t) : AIM[kind], wA);
       if (wC > 0) pose = mix(pose, opts.own && kind !== 'bow' ? { ...CHEER[kind], ...OWN_CHEER } : CHEER[kind], wC);
       // Recoil lives in the attack pose; with reduced motion the guns hold the plain aim instead.
       if (red && (kind === 'rifle' || kind === 'crossbow' || kind === 'pistols' || kind === 'injector')) { const a = mix(carry, AIM[kind], wA); pose = { ...pose, m: a.m, d: a.d, o: a.o, d2: a.d2 }; }

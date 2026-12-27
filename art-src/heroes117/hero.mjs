@@ -1,4 +1,4 @@
-// node hero.mjs rig.glb moves.glb out.glb [triangles] [warm] : a Tripo hero -> the game's file, with borrowed moves.
+// node hero.mjs rig.glb moves.glb out.glb [triangles] [warm|green] : a Tripo hero -> the game's file, with borrowed moves.
 // rig.glb   Tripo's own rig with the mixamo names (up to 150,000 triangles, facing +X, one unit high, no clips)
 // moves.glb a finished hero of the game (public/models/heroes/kael.glb): its idle, walk, run, hit and victory are carried over
 // The triangles are reduced here and the moves are free, so a hero costs only the body and the rig in Tripo.
