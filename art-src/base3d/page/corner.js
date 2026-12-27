@@ -24,31 +24,53 @@ async function start() {
   const info = await (await fetch('scene.json')).json(); $('pr').value = .05;
   const b64 = atob(JSON.parse(await (await bytes('scene-data.json', .05, .9)).text())), raw = new Uint8Array(b64.length); for (let i = 0; i < raw.length; i++) raw[i] = b64.charCodeAt(i);
   const blob = new Blob([raw]), buf = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const tex = {}; await Promise.all(['hall', 'forge', 'market'].map(async n => { const t = await new T.TextureLoader().loadAsync(n + '.webp'); t.flipY = false; t.anisotropy = 4; t.colorSpace = T.NoColorSpace; tex[n] = t; }));
+  const tex = {}; await Promise.all([...info.houses, 'paint'].map(async n => { const t = await new T.TextureLoader().loadAsync(n + '.webp'); t.flipY = n === 'paint'; t.anisotropy = 4; t.colorSpace = T.NoColorSpace; tex[n] = t; }));
   $('pr').value = 1;
 
   const scene = new T.Scene(), world = new T.Group(), part = {}; world.rotation.x = -Math.PI / 2; scene.add(world);      // Blender's z is up
-  const plain = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), haze = new T.MeshBasicMaterial({ color: 0x3fb8d8, transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false });
-  const shore = plain.clone(); shore.transparent = shore.forceSinglePass = true;      // the foot of the island melts into the night
-  shore.onBeforeCompile = c => { const { lo, size } = info.parts.town; c.vertexShader = c.vertexShader.replace('void main() {', 'varying float vZ;\nvoid main() { vZ = position.z * ' + size[2].toFixed(3) + ' + (' + lo[2].toFixed(3) + ');');
-    c.fragmentShader = c.fragmentShader.replace('void main() {', 'varying float vZ;\nvoid main() {').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n float shore = smoothstep(-6.5, 0., vZ); gl_FragColor.rgb = mix(vec3(.05, .07, .14), gl_FragColor.rgb, .25 + .75 * shore); gl_FragColor.a = smoothstep(-6.5, -2.5, vZ);'); };
+  const haze = new T.MeshBasicMaterial({ color: 0x3fb8d8, transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false });
+  // The town was painted once in full detail from one place. That painting is thrown back onto the shapes from the same place;
+  // whatever that place cannot see keeps the light that was baked into it.
+  const eye = new T.PerspectiveCamera(info.paint.fov, .75, 30, 110), A = info.paint.aim; eye.position.set(A[0], A[2] + Math.sin(info.paint.el) * 62, -A[1] + Math.cos(info.paint.el) * 62); eye.lookAt(A[0], A[2], -A[1]); eye.updateMatrixWorld(); eye.updateProjectionMatrix();
+  const seen = new T.WebGLRenderTarget(1536, 2048, { depthTexture: new T.DepthTexture(1536, 2048, T.UnsignedIntType), minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+  const uPaint = { value: new T.Matrix4().multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse) }, uArt = { value: tex.paint }, uSeen = { value: seen.depthTexture }, uEye = { value: eye.position.clone() }, uOn = { value: 1 };
+  const painted = (n, e, mat) => { mat.onBeforeCompile = c => {
+    Object.assign(c.uniforms, { uPaint, uArt, uSeen, uEye, uOn, uRest: { value: part[n].children[0].userData.rest } });
+    c.vertexShader = c.vertexShader.replace('void main() {', 'uniform mat4 uRest; varying vec3 vRest;\nvoid main() { vRest = (uRest * vec4(position, 1.)).xyz;');
+    c.fragmentShader = c.fragmentShader.replace('void main() {', `uniform mat4 uPaint; uniform sampler2D uArt; uniform highp sampler2D uSeen; uniform vec3 uEye; uniform float uOn; varying vec3 vRest;
+      float dist(float d) { return 3300. / (110. - d * 80.); }
+      void main() {`).replace('#include <opaque_fragment>', `
+      vec4 q = uPaint * vec4(vRest, 1.); vec3 p = q.xyz / q.w * .5 + .5; float here = dist(p.z), near = 1e3; vec2 t = 1.4 / vec2(1536., 2048.);
+      // next to something nearer the painting may carry its rim: read the colour a little further away from it
+      vec2 off = vec2(0.); float d0 = dist(texture2D(uSeen, p.xy).r); near = d0;
+      float a1 = dist(texture2D(uSeen, p.xy + vec2(t.x * 2., 0.)).r), a2 = dist(texture2D(uSeen, p.xy - vec2(t.x * 2., 0.)).r), a3 = dist(texture2D(uSeen, p.xy + vec2(0., t.y * 2.)).r), a4 = dist(texture2D(uSeen, p.xy - vec2(0., t.y * 2.)).r);
+      off.x = step(a2, here - .4) - step(a1, here - .4); off.y = step(a4, here - .4) - step(a3, here - .4);
+      vec3 flat_ = normalize(cross(dFdx(vRest), dFdy(vRest))); float face = abs(dot(flat_, normalize(uEye - vRest)));
+      float ok = uOn * (1. - smoothstep(.22, .6, here - near)) * smoothstep(.015, .07, face);
+      vec3 own = pow(outgoingLight, vec3(1.12)) * vec3(${info.paint.tint}); ${n === 'town' ? `if (vRest.y < 9.) { vec3 f = abs(flat_); vec2 u = vec2(f.x > f.z ? vRest.z : vRest.x, vRest.y) / vec2(5.2, 6.4); u = abs(fract(u * .5) * 2. - 1.); own = mix(own, texture2D(uArt, vec2(.075 + .13 * u.x, .265 + .115 * u.y)).rgb * (.6 + .5 * dot(own, vec3(.7))), smoothstep(.75, .5, f.y)); }` : ''}
+      outgoingLight = mix(own, texture2D(uArt, p.xy + off * t * 2.5).rgb, ok);
+      #include <opaque_fragment>` + (n === 'town' ? `
+      float shore = smoothstep(${info.paint.shore[0]}, ${info.paint.shore[1]}, vRest.y); gl_FragColor.rgb = mix(vec3(.05, .07, .14), gl_FragColor.rgb, .25 + .75 * shore); gl_FragColor.a = shore;` : '')); }; mat.customProgramCacheKey = () => n; return mat; };
   let tris = 0;
   for (const [n, e] of Object.entries(info.parts)) {
     const g = new T.BufferGeometry(), q = unpack(buf, e.pos, e.n, 3, 16); g.setAttribute('position', new T.BufferAttribute(pad(q, 3), 4, true));
     if (e.uv) g.setAttribute('uv', new T.BufferAttribute(flipV(unpack(buf, e.uv, e.n, 2, 16)), 2, true));
     else { const s = new Uint8Array(buf, e.col[0], e.n * 3), c = new Uint8Array(e.n * 4); for (let i = 0; i < e.n; i++) { c[i * 4] = s[i]; c[i * 4 + 1] = s[e.n + i]; c[i * 4 + 2] = s[2 * e.n + i]; c[i * 4 + 3] = 255; } g.setAttribute('color', new T.BufferAttribute(c, 4, true)); }
     g.setIndex(new T.BufferAttribute(unpack(buf, e.idx, e.tris * 3, 1, 32), 1)); g.boundingSphere = new T.Sphere(new T.Vector3(.5, .5, .5), .87);
-    const m = new T.Mesh(g, e.uv ? new T.MeshBasicMaterial({ map: tex[n] }) : n.startsWith('haze') ? haze : n === 'town' ? shore : plain); m.scale.set(...e.size.map(v => v || 1e-3)); m.position.set(...e.lo);
+    const m = new T.Mesh(g, n.startsWith('haze') ? haze : painted(n, e, e.uv ? new T.MeshBasicMaterial({ map: tex[n] }) : new T.MeshBasicMaterial(n === 'town' ? { vertexColors: true, side: T.DoubleSide, transparent: true, forceSinglePass: true } : { vertexColors: true, side: T.DoubleSide }))); m.scale.set(...e.size.map(v => v || 1e-3)); m.position.set(...e.lo);
     const p = new T.Group(); p.add(m); p.position.set(...e.at); p.userData.at = e.at; if (n === 'town') m.renderOrder = -1; world.add(p); part[n] = p; tris += e.tris;
   }
+  world.updateMatrixWorld(true); for (const p of Object.values(part)) p.children[0].userData.rest = p.children[0].matrixWorld.clone();
+  const thin = Object.keys(part).filter(n => n.startsWith('haze')); for (const n of thin) part[n].visible = false;
+  scene.overrideMaterial = new T.MeshBasicMaterial({ side: T.DoubleSide }); gl.setRenderTarget(seen); gl.clear(); gl.render(scene, eye); gl.setRenderTarget(null); scene.overrideMaterial = null; for (const n of thin) part[n].visible = true;
   stage.append(gl.domElement); gl.domElement.tabIndex = 0; gl.domElement.setAttribute('role', 'img'); gl.domElement.setAttribute('aria-label', 'Куточок бази у 3D: Кузня, Зал, Ринок, портал і баржі. Стрілки крутять, плюс і мінус наближають.');
 
-  const cam = new T.PerspectiveCamera(20, 1, 5, 500), home = { x: 1.1, y: 1.4, z: 3.1, az: 0, el: 41, zoom: 1 }, now = { ...home }, to = { ...home }; let fit = 62, W = 1, H = 1;
+  const cam = new T.PerspectiveCamera(20, 1, 5, 500), home = info.home, now = { ...home }, to = { ...home }; let fit = 62, W = 1, H = 1;
   const cl = (v, a, b) => Math.min(b, Math.max(a, v));
-  function size() { W = stage.clientWidth; H = stage.clientHeight; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); const k = Math.tan(10 * Math.PI / 180); fit = Math.max(14.1 / (k * cam.aspect), 14.6 / k); }
+  function size() { W = stage.clientWidth; H = stage.clientHeight; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); const k = Math.tan(10 * Math.PI / 180); fit = Math.max(info.frame[0] / (k * cam.aspect), info.frame[1] / k); }
   new ResizeObserver(size).observe(stage); size();
   function place() {
-    for (const k in to) { to.az = cl(to.az, -24, 24); to.el = cl(to.el, 32, 54); to.zoom = cl(to.zoom, 1, 4); const r = 11 * (1 - 1 / to.zoom); to.x = cl(to.x, home.x - r, home.x + r); to.y = cl(to.y, home.y - r, home.y + r); now[k] += (to[k] - now[k]) * (calm ? 1 : .18); }
+    for (const k in to) { to.az = cl(to.az, -14, 14); to.el = cl(to.el, 34, 50); to.zoom = cl(to.zoom, 1, 4); const r = 11 * (1 - 1 / to.zoom); to.x = cl(to.x, home.x - r, home.x + r); to.y = cl(to.y, home.y - r, home.y + r); now[k] += (to[k] - now[k]) * (calm ? 1 : .18); }
     const a = now.az * Math.PI / 180, e = now.el * Math.PI / 180, D = fit / now.zoom; cam.position.set(now.x + Math.sin(a) * Math.cos(e) * D, now.z + Math.sin(e) * D, -now.y + Math.cos(a) * Math.cos(e) * D); cam.lookAt(now.x, now.z, -now.y);
   }
 
@@ -72,7 +94,7 @@ async function start() {
   function frame(ms) {
     const dt = last ? Math.min(250, ms - last) : 0; last = ms; if (!t0) t0 = ms; const t = (ms - t0) / 1000;
     if (document.hidden) return; if (dt > 0) { times.push(dt); if (times.length > 120) times.shift(); }
-    if (run) { const u = (performance.now() - run.at) / 1e4; if (dt) run.a.push(dt); if (!calm) { to.az = Math.sin(u * 6.28) * 20; to.zoom = 1 + 1.6 * Math.sin(u * 3.14); to.x = home.x + Math.sin(u * 6.28) * 4; }
+    if (run) { const u = (performance.now() - run.at) / 1e4; if (dt) run.a.push(dt); if (!calm) { to.az = Math.sin(u * 6.28) * 13; to.zoom = 1 + 1.6 * Math.sin(u * 3.14); to.x = home.x + Math.sin(u * 6.28) * 4; }
       if (u >= 1) { const [f, l] = sum(run.a.slice(5)); $('num').textContent = 'Кадрів на секунду: ' + f + ', найгірше ' + l; $('say').textContent = word(f) + ' Екран ' + W + '×' + H + '.'; run = null; shown = Infinity; $('test').disabled = false; $('test').textContent = 'Ще раз'; Object.assign(to, home); } }
     else if (ms > shown && times.length > 40) { shown = ms + 1000; $('num').textContent = 'Кадрів на секунду: ' + sum(times)[0]; }
     if (!calm) {
@@ -82,8 +104,10 @@ async function start() {
     }
     place(); gl.render(scene, cam);
   }
+  window.corner.set = v => { Object.assign(to, v); Object.assign(now, to); };
   place(); gl.compile(scene, cam); gl.setAnimationLoop(frame); $('load').hidden = true; $('bar').hidden = false; document.body.dataset.ready = tris;
 }
 const pad = (q, w) => { const n = q.length / w, o = new Uint16Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < w; c++) o[i * 4 + c] = q[i * w + c]; return o; };
 const flipV = u => { for (let i = 1; i < u.length; i += 2) u[i] = 65535 - u[i]; return u; };
+window.corner = { set: null };
 start().catch(e => { console.error(e); fail('Не вдалося відкрити 3D на цьому пристрої. Спробуйте оновити сторінку або інший браузер.'); });

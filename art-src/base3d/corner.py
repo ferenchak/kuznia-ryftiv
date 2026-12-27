@@ -565,7 +565,7 @@ a = math.radians(41); D = 62; aim = Vector([float(q) for q in os.environ.get('AI
 S.view_layers[0].use_pass_z = False; S.render.film_transparent = True; S.render.engine = 'CYCLES'; S.cycles.samples = int(os.environ.get('SPP', 24)); S.cycles.use_denoising = True; S.cycles.device = 'CPU'; S.render.threads_mode = 'AUTO'
 S.render.resolution_x, S.render.resolution_y = int(os.environ.get('PX', 760)), int(os.environ.get('PY', os.environ.get('PX', 760))); S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.render.filepath = OUT
 if os.environ.get('BAKE'):      # the same scene for a browser: see bake.py
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import bake; from PIL import Image; bpy.context.view_layer.update(); bake.run(S, co, os.environ['BAKE'], {n: bpy.data.objects[n] for n in ORDER}); Image.new('RGBA', (1600, 1600)).save(OUT)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import bake; from PIL import Image; bpy.context.view_layer.update(); bake.run(S, co, os.environ['BAKE'], {n: bpy.data.objects[n] for n in ORDER if n in SIZE}); Image.new('RGBA', (1600, 1600)).save(OUT)
 else: bpy.ops.render.render(write_still=True)
 
 # sky behind the hill: warm haze and soft clouds, painted at a quarter of the size
