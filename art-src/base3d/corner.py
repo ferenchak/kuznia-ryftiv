@@ -389,7 +389,41 @@ def jetty(x0, y0, x1, y1):
     for sy in (-1, 1): q = block((L_ * .42, sy * .62, .62), (L_ * .8, .035, .035), BRASS, 0); o.append(q)
     o += [block((L_ - .35, .35, .22), (.42, .42, .4), WOOD), block((L_ - .85, .4, .2), (.38, .38, .34), WOOD)]; q = tube(L_ - .15, -.55, 0, 1.5, .05, WOOD); o += [q, block((L_ - .15, -.55, 1.55), (.2, .2, .26), WARM, .02)]
     hold(o, x0, y0, z, math.degrees(math.atan2(y1 - y0, x1 - x0))); return z
-jz = jetty(9.5, -1.2, 13.0, -1.5); skiff(11.9, -2.75, jz - 1.35, 84); skiff(12.1, .15, jz - 1.35, 98)
+def goods(x, y, z, n=3):      # crates and sacks, one load
+    o = []
+    for i in range(n): o.append(block((x + (i % 2) * .36 - .18, y + (i // 2) * .36 - .12, z + .15), (.31, .31, .3), WOOD, .02)); o.append(block((x + (i % 2) * .36 - .18, y + (i // 2) * .36 - .12, z + .15), (.33, .06, .32), BRASS, 0))
+    return o
+def awning(w, d, z):      # the Market's own stripes: whatever carries them trades for it
+    n = 6; o = []
+    for sx in (-1, 1):
+        for i in range(n): q = block((0, 0, 0), (w * .56, d / n + .005, .04), RED if i % 2 else CREAM, 0); q.location = (sx * w * .25, -d / 2 + (i + .5) * d / n, z); q.rotation_euler = (0, sx * .42, 0); o.append(q)
+    return o + [tube(sx * w * .45, sy * d * .45, z - .75, z - .1, .035, WOOD) for sx in (-1, 1) for sy in (-1, 1)]
+def barge(x, y, z, turn, k=1, sailing=False):
+    prof = [(-2.3, .30, .26), (-1.8, .62, .12), (-.9, .78, .03), (.6, .80, .02), (1.6, .70, .06), (2.0, .55, .14)]; v = [(wd * math.sin(t), Y, 1.5 - (.62 - keel) * math.cos(t)) for Y, wd, keel in prof for t in [(-1 + i / 4) * 1.5708 for i in range(9)]]
+    h_ = join('barge', v, [(j * 9 + i, j * 9 + i + 1, j * 9 + i + 10, j * 9 + i + 9) for j in range(5) for i in range(8)] + [tuple(45 + i for i in range(9)), tuple(range(8, -1, -1))], TIN); q = h_.modifiers.new('s', 'SOLIDIFY'); q.thickness = .06
+    o = [h_, join('deck', [(sx * wd * .95, Y, 1.42) for Y, wd, _ in prof for sx in (-1, 1)], [(j * 2, j * 2 + 1, j * 2 + 3, j * 2 + 2) for j in range(5)], WOOD)] + awning(1.5, 1.7, 2.45) + goods(-.1, -.1, 1.44, 4) + goods(0, -1.4, 1.44, 2) + [block((0, 1.55, 1.75), (.8, .5, .6), ALLOY), block((0, 1.28, 1.85), (.4, .04, .2), WARM, 0), tube(0, -2.15, 1.45, 2.0, .04, WOOD), block((0, -2.15, 2.05), (.16, .16, .2), WARM, .02)]
+    for sx in (-1, 1): o += [tube(sx * 1.02, 1.1, 1.0, 1.5, .24, BRASS), tube(sx * 1.02, 1.1, .92, 1.0, .2, RIFT), block((sx * .85, 1.1, 1.35), (.4, .3, .08), ALLOY)]
+    if sailing: o += [block((sx * 1.02, 2.2 + i * .62, 1.2), (.09 - i * .014, .42, .03), DIM, 0) for sx in (-1, 1) for i in range(5)]
+    e = bpy.data.objects.new('b', None); S.collection.objects.link(e)
+    for q in o: q.parent = e
+    e.location = (x, y, z); e.scale = (k,) * 3; e.rotation_euler = (0, 0, math.radians(turn))
+def cart(cover=False, plates=False):      # two wheels, a bed, a handle
+    o = [block((0, 0, .38), (.7, 1.0, .08), WOOD)] + [block((sx * .33, 0, .5), (.05, 1.0, .2), WOOD) for sx in (-1, 1)] + [block((sx * .25, -.8, .42), (.05, .7, .05), WOOD) for sx in (-1, 1)]
+    for sx in (-1, 1): bpy.ops.mesh.primitive_cylinder_add(radius=.3, depth=.07, vertices=16, location=(sx * .42, .1, .3), rotation=(0, 1.5708, 0)); w = bpy.context.object; w.data.materials.append(BRASS); o.append(w)
+    return o + ([block((random.uniform(-.1, .1), random.uniform(-.1, .1), .48 + i * .07), (.55, .8, .04), ALLOY) for i in range(5)] if plates else goods(0, 0, .42, 4))
+def rack(blades):      # a stand; the finished blades lean on it
+    return [tube(sx * .6, 0, 0, 1.05, .05, WOOD) for sx in (-1, 1)] + [block((0, 0, h_), (1.3, .08, .08), WOOD) for h_ in (.35, .95)] + [q for i in range(blades) for x in (-.45 + i * .9 / max(1, blades - 1),) for q in (block((x, -.1, .75), (.09, .03, .95), TIN, .01), block((x, -.1, .27), (.24, .06, .06), BRASS, .01), block((x, -.1, .14), (.05, .05, .2), WOOD, .01))]
+STRAW = mat('straw', (.36, .24, .09), bump=.8, scale=9, col2=(.50, .36, .16))
+def dummy():      # a post with a straw body and a shield, to hit
+    return [tube(0, 0, 0, 1.5, .06, WOOD), tube(0, 0, .65, 1.25, .2, STRAW), block((0, 0, 1.12), (1.0, .08, .08), WOOD), tube(0, 0, 1.38, 1.65, .13, STRAW), block((-.42, -.08, 1.0), (.36, .06, .42), RED, .04), block((0, 0, .04), (.6, .6, .08), WOOD)]
+def group(o, x, y, turn, z=0):
+    e = bpy.data.objects.new('g', None); S.collection.objects.link(e)
+    for q in o: q.parent = e
+    e.location = (x, y, z); e.rotation_euler = (0, 0, math.radians(turn)); return e
+# The harbour is the Market's: barges under its stripes load here, go round the hill and away between the worlds
+jz = jetty(9.5, -1.2, 13.0, -1.5); barge(11.3, -2.8, jz - 1.2, 84, .85); barge(11.5, .2, jz - 1.2, 98, .85)
+barge(12.6, 11.6, 5.6, 165, 1, True); barge(8.9, 14.4, 7.0, 200, .6, True)
+for x, y, t_ in ((5.4, -1.05, 95), (8.3, -1.35, 88)): group(cart(), x, y, t_, ground(x, y)[0] + .1)
 for i, k in enumerate(range(6, len(WAY) - 14, 9)):
     a, b = WAY[k], WAY[k + 1]; an = math.atan2(b[1] - a[1], b[0] - a[0]); sg = -1 if i % 2 else 1; x, y = a[0] - math.sin(an) * 1.32 * sg, a[1] + math.cos(an) * 1.32 * sg; z = ground(x, y)[0]
     if min(edge(x, y, L['p']) for L in LOTS) > .5: hold([block((0, 0, .1), (.42, .42, .5), STONE), block((0, 0, .85), (.2, .2, 1.3), ALLOY), block((0, -.1, .95), (.06, .03, .8), RIFT, 0), block((0, 0, 1.52), (.28, .28, .08), BRASS)], x, y, z, math.degrees(an) + 90)
@@ -426,7 +460,8 @@ def market():
     return o + [block((x, -1.6, .7), (.12, .12, 1.4), WOOD) for x in (-2, -.6, .8, 2)] + [block((x, -.9, .3), (1.1, .7, .6), WOOD) for x in (-1.3, .1, 1.5)]
 MAKE = dict(forge=forge, hall=hall, market=market)
 # a model from Tripo: how wide it stands on a lot, the turn that brings its door to -y, and how deep its footing sinks into the yard
-FIT = dict(forge=(6.2, -90, .3), hall=(7.7, -90, .3), market=(5.9, -90, .3))
+FIT = dict(forge=(5.9, -90, .3), hall=(7.7, -90, .3), market=(7.2, -90, .15))
+SIZE = {}
 def model(name):
     bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, name + '.glb')); new = list(bpy.context.selected_objects); wide, turn, sink = FIT[name]
     for m in {q.material for o in new for q in o.material_slots}:      # painted fire, lamps and crystals give light: bright and strongly coloured texels only
@@ -445,7 +480,7 @@ def model(name):
     h.rotation_euler = (0, 0, math.radians(turn)); bpy.context.view_layer.update()
     P = [o.matrix_world @ v.co for o in new if o.type == 'MESH' for v in o.data.vertices]
     lo, hi = [min(p[i] for p in P) for i in range(3)], [max(p[i] for p in P) for i in range(3)]; k = wide / max(hi[0] - lo[0], hi[1] - lo[1])
-    h.scale = (k,) * 3; h.location = (-(lo[0] + hi[0]) / 2 * k, -(lo[1] + hi[1]) / 2 * k, -lo[2] * k - sink); print('model', name, [round((b - a) * k, 2) for a, b in zip(lo, hi)]); return [h]
+    h.scale = (k,) * 3; h.location = (-(lo[0] + hi[0]) / 2 * k, -(lo[1] + hi[1]) / 2 * k, -lo[2] * k - sink); print('model', name, [round((b - a) * k, 2) for a, b in zip(lo, hi)]); SIZE[name] = [(hi[i] - lo[i]) * k for i in (0, 1)]; return [h]
 BARREL = leaf('barrel', (.16, .08, .03), (.24, .13, .06)); COAL = mat('coal', (.015, .014, .013), bump=1, scale=5); SOOT = mat('soot', (.07, .055, .045), bump=.8, scale=2, col2=(.15, .12, .09)); ORE = mat('ore', (.05, .55, .65), emit=.7); FRUIT = [mat('f%d' % i, c, rough=.5) for i, c in enumerate([(.55, .08, .03), (.6, .3, .04), (.2, .32, .05)])]
 def barrel(x, y, r=.2): bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=r * 2.3, vertices=14, location=(x, y, r * 1.15)); o = bpy.context.object; o.data.materials.append(BARREL); return o
 def lump(x, y, r, m): bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=r, location=(x, y, r * .4)); o = bpy.context.object; o.rotation_euler = (random.random() * 6, random.random() * 6, 0); o.data.materials.append(m); return o
@@ -453,11 +488,11 @@ def patch(rx, ry, m):      # trodden ground around the walls, with a torn edge
     v = [(0, 0, .105)] + [(math.cos(i / 40 * 6.283) * rx * random.uniform(.88, 1.1), math.sin(i / 40 * 6.283) * ry * random.uniform(.88, 1.1), .09) for i in range(40)]; return join('patch', v, [(0, i + 1, (i + 1) % 40 + 1) for i in range(40)], m)
 def lamp(x, y, z, power, r=.15): d = bpy.data.lights.new('l', 'POINT'); d.energy = power; d.color = (1, .45, .13); d.shadow_soft_size = r; o = bpy.data.objects.new('l', d); o.location = (x, y, z); S.collection.objects.link(o); return o
 def yard(name):
-    if name == 'forge': return [patch(3.1, 2.75, SOOT), lamp(0, -2.9, .9, 260)] + [lump(-2.5 + random.gauss(0, .28), -2.3 + random.gauss(0, .2), random.uniform(.08, .2), COAL) for _ in range(26)] + [lump(2.75 + random.gauss(0, .15), 1.0 + random.gauss(0, .25), random.uniform(.1, .2), ROCK) for i in range(14)] + [barrel(-2.9, .4), barrel(-2.8, .95, .23)]
+    if name == 'forge': return [patch(3.1, 2.75, SOOT), lamp(0, -2.9, .9, 260), group(cart(plates=True), -2.2, -2.75, 60), group(rack(5), 2.3, -2.95, 12)] + [lump(-3.0 + random.gauss(0, .16), -1.7 + random.gauss(0, .2), random.uniform(.08, .2), COAL) for _ in range(22)]      # plates of the wreck come in, blades go out
     if name == 'hall':
-        return [lamp(0, -4.2, 1.3, 90), barrel(-2.7, -1.6), barrel(-2.8, -1.1, .17)]
-    o = [patch(3.1, 2.7, EARTH), lamp(-.6, -2.9, 1.1, 110)] + [tube(-2.75, -2.35, 0, 2.4, .05, ALLOY)] + ring((-2.75, -2.35, 2.6), .3, .03, RIFT, face=True) + [shard((-2.75, -2.35, 2.42), .4, .08, CRYSTAL[1], (0, 0, 0))]
-    for x, y, z in ((2.55, -1.2, .75), (1.5, -2.75, .55)): o += [block((x, y, z), (.6, .5, .42), ALLOY), block((x, y, z), (.63, .53, .05), RIFT, 0), block((x, y, z + .24), (.5, .4, .06), BRASS)]
+        return [lamp(0, -4.2, 1.3, 90), group(rack(4), -2.5, -2.3, -20), group(dummy(), 2.5, -2.2, 10), group(dummy(), 2.7, -.6, -15), barrel(-2.8, -1.0)]      # heroes train here before a raid
+    o = [patch(3.1, 2.7, EARTH), lamp(-.6, -3.1, 1.6, 230)]
+    o += [group(cart(), 2.4, -2.9, 50), group(goods(0, 0, 0, 4), -2.4, -2.9, 10)]
     for x, y in ((-2.4, -2.55), (-1.75, -2.8), (2.2, -2.6), (2.65, -2.1)):
         o += [block((x, y, .2), (.5, .4, .38), WOOD)]; m = random.choice(FRUIT)
         for _ in range(12): q = lump(x + random.uniform(-.18, .18), y + random.uniform(-.13, .13), .075, m); q.location.z = .42; o.append(q)
@@ -469,8 +504,18 @@ for L, name in zip(LOTS, ORDER):
     for p in parts:
         if not p.parent: p.parent = e
     # the door looks at the street, but stays turned to the viewer
-    deep = .45 if name == 'hall' and L['c'][0] > 0 else 0      # room for its steps inside the wall
+    deep = .45 if name != 'hall' or L['c'][0] > 0 else 0      # room for its steps inside the wall
     e.location = (L['c'][0] + deep * .6, L['c'][1] + deep, L['z']); e.rotation_euler = (0, 0, math.radians(L['turn'] + (22 if L['c'][0] < 0 else -22))); bpy.context.view_layer.update()
+    taken = []; box = SIZE.get(name, (5.9, 4.6)); M = e.matrix_world.inverted(); spot = [(L['p'][0][0] + i * .25, min(q[1] for q in L['p']) + j * .25) for i in range(-4, 44) for j in range(34)]
+    for g in [q for q in e.children if q.type == 'EMPTY' and q.name[0] == 'g' and q.name[:2] in ('g', 'g.')]:      # a rack or a cart stands on the nearest free ground of this yard
+        want = e.matrix_world @ g.location; ok = []
+        for x, y in spot:
+            l_ = M @ Vector((x, y, L['z']))
+            if inside(x, y, L['p']) and edge(x, y, L['p']) > .55 and (abs(l_.x) > box[0] / 2 + .4 or abs(l_.y) > box[1] / 2 + .3) and not (abs(l_.x) < 1 and l_.y < 0) and street(x, y)[0] > 1.7 and all(math.dist((x, y), q) > 1.25 for q in taken): ok.append((math.dist((x, y), want[:2]), x, y))
+        print('yard', name, len(ok), min(ok)[0] if ok else None)
+        if ok: _, x, y = min(ok); taken.append((x, y)); q = M @ Vector((x, y, L['z'])); g.location = (q.x, q.y, 0)
+        else: [bpy.data.objects.remove(q) for q in list(g.children)]
+    bpy.context.view_layer.update()
     for p in list(e.children):      # nothing of a yard may stand on or beyond the wall
         if p.type == 'MESH' and p.name[:5] != 'patch':
             c = sum((p.matrix_world @ Vector(q) for q in p.bound_box), Vector()) / 8
