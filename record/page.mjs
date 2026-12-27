@@ -1,6 +1,6 @@
 // The page of the devnet record: the field of ten thousand points, the look-up and the check. It trusts nothing it can compute.
 import { hidOf, SUPPLY } from './places.mjs';
-import { freshState, pickCall, pickClaim, replay, RULES, sha, TIERS } from './record.mjs';
+import { freshState, MARKET, pickCall, pickClaim, replay, RULES, sha, TIERS } from './record.mjs';
 
 const $ = id => document.getElementById(id), num = n => n.toLocaleString('en'), sum = a => a.reduce((x, y) => x + y, 0), cap = s => s[0].toUpperCase() + s.slice(1);
 const COLOR = ['#b9b3a6', '#4fcf8b', '#58a6ff', '#b57bff', '#ffc247'];
@@ -39,13 +39,13 @@ let asked = 0, go = false;
 async function retrace(h, b, out) {
   b.disabled = true; out.replaceChildren(el('li', 'Reading the record up to this draw.')); const add = (t, c) => out.append(el('li', t, c));
   try {
-    const st = freshState(), all = []; while (all.length <= h.event) { const p = (await get(`/log?from=${all.length}`, 'text')).split('\n').filter(Boolean); if (!p.length) throw new Error('The record is shorter than it should be.'); all.push(...p); }
-    const own = JSON.parse(all[h.event]), i = own.op === 'keep' ? own.call : h.event, ev = JSON.parse(all[i]);
+    const st = freshState(), all = []; const at = h.drawn ?? h.event; while (all.length <= at) { const p = (await get(`/log?from=${all.length}`, 'text')).split('\n').filter(Boolean); if (!p.length) throw new Error('The record is shorter than it should be.'); all.push(...p); }
+    const own = JSON.parse(all[at]), i = own.op === 'keep' ? own.call : at, ev = JSON.parse(all[i]);
     for (let k = 0; k < i; k += 100) { const r = replay(all.slice(k, Math.min(i, k + 100)), st); if (!r.ok) throw new Error(`Line ${num(r.at)} does not hold: ${r.why}.`); await new Promise(f => setTimeout(f)); }
     out.replaceChildren(); if (sha(ev.reveal) !== st.root) throw new Error('The secret is not the one that was promised.');
     add(`Before the first chest was opened, the server fixed a long row of secrets and published a mark that seals them. This draw used secret number ${num(ev.k)}, and it fits the seal.`);
     add(`The player's device added a random number of its own, ${ev.nonce.slice(0, 8)} and so on, so the server could not know the result beforehand.`);
-    if (own.op === 'keep') { const p = pickCall(st, ev.reveal, ev); if (p.t !== ev.t || String(p.ns) !== String(ev.ns)) throw new Error('The secret gives other heroes.'); add(`Both together point to ${p.ns.map(n => `${nameOf(p.t, n)} (${cap(TIERS[p.t])} ${num(n)})`).join(', ')}.`); add(`The guild took ${nameOf(h.t, h.n)} on ${day(h.since)}. ${ev.ns.length > 1 ? 'The others went back to sleep.' : ''}`); }
+    if (own.op === 'keep') { const p = pickCall(st, ev.reveal, ev); if (p.t !== ev.t || String(p.ns) !== String(ev.ns)) throw new Error('The secret gives other heroes.'); add(`Both together point to ${p.ns.map(n => `${nameOf(p.t, n)} (${cap(TIERS[p.t])} ${num(n)})`).join(', ')}.`); add(`${nameOf(h.t, h.n)} came in on ${day(own.at)}. ${ev.ns.length > 1 ? 'The others went back to sleep.' : ''}`); }
     else { if (pickClaim(st, ev.reveal, ev) !== ev.n) throw new Error('The secret gives another number.'); add(`Both together point to number ${num(ev.n)} among the sleeping ${cap(TIERS[ev.t])} heroes of this name.`); add('This one replaced a number from the first age. That older draw happened in one browser, and nobody can prove it.'); }
     add('Your browser has just repeated the draw and got the same answer.', 'ok');
   } catch (e) { add(e.message, 'bad'); } finally { b.disabled = false; }
@@ -55,7 +55,7 @@ async function show(t, n) {
   chosen = P.find(p => p.t === t && p.n === n); draw(); box.style.setProperty('--c', COLOR[t]); const line = s => box.append(el('p', s)); { const h = el('b', nameOf(t, n)); box.append(h); } line(`${cap(TIERS[t])} ${num(n)} of ${num(SUPPLY[t])}`);
   try {
     const h = await get(`/hero/${t}/${n}`); if (me !== asked) return;
-    line(h.state === 'asleep' ? 'Still asleep. Nobody has woken this one.' : h.state === 'held' ? `Held by guild ${h.guild} since ${day(h.since)}, line ${num(h.event)}${h.how === 'claim' ? ', as a hero from the first age' : ''}.` : `Ash since ${day(h.ashAt)}.${h.heir ? ` Burned for ${who(...h.heir)}.` : ''}`);
+    line(h.state === 'asleep' ? 'Still asleep. Nobody has woken this one.' : h.onSale ? `On the Market's shelf since ${day(h.since)}, line ${num(h.event)}.` : h.state === 'held' ? `Held by guild ${h.guild} since ${day(h.since)}, line ${num(h.event)}${h.how === 'claim' ? ', as a hero from the first age' : h.how === 'pass' ? ', bought in the Market' : ''}.` : `Ash since ${day(h.ashAt)}.${h.heir ? ` Burned for ${who(...h.heir)}.` : ''}`);
     if (h.burnedFor) line(`${h.burnedFor === 1 ? 'One numbered hero' : `${num(h.burnedFor)} numbered heroes`} burned for this one.`);
     line(`One of ${num(h.kin.of)} ${cap(TIERS[t])} heroes of this name: ${num(h.kin.asleep)} asleep, ${num(h.kin.held)} held, ${num(h.kin.ash)} ash.`);
     if (h.state !== 'asleep') { const b = el('button', 'See how this number was drawn'); b.type = 'button'; const out = el('ol', undefined, 'steps'); b.addEventListener('click', () => void retrace(h, b, out)); box.append(b, out); if (go) { go = false; b.click(); } }
@@ -64,9 +64,9 @@ async function show(t, n) {
 }
 
 // ---------- the counts and the last lines ----------
-const said = e => { const g = e.g ? `Guild ${e.g.slice(0, 4)}` : ''; switch (e.op) {
+const said = e => { const g = e.g === MARKET ? 'The Market' : e.g ? `Guild ${e.g.slice(0, 4)}` : ''; switch (e.op) {
   case 'open': return 'The record opens. Ten thousand sleep.'; case 'call': return `${g} calls. ${e.ns.length} ${cap(TIERS[e.t])} ${e.ns.length > 1 ? 'heroes answer' : 'hero answers'}: ${e.ns.map(num).join(', ')}.`; case 'keep': return `${g} takes in ${who(e.t, e.n)}.`;
-  case 'claim': return `${g} brings ${who(e.t, e.n)} from the first age.`; case 'burn': return `${who(e.t, e.n)}, burns${e.heir ? ` for ${who(...e.heir)}` : ''}.`; case 'link': return `${g} shows a wallet.`; case 'unlink': return `${g} hides its wallet.`; default: return ''; } };
+  case 'claim': return `${g} brings ${who(e.t, e.n)} from the first age.`; case 'burn': return `${who(e.t, e.n)}, burns${e.heir ? ` for ${who(...e.heir)}` : ''}.`; case 'pass': return e.to === MARKET ? `${g} sells ${who(e.t, e.n)} to the Market.` : `Guild ${e.to.slice(0, 4)} buys ${who(e.t, e.n)} in the Market.`; case 'rest': return `${who(e.t, e.n)}, left the Market's shelf and sleeps again.`; case 'link': return `${g} shows a wallet.`; case 'unlink': return `${g} hides its wallet.`; default: return ''; } };
 async function load() {
   try {
     const w = await get(''), p = await get('/places', 'text'); states = p.split('\n'); draw();

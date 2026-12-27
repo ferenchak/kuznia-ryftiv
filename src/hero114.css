@@ -1,0 +1,16 @@
+/* v114 heroes in the Market: large portraits, the price, and a gold line that shows how much of it you have. */
+.m94-kinds { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.m94-g.m114-g { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.m114 .m94-art { aspect-ratio: 1 / 1.08; } .m114 .m94-n { min-height: 0; font-size: 17px; }
+.m114-bar { display: block; height: 6px; margin: 7px 14px 4px; border-radius: 3px; background: #0d121c; overflow: hidden; } .m114-bar i { display: block; height: 100%; min-width: 3px; background: #e2b04f; }
+.m114-bar.big { grid-column: 1 / -1; height: 10px; margin: 0; border-radius: 5px; }
+.m114-way { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 4px 0 0; font: 600 16px/1.2 var(--ui); color: #c9cfdb; font-variant-numeric: tabular-nums; } .m114-way b { color: #ffd98f; text-align: left; }
+.m114-no { display: inline-grid; align-items: center; min-height: 44px; color: #d3d7e0; font: 600 15px/1.2 var(--ui); }
+.m114-get { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 18px; margin: 4px 0; font: 700 24px/1.1 var(--ui); } .m114-get > span:not(.sr) { display: inline-flex; align-items: center; gap: 6px; font-size: 24px; } .m114-get b { font-size: 24px; }
+.m114-two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .m114-two button { min-height: 48px; border: 0; border-radius: 12px; background: #1c2334e6; box-shadow: inset 0 0 0 1px #3a4252; color: #c9cfdb; font: 600 16px/1.2 var(--ui); cursor: pointer; }
+.m114-two [aria-pressed="true"] { background: #3a4252; box-shadow: inset 0 -3px 0 #c99a4b; color: #fff; }
+.m114-hold { position: relative; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .m114-hold > :not(.m94-fill) { position: relative; } .m114-hold.on .m94-fill { transform: none; transition: transform .9s linear; }
+@media (max-width: 420px) { .m94-kinds { gap: 4px; } .m94-kinds i { width: 36px; height: 36px; } .m94-kinds .face47 { width: 34px; height: 34px; } }
+@media (min-width: 640px) { .m94-g.m114-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } .m114-two { max-width: 420px; } }
+@media (min-width: 1000px) { .m94-g.m114-g { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 374px) { main .m94-kinds { overflow-x: auto; scrollbar-width: none; } main .m94-kinds > button { flex: 0 0 60px; } }

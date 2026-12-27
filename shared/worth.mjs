@@ -59,7 +59,7 @@ export const emberGold = n => Math.round(50 * 1.1 ** n) * 100;
 /** Gold and dust a save holds or has turned into levels, steps, soldiers, buildings, talents and embers. v100: and what is rare: keys (counted in shards, with
  *  every Hero chest held or opened), Minisol (with what went into tempered gear and fifth flames) and the Laurels at hand. */
 export function worthOf(save, strict = false) { // strict: a level from before v59 costs nothing (`lvl0`), and on a server that starts from nothing only a hired hand has one
-  const s = obj(save); let gold = Math.max(0, Number(s.gold) || 0), dust = Math.max(0, Number(s.dust) || 0); const add = (n, g, d) => { gold += sum(n, g); dust += sum(n, d); };
+  const s = obj(save); let gold = Math.max(0, Number(s.gold) || 0) + (obj(obj(s.rec).deal).op === 'buy' ? int(s.rec.deal.gold, 5e6) : 0) /* v114: on its way to the Market and may come back */, dust = Math.max(0, Number(s.dust) || 0); const add = (n, g, d) => { gold += sum(n, g); dust += sum(n, d); };
   for (const h of list(s.heroes, MAX.heroes)) {
     const l = int(h.lvl, 200), l0 = strict && (!h.hire || h.born) ? 0 : int(h.lvl0, 200); add(l, n => (n > Math.max(1, l0) ? 20 * n : 0), n => (n > Math.max(1, l0) ? levelDust(n) : 0));
     for (const k of STATS) add(int(h.up?.[k], 50), n => 30 * n * n, n => 5 * n); add(int(h.guard, 60), n => 40 * Math.min(n, 15) ** 2, n => 20 * n + 8 * n * n);

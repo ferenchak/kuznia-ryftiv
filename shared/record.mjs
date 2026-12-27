@@ -3,6 +3,8 @@
 import { hidOf, placesText, SUPPLY } from './places.mjs';
 
 export const RULES = { pick: 3, holdHours: 48, claimDays: 30, claimCap: [300, 125, 60, 13, 3], claimGuild: 5, claimHigh: 1 };
+/** v114: the Market is one more holder. What stands on its shelf is held by it, so a number for sale is still in one place only. */
+export const MARKET = '0'.repeat(16);
 export const TIERS = ['common', 'uncommon', 'rare', 'mythic', 'legendary'];
 const DAY = 864e5, HEX64 = /^[0-9a-f]{64}$/, GUILD = /^[0-9a-f]{16}$/, NONCE = /^[0-9a-f]{32}$/;
 
@@ -116,6 +118,10 @@ export function apply(st, ev, hash, dry = false, known = false) {
       if (ev.heir) need(Array.isArray(ev.heir) && place(ev.heir[0], ev.heir[1]) && key(ev.heir[0], ev.heir[1]) !== key(ev.t, ev.n) && st.owner.get(key(ev.heir[0], ev.heir[1])) === ev.g && st.st[ev.heir[0]][ev.heir[1] - 1] === 2, 'the guild does not hold the heir');
       book = () => { st.st[ev.t][ev.n - 1] = 3; st.held[ev.t]--; st.ash[ev.t]++; mark(ev.t, ev.n); if (ev.heir) { const h = key(...ev.heir), k = key(ev.t, ev.n); st.heir.set(k, h); st.fed.set(h, (st.fed.get(h) ?? 0) + 1 + (st.fed.get(k) ?? 0)); mark(...ev.heir); } }; break;
     }
+    case 'pass': need(place(ev.t, ev.n) && st.st[ev.t][ev.n - 1] === 2 && st.owner.get(key(ev.t, ev.n)) === ev.g, 'the guild does not hold this number'); need(GUILD.test(ev.to ?? '') && ev.to !== ev.g && (ev.g === MARKET || ev.to === MARKET), 'a hero changes hands through the Market only');
+      book = () => { const k = key(ev.t, ev.n); st.owner.set(k, ev.to); st.how.set(k, 'pass'); st.since.set(k, ev.i); mark(ev.t, ev.n); }; break;
+    case 'rest': need(place(ev.t, ev.n) && st.st[ev.t][ev.n - 1] === 2 && st.owner.get(key(ev.t, ev.n)) === MARKET, 'the Market does not hold this number');
+      book = () => { const k = key(ev.t, ev.n); st.st[ev.t][ev.n - 1] = 0; st.held[ev.t]--; st.asleep[ev.t]++; for (const m of [st.owner, st.how, st.since, st.fed]) m.delete(k); mark(ev.t, ev.n); }; break;
     case 'link': need(typeof ev.wallet === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(ev.wallet) && typeof ev.sig === 'string', 'bad wallet'); book = () => { st.wallets.set(ev.g, ev.wallet); st.walletAt.set(ev.g, ev.i); }; break;
     case 'unlink': need(st.wallets.has(ev.g), 'no wallet was shown'); book = () => { st.wallets.delete(ev.g); st.walletAt.set(ev.g, ev.i); }; break;
     default: need(false, 'unknown kind of event');
@@ -135,6 +141,6 @@ export function replay(lines, st = freshState(), upTo = Infinity) {
 /** Who holds what right now, as plain rows. */
 export function rowsOf(st) {
   const rows = [];
-  for (let t = 4; t >= 0; t--) for (let n = 1; n <= SUPPLY[t]; n++) if (st.st[t][n - 1] === 2) { const k = key(t, n), g = st.owner.get(k); rows.push({ rarity: TIERS[t], number: n, character: hidOf(t, n), guild: g, wallet: st.wallets.get(g) ?? '', came_by: st.how.get(k) === 'claim' ? 'first age' : 'chest', since_event: st.since.get(k), burned_for_it: st.fed.get(k) ?? 0 }); }
+  for (let t = 4; t >= 0; t--) for (let n = 1; n <= SUPPLY[t]; n++) if (st.st[t][n - 1] === 2 && st.owner.get(key(t, n)) !== MARKET) { const k = key(t, n), g = st.owner.get(k); rows.push({ rarity: TIERS[t], number: n, character: hidOf(t, n), guild: g, wallet: st.wallets.get(g) ?? '', came_by: st.how.get(k) === 'claim' ? 'first age' : st.how.get(k) === 'pass' ? 'market' : 'chest', since_event: st.since.get(k), burned_for_it: st.fed.get(k) ?? 0 }); }
   return rows;
 }

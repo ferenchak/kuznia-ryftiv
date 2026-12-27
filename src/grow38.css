@@ -7,13 +7,12 @@
 .g38-bar { display: block; height: 7px; border-radius: 4px; background: #090c13; box-shadow: inset 0 0 0 1px #3a4252; overflow: hidden; }
 .g38-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #1aa9b5, #3fe6ff); }
 .ready .g38-bar i, .g38-needs .ok .g38-bar i { background: linear-gradient(90deg, #c98a2b, #ffc247); }
-.g38-goal { display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: #263047; box-shadow: inset 0 0 0 1px #c9a15a88; }
-.g38-goal h3 { margin: 0; font: 700 26px/1.1 var(--display); color: #ffc247; }
+
 .g38-opens { display: grid; gap: 8px; }
 .g38-opens li { display: grid; grid-template-columns: 48px 1fr; gap: 10px; align-items: center; }
-.g38-opens img, .g38-row > img { width: 48px; height: 48px; object-fit: contain; }
-.g38-opens b, .g38-row b { display: block; font: 700 16px/1.25 var(--ui); color: #fff4de; }
-.g38-opens small, .g38-row small, .g38-stone small, .g38-steps small { display: block; font: 500 14px/1.35 var(--ui); color: var(--text2); }
+.g38-opens img { width: 48px; height: 48px; object-fit: contain; }
+.g38-opens b { display: block; font: 700 16px/1.25 var(--ui); color: #fff4de; }
+.g38-opens small, .g38-steps small { display: block; font: 500 14px/1.35 var(--ui); color: var(--text2); }
 .g38-needs { display: grid; gap: 10px; }
 .g38-needs li { display: grid; grid-template-columns: 24px 1fr auto; gap: 4px 8px; align-items: center; font: 600 16px var(--ui); color: #fff4de; }
 .g38-needs .g38-bar { grid-column: 1 / -1; }
@@ -21,13 +20,7 @@
 .g38-n b { color: #ffb35a; } .ok .g38-n b { color: #ffc247; }
 .g38-ic { display: grid; place-items: center; width: 24px; } .g38 .g38-ic img, .g38 .g38-ic > * { width: 24px; height: 24px; min-width: 0; margin: 0; object-fit: contain; }
 .g38 .btn { margin: 0; }
-.g38-rows { display: grid; gap: 2px; }
-.g38-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #2c3444; }
-.g38-row:first-child { border-top: 0; }
-.g38-at { display: block; margin: 4px 0 5px; font: 600 14px/1.3 var(--ui); color: #7fe3f0; }
-.g38-wells { display: grid; gap: 12px; }
-.g38 .g38-why { color: #ffb35a; }
-.g38-stone { display: grid; gap: 6px; } .g38-stone b { font: 700 16px var(--ui); color: #fff4de; }
+
 .g38 .g38-cap { font-size: 14px; color: var(--text2); }
 .g38-ds, .t3 .plaque i.g38-ds, .g38 .g38-ic i.g38-ds { display: inline-block; width: 14px; height: 16px; min-width: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(135deg, #d9ccff 0 34%, #9a7be0 34% 66%, #5b3fa8 66%); clip-path: polygon(48% 0, 92% 30%, 78% 100%, 20% 92%, 4% 38%); }
 .g38-rock { width: 100%; max-height: 180px; object-fit: contain; filter: drop-shadow(0 10px 14px #000a); }

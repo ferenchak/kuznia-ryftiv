@@ -43,7 +43,8 @@ export function stateLine(a) {
   const r = a.rec, by = r?.heir, to = by && Number.isInteger(by[0]) && Number.isInteger(by[1]) ? `${TIER[by[0]]} ${num(by[1])}` : '';
   if (!r) return 'The devnet record can’t be reached right now, so this page can’t say whether this number is asleep, held or ash.';
   if (r.state === 'ash') return `Burned${r.ashAt ? ` on ${day(r.ashAt)}` : ''}${to ? `, and ${to} carries the fire` : ''}. This number will not come back.`;
-  if (r.state === 'held') return `${r.how === 'claim' ? 'A guild claimed this place' : 'Answered a guild’s chest'}${r.since ? ` on ${day(r.since)}` : ''}, and is held by that guild today.${r.burnedFor ? ` ${r.burnedFor === 1 ? 'One numbered hero has' : `${num(r.burnedFor)} numbered heroes have`} burned for this one.` : ''}`;
+  if (r.state === 'held' && r.onSale) return `On the Market’s shelf${r.since ? ` since ${day(r.since)}` : ''}. Whoever buys it first has it.`;
+  if (r.state === 'held') return `${r.how === 'claim' ? 'A guild claimed this place' : r.how === 'pass' ? 'Bought in the Market' : 'Answered a guild’s chest'}${r.since ? ` on ${day(r.since)}` : ''}, and is held by that guild today.${r.burnedFor ? ` ${r.burnedFor === 1 ? 'One numbered hero has' : `${num(r.burnedFor)} numbered heroes have`} burned for this one.` : ''}`;
   return 'Still asleep. No guild holds this number yet.';
 }
 /** How many of the same person there are at this rarity, when the record knows. */

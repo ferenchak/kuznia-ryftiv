@@ -7,17 +7,22 @@ import { shortName, type Tier } from './data';
 import { heroOf, payWith } from './calling';
 import { spendKey } from './keys62';
 import { G } from './ctx';
+import { BUY, SELL } from '../shared/price114.mjs';
 
+/** `pass`: bought in the Market (v114) */
+export type How = 'draw' | 'claim' | 'pass';
 export interface World { /** by rarity */ asleep: number[]; held: number[]; ash: number[]; drawn: number; at: number }
-export interface Place { t: Tier; n: number; i: number; how: 'draw' | 'claim' }
+export interface Place { t: Tier; n: number; i: number; how: How }
 export interface Call { id: string; t: Tier; ns: number[] }
 /** `code` says why, `text` never blames the player; `error` is the sentence to show. */
 export interface Refused { error: string; code?: string }
-export interface Full extends World { id: string; opened: string; guilds: number; firstAge: { open: boolean; until: string; taken: number[]; of: number[] } }
+export interface Full extends World { /** v114: heroes on the Market's shelf */ shelf?: { t: Tier; n: number; i: number }[]; id: string; opened: string; guilds: number; firstAge: { open: boolean; until: string; taken: number[]; of: number[] } }
 
 // ---------- what is kept in the save ----------
-type Spot = [number, 'draw' | 'claim'];
-export interface Rec { id?: string; /** numbers the record says this base holds */ places: Record<string, Spot>; /** the question on its way: asked again word for word after a lost answer */ nonce?: string; claims?: Record<string, string>; queue: { gone: [number, number][]; heir?: [number, number]; /** Minisol paid for each, given back when the record refuses it */ fee?: number[] }[]; head?: { i: number; hash: string }; /** the record no longer holds a line seen before */ broken?: boolean; wallet?: string | null; walletAt?: number; claimed?: { n: number; high: number } }
+type Spot = [number, How];
+/** v114: a hero being bought or sold. It is settled when the record has answered, also after a lost answer. */
+export interface Deal { op: 'buy' | 'sell'; t: Tier; n: number; gold: number; /** half of what a sold hero's levels cost */ dust?: number }
+export interface Rec { id?: string; /** v114: gold for a bought hero that an old save no longer had; new gold pays it first */ owe?: number; /** numbers the record says this base holds */ places: Record<string, Spot>; /** the question on its way: asked again word for word after a lost answer */ nonce?: string; claims?: Record<string, string>; queue: { gone: [number, number][]; heir?: [number, number]; /** Minisol paid for each, given back when the record refuses it */ fee?: number[] }[]; head?: { i: number; hash: string }; /** the record no longer holds a line seen before */ broken?: boolean; wallet?: string | null; walletAt?: number; claimed?: { n: number; high: number }; deal?: Deal }
 const obj = (x: unknown): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x);
 const pair = (x: unknown): x is [number, number] => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && !!hidOf(x[0], x[1]);
 const seat = (x: { t: number; n: number }) => `${x.t}-${x.n}`;
@@ -25,11 +30,11 @@ const seat = (x: { t: number; n: number }) => `${x.t}-${x.n}`;
 function rec(): Rec {
   if (checked && S.rec) return S.rec; checked = true;
   const r: Record<string, any> = obj(S.rec) ? S.rec : {}, places: Record<string, Spot> = {};
-  if (obj(r.places)) for (const [k, v] of Object.entries(r.places)) if (pair(k.split('-').map(Number)) && Array.isArray(v) && Number.isInteger(v[0])) places[k] = [v[0], v[1] === 'claim' ? 'claim' : 'draw'];
+  if (obj(r.places)) for (const [k, v] of Object.entries(r.places)) if (pair(k.split('-').map(Number)) && Array.isArray(v) && Number.isInteger(v[0])) places[k] = [v[0], v[1] === 'claim' || v[1] === 'pass' ? v[1] : 'draw'];
   const hex = (x: unknown) => typeof x === 'string' && /^[0-9a-f]{32}$/.test(x);
   return S.rec = { id: typeof r.id === 'string' ? r.id.replace(/[^\w-]/g, '') : undefined, places, nonce: hex(r.nonce) ? r.nonce : undefined, claims: obj(r.claims) ? Object.fromEntries(Object.entries(r.claims).filter(([, v]) => hex(v))) as Record<string, string> : {},
     queue: Array.isArray(r.queue) ? r.queue.filter(q => obj(q) && Array.isArray(q.gone) && q.gone.length && q.gone.every(pair)).map(q => ({ gone: q.gone, heir: pair(q.heir) ? q.heir : undefined, fee: Array.isArray(q.fee) && q.fee.length === q.gone.length && q.fee.every((x: unknown) => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 100) ? q.fee : undefined })) : [],
-    head: obj(r.head) && Number.isInteger(r.head.i) && typeof r.head.hash === 'string' ? { i: r.head.i, hash: r.head.hash } : undefined, broken: r.broken === true, wallet: typeof r.wallet === 'string' ? r.wallet : null, walletAt: Number.isInteger(r.walletAt) ? r.walletAt : 0, claimed: obj(r.claimed) && Number.isInteger(r.claimed.n) && Number.isInteger(r.claimed.high) ? { n: r.claimed.n, high: r.claimed.high } : undefined };
+    head: obj(r.head) && Number.isInteger(r.head.i) && typeof r.head.hash === 'string' ? { i: r.head.i, hash: r.head.hash } : undefined, broken: r.broken === true, wallet: typeof r.wallet === 'string' ? r.wallet : null, walletAt: Number.isInteger(r.walletAt) ? r.walletAt : 0, deal: obj(r.deal) && ['buy', 'sell'].includes(r.deal.op) && pair([r.deal.t, r.deal.n]) && Number.isInteger(r.deal.gold) && r.deal.gold >= 0 && r.deal.gold <= 6e6 ? { op: r.deal.op, t: r.deal.t, n: r.deal.n, gold: r.deal.gold, dust: Number.isInteger(r.deal.dust) ? Math.min(1e6, Math.max(0, r.deal.dust)) : 0 } : undefined, claimed: obj(r.claimed) && Number.isInteger(r.claimed.n) && Number.isInteger(r.claimed.high) ? { n: r.claimed.n, high: r.claimed.high } : undefined, ...(Number.isInteger(r.owe) && r.owe > 0 ? { owe: Math.min(5e7, r.owe) } : {}) };
 }
 let checked = false;
 /** Counts what this page itself brought in, so that a slow answer from the start never undoes it. */
@@ -145,12 +150,43 @@ export const unpaid = (q: Rec['queue'][number], not: unknown) => { const no = ne
 let flushing = false;
 async function flush() {
   const r = rec(); if (flushing) return; flushing = true;
+  if (r.deal) { const d = r.deal, own = !settling, a = await settle(), who = shortName(heroOf(d.t, d.n).name); if (own && !r.deal) { G.render(); if (a) G.toast(a.error, 'warn'); else G.toast(d.op === 'buy' ? `${who} joins your squad.` : `${who} sold: +${d.gold.toLocaleString('en')} gold`, 'epic'); } }
   try { let any = false; while (r.queue.length) { const q = r.queue[0], a = await ask<{ not?: [number, number][] }>('burn', { gone: q.gone, heir: q.heir }); if (refused(a) && !['bad', 'big'].includes(a.code ?? '')) return; if (r.queue[0] !== q) continue; const back = unpaid(q, refused(a) ? q.gone : a.not); if (back) S.glass = (S.glass ?? 0) + back; r.queue.shift(); any = true; save(); } if (any) await look(); } finally { flushing = false; }
+}
+
+// ---------- the Market's shelf (v114) ----------
+/** Heroes for sale right now, the same for every player; null while the record is not reached. */
+export const onShelf = () => full?.shelf ?? null;
+export const dealing = () => rec().deal;
+/** A hero whose sale waits for an answer: it can not be sent out, burned or led into a run. */
+export const leaving = (h?: Pick<Hero, 'born'>) => { const d = rec().deal; return d?.op === 'sell' && !!h?.born && seat(h.born) === seat(d); };
+/** What a sold hero brings on the day it goes, set by heromarket114.ts: its level may have grown since the question was sent. */
+export const pays: { of?: (h: Hero) => { gold: number; dust: number } } = {};
+/** New gold pays an old debt first. */
+export function repay() { const r = rec(), n = Math.min(r.owe ?? 0, Math.floor(S.gold)); if (!(n > 0)) return; S.gold -= n; r.owe! -= n; if (!r.owe) delete r.owe; save(); }
+let settling: Promise<Refused | null> | null = null;
+/** Asks the record about the hero being bought or sold. Without an answer the deal waits and is asked again: the record moves a number once, however often it is asked. */
+const settle = () => settling ??= (async (): Promise<Refused | null> => {
+  const d = rec().deal; if (!d) return null;
+  try {
+    const a = await ask<Place>(d.op, { t: d.t, n: d.n }), k = seat(d), r = rec(); if (r.deal !== d) return null;
+    if (refused(a)) { if (['offline', 'tab', 'slow', 'closed', 'server'].includes(a.code ?? '')) return a; delete r.deal; if (d.op === 'buy') S.gold += d.gold; save(); void look(); return a; }
+    moves++; delete r.deal; if (full?.shelf) full.shelf = full.shelf.filter(x => seat(x) !== k); const here = S.heroes.find(h => h.born && seat(h.born) === k);
+    if (d.op === 'buy') { r.places[k] = [a.i, 'pass']; if (!here) S.heroes.push(heroOf(d.t, d.n)); }
+    else { delete r.places[k]; if (here) { const b = pays.of?.(here) ?? { gold: d.gold, dust: d.dust ?? 0 }; S.heroes = S.heroes.filter(h => h !== here); S.gold += b.gold; S.dust = (S.dust ?? 0) + b.dust; } }
+    save(); void look(); return null;
+  } finally { settling = null; }
+})();
+/** Starts a deal. The gold of a purchase leaves at once and comes back when the record says no. */
+export async function deal(d: Deal): Promise<Refused | null> {
+  if (rec().deal) { const w = await settle(); if (rec().deal) return w ?? { error: GONE, code: 'offline' }; }
+  if (d.op === 'buy') { repay(); if (S.gold < d.gold) return { error: 'Not enough gold.' }; S.gold -= d.gold; }
+  rec().deal = d; save(); return settle();
 }
 
 // ---------- heroes from the first age ----------
 /** Another record stands here than the one this save knows: its numbers mean nothing in the new one. */
-function otherRecord() { const r = rec(); for (const h of S.heroes) putBack(h); Object.assign(r, { places: {}, nonce: undefined, claims: {}, queue: [], head: undefined, broken: false, wallet: null, walletAt: 0, claimed: undefined }); delete S.flags.firstAge;
+function otherRecord() { const r = rec(); if (r.deal?.op === 'buy') S.gold += r.deal.gold; delete r.deal; delete r.owe; for (const h of S.heroes) putBack(h); Object.assign(r, { places: {}, nonce: undefined, claims: {}, queue: [], head: undefined, broken: false, wallet: null, walletAt: 0, claimed: undefined }); delete S.flags.firstAge;
   if (S.call) S.call = {}; /* the key was paid, so the next call is free */ }
 /** The number was counted in one browser only, or in a record that is gone: it stays as a keepsake. The hero loses nothing else. */
 function putBack(h: Hero) { if (!h.born) return; h.old = { t: h.born.t, n: h.born.n }; delete h.born; delete h.serial; }
@@ -179,14 +215,17 @@ export async function showWallet(on: boolean): Promise<Refused | null> {
 }
 
 // ---------- at the start ----------
-interface Mine { holds: { t: Tier; n: number; i: number; how: 'draw' | 'claim'; /** of a claim */ nonce?: string }[]; ash: { t: number; n: number }[]; wallet: string | null; walletAt: number; claims: { n: number; high: number } }
+interface Mine { holds: { t: Tier; n: number; i: number; how: How; /** of a claim */ nonce?: string }[]; ash: { t: number; n: number }[]; /** v114: went to the Market */ sold?: { t: number; n: number }[]; wallet: string | null; walletAt: number; claims: { n: number; high: number } }
 /** Makes the save and the record agree. Only at the start, before any chest is opened. */
 async function agree() {
   if (!S.seal) return; const at = moves, m = await mine().catch(() => null), g = m && await read<Mine>(`/guild/${m.code}`).catch(() => null); if (!g || at !== moves) return;
-  const r = rec(), left = new Set(r.queue.flatMap(q => q.gone.map(([t, n]) => `${t}-${n}`))), back: string[] = [];
+  const r = rec(), left = new Set([...r.queue.flatMap(q => q.gone.map(([t, n]) => `${t}-${n}`)), ...(r.deal ? [seat(r.deal)] : [])]), back: string[] = [];
   r.places = Object.fromEntries(g.holds.filter(p => !left.has(seat(p))).map(p => [seat(p), [p.i, p.how] as Spot])); r.wallet = g.wallet; r.walletAt = g.walletAt; r.claimed = g.claims;
   // An old save can not bring a number back: a burned one is gone (and is no first-age hero either), one never held here becomes a keepsake.
-  const ash = new Set(g.ash.map(seat)); for (const h of S.heroes) if (h.born && !r.places[seat(h.born)]) { const burned = ash.has(seat(h.born)); putBack(h); if (burned) delete h.old; }
+  const ash = new Set([...g.ash, ...(g.sold ?? [])].map(seat)), sold = new Set((g.sold ?? []).map(seat));
+  // v114: a save from before a sale still holds the hero: it goes again, and its gold comes again with it.
+  for (const h of [...S.heroes]) if (h.born && sold.has(seat(h.born)) && !r.places[seat(h.born)] && !(r.deal && seat(r.deal) === seat(h.born)) && S.heroes.length > 1) { const b = pays.of?.(h) ?? { gold: SELL[h.born.t], dust: 0 }; S.heroes = S.heroes.filter(x => x !== h); S.gold += b.gold; S.dust = (S.dust ?? 0) + b.dust; }
+  for (const h of S.heroes) if (h.born && !r.places[seat(h.born)] && !(r.deal && seat(r.deal) === seat(h.born))) { const burned = ash.has(seat(h.born)); putBack(h); if (burned) delete h.old; }
   const here = new Set(S.heroes.flatMap(h => (h.born ? [seat(h.born)] : [])));
   for (const p of g.holds) {
     if (here.has(seat(p)) || left.has(seat(p))) continue;
@@ -197,8 +236,10 @@ async function agree() {
     if (c && c.t === p.t && c.ns.includes(p.n)) delete S.call; // the choice had reached the record, only its answer was lost
     // v63: a copy of the save from before the chest still holds the key that called this hero, so the key goes too.
     else if (p.how === 'draw') { const by = payWith(); if (by === 'gift') S.hchest!--; else if (by === 'bridge') S.keys--; else if (by) spendKey(); }
+    else if (p.how === 'pass') r.owe = (r.owe ?? 0) + BUY[p.t]; // v114: a save from before the purchase still holds its gold; what it has not is owed
   }
-  save(); if (back.length) { G.render(); G.toast(`The record says ${back.length > 1 ? `${back.length} more heroes are` : `${back[0]} is`} yours. ${back.length > 1 ? 'They are' : 'The hero is'} back at the base.`, 'epic'); } else if (S.heroes.some(h => h.born)) tell();
+  const due = r.owe ?? 0; repay(); save(); if (due) setTimeout(() => G.toast(r.owe ? `${r.owe.toLocaleString('en')} gold is still owed for a bought hero. New gold pays it first.` : `A bought hero is paid: ${due.toLocaleString('en')} gold.`, 'warn'), 1200);
+  if (back.length) { G.render(); G.toast(`The record says ${back.length > 1 ? `${back.length} more heroes are` : `${back[0]} is`} yours. ${back.length > 1 ? 'They are' : 'The hero is'} back at the base.`, 'epic'); } else if (S.heroes.some(h => h.born)) tell();
 }
 /** Once, from main.ts, before the first render. */
 export function openRecord() {
@@ -206,5 +247,6 @@ export function openRecord() {
   if (!rec().id) S.pool = [...SUPPLY]; // the count of one browser, never the world's
   void look().then(async ok => { if (ok) { await agree(); void flush(); } });
   addEventListener('online', () => void look().then(ok => { if (ok) void flush(); }));
+  setInterval(repay, 4000);
   setInterval(() => { if (!document.hidden) void look().then(ok => { if (ok) void flush(); }); }, 3e5);
 }

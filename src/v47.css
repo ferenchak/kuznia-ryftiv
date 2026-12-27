@@ -110,12 +110,8 @@ html body .co-ov.at.in:not(.has35) .co-stage { visibility: visible; }
 /* ---- v47 improvements: small parts, each in the material of the screen it lives in ---- */
 .hr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
 .hr-two .btn { width: 100%; margin: 0; }
-button.tk-go { appearance: none; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.tk-go { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0; }
-.tk-go .ec-what { flex: 1; min-width: 0; }
-.tk-go > svg { flex: none; color: #b9a98a; }
-.tk-list button.tk-go:hover b { color: #ffd98a; }
-.tk-go:focus-visible, .hr-snd:focus-visible, summary.ar-t:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 8px; }
+
+.hr-snd:focus-visible, summary.ar-t:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; border-radius: 8px; }
 .qp47 .haul-grid { justify-content: center; margin: 4px 0; }
 .qp47 .btn.big { width: 100%; }
 /* the arsenal: one row on a phone until it is tapped */
