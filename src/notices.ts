@@ -27,7 +27,7 @@ export function toast(msg: string, kind: Kind = 'ok', extra: Extra = {}) {
 }
 
 /** Notices wait until the run screen is gone; news and notices with a button also wait for an open sheet. v84, v85: news is read in the Town only, so it never lies over the page of something else; the answer to a tap shows where the tap was. */
-const blocked = (q: Note) => !!document.querySelector(q.kind === 'epic' || q.act || q.home ? `${RUN}, .modal, .story-play` : `${RUN}, .modal .du`) || (!!q.news && !document.querySelector('main.v-home'));
+const blocked = (q: Note) => !!document.querySelector(q.kind === 'epic' || q.act || q.home ? `${RUN}, .modal, .story-play, body > .title` : `${RUN}, .modal .du`) || (!!q.news && !document.querySelector('main.v-home'));
 
 /** What its button is for was done another way (the haul was taken at the Raid Gate): the notice has nothing left to say. */
 const stale = (q: Note) => !!q.act?.still && !q.act.still();

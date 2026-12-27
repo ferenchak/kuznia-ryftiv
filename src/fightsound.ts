@@ -12,6 +12,12 @@ const FOE: Record<string, [Body, number]> = {
 const DIES: Record<Body, Cue> = { flesh: 'dieBeast', stone: 'dieStone', shell: 'dieBug', ghost: 'dieGhost', slime: 'dieSlime', shard: 'dieShard' };
 const HITS: Record<Body, Cue> = { flesh: 'hitFlesh', slime: 'hitFlesh', ghost: 'hitFlesh', shell: 'hitShell', stone: 'hitStone', shard: 'hitStone' };
 const SHOT: Record<string, Cue> = { smith: 'hammer', warden: 'blade', scout: 'pistol', hunter: 'bow', medic: 'flask', oracle: 'orb', hacker: 'rune' };
+/** v104: how heavy each class walks. */
+const WEIGHT: Record<string, number> = { smith: 0.84, warden: 0.8, scout: 1.16, hunter: 1.06, medic: 1.08, oracle: 1.02, hacker: 1.04 };
+/** What a blow finds on a fighter of the ring: plate, or cloth and leather. */
+export const armourOf = (cls: string): Cue => cls === 'smith' || cls === 'warden' ? 'hitShell' : cls === 'boss' ? 'hitStone' : 'hitFlesh';
+/** A superpower's voice: by its thing and its colour. */
+export const powerCue = (l: Look): Cue => { const r = l.hue >> 16, g = (l.hue >> 8) & 255, b = l.hue & 255; return l.prop === 'leaf' || l.prop === 'bee' ? 'powLight' : l.prop === 'frost' ? 'powIce' : ['hammer', 'plate', 'blade', 'harpoon', 'mill', 'bell', 'stake'].includes(l.prop) ? 'powSteel' : r > 190 && b < 130 ? 'powFire' : b > 200 && r > 130 && g < 150 ? 'powVoid' : 'powStorm'; };
 export const swingOf = (cls: string): Cue => SHOT[cls] ?? 'orb';
 interface Foe { k: string; x: number; d: { boss?: boolean; mini?: boolean; elite?: boolean } }
 
@@ -33,12 +39,8 @@ export function fightSound(o: { /** where on the screen it is, -1..1 */ pan(x: n
     roar(e: Foe) { sfx('roar', { rate: e.d.boss ? 0.92 : 1.1 }); },
     rise(x: number) { sfx('rise', { pan: o.pan(x) }); },
     wound(share: number) { sfx('wound', { k: 0.8 + Math.min(0.5, share * 2) }); },
-    ward() { sfx('ward'); }, step() { if (steps++ % 2 === 0) sfx('step'); },
-    /** a superpower: by its thing and its colour */
-    power(l: Look, k = 1) {
-      const r = l.hue >> 16, g = (l.hue >> 8) & 255, b = l.hue & 255, c: Cue = l.prop === 'leaf' || l.prop === 'bee' ? 'powLight' : l.prop === 'frost' ? 'powIce' : ['hammer', 'plate', 'blade', 'harpoon', 'mill', 'bell', 'stake'].includes(l.prop) ? 'powSteel' : r > 190 && b < 130 ? 'powFire' : b > 200 && r > 130 && g < 150 ? 'powVoid' : 'powStorm';
-      sfx(c, { k });
-    },
+    ward() { sfx('ward'); }, /** left foot, right foot */ step(cls = '') { if (steps++ % 2 === 0) sfx('step', { rate: WEIGHT[cls] ?? 1, pan: steps % 4 === 1 ? -0.12 : 0.12 }); },
+    power(l: Look, k = 1) { sfx(powerCue(l), { k }); },
     music(guardian: boolean) { play(guardian ? 'guardian' : calm); }, muffled,
     fallen() { play(null); sfx('fallen'); }, done() { muffled(false); },
   };

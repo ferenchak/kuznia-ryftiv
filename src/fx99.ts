@@ -26,6 +26,8 @@ const pics = new Map<string, HTMLImageElement>();
 const url = (l: Look) => `/img/v99/${l.prop}-${l.hue.toString(16).padStart(6, '0')}.webp`;
 const pic = (u: string) => { let i = pics.get(u); if (!i) { i = new Image(); i.src = u; pics.set(u, i); } return i; };
 const planOf = (cls: HeroClass, hid?: string) => { const m = hid ? MOVE[hid] : undefined, p = PLAIN[cls]; return m ? { look: LOOK[hid!], move: m[0], n: m[1], size: m[2] } : { look: LOOK[p[0]], move: p[1], n: p[2], size: p[3] }; };
+/** The thing and the colour of a fighter's power: its sound goes by them (v104). */
+export const lookOf5 = (cls: HeroClass, hid?: string) => planOf(cls, hid).look;
 /** Fetches what these fighters will throw, before the first blow. */
 export const warm99 = (l: { cls: HeroClass; hid?: string }[]) => { for (const e of l) { const p = planOf(e.cls, e.hid); pic(p.move === 'pack' ? '/img/v99/wolf.webp' : url(p.look)); } };
 

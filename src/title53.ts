@@ -1,5 +1,6 @@
 // v53: the front door (owner of this file: blogger). One picture, one rule, one button; below it the ten thousand as lights,
 // thirty of them gold. The lights are the real supply, one dot a hero, and rise once when they come into view.
+import { muteBtn } from './soundset';
 import { S } from './state';
 import { HERO_POOL, TIER, TIER_COLOR } from './data';
 import { placeOf } from './ledger';
@@ -15,7 +16,7 @@ function under(back: boolean) {
 }
 export const titleHTML = (back: boolean) => `<section class="t-hero t53">
     <picture class="t-art"><source media="(max-aspect-ratio: 4/5)" srcset="/img/v53/title-tall.webp?v=1"><img src="/img/v53/title-wide.webp?v=1" alt="Three heroes in front of the crystal heart of the Rift" fetchpriority="high" decoding="async"></picture>
-    ${langsHTML()}
+    ${muteBtn('snd104')}${langsHTML()}
     <div class="t-copy"><h1 class="t-word">Riftforge</h1><p class="t-rule"><span>10,000 heroes.</span><br><span>Not one more, ever.</span></p><p class="t-say">${under(back)}</p>
       <div class="t-cta"><button class="btn primary big" id="t-go">${back ? 'Continue' : 'Play free'}</button>${back ? '<button class="t-link" id="t-tale">Watch the story</button>' : '<button class="t-link" id="t-have">I already have a base</button>'}<a class="t-link t-more" href="#t-all">See the ten thousand</a></div></div>
   </section>

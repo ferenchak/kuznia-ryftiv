@@ -3,6 +3,7 @@
 // struck next is plain to see. Under the sand your five again as large buttons: a face, health, and a power that fills. A full one is lit
 // gold and says its name; that one lit button is all there is to look for. Palette: your side #3fe6ff, theirs #ff4f7d, a full power #ffd36b.
 // Motion: whoever strikes steps in, whoever is struck flashes; the ground shakes for powers only. With reduced motion only numbers change.
+import { muteBtn } from './soundset';
 import { G, type CHero } from './ctx';
 import { POWERS, shortName, type HeroClass } from './data';
 import { TRADE_NAME } from './powers5';
@@ -14,8 +15,8 @@ import { faceImg } from './avatars';
 import { esc } from './grid';
 import { play } from './music';
 import { air } from './air';
-import { swingOf } from './fightsound';
-import { fx99, LAND, warm99 } from './fx99';
+import { armourOf, powerCue, swingOf } from './fightsound';
+import { fx99, lookOf5, LAND, warm99 } from './fx99';
 import { loadFight, sfx } from './sound';
 import './arena59.css';
 
@@ -46,7 +47,7 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
     <div class="b5-field" aria-hidden="true">${f.units.map(fig).join('')}<div class="b5-fx"></div><div class="b5-nums"></div></div>
     <footer><p class="b5-say" aria-live="polite">${R ? 'This fight is over. You are watching it again.' : 'Tap a fighter when their power is full.'}</p>
       <div class="b5-team">${us.map((e, i) => `<button data-p="${i}"${e.hid ? '' : ' class="rec64"'} disabled aria-label="${esc(shortName(e.name))}, ${roleOf(e.cls).name.toLowerCase()}, ${name5(e)}"><i>${faceImg((mine[i] ?? e) as CHero)}</i><span class="b5-h"><u></u></span><span class="b5-c"><u></u></span><b>${esc(shortName(e.name))}</b>${roleMark(e.cls)}</button>`).join('')}</div>
-      <div class="b5-foot"><button class="btn ghost sm" data-auto aria-pressed="${f.auto}" ${R ? 'hidden style="display:none"' : ''}>Auto</button><button class="btn ghost sm" data-fast aria-pressed="${fast}">Faster</button><button class="btn ghost sm" data-out>${R ? 'Stop watching' : 'Give up'}</button></div></footer>
+      <div class="b5-foot"><button class="btn ghost sm" data-auto aria-pressed="${f.auto}" ${R ? 'hidden style="display:none"' : ''}>Auto</button><button class="btn ghost sm" data-fast aria-pressed="${fast}">Faster</button>${muteBtn()}<button class="btn ghost sm" data-out>${R ? 'Stop watching' : 'Give up'}</button></div></footer>
     <div class="b5-ask" hidden role="alertdialog" aria-label="Give up the fight?"><div><h2>Give up the fight?</h2><p>${o.giveUp}</p><button class="btn primary big" data-on>Fight on</button><button class="btn" data-quit>Give up</button></div></div></div>`);
   m.classList.add('b5-m'); m.dataset.hold = '1';
   const $ = <T extends HTMLElement>(q: string) => m.querySelector<T>(q)!, root = $('.b5'), nums = $('.b5-nums'), say = $('.b5-say'), figs = [...m.querySelectorAll<HTMLElement>('.b5-u')], team = [...m.querySelectorAll<HTMLButtonElement>('.b5-team button')];
@@ -62,7 +63,7 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
   const reach = (a: Unit, b: Unit, big: boolean) => { const e = figs[f.units.indexOf(a)]; move(e, FAR.has(a.cls) ? 'shoot' : 'lunge', 360); if (still || !FAR.has(a.cls)) return;
     const [ax, ay] = spot(a), [bx, by] = spot(b), w = nums.clientWidth, h = nums.clientHeight, X = (u: Unit, x: number) => (u.side ? 100 - x : x) / 100 * w, x0 = X(a, ax), y0 = (ay - 11) / 100 * h, dx = X(b, bx) - x0, dy = (by - 11) / 100 * h - y0, s = document.createElement('i');
     s.className = `b5-shot ${a.cls}${big ? ' big' : ''}`; s.style.cssText = `left:${x0}px;top:${y0}px;rotate:${Math.atan2(dy, dx)}rad`; root.querySelector('.b5-field')!.appendChild(s); s.animate([{ translate: '0 0' }, { translate: `${dx}px ${dy}px` }], { duration: 170, easing: 'ease-in' }).finished.catch(() => {}).then(() => s.remove()); };
-  let rang = 0; const ring = (c: Parameters<typeof sfx>[0], pan: number, k = 1) => { const n = performance.now(); if (n - rang < 70) return; rang = n; sfx(c, { pan, k }); };
+  let rang = 0, landed = 0, quit = false; const ring = (c: Parameters<typeof sfx>[0], pan: number, k = 1) => { const n = performance.now(); if (n - rang < 70) return; rang = n; sfx(c, { pan, k }); };
   const deeds: Deed[] = us.map(() => ({ dealt: 0, took: 0, saved: 0, fell: 0 }));
   /** v99: the power itself, drawn over the sand (fx99.ts). Its blows land a moment after the call, and so do their numbers. */
   const FX = fx99($('.b5-fx'), still), foot = (i: number) => { const u = f.units[i], [x, y] = spot(u), h = figs[i].querySelector<HTMLElement>('.b5-fig')!.offsetHeight; return { x: (u.side ? 100 - x : x) / 100 * nums.clientWidth, y: y / 100 * nums.clientHeight, h, side: u.side }; }; warm99(f.units.map(u => u.boss ? { cls: u.cls, hid: 'svit' } : u));
@@ -72,10 +73,10 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
   /** The bar of whoever a power strikes waits for the blow. */
   const late = (i: number) => { if (still) return; const e = figs[i]; e.classList.add('late'); setTimeout(() => e.classList.remove('late'), 560); };
   const show = (l: Ev[]) => { count(l); powerBy = -1; for (const e of l) {
-    if (e.k === 'hit') { const a = f.units[e.from], b = f.units[e.to], pan = b.side ? 0.4 : -0.4, cast = !!e.big && powerBy === e.from; if (!cast) reach(a, b, !!e.big); else late(e.to); ring(e.big ? 'crit' : swingOf(a.cls), pan, e.big ? 1 : 0.5); setTimeout(() => { move(figs[e.to], 'hurt', 260); float(b, e.n.toLocaleString('en'), e.big ? 'big' : b.side ? 'dmg' : 'took', e.n); }, cast ? (still ? 90 : LAND * 1000) : still || !FAR.has(a.cls) ? 90 : 170); }
+    if (e.k === 'hit') { const a = f.units[e.from], b = f.units[e.to], pan = b.side ? 0.4 : -0.4, cast = !!e.big && powerBy === e.from; if (!cast) reach(a, b, !!e.big); else late(e.to); if (!cast) ring(e.big ? 'crit' : swingOf(a.cls), -pan, e.big ? 1 : 0.6); setTimeout(() => { if (paused || quit) { /* the ring has gone quiet */ } else if (cast) sfx('crit', { pan }); else if (performance.now() - landed > 110) { landed = performance.now(); sfx(armourOf(b.boss ? 'boss' : b.cls), { pan, k: 0.7 }); } move(figs[e.to], 'hurt', 260); float(b, e.n.toLocaleString('en'), e.big ? 'big' : b.side ? 'dmg' : 'took', e.n); }, cast ? (still ? 90 : LAND * 1000) : still || !FAR.has(a.cls) ? 90 : 170); }
     else if (e.k === 'dodge') float(f.units[e.to], 'Missed', 'miss'); else if (e.k === 'heal') float(f.units[e.to], `+${e.n.toLocaleString('en')}`, 'heal');
     else if (e.k === 'down') { figs[e.to].classList.add('down'); sfx('fallen', { pan: f.units[e.to].side ? 0.4 : -0.4, k: 0.6, rate: 1.15 }); }
-    else { const u = f.units[e.from], me = foot(e.from), to = e.to.map(t => t === e.from ? me : foot(t)); powerBy = e.from; move(figs[e.from], 'cast', 620); FX.cast(u.cls, u.boss ? 'svit' : u.hid, me, to.filter(p => p.side !== u.side), to.filter(p => p.side === u.side)); move(root, 'dusk', 700); if (!still) setTimeout(() => move(root, 'quake', 300), LAND * 1000); say.innerHTML = `<b class="${u.side ? 'foe' : 'me'}">${esc(shortName(u.name))}: ${name5(u)}</b>`; }
+    else { const u = f.units[e.from], me = foot(e.from), to = e.to.map(t => t === e.from ? me : foot(t)); powerBy = e.from; sfx(powerCue(lookOf5(u.cls, u.boss ? 'svit' : u.hid)), { pan: u.side ? 0.35 : -0.35, k: u.side ? 0.7 : 0.9, rate: u.side ? 0.92 : 1 }); /* v104: the power is heard as it is called, its blow as it lands; a rival's is a shade lower and further off */ move(figs[e.from], 'cast', 620); FX.cast(u.cls, u.boss ? 'svit' : u.hid, me, to.filter(p => p.side !== u.side), to.filter(p => p.side === u.side)); move(root, 'dusk', 700); if (!still) setTimeout(() => move(root, 'quake', 300), LAND * 1000); say.innerHTML = `<b class="${u.side ? 'foe' : 'me'}">${esc(shortName(u.name))}: ${name5(u)}</b>`; }
   } };
   const draw = () => {
     f.units.forEach((u, i) => { figs[i].style.setProperty('--hp', String(u.hp / u.max)); figs[i].style.setProperty('--c', String(u.charge)); figs[i].classList.toggle('wall', u.wall > f.t); figs[i].classList.toggle('jam', u.jam > f.t); figs[i].classList.toggle('full', u.charge >= 1 && u.hp > 0); });
@@ -86,8 +87,8 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
   };
   return new Promise(done => {
     let raf = 0, last = 0, acc = 0;
-    const end = (won: boolean, left = false) => { if (over) return; over = true; removeEventListener('keydown', key, true); document.removeEventListener('visibilitychange', seen); o.over(won, left, f.units.reduce((a, u) => a + (u.side ? (u.boss?.left ?? u.max) - u.hp : 0), 0)); draw(); root.classList.add('done', won ? 'won' : 'lost'); if (!R) sfx(won ? 'win' : 'fallen'); if (!left) say.textContent = R ? `${R.won ? R.name : them.name} won this fight.` : boss ? won ? `${boss.name} falls.` : f.units.some(u => !u.side && u.hp > 0) ? 'Time. You draw back in good order.' : 'Your squad is carried out.' : won ? 'The ring is yours.' : 'The ring is theirs.';
-      setTimeout(() => { cancelAnimationFrame(raf); G.closeModal(m); play('raids'); done({ won, seconds: Math.round(f.t), left, deeds }); }, left ? 0 : still ? 700 : 1300); };
+    const end = (won: boolean, left = false) => { if (over) return; over = true; quit = left; removeEventListener('keydown', key, true); document.removeEventListener('visibilitychange', seen); o.over(won, left, f.units.reduce((a, u) => a + (u.side ? (u.boss?.left ?? u.max) - u.hp : 0), 0)); draw(); root.classList.add('done', won ? 'won' : 'lost'); if (!R) sfx(won ? 'win' : 'fallen'); if (!left) say.textContent = R ? `${R.won ? R.name : them.name} won this fight.` : boss ? won ? `${boss.name} falls.` : f.units.some(u => !u.side && u.hp > 0) ? 'Time. You draw back in good order.' : 'Your squad is carried out.' : won ? 'The ring is yours.' : 'The ring is theirs.';
+      setTimeout(() => { cancelAnimationFrame(raf); G.closeModal(m); dispatchEvent(new Event('rf-place')); done({ won, seconds: Math.round(f.t), left, deeds }); }, left ? 0 : still ? 700 : 1300); };
     const tick = (now: number) => { raf = requestAnimationFrame(tick); const dt = Math.min(0.25, (now - (last || now)) / 1000); last = now; if (!paused) FX.tick(dt); if (paused || over) return; acc += dt * (fast ? 2 : 1);
       while (acc >= STEP) { acc -= STEP; show(step(f, STEP)); if (f.won >= 0) break; } draw(); if (f.won >= 0) end(f.won === 0); };
     const fire = (i: number) => { if (R || over || paused) return; const out: Ev[] = []; if (release(f, i, out)) { show(out); draw(); if (f.won >= 0) end(f.won === 0); } };
@@ -99,6 +100,6 @@ export function battle5(us: Entry[], them: Squad | BossFoe, o: { giveUp: string;
     const flip = (q: string, get: () => boolean, set: (v: boolean) => void) => { const b = $<HTMLButtonElement>(q); b.onclick = () => { set(!get()); b.setAttribute('aria-pressed', String(get())); sfx('tap'); G.save(); }; };
     flip('[data-auto]', () => f.auto, v => { f.auto = v; S.flags.auto5 = v; }); flip('[data-fast]', () => fast, v => { fast = v; S.flags.fast5 = v; });
     $('[data-out]').onclick = () => ask(true); $('[data-on]').onclick = () => ask(false); $('[data-quit]').onclick = () => end(false, true);
-    loadFight(); play('duel'); air('cave'); sfx('alert'); draw(); raf = requestAnimationFrame(tick);
+    loadFight(); play('duel'); air('arena'); sfx('alert'); draw(); raf = requestAnimationFrame(tick);
   });
 }

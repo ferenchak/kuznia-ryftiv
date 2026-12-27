@@ -1,6 +1,7 @@
 // Sound engine. Cues (cues.ts) → effects bus, music.ts → music bus; both → one limiter. Nothing plays or downloads
 // before the player's first touch. Mute silences everything; music and effects have a slider each.
 import { CUES, FIGHT, MENU, PLACE, type Cue } from './cues';
+import { TRIM } from './trims104';
 export type { Cue } from './cues';
 const V = 3; // bump when a recording changes: the server lets browsers keep it for a year
 type Bus = 'music' | 'effects';
@@ -60,15 +61,19 @@ export function setVolume(b: Bus, v: number) { level[b] = Math.max(0, Math.min(1
 
 let holds = 0;
 /** The music steps back by k (0..1) under a loud moment and returns over `len` seconds. */
-function dip(k: number, len = 0.9) { if (!desk || holds) return; const g = desk.duck.gain, t = desk.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(1 - 0.75 * k, t, 0.03); g.setTargetAtTime(1, t + 0.25 + len * k, 0.45); }
+function dip(k: number, len = 0.9) { if (!desk || holds) return; const g = desk.duck.gain, t = desk.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(1 - 0.75 * k, t, 0.03); g.setTargetAtTime(1, t + 0.25 + len * k, 0.5); }
 /** The music stays low while someone speaks. Returns what lets it back. */
 export function duckMusic(to = 0.25) { let on = true; holds++; const go = () => { if (!desk) return; const g = desk.duck.gain, t = desk.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(holds ? to : 1, t, 0.3); }; go(); return () => { if (!on) return; on = false; holds--; go(); }; }
 
 /** What sounds now. The hall holds this many at once; a newcomer takes the place of the least important one. */
 const FULL = 16, live: { c: Cue; rank: number; at: number; s: AudioBufferSourceNode; g: GainNode }[] = [];
 const cut = (i: number, t: number) => { const [q] = live.splice(i, 1); q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(0, t, 0.015); q.s.stop(t + 0.08); };
+/** Stops what is left of a cue: the player has gone past it. */
+export const hushCue = (c: Cue) => { if (desk) for (let i = live.length - 1; i >= 0; i--) if (live[i].c === c) cut(i, desk.ctx.currentTime); };
 /** pan: -1 left .. 1 right; k: a share of the cue's loudness; rate: pitch, for big and small bodies. */
-let asked69 = -1;
+let asked69 = -1, tone = 1, body = 1;
+/** v104: the button under the finger gives its plain click a pitch of its own (answer69.ts): one family, five voices. */
+export const setTone = (rate: number, k = 1) => { tone = rate; body = k; };
 /** When a sound was last asked for (performance.now), played or not: answer69.ts gives a voice to the buttons that have none. */
 export const heardAt = () => asked69;
 export function sfx(c: Cue, o?: { pan?: number; k?: number; rate?: number; after?: number }) {
@@ -78,17 +83,19 @@ export function sfx(c: Cue, o?: { pan?: number; k?: number; rate?: number; after
     if (asked - (last.get(c) ?? -9) < (v.gap ?? 0)) return;
     last.set(c, asked); (globalThis as { __heard?: string[] }).__heard?.push(c); // tests ask for this list
     let i = Math.floor(Math.random() * v.f.length); if (v.f.length > 1 && i === take.get(c)) i = (i + 1) % v.f.length;
-    take.set(c, i);
+    take.set(c, i); const plain = c === 'tap' && !o, pitch = plain ? tone : o?.rate ?? 1, share = plain ? body : o?.k ?? 1; // read now: by the time a file has come, another button may be under the finger
     void load(v.f[i]).then(b => {
       if (!b || muted || performance.now() - clock > 350 || a.state !== 'running') return; // too late, or the phone has put the sound to sleep: nothing piles up
       const t = a.currentTime, rank = v.rank ?? 6;
       if (v.max) { const own = live.filter(q => q.c === c); if (own.length >= v.max) cut(live.indexOf(own[0]), t); }
       if (live.length >= FULL) { let w = 0; for (let j = 1; j < live.length; j++) if (live[j].rank < live[w].rank) w = j; if (live[w].rank > rank) return; cut(w, t); }
       const s = a.createBufferSource(), g = a.createGain(), at = t + (o?.after ?? 0);
-      s.buffer = b; s.playbackRate.value = (v.rate ?? 1) * (o?.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (v.vary ?? 0)); g.gain.value = v.vol * (o?.k ?? 1) * (v.vary ? 0.88 + Math.random() * 0.24 : 1);
+      s.buffer = b; s.playbackRate.value = (v.rate ?? 1) * pitch * (1 + (Math.random() * 2 - 1) * (v.vary ?? 0)); g.gain.value = v.vol * share * (TRIM[v.f[i]] ?? 1) * (v.vary ? 0.88 + Math.random() * 0.24 : 1);
       s.connect(g); if (o?.pan && a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = Math.max(-0.8, Math.min(0.8, o.pan)); g.connect(p).connect(effects); } else g.connect(effects);
       const q = { c, rank, at: t, s, g }; live.push(q); s.onended = () => { const j = live.indexOf(q); if (j >= 0) live.splice(j, 1); g.disconnect(); };
-      s.start(at); if (v.duck) dip(v.duck);
+      s.start(at); if (v.duck) dip(v.duck, Math.max(0.9, b.duration * 0.6)); // the music waits for most of a long cue, so a victory is heard whole
     });
   } catch { /* audio unavailable */ }
 }
+/** Tests ask for this: how far the music is let through now, and whether the engine has been made at all. */
+if ('__heard' in globalThis) (globalThis as { __mix?: unknown }).__mix = () => ({ made: !!desk, duck: desk?.duck.gain.value ?? 1, state: desk?.ctx.state });

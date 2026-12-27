@@ -20,7 +20,7 @@ export interface ForgeStage {
   /** How high the hammer is held, 0..1. */
   lift(k: number): void;
   /** The hammer falls; score 0..100 sets the sparks. */
-  strike(score: number): void;
+  /** down: called on the frame the hammer meets the steel */ strike(score: number, down?: () => void): void;
   /** Where a part stands, in percent of the host's box. */
   at(part: 'bowl' | 'anvil'): { x: number; y: number };
   dispose(): void;
@@ -118,7 +118,7 @@ export async function forgeStage(first: HTMLElement): Promise<ForgeStage | null>
   };
 
   // ---------- state ----------
-  let host = first, level = 0, want = 0, known = false, shiver = 0, knownT = 0, duelOn = false, lift = 0.15, hammer = 0.15, blow = 9, shake = 0, stop = 0, beat = -1, from = 0, due = 0, dead = false, raf = 0, last = 0, time = 0, off = 0, flash = 0, turn = 0;
+  let host = first, level = 0, want = 0, known = false, shiver = 0, knownT = 0, duelOn = false, lift = 0.15, hammer = 0.15, blow = 9, shake = 0, stop = 0, beat = -1, from = 0, due = 0, met: (() => void) | undefined, dead = false, raf = 0, last = 0, time = 0, off = 0, flash = 0, turn = 0;
   const hueTo = VIOLET.clone(), tmp = new THREE.Color(), view = { x: 0, y: 0, w: W, h: H }, box = { ...view };
   const frameAt = (f: number) => { const w = mix(view.w, view.w * 0.66, f), h = mix(view.h, view.h * 0.66, f); box.w = w; box.h = h; box.x = mix(view.x, HIT[0] - 20 - w / 2, f); box.y = mix(view.y, Math.max(214, 700 - h), f); };
   const fit = () => { const r = host.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return; const w = Math.round(r.width), h = Math.round(r.height); gl.setPixelRatio(crisp(3)); gl.setSize(w, h, false);
@@ -132,7 +132,7 @@ export async function forgeStage(first: HTMLElement): Promise<ForgeStage | null>
     const k = 1 - Math.exp(-dt * 7); level += (want - level) * k; R.uHue.value.lerp(hueTo, k); shiver = Math.max(0, shiver - dt * 1.5); knownT += ((known ? 1 : 0) - knownT) * k; blow += dt; shake = Math.max(0, shake - dt * 5); flash *= Math.exp(-dt * 7);
     R.uLevel.value = level; R.uKnown.value = knownT; R.uShiver.value = shiver; uFire.value = still ? 0 : Math.sin(time * 9) * 0.6 + Math.sin(time * 23) * 0.4; uFlash.value = flash;
     if (blow > FALL + 0.16) hammer += ((duelOn ? lift : 0) - hammer) * (1 - Math.exp(-dt * 12));
-    if (due && blow >= FALL) { const score = due; due = 0; hammer = 0; heatTo = [0.62, 0.3, 0][Math.min(2, blows++)]; PU.uFlash.value = score >= 80 ? 0.9 : 0.35; land(score); }
+    if (due && blow >= FALL) { const score = due; due = 0; met?.(); met = undefined; hammer = 0; heatTo = [0.62, 0.3, 0][Math.min(2, blows++)]; PU.uFlash.value = score >= 80 ? 0.9 : 0.35; land(score); }
     // in the duel the hammer falls from where the player let it go, springs off the steel, and goes back up at the player's pace
     let h = 0; if (duelOn) { const s = blow - FALL; h = 0.74 * (s < 0 ? from * (1 - Math.pow(blow / FALL, 2.2)) : Math.max(hammer, 0.17 * Math.exp(-s * 6) * Math.abs(Math.sin(s * 15)))); }
     else { const b = smithAt(time); h = b.up * 0.74; turn = b.turn; if (b.n !== beat) { if (beat >= 0 && !still) { flash = 0.55; spray(HIT[0], HIT[1] - 4, 18, 520, EMBER, 1); } beat = b.n; } }
@@ -154,7 +154,7 @@ export async function forgeStage(first: HTMLElement): Promise<ForgeStage | null>
     duel(on, pc) { PU.uBar.value = on && pc ? PU.uBar.value : 1; if (on) { blows = 0; heat = heatTo = 1; if (pc) tl.load(pc.src, t => { if (dead || !duelOn) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; PU.map.value?.dispose(); PU.map.value = t; PU.uBar.value = 0; piece.scale.set(1, 0.42, 1); slab.position.set(-66, -72, 0); slab.scale.set(132, 132, 1); }); } else { heat = heatTo = 1; }
       duelOn = on; blow = 9; lift = on ? 0.55 : 0.15; },
     lift(q) { lift = q; },
-    strike(score) { from = Math.max(0.45, hammer); blow = 0; due = Math.max(1, score); },
+    strike(score, down) { met = down; from = Math.max(0.45, hammer); blow = 0; due = Math.max(1, score); },
     at(part) { const [x, y] = part === 'bowl' ? BOWL : HIT; return { x: (x - box.x) / box.w * 100, y: (y - box.y) / box.h * 100 }; },
     dispose() { if (dead) return; dead = true; cancelAnimationFrame(raf); ro.disconnect(); geos.forEach(g => g.dispose()); mats.forEach(m => m.dispose()); tex.forEach(t => t.dispose()); PU.map.value?.dispose(); gl.dispose(); gl.forceContextLoss(); el.remove(); gone(); },
   };

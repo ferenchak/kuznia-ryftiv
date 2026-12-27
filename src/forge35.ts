@@ -13,7 +13,7 @@ import { FORGE_STILL, placeStill } from './forgeview';
 export interface ForgeCtx {
   mats: Record<string, number>; knows(key: string): boolean; hearts: number; glass: number; glassCost: number; /** of the Forge */ level: number; empty: boolean; first: boolean;
   matImg(el: El): string; itemImg(icon: number): string; art(scope: ParentNode): void; img(n: string, cls?: string): string;
-  sfx(k: 'tap' | 'hit' | 'hitGood' | 'good' | 'bad'): void; buzz(p: number | number[]): void; toRift(): void; smelt(): void; forged: string;
+  sfx(k: 'tap' | 'hit' | 'hitGood' | 'good' | 'bad', o?: { rate?: number }): void; buzz(p: number | number[]): void; toRift(): void; smelt(): void; forged: string;
 }
 /** The ore in the sockets, as 'element:grade' keys of the storehouse. */
 export const mix: string[] = [];
@@ -198,7 +198,7 @@ export function strikeGame(width: number, onBlow: (score: number) => void): Prom
     const hit = () => {
       const now = performance.now(); if (hits.length >= 3 || now < wait) return;
       const off = Math.abs(pos - z - W / 2), score = Math.round(off <= W / 2 ? 100 - (off / (W / 2)) * 20 : Math.max(0, 78 - (off - W / 2) * 3)), good = score >= 80, word = score >= 94 ? 'Perfect' : good ? 'Good' : score >= 50 ? 'Glancing' : 'Cold';
-      hits.push(score); C.buzz(good ? [20, 30, 40] : 30); C.sfx(good ? 'hitGood' : 'hit'); stage?.strike(score); onBlow(score);
+      hits.push(score); C.buzz(good ? [20, 30, 40] : 30); { const ring = () => C.sfx(good ? 'hitGood' : 'hit', { rate: 0.94 + (hits.length - 1) * 0.06 }); if (stage) stage.strike(score, ring); else ring(); } /* v104: it rings when the hammer lands; each blow a little higher */ onBlow(score);
       const li = lis[hits.length - 1]; li.className = good ? 'good' : score >= 50 ? 'mid' : 'bad'; li.innerHTML = `<b>${score}</b> ${word}`; lis[hits.length]?.classList.add('now'); ham.classList.remove('fall'); void ham.offsetWidth; ham.classList.add('fall'); ghost.dataset.heat = String(hits.length); if (good && !still) ghost.animate([{ scale: '1.35', filter: 'brightness(3)' }, { scale: '1', filter: 'none' }], { duration: 260, easing: 'ease-out' });
       const shift = 420; wait = now + shift; t0 += shift;
       if (hits.length === 3) { btn.disabled = true; removeEventListener('keydown', key); setTimeout(() => { closed = true; cancelAnimationFrame(raf); app?.removeAttribute('inert'); d.remove(); { const r = ghost.getBoundingClientRect(), s = scene.getBoundingClientRect(), q = stage?.at('anvil'); made = q ? new DOMRect(s.x + s.width * q.x / 100 - 42, s.y + s.height * q.y / 100 - 42, 84, 84) : r; } stage?.duel(false); resolve(Math.round(hits.reduce((a, b) => a + b) / 3)); }, still ? 500 : 780); }
