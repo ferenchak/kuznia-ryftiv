@@ -21,7 +21,7 @@ export interface OwnModel {
   /** v121: a short heavy gun: one hand on the grip, the other under the barrel (`sup` in weapons.json) */
   prop?: true;
   /** v121: carried with the edge ahead, not the broad side: the horns of a pick would cross the face, and tipped this far forward; how much of the bow after a blow the body takes (1 = all: Harrok's back is bare under the plate); and carried this much higher, in arm lengths */
-  edge?: number; /** the left thumb laid further round the handle, in radians */ tuck?: number; bend?: number; high?: number;
+  edge?: number; /** the left thumb laid further round the handle when a blow lands, in radians */ tuck?: number; bend?: number; high?: number;
   /** v118: how much further out and forward the weapon hand is held, in arm lengths: a wide body would swallow it */
   out?: number;
   /** v119: how far the free arm is held off the body between fights, in radians: a belt full of bags would touch the fist */
@@ -50,7 +50,7 @@ export const OWN: Record<string, OwnModel> = {
   olena: { weapon: 'olena-rod', run: 1.3, thin: 0.85, hand: 1.25, low: 0.12 },
   pylyp: { weapon: 'pylyp-hook', run: 1.15, strike: 0.1, carry: 'hammer', two: true, thin: 0.8, hand: 1.12 },
   hnat: { weapon: 'hnat-hammer', run: 1.2, thin: 0.85, fist: { r: [0, 0, 1, 0.3], l: [0, 0, 1, 0.3] }, lift: 0.75, sat: 0.9 },
-  sava: { weapon: 'sava-axe', run: 1.1, out: 0.12, high: 0.2, strike: 0.1, fist: { r: [0.32, 0.06, 0.94, 0.5] }, lift: 0.8, sat: 0.9 },
+  sava: { weapon: 'sava-axe', run: 1.1, out: 0.12, high: 0.2, low: 0.07, strike: 0.1, fist: { r: [0.32, 0.06, 0.94, 0.5] }, lift: 0.8, sat: 0.9 },
   kit: { weapon: 'kit-blaster', run: 1.1, out: 0.3, low: 0.12, fist: { r: [0.41, -0.37, 0.83, 0.6], l: [0.8, 0.55, 0.22, 0.6] }, sat: 1.05 },
   lada: { weapon: 'lada-syringe', run: 1.5, one: true, low: 0.22, fist: { r: [-0.11, 0.98, -0.13, 0.6], l: [0, 0, 1] }, lift: 1.15, sat: 1 },
   zina: { weapon: 'zina-staff', run: 1.2, low: 0.14, fist: { r: [-0.18, 0.96, 0.19, 0.6], l: [-0.15, 0.04, 0.99] } },
@@ -58,7 +58,7 @@ export const OWN: Record<string, OwnModel> = {
   zoryana: { weapon: 'zoryana-hammer', run: 1.12, tuck: 0.9, fist: { r: [-0.13, 0.96, 0.24, 0.6] }, lift: 0.9 },
   fedir: { weapon: 'fedir-staff', run: 1.1, strike: 0.15, thin: 0.62, clear: 0.3, fist: { r: [0.37, 0.89, 0.27, 0.6], l: [-0.38, 0.93, 0.02] }, sat: 1 },
   oles: { weapon: 'oles-pistol', run: 1.3, one: true, fist: { r: [0.43, 0.83, -0.35, 0.6], l: [-0.6, 0.14, 0.79] } },
-  mykyta: { weapon: 'mykyta-pick', run: 1.12, edge: 0.55, out: 0.17, strike: 0.1, fist: { r: [0.61, 0.71, -0.35, 0.6, 0.12, -0.75, 0.6] }, sat: 0.95 },
+  mykyta: { weapon: 'mykyta-pick', run: 1.12, edge: 0.55, out: 0.17, low: 0.16, strike: 0.1, fist: { r: [0.61, 0.71, -0.35, 0.6, 0.12, -0.75, 0.6] }, sat: 0.95 },
   iryna: { weapon: 'iryna-mace', run: 1.2, one: true, out: 0.25, fist: { r: [0.95, 0.25, 0.21, 0.6], l: [0.74, -0.09, -0.67] } },
   ruzha: { weapon: 'ruzha-staff', run: 1.1, low: 0.16, strike: 0.15, fist: { r: [0.46, 0.86, 0.22, 0.6], l: [-0.13, 0.92, 0.38] } },
   yevka: { weapon: 'yevka-hammer', run: 1.12, fist: { r: [0.09, 0.98, 0.16, 0.6, 0, -1.1, 0.5] } },

@@ -16,7 +16,7 @@ export interface Hand {
    *  `out` (the way the chest faces) brings the back of the hand to the front, so the fist shows and not the handle alone. */
   turn(axis: V3, w: number, out?: V3): void;
   /** Close the fingers on a handle of radius r along `axis` (world): grip 0 is a hand at ease. */
-  close(axis: V3, r: number, grip: number): void;
+  close(axis: V3, r: number, grip: number, /** v121: how much of `tuck` */ lay?: number): void;
   /** the hand's units in the world */ scale(): number;
   fingers: boolean; /** a finger's length */ reach: number;
 }
@@ -85,7 +85,7 @@ export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.
       q2.setFromAxisAngle(u, Math.atan2(Math.sin(tw), Math.cos(tw)) * 0.55 * w); fore.getWorldQuaternion(was); set(fore, q2.multiply(was), 1);
       set(bone, q1, w);
     },
-    close(axis, r, grip) {
+    close(axis, r, grip, lay = 0) {
       if (fist?.[5]) for (const j of thumb) { j.bone.quaternion.copy(j.up).invert().multiply(q1.setFromAxisAngle(a, j === thumb[0] ? fist[5] : 0)).multiply(j.rot); j.bone.updateMatrixWorld(true); }
       if (fist?.[6]) for (const c of four) for (const j of c) { j.bone.quaternion.copy(j.up).invert().multiply(q1.setFromAxisAngle(a, j === c[0] ? fist[6] : 0)).multiply(j.rot); j.bone.updateMatrixWorld(true); }
       if (!fingers) return;
@@ -110,7 +110,7 @@ export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.
       };
       for (const j of palm) j.bone.quaternion.copy(j.rot);
       for (const c of four) wrap(c, 1); wrap(thumb, -1);
-      if (tuck) for (const j of thumb.slice(0, 2)) { const b = j.bone, k = tuck * (j === thumb[0] ? 1 : 0.6) * grip; bone.getWorldQuaternion(q1); q3.setFromAxisAngle(w1.copy(a).applyQuaternion(q1), k); b.getWorldQuaternion(q2); set(b, q3.clone().multiply(q2), 1); }
+      if (tuck && lay) for (const j of thumb.slice(0, 2)) { const b = j.bone, k = tuck * lay * (j === thumb[0] ? 1 : 0.6) * grip; bone.getWorldQuaternion(q1); q3.setFromAxisAngle(w1.copy(a).applyQuaternion(q1), k); b.getWorldQuaternion(q2); set(b, q3.clone().multiply(q2), 1); }
       bone.updateMatrixWorld(true);
     },
   };

@@ -892,7 +892,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
         if (H && on > 0) { // the palm, not the wrist, comes to the handle: turn, measure, correct
           const rr = (g1.r2 ?? g1.r) * main.k.x * L / H.scale(); ga.copy(tgt); axis.set(0, 0, 1).transformDirection(main.g.matrixWorld);
           for (let i = 0; i < 3; i++) { H.turn(axis, pose.wo * on, g1.a[2] === 1 ? v.F : undefined); oHand.localToWorld(H.centre(rr, gb)); ga.addScaledVector(gb.sub(tgt), -on); ik(oUp, oLo, oHand, ga, dir(pose.op, pole), pose.wo); }
-          H.turn(axis, pose.wo * on, g1.a[2] === 1 ? v.F : undefined); H.close(axis, rr, pose.wo * on);
+          H.turn(axis, pose.wo * on, g1.a[2] === 1 ? v.F : undefined); H.close(axis, rr, pose.wo * on, Math.max(0, Math.min(1, (pose.bn ?? 0) / 0.3)));
         } else if (H && !second) H.close(UP, 0.05 * L / H.scale(), bow ? wA : 0);
       } else if (!second) {
         // the free arm of a hero with a wide belt hangs a little out, so the fist does not touch the bags
