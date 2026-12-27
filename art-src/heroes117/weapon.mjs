@@ -20,7 +20,7 @@ const W = {
   'iryna-mace': { turn: [-131.8, 0, -180], grip: [0, 0.016, -0.282], size: 1, tris: 10000, cut: [0.07, 0.3, -0.1, 0.1, 0.08, 0.245], haft: [0.09, 0.66, 0.42] },
   'mykyta-pick': { turn: [-90, 0, -180], grip: [0, -0.019, -0.22], size: 1.1, tris: 9000, haft: [0.06, 1.5] },
   'oles-pistol': { turn: [0, 0, 0], grip: [0, -0.07, -0.35], size: 0.95, tris: 9000 },
-  'ruzha-staff': { turn: [-94, 0, 150.5], grip: [0, 0.029, 0.09], size: 3.4, tris: 10000, warm: 'green', haft: [0.05, 0.88, 0.1], long: [-0.1, 1.274] },
+  'ruzha-staff': { turn: [-94, 0, 150.5], grip: [0, 0.029, 0.09], size: 3.4, tris: 10000, warm: 'green', haft: [0.05, 0.8, 0.1], long: [-0.1, 1.274] },
   'yevka-hammer': { turn: [0, -85.7, 90], grip: [0.014, 0, -0.302], size: 1.7, tris: 9000 },
   'taras-hammer': { turn: [-90, 0, -180], grip: [0, -0.003, -0.34], size: 1.9, tris: 9000, cut: [-0.04, 0.04, 0.0285, 0.08, -0.415, -0.34], haft: [0.024, 1.4] },
   'ivo-axe': { turn: [90, 0, 0], grip: [0, -0.05, -0.305], size: 1.5, tris: 9000, long: [-0.32, 1.2] },
