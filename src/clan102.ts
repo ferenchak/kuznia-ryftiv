@@ -14,7 +14,7 @@ import './clan102.css';
 const num = (n: number) => Math.round(n).toLocaleString('en');
 const line = (d: string, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 export const swords = (s = 20) => line('M4 4l11 11M13 17l4-4M15 15l4 4M20 4L9 15M7 13l4 4M9 15l-4 4', s);
-const gift = (s = 20) => line('M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6C9 6 7 5 7.5 3.5S11 3 12 6c1-3 4-4 4.5-2.5S15 6 12 6', s);
+export const gift = (s = 20) => line('M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6C9 6 7 5 7.5 3.5S11 3 12 6c1-3 4-4 4.5-2.5S15 6 12 6', s);
 const horn = (s = 20) => line('M12 3l2 5 5-1-2 5 4 3-5 1 0 5-4-3-4 3 0-5-5-1 4-3-2-5 5 1z', s), crown = (s = 20) => line('M3 18L2 7l5.5 4L12 4l4.5 7L22 7l-1 11z', s);
 
 export const crownIcon = crown;

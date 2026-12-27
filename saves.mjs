@@ -70,9 +70,10 @@ export function openSaves({ dir, record, holds = () => true, now = Date.now, lim
     wipe(g) { const x = read(g); if (x) { for (const id of Object.values(x.boxes)) drop(at('boxes', id, 'json')); drop(at('bases', g, 'old')); put(at('bases', g, 'gz'), gzipSync(JSON.stringify({ gone: true, at: now() }))); } powers.delete(g); board.put(g, null); return { rev: 0, gone: true }; },
   };
   async function handle(req, res) {
-    const path = (req.url || '').split('?')[0]; if (path !== '/api/board' && !path.startsWith('/api/save/')) return false;
+    const path = (req.url || '').split('?')[0]; if (path !== '/api/board' && path !== '/api/rivals' && !path.startsWith('/api/save/')) return false;
     const say = (status, body) => { const b = Buffer.from(JSON.stringify(body)); res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-length': b.length }).end(b); return true; };
     try {
+      if (path === '/api/rivals') { if (req.method !== 'GET') throw new No(405, 'method', 'Only GET.'); slow(ipOf(req), 'b', 6e4, L.postMinute, LATER); const q = new URL(req.url, 'http://x').searchParams, g = q.get('g') ?? ''; return say(200, { list: await board.near(Number(q.get('p')), /^[0-9a-f]{16}$/.test(g) ? g : '') }); }
       if (path === '/api/board') { if (req.method !== 'GET') throw new No(405, 'method', 'Only GET.'); slow(ipOf(req), 'b', 6e4, L.postMinute, LATER); const g = new URL(req.url, 'http://x').searchParams.get('g') ?? ''; return say(200, await board.view(/^[0-9a-f]{16}$/.test(g) ? g : '')); }
       if (req.method !== 'POST') throw new No(405, 'method', 'Only POST.'); const ip = ipOf(req), op = path.slice(10); slow(ip, 'p', 6e4, L.postMinute, LATER);
       const chunks = []; let n = 0; for await (const c of req) { n += c.length; if (n > L.body) throw new No(413, 'big', 'Too long.'); chunks.push(c); } const raw = Buffer.concat(chunks);
@@ -105,6 +106,6 @@ export function saves(ledger) {
   try { const l = ledger(); if (!l) return null; one = openSaves({ dir: l.dir, record: () => l.state.id, holds: (g, t, n) => l.state.owner.get(`${t}-${n}`) === g }); console.log(`saves: ${one.stats().bases} bases, ${Math.round(one.stats().bytes / 1e3)} kB`); } catch (e) { one = null; console.error('saves: closed:', e.message); } return one;
 }
 export async function handleSaves(req, res, ledger) {
-  if (!/^\/api\/(save\/|board(\?|$))/.test(req.url || '')) return false; const s = saves(ledger); if (s) return s.handle(req, res);
+  if (!/^\/api\/(save\/|(board|rivals)(\?|$))/.test(req.url || '')) return false; const s = saves(ledger); if (s) return s.handle(req, res);
   res.writeHead(503, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end('{"error":"closed","text":"The server can not keep progress now. It is safe in this browser."}'); return true;
 }

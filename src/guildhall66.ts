@@ -27,7 +27,7 @@ import { RULES } from './clash5';
 import { midMark } from './marks70';
 import { type Squad } from './duels';
 import { CLANS, commanders, leads, nextOf, roll, ROUNDS, squadOf, winnerOf, type Match, type Seat } from './clan60';
-import { bannerF, champions, clansBeside, GUILD_DAY, guildCup, guildNameOf, HELP, HELP61, HELP_PAY, HELPERS, masters, orLost, placeOf, roundsWon, SAT_AT, SAT_PAY, seatsBy, SHARE_AT, STAR_DAY, starCup, SUN_AT, SUN_PAY } from './guild66';
+import { GUILDS66, bannerF, champions, clansBeside, GUILD_DAY, guildCup, guildNameOf, HELP, HELP61, HELP_PAY, HELPERS, masters, orLost, placeOf, roundsWon, SAT_AT, SAT_PAY, seatsBy, SHARE_AT, STAR_DAY, starCup, SUN_AT, SUN_PAY } from './guild66';
 import { clan, clanSide, seal, setFighting, treeHTML, type ClanSide } from './clanhall60';
 import { call, cleanCode, guildBout, lastView, netDay, refresh, shared } from './clannet';
 import { refused } from './ledger';
@@ -39,6 +39,7 @@ import { bindCentre } from './centrehall67';
 import { cupInf } from './centre67';
 import { at84, lostOf, type Front, type Page } from './place84state';
 import { lawHTML, prizeHTML, versusHTML, type Prize102 } from './clan102';
+import { bastionHTML } from './bastion111';
 import './guild66.css';
 
 /** S.guild66: only what the player did; everything else follows from the clan and the week. */
@@ -87,7 +88,8 @@ interface Look {
   sat?: Match[]; sun?: Match[]; satName: (s: Seat) => string; satFace: (s: Seat) => string; human?: (s: Seat) => boolean;
   act: string; view?: GuildView; /** v102: the fight that waits for the player, as two faces */ meet?: Parameters<typeof versusHTML>;
 }
-export const guildSeal = (name: string, size = 40) => { const r = rivalByGuild(name); if (r) return waxSeal(r.wax, r.crest, size); const k = Math.floor(roll(name)() * CRESTS.length), w = ['#7a4b2a', '#3f6d8c', '#7b3f57', '#4d6b3c', '#6a5a9c', '#8c6a1f'][Math.floor(roll(`${name}!`)() * 6)]; return waxSeal(w, CRESTS[k], size); };
+const OWN_WAX = ['#b98f2e', '#1f7f86', '#a8443c'];
+export const guildSeal = (name: string, size = 40) => { const r = rivalByGuild(name); if (r) return waxSeal(r.wax, r.crest, size); const own = GUILDS66.indexOf(name); if (own >= 0) return waxSeal(OWN_WAX[Math.floor(own / CRESTS.length) % OWN_WAX.length], CRESTS[own % CRESTS.length], size); /* v111: a guild a player can be in never wears another's seal */ const k = Math.floor(roll(name)() * CRESTS.length), w = ['#7a4b2a', '#3f6d8c', '#7b3f57', '#4d6b3c', '#6a5a9c', '#8c6a1f'][Math.floor(roll(`${name}!`)() * 6)]; return waxSeal(w, CRESTS[k], size); };
 const CRESTS = ['<path d="M24 5l18 10v14L24 43 6 29V15z"/>', '<path d="M22 5h4v14h14v4H26v20h-4V23H8v-4h14z"/>', '<path d="M24 4l6 14 14 1-11 9 4 15-13-8-13 8 4-15-11-9 14-1z"/>', '<path d="M6 38V18l9 8 9-18 9 18 9-8v20z"/>', '<path d="M24 5c12 8 12 30 0 38C12 35 12 13 24 5z"/>', '<path d="M8 8h13v13H8zM27 8h13v13H27zM8 27h13v13H8zM27 27h13v13H27z"/>'];
 const starName = (id: string) => (SYSTEMS.find(s => s.id === id) ?? SYSTEMS[0]).name, sysAt = (id: string) => SYSTEMS.find(s => s.id === id) ?? SYSTEMS[0];
 const sunName = (star: string, s: Seat) => s === -1 ? 'Your guild' : sysAt(star).guilds[s] ?? '';
@@ -185,7 +187,7 @@ export function guildHTML(): string {
   const k = look(); if (!k) { if (shared()) void refresh(); return `<div class="cl60 g66"><section class="cl-box cl-wait" aria-live="polite"><h2>Asking how your guild stands</h2><p>One moment.</p></section></div>`; }
   const now = k.sat && winnerOf(k.sat) !== null ? k.master : '', boss = k.view ? k.view.master === 'us' ? k.view.clans.find(x => x.me)!.chief : k.view.clans.find(x => x.id === k.view!.master)?.chief : '';
   return `<div class="cl60 g66"><header class="cl-head">${guildSeal(k.name, 64)}<div><h2>${esc(k.name)}</h2>${(t => t && `<p>${t}</p>`)(now ? now === 'You' ? 'You are the guild’s master.' : `${esc(now)} is the guild’s master.` : boss ? `Last week’s master: ${esc(boss)}` : k.held ? `Your banner hangs over ${k.held} ${k.held === 1 ? 'star' : 'stars'}.` : '')}</div><button class="btn ghost sm" id="cl-how" aria-label="How it works"><span>How it works</span><b aria-hidden="true">?</b></button></header>
-    ${mainHTML(k)}<div class="cl-low">${rowsHTML(k)}${codeHTML(k)}</div>${k.view ? '' : '<p class="ar-note">The game leads the other clans and guilds for now, not other players.</p>'}</div>`;
+    ${mainHTML(k)}<div class="cl-low">${bastionHTML()}${rowsHTML(k)}${codeHTML(k)}</div>${k.view ? '' : '<p class="ar-note">The game leads the other clans and guilds for now, not other players.</p>'}</div>`;
 }
 /** How far a master can come, and the place season.ts pays for it. */
 const SUNDAY_PLACES: [number, string][] = [[1, 'The star'], [2, 'The final'], [3, 'Last four'], [6, 'Last eight'], [9, 'First round']];

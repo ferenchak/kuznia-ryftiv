@@ -15,12 +15,12 @@ import { nonce, refused } from './ledger';
 import { ring, ringPower } from './five59';
 import { battle5 } from './arena59';
 import { FIRST61, LAST61 } from './names61';
-import { bossFront, bossHTML, cupFront, bossPower, giftCost, headHTML, howRows, nineHTML, prizesHTML, seal, storesHTML, strikeResult, treeHTML, usualStrike, workSheet, type Board } from './clanhall60';
+import { bossFront, bossHTML, cupFront, bossPower, giftCost, goalHTML, goalSheet, headHTML, howRows, nineHTML, prizesHTML, seal, storesHTML, strikeResult, treeHTML, usualStrike, workSheet, type Board } from './clanhall60';
 import { giftInf } from './centre67';
 import { grow73 } from './halls73';
 import { bossOf, CLANS, CLAN_IDS, CUP_DAY, giftWorth, roll, ROUND_AT, ROUNDS, STEPS60, STRIKES, STRIKE_DAYS, STRIKE_SECONDS, type ClanId, type Match, type Seat } from './clan60';
 import { RULES } from './clash5';
-import { bout, call, cleanCode, cupNews, cupRead, enter, inviteLink, lastView, leave, net, netDay, netGot, netReady, netTrouble, netWork, refresh, sendHit, takeStep, viewAge } from './clannet';
+import { bout, call, cleanCode, cupNews, cupRead, enter, inviteLink, lastView, leave, net, netDay, netGot, netReady, netTrouble, netWork, openBase, refresh, sendHit, takeStep, viewAge } from './clannet';
 import type { View } from './clanhost';
 import type { Front } from './place84state';
 import { WORDS102, wordIcon } from './words102';
@@ -46,7 +46,7 @@ function door(op: 'found' | 'join', called = false) {
   const body = () => `${closeBtn()}<div class="sh16-body cl-door"><h2>${op === 'found' ? 'Your own clan' : called ? 'A friend calls you' : 'Join by code'}</h2>${op === 'found' ? `<p class="sh16-line">It opens at once, and you send one link. The game leads the empty places until friends come.${S.clan ? ' You would leave this clan, and your influence in it ends.' : ''}</p>` : ''}
     ${op === 'found' ? `<div class="cl-kinds" role="group" aria-label="Kind of clan">${CLAN_IDS.map(id => `<button data-kind="${id}" aria-pressed="${id === kind}" style="--wx:${CLANS[id].tint}">${seal(id, 48)}<span><b>${CLANS[id].name}</b><small>${CLANS[id].trait}</small></span></button>`).join('')}</div>` : called ? '' : `<label class="cl-in"><span>The clan’s code</span><input id="cl-codein" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="400" placeholder="K7QM 2XWD" value="${esc(code.trim())}"></label>`}
     ${nameRow(name)}<p class="cl-err" role="alert">${esc(err)}</p><button class="btn primary big" data-go ${wait ? 'disabled' : ''}>${wait ? 'Asking the server' : op === 'found' ? 'Open the clan and send the link' : 'Join the clan'}</button>
-    <p class="ar-note">Others in the clan see this name, your squad and what you do for the clan, and nothing else about you.</p></div>`;
+    <p class="ar-note">Others in the clan see this name, your squad, what you do for the clan and your base as guests, and nothing else about you. You can close the base to guests later.</p></div>`;
   const { m, close } = sheet('cldoor', body, bind);
   function draw(focus = '') { m.querySelector('.panel')!.innerHTML = body(); m.querySelectorAll<HTMLElement>('[data-close]').forEach(b => b.onclick = close); bind(m); if (focus) m.querySelector<HTMLElement>(focus)?.focus(); }
   function bind(el: HTMLElement) {
@@ -74,10 +74,11 @@ export const calledDoor = () => { if (G.S.flags.invite && !net()?.code && !docum
 /** The phrases, once there is somebody to hear them. */
 export function sayRow() { const v = lastView(); if (!net()?.code || !v || v.list.filter(x => x.who[0] === 'u').length < 2) return ''; return `<div class="c2-say" role="group" aria-label="Say to the clan">${WORDS102.map((w, i) => `<button data-say="${i}">${wordIcon(i)}<span>${w.text}</span></button>`).join('')}</div>`; }
 export function bindSay(root: HTMLElement, then: () => void = () => {}) { root.querySelectorAll<HTMLButtonElement>('[data-say]').forEach(b => b.onclick = async () => { sfx('tap'); const row = [...b.parentElement!.querySelectorAll('button')]; row.forEach(x => { x.disabled = true; }); const r = await call('say', { n: +b.dataset.say! }); row.forEach(x => { x.disabled = false; }); if (!NEWS(r)) return; track('clan_said', { n: +b.dataset.say! }); G.toast('Your clan has heard you.', 'ok'); then(); G.render(); }); }
+const heart = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20C6 15.5 3.500 12.500 3.500 9A4.300 4.300 0 0 1 12 7.500 4.300 4.300 0 0 1 20.500 9c0 3.500-2.500 6.500-8.500 11z"/></svg>';
 /** What was said lately and what can be said back. */
 function talkHTML(v: View, b: Board) {
   const row = sayRow(); if (!row) return ''; const l = [...(v.words ?? [])].reverse().slice(0, 4);
-  return `<section class="cl-box c2-talk"><h3>Words of the clan</h3>${l.length ? `<ol>${l.map(w => { const s = seatOf(v, w.who), x = WORDS102[w.n]; return x && s !== -9 ? `<li class="${s === -1 ? 'me' : ''}"><i>${b.face(s)}</i><div><b>${esc(b.name(s))}</b><p>${wordIcon(w.n)}<span>${x.text}</span></p></div></li>` : ''; }).join('')}</ol>` : ''}${row}</section>`;
+  return `<section class="cl-box c2-talk"><h3>Words of the clan</h3>${l.length ? `<ol>${l.map(w => { const s = seatOf(v, w.who), x = WORDS102[w.n]; return x && s !== -9 ? `<li class="${s === -1 ? 'me' : ''}"><i>${b.face(s)}</i><div><b>${esc(b.name(s))}</b><p>${wordIcon(w.n)}<span>${x.text}</span></p></div>${s === -1 ? w.r ? `<span class="g111-h on" role="img" aria-label="Hearts: ${w.r}">${heart}${w.r}</span>` : '' : `<button class="g111-h ${w.my ? 'on' : ''}" data-heart="${w.who}" data-t="${w.t}" aria-pressed="${!!w.my}" aria-label="Answer with a heart${w.r ? `, hearts: ${w.r}` : ''}">${heart}${w.r ?? ''}</button>`}</li>` : ''; }).join('')}</ol>` : ''}${row}</section>`;
 }
 
 // ---------- the page ----------
@@ -85,7 +86,7 @@ function talkHTML(v: View, b: Board) {
 const seatOf = (v: View, who: string): Seat => { if (who === v.me.who) return -1; const i = v.list.findIndex(x => x.who === who); return i < 0 ? -9 : i; };
 function board(v: View): Board {
   const day = netDay(), man = (s: Seat) => s === -1 ? v.list.find(x => x.who === v.me.who)! : v.list[s];
-  return { id: v.kind, week: v.week, day, worn: v.worn, hit: v.me.hit, strikes: v.me.strikes, got: netGot, ready: netReady, chief: seatOf(v, v.chief), work: v.work, stores: v.stores, gift: v.me.gift, list: v.list.filter(x => x.inf >= 0).map(x => ({ i: seatOf(v, x.who), inf: x.inf })), name: s => s === -1 ? 'You' : man(s)?.name ?? '', face: s => { const x = man(s); return x ? faceImg({ hid: x.hid, cls: x.cls }) : ''; }, power: s => s === -1 ? ringPower() : man(s)?.power ?? 0, human: s => !!man(s) && man(s).who[0] === 'u', bot: s => man(s)?.who[0] === 'b' ? +man(s).who.slice(1) : undefined, did: s => { const x = man(s); return { hits: x?.hits ?? 0, gave: !!x?.gave, dmg: x?.dmg ?? 0 }; }, word: s => { const x = man(s); return x && v.words?.filter(w => w.who === x.who).pop()?.n; }, fresh: `New strikes at ${clock(Date.UTC(2026, 0, 5), {})}` };
+  return { id: v.kind, week: v.week, day, worn: v.worn, hit: v.me.hit, strikes: v.me.strikes, got: netGot, ready: netReady, chief: seatOf(v, v.chief), work: v.work, goal: v.goal, stores: v.stores, gift: v.me.gift, list: v.list.filter(x => x.inf >= 0).map(x => ({ i: seatOf(v, x.who), inf: x.inf })), name: s => s === -1 ? 'You' : man(s)?.name ?? '', face: s => { const x = man(s); return x ? faceImg({ hid: x.hid, cls: x.cls }) : ''; }, visit: s => s !== -1 && man(s)?.open ? man(s).who : undefined, power: s => s === -1 ? ringPower() : man(s)?.power ?? 0, human: s => !!man(s) && man(s).who[0] === 'u', bot: s => man(s)?.who[0] === 'b' ? +man(s).who.slice(1) : undefined, did: s => { const x = man(s); return { hits: x?.hits ?? 0, gave: !!x?.gave, dmg: x?.dmg ?? 0 }; }, word: s => { const x = man(s); return x && v.words?.filter(w => w.who === x.who).pop()?.n; }, fresh: `New strikes at ${clock(Date.UTC(2026, 0, 5), {})}` };
 }
 /** The tree with the rounds not fought yet left open. */
 function matches(v: View): Match[] {
@@ -112,7 +113,7 @@ export function sharedHTML(): string {
   if (!v) return `<div class="cl60"><section class="cl-box cl-wait" aria-live="polite"><h2>${netTrouble() ? 'Your clan cannot be reached' : 'Asking how your clan stands'}</h2><p>${netTrouble() ? 'Nothing was lost. The clan is counted on the server, so it needs a connection.' : 'One moment.'}</p>${netTrouble() ? '<button class="btn primary" id="cl-again">Try again</button>' : ''}</section></div>`;
   const b = board(v), n = v.list.filter(x => x.who[0] === 'u').length, full = n >= 9, inv = inviteHTML(v);
   return `<div class="cl60" style="--wx:${CLANS[v.kind].tint}">${headHTML(b)}${n === 1 ? inv.replace('cl-inv', 'cl-inv first') : ''}${b.day < STRIKE_DAYS ? bossHTML(b) : v.cup ? cupHTML(v, b) : soonHTML(v)}
-    <div class="cl-low">${talkHTML(v, b)}${full || n === 1 ? '' : inv}${b.day >= STRIKE_DAYS ? prizesHTML(b) : ''}${storesHTML(b)}${nineHTML(b)}${full ? inv : ''}</div>${netTrouble() ? `<p class="ar-note">The server did not answer just now. You see the clan as it was at ${clock(v.now, {})}.</p>` : ''}</div>`;
+    <div class="cl-low">${b.day >= STRIKE_DAYS ? prizesHTML(b) : ''}${goalHTML(b)}${talkHTML(v, b)}${full || n === 1 ? '' : inv}${storesHTML(b)}${nineHTML(b)}${full ? inv : ''}</div>${netTrouble() ? `<p class="ar-note">The server did not answer just now. You see the clan as it was at ${clock(v.now, {})}.</p>` : ''}</div>`;
 }
 addEventListener('hashchange', cupRead);
 addEventListener('rf-clan', () => { if (!busy && document.querySelector('.v-clan') && !document.querySelector('.modal')) G.render(); });
@@ -126,9 +127,11 @@ export function bindShared(root: HTMLElement) {
   const once = async (f: () => Promise<void>) => { if (busy) return; busy = true; root.setAttribute('aria-busy', 'true'); try { await f(); } finally { busy = false; G.render(); } };
   on('#cl-how', () => { sfx('tap'); howSheet(v); });
   on('#cl-work', () => { sfx('tap'); workSheet(v.work, w => void once(async () => { if (NEWS(await call('work', { work: w }))) sfx('good'); })); });
+  on('#cl-goal', () => { sfx('tap'); if (v.goal) goalSheet(v.goal.id, g => void once(async () => { if (NEWS(await call('goal', { goal: g }))) sfx('good'); })); });
   on('#cl-gift', () => void once(async () => { const g = giftCost(); if (G.S.gold < g || lastView()!.me.gift) return; const r = await call('gift'); if (!NEWS(r)) return; if (!(r as { gave?: boolean }).gave) return; G.S.gold -= g; giftInf(); G.save(); sfx('coin'); track('clan_gift', { gold: g }); G.toast(`The stores thank you: +${giftWorth(v.kind)} influence.`, 'ok'); }));
   root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach(b => b.onclick = () => { if (takeStep(+b.dataset.step!)) { sfx('good'); track('clan_prize', { at: +b.dataset.step! }); } G.render(); });
   root.querySelectorAll<HTMLButtonElement>('[data-bout]').forEach(b => b.onclick = () => void once(() => watch(+b.dataset.bout!)));
+  root.querySelectorAll<HTMLButtonElement>('[data-heart]').forEach(b => b.onclick = () => { b.classList.toggle('on'); sfx('tap'); void once(async () => { if (NEWS(await call('heart', { who: b.dataset.heart!, t: +b.dataset.t! }))) track('clan_heart', {}); }); });
   bindSay(root); on('#cl-copy', () => void invite(v)); on('#cl-strike', () => void strike());
 }
 /** `late`: the server was asked first, so a browser may no longer let the page share by itself. */
@@ -156,6 +159,8 @@ async function watch(i: number) {
 }
 function howSheet(v: View) {
   sheet('clhow', () => `${closeBtn()}<div class="sh16-body cl-how"><h2>A week in the clan</h2><dl>${howRows(v.kind, 'The cup of nine, fought at set hours by the squads as they are then. One loss and you are out. The winner is chief for a week.', `<ul class="cl-hours">${[0, 1, 2, 3].map(r => `<li><span>${ROUNDS[r]}</span><b>${when(v, r)}</b></li>`).join('')}</ul>`)}<dt>Empty places</dt><dd>The game leads them until friends come. A newcomer can join on any day.</dd></dl>
+    <label class="g111-open"><input type="checkbox" data-openbase ${G.S.flags.openBase ? 'checked' : ''}><span><b>Guests may see my base</b><small>People of the clan can look at your buildings, and change nothing.</small></span></label>
     ${netDay() >= CUP_DAY && !v.quiet ? '<p class="ar-note">Nobody leaves a clan during its cup. You can go from Monday.</p>' : '<button class="btn ghost" data-leave>Leave this clan</button>'}</div>`, m => {
+    const o = m.querySelector<HTMLInputElement>('[data-openbase]')!; o.onchange = () => { sfx('tap'); o.disabled = true; void openBase(o.checked).then(() => { o.disabled = false; o.checked = !!G.S.flags.openBase; }); };
     const b = m.querySelector<HTMLButtonElement>('[data-leave]'); if (b) b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Leave, and lose this week’s influence'; return; } b.disabled = true; const e = await leave(); if (e) { G.toast(e, 'warn'); b.disabled = false; return; } sfx('tap'); m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.render(); }; });
 }

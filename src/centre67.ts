@@ -5,21 +5,14 @@
 // run by the game, and the page says so. Copied into art-src/balance/sim.mjs. Tested in tests/centre67.test.mjs.
 import { cx } from './econ';
 import { grow73 } from './halls73';
-import { hash } from './guild66';
+import { FIRST, guildWeek, hash, LIGHT_TOP, seasonNo, weekIn, WEEKS, weight } from './guild66';
 import { giveShards } from './keys62';
 import { season, sundayFight, weekOf, winGlass } from './season';
 import { sameDay, newDay, WEEK_AHEAD } from './state';
 import { SYSTEMS } from './worlds';
 import { track } from './analytics';
 
-/** The Monday the first season began. */
-export const FIRST = '2026-12-21', WEEKS = 13;
-const weeksIn = (week: string) => Math.round((Date.parse(`${week}T00:00:00Z`) - Date.parse(`${FIRST}T00:00:00Z`)) / (7 * 864e5));
-export const seasonNo = (week: string) => Math.max(0, Math.floor(weeksIn(week) / WEEKS)) + 1;
-/** 1 to 13. */
-export const weekIn = (week: string) => Math.max(0, weeksIn(week)) % WEEKS + 1;
-/** Everything in the last week counts twice. */
-export const weight = (n: number) => n === WEEKS ? 2 : 1;
+export { FIRST, guildWeek, LIGHT_TOP, placeInf, seasonNo, weekIn, WEEKS, weight } from './guild66';
 /** What all weeks of a season weigh together. */
 export const WHOLE = WEEKS + 1;
 /** The day the Centre shares: the Monday after the last week. */
@@ -35,10 +28,6 @@ export const USUAL = 680;
 export const EVEN = { laurels: 500, dust: 6000, glass: 200, key: 20 };
 export const SPLIT = { guild: .5, own: .3, even: .2 }, GUILD_TOP = .2, OWN_TOP = 2;
 
-/** A guild's week: its light, up to a limit, and the place of its Sunday. */
-export const LIGHT_TOP = 1500;
-export const placeInf = (rank: number) => rank === 1 ? 500 : rank === 2 ? 350 : rank === 3 ? 200 : rank <= 6 ? 100 : 50;
-export const guildWeek = (light: number, rank: number) => Math.min(LIGHT_TOP, light) + placeInf(rank);
 /** The eight other guilds of a season, and what each brings in an ordinary week. */
 const STRONG = [1900, 1600, 1350, 1150, 950, 750, 550, 400];
 export function rivals67(no: number): { name: string; week: number }[] {
@@ -58,7 +47,9 @@ export const payOf = (x: number) => ({ laurels: Math.round(EVEN.laurels * x), du
 
 // ---------- the save ----------
 interface Total { n: number; /** influence of the season */ own: number; guild: number; /** weeks that count */ played: number }
-export interface Centre67S extends Total { /** the week that runs, and what it brought */ week: string; now: number; /** the day, and what runs and the arena brought on it */ day: string; got: number; /** light of a shared guild this week, as the server last said */ light: number; /** the last season that was paid */ last?: number; /** the same of the week before, for a week that is closed late */ was?: { week: string; light: number }; /** seasons that wait to be shared */ due?: Total[] }
+export interface Centre67S extends Total { /** the week that runs, and what it brought */ week: string; now: number; /** the day, and what runs and the arena brought on it */ day: string; got: number; /** light of a shared guild this week, as the server last said */ light: number; /** the last season that was paid */ last?: number; /** the same of the week before, for a week that is closed late */ was?: { week: string; light: number }; /** seasons that wait to be shared */ due?: Total[]; /** v111: the hall of fame, one row for each season that was shared, the newest last */ past?: Past[] }
+/** A season as it is remembered: its first three guilds ('' is the player's own), the guild's place, and what the player brought and got. */
+export interface Past { n: number; top: string[]; place: number; own: number; laurels: number; first?: string }
 type Box = { centre67?: Centre67S };
 const whole = (x: unknown) => { const n = Math.floor(Number(x)); return n > 0 && n < 1e7 ? n : 0; };
 let clean = false;
@@ -94,6 +85,8 @@ export function closeGuildWeek(week: string, light: number, rank: number, fought
 }
 const gone = () => { const a = new Date(`${box().week}T00:00:00`).getTime(); return Math.min(1, Math.max(0, (Date.now() - a) / (7 * 864e5))); };
 
+/** What the player's guild has gathered in the season that runs, this week's light with it. */
+export function guildInf(): number { const c = box(); return c.guild + (sundayFight() ? Math.min(LIGHT_TOP, inShared() ? c.light : season().light) * weight(weekIn(c.week)) : 0); }
 export interface Now { no: number; week: number; own: number; played: number; /** today's influence from runs and the arena */ today: number; clan: boolean; parts: Parts; rows: { name: string; inf: number; you: boolean }[]; place: number; /** the even fifth can still be reached */ can: boolean }
 export function centreNow(): Now {
   const s = season(), c = box(), n = weekIn(c.week), f = gone(), clan = sundayFight(); if (newDay(c, 'day')) c.got = 0;
@@ -105,13 +98,18 @@ export function centreNow(): Now {
 export const seenLight = (week: string) => { const c = (cx().S() as unknown as Box).centre67; return c?.week === week ? c.light : c?.was?.week === week ? c.was.light : 0; };
 
 // ---------- the sharing ----------
-export interface Legacy { n: number; place: number; played: number; parts: Parts; pay: ReturnType<typeof payOf> }
+export interface Legacy { /** the nine guilds as they ended, '' is the player's own */ rows: { name: string; inf: number }[]; own: number; n: number; place: number; played: number; parts: Parts; pay: ReturnType<typeof payOf> }
 /** A finished season whose share waits. A shared guild may still owe the word of its last Sunday. */
 export function legacy(): Legacy | null {
   const s = season(), c = box(), d = c.due?.[0]; if (!d || s.due) return null; const o = rivals67(d.n).map(r => rivalInf(r, d.n, WEEKS, 1)), parts = partsOf(d.guild, o, d.own, WHOLE, d.played >= NEED_WEEKS);
-  return { n: d.n, place: o.filter(x => x > d.guild).length + 1, played: d.played, parts, pay: payOf(sumOf(parts)) };
+  const rows = [...rivals67(d.n).map((r, i) => ({ name: r.name, inf: o[i] })), { name: '', inf: d.guild }].sort((a, b) => b.inf - a.inf || +!b.name - +!a.name);
+  return { rows, own: d.own, n: d.n, place: o.filter(x => x > d.guild).length + 1, played: d.played, parts, pay: payOf(sumOf(parts)) };
 }
-export function takeLegacy(n: number): Legacy | null {
-  const l = legacy(); if (!l || l.n !== n) return null; const c = box(), S = cx().S() as ReturnType<ReturnType<typeof cx>['S']> & { laurels?: number }; c.due!.shift(); c.last = Math.max(c.last ?? 0, n); if (!c.due!.length) delete c.due;
+const words3 = (x: unknown) => (Array.isArray(x) ? x : []).filter((w): w is string => typeof w === 'string' && w.length < 40).slice(0, 3);
+/** The seasons behind, the newest first; a save may come from anywhere. */
+export const past111 = (): Past[] => { const l = box().past; return (Array.isArray(l) ? l : []).filter(p => p && whole(p.n)).map(p => ({ n: whole(p.n), top: words3(p.top), place: Math.min(9, Math.max(1, whole(p.place))), own: whole(p.own), laurels: whole(p.laurels), ...(typeof p.first === 'string' ? { first: p.first.slice(0, 40) } : {}) })).sort((a, b) => b.n - a.n); };
+/** `first`: the hero who led the squad as the season ended. */
+export function takeLegacy(n: number, first?: string): Legacy | null {
+  const l = legacy(); if (!l || l.n !== n) return null; const c = box(), S = cx().S() as ReturnType<ReturnType<typeof cx>['S']> & { laurels?: number }; c.due!.shift(); c.last = Math.max(c.last ?? 0, n); c.past = [...past111().filter(p => p.n !== n), { n, top: l.rows.slice(0, 3).map(r => r.name), place: l.place, own: l.own, laurels: l.pay.laurels, ...(first ? { first } : {}) }].sort((a, b) => a.n - b.n).slice(-24); if (!c.due!.length) delete c.due;
   S.laurels = (S.laurels ?? 0) + l.pay.laurels; S.dust = (S.dust ?? 0) + l.pay.dust; winGlass(l.pay.glass); if (l.pay.key) giveShards(l.pay.key, true); cx().save(); track('legacy_taken', { season: n, place: l.place, weeks: l.played }); return l;
 }

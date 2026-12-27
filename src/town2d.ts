@@ -88,6 +88,19 @@ const TRADE: [string, string][] = [['sluice', 'furnace'], ['market', 'gate'], ['
 const keepGrowth = (lv: number) => lv >= 7 ? 1 + 0.015 * (lv - 7) : lv >= 4 ? 1 + 0.03 * (lv - 4) : 1 + 0.035 * (lv - 1);
 /** how much of the picture's height each look rises above its foot, and where it narrows to its spire; half its width below and above that */
 const KEEP_TOP = [0.80, 0.84, 0.89], KEEP_NECK = [0.52, 0.66, 0.50], KEEP_HALF = [[0.35, 0.14], [0.32, 0.12], [0.25, 0.09]];
+/** v111: somebody else's base as a still picture: the painting with its buildings on the plots of the designed layout, nothing alive and nothing to press.
+ *  `lv`: levels of the buildings, a place without levels is 1. `label` makes the plaque of one. */
+export function stillTown(lv: Record<string, number>, label: (key: string, lv: number) => string): string {
+  const l = LOOKS.tall, keep = lv.keep ?? 1, h = l.iw / l.ih, land = (k: number) => keep >= ROCKS[k].keep; let art = '', names = '';
+  ROCKS.slice(0, 2).forEach((k, i) => { if (!land(i)) return; const [a, b] = k.slots.map(q => l.slots[q]), w = Math.hypot((a[0] - b[0]) * l.iw, (a[1] - b[1]) * l.ih) / k.dist / l.iw; art += `<img src="${k.src}" alt="" style="left:${((a[0] + b[0]) / 2 - k.mid[0] * w) * 100}%;top:${((a[1] + b[1]) / 2 - k.mid[1] * w * k.ar * h) * 100}%;width:${w * 100}%">`; });
+  for (const key of ['keep', ...Object.keys(HOME)]) {
+    const n = lv[key] ?? 0; if (!n || (HOME[key] >= CORE && !land(HOME[key] < 10 ? 0 : 1))) continue; const def = liveOf(key, n)!, [x, y] = key === 'keep' ? l.keep : l.slots[HOME[key]];
+    const w = 2 * l.rx * (key === 'keep' ? keepGrowth(n) : TIER[key] * (SMALL.has(key) ? 1.2 : 1)) * def.k * def.on(l), tall = w * (def.ar ?? 1);
+    art += `<img src="${def.still}" alt="" style="left:${(x - w / 2) * 100}%;top:${(y - tall * def.foot * h) * 100}%;width:${w * 100}%;z-index:${Math.round(y * 1000)}">`;
+    names += `<span style="left:${x * 100}%;top:${(y + (w * (key === 'keep' ? .16 : .3)) * h) * 100}%">${label(key, n)}</span>`;
+  }
+  return `<div class="v111-town" aria-hidden="true"><img class="bg" src="${l.img}" alt="">${art}${names}</div>`;
+}
 export function createTown(opts: TownOpts): Town | null {
   const rd = () => opts.reduced();
   // ---------- DOM ----------

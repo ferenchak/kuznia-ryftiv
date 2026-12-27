@@ -16,10 +16,13 @@ import { keysHeld, room, SHARD_PIC } from './keys62';
 import { guildSeal } from './guildhall66';
 import { guildNameOf } from './guild66';
 import { lastView, shared } from './clannet';
-import { CUP67, centreNow, DAY_CAP, GIFT67, GUILD_TOP, LAND67, legacy, NEED_WEEKS, OWN_TOP, payOf, shareDay, SPLIT, sumOf, takeLegacy, WEEK_MIN, WEEKS, type Parts } from './centre67';
+import { CUP67, centreNow, DAY_CAP, GIFT67, GUILD_TOP, LAND67, legacy, NEED_WEEKS, OWN_TOP, past111, payOf, shareDay, SPLIT, sumOf, takeLegacy, WEEK_MIN, WEEKS, type Parts } from './centre67';
 import { halls73, halls73Open, ready73 } from './halls73';
 import type { Front } from './place84state';
 import { seasonBar } from './clan102';
+import { faceImg } from './avatars';
+import { HEROES, shortName } from './data';
+import { crownIcon } from './clan102';
 import './centre67.css';
 
 const num = (n: number) => Math.round(n).toLocaleString('en'), lang = () => document.documentElement.lang || 'en';
@@ -43,7 +46,17 @@ export function centreHTML(): string {
     <div class="cl-low"><section class="cl-box"><h3>What brings influence</h3>
       <ul class="c7-from"><li><span>Runs, Survival and arena wins, in a day</span><b>up to ${DAY_CAP}</b></li><li><span>A win in the cup of the clan, the guild or the star</span><b>${CUP67}</b></li><li><span>A Marshal’s land joined to the Centre</span><b>${LAND67}</b></li><li><span>A gift to the clan’s stores</span><b>${GIFT67}</b></li>${halls73Open() ? '<li><span>A seal of a hall</span><b>10 to 25</b></li><li><span>A step of a season goal</span><b>10 to 50</b></li>' : ''}</ul></section>
     <section class="cl-box"><h3>Nine guilds of the season</h3><p>One guild can take up to ${Math.round(GUILD_TOP * 100)}% of the guilds’ part.</p><ol class="cl-nine">${k.rows.map((r, i) => `<li class="${r.you ? 'me' : ''}"><em>${i + 1}</em><i class="wax">${guildSeal(r.you ? mine : r.name, 38)}</i><b>${esc(r.you ? mine : r.name)}${r.you ? '<small class="bot">Your guild</small>' : ''}</b><span>${num(r.inf)}</span></li>`).join('')}</ol></section></div>
-    <p class="ar-note">The game leads the other guilds for now, not other players.</p></div>`;
+    ${fameHTML(k.no, day)}<p class="ar-note">The game leads the other guilds for now, not other players.</p></div>`;
+}
+const guildName = (name: string) => name || guildNameOf(shared() ? lastView()?.guild?.code ?? '' : '');
+/** v111: the seasons behind, one stone for each: who came first, where the player's guild stood, who led the squad. */
+function fameHTML(now: number, day: string) {
+  const l = past111(); return `<section class="cl-box f111"><h3>Hall of fame</h3>${l.length ? `<ol>${l.map(p => { const h = HEROES.find(x => x.id === p.first), w = p.top[0] ?? ''; return `<li class="${w ? '' : 'me'}"><i class="wax">${guildSeal(guildName(w), 48)}<u>${crownIcon(20)}</u></i><div><b>Season ${p.n}</b><p>${w ? `${esc(w)} came first. Your guild: place ${p.place}.` : 'Your guild came first.'}</p><small>You brought ${num(p.own)} influence</small></div>${h ? `<i class="f111-h">${faceImg({ cls: h.cls, hid: h.id })}<span class="sr-only">Led by ${shortName(h.name)}</span></i>` : ''}</li>`; }).join('')}</ol>` : `<p>Season ${now} ends on ${day}. The guild that comes first gets the first stone here.</p>`}</section>`;
+}
+/** The three guilds of a finished season on their steps, the player's own beside them when it is not among the three. */
+function podium(rows: { name: string }[], place: number) {
+  const step = (i: number) => { const r = rows[i], n = guildName(r.name); return `<li class="p${i + 1} ${r.name ? '' : 'me'}">${i ? '' : `<u>${crownIcon(34)}</u>`}<i class="wax">${guildSeal(n, i ? 60 : 76)}</i><b>${esc(n)}</b><span>${i + 1}</span></li>`; };
+  return `<ol class="f111-pod" aria-label="The first three guilds">${[1, 0, 2].map(step).join('')}</ol><p class="ec-line f111-you">${place === 1 ? 'Your guild came first.' : place < 4 ? `Your guild came ${place === 2 ? 'second' : 'third'}.` : `Your guild came to place ${place} of 9.`}</p>`;
 }
 /** The district on its map: nine guilds around the Centre. */
 export function centreFront(): Front {
@@ -61,7 +74,7 @@ export function bindCentre(app: HTMLElement): boolean {
 /** A season is over: the share and what it was made of. Opens once by itself, on Town, the map or the page. */
 export function legacySheet(done?: () => void) {
   const l = legacy(); if (!l || document.querySelector('.c7-res')) return; const lost = Math.max(0, l.pay.key - room());
-  const { m, close } = sheet('gx-res c7-res', `Season ${l.n} is over`, `<div class="ec-body"><p class="ec-line">The Centre has shared its prize. Your guild came to place ${l.place} of 9.</p>${prize(l.pay)}
-    ${partsHTML(l, Math.min(1, l.played / NEED_WEEKS), { guild: 'Shared by the influence of nine guilds.', own: 'Shared by what each commander brought.', even: l.played >= NEED_WEEKS ? `You came for ${weeks(l.played)}.` : `You came for ${weeks(l.played)}, and ${NEED_WEEKS} earn it.` })}${lost ? `<p class="ec-line">You hold ${keysHeld()} keys, so ${lost} shards would become dust. Open a Hero chest first, your share waits.</p>` : ''}<button class="btn primary big" data-focus data-take>Take your share</button></div>`);
-  m.querySelector('[data-take]')!.addEventListener('click', () => { const got = takeLegacy(l.n); close(); if (got) sfx('epic'); G.render(); done?.(); }, { once: true });
+  const { m, close } = sheet('gx-res c7-res', `Season ${l.n} is over`, `<div class="ec-body">${podium(l.rows, l.place)}<h3>Your share</h3>${prize(l.pay)}
+    <details class="c7-why"><summary>What your share is made of</summary>${partsHTML(l, Math.min(1, l.played / NEED_WEEKS), { guild: 'Shared by the influence of nine guilds.', own: 'Shared by what each commander brought.', even: l.played >= NEED_WEEKS ? `You came for ${weeks(l.played)}.` : `You came for ${weeks(l.played)}, and ${NEED_WEEKS} earn it.` })}</details>${lost ? `<p class="ec-line">You hold ${keysHeld()} keys, so ${lost} shards would become dust. Open a Hero chest first, your share waits.</p>` : ''}<button class="btn primary big" data-focus data-take>Take your share</button></div>`);
+  m.querySelector('[data-take]')!.addEventListener('click', () => { const got = takeLegacy(l.n, (G.top3()[0] ?? G.S.heroes[0])?.hid); close(); if (got) sfx('epic'); G.render(); done?.(); }, { once: true });
 }

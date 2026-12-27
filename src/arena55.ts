@@ -23,7 +23,7 @@ import { newDay, WEEK_AHEAD } from './state';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { giveShards, shardFits, SHARD_PIC } from './keys62';
-import { duelEnds, duelState, fighting, lossOf, RANK_PAY, RANKS, rankOf, duelBegins, reroll, rivalArm, rivals, STYLES, type Rival, type Squad, type Style } from './duels';
+import { duelEnds, duelState, fighting, lossOf, RANK_PAY, RANKS, rankOf, askReal, duelBegins, reroll, rivalArm, rivals, STYLES, type Rival, type Squad, type Style } from './duels';
 import { five, ring, ringPower, swapRing } from './five59';
 import { inRow } from './clash5';
 import { battle5, name5, type Deed } from './arena59';
@@ -99,11 +99,11 @@ const armLine = (q: Rival) => { const own = twin(q), mine = own.map(h => G.S.ite
 const cardHTML = (h: { cls: CHero['cls']; hid?: string; born?: CHero['born']; id?: string }, name: string, tier: number, pw: number, act: string, label: string, rec = false, twin = false, at = 0) => `<li class="${at < 2 ? 'front' : ''}${rec ? ' rec64' : ''}${inRow(h.cls, at) ? '' : ' off'}"><button class="ar-c bg59 t${tier}" ${act} style="--tc:${TIER_COLOR[tier]}" aria-label="${label}">${castHTML(h as CHero, 'small', 'ar-cp')}${twin ? '<i class="ar-tw">Rival’s</i>' : ''}<span>${roleMark(h.cls)}<b>${esc(name)}</b><em>${num(pw)}</em></span></button></li>`;
 function fightsHTML(a: ArenaState) {
   const us = ring(), mine = five(), left = FIGHTS - a.fights, few = us.length - mine.length;
-  const list = rivals(us), r = list[sel] ?? list[1], total = ringPower();
+  const total = ringPower(); void askReal(total); const list = rivals(us), r = list[sel] ?? list[1];
   return `<div class="ar-pic" aria-hidden="true">${roomPicture('arena')}</div>
   <div class="ar-day">${medals(a)}<p>${left ? `${left} ${left === 1 ? 'fight' : 'fights'} left today` : 'New fights at midnight'}</p></div>
   <div class="ar-vs">
-    <section class="foe" aria-label="${r.name}, power ${num(r.power)}"><h2><span>${r.name}</span>${r.style ? `<em class="ar-way5">${styleMark(r.style)}${STYLES[r.style].name}</em>` : ''}<b>${num(r.power)}</b></h2><ul>${r.list.map((q, i) => cardHTML({ cls: q.def.cls, hid: q.hid }, shortName(q.def.name), q.tier, q.power, `data-foe="${i}"`, `${esc(q.def.name)}, ${TIER[q.tier]} ${CLASSES[q.def.cls].name}, ${roleOf(q.def.cls).name.toLowerCase()}, power ${num(q.power)}${twin(q).length ? `. Your ${shortName(q.def.name)} is another one` : ''}`, false, twin(q).length > 0, i)).join('')}</ul></section>
+    <section class="foe" aria-label="${r.name}, power ${num(r.power)}"><h2><span>${r.name}</span>${r.real ? '<em class="ar-way5 real">A player’s squad</em>' : ''}${r.style ? `<em class="ar-way5">${styleMark(r.style)}${STYLES[r.style].name}</em>` : ''}<b>${num(r.power)}</b></h2><ul>${r.list.map((q, i) => cardHTML({ cls: q.def.cls, hid: q.hid }, shortName(q.def.name), q.tier, q.power, `data-foe="${i}"`, `${esc(q.def.name)}, ${TIER[q.tier]} ${CLASSES[q.def.cls].name}, ${roleOf(q.def.cls).name.toLowerCase()}, power ${num(q.power)}${twin(q).length ? `. Your ${shortName(q.def.name)} is another one` : ''}`, false, twin(q).length > 0, i)).join('')}</ul></section>
     <span class="ar-scale" aria-hidden="true" style="--me:${Math.round(100 * total ** 3 / Math.max(1, total ** 3 + r.power ** 3))}%"><i></i></span>
     <section class="me" aria-label="Your squad, power ${num(total)}"><ul>${us.map((e, i) => { const h = e.hid ? mine.find(x => x.hid === e.hid && x.name === e.name && G.heroPower(x) === e.power) : undefined; return h ? cardHTML(h, shortName(h.name), h.rarity, e.power, `data-mine="${esc(h.id)}"`, `${esc(h.name)}, ${TIER[h.rarity]} ${CLASSES[h.cls].name}, ${roleOf(h.cls).name.toLowerCase()}, power ${num(e.power)}, ${i < 2 ? 'front row' : 'back row'}`, false, false, i) : cardHTML(e, e.name, 0, e.power, `data-rec="${i}"`, `${e.name}, a recruit, ${roleOf(e.cls).name.toLowerCase()}, power ${num(e.power)}, ${i < 2 ? 'front row' : 'back row'}`, true, false, i); }).join('')}</ul><h2><span>Your squad</span>${G.S.flags.swap99 ? '' : '<em class="ar-way5">Drag to change places</em>'}<b>${num(total)}</b></h2></section></div>
   <div class="ar-side">
@@ -111,7 +111,7 @@ function fightsHTML(a: ArenaState) {
     <button class="btn primary big ar-go" id="ar-go">${left ? `Fight<small>${laurel(18)}${winPay(r.m) + WIN_MORE[a.wins]} for a win</small>` : 'Friendly fight'}</button>
     ${few ? `<p class="ar-pay">${few === 1 ? 'A recruit holds one place.' : `Recruits hold ${few} places.`}</p>` : ''}
     <div class="ar-foot"><button class="btn ghost sm" id="ar-squad">Change your squad</button><button class="btn ghost sm" id="ar-new">New rivals</button></div>
-    <p class="ar-note">The game leads the rivals for now.</p>
+    <p class="ar-note">${list.some(q => q.real) ? 'The game leads every rival. A player’s squad is a copy: its owner loses nothing.' : 'The game leads the rivals for now.'}</p>
   </div>`;
 }
 /** Someone in the ring, seen closer: their role, and what their power does in this fight. */
@@ -221,7 +221,7 @@ export function bindArena(app: HTMLElement, dep: ArenaDeps) {
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-rec]').forEach(b => b.onclick = () => { const e = ring()[+b.dataset.rec!]; if (e) { sfx('tap'); fighterSheet({ ...e, tier: 0, at: +b.dataset.rec!, line: `A recruit of your base, power ${num(e.power)}. They step back when a Marshal takes this place.` }); } });
   order(app, redraw);
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-mine]').forEach(b => b.onclick = () => { sfx('tap'); dispatchEvent(new CustomEvent('rf-hero', { detail: b.dataset.mine! })); });
-  on('#ar-new', () => { reroll(); redraw(); }); on('#ar-squad', () => { sfx('tap'); toSquad(); });
+  on('#ar-new', () => { reroll(ringPower()); redraw(); }); on('#ar-squad', () => { sfx('tap'); toSquad(); });
   on('#ar-go', () => { if (!fighting) void fight(now(), dep); });
   app.querySelectorAll<HTMLButtonElement>('.ar-shop [data-act]').forEach(b => b.onclick = () => { const k = b.dataset.act!, a = arenaState();
     if (k === 'key' || k === 'gear') { if (buy(k)) G.render(); } else if (k === 'seal') { sfx('tap'); sealSheet(); }

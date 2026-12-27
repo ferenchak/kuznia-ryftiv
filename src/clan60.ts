@@ -51,21 +51,33 @@ export function habitOf(clan: ClanId, i: number): Habit { const r = roll(`${clan
 const COMES = [0.28, 0.46, 0.68];
 /** What a commander has done by this moment. `day`: days since Monday, 0 to 7. dmg counts in usual strikes of the player's squad; `today` and `gave` are of the day itself. */
 export function doneBy(clan: ClanId, week: string, c: Commander, day: number) {
-  const r = roll(`${clan}-${week}-${c.i}`), own = week >= HABITS_FROM ? habitOf(clan, c.i) : null, now = Math.min(6, Math.floor(day)); let inf = 0, dmg = 0, gifts = 0, strikes = 0, today = 0, gave = false;
+  const r = roll(`${clan}-${week}-${c.i}`), own = week >= HABITS_FROM ? habitOf(clan, c.i) : null, now = Math.min(6, Math.floor(day)); let inf = 0, runs = 0, dmg = 0, gifts = 0, strikes = 0, today = 0, gave = false;
   for (let d = 0; d < 7; d++) {
     // a day off is nearly empty, the other six make up for it; `when` puts a moment into the hours this commander keeps
     const off = own?.rest === d, k_ = own ? off ? 0.15 : 1.16 : 1, z = Math.min(0.99, c.zeal * k_), when = (usual: number, x: number) => d + (own ? COMES[own.hour] + x * 0.26 : usual);
-    const x = r(), a = r(), rift = Math.round(Math.min(1, (0.35 + 0.65 * x) * c.zeal * k_) * RIFT_CAP(clan)), at = when(0.3 + a * 0.6, a); if (at <= day) inf += rift;
+    const x = r(), a = r(), rift = Math.round(Math.min(1, (0.35 + 0.65 * x) * c.zeal * k_) * RIFT_CAP(clan)), at = when(0.3 + a * 0.6, a); if (at <= day) { inf += rift; runs += rift; }
     const g = r() < z * 0.7, y = r(), gAt = when(0.35 + y * 0.5, y); if (g && gAt <= day) { gifts++; inf += giftWorth(clan); if (d === now) gave = true; }
     for (let k = 0; k < STRIKES; k++) { const comes = r() < z, s = r(), sAt = when(0.3 + 0.2 * k + s * 0.18, (k + s) / STRIKES), hit = c.f * (0.85 + r() * 0.3); if (d < STRIKE_DAYS && comes && sAt <= day) { strikes++; if (d === now) today++; dmg += hit; inf += strikeInf(clan, hit, 1); } }
   }
-  return { inf, dmg, gifts, strikes, today, gave };
+  return { inf, dmg, runs, gifts, strikes, today, gave };
 }
 /** Health of the boss in usual strikes: all that the eight will do, and six and a half good ones from the player. */
 export const bossSize = (clan: ClanId, week: string) => commanders(clan, week).reduce((a, c) => a + doneBy(clan, week, c, 7).dmg, 0) + 6.5;
 
 /** What the clan has worn off the boss, in percent, and what everybody who struck it gets for that. */
 export const STEPS60 = [{ at: 25, dust: 60 }, { at: 50, keys: 1 }, { at: 75, laurels: 25 }, { at: 100, keys: 2, glass: 20 }] as { at: number; dust?: number; keys?: number; laurels?: number; glass?: number }[];
+
+// ---------- v111: the goal of the week ----------
+/** One of three the chief sets on Monday or Tuesday; everybody who helped is paid once it is reached. Its prize is one more step after the boss's four, numbered 101. */
+export type GoalId = 'runs' | 'strikes' | 'gifts';
+export const GOAL_IDS: GoalId[] = ['runs', 'strikes', 'gifts'], GOAL_AT = 101, GOAL_DAYS = 2, GOAL_PAY = { at: GOAL_AT, dust: 120, laurels: 20 };
+/** Everything a clan pays by a button: the boss's steps and the goal. */
+export const PAYS: typeof STEPS60 = [...STEPS60, GOAL_PAY];
+/** What one person is counted for: nearly half of what they could do, so that the goal needs them and does not chain them. */
+const PART: Record<GoalId, (clan: ClanId) => number> = { runs: c => 3.5 * RIFT_CAP(c), strikes: () => 6, gifts: () => 3 };
+/** `bots`: the game's commanders of that week, `people`: how many places belong to people. */
+export const goalSize = (clan: ClanId, week: string, id: GoalId, bots: Commander[], people: number) => Math.round(bots.reduce((a, k) => a + doneBy(clan, week, k, 7)[id], 0) + people * PART[id](clan));
+export const chiefGoal = (clan: ClanId, week: string): GoalId => GOAL_IDS[Math.floor(roll(`${clan}-${week}-goal`)() * 3)];
 
 // ---------- the stores ----------
 export type WorkId = 'forge' | 'road' | 'drums';

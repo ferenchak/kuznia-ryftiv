@@ -79,8 +79,8 @@ function neighbour(s: Spot) {
   track('neighbour_opened', { place: at84.page });
   const page = at84.page, clan_ = page === 'clan', all = front!.spots, bot = clan_ && s.i !== -1 && !s.human;
   towerSheet(s, all, clan_ ? 'of the clan’s influence' : page === 'guild' ? 'of the guild’s influence' : 'of the district’s influence', ringPower(), {
-    html: `${clan_ && s.word !== undefined && WORDS102[s.word] ? `<p class="c2-said">${wordIcon(s.word)}<span>${WORDS102[s.word].text}</span></p>` : ''}${clan_ && s.i === -1 ? sayRow() : ''}${bot ? '<button class="btn c2-invite" data-friend>Invite a friend to this place</button>' : ''}`,
-    bind: (m, close) => { bindSay(m, close); const b = m.querySelector<HTMLButtonElement>('[data-friend]'); if (b) b.onclick = () => { sfx('tap'); close(); friendDoor(); }; } });
+    html: `${clan_ && s.word !== undefined && WORDS102[s.word] ? `<p class="c2-said">${wordIcon(s.word)}<span>${WORDS102[s.word].text}</span></p>` : ''}${clan_ && s.i === -1 ? sayRow() : ''}${clan_ && s.visit ? '<button class="btn teal big" data-visit>Visit the base</button>' : ''}${bot ? '<button class="btn c2-invite" data-friend>Invite a friend to this place</button>' : ''}`,
+    bind: (m, close) => { bindSay(m, close); m.querySelector<HTMLButtonElement>('[data-visit]')?.addEventListener('click', e => { sfx('tap'); const b = e.currentTarget as HTMLButtonElement; b.disabled = true; void import('./visit111').then(v => v.visitSheet(s.visit!, close)).finally(() => { b.disabled = false; }); }); const b = m.querySelector<HTMLButtonElement>('[data-friend]'); if (b) b.onclick = () => { sfx('tap'); close(); friendDoor(); }; } });
 }
 /** The switch works on Town and on the three maps alike. */
 export function bindPlaces(app: HTMLElement) {
