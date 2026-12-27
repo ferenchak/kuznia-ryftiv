@@ -370,7 +370,7 @@ function arrowOf(M: Mats) {
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] }
-const GLB_V = 8;
+const GLB_V = 9;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -518,6 +518,31 @@ function oneBlow(t: number): Pose {
   if (t < S) return mix(ONE.back, ONE.hit, easeIn((t - 0.14) / (S - 0.14)));
   return mix(ONE.hit, ONE.aim, ease((t - 0.42) / 0.22));
 }
+/** v118: a staff in one hand, the other left open as on the card: it stands on the ground, slants up in a run, points at the foe. */
+const ONE_STAFF = {
+  run: P({ m: [0.34, 0.6, -0.6], mp: [-0.7, 0.7, -0.5], d: [0.66, 0, 0.75], up: null }),
+  aim: P({ m: [0.42, 0.5, -0.4], mp: [-0.3, 0.8, -1], d: [0.78, 0.02, 0.62], up: null }),
+  back: P({ m: [0.02, 0.56, -0.26], mp: [-0.4, 1, -0.4], d: [0.6, 0.12, 0.8], up: null }),
+  thrust: P({ m: [0.74, 0.36, -0.2], mp: [-0.3, 0.8, -0.8], d: [1, -0.06, 0.34], up: null }),
+};
+/** v118: a syringe held up beside the shoulder while standing, as on the card. */
+const ONE_NEEDLE = P({ m: [0.42, 0.52, -0.42], mp: [-0.5, 0.7, -1], d: [0.12, 0.1, 1], up: null });
+/** v118: a blaster in one hand, the other free, as on Fizzwick's card: down at the side, half raised in a run, the arm straight at the foe. */
+const ONE_GUN = {
+  carry: P({ m: [0.24, 0.46, -0.84], mp: [-0.7, 0.6, -0.3], d: [0.8, 0.12, -0.55] }),
+  run: P({ m: [0.56, 0.54, -0.56], mp: [-0.7, 0.7, -0.5], d: [1, 0.08, -0.12] }),
+  aim: P({ m: [0.84, 0.42, -0.3], mp: [-0.2, 0.7, -1], d: [1, 0, 0], st: 0.2 }),
+};
+function oneShot(t: number): Pose {
+  const S = WEAPON_STRIKE.rifle, k = kickAt(t, S) + kickAt(t, S + 0.08) + kickAt(t, S + 0.16), a = ONE_GUN.aim;
+  return { ...a, m: [a.m[0] - 0.08 * k, a.m[1], a.m[2] + 0.03 * k], d: [1, 0, Math.min(0.12, 0.12 * k)] };
+}
+function oneThrust(t: number): Pose {
+  const S = WEAPON_STRIKE.staff;
+  if (t < 0.07) return mix(ONE_STAFF.aim, ONE_STAFF.back, easeOut(t / 0.07));
+  if (t < S) return mix(ONE_STAFF.back, ONE_STAFF.thrust, ease((t - 0.07) / (S - 0.07)));
+  return mix(ONE_STAFF.thrust, ONE_STAFF.aim, ease((t - S - 0.12) / 0.2));
+}
 
 /** The heroes' own weapons are long: raised outward, so that the whole weapon stays in the picture and clear of the face. */
 const OWN_CHEER: Pick<Pose, 'm' | 'd'> = { m: [0.35, 0.62, 0.05], d: [0.3, 0.5, 0.75] };
@@ -629,6 +654,7 @@ const STAFF: Handle = { ...POLE, foot: -1.35 };
 const HANDLE: Record<string, Handle> = {
   hammer: POLE, blade: POLE, staff: STAFF, rifle: STOCK, pistol: STOCK, crossbow: STOCK, injector: STOCK, shield: { a: [0, 1, 0], r: 0.05, y: 0 }, bow: { a: [0, 1, 0], r: 0.05, y: 0 },
   'eos-staff': STAFF, 'nyx-staff': STAFF, 'lira-hammer': { ...POLE, r: 0.07 }, 'bor-hammer': { ...POLE, r: 0.075 }, 'kael-hammer': { ...POLE, r: 0.085 }, 'tor-hammer': { ...POLE, r: 0.07 }, 'hnat-hammer': { ...POLE, r: 0.052, z: 0.16 },
+  'sava-axe': { ...POLE, r: 0.04 }, 'kit-blaster': { a: [0, 1, 0.4], r: 0.045, y: 0.03 }, 'lada-syringe': { ...POLE, r: 0.034 }, 'zina-staff': { ...POLE, r: 0.064, z: 0.143, foot: -2.3 }, 'ostap-hammer': { ...POLE, r: 0.058 },
   'olena-rod': { ...POLE, r: 0.052, z: -0.1 }, 'pylyp-hook': { ...POLE, r: 0.065, r2: 0.085 }, 'vixen-harpoon': { a: [0, 1, 0.25], r: 0.07, r2: 0.1, y: -0.12, z: -0.1 }, 'wren-crossbow': { a: [0, 0.25, 1], r: 0.09, r2: 0.09, y: 0.08 },
 };
 // v80: a staff is not walked upright: on the way, and all through a fight seen from above, both hands hold it across the body.
@@ -656,10 +682,11 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   // In the run the weapon grows around its grip; `big` keeps the off hand's hold (sup) at its old distance from the grip,
   // so a two-handed weapon is still held within reach.
   const big = opts.run ? opts.own?.run ?? RUN_SIZE[mainName] ?? 1 : 1;
-  if (opts.own?.thin) { main.k.x *= opts.own.thin; main.k.y *= opts.own.thin; }
-  if (opts.run) { main.k.multiplyScalar(big); second?.k.multiplyScalar(RUN_SIZE[secName] ?? 1); }
+  const pair = !!opts.own && kind === 'pistols' && !!second; // v118: a hero's own pistol is carried in both hands
+  if (opts.own?.thin) for (const b of pair ? [main, second!] : [main]) { b.k.x *= opts.own.thin; b.k.y *= opts.own.thin; }
+  if (opts.run) { main.k.multiplyScalar(big); second?.k.multiplyScalar(pair ? big : RUN_SIZE[secName] ?? 1); }
   const own = opts.own?.weapon;
-  if (arm >= 0) { if (!own) ornament(main, mainName, arm, M); if (second && secName === 'pistol') ornament(second, secName, arm, M); }
+  if (arm >= 0) { if (!own) ornament(main, mainName, arm, M); if (second && secName === 'pistol' && !own) ornament(second, secName, arm, M); }
   root.add(main.g); if (second) root.add(second.g);
   // The bow's string (two thin bars from the tips to the nock) and the nocked arrow.
   let str: THREE.Mesh[] = [], arrow: THREE.Object3D | null = null;
@@ -712,17 +739,18 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   // v77: a hero's own weapon never shows the class's one first
   let ready: Promise<unknown> = Promise.resolve();
   if (own) {
-    const len = main.tip.z; main.g.visible = false;
+    const len = main.tip.z; main.g.visible = false; if (pair) second!.g.visible = false;
     // the class weapon's ornaments (its tier) sit as far along the hero's own one
     ready = take(main, own).then(() => { if (arm >= 0) ornament(main, mainName, arm, M, main.tip.z / len); main.g.visible = true; });
+    if (pair) ready = Promise.all([ready, take(second!, own).then(() => { second!.g.visible = true; })]);
   } else take(main, glbName);
-  if (second) take(second, kind === 'blade' ? 'shield' : glbName);
+  if (second && !pair) take(second, kind === 'blade' ? 'shield' : glbName);
 
   let t = 99, wA = 0, hold = 0, cheerOn = false, wC = 0, twist = 0, wR = 0, stand = 0;
   const S = WEAPON_STRIKE[kind], strike = opts.own?.strike ?? S, shots = [S, ...WEAPON_FOLLOW[kind].map(x => S + x)];
   // v80: the hands on the handles (grip80.ts)
   const hands = { r: handOf(model, B.rHand, B.rFore, true, opts.own?.fist?.r), l: handOf(model, B.lHand, B.lFore, false, opts.own?.fist?.l) }, heldBy = (h: THREE.Object3D) => h === B.rHand ? hands.r : hands.l;
-  const g1 = HANDLE[opts.own?.weapon ?? ''] ?? HANDLE[mainName], g2 = secName ? HANDLE[secName] : null;
+  const g1 = HANDLE[opts.own?.weapon ?? ''] ?? HANDLE[mainName], g2 = pair ? g1 : secName ? HANDLE[secName] : null;
   const v = { sm: V(), F: V(), R: V(), a: V(), b: V(), c: V(), d: V(), e: V(), n: V(), p: V(), q: V(), w: V() };
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qI = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), sc = V();
   let L = 1;
@@ -792,18 +820,19 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       let want = aimYaw === undefined ? 0 : aimYaw - rootYaw; want = Math.atan2(Math.sin(want), Math.cos(want));
       want = Math.max(-1.3, Math.min(1.3, want)) * wA;
       twist += (want - twist) * Math.min(1, dt * 18);
-      wR += ((moving || opts.run ? 1 : 0) - wR) * Math.min(1, dt / 0.1); const one = opts.own?.one && kind === 'hammer', carry = one ? mix(ONE.carry, ONE.run, wR) : RUNNING[kind] && !opts.own?.carry ? mix(CARRY[kind], RUNNING[kind], wR) : CARRY[opts.own?.carry ?? kind];
-      let pose = mix(carry, one ? t < 2 ? oneBlow(t) : ONE.aim : t < 2 ? attackPose(kind, t) : AIM[kind], wA);
+      wR += ((moving || opts.run ? 1 : 0) - wR) * Math.min(1, dt / 0.1); const one = opts.own?.one && (kind === 'hammer' || kind === 'staff' || kind === 'injector' || kind === 'rifle') ? kind : null, carry = one === 'hammer' ? mix(ONE.carry, ONE.run, wR) : one === 'injector' ? mix(ONE_NEEDLE, CARRY.injector, wR) : one === 'rifle' ? mix(ONE_GUN.carry, ONE_GUN.run, wR) : one ? mix(CARRY.staff, ONE_STAFF.run, wR) : RUNNING[kind] && !opts.own?.carry ? mix(CARRY[kind], RUNNING[kind], wR) : CARRY[opts.own?.carry ?? kind];
+      let pose = mix(carry, one === 'hammer' ? t < 2 ? oneBlow(t) : ONE.aim : one === 'staff' ? t < 2 ? oneThrust(t) : ONE_STAFF.aim : one === 'rifle' ? t < 2 ? oneShot(t) : ONE_GUN.aim : t < 2 ? attackPose(kind, t) : AIM[kind], wA);
       if (wC > 0) pose = mix(pose, opts.own && kind !== 'bow' ? { ...CHEER[kind], ...OWN_CHEER } : CHEER[kind], wC);
       // Recoil lives in the attack pose; with reduced motion the guns hold the plain aim instead.
-      if (red && (kind === 'rifle' || kind === 'crossbow' || kind === 'pistols' || kind === 'injector')) { const a = mix(carry, AIM[kind], wA); pose = { ...pose, m: a.m, d: a.d, o: a.o, d2: a.d2 }; }
+      if (red && (kind === 'rifle' || kind === 'crossbow' || kind === 'pistols' || kind === 'injector')) { const a = mix(carry, one === 'rifle' ? ONE_GUN.aim : AIM[kind], wA); pose = { ...pose, m: a.m, d: a.d, o: a.o, d2: a.d2 }; }
       if (opts.own?.two && wA) pose = { ...pose, ...mix(pose, { ...pose, m: [pose.m[0] - 0.5, 0.26, pose.m[2] - 0.32], d: [1, -0.4, pose.d[2]], wo: 1, sup: 1, op: [-0.1, -1, -0.7] }, wA) };
+      if (opts.own?.out) { const o = opts.own.out; pose = { ...pose, m: [pose.m[0] + o * 0.5, pose.m[1] + o, pose.m[2]], d: [pose.d[0], pose.d[1] + (kind === 'staff' ? 0 : o * 0.6), pose.d[2]] }; }
       stand = (1 - wR) * (1 - wA) * (1 - wC);
       const spin = twist + pose.st, spines = [B.sp0, B.sp1, B.sp2].filter(Boolean) as THREE.Object3D[];
       if (spines.length && Math.abs(spin) > 1e-4) for (const s of spines) { q1.setFromAxisAngle(UP, spin / spines.length); s.getWorldQuaternion(q2); q2.premultiply(q1); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); }
       // The head keeps looking at the target through the stance turn.
       if (B.neck && Math.abs(pose.st) > 1e-4) { q1.setFromAxisAngle(UP, -pose.st * 0.8); B.neck.getWorldQuaternion(q2); q2.premultiply(q1); B.neck.parent!.getWorldQuaternion(q1); B.neck.quaternion.copy(q1.invert().multiply(q2)); B.neck.updateMatrixWorld(true); }
-      if (opts.own?.low && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - opts.own.low * wA] };
+      if (opts.own?.low && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - opts.own.low * wA], ...(pair && { o: [pose.o[0], pose.o[1], pose.o[2] - opts.own.low * wA] as C }) };
       // Aim frame.
       const yaw = body + twist; v.F.set(Math.sin(yaw), 0, Math.cos(yaw)); v.R.crossVectors(v.F, UP);
       B.rArm!.getWorldPosition(v.a); B.lArm!.getWorldPosition(v.b); v.sm.addVectors(v.a, v.b).multiplyScalar(0.5);

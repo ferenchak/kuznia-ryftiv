@@ -1,0 +1,16 @@
+<!doctype html><title>stretch</title><script type="module">
+// Finds the skin a hero's file stretches into spikes: triangles much longer in a pose than at rest (vite dev server): ?ids=kit . window.found[id] = their numbers, for bridges.mjs
+import * as THREE from 'three'; import { heroActor } from '/src/hero3d.ts'; import { HEROES } from '/src/data.ts'; import { heroUrl } from '/src/herourl.ts';
+window.found = {};
+for (const id of new URLSearchParams(location.search).get('ids').split(',')) { const d = HEROES.find(h => h.id === id), bad = new Set();
+  for (const [run, aim] of [[0, 0], [1, 0], [0, 4], [0, 14]]) {
+    const a = await heroActor(heroUrl({ hid: id, cls: d.cls, rarity: 0 }), 2, undefined, {}); await a.ready;
+    for (let i = 0; i < 16; i++) a.step(0.05, !!run, 0, false, 1); for (let i = 0; i < aim; i++) a.step(0.05, false, 0, i === 0, 1);
+    a.root.updateMatrixWorld(true); let m; a.root.traverse(o => { if (o.isSkinnedMesh) m ??= o; });
+    const g = m.geometry, P = g.attributes.position, I = g.index, n = P.count, at = [], rest = []; m.skeleton.update();
+    const k0 = new THREE.Box3().setFromBufferAttribute(P).getSize(new THREE.Vector3()).y / 2;
+    for (let i = 0; i < n; i++) { const v = new THREE.Vector3().fromBufferAttribute(P, i); rest.push(v.clone().divideScalar(k0)); m.applyBoneTransform(i, v); at.push(v.applyMatrix4(m.matrixWorld)); }
+    for (let t = 0; t < I.count; t += 3) { const v = [0, 1, 2].map(k => I.getX(t + k)); for (const [x, y] of [[0, 1], [1, 2], [2, 0]]) { const l = at[v[x]].distanceTo(at[v[y]]), r = rest[v[x]].distanceTo(rest[v[y]]); if (l > 0.09 && l > r * 3) bad.add(t / 3); } }
+  } found[id] = [...bad].sort((x, y) => x - y); }
+document.title = 'READY';
+</script>

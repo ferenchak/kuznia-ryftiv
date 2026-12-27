@@ -18,6 +18,8 @@ export interface OwnModel {
   thin?: number; hand?: number;
   /** v117: a short weapon for one hand: it hangs at the side, is raised beside the shoulder on guard, and the other arm stays free */
   one?: true;
+  /** v118: how much further out and forward the weapon hand is held, in arm lengths: a wide body would swallow it */
+  out?: number;
   /** v117: hands modelled as closed fists (grip80.ts): the way a handle runs through each at rest, toward the thumb, in the model's space */
   fist?: { r: Fist; l: Fist };
   /** how far the weapon is lowered while it aims, in arm lengths: a big bow would cover the face */
@@ -42,9 +44,14 @@ export const OWN: Record<string, OwnModel> = {
   olena: { weapon: 'olena-rod', run: 1.3, thin: 0.85, hand: 1.25, low: 0.12 },
   pylyp: { weapon: 'pylyp-hook', run: 1.15, strike: 0.1, two: true, thin: 0.8, hand: 1.12 },
   hnat: { weapon: 'hnat-hammer', run: 1.45, one: true, thin: 0.85, fist: { r: [0, 0, 1, 0.3], l: [0, 0, 1, 0.3] }, lift: 0.75, sat: 0.9 },
+  sava: { weapon: 'sava-axe', run: 1.3, strike: 0.1, one: true, out: 0.35, thin: 1.3, fist: { r: [0.32, 0.06, 0.94, 0.5], l: [-0.32, 0.06, 0.94] }, lift: 0.8, sat: 0.9 },
+  kit: { weapon: 'kit-blaster', run: 1.1, one: true, fist: { r: [0.41, -0.37, 0.83, 0.6], l: [0.8, 0.55, 0.22, 0.6] }, sat: 1.05 },
+  lada: { weapon: 'lada-syringe', run: 1.5, one: true, low: 0.22, fist: { r: [-0.11, 0.98, -0.13, 0.6], l: [0, 0, 1] }, lift: 1.15, sat: 1 },
+  zina: { weapon: 'zina-staff', run: 1.2, one: true, out: 0.15, fist: { r: [-0.18, 0.96, 0.19, 0.6], l: [-0.15, 0.04, 0.99] } },
+  ostap: { weapon: 'ostap-hammer', run: 1.3, one: true, out: 0.3, thin: 0.9, fist: { r: [-0.21, -0.15, 0.97, 0.6, 0, -0.35], l: [-0.37, 0.07, 0.93] }, lift: 0.8, sat: 1.05 },
   nyx: { weapon: 'nyx-staff', run: 1.2, eyes: { y: 0.07, z: 0.13, x: 0.035, r: 0.014, color: 0x7ff6ff } },
 };
 /** Raise it when a file in public/models changes: the browsers keep them for long. */
-export const OWN_V = 3;
+export const OWN_V = 7;
 /** v78: the hero stands a little larger than the room's scale, so the eye finds him; what can hit him has not grown. */
 export const HERO_K = 1.15;
