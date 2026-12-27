@@ -9,15 +9,15 @@ export interface Voice {
 }
 const n = (name: string, k: number) => Array.from({ length: k }, (_, i) => `${name}${i + 1}`);
 export const MENU = {
-  tap: { f: ['tap1', 'tap2'], vol: 0.34, vary: 0.06, gap: 0.04 },
+  tap: { f: ['tap1', 'tap2'], vol: 0.42, vary: 0.03, gap: 0.04 },
   tick: { f: ['tap1', 'tap2'], vol: 0.3, rate: 1.7, vary: 0.05, gap: 0.03 },
-  coin: { f: ['coin1', 'coin2'], vol: 0.42, vary: 0.08, gap: 0.06 },
+  coin: { f: ['coin1', 'coin2'], vol: 0.52, vary: 0.08, gap: 0.06 },
   equip: { f: ['equip1', 'equip2'], vol: 0.5, vary: 0.05 },
   item: { f: ['item1', 'item2'], vol: 0.45, vary: 0.1, gap: 0.05 },
   loot: { f: ['loot'], vol: 0.55 },
   good: { f: ['good'], vol: 0.45, gap: 0.15 },
   bad: { f: ['bad'], vol: 0.5 },
-  epic: { f: ['reveal'], vol: 0.5, duck: 0.5 },
+  epic: { f: ['reveal'], vol: 0.5, vary: 0.02, duck: 0.5 },
   go: { f: ['go'], vol: 0.5 },
   alert: { f: ['alert'], vol: 0.5 },
   hit: { f: ['hit1', 'hit2'], vol: 0.6, vary: 0.05 },
@@ -26,7 +26,8 @@ export const MENU = {
   drop: { f: ['drop'], vol: 0.85, duck: 0.3 },
   thump: { f: ['drop'], vol: 0.45, rate: 1.25 },
   bolt: { f: ['bolt1', 'bolt2', 'bolt3'], vol: 0.65 },
-  dial: { f: ['dial'], vol: 0.32 },
+  dial: { f: ['dial'], vol: 0.45 },
+  swell: { f: ['swell'], vol: 0.55 }, // the chime of `reveal` played backwards: air drawn in before the lid
   lid: { f: ['lid'], vol: 0.7, duck: 0.4 },
   reveal: { f: ['reveal'], vol: 0.65, duck: 0.6 },
   legend: { f: ['legend'], vol: 0.8, duck: 0.8 },
@@ -48,8 +49,8 @@ export const FIGHT = {
   rune: { f: n('rune', 2), vol: 0.34, vary: 0.05, gap: 0.05, max: 2, rank: 3 },
   // what it lands on
   hitFlesh: { f: n('hflesh', 4), vol: 0.32, vary: 0.12, gap: 0.045, max: 4, rank: 2 },
-  hitStone: { f: n('hstone', 4), vol: 0.32, vary: 0.12, gap: 0.045, max: 4, rank: 2 },
-  hitShell: { f: n('hshell', 4), vol: 0.32, vary: 0.12, gap: 0.045, max: 4, rank: 2 },
+  hitStone: { f: n('hstone', 4), vol: 0.38, vary: 0.12, gap: 0.045, max: 4, rank: 2 },
+  hitShell: { f: n('hshell', 4), vol: 0.35, vary: 0.12, gap: 0.045, max: 4, rank: 2 },
   crit: { f: n('crit', 4), vol: 0.5, vary: 0.06, gap: 0.09, max: 2, rank: 4 },
   glass: { f: n('glass', 4), vol: 0.42, vary: 0.08, gap: 0.08, max: 2, rank: 3 },
   // how each kind dies
@@ -59,7 +60,7 @@ export const FIGHT = {
   dieSlime: { f: n('dslime', 4), vol: 0.52, vary: 0.1, gap: 0.06, max: 3, rank: 3 },
   dieStone: { f: n('dstone', 4), vol: 0.55, vary: 0.08, gap: 0.06, max: 3, rank: 4 },
   dieGhost: { f: n('dghost', 4), vol: 0.46, vary: 0.1, gap: 0.06, max: 3, rank: 3 },
-  dieBig: { f: n('dbig', 2), vol: 0.95, vary: 0.04, gap: 0.5, max: 1, rank: 9, duck: 0.7 },
+  dieBig: { f: n('dbig', 3), vol: 0.95, vary: 0.04, gap: 0.5, max: 1, rank: 9, duck: 0.7 },
   fallBig: { f: n('fallbig', 3), vol: 0.9, vary: 0.05, gap: 0.3, max: 1, rank: 9 },
   // the foes
   foeShot: { f: n('fshot', 4), vol: 0.26, vary: 0.12, gap: 0.1, max: 3, rank: 1 },
@@ -70,7 +71,7 @@ export const FIGHT = {
   // the hero
   wound: { f: n('wound', 4), vol: 0.62, vary: 0.06, gap: 0.15, max: 2, rank: 8 },
   ward: { f: n('ward', 3), vol: 0.45, vary: 0.06, gap: 0.12, max: 2, rank: 5 },
-  step: { f: n('step', 4), vol: 0.12, vary: 0.12, gap: 0.16, max: 2, rank: 0 },
+  step: { f: n('step', 4), vol: 0.2, vary: 0.1, gap: 0.16, max: 2, rank: 0 },
   fallen: { f: ['fallen'], vol: 0.8, rank: 9, duck: 0.9 },
   // superpowers, by what they are made of
   powFire: { f: n('pfire', 3), vol: 0.75, vary: 0.05, gap: 0.2, max: 2, rank: 7, duck: 0.4 },
@@ -78,7 +79,7 @@ export const FIGHT = {
   powStorm: { f: n('pstorm', 3), vol: 0.75, vary: 0.05, gap: 0.2, max: 2, rank: 7, duck: 0.4 },
   powLight: { f: n('plight', 3), vol: 0.65, vary: 0.05, gap: 0.2, max: 2, rank: 7, duck: 0.3 },
   powSteel: { f: n('psteel', 3), vol: 0.75, vary: 0.05, gap: 0.2, max: 2, rank: 7, duck: 0.4 },
-  powVoid: { f: n('pvoid', 3), vol: 0.75, vary: 0.05, gap: 0.2, max: 2, rank: 7, duck: 0.4 },
+  powVoid: { f: n('pvoid', 3), vol: 0.6, vary: 0.05, gap: 0.2, max: 2, rank: 7, duck: 0.4 },
   win: { f: ['win'], vol: 0.7, rank: 9, duck: 1 },
   level: { f: ['level'], vol: 0.55, rank: 7, duck: 0.5 },
   reel: { f: n('reel', 2), vol: 0.22, vary: 0.05, gap: 0.05, max: 2, rank: 4 },

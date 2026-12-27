@@ -5,3 +5,7 @@
 
 /* the list of languages lies over the title, which is above every other sheet */
 .title ~ .modal:has(.sh16-langs103) { z-index: 45; }
+
+/* v104 the sound button stands across from the language */
+.title .snd104 { position: absolute; z-index: 2; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); width: 44px; height: 44px; border: 0; border-radius: 12px; background: #0b0d14cc; color: #f3e6c8; } .b5-foot .iconbtn { width: 44px; height: 44px; flex: none; }
+.title .snd104 svg, .b5-foot .iconbtn svg { width: 22px; height: 22px; }

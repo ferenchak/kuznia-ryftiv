@@ -2396,7 +2396,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         const gsp = Math.hypot(P.vx, P.vy), mv = P.moving || gsp > 40;
         // The run clip plays at the hero's real ground speed; a footfall it reports kicks up a small puff of dust.
         if (r3.hero(P.x + lx, P.y + 28 + ly, mv && gsp > 1 ? P.vx / gsp : fx, mv && gsp > 1 ? P.vy / gsp : fy, mv, atkFlag, P.pace, frameDt, P.inv > 0 && (reduced() || Math.floor(t * 20) % 2 === 1), P.vx, P.vy, Math.cos(P.face), Math.sin(P.face)) && frameDt > 0)
-          { puff(P.x + (rnd() - 0.5) * 16, P.y + 30, -P.vx / Math.max(1, gsp), -P.vy / Math.max(1, gsp)); snd.step(); }
+          { puff(P.x + (rnd() - 0.5) * 16, P.y + 30, -P.vx / Math.max(1, gsp), -P.vy / Math.max(1, gsp)); snd.step(h.cls); }
         atkFlag = false;
         at(P.x, P.y + 28, r3.heroPx * 0.5);
         if (P.shieldT > 0 || P.shieldHits > 0 || (P.buffK === 'guard' && P.buffT > 0)) { ctx.strokeStyle = '#3fd6f0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(P.x, P.y + 28 - r3.heroPx * 0.48, r3.heroPx * 0.46, 0, 7); ctx.stroke(); }

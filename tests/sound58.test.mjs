@@ -11,6 +11,6 @@ test('every cue has its recordings', () => {
 });
 test('every tune is there and holds its end and its seam', () => {
   const s = readFileSync('src/music.ts', 'utf8'), rows = [...s.matchAll(/^  (\w+): \{ end: ([\d.]+), seam: ([\d.]+)(?:, back: ([\d.]+))? \}/gm)], named = [...s.matchAll(/f: \[([^\]]+)\], vol/g)].flatMap(m => m[1].split(',').map(x => x.trim().replaceAll("'", '')));
-  assert.deepEqual(named.sort(), rows.map(r => r[1]).sort());
+  assert.deepEqual([...new Set(named)].sort(), rows.map(r => r[1]).sort());
   for (const [, f, end, seam, back] of rows) { const sec = readFileSync(`public/audio/music/${f}.mp3`).length * 8 / 112000; assert.ok(Math.abs(sec - end - seam) < 0.6, `${f}: ${sec} s against ${+end + +seam}`); assert.ok(+(back ?? 0) < end - 30, f); }
 });

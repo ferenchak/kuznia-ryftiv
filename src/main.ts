@@ -14,10 +14,10 @@ import {
 import { avatarImg, crest, CREST_COL, frameTier, guildName, level, levelProgress, playerName, profileView, TIER_VALUE } from './guild';
 import { connectWallet, devnetBalance, disconnectWallet, shortAddr } from './wallet';
 import { buyKeyOnDevnet, DEVNET_KEY_PRICE } from './chain';
-import { sfx, setMuted, isMuted } from './sound';
+import { duckMusic, hushCue, sfx, setMuted, isMuted } from './sound';
 import { play, type Tune } from './music';
 import { air, type Air } from './air';
-import { bindSoundSet } from './soundset';
+import { bindSoundSet, muteBtn } from './soundset';
 import { track } from './analytics';
 // v16 economy: energy, Minisol, upgrades, gifts and sent raids live in their own modules (see econ.ts).
 import { ART, heroArt, heroCut, img, itemImg, matImg } from './cards';
@@ -320,7 +320,7 @@ function renderInner() {
       ${purseHTML(lastGold)}
     </div>
     <div class="hud-r">
-      <button class="iconbtn" id="mute" aria-label="${isMuted() ? 'Sound off' : 'Sound on'}">${svg(isMuted() ? ICON.mute : ICON.sound, 18)}</button>
+      ${muteBtn('', 'mute')}
       ${installEvt ? `<button class="btn ghost sm" id="install">Install</button>` : ''}
       ${S.wallet ? `<button class="btn ghost sm" id="wallet" aria-label="Wallet ${shortAddr(S.wallet)}. Disconnect">${svg(ICON.wallet, 18)}<span>${shortAddr(S.wallet)} <em id="bal"></em></span></button>` : `<button class="btn sm teal" id="wallet" aria-label="Connect wallet">${svg(ICON.wallet, 18)}<span>Connect wallet</span></button>`}
     </div>
@@ -1401,9 +1401,10 @@ function heroShowcase(h: Hero) {
 }
 let holdRunning = false;
 /** v58: the tune of each place. A run and a raid's fight ask for their own. */
-const TUNE_OF: Partial<Record<Tab, Tune>> = { chests: 'temple', story: 'temple', squad: 'temple', relics: 'temple', rift: 'raids', map: 'raids', arena: 'raids' };
-const AIR_OF: Partial<Record<Tune, Air>> = { temple: 'temple', raids: 'cave' };
-const placeTune = () => { if (holdRunning || document.querySelector('.f57, .b5')) return; const t = TUNE_OF[tab] ?? 'town'; play(t); air(tab === 'forge' ? 'forge' : AIR_OF[t] ?? 'town'); };
+const TUNE_OF: Partial<Record<Tab, Tune>> = { chests: 'temple', story: 'temple', squad: 'temple', relics: 'temple', rift: 'raids', map: 'raids', arena: 'arena' };
+const AIR_OF: Partial<Record<Tab, Air>> = { forge: 'forge', chests: 'temple', story: 'temple', relics: 'temple', squad: 'barracks', market: 'market', rift: 'cave', map: 'stars', arena: 'arena', clan: 'clan' };
+const placeTune = () => { if (holdRunning || document.querySelector('.f57, .b5')) return; play(TUNE_OF[tab] ?? 'town'); air(AIR_OF[tab] ?? 'town'); };
+addEventListener('rf-place', () => setTimeout(placeTune, 320)); // a fight of five is over and its window has gone
 /** v47: the page closed in the middle of a run. Once a day the energy comes back. */
 function cutRun() {
   const hs = holdState(); if (!hs.openRun) return; delete hs.openRun;
@@ -2002,27 +2003,29 @@ async function chestCeremony(tiers: { name: string; color: string; w: number }[]
   const end = () => { gone = true; ov.classList.add('closing'); setTimeout(() => { ov.remove(); c3p.then(c => c?.dispose()); }, 240); };
   // v27e: the rolled rarity sets the size of the moment (0 Common .. 4 Legendary); ?colv=N previews one, look only.
   const lvl = +(new URLSearchParams(location.search).get('colv') ?? Math.max(0, TIER_COLOR.indexOf(col)));
+  // v104: the hall holds its breath. The music steps back while the bolts give way, a drawn breath ends on the lid, and it all comes back with the light.
+  const hush = duckMusic(0.3), breath = (ms: number) => { const t = setTimeout(() => sfx('swell'), Math.max(0, ms - 1000)); skipFns.push(() => { clearTimeout(t); hushCue('swell'); }); };
   return (async () => {
     ov.classList.add('in');
     const c3 = await Promise.race([c3p, new Promise<null>(r => setTimeout(() => r(null), 2500))]), tier = ov.querySelector<HTMLElement>('.co-tier')!;
     if (!c3) { gone = true; ov.classList.add('flat'); }
-    if (reduced()) { ov.classList.add('open'); tier.textContent = tiers[rar].name; c3?.open(lvl); c3?.settle(); await new Promise(r => setTimeout(r, 700)); }
+    if (reduced()) { sfx('lid'); sfx(lvl >= 3 ? 'legend' : 'reveal'); ov.classList.add('open'); tier.textContent = tiers[rar].name; c3?.open(lvl); c3?.settle(); await new Promise(r => setTimeout(r, 700)); }
     else {
       if (!fromAltar) sfx('drop'); await wait(fromAltar ? 350 : 620);
-      for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); c3?.knock(i); sfx('bolt'); buzz(30 + i * 20); await wait(380 - i * 50); }
-      const ms = skipping ? 200 : 1900, reel = spinReel(ov.querySelector<HTMLElement>('.co-reel')!, tiers, rar, ms); c3?.build(ms); if (!skipping) sfx('dial');
+      for (let i = 0; i < 3 && !skipping; i++) { st.classList.remove('knock'); void st.offsetWidth; st.classList.add('knock'); st.style.setProperty('--leak', String(0.25 + i * 0.3)); c3?.knock(i); sfx('bolt', { rate: 0.92 + i * 0.1, k: 0.8 + i * 0.15 }); buzz(30 + i * 20); await wait(380 - i * 50); }
+      const ms = skipping ? 200 : 1900, reel = spinReel(ov.querySelector<HTMLElement>('.co-reel')!, tiers, rar, ms); c3?.build(ms); if (!skipping) { sfx('dial'); breath(ms); }
       ov.addEventListener('click', () => ov.querySelector<HTMLElement>('.rl')?.click(), { once: true });
       await reel;
       tier.textContent = tiers[rar].name; ov.classList.add(`lv${lvl}`);
       if (lvl >= 3 && !skipping) { ov.classList.add('charge'); buzz(lvl === 4 ? [30, 40, 30, 40, 60] : [30, 50, 40]); }
-      const o = c3?.open(lvl); if (lvl >= 3) await new Promise(r => setTimeout(r, lvl === 4 ? 900 : 520));
-      ov.classList.add('lift'); sfx('lid'); sfx(lvl >= 3 ? 'legend' : 'reveal'); buzz([40, 30, 80]); if (o) await new Promise(r => setTimeout(r, 200)); else await wait(340);
+      const o = c3?.open(lvl); if (lvl >= 3 && !skipping) sfx('swell', { rate: lvl === 4 ? 1.1 : 1.7, k: 1.25 }); if (lvl >= 3) await new Promise(r => setTimeout(r, lvl === 4 ? 900 : 520));
+      ov.classList.add('lift'); sfx('lid', { after: c3 ? 0.1 : 0 }); sfx(lvl >= 3 ? 'legend' : 'reveal', { after: c3 ? 0.1 : 0 }); /* the lid itself leaves a tenth later */ buzz([40, 30, 80]); if (o) await new Promise(r => setTimeout(r, 200)); else await wait(340);
       ov.classList.add('open'); buzz(120);
       if (!c3) fx.then(m => m.burst(st, parseInt(col.slice(1), 16))).catch(() => {});
       await wait([650, 750, 900, 1250, 1700][lvl]); c3?.settle();
     }
     ov.classList.add('loot'); return { mouth: c3 ? c3.mouth() : null, end };
-  })();
+  })().finally(hush);
 }
 
 /** The loot sheet over the open chest: no box, every piece flies out of the chest to its own place, the best one last. */
@@ -2262,7 +2265,6 @@ warmNext();
   document.getElementById('sc-next')?.addEventListener('click', () => { showIdx++; sfx('tap'); render(); });
   const gname = document.getElementById('gname') as HTMLInputElement | null;
   if (gname) gname.onchange = () => { S.guild = gname.value.trim().slice(0, 24) || undefined; save(); render(); };
-  document.getElementById('mute')!.onclick = () => { setMuted(!isMuted()); render(); };
   const inst = document.getElementById('install2'); if (inst && installEvt) { inst.hidden = false; inst.onclick = () => document.getElementById('install')!.click(); }
   document.getElementById('install')?.addEventListener('click', () => { installEvt?.prompt(); installEvt = null; render(); });
   if (tab === 'forge') bindForge(app);

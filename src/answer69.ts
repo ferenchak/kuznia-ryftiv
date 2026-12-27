@@ -3,21 +3,30 @@
 //   2. an upgrade: "+4 power" rises from what was tapped, the number rolls up, and each quick repeat sounds a little higher.
 //   3. a rare moment (a chest, a new rarity, a flame) keeps its own scene elsewhere; nothing here competes with it.
 // Under reduced motion the words still appear, but nothing flies or shakes.
-import { heardAt, sfx, type Cue } from './sound';
+import { heardAt, isMuted, setMuted, setTone, sfx, type Cue } from './sound';
+import { paintMutes } from './soundset';
 import './answer69.css';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p); } catch { /* no vibration here */ } };
 const TAPS = 'button,summary,a[href]';
+/** v104: one click, five voices. The main button is the deepest and fullest, a way back is low and soft, a switch is high and
+ *  short, a place in the dock sits between, everything else is the click as recorded. */
+const TONES: [string, number, number][] = [['.btn.primary, #t-go', 0.84, 1.3], ['.x, .back, [data-x], [data-close], .sp-close', 0.76, 0.85], ['[aria-pressed], [role=tab], [role=switch]', 1.24, 0.9], ['.dock [data-tab]', 0.94, 1.05]];
+const toneOf = (b: Element) => TONES.find(t => b.matches(t[0]));
 
 export function initAnswers() {
   // v93: the cyan ring is for whoever walks the page with a keyboard; a finger or a mouse never leaves it on a button
   addEventListener('keydown', e => { if (!e.ctrlKey && !e.altKey && !e.metaKey && e.key !== 'Shift' && !(e.target as Element | null)?.closest?.('input, textarea, select')) document.documentElement.classList.add('keys'); }, true); addEventListener('pointerdown', () => document.documentElement.classList.remove('keys'), true);
   addEventListener('click', e => {
     const b = (e.target as Element | null)?.closest?.(TAPS); if (!b || !e.isTrusted) return;
-    const t = performance.now(); buzz(8);
-    setTimeout(() => { if (heardAt() < t) sfx('tap'); }, 0); // most buttons speak for themselves; the silent ones get the plain click
+    const t = performance.now(), v = toneOf(b); buzz(8); setTone(v?.[1] ?? 1, v?.[2]);
+    setTimeout(() => { if (heardAt() < t) sfx('tap'); setTone(1); }, 0); // most buttons speak for themselves; the silent ones get the plain click
   }, true);
+  // v104: quiet at one press, wherever there is the button for it, and with M on a keyboard
+  addEventListener('click', e => { if ((e.target as Element | null)?.closest?.('[data-mute]')) { setMuted(!isMuted()); sfx('tap'); } }, true);
+  addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey && !(e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable]')) { const own = document.querySelector<HTMLElement>('.hr-pausebox .hr-snd, .sp-voice:not([hidden]), #mute2'); if (own) own.click(); else setMuted(!isMuted()); } }); // a screen with its own words for it keeps them true
+  paintMutes();
   // a key held down on a button would press it many times a second: one press, one answer
   addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && (e.target as Element | null)?.closest?.('button')) e.preventDefault(); }, true);
   // a button that is off swallows its click, so the finger going down is what is listened to

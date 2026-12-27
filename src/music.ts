@@ -1,7 +1,7 @@
 // The music. One tune at a time, streamed, with a long cross-fade between tunes and over its own seam, so it never stops
 // and starts. It waits for the first touch, follows the mute button and the music slider, and sleeps with the page.
 import { audio, isMuted, onSound, volumeOf, whenAwake } from './sound';
-export type Tune = 'town' | 'temple' | 'raids' | 'run' | 'deep' | 'guardian' | 'duel';
+export type Tune = 'town' | 'temple' | 'raids' | 'run' | 'deep' | 'guardian' | 'duel' | 'arena';
 const V = 2;
 /** The recordings. end: the second at which the next pass comes in; the file goes on for `seam` seconds more, so the two
  *  overlap. back: where in the file a tune with one recording goes back to (its opening is heard once). Found and cut by
@@ -22,18 +22,21 @@ const FILES: Record<string, { end: number; seam: number; back?: number }> = {
 const TUNES: Record<Tune, { f: string[]; vol: number }> = {
   town: { f: ['town', 'town2'], vol: 0.5 }, temple: { f: ['temple'], vol: 0.5 }, raids: { f: ['raids'], vol: 0.48 },
   run: { f: ['run', 'run2'], vol: 0.42 }, deep: { f: ['deep'], vol: 0.45 }, guardian: { f: ['guardian', 'guardian2'], vol: 0.5 }, duel: { f: ['duel'], vol: 0.46 },
+  arena: { f: ['duel'], vol: 0.4 }, // v104: the arena's page hears the ring's own drums from outside the gate; when a fight begins they go on, and the gate opens
 };
-interface Deck { el: HTMLAudioElement; g: GainNode; f: string; live: boolean; stamp: number; /** heard since it was taken */ begun?: boolean; going?: boolean; /** the phone lets it play without a tap */ open?: boolean }
-const decks: Deck[] = [];
-let want: Tune | null = null, now: { tune: Tune; deck: Deck } | null = null, muffle: BiquadFilterNode | null = null, soft = false, timer = 0;
+/** What a tune lets through, in hertz, where it is not all of it. */
+const LOW: Partial<Record<Tune, number>> = { arena: 1500 };
+interface Deck { el: HTMLAudioElement; g: GainNode; /** its own door: a tune that leaves stays as it was heard */ low: BiquadFilterNode; f: string; live: boolean; stamp: number; /** heard since it was taken */ begun?: boolean; going?: boolean; /** the phone lets it play without a tap */ open?: boolean }
+const decks: Deck[] = [], OPEN = 20000;
+let want: Tune | null = null, now: { tune: Tune; deck: Deck } | null = null, muffle: BiquadFilterNode | null = null, soft = OPEN, timer = 0;
 const kept = new Map<string, number>(); // where each recording was left, so the Town's theme goes on instead of starting over
 const turn = new Map<Tune, string>(); // which recording a tune was on
 
 /** Three players, made and touched once inside the player's own tap: a phone lets only those play later without one. */
 function pool() {
   if (decks.length) return; const { ctx, duck } = audio();
-  muffle = ctx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = soft ? 520 : 20000; muffle.Q.value = 0.4; muffle.connect(duck);
-  for (let i = 0; i < 3; i++) { const el = new Audio(), g = ctx.createGain(); el.preload = 'auto'; g.gain.value = 0; ctx.createMediaElementSource(el).connect(g).connect(muffle); decks.push({ el, g, f: '', live: false, stamp: 0 }); }
+  muffle = ctx.createBiquadFilter(); muffle.type = 'lowpass'; muffle.frequency.value = soft; muffle.Q.value = 0.4; muffle.connect(duck);
+  for (let i = 0; i < 3; i++) { const el = new Audio(), g = ctx.createGain(), low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = OPEN; low.Q.value = 0.4; el.preload = 'auto'; g.gain.value = 0; ctx.createMediaElementSource(el).connect(low).connect(g).connect(muffle); decks.push({ el, g, low, f: '', live: false, stamp: 0 }); }
 }
 // 44 bytes of silence: enough for a phone to count the player as started by a tap
 const HUSH = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAAAA';
@@ -61,7 +64,7 @@ function leave(d: Deck, sec: number) { if (!d.live || d.going) return; d.going =
 const hush = (but: Deck | null, sec: number) => decks.forEach(q => { if (q !== but) leave(q, sec); });
 /** from: where in the tune to begin, asked for once the file is ready, so a slow line does not put it off the beat. */
 function start(tune: Tune, f: string, from: () => number, sec: number) {
-  const d = deck(f), mine = d.stamp; now = { tune, deck: d }; turn.set(tune, f);
+  const d = deck(f), mine = d.stamp; d.low.frequency.cancelScheduledValues(0); d.low.frequency.value = LOW[tune] ?? OPEN; now = { tune, deck: d }; turn.set(tune, f);
   const lost = () => { d.live = false; if (now?.deck === d) now = null; };
   const go = () => { if (d.stamp !== mine || now?.deck !== d) return; try { d.el.currentTime = from(); } catch { /* not seekable yet */ }
     d.el.play().then(() => { if (d.stamp !== mine) return; d.begun = true; if (now?.deck === d) fade(d, TUNES[now.tune].vol, sec); }).catch(() => { if (d.stamp === mine) lost(); }); hush(d, sec); };
@@ -81,15 +84,15 @@ function check() {
   }
   if (performance.now() < failed) return;
   const still = decks.find(d => d.live && d.begun && !d.going && TUNES[want!].f.includes(d.f) && d.el.currentTime < FILES[d.f].end); // asked for again before the other tune came in
-  if (still) { now = { tune: want!, deck: still }; hush(still, 1); fade(still, TUNES[want!].vol, 1); return; }
-  failed = performance.now() + 1500; const calm = want === 'town' || want === 'temple' || want === 'raids';
+  if (still) { now = { tune: want!, deck: still }; { const q = still.low.frequency, t = audio().ctx.currentTime; q.cancelScheduledValues(t); q.setTargetAtTime(LOW[want!] ?? OPEN, t, 0.25); } hush(still, 1); fade(still, TUNES[want!].vol, 1); return; }
+  failed = performance.now() + 1500; const calm = want === 'town' || want === 'temple' || want === 'raids' || want === 'arena';
   const all = TUNES[want!].f, f = calm ? turn.get(want!) ?? all[0] : all[Math.floor(Math.random() * all.length)], left = calm ? kept.get(f) ?? 0 : 0, at = left < FILES[f].end ? left : FILES[f].back ?? 0; start(want!, f, () => at, want === 'guardian' || want === 'duel' ? 0.8 : 2.4);
 }
 /** The tune for the place the player is in now. */
 export function play(t: Tune | null) { if (want === t) return; want = t; failed = 0; whenAwake(() => { check(); timer ||= window.setInterval(check, 400); }); }
 /** Under a menu the fight's music sounds as if from behind a door. */
-export function muffled(on: boolean) { if (on === soft) return; soft = on; if (!muffle) return; const { ctx } = audio(); muffle.frequency.cancelScheduledValues(ctx.currentTime); muffle.frequency.setTargetAtTime(on ? 520 : 20000, ctx.currentTime, on ? 0.12 : 0.25); }
+export function muffled(on: boolean) { const to = on ? 520 : OPEN; if (to === soft) return; const shut = to < soft; soft = to; if (!muffle) return; const { ctx } = audio(); muffle.frequency.cancelScheduledValues(ctx.currentTime); muffle.frequency.setTargetAtTime(to, ctx.currentTime, shut ? 0.12 : 0.25); }
 onSound(() => { if (timer) check(); }); document.addEventListener('visibilitychange', () => { if (timer) check(); });
-const playing = () => ({ want, now: now?.tune ?? null, at: now?.deck.el.currentTime ?? 0, decks: decks.map(d => [d.f, d.live, +d.g.gain.value.toFixed(3)]) });
+const playing = () => ({ want, now: now?.tune ?? null, at: now?.deck.el.currentTime ?? 0, decks: decks.map(d => [d.f, d.live, +d.g.gain.value.toFixed(3)]), low: Math.round(now?.deck.low.frequency.value ?? OPEN) });
 /** Tests ask for this. */
 if ('__heard' in globalThis) Object.assign(globalThis, { __tune: playing, __skip: (s: number) => { if (now) now.deck.el.currentTime = s; } });
