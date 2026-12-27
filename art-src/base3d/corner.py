@@ -67,9 +67,21 @@ def inside(x, y, P):
         if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1: r = not r
     return r
 def edge(x, y, P): return min(seg(x, y, a, b)[0] for a, b in zip(P, P[1:] + P[:1]))
+# The spring under the Keep cools the reactor and runs round the Forge, under the jetty and over the edge
+BROOK = [(4.0, 11.75, 5.75), (4.15, 10.4, 5.6), (4.75, 9.1, 5.35), (6.1, 8.25, 5.0), (8.0, 7.75, 4.6), (9.7, 6.7, 4.15), (10.3, 4.4, 3.6), (10.35, 1.6, 3.1), (10.1, -1.2, 2.6), (9.7, -3.3, 2.1), (9.35, -4.8, 1.75)]
+def brook(x, y):
+    best = (99, 0)
+    for a, b in zip(BROOK, BROOK[1:]):
+        d, t = seg(x, y, a, b)
+        if d < best[0]: best = (d, a[2] + (b[2] - a[2]) * t)
+    return best
+SHELF = (-6.5, 12.0, 6.0)      # level ground for the ring
+STEP = 1.05      # the slope was cut into terraces of this height
+def terrace(h):
+    k = h / STEP; i = math.floor(k); f = k - i; return (i + .28 * f + .72 * min(1, max(0, (f - .86) / .1))) * STEP
 def ground(x, y):
     """height and what lies there: 0 grass, 1 yard, 2 street, 3 rock"""
-    n = noise.fractal(Vector((x * .22, y * .22, 3)), 1, 2, 4); base = (y + 11.5) * .285 + n * .7 + .12 * noise.noise(Vector((x * 1.4, y * 1.4, 0)))
+    n = noise.fractal(Vector((x * .22, y * .22, 3)), 1, 2, 4); base = (y + 11.5) * .285 + n * .7 ; base = terrace(base) + .1 * noise.noise(Vector((x * 1.4, y * 1.4, 0)))
     d, sz = street(x, y); w = .92
     if d < w: return sz + .02 * noise.noise(Vector((x * 5, y * 5, 1))), 2
     for L in LOTS:
@@ -77,9 +89,13 @@ def ground(x, y):
     e = min((edge(x, y, L['p']), L['z']) for L in LOTS)
     if e[0] < 1.6: k = e[0] / 1.6; k = k * k * (3 - 2 * k); base = e[1] * (1 - k) + base * k
     if d < w + 1.4: k = (d - w) / 1.4; k = k * k * (3 - 2 * k); base = sz * (1 - k) + base * k
+    q = math.dist((x, y), SHELF[:2])
+    if q < 3.1 and e[0] > .2: k = min(1, max(0, (q - 2.3) / .8)); base = SHELF[2] * (1 - k) + base * k
+    b_, bz = brook(x, y)
+    if b_ < 1.1: k = min(1, max(0, (b_ - .42) / .6)); base = (bz - .3) * (1 - k) + base * k
     r = math.hypot(x / RX, (y - CY) / RY); rim = r + .06 * noise.noise(Vector((x * .5, y * .5, 9)))
     bare = noise.noise(Vector((x * .33, y * .33, 21)))
-    if bare > .2 and e[0] > .5 and d > w + .8: base += (bare - .2) * 1.6 * abs(noise.fractal(Vector((x, y, 8)), 1, 2, 5)); kind = 3
+    if bare > .2 and e[0] > .5 and d > w + .8 and brook(x, y)[0] > 1.2 and math.dist((x, y), SHELF[:2]) > 3: base += (bare - .2) * 1.6 * abs(noise.fractal(Vector((x, y, 8)), 1, 2, 5)); kind = 3
     else: kind = 0
     fx = 7.4 + (y - 1) * .05
     if (y < -4.6 or y > 7.9) and abs(x - fx) < 2.4 and d > w + .6 and e[0] > .4:
@@ -115,7 +131,7 @@ class Stones:
                     x, y, z = [q * d / 2 * (1 + random.uniform(-wob, wob)) for q, d in zip((ix, iy, iz), size)]; s.v.append((c[0] + x * ca - y * sa, c[1] + x * sa + y * ca, c[2] + z + x * up))
         s.f += [tuple(b + i for i in q) for q in BOX]
 HOUSES = [(3.7, -4.6, -28, 1.7, 2.2), (6.7, -3.6, 12, 1.5, 1.9), (3.9, -8.2, -24, 1.6, 2.3), (-6.7, 2.0, 40, 1.5, 2.0), (-3.4, 2.1, 24, 1.45, 1.8), (-4.9, -9.0, 30, 1.6, 2.0)]
-LANES = [[(-7.2, 12.2), (-5.6, 11.0), (-3.2, 10.6), (-1.6, 9.6), (.2, 9.0)], [(.3, -1.3), (3.2, -1.2), (6.4, -.9), (9.6, -1.2)], [(1.2, -9.9), (3.6, -10.6), (6.0, -9.6)]]      # to the jetty, to the wreck
+LANES = [[(-6.5, 11.2), (-5.4, 10.8), (-3.2, 10.6), (-1.6, 9.6), (.2, 9.0)], [(.3, -1.3), (3.2, -1.2), (6.4, -.9), (9.6, -1.2)], [(1.2, -9.9), (3.6, -10.6), (6.0, -9.6)]]      # to the jetty, to the wreck
 ROUND = {1: [(6.9, -4.55), (5.6, -4.75), (5.15, -3.2), (5.0, -1.1)], 3: [(-5.95, 1.05), (-4.9, .95), (-4.1, .5), (-3.2, .2), (-2.1, .1), (-1.0, -.3)], 4: [(-2.95, 1.1), (-2.65, .15)]}      # doors whose way must go round a neighbour
 for i_, (x, y, t_, w_, d_) in enumerate(HOUSES):      # from every door to the street or to a lane
     if i_ in ROUND: LANES.append(ROUND[i_]); continue
@@ -245,6 +261,66 @@ def lanes():
                     if street(x, y)[0] > .95 and not any(inside(x, y, L['p']) for L in LOTS): q.add((x + random.uniform(-.04, .04), y + random.uniform(-.04, .04), max(ground(x, y)[0], ground(x + .1, y + .1)[0]) + .02), (.27, .29, .14), an + random.uniform(-.2, .2), .14)
     join('lanes', q.v, q.f, PATH, .025)
 lanes()
+def terraces():
+    """fieldstone walls along the steps of the slope, with a stair where a lane goes through"""
+    q = Stones(); xs = [-12 + i * .37 for i in range(66)]
+    for x in xs:
+        y = -12.4
+        while y < 18:
+            if street(x, y)[0] > 1.35 and lane_gap(x, y) > .75 and brook(x, y)[0] > .8 and min(edge(x, y, L['p']) for L in LOTS) > .45 and not any(inside(x, y, L['p']) for L in LOTS) and math.hypot(x / RX, (y - CY) / RY) < .88 and min(math.dist((x, y), h[:2]) for h in HOUSES) > 1.45:
+                a, b = ground(x, y - .12)[0], ground(x, y + .3)[0]
+                if b - a > .34:
+                    c1, c2 = [next((k for k in range(-9, 10) if ground(x + d, y - .12 + k * .1)[0] - a > .3 * (b - a)), 0) * .1 for d in (-.37, .37)]; an = math.atan2(c2 - c1, .74); z = a - .15; row = 0
+                    while z < b + .16: h = random.uniform(.17, .26); q.add((x + (.09 if row % 2 else -.09), y + .02 + row * .025, z + h / 2), (.40, .34, h), an + random.uniform(-.05, .05), .13); z += h; row += 1
+                    y += .5
+            y += .1
+    join('terrace', q.v, q.f, MOSS, .03)
+terraces()
+WATER = mat('water', (.05, .20, .24), rough=.12, scale=3, col2=(.16, .42, .46)); FOAM = mat('foam', (.55, .74, .78), rough=.6, scale=5, col2=(.88, .95, .96), emit=.12)
+def water():
+    v, f, P_ = [], [], []
+    for a, b in zip(BROOK, BROOK[1:]):
+        for i in range(8): P_.append(tuple(a[j] + (b[j] - a[j]) * i / 8 for j in range(3)))
+    P_.append(BROOK[-1])
+    for i, c in enumerate(P_):
+        a, b = P_[max(0, i - 1)], P_[min(len(P_) - 1, i + 1)]; an = math.atan2(b[1] - a[1], b[0] - a[0]); w = (.62 if i < 6 else .46) + .06 * math.sin(i * 1.7); n_ = (-math.sin(an), math.cos(an)); v += [(c[0] + n_[0] * w * k, c[1] + n_[1] * w * k, c[2] - .08) for k in (-1, -.4, .4, 1)]
+        if i: b0 = (i - 1) * 4; f += [(b0 + k, b0 + k + 1, b0 + k + 5, b0 + k + 4) for k in range(3)]
+    join('water', v, f, WATER)
+    q = Stones()      # stones along the banks
+    for i, c in enumerate(P_[1:-3]):
+        a, b = P_[i], P_[i + 2]; an = math.atan2(b[1] - a[1], b[0] - a[0])
+        for sg in (-1, 1): r_ = .62 + random.uniform(0, .12); q.add((c[0] - math.sin(an) * r_ * sg, c[1] + math.cos(an) * r_ * sg, c[2] + .02), (random.uniform(.2, .36), random.uniform(.2, .3), random.uniform(.2, .34)), an + random.uniform(-.4, .4), .25)
+    join('banks', q.v, q.f, MOSS, .04)
+    def fall(x, y, z0, z1, w, dx, dy, spread=1.3, n=9):      # a sheet that thins into threads as it drops
+        v, f = [], []; L_ = math.hypot(dx, dy); sx, sy = -dy / L_, dx / L_; m = 14
+        for j in range(m + 1):
+            t = j / m; out = .55 * t ** .5
+            for i in range(n + 1): k = i / n * 2 - 1; g = .09 * math.sin(i * 2.1 + 1); v.append((x + sx * k * w * (1 + (spread - 1) * t) + dx / L_ * (out + g), y + sy * k * w * (1 + (spread - 1) * t) + dy / L_ * (out + g), z0 + (z1 - z0) * t))
+        f = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n) if j < 7 or noise.noise(Vector((i * .9, j * .25, z0))) > -.28 + (j - 7) * .02 * (z0 - z1 > 5)]
+        join('fall', v, f, FOAM)
+    def cascade(x, y, z, w, dx, dy, end):      # the big one runs down the cliff, close to the rock, and widens
+        n, v, f = 11, [], []; L_ = math.hypot(dx, dy); dx, dy = dx / L_, dy / L_; rows = []; far = 0
+        while z > end and far < 9: rows.append((far, z)); far += .09 if z > -1 else .05; z = min(z - .03, max(z - .5, ground(x + dx * far, y + dy * far)[0] + .1))
+        for j, (d_, h_) in enumerate(rows):
+            for i in range(n + 1): k = i / n * 2 - 1; g = .07 * noise.noise(Vector((i * .8, h_ * .5, 3))); ww = w * (1 + .11 * j / 4); X, Y = x + dx * (d_ + g) - dy * k * ww, y + dy * (d_ + g) + dx * k * ww; v.append((X, Y, h_ + .14 * (1 - k * k) + g))
+        f = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(len(rows) - 1) for i in range(n) if j < 6 or noise.noise(Vector((i * .85, j * .12, 8))) > -.33]
+        join('fall', v, f, FOAM)
+    k = LOTS[3]['z']; fall(4.0, 12.35, k - .35, BROOK[0][2] - .12, .55, 0, -1, 1.15)
+    arch = Stones()
+    for i in range(9): a = math.pi * i / 8; arch.add((4.0 + math.cos(a) * .62, 12.18, k - .55 + math.sin(a) * .55), (.3, .5, .26), 0, .12)
+    join('arch', arch.v, arch.f, STONE, .03); o = block((4.0, 12.4, k - .5), (.95, .3, .7), SOOTY); 
+    e = BROOK[-1]; cascade(e[0], e[1], e[2] - .02, .5, .62, -.78, -9)
+    for i in range(16): rock_ = random.uniform(0, 6.28); q2 = put(PEB0, BROOK[0][0] + math.cos(rock_) * .75, BROOK[0][1] - .5 + math.sin(rock_) * .6, BROOK[0][2] - .05, random.uniform(.5, 1))
+SOOTY = mat('dark', (.02, .02, .025))
+def peb0(): q = Stones(); [q.add((random.gauss(0, .12), random.gauss(0, .12), .03), [random.uniform(.1, .26) for _ in range(3)], random.random() * 3, .3) for _ in range(3)]; o = join('peb', q.v, q.f, MOSS); e = o.data; bpy.data.objects.remove(o); return e
+PEB0 = peb0(); water()
+def steps():      # three broad steps under the ring
+    q = Stones(); x0, y0, z0 = PORTAL[0], PORTAL[1], SHELF[2]
+    for k in range(3):
+        w, d = 5.2 - k * .55, 3.0 - k * .62; n = round(w / .5); m = round(d / .5)
+        for i in range(n):
+            for j in range(m): q.add((x0 - w / 2 + (i + .5) * w / n, y0 - d / 2 + (j + .5) * d / m - .15 + k * .08, z0 + .03 + k * .21), (w / n - .015, d / m - .015, .24), 0, .025)
+    join('steps', q.v, q.f, STONE, .03)
 GLASS = mat('glass', (.10, .34, .38), rough=.08); q_ = GLASS.node_tree.nodes['Principled BSDF']; q_.inputs['Alpha'].default_value = .30; q_.inputs['Emission Color'].default_value = (.05, .5, .55, 1); q_.inputs['Emission Strength'].default_value = .12
 def hold(o, x, y, z, turn):
     e = bpy.data.objects.new('hold', None); S.collection.objects.link(e)
@@ -278,7 +354,7 @@ def dome(x, y, turn, *_):
     for i in range(5): q = put(TREES[(3, 6, 5)[i % 3]], math.cos(i * 1.3) * .55 * (i > 0), math.sin(i * 1.3) * .55 * (i > 0), .75, .42 if i else .6); o.append(q)
     d = bpy.data.lights.new('g', 'POINT'); d.energy = 45; d.color = (.35, .9, .8); d.shadow_soft_size = .3; q = bpy.data.objects.new('g', d); q.location = (0, 0, 1.5); S.collection.objects.link(q); hold(o + [q], x, y, z, turn).scale = (.9,) * 3
 for i, h_ in enumerate(HOUSES): (pod if i in (1, 5) else dome if i == 0 else house)(*h_)
-def free(x, y, gap): return not (x > 9.2 and abs(y + 1.3) < 1.2) and street(x, y)[0] > 1.2 + gap and min(edge(x, y, L['p']) for L in LOTS) > .3 + gap and min(math.dist((x, y), q[:2]) for q in HOUSES) > 1.35 + gap and lane_gap(x, y) > .62 + max(0, gap) * .6
+def free(x, y, gap): return brook(x, y)[0] > .75 + gap and math.dist((x, y), SHELF[:2]) > 2.6 + gap and not (x > 9.2 and abs(y + 1.3) < 1.2) and street(x, y)[0] > 1.2 + gap and min(edge(x, y, L['p']) for L in LOTS) > .3 + gap and min(math.dist((x, y), q[:2]) for q in HOUSES) > 1.35 + gap and lane_gap(x, y) > .62 + max(0, gap) * .6
 def pebble(i):
     q = Stones(); [q.add((random.gauss(0, .16), random.gauss(0, .16), .03), [random.uniform(.08, .3) for _ in range(3)], random.random() * 3, .4) for _ in range(6)]; o = join('peb', q.v, q.f, ROCK); e = o.data; bpy.data.objects.remove(o); return e
 PEBBLE = [pebble(i) for i in range(3)]
@@ -333,7 +409,7 @@ def wreck(cx, cy, turn, R_, LEN, tilt, sink, whole=0, z=None):
     for q, m in ((P, ALLOY), (T2, TIN), (B, BRASS), (G, RIFT)): join('w', q.v, q.f, (DIM if whole else SPENT) if m is RIFT else m, .012).parent = e
     e.location = (cx, cy, z); e.rotation_euler = (math.radians(tilt), 0, math.radians(turn))
 wreck(7.9, -7.2, -160, 2.0, 5.4, -4, .5); wreck(7.6, 11.0, 152, 2.0, 6.0, -9, 0, .14, ground(5.9, 9.2)[0] - .1)
-PORTAL = (-7.2, 12.6, ground(-7.2, 12.6)[0] + .25)      # the ring stands on its own shelf left of the Keep
+PORTAL = (SHELF[0], SHELF[1] + .4, SHELF[2] + .62)      # the ring stands on its own shelf left of the Keep, on three steps
 def gate(y, R_=1.95):
     """a broken ring of the ancients over the street"""
     p = PORTAL; q, g = Stones(), Stones()
@@ -353,7 +429,7 @@ def rift_film(y, R_=1.72):
     o.location = (p[0], p[1] + .02, p[2] + 1.75)
     d = bpy.data.lights.new('f', 'AREA'); d.energy = 70; d.size = 2.6; d.color = (.2, .7, 1); q = bpy.data.objects.new('f', d); q.location = (p[0], p[1] - .5, p[2] + 1.8); q.rotation_euler = (math.radians(60), 0, 0); S.collection.objects.link(q)
     for sx in (-1, 1): hold([block((0, 0, .35), (.95, 1.0, 1.5), STONE), block((0, 0, 1.15), (.75, .8, .16), BRASS), block((0, -.52, .5), (.07, .04, .9), RIFT, 0)], p[0] + sx * 1.82, p[1], p[2] - .1, 0)
-rift_film(9.2); gate(9.2)
+rift_film(9.2); gate(9.2); steps()
 def power(P_):      # the channel: plates in the ground with the light in them
     q, g = Stones(), Stones()
     for a, b in zip(P_, P_[1:]):
@@ -363,7 +439,7 @@ def power(P_):      # the channel: plates in the ground with the light in them
 def reactor(x, y):
     z = ground(x, y)[0]; o = [tube(0, 0, -.4, .35, .85, STONE), tube(0, 0, .35, .5, .7, BRASS), tube(0, 0, .5, 2.6, .34, DIM), tube(0, 0, 2.6, 2.8, .62, BRASS), tube(0, 0, 2.8, 3.1, .42, ALLOY)] + [tube(math.cos(i * 1.047) * .55, math.sin(i * 1.047) * .55, .4, 2.7, .07, ALLOY) for i in range(6)] + [q for k in range(3) for q in ring((0, 0, .95 + k * .6), .56, .05, BRASS)]
     d = bpy.data.lights.new('r', 'POINT'); d.energy = 160; d.color = (.12, .75, 1); d.shadow_soft_size = .4; q = bpy.data.objects.new('r', d); q.location = (-.9, -1.1, 1.4); S.collection.objects.link(q); hold(o + [q], x, y, z, 0)
-reactor(3.75, 7.75); power([(3.2, 7.5), (1.9, 7.2), (FEED[0], FEED[1])]); power([(.2, 9.0), (-1.6, 9.6), (-3.2, 10.6), (-5.6, 11.0), (-7.0, 12.2)])
+reactor(3.75, 7.75); power([(3.2, 7.5), (1.9, 7.2), (FEED[0], FEED[1])]); power([(.2, 9.0), (-1.6, 9.6), (-3.2, 10.6), (-5.4, 10.8), (-6.5, 11.0)])
 for L in LOTS:
     d0 = min(WAY, key=lambda w: math.dist(w[:2], L['c'])); q = 3.0 / math.dist(L['c'], d0[:2]); hold([block((0, 0, .1), (.6, .6, .3), STONE), block((0, 0, .6), (.32, .32, .8), ALLOY), block((0, -.17, .62), (.07, .03, .6), RIFT, 0), block((.17, 0, .62), (.03, .07, .6), RIFT, 0), block((0, 0, 1.05), (.42, .42, .12), BRASS), tube(0, 0, 1.1, 1.3, .1, DIM)], L['c'][0] + (d0[0] - L['c'][0]) * q, L['c'][1] + (d0[1] - L['c'][1]) * q, L['z'], 0)
 e_ = min(WAY, key=lambda w: abs(w[1] - END))
@@ -458,7 +534,7 @@ for i, k in enumerate(range(6, len(WAY) - 14, 9)):
 def floater(x, y, up, s, kind):
     h = ground(x, y)[0] + up; rock(77 + int(x * 9), x, y, h); o = bpy.context.object; o.scale = (2.2 * s, 1.9 * s, 1.5 * s); cluster(x, y, h + .45 * s, .8 * s, kind, 40 * s); put(BUSH[0], x + .3 * s, y - .2, h + .4 * s, .7 * s)
     for i in range(5): rock(90 + i, x + random.gauss(0, .9), y + random.gauss(0, .6), h - random.uniform(.5, 1.3)); bpy.context.object.scale = (.35, .3, .4)
-for i, (x, y, k_, s_, li) in enumerate([(4.9, 7.9, 0, .75, 0), (3.3, 8.8, 0, .6, 0)]):
+for i, (x, y, k_, s_, li) in enumerate([(5.3, 7.55, 0, .7, 0), (2.7, 8.7, 0, .6, 0)]):
     h_ = ground(x, y)[0]; cluster(x, y, h_ - .22, s_, k_, li)
     for j in range(5): rock(200 + i * 5 + j, x + random.gauss(0, .38), y + random.gauss(0, .3), h_ - .05); bpy.context.object.scale = (.75, .7, .7)
 # old flagstones in the yards, with earth and grass coming through
@@ -535,6 +611,7 @@ def yard(name):
         for _ in range(12): q = lump(x + random.uniform(-.18, .18), y + random.uniform(-.13, .13), .075, m); q.location.z = .42; o.append(q)
     return o + [barrel(2.9, -1.4), barrel(-2.9, -1.9, .22)]
 for L, name in zip(LOTS, ORDER):
+    if not name: continue      # an empty lot
     bpy.context.view_layer.update(); parts = model(name, name == 'forge' and L['c'][0] < 0) if GLB and os.path.exists(os.path.join(GLB, name + '.glb')) else MAKE[name]()
     parts += yard(name)
     e = bpy.data.objects.new(name, None); S.collection.objects.link(e)
