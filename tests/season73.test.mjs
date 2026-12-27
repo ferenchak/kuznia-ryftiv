@@ -30,17 +30,8 @@ test('the next season has the same halls in another order, and the heart comes l
   const a = m.hallsOf(1).map(x => x.id), b = m.hallsOf(2).map(x => x.id); assert.notDeepEqual(a, b); assert.deepEqual([...a].sort(), [...b].sort()); assert.equal(a[12], 'heart'); assert.equal(b[12], 'heart');
 });
 test('a seal pays once, and a higher one brings those below it', () => {
-  fresh('2026-12-23'); assert.deepEqual(m.winSeal(1, 1, 1), { laurels: 15, inf: 25, gifts: [] }); assert.equal(m.winSeal(1, 1, 1), null); assert.equal(m.winSeal(1, 1, 0), null); { const w = m.winSeal(1, 1, 2); assert.deepEqual([w.laurels, w.inf, w.gifts.map(g => g.what)], [20, 25, ['300 dust']]); }
+  fresh('2026-12-23'); assert.deepEqual(m.winSeal(1, 1, 1), { laurels: 15, inf: 25 }); assert.equal(m.winSeal(1, 1, 1), null); assert.equal(m.winSeal(1, 1, 0), null); assert.deepEqual(m.winSeal(1, 1, 2), { laurels: 20, inf: 25 });
   assert.equal(S.laurels, 35); assert.equal(inf(), 50); assert.equal(m.winSeal(2, 1, 0), null, 'a run that began in another season wins nothing here');
-});
-test('every third seal brings a gift, and all thirty-nine a Hero chest', () => {
-  fresh('2027-03-16'); S.dust = 0; const got = []; for (let w = 1; w <= 13; w++) got.push(...m.winSeal(1, w, 2).gifts.map(g => g.what)); assert.deepEqual(got, m.ROAD73.map(g => g.what)); assert.equal(got.length, 12);
-  assert.deepEqual([S.chests, S.gearCh, S.hchest, S.dust, S.glass], [4, 2, 1, 1600, 60]); assert.equal(m.halls73().seals, 39); assert.ok(m.halls73().road.every(Boolean)); assert.deepEqual(m.lateGifts(), [], 'nothing pays twice');
-});
-test('a save from before the longer road keeps its great gifts and gets the small ones once', async () => {
-  fresh('2027-03-16'); S.dust = 0; const x = await import(`data:text/javascript;base64,${Buffer.from(js + '\n//old').toString('base64')}`); Object.assign(x.S, { ...S, halls73: { n: 1, got: [3, 3, 3, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0], sum: {}, took: {}, faces: [], road: 1 }, dust: 0, chests: 0, gearCh: 0 });
-  x.setCtx({ S: () => x.S, dayKey: () => x.localDay(now), save() {}, holdState: () => ({ depth: 9 }), bl: () => 10, heroPower: () => 1200 }); Object.assign(x.G, { S: x.S, toast() {}, save() {} });
-  assert.deepEqual(x.lateGifts().map(g => g.at), [3, 6, 9]); assert.equal(x.S.gearCh, 0, 'the Gear chest of 13 seals was taken before'); assert.deepEqual(x.lateGifts(), []);
 });
 test('influence of seals and goals is the same in every week', () => { fresh('2027-03-16'); m.winSeal(1, 1, 0); assert.equal(inf(), 10); m.cupInf(); assert.equal(inf(), 70, 'a cup counts twice in the last week'); });
 test('a goal is taken step by step, only when it is reached', () => {

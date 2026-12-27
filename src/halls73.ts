@@ -4,7 +4,7 @@
 // (centre67.ts). An open hall stays open, so whoever comes late or rests a week loses nothing. Page: hallpage73.ts, save: S.halls73.
 import { cx, type EHero } from './econ';
 import { FIRST, goalInf, seasonNo, weekIn, WEEKS } from './centre67';
-import { giveShards } from './keys62';
+import { feed } from './rhythm116';
 import { needPower } from './rooms';
 import { weekOf, winGlass } from './season';
 import { track } from './analytics';
@@ -40,15 +40,6 @@ const seeded = (s: string) => { let x = 2166136261; for (const c of s) x = Math.
 /** The thirteen halls of a season, week by week. */
 export function hallsOf(no: number): Hall73[] { return no <= 1 ? HALLS73 : [...HALLS73.slice(0, 12).sort((a, b) => seeded(a.id + no) - seeded(b.id + no)), HALLS73[12]]; }
 
-/** Seals of the whole season pay once more: the season's pass (v109). It costs nothing and cannot be bought; every third seal pays, and the
- *  three great gifts of the road before it stay where they were. */
-export interface Gift73 { at: number; what: string; dust?: number; glass?: number; shards?: number; chest?: 'res' | 'gear' | 'hero'; /** one of the three great ones */ big?: true }
-export const ROAD73: Gift73[] = [
-  { at: 3, what: '300 dust', dust: 300 }, { at: 6, what: '10 Minisol', glass: 10 }, { at: 9, what: 'Resource chest', chest: 'res' }, { at: 13, what: 'Gear chest', chest: 'gear', big: true },
-  { at: 16, what: '500 dust', dust: 500 }, { at: 19, what: '20 Minisol', glass: 20 }, { at: 22, what: 'Resource chest', chest: 'res' }, { at: 26, what: '3 key shards', shards: 3, big: true },
-  { at: 29, what: '800 dust', dust: 800 }, { at: 32, what: '30 Minisol', glass: 30 }, { at: 35, what: 'Gear chest', chest: 'gear' }, { at: 39, what: 'Hero chest', chest: 'hero', big: true },
-];
-
 export type GoalId = 'rooms' | 'guards' | 'arena' | 'raids' | 'forged' | 'strikes' | 'cups' | 'levels' | 'minutes' | 'days' | 'gifts' | 'faces';
 export interface Goal { id: GoalId; name: string; steps: [number, number, number, number]; to: string }
 export const GOALS: Goal[] = [
@@ -68,16 +59,15 @@ export const GOALS: Goal[] = [
 export const STEP = [{ inf: 10, glass: 5 }, { inf: 30, glass: 10 }, { inf: 40, glass: 15 }, { inf: 50, glass: 25 }];
 
 // ---------- the save ----------
-export interface Run73 { /** the season */ n: number; /** the leader's power when this season began for a base that had played before */ p?: number; /** seals of each hall, 0 to 3 */ got: number[]; /** what is counted for the goals */ sum: Partial<Record<GoalId, number>>; /** steps already taken */ took: Partial<Record<GoalId, number>>; /** heroes who brought a guardian down */ faces: string[]; /** gifts of the road taken */ road: number; /** v109: which gifts of the pass are taken, one bit each. `road` used to count the three great ones */ pass?: number }
+export interface Run73 { /** the season */ n: number; /** the leader's power when this season began for a base that had played before */ p?: number; /** seals of each hall, 0 to 3 */ got: number[]; /** what is counted for the goals */ sum: Partial<Record<GoalId, number>>; /** steps already taken */ took: Partial<Record<GoalId, number>>; /** heroes who brought a guardian down */ faces: string[] }
 /** `was`: the season before. `next`: one the clock had run ahead to, kept so that nothing in it is paid twice. */
-const GREAT = ROAD73.flatMap((g, i) => g.big ? [i] : []);
 type Box = { halls73?: Run73 & { was?: Run73; next?: Run73 } };
 const int = (x: unknown, max = 1e7) => { const n = Math.floor(Number(x)); return n > 0 ? Math.min(n, max) : 0; };
-const empty = (n: number): Run73 => ({ n, got: Array(WEEKS).fill(0), sum: {}, took: {}, faces: [], road: 0, pass: 0 });
+const empty = (n: number): Run73 => ({ n, got: Array(WEEKS).fill(0), sum: {}, took: {}, faces: [] });
 function tidy(x: unknown): Run73 | undefined {
   const r = x as Partial<Run73> | undefined; if (!r || typeof r !== 'object' || !int(r.n)) return undefined; const e = empty(int(r.n)), o = (q: unknown) => (q && typeof q === 'object' ? q : {}) as Record<string, unknown>;
   e.got = e.got.map((_, i) => int((Array.isArray(r.got) ? r.got : [])[i], 3)); for (const g of GOALS) { const s = int(o(r.sum)[g.id]), t = int(o(r.took)[g.id], 4); if (s) e.sum[g.id] = s; if (t) e.took[g.id] = t; }
-  e.faces = (Array.isArray(r.faces) ? r.faces : []).filter(f => typeof f === 'string').slice(0, 60); e.road = int(r.road, GREAT.length); e.pass = r.pass === undefined ? GREAT.slice(0, e.road).reduce((a, i) => a | 1 << i, 0) : int(r.pass, (1 << ROAD73.length) - 1); if (int(r.p)) e.p = int(r.p); return e;
+  e.faces = (Array.isArray(r.faces) ? r.faces : []).filter(f => typeof f === 'string').slice(0, 60); if (int(r.p)) e.p = int(r.p); return e;
 }
 let clean = false;
 const strongest = () => Math.max(0, ...((cx().S() as unknown as { heroes?: EHero[] }).heroes ?? []).filter(h => !(h as { hire?: unknown }).hire).map(h => cx().heroPower(h)));
@@ -86,37 +76,26 @@ function box() {
   let c = S.halls73; if (!c) c = S.halls73 = empty(no); if (c.n === no) return c;
   if (c.n > no) { const { was, next: _next, ...ahead } = c; void _next; c = S.halls73 = { ...(was?.n === no ? was : empty(no)), next: ahead }; cx().save(); return c; } // the clock was ahead and has come back
   for (const g of GOALS) while (due(c, g)) take(c, g, lastWeek(c.n)); // what was reached but not taken is not lost
-  payRoad(c); const { was: _was, next, ...old } = c; void _was; c = S.halls73 = { ...(next?.n === no ? next : { ...empty(no), p: strongest() }), was: old, ...(next && next.n > no && { next }) }; cx().save(); return c;
+  const { was: _was, next, ...old } = c; void _was; c = S.halls73 = { ...(next?.n === no ? next : { ...empty(no), p: strongest() }), was: old, ...(next && next.n > no && { next }) }; cx().save(); return c;
 }
 /** The Monday of the last week of season `n`. */
 const lastWeek = (n: number) => new Date(Date.parse(`${FIRST}T00:00:00Z`) + (n * WEEKS - 1) * 7 * 864e5).toISOString().slice(0, 10);
 const due = (c: Run73, g: Goal) => (c.took[g.id] ?? 0) < 4 && (c.sum[g.id] ?? 0) >= g.steps[c.took[g.id] ?? 0];
 function take(c: Run73, g: Goal, week?: string) { const k = c.took[g.id] ?? 0, p = STEP[k]; c.took[g.id] = k + 1; const inf = goalInf(p.inf, week); winGlass(p.glass); track('season_goal', { goal: g.id, step: k + 1 }); return { inf, glass: p.glass }; }
-const seals = (c: Run73) => c.got.reduce((a, b) => a + b, 0), hasGift = (c: Run73, i: number) => !!((c.pass ?? 0) >> i & 1);
-/** Every gift of the pass the seals have reached and that is not taken yet. A save from before v109 gets the small ones it had already earned. */
-function payRoad(c: Run73): Gift73[] {
-  const S = cx().S() as unknown as { chests: number; gearCh?: number; hchest?: number; dust?: number }, out: Gift73[] = [], n = seals(c);
-  ROAD73.forEach((g, i) => { if (g.at > n || hasGift(c, i)) return; c.pass = (c.pass ?? 0) | 1 << i; if (g.big) c.road++; out.push(g);
-    if (g.dust) S.dust = (S.dust ?? 0) + g.dust; if (g.glass) winGlass(g.glass); if (g.shards) giveShards(g.shards, true);
-    if (g.chest === 'hero') S.hchest = (S.hchest ?? 0) + 1; else if (g.chest) { S.chests++; if (g.chest === 'gear') S.gearCh = (S.gearCh ?? 0) + 1; } });
-  return out;
-}
-
+const seals = (c: Run73) => c.got.reduce((a, b) => a + b, 0);
 /** The season's halls open with the third floor, when a player knows what a run is. */
 export const halls73Open = () => (cx().holdState().depth ?? 1) >= 3;
 /** Something the player has done. Counted from the first day, also before the page is open to them. */
 export function grow73(id: Exclude<GoalId, 'faces'>, n = 1, /** the week it belongs to, when word of it comes late */ week?: string) {
-  if (!(n > 0)) return; const now = box(), old = week !== undefined && seasonNo(week) !== now.n, c = old ? now.was : now; if (!c || (old && c.n !== seasonNo(week))) return;
+  if (!(n > 0)) return; if (week === undefined || week === weekOf()) feed(id, n); /* v116: the week's bar */ const now = box(), old = week !== undefined && seasonNo(week) !== now.n, c = old ? now.was : now; if (!c || (old && c.n !== seasonNo(week))) return;
   c.sum[id] = (c.sum[id] ?? 0) + Math.floor(n); if (old) { const g = GOALS.find(x => x.id === id)!; while (due(c, g)) take(c, g, week); }
 }
 export function face73(hero: string) { const c = box(); if (!c.faces.includes(hero)) { c.faces.push(hero); c.sum.faces = c.faces.length; } }
 
 export interface HallNow { hall: Hall73; /** 1 to 13 */ week: number; open: boolean; opens: Date; got: number }
-/** What waits on the pass and has been reached without a new seal: only saves from before it was made longer. */
-export function lateGifts(): Gift73[] { const c = box(), out = payRoad(c); if (out.length) cx().save(); return out; }
-export function halls73(): { no: number; week: number; seals: number; /** gifts of the pass, taken or not */ road: boolean[]; list: HallNow[] } {
+export function halls73(): { no: number; week: number; seals: number; list: HallNow[] } {
   const c = box(), week = weekIn(weekOf()), start = Date.parse(`${FIRST}T00:00:00Z`) + (c.n - 1) * WEEKS * 7 * 864e5;
-  return { no: c.n, week, seals: seals(c), road: ROAD73.map((_, i) => hasGift(c, i)), list: hallsOf(c.n).map((hall, i) => ({ hall, week: i + 1, open: i + 1 <= week, opens: new Date(start + i * 7 * 864e5), got: c.got[i] })) };
+  return { no: c.n, week, seals: seals(c), list: hallsOf(c.n).map((hall, i) => ({ hall, week: i + 1, open: i + 1 <= week, opens: new Date(start + i * 7 * 864e5), got: c.got[i] })) };
 }
 export interface GoalNow { goal: Goal; have: number; /** steps taken */ took: number; /** the step that is counted now; undefined when all four are taken */ need?: number; ready: boolean }
 export function goals73(): GoalNow[] { const c = box(); return GOALS.map(goal => { const took = c.took[goal.id] ?? 0; return { goal, have: c.sum[goal.id] ?? 0, took, need: goal.steps[took], ready: due(c, goal) }; }); }
@@ -127,8 +106,8 @@ export const ready73 = () => goals73().filter(g => g.ready).length;
 /** The foes of a seal: the floor whose strength is nearest below what it asks, and how much tougher than that floor. */
 export function foesOf73(ask: number) { let d = 1; while (d < LAST_WORLD && needPower(d + 1) <= ask) d++; return { depth: d, tougher: Math.max(1, ask / needPower(d)) }; }
 /** The guardian of a hall has fallen to a run for seal `k` (0 to 2). Seals come in order, and a higher one brings those below it. */
-export function winSeal(no: number, week: number, k: number): { laurels: number; inf: number; gifts: Gift73[] } | null {
+export function winSeal(no: number, week: number, k: number): { laurels: number; inf: number } | null {
   const c = box(); if (c.n !== no || week < 1 || week > WEEKS || c.got[week - 1] > k) return null; let laurels = 0, inf = 0; const S = cx().S() as unknown as { laurels?: number };
   for (let i = c.got[week - 1]; i <= k; i++) { laurels += SEAL[i].laurels; inf += goalInf(SEAL[i].inf); } c.got[week - 1] = k + 1; S.laurels = (S.laurels ?? 0) + laurels;
-  const gifts = payRoad(c); track('season_seal', { week, seal: k + 1, seals: seals(c) }); return { laurels, inf, gifts };
+  track('season_seal', { week, seal: k + 1, seals: seals(c) }); return { laurels, inf };
 }

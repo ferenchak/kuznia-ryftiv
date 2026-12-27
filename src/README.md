@@ -503,3 +503,12 @@ His words: heroes to buy and sell at extreme prices; dust that just lies there; 
 - v114, Gifts (`gifts.ts`): boxes instead of rows; gifts of one kind stand in one pile, small pictures show what is inside, the sum stands above "Open all". The purse comes only while things fly into it.
 - v114, the Forge: a press on the diamond says what the luck is.
 - v115, Sentry (`sentry115.ts`): the mistakes that already go to PostHog also go to Sentry when `VITE_SENTRY_DSN` is set on the `game` service. No package, no wallet, no base code, no query strings. Checked against a stand-in address.
+
+## The day, the week and the month (v116)
+He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew after the model of Archero 2. Sketch and sources: `/mnt/project-files/riftforge/events/sketch.md`.
+- `rhythm116.ts`: one thing a day (three tasks), one a week, one a month, each with one bar and its prizes in sight. Everything played fills the week (`WORTH`); the play of the week (`THEMES`, four in turn) counts twice; the 13th week of a season doubles everything and has no month. A finished day is a star, a full week two.
+- What is reached and not taken waits in Gifts as "Last week" or "Last month". The month in which somebody begins gives half a star for each day already gone. On the first day only the day is shown.
+- The hero of the month makes one run a day: as strong as the best hero of the base, no energy, half the pay, and nothing that belongs to a floor or a hero (`lent` in `main.ts`); light, the week, the tasks and Driftstone count as in any run.
+- Gone: gift days 14 and 30, the season's road of 12 gifts, "Ready now" and "Later" on the Goals sheet, the endless circle of seven gifts. The seven gifts stay for the first seven days here.
+- `MONTH_TOP` in `rhythm116.ts` switches the prize for 24 stars between a Hero chest and five key shards.
+- By simulation of 300 bases floor 30 stays on day 59 at 12 runs a day; about one Hero chest a month more, Minisol of a season as before.
