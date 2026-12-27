@@ -1,8 +1,8 @@
 # A hero and their weapon: rules every one must keep
 
 The owner sees a hero only after someone who did not make the pictures has checked each line, for each pose, and none fails.
-Look with `art-src/heroes44/grip.html?ids=<id>&m=stand,run,aim,strike&v=front,side,right,palm,left` (each pose from the front, the
-side and close on each hand), once more with `&run` (the size used in a run), and at the card in the game on a phone screen.
+Look with `art-src/heroes44/grip.html?ids=<id>&m=stand,run,aim,strike&v=front,side,back,right,palm,behind,left` (each pose from the
+front, the side and the back, and close on each hand), once more with `&run` (the size used in a run), and at the card in the game on a phone screen.
 
 In the hand
 1. The handle goes through the closed fist: fingers on one side, palm on the other, the thumb over it. It never lies beside the hand, on its back or on the wrist.
@@ -10,6 +10,7 @@ In the hand
 3. The handle can be seen coming out of the fist on at least one side, so that the eye believes the grip.
 4. The hand holds the place made for a hand: the grip of a gun, the wrapped part of a handle, not the barrel, the head or the string.
 5. A second hand either truly holds the weapon by the same rules or stays clear of it. An open hand never seems to hold anything.
+   The skin of hand, sleeve and cuff has no hole, torn edge or loose scrap from any side, the back too.
 
 In the pose
 6. The weapon points where the pose says: at the foe when aiming, not at the hero's own body, straight and not askew.

@@ -528,7 +528,8 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - Dolgrim swings like a smith (`HERO_WEAPON`), but strikes in the time of his own class (`strike`), so the numbers of a fight are the same.
 - `fist` is read off the rig: the way from the little finger's first joint to the index finger's, in the rest pose. Where Tripo left the finger bones at the wrist (Laedra's left hand) it is guessed.
 - `one` also works for a staff (`ONE_STAFF`): on the ground when standing, slanted up in a run, thrust at the foe with the other hand free. For a syringe it is `ONE_NEEDLE`: held up beside the shoulder while standing.
-- `fist` takes three more numbers: how far along the hand the handle lies, how far out of the palm, and how far a thumb that Tripo left standing is laid over the handle (Dolgrim, HM-4). Try values without touching the code: `grip.html?...&own={"sava":{"thin":1}}`.
+- `fist` takes three more numbers: how far along the hand the handle lies, how far out of the palm, and how far a thumb that Tripo left standing is laid over the handle (HM-4). Try values without touching the code: `grip.html?...&own={"sava":{"thin":1}}`.
+- A hand that the card hid behind its weapon can come out torn (Dolgrim's right one). `art-src/heroes118/otherhand.mjs` puts the mirrored left hand in its place, from above the elbow down, and closes the join with a dark lining. Look at it from behind too (`v=back,behind` in grip.html): that is where the first tries were torn.
 - `back` in `weapon.mjs` takes out the bare rod behind the hand: the end of Laedra's syringe went through her strap.
 - On a phone's hero card the stones lie in a row at the feet, and Dolgrim, HM-4, Durgan and Fizzwick stand smaller (`calm89.css`), so the whole weapon shows.
 - `out` holds the weapon hand further from a wide body, which would swallow it (Dolgrim's fist sank into his thigh).
