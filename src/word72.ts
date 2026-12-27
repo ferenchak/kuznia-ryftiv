@@ -8,10 +8,15 @@ import { sfx } from './sound';
 import { VERSION } from './version';
 import { hush } from '../shared/hush.mjs';
 import './word72.css';
+import './block106.css';
 
 type Topic = 'broken' | 'unclear' | 'idea' | 'third'; type Mood = 'more' | 'fine' | 'lost' | 'bored';
+/** The screen the message is about: the Base page is opened from everywhere, so there it is the one before it. */
+const placeNow = () => { const p = location.hash.slice(1) || 'home'; return p === 'profile' ? document.documentElement.dataset.from ?? p : p; };
+/** v106: the last line of every page that has a foot. Rift, Forge, Temple and Town are full screens: from there the portrait leads to the same sheet. */
+export const tellLine = () => '<button class="tell106" type="button">Something wrong here? Tell us</button>';
 /** What helps to understand a message: facts of the game, never who wrote it. */
-const about = () => ({ version: VERSION, lang: lang(), place: location.hash.slice(1) || 'home', width: innerWidth, height: innerHeight, touch: matchMedia('(pointer: coarse)').matches ? 1 : 0, runs: S.hold?.runs ?? 0, floor: S.hold?.depth ?? 0, keep: S.bld?.keep ?? 0 });
+const about = () => ({ version: VERSION, lang: lang(), place: placeNow(), width: innerWidth, height: innerHeight, touch: matchMedia('(pointer: coarse)').matches ? 1 : 0, runs: S.hold?.runs ?? 0, floor: S.hold?.depth ?? 0, keep: S.bld?.keep ?? 0 });
 async function tell(topic: Topic, text: string, mood?: Mood): Promise<boolean> {
   if (SLOT && !/[?&]cloud\b/.test(location.search)) return true; // a test save tells nothing
   try { return (await fetch('/api/word', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ topic, text, mood, id: anonId(), about: about() }) })).ok; } catch { return false; }

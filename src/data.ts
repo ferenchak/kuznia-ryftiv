@@ -282,7 +282,7 @@ export const FAQ: [string, string][] = [
   ['What is a copy on Solana devnet?', 'A token in your own wallet with your hero\'s picture and number. You make it from the Story page of a hero with a number, and your wallet pays about 0.007 devnet SOL, which is free test money. It can not be sold or sent and has no money value. The hero itself stays in the game, and our list says which copy counts.'],
   ['What is a hero from the first age?', 'One drawn before the record opened, when each browser counted on its own and numbers repeated. Such heroes keep their strength, flames and deeds. For 30 days a base can give up to five of them, one above Rare, a true number of the same hero and rarity. The places are few: 300 Common, 125 Uncommon, 60 Rare, 13 Mythic and 3 Legendary, first come, first served. Open it from the count in the Temple.'],
   ['How is randomness handled?', 'Hero chests are decided on our server, in the devnet record. Its secrets were fixed before the first draw, your device adds a number of its own, and after each draw the secret is shown, so anyone can repeat it on the page /record. This is not proof of everything: we could hold back a draw, or play ourselves knowing the secrets. A launch on mainnet should use randomness that nobody can know. Everything else in the game, such as gear chests, uses your browser\'s random numbers.'],
-  ['Can I make money?', 'The game does not promise any profit. Chests and items can lose value. Only spend what you are ready to lose.'],
+  ['Can I make money?', 'No. Nothing here is sold for real money, and no profit, token or reward is promised for a hero, a key or a place in a list. Play it because you like the game.'],
   ['Can I play on my phone?', 'Yes. Open the site in the Phantom app browser, or add the game to your home screen with the Install button. An Android version for the Solana dApp Store is in progress.'],
   ['Is my progress saved?', 'Yes, on our server, about once a minute while you play, after your first run. The browser keeps a copy too, so the game goes on without a connection. To open your base elsewhere, press Open on another device on the Base page and type the code there, or use your wallet. We keep your progress under the number of your base, without a name, a mail address or your wallet. The code is not kept: we can not open your base with it and can not send it to you again.'],
   ['Can someone cheat?', 'The fights are still counted in your browser, so a cheat can be tried. The server checks every copy it gets: a base can not grow faster than playing allows, and in a clan nobody can show more power than their heroes on the server have. A base that grew too fast is not deleted, but others see its last honest strength.'],
@@ -295,7 +295,6 @@ export const HERO_POOL = [6000, 2500, 1200, 270, 30];
 export const CHEST_ODDS = { hero: HERO_POOL.map(n => n / 100), recipeScroll: 8 };
 // Raid ore rarity, per piece: 74% / 22% / 3.7% / 0.3%.
 export const ORE_ODDS = [0.74, 0.96, 0.997];
-export const TOTAL_KEYS = 10_000;
 export const KEY_LIMIT_PER_WALLET = 10;
 
 // ---------- the Riftside: buildings around the Rift ----------

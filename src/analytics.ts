@@ -1,3 +1,4 @@
+import { TEST } from './server106';
 import { VERSION } from './version';
 // Product analytics for the core loop (PostHog capture API).
 // VITE_POSTHOG_KEY overrides the built-in public key. No wallet addresses or personal data:
@@ -15,7 +16,7 @@ export function anonId(): string {
 export function track(event: string, properties: Record<string, unknown> = {}) {
   if (!KEY || new URLSearchParams(location.search).has('slot')) return; // test saves are not players
   try {
-    const body = JSON.stringify({ api_key: KEY, event, distinct_id: anonId(), properties: { game: 'riftforge', version: VERSION, lang: document.documentElement.lang || 'en', phone: innerWidth < 700 || innerHeight < 500, ...properties, $current_url: location.origin + location.pathname } });
+    const body = JSON.stringify({ api_key: KEY, event, distinct_id: anonId(), properties: { game: 'riftforge', server: TEST ? 'test' : 'main', version: VERSION, lang: document.documentElement.lang || 'en', phone: innerWidth < 700 || innerHeight < 500, ...properties, $current_url: location.origin + location.pathname } });
     if (!navigator.sendBeacon?.(`${HOST}/i/v0/e/`, new Blob([body], { type: 'text/plain' }))) {
       fetch(`${HOST}/i/v0/e/`, { method: 'POST', body, keepalive: true }).catch(() => {});
     }

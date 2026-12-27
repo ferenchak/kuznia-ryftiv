@@ -94,7 +94,7 @@ import './v52.css';
 import './v53-crypto.css';
 import { openRecord } from './ledger';
 import { bindSaveBox, codeDue, codeSheet, haveSheet, openCloud } from './save71';
-import { askDue, askHTML, bindAsk, wordSheet } from './word72';
+import { askDue, askHTML, bindAsk, wordSheet, tellLine } from './word72';
 import { five, guardCheck, guardMs, guardPower, raiseGuard, squadPower, TROOPS } from './five59';
 import { bindSettings } from './settings59';
 import { openScene } from './scene103';
@@ -268,7 +268,7 @@ function go(t: Tab) {
   if (t === tab) return;
   if (!isOpen(t)) { toast(`${UNLOCK_WHY[t as Gated] ?? 'Reach room 10 on floor 1'} to open this.`, 'ok', { now: true, pic: LOCK_PIC[t] ?? '/img/v44/dock-rift.webp?v=1' }); return; }
   if (tab === 'home' && coachVisit) { coachVisit = false; try { sessionStorage.setItem('rf-coach', '1'); } catch { /* storage */ } }
-  tab = t; pickRift(null); if (t === 'chests') enterTemple(); history.replaceState(null, '', '#' + t); syncTopHash();
+  if (t === 'profile') document.documentElement.dataset.from = tab; tab = t; pickRift(null); if (t === 'chests') enterTemple(); history.replaceState(null, '', '#' + t); syncTopHash();
   if (t === 'story') { S.flags.readCh = S.seenCh.length; save(); } sfx('tap'); track('tab_viewed', { tab: t });
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<unknown>; finished: Promise<unknown>; skipTransition(): void } };
   if (doc.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -331,7 +331,7 @@ function renderInner() {
     </div>
   </header>
   ${VIEW_ROOM[tab] ? roomBg(VIEW_ROOM[tab]!) : ''}
-  <main class="view v-${tab}">${DOCK_TABS.includes(tab) || tab === 'clan' ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: () => profileView(top3()[0]), map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView, arena: () => arenaView(), clan: placesView }[tab]()}</main>
+  <main class="view v-${tab}">${DOCK_TABS.includes(tab) || tab === 'clan' ? '' : `<button class="back" data-tab="${backTo}">${svg('<path d="M15 5l-7 7 7 7"/>', 18)}${TAB_NAME[backTo]}</button>`}${{ rift: riftView, market: marketView, home: homeView, profile: () => profileView(top3()[0]), map: mapView, forge: forgeView, squad: squadView, chests: chestsView, book: bookView, story: () => storyView(chapterOpen), faq: faqView, relics: relicsView, arena: () => arenaView(), clan: placesView }[tab]()}${['home', 'rift', 'forge', 'chests', 'profile'].includes(tab) ? '' : tellLine()}</main>
   <nav class="dock d31" aria-label="Main"><div class="d31-in">${inDock().map(t => t === 'rift' ? dockBtn(t, 'Rift') : t === 'home' ? dockBtn(t, 'Town') : t === 'chests' ? dockBtn(t, 'Temple') : dockBtn(t)).join('')}</div></nav>`;
   bind();
   const goldEl = document.getElementById('gold'); if (goldEl && S.gold !== lastGold) countUp(goldEl, lastGold, S.gold);
@@ -2168,7 +2168,8 @@ function leave(el: HTMLElement) {
 function intro() {
   const back = S.intro && (S.hold?.runs || S.xp);
   try { if (back && sessionStorage.getItem('rf-title')) { if (S.flags.taleDue) tale(); return; } sessionStorage.setItem('rf-title', '1'); } catch { /* no session storage */ }
-  if (!back) setTimeout(() => { if (leadHero()) void warmBattle(); }, 600); // v103: the first hall is loaded while the title is read
+  // v106: the painting that stands in for the hall while it loads comes before everything the hall is made of
+  if (!back) setTimeout(() => { if (leadHero()) void keepPicture(worldArt(1)).finally(() => { void warmBattle(); }); }, 300); // v103: the first hall is loaded while the title is read
   const cls = Object.keys(CLASSES) as HeroClass[];
   const t = shell('title', `
     ${titleHTML(!!back)}
@@ -2184,6 +2185,7 @@ function intro() {
   const go = () => { if (started) return; started = true; sfx('go'); document.querySelectorAll<HTMLElement>('.modal').forEach(m => closeModal(m)); leave(t); if (back) { if (S.flags.taleDue) tale(true, canOpenKind('hero') && isOpen('chests') ? () => { tab = 'chests'; render(); } : undefined); return; } S.intro = S.flags.howto = S.flags.taleDue = true; save(); track('first_play', {}); firstRun(); };
   t.querySelector('#t-go')!.addEventListener('click', go);
   t.querySelector('#t-go2')!.addEventListener('click', go);
+  t.querySelector('#t-go3')?.addEventListener('click', go); if (location.hash === '#t-test') requestAnimationFrame(() => t.querySelector('#t-test')?.scrollIntoView());
   t.querySelector('#t-have')?.addEventListener('click', haveSheet);
   t.querySelector('#t-tale')?.addEventListener('click', () => { if (started) return; started = true; leave(t); tale(); });
   bindTitle(t);
@@ -2221,7 +2223,8 @@ function bind() {
     if (S.wallet) { await disconnectWallet(); S.wallet = null; save(); render(); return; }
     walletSheet(async () => { const a = await connectWallet(); if (!a) return false; S.wallet = a; save(); render(); track('wallet_connected'); toast(`Wallet connected: ${shortAddr(a)}`); return true; });
   };
-  bindSaveBox(render); document.getElementById('w72')?.addEventListener('click', () => wordSheet());
+  bindSaveBox(render); document.getElementById('w72')?.addEventListener('click', () => wordSheet()); app.querySelector('.tell106')?.addEventListener('click', () => wordSheet());
+  document.getElementById('board106')?.addEventListener('click', () => void import('./board106').then(m => m.boardSheet()));
   document.getElementById('save-copy')?.addEventListener('click', async () => { const t = saveText(); try { await navigator.clipboard.writeText(t); toast('Your save is copied. Whoever has this text has your base and its heroes, so show it to nobody.'); } catch { saveSheet(t); } });
   document.getElementById('roll52')?.addEventListener('click', () => rollSheet());
   document.getElementById('save-put')?.addEventListener('click', () => saveSheet());
@@ -2327,7 +2330,7 @@ setCtx({
 raidInit({ buzz, gainXp, building, stageOf, addChests, lead: leadHero });
 
 const fx = import('./fx');
-openRecord(); openCloud(); setTimeout(() => { if (codeDue() && S.flags.codeDay !== dayKey()) { S.flags.codeDay = dayKey(); toast('Your base is kept on the server. Write down its code, so that no lost phone takes it from you.', 'ok', { act: { label: 'Show the code', run: () => void codeSheet() } }); } }, 9000); postsInit({ settle: id => { if (id === 'sluice') takeSluice(true); } });
+openRecord(); openCloud(); setTimeout(() => { if (codeDue() && S.flags.codeDay !== dayKey()) { S.flags.codeDay = dayKey(); toast('Write down the code of your base in case the phone is lost.', 'ok', { act: { label: 'Show the code', run: () => void codeSheet() } }); } }, 9000); postsInit({ settle: id => { if (id === 'sluice') takeSluice(true); } });
 /** v53: hired blades whose day is over go home, once they are back from wherever they are. */
 const homeTime = () => holdRunning ? [] : dayOver(onExped);
 watchLine(render); homeTime(); cutRun(); render(); intro();

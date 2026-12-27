@@ -28,9 +28,9 @@ Every player opens the same Hero chest. It holds one hero, drawn from a fixed po
 
 The odds are the pool itself. The game shows how many of each tier are left and the live chance of drawing each one.
 
-- You earn your first Hero chest by passing the testnet trial: drive back the guardian of floor 3.
-- After that, a Bridge key opens a Hero chest. At launch there will be 10,000 keys, at about 1 SOL each, with a limit of 10 per wallet. Draws on mainnet are meant to use on-chain randomness.
-- A hero drawn from a Hero chest cannot be traded for 30 days.
+- Your first run brings the first Hero chest. It needs no key.
+- After that, a key opens a Hero chest. A key is made of ten shards, which come from playing, at most twelve a week.
+- Nothing is sold for real money, and no profit, token or reward is promised for a hero, a key or a place in a list.
 
 ### The devnet record
 
@@ -43,7 +43,7 @@ The odds are the pool itself. The game shows how many of each tier are left and 
 - `/health` says that the game runs. `/api/ledger/status` says whether the record can be written: 200, or 503 with `"closed": true`.
 - Tests: `npm test`.
 
-Supply chests (Gear and Resources) are separate. You win them in the Rift and open them with Guild keys, which you earn by playing. They never contain heroes.
+Supply chests (Gear and Resources) are separate. You win them in the Rift, and they open without a key. They never contain heroes.
 
 ## Status
 

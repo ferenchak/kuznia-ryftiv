@@ -15,6 +15,8 @@ import { closeSync, existsSync, fstatSync, fsyncSync, ftruncateSync, mkdirSync, 
 import { join } from 'node:path';
 import bs58 from 'bs58';
 import { callerOf } from './client.mjs';
+import { openGate } from './gate106.mjs';
+import { GATE } from './mode106.mjs';
 import { countOf, hidOf, placesText, SUPPLY } from './shared/places.mjs';
 import { apply, freshState, key, lineOf, pickCall, pickClaim, replay, rowsOf, RULES, sha, TIERS } from './shared/record.mjs';
 
@@ -68,6 +70,8 @@ export function openLedger(opt = {}) {
     size += buf.length; apply(st, full, hash); const done = { ...full, hash }; evs.push(done); lines.push(line); count(done); headCache = null; return done;
   }
   const newBank = () => { const seed = randomBytes(32).toString('hex'), s = chain(seed, len); secrets.push({ seed, len, root: s[0] }); put(SECRETS, JSON.stringify(secrets)); bank = s; return s[0]; };
+  /** v106: on the test server the first chest of a base asks for a wallet, one base a wallet. */
+  const door = (opt.gate ?? GATE) ? openGate({ dir, record: () => st.id }) : null, woke = g => evs.some(e => e.op === 'call' && e.g === g);
   let headCache = null, placesCache = { i: -2, t: '' };
   if (!shut) {
     try {
@@ -116,9 +120,15 @@ export function openLedger(opt = {}) {
       release();
       const seen = st.nonces.get(`${g}:${b.nonce}`); if (seen !== undefined) { const c = st.calls.get(seen); if (!c) no(409, 'nonce', 'This nonce was used for something else.'); return callView(c); }
       const open = st.openCall.get(g); if (open !== undefined) return callView(st.calls.get(open));
+      if (door && !door.has(g) && !woke(g)) no(403, 'wallet-first', 'On this test server the first chest asks for a wallet. Nothing was spent.');
       const pass = gate(g, ip), s = nextSecret(), p = pickCall(st, s.reveal, { g, nonce: b.nonce, k: s.k });
       if (!p) no(410, 'empty', 'Nobody is left to call. Every one of the ten thousand is awake or gone.');
       const ev = append({ op: 'call', g, nonce: b.nonce, ...s, ...p }); pass(ev.i); return callView(st.calls.get(ev.i));
+    },
+    /** v106: the wallet's word for the first chest. The record itself says nothing of it. */
+    first(g, b) {
+      if (!door) return { ok: true }; const why = door.take(g, b.wallet, b.sig); if (!why) return { ok: true };
+      return why === 'used' ? no(409, 'wallet-used', 'This wallet has already opened the first chest of another base. One wallet, one first chest.') : no(401, 'wallet', 'The wallet did not sign this.');
     },
     keep(g, b) {
       const c = st.calls.get(Number(b.call)); if (!c || c.g !== g) no(404, 'no-call', 'The record does not know this call.');
@@ -132,6 +142,7 @@ export function openLedger(opt = {}) {
       append({ op: 'keep', g, call: c.i, t: c.t, n }); return placeView(c.t, n);
     },
     claim(g, b, ip) {
+      if (door) no(410, 'over', 'On the test server nobody brings heroes from the first age.');
       if (!HEX32.test(b.nonce ?? '') || !Number.isInteger(b.t) || !SUPPLY[b.t] || typeof b.hid !== 'string') no(400, 'bad', 'The question was damaged.');
       const seen = st.nonces.get(`${g}:${b.nonce}`); if (seen !== undefined) { const e = evs[seen]; if (e.op !== 'claim') no(409, 'nonce', 'This nonce was used for something else.'); return placeView(e.t, e.n); }
       const mine = st.guildClaims.get(g) ?? { n: 0, high: 0 };

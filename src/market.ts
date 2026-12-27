@@ -9,6 +9,7 @@ import { seatFor } from './muster';
 import { G, type CHero, type CItem } from './ctx';
 import { CLASSES, ELEMENTS, HEROES, KEY_LIMIT_PER_WALLET, RARITY, RARITY_COLOR, RARITY_TIER, shortName, SlotName, slotName, TIER, TIER_COLOR, type HeroClass } from './data';
 import { DEVNET_KEY_PRICE, signText } from './chain';
+import { TEST } from './server106';
 import { cx, fmtLeft, glassIcon } from './econ';
 import { sfx } from './sound';
 import { track } from './analytics';
@@ -95,9 +96,10 @@ function buyHTML() {
       + (!d.length && !rest.length ? `<div class="m94-none"><p>${mine ? `Nothing here makes ${esc(who)} stronger.` : 'All sold. New goods are on the way.'}</p>${clock('shelf', 'New goods in')}<button class="btn" id="mk-every" data-kind="all" data-off>Show everything</button></div>` : '');
   } else if (kind === 'ore') body = s.ore.length ? top('Ore', clock('shelf', 'New goods in')) + grid(s.ore.map(oreTile), 'Ore') : `<div class="m94-none"><p>All sold. New goods are on the way.</p>${clock('shelf', 'New goods in')}</div>`;
   else body = blades().length ? top('Hired for a day', clock('day', 'New blades in')) + grid(blades().map(bladeTile), 'Hired for a day') : `<div class="m94-none"><p>Everyone is hired.</p>${clock('day', 'New blades in')}</div>`;
-  return chips + bar + body + (kind === 'all' && !mine ? chestRows() : '');
+  return chips + bar + body + (kind === 'all' && !mine && !TEST ? chestRows() : '');
 }
-/** Hero chests and Minisol stay at the foot of the Market: they are paid with devnet SOL, not with gold. */
+/** Hero chests and Minisol stay at the foot of the Market: they are paid with devnet SOL, not with gold. On the test server they are not
+ *  sold at all: ten chests for free test coins would hide whether keys are earned at the right pace. */
 function chestRows() {
   const S = G.S, left = KEY_LIMIT_PER_WALLET - S.keysBought, packs = premium && typeof premium.premiumSheet === 'function', bal = packs && typeof premium!.glassBalance === 'function' ? (premium!.glassBalance as () => number)() : 0;
   const row = (id: string, art: string, name: string, line: string, act: string, off = false) => `<button class="mk57-row" id="${id}" ${off ? 'disabled' : ''}><span class="mk57-art">${art}</span><span><b>${name}</b><small>${line}</small></span><em>${act}</em></button>`;

@@ -15,10 +15,10 @@ const box = new Map(), bus = new EventTarget(), every = globalThis.setInterval, 
 globalThis.localStorage = { getItem: k => box.get(k) ?? null, setItem: (k, v) => void box.set(k, String(v)), removeItem: k => void box.delete(k) };
 globalThis.location = { search: '' }; globalThis.document = { hidden: true }; globalThis.setInterval = (...a) => every(...a).unref();
 globalThis.addEventListener = bus.addEventListener.bind(bus); globalThis.removeEventListener = bus.removeEventListener.bind(bus); globalThis.dispatchEvent = e => bus.dispatchEvent(e);
-const seeded = 'seeded: s => () => 0.5', none = { './ctx': `export const G = { ${seeded}, toast: x => globalThis.said(x), render() {} };`, './reveal53': 'export const strikeSeal = async () => 0;', './chronicle': 'export const note = () => {};', './analytics': 'export const track = () => {};' };
+const seeded = 'seeded: s => () => 0.5', none = { './gate106': 'export const firstWord = async () => false;', './ctx': `export const G = { ${seeded}, toast: x => globalThis.said(x), render() {} };`, './reveal53': 'export const strikeSeal = async () => 0;', './chronicle': 'export const note = () => {};', './analytics': 'export const track = () => {};' };
 globalThis.said = x => toasts.push(x);
 await build({ stdin: { contents: `export * as L from './src/ledger'; export * as C from './src/calling'; export * as T from './src/state';`, resolveDir: root }, bundle: true, format: 'esm', platform: 'browser', outfile: file, logLevel: 'error', define: { 'import.meta.env': '{}' },
-  plugins: [{ name: 'none', setup(b) { b.onResolve({ filter: /^\.\/(ctx|reveal53|chronicle|analytics)$/ }, a => ({ path: a.path, namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, a => ({ contents: none[a.path], loader: 'js' })); } }] });
+  plugins: [{ name: 'none', setup(b) { b.onResolve({ filter: /^\.\/(ctx|reveal53|chronicle|analytics|gate106)$/ }, a => ({ path: a.path, namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, a => ({ contents: none[a.path], loader: 'js' })); } }] });
 test.after(() => rmSync(out, { recursive: true, force: true }));
 let nth = 0; const tab = () => import(`${pathToFileURL(file).href}?${nth++}`);
 const settle = async (f, ms = 3000) => { for (const end = Date.now() + ms; Date.now() < end;) { if (f()) return; await new Promise(ok => setTimeout(ok, 15)); } assert.fail('it never happened'); };

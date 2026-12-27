@@ -234,7 +234,6 @@
  "Can someone cheat?": "Чи може хтось шахраювати?",
  "The fights are still counted in your browser, so a cheat can be tried. The server checks every copy it gets: a base can not grow faster than playing allows, and in a clan nobody can show more power than their heroes on the server have. A base that grew too fast is not deleted, but others see its last honest strength.": "Бої поки що рахує ваш браузер, тож спробувати шахраювати можна. Сервер перевіряє кожну копію: база не може рости швидше, ніж дозволяє гра, а в клані ніхто не покаже більше сили, ніж мають його герої на сервері. Базу, що виросла надто швидко, не видаляють, але інші бачать її останню чесну силу.",
  "This is a devnet prototype. No real SOL is ever charged.": "Це прототип у тестовій мережі devnet. Справжні SOL ніколи не списуються.",
- "Your base is kept on the server. Write down its code, so that no lost phone takes it from you.": "Ваша база зберігається на сервері. Запишіть її код, щоб загублений телефон не забрав її з собою.",
  "Show the code": "Показати код",
  "The server can not be reached now. Your progress is safe in this browser and will be sent later.": "Зараз немає зв’язку із сервером. Прогрес у цьому браузері цілий і буде надісланий пізніше.",
  "Your progress from the other device is here.": "Прогрес з іншого пристрою вже тут.",

@@ -26,6 +26,14 @@ function draw() {
 new ResizeObserver(() => { if (cv.clientWidth !== size) draw(); }).observe(cv);
 cv.addEventListener('click', e => { const b = cv.getBoundingClientRect(), R = b.width * .49, x = (e.clientX - b.left - b.width / 2) / R, y = (e.clientY - b.top - b.height / 2) / R; let best = P[0], d = 9; for (const p of P) { const q = (p.x - x) ** 2 + (p.y - y) ** 2; if (q < d) { d = q; best = p; } } $('r').value = String(best.t); $('n').value = String(best.n); void show(best.t, best.n); });
 $('find').addEventListener('submit', e => { e.preventDefault(); void show(+$('r').value, Math.trunc(+$('n').value)); });
+$('copy').addEventListener('submit', async e => {
+  e.preventDefault(); const out = $('copysay'), mint = $('mint').value.trim(); if (!mint) return; out.className = ''; out.textContent = 'Looking.';
+  try {
+    const r = await fetch(`/api/mirror/check/${encodeURIComponent(mint)}`, { cache: 'no-store' }), c = await r.json(); if (!r.ok) throw new Error(c.text);
+    out.className = c.is === 'true' ? 'ok' : 'bad';
+    out.textContent = c.is === 'true' ? `Real. This is the copy of ${who(c.t, c.n)}, and the hero is held in the game now.` : c.is === 'old' ? `This was a copy of ${who(c.t, c.n)}, but it counts no more: ${c.state === 'ash' ? 'the hero has burned' : 'a newer copy took its place, or the hero is with another base'}.` : 'Not ours. The game never put this token on its list, whatever its name and picture say.';
+  } catch (x) { out.className = 'bad'; out.textContent = x.message || 'The list can not be reached.'; }
+});
 let asked = 0, go = false;
 /** Repeats one draw from the record's own lines, one step at a time. Everything said here was computed in this browser. */
 async function retrace(h, b, out) {

@@ -234,7 +234,6 @@
  "Can someone cheat?": "有人能作弊吗？",
  "The fights are still counted in your browser, so a cheat can be tried. The server checks every copy it gets: a base can not grow faster than playing allows, and in a clan nobody can show more power than their heroes on the server have. A base that grew too fast is not deleted, but others see its last honest strength.": "战斗目前仍在你的浏览器里计算，所以有人可能尝试作弊。服务器会检查收到的每一份存档：基地的成长不能快过正常游玩，在部落里谁也不能展示超过其服务器上英雄的战力。成长过快的基地不会被删除，但别人看到的是它最后一次可信的战力。",
  "This is a devnet prototype. No real SOL is ever charged.": "这是 devnet 上的原型，绝不会扣除真实的 SOL。",
- "Your base is kept on the server. Write down its code, so that no lost phone takes it from you.": "你的基地已保存在服务器上。请记下代码，手机丢了基地也不会丢。",
  "Show the code": "显示代码",
  "The server can not be reached now. Your progress is safe in this browser and will be sent later.": "现在连不上服务器。进度安全地保存在此浏览器中，稍后会自动上传。",
  "Your progress from the other device is here.": "另一台设备的进度已同步到这里。",

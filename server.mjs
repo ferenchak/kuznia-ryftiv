@@ -2,7 +2,7 @@
 // Art is downloaded once from art-sources.json, processed with sharp (sheet cropping,
 // background cut-out for objects) and kept as WebP on the persistent disk (ART_DIR, Railway volume /data).
 import { createServer } from 'node:http';
-import { readFile, stat, mkdir, readdir } from 'node:fs/promises';
+import { readFile, stat, mkdir, readdir, rename, writeFile } from 'node:fs/promises';
 import { existsSync, createReadStream } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { gzip } from 'node:zlib';
@@ -14,6 +14,7 @@ import { askDevnet, handleMirror } from './mirror.mjs';
 import { handleWords } from './words.mjs';
 import { handleRecord } from './recordpage.mjs';
 import { handleShare } from './share.mjs';
+import { marked, TEST } from './mode106.mjs';
 
 const gz = promisify(gzip);
 
@@ -53,6 +54,22 @@ async function cutout(sharp, input) {
 
 const UPLOADS = join(ART_DIR, 'uploads');
 const artWidth = name => name.startsWith('bg-') ? 1600 : name.startsWith('ic-') ? 256 : name.startsWith('av-') ? 320 : name.startsWith('hub-') ? 2048 : name === 'arena' ? 1600 : name.startsWith('enemy-') ? 360 : name.startsWith('rp-') ? 400 : name.startsWith('rg-') ? 1024 : name.startsWith('hero') || name.startsWith('h-') || name.startsWith('c-') ? 760 : name === 'key-tall' ? 1440 : name.startsWith('key-') ? 2560 : name.startsWith('story') ? 2000 : name.startsWith('enc') || name === 'map' ? 1400 : 900;
+// Links in art-sources.json live for a week, so a new server (the test server, a clone on somebody's machine) cannot make these pictures again.
+// It copies the finished ones from the public game. The public game itself never asks: its own pictures are on its disk. ART_FROM=0 switches this off.
+const ART_FROM = process.env.ART_FROM ?? 'https://game-production-fbe48374.up.railway.app';
+const copies = ART_FROM.startsWith('https://') && (TEST || !process.env.RAILWAY_ENVIRONMENT_NAME); // the test server and a clone; never the public game, whatever its address
+async function copyArt(dir, version, names, again = 2) {
+  const queue = names.flatMap(n => [n, `${n}-sm`]).filter(n => !existsSync(join(dir, `${n}.webp`))); let got = 0;
+  const worker = async () => {
+    for (let n; (n = queue.shift());) try {
+      const r = await fetch(`${ART_FROM}/art/${version}/${n}.webp`, { signal: AbortSignal.timeout(15000) }); if (!r.ok || r.headers.get('content-type') !== 'image/webp') continue;
+      const b = Buffer.from(await r.arrayBuffer()); if (b.toString('latin1', 8, 12) !== 'WEBP') continue;
+      await writeFile(join(dir, `${n}.tmp`), b); await rename(join(dir, `${n}.tmp`), join(dir, `${n}.webp`)); got++;
+    } catch { /* the loop below tries its first source */ }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker)); if (got) console.log('art copied from the public game:', got);
+  if (again && names.some(n => !existsSync(join(dir, `${n}.webp`)) || !existsSync(join(dir, `${n}-sm.webp`)))) await copyArt(dir, version, names, again - 1); // a slow line: the ones that did not come are asked for again
+}
 let artCfg = null;
 let writeArt = null;
 
@@ -75,6 +92,7 @@ async function syncArt() {
     await sharp(src).resize({ width: wide, withoutEnlargement: true }).webp({ quality: q, alphaQuality: 90 }).toFile(join(dir, `${name}.webp`));
     await sharp(src).resize({ width: Math.round(wide / 2), withoutEnlargement: true }).webp({ quality: 78, alphaQuality: 90 }).toFile(join(dir, `${name}-sm.webp`));
   };
+  if (copies) await copyArt(dir, cfg.version, [...Object.keys(cfg.items), ...Object.values(cfg.sheets || {}).flatMap(s => s.names)]);
   for (const [name, url] of Object.entries(cfg.items)) {
     if (existsSync(join(dir, `${name}.webp`))) continue;
     try {
@@ -101,7 +119,9 @@ async function syncArt() {
 
 // Text and model files go out gzipped. Each is packed once and kept, as the built files do not change while the server runs.
 const packed = new Map(), PACK = new Set(['.html', '.js', '.css', '.svg', '.json', '.bin', '.webmanifest']);
-const pack = file => { let p = packed.get(file); if (!p) { p = readFile(file).then(b => gz(b, { level: 6 })); p.catch(() => packed.delete(file)); packed.set(file, p); } return p; };
+/** A file as it goes out: on the test server a page carries the server's mark (mode106.mjs). */
+const bodyOf = async file => { const b = await readFile(file); return TEST && file.endsWith('.html') ? Buffer.from(marked(b.toString('utf8'))) : b; };
+const pack = file => { let p = packed.get(file); if (!p) { p = bodyOf(file).then(b => gz(b, { level: 6 })); p.catch(() => packed.delete(file)); packed.set(file, p); } return p; };
 // v105: a heavy picture has a smaller twin next to it (art-src/avif/make.py). It goes out under the picture's own address to a browser that reads it.
 const twins = new Map(), twin = file => { let t = twins.get(file); if (t === undefined) { t = file.slice(0, -5) + '.avif'; if (!existsSync(t)) t = ''; twins.set(file, t); } return t; };
 async function send(res, file, longCache, gzipOk = false, range = '', accept = '') {
@@ -114,7 +134,7 @@ async function send(res, file, longCache, gzipOk = false, range = '', accept = '
     res.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${size}`, 'content-length': to - from + 1 }); createReadStream(file, { start: from, end: to }).on('error', () => res.destroy()).pipe(res); return;
   }
   const pic = extname(file) === '.webp'; if (pic && accept.includes('image/avif')) file = twin(file) || file;
-  const ext = extname(file), zip = gzipOk && PACK.has(ext), body = await (zip ? pack(file) : readFile(file));
+  const ext = extname(file), zip = gzipOk && PACK.has(ext), body = await (zip ? pack(file) : bodyOf(file));
   res.writeHead(200, { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': longCache ? 'public, max-age=31536000, immutable' : 'no-cache', 'access-control-allow-origin': '*',
     ...(PACK.has(ext) ? { vary: 'accept-encoding' } : pic ? { vary: 'accept' } : {}), ...(zip ? { 'content-encoding': 'gzip' } : {}) });
   res.end(body);
@@ -126,6 +146,8 @@ createServer(async (req, res) => {
   try {
     if (await handleLedger(req, res) || await handleClans(req, res, ledger) || await handleSaves(req, res, ledger) || await handleWords(req, res, ledger) || await handleMirror(req, res, ledger) || await handleRecord(req, res)) return;
     if (await handleShare(req, res)) return;
+    if (url === '/welcome' || url === '/welcome/') { res.writeHead(302, { location: TEST ? '/#t-test' : '/', 'cache-control': 'no-store' }).end(); return; } // the link for invited players
+    if (TEST && url === '/robots.txt') { res.writeHead(200, { 'content-type': 'text/plain' }).end('User-agent: *\nDisallow: /\n'); return; }
     if (url === '/health') { res.writeHead(200).end('ok'); return; }
     // Art upload for images made outside the pipeline (e.g. Gemini in the owner's browser).
     // Off unless UPLOAD_TOKEN is set; the name must already exist in art-sources.json.
@@ -137,7 +159,6 @@ createServer(async (req, res) => {
       const chunks = []; let size = 0;
       for await (const c of req) { size += c.length; if (size > 8e6) { res.writeHead(413).end(); return; } chunks.push(c); }
       const buf = Buffer.concat(chunks);
-      const { writeFile } = await import('node:fs/promises');
       await writeFile(join(UPLOADS, `${name}.img`), buf);
       await writeArt(name, buf, artWidth(name), (artCfg.cutout || []).includes(name));
       console.log(`art ${name}: replaced by upload (${buf.length} bytes)`);
