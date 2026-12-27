@@ -21,9 +21,9 @@ def mat(name, col, rough=.9, emit=0, bump=0, scale=6, col2=None):
         if bump: u = n.new('ShaderNodeBump'); u.inputs['Strength'].default_value = bump; l.new(t.outputs['Fac'], u.inputs['Height']); l.new(u.outputs[0], b.inputs['Normal'])
     return m
 GRASS = mat('grass', (.10, .13, .035), bump=.6, scale=5, col2=(.20, .19, .07)); EARTH = mat('yard', (.30, .24, .16), bump=.5, scale=4, col2=(.42, .36, .27))
-ROCK = mat('rock', (.20, .18, .15), bump=1, scale=3, col2=(.36, .33, .28)); STONE = mat('stone', (.38, .35, .30), bump=.7, scale=7, col2=(.52, .48, .41))
+ROCK = mat('rock', (.12, .10, .08), bump=1, scale=1.3, col2=(.36, .32, .26)); STONE = mat('stone', (.27, .24, .19), bump=.8, scale=2.2, col2=(.47, .42, .34)); MOSS = mat('moss', (.13, .15, .06), bump=.9, scale=3, col2=(.40, .36, .28))
 CYAN = mat('cyan', (.1, .8, .85), emit=3); LEAF = mat('leaf', (.05, .09, .03), bump=1, scale=9, col2=(.10, .14, .04)); WOOD = mat('wood', (.12, .07, .04), bump=.5)
-SLATE = mat('slate', (.13, .15, .18), bump=.6, scale=9); RED = mat('red', (.42, .07, .04), bump=.5, scale=9); COPPER = mat('copper', (.42, .17, .08), rough=.45, bump=.3); FIRE = mat('fire', (1, .32, .05), emit=9); CREAM = mat('cream', (.75, .66, .5))
+SLATE = mat('slate', (.115, .12, .13), bump=.7, scale=1.6, col2=(.24, .23, .21)); RED = mat('red', (.42, .07, .04), bump=.5, scale=9); COPPER = mat('copper', (.42, .17, .08), rough=.45, bump=.3); FIRE = mat('fire', (1, .32, .05), emit=9); CREAM = mat('cream', (.75, .66, .5))
 
 # x to the right, y away from the viewer, z up. A lot: the yard's outline, its height, the door's point and the way it looks
 LOTS = [dict(p=[(-9.6, 4.4), (-4.2, 3.6), (-2.2, 4.8), (-2.6, 9.2), (-5.2, 10.4), (-9.2, 9.4)], z=5.2, c=(-5.9, 7.1), turn=8),
@@ -63,7 +63,7 @@ def ground(x, y):
     if e[0] < 1.6: k = e[0] / 1.6; k = k * k * (3 - 2 * k); base = e[1] * (1 - k) + base * k
     if d < w + 1.4: k = (d - w) / 1.4; k = k * k * (3 - 2 * k); base = sz * (1 - k) + base * k
     r = math.hypot(x / 12.2, y / 13.2); rim = r + .06 * noise.noise(Vector((x * .5, y * .5, 9)))
-    if rim > .9: base -= (rim - .9) ** 1.3 * 46; return base, 3
+    if rim > .9: q = min(1, (rim - .9) / .05); base -= (rim - .9) ** 1.3 * 46 + q * 1.4 * abs(noise.fractal(Vector((x * .9, y * .9, 4)), 1, 2, 5)); return base, 3
     return base, 0
 
 N = 300; R = 14.0; V, F, M = [], [], []
@@ -85,26 +85,27 @@ def join(name, verts, faces, m, bev=0):
 BOX = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
 class Stones:
     def __init__(s): s.v, s.f = [], []
-    def add(s, c, size, a=0, wob=.06):
+    def add(s, c, size, a=0, wob=.06, up=0):
         b = len(s.v); ca, sa = math.cos(a), math.sin(a)
         for ix in (-1, 1):
             for iy in (-1, 1):
                 for iz in (-1, 1):
-                    x, y, z = [q * d / 2 * (1 + random.uniform(-wob, wob)) for q, d in zip((ix, iy, iz), size)]; s.v.append((c[0] + x * ca - y * sa, c[1] + x * sa + y * ca, c[2] + z))
+                    x, y, z = [q * d / 2 * (1 + random.uniform(-wob, wob)) for q, d in zip((ix, iy, iz), size)]; s.v.append((c[0] + x * ca - y * sa, c[1] + x * sa + y * ca, c[2] + z + x * up))
         s.f += [tuple(b + i for i in q) for q in BOX]
 # cobbles of the street, its kerb and the line of light
 cob, wall, line = Stones(), Stones(), Stones()
 dist = 0
 for a, b in zip(WAY, WAY[1:]):
-    L = math.hypot(b[0] - a[0], b[1] - a[1]); an = math.atan2(b[1] - a[1], b[0] - a[0]); nx, ny = -math.sin(an), math.cos(an)
+    L = math.hypot(b[0] - a[0], b[1] - a[1]); an = math.atan2(b[1] - a[1], b[0] - a[0]); nx, ny = -math.sin(an), math.cos(an); up = (b[2] - a[2]) / max(L, .01)
     for r in range(max(1, round(L / .27))):
         t = (r + .5) / max(1, round(L / .27)); c = [a[i] + (b[i] - a[i]) * t for i in range(3)]; dist += 1
         for q in range(9):
-            o = (q - 4) * .27 + (.13 if dist % 2 else 0) + random.uniform(-.02, .02); cob.add((c[0] + nx * o, c[1] + ny * o, c[2] + .03 + random.uniform(-.015, .015)), (.24, .25, .14), an, .12)
-        if dist % 4 < 3: line.add((c[0], c[1], c[2] + .1), (.2, .05, .04), an, 0)
+            o = (q - 4) * .27 + (.13 if dist % 2 else 0) + random.uniform(-.02, .02); cob.add((c[0] + nx * o, c[1] + ny * o, c[2] + .03 + random.uniform(-.015, .015)), (.25, .255, .14), an, .1, up)
+        if dist % 4 < 3: line.add((c[0], c[1], c[2] + .1), (.22, .05, .04), an, 0, up)
         for sgn in (-1, 1):
             x, y = c[0] + nx * 1.36 * sgn, c[1] + ny * 1.36 * sgn
-            if not any(inside(x + nx * sgn * .5, y + ny * sgn * .5, L_['p']) or edge(x, y, L_['p']) < .8 for L_ in LOTS): wall.add((x, y, c[2] + .16), (.3, .24, .5), an, .15)
+            if not any(inside(x + nx * sgn * .5, y + ny * sgn * .5, L_['p']) or edge(x, y, L_['p']) < .8 for L_ in LOTS): wall.add((x, y, c[2] + .16), (.3, .24, .42), an, .15, up)
+pave = []
 # retaining walls: only where the ground falls away from a yard; the street side stays open
 for L in LOTS:
     P = L['p']
@@ -120,26 +121,96 @@ for L in LOTS:
     for i in range(26):
         t = i / 25; x, y = L['c'][0] + (d0[0] - L['c'][0]) * t, L['c'][1] + (d0[1] - L['c'][1]) * t; z0 = L['z'] if inside(x, y, P) else None
         if z0 is None: z0 = L['z'] + (d0[2] - L['z']) * min(1, max(0, (t - .55) / .3))
-        for q in range(-2, 3): wall.add((x + random.uniform(-.05, .05), y + q * .34, z0 + .03), (.34, .32, .12), random.uniform(-.2, .2), .15)
-for o, m, b in ((cob, STONE, .02), (wall, STONE, .03), (line, CYAN, 0)): join('stones', o.v, o.f, m, b)
-# trees and rocks fill what is left
-def cone(c, r, h, m, n=9, r2=0):
-    v = [(c[0] + math.cos(i * 6.283 / n) * r * random.uniform(.8, 1.15), c[1] + math.sin(i * 6.283 / n) * r * random.uniform(.8, 1.15), c[2] + random.uniform(-.08, .08)) for i in range(n)] + [(c[0], c[1], c[2] + h)]
-    return join('c', v, [(i, (i + 1) % n, n) for i in range(n)] + [tuple(range(n))[::-1]], m)
-k = 0
-while k < 95:
-    x, y = random.uniform(-12, 12), random.uniform(-13, 13); h, g = ground(x, y)
-    if g != 0 or street(x, y)[0] < 2.0 or min(edge(x, y, L['p']) for L in LOTS) < .75: continue
-    k += 1
-    if k % 4 == 0:
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=random.uniform(.35, .8), location=(x, y, h)); o = bpy.context.object; o.scale = (1, .8, .7); o.data.materials.append(ROCK)
-        for v in o.data.vertices: v.co *= 1 + .5 * noise.noise(v.co * 1.8 + Vector((k, 0, 0)))
-    else:
-        s = random.uniform(.6, 1.15)
-        for j in range(4): cone((x, y, h + .25 * s + j * .5 * s), (.85 - j * .18) * s, .95 * s, LEAF)
+        for q in range(-2, 3):
+            if street(x, y + q * .34)[0] > 1.35: pave.append((x + random.uniform(-.05, .05), y + q * .34, z0 + .03))
+for o, m, b in ((cob, STONE, .02), (wall, MOSS, .03), (line, CYAN, 0)): join('stones', o.v, o.f, m, b)
+# what grows between: every kind is one mesh, placed many times
+def leafy(name, clumps, n, size, m, trunk=0):
+    v, f = [], []
+    for (cx, cy, cz, r) in clumps:
+        for i in range(n):
+            d = Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1) + .3)).normalized(); c = Vector((cx, cy, cz)) + Vector((d.x, d.y, d.z * .8)) * r * random.uniform(.7, 1.05)
+            u = d.cross(Vector((random.random(), random.random(), random.random()))).normalized(); w = (d + Vector((random.gauss(0, .4), random.gauss(0, .4), random.gauss(0, .4)))).cross(u).normalized(); q = size * random.uniform(.6, 1.2); b = len(v)
+            v += [c - u * q * .5, c + w * q * .45, c + u * q * .7, c - w * q * .45]; f.append((b, b + 1, b + 2, b + 3))
+    e = bpy.data.meshes.new(name); nl = len(f)
+    if trunk:
+        b = len(v); v += [Vector((math.cos(i * 1.047) * trunk * q, math.sin(i * 1.047) * trunk * q, z)) for z, q in ((-.3, 1.5), (clumps[0][2], .6)) for i in range(6)]; f += [(b + i, b + (i + 1) % 6, b + 6 + (i + 1) % 6, b + 6 + i) for i in range(6)]
+    e.from_pydata(v, [], f); e.materials.append(m); e.materials.append(WOOD)
+    for p in e.polygons: p.material_index = int(p.index >= nl)
+    return e
+def leaf(name, a, b): m = mat(name, a, rough=.7, scale=2.5, col2=b); return m
+G1, G2, G3 = leaf('l1', (.07, .12, .025), (.17, .20, .04)), leaf('l2', (.05, .10, .035), (.11, .16, .05)), leaf('l3', (.20, .17, .03), (.12, .15, .03)); TUFT = leaf('tuft', (.12, .15, .035), (.26, .24, .08)); LILAC = leaf('lilac', (.30, .16, .42), (.42, .22, .40))
+def crown(h, r): return [(0, 0, h, r)] + [(math.cos(i * 1.257 + h) * r * .75, math.sin(i * 1.257 + h) * r * .75, h - r * random.uniform(.1, .5), r * random.uniform(.55, .75)) for i in range(5)] + [(random.uniform(-.2, .2), 0, h + r * .7, r * .6)]
+def fir(h): return [(0, 0, h * (.2 + .13 * i), .62 * (1 - i / 6.6)) for i in range(6)]
+TREES = [leafy('oak1', crown(1.5, .75), 420, .17, G1, .13), leafy('oak2', crown(1.2, .6), 420, .16, G3, .11), leafy('oak3', crown(1.7, .8), 420, .17, G2, .14), leafy('fir1', fir(2.8), 420, .16, G2, .1), leafy('fir2', fir(2.2), 420, .15, G2, .09)]
+BUSH = [leafy('bush1', [(0, 0, .12, .33), (.28, .1, .08, .25)], 260, .12, G1), leafy('bush2', [(0, 0, .1, .28)], 260, .11, G3), leafy('bloom', [(0, 0, .1, .26), (.2, -.1, .06, .18)], 170, .09, LILAC)]
+TUFTS = [leafy('t%d' % i, [(random.uniform(-.2, .2), random.uniform(-.2, .2), 0, .1) for _ in range(5)], 26, .11, TUFT) for i in range(3)]
+def put(e, x, y, z, s, a=None): o = bpy.data.objects.new(e.name, e); o.location = (x, y, z); o.scale = (s,) * 3; o.rotation_euler = (0, 0, random.uniform(0, 6.28) if a is None else a); S.collection.objects.link(o); return o
+def block(c, s, m, bev=.03): q = Stones(); q.add(c, s, 0, 0); return join('b', q.v, q.f, m, bev)
+WARM = mat('warm', (1, .30, .03), emit=.9); PLASTER = mat('plaster', (.42, .35, .25), bump=.4, scale=6, col2=(.52, .45, .34))
+def house(x, y, turn, w=1.7, d=2.2, h=1.25, roof=1.25):
+    """a small house of the town: stone foot, timber frame, laid slates"""
+    z = ground(x, y)[0]; o = [block((0, 0, -.2), (w + .16, d + .16, 1.1), MOSS), block((0, 0, h * .5 + .3), (w, d, h), PLASTER)]; T = Stones(); K = Stones(); top = h + .3
+    for sx in (-1, 1):
+        for i in range(4): T.add((sx * w / 2, -d / 2 + d * i / 3, h * .5 + .3), (.11, .11, h + .05))
+        T.add((sx * w / 2, 0, top), (.13, d + .3, .13)); T.add((sx * w / 2, 0, .75), (.1, d, .09))
+    for sy in (-1, 1): T.add((0, sy * d / 2, top), (w + .3, .13, .13)); T.add((0, sy * d / 2, top + roof * .4), (.11, .1, roof * .9))
+    L = math.hypot(w / 2 + .25, roof); n = round(L / .2)
+    for sx in (-1, 1):
+        for i in range(n):
+            t = (i + .5) / n; k = round((d + .5) / .24)
+            for j in range(k):
+                b = len(K.v); K.add((0, 0, 0), (.30, .23, .05), 0, .14); q = math.atan2(roof, w / 2 + .25); cx, cz = sx * (w / 2 + .25) * t, top + roof * (1 - t) + .1
+                for m in range(b, b + 8): X, Y, Z = K.v[m]; X -= 0; Z += .02 * (1 if X * sx > 0 else -1) + random.uniform(-.012, .012); K.v[m] = (cx + X * math.cos(q) + Z * math.sin(q) * sx, -d / 2 - .25 + (j + .5) * .24 + (.12 if i % 2 else 0) - .06 + Y, cz - X * math.sin(q) * sx + Z * math.cos(q))
+    for sx in (-1, 1):      # window frames
+        T.add((sx * w * .33, -d / 2 - .05, .95), (.04, .05, .36)); T.add((sx * w * .33, -d / 2 - .05, .95), (.3, .05, .04))
+        for e_ in (-.19, .19): T.add((sx * w * .33, -d / 2 - .05, .95 + e_), (.32, .07, .05))
+        for yy in (-.17, .17): T.add((sx * (w / 2 + .04), yy * d, .98), (.05, .04, .38)); T.add((sx * (w / 2 + .04), yy * d, .98), (.05, .28, .04)); T.add((sx * (w / 2 + .04), yy * d, .78), (.07, .34, .05))
+    g = [(-w / 2, sy * d / 2, top) for sy in (-1, 1)] + [(w / 2, sy * d / 2, top) for sy in (-1, 1)] + [(0, sy * d / 2, top + roof) for sy in (-1, 1)]
+    o += [join('g', g, [(0, 2, 4), (3, 1, 5), (0, 4, 5, 1), (2, 3, 5, 4)], PLASTER), join('t', T.v, T.f, WOOD, .015), join('k', K.v, K.f, SLATE), block((w * .25, d * .22, top + roof * .8), (.36, .36, 1.1), MOSS), block((0, -d / 2 - .02, .62), (.42, .08, .85), WOOD)]
+    o += [block((sx * w * .33, -d / 2 - .01, .95), (.24, .06, .34), WARM, 0) for sx in (-1, 1)] + [block((sx * (w / 2 + .01), yy * d, .98), (.06, .26, .36), WARM, 0) for sx in (-1, 1) for yy in (-.17, .17)] + [block((0, -d / 2 - .01, top + .42), (.22, .06, .3), WARM, 0)]
+    e = bpy.data.objects.new('house', None); S.collection.objects.link(e)
+    for q in o: q.parent = e
+    e.location = (x, y, z); e.rotation_euler = (0, 0, math.radians(turn))
+HOUSES = [(3.9, -2.6, -28, 1.7, 2.2), (6.6, -1.2, 24, 1.5, 1.9), (4.6, -6.6, -20, 1.6, 2.3), (-6.6, 2.0, 62, 1.5, 2.0), (3.6, 9.3, -15, 1.7, 2.0), (-3.6, -8.6, 25, 1.6, 2.0)]
+for h_ in HOUSES: house(*h_)
+def free(x, y, gap): return street(x, y)[0] > 1.55 + gap and min(edge(x, y, L['p']) for L in LOTS) > .3 + gap and min(math.dist((x, y), q[:2]) for q in HOUSES) > 1.35 + gap
+def scatter(n, gap, fn):
+    k = t = 0
+    while k < n and t < n * 40:
+        t += 1; x, y = random.uniform(-12, 12), random.uniform(-13, 13); h, g = ground(x, y)
+        if g == 0 and free(x, y, gap): fn(k, x, y, h); k += 1
+clear = []
+def tree(k, x, y, h):
+    if any(math.dist((x, y), q) < 1.15 for q in clear) or any(abs(x - L['c'][0]) < 3.6 and 0 < L['c'][1] - y < 6 for L in LOTS): return
+    clear.append((x, y)); put(TREES[k % 5], x, y, h - .05, random.uniform(.65, 1.05))
+def rock(k, x, y, h):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=random.uniform(.2, .55), location=(x, y, h)); o = bpy.context.object; o.scale = (1, .8, .75); o.data.materials.append(ROCK)
+    R_ = o.data.vertices[0].co.length; cut = [(Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, .7))).normalized(), R_ * random.uniform(.55, .9)) for _ in range(11)]
+    for v in o.data.vertices:
+        for d, m in cut: v.co -= d * max(0, v.co.dot(d) - m)
+        v.co *= 1 + .12 * noise.noise(v.co * 5 + Vector((k, 0, 0)))
+scatter(110, .45, tree); scatter(26, .1, rock)
+for i in range(90):
+    t = i / 90 * 6.283 + random.uniform(-.03, .03); q = random.uniform(.88, .99); x, y = math.cos(t) * 12.2 * q, math.sin(t) * 13.2 * q
+    if street(x, y)[0] > 1.7 and min(edge(x, y, L['p']) for L in LOTS) > .2: rock(i + 50, x, y, ground(x, y)[0]); bpy.context.object.scale = (1.6, 1.4, 1.7)
+scatter(260, -.05, lambda k, x, y, h: put(BUSH[k % 7 % 3], x, y, h, random.uniform(.7, 1.3))); scatter(2600, -.2, lambda k, x, y, h: put(TUFTS[k % 3], x, y, h, random.uniform(.7, 1.4)))
+# old flagstones in the yards, with earth and grass coming through
+pav = Stones()
+for c in pave: pav.add(c, (.34, .32, .12), random.uniform(-.2, .2), .15)
+for L in LOTS:
+    x = -10
+    while x < 10:
+        y = -7
+        while y < 11:
+            if inside(x, y, L['p']) and edge(x, y, L['p']) > .3 and noise.noise(Vector((x * .45, y * .45, 2))) > -.22: pav.add((x + random.uniform(-.04, .04), y + (.2 if round(x / .42) % 2 else 0), L['z'] + .04 + random.uniform(-.015, .015)), (.39, .37, .1), random.uniform(-.1, .1), .13)
+            y += .4
+        x += .42
+    for i in range(70):
+        t = random.random() * 6.28; x, y = L['c'][0] + math.cos(t) * random.uniform(2.6, 4.2), L['c'][1] + math.sin(t) * random.uniform(2.2, 3.4)
+        if inside(x, y, L['p']) and street(x, y)[0] > 2: put(TUFTS[i % 3] if i % 5 else BUSH[i % 3], x, y, L['z'], random.uniform(.5, 1))
+join('pav', pav.v, pav.f, STONE, .025)
 
-def block(c, s, m): 
-    q = Stones(); q.add(c, s, 0, 0); return join('b', q.v, q.f, m, .04)
 def gable(w, d, z, h, m, over=.3):
     w, d = w / 2 + over, d / 2 + over; return join('r', [(-w, -d, z), (w, -d, z), (w, d, z), (-w, d, z), (0, -d, z + h), (0, d, z + h)], [(0, 1, 4), (2, 3, 5), (1, 2, 5, 4), (3, 0, 4, 5), (0, 3, 2, 1)], m)
 def footing(w, d): return [block((random.uniform(-.1, .1), random.uniform(-.1, .1), -.3), (w + .5, d + .5, 1.0), STONE)]
@@ -152,8 +223,27 @@ def market():
     for i in range(12): o.append(block((-2.0 + i * .36, -.75, 1.45 - 0), (.36, 1.9, .08), RED if i % 2 else CREAM)); o[-1].rotation_euler = (.0, 0, 0)
     return o + [block((x, -1.6, .7), (.12, .12, 1.4), WOOD) for x in (-2, -.6, .8, 2)] + [block((x, -.9, .3), (1.1, .7, .6), WOOD) for x in (-1.3, .1, 1.5)]
 MAKE = dict(forge=forge, hall=hall, market=market)
+# a model from Tripo: how wide it stands on a lot, the turn that brings its door to -y, and how deep its footing sinks into the yard
+FIT = dict(forge=(5.9, -90, .3), hall=(6.3, -90, .3), market=(5.9, -90, .3))
 def model(name):
-    bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, name + '.glb')); return [o for o in bpy.context.selected_objects]
+    bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, name + '.glb')); new = list(bpy.context.selected_objects); wide, turn, sink = FIT[name]
+    for m in {q.material for o in new for q in o.material_slots}:      # painted fire, lamps and crystals give light: bright and strongly coloured texels only
+        n, l = m.node_tree.nodes, m.node_tree.links; b = n['Principled BSDF']; t = next(q for q in n if q.type == 'TEX_IMAGE'); c = n.new('ShaderNodeSeparateColor'); l.new(t.outputs['Color'], c.inputs[0])
+        def do(op, x, y):
+            k = n.new('ShaderNodeMath'); k.operation = op
+            for i, q in enumerate((x, y)):
+                if hasattr(q, 'links'): l.new(q, k.inputs[i])
+                else: k.inputs[i].default_value = q
+            return k.outputs[0]
+        R_, G_, B_ = c.outputs; hot = do('MULTIPLY', do('GREATER_THAN', R_, .55), do('MULTIPLY', do('GREATER_THAN', do('SUBTRACT', R_, B_), .45), do('GREATER_THAN', G_, .13))); ice = do('MULTIPLY', do('GREATER_THAN', B_, .5), do('GREATER_THAN', do('SUBTRACT', B_, R_), .3))
+        l.new(t.outputs['Color'], b.inputs['Emission Color']); l.new(do('MULTIPLY', do('MAXIMUM', hot, ice), 1.8), b.inputs['Emission Strength'])
+    h = bpy.data.objects.new(name + '-fit', None); S.collection.objects.link(h)
+    for o in new:
+        if not o.parent: o.parent = h
+    h.rotation_euler = (0, 0, math.radians(turn)); bpy.context.view_layer.update()
+    P = [o.matrix_world @ v.co for o in new if o.type == 'MESH' for v in o.data.vertices]
+    lo, hi = [min(p[i] for p in P) for i in range(3)], [max(p[i] for p in P) for i in range(3)]; k = wide / max(hi[0] - lo[0], hi[1] - lo[1])
+    h.scale = (k,) * 3; h.location = (-(lo[0] + hi[0]) / 2 * k, -(lo[1] + hi[1]) / 2 * k, -lo[2] * k - sink); print('model', name, [round((b - a) * k, 2) for a, b in zip(lo, hi)]); return [h]
 for L, name in zip(LOTS, ORDER):
     bpy.context.view_layer.update(); parts = model(name) if GLB and os.path.exists(os.path.join(GLB, name + '.glb')) else MAKE[name]()
     e = bpy.data.objects.new(name, None); S.collection.objects.link(e)
@@ -163,9 +253,9 @@ for L, name in zip(LOTS, ORDER):
     e.location = (*L['c'], L['z']); e.rotation_euler = (0, 0, math.radians(L['turn'] + (22 if L['c'][0] < 0 else -22)))
 
 # one sun, cool sky
-su = bpy.data.lights.new('sun', 'SUN'); su.energy = 4.2; su.color = (1, .80, .58); su.angle = .02; so = bpy.data.objects.new('sun', su); so.rotation_euler = (math.radians(52), 0, math.radians(-128)); so.rotation_euler = Vector((.75, -.35, -.62)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(so)
-W = bpy.data.worlds.new('w'); W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.32, .42, .62, 1); W.node_tree.nodes['Background'].inputs[1].default_value = .75; S.world = W
-cam = bpy.data.cameras.new('c'); cam.lens = 95; co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
-a = math.radians(47); D = 62; aim = Vector((0, -.6, 2.6)); co.location = aim + Vector((0, -math.cos(a), math.sin(a))) * D; co.rotation_euler = (aim - co.location).to_track_quat('-Z', 'Y').to_euler()
+su = bpy.data.lights.new('sun', 'SUN'); su.energy = 5.2; su.color = (1, .80, .58); su.angle = .02; so = bpy.data.objects.new('sun', su); so.rotation_euler = (math.radians(52), 0, math.radians(-128)); so.rotation_euler = Vector((.72, .30, -.62)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(so)
+W = bpy.data.worlds.new('w'); W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.32, .42, .62, 1); W.node_tree.nodes['Background'].inputs[1].default_value = .55; S.world = W
+cam = bpy.data.cameras.new('c'); cam.lens = 112; co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
+a = math.radians(41); D = 62; aim = Vector((0, .9, 3.0)); co.location = aim + Vector((0, -math.cos(a), math.sin(a))) * D; co.rotation_euler = (aim - co.location).to_track_quat('-Z', 'Y').to_euler()
 S.render.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = True; S.cycles.device = 'CPU'; S.render.threads_mode = 'AUTO'
-S.render.resolution_x = S.render.resolution_y = 760; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.render.filepath = OUT; bpy.ops.render.render(write_still=True)
+S.render.resolution_x, S.render.resolution_y = int(os.environ.get('PX', 760)), int(os.environ.get('PY', os.environ.get('PX', 760))); S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.render.filepath = OUT; bpy.ops.render.render(write_still=True)
