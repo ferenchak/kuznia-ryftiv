@@ -18,12 +18,14 @@ export interface OwnModel {
   thin?: number; hand?: number;
   /** v117: a short weapon for one hand: it hangs at the side, is raised beside the shoulder on guard, and the other arm stays free */
   one?: true;
+  /** v121: a short heavy gun: one hand on the grip, the other under the barrel (`sup` in weapons.json) */
+  prop?: true;
   /** v118: how much further out and forward the weapon hand is held, in arm lengths: a wide body would swallow it */
   out?: number;
   /** v119: how far the free arm is held off the body between fights, in radians: a belt full of bags would touch the fist */
   clear?: number;
   /** v117: hands modelled as closed fists (grip80.ts): the way a handle runs through each at rest, toward the thumb, in the model's space */
-  fist?: { r: Fist; l: Fist };
+  fist?: { r: Fist; /** v121: left out, an open hand is closed on the handle finger by finger */ l?: Fist };
   /** how far the weapon is lowered while it aims, in arm lengths: a big bow would cover the face */
   low?: number;
   /** more light in a run, for the darkest armour (1 is the usual) */
@@ -41,29 +43,29 @@ export const OWN: Record<string, OwnModel> = {
   wren: { weapon: 'wren-crossbow', run: 1.05, low: 0.3, lift: 1.25 },
   vixen: { weapon: 'vixen-harpoon', run: 1.0 },
   kael: { weapon: 'kael-hammer', run: 1.1, strike: 0.17, back: { file: 'kael-gate', height: 1.05, y: 0, z: -0.34, tilt: 0.12 } },
-  lira: { weapon: 'lira-hammer', run: 1.15, strike: 0.12, carry: 'hammer', lift: 1.35 },
+  lira: { weapon: 'lira-hammer', run: 1.15, low: 0.25, strike: 0.12, carry: 'hammer', lift: 1.35 },
   tor: { weapon: 'tor-hammer', run: 1.1, strike: 0.17 },
   olena: { weapon: 'olena-rod', run: 1.3, thin: 0.85, hand: 1.25, low: 0.12 },
-  pylyp: { weapon: 'pylyp-hook', run: 1.15, strike: 0.1, two: true, thin: 0.8, hand: 1.12 },
-  hnat: { weapon: 'hnat-hammer', run: 1.45, one: true, thin: 0.85, fist: { r: [0, 0, 1, 0.3], l: [0, 0, 1, 0.3] }, lift: 0.75, sat: 0.9 },
-  sava: { weapon: 'sava-axe', run: 1.3, strike: 0.1, one: true, out: 0.35, thin: 1.3, fist: { r: [0.32, 0.06, 0.94, 0.5], l: [-0.32, 0.06, 0.94] }, lift: 0.8, sat: 0.9 },
-  kit: { weapon: 'kit-blaster', run: 1.1, one: true, fist: { r: [0.41, -0.37, 0.83, 0.6], l: [0.8, 0.55, 0.22, 0.6] }, sat: 1.05 },
+  pylyp: { weapon: 'pylyp-hook', run: 1.15, strike: 0.1, carry: 'hammer', two: true, thin: 0.8, hand: 1.12 },
+  hnat: { weapon: 'hnat-hammer', run: 1.2, thin: 0.85, fist: { r: [0, 0, 1, 0.3], l: [0, 0, 1, 0.3] }, lift: 0.75, sat: 0.9 },
+  sava: { weapon: 'sava-axe', run: 1.1, strike: 0.1, fist: { r: [0.32, 0.06, 0.94, 0.5] }, lift: 0.8, sat: 0.9 },
+  kit: { weapon: 'kit-blaster', run: 1.1, low: 0.12, fist: { r: [0.41, -0.37, 0.83, 0.6], l: [0.8, 0.55, 0.22, 0.6] }, sat: 1.05 },
   lada: { weapon: 'lada-syringe', run: 1.5, one: true, low: 0.22, fist: { r: [-0.11, 0.98, -0.13, 0.6], l: [0, 0, 1] }, lift: 1.15, sat: 1 },
-  zina: { weapon: 'zina-staff', run: 1.2, one: true, out: 0.15, fist: { r: [-0.18, 0.96, 0.19, 0.6], l: [-0.15, 0.04, 0.99] } },
-  ostap: { weapon: 'ostap-hammer', run: 1.3, one: true, out: 0.3, thin: 0.9, fist: { r: [-0.21, -0.15, 0.97, 0.6, 0, -0.35], l: [-0.37, 0.07, 0.93] }, lift: 0.8, sat: 1.05 },
-  zoryana: { weapon: 'zoryana-hammer', run: 1.25, one: true, out: 0.3, fist: { r: [-0.13, 0.96, 0.24, 0.6], l: [0.86, -0.38, 0.33] }, lift: 0.9 },
-  fedir: { weapon: 'fedir-staff', run: 1.1, one: true, strike: 0.15, out: 0.12, thin: 0.62, clear: 0.3, fist: { r: [0.37, 0.89, 0.27, 0.6], l: [-0.38, 0.93, 0.02] }, sat: 1 },
+  zina: { weapon: 'zina-staff', run: 1.2, low: 0.14, fist: { r: [-0.18, 0.96, 0.19, 0.6], l: [-0.15, 0.04, 0.99] } },
+  ostap: { weapon: 'ostap-hammer', run: 1.15, thin: 0.9, fist: { r: [-0.21, -0.15, 0.97, 0.6, 0, -0.35], l: [-0.37, 0.07, 0.93] }, lift: 0.8, sat: 1.05 },
+  zoryana: { weapon: 'zoryana-hammer', run: 1.12, fist: { r: [-0.13, 0.96, 0.24, 0.6] }, lift: 0.9 },
+  fedir: { weapon: 'fedir-staff', run: 1.1, strike: 0.15, thin: 0.62, clear: 0.3, fist: { r: [0.37, 0.89, 0.27, 0.6], l: [-0.38, 0.93, 0.02] }, sat: 1 },
   oles: { weapon: 'oles-pistol', run: 1.3, one: true, fist: { r: [0.43, 0.83, -0.35, 0.6], l: [-0.6, 0.14, 0.79] } },
-  mykyta: { weapon: 'mykyta-pick', run: 1.45, one: true, strike: 0.1, out: 0.42, fist: { r: [0.61, 0.71, -0.35, 0.6, 0.12, -0.75, 0.6], l: [-0.29, 0.14, 0.95] }, sat: 0.95 },
+  mykyta: { weapon: 'mykyta-pick', run: 1.12, strike: 0.1, fist: { r: [0.61, 0.71, -0.35, 0.6, 0.12, -0.75, 0.6] }, sat: 0.95 },
   iryna: { weapon: 'iryna-mace', run: 1.2, one: true, out: 0.25, fist: { r: [0.95, 0.25, 0.21, 0.6], l: [0.74, -0.09, -0.67] } },
-  ruzha: { weapon: 'ruzha-staff', run: 1.1, one: true, strike: 0.15, out: 0.15, fist: { r: [0.46, 0.86, 0.22, 0.6], l: [-0.13, 0.92, 0.38] } },
-  yevka: { weapon: 'yevka-hammer', run: 1.25, one: true, out: 0.25, fist: { r: [0.09, 0.98, 0.16, 0.6, 0, -1.1, 0.5], l: [-0.37, 0.18, 0.91] } },
-  taras: { weapon: 'taras-hammer', run: 1.25, one: true, out: 0.45, fist: { r: [0.84, 0.31, -0.45, 0.6, 0, -0.35], l: [-0.54, 0.21, 0.81] } },
-  danka: { weapon: 'danka-harpoon', run: 1.2, one: true, strike: 0.14, fist: { r: [0.7, 0.64, -0.32, 0.6], l: [-0.88, 0, 0.48] } },
-  ivo: { weapon: 'ivo-axe', run: 1.35, one: true, strike: 0.1, out: 0.35, fist: { r: [0.61, -0.07, 0.79, 0.6], l: [-0.95, -0.12, 0.28] } },
+  ruzha: { weapon: 'ruzha-staff', run: 1.1, low: 0.16, strike: 0.15, fist: { r: [0.46, 0.86, 0.22, 0.6], l: [-0.13, 0.92, 0.38] } },
+  yevka: { weapon: 'yevka-hammer', run: 1.12, fist: { r: [0.09, 0.98, 0.16, 0.6, 0, -1.1, 0.5], l: [-0.37, 0.18, 0.91] } },
+  taras: { weapon: 'taras-hammer', run: 1.08, out: 0.18, fist: { r: [0.84, 0.31, -0.45, 0.6, 0, -0.35], l: [-0.54, 0.21, 0.81] } },
+  danka: { weapon: 'danka-harpoon', run: 1.2, one: true, prop: true, strike: 0.14, fist: { r: [0.7, 0.64, -0.32, 0.6], l: [-0.88, 0, 0.48] } },
+  ivo: { weapon: 'ivo-axe', run: 1.12, strike: 0.1, fist: { r: [0.61, -0.07, 0.79, 0.6], l: [-0.95, -0.12, 0.28, 0.6] } },
   nyx: { weapon: 'nyx-staff', run: 1.2, eyes: { y: 0.07, z: 0.13, x: 0.035, r: 0.014, color: 0x7ff6ff } },
 };
 /** Raise it when a file in public/models changes: the browsers keep them for long. */
-export const OWN_V = 10;
+export const OWN_V = 11;
 /** v78: the hero stands a little larger than the room's scale, so the eye finds him; what can hit him has not grown. */
 export const HERO_K = 1.15;
