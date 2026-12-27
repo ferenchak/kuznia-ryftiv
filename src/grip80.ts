@@ -25,7 +25,7 @@ const SLANT = 0.55;
 
 /** v117: `fist` is for a body whose hands were modelled closed (the Tripo heroes): the way a handle runs through that fist at rest, toward the
  *  thumb, in the model's space, and how far from the wrist joint to the knuckles (0 to 1, usually half). Such a hand is only turned: its fingers stay as they are, and the handle goes through the middle of the fist. */
-export type Fist = [x: number, y: number, z: number, at?: number, /** v118: and how far it lies out of the palm (minus: into it), in hands */ out?: number, /** v118: how far a thumb that Tripo left standing is laid over the handle, in radians */ thumb?: number];
+export type Fist = [x: number, y: number, z: number, at?: number, /** v118: and how far it lies out of the palm (minus: into it), in hands */ out?: number, /** v118: how far a thumb that Tripo left standing is laid over the handle, in radians */ thumb?: number, /** v119: and how much further the fingers of a half-open fist are curled, in radians */ curl?: number];
 export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.Object3D, right: boolean, fist?: Fist): Hand | null {
   let skin: THREE.SkinnedMesh | undefined; model.traverse(o => { const m = o as THREE.SkinnedMesh; if (!skin && m.isSkinnedMesh && m.skeleton.bones.includes(bone as THREE.Bone)) skin = m; });
   if (!skin) return null;
@@ -87,6 +87,7 @@ export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.
     },
     close(axis, r, grip) {
       if (fist?.[5]) for (const j of thumb) { j.bone.quaternion.copy(j.up).invert().multiply(q1.setFromAxisAngle(a, j === thumb[0] ? fist[5] : 0)).multiply(j.rot); j.bone.updateMatrixWorld(true); }
+      if (fist?.[6]) for (const c of four) for (const j of c) { j.bone.quaternion.copy(j.up).invert().multiply(q1.setFromAxisAngle(a, j === c[0] ? fist[6] : 0)).multiply(j.rot); j.bone.updateMatrixWorld(true); }
       if (!fingers) return;
       // the handle's middle line in the hand's space; the fingers wrap round it in the plane of f and n
       bone.getWorldQuaternion(q1).invert(); loc.copy(axis).applyQuaternion(q1); const la = loc.dot(a) || 1e-3, sf = Math.max(-1, Math.min(1, loc.dot(f) / la));

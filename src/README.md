@@ -522,6 +522,15 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - Tripo's colours are lighter and warmer than Meshy's: in a run the usual deepening (`ownGrade`, `room3d.ts`) turned leather orange. `sat` in `OWN` sets it per hero, `lift` the light.
 - Hands: a Tripo body made from the card has closed fists, so the fingers must not be bent again (they crumpled, and the handle lay beside the hand). `fist` in `OWN` gives the way a handle runs through each fist at rest and how deep it sits; `grip80.ts` then only turns the hand. `one` is for a short weapon in one hand: it hangs at the side as on the card, points ahead in a run, stands beside the shoulder on guard (`ONE` in `weapons3d.ts`).
 
+## The next five heroes from Tripo (v119)
+- Zoriel (`zoryana`, hammer), Tobbin (`fedir`, vial staff), Vesper (`oles`, hand cannon), Mogrin (`mykyta`, crescent pick) and Irisae (`iryna`, orb mace). Same steps and the same rules (`art-src/heroes118/rules.md`); the scripts of this batch are in `art-src/heroes119/`.
+- **A hand that touches the body in the picture grows into it in 3D.** `arms.py` moves such arms clear before the picture goes to Tripo (Tobbin's left arm is his right one turned over, Irisae's forearms are swung out); `heel.py` paints in a palm that the weapon had hidden (Mogrin). Look at the raw model before paying for the rig.
+- A gap cut between the upper arm and the bracer leaves the bracer an open tube: `elbow.mjs` puts a dark sleeve inside (both of Irisae's elbows). `cable.mjs` ties Mogrin's chest cable to the spine, not to the arm it passes.
+- Paint: `cream.mjs` takes the baked sun off armour and weapons, `hood.mjs` off Irisae's hood, `glove.mjs … even` brings a whole glove to one leather.
+- New settings in `ownmodels.ts`: `clear` holds the free arm off a wide belt (Tobbin); the seventh number of `fist` curls the fingers of a half-open fist further (Mogrin). In `weapon.mjs`: `cut` drops a loose scrap, `haft` makes only the handle thicker or thinner. Compare the handle with the fist at run size too: the weapon grows there and the hand does not.
+- A staff rests on the ground when standing (`foot` in weapons3d.ts), so choose `grip` where the hand then is, or it slides between poses.
+- `one` works for a single pistol as well (Vesper).
+
 ## Five more heroes from Tripo (v118)
 - Dolgrim (`sava`, battle axe), Fizzwick (`kit`, arc blaster), Laedra (`lada`, syringe), Zinael (`zina`, staff) and HM-4 (`ostap`, hammer), made the same way as Durgan. The pictures given to Tripo come from `art-src/heroes118/cut5.py` (bodies) and `weap5.py` (weapons).
 - **Before anyone shows a hero with a weapon: `art-src/heroes118/rules.md`.** Every line, every pose, close up, judged by someone who did not make it.

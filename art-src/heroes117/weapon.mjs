@@ -15,10 +15,17 @@ const W = {
   'lada-syringe': { turn: [81.1, 0, 0], grip: [0, 0.009, -0.174], size: 1.1, tris: 9000, warm: 'green', gain: 0.45, back: [-0.2, -0.05, 0.6] },
   'zina-staff': { turn: [87.5, 0, 0], grip: [0, 0.0225, 0.08], size: 4, tris: 10000 },
   'ostap-hammer': { turn: [-15.7, -90, 0], grip: [0, 0.088, -0.316], size: 1.45, tris: 9000, steel: true },
+  'zoryana-hammer': { turn: [0, 84.3, 90], grip: [-0.04, 0, -0.155], size: 1.6, tris: 9000 },
+  'fedir-staff': { turn: [-84.9, 0, -180], grip: [0, -0.011, 0.13], size: 3.6, tris: 10000, warm: 'green' },
+  'iryna-mace': { turn: [-131.8, 0, -180], grip: [0, 0.016, -0.282], size: 1, tris: 10000, cut: [0.07, 0.3, -0.1, 0.1, 0.08, 0.245], haft: [0.09, 0.66, 0.42] },
+  'mykyta-pick': { turn: [-90, 0, -180], grip: [0, -0.019, -0.22], size: 1.1, tris: 9000, haft: [0.06, 1.5] },
+  'oles-pistol': { turn: [0, 0, 0], grip: [0, -0.07, -0.35], size: 0.95, tris: 9000 },
 };
 /** v118: back: [a, b, k]: the bare rod between two places behind the hand goes and what ends it is drawn k as large, so it stays out of the hero's strap (game units).
  *  A crossbow: front: what lies ahead of this place is drawn together to this part of its length. string: Tripo strung the bow
  *  toward the muzzle; those strings (between two places along it, further out than the third number) go, and one from limb to limb comes, over the rail and clear of the vial. */
+/** v119: cut: a loose scrap in this box goes (x from, to, y, z; the file's units after the turn): a dark splinter at the neck of Irisae's mace.
+ *  haft: [r, k]: what lies within r of the handle's middle line is drawn k as thick: a small pick for a big hand (Mogrin); a third number ends it that far ahead of the hand (Irisae's thinner handle under a full orb). */
 const [, , src, name, out] = process.argv, w = W[name];
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
@@ -28,6 +35,11 @@ const at = c => c.map((v, i) => (v - w.grip[i]) * w.size);
 function unstring(p, [z0, z1, x0]) {
   const k = w.front?.[0] ?? 9, front = z => ((z > k ? k + (z - k) * w.front[1] : z) - w.grip[2]) * w.size, P = p.getAttribute('POSITION'), I = p.getIndices().getArray(), lo = front(z0), hi = front(z1), e = [], keep = [];
   for (let i = 0; i < I.length; i += 3) if (![0, 1, 2].every(j => { P.getElement(I[i + j], e); return e[2] > lo && e[2] < hi && Math.abs(e[0]) > x0 * w.size; })) keep.push(I[i], I[i + 1], I[i + 2]);
+  p.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(keep)).setBuffer(root.listBuffers()[0]));
+}
+function uncut(p, b) {
+  const P = p.getAttribute('POSITION'), I = p.getIndices().getArray(), [lo, hi] = [at([b[0], b[2], b[4]]), at([b[1], b[3], b[5]])], e = [], keep = [];
+  for (let i = 0; i < I.length; i += 3) { const m = [0, 0, 0]; for (let j = 0; j < 3; j++) { P.getElement(I[i + j], e); e.forEach((v, k) => { m[k] += v / 3; }); } if (!m.every((v, k) => v > lo[k] && v < hi[k])) keep.push(I[i], I[i + 1], I[i + 2]); }
   p.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(keep)).setBuffer(root.listBuffers()[0]));
 }
 /** The new string: two thin rods in a plain colour, added once the rest is reduced. */
@@ -47,8 +59,9 @@ for (const n of root.listNodes()) if (n.getMesh()) {
   const A = M.clone().multiply(new THREE.Matrix4().fromArray(n.getWorldMatrix())), N = new THREE.Matrix3().getNormalMatrix(A), v = new THREE.Vector3(), e = [];
   for (const p of n.getMesh().listPrimitives()) {
     p.setAttribute('TANGENT', null); // three.js works them out itself
-    for (const sem of ['POSITION', 'NORMAL']) { const a = p.getAttribute(sem), o = new Float32Array(a.getCount() * 3); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); v.fromArray(e); if (sem === 'NORMAL') v.applyMatrix3(N).normalize(); else { v.applyMatrix4(A); if (w.front) { const z0 = (w.front[0] - w.grip[2]) * w.size; if (v.z > z0) v.z = z0 + (v.z - z0) * w.front[1]; } if (w.back) { const [a, b, k] = w.back; if (v.z < a) v.set(v.x * k, v.y * k, b + (v.z - a) * k); else if (v.z < b) v.z = b; } } v.toArray(o, i * 3); } p.setAttribute(sem, doc.createAccessor().setType('VEC3').setArray(o).setBuffer(root.listBuffers()[0])); }
+    for (const sem of ['POSITION', 'NORMAL']) { const a = p.getAttribute(sem), o = new Float32Array(a.getCount() * 3); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); v.fromArray(e); if (sem === 'NORMAL') v.applyMatrix3(N).normalize(); else { v.applyMatrix4(A); if (w.haft && Math.hypot(v.x, v.y) < w.haft[0] * w.size) { const k = 1 + (w.haft[1] - 1) * Math.min(1, Math.max(0, ((w.haft[2] ?? 1e9) - v.z) / 0.1)); v.x *= k; v.y *= k; } if (w.front) { const z0 = (w.front[0] - w.grip[2]) * w.size; if (v.z > z0) v.z = z0 + (v.z - z0) * w.front[1]; } if (w.back) { const [a, b, k] = w.back; if (v.z < a) v.set(v.x * k, v.y * k, b + (v.z - a) * k); else if (v.z < b) v.z = b; } } v.toArray(o, i * 3); } p.setAttribute(sem, doc.createAccessor().setType('VEC3').setArray(o).setBuffer(root.listBuffers()[0])); }
   }
+  if (w.cut) uncut(n.getMesh().listPrimitives()[0], w.cut);
   if (w.string) unstring(n.getMesh().listPrimitives()[0], w.string.cut);
   for (let p = n; p; p = p.getParentNode()) p.setMatrix(new THREE.Matrix4().toArray());
 }
