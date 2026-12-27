@@ -102,10 +102,10 @@ export function bindInventory(app: HTMLElement) {
 
 // ---------- sheets ----------
 const WHAT: Record<string, [string, string]> = {
-  ore: ['Ore from the Rift and raids.', 'Smelt two to four in the Forge to make gear.'],
+  ore: ['Ore from the Rift and raids.', 'Four of one rarity make a piece of gear in the Forge.'],
   dust: ['Rift Dust from runs and patrols.', 'Spent on hero levels and buildings.'],
-  heart: ['A Rift Heart from a chest.', 'Add it to a smelt for a Legendary craft: quality 80+ and one Mythic ore.'],
-  scroll: ['A recipe scroll from a chest.', 'Shows a recipe you have not forged yet. Forge it to add it to the Book.'],
+  heart: ['A Rift Heart from a chest.', 'With four Mythic ore it always makes a Legendary piece.'],
+  scroll: ['A recipe scroll from a chest.', 'The next piece of this kind you forge is the one on the scroll.'],
   bkey: ['A key, made of ten shards. Bound to you.', 'One opens a Hero chest. A base can hold two.'],
   shard: ['A piece of a key. Bound to you.', `Ten come together into a key by themselves. ${weekText()}`],
   chest: ['A Resource chest you won. Bound to you, never sold.', 'Ore, gold, Rift Dust and sometimes a scroll. It needs no key.'],

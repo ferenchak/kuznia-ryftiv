@@ -127,8 +127,6 @@ summary.ar-t b { margin-right: auto; }
 @media (min-width: 1000px) { summary.ar-t { pointer-events: none; } summary.ar-t::after { display: none; } }
 /* duels: your own heroes in one row */
 /* the forged blade carries the mark that raises its rarity */
-.fgr-q i.q90::after { content: ''; position: absolute; left: 90%; top: -3px; bottom: -3px; width: 2px; background: #fff3d2; box-shadow: 0 0 0 1px #0b0d14; }
-.fgr-tip { margin: 6px 0 0; font-size: 14px; color: #c9c0ae; text-align: center; }
 /* battle: the room's name on one dark plate in every hall */
 .holdrun .hr-rname { padding: 6px 16px 8px; border-radius: 6px; background: #0b0d14c9; box-shadow: 0 0 0 1px #c9a56a55; text-shadow: none; }
 .holdrun .hr-rname:not(.on) { opacity: 0; }

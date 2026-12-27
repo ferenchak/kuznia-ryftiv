@@ -58,7 +58,6 @@ export const RECIPES: Recipe[] = [
   { key: k('copper', 'ash'), name: 'Ember Bellows', slot: 'tool', base: 12, icon: 17 },
 ];
 
-export const recipeKey = (els: El[]) => k(...els);
 
 export interface Rift { id: string; name: string; lore: string; els: El[]; /** v57: how many heroes go, and for how many minutes */ party: 1 | 3 | 5; mins: number; minPower: number; boost: number; x: number; y: number }
 

@@ -40,9 +40,8 @@ test('ore arrives once, and a spare piece somebody needs is never called spare',
 test('the simulation gives the leader the gear the Forge and the Market really give', async () => {
   const { readFileSync } = await import('node:fs'), sim = readFileSync(join(src, '../art-src/balance/sim.mjs'), 'utf8'), main = readFileSync(join(src, 'main.ts'), 'utf8'), num = k => +sim.match(new RegExp(`${k} = ([\\d.]+)`))[1];
   const { RECIPES } = await import(`data:text/javascript;base64,${Buffer.from((await build({ entryPoints: [join(src, 'data.ts')], bundle: true, format: 'esm', write: false })).outputFiles[0].text).toString('base64')}`);
-  const best = m.SLOTS94.map(s => Math.max(...RECIPES.filter(r => r.slot === s).map(r => r.base))), mid = best.reduce((a, b) => a + b) / 4;
-  assert.ok(Math.abs(num('FORGE_BASE') / mid - 1) < 0.1, `the best recipes have a base of ${mid}`); assert.ok(num('FORGE_Q') >= 70 && num('FORGE_Q') <= 90);
-  assert.ok(main.includes('madePower(rec.base, rarity, quality)') && sim.includes('(.5 * (FORGE_BASE - 10) / 24 + FORGE_Q / 200)'));
+  for (const [i, k] of ['weapon', 'armor', 'amulet', 'tool'].entries()) assert.deepEqual(JSON.parse(sim.match(/BASES = (\[\[.*?\]\])/)[1])[i], RECIPES.filter(r => r.slot === k).map(r => r.base), k); assert.ok(num('FORGE_Q') >= 65 && num('FORGE_Q') <= 90);
+  assert.ok(main.includes('madePower(rec.base, rarity, quality)') && sim.includes('(.5 * (base - 10) / 24 + FORGE_Q / 200)'));
   assert.ok(sim.includes('MARKET_CAP = d => 16 + 4 * d') && readFileSync(join(src, 'gearpower.ts'), 'utf8').includes('marketTop = (depth: number) => 16 + 4 * depth'));
 });
 test('v109: a wished piece comes when a stall can carry it, three at most, and says so once', () => {
