@@ -510,5 +510,6 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - What is reached and not taken waits in Gifts as "Last week" or "Last month". The month in which somebody begins gives half a star for each day already gone. On the first day only the day is shown.
 - The hero of the month makes one run a day: as strong as the best hero of the base, no energy, half the pay, and nothing that belongs to a floor or a hero (`lent` in `main.ts`); light, the week, the tasks and Driftstone count as in any run.
 - Gone: gift days 14 and 30, the season's road of 12 gifts, "Ready now" and "Later" on the Goals sheet, the endless circle of seven gifts. The seven gifts stay for the first seven days here.
+- A bar with a prize to take stands on top; the day is second at the latest (v116.1).
 - `MONTH_TOP` in `rhythm116.ts` switches the prize for 24 stars between a Hero chest and five key shards.
 - By simulation of 300 bases floor 30 stays on day 59 at 12 runs a day; about one Hero chest a month more, Minisol of a season as before.

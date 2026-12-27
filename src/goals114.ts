@@ -50,7 +50,10 @@ function barHTML(b: Bar) {
 export function goalsSheet(h: Hands, only = false) {
   let d = h.data(); const first = d.bars.filter(b => b.prizes.some(p => p.due)).map(b => b.k); // what can be taken stands on top, and stays there while the sheet is open
   const body = () => { d = h.data(); const main = !d.day.ready, up = d.bars.filter(b => first.includes(b.k)), down = d.bars.filter(b => !first.includes(b.k));
-    return `<div class="ec-body go114">${d.day.ready ? today(d.day) : ''}${only ? '' : up.map(barHTML).join('')}${only || !d.goal ? '' : big(d.goal).replace('class="btn big" data-goal', `class="btn ${main ? 'primary ' : ''}big" data-goal`)}${d.day.ready ? '' : today(d.day)}${only ? '' : down.map(barHTML).join('')}<p class="go-hint" role="status"></p></div>`; };
+    // the day comes second at the latest: its three tasks are always on the first screen
+    const goal = only || !d.goal ? '' : big(d.goal).replace('class="btn big" data-goal', `class="btn ${main ? 'primary ' : ''}big" data-goal`), parts = [...(only ? [] : up.map(barHTML)), goal, ...(only ? [] : down.map(barHTML))].filter(Boolean);
+    parts.splice(d.day.ready ? 0 : Math.min(1, parts.length), 0, today(d.day));
+    return `<div class="ec-body go114">${parts.join('')}<p class="go-hint" role="status"></p></div>`; };
   const { m, close } = sheet('go-sheet', only ? 'Today' : 'Goals', body()); let t = 0;
   const box = () => m.querySelector('.ec-sheet')!;
   const again = (focus?: string) => { const y = box().scrollTop; redraw(m, body(), focus); box().scrollTop = y; bind(); };
