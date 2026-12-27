@@ -513,3 +513,4 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - A bar with a prize to take stands on top; the day is second at the latest (v116.1).
 - `MONTH_TOP` in `rhythm116.ts` switches the prize for 24 stars between a Hero chest and five key shards.
 - By simulation of 300 bases floor 30 stays on day 59 at 12 runs a day; about one Hero chest a month more, Minisol of a season as before.
+- v116.2: with the door open the hero walks round cover by themselves, also when the stick points straight at it (`slip` in `rift.ts`); before, a pillar in the middle of the hall could hold a hero who only pushed up. In a fight cover holds as it did. When a run stops in the walk, `run-stopped.json` keeps the hall, the hero, the foes and the console.
