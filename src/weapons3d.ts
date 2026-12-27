@@ -520,7 +520,7 @@ function oneBlow(t: number): Pose {
 }
 /** v118: a staff in one hand, the other left open as on the card: it stands on the ground, slants up in a run, points at the foe. */
 const ONE_STAFF = {
-  run: P({ m: [0.3, 0.5, -0.62], mp: [-0.7, 0.7, -0.5], d: [0.62, 0.16, 0.76], up: null }),
+  run: P({ m: [0.3, 0.5, -0.62], mp: [-0.7, 0.7, -0.5], d: [0.62, -0.2, 0.76], up: null }),
   aim: P({ m: [0.42, 0.5, -0.4], mp: [-0.3, 0.8, -1], d: [0.78, 0.02, 0.62], up: null }),
   back: P({ m: [0.02, 0.56, -0.26], mp: [-0.4, 1, -0.4], d: [0.6, 0.12, 0.8], up: null }),
   thrust: P({ m: [0.74, 0.36, -0.2], mp: [-0.3, 0.8, -0.8], d: [1, -0.06, 0.34], up: null }),
