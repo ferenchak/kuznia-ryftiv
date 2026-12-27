@@ -1,6 +1,6 @@
 import cv2,numpy as np,random
-p=cv2.imread('/tmp/w/paint1.png'); p=p[8:-8]; h,w=p.shape[:2]; k=1024/w; p=cv2.resize(p,(1024,round(h*k)),interpolation=cv2.INTER_AREA); h,w=p.shape[:2]; f=w/1080
-m=np.zeros((h,w),np.uint8); cv2.fillPoly(m,[(np.array([[0,1500],[0,800],[60,620],[130,500],[185,460],[190,350],[350,340],[400,280],[405,150],[430,110],[460,165],[490,170],[530,20],[560,20],[600,170],[690,180],[690,340],[780,380],[850,385],[870,470],[890,430],[1000,430],[1010,600],[960,640],[1060,800],[1060,1500]])*f).astype(np.int32)],255)
+p=cv2.imread('/tmp/w/paint2.png'); p=p[8:-8]; h,w=p.shape[:2]; k=1024/w; p=cv2.resize(p,(1024,round(h*k)),interpolation=cv2.INTER_AREA); h,w=p.shape[:2]; f=w/1080
+m=np.zeros((h,w),np.uint8); cv2.fillPoly(m,[(np.array([[0,1500],[0,800],[60,620],[130,500],[185,460],[190,350],[350,340],[400,280],[415,290],[440,265],[480,290],[500,270],[525,185],[545,150],[565,185],[600,290],[690,180],[690,340],[780,380],[850,385],[870,470],[890,430],[1000,430],[1010,600],[960,640],[1060,800],[1060,1500]])*f).astype(np.int32)],255)
 m=cv2.dilate(m,np.ones((9,9)))
 # the hidden middle: soft cloud colour carried in from around, stars on top
 low=cv2.resize(cv2.inpaint(cv2.resize(p,(w//8,h//8),interpolation=cv2.INTER_AREA),cv2.resize(m,(w//8,h//8),interpolation=cv2.INTER_NEAREST),9,cv2.INPAINT_TELEA),(w,h),interpolation=cv2.INTER_CUBIC); low=cv2.GaussianBlur(low,(0,0),24)

@@ -305,7 +305,7 @@ k = 0
 while k < 130:      # broken stone on the bare rock
     x, y = random.uniform(-11, 11), random.uniform(-12, 18); h, g = ground(x, y)
     if g == 3 and free(x, y, -.1): put(PEBBLE[k % 3], x, y, h, random.uniform(.5, 1.5)); k += 1
-scatter(135, -.05, lambda k, x, y, h: put(BUSH[k % 7 % 3], x, y, h, random.uniform(.7, 1.3))); scatter(2600, -.2, lambda k, x, y, h: put(TUFTS[k % 3], x, y, h if k % 5 < 3 or not LITE else -90, random.uniform(.7, 1.4)))
+scatter(135, -.05, lambda k, x, y, h: put(BUSH[k % 7 % 3], x, y, h, random.uniform(.7, 1.3))); scatter(2600, -.2, lambda k, x, y, h: put(TUFTS[k % 3], x, y, h if k % 5 < 1 or not LITE else -90, random.uniform(.7, 1.4)))
 def wreck(cx, cy, turn, R_, LEN, tilt, sink, whole=0, z=None):
     """a piece of the hull, half in the ground: ribs, torn plates, light still in the seams"""
     z = ground(cx, cy)[0] - sink if z is None else z; P, T2, B, G = Stones(), Stones(), Stones(), Stones(); N_ = 13; rows = round(LEN / .8)
@@ -495,7 +495,8 @@ def keep():      # a stand-in until its model exists: a tall hall between towers
     return o + [block((0, -1.4, 1.1), (1.3, .3, 2.2), WOOD), block((0, -1.35, 3.3), (.9, .2, 1.3), WARM)] + [block((0, -1.9 - i * .3, .5 - i * .16), (2.0, .34, .2), STONE) for i in range(4)]
 MAKE = dict(forge=forge, hall=hall, market=market, keep=keep)
 # a model from Tripo: how wide it stands on a lot, the turn that brings its door to -y, and how deep its footing sinks into the yard
-FIT = dict(forge=(5.9, -90, .3), hall=(7.0, -90, .3), market=(7.2, -90, .15))
+FIT = dict(forge=(5.9, -90, .3), hall=(7.0, -90, .3), market=(7.2, -90, .15), keep=(7.9, -90, .3))
+TALL = dict(keep=1.25)      # the Keep is the crown of the island: drawn up a quarter taller than its model
 SIZE = {}
 def model(name, flip=False):
     bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, name + '.glb')); new = list(bpy.context.selected_objects); wide, turn, sink = FIT[name]
@@ -515,7 +516,7 @@ def model(name, flip=False):
     h.rotation_euler = (0, 0, math.radians(turn)); bpy.context.view_layer.update()
     P = [o.matrix_world @ v.co for o in new if o.type == 'MESH' for v in o.data.vertices]
     lo, hi = [min(p[i] for p in P) for i in range(3)], [max(p[i] for p in P) for i in range(3)]; k = wide / max(hi[0] - lo[0], hi[1] - lo[1])
-    mir = -1 if flip else 1; h.scale = (k, k * mir, k); h.location = (-(lo[0] + hi[0]) / 2 * k * mir, -(lo[1] + hi[1]) / 2 * k, -lo[2] * k - sink); print('model', name, [round((b - a) * k, 2) for a, b in zip(lo, hi)]); SIZE[name] = [(hi[i] - lo[i]) * k for i in (0, 1)]; return [h]
+    mir = -1 if flip else 1; kz = k * TALL.get(name, 1); h.scale = (k, k * mir, kz); h.location = (-(lo[0] + hi[0]) / 2 * k * mir, -(lo[1] + hi[1]) / 2 * k, -lo[2] * kz - sink); print('model', name, [round((b - a) * k, 2) for a, b in zip(lo, hi)]); SIZE[name] = [(hi[i] - lo[i]) * k for i in (0, 1)]; return [h]
 BARREL = leaf('barrel', (.16, .08, .03), (.24, .13, .06)); COAL = mat('coal', (.015, .014, .013), bump=1, scale=5); SOOT = mat('soot', (.07, .055, .045), bump=.8, scale=2, col2=(.15, .12, .09)); ORE = mat('ore', (.05, .55, .65), emit=.7); FRUIT = [mat('f%d' % i, c, rough=.5) for i, c in enumerate([(.55, .08, .03), (.6, .3, .04), (.2, .32, .05)])]
 def barrel(x, y, r=.2): bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=r * 2.3, vertices=14, location=(x, y, r * 1.15)); o = bpy.context.object; o.data.materials.append(BARREL); return o
 def lump(x, y, r, m): bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=r, location=(x, y, r * .4)); o = bpy.context.object; o.rotation_euler = (random.random() * 6, random.random() * 6, 0); o.data.materials.append(m); return o
@@ -523,7 +524,7 @@ def patch(rx, ry, m):      # trodden ground around the walls, with a torn edge
     v = [(0, 0, .105)] + [(math.cos(i / 40 * 6.283) * rx * random.uniform(.88, 1.1), math.sin(i / 40 * 6.283) * ry * random.uniform(.88, 1.1), .09) for i in range(40)]; return join('patch', v, [(0, i + 1, (i + 1) % 40 + 1) for i in range(40)], m)
 def lamp(x, y, z, power, r=.15): d = bpy.data.lights.new('l', 'POINT'); d.energy = power; d.color = (1, .45, .13); d.shadow_soft_size = r; o = bpy.data.objects.new('l', d); o.location = (x, y, z); S.collection.objects.link(o); return o
 def yard(name):
-    if name == 'keep': return [lamp(0, -3.4, 1.6, 220)] + [group(standard(3.0), sx * 2.6, -3.0, 0 if sx > 0 else 180) for sx in (-1, 1)]
+    if name == 'keep': return [lamp(0, -4.2, 1.6, 220)]
     if name == 'forge': return [patch(3.1, 2.75, SOOT), lamp(0, -2.9, .9, 260), group(cart(plates=True), -2.2, -2.75, 60), group(rack(5), 2.9, -2.8, 12)] + [lump(-3.0 + random.gauss(0, .16), -1.7 + random.gauss(0, .2), random.uniform(.08, .2), COAL) for _ in range(22)]      # plates of the wreck come in, blades go out
     if name == 'hall':
         return [lamp(0, -4.2, 1.3, 90), group(rack(4), -2.5, -2.3, -20), *crest(-3.35, 3.35), *[q for sx in (-1, 1) for q in [group(standard(), sx * 1.75, -3.5, 0 if sx > 0 else 180)]], group(dummy(), 2.5, -2.2, 10), group(dummy(), 2.7, -.6, -15), barrel(-2.8, -1.0)]      # heroes train here before a raid
