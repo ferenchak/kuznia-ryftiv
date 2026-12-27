@@ -143,7 +143,7 @@
   "tnPass": true,
   "u-squad": true,
   "u-forge": true,
-  "u-chests": true,
+  "u-chests": true, "u-arena": true,
   "raid": 1,
   "squad": 1,
   "chest": 1,
