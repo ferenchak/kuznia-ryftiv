@@ -47,7 +47,8 @@ const STEPS = {
     await p.waitForSelector('.b5', { state: 'detached', timeout: 60_000 }); await still(p, 1200); await shot('result'); }],
   run: ['rift', other, async (p, shot) => { await still(p, 1000); await tap(p, '#rs-start'); await p.waitForSelector('.hr-pause', { timeout: 40_000 }); await still(p, 3000); await shot('room1');
     const room = await fight(p, 3);
-    if (room < 3) throw new Error(`the run stopped at room ${room}`); await still(p, 1200); await p.evaluate(() => document.querySelector('.hr-over button:not([hidden]):not(#hr-resume)')?.click()); await still(p, 1200); await shot('room3'); }],
+    if (room < 3) { const at = await p.evaluate(() => { const R = window.__run; return R ? { room: R.room, kind: R.kind, task: R.rt, open: R.open, paused: R.paused, done: R.done, hero: [R.P.x | 0, R.P.y | 0], foes: R.enemies.map(e => [e.x | 0, e.y | 0, e.hp | 0]), cover: R.props.map(q => [q.x | 0, q.y | 0, q.r | 0]), over: document.querySelector('.hr-over')?.innerText.slice(0, 80) } : 'no run'; });
+      writeFileSync(join(out, 'run-stopped.json'), JSON.stringify({ at, console: p.lines }, null, 1)); throw new Error(`the run stopped at room ${room}: ${JSON.stringify(at)}`); } await still(p, 1200); await p.evaluate(() => document.querySelector('.hr-over button:not([hidden]):not(#hr-resume)')?.click()); await still(p, 1200); await shot('room3'); }],
   // the smallest phone and a phone on its side: every tab, no sideways scroll, nothing too small for a thumb
   small: ['home', other, async (p, shot) => { for (const [w, h] of [[360, 640], [844, 390]]) { await p.setViewportSize({ width: w, height: h }); await still(p, 900);
     for (const t of ['home', 'squad', 'rift', 'forge', 'chests', 'market', 'arena']) { await tap(p, t === 'home' ? '.dock #hold, .dock [data-tab="home"]' : `.dock [data-tab="${t}"]`); await still(p, 1300); await shot(`${t}-${w}`);
@@ -103,7 +104,7 @@ async function walk(browser, name) {
   const [tab, lang, act, how = {}] = STEPS[name], bad = [], slot = `walk-${name}`, ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: 'reduce' }), p = await ctx.newPage(), eye = await ctx.newPage(), t0 = Date.now(), shut = []; let shots = 0;
   const art = u => local && /\/art\//.test(u); // the pictures under /art/ are fetched by the live server
   p.on('pageerror', e => bad.push(`error: ${e.message.slice(0, 200)}`));
-  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket/.test(m.text())) bad.push(`console: ${m.text().slice(0, 200)}`); });
+  p.lines = []; p.on('console', m => { p.lines.push(`${m.type()}: ${m.text().slice(0, 300)}`); if (p.lines.length > 60) p.lines.shift(); if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket/.test(m.text())) bad.push(`console: ${m.text().slice(0, 200)}`); });
   p.on('response', r => { if (r.status() >= 400 && r.url().startsWith(url) && !art(r.url())) bad.push(`${r.status()}: ${r.url().slice(url.length, url.length + 120)}`); });
   await p.addInitScript(([k, s, l]) => { localStorage.setItem('riftforge-lang', l); if (!s) return; sessionStorage.setItem('rf-title', '1'); sessionStorage.setItem('rf-coach', '1'); if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, [`riftforge-state-v3:${slot}`, how.fresh ? '' : how.late ? lateSave() : save, lang]);
   const shot = async (part = '') => { const n = part ? `${name}-${part}` : name, png = await p.screenshot({ path: join(out, `${n}.png`) }), f = await flat(eye, png); shots++; if (f) bad.push(`${n}: ${f}`);
@@ -115,7 +116,7 @@ async function walk(browser, name) {
   // a test address makes every run a practice one; the first run must pay, or nothing comes after it
   if (how.fresh) await p.route('**/assets/main-*.js', async r => { const q = await r.fetch(), t = await q.text(), n = t.replace(/\/\[\?&\]debug3d\/\.test\(location\.search\)/, 'false'); if (n === t) bad.push('the practice switch was not found in the code'); await r.fulfill({ response: q, body: n }); });
   try { await p.goto(`${url}/?slot=${slot}&stage=0&debug3d#${tab}`, { timeout: 40_000 }); await p.waitForSelector(how.fresh ? '#t-go' : 'main.view', { timeout: 40_000 }); if (!how.fresh) { await still(p, 1600); for (let i = 0; i < 4 && await p.$('.modal :is([data-close], [data-x])'); i++) { shut.push((await p.locator('.modal').last().innerText()).trim().replace(/\s+/g, ' ').slice(0, 50)); await tap(p, '.modal :is([data-close], [data-x])'); await still(p, 700); } } await act(p, shot); }
-  catch (e) { bad.push(`stopped: ${e.message.split('\n')[0].slice(0, 200)}`); await p.screenshot({ path: join(out, `${name}-stopped.png`) }).catch(() => {}); }
+  catch (e) { bad.push(`stopped: ${e.message.split('\n')[0].slice(0, 600)}`); await p.screenshot({ path: join(out, `${name}-stopped.png`) }).catch(() => {}); }
   bad.push(...p.wrong ?? []); await ctx.close(); const list = [...new Set(bad)]; console.log(`${list.length ? 'FAIL' : 'ok  '} ${name.padEnd(7)} ${shots} screens, ${((Date.now() - t0) / 1000).toFixed(0)} s${shut.length ? `, closed first: ${shut.join('; ')}` : ''}${list.map(x => `\n       ${x}`).join('')}`); return { name, bad: list };
 }
 

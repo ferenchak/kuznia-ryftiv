@@ -425,6 +425,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const lastKill = { x: 0, y: 0 };
     const heroH = () => (rig || r3?.hasModel ? 148 * HERO_K : 118) * BODY;
     const DOOR = { x: WW / 2, y: 40, w: 150 };
+    let slip = 1, slipT = -9; // which way round a piece of cover, and when it was last touched
     const ROOM_TOP = 150; // the foot of the far wall: the deck starts here
     const SPOT = { x: WW / 2, y: WH * 0.45 }; // where the forge spirit, the broker and the treasure chest stand
     // v16: the room in hand: its type, the decade it sits in, the bridge's half width, the spike traps, ambush timing.
@@ -1347,8 +1348,14 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       P.vx += (mx * sp - P.vx) * acc; P.vy += (my * sp - P.vy) * acc;
       const xLo = (bridgeHalf ? WW / 2 - bridgeHalf + 30 : 60), xHi = (bridgeHalf ? WW / 2 + bridgeHalf - 30 : WW - 60);
       P.x = clamp(P.x + P.vx * dt, xLo, xHi); P.y = clamp(P.y + P.vy * dt, !(roomOpen && Math.abs(P.x - WW / 2) < 75) ? ROOM_TOP + 14 : 40, WH - 60);
-      pushOut(P, P.r); P.x = clamp(P.x, Math.max(40, xLo - 2), Math.min(WW - 40, xHi + 2)); P.y = clamp(P.y, 40, WH - 40);
-      if (dt > 0) { P.vx = (P.x - x0) / dt; P.vy = (P.y - y0) / dt; }
+      const bx = P.x, by = P.y; let ex = 0, ey = 0; pushOut(P, P.r);
+      // v116.2: on the way to the open door cover is walked round, also when the stick points straight at it. One side is chosen and kept; in a fight cover holds as before
+      if (roomOpen && Math.hypot(P.x - bx, P.y - by) > .01) { const nx = P.x - bx, ny = P.y - by, nl = Math.hypot(nx, ny), v = Math.hypot(mx, my), on = v > .1 ? -(mx * nx + my * ny) / (v * nl) : 0;
+        if (on > .5) { const turn = (mx * ny - my * nx) / (v * nl); if (t - slipT > .4) slip = Math.abs(turn) > .08 ? Math.sign(turn) : Math.sign((WW / 2 - P.x) * ny) || 1;
+          // as much as is missing to nine tenths of a walk along the cover; it stays out of the speed that is carried on, or it would add up from frame to frame
+          slipT = t; const go = Math.max(0, .9 - slip * turn) * slip * v * sp * dt / nl, x1 = P.x, y1 = P.y; P.x += ny * go; P.y -= nx * go; pushOut(P, P.r); ex = P.x - x1; ey = P.y - y1; } }
+      P.x = clamp(P.x, Math.max(40, xLo - 2), Math.min(WW - 40, xHi + 2)); P.y = clamp(P.y, 40, WH - 40);
+      if (dt > 0) { P.vx = (P.x - ex - x0) / dt; P.vy = (P.y - ey - y0) / dt; }
       const wasPh = P.ph, gsp = Math.hypot(P.vx, P.vy); P.moving = ml > 0.1; P.pace = Math.min(1, gsp / Math.max(1, sp));
       if (gsp > 20) { P.ph += dt * gsp / 34; if (P.vx < -12) P.flip = -1; else if (P.vx > 12) P.flip = 1;
         // Footfall dust for the painted hero; the 3D hero reports its own footfalls from the run clip (see drawHero).
