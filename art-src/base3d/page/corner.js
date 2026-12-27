@@ -28,7 +28,7 @@ async function start() {
 
   const scene = new T.Scene(), world = new T.Group(), part = {}; world.rotation.x = -Math.PI / 2; scene.add(world);      // Blender's z is up
   const plain = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), haze = new T.MeshBasicMaterial({ color: 0x3fb8d8, transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false });
-  const shore = plain.clone(); shore.transparent = true;      // the foot of the island melts into the night
+  const shore = plain.clone(); shore.transparent = shore.forceSinglePass = true;      // the foot of the island melts into the night
   shore.onBeforeCompile = c => { const { lo, size } = info.parts.town; c.vertexShader = c.vertexShader.replace('void main() {', 'varying float vZ;\nvoid main() { vZ = position.z * ' + size[2].toFixed(3) + ' + (' + lo[2].toFixed(3) + ');');
     c.fragmentShader = c.fragmentShader.replace('void main() {', 'varying float vZ;\nvoid main() {').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n float shore = smoothstep(-6.5, 0., vZ); gl_FragColor.rgb = mix(vec3(.05, .07, .14), gl_FragColor.rgb, .25 + .75 * shore); gl_FragColor.a = smoothstep(-6.5, -2.5, vZ);'); };
   let tris = 0;
@@ -42,7 +42,7 @@ async function start() {
   }
   stage.append(gl.domElement); gl.domElement.tabIndex = 0; gl.domElement.setAttribute('role', 'img'); gl.domElement.setAttribute('aria-label', 'Куточок бази у 3D: Кузня, Зал, Ринок, портал і баржі. Стрілки крутять, плюс і мінус наближають.');
 
-  const cam = new T.PerspectiveCamera(20, 1, 5, 200), home = { x: 1.1, y: 1.4, z: 3.1, az: 0, el: 41, zoom: 1 }, now = { ...home }, to = { ...home }; let fit = 62, W = 1, H = 1;
+  const cam = new T.PerspectiveCamera(20, 1, 5, 500), home = { x: 1.1, y: 1.4, z: 3.1, az: 0, el: 41, zoom: 1 }, now = { ...home }, to = { ...home }; let fit = 62, W = 1, H = 1;
   const cl = (v, a, b) => Math.min(b, Math.max(a, v));
   function size() { W = stage.clientWidth; H = stage.clientHeight; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); const k = Math.tan(10 * Math.PI / 180); fit = Math.max(14.1 / (k * cam.aspect), 14.6 / k); }
   new ResizeObserver(size).observe(stage); size();
@@ -51,13 +51,13 @@ async function start() {
     const a = now.az * Math.PI / 180, e = now.el * Math.PI / 180, D = fit / now.zoom; cam.position.set(now.x + Math.sin(a) * Math.cos(e) * D, now.z + Math.sin(e) * D, -now.y + Math.cos(a) * Math.cos(e) * D); cam.lookAt(now.x, now.z, -now.y);
   }
 
-  const fingers = new Map(); let span = 0;
-  stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); span = 0; });
+  const fingers = new Map(); let span = 0, turn = null; const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); span = 0; turn = null; });
   stage.addEventListener('pointermove', e => { const p = fingers.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; const per = 2 * Math.tan(10 * Math.PI / 180) * fit / now.zoom / H;
-    if (fingers.size === 2) { const [a, b] = [...fingers.values()], s = Math.hypot(a[0] - b[0], a[1] - b[1]); if (span) to.zoom *= s / span; span = s; to.x -= dx * per / 2; to.y += dy * per / 2 / Math.sin(now.el * Math.PI / 180); }
+    if (fingers.size === 2) { const [a, b] = [...fingers.values()], s = Math.hypot(a[0] - b[0], a[1] - b[1]); if (span) to.zoom *= s / span; span = s; to.x -= dx * per / 2; to.y += dy * per / 2 / Math.sin(now.el * Math.PI / 180); if (span && turn !== null) { let d = ang(a, b) - turn; d = Math.atan2(Math.sin(d), Math.cos(d)); to.az -= d * 57; } turn = ang(a, b); }
     else if (to.zoom > 1.15 && !e.shiftKey) { to.x -= dx * per; to.y += dy * per / Math.sin(now.el * Math.PI / 180); }
     else { to.az -= dx * .12; to.el += dy * .06; } });
-  for (const t of ['pointerup', 'pointercancel']) stage.addEventListener(t, e => { fingers.delete(e.pointerId); span = 0; });
+  for (const t of ['pointerup', 'pointercancel']) stage.addEventListener(t, e => { fingers.delete(e.pointerId); span = 0; turn = null; });
   stage.addEventListener('wheel', e => { e.preventDefault(); to.zoom *= Math.exp(-e.deltaY * .0012); }, { passive: false });
   gl.domElement.addEventListener('keydown', e => { const k = { ArrowLeft: ['az', -4], ArrowRight: ['az', 4], ArrowUp: ['el', 3], ArrowDown: ['el', -3], '+': ['zoom', .3], '=': ['zoom', .3], '-': ['zoom', -.3] }[e.key]; if (k) { e.preventDefault(); to[k[0]] += k[1]; } });
   $('home').onclick = () => Object.assign(to, home);
@@ -65,12 +65,13 @@ async function start() {
   // speed: the usual frame and the slowest one in a hundred, over the last seconds
   let last = 0, t0 = 0, times = [], run = null, shown = 0;
   const sum = a => { const s = [...a].sort((x, y) => x - y), avg = a.reduce((x, y) => x + y, 0) / a.length; return [Math.round(1000 / avg), Math.round(1000 / s[Math.min(s.length - 1, Math.floor(s.length * .99))])]; };
-  const word = f => f >= 50 ? 'Плавно.' : f >= 28 ? 'Прийнятно, але сцену ще треба полегшити.' : 'Важко для цього пристрою, сцену треба полегшити.';
-  $('test').onclick = () => { run = { at: performance.now(), a: [] }; $('test').disabled = true; $('num').textContent = 'Перевіряю 10 секунд'; $('say').textContent = 'Камера сама облетить місто.'; };
+  const word = f => f >= 50 ? 'Плавно.' : f >= 28 ? 'Прийнятно. Якщо ввімкнено економію заряду, вона сама тримає 30.' : 'Важко для цього пристрою, сцену треба полегшити.';
+  document.addEventListener('visibilitychange', () => { last = 0; times = []; if (run) { run = null; $('test').disabled = false; $('num').textContent = 'Перевірку перервано'; $('say').textContent = 'Натисніть кнопку ще раз і не закривайте сторінку 10 секунд.'; shown = Infinity; Object.assign(to, home); } });
+  $('test').onclick = () => { run = { at: performance.now(), a: [] }; $('test').disabled = true; $('num').textContent = 'Перевіряю 10 секунд'; $('say').textContent = calm ? 'Камера стоїть: на пристрої вимкнено рух.' : 'Камера сама облетить місто.'; };
   function frame(ms) {
-    const dt = Math.min(250, ms - last); last = ms; if (!t0) t0 = ms; const t = (ms - t0) / 1000;
+    const dt = last ? Math.min(250, ms - last) : 0; last = ms; if (!t0) t0 = ms; const t = (ms - t0) / 1000;
     if (document.hidden) return; if (dt > 0) { times.push(dt); if (times.length > 120) times.shift(); }
-    if (run) { const u = (performance.now() - run.at) / 1e4; run.a.push(dt); if (!calm) { to.az = Math.sin(u * 6.28) * 20; to.zoom = 1 + 1.6 * Math.sin(u * 3.14); to.x = home.x + Math.sin(u * 6.28) * 4; }
+    if (run) { const u = (performance.now() - run.at) / 1e4; if (dt) run.a.push(dt); if (!calm) { to.az = Math.sin(u * 6.28) * 20; to.zoom = 1 + 1.6 * Math.sin(u * 3.14); to.x = home.x + Math.sin(u * 6.28) * 4; }
       if (u >= 1) { const [f, l] = sum(run.a.slice(5)); $('num').textContent = 'Кадрів на секунду: ' + f + ', найгірше ' + l; $('say').textContent = word(f) + ' Екран ' + W + '×' + H + '.'; run = null; shown = Infinity; $('test').disabled = false; $('test').textContent = 'Ще раз'; Object.assign(to, home); } }
     else if (ms > shown && times.length > 40) { shown = ms + 1000; $('num').textContent = 'Кадрів на секунду: ' + sum(times)[0]; }
     if (!calm) {

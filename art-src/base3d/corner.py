@@ -430,12 +430,16 @@ def dummy():      # a post with a straw body and a shield, to hit
 def standard(h=3.4):      # a war banner on a pole, tall enough to read from afar
     return [tube(0, 0, 0, h, .06, WOOD), block((0, 0, .1), (.5, .5, .2), STONE), block((.42, 0, h - .1), (.95, .06, .06), BRASS), block((.45, 0, h - .85), (.8, .03, 1.4), RED, 0), *[block((.45, 0, h - .5 - i * .42), (.81, .036, .12), CREAM, 0) for i in range(3)], tube(0, 0, h, h + .22, .1, BRASS)]
 STEEL = mat('steel', (.30, .33, .38), rough=.35)
-def crest(y, z):      # a round shield over two great swords: the sign of the Hall
-    o = [q for sg in (-1, 1) for q in (block((0, 0, .35), (.2, .07, 2.5), STEEL, .02), block((0, 0, -.95), (.7, .1, .14), BRASS, .02), block((0, 0, -1.2), (.13, .12, .45), WOOD, .02))]
-    for i, q in enumerate(o):
-        sg = -1 if i < 3 else 1; a = sg * .75
-        q.rotation_euler = (0, a, 0); q.location = (0, y + .02 * sg, z)
-    for rad, dep, m in ((.5, .12, BRASS), (.42, .17, ALLOY), (.15, .26, BRASS)): bpy.ops.mesh.primitive_cylinder_add(radius=rad, depth=dep, vertices=28, location=(0, y - .1, z), rotation=(1.5708, 0, 0)); q = bpy.context.object; q.data.materials.append(m); o.append(q)
+def crest(y, z):      # a red shield over two swords, hilts up, points down: the sign of the Hall (a round one with long blades read as a windmill)
+    o = []
+    for sg in (-1, 1):
+        e = bpy.data.objects.new('sword', None); S.collection.objects.link(e); e.rotation_euler = (0, sg * .62, 0); e.location = (0, y + .03 * sg, z); o.append(e)
+        for q in (block((0, 0, -.2), (.2, .06, 1.9), STEEL, .02), block((0, 0, .8), (.72, .12, .15), BRASS, .02), block((0, 0, 1.02), (.13, .12, .34), WOOD, .02), block((0, 0, 1.24), (.24, .16, .2), BRASS, .03)): q.parent = e
+    top = [(-.5, .62), (0, .54), (.5, .62)]; side = [(.5, .1), (.4, -.3), (.2, -.62), (0, -.82)]; heater = top + side + [(-a, b) for a, b in side[-2::-1]]
+    for k, dep, m in ((1.28, .1, BRASS), (1.1, .16, RED)):
+        n = len(heater); v = [(a * k, y - .1 - d, z + b * k) for d in (0, dep) for a, b in heater]
+        me = bpy.data.meshes.new('shield'); me.from_pydata(v, [], [tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]); me.materials.append(m); q = bpy.data.objects.new('shield', me); S.collection.objects.link(q); o.append(q)
+    o += [block((0, y - .27, z + .3 - i * .34), (w, .04, .13), CREAM, 0) for i, w in enumerate((1.0, .9, .5))]
     return o
 def group(o, x, y, turn, z=0):
     e = bpy.data.objects.new('g', None); S.collection.objects.link(e)

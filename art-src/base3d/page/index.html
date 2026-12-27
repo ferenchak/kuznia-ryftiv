@@ -25,8 +25,8 @@ button:focus-visible{outline:3px solid #7fd6e6;outline-offset:2px}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head><body>
 <div id="stage"></div>
-<div id="bar" hidden><div id="fps" role="status"><span id="num">Рахую кадри</span><span id="say">Тягніть, щоб крутити. Двома пальцями наближайте.</span></div>
+<div id="bar" hidden><div id="fps"><span id="num">Рахую кадри</span><span id="say">Один палець крутить, два наближають. Зблизька один палець рухає місто, два повертають.</span></div>
 <div class="b"><button class="q" id="home" type="button">Весь вид</button><button id="test" type="button">Перевірити швидкість</button></div></div>
 <div id="load"><h1>Куточок бази у 3D</h1><progress id="pr" max="1" value="0" aria-label="Завантаження"></progress><p id="msg">Завантажую місто</p></div>
-<script type="module" src="corner.js"></script>
+<script type="module" src="corner.js" onerror="msg.textContent='Не завантажилося. Перевірте звʼязок і оновіть сторінку.';pr.hidden=true"></script>
 </body></html>
