@@ -1,0 +1,5 @@
+/* v112: the last pass of the fifty */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { main .t57-tabs { display: flex; } main .t57-tabs > button { flex: 1 1 auto; padding-inline: 8px; } }
+/* two devices: what is higher is bright, what is lower is quiet */
+.s71-pick .hi { color: #ffd36b; font-weight: 700; } .s71-pick em { justify-self: start; margin-top: 4px; padding: 3px 8px; border-radius: 6px; background: #ffd36b; color: #221703; font: 700 14px/1.2 var(--ui); }
+.s71-pick.far { border-color: #d9ae5b; }

@@ -485,3 +485,9 @@ The list is `/mnt/project-files/riftforge/plan100/next50.md`. Same limits as the
   - 43, a heart for a ready phrase, taken back by the same press.
   - 44, real squads in the arena: `GET /api/rivals`, only when twelve bases have five numbered heroes; brought to the exact power of the band; the owner loses nothing. Until then the game leads all rivals, as before.
   - Found on the way: since v109 the server had counted a barracks above level 15 too dear and too weak (`shared/worth.mjs`); it now follows the game.
+- v112, group F, the last pass:
+  - 45: waits for the owner's own list from his phone. Done without it: the step `small` of the walk, every tab at 360 by 640 and on a phone on its side; it found the Temple's tabs over each other there.
+  - 46: three players walk on every release: `new`, the middle of the game, `late`.
+  - 47: `npm run pace`, a part of `npm run release`: a limit for every screen at rest and for a frame of the fight (`tests/walk/budget.json`).
+  - 48: two devices: the higher numbers are bright, the copy that is ahead says so, and the one not chosen stays in this browser for seven days and can be brought back once (`save71.ts`, `aside`).
+  - 49: `docs/weekly-review.md`, how the numbers choose the next round. With one person in the data no step was judged.

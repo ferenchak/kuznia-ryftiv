@@ -129,5 +129,13 @@
  "Visit the base": "参观基地",
  "Keep, level {0}": "要塞，{0} 级",
  "Marks of the far side": "背面印记",
- "Farthest floor": "最远层数"
+ "Farthest floor": "最远层数",
+ "Further ahead": "进度更远",
+ "Heroes: {0}": "英雄：{0}",
+ "Bring back the other copy?": "恢复另一份进度？",
+ "What you have now makes way for it, and this can be done only once.": "它会替换你现在的进度，而且只能恢复一次。",
+ "What you have now": "现在的进度",
+ "The copy put away": "收起的那份",
+ "You played this base on two devices, and both have something new. Pick one. The other stays with you for seven days.": "你在两台设备上玩了同一个基地，两边都有新进度。请选择一份，另一份会保留七天。",
+ "Bring back the other copy": "恢复另一份进度"
 }

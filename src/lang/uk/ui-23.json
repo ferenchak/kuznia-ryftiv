@@ -129,5 +129,13 @@
  "Visit the base": "Відвідати базу",
  "Keep, level {0}": "Цитадель, рівень {0}",
  "Marks of the far side": "Знаки зворотного боку",
- "Farthest floor": "Найдальший поверх"
+ "Farthest floor": "Найдальший поверх",
+ "Further ahead": "Далі зайшов",
+ "Heroes: {0}": "Герої: {0}",
+ "Bring back the other copy?": "Повернути іншу копію?",
+ "What you have now makes way for it, and this can be done only once.": "Вона замінить те, що у вас зараз. Зробити це можна лише раз.",
+ "What you have now": "Те, що у вас зараз",
+ "The copy put away": "Відкладена копія",
+ "You played this base on two devices, and both have something new. Pick one. The other stays with you for seven days.": "Ви грали цією базою на двох пристроях, і на обох є нове. Оберіть один прогрес. Інший збережеться сім днів.",
+ "Bring back the other copy": "Повернути іншу копію"
 }
