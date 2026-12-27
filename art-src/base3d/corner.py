@@ -32,6 +32,13 @@ LOTS = [dict(p=[(-9.6, 4.4), (-4.2, 3.6), (-2.2, 4.8), (-2.6, 9.2), (-5.2, 10.4)
 STREET = [(1.6, -11.5, 0), (1.3, -8, .5), (.2, -5, 1.3), (-.9, -2, 2.0), (-.4, .8, 2.8), (.2, 3.4, 3.7), (-.8, 6.0, 4.7), (.6, 9.0, 5.7), (1.2, 12.5, 6.6)]
 def seg(px, py, a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]; t = max(0, min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy))); return math.hypot(px - a[0] - t * dx, py - a[1] - t * dy), t
+def metal(name, col, col2, rough=.42):
+    m = mat(name, col, rough=rough, bump=.25, scale=2.6, col2=col2); m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = .75; return m
+ALLOY = metal('alloy', (.045, .055, .075), (.13, .14, .165), .55); TIN = metal('tin', (.06, .075, .085), (.13, .10, .07), .78); BRASS = metal('brass', (.38, .24, .08), (.20, .13, .06), .38)
+RIFT = mat('rift', (.02, .62, .80), emit=4.5); VOID = mat('void', (.30, .06, .95), emit=4.5)
+def crystal_mat(name, a, b):
+    m = mat(name, a, rough=.12, scale=1.6, col2=b); q = m.node_tree.nodes['Principled BSDF']; q.inputs['Emission Color'].default_value = (*b, 1); q.inputs['Emission Strength'].default_value = .55; return m
+CRYSTAL = [crystal_mat('cr1', (.02, .30, .42), (.05, .75, .90)), crystal_mat('cr2', (.14, .04, .42), (.42, .16, 1))]
 def curve(P, n=10):
     o = []
     for i in range(len(P) - 1):
@@ -96,7 +103,7 @@ class Stones:
                     x, y, z = [q * d / 2 * (1 + random.uniform(-wob, wob)) for q, d in zip((ix, iy, iz), size)]; s.v.append((c[0] + x * ca - y * sa, c[1] + x * sa + y * ca, c[2] + z + x * up))
         s.f += [tuple(b + i for i in q) for q in BOX]
 # cobbles of the street, its kerb and the line of light
-cob, wall, line = Stones(), Stones(), Stones()
+cob, wall, line, hull = Stones(), Stones(), Stones(), Stones()
 dist = 0
 for a, b in zip(WAY, WAY[1:]):
     L = math.hypot(b[0] - a[0], b[1] - a[1]); an = math.atan2(b[1] - a[1], b[0] - a[0]); nx, ny = -math.sin(an), math.cos(an); up = (b[2] - a[2]) / max(L, .01)
@@ -104,8 +111,11 @@ for a, b in zip(WAY, WAY[1:]):
         t = (r + .5) / max(1, round(L / .2)); c = [a[i] + (b[i] - a[i]) * t for i in range(3)]; dist += 1
         for q in range(9):
             o = (q - 4.25) * .212 + (.1 if dist % 2 else 0) + random.uniform(-.02, .02)
-            if abs(o) > .05 and random.random() > .05: cob.add((c[0] + nx * o, c[1] + ny * o, c[2] + .03 + random.uniform(-.02, .015)), (.18, .2, .13), an + random.uniform(-.09, .09), .16, up)
-        if noise.noise(Vector((c[0] * .8, c[1] * .8, 7))) > -.25: line.add((c[0], c[1], c[2] + .075), (.21, .032, .04), an, 0, up)
+            if abs(o) < .16:
+                if q == 4 and dist % 2: hull.add((c[0], c[1], c[2] + .035), (.39, .3, .13), an, .03, up)
+                continue
+            if random.random() > .05: cob.add((c[0] + nx * o, c[1] + ny * o, c[2] + .03 + random.uniform(-.02, .015)), (.18, .2, .13), an + random.uniform(-.09, .09), .16, up)
+        if noise.noise(Vector((c[0] * .8, c[1] * .8, 7))) > -.25: line.add((c[0], c[1], c[2] + .12), (.21, .036, .05), an, 0, up)
         for sgn in (-1, 1):
             x, y = c[0] + nx * 1.02 * sgn, c[1] + ny * 1.02 * sgn
             if not any(inside(x + nx * sgn * .5, y + ny * sgn * .5, L_['p']) or edge(x, y, L_['p']) < .8 for L_ in LOTS): wall.add((x, y, c[2] + .16), (.24, .19, .34), an, .2, up)
@@ -119,15 +129,16 @@ for L in LOTS:
             t = (i + .5) / n; x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t; ox, oy = math.sin(an), -math.cos(an)
             if street(x, y)[0] < 1.9: continue
             out = ground(x + ox * 1.1, y + oy * 1.1)[0]; low = min(out, L['z']) - .5; top = max(L['z'] + .34, min(out, L['z'] + 1.2) + .1); z = low; row = 0
-            while z < top: h = random.uniform(.2, .3); wall.add((x + (.1 if row % 2 else -.1) * math.cos(an), y + (.1 if row % 2 else -.1) * math.sin(an), z + h / 2), (.42, .36, h), an, .1); z += h; row += 1
+            while z < top: h = random.uniform(.2, .3); (hull if noise.noise(Vector((x * .55, y * .55, 31))) > .16 and row % 4 < 3 else wall).add((x + (.1 if row % 2 else -.1) * math.cos(an), y + (.1 if row % 2 else -.1) * math.sin(an), z + h / 2), (.42, .36, h), an, .1); z += h; row += 1
     # flagstones from the door to the street
     d0 = min(WAY, key=lambda w: math.dist(w[:2], L['c'])); 
     for i in range(26):
         t = i / 25; x, y = L['c'][0] + (d0[0] - L['c'][0]) * t, L['c'][1] + (d0[1] - L['c'][1]) * t; z0 = L['z'] if inside(x, y, P) else None
         if z0 is None: z0 = L['z'] + (d0[2] - L['z']) * min(1, max(0, (t - .55) / .3))
+        if street(x, y)[0] > .1 and i > 7: hull.add((x, y, z0 + .06), (.36, .26, .1), math.atan2(d0[1] - L['c'][1], d0[0] - L['c'][0]), .03); line.add((x, y, z0 + .115), (.36, .035, .03), math.atan2(d0[1] - L['c'][1], d0[0] - L['c'][0]), 0)
         for q in range(-2, 3):
-            if street(x, y + q * .34)[0] > .98: pave.append((x + random.uniform(-.05, .05), y + q * .34, z0 + .03))
-for o, m, b in ((cob, PATH, .025), (wall, MOSS, .03), (line, CYAN, 0)): join('stones', o.v, o.f, m, b)
+            if q and street(x, y + q * .34)[0] > .98: pave.append((x + random.uniform(-.05, .05), y + q * .34, z0 + .03))
+for o, m, b in ((cob, PATH, .025), (wall, MOSS, .03), (line, RIFT, 0), (hull, ALLOY, .03)): join('stones', o.v, o.f, m, b)
 # what grows between: every kind is one mesh, placed many times
 def leafy(name, clumps, n, size, m, trunk=0):
     v, f = [], []
@@ -154,6 +165,21 @@ def block(c, s, m, bev=.03): q = Stones(); q.add(c, s, 0, 0); return join('b', q
 WARM = mat('warm', (1, .30, .03), emit=.9); PLASTER = mat('plaster', (.42, .35, .25), bump=.4, scale=6, col2=(.52, .45, .34))
 def gable(w, d, z, h, m, over=.3):
     w, d = w / 2 + over, d / 2 + over; return join('r', [(-w, -d, z), (w, -d, z), (w, d, z), (-w, d, z), (0, -d, z + h), (0, d, z + h)], [(0, 1, 4), (2, 3, 5), (1, 2, 5, 4), (3, 0, 4, 5), (0, 3, 2, 1)], m)
+def tube(x, y, z0, z1, rad, m): bpy.ops.mesh.primitive_cylinder_add(radius=rad, depth=z1 - z0, vertices=16, location=(x, y, (z0 + z1) / 2)); o = bpy.context.object; o.data.materials.append(m); return o
+def ring(c, R_, t, m, tilt=(0, 0), face=False, arc=1.0, n=40):
+    bpy.ops.mesh.primitive_torus_add(major_radius=R_, minor_radius=t, major_segments=n, minor_segments=8, location=c); o = bpy.context.object; o.rotation_euler = (math.pi / 2, 0, 0) if face else (tilt[0], tilt[1], 0); o.data.materials.append(m); return [o]
+def flue(x, y, z): return [tube(x, y, z, z + 1.15, .13, ALLOY), tube(x, y, z + .75, z + .82, .15, RIFT), tube(x, y, z + 1.1, z + 1.2, .18, BRASS)]
+def dish(x, y, z, R_):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=R_, segments=20, ring_count=12, location=(0, 0, 0)); o = bpy.context.object; e = o.data; import bmesh; b = bmesh.new(); b.from_mesh(e); bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > -R_ * .35], context='VERTS'); b.to_mesh(e); b.free()
+    e.materials.append(BRASS); q = o.modifiers.new('s', 'SOLIDIFY'); q.thickness = .03; o.location = (x, y, z + .75 + R_ * .5); o.rotation_euler = (.75, .35, 0); return [tube(x, y, z - .2, z + .6, .04, ALLOY), o, tube(x, y - .1, z + .55, z + .95, .025, RIFT)]
+def shard(c, h, rad, m, lean):
+    v = []; 
+    for z, k in ((-.25, .8), (h * .72, 1), (h, .0)): v += [(math.cos(i * 1.047) * rad * k, math.sin(i * 1.047) * rad * k, z) for i in range(6)]
+    f = [(a + i, a + (i + 1) % 6, a + 6 + (i + 1) % 6, a + 6 + i) for a in (0, 6) for i in range(6)]; o = join('shard', v, f, m); o.location = c; o.rotation_euler = lean; return o
+def cluster(x, y, z, s, kind, light=0):
+    o = [shard((x + random.gauss(0, .13) * s, y + random.gauss(0, .13) * s, z), random.uniform(.5, 1.25) * s * (1.25 if i == 0 else .8), random.uniform(.08, .15) * s, CRYSTAL[kind], (random.gauss(0, .32), random.gauss(0, .32), random.random())) for i in range(7)]
+    if light: d = bpy.data.lights.new('c', 'POINT'); d.energy = light; d.color = ((.1, .75, 1), (.45, .2, 1))[kind]; d.shadow_soft_size = .3; q = bpy.data.objects.new('c', d); q.location = (x, y - .3, z + .7 * s); S.collection.objects.link(q); o.append(q)
+    return o
 def house(x, y, turn, w=1.7, d=2.2, h=1.25, roof=1.25):
     """a small house of the town: stone foot, timber frame, laid slates"""
     z = ground(x, y)[0] - .3; kind = int(abs(x * 7)) % 3; STONED = kind == 1; o = [block((0, 0, -.2), (w + .16, d + .16, 1.1), MOSS), block((0, 0, h * .5 + .3), (w, d, h), MOSS if STONED else PLASTER)]; T = Stones(); K = Stones(); top = h + .3
@@ -173,12 +199,15 @@ def house(x, y, turn, w=1.7, d=2.2, h=1.25, roof=1.25):
         for e_ in (-.19, .19): T.add((sx * w * .33, -d / 2 - .05, .95 + e_), (.32, .07, .05))
         for yy in (-.17, .17): T.add((sx * (w / 2 + .04), yy * d, .98), (.05, .04, .38)); T.add((sx * (w / 2 + .04), yy * d, .98), (.05, .28, .04)); T.add((sx * (w / 2 + .04), yy * d, .78), (.07, .34, .05))
     g = [(-w / 2, sy * d / 2, top) for sy in (-1, 1)] + [(w / 2, sy * d / 2, top) for sy in (-1, 1)] + [(0, sy * d / 2, top + roof) for sy in (-1, 1)]
-    o += [join('g', g, [(0, 2, 4), (3, 1, 5), (0, 4, 5, 1), (2, 3, 5, 4)], PLASTER), join('t', T.v, T.f, WOOD, .015), join('k', K.v, K.f, SLATE), block((w * .25, d * .22, top + roof * .8), (.36, .36, 1.1), MOSS), block((0, -d / 2 - .02, .74), (.42, .08, .8), WOOD)] + [block((0, -d / 2 - .22 - i * .2, .24 - i * .14), (.62, .22, .16), STONE) for i in range(3)]
+    o += [join('g', g, [(0, 2, 4), (3, 1, 5), (0, 4, 5, 1), (2, 3, 5, 4)], PLASTER), join('t', T.v, T.f, WOOD, .015), join('k', K.v, K.f, TIN if kind == 1 else SLATE), *((block((w * .25, d * .22, top + roof * .8), (.36, .36, 1.1), MOSS),) if kind == 2 else flue(w * .25, d * .22, top + roof * .5)), block((0, -d / 2 - .02, .74), (.42, .08, .8), WOOD)] + [block((0, -d / 2 - .22 - i * .2, .24 - i * .14), (.62, .22, .16), STONE) for i in range(3)]
     if kind != 2: o += [gable(.62, .5, 0, .3, SLATE, .08)]; o[-1].location = (0, -d / 2 - .25, 1.2); o += [block((q * .3, -d / 2 - .45, .75), (.06, .06, .95), WOOD, 0) for q in (-1, 1)]
     if kind != 1:
         q = block((w / 2 + .42, .15, 1.0), (.95, d * .62, .07), SLATE); q.rotation_euler = (0, .42, 0); o += [q, block((w / 2 + .35, .15, .45), (.6, d * .5, .75), WOOD)]
     o += [block((-w / 2 - .25, -d * .2 + i * .24, .45), (.22, .22, .3), WOOD) for i in range(2)]
     o += [block((sx * w * .33, -d / 2 - .01, .95), (.24, .06, .34), WARM, 0) for sx in (-1, 1)] + [block((sx * (w / 2 + .01), yy * d, .98), (.06, .26, .36), WARM, 0) for sx in (-1, 1) for yy in (-.17, .17)] + [block((0, -d / 2 - .01, top + .42), (.22, .06, .3), WARM, 0)]
+    if kind != 0: o += dish(-w * .2, d * .3, top + roof * .8, .34)
+    if kind == 1: o += [block((sx * (w / 4 + .16), yy, top + roof * .5 + .2), (.05, .05, .05), RIFT, 0) for sx in (-1, 1) for yy in (-.6, 0, .6)]
+    o += ring((0, -d / 2 - .06, top + .5), .24, .035, BRASS, face=True)
     e = bpy.data.objects.new('house', None); S.collection.objects.link(e)
     for q in o: q.parent = e
     e.location = (x, y, z); e.rotation_euler = (0, 0, math.radians(turn))
@@ -193,7 +222,7 @@ def scatter(n, gap, fn):
     while k < n and t < n * 40:
         t += 1; x, y = random.uniform(-12, 12), random.uniform(-13, 13); h, g = ground(x, y)
         if g == 0 and free(x, y, gap): fn(k, x, y, h); k += 1
-clear = []
+clear = [(7.6 + i * .8, -7.6 + j * .8) for i in range(-3, 4) for j in range(-4, 4)] + [(-.6 + i * .8, 6.2 + j * .8) for i in range(-3, 4) for j in range(4)]      # the wreck stays in sight
 def tree(k, x, y, h):
     if any(math.dist((x, y), q) < 1.15 for q in clear) or any(abs(x - L['c'][0]) < 3.6 and 0 < L['c'][1] - y < 6 for L in LOTS): return
     clear.append((x, y)); put(TREES[k % 5], x, y, h - .05, random.uniform(.65, 1.05))
@@ -212,6 +241,50 @@ while k < 130:      # broken stone on the bare rock
     x, y = random.uniform(-11, 11), random.uniform(-12, 12); h, g = ground(x, y)
     if g == 3 and free(x, y, -.1): put(PEBBLE[k % 3], x, y, h, random.uniform(.5, 1.5)); k += 1
 scatter(165, -.05, lambda k, x, y, h: put(BUSH[k % 7 % 3], x, y, h, random.uniform(.7, 1.3))); scatter(2600, -.2, lambda k, x, y, h: put(TUFTS[k % 3], x, y, h, random.uniform(.7, 1.4)))
+def wreck(cx, cy, turn, R_, LEN, tilt, sink):
+    """a piece of the hull, half in the ground: ribs, torn plates, light still in the seams"""
+    z = ground(cx, cy)[0] - sink; P, T2, B, G = Stones(), Stones(), Stones(), Stones(); N_ = 13; rows = round(LEN / .8)
+    def rad(l): t = max(0, min(1.05, .5 - l / LEN)); return R_ * (1.08 - .62 * t ** 2.2)      # the nose narrows
+    def plate(S_, a, l, rr, size, slope=0, wob=.03):
+        b = len(S_.v); S_.add((0, 0, 0), size, 0, wob)
+        for m in range(b, b + 8): X, Y, Z = S_.v[m]; Z -= Y * slope; ca, sa = math.cos(a), math.sin(a); S_.v[m] = (ca * (rr + Z) - sa * X, l + Y, sa * (rr + Z) + ca * X)
+    for j in range(rows):
+        l = -LEN / 2 + (j + .5) * .8; q = rad(l); sl = (rad(l - .4) - rad(l + .4)) / .8
+        for i in range(N_):
+            a = math.pi * (i + (.5 if j % 2 else .15)) / N_; torn = noise.noise(Vector((i * .42, j * .6, 5.1))) + .75 * (j / rows - .5)
+            if torn < .13: plate(random.choice((P, P, P, T2)), a, l, q + random.uniform(0, .05), (math.pi * q / N_ * 1.1, .86, .07), sl, .07)
+            elif torn < .2: plate(T2, a, l, q + .18, (math.pi * q / N_ * .7, .6, .05), sl - .5, .25)
+    for j in range(rows + 1):      # ribs go on where the skin is gone
+        l = -LEN / 2 + j * .8; q = rad(l)
+        for i in range(30):
+            if j or i not in (14, 15, 16, 17): plate(B, math.pi * (i + .5) / 30, l, q - .06, (math.pi * q / 30 * 1.15, .13, .22), 0)
+    for j in range(rows * 3):
+        l = -LEN / 2 + (j + .5) * .8 / 3
+        if noise.noise(Vector((l * 1.1, 4, 4))) > -.12: plate(G, 1.25, l, rad(l) + .075, (.045, .27, .04), (rad(l - .2) - rad(l + .2)) / .4, 0)
+    ca, sa = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    for i in range(34):      # earth and broken stone thrown up around it
+        l = random.uniform(-.55, .55) * LEN; X = random.choice((-1, 1)) * (rad(max(-LEN / 2, min(LEN / 2, l))) + random.uniform(-.1, .45)); x, y = cx + X * ca - l * sa, cy + X * sa + l * ca; rock(130 + i, x, y, ground(x, y)[0]); bpy.context.object.scale = (random.uniform(.5, 1.1),) * 3
+    e = bpy.data.objects.new('wreck', None); S.collection.objects.link(e)
+    for q, m in ((P, ALLOY), (T2, TIN), (B, BRASS), (G, RIFT)): join('w', q.v, q.f, m, .012).parent = e
+    e.location = (cx, cy, z); e.rotation_euler = (math.radians(tilt), 0, math.radians(turn))
+wreck(7.9, -6.9, -152, 2.1, 5.6, -4, .5); wreck(-8.9, 2.9, -30, 1.2, 3.2, -12, .4)
+def gate(y, R_=1.95):
+    """a broken ring of the ancients over the street"""
+    p = min(WAY, key=lambda w: abs(w[1] - y)); q, g = Stones(), Stones()
+    for i in range(24):
+        a = -.55 + i / 23 * (math.pi + 1.1); off = .0; lift = 0
+        if 14 <= i <= 17: off, lift = .35 + .12 * (i - 14), .25
+        c = (p[0] + math.cos(a) * (R_ + off), p[1], p[2] + 1.75 + math.sin(a) * (R_ + off) + lift); b = len(q.v)
+        for S_, sz, dd in ((q, (.36, .42, .34), 0), (g, (.24, .46, .05), -.05)):
+            b = len(S_.v); S_.add((0, 0, 0), sz, 0, .05 if S_ is q else 0); ro = a - math.pi / 2 + (random.gauss(0, .25) if lift else 0)
+            for m in range(b, b + 8): X, Y, Z = S_.v[m]; S_.v[m] = (c[0] + X * math.cos(ro) - Z * math.sin(ro), c[1] + Y, c[2] + X * math.sin(ro) + Z * math.cos(ro))
+    join('gate', q.v, q.f, ALLOY, .04); join('gate', g.v, g.f, RIFT)
+gate(7.9)
+def floater(x, y, up, s, kind):
+    h = ground(x, y)[0] + up; rock(77 + int(x * 9), x, y, h); o = bpy.context.object; o.scale = (2.2 * s, 1.9 * s, 1.5 * s); cluster(x, y, h + .45 * s, .8 * s, kind, 40 * s); put(BUSH[0], x + .3 * s, y - .2, h + .4 * s, .7 * s)
+    for i in range(5): rock(90 + i, x + random.gauss(0, .9), y + random.gauss(0, .6), h - random.uniform(.5, 1.3)); bpy.context.object.scale = (.35, .3, .4)
+floater(9.6, 8.4, 4.4, .8, 1); floater(-11.6, 8.6, 4.2, .6, 0); floater(9.3, -1.6, 2.2, .6, 0); floater(-8.0, -9.6, 3.2, .75, 1)
+for i, (x, y) in enumerate([(2.6, .2), (-3.1, 2.6), (2.7, -4.6), (9.4, -4.2), (-2.6, -7.0), (-9.6, -7.9), (7.2, 8.4), (-3.0, 11.0), (2.9, 7.6), (6.0, -9.2), (-7.4, 1.6), (10.6, 1.9)]): cluster(x, y, ground(x, y)[0], random.uniform(.75, 1.25), i % 2, 45 if i % 3 != 2 else 0)
 # old flagstones in the yards, with earth and grass coming through
 pav = Stones()
 for c in pave: pav.add(c, (.34, .32, .12), random.uniform(-.2, .2), .15)
@@ -267,8 +340,13 @@ def patch(rx, ry, m):      # trodden ground around the walls, with a torn edge
 def lamp(x, y, z, power, r=.15): d = bpy.data.lights.new('l', 'POINT'); d.energy = power; d.color = (1, .45, .13); d.shadow_soft_size = r; o = bpy.data.objects.new('l', d); o.location = (x, y, z); S.collection.objects.link(o); return o
 def yard(name):
     if name == 'forge': return [patch(3.1, 2.75, SOOT), lamp(0, -2.9, .9, 170)] + [lump(-2.5 + random.gauss(0, .28), -2.3 + random.gauss(0, .2), random.uniform(.08, .2), COAL) for _ in range(26)] + [lump(2.75 + random.gauss(0, .15), 1.0 + random.gauss(0, .25), random.uniform(.1, .2), ORE if i % 3 == 0 else ROCK) for i in range(14)] + [barrel(-2.9, .4), barrel(-2.8, .95, .23)]
-    if name == 'hall': return [lamp(0, -3.6, 1.3, 90), barrel(-2.2, -1.6), barrel(-2.3, -1.1, .17)] + [lump(2.3 + random.gauss(0, .1), .2 + random.gauss(0, .5), .13, WOOD) for _ in range(16)]
-    o = [patch(3.1, 2.7, EARTH), lamp(-.6, -2.9, 1.1, 110)]
+    if name == 'hall':
+        o = [q for sx in (-1, 1) for q in (block((sx * 1.55, -3.3, .8), (.3, .3, 1.7), ALLOY), block((sx * 1.55, -3.47, .9), (.06, .03, 1.2), RIFT, 0), block((sx * 1.55, -3.3, 1.7), (.4, .4, .12), BRASS))]
+        for sx in (-1, 1): o += [shard((sx * 1.55, -3.3, 2.0), .5, .1, CRYSTAL[0], (0, 0, 0))] + ring((sx * 1.55, -3.3, 2.2), .27, .018, BRASS, tilt=(.5, .3))
+        o += ring((0, .4, 5.6), 1.5, .05, BRASS, tilt=(.22, -.15), n=64) + ring((0, .4, 5.6), 1.15, .025, RIFT, tilt=(-.2, .25), n=64) + [shard((0, .4, 5.15), 1.1, .2, CRYSTAL[0], (0, 0, 0))]
+        return o + [lamp(0, -3.6, 1.3, 90), barrel(-2.2, -1.6), barrel(-2.3, -1.1, .17)] + [lump(2.3 + random.gauss(0, .1), .2 + random.gauss(0, .5), .13, WOOD) for _ in range(16)]
+    o = [patch(3.1, 2.7, EARTH), lamp(-.6, -2.9, 1.1, 110)] + dish(1.5, .5, 3.6, .55) + [tube(-2.75, -2.35, 0, 2.4, .05, ALLOY)] + ring((-2.75, -2.35, 2.6), .3, .03, RIFT, face=True) + [shard((-2.75, -2.35, 2.42), .4, .08, CRYSTAL[1], (0, 0, 0))]
+    for x, y, z in ((2.55, -1.2, .75), (1.5, -2.75, .55)): o += [block((x, y, z), (.6, .5, .42), ALLOY), block((x, y, z), (.63, .53, .05), RIFT, 0), block((x, y, z + .24), (.5, .4, .06), BRASS)]
     for x, y in ((-2.4, -2.55), (-1.75, -2.8), (2.2, -2.6), (2.65, -2.1)):
         o += [block((x, y, .2), (.5, .4, .38), WOOD)]; m = random.choice(FRUIT)
         for _ in range(12): q = lump(x + random.uniform(-.18, .18), y + random.uniform(-.13, .13), .075, m); q.location.z = .42; o.append(q)
@@ -288,16 +366,37 @@ for L, name in zip(LOTS, ORDER):
 
 # one sun, cool sky
 su = bpy.data.lights.new('sun', 'SUN'); su.energy = 6.6; su.color = (1, .70, .42); su.angle = .02; so = bpy.data.objects.new('sun', su); so.rotation_euler = (math.radians(52), 0, math.radians(-128)); so.rotation_euler = Vector((.80, .34, -.60)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(so)
-W = bpy.data.worlds.new('w'); W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.30, .40, .66, 1); W.node_tree.nodes['Background'].inputs[1].default_value = .75; S.world = W
-cam = bpy.data.cameras.new('c'); cam.lens = 112; co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
-a = math.radians(41); D = 62; aim = Vector((0, .9, 3.0)); co.location = aim + Vector((0, -math.cos(a), math.sin(a))) * D; co.rotation_euler = (aim - co.location).to_track_quat('-Z', 'Y').to_euler()
-S.view_layers[0].use_pass_z = False; S.render.film_transparent = True; S.render.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = True; S.cycles.device = 'CPU'; S.render.threads_mode = 'AUTO'
+W = bpy.data.worlds.new('w'); W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.33, .30, .74, 1); W.node_tree.nodes['Background'].inputs[1].default_value = .75; S.world = W
+cam = bpy.data.cameras.new('c'); cam.lens = 99; co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
+a = math.radians(41); D = 62; aim = Vector((0, 1.5, 3.2)); co.location = aim + Vector((0, -math.cos(a), math.sin(a))) * D; co.rotation_euler = (aim - co.location).to_track_quat('-Z', 'Y').to_euler()
+S.view_layers[0].use_pass_z = False; S.render.film_transparent = True; S.render.engine = 'CYCLES'; S.cycles.samples = int(os.environ.get('SPP', 24)); S.cycles.use_denoising = True; S.cycles.device = 'CPU'; S.render.threads_mode = 'AUTO'
 S.render.resolution_x, S.render.resolution_y = int(os.environ.get('PX', 760)), int(os.environ.get('PY', os.environ.get('PX', 760))); S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.render.filepath = OUT; bpy.ops.render.render(write_still=True)
 
 # sky behind the hill: warm haze and soft clouds, painted at a quarter of the size
 from PIL import Image, ImageFilter, ImageChops
-im = Image.open(OUT).convert('RGBA'); w, h = im.size; q = 8; sky = Image.new('RGB', (w // q, h // q)); px = sky.load()
+im = Image.open(OUT).convert('RGBA'); w, h = im.size; q = 6; sky = Image.new('RGB', (w // q, h // q)); px = sky.load(); fr = lambda x, y, s_: noise.fractal(Vector((x, y, s_)), 1, 2, 6)
 for y in range(h // q):
     for x in range(w // q):
-        c = max(0, min(1, .5 + 1.1 * noise.fractal(Vector((x * q / w * 3, y * q / h * 5, 2)), 1, 2, 5))); t = y * q / h; a = [58 + 60 * t, 74 + 48 * t, 112 + 18 * t]; b = [214, 170, 138]; px[x, y] = tuple(int(a[i] + (b[i] - a[i]) * c * .62) for i in range(3))
-sky = sky.resize((w, h), Image.BICUBIC).convert('RGBA'); sky.alpha_composite(im); sky.convert('RGB').save(OUT)
+        u, v = x * q / w, y * q / h; n1 = max(0, min(1, .45 + 1.3 * fr(u * 2.6, v * 2.6, 2))); n2 = max(0, min(1, .3 + 1.4 * fr(u * 3.4 + 9, v * 3.4, 5))); c = [9 + 10 * v, 11 + 16 * v, 32 + 26 * v]
+        for i in range(3): c[i] += (74, 40, 128)[i] * n1 ** 2 * .75 + (20, 92, 118)[i] * n2 ** 2 * .7
+        px[x, y] = tuple(min(255, int(k)) for k in c)
+sky = sky.resize((w, h), Image.BICUBIC); st = Image.new('L', (w * 2, h * 2)); from PIL import ImageDraw; d = ImageDraw.Draw(st)
+for i in range(700): x, y, rr = random.random() * w * 2, random.random() * h * 2, random.choice((.8, 1, 1.2, 2.2)) * w / 900; d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=random.randint(90, 255))
+sky.paste((225, 232, 255), (0, 0), st.resize((w, h), Image.LANCZOS))
+# a ringed planet, lit by the same sun from the left
+def planet(cx, cy, R_):
+    D = int(R_ * 5.2); im_ = Image.new('RGBA', (D // 2, D // 2)); z = im_.load(); c0 = D / 4
+    for y in range(D // 2):
+        for x in range(D // 2):
+            X, Y = (x - c0) / (R_ / 2), (y - c0) / (R_ / 2); rr = X * X + Y * Y; a = -.42; u, v = X * math.cos(a) + Y * math.sin(a), (-X * math.sin(a) + Y * math.cos(a)) / .27; k = math.hypot(u, v); col = None
+            if 1.42 < k < 2.3 and not (rr < 1 and v < 0): g = .5 + .5 * math.sin(k * 23) * math.sin(k * 9); al = .75 * min(1, (k - 1.42) * 8, (2.3 - k) * 5) * (.35 + .65 * g) * (.3 if rr > 1 and u > .2 and v < 0 and abs(v) < .8 else 1); col = (214, 176, 142, int(255 * al))
+            if rr < 1:
+                Z = math.sqrt(1 - rr); li = max(0, -.75 * X - .35 * Y + .5 * Z); ba = .5 + .5 * math.sin((Y * math.cos(a) - X * math.sin(a)) * 13 + 2.2 * noise.fractal(Vector((X * 2, Y * 5, 3)), 1, 2, 5)); body = [(60 + 95 * ba) * (.05 + li), (72 + 60 * ba) * (.06 + li), (120 + 20 * ba) * (.10 + li)]; e_ = min(1, (1 - rr) * R_ / 6)
+                if col and v >= 0: al = col[3] / 255; body = [body[i] * (1 - al) + col[i] * al for i in range(3)]
+                col = (*[int(min(255, t)) for t in body], int(255 * e_))
+            if col: z[x, y] = col
+    im_ = im_.resize((D, D), Image.BICUBIC); sky.paste(im_, (int(cx - D / 2), int(cy - D / 2)), im_)
+planet(w * .865, h * .095, w * .075)
+# light spreads around what glows
+sky = sky.convert('RGBA'); sky.alpha_composite(im); out = sky.convert('RGB'); hot = out.resize((w // 4, h // 4)).point(lambda v: max(0, v - 165) * 2).filter(ImageFilter.GaussianBlur(w / 4 / 90)).resize((w, h), Image.BICUBIC)
+ImageChops.screen(out, hot.point(lambda v: int(v * .45))).save(OUT)
