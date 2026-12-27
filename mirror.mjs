@@ -4,6 +4,7 @@
 // The newest line of a number counts, and only while the base that asked still holds the hero.
 //   GET  /chain/<record>/<rarity>-<n>.json   the words a wallet or an explorer reads about the token
 //   GET  /api/mirror/<rarity>-<n>            the words to write, and the copy that counts
+//   GET  /api/mirror/check/<token>           v106: is this token the copy that counts, an old one, or not ours at all
 //   POST /api/mirror/set                     "here is my copy", signed with the base's key as every question of the record is
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -40,6 +41,9 @@ export function openMirror({ dir, record, place, who, rpc = devnetRpc(), now = D
   /** The copy that counts, or null. */
   const copyOf = (t, n) => { const x = last.get(seatWord(t, n)), p = x && place(t, n); return x && p?.state === 'held' && p.guild === x.g ? { mint: x.mint, wallet: x.wallet, at: x.at } : null; };
 
+  /** v106: what a token is worth to the game: 'true' the copy that counts, 'old' one of ours that counts no more, 'none' never on the list, whatever its name and picture say. */
+  const check = mint => { const s = taken.get(mint); if (!s) return { is: 'none' }; const [t, n] = seatOf(s), c = copyOf(t, n); return { is: c?.mint === mint ? 'true' : 'old', t, n, state: place(t, n)?.state ?? null }; };
+
   async function set(g, b, site) {
     const s = Number.isInteger(b.t) && Number.isInteger(b.n) ? seatOf(`${TIER_WORD[b.t]}-${b.n}`) : null; if (!s || !key32(b.mint) || !key32(b.wallet) || !sig64(b.sig)) throw new No(400, 'bad', 'The question was damaged.');
     const [t, n] = s, w = seatWord(t, n), mine = () => { const p = place(t, n); if (p?.state !== 'held' || p.guild !== g) throw new No(409, 'not-yours', 'The record says this hero is not at your base.'); }; mine();
@@ -68,6 +72,7 @@ export function openMirror({ dir, record, place, who, rpc = devnetRpc(), now = D
     try {
       const ip = ipOf(req), site = siteOf(req);
       if (req.method === 'GET' || req.method === 'HEAD') {
+        if (path.startsWith('/api/mirror/check/')) { const m = path.slice(18); if (!key32(m)) throw new No(400, 'bad', 'This is not the address of a token.'); return say(200, check(m)); }
         const s = seatOf(file ? file[2] : path.slice(12)); if (!s || (file && file[1] !== record())) throw new No(404, 'number', 'There is no such number.');
         return file ? say(200, await card(site, ...s), { 'cache-control': 'public, max-age=300' }) : say(200, { ...await words(site, ...s), copy: copyOf(...s) });
       }
@@ -84,7 +89,7 @@ export function openMirror({ dir, record, place, who, rpc = devnetRpc(), now = D
       return say(e.status ?? 500, { error: e.code ?? 'server', text: e instanceof No ? e.message : 'The list of copies had an accident. Nothing was changed.' });
     }
   }
-  return { handle, copyOf };
+  return { handle, copyOf, check };
 }
 
 let one = null;

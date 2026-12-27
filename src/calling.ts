@@ -46,7 +46,8 @@ const failed = (x: object): x is { error: string } => 'error' in x;
 export async function askHero(): Promise<{ call: Call; paid: Paid | '' } | null> {
   if (S.call?.c) return { call: S.call.c, paid: '' };
   const by = S.call ? '' : payWith(); if (!S.call && (!by || !(seatsFree() || replaces()))) return null;
-  const a = await callThree(); if (failed(a) || !a.ns.length) { G.toast(failed(a) ? a.error : 'Nobody answered. Nothing was spent, try again in a moment.', 'warn'); return null; }
+  let a = await callThree(); if (failed(a) && a.code === 'wallet-first' && await (await import('./gate106')).firstWord()) a = await callThree(); // v106: only on the test server
+  if (failed(a) || !a.ns.length) { G.toast(failed(a) ? a.error : 'Nobody answered. Nothing was spent, try again in a moment.', 'warn'); return null; }
   if (by) { if (by === 'gift') S.hchest!--; else if (by === 'bridge') S.keys--; else spendKey(); S.called = (S.called ?? 0) + 1; S.called57 = made() + 1; }
   S.call = { c: { id: a.id, t: a.t, ns: a.ns } }; save(); if (by) track('hero_called', { rarity: a.t, key_type: by, nth: S.called! }); return { call: a, paid: by };
 }

@@ -234,7 +234,6 @@
  "Can someone cheat?": "Quelqu’un peut-il tricher ?",
  "The fights are still counted in your browser, so a cheat can be tried. The server checks every copy it gets: a base can not grow faster than playing allows, and in a clan nobody can show more power than their heroes on the server have. A base that grew too fast is not deleted, but others see its last honest strength.": "Les combats sont encore calculés dans votre navigateur, on peut donc tenter de tricher. Le serveur vérifie chaque copie reçue : une base ne peut pas grandir plus vite que le jeu ne le permet, et dans un clan personne ne montre plus de puissance que ses héros n’en ont sur le serveur. Une base qui a grandi trop vite n’est pas supprimée, mais les autres voient sa dernière force honnête.",
  "This is a devnet prototype. No real SOL is ever charged.": "C’est un prototype sur devnet. Aucun vrai SOL n’est jamais débité.",
- "Your base is kept on the server. Write down its code, so that no lost phone takes it from you.": "Votre base est gardée sur le serveur. Notez son code : même un téléphone perdu ne vous la prendra pas.",
  "Show the code": "Voir le code",
  "The server can not be reached now. Your progress is safe in this browser and will be sent later.": "Le serveur ne répond pas. Vos progrès sont en sécurité dans ce navigateur et partiront plus tard.",
  "Your progress from the other device is here.": "Vos progrès de l’autre appareil sont là.",

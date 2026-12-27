@@ -205,7 +205,7 @@ export function strikeGame(width: number, onBlow: (score: number) => void): Prom
       else setTimeout(place, 260);
     };
     const key = (e: KeyboardEvent) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) hit(); } };
-    btn.addEventListener('pointerdown', e => { e.preventDefault(); hit(); }); addEventListener('keydown', key);
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); hit(); }); btn.addEventListener('keyup', e => { if (e.code === 'Space') e.preventDefault(); }); btn.addEventListener('click', e => { if (!e.detail) hit(); }); /* a screen reader or a switch sends only the click */ addEventListener('keydown', key);
   });
 }
 

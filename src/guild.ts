@@ -1,6 +1,7 @@
 // The guild: its level, name, crest and portrait, and the Profile page. Reads the save; main.ts binds the page's buttons.
 import { saveBox } from './save71';
 import { wordBox } from './word72';
+import { TEST } from './server106';
 import { asIs } from './lang/match';
 import { oathLine } from './notebook';
 import { faceImg } from './avatars';
@@ -45,7 +46,7 @@ export function profileView(lead?: Hero) {
   const stat = (n: string | number, l: string) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`;
   return `${head('Your base', guildName())}
   <section class="profile">
-    ${settingsView()}
+    ${TEST ? wordBox() : ''}${settingsView()}
     ${saveBox()}
     <div class="box wallet-box"><h3>Wallet</h3>
       ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on the test network.</p>` : '<p class="muted">The game works without one. A wallet gives your heroes public copies on a test network.</p>'}
@@ -80,12 +81,11 @@ export function profileView(lead?: Hero) {
         <li><b>Ten thousand, and not one more.</b> Every numbered hero is one moment of the night the capital fell. That night happened once.</li>
         ${oathLine() ? `<li><b>${oathLine()}</b> It stands in ink on the last page of Orindel's notebook.</li>` : ''}
         <li><b>Heroes that remember.</b> Their deeds and days stay with them. In the Pyre one gives their fire to another: a number goes quiet for good, and the ten thousand are fewer.</li>
-        <li><b>Keys and trading.</b> Keys and heroes can be traded in the market. Chests stay bound to you.</li>
       </ul>
-      <p class="muted">This is a devnet prototype. No real SOL is ever charged.</p><button class="btn" id="roll52">See the roll of your heroes</button></div>
+      <p class="muted">This is a devnet prototype. No real SOL is ever charged.</p><div class="set-row"><button class="btn" id="roll52">See the roll of your heroes</button><button class="btn" id="board106">See the strongest bases</button></div></div>
     <div class="box ledger"><h3>Gold today</h3>
       <div class="lg-row"><span>Came in<b class="in">+${(S.ledger && sameDay(S.ledger, 'day') ? S.ledger.in : 0).toLocaleString('en')}</b></span><span>Went out<b class="out">−${(S.ledger && sameDay(S.ledger, 'day') ? S.ledger.out : 0).toLocaleString('en')}</b></span><span>You hold<b>${S.gold.toLocaleString('en')}</b></span></div>
       <p class="muted">Gold buys buildings, levels and blades for hire. It is never paid out in SOL.</p></div>
-    ${wordBox()}
+    ${TEST ? '' : wordBox()}
   </section>`;
 }

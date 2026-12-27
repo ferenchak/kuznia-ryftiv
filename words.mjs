@@ -4,6 +4,7 @@
 import { appendFileSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { callerOf } from './client.mjs';
+import { TEST } from './mode106.mjs';
 import { hush } from './shared/hush.mjs';
 
 export const WORD_LIMITS = { ten: 5, day: 20, body: 6000, text: 1000, file: 20e6 };
@@ -28,7 +29,7 @@ export function openWords({ dir, now = Date.now, send = pass, ip: ipOf = callerO
       const about = {}; for (const [k, v] of Object.entries(b.about ?? {}).slice(0, 12)) if (/^[a-z]{1,12}$/.test(k)) about[k] = Number.isFinite(v) ? v : clean(v, 60);
       const t = now(), line = { at: new Date(t).toISOString(), topic: b.topic, mood, text, about }, f = join(root, `${line.at.slice(0, 7)}.jsonl`); let size = 0; try { size = statSync(f).size; } catch { /* the month's first */ }
       if (size < L.file) appendFileSync(f, `${JSON.stringify(line)}\n`, { mode: 0o600 });
-      const id = /^[\w-]{8,64}$/.test(b.id ?? '') ? b.id : 'nobody'; void Promise.resolve(send(id, { ...about, game: 'riftforge', topic: b.topic, mood, text })).catch(e => console.warn('words: not passed on:', e.message));
+      const id = /^[\w-]{8,64}$/.test(b.id ?? '') ? b.id : 'nobody'; void Promise.resolve(send(id, { ...about, game: 'riftforge', server: TEST ? 'test' : 'main', topic: b.topic, mood, text })).catch(e => console.warn('words: not passed on:', e.message));
       return say(200, { ok: true });
     } catch (e) { console.error('words:', e); return say(500, { error: 'server' }); }
   };

@@ -39,6 +39,12 @@
       <pre id="cmd">node verify.mjs</pre>
       <p>Write down the last line's number and hash today. If they are not in the record tomorrow, it was rewritten.</p></details>
   </section>
+  <section>
+    <h2>Is this copy real?</h2>
+    <p>A player can keep a copy of a hero on Solana devnet. Anyone can make a token with the same name and picture, but only one is on our list. Paste the token's address.</p>
+    <form id="copy"><label for="mint">Address of the token</label><div><input id="mint" name="mint" autocomplete="off" spellcheck="false" maxlength="50"><button>Look</button></div></form>
+    <p id="copysay" role="status"></p>
+  </section>
   <section class="two">
     <div><h2>What this proves</h2>
       <ul><li>No number is held twice, and burned numbers never come back.</li><li>Every secret was fixed before the first draw. Each draw follows from the next secret and a random number made on the player's device.</li><li>No line was changed after somebody wrote down a later one.</li></ul></div>

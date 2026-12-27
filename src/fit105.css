@@ -18,3 +18,15 @@
 /* v105: contrast, measured on the pictures themselves (4.5 to 1 and up). The arena's floor is lit by a moon, and the squad's line lay on it. */
 .ar55 .ar-vs h2 { margin-inline: -8px; padding: 1px 8px; border-radius: 9px; background: #121a2ac7; }
 .t57-tabs i { background: #c93a27; }
+
+/* v106: the first wait of all. The painting is bright enough to be looked at, and the two things to know are shown on it already */
+.hr-cover.first { align-content: start; padding-top: 16vh;
+  background: linear-gradient(#0b0d1466, #0b0d1400 34% 62%, #0b0d14d9 92%), var(--fa, none) center / cover no-repeat, radial-gradient(90% 60% at 50% 40%, #2b3c5c, #0d1220); }
+.hr-cover.first em { position: absolute; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom)); }
+.hr-teach { position: absolute; left: 0; right: 0; top: 60%; margin: 0; display: grid; justify-items: center; gap: 10px; }
+.hr-teach > span:not(.h91) { grid-area: 2 / 1; font: 700 20px/1.2 var(--ui); color: #fff3d6; text-shadow: 0 2px 6px #000, 0 0 2px #000; animation: hr-teach 5s infinite; }
+.hr-teach > span:last-child { animation-delay: -2.5s; }
+@keyframes hr-teach { 0%, 3% { opacity: 0; } 6%, 45% { opacity: 1; } 48%, 100% { opacity: 0; } }
+.hr-teach .h91.drag .h91-f { animation: hr-pull 5s ease-in-out infinite; }
+@keyframes hr-pull { 0%, 6% { transform: translate(0, 0); } 18% { transform: translate(-34px, -8px); } 36% { transform: translate(30px, -10px); } 46%, 100% { transform: translate(0, 0); } }
+@media (prefers-reduced-motion: reduce) { .hr-teach > span:not(.h91), .hr-teach .h91.drag .h91-f { animation: none; } .hr-teach > span:last-child { grid-area: 3 / 1; } }

@@ -1,6 +1,8 @@
 // v71: what a save is worth, counted by the server from the save itself (saves.mjs). Plain JavaScript without the game's state.
 // The numbers repeat those of the page: heroPower in src/main.ts, skills.ts, flames.ts, relics.ts, data.ts, upgrades.ts, econ55.ts.
 // tests/saves71.test.mjs holds them against the sources, so a price changed there and forgotten here fails the test.
+import { hidOf } from './places.mjs';
+
 const int = (x, max) => { const n = Math.floor(Number(x)); return n > 0 ? Math.min(n, max) : 0; };
 const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 const list = (x, max) => (Array.isArray(x) ? x.slice(0, max).filter(e => e && typeof e === 'object') : []);
@@ -41,14 +43,25 @@ export function bestPowers(save, holds = () => true, now) {
   const out = {}; for (const h of powersOf(save, now)) { if (!h.hid || (h.born && !holds(h.born.t, h.born.n))) continue; out[h.hid] = Math.max(out[h.hid] ?? 0, h.power); } return out;
 }
 
+/** v106: the same for the ranking (board106.mjs), and stricter: only heroes whose number the record gives to this base, each number once and as the hero
+ *  the record says it is, none born stronger than the game makes them, none of them a hired hand. */
+export function numberedPowers(save, holds, now) {
+  const used = new Set(), heroes = [];
+  for (const h of list(obj(save).heroes, MAX.heroes)) {
+    const t = h.born?.t, n = h.born?.n, hid = hidOf(t, n), k = `${t}/${n}`; if (!hid || used.has(k) || !holds(t, n)) continue; used.add(k);
+    heroes.push({ ...h, hid, hire: undefined, base: Math.min(Number(h.base) || 0, 21 + 6 * int(t, 4)) });
+  }
+  return bestPowers({ ...obj(save), heroes }, holds, now);
+}
+
 export const levelDust = n => 5 * n + Math.round(1.5 * Math.max(0, n - 10) ** 2);
 export const emberGold = n => Math.round(50 * 1.1 ** n) * 100;
 /** Gold and dust a save holds or has turned into levels, steps, soldiers, buildings, talents and embers. v100: and what is rare: keys (counted in shards, with
  *  every Hero chest held or opened), Minisol (with what went into tempered gear and fifth flames) and the Laurels at hand. */
-export function worthOf(save) {
+export function worthOf(save, strict = false) { // strict: a level from before v59 costs nothing (`lvl0`), and on a server that starts from nothing only a hired hand has one
   const s = obj(save); let gold = Math.max(0, Number(s.gold) || 0), dust = Math.max(0, Number(s.dust) || 0); const add = (n, g, d) => { gold += sum(n, g); dust += sum(n, d); };
   for (const h of list(s.heroes, MAX.heroes)) {
-    const l = int(h.lvl, 200), l0 = int(h.lvl0, 200); add(l, n => (n > Math.max(1, l0) ? 20 * n : 0), n => (n > Math.max(1, l0) ? levelDust(n) : 0));
+    const l = int(h.lvl, 200), l0 = strict && (!h.hire || h.born) ? 0 : int(h.lvl0, 200); add(l, n => (n > Math.max(1, l0) ? 20 * n : 0), n => (n > Math.max(1, l0) ? levelDust(n) : 0));
     for (const k of STATS) add(int(h.up?.[k], 50), n => 30 * n * n, n => 5 * n); add(int(h.guard, 50), n => 40 * n * n, n => 20 * n + 8 * n * n);
   }
   for (const [id, l] of Object.entries(obj(s.bld))) add(int(l, 50), n => (id === 'keep' ? KEEP_GOLD[n] ?? 100 * n * n : 40 * n * n), n => (id === 'keep' ? (n > 5 ? 60 : 20) : 10) * n);

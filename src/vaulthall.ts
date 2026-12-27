@@ -5,7 +5,8 @@
 import './temple57.css';
 import { crisp } from './crisp';
 import { G } from './ctx';
-import { HERO_POOL, KEY_LIMIT_PER_WALLET, shortName, TIER, TIER_COLOR, TOTAL_KEYS } from './data';
+import { TEST } from './server106';
+import { HERO_POOL, shortName, TIER, TIER_COLOR } from './data';
 import { sfx } from './sound';
 import { closeBtn, sheet } from './grid';
 import { roomPicture } from './rooms47';
@@ -89,7 +90,7 @@ export function vaultView() {
       ${at === 'hero' ? seatsHTML() : ''}
       <div class="t57-go">${action(at)}</div>
       <div class="t57-more"><button class="t57-keys" data-t57="keys" aria-label="${nKeys(keysHeld())}, ${shardsText()}">${KEY}<b>${keysHeld()}</b>${shardRow()}</button><button data-t57="odds">What is inside</button>${at === 'hero' ? `<button id="vh-count">${countLine()}</button>` : ''}
-        ${!S.flags.test55 && (S.called ?? 0) > 0 ? '<button id="claim">Take the tester pack</button>' : ''}${!S.flags.freeKey && /[?&]dev\b/.test(location.search) ? '<button id="freekey">Take a free key</button>' : ''}</div>
+        ${!TEST && !S.flags.test55 && (S.called ?? 0) > 0 ? '<button id="claim">Take the tester pack</button>' : ''}${!S.flags.freeKey && /[?&]dev\b/.test(location.search) ? '<button id="freekey">Take a free key</button>' : ''}</div>
     </div>
   </section>`;
 }
@@ -104,8 +105,7 @@ export function keySheet() {
     <ul class="k38-list">${row('Daily tasks', 'One shard a day for all three.', 'tasks', 'See the tasks')}${row('Base level', 'One shard every time the base gains a level. Runs, forging and raids give the experience.', 'rift', 'Go on a run')}${row('The clan', 'Up to three a week for the work on the boss.', 'clan', 'Go to the clan')}${row('The arena shop', 'Two a week, for 60 Laurels each.', 'arena', 'Go to the arena')}${row('Survival and the Deep run', 'Up to six a week, for long runs.', 'rift', 'Go to the Rift')}${musterOpen() ? row('The Muster', 'One for each of its five seats, every week.', 'muster', 'See the seats') : ''}${row('Gifts', 'Two on day 7 of the gift road.', 'gifts', 'See the gifts')}</ul></div>`, m => m.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(b => { b.onclick = () => { const t = b.dataset.tab!; m.querySelector<HTMLButtonElement>('[data-close]')?.click(); if (t === 'muster') setTimeout(musterSheet, 260); else if (t === 'tasks') { G.go('home'); setTimeout(() => document.dispatchEvent(new CustomEvent('rf-open', { detail: 'tasks' })), 260); } else if (t === 'gifts') setTimeout(() => d.gifts(), 260); else if (t === 'clan') d.clan(); else G.go(t); }; }));
 }
 function oddsSheet() {
-  const S = G.S;
-  sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>Odds</h2>
+  sheet('odds', () => `${closeBtn()}<div class="sh16-body"><h2>What is inside</h2>
     <h3 class="sh28-h">Hero chest</h3>
     <div class="pool vh16-pool">${poolOdds().map(o => `<div class="prow" style="--rc:${o.color}"><b>${o.name}</b><span class="pbar"><i style="width:${o.left / o.of * 100}%"></i></span><small>${o.left.toLocaleString('en')} left</small><em>${pct(o.pct)}%</em></div>`).join('')}</div>
     <p class="sh16-line">One chest, one hero. There are 10,000 heroes and never more, so a rarity's chance is its share of those still left.</p>
@@ -117,8 +117,9 @@ function oddsSheet() {
     <p class="sh16-line">You win them from guardians, and they open without a key.</p>
     <p class="sh16-line"><b>Gear chest:</b> two pieces of weapons or armour and a relic. Each piece is Common 60%, Rare 30%, Mythic 9% or Legendary 1%.</p>
     <p class="sh16-line"><b>Resource chest:</b> Normal 66%, Rich 24%, Hoard 8% or Treasury 2%. A richer chest holds more ore, gold and dust.</p>
-    <h3 class="sh28-h">Keys</h3>
-    <p class="sh16-from">${S.keysBought} of ${KEY_LIMIT_PER_WALLET} keys bought. At launch: about 1 SOL a key, ${TOTAL_KEYS.toLocaleString('en')} in total. Chests and keys are bound to you.</p>
+    <h3 class="sh28-h">What we do not promise</h3>
+    <p class="sh16-line">Nothing in this test is sold for real money. A hero, a key or a number is part of a game: no profit, no token and no reward is promised for any of them.</p>
+    <p class="sh16-line">The odds above are what is still asleep on the server at this moment, the same for every player. <a class="o106-a" href="/record" target="_blank" rel="noopener">Check them yourself</a></p>
     <details class="odds"><summary>Odds for each hero</summary>${G.oddsTable()}</details></div>`, () => {});
 }
 
