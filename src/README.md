@@ -527,4 +527,5 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - Dolgrim and Fizzwick swing like a smith (`HERO_WEAPON`), but strike in the time of their own class (`strike`), so the numbers of a fight are the same.
 - `fist` is read off the rig: the way from the little finger's first joint to the index finger's, in the rest pose. Where Tripo left the finger bones at the wrist (Laedra's left hand) it is guessed.
 - `one` also works for a staff (`ONE_STAFF`): on the ground when standing, slanted up in a run, thrust at the foe with the other hand free. For a syringe it is `ONE_NEEDLE`: held up beside the shoulder while standing.
+- `out` holds the weapon hand further from a wide body, which would swallow it (Dolgrim's fist sank into his thigh). `waist` in `weapon.mjs` narrows a flat handle where the hand is, or the fingers pierce it (the wrench).
 - `hero.mjs … green` and `warm: 'green'` in `weapon.mjs` let bright potions glow; `gain` dims them where a run would wash them out.

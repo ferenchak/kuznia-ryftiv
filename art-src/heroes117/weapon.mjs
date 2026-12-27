@@ -11,11 +11,13 @@ import { glow } from './glow.mjs';
 const W = {
   'hnat-hammer': { turn: [0, 0, 28], grip: [0, 0, -0.42], size: 1.5, tris: 9000, warm: true, steel: true },
   'sava-pick': { turn: [0, 0, 0], grip: [0, 0, -0.26], size: 1.45, tris: 9000 },
-  'kit-wrench': { turn: [0, 180, 0], grip: [0, -0.01, -0.05], size: 1.3, tris: 7000 },
+  'kit-wrench': { turn: [0, 180, 0], grip: [0, -0.01, -0.05], size: 1.3, tris: 7000, waist: [-0.2, 0.12, 0.55] },
   'lada-syringe': { turn: [81.1, 0, 0], grip: [0, 0.009, -0.174], size: 1.1, tris: 9000, warm: 'green', gain: 0.45 },
   'zina-staff': { turn: [87.5, 0, 0], grip: [0, 0.0225, 0.08], size: 4, tris: 10000 },
   'ostap-hammer': { turn: [-15.7, -90, 0], grip: [0, 0.088, -0.316], size: 1.45, tris: 9000, steel: true },
 };
+/** waist: a flat handle wider than a hand is narrowed between two places along it (from the grip, before the size), to this part of its height */
+const narrow = z => { const [a, b, k] = w.waist, s = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }; return 1 - (1 - k) * s((z - a + 0.06) / 0.06) * s((b + 0.06 - z) / 0.06); };
 const [, , src, name, out] = process.argv, w = W[name];
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
@@ -26,7 +28,7 @@ for (const n of root.listNodes()) if (n.getMesh()) {
   const A = M.clone().multiply(new THREE.Matrix4().fromArray(n.getWorldMatrix())), N = new THREE.Matrix3().getNormalMatrix(A), v = new THREE.Vector3(), e = [];
   for (const p of n.getMesh().listPrimitives()) {
     p.setAttribute('TANGENT', null); // three.js works them out itself
-    for (const sem of ['POSITION', 'NORMAL']) { const a = p.getAttribute(sem), o = new Float32Array(a.getCount() * 3); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); v.fromArray(e); if (sem === 'NORMAL') v.applyMatrix3(N).normalize(); else v.applyMatrix4(A); v.toArray(o, i * 3); } p.setAttribute(sem, doc.createAccessor().setType('VEC3').setArray(o).setBuffer(root.listBuffers()[0])); }
+    for (const sem of ['POSITION', 'NORMAL']) { const a = p.getAttribute(sem), o = new Float32Array(a.getCount() * 3); for (let i = 0; i < a.getCount(); i++) { a.getElement(i, e); v.fromArray(e); if (sem === 'NORMAL') v.applyMatrix3(N).normalize(); else { v.applyMatrix4(A); if (w.waist) v.y *= narrow(v.z / w.size); } v.toArray(o, i * 3); } p.setAttribute(sem, doc.createAccessor().setType('VEC3').setArray(o).setBuffer(root.listBuffers()[0])); }
   }
   for (let p = n; p; p = p.getParentNode()) p.setMatrix(new THREE.Matrix4().toArray());
 }
