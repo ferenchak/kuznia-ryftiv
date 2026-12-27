@@ -39,7 +39,7 @@ RIFT = mat('rift', (.02, .62, .80), emit=4.5); VOID = mat('void', (.30, .06, .95
 def crystal_mat(name, a, b):
     m = mat(name, a, rough=.12, scale=1.6, col2=b); q = m.node_tree.nodes['Principled BSDF']; q.inputs['Emission Color'].default_value = (*b, 1); q.inputs['Emission Strength'].default_value = .38; return m
 CRYSTAL = [crystal_mat('cr1', (.02, .30, .42), (.05, .75, .90)), crystal_mat('cr2', (.07, .04, .17), (.26, .16, .50))]
-DIM = mat('dim', (.02, .45, .58), emit=1.4)
+DULL = mat('dull', (.10, .075, .05), rough=.7, bump=.3, col2=(.17, .12, .07)); DIM = mat('dim', (.02, .45, .58), emit=1.4)
 def curve(P, n=10):
     o = []
     for i in range(len(P) - 1):
@@ -212,7 +212,7 @@ def house(x, y, turn, w=1.7, d=2.2, h=1.25, roof=1.25):
     e = bpy.data.objects.new('house', None); S.collection.objects.link(e)
     for q in o: q.parent = e
     e.location = (x, y, z); e.rotation_euler = (0, 0, math.radians(turn))
-HOUSES = [(3.9, -2.6, -28, 1.7, 2.2), (6.6, -1.2, 24, 1.5, 1.9), (4.6, -6.6, -20, 1.6, 2.3), (-6.6, 2.0, 62, 1.5, 2.0), (-7.2, -8.9, 18, 1.6, 2.0), (-3.6, -8.6, 25, 1.6, 2.0)]
+HOUSES = [(3.9, -2.6, -28, 1.7, 2.2), (6.6, -1.2, 24, 1.5, 1.9), (4.6, -6.6, -20, 1.6, 2.3), (-6.6, 2.0, 62, 1.5, 2.0), (-8.0, -8.2, 18, 1.6, 2.0), (-4.3, -9.6, 25, 1.6, 2.0)]
 GLASS = mat('glass', (.10, .34, .38), rough=.08); q_ = GLASS.node_tree.nodes['Principled BSDF']; q_.inputs['Alpha'].default_value = .30; q_.inputs['Emission Color'].default_value = (.05, .5, .55, 1); q_.inputs['Emission Strength'].default_value = .12
 def hold(o, x, y, z, turn):
     e = bpy.data.objects.new('hold', None); S.collection.objects.link(e)
@@ -229,13 +229,13 @@ def pod(x, y, turn, *_):
         for i in range(24):
             a = -.35 + (math.pi + .7) * (i + .5) / 24; b = len(B.v); B.add((0, 0, 0), (R_ * .18, .1, .13), 0, 0)
             for m in range(b, b + 8): X, Y, Z = B.v[m]; B.v[m] = ((R_ + .06 + Z) * math.cos(a) - X * math.sin(a), -LEN / 2 + j * .54 + Y, 1.25 + (R_ + .06 + Z) * math.sin(a) + X * math.cos(a))
-    o = [join('p', P.v, P.f, TIN, .012), join('p', B.v, B.f, BRASS, .01), block((0, 0, .25), (1.9, 2.6, 1.1), MOSS)]
+    o = [join('p', P.v, P.f, TIN, .012), join('p', B.v, B.f, DULL, .01), block((0, 0, .25), (1.9, 2.6, 1.1), MOSS)]
     bpy.ops.mesh.primitive_uv_sphere_add(radius=R_ - .02, segments=28, ring_count=14, location=(0, LEN / 2, 1.25)); q = bpy.context.object; q.scale = (1, .7, 1); q.data.materials.append(ALLOY); o.append(q)
     bpy.ops.mesh.primitive_cylinder_add(radius=R_ - .03, depth=.1, vertices=32, location=(0, -LEN / 2 + .05, 1.25), rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(PLASTER); o.append(bpy.context.object)
     bpy.ops.mesh.primitive_cylinder_add(radius=.42, depth=.1, vertices=24, location=(0, -LEN / 2 - .03, 1.0), rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(WOOD); o.append(bpy.context.object)
     o += ring((0, -LEN / 2 - .06, 1.0), .46, .05, BRASS, face=True)
     for sx in (-1, 1): o += [block((sx * .7, -LEN / 2 - .02, 1.4), (.24, .05, .3), WARM, 0)] + ring((sx * .7, -LEN / 2 - .04, 1.4), .19, .03, WOOD, face=True) + [block((sx * .62, -LEN / 2 - .75, .75), (.08, .08, 1.5), WOOD)]
-    g = gable(1.3, .8, 1.5, .4, SLATE, .12); g.location = (0, -LEN / 2 - .42, .1); o += [g] + [block((0, -LEN / 2 - .3 - i * .22, .3 - i * .14), (.8, .24, .16), STONE) for i in range(3)] + flue(.45, .7, 2.0); hold(o, x, y, z, turn)
+    g = gable(1.3, .8, 1.5, .4, SLATE, .12); g.location = (0, -LEN / 2 - .42, .1); o += [g] + [block((0, -LEN / 2 - .3 - i * .22, .3 - i * .14), (.8, .24, .16), STONE) for i in range(3)] + flue(.45, .7, 2.0); hold(o, x, y, z, turn).scale = (.87,) * 3
 def dome(x, y, turn, *_):
     """a garden under glass on an old stone drum"""
     z = ground(x, y)[0] - .25; D = Stones(); R_ = 1.25
@@ -244,7 +244,7 @@ def dome(x, y, turn, *_):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=R_ + .02, location=(0, 0, 1.08)); g = bpy.context.object; g.data.materials.append(GLASS); w_ = g.copy(); w_.data = g.data.copy(); S.collection.objects.link(w_); w_.data.materials.clear(); w_.data.materials.append(BRASS); m = w_.modifiers.new('w', 'WIREFRAME'); m.thickness = .07
     o = [join('d', D.v, D.f, MOSS, .025), g, w_, block((0, -R_ - .1, .6), (.5, .16, .95), WOOD), block((0, -R_ - .16, 1.13), (.75, .3, .12), WOOD)] + ring((0, 0, 1.1), R_ + .05, .07, BRASS)
     for i in range(5): q = put(TREES[(3, 6, 5)[i % 3]], math.cos(i * 1.3) * .55 * (i > 0), math.sin(i * 1.3) * .55 * (i > 0), .75, .42 if i else .6); o.append(q)
-    d = bpy.data.lights.new('g', 'POINT'); d.energy = 45; d.color = (.35, .9, .8); d.shadow_soft_size = .3; q = bpy.data.objects.new('g', d); q.location = (0, 0, 1.5); S.collection.objects.link(q); hold(o + [q], x, y, z, turn)
+    d = bpy.data.lights.new('g', 'POINT'); d.energy = 45; d.color = (.35, .9, .8); d.shadow_soft_size = .3; q = bpy.data.objects.new('g', d); q.location = (0, 0, 1.5); S.collection.objects.link(q); hold(o + [q], x, y, z, turn).scale = (.9,) * 3
 for i, h_ in enumerate(HOUSES): (pod if i in (1, 5) else dome if i == 0 else house)(*h_)
 def free(x, y, gap): return street(x, y)[0] > 1.2 + gap and min(edge(x, y, L['p']) for L in LOTS) > .3 + gap and min(math.dist((x, y), q[:2]) for q in HOUSES) > 1.35 + gap
 def pebble(i):
@@ -273,7 +273,7 @@ k = 0
 while k < 130:      # broken stone on the bare rock
     x, y = random.uniform(-11, 11), random.uniform(-12, 12); h, g = ground(x, y)
     if g == 3 and free(x, y, -.1): put(PEBBLE[k % 3], x, y, h, random.uniform(.5, 1.5)); k += 1
-scatter(165, -.05, lambda k, x, y, h: put(BUSH[k % 7 % 3], x, y, h, random.uniform(.7, 1.3))); scatter(2600, -.2, lambda k, x, y, h: put(TUFTS[k % 3], x, y, h, random.uniform(.7, 1.4)))
+scatter(135, -.05, lambda k, x, y, h: put(BUSH[k % 7 % 3], x, y, h, random.uniform(.7, 1.3))); scatter(2600, -.2, lambda k, x, y, h: put(TUFTS[k % 3], x, y, h, random.uniform(.7, 1.4)))
 def wreck(cx, cy, turn, R_, LEN, tilt, sink, whole=0, z=None):
     """a piece of the hull, half in the ground: ribs, torn plates, light still in the seams"""
     z = ground(cx, cy)[0] - sink if z is None else z; P, T2, B, G = Stones(), Stones(), Stones(), Stones(); N_ = 13; rows = round(LEN / .8)
@@ -300,7 +300,7 @@ def wreck(cx, cy, turn, R_, LEN, tilt, sink, whole=0, z=None):
     e = bpy.data.objects.new('wreck', None); S.collection.objects.link(e)
     for q, m in ((P, ALLOY), (T2, TIN), (B, BRASS), (G, RIFT)): join('w', q.v, q.f, m, .012).parent = e
     e.location = (cx, cy, z); e.rotation_euler = (math.radians(tilt), 0, math.radians(turn))
-wreck(7.9, -6.9, -152, 2.1, 5.6, -4, .5); wreck(6.6, 11.6, 150, 2.5, 8.0, -34, 0, .16, 7.4); wreck(-8.9, 2.9, -30, 1.2, 3.2, -12, .4)
+wreck(7.9, -6.9, -152, 2.1, 5.6, -4, .5); wreck(8.7, 11.2, 146, 1.95, 6.0, -30, 0, .16, 6.9); wreck(-8.9, 2.9, -30, 1.2, 3.2, -12, .4)
 def gate(y, R_=1.95):
     """a broken ring of the ancients over the street"""
     p = min(WAY, key=lambda w: abs(w[1] - y)); q, g = Stones(), Stones()
@@ -316,10 +316,10 @@ def rift_film(y, R_=1.72):
     m = bpy.data.materials.new('film'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); out = n.new('ShaderNodeOutputMaterial'); em = n.new('ShaderNodeEmission'); at = n.new('ShaderNodeVertexColor'); at.layer_name = 'c'; l.new(at.outputs[0], em.inputs[0]); em.inputs[1].default_value = 1.6; l.new(em.outputs[0], out.inputs[0])
     p = min(WAY, key=lambda w: abs(w[1] - y)); nr, na = 60, 180; v = [(math.cos(i / na * 6.283) * R_ * j / nr, 0, math.sin(i / na * 6.283) * R_ * j / nr) for j in range(nr + 1) for i in range(na)]; o = join('film', v, [(j * na + i, j * na + (i + 1) % na, (j + 1) * na + (i + 1) % na, (j + 1) * na + i) for j in range(nr) for i in range(na)], m); at_ = o.data.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
     for k in range(len(v)):
-        q = (k // na) / nr; an = (k % na) / na * 6.283 + 5.5 * (1 - q) ** 1.4; arm = max(0, noise.fractal(Vector((math.cos(an) * 1.5 * (q + .25), math.sin(an) * 1.5 * (q + .25), q * 1.6)), 1, 2, 7) * .9 + .32 + .22 * math.cos(2 * an)); g = arm ** 2 * (.25 + q) + q ** 9 * .9; st_ = 1.2 if random.random() > .994 and q > .1 else 0
+        q = (k // na) / nr; an = (k % na) / na * 6.283 + 5.5 * (1 - q) ** 1.4; arm = max(0, noise.fractal(Vector((math.cos(an) * 1.5 * (q + .25), math.sin(an) * 1.5 * (q + .25), q * 1.6)), 1, 2, 7) * .9 + .32 + .22 * math.cos(2 * an)); fade = 1 - max(0, (q - .86) / .14) ** 2; g = (arm ** 2 * (.25 + .75 * q) + .25 * q ** 6) * .62 * fade; st_ = 1.2 if random.random() > .9975 and .1 < q < .85 else 0
         at_.data[k].color = (.006 + .035 * arm + .03 * g + st_, .010 + .20 * g + .012 * arm + st_, .035 + .30 * g + .07 * arm + st_, 1)
     o.location = (p[0], p[1] + .02, p[2] + 1.75)
-    d = bpy.data.lights.new('f', 'AREA'); d.energy = 90; d.size = 2.6; d.color = (.2, .7, 1); q = bpy.data.objects.new('f', d); q.location = (p[0], p[1] - .5, p[2] + 1.8); q.rotation_euler = (math.radians(60), 0, 0); S.collection.objects.link(q)
+    d = bpy.data.lights.new('f', 'AREA'); d.energy = 190; d.size = 2.6; d.color = (.2, .7, 1); q = bpy.data.objects.new('f', d); q.location = (p[0], p[1] - .5, p[2] + 1.8); q.rotation_euler = (math.radians(60), 0, 0); S.collection.objects.link(q)
     for i in range(15):      # paving that forgot to fall
         a = random.uniform(-.3, 3.4); u = random.uniform(2.3, 3.3); t = block((0, 0, 0), (random.uniform(.12, .34), random.uniform(.12, .3), .13), PATH if i % 3 else ALLOY); t.location = (p[0] + math.cos(a) * u, p[1] + random.uniform(-.8, .3), p[2] + 1.9 + math.sin(a) * u * .8); t.rotation_euler = [random.random() * 3 for _ in range(3)]
 rift_film(9.2); gate(9.2)
