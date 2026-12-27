@@ -1,0 +1,87 @@
+// The corner of the town with its light already baked in: no lamps, no shadows, only painted triangles.
+import * as T from 'three';
+const $ = id => document.getElementById(id), stage = $('stage'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fail = t => { $('msg').textContent = t; $('pr').hidden = true; };
+
+async function bytes(url, from, to) {      // the real progress of the largest file
+  const r = await fetch(url); if (!r.ok) throw Error(url);
+  const total = +r.headers.get('content-length') || SIZE, rd = r.body.getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; $('pr').value = from + (to - from) * Math.min(1, n / total); }
+  return new Blob(parts);
+}
+const SIZE = 6e6;
+function unpack(buf, [at], n, width, bits) {      // see pack() in art-src/base3d/bake.py
+  const b = bits / 8, src = new Uint8Array(buf, at, n * width * b), out = bits === 32 ? new Uint32Array(n * width) : new Uint16Array(n * width);
+  for (let c = 0; c < width; c++) { let v = 0; const o = c * n * b;
+    for (let i = 0; i < n; i++) { let d = 0; for (let k = 0; k < b; k++) d |= src[o + k * n + i] << (8 * k);
+      if (bits === 32) { d >>>= 0; v += (d >>> 1) ^ -(d & 1); } else v = (v + d) & 65535; out[i * width + c] = v; } }
+  return out;
+}
+
+async function start() {
+  T.ColorManagement.enabled = false;      // the colours are ready for the screen as they are
+  const gl = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); gl.outputColorSpace = T.LinearSRGBColorSpace; gl.setClearColor(0, 0);
+  const info = await (await fetch('scene.json')).json(); $('pr').value = .05;
+  const blob = await bytes('scene.bin', .05, .9), buf = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const tex = {}; await Promise.all(['hall', 'forge', 'market'].map(async n => { const t = await new T.TextureLoader().loadAsync(n + '.webp'); t.flipY = false; t.anisotropy = 4; t.colorSpace = T.NoColorSpace; tex[n] = t; }));
+  $('pr').value = 1;
+
+  const scene = new T.Scene(), world = new T.Group(), part = {}; world.rotation.x = -Math.PI / 2; scene.add(world);      // Blender's z is up
+  const plain = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), haze = new T.MeshBasicMaterial({ color: 0x3fb8d8, transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false });
+  const shore = plain.clone(); shore.transparent = true;      // the foot of the island melts into the night
+  shore.onBeforeCompile = c => { const { lo, size } = info.parts.town; c.vertexShader = c.vertexShader.replace('void main() {', 'varying float vZ;\nvoid main() { vZ = position.z * ' + size[2].toFixed(3) + ' + (' + lo[2].toFixed(3) + ');');
+    c.fragmentShader = c.fragmentShader.replace('void main() {', 'varying float vZ;\nvoid main() {').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n float shore = smoothstep(-6.5, 0., vZ); gl_FragColor.rgb = mix(vec3(.05, .07, .14), gl_FragColor.rgb, .25 + .75 * shore); gl_FragColor.a = smoothstep(-6.5, -2.5, vZ);'); };
+  let tris = 0;
+  for (const [n, e] of Object.entries(info.parts)) {
+    const g = new T.BufferGeometry(), q = unpack(buf, e.pos, e.n, 3, 16); g.setAttribute('position', new T.BufferAttribute(pad(q, 3), 4, true));
+    if (e.uv) g.setAttribute('uv', new T.BufferAttribute(flipV(unpack(buf, e.uv, e.n, 2, 16)), 2, true));
+    else { const s = new Uint8Array(buf, e.col[0], e.n * 3), c = new Uint8Array(e.n * 4); for (let i = 0; i < e.n; i++) { c[i * 4] = s[i]; c[i * 4 + 1] = s[e.n + i]; c[i * 4 + 2] = s[2 * e.n + i]; c[i * 4 + 3] = 255; } g.setAttribute('color', new T.BufferAttribute(c, 4, true)); }
+    g.setIndex(new T.BufferAttribute(unpack(buf, e.idx, e.tris * 3, 1, 32), 1)); g.boundingSphere = new T.Sphere(new T.Vector3(.5, .5, .5), .87);
+    const m = new T.Mesh(g, e.uv ? new T.MeshBasicMaterial({ map: tex[n] }) : n.startsWith('haze') ? haze : n === 'town' ? shore : plain); m.scale.set(...e.size.map(v => v || 1e-3)); m.position.set(...e.lo);
+    const p = new T.Group(); p.add(m); p.position.set(...e.at); p.userData.at = e.at; if (n === 'town') m.renderOrder = -1; world.add(p); part[n] = p; tris += e.tris;
+  }
+  stage.append(gl.domElement); gl.domElement.tabIndex = 0; gl.domElement.setAttribute('role', 'img'); gl.domElement.setAttribute('aria-label', 'Куточок бази у 3D: Кузня, Зал, Ринок, портал і баржі. Стрілки крутять, плюс і мінус наближають.');
+
+  const cam = new T.PerspectiveCamera(20, 1, 5, 200), home = { x: 1.1, y: 1.4, z: 3.1, az: 0, el: 41, zoom: 1 }, now = { ...home }, to = { ...home }; let fit = 62, W = 1, H = 1;
+  const cl = (v, a, b) => Math.min(b, Math.max(a, v));
+  function size() { W = stage.clientWidth; H = stage.clientHeight; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); const k = Math.tan(10 * Math.PI / 180); fit = Math.max(14.1 / (k * cam.aspect), 14.6 / k); }
+  new ResizeObserver(size).observe(stage); size();
+  function place() {
+    for (const k in to) { to.az = cl(to.az, -24, 24); to.el = cl(to.el, 32, 54); to.zoom = cl(to.zoom, 1, 4); const r = 11 * (1 - 1 / to.zoom); to.x = cl(to.x, home.x - r, home.x + r); to.y = cl(to.y, home.y - r, home.y + r); now[k] += (to[k] - now[k]) * (calm ? 1 : .18); }
+    const a = now.az * Math.PI / 180, e = now.el * Math.PI / 180, D = fit / now.zoom; cam.position.set(now.x + Math.sin(a) * Math.cos(e) * D, now.z + Math.sin(e) * D, -now.y + Math.cos(a) * Math.cos(e) * D); cam.lookAt(now.x, now.z, -now.y);
+  }
+
+  const fingers = new Map(); let span = 0;
+  stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); span = 0; });
+  stage.addEventListener('pointermove', e => { const p = fingers.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; const per = 2 * Math.tan(10 * Math.PI / 180) * fit / now.zoom / H;
+    if (fingers.size === 2) { const [a, b] = [...fingers.values()], s = Math.hypot(a[0] - b[0], a[1] - b[1]); if (span) to.zoom *= s / span; span = s; to.x -= dx * per / 2; to.y += dy * per / 2 / Math.sin(now.el * Math.PI / 180); }
+    else if (to.zoom > 1.15 && !e.shiftKey) { to.x -= dx * per; to.y += dy * per / Math.sin(now.el * Math.PI / 180); }
+    else { to.az -= dx * .12; to.el += dy * .06; } });
+  for (const t of ['pointerup', 'pointercancel']) stage.addEventListener(t, e => { fingers.delete(e.pointerId); span = 0; });
+  stage.addEventListener('wheel', e => { e.preventDefault(); to.zoom *= Math.exp(-e.deltaY * .0012); }, { passive: false });
+  gl.domElement.addEventListener('keydown', e => { const k = { ArrowLeft: ['az', -4], ArrowRight: ['az', 4], ArrowUp: ['el', 3], ArrowDown: ['el', -3], '+': ['zoom', .3], '=': ['zoom', .3], '-': ['zoom', -.3] }[e.key]; if (k) { e.preventDefault(); to[k[0]] += k[1]; } });
+  $('home').onclick = () => Object.assign(to, home);
+
+  // speed: the usual frame and the slowest one in a hundred, over the last seconds
+  let last = 0, t0 = 0, times = [], run = null, shown = 0;
+  const sum = a => { const s = [...a].sort((x, y) => x - y), avg = a.reduce((x, y) => x + y, 0) / a.length; return [Math.round(1000 / avg), Math.round(1000 / s[Math.min(s.length - 1, Math.floor(s.length * .99))])]; };
+  const word = f => f >= 50 ? 'Плавно.' : f >= 28 ? 'Прийнятно, але сцену ще треба полегшити.' : 'Важко для цього пристрою, сцену треба полегшити.';
+  $('test').onclick = () => { run = { at: performance.now(), a: [] }; $('test').disabled = true; $('num').textContent = 'Перевіряю 10 секунд'; $('say').textContent = 'Камера сама облетить місто.'; };
+  function frame(ms) {
+    const dt = Math.min(250, ms - last); last = ms; if (!t0) t0 = ms; const t = (ms - t0) / 1000;
+    if (document.hidden) return; if (dt > 0) { times.push(dt); if (times.length > 120) times.shift(); }
+    if (run) { const u = (performance.now() - run.at) / 1e4; run.a.push(dt); if (!calm) { to.az = Math.sin(u * 6.28) * 20; to.zoom = 1 + 1.6 * Math.sin(u * 3.14); to.x = home.x + Math.sin(u * 6.28) * 4; }
+      if (u >= 1) { const [f, l] = sum(run.a.slice(5)); $('num').textContent = 'Кадрів на секунду: ' + f + ', найгірше ' + l; $('say').textContent = word(f) + ' Екран ' + W + '×' + H + '.'; run = null; shown = Infinity; $('test').disabled = false; $('test').textContent = 'Ще раз'; Object.assign(to, home); } }
+    else if (ms > shown && times.length > 40) { shown = ms + 1000; $('num').textContent = 'Кадрів на секунду: ' + sum(times)[0]; }
+    if (!calm) {
+      part.film.rotation.y = -t * .16;
+      for (const [i, s, amp] of [[0, .21, 1.4], [1, .17, 1.1]]) for (const n of ['barge', 'haze']) { const p = part[n + i]; if (p) { const a = p.userData.at; p.position.set(a[0] + Math.sin(t * s) * .35, a[1] + Math.sin(t * s) * amp, a[2] + Math.sin(t * .9 + i) * .12); } }
+      haze.opacity = .18 + .05 * Math.sin(t * 7);
+    }
+    place(); gl.render(scene, cam);
+  }
+  place(); gl.compile(scene, cam); gl.setAnimationLoop(frame); $('load').hidden = true; $('bar').hidden = false; document.body.dataset.ready = tris;
+}
+const pad = (q, w) => { const n = q.length / w, o = new Uint16Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < w; c++) o[i * 4 + c] = q[i * w + c]; return o; };
+const flipV = u => { for (let i = 1; i < u.length; i += 2) u[i] = 65535 - u[i]; return u; };
+start().catch(e => { console.error(e); fail('Не вдалося відкрити 3D на цьому пристрої. Спробуйте оновити сторінку або інший браузер.'); });

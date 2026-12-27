@@ -85,7 +85,7 @@ def ground(x, y):
     if rim > .9: q = min(1, (rim - .9) / .05); base -= (rim - .9) ** 1.3 * 46 + q * 1.4 * abs(noise.fractal(Vector((x * .9, y * .9, 4)), 1, 2, 5)); return base, 3
     return base, kind
 
-N = 300; R = 14.0; V, F, M = [], [], []
+N = 220 if os.environ.get('BAKE') else 300; R = 14.0; V, F, M = [], [], []
 for j in range(N + 1):
     for i in range(N + 1): x, y = -R + 2 * R * i / N, -R + 2 * R * j / N; h, k = ground(x, y); V.append((x, y, h)); M.append(k)
 for j in range(N):
@@ -97,9 +97,10 @@ for m in (GRASS, EARTH, EARTH, ROCK): me.materials.append(m)
 for p in me.polygons:
     kinds = [M[v] for v in p.vertices]; zs = [V[v][2] for v in p.vertices]; p.material_index = 3 if max(zs) - min(zs) > .16 else max(set(kinds), key=kinds.count); p.use_smooth = True
 
+LITE = bool(os.environ.get('BAKE'))      # for a phone: no bevels, fewer and larger leaves, everything in the same places
 def join(name, verts, faces, m, bev=0):
     e = bpy.data.meshes.new(name); e.from_pydata(verts, [], faces); o = bpy.data.objects.new(name, e); e.materials.append(m); S.collection.objects.link(o)
-    if bev: b = o.modifiers.new('b', 'BEVEL'); b.width = bev; b.segments = 1
+    if bev and not LITE: b = o.modifiers.new('b', 'BEVEL'); b.width = bev; b.segments = 1
     return o
 BOX = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
 class Stones:
@@ -165,7 +166,8 @@ def leafy(name, clumps, n, size, m, trunk=0):
         for i in range(n):
             d = Vector((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1) + .3)).normalized(); c = Vector((cx, cy, cz)) + Vector((d.x, d.y, d.z * .8)) * r * random.uniform(.7, 1.05)
             u = d.cross(Vector((random.random(), random.random(), random.random()))).normalized(); w = (d + Vector((random.gauss(0, .4), random.gauss(0, .4), random.gauss(0, .4)))).cross(u).normalized(); q = size * random.uniform(.6, 1.2); b = len(v)
-            v += [c - u * q * .5, c + w * q * .45, c + u * q * .7, c - w * q * .45]; f.append((b, b + 1, b + 2, b + 3))
+            if LITE and i % 5 > (0 if name[0] == 't' else 1): continue
+            q *= 1.5 if LITE else 1; v += [c - u * q * .5, c + w * q * .45, c + u * q * .7, c - w * q * .45]; f.append((b, b + 1, b + 2, b + 3))
     e = bpy.data.meshes.new(name); nl = len(f)
     if trunk:
         b = len(v); v += [Vector((math.cos(i * 1.047) * trunk * q, math.sin(i * 1.047) * trunk * q, z)) for z, q in ((-.3, 1.5), (clumps[0][2], .6)) for i in range(6)]; f += [(b + i, b + (i + 1) % 6, b + 6 + (i + 1) % 6, b + 6 + i) for i in range(6)]
@@ -301,7 +303,7 @@ k = 0
 while k < 130:      # broken stone on the bare rock
     x, y = random.uniform(-11, 11), random.uniform(-12, 12); h, g = ground(x, y)
     if g == 3 and free(x, y, -.1): put(PEBBLE[k % 3], x, y, h, random.uniform(.5, 1.5)); k += 1
-scatter(135, -.05, lambda k, x, y, h: put(BUSH[k % 7 % 3], x, y, h, random.uniform(.7, 1.3))); scatter(2600, -.2, lambda k, x, y, h: put(TUFTS[k % 3], x, y, h, random.uniform(.7, 1.4)))
+scatter(135, -.05, lambda k, x, y, h: put(BUSH[k % 7 % 3], x, y, h, random.uniform(.7, 1.3))); scatter(2600, -.2, lambda k, x, y, h: put(TUFTS[k % 3], x, y, h if k % 5 < 3 or not LITE else -90, random.uniform(.7, 1.4)))
 def wreck(cx, cy, turn, R_, LEN, tilt, sink, whole=0, z=None):
     """a piece of the hull, half in the ground: ribs, torn plates, light still in the seams"""
     z = ground(cx, cy)[0] - sink if z is None else z; P, T2, B, G = Stones(), Stones(), Stones(), Stones(); N_ = 13; rows = round(LEN / .8)
@@ -341,7 +343,7 @@ def gate(y, R_=1.95):
     join('gate', q.v, q.f, ALLOY, .04); join('gate', g.v, g.f, RIFT)
 def rift_film(y, R_=1.72):
     m = bpy.data.materials.new('film'); m.use_nodes = True; n, l = m.node_tree.nodes, m.node_tree.links; n.clear(); out = n.new('ShaderNodeOutputMaterial'); em = n.new('ShaderNodeEmission'); at = n.new('ShaderNodeVertexColor'); at.layer_name = 'c'; l.new(at.outputs[0], em.inputs[0]); em.inputs[1].default_value = 1.6; l.new(em.outputs[0], out.inputs[0])
-    p = min(WAY, key=lambda w: abs(w[1] - y)); nr, na = 60, 180; v = [(math.cos(i / na * 6.283) * R_ * j / nr, 0, math.sin(i / na * 6.283) * R_ * j / nr) for j in range(nr + 1) for i in range(na)]; o = join('film', v, [(j * na + i, j * na + (i + 1) % na, (j + 1) * na + (i + 1) % na, (j + 1) * na + i) for j in range(nr) for i in range(na)], m); at_ = o.data.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
+    p = min(WAY, key=lambda w: abs(w[1] - y)); nr, na = (34, 96) if LITE else (60, 180); v = [(math.cos(i / na * 6.283) * R_ * j / nr, 0, math.sin(i / na * 6.283) * R_ * j / nr) for j in range(nr + 1) for i in range(na)]; o = join('film', v, [(j * na + i, j * na + (i + 1) % na, (j + 1) * na + (i + 1) % na, (j + 1) * na + i) for j in range(nr) for i in range(na)], m); at_ = o.data.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
     for k in range(len(v)):
         q = (k // na) / nr; an = (k % na) / na * 6.283 + 5.5 * (1 - q) ** 1.4; arm = max(0, noise.fractal(Vector((math.cos(an) * 1.5 * (q + .25), math.sin(an) * 1.5 * (q + .25), q * 1.6)), 1, 2, 7) * .9 + .32 + .22 * math.cos(2 * an)); fade = 1 - max(0, (q - .86) / .14) ** 2; g = (arm ** 2 * (.25 + .75 * q) + .25 * q ** 6) * .62 * fade; st_ = 1.2 if random.random() > .9975 and .1 < q < .85 else 0
         at_.data[k].color = (.006 + .035 * arm + .03 * g + st_, .010 + .20 * g + .012 * arm + st_, .035 + .30 * g + .07 * arm + st_, 1)
@@ -413,7 +415,7 @@ def barge(x, y, z, turn, k=1, sailing=False):
             for sx in (-1, 1):
                 a_, b_ = [Vector((sx * prof[k][0 + 1] * math.sin(math.acos(f_)) * 1.03, prof[k][0], 1.5 - (.62 - prof[k][2]) * f_ * 1.03)) for k in (j, j + 1)]; d_ = b_ - a_; q = block((0, 0, 0), (.05, d_.length + .03, .05), ALLOY if f_ > .5 else WOOD, 0); q.location = (a_ + b_) / 2; q.rotation_euler = d_.to_track_quat('Y', 'Z').to_euler(); o.append(q)
     if sailing: o += [q for sx in (-1, 1) for q in wake(sx * 1.02, 1.3, 1.1)]
-    e = bpy.data.objects.new('b', None); S.collection.objects.link(e)
+    e = bpy.data.objects.new('sail' if sailing else 'moored', None); S.collection.objects.link(e)
     for q in o: q.parent = e
     e.location = (x, y, z); e.scale = (k,) * 3; e.rotation_euler = (0, 0, math.radians(turn))
 def cart(cover=False, plates=False):      # two wheels, a bed, a handle
@@ -425,6 +427,16 @@ def rack(blades):      # a stand; the finished blades lean on it
 STRAW = mat('straw', (.36, .24, .09), bump=.8, scale=9, col2=(.50, .36, .16))
 def dummy():      # a post with a straw body and a shield, to hit
     return [tube(0, 0, 0, 1.5, .06, WOOD), tube(0, 0, .65, 1.25, .2, STRAW), block((0, 0, 1.12), (1.0, .08, .08), WOOD), tube(0, 0, 1.38, 1.65, .13, STRAW), block((-.42, -.08, 1.0), (.36, .06, .42), RED, .04), block((0, 0, .04), (.6, .6, .08), WOOD)]
+def standard(h=3.4):      # a war banner on a pole, tall enough to read from afar
+    return [tube(0, 0, 0, h, .06, WOOD), block((0, 0, .1), (.5, .5, .2), STONE), block((.42, 0, h - .1), (.95, .06, .06), BRASS), block((.45, 0, h - .85), (.8, .03, 1.4), RED, 0), *[block((.45, 0, h - .5 - i * .42), (.81, .036, .12), CREAM, 0) for i in range(3)], tube(0, 0, h, h + .22, .1, BRASS)]
+STEEL = mat('steel', (.30, .33, .38), rough=.35)
+def crest(y, z):      # a round shield over two great swords: the sign of the Hall
+    o = [q for sg in (-1, 1) for q in (block((0, 0, .35), (.2, .07, 2.5), STEEL, .02), block((0, 0, -.95), (.7, .1, .14), BRASS, .02), block((0, 0, -1.2), (.13, .12, .45), WOOD, .02))]
+    for i, q in enumerate(o):
+        sg = -1 if i < 3 else 1; a = sg * .75
+        q.rotation_euler = (0, a, 0); q.location = (0, y + .02 * sg, z)
+    for rad, dep, m in ((.5, .12, BRASS), (.42, .17, ALLOY), (.15, .26, BRASS)): bpy.ops.mesh.primitive_cylinder_add(radius=rad, depth=dep, vertices=28, location=(0, y - .1, z), rotation=(1.5708, 0, 0)); q = bpy.context.object; q.data.materials.append(m); o.append(q)
+    return o
 def group(o, x, y, turn, z=0):
     e = bpy.data.objects.new('g', None); S.collection.objects.link(e)
     for q in o: q.parent = e
@@ -471,7 +483,7 @@ MAKE = dict(forge=forge, hall=hall, market=market)
 # a model from Tripo: how wide it stands on a lot, the turn that brings its door to -y, and how deep its footing sinks into the yard
 FIT = dict(forge=(5.9, -90, .3), hall=(7.0, -90, .3), market=(7.2, -90, .15))
 SIZE = {}
-def model(name):
+def model(name, flip=False):
     bpy.ops.import_scene.gltf(filepath=os.path.join(GLB, name + '.glb')); new = list(bpy.context.selected_objects); wide, turn, sink = FIT[name]
     for m in {q.material for o in new for q in o.material_slots}:      # painted fire, lamps and crystals give light: bright and strongly coloured texels only
         n, l = m.node_tree.nodes, m.node_tree.links; b = n['Principled BSDF']; t = next(q for q in n if q.type == 'TEX_IMAGE'); c = n.new('ShaderNodeSeparateColor'); l.new(t.outputs['Color'], c.inputs[0])
@@ -489,7 +501,7 @@ def model(name):
     h.rotation_euler = (0, 0, math.radians(turn)); bpy.context.view_layer.update()
     P = [o.matrix_world @ v.co for o in new if o.type == 'MESH' for v in o.data.vertices]
     lo, hi = [min(p[i] for p in P) for i in range(3)], [max(p[i] for p in P) for i in range(3)]; k = wide / max(hi[0] - lo[0], hi[1] - lo[1])
-    h.scale = (k,) * 3; h.location = (-(lo[0] + hi[0]) / 2 * k, -(lo[1] + hi[1]) / 2 * k, -lo[2] * k - sink); print('model', name, [round((b - a) * k, 2) for a, b in zip(lo, hi)]); SIZE[name] = [(hi[i] - lo[i]) * k for i in (0, 1)]; return [h]
+    mir = -1 if flip else 1; h.scale = (k, k * mir, k); h.location = (-(lo[0] + hi[0]) / 2 * k * mir, -(lo[1] + hi[1]) / 2 * k, -lo[2] * k - sink); print('model', name, [round((b - a) * k, 2) for a, b in zip(lo, hi)]); SIZE[name] = [(hi[i] - lo[i]) * k for i in (0, 1)]; return [h]
 BARREL = leaf('barrel', (.16, .08, .03), (.24, .13, .06)); COAL = mat('coal', (.015, .014, .013), bump=1, scale=5); SOOT = mat('soot', (.07, .055, .045), bump=.8, scale=2, col2=(.15, .12, .09)); ORE = mat('ore', (.05, .55, .65), emit=.7); FRUIT = [mat('f%d' % i, c, rough=.5) for i, c in enumerate([(.55, .08, .03), (.6, .3, .04), (.2, .32, .05)])]
 def barrel(x, y, r=.2): bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=r * 2.3, vertices=14, location=(x, y, r * 1.15)); o = bpy.context.object; o.data.materials.append(BARREL); return o
 def lump(x, y, r, m): bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=r, location=(x, y, r * .4)); o = bpy.context.object; o.rotation_euler = (random.random() * 6, random.random() * 6, 0); o.data.materials.append(m); return o
@@ -499,7 +511,7 @@ def lamp(x, y, z, power, r=.15): d = bpy.data.lights.new('l', 'POINT'); d.energy
 def yard(name):
     if name == 'forge': return [patch(3.1, 2.75, SOOT), lamp(0, -2.9, .9, 260), group(cart(plates=True), -2.2, -2.75, 60), group(rack(5), 2.9, -2.8, 12)] + [lump(-3.0 + random.gauss(0, .16), -1.7 + random.gauss(0, .2), random.uniform(.08, .2), COAL) for _ in range(22)]      # plates of the wreck come in, blades go out
     if name == 'hall':
-        return [lamp(0, -4.2, 1.3, 90), group(rack(4), -2.5, -2.3, -20), group(dummy(), 2.5, -2.2, 10), group(dummy(), 2.7, -.6, -15), barrel(-2.8, -1.0)]      # heroes train here before a raid
+        return [lamp(0, -4.2, 1.3, 90), group(rack(4), -2.5, -2.3, -20), *crest(-3.35, 3.35), *[q for sx in (-1, 1) for q in [group(standard(), sx * 1.75, -3.5, 0 if sx > 0 else 180)]], group(dummy(), 2.5, -2.2, 10), group(dummy(), 2.7, -.6, -15), barrel(-2.8, -1.0)]      # heroes train here before a raid
     o = [patch(3.1, 2.7, EARTH), lamp(-.6, -3.1, 1.6, 230)]
     o += [group(cart(), 2.4, -2.9, 50), group(goods(0, 0, 0, 4), -2.4, -2.9, 10)]
     for x, y in ((-2.4, -2.55), (-1.75, -2.8), (2.2, -2.6), (2.65, -2.1)):
@@ -507,7 +519,7 @@ def yard(name):
         for _ in range(12): q = lump(x + random.uniform(-.18, .18), y + random.uniform(-.13, .13), .075, m); q.location.z = .42; o.append(q)
     return o + [barrel(2.9, -1.4), barrel(-2.9, -1.9, .22)]
 for L, name in zip(LOTS, ORDER):
-    bpy.context.view_layer.update(); parts = model(name) if GLB and os.path.exists(os.path.join(GLB, name + '.glb')) else MAKE[name]()
+    bpy.context.view_layer.update(); parts = model(name, name == 'forge' and L['c'][0] < 0) if GLB and os.path.exists(os.path.join(GLB, name + '.glb')) else MAKE[name]()
     parts += yard(name)
     e = bpy.data.objects.new(name, None); S.collection.objects.link(e)
     for p in parts:
@@ -536,7 +548,10 @@ W = bpy.data.worlds.new('w'); W.use_nodes = True; W.node_tree.nodes['Background'
 cam = bpy.data.cameras.new('c'); cam.lens = 86; co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
 a = math.radians(41); D = 62; aim = Vector((1.5, 1.3, 3.3)); co.location = aim + Vector((0, -math.cos(a), math.sin(a))) * D; co.rotation_euler = (aim - co.location).to_track_quat('-Z', 'Y').to_euler()
 S.view_layers[0].use_pass_z = False; S.render.film_transparent = True; S.render.engine = 'CYCLES'; S.cycles.samples = int(os.environ.get('SPP', 24)); S.cycles.use_denoising = True; S.cycles.device = 'CPU'; S.render.threads_mode = 'AUTO'
-S.render.resolution_x, S.render.resolution_y = int(os.environ.get('PX', 760)), int(os.environ.get('PY', os.environ.get('PX', 760))); S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.render.filepath = OUT; bpy.ops.render.render(write_still=True)
+S.render.resolution_x, S.render.resolution_y = int(os.environ.get('PX', 760)), int(os.environ.get('PY', os.environ.get('PX', 760))); S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.render.filepath = OUT
+if os.environ.get('BAKE'):      # the same scene for a browser: see bake.py
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import bake; from PIL import Image; bpy.context.view_layer.update(); bake.run(S, co, os.environ['BAKE'], {n: bpy.data.objects[n] for n in ORDER}); Image.new('RGBA', (1600, 1600)).save(OUT)
+else: bpy.ops.render.render(write_still=True)
 
 # sky behind the hill: warm haze and soft clouds, painted at a quarter of the size
 from PIL import Image, ImageFilter, ImageChops

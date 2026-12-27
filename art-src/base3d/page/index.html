@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><title>Куточок бази Riftforge у 3D</title>
+<meta name="claude:search" content="Пробна сторінка гри Riftforge: куточок середньовічно-космічного міста у 3D з Кузнею, Залом, Ринком, порталом і баржами. Її можна крутити й наближати пальцем, а лічильник показує, скільки кадрів на секунду тягне пристрій. Interactive 3D town diorama and frame-rate test.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1c;color:#f3ead9;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+#stage{position:fixed;inset:0;background:#0a0f1c url(sky.webp) 37% 0/cover no-repeat;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+canvas{display:block;width:100%;height:100%}
+canvas:focus-visible{outline:3px solid #7fd6e6;outline-offset:-3px}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:#0a0f1c}
+#load h1{margin:0;font-size:26px;line-height:1.15;font-weight:600}
+#load p{margin:0}
+progress{width:min(280px,70vw);height:8px;accent-color:#e08a3c}
+#bar{position:fixed;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 12px 10px 16px;border-radius:14px;background:#151d30ee}
+#fps{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+#say{display:block;font-size:14px;font-weight:400;color:#c9c3b6}
+button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#e08a3c;color:#1a1206;font:600 16px/1 inherit;font-family:inherit;cursor:pointer}
+button.q{background:#2a3550;color:#f3ead9}
+button:focus-visible{outline:3px solid #7fd6e6;outline-offset:2px}
+.b{display:flex;gap:8px}
+[hidden]{display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head><body>
+<div id="stage"></div>
+<div id="bar" hidden><div id="fps" role="status"><span id="num">Рахую кадри</span><span id="say">Тягніть, щоб крутити. Двома пальцями наближайте.</span></div>
+<div class="b"><button class="q" id="home" type="button">Весь вид</button><button id="test" type="button">Перевірити швидкість</button></div></div>
+<div id="load"><h1>Куточок бази у 3D</h1><progress id="pr" max="1" value="0" aria-label="Завантаження"></progress><p id="msg">Завантажую місто</p></div>
+<script type="module" src="corner.js"></script>
+</body></html>
