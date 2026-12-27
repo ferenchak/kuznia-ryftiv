@@ -48,7 +48,7 @@ export function cleanFive(x: unknown): Entry[] | null {
   return out.some(e => e.hid) ? out : null;
 }
 const cleanName = (x: unknown): [number, number] | null => Array.isArray(x) && x.length === 2 && Number.isInteger(x[0]) && Number.isInteger(x[1]) && x[0] >= 0 && x[0] < FIRST61.length && x[1] >= 0 && x[1] < LAST61.length ? [x[0], x[1]] : null;
-const cleanId = (x: unknown) => typeof x === 'string' && /^[0-9a-f]{16,32}$/.test(x) ? x : no(400, 'bad', 'The question was damaged.');
+const cleanId = (x: unknown) => typeof x === 'string' && /^[0-9a-f]{16,32}$/.test(x) ? x : no(400, 'bad', 'That arrived damaged. Try again.');
 const power = (l: Entry[]) => l.reduce((a, e) => a + e.power, 0);
 
 /** A fight nobody touches, step for step the same wherever it is played again. True when side A wins. */
@@ -162,7 +162,7 @@ export function host(store: Store, o: { now: () => number; random: () => number;
     return { code: c.code, kind: c.kind, week: c.week, day, now: t, me: { who: `u${m.u}`, inf: m.inf, hit: m.dmg > 0, strikes: m.strikes, rift: m.rift, gift: m.gift, won: m.won }, list, worn: worn(c, day), size: size(c), stores: stores(c, day), chief: c.chief, work: workOf(c), quiet: c.quiet === c.week, words: (c.words ?? []).filter(x => t - x.t < WORDS_FOR && !!manOf(c, x.w)).map(x => ({ who: x.w, n: x.n, t: x.t })), guild: guildView(c, m, day), ...(c.cup ? { cup: { seats: c.cup.seats, bouts: c.cup.bouts.map(({ r, a, b, won }) => ({ r, a, b, won })) } } : {}) }; };
   const mine = (g: string): [Clan61, Man] => { const c = store.clans[store.at[g]]; if (!c?.m[g]) return no(404, 'none', 'You are in no clan with other people.'); c.m[g].seen = o.now(); turn(c); if (!c.m[g]) return no(404, 'none', 'You are in no clan with other people.'); return [c, c.m[g]]; };
   const enter = (c: Clan61, g: string, b: Record<string, unknown>) => {
-    const five = cleanFive(b.five) ?? no(400, 'bad', 'The question was damaged.'), name = cleanName(b.name) ?? no(400, 'bad', 'The question was damaged.');
+    const five = cleanFive(b.five) ?? no(400, 'bad', 'That arrived damaged. Try again.'), name = cleanName(b.name) ?? no(400, 'bad', 'That arrived damaged. Try again.');
     if (men(c).some(m => m.name.join() === name.join())) no(409, 'name', 'Somebody in this clan has this name already. Take another one.');
     c.m[g] = { u: c.next++, name, since: o.now(), seen: o.now(), inf: 0, dmg: 0, day: dayAt(o.now()), strikes: 0, rift: 0, gift: false, five, open: [], ids: [], won: [] }; store.at[g] = c.code;
   };
@@ -173,7 +173,7 @@ export function host(store: Store, o: { now: () => number; random: () => number;
     view(g, b) { const [c, m] = mine(g), five = cleanFive(b.five); if (five) m.five = five;
       const far = b.deep as { w?: unknown; n?: unknown } | undefined; if (far && far.w === c.week && Number.isInteger(far.n) && (far.n as number) > 0) m.deep = { w: c.week, n: Math.min(DEEP_ROOMS, Math.max(m.deep?.w === c.week ? m.deep.n : 0, far.n as number)) }; return view(c, g); },
     found(g, b) {
-      if (store.clans[store.at[g]]?.m[g]) { const [c] = mine(g); return view(c, g); } const kind = b.kind as ClanId; if (!Object.hasOwn(CLANS, String(kind))) no(400, 'bad', 'The question was damaged.');
+      if (store.clans[store.at[g]]?.m[g]) { const [c] = mine(g); return view(c, g); } const kind = b.kind as ClanId; if (!Object.hasOwn(CLANS, String(kind))) no(400, 'bad', 'That arrived damaged. Try again.');
       let code = ''; do code = Array.from({ length: 8 }, () => ABC[Math.floor(o.random() * ABC.length)]).join(''); while (store.clans[code]);
       const c: Clan61 = { code, kind, made: o.now(), next: 1, week: weekAt(o.now()), size: 1, m: {}, chief: 'b0' }; if (dayNow(c, o.now()) >= CUP_DAY) c.quiet = c.week; enter(c, g, b); store.clans[code] = c; turn(c); return view(c, g);
     },
@@ -196,10 +196,10 @@ export function host(store: Store, o: { now: () => number; random: () => number;
     },
     gift(g) { const [c, m] = mine(g), gave = !m.gift; if (gave) { m.gift = true; m.inf += giftWorth(c.kind); } return { ...view(c, g), gave }; },
     run(g, b) { const [c, m] = mine(g), id = cleanId(b.id), n = Math.floor(Number(b.n)); if (n > 0 && !twice(m, id)) { const got = Math.min(n, RIFT_CAP(c.kind) - m.rift); if (got > 0) { m.rift += got; m.inf += got; } } return view(c, g); },
-    work(g, b) { const [c, m] = mine(g), w = b.work as WorkId; if (!WORK_IDS.includes(w)) no(400, 'bad', 'The question was damaged.'); if (c.chief !== `u${m.u}`) no(403, 'chief', 'Only the chief chooses what the stores pay for.'); if (c.work && stores(c, dayNow(c, o.now())) >= STORES) no(409, 'runs', 'The work has begun. It runs until Sunday night.'); c.work = w; return view(c, g); },
+    work(g, b) { const [c, m] = mine(g), w = b.work as WorkId; if (!WORK_IDS.includes(w)) no(400, 'bad', 'That arrived damaged. Try again.'); if (c.chief !== `u${m.u}`) no(403, 'chief', 'Only the chief chooses what the stores pay for.'); if (c.work && stores(c, dayNow(c, o.now())) >= STORES) no(409, 'runs', 'The work has begun. It runs until Sunday night.'); c.work = w; return view(c, g); },
     /** v102: a word to the clan, one of a fixed list: twenty a day, one in ten seconds. */
     say(g, b) {
-      const [c, m] = mine(g), t = o.now(), day = dayAt(t), n = b.n as number; if (!Number.isInteger(n) || n < 0 || n >= WORDS102.length) no(400, 'bad', 'The question was damaged.');
+      const [c, m] = mine(g), t = o.now(), day = dayAt(t), n = b.n as number; if (!Number.isInteger(n) || n < 0 || n >= WORDS102.length) no(400, 'bad', 'That arrived damaged. Try again.');
       const s = m.said?.day === day ? m.said : { day, n: 0, at: 0 }; if (s.n >= 20) no(409, 'much', 'You have said a lot today. More tomorrow.'); if (t - s.at < 10e3) no(409, 'wait', 'One thing at a time. Say the next one in ten seconds.');
       m.said = { day, n: s.n + 1, at: t }; c.words = [...(c.words ?? []).filter(x => t - x.t < WORDS_FOR && x.w !== `u${m.u}`), { w: `u${m.u}`, n, t }].slice(-WORDS_KEPT); return view(c, g);
     },
@@ -211,7 +211,7 @@ export function host(store: Store, o: { now: () => number; random: () => number;
       const code = String(b.code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!code) { if (guildOf(c).clans.length > 1) { outOf(c); alone(c); } return view(c, g); }
       const to = Object.hasOwn(guilds, code) ? guilds[code] : no(404, 'gcode', 'No guild has this code. Check the letters.'); turnGuild(to); if (to.clans.includes(c.code)) return view(c, g); if (to.clans.length >= PEOPLE) no(409, 'gfull', 'This guild is full: nine clans are in it.'); outOf(c); c.g = code; to.clans.push(c.code); return view(c, g);
     },
-    star(g, b) { const [c, m] = mine(g), G = guildOf(c); if (!isLead(G, c, m)) no(403, 'master', 'Only the guild’s master chooses the star.'); if (!SYSTEMS.some(s => s.id === b.star) || G.held.includes(String(b.star))) no(400, 'bad', 'The question was damaged.'); G.next = String(b.star); return view(c, g); },
+    star(g, b) { const [c, m] = mine(g), G = guildOf(c); if (!isLead(G, c, m)) no(403, 'master', 'Only the guild’s master chooses the star.'); if (!SYSTEMS.some(s => s.id === b.star) || G.held.includes(String(b.star))) no(400, 'bad', 'That arrived damaged. Try again.'); G.next = String(b.star); return view(c, g); },
     gbout(g, b) { const [c] = mine(g), x = (b.d === 'sun' ? guildOf(c).sun : guildOf(c).sat)?.bouts[Number(b.i)] ?? no(404, 'none', 'This fight has not been fought yet.'); return { ...x, a: mark(x.a, c.code), b: mark(x.b, c.code), won: mark(x.won, c.code), seed: x.seed }; },
     bout(g, b) { const [c] = mine(g), x = c.cup?.bouts[Number(b.i)] ?? no(404, 'none', 'This fight has not been fought yet.'); return { ...x, A: x.A, B: x.B }; },
   };

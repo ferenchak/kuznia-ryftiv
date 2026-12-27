@@ -282,5 +282,21 @@
  "{0}, {1} Minisol": "{0}, {1} Minisol",
  "Ten shards come together into a key by themselves, and one key opens a Hero chest. A base can hold {0} keys.": "Десять уламків самі складаються в ключ, а один ключ відкриває Скриню героя. База вміщує {0} {0|ключ|ключі|ключів}.",
  "Gear chests": "Скрині спорядження",
- "Resource chests": "Скрині ресурсів"
+ "Resource chests": "Скрині ресурсів",
+ "{0}, up to +{1} power. Strike 80 or better, or it comes out plain. The Heart is kept then.": "{0}, до +{1} сили. Удар на 80 чи краще, інакше річ вийде простою, а Серце збережеться.",
+ "{0}, up to +{1} power. Strike 80 or better, or it comes out plain. The Minisol is kept then.": "{0}, до +{1} сили. Удар на 80 чи краще, інакше річ вийде простою, а Minisol збережеться.",
+ "{0}, up to +{1} power.{2}": "{0}, до +{1} сили.{2}",
+ "Take out {0}": "Вийняти: {0}",
+ "{0}, {1} left, goes with a recipe you know": "{0}, лишилося {1}, підходить до відомого рецепта",
+ "{0}, {1} left, may make something new": "{0}, лишилося {1}, може дати щось нове",
+ "{0}, {1} left": "{0}, лишилося {1}",
+ "Uses 2 more {0} pieces. Power {1} → {2}.": "Піде ще дві такі речі ({0}). Сила {1} → {2}.",
+ "{0} more {1} piece to merge into {2}.": "Ще {0} така річ ({1}), і вийде ранг {2}.",
+ "{0} more {1} pieces to merge into {2}.": "Ще {0} такі речі ({1}), і вийде ранг {2}.",
+ "Gives back 1 {0} and {1} dust. The piece is gone. Its tempering is lost too.": "Повернеться {0}, 1 шт., і {1} пилу. Річ зникне, і гарт теж.",
+ "Gives back 1 {0} and {1} dust. The piece is gone.": "Повернеться {0}, 1 шт., і {1} пилу. Річ зникне.",
+ "{0} is broken down: 1 {1} and {2} dust.": "{0}: розібрано. {1}, 1 шт., і {2} пилу.",
+ "{0} is now a {1}.": "{0}: тепер це {1}.",
+ "On top, because you are short of it: {0}, {1}.": "На додачу, бо вам цього бракує: {0}, {1}.",
+ "Melt into {0} ore": "Переплавити: {0} руда"
 }

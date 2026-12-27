@@ -282,5 +282,21 @@
  "{0}, {1} Minisol": "strike109",
  "Ten shards come together into a key by themselves, and one key opens a Hero chest. A base can hold {0} keys.": "vaulthall",
  "Gear chests": "gifts",
- "Resource chests": "gifts"
+ "Resource chests": "gifts",
+ "{0}, up to +{1} power. Strike 80 or better, or it comes out plain. The Heart is kept then.": "forge35",
+ "{0}, up to +{1} power. Strike 80 or better, or it comes out plain. The Minisol is kept then.": "forge35",
+ "{0}, up to +{1} power.{2}": "forge35",
+ "Take out {0}": "forge35",
+ "{0}, {1} left, goes with a recipe you know": "forge35",
+ "{0}, {1} left, may make something new": "forge35",
+ "{0}, {1} left": "forge35",
+ "Uses 2 more {0} pieces. Power {1} → {2}.": "inventory",
+ "{0} more {1} piece to merge into {2}.": "inventory",
+ "{0} more {1} pieces to merge into {2}.": "inventory",
+ "Gives back 1 {0} and {1} dust. The piece is gone. Its tempering is lost too.": "inventory",
+ "Gives back 1 {0} and {1} dust. The piece is gone.": "inventory",
+ "{0} is broken down: 1 {1} and {2} dust.": "inventory",
+ "{0} is now a {1}.": "inventory",
+ "On top, because you are short of it: {0}, {1}.": "main",
+ "Melt into {0} ore": "refine"
 }

@@ -9,13 +9,13 @@ import { HEROES, type HeroDef } from './data';
 export type LegendId = 'kael' | 'vira' | 'zoryana' | 'vovk' | 'svit' | 'oles' | 'alder';
 export interface Gift { name: string; text: string; /** /img/v44/lg-<id>.webp?v=1 */ col: string }
 export const GIFTS: Record<LegendId, Gift> = {
-  kael: { name: 'The gate holds', text: 'When a blow takes him under 40% health, crystal closes round him: nothing hurts him for 4\u00a0s, then it bursts for 300%. Once in 30\u00a0s.', col: '#8f7bff' },
-  vira: { name: 'Struck from the page', text: 'Every 5\u00a0s she crosses out the weakest foe in sight: under 40% health it is simply gone, others take 200%.', col: '#c06bff' },
-  zoryana: { name: 'Handful of stars', text: 'Each fallen foe and every sixth hit leaves a spark in her hand. At seven she throws them all: stars fall on up to five foes for 200% each.', col: '#ffd45e' },
-  vovk: { name: 'The pack runs too', text: 'A Rift wolf always hunts beside him, in every hall, and bites for 60%.', col: '#a9c4e6' },
-  svit: { name: 'First light', text: 'Every 11\u00a0s light fills the whole hall: 120% to every foe, all of them slow for 2\u00a0s, and 4% of full health comes back.', col: '#7ff0ff' },
-  oles: { name: 'Steps aside', text: 'Every third blow passes through his shadow. The shadow stays a moment and bursts for 180%.', col: '#8b5cff' },
-  alder: { name: 'Roots of the Crack', text: 'While he stands still, roots spread around him: foes on them slow down and lose 60% a second, and he heals 1% of full health.', col: '#8fce4a' },
+  kael: { name: 'The gate holds', text: 'Under 40% health, a crystal shield for 4\u00a0s, once in 30\u00a0s.', col: '#8f7bff' },
+  vira: { name: 'Struck from the page', text: 'Every 5\u00a0s she strikes the weakest foe for 200% damage.', col: '#c06bff' },
+  zoryana: { name: 'Handful of stars', text: 'Fallen foes leave sparks. At 7 she throws them as stars.', col: '#ffd45e' },
+  vovk: { name: 'The pack runs too', text: 'A Rift wolf always hunts beside him.', col: '#a9c4e6' },
+  svit: { name: 'First light', text: 'Every 11\u00a0s light hits every foe and slows them.', col: '#7ff0ff' },
+  oles: { name: 'Steps aside', text: 'Every third blow misses him, and his shadow bursts.', col: '#8b5cff' },
+  alder: { name: 'Roots of the Crack', text: 'While he stands still, roots drain foes and heal him.', col: '#8fce4a' },
 };
 export const isLegend = (hid?: string): hid is LegendId => !!hid && hid in GIFTS;
 export const LEGENDS: HeroDef[] = HEROES.filter(h => isLegend(h.id)), REST: HeroDef[] = HEROES.filter(h => !isLegend(h.id));

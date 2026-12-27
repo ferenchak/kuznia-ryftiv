@@ -155,7 +155,7 @@ function openRelic(id: number) {
     const [c, lv] = got(id), has = c > 0, sp = spare(id), cost = upCost(lv), can = has && lv < MAX_LV && sp >= cost;
     return `${closeBtn()}<div class="sh16-art small rl-art ${has ? '' : 'lk'}" style="--tc:${TIER_COLOR[x.r]}">${relicImg(x)}</div>
       <div class="sh16-body"><h2>${esc(x.name)}</h2>
-      <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[x.r]}">${TIER[x.r]}</span>${has ? '' : '<span>Not found yet</span>'}<span>${esc(s.name)}</span>${has ? `<span>Level <b>${lv}</b> of ${MAX_LV}</span><span>Power <b>+${relicPowerOf(x)}</b></span>` : ''}</p>
+      <p class="sh16-facts"><span class="r" style="--tc:${TIER_COLOR[x.r]}">${TIER[x.r]} relic</span>${has ? '' : '<span>Not found yet</span>'}<span>${esc(s.name)}</span>${has ? `<span>Level <b>${lv}</b> of ${MAX_LV}</span><span>Power <b>+${relicPowerOf(x)}</b></span>` : ''}</p>
       <p class="sh16-line">${has ? `${esc(s.line)} ${sp ? `You hold ${sp} spare ${sp === 1 ? 'copy' : 'copies'}.` : ''}` : `${x.r >= 3 ? `${TIER[x.r]}. Clear floors deep in the Rift for the best chance.` : 'A guardian waits every 10 rooms. Beat one for a chance at it.'} Raids and chests can bring it too.`}</p></div>
       ${has && lv < MAX_LV ? `<div class="sh16-act"><button class="btn primary big" data-act="up" ${can ? '' : `disabled data-why="${cost - sp === 1 ? 'One more copy is needed.' : `${cost - sp} more copies are needed.`}"`}>Level up to ${lv + 1}<small>${cost} spare ${cost === 1 ? 'copy' : 'copies'}</small></button></div>` : ''}`;
   }, m => m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => {

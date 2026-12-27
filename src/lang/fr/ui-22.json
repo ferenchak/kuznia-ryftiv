@@ -282,5 +282,21 @@
  "{0}, {1} Minisol": "{0}, {1} Minisol",
  "Ten shards come together into a key by themselves, and one key opens a Hero chest. A base can hold {0} keys.": "Dix éclats forment une clé d’eux-mêmes, et une clé ouvre un Coffre de héros. Une base peut garder {0} clés.",
  "Gear chests": "Coffres d’équipement",
- "Resource chests": "Coffres de ressources"
+ "Resource chests": "Coffres de ressources",
+ "{0}, up to +{1} power. Strike 80 or better, or it comes out plain. The Heart is kept then.": "{0}, jusqu’à +{1} de puissance. Frappez à 80 ou mieux, sinon la pièce sera simple. Le Cœur est alors gardé.",
+ "{0}, up to +{1} power. Strike 80 or better, or it comes out plain. The Minisol is kept then.": "{0}, jusqu’à +{1} de puissance. Frappez à 80 ou mieux, sinon la pièce sera simple. Le Minisol est alors gardé.",
+ "{0}, up to +{1} power.{2}": "{0}, jusqu’à +{1} de puissance.{2}",
+ "Take out {0}": "Retirer : {0}",
+ "{0}, {1} left, goes with a recipe you know": "{0}, reste {1}, va avec une recette connue",
+ "{0}, {1} left, may make something new": "{0}, reste {1}, peut donner du nouveau",
+ "{0}, {1} left": "{0}, reste {1}",
+ "Uses 2 more {0} pieces. Power {1} → {2}.": "Utilise 2 autres pièces : {0}. Puissance {1} → {2}.",
+ "{0} more {1} piece to merge into {2}.": "Encore {0} pièce ({1}) pour fusionner en {2}.",
+ "{0} more {1} pieces to merge into {2}.": "Encore {0} pièces ({1}) pour fusionner en {2}.",
+ "Gives back 1 {0} and {1} dust. The piece is gone. Its tempering is lost too.": "Rend 1 {0} et {1} de poussière. La pièce disparaît, sa trempe aussi.",
+ "Gives back 1 {0} and {1} dust. The piece is gone.": "Rend 1 {0} et {1} de poussière. La pièce disparaît.",
+ "{0} is broken down: 1 {1} and {2} dust.": "{0} est démonté : 1 {1} et {2} de poussière.",
+ "{0} is now a {1}.": "{0} : c’est maintenant une pièce plus rare ({1}).",
+ "On top, because you are short of it: {0}, {1}.": "En plus, car il vous en manque : {0}, {1}.",
+ "Melt into {0} ore": "Fondre : {0}"
 }

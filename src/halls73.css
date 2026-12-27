@@ -27,5 +27,5 @@ html body .h73 .h73-h { margin: 4px 0 0; }
 @media (min-width: 560px) { .h73-goals li { grid-template-columns: minmax(0, 1fr) auto; gap: 16px; } .h73-goals .h73-side { min-width: 220px; } }
 /* a phone on its side: the hall on the left, the choice on the right */
 @media (orientation: landscape) and (max-height: 500px) { .panel.h73 { width: min(820px, calc(100vw - 24px)); } .h73:has(.h73-a) { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); column-gap: 18px; align-content: start; } .h73:has(.h73-a) > .rs40-modes { grid-column: 1 / -1; } .h73-a .rs40-stage { height: 120px; } .h73-a { min-width: 0; } .h73-b { min-width: 0; } .h73 > .rs40-go { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; padding-block: 8px; } .h73 > .rs40-go .btn.big { min-height: 48px; } .h73-ready { margin: 0; } }
-.h73 > .rs40-go { padding-top: 10px; background: linear-gradient(#1c223000, #273147 9px); }
+.h73 > .rs40-go { padding-top: 10px; background: #273147; box-shadow: 0 -1px 0 #ffffff1f, 0 -10px 14px -8px #0b0d14b3; }
 @media (orientation: landscape) and (max-height: 500px) { .h73-a .rs40-stage, .h73-a .h73-row { margin-right: 0; } }

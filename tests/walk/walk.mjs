@@ -56,7 +56,9 @@ const STEPS = {
     if (!story) throw new Error('the story did not come after the first run'); if (!await p.$('.co-ov')) throw new Error('the lit buttons do not lead to the first chest'); await still(p, 1800); await shot('chest');
     for (let i = 0; i < 14 && await p.$('.co-ov'); i++) { await p.mouse.click(195, 420); await still(p, 900); } for (let i = 0; i < 3 && await p.$('.co-ov'); i++) { await next(); await still(p, 1500); } await still(p, 900); await shot('after'); }, { fresh: true }],
   late: ['rift', other, async (p, shot0) => { const shot = async n => { for (let i = 0; i < 3 && await p.$('.modal :is([data-close], [data-x])'); i++) { await tap(p, '.modal :is([data-close], [data-x])'); await still(p, 700); } await shot0(n); }; await still(p, 1500); await shot('rift'); for (const [t, n] of [['squad', 'heroes'], ['forge', 'forge'], ['market', 'market'], ['chests', 'temple'], ['arena', 'arena']]) { await tap(p, `.dock [data-tab="${t}"]`); await still(p, 1100); await shot(n); }
-    await tap(p, '.dock #hold, .dock [data-tab="home"]'); await still(p, 2200); await shot('town'); await tap(p, '.dock [data-tab="rift"]'); await still(p); await tap(p, '#rs-start'); await p.waitForSelector('.hr-pause', { timeout: 40_000 }); await still(p, 3000); await shot('fight'); }, { late: true }],
+    await tap(p, '.dock #hold, .dock [data-tab="home"]'); await still(p, 2200); await shot('town'); await tap(p, '.res .rz'); await still(p); await tap(p, '.pu-flip'); await still(p); await shot0('purse'); await tap(p, '.modal [data-close]'); await still(p); await tap(p, '.dock [data-tab="rift"]'); await still(p);
+    // the sheets that only a late player opens
+    for (const s of ['far', 'season']) { await tap(p, '[data-rs-more]'); await still(p); await tap(p, `.modal [data-rs-side="${s}"]`); await still(p, 1200); await shot0(s); await tap(p, '#hx'); await still(p); } await tap(p, '#rs-start'); await p.waitForSelector('.hr-pause', { timeout: 40_000 }); await still(p, 3000); await shot('fight'); }, { late: true }],
 };
 /** Day sixty and later: every floor cleared, strong heroes, high buildings. */
 const lateSave = () => { const s = JSON.parse(save); Object.assign(s, { gold: 1_840_000, dust: 312_000, xp: 900_000, hearts: 4 }); for (const k of Object.keys(s.bld)) s.bld[k] = Math.max(s.bld[k], 14); s.bld.keep = 30;
@@ -81,7 +83,7 @@ const overlaps = p => p.evaluate(() => { const all = document.head.appendChild(O
     const at = document.elementsFromPoint((x + X) / 2, (y + Y) / 2), ia = at.findIndex(n => a.e === n || n.contains(a.e)), ib = at.findIndex(n => b.e === n || n.contains(b.e)); if (ia < 0 || ib < 0 || at.slice(0, Math.max(ia, ib)).some(solid)) continue; out.add(`${a.t} / ${b.t}`); }
   all.remove(); return [...out]; });
 /** The pictures that are meant to show a sheet; on any other, a sheet hides what the step came to see. */
-const SHEETS = new Set(['town-keep', 'rift-tasks', 'rift-other', 'heroes-card', 'heroes-model', 'clan-near', 'arena-fight', 'arena-result', 'pyre', 'pyre-pick', 'pyre-lit', 'chest-opening', 'chest-hero']);
+const SHEETS = new Set(['town-keep', 'rift-tasks', 'rift-other', 'heroes-card', 'heroes-model', 'clan-near', 'arena-fight', 'arena-result', 'pyre', 'pyre-pick', 'pyre-lit', 'chest-opening', 'chest-hero', 'late-purse', 'late-far', 'late-season']);
 /** Light and variety of a picture: a black screen has no light, an empty one has no variety. */
 async function flat(eye, png) {
   return eye.evaluate(async b => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement('canvas'); c.width = 78; c.height = 168; const g = c.getContext('2d'); g.drawImage(i, 0, 0, 78, 168); const d = g.getImageData(0, 12, 78, 130).data, l = [], n = {};

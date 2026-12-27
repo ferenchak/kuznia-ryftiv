@@ -29,6 +29,10 @@ export const RARITY_COLOR = RARITY_TIER.map(t => TIER_COLOR[t]);
 export const slotName = (slot: string) => slot === 'armor' ? 'armour' : slot;
 export const SlotName = (slot: string) => { const n = slotName(slot); return n[0].toUpperCase() + n.slice(1); };
 
+/** "Rare weapon" and "Rare iron ore": the rarity and its thing go together, so that each language can make them agree (v110). */
+export const kindName = (r: number, slot: string) => `${RARITY[r]} ${slotName(slot)}`;
+export const oreName = (r: number, el: El) => `${RARITY[r]} ${ELEMENTS[el].name.toLowerCase()} ore`;
+
 export interface Recipe { key: string; name: string; slot: 'weapon' | 'armor' | 'amulet' | 'tool'; base: number; icon: number }
 
 const k = (...e: El[]) => [...e].sort().join('+');
@@ -174,7 +178,7 @@ export const CHAPTERS: Chapter[] = [
     'The Grey Ferrymen are the ones you will meet most. Their captain, Selma Spark, has never once been first into the Book, and she has never once stopped trying.' ] },
   { id: 'heart', title: 'The Rift Heart', unlock: 'open your first chest', text: [
     'Every chest from a guardian\'s hoard holds a Heart: a clot of ore that beats like something alive. Without one, no legendary piece can be forged.',
-    'A chest is bound to whoever won it and can never be sold. The Guild cuts its own keys for those who serve it, and those are bound too. The workshop on the bridge cuts ten thousand more, no more ever. Bridge keys can be sold.' ] },
+    'A chest is bound to whoever won it and can never be sold.' ] },
   { id: 'minisol', title: 'Little suns', unlock: 'find your first Minisol', text: [
     'The first light out of the Crack was not teal. It was violet, and where it cooled it left beads of glass that stay warm in the hand.',
     'The Marches call them Minisol: little suns. Builders work through the night by one. Tired squads wake to one.',
@@ -345,46 +349,46 @@ export const bTime = (id: BId, l: number) => Math.round((id === 'keep' ? KEEP_MI
 export type PKind = 'burst' | 'cone' | 'fan' | 'zone' | 'summon' | 'shield' | 'control' | 'dash' | 'heal' | 'buff';
 export interface Power { name: string; text: string; cd: number; kind: PKind; v: number; r?: number; t?: number; n?: number; passive: string; /** also heals */ heal?: true; /** the zone moves with the hero */ near?: true }
 export const POWERS: Record<string, Power> = {
-  bor: { name: 'Second Arm', text: 'Slams the ground: everything close by is thrown back and stands stunned. Best when you are surrounded.', cd: 14, kind: 'burst', v: 3, r: 150, t: 1.5, passive: 'Gear power +10%' },
-  hnat: { name: 'Chimney Blaze', text: 'Leaves burning ground behind for 6\u00a0s. Run in circles and let the pack follow you through it.', cd: 16, kind: 'zone', v: 0.4, r: 70, t: 6, passive: 'Burn damage +20%' },
-  ostap: { name: 'Twin Hammers', text: 'Both hammers at once: every blow counts double for 8\u00a0s. Save it for a guardian.', cd: 20, kind: 'buff', v: 2, t: 8, passive: '+15% damage to elites' },
-  lira: { name: 'Overclock', text: 'Lightning jumps from foe to foe, up to six of them. Best against a crowd.', cd: 12, kind: 'fan', v: 2, n: 6, passive: '+1 chain on attacks' },
-  mia: { name: 'Signal Jam', text: 'Everything near you moves at less than half speed for 4\u00a0s. Use it to break out of a corner.', cd: 15, kind: 'control', v: 0.6, r: 260, t: 4, passive: 'Enemy shots 15% slower' },
-  vira: { name: 'Rewrite', text: 'Turns up to eight foes into glyphs that burst. The strongest answer to a full hall.', cd: 26, kind: 'burst', v: 2.5, r: 330, n: 8, passive: 'One free card reroll per run' },
-  wren: { name: 'Volley', text: 'Twelve bolts at once in a wide fan. The closer the foes stand together, the more it hits.', cd: 12, kind: 'fan', v: 1.2, n: 12, passive: '+15% crit chance' },
-  danka: { name: 'Wolf Call', text: 'A wolf fights beside you for 10\u00a0s and picks its own prey.', cd: 20, kind: 'summon', v: 0.8, t: 10, n: 1, passive: 'Summons last 30% longer' },
-  vixen: { name: 'Harpoon', text: 'One harpoon through everything in a line, five times as hard as a normal shot. Line them up first.', cd: 15, kind: 'cone', v: 5, r: 420, passive: 'Rare drop chance +5%' },
-  eos: { name: 'Hear the Ore', text: 'Pulls every drop in the room to you, and foes give more experience for 10\u00a0s. Use it as a wave falls.', cd: 18, kind: 'buff', v: 1.25, t: 10, passive: 'Ore drops +10%' },
-  nyx: { name: 'Foresight', text: 'The next three blows miss you, and each miss strikes back. Step into danger with it.', cd: 18, kind: 'shield', v: 3, passive: '5% chance to dodge' },
-  alder: { name: 'Rootgrip', text: 'Roots every foe on the screen for 3\u00a0s and heals a quarter of your health. Your way out when it goes wrong.', cd: 28, kind: 'control', v: 1, r: 9999, t: 3, passive: 'Revive once a run at 40%', heal: true },
-  tor: { name: 'Door Wall', text: 'Nothing can hurt you for 6\u00a0s. Stand your ground and keep striking.', cd: 16, kind: 'shield', v: 99, t: 6, passive: 'Health +20%' },
-  bohdan: { name: 'Bell Toll', text: 'One toll of the bell hurts and stuns everything around you for 2\u00a0s.', cd: 14, kind: 'burst', v: 1.5, r: 220, t: 2, passive: 'Reflect 10% of damage taken' },
-  kael: { name: 'Last Stand', text: 'For 8\u00a0s you take less than a third of the damage, and half of every blow goes back. Let them come.', cd: 24, kind: 'buff', v: 0.3, t: 8, passive: 'Health +40%' },
-  olena: { name: 'Field Dressing', text: 'Heals a third of your health over 3\u00a0s. Use it early, before the last drop.', cd: 18, kind: 'heal', v: 0.35, t: 3, passive: '+1 health a second' },
-  ruzha: { name: 'Bee Swarm', text: 'Bees sting three foes at a time for 8\u00a0s while you keep your distance.', cd: 20, kind: 'summon', v: 0.5, t: 8, n: 3, passive: 'Heal pickups +30%' },
-  marta: { name: 'Lightstitch', text: 'Ties five foes together for 6\u00a0s: whoever you strike, the others feel most of it.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
-  pylyp: { name: 'Spider Drone', text: 'A drone shoots for you and gathers what falls for 15\u00a0s.', cd: 20, kind: 'summon', v: 0.6, t: 15, n: 1, passive: 'Pickup radius +40%' },
-  yevka: { name: 'Bellows Blast', text: 'A gust of forge wind hurts everything around you and throws it far back.', cd: 12, kind: 'burst', v: 1.5, r: 200, passive: 'Strike zone in the Forge +5%' },
-  taras: { name: 'Quench', text: 'Freezes every foe on the screen for 2.5\u00a0s. A free moment to strike or to run.', cd: 22, kind: 'control', v: 1, r: 9000, t: 2.5, passive: 'Frozen enemies drop ore 10% more' },
-  zoryana: { name: 'Shardfall', text: 'Five shards fall from the sky on the nearest foes, each four times as hard as a normal blow.', cd: 25, kind: 'fan', v: 4, n: 5, passive: 'Her gear counts 20% stronger' },
-  kit: { name: 'Wire Mines', text: 'Leaps away and leaves four mines that burst under whoever follows.', cd: 14, kind: 'dash', v: 2.5, r: 160, passive: 'Pickup radius +15%' },
-  myron: { name: 'Live Wire', text: 'Lightning runs around you for 6\u00a0s and burns whoever comes close. Stay near them.', cd: 18, kind: 'zone', v: 0.6, r: 170, t: 6, passive: '+10% crit chance', near: true },
-  lesya: { name: 'Glyph Lock', text: 'Runes lock every foe near you for 3\u00a0s. Good against those who charge.', cd: 16, kind: 'control', v: 1, r: 260, t: 3, passive: '+20% damage to elites' },
-  yarko: { name: 'Snare Field', text: 'Snares hold every foe around you for 3\u00a0s. Step back and shoot.', cd: 16, kind: 'control', v: 1, r: 230, t: 3, passive: 'Speed +10%' },
-  bila: { name: 'Owl Sight', text: 'For 8\u00a0s every shot lands half as hard again. Save it for a guardian.', cd: 22, kind: 'buff', v: 1.5, t: 8, passive: '+15% crit chance' },
-  vovk: { name: 'Pack Howl', text: 'Three wolves fight beside you for 12\u00a0s and keep the pack off you.', cd: 26, kind: 'summon', v: 1, t: 12, n: 3, passive: 'Summons last 30% longer' },
-  zina: { name: 'Dark Leaves', text: 'Dark leaves circle you for 8\u00a0s: whoever comes close slows down and loses health.', cd: 16, kind: 'zone', v: 0.3, r: 220, t: 8, passive: 'One free card reroll per run', near: true },
-  iryna: { name: 'Mirror Twin', text: 'A reflection fights beside you for 8\u00a0s, with blows of its own.', cd: 20, kind: 'summon', v: 0.6, t: 8, n: 1, passive: 'Superpower comes back 8% faster' },
-  svit: { name: 'Lantern Bloom', text: 'One burst of light hits everything on the screen six times as hard as a normal blow. Keep it for the worst moment.', cd: 30, kind: 'burst', v: 6, r: 9000, passive: 'Heal pickups +30%' },
-  stepan: { name: 'Millstone', text: 'A millstone rolls ahead and crushes everything in a line.', cd: 12, kind: 'cone', v: 3, r: 420, passive: 'Health +20%' },
-  halyna: { name: 'Palisade', text: 'A wall of stakes stops every blow for 5\u00a0s. Nothing gets through.', cd: 20, kind: 'shield', v: 99, t: 5, passive: 'Health +30%' },
-  fedir: { name: 'Splint Up', text: 'Heals a quarter of your health at once, and you run faster for 8\u00a0s.', cd: 15, kind: 'heal', v: 0.25, t: 8, passive: '+1 health a second' },
-  lada: { name: 'Moss Bed', text: 'A bed of moss slows whoever steps on it and drains them. Lay it where they come from.', cd: 22, kind: 'zone', v: 0.4, r: 200, t: 8, passive: 'Heal pickups +50%' },
-  ivo: { name: 'Grapple', text: 'A hook pulls you out of trouble, and three bursts go off where you pass. Ready again very soon.', cd: 9, kind: 'dash', v: 2.5, r: 240, passive: 'Speed +10%' },
-  orysia: { name: 'Smoke Lantern', text: 'Smoke hides you: the next four blows miss.', cd: 16, kind: 'shield', v: 4, passive: '8% chance to dodge' },
-  mykyta: { name: 'Tunnel', text: 'Goes under the ground and bursts out: everything around is hurt and stunned.', cd: 18, kind: 'burst', v: 3.5, r: 160, t: 1, passive: 'Ore drops +15%' },
-  oles: { name: 'Nightwalk', text: 'Twelve shadow blades fly out at once in a wide fan.', cd: 22, kind: 'fan', v: 1.5, n: 12, passive: '+10% crit chance' },
-  sava: { name: 'Chalk Dash', text: 'A quick dash that leaves three marks behind, and each explodes. Ready again soon.', cd: 10, kind: 'dash', v: 2, r: 240, passive: 'Speed +10%' },
+  bor: { name: 'Second Arm', text: 'Stuns everything around you for 1.5\u00a0s.', cd: 14, kind: 'burst', v: 3, r: 150, t: 1.5, passive: 'Gear power +10%' },
+  hnat: { name: 'Chimney Blaze', text: 'Leaves burning ground behind you for 6\u00a0s.', cd: 16, kind: 'zone', v: 0.4, r: 70, t: 6, passive: 'Burn damage +20%' },
+  ostap: { name: 'Twin Hammers', text: 'Every blow counts double for 8\u00a0s.', cd: 20, kind: 'buff', v: 2, t: 8, passive: '+15% damage to elites' },
+  lira: { name: 'Overclock', text: 'Lightning jumps through 6 foes.', cd: 12, kind: 'fan', v: 2, n: 6, passive: '+1 chain on attacks' },
+  mia: { name: 'Signal Jam', text: 'Slows everything near you for 4\u00a0s.', cd: 15, kind: 'control', v: 0.6, r: 260, t: 4, passive: 'Enemy shots 15% slower' },
+  vira: { name: 'Rewrite', text: 'Turns 8 foes into glyphs that burst.', cd: 26, kind: 'burst', v: 2.5, r: 330, n: 8, passive: 'One free card reroll per run' },
+  wren: { name: 'Volley', text: 'Fires 12 bolts in a wide fan.', cd: 12, kind: 'fan', v: 1.2, n: 12, passive: '+15% crit chance' },
+  danka: { name: 'Wolf Call', text: 'Calls a wolf to fight beside you for 10\u00a0s.', cd: 20, kind: 'summon', v: 0.8, t: 10, n: 1, passive: 'Summons last 30% longer' },
+  vixen: { name: 'Harpoon', text: 'One harpoon goes through a whole line for 500%.', cd: 15, kind: 'cone', v: 5, r: 420, passive: 'Rare drop chance +5%' },
+  eos: { name: 'Hear the Ore', text: 'All loot flies to you, and +25% experience for 10\u00a0s.', cd: 18, kind: 'buff', v: 1.25, t: 10, passive: 'Ore drops +10%' },
+  nyx: { name: 'Foresight', text: 'The next 3 blows miss you and strike back.', cd: 18, kind: 'shield', v: 3, passive: '5% chance to dodge' },
+  alder: { name: 'Rootgrip', text: 'Roots every foe for 3\u00a0s and heals you.', cd: 28, kind: 'control', v: 1, r: 9999, t: 3, passive: 'Revive once a run at 40%', heal: true },
+  tor: { name: 'Door Wall', text: 'Nothing can hurt you for 6\u00a0s.', cd: 16, kind: 'shield', v: 99, t: 6, passive: 'Health +20%' },
+  bohdan: { name: 'Bell Toll', text: 'Hurts and stuns everything around you for 2\u00a0s.', cd: 14, kind: 'burst', v: 1.5, r: 220, t: 2, passive: 'Reflect 10% of damage taken' },
+  kael: { name: 'Last Stand', text: 'For 8\u00a0s you take 70% less damage and strike back.', cd: 24, kind: 'buff', v: 0.3, t: 8, passive: 'Health +40%' },
+  olena: { name: 'Field Dressing', text: 'Heals 35% of your health.', cd: 18, kind: 'heal', v: 0.35, t: 3, passive: '+1 health a second' },
+  ruzha: { name: 'Bee Swarm', text: 'For 8\u00a0s bees sting 3 foes at a time.', cd: 20, kind: 'summon', v: 0.5, t: 8, n: 3, passive: 'Heal pickups +30%' },
+  marta: { name: 'Lightstitch', text: 'Ties 5 foes for 6\u00a0s: hit one, hurt them all.', cd: 20, kind: 'zone', v: 0.6, r: 200, t: 6, passive: 'Heal pickups +50%' },
+  pylyp: { name: 'Spider Drone', text: 'A drone shoots for you and gathers loot for 15\u00a0s.', cd: 20, kind: 'summon', v: 0.6, t: 15, n: 1, passive: 'Pickup radius +40%' },
+  yevka: { name: 'Bellows Blast', text: 'Hurts everything around you for 150% and throws it back.', cd: 12, kind: 'burst', v: 1.5, r: 200, passive: 'Strike zone in the Forge +5%' },
+  taras: { name: 'Quench', text: 'Freezes every foe for 2.5\u00a0s.', cd: 22, kind: 'control', v: 1, r: 9000, t: 2.5, passive: 'Frozen enemies drop ore 10% more' },
+  zoryana: { name: 'Shardfall', text: 'Drops 5 star shards on the nearest foes.', cd: 25, kind: 'fan', v: 4, n: 5, passive: 'Her gear counts 20% stronger' },
+  kit: { name: 'Wire Mines', text: 'You leap away and leave 4 mines behind.', cd: 14, kind: 'dash', v: 2.5, r: 160, passive: 'Pickup radius +15%' },
+  myron: { name: 'Live Wire', text: 'Lightning burns whoever comes near you for 6\u00a0s.', cd: 18, kind: 'zone', v: 0.6, r: 170, t: 6, passive: '+10% crit chance', near: true },
+  lesya: { name: 'Glyph Lock', text: 'Runes hold every foe near you for 3\u00a0s.', cd: 16, kind: 'control', v: 1, r: 260, t: 3, passive: '+20% damage to elites' },
+  yarko: { name: 'Snare Field', text: 'Snares hold every foe around you for 3\u00a0s.', cd: 16, kind: 'control', v: 1, r: 230, t: 3, passive: 'Speed +10%' },
+  bila: { name: 'Owl Sight', text: 'Your shots hit half as hard again for 8\u00a0s.', cd: 22, kind: 'buff', v: 1.5, t: 8, passive: '+15% crit chance' },
+  vovk: { name: 'Pack Howl', text: 'Calls 3 wolves to fight beside you for 12\u00a0s.', cd: 26, kind: 'summon', v: 1, t: 12, n: 3, passive: 'Summons last 30% longer' },
+  zina: { name: 'Dark Leaves', text: 'Dark leaves slow and drain foes near you for 8\u00a0s.', cd: 16, kind: 'zone', v: 0.3, r: 220, t: 8, passive: 'One free card reroll per run', near: true },
+  iryna: { name: 'Mirror Twin', text: 'Your reflection fights beside you for 8\u00a0s.', cd: 20, kind: 'summon', v: 0.6, t: 8, n: 1, passive: 'Superpower comes back 8% faster' },
+  svit: { name: 'Lantern Bloom', text: 'A burst of light hits every foe for 600%.', cd: 30, kind: 'burst', v: 6, r: 9000, passive: 'Heal pickups +30%' },
+  stepan: { name: 'Millstone', text: 'A millstone crushes a whole line for 300%.', cd: 12, kind: 'cone', v: 3, r: 420, passive: 'Health +20%' },
+  halyna: { name: 'Palisade', text: 'A wall of stakes stops every blow for 5\u00a0s.', cd: 20, kind: 'shield', v: 99, t: 5, passive: 'Health +30%' },
+  fedir: { name: 'Splint Up', text: 'Heals 25% of your health and makes you faster for 8\u00a0s.', cd: 15, kind: 'heal', v: 0.25, t: 8, passive: '+1 health a second' },
+  lada: { name: 'Moss Bed', text: 'A bed of moss slows and drains foes for 8\u00a0s.', cd: 22, kind: 'zone', v: 0.4, r: 200, t: 8, passive: 'Heal pickups +50%' },
+  ivo: { name: 'Grapple', text: 'A hook pulls you away and leaves 3 blasts behind.', cd: 9, kind: 'dash', v: 2.5, r: 240, passive: 'Speed +10%' },
+  orysia: { name: 'Smoke Lantern', text: 'Smoke hides you: the next 4 blows miss.', cd: 16, kind: 'shield', v: 4, passive: '8% chance to dodge' },
+  mykyta: { name: 'Tunnel', text: 'You burst out of the ground for 350% and stun foes.', cd: 18, kind: 'burst', v: 3.5, r: 160, t: 1, passive: 'Ore drops +15%' },
+  oles: { name: 'Nightwalk', text: 'Throws 12 shadow blades in a wide fan.', cd: 22, kind: 'fan', v: 1.5, n: 12, passive: '+10% crit chance' },
+  sava: { name: 'Chalk Dash', text: 'A quick dash that leaves 3 exploding marks.', cd: 10, kind: 'dash', v: 2, r: 240, passive: 'Speed +10%' },
 };
 
 /** What people call a hero: the first name, or both words where the first is only a title (Old Vixen, Mother Eos). */

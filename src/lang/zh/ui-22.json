@@ -282,5 +282,21 @@
  "{0}, {1} Minisol": "{0}，{1} Minisol",
  "Ten shards come together into a key by themselves, and one key opens a Hero chest. A base can hold {0} keys.": "十块碎片会自动合成一把钥匙，一把钥匙打开一个英雄宝箱。基地最多存放{0}把钥匙。",
  "Gear chests": "装备宝箱",
- "Resource chests": "资源宝箱"
+ "Resource chests": "资源宝箱",
+ "{0}, up to +{1} power. Strike 80 or better, or it comes out plain. The Heart is kept then.": "{0}，战力最高 +{1}。锤击需达 80 以上，否则只得普通品质，此时裂心会保留。",
+ "{0}, up to +{1} power. Strike 80 or better, or it comes out plain. The Minisol is kept then.": "{0}，战力最高 +{1}。锤击需达 80 以上，否则只得普通品质，此时 Minisol 会保留。",
+ "{0}, up to +{1} power.{2}": "{0}，战力最高 +{1}。{2}",
+ "Take out {0}": "取出{0}",
+ "{0}, {1} left, goes with a recipe you know": "{0}，剩余 {1}，适用于已知配方",
+ "{0}, {1} left, may make something new": "{0}，剩余 {1}，或许能造出新东西",
+ "{0}, {1} left": "{0}，剩余 {1}",
+ "Uses 2 more {0} pieces. Power {1} → {2}.": "另消耗 2 件{0}。战力 {1} → {2}。",
+ "{0} more {1} piece to merge into {2}.": "还差 {0} 件{1}即可合成为{2}。",
+ "{0} more {1} pieces to merge into {2}.": "还差 {0} 件{1}即可合成为{2}。",
+ "Gives back 1 {0} and {1} dust. The piece is gone. Its tempering is lost too.": "返还 1 块{0}和 {1} 尘。装备将消失，淬炼也会失去。",
+ "Gives back 1 {0} and {1} dust. The piece is gone.": "返还 1 块{0}和 {1} 尘。装备将消失。",
+ "{0} is broken down: 1 {1} and {2} dust.": "{0}已拆解：1 块{1}和 {2} 尘。",
+ "{0} is now a {1}.": "{0}现在是{1}。",
+ "On top, because you are short of it: {0}, {1}.": "额外赠送你所缺的：{0}，{1}。",
+ "Melt into {0} ore": "熔成{0}矿石"
 }

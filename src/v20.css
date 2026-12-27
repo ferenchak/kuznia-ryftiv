@@ -274,7 +274,7 @@ body:has(.t3-movebar) .g38-strip, body:has(.t3-movebar) .hub-rift, body:has(.t3-
   .riftside.t3on.t3on .hubq .qb .qb-ic { width: 34px; height: 34px; }
 }
 @media (max-width: 899px) { .riftside.t3on.t3on .hub-rift { bottom: calc(var(--dock-h) + var(--safe-b) + 14px) !important; } }
-@media (max-width: 370px) { .riftside.t3on.t3on .hubq .qb { width: 46px !important; } .riftside.t3on.t3on .hubq .qb .qb-ic { width: 32px !important; height: 32px !important; } }
+@media (max-width: 370px) { .riftside.t3on.t3on .hubq .qb { width: auto !important; min-width: 44px; } .riftside.t3on.t3on .hubq .qb .qb-l { padding-inline: 3px; } .riftside.t3on.t3on .hubq .qb .qb-ic { width: 32px !important; height: 32px !important; } }
 /* v23: the land line under Build a Rift Tap */
 
 /* v23: a Rift Tap shows its plaque only when it has dust to collect (or has keyboard focus) */

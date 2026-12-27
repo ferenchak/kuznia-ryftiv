@@ -31,7 +31,7 @@ export function growSheet(d: { goal: Goal; /** v70: what could work and does not
   const w = d.wells, g = d.goal;
   const { m, close } = sheet('g38', 'What opens next', `<div class="ec-body">
     <section class="g38-goal"><h3>${g.title}</h3>${g.line ? `<p>${g.line}</p>` : ''}${opensHTML(g.opens)}${needsHTML(g.needs)}${b(g.go, 'btn primary big')}</section>
-    ${d.idle.length ? `<section><h3>Standing idle</h3><ul class="g38-rows">${d.idle.map(row).join('')}</ul></section>` : '<p class="g38-busy">Nothing here can be started right now.</p>'}
+    ${d.idle.length ? `<section><h3>Standing idle</h3><ul class="g38-rows">${d.idle.map(row).join('')}</ul></section>` : '<p class="g38-busy">Every hand is busy. Come back when one is free.</p>'}
     ${d.town.length ? `<section><h3>Town</h3><ul class="g38-rows">${d.town.map(row).join('')}</ul></section>` : ''}
     <section><h3>Rift Taps</h3><div class="g38-wells"><span class="g38-dots" role="img" aria-label="${w.used} of ${w.open} open plots used, ${w.max} in all">${Array.from({ length: w.max }, (_, i) => `<i class="${i < w.used ? 'on' : i < w.open ? 'free' : ''}"><img src="/img/v45/thumb-tap.webp?v=2" alt="" decoding="async"></i>`).join('')}</span>
       <p class="g38-key" aria-hidden="true"><b>${w.used} built</b>${w.open > w.used ? `, <b class="free">${w.open - w.used} free</b>` : ''}${w.max > w.open ? `, ${w.max - w.open} not open yet` : ''}</p>
