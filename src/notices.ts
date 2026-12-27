@@ -36,6 +36,11 @@ const stale = (q: Note) => !!q.act?.still && !q.act.still();
  *  buttons under it, and leaves the main button of the page alone whatever happens. Between equal strips, the lowest. */
 function place(t: HTMLElement) {
   if (!matchMedia('(max-width: 700px), (max-height: 500px)').matches || document.querySelector('body > .title')) return;
+  if (!document.querySelector('.modal') && t.querySelector('.btn') && document.querySelector('main.v-home')) { // one with a button stays longer: it stands under the resources and the round buttons, over the map
+    const box = t.getBoundingClientRect(); let y = document.querySelector('.hud')?.getBoundingClientRect().bottom ?? 60;
+    for (const b of document.querySelectorAll('main.v-home .qb')) { const r = b.getBoundingClientRect(); if (r.width && r.top < innerHeight / 3 && r.right > box.left && r.left < box.right) y = Math.max(y, r.bottom); }
+    t.style.setProperty('top', `${Math.round(y + 6)}px`, 'important'); t.style.setProperty('bottom', 'auto', 'important'); return;
+  }
   if (!document.querySelector('.modal')) { t.style.setProperty('top', 'calc(var(--safe-t) + 5px)', 'important'); t.style.setProperty('bottom', 'auto', 'important'); return; } // it lies over the top bar for its few seconds, so no button or title of the page is covered
   const h = t.offsetHeight, box = t.getBoundingClientRect(), W = innerWidth, top = (document.querySelector('.hud')?.getBoundingClientRect().bottom ?? 60) + 4, dock = document.querySelector('.dock')?.getBoundingClientRect(), end = (dock && dock.width > dock.height ? dock.top : innerHeight) - 12, STEP = 6;
   if (end - top < h) return;
