@@ -47,7 +47,7 @@ import { giveShards, KEY_SHARDS, keysHeld, room, sayMoved, SHARD_DUST, SHARD_PIC
 import { countRun, freshest, payOf, restLine } from './rest62';
 import { emberCost, LEGEND_GLASS, burnOre, oreFor, oreWorth, stoke, STOKE, stokesLeft, dustMul as slowDust } from './econ55';
 import { bindPurse, openPurse, purseHTML, purseInit } from './purse55';
-import { energyPill, tickEnergy, refreshEnergy, energy, energyCap, canRun, spendEnergy, addEnergy, msUntil, energySheet, regenMs, RUN_COST } from './energy';
+import { energyPill, tickEnergy, refreshEnergy, energy, energyCap, canRun, spendEnergy, addEnergy, msUntil, energySheet, RUN_COST } from './energy';
 import { premiumSheet, glassBalance, spendGlass, grantGlass } from './premium';
 import { artsOf, TIER_POW } from './skills';
 import { raiseReady } from './skillview';
@@ -136,6 +136,7 @@ import { riftScreen, bindRift, type RsModel, type RsFloor, type RsChest, type Rs
 // v16 screens: Market, Heroes and Inventory grids, the Vault hall and Neighbours (see ctx.ts).
 import { G, type Ctx as Ctx16 } from './ctx';
 import { marketView as marketView16, bindMarket } from './market';
+import { wayBack } from './squad59';
 import { heroesView, bindHeroes, openGear, showInventory, showSquad, openHero } from './heroes-grid';
 import { bindVault, chestCounts, enterTemple, lookAt, templeInit, vaultView } from './vaulthall';
 import { askHero, takeIn, tooMany, waiting } from './calling';
@@ -270,7 +271,7 @@ function checkChapters() {
 // In the desktop stage the game runs in a same-origin frame (boot.ts); keep the address bar's #tab in step.
 function syncTopHash() { try { if (self !== top) top!.history.replaceState(null, '', location.hash); } catch { /* not same origin */ } }
 function go(t: Tab) {
-  if (t === tab) return;
+  if (t === tab) return; wayBack(false);
   if (!isOpen(t)) { toast(`${UNLOCK_WHY[t as Gated] ?? 'Reach room 10 on floor 1'} to open this.`, 'ok', { now: true, pic: LOCK_PIC[t] ?? '/img/v44/dock-rift.webp?v=1' }); return; }
   if (tab === 'home' && coachVisit) { coachVisit = false; try { sessionStorage.setItem('rf-coach', '1'); } catch { /* storage */ } }
   if (t === 'profile') document.documentElement.dataset.from = tab; tab = t; pickRift(null); if (t === 'chests') enterTemple(); history.replaceState(null, '', '#' + t); syncTopHash();
@@ -1675,7 +1676,7 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const cross = weak && again, asked = !practice && !weak && !(died && (lost ?? 1) <= 1);
   // v86: two lines at the most. What was won and what opened comes first, the story and the reminders after it.
   const notes = [
-    practice ? `Practice run, no rewards. Energy comes back 1 every ${Math.round(regenMs() / 60_000)} minutes.` : '',
+    practice ? 'Practice run, no rewards.' : '',
     r.cut ? 'The page closed during this run. What the cleared rooms gave is yours.' : '',
     refund && !cross ? 'Your energy is back. One early fall a day is free.' : '',
     tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',

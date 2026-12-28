@@ -117,7 +117,6 @@
  "{0}, +{1} renown, {2} wins in a row.": "{0}, +{1} de renommée, {2} victoires d’affilée.",
  "{0}, +{1} renown.": "{0}, +{1} de renommée.",
  "{0}, {1} renown lost.": "{0}, {1} de renommée perdue.",
- "{0}, no renown lost.": "{0}, aucune renommée perdue.",
  "It was a friendly fight, so nothing was won or lost.": "C’était un combat amical : rien de gagné ni de perdu.",
  "New rank: {0}": "Nouveau rang : {0}",
  "Rank gifts": "Cadeaux de rang",
