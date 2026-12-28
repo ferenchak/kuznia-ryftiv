@@ -2482,7 +2482,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       if (ty && ty in TYPE_NAME) rtype[room] = ty;
       forced = (q.get('offer') ?? '').split(',').flatMap(x => BY54[x] ?? []); if (forced.length) pendingOffer++; // &offer=ring,chain,wyrm: the first choice
       for (const [id, n] of powersFromUrl(location.search)) for (let i = 0; i < n; i++) applyCard(BY54[id]);
-      (globalThis as { __run?: unknown }).__run = { hero: h, AR, LV, lv, r3: () => r3, take: (id: string) => applyCard(BY54[id]), sup: useSuper, get calls() { return calls; }, P, enemies, drops, props, traps, shots, fxs, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
+      (globalThis as { __run?: unknown }).__run = { hero: h, AR, LV, lv, r3: () => r3, take: (id: string) => applyCard(BY54[id]), sup: useSuper, get calls() { return calls; }, P, enemies, drops, props, traps, shots, fxs, saws, spot: SPOT, get room() { return room; }, get rt() { return rt; }, get pend() { return pend; },
         // the balance autopilot (art-src/balance/autopilot.html) plays through these: one step of the clock, the stick, and what it must dodge
         haz, spills, spill, get open() { return roomOpen; }, get kind() { return kindOf(room); }, get done() { return ended; }, get paused() { return paused; }, get level() { return level; }, joy(x: number, y: number) { jdx = x; jdy = y; }, tick(dt: number) { if (pendingOffer > 0) { pendingOffer--; offer(); } else if (!paused && !ended) update(dt); },
         // freeze: the simulation stops (the picture keeps drawing); adv(s): step the simulation s seconds at once.
