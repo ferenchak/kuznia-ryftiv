@@ -19,7 +19,7 @@ import { numberedPowers, worthOf } from '../shared/worth.mjs';
 import { openSaves } from '../saves.mjs';
 
 const root = join(import.meta.dirname, '..'), text = f => readFileSync(join(root, f), 'utf8'), R = n => randomBytes(n).toString('hex'), DAY = 864e5;
-const temp = t => { const d = mkdtempSync(join(tmpdir(), 'rf-r-')); t.after(() => rmSync(d, { recursive: true, force: true })); return d; };
+const temp = t => { const d = mkdtempSync(join(tmpdir(), 'rf-r-')); t.after(() => rmSync(d, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 })); return d; };
 const wallet = () => { const k = generateKeyPairSync('ed25519'), a = bs58.encode(k.publicKey.export({ type: 'spki', format: 'der' }).subarray(-32)); return { a, says: (id, g, w = a) => bs58.encode(sign(null, Buffer.from(gateText(id, g, w)), k.privateKey)) }; };
 
 test('one wallet, one first chest: also after a restart, and the address is written nowhere', t => {
