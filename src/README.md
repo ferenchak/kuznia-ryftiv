@@ -632,6 +632,10 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
 
+## Guardians: iron, bone and cloth (v138)
+- Soft blots of a painted sheet on plate read as glass: iron of the six keeps its built tone, and wear (`nick`, `worn`, `oil`) is drawn in the shader at a size a phone can show. Old bone has stains, the abbot's cloth a woven figure.
+- `art-src/foes/attacks.html` clears pillars from the hero and the foe before a picture, as the game pushes both out of them.
+
 ## The six new guardians, worked over (v136)
 Same bodies, bones and attacks as v133; better shapes and surfaces, no paid generations.
 - `foes.py`: `lame()` is a bent plate with a worn rolled edge, `scallop()` a torn wing edge. `BUILD` stretches a figure. The knight's toy key became a steam governor.
