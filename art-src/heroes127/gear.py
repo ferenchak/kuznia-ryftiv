@@ -435,5 +435,47 @@ def vira():
     pane('vira-page', straight('vira'), .66, .54, rod, gap=.06, bend=.07)
 
 
-ALL = dict(mia=mia, vira=vira, bohdan=bohdan, halyna=halyna, marta=marta, vovk=vovk, bila=bila, yarko=yarko, myron=myron)
+def orysia():
+    """v149: Orisae's smoke lantern, turned out of the card and hung by its ring from the fist, and a short brass smoke pistol."""
+    C = Image.open(H + 'orysia.webp').convert('RGBA'); C = C.resize((round(C.width * 2390 / C.height), 2390), Image.LANCZOS); L = C.crop((1140, 1160, 1376, 1580)); K = 1 / 660  # two picture points to a card point; one arm is 330 card points long
+    smoke = Image.open(H + 'orysia.webp').convert('RGBA').resize(C.size, Image.LANCZOS).crop((1200, 1316, 1320, 1470)).convert('RGB')
+    m = Model(dict(body=(L, (0, 0, 236, 420), (0, 0, 288, 512)), brass=(worn((112, 80, 44), (.08, .3, .55, .9), 4), (0, 0, 128, 128), (300, 0, 100, 100)), iron=(worn((92, 88, 92), (.5,), 3), (0, 0, 128, 128), (300, 110, 100, 100)), glow=(smoke, (0, 0, 120, 154), (300, 220, 120, 154)), wood=(wrap(), (0, 0, 128, 256), (440, 0, 64, 256))), size=(512, 512)); brass, iron, wood, glow = ('brass', 6, 6, 122, 122), ('iron', 6, 6, 122, 122), ('wood', 4, 4, 124, 252), ('glow', 20, 4, 100, 150)
+    R = 44 * K; cy = -R; w = np.linspace(0, 2 * np.pi, 25); tube(m, [[R * np.sin(a), cy + R * np.cos(a), 0] for a in w], 8.5 * K, brass, 8, 40); top = cy - R + 4 * K  # the ring; its top lies in the fist
+    Y = lambda v: top - v * K; lathe = lambda prof, box, seg=16, twist=0: m.lathe([[r * K, Y(v)] for r, v in prof][::-1], box, seg, axis=1, twist=twist)
+    lathe([[0, -14], [13, -14], [16, -4], [13, 6], [16, 12], [24, 18], [30, 34], [42, 40], [46, 52], [88, 78], [108, 86], [114, 92], [114, 106], [98, 112], [0, 112]], brass, 16)
+    lathe([[84, 112], [84, 262]], glow, 8, np.pi / 8); lathe([[0, 262], [98, 262], [114, 268], [114, 288], [104, 296], [80, 306], [46, 326], [40, 346], [26, 354], [22, 364], [0, 366]], brass, 16)
+    for i in range(8):
+        a = i * np.pi / 4 + np.pi / 8; e = np.array([np.cos(a), 0, np.sin(a)]); m.lathe([[0, Y(266)], [7 * K, Y(266)], [7 * K, Y(108)], [0, Y(108)]], brass, 6, at=tuple(e * 90 * K), axis=1)
+        b = a + np.pi / 8; q = np.array([np.cos(b), 0, np.sin(b)]); s_ = np.array([-q[2], 0, q[0]]); tube(m, [q * 84 * K + s_ * u * K + [0, Y(v), 0] for u, v in ((-28, 150), (-20, 130), (0, 120), (20, 130), (28, 150))], 3.6 * K, brass, 5, 14)
+    m.save('orysia-lantern', 40, metal=.3, rough=.45, meta={'tip': [0, Y(190), .15]})
+    m = Model({**STONE, 'violet': (smoke, (0, 0, 120, 154), (0, 0, 140, 380))}, size=(512, 512)); vio = ('violet', 20, 4, 100, 150); ax = .16
+    def slant(y0, y1, hx, hz, box):  # the grip, leaning back like the one of MR-10
+        G = lambda y, t: np.stack([hx * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** .6, np.full(t.shape, y), y * .30 + hz * np.sign(np.sin(t)) * np.abs(np.sin(t)) ** .6], -1); w = np.linspace(0, 2 * np.pi, 17); u = np.abs(np.linspace(-1, 1, 17)); m.grid(np.stack([G(y0, w), G(y1, w)]), m.patch(box, np.stack([u, u]), np.array([[1] * 17, [0] * 17])), out=(0, (y0 + y1) / 2, (y0 + y1) * .15)); m.grid(np.stack([G(y0, w), G(y0, w) * [0, 1, 0] + [0, 0, y0 * .3]]), m.patch(box, np.stack([u, u]), np.zeros((2, 17))), out=(0, 0, 0))
+    slant(-.17, .12, .036, .052, wood); slant(-.215, -.165, .046, .066, brass); tube(m, [[0, .09, .06], [0, .05, .17], [0, -.05, .17], [0, -.075, .03]], .007, iron)
+    m.lathe([[0, -.14], [.040, -.135], [.058, -.10], [.058, .16], [.046, .175]], brass, 16, at=(0, ax, 0)); m.lathe([[.040, .165], [.040, .47], [.050, .48], [.050, .51], [.042, .52], [.062, .60], [.074, .62], [.074, .645], [.058, .645], [.034, .56], [0, .56]], iron, 16, at=(0, ax, 0))
+    for z in (.20, .34): m.lathe([[.041, z], [.050, z + .005], [.050, z + .035], [.041, z + .04]], brass, 16, at=(0, ax, 0))
+    m.lathe([[0, -.06], [.034, -.06], [.034, .19], [0, .19]], vio, 14, at=(0, ax + .085, 0))  # a vial of smoke on top
+    for z in (-.075, .175): m.lathe([[0, z], [.042, z], [.044, z + .008], [.044, z + .027], [.042, z + .035], [0, z + .035]], brass, 14, at=(0, ax + .085, 0))
+    tube(m, [[0, ax + .085, .20], [0, ax + .10, .27], [0, ax + .06, .30], [0, ax + .035, .30]], .007, iron); m.box([0, ax + .02, -.15], [.014, .045, .020], iron)
+    m.save('orysia-pistol', 50, metal=.35, rough=.45, meta={'tip': [0, ax, .66]})
+
+
+def lesya():
+    """v153: Lethiel's rune pen, a scribe's nib grown to a weapon: a wrapped grip, a glass of glowing ink, a split steel nib; and her glass tablet."""
+    m = Model(STONE, size=(512, 512)); brass, iron, wood, blue, vio = ('brass', 6, 6, 122, 122), ('iron', 6, 6, 122, 122), ('wood', 4, 4, 124, 252), ('blue', 0, 0, 96, 256), ('violet', 0, 0, 96, 256)
+    m.lathe([[0, -.62], [.018, -.60], [.030, -.565], [.018, -.53], [.026, -.52], [.034, -.42], [.038, -.20]], iron, 14); m.lathe([[.036, -.205], [.054, -.20], [.054, -.165], [.040, -.16]], brass, 16); m.lathe([[.039, -.17], [.039, .17]], wood, 14)
+    m.lathe([[.038, .16], [.058, .165], [.062, .20], [.050, .215], [.050, .23], [.074, .245], [.078, .275], [.060, .285]], brass, 18); shard(m, [[.056, .275], [.062, .32], [.062, .48], [.052, .53]], blue, 8)
+    for i in range(4): a = i * np.pi / 2 + np.pi / 4; e = np.array([np.cos(a), np.sin(a), 0]); tube(m, [e * r + [0, 0, z] for r, z in ((.070, .27), (.076, .34), (.076, .46), (.066, .54))], .011, brass, 6, 10)
+    m.lathe([[.050, .52], [.076, .53], [.080, .56], [.060, .575], [.064, .60], [.058, .63], [0, .64]], brass, 18)
+    z = np.linspace(.60, 1.06, 15); w = np.interp(z, [.60, .66, .76, .86, .98, 1.06], [.052, .070, .098, .080, .030, .003]); u = np.linspace(-1, 1, 9)  # the nib: a curved blade, its slit lit from within
+    for sg in (1, -1): m.grid(np.array([[[w_ * q, .034 * (1 - .75 * q * q) * np.interp(z_, [.6, .8, 1.06], [1.3, 1., .12]) * (1 if sg > 0 else -.25), z_] for q in u] for z_, w_ in zip(z, w)]), m.patch(iron, np.array([(u + 1) / 2] * 15), np.array([[i / 14] * 9 for i in range(15)])), out=(0, .01 if sg > 0 else .02, .8))
+    for y in (.049, -.016): tube(m, [[0, y * k, z_] for z_, k in ((.70, 1.), (.80, .86), (.92, .62), (1.03, .28))], .0075, blue, 6, 14); shard(m, [[0, .675], [.017, .70], [0, .725]], blue, 6, 1., (0, y, 0))
+    m.save('lesya-pen', 60, metal=.45, rough=.4, meta={'tip': [0, 0, 1.06]})
+    def rod(m, wood, brass, edge, x0):
+        m.lathe([[0, -.18], [.040, -.18], [.040, .18], [0, .18]], ('leather', 4, 4, 124, 252), 16, axis=1)
+        for sg in (-1, 1): m.lathe([[r, sg * z] for r, z in ([0, .29], [.030, .285], [.044, .26], [.044, .235], [.056, .225], [.060, .20], [.054, .175], [.041, .17])][::sg], brass, 16, axis=1); tube(m, [[-.02, sg * .215, 0], [-.05, sg * .225, 0], [-.08, sg * .24, 0]], .022, brass, 6, 8)
+    pane('lesya-tablet', straight('lesya'), .56, .52, rod, frame='edge')
+
+
+ALL = dict(lesya=lesya, orysia=orysia, mia=mia, vira=vira, bohdan=bohdan, halyna=halyna, marta=marta, vovk=vovk, bila=bila, yarko=yarko, myron=myron)
 for one in sys.argv[2:] or [*ALL, 'stepan']: ALL[one]() if one in ALL else stepan(sys.argv[1])  # gear.py <stepan's picture> [which ones]

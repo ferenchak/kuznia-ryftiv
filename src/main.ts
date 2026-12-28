@@ -991,8 +991,8 @@ const STEP_PIC: Partial<Record<keyof Reward, string>> = { dust: '/img/v44/r-dust
 function barsNow(): Bar[] {
   if (!rhythmOpen()) return [];
   const w = weekNow(), m = monthNow(), prizes = (l: StepNow[]) => l.map(s => { const k = Object.keys(s.r)[0] as keyof Reward; return { at: s.at, pic: STEP_PIC[k]!, what: saysOf(s.r), n: s.r[k], got: s.got, due: s.due }; }), days = (ms: number) => { const n = Math.ceil(ms / 864e5); return n > 1 ? `${n} days left` : 'Last day'; };
-  const t = w.theme, open = t.to === 'map' ? !!bl('gate') && placeOpen('gate') : isOpen(t.to as Tab), out: Bar[] = [{ k: 'w', title: 'This week', left: days(w.left), art: t.art, twice: t.id === 'last' ? [] : t.twice.map(k => TWICE_PIC[k]), name: t.name, say: t.say, have: w.pts, unit: 'points', prizes: prizes(w.steps), go: open ? 'Go' : undefined, goSay: `${t.name}: go there` }];
-  if (m) { const d = HEROES.find(x => x.id === m.hero)!, who = shortName(d.name); out.push({ k: 'm', title: 'This month', left: days(m.left), art: ART(heroCut({ cls: d.cls, hid: d.id })), face: true, name: who, say: `Once a day ${who} makes a run for you, as strong as your best hero. It needs no energy and brings half the gold, dust and ore.`, have: m.stars, unit: 'stars', prizes: prizes(m.steps), done: m.lent ? 'Tomorrow' : undefined, go: m.lent || !S.heroes.length ? undefined : 'Try', free: true, goSay: `One free run with ${who}` }); }
+  const t = w.theme, open = t.to === 'map' ? !!bl('gate') && placeOpen('gate') : isOpen(t.to as Tab), out: Bar[] = [{ k: 'w', title: 'This week', left: days(w.left), art: t.art, twice: t.id === 'last' ? [] : t.twice.map(k => TWICE_PIC[k]), name: t.name, say: t.say, have: w.pts, unit: 'points', prizes: prizes(w.steps), ...(w.steps.every(s => s.got) ? { done: 'All taken' } : { go: open ? 'Go' : undefined }), goSay: `${t.name}: go there` }];
+  if (m) { const d = HEROES.find(x => x.id === m.hero)!, who = shortName(d.name); out.push({ k: 'm', title: 'This month', left: days(m.left), art: ART(heroCut({ cls: d.cls, hid: d.id })), face: true, name: who, say: `Once a day ${who} makes a run for you, as strong as your best hero. It needs no energy and brings half the gold, dust and ore.`, have: m.stars, unit: 'stars', prizes: prizes(m.steps), done: m.lent ? 'Tomorrow' : undefined, go: m.lent || !S.heroes.length ? undefined : 'Try', goSay: `One free run with ${who}` }); }
   return out;
 }
 const LENT = 'lent116';
@@ -1005,7 +1005,8 @@ function lentRun() { const h = lentLeft() ? lentHero() : undefined; if (h) void 
 function openGoals(only: boolean) {
   goalsSheet({
     data: () => ({ day: dayNow(), goal: only ? undefined : goalNow(), bars: only ? [] : barsNow() }), bar: k => k === 'm' ? lentRun() : go(weekNow().theme.to as Tab),
-    prize: (k, i, at) => { const r = takeStep(k, i); if (!r) return; grant(r, k === 'w' ? 'week' : 'month'); save(); climb('coin'); render(); rise(at, saysOf(r)); }, toTask: taskGo, claim: () => { claimTasks(); render(); },
+    prize: (k, i, at) => { // v153: one press takes all that the bar has ready
+      const r: Reward = {}; for (const j of [i, ...((k === 'w' ? weekNow() : monthNow())?.steps ?? []).map((_, n) => n)]) { const x = takeStep(k, j); if (x) { grant(x, k === 'w' ? 'week' : 'month'); for (const [q, v] of Object.entries(x) as [keyof Reward, number][]) r[q] = (r[q] ?? 0) + v; } } if (!Object.keys(r).length) return; save(); climb('coin'); render(); rise(at, saysOf(r)); }, toTask: taskGo, claim: () => { claimTasks(); render(); },
     take: (k, at) => { const t = dayTasks().find(x => x.k === k); if (!t || !partReady(t)) return; const p = taskPart(), d = rollDay(); (d.got ??= []).push(k); d.part = { gold: (d.part?.gold ?? 0) + p.gold, dust: (d.part?.dust ?? 0) + p.dust }; S.gold += p.gold; S.dust = (S.dust ?? 0) + p.dust; save(); track('task_part_taken', { task: k }); climb('coin'); render(); rise(at, `+${p.gold} gold, +${p.dust} dust`); },
     swap: k => { const t = dayTasks().find(x => x.k === k), to = t && swapFor(t), d = rollDay(); if (!t || !to) return; d.tasks = d.tasks!.map(q => q === k ? to.k : q); d.swap = true; save(); track('task_swapped', { from: k, to: to.k }); sfx('good'); },
   }, only);
@@ -1682,7 +1683,6 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
     practice ? 'Practice run, no rewards.' : '',
     r.cut ? 'The page closed during this run. What the cleared rooms gave is yours.' : '',
     refund && !cross ? 'Your energy is back. One early fall a day is free.' : '',
-    tutorial && r.floorCleared ? `It retreats to room ${floorRooms(false)} of the Breach Deck. Beat it there and floor 2 opens.` : '',
     farGot?.star ? (farGot.shards === 2 ? 'Ten marks under one star: a Gear chest and 2 key shards.' : farGot.shards ? 'Ten marks under one star: a Gear chest and a key shard. Your keys are full now, so the rest became dust.' : 'Ten marks under one star: a Gear chest. Your keys are full, so the shards became dust.') : '', farGot?.all ? 'Sixty marks. The Rift is out of both sides of thirty worlds. A Hero chest is yours.' : '',
     lent ? `${shortName(h.name)} comes again tomorrow.` : '',
     !practice && delve && !side && r.floorCleared && depth === HEART_WORLD ? 'The Heartmother falls. There is one more chapter to read, and stars beyond this one.' : '',

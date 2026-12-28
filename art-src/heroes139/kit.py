@@ -169,19 +169,20 @@ def cut_away(gone):
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[v for v in bm.verts if gone(v.co)], context='VERTS'); bm.to_mesh(me); bm.free()
 
 
-def gauntlets(pic, pad=.012):
-    """Thick leather from the wrist over the elbow, in one piece round the forearm; pic: 240 x 640, the elbow first."""
+def gauntlets(pic, pad=.012, ends=None):
+    """Thick leather from the wrist over the elbow, in one piece round the forearm; pic: 240 x 640, the elbow first; ends: {side: (elbow, wrist)} for a body that stands otherwise than Gorhak."""
     at[N + 16:N + 256, 1900:2540] = pic
     for side, sg in (('Left', 1), ('Right', -1)):
-        a, b = np.array([-.027, sg * .216, .688]), np.array([.004, sg * .258, .560]); ax = b - a; L = np.linalg.norm(ax); ax /= L; e1 = np.cross(ax, [0, sg, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(ax, e1); own = (W_[:, GI[side + 'ForeArm']] + W_[:, GI[side + 'Hand']] + W_[:, GI[side + 'Arm']] > .6) & (sg * Q0[:, 1] > .13)
+        if ends and side not in ends: continue
+        a, b = [np.array(v, float) for v in ends[side]] if ends else (np.array([-.027, sg * .216, .688]), np.array([.004, sg * .258, .560])); ax = b - a; L = np.linalg.norm(ax); ax /= L; e1 = np.cross(ax, [0, sg, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(ax, e1); own = (W_[:, GI[side + 'ForeArm']] + W_[:, GI[side + 'Hand']] + (0 if ends else W_[:, GI[side + 'Arm']]) > .6) & (sg * Q0[:, 1] > (.05 if ends else .13))
         d = Q0[own] - a; s, u, v = d @ ax / L, d @ e1, d @ e2; r, th = np.hypot(u, v), np.arctan2(v, u); ns, nt = 19, 37; S_, T_ = np.meshgrid(np.linspace(0, 1, ns), np.linspace(-np.pi, np.pi, nt), indexing='ij'); R = np.zeros((ns, nt))
         for i in range(ns):
             for j in range(nt - 1): m = (np.abs(s - S_[i, j]) < .07) & (np.cos(th - T_[i, j]) > .93) & (r < .075); R[i, j] = np.percentile(r[m], 92) if m.sum() > 3 else np.nan
-        R[np.isnan(R)] = np.nanmedian(R); R[:, -1] = R[:, 0]; R = nd.gaussian_filter(R[:, :-1], (2, 3), mode=('nearest', 'wrap')); R = np.concatenate([R, R[:, :1]], 1); R = np.minimum(R, .066)
-        R += pad * (1.15 - .6 * S_) + .0022 * np.sin(S_ * 24 + np.sin(T_ + sg) * 1.1); R[0] *= .80; R[1] = R[2] * .99; R[-1] *= .82
+        R[np.isnan(R)] = np.nanmedian(R); R[:, -1] = R[:, 0]; R = nd.gaussian_filter(R[:, :-1], (2, 3), mode=('nearest', 'wrap')); R = np.concatenate([R, R[:, :1]], 1); R = np.minimum(R, .029 - .004 * S_ if ends else .066)
+        R += pad * (1.15 - .6 * S_) + (.0009 if ends else .0022) * np.sin(S_ * 24 + np.sin(T_ + sg) * 1.1); R[0] *= .80; R[1] = R[2] * .99; R[-1] *= .82
         P = a + ax * (S_ * L)[..., None] + (R * np.cos(T_))[..., None] * e1 + (R * np.sin(T_))[..., None] * e2; F = sheet(ns, nt); P0 = P.reshape(-1, 3); f = F[len(F) // 2 + 3]; c = a + ax * L * .5
         if np.cross(P0[f[1]] - P0[f[0]], P0[f[2]] - P0[f[0]]) @ (P0[f[0]] - c - ax * ((P0[f[0]] - c) @ ax)) < 0: F = [x[::-1] for x in F]
-        add('gauntlet' + side, P0, F, np.stack([1902 + 636 * np.abs(((T_ + np.pi) / (2 * np.pi) * 2) % 2 - 1), N + 18 + 236 * S_], -1).reshape(-1, 2), weights(P0, own))
+        add('gauntlet' + side, P0, F, np.stack([1902 + 636 * np.abs(((T_ + np.pi) / (2 * np.pi) * 2) % 2 - 1), N + 18 + 236 * S_], -1).reshape(-1, 2), weights(P0, own) * (np.array([n.startswith(side) and ('ForeArm' in n or 'Hand' in n) for n in sorted(GI, key=GI.get)]) if ends else 1))
 
 
 def domes(pic, x=.104, y=.098, z=.112, c=(-.012, .150, .782)):
@@ -544,6 +545,36 @@ def vira():  # Brunna's body, a dark bob, white violet eyes, runed collar, the i
     a, b = fx(.080, .755), fx(.108, .690); cord([(a - .006, .080, .755), (a + .014, .083, .750), (max(a, b) + .022, .094, .718), (b + .016, .106, .694), (b - .006, .108, .690)], .0055, G)
     finish((.96, .90), .90)
 
+
+
+def other_arm(src='Right', dst='Left'):
+    """The forearm and the hand of one side for the other side too, turned over like in a mirror, about the elbow and the bend of the arm. Call it last: whatever stands on the first forearm goes along."""
+    P = lambda n: np.array((arm.matrix_world @ arm.data.bones[pre + n].head_local)[:]); M_ = []
+    for sd, mir in ((src, 1), (dst, -1)):
+        e = P(sd + 'ForeArm'); u, f = e - P(sd + 'Arm'), P(sd + 'Hand') - e; L = np.linalg.norm(f); a = f / L; b = np.cross(u, f); b *= mir / np.linalg.norm(b); M_.append((e, L, np.stack([a, b, mir * np.cross(a, b)])))
+    (e0, L0, R0), (e1, L1, R1) = M_; hold = np.array([-.32, .70, .64]); print('handle in the other fist (game axes)', np.round(((hold @ R0.T) @ R1)[[1, 2, 0]], 2)); bones = {n for n in GI if n.startswith(src) and ('ForeArm' in n or 'Hand' in n)}
+    for o in [body] + [n for n in new if n.name.startswith('gauntlet' + src)]:
+        m = o.data; w = np.zeros((len(m.vertices), 3), np.float32); names = {g.index: g.name[len(pre):] for g in o.vertex_groups}
+        for v in m.vertices:
+            for g in v.groups: n = names[g.group]; w[v.index, 0 if n == src + 'ForeArm' else 1 if n in bones else 2] += g.weight
+        inside = w[:, :2].sum(1) > .5; co = np.array([v.co[:] for v in m.vertices]); inside &= ((co - e0) @ R0[0] > .02 * L0) | (o is not body); F = [p for p in m.polygons if all(inside[i] for i in p.vertices)]; ids = sorted({i for p in F for i in p.vertices}); at_ = {j: i for i, j in enumerate(ids)}; q = np.array([m.vertices[i].co[:] for i in ids]); q = ((q - e0) @ R0.T / L0 * L1) @ R1 + e1
+        n = bpy.data.meshes.new('arm' + dst); n.from_pydata(q.tolist(), [], [[at_[i] for i in p.vertices][::-1] for p in F]); n.materials.append(me.materials[0]); k = bpy.data.objects.new(n.name, n); bpy.context.collection.objects.link(k); L_ = n.uv_layers.new(name=me.uv_layers[0].name); s_ = N / M if o is body else 1.
+        for p, p0 in zip(n.polygons, F):
+            p.use_smooth = True
+            for li, l0 in zip(p.loop_indices, list(p0.loop_indices)[::-1]): x, y = m.uv_layers[0].data[l0].uv; L_.data[li].uv = (x * s_, 1 - (1 - y) * s_)
+        for name, c in ((dst + 'ForeArm', 0), (dst + 'Hand', 1)):
+            g = k.vertex_groups.new(name=pre + name)
+            for i, j in enumerate(ids):
+                if w[j, c] > .01: g.add([i], float(w[j, c] / w[j, :2].sum()), 'REPLACE')
+        new.append(k)
+
+
+def orysia():  # Danael's slim body: a new head made of the better half of the old face, a braid, goggles; two leather gloves, a tabard
+    exec(open(__file__.rsplit('/', 1)[0] + '/orysia.py').read(), globals())
+
+
+def lesya():  # Brunna's plate, Zinael's hooded head, a cape
+    exec(open(__file__.rsplit('/', 1)[0] + '/lesya.py').read(), globals())
 
 
 globals()[who]()
