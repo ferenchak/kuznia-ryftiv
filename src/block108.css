@@ -42,3 +42,4 @@
 .r57-haul .htile :is(small, em) { line-height: 1.25; }
 @media (max-width: 599px) { .r57-haul .haul-grid:has(> :nth-child(10)) .htile { flex-basis: calc((100% - 24px) / 4); padding-inline: 2px; } .r57-haul:has(.haul-grid > :nth-child(10)) > .btn.big { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 12px #1c2333; } }
 @media (max-width: 379px) { .r57-haul .haul-grid:has(> :nth-child(10)) .htile :is(small, em) { letter-spacing: -.02em; } .r57-haul .haul-grid:has(> :nth-child(10)) .htile > :first-child { width: 34px; height: 34px; } }
+.htile small, .wl li > span { hyphens: auto; overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
