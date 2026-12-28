@@ -377,7 +377,7 @@ function arrowOf(M: Mats, light?: number) {
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] ; /** v128: the colour of a bow string */ cord?: string; /** v130: how many strings side by side (Gorhak's bow has three) */ cords?: number }
-const GLB_V = 15;
+const GLB_V = 16;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -689,7 +689,7 @@ const HANDLE: Record<string, Handle> = {
   'sava-axe': { ...POLE, r: 0.04 }, 'kit-blaster': { a: [0, 1, 0.4], r: 0.045, y: 0.03 }, 'lada-syringe': { ...POLE, r: 0.034 }, 'zina-staff': { ...POLE, r: 0.064, z: 0.04, foot: -2.3 }, 'ostap-hammer': { ...POLE, r: 0.058 },
   'zoryana-hammer': { ...POLE, r: 0.051 }, 'fedir-staff': { ...POLE, r: 0.066, z: -0.42, foot: -2.27 }, 'iryna-mace': { ...POLE, r: 0.05 }, 'mykyta-pick': { ...POLE, r: 0.051 }, 'oles-pistol': { a: [0, 1, 0.35], r: 0.05, y: 0 },
   'ruzha-staff': { ...POLE, r: 0.055, z: -0.34, foot: -2.72 }, 'yevka-hammer': { ...POLE, r: 0.049 }, 'taras-hammer': { ...POLE, r: 0.057 }, 'ivo-axe': { ...POLE, r: 0.049 }, 'danka-harpoon': { a: [0, 1, 0.1], r: 0.055, y: 0 },
-  'bohdan-shield': BAR, 'halyna-shield': BAR, 'stepan-shield': BAR, 'vovk-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bila-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bohdan-mace': { ...POLE, r: 0.044 }, 'halyna-mace': { ...POLE, r: 0.04 }, 'stepan-mace': { ...POLE, r: 0.042 },
+  'bohdan-shield': { ...BAR, z: -0.03 }, 'halyna-shield': BAR, 'stepan-shield': BAR, 'vovk-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bila-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bohdan-mace': { ...POLE, r: 0.044 }, 'halyna-mace': { ...POLE, r: 0.04 }, 'stepan-mace': { ...POLE, r: 0.042 },
   'marta-syringe': { ...POLE, r: 0.03, r2: 0.03 }, 'olena-rod': { ...POLE, r: 0.052, z: -0.1 }, 'pylyp-hook': { ...POLE, r: 0.065, r2: 0.085 }, 'vixen-harpoon': { a: [0, 1, 0.25], r: 0.07, r2: 0.1, y: -0.12, z: -0.1 }, 'wren-crossbow': { a: [0, 0.25, 1], r: 0.09, r2: 0.09, y: 0.08 },
 };
 /** v128: a tall shield (GEAR) stands off to the left between fights, so the hero is seen beside it; the mace is up at the right shoulder. */
@@ -869,7 +869,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       let want = aimYaw === undefined ? 0 : aimYaw - rootYaw; want = Math.atan2(Math.sin(want), Math.cos(want));
       want = Math.max(-1.3, Math.min(1.3, want)) * wA;
       twist += (want - twist) * Math.min(1, dt * 18);
-      wR += ((moving || opts.run ? 1 : 0) - wR) * Math.min(1, dt / 0.1); const two = !!opts.own && kind === 'hammer' && !opts.own.one, one = opts.own?.one && (kind === 'hammer' || kind === 'staff' || kind === 'injector' || kind === 'rifle' || kind === 'pistols') ? kind : null, gun = one === 'rifle' || one === 'pistols' ? one : null, guns = opts.own?.prop ? PROP_GUN : ONE_GUN, carry = opts.gear?.shield ? SHIELDED : two ? mix(TWO.carry, TWO.run, wR) : one === 'hammer' ? mix(ONE.carry, ONE.run, wR) : one === 'injector' ? mix(ONE_NEEDLE, CARRY.injector, wR) : gun ? mix(guns.carry, guns.run, wR) : one ? mix(CARRY.staff, ONE_STAFF.run, wR) : RUNNING[kind] && !opts.own?.carry && !opts.gear?.two ? mix(CARRY[kind], RUNNING[kind], wR) : CARRY[opts.own?.carry ?? (opts.gear?.two ? 'hammer' : kind)];
+      wR += ((moving || opts.run ? 1 : 0) - wR) * Math.min(1, dt / 0.1); const two = !!opts.own && kind === 'hammer' && !opts.own.one, one = opts.own?.one && !opts.gear?.shield && (kind === 'hammer' || kind === 'staff' || kind === 'injector' || kind === 'rifle' || kind === 'pistols') ? kind : null, gun = one === 'rifle' || one === 'pistols' ? one : null, guns = opts.own?.prop ? PROP_GUN : ONE_GUN, carry = opts.gear?.shield ? SHIELDED : two ? mix(TWO.carry, TWO.run, wR) : one === 'hammer' ? mix(ONE.carry, ONE.run, wR) : one === 'injector' ? mix(ONE_NEEDLE, CARRY.injector, wR) : gun ? mix(guns.carry, guns.run, wR) : one ? mix(CARRY.staff, ONE_STAFF.run, wR) : RUNNING[kind] && !opts.own?.carry && !opts.gear?.two ? mix(CARRY[kind], RUNNING[kind], wR) : CARRY[opts.own?.carry ?? (opts.gear?.two ? 'hammer' : kind)];
       let pose = mix(carry, two ? t < 2 ? twoBlow(t) : TWO.aim : one === 'hammer' ? t < 2 ? oneBlow(t) : ONE.aim : one === 'staff' ? t < 2 ? oneThrust(t) : ONE_STAFF.aim : gun ? t < 2 ? oneShot(t, gun, guns.aim) : guns.aim : opts.gear?.shield ? { ...(t < 0.06 ? mix(SHIELD_AIM, attackPose(kind, 0.06), t / 0.06) : mix(attackPose(kind, t), SHIELD_AIM, ease((t - 0.39) / 0.2))), o: SHIELD_AIM.o, op: SHIELD_AIM.op } : t < 2 ? attackPose(kind, t) : AIM[kind], wA);
       if (wC > 0) pose = mix(pose, opts.own && kind !== 'bow' ? { ...CHEER[kind], ...OWN_CHEER } : CHEER[kind], wC);
       // Recoil lives in the attack pose; with reduced motion the guns hold the plain aim instead.
@@ -878,6 +878,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (opts.own?.two && wA) pose = { ...pose, ...mix(pose, { ...pose, m: [pose.m[0] - 0.5, 0.26, pose.m[2] - 0.32], d: [1, -0.4, pose.d[2]], wo: 1, sup: 1, op: [-0.1, -1, -0.7] }, wA) };
       if (!opts.own?.one && opts.own?.out) pose = { ...pose, m: [pose.m[0], pose.m[1] + opts.own.out, pose.m[2]] };
       else if (opts.own?.out) { const o = opts.own.out; pose = { ...pose, m: [pose.m[0] + o * 0.5, pose.m[1] + o, pose.m[2]], d: [pose.d[0], pose.d[1] + (kind === 'staff' ? 0 : o * 0.6), pose.d[2]] }; }
+      if (opts.own && opts.gear?.shield && wA) pose = { ...pose, m: [pose.m[0], pose.m[1] + (Math.max(pose.m[1], 0.8) - pose.m[1]) * wA, pose.m[2]], d: [pose.d[0], pose.d[1] + (Math.max(pose.d[1], 0.1) - pose.d[1]) * wA, pose.d[2]] }; // v139: a tall shield covers the other half of the body: the blow stays on its own side and never goes through the plate
       if (opts.own?.edge) pose = { ...pose, up: null, m: [pose.m[0] - opts.own.edge * 0.45 * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.m[1], pose.m[2]], d: [pose.d[0] + opts.own.edge * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.d[1], pose.d[2]] };
       if (opts.own?.bend !== undefined && pose.bn) pose = { ...pose, bn: pose.bn * opts.own.bend };
       if (opts.own?.high) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] + opts.own.high * (1 - wA)] };

@@ -530,6 +530,14 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
+## v139: Belthar in full plate, without a model service
+
+- The cards share one school of armour and one pose, so a hero in plate needs no body of their own from Tripo. `art-src/heroes139/bohdan.py` takes Gorhak's rigged body, takes the head off, and bakes where every point of its picture lies on the body; the card, scaled to the same height, then paints the breastplate, belt, tabard and shoulder runes straight on to it.
+- New shapes come from the card's own outlines: the helm is a round grid with the card on its front half (mirrored) and plain steel behind, sunk at the slit and raised at the gold; the finials are turned on a lathe; a smooth gorget covers the cleft of the old collar and carries the runes. All are joined to the body with one bone each, or the weights of the plate under them.
+- The atlas is a quarter larger than the body's picture, so the texture leaves `hero.mjs` at 1920.
+- Shield and flail: `art-src/heroes127/gear.py x bohdan`. The bell is a real one. A hero with a body of their own and a `GEAR` shield strikes on the free side only (`weapons3d.ts`), or the chain goes through the plate.
+- Next by the same way: MR-10, Skarn, Gromdin, Halanor.
+
 ## v137: Strixa and Gorhak with bodies of their own
 
 - The owner saw both on a shared class body and called it horrible; a hero on such a body cannot come near the card. The rule since then: the whole figure beside the card first, then the grip, judged by a reviewer who did not make it, 9 of 10 to pass (`art-src/heroes118/rules.md`).

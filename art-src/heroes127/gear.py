@@ -3,7 +3,7 @@ painted with their own cards: python3 art-src/heroes127/gear.py <Gromdin's paint
 Writes public/models/weapons/<hid>-shield.glb, <hid>-mace.glb and their points in weapons.json. No model service, no credits.
 Frame of the game: a weapon's grip at zero, +Z along it; a shield's face to +Z, +Y up, the fist round a bar at zero; one unit = one arm length."""
 import json, os, re, struct, sys, io, numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 P = os.path.dirname(os.path.abspath(__file__)) + '/../../'; H = P + 'public/img/v47/h/'; W = P + 'public/models/weapons/'
 
 
@@ -54,7 +54,7 @@ class Model:
                 if not keep[i, j]: continue
                 for (di, dj), (p, q) in (((-1, 0), ((i, j + 1), (i, j))), ((1, 0), ((i + 1, j), (i + 1, j + 1))), ((0, -1), ((i, j), (i + 1, j))), ((0, 1), ((i + 1, j + 1), (i, j + 1)))):
                     if K[i + 1 + di, j + 1 + dj]: continue
-                    n = len(pos); pos += [P3[p], P3[q], B[p], B[q]]; f = (i + j) % 9 / 9; uv += [s.patch(edge, f, 0), s.patch(edge, f + .11, 0), s.patch(edge, f, 1), s.patch(edge, f + .11, 1)]; tri += [[n, n + 2, n + 1], [n + 1, n + 2, n + 3]]
+                    n = len(pos); pos += [P3[p], P3[q], B[p], B[q]]; f = .45; uv += [s.patch(edge, f, 0), s.patch(edge, f, 0), s.patch(edge, f, 1), s.patch(edge, f, 1)]; tri += [[n, n + 2, n + 1], [n + 1, n + 2, n + 3]]
         s.add(pos, uv, tri)
     def lean(s, deg, near=0.1):
         """Turns what is there round the bar: the plate is nearer the fist and stands off the forearm, where the cuff of the glove flares."""
@@ -94,26 +94,36 @@ def three(L, M, R, u): return np.where(u < .5, L + (M - L) * u * 2, M + (R - M) 
 
 def bohdan():
     im = Image.open(H + 'bohdan.webp').convert('RGBA'); S = lambda p: [(t, 482 + x / 1.4, 180 + y / 1.4) for t, x, y in p]
-    m = Model(dict(face=(im, (482, 220, 850, 1050), (0, 0, 454, 1024))))
+    # v139: the bell is a real one, so the plate behind it is bare: its outline on the card is filled with the dark panel of the arch
+    bell = Image.new('L', im.size, 0); d = ImageDraw.Draw(bell); d.polygon([(698, 438), (746, 438), (750, 490), (784, 512), (788, 560), (802, 610), (832, 660), (828, 690), (774, 692), (770, 710), (730, 710), (728, 694), (650, 688), (650, 664), (672, 610), (676, 520), (694, 500), (694, 470)], fill=255)
+    grain = Image.effect_noise(im.size, 14).filter(ImageFilter.GaussianBlur(1)).convert('L'); g = np.asarray(grain).astype(float)[..., None] - 128; bare = im.copy(); bare.paste(Image.fromarray(np.clip(np.array([44, 39, 41]) + g * .5, 0, 255).astype(np.uint8)), (0, 0), bell.filter(ImageFilter.GaussianBlur(2)))
+    m = Model(dict(face=(bare, (482, 220, 850, 1050), (0, 0, 454, 1024)), bell=(im, (650, 430, 830, 710), (454, 0, 360, 560))))
     nr, nc = 41, 41; v, u = np.meshgrid(np.linspace(0, 1, nr), np.linspace(0, 1, nc), indexing='ij')
     L = line(S([(0, 40, 160), (.1, 14, 268), (.35, 38, 560), (.6, 78, 830), (.8, 178, 1012), (1, 316, 1200)]), v); M = line(S([(0, 335, 94), (.1, 338, 205), (.35, 338, 540), (.6, 330, 850), (.8, 323, 1040), (1, 318, 1203)]), v); R = line(S([(0, 506, 74), (.1, 505, 165), (.35, 503, 520), (.6, 492, 790), (.8, 436, 990), (1, 320, 1200)]), v)
-    px = three(L[..., 0], M[..., 0], R[..., 0], u); py = three(L[..., 1], M[..., 1], R[..., 1], u); hw = line([(0, .37), (.1, .38), (.35, .37), (.6, .32), (.8, .2), (.94, .07), (1, .012)], v)[..., 0]
-    X = (2 * u - 1) * hw; Y = .56 - 1.35 * v; bell = np.clip(1 - ((px - 740) / 82) ** 2 - ((py - 578) / 105) ** 2, 0, 1) ** .5
-    Z = .33 - .26 * X ** 2 / .37 ** 2 * .5 + .1 * bell; uc = (u[:-1, :-1] + u[1:, 1:]) / 2; keep = np.ones((nr - 1, nc - 1), bool)
+    px = three(L[..., 0], M[..., 0], R[..., 0], u); py = three(L[..., 1], M[..., 1], R[..., 1], u); hw = line([(0, .37), (.1, .38), (.35, .37), (.6, .32), (.8, .2), (.94, .07), (1, .012)], v)[..., 0] * 1.42
+    X = (2 * u - 1) * hw; Y = .60 - 1.95 * v
+    Z = .33 - .16 * X ** 2 / .52 ** 2; uc = (u[:-1, :-1] + u[1:, 1:]) / 2; keep = np.ones((nr - 1, nc - 1), bool)
     for a, b in ((.125, .25), (.375, .45), (.65, .725)): keep[:2] &= ~((uc[:2] > a) & (uc[:2] < b))
-    m.slab(X + .25, Y, Z, m.uv('face', px, py), keep, .06, ('face', 520, 560, 600, 800), ('face', 500, 232, 512, 262)); m.lean(18); m.grip(.17, ('face', 520, 660, 560, 720), ('face', 495, 380, 503, 420)); m.save('bohdan-shield', 60, meta={'tip': [0, 0, .4]})
+    m.slab(X + .27, Y, Z, m.uv('face', px, py), keep, .06, ('face', 660, 725, 676, 765), ('face', 530, 250, 534, 262));
+    brass, at = ('bell', 738, 668, 666, 512), (.35, -.18, .36)
+    K = 1.42; m.lathe([[r * K, z * K] for r, z in ([0, -.096], [.10, -.096], [.152, -.095], [.155, -.08], [.135, -.045], [.113, .01], [.102, .07], [.095, .11], [.075, .145], [.03, .16], [0, .162])], brass, 24, at=at, axis=1, twist=-np.pi / 2); m.lathe([[r * K, z * K] for r, z in ([0, -.135], [.02, -.13], [.028, -.112], [.02, -.09], [0, -.07])], ('bell', 738, 700, 720, 690), 10, at=at, axis=1)
+    for i in range(2):  # two rings of the hanger
+        a, b = np.meshgrid(np.linspace(0, 2 * np.pi, 15), np.linspace(0, 2 * np.pi, 8), indexing='ij'); r = .015; e = .048 + r * np.cos(b); g = np.stack([np.cos(a) * e, np.sin(a) * e, r * np.sin(b)], -1); g = g if i else g[..., [2, 1, 0]]
+        m.grid(g + [at[0], at[1] + .262 + .072 * i, at[2] - .02 * i], m.patch(('bell', 716, 500, 740, 512), a / 6.3, b / 6.3), out=None, flip=bool(i))
+    m.lean(18); m.grip(.17, ('face', 520, 660, 560, 720), ('face', 495, 380, 503, 420)); m.save('bohdan-shield', 60, meta={'tip': [0, 0, .4]})
     # the flail: the ball hangs on a chain from its own node and swings (weapons3d.ts)
-    m = Model(dict(ball=(im, (0, 850, 145, 990), (0, 0, 512, 512)), grip=(im, (60, 505, 240, 625), (0, 512, 512, 340)), chain=(im, (50, 610, 95, 850), (560, 0, 200, 1024))))
-    steel, dark = ('ball', 40, 880, 62, 900), ('grip', 158, 548, 172, 556); m.off = {'chain': (0, 0, .54)}
+    A, B = np.array([84, 606.]), np.array([231, 529.]); e = (A - B) / np.linalg.norm(A - B); q = np.array([-e[1], e[0]]); yy, xx = np.mgrid[0:340, 0:40]; t = yy / 340; t = np.where((t > .30) & (t < .66), .16 + (t - .30) % .14, t)  # the handle laid straight, pommel first; where the hand is, more of its leather
+    P = B + (A - B) * t[..., None] + q * (-(xx / 40)[..., None] * 15); strip = Image.fromarray(np.asarray(im)[np.clip(P[..., 1], 0, im.height - 1).astype(int), np.clip(P[..., 0], 0, im.width - 1).astype(int)][..., :3])
+    m = Model(dict(ball=(im, (0, 850, 145, 990), (0, 0, 512, 512)), grip=(strip, (0, 0, 40, 340), (0, 512, 160, 512)), chain=(im, (50, 610, 95, 850), (560, 0, 200, 1024))))
+    steel, dark, spike = ('chain', 59, 640, 66, 690), ('grip', 1, 2, 36, 338), ('ball', 70, 966, 80, 980); m.off = {'chain': (0, 0, .54)}
     m.lathe([[0, -.3], [.06, -.3], [.075, -.25], [.05, -.2], [.044, -.19], [.044, .38], [.055, .39], [.065, .44], [.05, .5], [0, .52]], dark, 14)
-    for z in (-.17, .36): m.lathe([[.05, z - .02], [.062, z - .01], [.062, z + .01], [.05, z + .02]], steel, 14)
     def link(z, turn):
         n, k = 14, 7; a, b = np.meshgrid(np.linspace(0, 2 * np.pi, n + 1), np.linspace(0, 2 * np.pi, k + 1), indexing='ij'); r = .013; x = np.cos(a) * (.03 + r * np.cos(b)); q = np.sin(a) * (.05 + r * np.cos(b)); w = r * np.sin(b); g = np.stack([x, w, q + z], -1) if turn else np.stack([w, x, q + z], -1); m.grid(g, m.patch(steel, a / 6.3, b / 6.3), 'chain', flip=not turn)
-    for i in range(5): link(.56 + i * .078, i % 2)
-    c = .56 + 5 * .078 + .12; n, k = 24, 14; a, b = np.meshgrid(np.linspace(0, 2 * np.pi, n + 1), np.linspace(0, np.pi, k + 1), indexing='ij'); r = .15; d = np.stack([np.sin(b) * np.cos(a), np.sin(b) * np.sin(a), -np.cos(b)], -1)
+    for i in range(8): link(.56 + i * .078, i % 2)
+    c = .56 + 8 * .078 + .12; n, k = 24, 14; a, b = np.meshgrid(np.linspace(0, 2 * np.pi, n + 1), np.linspace(0, np.pi, k + 1), indexing='ij'); r = .15; d = np.stack([np.sin(b) * np.cos(a), np.sin(b) * np.sin(a), -np.cos(b)], -1)
     m.grid(d * r + [0, 0, c], m.uv('ball', 75 + 47 * np.where(np.abs(d[..., 0]) > .02, d[..., 0], 0), 910 + 45 * d[..., 2]), 'chain')
     for e in [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1)] + [(x * .7, y * .7, z * .55) for x in (1, -1) for y in (1, -1) for z in (1, -1)]:
-        e = np.array(e) / np.linalg.norm(e); s = np.cross(e, [.3, .5, .81]); s /= np.linalg.norm(s); t = np.cross(e, s); q = np.linspace(0, 2 * np.pi, 7); base = np.array([e * r * .95 + (s * np.cos(x) + t * np.sin(x)) * .032 for x in q]) + [0, 0, c]; tip = np.repeat((e * (r + .085) + [0, 0, c])[None], 7, 0); m.grid(np.stack([base, tip]), m.patch(steel, np.stack([q, q]) / 6.3, np.stack([q * 0, q * 0 + 1])), 'chain', flip=True)
+        e = np.array(e) / np.linalg.norm(e); s = np.cross(e, [.3, .5, .81]); s /= np.linalg.norm(s); t = np.cross(e, s); q = np.linspace(0, 2 * np.pi, 7); base = np.array([e * r * .95 + (s * np.cos(x) + t * np.sin(x)) * .032 for x in q]) + [0, 0, c]; tip = np.repeat((e * (r + .085) + [0, 0, c])[None], 7, 0); m.grid(np.stack([base, tip]), m.patch(spike, np.stack([q, q]) / 6.3, np.stack([q * 0, q * 0 + 1])), 'chain', flip=True)
     m.save('bohdan-mace', 60, meta={'tip': [0, 0, c]})
 
 
