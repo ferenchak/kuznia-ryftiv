@@ -42,7 +42,7 @@ export function rise(from: Element | DOMRect, text: string, tone: 'gain' | 'luck
   const r = from instanceof Element ? from.getBoundingClientRect() : from; if (!r.width) return;
   document.querySelectorAll('.rise69').forEach(o => { if (tone === 'why' || o.classList.contains('why')) o.remove(); });
   const s = document.createElement('span'); s.className = `rise69 ${tone}`; s.setAttribute('role', 'status'); s.textContent = text; if (color) s.style.setProperty('--c', color);
-  document.body.appendChild(s); const w = s.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.x + r.width / 2 - w / 2)), y = Math.max(8, r.y - 34);
+  document.body.appendChild(s); const w = s.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.x + r.width / 2 - w / 2)), y = Math.max(8, r.y - Math.max(34, s.offsetHeight + (tone === 'why' ? 8 : 0)));
   s.style.left = `${x}px`; s.style.top = `${y}px`; const life = tone === 'gain' ? 950 : 1700;
   if (calm()) { setTimeout(() => s.remove(), life + 400); return; }
   s.animate(tone === 'why' ? [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }]
@@ -62,8 +62,9 @@ export function climb(c: Cue = 'equip') { const t = performance.now(); row = t -
 let asked = '', askedAt = 0;
 /** A step that takes Minisol is never bought by a quick hand: the first press only names the price, a second one, after a breath, pays. */
 export function minisolYes(b: Element, key: string, n: number): boolean {
-  const t = performance.now(), since = t - askedAt; if (asked === key && since > 500 && since < 6000) { asked = ''; return true; }
-  asked = key; askedAt = t; /* a press too soon starts the breath again, so drumming on the button never pays */ sfx('tap', { rate: 0.8 }); rise(b, `Press again to pay ${n} Minisol`, 'why'); return false;
+  const t = performance.now(), since = t - askedAt; if (asked === key && since > 500 && since < 6000) { asked = ''; b.classList.remove('asks'); return true; }
+  asked = key; askedAt = t; /* a press too soon starts the breath again, so drumming on the button never pays */ sfx('tap', { rate: 0.8 }); rise(b, `Press again to pay ${n} Minisol`, 'why');
+  b.classList.add('asks'); /* v140: the words fly away, so the button itself stays lit for as long as the second press counts */ setTimeout(() => { if (performance.now() - askedAt > 5900 || asked !== key) b.classList.remove('asks'); }, 6000); return false;
 }
 /**
  * Hold to repeat: the first tap is the button's own click, a finger that stays buys on, faster and faster, until `buy` says no. A number instead of yes is a pause: a moment worth seeing.

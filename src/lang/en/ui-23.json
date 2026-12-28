@@ -295,5 +295,7 @@
  "The man by the fire is well again, with ink on both hands and a Guild crate beside him. He has been hoping to meet you.": "road",
  "{0}. Costs {1} gold": "road",
  "Portrait and crest": "guild",
- "Deep": "runsetup"
+ "Deep": "runsetup",
+ "Best for a tank": "squad59",
+ "Best for damage and support": "squad59"
 }

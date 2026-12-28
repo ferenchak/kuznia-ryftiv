@@ -8,6 +8,7 @@
 //       O     O       (places 1 2)
 //   Bor Anvilson       64   [Gear][Card]
 //   Hammer Guard, 3 of 10   [ Raise to 4 ]
+import { roll } from './answer69';
 import { G, type CHero } from './ctx';
 import { CLASSES, ELEMENTS, RARITY, shortName, TIER, TIER_COLOR } from './data';
 import { castHTML } from './cast';
@@ -68,15 +69,21 @@ function panel(h: CHero, n: number, at: number): string {
       <button class="btn ${levelLack(h) ? 'primary' : ''} big" data-sq="guard" ${c.why && c.why !== 'hall' ? 'aria-disabled="true"' : ''}>${c.why === 'hall' ? 'Go to the Hall of Oaths' : lv ? `Raise to level ${c.next}` : 'Build'}<small class="sq-cost"><span><i class="coin"></i>${num(c.cost.gold)}</span><span><i class="dust"></i>${num(c.cost.dust)}</span>${ore ? `<span><i class="sq-ore" style="--c:${el.color}"></i>${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${el.name.toLowerCase()}</span>` : ''}</small></button>${lack ? `<div class="sq-lack"><span>${lack}</span>${c.why === 'hall' ? '' : toRift}</div>` : ''}`}</div>
     ${callMark(h) ? '' : roadBox(h)}`;
 }
+/** v140: the new one steps onto the floor and the squad's power counts up to what it is now. */
+function stepIn(was: number) {
+  roll(document.querySelector('.sq-sum b'), was, squadPower());
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelector(`.sq-p[data-m="${CSS.escape(sel)}"] .sq-cut`)?.animate([{ opacity: 0, translate: '-50% -26px' }, { opacity: 1, translate: '-50% 0' }], { duration: 320, easing: 'cubic-bezier(.3, 0, .5, 1)' });
+}
 /** Who stands in this place: the four others change places with the one here, anyone from the bench takes it over. */
 function choose(at: number) {
   const { close } = sheet('sq59p', () => { const l = five(), here = l[at], inFive = new Set(l.map(h => h.id)), pw = new Map(G.S.heroes.map(h => [h.id, G.heroPower(h)]));
     const fits = (h: CHero) => +inRow(h.cls, at);
     const rest = G.S.heroes.filter(h => h !== here && !h.hire && !G.listed(h.id) && (here || !inFive.has(h.id))).sort((a, b) => +inFive.has(b.id) - +inFive.has(a.id) || fits(b) - fits(a) || pw.get(b.id)! - pw.get(a.id)!);
-    const row = (h: CHero) => { const m = inFive.has(h.id); return `<li style="--tc:${TIER_COLOR[h.rarity]}"><span class="ar-face">${faceImg(h)}</span><div><b>${esc(shortName(h.name))}</b><small class="role60">${roleMark(h.cls)}${roleOf(h.cls).name}</small></div><strong class="sq-pwr" aria-label="Power ${num(pw.get(h.id)!)}">${num(pw.get(h.id)!)}</strong><button class="btn sm ${m ? 'sq-swap' : ''}" data-put="${esc(h.id)}" aria-label="${m && here ? `Change places with ${esc(shortName(h.name))}` : `Put ${esc(shortName(h.name))} here`}">${m ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' : 'Put here'}</button></li>`; };
-    return `${closeBtn()}<div class="sh16-body ar-pick"><h2>${at < 2 ? 'A place in front' : 'A place behind'}</h2><p class="sh16-line">${here ? `${esc(shortName(here.name))} stands here now.` : 'Nobody stands here yet.'} ${at < 2 ? 'Blows land here first. A tank takes less of them here.' : 'Blows come here only when the front has fallen. Damage dealers and supports do more from here.'}</p>
+    const row = (h: CHero, i: number) => { const m = inFive.has(h.id); return `<li style="--tc:${TIER_COLOR[h.rarity]}"><span class="ar-face">${faceImg(h)}</span><div><b>${esc(shortName(h.name))}</b><small class="role60">${roleMark(h.cls)}${roleOf(h.cls).name}</small></div><strong class="sq-pwr" aria-label="Power ${num(pw.get(h.id)!)}">${num(pw.get(h.id)!)}</strong><button class="btn sm ${m ? 'sq-swap' : !i && !here ? 'primary' : ''}" data-put="${esc(h.id)}" aria-label="${m && here ? `Change places with ${esc(shortName(h.name))}` : `Put ${esc(shortName(h.name))} here`}">${m ? '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' : 'Put here'}</button></li>`; };
+    return `${closeBtn()}<div class="sh16-body ar-pick"><h2>${at < 2 ? 'A place in front' : 'A place behind'}</h2><p class="sh16-line">${at < 2 ? 'Best for a tank' : 'Best for damage and support'}</p>
       <ul>${rest.map(row).join('')}</ul>${rest.length ? '' : '<p class="sh16-line">You have no other hero yet. The next one answers a Hero chest.</p>'}${here && l.length > 1 ? `<div class="sh16-act row"><button class="btn ghost" data-off>Leave the place empty</button></div>` : ''}</div>`; }, m => {
-    m.querySelectorAll<HTMLButtonElement>('[data-put]').forEach(b => b.onclick = () => { if (!place(b.dataset.put!, at)) return; sel = b.dataset.put!; sfx('good'); track('marshal_placed', { place: at + 1 }); close(); G.render(); });
+    m.querySelectorAll<HTMLButtonElement>('[data-put]').forEach(b => b.onclick = () => { const was = squadPower(); if (!place(b.dataset.put!, at)) return; sel = b.dataset.put!; sfx('good'); track('marshal_placed', { place: at + 1 }); close(); G.render(); stepIn(was); });
+    requestAnimationFrame(() => m.querySelector<HTMLElement>('[data-put].primary')?.focus());
     const off = m.querySelector<HTMLButtonElement>('[data-off]'); if (off) off.onclick = () => { const h = five()[at]; if (h && dismiss(h.id)) { sfx('tap'); sel = ''; close(); G.render(); } };
   });
 }
