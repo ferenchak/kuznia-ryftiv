@@ -114,8 +114,6 @@
  "Change the goal": "更换目标",
  "Take the prize of the goal": "领取目标奖励",
  "Reached without you": "没有你的参与也达成了",
- "Yours when the bar is full": "进度条满后归你",
- "For everybody who helps": "所有出力的人都有",
  "What the nine have done already counts for any of them. You can change it until Tuesday night.": "九人已完成的部分对每个目标都有效。周二晚上之前可以更换。",
  "Others in the clan see this name, your squad, what you do for the clan and your base as guests, and nothing else about you. You can close the base to guests later.": "战队里的其他人能看到这个名字、你的小队、你为战队做的事，并能参观你的基地，除此之外看不到任何信息。之后你可以关闭参观。",
  "Hearts: {0}": "爱心：{0}",
@@ -271,10 +269,10 @@
  "The Rift grew back on the far side of your worlds. Anchor a star and clear them again.": "裂隙在你各个世界的背面重新长出。锚定一颗恒星，再次清理它们。",
  "of {0} power": "/ {0} 战力",
  "More ways": "更多方法",
- "Go to your clan": "前往你的战队",
  "Beat the guardian in room {0}.": "击败第 {0} 间的守护者。",
  "Your party is on its way": "你的队伍已经出发",
  "Practice run, no rewards.": "练习，无奖励。",
  "Strike quality {0}": "锻打质量 {0}",
- "Listed for sale": "出售中"
+ "Listed for sale": "出售中",
+ "Influence for your guild": "为你的公会带来影响力"
 }

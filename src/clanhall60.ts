@@ -179,7 +179,7 @@ export function bossHTML(b: Board) {
   return `<section class="cl-main" aria-label="The clan’s boss"><div class="cl-boss ${dead ? 'dead' : ''}"><img class="bg" src="/img/v59/field-wide.webp" alt=""><img class="b" src="/img/v57/guard-${k.pic}.webp?v=1" alt=""><div class="c2-hp"><h2>${k.name}</h2>${dead ? '<p>It has fallen</p>' : `<p><i class="pw-life" role="img" aria-label="${100 - pc}% health left"><u style="width:${100 - b.worn * 100}%"></u></i><b>${100 - pc}%</b></p>`}</div></div>
     ${whoHTML(b)}
     ${dead ? '' : `<button class="btn primary big" id="cl-strike" ${left > 0 ? '' : 'disabled'}>${left > 0 ? 'Strike with your squad' : b.fresh}<small>${left > 0 ? `${left} of ${STRIKES} left today` : last ? `${last} more ${last === 1 ? 'day' : 'days'} before the cup` : 'The cup opens on Friday'}</small></button>`}
-    <div class="c2-road"><div class="cl-bar" role="img" aria-label="${pc}% worn down"><i style="width:${b.worn * 100}%"></i></div>${stepsHTML(b)}</div>${b.hit ? '' : `<p class="cl-line">${dead ? 'It fell before your first strike, so its prizes went to the others.' : 'Strike once to claim the prizes already reached.'}</p>`}<p class="cl-line">${dead ? 'It has fallen. The cup opens on Friday.' : k.line}</p></section>`;
+    <div class="c2-road"><div class="cl-bar" role="img" aria-label="${pc}% worn down"><i style="width:${b.worn * 100}%"></i></div>${stepsHTML(b)}</div>${dead ? `<p class="cl-line">${b.hit ? 'It has fallen. The cup opens on Friday.' : 'It fell before your first strike, so its prizes went to the others.'}</p>` : ''}</section>`;
 }
 export const prizesHTML = (b: Board) => STEPS60.some(s => b.ready(s.at)) ? `<section class="cl-box"><h3>${bossOf(b.week).name}, ${Math.floor(b.worn * 100)}% worn down</h3>${stepsHTML(b)}</section>` : '';
 function cupHTML(c: ClanState, b: Board) {
@@ -207,10 +207,10 @@ const GOAL_ICON: Record<GoalId, string> = { runs: '<img src="/img/v44/dock-rift.
 const giveBtn = (b: Board, g = giftCost()) => `<button class="btn" id="cl-gift" ${G.S.gold < g ? `disabled data-why="You need ${num(g - G.S.gold)} more gold."` : ''}>Give <i class="coin"></i>${num(g)}<small>+${giftWorth(b.id)} influence</small></button>`;
 export function goalHTML(b: Board) {
   const g = b.goal; if (!g) return ''; const got = b.got(GOAL_AT), on = b.ready(GOAL_AT), full = g.n >= g.of, may = b.chief === -1 && b.day < GOAL_DAYS, pc = (n: number) => Math.min(100, n / g.of * 100), rest = Math.min(g.n, g.of) - Math.min(g.mine, g.of);
-  return `<section class="cl-box g111 ${full ? 'full' : ''}"><h3>Goal of the week</h3><div class="g111-r"><i class="g111-ic">${GOAL_ICON[g.id]}</i><div><b>${GOAL_NAME[g.id].name}</b><p>${GOAL_NAME[g.id].how}</p></div></div>
+  return `<section class="cl-box g111 ${full ? 'full' : ''}"><h3>Goal of the week</h3><div class="g111-r"><i class="g111-ic">${GOAL_ICON[g.id]}</i><div><b>${GOAL_NAME[g.id].name}</b></div></div>
     <div class="cl-bar gold g111-bar" role="img" aria-label="${num(Math.min(g.n, g.of))} of ${num(g.of)}, yours ${num(g.mine)}"><i style="width:${pc(g.n)}%"></i><s style="left:${pc(rest)}%;width:${pc(Math.min(g.mine, g.of))}%"></s></div>
     <div class="g111-n"><span><b>${num(Math.min(g.n, g.of))}</b> of ${num(g.of)}</span><span class="me">${GOAL_NAME[g.id].did} <b>${num(g.mine)}</b></span></div>
-    <div class="g111-p">${on ? `<button class="btn teal" data-step="${GOAL_AT}" aria-label="Take the prize of the goal">${stepName(GOAL_PAY)}</button>` : `<span class="${got ? 'got' : ''}">${stepName(GOAL_PAY)}</span><small>${got ? 'Taken' : full ? 'Reached without you' : g.mine ? 'Yours when the bar is full' : 'For everybody who helps'}</small>`}${may ? '<button class="btn ghost" id="cl-goal">Change the goal</button>' : ''}</div>${g.id === 'gifts' && !b.gift ? giveBtn(b) : ''}</section>`;
+    <div class="g111-p">${on ? `<button class="btn teal" data-step="${GOAL_AT}" aria-label="Take the prize of the goal">${stepName(GOAL_PAY)}</button>` : `<span class="${got ? 'got' : ''}">${stepName(GOAL_PAY)}</span>${got || full ? `<small>${got ? 'Taken' : 'Reached without you'}</small>` : ''}`}${may ? '<button class="btn ghost" id="cl-goal">Change the goal</button>' : ''}</div>${g.id === 'gifts' && !b.gift ? giveBtn(b) : ''}</section>`;
 }
 export function goalSheet(now: GoalId, choose: (g: GoalId) => void) {
   const { close } = sheet('clgoal', () => `${closeBtn()}<div class="sh16-body ar-pick"><h2>Goal of the week</h2><p class="sh16-line">What the nine have done already counts for any of them. You can change it until Tuesday night.</p><ul>${GOAL_IDS.map(id => `<li class="g111-c"><i class="g111-ic">${GOAL_ICON[id]}</i><div><b>${GOAL_NAME[id].name}</b><small>${GOAL_NAME[id].how}</small></div><button class="btn sm" data-goal="${id}" aria-label="Choose ${GOAL_NAME[id].name}">${now === id ? 'Chosen' : 'Choose'}</button></li>`).join('')}</ul></div>`, m =>
@@ -218,12 +218,12 @@ export function goalSheet(now: GoalId, choose: (g: GoalId) => void) {
 }
 export function storesHTML(b: Board) {
   const full = b.stores >= STORES, w = b.work, mine = b.chief === -1;
-  return `<section class="cl-box"><h3>Stores</h3><div class="cl-bar gold" role="img" aria-label="${num(Math.min(b.stores, STORES))} of ${num(STORES)}"><i style="width:${Math.min(100, b.stores / STORES * 100)}%"></i></div>
-    <p>${w ? `<b>${WORKS60[w].name}.</b> ${WORKS60[w].text} ${full ? 'It runs until Sunday night.' : `It starts when the stores hold ${num(STORES)}; they hold ${num(b.stores)}.`}` : mine ? 'You are the chief: choose what the stores pay for this week.' : 'The chief has not chosen yet what the stores pay for.'}</p>
+  return `<section class="cl-box"><h3>Stores</h3><div class="cl-bar gold" role="img" aria-label="${num(Math.min(b.stores, STORES))} of ${num(STORES)}"><i style="width:${Math.min(100, b.stores / STORES * 100)}%"></i></div><div class="g111-n"><span><b>${num(Math.min(b.stores, STORES))}</b> of ${num(STORES)}</span></div>
+    <p>${w ? `<b>${WORKS60[w].name}.</b> ${WORKS60[w].text} ${full ? 'It runs until Sunday night.' : ''}` : mine ? 'You are the chief: choose what the stores pay for this week.' : 'The chief has not chosen yet what the stores pay for.'}</p>
     <div class="cl-two">${b.gift ? '<span class="ar-out">You gave today</span>' : b.goal?.id === 'gifts' ? '' : giveBtn(b)}${mine && (!full || !w) ? `<button class="btn ${w ? 'ghost' : 'teal'}" id="cl-work">${w ? 'Change the work' : 'Choose the work'}</button>` : ''}</div></section>`;
 }
 export const giftCost = () => 50 + 10 * Math.min(45, G.level());
-export const nineHTML = (b: Board) => `<section class="cl-box"><h3>Influence this week</h3>${b.day >= CUP_DAY ? '' : '<p>On Friday it sets the seats of the cup.</p>'}
+export const nineHTML = (b: Board) => `<section class="cl-box"><h3>Influence this week</h3>
     <ol class="cl-nine">${b.list.map((x, n) => `<li class="${x.i === -1 ? 'me' : ''}"><em>${n + 1}</em><i>${b.face(x.i)}</i><b>${esc(b.name(x.i))}${x.i === b.chief ? '<small>Chief</small>' : ''}${b.human && !b.human(x.i) ? '<small class="bot">Led by the game</small>' : ''}</b><span>${num(x.inf)}</span></li>`).join('')}</ol></section>`;
 /** The parts of the explanation both kinds of clan share. */
 export const howRows = (id: ClanId, cupText: string, hours = '') => `<dt>Monday to Thursday</dt><dd>Strike the boss three times a day. Every strike brings influence, a hard one brings more. The boss shakes off a hold in half the time.</dd>

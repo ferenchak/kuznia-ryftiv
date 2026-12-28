@@ -114,8 +114,6 @@
  "Change the goal": "Змінити ціль",
  "Take the prize of the goal": "Забрати приз за ціль",
  "Reached without you": "Досягнуто без вас",
- "Yours when the bar is full": "Ваше, коли смуга заповниться",
- "For everybody who helps": "Кожному, хто допоможе",
  "What the nine have done already counts for any of them. You can change it until Tuesday night.": "Зроблене дев’ятьма вже зараховано до кожної з цілей. Змінити ціль можна до вечора вівторка.",
  "Others in the clan see this name, your squad, what you do for the clan and your base as guests, and nothing else about you. You can close the base to guests later.": "Інші в клані бачать це ім’я, ваш загін, зроблене для клану і, як гості, вашу базу. Більше нічого про вас. Базу згодом можна закрити для гостей.",
  "Hearts: {0}": "Сердечка: {0}",
@@ -271,10 +269,10 @@
  "The Rift grew back on the far side of your worlds. Anchor a star and clear them again.": "Рифт проріс на зворотному боці ваших світів. Киньте якір біля зірки й очистіть їх знову.",
  "of {0} power": "з {0} сили",
  "More ways": "Ще способи",
- "Go to your clan": "До свого клану",
  "Beat the guardian in room {0}.": "Здолайте вартового в кімнаті {0}.",
  "Your party is on its way": "Ваш загін у дорозі",
  "Practice run, no rewards.": "Тренувальний забіг, без нагород.",
  "Strike quality {0}": "Якість удару {0}",
- "Listed for sale": "Виставлено на продаж"
+ "Listed for sale": "Виставлено на продаж",
+ "Influence for your guild": "Вплив для вашої гільдії"
 }

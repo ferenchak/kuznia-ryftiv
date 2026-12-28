@@ -114,8 +114,6 @@
  "Change the goal": "Cambia obiettivo",
  "Take the prize of the goal": "Prendi il premio dell’obiettivo",
  "Reached without you": "Raggiunto senza di te",
- "Yours when the bar is full": "Tuo quando la barra è piena",
- "For everybody who helps": "Per chiunque aiuti",
  "What the nine have done already counts for any of them. You can change it until Tuesday night.": "Ciò che i nove hanno già fatto vale per ogni obiettivo. Puoi cambiarlo fino a martedì sera.",
  "Others in the clan see this name, your squad, what you do for the clan and your base as guests, and nothing else about you. You can close the base to guests later.": "Gli altri del clan vedono questo nome, la tua squadra, ciò che fai per il clan e, da ospiti, la tua base. Nient’altro su di te. Potrai chiudere la base agli ospiti più tardi.",
  "Hearts: {0}": "Cuori: {0}",
@@ -271,10 +269,10 @@
  "The Rift grew back on the far side of your worlds. Anchor a star and clear them again.": "La Frattura è ricresciuta sul lato lontano dei tuoi mondi. Ancora una stella e ripuliscili di nuovo.",
  "of {0} power": "di {0} di potenza",
  "More ways": "Altri modi",
- "Go to your clan": "Vai al tuo clan",
  "Beat the guardian in room {0}.": "Batti il guardiano nella stanza {0}.",
  "Your party is on its way": "Il tuo gruppo è in viaggio",
  "Practice run, no rewards.": "Discesa di prova, senza premi.",
  "Strike quality {0}": "Qualità del colpo {0}",
- "Listed for sale": "In vendita"
+ "Listed for sale": "In vendita",
+ "Influence for your guild": "Influenza per la tua gilda"
 }

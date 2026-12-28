@@ -602,6 +602,13 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - Five are painted (beast, bell, cavein, gears, smithy). `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
 - Raids on a short phone: the heroes stand above the prize, so they are seen over the send button. The kept picture of a run's best blow has no words over it (`rift.ts`, `snapDue`).
 
+## Clan, guild, raids, goals and gifts with less to read (v134)
+- A bar carries its own count under it ("197 of 1,000"), so no sentence repeats it. The clan's page has no rules in its boxes; they stand behind "?" (`howRows`).
+- Before the clan's cup the guild's one orange button is "Start a run" (its page and its map); from Friday it is the cup. The Centre has the same button until the day's influence is full.
+- The prize of a raid is one line on short screens, upright and sideways, and stands clear of the Send button (`tidy123.css`).
+- Gifts have one button: the small "Open" is there only when a single gift is ready; the box itself can always be pressed.
+- To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
+
 ## Forge, a piece of gear, selling (v132)
 - What came off the anvil: the rarity stands first and large, then the piece, its power and the strike's bar. The ore properties ("Craft +19") are no longer shown anywhere: they never changed anything.
 - The three blows are three hammers; a blow done shows its score.
