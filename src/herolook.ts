@@ -75,15 +75,11 @@ const helm = (tint?: number, k = 1): HeadPart => ({ from: 'hunter', tint, k });
 
 export const LOOKS: Record<string, Look> = {
   danka: { head: [woman(0x7d3148)] },
-  bohdan: { head: [helm(0xd8c6a0)], props: () => [...candle('LeftShoulder', 0.2, 0.22, -0.02), ...candle('RightShoulder', -0.2, 0.22, -0.02)] }, // v128: the bell is on his shield (ownmodels.ts, GEAR)
+  bohdan: { head: [helm(0xd8c6a0)], props: () => [...candle('LeftShoulder', 0.2, 0.22, -0.02), ...candle('RightShoulder', -0.2, 0.22, -0.02),
+    [cyl(0.05, 0.15, 0.2, 16), 'brass', 'Spine', 0, 0.1, -0.42], [ring(0.15, 0.02).rotateX(Math.PI / 2), 'gold', 'Spine', 0, 0, -0.42], [ball(0.035), 'dark', 'Spine', 0, -0.03, -0.42], [ring(0.04, 0.014), 'brass', 'Spine', 0, 0.23, -0.42], [box(0.4, 0.04, 0.05), 'wood', 'Spine', 0, 0.27, -0.4], [box(0.05, 0.42, 0.05), 'wood', 'Spine', -0.18, 0.08, -0.38], [box(0.05, 0.42, 0.05), 'wood', 'Spine', 0.18, 0.08, -0.38]] },
   ruzha: { head: [woman(0xa5552c, 0.94)], cloth: 0x5e3b1f, props: () => wrap() },
   mia: { head: [woman(0x9a4a2c)], props: () => [[box(0.2, 0.3, 0.14), 'dark', 'Spine', 0.2, 0.28, -0.32], ...([[0.2, 0.62, 0.42], [0.11, 0.5, 0.24], [0.29, 0.5, 0.24]] as const).flatMap(([x, y, h]): Piece[] => [[cone(0.05, h, 4), 'brass', 'Spine', x, y + h / 2 - 0.1, -0.32], [box(0.055, 0.2, 0.055), 'steel', 'Spine', x, y - 0.18, -0.32], [ball(0.016), 'cyan', 'Spine', x, y + h - 0.09, -0.32]])] },
-  marta: { head: [], props: () => [ // v129: a diver's helmet as on the card: a lit pane in front only, ears, a crest, and a collar that closes the neck
-    [dome(0.245, 0.55, 24), 'dark', 'Head', 0, 0.24, 0], [cyl(0.242, 0.225, 0.27, 24), 'dark', 'Head', 0, 0.115, 0], [new THREE.CylinderGeometry(0.256, 0.24, 0.215, 18, 1, true, -1.15, 2.3), 'green', 'Head', 0, 0.12, 0.006],
-    [ring(0.248, 0.02).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.24, 0.003], [ring(0.234, 0.022).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0, 0.003], [ring(0.25, 0.014).rotateY(Math.PI / 2), 'brass', 'Head', 0, 0.238, 0],
-    ...[-1.15, -0.38, 0.38, 1.15].map((a): Piece => [box(0.018, 0.22, 0.018).rotateY(a), 'brass', 'Head', Math.sin(a) * 0.252, 0.12, 0.006 + Math.cos(a) * 0.252]),
-    ...[-1, 1].flatMap((s): Piece[] => [[cyl(0.085, 0.085, 0.05, 18).rotateZ(Math.PI / 2), 'steel', 'Head', s * 0.262, 0.12, -0.03], [ring(0.08, 0.016).rotateY(Math.PI / 2), 'brass', 'Head', s * 0.288, 0.12, -0.03]]),
-    [cyl(0.2, 0.245, 0.15, 20), 'dark', 'Head', 0, -0.075, 0.01], [ring(0.245, 0.02).rotateX(Math.PI / 2), 'brass', 'Head', 0, -0.15, 0.01]] },
+  marta: { head: [], props: () => [[dome(0.24, 0.55), 'steel', 'Head', 0, 0.24, 0], [cyl(0.235, 0.215, 0.26, 20), 'steel', 'Head', 0, 0.11, 0], [cyl(0.24, 0.225, 0.22, 20, true), 'green', 'Head', 0, 0.12, 0.012], [ring(0.235, 0.018).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.245, 0.004], [ring(0.225, 0.02).rotateX(Math.PI / 2), 'brass', 'Head', 0, -0.01, 0.004], [box(0.018, 0.24, 0.02), 'brass', 'Head', -0.09, 0.12, 0.225], [box(0.018, 0.24, 0.02), 'brass', 'Head', 0.09, 0.12, 0.225]] },
   vira: { head: [woman(0x6a3b4d)], props: () => [...eyes(0.165, 0.215, 'violet', 0.077, 0.03), [cyl(0.09, 0.09, 0.22, 14).rotateZ(Math.PI / 2), 'steel', 'Spine', 0.18, 0.3, -0.3], [ring(0.09, 0.015).rotateY(Math.PI / 2), 'brass', 'Spine', 0.29, 0.3, -0.3], [ball(0.05), 'violet', 'Spine', 0.29, 0.3, -0.3]] },
   yevka: { head: [woman(0x4a2f24)] },
   taras: { head: [man()], hair: 0x351d12, props: () => [[hairCap(0.05, 21), 'hair', 'Head', 0, 0, 0], ...gorget()] },
@@ -91,13 +87,10 @@ export const LOOKS: Record<string, Look> = {
   myron: { head: [helm(0xe2c68a, 1.06)], props: () => [[box(0.34, 0.36, 0.18), 'dark', 'Spine', 0, 0.08, -0.32], [cyl(0.045, 0.045, 0.4, 10), 'cyan', 'Spine', -0.1, 0.16, -0.42], [cyl(0.045, 0.045, 0.4, 10), 'cyan', 'Spine', 0.1, 0.16, -0.42], [box(0.36, 0.04, 0.2), 'brass', 'Spine', 0, 0.25, -0.33], [cyl(0.008, 0.012, 0.5, 6), 'brass', 'Spine', 0.17, 0.5, -0.32], [ball(0.03), 'gold', 'Spine', 0.17, 0.76, -0.32]] },
   lesya: { head: [woman(0x4a2f24, 0.94)], cloth: 0x37264f, props: () => [...wrap(), [cyl(0.045, 0.045, 0.34, 10).rotateZ(1.1), 'bone', 'Spine', 0, 0.05, -0.32], [ring(0.047, 0.012).rotateY(Math.PI / 2).rotateZ(1.1 - Math.PI / 2), 'brass', 'Spine', 0, 0.05, -0.32]] },
   yarko: { head: [helm(0xa9b6cf)], props: () => [[ring(0.16, 0.035, 20), 'leather', 'Spine', 0, 0.02, -0.33], [ring(0.12, 0.028, 20), 'leather', 'Spine', 0.02, 0.02, -0.36], ...([-0.8, -0.3, 0.2] as const).map((a, i): Piece => [cone(0.03, 0.18, 4), 'steel', 'Spine', -0.14 + i * 0.1, 0.32, -0.3, 0, 0, a * 0.3])] },
-  bila: { head: [], props: () => [[ball(0.215, 1, 0.95, 0.95), 'fur', 'Head', 0, 0.2, 0], [ball(0.15, 1.15, 1, 0.5), 'bone', 'Head', 0, 0.2, 0.14], [cone(0.035, 0.12, 6).rotateX(2.6), 'dark', 'Head', 0, 0.15, 0.235], ...eyes(0.225, 0.215, 'gold', 0.075, 0.036), [ball(0.016), 'dark', 'Head', -0.075, 0.225, 0.235], [ball(0.016), 'dark', 'Head', 0.075, 0.225, 0.235],
-    [cone(0.05, 0.16, 5), 'bone', 'Head', -0.13, 0.42, 0.04, 0, 0, 0.45], [cone(0.05, 0.16, 5), 'bone', 'Head', 0.13, 0.42, 0.04, 0, 0, -0.45], ...feathers()] },
-  vovk: { head: [man()], hair: 0x3d2616, cloth: 0x59606e, props: () => [[hairCap(0.065, 11), 'hair', 'Head', 0, 0, 0], ...gorget(), ...mane('cloth')] },
   iryna: { head: [], cloth: 0x2c2147, props: () => [...empty(), [ball(0.13, 0.95, 1.15, 0.7), 'steel', 'Head', 0, 0.16, 0.085], ...eyes(0.18, 0.175), [shard(0.06, 0.3), 'crystal', 'Hips', 0.2, -0.1, 0.24]] },
   svit: { head: [], cloth: 0x45308a, props: () => [...empty(0.275), ...eyes(0.18, 0.165, 'cyan', 0.07, 0.036)] },
-  stepan: { head: [{ from: 'smith', hair: 0xb9b4ab }] }, // v128: he carries the millstone on his arm
-  halyna: { head: [woman(0x4d2d2a)], props: () => [[cone(0.03, 0.2, 6), 'brass', 'LeftShoulder', 0.18, 0.27, 0, 0, 0, -0.35], [cone(0.03, 0.2, 6), 'brass', 'RightShoulder', -0.18, 0.27, 0, 0, 0, 0.35]] },
+  stepan: { head: [{ from: 'smith', hair: 0xb9b4ab }], props: () => [[cyl(0.36, 0.36, 0.16, 28).rotateX(Math.PI / 2), 'stone', 'Spine', 0, -0.05, -0.42], [ring(0.36, 0.03, 30), 'dark', 'Spine', 0, -0.05, -0.42], [cyl(0.09, 0.09, 0.2, 12).rotateX(Math.PI / 2), 'steel', 'Spine', 0, -0.05, -0.43], [box(0.7, 0.05, 0.03), 'dark', 'Spine', 0, -0.05, -0.51], [box(0.05, 0.7, 0.03), 'dark', 'Spine', 0, -0.05, -0.51]] },
+  halyna: { head: [woman(0x4d2d2a)], props: () => [[cone(0.03, 0.2, 6), 'brass', 'LeftShoulder', 0.18, 0.27, 0, 0, 0, -0.35], [cone(0.03, 0.2, 6), 'brass', 'RightShoulder', -0.18, 0.27, 0, 0, 0, 0.35], ...([-0.2, -0.07, 0.06, 0.19] as const).map((x, i): Piece => [box(0.11, 0.66 + (i % 2) * 0.08, 0.06), 'wood', 'Spine', x, 0.02, -0.38]), ...([-0.2, -0.07, 0.06, 0.19] as const).map((x, i): Piece => [cone(0.075, 0.12, 4).rotateY(Math.PI / 4).scale(1, 1, 0.55), 'wood', 'Spine', x, 0.41 + (i % 2) * 0.04, -0.38]), [box(0.54, 0.06, 0.03), 'steel', 'Spine', 0, 0.18, -0.42], [box(0.54, 0.06, 0.03), 'steel', 'Spine', 0, -0.16, -0.42]] },
   fedir: { head: [{ from: 'scout', k: 0.95 }], cloth: 0x4a4029, props: () => [...wrap(), ...([[-0.12, 0.3], [-0.04, 0.1], [0.05, -0.12], [0.13, -0.3]] as const).map(([x, a]): Piece => [box(0.065, 0.8, 0.035), 'plank', 'Spine', x, 0.16, -0.36, 0, 0, a * 0.5]), [box(0.42, 0.05, 0.08), 'leather', 'Spine', 0, 0, -0.36]] },
   ivo: { props: () => [[ring(0.17, 0.03), 'plank', 'Spine', -0.02, 0, -0.33], [ring(0.15, 0.03), 'plank', 'Spine', 0.02, -0.01, -0.36], ...drone(-0.45, 0.66, -0.05)] },
   orysia: { head: [woman(0x3b2620)], props: () => [...goggles(0.243), [cyl(0.05, 0.065, 0.14, 8), 'violet', 'Hips', 0.36, -0.12, 0.05], [cone(0.085, 0.07, 8), 'brass', 'Hips', 0.36, -0.015, 0.05], [cyl(0.075, 0.075, 0.025, 8), 'brass', 'Hips', 0.36, -0.2, 0.05], [ring(0.035, 0.008), 'brass', 'Hips', 0.36, 0.045, 0.05]] },
@@ -105,19 +98,6 @@ export const LOOKS: Record<string, Look> = {
   oles: { head: [man()], props: () => [...gorget(), [dome(0.215, 0.5).scale(1, 0.95, 1.08), 'dark', 'Head', 0, 0.215, -0.012], [ring(0.207, 0.014).scale(1, 1.08, 1).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.215, -0.008], [box(0.028, 0.05, 0.3), 'brass', 'Head', 0, 0.415, -0.02], ...goggles(0.225), ...drone(0.44, 0.62, -0.05)] },
   alder: { head: [], cloth: 0x3d3a1c, props: () => [...empty(), [ball(0.14, 0.95, 1.15, 0.75), 'wood', 'Head', 0, 0.16, 0.075], ...eyes(0.19, 0.175, 'gold', 0.055, 0.026), [cone(0.095, 0.3, 8).rotateX(Math.PI).scale(1, 1, 0.6), 'moss', 'Head', 0, -0.02, 0.17], [horn(0.3, 0.026, 0.9), 'wood', 'Head', 0.12, 0.33, -0.02, 0, 0, -0.35], [horn(0.18, 0.018, -0.9), 'wood', 'Head', 0.2, 0.47, -0.02, 0, 0, -0.35], [horn(0.3, 0.026, -0.9), 'wood', 'Head', -0.12, 0.33, -0.02, 0, 0, 0.35], [horn(0.18, 0.018, 0.9), 'wood', 'Head', -0.2, 0.47, -0.02, 0, 0, 0.35]] },
 };
-/** The owl's cloak: rows of feathers over the shoulders and down the back. */
-function feathers(): Piece[] {
-  const out: Piece[] = [], f = () => ball(0.07, 0.75, 1.9, 0.4, 8);
-  for (let r = 0; r < 5; r++) for (let i = -3 + (r % 2) * 0.5; i <= 3; i++) out.push([f(), 'fur', 'Spine', i * (0.1 - r * 0.006), 0.2 - r * 0.17, -0.27 - r * 0.02 + Math.abs(i) * 0.035, 0.2, i * -0.25, i * 0.12]);
-  for (const s of [-1, 1] as const) for (let i = 0; i < 7; i++) out.push([f(), 'fur', s < 0 ? 'RightShoulder' : 'LeftShoulder', s * (0.02 + i * 0.045), 0.2 - i * i * 0.004, -0.1, -0.5, 0, s * (0.2 + i * 0.12)]);
-  return out;
-}
-/** A wolf-fur collar round the neck and shoulders. */
-function mane(m: Mat): Piece[] {
-  const out: Piece[] = [];
-  for (let i = 0; i < 16; i++) { const a = Math.PI * (0.62 + i / 15 * 1.76); out.push([cone(0.075, 0.2, 5), m, 'Spine', Math.sin(a) * 0.27, 0.16, Math.cos(a) * 0.23 - 0.03, Math.cos(a) * 1.9, 0, -Math.sin(a) * 1.9]); }
-  return out;
-}
 
 // ---------- materials ----------
 const flat: Partial<Record<Mat, [color: number, metal: number, rough: number]>> = { brass: [0xb98d47, 0.85, 0.36], steel: [0x6a7484, 0.8, 0.42], dark: [0x2c313c, 0.6, 0.5], void: [0x05060a, 0, 1], skin: [0xb98470, 0, 0.7], plate: [0x353b47, 0.7, 0.45], leather: [0x402b1c, 0, 0.8], wood: [0x493222, 0, 0.85], plank: [0x6e5233, 0, 0.85], fur: [0xa7a49c, 0, 0.95], bone: [0x908268, 0, 0.7], fox: [0x90471f, 0, 0.9], stone: [0x383b42, 0.1, 0.85], moss: [0x446329, 0, 0.95], wax: [0xa79e8a, 0, 0.6] };

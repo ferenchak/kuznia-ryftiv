@@ -10,7 +10,7 @@ export const esc = (t: string) => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<
 /** v45: a building's small picture is its photograph from the Town; the Keep has three looks */
 const townPic = (n: string) => { const m = /^b-([a-z]+)-(\d)-sm$/.exec(n); return m ? `/img/v45/thumb-${m[1]}${m[1] === 'keep' ? m[2] : ''}.webp?v=2` : null; };
 /** v47: every hero is a photographed figure standing on the picture's bottom edge (public/img/v47/h, art-src/heroes47): `c-<id>` 1180 px high with the feet in the middle, `-sm` 560 px in a 3:4 frame */
-const heroPic = (n: string) => { const m = /^[hc]-([a-z]+)(-sm)?$/.exec(n); return m ? `/img/v47/h/${m[1]}${m[2] ?? ''}.webp?v=5` : null; };
+const heroPic = (n: string) => { const m = /^[hc]-([a-z]+)(-sm)?$/.exec(n); return m ? `/img/v47/h/${m[1]}${m[2] ?? ''}.webp?v=4` : null; };
 /** Painted pictures of the raid events, one subject each (public/img/raids, made by art-src/raids/cut.py) */
 const raidPic = (n: string) => { const id = n.startsWith('enc-') ? n.slice(4) : ''; return ['beast', 'bell', 'cavein', 'gears', 'smithy'].includes(id) ? `/img/raids/${id}.webp` : null; };
 /** Raid events whose own picture is still being painted show the nearest one there is. */

@@ -530,13 +530,13 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
-## v128: shields and bows in the battle, as on the cards
+## v131: Strixa and Gorhak with bodies of their own
 
-- Belthar, Halanor and Gromdin fight in the class body, but with their own shield and short weapon (`GEAR` in `ownmodels.ts`). `art-src/heroes127/gear.py` shapes them and paints them with crops of their cards; look at them with `art-src/heroes127/look.html?n=halyna-shield`. The things they carried on the back are gone from `herolook.ts`.
-- `SHIELDED` and `SHIELD_AIM` in `weapons3d.ts` are their poses. A node named `chain` in a weapon hangs from its end and swings (Belthar's flail).
-- Strixa and Gorhak hold a bow of their own, cut from their cards by the same script: the made-up class `archer` in `HERO_WEAPON`. The fingers follow the string (`pull`, `drawn`), the arrow passes over the fist.
-- The bar of a shield lies in the fist (`BAR`); check with `grip.html?v=inside`, the hand seen from behind the plate, and `v=string` for the hand on the string.
-- New cards for Gromdin (a hammer instead of a wrench) and Halanor (the shield on the arm), made as in v126.
+- The owner saw both on a shared class body and called it horrible; a hero on such a body cannot come near the card. The rule since then: the whole figure beside the card first, then the grip, judged by a reviewer who did not make it, 9 of 10 to pass (`art-src/heroes118/rules.md`).
+- Bodies: one picture each to Tripo (25 credits a body). Source pictures: Canva, cleaned with `art-src/heroes130/ref.py`. Tripo's own rig failed on Strixa's cloak, so the skeleton is made here for nothing: `art-src/heroes130/rig.py` (joints read off slices of the body; cloth, mantle, shoulder plates and seals are weighted by rule). The whole way: `bila.sh`, `vovk.sh` in the same folder, then `finish.mjs` for runes, violet cloth and a dark back.
+- `hero.mjs` has a seventh word, `upright`: how much of the borrowed moves' lean stays. A head deep in a mantle or a collar needs 0.15 to 0.5.
+- Bows: `art-src/heroes127/gear.py x bila vovk`. The class `archer` in `HERO_WEAPON`; the archer stands side on, the string runs to the fist (`draw` in `ownmodels.ts` for a broad chest), after the shot the hand flies open. Their arrows are of light. `cords` in `weapons.json`: how many strings.
+- Shields, maces and a long syringe for Belthar, Halanor, Gromdin and Stitch-9 were made too and taken back with that release: git, see `GEAR` in `ownmodels.ts`.
 
 ## v126: the card shows the same grip as the battle
 - Seven heroes with a two-handed weapon (`hnat`, `ostap`, `zoryana`, `sava`, `ivo`, `taras`, `yevka`) have new card pictures: both hands on the handle, the head of the weapon beside the left shoulder. Mogrin (`mykyta`) keeps his: a short hook is held in one hand.
