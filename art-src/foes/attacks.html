@@ -28,7 +28,7 @@ let foe = null;
 window.ATTACK = (k, act, dx = 0, dy = -150) => { const r = R(), P = r.P; r.enemies.length = r.haz.length = r.spills.length = r.shots.length = 0; P.hp = P.max = 1e6; P.atk = 0; P.x = r.spot.x - +(q.get("px") ?? 0); P.y = r.spot.y + +(q.get("py") ?? 60); P.inv = 0;
   const g = k === 'boss' || k === 'mini', d = k === 'mini' ? { ...ENEMIES.boss, r: 40, mini: true, boss: false } : { ...ENEMIES[k] };
   foe = { k, d, x: P.x + dx, y: P.y + dy, hp: 1e6, max: 1e6, slow: 0, stun: 0, hitCd: 0, t: 1, poison: 0, poisonT: 0, fuse: 0, seqI: 0, atkCd: 0 };
-  if (g) { foe.g = { name: 'x' }; foe.d.art = +(q.get("gart") ?? [14, 15, 16, 17, 22, 23, 24, 25, 26, 27][worldAt(depth).body]); foe.intentT = 9; } r.enemies.push(foe); now += 16; TICK(0.4);
+  if (g) { foe.g = { name: 'x' }; /* its true size, as spawn() in rift.ts makes it: a page that showed guardians at half size hid what they cover */ foe.d.r = Math.round([52, 58, 60, 64, 62, 54, 60, 54, 62, 56][worldAt(depth).body] * 0.65) * (k === 'mini' ? 1.05 : 1.25); foe.d.art = +(q.get("gart") ?? [14, 15, 16, 17, 22, 23, 24, 25, 26, 27][worldAt(depth).body]); foe.intentT = 9; } r.enemies.push(foe); now += 16; TICK(0.4);
   if (g) { const l = Math.hypot(P.x - foe.x, P.y - foe.y); Object.assign(foe, { intent: act, intentT: 1, tellD: 1, vx: (P.x - foe.x) / l, vy: (P.y - foe.y) / l, combo: 3, legs: 1, tx: P.x, ty: P.y }); }
   for (let i = 0; i < 200 && !foe.intent && !foe.fuse; i++) TICK(1 / 60); return !!(foe.intent || foe.fuse); };
 window.TO = w => { for (let i = 0; i < 400 && (foe.intent || foe.fuse) && (foe.fuse ? 1 - foe.fuse / 0.9 : 1 - foe.intentT / foe.tellD) < w; i++) TICK(1 / 60); };
