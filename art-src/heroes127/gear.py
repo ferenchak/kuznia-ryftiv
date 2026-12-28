@@ -239,5 +239,107 @@ def marta():
     m.save('marta-syringe', 60, meta={'tip': [0, 0, .94], 'sup': [0, 0, .62]})
 
 
-ALL = dict(bohdan=bohdan, halyna=halyna, marta=marta, vovk=vovk, bila=bila)
+def tube(m, pts, r, box, seg=8, n=40):
+    """A round hose or bar through points (x, y, z), smooth between them."""
+    pts = np.array(pts, float); t = np.linspace(0, len(pts) - 1, n); i = np.clip(t.astype(int), 0, len(pts) - 2); f = (t - i)[:, None]; g = lambda k: pts[np.clip(k, 0, len(pts) - 1)]
+    a, b, c, d = g(i - 1), g(i), g(i + 1), g(i + 2); P3 = .5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f ** 2 + (3 * b - a - 3 * c + d) * f ** 3); T = np.gradient(P3, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True)
+    s = np.cross(T, [1., .13, .07]); s /= np.linalg.norm(s, axis=1, keepdims=True); q = np.cross(T, s); w = np.linspace(0, 2 * np.pi, seg + 1); G = P3[:, None] + r * (s[:, None] * np.cos(w)[None, :, None] + q[:, None] * np.sin(w)[None, :, None])
+    m.grid(G, m.patch(box, np.repeat(np.abs(np.linspace(-1, 1, seg + 1))[None], n, 0), np.repeat(np.linspace(0, 1, n)[:, None], seg + 1, 1)), flip=True)
+
+
+def cut(m, name, poly, depth, at, bevel=5, inset=5):
+    """A part cut out of the card's side view (its outline in the picture), as thick as depth on both sides, the edges taken off; at(x, y) gives its (y, z)."""
+    p = np.array(poly, float); ar = (p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]).sum(); p = p if ar > 0 else p[::-1]; n = len(p); e = np.roll(p, -1, 0) - p; nr = np.stack([e[:, 1], -e[:, 0]], -1); nr /= np.linalg.norm(nr, axis=1, keepdims=True); vn = nr + np.roll(nr, 1, 0); vn /= np.maximum((vn * vn).sum(1, keepdims=True) / 2, .5)
+    inn = p - vn * inset; tri = ears(inn); q = np.arange(n); w = (q + 1) % n; k = m.k
+    def P3(pts, d): yz = np.array([at(x, y) for x, y in pts]); return np.stack([np.full(n, d * k), yz[:, 0], yz[:, 1]], -1)
+    for sg in (1, -1):
+        A, B, C = P3(inn, sg * depth), P3(p, sg * (depth - bevel)), P3(p, 0); c = np.array([0, *np.mean([at(x, y) for x, y in p], 0)]); u = m.uv(name, inn[:, 0], inn[:, 1])
+        a, b, d = A[tri[0]]; fl = np.cross(b - a, d - a)[0] * sg < 0; m.add(A, u, tri[:, ::-1] if fl else tri)
+        for X, Y in ((A, B), (B, C)):
+            for i in range(n):  # every wall on its own, so the edges stay sharp
+                j = w[i]; V = np.array([X[i], X[j], Y[i], Y[j]]); nn = np.cross(V[1] - V[0], V[2] - V[0]); o = np.array([sg * .3 * (X is A), *(np.array(at(*(p[i] + nr[i]))) - np.array(at(*p[i]))) / k]); T = np.array([[0, 1, 2], [2, 1, 3]]); m.add(V, u[[i, j, i, j]], T if nn @ o > 0 else T[:, ::-1])
+
+
+def yarko():
+    """v140: Skarn's harpoon gun: the card turned until the barrel lies level, its side view on every part; where his gloves lie, more of the same wood and steel."""
+    C = Image.open(H + 'yarko.webp').convert('RGBA'); k = 2390 / C.height; C = C.resize((round(C.width * k), 2390), Image.LANCZOS).rotate(8.3, center=(892, 920), resample=Image.BICUBIC).crop((800, 660, 2300, 1300)); a = np.asarray(C.convert('RGB')).astype(float).copy()
+    rng = np.random.default_rng(5); noise = lambda h, w: np.asarray(Image.fromarray((rng.random((h // 3 + 1, w // 3 + 1)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)).astype(float)[..., None] / 255 - .5
+    a[352:480, 535:850] = np.linspace(1.1, .55, 128)[:, None, None] * np.array([52, 47, 46]) + noise(128, 315) * 16; a[345:353, 535:850] = [96, 84, 74]; a[344:346, 535:850] = [30, 27, 27]  # the fore-end under the glove
+    a[330:500, 190:345] = np.linspace(1.05, .7, 170)[:, None, None] * np.array([84, 58, 43]) + noise(170, 155) * 30  # the grip in the fist
+    for y in range(352, 480, 22): a[y:y + 5, 190:345] *= .55
+    a[196:246, 92:215] = np.where((a[196:246, 92:215, :1] - a[196:246, 92:215, 2:]) > 25, 66 + noise(50, 123) * 20, a[196:246, 92:215])  # a red glint on the stock
+    l = a.mean(-1); hot = (a.max(-1) - a.min(-1) < 45) & (l > 80); hot[:, 1220:] = False; a *= np.where(hot, (80 + (l - 80) * .35) / np.maximum(l, 1), 1)[..., None]; a[:, 300:372] *= np.where(a[:, 300:372].max(-1) - a[:, 300:372].min(-1) < 60, .8, 1)[..., None]  # the lights of the card, or they lie in stripes over the top
+    a[450:500, 1250:1480] = np.linspace(92, 62, 50)[:, None, None] * np.array([1, .97, .96]) + noise(50, 230) * 8  # bare steel for the plain rounds
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); m = Model(dict(gun=(im, (0, 140, 1500, 500), (0, 0, 1500, 360))), size=(1500, 440)); K = m.k = 1.3 * 1.75 / 1435; L_ = 1.86 / 1435; at = lambda x, y: ((400 - y) * K, (x - 265) * L_); g = lambda *b: ('gun', *b)
+    def turn(prof, c, lo=None, hi=None, seg=20, plain=None):  # a round part: [x, radius]; the card's side view on both sides
+        for (x0, r0), (x1, r1) in zip(prof[:-1], prof[1:]):
+            w = np.linspace(0, 2 * np.pi, seg + 1); G = np.array([[[r * np.cos(t) * K, *at(x, c - r * np.sin(t))] for t in w] for x, r in ((x0, r0), (x1, r1))]); R = max(r0, r1); e = 3 * (abs(x1 - x0) < 1)
+            uv = m.patch(plain, np.array([np.abs(np.linspace(-1, 1, seg + 1))] * 2), np.array([[.1] * (seg + 1), [.9] * (seg + 1)])) if plain else m.uv('gun', np.array([[x0 - e] * (seg + 1), [x1 + e] * (seg + 1)]), np.array([c - .93 * r * np.sin(w) for r in (r0, r1)]))
+            m.grid(G, uv, flip=True)
+    steel, dark, lamp = g(1256, 454, 1474, 496), g(1015, 325, 1028, 340), g(425, 270, 540, 290)
+    cut(m, 'gun', [(64, 268), (105, 240), (165, 206), (350, 206), (350, 338), (130, 338), (66, 316)], 44, at)
+    cut(m, 'gun', [(238, 328), (335, 328), (300, 488), (203, 488)], 26, at, 9, 9)
+    tube(m, [[0, *at(x, y)] for x, y in ((345, 335), (384, 372), (380, 430), (345, 474), (262, 480))], 9 * K, steel)
+    turn([(338, 0), (338, 66), (352, 70), (366, 70), (368, 64), (575, 64), (577, 69), (592, 69), (594, 60), (640, 60), (642, 65), (755, 65), (757, 72), (803, 72), (805, 65), (902, 65), (904, 73), (938, 75)], 273)
+    c = 288; turn([(936, 60), (936, 104), (944, 114), (992, 114), (1008, 104), (1008, 76)], c, plain=steel, seg=28); turn([(1008, 76), (960, 70), (960, 0)], c, plain=dark, seg=20); turn([(985, 76), (1010, 74), (1010, 69), (985, 67)], c, plain=lamp, seg=20)
+    turn([(960, 28), (1052, 28), (1054, 25), (1145, 25), (1147, 28), (1196, 28), (1198, 34), (1238, 34), (1240, 24), (1262, 24), (1262, 0)], 287, seg=14)
+    head = [(1249, 162), (1318, 170), (1400, 196), (1452, 226), (1496, 268), (1440, 322), (1370, 366), (1300, 394), (1228, 412), (1290, 368), (1342, 306), (1256, 316), (1256, 256), (1382, 240), (1330, 206), (1290, 188)]; cut(m, 'gun', head, 15, at, 13, 9); turn([(1254, 32), (1300, 32), (1440, 14), (1480, 0)], 284, seg=8)
+    cut(m, 'gun', [(484, 346), (832, 340), (862, 430), (845, 446), (800, 470), (522, 470), (500, 440)], 46, at, 12, 9); turn([(384, 0), (384, 22), (915, 22), (915, 0)], 404, plain=steel, seg=12)
+    turn([(232, 0), (232, 14), (705, 14), (705, 0)], 184, seg=10); [cut(m, 'gun', q, 22, at) for q in ([(216, 166), (232, 152), (262, 152), (272, 172), (272, 210), (218, 210)], [(412, 168), (436, 168), (440, 210), (408, 210)], [(526, 170), (552, 170), (556, 210), (522, 210)], [(628, 184), (640, 174), (694, 174), (702, 190), (702, 212), (628, 212)])]
+    for sd in (-1, 1): m.lathe([[0, -8 * K], [28 * K, -8 * K], [28 * K, 5 * K], [20 * K, 8 * K], [0, 8 * K]], steel, 14, at=(sd * 44 * K, *at(88, 290)), axis=0)
+    tube(m, [[-x * K, *at(u, v)] for x, u, v in ((62, 772, 292), (76, 850, 345), (92, 930, 392), (118, 985, 398), (100, 1050, 392), (62, 1110, 345), (38, 1150, 300), (20, 1200, 258))], 9 * K, g(868, 318, 880, 326), n=48)
+    m.save('yarko-harpoon', 60, metal=.3, rough=.55, meta={'tip': [0, *at(1497, 272)], 'sup': [0, *at(700, 462)]})
+
+
+def worn(rgb, lines=(), seed=2):
+    """A plain metal with wear: blotches, scratches, darker grooves across; light on one side, for a round part."""
+    r = np.random.default_rng(seed); soft = lambda n: np.asarray(Image.fromarray((r.random((n, n)) * 255).astype(np.uint8)).resize((128, 128), Image.BICUBIC)).astype(float) / 255 - .5
+    v = 1 + .30 * soft(7) + .22 * soft(20) + .12 * soft(64); v *= np.linspace(1.2, .72, 128)[None]; y = np.linspace(0, 1, 128)[:, None]
+    for q in lines: v *= 1 - .6 * np.exp(-((y - q) / .012) ** 2) + .25 * np.exp(-((y - q - .03) / .012) ** 2)
+    return Image.fromarray(np.clip(v[..., None] * np.array(rgb), 0, 255).astype(np.uint8))
+
+
+def tablet(k):
+    """The glowing tablet of MR-10's other hand: the pane of the card laid square, in a bar that the fist closes round."""
+    C = Image.open(H + 'myron.webp').convert('RGB'); C = C.resize((round(C.width * k), 2390), Image.LANCZOS); a = [(0, 0), (320, 0), (320, 320), (0, 320)]; b = [(84, 392), (292, 408), (420, 672), (196, 640)]
+    M = np.array([r for (x, y), (u, v) in zip(a, b) for r in ([x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y])], float); pane = C.transform((320, 320), Image.PERSPECTIVE, np.linalg.solve(M, np.array(b, float).ravel()), Image.BICUBIC)
+    pane.paste(pane.crop((170, 0, 320, 130)).rotate(180), (0, 190), Image.linear_gradient('L').resize((150, 130)).point(lambda v: min(255, v * 4)))  # the fingers of the card
+    m = Model(dict(pane=(pane, (0, 0, 320, 320), (0, 0, 480, 480)), wood=(worn((78, 74, 74), (.12, .5, .88)), (0, 0, 128, 128), (0, 484, 28, 28)), brass=(worn((100, 78, 54)), (0, 0, 128, 128), (60, 484, 28, 28)), edge=(Image.new('RGB', (8, 8), (70, 205, 232)), (0, 0, 8, 8), (30, 490, 20, 20))), size=(512, 512)); wood, brass, edge = ('wood', 6, 6, 122, 122), ('brass', 6, 6, 122, 122), ('edge', 1, 1, 7, 7)
+    w, h, t = .27, .25, .014; x0 = -.07
+    for sg in (1, -1): g = np.array([[[x0 - 2 * w * i, h * (1 - 2 * j), sg * t] for i in (0, 1)] for j in (0, 1)]); m.grid(g, m.uv('pane', np.array([[0, 320]] * 2), np.array([[0] * 2, [320] * 2])), out=(x0 - w, 0, 0))
+    for c, s in (((x0 - w, h, 0), (w, .006, t)), ((x0 - w, -h, 0), (w, .006, t)), ((x0 - 2 * w, 0, 0), (.006, h, t))): m.box(c, s, edge)
+    m.lathe([[0, -.30], [.042, -.30], [.042, .30], [0, .30]], wood, 16, axis=1)
+    for sg in (-1, 1):  # the bar's bronze ends, the clamps on the pane
+        m.lathe([[r, sg * z] for r, z in ([0, .35], [.034, .35], [.056, .335], [.056, .285], [.043, .275])][::sg], brass, 16, axis=1); m.box([-.055, sg * .22, 0], [.055, .03, .026], wood); m.box([-.115, sg * .22, 0], [.022, .042, .032], brass)
+    for box, dx, dy in ((edge, .10, -.62), (wood, .03, -.55)): tube(m, [[0, -.33, 0], [.02 + dx * .4, -.45, .01], [dx - .06, dy, .02], [-.16, dy + .06, .015], [-.24, -.40, .01], [-.25, -h + .01, 0]], .0075, box, n=36)  # its cables
+    m.save('myron-tablet', 30, metal=.1, rough=.4, meta={'tip': [0, 0, .1]})
+
+
+def myron():
+    """v140: MR-10's blaster: the card turned until it points straight down; its tube, gears, drum and lens on round parts, the same on both sides."""
+    C = Image.open(H + 'myron.webp').convert('RGBA'); k = 2390 / C.height; C = C.resize((round(C.width * k), 2390), Image.LANCZOS).rotate(43.4, center=(1055, 1125), resample=Image.BICUBIC).crop((900, 780, 1300, 1480)).convert('RGB')
+    m = Model(dict(gun=(C, (0, 0, 400, 700), (0, 0, 585, 1024)), brass=(worn((96, 76, 54), (.30, .72)), (0, 0, 128, 128), (590, 100, 105, 105)), black=(Image.new('RGB', (8, 8), (24, 22, 24)), (0, 0, 8, 8), (600, 0, 32, 32)), lamp=(Image.new('RGB', (8, 8), (90, 214, 236)), (0, 0, 8, 8), (640, 0, 32, 32))), size=(700, 1024)); K = m.k = .00172; ax = .285; Z = lambda v: (v - 415) * K
+    # places in the picture: u, v of the turned card less (200, 280)
+    g = lambda *b: ('gun', *b); bronze, steel, ribs, rail, glass, dark, lamp = ('brass', 2, 2, 126, 126), g(72, 205, 98, 400), g(256, 235, 334, 420), g(70, 190, 100, 420), g(116, 222, 236, 366), ('black', 1, 1, 7, 7), ('lamp', 1, 1, 7, 7)
+    R = lambda prof, box, seg=20, wrap=1: m.lathe([[r * K, Z(v)] for r, v in prof], box, max(seg, 32), at=(0, ax, 0), twist=np.pi / 2 if wrap < 0 else 0, wrap=abs(wrap))
+    R([[0, 478], [66, 478], [66, 660], [0, 660]], dark, 16); R([[70, 498], [70, 656]], glass, 20)
+    for a, b, r in ((478, 502, 82), (650, 678, 82)): R([[0, a], [r - 6, a], [r, a + 5], [r, b - 5], [r - 6, b], [0, b]], bronze, 20)
+    R([[0, 676], [112, 676], [122, 684], [122, 728], [112, 734]], steel, 24); R([[112, 734], [130, 738], [130, 776], [118, 786], [104, 786]], bronze, 24); R([[100, 786], [100, 812], [108, 816], [108, 872], [98, 884], [76, 884], [70, 850]], bronze, 24); R([[72, 852], [46, 846], [46, 862], [40, 862]], dark, 20); R([[44, 856], [32, 870], [14, 877], [0, 878]], g(174, 568, 181, 606), 16)
+    for sg, box, h in ((1, rail, 24), (-1, ribs, 40)):  # the rail above, the ribbed pack below
+        lo, hi = 74, 74 + (34 if sg > 0 else 46); m.box([0, ax + sg * (lo + hi) / 2 * K, Z(588)], [h * K, (hi - lo) / 2 * K, 108 * K], box)
+        if sg < 0: [m.box([0, ax - (hi + 5) * K, Z(v)], [(h + 4) * K, 7 * K, 7 * K], bronze) for v in (490, 588, 686)]
+    for a in (35, 145, 215, 325):  # four bronze staves round the glass
+        c, q = np.cos(np.radians(a)), np.sin(np.radians(a)); m.lathe([[0, Z(478)], [9 * K, Z(478)], [9 * K, Z(690)], [0, Z(690)]], bronze, 8, at=(c * 82 * K, ax + q * 82 * K, 0))
+    m.box([0, ax + 20 * K, Z(415)], [34 * K, 74 * K, 80 * K], steel); m.lathe([[0, -34 * K], [94 * K, -34 * K], [94 * K, 34 * K], [0, 34 * K]], steel, 24, at=(0, ax + 6 * K, Z(372)), axis=0)
+    for sd in (-1, 1):  # the two gears; the face is the card's own
+        w = np.linspace(0, 2 * np.pi, 49); teeth = np.where(np.arange(49) % 4 < 2, 78, 64); c = np.array([0, ax + 6 * K, Z(372)]); ring = lambda r, x: np.stack([np.full(49, sd * x * K), r * np.sin(w) * K, r * np.cos(w) * K], -1) + c; uv = lambda r: m.uv('gun', 162 + r * np.cos(w) * .92, 98 + r * np.sin(w) * .84)
+        for (r0, x0), (r1, x1) in zip([(teeth, 34), (teeth, 50), (teeth * .8, 58), (40, 56), (34, 64)], [(teeth, 50), (teeth * .8, 58), (40, 56), (34, 64), (0, 66)]): m.grid(np.stack([ring(r0, x0), ring(r1, x1)]), np.stack([uv(r0 * np.ones(49)), uv(r1 * np.ones(49))]), out=c)
+    def slant(y0, y1, hx, hz, box):  # the grip in the fist, leaning back
+        G = lambda y, t: np.stack([hx * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** .6, np.full(t.shape, y), y * .22 + hz * np.sign(np.sin(t)) * np.abs(np.sin(t)) ** .6], -1); w = np.linspace(0, 2 * np.pi, 17); u = np.abs(np.linspace(-1, 1, 17)); m.grid(np.stack([G(y0, w), G(y1, w)]), m.patch(box, np.stack([u, u]), np.array([[1] * 17, [0] * 17])), out=(0, (y0 + y1) / 2, 0)); m.grid(np.stack([G(y0, w), G(y0, w) * [0, 1, 1]]), m.patch(box, np.stack([u, u]), np.zeros((2, 17))), out=(0, 0, 0))
+    slant(-.17, .17, .042, .058, ribs); slant(-.19, -.15, .05, .068, bronze); tube(m, [[0, y, z] for y, z in ((.13, .05), (.09, .15), (-.02, .16), (-.07, .06))], .011, steel)
+    tablet(k)
+    m.save('myron-blaster', 60, metal=.3, rough=.55, meta={'tip': [0, ax, Z(884)], 'sup': [0, ax - 100 * K, Z(600)]})
+
+
+ALL = dict(bohdan=bohdan, halyna=halyna, marta=marta, vovk=vovk, bila=bila, yarko=yarko, myron=myron)
 for one in sys.argv[2:] or [*ALL, 'stepan']: ALL[one]() if one in ALL else stepan(sys.argv[1])  # gear.py <stepan's picture> [which ones]

@@ -38,6 +38,8 @@ export interface OwnModel {
   sat?: number;
   /** two lights under the hood, from the head bone: height, forward, half the distance between them, size, colour */
   eyes?: { y: number; z: number; x: number; r: number; color: number };
+  /** v142: what the other hand holds up while one hand works the gun: the file of a small plate with a bar for the fist */
+  off?: string;
   /** something carried on the back: its file, height (the body is 2 high) and where its middle hangs from the upper spine */
   back?: { file: string; height: number; y: number; z: number; tilt: number };
 }
@@ -66,6 +68,8 @@ export const OWN: Record<string, OwnModel> = {
   yevka: { weapon: 'yevka-hammer', run: 1.12, fist: { r: [0.09, 0.98, 0.16, 0.6, 0, -1.1, 0.5] } },
   taras: { weapon: 'taras-hammer', run: 1.08, out: 0.18, fist: { r: [0.84, 0.31, -0.45, 0.6, 0, -0.35] } },
   bohdan: { weapon: 'bohdan-mace', run: 1.3, one: true, out: 0.22, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v139: Gorhak's body with the helm, the paint and the finials of Belthar's card (art-src/heroes139/bohdan.py)
+  myron: { weapon: 'myron-blaster', run: 1.25, one: true, off: 'myron-tablet', fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } },
+  yarko: { weapon: 'yarko-harpoon', run: 1.15, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v142: the same body, Skarn's helm, leather and harpoon gun (art-src/heroes139/kit.py)
   vovk: { weapon: 'vovk-bow', run: 1.25, clear: 0.55, low: 0.12, draw: [0.2, 0.84], fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Gorhak's own body from Tripo, the rig made here
   bila: { weapon: 'bila-bow', run: 1.3, clear: 0.5, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Strixa's own body from Tripo, the rig made here (heroes130/rig.py)
   danka: { weapon: 'danka-harpoon', run: 1.2, one: true, prop: true, strike: 0.14, fist: { r: [0.7, 0.64, -0.32, 0.6], l: [-0.88, 0, 0.48] } },
@@ -78,6 +82,6 @@ export const GEAR: Record<string, Gear> = {
   bohdan: { weapon: 'bohdan-mace', shield: 'bohdan-shield', run: 1.3, runShield: 1 },
 }; // the maces, shields and the syringe of the others wait in git, commit 0dddc6a, until those heroes have bodies of their own
 /** Raise it when a file in public/models changes: the browsers keep them for long. */
-export const OWN_V = 14;
+export const OWN_V = 15;
 /** v78: the hero stands a little larger than the room's scale, so the eye finds him; what can hit him has not grown. */
 export const HERO_K = 1.15;
