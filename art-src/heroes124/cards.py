@@ -10,7 +10,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE + '/../icons44')
 from key import key
 P = HERE + '/../../'; D = P + 'public/img/v47/h/'
-F = dict(hnat=(554, 172, 258))
+F = dict(hnat=(554, 172, 258), ostap=(556, 352, 250))
 
 
 def cut(im):
@@ -25,7 +25,7 @@ def cut(im):
 def put(k, src):
     im = np.asarray(Image.open(src).convert('RGB')).astype(np.float32); a = cut(im); ys, xs = np.where(a[..., 3] > 40); y0, y1 = ys.min(), ys.max() + 1; H = y1 - y0
     foot = np.where((a[y1 - int(H * .12):y1, :, 3] > 40).any(0))[0]; cx = int(round((foot.min() + foot.max()) / 2)); half = max(cx - xs.min(), xs.max() + 1 - cx) + 2
-    pic = Image.fromarray(a); big = pic.crop((cx - half, y0, cx + half, y1)); q = min(1, 1180 / H); big = big.resize((round(big.width * q), round(H * q)), Image.LANCZOS)
+    pic = Image.fromarray(a); big = pic.crop((cx - half, y0, cx + half, y1)); q = 1180 / H; big = big.resize((round(big.width * q), round(H * q)), Image.LANCZOS)
     b = pic.crop((xs.min(), y0, xs.max() + 1, y1)); fw = max(b.width, round(H * .75)); off = (fw - b.width) // 2; t = Image.new('RGBA', (fw, H)); t.paste(b, (off, 0)); sm = t.resize((round(fw * 560 / H), 560), Image.LANCZOS)
     big.save(f'{D}{k}.webp', quality=90, alpha_quality=92, method=6); sm.save(f'{D}{k}-sm.webp', quality=86, alpha_quality=90, method=6)
     x, y, s = F[k]
