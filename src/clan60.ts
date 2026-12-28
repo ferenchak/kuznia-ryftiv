@@ -21,11 +21,18 @@ export const BOSSES60 = [
   { name: 'Mother of Crystals', pic: 'crack', line: 'Each stone on her back was a lamp in somebody’s town.' },
   { name: 'The Bell That Walks', pic: 'bell', line: 'It rings for people who have not left yet.' },
   { name: 'The Fallen Spire', pic: 'spire', line: 'The highest tower of the capital. It did not fall. It took off.' },
+  { name: 'The Open Furnace', pic: 'stove', line: 'Somebody lit it to keep a street warm. The street is gone. It still burns.' },
+  { name: 'The Procession of Bones', pic: 'coil', line: 'Every saint of the capital, in one line, and the line is hungry.' },
+  { name: 'The Lamp That Hunts', pic: 'lamp', line: 'People follow a light in the dark. This one follows them back.' },
+  { name: 'The Faceless Abbot', pic: 'rose', line: 'He looked into the first light for a year. It kept his face.' },
+  { name: 'The Last Engine', pic: 'engine', line: 'It has one ticket left to punch. It will not say whose.' },
+  { name: 'Queen of the Slow Heart', pic: 'moth', line: 'Her heart beats once for every town that went dark.' },
 ] as const;
 const DAY = 864e5;
 /** 'YYYY-MM-DD' of a Monday, as a number of weeks. */
 export const weekNo = (week: string) => Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY));
-export const bossOf = (week: string) => BOSSES60[((weekNo(week) % 4) + 4) % 4];
+/** v133: ten of them. The count starts so that the week of the change kept its boss; the weeks before it (an unpaid prize names its boss) keep the old count of four. */
+export const bossOf = (week: string) => { const w = weekNo(week), n = w < 2972 ? 4 : BOSSES60.length, i = w < 2972 ? w : w - 2; return BOSSES60[((i % n) + n) % n]; };
 
 /** The same numbers for the same words, on every device. */
 export function roll(seed: string) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }

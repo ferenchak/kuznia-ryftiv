@@ -597,6 +597,21 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## Ten bodies for thirty guardians (v133)
+- **Who has which body**: `body` in `worlds.ts`, 0 to 9. The first ten floors show ten different ones, no star shows one twice. The same number picks the order of attacks (`STYLES`, `foeai.ts`), the reach and size (`BOSSES`, `rift.ts`), the shot and the colour (`guardfx.ts`, `foefx.ts`). A mini-guardian and the halls of the season look it up in the same way.
+- **An attack of its own**: furnace `bellows` (fire swept across the hall, it leaves burning ground), serpent `coil` (runs a ring of acid round you, then through the middle), spider `net` (webs, then a jump on them), abbot `mirror` (steps among glass doubles; one hit breaks a double, the true one stays open after the throw), engine `gears` (wheels that come back from the walls), moth `beat` (pulls you in, then the burst). Those that last keep their time in `e.chan`.
+- **Figures**: `art-src/foes/foes.py <out> new127`, then `add.py` and `split.py`. Arts 22 to 27; the gear is prop 124 in `powers.bin`.
+- **Pictures**: the six are painted two on a sheet in Canva (`views.html` twice, one above the other, then `paint.py`); `art-src/foes49/portraits.py` cuts the three-quarter look for the clan and the fall sheet.
+- **The clan** has ten bosses too (`clan60.ts`), one a week.
+- **True size**: `attacks.html` shows a guardian at the size it has in a fight; before, they stood at half of it. `lightsOf(e)` in `foefx.ts` scales a guardian's effects to its body.
+- **Touch**: `crash()` is what one sees when a charge lands; `smash()` is what follows a slam. Contact with the serpent does not hurt while it runs the ring, nor for half a second after; gears do not cut for the first quarter of a second; the heartbeat never pulls a hero into contact.
+- **Surface**: `uDeep` in `foes3d.ts` adds what a painted sheet cannot hold: 1 for steel and hide, 1.35 for the furnace, 1.7 for old bone (pale, with cracks). Phones get the full sheets for guardians only.
+- **Paint keeps to its part**: where the sheet and the part's own colour disagree, the shader takes the light of the paint and the colour of the part. Gold trim no longer runs onto cloth, plate or bone.
+- **Glass doubles**: `uDis = -1` turns the abbot (art 25) to glass. His blending is always on, so no new program is built in a fight. They stand on an arc that leaves the side of the camera open.
+- **Weight**: `K54.crack` under every heavy blow; a charge that lands stops a step short; the serpent breaks the stones in its way (`crush`), with `rubble()`.
+- **Is a guardian fair?** `art-src/balance/autopilot.html?debug3d&room=20`, `pilot({ depth, cls, strong: 2.5, grace: .95 })`: `bossSecs` and `hurt` against the version before.
+- `tests/bosses128.test.mjs` holds these rules.
+
 ## A picture of its own for every raid event (v127)
 - `public/img/raids/<id>.webp`, 1040 x 585: one large subject in the upper middle, the lowest third plain ground (the sheet fades it into the words). Words and rules for the pictures: `/mnt/project-files/riftforge/v124/prompts.md`; `art-src/raids/cut.py` cuts a 2x2 sheet.
 - Five are painted (beast, bell, cavein, gears, smithy). `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
