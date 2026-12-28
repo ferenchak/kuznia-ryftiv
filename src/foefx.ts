@@ -46,6 +46,8 @@ export function foeFx(H: FoeFxHost) {
   const quake = (x: number, y: number, r: number, hue: number, n = 10) => { mark(K54.scorch, hue, x, y, r * 0.95, r, 0.95, 1.3, rnd() * 6); mark(K54.ripple, BONE, x, y, r * 0.2, r * 1.06, 0.3, 0.3); spray(K54.rock, STONE, x, y, 8, n, r * 1.7, 11 + r * 0.06, 0.6, 210, -620); dust(x, y, r, 8); };
   const fang = (hue: number, x: number, y: number, s: number, a: number) => mote(K54.shard, hue, x, y, s * 0.6, s, 0.42, 0, 0, 0, 0, a, 1);
 
+  /** The hound's jaws, drawn a little nearer to the eye than its head: a dark mouth and two rows of teeth. They stay open all the way through its leap and shut on the bite. */
+  const jaws = (x: number, y: number, tall: number, u: number, late: number) => { const L = H.lights(), h = tall * 0.44 + 26; y += 26; L.at(K54.smoke, 0x3a1030, x, y - 1, h, 16 + 14 * late, u); for (const v of [-1, 1]) for (let i = -1; i < 2; i++) L.at(K54.shard, BONE, x + i * 12, y, h + v * (9 + 9 * u + 9 * late), 13 + 7 * late, u, v > 0 ? Math.PI : 0, i * 0.3); };
   /** From the first moment of a wind-up to the blow. w: 0..1. The nearer the blow, the more there is of it. */
   function wind(e: FxFoe, act: string, w: number, depth: number, dx: number, dy: number) {
     const L = H.lights(), tall = H.tall(e), r = e.d.r, fy = e.y + r * 0.8, u = ss(w * 1.25), T = H.calm() ? 0.4 : e.t, late = ss((w - 0.62) / 0.38);
@@ -63,7 +65,7 @@ export function foeFx(H: FoeFxHost) {
     }
     switch (e.k) {
       case 'shard': for (const s of [-1, 1]) L.at(K54.flare, GEM, e.x - dy * s * r * 0.9 + dx * 5, fy + dx * s * r * 0.7, tall * 0.55, 8 + 9 * u, 0.7 * u, T * 2); break;
-      case 'hound': { const y = my + dy * r + 26, h = tall * 0.44 + 26; L.at(K54.smoke, 0x3a1030, mx + dx * r, y - 1, h, 16 + 14 * late, u); for (const v of [-1, 1]) for (let i = -1; i < 2; i++) L.at(K54.shard, BONE, mx + dx * r + i * 12, y, h + v * (9 + 9 * u + 9 * late), 13 + 7 * late, u, v > 0 ? Math.PI : 0, i * 0.3); break; } // its jaws open wider and wider
+      case 'hound': jaws(mx + dx * r, my + dy * r, tall, u, late); // its jaws open wider and wider
         for (let i = 0; i < few(6); i++) { const p = (T * 3 + i / 6) % 1; if (i % 2) L.at(K54.rock, STONE, e.x - dx * (r * 1.9 + p * 44) + (h1(i) - 0.5) * 44, fy - dy * (r * 1.9 + p * 38), 5 + 90 * p * (1 - p), 8, u * (1 - p * p), i, i * 0.21); else L.at(K54.smoke, DUST, e.x - dx * (r * 1.9 + p * 40) + (h1(i) - 0.5) * 44, fy - dy * (r * 1.9 + p * 34), 6, 18 + 14 * p, 0.8 * u * (1 - p), 0, i * 0.2); } break;
       case 'imp': L.at(K54.flame, FIRE, mx, my, tall * 0.62 + 12 * u, 8 + 15 * u, u, 0, 0.3); gather(K54.flare, FIRE, mx, my, tall * 0.6, 5, 46, 7); break;
       case 'spider': { const q = 200 * u; { const g = (v: number) => tall * 0.5 * (1 - v) ** 1.7 + 4 + 20 * Math.sin(T * 9 + v * 5) * v * (1 - v), ex = e.x + dx * q - mx, ey = fy + dy * q - my; for (let i = 0; i < 4; i++) { const a = i / 4, b = (i + 1) / 4; L.line(K54.thread, 0xe6e9f5, mx + ex * a, my + ey * a, g(a), mx + ex * b, my + ey * b, g(b), 2.4, u); } } break; } // the thread runs out first, and the spider follows it
@@ -122,7 +124,7 @@ export function foeFx(H: FoeFxHost) {
     const tail = (hue: number, h: number, w: number, a: number, len = 90) => { const [x, y] = back(len * Math.min(1, k * 4)); L.line(K54.streak, hue, x, y, h, e.x, fy, h, w, a); };
     switch (e.k) {
       case 'shard': for (const s of [-1, 1]) L.line(K54.streak, GEM, e.x - dx * 54 - dy * s * r * 0.8, fy - dy * 54 + dx * s * r * 0.7, tall * 0.5, e.x - dy * s * r * 0.8, fy + dx * s * r * 0.7, tall * 0.42, 8, 0.9); break;
-      case 'hound': tail(GEM, tall * 0.55, 15, 0.8, 110); break;
+      case 'hound': jaws(e.x + dx * r * 1.7, fy + dy * r * 1.5, tall, 1, 1); tail(GEM, tall * 0.55, 15, 0.8, 110); break;
       case 'imp': tail(FIRE, tall * 0.6, 16, 0.8); if (often) mote(K54.flame, FIRE, e.x, fy, tall * 0.45, 17, 0.4, 0, 0, 26); break;
       case 'spider': L.line(K54.thread, 0xf4f6ff, e.x, fy, tall * 0.4, e.x + dx * 200 * (1 - k), fy + dy * 200 * (1 - k), 4, 3.2, 1 - k * 0.5); break;
       case 'shield': L.on(K54.crescent, BRASS, e.x + dx * r * 0.5, fy + dy * r * 0.5, r * 2.3, 1, Math.atan2(dy, dx)); if (often) mote(K54.flare, BRASS, e.x + dx * r, fy + dy * r, 8, 9, 0.25, (rnd() - 0.5) * 120, (rnd() - 0.5) * 90, 70, -300); break;

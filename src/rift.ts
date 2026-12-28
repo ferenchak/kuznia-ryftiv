@@ -2223,7 +2223,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     // v35: the jointed figure of a foe (foes3d.ts). This only reads the fight's state; all the bending happens there.
     const fig: NonNullable<import('./room3d').FoePose['fig']> = { x: 0, y: 0, dx: 0, dy: 1, r: 10, act: '', wind: 0, since: 9, charging: false, hit: 0, kx: 0, ky: 0, slump: 0, born: 1, gone: 0, dt: 0, still: false };
     const SWELL = 0.3, isSmall = (e: Enemy) => !e.d.boss && !e.d.mini && !e.d.elite && e.d.r <= 28;
-    const drawnBack = (e: Enemy): [number, number] => { const g = e as Enemy & { hdx?: number; hdy?: number; coil?: number }, c = 17 * (g.coil ?? 0); return [-(g.hdx ?? 0) * c, -(g.hdy ?? 1) * c * 0.8]; };
+    const drawnBack = (e: Enemy): [number, number] => { const g = e as Enemy & { hdx?: number; hdy?: number; coil?: number }, c = reduced() ? 0 : 17 * (g.coil ?? 0); return [-(g.hdx ?? 0) * c, -(g.hdy ?? 1) * c * 0.8]; };
     /** the foe where its body is drawn, for the light of its wind-up */
     const atCoil = (e: Enemy): Enemy => { if (!((e as Enemy & { coil?: number }).coil! > 0.01)) return e; const [bx, by] = drawnBack(e), q = Object.create(e) as Enemy; q.x = e.x + bx; q.y = e.y + by; return q; };
     /** Ground covered by one step (half a gait cycle) in footprint radii: long-legged runners stride, bugs scuttle. */
@@ -2251,8 +2251,8 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       fig.since = g.since ?? 9; fig.charging = busy; fig.run = still ? 0 : g.rn ?? 0; fig.hit = e.dead ? Math.max(0, 1 - gone * 9) : Math.min(1, (e.hitFlash ?? 0) / 0.09); fig.kx = g.hx ?? 0; fig.ky = g.hy ?? 0; fig.slump = (e.rec ?? 0) > 0 && (g.since ?? 9) > 0.3 ? 1 : 0;
       // v125: a small body is a few millimetres on a phone, too little for a pose to be read. So the whole of it winds up:
       // it draws back from the hero and swells, a biter rises off the floor on the last beat, and at the blow it is let go.
-      const last = fig.wind > 0 ? clamp((fig.wind - 0.74) / 0.2, 0, 1) : 0, want = fig.wind > 0 && isSmall(e) ? 0.6 * clamp(fig.wind / 0.45, 0, 1) + 0.4 * last : 0;
-      g.coil = e.dead ? 0 : want || fig.wind > 0 ? want : (g.coil ?? 0) * Math.exp(-frameDt * 14);
+      const last = fig.wind > 0 ? clamp((fig.wind - 0.74) / 0.2, 0, 1) : 0, want = fig.wind > 0 && isSmall(e) ? still ? 0.5 : 0.6 * clamp(fig.wind / 0.45, 0, 1) + 0.4 * last : 0;
+      g.coil = !e.dead && fig.wind > 0 ? want : still ? 0 : (g.coil ?? 0) * Math.exp(-frameDt * 14); // with less motion asked for: one still, larger size, and no drawing back
       if (g.coil > 0.01) { const [bx, by] = drawnBack(e); fig.x += bx; fig.y += by; fig.r = r * (1 + SWELL * g.coil); }
       fig.born = e.emerge ? (still ? 1 : Math.max(0, 1 - e.emerge / 0.9)) : 1; fig.gone = gone; fig.dt = frameDt; fig.still = still;
       pose.art = e.d.art; pose.col = e.d.elite || big ? '' : `h${FLOOR_HUE[(o.depth - 1) % 10]}`; const lift = e.air ? (still ? 30 : 150) * Math.sin(Math.PI * (1 - e.air / 0.5)) : e.k === 'imp' ? hover : e.k === 'gargoyle' ? ((e.chargeT ?? 0) > 0 ? 34 * Math.min(1, e.chargeT! / 0.18) : hover * 0.7 + (e.intent && !still ? 34 * fig.wind : 0)) * ((e.rec ?? 0) > 0 ? 0.25 : 1) : e.k === 'shard' && !still ? (fig.wind > 0 ? 16 * last * (2 - last) : run ? 16 : 0) : 0; pose.lift = lift * Math.max(0, 1 - (gone / FLOOR_AT) ** 2);
