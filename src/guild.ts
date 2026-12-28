@@ -37,6 +37,9 @@ export function avatarImg(lead?: Hero) {
   return heroFace(h ?? lead ?? S.heroes[0]);
 }
 
+/** The looks stay open while the player tries them on: every pick draws the page again. */
+let looks = false;
+export const bindLooks = () => document.querySelector<HTMLDetailsElement>('.id-looks')?.addEventListener('toggle', e => { looks = (e.currentTarget as HTMLDetailsElement).open; });
 /** `lead` is the strongest hero: the portrait, unless the player picked another. */
 export function profileView(lead?: Hero) {
   const value = S.heroes.reduce((a, h) => a + (h.hire ? 0 : TIER_VALUE[h.rarity]), 0) + S.items.reduce((a, i) => a + Math.round(i.power * (1 + i.rarity)), 0);
@@ -46,18 +49,13 @@ export function profileView(lead?: Hero) {
   const stat = (n: string | number, l: string) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`;
   return `${head('Your base', guildName())}
   <section class="profile">
-    ${TEST ? wordBox() : ''}${settingsView()}
-    ${saveBox()}
-    <div class="box wallet-box"><h3>Wallet</h3>
-      ${S.wallet ? `<p>Connected: <b>${shortAddr(S.wallet)}</b> on the test network.</p>` : '<p class="muted">The game works without one. A wallet gives your heroes public copies on a test network.</p>'}
-      <button class="btn ghost" id="wallet2">${S.wallet ? 'Disconnect' : 'About the wallet'}</button></div>
-    <div class="set-row" role="group" aria-label="More"><button class="btn ghost" data-tab="story">Story</button><button class="btn ghost" data-tab="book">Recipes</button><button class="btn ghost" data-tab="faq">Help</button></div>
+    ${TEST ? wordBox() : ''}
     <div class="box ident">
       <div class="id-top"><span class="pc-ava big fr-${frameTier()}" style="--p:${levelProgress() * 100}">${avatarImg(lead)}<b>${level()}</b></span>
         <div class="id-name"><label class="rename"><span class="sr">Base name</span><input id="gname" maxlength="24" value="${esc(S.guild ?? '')}" placeholder="${guildName()}"></label>
           <p class="id-lv">Base level ${level()}<span>${(S.xp ?? 0).toLocaleString('en')} XP</span></p><div class="xpbar"><i style="width:${levelProgress() * 100}%"></i></div></div>
         <span class="crest-big" style="--cc:${CREST_COL[crest()[1]]}">${svg(CRESTS[crest()[0]], 30)}</span></div>
-      <p class="muted">Each base level brings a gift and a key shard.</p>
+      <details class="id-looks" ${looks ? 'open' : ''}><summary>Portrait and crest</summary>
       <h3>Portrait</h3>
       <div class="ava-grid heroes">${[...new Map([...S.heroes].sort((a, b) => +(S.avatar === 'h:' + a.id) - +(S.avatar === 'h:' + b.id)).map(h => [h.hid ?? h.cls, h])).values()].map(h => `<button class="ava-pick t${h.rarity} ${S.avatar === 'h:' + h.id ? 'on' : ''}" data-ava="h:${h.id}" aria-label="${h.name}" aria-pressed="${S.avatar === 'h:' + h.id}">${heroFace(h)}</button>`).join('')}</div>
       <h3>Frame</h3>
@@ -65,8 +63,12 @@ export function profileView(lead?: Hero) {
       <h3>Crest</h3>
       <p class="muted">Your crest colour flies on every building in your town.</p>
       <div class="crest-row">${CRESTS.map((c, i) => `<button class="crest-pick ${crest()[0] === i ? 'on' : ''}" data-crest="e:${i}" aria-label="Crest ${i + 1}" aria-pressed="${crest()[0] === i}" style="--cc:${CREST_COL[crest()[1]]}">${svg(c, 24)}</button>`).join('')}</div>
-      <div class="crest-row">${CREST_COL.map((c, i) => `<button class="col-pick ${crest()[1] === i ? 'on' : ''}" data-crest="c:${i}" aria-label="${['Teal', 'Ember', 'Bone', 'Violet'][i]}" aria-pressed="${crest()[1] === i}" style="--cc:${c}"></button>`).join('')}</div>
+      <div class="crest-row">${CREST_COL.map((c, i) => `<button class="col-pick ${crest()[1] === i ? 'on' : ''}" data-crest="c:${i}" aria-label="${['Teal', 'Ember', 'Bone', 'Violet'][i]}" aria-pressed="${crest()[1] === i}" style="--cc:${c}"></button>`).join('')}</div></details>
     </div>
+    ${settingsView()}
+    ${saveBox()}
+    ${S.wallet ? `<div class="box wallet-box"><h3>Wallet</h3><p>Connected: <b>${shortAddr(S.wallet)}</b> on the test network.</p><button class="btn ghost" id="wallet2">Disconnect</button></div>` : ''}
+    <div class="set-row" role="group" aria-label="More"><button class="btn ghost" data-tab="story">Story</button><button class="btn ghost" data-tab="book">Recipes</button><button class="btn ghost" data-tab="faq">Help</button>${S.wallet ? '' : '<button class="btn ghost" id="wallet2">About the wallet</button>'}</div>
     <div class="stats">
       ${stat(value.toLocaleString('en'), 'Collection value, gold')}
       ${stat(`${owned}/${HEROES.length}`, 'Heroes found')}
