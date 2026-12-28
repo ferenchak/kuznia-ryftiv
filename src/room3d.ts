@@ -57,7 +57,7 @@ export interface Proj { x: number; y: number; k: number }
 export interface Room3DOpts {
   stage: HTMLElement; W: number; H: number; WW: number; WH: number; top: number; door: { x: number; w: number }; spot: { x: number; y: number };
   /** the figures this floor will bring, the first room's first */ arts?: number[]; /** how many of them stand in the first room */ first?: number;
-  hall: HallName; props: HTMLImageElement[]; foes: HTMLImageElement[]; heroArt: HTMLImageElement;
+  hall: HallName; /** v122: the colour of the crystal on the foes; 0: violet */ coat?: number; props: HTMLImageElement[]; foes: HTMLImageElement[]; heroArt: HTMLImageElement;
   heroModel?: string; chestModel?: string; phone: boolean; reduced: () => boolean;
   /** The WebGL context was lost mid-run: the caller drops this room and draws the rest of the run in 2D. */
   onLost?: () => void;
@@ -129,7 +129,7 @@ export const gpuReady = () => lostCanvas === null;
 
 /** v77: the light on a hero with a model of their own. Its dark plate and strong colours come from its painted texture, so
  *  they are only lifted off the dark floor, never turned to bronze. */
-const ownGrade = (m: THREE.Material) => 'hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.5)); hc = pow(hc, vec3(1.2)) * ' + (2.35 * (m.userData.lift ?? 1)).toFixed(2) + ';';
+const ownGrade = (m: THREE.Material) => 'hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, ' + (m.userData.sat ?? 1.5).toFixed(2) + ')); hc = pow(hc, vec3(1.2)) * ' + (2.35 * (m.userData.lift ?? 1)).toFixed(2) + ';';
 /** Asks for the room's files and the hero's model early, so a run opens on the finished hall. */
 export function warmRoom(hall: HallName, hero?: string) { const own = OWN[hero && hidFromUrl(hero) || '']; return Promise.allSettled([warmHall(hall), hero ? loadGlb(hero) : null, warmWeapon(own?.weapon), own?.back ? loadGlb(`/models/weapons/${own.back.file}.glb?v=${OWN_V}`) : null]); }
 export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
@@ -165,7 +165,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   const pal = { accent: new THREE.Color(pics.art.accent), sky: new THREE.Color(pics.art.sky) };
 
   const scene = new THREE.Scene();
-  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes('foes', o.arts), lootKitP = loadFoes('loot'), arts = o.arts ?? [], first = arts.slice(0, o.first ?? 5), skinsP = keepSkins(first);
+  const foeKitP = new URLSearchParams(location.search).has('flatfoes') ? Promise.resolve(null) : loadFoes('foes', o.arts, (o.coat = q.has('debug3d') && q.has('coat') ? parseInt(q.get('coat')!, 16) : o.coat)), lootKitP = loadFoes('loot'), arts = o.arts ?? [], first = arts.slice(0, o.first ?? 5), skinsP = keepSkins(first);
   // One deadline for everything the cover waits for: it lifts by itself at 25 s, and the room must be there first.
   const t0 = performance.now(), wait = (ms: number, by = 21000) => new Promise<null>(r => setTimeout(() => r(null), Math.max(0, Math.min(ms, t0 + by - performance.now()))));
   const heroP = o.heroModel ? heroActor(o.heroModel, 2, undefined, { run: true }).catch(() => null) : null;
@@ -304,7 +304,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   }
   const feet: [number, number, number, number][] = []; // where cover stands: its dark foot on the stone
   function setRoom(list: PropLike[], opt: { chest: boolean; heroCap: number; hall?: boolean; enter?: boolean }) {
-    life.room(opt.hall ?? false); if (opt.enter !== false) hall.turn(++roomN * 5 + 1); // a broken crystal lays the room out again: the floor stays as it was
+    life.room(opt.hall ?? false); if (opt.enter !== false) hall.turn(++roomN, opt.hall ?? false); // a broken crystal lays the room out again: the floor stays as it was
     for (const c of cutouts) c.visible = false; for (const c of casters) c.visible = false;
     let ci = 0; feet.length = 0;
     for (const q of list) {
@@ -417,7 +417,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
   // v35: the jointed figures. Until they arrive (or if they fail) the painted cut-outs stand in.
   const foeKit = await Promise.race([foeKitP, wait(arts.length ? 15000 : 2500)]); if (foeKit) { await Promise.race([skinsP.then(() => foeKit.upload(first, renderer)), wait(5000)]); if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) void keepSkins(arts); } const figRecs = new Map<object, { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }>(), freeFigs: { f: FoeFig; ring: THREE.Mesh; ringMat: THREE.ShaderMaterial; star: THREE.Sprite; stamp: number; yaw: number; col: string }[] = [];
   /** Size of each figure for a footprint radius of one world unit. */
-  const FIG_K: Record<number, number> = { 0: 7.6, 1: 7.4, 2: 5.6, 3: 6.6, 4: 6.0, 5: 6.4, 6: 6.4, 8: 5.2, 9: 7.4, 10: 5.9, 11: 5.5, 12: 6.4, 13: 5.6, 14: 5.4, 15: 4.5, 16: 4.7, 17: 5.4, 30: 6.0, 31: 6.7, 32: 6.6, 33: 6.2, 34: 5.6, 35: 6.4, 36: 6.0, 37: 6.3 };
+  const FIG_K: Record<number, number> = { 0: 7.6, 1: 7.4, 2: 5.6, 3: 6.6, 4: 6.0, 5: 6.4, 6: 6.4, 8: 5.2, 9: 7.4, 10: 5.9, 11: 5.5, 12: 6.4, 13: 5.6, 14: 5.4, 15: 4.5, 16: 4.7, 17: 5.4, 23: 6.3, 26: 5.3, 30: 6.0, 31: 6.7, 32: 6.6, 33: 6.2, 34: 5.6, 35: 6.4, 36: 6.0, 37: 6.3 };
   const npcs = new Map<number, { f: FoeFig; stamp: number; yaw: number; near: number }>();
   const figScale = (art: number, r: number) => (FIG_K[art] ?? 5) * r / U;
   const foeRecs = new Map<object, FoeRec>(), freeRecs: FoeRec[] = [];
@@ -662,7 +662,7 @@ export async function createRoom3D(o: Room3DOpts): Promise<Room3D | null> {
         const prev = sm2.onBeforeCompile.bind(sm2), prevKey = sm2.customProgramCacheKey.bind(sm2);
         sm2.onBeforeCompile = (sh, rr) => { prev(sh, rr); sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n\troughnessFactor = max(roughnessFactor, .55); metalnessFactor *= .45; /* worn plate, not a mirror: a mirror takes the floor\'s grey and reads as glass */').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\tfloat hf = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); vec3 hc = diffuseColor.rgb; hc = max(vec3(0.0), mix(vec3(dot(hc, vec3(.333))), hc, 1.25)); ' + (sm2.userData.own ? ownGrade(sm2) : `hc = pow(hc, vec3(1.4)) * 2.1; float hg = dot(hc, vec3(.333)), hs = max(hc.r, max(hc.g, hc.b)) - min(hc.r, min(hc.g, hc.b)); hc = mix(hc, vec3(1.16, 0.98, 0.74) * hg, 0.45 * (1.0 - smoothstep(0.03, 0.2, hs))) * 1.15; `) + 'diffuseColor.rgb = hc; /* v40: bare steel takes the bronze of the painted heroes, coloured parts keep their colour */ totalEmissiveRadiance += hc * 0.3 + vec3(1.0, 0.8, 0.46) * 0.5 * pow(hf, 3.5) * smoothstep(-.1, .7, normal.y); /* v78: a warm, thin edge; the wide blue one lay on the colours like fog */' + (sm2.userData.own ? ' totalEmissiveRadiance += vec3(.16, .06, .01) * uHit;' : '')).replace('#include <opaque_fragment>', 'outgoingLight -= totalSpecular * .88;\n#include <opaque_fragment>');
           if (sm2.userData.own) { sh.uniforms.uHit = sm2.userData.hit; sh.fragmentShader = 'uniform float uHit;\n' + sh.fragmentShader; } };
-        sm2.customProgramCacheKey = () => prevKey() + (sm2.userData.own ? '|hero-own78' + (sm2.userData.lift ?? 1) : '|hero-rim78'); sm2.needsUpdate = true; } }
+        sm2.customProgramCacheKey = () => prevKey() + (sm2.userData.own ? '|hero-own78' + (sm2.userData.lift ?? 1) + ',' + (sm2.userData.sat ?? 1.5) : '|hero-rim78'); sm2.needsUpdate = true; } }
     };
     skinned.forEach(light);
     actor.ready.then(() => actor.root.traverse(c => { const m = c as THREE.SkinnedMesh; if (m.isMesh && !m.isSkinnedMesh) light(m); })).catch(() => { /* the class weapon stays */ }); // a weapon that came late

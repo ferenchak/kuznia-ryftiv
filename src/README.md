@@ -514,3 +514,165 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - `MONTH_TOP` in `rhythm116.ts` switches the prize for 24 stars between a Hero chest and five key shards.
 - By simulation of 300 bases floor 30 stays on day 59 at 12 runs a day; about one Hero chest a month more, Minisol of a season as before.
 - v116.2: with the door open the hero walks round cover by themselves, also when the stick points straight at it (`slip` in `rift.ts`); before, a pillar in the middle of the hall could hold a hero who only pushed up. In a fight cover holds as it did. When a run stops in the walk, `run-stopped.json` keeps the hall, the hero, the foes and the console.
+
+## Durgan Soot, the first hero from Tripo
+- Durgan (`hnat`) has a body and a hammer of his own, made in Tripo Studio instead of Meshy. In Tripo a hero takes three paid steps: the body (HD v3.1, 2K texture, `face_limit` 150000), the rig (`mixamo` names) and the weapon (HD v3.0). Triangles, moves and compression are done here for nothing.
+- `art-src/heroes117/hero.mjs rig.glb moves.glb out.glb 30000 [warm]` turns the body to +Z, carries the five moves over from a finished hero (Kael's here; choose one of a like build) and reduces it. `weapon.mjs` does the weapon; `warm` lets hot orange glow (furnace, ember runes), which `heroes77/glow.mjs` leaves dark.
+- The picture given to Tripo must show the hero without the weapon, fists closed, arms off the body. For Durgan the hammer was cut out of the card picture and the hidden fist is his other one, mirrored; the hammer's covered handle was filled from its own wrapping.
+- Tripo's colours are lighter and warmer than Meshy's: in a run the usual deepening (`ownGrade`, `room3d.ts`) turned leather orange. `sat` in `OWN` sets it per hero, `lift` the light.
+- Hands: a Tripo body made from the card has closed fists, so the fingers must not be bent again (they crumpled, and the handle lay beside the hand). `fist` in `OWN` gives the way a handle runs through each fist at rest and how deep it sits; `grip80.ts` then only turns the hand. `one` is for a short weapon in one hand: it hangs at the side as on the card, points ahead in a run, stands beside the shoulder on guard (`ONE` in `weapons3d.ts`).
+
+## Five more heroes from Tripo (v120)
+- Rosael (`ruzha`, vial staff), Brunna (`yevka`, hammer), Kordrin (`taras`, hammer), Danael (`danka`, harpoon launcher) and Harrok (`ivo`, boarding axe). Same steps and rules (`art-src/heroes118/rules.md`); scripts in `art-src/heroes120/`, every hero's settings in `go.sh`.
+- Four of them held the weapon in the left hand on the card and the game holds it in the right one, so their pictures were turned over: first the one for Tripo (`cut7.py`), then the card, its small twin and the face (`cards7.py`, `FACE` in `castpaint.ts`). Harrok's rope gave way to his axe, Kordrin's painted hammer to the one he fights with.
+- Violet and sunny paint baked in by Tripo: `calm.mjs` (`keep`, `keepz` spare a tabard or a wrap, `head=1` takes in the head, `pale` and `rough` tame a mirror-like gauntlet), then `cream.mjs`.
+- A pouch, hip plate or tube beside the hanging arm gets tied to it and tears upward: `belt.mjs` gives it back to the hips. What stays torn under the arm goes, and an undershirt closes the place: `cloth.mjs` (Harrok). Recolouring the torn faces was not enough.
+- New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
+- `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
+
+## v126: the card shows the same grip as the battle
+- Seven heroes with a two-handed weapon (`hnat`, `ostap`, `zoryana`, `sava`, `ivo`, `taras`, `yevka`) have new card pictures: both hands on the handle, the head of the weapon beside the left shoulder. Mogrin (`mykyta`) keeps his: a short hook is held in one hand.
+- Made in Canva's image generator from two pictures, the old card (who) and the 3D pose from `grip.html` (how). Ask for: the same person and paint, "change only the arms and the weapon", both hands and where each one is, the weapon no higher than the head (or the hero gets small on the card), a flat dark blue ground (on grey, grey steel melts into it; thin gaps are then cut by hand, `SEED` in `art-src/heroes124/cards.py`). It gives a picture about every 50 minutes. The full size comes from putting the picture on a page of a design and exporting it.
+- `art-src/heroes124/cards.py` cuts, frames and writes the files and the face places. The flying machines of three heroes are pasted back from the old cards (`mate-*.webp`). The painter's files: project folder `riftforge/tripo/cards/painted/`.
+- On a phone these heroes no longer need to stand smaller (`calm89.css`).
+
+## v121: a two-handed weapon is held in both hands
+- The owner on the v120 picture: two-handed hammers hung crookedly from one hand. Rule 0 in `art-src/heroes118/rules.md`. No new Tripo runs: the raw weapons were fitted again.
+- Handles long enough for two fists: `rod: [from, to, k, grip]` in `heroes117/weapon.mjs`; bigger heads for Dolgrim, Mogrin and Harrok. After `yevka-hammer`: `node calm.mjs in.glb out.glb keepz=-0.81,-0.215`. `heroes117/ruler.html?w=` shows where on a weapon a hand fits.
+- `sup` in `weapons.json` is the second hand's place; a hero with it and without `one` holds the weapon in two. Poses `TWO` and `twoBlow` (hammers, axes, picks), the class poses for staffs and the rifle, `PROP_GUN` (`prop`: Danael). The second hand slides toward the first when the arm is too short.
+- `fist` without `l`: an open left hand closes finger by finger (Dolgrim, Mogrin, Zoriel).
+- The blow is drawn back over the left shoulder (`TWO_UP`), never overhead: raised arms press into the face and fold the shoulder plates. The torso bows after it (`bn`; `bend` takes less of it, Harrok). `high` lifts the carry (Dolgrim), `edge` tips a pick forward, edge on, clear of the face (Mogrin), `out` puts Fizzwick's rifle at the shoulder.
+- `heroes121/tidy.mjs` cuts a loose piece (Rosael's stiff vial) or turns stray violet or cold paint in a box into leather (Zoriel's waist and left glove).
+- In one hand on purpose: Irisae's mace, Vesper's pistol, Laedra's syringe; a staff while it stands on the ground.
+
+## The next five heroes from Tripo (v119)
+- Zoriel (`zoryana`, hammer), Tobbin (`fedir`, vial staff), Vesper (`oles`, hand cannon), Mogrin (`mykyta`, crescent pick) and Irisae (`iryna`, orb mace). Same steps and the same rules (`art-src/heroes118/rules.md`); the scripts of this batch are in `art-src/heroes119/`.
+- **A hand that touches the body in the picture grows into it in 3D.** `arms.py` moves such arms clear before the picture goes to Tripo (Tobbin's left arm is his right one turned over, Irisae's forearms are swung out); `heel.py` paints in a palm that the weapon had hidden (Mogrin). Look at the raw model before paying for the rig.
+- A gap cut between the upper arm and the bracer leaves the bracer an open tube: `elbow.mjs` puts a dark sleeve inside (both of Irisae's elbows). `cable.mjs` ties Mogrin's chest cable to the spine, not to the arm it passes.
+- Paint: `cream.mjs` takes the baked sun off armour and weapons, `hood.mjs` off Irisae's hood, `glove.mjs … even` brings a whole glove to one leather.
+- New settings in `ownmodels.ts`: `clear` holds the free arm off a wide belt (Tobbin); the seventh number of `fist` curls the fingers of a half-open fist further (Mogrin). In `weapon.mjs`: `cut` drops a loose scrap, `haft` makes only the handle thicker or thinner. Compare the handle with the fist at run size too: the weapon grows there and the hand does not.
+- A staff rests on the ground when standing (`foot` in weapons3d.ts), so choose `grip` where the hand then is, or it slides between poses.
+- `one` works for a single pistol as well (Vesper).
+
+## Five more heroes from Tripo (v118)
+- Dolgrim (`sava`, battle axe), Fizzwick (`kit`, arc blaster), Laedra (`lada`, syringe), Zinael (`zina`, staff) and HM-4 (`ostap`, hammer), made the same way as Durgan. The pictures given to Tripo come from `art-src/heroes118/cut5.py` (bodies) and `weap5.py` (weapons).
+- **Before anyone shows a hero with a weapon: `art-src/heroes118/rules.md`.** Every line, every pose, close up, judged by someone who did not make it.
+- Dolgrim swings like a smith (`HERO_WEAPON`), but strikes in the time of his own class (`strike`), so the numbers of a fight are the same.
+- `fist` is read off the rig: the way from the little finger's first joint to the index finger's, in the rest pose. Where Tripo left the finger bones at the wrist (Laedra's left hand) it is guessed.
+- `one` also works for a staff (`ONE_STAFF`): on the ground when standing, slanted up in a run, thrust at the foe with the other hand free. For a syringe it is `ONE_NEEDLE`: held up beside the shoulder while standing.
+- `fist` takes three more numbers: how far along the hand the handle lies, how far out of the palm, and how far a thumb that Tripo left standing is laid over the handle (HM-4). Try values without touching the code: `grip.html?...&own={"sava":{"thin":1}}`.
+- A hand that the card hid behind its weapon can come out torn (Dolgrim's right one). `art-src/heroes118/otherhand.mjs` puts the mirrored left hand in its place, from above the elbow down, and closes the join with a dark lining. Look at it from behind too (`v=back,behind` in grip.html): that is where the first tries were torn.
+- `back` in `weapon.mjs` takes out the bare rod behind the hand: the end of Laedra's syringe went through her strap.
+- On a phone's hero card the stones lie in a row at the feet, and Dolgrim, HM-4, Durgan and Fizzwick stand smaller (`calm89.css`), so the whole weapon shows.
+- `out` holds the weapon hand further from a wide body, which would swallow it (Dolgrim's fist sank into his thigh).
+- The owner wants no wrenches: a real weapon for each hero. Laedra's syringe stays, by his word (2026-12-27); a crossbow sat askew in her fist. Two pistols did not work for Dolgrim either: his fists are closed round a straight handle, so he has an axe. The blaster and the axe were made in Tripo from words (HD v3.1, 60,000 faces).
+- `art-src/heroes118/glove.mjs` takes the light of a removed prop off a glove: the purple of Fizzwick's tablet, the pale end of Dolgrim's old handle.
+- Fizzwick holds the blaster in one fist (`one`, `ONE_GUN` in weapons3d.ts), as on the card: his open left hand held nothing. `pair` there gives a `pistols` hero a weapon in each hand; nobody uses it now. `low` lowers the weapon.
+- A prop that was cut out of the picture can leave skin between a hand and the body. `art-src/heroes118/bridges.mjs` cuts it away (Fizzwick's tablet stand); `stretch.html` lists triangles that grow long in a pose.
+- `string` and `front` in `weapon.mjs` restring a crossbow that Tripo strung toward the muzzle and shorten its rail (Laedra's, no longer used).
+- `hero.mjs … green` and `warm: 'green'` in `weapon.mjs` let bright potions glow; `gain` dims them where a run would wash them out.
+- The cards of Dolgrim and Fizzwick (`public/img/v47/h`, `?v=2`) hold the same weapons. Nothing was drawn anew but the weapon: `art-src/heroes118/card/` renders the weapon's own GLB with the light of the card (`card.html`, put beside index.html, and `render.cjs`). Dolgrim's painted hand and handle stay and only the head changes (`axe.py`); Fizzwick's blaster goes under the painted hand (`put.py`). `sizes.py` makes both sizes and the face centres of `castpaint.ts`; then `art-src/avif/make.py v47/h/`. The scripts read a working folder `/tmp/w`; its contents are in the project files, `riftforge/tripo/five/card/`.
+
+## Another floor in every room, another crystal on every star (v122)
+- Each of the six halls has one photograph of its deck, so all 20 rooms of a floor looked alike, and the foes were violet everywhere. No new pictures were made.
+- `floors122.ts` lays the deck anew on a canvas for each room: plain slabs, two or four smaller seals, half a seal at the wall, a dark crack, iron grates. A turned slab has its relief turned back (red inverted), so the light falls from one side. `floorOf` shows all eight before one comes again; a guardian has the great seal. The walls keep the photograph. `layFloor` is the same for the relief map (`relief`: it only cuts, never paints).
+- What glows is painted in dim cyan and takes the room's colour in `roomlife.ts` (`dimCy`). It stays dimmer than the channels, so that a warning on the floor is the brightest line.
+- `coatAt` in `worlds.ts`: the violet crystal on the foes becomes amber, ember, ice, moss light or gold, by the star (`uCoat` in `foes3d.ts`). Shapes, family signs and the violet glow of an elite stay. `calm` in `halls.ts` quiets the veins and pale gold of the glass hall.
+- To look at one: `?debug3d&room=4&hall=glass&coat=ff9a1f`.
+
+## Sheets that squeezed their words (v123)
+- `tidy123.css` holds only spacing and wrapping: "Get stronger" by the width of the sheet (a container query), Growth, the galaxy, a building's sheet on a phone turned sideways.
+- What is missing for a building is said by its price alone: a red chip with "0/2". The run button no longer repeats it.
+- `placeSky` in `galaxy.ts` keeps the lowest star's name above the card; on a short phone only the next closed star says what opens it.
+
+## Every foe attacks in its own way (v124)
+
+A wind-up has two beats (`foes3d.ts`, `last`): three quarters of the pose, a hold, then in the last fifth a deep coil that trembles. Nothing is drawn on the floor before a blow except the shadow of a body in the air; the pose has to tell it.
+
+Small foes (footprint radius up to 28, not elite) wind up with the whole body (v125, `coil` in `drawFig`, rift.ts): they draw back up to 17 px, swell by up to 30%, and snap back at the blow; the biter also hops up. It is only the picture: where they are and what they hit does not change. `atCoil` gives their lights the same place.
+The owner: a foe must be seen to strike, each group in its own manner, no red circles; red only where a blow leaves something on the floor; players learn the attacks by themselves.
+- **Pictures**: `foefx.ts`. `wind` is what gathers on a body before a blow, `strike` the moment it lets go, `dash` a run, `land` its end, `shot` a thing in flight, `haz` what is on its way to a spot, `spill` ground that goes on harming, `fuse` and `blast` a body that goes up. All drawn with the hall's lights (`lights54.ts`, kinds 15 to 23) and solid props; without 3D the same calls draw flat.
+- **Rules**: `rift.ts`, `FOE_ATK`. New moves: `lob` (toad: a ball of acid, then a puddle), `leap` (brute: the whole body comes down). The scorpion's stings run under the floor, the chanter drops a bell, the spider leaves a web that holds the feet, imps and sappers leave fire.
+- **Guardians** throw a thing of their floor (`guardShot`): crystal, glass, fire, void, slag, ghosts, lightning, rivets, acid.
+- **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
+- **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
+
+## Four more painted road events (v135)
+
+- `squad`, `storm`, `stranger` and `wounded` have their own pictures in `public/img/raids`. A return visit uses the picture of the first meeting, so its text must not contradict it (nobody "stands" who sits in the picture).
+- On a phone held sideways the picture is shown whole with the title and text under it, and the answers stand on the right.
+- What an answer costs is a coin with a minus, beside what it brings. "Not enough" stays in words.
+
+## Clan, guild, raids, goals and gifts with less to read (v134)
+- A bar carries its own count under it ("197 of 1,000"), so no sentence repeats it. The clan's page has no rules in its boxes; they stand behind "?" (`howRows`).
+- Before the clan's cup the guild's one orange button is "Start a run" (its page and its map); from Friday it is the cup. The Centre has the same button until the day's influence is full.
+- The prize of a raid is one line on short screens, upright and sideways, and stands clear of the Send button (`tidy123.css`).
+- Gifts have one button: the small "Open" is there only when a single gift is ready; the box itself can always be pressed.
+- A choice on the road shows what it brings when it works (`winsOf` in `road.ts`) and its odds as a bar with a number; the reader decides, nothing is lit for them.
+- While a party is home, "Send" is a quiet button: the one orange press is the party that waits.
+- Barracks: the next level is numbers ("8 > 10", "5% > 10%"), and what is missing leads to the Rift. The swap sheet has one arrow button a row and the power as a number.
+- A raid that asked a question ends with the haul on a sheet; a plain one stays a notice, with the relic as a picture.
+- `public/sw.js` keeps one copy of the page and drops the build files a new version no longer names (they used to pile up on the phone with every release).
+- A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
+- To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
+
+## The six new guardians, worked over (v136)
+Same bodies, bones and attacks as v133; better shapes and surfaces, no paid generations.
+- `foes.py`: `lame()` is a bent plate with a worn rolled edge, `scallop()` a torn wing edge. `BUILD` stretches a figure. The knight's toy key became a steam governor.
+- `paint.py`: `OWN` says how far a part keeps its built colour where the painted sheet misses it.
+- `foes3d.ts`: the light of the paint is held near the part's own; iron has soot and rust at its seams and mirrors the hall in bands (`steelC`, scaled by the light that falls there). Without the bands it reads as glass.
+- A glass double of the abbot lays its depth first (`shellMat`), so nothing behind its own surface shows.
+- A charge that lands throws the knight 100 px back and the spider 60 px, so that the hero is seen; it is clamped to the room and pushed out of pillars at once.
+- Reviews compare new and old sheets side by side; one picture alone gets a point more or less from one reviewer to the next.
+
+## Ten bodies for thirty guardians (v133)
+- **Who has which body**: `body` in `worlds.ts`, 0 to 9. The first ten floors show ten different ones, no star shows one twice. The same number picks the order of attacks (`STYLES`, `foeai.ts`), the reach and size (`BOSSES`, `rift.ts`), the shot and the colour (`guardfx.ts`, `foefx.ts`). A mini-guardian and the halls of the season look it up in the same way.
+- **An attack of its own**: furnace `bellows` (fire swept across the hall, it leaves burning ground), serpent `coil` (runs a ring of acid round you, then through the middle), spider `net` (webs, then a jump on them), abbot `mirror` (steps among glass doubles; one hit breaks a double, the true one stays open after the throw), engine `gears` (wheels that come back from the walls), moth `beat` (pulls you in, then the burst). Those that last keep their time in `e.chan`.
+- **Figures**: `art-src/foes/foes.py <out> new127`, then `add.py` and `split.py`. Arts 22 to 27; the gear is prop 124 in `powers.bin`.
+- **Pictures**: the six are painted two on a sheet in Canva (`views.html` twice, one above the other, then `paint.py`); `art-src/foes49/portraits.py` cuts the three-quarter look for the clan and the fall sheet.
+- **The clan** has ten bosses too (`clan60.ts`), one a week.
+- **True size**: `attacks.html` shows a guardian at the size it has in a fight; before, they stood at half of it. `lightsOf(e)` in `foefx.ts` scales a guardian's effects to its body.
+- **Touch**: `crash()` is what one sees when a charge lands; `smash()` is what follows a slam. Contact with the serpent does not hurt while it runs the ring, nor for half a second after; gears do not cut for the first quarter of a second; the heartbeat never pulls a hero into contact.
+- **Surface**: `uDeep` in `foes3d.ts` adds what a painted sheet cannot hold: 1 for steel and hide, 1.35 for the furnace, 1.7 for old bone (pale, with cracks). Phones get the full sheets for guardians only.
+- **Paint keeps to its part**: where the sheet and the part's own colour disagree, the shader takes the light of the paint and the colour of the part. Gold trim no longer runs onto cloth, plate or bone.
+- **Glass doubles**: `uDis = -1` turns the abbot (art 25) to glass. His blending is always on, so no new program is built in a fight. They stand on an arc that leaves the side of the camera open.
+- **Weight**: `K54.crack` under every heavy blow; a charge that lands stops a step short; the serpent breaks the stones in its way (`crush`), with `rubble()`.
+- **Is a guardian fair?** `art-src/balance/autopilot.html?debug3d&room=20`, `pilot({ depth, cls, strong: 2.5, grace: .95 })`: `bossSecs` and `hurt` against the version before.
+- `tests/bosses128.test.mjs` holds these rules.
+
+## A picture of its own for every raid event (v127)
+- `public/img/raids/<id>.webp`, 1040 x 585: one large subject in the upper middle, the lowest third plain ground (the sheet fades it into the words). Words and rules for the pictures: `/mnt/project-files/riftforge/v124/prompts.md`; `art-src/raids/cut.py` cuts a 2x2 sheet.
+- Nine are painted (v135 added squad, storm, stranger, wounded); only the tracks still borrow. `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
+- Raids on a short phone: the heroes stand above the prize, so they are seen over the send button. The kept picture of a run's best blow has no words over it (`rift.ts`, `snapDue`).
+
+## Forge, a piece of gear, selling (v132)
+- What came off the anvil: the rarity stands first and large, then the piece, its power and the strike's bar. The ore properties ("Craft +19") are no longer shown anywhere: they never changed anything.
+- The three blows are three hammers; a blow done shows its score.
+- A piece's sheet: picture, rarity, power, what it does in the Rift, the gain for the hero, Equip or Sell, Level up. What one only reads, merging that lacks pieces, and Break down stand behind More (`moreOpen` keeps it open while the sheet is drawn anew). Equip closes the sheet and says the power before and after.
+- The Market's sell shelf shows what the player really gets (`exchQuote().net`, the fee already off). The Exchange's daily gold is said only when it runs short.
+
+## The end of a fight (v131)
+- A guardian's fall uses the superpower's darkness round the fallen one (`castOn`, `castMs` in `rift.ts`) and one gold wave; only when no other guardian stands.
+- The frame kept for the result has no bars, numbers or darkness (`snapDue`), and its subject stands above the title.
+- `wayBack()` in `squad59.ts`: the squad opened from the arena has a button back; it goes as soon as the player opens another tab.
+- The arena's result shows no win bonuses of later fights and no "nothing lost" line. On a sideways phone its two buttons stand side by side.
+- The hero from the chest is named as they land (`.named.say`), and the whole show is about a second shorter.
+
+## The big moment of a fight (v130)
+- A superpower: 0.14 s of held breath, the hall sinks into the dark round the hero (`castAt`, `castR` in `rift.ts`) and one wave crosses the floor. No name in the air. Reduced motion keeps only the small ring.
+- `heroBar()` draws the hero's bar after foes and effects, longer and with a pale edge. A blow's red edge, shake and number grow with the share of health it took (`hurtK`).
+- The offer of a level that came with the last foe waits until the room has been clear for 0.6 s. Reels stop after 460 to 680 ms.
+- The next room is said by its mark's colour; the words are for screen readers (Survival keeps the time).
+
+## A player of the second week (v129)
+- From a walk by a separate reviewer. Raids: after a party leaves, the card moves to the furthest rift the others can take; a rift whose party is out and that nobody else can take shows the clock, never an orange dead end.
+- A notice with a button in the Town hides the building names it would cut (`shade` in `notices.ts`).
+- Get stronger: three steps, the rest behind "More ways". Other runs show their pay as pictures (`pay` in `RsSide`). The ember shows have/need, and what is missing is brought by a run.
+- Collect all shows more than two kinds of ore as one number.
+
+## Fewer numbers, one lit button (v128)
+- From a walk by a separate reviewer. Rift: under 60% of the floor's power "Get stronger" is the orange button and Start is quiet (`weak` in `riftscreen.ts`).
+- Forge: the luck is a bar (what is there, striped what the hammer may add) with one range; the kinds speak by their width, the percentages stay in the labels for screen readers. A tap on the bar still says it in words.
+- A run with more than six prizes lays them four in a row. The hero's reveal goes on with "Continue". A lost arena fight has no rank bar.
+- The forge on a sideways phone: from 821 px the strike stands beside the picture, below that it takes the middle of a dark screen; the forged piece stands left, its words and buttons right.
+- How a special room plays is told the first two times (`newTip`, `rift.ts`), then only its name.

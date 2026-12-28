@@ -16,14 +16,17 @@ export interface Hand {
    *  `out` (the way the chest faces) brings the back of the hand to the front, so the fist shows and not the handle alone. */
   turn(axis: V3, w: number, out?: V3): void;
   /** Close the fingers on a handle of radius r along `axis` (world): grip 0 is a hand at ease. */
-  close(axis: V3, r: number, grip: number): void;
+  close(axis: V3, r: number, grip: number, /** v121: how much of `tuck` */ lay?: number): void;
   /** the hand's units in the world */ scale(): number;
   fingers: boolean; /** a finger's length */ reach: number;
 }
 /** The most a handle may lie across the palm at a slant before the wrist has to bend for it, in radians. */
 const SLANT = 0.55;
 
-export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.Object3D, right: boolean): Hand | null {
+/** v117: `fist` is for a body whose hands were modelled closed (the Tripo heroes): the way a handle runs through that fist at rest, toward the
+ *  thumb, in the model's space, and how far from the wrist joint to the knuckles (0 to 1, usually half). Such a hand is only turned: its fingers stay as they are, and the handle goes through the middle of the fist. */
+export type Fist = [x: number, y: number, z: number, at?: number, /** v118: and how far it lies out of the palm (minus: into it), in hands */ out?: number, /** v118: how far a thumb that Tripo left standing is laid over the handle, in radians */ thumb?: number, /** v119: and how much further the fingers of a half-open fist are curled, in radians */ curl?: number];
+export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.Object3D, right: boolean, fist?: Fist, /** v121: lay the thumb this much further round the handle, in radians */ tuck = 0): Hand | null {
   let skin: THREE.SkinnedMesh | undefined; model.traverse(o => { const m = o as THREE.SkinnedMesh; if (!skin && m.isSkinnedMesh && m.skeleton.bones.includes(bone as THREE.Bone)) skin = m; });
   if (!skin) return null;
   const sk = skin.skeleton, inv = (b: THREE.Object3D) => { const i = sk.bones.indexOf(b as THREE.Bone); return i < 0 ? null : sk.boneInverses[i]; };
@@ -41,9 +44,12 @@ export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.
     if (name !== 'thumb' && out[0].pos.length() < out[1].pos.length() * 0.55) palm.push(out.shift()!);
     return out;
   };
-  const four = ['index', 'middle', 'ring', 'pinky'].map(chain), thumb = chain('thumb'), fingers = four.every(c => c.length > 1) && thumb.length === 3;
+  const four = ['index', 'middle', 'ring', 'pinky'].map(chain), thumb = chain('thumb'), fingers = !fist && four.every(c => c.length > 1) && thumb.length === 3;
   const f = V(), a = V(), n = V(), root = V(); let half = 0;
-  if (fingers) {
+  if (fist) {
+    const r = rest(fore); if (!r) return null; f.copy(r.pos).multiplyScalar(-1).normalize();
+    a.set(fist[0], fist[1], fist[2]).transformDirection(toHand); root.copy(middle(skin, bone, toHand, f, fist[3] ?? 0.5));
+  } else if (fingers) {
     for (const c of four) root.addScaledVector(c[0].pos, 0.25);
     a.subVectors(four[0][0].pos, four[3][0].pos);
     f.copy(root).normalize();
@@ -52,6 +58,7 @@ export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.
     const m = mitten(skin, sk.bones.indexOf(bone as THREE.Bone), toHand, f, right); if (!m) return null; a.copy(m.a); root.copy(m.root); half = m.half;
   }
   a.addScaledVector(f, -a.dot(f)).normalize(); if (right) n.crossVectors(a, f); else n.crossVectors(f, a);
+  if (fist?.[4]) root.addScaledVector(n, fist[4] * root.dot(f));
   const base = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f, a, V().crossVectors(f, a))).invert();
   const thick = fingers ? four[0][0].pos.distanceTo(four[3][0].pos) / 6 : half; // half a finger
   const u = V(), t = V(), w1 = V(), w2 = V(), w3 = V(), q1 = Q(), q2 = Q(), q3 = Q(), m4 = new THREE.Matrix4(), ws = V(), loc = V();
@@ -61,7 +68,7 @@ export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.
   const ease = Q(), want = Q(), acc = Q(), was = Q(), bend = V().crossVectors(f, n), d = V(), dir = V();
   return {
     f, a, n, fingers, reach: fingers ? four[1].reduce((t, j) => t + j.len, 0) : 0, scale: () => bone.getWorldScale(ws).x,
-    centre: (r, out) => out.copy(root).multiplyScalar(0.92).addScaledVector(n, r + thick),
+    centre: (r, out) => fist ? out.copy(root) : out.copy(root).multiplyScalar(0.92).addScaledVector(n, r + thick),
     turn(axis, w, out) {
       if (w <= 0.001) return;
       u.subVectors(bone.getWorldPosition(w1), fore.getWorldPosition(w2)).normalize();
@@ -78,7 +85,9 @@ export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.
       q2.setFromAxisAngle(u, Math.atan2(Math.sin(tw), Math.cos(tw)) * 0.55 * w); fore.getWorldQuaternion(was); set(fore, q2.multiply(was), 1);
       set(bone, q1, w);
     },
-    close(axis, r, grip) {
+    close(axis, r, grip, lay = 0) {
+      if (fist?.[5]) for (const j of thumb) { j.bone.quaternion.copy(j.up).invert().multiply(q1.setFromAxisAngle(a, j === thumb[0] ? fist[5] : 0)).multiply(j.rot); j.bone.updateMatrixWorld(true); }
+      if (fist?.[6]) for (const c of four) for (const j of c) { j.bone.quaternion.copy(j.up).invert().multiply(q1.setFromAxisAngle(a, j === c[0] ? fist[6] : 0)).multiply(j.rot); j.bone.updateMatrixWorld(true); }
       if (!fingers) return;
       // the handle's middle line in the hand's space; the fingers wrap round it in the plane of f and n
       bone.getWorldQuaternion(q1).invert(); loc.copy(axis).applyQuaternion(q1); const la = loc.dot(a) || 1e-3, sf = Math.max(-1, Math.min(1, loc.dot(f) / la));
@@ -101,9 +110,19 @@ export function handOf(model: THREE.Object3D, bone: THREE.Object3D, fore: THREE.
       };
       for (const j of palm) j.bone.quaternion.copy(j.rot);
       for (const c of four) wrap(c, 1); wrap(thumb, -1);
+      if (tuck && lay) for (const j of thumb.slice(0, 2)) { const b = j.bone, k = tuck * lay * (j === thumb[0] ? 1 : 0.6) * grip; bone.getWorldQuaternion(q1); q3.setFromAxisAngle(w1.copy(a).applyQuaternion(q1), k); b.getWorldQuaternion(q2); set(b, q3.clone().multiply(q2), 1); }
       bone.updateMatrixWorld(true);
     },
   };
+}
+
+/** The middle of a closed fist in the hand's space: halfway between its outermost points, and `at` of the way to the knuckles. */
+function middle(skin: THREE.SkinnedMesh, bone: THREE.Object3D, toHand: THREE.Matrix4, f: V3, at: number): V3 {
+  const own = new Set<number>(); bone.traverse(o => { const i = skin.skeleton.bones.indexOf(o as THREE.Bone); if (i >= 0) own.add(i); });
+  const { position: pos, skinIndex: ix, skinWeight: wt } = skin.geometry.attributes, into = toHand.clone().multiply(skin.bindMatrix), list: V3[] = [];
+  for (let i = 0; i < pos.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (own.has(ix.getComponent(i, k))) w += wt.getComponent(i, k); if (w > 0.6) list.push(V().fromBufferAttribute(pos, i).applyMatrix4(into)); }
+  const far = Math.max(0, ...list.map(p => p.dot(f))), c = new THREE.Box3().setFromPoints(list).getCenter(V());
+  return c.addScaledVector(f, far * at - c.dot(f));
 }
 
 /** How thick a handle the bent fingers of a body without finger bones leave room for, as a part of the hand's length. */

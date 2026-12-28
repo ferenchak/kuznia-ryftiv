@@ -74,7 +74,7 @@ export const frameOn = () => { const a = G.S?.ar; return a?.frame && a.own?.incl
 
 const laurel = (s = 22) => `<img class="lau" src="/img/v55/laurel.webp?v=1" alt="" width="${s}" height="${s}">`;
 const num = (n: number) => n.toLocaleString('en');
-const medals = (a: ArenaState, turn = -1) => `<ul class="ar-medals" aria-hidden="true">${Array.from({ length: FIGHTS }, (_, i) => { const k = i < a.fights ? a.log[i] === 'w' ? 'won' : 'spent' : 'lit', more = k === 'lit' ? WIN_MORE[a.wins + i - a.fights] : 0; return `<li class="${k}${i === turn ? ' turn' : ''}"><img src="/img/v55/medal-${k}.webp?v=1" alt="" width="52" height="52">${more ? `<b>+${more}</b>` : ''}</li>`; }).join('')}</ul>`;
+const medals = (a: ArenaState, turn = -1) => `<ul class="ar-medals" aria-hidden="true">${Array.from({ length: FIGHTS }, (_, i) => { const k = i < a.fights ? a.log[i] === 'w' ? 'won' : 'spent' : 'lit', more = k === 'lit' && turn < 0 ? WIN_MORE[a.wins + i - a.fights] : 0; return `<li class="${k}${i === turn ? ' turn' : ''}"><img src="/img/v55/medal-${k}.webp?v=1" alt="" width="52" height="52">${more ? `<b>+${more}</b>` : ''}</li>`; }).join('')}</ul>`;
 const payText = (i: number) => { const p = RANK_PAY[i]; return [p.gold && `<i class="coin"></i>${p.gold}`, p.dust && `<i class="dust"></i>${p.dust}`, p.keys && `<img src="${SHARD_PIC}" alt="Key shards">${p.keys}`].filter(Boolean).join(' '); };
 
 /** v99: how far the next rank is, as a bar, and what it gives, as a picture. */
@@ -221,7 +221,7 @@ export function bindArena(app: HTMLElement, dep: ArenaDeps) {
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-rec]').forEach(b => b.onclick = () => { const e = ring()[+b.dataset.rec!]; if (e) { sfx('tap'); fighterSheet({ ...e, tier: 0, at: +b.dataset.rec!, line: `A recruit of your base, power ${num(e.power)}. They step back when a Marshal takes this place.` }); } });
   order(app, redraw);
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-mine]').forEach(b => b.onclick = () => { sfx('tap'); dispatchEvent(new CustomEvent('rf-hero', { detail: b.dataset.mine! })); });
-  on('#ar-new', () => { reroll(ringPower()); redraw(); }); on('#ar-squad', () => { sfx('tap'); toSquad(); });
+  on('#ar-new', () => { reroll(ringPower()); redraw(); }); on('#ar-squad', () => { sfx('tap'); toSquad(true); });
   on('#ar-go', () => { if (!fighting) void fight(now(), dep); });
   app.querySelectorAll<HTMLButtonElement>('.ar-shop [data-act]').forEach(b => b.onclick = () => { const k = b.dataset.act!, a = arenaState();
     if (k === 'key' || k === 'gear') { if (buy(k)) G.render(); } else if (k === 'seal') { sfx('tap'); sealSheet(); }
@@ -268,7 +268,7 @@ function fightResult(won: boolean, x: Outcome, dep: ArenaDeps, gaveUp = false, d
   const m = G.modal(`<div class="panel holdres ar-res ${won ? 'won' : 'lost'}"><h2 class="${won ? 'best' : ''}">${won ? 'Your squad holds the ring' : 'They hold the ring'}</h2>
     ${x.paid ? `${x.today ? medals(a, a.fights - 1) : ''}${gaveUp ? '<p class="ar-line">You gave up, so this fight pays no Laurels.</p>' : `<p class="ar-got">${laurel(44)}<b>+${x.pay + x.bonus}</b><span>${x.pay + x.bonus === 1 ? 'Laurel' : 'Laurels'}</span></p>`}
     ${x.bonus ? `<p class="ar-line">${x.bonus} of them because it is win ${x.nth} of the day.</p>` : ''}
-    <p class="ar-line">${won ? d.streak > 1 ? `${now.name}, +${x.gain} renown, ${d.streak} wins in a row.` : `${now.name}, +${x.gain} renown.` : x.lost ? `${now.name}, ${x.lost} renown lost.` : `${now.name}, no renown lost.`}</p>${now.to ? `<span class="ar-way">${wayHTML(d.renown, up ? now.from : d.renown - x.gain + x.lost)}${giftPic(now.i + 1)}</span>` : ''}` : '<p class="ar-line">It was a friendly fight, so nothing was won or lost.</p>'}
+    <p class="ar-line">${won ? d.streak > 1 ? `${now.name}, +${x.gain} renown, ${d.streak} wins in a row.` : `${now.name}, +${x.gain} renown.` : x.lost ? `${now.name}, ${x.lost} renown lost.` : ''}</p>${won && now.to ? `<span class="ar-way">${wayHTML(d.renown, up ? now.from : d.renown - x.gain + x.lost)}${giftPic(now.i + 1)}</span>` : ''}` : '<p class="ar-line">It was a friendly fight, so nothing was won or lost.</p>'}
     ${gifts.length ? `<div class="ar-up"><b>${up ? `New rank: ${now.name}` : 'Rank gifts'}</b>${gifts.map(k => `<span>${RANKS[k][1]} gift <em>${payText(k)}</em></span>`).join('')}</div>` : up ? `<div class="ar-up"><b>New rank: ${now.name}</b></div>` : ''}
     ${best.length ? `<ul class="ar-best">${best.map(x => `<li><i>${faceImg(x.h)}</i><b>${x.pic}${x.n.toLocaleString('en')}</b><small>${x.say}</small></li>`).join('')}</ul>` : ''}
     ${won || gaveUp ? '' : `<p class="ar-line dim">${front ? 'Your front fell first. Put a sturdier pair there.' : 'Raise the barracks of your Marshals.'}</p>`}

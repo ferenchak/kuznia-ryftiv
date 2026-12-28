@@ -79,8 +79,8 @@ function payOut(r: QRaid): Home | null {
 }
 /** A single hero's haul fits into one line. */
 const oneLine = (h: Home): { text: string; gains: Gain[] } => { const top = Math.max(...h.ore.map(o => o[1])) as Rarity;
-  return { text: `Back from ${h.x.name}${h.prize ? `. Today's prize: ${h.prize}` : ''}${h.relic ? `. A relic: ${h.relic.name}` : ''}${h.scroll ? `. A recipe scroll: ${h.scroll}` : ''}`,
-    gains: [{ icon: matImg(h.x.els[0]), n: h.ore.length, name: top ? `ore, best ${RARITY[top].toLowerCase()}` : 'ore' }, { icon: '<i class="coin"></i>', n: h.gold, name: 'gold' }, { icon: '<i class="dust"></i>', n: h.dust, name: 'dust' }] }; };
+  return { text: `Back from ${h.x.name}${h.prize ? `. Today's prize: ${h.prize}` : ''}${h.scroll ? `. A recipe scroll: ${h.scroll}` : ''}`,
+    gains: [{ icon: matImg(h.x.els[0]), n: h.ore.length, name: top ? `ore, best ${RARITY[top].toLowerCase()}` : 'ore' }, { icon: '<i class="coin"></i>', n: h.gold, name: 'gold' }, { icon: '<i class="dust"></i>', n: h.dust, name: 'dust' }, ...(h.relic ? [{ icon: relicImg(h.relic, 'mimg'), n: 1, name: 'relic' }] : [])] }; };
 function showHaul(h: Home) {
   sfx('loot'); d.buzz([30, 30, 80]); const sum = new Map<string, number>(); for (const [el, r] of h.ore) sum.set(`${el}:${r}`, (sum.get(`${el}:${r}`) ?? 0) + 1);
   const tiles = [...sum].sort((a, b) => +b[0].split(':')[1] - +a[0].split(':')[1]);
@@ -96,9 +96,9 @@ export function collectAllRaids() {
   const lines = raids().filter(back).map(payOut).filter((h): h is Home => !!h).map(oneLine); if (lines.length) sfx('loot'); return lines;
 }
 /** What waits at the Raid Gate, on one tap: hauls first, then a question from the road or a guardian. False: nothing is home. */
-export function meetRaid(id?: string): boolean {
+export function meetRaid(id?: string, told = false): boolean {
   const list = raids().filter(r => back(r) && (!id || r.id === id)); if (!list.length) return false;
-  const plain = list.filter(r => !asks(r) && !fights(r)); for (const r of plain) { const h = payOut(r); if (h) { if (r.fight) showHaul(h); else { const t = oneLine(h); sfx('loot'); cx().toast(t.text, h.prize ? 'epic' : 'ok', { gains: t.gains }); } } }
+  const plain = list.filter(r => !asks(r) && !fights(r)); for (const r of plain) { const h = payOut(r); if (h) { if (r.fight || told) showHaul(h); else { const t = oneLine(h); sfx('loot'); cx().toast(t.text, h.prize ? 'epic' : 'ok', { gains: t.gains }); } } }
   if (plain.length) { cx().render(); return true; }
   const r = list[0]; if (asks(r)) question(r); else void fight(r); return true;
 }
@@ -106,7 +106,7 @@ function question(r: QRaid) {
   const crew = r.heroes.map(heroAt);
   askRoad(eventOf(r.ev!)!, { modal: cx().modal, closeModal: cx().closeModal, power: r.power, has: (c: HeroClass) => crew.some(h => h?.cls === c), quick: true, sound: win => sfx(win ? 'good' : 'bad'),
     done: a => { r.got = { ore: roadOre(a.eff), rare: a.eff.rare ?? 0, gold: a.eff.gold ?? 0, scroll: a.eff.scroll }; },
-    after: () => { if (r.got) meetRaid(r.id); cx().render(); } });
+    after: () => { if (r.got) meetRaid(r.id, true); cx().render(); } });
 }
 let clashing = false;
 async function fight(r: QRaid) {
@@ -158,10 +158,12 @@ function panel(x: Rift, n: number, out: number) {
   const socks = party.map((q, i) => q ? `<button class="r57-sock on" data-sock="${i}" style="--tc:${TIER_COLOR[q.rarity]}" aria-label="${shortName(q.name)}, ${CLASSES[q.cls as HeroClass].name}, power ${cx().heroPower(q)}. Choose someone else"><i>${faceImg(q)}</i><b>${shortName(q.name)}</b><small>${cx().heroPower(q)}</small></button>`
     : `<button class="r57-sock" data-sock="${i}" aria-label="Empty place. Choose who goes"><i>${svg('<path d="M12 6v12M6 12h12"/>', 22)}</i><b>Empty</b></button>`).join('');
   const help = hires().map(o => cx().heroPower(o.hero as EHero)).sort((a, b) => b - a).slice(0, miss).reduce((a, b) => a + b, 0); // what the Market could add today
+  const gone = raids().filter(r => r.rift === x.id && !back(r)).sort((a, b) => a.ends - b.ends)[0], weak = miss || p < x.minPower;
   const go = out >= n ? `<button class="btn big" disabled>${n === 1 ? 'Your raid is out' : 'All your raids are out'}<small>One place opens when a party is home</small></button>`
+    : gone && weak ? `<button class="btn big" disabled>Your party is on its way<small>Home in <span data-r57-t="${gone.ends}">${fmtClock(gone.ends - Date.now())}</span></small></button>`
     : miss && hires().length >= miss && p + help >= x.minPower ? `<button class="btn primary big" data-tab="market">${miss === 1 ? 'Hire one more blade' : `Hire ${miss} more blades`}<small>The Market lends them for a day</small></button>`
     : miss || p < x.minPower ? `<button class="btn primary big" data-tab="squad">${p < x.minPower ? `Get ${(x.minPower - p).toLocaleString('en')} more power` : miss === 1 ? 'One more hero is needed' : `${miss} more heroes are needed`}<small>${miss ? 'Or begin with a nearer rift' : 'Train and equip your heroes'}</small></button>`
-    : `<button class="btn primary big" id="r57-send">Send ${x.party === 1 ? shortName(party[0]!.name) : `all ${x.party}`}<small>${x.party === 1 ? `Home in ${fmtLeft(raidMs(x.id))}` : `Home in ${fmtLeft(raidMs(x.id))}, then you lead the fight`}</small></button>`;
+    : `<button class="btn ${raids().some(back) ? '' : 'primary'} big" id="r57-send">Send ${x.party === 1 ? shortName(party[0]!.name) : `all ${x.party}`}<small>${x.party === 1 ? `Home in ${fmtLeft(raidMs(x.id))}` : `Home in ${fmtLeft(raidMs(x.id))}, then you lead the fight`}</small></button>`;
   const stays = !miss && p >= x.minPower && out < n && party.some(q => q!.id === lead) && !free().some(q => !party.some(o => o!.id === q.id));
   return `<div class="r57-panel" aria-live="polite">
     <div class="r57-name"><button class="iconbtn" data-r57-step="-1" aria-label="The rift before" ${at ? '' : 'disabled'}>${svg('<path d="M15 5l-7 7 7 7"/>', 20)}</button><div><h2>${x.name}</h2><p>${people(x.party)}${x.party === 1 ? 'One hero' : `${x.party} heroes`}</p></div><button class="iconbtn" data-r57-step="1" aria-label="The next rift" ${at < RIFTS.length - 1 ? '' : 'disabled'}>${svg('<path d="M9 5l7 7-7 7"/>', 20)}</button></div>
@@ -186,7 +188,7 @@ export function bindRaids(app: HTMLElement) {
   app.querySelectorAll<HTMLButtonElement>('[data-r57-step]').forEach(b => b.onclick = () => look(RIFTS[RIFTS.indexOf(x) + +b.dataset.r57Step!]?.id ?? open));
   app.querySelectorAll<HTMLButtonElement>('[data-sock]').forEach(b => b.onclick = () => { sfx('tap'); chooser(x, +b.dataset.sock!); });
   app.querySelectorAll<HTMLButtonElement>('[data-r57-meet]').forEach(b => b.onclick = () => { sfx('tap'); meetRaid(b.dataset.r57Meet!); });
-  app.querySelector<HTMLButtonElement>('#r57-send')?.addEventListener('click', () => { const hs = partyFor(x); if (hs.every(Boolean) && send(x, hs as EHero[])) { cx().render(); cx().toast(hs.length === 1 ? `${shortName(hs[0]!.name)} is off to ${x.name}.` : `The party is off to ${x.name}.`); } });
+  app.querySelector<HTMLButtonElement>('#r57-send')?.addEventListener('click', () => { const hs = partyFor(x); if (hs.every(Boolean) && send(x, hs as EHero[])) { open = ''; /* the card goes on to the furthest rift the others can take */ cx().render(); cx().toast(hs.length === 1 ? `${shortName(hs[0]!.name)} is off to ${x.name}.` : `The party is off to ${x.name}.`); } });
 }
 /** Once a second while the page is open: the clocks, and a redraw when somebody is home. */
 export function tickRaids() { let flip = false; document.querySelectorAll<HTMLElement>('[data-r57-t]').forEach(e => { const left = +e.dataset.r57T! - Date.now(); if (left <= 0) flip = true; else e.textContent = fmtClock(left); }); return flip; }

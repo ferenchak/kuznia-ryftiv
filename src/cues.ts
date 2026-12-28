@@ -63,8 +63,17 @@ export const FIGHT = {
   dieBig: { f: n('dbig', 3), vol: 0.95, vary: 0.04, gap: 0.5, max: 1, rank: 9, duck: 0.7 },
   fallBig: { f: n('fallbig', 3), vol: 0.9, vary: 0.05, gap: 0.3, max: 1, rank: 9 },
   // the foes
-  foeShot: { f: n('fshot', 4), vol: 0.26, vary: 0.12, gap: 0.1, max: 3, rank: 1 },
   foeGrowl: { f: n('fgrowl', 4), vol: 0.3, vary: 0.14, gap: 0.45, max: 2, rank: 1 },
+  // v124: a voice for each way a foe attacks (foefx.ts), made of the takes that are there, quieter than the hero's own
+  foeFire: { f: n('pfire', 3), vol: 0.26, rate: 1.45, vary: 0.1, gap: 0.12, max: 2, rank: 1 },
+  foeStorm: { f: n('pstorm', 3), vol: 0.24, rate: 1.5, vary: 0.1, gap: 0.12, max: 2, rank: 1 },
+  foeGem: { f: n('dshard', 4), vol: 0.26, rate: 1.3, vary: 0.1, gap: 0.1, max: 2, rank: 1 },
+  foeBow: { f: n('bow', 3), vol: 0.34, rate: 0.82, vary: 0.06, gap: 0.08, max: 2, rank: 1 },
+  foeAcid: { f: n('dslime', 4), vol: 0.32, rate: 1.25, vary: 0.12, gap: 0.12, max: 2, rank: 1 },
+  foeVoid: { f: n('pvoid', 3), vol: 0.24, rate: 1.3, vary: 0.08, gap: 0.12, max: 2, rank: 1 },
+  foeWeb: { f: n('flask', 2), vol: 0.32, rate: 1.4, vary: 0.1, gap: 0.12, max: 2, rank: 1 },
+  foeClaw: { f: n('dagger', 4), vol: 0.26, rate: 0.72, vary: 0.12, gap: 0.12, max: 2, rank: 1 },
+  foeBell: { f: n('ward', 3), vol: 0.42, rate: 0.5, vary: 0.04, gap: 0.3, max: 1, rank: 2 },
   slam: { f: n('slam', 4), vol: 0.6, vary: 0.08, gap: 0.12, max: 2, rank: 6 },
   roar: { f: n('roar', 4), vol: 0.75, vary: 0.05, gap: 1.2, max: 1, rank: 8, duck: 0.5 },
   rise: { f: n('rise', 3), vol: 0.36, vary: 0.1, gap: 0.25, max: 2, rank: 1 },

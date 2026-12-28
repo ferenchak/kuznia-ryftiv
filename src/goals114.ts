@@ -28,9 +28,9 @@ function big(g: Goal) {
     <svg class="go-to" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><button class="go-prize" data-say="${o.what || o.name}"><img src="${o.art}" alt="" decoding="async"><b>${o.name}</b></button>
     <button class="btn big" data-goal>${g.go.label}</button></section>`;
 }
-function today(d: Day) {
+function today(d: Day, only: boolean) {
   const done = d.list.filter(t => t.have >= t.need).length;
-  return `<section class="go-day"><div class="go-h"><h3>Today</h3>${d.ready || d.paid ? '' : d.prize}</div>
+  return `<section class="go-day">${only && (d.ready || d.paid) ? '' : `<div class="go-h">${only ? '' : '<h3>Today</h3>'}${d.ready || d.paid ? '' : `<span class="go-hp"><i class="gd-box" aria-hidden="true"></i>${d.prize}</span>`}</div>`}
     <div class="go-three">${d.list.map(t => { const ok = t.have >= t.need;
     return `<div class="go-one"><button class="go-task${ok ? ' ok' : ''}${t.due ? ' due' : ''}" ${t.due ? `data-due="${t.k}"` : ok ? `data-say="${t.say}"` : `data-task="${t.k}"`} aria-label="${t.say}. ${t.due ? 'Done, take your part' : ok ? 'Done' : `${t.have} of ${t.need}`}"><span class="go-ring" style="--p:${Math.min(1, t.have / t.need)}"><img src="${t.art}" alt="">${ok ? `<i>${TICK}</i>` : ''}</span>
       <b>${t.due ? 'Take' : ok ? 'Done' : `${t.have}/${t.need}`}</b><small>${t.due ? d.part : t.word}</small></button>${d.swap === t.k ? `<button class="go-swap" data-swap="${t.k}" aria-label="Swap one task for another, once a day"><i>${SWAP}</i></button>` : ''}</div>`; }).join('')}
@@ -52,7 +52,7 @@ export function goalsSheet(h: Hands, only = false) {
   const body = () => { d = h.data(); const main = !d.day.ready, up = d.bars.filter(b => first.includes(b.k)), down = d.bars.filter(b => !first.includes(b.k));
     // the day comes second at the latest: its three tasks are always on the first screen
     const goal = only || !d.goal ? '' : big(d.goal).replace('class="btn big" data-goal', `class="btn ${main ? 'primary ' : ''}big" data-goal`), parts = [...(only ? [] : up.map(barHTML)), goal, ...(only ? [] : down.map(barHTML))].filter(Boolean);
-    parts.splice(d.day.ready ? 0 : Math.min(1, parts.length), 0, today(d.day));
+    parts.splice(d.day.ready ? 0 : Math.min(1, parts.length), 0, today(d.day, only));
     return `<div class="ec-body go114">${parts.join('')}<p class="go-hint" role="status"></p></div>`; };
   const { m, close } = sheet('go-sheet', only ? 'Today' : 'Goals', body()); let t = 0;
   const box = () => m.querySelector('.ec-sheet')!;

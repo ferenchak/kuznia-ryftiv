@@ -149,11 +149,10 @@ function starHTML(k: Look) {
   return `<div class="g6-star ${opened ? 'in' : ''}" style="--sun:${s.light}"><img src="/img/v50/${s.id}-star.webp?v=1" alt=""><div><h3>${k.day >= STAR_DAY ? 'Today’s star' : 'Sunday’s star'}</h3><p>${esc(s.name)}</p>${lawHTML(s.id)}</div>${open ? `<button class="btn ghost sm" data-g6="rank">Your guild: place ${k.seat} of 9</button>` : ''}</div>
     <div class="c2-win"><span>The winner’s prize</span>${prizeHTML(starPrize(1), true)}</div>`;
 }
-const days = (n: number) => n === 1 ? 'The clan’s cup is tomorrow' : `${n} days to the clan’s cup`;
 /** What the player can do for the guild now. */
 function actHTML(k: Look) {
-  const wait = !k.sat && k.day >= GUILD_DAY && k.champ === null ? `<p class="g6-say">First finish your fight in the clan’s cup.</p><button class="btn primary big" data-g6="clan">Go to the clan’s cup</button>` : '';
-  const before = !k.sat && !wait && !k.act ? `${k.champ ? `<p class="g6-say">${k.mine ? 'On Saturday you fight for your clan.' : `${esc(k.champ)} fights for your clan on Saturday.`}</p>` : ''}${k.champ ? '' : `<button class="btn primary big" data-g6="clan">${k.day >= 4 ? 'Go to the clan’s cup' : 'Bring influence to your clan'}<small>${k.day >= 4 ? 'Its winner fights for the guild' : days(4 - Math.floor(k.day))}</small></button>`}` : '';
+  const wait = !k.sat && k.day >= GUILD_DAY && k.champ === null ? `<button class="btn primary big" data-g6="clan">Go to the clan’s cup</button>` : '';
+  const before = !k.sat && !wait && !k.act ? `${k.champ ? `<p class="g6-say">${k.mine ? 'On Saturday you fight for your clan.' : `${esc(k.champ)} fights for your clan on Saturday.`}</p>` : ''}${k.champ ? '' : k.day >= 4 ? '<button class="btn primary big" data-g6="clan">Go to the clan’s cup<small>Its winner fights for the guild</small></button>' : '<button class="btn primary big" data-g6="run">Start a run<small>Influence for your guild</small></button>'}` : '';
   const shut = k.day >= STAR_DAY && !k.sun && k.sat && winnerOf(k.sat) !== null && !seasonOpen() ? `<p class="g6-say">Beat the guardian of floor ${SEASON_FLOOR}, and your guild fights for stars on Sundays.</p>` : '';
   return wait + before + k.act + shut;
 }
@@ -168,7 +167,7 @@ function boutsHTML(k: Look, sunday: boolean) {
   const B = (sunday ? k.view?.sun : k.view?.sat)?.bouts; if (!B?.length) return ''; const at = (w: string): Seat => sunday ? sunSeat(w) : w === 'us' ? -1 : k.view!.clans.findIndex(x => x.id === w), name = (w: string) => sunday ? sunName(k.star, at(w)) : k.satName(at(w));
   return `<h3 class="cl-bh">Watch a fight</h3><ol class="cl-bouts">${B.map((x, i) => [x, i] as const).reverse().map(([x, i]) => { const n = (w: string) => `<b class="${x.won === w ? 'up' : ''} ${w === 'us' ? 'me' : ''}">${esc(sunday ? name(w).replace(/^The /, '') : shortName(name(w)))}</b>`; return `<li><button data-gbout="${i}"><small>${ROUNDS[x.r]}</small><span>${n(x.a)} <i>against</i> ${n(x.b)}</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button></li>`; }).join('')}</ol>`;
 }
-const rowsHTML = (k: Look) => `<section class="cl-box"><h3>Influence this week</h3>${k.day >= GUILD_DAY ? '' : '<p>On Saturday it sets the seats of the fights.</p>'}
+const rowsHTML = (k: Look) => `<section class="cl-box"><h3>Influence this week</h3>
   <ol class="cl-nine">${k.rows.map((x, n) => `<li class="${x.i === -1 ? 'me' : ''}"><em>${n + 1}</em><i class="${k.view ? '' : 'wax'}">${x.face}</i><b>${esc(x.name)}<small class="bot">${x.folk ? `${esc(x.chief)}, ${x.folk} ${x.folk === 1 ? 'person' : 'people'}` : x.i === -1 ? 'Your clan' : k.view ? 'Led by the game' : esc(x.chief)}</small></b><span>${num(x.inf)}</span></li>`).join('')}</ol></section>`;
 const pretty = (c: string) => `${c.slice(0, 4)} ${c.slice(4)}`;
 function codeHTML(k: Look) {
@@ -226,7 +225,7 @@ export function bindGuild(app: HTMLElement): boolean {
   const root = app.querySelector<HTMLElement>('.g66, .p-guild'); if (!root) return false; opened = false; const k = look(), on = (a: string, f: () => void) => { const b = root.querySelector<HTMLButtonElement>(`[data-g6="${a}"]`); if (b) b.onclick = f; }; if (!k) return true;
   const once = async (f: () => Promise<void>) => { if (busy) return; busy = true; root.setAttribute('aria-busy', 'true'); try { await f(); } finally { busy = false; G.render(); } };
   const ask = (op: string, b: object, ok: () => void) => once(async () => { const r = await call(op, b); if (refused(r)) G.toast(r.error, 'warn'); else { sfx('good'); ok(); } });
-  const how = root.querySelector<HTMLButtonElement>('#cl-how'); if (how) how.onclick = () => { sfx('tap'); howSheet(k); }; on('clan', () => to('clan')); on('move', () => { sfx('tap'); moveSheet(); });
+  const how = root.querySelector<HTMLButtonElement>('#cl-how'); if (how) how.onclick = () => { sfx('tap'); howSheet(k); }; on('clan', () => to('clan')); on('run', () => { sfx('tap'); G.go('rift'); }); on('move', () => { sfx('tap'); moveSheet(); });
   on('rank', () => { sfx('tap'); void import('./galaxy').then(m => m.standingsSheet()); });
   on('copy', () => { const t = `Bring your clan to our guild in Riftforge. The guild’s code is ${pretty(k.view!.code)}.`; navigator.clipboard.writeText(t).then(() => G.toast('The code is copied. Send it to another chief.', 'ok'), () => G.toast(pretty(k.view!.code), 'warn')); track('guild_invited'); });
   on('pick', () => { sfx('tap'); pickSheet(k.view ? k.view.next : season().next, id => { track('star_chosen', { star: id }); if (k.view) return void ask('star', { star: id }, () => {}); season().next = id; G.save(); sfx('good'); G.render(); }); });

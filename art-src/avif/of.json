@@ -780,7 +780,7 @@ true
 true
 ],
 "v47/h/danka.webp": [
-"d1666e8b33eb",
+"fdf253aacd6a",
 true
 ],
 "v47/h/eos.webp": [
@@ -796,7 +796,7 @@ true
 true
 ],
 "v47/h/hnat.webp": [
-"b19bd849acdd",
+"43ce5c63fa12",
 true
 ],
 "v47/h/iryna.webp": [
@@ -804,7 +804,7 @@ true
 true
 ],
 "v47/h/ivo.webp": [
-"1d1b12b93b1c",
+"d6a985405615",
 true
 ],
 "v47/h/kael.webp": [
@@ -812,7 +812,7 @@ true
 true
 ],
 "v47/h/kit.webp": [
-"27a84b341f97",
+"7c642cf29cf5",
 true
 ],
 "v47/h/lada.webp": [
@@ -860,7 +860,7 @@ true
 true
 ],
 "v47/h/ostap.webp": [
-"ea780334c0bd",
+"d3b2c5405d5d",
 true
 ],
 "v47/h/pylyp.webp": [
@@ -868,11 +868,11 @@ true
 true
 ],
 "v47/h/ruzha.webp": [
-"a6c944f7babd",
+"2f0c7359cebf",
 true
 ],
 "v47/h/sava.webp": [
-"5cca0c39bb39",
+"3de560e48751",
 true
 ],
 "v47/h/stepan.webp": [
@@ -884,7 +884,7 @@ true
 true
 ],
 "v47/h/taras.webp": [
-"053f53e38518",
+"e28e550092c0",
 true
 ],
 "v47/h/tor.webp": [
@@ -912,7 +912,7 @@ true
 true
 ],
 "v47/h/yevka.webp": [
-"2d0ec7318fd8",
+"10bfcc013763",
 true
 ],
 "v47/h/zina.webp": [
@@ -920,7 +920,7 @@ true
 true
 ],
 "v47/h/zoryana.webp": [
-"92e08c0a87a3",
+"507112464c20",
 true
 ],
 "v47/heroes-tall.webp": [
@@ -1057,6 +1057,14 @@ true
 ],
 "v49/foe-21.webp": [
 "01632d17d0c8",
+true
+],
+"v49/foe-22.webp": [
+"11428c331faf",
+true
+],
+"v49/foe-24.webp": [
+"b5250df5005a",
 true
 ],
 "v49/foe-3.webp": [
@@ -1357,6 +1365,10 @@ true
 ],
 "v57/guard-hollow.webp": [
 "b0834533155f",
+true
+],
+"v57/guard-lamp.webp": [
+"52984232bb35",
 true
 ],
 "v59/bg-0.webp": [

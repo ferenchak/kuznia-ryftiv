@@ -40,7 +40,7 @@ export function centreHTML(): string {
   const k = centreNow(), day = shareDay(k.no).toLocaleDateString(lang(), { day: 'numeric', month: 'long', timeZone: 'UTC' }), all = sumOf(k.parts), mine = guildNameOf(shared() ? lastView()?.guild?.code ?? '' : '');
   return `<div class="cl60 c67"><header class="cl-head"><div><h2>Season ${k.no}</h2><p>${k.week === WEEKS ? 'The last week counts twice.' : `Ends on ${day}.`}</p></div></header>
     <section class="cl-main c7-main" aria-label="Your share"><div class="c7-top"><p class="c7-week"><b>Week ${k.week}</b><span>of ${WEEKS}</span></p>${seasonBar(k.week, WEEKS)}<h3>At this pace you get</h3>${prize(payOf(all))}</div>
-      <div class="c7-day"><p><b>Today: ${k.today} of ${DAY_CAP} influence</b></p><i><u style="width:${Math.min(100, k.today / DAY_CAP * 100)}%"></u></i><button class="btn sm" data-c7="run">Go to the rift</button></div>
+      <div class="c7-day"><p><b>Today: ${k.today} of ${DAY_CAP} influence</b></p><i><u style="width:${Math.min(100, k.today / DAY_CAP * 100)}%"></u></i><button class="btn ${k.today < DAY_CAP ? 'primary' : ''}" data-c7="run">Start a run</button></div>
       <details class="c7-why"><summary>What your share is made of</summary>${partsHTML(k, Math.min(1, k.played / NEED_WEEKS), { guild: k.clan ? `Place ${k.place} of 9` : 'Join a clan, and its guild earns this part.', own: `${num(k.own)} this season`, even: k.can ? `${k.played} of ${NEED_WEEKS} weeks with ${WEEK_MIN} influence` : `It takes ${NEED_WEEKS} weeks, and this season has too few left. The next one starts on ${day}.` })}</details></section>
     ${halls73Open() ? `<section class="cl-box c7-halls"><h3>Halls and goals of the season</h3><p>${(s => `${s.seals} of 39 seals, ${s.week} of 13 halls open.`)(halls73())}</p><button class="btn" data-c7="halls">Open</button></section>` : ''}
     <div class="cl-low"><section class="cl-box"><h3>What brings influence</h3>
@@ -63,7 +63,7 @@ export function centreFront(): Front {
   const k = centreNow(), mine = guildNameOf(shared() ? lastView()?.guild?.code ?? '' : ''), left = DAY_CAP - k.today, by = [...k.rows].sort((a, b) => a.name.localeCompare(b.name)), get = payOf(sumOf(k.parts));
   return { title: 'The District', line: 'Influence of nine guilds this season', mid: `<div class="c2-plate"><b>Week ${k.week} of ${WEEKS}</b>${seasonBar(k.week, WEEKS)}<span>Your share <img src="${LAUREL}" width="20" height="20" alt="Laurels">${num(get.laurels)}</span></div>`,
     spots: k.rows.map(r => { const name = r.you ? mine : r.name; return { i: r.you ? -1 : by.indexOf(r), face: guildSeal(name, 44), val: r.inf, name, line: r.you ? 'Your guild' : 'A guild led by the game', crown: r === k.rows[0], seal: true }; }),
-    ...(left > 0 ? { act: `<button class="btn primary big" data-c7="run">Go to the rift<small>${k.today} of ${DAY_CAP} influence today</small></button>` } : { say: `All ${DAY_CAP} influence of the day is in. More tomorrow.` }) };
+    ...(left > 0 ? { act: `<button class="btn primary big" data-c7="run">Start a run<small>${k.today} of ${DAY_CAP} influence today</small></button>` } : { say: `All ${DAY_CAP} influence of the day is in. More tomorrow.` }) };
 }
 export function bindCentre(app: HTMLElement): boolean {
   const root = app.querySelector('.c67, .p-centre'); if (!root) return false; const b = root.querySelector<HTMLButtonElement>('[data-c7="run"]'); if (b) b.onclick = () => { sfx('tap'); G.go('rift'); };
