@@ -37,7 +37,7 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
   upload(arts: number[], gl: THREE.WebGLRenderer): Promise<void>;
   dispose(): void }
 
-const V = 22; // bump with every rebuild of the figures: the server lets browsers keep it for a year
+const V = 23; // bump with every rebuild of the figures: the server lets browsers keep it for a year
 /** The five painted views on one sheet of 3 x 2 squares: front, left, back / right, top. */
 const SKIN_GLSL = /* glsl */`uniform sampler2D uSheet; uniform vec4 uCoat, uBox; uniform float uHas, uLift, uDeep; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;
   const float uRelief = .008;
