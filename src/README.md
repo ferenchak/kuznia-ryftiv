@@ -639,6 +639,14 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## The evening of a day (v152)
+
+- Used-up fights: the friendly fight stays, as a plain button. Orange means there is something to win.
+- The Forge's result: when a stronger free piece of the kind lies in the bag for that hero, "Forge another" leads and Equip is plain.
+- A hero's page has one orange button. A level, if the purse reaches; else the barracks, if they can be raised; else a run. The way to a run stands there once.
+- Three finished tasks are one press, "Open", and it pays every part not taken yet. A part is taken on its own only while a task is still open.
+- Raids on the smallest phones on their side (up to 720 px): one line for the land, one for the button, the three left pins apart.
+
 ## A lighter way in (v151)
 
 - The build ends with `share/pack.mjs`: every script, style and language file gets a brotli twin (`.br`) beside it. `server.mjs` sends the twin to a browser that reads brotli, gzip to the others. A twin that is missing is never an error.
