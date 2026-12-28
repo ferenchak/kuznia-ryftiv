@@ -140,19 +140,23 @@ def smooth(mask, times, push=0.):
 def collar(pic, low=.782, front=.846, back=.888, wide=1.):
     """A standing collar all the way round the neck, its rim rolled in; the scraps of Gorhak's own go. pic: 236 x 460 of paint, rim first."""
     bm = bmesh.new(); bm.from_mesh(me); dl = bm.verts.layers.deform.active; hi = GI['Head']
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > .842 and v[dl].get(hi, 0) < .5 and np.hypot(v.co.x + .004, v.co.y) < .088 and v.co.x > -.05], context='VERTS'); bm.to_mesh(me); bm.free()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > .842 and v[dl].get(hi, 0) < .5 and np.hypot(v.co.x + .004, v.co.y) < .088 and abs(v.co.y) < .074 and v.co.x > -.05], context='VERTS'); bm.to_mesh(me); bm.free()
     at[N + 16:N + 252, 1400:1860] = pic; t = np.linspace(-np.pi, np.pi, 61); f = (1 + np.cos(t)) / 2; top = back + (front - back) * f ** 1.5; P = []
-    for h, r in ((0, 1.10), (.25, 1.03), (.6, .97), (.88, .95), (.97, .965), (1.02, .93), (1.0, .87), (.7, .82)): z = low + (top - low) * h; P.append(np.stack([-.004 + (.080 + .008 * f) * r * wide * np.cos(t), .080 * r * wide * np.sin(t), z], -1))
-    P = np.array(P); vv = np.array([.99, .8, .45, .16, .08, .03, .03, .99]); UV = np.stack(np.broadcast_arrays(1401 + 457 * np.abs(((t + np.pi) / (2 * np.pi) * 4) % 2 - 1)[None], N + 17 + 233 * vv[:, None]), -1); add('collar', P.reshape(-1, 3), sheet(8, 61), UV.reshape(-1, 2), {'Spine2': 1.})
+    for h, r in ((0, 1.10), (.25, 1.03), (.6, .97), (.88, .95), (.97, .965), (1.02, .93), (1.0, .87), (.62, .80), (.60, .50)): z = low + (top - low) * h; P.append(np.stack([-.004 + (.080 + .008 * f) * r * wide * np.cos(t), .080 * r * wide * np.sin(t), z], -1))
+    P = np.array(P); vv = np.array([.99, .8, .45, .16, .08, .03, .03, .97, .99]); UV = np.stack(np.broadcast_arrays(1401 + 457 * np.abs(((t + np.pi) / (2 * np.pi) * 4) % 2 - 1)[None], N + 17 + 233 * vv[:, None]), -1); add('collar', P.reshape(-1, 3), sheet(9, 61), UV.reshape(-1, 2), {'Spine2': 1.})
 
 
 def papers(tone):
     """The paper strips of the seals hang from the breast: on the arms they flew out sideways. tone: the picture before any paint."""
     c = np.zeros(len(me.vertices)); u = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get('uv', u); u = u.reshape(-1, 2); vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi); px = tone[np.clip(((1 - u[:, 1]) * N).astype(int), 0, N - 1), np.clip((u[:, 0] * N).astype(int), 0, N - 1)]; c[vi] = (px.max(-1) > .42) & (px[:, 0] - px[:, 2] < .32)
-    q = verts(); m = (q[:, 0] > .02) & (np.abs(q[:, 1]) > .07) & (np.abs(q[:, 1]) < .155) & (q[:, 2] > .62) & (q[:, 2] < .775) & (c > 0); ids = np.nonzero(m)[0].tolist(); print('paper', len(ids))
+    q = verts(); m = (q[:, 0] > .02) & (np.abs(q[:, 1]) > .07) & (np.abs(q[:, 1]) < .155) & (q[:, 2] > .62) & (q[:, 2] < .775) & (c > 0); ids = np.nonzero(m)[0].tolist(); print('paper', len(ids)); global hung
+    d, _ = cKDTree(q[ids]).query(q); hung = (d < .022) & (q[:, 0] > .03) & (np.abs(q[:, 1]) > .066) & (q[:, 2] > .74); ids = sorted(set(ids) | set(np.nonzero(hung)[0].tolist())); hung = {tuple(np.round(p.astype(np.float64), 5)) for p in q[ids]}  # the wax above them goes along
     for g in body.vertex_groups:
         g.remove(ids)
     body.vertex_groups[pre + 'Spine2'].add(ids, 1., 'REPLACE')
+
+
+def stiff(w): return np.repeat(w.mean(0, keepdims=True), len(w), 0)  # one plate, one move: weights that differ from point to point bend its straight lines
 
 
 def weights(P, keep):
@@ -182,12 +186,26 @@ def gauntlets(pic, pad=.012):
 def domes(pic, x=.104, y=.098, z=.112, c=(-.012, .150, .782)):
     """A plain round pauldron over each shoulder in place of Gorhak's; pic: 240 x 640, from the front of the shoulder round to its back, top first."""
     at[N + 262:N + 502, 1900:2540] = pic; keep = (W_[:, [GI[s + b] for s in ('Left', 'Right') for b in ('Arm', 'Shoulder')]].sum(1) > .5) & (Q0[:, 2] > .73) & (np.abs(Q0[:, 1]) > .10)
-    cut_away(lambda p: abs(p.y) > .112 and p.z > .752 and ((p.x - c[0]) / x) ** 2 + ((abs(p.y) - c[1]) / y) ** 2 + ((p.z - c[2]) / z) ** 2 < 1.12)
+    own = {tuple(np.round(p.astype(np.float64), 5)) for p in Q0[(W_[:, [GI[s + b] for s in ('Left', 'Right') for b in ('Arm', 'Shoulder')]].sum(1) > .45) & (np.abs(Q0[:, 1]) > .072) & (Q0[:, 2] > .800)]}
+    cut_away(lambda p: (k := tuple(np.round(np.array(p[:], np.float64), 5))) not in hung and (k in own or (abs(p.y) > .108 and p.z > .738 and ((p.x - c[0]) / x) ** 2 + ((abs(p.y) - c[1]) / y) ** 2 + ((p.z - c[2]) / z) ** 2 < 1.35)))
+    own_w = {sg: stiff(weights(np.array([[c[0] + x * np.cos(a), sg * (c[1] + y * .6), c[2] + z * np.sin(a)] for a in np.linspace(0, np.pi, 24)]), keep & (sg * Q0[:, 1] > 0)))[:1] for sg in (1, -1)}; vs = verts(); low = body.vertex_groups
+    for sg in (1, -1):  # what is left of the old plates near a dome goes under it and moves with it, so that no edge of it stands out when the arm goes up
+        d_ = (vs - [c[0], sg * c[1], c[2]]) / [x, y, z]; r = np.linalg.norm(d_, axis=1); it = (sg * vs[:, 1] > .074) & (vs[:, 2] > .752) & (r < 1.42) & np.array([tuple(np.round(p.astype(np.float64), 5)) not in hung for p in vs]); k_ = np.minimum(1, .80 / np.maximum(r, 1e-6)); vs[it] = (d_ * k_[:, None] * [x, y, z] + [c[0], sg * c[1], c[2]])[it]
+        for n, q in GI.items():
+            g_ = low.get(pre + n)
+            if g_ is None: continue
+            w = float(own_w[sg][0, q]); ids = [int(v) for v in np.nonzero(it)[0]]
+            g_.add(ids, w, 'REPLACE') if w > .004 else g_.remove(ids)
+    put(vs)
+    t, b = np.meshgrid(np.linspace(-.62, np.pi + .62, 41), np.linspace(0, 2 * np.pi, 9), indexing='ij')  # a gilded band closes each dome toward the neck
+    for sg in (1, -1):
+        P = np.stack([c[0] + (x * .77 + .011 * np.cos(b)) * np.cos(t), sg * (.087 + .012 * np.sin(b)), c[2] + (z * .77 + .011 * np.cos(b)) * np.sin(t)], -1); P0 = P.reshape(-1, 3); F = sheet(41, 9); f = F[8 * 20]; m_ = P[20, :-1].mean(0)
+        F = [g[::-1] for g in F] if np.cross(P0[f[1]] - P0[f[0]], P0[f[2]] - P0[f[0]]) @ (P0[f[0]] - m_) < 0 else F; add('band', P0, F, np.stack([1910 + 600 * np.abs(t) / 4, N + 264 + 236 * (.075 + .05 * np.sin(b))], -1).reshape(-1, 2), np.repeat(own_w[sg], len(P0), 0))
     A_, E_ = np.meshgrid(np.radians(np.linspace(-90, 270, 61)), np.linspace(0, 1, 17), indexing='ij'); el = np.radians(-24 + 112 * E_); lip = np.where(E_ < .02, .93, np.where(E_ < .13, 1.035, 1.))  # azimuth: 0 front, 90 out
     for sg in (1, -1):
-        P = np.stack([c[0] + x * lip * np.cos(el) * np.cos(A_), sg * (c[1] + y * lip * np.cos(el) * np.sin(A_)), c[2] + z * np.sin(el) * lip], -1); P[..., 1] = sg * np.maximum(sg * P[..., 1], .098); F = sheet(61, 17); F = F if sg < 0 else [f[::-1] for f in F]; P0 = P.reshape(-1, 3)
+        P = np.stack([c[0] + x * lip * np.cos(el) * np.cos(A_), sg * (c[1] + y * lip * np.cos(el) * np.sin(A_)), c[2] + z * np.sin(el) * lip], -1); P[..., 1] = sg * np.maximum(sg * P[..., 1], .084); F = sheet(61, 17); F = F if sg < 0 else [f[::-1] for f in F]; P0 = P.reshape(-1, 3)
         f = F[20 * 16 + 6]; F = [g[::-1] for g in F] if np.cross(P0[f[1]] - P0[f[0]], P0[f[2]] - P0[f[0]]) @ (P0[f[0]] - [c[0], sg * c[1], c[2]]) < 0 else F
-        add('dome', P0, F, np.stack([1902 + 636 * (A_ - A_.min()) / np.ptp(A_), N + 264 + 236 * (1 - E_)], -1).reshape(-1, 2), weights(P0, keep & (sg * Q0[:, 1] > 0)))
+        add('dome', P0, F, np.stack([1902 + 636 * (A_ - A_.min()) / np.ptp(A_), N + 264 + 236 * (1 - E_)], -1).reshape(-1, 2), np.repeat(own_w[sg], len(P0), 0))
 
 
 def turned(name, prof, frame, box, groups, seg=16):
@@ -258,10 +276,10 @@ def myron():
     cloth((X > .058) * S(.048, .054, AY) * (1 - S(.072, .078, AY)) * (1 - S(.52, .54, Z)) * (Z > .28), (.13, .11, .16))  # the sashes beside it
     for sg in (-1, 1):  # the lines on the shoulders
         u, v = 252 - sg * (Y - sg * .168) * 1195, 217 + (.812 - Z) * 1195; c = take(u.ravel(), v.ravel()).reshape(T.shape); r = np.clip((np.minimum(c[..., 1], c[..., 2]) - c[..., 0] - .12) / .2, 0, 1) * (np.abs(u - 252) < 24) * (np.abs(v - 217) < 30) * S(0, .3, NX) * on; T[:] += (c - T) * r[..., None]
-    fi, el = np.linspace(-90, 270, 640)[None], np.linspace(0, 1, 240)[:, None]; pic = np.array([.165, .158, .16], np.float32) * (1 + .06 * grain(240, 640, 2, 3) + .22 * grain(240, 640, 12, 16)); bz = np.array([.40, .29, .16], np.float32) * (1 + .08 * grain(240, 640, 3, 4))
-    rib = np.full((240, 640), 9.)  # the domes of the card: gilded ribs that part in pointed arches, a broad rim
-    for a in range(-60, 270, 60): arc = 24 * np.sqrt(np.clip((el - .22) / .5, 0, 1)); rib = np.minimum(rib, np.where(el > .2, np.minimum(abs(fi - a - arc), abs(fi - a + arc)), 9.))
-    rib = np.minimum(rib, np.where(el < .24, abs(el - .20) * 90, 9.)); rib = np.minimum(rib, abs(el - .905) * 42); rv = np.hypot((fi % 15) - 7.5, (el - .905) * 40) / 1.3; k_ = (1 - S(2.6, 3.4, rib))[..., None]; pic *= (1 - .5 * np.exp(-((rib - 4.2) / 1.) ** 2))[..., None]; pic += (bz * (1.25 - .22 * rib)[..., None] - pic) * k_; pic *= (1 + .5 * np.exp(-rv ** 2) - .4 * np.exp(-((rv - 1.7) / .4) ** 2))[..., None]; domes(pic)
+    fi, el = np.linspace(-90, 270, 640)[None], np.linspace(0, 1, 240)[:, None]; pic = np.array([.165, .158, .16], np.float32) * (1 + .06 * grain(240, 640, 2, 3) + .22 * grain(240, 640, 12, 16)); bz = np.array([.25, .185, .125], np.float32) * (1 + .08 * grain(240, 640, 3, 4))
+    rib = np.full((240, 640), 9.)  # the domes of the card: gilded ribs from the crown to a broad rim
+    for a in range(-90, 271, 30): rib = np.minimum(rib, np.where(el > .2, abs(fi - a) / (1.1 if a % 60 else .8), 9.))
+    rib = np.minimum(rib, np.where(el < .24, abs(el - .20) * 90, 9.)); rib = np.minimum(rib, abs(el - .905) * 42); k_ = (1 - S(2.6, 3.4, rib))[..., None]; pic *= (1 - .5 * np.exp(-((rib - 4.2) / 1.) ** 2))[..., None]; pic += (bz * (1.25 - .22 * rib)[..., None] - pic) * k_; y_ = np.arange(34)[:, None] / 34; rv = np.hypot(np.arange(640)[None] % 64 - 32, (y_ - .5) * 34) / 2.6; pic[:34] = bz[:34] * (.72 + .6 * np.exp(-((y_ - .5) / .3) ** 2) + .5 * np.exp(-rv ** 2) - .45 * np.exp(-((rv - 1.7) / .45) ** 2))[..., None]; domes(pic)
     pic = rims(236, 460, (.20, .19, .195), (.42, .31, .17), (.02, .20), (.78, .97)); pic[112:122] = (.62, .2, .9); behead(); collar(pic)
     def back(p, th, zz): b = np.exp(-(np.sin(th) / .16) ** 4)[None, :, None] * (zz < .75)[:, None, None]; r = np.exp(-((zz - .72) / .035) ** 4)[:, None, None]; w = np.clip(b + r, 0, 1); return p + (np.array([.42, .31, .17], np.float32) * (1 + .1 * grain(*p.shape[:2], 4, 6)) - p) * w
     h = A[:170, 340:480]; sat = h.max(-1) - h.min(-1); h *= np.where((h[..., 2] - h[..., 0]) > .2, 1, np.interp(h.max(-1), [.3, .9], [.95, .55]))[..., None]  # the crown of the card stands in full light

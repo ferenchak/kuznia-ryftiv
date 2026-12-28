@@ -291,26 +291,37 @@ def yarko():
     m.save('yarko-harpoon', 60, metal=.3, rough=.55, meta={'tip': [0, *at(1497, 272)], 'sup': [0, *at(700, 462)]})
 
 
+def worn(rgb, lines=(), seed=2):
+    """A plain metal with wear: blotches, scratches, darker grooves across; light on one side, for a round part."""
+    r = np.random.default_rng(seed); soft = lambda n: np.asarray(Image.fromarray((r.random((n, n)) * 255).astype(np.uint8)).resize((128, 128), Image.BICUBIC)).astype(float) / 255 - .5
+    v = 1 + .30 * soft(7) + .22 * soft(20) + .12 * soft(64); v *= np.linspace(1.2, .72, 128)[None]; y = np.linspace(0, 1, 128)[:, None]
+    for q in lines: v *= 1 - .6 * np.exp(-((y - q) / .012) ** 2) + .25 * np.exp(-((y - q - .03) / .012) ** 2)
+    return Image.fromarray(np.clip(v[..., None] * np.array(rgb), 0, 255).astype(np.uint8))
+
+
 def tablet(k):
     """The glowing tablet of MR-10's other hand: the pane of the card laid square, in a bar that the fist closes round."""
     C = Image.open(H + 'myron.webp').convert('RGB'); C = C.resize((round(C.width * k), 2390), Image.LANCZOS); a = [(0, 0), (320, 0), (320, 320), (0, 320)]; b = [(84, 392), (292, 408), (420, 672), (196, 640)]
     M = np.array([r for (x, y), (u, v) in zip(a, b) for r in ([x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y])], float); pane = C.transform((320, 320), Image.PERSPECTIVE, np.linalg.solve(M, np.array(b, float).ravel()), Image.BICUBIC)
     pane.paste(pane.crop((170, 0, 320, 130)).rotate(180), (0, 190), Image.linear_gradient('L').resize((150, 130)).point(lambda v: min(255, v * 4)))  # the fingers of the card
-    m = Model(dict(pane=(pane, (0, 0, 320, 320), (0, 0, 480, 480)), wood=(Image.new('RGB', (44, 48), (74, 54, 40)), (0, 0, 44, 48), (0, 490, 22, 22)), edge=(Image.new('RGB', (8, 8), (70, 205, 232)), (0, 0, 8, 8), (30, 490, 20, 20))), size=(512, 512)); wood, edge = ('wood', 4, 8, 40, 40), ('edge', 1, 1, 7, 7)
+    m = Model(dict(pane=(pane, (0, 0, 320, 320), (0, 0, 480, 480)), wood=(worn((78, 74, 74), (.12, .5, .88)), (0, 0, 128, 128), (0, 484, 28, 28)), brass=(worn((100, 78, 54)), (0, 0, 128, 128), (60, 484, 28, 28)), edge=(Image.new('RGB', (8, 8), (70, 205, 232)), (0, 0, 8, 8), (30, 490, 20, 20))), size=(512, 512)); wood, brass, edge = ('wood', 6, 6, 122, 122), ('brass', 6, 6, 122, 122), ('edge', 1, 1, 7, 7)
     w, h, t = .27, .25, .014; x0 = -.07
     for sg in (1, -1): g = np.array([[[x0 - 2 * w * i, h * (1 - 2 * j), sg * t] for i in (0, 1)] for j in (0, 1)]); m.grid(g, m.uv('pane', np.array([[0, 320]] * 2), np.array([[0] * 2, [320] * 2])), out=(x0 - w, 0, 0))
     for c, s in (((x0 - w, h, 0), (w, .006, t)), ((x0 - w, -h, 0), (w, .006, t)), ((x0 - 2 * w, 0, 0), (.006, h, t))): m.box(c, s, edge)
-    m.lathe([[0, -.33], [.045, -.33], [.045, .33], [0, .33]], wood, 12, axis=1); [m.box([-.035, y, 0], [.06, .035, .035], wood) for y in (-.27, .27)]
+    m.lathe([[0, -.30], [.042, -.30], [.042, .30], [0, .30]], wood, 16, axis=1)
+    for sg in (-1, 1):  # the bar's bronze ends, the clamps on the pane
+        m.lathe([[r, sg * z] for r, z in ([0, .35], [.034, .35], [.056, .335], [.056, .285], [.043, .275])][::sg], brass, 16, axis=1); m.box([-.055, sg * .22, 0], [.055, .03, .026], wood); m.box([-.115, sg * .22, 0], [.022, .042, .032], brass)
+    for box, dx, dy in ((edge, .10, -.62), (wood, .03, -.55)): tube(m, [[0, -.33, 0], [.02 + dx * .4, -.45, .01], [dx - .06, dy, .02], [-.16, dy + .06, .015], [-.24, -.40, .01], [-.25, -h + .01, 0]], .0075, box, n=36)  # its cables
     m.save('myron-tablet', 30, metal=.1, rough=.4, meta={'tip': [0, 0, .1]})
 
 
 def myron():
     """v140: MR-10's blaster: the card turned until it points straight down; its tube, gears, drum and lens on round parts, the same on both sides."""
     C = Image.open(H + 'myron.webp').convert('RGBA'); k = 2390 / C.height; C = C.resize((round(C.width * k), 2390), Image.LANCZOS).rotate(43.4, center=(1055, 1125), resample=Image.BICUBIC).crop((900, 780, 1300, 1480)).convert('RGB')
-    m = Model(dict(gun=(C, (0, 0, 400, 700), (0, 0, 585, 1024)), brass=(Image.fromarray(np.clip(np.linspace(1.15, .6, 64)[None, :, None] * np.array([104, 80, 54]) * np.linspace(1.12, .9, 64)[:, None, None], 0, 255).astype(np.uint8)), (0, 0, 64, 64), (600, 100, 90, 90)), black=(Image.new('RGB', (8, 8), (24, 22, 24)), (0, 0, 8, 8), (600, 0, 32, 32)), lamp=(Image.new('RGB', (8, 8), (90, 214, 236)), (0, 0, 8, 8), (640, 0, 32, 32))), size=(700, 1024)); K = m.k = .00172; ax = .285; Z = lambda v: (v - 415) * K
+    m = Model(dict(gun=(C, (0, 0, 400, 700), (0, 0, 585, 1024)), brass=(worn((96, 76, 54), (.30, .72)), (0, 0, 128, 128), (590, 100, 105, 105)), black=(Image.new('RGB', (8, 8), (24, 22, 24)), (0, 0, 8, 8), (600, 0, 32, 32)), lamp=(Image.new('RGB', (8, 8), (90, 214, 236)), (0, 0, 8, 8), (640, 0, 32, 32))), size=(700, 1024)); K = m.k = .00172; ax = .285; Z = lambda v: (v - 415) * K
     # places in the picture: u, v of the turned card less (200, 280)
-    g = lambda *b: ('gun', *b); bronze, steel, ribs, rail, glass, dark, lamp = ('brass', 0, 1, 64, 63), g(72, 205, 98, 400), g(256, 235, 334, 420), g(70, 190, 100, 420), g(116, 222, 236, 366), ('black', 1, 1, 7, 7), ('lamp', 1, 1, 7, 7)
-    R = lambda prof, box, seg=20, wrap=1: m.lathe([[r * K, Z(v)] for r, v in prof], box, seg, at=(0, ax, 0), twist=np.pi / 2 if wrap < 0 else 0, wrap=abs(wrap))
+    g = lambda *b: ('gun', *b); bronze, steel, ribs, rail, glass, dark, lamp = ('brass', 2, 2, 126, 126), g(72, 205, 98, 400), g(256, 235, 334, 420), g(70, 190, 100, 420), g(116, 222, 236, 366), ('black', 1, 1, 7, 7), ('lamp', 1, 1, 7, 7)
+    R = lambda prof, box, seg=20, wrap=1: m.lathe([[r * K, Z(v)] for r, v in prof], box, max(seg, 32), at=(0, ax, 0), twist=np.pi / 2 if wrap < 0 else 0, wrap=abs(wrap))
     R([[0, 478], [66, 478], [66, 660], [0, 660]], dark, 16); R([[70, 498], [70, 656]], glass, 20)
     for a, b, r in ((478, 502, 82), (650, 678, 82)): R([[0, a], [r - 6, a], [r, a + 5], [r, b - 5], [r - 6, b], [0, b]], bronze, 20)
     R([[0, 676], [112, 676], [122, 684], [122, 728], [112, 734]], steel, 24); R([[112, 734], [130, 738], [130, 776], [118, 786], [104, 786]], bronze, 24); R([[100, 786], [100, 812], [108, 816], [108, 872], [98, 884], [76, 884], [70, 850]], bronze, 24); R([[72, 852], [46, 846], [46, 862], [40, 862]], dark, 20); R([[44, 856], [32, 870], [14, 877], [0, 878]], g(174, 568, 181, 606), 16)
