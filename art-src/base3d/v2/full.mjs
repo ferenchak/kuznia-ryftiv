@@ -1,0 +1,13 @@
+import {createRequire} from 'module'; const {chromium}=createRequire('/home/user/kuznia-ryftiv/')('playwright');
+import http from 'http'; import fs from 'fs';
+const D='/home/user/corner-page4', mt={html:'text/html',js:'text/javascript',json:'application/json',webp:'image/webp',glb:'model/gltf-binary'};
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0],f=D+(u==='/'?'/index.html':u);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mt[f.split('.').pop()]});r.end(fs.readFileSync(f))}).listen(0);
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const [w,h,dpr,tag]=process.argv.slice(2);
+const p=await b.newPage({viewport:{width:+w,height:+h},deviceScaleFactor:+dpr,reducedMotion:'reduce'});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>m.type()==='error'&&console.log(m.text().slice(0,700)));
+await p.goto(`http://localhost:${srv.address().port}/`);await p.waitForFunction(()=>document.body.dataset.ready,null,{timeout:180000});
+const s=async(n,v)=>{if(v)await p.evaluate(v=>window.corner.set({...v,zoom:v.zoom*window.corner.zoom()}),v);await p.waitForTimeout(2500);await p.screenshot({path:`/tmp/w/v6/f-${tag}-${n}.jpg`,quality:88,type:'jpeg',timeout:120000})};
+await s('home');await s('low',{y:-30,zoom:1});
+await p.evaluate(async()=>{const c=window.corner,z=ms=>new Promise(r=>setTimeout(r,ms));for(const d of c.lands){c.gateOf(d);await z(900);for(let j=0;j<8;j++)c.breakHeap(d,j);await z(2500)}for(const l of c.lots)if(!l.on)c.build(l);await z(2500)}); 
+await p.click('#home'); await s('built'); await s('bend',{x:0,y:-12,zoom:1}); await s('low2',{y:-60,zoom:1}); await s('near',{x:4,y:0,zoom:2.2}); await s('turn',{x:0,y:-7,zoom:1.3,az:4.5});
+await b.close();srv.close();

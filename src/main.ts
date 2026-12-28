@@ -823,7 +823,7 @@ function townPlots(): import('./towntypes').TownPlot[] {
   if (placeOpen('plot')) out.push({ key: 'plot', kind: 'npc', art: ART('npc-hordiy-sm'), state: bl('keep') >= 6 ? 'empty' : 'locked' });
   if (placeShown('vault')) out.push({ key: 'vault', kind: 'bld', art: ART(`b-vault-${stageOf(Math.max(1, bl('keep')))}-sm`), scale: 1.12, state: 'built', ring: ring === 'vault' }); // v20: the chest waits inside the Temple of Keys
   if (placeShown('relics')) out.push({ key: 'relics', kind: 'bld', art: ART('b-relics-1-sm'), state: 'built' });
-  if (townPos()) for (const t of S.taps ?? []) if (S.town?.pos?.[t.id]) out.push({ key: t.id, kind: 'tap', art: '/img/v45/thumb-tap.webp?v=2', state: 'built' });
+  if (townPos()) for (const t of S.taps ?? []) if (BASE3 || S.town?.pos?.[t.id]) out.push({ key: t.id, kind: 'tap', art: '/img/v45/thumb-tap.webp?v=2', state: 'built' });
   return out;
 }
 // v16: the island grows. Keep 3 and Keep 5 each raise new land with two buildings; the first Town visit after
@@ -873,18 +873,20 @@ function collectTaps() {
   S.dust = (S.dust ?? 0) + n; save(); sfx('coin'); track('taps_collected', { dust: n, taps: S.taps?.length ?? 0 }); return n;
 }
 /** the custom (build anywhere) plan is on once anything was moved, a Tap was built, or land came back */
-const townPos = () => S.town?.pos ?? ((S.taps?.length || S.land?.pieces) ? {} : null);
+const BASE3 = new URLSearchParams(location.search).get('base') === '3d'; // the base as one 3D scene (town3d.ts), on trial: it keeps its own yards, the painted Town's plots stay as they were
+const POS = BASE3 ? 'pos3' : 'pos';
+const townPos = () => S.town?.[POS] ?? (BASE3 || S.taps?.length || S.land?.pieces ? {} : null);
 function buildTap() {
   if (!town3d || tab !== 'home') return;
   const n = S.taps?.length ?? 0, cost = tapCost(n);
   if (S.gold < cost) { toast(`You need ${cost} gold for a Rift Tap.`); return; }
-  if (!S.town?.pos) { S.town = { ...(S.town ?? {}), pos: {} }; town3d.setLayout({}, shardStage()); }
+  if (!S.town?.[POS]) { S.town = { ...(S.town ?? {}), [POS]: {} }; town3d.setLayout({}, shardStage()); }
   const id = `tap${Date.now().toString(36)}`, spot = town3d.freeSpot(id);
   if (!spot) { toast(islePlots() < ISLE_PLOTS ? 'Every open plot is taken. Driftstone from the Rift clears another.' : 'Every plot is taken.'); return; }
-  S.gold -= cost; (S.taps ??= []).push({ id, lv: 1, t: Date.now() }); S.town.pos = { ...S.town.pos, [id]: spot }; save(); render();
+  S.gold -= cost; (S.taps ??= []).push({ id, lv: 1, t: Date.now() }); (S.town ??= {})[POS] = { ...S.town[POS], [id]: spot }; save(); render();
   track('tap_built', { n: n + 1 });
   setTimeout(() => startMove(id, { title: 'New Rift Tap', done: () => { const lv = document.getElementById('tap-live') ?? Object.assign(document.body.appendChild(document.createElement('div')), { id: 'tap-live', className: 'sr-live' }); lv.setAttribute('role', 'status'); lv.textContent = `Rift Tap built. It fills with Rift Dust over ${TAP_HOURS} hours.`; }, cancel: () => {
-    S.taps = (S.taps ?? []).filter(t => t.id !== id); if (S.town?.pos) delete S.town.pos[id]; S.gold += cost; save(); render(); } }), 500);
+    S.taps = (S.taps ?? []).filter(t => t.id !== id); delete S.town?.[POS]?.[id]; S.gold += cost; save(); render(); } }), 500);
 }
 function tapSheet(id: string) {
   const t = (S.taps ?? []).find(x => x.id === id); if (!t) return;
@@ -1058,7 +1060,7 @@ function startMove(key: string, o: { title?: string; say?: string; done?: () => 
   const ok = bar.querySelector<HTMLButtonElement>('#mv-ok')!, say = bar.querySelector<HTMLElement>('#mv-say')!;
   ok.disabled = true;
   // the first move opens the whole shard: the island switches to the build-anywhere plan before the building lifts
-  const fresh = !S.town?.pos; if (fresh) town3d.setLayout({}, shardStage());
+  const fresh = !S.town?.[POS]; if (fresh) town3d.setLayout({}, shardStage());
   const lift = () => {
     if (!town3d || !bar.isConnected) return;
     const started = town3d.beginMove(key, free => { ok.disabled = !free; say.textContent = free ? sayOk : town3d?.moveSay ?? 'No room there. Try open ground.'; });
@@ -1069,24 +1071,27 @@ function startMove(key: string, o: { title?: string; say?: string; done?: () => 
     const spot = town3d?.endMove(commit) ?? null; bar.remove();
     if (!spot && fresh) town3d?.setLayout(townPos(), shardStage());
     if (!spot && o.cancel) o.cancel();
-    if (spot) { S.town = S.town ?? {}; S.town.pos = { ...(S.town.pos ?? {}), ...(town3d?.layoutNow?.() ?? {}), [key]: spot }; save(); sfx('equip'); track('building_moved', { key }); render(); if (o.done) o.done(); else toast(`${name} moved.`); }
+    if (spot) { S.town = S.town ?? {}; S.town[POS] = { ...(S.town[POS] ?? {}), ...(town3d?.layoutNow?.() ?? {}), [key]: spot }; save(); sfx('equip'); track('building_moved', { key }); render(); if (o.done) o.done(); else toast(`${name} moved.`); }
   };
   ok.onclick = () => done(true); const no = bar.querySelector<HTMLButtonElement>('#mv-no'); if (no) no.onclick = () => done(false);
   ok.focus();
 }
+/** a Rift Tap built while the 3D base was tried has no plot in the painted Town: it takes a free one */
+function tapsHome() { const lost = (S.taps ?? []).filter(t => S.town?.pos && !S.town.pos[t.id] && S.town.pos3); if (!lost.length || !town3d) return; for (const t of lost) { const q = town3d.freeSpot(t.id); if (!q) break; S.town!.pos![t.id] = q; town3d.setLayout(townPos(), shardStage()); town3d.update(townPlots()); } save(); }
 function mountTown() {
   const host = app.querySelector<HTMLElement>('#t3'); if (!host) return;
-  if (town3d) { town3d.setLayout(townPos(), shardStage()); town3d.attach(host); town3d.update(townPlots()); landSeen(); landGrew(); placeSeen(); weekSeen(); return; }
+  if (town3d) { town3d.setLayout(townPos(), shardStage()); town3d.attach(host); town3d.update(townPlots()); if (!BASE3) tapsHome(); landSeen(); landGrew(); placeSeen(); weekSeen(); return; }
   if (town3dLoading) return;
   town3dLoading = true;
   const fail = () => { town3dFailed = true; town3d?.dispose(); town3d = null; if (tab === 'home') render(); };
   // v29: the painted Town from the owner's key art
-  import('./town2d').then(m => {
+  (BASE3 ? import('./town3d') : import('./town2d')).then(m => {
     town3d = m.createTown({
       reduced,
       onFail: fail,
       onPick: key => app.querySelector<HTMLElement>(`.t3l[data-pick="${key}"] button`)?.click(),
       onHold: key => startMove(key),
+      wild: { get: i => S.town?.wild?.[i], set: (i, done) => { const t = S.town ??= {}; (t.wild ??= {})[i] = done; save(); } },
     });
     if (!town3d) { fail(); return; }
     if (holdRunning) { dropTown(); return; } // a run started while the Town was loading

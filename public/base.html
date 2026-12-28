@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Riftforge: the new base</title>
+<style>body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0a0f1c; color: #f3ead9; font: 600 16px/1.4 system-ui, sans-serif; }</style>
+<p id="p">Opening the new base</p>
+<script>
+// The way into the 3D base while it is on trial (src/town3d.ts). It plays in its own save, "base3d", ready in the middle of the game: two gates can be won at
+// once and the Keep is three minutes from the level that opens the third. The player's own save is neither read nor changed. base.html?new starts it over.
+const KEY = 'riftforge-state-v3:base3d';
+try {
+  if (new URLSearchParams(location.search).has('new') || !localStorage.getItem(KEY)) {
+    const s = {"v":3,"wallet":null,"gold":60000,"dust":9000,"mats":{"iron:0":12,"ash:0":9,"crystal:0":7,"copper:1":6,"ash:1":3,"crystal:3":2},"hearts":1,"heroes":[{"id":"h0","hid":"zoryana","cls":"smith","name":"Zoriel Starcatcher","rarity":3,"base":42,"lvl":15,"guard":4},{"id":"h1","hid":"halyna","cls":"warden","name":"Halanor Palisade","rarity":2,"base":34,"lvl":13,"guard":3},{"id":"h2","hid":"bohdan","cls":"warden","name":"Belthar Bell","rarity":2,"base":32,"lvl":13,"guard":3},{"id":"h3","hid":"ruzha","cls":"medic","name":"Rosael Salve","rarity":2,"base":30,"lvl":12,"guard":3},{"id":"h4","hid":"orysia","cls":"scout","name":"Orisae Chalk","rarity":2,"base":30,"lvl":12,"guard":3},{"id":"h5","hid":"yarko","cls":"hunter","name":"Skarn Snare","rarity":1,"base":25,"lvl":11,"guard":2},{"id":"h6","hid":"hnat","cls":"smith","name":"Durgan Soot","rarity":1,"base":24,"lvl":11,"guard":2},{"id":"h7","hid":"bor","cls":"smith","name":"Bor Anvilson","rarity":0,"base":16,"lvl":9,"guard":1}],"items":[{"id":"i1","name":"Heartcleaver","slot":"weapon","rarity":2,"quality":80,"power":22,"props":[],"icon":11,"plus":3},{"id":"i2","name":"Titan Spine","slot":"armor","rarity":1,"quality":80,"power":14,"props":[],"icon":9,"plus":1},{"id":"i3","name":"Storm Prism","slot":"amulet","rarity":2,"quality":80,"power":20,"props":[],"icon":8},{"id":"i5","name":"Rune Hammer","slot":"weapon","rarity":1,"quality":80,"power":12,"props":[],"icon":6},{"id":"i7","name":"Ash Mask","slot":"armor","rarity":0,"quality":80,"power":5,"props":[],"icon":3}],"found":{},"scrolls":[],"chests":2,"betaChest":false,"keys":1,"keysBought":0,"legendSerial":0,"raid":null,"builds":[],"flags":{"tiers":true,"pool2":true,"gate":true,"land":3,"gift27":true,"gift27h":true,"ch3":true,"coach":1,"townTip":true,"legends":true,"plots30":true,"howto":true,"tnPass":true,"u-squad":true,"u-forge":true,"u-chests":true,"u-arena":true,"raid":1,"squad":1,"chest":1,"glassSeen":true},"seenCh":["night","firstcraft","firstraid","lanterns","heart","prism","spire","well","edge","ground","bottom","breach","foundry","minisol","skip"],"pool":[6000,2500,1200,270,30],"intro":true,"xp":24000,"bld":{"keep":6,"furnace":5,"gate":5,"hall":5,"tower":4,"sluice":2,"vault":3},"hold":{"depth":14,"best":{},"day":"","gold":0,"week":"","hearts":0,"keys":0,"runs":9,"r50":true,"ms13":true,"r20":true,"rooms":{"1":20,"2":20,"3":20,"4":20,"5":20,"6":20,"7":20,"8":20,"9":20,"10":20,"11":20,"12":20,"13":20}},"laurels":380,"story":["charge"],"taps":[]};
+    const now = Date.now(); s.builds = [{ id: 'keep', starts: now, ends: now + 180000 }]; for (const h of s.heroes) h.since = now;
+    localStorage.setItem(KEY, JSON.stringify(s));
+  }
+  location.replace('/?slot=base3d&base=3d#home');
+} catch { document.getElementById('p').textContent = 'This browser keeps no saves in a private window. Open the link in a normal one.'; }
+</script>
+</html>

@@ -1,0 +1,31 @@
+/* the 3D base (town3d.ts): the scene, its waiting line, and the signs on wild land and on yards during a move */
+.b3d { position: absolute; inset: 0; background: linear-gradient(#0b1226b8, #0b122666 60%, #0b122699), #0a0f1c url(/base3d/sky.webp?v=2) var(--at, 16%) 0 / cover no-repeat; touch-action: none; }
+.b3d canvas { position: relative; display: block; width: 100%; height: 100%; }
+.b3-wait { position: absolute; left: 50%; top: 46%; translate: -50% 0; margin: 0; padding-bottom: 12px; font: 600 16px/1.3 var(--ui); color: #f3ead9; background: linear-gradient(#e08a3c 0 0) 0 100% / calc(var(--v, 0) * 100%) 4px no-repeat; }
+.b3-signs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+.b3-signs button { position: absolute; left: 0; top: 0; pointer-events: auto; min-height: 44px; border: 0; cursor: pointer; }
+@media (max-aspect-ratio: 1) { .b3d { background: linear-gradient(#0b122640, #0b122640 60%, #0b122699), #0a0f1c url(/base3d/sky.webp?v=2) 27% 0 / auto 130% no-repeat; } }
+/* a phone shows the part of the sky with the ringed planet, over the Raid Gate */
+.b3d::after { content: ''; position: absolute; inset: 0 0 auto; height: 120px; background: linear-gradient(#0a0f1cd9, #0a0f1c00); pointer-events: none; }
+.b3-signs button:focus-visible { outline: 3px solid #2bd4c8; outline-offset: 2px; }
+.b3-hit { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px 0 12px; border-radius: 24px; background: #e08a3c; color: #1a1206; font: 700 16px/1 var(--ui); font-variant-numeric: tabular-nums; box-shadow: 0 2px 10px #0008; }
+.b3-hit svg { width: 22px; height: 22px; fill: currentColor; }
+/* yards to move to: a lit ring lying on the ground, the swap in gold, the old place grey */
+.b3-yard { --c: #2bd4c8; width: 84px; height: 56px; padding: 0; border-radius: 50%; background: radial-gradient(closest-side, #0000 48%, color-mix(in srgb, var(--c) 34%, #0000) 82%, var(--c) 86%, var(--c) 93%, #08222a 96%, #0000), radial-gradient(closest-side, var(--c) 13%, #08222a 15% 20%, #0000 22%); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 60%, #0000)); }
+.b3-yard.swap { --c: #f0b545; }
+.b3-yard.from { --c: #a3abba; filter: none; }
+.b3-yard.on { --c: #fff; background: radial-gradient(closest-side, #ffffffb0 30%, #2bd4c866 80%, #fff 86%, #fff 94%, #08222a 97%, #0000); }
+@media (prefers-reduced-motion: no-preference) { .b3-hit svg { animation: b3hit 1.6s ease-in-out infinite; transform-origin: 30% 80%; } @keyframes b3hit { 0%, 55%, 100% { rotate: 0deg; } 70% { rotate: -24deg; } 82% { rotate: 8deg; } } }
+.b3-hit { white-space: nowrap; }
+.b3-hit.first:not(.go) { border-radius: 10px; }
+/* shards of other worlds, far behind the base: the same rocks the Galaxy leads to */
+.b3-far { display: none; }
+@media (min-aspect-ratio: 13/10) and (min-width: 1100px) {
+  .b3-far { display: block; position: absolute; inset: 0; overflow: hidden; }
+  .b3-far i { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 1; background: center / contain no-repeat; opacity: var(--o); filter: brightness(.72) saturate(.8) blur(var(--b)); }
+  .b3-far i:nth-child(1) { --x: 13%; --y: 46%; --w: 15vw; --o: .92; --b: 0px; background-image: url(/img/v51/lantern-2.webp); }
+  .b3-far i:nth-child(2) { --x: 77%; --y: 14%; --w: 13vw; --o: .85; --b: .4px; background-image: url(/img/v51/salt-3-s.webp); }
+  .b3-far i:nth-child(3) { --x: 68%; --y: 42%; --w: 6vw; --o: .6; --b: .8px; background-image: url(/img/v51/ember-3-s.webp); }
+  .b3-far i:nth-child(4) { --x: 27%; --y: 24%; --w: 5vw; --o: .6; --b: .8px; background-image: url(/img/v51/reach-2-s.webp); }
+}
+@media (prefers-reduced-motion: no-preference) { .b3-far i { animation: b3far 26s ease-in-out infinite alternate; } .b3-far i:nth-child(even) { animation-duration: 34s; animation-direction: alternate-reverse; } @keyframes b3far { to { translate: 0 -14px; } } }
