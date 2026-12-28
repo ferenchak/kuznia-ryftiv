@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import sharp from 'sharp';
 import fs from 'node:fs';
 import { glow } from './glow.mjs';
-const [, , src, from, out, tris = '30000', warm] = process.argv;
+const [, , src, from, out, tris = '30000', warm = '', upright = '1'] = process.argv; // upright: how much of the lean of the back and the head stays (v130: a head deep in a feather mantle drowns in it when it nods)
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(src), root = doc.getRoot(), don = (await io.read(from)).getRoot();
@@ -49,6 +49,8 @@ skin.setInverseBindMatrices(doc.createAccessor().setType('MAT4').setArray(ibm).s
 // ---------- the moves: each bone turns in the world as the other hero's does; arms and legs first line up with theirs ----------
 const LIMB = { LeftArm: 'LeftForeArm', LeftForeArm: 'LeftHand', LeftHand: 'LeftHandMiddle1', LeftUpLeg: 'LeftLeg', LeftLeg: 'LeftFoot' };
 for (const [a, b] of Object.entries(LIMB)) LIMB[a.replace('Left', 'Right')] = b.replace('Left', 'Right');
+const TORSO = { Spine: .5, Spine01: .75, Spine02: 1, neck: 1, Head: 1 }; // the lean is taken off gradually from the hips up
+const straight = (n, q, rest) => { const k = 1 - (1 - +upright) * (TORSO[n] ?? 0); if (k === 1) return q; const d = q.clone().multiply(rest.clone().invert()), yaw = new THREE.Quaternion(0, d.y, 0, d.w).normalize(), lean = d.multiply(yaw.clone().invert()); if (lean.w < 0) lean.set(-lean.x, -lean.y, -lean.z, -lean.w); return new THREE.Quaternion().slerp(lean, k).multiply(yaw).multiply(rest); };
 const names = joints.map(j => j.getName()).filter(n => D.has(n) && !/Hand(Index|Middle|Ring|Pinky|Thumb)/.test(n));
 const line = new Map(); // how far the bind pose of a limb is from the other's
 for (const n of names) { const c = LIMB[n], q = new THREE.Quaternion(); if (c && D.has(c) && T.has(c)) { const t = T.get(c).p.clone().sub(T.get(n).p).normalize(), d = D.get(c).p.clone().sub(D.get(n).p).normalize(); q.setFromUnitVectors(t, d); } line.set(n, q); }
@@ -70,7 +72,7 @@ for (const a of don.listAnimations()) {
       const I = tr.get(n + '.rotation'), q = I ? Q(I.evaluate(time[f])).normalize() : Q(node.getRotation()), up = node.getParentNode(); if (up) q.premultiply(W(up)); world.set(n, q); return q; };
     const mine = new Map(), M = node => { const n = node.getName(), hit = mine.get(n); if (hit) return hit; const up = node.getParentNode(), q = Q(node.getRotation()); if (up) q.premultiply(M(up)); mine.set(n, q); return q; };
     for (const n of names) { // joints are listed parents first
-      const d = D.get(n), t = T.get(n), q = W(d.node).clone().multiply(d.q.clone().invert()).multiply(line.get(n)).multiply(t.q); mine.set(n, q);
+      const d = D.get(n), t = T.get(n), q = W(d.node).clone().multiply(d.q.clone().invert()).multiply(line.get(n)).multiply(t.q); q.copy(straight(n, q, t.q)); mine.set(n, q);
       const up = t.node.getParentNode(), l = (up ? M(up).clone().invert() : new THREE.Quaternion()).multiply(q).normalize(), o = rot.get(n);
       if (f && l.x * o[f * 4 - 4] + l.y * o[f * 4 - 3] + l.z * o[f * 4 - 2] + l.w * o[f * 4 - 1] < 0) l.set(-l.x, -l.y, -l.z, -l.w); l.toArray(o, f * 4);
     }

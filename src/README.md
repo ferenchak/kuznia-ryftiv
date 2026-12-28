@@ -530,6 +530,14 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
+## v137: Strixa and Gorhak with bodies of their own
+
+- The owner saw both on a shared class body and called it horrible; a hero on such a body cannot come near the card. The rule since then: the whole figure beside the card first, then the grip, judged by a reviewer who did not make it, 9 of 10 to pass (`art-src/heroes118/rules.md`).
+- Bodies: one picture each to Tripo (25 credits a body). Source pictures: Canva, cleaned with `art-src/heroes130/ref.py`. Tripo's own rig failed on Strixa's cloak, so the skeleton is made here for nothing: `art-src/heroes130/rig.py` (joints read off slices of the body; cloth, mantle, shoulder plates and seals are weighted by rule). The whole way: `bila.sh`, `vovk.sh` in the same folder, then `finish.mjs` for runes, violet cloth and a dark back.
+- `hero.mjs` has a seventh word, `upright`: how much of the borrowed moves' lean stays. A head deep in a mantle or a collar needs 0.15 to 0.5.
+- Bows: `art-src/heroes127/gear.py x bila vovk`. The class `archer` in `HERO_WEAPON`; the archer stands side on, the string runs to the fist (`draw` in `ownmodels.ts` for a broad chest), after the shot the hand flies open. Their arrows are of light. `cords` in `weapons.json`: how many strings.
+- Shields, maces and a long syringe for Belthar, Halanor, Gromdin and Stitch-9 were made too and taken back with that release: git, see `GEAR` in `ownmodels.ts`.
+
 ## v126: the card shows the same grip as the battle
 - Seven heroes with a two-handed weapon (`hnat`, `ostap`, `zoryana`, `sava`, `ivo`, `taras`, `yevka`) have new card pictures: both hands on the handle, the head of the weapon beside the left shoulder. Mogrin (`mykyta`) keeps his: a short hook is held in one hand.
 - Made in Canva's image generator from two pictures, the old card (who) and the 3D pose from `grip.html` (how). Ask for: the same person and paint, "change only the arms and the weapon", both hands and where each one is, the weapon no higher than the head (or the hero gets small on the card), a flat dark blue ground (on grey, grey steel melts into it; thin gaps are then cut by hand, `SEED` in `art-src/heroes124/cards.py`). It gives a picture about every 50 minutes. The full size comes from putting the picture on a page of a design and exporting it.

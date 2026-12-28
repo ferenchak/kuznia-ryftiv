@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { hidFromUrl } from './herolook';
-import { OWN } from './ownmodels';
+import { GEAR, OWN } from './ownmodels';
 import { bodyBox, dress, hueFromUrl, load, normalise, recolour, soon } from './model3d';
 import { PAL } from './scene3d';
 import { armHero, classFromUrl, tierFromUrl, stonesFromUrl, tierRing, weaponFromUrl, armFromUrl, lookFromUrl, glowFromUrl } from './weapons3d';
@@ -64,7 +64,7 @@ export async function heroActor(url: string, size = 2, cls?: string, opts: { run
   // (a generic library swing, often an empty-handed wave) is not played: the arms draw, aim and fire procedurally.
   // The hero's tier (the url's t=) shows in the weapon's metal and runes, and as a ring on the floor (not on the body).
   const tier = tierFromUrl(url);
-  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { wcls: weaponFromUrl(url), reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, arm: armFromUrl(url), look: lookFromUrl(url), glow: glowFromUrl(url), own: OWN[hid ?? ''], run: opts.run });
+  const armed = armHero(model, pivot, cls ?? classFromUrl(url), { wcls: weaponFromUrl(url), reduced: () => reduced.matches, debug: location.search.includes('debug3d'), tier, arm: armFromUrl(url), look: lookFromUrl(url), glow: glowFromUrl(url), own: OWN[hid ?? ''], gear: GEAR[hid ?? ''], run: opts.run });
   await soon(armed?.ready); // v77
   // The ring lies on the floor in root units (the pivot is scaled by normalise), a little wider than the body's footprint.
   const ring = tierRing(tier, () => reduced.matches, stonesFromUrl(url));
