@@ -377,7 +377,7 @@ function arrowOf(M: Mats, light?: number) {
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
 interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] ; /** v128: the colour of a bow string */ cord?: string; /** v130: how many strings side by side (Gorhak's bow has three) */ cords?: number }
-const GLB_V = 19;
+const GLB_V = 20;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -693,7 +693,7 @@ const HANDLE: Record<string, Handle> = {
   'zoryana-hammer': { ...POLE, r: 0.051 }, 'fedir-staff': { ...POLE, r: 0.066, z: -0.42, foot: -2.27 }, 'iryna-mace': { ...POLE, r: 0.05 }, 'mykyta-pick': { ...POLE, r: 0.051 }, 'oles-pistol': { a: [0, 1, 0.35], r: 0.05, y: 0 },
   'ruzha-staff': { ...POLE, r: 0.055, z: -0.34, foot: -2.72 }, 'yevka-hammer': { ...POLE, r: 0.049 }, 'taras-hammer': { ...POLE, r: 0.057 }, 'ivo-axe': { ...POLE, r: 0.049 }, 'danka-harpoon': { a: [0, 1, 0.1], r: 0.055, y: 0 },
   'bohdan-shield': { ...BAR, z: -0.03 }, 'halyna-shield': { ...BAR, z: 0 }, 'stepan-shield': { ...BAR, z: 0 }, 'vovk-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bila-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bohdan-mace': { ...POLE, r: 0.044 }, 'halyna-mace': { ...POLE, r: 0.04 }, 'stepan-mace': { ...POLE, r: 0.042 },
-  'marta-syringe': { ...POLE, r: 0.03, r2: 0.03 }, 'olena-rod': { ...POLE, r: 0.052, z: -0.1 }, 'pylyp-hook': { ...POLE, r: 0.065, r2: 0.085 }, 'vixen-harpoon': { a: [0, 1, 0.25], r: 0.07, r2: 0.1, y: -0.12, z: -0.1 }, 'myron-blaster': { a: [0, 1, 0.22], r: 0.05, r2: 0.09, y: 0 }, 'myron-tablet': { a: [0, 1, 0], r: 0.045, y: 0 }, 'mia-crystal': { ...POLE, r: 0.04 }, 'mia-tablet': { a: [0, 1, 0], r: 0.042, y: 0 }, 'vira-sceptre': { ...POLE, r: 0.038 }, 'vira-page': { a: [0, 1, 0], r: 0.04, y: 0 }, 'yarko-harpoon': { a: [0, 1, 0.22], r: 0.045, r2: 0.1, y: 0 }, 'wren-crossbow': { a: [0, 0.25, 1], r: 0.09, r2: 0.09, y: 0.08 },
+  'marta-syringe': { ...POLE, r: 0.03, r2: 0.03 }, 'olena-rod': { ...POLE, r: 0.052, z: -0.1 }, 'pylyp-hook': { ...POLE, r: 0.065, r2: 0.085 }, 'vixen-harpoon': { a: [0, 1, 0.25], r: 0.07, r2: 0.1, y: -0.12, z: -0.1 }, 'myron-blaster': { a: [0, 1, 0.22], r: 0.05, r2: 0.09, y: 0 }, 'myron-tablet': { a: [0, 1, 0], r: 0.045, y: 0 }, 'mia-crystal': { ...POLE, r: 0.04 }, 'mia-tablet': { a: [0, 1, 0], r: 0.042, y: 0 }, 'vira-sceptre': { ...POLE, r: 0.038 }, 'vira-page': { a: [0, 1, 0], r: 0.04, y: 0 }, 'orysia-pistol': { a: [0, 1, 0.3], r: 0.042, y: 0 }, 'orysia-lantern': { a: [1, 0, 0], r: 0.013, y: -0.03 }, 'yarko-harpoon': { a: [0, 1, 0.22], r: 0.045, r2: 0.1, y: 0 }, 'wren-crossbow': { a: [0, 0.25, 1], r: 0.09, r2: 0.09, y: 0.08 },
 };
 /** v128: a tall shield (GEAR) stands off to the left between fights, so the hero is seen beside it; the mace is up at the right shoulder. */
 const SHIELDED = { ...CARRY.blade, m: [0.38, 0.8, -0.6] as C, mp: [-0.5, 0.9, -1] as C, d: [0.6, 0.45, 0.6] as C, o: [0.5, -0.24, -0.55] as C, op: [-0.2, -1, -0.25] as C, d2: [1, -0.25, 0] as C };
@@ -718,12 +718,12 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
 
   // The weapons, children of the model root; their transforms are written in world space each frame from the hand.
   const arm = opts.arm ?? -1, tierN = Math.max(0, Math.min(4, Math.round(arm >= 0 ? arm : opts.tier ?? 0))), tierM = opts.look ? LAUREL : tierN, M = opts.glow === undefined ? matsFor(tierM) : lit(matsFor(tierM), opts.glow);
-  const mainName = kind === 'pistols' ? 'pistol' : kind, secName = kind === 'pistols' ? opts.own?.one ? '' : 'pistol' : kind === 'blade' || opts.own?.off ? 'shield' : '';
+  const mainName = kind === 'pistols' ? 'pistol' : kind, secName = opts.own?.off ? 'shield' : kind === 'pistols' ? opts.own?.one ? '' : 'pistol' : kind === 'blade' ? 'shield' : '';
   const main = build(mainName, M), second = secName ? build(secName as 'pistol' | 'shield', M) : null;
   // In the run the weapon grows around its grip; `big` keeps the off hand's hold (sup) at its old distance from the grip,
   // so a two-handed weapon is still held within reach.
   const big = opts.run ? opts.own?.run ?? opts.gear?.run ?? RUN_SIZE[mainName] ?? 1 : 1;
-  const pair = !!opts.own && kind === 'pistols' && !!second; // v118: a hero's own pistol is carried in both hands, v119: or in one (`one`)
+  const twin = kind === 'pistols' && !!second && !opts.own?.off, pair = !!opts.own && twin; // v118: a hero's own pistol is carried in both hands, v119: or in one (`one`)
   if (opts.own?.thin) for (const b of pair ? [main, second!] : [main]) { b.k.x *= opts.own.thin; b.k.y *= opts.own.thin; }
   if (opts.run) { main.k.multiplyScalar(big); second?.k.multiplyScalar(pair ? big : opts.gear?.runShield ?? (opts.own?.off ? big : RUN_SIZE[secName]) ?? 1); }
   const own = opts.own?.weapon ?? opts.gear?.weapon, side = opts.gear?.shield ?? opts.own?.off;
@@ -773,7 +773,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
   const flashMat = new THREE.MeshBasicMaterial({ color: flashCol, map: getKit().flash, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
   // A sprite flash: two crossed quads stretched along the barrel and one facing it, so it reads from any side.
   const quad = geo('flq', () => new THREE.PlaneGeometry(1, 1));
-  const flashes = [main, second].filter((b): b is Built => !!b && kind !== 'blade' && kind !== 'hammer' && kind !== 'bow' && kind !== 'crossbow').map(b => {
+  const flashes = [main, opts.own?.off ? null : second].filter((b): b is Built => !!b && kind !== 'blade' && kind !== 'hammer' && kind !== 'bow' && kind !== 'crossbow').map(b => {
     const f = new THREE.Group(); f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.2)); f.visible = false; f.userData.fx = true;
     for (const [ry, rz, sx, sy] of [[Math.PI / 2, 0, 0.55, 0.3], [Math.PI / 2, Math.PI / 2, 0.55, 0.3], [0, 0, 0.4, 0.4]]) {
       const q = new THREE.Mesh(quad, flashMat); q.rotation.set(0, ry, rz, 'ZYX'); q.scale.set(sx, sy, 1); q.frustumCulled = false; q.castShadow = false; q.userData.fx = true; f.add(q);
@@ -885,6 +885,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (opts.own?.edge) pose = { ...pose, up: null, m: [pose.m[0] - opts.own.edge * 0.45 * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.m[1], pose.m[2]], d: [pose.d[0] + opts.own.edge * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.d[1], pose.d[2]] };
       if (opts.own?.bend !== undefined && pose.bn) pose = { ...pose, bn: pose.bn * opts.own.bend };
       if (opts.own?.offAt) pose = { ...pose, o: opts.own.offAt };
+      if (opts.own?.hip) { const k = (1 - wR) * (1 - wA), h = opts.own.hip; pose = { ...pose, m: [0, 1, 2].map(i => pose.m[i] + (h[i] - pose.m[i]) * k) as typeof pose.m }; }
       if (opts.own?.high) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] + opts.own.high * (1 - wA)] };
       if (opts.own && kind === 'bow') pose = { ...pose, st: pose.st - 0.35 * wA }; // v130: an archer stands side on, so the elbow goes back past the chest and not across it
       stand = (1 - wR) * (1 - wA) * (1 - wC);
@@ -963,13 +964,13 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       // Flashes: a few frames per shot, alternating muzzles for the pistols.
       for (let i = 0; i < flashes.length; i++) {
         let on = false;
-        if (!red) for (let j = 0; j < shots.length; j++) { if (kind === 'pistols' && second && j % 2 !== i) continue; const a = t - shots[j]; if (a >= 0 && a < 0.05) on = true; }
+        if (!red) for (let j = 0; j < shots.length; j++) { if (twin && j % 2 !== i) continue; const a = t - shots[j]; if (a >= 0 && a < 0.05) on = true; }
         const f = flashes[i]; f.visible = on;
         if (on) { const s = 0.85 + Math.random() * 0.4; f.scale.setScalar(s); f.rotation.z = Math.random() * 3; f.updateMatrix(); f.updateMatrixWorld(true); }
       }
     },
     muzzle(out, i = 0) {
-      const b = kind === 'pistols' && i % 2 === 1 && second ? second : main;
+      const b = twin && i % 2 === 1 ? second! : main;
       return out.copy(b.tip).applyMatrix4(b.g.matrixWorld);
     },
     dispose() {
