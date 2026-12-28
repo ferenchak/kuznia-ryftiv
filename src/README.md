@@ -616,7 +616,8 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 ## The first fights in the arena can be won (v142)
 
 - Seen in the analytics: the only player on a real phone lost every arena fight, with two or three Marshals and recruits.
-- `easeOf` (duels.ts): recruits have no superpower and every rival has one, so each place without a Marshal takes 1.5% off the rivals' power; each fight lost in a row takes 4% more, three at the most, until the next win (`DuelState.low`). The power on the card is the lowered one, nothing is hidden.
+- `easeOf` (duels.ts): a recruit has only the plain power of the trade and every rival has their own, so each place without a Marshal takes 1.5% off the rivals' power; each fight lost in a row takes 4% more, three at the most, and a win takes one of them back (`DuelState.low`). The power on the card is the lowered one, nothing is hidden.
+- With an open place and nobody on the bench the button leads to the Temple, where the next hero comes from.
 - The easier squad is the chosen one until three wins and after two losses in a row.
 
 ## A loss that leads where it says (v141)

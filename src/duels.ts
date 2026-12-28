@@ -72,10 +72,10 @@ export function reroll(total = 0) {
  *  the rival's rarity; where yours is the very same, theirs is another one of the trade. */
 export function rivalArm(q: Pick<Rival, 'def' | 'tier'>, yours: readonly (string | undefined)[] = []) { const l = ARSENAL[q.def.cls], r = Math.min(3, q.tier); return [l[r], ...l].find(n => !yours.includes(n)) ?? l[r]; }
 const LINE: Role[] = ['tank', 'support', 'damage'], nameText = (n: [number, number]) => `${FIRST61[n[0]]} ${LAST61[n[1]]}`;
-/** v142: fights lost in a row; a save from before counts only when it has never won. */
-export const lostInRow = (d: Pick<DuelState, 'wins' | 'losses' | 'low'>) => d.low ?? (d.wins ? 0 : d.losses);
-/** v142: what share of the full measure the rivals bring. Recruits have no superpower while all five rivals do, so every place without a Marshal is worth
- *  1.5% of the rival's power; and each fight lost in a row takes 4% off, three at the most, until the next win. The power on the card is the lowered one. */
+/** v142: fights lost in a row; a save from before has no count: one that lost nearly everything starts with two. */
+export const lostInRow = (d: Pick<DuelState, 'wins' | 'losses' | 'low'>) => d.low ?? (d.wins ? d.losses > d.wins * 3 ? 2 : 0 : d.losses);
+/** v142: what share of the full measure the rivals bring. A recruit has only the plain power of the trade while all five rivals have their own, so every place without a Marshal is worth
+ *  1.5% of the rival's power; and each fight lost in a row takes 4% off, three at the most; a win takes one of them back. The power on the card is the lowered one. */
 export const easeOf = (marshals: number, low: number) => (1 - 0.015 * Math.max(0, 5 - marshals)) * (1 - 0.04 * Math.min(3, Math.max(0, low)));
 /** The three squads, measured against yours: power in step with your total. */
 export function rivals(us: Entry[]): Squad[] {

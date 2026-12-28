@@ -23,8 +23,8 @@ import { newDay, WEEK_AHEAD } from './state';
 import { G, type CHero } from './ctx';
 import { CLASSES, HEROES, shortName, TIER, TIER_COLOR } from './data';
 import { giveShards, shardFits, SHARD_PIC } from './keys62';
-import { duelEnds, duelState, lostInRow, fighting, lossOf, RANK_PAY, RANKS, rankOf, askReal, duelBegins, reroll, rivalArm, rivals, STYLES, type Rival, type Squad, type Style } from './duels';
-import { arrange, canArrange, five, ring, ringPower, swapRing } from './five59';
+import { duelEnds, duelState, easeOf, lostInRow, fighting, lossOf, RANK_PAY, RANKS, rankOf, askReal, duelBegins, reroll, rivalArm, rivals, STYLES, type Rival, type Squad, type Style } from './duels';
+import { arrange, canArrange, five, ring, ringPower, room, swapRing } from './five59';
 import { inRow } from './clash5';
 import { battle5, name5, type Deed } from './arena59';
 import { arenaText } from './powers5';
@@ -99,7 +99,7 @@ const armLine = (q: Rival) => { const own = twin(q), mine = own.map(h => G.S.ite
 const cardHTML = (h: { cls: CHero['cls']; hid?: string; born?: CHero['born']; id?: string }, name: string, tier: number, pw: number, act: string, label: string, rec = false, twin = false, at = 0) => `<li class="${at < 2 ? 'front' : ''}${rec ? ' rec64' : ''}${inRow(h.cls, at) ? '' : ' off'}"><button class="ar-c bg59 t${tier}" ${act} style="--tc:${TIER_COLOR[tier]}" aria-label="${label}">${castHTML(h as CHero, 'small', 'ar-cp')}${twin ? '<i class="ar-tw">Rival’s</i>' : ''}<span>${roleMark(h.cls)}<b>${esc(name)}</b><em>${num(pw)}</em></span></button></li>`;
 function fightsHTML(a: ArenaState) {
   const us = ring(), mine = five(), left = FIGHTS - a.fights, few = us.length - mine.length;
-  const total = ringPower(); void askReal(total); const list = rivals(us); if (sel < 0) sel = duelState().wins < 3 || lostInRow(duelState()) > 1 ? 0 : 1; /* v142: the first fights are offered against the easier squad */ const r = list[sel] ?? list[1];
+  const total = ringPower(); void askReal(total * easeOf(us.filter(e => e.hid).length, lostInRow(duelState()))); const list = rivals(us); if (sel < 0) sel = duelState().wins < 3 || lostInRow(duelState()) > 1 ? 0 : 1; /* v142: the first fights are offered against the easier squad */ const r = list[sel] ?? list[1];
   return `<div class="ar-pic" aria-hidden="true">${roomPicture('arena')}</div>
   <div class="ar-day">${medals(a)}<p>${left ? `${left} ${left === 1 ? 'fight' : 'fights'} left today` : 'New fights at midnight'}</p></div>
   <div class="ar-vs">
@@ -110,7 +110,7 @@ function fightsHTML(a: ArenaState) {
     <div class="ar-list" role="group" aria-label="Choose a rival squad">${list.map((q, i) => `<button class="ar-r" id="ar-r${i}" aria-pressed="${q === r}" data-r="${i}" aria-label="${['Easier', 'Even', 'Harder'][i]}: ${q.name}${q.style ? `, ${STYLES[q.style].name}` : ''}, power ${num(q.power)}${left ? `, a win pays ${winPay(q.m)} Laurels` : ''}"><b>${['Easier', 'Even', 'Harder'][i]}</b><small>${styleMark(q.style)}${num(q.power)}</small>${left ? `<em>${laurel(20)}${winPay(q.m)}</em>` : ''}</button>`).join('')}</div>
     <button class="btn primary big ar-go" id="ar-go">${left ? `Fight<small>${laurel(18)}${winPay(r.m) + WIN_MORE[a.wins]} for a win</small>` : 'Friendly fight'}</button>
     ${few ? `<p class="ar-pay">${few === 1 ? 'A recruit holds one place.' : `Recruits hold ${few} places.`}</p>` : ''}
-    <div class="ar-foot"><button class="btn ghost sm" id="ar-squad">Change your squad</button><button class="btn ghost sm" id="ar-new">New rivals</button></div>
+    <div class="ar-foot">${mine.length < Math.min(5, room()) && !(G.S as { off5?: string[] }).off5?.length ? /* a place is open and nobody is left to take it */ '<button class="btn ghost sm" id="ar-temple">Go to the Temple</button>' : '<button class="btn ghost sm" id="ar-squad">Change your squad</button>'}<button class="btn ghost sm" id="ar-new">New rivals</button></div>
     <p class="ar-note">${list.some(q => q.real) ? 'The game leads every rival. A player’s squad is a copy: its owner loses nothing.' : 'The game leads the rivals for now.'}</p>
   </div>`;
 }
@@ -221,7 +221,7 @@ export function bindArena(app: HTMLElement, dep: ArenaDeps) {
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-rec]').forEach(b => b.onclick = () => { const e = ring()[+b.dataset.rec!]; if (e) { sfx('tap'); fighterSheet({ ...e, tier: 0, at: +b.dataset.rec!, line: `A recruit of your base, power ${num(e.power)}. They step back when a Marshal takes this place.` }); } });
   order(app, redraw);
   app.querySelectorAll<HTMLButtonElement>('.ar-vs [data-mine]').forEach(b => b.onclick = () => { sfx('tap'); dispatchEvent(new CustomEvent('rf-hero', { detail: b.dataset.mine! })); });
-  on('#ar-new', () => { reroll(ringPower()); redraw(); }); on('#ar-squad', () => { sfx('tap'); toSquad(true); });
+  on('#ar-new', () => { reroll(ringPower()); redraw(); }); on('#ar-temple', () => { sfx('tap'); G.go('chests'); }); on('#ar-squad', () => { sfx('tap'); toSquad(true); });
   on('#ar-go', () => { if (!fighting) void fight(now(), dep); });
   app.querySelectorAll<HTMLButtonElement>('.ar-shop [data-act]').forEach(b => b.onclick = () => { const k = b.dataset.act!, a = arenaState();
     if (k === 'key' || k === 'gear') { if (buy(k)) G.render(); } else if (k === 'seal') { sfx('tap'); sealSheet(); }
@@ -235,7 +235,7 @@ function book(r: { m: number; stake: number }, won: boolean, left = false) {
   if (paid) {
     if (today) { a.fights++; a.log += won ? 'w' : 'l'; if (won) a.wins++; } // begun before midnight: it was one of yesterday's five
     pay = won ? winPay(r.m) : left ? 0 : LOSS_PAY; if (won) bonus = WIN_MORE[Math.min(wins, FIGHTS) - 1] ?? 0; S.laurels = (S.laurels ?? 0) + pay + bonus;
-    if (won) { d.low = 0; d.wins++; d.streak++; d.today++; gain = r.stake + Math.min(10, (d.streak - 1) * 2); d.renown += gain; } else { d.low = lostInRow(d) + 1; d.losses++; d.streak = 0; if (d.low > 1) sel = 0; lost = Math.min(d.renown, lossOf(r.m)); d.renown -= lost; }
+    if (won) { d.low = Math.max(0, Math.min(3, lostInRow(d)) - 1); d.wins++; d.streak++; d.today++; gain = r.stake + Math.min(10, (d.streak - 1) * 2); d.renown += gain; } else { d.low = Math.min(3, lostInRow(d)) + 1; d.losses++; d.streak = 0; if (d.low > 1) sel = 0; lost = Math.min(d.renown, lossOf(r.m)); d.renown -= lost; }
   }
   return { a, d, paid, today, pay, bonus, nth: wins, gain, lost };
 }

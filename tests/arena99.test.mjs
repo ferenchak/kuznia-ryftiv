@@ -28,7 +28,7 @@ test('health healed and held off is put down to whoever did it', () => {
 test('v142: a beginner with recruits stands a chance, and a row of lost fights ends', () => {
   const src = read('duels.ts'), body = n => new Function(`return ${src.match(new RegExp(`export const ${n} = (.*);`))[1].replace(/\(marshals: number, low: number\)/, '(marshals, low)').replace(/\(d: [^)]*\)/, '(d)')}`)(), ease = body('easeOf'), low = body('lostInRow');
   assert.equal(ease(5, 0), 1); assert.equal(ease(5, 9), ease(5, 3)); assert.ok(ease(1, 0) > 0.93 && ease(1, 3) > 0.8);
-  assert.equal(low({ wins: 0, losses: 4 }), 4); assert.equal(low({ wins: 2, losses: 4 }), 0); assert.equal(low({ wins: 2, losses: 4, low: 1 }), 1);
+  assert.equal(low({ wins: 0, losses: 4 }), 4); assert.equal(low({ wins: 2, losses: 4 }), 0); assert.equal(low({ wins: 1, losses: 12 }), 2); assert.equal(low({ wins: 2, losses: 4, low: 1 }), 1);
   const REC = [['warden', 1], ['smith', 1], ['medic', 1], ['hunter', 1], ['scout', 1]], M = 0.92;
   // nobody taps a power: the worst a player can do
   const wins = (n, lost) => { let w = 0; for (let i = 1; i <= 300; i++) { const r = rng(i * 71), at = [0, 1, 2, 3, 4].sort(() => r() - 0.5).slice(0, n), A = MIXED.map((k, j) => at.includes(j) ? { ...unit(pick(r, by(k))), power: 55 } : { cls: REC[j][0], name: `r${j}`, guard: 0, power: 33 }), T = A.reduce((a, e) => a + e.power, 0) * ease(n, lost) * M / 5;
