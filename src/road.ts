@@ -35,7 +35,7 @@ export const RETURNS: (Encounter & { mark: string })[] = [
   { id: 'r-squad', mark: 'squad', art: 'enc-squad', title: 'Four lanterns, waiting', text: 'They have been sitting at the bend since morning. It is the squad you brought out of the dark. One of them has baked something, badly.', choices: [
     { label: 'Eat it, and go on together', ok: { ally: true, loot: 1 }, okText: 'It is mostly soot. You have two pieces each.' },
     { label: 'Tell them that you are even', ok: { rare: 2 }, okText: '"No," says the one with the bandage, and shows you a seam that they have been guarding for you.' } ] },
-  { id: 'r-blade', mark: 'blade', art: 'enc-stranger', title: 'A loaf on the anvil', text: 'The blade is gone from the cold smithy. On the anvil lies a loaf, still warm, and your crest is scratched beside it.', choices: [
+  { id: 'r-blade', mark: 'blade', art: 'enc-smithy', title: 'A loaf on the anvil', text: 'The blade is gone from the cold smithy. On the anvil lies a loaf, still warm, and your crest is scratched beside it.', choices: [
     { label: 'Look under the loaf', ok: { rare: 2, gold: 20 }, okText: 'Ore, wrapped in a clean cloth, and a note: "It needed one more heat. Thank you for not guessing."' },
     { label: 'Leave a loaf of your own next to it', ok: { scroll: true }, okText: 'When you come back this way the bread is gone, and there is a page from a smith\'s own notes in its place.' } ] },
   { id: 'r-beast', mark: 'beast', art: 'enc-beast', title: 'The one that got away', text: 'It limps now. The crystal on its spine has grown over your arrow, and it stands across the road as if it had been told that you were coming.', choices: [
