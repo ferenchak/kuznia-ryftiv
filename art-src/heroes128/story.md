@@ -27,3 +27,8 @@ Bor, TR-6, Belthar, Kael, Gromdin, Halanor, Tobbin, Gorhak, Strixa, Old Vixen, D
 
 ## Order
 Lumiel, Old Alder and Skarn first as a trial for the owner: they have no battle model of their own, so nothing has to be thrown away. After his yes, the others one by one. A Tripo model only from a card he has accepted.
+
+## How a card is asked for (28 Dec 2026)
+Two reference pictures: the old card (who the hero is) and the hero's own battle model in the standing pose from the "three" side
+(`grip.html?ids=<id>&m=stand&v=three`, how the weapon is held and how it is built). With the card alone the painter invents the weapon:
+Wren's crossbow came out with one limb. Say in words which hand is where, and which parts of the weapon must be seen.
