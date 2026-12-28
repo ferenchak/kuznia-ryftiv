@@ -1589,3 +1589,6 @@ html.in-stage .dock { grid-template-columns: repeat(5, minmax(0, 116px)); }
 /* v23: the dust chip uses the same dish as the HUD dust pill */
 /* v23: no backdrop blur on wide screens: at the desktop stage's edge it mirrored the dock and the Rift button */
 @media (min-width: 701px) { .modal { backdrop-filter: none !important; background: #1f273bd9 !important; } }
+.id-looks { margin-top: 10px; } .id-looks summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; list-style: none; } .id-looks summary::-webkit-details-marker { display: none; } .id-looks summary:focus-visible { outline: 3px solid #3fe6ff; outline-offset: 2px; } .id-looks h3:first-of-type { margin-top: 6px; }
+/* v138: a button that is hidden is hidden; .btn sets a display of its own */
+.btn[hidden] { display: none !important; }

@@ -16,3 +16,10 @@
 /* a phone on its side: the whole share in one look */
 @media (orientation: landscape) and (max-height: 500px) { .panel.c7-res { width: min(720px, calc(100vw - 24px)); max-width: none; } .c7-res .c7-pay { grid-template-columns: repeat(4, minmax(0, 1fr)); } .c7-res .c7-parts { grid-template-columns: 1.4fr 1fr 1fr; gap: 18px; align-items: end; } .c7-res .c7-parts p { display: none; } }
 .c7-halls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 14px; } .c7-halls h3, .c7-halls p { grid-column: 1; margin: 0; } .c7-halls .btn { grid-row: 1 / 3; grid-column: 2; min-height: 48px; }
+
+/* v138: sideways the press of the day stands first, the prizes under it; the season's name keeps to one line */
+@media (orientation: landscape) and (max-height: 500px) {
+  .c67.cl60 .cl-head { grid-template-columns: 1fr; } .c67.cl60 .cl-head > :first-child { width: auto; height: auto; display: flex; align-items: baseline; gap: 14px; } .c67 .cl-head h2 { white-space: nowrap; }
+  .c7-main > .c7-day { order: -1; } .c67 .c7-main > .c7-day { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 14px; } .c67 .c7-day > p { grid-column: 1; } .c67 .c7-day > i { grid-column: 1; } .c67 .c7-day > .btn { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+  .g66 .g6-main > .g6-act { order: -1; }
+}
