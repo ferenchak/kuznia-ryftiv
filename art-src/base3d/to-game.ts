@@ -52,7 +52,7 @@ export async function makeBase(stage, opts) {
       for (const [i, s, amp] of [[0, .21, 1.4], [1, .17, 1.1]]) for (const n of ['barge', 'haze']) { const p = part[n + i]; if (p) { const a = p.userData.at; p.position.set(a[0] + Math.sin(t * s) * .35, a[1] + Math.sin(t * s) * amp, a[2] + Math.sin(t * .9 + i) * .12); } }
       banks.forEach((m, i) => { m.position.x = m.userData.at + Math.sin(t * .05 + i * 2) * (i ? 1.6 : 2.6); }); haze.opacity = .18 + .05 * Math.sin(t * 7); }
     { const d = lands.find(q => q.state !== 'open'), want = d ? (d.state === 'free' ? 6 : -1.6) - d.at[1] : 60; uMist.value += (want - uMist.value) * (calm || uMist.value === 99 ? 1 : .05); }      // the mist draws back with every land that is won
-    burn(t); step(); drawMask(); if (dt) stride(Math.min(.05, dt / 1000)); place(); opts.frame(); gl.render(scene, cam);
+    burn(t); light(t, Math.min(.05, dt / 1000)); step(); drawMask(); if (dt) stride(Math.min(.05, dt / 1000)); place(); opts.frame(); gl.render(scene, cam);
   }
   place(); gl.compile(scene, cam); gl.setAnimationLoop(frame); told(1);
   return { lots, lands, info, to, now, home, fit: () => fit, size: () => [W, H], heap: (i, j) => { const p = cover(lands[i], j); return p && !p.userData.off ? p.userData.at : null; }, screen: (x, y, z) => on(0, x, y, z), call: (i, j) => call(lands[i], j), enter: i => enter(lands[i]), next: i => next(lands[i]),

@@ -35,6 +35,8 @@ const GATE = 256, CLEARED = 255;
 export function createTown(opts: TownOpts): Town | null {
   const calm = opts.reduced(), stage = document.createElement('div'); stage.className = 'b3d';
   const wait = document.createElement('p'); wait.className = 'b3-wait'; wait.setAttribute('role', 'status'); wait.textContent = 'Opening the base'; stage.append(wait);
+  // far worlds of the Galaxy on both sides of the base; only a wide screen has room for them (town3d.css)
+  const far = document.createElement('div'); far.className = 'b3-far'; far.setAttribute('aria-hidden', 'true'); far.innerHTML = '<i></i><i></i><i></i><i></i>'; stage.prepend(far);
   const signs = document.createElement('div'); signs.className = 'b3-signs';
   let undo: (() => void) | null = null, base: Base | null = null, alive = true, host: HTMLElement | null = null, plots: TownPlot[] = [], custom: Record<string, Spot2> = {}, labels = new Map<string, HTMLElement>(), dirty = true, shown = '', stood = false;
   const seat = new Map<string, number>(); // where each key stands: a lot

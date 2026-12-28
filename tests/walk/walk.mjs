@@ -2,7 +2,7 @@
 //   npm run walk                      the build in dist/, on a server this script starts itself
 //   npm run walk -- --url https://…   any other address; the save lives in its own slot, and test slots are not counted as players
 // Three players walk on every release: `new`, the middle of the game (most steps), and `late`; `small` looks at the tabs on 360 by 640 and on a phone on its side.
-//   npm run walk -- --only arena,run  some steps;  --lang fr  another language for the screens;  --out <folder>  where the pictures go
+//   npm run walk -- --only arena,run  some steps;  --lang fr  another language for the screens;  --out <folder>  where the pictures go;  --query base=3d  the same walk with the base in 3D
 // The step `new` starts with no save at all (title, first fight, result, story, first chest), `late` with one from the far side of the map.
 // A step fails on an error in the page, a missing file, an empty or black picture, or English left in another language.
 import { createRequire } from 'node:module';
@@ -13,7 +13,7 @@ import { join } from 'node:path';
 
 const here = import.meta.dirname, args = process.argv.slice(2), arg = (n, d) => { const i = args.indexOf(`--${n}`); return i < 0 ? d : args[i + 1]; };
 const need = createRequire(import.meta.url), { chromium } = (() => { try { return need('playwright'); } catch { return createRequire('/opt/node22/lib/node_modules/')('playwright'); } })();
-const PORT = 4390, url = arg('url', `http://localhost:${PORT}`).replace(/\/$/, ''), out = arg('out', join(tmpdir(), 'riftforge-walk')), only = arg('only', '').split(',').filter(Boolean), other = arg('lang', 'uk');
+const PORT = 4390, url = arg('url', `http://localhost:${PORT}`).replace(/\/$/, ''), out = arg('out', join(tmpdir(), 'riftforge-walk')), only = arg('only', '').split(',').filter(Boolean), other = arg('lang', 'uk'), more = arg('query', '') && `&${arg('query', '')}`;
 const save = readFileSync(join(here, 'save.json'), 'utf8'), local = url.includes('localhost'), WAIT = 20_000;
 mkdirSync(out, { recursive: true });
 
@@ -115,7 +115,7 @@ async function walk(browser, name) {
     if (lang !== 'en') for (const t of await leftovers(p)) bad.push(`${n}: English left: “${t}”`); };
   // a test address makes every run a practice one; the first run must pay, or nothing comes after it
   if (how.fresh) await p.route('**/assets/main-*.js', async r => { const q = await r.fetch(), t = await q.text(), n = t.replace(/\/\[\?&\]debug3d\/\.test\(location\.search\)/, 'false'); if (n === t) bad.push('the practice switch was not found in the code'); await r.fulfill({ response: q, body: n }); });
-  try { await p.goto(`${url}/?slot=${slot}&stage=0&debug3d#${tab}`, { timeout: 40_000 }); await p.waitForSelector(how.fresh ? '#t-go' : 'main.view', { timeout: 40_000 }); if (!how.fresh) { await still(p, 1600); for (let i = 0; i < 4 && await p.$('.modal :is([data-close], [data-x])'); i++) { shut.push((await p.locator('.modal').last().innerText()).trim().replace(/\s+/g, ' ').slice(0, 50)); await tap(p, '.modal :is([data-close], [data-x])'); await still(p, 700); } } await act(p, shot); }
+  try { await p.goto(`${url}/?slot=${slot}&stage=0&debug3d${more}#${tab}`, { timeout: 40_000 }); await p.waitForSelector(how.fresh ? '#t-go' : 'main.view', { timeout: 40_000 }); if (!how.fresh) { await still(p, 1600); for (let i = 0; i < 4 && await p.$('.modal :is([data-close], [data-x])'); i++) { shut.push((await p.locator('.modal').last().innerText()).trim().replace(/\s+/g, ' ').slice(0, 50)); await tap(p, '.modal :is([data-close], [data-x])'); await still(p, 700); } } await act(p, shot); }
   catch (e) { bad.push(`stopped: ${e.message.split('\n')[0].slice(0, 600)}`); await p.screenshot({ path: join(out, `${name}-stopped.png`) }).catch(() => {}); }
   bad.push(...p.wrong ?? []); await ctx.close(); const list = [...new Set(bad)]; console.log(`${list.length ? 'FAIL' : 'ok  '} ${name.padEnd(7)} ${shots} screens, ${((Date.now() - t0) / 1000).toFixed(0)} s${shut.length ? `, closed first: ${shut.join('; ')}` : ''}${list.map(x => `\n       ${x}`).join('')}`); return { name, bad: list };
 }
