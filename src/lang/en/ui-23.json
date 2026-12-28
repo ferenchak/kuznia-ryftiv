@@ -274,5 +274,6 @@
  "Practice run, no rewards.": "main",
  "Strike quality {0}": "forge35",
  "Listed for sale": "inventory",
- "Influence for your guild": "guildhall66"
+ "Influence for your guild": "guildhall66",
+ "A win brings {0} influence": "clanhall60"
 }

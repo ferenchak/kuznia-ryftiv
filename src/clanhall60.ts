@@ -138,7 +138,7 @@ const NOTE = 'The game leads the other eight commanders for now, not other playe
 export function clanFront(): Front | null {
   if (shared()) return sharedFront(); const c = clan(); if (!c) return null; const b = board(c); if (b.day < STRIKE_DAYS) return bossFront(b);
   const m = cup(c.id, c.week, c.seats!, c.cup), next = nextOf(m), foe = next ? (next.a === -1 ? next.b : next.a) : null;
-  return cupFront(b, m, foe !== null ? { foe, act: `<button class="btn primary big" id="cl-fight">Fight ${esc(nameOf(c, foe))}<small>${b.day >= 6 ? 'The cup ends tonight' : 'Leaving the fight counts as a loss'}</small></button>` } : null);
+  return cupFront(b, m, foe !== null ? { foe, act: `<button class="btn primary big" id="cl-fight">Fight ${esc(nameOf(c, foe))}<small>${b.day >= 6 ? 'The cup ends tonight' : `A win brings ${CUP_INF} influence`}</small></button>` } : null);
 }
 const COMES = ['Comes in the morning', 'Comes in the afternoon', 'Comes in the evening', 'Comes at night'];
 /** When a commander of the game is here: their hours and their day off, by the calendar's own word for it. */

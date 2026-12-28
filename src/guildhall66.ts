@@ -151,7 +151,7 @@ function starHTML(k: Look) {
 }
 /** What the player can do for the guild now. */
 function actHTML(k: Look) {
-  const wait = !k.sat && k.day >= GUILD_DAY && k.champ === null ? `<p class="g6-say">First finish your fight in the clan’s cup.</p><button class="btn primary big" data-g6="clan">Go to the clan’s cup</button>` : '';
+  const wait = !k.sat && k.day >= GUILD_DAY && k.champ === null ? `<button class="btn primary big" data-g6="clan">Go to the clan’s cup</button>` : '';
   const before = !k.sat && !wait && !k.act ? `${k.champ ? `<p class="g6-say">${k.mine ? 'On Saturday you fight for your clan.' : `${esc(k.champ)} fights for your clan on Saturday.`}</p>` : ''}${k.champ ? '' : k.day >= 4 ? '<button class="btn primary big" data-g6="clan">Go to the clan’s cup<small>Its winner fights for the guild</small></button>' : '<button class="btn primary big" data-g6="run">Start a run<small>Influence for your guild</small></button>'}` : '';
   const shut = k.day >= STAR_DAY && !k.sun && k.sat && winnerOf(k.sat) !== null && !seasonOpen() ? `<p class="g6-say">Beat the guardian of floor ${SEASON_FLOOR}, and your guild fights for stars on Sundays.</p>` : '';
   return wait + before + k.act + shut;

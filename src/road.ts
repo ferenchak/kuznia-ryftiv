@@ -67,12 +67,18 @@ export function gainsOf(e: Effect, quick: boolean, ally?: number): string[] {
 /** Ore a quick raid gains or loses by a choice: time and wounds are counted in ore, because the squad is already home. */
 export const roadOre = (e: Effect) => (e.loot ?? 0) + (e.ally ? 2 : 0) - (e.wound ? 1 : 0) - (e.time && e.time > 0 ? (e.time >= .3 ? 2 : 1) : 0) + (e.time && e.time < 0 ? 1 : 0);
 
+/** What a choice brings when it works, as pictures with numbers: ore, rare ore, gold, a scroll. */
+function winsOf(e: Effect, quick: boolean): string {
+  const n = quick ? roadOre(e) : e.loot ?? 0, pic = (src: string, t: string, cls = '') => `<b class="rd-win ${cls}"><img src="/img/v44/${src}.webp?v=1" alt="" width="22" height="22">${t}</b>`;
+  return `${e.rare ? pic('r-ore', `+${e.rare}`, 'rare') : ''}${n > 0 ? pic('r-ore', `+${n}`) : n < 0 ? pic('r-ore', `−${-n}`, 'less') : ''}${e.gold ? pic('r-gold', `+${e.gold}`) : ''}${e.scroll ? pic('r-book', '+1') : ''}`;
+}
+
 export function askRoad(ev: Encounter, d: Dep) {
   const m = d.modal(`<div class="panel encounter rd53">${img(ev.art, 'enc-art')}<div class="enc-body"><h2>${ev.title}</h2><p>${ev.text}</p>
     <div class="choices">${ev.choices.map((c, i) => {
-      const noHero = c.need && !d.has(c.need), poor = !!c.cost && S.gold < c.cost, risk = c.power ? Math.round(ODDS(d.power, c.power) * 100) : 100, slow = !!d.quick && roadOre(c.ok) < 0;
-      const tag = c.need ? `<em style="--cc:${CLASSES[c.need].color}" class="need">${CLASSES[c.need].name}${noHero ? ', not in the squad' : ''}</em>` : c.power ? `<em class="risk">${risk >= 100 ? 'Sure to work' : `Works ${risk} times in 100`}</em>` : c.cost ? `<em>${c.cost} gold${poor ? ', not enough' : ''}</em>` : slow ? '<em>Costs some ore</em>' : '';
-      return `<button class="choice" data-ch="${i}" ${noHero || poor ? 'disabled' : ''}><span>${c.label}</span>${tag}</button>`; }).join('')}</div></div></div>`);
+      const noHero = c.need && !d.has(c.need), poor = !!c.cost && S.gold < c.cost, risk = c.power ? Math.round(ODDS(d.power, c.power) * 100) : 100, wins = winsOf(c.ok, !!d.quick), told = gainsOf(c.ok, !!d.quick).join(', ');
+      const tag = c.need ? `<em style="--cc:${CLASSES[c.need].color}" class="need">${CLASSES[c.need].name}${noHero ? ', not in the squad' : ''}</em>` : c.power ? risk >= 100 ? '<em class="sure">Sure to work</em>' : `<em class="risk"><i style="--p:${risk}%"></i>${risk}%</em>` : c.cost ? `<em>${c.cost} gold${poor ? ', not enough' : ''}</em>` : '';
+      return `<button class="choice" data-ch="${i}" ${noHero || poor ? 'disabled' : ''}><span>${c.label}</span><span class="rd-row" ${told ? `role="img" aria-label="${told}${risk < 100 ? `. ${risk}%` : ''}"` : ''}>${wins}${tag}</span></button>`; }).join('')}</div></div></div>`);
   let settled = false;
   const shut = () => { d.closeModal(m); d.after(); };
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && (settled || d.quick)) shut(); });

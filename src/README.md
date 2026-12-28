@@ -607,6 +607,9 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - Before the clan's cup the guild's one orange button is "Start a run" (its page and its map); from Friday it is the cup. The Centre has the same button until the day's influence is full.
 - The prize of a raid is one line on short screens, upright and sideways, and stands clear of the Send button (`tidy123.css`).
 - Gifts have one button: the small "Open" is there only when a single gift is ready; the box itself can always be pressed.
+- A choice on the road shows what it brings when it works (`winsOf` in `road.ts`) and its odds as a bar with a number; the reader decides, nothing is lit for them.
+- While a party is home, "Send" is a quiet button: the one orange press is the party that waits.
+- Barracks: the next level is numbers ("8 > 10", "5% > 10%"), and what is missing leads to the Rift. The swap sheet has one arrow button a row and the power as a number.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
 
 ## Forge, a piece of gear, selling (v132)

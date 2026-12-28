@@ -102,3 +102,12 @@
 /* one long word under a task may use the gap beside it instead of breaking */
 .go-task > small { max-width: calc(100% + 12px); margin-inline: -6px; }
 @media (max-height: 680px) and (max-width: 480px) { .gd .gd-stand { height: 92px; } .gd .gd-stand .gd-box { width: 112px; height: 112px; margin-bottom: -10px; } }
+
+/* ---------- the road, the barracks, a place in the squad: what one gets, as numbers ---------- */
+.rd53 .choice { flex-direction: column; align-items: flex-start; gap: 6px; } .rd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .rd-row:empty { display: none; }
+.rd-win { display: inline-flex; align-items: center; gap: 4px; font: 700 16px/1 var(--ui); color: #ffd98c; font-variant-numeric: tabular-nums; } .rd-win img { width: 22px; height: 22px; object-fit: contain; }
+.rd-win.rare { color: #7cc0ff; } .rd-win.rare img { filter: drop-shadow(0 0 4px #4aa3ff) hue-rotate(150deg); } .rd-win.less { color: #ffb79a; }
+.rd53 .choice em.sure { color: #7ee0a8; background: #2f8f6326; } .rd53 .choice em.risk { display: inline-flex; align-items: center; gap: 7px; } .choice em.risk i { width: 44px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, currentColor var(--p), #0009 var(--p)); }
+.sq-gain { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; } .sq-gain span { display: inline-flex; align-items: center; gap: 6px; font: 600 16px/1.2 var(--ui); color: #cfd5e2; font-variant-numeric: tabular-nums; } .sq-gain small { font: 500 14px/1.2 var(--ui); color: #aab3c4; } .sq-gain b { color: #7ee0a8; } .sq-gain svg { width: 10px; height: 10px; fill: none; stroke: #8d97ab; stroke-width: 2; }
+.ar-pick li:has(.sq-pwr) { grid-template-columns: 48px minmax(0, 1fr) auto auto; } .sq-pwr { font: 700 18px/1 var(--ui); color: #fff; font-variant-numeric: tabular-nums; } .ar-pick li .btn.sq-swap { width: 48px; min-width: 48px; padding: 0; display: grid; place-items: center; }
+.sq-bar .sq-lack { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; text-align: left; } .sq-bar .sq-lack .btn { width: auto; min-height: 44px; margin: 0; }
