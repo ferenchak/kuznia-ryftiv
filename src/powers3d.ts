@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import type { FoeKit } from './foes3d';
 
-export type PowKind = 'spike' | 'plate' | 'blade' | 'mine' | 'mill' | 'harpoon' | 'stone' | 'bee' | 'leaf' | 'hammer' | 'bell' | 'lantern' | 'stake' | 'frost';
-const ART: Record<PowKind, number> = { spike: 110, plate: 111, blade: 112, mine: 113, mill: 114, harpoon: 115, stone: 116, bee: 117, leaf: 118, hammer: 119, bell: 120, lantern: 121, stake: 122, frost: 123 };
+export type PowKind = 'spike' | 'plate' | 'blade' | 'mine' | 'mill' | 'harpoon' | 'stone' | 'bee' | 'leaf' | 'hammer' | 'bell' | 'lantern' | 'stake' | 'frost' | 'gear';
+const ART: Record<PowKind, number> = { spike: 110, plate: 111, blade: 112, mine: 113, mill: 114, harpoon: 115, stone: 116, bee: 117, leaf: 118, hammer: 119, bell: 120, lantern: 121, stake: 122, frost: 123, gear: 124 };
 /** these turn round their middle; the rest stand on the floor */
-const MIDDLE = new Set<PowKind>(['blade', 'mill', 'bee', 'leaf', 'plate', 'harpoon']);
+const MIDDLE = new Set<PowKind>(['blade', 'mill', 'bee', 'leaf', 'plate', 'harpoon', 'gear']);
 const CAP = 72;
 
 export interface Powers3D {

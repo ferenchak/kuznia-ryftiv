@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { FLOOR_AT } from './deaths58';
 
 /** How a foe attacks, as the figure shows it. */
-export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'mortar' | 'chant' | 'dive' | 'triple' | 'summon' | 'volley' | 'ring' | 'fuse' | 'leap' | 'combo' | 'combo2' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar';
+export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'mortar' | 'chant' | 'dive' | 'triple' | 'summon' | 'volley' | 'ring' | 'fuse' | 'leap' | 'combo' | 'combo2' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar' | 'bellows' | 'coil' | 'net' | 'mirror' | 'gears' | 'beat';
 export interface FigPose {
   /** Radians of gait (one step per PI) and how much of a full stride, 0..1. */
   phase: number; stride: number; time: number; dt: number;
@@ -37,7 +37,7 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
   upload(arts: number[], gl: THREE.WebGLRenderer): Promise<void>;
   dispose(): void }
 
-const V = 13; // bump with every rebuild of the figures: the server lets browsers keep it for a year
+const V = 14; // bump with every rebuild of the figures: the server lets browsers keep it for a year
 /** The five painted views on one sheet of 3 x 2 squares: front, left, back / right, top. */
 const SKIN_GLSL = /* glsl */`uniform sampler2D uSheet; uniform vec4 uCoat, uBox; uniform float uHas, uLift; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;
   const float uRelief = .008;
@@ -191,7 +191,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
     const O = (n: string, x: number, y: number, z: number) => { const b = B[n]; if (b) { const q = restOf(n); b.position.set(q.x + x, q.y + y, q.z + z); } };
     const seed = Math.random() * 6.28, HEAVY = art === 2 || art === 11 || (art >= 14 && art < 30);
     // eased copies of the raw state, so no pose ever snaps
-    const s = { run: 0, stride: 0, wind: 0, last: 0, slump: 0, lean: 0, turn: 0, yaw: NaN, hit: 0, act: '' as FigAct, rx: 0, rz: 0, vx: 0, vz: 0 };
+    const s = { spin: 0, run: 0, stride: 0, wind: 0, last: 0, slump: 0, lean: 0, turn: 0, yaw: NaN, hit: 0, act: '' as FigAct, rx: 0, rz: 0, vx: 0, vz: 0 };
     const chain: { x: number; z: number }[] = [];
     /** The strike after a wind-up: 0 → 1 in 70 ms, held, then back by `len` s. */
     const strike = (t: number, len: number) => t < 0.07 ? ease(t / 0.07) : 1 - ease((t - 0.16) / Math.max(0.05, len - 0.16));
@@ -201,7 +201,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       const sn = sin(ph), cs = cos(ph); let up = 0, lean = (big ? 0.12 : 0.24) * a + (big ? 0.20 : 0.18) * rn, tw = sn * (big ? 0.16 : 0.24) * a, armL = sn * A * (0.9 + 0.35 * rn), armR = -sn * A * (0.9 + 0.35 * rn), spread = 0.10 + 0.05 * br, foreL = -0.35 - 0.35 * a - 0.55 * rn, foreR = foreL, head = -lean * 0.7, crouch = 0.03 * (1 - a) + 0.015 * br;
       crouch += (big ? 0.05 : 0.04) * a * (0.5 + 0.5 * cos(2 * ph)); // low as the feet part, high as they pass
       if (r.plan === 'flyer') { // legs trail, wings beat
-        const f = p.time * 15 + seed, wb = sin(f), dive = s.act === 'lunge' || s.act === 'dive' ? k : 0, tuck = w * 0.9, fold = s.act === 'dive' ? ease((w - 0.55) / 0.4) : 0; // v124: wings wide to climb, then shut to the body: now it drops
+        if (B.lowL) { moth(p, w, k); return; } const f = p.time * 15 + seed, wb = sin(f), dive = s.act === 'lunge' || s.act === 'dive' ? k : 0, tuck = w * 0.9, fold = s.act === 'dive' ? ease((w - 0.55) / 0.4) : 0; // v124: wings wide to climb, then shut to the body: now it drops
         for (const [q, m] of [['L', 1], ['R', -1]] as const) { R('wing' + q, 0.15 * a, m * (-0.25 * w + 0.5 * dive + 1.0 * fold), m * (0.15 + 0.62 * wb * (1 - 0.6 * dive) * (1 - fold) + 0.35 * tuck - 0.5 * dive)); R('tip' + q, 0, m * (0.6 * dive + 0.8 * fold), m * (0.45 * sin(f - 1.1) - 0.35 * dive)); R('leg' + q, 0.35 + 0.5 * a + 0.12 * sin(f * 0.5 + m) + dive * 0.5 - w * 0.9, 0, m * 0.08); R('shin' + q, 0.7 - 0.3 * a - dive * 0.4 + w * 0.6); R('arm' + q, -0.4 - 1.0 * w - 1.5 * dive + 0.1 * sin(f * 0.5), 0, m * 0.35); R('fore' + q, -0.7 + 0.5 * dive); }
         O('hips', 0, 0.05 * -cos(f - 0.4) * 0.6 + 0.04 * sin(p.time * 2.2 + seed) + 0.10 * w, -0.10 * w); R('hips', 0.18 + 0.5 * a - 0.45 * w + 0.7 * dive); R('torso', 0.05 * wb); R('head', -0.3 - 0.35 * a + 0.3 * w - 0.4 * dive, 0.2 * sin(p.time * 1.3 + seed)); R('tail', -0.2 - 0.3 * a, 0.35 * sin(p.time * 4 + seed)); R('tail2', 0.1, 0.5 * sin(p.time * 4 - 1 + seed)); return;
       }
@@ -226,6 +226,8 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         case 'bounce':
         case 'charge': // v124: down over the front knee, the whole body wound back on one side and rocking, then thrown forward behind the shield arm
           tx += 0.62 * w + 0.45 * k; armL += (art === 6 ? 0.55 : -0.75) * w - (art === 6 ? 1.5 : 0.7) * k; foreL += -0.6 * w + (art === 6 ? 0.4 * k : 0); armR += 1.5 * w + 0.6 * k; tw += (art === 6 ? -0.85 : 0.65) * w + (art === 6 ? 0.45 : 0) * k; hipsY -= 0.12 * w + 0.04 * k; hipsZ += -0.10 * w + 0.03 * w * sin(p.time * 16) + 0.08 * k; head += -0.60 * w - 0.4 * k; spread += 0.25 * w; break;
+        case 'bellows': // v127: the furnace leans back and draws breath, then stands over its own belly and pours the fire out
+          tx += -0.42 * w + 0.30 * k + 0.035 * k * sin(p.time * 30); hipsY += 0.03 * w - 0.07 * k; hipsZ += -0.05 * w + 0.04 * k; armL += 0.55 * w + 0.75 * k; armR += 0.55 * w + 0.75 * k; sideL += 0.25 * w + 0.55 * k; sideR += 0.25 * w + 0.55 * k; foreL += -0.5 * w - 0.3 * k; foreR += -0.5 * w - 0.3 * k; head += 0.30 * w - 0.45 * k; break;
         default: // lunge: coil back on the heels, then the whole body and both claws go forward
           tx += 0.55 * w + 0.35 * k; hipsY += -0.10 * w + 0.02 * k; hipsZ += -0.06 * w + 0.05 * k; armL += 0.9 * w - 1.9 * k; armR += 0.9 * w - 1.9 * k; foreL += -0.7 * w + 0.7 * k; foreR += -0.7 * w + 0.7 * k; head += -0.6 * w - 0.35 * k; spread += 0.35 * w; legK = 1 - 0.7 * k;
       }
@@ -244,6 +246,35 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       R('armL', armL - 0.05 * br, 0, spread + sideL); R('armR', armR - 0.05 * br, 0, -spread - sideR); R('foreL', foreL, 0, 0); R('foreR', foreR, 0, 0);
       if (r.plan === 'biped' && art === 6 && w === 0 && k === 0) { R('armL', -0.55 + 0.12 * sn * a, 0.15, 0.05); R('foreL', -0.35); } // the shield stays up
     }
+    /** The great moth hangs upright: four slow wings, the lower pair half a beat late; every act opens or shuts them round the heart. */
+    function moth(p: FigPose, w: number, k: number) {
+      const a = s.stride, T0 = p.time + seed, f = T0 * (5.2 + 2.6 * a), wb = sin(f), shut = s.act === 'beat' || s.act === 'burrow' ? w : 0.35 * w, wide = s.act === 'charge' || s.act === 'leap' ? -0.7 * k : k, call = s.act === 'summon' || s.act === 'ring' || s.act === 'beat' || s.act === 'spiral' || s.act === 'rain' ? 1 : 0.45;
+      const thud = s.act === 'beat' && k > 0 ? Math.pow(0.5 + 0.5 * cos(p.since < 0.05 || p.charging ? p.time * 12.57 : 0), 4) * k : 0; // the heart: two thuds a second
+      for (const [q, m] of [['L', 1], ['R', -1]] as const) {
+        R('wing' + q, 0.10 * a, m * (-0.75 * shut + 0.22 * wide - 0.12 + 0.16 * thud), m * (0.06 + (0.30 + 0.12 * a) * wb * (1 - 0.7 * w) + 0.22 * w + 0.20 * wide)); R('tip' + q, 0, m * (-0.55 * shut + 0.15 * wide), m * (0.22 * sin(f - 0.9) * (1 - 0.6 * w) + 0.12 * wide));
+        R('low' + q, 0.05, m * (-0.60 * shut + 0.20 * wide - 0.10), m * (-0.04 + 0.22 * sin(f - 1.3) * (1 - 0.6 * w) - 0.22 * w + 0.10 * wide));
+        R('arm' + q, -0.25 - (0.9 * w + 1.5 * k) * call - 0.08 * sin(T0 * 1.4 + m), 0, m * (0.28 + 0.75 * k * call + 0.2 * w)); R('fore' + q, -0.65 - 0.5 * w + 0.45 * k); R('leg' + q, 0.22 + 0.45 * a + 0.06 * sin(T0 * 1.7 + m) - 0.4 * w, 0, m * 0.05); R('shin' + q, 0.45 + 0.35 * w + 0.05 * sin(T0 * 1.7 + m - 1)); }
+      O('hips', 0, 0.045 - 0.030 * cos(f - 0.5) + 0.05 * w - 0.03 * k, -0.06 * w + 0.05 * k); R('hips', 0.10 + 0.32 * a - 0.20 * w + (s.act === 'charge' || s.act === 'leap' ? 0.75 : 0.16) * k, 0.05 * sin(T0 * 0.8), 0.04 * sin(T0 * 0.6)); R('torso', -0.10 * w - 0.12 * k * call + 0.03 * wb, 0, 0); R('head', -0.10 - 0.25 * a + 0.35 * w - 0.35 * k, 0.16 * sin(T0 * 0.7) * (1 - w), 0.05 * sin(T0 * 0.9)); R('tail', -0.15 - 0.35 * a + 0.35 * w, 0.18 * sin(T0 * 1.6)); R('tail2', 0.10, 0.28 * sin(T0 * 1.6 - 0.9));
+    }
+    /** The Abbot: no feet, a robe that breathes, a rose window that turns behind the cowl, six splinters on an orbit. */
+    function abbot(p: FigPose, w: number, k: number) {
+      const a = s.stride, T0 = p.time + seed, cast = s.act === 'spiral' ? 1 : 0, low = s.act === 'charge' || s.act === 'combo' || s.act === 'leap' ? 1 : 0, up = s.act === 'mirror' || s.act === 'rain' || s.act === 'ring' || s.act === 'summon' || s.act === 'roar' ? 1 : 0, fwd = 1 - up;
+      O('body', 0, 0.05 + 0.028 * sin(T0 * 1.6) + 0.10 * w * (1 - low) - 0.05 * k, -0.07 * w + 0.10 * k * fwd); R('body', 0.20 * a - 0.20 * w + (0.24 + 0.25 * low) * k * fwd - 0.12 * k * up + 0.12 * s.slump, 0.05 * sin(T0 * 0.6) + (s.act === 'combo' || s.act === 'combo2' ? (s.act === 'combo' ? 1 : -1) * (0.7 * w - 0.8 * k) : 0), 0.03 * sin(T0 * 0.9));
+      R('head', -0.14 * a + 0.28 * w - 0.22 * k + 0.2 * s.slump, 0.14 * sin(T0 * 0.5) * (1 - w), 0.05 * sin(T0 * 0.7)); R('halo', 0, 0, T0 * 0.35 + 1.4 * w * w + 0.8 * k); O('halo', 0, 0.02 * sin(T0 * 1.3) + 0.05 * w, 0);
+      for (const [q, m] of [['L', 1], ['R', -1]] as const) { R('arm' + q, -0.30 - 1.15 * w * (1 - 0.4 * low) - (up ? 1.25 : 0.95) * k + 0.05 * sin(T0 * 1.2 + m), m * 0.15 * w, m * (0.12 + 0.35 * w + (cast ? 0.95 : up ? 0.75 : 0.10) * k)); R('fore' + q, -0.45 - 0.55 * w + 0.45 * k + 0.05 * sin(T0 * 1.2 + m - 0.6)); }
+      for (let i = 0; i < 8; i++) { const an = PI * 2 * (i + 0.5) / 8, f = 0.06 + 0.07 * sin(T0 * 1.7 - i * 0.8) + 0.10 * w + 0.28 * k + 0.05 * a * sin(T0 * 6 - i); R(`f${i}`, -0.25 * a + sin(an) * f * -1, 0, cos(an) * f); }
+      for (let i = 0; i < 6; i++) { const an = T0 * (0.9 + 0 * i) + i * PI / 3 + 2.2 * w, q = 0.44 - 0.16 * w + 0.30 * k; O(`c${i}`, q * cos(an), 0.10 * sin(T0 * 1.4 + i * 2.1) + (i % 2 ? 0.16 : -0.12) + 0.28 * w * up, q * sin(an)); R(`c${i}`, 0.25 * sin(an), -an, 0.25 * cos(an) + 1.2 * k * fwd); }
+    }
+    /** The Engine Knight: four iron legs at a trot, a rider's trunk above them, the key turning in its back and faster when it winds up. */
+    function centaur(p: FigPose, w: number, k: number) {
+      const a = s.stride, ph = p.phase, T0 = p.time * 1.9 + seed, rn = s.run * a, rear = s.act === 'slam' || s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' || s.act === 'ring' ? 1 : 0, lance = s.act === 'charge' || s.act === 'bounce' || s.act === 'volley' ? 1 : 0, throwG = s.act === 'gears' || s.act === 'combo2' ? 1 : 0, cut = s.act === 'combo' ? 1 : 0;
+      s.spin = (s.spin + p.dt * (1.6 + 2.5 * a + 13 * w)) % (PI * 200); R('key', 0, s.spin, 0); const shake = w * 0.008 * sin(p.time * 52);
+      O('body', shake, 0.028 * a * Math.abs(sin(ph)) + 0.006 * sin(T0) * (1 - a) - 0.05 * w * (1 - rear) + 0.06 * w * rear - 0.05 * k, -0.09 * w + 0.09 * k); R('body', -0.05 * a * cos(ph * 2) - (rear ? 0.62 : -0.07) * w + (rear ? 0.16 : 0.05) * k, 0, 0.03 * a * sin(ph)); R('chest', 0.05 * a * cos(ph * 2 + 0.5) + 0.05 * w, 0, 0);
+      R('torso', 0.10 * a + 0.20 * rn + 0.02 * sin(T0) - (lance ? -0.38 : 0.20) * w + (rear ? 0.45 : 0.34) * k + rear * 0.30 * w + 0.22 * s.slump, throwG * (0.95 * w - 0.95 * k) + cut * (-0.85 * w + 0.95 * k), 0); R('head', -0.08 * a + 0.12 * w * (lance ? -1.4 : 1) - 0.25 * k + 0.2 * s.slump, 0.18 * sin(T0 * 0.4) * (1 - w) - throwG * 0.6 * w, 0);
+      // the right arm carries the lance, the left one the gear
+      R('armR', -0.12 + 0.10 * sin(ph) * a + lance * (0.75 * w - 0.75 * k) - rear * (1.9 * w - 0.35 * k * 1) + cut * (0.5 * w - 0.9 * k) + 0.3 * throwG * w, 0, -0.12 - 0.15 * w - cut * (0.95 * w - 0.2 * k)); R('foreR', 0.05 - lance * 0.55 * w + 0.12 * k); R('armL', -0.30 - 0.10 * sin(ph) * a - throwG * (0.4 * w + 1.35 * k) - rear * 0.7 * w - 0.25 * lance * (w + k), 0, 0.20 + throwG * (1.15 * w - 0.4 * k) + 0.25 * rear * w); R('foreL', -0.55 - 0.45 * w * (1 - throwG) + throwG * 0.45 * k);
+      for (let i = 0; i < 4; i++) { const back = i > 1, q = ph + ((i % 2) + (i >> 1)) % 2 * PI, gal = rn * 0.6, sw = Math.max(0, cos(q)), paw = lance && i === 0 ? w * (0.35 + 0.6 * sin(p.time * 14)) : 0; R(`l${i}`, -sin(q) * (0.52 + gal * 0.35) * a - 0.20 * sw * a - (!back && rear ? 1.05 * w - 0.5 * k : 0) + (back && rear ? 0.55 * w : 0) - paw + (rear ? 0 : (back ? 0.22 : -0.28) * w) + (back ? 0.35 : -0.35) * k * (1 - a), 0, 0); R(`s${i}`, sw * 1.05 * a + (!back && rear ? 1.25 * w : 0) + paw * 0.9 + (rear ? 0 : 0.20 * w), 0, 0); }
+    }
     function legsMany(p: FigPose, n: number, w: number, k: number, lift: number) { // tripods: neighbours and opposites out of step
       const a = s.stride;
       for (let i = 0; i < n; i++) {
@@ -252,11 +283,12 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       }
     }
     function bug(p: FigPose, w: number, k: number) {
-      const a = s.stride, sp = !!B.l6, T0 = p.time * 2.3 + seed, chg = s.act === 'charge' || s.act === 'bounce', rear = s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' ? 1 : 0, open = s.act === 'spiral' || s.act === 'roar' || s.act === 'rain' ? 1 : 0, leap = s.act === 'lunge' ? k : 0;
+      const a = s.stride, sp = !!B.l6, T0 = p.time * 2.3 + seed, chg = s.act === 'charge' || s.act === 'bounce', rear = s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' || s.act === 'net' ? 1 : 0, open = s.act === 'spiral' || s.act === 'roar' || s.act === 'rain' ? 1 : 0, leap = s.act === 'lunge' ? k : 0;
       legsMany(p, sp ? 8 : 6, w, k, sp ? 0.42 : 0.38);
       O('body', 0, 0.012 * sin(T0) * (1 - a) + 0.018 * a * Math.abs(cos(p.phase)) - 0.09 * w * (1 - rear) + 0.13 * w * rear + 0.03 * leap, -0.08 * w + 0.03 * k); R('body', (sp ? -0.30 : -0.1) * w + rear * (-0.55 * w + (s.act === 'roar' ? -0.35 : 0.30) * k) + (chg ? 0.18 * k : 0.25 * leap) + 0.14 * s.slump, 0.05 * a * sin(p.phase) + (s.act === 'spiral' && k > 0 ? p.time * 11 : 0), 0.05 * a * sin(p.phase + 0.6));
       R('head', 0.18 * w * (chg ? 1 : -1) - 0.35 * k + 0.05 * sin(T0 * 1.3), 0.12 * sin(T0 * 0.6) * (1 - w)); const j = 0.12 * sin(T0 * 2.2) + 0.55 * w - 0.35 * k; R('manL', 0, j, 0); R('manR', 0, -j, 0);
       R('abd', 0.07 * sin(T0) - 0.35 * w + 0.5 * k, 0.10 * a * sin(p.phase + 1), 0);
+      if (art === 24) R('abd', 0.10 * sin(T0 * 1.1) - 0.30 * w * (1 - rear) + (rear ? 1.0 * k + 0.45 * w : 0.25 * k), 0.10 * sin(T0 * 0.7) + 0.14 * a * sin(p.phase + 1), 0.07 * sin(T0 * 0.9)); // the lantern swings, and tips forward over its head to throw
       if (B.t0) { for (let i = 0; i < 4; i++) R(`t${i}`, 0.05 * sin(T0 * 0.9 - i * 0.7) - 0.16 * w + 0.34 * k, 0.07 * sin(T0 * 0.7 - i * 0.8) * (1 - w), 0); R('manL', -0.25 * w, 0.18 * sin(T0) + 0.35 * w - 0.3 * k, 0); R('manR', -0.25 * w, -0.18 * sin(T0 + 1) - 0.35 * w + 0.3 * k, 0); } // the scorpion: the tail rears back, then whips over its head
       if (art === 34) { R('manL', -1.15 * w + 0.35 * k + 0.05 * sin(T0), 0.10 * sin(T0 * 0.7) - 0.25 * k, 0); R('manR', -0.45 * w + 0.2 * k, -0.12 * sin(T0 * 0.9), 0); } // the crab: the great claw goes up and comes down
       const o = open ? w * 0.9 + k * (1.05 + 0.1 * sin(p.time * 45)) : s.act === 'volley' || s.act === 'slam' ? w * 0.8 + k * 0.3 : (p.charging ? 0.35 + 0.1 * sin(p.time * 60) : 0.75 * w * (0.8 + 0.2 * sin(p.time * 40))); // the shell lifts, humming, before it runs
@@ -362,7 +394,15 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       const root = bones[0], f = fallen(g), limp = ease(g / 0.3), jolt = Math.exp(-Math.max(0, g - FLOOR_AT) * 26) * (g > FLOOR_AT ? 1 : 0), l = Math.hypot(dx, dz); if (l < 0.2) { dx = 0; dz = -1; } else { dx /= l; dz /= l; }
       const topple = (a: number) => root.quaternion.premultiply(TILT.setFromAxisAngle(AXIS.set(dz, 0, -dx), a));
       switch (r.plan) {
-        case 'biped': case 'flyer': if (HEAVY || art === 6) { // a heavy one goes down on its knees, sways, then the whole weight comes forward
+        case 'abbot': { // the light goes out of him: the cowl drops, the cloth falls in on itself, the glass comes down and breaks out over the floor
+          const drop = ease(g / (FLOOR_AT * 0.9)); T('head', 0.95 * limp - 0.25 * f); for (const q of ['L', 'R']) { T('arm' + q, 0.9 * limp, 0, (q === 'L' ? 1 : -1) * 0.2 * f); T('fore' + q, 0.4 * limp); } T('body', 0.40 * limp + 0.55 * f, 0, 0.20 * roll * f); T('halo', 0.35 * f, 0, 2.6 * roll * f); B.halo.position.y -= 0.42 * f; B.body.position.y -= 0.34 * drop;
+          for (let i = 0; i < 8; i++) { const an = PI * 2 * (i + 0.5) / 8; T(`f${i}`, -sin(an) * 0.95 * f, 0, cos(an) * 0.95 * f); } for (let i = 0; i < 6; i++) { const b = B[`c${i}`], an = i * PI / 3; b.position.y += (-0.52 - b.position.y) * f; b.position.x += 0.35 * cos(an) * f; b.position.z += 0.35 * sin(an) * f; b.rotation.z += 1.5 * f; } return 0; }
+        case 'centaur': { // the forelegs fold first, the lance goes into the floor, then the boiler rolls onto its side and the key runs down
+          const kn = ease(g / 0.20); T('l0', -0.75 * kn + 0.4 * f); T('l1', -0.75 * kn + 0.4 * f); T('s0', 1.7 * kn - 0.8 * f); T('s1', 1.7 * kn - 0.8 * f); T('l2', 0.35 * kn); T('l3', 0.35 * kn); T('body', 0.36 * kn * (1 - f)); T('torso', 0.45 * kn - 0.15 * f + 0.08 * jolt, 0.35 * roll * f); T('head', 0.55 * kn, 0.4 * roll * f); T('armR', -0.5 * kn, 0, -0.4 * f); T('armL', -0.3 * kn, 0, 0.5 * f); root.rotation.z += roll * (1.22 * f - 0.07 * jolt); return -0.14 * kn * (1 - f) + 0.10 * f; }
+        case 'biped': case 'flyer': if (B.lowL) { // the great moth: the wings shut round her and she comes down through them
+          for (const [q, m] of [['L', 1], ['R', -1]] as const) { T('wing' + q, 0, m * -0.9 * limp, m * (0.5 * limp - 1.0 * f)); T('tip' + q, 0, m * -0.4 * limp, m * -0.5 * f); T('low' + q, 0, m * -0.6 * limp, m * 0.3 * f); T('arm' + q, 0.6 * limp - 1.2 * f); T('leg' + q, -0.7 * limp); T('shin' + q, 1.2 * limp); }
+          T('head', 0.8 * limp - 0.4 * f); T('torso', 0.35 * limp); root.quaternion.premultiply(TILT.setFromAxisAngle(AXIS.set(1, 0, 0), 1.30 * f - 0.06 * jolt)); return -0.30 * limp * (1 - f) + 0.06 * f; }
+          if (HEAVY || art === 6) { // a heavy one goes down on its knees, sways, then the whole weight comes forward
           const kn = ease(g / 0.20), over = c01((g - 0.24) / (FLOOR_AT - 0.24)), fw = over * over; for (const q of ['L', 'R']) { T('leg' + q, -0.35 * kn + 0.35 * fw); T('shin' + q, 1.75 * kn - 1.1 * fw); T('arm' + q, -0.25 * kn - 1.5 * fw, 0, (q === 'L' ? 1 : -1) * (0.15 * kn + 0.45 * fw)); T('fore' + q, 0.5 * kn - 0.6 * fw); }
           T('torso', 0.30 * kn - 0.25 * fw + 0.10 * jolt); T('head', 0.55 * kn - 0.75 * fw); root.quaternion.premultiply(TILT.setFromAxisAngle(AXIS.set(1, 0, 0), 1.42 * fw - 0.07 * jolt)); return -0.24 * kn * (1 - fw) + 0.13 * fw; }
           // a light one is thrown off its feet the way the blow went, arms last
@@ -404,7 +444,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         if (p.hit > s.hit + 0.2 && !p.still) { const j = HEAVY ? 3.2 : 8.5; s.vx += p.hx * j; s.vz += p.hz * j; } s.hit = p.hit;
         if (p.still) s.rx = s.rz = s.vx = s.vz = 0; else for (let left = Math.min(0.1, p.dt); left > 0; left -= 0.012) { const h = Math.min(0.012, left); s.vx += (-230 * s.rx - 15 * s.vx) * h; s.vz += (-230 * s.rz - 15 * s.vz) * h; s.rx += s.vx * h; s.rz += s.vz * h; }
         body.rotation.set(0, yaw, 0);
-        ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly, smith, broker } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
+        ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly, smith, broker, abbot, centaur } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
         // the whole figure: it leans into a turn, a hit throws it back and up on its heels, a stun makes it reel
         const root = bones[0], hb = p.still ? 0 : p.hit, st = p.still ? 0 : p.stun; if (r.plan !== 'snake') { root.rotation.set(0.85 * s.rz + 0.08 * st * sin(p.time * 5), 0.45 * s.rx, -0.85 * s.rx - 0.16 * s.turn + 0.10 * st * cos(p.time * 5)); }
         const born = ease(p.born), gone = p.gone; // it climbs out of the floor whole; killed, it goes down first (dying) and then burns away where it lies
