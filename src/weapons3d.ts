@@ -376,7 +376,7 @@ function arrowOf(M: Mats, light?: number) {
 // tier colour and Legendary gilds the metal; its "crystal" node burns like the procedural crystal, "string" is the
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
-interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] ; /** v128: the colour of a bow string */ cord?: string }
+interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] ; /** v128: the colour of a bow string */ cord?: string; /** v130: how many strings side by side (Gorhak's bow has three) */ cords?: number }
 const GLB_V = 14;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
@@ -749,6 +749,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     let sNode: THREE.Mesh | null = null, aNode: THREE.Object3D | null = null;
     w.traverse(o => { if (!sNode && (o as THREE.Mesh).isMesh && /^string/i.test(o.name)) sNode = o as THREE.Mesh; if (!aNode && /^arrow/i.test(o.name)) aNode = o; });
     if (sNode) { for (const m of str) m.removeFromParent(); str = []; } if (aNode) { arrow?.removeFromParent(); arrow = null; }
+    if (str.length) for (let n = 1; n < (meta.cords ?? 1); n++) for (const _ of [0, 1]) { const m = str[0].clone(); m.frustumCulled = false; main.g.add(m); str.push(m); }
     if (meta.cord) for (const m of str) { m.material = (m.material as THREE.MeshStandardMaterial).clone(); (m.material as THREE.MeshStandardMaterial).color.set(meta.cord); }
     const nk = b.nock ?? new THREE.Vector3();
     if (sNode) {
@@ -916,6 +917,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
           tgt.lerp(sp, pose.sup);
         }
         else if (bow) tgt.lerp(sp.copy(main.nock!).setZ(main.nock!.z - pull * DRAW / main.k.z).applyMatrix4(main.g.matrixWorld), wA); // v128: the fingers stay on the string
+        if (bow && opts.own && t > S) { const k = ease((t - S) / 0.12) * (1 - back) * wA * L; tgt.addScaledVector(v.R, 0.42 * k).addScaledVector(v.F, -0.12 * k).addScaledVector(UP, 0.08 * k); } // v130: let go, the hand flies open to the side
         const H = heldBy(oHand), on = main.sup ? pose.sup : 0;
         ik(oUp, oLo, oHand, tgt, dir(pose.op, pole), pose.wo);
         if (H && on > 0) { // the palm, not the wrist, comes to the handle: turn, measure, correct
@@ -944,9 +946,9 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
           p.needsUpdate = true; glbStr.updateMatrixWorld(true);
         }
         for (let i = 0; i < str.length; i++) {
-          const tip = v.q.copy(main.str![i]), m = str[i], len = tip.distanceTo(nock);
-          m.position.addVectors(tip, nock).multiplyScalar(0.5); m.scale.set(0.009, len, 0.009);
-          m.quaternion.setFromUnitVectors(UP, v.w.subVectors(tip, nock).normalize());
+          const tip = v.q.copy(main.str![i % 2]), m = str[i], beside = i >> 1, at = v.w.copy(nock); tip.z += beside * 0.06; tip.y *= 1 - beside * 0.05; at.z += beside * 0.06 * (1 - Math.min(1, drawn));
+          const len = tip.distanceTo(at); m.position.addVectors(tip, at).multiplyScalar(0.5); m.scale.set(0.009, len, 0.009);
+          m.quaternion.setFromUnitVectors(UP, at.subVectors(tip, at).normalize());
         }
         // The arrow sits on the string from the nock while it is drawn; at the release it leaves (the game's shot flies on).
         if (arrow) { arrow.visible = drawn > 0.15; arrow.position.copy(nock); arrow.quaternion.setFromUnitVectors(FWD, v.w.copy(main.tip).sub(nock).normalize()); arrow.updateMatrixWorld(true); }
