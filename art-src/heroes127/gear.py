@@ -460,5 +460,22 @@ def orysia():
     m.save('orysia-pistol', 50, metal=.35, rough=.45, meta={'tip': [0, ax, .66]})
 
 
-ALL = dict(orysia=orysia, mia=mia, vira=vira, bohdan=bohdan, halyna=halyna, marta=marta, vovk=vovk, bila=bila, yarko=yarko, myron=myron)
+def lesya():
+    """v153: Lethiel's rune pen, a scribe's nib grown to a weapon: a wrapped grip, a glass of glowing ink, a split steel nib; and her glass tablet."""
+    m = Model(STONE, size=(512, 512)); brass, iron, wood, blue, vio = ('brass', 6, 6, 122, 122), ('iron', 6, 6, 122, 122), ('wood', 4, 4, 124, 252), ('blue', 0, 0, 96, 256), ('violet', 0, 0, 96, 256)
+    m.lathe([[0, -.62], [.018, -.60], [.030, -.565], [.018, -.53], [.026, -.52], [.034, -.42], [.038, -.20]], iron, 14); m.lathe([[.036, -.205], [.054, -.20], [.054, -.165], [.040, -.16]], brass, 16); m.lathe([[.039, -.17], [.039, .17]], wood, 14)
+    m.lathe([[.038, .16], [.058, .165], [.062, .20], [.050, .215], [.050, .23], [.074, .245], [.078, .275], [.060, .285]], brass, 18); shard(m, [[.056, .275], [.062, .32], [.062, .48], [.052, .53]], blue, 8)
+    for i in range(4): a = i * np.pi / 2 + np.pi / 4; e = np.array([np.cos(a), np.sin(a), 0]); tube(m, [e * r + [0, 0, z] for r, z in ((.070, .27), (.076, .34), (.076, .46), (.066, .54))], .011, brass, 6, 10)
+    m.lathe([[.050, .52], [.076, .53], [.080, .56], [.060, .575], [.064, .60], [.058, .63], [0, .64]], brass, 18)
+    z = np.linspace(.60, 1.06, 15); w = np.interp(z, [.60, .66, .76, .86, .98, 1.06], [.052, .070, .098, .080, .030, .003]); u = np.linspace(-1, 1, 9)  # the nib: a curved blade, its slit lit from within
+    for sg in (1, -1): m.grid(np.array([[[w_ * q, .034 * (1 - .75 * q * q) * np.interp(z_, [.6, .8, 1.06], [1.3, 1., .12]) * (1 if sg > 0 else -.25), z_] for q in u] for z_, w_ in zip(z, w)]), m.patch(iron, np.array([(u + 1) / 2] * 15), np.array([[i / 14] * 9 for i in range(15)])), out=(0, .01 if sg > 0 else .02, .8))
+    for y in (.049, -.016): tube(m, [[0, y * k, z_] for z_, k in ((.70, 1.), (.80, .86), (.92, .62), (1.03, .28))], .0075, blue, 6, 14); shard(m, [[0, .675], [.017, .70], [0, .725]], blue, 6, 1., (0, y, 0))
+    m.save('lesya-pen', 60, metal=.45, rough=.4, meta={'tip': [0, 0, 1.06]})
+    def rod(m, wood, brass, edge, x0):
+        m.lathe([[0, -.18], [.040, -.18], [.040, .18], [0, .18]], ('leather', 4, 4, 124, 252), 16, axis=1)
+        for sg in (-1, 1): m.lathe([[r, sg * z] for r, z in ([0, .29], [.030, .285], [.044, .26], [.044, .235], [.056, .225], [.060, .20], [.054, .175], [.041, .17])][::sg], brass, 16, axis=1); tube(m, [[-.02, sg * .215, 0], [-.05, sg * .225, 0], [-.08, sg * .24, 0]], .022, brass, 6, 8)
+    pane('lesya-tablet', straight('lesya'), .56, .52, rod, frame='edge')
+
+
+ALL = dict(lesya=lesya, orysia=orysia, mia=mia, vira=vira, bohdan=bohdan, halyna=halyna, marta=marta, vovk=vovk, bila=bila, yarko=yarko, myron=myron)
 for one in sys.argv[2:] or [*ALL, 'stepan']: ALL[one]() if one in ALL else stepan(sys.argv[1])  # gear.py <stepan's picture> [which ones]

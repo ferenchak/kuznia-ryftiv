@@ -188,5 +188,7 @@
  "vira-sceptre": {"tip": [0, 0, 0.82]},
  "vira-page": {"tip": [0, 0, 0.1]},
  "orysia-lantern": {"tip": [0, -0.41515151515151516, 0.15]},
- "orysia-pistol": {"tip": [0, 0.16, 0.66]}
+ "orysia-pistol": {"tip": [0, 0.16, 0.66]},
+ "lesya-pen": {"tip": [0, 0, 1.06]},
+ "lesya-tablet": {"tip": [0, 0, 0.1]}
 }

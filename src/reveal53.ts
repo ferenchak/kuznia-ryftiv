@@ -29,8 +29,8 @@ function open(h: Hero): Hall {
     <div class="r53-floor"><button class="r53-fig front" disabled style="--li:${lookCss(h).light}" aria-label="${esc(fullName(h))}, ${h.born ? `number ${num(h.born.n)} of ${num(SUPPLY[h.born.t])} ${TIER[h.born.t]}` : TIER[h.rarity]}, ${esc(trade(h))}">${castHTML(h, 'big')}</button></div>
     <canvas class="r53-fx" aria-hidden="true"></canvas><section class="r53-panel" aria-live="polite"></section></div>`);
   m.classList.add('m-r53'); G.bindArt(m); paintCasts(m);
-  const skips = new Set<() => void>(), wait = (ms: number) => new Promise<void>(ok => { const end = () => { clearTimeout(t); skips.delete(end); ok(); }, t = setTimeout(end, still() ? 0 : ms); skips.add(end); });
-  m.addEventListener('pointerdown', e => { if (!(e.target as HTMLElement).closest('.r53-panel')) [...skips].forEach(f => f()); });
+  let hurry = false; const skips = new Set<() => void>(), wait = (ms: number) => new Promise<void>(ok => { const end = () => { clearTimeout(t); skips.delete(end); ok(); }, t = setTimeout(end, still() || hurry ? 0 : ms); skips.add(end); });
+  m.addEventListener('pointerdown', e => { if (!(e.target as HTMLElement).closest('.r53-panel')) { hurry = true; [...skips].forEach(f => f()); } }); // v154: one tap and the number stands
   return hall = { m, fig: m.querySelector<HTMLButtonElement>('.r53-fig')!, wait, panel: m.querySelector<HTMLElement>('.r53-panel')! };
 }
 /** Closes the hall, if it is open. */
