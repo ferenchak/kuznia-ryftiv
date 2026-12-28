@@ -231,7 +231,7 @@ export function foeFx(H: FoeFxHost) {
     else if (z.k === 'web') L.on(K54.web, SPILL_HUE.web, z.x, z.y, r, a, z.seed * 3, z.seed);
     else { L.on(K54.ember, EMBER, z.x, z.y, r, a, 0, z.seed); for (let i = 0; i < 5; i++) { const b = i * 2.4 + z.seed * 6, q = z.r * (0.15 + 0.6 * h1(i, z.seed)); L.at(K54.flame, i % 2 ? FIRE : 0xffa83a, z.x + Math.cos(b) * q, z.y + Math.sin(b) * q * 0.8, 15, (13 + 7 * h1(i + 5, z.seed)) * (0.5 + 0.5 * a), 0.95 * a, 0, z.seed + i * 0.27); } }
   }
-  /** v127: an act that goes on for a while: k: 0..1 of it, (dx, dy): where it is turned. */
+  /** v128: an act that goes on for a while: k: 0..1 of it, (dx, dy): where it is turned. */
   function hold(e: FxFoe, act: string, k: number, dt: number, dx: number, dy: number) {
     const L = H.lights(), tall = H.tall(e), r = e.d.r, fy = e.y + r * 0.8, mx = e.x + dx * r * 1.0, my = fy + dy * r * 0.8, calm = H.calm();
     if (act === 'bellows') { // a tongue of fire as long as its reach: small and white at the grate, wide and red at the end

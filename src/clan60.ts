@@ -31,7 +31,7 @@ export const BOSSES60 = [
 const DAY = 864e5;
 /** 'YYYY-MM-DD' of a Monday, as a number of weeks. */
 export const weekNo = (week: string) => Math.round(Date.parse(`${week}T00:00:00Z`) / (7 * DAY));
-/** v127: ten of them. The count starts so that the four old ones kept their weeks to the change. */
+/** v128: ten of them. The count starts so that the four old ones kept their weeks to the change. */
 export const bossOf = (week: string) => { const n = BOSSES60.length; return BOSSES60[(((weekNo(week) - 2) % n) + n) % n]; };
 
 /** The same numbers for the same words, on every device. */

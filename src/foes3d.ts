@@ -226,7 +226,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         case 'bounce':
         case 'charge': // v124: down over the front knee, the whole body wound back on one side and rocking, then thrown forward behind the shield arm
           tx += 0.62 * w + 0.45 * k; armL += (art === 6 ? 0.55 : -0.75) * w - (art === 6 ? 1.5 : 0.7) * k; foreL += -0.6 * w + (art === 6 ? 0.4 * k : 0); armR += 1.5 * w + 0.6 * k; tw += (art === 6 ? -0.85 : 0.65) * w + (art === 6 ? 0.45 : 0) * k; hipsY -= 0.12 * w + 0.04 * k; hipsZ += -0.10 * w + 0.03 * w * sin(p.time * 16) + 0.08 * k; head += -0.60 * w - 0.4 * k; spread += 0.25 * w; break;
-        case 'bellows': // v127: the furnace leans back and draws breath, then stands over its own belly and pours the fire out
+        case 'bellows': // v128: the furnace leans back and draws breath, then stands over its own belly and pours the fire out
           tx += -0.42 * w + 0.30 * k + 0.035 * k * sin(p.time * 30); hipsY += 0.03 * w - 0.07 * k; hipsZ += -0.05 * w + 0.04 * k; armL += 0.55 * w + 0.75 * k; armR += 0.55 * w + 0.75 * k; sideL += 0.25 * w + 0.55 * k; sideR += 0.25 * w + 0.55 * k; foreL += -0.5 * w - 0.3 * k; foreR += -0.5 * w - 0.3 * k; head += 0.30 * w - 0.45 * k; break;
         default: // lunge: coil back on the heels, then the whole body and both claws go forward
           tx += 0.55 * w + 0.35 * k; hipsY += -0.10 * w + 0.02 * k; hipsZ += -0.06 * w + 0.05 * k; armL += 0.9 * w - 1.9 * k; armR += 0.9 * w - 1.9 * k; foreL += -0.7 * w + 0.7 * k; foreR += -0.7 * w + 0.7 * k; head += -0.6 * w - 0.35 * k; spread += 0.35 * w; legK = 1 - 0.7 * k;
