@@ -623,7 +623,8 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 ## Raids and the Deep run come home the same way (v144)
 
 - A raid's haul follows the end of a run: the guardian's chest and a relic first, one tile per ore with a dot for each piece, gold and dust last. The chest is a tile, not a sentence.
-- The Deep run says "New best: room 33"; its two chests are one tile. With every prize of the week taken, one line stands where the row of prizes was.
+- One press on Collect brings in every raid that has nothing to ask, on one sheet. The day's prize (`givePrize` now returns `Won`) lies among the tiles; a recipe from the road has its own. The page stays at the land they came from and offers the same squad; a gold dot on the map marks a land with its prize still open.
+- The Deep run says "New best: room 33", offers another go,; its two chests are one tile. With every prize of the week taken, one line stands where the row of prizes was.
 
 ## A whole haul on one screen (v143)
 
