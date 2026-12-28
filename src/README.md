@@ -530,7 +530,7 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
-## v143: Halanor and Gromdin, two with bare heads
+## v144: Halanor and Gromdin, two with bare heads
 
 - `bash art-src/heroes139/kit.sh halyna` and `... stepan`. Halanor comes out of Brunna's rigged body (`yevka-rig.glb`, raw file of the heroes made in Tripo), Gromdin out of Gorhak's. No model service, no credits.
 - New in `kit.py`: `bob` (hair as a shell of strands round the short hair of the body), `beard` (wrapped round the jaw; its upper edge sinks into the cheeks, or it reads as a mask from above), `decal` (a plate with its own picture laid over the armour by rays), `plaque` (a round boss), `panel` (a flat piece cut out of the card), `metal(pure=, spare=)` (warm light on steel stays steel).

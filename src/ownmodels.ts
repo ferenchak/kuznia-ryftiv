@@ -68,8 +68,8 @@ export const OWN: Record<string, OwnModel> = {
   yevka: { weapon: 'yevka-hammer', run: 1.12, fist: { r: [0.09, 0.98, 0.16, 0.6, 0, -1.1, 0.5] } },
   taras: { weapon: 'taras-hammer', run: 1.08, out: 0.18, fist: { r: [0.84, 0.31, -0.45, 0.6, 0, -0.35] } },
   bohdan: { weapon: 'bohdan-mace', run: 1.3, one: true, out: 0.22, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v139: Gorhak's body with the helm, the paint and the finials of Belthar's card (art-src/heroes139/bohdan.py)
-  halyna: { weapon: 'halyna-mace', run: 1.25, one: true, out: 0.22, fist: { r: [0.09, 0.98, 0.16, 0.6] } }, // v143: Brunna's rig with the face, the hair and the paint of Halanor's card (art-src/heroes139/kit.py)
-  stepan: { weapon: 'stepan-mace', run: 1.25, one: true, out: 0.26, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v143: Gorhak's body, broad, with the beard, the collar and the gear of Gromdin's card (art-src/heroes139/kit.py)
+  halyna: { weapon: 'halyna-mace', run: 1.25, one: true, out: 0.22, fist: { r: [0.09, 0.98, 0.16, 0.6] } }, // v144: Brunna's rig with the face, the hair and the paint of Halanor's card (art-src/heroes139/kit.py)
+  stepan: { weapon: 'stepan-mace', run: 1.25, one: true, out: 0.26, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v144: Gorhak's body, broad, with the beard, the collar and the gear of Gromdin's card (art-src/heroes139/kit.py)
   myron: { weapon: 'myron-blaster', run: 1.25, one: true, off: 'myron-tablet', fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } },
   yarko: { weapon: 'yarko-harpoon', run: 1.15, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v142: the same body, Skarn's helm, leather and harpoon gun (art-src/heroes139/kit.py)
   vovk: { weapon: 'vovk-bow', run: 1.25, clear: 0.55, low: 0.12, draw: [0.2, 0.84], fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Gorhak's own body from Tripo, the rig made here
