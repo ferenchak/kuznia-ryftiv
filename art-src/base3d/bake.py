@@ -68,9 +68,10 @@ def run(S, cam, out, houses):
     boats = [e for e in S.objects if e.type == 'EMPTY' and e.name.startswith('sail')]; groups = {}
     for i, e in enumerate(boats): groups['barge%d' % i] = [q for q in tree(e) if q.type == 'MESH' and q not in haze]; groups['haze%d' % i] = [q for q in tree(e) if q in haze]
     covers = [e for e in S.objects if e.type == 'EMPTY' and e.name.startswith('cover')]      # what lies on the wild land: every heap goes by itself
+    news = [e for e in S.objects if e.type == 'EMPTY' and e.name.startswith('new')]; covers += news; yards = {e.name: [float(q) for q in e['yard']] for e in news}      # buildings that rise later are lit on a pad of their own, far off
     for e in covers: groups[e.name] = [q for q in tree(e) if q.type == 'MESH']
     groups['film'] = [o for o in S.objects if o.name.startswith('film')]; taken |= {q for v in groups.values() for q in v}
-    groups['town'] = [o for o in S.objects if o.type == 'MESH' and o not in taken and not o.hide_render]
+    groups['town'] = [o for o in S.objects if o.type == 'MESH' and not o.name.startswith('pad') and o not in taken and not o.hide_render]
     old = [o for v in groups.values() for o in v]; pivot = {'barge%d' % i: list(e.matrix_world.translation) for i, e in enumerate(boats)}; pivot.update({'haze%d' % i: pivot['barge%d' % i] for i in range(len(boats))}); pivot.update({e.name: list(e.matrix_world.translation) for e in covers}); pivot['film'] = list(groups['film'][0].matrix_world.translation)
     film = groups['film'][0]; fc = fetch(film.data.color_attributes['c'].data, 'color', 4)[:, :3] * 1.6
     made = {n: solid(v, 'k-' + n, to_cam) for n, v in groups.items() if v and n != 'film'}
@@ -123,4 +124,5 @@ def run(S, cam, out, houses):
             col = view(np.stack([np.bincount(ids, f[:, :, c].ravel()) / cnt for c in range(3)], 1)[ids].astype(np.float32), S, tmp)
         print('mean', n, col.mean(0).round()); store(n, X.reshape(-1, 3), col, np.arange(len(X) * 3).reshape(-1, 3))
     me = film.data; me.calc_loop_triangles(); mw = np.array(film.matrix_world); v = fetch(me.vertices, 'co', 3) @ mw[:3, :3].T + mw[:3, 3]; t = fetch(me.loop_triangles, 'vertices', 3, np.int32); store('film', v[t.ravel()], view(fc[t.ravel()], S, tmp), np.arange(t.size).reshape(-1, 3))
+    for n, at in yards.items(): index[n]['at'] = at
     json.dump(dict(parts=index, cam=list(cam.matrix_world.translation), fov=math.degrees(cam.data.angle)), open(os.path.join(out, 'scene.json'), 'w')); json.dump(base64.b64encode(gzip.compress(bytes(blob), 9)).decode(), open(os.path.join(out, 'scene-data.json'), 'w'))      # as text: the page viewer refuses .bin; os.remove(tmp); print('bin', len(blob), 'all tris', sum(e['tris'] for e in index.values()), round(time.time() - t0))
