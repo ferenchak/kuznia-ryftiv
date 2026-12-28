@@ -616,6 +616,15 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
 
+## The six new guardians, worked over (v136)
+Same bodies, bones and attacks as v133; better shapes and surfaces, no paid generations.
+- `foes.py`: `lame()` is a bent plate with a worn rolled edge, `scallop()` a torn wing edge. `BUILD` stretches a figure. The knight's toy key became a steam governor.
+- `paint.py`: `OWN` says how far a part keeps its built colour where the painted sheet misses it.
+- `foes3d.ts`: the light of the paint is held near the part's own; iron has soot and rust at its seams and mirrors the hall in bands (`steelC`, scaled by the light that falls there). Without the bands it reads as glass.
+- A glass double of the abbot lays its depth first (`shellMat`), so nothing behind its own surface shows.
+- A charge that lands throws the knight 100 px back and the spider 60 px, so that the hero is seen; it is clamped to the room and pushed out of pillars at once.
+- Reviews compare new and old sheets side by side; one picture alone gets a point more or less from one reviewer to the next.
+
 ## Ten bodies for thirty guardians (v133)
 - **Who has which body**: `body` in `worlds.ts`, 0 to 9. The first ten floors show ten different ones, no star shows one twice. The same number picks the order of attacks (`STYLES`, `foeai.ts`), the reach and size (`BOSSES`, `rift.ts`), the shot and the colour (`guardfx.ts`, `foefx.ts`). A mini-guardian and the halls of the season look it up in the same way.
 - **An attack of its own**: furnace `bellows` (fire swept across the hall, it leaves burning ground), serpent `coil` (runs a ring of acid round you, then through the middle), spider `net` (webs, then a jump on them), abbot `mirror` (steps among glass doubles; one hit breaks a double, the true one stays open after the throw), engine `gears` (wheels that come back from the walls), moth `beat` (pulls you in, then the burst). Those that last keep their time in `e.chan`.
