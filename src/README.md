@@ -612,6 +612,7 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - Barracks: the next level is numbers ("8 > 10", "5% > 10%"), and what is missing leads to the Rift. The swap sheet has one arrow button a row and the power as a number.
 - A raid that asked a question ends with the haul on a sheet; a plain one stays a notice, with the relic as a picture.
 - `public/sw.js` keeps one copy of the page and drops the build files a new version no longer names (they used to pile up on the phone with every release).
+- A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
 
 ## Forge, a piece of gear, selling (v132)

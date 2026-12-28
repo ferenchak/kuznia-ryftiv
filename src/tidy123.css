@@ -116,3 +116,22 @@
 .r57-haul .haul-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 14px; }
 @media (max-height: 700px) { .r57-haul.r57-haul { padding: 16px; } .r57-haul h2 { font-size: 24px; margin: 0 0 8px; } .r57-haul .htile { min-height: 0; padding: 6px 4px; } .r57-haul .htile > :first-child { max-width: 48px; max-height: 48px; } }
 @media (max-height: 500px) { .r57-haul .haul-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 6px 0 10px; } .r57-haul .htile > :first-child { max-width: 36px; max-height: 36px; } .r57-haul .r57-won { margin-bottom: 6px; } .r57-haul .r57-won img { width: 32px; height: 32px; } }
+
+/* ---------- a phone on its side: the main press is on the first screen ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* a notice stands at the right, clear of the round buttons and the dock */
+  html body:not(:has(> .title)):not(:has(.modal)) .toast.toast.toast:has(.btn) { left: auto !important; right: 12px !important; width: min(440px, 56vw); }
+  /* gifts: today's gift and the button on the left, the others on the right */
+  .gf-sheet .gd > .gd-week { grid-area: 2 / 1; } .gf-sheet .gd > .gd-tiles { grid-area: 2 / 2 / 5 / 3; } .gf-sheet .gd > .gd-foot { grid-column: 1; margin: 0; padding: 0; background: none; } .gf-sheet .gd-foot .gd-in { display: none; }
+  .gf-sheet .gd:not(:has(.gd-week)) > :is(.gd-tiles, .gd-foot) { grid-area: auto / 1 / auto / -1; } .gf-sheet .gd .gd-stand { height: 78px; } .gf-sheet .gd .gd-stand .gd-box { width: 96px; height: 96px; margin-bottom: -8px; } .gf-sheet .gd .gd-road button { min-height: 0; } .gf-sheet .gd-road small { display: none; } .gf-sheet .gd { row-gap: 8px; } html body .panel.gf-sheet { padding-top: 10px; } .gf-sheet .gd-foot .btn.big { min-height: 48px; }
+  /* the arena's fight: the line of words waits for the end */
+  .b5:not(.done) .b5-say { display: none; }
+  /* the squad: names whole on the plates, the level button on two lines */
+  .sq-tag .rl60 { display: none; } .sq-tag.sq-tag { padding: 3px 7px; gap: 5px; max-width: none; } .sq-who h2 { font-size: 21px; } .sq59 .lv69 .btn.btn { font-size: 16px; padding-inline: 12px; } .sq59 .lv69-say { display: none; } .sq-do .btn { padding-inline: 6px; font-size: 14px; }
+  /* the clan: a lower picture, and the strike right under it */
+  .cl60 .cl-boss.cl-boss { height: 112px; } .cl60 .cl-head > :first-child { width: 40px; height: 40px; } .cl60 .cl-head h2 { font-size: 22px; } .cl60 { gap: 8px 14px; } .cl60 .cl-main { gap: 6px; } .cl60 .cl-main > .c2-who { order: 1; } .cl60 .cl-main > .c2-road { order: 2; } .cl60 .cl-main > .cl-line { order: 3; }
+  /* the choice of three: more room for the words than for the picture */
+  .pk-row .hr-card.pk.pk .pk-win.pk-win { width: 34%; } .pk-row .hr-card.pk.pk .pk-up.pk-up { inset: 0 0 0 34%; }
+  /* the luck of the anvil is one figure, not two lines */
+  .fg-luck, .fg-luck b { white-space: nowrap; }
+}
