@@ -605,6 +605,12 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## Second presses that show, a quieter pause (v139)
+
+- `minisolYes` (answer69.ts): the first press on a price in Minisol lights the button (`.asks`) for the six seconds in which the second press counts. The words above it fly away sooner.
+- The pause: two buttons in words, sound and the hand as pictures beside the sliders. Sideways the run's top bar hides while the pause is open.
+- The code sheet without a code shows only why and "Try again". A listed piece leads with its listing and does not offer to be worn.
+
 ## Powers that do not wait for ever, and a tidier profile (v138)
 
 - The arena and every fight of squads (`clash5.ts`): a full power of the player goes off by itself after `IDLE` seconds until the first tap of the fight, after `HELD` seconds once the player has tapped. Before, a player who did not know about the tap lost all fights, even against the easier rival. Win rates against the easier, even and harder rival: automatic 88/49/16, no taps at all 65/21/4. Fights that play themselves are unchanged, so `RULES` stays.

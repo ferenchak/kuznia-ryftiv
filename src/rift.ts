@@ -28,6 +28,7 @@ import { sfx, isMuted, setMuted } from './sound';
 import { FLOOR_AT } from './deaths58';
 import { fightSound } from './fightsound';
 import { bindSoundSet, soundSet } from './soundset';
+import { ICON, svg } from './icons';
 import './run13.css';
 
 export interface RunHero {
@@ -1297,16 +1298,16 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     function togglePause() {
       if (ended || (!over.hidden && !over.querySelector('.hr-pausebox'))) return;
       const sndText = () => isMuted() ? 'Turn sound on' : 'Turn sound off';
-      const handText = () => S.flags.lefty ? 'Superpower button to the right' : 'Superpower button to the left';
+      const sndPic = () => svg(isMuted() ? ICON.mute : ICON.sound, 22), handText = () => S.flags.lefty ? 'Superpower button to the right' : 'Superpower button to the left';
       paused = !paused; keys.clear();
       if (paused) {
         over.hidden = false;
         over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.trial ? h.sp.text : EN ? `You have held for ${clock(t)}` : `Room ${Math.min(LAST, room)} of ${LAST}`}</p>
           <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">${o.trial ? 'Done' : 'Leave with loot'}</button>
-          <button class="hr-snd" type="button" aria-pressed="${!isMuted()}">${sndText()}</button><button class="hr-snd hr-hand" type="button">${handText()}</button>${soundSet()}${carried()}</div>`;
-        const say = () => { const b = over.querySelector<HTMLElement>('.hr-snd')!; b.textContent = sndText(); b.setAttribute('aria-pressed', String(!isMuted())); }, sliders = () => { over.querySelector('.snd58')!.outerHTML = soundSet(); bindSoundSet(over, say); };
+          <div class="hr-set138"><button class="hr-snd" type="button" aria-label="${sndText()}">${sndPic()}</button>${soundSet()}<button class="hr-snd hr-hand${S.flags.lefty ? ' left' : ''}" type="button" aria-label="${handText()}"><i aria-hidden="true"></i></button></div>${carried()}</div>`;
+        const say = () => { const b = over.querySelector<HTMLElement>('.hr-snd')!; b.innerHTML = sndPic(); b.setAttribute('aria-label', sndText()); }, sliders = () => { over.querySelector('.snd58')!.outerHTML = soundSet(); bindSoundSet(over, say); };
         over.querySelector<HTMLButtonElement>('.hr-snd')!.onclick = () => { setMuted(!isMuted()); say(); sliders(); }; bindSoundSet(over, say);
-        over.querySelector<HTMLButtonElement>('.hr-hand')!.onclick = e => { S.flags.lefty = !S.flags.lefty; save(); hand(); (e.currentTarget as HTMLElement).textContent = handText(); };
+        over.querySelector<HTMLButtonElement>('.hr-hand')!.onclick = e => { S.flags.lefty = !S.flags.lefty; save(); hand(); const b = e.currentTarget as HTMLElement; b.classList.toggle('left', !!S.flags.lefty); b.setAttribute('aria-label', handText()); };
         over.querySelector('#hr-resume')!.addEventListener('click', () => togglePause());
         // leaving ends a paid run: the first tap says what that means, the second one leaves
         over.querySelector<HTMLButtonElement>('#hr-leave')!.addEventListener('click', e => { const b = e.currentTarget as HTMLButtonElement; if (o.trial || b.dataset.sure) { finish(true); return; }

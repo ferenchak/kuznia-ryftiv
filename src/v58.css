@@ -21,5 +21,10 @@
   .hr-pausebox p { margin: 0; }
   .hr-pausebox .snd58 { grid-template-columns: 1fr 1fr; gap: 0 22px; }
   .hr-pausebox .snd58 label { grid-template-columns: 4.6em 1fr; }
-  .holdrun:has(.hr-pausebox) .hr-rname { display: none; }
+  .holdrun:has(.hr-pausebox) .hr-rname { display: none; } .holdrun:has(.hr-pausebox) .hr-top { visibility: hidden; }
 }
+
+/* v139: the pause keeps two buttons in words; sound and the hand are pictures at the sliders */
+.hr-set138 { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: stretch; gap: 8px; }
+.hr-set138 > .hr-snd { display: grid; place-items: center; width: 48px; min-height: 48px; padding: 0; border-radius: 12px; background: rgba(18, 22, 34, .86); color: #ece3d0; }
+.hr-hand i { position: relative; width: 22px; height: 34px; border: 2px solid #8d99b0; border-radius: 5px; } .hr-hand i::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: #f0c987; } .hr-hand.left i::after { right: auto; left: 2px; }
