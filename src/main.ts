@@ -1075,9 +1075,11 @@ function startMove(key: string, o: { title?: string; say?: string; done?: () => 
   ok.onclick = () => done(true); const no = bar.querySelector<HTMLButtonElement>('#mv-no'); if (no) no.onclick = () => done(false);
   ok.focus();
 }
+/** a Rift Tap built while the 3D base was tried has no plot in the painted Town: it takes a free one */
+function tapsHome() { const lost = (S.taps ?? []).filter(t => S.town?.pos && !S.town.pos[t.id] && S.town.pos3); if (!lost.length || !town3d) return; for (const t of lost) { const q = town3d.freeSpot(t.id); if (!q) break; S.town!.pos![t.id] = q; town3d.setLayout(townPos(), shardStage()); town3d.update(townPlots()); } save(); }
 function mountTown() {
   const host = app.querySelector<HTMLElement>('#t3'); if (!host) return;
-  if (town3d) { town3d.setLayout(townPos(), shardStage()); town3d.attach(host); town3d.update(townPlots()); landSeen(); landGrew(); placeSeen(); weekSeen(); return; }
+  if (town3d) { town3d.setLayout(townPos(), shardStage()); town3d.attach(host); town3d.update(townPlots()); if (!BASE3) tapsHome(); landSeen(); landGrew(); placeSeen(); weekSeen(); return; }
   if (town3dLoading) return;
   town3dLoading = true;
   const fail = () => { town3dFailed = true; town3d?.dispose(); town3d = null; if (tab === 'home') render(); };
@@ -1088,7 +1090,7 @@ function mountTown() {
       onFail: fail,
       onPick: key => app.querySelector<HTMLElement>(`.t3l[data-pick="${key}"] button`)?.click(),
       onHold: key => startMove(key),
-      wild: { get: i => S.town?.wild?.[i] ?? 0, set: (i, done) => { const t = S.town ??= {}; (t.wild ??= [0, 0, 0])[i] = done; save(); } },
+      wild: { get: i => S.town?.wild?.[i], set: (i, done) => { const t = S.town ??= {}; (t.wild ??= {})[i] = done; save(); } },
     });
     if (!town3d) { fail(); return; }
     if (holdRunning) { dropTown(); return; } // a run started while the Town was loading

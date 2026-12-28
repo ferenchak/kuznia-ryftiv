@@ -25,7 +25,7 @@ const data = told => kept ??= bytes(AT + 'scene.dat?v=' + V, .05, .9, told).then
 /** opts: calm, hero (url), told(0..1), lost(), broke(land, heap), moved() after a new size, alive() */
 export async function makeBase(stage, opts) {
   const calm = opts.calm, told = opts.told;
-  const gl = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); gl.outputColorSpace = T.LinearSRGBColorSpace; gl.setClearColor(0, 0);
+  const gl = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); gl.outputColorSpace = T.LinearSRGBColorSpace; gl.setClearColor(0, 0); opts.made(() => { gl.dispose(); gl.forceContextLoss(); });
   const info = await (await fetch(AT + 'scene.json?v=' + V)).json(); told(.05);
   const buf = await data(told);
   const tex = {}; await Promise.all([...info.houses, 'paint', 'land', 'built', 'clouds'].map(async n => { const t = await new T.TextureLoader().loadAsync(AT + n + '.webp?v=' + V); t.flipY = !info.houses.includes(n); t.anisotropy = 4; t.colorSpace = T.NoColorSpace; tex[n] = t; }));
@@ -181,7 +181,7 @@ const closed = l => l.land >= 0 && lands[l.land].state !== 'open';
     const was = lots.find(l => l.on === name), l = i === null ? null : lots[i], h = lots[homeOf(name)], own = !name.startsWith('new'); if (was) was.on = null;
     if (!l) { for (const n of bits(name)) part[n].visible = false; if (own) spotOf(h.i).set(h.c[0], -h.c[1], h.r * 1.3, 1); shades[h.i].w = 0; return; }
     l.on = name; const sc = fits(name, l), back = l === h; for (const n of bits(name)) { const p = part[n], a = p.userData.at; p.visible = true; p.position.set(a[0] * sc + l.c[0] - h.c[0] * sc, a[1] * sc + l.c[1] - h.c[1] * sc, a[2] * sc + l.z - h.z * sc); p.scale.setScalar(sc); if (tall < 1) squash(p, l.z, tall); p.userData.z0 = p.position.z; }
-    if (own) spotOf(h.i).set(h.c[0], -h.c[1], h.r * 1.3, back ? 0 : 1); shades[h.i].set(l.c[0] + .5, -l.c[1] - .1, l.r * .66, back && own ? 0 : .42);
+    if (own) spotOf(h.i).set(h.c[0], -h.c[1], h.r * 1.3, back ? 0 : 1); shades[h.i].set(l.c[0] + .5, -l.c[1] - .1, l.r * .66, back && own ? 0 : .52);
   }
   const squash = (p, z, k) => { p.position.z = z + (p.position.z - z) * k; p.scale.z *= k; };
   /** it grows out of its yard, course by course */

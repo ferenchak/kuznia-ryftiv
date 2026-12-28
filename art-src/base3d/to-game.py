@@ -8,7 +8,7 @@ live = '\n'.join(L[at('  // ---- the living part'):at('  const WHAT')]); fly = '
 def sub(t, a, b, n=None):
     c = t.count(a); assert c and (n is None or c == n), (a, c); return t.replace(a, b)
 head = sub(head, "  return new Blob(parts);", "  return new Blob(parts);"); head = re.sub(r"\$\('pr'\)\.value = ([^;]+);", r"told(\1);", head); head = sub(head, 'bytes(url, from, to)', 'bytes(url, from, to, told)')
-draw = sub(draw, "  const gl = new", "  const gl = new"); draw = sub(draw, "fetch('scene.json')", "fetch(AT + 'scene.json?v=' + V)"); draw = re.sub(r"\$\('pr'\)\.value = ([^;]+);", r"told(\1);", draw)
+draw = sub(draw, "gl.setClearColor(0, 0);", "gl.setClearColor(0, 0); opts.made(() => { gl.dispose(); gl.forceContextLoss(); });"); draw = sub(draw, "fetch('scene.json')", "fetch(AT + 'scene.json?v=' + V)"); draw = re.sub(r"\$\('pr'\)\.value = ([^;]+);", r"told(\1);", draw)
 i = draw.index('  const b64 = '); j = draw.index('  const tex = {}'); draw = draw[:i] + "  const buf = await data(told);\n" + draw[j:]
 draw = sub(draw, "loadAsync(n + '.webp')", "loadAsync(AT + n + '.webp?v=' + V)"); draw = re.sub(r"color: (0x[0-9a-f]+)", r"color: raw(\1)", draw)
 i = draw.index("  gl.domElement.addEventListener('webglcontextlost'"); j = draw.index('\n', draw.index("gl.domElement.tabIndex")); draw = draw[:i] + "  gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); opts.lost(); });\n  stage.append(gl.domElement); gl.domElement.setAttribute('aria-hidden', 'true');" + draw[j:]

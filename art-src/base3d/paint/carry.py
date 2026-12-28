@@ -26,14 +26,14 @@ lab = lambda i: cv2.cvtColor((i.astype(np.float32) / 255).clip(0, 1), cv2.COLOR_
 P1, X1 = lab(cv2.resize(q, (S, S), interpolation=cv2.INTER_AREA)), lab(x); mu = lambda i: (i[st].mean(0), i[st].std(0)); (pm, ps), (xm, xs) = mu(P1), mu(X1); print('painter', pm, ps, 'render', xm, xs)
 # the land outside the walls stays back: darker and with less colour, so that the town is what one looks at
 out_ = np.zeros((S, S), np.uint8); cv2.fillPoly(out_, [np.array(P_) for P_ in ([(0, 0), (360, 0), (345, 470), (372, 700), (385, 940), (520, 1040), (735, 1050), (740, 1250), (850, 1250), (870, 1060), (1130, 1010), (1190, 1000), (1440, 960), (1440, 1440), (0, 1440)],)], 1); out_ = cv2.resize(cv2.GaussianBlur(out_.astype(np.float32), (0, 0), 14), (N, N))
-def tone(r):
+def tone(r, far=1.):      # far: how much the outer land stays back; land that is cleared stands in the light
     c = lab(cv2.resize(r, (N, N), interpolation=cv2.INTER_CUBIC)); hz = cv2.resize(cv2.GaussianBlur(cv2.resize(c[..., 0], (S // 4, S // 4), interpolation=cv2.INTER_AREA), (0, 0), 10), (N, N)); L = pm[0] + (c[..., 0] - xm[0]) * .84 - .18 * np.clip(hz - 38, 0, 40)
     a_, b_ = pm[1] + (c[..., 1] - xm[1]) * .9, pm[2] + (c[..., 2] - xm[2]) * .9; cy = np.clip((-c[..., 2] - c[..., 1] * .5 - 8) / 14, 0, 1) * np.clip((c[..., 0] - 45) / 15, 0, 1)      # cyan light keeps its strength
     a_ = a_ * (1 - cy) + c[..., 1] * 1.15 * cy; b_ = b_ * (1 - cy) + (c[..., 2] * 1.25 - 3) * cy; L = L * (1 - cy) + np.minimum(c[..., 0], 78) * cy
     lime = np.clip((b_ - 18) / 14, 0, 1) * np.clip((6 - a_) / 8, 0, 1); L -= 9 * lime; b_ -= 13 * lime; a_ += 3 * lime
-    k = out_ * (1 - cy); L = L * (1 - .3 * k) ; L = L + k * .22 * (L - L.mean()); a_ = a_ * (1 - .35 * k); b_ = b_ * (1 - .4 * k); f = cv2.cvtColor(np.stack([L.clip(1, 100), a_, b_], -1).astype(np.float32), cv2.COLOR_LAB2BGR).clip(0, 1) * 255; return f + .7 * (f - cv2.GaussianBlur(f, (0, 0), 2.4))
+    k = out_ * (1 - cy) * far; glow = np.clip((c[..., 0] - 52) / 14, 0, 1) * np.clip((c[..., 1] - 14) / 10, 0, 1) * np.clip((c[..., 2] - 16) / 10, 0, 1); a_ = a_ * (1 - glow) + 30 * glow; b_ = b_ * (1 - glow) + 62 * glow; L += 4 * glow; k = k * (1 - glow); L = L * (1 - .36 * k) ; L = L + k * .22 * (L - L.mean()); a_ = a_ * (1 - .35 * k); b_ = b_ * (1 - .55 * k) - 1.5 * k; f = cv2.cvtColor(np.stack([L.clip(1, 100), a_, b_], -1).astype(np.float32), cv2.COLOR_LAB2BGR).clip(0, 1) * 255; return f + .7 * (f - cv2.GaussianBlur(f, (0, 0), 2.4))
 q = q.astype(np.float32); sure[:200, :620] = 0; sure[380:560, 1010:1240] = 0; sure[720:860, 1090:1260] = 0; sure[cv2.resize(out_, (S, S)) > .4] = 0      # the planet, and ships that would bring their sky along
 m = cv2.resize(cv2.GaussianBlur(cv2.erode(sure, np.ones((3, 3))).astype(np.float32), (0, 0), 3), (N, N))[..., None]; o = (q * m + tone(x) * (1 - m)).clip(0, 255); cv2.imwrite(sys.argv[4], o.astype(np.uint8))
 for r_, to_ in zip(sys.argv[5::2], sys.argv[6::2]):      # the same place with its lands cleared or built on
     r = cv2.imread(r_); df = b(np.abs(r.astype(np.float32) - x).max(2), 1.5); d1 = cv2.morphologyEx((df > 9).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3))); d1 = cv2.dilate(cv2.morphologyEx(d1, cv2.MORPH_CLOSE, np.ones((13, 13))), np.ones((9, 9))); k = cv2.resize(b(d1, 4), (N, N)).clip(0, 1)[..., None]
-    cv2.imwrite(to_, (tone(r) * k + o * (1 - k)).clip(0, 255).astype(np.uint8))
+    cv2.imwrite(to_, (tone(r, .3) * k + o * (1 - k)).clip(0, 255).astype(np.uint8))

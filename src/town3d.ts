@@ -1,5 +1,6 @@
 // The Town as one 3D scene, behind ?base=3d until the owner chooses it. It keeps the interface of town2d.ts (towntypes.ts), so main.ts
 // has its labels, sheets, saves and handlers unchanged. The scene itself is base3d/scene.ts. How ids map: art-src/base3d/into-the-game.md.
+import './v29town.css'; // the names and the shortcuts keep the places they have over the painted Town
 import './town3d.css';
 import { heroUrl } from './herourl';
 import { HEROES } from './data';
@@ -33,16 +34,16 @@ export function createTown(opts: TownOpts): Town | null {
   const calm = opts.reduced(), stage = document.createElement('div'); stage.className = 'b3d';
   const wait = document.createElement('p'); wait.className = 'b3-wait'; wait.setAttribute('role', 'status'); wait.textContent = 'Opening the base'; stage.append(wait);
   const signs = document.createElement('div'); signs.className = 'b3-signs';
-  let base: Base | null = null, alive = true, host: HTMLElement | null = null, plots: TownPlot[] = [], custom: Record<string, Spot2> = {}, labels = new Map<string, HTMLElement>(), dirty = true, shown = '';
+  let undo: (() => void) | null = null, base: Base | null = null, alive = true, host: HTMLElement | null = null, plots: TownPlot[] = [], custom: Record<string, Spot2> = {}, labels = new Map<string, HTMLElement>(), dirty = true, shown = '', stood = false;
   const seat = new Map<string, number>(); // where each key stands: a lot
   let mv: { key: string; from: number; to: number; cb(ok: boolean): void } | null = null, hold: Hold | null = null;
   interface Hold { x: number; y: number; far: boolean; timer: number }
 
   import('./base3d/scene').then(m => m.makeBase(stage, {
-    calm, hero: '.' + heroUrl({ hid: 'hnat', cls: HEROES.find(h => h.id === 'hnat')!.cls }), lost: () => { if (alive) opts.onFail(); }, moved: () => { dirty = true; }, frame: follow,
+    calm, hero: '.' + heroUrl({ hid: 'hnat', cls: HEROES.find(h => h.id === 'hnat')!.cls }), lost: () => { if (alive) opts.onFail(); }, made: (f: () => void) => { undo = f; }, moved: () => { dirty = true; }, frame: follow,
     told: (v: number) => { wait.style.setProperty('--v', String(v)); },
-    broke: (i: number, j: number) => { const w = opts.wild; if (w) w.set(i, w.get(i) | 1 << j); dirty = true; },
-  }) as unknown as Promise<Base>).then(b => { if (!alive) { b.dispose(); return; } base = b; wait.remove(); shown = ''; draw(); }).catch(() => { if (alive) opts.onFail(); });
+    broke: (i: number, j: number) => { const w = opts.wild; if (w) w.set(i, (w.get(i) ?? 0) | 1 << j); dirty = true; },
+  }) as unknown as Promise<Base>).then(b => { if (!alive) { b.dispose(); return; } base = b; undo = null; wait.remove(); shown = ''; draw(); }).catch(() => { undo?.(); if (alive) opts.onFail(); });
 
   const bodyOf = (key: string) => BODY[key] ?? (key.startsWith('tap') ? TAPS[plots.filter(p => p.kind === 'tap').findIndex(p => p.key === key)] : undefined);
   const plotOf = (key: string) => plots.find(p => p.key === key);
@@ -51,34 +52,39 @@ export function createTown(opts: TownOpts): Town | null {
   function sit() {
     seat.clear(); const taken = new Set<number>([3]), rest: string[] = [];
     const movable = plots.filter(p => bodyOf(p.key));
-    for (const p of movable) { const n = (custom[p.key]?.[0] ?? 0) - YARD; if (n >= 0 && base!.lots[n] && n !== 3 && !taken.has(n)) { seat.set(p.key, n); taken.add(n); } else rest.push(p.key); }
-    for (const own of [true, false]) for (const k of rest) if (!seat.has(k)) { const n = own ? base!.homeOf(bodyOf(k)!) : base!.lots.find(l => !taken.has(l.i))?.i ?? -1; if (n >= 0 && !taken.has(n)) { seat.set(k, n); taken.add(n); } }
+    for (const p of movable) { const n = (custom[p.key]?.[0] ?? 0) - YARD; if (n >= 0 && base!.lots[n] && n !== 3 && !taken.has(n) && !shut(base!.lots[n])) { seat.set(p.key, n); taken.add(n); } else rest.push(p.key); }
+    // a building of the wild land waits for its own yard; anything else takes an open one, and what finds none hangs its name on the road (SPARE)
+    for (const own of [true, false]) for (const k of rest) if (!seat.has(k)) { const l = own ? base!.lots[base!.homeOf(bodyOf(k)!)] : base!.lots.find(q => !taken.has(q.i) && !shut(q)); if (l && !taken.has(l.i) && (!shut(l) || !k.startsWith('tap'))) { seat.set(k, l.i); taken.add(l.i); } }
   }
+  const look3 = () => plots.map(p => [p.key, p.state, seat.get(p.key)].join()).join('|') + base!.lands.map(d => d.state).join();
   function draw() {
     if (!base || !plots.length) return; const lv = plotOf('keep')?.lv ?? 1;
     base.lands.forEach((d, i) => { if (lv < NEED[i] || d.state === 'open') return;
-      // an older save already has buildings there: that land was cleared long ago
-      const lived = plots.some(p => (p.state === 'built' || p.state === 'building' || p.state === 'ready') && base!.lots[base!.homeOf(bodyOf(p.key) ?? 'keep')]?.land === i);
-      base!.land(i, lived ? 'open' : 'free', opts.wild?.get(i) ?? 0); });
-    sit(); const now = plots.map(p => [p.key, p.state, seat.get(p.key)].join()).join('|'); dirty = true; if (now === shown || mv) return; shown = now;
-    const used = new Set<string>();
-    for (const p of plots) { const b = bodyOf(p.key), n = seat.get(p.key); if (!b) continue; used.add(b); const up = p.state === 'built' || p.state === 'ready' || p.state === 'building'; base.stand(b, up && n !== undefined ? n : null, p.state === 'building' && (p.lv ?? 1) <= 1 ? .45 : 1); }
+      // the first time this land is reached: a save that already has buildings there cleared it long ago
+      const w = opts.wild, lived = () => plots.some(p => (p.state === 'built' || p.state === 'building' || p.state === 'ready') && !p.key.startsWith('tap') && base!.lots[base!.homeOf(bodyOf(p.key) ?? 'keep')]?.land === i);
+      let done = w?.get(i); if (done === undefined) w?.set(i, done = lived() ? 255 : 0);
+      base!.land(i, done === 255 ? 'open' : 'free', done); });
+    sit(); const now = look3(); dirty = true; if (now === shown || mv) return; shown = now;
+    const used = new Set<string>(), first = !stood; stood = true;
+    for (const p of plots) { const b = bodyOf(p.key), n = seat.get(p.key); if (!b) continue; used.add(b); const up = p.state === 'built' || p.state === 'ready' || p.state === 'building'; const here = up && n !== undefined && !shut(base.lots[n]), was = base.lots.some(l => l.on === b); base.stand(b, here ? n! : null, p.state === 'building' && (p.lv ?? 1) <= 1 ? .45 : 1); if (here && !was && !first) base.rise(b); }
     for (const b of [...Object.values(BODY), ...TAPS]) if (!used.has(b)) base.stand(b, null);
   }
 
   // ---------- names ----------
   const footOf = (key: string): P3 | null => {
     if (FIXED[key]) return FIXED[key].name; if (key === 'land') { const d = base!.lands.find(q => q.state === 'shut'); return d ? [d.at[0], d.at[1], d.z + 1.2] : null; }
-    const n = seat.get(key); if (n === undefined) return null; const l = base!.lots[n]; return shut(l) ? null : [l.c[0], l.c[1] - l.r * .72, l.z];
+    const n = seat.get(key); if (n === undefined) return bodyOf(key) || key.startsWith('tap') ? spare(key) : null; const l = base!.lots[n]; return shut(l) ? null : [l.c[0], l.c[1] - l.r * .72, l.z];
   };
+  /** no yard yet: along the road by the gate */
+  const spare = (key: string): P3 => { const k = plots.filter(p => (bodyOf(p.key) || p.kind === 'tap') && !seat.has(p.key)).findIndex(p => p.key === key); return [1.6 + (k % 2 ? 1.5 : -1.5), -13 - 1.7 * k, .4]; };
   const rank = (e: HTMLElement) => e.querySelector('.has-take, .btag') ? 3 : e.querySelector('.lockpin') ? 0 : e.querySelector('.tapq') ? 1 : 2;
   let lastView = '', fixedAt = 0;
   function follow() {
     if (!base || !host) return; const v = base.now, view = [v.x, v.y, v.az, v.el, v.zoom].map(n => n.toFixed(3)).join(), [W, H] = base.size(), t = performance.now();
     if (view === lastView && !dirty) return; const still = view === lastView || t - fixedAt > 220; lastView = view;
-    if (dirty) heaps(); const put: [HTMLElement, number, number][] = [];
+    if (dirty) { if (!mv && plots.length && look3() !== shown) draw(); heaps(); } const put: [HTMLElement, number, number][] = [];
     for (const [key, el] of labels) { const f = mv ? null : footOf(key), q = f && base.screen(...f); el.classList.toggle('off', !q || q[0] < -60 || q[0] > W + 60 || q[1] < 40 || q[1] > H + 60); if (!q) continue; el.style.transform = `translate3d(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px,0)`; if (!el.classList.contains('off')) put.push([el, q[0], q[1]]); }
-    for (const b of signs.children as unknown as (HTMLElement & { at: P3 })[]) { const [x, y] = base.screen(...b.at), gone = x < 0 || x > W || y < 0 || y > H; b.style.visibility = gone ? 'hidden' : ''; b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; }
+    for (const b of signs.children as unknown as (HTMLElement & { at: P3 })[]) { let [x, y] = base.screen(...b.at); if (b.className === 'b3-hit' && x > 0 && x < W) x = Math.max(W < 600 ? 84 : 180, Math.min(W - 84, x)); const gone = x < 0 || x > W || y < 0 || y > H; b.style.visibility = gone ? 'hidden' : ''; b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; }
     if (still) { fixedAt = t; dirty = false; apart(put); } else dirty = true;
   }
   /** a name that would lie over another one or over the game's own buttons becomes its level alone, and then goes; the place still answers a tap */
@@ -90,7 +96,7 @@ export function createTown(opts: TownOpts): Town | null {
       for (const c of ['', 'sm', 'mini', 'hid']) {
         if (c) el.classList.add(c); if (c === 'hid') break; const box = [...el.querySelectorAll<HTMLElement>('.plaque, .lockpin, .npcpin, .btag')].map(e => e.getBoundingClientRect()).filter(r => r.width); if (!box.length) { done = true; break; }
         const l = Math.min(...box.map(r => r.left)), r = Math.max(...box.map(q => q.right)), t = Math.min(...box.map(q => q.top)), b = Math.max(...box.map(q => q.bottom)), dx = Math.max(0, left + 6 - l) - Math.max(0, r - (left + W - 6));
-        for (const [ox, oy] of [[0, 0], [0, 10], [0, -12], [-16, 0], [16, 0], [0, 22], [0, -26]]) { const q = new DOMRect(l + dx + ox, t + oy, r - l, b - t); if (taken.some(o => q.left < o.right && q.right > o.left && q.top < o.bottom && q.bottom > o.top)) continue; taken.push(q); if (dx || ox || oy) el.style.transform = `translate3d(${(x + dx + ox).toFixed(1)}px,${(y + oy).toFixed(1)}px,0)`; done = true; break; }
+        for (const [ox, oy] of [[0, 0], [0, 10], [0, -12], [-16, 0], [16, 0], [0, 22], [0, -26]]) { const q = new DOMRect(l + dx + ox, t + oy, r - l, b - t); if (q.left < left + 2 || q.right > left + W - 2 || taken.some(o => q.left < o.right && q.right > o.left && q.top < o.bottom && q.bottom > o.top)) continue; taken.push(q); if (dx || ox || oy) el.style.transform = `translate3d(${(x + dx + ox).toFixed(1)}px,${(y + oy).toFixed(1)}px,0)`; done = true; break; }
         if (done) break; if (c) el.classList.remove(c);
       }
     }
@@ -100,7 +106,7 @@ export function createTown(opts: TownOpts): Town | null {
   function heaps() {
     const b = base!, want: { at: P3; cls: string; html: string; say: string; run(): void }[] = [];
     if (mv) for (const l of b.lots) { if (l.i === 3 || shut(l)) continue; const other = [...seat].find(([k, n]) => n === l.i && k !== mv!.key)?.[0]; want.push({ at: [l.c[0], l.c[1], l.z + .4], cls: `b3-yard${l.i === mv.to ? ' on' : l.i === mv.from ? ' from' : other ? ' swap' : ''}`, html: '', say: l.i === mv.from ? 'Where it stands now' : other ? 'Swap places here' : 'Free yard', run: () => choose(l.i) }); }
-    else for (const d of b.lands) if (d.state === 'free') { const j = b.next(d.i), a = j < 0 ? null : b.heap(d.i, j); if (a) want.push({ at: [a[0], a[1], a[2] + 3.4], cls: 'b3-hit', html: `${HAMMER}<b>${d.heaps - d.left}/${d.heaps}</b>`, say: `Clear the land, ${d.left} heaps left`, run: () => strike(d.i, b.next(d.i)) }); }
+    else for (const d of b.lands) if (d.state === 'free') { const j = b.next(d.i), a = j < 0 ? null : b.heap(d.i, j); if (a) want.push({ at: [a[0], a[1], a[2] + 3.4], cls: 'b3-hit', html: `${HAMMER}<b>Clear land</b><span>${d.heaps - d.left}/${d.heaps}</span>`, say: `Clear the land, ${d.left} heaps left`, run: () => strike(d.i, b.next(d.i)) }); }
     const old = [...signs.children] as HTMLButtonElement[], had = old.findIndex(e => e === document.activeElement);
     want.forEach((w, i) => { const e = old[i] ?? signs.appendChild(document.createElement('button')); e.type = 'button'; if (e.className !== w.cls) e.className = w.cls; if (e.innerHTML !== w.html) e.innerHTML = w.html; e.setAttribute('aria-label', w.say); e.onclick = w.run; (e as unknown as { at: P3 }).at = w.at; });
     old.slice(want.length).forEach(e => e.remove()); if (had >= 0 && want.length) (signs.children[Math.min(had, want.length - 1)] as HTMLElement).focus();
@@ -114,7 +120,7 @@ export function createTown(opts: TownOpts): Town | null {
   const per = () => { const b = base!; return 2 * b.fit() / b.now.zoom / b.size()[1]; };
   function pickAt(cx: number, cy: number): string | null {
     const b = base!, u = 1 / per(); let best: [number, string] | null = null;
-    for (const p of plots) { const f = FIXED[p.key], l = f ? null : b.lots[seat.get(p.key) ?? -1]; if (!f && (!l || shut(l))) continue; const d = near(cx, cy, f ? f.at : [l!.c[0], l!.c[1], l!.z + 1.6]) / ((f ? f.r : 3) * u); if (d < 1 && (!best || d < best[0])) best = [d, p.key]; }
+    for (const p of plots) { const f = FIXED[p.key], n = seat.get(p.key), l = f || n === undefined ? null : b.lots[n], free = !f && !l && footOf(p.key); if (!f && !free && (!l || shut(l))) continue; const d = near(cx, cy, f ? f.at : free || [l!.c[0], l!.c[1], l!.z + 1.6]) / ((f ? f.r : free ? 1.2 : 3) * u); if (d < 1 && (!best || d < best[0])) best = [d, p.key]; }
     return best?.[1] ?? null;
   }
   function touch(cx: number, cy: number) {
@@ -147,18 +153,18 @@ export function createTown(opts: TownOpts): Town | null {
     update(list) { plots = list; draw(); },
     levelUp(key) { const b = bodyOf(key), n = seat.get(key); if (!base) return; if (b && n !== undefined) base.rise(b, .55); else if (FIXED[key]) { const a = FIXED[key].at; base.puff({ c: [a[0], a[1]], z: a[2] - 2 } as Lot, 12); } },
     setLayout(pos) { custom = pos ? { ...pos } : {}; draw(); },
-    freeSpot(key) { if (!base) return null; const taken = new Set(seat.values()), tap = key.startsWith('tap'); if (tap && plots.filter(p => p.kind === 'tap').length >= TAPS.length) return null; const l = [...base.lots].sort((a, b) => (tap ? b.i - a.i : a.i - b.i)).find(q => q.i !== 3 && !shut(q) && !taken.has(q.i)); return l ? code(l.i) : null; },
+    freeSpot(key) { if (!base) return null; const taken = new Set(seat.values()), tap = key.startsWith('tap'); const l = [...base.lots].sort((a, b) => (tap ? b.i - a.i : a.i - b.i)).find(q => q.i !== 3 && !shut(q) && !taken.has(q.i)); return l && !(tap && l.i < 8) ? code(l.i) : tap && plots.filter(p => p.kind === 'tap').length < 10 ? code(99) : null; },
     beginMove(key, cb) { const n = seat.get(key); if (!base || n === undefined || !bodyOf(key)) return false; mv = { key, from: n, to: n, cb }; host?.classList.add('t3-moving'); base.glow(bodyOf(key)!, 1); base.to.zoom = base.home.zoom; Object.assign(base.to, { x: base.home.x, y: base.home.y, az: 0 }); dirty = true; cb(false); return true; },
     endMove(commit) {
       const m = mv; mv = null; host?.classList.remove('t3-moving'); dirty = true; if (!m || !base) return null; base.glow(bodyOf(m.key)!, 0); if (!commit || m.to === m.from) return null;
       const other = [...seat].find(([k, n]) => n === m.to && k !== m.key)?.[0], a = base.lots[m.from], b = base.lots[m.to], body = bodyOf(m.key)!;
       seat.set(m.key, m.to); if (other) seat.set(other, m.from); for (const [k, n] of seat) custom[k] = code(n);
       a.on = other ? bodyOf(other)! : null; b.on = body; base.fly(body, a, b); if (other) base.fly(bodyOf(other)!, b, a);
-      shown = plots.map(p => [p.key, p.state, seat.get(p.key)].join()).join('|'); return code(m.to);
+      shown = look3(); return code(m.to);
     },
     layoutNow() { return Object.fromEntries([...seat].map(([k, n]) => [k, code(n)])); },
     fixed: key => !bodyOf(key),
-    moveSay: 'Tap a yard. A taken one swaps.',
+    moveSay: 'Tap a plot. A taken one swaps.',
     dispose() { alive = false; clearTimeout(hold?.timer); base?.dispose(); base = null; stage.remove(); signs.remove(); host?.classList.remove('b3d-on'); host = null; labels.clear(); },
   };
 }
