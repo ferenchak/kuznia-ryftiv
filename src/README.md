@@ -841,3 +841,8 @@ Same bodies, bones and attacks as v133; better shapes and surfaces, no paid gene
 - Around it by hand: torn panels with gold braid, the stole, sleeves, mask, rose window, splinters. Keep splinters few and thin behind the cowl, or the window cannot be read from above.
 - `views.html` draws the abbot without the rows of scales of a beast's hide and with crystals in their own colour, because his sheet is baked from that page.
 - `foes.py` stops with an error and the old files stay: look at its output before judging a picture.
+
+## v154: Orisae on Danael's body, and a repainted card that stays sharp
+- `bash art-src/heroes139/kit.sh orysia` (`heroes139/orysia.py`), no model service, no credits: Danael's rigged body, own head and gauntlets, smoke pistol in the right hand, Oversmoke lantern in the left. An old sleeve must be shrunk inside a new gauntlet, or it comes through when the arm bends.
+- A card repainted by an image model comes back softer than the old one. `art-src/heroes154/sharp.py` bends the old sharp card onto the new pose (affine from matching points, then optical flow) and `hand.py` keeps the new picture only where something changed (her fist and pistol). Then `heroes124/cards.py`; `EDGE` there leaves air beside a weapon that would touch the border.
+- The Old Vixen's repainted card is held: her pose changed too much for this, and two thirds of the fine detail is lost.
