@@ -369,7 +369,7 @@ function arrowOf(M: Mats) {
 // tier colour and Legendary gilds the metal; its "crystal" node burns like the procedural crystal, "string" is the
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
-interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] }
+interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] ; /** v127: the colour of a bow string */ cord?: string }
 const GLB_V = 14;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
@@ -742,6 +742,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     let sNode: THREE.Mesh | null = null, aNode: THREE.Object3D | null = null;
     w.traverse(o => { if (!sNode && (o as THREE.Mesh).isMesh && /^string/i.test(o.name)) sNode = o as THREE.Mesh; if (!aNode && /^arrow/i.test(o.name)) aNode = o; });
     if (sNode) { for (const m of str) m.removeFromParent(); str = []; } if (aNode) { arrow?.removeFromParent(); arrow = null; }
+    if (meta.cord) for (const m of str) { m.material = (m.material as THREE.MeshStandardMaterial).clone(); (m.material as THREE.MeshStandardMaterial).color.set(meta.cord); }
     const nk = b.nock ?? new THREE.Vector3();
     if (sNode) {
       const sm = sNode as THREE.Mesh, rel = relTo(sm, w), g = sm.geometry, p = g.attributes.position, n = p.count;
@@ -877,6 +878,8 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (spines.length && pose.bn) { q3.setFromAxisAngle(v.w.set(Math.cos(body + twist), 0, -Math.sin(body + twist)), pose.bn / spines.length); for (const s of spines) { s.getWorldQuaternion(q2); q2.premultiply(q3); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); } }
       // The head keeps looking at the target through the stance turn.
       if (B.neck && Math.abs(pose.st) > 1e-4) { q1.setFromAxisAngle(UP, -pose.st * 0.8); B.neck.getWorldQuaternion(q2); q2.premultiply(q1); B.neck.parent!.getWorldQuaternion(q1); B.neck.quaternion.copy(q1.invert().multiply(q2)); B.neck.updateMatrixWorld(true); }
+      // v127: a bow of the hero's own is held a little lower, so the face stays clear over the drawing hand
+      if (kind === 'bow' && opts.gear && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - 0.26 * wA], op: [pose.op[0], pose.op[1], pose.op[2] - 0.3 * wA] };
       if (opts.own?.low && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - opts.own.low * wA], ...(pair && { o: [pose.o[0], pose.o[1], pose.o[2] - opts.own.low * wA] as C }) };
       // Aim frame.
       const yaw = body + twist; v.F.set(Math.sin(yaw), 0, Math.cos(yaw)); v.R.crossVectors(v.F, UP);

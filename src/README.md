@@ -534,7 +534,9 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 
 - Belthar, Halanor and Gromdin fight in the class body, but with their own shield and short weapon (`GEAR` in `ownmodels.ts`). `art-src/heroes127/gear.py` shapes them and paints them with crops of their cards; look at them with `art-src/heroes127/look.html?n=halyna-shield`. The things they carried on the back are gone from `herolook.ts`.
 - `SHIELDED` and `SHIELD_AIM` in `weapons3d.ts` are their poses. A node named `chain` in a weapon hangs from its end and swings (Belthar's flail).
-- Strixa and Gorhak hold a bow: the made-up class `archer` in `HERO_WEAPON`.
+- Strixa and Gorhak hold a bow of their own, cut from their cards by the same script: the made-up class `archer` in `HERO_WEAPON`. The fingers follow the string (`pull`, `drawn`), the arrow passes over the fist.
+- The bar of a shield lies in the fist (`BAR`); check with `grip.html?v=inside`, the hand seen from behind the plate, and `v=string` for the hand on the string.
+- New cards for Gromdin (a hammer instead of a wrench) and Halanor (the shield on the arm), made as in v126.
 
 ## v126: the card shows the same grip as the battle
 - Seven heroes with a two-handed weapon (`hnat`, `ostap`, `zoryana`, `sava`, `ivo`, `taras`, `yevka`) have new card pictures: both hands on the handle, the head of the weapon beside the left shoulder. Mogrin (`mykyta`) keeps his: a short hook is held in one hand.

@@ -148,7 +148,7 @@ def ears(p):
     return np.array(tri + [idx])
 
 
-def bow(name, pic, limb, tips, leather, edge, thick, glow=60):
+def bow(name, pic, limb, tips, leather, edge, thick, cord, glow=60):
     """limb(m): the lower limb's outline from the card as (y down to the tip, z toward the foe, its place in the picture); the upper one is its mirror picture.
     The rim stands thinner than the face, so the edge catches the light."""
     m = Model(pic); yz, uv = limb(m); a = (yz[:, 0] * np.roll(yz[:, 1], -1) - np.roll(yz[:, 0], -1) * yz[:, 1]).sum()
@@ -160,7 +160,7 @@ def bow(name, pic, limb, tips, leather, edge, thick, glow=60):
             m.add(P3, uv, tri if fl else tri[:, ::-1])
             for A, B in ((P3, R3), (R3, R3 * [0, 1, 1])):
                 T = np.concatenate([np.stack([q, q + n, w], 1), np.stack([w, q + n, w + n], 1)]); c = np.arange(2 * n) % n / n * 6 % 1; m.add(np.concatenate([A, B]), m.patch(edge, np.abs(2 * c - 1), np.repeat([0, 1], n)), T if fl else T[:, ::-1])
-    m.lathe([[0, -.21], [.05, -.21], [.05, .21], [0, .21]], leather, 12, axis=1); m.save(name, glow, metal=.3, rough=.55, meta={'tip': [-.06, .2, .12], 'nock': [0, .2, tips[1]], 'str': [[0, tips[0], tips[1]], [0, -tips[0], tips[1]]]})
+    m.lathe([[0, -.21], [.05, -.21], [.05, .21], [0, .21]], leather, 12, axis=1); m.save(name, glow, metal=.3, rough=.55, meta={'tip': [-.06, .2, .12], 'nock': [0, .2, tips[1]], 'str': [[0, tips[0], tips[1]], [0, -tips[0], tips[1]]], 'cord': cord})
 
 
 def vovk():
@@ -170,7 +170,7 @@ def vovk():
     def limb(m):
         c = max(cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea); c = cv2.approxPolyDP(c, 1.3, True)[:, 0].astype(float); print('  outline', len(c)); k = .00195
         return np.stack([(c[:, 1] - 405) * k + .16, (c[:, 0] - 752) * k], -1), m.uv('limb', c[:, 0], c[:, 1])
-    bow('vovk-bow', dict(limb=(im, (655, 370, 885, 885), (0, 0, 457, 1024)), grip=(im, (700, 280, 800, 420), (480, 0, 200, 280))), limb, (1.06, -.12), ('grip', 748, 388, 760, 398), ('limb', 758, 520, 766, 540), .04)
+    bow('vovk-bow', dict(limb=(im, (655, 370, 885, 885), (0, 0, 457, 1024)), grip=(im, (700, 280, 800, 420), (480, 0, 200, 280))), limb, (1.05, -.165), ('grip', 748, 388, 760, 398), ('limb', 758, 520, 766, 540), .04, '#8fe9ff')
 
 
 def bila():
@@ -180,7 +180,7 @@ def bila():
         mid = (top + low) / 2; d = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(mid, axis=0).T))]); s = np.linspace(0, d[-1], 41); A, B = [np.stack([np.interp(s, d, e[:, i]) for i in (0, 1)], -1) for e in (top, low)]
         yy = 1.08 - s / d[-1] * .92; zc = np.interp(yy, [.12, .4, .68, .9, 1.02, 1.08], [.02, -.01, -.1, -.2, -.17, -.08]); w = np.hypot(*(B - A).T) * .0021 + .01
         pic = np.concatenate([A + (B - A) * .06, (B + (A - B) * .06)[::-1]]); return np.stack([np.concatenate([yy, yy[::-1]]), np.concatenate([zc - w / 2, (zc + w / 2)[::-1]])], -1), m.uv('limb', pic[:, 0], pic[:, 1])
-    bow('bila-bow', dict(limb=(im, (110, 575, 530, 730), (0, 0, 1024, 378)), grip=(im, (520, 630, 560, 700), (0, 400, 160, 280))), limb, (1.06, -.12), ('grip', 532, 635, 542, 645), ('grip', 532, 635, 542, 645), .034)
+    bow('bila-bow', dict(limb=(im, (110, 575, 530, 730), (0, 0, 1024, 378)), grip=(im, (520, 630, 560, 700), (0, 400, 160, 280))), limb, (1.06, -.12), ('grip', 532, 635, 542, 645), ('grip', 532, 635, 542, 645), .034, '#c9b4ff')
 
 
 def stepan(src):
