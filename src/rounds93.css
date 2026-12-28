@@ -41,5 +41,7 @@ html body .gt.g17.inv .g17-cap.g17-cap { padding-inline: 4px; } html body .gt.g1
   .m94-act.m94-act:has(.m94-tap) { grid-template-columns: auto 1fr; align-items: center; column-gap: 16px; } .m94-act .m94-tap { grid-column: 1; } .m94-act.m94-act:has(.m94-tap) small { grid-column: 2; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .r57 .r57-go:not(.off) { position: sticky; bottom: 8px; } .r57 .r57-go:not(.off)::before { display: block; } }
+/* v135: while a party waits for an answer, that row is the screen's press and "send" gives the prizes their place back */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .r57:has([data-r57-meet]) .r57-go:not(.off) { position: static; } .r57:has([data-r57-meet]) .r57-go:not(.off)::before { display: none; } }
 /* round 54: a crest is as wide as a finger. */
 .crest-row .crest-pick.crest-pick { width: 44px; min-width: 44px; } .crest-row { gap: 8px; }
