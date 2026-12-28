@@ -64,3 +64,6 @@
 .rs-list .rs-dot.rs-dot { top: 6px; right: 8px; }
 .h73 p.f81-gain { display: flex; align-items: center; gap: 8px; } .f81-gain b { font-size: 20px; color: #fff; }
 .g38-steps.g38-steps .g38-gain { white-space: normal; }
+
+/* v130: what the next room holds is said by the colour of its mark; the words stay for a screen reader. In Survival the time of the next guardian stays. */
+.holdrun .hr-next:not(.keep) { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

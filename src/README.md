@@ -611,6 +611,12 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - Five are painted (beast, bell, cavein, gears, smithy). `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
 - Raids on a short phone: the heroes stand above the prize, so they are seen over the send button. The kept picture of a run's best blow has no words over it (`rift.ts`, `snapDue`).
 
+## The big moment of a fight (v130)
+- A superpower: 0.14 s of held breath, the hall sinks into the dark round the hero (`castAt`, `castR` in `rift.ts`) and one wave crosses the floor. No name in the air. Reduced motion keeps only the small ring.
+- `heroBar()` draws the hero's bar after foes and effects, longer and with a pale edge. A blow's red edge, shake and number grow with the share of health it took (`hurtK`).
+- The offer of a level that came with the last foe waits until the room has been clear for 0.6 s. Reels stop after 460 to 680 ms.
+- The next room is said by its mark's colour; the words are for screen readers (Survival keeps the time).
+
 ## A player of the second week (v129)
 - From a walk by a separate reviewer. Raids: after a party leaves, the card moves to the furthest rift the others can take; a rift whose party is out and that nobody else can take shows the clock, never an orange dead end.
 - A notice with a button in the Town hides the building names it would cut (`shade` in `notices.ts`).
