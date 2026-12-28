@@ -10,11 +10,11 @@ import os, re, sys, cv2, numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = HERE + '/../../'; D = P + 'public/img/v47/h/'
-F = dict(hnat=(554, 172, 258), ostap=(556, 352, 250), zoryana=(526, 218, 255), sava=(545, 292, 262), ivo=(540, 146, 258), taras=(538, 226, 230), yevka=(511, 156, 262), stepan=(543, 285, 235), halyna=(542, 172, 225), kael=(551, 235, 250))
+F = dict(hnat=(554, 172, 258), ostap=(556, 352, 250), zoryana=(526, 218, 255), sava=(545, 292, 262), ivo=(540, 146, 258), taras=(538, 226, 230), yevka=(511, 156, 262), stepan=(543, 285, 235), halyna=(542, 172, 225), kael=(561, 232, 250))
 # the small machine that flies beside three of them (mate-<hid>.webp, from the old cards): its middle in the painter's file, and its size
 MATE = dict(sava=(255, 250, .95), ivo=(250, 170, 1.05), taras=(300, 190, 1.35))
 
-SEED = dict(sava=[(881, 480)], hnat=[(808, 507), (289, 480)], ostap=[(403, 640), (773, 350)], zoryana=[(379, 561), (664, 538)], ivo=[(347, 523)], taras=[(257, 685)], stepan=[(470, 1029), (506, 392)], halyna=[(280, 267), (428, 481)])  # thin gaps, by hand
+SEED = dict(sava=[(881, 480)], hnat=[(808, 507), (289, 480)], ostap=[(403, 640), (773, 350)], zoryana=[(379, 561), (664, 538)], ivo=[(347, 523)], taras=[(257, 685)], stepan=[(470, 1029), (506, 392)], halyna=[(280, 267), (428, 481)], kael=[(445, 248)])  # thin gaps, by hand
 
 
 def cut(im, seeds=()):
