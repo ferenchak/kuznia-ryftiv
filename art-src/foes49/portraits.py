@@ -4,6 +4,8 @@ import os, sys; import cv2, numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/img'); os.makedirs(f'{ROOT}/v128', exist_ok=True)
 SHEETS = {'A': ((22, 'stove'), (26, 'engine')), 'B': ((23, 'coil'), (24, 'lamp')), 'C': ((25, 'rose'), (27, 'moth'))}
 KEEP = {'lamp': (.52, .08, .92, .30)} # plain metal in here that looks like the ground
+GROUND = {'lamp': ((.305, .392), (.60, .60), (.217, .40)), 'engine': ((.55, .80), (.763, .69), (.40, .70), (.746, .27))} # ground in the shade of the figure: filled from these spots
+PATCH = {'lamp': (((750, 528), (764, 528), (792, 607), (770, 603)), ((434, 253), (447, 253), (450, 322), (440, 322)), ((350, 323), (361, 323), (377, 392), (368, 388)), ((154, 304), (166, 310), (194, 334), (182, 352), (166, 344)), ((530, 512), (547, 505), (550, 522), (533, 523)))} # the same, where it is too narrow to fill: px of the finished picture
 def cut(im, k, name):
     """The figure in the right column, second row of its half."""
     H, W = im.shape[:2]; lab = cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32); bg = cv2.GaussianBlur(np.where(np.zeros((H, W, 1)) > 0, lab, np.median(lab[:12].reshape(-1, 3), 0)), (0, 0), 9)
@@ -16,8 +18,12 @@ def cut(im, k, name):
     low = np.arange(m.shape[0])[:, None] > m.shape[0] * .72; dim = ((tone < 5) & (df[..., 0] < 5) & (df[..., 0] > -75) & (rough < 5) & low).astype(np.uint8); dim = cv2.morphologyEx(dim, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); n, l, st, _ = cv2.connectedComponentsWithStats(dim); out = cv2.dilate((m == 0).astype(np.uint8), np.ones((5, 5), np.uint8)); m[np.isin(l, [i for i in range(1, n) if st[i, 4] > 60 and (out[l == i]).any()])] = 0
     near = (tone < 9) & (df[..., 0] > -26) & (df[..., 0] < 20); low2 = low & (tone < 7) & (df[..., 0] > -80) & (df[..., 0] < 8)
     for i in range(7): m[(cv2.dilate(((m == 0) & (full > 0)).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (near | (low2 if i < 4 else near))] = 0 # the rim of the ground next to an edge
+    soft = np.clip(cv2.GaussianBlur(df, (0, 0), .8) + 128, 0, 255).astype(np.uint8)
+    for fx, fy in GROUND.get(name, ()):
+        x, y = int(fx * m.shape[1]), int(fy * m.shape[0]); win = np.hypot(np.arange(m.shape[1]) - x, np.arange(m.shape[0])[:, None] - y) < 9; t = np.where(win, tone + np.abs(df[..., 0]) * .15, 1e9); y, x = np.unravel_index(t.argmin(), t.shape); z = np.zeros((m.shape[0] + 2, m.shape[1] + 2), np.uint8)
+        cv2.floodFill(soft.copy(), z, (int(x), int(y)), 0, (9, 4, 4), (9, 4, 4), cv2.FLOODFILL_MASK_ONLY | cv2.FLOODFILL_FIXED_RANGE | (1 << 8) | 4); z = z[1:-1, 1:-1]; print('  ', name, fx, fy, int(z.sum())); m[cv2.dilate(z, np.ones((3, 3), np.uint8)) > 0] = 0 if z.sum() < 1500 else m[cv2.dilate(z, np.ones((3, 3), np.uint8)) > 0]
     n, l, st, _ = cv2.connectedComponentsWithStats(m); m[np.isin(l, [i for i in range(1, n) if st[i, 4] < 60])] = 0; m = cv2.erode(m, np.ones((3, 3), np.uint8)); k = 900 / max(im.shape[:2]); size = (round(im.shape[1] * k), round(im.shape[0] * k)); im = cv2.resize(im, size, interpolation=cv2.INTER_LANCZOS4).astype(np.float32); im += 1.2 * (im - cv2.GaussianBlur(im, (0, 0), 1.8)) + .3 * (im - cv2.GaussianBlur(im, (0, 0), 8))
-    a = np.clip(cv2.GaussianBlur(cv2.resize(m.astype(np.float32), size, interpolation=cv2.INTER_CUBIC), (0, 0), 1.6) * 2 - .8, 0, 1); a[-14:] *= np.linspace(1, 0, 14)[:, None] if m[-8:].any() else 1; return np.dstack([np.clip(im, 0, 255), a * 255]).astype(np.uint8)
+    a = np.clip(cv2.GaussianBlur(cv2.resize(m.astype(np.float32), size, interpolation=cv2.INTER_CUBIC), (0, 0), 1.6) * 2 - .8, 0, 1); [cv2.fillPoly(a, [np.array(w, np.int32)], 0.) for w in PATCH.get(name, ())]; a = cv2.GaussianBlur(a, (0, 0), .7) if name in PATCH else a; a[-14:] *= np.linspace(1, 0, 14)[:, None] if m[-8:].any() else 1; return np.dstack([np.clip(im, 0, 255), a * 255]).astype(np.uint8)
 for f, two in SHEETS.items():
     p = f'{sys.argv[1]}/{f}.png'
     if not os.path.exists(p): continue
