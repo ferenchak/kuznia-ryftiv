@@ -230,7 +230,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
           tx += 0.55 * w + 0.35 * k; hipsY += -0.10 * w + 0.02 * k; hipsZ += -0.06 * w + 0.05 * k; armL += 0.9 * w - 1.9 * k; armR += 0.9 * w - 1.9 * k; foreL += -0.7 * w + 0.7 * k; foreR += -0.7 * w + 0.7 * k; head += -0.6 * w - 0.35 * k; spread += 0.35 * w; legK = 1 - 0.7 * k;
       }
       if (art === 31) { // the crossbow: held low at a walk, level at the eye to aim, kicked up by the shot
-        const aim = Math.max(w > 0 ? ease(w * 2.4) : 0, k); armR = -0.55 - 0.95 * aim - 0.30 * k + 0.05 * sn * a; foreR = -0.35 + 0.35 * aim; armL = -0.75 - 0.75 * aim - 0.2 * k + 0.9 * w; foreL = -0.6 + 0.1 * aim - 0.9 * w; tw = 0.10 * sn * a + 0.12 * aim - 0.75 * w; tx = -0.06 * aim - 0.20 * w - 0.30 * k; head = -lean * 0.7 + 0.12 * aim; spread = 0.02 + 0.45 * w; hipsY -= 0.06 * w; // v124: side-on, one hand draws the string back past the shoulder
+        const aim = Math.max(w > 0 ? ease(w * 2.4) : 0, k); armR = -0.55 - 0.95 * aim - 0.30 * k + 0.05 * sn * a; foreR = -0.35 + 0.35 * aim; armL = -0.75 - 0.75 * aim - 0.2 * k + 0.5 * w; foreL = -0.6 + 0.1 * aim - 0.9 * w; tw = 0.10 * sn * a + 0.12 * aim - 0.30 * w; tx = -0.06 * aim - 0.20 * w - 0.30 * k; head = -lean * 0.7 + 0.12 * aim; spread = 0.02 + 0.45 * w; hipsY -= 0.06 * w; // v124: side-on, one hand draws the string back past the shoulder
       }
       crouch += 0.06 * w + 0.05 * s.slump; tx += 0.30 * s.slump; head += 0.25 * s.slump; armL += 0.15 * s.slump;
       if (whirl) hipsY += 0.02 * whirl; lean += s.lean; up += -crouch + (big ? 0.03 : 0.045) * a * Math.abs(cs) + 0.05 * rn * Math.abs(cs);
@@ -409,7 +409,8 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         const root = bones[0], hb = p.still ? 0 : p.hit, st = p.still ? 0 : p.stun; if (r.plan !== 'snake') { root.rotation.set(0.85 * s.rz + 0.08 * st * sin(p.time * 5), 0.45 * s.rx, -0.85 * s.rx - 0.16 * s.turn + 0.10 * st * cos(p.time * 5)); }
         const born = ease(p.born), gone = p.gone; // it climbs out of the floor whole; killed, it goes down first (dying) and then burns away where it lies
         root.position.y = r.plan === 'snake' ? 0 : -(1 - born) * r.top * 0.9; root.scale.setScalar(1);
-        const sq = 1 + 0.10 * hb; const co = 1 + (HEAVY ? 0.05 : 0.21) * s.last * (1 - k); body.scale.set(scale * sq * co, scale * (2 - sq) * (2 - co), scale * sq * co); if (gone > 0 && !p.still) { const y = dying(gone, p.hx, p.hz); if (r.plan !== 'snake') root.position.y += y; }
+        const sq = 1 + 0.10 * hb; const co = 1 + (HEAVY ? 0.05 : art === 0 ? -0.14 : 0.15) * s.last * (1 - k); // the biter stretches up on its toes, the rest press themselves down
+         body.scale.set(scale * sq * co, scale * (2 - sq) * (2 - co), scale * sq * co); if (gone > 0 && !p.still) { const y = dying(gone, p.hx, p.hz); if (r.plan !== 'snake') root.position.y += y; }
         const ash = p.still ? gone : c01((gone - FLOOR_AT - 0.02) / (0.98 - FLOOR_AT));
         u.uDis.value = Math.max(ash > 0 ? 0.04 + ash * 0.96 : 0, p.born < 1 ? (1 - born) * 0.55 : 0); u.uEdge.value.setHex(gone > 0 ? 0xff8a3a : 0x3fe6d0);
         u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + 1.9 * w + 1.2 * k; if (gone > 0) u.uGlow.value *= 1 - 0.75 * ease(gone / FLOOR_AT); FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash);
