@@ -1,6 +1,8 @@
 // How foes think. Common foes: each kind has its own way to run, wait and come in, and the room shares a few turns to
 // attack, so a crowd circles and strikes instead of walking in a line. Guardians: one order of attacks per floor.
-export type BossAtk = 'slam' | 'summon' | 'charge' | 'volley' | 'ring' | 'leap' | 'combo' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar';
+export type BossAtk = 'slam' | 'summon' | 'charge' | 'volley' | 'ring' | 'leap' | 'combo' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar'
+  // v133: the six new bodies' own: fire poured out of a furnace, a ring run round the hero, thrown webs, glass doubles, running gears, the pull of a heart
+  | 'bellows' | 'coil' | 'net' | 'mirror' | 'gears' | 'beat';
 
 /** What a mover needs to know about itself between frames. */
 export interface Mind {
@@ -96,7 +98,7 @@ export function dodge(e: Mover, sx: number, sy: number, vx: number, vy: number, 
   const s = off >= 0 ? 1 : -1; e.dgx = -vy / l * s; e.dgy = vx / l * s; e.dodgeT = 0.2; return true;
 }
 
-/** Each floor's guardian: its order of attacks, the one it adds below half health, and how it moves between them.
+/** v133: ten bodies, and the order of attacks belongs to the body (worlds.ts says which floor has which). Each guardian: its order of attacks, the one it adds below half health, and how it moves between them.
  *  stalk: circles close and runs in; prowl: keeps away and gives ground; scuttle: fast, sideways; march: straight on, never stops. */
 export interface Style { seq: BossAtk[]; extra: BossAtk; gait: 'stalk' | 'prowl' | 'scuttle' | 'march' }
 export const STYLES: Style[] = [
@@ -104,17 +106,17 @@ export const STYLES: Style[] = [
   { seq: ['volley', 'rain', 'summon', 'slam'], extra: 'burrow', gait: 'prowl' }, // Mother Geode
   { seq: ['charge', 'fissure', 'bounce', 'slam'], extra: 'volley', gait: 'scuttle' }, // The Carapace Tyrant
   { seq: ['fissure', 'combo', 'spiral', 'charge'], extra: 'leap', gait: 'march' }, // The Hollow Colossus
-  { seq: ['leap', 'fissure', 'combo', 'rain'], extra: 'spiral', gait: 'stalk' }, // The Slag Marshal
-  { seq: ['summon', 'burrow', 'rain', 'volley'], extra: 'ring', gait: 'prowl' }, // The Reliquary Mother
-  { seq: ['bounce', 'spiral', 'charge', 'fissure'], extra: 'bounce', gait: 'scuttle' }, // The Lamp-Eater
-  { seq: ['spiral', 'leap', 'rain', 'combo'], extra: 'ring', gait: 'march' }, // The Glass Abbot
-  { seq: ['ring', 'combo', 'charge', 'fissure'], extra: 'bounce', gait: 'stalk' }, // The Engine Knight (v98: every guardian opens with a move of its own)
-  { seq: ['burrow', 'ring', 'summon', 'fissure'], extra: 'spiral', gait: 'prowl' }, // The Heartmother
+  { seq: ['bellows', 'leap', 'combo', 'rain'], extra: 'fissure', gait: 'march' }, // The Slag Marshal
+  { seq: ['coil', 'summon', 'burrow', 'volley'], extra: 'ring', gait: 'prowl' }, // The Reliquary Mother
+  { seq: ['net', 'bounce', 'spiral', 'charge'], extra: 'fissure', gait: 'scuttle' }, // The Lamp-Eater
+  { seq: ['mirror', 'combo', 'spiral', 'charge'], extra: 'rain', gait: 'march' }, // The Glass Abbot
+  { seq: ['gears', 'charge', 'combo', 'fissure'], extra: 'bounce', gait: 'stalk' }, // The Engine Knight (v98: every guardian opens with a move of its own)
+  { seq: ['beat', 'ring', 'summon', 'volley'], extra: 'spiral', gait: 'prowl' }, // The Heartmother
 ];
 /** How near it wants to be before it starts an attack; it runs in for this. */
-export const CLOSE: Partial<Record<BossAtk, number>> = { slam: 150, combo: 170 };
+export const CLOSE: Partial<Record<BossAtk, number>> = { slam: 150, combo: 170, bellows: 260, beat: 230 };
 /** How long each attack is announced, seconds (a mini-guardian is 15% quicker). */
-export const TELL: Record<BossAtk, number> = { slam: 0.95, summon: 1, charge: 0.95, volley: 0.95, ring: 1, leap: 0.8, combo: 0.6, rain: 0.8, burrow: 0.55, fissure: 0.85, bounce: 0.85, spiral: 0.9, roar: 0.9 };
+export const TELL: Record<BossAtk, number> = { slam: 0.95, summon: 1, charge: 0.95, volley: 0.95, ring: 1, leap: 0.8, combo: 0.6, rain: 0.8, burrow: 0.55, fissure: 0.85, bounce: 0.85, spiral: 0.9, roar: 0.9, bellows: 1, coil: 0.8, net: 0.8, mirror: 0.8, gears: 0.95, beat: 0.95 };
 
 export function prowl(e: Mover, gait: Style['gait'], r: Room, haste: boolean, out: Step): Step {
   const dx = r.px - e.x, dy = r.py - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d; e.side ??= 1; e.look = true;
