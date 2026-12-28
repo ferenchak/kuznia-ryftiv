@@ -8,6 +8,6 @@ for sg in (3, 7, 16, 40):
     w = cv2.GaussianBlur(ok, (0, 0), sg); c = cv2.GaussianBlur(s * ok[..., None], (0, 0), sg) / np.maximum(w, 1e-4)[..., None]; m = left & (w > .06); lum = q.mean(2) / np.maximum(cv2.GaussianBlur(q.mean(2), (0, 0), sg), 4); out[m] = (c * np.clip(lum, .6, 1.5)[..., None])[m]; left &= ~m
 a = cv2.resize(cv2.GaussianBlur(bad.astype(np.float32), (0, 0), 1), (N, N))[..., None]; f = p * (1 - a) + cv2.resize(out, (N, N), interpolation=cv2.INTER_CUBIC) * a
 if len(sys.argv) > 4:
-    k = N / 1440; m = np.zeros((1440, 1440), np.uint8); cv2.fillPoly(m, [np.array([(600, 420), (600, 40), (960, 40), (960, 420), (900, 425), (800, 395), (760, 395), (690, 430)])], 255); m = cv2.resize(cv2.GaussianBlur(m, (0, 0), 9), (N, N)).astype(np.float32)[..., None] / 255
+    k = N / 1440; m = np.zeros((1440, 1440), np.uint8); cv2.fillPoly(m, [np.array([(605, 430), (605, 60), (950, 60), (950, 430), (905, 490), (820, 470), (740, 470), (650, 485)])], 255); m = cv2.resize(cv2.GaussianBlur(m, (0, 0), 9), (N, N)).astype(np.float32)[..., None] / 255
     warm = np.clip((f[..., 2] - f[..., 0] - 95) / 50, 0, 1)[..., None]; m = m * (1 - warm); d = f.clip(0, 255) * np.float32([.86, .76, .72]); d = 128 * (d / 128) ** 1.12; f = f * (1 - m) + d * m
 cv2.imwrite(sys.argv[3], f.clip(0, 255).astype(np.uint8))
