@@ -530,6 +530,16 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
+## v144: Halanor and Gromdin, two with bare heads
+
+- `bash art-src/heroes139/kit.sh halyna` and `... stepan`. Halanor comes out of Brunna's rigged body (`yevka-rig.glb`, raw file of the heroes made in Tripo), Gromdin out of Gorhak's. No model service, no credits.
+- New in `kit.py`: `bob` (hair as a shell of strands round the short hair of the body), `beard` (wrapped round the jaw; its upper edge sinks into the cheeks, or it reads as a mask from above), `decal` (a plate with its own picture laid over the armour by rays), `plaque` (a round boss), `panel` (a flat piece cut out of the card), `metal(pure=, spare=)` (warm light on steel stays steel).
+- `collar(..., wide=1.34)`: a wide collar needs its faces turned the other way, or one looks through its front at its inside. Runes on it are drawn, on the card they are 20 points wide.
+- Bare skin that turns brown on a forehead: look at the raw paint first (`bare`), the hair mask takes all that lies above the brows.
+- Shields made by `gear.py` have their bar at zero, so `HANDLE` has `z: 0` for them; with the -0.15 of the class shield the bar stands beside the fist.
+- Gromdin's card is the one with the hammer (`HERO_WEAPON` no longer lends him the two-handed swing of the smith); picture version `?v=5`.
+- Held back: Old Vixen's card with the harpoon in both hands (the rear hand lies open on the stock).
+
 ## v142: Skarn and MR-10 in plate, by one script
 
 - `art-src/heroes139/kit.py <id>` keeps the tools (`take`, `paint`, `metal`, `cloth`, `helm`, `collar`, `gauntlets`, `domes`, `turned`) and one short function per hero; `kit.sh <id>` runs it with the usual steps after it, about 40 s. A new hero in plate is a new function.
@@ -620,7 +630,7 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
-## Raids and the Deep run come home the same way (v144)
+## Raids and the Deep run come home the same way (v146)
 
 - A raid's haul follows the end of a run: the guardian's chest and a relic first, one tile per ore with a dot for each piece, gold and dust last. The chest is a tile, not a sentence.
 - One press on Collect brings in every raid that has nothing to ask, on one sheet. The day's prize (`givePrize` now returns `Won`) lies among the tiles; a recipe from the road has its own. The page stays at the land they came from and offers the same squad; a gold dot on the map marks a land with its prize still open.
@@ -684,6 +694,13 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - `public/sw.js` keeps one copy of the page and drops the build files a new version no longer names (they used to pile up on the phone with every release).
 - A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
+
+## The serpent and the abbot once more (v145)
+
+- A new painted sheet for the two (`D`, kept outside the repo with the other sheets) did not beat the old one on the figures: smoother bone, less pattern in the cloth. The figures keep the old sheets; `D` gives only their pictures for the clan and the fall sheet (`art-src/foes49/portraits.py`).
+- What a player tells apart at phone size is the face. So the serpent's fire is green with a dark rim, and the abbot's mask has dark slits with cold light in them, both in the shader (`uDeep` 1.7 and 1.015) with the abbot's slits built in `foes.py`.
+- The abbot's mask and claws take their colour from the build, not from the sheet; his robe has two lighter panels in four and is no longer darker toward the floor.
+- Checked side by side with the version before by a separate reviewer who was not told which was which. Darker, yellower bone was tried and looked like wood.
 
 ## Guardians: iron, bone and cloth (v138)
 - Soft blots of a painted sheet on plate read as glass: iron of the six keeps its built tone, and wear (`nick`, `worn`, `oil`) is drawn in the shader at a size a phone can show. Old bone has stains, the abbot's cloth a woven figure.

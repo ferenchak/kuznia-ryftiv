@@ -57,7 +57,7 @@ function send(x: Rift, hs: EHero[]) {
   if (hs.length !== x.party || new Set(hs.map(h => h.id)).size !== x.party || hs.some(h => cx().busy(h.id)) || raids().length >= slots()) return null;
   const power = powerOf(hs); if (power < x.minPower) return null;
   const r: QRaid = { id: Math.random().toString(36).slice(2, 8), rift: x.id, heroes: hs.map(h => h.id), power, starts: Date.now(), ends: Date.now() + raidMs(x.id), pay: raidPay(), ...(x.party > 1 ? { fight: {} } : rnd() < 1 / 3 ? { ev: dealRoad(x.id) } : {}) };
-  countRaid(); raids().push(r); picks[x.id] = hs.map(h => h.id); /* v144: the same squad is offered when it is home again */ save(); sfx('horn'); sfx('march', { after: 0.7 }); d.buzz(30); track('raid_started', { rift: x.id, heroes: hs.length }); return r;
+  countRaid(); raids().push(r); picks[x.id] = hs.map(h => h.id); /* v146: the same squad is offered when it is home again */ save(); sfx('horn'); sfx('march', { after: 0.7 }); d.buzz(30); track('raid_started', { rift: x.id, heroes: hs.length }); return r;
 }
 
 // ---------- coming home ----------
@@ -81,7 +81,7 @@ function payOut(r: QRaid): Home | null {
 const oneLine = (h: Home): { text: string; gains: Gain[] } => { const top = Math.max(...h.ore.map(o => o[1])) as Rarity;
   return { text: `Back from ${h.x.name}${h.prize ? `. Today's prize: ${PRIZES[h.x.id].what}` : ''}${h.scroll ? `. A recipe scroll: ${h.scroll}` : ''}`,
     gains: [{ icon: matImg(h.x.els[0]), n: h.ore.length, name: top ? `ore, best ${RARITY[top].toLowerCase()}` : 'ore' }, { icon: '<i class="coin"></i>', n: h.gold, name: 'gold' }, { icon: '<i class="dust"></i>', n: h.dust, name: 'dust' }, ...(h.relic ? [{ icon: relicImg(h.relic, 'mimg'), n: 1, name: 'relic' }] : [])] }; };
-/** v144: everything that came home on one sheet, as at the end of a run: what is rare first, one tile per ore with a dot for each
+/** v146: everything that came home on one sheet, as at the end of a run: what is rare first, one tile per ore with a dot for each
  *  piece, gold and dust last. The day's prizes lie among the rest. */
 function showHaul(hs: Home[]) {
   sfx('loot'); d.buzz([30, 30, 80]); const by = new Map<El, Rarity[]>(), won = hs.flatMap(h => h.prize ?? []), sum = (f: (w: Won) => number | undefined) => won.reduce((a, w) => a + (f(w) ?? 0), 0);
@@ -198,7 +198,7 @@ export function bindRaids(app: HTMLElement) {
   app.querySelectorAll<HTMLButtonElement>('[data-rift]').forEach(b => b.onclick = () => look(b.dataset.rift!));
   app.querySelectorAll<HTMLButtonElement>('[data-r57-step]').forEach(b => b.onclick = () => look(RIFTS[RIFTS.indexOf(x) + +b.dataset.r57Step!]?.id ?? open));
   app.querySelectorAll<HTMLButtonElement>('[data-sock]').forEach(b => b.onclick = () => { sfx('tap'); chooser(x, +b.dataset.sock!); });
-  app.querySelectorAll<HTMLButtonElement>('[data-r57-meet]').forEach(b => b.onclick = () => { sfx('tap'); const r = raids().find(q => q.id === b.dataset.r57Meet), plain = r && !asks(r) && !fights(r); meetRaid(plain ? undefined : b.dataset.r57Meet); }); // v144: one press brings in every haul that has nothing to ask
+  app.querySelectorAll<HTMLButtonElement>('[data-r57-meet]').forEach(b => b.onclick = () => { sfx('tap'); const r = raids().find(q => q.id === b.dataset.r57Meet), plain = r && !asks(r) && !fights(r); meetRaid(plain ? undefined : b.dataset.r57Meet); }); // v146: one press brings in every haul that has nothing to ask
   app.querySelector<HTMLButtonElement>('#r57-send')?.addEventListener('click', () => { const hs = partyFor(x); if (hs.every(Boolean) && send(x, hs as EHero[])) { open = ''; /* the card goes on to the furthest rift the others can take */ cx().render(); cx().toast(hs.length === 1 ? `${shortName(hs[0]!.name)} is off to ${x.name}.` : `The party is off to ${x.name}.`); } });
 }
 /** Once a second while the page is open: the clocks, and a redraw when somebody is home. */

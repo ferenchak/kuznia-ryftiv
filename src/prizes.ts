@@ -5,7 +5,7 @@ import { cx, type EHero, type EItem } from './econ';
 import { RIFTS, type El, type Rarity } from './data';
 import { grantRelics, rollRelic } from './relics';
 
-/** v144: what a prize gave, for the tiles of the haul. */
+/** v146: what a prize gave, for the tiles of the haul. */
 export interface Won { ore?: [El, Rarity][]; relics?: ReturnType<typeof grantRelics>; dust?: number; glass?: number; gear?: boolean; item?: EItem }
 interface Prize { what: string; pic: string; give(heroes: EHero[]): Won }
 interface Deps { weapon(r: Rarity, cls: string): EItem; addItem(i: EItem): void; gearChest(): void }
