@@ -263,5 +263,8 @@
  "The last week": "最后一周",
  "Everything counts twice in the last week of the season.": "赛季最后一周一切双倍计算。",
  "Goals and gifts": "目标与礼物",
- "The week, the month and new base levels": "每周、每月和基地新等级"
+ "The week, the month and new base levels": "每周、每月和基地新等级",
+ "Move it": "移动",
+ "{0}: +1 level now, +3 in 30 days": "{0}：立即 +1 级，30 天后 +3 级",
+ "{0} {1} {2} ore, you have {3}": "{0} {1} {2}矿石，你有 {3}"
 }
