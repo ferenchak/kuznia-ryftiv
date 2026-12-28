@@ -77,8 +77,8 @@ export function askRoad(ev: Encounter, d: Dep) {
   const m = d.modal(`<div class="panel encounter rd53">${img(ev.art, 'enc-art')}<div class="enc-body"><h2>${ev.title}</h2><p>${ev.text}</p>
     <div class="choices">${ev.choices.map((c, i) => {
       const noHero = c.need && !d.has(c.need), poor = !!c.cost && S.gold < c.cost, risk = c.power ? Math.round(ODDS(d.power, c.power) * 100) : 100, wins = winsOf(c.ok, !!d.quick), told = gainsOf(c.ok, !!d.quick).join(', ');
-      const tag = c.need ? `<em style="--cc:${CLASSES[c.need].color}" class="need">${CLASSES[c.need].name}${noHero ? ', not in the squad' : ''}</em>` : c.power ? risk >= 100 ? '<em class="sure">Sure to work</em>' : `<em class="risk"><i style="--p:${risk}%"></i>${risk}%</em>` : c.cost ? `<em>${c.cost} gold${poor ? ', not enough' : ''}</em>` : '';
-      return `<button class="choice" data-ch="${i}" ${noHero || poor ? 'disabled' : ''}><span>${c.label}</span><span class="rd-row" ${told ? `role="img" aria-label="${told}${risk < 100 ? `. ${risk}%` : ''}"` : ''}>${wins}${tag}</span></button>`; }).join('')}</div></div></div>`);
+      const tag = c.need ? `<em style="--cc:${CLASSES[c.need].color}" class="need">${CLASSES[c.need].name}${noHero ? ', not in the squad' : ''}</em>` : c.power ? risk >= 100 ? '<em class="sure">Sure to work</em>' : `<em class="risk"><i style="--p:${risk}%"></i>${risk}%</em>` : c.cost ? poor ? `<em>${c.cost} gold, not enough</em>` : `<b class="rd-win less"><img src="/img/v44/r-gold.webp?v=1" alt="" width="22" height="22">−${c.cost}</b>` : '';
+      return `<button class="choice" data-ch="${i}" ${noHero || poor ? 'disabled' : ''}><span>${c.label}</span><span class="rd-row" ${told ? `role="img" aria-label="${told}${risk < 100 ? `. ${risk}%` : ''}${c.cost ? `. ${c.cost} gold` : ''}"` : ''}>${wins}${tag}</span></button>`; }).join('')}</div></div></div>`);
   let settled = false;
   const shut = () => { d.closeModal(m); d.after(); };
   m.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && (settled || d.quick)) shut(); });

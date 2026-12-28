@@ -289,5 +289,7 @@
  "Listed for sale": "inventory",
  "Influence for your guild": "guildhall66",
  "A win brings {0} influence": "clanhall60",
- "relic": "raids57"
+ "relic": "raids57",
+ "{0}. {1}%. {2} gold": "road",
+ "{0}. {1} gold": "road"
 }

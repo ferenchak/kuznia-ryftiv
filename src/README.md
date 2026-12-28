@@ -627,7 +627,7 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 
 ## A picture of its own for every raid event (v127)
 - `public/img/raids/<id>.webp`, 1040 x 585: one large subject in the upper middle, the lowest third plain ground (the sheet fades it into the words). Words and rules for the pictures: `/mnt/project-files/riftforge/v124/prompts.md`; `art-src/raids/cut.py` cuts a 2x2 sheet.
-- Five are painted (beast, bell, cavein, gears, smithy). `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
+- Nine are painted (v135 added squad, storm, stranger, wounded); only the tracks still borrow. `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
 - Raids on a short phone: the heroes stand above the prize, so they are seen over the send button. The kept picture of a run's best blow has no words over it (`rift.ts`, `snapDue`).
 
 ## Forge, a piece of gear, selling (v132)
