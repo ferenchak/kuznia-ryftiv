@@ -530,6 +530,16 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
+## v143: Halanor and Gromdin, two with bare heads
+
+- `bash art-src/heroes139/kit.sh halyna` and `... stepan`. Halanor comes out of Brunna's rigged body (`yevka-rig.glb`, raw file of the heroes made in Tripo), Gromdin out of Gorhak's. No model service, no credits.
+- New in `kit.py`: `bob` (hair as a shell of strands round the short hair of the body), `beard` (wrapped round the jaw; its upper edge sinks into the cheeks, or it reads as a mask from above), `decal` (a plate with its own picture laid over the armour by rays), `plaque` (a round boss), `panel` (a flat piece cut out of the card), `metal(pure=, spare=)` (warm light on steel stays steel).
+- `collar(..., wide=1.34)`: a wide collar needs its faces turned the other way, or one looks through its front at its inside. Runes on it are drawn, on the card they are 20 points wide.
+- Bare skin that turns brown on a forehead: look at the raw paint first (`bare`), the hair mask takes all that lies above the brows.
+- Shields made by `gear.py` have their bar at zero, so `HANDLE` has `z: 0` for them; with the -0.15 of the class shield the bar stands beside the fist.
+- Gromdin's card is the one with the hammer (`HERO_WEAPON` no longer lends him the two-handed swing of the smith); picture version `?v=5`.
+- Held back: Old Vixen's card with the harpoon in both hands (the rear hand lies open on the stock).
+
 ## v142: Skarn and MR-10 in plate, by one script
 
 - `art-src/heroes139/kit.py <id>` keeps the tools (`take`, `paint`, `metal`, `cloth`, `helm`, `collar`, `gauntlets`, `domes`, `turned`) and one short function per hero; `kit.sh <id>` runs it with the usual steps after it, about 40 s. A new hero in plate is a new function.

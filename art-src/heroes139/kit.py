@@ -57,11 +57,12 @@ def per_point(val):  # a number per vertex, laid on the picture
     return bake(U * N, np.repeat(val[tv][:, None], 3, 1).astype(np.float64), no[tv].astype(np.float64), N)[0][..., 0]
 
 
-def metal(gold=(1.12, .84, .42), dark=.80, k=.65):
+def metal(gold=(1.12, .84, .42), dark=.80, k=.65, pure=0., spare=None):
     """No violet and blue washes, colder darker steel, pale copper rims into the gold of the cards."""
     global T
     l = T @ [.3, .55, .15]; cold = np.clip((T[..., 2] - T[..., 0]) / .06, 0, 1); T += (np.stack([l * .92, l * .93, l * .96], -1) - T) * cold[..., None] * .95
     warm = np.clip((T[..., 0] - T[..., 2] - .08) / .08, 0, 1) * np.clip((T[..., 1] / np.maximum(T[..., 0], 1e-3) - .62) / .08, 0, 1); l = T @ [.3, .55, .15]
+    if pure: q = nd.gaussian_filter((T[..., 0] - T[..., 2]) / np.maximum(T[..., 0], .05), 1.5); g_ = np.maximum(S(pure, pure + .10, q), S(.015, .05, q - nd.gaussian_filter(q, 45)) * S(.26, .34, q)); g_ = g_ if spare is None else np.maximum(g_, spare); T += (np.stack([l * .97, l * .96, l * .97], -1) - T) * (S(.0, .1, T[..., 0] - T[..., 2]) * (1 - g_) * .85)[..., None]; warm = warm * g_  # steel in a warm light is still steel
     paper = (X > .045) & (AY > .08) & (AY < .15) & (Z > .64) & (Z < .77); warm = nd.gaussian_filter(warm * ~paper, 1); T += (np.stack([l * g for g in gold], -1) - T) * warm[..., None] * k
     T *= np.where(paper, 1, dark + (1 - dark) * warm)[..., None]
 
@@ -140,10 +141,10 @@ def smooth(mask, times, push=0.):
 def collar(pic, low=.782, front=.846, back=.888, wide=1.):
     """A standing collar all the way round the neck, its rim rolled in; the scraps of Gorhak's own go. pic: 236 x 460 of paint, rim first."""
     bm = bmesh.new(); bm.from_mesh(me); dl = bm.verts.layers.deform.active; hi = GI['Head']
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > .842 and v[dl].get(hi, 0) < .5 and np.hypot(v.co.x + .004, v.co.y) < .088 and abs(v.co.y) < .074 and v.co.x > -.05], context='VERTS'); bm.to_mesh(me); bm.free()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if wide > 1.2 and v[dl].get(hi, 0) > .05 and .80 < v.co.z < .893 and v.co.x < .035 and np.hypot(v.co.x + .004, v.co.y) > .058 or v.co.z > (.842 if wide < 1.2 else .824) and (v[dl].get(hi, 0) < .5 or wide > 1.2 and v.co.z < .893 and v.co.x < .035 and np.hypot(v.co.x + .004, v.co.y) > .050) and np.hypot(v.co.x + .004, v.co.y) < (.088 if wide < 1.2 else .102) and abs(v.co.y) < (.074 if wide < 1.2 else .072) and v.co.x > -.05], context='VERTS'); bm.to_mesh(me); bm.free()
     at[N + 16:N + 252, 1400:1860] = pic; t = np.linspace(-np.pi, np.pi, 61); f = (1 + np.cos(t)) / 2; top = back + (front - back) * f ** 1.5; P = []
     for h, r in ((0, 1.10), (.25, 1.03), (.6, .97), (.88, .95), (.97, .965), (1.02, .93), (1.0, .87), (.62, .80), (.60, .50)): z = low + (top - low) * h; P.append(np.stack([-.004 + (.080 + .008 * f) * r * wide * np.cos(t), .080 * r * wide * np.sin(t), z], -1))
-    P = np.array(P); vv = np.array([.99, .8, .45, .16, .08, .03, .03, .97, .99]); UV = np.stack(np.broadcast_arrays(1401 + 457 * np.abs(((t + np.pi) / (2 * np.pi) * 4) % 2 - 1)[None], N + 17 + 233 * vv[:, None]), -1); add('collar', P.reshape(-1, 3), sheet(9, 61), UV.reshape(-1, 2), {'Spine2': 1.})
+    P = np.array(P); vv = np.array([.99, .8, .45, .16, .08, .03, .03] + ([.97, .99] if wide < 1.2 else [.775, .78])); uu = np.abs(((t + np.pi) / (2 * np.pi) * 4) % 2 - 1) if wide < 1.2 else 1 - np.abs((t / np.pi + .5) % 2 - 1); UV = np.stack(np.broadcast_arrays(1401 + 457 * uu[None], N + 17 + 233 * vv[:, None]), -1); add('collar', P.reshape(-1, 3), sheet(9, 61) if wide < 1.2 else [g[::-1] for g in sheet(9, 61)], UV.reshape(-1, 2), {'Spine2': 1.})
 
 
 def papers(tone):
@@ -219,7 +220,7 @@ def verts():
 def put(q): me.vertices.foreach_set('co', q.astype(np.float32).ravel()); me.update()
 
 
-def finish(wide=(1., 1.)):
+def finish(wide=(1., 1.), head=1.):
     at[:N, :N] = T; im = Image.fromarray((np.clip(at, 0, 1) * 255).astype(np.uint8)); im.save(f'/tmp/w/{who}-atlas.png'); ni = bpy.data.images.load(f'/tmp/w/{who}-atlas.png'); ni.pack()
     mat = me.materials[0]; nodes = mat.node_tree.nodes; bs = next(n for n in nodes if n.type == 'BSDF_PRINCIPLED')
     for l_ in list(mat.node_tree.links):
@@ -230,6 +231,11 @@ def finish(wide=(1., 1.)):
     bpy.ops.object.select_all(action='DESELECT')
     for o in new + [body]: o.select_set(True)
     bpy.context.view_layer.objects.active = body; bpy.ops.object.join(); body.name = who
+    if head != 1.:  # a smaller head, about the foot of the neck
+        g_ = body.vertex_groups[pre + 'Head'].index
+        for v in body.data.vertices:
+            w = next((g.weight for g in v.groups if g.group == g_), 0)
+            if w: k_ = 1 + (head - 1) * w; n_ = [1 + (1 / q ** .8 - 1) * w for q in wide]; v.co = ((v.co.x + .01) * k_ * n_[0] - .01, v.co.y * k_ * n_[1], (v.co.z - .835) * k_ + .835)
     if wide != (1., 1.):
         D = Matrix.Diagonal((wide[0], wide[1], 1, 1)); body.data.transform(D); bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
         for b in arm.data.edit_bones: b.head = D @ b.head; b.tail = D @ b.tail
@@ -287,6 +293,137 @@ def myron():
     at[N + 320:N + 420, 1100:1200] = rims(100, 100, (.24, .23, .24), (.38, .29, .17), (.1, .3), (.55, .7))
     for sg in (1, -1): turned('ear', [(.026, -.006), (.026, .008), (.021, .012), (.019, .009), (.012, .009), (.010, .014), (0, .015)], ((.004, sg * .052, .940), (0, sg, 0), (1, 0, 0), (0, 0, sg)), (1105, N + 325, 1195, N + 415), {'Head': 1.}, 20)
     finish((1.06, 1.08))
+
+
+def panel(name, src, w, h, thick, o, out_, up, groups, at_=(1100, 16), shape=lambda v: np.minimum(1, (v / .46) ** .62), gain=.9):
+    """A pointed plate cut from the card: src (x0, y0, x1, y1) on the card, w and h in the body's units, o its middle, out_ where it faces."""
+    x0, y0, x1, y1 = src; ph, pw = 200, 140; ax, ay = at_; gy, gx = np.mgrid[0:ph, 0:pw]; at[N + ay:N + ay + ph, ax:ax + pw] = take(x0 + gx / pw * (x1 - x0), y0 + gy / ph * (y1 - y0)) * gain; aa = nd.map_coordinates(Aa, [y0 + gy / ph * (y1 - y0), x0 + gx / pw * (x1 - x0)], order=1); at[N + ay:N + ay + ph, ax:ax + pw] += (np.array([.42, .32, .19]) - at[N + ay:N + ay + ph, ax:ax + pw]) * (1 - S(.85, .98, nd.minimum_filter(aa, 5)))[..., None]
+    out_ = np.array(out_, float) / np.linalg.norm(out_); up = np.array(up, float); up -= out_ * (up @ out_); up /= np.linalg.norm(up); side = np.cross(up, out_); v, u = np.meshgrid(np.linspace(.004, 1, 15), np.linspace(-1, 1, 9), indexing='ij'); half = shape(v)
+    for d, k_, flip in ((thick, .97, 0), (-thick, .97, 1)):
+        P = np.array(o) + side * (u * half * w / 2)[..., None] + up * ((.5 - v) * h)[..., None] + out_ * (d * (1 - .5 * np.abs(u) ** 6))[..., None]; F = sheet(15, 9); F = [f[::-1] for f in F] if flip else F
+        add(name, P.reshape(-1, 3), F, np.stack([ax + pw * (.5 + u * half * .47), N + ay + 3 + v * (ph - 6)], -1).reshape(-1, 2), groups)
+    rim = np.r_[[(-1, i) for i in range(14, -1, -1)], [(1, i) for i in range(15)]]; V = [np.array(o) + side * s_ * shape(v[i, 0]) * w / 2 + up * (.5 - v[i, 0]) * h + out_ * d for d in (thick * .6, -thick * .6) for s_, i in rim]
+    add(name + '-rim', V, sheet(2, 30), [[ax + pw * .06, N + ay + 3 + v[i, 0] * (ph - 6)] for _ in (0, 1) for s_, i in rim], groups)
+
+
+def halyna():  # out of Brunna's rigged body (yevka): the same build, her own face, hair, breastplate and tabard
+    PY = (1 - Z) * 1195; PX = Y * 1195; head = nd.gaussian_filter(per_point(W_[:, GI['Head']]), 1) * (Z > .822); front = S(.15, .5, NX); mx = T.max(-1); tone = T.copy()
+    # skin: the oval of the face, less the fringe
+    gz, gy = (np.clip((Z - .8) * 700, 0, 146)).astype(int), np.clip((Y + .1) * 700, 0, 139).astype(int); D = np.zeros((147, 140), np.float32); np.maximum.at(D, (gz[head > .5], gy[head > .5]), X[head > .5]); D = nd.maximum_filter(D, 3); under = head * S(.007, .012, D[gz, gy] - X) * (X > .02)  # what the fringe hides
+    oval = np.hypot((PX - 24) / 43, (PY - 146) / np.where(PY < 146, 58, 62)); core = np.hypot((PX - 24) / 36, (PY - 142) / np.where(PY < 142, 42, 50)); fringe = 1 - S(.30, .40, nd.gaussian_filter(mx, 3)); skin = head * (1 - S(.95, 1.08, oval)) * (X > 0) * (1 - under) * np.maximum((1 - S(.92, 1.05, core)) * (PY > 100), 1 - fringe)
+    face_ = head * (X > -.01) * (PY > 85) * (1 - S(.98, 1.25, oval))
+    hair = nd.gaussian_filter(np.clip(head * (1 - under) * (((X < .012) & (PY < 205)) | (PY < 88) | ((skin < .4) & (PY < 150))), 0, 1), 1.2); l = T @ [.3, .55, .15]; lo = nd.gaussian_filter(l, 14); d_ = np.clip(l / np.maximum(lo, .04), .4, 1.9)
+    bare = nd.gaussian_filter((head * S(.58, .72, mx) * (X > .015) * (PY < 150) * (PY > 60) * (tone[..., 0] > tone[..., 1] * 1.05) * on).astype(np.float32), 1.5); hair *= 1 - np.clip(bare * 1.3, 0, 1)  # the forehead beside the parting is skin, not hair
+    T[:] += (np.array([.17, .112, .092], np.float32) * (d_ ** 1.25)[..., None] - T) * (hair * (1 - skin))[..., None]
+    shade = nd.gaussian_filter(under, 3) * (under > .02) * S(88, 98, PY); T[:] += (np.array([.50, .335, .262], np.float32) - T) * shade[..., None]
+    paint(skin * front, 403.5 + (PX - 24) * .776, np.interp(PY, [60, 117, 152, 170, 200, 215], [35, 81.5, 107.5, 124, 152, 164]), .98)
+    l = T @ [.3, .55, .15]; dk = nd.gaussian_filter((skin * front * (PY < 101) * (l < .30) * on).astype(np.float32), 5); T[:] += (np.array([.56, .385, .305], np.float32) - T) * np.clip(dk * 1.6, 0, 1)[..., None] * (skin > .05)[..., None]  # the hair of the card fell on the bare forehead
+    li = T @ [.3, .55, .15]; T[:] += (li[..., None] * np.array([1.36, .90, .74], np.float32) - T) * (head * (1 - hair) * (1 - skin) * (1 - shade) * S(-.02, .05, T[..., 2] - T[..., 1]))[..., None]  # no violet on the cheek
+    b_ = (bare * (1 - skin))[..., None]; T[:] += (np.clip(tone @ [.3, .55, .15], .3, .8)[..., None] * np.array([1.12, .84, .70], np.float32) * .93 - T) * np.clip(b_, 0, 1)
+    neck = nd.gaussian_filter(((np.hypot(X + .005, Y - .004) < .050) & (Z > .79) & (Z < .868) & (tone[..., 0] > tone[..., 2] * 1.12) & (head < .6)).astype(np.float32), 1) * on; head = np.maximum(head, neck); T[:] += (np.clip(li, .16, .5)[..., None] * np.array([1.34, .88, .72], np.float32) - T) * (neck * S(-.10, .0, T[..., 2] - T[..., 1]))[..., None]
+    keep = np.clip(head, 0, 1)[..., None]; saved = T.copy()
+    tube = (tone[..., 2] > tone[..., 1] * 1.05) & (tone.max(-1) - tone.min(-1) > .16) & (PY > 405) & (PY < 482) & (AY > .045) & (AY < .15)
+    metal(gold=(1.06, .80, .46), dark=.80, k=.7, pure=.40, spare=nd.gaussian_filter(((tone.min(-1) > .30) & (PY > 280) & (PY < 402) & (AY > .085) & (AY < .165) & (X > 0)).astype(np.float32), 2)); T[:] = T + (saved - T) * keep
+    T[:] += (np.array([1., .42, .07], np.float32) * np.clip(tone.max(-1) * 1.25, .3, 1)[..., None] - T) * (nd.gaussian_filter(tube.astype(np.float32), 1.2) * on)[..., None]
+    paint(front * (X > .02) * S(268, 276, PY) * (1 - S(398, 408, PY)) * (1 - S(.078, .092, AY)), 461 - AY * 1195 * .95, np.interp(PY, [268, 404], [192, 336]), .86)  # breastplate
+    paint(front * (X > .02) * S(404, 412, PY) * (1 - S(474, 482, PY)) * (1 - S(.034, .040, AY)), 457 - AY * 1195 * 1.35, np.interp(PY, [404, 480], [334, 402]), .86)
+    paint(front * (X > .02) * S(472, 480, PY) * (1 - S(566, 572, PY)) * (1 - S(.028, .032, AY)), 455 + PX * .74, np.interp(PY, [474, 570], [404, 490]), .9)  # the arch on the belt
+    cl = front * (X > .02) * S(562, 570, PY) * (AY < .053); paint(cl, 446 + PX * 46 / 62, np.interp(PY, [565, 780, 880], [492, 770, 872]), .52)
+    cloth((X < -.035) * (AY < .06) * (Z < .56) * (Z > .28), (.20, .09, .29))  # the back of the tabard
+    for sg, cx, cy in ((-1, 1140 - 1244, 975), (1, 1415 - 1244, 985)): paint(front * (np.abs(PX - cx) < 9) * (np.abs(PY - cy) < 36), 237 + (PX - cx) * 1.0, 946 + (PY - cy) * 1.0)
+    a_ = nd.gaussian_filter(per_point(W_[:, [GI[n] for n in ('LeftArm', 'LeftForeArm', 'LeftShoulder')]].sum(1)), 2); b_ = nd.gaussian_filter(per_point(W_[:, [GI[n] for n in ('RightArm', 'RightForeArm', 'RightShoulder')]].sum(1)), 2); l = T @ [.3, .55, .15]; grey = 1 - S(.10, .22, T.max(-1) - T.min(-1)); mean = lambda w: (l * w * grey * on).sum() / (w * grey * on).sum(); k_ = mean(b_ > .5) / mean(a_ > .5); print('left arm', round(float(k_), 2))
+    T[:] *= 1 + (min(k_ * 1.05, 1) - 1) * (a_ * grey)[..., None]  # the shield arm was of a paler iron than the other
+    bob(24 / 1195, .5)
+    at[N + 16:N + 124, 1256:1328] = np.array([.40, .30, .17]) * (1 + .08 * grain(108, 72, 5, 5))
+    for sg in (1, -1):
+        g_ = weights(np.array([[-.02, sg * .185, .845]]), (Q0[:, 2] > .78) & (sg * Q0[:, 1] > .12))[0]; g_ = {n: float(g_[i]) for n, i in GI.items() if g_[i] > .02}
+        o = np.array([-.006, sg * .168, .812]); up = np.array([0, -sg * .20, 1.]); out_ = (.55, sg, .22)
+        panel('arch', (592, 171, 664, 379), .070, .112, .007, o, out_, up, g_, gain=.8); ax = up / np.linalg.norm(up)
+        turned('finial', [(.0, -.012), (.008, -.010), (.008, -.004), (.004, .0), (.0085, .008), (.004, .016), (.0045, .019), (0, .040)], (o + ax * .056, ax, (1, 0, 0), np.cross(ax, (1, 0, 0)) * -1), (1262, N + 20, 1322, N + 120), g_, 10)
+    finish((.96, .90), .90)
+
+
+def bob(y0, _, rgb=(.178, .117, .095), low=.838, span=(72, 288)):
+    """Hair to the jaw round the back and the sides: a bell of strands over the short hair of the body."""
+    ph, pw = 220, 700; r = rng.standard_normal((ph, pw)); st = nd.gaussian_filter(r, (40, 1.1), mode='wrap'); st /= st.std(); big = nd.gaussian_filter(rng.standard_normal((ph, pw)), (60, 9), mode='wrap'); big /= big.std(); yy = np.linspace(0, 1, ph)[:, None]
+    at[N + 262:N + 262 + ph, 1840:1840 + pw] = np.clip(np.array(rgb, np.float32) * (1 + .15 * st + .2 * big + .35 * np.exp(-((yy - .3) / .16) ** 2) - .35 * S(.75, 1, yy))[..., None], 0, 1)
+    q = Q0[(W_[:, GI['Head']] > .5) & (Q0[:, 2] > .86)]; c = np.array([-.012, y0 * .6]); a = np.arctan2(q[:, 1] - c[1], q[:, 0] - c[0]); rr = np.hypot(q[:, 0] - c[0], q[:, 1] - c[1]); th = np.linspace(np.radians(span[0]), np.radians(span[1]), 57); zs = np.linspace(.955, low, 15); R = np.zeros((15, 57))
+    for j, t in enumerate(th):
+        dt = np.abs((a - t + np.pi) % (2 * np.pi) - np.pi) < .12
+        for i, z in enumerate(zs): m = dt & (np.abs(q[:, 2] - max(z, .905)) < .012); R[i, j] = rr[m].max() if m.any() else 0
+    R = nd.gaussian_filter(np.where(R > 0, R, R[R > 0].mean()), (1, 1.5)); v = np.linspace(0, 1, 15)[:, None]; w = np.sin(th * 17)[None] * .5 + np.sin(th * 31 + 1)[None] * .5; R = R + .0035 + .010 * np.sin(np.pi * np.clip(v * 1.1, 0, 1)) - .012 * S(.75, 1, v) + .0022 * w * S(.1, .5, v); R[:4] -= np.array([.024, .013, .006, .002])[:, None]; R *= 1 - .27 * np.exp(-((th - th[0]) / .24) ** 2) - .27 * np.exp(-((th[-1] - th) / .24) ** 2)
+    zz = zs[:, None] + (.010 * np.sin(th * 9)[None] + .006 * w) * S(.6, 1, v) + .012 * np.cos(th)[None] * S(.6, 1, v) * -1
+    P = np.stack([c[0] + R * np.cos(th)[None], c[1] + R * np.sin(th)[None], np.broadcast_to(zz, R.shape)], -1); I_ = np.concatenate([P[-1:] * 1, P[-1:] + [0, 0, .012]]); I_[1, :, :2] = c + (I_[0, :, :2] - c) * .86; P = np.concatenate([P, I_[1:], np.stack([c[0] + (R[6] * .86) * np.cos(th), c[1] + (R[6] * .86) * np.sin(th), np.full(57, .90)], -1)[None]])
+    F = sheet(17, 57); P0 = P.reshape(-1, 3); f = F[5 * 56 + 28]; n_ = np.cross(P0[f[1]] - P0[f[0]], P0[f[2]] - P0[f[0]]); F = F if n_ @ (P0[f[0]] - [c[0], c[1], P0[f[0]][2]]) > 0 else [f[::-1] for f in F]
+    vv = np.r_[np.linspace(.02, .97, 15), .98, .99]; add('hair', P0, F, np.stack(np.broadcast_arrays(1842 + 696 * (th - th[0])[None] / (th[-1] - th[0]), N + 264 + 215 * vv[:, None]), -1).reshape(-1, 2), {'Head': 1.})
+
+
+def plaque(name, pic, o, face, R, groups, at_, dome=.010):
+    """A round boss with its picture on it: pic a square of paint, o its middle, face where it looks."""
+    h = pic.shape[0]; ax, ay = at_; at[N + ay:N + ay + h, ax:ax + h] = pic; n = np.array(face, float) / np.linalg.norm(face); up = np.array([0, 0, 1.]) - n * n[2]; up /= np.linalg.norm(up); side = np.cross(up, n); t = np.linspace(0, 2 * np.pi, 33); P, UV = [], []
+    for q, d in ((0, 1.), (.25, 1.), (.5, .9), (.75, .75), (.95, .6), (1., .2), (1., -1.)):
+        for a in t: P.append(np.array(o) + (side * np.cos(a) + up * np.sin(a)) * q * R + n * dome * d); UV.append((ax + h / 2 + np.cos(a) * min(q, .97) * h * .49, N + ay + h / 2 - np.sin(a) * min(q, .97) * h * .49))
+    P = np.array(P); F = sheet(7, 33); f = F[3 * 32]; F = [g[::-1] for g in F] if np.cross(P[f[1]] - P[f[0]], P[f[2]] - P[f[0]]) @ n < 0 else F; add(name, P, F, UV, groups)
+
+
+def beard(cx, cy, half, axis=(.004, 0.), top=.900, low=.822, cheek=.022, fat_=.020):
+    """A full beard from the moustache to the collar, wrapped round the jaw; cy: rows of the card, half: how wide it is there."""
+    nv, nu = 25, 41; v, u = np.meshgrid(np.linspace(0, 1, nv), np.linspace(-1, 1, nu), indexing='ij'); ph, pw = 210, 330; gy, gx = np.mgrid[0:ph, 0:pw]; rows = cy[0] + gy / ph * (cy[-1] - cy[0]); at[N + 270:N + 270 + ph, 1080:1080 + pw] = take(cx + (gx / (pw - 1) * 2 - 1) * np.interp(rows, cy, half) * .96, rows)
+    q = at[N + 270:N + 270 + ph, 1080:1080 + pw]; l = q.mean(-1); skin = S(.12, .2, q[..., 0] - q[..., 2])[..., None]; q[:] = q * .72 * skin + (np.clip(l + (l - nd.gaussian_filter(l, 6)) * 1.2, .08, .8) * .64)[..., None] * np.array([1.02, .95, .86]) * (1 - skin)  # grey, the locks darker between
+    lum = nd.gaussian_filter(at[N + 270:N + 270 + ph, 1080:1080 + pw].mean(-1), (7, 3)); rel = nd.map_coordinates(lum - nd.gaussian_filter(lum, 16), [v * (ph - 1), (u + 1) / 2 * (pw - 1)], order=1)
+    zt, zl = top + cheek * np.abs(u) ** 1.5, low + .045 * np.abs(u) ** 2.2; z = zt + (zl - zt) * v; near = lambda lo, hi: max(Q0[(np.abs(Q0[:, 1]) < .012) & (Q0[:, 2] > lo) & (Q0[:, 2] < hi) & (W_[:, GI['Head']] > .5)][:, 0]); f0 = near(.880, .892)
+    th = u * np.radians(82); fat = np.sin(np.pi * np.clip(v * .62 + .16, 0, 1)); a = f0 - axis[0] + .003 + fat_ * fat - .012 * S(.75, 1, v) + rel * .11; b = .036 + fat_ * .65 * fat - .010 * S(.7, 1, v) + rel * .05
+    tuck = .026 * (1 - S(0, .13, v)) + .016 * S(.86, 1., np.abs(u)); a, b = a - tuck, b - tuck * .7  # its edges sink into the cheeks
+    P = np.stack([axis[0] + a * np.cos(th), axis[1] + b * np.sin(th), z], -1); P0 = P.reshape(-1, 3); F = sheet(nv, nu); f = F[12 * (nu - 1) + 20]; F = [g[::-1] for g in F] if np.cross(P0[f[1]] - P0[f[0]], P0[f[2]] - P0[f[0]])[0] < 0 else F; UV = np.stack([1082 + (u + 1) / 2 * (pw - 5), N + 272 + v * (ph - 5)], -1)
+    add('beard', P0, F, UV.reshape(-1, 2), {'Head': 1.}); I = P * 1.; I[..., 0] = axis[0] + (P[..., 0] - axis[0]) * .84; I[..., 1] *= .84; I[-1] = P[-1]; add('beard-in', I.reshape(-1, 3), [g[::-1] for g in F], UV.reshape(-1, 2), {'Head': 1.})
+
+
+def decal(name, pic, o, face, half, at_, up_=.005, dome=.006, rim=.005):
+    """A plate laid over what is there, with its picture: rays from outside find the armour, its small reliefs are bridged over."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    q = verts(); tree = BVHTree.FromPolygons([Vector(p) for p in q], [tuple(f.vertices) for f in me.polygons]); n = np.array(face, float) / np.linalg.norm(face); up = np.array([0, 0, 1.]) - n * n[2]; up /= np.linalg.norm(up); side = np.cross(up, n); h, w = pic.shape[:2]; ax, ay = at_; at[N + ay:N + ay + h, ax:ax + w] = pic
+    k = 19; a = np.linspace(-1, 1, k); D = np.full((k, k), np.nan); o = np.array(o, float)
+    for i in range(k):
+        for j in range(k):
+            hit = tree.ray_cast(Vector(o + side * a[j] * half[0] - up * a[i] * half[1] + n * .12), Vector(-n), .24)
+            if hit[0] is not None: D[i, j] = .12 - hit[3]
+    D = np.where(np.isnan(D), np.nanmin(D), D); D = np.maximum(D, np.nanpercentile(D, 45) - .03); D = nd.gaussian_filter(nd.maximum_filter(D, 3, mode='nearest'), 1.6, mode='nearest') + up_; ii = a[:, None]; jj = a[None]; D = D + dome * (1 - ii ** 2) * (1 - jj ** 2) + rim * np.exp(-((np.maximum(np.abs(ii), np.abs(jj)) - .92) / .09) ** 2)
+    G = np.pad(D, 1, mode='edge'); G[0] = G[-1] = G[0] * 0 + np.nan; G[:, 0] = G[:, -1] = np.nan; e = np.pad(D - .016, 1, mode='edge'); G = np.where(np.isnan(G), e, G); b = np.concatenate([[-1], a, [1]]); I, J = np.meshgrid(b, b, indexing='ij')
+    X_, Y_ = J * np.sqrt(1 - .22 * np.clip(I, -1, 1) ** 2) * (1 - .10 * I), I * np.sqrt(1 - .16 * np.clip(J, -1, 1) ** 2) + .16 * np.clip(I, 0, 1) * (1 - np.abs(np.clip(J, -1, 1)))
+    P = (o + side * (X_ * half[0])[..., None] - up * (Y_ * half[1])[..., None] + n * G[..., None]).reshape(-1, 3); m_ = np.ones(G.shape) * .485; m_[0] = m_[-1] = m_[:, 0] = m_[:, -1] = .37; UV = np.stack([ax + w / 2 + J * w * m_, N + ay + h / 2 + I * h * m_], -1).reshape(-1, 2); F = sheet(k + 2, k + 2); f = F[(k // 2 + 1) * (k + 1) + k // 2 + 1]; F = [g[::-1] for g in F] if np.cross(P[f[1]] - P[f[0]], P[f[2]] - P[f[0]]) @ n < 0 else F
+    near = cKDTree(q).query(P)[1]; m = {}
+    for i in near:
+        for g in me.vertices[i].groups: g_ = body.vertex_groups[g.group].name[len(pre):]; m[g_] = m.get(g_, 0) + g.weight / len(near)
+    m = {g: v for g, v in m.items() if v > .08}; t = sum(m.values()); print(name, m); add(name, P, F, UV, {g: v / t for g, v in m.items()})
+
+
+def stepan():  # Gorhak's own head, grey and bearded; broad plates, a runed collar, the gear of the belt
+    PX, PY = Y * 1195, (1 - Z) * 1195; head = nd.gaussian_filter(per_point(W_[:, GI['Head']]), 1) * (Z > .845); front = S(.2, .5, NX); tone = T.copy(); cv = lambda z: np.interp(z, [.86, .888, .902, .9275, .955, .985], [104, 93, 80, 59, 33, 5])
+    papers(T.copy()); l = T @ [.3, .55, .15]; warm = S(.10, .20, T[..., 0] - T[..., 2]) * S(.22, .34, l); hair = head * np.clip(1 - warm * (X > -.02), 0, 1); hair = np.maximum(hair, head * S(.958, .972, Z)); hair = np.maximum(hair, head * (1 - S(-.03, -.015, X)) * (Z > .90)); hair = nd.gaussian_filter(hair, 1.5); d_ = np.clip(l / np.maximum(nd.gaussian_filter(l, 12), .04), .72, 1.7)
+    T[:] += (np.array([.44, .40, .36], np.float32) * (d_ ** 1.3)[..., None] - T) * hair[..., None]; oval = np.hypot(PX / 41, (PY - 84) / 45); f_ = A[0:110, 455:575]; v_ = np.clip((f_[..., 2] - f_[..., 1] * .92) / .06, 0, 1)[..., None]; l_ = f_ @ [.3, .55, .15]; f_[:] = f_ + (l_[..., None] * np.array([1.32, .90, .72]) - f_) * v_; f_[:] = np.clip(f_ + (f_ - nd.gaussian_filter(f_, (3, 3, 0))) * 1.1, 0, 1); paint(head * front * (1 - S(.88, 1.06, oval)) * (X > .02), 519 + PX * 1.08, cv(Z), .95); saved = T.copy(); keep = np.clip(head, 0, 1)[..., None]
+    metal(gold=(1.02, .77, .44), dark=.74, k=.8); T[:] = T + (saved - T) * keep
+    paint(front * (X > .03) * S(238, 248, PY) * (1 - S(404, 414, PY)) * (1 - S(.072, .086, AY)), 562 - AY * 1195 * 1.05, np.interp(PY, [238, 412], [226, 352]), .84)
+    cloth((X > .050) * S(.046, .052, AY) * (1 - S(.074, .080, AY)) * (1 - S(.52, .54, Z)) * (Z > .28), (.27, .10, .125)); cloth((X < -.04) * (AY < .062) * (Z < .60) * (Z > .28), (.27, .10, .125))
+    paint(front * (X > .045) * (1 - S(.047, .052, AY)) * S(484, 492, PY) * (Z > .24), 548 + PX * 44 / 58, np.interp(PY, [485, 780, 842], [522, 900, 986]), .9)
+    for sg in (-1, 1):  # the runes of the shoulders and of the hips
+        for (cx, cy, hw, hh, y_, z_, k_) in ((331, 567, 26, 42, .122, .545, 1.2),):
+            u, v = cx + (Y - sg * y_) * 1195 * k_, cy + (z_ - Z) * 1195 * k_; c = take(u.ravel(), v.ravel()).reshape(T.shape); g_ = np.clip((np.maximum(c[..., 1], c[..., 2]) - np.minimum(c[..., 0], c[..., 1]) - .22) / .2, 0, 1) * (np.abs(u - cx) < hw) * (np.abs(v - cy) < hh) * S(.0, .3, NX) * on; T[:] += (c - T) * g_[..., None]
+    big = S(.074, .092, np.abs(Q0[:, 1])) * S(.715, .755, Q0[:, 2]) * (Q0[:, 2] < .92) * (W_[:, GI['Head']] < .1); q = verts(); c0 = np.stack([np.full(len(q), -.012), np.sign(q[:, 1]) * .128, np.full(len(q), .782)], -1); put(q + (q - c0) * (.24 * big)[:, None])
+    q = verts(); a_ = np.abs(q[:, 1]); q[:, 1] += np.sign(q[:, 1]) * np.clip(a_ - .076, 0, .020) * 1.1 * S(.80, .83, q[:, 2]) * (a_ > .070) * (1 - S(.105, .125, a_)) * (W_[:, GI['Head']] < .1)[:len(q)]; put(q)  # the high rims of the shoulders as thick as on the card
+    parts = np.asarray(Image.open(__file__.rsplit('/', 1)[0] + '/stepan-parts.webp').convert('RGB')).astype(np.float32) / 255; pic = rims(236, 460, (.115, .11, .115), (.40, .29, .16), (.80, .98)); pic[:44] = np.array([.30, .29, .29]) * (1 + .08 * grain(44, 460, 4, 9)); R_, M_, A_ = [(0, 1, 0, 0), (0, 0, 1, .24), (1, .24, 0, .5), (0, .5, 1, 1)], [(0, 1, 0, 0), (1, 1, 1, 0), (0, 0, 1, .5), (1, 0, 0, .5)], [(.5, 1, .5, 0), (.5, 0, 1, .28), (.5, .3, 1, .58)]
+    from PIL import ImageDraw
+    for x0, g, c in ((58, R_, (.30, .86, .92)), (142, R_, (.30, .86, .92)), (226, M_, (.30, .86, .92)), (310, A_, (.50, .20, .95)), (394, A_, (.50, .20, .95))):  # five runes in the order of the card, three blue and two violet; drawn, since on the card they are twenty points wide
+        im = Image.new('L', (240, 560)); d = ImageDraw.Draw(im); [d.line([60 + 120 * a, 60 + 440 * b, 60 + 120 * a_, 60 + 440 * b_], fill=255, width=30) for a, b, a_, b_ in g]; k_ = np.asarray(im.resize((60, 140), Image.LANCZOS)).astype(np.float32) / 255; h_ = nd.gaussian_filter(k_, 5) * .5; k_ = np.maximum(k_, h_)[..., None]; pic[42:182, x0 - 30:x0 + 30] += (np.array(c, np.float32) - pic[42:182, x0 - 30:x0 + 30]) * k_
+    collar(pic, low=.780, front=.848, back=.900, wide=1.34); beard(519, [84, 95, 110, 130, 150, 164], [44, 56, 64, 62, 50, 34], low=.782, fat_=.030); bob(.0, .5, (.36, .33, .30), .872, (108, 252))
+    t = np.linspace(-np.pi, np.pi, 41); at[N + 16:N + 80, 1870:1934] = np.array([.075, .07, .075]) * (1 + .2 * grain(64, 64, 2, 6)); P = np.array([np.stack([-.004 + q * np.cos(t), q * np.sin(t), np.full(41, z)], -1) for q, z in ((.094, .800), (.084, .822), (.062, .842), (.040, .862), (.026, .874))])  # quilted lining: nothing to look through between the neck and the collar
+    f = sheet(5, 41); g = f[60]; P0 = P.reshape(-1, 3); f = [h[::-1] for h in f] if np.cross(P0[g[1]] - P0[g[0]], P0[g[2]] - P0[g[0]])[2] < 0 else f; add('lining', P0, f, np.stack(np.broadcast_arrays(1872 + 60 * np.abs((t / np.pi * 6) % 2 - 1)[None], N + 18 + 60 * np.linspace(0, 1, 5)[:, None]), -1).reshape(-1, 2), {'Spine2': 1.})
+    for sg in (1, -1):  # the plates of the shoulders with their runes, blue on the right one and violet on the left
+        gy, gx = np.mgrid[0:170, 0:170] / 169.; c = take(262 + gx * 112, 110 + gy * 112); g_ = np.clip((np.maximum(c[..., 1], c[..., 2]) - c[..., 0] - .12) / .2, 0, 1)[..., None]; st = np.array([.215, .21, .215], np.float32) * (1 + .10 * grain(170, 170, 5, 7) + .08 * grain(170, 170, 16, 18)); e = np.minimum(np.minimum(gx, 1 - gx), np.minimum(gy, 1 - gy))[..., None]
+        c = st + (c - st) * g_; c = c if sg < 0 else c + (c[..., 1:2] * np.array([.52, .20, 1.05]) - c) * g_; riv = np.exp(-(((np.where(gx < 1 - gx, gx, 1 - gx) - .045) ** 2 + ((gy * 5) % 1 / 5 - .1) ** 2) / .012 ** 2) ** 2)[..., None]; c = c * (1 - .45 * np.exp(-((e - .10) / .012) ** 2)); c = c + (np.array([.40, .295, .165]) * (1.3 - 14 * np.abs(e - .042)) * (1 + .16 * grain(170, 170, 3, 4) + .5 * riv) - c) * (1 - S(.075, .088, e)); decal('plate', c, (-.012 + .055, sg * .185, .815), (1, sg * .75, .45), (.050, .050), (1690 if sg > 0 else 1865, 270))
+    fx = max(Q0[(np.abs(Q0[:, 1]) < .01) & (np.abs(Q0[:, 2] - .614) < .02)][:, 0]); plaque('gear', parts[:, 128:], (fx + .002, 0, .614), (1, 0, 0), .050, {'Hips': 1.}, (1420, 270))
+    for sg in (1, -1): plaque('boss', parts[:, :128], (.088, sg * .098, .792), (1, sg * .25, .1), .030, {'Spine2': 1.}, (1560, 270), .009)
+    finish((1.20, 1.18), 1.10)
 
 
 globals()[who]()
