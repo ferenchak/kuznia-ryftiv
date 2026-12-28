@@ -76,3 +76,18 @@
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) { .sq-sum { display: none; } }
 .ar-res .ar-line:empty { display: none; }
 @media (orientation: landscape) and (max-height: 500px) { .ar-res .bs-act { grid-auto-flow: column; grid-auto-columns: 1fr; } .ar-res .bs-act > .btn { width: 100%; margin: 0; min-height: 48px; } }
+
+/* ---------- v132: forge, a piece of gear, selling ---------- */
+.it-more summary { margin-top: 0; } .it-in { display: grid; gap: 8px; } .it-more .cr-need { color: #b9c0cf; }
+.sh16-body .g17-cmp { font-size: 17px; } .sh16-body .g17-cmp b { font-size: 22px; }
+/* the rarity is the news: it stands first and large, in its own colour */
+.fgr .fgr-kind { margin-top: 2px; font: 700 26px/1.15 var(--ui); } .fgr .fgr-art { margin-top: 14px; } .fgr .fgr-q { grid-template-columns: 1fr; }
+/* three hammers, not three buttons */
+.fg-blows li { border: 0; background: none; } .fg-blows li img { width: 34px; height: 34px; object-fit: contain; opacity: .35; filter: grayscale(1); } .fg-blows li.now img { opacity: 1; filter: none; }
+.fg-blows li:is(.good, .mid, .bad) { background: #1f273d; } .fg-blows li.good { background: #3a2a12; }
+.fg-blows .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .sh16:has(.it-more) { display: grid; grid-template-columns: 150px 1fr; column-gap: 20px; align-content: start; } .sh16:has(.it-more) > :not(.sh16-art):not([data-close]) { grid-column: 2; } .sh16:has(.it-more) > .sh16-art { grid-column: 1; grid-row: 1 / span 3; width: 150px; height: 150px; margin: 0; }
+  .sh16:has(.it-more) .sh16-body h2 { padding-right: 56px; }
+}
+@media (max-height: 480px) { .m114-two + .m94-h:not(:has(button)) { display: none; } } /* the names and prices stand clear of the sale bar */

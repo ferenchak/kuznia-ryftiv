@@ -602,6 +602,12 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - Five are painted (beast, bell, cavein, gears, smithy). `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
 - Raids on a short phone: the heroes stand above the prize, so they are seen over the send button. The kept picture of a run's best blow has no words over it (`rift.ts`, `snapDue`).
 
+## Forge, a piece of gear, selling (v132)
+- What came off the anvil: the rarity stands first and large, then the piece, its power and the strike's bar. The ore properties ("Craft +19") are no longer shown anywhere: they never changed anything.
+- The three blows are three hammers; a blow done shows its score.
+- A piece's sheet: picture, rarity, power, what it does in the Rift, the gain for the hero, Equip or Sell, Level up. What one only reads, merging that lacks pieces, and Break down stand behind More (`moreOpen` keeps it open while the sheet is drawn anew). Equip closes the sheet and says the power before and after.
+- The Market's sell shelf shows what the player really gets (`exchQuote().net`, the fee already off). The Exchange's daily gold is said only when it runs short.
+
 ## The end of a fight (v131)
 - A guardian's fall uses the superpower's darkness round the fallen one (`castOn`, `castMs` in `rift.ts`) and one gold wave; only when no other guardian stands.
 - The frame kept for the result has no bars, numbers or darkness (`snapDue`), and its subject stands above the title.

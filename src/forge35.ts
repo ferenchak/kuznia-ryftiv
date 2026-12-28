@@ -135,6 +135,7 @@ export function bindForge(app: HTMLElement) {
 
 /** What the draw after the strike shows: the luck in hundredths, the dice, and the two rarities it lies between. */
 export interface Luck { add: number; all: number; roll: number; from: number }
+const HAMMER = '<img src="/img/v44/r-hammer.webp?v=1" alt="">';
 /** The strike: three blows, each into a new hot stretch of the blade, which slides away from the hammer. Resolves with the quality, 0..100.
  *  `luck` turns the quality into the draw of a better rarity, shown before the piece comes off the anvil; null when there is nothing to draw. */
 export function strikeGame(width: number, onBlow: (score: number) => void, luck: (quality: number) => Luck | null): Promise<number> {
@@ -147,7 +148,7 @@ export function strikeGame(width: number, onBlow: (score: number) => void, luck:
     const W = Math.max(16, Math.min(38, width)) * (still ? 0.8 : 1) /* where nothing slides away, the glow is narrower */, d = document.createElement('div'); d.className = 'fg-duel'; d.setAttribute('role', 'dialog'); for (const [k, v] of [['x', bowl.x], ['y', bowl.y], ['w', bowl.width], ['h', bowl.height]] as const) d.style.setProperty(`--s${k}`, `${v}px`); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'fg-dh');
     d.innerHTML = `<div class="fg-dbox"><h2 id="fg-dh">Strike when the hammer is over the glow</h2>
       <div class="fg-blade"><svg viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fgb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9aa0ab"/><stop offset=".1" stop-color="#4d525d"/><stop offset=".47" stop-color="#2b2f38"/><stop offset=".5" stop-color="#7d838f"/><stop offset=".56" stop-color="#3a3e48"/><stop offset="1" stop-color="#15171c"/></linearGradient></defs><path d="M0 12H352L400 32L352 52H0Z" fill="url(#fgb)" stroke="#0b0d12" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><i class="hot"></i><i class="ham"><img src="/img/v44/r-hammer.webp?v=1" alt=""></i></div>
-      <ol class="fg-blows" aria-live="polite"><li class="now">1</li><li>2</li><li>3</li></ol><button class="btn primary big" id="hit">Strike</button></div>`;
+      <ol class="fg-blows" aria-live="polite"><li class="now">${HAMMER}<span class="sr">1</span></li><li>${HAMMER}<span class="sr">2</span></li><li>${HAMMER}<span class="sr">3</span></li></ol><button class="btn primary big" id="hit">Strike</button></div>`;
     document.body.append(d); const hot = d.querySelector<HTMLElement>('.hot')!, ham = d.querySelector<HTMLElement>('.ham')!, btn = d.querySelector<HTMLButtonElement>('#hit')!, lis = d.querySelectorAll('li'), app = root!.closest<HTMLElement>('#app'); app?.setAttribute('inert', '');
     const hits: number[] = [], speed = 0.9 + Math.random() * 0.5; let z = 0, pos = 0, raf = 0, wait = performance.now() + 300 /* a second tap on Smelt is not a blow */, t0 = wait, was = wait, closed = false;
     const place = () => { z = 8 + Math.random() * (80 - W); hot.style.left = `${z}%`; hot.style.width = `${W}%`; hot.classList.remove('in'); void hot.offsetWidth; hot.classList.add('in'); };
@@ -185,16 +186,15 @@ function drawLuck(box: HTMLElement, L: Luck, still: boolean, end: () => void) {
   const run = u.animate([{ left: '0%' }, { left: '99%', offset: 0.45, easing: 'ease-in-out' }, { left: `${spot}%` }], { duration: 1500, delay: 450, easing: 'ease-in-out', fill: 'both' }); run.onfinish = stop;
 }
 
-export interface Forged { icon: number; name: string; rarity: number; slot: string; quality: number; power: number; props: string[]; head: string; best: number; equip?: { label: string; gain: number } }
+export interface Forged { icon: number; name: string; rarity: number; slot: string; quality: number; power: number; head: string; best: number; equip?: { label: string; gain: number } }
 /** What came off the anvil. The piece is the picture; how well it was struck is a blade that fills to its mark. */
 export function forgedHtml(f: Forged, itemImg: (icon: number) => string): string {
   const rank = f.best < 0 ? `Your first ${f.slot}` : f.power > f.best ? `Your strongest ${f.slot}` : `Your best ${f.slot} has +${f.best}`;
-  return `<div class="fgr" style="--rc:${RARITY_COLOR[f.rarity]};--q:${f.quality}"><p class="fgr-head">${f.head}</p>
+  return `<div class="fgr" style="--rc:${RARITY_COLOR[f.rarity]};--q:${f.quality}"><p class="fgr-head">${f.head}</p><p class="fgr-kind">${kindName(f.rarity, f.slot)}</p>
     <div class="fgr-art"><i class="fgr-rays"></i>${itemImg(f.icon)}</div>
-    <h2>${f.name}</h2><p class="fgr-kind">${kindName(f.rarity, f.slot)}</p>
+    <h2>${f.name}</h2>
     <p class="fgr-pow" aria-label="+${f.power} power"><b data-n="${f.power}">+${f.power}</b> power</p><p class="fgr-rank${f.power > f.best ? ' up' : ''}">${rank}</p>
-    <div class="fgr-q"><span>Strike quality</span><b>${f.quality}</b><i><em></em></i></div>
-    <ul class="fgr-props">${f.props.map(p => `<li>${p}</li>`).join('')}</ul>
+    <div class="fgr-q" role="img" aria-label="Strike quality ${f.quality}"><i><em></em></i></div>
     <div class="fgr-go"><button class="btn ghost" id="stay">Forge another</button><button class="btn primary" id="ok">${f.equip ? `${f.equip.label}<small>+${f.equip.gain} power</small>` : 'See it in Heroes'}</button></div></div>`;
 }
 /** The piece leaves the anvil and lands in the middle; the light, the numbers and the blade follow it. */

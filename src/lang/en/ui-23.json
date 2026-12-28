@@ -274,5 +274,7 @@
  "Go to your clan": "guildhall66",
  "Beat the guardian in room {0}.": "hallpage73",
  "Your party is on its way": "raids57",
- "Practice run, no rewards.": "main"
+ "Practice run, no rewards.": "main",
+ "Strike quality {0}": "forge35",
+ "Listed for sale": "inventory"
 }
