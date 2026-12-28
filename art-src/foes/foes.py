@@ -946,7 +946,7 @@ def stag():                                     # the crystal stag: long legs, a
     on('body'); [cry((s * .05, .20 + j * .07, .75), (s * .09, .27 + j * .07, .88 - j * .04), .024, CYA if j else VIO) for s in (1, -1) for j in range(2)]
 NEW38 = (boar, archer, sapper, scorpion, crab, chanter, gargoyle, stag)
 
-# ---------- v128: six more guardians, so that ten bodies stand on the thirty floors (src/foeai.ts, STYLES, in the same order) ----------
+# ---------- v131: six more guardians, so that ten bodies stand on the thirty floors (src/foeai.ts, STYLES, in the same order) ----------
 SLAG, SLAG_D, SLAG_L = (.30, .27, .28), (.18, .16, .17), (.44, .40, .40)
 VERD, VERD_D, OLDB = (.24, .47, .45), (.13, .27, .28), (.80, .73, .60)
 ROBE, ROBE_D, ROBE_L = (.20, .25, .46), (.11, .14, .28), (.36, .44, .68)
@@ -1168,7 +1168,7 @@ def p_mine():                                    # a clockwork mine: three claws
 def p_mill():                                    # Stepan's millstone: a dressed wheel with an iron tyre
     foe(114, 'mill', 'prop'); C = (0, 0, .5); lathe((.50, .47, .45), [(.10, -.13), (.42, -.13), (.45, -.09), (.45, .09), (.42, .13), (.10, .13), (.10, -.13)], C, (90, 0, 0), 20, SKIN, .012); lathe(GUN_D, [(.44, -.08), (.50, -.07), (.50, .07), (.44, .08), (.44, -.08)], C, (90, 0, 0), 20, bevel=.01); lathe(GOLD_D, [(.0, -.16), (.13, -.16), (.13, .16), (0, .16)], C, (90, 0, 0), 8)
     for i in range(8): a = math.tau * i / 8; d = Vector((math.cos(a), 0, math.sin(a))); bx(VIO, (.24, .285, .022), Vector(C) + d * .28, (0, -math.degrees(a) + 14, 0), m=GLOW, bevel=0); rivet(GOLD, Vector(C) + d * .505, (0, 90 - math.degrees(a), 0), .03)
-def p_gear():                                    # v128, the engine knight's: a toothed iron wheel with a brass hub, sharp on one side of every tooth
+def p_gear():                                    # v131, the engine knight's: a toothed iron wheel with a brass hub, sharp on one side of every tooth
     foe(124, 'gear', 'prop'); C = (0, 0, .5); OLD, WORN = (.34, .31, .29), (.56, .54, .52); lathe(OLD, [(.28, -.05), (.365, -.06), (.385, -.03), (.385, .03), (.365, .06), (.28, .05), (.28, -.05)], C, (90, 0, 0), 24, bevel=.01); lathe(GOLD_D, [(.275, -.058), (.295, -.058), (.295, .058), (.275, .058), (.275, -.058)], C, (90, 0, 0), 24, bevel=0); lathe(GOLD_D, [(0, -.10), (.085, -.09), (.105, 0), (.085, .09), (0, .10)], C, (90, 0, 0), 12)
     for i in range(12): a = math.tau * i / 12; c, z = math.cos(a), math.sin(a); f = lambda r, t: (c * r - z * t, z * r + c * t); slab(WORN, [f(.36, -.075), f(.36, .075), f(.50, .10), f(.455, -.02)], .07, C, bevel=.006)
     for i in range(5): a = math.tau * i / 5; limb(OLD, (math.cos(a) * .06, 0, .5 + math.sin(a) * .06), (math.cos(a) * .31, 0, .5 + math.sin(a) * .31), .046, .036, 6, METAL)

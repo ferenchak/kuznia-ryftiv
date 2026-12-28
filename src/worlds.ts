@@ -2,7 +2,7 @@
 // `depth` everywhere else. Everything that belongs to a world or a star is here; no three.js and no state, so any screen may ask.
 import type { HallName } from './halls';
 
-/** v128: ten bodies: 0 gate breaker, 1 stone mother, 2 shell, 3 colossus, 4 furnace, 5 bone serpent, 6 lamp spider, 7 glass abbot, 8 engine knight, 9 heart moth.
+/** v131: ten bodies: 0 gate breaker, 1 stone mother, 2 shell, 3 colossus, 4 furnace, 5 bone serpent, 6 lamp spider, 7 glass abbot, 8 engine knight, 9 heart moth.
  *  No star has the same one twice (tests/bosses128). */
 export type Body = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export interface World {
