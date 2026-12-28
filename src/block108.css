@@ -21,3 +21,9 @@
 
 /* v109: a combination is two pictures and its name */
 .pk-row .hr-card.pk .hr-pair { display: grid; justify-items: center; gap: 5px; text-align: center; } .hr-pair > span { display: inline-flex; } .hr-pair .hr-ic.pk-ic { flex: none; position: static; width: 32px; height: 32px; margin: 0; border-radius: 50%; background: url(/img/v54/reel.webp?v=2) 0 0 / 600% 600% no-repeat; box-shadow: 0 0 0 2px #ffc247; } .hr-pair .hr-ic.pk-ic + .hr-ic.pk-ic { margin-left: -6px; }
+/* v143: a guardian's last moment keeps its own colours: no gold haze over the picture. With much to show, the picture makes room for it. */
+.hres-stage.still.won { background: linear-gradient(#0c101a00 55%, #1f293ef2 94%), var(--fl) 50% 50% / cover no-repeat #1f273d; }
+.holdres:has(.haul-grid.many) .hres-stage { height: clamp(150px, 25dvh, 230px); }
+.holdres .haul-grid.many { margin: 10px 0; } .holdres .haul-grid.many .htile { padding-block: 7px 8px; justify-content: flex-start; } .holdres .haul-grid.many .htile > :is(.mimg, .big, img, svg):first-child { width: 42px; height: 42px; object-fit: contain; }
+.holdres .htile :is(small, em) { line-height: 1.25; text-align: center; } .htile .n143.n143 { font: 700 16px/1.3 var(--ui); color: #f3ead8; font-variant-numeric: tabular-nums; }
+@media (max-width: 379px) { .holdres .haul-grid.many .htile { padding-inline: 1px; } .holdres .haul-grid.many .htile :is(small, em) { letter-spacing: -.02em; } }

@@ -1643,32 +1643,34 @@ function holdResult(h: Hero, depth: number, practice: boolean, tutorial: boolean
   const powNow = heroPower(h), powAsk = needPower(depth), short = died && delve && !hall && !lent && !tutorial && !deep && !heard && powNow < powAsk, fell1 = died && !practice && delve && !hall && !lent && !tutorial && !deep && !heard && !S.flags.fell103 && hs.runs < 12 && depth < 4 && !!cheapestUpgrade(h), weak = fell1 && !tip || short && !tip && powNow < powAsk * 0.8; // well below: getting stronger is the orange button, not another try
   if (fell1) { S.flags.fell103 = true; save(); } // v103: the very first defeat leads to a way to more power, once
   // One tile per element; each piece shows as a pip in its rarity colour, best first. The tile's top border takes the best rarity.
-  const byEl = new Map<El, Rarity[]>(); for (const [el, rr] of ore) byEl.set(el, [...(byEl.get(el) ?? []), rr]);
-  const tiles: string[] = [];
-  const tile = (cls: string, inner: string, rc = '', label = '') => tiles.push(`<span class="htile ${cls}" style="--i:${tiles.length};${rc ? `--rc:${rc}` : ''}" ${label ? `aria-label="${label}"` : ''}>${inner}</span>`);
+  const byEl = new Map<El, Rarity[]>(); for (const [el, rr] of [...ore, ...msGot.flatMap(m => m.ore ? Array.from({ length: m.oreN === 2 ? 2 : 1 }, () => [m.ore!, 1] as [El, Rarity]) : [])]) byEl.set(el, [...(byEl.get(el) ?? []), rr]); // v143: ore of the rooms' chests lies with the rest
+  // v143: what is rare stands first, then the ore, and what every run brings comes last
+  const row: { w: number; t: (i: number) => string }[] = [];
+  const tile = (cls: string, inner: string, rc = '', label = '', w = 0) => row.push({ w, t: i => `<span class="htile ${cls}" style="--i:${i};${rc ? `--rc:${rc}` : ''}" ${label ? `role="img" aria-label="${label}"` : ''}>${inner}</span>` });
   if (!practice) {
     // Only what was actually won shows: no "+0" tiles, on a clear or a fall.
     if (heard) tile('', '<img class="mimg" src="/img/v44/chest-hero-s.webp?v=1" alt=""><small>Hero chest</small><em>Yours, no key</em>', '#ffc247', 'A Hero chest, yours without a key');
     if (seal) tile('gkey', `<img class="mimg" src="/img/v55/laurel.webp?v=1" alt=""><small>+${seal.laurels} Laurels</small><em>+${seal.inf} influence</em>`, '#ffc247', `A seal of the season: ${seal.laurels} Laurels and ${seal.inf} influence`);
     if (farGot) { const f = farGot, what = f.glass ? `+${f.glass} Minisol` : ''; tile('gkey', `<img class="mimg" src="/img/v55/laurel.webp?v=1" alt=""><small>+${f.laurels} Laurels</small>${what ? `<em>${what}</em>` : ''}`, '#ffc247', `A mark of the far side: ${f.laurels} Laurels${what ? `, ${what}` : ''}`); }
     if (farGot?.star) tile('', `<img class="mimg" src="/img/v44/chest-gear-s.webp?v=1" alt=""><small>Gear chest</small><em>All ten marks</em>`, '#ffc247', 'A Gear chest for all ten marks of the star');
-    if (light > 0) tile('light', `<img class="mimg" src="/img/v50/${seasonStar().id}-star.webp?v=1" alt=""><small>+${light} light</small><em>${seasonStar().name}</em>`, '#ffc247', `${light} light for your guild over ${seasonStar().name}`);
+    if (light > 0) tile('light', `<img class="mimg" src="/img/v50/${seasonStar().id}-star.webp?v=1" alt=""><small>+${light} light</small>`, '#ffc247', `${light} light for your guild over ${seasonStar().name}`, 2);
     // v88: gold and dust stand here once each, whatever they came from: the run, the rooms' chests, the far side, the Muster, the prizes of Survival
     const allGold = gold + msGot.reduce((a, m) => a + m.gold, 0), allDust = dust + msGot.reduce((a, m) => a + m.dust, 0) + (farGot ? farGot.dust + farGot.shardDust : 0) + (seat && !seat.got ? SHARD_DUST : 0) + keyDust + waves.won.reduce((a, p) => a + (p.dust ?? 0), 0);
-    if (allGold > 0) tile('gold', `<i class="coin big"></i><small>+${allGold} gold</small>`);
-    if (allDust > 0) tile('tdust', `<i class="dust big"></i><small>+${allDust} dust</small>`);
+    if (allGold > 0) tile('gold', `<i class="coin big"></i><small class="n143">+${fmtN(allGold)}</small>`, '', `${fmtN(allGold)} gold`, 2);
+    if (allDust > 0) tile('tdust', `<i class="dust big"></i><small class="n143">+${fmtN(allDust)}</small>`, '', `${fmtN(allDust)} dust`, 2);
     for (const [el, rs] of byEl) { rs.sort((a, b) => b - a); const best = rs[0];
       const said = RARITY.map((n, i) => { const c = rs.filter(x => x === i).length; return c ? `${c} ${n}` : ''; }).filter(Boolean).join(', ');
-      tile(`r${best} ore`, `${matImg(el)}<small>${ELEMENTS[el].name}${rs.length > 1 ? ` ×${rs.length}` : ''}</small><span class="pips" aria-hidden="true">${rs.map(x => `<i style="--pc:${RARITY_COLOR[x]}"></i>`).join('')}</span>`, RARITY_COLOR[best], `${ELEMENTS[el].name} ore: ${said}`); }
-    for (const m of msGot) if (m.ore || m.glass) tile(`msc ${m.ore ? 'r1' : ''}`, `${m.ore ? matImg(m.ore) : img('chest-sm', 'mimg', '')}<small>${m.ore ? `Room ${m.at}: ${m.oreN === 2 ? '2 ' : ''}Rare ${ELEMENTS[m.ore].name.toLowerCase()}` : `Room ${m.at}: +${m.glass} Minisol`}</small>`, m.ore ? RARITY_COLOR[1] : '#ffc247');
+      tile(`r${best} ore`, `${matImg(el)}<small>${ELEMENTS[el].name}${rs.length > 1 ? ` ×${rs.length}` : ''}</small><span class="pips" aria-hidden="true">${rs.map(x => `<i style="--pc:${RARITY_COLOR[x]}"></i>`).join('')}</span>`, RARITY_COLOR[best], `${ELEMENTS[el].name} ore: ${said}`, 1); }
+    const msGlass = msGot.reduce((a, m) => a + (m.glass ?? 0), 0); if (msGlass) tile('msc', `<img class="mimg" src="/img/v44/r-minisol.webp?v=1" alt=""><small>+${msGlass} Minisol</small>`, '#ff5fa8');
     if (r.hearts) tile('', `${img('heart-sm', 'mimg')}<small>Rift Heart</small>`);
-    if (seat) tile('gkey', `<img class="mimg" src="${SHARD_PIC}" alt=""><small>${seat.got ? 'Key shard' : 'Muster'}</small><em>${seat.got ? 'Muster, ' : ''}${seat.n} of 5</em>`, '#ffc247', `A seat at the Muster, ${seat.n} of 5 filled${seat.got ? ': a key shard' : ''}`);
+    if (seat) tile('gkey', `<img class="mimg" src="${SHARD_PIC}" alt=""><small>${seat.got ? 'Key shard' : 'Muster'}</small><em>${seat.got ? 'Muster' : `${seat.n} of 5`}</em>`, '#ffc247', `A seat at the Muster, ${seat.n} of 5 filled${seat.got ? ': a key shard' : ''}`);
     if (r.gkeys) tile('gkey', `<img class="mimg" src="${SHARD_PIC}" alt=""><small>Key shard</small>`);
     if (chest) tile('', `${img('chest-sm', 'mimg')}<small>Supply chest</small>`);
-    for (const p of waves.won) if (!p.gone) tile('', `<img class="mimg" src="${p.pic}" alt=""><small>${p.name}</small><em>${deep ? `Room ${p.at}` : `${p.at}:00 held`}</em>`, '#ffc247');
-    if (landGot) tile('land', `<img class="mimg" src="/img/v20/town/crystals.webp?v=1" alt=""><small>${landGot === 2 ? 'New plot' : 'Driftstone'}</small><em>${landGot === 2 ? 'Room for a Rift Tap' : `${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`}</em>`, '#3fe6ff', landGot === 2 ? 'A row of land: the shard grows' : `Driftstone, ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`);
-    for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${x.fresh ? 'New ' : ''}${TIER[x.r]} relic</em>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
+    for (const p of waves.won) if (!p.gone) tile('', `<img class="mimg" src="${p.pic}" alt=""><small>${p.name.length > 16 ? p.tag : p.name}</small><em>${deep ? `Room ${p.at}` : `${p.at}:00`}</em>`, '#ffc247');
+    if (landGot) tile('land', `<img class="mimg" src="/img/v20/town/crystals.webp?v=1" alt=""><small>${landGot === 2 ? 'New plot' : 'Driftstone'}</small><em>${landGot === 2 ? 'Room for a Rift Tap' : `${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)}`}</em>`, '#3fe6ff', landGot === 2 ? 'A row of land: the shard grows' : `Driftstone, ${S.land?.bits ?? 0} of ${landNeed(S.land?.pieces ?? 0)} for new land`);
+    for (const x of relicsGot) tile(`relic t${x.r}`, `${relicImg(x, 'mimg')}<small>${x.name}</small><em>${x.fresh ? 'New relic' : 'Relic'}</em>`, TIER_COLOR[x.r], `Relic: ${x.name}, ${TIER[x.r]}`);
   }
+  const tiles = row.sort((a, b) => a.w - b.w).map((x, i) => x.t(i));
   const wonHall = far ? (farGot?.marks === 2 ? `${hl!.name}: both marks` : `${hl!.name}: the first mark`) : hl ? [`${hl.name}: the first seal`, `${hl.name}: the second seal`, `${hl.name}: the third seal`][hall!.k] : '';
   const title = hl ? (farGot ? wonHall : r.floorCleared ? seal ? wonHall : `${hl.name} cleared` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : deep ? (r.floorCleared ? 'The Deep run, all 50 rooms' : record ? `Deep run, new best: room ${reached}` : r.left ? `Left the Deep run in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1} of 50`) : delve ? (r.floorCleared ? (tutorial ? 'You drove the Breachguard back' : `${FLOORS[depth - 1]} cleared`) : record ? `New best: room ${reached}` : r.left ? `Left in room ${r.rooms + 1}` : `Lost in room ${lost ?? r.rooms + 1}`) : record ? `New best: ${fmtSec(r.seconds)}` : `You held for ${fmtSec(r.seconds)}`;
   const lastRead = !practice && delve && !side && r.floorCleared && depth === HEART_WORLD && chapterOpen('skip'), again = !practice && !tutorial && delve && !side && canRun();
