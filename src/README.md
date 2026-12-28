@@ -611,6 +611,10 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - The pause: two buttons in words, sound and the hand as pictures beside the sliders. Sideways the run's top bar hides while the pause is open.
 - The code sheet without a code shows only why and "Try again". A listed piece leads with its listing and does not offer to be worn.
 
+- `olds.mjs`: every version leaves the parts of its page (`dist/assets`) on the lasting disk for 36 hours, at most 200 MB, and the server looks there when a part is missing. A page opened before a release plays on instead of losing its chest or map.
+- The squad: a free place is a big plus, the first of the sorted list is the lit one, the sum counts up as the new Marshal steps in. Sideways the list has two columns.
+- Phones up to 780 px wide on their side: the Rift's power row ends before the start button.
+
 ## Powers that do not wait for ever, and a tidier profile (v138)
 
 - The arena and every fight of squads (`clash5.ts`): a full power of the player goes off by itself after `IDLE` seconds until the first tap of the fight, after `HELD` seconds once the player has tapped. Before, a player who did not know about the tap lost all fights, even against the easier rival. Win rates against the easier, even and harder rival: automatic 88/49/16, no taps at all 65/21/4. Fights that play themselves are unchanged, so `RULES` stays.

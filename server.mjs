@@ -15,6 +15,7 @@ import { handleWords } from './words.mjs';
 import { handleRecord } from './recordpage.mjs';
 import { handleShare } from './share.mjs';
 import { marked, TEST } from './mode106.mjs';
+import { keepParts, oldPart } from './olds.mjs';
 
 const gz = promisify(gzip);
 
@@ -53,6 +54,7 @@ async function cutout(sharp, input) {
 }
 
 const UPLOADS = join(ART_DIR, 'uploads');
+const PARTS = existsSync('/data') ? '/data/old-parts' : join(ART_DIR, 'old-parts'); // parts of the game's earlier versions, for pages still open
 const artWidth = name => name.startsWith('bg-') ? 1600 : name.startsWith('ic-') ? 256 : name.startsWith('av-') ? 320 : name.startsWith('hub-') ? 2048 : name === 'arena' ? 1600 : name.startsWith('enemy-') ? 360 : name.startsWith('rp-') ? 400 : name.startsWith('rg-') ? 1024 : name.startsWith('hero') || name.startsWith('h-') || name.startsWith('c-') ? 760 : name === 'key-tall' ? 1440 : name.startsWith('key-') ? 2560 : name.startsWith('story') ? 2000 : name.startsWith('enc') || name === 'map' ? 1400 : 900;
 // Links in art-sources.json live for a week, so a new server (the test server, a clone on somebody's machine) cannot make these pictures again.
 // It copies the finished ones from the public game. The public game itself never asks: its own pictures are on its disk. ART_FROM=0 switches this off.
@@ -179,6 +181,7 @@ createServer(async (req, res) => {
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
     try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); } catch {
       // a missing file is a 404: the page sent in its place would be kept for a year under that file's name
+      const old = oldPart(PARTS, url); if (old) { await send(res, old, true, /\bgzip\b/.test(req.headers['accept-encoding'] || '')); return; }
       if (extname(file)) { res.writeHead(404, { 'cache-control': 'no-cache' }).end('Not found'); return; }
       file = join(root, 'index.html');
     }
@@ -190,5 +193,6 @@ createServer(async (req, res) => {
   ledger(); // opens the devnet record
   saves(ledger); // and the players' progress next to it
   void askDevnet(); // heroes' copies are read there
+  keepParts(join(root, 'assets'), PARTS).catch(e => console.error('keepParts', e));
   syncArt().catch(e => console.error('syncArt', e));
 });

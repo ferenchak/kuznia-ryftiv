@@ -42,7 +42,7 @@ export function rise(from: Element | DOMRect, text: string, tone: 'gain' | 'luck
   const r = from instanceof Element ? from.getBoundingClientRect() : from; if (!r.width) return;
   document.querySelectorAll('.rise69').forEach(o => { if (tone === 'why' || o.classList.contains('why')) o.remove(); });
   const s = document.createElement('span'); s.className = `rise69 ${tone}`; s.setAttribute('role', 'status'); s.textContent = text; if (color) s.style.setProperty('--c', color);
-  document.body.appendChild(s); const w = s.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.x + r.width / 2 - w / 2)), y = Math.max(8, r.y - 34);
+  document.body.appendChild(s); const w = s.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.x + r.width / 2 - w / 2)), y = Math.max(8, r.y - Math.max(34, s.offsetHeight + (tone === 'why' ? 8 : 0)));
   s.style.left = `${x}px`; s.style.top = `${y}px`; const life = tone === 'gain' ? 950 : 1700;
   if (calm()) { setTimeout(() => s.remove(), life + 400); return; }
   s.animate(tone === 'why' ? [{ opacity: 0 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }]
