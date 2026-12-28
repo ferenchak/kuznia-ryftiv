@@ -7,7 +7,7 @@ import * as THREE from 'three';
 export const K54 = { glow: 0, flame: 1, shard: 2, flare: 3, smoke: 4, bolt: 5, streak: 6, hole: 7, scorch: 8, rime: 9, orb: 10, eye: 11, dial: 12, crescent: 13, drop: 14,
   // v124, what foes attack with (foefx.ts): a ball of liquid, a puddle, a web, three claw marks, a shadow on the floor, a ring of sound, a chunk of stone, a thread, burning ground.
   // Only what stays on the floor and still harms (pool, web, ember) has a red edge.
-  glob: 15, pool: 16, web: 17, claw: 18, shade: 19, ripple: 20, rock: 21, thread: 22, ember: 23, /** v128: a curved tooth of bone */ tooth: 24 } as const;
+  glob: 15, pool: 16, web: 17, claw: 18, shade: 19, ripple: 20, rock: 21, thread: 22, ember: 23, /** v128: a curved tooth of bone */ tooth: 24, /** v128: a small moth, seen from above, that beats its wings */ moth: 25 } as const;
 export type Kind54 = typeof K54[keyof typeof K54];
 /** Everything in game px: (x, y) on the floor, h above it, `size` the half width, a how strongly it shows, k the shape's own dial (its age, its seed). */
 export interface Lights54 {
@@ -80,6 +80,13 @@ void main(){
   else if (kind == 24) { // a curved tooth: thick at the root, a dark groove, a wet edge
     float y = p.y * 0.5 + 0.5, x = p.x - 0.34 * (y - 0.35) * (y - 0.35) + 0.04, w = 0.27 * pow(max(0.0, 1.0 - y), 0.62) * ss(-0.01, 0.10, y), f = x / max(w, 0.001); a = ss(1.0, 0.86, abs(f)) * step(0.003, w); float g = n2(vec2(p.x * 9.0 + k * 7.0, p.y * 3.0));
     base = vC.rgb * (0.42 + 0.55 * ss(-1.0, 0.35, -f)) * (0.75 + 0.4 * g) * mix(vec3(0.42, 0.30, 0.18), vec3(1.0), ss(0.02, 0.45, y)); base *= 1.0 - 0.35 * ss(0.16, 0.0, abs(f - 0.25)); heat = ss(0.14, 0.0, abs(f + 0.5)) * ss(0.1, 0.4, y) * 0.55; cover = 1.0; }
+  else if (kind == 25) { // a small moth: velvet wings with veins, an eye spot and a brass edge, a furred body with a lit heart
+    float fl = 0.42 + 0.58 * abs(cos(uT * 13.0 + k * 40.0)); vec2 q = vec2(abs(p.x) / fl, p.y); float an = atan(q.y + 0.05, q.x), v = 0.0, spot = 9.0, e = 9.0;
+    vec2 f = q - vec2(0.50, 0.30); f = mat2(0.88, -0.47, 0.47, 0.88) * f; float e1 = length(f * vec2(1.95, 3.7 + 1.5 * f.x)) + 0.035 * sin(an * 34.0); vec2 b = q - vec2(0.34, -0.34); b = mat2(0.77, 0.64, -0.64, 0.77) * b; float e2 = length(b * vec2(2.3, 3.3)) + 0.05 * sin(an * 26.0);
+    bool fore = e1 < 1.0; e = min(e1, e2); spot = length((fore ? f - vec2(0.16, 0.0) : b - vec2(0.12, 0.0)) * (fore ? 1.0 : 1.25)); v = ss(0.10, 0.0, abs(fract(an * 3.6) - 0.5)) * ss(0.1, 0.5, length(q)); float n = n2(q * 13.0 + k * 9.0); a = ss(1.0, 0.93, e);
+    base = vC.rgb * (fore ? 1.0 : 0.62) * (0.55 + 0.6 * n) * mix(1.25, 0.45, ss(0.35, 0.95, e)) * (0.65 + 0.5 * fl); base = mix(base, vec3(0.62, 0.38, 0.12), v * 0.55); base = mix(base, vec3(0.05, 0.01, 0.04), ss(0.15, 0.12, spot)); base = mix(base, vec3(1.0, 0.62, 0.72), ss(0.105, 0.08, spot) * ss(0.045, 0.06, spot)); if (fore) base = mix(base, vec3(0.86, 0.60, 0.24), ss(0.80, 0.94, e) * step(0.02, f.y));
+    float bd = length((p - vec2(0.0, 0.02)) * vec2(8.5, 2.1)); if (bd < 1.0) { a = 1.0; base = mix(vec3(0.85, 0.74, 0.62), vec3(0.24, 0.10, 0.14), ss(0.25, -0.25, p.y)) * (1.15 - 0.6 * bd) * (0.75 + 0.5 * n2(p * vec2(24.0, 12.0))); heat = ss(0.12, 0.0, length(p - vec2(0.0, 0.05))); hot = vec3(1.0, 0.70, 0.78); }
+    float af = abs(abs(p.x) - 0.05 - (p.y - 0.45) * 0.42); if (p.y > 0.44 && p.y < 0.86 && af < 0.022) { a = max(a, 0.9); base = vec3(0.80, 0.66, 0.44); } cover = 1.0; }
   else { float y = p.y, w = 0.42 * sqrt(max(0.0, 1.0 - y * y)) * ss(1.0, -0.4, y); a = ss(0.10, -0.02, abs(p.x) - w); heat = exp(-dot(p - vec2(-0.12, -0.25), p - vec2(-0.12, -0.25)) * 40.0); cover = 0.7; }
   a *= vC.a; if (a < 0.004) discard; vec3 c = mix(base, hot, clamp(heat, 0.0, 1.0));
   gl_FragColor = vec4(c, 1.0);
@@ -121,7 +128,7 @@ export function flat54(ctx: CanvasRenderingContext2D, now: () => number): Lights
       if (kind === K54.glob || kind === K54.rock) { ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = css(hue); ctx.strokeStyle = '#141824'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, cy, s * 0.8, s * (kind === K54.rock ? 0.62 : 0.8), rot, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x - s * 0.25, cy - s * 0.3, s * 0.16, 0, 7); ctx.fill(); ctx.restore(); return; }
       if (kind === K54.claw) { add(a); ctx.translate(x, cy); ctx.rotate(-rot); ctx.strokeStyle = css(hue); ctx.lineCap = 'round'; ctx.lineWidth = s * 0.12; for (let i = -1; i < 2; i++) { ctx.beginPath(); ctx.moveTo(i * s * 0.44, -s * 0.85); ctx.lineTo(i * s * 0.44, s * (-0.85 + 1.7 * Math.min(1, k))); ctx.stroke(); } ctx.restore(); return; }
       add(a); ctx.translate(x, cy);
-      if (kind === K54.shard || kind === K54.drop || kind === K54.tooth) { ctx.rotate(-rot); ctx.fillStyle = css(hue); ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 0.24, 0); ctx.lineTo(0, s * 0.6); ctx.lineTo(-s * 0.24, 0); ctx.closePath(); ctx.fill(); }
+      if (kind === K54.shard || kind === K54.drop || kind === K54.tooth || kind === K54.moth) { ctx.rotate(-rot); ctx.fillStyle = css(hue); ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 0.24, 0); ctx.lineTo(0, s * 0.6); ctx.lineTo(-s * 0.24, 0); ctx.closePath(); ctx.fill(); }
       else if (kind === K54.crescent) { ctx.rotate(-rot); ctx.strokeStyle = css(hue); ctx.lineWidth = s * 0.14; ctx.beginPath(); ctx.arc(0, 0, s * 0.8, -1, 1); ctx.stroke(); }
       else if (kind === K54.flame) { const w = Math.sin(now() * 9 + k * 20) * s * 0.1; ctx.rotate(-rot); ctx.drawImage(stamp(hue), -s * 0.55 + w, -s, s * 1.1, s * 1.9); }
       else { ctx.drawImage(stamp(hue), -s, -s, s * 2, s * 2); if (kind === K54.orb) { ctx.strokeStyle = '#eaf6ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, s * 0.8, 0, 7); ctx.stroke(); } }
