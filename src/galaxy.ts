@@ -46,7 +46,7 @@ function galaxyHTML() {
   const line = (tall: boolean, a: number, b: number) => pts.slice(a, b + 1).map(([x, y]) => (tall ? `${x},${y}` : `${y},${100 - x}`)).join(' ');
   const ways = (tall: boolean) => `<svg class="gx-way ${tall ? 'tall' : 'wide'}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline class="far" points="${line(tall, far, 5)}"/><polyline points="${line(tall, 0, far)}"/></svg>`;
   return `<div class="gx-sky">${ways(true)}${ways(false)}${SYSTEMS.map((s, i) => { const [x, y] = s.at, fight = seasonOpen() && seasonStar().id === s.id;
-    return `<button class="gx-star ${reach(i) ? '' : 'far'} ${holds(s.id) ? 'held' : ''} ${fight ? 'fight' : ''}" data-sys="${i}" style="--x:${x}%;--y:${y}%;--xw:${y}%;--yw:${100 - x}%;--sun:${s.light}" aria-label="${esc(s.name)}. ${standingOf(s, i)}. Fly there">
+    return `<button class="gx-star ${reach(i) ? '' : i === far + 1 ? 'far' : 'far later'} ${holds(s.id) ? 'held' : ''} ${fight ? 'fight' : ''}" data-sys="${i}" style="--x:${x}%;--y:${y}%;--xw:${y}%;--yw:${100 - x}%;--sun:${s.light}" aria-label="${esc(s.name)}. ${standingOf(s, i)}. Fly there">
       <img src="${star(s)}" alt="" draggable="false" decoding="async"><span class="gx-n"><b>${esc(s.name)}</b><small>${holds(s.id) ? svg(CROWN, 14) : reach(i) ? '' : svg(LOCK, 13)}${standingOf(s, i)}</small></span></button>`; }).join('')}</div>`;
 }
 function flags(id: string) { const n = bannersOn(id); return `<span class="gx-flags" role="img" aria-label="${n} of ${TAKE} banners">${Array.from({ length: TAKE }, (_, k) => `<i class="${k < n ? 'on' : ''}">${svg(CROWN, 16)}</i>`).join('')}</span>`; }
@@ -137,8 +137,8 @@ export function openGalaxy(at?: number) {
 
 /** The galaxy stands between the header and the card, as large as its six stars and their names allow. */
 function placeSky(e: HTMLElement, view: HTMLElement, foot: HTMLElement) {
-  const w = wide(), W = view.clientWidth, H = view.clientHeight, low = H < 500, top = w ? (low ? 34 : 70) : 84, end = w ? H - 10 : H - foot.offsetHeight + 36, a = w ? .24 : .21, b = w ? .76 : .74;
-  const half = w ? 36 : 26, label = w ? 62 : 54, h = Math.min(w ? Math.max(H, W / 1.5) : Math.max(W * 1.5, H * .9), (end - top - half - label) / (b - a));
+  const w = wide(), W = view.clientWidth, H = view.clientHeight, low = H < 500, top = w ? (low ? 34 : 70) : 84, end = w ? H - 10 : H - foot.offsetHeight - 4, a = w ? .24 : .21, b = w ? .76 : .74;
+  const half = w ? 36 : 26, label = w ? 62 : H < 740 ? 70 : 88, h = Math.min(w ? Math.max(H, W / 1.5) : Math.max(W * 1.5, H * .9), (end - top - half - label) / (b - a));
   e.style.height = `${h}px`; e.style.width = `${w ? h * 1.5 : Math.max(h / 1.5, Math.min(W * 1.06, h / 1.05))}px`; e.style.top = `${top + half + (end - top - half - label - h * (b - a)) / 2 - h * a}px`; e.style.left = `${low && w ? (W - 300) / 2 : W / 2}px`;
 }
 /** Puts the star, the orbits and the worlds where they stand. On a phone the star hangs over the top edge; on a wide screen, over the left one. */

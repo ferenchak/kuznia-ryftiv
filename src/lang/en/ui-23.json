@@ -263,5 +263,8 @@
  "The last week": "rhythm116",
  "Everything counts twice in the last week of the season.": "rhythm116",
  "Goals and gifts": "premium",
- "The week, the month and new base levels": "premium"
+ "The week, the month and new base levels": "premium",
+ "Move it": "main",
+ "{0}: +1 level now, +3 in 30 days": "posts",
+ "{0} {1} {2} ore, you have {3}": "main"
 }
