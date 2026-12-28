@@ -28,3 +28,10 @@
 /* Raids: how many go at once is a plain line beside the title, not a box that pushes against it */
 .v-map.v-map .r57-head.r57-head p { background: none; box-shadow: none; border: 0; padding: 0; text-shadow: 0 1px 6px #000, 0 0 12px #000; }
 .v-map.v-map .btn.primary.big { height: auto; padding-block: 8px; }
+/* v126: raids on a short phone: who goes stands above the button that sends them, today's prize comes after */
+@media (max-height: 740px) and (orientation: portrait) {
+  .v-map.v-map .r57-head.r57-head { gap: 10px; margin-bottom: 8px; } .v-map.v-map .r57-head.r57-head h1 { font-size: 26px; } .v-map.v-map .r57-head.r57-head p { font-size: 14px; line-height: 1.25; }
+  .r57 .mp-map.mp-map { aspect-ratio: 2.7; } .r57 .r57-two, .r57 { gap: 10px; } .r57 .r57-panel { gap: 8px; padding-top: 10px; }
+  .r57 .r57-name h2 { font-size: 21px; } .r57 .r57-name p { margin: 0; font-size: 14px; }
+  .r57 .r57-name { order: -2; } .r57 .r57-socks { order: -1; } .r57 .r57-socks .r57-sock.r57-sock { flex-basis: 62px; }
+}

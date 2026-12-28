@@ -1922,7 +1922,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       // footfall puffs (a fixed pool)
       for (const f of puffs) { if (f.t >= f.life || !vis(f.x, f.y)) continue; const k = f.t / f.life; at(f.x, f.y); ctx.globalAlpha = (1 - k) * 0.32; ctx.fillStyle = f.col; ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * (0.6 + k), f.r * (0.6 + k) * 0.6, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
       // effects
-      if (gains.length || clearSay) {
+      if ((gains.length || clearSay) && !(snapDue && r3)) { // v126: the frame kept for the result shows the blow, not the words over it
         ctx.save(); const u = pxK; if (d3now) ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b0d14'; ctx.textBaseline = 'middle';
         const q = d3now ? scr(P.x, P.y, r3!.heroPx + 26) : { x: P.x, y: P.y - 120 };
         gains.forEach((g, i) => {
