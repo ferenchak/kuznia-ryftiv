@@ -263,5 +263,8 @@
  "The last week": "La dernière semaine",
  "Everything counts twice in the last week of the season.": "La dernière semaine de la saison, tout compte double.",
  "Goals and gifts": "Objectifs et cadeaux",
- "The week, the month and new base levels": "La semaine, le mois et les nouveaux niveaux de la base"
+ "The week, the month and new base levels": "La semaine, le mois et les nouveaux niveaux de la base",
+ "Move it": "Déplacer",
+ "{0}: +1 level now, +3 in 30 days": "{0} : +1 niveau tout de suite, +3 en 30 jours",
+ "{0} {1} {2} ore, you have {3}": "{0} {1} {2}, vous en avez {3}"
 }

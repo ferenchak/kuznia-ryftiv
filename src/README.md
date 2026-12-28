@@ -573,3 +573,8 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - What glows is painted in dim cyan and takes the room's colour in `roomlife.ts` (`dimCy`). It stays dimmer than the channels, so that a warning on the floor is the brightest line.
 - `coatAt` in `worlds.ts`: the violet crystal on the foes becomes amber, ember, ice, moss light or gold, by the star (`uCoat` in `foes3d.ts`). Shapes, family signs and the violet glow of an elite stay. `calm` in `halls.ts` quiets the veins and pale gold of the glass hall.
 - To look at one: `?debug3d&room=4&hall=glass&coat=ff9a1f`.
+
+## Sheets that squeezed their words (v123)
+- `tidy123.css` holds only spacing and wrapping: "Get stronger" by the width of the sheet (a container query), Growth, the galaxy, a building's sheet on a phone turned sideways.
+- What is missing for a building is said by its price alone: a red chip with "0/2". The run button no longer repeats it.
+- `placeSky` in `galaxy.ts` keeps the lowest star's name above the card; on a short phone only the next closed star says what opens it.

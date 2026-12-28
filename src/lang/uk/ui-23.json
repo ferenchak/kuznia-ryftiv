@@ -263,5 +263,8 @@
  "The last week": "Останній тиждень",
  "Everything counts twice in the last week of the season.": "В останній тиждень сезону все рахується вдвічі.",
  "Goals and gifts": "Цілі й дари",
- "The week, the month and new base levels": "Тиждень, місяць і нові рівні бази"
+ "The week, the month and new base levels": "Тиждень, місяць і нові рівні бази",
+ "Move it": "Перемістити",
+ "{0}: +1 level now, +3 in 30 days": "{0}: +1 рівень одразу, +3 за 30 днів",
+ "{0} {1} {2} ore, you have {3}": "{0} {1} {2}, у вас {3}"
 }

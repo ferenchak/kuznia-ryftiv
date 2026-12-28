@@ -127,6 +127,7 @@ import './sign91.css'; // v91: a hero's rarity at a glance
 import './rounds93.css'; // v93: rounds 8 on
 import './depth97.css'; // v97: one light, one lift, one press
 import './fit105.css'; // v105: words that did not fit on a small phone
+import './tidy123.css'; // v123: sheets that squeezed their words
 import './share';
 import { watchLine } from './line105';
 import { bindTitle, titleHTML } from './title53';
@@ -676,7 +677,7 @@ function buildingSheet(id: BId) {
   const goLabel = id === 'gate' ? 'Send on a raid' : d.go ? GO[d.go] : '';
   const shut = !l && bl('keep') < d.opens, toKeep = short.startsWith('Needs Keep'), lack = short.startsWith('Need ');
   const costRow = !b && !max && !shut ? `<div class="bs-costs">${chips({ gold: bGold(id, next), dust: bDust(id, next) }, { gold: S.gold, dust: S.dust ?? 0 })}
-      ${ore ? `<span class="ec-chip ${oreHave(d.el, ore[0]) >= ore[1] ? '' : 'short'}" aria-label="${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[d.el].name.toLowerCase()} ore">${matImg(d.el)}<b>${ore[1]}</b><small data-of="ore">${RARITY[ore[0]]}</small></span>` : ''}
+      ${ore ? `<span class="ec-chip ${oreHave(d.el, ore[0]) >= ore[1] ? '' : 'short'}" aria-label="${ore[1]} ${RARITY[ore[0]].toLowerCase()} ${ELEMENTS[d.el].name.toLowerCase()} ore${oreHave(d.el, ore[0]) >= ore[1] ? '' : `, you have ${oreHave(d.el, ore[0])}`}">${matImg(d.el)}<b>${oreHave(d.el, ore[0]) >= ore[1] ? '' : `${oreHave(d.el, ore[0])}/`}${ore[1]}</b><small data-of="ore">${RARITY[ore[0]]}</small></span>` : ''}
       <span class="ec-chip time" aria-label="Takes ${fmtTime(buildMs(id, next))}">${svg('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', 15)}<b>${fmtTime(buildMs(id, next)).replace(/ 0 s$/, '')}</b></span></div>` : '';
   const mix = costRow && ore && bl('keep') >= d.opens ? meltFor(d.el, ore[0], ore[1]) : null; // spare lower ore can pay for what is missing
   const wantDust = short ? bDust(id, next) - (S.dust ?? 0) : 0, wells = lack && wantDust > 0 && tapsStored() >= wantDust; // v47: the wells already hold what is missing
@@ -688,7 +689,7 @@ function buildingSheet(id: BId) {
     : toKeep ? `<p class="bs-max">${shut ? `Opens at Keep level ${d.opens}` : `Level ${next} needs Keep level ${next}`}. Yours is ${bl('keep')}.</p><button class="btn primary big" id="b-keep">Go to the Keep</button>`
     : mix ? meltBtn(mix)
     : wells ? `<button class="btn primary big" id="b-tap"><i class="dust"></i>Collect ${tapsStored()} dust</button>`
-    : lack ? `<button class="btn primary big" id="b-run">Start a run for it<small>${short}</small></button>` // v94: what is missing is brought by a run, so the run is the orange button
+    : lack ? `<button class="btn primary big" id="b-run">Start a run for it</button>` // v94: what is missing is brought by a run, so the run is the orange button; v123: the red chip above already shows what
     : `<button class="btn primary big" id="b-up" ${short ? 'disabled' : ''}>${short || (l ? `Upgrade to level ${next}` : 'Build')}</button>`;
   const m = modal(`<div class="panel bsheet v16"><button class="iconbtn x" id="bx" aria-label="Close">${svg(ICON.close, 18)}</button>
     <div class="bs-stage${l ? '' : ' plan'}"><img src="${bPic(id)}" alt="" decoding="async">
@@ -697,11 +698,11 @@ function buildingSheet(id: BId) {
       ${l ? '' : `<p class="bs-what">${BUILD_WHAT[id] ?? d.what.split('. ')[0].replace(/\.?$/, '.')}</p>`}</div></div>
     <p class="bs-fx">${effectLine(id, l, max ? null : next)}</p>
     ${id === 'keep' && !max ? `<div class="g38 g38-in"><p class="g38-cap">Level ${next} also opens</p>${opensHTML(keepOpens(next))}</div>` : ''}
-    ${st ? `<div class="bs-store"><span>Stored <b>${st.ore}</b> ore, <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}
+    ${st && (st.ore || st.gold) ? `<div class="bs-store"><span>Stored <b>${st.ore}</b> ore, <b>${st.gold}</b> gold</span><button class="btn teal sm" id="sluice-take" ${st.ore ? '' : 'disabled'}>Collect</button></div>` : ''}
     ${postRow(id)}
     ${costRow}${mix ? meltHTML(mix) : ''}
     <div class="bs-act">${main}${goLabel && l && !(lack && d.go === 'hold') ? `<button class="ec-link" id="b-go">${goLabel}</button>` : ''}</div>
-    ${!shut && placeOpen(id) && town3d && use3d() && !town3d.fixed?.(id) ? `<button class="ec-link bs-move" id="b-move">${svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', 16)}Move ${d.name}</button>` : ''}</div>`);
+    ${!shut && placeOpen(id) && town3d && use3d() && !town3d.fixed?.(id) ? `<button class="ec-link bs-move" id="b-move">${svg('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', 16)}Move it</button>` : ''}</div>`);
   const close = () => closeModal(m);
   m.querySelector('[data-post]')?.addEventListener('click', () => { sfx('tap'); close(); setTimeout(() => openPost(id, () => buildingSheet(id)), 260); });
   m.querySelector('#b-move')?.addEventListener('click', () => { close(); setTimeout(() => startMove(id), 260); });

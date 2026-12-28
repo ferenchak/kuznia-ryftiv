@@ -40,9 +40,9 @@ export function setPost(id: BId, h?: Hero) {
 const plus = (n: number) => `${n} ${n === 1 ? 'level' : 'levels'}`;
 /** The row on a building's sheet. */
 export function postRow(id: BId) {
-  const cls = POSTS[id]; if (!cls || !bl(id)) return ''; const h = keeperOf(id), d = postDays(id), add = postAdds(id), next = STEPS.find(x => x > d), trade = CLASSES[cls].name.toLowerCase();
+  const cls = POSTS[id]; if (!cls || !bl(id)) return ''; const h = keeperOf(id), d = postDays(id), add = postAdds(id), next = STEPS.find(x => x > d);
   return `<button class="post53 ${h ? 'on' : ''}" data-post="${id}">${h ? `<i>${faceImg(h)}</i><span><b>${shortName(h.name)} ${DOES[id]}</b><small>Works as level ${bl(id) + add}: ${effectLine(id, bl(id) + add, null)}</small><small>${d ? `${d} ${d === 1 ? 'day' : 'days'} on post` : 'Came today'}${next ? `, one level more ${next - d === 1 ? 'tomorrow' : `in ${next - d} days`}` : ''}</small></span><em>Change</em>`
-    : `<i class="none" aria-hidden="true"></i><span><b>No keeper</b><small>${/^[aeiou]/.test(trade) ? 'An' : 'A'} ${trade} of any rarity lifts it by a level, by three after 30 days.</small></span><em>Choose</em>`}</button>`;
+    : `<i class="none" aria-hidden="true"></i><span><b>No keeper</b><small>${CLASSES[cls].name}: +1 level now, +3 in 30 days</small></span><em>Choose</em>`}</button>`;
 }
 /** On a hero's card: the post they keep, or an empty one of their trade. Every hero has work, whatever the rarity. */
 export function postCard(h: Pick<Hero, 'id' | 'cls' | 'hire' | 'name'>) {
