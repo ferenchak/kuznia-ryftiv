@@ -266,5 +266,12 @@
  "The week, the month and new base levels": "Тиждень, місяць і нові рівні бази",
  "Move it": "Перемістити",
  "{0}: +1 level now, +3 in 30 days": "{0}: +1 рівень одразу, +3 за 30 днів",
- "{0} {1} {2} ore, you have {3}": "{0} {1} {2}, у вас {3}"
+ "{0} {1} {2} ore, you have {3}": "{0} {1} {2}, у вас {3}",
+ "gold in every run, for good": "золота в кожному забігу, назавжди",
+ "The Rift grew back on the far side of your worlds. Anchor a star and clear them again.": "Рифт проріс на зворотному боці ваших світів. Киньте якір біля зірки й очистіть їх знову.",
+ "of {0} power": "з {0} сили",
+ "More ways": "Ще способи",
+ "Go to your clan": "До свого клану",
+ "Beat the guardian in room {0}.": "Здолайте вартового в кімнаті {0}.",
+ "Your party is on its way": "Ваш загін у дорозі"
 }

@@ -13,7 +13,7 @@ export interface RsFloor {
   d: number; name: string; line?: string; /** v50: the star it circles; none until the map is known */ star?: { id: string; name: string }; art: string; best: number; rooms: number; rec: number; fill: number; chests: RsChest[];
   locked: boolean; /** v51: it pays a chest again today */ again?: boolean; lock: string; // why it is locked, in one sentence
 }
-export interface RsSide { key: string; label: string; aria: string; icon: string; badge?: boolean; ring?: number; ember?: boolean; /** what it is, in a few words */ say?: string }
+export interface RsSide { key: string; label: string; aria: string; icon: string; badge?: boolean; ring?: number; ember?: boolean; /** what it is, in a few words */ say?: string; /** v129: what this run mostly brings, as pictures */ pay?: string[] }
 export interface RsModel {
   floors: RsFloor[]; cur: number; first: boolean;
   hero?: { name: string; power: number; cut: string };
@@ -111,7 +111,7 @@ function deepest(m: RsModel, cur: number) {
 }
 /** v84: everything beside the floor itself, one line each, behind one button. */
 function moreSheet(m: RsModel, a: RsActions) {
-  const { close } = sheet('rsmore', () => `${closeBtn()}<div class="sh16-body"><h2>Other runs</h2><ul class="rs-list">${m.modes!.map(s => `<li><button data-rs-side="${s.key}" aria-label="${esc(s.aria)}"><i>${s.icon}</i><span><b>${s.label}</b><small>${s.say ?? ''}</small></span>${s.badge ? '<b class="rs-dot" aria-hidden="true"></b>' : ''}</button></li>`).join('')}</ul></div>`, el =>
+  const { close } = sheet('rsmore', () => `${closeBtn()}<div class="sh16-body"><h2>Other runs</h2><ul class="rs-list">${m.modes!.map(s => `<li><button data-rs-side="${s.key}" aria-label="${esc(s.aria)}"><i>${s.icon}</i><span><b>${s.label}</b><small>${s.say ?? ''}</small></span>${s.pay ? `<em class="rs-pay" aria-hidden="true">${s.pay.map(k => `<img src="/img/${k === 'shard' ? 'v62/shard' : k === 'laurel' ? 'v55/laurel' : `v44/${k}`}.webp?v=1" alt="">`).join('')}</em>` : ''}${s.badge ? '<b class="rs-dot" aria-hidden="true"></b>' : ''}</button></li>`).join('')}</ul></div>`, el =>
     el.querySelectorAll<HTMLButtonElement>('[data-rs-side]').forEach(b => b.onclick = () => { close(); setTimeout(() => a.side(b.dataset.rsSide!), 260); }));
 }
 export function bindRift(root: ParentNode, m: RsModel, d: RsDeps, a: RsActions) {

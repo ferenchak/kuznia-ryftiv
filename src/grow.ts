@@ -45,10 +45,12 @@ export function plotSheet(w: Wells) {
 }
 /** "Get stronger": the best steps first, each with what it gives and what it costs. */
 export function planSheet(p: Plan) {
+  const steps = (from: number, to?: number) => p.steps.slice(from, to).map((s, i) => `<li><span class="g38-ic" aria-hidden="true">${s.icon}</span><span class="g38-rt"><b>${s.what}</b><small>${s.cost}</small></span><b class="g38-gain">${s.gain}</b><button class="btn sm${from + i ? '' : ' primary'}" data-g="${from + i}">${s.go.label}</button></li>`).join('');
   const { m, close } = sheet('g38', p.need > p.have ? `${n(p.need - p.have)} more power` : 'Strong enough', `<div class="ec-body">
-    <p>${p.hero} has <b>${n(p.have)}</b>. This floor asks for <b>${n(p.need)}</b>. With less, foes are tougher, but you may still go.</p>${bar(p.have, p.need)}
-    <ol class="g38-steps">${p.steps.map((s, i) => `<li><span class="g38-ic" aria-hidden="true">${s.icon}</span><span class="g38-rt"><b>${s.what}</b><small>${s.cost}</small></span><b class="g38-gain">${s.gain}</b><button class="btn sm${i ? '' : ' primary'}" data-g="${i}">${s.go.label}</button></li>`).join('')}</ol>
+    <p class="g38-of"><b>${n(p.have)}</b> of ${n(p.need)} power</p>${bar(p.have, p.need)}
+    <ol class="g38-steps">${steps(0, 3)}</ol>
+    ${p.steps.length > 3 || p.road || p.locked.length ? `<details class="g38-more"><summary>More ways</summary>${p.steps.length > 3 ? `<ol class="g38-steps">${steps(3)}</ol>` : ''}
     ${p.road ? `<p class="g38-road">${p.road}</p>` : ''}
-    ${p.locked.length ? `<p class="g38-cap">Later: ${p.locked.join(' ')}</p>` : ''}</div>`);
+    ${p.locked.length ? `<p class="g38-cap">Later: ${p.locked.join(' ')}</p>` : ''}</details>` : ''}</div>`);
   wire(m, close, p.steps.map(s => s.go));
 }

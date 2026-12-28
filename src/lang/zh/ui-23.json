@@ -266,5 +266,12 @@
  "The week, the month and new base levels": "每周、每月和基地新等级",
  "Move it": "移动",
  "{0}: +1 level now, +3 in 30 days": "{0}：立即 +1 级，30 天后 +3 级",
- "{0} {1} {2} ore, you have {3}": "{0} {1} {2}矿石，你有 {3}"
+ "{0} {1} {2} ore, you have {3}": "{0} {1} {2}矿石，你有 {3}",
+ "gold in every run, for good": "每次下潜的金币，永久有效",
+ "The Rift grew back on the far side of your worlds. Anchor a star and clear them again.": "裂隙在你各个世界的背面重新长出。锚定一颗恒星，再次清理它们。",
+ "of {0} power": "/ {0} 战力",
+ "More ways": "更多方法",
+ "Go to your clan": "前往你的战队",
+ "Beat the guardian in room {0}.": "击败第 {0} 间的守护者。",
+ "Your party is on its way": "你的队伍已经出发"
 }
