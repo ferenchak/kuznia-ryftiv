@@ -9,7 +9,7 @@ no view reaches (3 bytes). A foe without a sheet keeps zeros and its old colours
 import json, os, struct, sys
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); FOES = os.path.join(ROOT, 'public/models/foes'); OUT = os.path.join(ROOT, 'public/img/v49')
-C = 512
+C = int(os.environ.get('CELL', 512)) # 1024 only for a picture of a figure, see portrait3d.cjs
 # view direction, right and up of the picture
 VIEWS = [((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((1, 0, 0), (0, 0, -1), (0, 1, 0)), ((0, 0, -1), (-1, 0, 0), (0, 1, 0)), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), ((0, 1, 0), (1, 0, 0), (0, 0, -1))]
 meta = json.load(open(f'{FOES}/foes.json'))['foes']; raw = open(f'{HERE}/../foes/whole/foes.bin', 'rb').read(); cams = json.load(open(f'{HERE}/views.json'))
@@ -88,6 +88,7 @@ def tint(art, im):
 OWN = {23: 1., 25: .85, 26: .95, 27: .9} # how much of its built colour a part keeps where the paint does not say otherwise
 lift_own = lambda new, col, k: new * (1 - k) + col[:, ::-1].astype(float) * k
 
+APART = {27: ('foreL', 'foreR')} # v156: parts that hang before another part keep the colours they were built in, or both would carry the same picture
 def skin(r, sheet):
     p, nrm, col, mat, tri = geo(r); cam = cams[str(r['art'])]; ref = cv2.imread(f"{HERE}/views/{r['art']}.jpg"); im = cv2.resize(sheet, (C * 3, C * 2), interpolation=cv2.INTER_AREA if sheet.shape[1] > C * 3 else cv2.INTER_CUBIC)
     if r['art'] in CALM: im = crisp(im)
@@ -103,6 +104,8 @@ def skin(r, sheet):
         c, m, fit = line_up(im[y:y + C, x:x + C], ref[y:y + C, x:x + C], mask, r['art'] in CALM); fits.append(round(float(fit), 2)); c = bleed(c, m & mask); out[y:y + C, x:x + C] = c
         q = project(inn, cam, k); X, Y = np.clip(q[:, 0].astype(int), 0, C - 1), np.clip(q[:, 1].astype(int), 0, C - 1); see = z[Y, X] - q[:, 2] < .03 * cam['R'] * 2
         W[:, k] = np.maximum(0, nrm @ np.array(VIEWS[k][0]) - .12) ** 2.5 * see; smp[:, k] = c[Y, X]
+    if r['art'] in APART:
+        rec = np.frombuffer(raw, np.dtype([('q', 'V13'), ('b', 'u1')]), r['v'], r['o']); W[np.isin(rec['b'], [i for i, b in enumerate(r['bones']) if b[0] in APART[r['art']]])] = 0
     # the colour where no view reaches: what the same paint became where it can be seen
     t = W.sum(1); full = t > .05; w = W / np.maximum(t, 1e-6)[:, None]; seen = (smp * w[..., None]).sum(1); key = (col.astype(int) // 12 * [10000, 100, 1]).sum(1) + mat.astype(int) * 1000000; new = np.zeros((len(p), 3)); every = np.median(seen[full], 0)
     for g in np.unique(key):
