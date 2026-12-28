@@ -639,6 +639,14 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## One way for raids to come home (v149)
+
+- Collect on the Rift page opens the haul sheet of the raid map for every raid that has nothing to ask, after the notice with the rest. `collectAllRaids` paid them without naming what they brought and is gone. A question from the road or a guardian waits for its own press there (`raidsPlain`).
+- A road event of a raid without a fight ends on the haul sheet: the end of the story stands above the tiles, the gain is said once, one button (`straight` in road.ts). A raid that still has a fight keeps the step between.
+- A lost fight is titled "The guardian held" and its button is plain. Of several raids at home only the first has the orange button.
+- Every road event has its own painted picture now (`tracks` was the last).
+- Room chests that wait glow and keep their room's number; the word "Open" four times in a row ran into itself on a narrow phone.
+
 ## The Market does not sell what you already have (v147)
 
 - The sheet of a piece on the stall looks into the inventory first (`better` in market.ts, `bagBest` in shop94.ts). When a free piece there is as strong or stronger, the sheet shows that one and the button is "Wear yours", without a price.
