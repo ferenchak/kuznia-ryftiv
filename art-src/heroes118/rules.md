@@ -4,6 +4,14 @@ The owner sees a hero only after someone who did not make the pictures has check
 Look with `art-src/heroes44/grip.html?ids=<id>&m=stand,run,aim,strike&v=front,side,back,right,palm,behind,left` (each pose from the
 front, the side and the back, and close on each hand), once more with `&run` (the size used in a run), and at the card in the game on a phone screen.
 
+The whole figure first (the owner, 2026-12-28, on Strixa and Gorhak: "how did you let these two through?"; the check had looked at the grip only)
+A. Put the battle model beside the card, front, three-quarter and back. Without a name under it, would a stranger say it is the same hero?
+B. The head is the card's: the same face, hair, helmet or hood. No bare balls, cones or rings standing in for it.
+C. The body is the card's: height against head, silhouette, main garment and its colour, from the front and from the back.
+D. The thing in the hand is the card's and is seen clearly from the front.
+E. No torn, spiky or floating pieces round the neck, head and shoulders in a close view.
+F. A score below 9 for likeness on any of A to E stops the hero, however good the grip is. The check is done by a reviewer on the Fable model who did not make it.
+
 How many hands (the owner, 2026-12-28: two-handed hammers were held in one hand, crookedly; a check against the old rules had passed them)
 0. Before looking at fingers, ask how a real person holds a weapon of this size and weight, and compare the whole figure with that:
    a. A hammer, axe or pick whose handle is longer than the forearm, or whose head is as large as the hero's head, is held in BOTH hands in every pose: standing, running, on guard, in the blow. One fist low by the pommel, one up the handle, at least two fists apart (in a blow the upper one may slide down).
