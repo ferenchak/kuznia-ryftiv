@@ -68,7 +68,7 @@ def run(S, cam, out, houses):
     boats = [e for e in S.objects if e.type == 'EMPTY' and e.name.startswith('sail')]; groups = {}
     for i, e in enumerate(boats): groups['barge%d' % i] = [q for q in tree(e) if q.type == 'MESH' and q not in haze]; groups['haze%d' % i] = [q for q in tree(e) if q in haze]
     covers = [e for e in S.objects if e.type == 'EMPTY' and e.name.startswith('cover')]      # what lies on the wild land: every heap goes by itself
-    news = [e for e in S.objects if e.type == 'EMPTY' and e.name.startswith('new')]; covers += news; yards = {e.name: [float(q) for q in e['yard']] for e in news}      # buildings that rise later are lit on a pad of their own, far off
+    news = [e for e in S.objects if e.type == 'EMPTY' and e.name.startswith('new')]; covers += news + [e for e in S.objects if e.type == 'EMPTY' and e.name.startswith('spin')]; yards = {e.name: [float(q) for q in e['yard']] for e in news}      # buildings that rise later are lit on a pad of their own, far off
     for e in covers: groups[e.name] = [q for q in tree(e) if q.type == 'MESH']
     groups['film'] = [o for o in S.objects if o.name.startswith('film')]; taken |= {q for v in groups.values() for q in v}
     groups['town'] = [o for o in S.objects if o.type == 'MESH' and not o.name.startswith('pad') and o not in taken and not o.hide_render]

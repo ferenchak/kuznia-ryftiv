@@ -24,6 +24,7 @@ button:focus-visible{outline:3px solid #7fd6e6;outline-offset:2px}
 .b{display:flex;gap:8px}
 #signs{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #signs button{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;font-size:16px;box-shadow:0 2px 10px #0008}
+#signs .new{background:#f3ead9;color:#1c2538}
 #signs .shut{background:#2a3144f2;color:#d6d3cb}
 #signs .here{background:#7fd6e6;color:#08222a;padding:0;width:48px;height:48px;justify-content:center;border-radius:50%}
 #signs svg{width:22px;height:22px;fill:currentColor}
@@ -40,10 +41,10 @@ button:focus-visible{outline:3px solid #7fd6e6;outline-offset:2px}
 </style>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head><body>
 <div id="stage"></div>
-<div id="signs"></div>
+<div id="signs" lang="en"></div>
 <div id="chip"><span id="num">Рахую кадри</span><button class="q" id="test" type="button">Швидкість</button></div>
-<div id="bar" hidden><p id="say" role="status">Унизу праворуч мертва земля. Натисніть Clear, щоб розчистити її.</p>
-<div class="b"><button class="q" id="off" type="button" hidden>Скасувати</button><button class="q" id="home" type="button">Весь вид</button></div></div>
+<div id="bar" hidden><p id="say" role="status">Мертву землю можна розчистити. Натисніть Clear land.</p>
+<div class="b"><button id="move" type="button" hidden>Перенести</button><button class="q" id="off" type="button" hidden>Скасувати</button><button class="q" id="home" type="button">Весь вид</button></div></div>
 <div id="load"><h1>База у 3D</h1><progress id="pr" max="1" value="0" aria-label="Завантаження"></progress><p id="msg">Завантажую місто</p></div>
 <script type="module" src="corner.js" onerror="msg.textContent='Не завантажилося. Перевірте звʼязок і оновіть сторінку.';pr.hidden=true"></script>
 </body></html>
