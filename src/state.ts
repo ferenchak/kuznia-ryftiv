@@ -39,7 +39,7 @@ export interface State extends EconState {
   /** v55 (econ55.ts): runs, raids and stokes of a day */ runsDay?: { d: string; n: number }; raidsDay?: { d: string; n: number }; stokeDay?: { d: string; n: number }; /** chests the guardians of raids left today */ raidChest?: { d: string; n: number };
   /** before v36: one set of gear for the whole guild (now Hero.gear) */ kit?: Record<string, string>; /** v36: trade weapons found so far, armKey() */ arms?: string[]; relics?: Record<number, [number, number]>;
   /** v21 build anywhere: where the player put each building on the shard (island units). */
-  town?: { pos?: Record<string, [number, number]> };
+  town?: { pos?: Record<string, [number, number]>; /** the 3D base on trial: its yards, and the heaps cleared on each wild land (a bit each) */ pos3?: Record<string, [number, number]>; wild?: number[] };
   /** v23: Rift Taps the player built (as many as the shard can hold) and land brought back from the Rift */
   taps?: { id: string; lv: number; t: number }[]; land?: { pieces: number; bits: number; seen?: number; dry?: number };
   dust?: number; bld?: Record<BId, number>; builds?: { id: BId; ends: number; starts?: number }[]; charges?: { n: number; at: number }; sluiceAt?: number;

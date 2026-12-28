@@ -6,7 +6,9 @@ export interface TownPlot { key: string; kind: PlotKind; art?: string; scale?: n
   fresh?: boolean }
 export interface TownOpts { onPick(key: string): void; reduced(): boolean; onFail(): void;
   /** v21: a long press on a building (main.ts offers to move it). */
-  onHold?(key: string): void }
+  onHold?(key: string): void;
+  /** the 3D base: which heaps of a wild land are broken, a bit each */
+  wild?: { get(land: number): number; set(land: number, done: number): void } }
 export type Spot2 = [number, number];
 export interface Town {
   /** Move the canvas into a freshly rendered host (main.ts re-renders the view often) and re-read its labels. */
