@@ -4,7 +4,10 @@
 // same calls on a 2D canvas for a phone without WebGL.
 import * as THREE from 'three';
 
-export const K54 = { glow: 0, flame: 1, shard: 2, flare: 3, smoke: 4, bolt: 5, streak: 6, hole: 7, scorch: 8, rime: 9, orb: 10, eye: 11, dial: 12, crescent: 13, drop: 14 } as const;
+export const K54 = { glow: 0, flame: 1, shard: 2, flare: 3, smoke: 4, bolt: 5, streak: 6, hole: 7, scorch: 8, rime: 9, orb: 10, eye: 11, dial: 12, crescent: 13, drop: 14,
+  // v124, what foes attack with (foefx.ts): a ball of liquid, a puddle, a web, three claw marks, a shadow on the floor, a ring of sound, a chunk of stone, a thread, burning ground.
+  // Only what stays on the floor and still harms (pool, web, ember) has a red edge.
+  glob: 15, pool: 16, web: 17, claw: 18, shade: 19, ripple: 20, rock: 21, thread: 22, ember: 23 } as const;
 export type Kind54 = typeof K54[keyof typeof K54];
 /** Everything in game px: (x, y) on the floor, h above it, `size` the half width, a how strongly it shows, k the shape's own dial (its age, its seed). */
 export interface Lights54 {
@@ -15,7 +18,7 @@ export interface Lights54 {
 }
 export interface Lights3D extends Lights54 { mesh: THREE.Mesh; flush(t: number): void; dispose(): void; readonly drawn: number }
 
-const CAP = 900;
+const CAP = 1200;
 const VERT = `attribute vec4 iA, iB, iC; attribute vec2 iD; varying vec2 vUv; varying vec4 vC; varying vec2 vD; varying float vL;
 void main(){ vUv = position.xy; vC = iC; vD = iD; vL = 1.0; vec4 p;
   if (iB.w < 0.5) { p = viewMatrix * vec4(iA.xyz, 1.0); float c = cos(iB.x), s = sin(iB.x); p.xy += mat2(c, s, -s, c) * position.xy * iA.w; p.z += iA.w * 0.35; }
@@ -29,13 +32,13 @@ float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
 float ss(float a, float b, float x){ float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 void main(){
-  vec2 p = vUv; float d = length(p), a = 0.0, heat = 0.0, cover = 0.35, k = vD.y; int kind = int(vD.x + 0.5); vec3 hot = vec3(1.0, 0.95, 0.82);
+  vec2 p = vUv; float d = length(p), a = 0.0, heat = 0.0, cover = 0.35, k = vD.y; int kind = int(vD.x + 0.5); vec3 hot = vec3(1.0, 0.95, 0.82), base = vC.rgb;
   if (kind == 0) { a = exp(-d * d * 4.6) * ss(1.0, 0.6, d); heat = ss(0.30, 0.0, d) * 0.55; cover = 0.1; }
   else if (kind == 1) { // a tongue of flame: a drop worn away by noise that runs upwards
     float y = p.y * 0.5 + 0.5, w = 0.62 * pow(max(0.0, 1.0 - y), 0.55) * ss(-0.02, 0.22, y); float n = n2(vec2(p.x * 2.6 + k * 17.0, y * 2.6 - uT * 2.4 + k * 31.0)) * 0.65 + n2(vec2(p.x * 6.0 + k * 7.0, y * 6.0 - uT * 4.4)) * 0.35;
     float x = p.x + (n - 0.5) * 0.7 * y, f = 1.0 - abs(x) / max(w, 0.001); a = ss(0.0, 0.55, f + (n - 0.55) * 0.9) * ss(0.0, 0.12, y); heat = ss(0.25, 1.05, f * (1.15 - y) + n * 0.25); hot = mix(vC.rgb * 1.2 + vec3(0.10, 0.16, 0.0), vec3(1.0, 0.86, 0.50), ss(0.55, 1.0, heat)); heat = min(1.0, heat * 1.2); a = a * 0.8 + exp(-d * d * 5.0) * 0.18; cover = 0.62; }
   else if (kind == 2) { // a splinter of ice: two lit faces and a bright edge
-    float w = 0.24 * (1.0 - abs(p.y - (p.y > 0.0 ? 0.0 : 0.0)) * (p.y > 0.0 ? 1.0 : 1.7)), e = w - abs(p.x); a = step(0.0, e) * (p.x > 0.03 * sin(p.y * 9.0) ? 0.45 : 0.85); a += ss(0.05, 0.0, abs(e)) * step(-0.05, e) * 0.8; heat = ss(0.06, 0.0, abs(e)) * 0.8 + 0.25; a += exp(-dot(p * vec2(2.6, 1.3), p * vec2(2.6, 1.3)) * 2.2) * 0.25; cover = 0.6; }
+    float w = 0.24 * (1.0 - abs(p.y - (p.y > 0.0 ? 0.0 : 0.0)) * (p.y > 0.0 ? 1.0 : 1.7)), e = w - abs(p.x); a = step(0.0, e) * (p.x > 0.03 * sin(p.y * 9.0) ? 0.45 : 0.85); a += ss(0.05, 0.0, abs(e)) * step(-0.05, e) * 0.8; heat = ss(0.06, 0.0, abs(e)) * 0.8 + 0.25; a += exp(-dot(p * vec2(2.6, 1.3), p * vec2(2.6, 1.3)) * 2.2) * 0.25; hot = mix(base, vec3(1.0), 0.45); cover = 0.85; }
   else if (kind == 3) { vec2 q = abs(p); float r = max(exp(-q.x * 26.0) * ss(1.0, 0.0, q.y), exp(-q.y * 26.0) * ss(1.0, 0.0, q.x)); a = r + exp(-d * d * 9.0) * 0.9; heat = ss(0.35, 1.0, a); cover = 0.05; }
   else if (kind == 4) { float n = n2(p * 1.7 + vec2(k * 13.0, k * 5.0 - uT * 0.5)) * 0.6 + n2(p * 4.3 + vec2(k * 3.0, -uT * 0.9)) * 0.4; a = ss(1.0, 0.15, d + (n - 0.5) * 0.9) * (0.35 + 0.65 * n) * 0.8; heat = n * 0.35; cover = 0.85; }
   else if (kind == 5) { // lightning: one ragged thread and a fainter one beside it, new several times a second
@@ -56,8 +59,26 @@ void main(){
     float an = atan(p.y, p.x), px = fwidth(d) * 1.4, m = abs(fract(an / 6.2831853 * 12.0 + 0.5) - 0.5) / 12.0 * 6.2831853 * d; a = ss(px + 0.012, 0.004, abs(d - 0.95)) + ss(px + 0.008, 0.002, abs(d - 0.74)) * 0.6 + ss(0.022, 0.008, m) * step(0.78, d) * step(d, 0.92);
     for (int i = 0; i < 2; i++) { float q = uT * (i == 0 ? -0.9 : -0.16) + float(i) * 2.0, l = i == 0 ? 0.70 : 0.46; vec2 v = vec2(cos(q), sin(q)); float al = dot(p, v), of = abs(p.x * v.y - p.y * v.x); a += ss(0.03, 0.006, of) * step(0.0, al) * step(al, l); } a = min(a, 1.1) + 0.07 * ss(1.0, 0.0, d) * step(d, 0.96); heat = 0.2; cover = 0.3; }
   else if (kind == 13) { float an = atan(p.y, p.x), w = 0.16 * ss(1.35, 0.0, abs(an)); float g = abs(d - 0.80) / max(w, 0.001); a = ss(1.0, 0.0, g) * step(0.002, w); heat = ss(0.5, 0.0, g) * 0.8; cover = 0.1; }
+  else if (kind == 15) { // a ball of liquid that wobbles: dark at the rim, lit from above
+    float an = atan(p.y, p.x), r = 0.80 + 0.06 * sin(an * 3.0 + uT * 9.0 + k * 20.0) + 0.04 * sin(an * 5.0 - uT * 13.0), e = d / r; a = ss(1.0, 0.92, e); float up = p.y * 0.55 - p.x * 0.35; base = vC.rgb * (0.30 + 0.75 * ss(-0.7, 0.8, up)) * (1.0 - 0.55 * ss(0.65, 1.0, e)); base += vC.rgb * 0.5 * ss(0.5, 0.95, e) * ss(0.2, -0.6, up); heat = exp(-dot(p - vec2(-0.26, 0.34), p - vec2(-0.26, 0.34)) * 30.0) * 0.95; cover = 1.0; }
+  else if (kind == 16) { // a puddle: a torn edge that glows red, a dark skin, bubbles that swell and burst
+    float an = atan(p.y, p.x), r = 0.69 + 0.10 * (n2(vec2(cos(an), sin(an)) * 2.2 + k * 9.0) - 0.5) * 2.0, e = d / r, n = n2(p * 4.0 + vec2(uT * 0.25, k * 7.0)); a = ss(1.0, 0.95, e) * 0.92; base = vC.rgb * (0.26 + 0.42 * n);
+    vec2 g = p * 4.2 + k * 11.0, c = floor(g), f = fract(g) - 0.5; float q = h2(c), age = fract(uT * (0.5 + 0.6 * q) + q * 7.0), b = length(f - (vec2(h2(c + 3.0), h2(c + 7.0)) - 0.5) * 0.4), br = 0.30 * age * step(0.45, q); base += vC.rgb * (ss(0.07, 0.0, abs(b - br)) * step(0.02, br) * (1.0 - age) + 0.35 * ss(br, 0.0, b)) * ss(1.0, 0.8, e);
+    float rim = ss(0.80, 0.93, e) * ss(1.06, 0.97, e); base = mix(base, vec3(1.0, 0.07, 0.05), rim * 0.95); a += ss(1.24, 1.0, e) * step(1.0, e) * 0.22; if (e > 1.0) base = vec3(1.0, 0.07, 0.05); cover = 0.95; }
+  else if (kind == 17) { // a web: eight threads out, five rounds that sag between them, a thin red edge
+    float an = atan(p.y, p.x) + k * 3.0, seg = 0.7853982, u = abs(fract(an / seg) - 0.5) * 2.0, sag = 1.0 - 0.13 * (1.0 - u * u), px = fwidth(d) * 1.3; float sp = ss(px / max(d, 0.05) * 1.6 + 0.018, 0.0, (1.0 - u) * 0.5 * seg), rg = 0.0; for (int i = 1; i < 6; i++) rg = max(rg, ss(px + 0.012, 0.0, abs(d - float(i) * 0.175 * sag)));
+    a = max(sp * ss(0.99, 0.9, d), rg) * step(d, 0.99) * 0.95 + 0.20 * ss(0.95, 0.2, d); base = vC.rgb; heat = 0.3 * sp; float rim = ss(0.10, 0.0, abs(d - 0.88)); base = mix(base, vec3(1.0, 0.07, 0.05), rim * 0.85); a += rim * 0.30; cover = 0.55; }
+  else if (kind == 18) { // three claw marks, torn from top to bottom; k: how far
+    float g = 0.0; for (int i = 0; i < 3; i++) { float q = float(i) - 1.0, y = p.y + abs(q) * 0.10, x = p.x - q * 0.44 - y * y * 0.16, w = 0.105 * sqrt(max(0.0, 1.0 - y * y * 1.1)); g = max(g, ss(1.0, 0.25, abs(x) / max(w, 0.001)) * step(0.004, w)); } a = g * ss(1.0 - k * 2.3 - 0.12, 1.0 - k * 2.3 + 0.12, p.y) * 1.2; heat = ss(0.35, 1.0, g) * 0.9; cover = 0.4; }
+  else if (kind == 19) { a = ss(1.0, 0.35, d); base = vec3(0.0); cover = 0.9; }
+  else if (kind == 20) { float n = 0.8 + 0.2 * sin(atan(p.y, p.x) * 18.0 + uT * 14.0); a = (ss(0.055, 0.0, abs(d - 0.90)) + 0.55 * ss(0.035, 0.0, abs(d - 0.74)) + 0.30 * ss(0.03, 0.0, abs(d - 0.60)) + 0.16 * ss(0.3, 0.9, d) * step(d, 0.9)) * n; heat = 0.45 * ss(0.03, 0.0, abs(d - 0.90)); cover = 0.3; }
+  else if (kind == 21) { // a chunk of broken stone: three flat faces
+    float an = atan(p.y, p.x) + k * 6.0, r = 0.62 + 0.26 * h1(floor(an * 1.1 + 9.0) + floor(k * 50.0)), e = max(abs(p.x * 0.9 + p.y * 0.35), max(abs(p.y * 0.95 - p.x * 0.25), abs(p.x * 0.6 - p.y * 0.75))) / r; a = ss(1.0, 0.94, e); float fc = p.y > p.x * 0.35 ? (p.x < -0.12 ? 1.0 : 0.72) : 0.34; base = vC.rgb * fc * (1.25 + 0.4 * n2(p * 6.0 + k * 9.0)); cover = 1.0; }
+  else if (kind == 22) { float w = 0.30 + 0.10 * sin(p.x * vL * 3.0); a = ss(w + 0.25, w, abs(p.y)); heat = 0.4 * ss(0.25, 0.0, abs(p.y)); cover = 0.7; }
+  else if (kind == 23) { // ground that burns: char, coals that breathe, a red edge
+    float an = atan(p.y, p.x), r = 0.69 + 0.11 * (n2(vec2(cos(an), sin(an)) * 2.6 + k * 9.0) - 0.5) * 2.0, e = d / r, n = n2(p * 5.0 + k * 9.0) * 0.6 + n2(p * 11.0 + vec2(0.0, uT * 0.3)) * 0.4, cr = ss(0.11, 0.0, abs(n - 0.5)); a = ss(1.0, 0.8, e) * 0.9; base = vec3(0.03, 0.02, 0.02) + vC.rgb * cr * (0.7 + 0.4 * sin(uT * 4.0 + n * 20.0)); float rim = ss(0.76, 0.92, e) * ss(1.06, 0.95, e); base = mix(base, vec3(1.0, 0.07, 0.04), rim * 0.9); a = max(a, rim * 0.9); a += ss(1.24, 1.0, e) * step(1.0, e) * 0.2; if (e > 1.0) base = vec3(1.0, 0.07, 0.04); cover = 0.9; }
   else { float y = p.y, w = 0.42 * sqrt(max(0.0, 1.0 - y * y)) * ss(1.0, -0.4, y); a = ss(0.10, -0.02, abs(p.x) - w); heat = exp(-dot(p - vec2(-0.12, -0.25), p - vec2(-0.12, -0.25)) * 40.0); cover = 0.7; }
-  a *= vC.a; if (a < 0.004) discard; vec3 c = mix(vC.rgb, hot, clamp(heat, 0.0, 1.0));
+  a *= vC.a; if (a < 0.004) discard; vec3 c = mix(base, hot, clamp(heat, 0.0, 1.0));
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * min(a, 1.3), min(1.0, a * cover)); }`;
@@ -94,6 +115,8 @@ export function flat54(ctx: CanvasRenderingContext2D, now: () => number): Lights
     at(kind, hue, x, y, h, s, a, rot = 0, k = 0) {
       if (a < 0.02) return; const cy = y - h;
       if (kind === K54.hole) { ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = '#05040a'; ctx.beginPath(); ctx.arc(x, cy, s * 0.4, 0, 7); ctx.fill(); ctx.strokeStyle = css(hue); ctx.lineWidth = 4; ctx.stroke(); ctx.restore(); return; }
+      if (kind === K54.glob || kind === K54.rock) { ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = css(hue); ctx.strokeStyle = '#141824'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, cy, s * 0.8, s * (kind === K54.rock ? 0.62 : 0.8), rot, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x - s * 0.25, cy - s * 0.3, s * 0.16, 0, 7); ctx.fill(); ctx.restore(); return; }
+      if (kind === K54.claw) { add(a); ctx.translate(x, cy); ctx.rotate(-rot); ctx.strokeStyle = css(hue); ctx.lineCap = 'round'; ctx.lineWidth = s * 0.12; for (let i = -1; i < 2; i++) { ctx.beginPath(); ctx.moveTo(i * s * 0.44, -s * 0.85); ctx.lineTo(i * s * 0.44, s * (-0.85 + 1.7 * Math.min(1, k))); ctx.stroke(); } ctx.restore(); return; }
       add(a); ctx.translate(x, cy);
       if (kind === K54.shard || kind === K54.drop) { ctx.rotate(-rot); ctx.fillStyle = css(hue); ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 0.24, 0); ctx.lineTo(0, s * 0.6); ctx.lineTo(-s * 0.24, 0); ctx.closePath(); ctx.fill(); }
       else if (kind === K54.crescent) { ctx.rotate(-rot); ctx.strokeStyle = css(hue); ctx.lineWidth = s * 0.14; ctx.beginPath(); ctx.arc(0, 0, s * 0.8, -1, 1); ctx.stroke(); }
@@ -102,8 +125,9 @@ export function flat54(ctx: CanvasRenderingContext2D, now: () => number): Lights
       ctx.restore();
     },
     on(kind, hue, x, y, r, a) {
+      if (kind === K54.shade || kind === K54.pool || kind === K54.ember || kind === K54.web) { if (a < 0.02) return; ctx.save(); ctx.globalAlpha = Math.min(1, a) * (kind === K54.shade ? 0.6 : 0.7); ctx.beginPath(); ctx.ellipse(x, y, r * 0.85, r * 0.72, 0, 0, 7); ctx.fillStyle = kind === K54.shade ? '#05060a' : kind === K54.ember ? '#2a120a' : css(hue) + (kind === K54.web ? '55' : ''); ctx.fill(); if (kind !== K54.shade) { ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 3; ctx.stroke(); } ctx.restore(); return; }
       if (a < 0.02) return; add(a * (kind === K54.scorch ? 0.4 : 0.6)); ctx.translate(x, y); ctx.scale(1, 0.85);
-      if (kind === K54.rime || kind === K54.dial) { ctx.strokeStyle = css(hue); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, 7); ctx.stroke(); } else if (kind === K54.crescent) { ctx.strokeStyle = css(hue); ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, r * 0.8, 0, 7); ctx.stroke(); } else ctx.drawImage(stamp(hue), -r, -r, r * 2, r * 2);
+      if (kind === K54.rime || kind === K54.dial) { ctx.strokeStyle = css(hue); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, r * 0.92, 0, 7); ctx.stroke(); } else if (kind === K54.crescent || kind === K54.ripple) { ctx.strokeStyle = css(hue); ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, r * 0.8, 0, 7); ctx.stroke(); } else ctx.drawImage(stamp(hue), -r, -r, r * 2, r * 2);
       ctx.restore();
     },
     line(kind, hue, x1, y1, h1, x2, y2, h2, w, a, k = 0) {
