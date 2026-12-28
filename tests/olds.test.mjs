@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { keepParts, oldPart, KEEP_MS } from '../olds.mjs';
@@ -24,4 +24,9 @@ test('only a plain name inside the folder is served', () => {
   const d = make('x.js'); writeFileSync(join(d, '..', 'secret.js'), 's');
   assert.ok(oldPart(d, '/assets/x.js')); for (const u of ['/assets/../secret.js', '/assets/..', '/x.js', '/assets/', '/assets/.env', '/assets/a/x.js']) assert.equal(oldPart(d, u), null);
   rmSync(d, { recursive: true });
+});
+test('a part that was cut short is copied again, and a folder among the parts is passed over', async () => {
+  const v = make('main-1.js'), keep = join(make(), 'keep'); mkdirSync(join(v, 'sub')); mkdirSync(keep); writeFileSync(join(keep, 'main-1.js'), 'ma');
+  await Promise.all([keepParts(v, keep), keepParts(v, keep)]);
+  assert.equal(readFileSync(join(keep, 'main-1.js'), 'utf8'), 'main-1.js'.repeat(10)); assert.deepEqual(readdirSync(keep), ['main-1.js']);
 });

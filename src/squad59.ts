@@ -83,6 +83,7 @@ function choose(at: number) {
     return `${closeBtn()}<div class="sh16-body ar-pick"><h2>${at < 2 ? 'A place in front' : 'A place behind'}</h2><p class="sh16-line">${at < 2 ? 'Best for a tank' : 'Best for damage and support'}</p>
       <ul>${rest.map(row).join('')}</ul>${rest.length ? '' : '<p class="sh16-line">You have no other hero yet. The next one answers a Hero chest.</p>'}${here && l.length > 1 ? `<div class="sh16-act row"><button class="btn ghost" data-off>Leave the place empty</button></div>` : ''}</div>`; }, m => {
     m.querySelectorAll<HTMLButtonElement>('[data-put]').forEach(b => b.onclick = () => { const was = squadPower(); if (!place(b.dataset.put!, at)) return; sel = b.dataset.put!; sfx('good'); track('marshal_placed', { place: at + 1 }); close(); G.render(); stepIn(was); });
+    requestAnimationFrame(() => m.querySelector<HTMLElement>('[data-put].primary')?.focus());
     const off = m.querySelector<HTMLButtonElement>('[data-off]'); if (off) off.onclick = () => { const h = five()[at]; if (h && dismiss(h.id)) { sfx('tap'); sel = ''; close(); G.render(); } };
   });
 }
