@@ -13,4 +13,4 @@
 @media (max-width: 420px) { .m94-kinds { gap: 4px; } .m94-kinds i { width: 36px; height: 36px; } .m94-kinds .face47 { width: 34px; height: 34px; } }
 @media (min-width: 640px) { .m94-g.m114-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } .m114-two { max-width: 420px; } }
 @media (min-width: 1000px) { .m94-g.m114-g { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-@media (max-width: 374px) { main .m94-kinds { overflow-x: auto; scrollbar-width: none; } html main .m94-kinds > button { flex: 1 0 auto; min-width: 40px; } main .m94-kinds { gap: 3px; margin-inline: -14px; padding-inline: 12px; scroll-padding: 12px; } }
+@media (max-width: 374px) { main .m94-kinds { overflow-x: auto; scrollbar-width: none; gap: 3px; margin-inline: -14px; padding-inline: 10px; } html main .m94-kinds > button { flex: 1 0 auto; min-width: 40px; } }

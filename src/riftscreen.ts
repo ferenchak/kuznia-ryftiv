@@ -43,12 +43,14 @@ function best(f: RsFloor, first: boolean) {
 }
 // Power against the floor's suggested power: green when it is enough, ember when it is not. The hero is on screen,
 // so the name is only in the label.
+/** v128: far below what the floor asks for: the lit button is the one that helps, and Start steps back. */
+const weak = (m: RsModel, f: RsFloor) => !m.first && m.canRaise && !!m.hero && m.hero.power < f.rec * .6;
 function pow(m: RsModel, f: RsFloor) {
   const h = m.hero; if (!h) return '';
   const low = h.power < f.rec;
   // v20: no hero stands in the tunnel art (the owner: it popped from 2D to 3D with broken shadows); the pill carries the
   // hero's face and opens the picker.
-  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, this floor asks for ${f.rec}${low ? ', so foes will be tougher' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${fmtN(h.power)}</b></span><span class="rs-pa">Advised <b>${fmtN(f.rec)}</b></span></button>${low && m.canRaise ? '<button class="rs-gearb rs-raise" data-rs-raise>Get stronger</button>' : `<button class="rs-gearb" data-rs-gear aria-label="Gear: each hero's own weapon and armour"><img class="rs-pic" src="/img/v40/ri-gear.webp?v=1" alt="" width="24" height="24" decoding="async"><span>Gear</span></button>`}`;
+  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, this floor asks for ${f.rec}${low ? ', so foes will be tougher' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${fmtN(h.power)}</b></span><span class="rs-pa">Advised <b>${fmtN(f.rec)}</b></span></button>${low && m.canRaise ? `<button class="rs-gearb rs-raise${weak(m, f) ? ' lit' : ''}" data-rs-raise>Get stronger</button>` : `<button class="rs-gearb" data-rs-gear aria-label="Gear: each hero's own weapon and armour"><img class="rs-pic" src="/img/v40/ri-gear.webp?v=1" alt="" width="24" height="24" decoding="async"><span>Gear</span></button>`}`;
 }
 const TICK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5 9-11"/></svg>';
 /** v43: one line under the rail says what a chest holds and how far it is. The next chest first; a tap on another asks for that one. */
@@ -69,7 +71,7 @@ function go(m: RsModel, f: RsFloor, d: RsDeps) {
   const bolt = `<span class="rs-cost">${d.bolt}${m.start.cost}</span>`;
   if (f.locked) return `<button class="btn secondary big rs-start lk" id="rs-start" aria-disabled="true" aria-label="Locked. ${esc(f.lock)}">${d.svg(d.lock, 20)}Locked</button>`;
   if (m.first) return `<button class="btn primary big rs-start" id="rs-start" aria-label="Start. The first run is free">Start<small>First run is free</small></button>`;
-  if (m.start.afford) return `<button class="btn primary big rs-start" id="rs-start" aria-label="Start. Costs ${m.start.cost} energy">Start${bolt}</button>${m.pay ? `<p class="rs-pay">${m.pay}</p>` : ''}`;
+  if (m.start.afford) return `<button class="btn ${weak(m, f) ? 'secondary' : 'primary'} big rs-start" id="rs-start" aria-label="Start. Costs ${m.start.cost} energy">Start${bolt}</button>${m.pay ? `<p class="rs-pay">${m.pay}</p>` : ''}`;
   return `<button class="btn secondary big rs-start wait" id="rs-start" aria-label="Not enough energy: ${m.start.cost} in ${m.start.wait}. Refill">Refill<small>${m.start.cost} energy in ${m.start.wait}</small></button>`;
 }
 /** v47: the tunnels are seen through the arches of a photographed hall (its openings are cut out), so they have real stone around them */

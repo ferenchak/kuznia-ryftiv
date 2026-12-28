@@ -43,7 +43,7 @@ export async function strikeSeal(h: Hero, lit = () => {}): Promise<void> {
   const H = open(h), { fig } = H, img = fig.querySelector('img')!, w = who(h), b = h.born; H.panel.inert = true; setTimeout(lit, still() ? 0 : 240);
   const words = () => { const a = answerOf(h), first = b && isFirst(b.t, b.n), n = Math.max(1, Math.floor(SUPPLY[b?.t ?? 0] / 100));
     H.panel.innerHTML = `<h2>${esc(w.full)}</h2>${numberLine(h)}${a.say ? `<blockquote class="r53-say">\u201c${esc(a.say)}\u201d</blockquote>` : ''}<p class="r53-line two">${brings(h)}</p>${first ? `<p class="r53-line own">${n === 1 ? 'The first of all Legendary heroes' : `One of the first ${n}`}, cast in black steel.</p>` : ''}
-      <div class="r53-act"><button class="btn primary big" data-focus data-on>Welcome ${esc(w.first)}</button><button class="btn ghost" data-plate>Show this hero</button></div>`;
+      <div class="r53-act"><button class="btn primary big" data-focus data-on>Continue</button><button class="btn ghost" data-plate>Share</button></div>`;
     H.panel.querySelector<HTMLButtonElement>('[data-plate]')!.onclick = () => { sfx('tap'); void savePlate(h as CHero, H.m); }; };
   words();
   if (b && !still()) {

@@ -35,3 +35,22 @@
   .r57 .r57-name h2 { font-size: 21px; } .r57 .r57-name p { margin: 0; font-size: 14px; }
   .r57 .r57-name { order: -2; } .r57 .r57-socks { order: -1; } .r57 .r57-socks .r57-sock.r57-sock { flex-basis: 62px; }
 }
+
+/* v128: fewer numbers, one lit button. The Rift: far below the floor's power, "Get stronger" is the lit one. */
+.rs-gearb.rs-raise.lit { background: linear-gradient(#ffb35a, #ff8126); box-shadow: 0 3px 0 #a8480f, 0 4px 14px #0009; color: #2a1200; font-weight: 700; }
+/* The Forge: the bar fills with the luck that is there, the striped part is what the hammer may add; the kinds speak by their width. */
+.fg-lk u { position: relative; flex: none; width: 118px; height: 12px; border-radius: 6px; background: #0b0d14; box-shadow: inset 0 0 0 1px #4a5570; overflow: hidden; }
+.fg-lk u::before, .fg-lk u::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--n) * 3); background: var(--nc); }
+.fg-lk u::after { left: calc(var(--n) * 3); width: calc(var(--h) * 3); background: repeating-linear-gradient(115deg, #ffb35a 0 4px, #ffb35a55 4px 8px); }
+.fg-lk img { margin-left: 0; } .fg-kinds li > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* A run that brings more than six prizes: four in a row, so that none hides under the button. */
+.holdres .haul-grid.many { gap: 6px; } .holdres .haul-grid.many .htile { flex: 0 1 calc((100% - 18px) / 4); min-width: 0; padding-inline: 4px; }
+/* A phone on its side: the strike stands beside the picture of the forge, not on it. */
+@media (max-height: 500px) and (max-width: 820px) { .fg-duel { align-items: center; background: #0b0d14f2; } .fg-duel .fg-dbox { padding-bottom: 12px; gap: 12px; } }
+@media (max-height: 500px) and (min-width: 821px) { .fg-duel .fg-dbox { left: calc(var(--sx) + var(--sw) + 20px); width: min(430px, calc(100vw - var(--sx) - var(--sw) - 40px)); top: 50%; translate: 0 -50%; padding: 0; gap: 12px; } }
+/* And what came off the anvil: the piece on the left, its words and both buttons on the right, nothing below the edge. */
+@media (max-height: 500px) and (min-width: 700px) {
+  .fgr { width: min(720px, 100%); grid-template-columns: 260px 1fr; column-gap: 28px; grid-auto-rows: min-content; align-content: center; }
+  .fgr > * { grid-column: 2; } .fgr > .fgr-art { grid-column: 1; grid-row: 1 / span 8; align-self: center; width: 220px; margin: 0; }
+  .fgr-pow { margin-top: 6px !important; } .fgr-q, .fgr-props { margin-top: 10px; } .fgr-go { margin-top: 14px; }
+}

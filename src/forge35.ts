@@ -36,7 +36,7 @@ const start = () => [1, 0, 2].find(g => open(g) && stock(g) >= SET) ?? 0;
 /** The button is never dead: it forges, fills the sockets, or leads to what is missing. */
 type Step = 'forge' | 'fill' | 'rift' | 'purse';
 /** The luck as pictures: the gem of the next rarity with what is always there, the hammer with what it may add. */
-const luckHtml = (g: 0 | 1 | 2) => { const n = Math.round(100 * chance(g, 0, fire.dust)), h = Math.round(100 * LUCK[g][1]); return `<button class="fg-luck" id="fg-luck" aria-label="Luck for better: ${n}%. Hammer: up to +${h}%."><span class="fg-lk" aria-hidden="true" style="--nc:${RARITY_COLOR[g + 1]}"><i></i><b>${n}%</b><img src="/img/v44/r-hammer.webp?v=1" alt=""><b>+0–${h}%</b></span></button>`; };
+const luckHtml = (g: 0 | 1 | 2) => { const n = Math.round(100 * chance(g, 0, fire.dust)), h = Math.round(100 * LUCK[g][1]); return `<button class="fg-luck" id="fg-luck" aria-label="Luck for better: ${n}%. Hammer: up to +${h}%."><span class="fg-lk" aria-hidden="true" style="--nc:${RARITY_COLOR[g + 1]};--n:${n}%;--h:${h}%"><i></i><u></u><b>${n}–${n + h}%</b><img src="/img/v44/r-hammer.webp?v=1" alt=""></span></button>`; };
 function say(): { a: string; b: string; go: string; step: Step } {
   const g = fire.grade, a = PIECE[g];
   if (stock(g) < SET) return { a, b: g < 3 ? `It takes four ore of this rarity. You have ${stock(g)}.` : `It takes four Mythic ore. You have ${stock(g)}.`, go: 'Go to the Rift', step: 'rift' };
@@ -188,7 +188,7 @@ function drawLuck(box: HTMLElement, L: Luck, still: boolean, end: () => void) {
 export interface Forged { icon: number; name: string; rarity: number; slot: string; quality: number; power: number; props: string[]; head: string; best: number; equip?: { label: string; gain: number } }
 /** What came off the anvil. The piece is the picture; how well it was struck is a blade that fills to its mark. */
 export function forgedHtml(f: Forged, itemImg: (icon: number) => string): string {
-  const rank = f.best < 0 ? `Your first ${f.slot}` : f.power > f.best ? `Your strongest ${f.slot}, ${f.power - f.best} above the last best` : `Your best ${f.slot} has +${f.best}`;
+  const rank = f.best < 0 ? `Your first ${f.slot}` : f.power > f.best ? `Your strongest ${f.slot}` : `Your best ${f.slot} has +${f.best}`;
   return `<div class="fgr" style="--rc:${RARITY_COLOR[f.rarity]};--q:${f.quality}"><p class="fgr-head">${f.head}</p>
     <div class="fgr-art"><i class="fgr-rays"></i>${itemImg(f.icon)}</div>
     <h2>${f.name}</h2><p class="fgr-kind">${kindName(f.rarity, f.slot)}</p>
@@ -203,5 +203,5 @@ export function playForged(m: HTMLElement, landed: () => void) {
   if (quiet() || !from) { m.classList.add('in'); landed(); return; }
   const to = art.getBoundingClientRect(), dx = from.x + from.width / 2 - to.x - to.width / 2, dy = from.y + from.height / 2 - to.y - to.height / 2, k = from.width / to.width, n = m.querySelector<HTMLElement>('.fgr-pow b')!, N = +n.dataset.n!; n.textContent = '+0';
   img.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${k})`, filter: 'brightness(2.6)' }, { transform: `translate(${dx * 0.35}px, ${Math.min(0, dy) - 60}px) scale(${(1 + k) / 2}) rotate(-14deg)`, filter: 'brightness(1.8)', offset: 0.5 }, { transform: 'scale(1.16)', filter: 'brightness(2.4)', offset: 0.84 }, { transform: 'none', filter: 'none' }], { duration: 620, easing: 'cubic-bezier(.4, 0, .3, 1)' });
-  setTimeout(() => { if (!m.isConnected) return; m.classList.add('in'); landed(); const t0 = performance.now(), run = (t: number) => { const p = Math.min(1, (t - t0) / 650); n.textContent = `+${Math.round(N * (1 - (1 - p) ** 3))}`; if (p < 1 && m.isConnected) requestAnimationFrame(run); }; requestAnimationFrame(run); }, 520);
+  setTimeout(() => { if (!m.isConnected) return; m.classList.add('in'); landed(); const t0 = performance.now(), run = (t: number) => { const p = Math.min(1, (t - t0) / 650); n.textContent = `+${Math.round(N * (1 - (1 - p) ** 3))}`; if (p < 1 && m.isConnected) requestAnimationFrame(run); }; requestAnimationFrame(run); setTimeout(() => { n.textContent = `+${N}`; }, 900); /* a slow phone still ends on the true number */ }, 520);
 }
