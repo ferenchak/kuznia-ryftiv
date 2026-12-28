@@ -24,7 +24,7 @@ export interface OwnModel {
   edge?: number; /** the left thumb laid further round the handle when a blow lands, in radians */ tuck?: number; bend?: number; high?: number;
   /** v118: how much further out and forward the weapon hand is held, in arm lengths: a wide body would swallow it */
   out?: number;
-  /** v131: an archer with a broad chest: how much further to the right the bow is held, and how far the string is drawn (arm lengths) */
+  /** v137: an archer with a broad chest: how much further to the right the bow is held, and how far the string is drawn (arm lengths) */
   draw?: [number, number];
   /** v119: how far the free arm is held off the body between fights, in radians: a belt full of bags would touch the fist */
   clear?: number;
@@ -65,15 +65,15 @@ export const OWN: Record<string, OwnModel> = {
   ruzha: { weapon: 'ruzha-staff', run: 1.1, low: 0.16, strike: 0.15, fist: { r: [0.46, 0.86, 0.22, 0.6], l: [-0.13, 0.92, 0.38] } },
   yevka: { weapon: 'yevka-hammer', run: 1.12, fist: { r: [0.09, 0.98, 0.16, 0.6, 0, -1.1, 0.5] } },
   taras: { weapon: 'taras-hammer', run: 1.08, out: 0.18, fist: { r: [0.84, 0.31, -0.45, 0.6, 0, -0.35] } },
-  vovk: { weapon: 'vovk-bow', run: 1.25, clear: 0.55, low: 0.12, draw: [0.2, 0.84], fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v131: Gorhak's own body from Tripo, the rig made here
-  bila: { weapon: 'bila-bow', run: 1.3, clear: 0.5, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v131: Strixa's own body from Tripo, the rig made here (heroes130/rig.py)
+  vovk: { weapon: 'vovk-bow', run: 1.25, clear: 0.55, low: 0.12, draw: [0.2, 0.84], fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Gorhak's own body from Tripo, the rig made here
+  bila: { weapon: 'bila-bow', run: 1.3, clear: 0.5, fist: { r: [0, 0.1, 1, 0.6], l: [0, 0.1, 1, 0.6] } }, // v137: Strixa's own body from Tripo, the rig made here (heroes130/rig.py)
   danka: { weapon: 'danka-harpoon', run: 1.2, one: true, prop: true, strike: 0.14, fist: { r: [0.7, 0.64, -0.32, 0.6], l: [-0.88, 0, 0.48] } },
   ivo: { weapon: 'ivo-axe', run: 1.12, bend: 0.35, strike: 0.1, fist: { r: [0.61, -0.07, 0.79, 0.6], l: [-0.95, -0.12, 0.28, 0.6] } },
   nyx: { weapon: 'nyx-staff', run: 1.2, eyes: { y: 0.07, z: 0.13, x: 0.035, r: 0.014, color: 0x7ff6ff } },
 };
 /** v128: heroes who still fight in the class body, with the weapon (and the shield) of their own card in its hands (art-src/heroes127/gear.py). */
 export interface Gear { weapon: string; shield?: string; /** their sizes in a run */ run: number; runShield?: number; /** v129: carried across the body and struck from the hip, both hands on it (see OwnModel) */ two?: boolean }
-export const GEAR: Record<string, Gear> = {}; // empty since v131: the owner took the first five back; the maces, shields and the syringe of the others wait in git, commit 0dddc6a, until those heroes have bodies of their own
+export const GEAR: Record<string, Gear> = {}; // empty since v137: the owner took the first five back; the maces, shields and the syringe of the others wait in git, commit 0dddc6a, until those heroes have bodies of their own
 /** Raise it when a file in public/models changes: the browsers keep them for long. */
 export const OWN_V = 13;
 /** v78: the hero stands a little larger than the room's scale, so the eye finds him; what can hit him has not grown. */

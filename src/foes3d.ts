@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { FLOOR_AT } from './deaths58';
 
 /** How a foe attacks, as the figure shows it. */
-export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'mortar' | 'chant' | 'dive' | 'triple' | 'summon' | 'volley' | 'ring' | 'fuse' | 'leap' | 'combo' | 'combo2' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar';
+export type FigAct = '' | 'lunge' | 'shot' | 'spread' | 'slam' | 'charge' | 'burst' | 'mortar' | 'chant' | 'dive' | 'triple' | 'summon' | 'volley' | 'ring' | 'fuse' | 'leap' | 'combo' | 'combo2' | 'rain' | 'burrow' | 'fissure' | 'bounce' | 'spiral' | 'roar' | 'bellows' | 'coil' | 'net' | 'mirror' | 'gears' | 'beat';
 export interface FigPose {
   /** Radians of gait (one step per PI) and how much of a full stride, 0..1. */
   phase: number; stride: number; time: number; dt: number;
@@ -37,9 +37,9 @@ export interface FoeKit { has(art: number): boolean; top(art: number): number; m
   upload(arts: number[], gl: THREE.WebGLRenderer): Promise<void>;
   dispose(): void }
 
-const V = 13; // bump with every rebuild of the figures: the server lets browsers keep it for a year
+const V = 28; // bump with every rebuild of the figures: the server lets browsers keep it for a year
 /** The five painted views on one sheet of 3 x 2 squares: front, left, back / right, top. */
-const SKIN_GLSL = /* glsl */`uniform sampler2D uSheet; uniform vec4 uCoat, uBox; uniform float uHas, uLift; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;
+const SKIN_GLSL = /* glsl */`uniform sampler2D uSheet; uniform vec4 uCoat, uBox; uniform float uHas, uLift, uDeep; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;
   const float uRelief = .008;
   vec3 view(vec2 q, vec2 cell){ q = clamp(q / uBox.w * .5 + .5, .004, .996); return texture2D(uSheet, vec2((cell.x + q.x) / 3., (1. - cell.y + q.y) / 2.)).rgb; }
   vec3 skin(vec3 base, out float l){ vec3 q = vRaw - uBox.xyz; vec4 w = vSee * uHas; float tp = vTopW * uHas, s = w.x + w.y + w.z + w.w + tp; vec3 c = base * max(0., 1. - s);
@@ -50,10 +50,10 @@ const viewOf = (g: THREE.BufferGeometry) => { g.computeBoundingBox(); const b = 
 /** Guardians, the smith and the broker stand tall enough; everyone else is small on a phone and gets more light. */
 const BIG = (art: number) => art >= 14 && art < 30;
 const smallSheets = () => Math.min(innerWidth, innerHeight) < 700;
-const sheetUrl = (art: number, small: boolean) => `/img/v49/foe-${art}${small ? '-s' : ''}.webp?v=${SKIN_V}`;
+const sheetUrl = (art: number, small: boolean) => `/img/v49/foe-${art}${small && !((art >= 14 && art <= 17 || art >= 22 && art <= 27)) /* a guardian fills a third of a phone: the small sheet smeared on it */ ? '-s' : ''}.webp?v=${SKIN_V}`;
 const kept = new Map<string, Promise<HTMLImageElement>>();
 const keepPic = (u: string) => { let p = kept.get(u); if (!p) { p = new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => { i.decode().catch(() => { /* drawn later */ }).then(() => res(i)); }; i.onerror = rej; i.src = u; }); kept.set(u, p); p.catch(() => kept.delete(u)); } return p; };
-const SKIN_V = 2; // bump when a sheet changes
+const SKIN_V = 11; // bump when a sheet changes
 const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = c01(x); return x * x * (3 - 2 * x); };
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
@@ -133,8 +133,10 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
   const paint = (u: U, art = -1) => {
     const box = skinAt.has(art) ? viewOf(geoOf(recs.get(art)!)) : null, uSheet = box ? sheetOf(art) : null;
     const m = new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0, envMapIntensity: 0.6 });
+    // the abbot alone may turn to glass: his blending is always on, so that no second program is built in the middle of a fight; solid, he writes 1
+    if (art === 25) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; }
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, u); if (box) Object.assign(sh.uniforms, { uSheet, uCoat, uHas: uSheet!.has, uBox: { value: box }, uLift: { value: BIG(art) ? 1 : 1.32 } });
+      Object.assign(sh.uniforms, u); if (box) Object.assign(sh.uniforms, { uSheet, uCoat, uHas: uSheet!.has, uBox: { value: box }, uLift: { value: BIG(art) ? 1 : 1.32 }, uDeep: { value: art === 23 ? 1.7 : art === 22 ? 1.35 : art === 27 ? 0.9 : art >= 22 && art <= 27 ? 1 : 0 } });
       sh.vertexShader = 'attribute vec3 aCol; attribute float aMat; uniform float uTop; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vN0 = normal; vC = aCol; vMt = aMat; vO = position; vH = .62 + .62 * smoothstep(.05, .75, position.y / uTop);');
       sh.fragmentShader = 'uniform vec3 uHue, uEdge; uniform float uGlow, uDis, uRim; uniform vec4 uFlash; varying vec3 vC; varying float vMt; varying vec3 vO; varying vec3 vN0; varying float vH;\n' + NOISE + sh.fragmentShader
         .replace('#include <color_fragment>', `
@@ -158,24 +160,37 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
           float rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.4);
           totalEmissiveRadiance += cc * ((gl + fx) * uGlow * 1.3 + cr * (.22 + .30 * uGlow)) + (vec3(.20, .30, .42) + uHue * .20) * rim * uRim * .85;
           totalEmissiveRadiance = mix(totalEmissiveRadiance, uFlash.rgb * (.65 + .6 * rim), uFlash.a);
+          float glass = 1.; if (uDis < -.5) { float fr = 1. - abs(dot(normalize(normal), normalize(vViewPosition))); glass = .46 + .50 * smoothstep(.30, .85, fr) + .25 * gl; totalEmissiveRadiance = totalEmissiveRadiance * .4 + vec3(.46, .46, 1.) * smoothstep(.40, .92, fr) * 1.05 + vec3(.05, .05, .11); } // a glass double: clear in the middle, a bright edge
           if (uDis > 0.001) totalEmissiveRadiance += uEdge * smoothstep(.13, .0, dn) * 3.2;`);
     };
     if (box) { const base = m.onBeforeCompile.bind(m); m.onBeforeCompile = (sh, rr) => { base(sh, rr);
       sh.vertexShader = 'attribute vec4 aSee; attribute float aTop; varying vec4 vSee; varying float vTopW, vTopY; varying vec3 vRaw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSee = aSee; vTopW = aTop; vRaw = position; vTopY = uTop;');
-      sh.fragmentShader = SKIN_GLSL + sh.fragmentShader.replace('diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));', `
-          float pl; { vec3 pc = skin(pow(vC, vec3(2.2)), pl); { float vi = smoothstep(.06, .34, (min(pc.r, pc.b) - pc.g) / max(max(pc.r, pc.b), .02)) * uCoat.w; pc = mix(pc, uCoat.rgb * (pl * 1.5 + .02), vi); } pc = mix(pc, pc * (.55 + .75 * hu / max(max(hu.r, hu.g), max(hu.b, .05))), (gl + cr) * .55); pc = max(mix(vec3(dot(pc, vec3(.333))), pc, 1.3 + .2 * max(cr, gl)), 0.); cc = pow(pc, vec3(1.18)) * .74 * uLift * mix(mix(.62, .84, step(1.01, uLift)), 1.12, smoothstep(.0, .75, vRaw.y / vTopY)); }
+      sh.fragmentShader = SKIN_GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.a = min(glass, 1.);').replace('diffuseColor.rgb = cc * (1.0 - .72 * (gl + fx));', `
+          float pl, bh = 0., steel = 0.; vec3 steelC = vec3(0.); { vec3 own = pow(vC, vec3(2.2)), pc = skin(own, pl); if (uDeep > 0.) { float so = own.r + own.g + own.b + .02, sp = pc.r + pc.g + pc.b + .02, off = distance(own / so, pc / sp), r0 = sp / so, r1 = clamp(r0, uDeep > 1.5 ? .55 : .42, uDeep > 1.5 ? 1.35 : 1.75); pc *= mix(r1 / r0, 1., max(gl, max(fx, cr))); sp *= mix(r1 / r0, 1., max(gl, max(fx, cr))); pc = mix(pc, own / so * sp, .88 * smoothstep(.10, .26, off)); } /* gold that ran off its trim onto the cloth: the light of the paint, the colour of the part */ { float vi = smoothstep(.06, .34, (min(pc.r, pc.b) - pc.g) / max(max(pc.r, pc.b), .02)) * uCoat.w; pc = mix(pc, uCoat.rgb * (pl * 1.5 + .02), vi); } pc = mix(pc, pc * (.55 + .75 * hu / max(max(hu.r, hu.g), max(hu.b, .05))), (gl + cr) * .55); pc = max(mix(vec3(dot(pc, vec3(.333))), pc, (uDeep > 1.5 ? 1.3 - .5 * (1. - max(cr, gl)) : 1.3) + .2 * max(cr, gl)), 0.); /* old bone is pale, not brown */ cc = pow(pc, vec3(1.18)) * .74 * uLift * (uDeep > 1.5 ? .92 : 1. - .24 * uDeep) * mix(mix(.62, .84, step(1.01, uLift)), 1.12, smoothstep(.0, .75, vRaw.y / vTopY));
+            if (uDeep > .5 && uDeep < .95) { vec2 sq = vec2(vO.x * 58. + .5 * mod(floor(vO.y * 74.), 2.), vO.y * 74.); vec2 sf = fract(sq) - vec2(.5, .15); float row = smoothstep(.62, .30, length(sf * vec2(1., .8))), near = 1. - smoothstep(.10, .45, fwidth(sq.y)), vein = 1. - smoothstep(.0, .05, abs(fn(vO * vec3(7., 4., 7.) + 2.) - .5)); float cloth = (1. - mt) * (1. - max(gl, cr)) * smoothstep(.17, .24, abs(vO.x)) * smoothstep(.02, .0, vO.z * -1. - .02); cc *= 1. + cloth * near * (.75 * row - .42); cc = mix(cc, cc * vec3(.40, .30, .34), cloth * vein * .7); cc += cloth * vec3(.10, .035, .045) * smoothstep(.55, .75, fn(vO * 5.)); } /* the moth: rows of scales, dark veins, a powder of lighter scales */
+            if (uDeep > 0.) { float fw = 1. - smoothstep(.010, .030, pw), grain = fn(vec3(q2 * vec2(22., 130.), 2.)) - .5, pit = fn(vO * 46.) - .5, wear = smoothstep(.60, .80, fn(vO * 13. + 4.)); cc *= 1. + min(uDeep, 1.) * fw * (mt * (.34 * grain + .26 * scr - .05 * wear - .46 * seam + .22 * lip) + (1. - mt) * (1. - max(gl, cr)) * (.42 * pit + .22 * grain)); if (uDeep > 1.5 && fw > .01) { float ck = abs(fn(vO * vec3(26., 20., 26.) + 3.) - .5), ck2 = abs(fn(vO * 9. + 11.) - .5); cc *= 1. - fw * (1. - max(mt, max(gl, cr))) * (.62 * (1. - smoothstep(.0, .055, ck)) * smoothstep(.45, .6, fn(vO * 7.)) + .55 * smoothstep(.52, .30, fn(vO * 17. + 5.)) * smoothstep(.2, -.7, vN0.y) + .40 * (1. - smoothstep(.0, .03, ck2))); } /* old bone: cracks */
+              float used = (1. - max(gl, max(fx, cr))), g1 = fn(vO * 5.3 + 9.), g2 = fn(vO * 17. + 2.), g3 = fn(vO * 43. + 5.), run = fn(vec3(vO.x * 34., vO.y * 3.6, vO.z * 34.)); /* v135: years of work on it. Iron: soot in the hollows, rust that runs down, bare scratches; cloth and hide: faded folds and dirt toward the floor; bone: stains */
+              float joint = 1. - smoothstep(.0, .055, min(pe.x, pe.y)), iron22 = step(1.02, uDeep); float soot = smoothstep(.40 - .16 * joint, .70 - .12 * joint, g1 * .55 + g2 * .30 + .15 * g3 - .16 * vN0.y), rust = smoothstep(.56, .70, g2 * .40 + run * .45 + .15 * g3 - .08 * vN0.y), bare = smoothstep(.70, .80, g3 * .5 + fn(vec3(q2.x * 60. + q2.y * 22., q2.y * 9., 7.)) * .5) * smoothstep(-.1, .5, vN0.y);
+              cc = mix(cc, cc * vec3(.36, .31, .29), soot * mix(.34, .72, joint) * used * mt); cc = mix(cc, vec3(.17, .062, .022) * (.5 + 1.1 * g3), rust * (.10 + .42 * joint) * mix(.7, 1., iron22) * used * mt * step(cc.r, cc.b * 1.9)); 
+              cc *= 1. - used * (1. - mt) * (uDeep > 1.5 ? .34 : .44) * smoothstep(.42, .72, g1 * .6 + run * .4); cc += cc * used * (1. - mt) * .35 * smoothstep(.55, .75, run);
+              { float cf = pow(clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0., 1.), 1.6), lick = fn(vO * vec3(13., 6., 13.) + 3.) * .6 + fn(vO * vec3(31., 15., 31.)) * .4; cc = mix(cc, cc * mix(vec3(.62, .20, .08), vec3(1.25, 1.12, .9), cf * smoothstep(.22, .62, lick) + .12), fx * step(cc.b, cc.r * .75)); float cut2 = 1. - smoothstep(.0, .035, abs(fn(vO * 19. + 7.) - .5)); cc = mix(cc, cc * (.55 + .9 * cf) + vec3(.55, .62, .75) * (cut2 * .38 * cf + .34 * pow(1. - cf, 3.)), cr); } /* fire has a hot heart and a red skin; crystal has cracks inside and a bright edge */
+              { vec3 vn = normalize(vNormal), rf = reflect(-normalize(vViewPosition), vn); float el = rf.y + .10 * (g2 - .5), sky = smoothstep(-.02, .10, el) * (1. - .55 * smoothstep(.15, .95, el)), low = (1. - smoothstep(-.75, -.10, el)), side = smoothstep(.75, .95, abs(rf.x)); steel = used * mt * (1. - soot * .8) * (.75 + .5 * grain); cc *= 1. - used * mt * .30; steelC = (vec3(.86, .88, .92) * sky + vec3(.40, .22, .11) * low * .5 + vec3(.5, .56, .66) * side * .3) * steel * (cc * 1.9 + .035); } /* v136: worn steel mirrors the hall in bands: a bright one over a dark horizon, the warm floor below. Without it iron looks like glass */
+              bh = used * fw * (uDeep > 1.5 ? 1.5 * g3 + 1.6 * g2 : mt * (1.9 * g2 + .55 * g3 - .8 * bare) + (1. - mt) * (1.6 * run + .5 * g3)); } } // brushed iron, pores of bone and hide: finer than a painted sheet can hold
           diffuseColor.rgb = cc * (1.0 - .45 * (gl + fx));`)
-        .replace('rim * uRim * .85', 'rim * uRim * .46 + (vec3(.20, .18, .21) + uHue * .62) * step(1.01, uLift) * smoothstep(.55, .95, 1. - abs(dot(normalize(normal), normalize(vViewPosition)))) * smoothstep(.1, .7, vN0.y) * .55')
-        .replace('cr * (.22 + .30 * uGlow)', 'cr * (.34 + .34 * uGlow)')
-        .replace('#include <opaque_fragment>', 'outgoingLight -= totalSpecular * mix(.72, .25, max(mt, cr)); /* painted cloth and hide already hold their own sheen: a second one lies on them like fog */\n#include <opaque_fragment>')
+        .replace('totalEmissiveRadiance += cc * (', 'totalEmissiveRadiance += cc * (').replace('rim * uRim * .85', 'rim * uRim * .46 * (1. - .45 * uDeep) + min(uDeep, 1.) * vec3(.30, .34, .44) * smoothstep(.50, .92, 1. - abs(dot(normalize(normal), normalize(vViewPosition)))) * smoothstep(.0, .6, vN0.y) * .42 * (1. - .7 * mt) + (vec3(.20, .18, .21) + uHue * .62) * step(1.01, uLift) * smoothstep(.55, .95, 1. - abs(dot(normalize(normal), normalize(vViewPosition)))) * smoothstep(.1, .7, vN0.y) * .55')
+        .replace('+ mt * (.30 * dent', '- mt * .24 * min(uDeep, 1.) + mt * (.30 * dent * (1. - .85 * min(uDeep, 1.))') .replace('cr * (.22 + .30 * uGlow)', 'cr * (.34 + .34 * uGlow)')
+        .replace('#include <opaque_fragment>', 'outgoingLight += steelC * clamp(dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(.333)) / max(dot(diffuseColor.rgb, vec3(.333)), .01), 0., 1.6); /* no bright bands in the shade */ outgoingLight -= totalSpecular * mix(.72, mix(.25, .60 - .60 * mt, min(uDeep, 1.)), max(mt, cr)); /* painted cloth and hide already hold their own sheen: a second one lies on them like fog */\n#include <opaque_fragment>')
         .replace('float metalnessFactor = mt * .4;', 'float metalnessFactor = mt * .35;')
-        .replace('float roughnessFactor = mix(.80, .60, mt);', 'float roughnessFactor = mix(.92, .62, mt) - .16 * smoothstep(.1, .45, pl) * mt;')
-        .replace('#include <normal_fragment_maps>', '{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a = cross(dy, normal), b = cross(normal, dx); float h = pl * uRelief, dt = dot(dx, a); vec3 g = sign(dt) * (dFdx(h) * a + dFdy(h) * b); normal = normalize(abs(dt) * normal - g); }'); };
-      const key = 'foe-skin122b'; m.customProgramCacheKey = () => key; return m; }
+        .replace('float roughnessFactor = mix(.80, .60, mt);', 'float roughnessFactor = mix(uDeep > 1.5 ? 1. : .92, uDeep > .5 ? .74 : .62, mt) - .16 * smoothstep(.1, .45, pl) * mt * step(uDeep, .5);')
+        .replace('#include <normal_fragment_maps>', '{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), a = cross(dy, normal), b = cross(normal, dx); float h = (pl + bh) * uRelief, dt = dot(dx, a); vec3 g = sign(dt) * (dFdx(h) * a + dFdy(h) * b); normal = normalize(abs(dt) * normal - g); }'); };
+      const key = 'foe-skin148'; m.customProgramCacheKey = () => key; return m; }
     m.customProgramCacheKey = () => 'foe-fig'; return m;
   };
   // Where a pillar hides a foe, a faint warm shape shows through it, so the player still sees what the bolts fly at.
   const xMat = new THREE.MeshBasicMaterial({ color: 0xffb259, transparent: false, blending: THREE.CustomBlending, opacity: 0.32, /* custom blending keeps it in the opaque pass: after the room, before any figure, so a figure never washes itself */ depthWrite: false, depthFunc: THREE.GreaterDepth, toneMapped: false, stencilWrite: true, stencilRef: 7, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+
+  /** v135: a glass double is one shell: its depth is laid first, so no sleeve or fold behind another shows through. The same program as the shape behind a pillar. */
+  const shellMat = new THREE.MeshBasicMaterial({ colorWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 4 });
 
   function make(art: number): FoeFig {
     const r = recs.get(art)!, geo = geoOf(r), u: U = { uTop: { value: r.top }, uHue: { value: new THREE.Color(coat || 0xa050ff) }, uGlow: { value: 1 }, /* wide flat stone catches too much edge light */ uRim: { value: r.plan === 'dais' ? 0.06 : r.plan === 'chest' || r.plan === 'hearth' ? 0.45 : 1 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } };
@@ -184,14 +199,14 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
     const mat = paint(u, art), mesh = new THREE.SkinnedMesh(geo, mat), group = new THREE.Group(), body = new THREE.Group();
     group.add(body); body.add(bones[0], mesh); bones[0].updateMatrixWorld(true);
     const sk = new THREE.Skeleton(bones, r.bones.map(b => new THREE.Matrix4().makeTranslation(-b[2], -b[3], -b[4]))); mesh.bind(sk, new THREE.Matrix4()); mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
-    const xray = new THREE.SkinnedMesh(geo, xMat); xray.bind(sk, new THREE.Matrix4()); xray.frustumCulled = false; xray.renderOrder = 1; mesh.renderOrder = 2; body.add(xray);
+    const xray = new THREE.SkinnedMesh(geo, xMat); xray.bind(sk, new THREE.Matrix4()); xray.frustumCulled = false; xray.renderOrder = 1; mesh.renderOrder = 2; body.add(xray); let shell: THREE.SkinnedMesh | null = null; if (art === 25) { shell = new THREE.SkinnedMesh(geo, shellMat); shell.bind(sk, new THREE.Matrix4()); shell.frustumCulled = false; shell.renderOrder = 1.5; shell.visible = false; body.add(shell); }
     const bx = (n: string) => B[n];
     const restOf = (n: string) => rest[bones.indexOf(B[n])];
     const R = (n: string, x: number, y = 0, z = 0) => { const b = B[n]; if (b) b.rotation.set(x, y, z); };
     const O = (n: string, x: number, y: number, z: number) => { const b = B[n]; if (b) { const q = restOf(n); b.position.set(q.x + x, q.y + y, q.z + z); } };
     const seed = Math.random() * 6.28, HEAVY = art === 2 || art === 11 || (art >= 14 && art < 30);
     // eased copies of the raw state, so no pose ever snaps
-    const s = { run: 0, stride: 0, wind: 0, last: 0, slump: 0, lean: 0, turn: 0, yaw: NaN, hit: 0, act: '' as FigAct, rx: 0, rz: 0, vx: 0, vz: 0 };
+    const s = { spin: 0, run: 0, stride: 0, wind: 0, last: 0, slump: 0, lean: 0, turn: 0, yaw: NaN, hit: 0, act: '' as FigAct, rx: 0, rz: 0, vx: 0, vz: 0 };
     const chain: { x: number; z: number }[] = [];
     /** The strike after a wind-up: 0 → 1 in 70 ms, held, then back by `len` s. */
     const strike = (t: number, len: number) => t < 0.07 ? ease(t / 0.07) : 1 - ease((t - 0.16) / Math.max(0.05, len - 0.16));
@@ -201,7 +216,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       const sn = sin(ph), cs = cos(ph); let up = 0, lean = (big ? 0.12 : 0.24) * a + (big ? 0.20 : 0.18) * rn, tw = sn * (big ? 0.16 : 0.24) * a, armL = sn * A * (0.9 + 0.35 * rn), armR = -sn * A * (0.9 + 0.35 * rn), spread = 0.10 + 0.05 * br, foreL = -0.35 - 0.35 * a - 0.55 * rn, foreR = foreL, head = -lean * 0.7, crouch = 0.03 * (1 - a) + 0.015 * br;
       crouch += (big ? 0.05 : 0.04) * a * (0.5 + 0.5 * cos(2 * ph)); // low as the feet part, high as they pass
       if (r.plan === 'flyer') { // legs trail, wings beat
-        const f = p.time * 15 + seed, wb = sin(f), dive = s.act === 'lunge' || s.act === 'dive' ? k : 0, tuck = w * 0.9, fold = s.act === 'dive' ? ease((w - 0.55) / 0.4) : 0; // v124: wings wide to climb, then shut to the body: now it drops
+        if (B.lowL) { moth(p, w, k); return; } const f = p.time * 15 + seed, wb = sin(f), dive = s.act === 'lunge' || s.act === 'dive' ? k : 0, tuck = w * 0.9, fold = s.act === 'dive' ? ease((w - 0.55) / 0.4) : 0; // v124: wings wide to climb, then shut to the body: now it drops
         for (const [q, m] of [['L', 1], ['R', -1]] as const) { R('wing' + q, 0.15 * a, m * (-0.25 * w + 0.5 * dive + 1.0 * fold), m * (0.15 + 0.62 * wb * (1 - 0.6 * dive) * (1 - fold) + 0.35 * tuck - 0.5 * dive)); R('tip' + q, 0, m * (0.6 * dive + 0.8 * fold), m * (0.45 * sin(f - 1.1) - 0.35 * dive)); R('leg' + q, 0.35 + 0.5 * a + 0.12 * sin(f * 0.5 + m) + dive * 0.5 - w * 0.9, 0, m * 0.08); R('shin' + q, 0.7 - 0.3 * a - dive * 0.4 + w * 0.6); R('arm' + q, -0.4 - 1.0 * w - 1.5 * dive + 0.1 * sin(f * 0.5), 0, m * 0.35); R('fore' + q, -0.7 + 0.5 * dive); }
         O('hips', 0, 0.05 * -cos(f - 0.4) * 0.6 + 0.04 * sin(p.time * 2.2 + seed) + 0.10 * w, -0.10 * w); R('hips', 0.18 + 0.5 * a - 0.45 * w + 0.7 * dive); R('torso', 0.05 * wb); R('head', -0.3 - 0.35 * a + 0.3 * w - 0.4 * dive, 0.2 * sin(p.time * 1.3 + seed)); R('tail', -0.2 - 0.3 * a, 0.35 * sin(p.time * 4 + seed)); R('tail2', 0.1, 0.5 * sin(p.time * 4 - 1 + seed)); return;
       }
@@ -226,9 +241,12 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         case 'bounce':
         case 'charge': // v124: down over the front knee, the whole body wound back on one side and rocking, then thrown forward behind the shield arm
           tx += 0.62 * w + 0.45 * k; armL += (art === 6 ? 0.55 : -0.75) * w - (art === 6 ? 1.5 : 0.7) * k; foreL += -0.6 * w + (art === 6 ? 0.4 * k : 0); armR += 1.5 * w + 0.6 * k; tw += (art === 6 ? -0.85 : 0.65) * w + (art === 6 ? 0.45 : 0) * k; hipsY -= 0.12 * w + 0.04 * k; hipsZ += -0.10 * w + 0.03 * w * sin(p.time * 16) + 0.08 * k; head += -0.60 * w - 0.4 * k; spread += 0.25 * w; break;
+        case 'bellows': // v133: the furnace leans back and draws breath, then stands over its own belly and pours the fire out
+          tx += -0.42 * w - 0.16 * k + 0.035 * k * sin(p.time * 30); hipsY += 0.03 * w - 0.07 * k; hipsZ += -0.05 * w + 0.04 * k; armL += 0.55 * w + 0.75 * k; armR += 0.55 * w + 0.75 * k; sideL += 0.25 * w + 0.55 * k; sideR += 0.25 * w + 0.55 * k; foreL += -0.5 * w - 0.3 * k; foreR += -0.5 * w - 0.3 * k; head += 0.30 * w + 0.10 * k; break;
         default: // lunge: coil back on the heels, then the whole body and both claws go forward
           tx += 0.55 * w + 0.35 * k; hipsY += -0.10 * w + 0.02 * k; hipsZ += -0.06 * w + 0.05 * k; armL += 0.9 * w - 1.9 * k; armR += 0.9 * w - 1.9 * k; foreL += -0.7 * w + 0.7 * k; foreR += -0.7 * w + 0.7 * k; head += -0.6 * w - 0.35 * k; spread += 0.35 * w; legK = 1 - 0.7 * k;
       }
+      if (art === 22) B.torso.scale.set(1 + 0.10 * w * (s.act === 'bellows' ? 2.6 : 0.5), 1 + 0.05 * w, 1 + 0.14 * w * (s.act === 'bellows' ? 2.4 : 0.5)); // the belly swells as it draws breath
       if (art === 31) { // the crossbow: held low at a walk, level at the eye to aim, kicked up by the shot
         const aim = Math.max(w > 0 ? ease(w * 2.4) : 0, k); armR = -0.55 - 0.95 * aim - 0.30 * k + 0.05 * sn * a; foreR = -0.35 + 0.35 * aim; armL = -0.75 - 0.75 * aim - 0.2 * k + 0.5 * w; foreL = -0.6 + 0.1 * aim - 0.9 * w; tw = 0.10 * sn * a + 0.12 * aim - 0.30 * w; tx = -0.06 * aim - 0.20 * w - 0.30 * k; head = -lean * 0.7 + 0.12 * aim; spread = 0.02 + 0.45 * w; hipsY -= 0.06 * w; // v124: side-on, one hand draws the string back past the shoulder
       }
@@ -244,6 +262,36 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       R('armL', armL - 0.05 * br, 0, spread + sideL); R('armR', armR - 0.05 * br, 0, -spread - sideR); R('foreL', foreL, 0, 0); R('foreR', foreR, 0, 0);
       if (r.plan === 'biped' && art === 6 && w === 0 && k === 0) { R('armL', -0.55 + 0.12 * sn * a, 0.15, 0.05); R('foreL', -0.35); } // the shield stays up
     }
+    /** The great moth hangs upright: four slow wings, the lower pair half a beat late; every act opens or shuts them round the heart. */
+    function moth(p: FigPose, w: number, k: number) {
+      const a = s.stride, T0 = p.time + seed, f = T0 * (5.2 + 2.6 * a), wb = sin(f), shut = s.act === 'beat' || s.act === 'burrow' ? w : s.act === 'volley' ? 0.95 * k - 0.62 * w : 0.35 * w, fan = s.act === 'volley' ? w : 0, wide = s.act === 'charge' || s.act === 'leap' ? -0.7 * k : k, call = s.act === 'summon' || s.act === 'ring' || s.act === 'beat' || s.act === 'spiral' || s.act === 'rain' ? 1 : 0.45;
+      const thud = s.act === 'beat' && k > 0 ? Math.pow(0.5 + 0.5 * cos(p.since < 0.05 || p.charging ? p.time * 12.57 : 0), 4) * k : 0; // the heart: two thuds a second
+      for (const [q, m] of [['L', 1], ['R', -1]] as const) {
+        R('wing' + q, 0.10 * a, m * (-0.75 * shut + 0.22 * wide - 0.12 + 0.16 * thud), m * (0.06 + (0.30 + 0.12 * a) * wb * (1 - 0.7 * w) + 0.22 * w + 0.42 * fan + 0.20 * wide)); R('tip' + q, 0, m * (-0.55 * shut + 0.15 * wide), m * (0.22 * sin(f - 0.9) * (1 - 0.6 * w) + 0.12 * wide));
+        R('low' + q, 0.05, m * (-0.60 * shut + 0.20 * wide - 0.10), m * (-0.04 + 0.22 * sin(f - 1.3) * (1 - 0.6 * w) - 0.22 * w + 0.10 * wide));
+        R('arm' + q, -0.25 - (0.9 * w + 1.5 * k) * call - 0.08 * sin(T0 * 1.4 + m), 0, m * (0.28 + 0.75 * k * call + 0.2 * w + 0.45 * fan)); R('fore' + q, -0.65 - 0.5 * w * (1 - fan) - 1.05 * fan + 0.45 * k); /* the swarm: wings thrown back and high, arms open, then one clap forward that shakes it off */ R('leg' + q, 0.22 + 0.45 * a + 0.06 * sin(T0 * 1.7 + m) - 0.4 * w, 0, m * 0.05); R('shin' + q, 0.45 + 0.35 * w + 0.05 * sin(T0 * 1.7 + m - 1)); }
+      O('hips', 0, 0.045 - 0.030 * cos(f - 0.5) + 0.05 * w - 0.03 * k, -0.06 * w + 0.05 * k); R('hips', -0.42 + 0.14 * a + 0.16 * w + (s.act === 'charge' || s.act === 'leap' ? 0.75 : 0.16) * k, 0.05 * sin(T0 * 0.8), 0.04 * sin(T0 * 0.6)); R('torso', -0.10 * w - 0.12 * k * call + 0.03 * wb, 0, 0); R('head', 0.28 - 0.12 * a + 0.05 * w - 0.35 * k, 0.16 * sin(T0 * 0.7) * (1 - w), 0.05 * sin(T0 * 0.9)); R('tail', -0.15 - 0.35 * a + 0.35 * w, 0.18 * sin(T0 * 1.6)); R('tail2', 0.10, 0.28 * sin(T0 * 1.6 - 0.9));
+    }
+    /** The Abbot: no feet, a robe that breathes, a rose window that turns behind the cowl, six splinters on an orbit. */
+    function abbot(p: FigPose, w: number, k: number) {
+      const a = s.stride, T0 = p.time + seed, cast = s.act === 'spiral' ? 1 : 0, low = s.act === 'charge' || s.act === 'combo' || s.act === 'leap' ? 1 : 0, up = s.act === 'mirror' || s.act === 'rain' || s.act === 'ring' || s.act === 'summon' || s.act === 'roar' ? 1 : 0, fwd = 1 - up;
+      O('body', 0, 0.05 + 0.028 * sin(T0 * 1.6) + 0.10 * w * (1 - low) - 0.05 * k, -0.07 * w + 0.10 * k * fwd); R('body', 0.20 * a - 0.20 * w + (0.24 + 0.02 * low) * k * fwd - 0.12 * k * up + 0.12 * s.slump, 0.05 * sin(T0 * 0.6) + (s.act === 'combo' || s.act === 'combo2' ? (s.act === 'combo' ? 1 : -1) * (0.7 * w - 0.8 * k) : 0), 0.03 * sin(T0 * 0.9));
+      R('head', -0.14 * a + (low ? 0.40 : 0.28) * w - 0.22 * k + 0.2 * s.slump, 0.14 * sin(T0 * 0.5) * (1 - w), 0.05 * sin(T0 * 0.7)); R('halo', 0.55 * low * w, 0, T0 * 0.35 + 1.4 * w * w + 0.8 * k); O('halo', 0, 0.02 * sin(T0 * 1.3) + 0.05 * w, 0);
+      for (const [q, m] of [['L', 1], ['R', -1]] as const) { R('arm' + q, -0.30 + (low ? 1.05 : -1.15) * w - (up ? 1.25 : 0.95) * k + 0.05 * sin(T0 * 1.2 + m), m * 0.15 * w, m * (0.12 + 0.35 * w + (cast ? 0.95 : up ? 0.75 : 0.10) * k)); R('fore' + q, -0.45 - 0.55 * w + 0.45 * k + 0.05 * sin(T0 * 1.2 + m - 0.6)); }
+      for (let i = 0; i < 8; i++) { const an = PI * 2 * (i + 0.5) / 8, f = 0.06 + 0.07 * sin(T0 * 1.7 - i * 0.8) + 0.10 * w + 0.28 * k + 0.05 * a * sin(T0 * 6 - i); R(`f${i}`, -0.25 * a + sin(an) * f * -1, 0, cos(an) * f); }
+      for (let i = 0; i < 6; i++) { const an = T0 * (0.9 + 0 * i) + i * PI / 3 + 2.2 * w, q = 0.44 - 0.16 * w + 0.30 * k; O(`c${i}`, q * cos(an), 0.10 * sin(T0 * 1.4 + i * 2.1) + (i % 2 ? 0.16 : -0.12) + 0.28 * w * up, q * sin(an)); R(`c${i}`, 0.25 * sin(an), -an, 0.25 * cos(an) + 1.2 * k * fwd); }
+    }
+    /** The Engine Knight: four iron legs at a trot, a rider's trunk above them, the key turning in its back and faster when it winds up. */
+    function centaur(p: FigPose, w: number, k: number) {
+      const a = s.stride, ph = p.phase, T0 = p.time * 1.9 + seed, rn = s.run * a, rear = s.act === 'slam' || s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' || s.act === 'ring' ? 1 : 0, lance = s.act === 'charge' || s.act === 'bounce' || s.act === 'volley' ? 1 : 0, throwG = s.act === 'gears' || s.act === 'combo2' ? 1 : 0, cut = s.act === 'combo' ? 1 : 0;
+      s.spin = (s.spin + (p.still ? 0 : p.dt) * (1.6 + 2.5 * a + 13 * w)) % (PI * 200); R('key', 0, s.spin, 0); const shake = w * 0.008 * sin(p.time * 52);
+      O('body', shake, 0.028 * a * Math.abs(sin(ph)) + 0.006 * sin(T0) * (1 - a) - 0.05 * w * (1 - rear) + 0.06 * w * rear - 0.05 * k, -(lance ? 0.26 : 0.09) * w + 0.09 * k); R('body', -0.05 * a * cos(ph * 2) - (rear ? 0.62 : lance ? -0.10 : -0.07) * w + (rear ? 0.16 : 0.05) * k, 0, 0.03 * a * sin(ph)); R('chest', 0.05 * a * cos(ph * 2 + 0.5) + 0.05 * w, 0, 0);
+      R('torso', 0.10 * a + 0.20 * rn + 0.02 * sin(T0) - (lance ? -0.22 - 0.26 * Math.max(0, w - 0.72) / 0.28 : 0.20) * w + (rear ? 0.45 : 0.34) * k + rear * 0.30 * w + 0.22 * s.slump, throwG * (0.95 * w - 0.95 * k) + cut * (-0.85 * w + 0.95 * k), 0); R('head', -0.08 * a + 0.12 * w * (lance ? -1.4 : 1) - 0.25 * k + 0.2 * s.slump, 0.18 * sin(T0 * 0.4) * (1 - w) - throwG * 0.6 * w, 0);
+      const up = Math.max(0, 1 - 1.5 * w - 2 * k) * (1 - 0.5 * rn); // at rest the lance stands up beside it; it comes down level only to strike
+      // the right arm carries the lance, the left one the gear
+      R('armR', -0.12 + 0.10 * sin(ph) * a + lance * (0.10 * w - 0.45 * k) - rear * (1.9 * w - 0.35 * k * 1) + cut * (0.5 * w - 0.9 * k) + 0.3 * throwG * w, 0, -0.12 - 0.15 * w - cut * (0.95 * w - 0.2 * k)); R('foreR', 0.05 - lance * 0.16 * w + 0.12 * k - 0.95 * up); B.foreR.scale.set(1.22, 1.32, 1.22); /* a lance to be seen from above */ R('armL', -0.30 - 0.10 * sin(ph) * a - throwG * (0.4 * w + 1.35 * k) - rear * 0.7 * w - 0.25 * lance * (w + k), 0, 0.20 + throwG * (1.15 * w - 0.4 * k) + 0.25 * rear * w); R('foreL', -0.55 - 0.45 * w * (1 - throwG) + throwG * 0.45 * k);
+      for (let i = 0; i < 4; i++) { const back = i > 1, q = ph + ((i % 2) + (i >> 1)) % 2 * PI, gal = rn * 0.6, sw = Math.max(0, cos(q)), paw = lance && i === 0 ? w * (0.35 + 0.6 * sin(p.time * 14)) : 0; R(`l${i}`, -sin(q) * (0.52 + gal * 0.35) * a - 0.20 * sw * a - (!back && rear ? 1.05 * w - 0.5 * k : 0) + (back && rear ? 0.55 * w : 0) - paw + (rear ? 0 : (back ? 0.22 : -0.28) * w) + (back ? 0.35 : -0.35) * k * (1 - a), 0, 0); R(`s${i}`, sw * 1.05 * a + (!back && rear ? 1.25 * w : 0) + paw * 0.9 + (rear ? 0 : 0.20 * w), 0, 0); }
+    }
     function legsMany(p: FigPose, n: number, w: number, k: number, lift: number) { // tripods: neighbours and opposites out of step
       const a = s.stride;
       for (let i = 0; i < n; i++) {
@@ -252,11 +300,13 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       }
     }
     function bug(p: FigPose, w: number, k: number) {
-      const a = s.stride, sp = !!B.l6, T0 = p.time * 2.3 + seed, chg = s.act === 'charge' || s.act === 'bounce', rear = s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' ? 1 : 0, open = s.act === 'spiral' || s.act === 'roar' || s.act === 'rain' ? 1 : 0, leap = s.act === 'lunge' ? k : 0;
+      const a = s.stride, sp = !!B.l6, T0 = p.time * 2.3 + seed, chg = s.act === 'charge' || s.act === 'bounce', rear = s.act === 'roar' || s.act === 'fissure' || s.act === 'leap' || s.act === 'net' ? 1 : 0, open = s.act === 'spiral' || s.act === 'roar' || s.act === 'rain' ? 1 : 0, leap = s.act === 'lunge' ? k : 0;
       legsMany(p, sp ? 8 : 6, w, k, sp ? 0.42 : 0.38);
-      O('body', 0, 0.012 * sin(T0) * (1 - a) + 0.018 * a * Math.abs(cos(p.phase)) - 0.09 * w * (1 - rear) + 0.13 * w * rear + 0.03 * leap, -0.08 * w + 0.03 * k); R('body', (sp ? -0.30 : -0.1) * w + rear * (-0.55 * w + (s.act === 'roar' ? -0.35 : 0.30) * k) + (chg ? 0.18 * k : 0.25 * leap) + 0.14 * s.slump, 0.05 * a * sin(p.phase) + (s.act === 'spiral' && k > 0 ? p.time * 11 : 0), 0.05 * a * sin(p.phase + 0.6));
+      O('body', 0, 0.012 * sin(T0) * (1 - a) + 0.018 * a * Math.abs(cos(p.phase)) - (chg && art === 24 ? 0.23 : 0.09) * w * (1 - rear) + 0.13 * w * rear + 0.03 * leap, -(chg && art === 24 ? 0.32 : 0.08) * w + 0.03 * k); R('body', (sp ? -0.30 : -0.1) * w + rear * (-0.55 * w + (s.act === 'roar' ? -0.35 : 0.30) * k) + (chg ? (art === 24 ? -0.04 : 0.18) * k : 0.25 * leap) + 0.14 * s.slump, 0.05 * a * sin(p.phase) + (s.act === 'spiral' && k > 0 ? p.time * 11 : 0), 0.05 * a * sin(p.phase + 0.6));
       R('head', 0.18 * w * (chg ? 1 : -1) - 0.35 * k + 0.05 * sin(T0 * 1.3), 0.12 * sin(T0 * 0.6) * (1 - w)); const j = 0.12 * sin(T0 * 2.2) + 0.55 * w - 0.35 * k; R('manL', 0, j, 0); R('manR', 0, -j, 0);
       R('abd', 0.07 * sin(T0) - 0.35 * w + 0.5 * k, 0.10 * a * sin(p.phase + 1), 0);
+      if (art === 24) R('abd', 0.10 * sin(T0 * 1.1) - 0.30 * w * (1 - rear) + (rear ? 1.0 * k + 0.45 * w : (chg ? -0.25 : 0.25) * k) - (chg ? 0.55 * w : 0), 0.10 * sin(T0 * 0.7) + 0.14 * a * sin(p.phase + 1), 0.07 * sin(T0 * 0.9)); // the lantern swings, and tips forward over its head to throw
+      if (art === 24) for (let i = 0; i < 2; i++) { const m = i % 2 ? -1 : 1, c = chg ? w : 0; B[`l${i}`].rotateY(m * (0.30 * (1 - a) * (1 - w) - 0.20 * c)); B[`l${i}`].rotateZ(m * (0.62 + 0.10 * sin(p.time * 22)) * c); }
       if (B.t0) { for (let i = 0; i < 4; i++) R(`t${i}`, 0.05 * sin(T0 * 0.9 - i * 0.7) - 0.16 * w + 0.34 * k, 0.07 * sin(T0 * 0.7 - i * 0.8) * (1 - w), 0); R('manL', -0.25 * w, 0.18 * sin(T0) + 0.35 * w - 0.3 * k, 0); R('manR', -0.25 * w, -0.18 * sin(T0 + 1) - 0.35 * w + 0.3 * k, 0); } // the scorpion: the tail rears back, then whips over its head
       if (art === 34) { R('manL', -1.15 * w + 0.35 * k + 0.05 * sin(T0), 0.10 * sin(T0 * 0.7) - 0.25 * k, 0); R('manR', -0.45 * w + 0.2 * k, -0.12 * sin(T0 * 0.9), 0); } // the crab: the great claw goes up and comes down
       const o = open ? w * 0.9 + k * (1.05 + 0.1 * sin(p.time * 45)) : s.act === 'volley' || s.act === 'slam' ? w * 0.8 + k * 0.3 : (p.charging ? 0.35 + 0.1 * sin(p.time * 60) : 0.75 * w * (0.8 + 0.2 * sin(p.time * 40))); // the shell lifts, humming, before it runs
@@ -297,19 +347,24 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
     }
     const M = new THREE.Matrix4(), Q = new THREE.Vector3(), E = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
     function snake(p: FigPose, w: number, k: number, scale: number, yaw: number) { // the links are dragged along the head's trail
-      const N = 13, gap = 0.112 * scale, gx = group.position.x, gz = group.position.z, cy = cos(yaw), sy = sin(yaw), a = s.stride, T0 = p.time * 2.2 + seed;
+      const bones = art === 23, N = 13, gap = (bones ? 0.124 : 0.112) * scale, gx = group.position.x, gz = group.position.z, cy = cos(yaw), sy = sin(yaw), a = s.stride, T0 = p.time * 2.2 + seed;
       if (chain.length && Math.hypot(chain[0].x - gx, chain[0].z - gz) > scale * 2) chain.length = 0;
-      if (!chain.length) for (let i = 0; i < N; i++) { const l = i * gap, side = 0.22 * scale * sin(i * 0.95) * Math.min(1, i / 4); chain.push({ x: gx - sy * l * 0.75 + cy * side, z: gz - cy * l * 0.75 - sy * side }); }
+      const fresh = !chain.length; if (fresh) for (let i = 0; i < N; i++) { const l = i * gap, side = 0.22 * scale * sin(i * 0.95) * Math.min(1, i / 4); chain.push({ x: gx - sy * l * 0.75 + cy * side, z: gz - cy * l * 0.75 - sy * side }); }
       chain[0].x = gx; chain[0].z = gz;
-      const RISE = 5, dead = p.still ? 0 : fallen(p.gone), hUp = (0.50 + 0.03 * sin(T0) + 0.14 * w - 0.26 * k - 0.12 * s.slump - 0.10 * a) * (1 - dead) + (p.still ? 0 : 0.22 * sin(PI * c01(p.gone / FLOOR_AT)));
+      const headSide = chain[4].x - gx > 0 === cy > 0 ? -1 : 1;
+      const RISE = 5, dead = p.still ? 0 : fallen(p.gone), hUp = ((bones ? 0.34 : 0.50) + 0.03 * sin(T0) + 0.14 * w - 0.26 * k - 0.12 * s.slump - 0.10 * a) * (1 - dead) + (p.still ? 0 : 0.22 * sin(PI * c01(p.gone / FLOOR_AT)));
       const hs = (i: number) => i >= RISE ? 0 : hUp * Math.pow(1 - i / RISE, 1.3);
+      if (bones && a < 0.5 && !dead) { // v133: at rest the body comes round beside the head: straight behind it, seen from above, the head hid it all
+        const spring = s.act === 'coil' ? w : 0, q = p.still || fresh ? 1 : 1 - Math.exp(-p.dt * (4.5 + 6 * spring) * (1 - 2 * a)), t = chain[N - 1], sd = (t.x - gx) * cy - (t.z - gz) * sy < 0 ? -1 : 1; let lx = 0, lz = 0;
+        for (let i = 1; i < N; i++) { const an = 0.75 + 0.95 * Math.min(1, i / 4) + 1.15 * Math.max(0, (i - 5) / (N - 6)) + 0.10 * sin(T0 * 0.4 - i * 0.5) + 0.62 * sin(i * 1.15) + w * 0.24 * i * (s.act === 'coil' || s.act === 'charge' ? 1 : 0.35); lx += sin(an) * gap * sd; lz -= cos(an) * gap; if (spring > 0) { const st = 0.30 + 0.18 * spring * spring * spring, t = i * st, k0 = Math.min(1, spring * 1.6), R0 = gap / st; lx += ((1 - Math.cos(t)) * R0 * sd - lx) * k0; lz += (-Math.sin(t) * R0 - lz) * k0; } /* a ring laid round the way it will run, pulled tighter as the blow comes */ const c = chain[i]; c.x += (gx + lx * cy + lz * sy - c.x) * q; c.z += (gz - lx * sy + lz * cy - c.z) * q; } }
       for (let i = 1; i < N; i++) { const o = chain[i - 1], c = chain[i], dh = (hs(i - 1) - hs(i)) * scale, g = Math.sqrt(Math.max((gap * 0.35) ** 2, gap * gap - dh * dh)); let dx = c.x - o.x, dz = c.z - o.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; c.x = o.x + dx * g; c.z = o.z + dz * g; }
-      const wave = (i: number) => 0.075 * scale * Math.min(1, i / 3) * sin(p.phase * 0.9 - i * 0.85) * (0.35 + 0.65 * a) + (i < RISE ? 0.03 * scale * sin(T0 * 0.8 - i * 0.6) * (1 - a) : 0);
+      const wave = (i: number) => (bones ? 0.15 : 0.075) * scale * Math.min(1, i / 3) * sin(p.phase * 0.9 - i * 0.85) * (0.35 + 0.65 * a) + (i < RISE ? 0.03 * scale * sin(T0 * 0.8 - i * 0.6) * (1 - a) : 0);
       const pts: [number, number, number][] = [];
       for (let i = 0; i < N; i++) { const c = chain[i], pr = chain[Math.max(0, i - 1)], nx = chain[Math.min(N - 1, i + 1)]; let dx = pr.x - nx.x, dz = pr.z - nx.z; const d = Math.hypot(dx, dz) || 1; const o = wave(i); const wx = c.x - gx + (-dz / d) * o, wz = c.z - gz + (dx / d) * o; pts.push([(wx * cy - wz * sy) / scale, 0.10 + hs(i) , (wx * sy + wz * cy) / scale + (i < RISE ? (1 - i / RISE) * (-0.18 * w + 0.34 * k) : 0)]); }
       const look = (b: Bone, at: [number, number, number], f: THREE.Vector3) => { b.position.set(...at); M.lookAt(f, Q.set(0, 0, 0), UP); b.quaternion.setFromRotationMatrix(M); };
+      if (bones) for (let i = 0; i < N; i++) B[`c${i}`].scale.set(1.18, 1.14, 1.34);
       for (let i = 0; i < N; i++) { const q = pts[Math.max(0, i - 1)], z = pts[Math.min(N - 1, i + 1)]; look(B[`c${i}`], pts[i], E.set(q[0] - z[0], q[1] - z[1], q[2] - z[2]).normalize()); if (dead > 0) B[`c${i}`].rotateZ(roll * PI * 0.92 * c01(dead * 1.6 - i * 0.05)); } // killed, it rears, drops and rolls belly up from the neck back
-      const h = pts[0]; look(B.head, [h[0], h[1] + 0.05, h[2] + 0.03], E.set(0.18 * sin(T0 * 0.7) * (1 - w), (-0.18 + 0.55 * w - 0.25 * k) * (1 - dead), 1).normalize()); R('jaw', 0.06 + 0.25 * w + 0.65 * k);
+      const h = pts[0]; look(B.head, [h[0], h[1] + 0.05, h[2] + 0.03], E.set(0.18 * sin(T0 * 0.7) * (1 - w) + (s.act === 'coil' ? 0.95 * w * headSide : 0), (-0.18 + 0.55 * w - 0.25 * k) * (1 - dead), 1).normalize()); R('jaw', 0.06 + 0.25 * w + 0.65 * k);
     }
     // ---------- the smith ----------
     // Hands and feet are placed where they must be and the elbows and knees follow (two-bone reach), so the hammer always
@@ -362,7 +417,15 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
       const root = bones[0], f = fallen(g), limp = ease(g / 0.3), jolt = Math.exp(-Math.max(0, g - FLOOR_AT) * 26) * (g > FLOOR_AT ? 1 : 0), l = Math.hypot(dx, dz); if (l < 0.2) { dx = 0; dz = -1; } else { dx /= l; dz /= l; }
       const topple = (a: number) => root.quaternion.premultiply(TILT.setFromAxisAngle(AXIS.set(dz, 0, -dx), a));
       switch (r.plan) {
-        case 'biped': case 'flyer': if (HEAVY || art === 6) { // a heavy one goes down on its knees, sways, then the whole weight comes forward
+        case 'abbot': { // the light goes out of him: the cowl drops, the cloth falls in on itself, the glass comes down and breaks out over the floor
+          const drop = ease(g / (FLOOR_AT * 0.9)); T('head', 0.95 * limp - 0.25 * f); for (const q of ['L', 'R']) { T('arm' + q, 0.9 * limp, 0, (q === 'L' ? 1 : -1) * 0.2 * f); T('fore' + q, 0.4 * limp); } T('body', 0.40 * limp + 0.55 * f, 0, 0.20 * roll * f); T('halo', 0.35 * f, 0, 2.6 * roll * f); B.halo.position.y -= 0.42 * f; B.body.position.y -= 0.34 * drop;
+          for (let i = 0; i < 8; i++) { const an = PI * 2 * (i + 0.5) / 8; T(`f${i}`, -sin(an) * 0.95 * f, 0, cos(an) * 0.95 * f); } for (let i = 0; i < 6; i++) { const b = B[`c${i}`], an = i * PI / 3; b.position.y += (-0.52 - b.position.y) * f; b.position.x += 0.35 * cos(an) * f; b.position.z += 0.35 * sin(an) * f; b.rotation.z += 1.5 * f; } return 0; }
+        case 'centaur': { // the forelegs fold first, the lance goes into the floor, then the boiler rolls onto its side and the key runs down
+          const kn = ease(g / 0.20); T('l0', -0.75 * kn + 0.4 * f); T('l1', -0.75 * kn + 0.4 * f); T('s0', 1.7 * kn - 0.8 * f); T('s1', 1.7 * kn - 0.8 * f); T('l2', 0.35 * kn); T('l3', 0.35 * kn); T('body', 0.36 * kn * (1 - f)); T('torso', 0.45 * kn - 0.15 * f + 0.08 * jolt, 0.35 * roll * f); T('head', 0.55 * kn, 0.4 * roll * f); T('armR', -0.5 * kn, 0, -0.4 * f); T('armL', -0.3 * kn, 0, 0.5 * f); root.rotation.z += roll * (1.22 * f - 0.07 * jolt); return -0.14 * kn * (1 - f) + 0.10 * f; }
+        case 'biped': case 'flyer': if (B.lowL) { // the great moth: the wings shut round her and she comes down through them
+          for (const [q, m] of [['L', 1], ['R', -1]] as const) { T('wing' + q, 0, m * -0.9 * limp, m * (0.5 * limp - 1.0 * f)); T('tip' + q, 0, m * -0.4 * limp, m * -0.5 * f); T('low' + q, 0, m * -0.6 * limp, m * 0.3 * f); T('arm' + q, 0.6 * limp - 1.2 * f); T('leg' + q, -0.7 * limp); T('shin' + q, 1.2 * limp); }
+          T('head', 0.8 * limp - 0.4 * f); T('torso', 0.35 * limp); root.quaternion.premultiply(TILT.setFromAxisAngle(AXIS.set(1, 0, 0), 1.30 * f - 0.06 * jolt)); return -0.30 * limp * (1 - f) + 0.06 * f; }
+          if (HEAVY || art === 6) { // a heavy one goes down on its knees, sways, then the whole weight comes forward
           const kn = ease(g / 0.20), over = c01((g - 0.24) / (FLOOR_AT - 0.24)), fw = over * over; for (const q of ['L', 'R']) { T('leg' + q, -0.35 * kn + 0.35 * fw); T('shin' + q, 1.75 * kn - 1.1 * fw); T('arm' + q, -0.25 * kn - 1.5 * fw, 0, (q === 'L' ? 1 : -1) * (0.15 * kn + 0.45 * fw)); T('fore' + q, 0.5 * kn - 0.6 * fw); }
           T('torso', 0.30 * kn - 0.25 * fw + 0.10 * jolt); T('head', 0.55 * kn - 0.75 * fw); root.quaternion.premultiply(TILT.setFromAxisAngle(AXIS.set(1, 0, 0), 1.42 * fw - 0.07 * jolt)); return -0.24 * kn * (1 - fw) + 0.13 * fw; }
           // a light one is thrown off its feet the way the blow went, arms last
@@ -404,7 +467,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         if (p.hit > s.hit + 0.2 && !p.still) { const j = HEAVY ? 3.2 : 8.5; s.vx += p.hx * j; s.vz += p.hz * j; } s.hit = p.hit;
         if (p.still) s.rx = s.rz = s.vx = s.vz = 0; else for (let left = Math.min(0.1, p.dt); left > 0; left -= 0.012) { const h = Math.min(0.012, left); s.vx += (-230 * s.rx - 15 * s.vx) * h; s.vz += (-230 * s.rz - 15 * s.vz) * h; s.rx += s.vx * h; s.rz += s.vz * h; }
         body.rotation.set(0, yaw, 0);
-        ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly, smith, broker } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
+        ({ biped, flyer: biped, bug, quad, toad, geode: stone, crab: mother, wisp, jelly, smith, broker, abbot, centaur } as Record<string, (p: FigPose, w: number, k: number) => void>)[r.plan]?.(q, w, k); if (r.plan === 'snake') snake(q, w, k, scale, yaw);
         // the whole figure: it leans into a turn, a hit throws it back and up on its heels, a stun makes it reel
         const root = bones[0], hb = p.still ? 0 : p.hit, st = p.still ? 0 : p.stun; if (r.plan !== 'snake') { root.rotation.set(0.85 * s.rz + 0.08 * st * sin(p.time * 5), 0.45 * s.rx, -0.85 * s.rx - 0.16 * s.turn + 0.10 * st * cos(p.time * 5)); }
         const born = ease(p.born), gone = p.gone; // it climbs out of the floor whole; killed, it goes down first (dying) and then burns away where it lies
@@ -412,8 +475,8 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         const sq = 1 + 0.10 * hb; const co = 1 + (HEAVY ? 0.05 : art === 0 ? -0.14 : 0.15) * s.last * (1 - k); // the biter stretches up on its toes, the rest press themselves down
          body.scale.set(scale * sq * co, scale * (2 - sq) * (2 - co), scale * sq * co); if (gone > 0 && !p.still) { const y = dying(gone, p.hx, p.hz); if (r.plan !== 'snake') root.position.y += y; }
         const ash = p.still ? gone : c01((gone - FLOOR_AT - 0.02) / (0.98 - FLOOR_AT));
-        u.uDis.value = Math.max(ash > 0 ? 0.04 + ash * 0.96 : 0, p.born < 1 ? (1 - born) * 0.55 : 0); u.uEdge.value.setHex(gone > 0 ? 0xff8a3a : 0x3fe6d0);
-        u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + 1.9 * w + 1.2 * k; if (gone > 0) u.uGlow.value *= 1 - 0.75 * ease(gone / FLOOR_AT); FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash);
+        u.uDis.value = art === 25 && p.flash > 0.1 && p.flash < 0.2 && !(p.gone > 0) ? -1 : Math.max(ash > 0 ? 0.04 + ash * 0.96 : 0, p.born < 1 ? (1 - born) * 0.55 : 0); if (shell) shell.visible = u.uDis.value < 0; u.uEdge.value.setHex(gone > 0 ? 0xff8a3a : 0x3fe6d0);
+        u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + (art === 27 ? 0.55 : 1.9) * w + (art === 27 ? 0.35 : 1.2) * k; /* the moth's heart stays red: brighter, it burnt out to white */ if (gone > 0) u.uGlow.value *= 1 - 0.75 * ease(gone / FLOOR_AT); FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : art === 25 && p.flash < 0.2 ? 0x9a86ff : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash); /* v129: a guardian is struck several times a second: a full flash made glass of it */
         mesh.castShadow = gone < 0.75 && p.born > 0.3; xray.visible = gone <= 0 && p.born >= 1;
       },
       dispose() { sk.dispose(); mat.dispose(); group.removeFromParent(); },
@@ -422,5 +485,5 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
   return { has: a => { if (!recs.has(a)) want(a); return recs.has(a); }, top: a => recs.get(a)?.top ?? 1, make,
     prop: (a, hue) => { const r = recs.get(a)!; return { geo: geoOf(r), mat: paint({ uTop: { value: r.top }, uHue: { value: hue }, uGlow: { value: 1 }, uRim: { value: 0.8 }, uFlash: { value: new THREE.Vector4() }, uDis: { value: 0 }, uEdge: { value: new THREE.Color(0xff8a3a) } }) }; },
     /** the skins put on the GPU now, behind the cover, not in the middle of a fight */ async upload(arts: number[], gl: THREE.WebGLRenderer) { for (const a of arts) if (skinAt.has(a)) { const u = sheetOf(a); await u.on; if (!gone && u.has.value) gl.initTexture(u.value); } },
-    dispose() { gone = true; kept.clear(); geos.forEach(g => g.dispose()); sheets.forEach(u => u.value.dispose()); xMat.dispose(); } };
+    dispose() { gone = true; kept.clear(); geos.forEach(g => g.dispose()); sheets.forEach(u => u.value.dispose()); xMat.dispose(); shellMat.dispose(); } };
 }

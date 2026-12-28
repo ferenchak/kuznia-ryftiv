@@ -46,14 +46,18 @@ def box(m): y, x = np.where(m > 0); return x.min(), y.min(), x.max() + 1, y.max(
 soft = lambda m: np.clip(cv2.distanceTransform(m, cv2.DIST_L2, 3) - cv2.distanceTransform(1 - m, cv2.DIST_L2, 3), -24, 24)
 grid = np.stack(np.meshgrid(np.arange(C), np.arange(C)), 2).astype(np.float32)
 
-def line_up(cell, ref, mask):
+CALM = range(22, 28) # v133: painted right over the views, so they need only a small push, and two figures shared a sheet, so their fine lines are drawn out again
+def crisp(im):
+    f = im.astype(np.float32); f += 1.1 * (f - cv2.GaussianBlur(f, (0, 0), 1.1)) + .35 * (f - cv2.GaussianBlur(f, (0, 0), 5)); return np.clip(f, 0, 255).astype(np.uint8)
+
+def line_up(cell, ref, mask, calm=False):
     """The painted cell moved so that its outline and its inner lines fall on the figure's."""
     m = ink(cell, mask); a, b = box(m), box(mask); sx, sy = (a[2] - a[0]) / (b[2] - b[0]), (a[3] - a[1]) / (b[3] - b[1])
     if not (.8 < sx < 1.25 and .8 < sy < 1.25): print('   far off', round(sx, 2), round(sy, 2)); sx = np.clip(sx, .8, 1.25); sy = np.clip(sy, .8, 1.25)
     M = np.array([[sx, 0, a[0] - b[0] * sx], [0, sy, a[1] - b[1] * sy]], np.float32); f = cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP
     cell, m = cv2.warpAffine(cell, M, (C, C), flags=f, borderMode=cv2.BORDER_REPLICATE), cv2.warpAffine(m, M, (C, C), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP)
     look = lambda im, k: np.clip((soft(k) + 24) * 3.6 + (cv2.GaussianBlur(cv2.createCLAHE(3, (4, 4)).apply(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)), (0, 0), 1.6).astype(np.float32) - 128) * .3 * k, 0, 255).astype(np.uint8)
-    dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); dis.setFinestScale(1); fl = cv2.GaussianBlur(dis.calc(look(ref, mask), look(cell, m), None), (0, 0), 5); fl = np.clip(fl, -22, 22)
+    dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); dis.setFinestScale(1); fl = cv2.GaussianBlur(dis.calc(look(ref, mask), look(cell, m), None), (0, 0), 5); fl = np.clip(cv2.GaussianBlur(fl, (0, 0), 14), -7, 7) if calm else np.clip(fl, -22, 22)
     g = grid + fl; cell = cv2.remap(cell, g[..., 0], g[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); m = cv2.remap(m, g[..., 0], g[..., 1], cv2.INTER_NEAREST)
     return cell, m, (m & mask).sum() / max(1, (m | mask).sum())
 
@@ -81,8 +85,12 @@ def tint(art, im):
     which, mul = TINT[art]; hsv = cv2.cvtColor(np.clip(im, 0, 255).astype(np.uint8), cv2.COLOR_BGR2HSV); k = which(hsv[..., 0].astype(int), hsv[..., 1] / 255.0, hsv[..., 2] / 255.0)[..., None]
     return im * (1 - k + k * np.array(mul[::-1]))
 
+OWN = {23: 1., 25: .85, 26: .95, 27: .9} # how much of its built colour a part keeps where the paint does not say otherwise
+lift_own = lambda new, col, k: new * (1 - k) + col[:, ::-1].astype(float) * k
+
 def skin(r, sheet):
     p, nrm, col, mat, tri = geo(r); cam = cams[str(r['art'])]; ref = cv2.imread(f"{HERE}/views/{r['art']}.jpg"); im = cv2.resize(sheet, (C * 3, C * 2), interpolation=cv2.INTER_AREA if sheet.shape[1] > C * 3 else cv2.INTER_CUBIC)
+    if r['art'] in CALM: im = crisp(im)
     a, b = box(ink(im)), box(ink(ref)); sx, sy = (a[2] - a[0]) / (b[2] - b[0]), (a[3] - a[1]) / (b[3] - b[1]) # the whole sheet first: some come back moved or grown
     if .85 < sx < 1.18 and .85 < sy < 1.18: im = cv2.warpAffine(im, np.array([[sx, 0, a[0] - b[0] * sx], [0, sy, a[1] - b[1] * sy]], np.float32), (C * 3, C * 2), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE)
     else: im = apart(im, ref)
@@ -92,7 +100,7 @@ def skin(r, sheet):
     inn = p + (cen / np.maximum(cnt, 1)[:, None] - p) * .25
     for k in range(5):
         y, x = k // 3 * C, k % 3 * C; s = project(p, cam, k); z = depth(s, tri); mask = (z > -8).astype(np.uint8)
-        c, m, fit = line_up(im[y:y + C, x:x + C], ref[y:y + C, x:x + C], mask); fits.append(round(float(fit), 2)); c = bleed(c, m & mask); out[y:y + C, x:x + C] = c
+        c, m, fit = line_up(im[y:y + C, x:x + C], ref[y:y + C, x:x + C], mask, r['art'] in CALM); fits.append(round(float(fit), 2)); c = bleed(c, m & mask); out[y:y + C, x:x + C] = c
         q = project(inn, cam, k); X, Y = np.clip(q[:, 0].astype(int), 0, C - 1), np.clip(q[:, 1].astype(int), 0, C - 1); see = z[Y, X] - q[:, 2] < .03 * cam['R'] * 2
         W[:, k] = np.maximum(0, nrm @ np.array(VIEWS[k][0]) - .12) ** 2.5 * see; smp[:, k] = c[Y, X]
     # the colour where no view reaches: what the same paint became where it can be seen
@@ -101,9 +109,10 @@ def skin(r, sheet):
         i = key == g; j = i & full
         if j.sum() >= 4: new[i] = np.median(seen[j], 0); continue
         d = np.linalg.norm(col[full].astype(int) - col[i][0].astype(int), axis=1); near = d < 60; new[i] = np.median(seen[full][near], 0) if near.sum() > 8 else every
+    own = r['art'] in CALM; new = lift_own(new, col, OWN.get(r['art'], .55)) if own else new   # v135: a new guardian's part keeps the colour it was built in; the shader holds the paint to it
     k = np.clip(t / .12, 0, 1); W = w * k[:, None]; print(r['art'], r['name'], 'fit', fits, 'seen', round(float(full.mean()), 2))
     # every figure about as bright as the main guardian, so none sinks into a dark floor
-    lum = np.median(seen[full].mean(1)) / 255; g = np.clip(np.log(.36) / np.log(np.clip(lum, .05, .9)), .74, 1.1); lift = lambda a: np.clip(a * np.power(np.clip(a.mean(-1, keepdims=True) / 255.0, .02, 1), g - 1), 0, 255); print('   brightness', round(float(lum), 2), 'gamma', round(float(g), 2))
+    lum = np.median(seen[full].mean(1)) / 255; g = np.clip(np.log(.36) / np.log(np.clip(lum, .05, .9)), .86 if r['art'] in CALM else .74, 1.1); lift = lambda a: np.clip(a * np.power(np.clip(a.mean(-1, keepdims=True) / 255.0, .02, 1), g - 1), 0, 255); print('   brightness', round(float(lum), 2), 'gamma', round(float(g), 2))
     return tint(r['art'], lift(out)).astype(np.uint8), np.concatenate([np.round(W * 255), tint(r['art'], lift(new)[None])[0][:, ::-1]], 1).astype(np.uint8)
 
 if __name__ == '__main__':

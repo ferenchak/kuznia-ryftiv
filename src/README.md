@@ -530,7 +530,7 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
-## v132: Strixa and Gorhak with bodies of their own
+## v137: Strixa and Gorhak with bodies of their own
 
 - The owner saw both on a shared class body and called it horrible; a hero on such a body cannot come near the card. The rule since then: the whole figure beside the card first, then the grip, judged by a reviewer who did not make it, 9 of 10 to pass (`art-src/heroes118/rules.md`).
 - Bodies: one picture each to Tripo (25 credits a body). Source pictures: Canva, cleaned with `art-src/heroes130/ref.py`. Tripo's own rig failed on Strixa's cloak, so the skeleton is made here for nothing: `art-src/heroes130/rig.py` (joints read off slices of the body; cloth, mantle, shoulder plates and seals are weighted by rule). The whole way: `bila.sh`, `vovk.sh` in the same folder, then `finish.mjs` for runes, violet cloth and a dark back.
@@ -605,10 +605,59 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## Four more painted road events (v135)
+
+- `squad`, `storm`, `stranger` and `wounded` have their own pictures in `public/img/raids`. A return visit uses the picture of the first meeting, so its text must not contradict it (nobody "stands" who sits in the picture).
+- On a phone held sideways the picture is shown whole with the title and text under it, and the answers stand on the right.
+- What an answer costs is a coin with a minus, beside what it brings. "Not enough" stays in words.
+
+## Clan, guild, raids, goals and gifts with less to read (v134)
+- A bar carries its own count under it ("197 of 1,000"), so no sentence repeats it. The clan's page has no rules in its boxes; they stand behind "?" (`howRows`).
+- Before the clan's cup the guild's one orange button is "Start a run" (its page and its map); from Friday it is the cup. The Centre has the same button until the day's influence is full.
+- The prize of a raid is one line on short screens, upright and sideways, and stands clear of the Send button (`tidy123.css`).
+- Gifts have one button: the small "Open" is there only when a single gift is ready; the box itself can always be pressed.
+- A choice on the road shows what it brings when it works (`winsOf` in `road.ts`) and its odds as a bar with a number; the reader decides, nothing is lit for them.
+- While a party is home, "Send" is a quiet button: the one orange press is the party that waits.
+- Barracks: the next level is numbers ("8 > 10", "5% > 10%"), and what is missing leads to the Rift. The swap sheet has one arrow button a row and the power as a number.
+- A raid that asked a question ends with the haul on a sheet; a plain one stays a notice, with the relic as a picture.
+- `public/sw.js` keeps one copy of the page and drops the build files a new version no longer names (they used to pile up on the phone with every release).
+- A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
+- To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
+
+## The six new guardians, worked over (v136)
+Same bodies, bones and attacks as v133; better shapes and surfaces, no paid generations.
+- `foes.py`: `lame()` is a bent plate with a worn rolled edge, `scallop()` a torn wing edge. `BUILD` stretches a figure. The knight's toy key became a steam governor.
+- `paint.py`: `OWN` says how far a part keeps its built colour where the painted sheet misses it.
+- `foes3d.ts`: the light of the paint is held near the part's own; iron has soot and rust at its seams and mirrors the hall in bands (`steelC`, scaled by the light that falls there). Without the bands it reads as glass.
+- A glass double of the abbot lays its depth first (`shellMat`), so nothing behind its own surface shows.
+- A charge that lands throws the knight 100 px back and the spider 60 px, so that the hero is seen; it is clamped to the room and pushed out of pillars at once.
+- Reviews compare new and old sheets side by side; one picture alone gets a point more or less from one reviewer to the next.
+
+## Ten bodies for thirty guardians (v133)
+- **Who has which body**: `body` in `worlds.ts`, 0 to 9. The first ten floors show ten different ones, no star shows one twice. The same number picks the order of attacks (`STYLES`, `foeai.ts`), the reach and size (`BOSSES`, `rift.ts`), the shot and the colour (`guardfx.ts`, `foefx.ts`). A mini-guardian and the halls of the season look it up in the same way.
+- **An attack of its own**: furnace `bellows` (fire swept across the hall, it leaves burning ground), serpent `coil` (runs a ring of acid round you, then through the middle), spider `net` (webs, then a jump on them), abbot `mirror` (steps among glass doubles; one hit breaks a double, the true one stays open after the throw), engine `gears` (wheels that come back from the walls), moth `beat` (pulls you in, then the burst). Those that last keep their time in `e.chan`.
+- **Figures**: `art-src/foes/foes.py <out> new127`, then `add.py` and `split.py`. Arts 22 to 27; the gear is prop 124 in `powers.bin`.
+- **Pictures**: the six are painted two on a sheet in Canva (`views.html` twice, one above the other, then `paint.py`); `art-src/foes49/portraits.py` cuts the three-quarter look for the clan and the fall sheet.
+- **The clan** has ten bosses too (`clan60.ts`), one a week.
+- **True size**: `attacks.html` shows a guardian at the size it has in a fight; before, they stood at half of it. `lightsOf(e)` in `foefx.ts` scales a guardian's effects to its body.
+- **Touch**: `crash()` is what one sees when a charge lands; `smash()` is what follows a slam. Contact with the serpent does not hurt while it runs the ring, nor for half a second after; gears do not cut for the first quarter of a second; the heartbeat never pulls a hero into contact.
+- **Surface**: `uDeep` in `foes3d.ts` adds what a painted sheet cannot hold: 1 for steel and hide, 1.35 for the furnace, 1.7 for old bone (pale, with cracks). Phones get the full sheets for guardians only.
+- **Paint keeps to its part**: where the sheet and the part's own colour disagree, the shader takes the light of the paint and the colour of the part. Gold trim no longer runs onto cloth, plate or bone.
+- **Glass doubles**: `uDis = -1` turns the abbot (art 25) to glass. His blending is always on, so no new program is built in a fight. They stand on an arc that leaves the side of the camera open.
+- **Weight**: `K54.crack` under every heavy blow; a charge that lands stops a step short; the serpent breaks the stones in its way (`crush`), with `rubble()`.
+- **Is a guardian fair?** `art-src/balance/autopilot.html?debug3d&room=20`, `pilot({ depth, cls, strong: 2.5, grace: .95 })`: `bossSecs` and `hurt` against the version before.
+- `tests/bosses128.test.mjs` holds these rules.
+
 ## A picture of its own for every raid event (v127)
 - `public/img/raids/<id>.webp`, 1040 x 585: one large subject in the upper middle, the lowest third plain ground (the sheet fades it into the words). Words and rules for the pictures: `/mnt/project-files/riftforge/v124/prompts.md`; `art-src/raids/cut.py` cuts a 2x2 sheet.
-- Five are painted (beast, bell, cavein, gears, smithy). `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
+- Nine are painted (v135 added squad, storm, stranger, wounded); only the tracks still borrow. `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
 - Raids on a short phone: the heroes stand above the prize, so they are seen over the send button. The kept picture of a run's best blow has no words over it (`rift.ts`, `snapDue`).
+
+## Forge, a piece of gear, selling (v132)
+- What came off the anvil: the rarity stands first and large, then the piece, its power and the strike's bar. The ore properties ("Craft +19") are no longer shown anywhere: they never changed anything.
+- The three blows are three hammers; a blow done shows its score.
+- A piece's sheet: picture, rarity, power, what it does in the Rift, the gain for the hero, Equip or Sell, Level up. What one only reads, merging that lacks pieces, and Break down stand behind More (`moreOpen` keeps it open while the sheet is drawn anew). Equip closes the sheet and says the power before and after.
+- The Market's sell shelf shows what the player really gets (`exchQuote().net`, the fee already off). The Exchange's daily gold is said only when it runs short.
 
 ## The end of a fight (v131)
 - A guardian's fall uses the superpower's darkness round the fallen one (`castOn`, `castMs` in `rift.ts`) and one gold wave; only when no other guardian stands.

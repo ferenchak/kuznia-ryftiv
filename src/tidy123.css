@@ -76,3 +76,63 @@
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) { .sq-sum { display: none; } }
 .ar-res .ar-line:empty { display: none; }
 @media (orientation: landscape) and (max-height: 500px) { .ar-res .bs-act { grid-auto-flow: column; grid-auto-columns: 1fr; } .ar-res .bs-act > .btn { width: 100%; margin: 0; min-height: 48px; } }
+
+/* ---------- v132: forge, a piece of gear, selling ---------- */
+.it-more summary { margin-top: 0; } .it-in { display: grid; gap: 8px; } .it-more .cr-need { color: #b9c0cf; }
+.sh16-body .g17-cmp { font-size: 17px; } .sh16-body .g17-cmp b { font-size: 22px; }
+/* the rarity is the news: it stands first and large, in its own colour */
+.fgr .fgr-kind { margin-top: 2px; font: 700 26px/1.15 var(--ui); } .fgr .fgr-art { margin-top: 14px; } .fgr .fgr-q { grid-template-columns: 1fr; }
+/* three hammers, not three buttons */
+.fg-blows li { border: 0; background: none; } .fg-blows li img { width: 34px; height: 34px; object-fit: contain; opacity: .35; filter: grayscale(1); } .fg-blows li.now img { opacity: 1; filter: none; }
+.fg-blows li:is(.good, .mid, .bad) { background: #1f273d; } .fg-blows li.good { background: #3a2a12; }
+.fg-blows .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .sh16:has(.it-more) { display: grid; grid-template-columns: 150px 1fr; column-gap: 20px; align-content: start; } .sh16:has(.it-more) > :not(.sh16-art):not([data-close]) { grid-column: 2; } .sh16:has(.it-more) > .sh16-art { grid-column: 1; grid-row: 1 / span 3; width: 150px; height: 150px; margin: 0; }
+  .sh16:has(.it-more) .sh16-body h2 { padding-right: 56px; }
+}
+@media (max-height: 480px) { .m114-two + .m94-h:not(:has(button)) { display: none; } } /* the names and prices stand clear of the sale bar */
+
+/* ---------- the clan, the guild, raids and the day's tasks: less to read ---------- */
+.cl-steps li:not(.got, .on, .due) span { opacity: 1; } .cl-steps small { font-size: 13px; }
+.go-hp { display: inline-flex; align-items: center; gap: 8px; } .go-hp .gd-box { width: 26px; height: 26px; }
+.c7-day .btn { width: 100%; min-height: 48px; }
+/* a short phone: the prize of the raid is one line, and it stands clear of the button */
+@media (max-width: 599px) and (max-height: 700px) { .r57 .r57-name p { display: none; } .r57 .r57-panel > .r57-prize { padding: 2px 10px; font-size: 14px; } .r57 .r57-prize img { width: 28px; height: 28px; } .r57 .r57-prize:not(.taken) b { display: none; } .r57 .mp-map.mp-map { aspect-ratio: 3.6; } .r57 .r57-panel { gap: 6px; } }
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) { .r57 .r57-name p { display: none; } .r57 .r57-panel { gap: 6px; padding-top: 8px; } .r57 .r57-panel > .r57-prize { padding: 2px 10px; font-size: 14px; } .r57 .r57-prize img { width: 28px; height: 28px; } .r57 .r57-prize:not(.taken) b { display: none; } }
+/* one long word under a task may use the gap beside it instead of breaking */
+.go-task > small { max-width: calc(100% + 12px); margin-inline: -6px; }
+@media (max-height: 680px) and (max-width: 480px) { .gd .gd-stand { height: 92px; } .gd .gd-stand .gd-box { width: 112px; height: 112px; margin-bottom: -10px; } }
+
+/* ---------- the road, the barracks, a place in the squad: what one gets, as numbers ---------- */
+.rd53 .choice { flex-direction: column; align-items: flex-start; gap: 6px; } .rd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .rd-row:empty { display: none; }
+.rd-win { display: inline-flex; align-items: center; gap: 4px; font: 700 16px/1 var(--ui); color: #ffd98c; font-variant-numeric: tabular-nums; } .rd-win img { width: 22px; height: 22px; object-fit: contain; }
+.rd-win.rare { color: #7cc0ff; } .rd-win.rare img { filter: drop-shadow(0 0 4px #4aa3ff) hue-rotate(150deg); } .rd-win.less { color: #ffb79a; }
+.rd53 .choice em.sure { color: #7ee0a8; background: #2f8f6326; } .rd53 .choice em.risk { display: inline-flex; align-items: center; gap: 7px; } .choice em.risk i { width: 44px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, currentColor var(--p), #0009 var(--p)); }
+.sq-gain { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; } .sq-gain span { display: inline-flex; align-items: center; gap: 6px; font: 600 16px/1.2 var(--ui); color: #cfd5e2; font-variant-numeric: tabular-nums; } .sq-gain small { font: 500 14px/1.2 var(--ui); color: #aab3c4; } .sq-gain b { color: #7ee0a8; } .sq-gain svg { width: 10px; height: 10px; fill: none; stroke: #8d97ab; stroke-width: 2; }
+.ar-pick li:has(.sq-pwr) { grid-template-columns: 48px minmax(0, 1fr) auto auto; } .sq-pwr { font: 700 18px/1 var(--ui); color: #fff; font-variant-numeric: tabular-nums; } .ar-pick li .btn.sq-swap { width: 48px; min-width: 48px; padding: 0; display: grid; place-items: center; }
+.sq-bar .sq-lack { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; text-align: left; } .sq-bar .sq-lack .btn { width: auto; min-height: 44px; margin: 0; }
+.tn-gains .rl-img { width: 28px; height: 28px; object-fit: contain; }
+/* the haul of a raid: every tile and the button on one screen, also on short and sideways phones */
+.r57-haul .haul-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 14px; }
+@media (max-height: 700px) { .r57-haul.r57-haul { padding: 16px; } .r57-haul h2 { font-size: 24px; margin: 0 0 8px; } .r57-haul .htile { min-height: 0; padding: 6px 4px; } .r57-haul .htile > :first-child { max-width: 48px; max-height: 48px; } }
+@media (max-height: 500px) { .r57-haul .haul-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 6px 0 10px; } .r57-haul .htile > :first-child { max-width: 36px; max-height: 36px; } .r57-haul .r57-won { margin-bottom: 6px; } .r57-haul .r57-won img { width: 32px; height: 32px; } }
+
+/* ---------- a phone on its side: the main press is on the first screen ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* a notice stands at the right, clear of the round buttons and the dock */
+  html body:not(:has(> .title)):not(:has(.modal)) .toast.toast.toast:has(.btn) { left: auto !important; right: 12px !important; width: min(440px, 56vw); }
+  /* gifts: today's gift and the button on the left, the others on the right */
+  .gf-sheet .gd > .gd-week { grid-area: 2 / 1; } .gf-sheet .gd > .gd-tiles { grid-area: 2 / 2 / 5 / 3; } .gf-sheet .gd > .gd-foot { grid-column: 1; margin: 0; padding: 0; background: none; } .gf-sheet .gd-foot .gd-in { display: none; }
+  .gf-sheet .gd:not(:has(.gd-week)) > :is(.gd-tiles, .gd-foot) { grid-area: auto / 1 / auto / -1; } .gf-sheet .gd .gd-stand { height: 78px; } .gf-sheet .gd .gd-stand .gd-box { width: 96px; height: 96px; margin-bottom: -8px; } .gf-sheet .gd .gd-road button { min-height: 0; } .gf-sheet .gd-road small { display: none; } .gf-sheet .gd { row-gap: 8px; } html body .panel.gf-sheet { padding-top: 10px; } .gf-sheet .gd-foot .btn.big { min-height: 48px; }
+  /* the arena's fight: the line of words waits for the end */
+  .b5:not(.done) .b5-say { display: none; }
+  /* the squad: names whole on the plates, the level button on two lines */
+  .sq-tag .rl60 { display: none; } .sq-tag.sq-tag { padding: 3px 7px; gap: 5px; max-width: none; } .sq-who h2 { font-size: 21px; } .sq59 .lv69 .btn.btn { font-size: 16px; padding-inline: 12px; } .sq59 .lv69-say { display: none; } .sq-do .btn { padding-inline: 6px; font-size: 14px; }
+  /* the clan: a lower picture, and the strike right under it */
+  .cl60 .cl-boss.cl-boss { height: 112px; } .cl60 .cl-head > :first-child { width: 40px; height: 40px; } .cl60 .cl-head h2 { font-size: 22px; } .cl60 { gap: 8px 14px; } .cl60 .cl-main { gap: 6px; } .cl60 .cl-main > .c2-who { order: 1; } .cl60 .cl-main > .c2-road { order: 2; } .cl60 .cl-main > .cl-line { order: 3; }
+  /* the choice of three: more room for the words than for the picture */
+  .pk-row .hr-card.pk.pk .pk-win.pk-win { width: 34%; } .pk-row .hr-card.pk.pk .pk-up.pk-up { inset: 0 0 0 34%; }
+  /* the luck of the anvil is one figure, not two lines */
+  .fg-luck, .fg-luck b { white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 380px) { .gf-sheet .gd .gd-stand.gd-stand { height: 62px; } .gf-sheet .gd .gd-stand .gd-box.gd-box { width: 78px; height: 78px; } .cl60 .cl-boss.cl-boss.cl-boss { height: 94px; } }

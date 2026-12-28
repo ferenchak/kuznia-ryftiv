@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import { createHash } from 'node:crypto'; import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'; import { mkdtemp } from 'node:fs/promises'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 const at = f => new URL(`../${f}`, import.meta.url), src = f => readFileSync(at(`src/${f}`), 'utf8');
 test('every moving figure has a file of its own, as long as its shape and skin', () => {
-  const rows = JSON.parse(readFileSync(at('public/models/foes/foes.json'), 'utf8')).foes; assert.equal(rows.length, 27);
+  const rows = JSON.parse(readFileSync(at('public/models/foes/foes.json'), 'utf8')).foes; assert.equal(rows.length, 33);
   for (const r of rows) assert.equal(statSync(at(`public/models/foes/f/${r.art}.bin`)).size, r.v * 14 + r.i * 2 + r.v * 8, `figure ${r.art}`);
 });
 test('a small twin stands next to its picture and is really smaller', () => {

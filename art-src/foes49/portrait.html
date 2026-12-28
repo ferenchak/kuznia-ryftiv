@@ -1,0 +1,12 @@
+<!doctype html><title>guardian portrait</title><style>body{margin:0;background:#1c1f28}canvas{display:block}</style><script type="module">
+// One painted guardian on nothing, from a low three-quarter side: ?a=<art>&hue=ff8a3a&act=bellows&wind=.6&yaw=.55. PNG() gives the picture;
+// portraits.cjs next to it makes public/img/v128/foe-<art>.webp (the fall sheet) and public/img/v57/guard-<name>.webp (the clan).
+import * as THREE from 'three'; import { loadFoes } from '/src/foes3d.ts'; import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search), N = 1400, num = (k, d) => +(q.get(k) ?? d), r = new THREE.WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, stencil: true }); r.setPixelRatio(1); r.setSize(N, N); r.setClearColor(0, 0); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = num('exp', 1.15); document.body.append(r.domElement);
+const s = new THREE.Scene(); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .45; s.add(new THREE.HemisphereLight(0xb8c4e8, 0x3a3028, 1.5));
+const sun = (c, k, x, y, z) => { const l = new THREE.DirectionalLight(c, k); l.position.set(x, y, z); s.add(l); }; sun(0xffe2b8, 4.2, -3, 6, 5); sun(new THREE.Color('#' + (q.get('hue') ?? '7fb0ff')), 5, 4, 3, -4);
+const kit = await loadFoes(), g = kit.make(num('a', 22)); s.add(g.group); g.hue(new THREE.Color('#' + (q.get('hue') ?? 'a050ff'))); const c = new THREE.PerspectiveCamera(24, 1, .1, 100), P = num('pitch', 14) * Math.PI / 180, D = num('d', 6.4); c.position.set(0, D * Math.sin(P) + num('ly', .75), D * Math.cos(P)); c.lookAt(0, num('ly', .75), 0);
+const pose = (t, dt) => g.pose({ phase: 1, stride: 0, time: t, dt, act: q.get('act') ?? '', wind: num('wind', 0), since: 9, charging: false, hit: 0, hx: 0, hz: -1, stun: 0, slump: 0, born: 1, gone: 0, flash: 0, burn: 0, still: false }, num('k', 1.25), num('yaw', .55));
+for (let i = 0; i < 90; i++) pose(i / 30, 1 / 30); await new Promise(f => setTimeout(f, 2500)); pose(3.02, 1 / 60); r.render(s, c);
+window.PNG = () => r.domElement.toDataURL('image/png'); window.READY = 1;
+</script>

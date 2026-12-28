@@ -8,6 +8,7 @@ import { ENEMIES } from '/src/foes108.ts';
 import { POWERS } from '/src/data.ts';
 import { artsOf } from '/src/skills.ts';
 import { hallAt } from '/src/halls.ts';
+import { worldAt } from '/src/worlds.ts';
 import { ART, foeArt } from '/src/cards.ts';
 import { heroUrl } from '/src/herourl.ts';
 const q = new URLSearchParams(location.search), depth = +(q.get('depth') ?? 1), hid = q.get('hero') ?? 'wren', cls = q.get('cls') ?? 'hunter', art = n => `/public/img/${n}.webp`;
@@ -22,12 +23,12 @@ runRift({ hero: h, depth, practice: true, tutorial: false, heartsLeft: 0, keysLe
 const R = () => globalThis.__run, sleep = ms => new Promise(r => setTimeout(r, ms));
 window.TICK = s => { rest = true; for (let i = 0; i < Math.round(s * 60); i++) { now += 1000 / 60; DRAW(); const S = globalThis.__run.shots; for (let j = S.length - 1; j >= 0; j--) if (!S[j].foe) S.splice(j, 1); } rest = false; };
 window.SHOW = () => { const r = R(); r.freeze = true; now += 0.01; DRAW(); r.freeze = false; };
-window.READY = false; (async () => { let n = 0; for (let i = 0; i < 900; i++) { now += 30; rest = i % 25 > 0; DRAW(); rest = false; await sleep(30); const r = globalThis.__run; if (r?.r3()?.hasPow && r.r3().hasFig(0) && [0, 5, 13, 14, 17, 30, 37].every(a => r.r3().hasFig(a)) && ++n > 20) break; } window.READY = true; })();
+window.READY = false; (async () => { let n = 0; for (let i = 0; i < 900; i++) { now += 30; rest = i % 25 > 0; DRAW(); rest = false; await sleep(30); const r = globalThis.__run; if (r?.r3()?.hasPow && r.r3().hasFig(0) && [0, 5, 13, 30, 37].every(a => r.r3().hasFig(a)) && ++n > 20) break; } window.READY = true; })();
 let foe = null;
 window.ATTACK = (k, act, dx = 0, dy = -150) => { const r = R(), P = r.P; r.enemies.length = r.haz.length = r.spills.length = r.shots.length = 0; P.hp = P.max = 1e6; P.atk = 0; P.x = r.spot.x - +(q.get("px") ?? 0); P.y = r.spot.y + +(q.get("py") ?? 60); P.inv = 0;
   const g = k === 'boss' || k === 'mini', d = k === 'mini' ? { ...ENEMIES.boss, r: 40, mini: true, boss: false } : { ...ENEMIES[k] };
   foe = { k, d, x: P.x + dx, y: P.y + dy, hp: 1e6, max: 1e6, slow: 0, stun: 0, hitCd: 0, t: 1, poison: 0, poisonT: 0, fuse: 0, seqI: 0, atkCd: 0 };
-  if (g) { foe.g = { name: 'x' }; foe.d.art = +(q.get('gart') ?? 14 + (depth - 1) % 4); foe.intentT = 9; } r.enemies.push(foe); now += 16; TICK(0.4);
+  if (g) { foe.g = { name: 'x' }; /* its true size, as spawn() in rift.ts makes it: a page that showed guardians at half size hid what they cover */ foe.d.r = Math.round([52, 58, 60, 64, 62, 54, 60, 54, 62, 56][worldAt(depth).body] * 0.65) * (k === 'mini' ? 1.05 : 1.25); foe.d.art = +(q.get("gart") ?? [14, 15, 16, 17, 22, 23, 24, 25, 26, 27][worldAt(depth).body]); foe.intentT = 9; } r.enemies.push(foe); now += 16; TICK(0.4);
   if (g) { const l = Math.hypot(P.x - foe.x, P.y - foe.y); Object.assign(foe, { intent: act, intentT: 1, tellD: 1, vx: (P.x - foe.x) / l, vy: (P.y - foe.y) / l, combo: 3, legs: 1, tx: P.x, ty: P.y }); }
   for (let i = 0; i < 200 && !foe.intent && !foe.fuse; i++) TICK(1 / 60); return !!(foe.intent || foe.fuse); };
 window.TO = w => { for (let i = 0; i < 400 && (foe.intent || foe.fuse) && (foe.fuse ? 1 - foe.fuse / 0.9 : 1 - foe.intentT / foe.tellD) < w; i++) TICK(1 / 60); };
