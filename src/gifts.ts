@@ -110,10 +110,10 @@ export function giftSheet() {
     return `<div class="ec-body gd">
       <div class="gd-purse" aria-label="What you hold">${KEYS.map(k => `<span data-p="${k}"${had(k) ? '' : ' class="zero"'} aria-label="${had(k)} ${NAME[k]}">${DAY_IC[k](18)}<b>${count(k, had(k))}</b></span>`).join('')}</div>
       ${!first ? '' : `<section class="gd-week" style="--at:${(next - 1) / 6}">
-        <div class="gd-day${!d.gift && at === day ? ' now' : ''}"><span class="gd-stand"${!d.gift && at === day ? ' data-gift="daily"' : ''}>${box(at === 7, at < day || (at === day && d.gift))}</span><span class="gd-t"><b>${title}</b>${inside(DAILY[at - 1])}</span>${!d.gift && at === day ? `<button class="btn ${ready.length > 2 ? '' : 'primary'}" data-gift="daily" aria-label="Open today's gift">Open</button>` : ''}</div>
+        <div class="gd-day${!d.gift && at === day ? ' now' : ''}"><span class="gd-stand"${!d.gift && at === day ? ' data-gift="daily"' : ''}>${box(at === 7, at < day || (at === day && d.gift))}</span><span class="gd-t"><b>${title}</b>${inside(DAILY[at - 1])}</span>${!d.gift && at === day && ready.length < 2 ? `<button class="btn primary" data-gift="daily" aria-label="Open today's gift">Open</button>` : ''}</div>
         <ol class="gd-road" aria-label="Gifts of the first seven days">${road}</ol></section>`}
       ${others.length ? `<ul class="gd-tiles" aria-label="Other gifts">${pile(others).map(tileHTML).join('')}</ul>` : ''}
-      ${ready.length > 1 ? `<div class="gd-foot">${inside(ready.reduce((a, x) => add(a, x.r), {} as Reward))}<button class="btn ${first && !d.gift && at === day && ready.length < 3 ? '' : 'primary'} big" data-all>Open all ${ready.length}</button></div>` : !ready.length ? cx().S().chests > 0 ? `<div class="gd-foot"><button class="btn primary big" data-chest>Open the chest</button></div>` : '' : ''}<p class="go-hint" role="status"></p></div>`;
+      ${ready.length > 1 ? `<div class="gd-foot">${inside(ready.reduce((a, x) => add(a, x.r), {} as Reward))}<button class="btn primary big" data-all>Open all ${ready.length}</button></div>` : !ready.length ? cx().S().chests > 0 ? `<div class="gd-foot"><button class="btn primary big" data-chest>Open the chest</button></div>` : '' : ''}<p class="go-hint" role="status"></p></div>`;
   };
   const { m } = sheet('gf-sheet', 'Gifts', body()), live = Object.assign(document.createElement('p'), { className: 'sr-live' }); live.setAttribute('role', 'status'); m.append(live);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let flying = 0, hint = 0;

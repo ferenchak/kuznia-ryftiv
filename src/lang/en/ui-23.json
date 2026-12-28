@@ -114,8 +114,6 @@
  "Change the goal": "clanhall60",
  "Take the prize of the goal": "clanhall60",
  "Reached without you": "clanhall60",
- "Yours when the bar is full": "clanhall60",
- "For everybody who helps": "clanhall60",
  "What the nine have done already counts for any of them. You can change it until Tuesday night.": "clanhall60",
  "Others in the clan see this name, your squad, what you do for the clan and your base as guests, and nothing else about you. You can close the base to guests later.": "clanhall61",
  "Hearts: {0}": "clanhall61",
@@ -284,10 +282,12 @@
  "The Rift grew back on the far side of your worlds. Anchor a star and clear them again.": "farpage81",
  "of {0} power": "grow",
  "More ways": "grow",
- "Go to your clan": "guildhall66",
  "Beat the guardian in room {0}.": "hallpage73",
  "Your party is on its way": "raids57",
  "Practice run, no rewards.": "main",
  "Strike quality {0}": "forge35",
- "Listed for sale": "inventory"
+ "Listed for sale": "inventory",
+ "Influence for your guild": "guildhall66",
+ "A win brings {0} influence": "clanhall60",
+ "relic": "raids57"
 }

@@ -114,8 +114,6 @@
  "Change the goal": "Changer l’objectif",
  "Take the prize of the goal": "Prendre le prix de l’objectif",
  "Reached without you": "Atteint sans vous",
- "Yours when the bar is full": "À vous quand la barre est pleine",
- "For everybody who helps": "Pour tous ceux qui aident",
  "What the nine have done already counts for any of them. You can change it until Tuesday night.": "Ce que les neuf ont déjà fait compte pour chacun. Vous pouvez changer jusqu’à mardi soir.",
  "Others in the clan see this name, your squad, what you do for the clan and your base as guests, and nothing else about you. You can close the base to guests later.": "Les autres membres voient ce nom, votre escouade, ce que vous faites pour le clan et, en invités, votre base. Rien d’autre sur vous. Vous pourrez fermer la base aux invités plus tard.",
  "Hearts: {0}": "Cœurs : {0}",
@@ -284,10 +282,12 @@
  "The Rift grew back on the far side of your worlds. Anchor a star and clear them again.": "La Faille a repoussé sur la face cachée de vos mondes. Ancrez une étoile et nettoyez-les encore.",
  "of {0} power": "sur {0} de puissance",
  "More ways": "Autres moyens",
- "Go to your clan": "Aller à votre clan",
  "Beat the guardian in room {0}.": "Battez le gardien de la salle {0}.",
  "Your party is on its way": "Votre groupe est en route",
  "Practice run, no rewards.": "Entraînement, sans récompenses.",
  "Strike quality {0}": "Qualité de frappe {0}",
- "Listed for sale": "En vente"
+ "Listed for sale": "En vente",
+ "Influence for your guild": "De l’influence pour votre guilde",
+ "A win brings {0} influence": "Une victoire rapporte {0} d’influence",
+ "relic": "relique"
 }

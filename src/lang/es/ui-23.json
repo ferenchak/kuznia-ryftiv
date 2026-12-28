@@ -114,8 +114,6 @@
  "Change the goal": "Cambiar objetivo",
  "Take the prize of the goal": "Recoger el premio",
  "Reached without you": "Cumplido sin ti",
- "Yours when the bar is full": "Tuyo cuando la barra se llene",
- "For everybody who helps": "Para todos los que ayuden",
  "What the nine have done already counts for any of them. You can change it until Tuesday night.": "Lo que los nueve ya han hecho cuenta para cualquiera. Puedes cambiarlo hasta la noche del martes.",
  "Others in the clan see this name, your squad, what you do for the clan and your base as guests, and nothing else about you. You can close the base to guests later.": "Los demás del clan ven este nombre, tu escuadrón, lo que haces por el clan y, como invitados, tu base. Nada más sobre ti. Más tarde puedes cerrar la base a los invitados.",
  "Hearts: {0}": "Corazones: {0}",
@@ -284,10 +282,12 @@
  "The Rift grew back on the far side of your worlds. Anchor a star and clear them again.": "La Grieta volvió a crecer en la cara oculta de tus mundos. Ancla una estrella y límpialos de nuevo.",
  "of {0} power": "de {0} de poder",
  "More ways": "Más formas",
- "Go to your clan": "Ir a tu clan",
  "Beat the guardian in room {0}.": "Vence al guardián de la sala {0}.",
  "Your party is on its way": "Tu grupo está en camino",
  "Practice run, no rewards.": "Incursión de práctica, sin premios.",
  "Strike quality {0}": "Calidad del golpe {0}",
- "Listed for sale": "En venta"
+ "Listed for sale": "En venta",
+ "Influence for your guild": "Influencia para tu gremio",
+ "A win brings {0} influence": "Una victoria da {0} de influencia",
+ "relic": "reliquia"
 }
