@@ -31,3 +31,6 @@
 .ld65-p.ld65-p.on polygon:first-child { fill: #6d5426; }
 /* A narrow phone: the price goes under the words, and the map gives some height back so the button stays on the first screen. */
 @media (max-width: 389px) { .ld65 .btn[data-join] { flex-direction: column; gap: 4px; } .rh65-cost span { white-space: nowrap; } .ld65-map { max-width: 236px; margin-inline: auto; } }
+/* v141: the step that was just walked lights up where it stands */
+@media (prefers-reduced-motion: no-preference) { .road65.took .rh65-pips i.on:has(+ i:not(.on)) { animation: rh65-lit .7s ease-out; } @keyframes rh65-lit { 0% { scale: .4; background: #fff; } 45% { scale: 1.9; background: #ffe9b8; } 100% { scale: 1; } } }
+.rh65-cost.rh65-cost { display: inline-flex; flex-wrap: nowrap; gap: 14px; white-space: nowrap; }

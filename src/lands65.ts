@@ -41,23 +41,29 @@ const PLACE: Partial<Record<Kind, string>> = { halls: 'rift', guards: 'rift', su
 const gainsOf = (p: Pay65): Gain[] => [...(p.gold ? [{ icon: '<i class="coin"></i>', n: p.gold, name: 'gold' }] : []), ...(p.dust ? [{ icon: '<i class="dust"></i>', n: p.dust, name: 'dust' }] : []), ...(p.chest ? [{ icon: CHEST, n: p.chest, name: 'Gear chest' }] : [])];
 const CHEST = '<img src="/img/v44/chest-gear-s.webp?v=1" alt="" width="24" height="24">';
 const payHTML = (p: Pay65) => `<span class="rh65-pay">${p.gold ? `<i class="coin"></i>${num(p.gold)}` : p.dust ? `<i class="dust"></i>${num(p.dust)}` : `${CHEST}<span>Gear chest</span>`}</span>`;
-const costHTML = () => { const c = joinCost(); return `<small class="rh65-cost"><span><i class="coin"></i>${num(c.gold)}</span><span>${glassIcon(17)}${c.glass} Minisol</span></small>`; };
+const costHTML = () => { const c = joinCost(); return `<small class="rh65-cost"><span><i class="coin"></i>${num(c.gold)}</span><span role="img" aria-label="${c.glass} Minisol">${glassIcon(17)}${c.glass}</span></small>`; };
 const pips = (s: number) => `<span class="rh65-pips"><span>${s >= JOINED ? 'Joined' : `Step ${s + 1} of ${JOINED}`}</span>${Array.from({ length: JOINED }, (_, i) => `<i aria-hidden="true" class="${i < s ? 'on' : ''}${i === JOINED - 1 ? ' last' : ''}"></i>`).join('')}</span>`;
 
+/** v141: whose reward was taken just now: the road stays where it was and shows its new step, until another hero is looked at. */
+let taken = '';
+export const roadUp = (h: CHero) => { if (taken && taken !== h.hid) taken = ''; return !!h.hid && (taken === h.hid || callers().some(x => x.id === h.id)); };
+/** A reward to take or a land to join: that button is the orange one on the page. */
+export const roadDue = (h: CHero) => callers().some(x => x.id === h.id);
+const WAY: Record<string, string> = { rift: 'Go to the Rift', arena: 'Go to the arena', map: 'Go to the raids' };
 /** What a hero wants now, and how far it has come. */
 export function roadBox(h: CHero): string {
   if (!hasRoad(h) || !roadsOpen()) return ''; const hid = h.hid!, s = roadAt(hid).s, d = deedOf(hid), t = TALES[hid], done = doneOf(h), mine = isMarshal(h.id), ready = mine && deedReady(h), to = d && mine && PLACE[d[0]];
   const body = d ? `<p>${esc(d[2])}</p><div class="rh65-task"><b>${TASK[d[0]](d[1])}</b><span class="rh65-n">${done} of ${d[1]}</span><span class="rh65-bar" aria-hidden="true"><i style="width:${done / d[1] * 100}%"></i></span></div>
-      ${ready ? `<button class="btn primary" id="rh65-claim" data-rh="claim">Take the reward ${payHTML(payAt(s))}</button>` : `<div class="rh65-foot"><span class="rh65-for">Brings ${payHTML(payAt(s))}</span>${to ? `<button class="btn sm ghost" data-rh="go">Go</button>` : ''}</div>`}${mine ? '' : `<p class="rh65-off">It counts while ${esc(nameOf(hid))} is one of your five Marshals.</p>`}`
+      ${ready ? `<button class="btn primary" id="rh65-claim" data-rh="claim">Take the reward ${payHTML(payAt(s))}</button>` : `<div class="rh65-foot"><span class="rh65-for">Brings ${payHTML(payAt(s))}</span>${to ? `<button class="btn sm ghost" data-rh="go">${WAY[to]}</button>` : ''}</div>`}${mine ? '' : `<p class="rh65-off">It counts while ${esc(nameOf(hid))} is one of your five Marshals.</p>`}`
     : landWaits(hid) ? `<p>The way home is clear. The land can be joined to the Marches again.</p><button class="btn primary" data-rh="map">Join the land</button>`
       : `<p>${esc(t.end)}</p><p class="rh65-won">+${LAND_POWER} power for ${esc(nameOf(hid))}, and 1% more gold from every run.</p>`;
-  return `<section class="road65 ${ready || landWaits(hid) ? 'due' : ''}" data-hid="${hid}"><div class="rh65-top"><h3>${s >= JOINED ? 'A land joined again' : 'The road home'}</h3>${pips(s)}</div><p class="rh65-land">${esc(LANDS[hid].land)}</p>${body}<button class="rh65-map" id="rh65-map" data-rh="map0">See the map of the Marches</button></section>`;
+  return `<section class="road65 ${ready || landWaits(hid) ? 'due' : taken === hid ? 'due took' : ''}" data-hid="${hid}"><div class="rh65-top"><h3>${s >= JOINED ? 'A land joined again' : 'The road home'}</h3>${pips(s)}</div><p class="rh65-land">${esc(LANDS[hid].land)}</p>${body}<button class="rh65-map" id="rh65-map" data-rh="map0">See the map of the Marches</button></section>`;
 }
 export function bindRoad(root: ParentNode, h: CHero | undefined, done: () => void, /** a sheet that has to go before the map opens */ leave?: () => void) {
   root.querySelectorAll<HTMLButtonElement>('.road65 [data-rh]').forEach(b => b.onclick = () => {
     if (!h) return; if (b.dataset.rh === 'go') { const to = PLACE[deedOf(h.hid)?.[0] ?? 'lvl']; sfx('tap'); leave?.(); if (to) setTimeout(() => cx().go(to), leave ? 240 : 0); return; }
     if (b.dataset.rh !== 'claim') { sfx('tap'); leave?.(); setTimeout(() => landsSheet(h.hid), leave ? 240 : 0); return; }
-    const p = claim65(h); if (!p) return; sfx('good'); track('road_step', { hero: h.hid!, step: roadAt(h.hid).s }); toast(`${nameOf(h.hid!)} is one step closer to home.`, 'epic', { gains: gainsOf(p) }); done(); document.getElementById('rh65-map')?.focus({ preventScroll: true });
+    const p = claim65(h); if (!p) return; taken = h.hid!; sfx('good'); track('road_step', { hero: h.hid!, step: roadAt(h.hid).s }); toast(`${nameOf(h.hid!)} is one step closer to home.`, 'epic', { gains: gainsOf(p) }); done(); document.getElementById('rh65-map')?.focus({ preventScroll: true });
   });
 }
 /** A small mark on a Marshal who has something to say. */
@@ -86,8 +92,8 @@ export function landsSheet(first?: string) {
       : landWaits(sel) ? `<p class="rh65-won">When the land is joined, ${esc(nameOf(sel))} gets ${LAND_POWER} power, and every run brings 1% more gold.</p><button class="btn primary big" data-join ${lack.gold || lack.glass ? 'aria-disabled="true"' : ''}>Join the land${costHTML()}</button>${lack.gold ? `<p class="ld65-lack">${num(lack.gold)} more gold needed.</p>` : ''}${lack.glass ? `<p class="ld65-lack">${lack.glass} more Minisol needed.</p>` : ''}`
         : h ? `<p class="ld65-next">${esc(t.deeds[r.s][2])}</p><p class="ld65-task">${TASK[t.deeds[r.s][0]](t.deeds[r.s][1])}. <span>${doneOf(h)} of ${t.deeds[r.s][1]}</span></p>${isMarshal(h.id) ? '' : `<p class="rh65-off">It counts while ${esc(nameOf(sel))} is one of your five Marshals.</p>`}` : `<p class="rh65-off">${esc(nameOf(sel))} is not at your base. The road begins when they answer a Hero chest.</p>`;
     const done = told.length ? `<ul class="ld65-told">${told.map(d => `<li>${DONE[d[0]](d[1])}</li>`).join('')}</ul>` : '', tale = `<p>${esc(l.tale)}</p>`;
-    return `<div class="ld65-who"><span class="ld65-face">${faceImg({ hid: sel, cls: HEROES.find(x => x.id === sel)!.cls })}</span><div><h3>${esc(l.land)}</h3><p>${esc(nameOf(sel))}</p></div><div class="ld65-turn"><button class="iconbtn" id="ld65-prev" data-turn="-1" aria-label="The land before">${svg('<path d="M15 5l-7 7 7 7"/>', 20)}</button><button class="iconbtn" id="ld65-next" data-turn="1" aria-label="The next land">${svg('<path d="M9 5l7 7-7 7"/>', 20)}</button></div></div>${pips(r.s)}${ends ? now + done : landWaits(sel) ? now + done : tale + done + now}`; };
-  const s = sheet('lands65', () => { const n = landsJoined(); return `${closeBtn()}<div class="sh16-body ld65"><div class="ld65-head"><h2>The Marches</h2><p>${n ? `${n} of 40 lands joined. Runs bring ${n}% more gold.` : 'The Rift broke the land into forty pieces. Help a hero with three things, then join their land.'}</p></div>${mapSVG(sel)}<div class="ld65-side" aria-live="polite">${side()}</div></div>`; }, m => {
+    return `<div class="ld65-who"><span class="ld65-face">${faceImg({ hid: sel, cls: HEROES.find(x => x.id === sel)!.cls })}</span><div><h3>${esc(l.land)}</h3><p>${esc(nameOf(sel))}</p></div><div class="ld65-turn"><button class="iconbtn" id="ld65-prev" data-turn="-1" aria-label="The land before">${svg('<path d="M15 5l-7 7 7 7"/>', 20)}</button><button class="iconbtn" id="ld65-next" data-turn="1" aria-label="The next land">${svg('<path d="M9 5l7 7-7 7"/>', 20)}</button></div></div>${pips(r.s)}${ends ? now + done : landWaits(sel) ? now + done : now + tale + done}`; };
+  const s = sheet('lands65', () => { const n = landsJoined(); return `${closeBtn()}<div class="sh16-body ld65"><div class="ld65-head"><h2>The Marches</h2><p>${n} of 40 lands joined.${n ? ` Runs bring ${n}% more gold.` : ''}</p></div>${mapSVG(sel)}<div class="ld65-side" aria-live="polite">${side()}</div></div>`; }, m => {
     const draw = (keep = false) => { m.querySelector('.ld65-map')!.outerHTML = mapSVG(sel); m.querySelector('.ld65-side')!.innerHTML = side(); wire(); if (keep) m.querySelector<SVGGElement>('.ld65-p.sel')?.focus({ preventScroll: true }); };
     const wire = () => {
       const turn = (by: number) => { sel = HEROES[(HEROES.findIndex(h => h.id === sel) + by + HEROES.length) % HEROES.length].id; };
