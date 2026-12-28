@@ -530,7 +530,7 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
-## v127: shields and bows in the battle, as on the cards
+## v128: shields and bows in the battle, as on the cards
 
 - Belthar, Halanor and Gromdin fight in the class body, but with their own shield and short weapon (`GEAR` in `ownmodels.ts`). `art-src/heroes127/gear.py` shapes them and paints them with crops of their cards; look at them with `art-src/heroes127/look.html?n=halyna-shield`. The things they carried on the back are gone from `herolook.ts`.
 - `SHIELDED` and `SHIELD_AIM` in `weapons3d.ts` are their poses. A node named `chain` in a weapon hangs from its end and swings (Belthar's flail).

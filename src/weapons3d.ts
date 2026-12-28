@@ -15,7 +15,7 @@ import { load as loadGlb } from './model3d';
 import type { Gear, OwnModel } from './ownmodels';
 
 export type WeaponKind = 'bow' | 'crossbow' | 'rifle' | 'pistols' | 'hammer' | 'blade' | 'staff' | 'injector';
-export const CLASS_WEAPON: Record<string, WeaponKind> = { hunter: 'crossbow', hacker: 'rifle', scout: 'pistols', smith: 'hammer', warden: 'blade', oracle: 'staff', medic: 'injector', archer: 'bow' }; // v127: archer: a hunter whose card shows a bow (HERO_WEAPON)
+export const CLASS_WEAPON: Record<string, WeaponKind> = { hunter: 'crossbow', hacker: 'rifle', scout: 'pistols', smith: 'hammer', warden: 'blade', oracle: 'staff', medic: 'injector', archer: 'bow' }; // v128: archer: a hunter whose card shows a bow (HERO_WEAPON)
 /** Seconds from the start of an attack to its release or impact (the string let go, the first shot, the hammer landing). */
 export const WEAPON_STRIKE: Record<WeaponKind, number> = { bow: 0.3, crossbow: 0.14, rifle: 0.12, pistols: 0.1, hammer: 0.24, blade: 0.17, staff: 0.2, injector: 0.15 };
 /** Further shots after the first, in seconds after it: the rifle's burst and the left pistol. */
@@ -369,7 +369,7 @@ function arrowOf(M: Mats) {
 // tier colour and Legendary gilds the metal; its "crystal" node burns like the procedural crystal, "string" is the
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
-interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] ; /** v127: the colour of a bow string */ cord?: string }
+interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] ; /** v128: the colour of a bow string */ cord?: string }
 const GLB_V = 14;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
@@ -480,7 +480,7 @@ const CARRY: Record<WeaponKind, Pose> = {
   injector: P({ m: [0.35, 0.45, -0.62], d: [1, 0.12, -0.6] }),
   // r14: carried low across the body, nose down to the left and the prod rolled up toward the viewer, so it reads as a crossbow, not a gun.
   crossbow: P({ m: [0.45, 0.32, -0.55], mp: [-0.3, 0.8, -1], d: [0.55, -0.6, -0.4], up: [0.75, 0.1, 0.65], wo: 1, sup: 1, op: [-0.2, -0.8, -1] }),
-  bow: P({ m: [0.28, -0.78, -0.55], mp: [-0.3, -0.8, -1], d: [0.3, -1, -0.1], up: [0.3, -0.35, 1], o: [0.3, 0.45, -0.6] }), // v127: out at the side, broadside to the one who looks: edge on, it was a line through the leg
+  bow: P({ m: [0.28, -0.78, -0.55], mp: [-0.3, -0.8, -1], d: [0.3, -1, -0.1], up: [0.3, -0.35, 1], o: [0.3, 0.45, -0.6] }), // v128: out at the side, broadside to the one who looks: edge on, it was a line through the leg
 };
 // Held between attacks while a foe is in sight: ranged weapons stay aimed, melee weapons on guard.
 const AIM: Record<WeaponKind, Pose> = {
@@ -674,7 +674,7 @@ const RUN_SIZE: Record<string, number> = { crossbow: 0.88, rifle: 1.6, pistol: 1
 interface Handle { a: [number, number, number]; r: number; r2?: number; y: number; z?: number; /** a staff's lower end: standing, it rests on the ground */ foot?: number }
 const POLE: Handle = { a: [0, 0, 1], r: 0.055, y: 0 }, STOCK: Handle = { a: [0, 1, 0.25], r: 0.06, r2: 0.09, y: -0.08 };
 const STAFF: Handle = { ...POLE, foot: -1.35 };
-/** v127: the bar behind a tall shield, a little farther along the fingers than a handle lies in the warden's glove. */
+/** v128: the bar behind a tall shield, a little farther along the fingers than a handle lies in the warden's glove. */
 const BAR: Handle = { a: [0, 1, 0], r: 0.05, y: 0, z: -0.15 };
 const HANDLE: Record<string, Handle> = {
   hammer: POLE, blade: POLE, staff: STAFF, rifle: STOCK, pistol: STOCK, crossbow: STOCK, injector: STOCK, shield: { a: [0, 1, 0], r: 0.05, y: 0 }, bow: { a: [0, 1, 0], r: 0.05, y: 0 },
@@ -685,13 +685,13 @@ const HANDLE: Record<string, Handle> = {
   'bohdan-shield': BAR, 'halyna-shield': BAR, 'stepan-shield': BAR, 'vovk-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bila-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bohdan-mace': { ...POLE, r: 0.044 }, 'halyna-mace': { ...POLE, r: 0.04 }, 'stepan-mace': { ...POLE, r: 0.042 },
   'olena-rod': { ...POLE, r: 0.052, z: -0.1 }, 'pylyp-hook': { ...POLE, r: 0.065, r2: 0.085 }, 'vixen-harpoon': { a: [0, 1, 0.25], r: 0.07, r2: 0.1, y: -0.12, z: -0.1 }, 'wren-crossbow': { a: [0, 0.25, 1], r: 0.09, r2: 0.09, y: 0.08 },
 };
-/** v127: a tall shield (GEAR) stands off to the left between fights, so the hero is seen beside it; the mace is up at the right shoulder. */
+/** v128: a tall shield (GEAR) stands off to the left between fights, so the hero is seen beside it; the mace is up at the right shoulder. */
 const SHIELDED = { ...CARRY.blade, m: [0.38, 0.8, -0.6] as C, mp: [-0.5, 0.9, -1] as C, d: [0.6, 0.45, 0.6] as C, o: [0.5, -0.24, -0.55] as C, op: [-0.2, -1, -0.25] as C, d2: [1, -0.25, 0] as C };
 const SHIELD_AIM = { ...AIM.blade, m: [0.42, 0.75, -0.55] as C, d: [0.8, 0.4, 0.42] as C, o: [0.6, -0.18, -0.52] as C, op: [-0.2, -1, -0.25] as C };
 // v80: a staff is not walked upright: on the way, and all through a fight seen from above, both hands hold it across the body.
 const RUNNING: Partial<Record<WeaponKind, Pose>> = { staff: P({ m: [0.3, 0.42, -0.72], d: [0.5, -0.62, 0.6], up: null, wo: 1, sup: 1, op: [-0.1, -1, -0.7] }) };
 export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
-  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number; /** v55: the arena's look (url wl=) */ look?: boolean; /** v109: the rune light (url wg=) */ glow?: number; /** v77: the hero's own weapon file (ownmodels.ts) */ own?: OwnModel; /** v127: the hero's own weapon and shield in the hands of the class body (ownmodels.ts) */ gear?: Gear } = {}): Armed | null {
+  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number; /** v55: the arena's look (url wl=) */ look?: boolean; /** v109: the rune light (url wg=) */ glow?: number; /** v77: the hero's own weapon file (ownmodels.ts) */ own?: OwnModel; /** v128: the hero's own weapon and shield in the hands of the class body (ownmodels.ts) */ gear?: Gear } = {}): Armed | null {
   const kind = opts.wcls ? CLASS_WEAPON[opts.wcls] : cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
   const bones: THREE.Object3D[] = []; model.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o); });
   const find = (...res: RegExp[]) => { for (const re of res) { const b = bones.find(o => re.test(o.name.replace(/^mixamorig:?/i, ''))); if (b) return b; } return undefined; };
@@ -827,7 +827,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     root.updateWorldMatrix(true, false); m5.copy(root.matrixWorld).invert();
     b.g.matrix.multiplyMatrices(m5, m4); b.g.updateMatrixWorld(true);
   };
-  // v127: the ball of a flail hangs from the end of the handle and lags behind it: a weight on a cord, pulled down and along by the hand.
+  // v128: the ball of a flail hangs from the end of the handle and lags behind it: a weight on a cord, pulled down and along by the hand.
   const bob = V(), was = V(), vel = V(), hook = V(), want = V(); let swung = false;
   const hang = (c: THREE.Object3D, dt: number) => {
     const p = c.parent!; p.updateWorldMatrix(true, false); hook.copy(c.position).applyMatrix4(p.matrixWorld); const far = 0.5 * main.k.z * L;
@@ -878,7 +878,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (spines.length && pose.bn) { q3.setFromAxisAngle(v.w.set(Math.cos(body + twist), 0, -Math.sin(body + twist)), pose.bn / spines.length); for (const s of spines) { s.getWorldQuaternion(q2); q2.premultiply(q3); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); } }
       // The head keeps looking at the target through the stance turn.
       if (B.neck && Math.abs(pose.st) > 1e-4) { q1.setFromAxisAngle(UP, -pose.st * 0.8); B.neck.getWorldQuaternion(q2); q2.premultiply(q1); B.neck.parent!.getWorldQuaternion(q1); B.neck.quaternion.copy(q1.invert().multiply(q2)); B.neck.updateMatrixWorld(true); }
-      // v127: a bow of the hero's own is held a little lower, so the face stays clear over the drawing hand
+      // v128: a bow of the hero's own is held a little lower, so the face stays clear over the drawing hand
       if (kind === 'bow' && opts.gear && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - 0.26 * wA], op: [pose.op[0], pose.op[1], pose.op[2] - 0.3 * wA] };
       if (opts.own?.low && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - opts.own.low * wA], ...(pair && { o: [pose.o[0], pose.o[1], pose.o[2] - opts.own.low * wA] as C }) };
       // Aim frame.
@@ -886,7 +886,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       B.rArm!.getWorldPosition(v.a); B.lArm!.getWorldPosition(v.b); v.sm.addVectors(v.a, v.b).multiplyScalar(0.5);
       L = B.rArm!.getWorldPosition(v.a).distanceTo(B.rFore!.getWorldPosition(v.b)) + v.b.distanceTo(B.rHand!.getWorldPosition(v.c));
       const bow = kind === 'bow';
-      // v127: how far the drawing hand has come (0 at the string at rest, 1 at the cheek) and how far the string is drawn with it
+      // v128: how far the drawing hand has come (0 at the string at rest, 1 at the cheek) and how far the string is drawn with it
       const back = ease((t - S - 0.2) / 0.15), pull = t < S ? 0.2 + 0.8 * pose.draw : (1 + 0.12 * ease((t - S) / 0.08)) * (1 - back) + 0.2 * back, drawn = wA * (t < S || back === 1 ? pull : 0);
       const [mUp, mLo, mHand, oUp, oLo, oHand] = bow ? [B.lArm!, B.lFore!, B.lHand!, B.rArm!, B.rFore!, B.rHand!] : [B.rArm!, B.rFore!, B.rHand!, B.lArm!, B.lFore!, B.lHand!];
       // Main hand to its target, then the weapon into it.
@@ -895,7 +895,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (pose.up) dir(pose.up, u1); else u1.crossVectors(d1, v.R).normalize();
       // The drawn bow leans its top away from the camera (world -Z in the run and on the stages): seen from the run's
       // high camera a bow standing upright beside the hero, or canted toward the lens, shrinks to a line.
-      if (bow && opts.run) u1.z -= 0.2 * wA; else if (bow) u1.lerp(dir([0, 0.22, 1], v.q), wA); // v127: seen from eye level it stands upright
+      if (bow && opts.run) u1.z -= 0.2 * wA; else if (bow) u1.lerp(dir([0, 0.22, 1], v.q), wA); // v128: seen from eye level it stands upright
       place(main, mHand, mLo, d1, u1);
       // Off hand: on the weapon (support point), or its own target (shield, second pistol, bow string).
       if (pose.wo > 0.001) {
@@ -906,14 +906,14 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
           if (opts.own) { oUp.getWorldPosition(v.q); mHand.getWorldPosition(v.d); const far = 1.04 * L, near = 0.3 * L / Math.max(1e-3, sp.distanceTo(v.d)); for (let k = 1; k > near && sp.distanceTo(v.q) > far; k -= 0.04) sp.copy(main.sup).multiplyScalar(k / big).applyMatrix4(main.g.matrixWorld); }
           tgt.lerp(sp, pose.sup);
         }
-        else if (bow) tgt.lerp(sp.copy(main.nock!).setZ(main.nock!.z - pull * DRAW / main.k.z).applyMatrix4(main.g.matrixWorld), wA); // v127: the fingers stay on the string
+        else if (bow) tgt.lerp(sp.copy(main.nock!).setZ(main.nock!.z - pull * DRAW / main.k.z).applyMatrix4(main.g.matrixWorld), wA); // v128: the fingers stay on the string
         const H = heldBy(oHand), on = main.sup ? pose.sup : 0;
         ik(oUp, oLo, oHand, tgt, dir(pose.op, pole), pose.wo);
         if (H && on > 0) { // the palm, not the wrist, comes to the handle: turn, measure, correct
           const rr = (g1.r2 ?? g1.r) * main.k.x * L / H.scale(); ga.copy(tgt); axis.set(0, 0, 1).transformDirection(main.g.matrixWorld);
           for (let i = 0; i < 3; i++) { H.turn(axis, pose.wo * on, g1.a[2] === 1 ? v.F : undefined); oHand.localToWorld(H.centre(rr, gb)); ga.addScaledVector(gb.sub(tgt), -on); ik(oUp, oLo, oHand, ga, dir(pose.op, pole), pose.wo); }
           H.turn(axis, pose.wo * on, g1.a[2] === 1 ? v.F : undefined); H.close(axis, rr, pose.wo * on, Math.max(0, Math.min(1, (pose.bn ?? 0) / 0.3)));
-        } else if (H && bow && wA > 0.01) { // v127: the string is held as a thin handle: the fingers, not the wrist, are on it
+        } else if (H && bow && wA > 0.01) { // v128: the string is held as a thin handle: the fingers, not the wrist, are on it
           const rr = 0.03 * L / H.scale(); ga.copy(tgt); axis.set(0, 1, 0).transformDirection(main.g.matrixWorld);
           for (let i = 0; i < 3; i++) { H.turn(axis, wA); oHand.localToWorld(H.centre(rr, gb)); ga.addScaledVector(gb.sub(tgt), -wA); ik(oUp, oLo, oHand, ga, dir(pose.op, pole), pose.wo); }
           H.turn(axis, wA); H.close(axis, rr, wA);

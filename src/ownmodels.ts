@@ -67,7 +67,7 @@ export const OWN: Record<string, OwnModel> = {
   ivo: { weapon: 'ivo-axe', run: 1.12, bend: 0.35, strike: 0.1, fist: { r: [0.61, -0.07, 0.79, 0.6], l: [-0.95, -0.12, 0.28, 0.6] } },
   nyx: { weapon: 'nyx-staff', run: 1.2, eyes: { y: 0.07, z: 0.13, x: 0.035, r: 0.014, color: 0x7ff6ff } },
 };
-/** v127: heroes who still fight in the class body, with the weapon (and the shield) of their own card in its hands (art-src/heroes127/gear.py). */
+/** v128: heroes who still fight in the class body, with the weapon (and the shield) of their own card in its hands (art-src/heroes127/gear.py). */
 export interface Gear { weapon: string; shield?: string; /** their sizes in a run */ run: number; runShield?: number }
 export const GEAR: Record<string, Gear> = {
   bohdan: { weapon: 'bohdan-mace', shield: 'bohdan-shield', run: 1.3, runShield: 1.05 },

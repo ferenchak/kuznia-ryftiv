@@ -1,4 +1,4 @@
-"""v127: the shields and the short weapons of the three wardens who fight in the class body (Belthar, Halanor, Gromdin), shaped here and
+"""v128: the shields and the short weapons of the three wardens who fight in the class body (Belthar, Halanor, Gromdin), shaped here and
 painted with their own cards: python3 art-src/heroes127/gear.py <Gromdin's painted card, 1088x1456>
 Writes public/models/weapons/<hid>-shield.glb, <hid>-mace.glb and their points in weapons.json. No model service, no credits.
 Frame of the game: a weapon's grip at zero, +Z along it; a shield's face to +Z, +Y up, the fist round a bar at zero; one unit = one arm length."""

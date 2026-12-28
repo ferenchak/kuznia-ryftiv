@@ -75,7 +75,7 @@ const helm = (tint?: number, k = 1): HeadPart => ({ from: 'hunter', tint, k });
 
 export const LOOKS: Record<string, Look> = {
   danka: { head: [woman(0x7d3148)] },
-  bohdan: { head: [helm(0xd8c6a0)], props: () => [...candle('LeftShoulder', 0.2, 0.22, -0.02), ...candle('RightShoulder', -0.2, 0.22, -0.02)] }, // v127: the bell is on his shield (ownmodels.ts, GEAR)
+  bohdan: { head: [helm(0xd8c6a0)], props: () => [...candle('LeftShoulder', 0.2, 0.22, -0.02), ...candle('RightShoulder', -0.2, 0.22, -0.02)] }, // v128: the bell is on his shield (ownmodels.ts, GEAR)
   ruzha: { head: [woman(0xa5552c, 0.94)], cloth: 0x5e3b1f, props: () => wrap() },
   mia: { head: [woman(0x9a4a2c)], props: () => [[box(0.2, 0.3, 0.14), 'dark', 'Spine', 0.2, 0.28, -0.32], ...([[0.2, 0.62, 0.42], [0.11, 0.5, 0.24], [0.29, 0.5, 0.24]] as const).flatMap(([x, y, h]): Piece[] => [[cone(0.05, h, 4), 'brass', 'Spine', x, y + h / 2 - 0.1, -0.32], [box(0.055, 0.2, 0.055), 'steel', 'Spine', x, y - 0.18, -0.32], [ball(0.016), 'cyan', 'Spine', x, y + h - 0.09, -0.32]])] },
   marta: { head: [], props: () => [[dome(0.24, 0.55), 'steel', 'Head', 0, 0.24, 0], [cyl(0.235, 0.215, 0.26, 20), 'steel', 'Head', 0, 0.11, 0], [cyl(0.24, 0.225, 0.22, 20, true), 'green', 'Head', 0, 0.12, 0.012], [ring(0.235, 0.018).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.245, 0.004], [ring(0.225, 0.02).rotateX(Math.PI / 2), 'brass', 'Head', 0, -0.01, 0.004], [box(0.018, 0.24, 0.02), 'brass', 'Head', -0.09, 0.12, 0.225], [box(0.018, 0.24, 0.02), 'brass', 'Head', 0.09, 0.12, 0.225]] },
@@ -91,7 +91,7 @@ export const LOOKS: Record<string, Look> = {
   vovk: { head: [man()], hair: 0x3d2616, cloth: 0x59606e, props: () => [[hairCap(0.065, 11), 'hair', 'Head', 0, 0, 0], ...gorget(), ...mane('cloth')] },
   iryna: { head: [], cloth: 0x2c2147, props: () => [...empty(), [ball(0.13, 0.95, 1.15, 0.7), 'steel', 'Head', 0, 0.16, 0.085], ...eyes(0.18, 0.175), [shard(0.06, 0.3), 'crystal', 'Hips', 0.2, -0.1, 0.24]] },
   svit: { head: [], cloth: 0x45308a, props: () => [...empty(0.275), ...eyes(0.18, 0.165, 'cyan', 0.07, 0.036)] },
-  stepan: { head: [{ from: 'smith', hair: 0xb9b4ab }] }, // v127: he carries the millstone on his arm
+  stepan: { head: [{ from: 'smith', hair: 0xb9b4ab }] }, // v128: he carries the millstone on his arm
   halyna: { head: [woman(0x4d2d2a)], props: () => [[cone(0.03, 0.2, 6), 'brass', 'LeftShoulder', 0.18, 0.27, 0, 0, 0, -0.35], [cone(0.03, 0.2, 6), 'brass', 'RightShoulder', -0.18, 0.27, 0, 0, 0, 0.35]] },
   fedir: { head: [{ from: 'scout', k: 0.95 }], cloth: 0x4a4029, props: () => [...wrap(), ...([[-0.12, 0.3], [-0.04, 0.1], [0.05, -0.12], [0.13, -0.3]] as const).map(([x, a]): Piece => [box(0.065, 0.8, 0.035), 'plank', 'Spine', x, 0.16, -0.36, 0, 0, a * 0.5]), [box(0.42, 0.05, 0.08), 'leather', 'Spine', 0, 0, -0.36]] },
   ivo: { props: () => [[ring(0.17, 0.03), 'plank', 'Spine', -0.02, 0, -0.33], [ring(0.15, 0.03), 'plank', 'Spine', 0.02, -0.01, -0.36], ...drone(-0.45, 0.66, -0.05)] },
