@@ -63,7 +63,6 @@ const eyes = (y: number, z: number, m: Mat = 'cyan', x = 0.055, r = 0.022): Piec
 /** A small clockwork flyer above a shoulder. */
 const drone = (x: number, y: number, z: number, glow: Mat = 'cyan'): Piece[] => [[ball(0.075), 'steel', 'Spine', x, y, z], [ring(0.078, 0.014), 'brass', 'Spine', x, y, z], [ball(0.03), glow, 'Spine', x, y, z + 0.066],
   [box(0.2, 0.008, 0.055), 'brass', 'Spine', x - 0.12, y + 0.07, z, 0, 0, 0.35], [box(0.2, 0.008, 0.055), 'brass', 'Spine', x + 0.12, y + 0.07, z, 0, 0, -0.35], [cone(0.014, 0.07, 6), 'brass', 'Spine', x, y - 0.1, z, Math.PI]];
-const candle = (b: 'LeftShoulder' | 'RightShoulder', x: number, y: number, z: number): Piece[] => [[cyl(0.02, 0.026, 0.09, 8), 'wax', b, x, y, z], [ball(0.016, 1, 1.9, 1, 8), 'gold', b, x, y + 0.07, z]];
 /** The steel collar that comes up to a man's chin. */
 const gorget = (): Piece[] => [[ball(0.155, 1, 1.15, 1), 'skin', 'Head', 0, 0.07, -0.01], [cyl(0.185, 0.2, 0.13, 18, true).scale(1, 1, 1.12), 'plate', 'Head', 0, -0.045, 0.025], [ring(0.186, 0.014).scale(1, 1.12, 1).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.02, 0.025]];
 
@@ -75,8 +74,6 @@ const helm = (tint?: number, k = 1): HeadPart => ({ from: 'hunter', tint, k });
 
 export const LOOKS: Record<string, Look> = {
   danka: { head: [woman(0x7d3148)] },
-  bohdan: { head: [helm(0xd8c6a0)], props: () => [...candle('LeftShoulder', 0.2, 0.22, -0.02), ...candle('RightShoulder', -0.2, 0.22, -0.02),
-    [cyl(0.05, 0.15, 0.2, 16), 'brass', 'Spine', 0, 0.1, -0.42], [ring(0.15, 0.02).rotateX(Math.PI / 2), 'gold', 'Spine', 0, 0, -0.42], [ball(0.035), 'dark', 'Spine', 0, -0.03, -0.42], [ring(0.04, 0.014), 'brass', 'Spine', 0, 0.23, -0.42], [box(0.4, 0.04, 0.05), 'wood', 'Spine', 0, 0.27, -0.4], [box(0.05, 0.42, 0.05), 'wood', 'Spine', -0.18, 0.08, -0.38], [box(0.05, 0.42, 0.05), 'wood', 'Spine', 0.18, 0.08, -0.38]] },
   ruzha: { head: [woman(0xa5552c, 0.94)], cloth: 0x5e3b1f, props: () => wrap() },
   mia: { head: [woman(0x9a4a2c)], props: () => [[box(0.2, 0.3, 0.14), 'dark', 'Spine', 0.2, 0.28, -0.32], ...([[0.2, 0.62, 0.42], [0.11, 0.5, 0.24], [0.29, 0.5, 0.24]] as const).flatMap(([x, y, h]): Piece[] => [[cone(0.05, h, 4), 'brass', 'Spine', x, y + h / 2 - 0.1, -0.32], [box(0.055, 0.2, 0.055), 'steel', 'Spine', x, y - 0.18, -0.32], [ball(0.016), 'cyan', 'Spine', x, y + h - 0.09, -0.32]])] },
   marta: { head: [], props: () => [[dome(0.24, 0.55), 'steel', 'Head', 0, 0.24, 0], [cyl(0.235, 0.215, 0.26, 20), 'steel', 'Head', 0, 0.11, 0], [cyl(0.24, 0.225, 0.22, 20, true), 'green', 'Head', 0, 0.12, 0.012], [ring(0.235, 0.018).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.245, 0.004], [ring(0.225, 0.02).rotateX(Math.PI / 2), 'brass', 'Head', 0, -0.01, 0.004], [box(0.018, 0.24, 0.02), 'brass', 'Head', -0.09, 0.12, 0.225], [box(0.018, 0.24, 0.02), 'brass', 'Head', 0.09, 0.12, 0.225]] },
