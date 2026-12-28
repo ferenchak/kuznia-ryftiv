@@ -135,3 +135,4 @@
   /* the luck of the anvil is one figure, not two lines */
   .fg-luck, .fg-luck b { white-space: nowrap; }
 }
+@media (orientation: landscape) and (max-height: 380px) { .gf-sheet .gd .gd-stand.gd-stand { height: 62px; } .gf-sheet .gd .gd-stand .gd-box.gd-box { width: 78px; height: 78px; } .cl60 .cl-boss.cl-boss.cl-boss { height: 94px; } }
