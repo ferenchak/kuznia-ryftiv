@@ -182,5 +182,9 @@
  "halyna-shield": {"tip": [0, 0, 0.4]},
  "halyna-mace": {"tip": [0, 0, 0.74]},
  "stepan-shield": {"tip": [0, 0, 0.4]},
- "stepan-mace": {"tip": [0, 0, 0.75]}
+ "stepan-mace": {"tip": [0, 0, 0.75]},
+ "mia-crystal": {"tip": [0, 0, 0.96]},
+ "mia-tablet": {"tip": [0, 0, 0.1]},
+ "vira-sceptre": {"tip": [0, 0, 0.82]},
+ "vira-page": {"tip": [0, 0, 0.1]}
 }

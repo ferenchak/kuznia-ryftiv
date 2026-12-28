@@ -75,9 +75,7 @@ const helm = (tint?: number, k = 1): HeadPart => ({ from: 'hunter', tint, k });
 export const LOOKS: Record<string, Look> = {
   danka: { head: [woman(0x7d3148)] },
   ruzha: { head: [woman(0xa5552c, 0.94)], cloth: 0x5e3b1f, props: () => wrap() },
-  mia: { head: [woman(0x9a4a2c)], props: () => [[box(0.2, 0.3, 0.14), 'dark', 'Spine', 0.2, 0.28, -0.32], ...([[0.2, 0.62, 0.42], [0.11, 0.5, 0.24], [0.29, 0.5, 0.24]] as const).flatMap(([x, y, h]): Piece[] => [[cone(0.05, h, 4), 'brass', 'Spine', x, y + h / 2 - 0.1, -0.32], [box(0.055, 0.2, 0.055), 'steel', 'Spine', x, y - 0.18, -0.32], [ball(0.016), 'cyan', 'Spine', x, y + h - 0.09, -0.32]])] },
   marta: { head: [], props: () => [[dome(0.24, 0.55), 'steel', 'Head', 0, 0.24, 0], [cyl(0.235, 0.215, 0.26, 20), 'steel', 'Head', 0, 0.11, 0], [cyl(0.24, 0.225, 0.22, 20, true), 'green', 'Head', 0, 0.12, 0.012], [ring(0.235, 0.018).rotateX(Math.PI / 2), 'brass', 'Head', 0, 0.245, 0.004], [ring(0.225, 0.02).rotateX(Math.PI / 2), 'brass', 'Head', 0, -0.01, 0.004], [box(0.018, 0.24, 0.02), 'brass', 'Head', -0.09, 0.12, 0.225], [box(0.018, 0.24, 0.02), 'brass', 'Head', 0.09, 0.12, 0.225]] },
-  vira: { head: [woman(0x6a3b4d)], props: () => [...eyes(0.165, 0.215, 'violet', 0.077, 0.03), [cyl(0.09, 0.09, 0.22, 14).rotateZ(Math.PI / 2), 'steel', 'Spine', 0.18, 0.3, -0.3], [ring(0.09, 0.015).rotateY(Math.PI / 2), 'brass', 'Spine', 0.29, 0.3, -0.3], [ball(0.05), 'violet', 'Spine', 0.29, 0.3, -0.3]] },
   yevka: { head: [woman(0x4a2f24)] },
   taras: { head: [man()], hair: 0x351d12, props: () => [[hairCap(0.05, 21), 'hair', 'Head', 0, 0, 0], ...gorget()] },
   zoryana: { head: [helm(0xb8c4d8)], cloth: 0x6d2338, props: () => [[box(0.26, 0.6, 0.03), 'cloth', 'Hips', 0, -0.25, -0.24, 0.12], [ball(0.05), 'cyan', 'LeftShoulder', 0.17, 0.2, 0]] },
