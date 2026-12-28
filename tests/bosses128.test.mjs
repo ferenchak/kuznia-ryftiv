@@ -11,4 +11,4 @@ test('ten weeks bring ten clan bosses, each with a picture, and the week of the 
   assert.equal(new Set(Array.from({ length: 10 }, (_, i) => bossOf(week(i)).pic)).size, 10); assert.equal(bossOf('2026-12-28').name, BOSSES60[2].name); assert.equal(bossOf('2026-12-21').name, BOSSES60[1].name);
   for (const b of BOSSES60) assert.ok(existsSync(file(`public/img/v57/guard-${b.pic}.webp`)), b.pic);
 });
-test('the six new figures ship with a shape of their own', () => { const f = JSON.parse(readFileSync(file('public/models/foes/foes.json'), 'utf8')).foes; for (let a = 22; a < 28; a++) { assert.ok(f.some(x => x.art === a), `figure ${a}`); assert.ok(existsSync(file(`public/models/foes/f/${a}.bin`))); } });
+test('the six new figures ship with a shape of their own', () => { const f = JSON.parse(readFileSync(file('public/models/foes/foes.json'), 'utf8')).foes; for (let a = 22; a < 28; a++) { assert.ok(f.some(x => x.art === a), `figure ${a}`); assert.ok(existsSync(file(`public/models/foes/f/${a}.bin`))); for (const p of [`v49/foe-${a}`, `v49/foe-${a}-s`, `v128/foe-${a}`]) assert.ok(existsSync(file(`public/img/${p}.webp`)), p); } });
