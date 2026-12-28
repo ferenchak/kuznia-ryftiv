@@ -80,7 +80,7 @@ import './v27.css';
 import './v28.css';
 import { giftSheet, giftsReady, grant, saysOf } from './gifts';
 import { MARK_EVERY, MARK_MAX, markOf } from './marks70';
-import { bindRaids, collectAllRaids, mapView, meetRaid, onRaid, pickRift, raidInit, raidOpen, raidsOut, raidsReady, tickRaids } from './raids57';
+import { bindRaids, mapView, meetRaid, onRaid, pickRift, raidInit, raidOpen, raidsOut, raidsPlain, raidsReady, tickRaids } from './raids57';
 import { floorRooms, needPower, roomKind } from './rooms';
 import { ARM_BASE, ARM_BONUS, ARMS_CLS, ARSENAL, armIcon, armKey, armTier, canWear, foundArms } from './arsenal';
 import './v26.css';
@@ -1294,13 +1294,14 @@ function collectAll() {
   if (c.sluice.ore) { const got = takeSluice(true); gold += got.gold; for (const [el, k] of Object.entries(got.ore) as [El, number][]) ores[el] = (ores[el] ?? 0) + k; }
   if (c.taps) dust += collectTaps();
   for (const b of c.builds) finishBuild(b.id, true);
-  const raids = c.qr ? collectAllRaids() : [];
-  save(); sfx('coin'); buzz(30); track('collect_all', { chests: c.ms.length, builds: c.builds.length, raids: raids.length });
-  const parts = [c.builds.length && `${c.builds.length} ${c.builds.length === 1 ? 'upgrade' : 'upgrades'} done`, raids.length && `${raids.length} ${raids.length === 1 ? 'raid' : 'raids'} back`].filter(Boolean);
+  const raids = raidsPlain();
+  save(); sfx('coin'); buzz(30); track('collect_all', { chests: c.ms.length, builds: c.builds.length, raids });
+  const parts = [c.builds.length && `${c.builds.length} ${c.builds.length === 1 ? 'upgrade' : 'upgrades'} done`].filter(Boolean);
   const kinds = Object.entries(ores) as [El, number][], oreN = kinds.reduce((a, [, k]) => a + k, 0); // v129: more than two kinds of ore are one number
   const gains = [...gainsOf(gold, dust, glass), ...(kinds.length > 2 ? [{ icon: resIcon('ore', 22), n: oreN, name: 'ore' }] : kinds.flatMap(([el, k]) => gainsOf(0, 0, 0, k, el)))];
-  render(); if (parts.length || gains.length) toast(parts.length ? parts.join(', ') : 'Collected', 'ok', { gains });
-  if (raidsReady()) meetRaid();
+  const more = parts.length + gains.length > 0;
+  render(); if (more) toast(parts.length ? parts.join(', ') : 'Collected', 'ok', { gains });
+  if (raids || !more) meetRaid(undefined, more); // hauls on their sheet; a question from the road waits for its own press
 }
 /** v47: what it costs and exactly what it brings, before the energy goes. */
 function quickPatrol() {

@@ -136,3 +136,5 @@
   .fg-luck, .fg-luck b { white-space: nowrap; }
 }
 @media (orientation: landscape) and (max-height: 380px) { .gf-sheet .gd .gd-stand.gd-stand { height: 62px; } .gf-sheet .gd .gd-stand .gd-box.gd-box { width: 78px; height: 78px; } .cl60 .cl-boss.cl-boss.cl-boss { height: 94px; } }
+/* v149: a longer word for "Get stronger" stays inside its button on a narrow phone */
+@media (max-width: 400px) { .rs .rs-gearb.rs-raise { padding: 6px; font-size: 14px; line-height: 1.2; text-align: center; justify-content: center; } }

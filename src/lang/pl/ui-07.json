@@ -88,8 +88,6 @@
  "Rare {0}": "Rzadka ruda: {0}",
  "{0} upgrade done": "{0}: rozbudowa gotowa",
  "{0} upgrades done": "{0} {0|rozbudowa gotowa|rozbudowy gotowe|rozbudów gotowych}",
- "{0} raid back": "{0} wyprawa wróciła",
- "{0} raids back": "Wyprawy wróciły: {0}",
  "Quick patrol": "Szybki patrol",
  "Your squad brings {0} hours of patrol at once.": "Drużyna przynosi od razu {0} godz. patrolu.",
  "It counts as one of today's runs. {0}.": "Liczy się jako jedno z dzisiejszych zejść. {0}.",
