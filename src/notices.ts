@@ -32,6 +32,12 @@ const blocked = (q: Note) => !!document.querySelector(q.kind === 'epic' || q.act
 /** What its button is for was done another way (the haul was taken at the Raid Gate): the notice has nothing left to say. */
 const stale = (q: Note) => !!q.act?.still && !q.act.still();
 
+/** v129: the names of the buildings that a notice would cut in half stay hidden while it is there. */
+function shade(t?: HTMLElement) {
+  const box = t?.getBoundingClientRect();
+  document.querySelectorAll<HTMLElement>('main.v-home .plaque').forEach(e => { const r = e.getBoundingClientRect(); e.classList.toggle('under-note', !!box && r.width > 0 && r.top < box.bottom + 4 && r.bottom > box.top - 4 && r.left < box.right && r.right > box.left); });
+}
+
 /** On a phone every screen is full: the notice takes the strip between the resource bar and the dock with the fewest
  *  buttons under it, and leaves the main button of the page alone whatever happens. Between equal strips, the lowest. */
 function place(t: HTMLElement) {
@@ -39,7 +45,7 @@ function place(t: HTMLElement) {
   if (!document.querySelector('.modal') && t.querySelector('.btn') && document.querySelector('main.v-home')) { // one with a button stays longer: it stands under the resources and the round buttons, over the map
     const box = t.getBoundingClientRect(); let y = document.querySelector('.hud')?.getBoundingClientRect().bottom ?? 60;
     for (const b of document.querySelectorAll('main.v-home .qb')) { const r = b.getBoundingClientRect(); if (r.width && r.top < innerHeight / 3 && r.right > box.left && r.left < box.right) y = Math.max(y, r.bottom); }
-    t.style.setProperty('top', `${Math.round(y + 6)}px`, 'important'); t.style.setProperty('bottom', 'auto', 'important'); return;
+    t.style.setProperty('top', `${Math.round(y + 6)}px`, 'important'); t.style.setProperty('bottom', 'auto', 'important'); shade(t); return;
   }
   if (!document.querySelector('.modal')) { t.style.setProperty('top', 'calc(var(--safe-t) + 5px)', 'important'); t.style.setProperty('bottom', 'auto', 'important'); return; } // it lies over the top bar for its few seconds, so no button or title of the page is covered
   const h = t.offsetHeight, box = t.getBoundingClientRect(), W = innerWidth, top = (document.querySelector('.hud')?.getBoundingClientRect().bottom ?? 60) + 4, dock = document.querySelector('.dock')?.getBoundingClientRect(), end = (dock && dock.width > dock.height ? dock.top : innerHeight) - 12, STEP = 6;
@@ -80,11 +86,11 @@ function next() {
     G.bindArt?.(row); t.append(row);
   }
   let gone = false;
-  const end = (wait = 450) => { if (gone) return; gone = true; now = null; if (q.kind === 'epic') newsAt = Date.now(); clearInterval(watch); t.classList.add('out'); setTimeout(() => { t.remove(); next(); }, wait); };
-  now = { kind: q.kind, aside: () => { if (gone) return; gone = true; now = null; clearInterval(watch); t.remove(); if (q.kind === 'epic') { const at = queue.findIndex(n => n.kind === 'epic'); queue.splice(at < 0 ? queue.length : at, 0, q); } next(); } };
+  const end = (wait = 450) => { if (gone) return; gone = true; now = null; if (q.kind === 'epic') newsAt = Date.now(); clearInterval(watch); t.classList.add('out'); setTimeout(() => { t.remove(); shade(); next(); }, wait); };
+  now = { kind: q.kind, aside: () => { if (gone) return; gone = true; now = null; clearInterval(watch); t.remove(); shade(); if (q.kind === 'epic') { const at = queue.findIndex(n => n.kind === 'epic'); queue.splice(at < 0 ? queue.length : at, 0, q); } next(); } };
   // A sheet or a run opened while it was showing: it steps aside and comes back afterwards.
   const page = () => document.querySelector('main')?.className ?? ''; let on = page();
-  const watch = setInterval(() => { if (page() !== on) { on = page(); place(t); setTimeout(() => { if (!gone) place(t); }, 300); /* the new page has settled */ } if (!gone && stale(q)) { end(0); return; } if (!gone && blocked(q)) { gone = true; now = null; clearInterval(watch); t.remove(); if (q.kind === 'epic' || q.act || q.home) queue.unshift(q); next(); } }, 200);
+  const watch = setInterval(() => { if (page() !== on) { on = page(); place(t); setTimeout(() => { if (!gone) place(t); }, 300); /* the new page has settled */ } if (!gone && stale(q)) { end(0); return; } if (!gone && blocked(q)) { gone = true; now = null; clearInterval(watch); t.remove(); shade(); if (q.kind === 'epic' || q.act || q.home) queue.unshift(q); next(); } }, 200);
   if (q.act) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = q.act.label;
     // The button goes away with the notice, so what opens next must return the focus to the page itself.

@@ -153,7 +153,7 @@ const days = (n: number) => n === 1 ? 'The clan’s cup is tomorrow' : `${n} day
 /** What the player can do for the guild now. */
 function actHTML(k: Look) {
   const wait = !k.sat && k.day >= GUILD_DAY && k.champ === null ? `<p class="g6-say">First finish your fight in the clan’s cup.</p><button class="btn primary big" data-g6="clan">Go to the clan’s cup</button>` : '';
-  const before = !k.sat && !wait && !k.act ? `${k.champ ? `<p class="g6-say">${k.mine ? 'On Saturday you fight for your clan.' : `${esc(k.champ)} fights for your clan on Saturday.`}</p>` : ''}${k.champ ? '' : `<button class="btn primary big" data-g6="clan">${k.day >= 4 ? 'Go to the clan’s cup' : 'Bring influence to your clan'}<small>${k.day >= 4 ? 'Its winner fights for the guild' : days(4 - Math.floor(k.day))}</small></button>`}` : '';
+  const before = !k.sat && !wait && !k.act ? `${k.champ ? `<p class="g6-say">${k.mine ? 'On Saturday you fight for your clan.' : `${esc(k.champ)} fights for your clan on Saturday.`}</p>` : ''}${k.champ ? '' : `<button class="btn primary big" data-g6="clan">${k.day >= 4 ? 'Go to the clan’s cup' : 'Go to your clan'}<small>${k.day >= 4 ? 'Its winner fights for the guild' : days(4 - Math.floor(k.day))}</small></button>`}` : '';
   const shut = k.day >= STAR_DAY && !k.sun && k.sat && winnerOf(k.sat) !== null && !seasonOpen() ? `<p class="g6-say">Beat the guardian of floor ${SEASON_FLOOR}, and your guild fights for stars on Sundays.</p>` : '';
   return wait + before + k.act + shut;
 }

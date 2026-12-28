@@ -211,8 +211,6 @@
  "{0} more power": "grow",
  "Strong enough": "grow",
  "{0} has": "grow",
- ". This floor asks for": "grow",
- ". With less, foes are tougher, but you may still go.": "grow",
  "Later: {0}": "grow",
  "Base {0}": "guild",
  "Your base": "guild heroes-grid",

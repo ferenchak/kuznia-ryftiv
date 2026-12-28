@@ -602,6 +602,12 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - Five are painted (beast, bell, cavein, gears, smithy). `raidPic` in `cards.ts` lists them; until the others come, `WAITING` names the picture they borrow.
 - Raids on a short phone: the heroes stand above the prize, so they are seen over the send button. The kept picture of a run's best blow has no words over it (`rift.ts`, `snapDue`).
 
+## A player of the second week (v129)
+- From a walk by a separate reviewer. Raids: after a party leaves, the card moves to the furthest rift the others can take; a rift whose party is out and that nobody else can take shows the clock, never an orange dead end.
+- A notice with a button in the Town hides the building names it would cut (`shade` in `notices.ts`).
+- Get stronger: three steps, the rest behind "More ways". Other runs show their pay as pictures (`pay` in `RsSide`). The ember shows have/need, and what is missing is brought by a run.
+- Collect all shows more than two kinds of ore as one number.
+
 ## Fewer numbers, one lit button (v128)
 - From a walk by a separate reviewer. Rift: under 60% of the floor's power "Get stronger" is the orange button and Start is quiet (`weak` in `riftscreen.ts`).
 - Forge: the luck is a bar (what is there, striped what the hammer may add) with one range; the kinds speak by their width, the percentages stay in the labels for screen readers. A tap on the bar still says it in words.

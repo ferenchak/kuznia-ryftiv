@@ -266,5 +266,12 @@
  "The week, the month and new base levels": "La semana, el mes y los nuevos niveles de la base",
  "Move it": "Mover",
  "{0}: +1 level now, +3 in 30 days": "{0}: +1 nivel al momento, +3 en 30 días",
- "{0} {1} {2} ore, you have {3}": "{0} {1} {2}, tienes {3}"
+ "{0} {1} {2} ore, you have {3}": "{0} {1} {2}, tienes {3}",
+ "gold in every run, for good": "de oro en cada incursión, para siempre",
+ "The Rift grew back on the far side of your worlds. Anchor a star and clear them again.": "La Grieta volvió a crecer en la cara oculta de tus mundos. Ancla una estrella y límpialos de nuevo.",
+ "of {0} power": "de {0} de poder",
+ "More ways": "Más formas",
+ "Go to your clan": "Ir a tu clan",
+ "Beat the guardian in room {0}.": "Vence al guardián de la sala {0}.",
+ "Your party is on its way": "Tu grupo está en camino"
 }
