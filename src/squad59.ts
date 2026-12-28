@@ -29,6 +29,10 @@ import { bindLevel, levelBox, levelLack } from './levelup69';
 import './squad59.css';
 
 let sel = '';
+/** v131: the squad was opened from the arena, so a way back stands over the stage until the player goes anywhere else. */
+let back = false;
+export const wayBack = (on: boolean) => { back = on; };
+const backBtn = () => back ? '<button class="btn sm sq-back" id="sq-back">Back to the arena</button>' : '';
 export const lookAtMarshal = (id: string) => { sel = id; };
 const num = (n: number) => n.toLocaleString('en');
 const away = (h: CHero) => G.onExped(h.id) ? ', on a raid now' : '';
@@ -39,7 +43,7 @@ export function squadHTML(): string {
     : i === l.length && i < room() ? `<button class="sq-p p${i} free" id="sq-${i}" data-free="${i}"><span class="sq-ring" aria-hidden="true"></span><span class="sq-plus" aria-hidden="true"></span><span class="sq-tag"><b>Free place</b></span></button>` : `<span class="sq-p p${i} shut" aria-hidden="true"><span class="sq-ring"></span></span>`; };
   return `<section class="sq59" aria-label="Your squad">
     <div class="sq-stage"><div class="sq-room" aria-hidden="true"><picture><source media="(orientation: landscape) and (max-height: 500px)" srcset="${roomSrc('heroes', true)}"><img src="${roomSrc('heroes', false)}" alt="" decoding="sync"></picture></div>
-      <p class="sq-sum">Squad power <b>${num(squadPower())}</b></p>
+      <p class="sq-sum">Squad power <b>${num(squadPower())}</b></p>${backBtn()}
       <div class="sq-rows">${[2, 3, 4, 0, 1].map(spot).join('')}</div></div>
     <div class="sq-side">${tooMany() ? `<div class="sq-over"><p><b>You have ${seated().length} heroes and ${placesOpen()} places.</b> Choose who leaves. Another hero takes their fire. Until then no Hero chest opens.</p><button class="btn primary" data-sq="pyre">Choose who leaves</button></div>` : ''}${panel(h, l.length, l.indexOf(h))}
       <p class="sq-note">${l.length < placesOpen() ? 'A place is free. New Marshals answer the Hero chest in the Temple.' : l.length < PLACES ? `The next place opens at Keep level ${nextSeat()}.` : lackText(l) || 'Five Marshals lead your squad, and there is never a sixth.'} The two in front take the blows first.</p>${canArrange() ? '<button class="btn ghost sm" data-sq="order">Place them by role</button>' : ''}</div></section>`;
@@ -74,6 +78,7 @@ function choose(at: number) {
 }
 export function bindSquad(app: HTMLElement, on: { card(id: string): void; gear(id: string): void }) {
   const root = app.querySelector<HTMLElement>('.sq59'); if (!root) return; const me = () => five().find(x => x.id === sel);
+  root.querySelector<HTMLButtonElement>('#sq-back')?.addEventListener('click', () => { sfx('tap'); G.go('arena'); });
   root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach(b => b.onclick = () => { if (sel === b.dataset.m) { on.card(sel); return; } sel = b.dataset.m!; sfx('tap'); G.render(); });
   root.querySelectorAll<HTMLButtonElement>('[data-free]').forEach(b => b.onclick = () => { sfx('tap'); choose(+b.dataset.free!); });
   const act = (k: string, f: (h: CHero) => void) => root.querySelector<HTMLButtonElement>(`[data-sq="${k}"]`)?.addEventListener('click', () => { const h = me(); if (h) f(h); });

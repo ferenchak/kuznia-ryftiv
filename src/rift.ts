@@ -407,7 +407,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     const ask0 = o.endless ? holdAsk(o.depth) : needPower(o.depth); let depthHp = floorHp(o.depth, ask0) * Math.pow(short, 1.15), depthDmg = floorDmg(o.depth, ask0) * Math.pow(short, 0.85);
 
     let pendingOffer = 0;
-    let packT = 0, packA = 0, hurtT = 0, /** v130: how much of the health the last blow took, 0.35 to 1 */ hurtK = 1, /** when the superpower was pressed, and how wide its light stands */ castAt = -1e9, castR = 200; /** v108: where the last blow came from, and where the shot that is landing flew from */ let from108: number | undefined, shotFrom: number | undefined;
+    let packT = 0, packA = 0, hurtT = 0, /** v130: how much of the health the last blow took, 0.35 to 1 */ hurtK = 1, /** when the superpower was pressed, and how wide its light stands */ castAt = -1e9, castR = 200, castMs = 520, /** v131: a guardian that has just fallen holds the light instead of the hero */ castOn: { x: number; y: number } | null = null; /** v108: where the last blow came from, and where the shot that is landing flew from */ let from108: number | undefined, shotFrom: number | undefined;
     let t = 0, kills = 0, ore = 0, bosses = 0, hearts = 0, gkeys = 0, level = 1, xp = 0, need = 9, paused = false, ended = false, surgeT = 0, shake = 0, stopT = 0, slowT = 0;
     const picks: string[] = [];
     const enemies: Enemy[] = [], shots: Shot[] = [], drops: Drop[] = [], fxs: Fx[] = [], zones: Zone[] = [], allies: Ally[] = [], haz: { x: number; y: number; r: number; t: number; t0: number; dmg: number; k: 'fall' | 'crag' | 'blast' | FoeHaz; own?: boolean; /** where it set out from, how high */ sx?: number; sy?: number; sh?: number; seed?: number }[] = [], spills: Spill[] = [], saws: { x: number; y: number; vx: number; vy: number; r: number; t: number; turn: number; dmg: number; cut?: number }[] = [];
@@ -843,7 +843,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     }
     function keepMoment() {
       snapDue = false; if (!r3) return;
-      const c = still108 ??= Object.assign(document.createElement('canvas'), { width: 720, height: 460 }), g = c.getContext('2d')!, S0 = r3.canvas, hh = Math.min(H, W * c.height / c.width), q = scr((P.x + snapAt.x) / 2, (P.y + snapAt.y) / 2), y0 = Math.max(0, Math.min(H - hh, q.y - hh * 0.55)), draw1 = (x: HTMLCanvasElement) => g.drawImage(x, 0, y0 / H * x.height, x.width, hh / H * x.height, 0, 0, c.width, c.height);
+      const c = still108 ??= Object.assign(document.createElement('canvas'), { width: 720, height: 460 }), g = c.getContext('2d')!, S0 = r3.canvas, hh = Math.min(H, W * c.height / c.width), q = scr((P.x + snapAt.x) / 2, (P.y + snapAt.y) / 2), y0 = Math.max(0, Math.min(H - hh, q.y - hh * 0.4)), draw1 = (x: HTMLCanvasElement) => g.drawImage(x, 0, y0 / H * x.height, x.width, hh / H * x.height, 0, 0, c.width, c.height);
       draw1(S0); draw1(cv);
     }
     function kill(e: Enemy) {
@@ -852,8 +852,13 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       AR.onKill(); LV.onKill(e); e.dead = true; kills++; if (e === thief) { taskWon = true; thief = null; for (let i = 0; i < 6; i++) sparks(e.x, e.y, '#ffc247', 4, 120); } moment(e); snd.die(e); lastKill.x = e.x; lastKill.y = e.y;
       // p10 r4: the kill moment, an ember burst that rises as the figure shrinks away
       if (fxs.length < 150) for (let i = 0, n = reduced() ? 4 : 12; i < n; i++) { const a2 = -Math.PI / 2 + (rnd() - 0.5) * 2.4, sp = 140 + rnd() * 220; fxs.push({ kind: 'spark', x: e.x, y: e.y - e.d.r * 0.5, r: 3, t: 0, life: 0.3 + rnd() * 0.15, col: i % 3 ? '#ffb35a' : '#fff0c8', vx: Math.cos(a2) * sp, vy: Math.sin(a2) * sp }); }
-      if (!reduced()) stopT = Math.max(stopT, e.d.boss ? 0.12 : e.d.mini ? 0.07 : e.d.elite ? 0.045 : 0); // v98: time holds its breath only for a strong blow (a crit, an elite, a guardian, the superpower)
+      if (!reduced()) stopT = Math.max(stopT, e.d.boss ? 0.24 : e.d.mini ? 0.16 : e.d.elite ? 0.045 : 0); // v98: time holds its breath only for a strong blow (a crit, an elite, a guardian, the superpower)
       if ((e.d.boss || e.d.mini) && !reduced()) r3?.boom(e.x, e.y);
+      // v131: a guardian's fall is the other big moment of a run: the hall sinks into the dark round it and one gold wave crosses the floor
+      if ((e.d.boss || e.d.mini) && !o.trial && !enemies.some(q => q !== e && !q.dead && (q.d.boss || q.d.mini))) {
+        castAt = performance.now(); castMs = e.d.boss ? 1100 : 800; castR = Math.max(170, e.d.r * 3); castOn = { x: e.x, y: e.y };
+        fxs.push({ kind: 'shock', x: e.x, y: e.y + 20, r: reduced() ? 150 : 720, a: 0, arc: Math.PI, t: 0, life: reduced() ? 0.4 : 0.8, col: '#ffc247' });
+      }
       if (e.d.boss || e.d.mini) { gfx.fall(e); r3?.rage(enemies.some(q => q !== e && !q.dead && !!q.enr)); }
       if (o.trial) { addFx(e.x, e.y, e.d.r * 1.2, '#9fe9df', 0.3, true); drops.push({ x: e.x, y: e.y, k: 'xp', v: 0, t: 0 }); return; }
       if (law === 'ember' && e.d.elite && !e.d.boss && !e.d.mini) haz.push({ x: e.x, y: e.y, r: 78, t: 1, t0: 1, dmg: e.d.dmg * eDmgCur * 0.8, k: 'blast' });
@@ -1160,7 +1165,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       const ang = Math.atan2(P.my, P.mx), tgt = nearest(P.x, P.y), aim = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : ang;
       // The one big moment of a fight: a held breath, a wave of its light over the floor.
       // v130: no name in the air (the button carries it); the hall goes dark round the hero for the held breath, then one wave crosses it.
-      castAt = performance.now(); castR = Math.max(150, Math.min(r, 330)); if (fxs.length < 150) fxs.push({ kind: 'shock', x: P.x, y: P.y + 20, r: reduced() ? 150 : 620, a: 0, arc: Math.PI, t: 0, life: reduced() ? 0.4 : 0.6, col: hids });
+      castAt = performance.now(); castR = Math.max(150, Math.min(r, 330)); castMs = 520; castOn = null; if (fxs.length < 150) fxs.push({ kind: 'shock', x: P.x, y: P.y + 20, r: reduced() ? 150 : 620, a: 0, arc: Math.PI, t: 0, life: reduced() ? 0.4 : 0.6, col: hids });
       r3?.flare(P.x, P.y, parseInt(hids.slice(1, 7), 16)); // v97: its light falls on the floor and on the foes around
       sparks(P.x, P.y - 20, hids, 10, 160); if (!reduced()) stopT = Math.max(stopT, 0.14);
       castLook(pfx, P, sp, h.hid, r, enemies.filter(e => !e.dead && dist2(e, P) < r * r), () => sp.kind === 'shield' ? P.shieldT > 0 || P.shieldHits > 0 : P.buffT > 0, () => P.shieldHits);
@@ -1984,6 +1989,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
         at(f.x, f.y);
         const k = f.t / f.life;
         if (f.kind === 'num') {
+          if (snapDue && r3) continue; // v131: no numbers and no bars in the frame kept for the result
           // p10 r1: every number pops in (1.4 to 1 over 90 ms, ease-out-back; crits from 1.6), rises 28 px with an ease-out
           // over its life and fades over the last 200 ms.
           const rm = reduced(), u = Math.min(1, f.t / 0.09), back = 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
@@ -2069,12 +2075,12 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       }
       // A crystal that has been struck shows how much it has left.
       for (const q of props) if (q.hp !== undefined && q.hp > 0 && q.hp < q.max! && vis(q.x, q.y)) { at(q.x, q.y, 70); ctx.fillStyle = '#141824'; ctx.fillRect(q.x - 22, q.y - 71, 44, 6); ctx.fillStyle = '#bfe9ff'; ctx.fillRect(q.x - 21, q.y - 70, 42 * q.hp / q.max!, 4); }
-      if (r3 && d3 && P.hp > 0) heroBar();
+      if (r3 && d3 && P.hp > 0 && !snapDue) heroBar();
       ctx.restore();
       // v130: the breath before a superpower. Everything but the hero and the reach of the power sinks into the dark, and comes back.
-      const cast = (performance.now() - castAt) / 520;
-      if (d3 && cast >= 0 && cast < 1 && !reduced()) {
-        const c = scr(P.x, P.y + 10), R = Math.max(80, Math.abs(scr(P.x + castR, P.y + 10).x - c.x)), g = ctx.createRadialGradient(c.x, c.y, R * 0.7, c.x, c.y, R * 1.5), a = 0.66 * (1 - cast * cast);
+      const cast = (performance.now() - castAt) / castMs, lit = castOn ?? P;
+      if (d3 && cast >= 0 && cast < 1 && !reduced() && !snapDue) {
+        const c = scr(lit.x, lit.y + 10), R = Math.max(80, Math.abs(scr(lit.x + castR, lit.y + 10).x - c.x)), g = ctx.createRadialGradient(c.x, c.y, R * 0.7, c.x, c.y, R * 1.5), a = 0.66 * (1 - cast * cast);
         g.addColorStop(0, 'rgba(6,8,16,0)'); g.addColorStop(1, `rgba(6,8,16,${a})`); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
       }
       // v16 dark room: everything but a pool of light around the hero sinks into the dark. Foes keep a faint ring in
@@ -2376,7 +2382,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       }
       // v17 round 3: every foe shows its health once hit (red, the foe colour; the hero's bar is green); guardians and
       // mini-guardians have the named bar in the HUD instead.
-      if (!e.d.boss && !e.d.mini && e.hp < e.max && !e.dead) { const bw = Math.max(72, e.d.r * 2 * K * 0.8); ctx.fillStyle = '#141824'; ctx.fillRect(e.x - bw / 2 - 2, top - 16, bw + 4, 13); ctx.fillStyle = '#ff5d6c'; ctx.fillRect(e.x - bw / 2, top - 14, bw * Math.max(0, e.hp / e.max), 9); }
+      if (!e.d.boss && !e.d.mini && e.hp < e.max && !e.dead && !snapDue) { const bw = Math.max(72, e.d.r * 2 * K * 0.8); ctx.fillStyle = '#141824'; ctx.fillRect(e.x - bw / 2 - 2, top - 16, bw + 4, 13); ctx.fillStyle = '#ff5d6c'; ctx.fillRect(e.x - bw / 2, top - 14, bw * Math.max(0, e.hp / e.max), 9); }
       if (!e.dead && (e.burnT ?? 0) > 0) { at(e.x, bottom, (bottom - top) * 0.4); ctx.save(); ctx.globalCompositeOperation = 'lighter'; stamp(G.fire, e.x, bottom - (bottom - top) * 0.4, e.d.r * 1.3 * K, 0.45); ctx.restore(); }
     }
     /** is a spot on the screen (set by draw) */
