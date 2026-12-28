@@ -165,8 +165,8 @@ export function openItem(id: string) {
     <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[r]}">${kindName(r, i.slot)}</span><span>Power <b>+${itemPower(i as never)}</b></span>${lst ? '<span>Listed for sale</span>' : ''}</p>
     ${perkOf(i) ? `<div class="pf" style="--tc:${RARITY_COLOR[r]}"><b>In the Rift</b><p>${perkOf(i)!.text}.</p></div>` : ''}
     ${wearer ? `<p class="sh16-from">Worn by ${esc(wearer.name.split(',')[0])}</p>` : cmp(i)}</div>
-    <div class="sh16-act row">${wearer ? '<button class="btn" data-act="off">Unequip</button>' : ''}${wearer ? '' : `<button class="btn primary" data-act="equip" ${lst ? 'disabled data-why="It is listed for sale."' : !fit ? `disabled data-why="${i.cls ? `Only a ${CLASSES[i.cls].name.toLowerCase()} can use it.` : 'Nobody is at home to wear it.'}"` : ''}>Equip${fit ? ` on ${esc(who!.name.split(',')[0])}` : ''}</button>`}
-      ${!wearer ? `<button class="btn ghost" data-act="sell">${lst ? 'Listing' : 'Sell'}</button>` : ''}</div>
+    <div class="sh16-act row">${wearer ? '<button class="btn" data-act="off">Unequip</button>' : ''}${wearer || lst ? '' : `<button class="btn primary" data-act="equip" ${!fit ? `disabled data-why="${i.cls ? `Only a ${CLASSES[i.cls].name.toLowerCase()} can use it.` : 'Nobody is at home to wear it.'}"` : ''}>Equip${fit ? ` on ${esc(who!.name.split(',')[0])}` : ''}</button>`}
+      ${!wearer ? `<button class="btn ${lst ? 'primary' : 'ghost'}" data-act="sell">${lst ? 'Listing' : 'Sell'}</button>` : ''}</div>
     ${craft(i)}`;
   };
   sheet('item', body, m => {

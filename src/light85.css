@@ -53,3 +53,5 @@ html body .v-clan:has([data-less]) .pw-switch { display: none; } html body .v-cl
   .holdres:has(#hr-home) .bs-act > :is(.btn.primary.big, .hr-two:has(.primary)):first-child { position: sticky; bottom: -10px; z-index: 3; }
   .holdres:has(#hr-home) .bs-act > .btn.primary.big:first-child { box-shadow: 0 0 0 1.5px #0b0d14, 0 4px 0 #a8480f, 0 -4px 16px 12px #27334b; }
 }
+/* v141: a loss far below what the floor asks, on a phone's side: the picture is a strip and the foes are not counted, so the cause and the bar stand above the buttons */
+@media (orientation: landscape) and (max-height: 500px) { .holdres:has(.up96) .hr-sum { display: none; } .holdres:has(.up96) .hres-stage { max-height: 92px; } .holdres:has(.up96) :is(.fell96, .near70) { margin-block: 6px; } }

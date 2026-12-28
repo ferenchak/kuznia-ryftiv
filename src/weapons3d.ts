@@ -12,10 +12,10 @@ import { handOf } from './grip80';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { load as loadGlb } from './model3d';
-import type { OwnModel } from './ownmodels';
+import type { Gear, OwnModel } from './ownmodels';
 
 export type WeaponKind = 'bow' | 'crossbow' | 'rifle' | 'pistols' | 'hammer' | 'blade' | 'staff' | 'injector';
-export const CLASS_WEAPON: Record<string, WeaponKind> = { hunter: 'crossbow', hacker: 'rifle', scout: 'pistols', smith: 'hammer', warden: 'blade', oracle: 'staff', medic: 'injector' };
+export const CLASS_WEAPON: Record<string, WeaponKind> = { hunter: 'crossbow', hacker: 'rifle', scout: 'pistols', smith: 'hammer', warden: 'blade', oracle: 'staff', medic: 'injector', archer: 'bow' }; // v128: archer: a hunter whose card shows a bow (HERO_WEAPON)
 /** Seconds from the start of an attack to its release or impact (the string let go, the first shot, the hammer landing). */
 export const WEAPON_STRIKE: Record<WeaponKind, number> = { bow: 0.3, crossbow: 0.14, rifle: 0.12, pistols: 0.1, hammer: 0.24, blade: 0.17, staff: 0.2, injector: 0.15 };
 /** Further shots after the first, in seconds after it: the rifle's burst and the left pistol. */
@@ -352,8 +352,15 @@ function build0(kind: WeaponKind | 'pistol' | 'shield', M: Mats): Built {
   return { g, k, tip: new THREE.Vector3() };
 }
 /** The bow's arrow, its nock at the origin, pointing +Z: shaft, steel head, fletching in the rune colour. */
-function arrowOf(M: Mats) {
+function arrowOf(M: Mats, light?: number) {
   const a = new THREE.Group();
+  if (light !== undefined) { // v130: the archers' own arrows are made of light, as on their cards: a white-hot core, a long blade for a head, three feathers of the same light
+    const core = new THREE.MeshBasicMaterial({ color: new THREE.Color(light).lerp(new THREE.Color(0xffffff), 0.2) }), skin = new THREE.MeshBasicMaterial({ color: light, side: THREE.DoubleSide });
+    part(a, lathe('lshaft', [[0, 0], [0.017, 0.02], [0.017, 0.96], [0, 0.98]], 6), core);
+    const head = part(a, lathe('lhead', [[0, 0.86], [0.062, 0.98], [0.03, 1.12], [0, 1.32]], 4), core); head.scale.x = 0.45;
+    for (let i = 0; i < 3; i++) part(a, prof('lfl', [[0.02, 0], [0.3, 0], [0.2, 0.07], [-0.03, 0.1]], 0.008, 0.002), skin, 0, 0, 0, 0, 0, i * Math.PI * 2 / 3);
+    return a;
+  }
   part(a, lathe('ashaft', [[0, 0], [0.02, 0], [0.02, 0.98], [0, 0.98]], 6), M.brass);
   part(a, lathe('ahead', [[0, 0.95], [0.055, 0.97], [0.04, 1.03], [0, 1.16]], 6), M.steel);
   for (let i = 0; i < 3; i++) part(a, prof('afl', [[0.04, 0], [0.24, 0], [0.21, 0.065], [0.06, 0.07]], 0.008, 0.002), M.rune, 0, 0, 0, 0, 0, i * Math.PI * 2 / 3);
@@ -369,8 +376,8 @@ function arrowOf(M: Mats) {
 // tier colour and Legendary gilds the metal; its "crystal" node burns like the procedural crystal, "string" is the
 // bow string (its middle ring is moved to draw it) and "arrow" the nocked arrow (its nock at its origin, along +Z).
 type GlbName = 'crossbow' | 'rifle' | 'pistol' | 'hammer' | 'blade' | 'shield' | 'staff' | 'injector' | 'bow';
-interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] }
-const GLB_V = 13;
+interface GlbMeta { tip: number[]; sup?: number[]; nock?: number[]; str?: number[][] ; /** v128: the colour of a bow string */ cord?: string; /** v130: how many strings side by side (Gorhak's bow has three) */ cords?: number }
+const GLB_V = 17;
 let metaP: Promise<Record<string, GlbMeta>> | null = null;
 const glbWeapon = (name: string) => {
   metaP ??= fetch(`/models/weapons/weapons.json?v=${GLB_V}`).then(r => { if (!r.ok) throw new Error('weapons.json ' + r.status); return r.json(); })
@@ -480,7 +487,7 @@ const CARRY: Record<WeaponKind, Pose> = {
   injector: P({ m: [0.35, 0.45, -0.62], d: [1, 0.12, -0.6] }),
   // r14: carried low across the body, nose down to the left and the prod rolled up toward the viewer, so it reads as a crossbow, not a gun.
   crossbow: P({ m: [0.45, 0.32, -0.55], mp: [-0.3, 0.8, -1], d: [0.55, -0.6, -0.4], up: [0.75, 0.1, 0.65], wo: 1, sup: 1, op: [-0.2, -0.8, -1] }),
-  bow: P({ m: [0.3, -0.48, -0.62], mp: [-0.3, -0.8, -1], d: [1, 0, -0.25], up: [0.35, -0.1, 1], o: [0.3, 0.45, -0.6] }),
+  bow: P({ m: [0.28, -0.78, -0.55], mp: [-0.3, -0.8, -1], d: [0.3, -1, -0.1], up: [0.3, -0.35, 1], o: [0.3, 0.45, -0.6] }), // v128: out at the side, broadside to the one who looks: edge on, it was a line through the leg
 };
 // Held between attacks while a foe is in sight: ranged weapons stay aimed, melee weapons on guard.
 const AIM: Record<WeaponKind, Pose> = {
@@ -556,6 +563,9 @@ const PROP_GUN = {
   run: P({ m: [0.5, 0.32, -0.62], mp: [-0.6, 0.8, -0.6], d: [1, -0.22, -0.1], wo: 1, sup: 1, op: [-0.2, -1, -0.8] }),
   aim: P({ m: [0.6, 0.2, -0.3], mp: [-0.2, 0.8, -1], d: [1, 0, 0], wo: 1, sup: 1, op: [-0.1, -0.8, -1], st: -0.3 }),
 };
+/** v142: the same with a tablet held up in the other hand, its pane tilted to the sky and to the eye. */
+const READ: Partial<Pose> = { wo: 1, o: [0.66, -0.62, -0.42], op: [-0.5, -1, -0.5], d2: [0.7, 0.05, 0.6], up2: [-0.6, 0, 0.7] };
+const READ_GUN = { carry: { ...ONE_GUN.carry, ...READ }, run: { ...ONE_GUN.run, ...READ }, aim: { ...ONE_GUN.aim, ...READ } };
 function oneShot(t: number, kind: 'rifle' | 'pistols' = 'rifle', a = ONE_GUN.aim): Pose {
   const S = WEAPON_STRIKE[kind], k = WEAPON_FOLLOW[kind].reduce((sum, x) => sum + kickAt(t, S + x), kickAt(t, S));
   return { ...a, m: [a.m[0] - 0.08 * k, a.m[1], a.m[2] + 0.03 * k], d: [1, 0, Math.min(0.12, 0.12 * k)] };
@@ -674,18 +684,24 @@ const RUN_SIZE: Record<string, number> = { crossbow: 0.88, rifle: 1.6, pistol: 1
 interface Handle { a: [number, number, number]; r: number; r2?: number; y: number; z?: number; /** a staff's lower end: standing, it rests on the ground */ foot?: number }
 const POLE: Handle = { a: [0, 0, 1], r: 0.055, y: 0 }, STOCK: Handle = { a: [0, 1, 0.25], r: 0.06, r2: 0.09, y: -0.08 };
 const STAFF: Handle = { ...POLE, foot: -1.35 };
+/** v128: the bar behind a tall shield, a little farther along the fingers than a handle lies in the warden's glove. */
+const BAR: Handle = { a: [0, 1, 0], r: 0.05, y: 0, z: -0.15 };
 const HANDLE: Record<string, Handle> = {
   hammer: POLE, blade: POLE, staff: STAFF, rifle: STOCK, pistol: STOCK, crossbow: STOCK, injector: STOCK, shield: { a: [0, 1, 0], r: 0.05, y: 0 }, bow: { a: [0, 1, 0], r: 0.05, y: 0 },
   'eos-staff': STAFF, 'nyx-staff': STAFF, 'lira-hammer': { ...POLE, r: 0.07 }, 'bor-hammer': { ...POLE, r: 0.075 }, 'kael-hammer': { ...POLE, r: 0.085 }, 'tor-hammer': { ...POLE, r: 0.07 }, 'hnat-hammer': { ...POLE, r: 0.052 },
   'sava-axe': { ...POLE, r: 0.04 }, 'kit-blaster': { a: [0, 1, 0.4], r: 0.045, y: 0.03 }, 'lada-syringe': { ...POLE, r: 0.034 }, 'zina-staff': { ...POLE, r: 0.064, z: 0.04, foot: -2.3 }, 'ostap-hammer': { ...POLE, r: 0.058 },
   'zoryana-hammer': { ...POLE, r: 0.051 }, 'fedir-staff': { ...POLE, r: 0.066, z: -0.42, foot: -2.27 }, 'iryna-mace': { ...POLE, r: 0.05 }, 'mykyta-pick': { ...POLE, r: 0.051 }, 'oles-pistol': { a: [0, 1, 0.35], r: 0.05, y: 0 },
   'ruzha-staff': { ...POLE, r: 0.055, z: -0.34, foot: -2.72 }, 'yevka-hammer': { ...POLE, r: 0.049 }, 'taras-hammer': { ...POLE, r: 0.057 }, 'ivo-axe': { ...POLE, r: 0.049 }, 'danka-harpoon': { a: [0, 1, 0.1], r: 0.055, y: 0 },
-  'olena-rod': { ...POLE, r: 0.052, z: -0.1 }, 'pylyp-hook': { ...POLE, r: 0.065, r2: 0.085 }, 'vixen-harpoon': { a: [0, 1, 0.25], r: 0.07, r2: 0.1, y: -0.12, z: -0.1 }, 'wren-crossbow': { a: [0, 0.25, 1], r: 0.09, r2: 0.09, y: 0.08 },
+  'bohdan-shield': { ...BAR, z: -0.03 }, 'halyna-shield': BAR, 'stepan-shield': BAR, 'vovk-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bila-bow': { a: [0, 1, 0], r: 0.05, y: 0 }, 'bohdan-mace': { ...POLE, r: 0.044 }, 'halyna-mace': { ...POLE, r: 0.04 }, 'stepan-mace': { ...POLE, r: 0.042 },
+  'marta-syringe': { ...POLE, r: 0.03, r2: 0.03 }, 'olena-rod': { ...POLE, r: 0.052, z: -0.1 }, 'pylyp-hook': { ...POLE, r: 0.065, r2: 0.085 }, 'vixen-harpoon': { a: [0, 1, 0.25], r: 0.07, r2: 0.1, y: -0.12, z: -0.1 }, 'myron-blaster': { a: [0, 1, 0.22], r: 0.05, r2: 0.09, y: 0 }, 'myron-tablet': { a: [0, 1, 0], r: 0.045, y: 0 }, 'yarko-harpoon': { a: [0, 1, 0.22], r: 0.045, r2: 0.1, y: 0 }, 'wren-crossbow': { a: [0, 0.25, 1], r: 0.09, r2: 0.09, y: 0.08 },
 };
+/** v128: a tall shield (GEAR) stands off to the left between fights, so the hero is seen beside it; the mace is up at the right shoulder. */
+const SHIELDED = { ...CARRY.blade, m: [0.38, 0.8, -0.6] as C, mp: [-0.5, 0.9, -1] as C, d: [0.6, 0.45, 0.6] as C, o: [0.5, -0.24, -0.55] as C, op: [-0.2, -1, -0.25] as C, d2: [1, -0.25, 0] as C };
+const SHIELD_AIM = { ...AIM.blade, m: [0.42, 0.75, -0.55] as C, d: [0.8, 0.4, 0.42] as C, o: [0.6, -0.18, -0.52] as C, op: [-0.2, -1, -0.25] as C };
 // v80: a staff is not walked upright: on the way, and all through a fight seen from above, both hands hold it across the body.
 const RUNNING: Partial<Record<WeaponKind, Pose>> = { staff: P({ m: [0.3, 0.42, -0.72], d: [0.5, -0.62, 0.6], up: null, wo: 1, sup: 1, op: [-0.1, -1, -0.7] }) };
 export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string | undefined, opts: { /** v19: the class whose weapon this hero carries, when it is not the body's (url w=) */ wcls?: string; reduced?: () => boolean; debug?: boolean; /** hero tier 0..4: the weapon's metal and rune colour */ tier?: number;
-  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number; /** v55: the arena's look (url wl=) */ look?: boolean; /** v109: the rune light (url wg=) */ glow?: number; /** v77: the hero's own weapon file (ownmodels.ts) */ own?: OwnModel } = {}): Armed | null {
+  /** v17 round 3: the run's dress: oversized weapons (RUN_SIZE). */ run?: boolean; /** v36: the equipped class weapon's tier (url wt=), -1 for none */ arm?: number; /** v55: the arena's look (url wl=) */ look?: boolean; /** v109: the rune light (url wg=) */ glow?: number; /** v77: the hero's own weapon file (ownmodels.ts) */ own?: OwnModel; /** v128: the hero's own weapon and shield in the hands of the class body (ownmodels.ts) */ gear?: Gear } = {}): Armed | null {
   const kind = opts.wcls ? CLASS_WEAPON[opts.wcls] : cls ? CLASS_WEAPON[cls] : undefined; if (!kind) return null;
   const bones: THREE.Object3D[] = []; model.traverse(o => { if ((o as THREE.Bone).isBone) bones.push(o); });
   const find = (...res: RegExp[]) => { for (const re of res) { const b = bones.find(o => re.test(o.name.replace(/^mixamorig:?/i, ''))); if (b) return b; } return undefined; };
@@ -702,39 +718,42 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
 
   // The weapons, children of the model root; their transforms are written in world space each frame from the hand.
   const arm = opts.arm ?? -1, tierN = Math.max(0, Math.min(4, Math.round(arm >= 0 ? arm : opts.tier ?? 0))), tierM = opts.look ? LAUREL : tierN, M = opts.glow === undefined ? matsFor(tierM) : lit(matsFor(tierM), opts.glow);
-  const mainName = kind === 'pistols' ? 'pistol' : kind, secName = kind === 'pistols' ? opts.own?.one ? '' : 'pistol' : kind === 'blade' ? 'shield' : '';
+  const mainName = kind === 'pistols' ? 'pistol' : kind, secName = kind === 'pistols' ? opts.own?.one ? '' : 'pistol' : kind === 'blade' || opts.own?.off ? 'shield' : '';
   const main = build(mainName, M), second = secName ? build(secName as 'pistol' | 'shield', M) : null;
   // In the run the weapon grows around its grip; `big` keeps the off hand's hold (sup) at its old distance from the grip,
   // so a two-handed weapon is still held within reach.
-  const big = opts.run ? opts.own?.run ?? RUN_SIZE[mainName] ?? 1 : 1;
+  const big = opts.run ? opts.own?.run ?? opts.gear?.run ?? RUN_SIZE[mainName] ?? 1 : 1;
   const pair = !!opts.own && kind === 'pistols' && !!second; // v118: a hero's own pistol is carried in both hands, v119: or in one (`one`)
   if (opts.own?.thin) for (const b of pair ? [main, second!] : [main]) { b.k.x *= opts.own.thin; b.k.y *= opts.own.thin; }
-  if (opts.run) { main.k.multiplyScalar(big); second?.k.multiplyScalar(pair ? big : RUN_SIZE[secName] ?? 1); }
-  const own = opts.own?.weapon;
+  if (opts.run) { main.k.multiplyScalar(big); second?.k.multiplyScalar(pair ? big : opts.gear?.runShield ?? (opts.own?.off ? big : RUN_SIZE[secName]) ?? 1); }
+  const own = opts.own?.weapon ?? opts.gear?.weapon, side = opts.gear?.shield ?? opts.own?.off;
   if (arm >= 0) { if (!own) ornament(main, mainName, arm, M); if (second && secName === 'pistol' && !own) ornament(second, secName, arm, M); }
   root.add(main.g); if (second) root.add(second.g);
   // The bow's string (two thin bars from the tips to the nock) and the nocked arrow.
   let str: THREE.Mesh[] = [], arrow: THREE.Object3D | null = null;
   if (kind === 'bow') {
-    str = [0, 1].map(() => { const m = new THREE.Mesh(rod(), M.string); m.frustumCulled = false; main.g.add(m); return m; });
-    arrow = arrowOf(M); main.g.add(arrow);
+    str = [0, 1].map(() => { const m = new THREE.Mesh(rod(), M.string); m.frustumCulled = false; m.userData.fx = true; main.g.add(m); return m; });
+    arrow = arrowOf(M, own ? 0x6f9bff : undefined); arrow.userData.fx = true; main.g.add(arrow);
     arrow.visible = false;
   }
   // The authored GLB weapons replace the procedural ones once loaded. The bow's GLB string gets its own copy of the
   // geometry in the weapon frame; `mids` are its middle ring (vertex index, offset from the nock), moved to draw it.
-  let dead = false, glbStr: THREE.Mesh | null = null; const mids: [number, number, number, number][] = [];
+  let dead = false, chain: THREE.Object3D | null = null, glbStr: THREE.Mesh | null = null; const mids: [number, number, number, number][] = [];
   const glbName = (kind === 'pistols' ? 'pistol' : kind) as GlbName;
   const take = (b: Built, name: string) => glbWeapon(name).then(({ scene, meta }) => {
     if (dead) return;
-    const w = adopt(b, scene, meta, own ? null : opts.glow === undefined ? matsFor(tierM, true) : lit(matsFor(tierM, true), opts.glow), opts.own?.sat);
+    const w = adopt(b, scene, meta, own || side === name ? null : opts.glow === undefined ? matsFor(tierM, true) : lit(matsFor(tierM, true), opts.glow), opts.own?.sat);
     if (own && opts.glow !== undefined) w.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.isMeshStandardMaterial && !m.emissiveMap) { m.emissive.set(opts.glow!); m.emissiveIntensity = .16; } });
     // r15: the crossbow's rune lines burn cyan at every tier (Legendary gold on its brass would vanish); the tier shows in the metal.
     if (kind === 'crossbow' && tierN && !opts.look && opts.glow === undefined) { const gold = matsFor(tierN, true).rune, cyan = matsFor(0, true).rune; w.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.material === gold) m.material = cyan; }); }
+    w.traverse(o => { if (o.name === 'chain') chain = o; });
     for (const f of flashes) if (f.parent === b.g) { f.position.copy(b.tip).add(new THREE.Vector3(0, 0, 0.2)); f.updateMatrix(); }
     if (b !== main || kind !== 'bow') return;
-    str = []; arrow = null;
     let sNode: THREE.Mesh | null = null, aNode: THREE.Object3D | null = null;
     w.traverse(o => { if (!sNode && (o as THREE.Mesh).isMesh && /^string/i.test(o.name)) sNode = o as THREE.Mesh; if (!aNode && /^arrow/i.test(o.name)) aNode = o; });
+    if (sNode) { for (const m of str) m.removeFromParent(); str = []; } if (aNode) { arrow?.removeFromParent(); arrow = null; }
+    if (str.length) for (let n = 1; n < (meta.cords ?? 1); n++) for (const _ of [0, 1]) { const m = str[0].clone(); m.frustumCulled = false; main.g.add(m); str.push(m); }
+    if (meta.cord) for (const m of str) { m.material = (m.material as THREE.MeshStandardMaterial).clone(); (m.material as THREE.MeshStandardMaterial).color.set(meta.cord); }
     const nk = b.nock ?? new THREE.Vector3();
     if (sNode) {
       const sm = sNode as THREE.Mesh, rel = relTo(sm, w), g = sm.geometry, p = g.attributes.position, n = p.count;
@@ -769,13 +788,13 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     ready = take(main, own).then(() => { if (arm >= 0) ornament(main, mainName, arm, M, main.tip.z / len); main.g.visible = true; });
     if (pair) ready = Promise.all([ready, take(second!, own).then(() => { second!.g.visible = true; })]);
   } else take(main, glbName);
-  if (second && !pair) take(second, kind === 'blade' ? 'shield' : glbName);
+  if (second && !pair) { const s = take(second, side ?? (kind === 'blade' ? 'shield' : glbName)); if (side) { second.g.visible = false; ready = Promise.all([ready, s.then(() => { second.g.visible = true; })]); } }
 
   let t = 99, wA = 0, hold = 0, cheerOn = false, wC = 0, twist = 0, wR = 0, stand = 0;
   const S = WEAPON_STRIKE[kind], strike = opts.own?.strike ?? S, shots = [S, ...WEAPON_FOLLOW[kind].map(x => S + x)];
   // v80: the hands on the handles (grip80.ts)
   const hands = { r: handOf(model, B.rHand, B.rFore, true, opts.own?.fist?.r), l: handOf(model, B.lHand, B.lFore, false, opts.own?.fist?.l, opts.own?.tuck) }, heldBy = (h: THREE.Object3D) => h === B.rHand ? hands.r : hands.l;
-  const g1 = HANDLE[opts.own?.weapon ?? ''] ?? HANDLE[mainName], g2 = pair ? g1 : secName ? HANDLE[secName] : null;
+  const g1 = HANDLE[own ?? ''] ?? HANDLE[mainName], g2 = pair ? g1 : secName ? HANDLE[side ?? secName] : null;
   const v = { sm: V(), F: V(), R: V(), a: V(), b: V(), c: V(), d: V(), e: V(), n: V(), p: V(), q: V(), w: V() };
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), qI = new THREE.Quaternion(), m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), sc = V();
   let L = 1;
@@ -819,7 +838,15 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
     root.updateWorldMatrix(true, false); m5.copy(root.matrixWorld).invert();
     b.g.matrix.multiplyMatrices(m5, m4); b.g.updateMatrixWorld(true);
   };
-  const axis = V(), ga = V(), gb = V();
+  // v128: the ball of a flail hangs from the end of the handle and lags behind it: a weight on a cord, pulled down and along by the hand.
+  const bob = V(), was = V(), vel = V(), hook = V(), want = V(); let swung = false;
+  const hang = (c: THREE.Object3D, dt: number) => {
+    const p = c.parent!; p.updateWorldMatrix(true, false); hook.copy(c.position).applyMatrix4(p.matrixWorld); const far = 0.5 * main.k.z * L;
+    if (!swung || reduced() || dt <= 0 || hook.distanceTo(bob) > far * 4) { bob.copy(hook).y -= far; vel.set(0, 0, 0); swung = true; }
+    else { const h = Math.min(dt, 0.05); vel.y -= (t > 0.36 && t < 1.2 ? 120 : 52) * far * h; axis.set(0, 0, 1).transformDirection(main.g.matrixWorld); if (t < 0.36) vel.addScaledVector(axis, 160 * far * h); vel.multiplyScalar(Math.exp(-(t > 0.36 && t < 1.2 ? 9 : 5) * h)); was.copy(bob); bob.addScaledVector(vel, h); want.subVectors(bob, hook).normalize(); const fold = want.dot(axis) + 0.35; if (fold < 0) want.addScaledVector(axis, -fold); want.setLength(far); bob.copy(hook).add(want); vel.subVectors(bob, was).divideScalar(h); }
+    m5.copy(p.matrixWorld).invert(); want.copy(bob).applyMatrix4(m5).sub(c.position).normalize(); c.quaternion.setFromUnitVectors(FWD, want); c.updateMatrix(); c.updateMatrixWorld(true);
+  };
+  const axis = V(), ga = V(), gb = V(), DRAW = opts.own && kind === 'bow' ? opts.own.draw?.[1] ?? 0.92 : 0.72; // how far a string is drawn, in arm lengths
   const d1 = V(), u1 = V(), tgt = V(), pole = V(), sp = V();
 
   // v80: the mixer writes a bone only when its clip's value changes. A bone the clip holds still would keep last frame's turn and
@@ -845,29 +872,36 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       let want = aimYaw === undefined ? 0 : aimYaw - rootYaw; want = Math.atan2(Math.sin(want), Math.cos(want));
       want = Math.max(-1.3, Math.min(1.3, want)) * wA;
       twist += (want - twist) * Math.min(1, dt * 18);
-      wR += ((moving || opts.run ? 1 : 0) - wR) * Math.min(1, dt / 0.1); const two = !!opts.own && kind === 'hammer' && !opts.own.one, one = opts.own?.one && (kind === 'hammer' || kind === 'staff' || kind === 'injector' || kind === 'rifle' || kind === 'pistols') ? kind : null, gun = one === 'rifle' || one === 'pistols' ? one : null, guns = opts.own?.prop ? PROP_GUN : ONE_GUN, carry = two ? mix(TWO.carry, TWO.run, wR) : one === 'hammer' ? mix(ONE.carry, ONE.run, wR) : one === 'injector' ? mix(ONE_NEEDLE, CARRY.injector, wR) : gun ? mix(guns.carry, guns.run, wR) : one ? mix(CARRY.staff, ONE_STAFF.run, wR) : RUNNING[kind] && !opts.own?.carry ? mix(CARRY[kind], RUNNING[kind], wR) : CARRY[opts.own?.carry ?? kind];
-      let pose = mix(carry, two ? t < 2 ? twoBlow(t) : TWO.aim : one === 'hammer' ? t < 2 ? oneBlow(t) : ONE.aim : one === 'staff' ? t < 2 ? oneThrust(t) : ONE_STAFF.aim : gun ? t < 2 ? oneShot(t, gun, guns.aim) : guns.aim : t < 2 ? attackPose(kind, t) : AIM[kind], wA);
+      wR += ((moving || opts.run ? 1 : 0) - wR) * Math.min(1, dt / 0.1); const two = !!opts.own && kind === 'hammer' && !opts.own.one, one = opts.own?.one && !opts.gear?.shield && (kind === 'hammer' || kind === 'staff' || kind === 'injector' || kind === 'rifle' || kind === 'pistols') ? kind : null, gun = one === 'rifle' || one === 'pistols' ? one : null, guns = opts.own?.prop ? PROP_GUN : opts.own?.off ? READ_GUN : ONE_GUN, carry = opts.gear?.shield ? SHIELDED : two ? mix(TWO.carry, TWO.run, wR) : one === 'hammer' ? mix(ONE.carry, ONE.run, wR) : one === 'injector' ? mix(ONE_NEEDLE, CARRY.injector, wR) : gun ? mix(guns.carry, guns.run, wR) : one ? mix(CARRY.staff, ONE_STAFF.run, wR) : RUNNING[kind] && !opts.own?.carry && !opts.gear?.two ? mix(CARRY[kind], RUNNING[kind], wR) : CARRY[opts.own?.carry ?? (opts.gear?.two ? 'hammer' : kind)];
+      let pose = mix(carry, two ? t < 2 ? twoBlow(t) : TWO.aim : one === 'hammer' ? t < 2 ? oneBlow(t) : ONE.aim : one === 'staff' ? t < 2 ? oneThrust(t) : ONE_STAFF.aim : gun ? t < 2 ? oneShot(t, gun, guns.aim) : guns.aim : opts.gear?.shield ? { ...(t < 0.06 ? mix(SHIELD_AIM, attackPose(kind, 0.06), t / 0.06) : mix(attackPose(kind, t), SHIELD_AIM, ease((t - 0.39) / 0.2))), o: SHIELD_AIM.o, op: SHIELD_AIM.op } : t < 2 ? attackPose(kind, t) : AIM[kind], wA);
       if (wC > 0) pose = mix(pose, opts.own && kind !== 'bow' ? { ...CHEER[kind], ...OWN_CHEER } : CHEER[kind], wC);
       // Recoil lives in the attack pose; with reduced motion the guns hold the plain aim instead.
       if (red && (kind === 'rifle' || kind === 'crossbow' || kind === 'pistols' || kind === 'injector')) { const a = mix(carry, gun ? guns.aim : AIM[kind], wA); pose = { ...pose, m: a.m, d: a.d, o: a.o, d2: a.d2 }; }
+      if (opts.gear?.two && wA) { const S = WEAPON_STRIKE[kind], Z = WEAPON_STRIKE.staff; pose = mix(carry, attackPose('staff', Math.min(1, t / S) * Z), wA); } // v129: a long needle is thrust like a staff, in the needle's own time, and held at the end of the thrust while it aims
       if (opts.own?.two && wA) pose = { ...pose, ...mix(pose, { ...pose, m: [pose.m[0] - 0.5, 0.26, pose.m[2] - 0.32], d: [1, -0.4, pose.d[2]], wo: 1, sup: 1, op: [-0.1, -1, -0.7] }, wA) };
       if (!opts.own?.one && opts.own?.out) pose = { ...pose, m: [pose.m[0], pose.m[1] + opts.own.out, pose.m[2]] };
       else if (opts.own?.out) { const o = opts.own.out; pose = { ...pose, m: [pose.m[0] + o * 0.5, pose.m[1] + o, pose.m[2]], d: [pose.d[0], pose.d[1] + (kind === 'staff' ? 0 : o * 0.6), pose.d[2]] }; }
+      if (opts.own && opts.gear?.shield && wA) pose = { ...pose, m: [pose.m[0], pose.m[1] + (Math.max(pose.m[1], 0.8) - pose.m[1]) * wA, pose.m[2]], d: [pose.d[0], pose.d[1] + (Math.max(pose.d[1], 0.1) - pose.d[1]) * wA, pose.d[2]] }; // v139: a tall shield covers the other half of the body: the blow stays on its own side and never goes through the plate
       if (opts.own?.edge) pose = { ...pose, up: null, m: [pose.m[0] - opts.own.edge * 0.45 * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.m[1], pose.m[2]], d: [pose.d[0] + opts.own.edge * Math.max(0, Math.min(1, pose.d[0] * 8)), pose.d[1], pose.d[2]] };
       if (opts.own?.bend !== undefined && pose.bn) pose = { ...pose, bn: pose.bn * opts.own.bend };
       if (opts.own?.high) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] + opts.own.high * (1 - wA)] };
+      if (opts.own && kind === 'bow') pose = { ...pose, st: pose.st - 0.35 * wA }; // v130: an archer stands side on, so the elbow goes back past the chest and not across it
       stand = (1 - wR) * (1 - wA) * (1 - wC);
       const spin = twist + pose.st, spines = [B.sp0, B.sp1, B.sp2].filter(Boolean) as THREE.Object3D[];
       if (spines.length && Math.abs(spin) > 1e-4) for (const s of spines) { q1.setFromAxisAngle(UP, spin / spines.length); s.getWorldQuaternion(q2); q2.premultiply(q1); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); }
       if (spines.length && pose.bn) { q3.setFromAxisAngle(v.w.set(Math.cos(body + twist), 0, -Math.sin(body + twist)), pose.bn / spines.length); for (const s of spines) { s.getWorldQuaternion(q2); q2.premultiply(q3); s.parent!.getWorldQuaternion(q1); s.quaternion.copy(q1.invert().multiply(q2)); s.updateMatrixWorld(true); } }
       // The head keeps looking at the target through the stance turn.
       if (B.neck && Math.abs(pose.st) > 1e-4) { q1.setFromAxisAngle(UP, -pose.st * 0.8); B.neck.getWorldQuaternion(q2); q2.premultiply(q1); B.neck.parent!.getWorldQuaternion(q1); B.neck.quaternion.copy(q1.invert().multiply(q2)); B.neck.updateMatrixWorld(true); }
+      // v128: a bow of the hero's own is held a little lower, so the face stays clear over the drawing hand
+      if (kind === 'bow' && (opts.gear || opts.own) && wA) pose = { ...pose, m: [pose.m[0], pose.m[1] + (opts.own ? 0.24 + (opts.own.draw?.[0] ?? 0) : 0) * wA, pose.m[2] - (opts.own ? 0.4 : 0.26) * wA], op: opts.own ? mix(carry, { ...pose, op: [-1, 0.55, -0.1] }, wA).op : [pose.op[0], pose.op[1], pose.op[2] - 0.3 * wA] };
       if (opts.own?.low && wA) pose = { ...pose, m: [pose.m[0], pose.m[1], pose.m[2] - opts.own.low * wA], ...(pair && { o: [pose.o[0], pose.o[1], pose.o[2] - opts.own.low * wA] as C }) };
       // Aim frame.
       const yaw = body + twist; v.F.set(Math.sin(yaw), 0, Math.cos(yaw)); v.R.crossVectors(v.F, UP);
       B.rArm!.getWorldPosition(v.a); B.lArm!.getWorldPosition(v.b); v.sm.addVectors(v.a, v.b).multiplyScalar(0.5);
       L = B.rArm!.getWorldPosition(v.a).distanceTo(B.rFore!.getWorldPosition(v.b)) + v.b.distanceTo(B.rHand!.getWorldPosition(v.c));
       const bow = kind === 'bow';
+      // v128: how far the drawing hand has come (0 at the string at rest, 1 at the cheek) and how far the string is drawn with it
+      const back = ease((t - S - 0.2) / 0.15), pull = t < S ? 0.2 + 0.8 * pose.draw : (1 + 0.12 * ease((t - S) / 0.08)) * (1 - back) + 0.2 * back, drawn = wA * (t < S || back === 1 ? pull : 0);
       const [mUp, mLo, mHand, oUp, oLo, oHand] = bow ? [B.lArm!, B.lFore!, B.lHand!, B.rArm!, B.rFore!, B.rHand!] : [B.rArm!, B.rFore!, B.rHand!, B.lArm!, B.lFore!, B.lHand!];
       // Main hand to its target, then the weapon into it.
       ik(mUp, mLo, mHand, pt(pose.m, tgt), dir(pose.mp, pole), 1);
@@ -875,7 +909,7 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
       if (pose.up) dir(pose.up, u1); else u1.crossVectors(d1, v.R).normalize();
       // The drawn bow leans its top away from the camera (world -Z in the run and on the stages): seen from the run's
       // high camera a bow standing upright beside the hero, or canted toward the lens, shrinks to a line.
-      if (bow) u1.z -= 0.2 * wA;
+      if (bow && opts.run) u1.z -= 0.2 * wA; else if (bow) u1.lerp(dir([0, 0.22, 1], v.q), wA); // v128: seen from eye level it stands upright
       place(main, mHand, mLo, d1, u1);
       // Off hand: on the weapon (support point), or its own target (shield, second pistol, bow string).
       if (pose.wo > 0.001) {
@@ -886,36 +920,42 @@ export function armHero(model: THREE.Object3D, root: THREE.Object3D, cls: string
           if (opts.own) { oUp.getWorldPosition(v.q); mHand.getWorldPosition(v.d); const far = 1.04 * L, near = 0.3 * L / Math.max(1e-3, sp.distanceTo(v.d)); for (let k = 1; k > near && sp.distanceTo(v.q) > far; k -= 0.04) sp.copy(main.sup).multiplyScalar(k / big).applyMatrix4(main.g.matrixWorld); }
           tgt.lerp(sp, pose.sup);
         }
-        else if (pose.sup > 0 && bow) tgt.lerp(sp.set(0, 0, -0.14 / big).applyMatrix4(main.g.matrixWorld), pose.sup);
+        else if (bow) tgt.lerp(sp.copy(main.nock!).setZ(main.nock!.z - pull * DRAW / main.k.z).applyMatrix4(main.g.matrixWorld), wA); // v128: the fingers stay on the string
+        if (bow && opts.own && t > S) { const k = ease((t - S) / 0.12) * (1 - back) * wA * L; tgt.addScaledVector(v.R, 0.42 * k).addScaledVector(v.F, -0.12 * k).addScaledVector(UP, 0.08 * k); } // v130: let go, the hand flies open to the side
         const H = heldBy(oHand), on = main.sup ? pose.sup : 0;
         ik(oUp, oLo, oHand, tgt, dir(pose.op, pole), pose.wo);
         if (H && on > 0) { // the palm, not the wrist, comes to the handle: turn, measure, correct
           const rr = (g1.r2 ?? g1.r) * main.k.x * L / H.scale(); ga.copy(tgt); axis.set(0, 0, 1).transformDirection(main.g.matrixWorld);
           for (let i = 0; i < 3; i++) { H.turn(axis, pose.wo * on, g1.a[2] === 1 ? v.F : undefined); oHand.localToWorld(H.centre(rr, gb)); ga.addScaledVector(gb.sub(tgt), -on); ik(oUp, oLo, oHand, ga, dir(pose.op, pole), pose.wo); }
           H.turn(axis, pose.wo * on, g1.a[2] === 1 ? v.F : undefined); H.close(axis, rr, pose.wo * on, Math.max(0, Math.min(1, (pose.bn ?? 0) / 0.3)));
-        } else if (H && !second) H.close(UP, 0.05 * L / H.scale(), bow ? wA : 0);
+        } else if (H && bow && wA > 0.01) { // v128: the string is held as a thin handle: the fingers, not the wrist, are on it
+          const rr = 0.03 * L / H.scale(); ga.copy(tgt); axis.set(0, 1, 0).transformDirection(main.g.matrixWorld);
+          for (let i = 0; i < 3; i++) { H.turn(axis, wA); oHand.localToWorld(H.centre(rr, gb)); ga.addScaledVector(gb.sub(tgt), -wA); ik(oUp, oLo, oHand, ga, dir(pose.op, pole), pose.wo); }
+          H.turn(axis, wA); H.close(axis, rr, wA);
+        } else if (H && !second) H.close(UP, 0.05 * L / H.scale(), 0);
       } else if (!second) {
         // the free arm of a hero with a wide belt hangs a little out, so the fist does not touch the bags
         if (opts.own?.clear && wR < 1) { q1.setFromAxisAngle(v.F, opts.own.clear * (1 - wR)); oUp.getWorldQuaternion(q2); q2.premultiply(q1); oUp.parent!.getWorldQuaternion(q1); oUp.quaternion.copy(q1.invert().multiply(q2)); oUp.updateMatrixWorld(true); }
         const H = heldBy(oHand); H?.close(UP, 0.05 * L / H.scale(), 0);
       }
       if (second) place(second, B.lHand!, B.lFore!, dir(pose.d2, d1), dir(pose.up2, u1));
+      if (chain) hang(chain, dt);
       // The bow string: straight between the tips, or pulled to the drawing hand; the arrow sits on it while drawing.
       if (bow) {
         const nock = sp.copy(main.nock!);
-        if (pose.draw > 0.01) { m5.copy(main.g.matrixWorld).invert(); nock.lerp(oHand.getWorldPosition(v.q).applyMatrix4(m5), Math.min(1, pose.draw * 1.4)); nock.x = 0; }
+        nock.z -= drawn * DRAW / main.k.z;
         if (glbStr) {
           const p = glbStr.geometry.attributes.position as THREE.BufferAttribute;
           for (const [i, x, y, z] of mids) p.setXYZ(i, nock.x + x, nock.y + y, nock.z + z);
           p.needsUpdate = true; glbStr.updateMatrixWorld(true);
         }
         for (let i = 0; i < str.length; i++) {
-          const tip = v.q.copy(main.str![i]), m = str[i], len = tip.distanceTo(nock);
-          m.position.addVectors(tip, nock).multiplyScalar(0.5); m.scale.set(0.009, len, 0.009);
-          m.quaternion.setFromUnitVectors(UP, v.w.subVectors(tip, nock).normalize());
+          const tip = v.q.copy(main.str![i % 2]), m = str[i], beside = i >> 1, at = v.w.copy(nock); tip.z += beside * 0.06; tip.y *= 1 - beside * 0.05; at.z += beside * 0.06 * (1 - Math.min(1, drawn));
+          const len = tip.distanceTo(at); m.position.addVectors(tip, at).multiplyScalar(0.5); m.scale.set(0.009, len, 0.009);
+          m.quaternion.setFromUnitVectors(UP, at.subVectors(tip, at).normalize());
         }
         // The arrow sits on the string from the nock while it is drawn; at the release it leaves (the game's shot flies on).
-        if (arrow) { arrow.visible = hold > 0 && t < S && t > 0.02; arrow.position.copy(nock); arrow.quaternion.setFromUnitVectors(FWD, v.w.copy(main.tip).sub(nock).normalize()); arrow.updateMatrixWorld(true); }
+        if (arrow) { arrow.visible = drawn > 0.15; arrow.position.copy(nock); arrow.quaternion.setFromUnitVectors(FWD, v.w.copy(main.tip).sub(nock).normalize()); arrow.updateMatrixWorld(true); }
         for (const m of str) m.updateMatrixWorld(true);
       }
       for (const m of moved) m.ours.copy(m.bone.quaternion);

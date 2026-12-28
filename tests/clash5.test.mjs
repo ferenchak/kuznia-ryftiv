@@ -1,7 +1,7 @@
 // The fight of five against five: it always ends, it is fair to equals, and power, soldiers and a well-timed tap matter.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, LONGEST, release, ROLE, step } from '../src/clash5.ts';
+import { begin, byHand, HELD, LONGEST, release, ROLE, step } from '../src/clash5.ts';
 import { arenaText, steps5 } from '../src/powers5.ts';
 import { readFileSync } from 'node:fs';
 const rng = s => () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -22,7 +22,7 @@ test('equals are even, and power decides more the bigger it is', () => {
 });
 test('soldiers help', () => { assert.ok(rate(400, 70, 70, { ga: 3 }).w > 0.62); });
 test('a power goes off only when it is full', () => { const r = rng(5), f = begin(team(r, 60), team(r, 60), r), out = []; assert.equal(release(f, 0, out), false); f.units[0].charge = 1; assert.equal(release(f, 0, out), true); assert.equal(out[0].k, 'power'); assert.equal(f.units[0].charge, 0); });
-test('without a tap the powers of the player wait', () => { const f = play(11, 60, 60, { auto: false }); assert.ok(f.won >= 0); assert.ok(f.units.filter(u => u.side === 0 && u.hp > 0).every(u => u.charge >= 0)); });
+test('v138: without a tap powers go off late, so an easier rival can still be beaten and a tap still pays', () => { const o = { auto: false }, idle = rate(400, 70, 64, o).w, auto = rate(400, 70, 64).w; assert.ok(idle > 0.3, String(idle)); assert.ok(auto > idle + 0.1, `${auto} ${idle}`); const f = play(11, 60, 60, o); assert.ok(f.won >= 0); assert.ok(f.units.filter(u => u.side === 0 && u.hp > 0).every(u => u.charge >= 0)); });
 test('a hero in the row of their role does more', () => {
   const lone = cls => ({ cls, name: cls, power: 70, guard: 0 }), t = ['warden', 'smith', 'hunter', 'scout', 'medic'], rate2 = (a, b) => { let w = 0; for (let i = 1; i <= 500; i++) { const f = begin(a.map(lone), b.map(lone), rng(i * 101), true); let k = 0; while (f.won < 0 && k++ < 2000) step(f, 0.1); w += f.won === 0; } return w / 500; };
   const right = rate2(t, [...t].reverse()), same = rate2(t, t); console.log({ right, same }); assert.ok(Math.abs(same - 0.5) < 0.08, String(same)); assert.ok(right > 0.65, String(right));
@@ -40,4 +40,8 @@ test('v64: every hero has a power of their own in the ring, in words that name e
     const role = ROLE[h.cls]; let w = 0; for (let i = 1; i <= 160; i++) { const r = rng(i * 31 + 7), A = squad(r, MIX), B = squad(r, MIX); A[role === 'tank' ? i % 2 : role === 'support' ? 2 : 3 + i % 2] = { ...h, name: h.hid, power: 70, guard: 0 }; const f = begin(A, B, rng(i * 977), true); let k = 0; while (f.won < 0 && k++ < 2000) step(f, 0.1); w += f.won === 0; }
     assert.ok(w / 160 > 0.28 && w / 160 < 0.72, `${h.hid} ${w / 160}`); }
   assert.ok(seen.size >= 34, String(seen.size));
+});
+test('v138: after a tap, and after a jam, a full power leaves time to choose', () => {
+  const r = rng(5), f = begin(team(r, 60), team(r, 60), r); f.units[1].charge = 1; step(f, 0.1); assert.ok(f.units[1].due > 0); byHand(f); assert.ok(Math.abs(f.units[1].due - f.t - HELD) < 1e-9);
+  f.units[1].jam = f.t + 3; step(f, 0.1); assert.equal(f.units[1].due, 0);
 });

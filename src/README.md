@@ -530,6 +530,29 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
+## v142: Skarn and MR-10 in plate, by one script
+
+- `art-src/heroes139/kit.py <id>` keeps the tools (`take`, `paint`, `metal`, `cloth`, `helm`, `collar`, `gauntlets`, `domes`, `turned`) and one short function per hero; `kit.sh <id>` runs it with the usual steps after it, about 40 s. A new hero in plate is a new function.
+- Traps. `keep=u,v node hero.mjs` (heroes117) leaves the made-up plates out of the thinning. A plate needs ONE set of weights (`stiff`): weights that differ from point to point bend its straight lines once an arm is raised. What is left of Gorhak's own plates beside a new one goes under it, with its weights; the wax seals and paper hang from the breast.
+- An item in the other hand: `OWN[id].off` names a weapon file and `weapons3d.ts` holds it like a shield, in front of the hero; MR-10 reads a tablet and fires with one hand.
+- Weapons: `python3 art-src/heroes127/gear.py x yarko` and `x myron` (two files).
+
+## v139: Belthar in full plate, without a model service
+
+- The cards share one school of armour and one pose, so a hero in plate needs no body of their own from Tripo. `art-src/heroes139/bohdan.py` takes Gorhak's rigged body, takes the head off, and bakes where every point of its picture lies on the body; the card, scaled to the same height, then paints the breastplate, belt, tabard and shoulder runes straight on to it.
+- New shapes come from the card's own outlines: the helm is a round grid with the card on its front half (mirrored) and plain steel behind, sunk at the slit and raised at the gold; the finials are turned on a lathe; a smooth gorget covers the cleft of the old collar and carries the runes. All are joined to the body with one bone each, or the weights of the plate under them.
+- The atlas is a quarter larger than the body's picture, so the texture leaves `hero.mjs` at 1920.
+- Shield and flail: `art-src/heroes127/gear.py x bohdan`. The bell is a real one. A hero with a body of their own and a `GEAR` shield strikes on the free side only (`weapons3d.ts`), or the chain goes through the plate.
+- Next by the same way: MR-10, Skarn, Gromdin, Halanor.
+
+## v137: Strixa and Gorhak with bodies of their own
+
+- The owner saw both on a shared class body and called it horrible; a hero on such a body cannot come near the card. The rule since then: the whole figure beside the card first, then the grip, judged by a reviewer who did not make it, 9 of 10 to pass (`art-src/heroes118/rules.md`).
+- Bodies: one picture each to Tripo (25 credits a body). Source pictures: Canva, cleaned with `art-src/heroes130/ref.py`. Tripo's own rig failed on Strixa's cloak, so the skeleton is made here for nothing: `art-src/heroes130/rig.py` (joints read off slices of the body; cloth, mantle, shoulder plates and seals are weighted by rule). The whole way: `bila.sh`, `vovk.sh` in the same folder, then `finish.mjs` for runes, violet cloth and a dark back.
+- `hero.mjs` has a seventh word, `upright`: how much of the borrowed moves' lean stays. A head deep in a mantle or a collar needs 0.15 to 0.5.
+- Bows: `art-src/heroes127/gear.py x bila vovk`. The class `archer` in `HERO_WEAPON`; the archer stands side on, the string runs to the fist (`draw` in `ownmodels.ts` for a broad chest), after the shot the hand flies open. Their arrows are of light. `cords` in `weapons.json`: how many strings.
+- Shields, maces and a long syringe for Belthar, Halanor, Gromdin and Stitch-9 were made too and taken back with that release: git, see `GEAR` in `ownmodels.ts`.
+
 ## v126: the card shows the same grip as the battle
 - Seven heroes with a two-handed weapon (`hnat`, `ostap`, `zoryana`, `sava`, `ivo`, `taras`, `yevka`) have new card pictures: both hands on the handle, the head of the weapon beside the left shoulder. Mogrin (`mykyta`) keeps his: a short hook is held in one hand.
 - Made in Canva's image generator from two pictures, the old card (who) and the 3D pose from `grip.html` (how). Ask for: the same person and paint, "change only the arms and the weapon", both hands and where each one is, the weapon no higher than the head (or the hero gets small on the card), a flat dark blue ground (on grey, grey steel melts into it; thin gaps are then cut by hand, `SEED` in `art-src/heroes124/cards.py`). It gives a picture about every 50 minutes. The full size comes from putting the picture on a page of a design and exporting it.
@@ -597,6 +620,46 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## A whole haul on one screen (v143)
+
+- The result of a run was seen for the first time with real loot (the test address had made every run a practice one). A cleared floor brings up to twelve things; they now fit on a phone without scrolling.
+- Order (`row` in main.ts, `w`): chests, shards, land and relics first, then ore, then light, gold and dust. Ore from the rooms' chests lies with the ore of the run, Minisol from several rooms is one tile. (Before, a room that gave ore and Minisol said only the ore.)
+- Gold and dust are an icon and a number, no word; a screen reader gets the word. The same in a raid's haul.
+- The prizes of Survival's fifth minute and the Deep run's twentieth room show their ore and relic as tiles (`Prize.ore`, `Prize.relics`). Survival offers another go like a floor does; back on the Rift page the floor that has just opened is shown.
+- The question about the game waits when there are more than six tiles. On a phone on its side the haul takes two rows and the ways out one.
+- The kept picture of a guardian's last moment has no gold haze over it any more (`.hres-stage.still.won`).
+
+## The first fights in the arena can be won (v142)
+
+- Seen in the analytics: the only player on a real phone lost every arena fight, with two or three Marshals and recruits.
+- `easeOf` (duels.ts): a recruit has only the plain power of the trade and every rival has their own, so each place without a Marshal takes 1.5% off the rivals' power; each fight lost in a row takes 4% more, three at the most, and a win takes one of them back (`DuelState.low`). The power on the card is the lowered one, nothing is hidden.
+- With an open place and nobody on the bench the button leads to the Temple, where the next hero comes from.
+- The easier squad is the chosen one until three wins and after two losses in a row.
+
+## A loss that leads where it says (v141)
+
+- Arena: when the front fell first and a better order is possible (`canArrange`), the orange button puts the tanks in front (`arrange`); otherwise it opens "Get stronger".
+- A Marshal's road (lands65.ts): while a reward waits (`roadDue`) the level button is quiet; after taking it the card stays where it was (`taken`, `roadUp`) and the new step lights once. "Go" names the place. The map of the lands has no introduction, what to do stands before the tale.
+- A loss far below the ask, sideways: cause and power bar fit above the buttons.
+
+## Second presses that show, a quieter pause (v140)
+
+- `minisolYes` (answer69.ts): the first press on a price in Minisol lights the button (`.asks`) for the six seconds in which the second press counts. The words above it fly away sooner.
+- The pause: two buttons in words, sound and the hand as pictures beside the sliders. Sideways the run's top bar hides while the pause is open.
+- The code sheet without a code shows only why and "Try again". A listed piece leads with its listing and does not offer to be worn.
+
+- `olds.mjs`: every version leaves the parts of its page (`dist/assets`) on the lasting disk for 36 hours, at most 200 MB, and the server looks there when a part is missing. A page opened before a release plays on instead of losing its chest or map.
+- The squad: a free place is a big plus, the first of the sorted list is the lit one, the sum counts up as the new Marshal steps in. Sideways the list has two columns.
+- Phones up to 780 px wide on their side: the Rift's power row ends before the start button.
+
+## Powers that do not wait for ever, and a tidier profile (v138)
+
+- The arena and every fight of squads (`clash5.ts`): a full power of the player goes off by itself after `IDLE` seconds until the first tap of the fight, after `HELD` seconds once the player has tapped. Before, a player who did not know about the tap lost all fights, even against the easier rival. Win rates against the easier, even and harder rival: automatic 88/49/16, no taps at all 65/21/4. Fights that play themselves are unchanged, so `RULES` stays.
+- The profile opens with the base; portrait, frame and crest are folded, the wallet is a button in the last row. `.btn[hidden]` is really hidden now ("Install" and "Bring back the other copy" used to show always).
+- Run setup: short tabs (the title says the whole name), prizes are a picture with its count and time. Sideways the tabs stand beside the picture.
+- Guild and Centre sideways: the press of the day comes first.
+- The frame kept for a won floor shows the guardian, wherever the hero stood.
+
 ## Four more painted road events (v135)
 
 - `squad`, `storm`, `stranger` and `wounded` have their own pictures in `public/img/raids`. A return visit uses the picture of the first meeting, so its text must not contradict it (nobody "stands" who sits in the picture).
@@ -615,6 +678,10 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - `public/sw.js` keeps one copy of the page and drops the build files a new version no longer names (they used to pile up on the phone with every release).
 - A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
+
+## Guardians: iron, bone and cloth (v138)
+- Soft blots of a painted sheet on plate read as glass: iron of the six keeps its built tone, and wear (`nick`, `worn`, `oil`) is drawn in the shader at a size a phone can show. Old bone has stains, the abbot's cloth a woven figure.
+- `art-src/foes/attacks.html` clears pillars from the hero and the foe before a picture, as the game pushes both out of them.
 
 ## The six new guardians, worked over (v136)
 Same bodies, bones and attacks as v133; better shapes and surfaces, no paid generations.

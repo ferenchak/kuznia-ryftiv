@@ -48,3 +48,8 @@
 .hc16-up { container-type: inline-size; } @container (max-width: 460px) { .hu-row.c .hu-name { white-space: nowrap; } .hu-row.c .hu-name > small { display: none; } }
 /* v65: a Marshal's road home stands after the soldiers; when something on it is done it comes first */
 @media (max-width: 899px) and (orientation: portrait) { .sq-side > .road65 { order: 3; } .sq-side > .road65.due { order: 1; } }
+/* v140: a free place says so at its plus, big enough to be the thing one presses; the heroes to choose from stand in two columns on a phone's side */
+.sq-p.free { z-index: 2; pointer-events: none; } .sq-p.free .sq-ring { display: none; } .sq-p.free :is(.sq-plus, .sq-tag) { pointer-events: auto; }
+.sq-p.free .sq-plus { bottom: auto; top: 18px; width: 56px; height: 56px; background-size: 24px 4px, 4px 24px; box-shadow: inset 0 0 0 2px #d9ae5b; } .sq-p.free .sq-tag { top: -14px; }
+@media (orientation: landscape) and (max-height: 500px) { .ar-pick ul:has(.sq-pwr) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; } .ar-pick ul:has(.sq-pwr) li:nth-child(2) { border-top: 0; } .sq-p.free .sq-plus { width: 44px; height: 44px; } }
+@media (orientation: landscape) and (max-height: 500px) { .sq-stage { position: sticky; top: calc(var(--hud-h) + var(--safe-t) + 8px); align-self: start; } }

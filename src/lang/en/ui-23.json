@@ -294,9 +294,9 @@
  "The scribe is well": "road",
  "The man by the fire is well again, with ink on both hands and a Guild crate beside him. He has been hoping to meet you.": "road",
  "{0}. Costs {1} gold": "road",
- "Opening the base": "town3d",
- "Where it stands now": "town3d",
- "Swap places here": "town3d",
- "Free yard": "town3d",
- "Clear land": "town3d"
+ "Portrait and crest": "guild",
+ "Deep": "runsetup",
+ "Best for a tank": "squad59",
+ "Best for damage and support": "squad59",
+ "Your front fell first. A tank stands there longer.": "arena55"
 }

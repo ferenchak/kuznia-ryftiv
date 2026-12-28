@@ -28,6 +28,7 @@ import { sfx, isMuted, setMuted } from './sound';
 import { FLOOR_AT } from './deaths58';
 import { fightSound } from './fightsound';
 import { bindSoundSet, soundSet } from './soundset';
+import { ICON, svg } from './icons';
 import './run13.css';
 
 export interface RunHero {
@@ -836,14 +837,14 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       fxs.push(nf); e.numFx = nf; e.numAt = t;
     }
     // v108: the run's best moment. The strongest burst of kills (a guardian counts for many) is kept as one picture for the result.
-    let burstN = 0, burstAt = -9, bestScore = 2, snapDue = false, still108: HTMLCanvasElement | null = null; const snapAt = { x: 0, y: 0 };
+    let burstN = 0, burstAt = -9, bestScore = 2, snapDue = false, still108: HTMLCanvasElement | null = null; const snapAt = { x: 0, y: 0, boss: false };
     function moment(e: Enemy) {
       if (o.trial) return; burstN = t - burstAt < 0.7 ? burstN + 1 : 1; burstAt = t;
-      const score = burstN + (e.d.boss ? 12 : e.d.mini ? 6 : e.d.elite ? 1 : 0); if (score > bestScore) { bestScore = score; snapDue = true; snapAt.x = e.x; snapAt.y = e.y; }
+      const score = burstN + (e.d.boss ? 12 : e.d.mini ? 6 : e.d.elite ? 1 : 0); if (score > bestScore) { bestScore = score; snapDue = true; snapAt.x = e.x; snapAt.y = e.y; snapAt.boss = !!(e.d.boss || e.d.mini); }
     }
     function keepMoment() {
       snapDue = false; if (!r3) return;
-      const c = still108 ??= Object.assign(document.createElement('canvas'), { width: 720, height: 460 }), g = c.getContext('2d')!, S0 = r3.canvas, hh = Math.min(H, W * c.height / c.width), q = scr((P.x + snapAt.x) / 2, (P.y + snapAt.y) / 2), y0 = Math.max(0, Math.min(H - hh, q.y - hh * 0.4)), draw1 = (x: HTMLCanvasElement) => g.drawImage(x, 0, y0 / H * x.height, x.width, hh / H * x.height, 0, 0, c.width, c.height);
+      const c = still108 ??= Object.assign(document.createElement('canvas'), { width: 720, height: 460 }), g = c.getContext('2d')!, S0 = r3.canvas, hh = Math.min(H, W * c.height / c.width), /* v138: a guardian fills the frame from its feet up, wherever the hero stands */ q = snapAt.boss ? scr(snapAt.x, snapAt.y) : scr((P.x + snapAt.x) / 2, (P.y + snapAt.y) / 2), y0 = Math.max(0, Math.min(H - hh, q.y - hh * (snapAt.boss ? 0.5 : 0.4))), draw1 = (x: HTMLCanvasElement) => g.drawImage(x, 0, y0 / H * x.height, x.width, hh / H * x.height, 0, 0, c.width, c.height);
       draw1(S0); draw1(cv);
     }
     function kill(e: Enemy) {
@@ -1297,16 +1298,16 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
     function togglePause() {
       if (ended || (!over.hidden && !over.querySelector('.hr-pausebox'))) return;
       const sndText = () => isMuted() ? 'Turn sound on' : 'Turn sound off';
-      const handText = () => S.flags.lefty ? 'Superpower button to the right' : 'Superpower button to the left';
+      const sndPic = () => svg(isMuted() ? ICON.mute : ICON.sound, 22), handText = () => S.flags.lefty ? 'Superpower button to the right' : 'Superpower button to the left';
       paused = !paused; keys.clear();
       if (paused) {
         over.hidden = false;
         over.innerHTML = `<div class="hr-pausebox"><h2>Paused</h2><p>${o.trial ? h.sp.text : EN ? `You have held for ${clock(t)}` : `Room ${Math.min(LAST, room)} of ${LAST}`}</p>
           <button class="btn primary big" id="hr-resume">Resume</button><button class="btn ghost" id="hr-leave">${o.trial ? 'Done' : 'Leave with loot'}</button>
-          <button class="hr-snd" type="button" aria-pressed="${!isMuted()}">${sndText()}</button><button class="hr-snd hr-hand" type="button">${handText()}</button>${soundSet()}${carried()}</div>`;
-        const say = () => { const b = over.querySelector<HTMLElement>('.hr-snd')!; b.textContent = sndText(); b.setAttribute('aria-pressed', String(!isMuted())); }, sliders = () => { over.querySelector('.snd58')!.outerHTML = soundSet(); bindSoundSet(over, say); };
+          <div class="hr-set138"><button class="hr-snd" type="button" aria-label="${sndText()}">${sndPic()}</button>${soundSet()}<button class="hr-snd hr-hand${S.flags.lefty ? ' left' : ''}" type="button" aria-label="${handText()}"><i aria-hidden="true"></i></button></div>${carried()}</div>`;
+        const say = () => { const b = over.querySelector<HTMLElement>('.hr-snd')!; b.innerHTML = sndPic(); b.setAttribute('aria-label', sndText()); }, sliders = () => { over.querySelector('.snd58')!.outerHTML = soundSet(); bindSoundSet(over, say); };
         over.querySelector<HTMLButtonElement>('.hr-snd')!.onclick = () => { setMuted(!isMuted()); say(); sliders(); }; bindSoundSet(over, say);
-        over.querySelector<HTMLButtonElement>('.hr-hand')!.onclick = e => { S.flags.lefty = !S.flags.lefty; save(); hand(); (e.currentTarget as HTMLElement).textContent = handText(); };
+        over.querySelector<HTMLButtonElement>('.hr-hand')!.onclick = e => { S.flags.lefty = !S.flags.lefty; save(); hand(); const b = e.currentTarget as HTMLElement; b.classList.toggle('left', !!S.flags.lefty); b.setAttribute('aria-label', handText()); };
         over.querySelector('#hr-resume')!.addEventListener('click', () => togglePause());
         // leaving ends a paid run: the first tap says what that means, the second one leaves
         over.querySelector<HTMLButtonElement>('#hr-leave')!.addEventListener('click', e => { const b = e.currentTarget as HTMLButtonElement; if (o.trial || b.dataset.sure) { finish(true); return; }
@@ -1713,7 +1714,7 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
           e.stk = Math.hypot(e.x - x0, e.y - y0) < spd * dt * 0.3 ? (e.stk ?? 0) + dt : Math.max(0, (e.stk ?? 0) - dt);
           if (e.stk > 0.45 && !(e.detour! > 0)) { const side = (e.x < WW / 2 ? 1 : -1) * ((e.t * 7 | 0) % 3 === 0 ? -1 : 1); e.dvx = side; e.dvy = 0.25; e.detour = 0.9; e.stk = 0; }
         }
-        if (d < P.r + e.d.r && e.k !== 'wisp' && e.k !== 'jelly' && e.k !== 'sapper' && !(e.k === 'gargoyle' && (e.chargeT ?? 0) > 0) && !e.air && !e.dig) { if ((e.touch ?? 0) <= t && e.chan !== 'coil' /* its ring may pass over a hero by the wall: the acid it lays is the harm */) { hurt(e.d.dmg * eDmg, e); e.touch = t + 0.8; if ((e.d.boss || e.d.mini) && (e.chargeT ?? 0) > 0) { ffx.crash(e, o.depth); if (worldAt(o.depth).body > 3) { e.chargeT = 1e-4; { const back = worldAt(o.depth).body === 8 ? 100 : worldAt(o.depth).body === 6 ? 60 : 34; e.x = clamp(e.x - dx / d * back, 56, WW - 56); e.y = clamp(e.y - dy / d * back, ROOM_TOP + (WIDE.matches ? 140 : 50), WH - 50); if (!e.d.fly) pushOut(e, e.d.r * 0.7); } } /* the blow stops it a step short: the hero is not lost under it */ } } const push = (P.r + e.d.r - d); e.x -= dx / d * push; e.y -= dy / d * push; }
+        if (d < P.r + e.d.r && e.k !== 'wisp' && e.k !== 'jelly' && e.k !== 'sapper' && !(e.k === 'gargoyle' && (e.chargeT ?? 0) > 0) && !e.air && !e.dig) { if ((e.touch ?? 0) <= t && e.chan !== 'coil' /* its ring may pass over a hero by the wall: the acid it lays is the harm */) { hurt(e.d.dmg * eDmg, e); e.touch = t + 0.8; if ((e.d.boss || e.d.mini) && (e.chargeT ?? 0) > 0) { ffx.crash(e, o.depth); if (worldAt(o.depth).body > 3) { e.chargeT = 1e-4; { const back = worldAt(o.depth).body === 8 ? 100 : worldAt(o.depth).body === 6 ? 96 : 34; e.x = clamp(e.x - dx / d * back, 56, WW - 56); e.y = clamp(e.y - dy / d * back, ROOM_TOP + (WIDE.matches ? 140 : 50), WH - 50); if (!e.d.fly) pushOut(e, e.d.r * 0.7); } } /* the blow stops it a step short: the hero is not lost under it */ } } const push = (P.r + e.d.r - d); e.x -= dx / d * push; e.y -= dy / d * push; }
         // v20 r6: no foe stands inside the hero's floor ring (its body would cover him); contact damage keeps the old reach
         { const keep = P.r * 1.35 + e.d.r * 0.85, dd = Math.hypot(P.x - e.x, P.y - e.y) || 1; if (dd < keep && !e.air && !e.dig) { const k = (keep - dd) / dd; e.x -= (P.x - e.x) * k; e.y -= (P.y - e.y) * k; } }
       }
