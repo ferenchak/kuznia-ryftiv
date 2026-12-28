@@ -23,8 +23,10 @@ export const GEAR_GUILDS = ['Ashen Lanterns', 'Copper Choir', 'The Ninth Gate', 
 const Q0 = 35, Q1 = 95;
 const tidy = (n: number) => n < 100 ? Math.round(n) : n < 1000 ? Math.round(n / 5) * 5 : Math.round(n / 50) * 50;
 export const wornPower = (h: CHero | undefined, slot: string) => { const i = h && G.S.items.find(x => x.id === h.gear?.[slot]); return i ? itemPower(i as never) : 0; };
+/** The strongest piece that lies free in the inventory and fits this hero. */
+export const bagBest = (h: CHero | undefined, slot: string): CItem | undefined => G.S.items.filter(i => i.slot === slot && !G.worn(i.id) && !G.listed(i.id) && !!h && canWear(i, h)).sort((a, b) => itemPower(b as never) - itemPower(a as never))[0];
 /** The strongest this hero could wear there now, worn or lying free: a trader does not bring what your own shelf beats. */
-const ownBest = (h: CHero | undefined, slot: string) => Math.max(wornPower(h, slot), ...G.S.items.filter(i => i.slot === slot && !G.worn(i.id) && !G.listed(i.id) && !!h && canWear(i, h)).map(i => itemPower(i as never)));
+const ownBest = (h: CHero | undefined, slot: string) => { const b = bagBest(h, slot); return Math.max(wornPower(h, slot), b ? itemPower(b as never) : 0); };
 /** What a piece would add to this hero, against what the hero wears in that place. */
 export const gainFor = (i: CItem, h: CHero | undefined) => !h || !canWear(i, h) ? 0 : itemPower(i as never) - wornPower(h, i.slot);
 /** The hero the Market is looked at for: the one whose gear is open, when that is one of the five, else the first of them. */

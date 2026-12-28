@@ -630,6 +630,21 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## The Market does not sell what you already have (v147)
+
+- The sheet of a piece on the stall looks into the inventory first (`better` in market.ts, `bagBest` in shop94.ts). When a free piece there is as strong or stronger, the sheet shows that one and the button is "Wear yours", without a price.
+- Selling is held, not tapped, for Mythic and Legendary pieces and for any piece that would make one of the five stronger (`dear`).
+- When the last helpful piece of a kind is bought, the list goes back to All by itself. Own price lives in one place: Sell on the piece's own sheet.
+- Heroes, Gear: the row of the worn piece opens that piece, where levels, tempering and Unequip are.
+- A pasted save says how many heroes, which Keep level and how much gold it holds before it replaces the base (`peekSave`).
+- Words that rise over a button (`rise`) are measured again after the translation, so they stay on the screen in every language.
+
+## Raids and the Deep run come home the same way (v146)
+
+- A raid's haul follows the end of a run: the guardian's chest and a relic first, one tile per ore with a dot for each piece, gold and dust last. The chest is a tile, not a sentence.
+- One press on Collect brings in every raid that has nothing to ask, on one sheet. The day's prize (`givePrize` now returns `Won`) lies among the tiles; a recipe from the road has its own. The page stays at the land they came from and offers the same squad; a gold dot on the map marks a land with its prize still open.
+- The Deep run says "New best: room 33", offers another go,; its two chests are one tile. With every prize of the week taken, one line stands where the row of prizes was.
+
 ## A whole haul on one screen (v143)
 
 - The result of a run was seen for the first time with real loot (the test address had made every run a practice one). A cleared floor brings up to twelve things; they now fit on a phone without scrolling.
@@ -688,6 +703,20 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - `public/sw.js` keeps one copy of the page and drops the build files a new version no longer names (they used to pile up on the phone with every release).
 - A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
+
+## The Engine Knight in a suit of plate (v147)
+- Shapes built from code stop looking real at a chest, an arm and a helm. The knight's torso, arms and helm are now taken from a finished hero model (Belthar), at no cost: `art-src/foes/plate_body.py <unpacked hero .glb> art-src/foes/plate-body.npz` keeps the part above the hips, flattens the shoulder spires and bends the forearms forward; `graft()` in `foes.py` puts it on the figure's own bones, `tone()` recolours it (blued iron, brass, ember instead of cyan).
+- What keeps it from being a copy of the hero: the crest, two smokestacks behind the shoulders, the gear for a shield, the drill lance, the boiler, a firebox grille at the waist and four plated legs set wider than the boiler.
+- Its sheet is its own render, not a painted one, so a change of shape needs no new picture. `uDeep` .985 marks its iron in the shader: less mirrored sky, or dark plate reads as glass.
+- The clan picture is taken from the figure itself: `portrait3d.cjs`, then `portrait3d.py`.
+- When one figure is rebuilt with `foes.py new127`, all six come out unpainted: run `paint.py` for all six before `split.py`.
+
+## The serpent and the abbot once more (v145)
+
+- A new painted sheet for the two (`D`, kept outside the repo with the other sheets) did not beat the old one on the figures: smoother bone, less pattern in the cloth. The figures keep the old sheets; `D` gives only their pictures for the clan and the fall sheet (`art-src/foes49/portraits.py`).
+- What a player tells apart at phone size is the face. So the serpent's fire is green with a dark rim, and the abbot's mask has dark slits with cold light in them, both in the shader (`uDeep` 1.7 and 1.015) with the abbot's slits built in `foes.py`.
+- The abbot's mask and claws take their colour from the build, not from the sheet; his robe has two lighter panels in four and is no longer darker toward the floor.
+- Checked side by side with the version before by a separate reviewer who was not told which was which. Darker, yellower bone was tried and looked like wood.
 
 ## Guardians: iron, bone and cloth (v138)
 - Soft blots of a painted sheet on plate read as glass: iron of the six keeps its built tone, and wear (`nick`, `worn`, `oil`) is drawn in the shader at a size a phone can show. Old bone has stains, the abbot's cloth a woven figure.

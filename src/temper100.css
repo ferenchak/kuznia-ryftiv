@@ -11,3 +11,6 @@
 /* v100: what a day pays on top, and the picture of every place in the purse */
 .tk-more { padding: 4px 8px; margin: -4px 0; border-radius: 8px; box-shadow: inset 0 0 0 1.5px #ffc247; background: #ffc2471f; } .tk-more :is(img, picture, span) { width: 24px; height: 24px; object-fit: contain; }
 .pu-two li > .pu-ic { flex: none; width: 40px; height: 40px; object-fit: contain; }
+/* v147: the price of a tempering stays on one line of a narrow phone; the words above the button already say what it does */
+@media (max-width: 480px) { .tm-row .cr-btn .ec-chips { flex-wrap: nowrap; } }
+@media (max-width: 400px) { .tm-row .cr-btn .cr-lbl { display: none; } .tm-row .cr-btn .ec-chips { margin-left: 0; } }
