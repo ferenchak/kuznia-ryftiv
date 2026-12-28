@@ -836,14 +836,14 @@ export function runRift(opts0: RunOpts): Promise<RunResult> {
       fxs.push(nf); e.numFx = nf; e.numAt = t;
     }
     // v108: the run's best moment. The strongest burst of kills (a guardian counts for many) is kept as one picture for the result.
-    let burstN = 0, burstAt = -9, bestScore = 2, snapDue = false, still108: HTMLCanvasElement | null = null; const snapAt = { x: 0, y: 0 };
+    let burstN = 0, burstAt = -9, bestScore = 2, snapDue = false, still108: HTMLCanvasElement | null = null; const snapAt = { x: 0, y: 0, boss: false };
     function moment(e: Enemy) {
       if (o.trial) return; burstN = t - burstAt < 0.7 ? burstN + 1 : 1; burstAt = t;
-      const score = burstN + (e.d.boss ? 12 : e.d.mini ? 6 : e.d.elite ? 1 : 0); if (score > bestScore) { bestScore = score; snapDue = true; snapAt.x = e.x; snapAt.y = e.y; }
+      const score = burstN + (e.d.boss ? 12 : e.d.mini ? 6 : e.d.elite ? 1 : 0); if (score > bestScore) { bestScore = score; snapDue = true; snapAt.x = e.x; snapAt.y = e.y; snapAt.boss = !!(e.d.boss || e.d.mini); }
     }
     function keepMoment() {
       snapDue = false; if (!r3) return;
-      const c = still108 ??= Object.assign(document.createElement('canvas'), { width: 720, height: 460 }), g = c.getContext('2d')!, S0 = r3.canvas, hh = Math.min(H, W * c.height / c.width), q = scr((P.x + snapAt.x) / 2, (P.y + snapAt.y) / 2), y0 = Math.max(0, Math.min(H - hh, q.y - hh * 0.4)), draw1 = (x: HTMLCanvasElement) => g.drawImage(x, 0, y0 / H * x.height, x.width, hh / H * x.height, 0, 0, c.width, c.height);
+      const c = still108 ??= Object.assign(document.createElement('canvas'), { width: 720, height: 460 }), g = c.getContext('2d')!, S0 = r3.canvas, hh = Math.min(H, W * c.height / c.width), /* v136: a guardian fills the frame from its feet up, wherever the hero stands */ q = snapAt.boss ? scr(snapAt.x, snapAt.y) : scr((P.x + snapAt.x) / 2, (P.y + snapAt.y) / 2), y0 = Math.max(0, Math.min(H - hh, q.y - hh * (snapAt.boss ? 0.5 : 0.4))), draw1 = (x: HTMLCanvasElement) => g.drawImage(x, 0, y0 / H * x.height, x.width, hh / H * x.height, 0, 0, c.width, c.height);
       draw1(S0); draw1(cv);
     }
     function kill(e: Enemy) {

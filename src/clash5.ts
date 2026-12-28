@@ -12,7 +12,7 @@ export interface Unit extends Entry { side: 0 | 1; /** place in the squad: 0 and
   /** v64: what holds blows off and what makes own ones harder, each with its own end; share given back until `backT`; what burns this one and which helpers they lead */ walls: Hold[]; rages: Hold[]; back: number; backT: number; burns: { from: number; n: number; till: number }[]; pals: { n: number; till: number; who: Who } | null;
   /** v99: health this one kept in the squad: healed, held off by a wall of theirs, or spared by a blow that missed because of them */ saved: number; wardBy: number }
 export type Ev = { k: 'hit'; from: number; to: number; n: number; big?: boolean } | { k: 'dodge'; to: number } | { k: 'heal'; to: number; n: number; /** whose power it was; left out for the medics of the barracks */ from?: number } | { k: 'power'; from: number; to: number[] } | { k: 'down'; to: number };
-export interface Fight { units: Unit[]; t: number; /** -1 while it goes on, else the side that won */ won: -1 | 0 | 1; rnd: () => number; auto: boolean; /** seconds */ limit: number }
+export interface Fight { units: Unit[]; t: number; /** -1 while it goes on, else the side that won */ won: -1 | 0 | 1; rnd: () => number; auto: boolean; /** v136: the player has tapped a power in this fight */ hand?: boolean; /** seconds */ limit: number }
 
 /** Longest fight in seconds; then the side with more of its health left wins. */
 export const LONGEST = 75;
@@ -30,6 +30,9 @@ export const ROLE: Record<HeroClass, Role> = { warden: 'tank', smith: 'tank', me
 export const ROW = { tank: 0.15, support: 0.3, damage: 0.15 } as const;
 /** Stands in the row of their role. */
 export const inRow = (cls: HeroClass, at: number) => (ROLE[cls] === 'tank') === at < 2;
+/** Seconds a full power of the player waits before it goes off by itself. Without this a player who did not know about the tap lost every
+ *  single fight. Whoever taps gets more time to choose the moment. */
+export const IDLE = 1.8, HELD = 5;
 const FILL = 9, MEND_EVERY = 4;
 
 export function begin(us: Entry[], them: Entry[], rnd: () => number, auto = false, limit = LONGEST): Fight {
@@ -128,6 +131,7 @@ export function step(f: Fight, dt: number): Ev[] {
     if (u.jam > f.t) continue;
     if (u.charge < 1) u.charge = Math.min(1, u.charge + dt / FILL * (ROLE[u.cls] === 'support' && inRow(u.cls, u.at) ? 1 + ROW.support : 1) * (1 - GUARD.hacker * grade(f, 1 - u.side, 'hacker')));
     if (u.charge >= 1 && (u.side === 1 || f.auto)) { if (!u.due) u.due = f.t + 0.5 + f.rnd() * 1.4; else if (f.t >= u.due) { release(f, i, out); continue; } }
+    else if (u.charge >= 1) { if (!u.due) u.due = f.t + (f.hand ? HELD : IDLE); else if (f.t >= u.due) { release(f, i, out); continue; } } // v136: a power nobody taps goes off by itself, only later
     if (f.t >= u.next) { const to = across(f, u); u.next = f.t + TRADE[u.cls].every * (0.94 + f.rnd() * 0.12) * (u.cls === 'scout' ? 1 - GUARD.scout * u.guard : 1);
       if (to) { strike(f, u, to, 1, out); if (u.cls === 'hunter' && f.rnd() < GUARD.hunter * u.guard) strike(f, u, across(f, u) ?? to, 1, out); } }
     settle(f);

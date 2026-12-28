@@ -34,6 +34,7 @@ export function runSetup(d: RunDeps) {
   let lead = d.lead()!, depth = Math.min(hs.depth, Math.max(1, +(S.flags.lastDepth ?? hs.depth)));
   let mode: RunMode = hs.mode === 'deep' && d.deep() ? 'deep' : d.endless() && hs.mode === 'hold' ? 'hold' : 'delve';
   const modes = ([['delve', 'Floor run', true], ['deep', 'Deep run', d.deep()], ['hold', 'Survival', d.endless()]] as [RunMode, string, boolean][]).filter(x => x[2]);
+  const TAB: Record<RunMode, string> = { hall: '', delve: 'Floors', deep: 'Deep', hold: 'Survival' }; // v136: the title above says the whole name, the tab only tells them apart
   const TITLE: Record<RunMode, string> = { hall: '', delve: 'Floor run', deep: 'Deep run', hold: 'Survival' };
 
   const draw = () => {
@@ -44,7 +45,7 @@ export function runSetup(d: RunDeps) {
         : `Hold out as long as you can.${survival().best ? ` Your best is ${clock(survival().best)}.` : ''}`;
     m.innerHTML = `<div class="panel holdpick rs40 ${mode}"><button class="iconbtn x" id="hx" aria-label="Close">${svg(ICON.close, 18)}</button>
       <div class="rs40-stage" style="--fl:url('${d.floorImg(floor)}');--tc:${TIER_COLOR[lead.rarity]}">${img(heroCut(lead, false), 'rs40-hero', '')}<h2>${TITLE[mode]}</h2></div>
-      ${modes.length > 1 ? `<div class="rs40-modes" role="radiogroup" aria-label="Kind of run">${modes.map(([id, n]) => `<button role="radio" class="${mode === id ? 'on' : ''}" aria-checked="${mode === id}" data-m="${id}">${n}</button>`).join('')}</div>` : ''}
+      ${modes.length > 1 ? `<div class="rs40-modes" role="radiogroup" aria-label="Kind of run">${modes.map(([id, n]) => `<button role="radio" class="${mode === id ? 'on' : ''}" aria-checked="${mode === id}" data-m="${id}" aria-label="${n}">${TAB[id]}</button>`).join('')}</div>` : ''}
       ${line ? `<p class="rs40-line">${line}</p>` : ''}${tide ? `<details class="tide108"><summary>${tide.name}</summary><p>${tide.text}</p></details>` : ''}
       ${mode === 'hold' || mode === 'deep' ? ladderHTML(mode === 'deep', true) + (mode === 'deep' ? d.clanDeep() : '') : ''}
       <div class="hp-row" role="listbox" aria-label="Who goes">${pool.map(h => `<button role="option" class="hp-h t${h.rarity} ${h === lead ? 'on' : ''}" data-h="${h.id}" style="--tc:${TIER_COLOR[h.rarity]}" aria-label="${h.name}, power ${d.heroPower(h)}" aria-selected="${h === lead}">${faceImg(h)}<b>${d.heroPower(h)}</b>${first ? '' : restMarks(h)}</button>`).join('')}</div>

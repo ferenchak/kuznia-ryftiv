@@ -597,6 +597,14 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## Powers that do not wait for ever, and a tidier profile (v136)
+
+- The arena and every fight of squads (`clash5.ts`): a full power of the player goes off by itself after `IDLE` seconds until the first tap of the fight, after `HELD` seconds once the player has tapped. Before, a player who did not know about the tap lost all fights, even against the easier rival. Win rates against the easier, even and harder rival: automatic 88/49/16, no taps at all 65/21/4. Fights that play themselves are unchanged, so `RULES` stays.
+- The profile opens with the base; portrait, frame and crest are folded, the wallet is a button in the last row. `.btn[hidden]` is really hidden now ("Install" and "Bring back the other copy" used to show always).
+- Run setup: short tabs (the title says the whole name), prizes are a picture with its count and time. Sideways the tabs stand beside the picture.
+- Guild and Centre sideways: the press of the day comes first.
+- The frame kept for a won floor shows the guardian, wherever the hero stood.
+
 ## Four more painted road events (v135)
 
 - `squad`, `storm`, `stranger` and `wounded` have their own pictures in `public/img/raids`. A return visit uses the picture of the first meeting, so its text must not contradict it (nobody "stands" who sits in the picture).
