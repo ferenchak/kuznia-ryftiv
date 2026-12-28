@@ -126,7 +126,8 @@ const bodyOf = async file => { const b = await readFile(file); return TEST && fi
 const pack = file => { let p = packed.get(file); if (!p) { p = bodyOf(file).then(b => gz(b, { level: 6 })); p.catch(() => packed.delete(file)); packed.set(file, p); } return p; };
 // v105: a heavy picture has a smaller twin next to it (art-src/avif/make.py). It goes out under the picture's own address to a browser that reads it.
 const twins = new Map(), twin = file => { let t = twins.get(file); if (t === undefined) { t = file.slice(0, -5) + '.avif'; if (!existsSync(t)) t = ''; twins.set(file, t); } return t; };
-async function send(res, file, longCache, gzipOk = false, range = '', accept = '') {
+// v151: scripts and styles have a brotli twin from the build (share/pack.mjs), about a fifth lighter than gzip.
+async function send(res, file, longCache, coding = '', range = '', accept = '') {
   // Sound is served in pieces: Safari plays nothing without it, and no browser can jump inside a file it cannot ask parts of.
   if (extname(file) === '.mp3') {
     const { size } = await stat(file), m = /^bytes=(\d*)-(\d*)$/.exec(range), head = { 'content-type': 'audio/mpeg', 'accept-ranges': 'bytes', 'cache-control': longCache ? 'public, max-age=31536000, immutable' : 'no-cache', 'access-control-allow-origin': '*' };
@@ -136,9 +137,10 @@ async function send(res, file, longCache, gzipOk = false, range = '', accept = '
     res.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${size}`, 'content-length': to - from + 1 }); createReadStream(file, { start: from, end: to }).on('error', () => res.destroy()).pipe(res); return;
   }
   const pic = extname(file) === '.webp'; if (pic && accept.includes('image/avif')) file = twin(file) || file;
-  const ext = extname(file), zip = gzipOk && PACK.has(ext), body = await (zip ? pack(file) : bodyOf(file));
+  const ext = extname(file), twinOf = /\bbr\b(?!\s*;\s*q=0(?:\.0*)?(?:,|\s|$))/.test(coding) && /\.(js|css)$/.test(file) ? await readFile(`${file}.br`).catch(() => null) : null;
+  const zip = !twinOf && /\bgzip\b/.test(coding) && PACK.has(ext), body = twinOf || await (zip ? pack(file) : bodyOf(file));
   res.writeHead(200, { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': longCache ? 'public, max-age=31536000, immutable' : 'no-cache', 'access-control-allow-origin': '*',
-    ...(PACK.has(ext) ? { vary: 'accept-encoding' } : pic ? { vary: 'accept' } : {}), ...(zip ? { 'content-encoding': 'gzip' } : {}) });
+    ...(PACK.has(ext) ? { vary: 'accept-encoding' } : pic ? { vary: 'accept' } : {}), ...(twinOf ? { 'content-encoding': 'br' } : zip ? { 'content-encoding': 'gzip' } : {}) });
   res.end(body);
 }
 
@@ -181,12 +183,12 @@ createServer(async (req, res) => {
     if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end(); return; }
     try { if ((await stat(file)).isDirectory()) file = join(file, 'index.html'); } catch {
       // a missing file is a 404: the page sent in its place would be kept for a year under that file's name
-      const old = oldPart(PARTS, url); if (old) { await send(res, old, true, /\bgzip\b/.test(req.headers['accept-encoding'] || '')); return; }
+      const old = oldPart(PARTS, url); if (old) { await send(res, old, true, String(req.headers['accept-encoding'] || '')); return; }
       if (extname(file)) { res.writeHead(404, { 'cache-control': 'no-cache' }).end('Not found'); return; }
       file = join(root, 'index.html');
     }
     // the 3D models and their pictures carry a version in their query, so a browser keeps them until it changes
-    await send(res, file, url.startsWith('/assets/') || url.startsWith('/fonts/') || (/^\/(models\/(foes|chests|heroes|weapons)|tex|audio\/(?:sfx|music)|img\/(v[3-9][0-9]))\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), /\bgzip\b/.test(req.headers['accept-encoding'] || ''), String(req.headers.range || ''), String(req.headers.accept || ''));
+    await send(res, file, url.startsWith('/assets/') || url.startsWith('/fonts/') || (/^\/(models\/(foes|chests|heroes|weapons)|tex|audio\/(?:sfx|music)|img\/(v[3-9][0-9]))\//.test(url) && !file.endsWith('.html') && /[?&]v=\d/.test(req.url)), String(req.headers['accept-encoding'] || ''), String(req.headers.range || ''), String(req.headers.accept || ''));
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(process.env.PORT || 3000, '0.0.0.0', () => {
   console.log('Riftforge listening on', process.env.PORT || 3000, 'art:', ART_DIR);
