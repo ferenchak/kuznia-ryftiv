@@ -8,7 +8,7 @@ import { sfx } from './sound';
 import { SHARD_PIC, shards, weekText } from './keys62';
 import { chipsHTML, closeBtn, esc, glyph, gridHTML, limg, segHTML, selectHTML, sheet, toggle, type Tile } from './grid';
 import { GEAR_GUILDS, openSell } from './market';
-import { climb } from './answer69';
+import { climb, rise } from './answer69';
 import { showPower } from './levelup69';
 import { mergedPower } from './gearpower';
 import { bindTemper, temperRow } from './temper100';
@@ -133,6 +133,7 @@ function cmp(i: CItem) {
   return `<p class="g17-cmp ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${cur ? `${esc(h.name.split(',')[0])}, instead of ${esc(cur.name)}: ` : `${esc(h.name.split(',')[0])}, empty ${slotName(i.slot)} slot: `}<b>${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</b> power</p>`;
 }
 const breakDust = (i: CItem) => 4 + itemPower(i as never);
+let moreOpen = false; // the sheet is drawn anew after every press: what was opened stays open
 /** v21: Level up and Merge, on the item itself (Archero 2): what it costs, what it gives. */
 function craft(i: CItem) {
   const p = i.plus ?? 0, c = gearCheck(i as never), r = rk(i.rarity), mates = mergeMates(i.id), S = G.S;
@@ -147,9 +148,13 @@ function craft(i: CItem) {
     : `<p class="cr-need">${3 - 1 - mates.length} more ${kindName(r, i.slot)} ${3 - 1 - mates.length === 1 ? 'piece' : 'pieces'} to merge into ${nextR}.</p>`;
   // v51: a piece nobody wears can go back to the furnace. One ore of its own rarity, so forging and breaking never pays by itself.
   const back = S.items.some(x => x.id === i.id) && !G.wearerOf(i.id) && !G.listed(i.id) ? `<div class="cr-row"><div class="cr-t"><b>Break down</b><small>Gives back 1 ${oreName(r, c.el)} and ${breakDust(i)} dust. The piece is gone.${i.heat ? ' Its tempering is lost too.' : ''}</small></div><button class="btn ghost cr-btn" data-act="break">Break down</button></div>` : '';
-  return `<div class="cr" aria-label="Craft">${up}${temperRow(i as never)}${merge}${back}</div>`;
+  const ready = nextR && mates.length >= 2, a = i as CItem & { plus?: number };
+  // v132: what makes the piece stronger stands open; everything one only reads, and the way to break it, is one press away
+  const reads = `${r < 3 && perkOf(i) ? `<p class="cr-need">${RARITY[r + 1]}: ${(i.cls ? armPerk(i.cls, (r + 1) as typeof i.rarity) : perkOf({ ...i, rarity: (r + 1) as typeof i.rarity })!).text}.</p>` : ''}${ready ? '' : merge}<p class="cr-need">Quality ${i.quality}</p><p class="cr-need">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : i.by === 'Temple of Keys' ? 'From the Temple of Keys' : `Forged by ${esc(i.by)}`) : i.cls ? 'Found in a chest or on a raid' : 'Made in your Forge'}</p>`;
+  return `<div class="cr" aria-label="Craft">${up}${temperRow(a as never)}${ready ? merge : ''}<details class="g38-more it-more"${moreOpen ? ' open' : ''}><summary>More</summary><div class="it-in">${reads}${back}</div></details></div>`;
 }
 export function openItem(id: string) {
+  moreOpen = false;
   const S = G.S;
   const body = () => {
     const i = S.items.find(x => x.id === id); if (!i) return `${closeBtn()}<p class="g16-empty">Sold.</p>`;
@@ -157,25 +162,25 @@ export function openItem(id: string) {
     const r = rk(i.rarity);
     return `${closeBtn()}<div class="sh16-art small gear" style="--tc:${RARITY_COLOR[r]}">${glyph(i.slot)}${limg(`item-${i.icon}-sm`, 'g16-item', '')}</div>
     <div class="sh16-body"><h2>${esc(i.name)}${(i as CItem & { plus?: number }).plus ? ` +${(i as CItem & { plus?: number }).plus}` : ''}</h2>
-    <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[r]}">${kindName(r, i.slot)}</span><span>Power <b>+${itemPower(i as never)}</b></span><span>Quality ${i.quality}</span></p>
-    ${perkOf(i) ? `<div class="pf" style="--tc:${RARITY_COLOR[r]}"><b>In the Rift</b><p>${perkOf(i)!.text}.</p>${r < 3 ? `<small>${RARITY[r + 1]}: ${(i.cls ? armPerk(i.cls, (r + 1) as typeof i.rarity) : perkOf({ ...i, rarity: (r + 1) as typeof i.rarity })!).text}.</small>` : ''}</div>` : ''}
-    ${i.props.length ? `<p class="sh16-line">${i.props.map(esc).join(', ')}</p>` : ''}${wearer ? '' : cmp(i)}
-    <p class="sh16-from">${i.by ? (GEAR_GUILDS.includes(i.by) ? `Bought from ${esc(i.by)}` : i.by === 'Temple of Keys' ? 'From the Temple of Keys' : `Forged by ${esc(i.by)}`) : i.cls ? 'Found in a chest or on a raid' : 'Made in your Forge'}${wearer ? `. Worn by ${esc(wearer.name.split(',')[0])}` : ''}${lst ? '. Listed for sale' : ''}</p></div>
+    <p class="sh16-facts"><span class="r" style="--tc:${RARITY_COLOR[r]}">${kindName(r, i.slot)}</span><span>Power <b>+${itemPower(i as never)}</b></span>${lst ? '<span>Listed for sale</span>' : ''}</p>
+    ${perkOf(i) ? `<div class="pf" style="--tc:${RARITY_COLOR[r]}"><b>In the Rift</b><p>${perkOf(i)!.text}.</p></div>` : ''}
+    ${wearer ? `<p class="sh16-from">Worn by ${esc(wearer.name.split(',')[0])}</p>` : cmp(i)}</div>
     <div class="sh16-act row">${wearer ? '<button class="btn" data-act="off">Unequip</button>' : ''}${wearer ? '' : `<button class="btn primary" data-act="equip" ${lst ? 'disabled data-why="It is listed for sale."' : !fit ? `disabled data-why="${i.cls ? `Only a ${CLASSES[i.cls].name.toLowerCase()} can use it.` : 'Nobody is at home to wear it.'}"` : ''}>Equip${fit ? ` on ${esc(who!.name.split(',')[0])}` : ''}</button>`}
       ${!wearer ? `<button class="btn ghost" data-act="sell">${lst ? 'Listing' : 'Sell'}</button>` : ''}</div>
     ${craft(i)}`;
   };
   sheet('item', body, m => {
     const i = S.items.find(x => x.id === id); if (!i) return;
+    m.querySelector('.it-more')?.addEventListener('toggle', e => { moreOpen = (e.currentTarget as HTMLDetailsElement).open; });
     const closeThen = (f: () => void) => { m.querySelector<HTMLButtonElement>('[data-close]')?.click(); setTimeout(f, 240); };
     m.querySelector<HTMLButtonElement>('[data-act="off"]')?.addEventListener('click', () => { G.takeOff(id); G.save(); sfx('equip'); G.render(); });
     m.querySelector<HTMLButtonElement>('[data-act="sell"]')?.addEventListener('click', () => closeThen(() => openSell(id)));
-    m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => { if (upgradeGear(i as never)) { G.render(); G.toast(`${i.name} is now +${i.plus}.`); } else G.render(); });
+    m.querySelector<HTMLButtonElement>('[data-act="up"]')?.addEventListener('click', () => { const p0 = itemPower(i as never); if (upgradeGear(i as never)) { G.render(); const b = [...document.querySelectorAll('.cr [data-act="up"], .cr .cr-max')].pop(); if (b) rise(b, `+${itemPower(i as never) - p0} power`); } else G.render(); });
     bindTemper(m, i as never, () => { G.render(); return [...document.querySelectorAll('.cr')].pop() ?? null; });
     m.querySelector<HTMLButtonElement>('[data-act="break"]')?.addEventListener('click', e => { const b = e.currentTarget as HTMLButtonElement; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again'; b.classList.add('warn51'); return; }
       if (!S.items.some(x => x.id === id) || G.wearerOf(id) || G.listed(id)) return; const el = gearCheck(i as never).el, dust = breakDust(i); S.items = S.items.filter(x => x.id !== id); cx().addMat(el, rk(i.rarity) as never, 1); S.dust = (S.dust ?? 0) + dust; G.save(); sfx('hit'); m.querySelector<HTMLButtonElement>('[data-close]')?.click(); G.render();
       G.toast(`${i.name} is broken down: 1 ${oreName(rk(i.rarity), el)} and ${dust} dust.`); });
     m.querySelector<HTMLButtonElement>('[data-act="merge"]')?.addEventListener('click', () => { const k = mergeGear(i.id); if (!k) return; if (k.id !== id) closeThen(() => openItem(k.id)); G.render(); G.toast(`${k.name} is now a ${kindName(rk(k.rarity), k.slot)}.`, 'epic'); });
-    m.querySelector<HTMLButtonElement>('[data-act="equip"]')?.addEventListener('click', () => { const h = G.gearHero(), was = h && G.heroPower(h); if (!h || !G.equip(h, i)) return; G.save(); climb(); G.render(); showPower(h, was!, m.querySelector('.sh16')); G.toast(`${h.name.split(',')[0]} takes up ${i.name}.`); });
+    m.querySelector<HTMLButtonElement>('[data-act="equip"]')?.addEventListener('click', () => { const h = G.gearHero(), was = h && G.heroPower(h); if (!h || !G.equip(h, i)) return; G.save(); climb(); G.render(); closeThen(() => { showPower(h, was!, document.querySelector(`[data-pw="${CSS.escape(h.id)}"]`)); G.toast(`${h.name.split(',')[0]} wears ${i.name}. Power ${was} to ${G.heroPower(h)}.`); }); });
   });
 }

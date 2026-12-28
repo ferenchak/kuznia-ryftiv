@@ -1880,11 +1880,11 @@ function forged113({ els, sure, ore, pinch, dice }: Strike, quality: number) {
   save(); render();
   // v47: the button puts the piece on the hero right here when it makes them stronger; else it only shows the way
   const it = S.items.find(i => i.id === made)!, who = gearHero(), cur = who && wornIn(who, rec.slot), up = who && canWear(it, who) ? itemPower(it) - (cur ? itemPower(cur) : 0) : 0;
-  const m = modal(forgedHtml({ equip: up > 0 ? { label: `Equip on ${who.name.split(',')[0]}`, gain: up } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power: it.power, props, best, head: serial ? `Legendary number ${serial}` : lucky ? 'One rarity better' : first ? 'New in your Book' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
+  const m = modal(forgedHtml({ equip: up > 0 ? { label: `Equip on ${who.name.split(',')[0]}`, gain: up } : undefined, icon: rec.icon, name: rec.name, rarity, slot: slotName(rec.slot), quality, power: it.power, best, head: serial ? `Legendary number ${serial}` : lucky ? 'One rarity better' : first ? 'New in your Book' : 'Forged' }, itemImg)); m.classList.add('fgr-m');
   playForged(m, () => { sfx(serial || first ? 'epic' : 'good'); buzz(serial || first ? [30, 40, 60] : 25); if (serial || first) fx.then(f => f.burst(m.querySelector('.fgr-art') as HTMLElement, serial ? 0xffd166 : 0x4fd6c8)).catch(() => {}); });
   m.querySelector('#ok')!.addEventListener('click', () => {
     closeModal(m); if (up <= 0) { go('squad'); return; }
-    const p0 = heroPower(who); equip(who, it); save(); sfx('equip'); render(); toast(`${who.name.split(',')[0]} wears ${it.name}. Power ${p0} to ${heroPower(who)}.`, 'ok');
+    const p0 = heroPower(who); equip(who, it); save(); sfx('equip'); render(); setTimeout(() => toast(`${who.name.split(',')[0]} wears ${it.name}. Power ${p0} to ${heroPower(who)}.`, 'ok'), 320); /* once the sheet is gone: under it the words had no room */
   });
   m.querySelector('#stay')!.addEventListener('click', () => closeModal(m));
 }

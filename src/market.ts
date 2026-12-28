@@ -127,10 +127,10 @@ function sellHTML() {
     : !q.ok ? `<button class="btn big" disabled data-why="The Exchange has ${G.exchLeft().toLocaleString('en')} gold left today. Take some pieces off.">${q.n > 1 ? `Sell ${q.n} pieces` : 'Sell 1 piece'} ${coin(q.net)}</button>`
     : `<button class="btn primary big ${hold ? 'hold' : ''}" id="mk-sell">${hold ? '<i class="m94-fill" aria-hidden="true"></i>' : ''}<span>${hold ? 'Hold to sell' : q.n > 1 ? `Sell ${q.n} pieces` : 'Sell 1 piece'}</span> ${coin(q.net)}</button>`;
   return row + (free.length ? `<div class="m94-h"><h2>Your spare gear</h2>${weak.length ? `<button class="m94-weak" id="mk-weak" aria-pressed="${all}"><i>${G.svg(TICK, 14)}</i><b>All weaker</b><em>${weak.length}</em></button>` : ''}</div>
-      ${grid(free.map(i => tile({ data: `id="t-${i.id}" data-pick94="${i.id}"`, label: `${RARITY[i.rarity]} ${i.name}, power ${itemPower(i as never)}, ${G.itemValue(i)} gold${say(i)}`, tier: RARITY_TIER[i.rarity], art: itemArtHTML(i), mark: `${st(i)}<span class="m94-tick">${G.svg(TICK, 16)}</span>`, name: i.name, price: coin(G.itemValue(i)), pressed: picked.has(i.id) })), 'Your spare gear')}` : '')
+      ${grid(free.map(i => tile({ data: `id="t-${i.id}" data-pick94="${i.id}"`, label: `${RARITY[i.rarity]} ${i.name}, power ${itemPower(i as never)}, ${G.exchQuote([i.id]).net} gold${say(i)}`, tier: RARITY_TIER[i.rarity], art: itemArtHTML(i), mark: `${st(i)}<span class="m94-tick">${G.svg(TICK, 16)}</span>`, name: i.name, price: coin(G.exchQuote([i.id]).net), pressed: picked.has(i.id) })), 'Your spare gear')}` : '')
     + (listed.length ? `<div class="m94-h"><h2>For sale now</h2></div>${grid(listed.map(({ l, it }) => tile({ data: `id="t-${it.id}" data-sel="${it.id}"`, label: `${RARITY[it.rarity]} ${it.name}, listed for ${l.price} gold`, tier: RARITY_TIER[it.rarity], art: itemArtHTML(it), mark: `<span class="m94-use ${l.sellAt ? '' : 'warn'}">${l.sellAt ? G.svg(CLOCK, 14) : 'Will not sell'}</span>`, name: it.name, price: coin(l.price) })), 'For sale now')}` : '')
     + ((S.trades ?? []).length ? `<details class="mk16-trades"><summary>Your trades</summary>${S.trades!.slice(0, 8).map(t => `<p>${esc(t.text)}</p>`).join('')}</details>` : '')
-    + (free.length ? `<div class="m94-act">${act}${picked.size === 1 ? '<button class="btn ghost" id="mk-own">Own price</button>' : ''}<small>5% fee. The Exchange has ${G.exchLeft().toLocaleString('en')} gold left today.</small></div>` : '');
+    + (free.length ? `<div class="m94-act">${act}${picked.size === 1 ? '<button class="btn ghost" id="mk-own">Own price</button>' : ''}${picked.size && !q.ok ? `<small>The Exchange has ${G.exchLeft().toLocaleString('en')} gold left today. Take some pieces off.</small>` : ''}</div>` : '');
 }
 
 // ---------- actions ----------
@@ -143,7 +143,7 @@ function buyGood(id: string, h: CHero | undefined, from: Element | null) {
   const was = h && G.heroPower(h), it = takeGood(id); if (!it) return false;
   track('market_buy', { kind: 'item', worn: !!h });
   const on = !!h && G.equip(h, it); G.save(); sfx('coin'); G.render();
-  if (on) { climb(); showPower(h!, was!, from); G.toast(`${shortName(h!.name)} takes up ${it.name}.`); } else G.toast(`${it.name} is in your inventory.`, 'epic');
+  if (on) { climb(); showPower(h!, was!, from); G.toast(`${shortName(h!.name)} wears ${it.name}. Power ${was} to ${G.heroPower(h!)}.`); } else G.toast(`${it.name} is in your inventory.`, 'epic');
   return true;
 }
 export async function listForSale(ref: string, price: number) {
