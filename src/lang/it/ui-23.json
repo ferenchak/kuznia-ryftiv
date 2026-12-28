@@ -289,5 +289,9 @@
  "Listed for sale": "In vendita",
  "Influence for your guild": "Influenza per la tua gilda",
  "A win brings {0} influence": "Una vittoria porta {0} influenza",
- "relic": "reliquia"
+ "relic": "reliquia",
+ "{0}. Costs {1} gold": "{0}. Costa {1} oro",
+ "The scribe is well": "Lo scriba sta bene",
+ "The man by the fire is well again, with ink on both hands and a Guild crate beside him. He has been hoping to meet you.": "L'uomo accanto al fuoco è guarito, con le mani sporche d'inchiostro e una cassa della Gilda accanto. Sperava di incontrarti.",
+ "They have been waiting at the bend since morning. It is the squad you brought out of the dark. One of them has baked something, badly.": "Vi aspettano alla curva da stamattina. È la squadra che avete tirato fuori dal buio. Uno di loro ha cucinato qualcosa, male."
 }
