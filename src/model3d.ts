@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { OWN } from './ownmodels';
+import { GEAR, OWN } from './ownmodels';
 import { dressHero, hidFromUrl } from './herolook';
 import { armFromUrl, glowFromUrl, lookFromUrl, armHero, classFromUrl, tierFromUrl, weaponFromUrl, RING_COL, type Armed } from './weapons3d';
 
@@ -201,7 +201,7 @@ export async function mountModel(host: HTMLElement, url: string, opt: StageOptio
   // v17: every hero of a class shares its model; the tier shows in the weapon's metal and runes and (round 3) as a ring
   // and rim light on the stage, never as a tint over the body.
   const tier = tierFromUrl(url);
-  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier, arm: armFromUrl(url), look: lookFromUrl(url), glow: glowFromUrl(url), wcls: weapon ? undefined : weaponFromUrl(url), own: OWN[hid ?? ''] });
+  if (mixer && weapon !== false) armed = armHero(model, pivot, weapon || classFromUrl(url), { reduced: () => reduced, tier, arm: armFromUrl(url), look: lookFromUrl(url), glow: glowFromUrl(url), wcls: weapon ? undefined : weaponFromUrl(url), own: OWN[hid ?? ''], gear: GEAR[hid ?? ''] });
   await soon(armed?.ready); // v77: a hero's own weapon counts in the frame
   if (hid && OWN[hid]) { cardLook(pivot); armed?.ready.then(() => cardLook(pivot)).catch(() => { /* it fights with the class weapon */ }); }
   // Frame from the bounding sphere of the normalised model; or (fill) from the body as drawn, after armHero has stowed

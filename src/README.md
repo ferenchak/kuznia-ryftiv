@@ -530,6 +530,14 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
 - `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
 
+## v137: Strixa and Gorhak with bodies of their own
+
+- The owner saw both on a shared class body and called it horrible; a hero on such a body cannot come near the card. The rule since then: the whole figure beside the card first, then the grip, judged by a reviewer who did not make it, 9 of 10 to pass (`art-src/heroes118/rules.md`).
+- Bodies: one picture each to Tripo (25 credits a body). Source pictures: Canva, cleaned with `art-src/heroes130/ref.py`. Tripo's own rig failed on Strixa's cloak, so the skeleton is made here for nothing: `art-src/heroes130/rig.py` (joints read off slices of the body; cloth, mantle, shoulder plates and seals are weighted by rule). The whole way: `bila.sh`, `vovk.sh` in the same folder, then `finish.mjs` for runes, violet cloth and a dark back.
+- `hero.mjs` has a seventh word, `upright`: how much of the borrowed moves' lean stays. A head deep in a mantle or a collar needs 0.15 to 0.5.
+- Bows: `art-src/heroes127/gear.py x bila vovk`. The class `archer` in `HERO_WEAPON`; the archer stands side on, the string runs to the fist (`draw` in `ownmodels.ts` for a broad chest), after the shot the hand flies open. Their arrows are of light. `cords` in `weapons.json`: how many strings.
+- Shields, maces and a long syringe for Belthar, Halanor, Gromdin and Stitch-9 were made too and taken back with that release: git, see `GEAR` in `ownmodels.ts`.
+
 ## v126: the card shows the same grip as the battle
 - Seven heroes with a two-handed weapon (`hnat`, `ostap`, `zoryana`, `sava`, `ivo`, `taras`, `yevka`) have new card pictures: both hands on the handle, the head of the weapon beside the left shoulder. Mogrin (`mykyta`) keeps his: a short hook is held in one hand.
 - Made in Canva's image generator from two pictures, the old card (who) and the 3D pose from `grip.html` (how). Ask for: the same person and paint, "change only the arms and the weapon", both hands and where each one is, the weapon no higher than the head (or the hero gets small on the card), a flat dark blue ground (on grey, grey steel melts into it; thin gaps are then cut by hand, `SEED` in `art-src/heroes124/cards.py`). It gives a picture about every 50 minutes. The full size comes from putting the picture on a page of a design and exporting it.
@@ -597,7 +605,7 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
-## Powers that do not wait for ever, and a tidier profile (v136)
+## Powers that do not wait for ever, and a tidier profile (v138)
 
 - The arena and every fight of squads (`clash5.ts`): a full power of the player goes off by itself after `IDLE` seconds until the first tap of the fight, after `HELD` seconds once the player has tapped. Before, a player who did not know about the tap lost all fights, even against the easier rival. Win rates against the easier, even and harder rival: automatic 88/49/16, no taps at all 65/21/4. Fights that play themselves are unchanged, so `RULES` stays.
 - The profile opens with the base; portrait, frame and crest are folded, the wallet is a button in the last row. `.btn[hidden]` is really hidden now ("Install" and "Bring back the other copy" used to show always).
@@ -623,6 +631,15 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - `public/sw.js` keeps one copy of the page and drops the build files a new version no longer names (they used to pile up on the phone with every release).
 - A phone on its side (last block of `tidy123.css`): the main press is on the first screen of gifts, clan and squad; a notice stands at the right; the choice of three gives the words two thirds of a card.
 - To look at another day of the clan's week in a test page: `?debug3d&clanday=4.4`.
+
+## The six new guardians, worked over (v136)
+Same bodies, bones and attacks as v133; better shapes and surfaces, no paid generations.
+- `foes.py`: `lame()` is a bent plate with a worn rolled edge, `scallop()` a torn wing edge. `BUILD` stretches a figure. The knight's toy key became a steam governor.
+- `paint.py`: `OWN` says how far a part keeps its built colour where the painted sheet misses it.
+- `foes3d.ts`: the light of the paint is held near the part's own; iron has soot and rust at its seams and mirrors the hall in bands (`steelC`, scaled by the light that falls there). Without the bands it reads as glass.
+- A glass double of the abbot lays its depth first (`shellMat`), so nothing behind its own surface shows.
+- A charge that lands throws the knight 100 px back and the spider 60 px, so that the hero is seen; it is clamped to the room and pushed out of pillars at once.
+- Reviews compare new and old sheets side by side; one picture alone gets a point more or less from one reviewer to the next.
 
 ## Ten bodies for thirty guardians (v133)
 - **Who has which body**: `body` in `worlds.ts`, 0 to 9. The first ten floors show ten different ones, no star shows one twice. The same number picks the order of attacks (`STYLES`, `foeai.ts`), the reach and size (`BOSSES`, `rift.ts`), the shot and the colour (`guardfx.ts`, `foefx.ts`). A mini-guardian and the halls of the season look it up in the same way.

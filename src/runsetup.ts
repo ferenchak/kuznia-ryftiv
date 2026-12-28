@@ -34,7 +34,7 @@ export function runSetup(d: RunDeps) {
   let lead = d.lead()!, depth = Math.min(hs.depth, Math.max(1, +(S.flags.lastDepth ?? hs.depth)));
   let mode: RunMode = hs.mode === 'deep' && d.deep() ? 'deep' : d.endless() && hs.mode === 'hold' ? 'hold' : 'delve';
   const modes = ([['delve', 'Floor run', true], ['deep', 'Deep run', d.deep()], ['hold', 'Survival', d.endless()]] as [RunMode, string, boolean][]).filter(x => x[2]);
-  const TAB: Record<RunMode, string> = { hall: '', delve: 'Floors', deep: 'Deep', hold: 'Survival' }; // v136: the title above says the whole name, the tab only tells them apart
+  const TAB: Record<RunMode, string> = { hall: '', delve: 'Floors', deep: 'Deep', hold: 'Survival' }; // v138: the title above says the whole name, the tab only tells them apart
   const TITLE: Record<RunMode, string> = { hall: '', delve: 'Floor run', deep: 'Deep run', hold: 'Survival' };
 
   const draw = () => {

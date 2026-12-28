@@ -44,9 +44,9 @@
 @media (max-height: 720px) and (max-width: 700px) { .rs-track { position: relative; } .rs-track .rs-cl:not(.asked) { display: none; }
   .rs-track .rs-cl.asked { position: absolute; z-index: 4; left: 8px; right: 8px; top: 100%; margin: 4px 0 0; min-height: 44px; padding: 0 8px; border-radius: 12px; background: #212a3e; box-shadow: inset 0 0 0 1px #c99a4b, 0 6px 14px #000a; } }
 
-/* v136: before a run a prize is its picture, its count and its time; the name is said to a screen reader */
+/* v138: before a run a prize is its picture, its count and its time; the name is said to a screen reader */
 .wl li i { position: relative; } .wl li i em { position: absolute; right: -4px; bottom: -2px; padding: 0 5px; border-radius: 7px; background: #10151f; color: #fff; font: 700 13px/18px var(--ui); } .wl li span.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-/* v136: sideways the tabs stand beside the picture, and the prizes come up into sight */
+/* v138: sideways the tabs stand beside the picture, and the prizes come up into sight */
 @media (orientation: landscape) and (max-height: 500px) {
   .panel.holdpick.rs40:has(> .rs40-modes) { display: grid; width: min(680px, calc(100vw - 24px)); grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); column-gap: 16px; align-content: start; } .holdpick.rs40:has(> .rs40-modes) > :not(.x) { grid-column: 1 / -1; }
   .holdpick.rs40:has(> .rs40-modes) > .rs40-stage { grid-column: 1; grid-row: 1; height: 76px; margin-right: 0; } .holdpick.rs40:has(> .rs40-modes) > .rs40-modes { grid-column: 2; grid-row: 1; align-self: center; margin: 0 50px 0 0; }

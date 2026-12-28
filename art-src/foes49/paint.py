@@ -85,6 +85,9 @@ def tint(art, im):
     which, mul = TINT[art]; hsv = cv2.cvtColor(np.clip(im, 0, 255).astype(np.uint8), cv2.COLOR_BGR2HSV); k = which(hsv[..., 0].astype(int), hsv[..., 1] / 255.0, hsv[..., 2] / 255.0)[..., None]
     return im * (1 - k + k * np.array(mul[::-1]))
 
+OWN = {23: 1., 25: .85, 26: .95, 27: .9} # how much of its built colour a part keeps where the paint does not say otherwise
+lift_own = lambda new, col, k: new * (1 - k) + col[:, ::-1].astype(float) * k
+
 def skin(r, sheet):
     p, nrm, col, mat, tri = geo(r); cam = cams[str(r['art'])]; ref = cv2.imread(f"{HERE}/views/{r['art']}.jpg"); im = cv2.resize(sheet, (C * 3, C * 2), interpolation=cv2.INTER_AREA if sheet.shape[1] > C * 3 else cv2.INTER_CUBIC)
     if r['art'] in CALM: im = crisp(im)
@@ -106,6 +109,7 @@ def skin(r, sheet):
         i = key == g; j = i & full
         if j.sum() >= 4: new[i] = np.median(seen[j], 0); continue
         d = np.linalg.norm(col[full].astype(int) - col[i][0].astype(int), axis=1); near = d < 60; new[i] = np.median(seen[full][near], 0) if near.sum() > 8 else every
+    own = r['art'] in CALM; new = lift_own(new, col, OWN.get(r['art'], .55)) if own else new   # v135: a new guardian's part keeps the colour it was built in; the shader holds the paint to it
     k = np.clip(t / .12, 0, 1); W = w * k[:, None]; print(r['art'], r['name'], 'fit', fits, 'seen', round(float(full.mean()), 2))
     # every figure about as bright as the main guardian, so none sinks into a dark floor
     lum = np.median(seen[full].mean(1)) / 255; g = np.clip(np.log(.36) / np.log(np.clip(lum, .05, .9)), .86 if r['art'] in CALM else .74, 1.1); lift = lambda a: np.clip(a * np.power(np.clip(a.mean(-1, keepdims=True) / 255.0, .02, 1), g - 1), 0, 255); print('   brightness', round(float(lum), 2), 'gamma', round(float(g), 2))
