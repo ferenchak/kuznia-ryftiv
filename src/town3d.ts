@@ -8,12 +8,12 @@ import type { Town, TownOpts, TownPlot, Spot2 } from './towntypes';
 
 type P3 = [number, number, number];
 interface Lot { i: number; c: [number, number]; z: number; r: number; on: string | null; land: number }
-interface Land { i: number; at: [number, number]; r: [number, number]; z: number; heaps: number; left: number; state: 'shut' | 'free' | 'open' }
+interface Land { i: number; at: [number, number]; r: [number, number]; z: number; heaps: number; left: number; hp?: number; state: 'shut' | 'siege' | 'free' | 'open' }
 interface View { x: number; y: number; az: number; el: number; zoom: number }
 interface Base {
   lots: Lot[]; lands: Land[]; to: View; now: View; home: View; info: { frame: [number, number]; paint: { aim: P3 } };
   fit(): number; size(): [number, number]; heap(land: number, j: number): P3 | null; next(land: number): number; screen(x: number, y: number, z: number): [number, number];
-  call(land: number, j: number): void; enter(land: number): void; land(i: number, state: 'free' | 'open', done?: number): void;
+  call(land: number, j: number): void; enter(land: number): void; land(i: number, state: 'free' | 'open', done?: number): void; gate(i: number): P3; siege(i: number): void; BLOWS: number;
   stand(name: string, lot: number | null, tall?: number): void; rise(name: string, from?: number): void; fly(name: string, from: Lot, to: Lot): void;
   glow(name: string, v: number): void; homeOf(name: string): number; puff(l: Lot, n?: number): void; dispose(): void;
 }
@@ -23,12 +23,14 @@ const BODY: Record<string, string> = { hall: 'hall', furnace: 'forge', market: '
 const TAPS = ['new8', 'new9'];
 /** places that are part of the ground: where a finger finds them, how wide, and where the name hangs */
 const FIXED: Record<string, { at: P3; r: number; name: P3 }> = {
-  keep: { at: [1.2, 16.9, 10], r: 5, name: [1.2, 11.4, 6.6] }, gate: { at: [-10.4, 14.4, 8.2], r: 3, name: [-10.4, 13.4, 5.6] },
-  vault: { at: [7.9, -5.7, 4.4], r: 3, name: [7.9, -8.6, 1.4] }, relics: { at: [-5.3, -9.2, 2.8], r: 2.6, name: [-5.3, -10.6, .6] },
-  tower: { at: [-12.5, 5.3, 8], r: 2, name: [-12.5, 4.2, 4.2] }, sluice: { at: [13.9, 4, 5], r: 2.4, name: [13.6, 2.6, 2.4] }, plot: { at: [1.6, -11.2, 1], r: 1.6, name: [1.6, -11.8, .4] },
+  keep: { at: [0, 17, 10], r: 5, name: [0, 13.2, 6.6] }, gate: { at: [-10, 14.6, 7.6], r: 3, name: [-10.2, 13, 5.4] },
+  vault: { at: [-7.1, -1.5, 5], r: 3.4, name: [-7.1, -3.4, 2.9] }, relics: { at: [-6.6, -9.4, 3.6], r: 3.2, name: [-6.6, -11.2, 1.7] },
+  tower: { at: [6.6, -11.4, 5], r: 3, name: [6.6, -13, 1.7] }, sluice: { at: [10, 15.2, 7.4], r: 2.6, name: [10, 13.6, 5.2] }, plot: { at: [.6, -6, 2.6], r: 1.6, name: [.6, -6.6, 2] },
 };
 /** the Keep level that opens each land, the same as LAND in economy; its two yards are the lots with `land` */
-const YARD = 3000;
+const YARD = 3000, BARS = '.hud, .hubq, .hub-rift, .g38-strip, .guide, .dock, .pw-switch';
+/** a land's save: a bit for each of eight heaps, and one more for the gate */
+const GATE = 256, CLEARED = 255;
 
 export function createTown(opts: TownOpts): Town | null {
   const calm = opts.reduced(), stage = document.createElement('div'); stage.className = 'b3d';
@@ -43,6 +45,7 @@ export function createTown(opts: TownOpts): Town | null {
     calm, hero: '.' + heroUrl({ hid: 'hnat', cls: HEROES.find(h => h.id === 'hnat')!.cls }), lost: () => { if (alive) opts.onFail(); }, made: (f: () => void) => { undo = f; }, moved: () => { dirty = true; }, frame: follow,
     told: (v: number) => { wait.style.setProperty('--v', String(v)); },
     broke: (i: number, j: number) => { const w = opts.wild; if (w) w.set(i, (w.get(i) ?? 0) | 1 << j); dirty = true; },
+    won: (i: number) => { const w = opts.wild; if (w) w.set(i, (w.get(i) ?? 0) | GATE); dirty = true; },
   }) as unknown as Promise<Base>).then(b => { if (!alive) { b.dispose(); return; } base = b; undo = null; wait.remove(); shown = ''; draw(); }).catch(() => { undo?.(); if (alive) opts.onFail(); });
 
   const bodyOf = (key: string) => BODY[key] ?? (key.startsWith('tap') ? TAPS[plots.filter(p => p.kind === 'tap').findIndex(p => p.key === key)] : undefined);
@@ -62,8 +65,8 @@ export function createTown(opts: TownOpts): Town | null {
     base.lands.forEach((d, i) => { if (lv < NEED[i] || d.state === 'open') return;
       // the first time this land is reached: a save that already has buildings there cleared it long ago
       const w = opts.wild, lived = () => plots.some(p => (p.state === 'built' || p.state === 'building' || p.state === 'ready') && !p.key.startsWith('tap') && base!.lots[base!.homeOf(bodyOf(p.key) ?? 'keep')]?.land === i);
-      let done = w?.get(i); if (done === undefined) w?.set(i, done = lived() ? 255 : 0);
-      base!.land(i, done === 255 ? 'open' : 'free', done); });
+      let done = w?.get(i); if (done === undefined) w?.set(i, done = lived() ? GATE | CLEARED : 0);
+      if (done) base!.land(i, (done & CLEARED) === CLEARED ? 'open' : 'free', done); });      // nothing done yet: the enemy still holds the gate
     sit(); const now = look3(); dirty = true; if (now === shown || mv) return; shown = now;
     const used = new Set<string>(), first = !stood; stood = true;
     for (const p of plots) { const b = bodyOf(p.key), n = seat.get(p.key); if (!b) continue; used.add(b); const up = p.state === 'built' || p.state === 'ready' || p.state === 'building'; const here = up && n !== undefined && !shut(base.lots[n]), was = base.lots.some(l => l.on === b); base.stand(b, here ? n! : null, p.state === 'building' && (p.lv ?? 1) <= 1 ? .45 : 1); if (here && !was && !first) base.rise(b); }
@@ -72,11 +75,18 @@ export function createTown(opts: TownOpts): Town | null {
 
   // ---------- names ----------
   const footOf = (key: string): P3 | null => {
-    if (FIXED[key]) return FIXED[key].name; if (key === 'land') { const d = base!.lands.find(q => q.state === 'shut'); return d ? [d.at[0], d.at[1], d.z + 1.2] : null; }
-    const n = seat.get(key); if (n === undefined) return bodyOf(key) || key.startsWith('tap') ? spare(key) : null; const l = base!.lots[n]; return shut(l) ? null : [l.c[0], l.c[1] - l.r * .72, l.z];
+    if (FIXED[key]) return FIXED[key].name; if (key === 'land') { const d = front(); if (!d || d.state !== 'shut' || ours(d)) return null; const a = base!.gate(d.i); return [a[0], a[1] - 4.6, a[2]]; }
+    const n = seat.get(key); if (n === undefined) return (bodyOf(key) || key.startsWith('tap')) && !waits(key) ? spare(key) : null; const l = base!.lots[n]; return shut(l) ? null : [l.c[0], l.c[1] - 2.1, l.z + .2];
   };
-  /** no yard yet: along the road by the gate */
-  const spare = (key: string): P3 => { const k = plots.filter(p => (bodyOf(p.key) || p.kind === 'tap') && !seat.has(p.key)).findIndex(p => p.key === key); return [1.6 + (k % 2 ? 1.5 : -1.5), -13 - 1.7 * k, .4]; };
+  /** the land the road leads to now, and whether the Keep already lets us take it */
+  const front = () => base!.lands.find(d => d.state !== 'open'), ours = (d: Land) => (plotOf('keep')?.lv ?? 1) >= NEED[d.i];
+  /** nothing is built and its own land is not won yet: it is not spoken of until then */
+  const waits = (key: string) => { const s = plotOf(key)?.state; return !(s === 'built' || s === 'building' || s === 'ready'); };
+  /** built, but no yard is free: its name hangs over the road */
+  const spare = (key: string): P3 => { const k = plots.filter(p => (bodyOf(p.key) || p.kind === 'tap') && !seat.has(p.key)).findIndex(p => p.key === key); return [k % 2 ? 1.6 : -1.2, 8 - 2.6 * k, 3.4]; };
+  /** where the game's own bars begin under this point; the way on must never hide behind them */
+  let bars: DOMRect[] = [];
+  const floor = (x: number, H: number) => { const r = stage.getBoundingClientRect(); return Math.min(H, ...bars.filter(b => b.top > r.top + H / 2 && b.left < r.left + x + 90 && b.right > r.left + x - 90).map(b => b.top - r.top)); };
   const rank = (e: HTMLElement) => e.querySelector('.has-take, .btag') ? 3 : e.querySelector('.lockpin') ? 0 : e.querySelector('.tapq') ? 1 : 2;
   let lastView = '', fixedAt = 0;
   function follow() {
@@ -84,12 +94,13 @@ export function createTown(opts: TownOpts): Town | null {
     if (view === lastView && !dirty) return; const still = view === lastView || t - fixedAt > 220; lastView = view;
     if (dirty) { if (!mv && plots.length && look3() !== shown) draw(); heaps(); } const put: [HTMLElement, number, number][] = [];
     for (const [key, el] of labels) { const f = mv ? null : footOf(key), q = f && base.screen(...f); el.classList.toggle('off', !q || q[0] < -60 || q[0] > W + 60 || q[1] < 40 || q[1] > H + 60); if (!q) continue; el.style.transform = `translate3d(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px,0)`; if (!el.classList.contains('off')) put.push([el, q[0], q[1]]); }
-    for (const b of signs.children as unknown as (HTMLElement & { at: P3 })[]) { let [x, y] = base.screen(...b.at); if (b.className === 'b3-hit' && x > 0 && x < W) x = Math.max(W < 600 ? 84 : 180, Math.min(W - 84, x)); const gone = x < 0 || x > W || y < 0 || y > H; b.style.visibility = gone ? 'hidden' : ''; b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; }
+    for (const b of signs.children as unknown as (HTMLElement & { at: P3 })[]) { let [x, y] = base.screen(...b.at); if (b.classList.contains('b3-hit') && x > 0 && x < W) x = Math.max(W < 600 ? 96 : 180, Math.min(W - 96, x)); const gone = !b.classList.contains('first') && (x < 0 || x > W || y < 0 || y > H); if (b.classList.contains('first')) y = Math.min(y, floor(x, H) - 34); b.style.visibility = gone ? 'hidden' : ''; b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; }
     if (still) { fixedAt = t; dirty = false; apart(put); } else dirty = true;
   }
   /** a name that would lie over another one or over the game's own buttons becomes its level alone, and then goes; the place still answers a tap */
   function apart(put: [HTMLElement, number, number][]) {
-    const taken = [...document.querySelectorAll<HTMLElement>('.hud, .hubq, .hub-rift, .g38-strip, .guide, .dock'), ...signs.children].map(e => e.getBoundingClientRect()).filter(r => r.width);
+    const old = bars.length; bars = [...document.querySelectorAll<HTMLElement>(BARS)].map(e => e.getBoundingClientRect()).filter(r => r.width); if (old !== bars.length) requestAnimationFrame(() => { dirty = true; });
+    const taken = [...bars, ...[...signs.children].map(e => e.getBoundingClientRect()).filter(r => r.width)];
     const box0 = stage.getBoundingClientRect(), left = Math.max(0, box0.left), W = Math.min(innerWidth, box0.right) - left;
     for (const [el, x, y] of put.sort((a, b) => rank(b[0]) - rank(a[0]) || b[2] - a[2])) {
       el.classList.remove('hid', 'mini', 'sm'); let done = false;
@@ -106,7 +117,8 @@ export function createTown(opts: TownOpts): Town | null {
   function heaps() {
     const b = base!, want: { at: P3; cls: string; html: string; say: string; run(): void }[] = [];
     if (mv) for (const l of b.lots) { if (l.i === 3 || shut(l)) continue; const other = [...seat].find(([k, n]) => n === l.i && k !== mv!.key)?.[0]; want.push({ at: [l.c[0], l.c[1], l.z + .4], cls: `b3-yard${l.i === mv.to ? ' on' : l.i === mv.from ? ' from' : other ? ' swap' : ''}`, html: '', say: l.i === mv.from ? 'Where it stands now' : other ? 'Swap places here' : 'Free yard', run: () => choose(l.i) }); }
-    else for (const d of b.lands) if (d.state === 'free') { const j = b.next(d.i), a = j < 0 ? null : b.heap(d.i, j); if (a) want.push({ at: [a[0], a[1], a[2] + 3.4], cls: 'b3-hit', html: `${HAMMER}<b>Clear land</b><span>${d.heaps - d.left}/${d.heaps}</span>`, say: `Clear the land, ${d.left} heaps left`, run: () => strike(d.i, b.next(d.i)) }); }
+    else { const d = front(); if (d && ours(d) && (d.state === 'shut' || d.state === 'siege')) { const a = b.gate(d.i), hit = d.state === 'siege', left = d.hp ?? b.BLOWS; want.push({ at: [a[0], a[1] - (hit ? 3.2 : 4.6), a[2]], cls: `b3-hit first${hit ? ' go' : ''}`, html: hit ? `${HAMMER}<b>Strike</b><span>${b.BLOWS - left}/${b.BLOWS}</span>` : `${HAMMER}<b>Win the gate</b>`, say: hit ? `Strike the gate, ${left} left` : 'Win the gate', run: () => { b.siege(d.i); dirty = true; } }); } }
+    if (!mv) for (const d of b.lands) if (d.state === 'free') { const j = b.next(d.i), a = j < 0 ? null : b.heap(d.i, j); if (a) want.push({ at: [a[0], a[1], a[2] + 3.4], cls: 'b3-hit', html: `${HAMMER}<b>Clear land</b><span>${d.heaps - d.left}/${d.heaps}</span>`, say: `Clear the land, ${d.left} heaps left`, run: () => strike(d.i, b.next(d.i)) }); }
     const old = [...signs.children] as HTMLButtonElement[], had = old.findIndex(e => e === document.activeElement);
     want.forEach((w, i) => { const e = old[i] ?? signs.appendChild(document.createElement('button')); e.type = 'button'; if (e.className !== w.cls) e.className = w.cls; if (e.innerHTML !== w.html) e.innerHTML = w.html; e.setAttribute('aria-label', w.say); e.onclick = w.run; (e as unknown as { at: P3 }).at = w.at; });
     old.slice(want.length).forEach(e => e.remove()); if (had >= 0 && want.length) (signs.children[Math.min(had, want.length - 1)] as HTMLElement).focus();
@@ -127,16 +139,16 @@ export function createTown(opts: TownOpts): Town | null {
     const b = base!, u = 1 / per(); if (mv) { const l = b.lots.filter(q => q.i !== 3 && !shut(q)).map(q => [near(cx, cy, [q.c[0], q.c[1], q.z]), q.i]).sort((x, y) => x[0] - y[0])[0]; if (l && l[0] < 3.8 * u) choose(l[1]); return; }
     let hit: [number, number, number] | null = null; for (const d of b.lands) if (d.state === 'free') for (let j = 0; j < d.heaps; j++) { const a = b.heap(d.i, j); if (a) { const q = near(cx, cy, [a[0], a[1], a[2] + .9]); if (q < 2.4 * u && (!hit || q < hit[0])) hit = [q, d.i, j]; } }
     if (hit) { strike(hit[1], hit[2]); return; } const k = pickAt(cx, cy); if (k) { opts.onPick(k); return; }
-    const d = b.lands.find(q => q.state === 'shut'); if (d && near(cx, cy, [d.at[0], d.at[1], d.z + 1]) < 6 * u) opts.onPick('land');
+    const d = front(); if (!d || d.state === 'free') return; const a = b.gate(d.i); if (near(cx, cy, [a[0], a[1], a[2] + 2.4]) < 4 * u) { if (ours(d)) { b.siege(d.i); dirty = true; } else opts.onPick('land'); }
   }
-  const pan = (dx: number, dy: number) => { const b = base!, p = per(); if (b.to.zoom > 1.1) { b.to.x -= dx * p; b.to.y += dy * p / Math.sin(b.now.el * Math.PI / 180); } else { b.to.az -= dx * .12; b.to.el += dy * .06; } };
+  const pan = (dx: number, dy: number) => { const b = base!, p = per(); b.to.x -= dx * p; b.to.y += dy * p / Math.sin(b.now.el * Math.PI / 180); if (b.to.zoom < 1.1) b.to.az -= dx * .02; };
   stage.addEventListener('pointerdown', e => { if (!base) return; stage.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); span = 0; clearTimeout(hold?.timer);
     hold = ptr.size > 1 ? null : { x: e.clientX, y: e.clientY, far: false, timer: window.setTimeout(() => { const k = !mv && hold && !hold.far && pickAt(hold.x, hold.y); if (k && bodyOf(k)) { hold = null; opts.onHold?.(k); } }, 520) }; });
   stage.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p || !base) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) { hold.far = true; clearTimeout(hold.timer); } ptr.set(e.pointerId, [e.clientX, e.clientY]);
     if (ptr.size === 2) { const [a, b] = [...ptr.values()], s = Math.hypot(a[0] - b[0], a[1] - b[1]); if (span) base.to.zoom *= s / span; span = s; } else if (!hold || hold.far) pan(dx, dy); });
   const lift = (e: PointerEvent) => { if (!ptr.delete(e.pointerId)) return; clearTimeout(hold?.timer); if (e.type === 'pointerup' && hold && !hold.far && !ptr.size) touch(e.clientX, e.clientY); hold = null; span = 0; };
   stage.addEventListener('pointerup', lift); stage.addEventListener('pointercancel', lift);
-  stage.addEventListener('wheel', e => { if (!base) return; e.preventDefault(); base.to.zoom *= Math.exp(-e.deltaY * .0012); }, { passive: false });
+  stage.addEventListener('wheel', e => { if (!base) return; e.preventDefault(); if (e.ctrlKey) base.to.zoom *= Math.exp(-e.deltaY * .006); else base.to.y -= e.deltaY * per() / .788; }, { passive: false });
   const look = (at: P3) => { const b = base!, A = b.info.paint.aim; b.to.x = at[0]; b.to.y = at[1] + (at[2] - A[2]) * 1.15; };
 
   // ---------- moving ----------

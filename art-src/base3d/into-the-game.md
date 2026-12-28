@@ -18,9 +18,9 @@ saves, building sheets, timers, prices, notices and the labels at the top stay a
 | relics | Relic Hall, fixed | when `placeShown('relics')` |
 | tower | Wardtower, fixed | by its own `opens` level |
 | sluice | Ore Sluice at the brook, fixed | by its own `opens` level |
-| armory, shrine | right front land, `new4`, `new5` | Keep 3 (`LAND[0]`) |
-| workshop, beacon | left land, `new6`, `new7` | Keep 5 (`LAND[1]`) |
-| tap | left front land, `new8`, `new9` | Keep 7 (`LAND[2]`) |
+| armory, shrine | first land down the road, `new4`, `new5` | Keep 3 (`LAND[0]`) |
+| workshop, beacon | second land, `new6`, `new7` | Keep 5 (`LAND[1]`) |
+| tap | third land, `new8`, `new9` | Keep 7 (`LAND[2]`) |
 
 ## Calls
 - `attach`, `dispose`: move the canvas; labels are the game's own, placed with `corner.screen()`.
@@ -30,9 +30,11 @@ saves, building sheets, timers, prices, notices and the labels at the top stay a
 - `setLayout`, `freeSpot`, `beginMove`, `endMove`, `layoutNow`: as `lift()` and `settle()` on the page.
 - `fixed(key)`: keep, gate, vault, relics, tower, sluice.
 
-## Clearing the land
-The Keep level opens the gate. Eight heaps, one run or tap each. Save field: `S.town.wild[land] = bits of broken heaps`.
-An old save with buildings on that land still has to count as cleared before the swap; check it on real old saves.
+## Winning and clearing the land
+The Keep level lets the player at the gate. "Win the gate": Durgan runs, leaps on it, four strikes, the gate falls. Then eight heaps, one run or tap each.
+Save field `S.town.wild[land]`: a bit for every broken heap, and 256 for the gate; 511 is a finished land. Only the next land on the road can be taken.
+An old save with buildings on a land gets 511 at once. An unbuilt place whose land is not won yet has no name on the map.
+Idea, not done: a real battle (one room of the Rift) instead of the four strikes. It needs the owner's word, because it costs energy and time.
 
 ## Open questions
 1. **More yards are needed.** The live Town has up to ten free plots (`islePlots()` 8, plus 2) and players may hold more than two
