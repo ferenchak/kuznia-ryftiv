@@ -213,7 +213,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         case 'summon': armL += -2.2 * (w + k); armR += -2.2 * (w + k); spread += 0.75 * (w + k * 1.2); tx += -0.3 * w - 0.15 * k; head += -0.35 * (w + k); hipsY += 0.05 * k; break;
         case 'mortar': case 'chant': // the staff goes up in both hands, the bell tips back, then the staff strikes the floor
           armL += -1.9 * w - 0.5 * k; foreL += -0.3 * w + 0.4 * k; armR += -1.0 * w + 0.3 * k; spread += 0.35 * w; tx += -0.22 * w + 0.28 * k; head += -0.30 * w + 0.22 * k * (0.4 + 0.6 * cos(p.time * 26)); hipsY += 0.03 * w - 0.03 * k; break;
-        case 'volley': case 'shot': case 'spread': case 'burst': armR += 0.7 * w - 1.6 * k; foreR += -1.0 * w + 0.9 * k; tw += -0.55 * w + 0.5 * k; tx += -0.12 * w + 0.22 * k; armL += -0.5 * w; break;
+        case 'volley': case 'shot': case 'spread': case 'burst': armR += 1.25 * w - 1.6 * k; foreR += -1.0 * w + 0.9 * k; tw += -0.90 * w + 0.6 * k; tx += -0.26 * w + 0.30 * k; armL += -0.9 * w; spread += 0.30 * w; break;
         case 'leap': // right down on the haunches, then up with the knees tucked and both arms over the head
           hipsY += -0.17 * w + 0.05 * k; tx += 0.50 * w + 0.15 * k; armL += 1.0 * w - 2.7 * k; armR += 1.0 * w - 2.7 * k; foreL += -0.2 * w; foreR += -0.2 * w; head += -0.55 * w - 0.2 * k; tuck = k; legK = 1 - k; spread += 0.2 * w + 0.2 * k; break;
         case 'combo': tw += 0.75 * w - 0.95 * k; sideR += 0.95 * w - 0.35 * k; armR += -0.9 * w - 1.35 * k; foreR += -0.3 * w + 0.35 * k; armL += -0.4 * w + 0.5 * k; tx += -0.05 * w + 0.28 * k; hipsZ += 0.07 * k; hipsY += -0.04 * k; break; // a wide cut from its right
@@ -264,8 +264,8 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
     }
     function quad(p: FigPose, w: number, k: number) { // a run is a bound: fore and hind pairs, the spine flexing
       const a = s.stride, ph = p.phase, T0 = p.time * 2.4 + seed, fl = sin(ph), boar = art === 30, paw = boar ? w * sin(p.time * 15) : 0; // v124: the boar lowers its tusks and paws the floor, the hound rears back with its jaws open
-      O('body', 0, 0.065 * a * Math.abs(sin(ph + 0.4)) - 0.09 * w + 0.05 * k + 0.008 * sin(T0) * (1 - a), -0.11 * w + 0.08 * k); R('body', -0.20 * a * cos(ph) + (boar ? 0.38 : -0.62) * w - 0.3 * k + 0.1 * s.slump, 0.07 * paw, 0);
-      R('chest', 0.26 * a * cos(ph + 0.5) + 0.12 * w - 0.05 * k, 0.05 * sin(T0 * 0.5) * (1 - a), 0); R('head', -0.12 * a * cos(ph + 0.9) + (boar ? 0.45 : -0.45) * w + 0.10 * paw + (boar ? -0.35 : 0.15) * k + 0.05 * sin(T0) + 0.25 * s.slump, 0.18 * sin(T0 * 0.5) * (1 - a) * (1 - w), 0); R('jaw', 0.10 + 0.08 * sin(T0 * 2) + (boar ? 0.4 : 0.95) * w + 0.4 * k);
+      O('body', 0, 0.065 * a * Math.abs(sin(ph + 0.4)) - (boar ? 0.13 : 0.09) * w + 0.05 * k + 0.008 * sin(T0) * (1 - a), (boar ? -0.20 : -0.11) * w + 0.08 * k); R('body', -0.20 * a * cos(ph) + (boar ? 0.52 : -0.62) * w - 0.3 * k + 0.1 * s.slump, 0.07 * paw, 0);
+      R('chest', 0.26 * a * cos(ph + 0.5) + 0.12 * w - 0.05 * k, 0.05 * sin(T0 * 0.5) * (1 - a), 0); R('head', -0.12 * a * cos(ph + 0.9) + (boar ? 0.05 : -0.45) * w + 0.10 * paw + (boar ? -0.35 : 0.15) * k + 0.05 * sin(T0) + 0.25 * s.slump, 0.18 * sin(T0 * 0.5) * (1 - a) * (1 - w), 0); R('jaw', 0.10 + 0.08 * sin(T0 * 2) + (boar ? 0.4 : 0.95) * w + 0.4 * k);
       R('tail', 0.15 * sin(ph * 1) * a - 0.4 * w, 0.4 * sin(T0 * 1.6) * (1 - a * 0.6), 0); R('tail2', 0.2 * sin(ph - 0.9) * a, 0.5 * sin(T0 * 1.6 - 0.9), 0);
       for (let i = 0; i < 4; i++) { const back = i > 1, q = ph + (back ? PI * 0.95 : 0) + (i % 2) * 0.5, sw = Math.max(0, cos(q)); R(`l${i}`, -sin(q) * 0.95 * a - 0.25 * sw * a + (back ? -0.35 : boar && i === 0 ? 0.2 + 0.85 * sin(p.time * 15) : 0.55) * w + (back ? 0.9 : -1.1) * k * (1 - a * 0.3), 0, 0); R(`s${i}`, (back ? -1 : 1) * (sw * 1.1 * a) * (back ? -1 : 1) + (back ? 0.55 : -0.5) * w - 0.2 * k * fl * 0, 0, 0); }
     }
@@ -409,7 +409,7 @@ export async function loadFoes(set: 'foes' | 'loot' | 'powers' = 'foes', arts: n
         const root = bones[0], hb = p.still ? 0 : p.hit, st = p.still ? 0 : p.stun; if (r.plan !== 'snake') { root.rotation.set(0.85 * s.rz + 0.08 * st * sin(p.time * 5), 0.45 * s.rx, -0.85 * s.rx - 0.16 * s.turn + 0.10 * st * cos(p.time * 5)); }
         const born = ease(p.born), gone = p.gone; // it climbs out of the floor whole; killed, it goes down first (dying) and then burns away where it lies
         root.position.y = r.plan === 'snake' ? 0 : -(1 - born) * r.top * 0.9; root.scale.setScalar(1);
-        const sq = 1 + 0.10 * hb; const co = 1 + (HEAVY ? 0.05 : 0.15) * s.last * (1 - k); body.scale.set(scale * sq * co, scale * (2 - sq) * (2 - co), scale * sq * co); if (gone > 0 && !p.still) { const y = dying(gone, p.hx, p.hz); if (r.plan !== 'snake') root.position.y += y; }
+        const sq = 1 + 0.10 * hb; const co = 1 + (HEAVY ? 0.05 : 0.21) * s.last * (1 - k); body.scale.set(scale * sq * co, scale * (2 - sq) * (2 - co), scale * sq * co); if (gone > 0 && !p.still) { const y = dying(gone, p.hx, p.hz); if (r.plan !== 'snake') root.position.y += y; }
         const ash = p.still ? gone : c01((gone - FLOOR_AT - 0.02) / (0.98 - FLOOR_AT));
         u.uDis.value = Math.max(ash > 0 ? 0.04 + ash * 0.96 : 0, p.born < 1 ? (1 - born) * 0.55 : 0); u.uEdge.value.setHex(gone > 0 ? 0xff8a3a : 0x3fe6d0);
         u.uGlow.value = 0.85 + 0.12 * sin(p.time * 3 + seed) * (p.still ? 0 : 1) + 1.9 * w + 1.2 * k; if (gone > 0) u.uGlow.value *= 1 - 0.75 * ease(gone / FLOOR_AT); FLASH.setHex(p.burn > 0.5 ? 0xff9a4a : 0xffffff); u.uFlash.value.set(FLASH.r, FLASH.g, FLASH.b, p.flash);
