@@ -6,6 +6,7 @@ import './v17rift.css';
 import { roomPicture } from './rooms47';
 import { worldShard } from './worlds';
 import { closeBtn, sheet } from './grid';
+import { fmtN } from './econ';
 
 export interface RsChest { id: string; at: number; what: string; /** the same as icons, for the line under the rail */ brings: string; state: 'done' | 'ready' | ''; pos: number }
 export interface RsFloor {
@@ -47,7 +48,7 @@ function pow(m: RsModel, f: RsFloor) {
   const low = h.power < f.rec;
   // v20: no hero stands in the tunnel art (the owner: it popped from 2D to 3D with broken shadows); the pill carries the
   // hero's face and opens the picker.
-  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, this floor asks for ${f.rec}${low ? ', so foes will be tougher' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${h.power}</b></span><span class="rs-pa">Advised <b>${f.rec}</b></span></button>${low && m.canRaise ? '<button class="rs-gearb rs-raise" data-rs-raise>Get stronger</button>' : `<button class="rs-gearb" data-rs-gear aria-label="Gear: each hero's own weapon and armour"><img class="rs-pic" src="/img/v40/ri-gear.webp?v=1" alt="" width="24" height="24" decoding="async"><span>Gear</span></button>`}`;
+  return `<button class="rs-pow ${low ? 'low' : 'ok'}" id="rv-hero" aria-label="${esc(h.name)}: power ${h.power}, this floor asks for ${f.rec}${low ? ', so foes will be tougher' : ''}. Change hero"><span class="rs-face" aria-hidden="true">${h.cut}</span><span class="rs-pv">Power <b>${fmtN(h.power)}</b></span><span class="rs-pa">Advised <b>${fmtN(f.rec)}</b></span></button>${low && m.canRaise ? '<button class="rs-gearb rs-raise" data-rs-raise>Get stronger</button>' : `<button class="rs-gearb" data-rs-gear aria-label="Gear: each hero's own weapon and armour"><img class="rs-pic" src="/img/v40/ri-gear.webp?v=1" alt="" width="24" height="24" decoding="async"><span>Gear</span></button>`}`;
 }
 const TICK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5 9-11"/></svg>';
 /** v43: one line under the rail says what a chest holds and how far it is. The next chest first; a tap on another asks for that one. */
