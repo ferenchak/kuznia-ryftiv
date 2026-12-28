@@ -522,6 +522,23 @@ He asked on 2026-12-27 for bonuses, weekly and monthly events to be made anew af
 - Tripo's colours are lighter and warmer than Meshy's: in a run the usual deepening (`ownGrade`, `room3d.ts`) turned leather orange. `sat` in `OWN` sets it per hero, `lift` the light.
 - Hands: a Tripo body made from the card has closed fists, so the fingers must not be bent again (they crumpled, and the handle lay beside the hand). `fist` in `OWN` gives the way a handle runs through each fist at rest and how deep it sits; `grip80.ts` then only turns the hand. `one` is for a short weapon in one hand: it hangs at the side as on the card, points ahead in a run, stands beside the shoulder on guard (`ONE` in `weapons3d.ts`).
 
+## Five more heroes from Tripo (v120)
+- Rosael (`ruzha`, vial staff), Brunna (`yevka`, hammer), Kordrin (`taras`, hammer), Danael (`danka`, harpoon launcher) and Harrok (`ivo`, boarding axe). Same steps and rules (`art-src/heroes118/rules.md`); scripts in `art-src/heroes120/`, every hero's settings in `go.sh`.
+- Four of them held the weapon in the left hand on the card and the game holds it in the right one, so their pictures were turned over: first the one for Tripo (`cut7.py`), then the card, its small twin and the face (`cards7.py`, `FACE` in `castpaint.ts`). Harrok's rope gave way to his axe, Kordrin's painted hammer to the one he fights with.
+- Violet and sunny paint baked in by Tripo: `calm.mjs` (`keep`, `keepz` spare a tabard or a wrap, `head=1` takes in the head, `pale` and `rough` tame a mirror-like gauntlet), then `cream.mjs`.
+- A pouch, hip plate or tube beside the hanging arm gets tied to it and tears upward: `belt.mjs` gives it back to the hips. What stays torn under the arm goes, and an undershirt closes the place: `cloth.mjs` (Harrok). Recolouring the torn faces was not enough.
+- New in `weapon.mjs`: `plumb` straightens a pistol grip that Tripo set askew, `long` lengthens the lower end of a staff. A staff's `foot` (weapons3d.ts) must match its lower end, or the hand slides along it between poses.
+- `fist`: change the thumb and the curl by little. More than about 0.4 opens some fists while it closes others; look at every pose at both sizes after it.
+
+## v121: a two-handed weapon is held in both hands
+- The owner on the v120 picture: two-handed hammers hung crookedly from one hand. Rule 0 in `art-src/heroes118/rules.md`. No new Tripo runs: the raw weapons were fitted again.
+- Handles long enough for two fists: `rod: [from, to, k, grip]` in `heroes117/weapon.mjs`; bigger heads for Dolgrim, Mogrin and Harrok. After `yevka-hammer`: `node calm.mjs in.glb out.glb keepz=-0.81,-0.215`. `heroes117/ruler.html?w=` shows where on a weapon a hand fits.
+- `sup` in `weapons.json` is the second hand's place; a hero with it and without `one` holds the weapon in two. Poses `TWO` and `twoBlow` (hammers, axes, picks), the class poses for staffs and the rifle, `PROP_GUN` (`prop`: Danael). The second hand slides toward the first when the arm is too short.
+- `fist` without `l`: an open left hand closes finger by finger (Dolgrim, Mogrin, Zoriel).
+- The blow is drawn back over the left shoulder (`TWO_UP`), never overhead: raised arms press into the face and fold the shoulder plates. The torso bows after it (`bn`; `bend` takes less of it, Harrok). `high` lifts the carry (Dolgrim), `edge` tips a pick forward, edge on, clear of the face (Mogrin), `out` puts Fizzwick's rifle at the shoulder.
+- `heroes121/tidy.mjs` cuts a loose piece (Rosael's stiff vial) or turns stray violet or cold paint in a box into leather (Zoriel's waist and left glove).
+- In one hand on purpose: Irisae's mace, Vesper's pistol, Laedra's syringe; a staff while it stands on the ground.
+
 ## The next five heroes from Tripo (v119)
 - Zoriel (`zoryana`, hammer), Tobbin (`fedir`, vial staff), Vesper (`oles`, hand cannon), Mogrin (`mykyta`, crescent pick) and Irisae (`iryna`, orb mace). Same steps and the same rules (`art-src/heroes118/rules.md`); the scripts of this batch are in `art-src/heroes119/`.
 - **A hand that touches the body in the picture grows into it in 3D.** `arms.py` moves such arms clear before the picture goes to Tripo (Tobbin's left arm is his right one turned over, Irisae's forearms are swung out); `heel.py` paints in a palm that the weapon had hidden (Mogrin). Look at the raw model before paying for the rig.

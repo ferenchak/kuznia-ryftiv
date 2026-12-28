@@ -23,7 +23,7 @@ html body .hc53 .hc89 h2 { min-width: 0; margin: 0; font: 700 clamp(28px, 7.8vw,
   html body .hc53 { --sh: min(40dvh, 350px); }
   html body .hc53 .hc16-stage.m3d:not(.on3d) .hc16-art.hc16-art { top: 7%; bottom: auto; height: 128%; object-position: 50% 0; }
   /* v118: a weapon held low stays whole and clear of the stones: these stand smaller */
-  html body .hc53 .hc16-stage.m3d:not(.on3d) .hc16-art.hc16-art:is([src*="/h/sava."], [data-plain*="/h/sava."], [src*="/h/ostap."], [data-plain*="/h/ostap."]) { top: 5%; height: 90%; }
+  html body .hc53 .hc16-stage.m3d:not(.on3d) .hc16-art.hc16-art:is([src*="/h/sava."], [data-plain*="/h/sava."], [src*="/h/yevka."], [data-plain*="/h/yevka."], [src*="/h/ivo."], [data-plain*="/h/ivo."], [src*="/h/ostap."], [data-plain*="/h/ostap."]) { top: 5%; height: 90%; }
   html body .hc53 .hc16-stage.m3d:not(.on3d) .hc16-art.hc16-art:is([src*="/h/hnat."], [data-plain*="/h/hnat."], [src*="/h/kit."], [data-plain*="/h/kit."]) { top: 6%; height: 106%; }
   .hc53 .hc16-info.hc16-info { margin-top: 12px; }
 }
