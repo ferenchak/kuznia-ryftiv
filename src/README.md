@@ -639,6 +639,11 @@ The owner: a foe must be seen to strike, each group in its own manner, no red ci
 - **Red** belongs to `spills` alone. Their bites spend no block and give no moment of safety. Wind-ups are 15% longer on floors 1 and 2, 8% on 3 to 5, since the marks went.
 - **To look at one attack**: `/art-src/foes/attacks.html?debug3d&room=2&depth=3`, then `ATTACK('spider')`, `TO(0.9)`, `TICK(0.2)`, `SHOW()`.
 
+## A lighter way in (v151)
+
+- The build ends with `share/pack.mjs`: every script, style and language file gets a brotli twin (`.br`) beside it. `server.mjs` sends the twin to a browser that reads brotli, gzip to the others. A twin that is missing is never an error.
+- `src/lang/unused.json` is a list to act on, not a museum: every text a language file holds is downloaded by each player of that language. Drop what no code says any more; keep what is put together from pieces the code still has (a text can be read as one sentence on the screen although no line holds it whole). A test fails above 400.
+
 ## One way for raids to come home (v149)
 
 - Collect on the Rift page opens the haul sheet of the raid map for every raid that has nothing to ask, after the notice with the rest. `collectAllRaids` paid them without naming what they brought and is gone. A question from the road or a guardian waits for its own press there (`raidsPlain`).
